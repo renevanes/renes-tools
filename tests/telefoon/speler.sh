@@ -42,8 +42,9 @@ i = t.find('RenesPodcast')
 blok = t[i:i + 2500] if i >= 0 else ''
 def een(p):
     m = re.search(p, blok); return m.group(1) if m else '-'
-print(een(r'state=(?:PlaybackState \{)?state=(\d+)') if 'PlaybackState' in blok else een(r'state=(\d+)'),
-      een(r'volumeType=(\d+)'), een(r'max=(\d+)'), een(r'current=(-?\d+)'))
+def getal(v):  # "PLAYING(3)" of "3"
+    m = re.search(r'(\d+)', v); return m.group(1) if m else '-'
+print(getal(een(r'state=(?:PlaybackState \{)?state=([A-Z_]*\(?\d+\)?)')), een(r'volumeType=(\w+)'), een(r'max=(\d+)'), een(r'current=(-?\d+)'))
 PY
 }
 muziek() { sh_ media volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1; }
@@ -51,7 +52,7 @@ stand() { set -- $(sessie); echo "${4:--}/$(muziek)"; }   # fijn niveau van de s
 
 speel() {  # speel <sleutel>: start de aflevering en wacht tot hij speelt; drukt de wachttijd in ms af (of -)
   local x t0 t
-  x="{\\\"ep\\\":{\\\"key\\\":\\\"$1\\\",\\\"title\\\":\\\"Proef\\\",\\\"url\\\":\\\"http://10.0.2.2:$POORT/proef.wav\\\",\\\"dur\\\":600},\\\"pod\\\":{}}"
+  x='{"ep":{"key":"'"$1"'","title":"Proef","url":"http://10.0.2.2:'"$POORT"'/proef.wav","dur":600},"pod":{}}'
   t0=$(date +%s%3N)
   timeout 20 adb shell "am $START -n $PKG/.PodcastService -a play --es x '$x'" > "$UIT/speler-am.txt" 2>&1 || true
   for _ in $(seq 1 60); do
@@ -81,7 +82,7 @@ t=$(speel e00000000000000a1) || {
   exit 0
 }
 set -- $(sessie)
-meet "speler start (koud, stream): ${t} ms tot spelen; volume van de sessie: soort ${2:--} (2 = eigen knoppen), hoogste ${3:--}"
+meet "speler start (koud, stream): ${t} ms tot spelen; volume van de sessie: soort ${2:--} (2 of REMOTE = eigen knoppen), hoogste ${3:--}"
 sleep 2
 druk "buiten Tools, omhoog" 24 3
 druk "buiten Tools, omlaag" 25 2
