@@ -71,7 +71,15 @@ druk() {  # druk <wat> <toetscode> <aantal>: voor en na
 }
 
 sh_ input keyevent 3 >/dev/null   # naar het startscherm: Tools is niet in beeld
-t=$(speel e00000000000000a1) || { meet "speler: de aflevering ging niet spelen (zie speler-sessie.txt en speler-am.txt)"; exit 0; }
+t=$(speel e00000000000000a1) || {
+  meet "speler: de aflevering ging niet spelen"
+  # Waarom niet: in de uitvoer van de run (alleen deze emulator, verzonnen aflevering)
+  echo "-- am:"; head -c 600 "$UIT/speler-am.txt"; echo
+  echo "-- sessies:"; grep -n -i -A12 'RenesPodcast' "$UIT/speler-sessie.txt" | head -40
+  echo "-- sessie-uitkomst: $(sessie)"
+  echo "-- logcat:"; timeout 20 adb logcat -d 2>/dev/null | grep -i -E 'PodcastService|MediaPlayer|NuPlayer|GenericSource|ActivityManager.*(tools|Podcast)|AndroidRuntime' | tail -25 | cut -c1-300
+  exit 0
+}
 set -- $(sessie)
 meet "speler start (koud, stream): ${t} ms tot spelen; volume van de sessie: soort ${2:--} (2 = eigen knoppen), hoogste ${3:--}"
 sleep 2
