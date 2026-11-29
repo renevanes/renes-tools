@@ -1202,7 +1202,7 @@ if (!window.Android) window.Android = (function(){
     podContinue(){ return JSON.stringify(this._pc.recent.filter(r => !(this._pc.prog[r.ep.key] || {}).done).map(r => Object.assign({}, r, { ep: Object.assign({}, r.ep, { pos: (this._pc.prog[r.ep.key] || {}).p || 0, pd: (this._pc.prog[r.ep.key] || {}).d || 0 }) }))); },
     podForget(k){ this._pc.recent = this._pc.recent.filter(r => r.ep.key !== k); this.podLatestHide(k); },
     podLatestHide(k){ this._pc.hidden = (this._pc.hidden || []).filter(x => x !== k).concat([k]); },
-    podEpDesc(id, k){ this._pc.calls.push(['desc', id, k]); const p = this._pc.top.concat(this._pc.subs).find(x => x.id === id); if (!p) return '';
+    podEpDesc(id, k){ this._pc.calls.push(['desc', id, k]); if (this._pc.heel && this._pc.heel[k]) return this._pc.heel[k]; /* de hele beschrijving (Java: apart bewaard) */ const p = this._pc.top.concat(this._pc.subs).find(x => x.id === id); if (!p) return '';
       const e = this._pcFeed(p.feed).items.find(x => x.key === k); return e ? e.desc : ''; },
     podMarkPlayed(k, d){ this._pc.prog[k] = { p: 0, d: 0, done: d }; if (d && this._dl.prefs.autoDelete) this._dl.list = this._dl.list.filter(x => x.key !== k); },
     _pcSave(){ const st = this._pc.st; if (st.ep) this._pc.prog[st.ep.key] = { p: this._pcPos(), d: st.dur, done: false }; },

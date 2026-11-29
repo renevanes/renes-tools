@@ -25,6 +25,7 @@ final class PodcastFeed {
 
     static final class Episode {
         String guid = "", title = "", url = "", type = "", image = "", desc = "";
+        String full = ""; // de hele beschrijving (hooguit LANG); desc is het begin ervan, voor de lijsten
         String chapters = ""; // adres van de hoofdstukken (Podcasting 2.0, JSON), alleen https
         long date, dur, size; // date in ms, dur in seconden, size in bytes
         int season, number;
@@ -172,6 +173,7 @@ final class PodcastFeed {
                     case "item":
                         if (ep.url.isEmpty() && !mediaUrl.isEmpty()) { ep.url = mediaUrl; ep.type = mediaType; }
                         if (!ep.url.isEmpty()) {
+                            ep.desc = cut(ep.full, KORT);
                             if (ep.guid.isEmpty()) ep.guid = ep.url;
                             if (ep.title.isEmpty()) ep.title = "Aflevering";
                             feed.items.add(ep);
@@ -186,7 +188,9 @@ final class PodcastFeed {
                     case "itunes:episode": try { ep.number = Integer.parseInt(t); } catch (Exception ignored) { } break;
                     case "itunes:season": try { ep.season = Integer.parseInt(t); } catch (Exception ignored) { } break;
                     case "description": case "content:encoded": case "itunes:summary":
-                        if (ep.desc.length() < 40 && !t.isEmpty()) ep.desc = cut(text(t), 1500);
+                        // De langste telt: veel feeds geven in description alleen een samenvatting en de hele tekst in content:encoded
+                        // (tekst is nooit langer dan de HTML waar hij uit komt: wat korter is, hoeft niet gelezen te worden)
+                        if (t.length() > ep.full.length()) { String v = cut(text(t), LANG); if (v.length() > ep.full.length()) ep.full = v; }
                         break;
                     default: break;
                 }
@@ -200,7 +204,9 @@ final class PodcastFeed {
                     case "title": if (feed.title.isEmpty()) feed.title = cut(t, 300); break;
                     case "itunes:author": feed.author = cut(t, 200); break;
                     case "link": if (feed.link.isEmpty()) feed.link = cut(t, 500); break;
-                    case "description": case "itunes:summary": if (feed.desc.length() < 40 && !t.isEmpty()) feed.desc = cut(text(t), 4000); break;
+                    case "description": case "itunes:summary":
+                        if (t.length() > feed.desc.length()) { String v = cut(text(t), POD_LANG); if (v.length() > feed.desc.length()) feed.desc = v; }
+                        break;
                     default: break;
                 }
             }
@@ -225,6 +231,9 @@ final class PodcastFeed {
         try { if (name != null && !name.trim().isEmpty()) return java.nio.charset.Charset.forName(name.trim()); } catch (Exception ignored) { }
         return java.nio.charset.StandardCharsets.UTF_8;
     }
+
+    /** Beschrijving van een aflevering: KORT in de lijsten, LANG (de hele tekst) apart voor het lezen; van de podcast zelf POD_LANG. */
+    static final int KORT = 1500, LANG = 20000, POD_LANG = 10000;
 
     static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
 

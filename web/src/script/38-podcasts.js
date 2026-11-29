@@ -150,16 +150,17 @@ function pcContInfo(r){
 }
 function pcContRow(r, i){
   const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0, pct = d > 0 ? Math.min(100, p / d * 100) : 0, pod = (r.pod && r.pod.title) || '', info = pcContInfo(r);
-  return '<div class="pcep pccnt" role="listitem"><button class="pcepb" onclick="pcContPlay(' + i + ')" aria-label="' + t('Verder luisteren: {titel}', { titel: esc(e.title) }) + '">' +
+  return '<div class="pcep pccnt' + (pcTikLees() ? ' lees' : '') + '" role="listitem"><button class="pcepb" onclick="pcContTik(' + i + ')" aria-label="' + (pcTikLees() ? esc(pcRijNaam(e.title)) : t('Verder luisteren: {titel}', { titel: esc(e.title) })) + '">' +
     '<span class="pcartw">' + pcArt(e.image || (r.pod && r.pod.image)) + '</span>' +
     '<span class="pctxt"><b translate="no">' + esc(e.title) + '</b>' +
     '<small class="pcnm"><span class="pcnp" translate="no">' + esc(pod) + '</span>' + (info ? '<span class="pcni">' + (pod ? '&nbsp;· ' : '') + esc(info) + '</span>' : '') + '</small>' +
     '<span class="pcprog"><i style="width:' + pct.toFixed(1) + '%"></i></span></span>' +
-    '<span class="pcplayi" aria-hidden="true">' + uiIcon('play') + '</span></button>' +
+    pcPlayDeel('play', 'pcContPlay(' + i + ')', t('Verder luisteren: {titel}', { titel: e.title })) + '</button>' +
     '<button class="pcmore" onclick="pcContMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 function pcContAll(){ pcxOpen('cont'); }
 function pcContPlay(i){ const r = pcCont[i]; if (r) pcPlayEp(r.ep, r.pod, false); }
+function pcContTik(i){ const r = pcCont[i]; if (r) pcTik(r.ep, r.pod, () => pcPlayEp(r.ep, r.pod, false)); }
 function pcContMenu(i){
   const r = pcCont[i]; if (!r) return;
   openSheet(r.ep.title, (r.pod && r.pod.title) || '', [
@@ -200,12 +201,12 @@ function pcRenderNew(){
 /* Eén regel: podcast · datum · duur onder de titel (geen aparte regel voor de podcastnaam: dat maakt de lijst lang) */
 function pcNewRow(r, i){
   const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0;
-  return '<div class="pcep pcnew' + (e.isNew ? ' isnew' : '') + '" role="listitem"><button class="pcepb" onclick="pcNewPlay(' + i + ')">' +
+  return '<div class="pcep pcnew' + (e.isNew ? ' isnew' : '') + (pcTikLees() ? ' lees' : '') + '" role="listitem"><button class="pcepb" onclick="pcNewTik(' + i + ')"' + (pcTikLees() ? ' aria-label="' + esc(pcRijNaam(e.title)) + '"' : '') + '>' +
     '<span class="pcartw">' + pcArt(e.image || r.pod.image) + (e.isNew ? '<span class="pcnewdot"></span>' : '') + '</span>' +
     '<span class="pctxt"><b>' + (e.isNew ? '<span class="sr-only">Nieuw: </span>' : '') + esc(e.title) + '</b>' +
     '<small class="pcnm"><span class="pcnp">' + esc(r.pod.title || '') + '</span>' + (pcNewInfo(r) ? '<span class="pcni">&nbsp;· ' + esc(pcNewInfo(r)) + '</span>' : '') + '</small>' +
     (p > 0 && d > 0 ? '<span class="pcprog"><i style="width:' + Math.min(100, p / d * 100).toFixed(1) + '%"></i></span>' : '') + '</span>' +
-    '<span class="pcplayi" aria-hidden="true">' + uiIcon('play') + '</span></button>' +
+    pcPlayDeel('play', 'pcNewPlay(' + i + ')', t('Afspelen: {titel}', { titel: e.title })) + '</button>' +
     '<button class="pcmore" onclick="pcNewMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 
@@ -232,6 +233,7 @@ function pcxRender(){
 /* De beschrijving zit niet in de lijst (die blijft klein); pas ophalen bij afspelen of als je erom vraagt */
 function pcNewDesc(r){ if (r.ep.desc == null) r.ep.desc = String(Android.podEpDesc(r.pod.id || '', r.ep.key) || ''); return r.ep.desc; }
 function pcNewPlay(i){ const r = pcNew[i]; if (r) { pcNewDesc(r); pcPlayEp(r.ep, r.pod, false); } }
+function pcNewTik(i){ const r = pcNew[i]; if (r) pcTik(r.ep, r.pod, () => pcNewPlay(i)); }
 function pcNewMenu(i){
   const r = pcNew[i]; if (!r) return;
   const e = r.ep, play = () => { pcNewDesc(r); pcPlayEp(e, r.pod, false); };
@@ -470,10 +472,10 @@ function pdRowHtml(e, i, cur){
   const isCur = pdSyncCur(e, cur);
   const d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0;
   const info = pdRowInfo(e);
-  return '<div class="pcep' + (e.done ? ' done' : '') + (isCur ? ' cur' : '') + (e.key === pdFlitsKey && Date.now() < pdFlitsTot ? ' pcep-hl' : '') + '" role="listitem" data-i="' + i + '"><button class="pcepb" onclick="pdPlay(' + i + ')">' +
+  return '<div class="pcep' + (e.done ? ' done' : '') + (isCur ? ' cur' : '') + (e.key === pdFlitsKey && Date.now() < pdFlitsTot ? ' pcep-hl' : '') + '" role="listitem" data-i="' + i + '"><button class="pcepb" onclick="pdTik(' + i + ')"' + (pcTikLees() ? ' aria-label="' + esc(pcRijNaam(e.title)) + '"' : '') + '>' +
     '<span class="pctxt"><b translate="no">' + esc(e.title) + '</b><small>' + esc(info) + '</small>' +
     (p > 0 && d > 0 && !e.done ? '<span class="pcprog"><i style="width:' + Math.min(100, p / d * 100).toFixed(1) + '%"></i></span>' : '') + '</span>' +
-    '<span class="pcplayi" aria-hidden="true">' + uiIcon(isCur && pcActive() ? 'pause' : 'play') + '</span></button>' +
+    pcPlayDeel(isCur && pcActive() ? 'pause' : 'play', 'pdPlay(' + i + ')', t(isCur && pcActive() ? 'Pauzeren: {titel}' : 'Afspelen: {titel}', { titel: e.title })) + '</button>' +
     '<button class="pcmore" onclick="pdEpMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 function pdRender(){
@@ -538,6 +540,7 @@ function pdResumePlay(){
 }
 function pdResumeMenu(){ if (pdRes) pdEpMenuFor(pdRes); }
 function pdMore(){ pdShown += 50; pdRender(); }
+function pdTik(i){ const e = pdRows[i]; if (e) pcTik(e, pdPod, () => pdPlay(i)); }
 function pdPlay(i){
   const e = pdRows[i]; if (!e) return;
   if (pcSt.ep && pcSt.ep.key === e.key) { pcPlayPause(); return; } // de rij volgt via pcPoll

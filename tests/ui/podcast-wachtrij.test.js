@@ -1,5 +1,5 @@
 // Podcasts → Instellingen: wat er na een aflevering komt (Hierna, de volgende van de podcast), doorgaan met de
-// slaaptimer, "Daarna vanzelf" in de speler, bufferen tonen en de downloadinstellingen op hetzelfde scherm.
+// slaaptimer, wat vanzelf komt in de speler, bufferen tonen en de downloadinstellingen op hetzelfde scherm.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
@@ -27,11 +27,11 @@ const { chromium } = require('playwright');
     // In de speler: Daarna vanzelf onder een lege Hierna
     await pg.evaluate(() => pcPoll(true)); await pg.waitForFunction(() => pcSt.ep && pcSt.status === 'playing', null, { timeout: 5000 });
     await pg.evaluate(() => { plOpen(); plQueueSig = ''; plRender(); }); await pg.waitForTimeout(300);
-    ok((await txt('#pl-queue')).includes('Daarna vanzelf: Aflevering 60'), 'speler toont wat er vanzelf komt (' + await txt('#pl-queue') + ')');
+    ok(await pg.evaluate(() => { const r = document.querySelector('#pl-queue .pl-autorij'); return !!r && /Aflevering 60/.test(r.textContent) && /komt vanzelf/.test(r.textContent) && !!r.querySelector('.pcart'); }) && !(await txt('#pl-queue')).includes('Daarna vanzelf'), 'speler toont de aflevering die vanzelf komt, als rij (' + await txt('#pl-queue') + ')');
 
     // Iets in Hierna gaat voor
     await pg.evaluate(() => { const f = Android._pcFeed('https://feeds.example.org/tech'); Android.podQueueAdd(JSON.stringify({ ep: f.items[2], pod: f.pod }), true); plQueueSig = ''; plRender(); }); await pg.waitForTimeout(150);
-    ok(!(await txt('#pl-queue')).includes('Daarna vanzelf'), 'met iets in Hierna geen "Daarna vanzelf"');
+    ok(!(await pg.$('#pl-queue .pl-autorij')), 'met iets in Hierna geen rij "komt vanzelf"');
     await pg.evaluate(() => { plClose(); show('podset'); }); await pg.waitForTimeout(100);
     ok((await txt('#ps-next')).includes('Tech in 20 minuten'), 'na deze: de eerste uit Hierna');
     await pg.evaluate(() => Android.podQueueClear());
@@ -51,7 +51,7 @@ const { chromium } = require('playwright');
     ok((await txt('#pl-queue')).includes('stopt de speler'), 'speler: stoppen');
     await pg.evaluate(() => { Android.podSleep(30); pcPoll(true); }); await pg.waitForFunction(() => pcSt.sleepAt > 0, null, { timeout: 5000 });
     await pg.evaluate(() => plRender()); await pg.waitForTimeout(150);
-    ok((await txt('#pl-queue')).includes('Daarna vanzelf: Aflevering 60'), 'speler ververst na het zetten van de slaaptimer (' + await txt('#pl-queue') + ')');
+    ok(await pg.evaluate(() => /Aflevering 60/.test((document.querySelector('#pl-queue .pl-autorij') || {}).textContent || '')), 'speler ververst na het zetten van de slaaptimer (' + await txt('#pl-queue') + ')');
     await pg.evaluate(() => { plClose(); Android.podSleep(0); Android.podNaSet('podcast', true); });
 
     // Bufferen: de speler zegt waarom het stil is

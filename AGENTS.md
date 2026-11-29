@@ -1225,9 +1225,21 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
   `translate="no"`, want gegevens van buiten).
 - **Grote speler**: de hele titel (`#pl-title`, geen line-clamp meer), "Over deze aflevering" toont de beschrijving met
   links (`pcEpDesc`) en een knop **Groter lezen** (`plReadEp`: sluit de speler, dan het leesscherm).
-- **Hierna**: de uitleg bij een lege Hierna is weg; alleen "Daarna vanzelf: …" (of "Na deze aflevering stopt de speler")
-  blijft. Is Hierna leeg én komt er niets vanzelf, dan verdwijnt het kopje Hierna; is er ook niets "Eerder afgespeeld",
-  de hele kaart.
+- **Hierna**: geen uitleg bij een lege Hierna. Komt er vanzelf een aflevering (Instellingen van Podcasts, `psNa().next`),
+  dan staat die als gewone rij in Hierna (`.pl-autorij`: plaatje, titel, podcast, "komt vanzelf"; `plAuto`), anders hooguit
+  "Na deze aflevering stopt de speler". Is Hierna leeg én komt er niets vanzelf, dan verdwijnt het kopje Hierna; is er ook
+  niets "Eerder afgespeeld", de hele kaart.
+- **Tikken op een aflevering** (wens van Rene, 29-11-2026; instelling `podTik` in store: `lezen` standaard, of `spelen`;
+  Instellingen van Podcasts `#ps-tik`, register `podcast.tik`): bij lezen opent een tik op de rij het leesscherm
+  (`pcTik`/`pcEpOpen`; in de speler eerst de speler dicht, `plRijTik`) en is het rondje ▶ een eigen knop die meteen
+  afspeelt (`pcPlayDeel`, `.pcplayb`; in de speler `.pl-qplay`). Op een smal scherm wijkt dan het plaatje (`.lees`).
+  Geldt voor Verder luisteren, Nieuwe afleveringen, de afleveringen van een podcast, Downloads, Hierna en Eerder afgespeeld;
+  de kaart Verder luisteren bij een podcast (`pdResumePlay`) speelt altijd. Een nieuwe lijst met afleveringen doet mee.
+- **De hele beschrijving**: `PodcastFeed` neemt de langste van description, content:encoded en itunes:summary (vaak staat
+  in description alleen een samenvatting). De lijst bewaart het begin (`KORT`, 1500 tekens, in de feedcache die meegaat);
+  de hele tekst (hooguit `LANG`) van de nieuwste `Podcasts.LANG_MAX` afleveringen staat apart in
+  `cache/podcast-beschrijving/<id>.json` (af te leiden, niet in backups) en komt via `podEpDesc` (`pcEpHeel`) op het
+  leesscherm en in de speler. Test: `PodcastFeedTest`, `tests/ui/podcast-tik.test.js`.
 
 ## Podcasts: zacht beginnen, terug naar wat er speelde, starttijd
 Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `tests/ui/podcast-terug-zacht.test.js`.

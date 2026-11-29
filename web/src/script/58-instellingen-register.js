@@ -251,6 +251,10 @@ const SET_REG = [
     avail: () => typeof Android.sleepFade === 'function' ? '' : 'Dat kan pas met de nieuwe app',
     get: () => String(typeof Android.sleepFade === 'function' ? +Android.sleepFade() : sleepFadeLijst().std), set: v => Android.sleepFadeSet(+v) ? '' : 'Dat kan niet' },
   /* Instellingen van Podcasts (scherm podset) */
+  { id: 'podcast.tik', scr: 'podset', ctl: '#ps-tik', type: 'keuze', vals: [['lezen', 'Eerst titel en beschrijving lezen'], ['spelen', 'Meteen afspelen']],
+    label: 'Podcasts: tikken op een aflevering', desc: 'Wat een tik op een aflevering doet: eerst de titel en de beschrijving lezen (afspelen met het rondje ernaast of op het leesscherm), of meteen afspelen.',
+    syn: 'podcast tikken aflevering beschrijving lezen meteen afspelen klikken shownotes', synEn: 'podcast tap episode description read play immediately click show notes',
+    get: () => pcTikLees() ? 'lezen' : 'spelen', set: v => { pcTikZet(v); return ''; } },
   { id: 'podcast.na', scr: 'podset', ctl: '#ps-na', type: 'keuze', vals: [['stop', 'Stoppen'], ['hierna', 'Verder met Hierna'], ['podcast', 'Hierna, daarna de volgende van dezelfde podcast'], ['nieuw', 'Hierna, de volgende van de podcast, daarna nieuwe afleveringen']],
     label: 'Podcasts: na een aflevering', desc: 'Wat de speler doet als een aflevering afgelopen is: stoppen, verder met Hierna (de wachtrij), of daarna de volgende van dezelfde podcast of je nieuwe afleveringen.',
     syn: 'podcast wachtrij hierna volgende aflevering doorgaan automatisch afspelen stoppen na afloop', synEn: 'podcast queue up next next episode continue autoplay stop after',

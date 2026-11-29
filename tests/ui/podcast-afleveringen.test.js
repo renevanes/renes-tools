@@ -109,7 +109,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => current === 'podcasts'), 'terug: weer op Luisteren');
     // Afspelen: de juiste aflevering, en daarna niet meer in de lijst
     const want = await pg.evaluate(() => pcNew[1].ep.key);
-    await pg.click('#pc-new .pcep:nth-child(2) .pcepb'); await pg.waitForTimeout(400);
+    await pg.click('#pc-new .pcep:nth-child(2) .pcplayb'); await pg.waitForTimeout(400);
     ok(await pg.evaluate(k => Android._pc.st.ep && Android._pc.st.ep.key === k && Android._pc.st.status === 'playing', want), 'afspelen: de aangetikte aflevering');
     ok(await pg.evaluate(k => !pcNew.some(r => r.ep.key === k), want), 'wat speelt staat niet dubbel in de lijst');
     // Menu: beluisterd markeren haalt hem weg; naar de podcast

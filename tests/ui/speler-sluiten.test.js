@@ -46,7 +46,7 @@ const { chromium } = require('playwright');
     // Podcast: plek bewaard, ongedaan speelt verder
     await pg.evaluate(() => { const A = Android._pc; const p = (A.top || [])[0]; A.subs.push(Object.assign({ fresh: 0 }, p)); });
     await pg.evaluate(() => { const p = Android._pc.top[0]; pdOpen(p); }); await pg.waitForTimeout(600);
-    await pg.click('#pd-eps .pcep:nth-child(1) .pcepb'); await pg.waitForTimeout(500);
+    await pg.click('#pd-eps .pcep:nth-child(1) .pcplayb'); await pg.waitForTimeout(500);
     await pg.evaluate(() => show('home')); await pg.waitForTimeout(300);
     const key = await pg.evaluate(() => (Android._pc.st.ep || {}).key);
     ok(!!key && await pg.isVisible('#plbar'), t + 'podcast speelt, balk op Start');

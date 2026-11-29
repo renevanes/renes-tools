@@ -76,13 +76,16 @@ function pcRenderDl(){
   pcDlListSig = sig;
   $('#pc-dl').innerHTML = pcDl.map((d, i) => {
     const e = d.ep || {}, p = d.pod || {};
-    return '<div class="pcep"><button class="pcepb" onclick="pcDlPlay(' + i + ')">' + pcArt(e.image || p.image) +
+    const lees = pcTikLees();
+    return '<div class="pcep"><button class="pcepb" onclick="pcDlTik(' + i + ')"' + (lees ? ' aria-label="' + esc(pcRijNaam(e.title)) + '"' : '') + '>' + pcArt(e.image || p.image) +
       '<span class="pctxt"><b>' + esc(e.title || 'Aflevering') + '</b><small>' + esc(pcDlLine(d)) + '</small>' +
-      (pcDlBar(d) ? '<span class="pcprog"><i style="width:' + Math.min(100, d.bytes / d.total * 100).toFixed(1) + '%"></i></span>' : '') + '</span></button>' +
+      (pcDlBar(d) ? '<span class="pcprog"><i style="width:' + Math.min(100, d.bytes / d.total * 100).toFixed(1) + '%"></i></span>' : '') + '</span>' +
+      (lees ? pcPlayDeel('play', 'pcDlPlay(' + i + ')', t('Afspelen: {titel}', { titel: e.title || t('aflevering') })) : '') + '</button>' +
       '<button class="pcmore" onclick="pcDlMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title || t('aflevering')) }) + '">⋯</button></div>';
   }).join('');
 }
 function pcDlPlay(i){ const d = pcDl[i]; if (d) pcPlayEp(d.ep, d.pod, false); }
+function pcDlTik(i){ const d = pcDl[i]; if (d) pcTik(d.ep, d.pod, () => pcPlayEp(d.ep, d.pod, false)); }
 function pcDlMenu(i){
   const d = pcDl[i]; if (!d) return;
   const acts = [['Afspelen', () => pcPlayEp(d.ep, d.pod, false)]];
@@ -137,6 +140,7 @@ function psRender(){
   psOvRender();
   psPeriodeRender(pr);
   psSlpRender();
+  if (typeof pcTikRender === 'function') pcTikRender();
 }
 /* Vanzelf downloaden over een periode (PodcastDownloads.periodeQueue) en weer verwijderen (opruimen) */
 function psPeriodeTxt(d){

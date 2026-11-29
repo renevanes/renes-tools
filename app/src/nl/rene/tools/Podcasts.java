@@ -175,14 +175,17 @@ final class Podcasts {
         java.util.Map<String, Integer> guidCount = new java.util.HashMap<>();
         for (PodcastFeed.Episode e : l) { Integer k = guidCount.get(e.guid); guidCount.put(e.guid, k == null ? 1 : k + 1); }
         java.util.Set<String> used = new java.util.HashSet<>();
+        JSONObject lang = new JSONObject(); // de hele beschrijving van de nieuwste afleveringen waar de lijst alleen het begin van heeft
         for (PodcastFeed.Episode e : l) {
             if (!httpUrl(e.url)) continue;
             if (e.image.isEmpty()) e.image = f.image;
             String key = guidCount.get(e.guid) > 1 ? epKey(e.url) : epKey(feedUrl, e);
             if (!used.add(key)) continue; // twee keer hetzelfde bestand: één keer tonen
             items.put(epJsonKey(key, e));
+            if (lang.length() < LANG_MAX && e.full.length() > e.desc.length()) lang.put(key, e.full);
             if (items.length() >= MAX_EPISODES) break;
         }
+        bewaarLang(c, id, lang);
         long now = System.currentTimeMillis();
         JSONObject o = new JSONObject().put("pod", pod).put("items", items).put("t", now);
         File cf = cacheFile(c, id);
@@ -421,14 +424,37 @@ final class Podcasts {
         return out;
     }
 
-    /** Beschrijving van één aflevering uit de bewaarde feed (pas als je erom vraagt; staat niet in de lijst). */
+    /** Hele beschrijvingen per podcast (sleutel → tekst), alleen van de nieuwste LANG_MAX afleveringen die langer zijn dan de lijst
+     *  bewaart. In de cache: af te leiden, komt bij het volgende ophalen terug. */
+    static final int LANG_MAX = 100;
+    static File langFile(Context c, String id) {
+        File d = new File(c.getCacheDir(), "podcast-beschrijving"); d.mkdirs();
+        return new File(d, Restore.safeId(id, "p") + ".json");
+    }
+    /** Wat bewaarLang het laatst schreef (hash), zodat een ongewijzigde feed het bestand niet steeds herschrijft. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, String> LANG_GESCHREVEN = new java.util.concurrent.ConcurrentHashMap<>();
+    static void bewaarLang(Context c, String id, JSONObject lang) {
+        try {
+            File f = langFile(c, id);
+            if (lang.length() == 0) { f.delete(); LANG_GESCHREVEN.remove(id); return; }
+            String tekst = lang.toString(), sum = hash(tekst);
+            if (sum.equals(LANG_GESCHREVEN.get(id)) && f.isFile()) return;
+            Contacts.writeText(f, tekst, false);
+            LANG_GESCHREVEN.put(id, sum);
+        } catch (Throwable e) { App.log(c, "PODCAST", "beschrijving bewaren mislukt: " + e.getClass().getSimpleName()); }
+    }
+
+    /** Beschrijving van één aflevering: de hele tekst als die er is, anders het begin uit de bewaarde feed
+     *  (pas als je erom vraagt; de lijst Nieuwe afleveringen heeft hem niet bij zich). */
     static String epDesc(Context c, String podId, String key) {
         if (podId == null || podId.isEmpty() || !validKey(key)) return "";
+        JSONObject heel = readJson(langFile(c, podId));
+        if (heel != null && !heel.optString(key).isEmpty()) return FeedText.clip(heel.optString(key), PodcastFeed.LANG);
         JSONObject o = readJson(cacheFile(c, podId));
         JSONArray items = o == null ? null : o.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) {
             JSONObject e = items.optJSONObject(i);
-            if (e != null && key.equals(e.optString("key"))) return FeedText.clip(e.optString("desc"), 4000);
+            if (e != null && key.equals(e.optString("key"))) return FeedText.clip(e.optString("desc"), PodcastFeed.LANG);
         }
         return "";
     }

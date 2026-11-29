@@ -62,6 +62,19 @@ public class PodcastFeedTest {
                 + "<item><title>Over &lt;!ENTITY&gt;</title><description><![CDATA[Zo schrijf je <!ENTITY x \"y\"> in XML]]></description><enclosure url=\"https://x/a.mp3\"/></item></channel></rss>";
         f = PodcastFeed.parse(new java.io.ByteArrayInputStream(goed.getBytes("UTF-8")), 10);
         check("T".equals(f.title) && f.items.size() == 1, "RSS 0.91 met DOCTYPE en de tekst <!ENTITY in een beschrijving: gewoon gelezen");
+        // De hele beschrijving: de langste van description/content:encoded/itunes:summary, ook als de korte eerst staat en langer is dan 40 tekens
+        StringBuilder lang = new StringBuilder();
+        for (int i = 0; i < 300; i++) lang.append("Zin ").append(i).append(" over het onderwerp. ");
+        lang.append("EINDE");
+        String langFeed = "<?xml version=\"1.0\"?><rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\"><channel><title>L</title>"
+                + "<description>Korte samenvatting van de podcast, langer dan veertig tekens.</description><itunes:summary>Korte samenvatting van de podcast, langer dan veertig tekens. En dan nog meer over de podcast.</itunes:summary>"
+                + "<item><title>a</title><description>Een korte samenvatting die langer is dan veertig tekens …</description>"
+                + "<content:encoded><![CDATA[<p>" + lang + "</p>]]></content:encoded><enclosure url=\"https://x/a.mp3\"/></item></channel></rss>";
+        f = PodcastFeed.parse(new java.io.ByteArrayInputStream(langFeed.getBytes("UTF-8")), 10);
+        PodcastFeed.Episode el = f.items.get(0);
+        check(el.full.endsWith("EINDE") && el.full.startsWith("Zin 0"), "hele beschrijving uit content:encoded, ook na een korte description: " + el.full.length());
+        check(el.desc.length() == PodcastFeed.KORT && el.full.startsWith(el.desc), "lijst houdt het begin (" + el.desc.length() + ")");
+        check(f.desc.endsWith("En dan nog meer over de podcast."), "podcast: de langste beschrijving: " + f.desc);
         // BOM vooraan (UTF-8 en UTF-16)
         String bomFeed = "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Bóm</title><item><title>x</title><enclosure url=\"https://x/a.mp3\"/></item></channel></rss>";
         byte[] u8 = bomFeed.getBytes("UTF-8"), b8 = new byte[u8.length + 3];

@@ -32,7 +32,7 @@ const path=require('path');
   assert.match(await p.textContent('#pl-queue .pl-qkop'),/Eerder afgespeeld/);
   const rijen=await p.evaluate(()=>[...document.querySelectorAll('#pl-eerder .pl-qrow')].map(r=>r.textContent));
   assert.equal(rijen.length,2);assert.ok(rijen.some(r=>/Eerste aflevering.*beluisterd/.test(r)),'beluisterd staat erbij');
-  await p.locator('#pl-eerder .pl-qb',{hasText:'Eerste aflevering'}).evaluate(b=>b.click());assert.equal(await p.evaluate(()=>Android._pc.st.ep.title),'Eerste aflevering');
+  await p.locator('#pl-eerder .pl-qrow',{hasText:'Eerste aflevering'}).locator('.pl-qplay').evaluate(b=>b.click());assert.equal(await p.evaluate(()=>Android._pc.st.ep.title),'Eerste aflevering');
   assert.equal(await p.evaluate(()=>Android._pc.terug),null,'zelf gekozen: de rij van ⏮ begint opnieuw');
   await p.evaluate(()=>{plClose();});
   // Zacht beginnen: de kaart op Instellingen van Podcasts

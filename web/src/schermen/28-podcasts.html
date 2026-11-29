@@ -85,6 +85,15 @@
     <h1 tabindex="-1">Instellingen van Podcasts</h1>
   </div>
   <main>
+    <div class="card" id="ps-tik-kaart">
+      <h2><span class="ui-icon" data-icon="document" aria-hidden="true"></span>Tikken op een aflevering</h2>
+      <label class="f" for="ps-tik">Als je op een aflevering tikt</label>
+      <select class="sel" id="ps-tik" onchange="pcTikZet(this.value)">
+        <option value="lezen">Eerst titel en beschrijving lezen</option>
+        <option value="spelen">Meteen afspelen</option>
+      </select>
+      <p class="hint" id="ps-tik-uitleg" role="status"></p>
+    </div>
     <div class="card">
       <h2><span class="ui-icon" data-icon="play" aria-hidden="true"></span>Na een aflevering</h2>
       <label class="f" for="ps-na">Als een aflevering afgelopen is</label>

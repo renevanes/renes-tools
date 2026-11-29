@@ -1,5 +1,5 @@
 // Podcasts: een aflevering lezen op een eigen scherm (lange titel + beschrijving met links), de hele titel in de speler,
-// en de Hierna-uitleg weg (alleen 'Daarna vanzelf')
+// en de Hierna-uitleg weg
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('path');
@@ -46,7 +46,7 @@ const LANG='Waarom de trein de laatste tijd veel vaker te laat komt dan vroeger,
   assert.equal(await p.evaluate(()=>plIsOpen),false,'de speler is dan gesloten');
   await p.evaluate(()=>goBack());await p.waitForTimeout(80);
 
-  // Hierna-uitleg weg: leeg Hierna toont geen uitleg, wel 'Daarna vanzelf'
+  // Hierna-uitleg weg: leeg Hierna toont geen uitleg, wel wat er daarna gebeurt
   await p.evaluate(()=>{Android._pc.q=[];Android._pc.na='stop';plQueueSig='';plOpen();plRender();});
   await p.waitForTimeout(100);
   assert.ok(!/Kies bij een aflevering/.test(await p.textContent('#pl-queue')),'geen Hierna-uitleg meer');
