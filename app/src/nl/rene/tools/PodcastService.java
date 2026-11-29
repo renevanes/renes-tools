@@ -565,6 +565,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private void pause(boolean byFocus) {
         MediaPlayer p = player;
         if ("playing".equals(status)) PodcastZacht.speelde(this); // vanaf hier telt de pauze (zacht beginnen)
+        String knoppen = FijnVolume.telling(); // alleen aantallen: zo is na te gaan of de knoppen op dit toestel aankomen
+        if (knoppen != null) App.log(this, "PODCAST", knoppen);
         if (p != null && prepared && "playing".equals(status)) { try { p.pause(); } catch (Exception ignored) { } }
         if (p == null && !"connecting".equals(status) && ep == null) { stopAll(); return; }
         pos = curPos();

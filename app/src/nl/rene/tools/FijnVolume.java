@@ -152,6 +152,23 @@ final class FijnVolume {
         return zelfdeRichting && sinds >= 0 && sinds < SNEL_MS ? vorige + 1 : 0;
     }
 
+    // ---- tellen (alleen aantallen, voor het logboek): komen de knoppen buiten Tools bij de speler aan, ook met het scherm uit? ----
+
+    private static int telSpeler, telSchermUit, telAndroid;
+
+    private void tel() {
+        telSpeler++;
+        try { android.os.PowerManager pm = (android.os.PowerManager) app.getSystemService(Context.POWER_SERVICE); if (pm != null && !pm.isInteractive()) telSchermUit++; } catch (Throwable ignored) { }
+    }
+
+    /** Wat er sinds de vorige keer geteld is als vaste tekst (en weer op nul), of null als er niets was. Hoofdthread. */
+    static String telling() {
+        if (telSpeler == 0 && telAndroid == 0) return null;
+        String s = "volumeknoppen buiten Tools: via de speler " + telSpeler + " (scherm uit " + telSchermUit + "), door Android zelf " + telAndroid;
+        telSpeler = telSchermUit = telAndroid = 0;
+        return s;
+    }
+
     // ---- per speler ----
 
     private final Context app;
@@ -286,6 +303,7 @@ final class FijnVolume {
         int idx = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (idx == gezet) return;
         gezet = idx; niveau = idx * k; zetGain(1f); onthoud();
+        telAndroid++;
         dbs = null; // Android wisselt ook van stap bij een ander apparaat (uitvoerkeuze): dB opnieuw opvragen
         if (provider != null) try { provider.setCurrentVolume(niveau); } catch (Throwable ignored) { }
     }
@@ -385,7 +403,7 @@ final class FijnVolume {
     static final class Knoppen extends VolumeProvider {
         private final java.lang.ref.WeakReference<FijnVolume> f;
         Knoppen(FijnVolume f, int max, int nu) { super(VOLUME_CONTROL_ABSOLUTE, max, nu); this.f = new java.lang.ref.WeakReference<>(f); }
-        @Override public void onAdjustVolume(int richting) { FijnVolume v = f.get(); if (v != null) try { v.stapje(richting); } catch (Throwable ignored) { } }
+        @Override public void onAdjustVolume(int richting) { FijnVolume v = f.get(); if (v != null) try { if (richting != 0) v.tel(); v.stapje(richting); } catch (Throwable ignored) { } }
         @Override public void onSetVolumeTo(int niveau) { FijnVolume v = f.get(); if (v != null) try { v.naar(niveau); } catch (Throwable ignored) { } }
     }
 

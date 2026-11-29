@@ -1236,7 +1236,10 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   blijft een week bruikbaar en staat in `cache/podcast-adres.json` (`PodcastUrl.KEEP_OK_MS`, `bewaarIn`; alleen gelukte
   adressen zonder vervaltijd; niet in backups; bij een fout `forget`), zodat verder luisteren ook na het herstarten van de
   app zonder de doorverwijzingen start. De telefoontest meet het starten en de volumeknoppen (`tests/telefoon/speler.sh`:
-  buiten Tools, scherm uit, vergrendelscherm; alleen vastleggen). Na Afspelen kijkt de interface een paar
+  buiten Tools, scherm uit, vergrendelscherm; echte toetsen via `sendevent`, want `input keyevent` geeft Android met het
+  scherm uit niet aan de mediasessie; alleen vastleggen). Bij pauze zet de speler in het logboek hoe vaak de knoppen
+  buiten Tools bij de speler aankwamen, ook met het scherm uit, en hoe vaak Android het volume zelf veranderde
+  (`FijnVolume.telling`, alleen aantallen). Na Afspelen kijkt de interface een paar
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
 
 ## Foto bewerken (één bewerker voor de hele app)
