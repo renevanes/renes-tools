@@ -230,6 +230,9 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         session = new MediaSession(this, "RenesPodcast");
         session.setCallback(new SessionCallback());
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        // Gevonden adressen van afleveringen bewaren over het herstarten heen (cache van de app: niet in backups)
+        PodcastUrl.bewaarIn(new java.io.File(getCacheDir(), "podcast-adres.json"), NET);
+        NET.execute(PodcastUrl::laad);
         fv = new FijnVolume(this, g -> setVolume(vol), () -> "playing".equals(status));
         fv.koppel(session);
         noisy = new NoisyReceiver();

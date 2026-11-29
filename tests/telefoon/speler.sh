@@ -62,10 +62,18 @@ speel() {  # speel <sleutel>: start de aflevering en wacht tot hij speelt; drukt
   done
   echo -; return 1
 }
+# Een druk op een echte volumeknop (via de emulator: "input keyevent" telt met het scherm uit niet als een echte knop,
+# Android geeft zo'n nagebootste toets dan niet aan de mediasessie). Lukt dat niet: toch input keyevent, en dat zeggen.
+ECHT=ja
+knop() {
+  local naam=KEY_VOLUMEUP; [ "$1" = 25 ] && naam=KEY_VOLUMEDOWN
+  if [ "$ECHT" = ja ] && timeout 10 adb emu event send "EV_KEY:$naam:1" "EV_KEY:$naam:0" 2>&1 | grep -q OK; then return 0; fi
+  ECHT=nee; timeout 10 adb shell input keyevent "$1" >/dev/null 2>&1
+}
 druk() {  # druk <wat> <toetscode> <aantal>: voor en na
   local voor na
   voor=$(stand)
-  for _ in $(seq 1 "$3"); do timeout 10 adb shell input keyevent "$2" >/dev/null 2>&1; sleep 0.7; done
+  for _ in $(seq 1 "$3"); do knop "$2"; sleep 0.7; done
   na=$(stand)
   [ "$voor" != "$na" ] && uit=werkt || uit="GEEN VERANDERING"
   meet "speler volumeknoppen $1: $voor -> $na ($uit)"
@@ -94,10 +102,11 @@ druk "scherm uit, omlaag" 25 2
 # Vergrendelscherm (scherm aan, niet ontgrendeld); met een pincode waar dat kan
 if [ "${SDK:-0}" -ge 26 ]; then sh_ locksettings set-pin 1234 >/dev/null; fi
 sh_ input keyevent 223 >/dev/null; sleep 1; sh_ input keyevent 224 >/dev/null; sleep 2
-meet "speler vergrendelscherm: op slot=$(sh_ dumpsys window | sed -n 's/.*mDreamingLockscreen=\([a-z]*\).*/\1/p;s/.*isKeyguardShowing=\([a-z]*\).*/\1/p;s/.*mShowingLockscreen=\([a-z]*\).*/\1/p' | head -1)"
+meet "speler vergrendelscherm: $(sh_ dumpsys window | grep -o -i -E '(isKeyguardShowing|mShowingLockscreen|KeyguardShowing|mKeyguardShowing)=(true|false)' | head -2 | tr '\n' ' ')"
 druk "vergrendelscherm, omhoog" 24 3
 druk "vergrendelscherm, omlaag" 25 2
 set -- $(sessie); meet "speler na de knoppen: toestand ${1:--} (3 = speelt nog)"
+meet "speler knoppen: $([ "$ECHT" = ja ] && echo 'als echte knop (emulator)' || echo 'nagebootst met input keyevent: met het scherm uit zegt dat niets')"
 # Tweede start (de dienst draait al): een andere aflevering
 t=$(speel e00000000000000a2) && meet "speler start (warm, stream): ${t} ms tot spelen"
 # Wat de app zelf mat

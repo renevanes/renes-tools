@@ -38,6 +38,26 @@ public class PodcastUrlTest {
             check(PodcastUrl.follow("file:///etc/passwd", "Tools-test", far) == null, "geen bestanden");
             long t0 = System.currentTimeMillis();
             check(PodcastUrl.follow(base + "/traag", "Tools-test", t0 + 800) == null && System.currentTimeMillis() - t0 < 2500, "eindtijd: wacht niet op een trage server");
+            // Bewaren over het herstarten heen: alleen wat gelukt is en geen vervaltijd heeft
+            java.io.File bf = java.io.File.createTempFile("adres", ".json"); bf.delete();
+            PodcastUrl.bewaarIn(bf, null); PodcastUrl.laad();
+            long nu = System.currentTimeMillis();
+            PodcastUrl.zet("https://a.test/1", "https://cdn.test/1.mp3", true, nu);
+            PodcastUrl.zet("https://a.test/2", "https://cdn.test/2.mp3?Expires=1&Signature=2", true, nu);
+            PodcastUrl.zet("https://a.test/3", "https://a.test/3", false, nu);
+            check("https://cdn.test/1.mp3".equals(PodcastUrl.cached("https://a.test/1")) && PodcastUrl.cached("https://a.test/3") != null, "onthouden in het geheugen");
+            String json = new String(java.nio.file.Files.readAllBytes(bf.toPath()), "UTF-8");
+            org.json.JSONObject jo = new org.json.JSONObject(json);
+            check(jo.length() == 1 && "https://cdn.test/1.mp3".equals(jo.getJSONArray("https://a.test/1").getString(0)), "in het bestand alleen het gelukte adres zonder vervaltijd");
+            PodcastUrl.forget("https://a.test/1"); PodcastUrl.forget("https://a.test/2"); PodcastUrl.forget("https://a.test/3");
+            check(new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(bf.toPath()), "UTF-8")).length() == 0, "vergeten haalt het ook uit het bestand");
+            PodcastUrl.uitJson(json, nu + 1000);
+            check("https://cdn.test/1.mp3".equals(PodcastUrl.cached("https://a.test/1")), "na het herstarten weer bekend");
+            PodcastUrl.forget("https://a.test/1");
+            PodcastUrl.uitJson(json, nu + PodcastUrl.KEEP_OK_MS + 1);
+            PodcastUrl.uitJson("{\"file:///x\":[\"https://cdn.test/x.mp3\"," + (nu + 5000) + "],\"https://a.test/9\":[\"file:///etc/passwd\"," + (nu + 5000) + "],\"https://a.test/8\":[\"https://cdn.test/8.mp3\"," + (nu + 3 * PodcastUrl.KEEP_OK_MS) + "]}", nu);
+            check(PodcastUrl.cached("https://a.test/1") == null && PodcastUrl.cached("https://a.test/9") == null && PodcastUrl.cached("https://a.test/8") == null && PodcastUrl.cached("file:///x") == null, "verlopen, geen http(s) of te ver vooruit: niet ingelezen");
+            PodcastUrl.bewaarIn(null, null); bf.delete();
             check(PodcastUrl.signed("https://cdn.x/a.mp3?Expires=1&Signature=2") && PodcastUrl.signed("https://cdn.x/a.mp3?X-Amz-Date=1") && !PodcastUrl.signed("https://cdn.x/a.mp3") && !PodcastUrl.signed("https://cdn.x/token=a/b.mp3"), "ondertekende adressen herkend (alleen in de query)");
         } finally { srv.stop(0); }
 
