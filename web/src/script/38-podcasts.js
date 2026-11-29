@@ -31,11 +31,11 @@ function pcSlimPod(p){ p = p || {}; return { id: p.id, feed: p.feed, title: p.ti
 /* ---------- hoofdscherm: drie tabbladen (Luisteren, Ontdekken, Downloads) ---------- */
 let pcTab = 'listen', pcTabUser = false, pcTopLoading = false;
 function pcSetTab(tt, byUser){
-  if (!['listen', 'discover', 'dl'].includes(tt)) tt = 'listen';
+  if (!['listen', 'discover', 'dl', 'slaap'].includes(tt)) tt = 'listen';
   if (byUser) pcTabUser = true;
   const changed = pcTab !== tt; pcTab = tt;
   document.querySelectorAll('#s-podcasts .pctabs [role=tab]').forEach(b => { const on = b.dataset.tab === tt; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
-  $('#pc-p-listen').hidden = tt !== 'listen'; $('#pc-p-discover').hidden = tt !== 'discover'; $('#pc-p-dl').hidden = tt !== 'dl';
+  $('#pc-p-listen').hidden = tt !== 'listen'; $('#pc-p-discover').hidden = tt !== 'discover'; $('#pc-p-dl').hidden = tt !== 'dl'; $('#pc-p-slaap').hidden = tt !== 'slaap';
   if (tt === 'discover' && !$('#pc-q').value.trim() && !pcTopLoading && (!pcTop || !$('#pc-list .srow'))) pcShowTop();
   // Stond de focus in een tabblad dat nu verborgen is: naar het gekozen tabblad
   const a = document.activeElement;
@@ -130,22 +130,35 @@ function pcPlayEp(ep, pod, fromStart){
 
 /* Verder luisteren: één rij kaartjes om opzij te vegen (tot 8), zodat de pagina kort blijft */
 let pcCont = [];
-const PC_CONT_MAX = 8, PC_SUBS_N = 4, PC_LIST_N = 10;
+const PC_CONT_MAX = 30, PC_CONT_N = 3, PC_SUBS_N = 4, PC_LIST_N = 10;
 function pcRenderCont(){
   const cur = pcSt.ep && pcSt.ep.key;
   pcCont = rdJson(Android.podContinue(), []).filter(r => r.ep && r.ep.key !== cur).slice(0, PC_CONT_MAX);
   $('#pc-cont-wrap').style.display = pcCont.length ? 'block' : 'none';
-  $('#pc-cont-n').textContent = pcCont.length > 1 ? t('{n} · veeg opzij', { n: pcCont.length }) : '';
+  const more = $('#pc-cont-more');
+  more.hidden = pcCont.length <= PC_CONT_N;
+  more.textContent = t('Alle {n}', { n: pcCont.length });
   pcListenEmpty();
   pcListRole($('#pc-cont'), pcCont.length);
-  $('#pc-cont').innerHTML = pcCont.map((r, i) => {
-    const e = r.ep, d = (+e.pd || (+e.dur || 0) * 1000), p = +e.pos || 0, pct = d > 0 ? Math.min(100, p / d * 100) : 0;
-    return '<div class="pcep" role="listitem"><button class="pcepb" onclick="pcContPlay(' + i + ')">' + pcArt(e.image || (r.pod && r.pod.image)) +
-      '<span class="pctxt"><b translate="no">' + esc(e.title) + '</b><small translate="no">' + esc((r.pod && r.pod.title) || '') + (d > 0 ? ' · ' + t('nog {duur}', { duur: esc(fmtMin((d - p) / 6e4)) }) : '') + '</small>' +
-      '<span class="pcprog"><i style="width:' + pct.toFixed(1) + '%"></i></span></span></button>' +
-      '<button class="pcmore" onclick="pcContMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
-  }).join('');
+  $('#pc-cont').innerHTML = pcCont.slice(0, PC_CONT_N).map(pcContRow).join('');
+  if (current === 'podlijst' && pcxKind === 'cont') pcxRender();
 }
+/* Eén regel: podcast · hoe lang nog · wanneer je er het laatst in luisterde; daaronder hoe ver je bent */
+function pcContInfo(r){
+  const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0, dl = pcDlMap[e.key];
+  return [d > 0 ? t('nog {duur}', { duur: fmtMin((d - p) / 6e4) }) : '', r.t ? pcDate(r.t) : '', dl && dl.state === 'done' ? '✓ Offline' : ''].filter(Boolean).join(' · ');
+}
+function pcContRow(r, i){
+  const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0, pct = d > 0 ? Math.min(100, p / d * 100) : 0, pod = (r.pod && r.pod.title) || '', info = pcContInfo(r);
+  return '<div class="pcep pccnt" role="listitem"><button class="pcepb" onclick="pcContPlay(' + i + ')" aria-label="' + t('Verder luisteren: {titel}', { titel: esc(e.title) }) + '">' +
+    '<span class="pcartw">' + pcArt(e.image || (r.pod && r.pod.image)) + '</span>' +
+    '<span class="pctxt"><b translate="no">' + esc(e.title) + '</b>' +
+    '<small class="pcnm"><span class="pcnp" translate="no">' + esc(pod) + '</span>' + (info ? '<span class="pcni">' + (pod ? '&nbsp;· ' : '') + esc(info) + '</span>' : '') + '</small>' +
+    '<span class="pcprog"><i style="width:' + pct.toFixed(1) + '%"></i></span></span>' +
+    '<span class="pcplayi" aria-hidden="true">' + uiIcon('play') + '</span></button>' +
+    '<button class="pcmore" onclick="pcContMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
+}
+function pcContAll(){ pcxOpen('cont'); }
 function pcContPlay(i){ const r = pcCont[i]; if (r) pcPlayEp(r.ep, r.pod, false); }
 function pcContMenu(i){
   const r = pcCont[i]; if (!r) return;
@@ -198,20 +211,22 @@ function pcNewRow(r, i){
 
 /* "Alle": een eigen scherm met de hele lijst (nieuwe afleveringen of al je podcasts); Luisteren zelf blijft kort */
 let pcxKind = 'new';
-function pcxOpen(kind){ pcxKind = kind === 'subs' ? 'subs' : 'new'; jumpTo('podlijst'); pcxRender(); }
+function pcxOpen(kind){ pcxKind = ['subs', 'cont'].includes(kind) ? kind : 'new'; jumpTo('podlijst'); pcxRender(); }
 /* Bij binnenkomen (ook via terug of na het ontgrendelen) de lijsten opnieuw lezen: die tekenen dit scherm mee */
-function enterPodLijst(){ pcRenderSubs(); pcRenderNew(); pcxRender(); }
+function enterPodLijst(){ pcRenderCont(); pcRenderSubs(); pcRenderNew(); pcxRender(); }
 function pcxRender(){
   const subs = pcxKind === 'subs', nw = $('#pcx-new'), gr = $('#pcx-subs');
-  $('#pcx-h1').textContent = subs ? 'Mijn podcasts' : 'Nieuwe afleveringen';
+  const cont = pcxKind === 'cont';
+  $('#pcx-h1').textContent = subs ? 'Mijn podcasts' : cont ? 'Verder luisteren' : 'Nieuwe afleveringen';
   nw.hidden = subs; gr.hidden = !subs;
   if (subs) {
     pcSubTile.inst = typeof pkInst === 'function' ? pkInst() : null;
     gr.innerHTML = pcSubs.map(pcSubTile).join('') || '<p class="note" style="padding:14px">Je volgt nog geen podcasts.</p>';
     pcListRole(gr, pcSubs.length);
   } else {
-    nw.innerHTML = pcNew.map(pcNewRow).join('') || '<p class="note" style="padding:14px">Geen nieuwe afleveringen.</p>';
-    pcListRole(nw, pcNew.length);
+    if (cont) nw.innerHTML = pcCont.map(pcContRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Je bent nergens in bezig.')) + '</p>';
+    else nw.innerHTML = pcNew.map(pcNewRow).join('') || '<p class="note" style="padding:14px">Geen nieuwe afleveringen.</p>';
+    pcListRole(nw, cont ? pcCont.length : pcNew.length);
   }
 }
 /* De beschrijving zit niet in de lijst (die blijft klein); pas ophalen bij afspelen of als je erom vraagt */

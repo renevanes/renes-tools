@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
     // Pijltjestoetsen tussen de tabbladen
     await pg.focus('#pc-tab-listen'); await pg.keyboard.press('ArrowRight');
     ok(await pg.evaluate(() => pcTab === 'discover' && document.activeElement.id === 'pc-tab-discover' && document.activeElement.tabIndex === 0), 'pijltje rechts: volgend tabblad');
-    await pg.keyboard.press('End'); ok(await pg.evaluate(() => pcTab === 'dl'), 'End: laatste tabblad');
+    await pg.keyboard.press('End'); ok(await pg.evaluate(() => pcTab === 'slaap'), 'End: laatste tabblad');
     await pg.keyboard.press('ArrowRight'); ok(await pg.evaluate(() => pcTab === 'listen'), 'rond: weer het eerste');
     // Leeg tabblad Luisteren: uitleg, zoeken en (klein) Spotify
     await pg.click('#pc-tab-listen'); await pg.waitForTimeout(100);
@@ -50,10 +50,14 @@ const { chromium } = require('playwright');
     });
     await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => pcTab === 'listen') && !(await pg.isVisible('#pc-q')), 'met podcasts: begint bij Luisteren');
-    const cont = await pg.evaluate(() => { const c = $('#pc-cont'), r = [...c.querySelectorAll('.pcep')].map(x => x.getBoundingClientRect()); return { n: r.length, oneRow: r.every(x => Math.abs(x.top - r[0].top) < 1), h: c.getBoundingClientRect().height, wide: document.documentElement.scrollWidth, scroll: c.scrollWidth > c.clientWidth }; });
-    ok(cont.n === 5 && cont.oneRow && cont.h < 130 && cont.scroll && cont.wide <= 390, 'verder luisteren: alle 5 naast elkaar om opzij te vegen (' + Math.round(cont.h) + ' px hoog)');
-    ok((await pg.textContent('#pc-cont-n')).includes('5'), 'verder luisteren: aantal erbij');
-    ok(await pg.evaluate(() => $('#pc-subs-wrap').getBoundingClientRect().top < $('#pc-cont-wrap').getBoundingClientRect().top), 'Mijn podcasts bovenaan');
+    const cont = await pg.evaluate(() => { const c = $('#pc-cont'), r = [...c.querySelectorAll('.pcep')].map(x => x.getBoundingClientRect()); return { n: r.length, onder: r.every((x, i) => !i || x.top >= r[i - 1].bottom - 1), wide: document.documentElement.scrollWidth, scroll: c.scrollWidth > c.clientWidth, knop: r.length && !!c.querySelector('.pcplayi') }; });
+    ok(cont.n === 3 && cont.onder && !cont.scroll && cont.knop && cont.wide <= 390, 'verder luisteren: een lijst met de laatste drie onder elkaar, zonder opzij vegen');
+    ok(!(await pg.isHidden('#pc-cont-more')) && (await pg.textContent('#pc-cont-more')).includes('5'), 'verder luisteren: Alle 5 opent de rest');
+    ok(/nog \d/.test(await pg.textContent('#pc-cont .pcep')), 'per aflevering: hoe lang nog');
+    ok(await pg.evaluate(() => $('#pc-cont-wrap').getBoundingClientRect().top < $('#pc-subs-wrap').getBoundingClientRect().top), 'Verder luisteren bovenaan');
+    await pg.click('#pc-cont-more'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podlijst' && $('#pcx-h1').textContent === 'Verder luisteren' && document.querySelectorAll('#pcx-new .pcep').length === 5), 'Alle: een eigen lijst met alle vijf');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
     ok((await pg.$$eval('#pc-subs .pcsub', x => x.length)) === 9 && await pg.evaluate(() => $('#pc-subs').classList.contains('pcrow')) && (await pg.textContent('#pc-subs-more')) === 'Alle 9', 'mijn podcasts: één rij om te vegen, met Alle 9');
     ok((await pg.textContent('#pc-subs .pcsubw:first-child .t')) === 'Podcast 7', 'podcast met nieuwe afleveringen vooraan');
     await pg.click('#pc-subs .pcsubw:first-child .pcsub'); await pg.waitForTimeout(300);

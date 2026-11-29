@@ -29,6 +29,7 @@ function slpRender(){
   const el = $('#pc-slaap'); if (!el) return;
   const d = slpData(), lijst = (d.lijst || []).slice().reverse(), plek = d.plek || 'wakker';
   const open = lijst.filter(r => r.st === 'open'), auto = lijst.filter(r => r.st === 'terug' && r.auto && !r.gezien);
+  slpStand(open.length, open.length ? 0 : auto.length);
   if (!open.length && !auto.length) { el.hidden = true; el.innerHTML = ''; return; }
   const kop = '<h2>' + uiIcon('moon') + '<span>' + esc(t('Afgespeeld met de slaaptimer')) + '</span></h2>';
   if (open.length) {
@@ -52,6 +53,17 @@ function slpRender(){
     $('#pc-slaap-toch').addEventListener('click', () => slpOordeel(auto.map(r => r.key), 'gehoord'));
   }
   el.hidden = false;
+}
+/* Het tabblad Slaaptimer (teller), de lege melding daar en de korte regel op Luisteren die ernaar wijst */
+function slpStand(open, auto){
+  const n = open + auto, tel = $('#pc-tab-slaap-n'), leeg = $('#pc-slaap-leeg'), meld = $('#pc-slaap-meld');
+  if (tel) tel.textContent = n ? fmtNum(n) : '';
+  if (leeg) leeg.style.display = n ? 'none' : '';
+  if (!meld) return;
+  meld.hidden = !n;
+  if (n) $('#pc-slaap-meld-t').textContent = open
+    ? tn(open, 'Eén aflevering liep af met de slaaptimer. Heb je hem gehoord?', '{n} afleveringen liepen af met de slaaptimer. Heb je ze gehoord?')
+    : tn(auto, 'Eén aflevering staat weer op niet beluisterd (slaaptimer).', '{n} afleveringen staan weer op niet beluisterd (slaaptimer).');
 }
 /* Niets aangevinkt: de hoofdknop kan niets doen */
 function slpKnop(){ const b = $('#pc-slaap-terug'); if (b) b.disabled = !$('#pc-slaap').querySelector('input[data-key]:checked'); }

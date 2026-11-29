@@ -1193,13 +1193,19 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   `GONE_DAGEN`) zodat ze niet terugkomen. Een grootte uit de feed onder 1 MB telt als onbekend; er blijft `VRIJ_HOUDEN` vrij. Uit =
   het oude gedrag per podcast (de nieuwste 3). Tests: `PodcastPeriodeTest`, `tests/ui/podcast-periode.test.js`.
 - Herkennen aan het geluid (uitgeschreven tekst, terugkerende jingles) is een mogelijke volgende stap; vraag Rene eerst.
+- **Indeling van Podcasts** (wens van Rene, 29-11-2026): vier tabbladen (`.pctabs.pc4`): Luisteren, Ontdekken, Downloads en
+  Slaaptimer. Luisteren begint met **Verder luisteren** als lijst (`pcContRow`: titel, podcast, hoe lang nog, wanneer het
+  laatst, voortgang en een afspeelknop; de laatste `PC_CONT_N`, de rest via Alle → `pcxOpen('cont')`), dan Mijn podcasts en
+  Nieuwe afleveringen. Wat met de slaaptimer afliep staat op het eigen tabblad **Slaaptimer** (`#pc-p-slaap`: de kaart
+  `#pc-slaap`, of een lege melding), met een teller op het tabblad; op Luisteren staat alleen een korte regel die ernaar
+  wijst (`#pc-slaap-meld`, `slpStand`). Tests: `tests/ui/podcast-indeling.test.js`, `tests/ui/podcast-slaap.test.js`.
 - **Afgespeeld met de slaaptimer** (wens van Rene, 25-11-2026: met de slaaptimer val je in slaap, dus wat afliep is
   misschien niet gehoord; `PodcastSlaap`, zuiver deel in `PodcastSlaapTest`, interface `46d-podcast-slaap.js`): loopt een
   aflevering af terwijl de slaaptimer loopt (`onEnded`), dan komt hij in `podcasts/slaap.json` met `van` = de laatste plek
   waar Rene zeker wakker was (`PodcastService.wakker`: begin van de beurt, timer gezet of verlengd, doorgespoeld, Afspelen)
   en de sessie (`slaapSessie`, het begin van de timer). Hij telt eerst gewoon als beluisterd (de speler kiest de volgende);
   de download blijft staan zolang hij open staat (`PodcastDownloads.played`). Instelling (prefs van Podcasts) `slaapTerug`:
-  `vragen` (standaard: kaart `#pc-slaap` op Luisteren, aangevinkt = weer niet beluisterd, de rest gehoord), `vanzelf` (als de
+  `vragen` (standaard: kaart `#pc-slaap` op het tabblad Slaaptimer, aangevinkt = weer niet beluisterd, de rest gehoord), `vanzelf` (als de
   timer de speler stopt: `sessieKlaar` zet alleen die sessie terug; de kaart zegt het, met Toch gehoord) of `uit`; `slaapPlek`
   `wakker`/`begin` (`terugPlek`, nooit vlak bij het einde). Terugzetten verandert alleen een aflevering die nog als beluisterd
   staat; wakker uitgeluisterd (zonder timer, of in de laatste minuut nog wakker: `telt`) = gehoord (`wakkerAf`). Een
@@ -1227,7 +1233,10 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   speler staat onder Hierna de lijst **Eerder afgespeeld** (`podEerder`, ook wat al beluisterd is; `plEerderPlay`).
 - **Starttijd**: bij elke start één logregel `start: bestand|stream, adres … ms, laden … ms, samen … ms` (soort PODCAST,
   alleen tijden), zodat in het foutlogboek te zien is waar starten op wacht. Het opgezochte adres van een aflevering
-  blijft 3 uur bruikbaar (`PodcastUrl.KEEP_MS`; ondertekende adressen kort), en na Afspelen kijkt de interface een paar
+  blijft een week bruikbaar en staat in `cache/podcast-adres.json` (`PodcastUrl.KEEP_OK_MS`, `bewaarIn`; alleen gelukte
+  adressen zonder vervaltijd; niet in backups; bij een fout `forget`), zodat verder luisteren ook na het herstarten van de
+  app zonder de doorverwijzingen start. De telefoontest meet het starten en de volumeknoppen (`tests/telefoon/speler.sh`:
+  buiten Tools, scherm uit, vergrendelscherm; alleen vastleggen). Na Afspelen kijkt de interface een paar
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
 
 ## Foto bewerken (één bewerker voor de hele app)

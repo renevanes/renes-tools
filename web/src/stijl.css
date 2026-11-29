@@ -666,12 +666,11 @@ body.solo .toolslot .hdr .back{display:none}
 .pcsub .badge{top:4px;right:4px}
 /* Verder luisteren: kaartjes naast elkaar om opzij te vegen (de pagina wordt er niet langer van) */
 .pcfln{font-size:12px;color:var(--muted);font-weight:500}
-.pccont{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:0 16px 2px;scroll-snap-type:x mandatory;scroll-padding:0 16px}
-.pccont::-webkit-scrollbar{display:none}
-.pccont .pcep,.pccont .pcep:first-child{flex:none;width:min(82%,330px);border:1px solid var(--line);border-radius:16px;background:var(--card);scroll-snap-align:start;padding-left:10px}
-.pccont .pcep:only-child{width:100%}
-.pccont .pcart{width:48px;height:48px;border-radius:10px;font-size:20px}
-.pccont .pcepb b{font-size:14px}
+.pctabs.pc4{display:flex}.pctabs.pc4 button{flex:1 1 auto;font-size:13px;gap:3px;padding:8px 6px}
+@media (max-width:379px){.pctabs.pc4 button{font-size:12px;padding:8px 3px}}
+.pcslp-meld{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 14px;padding:10px 12px;border-radius:16px;background:var(--tonal);color:var(--ink);font-size:14px;text-align:left}
+.pcslp-meld[hidden]{display:none}.pcslp-meld>span:nth-child(2){flex:1;min-width:0}.pcslp-meld>.ui-icon{flex:none;width:22px;height:22px}
+.pccnt .pcprog{margin-top:6px}
 .pcrefr{font-size:20px;min-width:44px;text-align:center}
 .pcrefr.busy{animation:pcspin 1s linear infinite;opacity:.6}
 @keyframes pcspin{to{transform:rotate(360deg)}}

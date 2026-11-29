@@ -15,13 +15,16 @@ const { chromium } = require('playwright');
 
     // Niets afgespeeld met de slaaptimer: geen kaart
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
-    ok(await pg.evaluate(() => $('#pc-slaap').hidden), 'niets bijgehouden: geen kaart');
+    ok(await pg.evaluate(() => $('#pc-slaap').hidden && $('#pc-slaap-meld').hidden && $('#pc-tab-slaap-n').textContent === ''), 'niets bijgehouden: geen kaart, geen regel, geen teller');
+    await pg.click('#pc-tab-slaap'); ok(await pg.evaluate(() => !$('#pc-p-slaap').hidden && $('#pc-slaap-leeg').offsetParent !== null), 'tabblad Slaaptimer: leeg met uitleg'); await pg.click('#pc-tab-listen');
 
     // Twee afleveringen liepen af terwijl de slaaptimer liep
     await pg.evaluate(([a, c]) => { Android._slp.lijst = [a, c]; Android._pc.prog[a.key] = { p: 0, d: a.d, done: true }; Android._pc.prog[c.key] = { p: 0, d: c.d, done: true }; pcSetTab('listen'); pcRenderListen(); },
       [regel(1, 'Eerste <b>vet</b>', 23 * min, 'open'), regel(2, 'Tweede', 0, 'open')]);
     await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => !$('#pc-slaap').hidden), 'kaart op Luisteren');
+    ok(await pg.evaluate(() => !$('#pc-slaap-meld').hidden && /2 afleveringen liepen af met de slaaptimer/.test($('#pc-slaap-meld').textContent) && $('#pc-tab-slaap-n').textContent === '2' && $('#pc-p-slaap').hidden), 'op Luisteren alleen een korte regel, met een teller op het tabblad');
+    await pg.click('#pc-slaap-meld'); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => pcTab === 'slaap' && !$('#pc-p-slaap').hidden && $('#pc-p-listen').hidden && !$('#pc-slaap').hidden && $('#pc-slaap-leeg').offsetParent === null), 'de regel opent het tabblad Slaaptimer met de kaart');
     ok(/2 afleveringen liepen af/.test(await pg.textContent('#pc-slaap .hint')), 'zegt hoeveel: ' + await pg.textContent('#pc-slaap .hint'));
     ok(await pg.evaluate(() => $('#pc-slaap').querySelectorAll('input[data-key]:checked').length === 2), 'standaard allebei aangevinkt');
     ok(await pg.evaluate(() => !$('#pc-slaap b').querySelector('b') && /Eerste <b>vet<\/b>/.test($('#pc-slaap').textContent)), 'titel als tekst, niet als HTML');
@@ -38,7 +41,7 @@ const { chromium } = require('playwright');
     ok(prog.e0000000000000001.done === false && prog.e0000000000000001.p === 23 * min, 'aangevinkt: weer niet beluisterd, op de plek waar je nog wakker was');
     ok(prog.e0000000000000002.done === true, 'niet aangevinkt: blijft beluisterd');
     ok(await pg.evaluate(() => Android._slp.lijst.map(r => r.st).join()) === 'terug,gehoord', 'oordeel bewaard');
-    ok(await pg.evaluate(() => $('#pc-slaap').hidden), 'daarna is de kaart weg');
+    ok(await pg.evaluate(() => $('#pc-slaap').hidden && $('#pc-slaap-meld').hidden && $('#pc-tab-slaap-n').textContent === ''), 'daarna zijn de kaart, de regel en de teller weg');
     ok(/niet beluisterd/i.test(await pg.textContent('#toast')), 'melding: ' + await pg.textContent('#toast'));
 
     // Vanzelf teruggezet: de kaart zegt wat er gebeurde, met Toch gehoord
