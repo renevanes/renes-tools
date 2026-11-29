@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.279",
-  "versionCode": 280,
-  "nativeLevel": 239,
+  "versionName": "1.280",
+  "versionCode": 281,
+  "nativeLevel": 240,
   "web": "index.html",
-  "webSha256": "0eb6d5a45bcfb8952bb271c258758c06efb8fd6c76415b8e1894258f0df214d1",
+  "webSha256": "3069466122a6672648ca3285a75cbc0800727114678d2bcfe7198d3e7658dece",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "35ca9ce4e385aaf7f384e485ba68f4733ad307a746cc685343d0f84bb4b96ecc",
+  "apkSha256": "0f2595dba3a5327cd0cb361d82880a2f935e66fafe8becddad6331c63ec76e59",
   "changelog": [
+    {
+      "version": "1.280",
+      "date": "2026-11-29",
+      "changes": [
+        "Podcasts: wat met de slaaptimer afliep staat nu op een eigen tabblad Slaaptimer; op Luisteren staat alleen nog een korte regel die ernaar wijst",
+        "Podcasts: Verder luisteren staat bovenaan als een duidelijke lijst (hoe lang nog, wanneer je er het laatst in luisterde), met Alle voor de rest",
+        "Podcasts: verder luisteren in een aflevering die niet gedownload is start sneller, ook na het herstarten van de app"
+      ]
+    },
     {
       "version": "1.279",
       "date": "2026-11-28",
@@ -160,21 +169,7 @@
       "changes": [
         "Achter de schermen: nieuwe versies komen sneller online, ook als er veel tegelijk aan de app gewerkt wordt; in de app verandert er niets."
       ]
-    },
-    {
-      "version": "1.260",
-      "date": "2026-11-26",
-      "changes": [
-        "Backup: grote bestanden die Google Drive net na het schrijven nog niet helemaal teruggeeft, worden even later nog eens gelezen; één keer mislukken zet de rest van de backup niet meer in het archief zelf",
-        "Backup-map opruimen gaat verder waar het de vorige keer stopte, begint niet meer bij elke start van de app opnieuw en noemt in het foutlogboek waarom iets niet lukte",
-        "Foutrapport en statistieken is opnieuw ingedeeld: bovenaan in één oogopslag wat er vanzelf naar je repository gaat, daaronder korte rijen naar eigen schermen voor Bestemming, Foutlogboek, Statistieken, Diagnose, het foutrapport op de telefoon en wat de telefoon verliet.",
-        "Nieuw bij Foutrapport en statistieken: Verbinding testen (bestaat de repository, is hij privé en mag de sleutel schrijven), Alleen via wifi, hoe vaak de statistieken gaan (elke dag, week of maand) en het foutlogboek (snel, per uur of per dag), en of tools een diagnose vastleggen en hoe lang die bewaard blijft.",
-        "Stamgegevens: kies je twee foto's uit een document, dan is de eerste de voorkant en de tweede de achterkant; met een knop wissel je ze om.",
-        "Stamgegevens: op het kaartje van een ID-bewijs staan nu de knoppen Gegevens herkennen en Voor- en achterkant omwisselen.",
-        "Stamgegevens: bij twee foto's zoekt de app eerst op beide naar de strook, zodat de tweede foto niet zonder tijd blijft.",
-        "Nieuwe versies van de app worden voortaan vanzelf gedownload (standaard aan, alleen via wifi); installeren doe je zelf met één tik. Aan of uit bij Instellingen → Versie en updates."
-      ]
     }
   ],
-  "webSig2": "UkB918DjaVAIPAge/N4VWMxxFo1YzcJBNHFQGW1eYjILYubS1QmSgTgykDjYbr6MH72RrDPtUbjXndYss3/skiHWH3jCTupD9lF63GaxBM6S4Olt5/XyLh4MmwfR4O+fe6eG6XRvDHJ3GwP7gG7f/TpY2/nuEBzrT5i5Q5rXmN7ZxQlbtn6pQM2ksj8cnP8f064j4AMdScWCuqS5lqtkWOpJHEvvFvijIC5J+EZ/mfjobQOra1LCfkBkLZGKFp67Fp5GKwqPXaWM1Q5AiyMeKkiYj7/+MK8+BEAp4K35idZaKQ3oCAaaxAcbwCfZ/j8QISGe478XYR//2oU2ODJYxjzKX2V0K+tCBQLwu0H9hlQvluSZJvzcmgCNQ0t7FA0yEKIGGhCS8AA7t1P0raJlVgeDREq1CrZocJ8XswOHOJh486BI0veLFyUIfUtg6GCSNCvFRe4QnZMN6d37YxiRMXTjDMcgkjNSBzQHsrVk5OJShuQUp8W8PlGV4a/VN1lq"
+  "webSig2": "GDf5a2jxnKzMgDgPjMHkq33YX21BMnOz0wWY8+Z0bc9WH7GF55E5aN2F6AplNDr74WG5VBpYqyGG64zmS5FDlGUT31TJ8hmJK8xLjarW6074HRk1QeeUPE2EtlRag3CGCs3Wt64GEtimHd0p2Syb8KzXVeUokpJXARO10V/HgN3k5FJWe99AcVV5qeQgMsutCbYVscaZWacoaDRB+iQw1dArqeDQBabRdK45pvO0g5kHZH3uCQpACPxbAEyuari3XgA7uSdxsEsIf1cYmyEJZ45B70JdndpUgmtrOjdM79W98qEiwLSEXzH/OFfDrvL8M4jvcyRuWUuUDSU9ai1Tr2cgfokqg5/CtR4dtczVPuRir0egK7GFhviqk4LWCMCKfQTc1vdeRvq+Iptlpp7BeL13zPKO0IOfs+egICLdrsjAU2UHDdQPE1g8tto/87hyCQpWQV/JmMSgcQpae48HJ0+7liFsgxN0pdGCoG58FEagoqkpTl9dkesnYyFXo3kK"
 }

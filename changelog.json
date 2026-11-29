@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.280",
+    "date": "2026-11-29",
+    "changes": [
+      "Podcasts: wat met de slaaptimer afliep staat nu op een eigen tabblad Slaaptimer; op Luisteren staat alleen nog een korte regel die ernaar wijst",
+      "Podcasts: Verder luisteren staat bovenaan als een duidelijke lijst (hoe lang nog, wanneer je er het laatst in luisterde), met Alle voor de rest",
+      "Podcasts: verder luisteren in een aflevering die niet gedownload is start sneller, ook na het herstarten van de app"
+    ]
+  },
+  {
     "version": "1.279",
     "date": "2026-11-28",
     "changes": [
