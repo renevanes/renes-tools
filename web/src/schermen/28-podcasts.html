@@ -214,6 +214,22 @@
   </main>
 </section>
 
+<!-- Een aflevering lezen: titel, podcast, datum en duur, en de beschrijving (shownotes) met klikbare links -->
+<section class="screen" id="s-podep">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1" id="pe-h1">Aflevering</h1>
+  </div>
+  <main>
+    <div class="pehead">
+      <span class="pcart" id="pe-art"></span>
+      <div class="pehtxt"><b id="pe-title" translate="no"></b><small id="pe-meta" translate="no"></small></div>
+    </div>
+    <button class="big" id="pe-play" onclick="pcEpPlay()" data-icon="play">Afspelen</button>
+    <div class="pcdesc peread" id="pe-desc" translate="no"></div>
+  </main>
+</section>
+
 <section class="screen" id="s-podspotify">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>

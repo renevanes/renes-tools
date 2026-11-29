@@ -269,7 +269,7 @@ function plRender(){
   $('#pl-radio').style.display = m.src === 'radio' && !m.cast ? '' : 'none';
   if (m.src === 'radio') { $('#rd-rec').disabled = m.status !== 'playing'; }
   $('#pl-about').style.display = m.src === 'podcast' && m.desc ? '' : 'none';
-  if (m.src === 'podcast') plSetText($('#pl-desc'), m.desc);
+  if (m.src === 'podcast' && m.desc && typeof pcEpDesc === 'function') pcEpDesc($('#pl-desc'), m.desc);
   plRenderQueue(m);
 }
 
@@ -280,6 +280,9 @@ function plRenderQueue(m, force){
   if (!force && sig === plQueueSig) return;
   plQueueSig = sig;
   const box = $('#pl-queue');
+  const qhead = $('#pl-qtitle') ? $('#pl-qtitle').closest('.pl-qhead') : null, qcard = box.closest('.pl-queue');
+  if (qhead) qhead.style.display = '';
+  if (qcard) qcard.style.display = '';
   if (m.src === 'podcast') {
     plQueue = rdJson(Android.podQueue(), []);
     plSetText($('#pl-qtitle'), 'Hierna');
@@ -289,7 +292,7 @@ function plRenderQueue(m, force){
       return '<div class="pl-qrow"><button class="pl-qb" onclick="plQueuePlay(' + i + ')">' + pcArt(e.image || p.image) +
         '<span class="pltxt"><b>' + esc(e.title || 'Aflevering') + '</b><small>' + esc(p.title || '') + (e.dur ? ' · ' + esc(fmtMin(e.dur / 60)) : '') + '</small></span></button>' +
         '<button class="pl-ic" onclick="plQueueMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title || t('aflevering')) }) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>';
-    }).join('') || '<p class="pl-empty">Nog niets. Kies bij een aflevering ⋯ → <b>Als volgende afspelen</b> of <b>Toevoegen aan Hierna</b>. Zonder Hierna gaat ⏭ naar de volgende aflevering van deze podcast.</p>';
+    }).join('');
     // Wat er vanzelf komt als Hierna leeg is (volgens Instellingen van Podcasts)
     const na = typeof psNa === 'function' ? psNa() : {}, auto = !plQueue.length && na.next && na.next.via !== 'hierna' ? na.next : null;
     if (auto || na.nu === 'stop') {
@@ -309,6 +312,10 @@ function plRenderQueue(m, force){
       }).join('');
       box.append(lijst);
     }
+    // Geen afleveringen in Hierna en niets wat vanzelf komt: het kopje 'Hierna' weg; staat er ook niets 'Eerder afgespeeld', de hele kaart weg
+    const heeftHierna = plQueue.length || auto || na.nu === 'stop';
+    if (qhead) qhead.style.display = heeftHierna ? '' : 'none';
+    if (qcard) qcard.style.display = (heeftHierna || plEerder.length) ? '' : 'none';
   } else {
     plSetText($('#pl-qtitle'), 'Je zenders');
     $('#pl-qclear').style.display = 'none';

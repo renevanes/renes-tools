@@ -306,7 +306,7 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({running:t.running,paused:t.paused,startT:t.start,distance:t.dist,maxSpeed:7.2,movingMs:t.pts*2000,points:t.pts,now:Date.now(),lat:t.lat,lon:t.lon,acc:t.acc,ele:t.ele,error:'',path}); },
     trackJustStopped(){ return this._tr.just?JSON.stringify(this._tr.just):''; },
     trackLivePoints(){ const t=this._tr; return JSON.stringify((t.pathpts||[]).map(p=>[Math.round(p[1]*1e6)/1e6, Math.round(p[0]*1e6)/1e6])); },
-    openUrl(u){ toast('Zou openen: '+u.slice(0,40)); },
+    openUrl(u){ this._lastUrl = u; toast('Zou openen: '+u.slice(0,40)); },
     _sms:{perm:false,contacts:false,convs:null,st:{running:false},done:false},
     _smsDemo(){ const names=['Bank','Moeder','Pakketdienst','+31 6 12345678','Tandarts']; const convs=[]; const msgs={};
       for(let i=0;i<5;i++){ const th=i+1,n=8+i*5; const l=[]; let t=Date.now()-n*36e5;

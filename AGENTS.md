@@ -1214,6 +1214,21 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   podcasts; tijdens casten weg, want op een Chromecast wordt niets bijgehouden). Kiest Rene `uit` terwijl er nog regels open
   staan, dan vraagt `slpZet` eerst (die tellen dan als gehoord). Test: `tests/ui/podcast-slaap.test.js`.
 
+## Podcasts: een aflevering lezen, lange titels
+Wens van Rene (29-11-2026: lange titels en de inhoud slecht leesbaar; de Hierna-uitleg weg). `46e-podcast-lezen.js`,
+scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
+- **Leesscherm** (`pcEpOpen(ep, pod, onPlay)` → scherm `s-podep` via `jumpTo`; `BACK` `podep:'podcasts'`): titel (heel, niet
+  afgekapt), podcast + datum + duur, een Afspelen-knop (als `onPlay`) en de beschrijving. Bereikbaar vanuit elk
+  afleveringsmenu ⋯ → Beschrijving (`pcEpOpen` i.p.v. het oude venster; `pcShowDesc` is nu een alias). De beschrijving
+  (shownotes) komt uit de feed (`ep.desc`, anders `Android.podEpDesc`) en wordt met klikbare links getoond: `pcEpDesc`
+  zet de tekst met `textContent` en maakt van elk https(s)-adres een `<a>` die via `Android.openUrl` opent (nooit als HTML;
+  `translate="no"`, want gegevens van buiten).
+- **Grote speler**: de hele titel (`#pl-title`, geen line-clamp meer), "Over deze aflevering" toont de beschrijving met
+  links (`pcEpDesc`) en een knop **Groter lezen** (`plReadEp`: sluit de speler, dan het leesscherm).
+- **Hierna**: de uitleg bij een lege Hierna is weg; alleen "Daarna vanzelf: …" (of "Na deze aflevering stopt de speler")
+  blijft. Is Hierna leeg én komt er niets vanzelf, dan verdwijnt het kopje Hierna; is er ook niets "Eerder afgespeeld",
+  de hele kaart.
+
 ## Podcasts: zacht beginnen, terug naar wat er speelde, starttijd
 Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `tests/ui/podcast-terug-zacht.test.js`.
 - **Zacht beginnen** (`PodcastZacht`, kaart `#ps-zk` op Instellingen van Podcasts, `46b-fijn-volume.js`; brug `podZacht`/`podZachtZet`):

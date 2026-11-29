@@ -123,8 +123,11 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => pcNew.every(r => r.ep.desc === undefined || r.ep.desc === null)), 'lijst zonder beschrijvingen');
     await pg.click('#pc-new .pcep:first-child .pcmore'); await pg.waitForTimeout(100);
     await pg.click('#sheet-acts button:has-text("Beschrijving")'); await pg.waitForTimeout(150);
-    ok(/Over aflevering/.test(await pg.textContent('#modal-text')) && (await pg.textContent('#modal-ok')) === 'Afspelen' && (await pg.textContent('#modal-cancel')) === 'Sluiten', 'beschrijving opgehaald, met Afspelen en Sluiten');
-    await pg.click('#modal-cancel'); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => current === 'podep'), 'Beschrijving opent een eigen leesscherm');
+    ok(/Over aflevering/.test(await pg.textContent('#pe-desc')), 'beschrijving opgehaald en op het scherm');
+    ok(await pg.evaluate(() => $('#pe-play').offsetParent !== null), 'met een Afspelen-knop');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => current === 'podcasts'), 'terug naar Podcasts');
     // Uit deze lijst halen: weg, en komt niet terug
     const hide = await pg.evaluate(() => pcNew[0].ep.key);
     await pg.click('#pc-new .pcep:first-child .pcmore'); await pg.waitForTimeout(100);

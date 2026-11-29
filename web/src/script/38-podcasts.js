@@ -104,7 +104,7 @@ function pcNowMenu(){
   const st = pcSt; if (!st.ep) return;
   const acts = [];
   if (st.pod && st.pod.feed) acts.push(['Naar de podcast', () => pdOpen(st.pod)]);
-  if (st.ep.desc) acts.push(['Beschrijving', () => pcShowDesc(st.ep)]);
+  if (st.ep.desc) acts.push(['Beschrijving', () => pcEpOpen(st.ep, st.pod, null)]);
   acts.push(['Delen', () => Android.podShare(st.ep.title + (st.pod && st.pod.title ? ' · ' + st.pod.title : ''), (st.pod && st.pod.link) || st.ep.url)]);
   if (st.pod && st.pod.feed) acts.push(['Deze podcast op startscherm', () => pcPinPod(st.pod)]);
   acts.push(['Verder luisteren op startscherm', () => pinTool('player')]);
@@ -117,7 +117,7 @@ function pcReadText(title, text, playLabel, onPlay){
   const c = $('#modal-cancel');
   if (onPlay) c.textContent = 'Sluiten'; else c.style.display = 'none';
 }
-function pcShowDesc(ep, onPlay){ pcReadText(ep.title || 'Aflevering', ep.desc, 'Afspelen', onPlay); }
+function pcShowDesc(ep, onPlay, pod){ pcEpOpen(ep, pod || (typeof pcSt !== 'undefined' && pcSt.pod) || {}, onPlay); }
 function pcPlayEp(ep, pod, fromStart){
   // De plek zelf haalt de app uit wat hij bewaard heeft (actueler dan deze lijst)
   const e = Android.podPlay(JSON.stringify({ ep: pcSlimEp(ep), pod: pcSlimPod(pod), fromStart: !!fromStart }));
@@ -240,7 +240,7 @@ function pcNewMenu(i){
     ['Markeren als beluisterd', () => { Android.podMarkPlayed(e.key, true); pcRenderNew(); pcDlRefresh(); }],
     ['Uit deze lijst halen', () => { Android.podLatestHide(e.key); pcRenderNew(); }]].concat(pcDlActs(e, r.pod));
   if (r.pod.feed) acts.push(['Naar de podcast', () => { if (current === 'podlijst') jumpTo('podcast', () => pdOpen(r.pod)); else pdOpen(r.pod); }]);
-  acts.push(['Beschrijving', () => pcShowDesc(Object.assign({}, e, { desc: pcNewDesc(r) }), play)]);
+  acts.push(['Beschrijving', () => pcEpOpen(Object.assign({}, e, { desc: pcNewDesc(r) }), r.pod, play)]);
   acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (r.pod.title || ''), r.pod.link || e.url)]);
   openSheet(e.title, [r.pod.title, pcDate(e.date), e.dur ? fmtMin(e.dur / 60) : ''].filter(Boolean).join(' · '), acts);
 }
@@ -556,7 +556,7 @@ function pdEpMenuFor(e){
   if (!(pcSt.ep && pcSt.ep.key === e.key)) acts.push(['Als volgende afspelen', () => plAddToQueue(e, pdPod, true)], ['＋ Toevoegen aan Hierna', () => plAddToQueue(e, pdPod, false)]);
   acts.push([e.done ? 'Markeren als niet beluisterd' : 'Markeren als beluisterd', () => pdMarkPlayed(e, !e.done)]);
   pcDlActs(e, pdPod).forEach(a => acts.push(a));
-  if (e.desc) acts.push(['Beschrijving', () => pcShowDesc(e, () => pcPlayEp(e, pdPod, !!e.done))]);
+  if (e.desc) acts.push(['Beschrijving', () => pcEpOpen(e, pdPod, () => pcPlayEp(e, pdPod, !!e.done))]);
   acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (pdPod.title || ''), pdPod.link || e.url)]);
   openSheet(e.title, [pcDate(e.date), e.dur ? fmtMin(e.dur / 60) : ''].filter(Boolean).join(' · '), acts);
 }
