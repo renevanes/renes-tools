@@ -47,7 +47,9 @@ def getal(v):  # "PLAYING(3)" of "3"
 print(getal(een(r'state=(?:PlaybackState \{)?state=([A-Z_]*\(?\d+\)?)')), een(r'volumeType=(\w+)'), een(r'max=(\d+)'), een(r'current=(-?\d+)'))
 PY
 }
-muziek() { sh_ media volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1; }
+# De stap van Android voor media (3) of de beltoon (2); de opdracht schrijft naar de foutuitvoer
+stroom() { timeout 20 adb shell "cmd media_session volume --stream $1 --get 2>&1 || media volume --stream $1 --get 2>&1" 2>&1 | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1; }
+muziek() { stroom 3; }
 stand() { set -- $(sessie); echo "${4:--}/$(muziek)"; }   # fijn niveau van de sessie / stap van Android
 
 speel() {  # speel <sleutel>: start de aflevering en wacht tot hij speelt; drukt de wachttijd in ms af (of -)
@@ -64,10 +66,14 @@ speel() {  # speel <sleutel>: start de aflevering en wacht tot hij speelt; drukt
 }
 # Een druk op een echte volumeknop (via de emulator: "input keyevent" telt met het scherm uit niet als een echte knop,
 # Android geeft zo'n nagebootste toets dan niet aan de mediasessie). Lukt dat niet: toch input keyevent, en dat zeggen.
+# Het invoerapparaat van de emulator met de volumeknoppen (KEY_VOLUMEDOWN 114 = 0072, KEY_VOLUMEUP 115 = 0073)
+TOETSEN=$(for d in $(sh_ ls /dev/input/ | grep '^event'); do sh_ getevent -p "/dev/input/$d" | tr '\n' ' ' | grep -q -E 'KEY \(0001\):[^A-Z]* 0073' && { echo "/dev/input/$d"; break; }; done)
 ECHT=ja
 knop() {
-  local naam=KEY_VOLUMEUP; [ "$1" = 25 ] && naam=KEY_VOLUMEDOWN
-  if [ "$ECHT" = ja ] && timeout 10 adb emu event send "EV_KEY:$naam:1" "EV_KEY:$naam:0" 2>&1 | grep -q OK; then return 0; fi
+  local code=115; [ "$1" = 25 ] && code=114
+  if [ "$ECHT" = ja ] && [ -n "$TOETSEN" ]; then
+    timeout 10 adb shell "sendevent $TOETSEN 1 $code 1; sendevent $TOETSEN 0 0 0; sendevent $TOETSEN 1 $code 0; sendevent $TOETSEN 0 0 0" >/dev/null 2>&1 && return 0
+  fi
   ECHT=nee; timeout 10 adb shell input keyevent "$1" >/dev/null 2>&1
 }
 druk() {  # druk <wat> <toetscode> <aantal>: voor en na
@@ -80,6 +86,10 @@ druk() {  # druk <wat> <toetscode> <aantal>: voor en na
 }
 
 sh_ input keyevent 3 >/dev/null   # naar het startscherm: Tools is niet in beeld
+# Controle: komt een echte knop aan? Zonder speler verandert die het volume van Android zelf (media of beltoon)
+v0="$(stroom 3)/$(stroom 2)"; knop 24; sleep 1; knop 24; sleep 1; v1="$(stroom 3)/$(stroom 2)"
+meet "speler controle: invoerapparaat ${TOETSEN:-geen}; zonder speler verandert een echte knop media/beltoon van $v0 naar $v1"
+knop 25; sleep 1; knop 25; sleep 1
 t=$(speel e00000000000000a1) || {
   meet "speler: de aflevering ging niet spelen"
   # Waarom niet: in de uitvoer van de run (alleen deze emulator, verzonnen aflevering)
@@ -106,7 +116,7 @@ meet "speler vergrendelscherm: $(sh_ dumpsys window | grep -o -i -E '(isKeyguard
 druk "vergrendelscherm, omhoog" 24 3
 druk "vergrendelscherm, omlaag" 25 2
 set -- $(sessie); meet "speler na de knoppen: toestand ${1:--} (3 = speelt nog)"
-meet "speler knoppen: $([ "$ECHT" = ja ] && echo 'als echte knop (emulator)' || echo 'nagebootst met input keyevent: met het scherm uit zegt dat niets')"
+meet "speler knoppen: $([ "$ECHT" = ja ] && echo 'als echte knop (sendevent)' || echo 'nagebootst met input keyevent: met het scherm uit zegt dat niets')"
 # Tweede start (de dienst draait al): een andere aflevering
 t=$(speel e00000000000000a2) && meet "speler start (warm, stream): ${t} ms tot spelen"
 # Wat de app zelf mat
