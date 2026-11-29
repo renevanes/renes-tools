@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.281",
+    "date": "2026-11-29",
+    "changes": [
+      "Podcasts: tik bij een aflevering op ⋯ → Beschrijving voor een eigen leesscherm met de hele titel en de inhoud (shownotes), met klikbare links",
+      "Podcasts: in de grote speler zie je nu de hele titel van de aflevering, en bij \"Over deze aflevering\" kun je op \"Groter lezen\" tikken",
+      "Podcasts: de uitleg bij een lege Hierna-lijst is weg; je ziet alleen nog wat er daarna vanzelf komt"
+    ]
+  },
+  {
     "version": "1.280",
     "date": "2026-11-29",
     "changes": [

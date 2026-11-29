@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.280",
-  "versionCode": 281,
+  "versionName": "1.281",
+  "versionCode": 282,
   "nativeLevel": 240,
   "web": "index.html",
-  "webSha256": "3069466122a6672648ca3285a75cbc0800727114678d2bcfe7198d3e7658dece",
+  "webSha256": "87defeb14e8d9b1a8a4d2f555d901d3c35949ef7b7fbc64af2848edd4e1e1e76",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "0f2595dba3a5327cd0cb361d82880a2f935e66fafe8becddad6331c63ec76e59",
+  "apkSha256": "2bf530c7015df66a973684c763b4fc010f54b8a55519b0de28fada3c98566a58",
   "changelog": [
+    {
+      "version": "1.281",
+      "date": "2026-11-29",
+      "changes": [
+        "Podcasts: tik bij een aflevering op ⋯ → Beschrijving voor een eigen leesscherm met de hele titel en de inhoud (shownotes), met klikbare links",
+        "Podcasts: in de grote speler zie je nu de hele titel van de aflevering, en bij \"Over deze aflevering\" kun je op \"Groter lezen\" tikken",
+        "Podcasts: de uitleg bij een lege Hierna-lijst is weg; je ziet alleen nog wat er daarna vanzelf komt"
+      ]
+    },
     {
       "version": "1.280",
       "date": "2026-11-29",
@@ -162,14 +171,7 @@
         "SMS-backup: de lijst met gesprekken opent sneller en toont er eerst 200 (met Meer tonen); een gesprek openen leest alleen dat gesprek",
         "Notities: een lange lijst opent nog iets sneller"
       ]
-    },
-    {
-      "version": "1.261",
-      "date": "2026-11-26",
-      "changes": [
-        "Achter de schermen: nieuwe versies komen sneller online, ook als er veel tegelijk aan de app gewerkt wordt; in de app verandert er niets."
-      ]
     }
   ],
-  "webSig2": "GDf5a2jxnKzMgDgPjMHkq33YX21BMnOz0wWY8+Z0bc9WH7GF55E5aN2F6AplNDr74WG5VBpYqyGG64zmS5FDlGUT31TJ8hmJK8xLjarW6074HRk1QeeUPE2EtlRag3CGCs3Wt64GEtimHd0p2Syb8KzXVeUokpJXARO10V/HgN3k5FJWe99AcVV5qeQgMsutCbYVscaZWacoaDRB+iQw1dArqeDQBabRdK45pvO0g5kHZH3uCQpACPxbAEyuari3XgA7uSdxsEsIf1cYmyEJZ45B70JdndpUgmtrOjdM79W98qEiwLSEXzH/OFfDrvL8M4jvcyRuWUuUDSU9ai1Tr2cgfokqg5/CtR4dtczVPuRir0egK7GFhviqk4LWCMCKfQTc1vdeRvq+Iptlpp7BeL13zPKO0IOfs+egICLdrsjAU2UHDdQPE1g8tto/87hyCQpWQV/JmMSgcQpae48HJ0+7liFsgxN0pdGCoG58FEagoqkpTl9dkesnYyFXo3kK"
+  "webSig2": "DYt6i+s3f2VoXNyU/zJHCiKsc0vTEGvxHD8RZ7i4nk6hVXb09uhwmbZDxMch3Qk0FX1uhIFIVrEo5FittSBMA6yncaTtZffE+cyx86fNxkC/HkCeAnhmjhdc+2XMGSlJDOsnDmRYddGYhmu+EQBvduqeCQX4+SA33pr4reSnL3f42Q6Jvai+AC0mUNF9YrfBle6uoqeXAmM6X55N6rlyQmM31os+UZvwmkw0FFlGQGm48VBk9wVrTLcpeiFbkR/wmNd0ods3ropWsl14OmIOA4nBVke9SQmgKnU4sDrxOjYLTuTrDAEWdB+/S8Jp+n/Y6di/Voi8WnhWSO428F0qIVcdBylB0zHCZ5g9fmuXrgfKwyQfS0J2MFicZe/auU7mLhxZuxvVN7Geod4KGDDlbKz1kq1puGPKSASTz8gjt1oNZxGWhpKBEWhXOrz7xDc1XbKN74Bd/LJP5vamzjvkBstq/QLKSkCY4+fM9DRFcJCGfnzZP1sAFtZWCVxJhlOR"
 }
