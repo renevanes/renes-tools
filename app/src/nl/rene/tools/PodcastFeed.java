@@ -132,6 +132,7 @@ final class PodcastFeed {
         final Feed feed = new Feed();
         final int max;
         Episode ep;
+        long heel; // samen in full (tekens): begrensd op HEEL_BUDGET, zodat een grote feed niet tientallen MB vasthoudt
         final StringBuilder text = new StringBuilder();
         boolean inImage, inChannel;
         String mediaUrl = "", mediaType = "";
@@ -177,6 +178,7 @@ final class PodcastFeed {
                             if (ep.guid.isEmpty()) ep.guid = ep.url;
                             if (ep.title.isEmpty()) ep.title = "Aflevering";
                             feed.items.add(ep);
+                            budget(ep);
                         }
                         ep = null;
                         if (feed.items.size() >= max) throw new Enough();
@@ -217,6 +219,19 @@ final class PodcastFeed {
             if (text.length() < 200_000) text.append(ch, start, Math.min(len, 200_000 - text.length()));
         }
 
+        /** Over het budget: de oudste (op datum) houden alleen het begin; alleen de nieuwste worden later heel bewaard. */
+        void budget(Episode nieuw) {
+            if (nieuw.full.length() <= nieuw.desc.length()) { nieuw.full = nieuw.desc; return; }
+            heel += nieuw.full.length();
+            while (heel > HEEL_BUDGET) {
+                Episode oud = null;
+                for (Episode e : feed.items) if (e.full.length() > e.desc.length() && (oud == null || e.date < oud.date)) oud = e;
+                if (oud == null) { heel = 0; break; }
+                heel -= oud.full.length();
+                oud.full = oud.desc;
+            }
+        }
+
         static String attr(Attributes a, String name) { String v = a.getValue(name); return v == null ? "" : v; }
     }
 
@@ -234,6 +249,7 @@ final class PodcastFeed {
 
     /** Beschrijving van een aflevering: KORT in de lijsten, LANG (de hele tekst) apart voor het lezen; van de podcast zelf POD_LANG. */
     static final int KORT = 1500, LANG = 20000, POD_LANG = 10000;
+    static final long HEEL_BUDGET = 3_000_000; // tekens: ruim genoeg voor de nieuwste ±150 lange beschrijvingen
 
     static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
 

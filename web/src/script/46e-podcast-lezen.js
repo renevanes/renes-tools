@@ -39,7 +39,7 @@ function pcEpHeel(ep, pod){
   return desc;
 }
 /* De knop: Afspelen, Verder luisteren, of als deze aflevering al speelt: naar de speler */
-function pcEpSpeelt(){ return !!(peEp && typeof pcSt !== 'undefined' && pcSt.ep && pcSt.ep.key === peEp.key && pcSt.status !== 'ended' && pcSt.status !== 'idle'); }
+function pcEpSpeelt(){ return !!(peEp && typeof pcSt !== 'undefined' && pcSt.ep && pcSt.ep.key === peEp.key && ['playing', 'connecting', 'paused'].includes(pcSt.status)); }
 function pcEpKnop(){
   const b = $('#pe-play'); if (!b) return;
   b.style.display = pePlayFn ? '' : 'none';
@@ -80,8 +80,8 @@ function pcPlayDeel(icoon, onplay, naam){
   if (!pcTikLees()) return ic;
   return '</button><button class="pcplayb" onclick="' + onplay + '" aria-label="' + esc(naam) + '">' + ic;
 }
-/* Toegankelijke naam van de rij zelf als tikken leest */
-function pcRijNaam(titel){ return t('Lezen: {titel}', { titel: titel || t('aflevering') }); }
+/* Als tikken leest: TalkBack zegt eerst "Lezen:", daarna wat er in de rij staat (titel, podcast, datum, duur) */
+function pcLeesSr(){ return typeof pcTikLees === 'function' && pcTikLees() ? '<span class="sr-only">' + esc(t('Lezen:')) + ' </span>' : ''; }
 
 /* De beschrijving tonen met klikbare links. Tekst via textContent (nooit als HTML); een link alleen https(s). */
 function pcEpDesc(el, text){

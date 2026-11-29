@@ -1232,7 +1232,7 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
 - **Tikken op een aflevering** (wens van Rene, 29-11-2026; instelling `podTik` in store: `lezen` standaard, of `spelen`;
   Instellingen van Podcasts `#ps-tik`, register `podcast.tik`): bij lezen opent een tik op de rij het leesscherm
   (`pcTik`/`pcEpOpen`; in de speler eerst de speler dicht, `plRijTik`) en is het rondje ▶ een eigen knop die meteen
-  afspeelt (`pcPlayDeel`, `.pcplayb`; in de speler `.pl-qplay`). Op een smal scherm wijkt dan het plaatje (`.lees`).
+  afspeelt (`pcPlayDeel`, `.pcplayb`; in de speler `.pl-qplay`). Op een smal scherm wijkt dan het plaatje (`.pclees`).
   Geldt voor Verder luisteren, Nieuwe afleveringen, de afleveringen van een podcast, Downloads, Hierna en Eerder afgespeeld;
   de kaart Verder luisteren bij een podcast (`pdResumePlay`) speelt altijd. Een nieuwe lijst met afleveringen doet mee.
 - **De hele beschrijving**: `PodcastFeed` neemt de langste van description, content:encoded en itunes:summary (vaak staat

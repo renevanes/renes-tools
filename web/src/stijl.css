@@ -667,7 +667,7 @@ body.solo .toolslot .hdr .back{display:none}
 .pcplayb{flex:none;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:inherit;border-radius:22px}
 .pl-qplay .ui-icon{width:22px;height:22px}
 /* Smal scherm met een eigen afspeelknop: het plaatje wijkt, zodat de naam van de podcast leesbaar blijft (nieuw = een stip voor de titel) */
-@media (max-width:379px){.pcnew.lees .pcartw,.pccnt.lees .pcartw{display:none}.pcnew.lees.isnew .pctxt>b::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:6px;vertical-align:middle}}
+@media (max-width:379px){.pcnew.pclees .pcartw,.pccnt.pclees .pcartw{display:none}.pcnew.pclees.isnew .pctxt>b::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:6px;vertical-align:middle}}
 .pcnew .pcartw,.pccnt .pcartw{position:relative;flex:none;display:flex}
 .pcnew .pcart,.pccnt .pcart{width:44px;height:44px;border-radius:8px}
 .pcnewdot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--primary);border:2px solid var(--card)}

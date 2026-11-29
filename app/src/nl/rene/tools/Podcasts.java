@@ -288,11 +288,11 @@ final class Podcasts {
     static void forgetFetched(String id) {
         if (id == null) return;
         if (FEED_LOCKS.containsKey(id)) VERGETEN.add(id);
-        WRITTEN.remove(id); FETCHED.remove(id);
+        WRITTEN.remove(id); FETCHED.remove(id); LANG_GESCHREVEN.remove(id);
     }
 
     /** Aan het eind van een fetch (binnen het slot van de feed): is hij intussen ontvolgd, dan niets onthouden. */
-    static void naFetch(String id) { if (VERGETEN.remove(id)) { WRITTEN.remove(id); FETCHED.remove(id); } }
+    static void naFetch(String id) { if (VERGETEN.remove(id)) { WRITTEN.remove(id); FETCHED.remove(id); LANG_GESCHREVEN.remove(id); } }
 
     /**
      * Alleen onthouden voor gevolgde feeds (zoals LATEST.retain): feeds die alleen bekeken zijn, gaan weer uit het geheugen,

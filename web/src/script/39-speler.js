@@ -48,14 +48,14 @@ function plModel(){
     return { src: cs.src, status, playing: !!cs.playing, key: cs.key, title: cs.title || '', sub: cs.sub || '', kind: radio ? 'Radio' : 'Podcast',
       from: radio ? (st.name || 'Radio') : ((cs.pod && cs.pod.title) || 'Podcast'), art: pcImg(cs.art), ini: radio ? String(st.name || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '♪' : '🎧',
       pos: +cs.pos || 0, dur: +cs.dur || 0, error: cs.error, sleepAt: +cs.sleepAt || 0, sleepEnd: !!cs.sleepEnd, speed: cs.rate || 1,
-      desc: (cs.ep && cs.ep.desc) || '', station: st, cast: cs.device, volume: cs.volume, pod: radio ? null : cs.pod };
+      desc: (cs.ep && cs.ep.desc) || '', station: st, cast: cs.device, volume: cs.volume, pod: radio ? null : cs.pod, ep: radio ? null : cs.ep };
   }
   const src = plSrc();
   if (src === 'podcast') {
     const s = pcSt, e = s.ep || {}, p = s.pod || {}, status = s.status === 'idle' ? 'paused' : s.status;
     return { src, status, playing: status === 'playing' || status === 'connecting', key: e.key, title: e.title || 'Aflevering', sub: p.title || '',
       kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: +s.pos || 0, dur: +s.dur || 0,
-      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod };
+      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep };
   }
   if (src === 'radio') {
     const s = rdState, st = s.station || {}, inf = s.info || {}, status = s.status || 'stopped';
@@ -270,11 +270,11 @@ function plRender(){
   $('#pl-radio').style.display = m.src === 'radio' && !m.cast ? '' : 'none';
   if (m.src === 'radio') { $('#rd-rec').disabled = m.status !== 'playing'; }
   // Over deze aflevering: de hele beschrijving (eens per aflevering opgehaald, niet bij elke tik van de klok)
-  const epNu = m.src === 'podcast' && typeof pcSt !== 'undefined' ? pcSt.ep : null;
+  const epNu = m.src === 'podcast' ? m.ep : null; // ook tijdens casten: de aflevering van de speler zelf
   const descSig = epNu ? (epNu.key || '') + '|' + (m.desc || '').length : '';
   if (descSig !== plDescSig) {
     plDescSig = descSig;
-    plDescHeel = epNu && typeof pcEpHeel === 'function' ? pcEpHeel(Object.assign({}, epNu, { desc: m.desc || epNu.desc }), m.pod || pcSt.pod) : (m.desc || '');
+    plDescHeel = epNu && typeof pcEpHeel === 'function' ? pcEpHeel(Object.assign({}, epNu, { desc: m.desc || epNu.desc }), m.pod || {}) : (m.desc || '');
     if (plDescHeel && typeof pcEpDesc === 'function') pcEpDesc($('#pl-desc'), plDescHeel);
   }
   $('#pl-about').style.display = m.src === 'podcast' && plDescHeel ? '' : 'none';
@@ -298,7 +298,7 @@ function plRenderQueue(m, force){
     const lees = typeof pcTikLees === 'function' && pcTikLees();
     box.innerHTML = plQueue.map((r, i) => {
       const e = r.ep || {}, p = r.pod || {};
-      return '<div class="pl-qrow"><button class="pl-qb" onclick="plQueueTik(' + i + ')"' + (lees ? ' aria-label="' + esc(pcRijNaam(e.title)) + '"' : '') + '>' + pcArt(e.image || p.image) +
+      return '<div class="pl-qrow"><button class="pl-qb" onclick="plQueueTik(' + i + ')">' + pcLeesSr() + pcArt(e.image || p.image) +
         '<span class="pltxt"><b translate="no">' + esc(e.title || t('Aflevering')) + '</b><small><span translate="no">' + esc(p.title || '') + '</span>' + (e.dur ? ' · ' + esc(fmtMin(e.dur / 60)) : '') + '</small></span></button>' +
         plSpeelKnop(lees, 'plQueuePlay(' + i + ')', e.title) +
         '<button class="pl-ic" onclick="plQueueMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title || t('aflevering')) }) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>';
@@ -309,7 +309,7 @@ function plRenderQueue(m, force){
     if (auto) {
       const e = auto.ep, p = auto.pod || {}, rij = document.createElement('div');
       rij.className = 'pl-qrow pl-autorij';
-      rij.innerHTML = '<button class="pl-qb" onclick="plAutoTik()"' + (lees ? ' aria-label="' + esc(pcRijNaam(e.title)) + '"' : '') + '>' + pcArt(e.image || p.image) +
+      rij.innerHTML = '<button class="pl-qb" onclick="plAutoTik()">' + pcLeesSr() + pcArt(e.image || p.image) +
         '<span class="pltxt"><b translate="no">' + esc(e.title || t('Aflevering')) + '</b><small><span translate="no">' + esc(p.title || '') + '</span>' + (p.title ? ' · ' : '') + esc(t('komt vanzelf')) + (e.dur ? ' · ' + esc(fmtMin(e.dur / 60)) : '') + '</small></span></button>' +
         plSpeelKnop(lees, 'plAutoPlay()', e.title);
       box.append(rij);
@@ -325,7 +325,7 @@ function plRenderQueue(m, force){
       const lijst = document.createElement('div'); lijst.id = 'pl-eerder';
       lijst.innerHTML = plEerder.map((r, i) => {
         const e = r.ep, p = r.pod || {};
-        return '<div class="pl-qrow"><button class="pl-qb" onclick="plEerderTik(' + i + ')"' + (lees ? ' aria-label="' + esc(pcRijNaam(e.title)) + '"' : '') + '>' + pcArt(e.image || p.image) +
+        return '<div class="pl-qrow"><button class="pl-qb" onclick="plEerderTik(' + i + ')">' + pcLeesSr() + pcArt(e.image || p.image) +
           '<span class="pltxt"><b translate="no">' + esc(e.title || t('Aflevering')) + '</b><small><span translate="no">' + esc(p.title || '') + '</span>' + (r.done ? (p.title ? ' · ' : '') + esc(t('beluisterd')) : '') + '</small></span></button>' +
           plSpeelKnop(lees, 'plEerderPlay(' + i + ')', e.title) + '</div>';
       }).join('');
@@ -352,7 +352,7 @@ function plSpeelKnop(lees, onplay, titel){
 }
 function plLees(r, play){ if (!r || !r.ep) return; const ep = Object.assign({}, r.ep), pod = r.pod || {}; plClose(); pcEpOpen(ep, pod, play); }
 function plRijTik(r, play){ if (typeof pcTikLees === 'function' && pcTikLees()) plLees(r, play); else play(); }
-function plQueueTik(i){ const r = plQueue[i]; if (r) plRijTik(r, () => plQueuePlay(i, r.ep.key)); }
+function plQueueTik(i){ const r = plQueue[i]; if (r) plRijTik(r, () => { plQueue = rdJson(Android.podQueue(), []); if (plQueue.some(x => x && x.ep && x.ep.key === r.ep.key)) plQueuePlay(i, r.ep.key); else pcPlayEp(r.ep, r.pod || {}, false); }); }
 function plEerderTik(i){ const r = plEerder[i]; if (r) plRijTik(r, () => { pcPlayEp(r.ep, r.pod || {}); plQueueSig = ''; }); }
 function plAutoTik(){ const r = plAuto; if (r) plRijTik(r, () => plAutoPlay(r)); }
 function plAutoPlay(r){ r = r || plAuto; if (!r || !r.ep) return; pcPlayEp(r.ep, r.pod || {}, false); plQueueSig = ''; if (plIsOpen) plRender(); setTimeout(plTick, 400); }
@@ -362,7 +362,7 @@ const PL_EERDER_N = 8;
 function plEerderPlay(i){ const r = plEerder[i]; if (!r || !r.ep) return; pcPlayEp(r.ep, r.pod || {}); plQueueSig = ''; plRender(); setTimeout(plTick, 400); }
 function plQueuePlay(i, key){
   // Vanaf het leesscherm: op sleutel, want de lijst kan intussen veranderd zijn
-  const r = key ? (plQueue.find(x => x && x.ep && x.ep.key === key) || plQueue[i]) : plQueue[i]; if (!r || !r.ep) return;
+  const r = key ? plQueue.find(x => x && x.ep && x.ep.key === key) : plQueue[i]; if (!r || !r.ep) return;
   const e = Android.podQueuePlay(r.ep.key); // op sleutel: de lijst kan intussen veranderd zijn
   if (e) { toast(e); plQueueSig = ''; plRender(); return; }
   pcSt = { status: 'connecting', ep: r.ep, pod: r.pod, pos: 0, dur: (+r.ep.dur || 0) * 1000, speed: pcSt.speed || 1 }; plHintSrc('podcast');

@@ -75,6 +75,23 @@ public class PodcastFeedTest {
         check(el.full.endsWith("EINDE") && el.full.startsWith("Zin 0"), "hele beschrijving uit content:encoded, ook na een korte description: " + el.full.length());
         check(el.desc.length() == PodcastFeed.KORT && el.full.startsWith(el.desc), "lijst houdt het begin (" + el.desc.length() + ")");
         check(f.desc.endsWith("En dan nog meer over de podcast."), "podcast: de langste beschrijving: " + f.desc);
+        // Grote feed: samen hooguit HEEL_BUDGET aan hele beschrijvingen; de nieuwste houden de hele tekst, de oudste alleen het begin
+        StringBuilder blok = new StringBuilder();
+        for (int i = 0; i < 1000; i++) blok.append("Tekst over de aflevering. ");
+        StringBuilder groot = new StringBuilder("<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>G</title>");
+        java.text.SimpleDateFormat rfc = new java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", java.util.Locale.US);
+        int nGroot = (int) (PodcastFeed.HEEL_BUDGET / blok.length()) + 40;
+        for (int i = 0; i < nGroot; i++) groot.append("<item><title>a").append(i).append("</title><pubDate>").append(rfc.format(new java.util.Date(1_760_000_000_000L + i * 3_600_000L))).append("</pubDate>")
+                .append("<description>").append(blok).append(i).append("</description><enclosure url=\"https://x/").append(i).append(".mp3\"/></item>");
+        groot.append("</channel></rss>");
+        f = PodcastFeed.parse(new java.io.ByteArrayInputStream(groot.toString().getBytes("UTF-8")), 10000);
+        long som = 0; int heel = 0;
+        for (PodcastFeed.Episode e : f.items) { som += e.full.length(); if (e.full.length() > e.desc.length()) heel++; }
+        check(f.items.size() == nGroot && som <= PodcastFeed.HEEL_BUDGET + 2L * nGroot * PodcastFeed.KORT, "grote feed: hele beschrijvingen samen begrensd (" + som + ")");
+        check(heel >= 100 && heel < nGroot, "grote feed: " + heel + " van " + nGroot + " met de hele tekst");
+        PodcastFeed.Episode nieuwste = f.items.get(0), oudste = f.items.get(0);
+        for (PodcastFeed.Episode e : f.items) { if (e.date > nieuwste.date) nieuwste = e; if (e.date < oudste.date) oudste = e; }
+        check(nieuwste.full.length() > nieuwste.desc.length() && oudste.full.length() == oudste.desc.length(), "grote feed: de nieuwste heel, de oudste alleen het begin");
         // BOM vooraan (UTF-8 en UTF-16)
         String bomFeed = "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Bóm</title><item><title>x</title><enclosure url=\"https://x/a.mp3\"/></item></channel></rss>";
         byte[] u8 = bomFeed.getBytes("UTF-8"), b8 = new byte[u8.length + 3];

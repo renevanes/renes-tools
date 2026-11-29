@@ -77,7 +77,7 @@ function pcRenderDl(){
   $('#pc-dl').innerHTML = pcDl.map((d, i) => {
     const e = d.ep || {}, p = d.pod || {};
     const lees = pcTikLees();
-    return '<div class="pcep"><button class="pcepb" onclick="pcDlTik(' + i + ')"' + (lees ? ' aria-label="' + esc(pcRijNaam(e.title)) + '"' : '') + '>' + pcArt(e.image || p.image) +
+    return '<div class="pcep"><button class="pcepb" onclick="pcDlTik(' + i + ')">' + pcLeesSr() + pcArt(e.image || p.image) +
       '<span class="pctxt"><b>' + esc(e.title || 'Aflevering') + '</b><small>' + esc(pcDlLine(d)) + '</small>' +
       (pcDlBar(d) ? '<span class="pcprog"><i style="width:' + Math.min(100, d.bytes / d.total * 100).toFixed(1) + '%"></i></span>' : '') + '</span>' +
       (lees ? pcPlayDeel('play', 'pcDlPlay(' + i + ')', t('Afspelen: {titel}', { titel: e.title || t('aflevering') })) : '') + '</button>' +
