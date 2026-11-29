@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.281",
-  "versionCode": 282,
-  "nativeLevel": 240,
+  "versionName": "1.282",
+  "versionCode": 283,
+  "nativeLevel": 241,
   "web": "index.html",
-  "webSha256": "87defeb14e8d9b1a8a4d2f555d901d3c35949ef7b7fbc64af2848edd4e1e1e76",
+  "webSha256": "fd5d70f1d26f06da716003f9d65063f5b3baad86ed905e3cfe447d1b5d1acfa5",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "2bf530c7015df66a973684c763b4fc010f54b8a55519b0de28fada3c98566a58",
+  "apkSha256": "dc36628146512800ce758e242ace2a0e97295b3faa914f299bfacbff97069f33",
   "changelog": [
+    {
+      "version": "1.282",
+      "date": "2026-11-29",
+      "changes": [
+        "Podcasts: tik je op een aflevering, dan lees je eerst de titel en de hele beschrijving; afspelen doe je met het rondje ▶ ernaast of op het leesscherm. Liever meteen afspelen? Dat kies je bij Instellingen van Podcasts → Tikken op een aflevering.",
+        "Podcasts: de beschrijving van een aflevering wordt niet meer afgebroken; ook als de podcast de hele tekst apart meegeeft, zie je die nu helemaal.",
+        "Speler: onder Hierna staat de aflevering die daarna vanzelf komt nu als aflevering (met plaatje), in plaats van een regel tekst."
+      ]
+    },
     {
       "version": "1.281",
       "date": "2026-11-29",
@@ -162,16 +171,7 @@
       "changes": [
         "Stamgegevens: een paspoort of ID-kaart wordt beter herkend. Lukt het lezen van de strook onderaan niet, dan leest Tools de strook nog eens op een tweede manier. Wat daarbij rechtgezet moest worden, staat als voorstel klaar om na te kijken."
       ]
-    },
-    {
-      "version": "1.262",
-      "date": "2026-11-26",
-      "changes": [
-        "Sneller opstarten: de app leest de interface en plant zijn taken op de achtergrond terwijl het scherm wordt opgebouwd",
-        "SMS-backup: de lijst met gesprekken opent sneller en toont er eerst 200 (met Meer tonen); een gesprek openen leest alleen dat gesprek",
-        "Notities: een lange lijst opent nog iets sneller"
-      ]
     }
   ],
-  "webSig2": "DYt6i+s3f2VoXNyU/zJHCiKsc0vTEGvxHD8RZ7i4nk6hVXb09uhwmbZDxMch3Qk0FX1uhIFIVrEo5FittSBMA6yncaTtZffE+cyx86fNxkC/HkCeAnhmjhdc+2XMGSlJDOsnDmRYddGYhmu+EQBvduqeCQX4+SA33pr4reSnL3f42Q6Jvai+AC0mUNF9YrfBle6uoqeXAmM6X55N6rlyQmM31os+UZvwmkw0FFlGQGm48VBk9wVrTLcpeiFbkR/wmNd0ods3ropWsl14OmIOA4nBVke9SQmgKnU4sDrxOjYLTuTrDAEWdB+/S8Jp+n/Y6di/Voi8WnhWSO428F0qIVcdBylB0zHCZ5g9fmuXrgfKwyQfS0J2MFicZe/auU7mLhxZuxvVN7Geod4KGDDlbKz1kq1puGPKSASTz8gjt1oNZxGWhpKBEWhXOrz7xDc1XbKN74Bd/LJP5vamzjvkBstq/QLKSkCY4+fM9DRFcJCGfnzZP1sAFtZWCVxJhlOR"
+  "webSig2": "kx/7kWT4jzoJUOrbYVth0EfeG//CJXiJBpeJUT7ur1KqGWz4S0eA/1pg+yUn4eMdTqPkcImOtnqWXGFFv5zfBB9zSztLK6Jp9Qj2e2BKeLvrbQc9y5YRPLmzECbYB6QXbjIwMWHx0Tadfx+plJpASTDunEiVG8wmEZo2yF5AMvLEJIvvjkXBSdgc6jQnkb3Zw6ifk4Aj4+xGpLvpzBL7YiO4o9B5Y37qwHF5Xrifh/fiR+789pnrwNNEJAQximWrvD4gTSr6F1RemEx5LhgRWA8l22x9+aNM+GfEp+MlDU1XrCt8CvbSs7l3u1O45CWEhh3OQjvHxC3QXQngoTBqM4OEVFnYectBqB3NUMNQ34SbPs8dWUPAKwv+8U/6b/88A4eZ/SWcpOiBPdqjieJhWIoiVgI+2PCZUc9g9fWMIchPYcVxUZW8530Y0mc2jbTRbznO2SOgyZtSfSqZ3ABTxAinaoegrr5j5k2bgUsdN/CoZh5rhgp5Sjee0zw7yDeE"
 }

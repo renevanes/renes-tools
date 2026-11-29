@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.282",
+    "date": "2026-11-29",
+    "changes": [
+      "Podcasts: tik je op een aflevering, dan lees je eerst de titel en de hele beschrijving; afspelen doe je met het rondje ▶ ernaast of op het leesscherm. Liever meteen afspelen? Dat kies je bij Instellingen van Podcasts → Tikken op een aflevering.",
+      "Podcasts: de beschrijving van een aflevering wordt niet meer afgebroken; ook als de podcast de hele tekst apart meegeeft, zie je die nu helemaal.",
+      "Speler: onder Hierna staat de aflevering die daarna vanzelf komt nu als aflevering (met plaatje), in plaats van een regel tekst."
+    ]
+  },
+  {
     "version": "1.281",
     "date": "2026-11-29",
     "changes": [
