@@ -649,13 +649,13 @@ body.solo .toolslot .hdr .back{display:none}
 /* Luisteren: nieuwe afleveringen van alles wat je volgt, en Mijn podcasts als smalle rij om opzij te vegen */
 .pcfla{display:flex;align-items:center;gap:16px}
 .pcfl .linkish{min-height:44px;margin:-8px 0}
-.pcnew small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcnew .pcnp{font-weight:600;color:var(--primary)}
+.pcnew small,.pccnt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcnew .pcnp,.pccnt .pcnp{font-weight:600;color:var(--primary)}
 /* Naam van de podcast gaat voor: datum en duur korten in als het krap is */
-.pcnew small.pcnm{display:flex;min-width:0}.pcnm .pcnp{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.pcnm .pcni{flex:0 1000 auto;min-width:4.5em;overflow:hidden;text-overflow:ellipsis}
+.pcnew small.pcnm,.pccnt small.pcnm{display:flex;min-width:0}.pcnm .pcnp{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.pcnm .pcni{flex:0 1000 auto;min-width:4.5em;overflow:hidden;text-overflow:ellipsis}
 /* Smal scherm: de hele regel speelt al af, het losse ▶-rondje mag weg zodat de naam past */
-@media (max-width:379px){.pcnew .pcplayi{display:none}}
-.pcnew .pcartw{position:relative;flex:none;display:flex}
-.pcnew .pcart{width:44px;height:44px;border-radius:8px}
+@media (max-width:379px){.pcnew .pcplayi,.pccnt .pcplayi{display:none}}
+.pcnew .pcartw,.pccnt .pcartw{position:relative;flex:none;display:flex}
+.pcnew .pcart,.pccnt .pcart{width:44px;height:44px;border-radius:8px}
 .pcnewdot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--primary);border:2px solid var(--card)}
 .pcgrid.pcrow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:0 16px 2px;scroll-snap-type:x proximity;scroll-padding:0 16px}
 .pcgrid.pcrow::-webkit-scrollbar{display:none}
@@ -668,9 +668,11 @@ body.solo .toolslot .hdr .back{display:none}
 .pcfln{font-size:12px;color:var(--muted);font-weight:500}
 .pctabs.pc4{display:flex}.pctabs.pc4 button{flex:1 1 auto;font-size:13px;gap:3px;padding:8px 6px}
 @media (max-width:379px){.pctabs.pc4 button{font-size:12px;padding:8px 3px}}
-.pcslp-meld{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 14px;padding:10px 12px;border-radius:16px;background:var(--tonal);color:var(--ink);font-size:14px;text-align:left}
+.pcslp-meld{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 14px;padding:10px 12px;border-radius:16px;background:var(--tonal);color:var(--on-tonal);font-size:14px;text-align:left}
 .pcslp-meld[hidden]{display:none}.pcslp-meld>span:nth-child(2){flex:1;min-width:0}.pcslp-meld>.ui-icon{flex:none;width:22px;height:22px}
 .pccnt .pcprog{margin-top:6px}
+.pcempty .linkish{min-height:44px}
+@media (max-width:359px){.pctabs.pc4 .pctabn{min-width:8px;width:8px;height:8px;padding:0;font-size:0}}
 .pcrefr{font-size:20px;min-width:44px;text-align:center}
 .pcrefr.busy{animation:pcspin 1s linear infinite;opacity:.6}
 @keyframes pcspin{to{transform:rotate(360deg)}}

@@ -56,14 +56,23 @@ function slpRender(){
 }
 /* Het tabblad Slaaptimer (teller), de lege melding daar en de korte regel op Luisteren die ernaar wijst */
 function slpStand(open, auto){
-  const n = open + auto, tel = $('#pc-tab-slaap-n'), leeg = $('#pc-slaap-leeg'), meld = $('#pc-slaap-meld');
+  const n = open + auto, tel = $('#pc-tab-slaap-n'), leeg = $('#pc-slaap-leeg'), meld = $('#pc-slaap-meld'), tab = $('#pc-tab-slaap');
+  // Een oudere app houdt dit niet bij: dan geen tabblad
+  const kan = typeof Android.podSlaap === 'function';
+  if (tab) { tab.hidden = !kan; if (!kan && typeof pcTab !== 'undefined' && pcTab === 'slaap') pcSetTab('listen'); }
+  const uit = kan && slpData().wijze === 'uit', lt = $('#pc-slaap-leeg-t');
+  if (lt) lt.textContent = uit ? t('Dit staat uit: wat met de slaaptimer afloopt, telt als beluisterd. Aanzetten kan bij de instellingen.')
+    : t('Loopt een aflevering af terwijl de slaaptimer loopt, dan staat hij hier: je kiest dan of je hem echt gehoord hebt.');
   if (tel) tel.textContent = n ? fmtNum(n) : '';
   if (leeg) leeg.style.display = n ? 'none' : '';
   if (!meld) return;
   meld.hidden = !n;
-  if (n) $('#pc-slaap-meld-t').textContent = open
-    ? tn(open, 'Eén aflevering liep af met de slaaptimer. Heb je hem gehoord?', '{n} afleveringen liepen af met de slaaptimer. Heb je ze gehoord?')
-    : tn(auto, 'Eén aflevering staat weer op niet beluisterd (slaaptimer).', '{n} afleveringen staan weer op niet beluisterd (slaaptimer).');
+  if (n) {
+    const zin = open
+      ? tn(open, 'Eén aflevering liep af met de slaaptimer. Heb je hem gehoord?', '{n} afleveringen liepen af met de slaaptimer. Heb je ze gehoord?')
+      : tn(auto, 'Eén aflevering staat weer op niet beluisterd (slaaptimer).', '{n} afleveringen staan weer op niet beluisterd (slaaptimer).');
+    $('#pc-slaap-meld-t').textContent = zin; meld.setAttribute('aria-label', zin);
+  }
 }
 /* Niets aangevinkt: de hoofdknop kan niets doen */
 function slpKnop(){ const b = $('#pc-slaap-terug'); if (b) b.disabled = !$('#pc-slaap').querySelector('input[data-key]:checked'); }
@@ -93,7 +102,7 @@ function psSlpUitleg(w, plek){
   if (w === 'uit') return t('Niets bijhouden: wat afliep blijft beluisterd.');
   const vanaf = plek === 'begin' ? t('vanaf het begin') : t('vanaf waar je nog wakker was');
   return w === 'vanzelf' ? t('Na de slaaptimer staan ze vanzelf weer klaar, {vanaf}.', { vanaf })
-    : t('Op Luisteren vraagt Podcasts wat je echt hoorde; wat je niet hoorde staat weer klaar, {vanaf}.', { vanaf });
+    : t('Op het tabblad Slaaptimer vraagt Podcasts wat je echt hoorde; wat je niet hoorde staat weer klaar, {vanaf}.', { vanaf });
 }
 function psSlpRender(){
   const el = $('#ps-slp-lijst'); if (!el) return;

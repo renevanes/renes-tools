@@ -63,6 +63,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private static void meldKort(String wat) { try { melding = new JSONObject().put("wat", wat).put("t", System.currentTimeMillis()).toString(); } catch (Exception ignored) { } }
     /** Terug in het einde van de vorige aflevering (terugspoelen aan het begin): deze beurt niets overslaan. */
     private boolean nietsOverslaan, blijftBeluisterd;
+    /** Start deze poging met een adres dat al bewaard was (PodcastUrl)? En is de ene snelle herkansing daarvoor al gebruikt? */
+    private boolean adresBewaard, adresHerkanst;
+    /** Een bewaard adres dat hangt: niet de volle laadtijd wachten voor het opnieuw opzoeken. */
+    private static final long LAAD_BEWAARD_MS = 8_000;
     private long vorigeTerug;
     /** Hoe lang het starten duurde (alleen tijden in het logboek): begin, adres bekend, geladen. */
     private long startT, startAdres, startKlaar;
@@ -270,6 +274,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     JSONObject saved = Podcasts.progressOf(this, e.optString("key"));
                     long start = o.has("at") ? Math.max(0, o.optLong("at")) : o.optBoolean("fromStart") || saved == null || saved.optBoolean("done") ? 0 : Math.max(0, saved.optLong("p"));
                     nietsOverslaan = o.has("at");
+                    adresHerkanst = false;
                     // Terug naar een aflevering die al beluisterd is: hij blijft beluisterd, ook als Rene hem niet opnieuw uitluistert
                     blijftBeluisterd = (o.has("at") || o.optBoolean("nav")) && saved != null && saved.optBoolean("done");
                     if (!o.optBoolean("nav")) Podcasts.prefs(this).edit().remove("terugRij").apply(); // zelf gekozen of vanzelf verder: ⏮ begint opnieuw
@@ -412,6 +417,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         local = file != null;
         if (file != null) { startPlayer(file); return; }
         String quick = PodcastUrl.cached(url);
+        adresBewaard = file == null && quick != null && !quick.equals(url);
         if (quick != null) { startPlayer(quick); return; }
         // Het echte adres eerst opzoeken (doorverwijzingen van tellers; hooguit een paar seconden), dan rechtstreeks:
         // sneller springen en herverbinden
@@ -484,7 +490,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 return true;
             });
             p.prepareAsync();
-            h.removeCallbacks(prepWatch); h.postDelayed(prepWatch, PodcastNa.PREPARE_MS);
+            h.removeCallbacks(prepWatch); h.postDelayed(prepWatch, adresBewaard && !adresHerkanst ? LAAD_BEWAARD_MS : PodcastNa.PREPARE_MS);
         } catch (Exception x) {
             onError("Afspelen lukt niet: " + (x.getMessage() == null ? x.getClass().getSimpleName() : x.getMessage()));
         }
@@ -770,7 +776,17 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Netwerkhapering: één keer opnieuw op dezelfde plek, daarna melden. */
     private void onError(String msg) {
         long at = curPos();
+        boolean geladen = prepared;
         release(); prepared = false;
+        // Een bewaard adres dat niet meer werkt (verlopen): meteen opnieuw via het gewone adres, één keer per aflevering,
+        // zonder een herkansing of wachttijd te kosten
+        if (adresBewaard && !adresHerkanst && !geladen && ep != null && !"paused".equals(status)) {
+            adresHerkanst = true;
+            PodcastUrl.forget(optEp("url"));
+            App.log(this, "PODCAST", "speler: bewaard adres werkt niet meer, opnieuw opzoeken");
+            begin(at);
+            return;
+        }
         if ("paused".equals(status)) { // gepauzeerd: niet vanzelf weer gaan spelen; bij Afspelen opnieuw laden
             pos = at; saveNow(); update();
             return;
@@ -1048,6 +1064,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
 
     private void stopAll() {
         if ("playing".equals(status)) PodcastZacht.speelde(this);
+        String knoppen = FijnVolume.telling();
+        if (knoppen != null) App.log(this, "PODCAST", knoppen);
         saveNow();
         releaseAutoWake();
         h.removeCallbacksAndMessages(null);

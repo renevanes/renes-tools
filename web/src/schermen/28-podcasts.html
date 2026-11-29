@@ -15,10 +15,10 @@
       <button role="tab" id="pc-tab-slaap" data-tab="slaap" aria-controls="pc-p-slaap" aria-selected="false" tabindex="-1" onclick="pcSetTab('slaap', true)">Slaaptimer<span class="pctabn" id="pc-tab-slaap-n"></span></button>
     </div></div>
 
-    <!-- Luisteren: kort en overzichtelijk (één scherm): je podcasts als rij, verder luisteren om opzij te vegen,
+    <!-- Luisteren: kort en overzichtelijk (één scherm): verder luisteren als lijst bovenaan, je podcasts als rij,
          de drie nieuwste afleveringen; "Alle" opent een eigen lijst in plaats van deze pagina lang te maken -->
     <div role="tabpanel" id="pc-p-listen" aria-labelledby="pc-tab-listen">
-      <button class="pcslp-meld" id="pc-slaap-meld" onclick="pcSetTab('slaap', true)" hidden><span class="ui-icon" data-icon="moon" aria-hidden="true"></span><span id="pc-slaap-meld-t"></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="pcslp-meld" id="pc-slaap-meld" onclick="pcSetTab('slaap', true)" aria-label="Afgespeeld met de slaaptimer" hidden><span class="ui-icon" data-icon="moon" aria-hidden="true"></span><span id="pc-slaap-meld-t"></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <!-- Verder luisteren: waar je in bezig was, de laatste drie; de rest via Alle -->
       <div id="pc-cont-wrap" style="display:none">
         <div class="flabel pcfl"><span id="pc-cont-h">Verder luisteren</span><button class="linkish" id="pc-cont-more" onclick="pcContAll()" aria-label="Alles waar je in bezig was" hidden></button></div>
@@ -57,7 +57,7 @@
       <div class="card pcempty" id="pc-slaap-leeg">
         <span class="ui-icon" data-icon="moon" aria-hidden="true"></span>
         <b>Niets om na te kijken</b>
-        <p class="note">Loopt een aflevering af terwijl de slaaptimer loopt, dan staat hij hier: je kiest dan of je hem echt gehoord hebt.</p>
+        <p class="note" id="pc-slaap-leeg-t">Loopt een aflevering af terwijl de slaaptimer loopt, dan staat hij hier: je kiest dan of je hem echt gehoord hebt.</p>
         <button class="linkish" id="pc-slaap-inst" onclick="slpLijstOpen()">Instellingen voor na de slaaptimer</button>
       </div>
     </div>

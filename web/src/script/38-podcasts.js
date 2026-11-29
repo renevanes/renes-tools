@@ -31,7 +31,7 @@ function pcSlimPod(p){ p = p || {}; return { id: p.id, feed: p.feed, title: p.ti
 /* ---------- hoofdscherm: drie tabbladen (Luisteren, Ontdekken, Downloads) ---------- */
 let pcTab = 'listen', pcTabUser = false, pcTopLoading = false;
 function pcSetTab(tt, byUser){
-  if (!['listen', 'discover', 'dl', 'slaap'].includes(tt)) tt = 'listen';
+  if (!['listen', 'discover', 'dl', 'slaap'].includes(tt) || (tt === 'slaap' && $('#pc-tab-slaap').hidden)) tt = 'listen';
   if (byUser) pcTabUser = true;
   const changed = pcTab !== tt; pcTab = tt;
   document.querySelectorAll('#s-podcasts .pctabs [role=tab]').forEach(b => { const on = b.dataset.tab === tt; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
@@ -128,7 +128,7 @@ function pcPlayEp(ep, pod, fromStart){
   if (current === 'podcast') { pdRefreshRows(); pdResumeShow(); } else { pcRenderCont(); pcRenderNew(); }
 }
 
-/* Verder luisteren: één rij kaartjes om opzij te vegen (tot 8), zodat de pagina kort blijft */
+/* Verder luisteren: een lijst bovenaan met de laatste drie; de rest via Alle (eigen scherm), zodat de pagina kort blijft */
 let pcCont = [];
 const PC_CONT_MAX = 30, PC_CONT_N = 3, PC_SUBS_N = 4, PC_LIST_N = 10;
 function pcRenderCont(){

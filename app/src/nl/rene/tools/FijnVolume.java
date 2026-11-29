@@ -177,7 +177,8 @@ final class FijnVolume {
     private final Speelt speelt;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-    private final Runnable volgLater = this::volg;
+    private boolean wissel; // een ander apparaat: dat is geen druk op een knop (tellen)
+    private final Runnable volgLater = () -> { wissel = true; try { volg(); } finally { wissel = false; } };
     private MediaSession session;
     private Knoppen provider;
     private Kijker kijker;
@@ -303,7 +304,7 @@ final class FijnVolume {
         int idx = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (idx == gezet) return;
         gezet = idx; niveau = idx * k; zetGain(1f); onthoud();
-        telAndroid++;
+        if (!wissel && speeltNu()) telAndroid++;
         dbs = null; // Android wisselt ook van stap bij een ander apparaat (uitvoerkeuze): dB opnieuw opvragen
         if (provider != null) try { provider.setCurrentVolume(niveau); } catch (Throwable ignored) { }
     }

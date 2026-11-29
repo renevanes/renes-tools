@@ -57,6 +57,10 @@ public class PodcastUrlTest {
             PodcastUrl.uitJson(json, nu + PodcastUrl.KEEP_OK_MS + 1);
             PodcastUrl.uitJson("{\"file:///x\":[\"https://cdn.test/x.mp3\"," + (nu + 5000) + "],\"https://a.test/9\":[\"file:///etc/passwd\"," + (nu + 5000) + "],\"https://a.test/8\":[\"https://cdn.test/8.mp3\"," + (nu + 3 * PodcastUrl.KEEP_OK_MS) + "]}", nu);
             check(PodcastUrl.cached("https://a.test/1") == null && PodcastUrl.cached("https://a.test/9") == null && PodcastUrl.cached("https://a.test/8") == null && PodcastUrl.cached("file:///x") == null, "verlopen, geen http(s) of te ver vooruit: niet ingelezen");
+            // Vol: niet alles weg, alleen wat het eerst verloopt
+            for (int i = 0; i < PodcastUrl.MAX + 5; i++) PodcastUrl.zet("https://vol.test/" + i, "https://cdn.test/v" + i + ".mp3", true, nu + i);
+            check(PodcastUrl.cached("https://vol.test/" + (PodcastUrl.MAX + 4)) != null && PodcastUrl.cached("https://vol.test/" + (PodcastUrl.MAX - 2)) != null && PodcastUrl.cached("https://vol.test/0") == null, "vol: de oudste eruit, de rest blijft");
+            for (int i = 0; i < PodcastUrl.MAX + 5; i++) PodcastUrl.forget("https://vol.test/" + i);
             PodcastUrl.bewaarIn(null, null); bf.delete();
             check(PodcastUrl.signed("https://cdn.x/a.mp3?Expires=1&Signature=2") && PodcastUrl.signed("https://cdn.x/a.mp3?X-Amz-Date=1") && !PodcastUrl.signed("https://cdn.x/a.mp3") && !PodcastUrl.signed("https://cdn.x/token=a/b.mp3"), "ondertekende adressen herkend (alleen in de query)");
         } finally { srv.stop(0); }

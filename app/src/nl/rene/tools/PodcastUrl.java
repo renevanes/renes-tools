@@ -63,7 +63,13 @@ final class PodcastUrl {
     /** Vol: eerst wat verlopen is weg, anders alles (het bestand volgt bij de volgende keer bewaren). */
     private static void ruim(long now) {
         for (java.util.Iterator<java.util.Map.Entry<String, String[]>> it = CACHE.entrySet().iterator(); it.hasNext(); ) if (now >= Long.parseLong(it.next().getValue()[1])) it.remove();
-        if (CACHE.size() >= MAX) CACHE.clear();
+        // Nog vol: wat het eerst verloopt eruit, tot er weer ruimte is
+        while (CACHE.size() >= MAX) {
+            String oudste = null; long t = Long.MAX_VALUE;
+            for (java.util.Map.Entry<String, String[]> e : CACHE.entrySet()) { long x = Long.parseLong(e.getValue()[1]); if (x < t) { t = x; oudste = e.getKey(); } }
+            if (oudste == null) break;
+            CACHE.remove(oudste);
+        }
     }
 
     // ---------- bewaren over het herstarten van de app heen ----------
@@ -73,7 +79,9 @@ final class PodcastUrl {
     private static boolean geladen;
 
     /** Waar de gevonden adressen bewaard worden (een bestand in de cache van de app) en op welke draad; daarna laad(). */
-    static void bewaarIn(java.io.File f, java.util.concurrent.Executor ex) { synchronized (PodcastUrl.class) { bestand = f; achtergrond = ex; geladen = false; } }
+    static void bewaarIn(java.io.File f, java.util.concurrent.Executor ex) {
+        synchronized (PodcastUrl.class) { achtergrond = ex; if (f != null && f.equals(bestand)) return; bestand = f; geladen = false; } // dezelfde plek (de dienst start opnieuw): niet opnieuw inlezen
+    }
 
     /** Het bestand inlezen (één keer; niet op de hoofdthread). Wat intussen al opgezocht is, gaat voor. */
     static synchronized void laad() {
