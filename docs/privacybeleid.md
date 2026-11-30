@@ -45,7 +45,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Apparaten in de buurt (Bluetooth, wifi) | Het overzicht van apparaten in de buurt |
 | Meldingen lezen (meldingstoegang) | Meldingsgeschiedenis: een overzicht van meldingen op je telefoon, dus ook berichten van anderen. Alleen voor jezelf, op de telefoon |
 | Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven |
-| Gebruikstoegang | Schermtijd en gebruik bij de tool Gebruik |
+| Gebruikstoegang | Schermtijd en gebruik bij de tool Gebruik; in de GitHub-versie ook het dataverbruik per app in de Beveiligingscheck |
 | Boven andere apps | De zwevende speler |
 | Toegankelijkheid | Automatiseringen die in andere apps tikken, en herkennen hoe je ontgrendelt (Gebruik) |
 | VPN | Je eigen VPN-verbindingen |
@@ -61,6 +61,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Gesprekken opnemen (via toegankelijkheid) | Je eigen telefoongesprekken opnemen en op de telefoon uitschrijven |
 | Apparaatbeheer en camera | Gebruik: mislukte ontgrendelpogingen bijhouden en, als je dat aanzet, een stille foto met de voorcamera bij (mislukt) ontgrendelen. Die foto kan iemand anders laten zien die je telefoon probeert te ontgrendelen; hij staat versleuteld in de app, nooit in je galerij |
 | Apps installeren | De app werkt zichzelf bij vanaf GitHub |
+| Alle geïnstalleerde apps kunnen zien | Beveiligingscheck: de apps op je telefoon nalopen (ook apps zonder pictogram) op bekende stalkerware, toegang om mee te kijken en herkomst, en instellingen zoals eigen certificaten, een proxy en foutopsporing. De lijst van je apps en de uitkomst blijven op de telefoon (niet in de Google-backup, wel in de versleutelde backup van alle appgegevens); er gaat niets over je apps naar een dienst |
 
 ## Wanneer er iets de telefoon verlaat
 
@@ -74,9 +75,10 @@ bij elke internetverbinding zo. Daarnaast:
 | GitHub (alleen de GitHub-versie) | Bij het openen van de app, hooguit eens per half uur, en eens per dag op de achtergrond; is er een nieuwe versie, dan wordt die vanzelf gedownload (standaard aan, alleen via wifi; uit te zetten bij Versie en updates). Installeren doe je zelf | Een vraag om de nieuwste versie en de download van de app; niets persoonlijks |
 | Open-Meteo | Weer op het startscherm en de weerwidget, als je die gebruikt | De laatst bekende locatie van de telefoon (op ongeveer 10 meter) of een plaatsnaam |
 | Hugging Face | Een onderbroken download van een AI-model gaat vanzelf verder | Niets persoonlijks |
+| GitHub, voor de Beveiligingscheck (alleen de GitHub-versie) | Eens per week, alleen via wifi (uit te zetten bij de instellingen van de Beveiligingscheck), en als je daar op Nu bijwerken tikt | Een vraag om de openbare lijst met bekende stalkerware van het project stalkerware-indicators (Echap). Het bestand wordt in zijn geheel gedownload en op de telefoon vergeleken; er gaat niets over je apps mee |
 
 **Taken op de achtergrond:** podcasts ophalen en vanzelf downloaden (staat standaard aan voor de podcasts die je volgt, alleen via wifi tenzij je dat uitzet; uit te zetten bij Instellingen van Podcasts), en wat je zelf hebt aangezet: de Spotify-backup, facturen ophalen en
-aanleveren, de gegevens van Toiletten en douches bijwerken, de bronnen die je volgt in Signalen (zo vaak als je per bron kiest), de wekelijkse statistieken, het opgeschoonde foutlogboek en, als je Vanzelf sturen aanzet, Diagnose (zie hieronder). Ze gebruiken de diensten uit de volgende tabel.
+aanleveren, de gegevens van Toiletten en douches bijwerken, de bronnen die je volgt in Signalen (zo vaak als je per bron kiest; de bron Beveiligingscheck scant alleen op de telefoon en gebruikt geen internet), de wekelijkse statistieken, het opgeschoonde foutlogboek en, als je Vanzelf sturen aanzet, Diagnose (zie hieronder). Ze gebruiken de diensten uit de volgende tabel.
 
 **Als je een tool gebruikt of iets instelt:**
 
@@ -188,12 +190,12 @@ contains no ads or third-party analytics. The app processes data on the phone (c
 location for place-based automations, microphone, calendar (read and write, for the Agenda tool; appointments you
 put in a Google calendar are synced by the phone's own calendar app), notifications history, files of other apps for WhatsApp
 backup and call transcription, usage stats, camera for QR codes, photographing a bill in Betalen and scanning letters into the document vault (handled on the phone only, never in your gallery), and, in the GitHub version only, SMS, call log, call recording and an
-optional silent front-camera photo on (failed) unlock). Data leaves the phone only for services you use: AudD (short
+optional silent front-camera photo on (failed) unlock, and the list of installed apps for the Security check, which stays on the phone). Data leaves the phone only for services you use: AudD (short
 audio clip), Spotify, Google (read-only Gmail search for invoices, Drive, sending invoices), your own mail server or
 cloud, supplier and bank websites, news sites and feeds you choose (optionally with your own login on the real
 site), OpenStreetMap (map tiles and, only when you choose to share a toilet location, a public anonymous note), Apple's podcast search, radio-browser.info, radio streams and podcast
 feeds, Chromecast in your network, Hugging Face (model downloads), your VPN, websites you follow in Signalen, your bank's website when you pre-fill a payment in Betalen (you sign it yourself), payment links from a bill's QR code and a DuckDuckGo search, both only after you confirm, video player services in news articles, and podcast chapter files. Automatically: weather (approximate
-location to Open-Meteo), resuming model downloads and, in the GitHub version, update checks and downloading a new app version in advance (on by default, Wi-Fi only; installing is up to you) (and, when you open Publishing and tests or turn on that Signals source, the public status of the repository on GitHub). Optional weekly
+location to Open-Meteo), resuming model downloads and, in the GitHub version, a weekly download of a public list of known stalkerware from GitHub (Wi-Fi only, can be turned off; nothing about your apps is sent), update checks and downloading a new app version in advance (on by default, Wi-Fi only; installing is up to you) (and, when you open Publishing and tests or turn on that Signals source, the public status of the repository on GitHub). Optional weekly
 statistics (counts, crash type and location in the code, app version, device make/model, Android version, random
 install id) and the error log (technical messages, at most hourly, cleaned up as well as possible first: email addresses, phone and account numbers, long numbers, keys, web addresses, paths, file names, IP addresses, postcodes and read content are removed; on by default once you set up the repository, can be turned off) go only to your own private GitHub repository; Diagnose (content such as text read from a bill) only when you copy or send it yourself or turn on automatic sending, and only to that repository when GitHub reports it as private. CPAP measurements you import stay encrypted on the phone. The assistant and transcription run on the device; Give a command (shortcut, tile, widget, Android assistant) only opens the assistant with the microphone on; an appointment, reminder or note is only made after your tap. Android's
 Google backup may include notes, positions in videos in news articles, music history, parking/trips, saved places and settings, but never passwords, keys or

@@ -1,0 +1,4 @@
+Nieuw: Beveiligingscheck. Scant je telefoon op bekende stalkerware, apps die kunnen meekijken (ook zonder pictogram), apps van buiten de winkel en onveilige instellingen zoals eigen certificaten, een proxy of foutopsporing. Bij elke bevinding staat wat het betekent en wat je kunt doen
+Beveiligingscheck: met de bewaking scant Tools vanzelf op de achtergrond en krijg je via Signalen een melding als er iets nieuws gevonden wordt
+Beveiligingscheck: dataverbruik per app (welke app verstuurt veel) en een lijst om zelf na te kijken: doorschakelen van oproepen, je accounts en Play Protect
+Alles van de Beveiligingscheck gebeurt op je telefoon; alleen de openbare lijst met bekende stalkerware wordt wekelijks via wifi opgehaald

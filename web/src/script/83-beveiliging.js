@@ -4,7 +4,7 @@
 // Rene zelf in de instellingen van Android, die de app alleen opent.
 const BV_SCHERMEN = ['veilig', 'veiligitem', 'veiligapps', 'veilignet', 'veiligzelf', 'veiligset'];
 const BV_TOON = 100;
-let bv = { staat: null, item: '', filter: 'toegang', toon: BV_TOON, net: null };
+let bv = { staat: null, item: '', filter: 'toegang', toon: BV_TOON, net: null, eerste: false };
 function bvOud(){ return typeof Android.bvStaat !== 'function'; }
 function bvLaad(){ bv.staat = bvOud() ? {} : (rdJson(Android.bvStaat(), {}) || {}); return bv.staat; }
 function bvUitkomst(){ return (bv.staat && bv.staat.scan) || {}; }
@@ -14,7 +14,11 @@ function bvVind(id){ return bvBevindingen().find(b => b.id === id); }
 function bvApp(pkg){ return bvApps().find(a => a.pkg === pkg); }
 function bvEnter(name, prev){
   if (name === 'veilig' || !bv.staat) bvLaad();
-  if (name === 'veilig') bvRender();
+  if (name === 'veilig') {
+    bvRender();
+    // de eerste keer scant Tools meteen: het kost een paar tellen, gebruikt geen internet en verandert niets
+    if (!bvOud() && !bv.eerste && !bvUitkomst().t && !bv.staat.bezig && !bv.staat.onleesbaar) { bv.eerste = true; bvScan(); }
+  }
   else if (name === 'veiligitem') bviRender();
   else if (name === 'veiligapps') { if (prev !== 'veiligapps') bv.toon = BV_TOON; bvaRender(); }
   else if (name === 'veilignet') bvnLaad();
@@ -140,7 +144,7 @@ function bviRender(){
   const b = bvVind(bv.item);
   if (!b) { goBack(); return; }
   const s = BV_SOORT[b.soort] || [() => '', () => '', ''], a = b.pkg ? bvApp(b.pkg) : null;
-  const ernst = $('#bvi-ernst'); ernst.textContent = b.vertrouwd ? t('In orde gemarkeerd') : bvErnstNaam(b.ernst); ernst.className = 'bv-ernst ' + (b.vertrouwd ? 'goed' : b.ernst);
+  const ernst = $('#bvi-ernst'); ernst.textContent = b.vertrouwd ? t('In orde gemarkeerd') : bvErnstNaam(b.ernst); ernst.className = b.vertrouwd ? 'bv-ernst goed' : b.ernst === 'hoog' ? 'bv-ernst hoog' : 'bv-ernst';
   $('#bvi-titel').textContent = b.titel || '';
   $('#bvi-uitleg').textContent = s[0](b);
   $('#bvi-advies').textContent = s[1](b);
@@ -210,7 +214,7 @@ function onBvVerbruik(r){
   if (bv.net.toegang === false) { stand.textContent = ''; return; }
   stand.textContent = !apps.length ? t('Geen verbruik in deze periode.') : bv.net.mobiel === false ? t('Alleen wifi: het verbruik via mobiel kon niet gelezen worden.') : t('Meeste verstuurd bovenaan.');
   const verdacht = new Set(bvBevindingen().filter(b => !b.vertrouwd && b.pkg && b.ernst !== 'laag').map(b => b.pkg));
-  $('#bvn-lijst').innerHTML = apps.map(a => '<div class="bv-net' + (verdacht.has(a.pkg) ? ' op' : '') + '"><b translate="no">' + esc(a.naam || a.pkg) + '</b>'
+  $('#bvn-lijst').innerHTML = apps.map(a => '<div class="' + (verdacht.has(a.pkg) ? 'bv-net op' : 'bv-net') + '"><b translate="no">' + esc(a.naam || a.pkg) + '</b>'
     + '<small>' + esc(t('Verstuurd {tx} · ontvangen {rx}', { tx: fmtSize(a.tx || 0), rx: fmtSize(a.rx || 0) })) + (verdacht.has(a.pkg) ? ' · ' + esc(t('staat bij de bevindingen')) : '') + '</small></div>').join('');
 }
 

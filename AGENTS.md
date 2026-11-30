@@ -549,6 +549,7 @@ alles kunnen lezen, dat controleert Bouwen en testen):
 | espeak-ng en piper-phonemize (in sherpa-onnx, fonemizer voor Piper) | `tools/voorlezen/deps.json` (`csukuangfj/espeak-ng@ed530aa…`, `csukuangfj/piper-phonemize@f3ff95a…`; vorken, espeak-ng 1.52-dev) | Onderhoud: commit gelijk aan `cmake/*.cmake` van de vastgezette sherpa-onnx + OSV (espeak-ng) | komt mee met een nieuwe sherpa-onnx; dan de commits in `deps.json` bijwerken |
 | Voorleesstemmen (Piper: int8 = compact, of volledige precisie; een NC-licentie krijgt `.nonCommercial()` en zit niet in de Play-versie) | `VoiceModels.java` (grootte + SHA-256), modelkaarten in `app/voorlezen/` | Onderhoud: bestaat het releasebestand nog met dezelfde grootte | alleen op verzoek van Rene; een ander bestand krijgt een eigen id (de app weigert een gewijzigd bestand). De bron is het upstream releaselabel `tts-models` (kan veranderen): Rene kan later een eigen kopie toevoegen met `.withMirror("https://…")` (zelfde bestand en SHA-256, geprobeerd als de bron faalt); agents maken zelf geen releases of uploads |
 | Spraakmodellen (whisper ggml) | `Transcribe.java` (vaste SHA-256) | niet automatisch: het formaat verandert zelden | alleen op verzoek van Rene |
+| Stalkerware-lijst (Echap stalkerware-indicators, CC BY 4.0) | `web/beveiliging-stalkerware.yaml` (kopregels: commit en datum; verder ongewijzigd) | Onderhoud: datum in de kopregel (ouder dan 90 dagen = melding) | agent: het nieuwe `ioc.yaml` overnemen met dezelfde kopregels (commit, datum); `BeveiligingTest` leest het bestand. Telefoons halen zelf wekelijks de nieuwste op |
 | Toiletten-momentopname (OpenStreetMap, ODbL) | release `toiletten-gegevens` (workflow `toiletten-gegevens.yml`, `tools/toiletten/`; Geofabrik-extract met osmium) | Onderhoud: datum in `meta.json` (ouder dan 10 dagen = melding) | vanzelf elke week; agent: als de workflow faalt (oorzaak oplossen, met de hand starten) |
 
 Nieuwe APK nodig (Rene installeert die zelf): bij alles in `app/` (whisper, llama, Java), dus niet bij Actions,
@@ -1045,7 +1046,7 @@ Wens van Rene (26-11-2026): via één centrale functie opdrachten geven, zoals e
 ## Signalen (bronnen volgen, één inbox, melden per bron)
 Signalen (schermen `s-signalen`, `s-snitem`, `s-snset`, `s-snbron`; `web/src/script/79-signalen.js`, `Signalen*.java`) loopt
 bronnen na op iets nieuws en zet dat in één inbox. Soorten (`Signalen.SOORTEN`): een webpagina met trefwoorden (`web`,
-sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`; van elk hooguit één).
+sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`; van elk hooguit één).
 Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen nog (issue "Signalen: vervolg").
 - **Ophalen alleen in Java**, via `Nieuws.haal` (alleen https naar openbare sites, begrensd in tijd en grootte, ook bij
   doorverwijzingen); geen dienst ertussen. `SignalenScan` haalt de pagina van de bron, `Signalen.links` haalt er de links
@@ -1095,6 +1096,40 @@ Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen n
   en `tool`, een functie in `SignalenIntern` die berichten aanlevert, de velden op `s-snbron` (`snbRender`), `SN_SOORTEN`,
   de testbrug en tests; gezien, melden, later en de inbox werken dan vanzelf.
 - Tests: `tests/ui/signalen.test.js`; Java: `SignalenTest`.
+
+## Beveiligingscheck (scan op stalkerware, meekijkers en zwakke plekken)
+Wens van Rene (30-11-2026). Schermen `s-veilig`, `s-veiligitem`, `s-veiligapps`, `s-veilignet`, `s-veiligzelf`, `s-veiligset`
+(`web/src/script/83-beveiliging.js`, prefix `bv`; `Beveiliging*.java`). **Alles gebeurt op de telefoon; er gaat niets over
+Rene's apps naar buiten.** De tool verandert niets aan de telefoon en haalt niets weg: hij opent alleen het juiste scherm
+van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACKAGES`).
+- **Verzamelen** (`BeveiligingScan.stand`): alle apps (`getInstalledPackages`, ook zonder pictogram) met herkomst
+  (installer), certificaten (SHA-1), gevoelige toestemmingen die ze kregen, en bijzondere toegang (toegankelijkheid,
+  meldingen lezen, apparaatbeheer, eigenaar, toetsenbord); en het toestel: beveiligingsupdate, schermvergrendeling,
+  foutopsporing, sporen van root, eigen certificaten (`AndroidCAStore`, `user:`), proxy, eigen DNS, een VPN van een andere
+  app, versleuteling, bootloader, Play Protect. Wat Android niet laat lezen, ontbreekt en geeft geen bevinding.
+- **Bevindingen** (`Beveiliging.bevindingen`, zuiver, `BeveiligingTest`): per bevinding `id` (`soort:pakket`), `soort`,
+  `ernst` (hoog/midden/laag = Ernstig/Let op/Ter info). Tools zelf en apps van het systeem tellen niet mee (behalve voor de
+  lijst met bekende stalkerware); het scherm zegt dat. Rene kan een bevinding **in orde** markeren (`keuzes.json`): die telt
+  dan niet meer mee en wordt niet meer gemeld. De titel maakt Java (`Beveiliging.titel`), de uitleg en het advies staan in
+  de interface (`BV_SOORT`). Nieuwe soort = `bevindingen`, `titel`, `BV_SOORT` (met het scherm van Android), de testbrug,
+  `en.json` en beide tests. **Eerlijk blijven:** een bevinding is een aanwijzing, geen bewijs, en een scan op de telefoon zelf
+  kan niet aantonen dat die schoon is; die zin blijft zichtbaar op het scherm (niet in de ingeklapte uitleg).
+- **Bekende stalkerware**: de lijst van Echap (`ioc.yaml`, CC BY 4.0; bronvermelding op het instellingenscherm).
+  `Beveiliging.leesLijst` leest alleen pakketnamen en certificaten (regel voor regel, geen YAML-bibliotheek). Een kopie
+  komt mee met de app (`web/beveiliging-stalkerware.yaml`, in de APK); de telefoon haalt eens per week via wifi de
+  nieuwste op (`BeveiligingScan.lijstVanzelf` in `Care.daily`, uit te zetten; of Nu bijwerken) van één vast adres, in zijn
+  geheel, naar de cache. Een download die niet op de lijst lijkt (`bruikbaar`), vervangt de vorige niet.
+- **Bewaking** = de bron `beveiliging` van Signalen (`SignalenIntern.beveiliging`; `bvBewaking` maakt hem en zet hem aan
+  of uit): Signalen scant op zijn eigen ritme (standaard elke 6 uur, zonder internet) en meldt wat open staat en Ernstig of
+  Let op is. Wat er de eerste keer al staat, komt zonder melding in de inbox.
+- **Dataverbruik per app** (`BeveiligingScan.verbruik`, `NetworkStatsManager`, met Toegang tot gebruik): hoeveel elke app
+  verstuurde en ontving. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
+  eigen VPN en is nog niet gebouwd (issue "Beveiligingscheck: vervolg").
+- **Opslag**: `beveiliging/` (`scan.json`: de laatste uitkomst met de lijst van apps; `keuzes.json`) gaat mee in "Alle
+  appgegevens", niet in de Android-backup; `scan.json` niet in de leesbare Toolgegevens. De opgehaalde lijst staat in de
+  cache (wat de app vertrouwt, komt nooit uit een backup). Logsoort `VEILIG` alleen met aantallen en vaste woorden, nooit
+  namen van apps. Namen van apps en certificaten zijn tekst van buiten: `esc`/`textContent`, `translate="no"`.
+- Tests: `tests/ui/beveiliging.test.js`; Java: `BeveiligingTest`.
 
 ## Nieuws (feeds lezen)
 Nieuws (schermen `s-nieuws`, `s-nieuwsart`, `s-nieuwsset`, `s-nieuwsbron`; `web/src/script/75-nieuws.js`, `Nieuws*.java`) toont koppen en

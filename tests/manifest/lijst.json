@@ -133,7 +133,10 @@
       "reden": "Automatiseringen en Mijn auto: zien welk Bluetooth-apparaat verbonden is"
     },
     "android.permission.PACKAGE_USAGE_STATS": {
-      "reden": "Gebruik: schermtijd en ontgrendelingen (bijzondere toegang die Rene zelf geeft)"
+      "reden": "Gebruik: schermtijd en ontgrendelingen; Beveiligingscheck: dataverbruik per app (bijzondere toegang die Rene zelf geeft)"
+    },
+    "android.permission.QUERY_ALL_PACKAGES": {
+      "reden": "Beveiligingscheck: alle geïnstalleerde apps nalopen, ook apps zonder pictogram (zo verstopt stalkerware zich); de lijst blijft op de telefoon. Niet in de Play-versie"
     },
     "android.permission.BLUETOOTH_ADMIN": {
       "maxSdk": "30",

@@ -274,7 +274,8 @@ final class BeveiligingScan {
             if (luisteraars.contains(pkg)) o.put("meldingen", true);
             if (toetsen.contains(pkg)) o.put("toets", true);
             if (admins.contains(pkg)) o.put("admin", true);
-            try { if (dpm != null && (dpm.isDeviceOwnerApp(pkg) || dpm.isProfileOwnerApp(pkg))) o.put("eigenaar", true); } catch (Throwable ignored) { }
+            // een eigenaar is altijd ook apparaatbeheerder: alleen daar vragen
+            if (admins.contains(pkg)) try { if (dpm.isDeviceOwnerApp(pkg) || dpm.isProfileOwnerApp(pkg)) o.put("eigenaar", true); } catch (Throwable ignored) { }
             uit.put(o);
         }
         return uit;
