@@ -192,7 +192,7 @@ final class SignalenIntern {
         List<JSONObject> uit = new ArrayList<>();
         for (JSONObject b : Beveiliging.teMelden(bevindingen)) {
             boolean hoog = Beveiliging.HOOG.equals(b.optString("ernst"));
-            uit.add(item(bron, b.optString("id") + "|" + b.optLong("sinds"), Beveiliging.titel(c, b), hoog ? Taal.t(c, "Ernstig. Open de Beveiligingscheck voor uitleg en wat je kunt doen.")
+            uit.add(item(bron, b.optString("id") + "|" + b.optLong("sinds"), Taal.t(c, "Nieuwe bevinding in Beveiligingscheck"), hoog ? Taal.t(c, "Ernstig. Open de Beveiligingscheck voor uitleg en wat je kunt doen.")
                     : Taal.t(c, "Let op. Open de Beveiligingscheck voor uitleg en wat je kunt doen."), nu - uit.size()).put("open", "veilig"));
         }
         return uit;

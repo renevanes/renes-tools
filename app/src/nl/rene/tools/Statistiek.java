@@ -197,11 +197,11 @@ final class Statistiek {
         repo = repo == null ? "" : repo.trim();
         token = token == null ? "" : token.trim();
         // een andere of geen bestemming: Diagnose vanzelf sturen gaat uit (dat is voor één repository aangezet)
-        if (repo.isEmpty() && token.isEmpty()) { prefs(c).edit().remove("repo").remove("token").remove("diagAuto").remove("diagAutoRepo").apply(); return ""; }
+        if (repo.isEmpty() && token.isEmpty()) { prefs(c).edit().remove("repo").remove("token").remove("diagAuto").remove("diagAutoRepo").remove("bvAutoRepo").apply(); return ""; }
         if (!validRepo(repo)) return "Vul de repository in als eigenaar/naam, bijv. renevanes/renes-tools-statistiek";
         if (!token.isEmpty() && !validToken(token)) return "Gebruik een fine-grained sleutel (begint met github_pat_) die alleen in deze repository mag schrijven";
         SharedPreferences.Editor e = prefs(c).edit().putString("repo", repo);
-        if (!repo.equals(prefs(c).getString("repo", "")) || !token.isEmpty()) e.remove("diagAuto").remove("diagAutoRepo");
+        if (!repo.equals(prefs(c).getString("repo", "")) || !token.isEmpty()) e.remove("diagAuto").remove("diagAutoRepo").remove("bvAutoRepo");
         if (!token.isEmpty()) {
             try { e.putString("token", seal(token)); } catch (Exception x) { return "Versleuteld bewaren lukt niet"; }
         } else if (prefs(c).getString("token", "").isEmpty()) return "Vul ook de sleutel in";
@@ -275,11 +275,17 @@ final class Statistiek {
      * "" bij succes, anders de reden. Niet op de hoofdthread.
      */
     static String zet(Context c, String path, String tekst, String bericht) {
+        return zet(c, path, tekst, bericht, null, false);
+    }
+
+    static String zet(Context c, String path, String tekst, String bericht, String verwachteRepo, boolean automatischScanrapport) {
         if (!PlayPolicy.allows(c, "statistiek")) return PlayPolicy.unavailable(c);
-        if (path == null || !path.matches("(?:diagnose|logboek|verbinding)/[A-Za-z0-9T_-]{1,120}\\.txt")) return "Versturen lukte niet";
+        boolean scan = path != null && path.matches("beveiligingscheck/[A-Za-z0-9T_-]{1,120}\\.json");
+        if (path == null || (!scan && !path.matches("(?:diagnose|logboek|verbinding)/[A-Za-z0-9T_-]{1,120}\\.txt"))) return "Versturen lukte niet";
         SharedPreferences p = prefs(c);
         String repo = p.getString("repo", ""), sealed = p.getString("token", "");
-        if (!validRepo(repo) || sealed.isEmpty()) return "Stel eerst de repository en de sleutel in";
+        if (!validRepo(repo) || sealed.isEmpty() || (verwachteRepo != null && !repo.equals(verwachteRepo)))
+            return "Stel eerst de repository en de sleutel in";
         try {
             String token = open(sealed);
             // Diagnose bevat inhoud: alleen naar een repository waarvan GitHub zegt dat hij privé is
@@ -289,7 +295,10 @@ final class Statistiek {
             if (status != 200) return status == 401 || status == 403 ? "De sleutel werkt niet (meer), of mag niet in deze repository schrijven"
                     : status == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : "Versturen lukte niet (HTTP " + status + ")";
             if (!prive(antwoord[1])) return "Alleen naar een privé repository: GitHub meldt deze niet als privé";
+            if (scan && (!repo.equals(p.getString("repo", "")) || !sealed.equals(p.getString("token", ""))
+                    || (automatischScanrapport && !repo.equals(p.getString("bvAutoRepo", ""))))) return Taal.T("De bestemming of je keuze is gewijzigd");
             int code = put(repo, token, path, tekst, bericht);
+            if (scan && (code == 409 || code == 422) && zelfdeBestand(repo, token, path, tekst)) return "";
             return code == 200 || code == 201 ? "" : code == 401 || code == 403 ? "De sleutel werkt niet (meer), of mag niet in deze repository schrijven"
                     : code == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : "Versturen lukte niet (HTTP " + code + ")";
         } catch (Exception e) { return "Versturen lukte niet (geen verbinding?)"; }
@@ -338,9 +347,21 @@ final class Statistiek {
         try { return Boolean.TRUE.equals(new JSONObject(json).opt("private")); } catch (Exception e) { return false; }
     }
 
+    /** Na een onderbroken antwoord kan dezelfde upload al een bestand hebben gemaakt. Vergelijk de inhoud. */
+    private static boolean zelfdeBestand(String repo, String token, String path, String tekst) throws Exception {
+        String[] antwoord = githubLees(repo + "/contents/" + path, token);
+        if (!"200".equals(antwoord[0]) || antwoord[1] == null) return false;
+        String inhoud = new JSONObject(antwoord[1]).optString("content").replace("\n", "");
+        return Secure.b64(tekst.getBytes(StandardCharsets.UTF_8)).equals(inhoud);
+    }
+
     /** GET /repos/{repo} (vaste host, alleen https, begrensd): {status, inhoud}; inhoud null als het geen 200 is. */
     private static String[] lees(String repo, String token) throws Exception {
-        URL u = new URL("https://api.github.com/repos/" + repo);
+        return githubLees(repo, token);
+    }
+
+    private static String[] githubLees(String pad, String token) throws Exception {
+        URL u = new URL("https://api.github.com/repos/" + pad);
         HttpURLConnection h = (HttpURLConnection) u.openConnection();
         try {
             h.setInstanceFollowRedirects(false);

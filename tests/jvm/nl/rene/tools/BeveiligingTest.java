@@ -185,7 +185,7 @@ public final class BeveiligingTest {
                 .put(new JSONObject().put("id", "buiten:a.b").put("soort", "buiten").put("ernst", "laag").put("naam", "A"))
                 .put(new JSONObject().put("id", "ca").put("soort", "ca").put("ernst", "hoog").put("vertrouwd", true));
         List<JSONObject> items = SignalenIntern.beveiliging(null, bev, bron.put("id", "s12345678"), NU);
-        check(items.size() == 2 && items.get(0).optString("titel").contains("X") && "veilig".equals(items.get(0).optString("open")) && "veilig".equals(items.get(0).optString("tool"))
+        check(items.size() == 2 && !items.get(0).optString("titel").contains("X") && "veilig".equals(items.get(0).optString("open")) && "veilig".equals(items.get(0).optString("tool"))
                 && items.get(0).optLong("gevonden") > items.get(1).optLong("gevonden"), "alleen ernstig en let op, niet wat in orde is; zwaarste bovenaan");
         List<JSONObject> weer = SignalenIntern.beveiliging(null, bev, bron, NU + 1000);
         check(items.get(0).optString("id").equals(weer.get(0).optString("id")) && !items.get(0).optString("id").equals(items.get(1).optString("id")), "dezelfde bevinding is hetzelfde bericht");
@@ -195,12 +195,49 @@ public final class BeveiligingTest {
         check(SignalenIntern.beveiliging(null, null, bron, NU).isEmpty(), "zonder bevindingen geen berichten");
     }
 
+    private static void vervolgTests() throws Exception {
+        JSONObject app = app("voorbeeld.app", "Gevoelige naam").put("installer", "").put("eerst", 5)
+                .put("rechten", rechten("camera", "mic")).put("a11y", true);
+        check("onbekend".equals(Beveiliging.herkomst(app)) && !Beveiliging.buiten(app), "onbekende bron is geen bevestigde installatie buiten de winkel");
+        JSONArray apps = new JSONArray().put(app);
+        JSONObject vertrek = Beveiliging.appStand(apps, "");
+        app.put("bij", 8).put("rechten", rechten("mic", "locatie"));
+        JSONObject nu = Beveiliging.appStand(apps, "");
+        JSONArray veranderd = Beveiliging.appWijzigingen(vertrek, nu, Beveiliging.bekendeApps(apps));
+        check(veranderd.length() == 1 && veranderd.getJSONObject(0).optJSONArray("reden").toString().contains("toegang"), "nieuwe toegang valt op");
+        JSONArray eerder = new JSONArray().put(new JSONObject().put("id", "a11y:voorbeeld.app").put("pkg", "voorbeeld.app").put("ernst", "midden"));
+        JSONArray nuBev = new JSONArray(eerder.toString());
+        Beveiliging.versies(eerder, vertrek);
+        Beveiliging.versies(nuBev, nu);
+        String id = "a11y:voorbeeld.app", oud = eerder.getJSONObject(0).optString("versie");
+        JSONObject keuzes = new JSONObject().put("vertrouwd", new JSONObject().put(id, NU)).put("versies", new JSONObject().put(id, oud));
+        Beveiliging.pasVertrouwd(eerder, keuzes);
+        Beveiliging.pasVertrouwd(nuBev, keuzes);
+        check(eerder.getJSONObject(0).optBoolean("vertrouwd") && !nuBev.getJSONObject(0).optBoolean("vertrouwd"), "meer toegang zet In orde terug");
+        check(Beveiliging.ruimVertrouwd(keuzes, nuBev, NU) && !keuzes.getJSONObject("vertrouwd").has(id), "veranderde keuze wordt opgeruimd");
+        JSONObject toestel = new JSONObject().put("slot", true).put("sdk", 36);
+        JSONObject dekking = Beveiliging.controles(toestel, 100, false, new JSONArray(), NU);
+        check("gecontroleerd".equals(dekking.optString("slot")) && "onbekend".equals(dekking.optString("playprotect"))
+                && "zelf".equals(dekking.optString("onbekend")) && "onbekend".equals(dekking.optString("lijst")), "ontbrekende gegevens blijven onbekend");
+        JSONObject scan = new JSONObject().put("t", NU).put("hand", true).put("aantalApps", 100).put("apps", apps)
+                .put("toestel", toestel.put("proxy", "192.0.2.1")).put("controles", dekking.put("vreemde", "Gevoelige naam"))
+                .put("bevindingen", new JSONArray().put(nuBev.getJSONObject(0).put("soort", "a11y").put("naam", "Gevoelige naam"))
+                        .put(new JSONObject().put("soort", "Gevoelige naam").put("ernst", "ander")));
+        JSONObject r = BeveiligingRapport.maak(scan, "1.290");
+        String json = r.toString();
+        check(r.getJSONObject("bevindingenPerSoort").getJSONObject("a11y").optInt("midden") == 1 && r.optInt("zichtbareApps") == 100
+                && "handmatig".equals(r.optString("scan")), "rapport is bruikbaar voor trends");
+        check(!json.contains("Gevoelige naam") && !json.contains("voorbeeld.app") && !json.contains("192.0.2.1") && !json.contains(oud),
+                "rapport bevat geen persoonsgegevens of afdrukken van apps");
+    }
+
     public static void main(String[] args) throws Exception {
         lijstTests();
         bevindingTests();
         veranderdTests();
         verbruikTests();
         signalenTests();
+        vervolgTests();
         System.out.println("BeveiligingTest: in orde");
     }
 }

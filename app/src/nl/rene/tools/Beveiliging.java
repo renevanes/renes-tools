@@ -48,6 +48,8 @@ final class Beveiliging {
     static final class Lijst {
         final Map<String, String> pakketten = new HashMap<>(), certificaten = new HashMap<>();
         int apps;
+        long opgehaald;
+        String revisie = "";
         boolean bruikbaar() { return apps >= MIN_APPS && pakketten.size() >= MIN_PAKKETTEN; }
         /** Bruikbaar, en niet veel kleiner dan de lijst die met de app meekwam. */
         boolean bruikbaarNaast(Lijst mee) { return bruikbaar() && (mee == null || pakketten.size() * 100L >= mee.pakketten.size() * (long) MIN_PROCENT); }
@@ -119,10 +121,120 @@ final class Beveiliging {
         return n;
     }
 
-    /** Komt de app niet uit een app-winkel (zelf geïnstalleerd, door een andere app, of onbekend)? Alleen voor apps die niet bij het systeem horen. */
-    static boolean buiten(JSONObject app) {
-        if (app.optBoolean("systeem")) return false;
-        return !WINKELS.contains(app.optString("installer"));
+    static String herkomst(JSONObject app) {
+        if (app.optBoolean("systeem")) return "systeem";
+        String bron = app.optString("installer");
+        if (bron.isEmpty()) return "onbekend";
+        return WINKELS.contains(bron) ? "winkel" : "buiten";
+    }
+
+    static boolean buiten(JSONObject app) { return "buiten".equals(herkomst(app)); }
+
+    static final String[] CONTROLES = {"apps", "lijst", "slot", "root", "ca", "proxy", "vpn", "dns", "adb", "adbwifi",
+            "versleuteld", "bootloader", "playprotect", "onbekend", "patch"};
+
+    static JSONObject controles(JSONObject toestel, int aantalApps, boolean bruikbareLijst, JSONArray bev, long nu) throws Exception {
+        JSONObject uit = new JSONObject();
+        for (String id : CONTROLES) uit.put(id, "onbekend");
+        if (aantalApps > 0) uit.put("apps", "gecontroleerd");
+        if (bruikbareLijst) uit.put("lijst", "gecontroleerd");
+        for (String id : new String[]{"slot", "root", "ca", "proxy", "vpn", "dns", "adb", "versleuteld", "bootloader"})
+            if (toestel.has(id)) uit.put(id, "gecontroleerd");
+        if (toestel.has("adbWifi")) uit.put("adbwifi", "gecontroleerd");
+        if (toestel.has("playProtect")) uit.put("playprotect", "gecontroleerd");
+        if (toestel.has("onbekendeBronnen")) uit.put("onbekend", "gecontroleerd");
+        else if (toestel.optInt("sdk") >= 26) uit.put("onbekend", "zelf");
+        if (patchDagen(toestel.optString("patch"), nu) >= 0) uit.put("patch", "gecontroleerd");
+        for (int i = 0; i < bev.length(); i++) {
+            JSONObject b = bev.optJSONObject(i);
+            if (b == null) continue;
+            String id = b.optString("soort");
+            if (uit.has(id)) uit.put(id, "bevinding");
+            else if (!b.optString("pkg").isEmpty()) uit.put("apps", "bevinding");
+        }
+        return uit;
+    }
+
+    private static JSONArray gesorteerd(JSONArray waarden) {
+        Set<String> uit = new java.util.TreeSet<>();
+        for (int i = 0; waarden != null && i < waarden.length(); i++) uit.add(waarden.optString(i));
+        return new JSONArray(uit);
+    }
+
+    /** Ondertekening, installatie en feitelijke toegang, zonder de appnaam of veranderlijke weergavetekst. */
+    static JSONObject appStand(JSONObject a) throws Exception {
+        JSONObject stand = new JSONObject().put("eerst", a.optLong("eerst")).put("bij", a.optLong("bij"))
+                .put("certs", gesorteerd(a.optJSONArray("certs"))).put("rechten", gesorteerd(a.optJSONArray("rechten")))
+                .put("herkomst", herkomst(a));
+        for (String recht : new String[]{"a11y", "admin", "eigenaar", "meldingen", "toets"}) stand.put(recht, a.optBoolean(recht));
+        return stand;
+    }
+
+    static JSONObject appStand(JSONArray apps, String eigen) throws Exception {
+        JSONObject uit = new JSONObject();
+        for (int i = 0; i < apps.length(); i++) {
+            JSONObject a = apps.optJSONObject(i);
+            if (a == null || a.optBoolean("systeem") || eigen.equals(a.optString("pkg"))) continue;
+            uit.put(a.optString("pkg"), appStand(a));
+        }
+        return uit;
+    }
+
+    private static boolean andereToegang(JSONObject vóór, JSONObject nu) {
+        for (String veld : new String[]{"a11y", "admin", "eigenaar", "meldingen", "toets", "rechten"})
+            if (!vóór.optString(veld).equals(nu.optString(veld))) return true;
+        return false;
+    }
+
+    static JSONArray appWijzigingen(JSONObject oud, JSONObject nu, JSONObject namen) throws Exception {
+        JSONArray uit = new JSONArray();
+        if (oud == null) return uit;
+        for (java.util.Iterator<String> it = nu.keys(); it.hasNext();) {
+            String pkg = it.next();
+            JSONObject vóór = oud.optJSONObject(pkg), na = nu.getJSONObject(pkg);
+            if (vóór == null) continue;
+            JSONArray reden = new JSONArray();
+            if (vóór.optLong("eerst") != na.optLong("eerst")) reden.put("installatie");
+            if (vóór.optLong("bij") != na.optLong("bij")) reden.put("update");
+            if (!vóór.optString("certs").equals(na.optString("certs"))) reden.put("certificaat");
+            if (andereToegang(vóór, na)) reden.put("toegang");
+            if (!vóór.optString("herkomst").equals(na.optString("herkomst"))) reden.put("herkomst");
+            if (reden.length() > 0) uit.put(new JSONObject().put("pkg", pkg).put("naam", namen.optString(pkg, pkg)).put("reden", reden));
+        }
+        return uit;
+    }
+
+    /** Een eerdere keuze geldt alleen voor dezelfde installatie, toegang en reden. */
+    static void versies(JSONArray bev, JSONObject apps) throws Exception {
+        for (int i = 0; i < bev.length(); i++) {
+            JSONObject b = bev.getJSONObject(i);
+            JSONObject a = apps.optJSONObject(b.optString("pkg"));
+            if (a == null) continue;
+            JSONObject identiteit = new JSONObject(a.toString());
+            identiteit.remove("bij"); // gewone app-updates met dezelfde toegang melden we alleen in de tijdlijn
+            String basis = identiteit.toString() + "|" + b.optString("ernst") + "|" + b.optBoolean("zeker") + "|" + b.optBoolean("pakketMatch");
+            b.put("versie", sha256(basis.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        }
+    }
+
+    static String sha256(byte[] bytes) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder uit = new StringBuilder(64);
+        for (byte b : digest) uit.append(Character.forDigit((b & 255) >>> 4, 16)).append(Character.forDigit(b & 15, 16));
+        return uit.toString();
+    }
+
+    static void pasVertrouwd(JSONArray bev, JSONObject keuzes) throws Exception {
+        JSONObject v = keuzes == null ? null : keuzes.optJSONObject("vertrouwd");
+        JSONObject versies = keuzes == null ? null : keuzes.optJSONObject("versies");
+        JSONObject tijdelijk = keuzes == null ? null : keuzes.optJSONObject("tijdelijk");
+        for (int i = 0; bev != null && i < bev.length(); i++) {
+            JSONObject b = bev.getJSONObject(i);
+            String id = b.optString("id"), versie = b.optString("versie");
+            b.remove("vertrouwd");
+            if (v != null && v.has(id) && (versie.isEmpty() || (versies != null && versie.equals(versies.optString(id))))
+                    && (tijdelijk == null || !tijdelijk.has(id) || tijdelijk.optLong(id) > System.currentTimeMillis())) b.put("vertrouwd", true);
+        }
     }
 
     /** Heeft de app toegang waarmee hij kan meekijken of de telefoon kan besturen? */
@@ -165,13 +277,13 @@ final class Beveiliging {
             boolean systeem = a.optBoolean("systeem");
             // 1. bekende stalkerware: op pakketnaam of op het certificaat waarmee de app ondertekend is
             String bekend = lijst == null ? null : lijst.pakketten.get(pkg);
-            boolean opCert = false;
+            boolean opCert = false, opPakket = bekend != null;
             JSONArray certs = a.optJSONArray("certs");
             for (int j = 0; lijst != null && certs != null && j < certs.length(); j++) {
                 String hit = lijst.certificaten.get(certs.optString(j).toUpperCase(Locale.ROOT));
                 if (hit != null) { bekend = hit; opCert = true; }
             }
-            if (bekend != null) { uit.add(bev("stalkerware", pkg, HOOG, pkg, naam).put("bekend", bekend).put("zeker", opCert)); continue; }
+            if (bekend != null) { uit.add(bev("stalkerware", pkg, HOOG, pkg, naam).put("bekend", bekend).put("zeker", opCert).put("pakketMatch", opPakket)); continue; }
             if (systeem) continue; // wat bij het systeem hoort, komt van de fabrikant
             boolean buiten = buiten(a), icoon = a.optBoolean("icoon", true);
             int gev = gevoelig(a);
@@ -320,12 +432,12 @@ final class Beveiliging {
         Map<String, Long> was = new HashMap<>();
         for (int i = 0; vorige != null && i < vorige.length(); i++) {
             JSONObject b = vorige.optJSONObject(i);
-            if (b != null && b.optLong("sinds") > 0) was.put(b.optString("id"), b.optLong("sinds"));
+            if (b != null && b.optLong("sinds") > 0) was.put(b.optString("id") + "|" + b.optString("versie"), b.optLong("sinds"));
         }
         for (int i = 0; bevindingen != null && i < bevindingen.length(); i++) {
             JSONObject b = bevindingen.optJSONObject(i);
             if (b == null) continue;
-            Long s = was.get(b.optString("id"));
+            Long s = was.get(b.optString("id") + "|" + b.optString("versie"));
             b.put("sinds", s == null ? nu : s);
         }
     }
@@ -342,16 +454,29 @@ final class Beveiliging {
         JSONObject v = keuzes.optJSONObject("vertrouwd");
         if (v == null || v.length() == 0) return false;
         JSONObject weg = keuzes.optJSONObject("afwezig");
+        JSONObject versies = keuzes.optJSONObject("versies"), tijdelijk = keuzes.optJSONObject("tijdelijk");
         if (weg == null) weg = new JSONObject();
-        Set<String> er = new HashSet<>();
-        for (int i = 0; bevindingen != null && i < bevindingen.length(); i++) if (bevindingen.optJSONObject(i) != null) er.add(bevindingen.optJSONObject(i).optString("id"));
+        Map<String, String> er = new HashMap<>();
+        for (int i = 0; bevindingen != null && i < bevindingen.length(); i++) {
+            JSONObject b = bevindingen.optJSONObject(i);
+            if (b != null) er.put(b.optString("id"), b.optString("versie"));
+        }
         boolean anders = false;
         List<String> ids = new ArrayList<>();
         for (java.util.Iterator<String> k = v.keys(); k.hasNext(); ) ids.add(k.next());
         for (String id : ids) {
-            if (er.contains(id)) { if (weg.has(id)) { weg.remove(id); anders = true; } }
-            else if (!weg.has(id)) { weg.put(id, nu); anders = true; }
-            else if (nu - weg.optLong(id) >= VERGEET_NA) { v.remove(id); weg.remove(id); anders = true; }
+            String versie = er.get(id);
+            if ((weg.has(id) && nu - weg.optLong(id) >= VERGEET_NA)
+                    || (tijdelijk != null && tijdelijk.has(id) && tijdelijk.optLong(id) <= nu)
+                    || (versie != null && !versie.isEmpty() && (versies == null || !versie.equals(versies.optString(id))))) {
+                v.remove(id);
+                weg.remove(id);
+                if (versies != null) versies.remove(id);
+                if (tijdelijk != null) tijdelijk.remove(id);
+                anders = true;
+            } else if (versie != null) {
+                if (weg.has(id)) { weg.remove(id); anders = true; }
+            } else if (!weg.has(id)) { weg.put(id, nu); anders = true; }
         }
         if (anders) keuzes.put("vertrouwd", v).put("afwezig", weg);
         return anders;
@@ -379,7 +504,8 @@ final class Beveiliging {
             if (r == null || r.optString("pkg").isEmpty()) continue;
             JSONObject al = per.get(r.optString("pkg"));
             if (al == null) per.put(r.optString("pkg"), new JSONObject(r.toString()));
-            else al.put("tx", al.optLong("tx") + r.optLong("tx")).put("rx", al.optLong("rx") + r.optLong("rx"));
+            else for (String veld : new String[]{"tx", "rx", "wifiTx", "wifiRx", "mobielTx", "mobielRx"})
+                al.put(veld, al.optLong(veld) + r.optLong(veld));
         }
         List<JSONObject> l = new ArrayList<>(per.values());
         java.util.Collections.sort(l, (x, y) -> {

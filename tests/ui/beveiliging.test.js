@@ -21,7 +21,7 @@ const W = +process.env.UI_WACHT || 1;
     await page.click('#tile-veilig');
     await wacht(150);
     ok(await page.evaluate(() => current === 'veilig'), 'tegel opent de Beveiligingscheck');
-    ok((await tekst('#bv-priv')).includes('niets over je apps naar buiten') && (await tekst('#bv-priv')).includes('niet bewijzen'), 'zichtbaar: alles op de telefoon, en wat een scan niet kan');
+    ok((await tekst('#bv-priv')).includes('categorieën en aantallen') && (await tekst('#bv-priv')).includes('niet bewijzen'), 'zichtbaar: alles op de telefoon, en wat een scan niet kan');
     ok((await tekst('#bv-stand')).includes('nog niet gescand') && await page.isHidden('#bv-bevindingen') && await page.isHidden('#bv-veranderd'), 'vóór de eerste scan: nog niets');
 
     // Scannen: zichtbaar bezig, daarna de uitkomst
@@ -35,7 +35,7 @@ const W = +process.env.UI_WACHT || 1;
     const rijen = await page.evaluate(() => [...document.querySelectorAll('#bv-lijst .bv-item')].map(b => ({ id: b.dataset.id, ernst: b.className, label: b.querySelector('.bv-label').textContent, t: b.querySelector('b').textContent, h: b.getBoundingClientRect().height })));
     ok(rijen.length === 6 && rijen[0].ernst.includes('hoog') && rijen[0].label === 'Ernstig' && rijen[2].label === 'Let op' && rijen[5].label === 'Ter info' && rijen.every(r => r.h >= 44), 'zes bevindingen, zwaarste eerst, elk met de ernst in woorden en een tikvlak van 44 px');
     ok(rijen[5].t.includes('<img') && await page.evaluate(() => !window.__bvXss && !document.querySelector('#s-veilig img, #s-veilig script')), 'een app-naam met HTML staat er als tekst');
-    ok((await tekst('#bv-r-apps-s')).includes('6 apps') && (await tekst('#bv-r-apps-s')).includes('2 niet uit een winkel'), 'rij Apps: de stand, niet afgekapt');
+    ok((await tekst('#bv-r-apps-s')).includes('6 apps') && (await tekst('#bv-r-apps-s')).includes('1 niet uit een winkel'), 'rij Apps: de stand, niet afgekapt');
 
     // Een bevinding: uitleg, wat je kunt doen, over de app, en het scherm van Android
     await page.click('#bv-lijst .bv-item[data-id="stalkerware:com.systemservice"]');
@@ -43,7 +43,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(await page.evaluate(() => current === 'veiligitem') && (await tekst('#bvi-ernst')) === 'Ernstig' && (await tekst('#bvi-uitleg')).includes('TheTruthSpy') && (await tekst('#bvi-uitleg')).includes('ondertekening'), 'bekende stalkerware: uitleg met de naam van de lijst, herkend aan de ondertekening');
     ok((await tekst('#bvi-advies')).includes('niet meteen weg') && (await tekst('#bvi-advies')).includes('Veilig Thuis'), 'advies: eerst je veiligheid, dan weghalen');
     const dl = await tekst('#bvi-dl');
-    ok(dl.includes('com.systemservice') && dl.includes('onbekend (los geïnstalleerd)') && dl.includes('Toegankelijkheid') && dl.includes('Sms') && dl.includes('nee'), 'over de app: technische naam, herkomst, toegang en geen pictogram');
+    ok(dl.includes('com.systemservice') && dl.includes('Herkomst onbekend') && dl.includes('Toegankelijkheid') && dl.includes('Sms') && dl.includes('nee'), 'over de app: technische naam, herkomst, toegang en geen pictogram');
     await page.click('#bvi-actie');
     ok(JSON.stringify((await calls()).slice(-1)[0]) === '["open","app","com.systemservice"]' && await page.isHidden('#bvi-appknop'), 'de knop opent de app in de instellingen van Android');
     await page.evaluate(() => goBack()); await wacht(100);
@@ -92,9 +92,9 @@ const W = +process.env.UI_WACHT || 1;
     // Apps en wat ze mogen
     await page.evaluate(() => { show('veilig'); show('veiligapps'); }); await wacht(120);
     const apps = async () => page.evaluate(() => [...document.querySelectorAll('#bva-lijst .bv-app')].map(b => b.querySelector('b').textContent));
-    ok((await apps()).length === 5 && (await apps())[0] === 'System Service' && (await tekst('#bva-lijst')).includes('niet uit een winkel · zonder pictogram') && (await tekst('#bva-stand')).includes('5 apps'), 'met toegang: vijf apps, de meeste toegang bovenaan');
+    ok((await apps()).length === 5 && (await apps())[0] === 'System Service' && (await tekst('#bva-lijst')).includes('Herkomst onbekend · zonder pictogram') && (await tekst('#bva-stand')).includes('5 apps'), 'met toegang: vijf apps, de meeste toegang bovenaan');
     await page.click('#bva-filter [data-f="buiten"]');
-    ok((await apps()).length === 2 && await page.evaluate(() => !window.__bvXss && !document.querySelector('#s-veiligapps img')), 'niet uit een winkel: twee, de naam met HTML als tekst');
+    ok((await apps()).length === 1 && await page.evaluate(() => !window.__bvXss && !document.querySelector('#s-veiligapps img')), 'niet uit een winkel: één, de naam met HTML als tekst');
     await page.click('#bva-filter [data-f="verborgen"]');
     ok((await apps()).join() === 'System Service', 'zonder pictogram: één');
     await page.click('#bva-filter [data-f="alle"]');
@@ -147,6 +147,28 @@ const W = +process.env.UI_WACHT || 1;
     ok((await calls()).filter(c => c[0] === 'scan').length === 1 && (await tekst('#bv-stand')) === 'Niets verdachts gevonden', 'de eerste keer scant Tools meteen');
     await page.evaluate(() => { const st = Android._bvInit(); st.gescand = false; show('home'); show('veilig'); }); await wacht(200);
     ok((await calls()).filter(c => c[0] === 'scan').length === 1 && (await tekst('#bv-stand')).includes('nog niet gescand'), 'maar niet elke keer opnieuw');
+    // Gedeeltelijke dekking, beschadigde opslag en bekend herstel
+    await page.evaluate(() => { const st = Android._bvInit(); st.onleesbaar = true; show('home'); show('veilig'); }); await wacht(150);
+    ok((await tekst('#bv-stand')).includes('niet leesbaar'), 'onleesbare scan wordt niet als in orde getoond');
+    await page.evaluate(() => { const st = Android._bvInit(); st.controles = { apps: 'gecontroleerd', playprotect: 'onbekend' }; bvScan(); }); await wacht(200);
+    ok((await tekst('#bv-stand')).includes('uitgevoerde controles') && !await page.evaluate(() => $('#bv-kaart').classList.contains('goed')), 'beperkte dekking krijgt geen groen oordeel');
+    await page.locator('#bv-controles summary').click();
+    ok((await tekst('#bv-controlelijst')).includes('Play Protect') && (await tekst('#bv-controlelijst')).includes('Niet uitleesbaar'), 'dekking per controle');
+    await page.evaluate(() => { const st = Android._bvInit(); st.keuzesOnleesbaar = true; st.rapportRepo = 'eigen/privé'; show('veiligset'); }); await wacht(150);
+    await page.click('#bvs-herstel'); await page.click('#modal-ok'); await wacht(150);
+    ok(await page.isHidden('#bvs-herstel') && await page.evaluate(() => !Android._bv.keuzesOnleesbaar), 'onleesbare keuzes herstellen na bevestiging');
+
+    // Scanrapport bevat aantallen, bestemming is zichtbaar en delen vraagt een bevestiging.
+    await page.locator('#bvr-details summary').click();
+    ok((await tekst('#bvr-bestemming')).includes('eigen/privé') && (await tekst('#bvr-inhoud')).includes('"zichtbareApps": 212'), 'rapport met aantallen en zichtbare bestemming');
+    await page.click('#bvr-stuur'); await page.click('#modal-cancel');
+    ok(!(await calls()).some(c => c[0] === 'rapport'), 'annuleren verstuurt niets');
+    await page.click('#bvr-stuur'); await page.click('#modal-ok'); await wacht(250);
+    ok((await calls()).filter(c => c[0] === 'rapport').length === 1 && await page.isDisabled('#bvr-stuur'), 'dezelfde scan wordt na geslaagd versturen niet opnieuw aangeboden');
+    await page.click('#bvr-auto'); await page.click('#modal-ok');
+    ok((await page.getAttribute('#bvr-auto', 'aria-checked')) === 'true', 'automatisch versturen vraagt bevestiging');
+    await page.click('#bvr-auto');
+    ok((await page.getAttribute('#bvr-auto', 'aria-checked')) === 'false', 'automatisch versturen is direct uit te zetten');
     // Signalen: een bericht van de Beveiligingscheck opent de tool
     ok(await page.evaluate(() => snDoel({ open: 'veilig' }) === 'Beveiligingscheck' && snSoortKan('beveiliging') && !!SN_SOORTEN.beveiliging && SN_ELKE.beveiliging === 6), 'Signalen kent de bron en kan de Beveiligingscheck openen');
     await page.evaluate(() => { const b = Android.bvStaat; Android.bvStaat = undefined; show('home'); show('veilig'); Android.bvStaat = b; }); await wacht(120);

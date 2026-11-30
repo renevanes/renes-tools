@@ -21,3 +21,5 @@
 .bv-net.op b{color:var(--bad)}
 #s-veilig h2,#s-veiligset h2{font-size:15px;margin:16px 0 8px}
 #s-veiligzelf .card p{line-height:1.5}
+
+.bv-rapport{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}

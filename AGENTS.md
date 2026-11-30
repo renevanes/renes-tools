@@ -1099,8 +1099,8 @@ Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen n
 
 ## Beveiligingscheck (scan op stalkerware, meekijkers en zwakke plekken)
 Wens van Rene (30-11-2026). Schermen `s-veilig`, `s-veiligitem`, `s-veiligapps`, `s-veilignet`, `s-veiligzelf`, `s-veiligset`
-(`web/src/script/83-beveiliging.js`, prefix `bv`; `Beveiliging*.java`). **Alles gebeurt op de telefoon; er gaat niets over
-Rene's apps naar buiten.** De tool verandert niets aan de telefoon en haalt niets weg: hij opent alleen het juiste scherm
+(`web/src/script/83-beveiliging.js`, prefix `bv`; `Beveiliging*.java`). **De scan en appgegevens blijven op de telefoon.**
+Een apart samenvattend scanrapport met aantallen en categorieën kan op verzoek naar de privé-repository. De tool verandert niets aan de telefoon en haalt niets weg: hij opent alleen het juiste scherm
 van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACKAGES`).
 - **Verzamelen** (`BeveiligingScan.stand`): alle apps (`getInstalledPackages`, ook zonder pictogram) met herkomst
   (installer), certificaten (SHA-1), gevoelige toestemmingen die ze kregen, en bijzondere toegang (toegankelijkheid,
@@ -1111,7 +1111,8 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   `ernst` (hoog/midden/laag = Ernstig/Let op/Ter info). Tools zelf en apps van het systeem tellen niet mee (behalve voor de
   lijst met bekende stalkerware); de uitleg en het scherm Apps zeggen dat. Rene kan een bevinding **in orde** markeren (`keuzes.json`): die telt
   dan niet meer mee en wordt niet meer gemeld (per certificaat, proxy- of DNS-adres een eigen id, zodat "in orde" niet voor
-  een volgend geldt; is een bevinding `VERGEET_NA` weg, dan vervalt het: `ruimVertrouwd`). Elke bevinding heeft `sinds`
+  een volgend geldt). Voor apps blijft de keuze geldig zolang installatie, ondertekening, verleende toegang en ernst matchen.
+  Er is ook een tijdelijke keuze van 24 uur en een bevestigde reset voor onleesbare keuzes. Elke bevinding heeft `sinds`
   (overgenomen van de vorige scan): weg en later terug is een nieuwe, die opnieuw gemeld wordt. De titel maakt Java (`Beveiliging.titel`), de uitleg en het advies staan in
   de interface (`BV_SOORT`). Nieuwe soort = `bevindingen`, `titel`, `BV_SOORT` (met het scherm van Android), de testbrug,
   `en.json` en beide tests. **Eerlijk blijven:** een bevinding is een aanwijzing, geen bewijs, en een scan op de telefoon zelf
@@ -1128,9 +1129,16 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   meldingstoegang, en wie meekijkt hoort niet te merken dat hij ontdekt is. Alleen een scan die Rene zelf start
   (`scan(c, true)`, ook de eerste keer openen) verzet het ijkpunt van "Sinds je vorige eigen scan" (`bekend`). De twee
   schakelaars staan bewust niet in het register van de assistent (`SET_EXCLUDE`).
+- **Dekking en veranderingen**: per controle staat of hij lukte of niet uit te lezen was. De laatste handmatige scan is het
+  ijkpunt voor installatie, app-update, ondertekening en verleende toegang. Bewaking toont wanneer de laatste achtergrondscan lukte.
 - **Dataverbruik per app** (`BeveiligingScan.verbruik`, `NetworkStatsManager`, met Toegang tot gebruik): hoeveel elke app
-  verstuurde en ontving. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
+  verstuurde en ontving, uitgesplitst naar wifi en mobiel. Bij een gedeelde Android-UID blijft ook het verbruik gedeeld. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
   eigen VPN en is nog niet gebouwd (issue #65, "Beveiligingscheck: vervolg").
+- **Scanrapport** (`BeveiligingRapport`): JSON in `beveiligingscheck/` van dezelfde zelf ingestelde privé-repository als
+  Statistieken, via `Statistiek.zet`. Na bevestiging met de hand, of maximaal elke 24 uur de nieuwste scan na apart aanzetten.
+  Automatisch delen volgt de netwerkinstelling en stopt bij een andere bestemming of sleutel. Alleen tijd, versie, dekking,
+  aantallen, vaste categorieën en de revisie van de openbare lijst. Nooit appnamen, pakketten, ondertekening van apps of
+  netwerkadressen. Signalen bewaart een algemene verwijzing. Zet geen scanrapporten in de openbare repository.
 - **Opslag**: `beveiliging/keuzes.json` (wat in orde is) gaat mee in "Alle appgegevens"; `scan.json` (de laatste uitkomst
   met de lijst van apps) nergens (`PATH_SKIP`: op een andere telefoon opnieuw scannen). Niets ervan in de Android-backup
   of in de leesbare Toolgegevens. De opgehaalde lijst staat in de

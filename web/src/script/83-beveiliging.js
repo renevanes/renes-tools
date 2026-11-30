@@ -22,10 +22,29 @@ function bvEnter(name, prev){
   else if (name === 'veiligitem') bviRender();
   else if (name === 'veiligapps') { if (prev !== 'veiligapps') bv.toon = BV_TOON; bvaRender(); }
   else if (name === 'veilignet') bvnLaad();
+  else if (name === 'veiligzelf') $('#bvz-installeren-kaart').hidden = (bv.staat.sdk || 0) < 26 || typeof Android.bvRapport !== 'function';
   else if (name === 'veiligset') { bvLaad(); bvsRender(); }
 }
 function bvOpen(wat, pkg){ if (!bvOud()) Android.bvOpen(wat, pkg || ''); }
 function bvErnstNaam(e){ return e === 'hoog' ? t('Ernstig') : e === 'midden' ? t('Let op') : t('Ter info'); }
+
+const BV_CONTROLES = {
+  apps: 'Apps', lijst: 'Lijst met bekende stalkerware', slot: 'Schermvergrendeling', root: 'Sporen van root',
+  ca: 'Eigen certificaten', proxy: 'Proxy', vpn: 'VPN', dns: 'Privé-DNS', adb: 'USB-foutopsporing',
+  adbwifi: 'Draadloze foutopsporing', versleuteld: 'Opslagversleuteling', bootloader: 'Bootloader',
+  playprotect: 'Play Protect', onbekend: 'Installatie uit onbekende bronnen', patch: 'Beveiligingsupdate'
+};
+const BV_CONTROLE_STATUS = { gecontroleerd: 'Gecontroleerd', bevinding: 'Bevinding', onbekend: 'Niet uitleesbaar', zelf: 'Zelf nakijken' };
+const BV_WIJZIGING = { installatie: 'opnieuw geïnstalleerd', update: 'bijgewerkt', certificaat: 'ondertekening gewijzigd', toegang: 'toegang gewijzigd', herkomst: 'herkomst gewijzigd' };
+
+function bvControles(u){
+  const velden = Object.entries(BV_CONTROLES);
+  const c = u.controles || {};
+  $('#bv-controles').hidden = !u.t;
+  $('#bv-controlelijst').innerHTML = velden.map(([id, naam]) =>
+    '<dt>' + esc(t(naam)) + '</dt><dd>' + esc(t(BV_CONTROLE_STATUS[c[id]] || 'Niet uitleesbaar')) + '</dd>').join('');
+  return velden.filter(([id]) => !c[id] || c[id] === 'onbekend' || c[id] === 'zelf').length;
+}
 
 /* ---- het overzicht ---- */
 function bvRender(){
@@ -38,21 +57,28 @@ function bvRender(){
   // loopt er een scan die niet hier gestart is (de bewaking), dan komt er geen antwoord: zelf even opnieuw kijken
   clearTimeout(bv.kijk);
   if (st.bezig) bv.kijk = setTimeout(() => { if (current === 'veilig') { bvLaad(); bvRender(); } }, 2500);
+  const beperkt = bvControles(u);
   kaart.classList.remove('hoog', 'midden', 'goed');
   if (st.onleesbaar) { stand.textContent = t('De uitkomst van de vorige scan is niet leesbaar. Scan opnieuw.'); $('#bv-wanneer').textContent = ''; }
   else if (!u.t) { stand.textContent = t('Je hebt nog niet gescand.'); $('#bv-wanneer').textContent = t('Een scan duurt een paar tellen en gebruikt geen internet.'); }
   else {
     const h = tel.hoog || 0, m = tel.midden || 0, l = tel.laag || 0;
-    kaart.classList.add(h ? 'hoog' : m ? 'midden' : 'goed');
-    stand.textContent = h ? tn(h, 'Eén ernstige bevinding', '{n} ernstige bevindingen') : m ? tn(m, 'Eén punt om naar te kijken', '{n} punten om naar te kijken') : t('Niets verdachts gevonden');
+    kaart.classList.add(h ? 'hoog' : (m || beperkt) ? 'midden' : 'goed');
+    stand.textContent = h ? tn(h, 'Eén ernstige bevinding', '{n} ernstige bevindingen') : m ? tn(m, 'Eén punt om naar te kijken', '{n} punten om naar te kijken') : beperkt ? t('Geen verdachte bevindingen in de uitgevoerde controles') : t('Niets verdachts gevonden');
     const delen = [t('Gescand {wanneer}', { wanneer: fmtDT(u.t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }), tn(u.aantalApps || 0, 'één app', '{n} apps')];
     if (h && m) delen.push(tn(m, 'één punt om naar te kijken', '{n} punten om naar te kijken'));
     if (l) delen.push(t('{n} ter info', { n: l }));
+    if (beperkt) delen.push(tn(beperkt, 'één controle beperkt', '{n} controles beperkt'));
     $('#bv-wanneer').textContent = delen.join(' · ');
   }
   // sinds de vorige scan
   const v = u.veranderd || {}, erbij = v.erbij || [], weg = v.weg || [], namen = a => a.slice(0, 12).map(x => x.naam || x.pkg).join(', ') + (a.length > 12 ? ' …' : '');
-  $('#bv-veranderd').hidden = !(erbij.length || weg.length);
+  const gewijzigd = v.gewijzigd || [];
+  $('#bv-veranderd').hidden = !(erbij.length || weg.length || gewijzigd.length);
+  $('#bv-gewijzigd').hidden = !gewijzigd.length;
+  $('#bv-gewijzigd').innerHTML = gewijzigd.slice(0, 30).map(a => '<li><b translate="no">' + esc(a.naam || a.pkg) + '</b> · ' +
+    esc((a.reden || []).filter(r => Object.prototype.hasOwnProperty.call(BV_WIJZIGING, r)).map(r => t(BV_WIJZIGING[r])).join(', ')) + '</li>').join('')
+    + (gewijzigd.length > 30 ? '<li>' + esc(t('Nog {n} gewijzigde apps', { n: gewijzigd.length - 30 })) + '</li>' : '');
   $('#bv-erbij').hidden = !erbij.length; $('#bv-erbij').textContent = erbij.length ? t('Erbij: {apps}', { apps: namen(erbij) }) : '';
   $('#bv-weg').hidden = !weg.length; $('#bv-weg').textContent = weg.length ? t('Weg: {apps}', { apps: namen(weg) }) : '';
   // bevindingen
@@ -70,12 +96,20 @@ function bvRender(){
 function bvScan(){
   if (bvOud()) return;
   if (!Android.bvScan()) { toast(t('De scan loopt al.')); return; }
-  bv.staat = bv.staat || {}; bv.staat.bezig = true; bvRender();
+  bv.staat = bv.staat || {}; bv.staat.bezig = true;
+  if (current === 'veiligitem') $('#bvi-scan').disabled = true; else bvRender();
 }
 function onBvScan(r){
   clearTimeout(bv.kijk);
   bvLaad();
   if (current === 'veilig') bvRender(); else if (current === 'veiligapps') bvaRender();
+  if (current === 'veiligitem') {
+    $('#bvi-scan').disabled = !!bv.staat.bezig;
+    if (r && r.ok && !bvVind(bv.item)) {
+      goBack();
+      toast(t('Deze bevinding is bij de nieuwe scan niet teruggekomen.'));
+    } else bviRender();
+  }
   if (!r || !r.ok) toast(t('De scan is mislukt. Probeer het opnieuw.'));
 }
 function bvItemOpen(id){ if (!bvVind(id)) return; bv.item = id; show('veiligitem'); }
@@ -83,9 +117,9 @@ function bvItemOpen(id){ if (!bvVind(id)) return; bv.item = id; show('veiligitem
 /* ---- een bevinding ---- */
 // Per soort: uitleg, wat je kunt doen, en welk scherm van Android erbij hoort ('' = geen).
 const BV_SOORT = {
-  stalkerware: [b => (b.zeker ? t('De ondertekening van deze app komt overeen met een app op de openbare lijst van bekende stalkerware ({bekend}). Dat is vrijwel zeker die app.', { bekend: b.bekend })
+  stalkerware: [b => (b.zeker ? t('De ondertekening van deze app komt overeen met een app op de openbare lijst van bekende stalkerware ({bekend}). Dat is een sterke aanwijzing. Een ondertekeningscertificaat kan bij meer dan één app horen.', { bekend: b.bekend })
       : t('De technische naam van deze app komt overeen met een app op de openbare lijst van bekende stalkerware ({bekend}). Alleen die naam komt overeen; dat kan toeval zijn.', { bekend: b.bekend }))
-      + ' ' + t('Zulke apps sturen berichten, locatie of gesprekken door naar iemand anders.'),
+      + (b.zeker && b.pakketMatch ? ' ' + t('Ook de technische naam komt overeen.') : '') + ' ' + t('Zulke apps sturen berichten, locatie of gesprekken door naar iemand anders.'),
     () => t('Voel je je onveilig, haal hem dan niet meteen weg: degene die hem plaatste kan dat merken. Bel Veilig Thuis (0800-2000) of bij direct gevaar 112, liefst vanaf een andere telefoon. Wil je hem weg, open de app dan in de instellingen en kies Verwijderen. Verander daarna je wachtwoorden vanaf een ander apparaat.'), 'app'],
   verborgen: [() => t('Deze app heeft geen pictogram tussen je apps, maar wel toegang waarmee hij kan meekijken. Zo verstopt stalkerware zich. Het kan ook een onderdeel van een andere app zijn, bijvoorbeeld van je horloge of auto.'),
     () => t('Herken je de naam niet, open de app dan in de instellingen, kijk wat hij mag en haal hem weg. Voel je je onveilig, lees dan eerst Zelf nakijken.'), 'app'],
@@ -142,7 +176,7 @@ function bvToegang(a){
 }
 function bvWinkel(a){
   const i = a.installer || '';
-  return i === 'com.android.vending' ? t('Google Play') : !i ? t('onbekend (los geïnstalleerd)') : /packageinstaller/.test(i) ? t('los geïnstalleerd uit een bestand') : i;
+  return i === 'com.android.vending' ? t('Google Play') : !i ? t('Herkomst onbekend') : /packageinstaller/.test(i) ? t('los geïnstalleerd uit een bestand') : i;
 }
 // alleen de soorten hierboven (de uitkomst kan uit een oudere of nieuwere app komen)
 function bvSoort(b){ return b && Object.prototype.hasOwnProperty.call(BV_SOORT, b.soort) ? BV_SOORT[b.soort] : [() => '', () => t('Scan opnieuw; lees daarna de uitleg bij deze bevinding.'), '']; }
@@ -169,31 +203,47 @@ function bviRender(){
   $('#bvi-appknop').hidden = !a || s[2] === 'app';
   const ok = $('#bvi-ok'); ok.textContent = b.vertrouwd ? t('Toch weer meetellen') : t('Dit is in orde');
   $('#bvi-ok-hint').hidden = !!b.vertrouwd;
+  $('#bvi-dag').hidden = !!b.vertrouwd || typeof Android.bvHerstelKeuzes !== 'function';
+  $('#bvi-scan').disabled = !!bv.staat.bezig;
 }
 function bviActie(){ const b = bvVind(bv.item), s = b && bvSoort(b); if (s && s[2]) bvOpen(s[2], b.pkg); }
 function bviApp(){ const b = bvVind(bv.item); if (b && b.pkg) bvOpen('app', b.pkg); }
-function bviVertrouw(){
+function bviVertrouw(keuze){
   const b = bvVind(bv.item);
   if (!b) return;
   const aan = !b.vertrouwd;
-  if (!Android.bvVertrouw(b.id, aan ? '1' : '0')) { toast(t('Opslaan lukte niet.')); return; }
+  if (!Android.bvVertrouw(b.id, aan ? keuze || '1' : '0')) { toast(t('Opslaan lukte niet.')); return; }
   bvLaad();
-  toast(aan ? t('Gemarkeerd als in orde') : t('Telt weer mee'));
+  toast(!aan ? t('Telt weer mee') : keuze === 'dag' ? t('Wordt 24 uur genegeerd') : t('Gemarkeerd als in orde'));
   if (aan) goBack(); else bviRender();
 }
 
 /* ---- apps en wat ze mogen ---- */
 function bvaFilter(f){ bv.filter = f; bv.toon = BV_TOON; bvaRender(); }
+function bvaZoek(){ bv.toon = BV_TOON; bvaRender(); }
 function bvaMeer(){ bv.toon += BV_TOON; bvaRender(); }
 function bvaRender(){
   document.querySelectorAll('#bva-filter button').forEach(b => { const on = b.dataset.f === bv.filter; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   const u = bvUitkomst(), f = bv.filter;
-  const apps = bvApps().filter(a => f === 'alle' ? true : f === 'buiten' ? a.buiten : f === 'verborgen' ? a.icoon === false : bvToegang(a).length > 0)
+  const zoek = $('#bva-zoek').value.trim().toLocaleLowerCase();
+  const apps = bvApps().filter(a => {
+    if (zoek && !String(a.naam || '').toLocaleLowerCase().includes(zoek) && !String(a.pkg || '').toLocaleLowerCase().includes(zoek)) return false;
+    switch (f) {
+      case 'alle': return true;
+      case 'buiten': return a.buiten;
+      case 'onbekend': return !a.installer;
+      case 'verborgen': return a.icoon === false;
+      case 'locatie': return (a.rechten || []).includes('locatieAltijd');
+      case 'bijzonder': return a.a11y || a.admin || a.eigenaar || a.meldingen || a.toets;
+      default: return bvToegang(a).length > 0;
+    }
+  })
     .sort((x, y) => (bvToegang(y).length - bvToegang(x).length) || String(x.naam || '').localeCompare(String(y.naam || '')));
   $('#bva-stand').textContent = !u.t ? t('Scan eerst, dan staan je apps hier.') : tn(apps.length, 'Eén app', '{n} apps');
   $('#bva-lijst').innerHTML = !u.t ? '' : !apps.length ? uiEmpty('check', t('Geen apps in deze lijst.')) : apps.slice(0, bv.toon).map(a => {
     const toeg = bvToegang(a), bij = [];
-    if (a.buiten) bij.push(t('niet uit een winkel'));
+    if (!a.installer) bij.push(t('Herkomst onbekend'));
+    else if (a.buiten) bij.push(t('niet uit een winkel'));
     if (a.icoon === false) bij.push(t('zonder pictogram'));
     return '<button type="button" class="bv-app" data-pkg="' + esc(a.pkg) + '"><b translate="no">' + esc(a.naam || a.pkg) + '</b>'
       + '<small>' + esc(toeg.length ? toeg.join(', ') : t('Geen gevoelige toegang')) + '</small>' + (bij.length ? '<small class="bv-bij">' + esc(bij.join(' · ')) + '</small>' : '') + '</button>';
@@ -212,17 +262,23 @@ function bvnLaad(){
   Android.bvVerbruik(parseInt($('#bvn-dagen').value, 10) || 7);
 }
 function onBvVerbruik(r){
+  if (current !== 'veilignet' || (r && r.dagen && r.dagen !== parseInt($('#bvn-dagen').value, 10))) return;
   bv.net = r || {};
-  if (current !== 'veilignet') return;
   const stand = $('#bvn-stand'), apps = bv.net.apps || [];
   uiWachtTekst(stand, ''); // klaar met wachten
   $('#bvn-toegang').hidden = bv.net.toegang !== false;
   if (bv.net.fout) { stand.textContent = t('Het dataverbruik kon niet gelezen worden.'); return; }
   if (bv.net.toegang === false) { stand.textContent = ''; return; }
-  stand.textContent = !apps.length ? t('Geen verbruik in deze periode.') : bv.net.mobiel === false ? t('Alleen wifi: het verbruik via mobiel kon niet gelezen worden.') : t('Meeste verstuurd bovenaan.');
+  const melding = bv.net.wifi === false ? t('Alleen mobiel: het verbruik via wifi kon niet gelezen worden.')
+    : bv.net.mobiel === false ? t('Alleen wifi: het verbruik via mobiel kon niet gelezen worden.') : '';
+  stand.textContent = [melding, !apps.length ? t('Geen verbruik in de beschikbare gegevens.') : t('Meeste verstuurd bovenaan.')].filter(Boolean).join(' ');
   const verdacht = new Set(bvBevindingen().filter(b => !b.vertrouwd && b.pkg && b.ernst !== 'laag').map(b => b.pkg));
   $('#bvn-lijst').innerHTML = apps.map(a => '<div class="' + (verdacht.has(a.pkg) ? 'bv-net op' : 'bv-net') + '"><b translate="no">' + esc(a.naam || a.pkg) + '</b>'
-    + '<small>' + esc(t('Verstuurd {tx} · ontvangen {rx}', { tx: fmtSize(a.tx || 0), rx: fmtSize(a.rx || 0) })) + (verdacht.has(a.pkg) ? ' · ' + esc(t('staat bij de bevindingen')) : '') + '</small></div>').join('');
+    + '<small>' + esc(t('Verstuurd {tx} · ontvangen {rx}', { tx: fmtSize(a.tx || 0), rx: fmtSize(a.rx || 0) })) + (verdacht.has(a.pkg) ? ' · ' + esc(t('staat bij de bevindingen')) : '') + '</small>'
+      + ('wifiTx' in a || 'mobielTx' in a ? '<small>' + esc([
+        bv.net.wifi !== false ? t('Wifi {tx} verstuurd · {rx} ontvangen', { tx: fmtSize(a.wifiTx || 0), rx: fmtSize(a.wifiRx || 0) }) : '',
+        bv.net.mobiel !== false ? t('Mobiel {tx} verstuurd · {rx} ontvangen', { tx: fmtSize(a.mobielTx || 0), rx: fmtSize(a.mobielRx || 0) }) : ''
+      ].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>').join('');
 }
 
 /* ---- zelf nakijken ---- */
@@ -235,12 +291,18 @@ function bvsRender(){
   knop.setAttribute('aria-checked', aan ? 'true' : 'false'); knop.classList.toggle('on', aan);
   $('#bvs-bewaking-s').textContent = aan ? tn(bw.elke || 6, 'Aan: Tools scant elk uur en meldt via Signalen wat er nieuw gevonden is.', 'Aan: Tools scant elke {n} uur en meldt via Signalen wat er nieuw gevonden is.')
     : t('Uit: je ziet nieuwe bevindingen pas als je zelf scant.');
+  const laatst = bvUitkomst().bewakingT || 0;
+  $('#bvs-laatste-bewaking').textContent = !aan ? '' : laatst ? t('Laatste achtergrondscan: {wanneer}', { wanneer: fmtDT(laatst) })
+    + (Date.now() - laatst > (bw.elke || 6) * 3600000 * 2 ? ' ' + t('De achtergrondscan loopt achter. Android kan controles uitstellen.') : '')
+    : t('Nog geen geslaagde achtergrondscan. Android kan controles uitstellen.');
   $('#bvs-signalen').hidden = !aan || (typeof soloOk === 'function' && !soloOk('signalen'));
   const lijst = $('#bvs-lijst');
   if (l.bezig) uiWachtTekst(lijst, t('Bezig met ophalen…'));
-  else { uiWachtTekst(lijst, ''); lijst.textContent = t('{n} bekende apps op de lijst.', { n: l.aantal || 0 }) + ' ' + (l.van ? t('Opgehaald op {wanneer}.', { wanneer: fmtDate(l.van, 'lang') }) : t('Dit is de lijst die met de app meekwam.')); }
+  else { uiWachtTekst(lijst, ''); lijst.textContent = t('{n} bekende apps op de lijst.', { n: l.aantal || 0 }) + ' ' + (l.van ? t('Opgehaald op {wanneer}.', { wanneer: fmtDate(l.van, 'lang') }) : t('Dit is de lijst die met de app meekwam.')) + (l.revisie ? ' ' + t('Revisie {code}', { code: l.revisie.slice(0, 12) }) : ''); }
   const vz = $('#bvs-vanzelf'); vz.setAttribute('aria-checked', l.vanzelf === false ? 'false' : 'true'); vz.classList.toggle('on', l.vanzelf !== false);
   $('#bvs-bijwerken').disabled = !!l.bezig;
+  $('#bvs-herstel').hidden = !st.keuzesOnleesbaar || typeof Android.bvHerstelKeuzes !== 'function';
+  bvrRender();
   const inorde = bvBevindingen().filter(b => b.vertrouwd);
   $('#bvs-inorde').innerHTML = !inorde.length ? '<p class="note">' + esc(t('Je hebt nog niets als in orde gemarkeerd.')) + '</p>'
     : inorde.map(b => '<button type="button" class="bv-item goed" data-id="' + esc(b.id) + '"><b translate="no">' + esc(b.titel || b.id) + '</b><small>' + esc(t('Tik om te bekijken of weer mee te tellen.')) + '</small></button>').join('');
@@ -265,4 +327,59 @@ function onBvLijst(r){
   bvLaad();
   if (current === 'veiligset') bvsRender();
   toast(r && r.ok ? t('De lijst is bijgewerkt. Scan opnieuw om hem te gebruiken.') : (r && r.fout) || t('De lijst ophalen lukte niet. Probeer het later opnieuw.'));
+}
+
+
+function bvsHerstel(){
+  askConfirm(t('Keuzes herstellen?'), t('De beschadigde lijst met keuzes wordt leeggemaakt. Bevindingen tellen daarna weer mee.'), t('Herstellen'), () => {
+    if (!Android.bvHerstelKeuzes()) { toast(t('Opslaan lukte niet.')); return; }
+    bvLaad(); bvsRender();
+  });
+}
+
+function bvrRender(){
+  const kaart = $('#bvr-kaart');
+  kaart.hidden = typeof Android.bvRapport !== 'function';
+  if (kaart.hidden) return;
+  const r = bv.staat.rapport || {};
+  $('#bvr-bestemming').textContent = r.kan ? t('Bestemming: {repo}, map beveiligingscheck. Het rapport bevat aantallen en categorieën.', { repo: r.repo })
+    : t('Stel eerst de privé-repository en sleutel in bij Foutrapport en statistieken.');
+  const verzonden = !!bvUitkomst().t && r.laatsteScan === bvUitkomst().t;
+  $('#bvr-stuur').disabled = !!bv.rapportBezig || !r.kan || !bvUitkomst().t || verzonden;
+  const auto = $('#bvr-auto');
+  auto.disabled = !r.kan;
+  auto.classList.toggle('on', !!r.auto);
+  auto.setAttribute('aria-checked', r.auto ? 'true' : 'false');
+  $('#bvr-laatste').textContent = r.laatste ? t('Laatste rapport verstuurd: {wanneer}', { wanneer: fmtDT(r.laatste) }) : '';
+  bvrVoorbeeld();
+}
+function bvrVoorbeeld(){
+  if (!$('#bvr-details').open || typeof Android.bvRapport !== 'function') return;
+  const r = rdJson(Android.bvRapport(), {});
+  $('#bvr-inhoud').textContent = r.t ? r.rapport : t('Scan eerst om een rapport te maken.');
+}
+function bvrStuur(){
+  const doel = (bv.staat.rapport || {}).repo;
+  const r = rdJson(Android.bvRapport(), {});
+  if (!r.t || !doel) return;
+  askConfirm(t('Scanrapport versturen?'), t('De aantallen en categorieën uit deze scan gaan naar {repo}.', { repo: doel }), t('Versturen'), () => {
+    bv.rapportBezig = true;
+    bvrRender();
+    Android.bvRapportStuur(r.t, doel, r.bewijs || "");
+  });
+}
+function onBvRapport(fout){
+  bv.rapportBezig = false;
+  bvLaad();
+  if (current === 'veiligset') bvrRender();
+  toast(fout || t('Scanrapport verstuurd'));
+}
+function bvrAuto(knop){
+  const aan = knop.getAttribute('aria-checked') !== 'true', doel = (bv.staat.rapport || {}).repo || '';
+  const bewaar = () => {
+    if (!Android.bvRapportAuto(aan, doel)) { toast(t('Opslaan lukte niet.')); return; }
+    bvLaad(); bvrRender();
+  };
+  if (!aan) bewaar();
+  else askConfirm(t('Dagelijkse scanrapporten aanzetten?'), t('Tools stuurt de nieuwste scan hooguit dagelijks naar {repo}, met alleen aantallen en categorieën. Je kunt dit hier uitzetten.', { repo: doel }), t('Aanzetten'), bewaar);
 }
