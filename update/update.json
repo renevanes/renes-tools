@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.282",
-  "versionCode": 283,
+  "versionName": "1.283",
+  "versionCode": 284,
   "nativeLevel": 241,
   "web": "index.html",
-  "webSha256": "fd5d70f1d26f06da716003f9d65063f5b3baad86ed905e3cfe447d1b5d1acfa5",
+  "webSha256": "e488cd28ba51370a2debc1c1af670d2c163c1c5d441519a029870c4ab5da4b17",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "dc36628146512800ce758e242ace2a0e97295b3faa914f299bfacbff97069f33",
+  "apkSha256": "78b1c1fcbb9a0b796f7f16d1eda34a8b3cbe24d16ce799bef0b69b5d43c7b4b6",
   "changelog": [
+    {
+      "version": "1.283",
+      "date": "2026-11-30",
+      "changes": [
+        "Podcasts: tik je op een aflevering, dan gaat de speler open met die aflevering, maar hij speelt nog niet. Daar lees je de details en de hele beschrijving en start je met ▶. Wat er al speelde, speelt door tot je op ▶ tikt. In de lijsten zie je weer gewoon het plaatje en de titel. Liever meteen afspelen? Kies dat bij Instellingen van Podcasts → Tikken op een aflevering."
+      ]
+    },
     {
       "version": "1.282",
       "date": "2026-11-29",
@@ -164,14 +171,7 @@
         "Stamgegevens: kaartfoto bewerken op het documentkaartje, en na een nieuwe foto een voorstel om hem bij te snijden en recht te zetten.",
         "ID-kopie: een nieuwe pagina wordt vanzelf bijgesneden tot het document en rechtgezet; met Bijsnijden en rechtzetten pas je het aan."
       ]
-    },
-    {
-      "version": "1.263",
-      "date": "2026-11-26",
-      "changes": [
-        "Stamgegevens: een paspoort of ID-kaart wordt beter herkend. Lukt het lezen van de strook onderaan niet, dan leest Tools de strook nog eens op een tweede manier. Wat daarbij rechtgezet moest worden, staat als voorstel klaar om na te kijken."
-      ]
     }
   ],
-  "webSig2": "kx/7kWT4jzoJUOrbYVth0EfeG//CJXiJBpeJUT7ur1KqGWz4S0eA/1pg+yUn4eMdTqPkcImOtnqWXGFFv5zfBB9zSztLK6Jp9Qj2e2BKeLvrbQc9y5YRPLmzECbYB6QXbjIwMWHx0Tadfx+plJpASTDunEiVG8wmEZo2yF5AMvLEJIvvjkXBSdgc6jQnkb3Zw6ifk4Aj4+xGpLvpzBL7YiO4o9B5Y37qwHF5Xrifh/fiR+789pnrwNNEJAQximWrvD4gTSr6F1RemEx5LhgRWA8l22x9+aNM+GfEp+MlDU1XrCt8CvbSs7l3u1O45CWEhh3OQjvHxC3QXQngoTBqM4OEVFnYectBqB3NUMNQ34SbPs8dWUPAKwv+8U/6b/88A4eZ/SWcpOiBPdqjieJhWIoiVgI+2PCZUc9g9fWMIchPYcVxUZW8530Y0mc2jbTRbznO2SOgyZtSfSqZ3ABTxAinaoegrr5j5k2bgUsdN/CoZh5rhgp5Sjee0zw7yDeE"
+  "webSig2": "YtaEHbuDVd7IMl3az0/nf0QBBcut8PGbPWZODD/ZYX2wAvDxEJVlNZbAk+BoCFCVRLJ4E0Mx6tyNdjgtrDIgkHzBuoKluMsbfQgqt5kIujlcsmFkWo7EVNhbEtQ/Nw++f+e1T+75HIg+6ATS0krXMwNVgQPuudrLOuqjpWrUtJ0sI5cyQyUpn2tFJnNpx8KJn2W++Q9exL0t8O+CHdA7viLmsWUUS3K96JV3QVq92gI3/rR5aUNPjvyN8Xe38SoNex9qR8lerFlWCwBjC997C9R/o5JLXm5s7CxmVvIv0qWF8bGanq5Zg/CeixYwwYLU12apqiAX/shNANGUJvqh2ZmJIlo1K3twwEynaJ2RvQD1ejKJnVTcKQ2ThxydMQ4IXplT8sbLoccjZ0+RyHuXlNerYduAQho07UWwE4z85znEOZb5YGQYmX71XwpZJK09QfT+waGEO0vgBVh/9ABLkoZETuxlSUtEmYqvWwKOL0TNxsMxASDlFTrdnbp5mnZE"
 }
