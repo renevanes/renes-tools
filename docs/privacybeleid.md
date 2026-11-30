@@ -1,6 +1,6 @@
 # Privacybeleid van Rene's Tools
 
-*Laatst bijgewerkt: 24 november 2026*
+*Laatst bijgewerkt: 30 november 2026*
 
 Rene's Tools (in de app: "Tools") is een Android-app van Rene van Es (Rotterdam) met hulpmiddelen zoals notities,
 PDF's, radio, podcasts, routes, backups, VPN, facturen, bankzaken en een lokale assistent. De app is vrije software:
@@ -95,8 +95,8 @@ aanleveren, de gegevens van Toiletten en douches bijwerken, de bronnen die je vo
 | GitHub, vanuit Publiceren en tests (alleen de GitHub-versie) | Als je bij Versie en updates het scherm Publiceren en tests opent of ververst, en elk uur (standaard alleen via wifi) als je in Signalen de bron Publiceren en tests aanzet | Een vraag om de stand van de openbare repository (runs en open punten; bij het openen van het scherm ruim 1 MB); niets persoonlijks, GitHub ziet je IP-adres |
 | GitHub en de gegevensbronnen die aan staan (Toiletten en douches; de standaardbronnen staan vanzelf aan, je kunt ze uitzetten) | Bij het ophalen van de gegevens | Niets persoonlijks: de bestanden worden in hun geheel gedownload en het zoeken gebeurt op de telefoon, dus je plek gaat niet mee |
 | Nieuwssites en feeds die je kiest | Bij het ophalen van nieuws | Een vraag om de feed, de sitemap of de kop van een artikelpagina (bij artikelpagina's met de talen van de telefoon, zoals een browser dat doet); afbeeldingen bij artikelen komen rechtstreeks van de site, tenzij je ze uitzet. Je plek, je gelezen artikelen en je bronnenlijst blijven op de telefoon |
-| Nieuwssites waar je inlogt | Als je bij een bron zelf inlogt of een cookiekeuze maakt | Je logt op de echte site zelf in (Tools bewaart geen wachtwoord); de cookies van die inlog gaan alleen mee naar de sites van die bron |
-| Videodiensten in artikelen (nu mave, video-dns.com) | Als je een artikel in Tools leest met een video van zo'n dienst | Tools haalt de pagina van de videospeler zelf op (dezelfde vraag die de site anders zou doen, met de cookies van die dienst alleen als cookies van derden bij de bron aan staan) en zet er een klein script in dat onthoudt waar je was. Die tijd blijft in de opslag van de speler op de telefoon; er gaat niets extra naar buiten |
+| Nieuwssites waar je inlogt | Als je bij een bron zelf inlogt of een cookiekeuze maakt | Je logt op de echte site zelf in (Tools bewaart geen wachtwoord); de cookies van die inlog gaan alleen mee naar de sites van die bron. Stuurt de site vernieuwde inlogcookies terug, dan bewaart Tools die, zoals een browser; na Bankzaken of Betalen zet Tools alleen deze inlogcookies terug. Ben je uitgelogd, dan krijg je één melding; daarbij gaat niets naar buiten |
+| Videodiensten in artikelen (nu mave, video-dns.com) | Als je een artikel in Tools leest met een video van zo'n dienst | Tools haalt de pagina van de videospeler zelf op (dezelfde vraag die de site anders zou doen, met de cookies van die dienst alleen als cookies van derden bij de bron aan staan) en zet er een klein script in dat onthoudt waar je was. Die tijd (per video het adres en de plek, hooguit 90 dagen) blijft in de opslag van de speler in de app; staat de Google-backup van Android aan, dan kan Android hem daarin meenemen. Er gaat niets extra naar buiten |
 | Websites die je volgt in Signalen | Als Signalen een bron nakijkt (zo vaak als je per bron kiest) of bij Proef | Een vraag om de pagina die je invulde en om de pagina's van nieuwe berichten die bij je trefwoorden passen (alleen https, alleen op die site). Volg je in Signalen het nieuws op trefwoorden, dan haalt Tools de nieuwsbronnen uit Nieuws ook op de achtergrond op (bij een bron waar je bent ingelogd met de cookies van die inlog, alleen naar de sites van die bron). Bronnen uit Tools zelf (Agenda, Facturen, Notities, taken) leest Signalen alleen op de telefoon. Je trefwoorden, de gevonden berichten en wat je ermee doet blijven op de telefoon |
 | Apple (podcasts zoeken en de top 40) | Als je podcasts zoekt of bekijkt | Je zoekterm |
 | radio-browser.info | Als je radiozenders zoekt of afspeelt | Je zoekterm en een telling bij afspelen |
@@ -150,7 +150,7 @@ vraag), of als je daar "Vanzelf sturen" aanzet (staat uit; aanzetten vraagt eers
 - Backups die je in de app maakt (contacten, sms, notities, alle appgegevens enzovoort) gaan naar een map of plek die
   **jij** kiest. De backup van alle appgegevens is versleuteld met een wachtwoord dat alleen jij kent.
 - Staat de Google-backup van Android aan, dan neemt Android ook een deel van de appgegevens mee naar **je eigen**
-  Google-account: onder andere je notities, je muziekgeschiedenis, je parkeerplek en ritten, opgeslagen plekken
+  Google-account: onder andere je notities, waar je was in video's bij nieuwsartikelen, je muziekgeschiedenis, je parkeerplek en ritten, opgeslagen plekken
   (automatiseringen, Locatie kiezen, weer), inlognamen bij leveranciers en je instellingen. Wachtwoorden, sleutels,
   koppelingen, de kluis, je bankgegevens, je eigen afspraken in Agenda, je nieuwsbronnen en inlogcookies, je bronnen en berichten in Signalen en je betalingen in Betalen gaan daar
   bewust niet mee (Agenda, Nieuws, Signalen en Betalen wel in de versleutelde backup van alle appgegevens; de betalingen in Betalen staan, net als het facturendossier, in de afgeschermde opslag van de app en niet apart versleuteld). Je zet de Google-backup uit in de instellingen
@@ -187,7 +187,7 @@ Rene's Tools has no server and no account. The developer does not collect, sell 
 contains no ads or third-party analytics. The app processes data on the phone (contacts, location including background
 location for place-based automations, microphone, calendar (read and write, for the Agenda tool; appointments you
 put in a Google calendar are synced by the phone's own calendar app), notifications history, files of other apps for WhatsApp
-backup and call transcription, usage stats, and, in the GitHub version only, SMS, call log, call recording and an
+backup and call transcription, usage stats, camera for QR codes, photographing a bill in Betalen and scanning letters into the document vault (handled on the phone only, never in your gallery), and, in the GitHub version only, SMS, call log, call recording and an
 optional silent front-camera photo on (failed) unlock). Data leaves the phone only for services you use: AudD (short
 audio clip), Spotify, Google (read-only Gmail search for invoices, Drive, sending invoices), your own mail server or
 cloud, supplier and bank websites, news sites and feeds you choose (optionally with your own login on the real
@@ -195,8 +195,8 @@ site), OpenStreetMap (map tiles and, only when you choose to share a toilet loca
 feeds, Chromecast in your network, Hugging Face (model downloads), your VPN, websites you follow in Signalen, your bank's website when you pre-fill a payment in Betalen (you sign it yourself), payment links from a bill's QR code and a DuckDuckGo search, both only after you confirm, video player services in news articles, and podcast chapter files. Automatically: weather (approximate
 location to Open-Meteo), resuming model downloads and, in the GitHub version, update checks and downloading a new app version in advance (on by default, Wi-Fi only; installing is up to you) (and, when you open Publishing and tests or turn on that Signals source, the public status of the repository on GitHub). Optional weekly
 statistics (counts, crash type and location in the code, app version, device make/model, Android version, random
-install id) and the error log (technical messages, at most hourly, cleaned up as well as possible first: email addresses, phone and account numbers, long numbers, keys, web addresses, paths, file names, IP addresses, postcodes and read content are removed; on by default once you set up the repository, can be turned off) go only to your own private GitHub repository; Diagnose (content such as text read from a bill) only when you copy or send it yourself or turn on automatic sending, and only to that repository when GitHub reports it as private. CPAP measurements you import stay encrypted on the phone. The assistant and transcription run on the device. Android's
-Google backup may include notes, music history, parking/trips, saved places and settings, but never passwords, keys or
+install id) and the error log (technical messages, at most hourly, cleaned up as well as possible first: email addresses, phone and account numbers, long numbers, keys, web addresses, paths, file names, IP addresses, postcodes and read content are removed; on by default once you set up the repository, can be turned off) go only to your own private GitHub repository; Diagnose (content such as text read from a bill) only when you copy or send it yourself or turn on automatic sending, and only to that repository when GitHub reports it as private. CPAP measurements you import stay encrypted on the phone. The assistant and transcription run on the device; the Command tile, widget and assistant shortcut only open the assistant with the microphone on, and nothing is saved without your tap. Android's
+Google backup may include notes, positions in videos in news articles, music history, parking/trips, saved places and settings, but never passwords, keys or
 bank data, your own Agenda appointments or news sources. Uninstalling removes the app's data from the phone. Questions: contact@esape.nl or an issue on
 [GitHub](https://github.com/renevanes/renes-tools/issues).
 
