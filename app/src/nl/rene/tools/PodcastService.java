@@ -589,7 +589,11 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             if ("playing".equals(status) || "connecting".equals(status)) s.pause(!permanent);
             else if (permanent && s.resumeOnFocus && "paused".equals(status)) { s.resumeOnFocus = false; s.pause(false); } // na het gesprek bleef het geluid bezet: gewoon gepauzeerd
         }
-        @Override public void klaar() { if ("playing".equals(status) && !s.requestFocus()) s.pause(false); } // weer horen als een andere app het geluid wil
+        @Override public void klaar(boolean permanent) {
+            // Helemaal kwijt: het geluid weer vragen, zodat de speler hoort als een andere app het wil. Even kwijt: Android
+            // geeft het vanzelf terug (de oproep houdt het nog even vast; nu vragen zou mislukken)
+            if (permanent && "playing".equals(status) && !s.requestFocus()) s.pause(false);
+        }
         @Override public void herstart() { s.belHerstart(); }
     }
 
@@ -608,7 +612,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Het gaat over: opnieuw beginnen op dezelfde plek (een speler die doorspeelt zet Android 12+ op stil). */
     private void belHerstart() {
         if (!"playing".equals(status) || player == null || !prepared) return;
-        begin(curPos());
+        long at = curPos();
+        if (dur > 0 && at > dur - 6000) return; // bijna af: niet opnieuw beginnen (dan zou hij vooraan of eerder beginnen)
+        begin(at);
+        startGemeld = true; // geen extra logregel: het tijdstip zou een oproep verraden
     }
 
     /** Het geluid vragen, behalve als er een oproep gevolgd wordt (dan mislukt het of het stoort de oproep). */

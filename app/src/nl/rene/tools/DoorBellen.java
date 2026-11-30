@@ -34,7 +34,7 @@ final class DoorBellen {
         void pauzeer();                   // opgenomen: pauzeren en straks verder (zoals bij een gesprek altijd)
         boolean hervat();                 // gesprek voorbij en het geluid kwam niet vanzelf terug: zelf verder; false = (nog) niet gelukt
         void geenBel(boolean permanent);  // toch geen oproep: doen wat de speler altijd doet bij dit verlies
-        void klaar();                     // overgaan voorbij zonder gesprek: het geluid weer vragen
+        void klaar(boolean permanent);    // overgaan voorbij zonder gesprek: helemaal kwijt = het geluid weer vragen (even kwijt: Android geeft het terug)
         void herstart();                  // het gaat over: de speler opnieuw starten, anders zet Android hem op stil
     }
 
@@ -149,7 +149,7 @@ final class DoorBellen {
         }
         volg = null;
         if (r == GEEN_BEL) doel.geenBel(v.permanent);
-        else doel.klaar();
+        else doel.klaar(v.permanent);
     }
 
     private int nu() {

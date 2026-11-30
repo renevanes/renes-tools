@@ -482,7 +482,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             }
             if (permanent) { s.pausedByFocus = false; s.pause(); } else { s.pausedByFocus = true; s.interrupt(); }
         }
-        @Override public void klaar() { if ("playing".equals(status) && !s.requestFocus()) { s.pausedByFocus = false; s.pause(); } }
+        @Override public void klaar(boolean permanent) { if (permanent && "playing".equals(status) && !s.requestFocus()) { s.pausedByFocus = false; s.pause(); } }
         @Override public void herstart() { s.belHerstart(); }
     }
 
