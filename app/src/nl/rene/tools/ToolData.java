@@ -109,6 +109,7 @@ final class ToolData {
         // De inbox van Signalen kan afspraken en lijstpunten uit andere tools bevatten (Notities is een eigen onderdeel) en is
         // opnieuw af te leiden: niet in de leesbare Toolgegevens. In "Alle appgegevens" (versleuteld) gaat hij wel mee.
         if (r.equals("signalen/items.json")) return false;
+        if (r.equals("beveiliging/scan.json")) return false; // de lijst van je apps en wat ze mogen: alleen in de versleutelde backup
         // Betalingen (namen, rekeningnummers, bedragen): alleen in de versleutelde "Alle appgegevens", niet leesbaar.
         if (r.startsWith("betalen/")) return false;
         if (r.startsWith("facturen/pdf/") || r.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) return false; // de PDF's staan al in Facturen/
@@ -268,6 +269,7 @@ final class ToolData {
             case "apparaten": return Taal.T("Apparaten");
             case "toiletten": return Taal.T("Toiletten en douches");
             case "signalen": return Taal.T("Signalen");
+            case "beveiliging": return Taal.T("Beveiligingscheck");
             case "contacts": return Taal.T("Contacten (versies)");
             case "spotify": return Taal.T("Spotify");
             case "gebruik": return Taal.T("Gebruik");

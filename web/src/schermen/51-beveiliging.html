@@ -1,0 +1,138 @@
+<!-- ============ BEVEILIGINGSCHECK ============ -->
+<section class="screen" id="s-veilig">
+  <div class="hdr"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Beveiligingscheck</h1>
+    <button class="icon-btn hset" id="bv-set" data-to="veiligset" aria-label="Instellingen van de Beveiligingscheck"></button>
+  </div>
+  <main>
+    <p class="hint" id="bv-priv">Tools kijkt op je telefoon zelf welke apps en instellingen iemand kunnen laten meekijken. Er gaat niets over je apps naar buiten. Zo'n scan vindt bekende sporen; hij kan niet bewijzen dat je telefoon schoon is.</p>
+    <p class="note" id="bv-oud" hidden>Installeer de nieuwste versie van Tools om de Beveiligingscheck te gebruiken.</p>
+    <div class="card bv-kaart" id="bv-kaart">
+      <b id="bv-stand" role="status"></b>
+      <small id="bv-wanneer"></small>
+    </div>
+    <button class="big" id="bv-scan" type="button" onclick="bvScan()">Nu scannen</button>
+    <p class="note" id="bv-bezig" role="status" hidden></p>
+    <div class="card" id="bv-veranderd" hidden>
+      <h2 style="margin-top:0">Sinds de vorige scan</h2>
+      <p id="bv-erbij" class="bv-regel" translate="no" hidden></p>
+      <p id="bv-weg" class="bv-regel" translate="no" hidden></p>
+    </div>
+    <div id="bv-bevindingen" hidden>
+      <h2>Bevindingen</h2>
+      <div id="bv-lijst"></div>
+      <details class="help" id="bv-inorde" hidden><summary data-icon="check" id="bv-inorde-kop">In orde gemarkeerd</summary><div class="help-body" id="bv-inorde-lijst"></div></details>
+    </div>
+    <h2>Zelf verder kijken</h2>
+    <div class="card stlist">
+      <button class="strow" id="bv-r-apps" type="button" onclick="show('veiligapps')"><span class="stic"><span class="ui-icon" data-icon="grid" aria-hidden="true"></span></span><span class="sttxt"><b>Apps en wat ze mogen</b><small id="bv-r-apps-s">Nog niet gescand</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="bv-r-net" type="button" onclick="show('veilignet')"><span class="stic"><span class="ui-icon" data-icon="upload" aria-hidden="true"></span></span><span class="sttxt"><b>Dataverbruik per app</b><small>Welke app verstuurt veel</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="bv-r-zelf" type="button" onclick="show('veiligzelf')"><span class="stic"><span class="ui-icon" data-icon="phone" aria-hidden="true"></span></span><span class="sttxt"><b>Zelf nakijken</b><small>Doorschakelen, accounts en gekoppelde apparaten</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+    </div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>De scan loopt alle apps op je telefoon na, ook apps zonder pictogram. Hij kijkt welke apps kunnen meekijken (toegankelijkheid, meldingen lezen, apparaatbeheer, toetsenbord), welke niet uit een app-winkel komen en of een app op de openbare lijst van bekende stalkerware staat.</p>
+      <p>Daarnaast kijkt hij naar instellingen waarmee iemand kan meelezen of iets kan installeren: eigen certificaten, een proxy, een VPN van een andere app, foutopsporing, sporen van root-toegang, de schermvergrendeling en hoe oud de beveiligingsupdate is.</p>
+      <p>Een bevinding is een aanwijzing, geen bewijs. Veel gewone apps hebben terecht bijzondere toegang. Herken je iets en klopt het, markeer het dan als in orde: het telt dan niet meer mee.</p>
+      <p>Tools zelf heeft bewust veel toegang en telt in de scan niet mee. Geavanceerde spyware die zich in het systeem nestelt, kan een app als deze niet zien. Bij een serieus vermoeden geeft alleen een fabrieksreset of een onderzoek vanaf een computer zekerheid.</p>
+      <p>Met de bewaking (bij de instellingen) scant Tools vanzelf op de achtergrond en krijg je via Signalen een melding als er iets nieuws gevonden wordt.</p>
+    </div></details>
+  </main>
+</section>
+<section class="screen" id="s-veiligitem">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Bevinding</h1></div>
+  <main>
+    <div class="card">
+      <p class="bv-ernst" id="bvi-ernst"></p>
+      <h2 id="bvi-titel" translate="no" style="margin-top:0"></h2>
+      <p id="bvi-uitleg"></p>
+      <p id="bvi-extra" translate="no" hidden></p>
+      <h3>Wat kun je doen?</h3>
+      <p id="bvi-advies" style="margin-bottom:0"></p>
+    </div>
+    <div class="card" id="bvi-app" hidden>
+      <h2 style="margin-top:0">Over deze app</h2>
+      <dl class="bv-dl" id="bvi-dl"></dl>
+    </div>
+    <button class="big" id="bvi-actie" type="button" onclick="bviActie()">Open in de instellingen</button>
+    <button class="big tonal" id="bvi-appknop" type="button" onclick="bviApp()" hidden>App bekijken in de instellingen</button>
+    <button class="big ghost" id="bvi-ok" type="button" onclick="bviVertrouw()">Dit is in orde</button>
+    <p class="hint" id="bvi-ok-hint">In orde = deze bevinding telt niet meer mee en wordt niet meer gemeld. Je kunt dat bij de instellingen terugdraaien.</p>
+  </main>
+</section>
+<section class="screen" id="s-veiligapps">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Apps en wat ze mogen</h1></div>
+  <main>
+    <p class="hint">Alle apps die niet bij het systeem horen, met de toegang die veel over je zegt. Tik op een app om hem in de instellingen van Android te bekijken.</p>
+    <div class="chips" id="bva-filter" role="radiogroup" aria-label="Welke apps">
+      <button type="button" role="radio" data-f="toegang" onclick="bvaFilter('toegang')">Met toegang</button>
+      <button type="button" role="radio" data-f="buiten" onclick="bvaFilter('buiten')">Niet uit een winkel</button>
+      <button type="button" role="radio" data-f="verborgen" onclick="bvaFilter('verborgen')">Zonder pictogram</button>
+      <button type="button" role="radio" data-f="alle" onclick="bvaFilter('alle')">Alle</button>
+    </div>
+    <p class="note" id="bva-stand" role="status"></p>
+    <div id="bva-lijst"></div>
+    <button class="big ghost" id="bva-meer" type="button" onclick="bvaMeer()" hidden>Meer tonen</button>
+  </main>
+</section>
+<section class="screen" id="s-veilignet">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Dataverbruik per app</h1></div>
+  <main>
+    <p class="hint">Hoeveel elke app verstuurde en ontving, via wifi en mobiel samen. Een app die veel verstuurt terwijl je hem niet gebruikt, valt hier op. Je ziet hoeveel, niet waarheen.</p>
+    <button class="bar1 warn" id="bvn-toegang" type="button" hidden onclick="bvnToegang()"><span><b>Toegang tot gebruik is nodig</b><small>Die geef je zelf in de instellingen van Android. Tik om dat scherm te openen.</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+    <label class="f" for="bvn-dagen">Periode</label>
+    <select class="sel" id="bvn-dagen" onchange="bvnLaad()">
+      <option value="1">Laatste 24 uur</option><option value="7" selected>Laatste 7 dagen</option><option value="30">Laatste 30 dagen</option>
+    </select>
+    <p class="note" id="bvn-stand" role="status"></p>
+    <div id="bvn-lijst"></div>
+  </main>
+</section>
+<section class="screen" id="s-veiligzelf">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Zelf nakijken</h1></div>
+  <main>
+    <p class="hint">Dit kan een app niet voor je zien. Het kost een paar minuten en je doet het zelf.</p>
+    <div class="card">
+      <h2 style="margin-top:0">Worden je oproepen doorgeschakeld?</h2>
+      <p>Met de code *#21# laat je provider zien of oproepen naar een ander nummer gaan. Tools zet de code klaar in de telefoon-app; bellen doe je zelf. Met ##002# zet je alle doorschakelingen uit, ook die naar je voicemail.</p>
+      <button class="big tonal" id="bvz-21" type="button" onclick="bvOpen('bel21')">Code *#21# klaarzetten</button>
+      <button class="big ghost" id="bvz-002" type="button" onclick="bvOpen('bel002')">Code ##002# klaarzetten</button>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Wie is er ingelogd op je accounts?</h2>
+      <p>Kijk bij je Google-account welke apparaten ingelogd zijn en log uit wat je niet herkent. Kijk in WhatsApp bij Gekoppelde apparaten, en doe hetzelfde bij je mail en je cloudopslag. Verander wachtwoorden vanaf een ander apparaat dat je vertrouwt.</p>
+      <button class="big tonal" id="bvz-google" type="button" onclick="bvGoogle()">Apparaten van je Google-account</button>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Controleert Google je apps?</h2>
+      <p>Play Protect scant apps op schadelijk gedrag. Kijk of het aan staat en laat het een scan doen.</p>
+      <button class="big tonal" id="bvz-pp" type="button" onclick="bvOpen('playprotect')">Play Protect openen</button>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Wie gebruikte je microfoon, camera en locatie?</h2>
+      <p>Vanaf Android 12 houdt je telefoon bij welke app wanneer je microfoon, camera en locatie gebruikte. Een groen stipje rechtsboven betekent dat een app nu meeluistert of meekijkt.</p>
+      <button class="big tonal" id="bvz-privacy" type="button" onclick="bvOpen('privacy')">Privacy-instellingen openen</button>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Voel je je onveilig?</h2>
+      <p style="margin-bottom:0">Denk je dat iemand uit je omgeving meekijkt en voel je je daardoor onveilig, haal dan niet meteen iets weg: de ander kan dat merken. Bel Veilig Thuis (0800-2000, gratis, dag en nacht) of bij direct gevaar 112, liefst vanaf een andere telefoon.</p>
+    </div>
+  </main>
+</section>
+<section class="screen" id="s-veiligset">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Beveiligingscheck instellen</h1></div>
+  <main>
+    <h2>Bewaking</h2>
+    <div class="card">
+      <div class="sw"><span>Vanzelf scannen en melden<small id="bvs-bewaking-s">Tools scant op de achtergrond en meldt via Signalen wat er nieuw gevonden is.</small></span><button class="tg" id="bvs-bewaking" role="switch" aria-checked="false" aria-label="Vanzelf scannen en melden" onclick="bvsBewaking(this)"></button></div>
+      <button class="big ghost" id="bvs-signalen" type="button" onclick="bvNaarSignalen()" hidden>Hoe vaak en hoe melden: in Signalen</button>
+    </div>
+    <h2>Lijst met bekende stalkerware</h2>
+    <div class="card">
+      <p id="bvs-lijst" role="status"></p>
+      <div class="sw"><span>Elke week vanzelf bijwerken<small>Alleen via wifi. Tools haalt de hele lijst op bij GitHub; er gaat niets over je apps mee.</small></span><button class="tg" id="bvs-vanzelf" role="switch" aria-checked="true" aria-label="Elke week vanzelf bijwerken" onclick="bvsVanzelf(this)"></button></div>
+      <button class="big tonal" id="bvs-bijwerken" type="button" onclick="bvsBijwerken()">Nu bijwerken</button>
+      <p class="hint" style="margin-bottom:0">De lijst komt van het project stalkerware-indicators van Echap (licentie CC BY 4.0). Vergelijken gebeurt op je telefoon.</p>
+    </div>
+    <h2>In orde gemarkeerd</h2>
+    <div id="bvs-inorde"></div>
+  </main>
+</section>

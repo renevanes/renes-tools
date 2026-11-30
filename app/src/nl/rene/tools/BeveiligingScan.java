@@ -1,0 +1,442 @@
+package nl.rene.tools;
+
+import android.app.KeyguardManager;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
+import android.provider.Settings;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Beveiligingscheck: de stand van de telefoon verzamelen (apps met hun toegang, instellingen), de lijst met bekende
+ * stalkerware beheren en de uitkomst bewaren. Alles blijft op de telefoon: de lijst wordt in zijn geheel opgehaald en
+ * hier vergeleken; er gaat niets over de apps van Rene naar buiten. In het logboek (soort VEILIG) alleen aantallen en
+ * vaste woorden, nooit namen van apps.
+ */
+final class BeveiligingScan {
+    private BeveiligingScan() { }
+
+    static final String MAP = "beveiliging", ASSET = "beveiliging-stalkerware.yaml", PREFS = "beveiliging";
+    /** De lijst van Echap (CC BY 4.0). Het bestand wordt in zijn geheel opgehaald; er gaat niets van de telefoon mee. */
+    static final String LIJST_URL = "https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/ioc.yaml";
+    static final long LIJST_ELKE = 7 * Beveiliging.DAG;
+    static final AtomicBoolean BEZIG = new AtomicBoolean(false), LIJST_BEZIG = new AtomicBoolean(false);
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    static File map(Context c) { File d = new File(c.getFilesDir(), MAP); if (!d.isDirectory()) d.mkdirs(); return d; }
+
+    private static File lijstBestand(Context c) { return new File(new File(c.getCacheDir(), MAP), "ioc.yaml"); }
+
+    // ---------------------------------------------------------------- opslag
+
+    private static JSONObject lees(Context c, String naam) {
+        File f = new File(map(c), naam);
+        if (!f.isFile()) return new JSONObject();
+        try {
+            JSONObject o = new JSONObject(Contacts.readText(f, false));
+            return o.optInt("format", Beveiliging.FORMAAT) > Beveiliging.FORMAAT ? null : o;
+        } catch (Exception e) { return null; }
+    }
+
+    private static void schrijf(Context c, String naam, JSONObject o) throws Exception {
+        o.put("format", Beveiliging.FORMAAT);
+        Contacts.writeText(new File(map(c), naam), o.toString(), false); // schrijft eerst een .tmp en hernoemt dan
+    }
+
+    /** De laatste uitkomst ({} = nog niet gescand, null = niet leesbaar). */
+    static synchronized JSONObject uitkomst(Context c) { return lees(c, "scan.json"); }
+
+    /** Wat Rene zelf als in orde heeft gemarkeerd: {id: tijdstip}. */
+    static synchronized JSONObject vertrouwd(Context c) {
+        JSONObject k = lees(c, "keuzes.json");
+        JSONObject v = k == null ? null : k.optJSONObject("vertrouwd");
+        return v == null ? new JSONObject() : v;
+    }
+
+    /** Een bevinding als in orde markeren (of dat terugdraaien). Onwaar als de keuzes niet leesbaar zijn: dan wordt er niets overschreven. */
+    static synchronized boolean vertrouw(Context c, String id, boolean aan) {
+        try {
+            if (id == null || id.isEmpty() || id.length() > 300) return false;
+            JSONObject k = lees(c, "keuzes.json");
+            if (k == null) return false;
+            JSONObject v = k.optJSONObject("vertrouwd");
+            if (v == null) v = new JSONObject();
+            if (aan) v.put(id, System.currentTimeMillis()); else v.remove(id);
+            schrijf(c, "keuzes.json", k.put("vertrouwd", v));
+            // de bewaarde uitkomst meteen laten kloppen
+            JSONObject u = lees(c, "scan.json");
+            JSONArray b = u == null ? null : u.optJSONArray("bevindingen");
+            for (int i = 0; b != null && i < b.length(); i++) {
+                JSONObject x = b.optJSONObject(i);
+                if (x != null && id.equals(x.optString("id"))) { if (aan) x.put("vertrouwd", true); else x.remove("vertrouwd"); }
+            }
+            if (b != null) schrijf(c, "scan.json", u.put("telling", Beveiliging.telling(b)).put("ergste", Beveiliging.ergste(b)));
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    // ---------------------------------------------------------------- de lijst met bekende stalkerware
+
+    private static String tekst(InputStream in) throws Exception { return new String(Facturen.lees(in, Beveiliging.MAX_LIJST), StandardCharsets.UTF_8); }
+
+    /** De nieuwste bruikbare lijst: de opgehaalde, anders die met de app meekwam. */
+    static Beveiliging.Lijst lijst(Context c) {
+        File f = lijstBestand(c);
+        if (f.isFile() && f.length() <= Beveiliging.MAX_LIJST) {
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                Beveiliging.Lijst l = Beveiliging.leesLijst(tekst(in));
+                if (l.bruikbaar()) return l;
+            } catch (Throwable ignored) { }
+        }
+        try (InputStream in = c.getAssets().open(ASSET)) { return Beveiliging.leesLijst(tekst(in)); }
+        catch (Throwable e) { return new Beveiliging.Lijst(); }
+    }
+
+    /** {aantal, apps, van (tijdstip van ophalen, 0 = de lijst die met de app meekwam)}. */
+    static JSONObject lijstStand(Context c) {
+        try {
+            Beveiliging.Lijst l = lijst(c);
+            File f = lijstBestand(c);
+            return new JSONObject().put("aantal", l.pakketten.size()).put("apps", l.apps).put("van", f.isFile() ? prefs(c).getLong("lijstT", 0) : 0)
+                    .put("vanzelf", prefs(c).getBoolean("lijstVanzelf", true)).put("bezig", LIJST_BEZIG.get());
+        } catch (Exception e) { return new JSONObject(); }
+    }
+
+    /**
+     * De lijst ophalen en bewaren als hij bruikbaar is. Geeft "" bij succes, anders een Nederlandse zin (vaste woorden).
+     * Alleen dit ene vaste adres; het antwoord is alleen gegevens (namen van apps), er wordt niets van uitgevoerd.
+     */
+    static String lijstBijwerken(Context c) {
+        if (!LIJST_BEZIG.compareAndSet(false, true)) return Taal.T("De lijst wordt al opgehaald.");
+        try {
+            Nieuws.Antwoord a = Nieuws.haal(LIJST_URL, System.currentTimeMillis() + 30_000);
+            Beveiliging.Lijst l = Beveiliging.leesLijst(new String(a.data, StandardCharsets.UTF_8));
+            if (!l.bruikbaar()) { App.log(c, "VEILIG", "lijst: niet bruikbaar (" + l.apps + " apps)"); return Taal.T("De opgehaalde lijst is niet bruikbaar. De vorige blijft staan."); }
+            File f = lijstBestand(c), tmp = new File(f.getPath() + ".tmp");
+            f.getParentFile().mkdirs();
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) { o.write(a.data); }
+            if (!tmp.renameTo(f)) { tmp.delete(); return Taal.T("De lijst kon niet bewaard worden."); }
+            prefs(c).edit().putLong("lijstT", System.currentTimeMillis()).apply();
+            App.log(c, "VEILIG", "lijst bijgewerkt: " + l.apps + " apps, " + l.pakketten.size() + " pakketten");
+            return "";
+        } catch (Throwable t) {
+            App.log(c, "VEILIG", "lijst ophalen mislukt (" + t.getClass().getSimpleName() + ")");
+            return Taal.T("De lijst ophalen lukte niet. Probeer het later opnieuw.");
+        } finally { LIJST_BEZIG.set(false); }
+    }
+
+    /** Eens per week vanzelf (Care.daily), alleen via wifi en alleen als Rene dat niet uitzette. */
+    static void lijstVanzelf(Context c) {
+        SharedPreferences p = prefs(c);
+        long nu = System.currentTimeMillis();
+        if (!PlayPolicy.allows(c, "veilig") || !p.getBoolean("lijstVanzelf", true) || nu - p.getLong("lijstPoging", 0) < LIJST_ELKE) return;
+        if (!Updater.heeftNet(c) || Updater.betaaldNet(c)) return;
+        p.edit().putLong("lijstPoging", nu).apply();
+        lijstBijwerken(c);
+    }
+
+    // ---------------------------------------------------------------- de stand verzamelen
+
+    private static final String[][] RECHTEN = {
+            {"mic", "android.permission.RECORD_AUDIO"}, {"camera", "android.permission.CAMERA"},
+            {"locatie", "android.permission.ACCESS_FINE_LOCATION"}, {"locatie", "android.permission.ACCESS_COARSE_LOCATION"},
+            {"locatieAltijd", "android.permission.ACCESS_BACKGROUND_LOCATION"},
+            {"sms", "android.permission.READ_SMS"}, {"sms", "android.permission.RECEIVE_SMS"},
+            {"oproepen", "android.permission.READ_CALL_LOG"}, {"contacten", "android.permission.READ_CONTACTS"}};
+    /** Bijzondere toegang die een app kan vragen; of hij hem kreeg, laat Android een andere app niet zien. */
+    private static final String[][] VRAAGT = {
+            {"overlay", "android.permission.SYSTEM_ALERT_WINDOW"}, {"installeren", "android.permission.REQUEST_INSTALL_PACKAGES"},
+            {"gebruik", "android.permission.PACKAGE_USAGE_STATS"}, {"bestanden", "android.permission.MANAGE_EXTERNAL_STORAGE"}};
+
+    private static Set<String> pakketten(String lijst) {
+        Set<String> s = new HashSet<>();
+        if (lijst == null) return s;
+        for (String x : lijst.split(":")) {
+            int d = x.indexOf('/');
+            String p = (d > 0 ? x.substring(0, d) : x).trim();
+            if (!p.isEmpty()) s.add(p);
+        }
+        return s;
+    }
+
+    private static String sha1(byte[] b) throws Exception {
+        byte[] d = MessageDigest.getInstance("SHA-1").digest(b);
+        StringBuilder s = new StringBuilder();
+        for (byte x : d) s.append(String.format(java.util.Locale.ROOT, "%02X", x & 0xff));
+        return s.toString();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static JSONArray certs(PackageManager pm, String pkg) {
+        JSONArray uit = new JSONArray();
+        try {
+            Signature[] s;
+            if (Build.VERSION.SDK_INT >= 28) {
+                PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
+                s = pi.signingInfo == null ? null : pi.signingInfo.hasMultipleSigners() ? pi.signingInfo.getApkContentsSigners() : pi.signingInfo.getSigningCertificateHistory();
+            } else s = pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures;
+            for (int i = 0; s != null && i < s.length && i < 8; i++) uit.put(sha1(s[i].toByteArray()));
+        } catch (Throwable ignored) { }
+        return uit;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String installer(PackageManager pm, String pkg) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) { String s = pm.getInstallSourceInfo(pkg).getInstallingPackageName(); return s == null ? "" : s; }
+            String s = pm.getInstallerPackageName(pkg);
+            return s == null ? "" : s;
+        } catch (Throwable t) { return ""; }
+    }
+
+    private static String global(ContentResolver cr, String naam) {
+        try { String s = Settings.Global.getString(cr, naam); return s == null ? "" : s; } catch (Throwable t) { return ""; }
+    }
+
+    private static String prop(String naam) {
+        Process p = null;
+        try {
+            p = new ProcessBuilder("getprop", naam).redirectErrorStream(true).start();
+            byte[] b = Facturen.lees(p.getInputStream(), 200);
+            return new String(b, StandardCharsets.UTF_8).trim();
+        } catch (Throwable t) { return ""; }
+        finally { if (p != null) try { p.destroy(); } catch (Throwable ignored) { } }
+    }
+
+    private static final String[] ROOT_BESTANDEN = {"/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su", "/system/app/Superuser.apk", "/system/bin/.ext/su", "/data/local/xbin/su", "/data/local/bin/su"};
+    private static final String[] ROOT_APPS = {"com.topjohnwu.magisk", "eu.chainfire.supersu", "me.weishu.kernelsu", "com.koushikdutta.superuser", "com.noshufou.android.su", "me.bmax.apatch"};
+
+    /** Apps met hun toegang: {pkg, naam, systeem, installer, icoon, eerst, bij, certs, rechten, vraagt, a11y, admin, eigenaar, meldingen, toets}. */
+    @SuppressWarnings("deprecation")
+    static JSONArray apps(Context c) throws Exception {
+        PackageManager pm = c.getPackageManager();
+        ContentResolver cr = c.getContentResolver();
+        Set<String> a11y = new HashSet<>(), admins = new HashSet<>(), luisteraars = new HashSet<>(), toetsen = new HashSet<>();
+        try { a11y = pakketten(Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)); } catch (Throwable ignored) { }
+        try { luisteraars = pakketten(Settings.Secure.getString(cr, "enabled_notification_listeners")); } catch (Throwable ignored) { }
+        try { toetsen = pakketten(Settings.Secure.getString(cr, Settings.Secure.ENABLED_INPUT_METHODS)); } catch (Throwable ignored) { }
+        DevicePolicyManager dpm = (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
+        try { List<ComponentName> l = dpm == null ? null : dpm.getActiveAdmins(); if (l != null) for (ComponentName n : l) admins.add(n.getPackageName()); } catch (Throwable ignored) { }
+        JSONArray uit = new JSONArray();
+        List<PackageInfo> alle = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS);
+        for (PackageInfo pi : alle) {
+            ApplicationInfo ai = pi.applicationInfo;
+            if (ai == null || pi.packageName == null) continue;
+            String pkg = pi.packageName;
+            boolean systeem = (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            JSONObject o = new JSONObject().put("pkg", pkg).put("systeem", systeem);
+            String naam = pkg;
+            try { CharSequence l = pm.getApplicationLabel(ai); if (l != null && l.length() > 0) naam = NieuwsFeed.cut(l.toString().replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim(), 60); } catch (Throwable ignored) { }
+            o.put("naam", naam.isEmpty() ? pkg : naam);
+            if (!systeem) {
+                o.put("installer", installer(pm, pkg)).put("eerst", pi.firstInstallTime).put("bij", pi.lastUpdateTime);
+                boolean icoon = true;
+                try { icoon = pm.getLaunchIntentForPackage(pkg) != null; } catch (Throwable ignored) { }
+                o.put("icoon", icoon).put("aan", ai.enabled);
+            }
+            // certificaten: van elke app, zodat ook een bekende stalkerware-app onder een andere naam opvalt
+            if (!systeem) o.put("certs", certs(pm, pkg));
+            JSONArray rechten = new JSONArray(), vraagt = new JSONArray();
+            Set<String> al = new HashSet<>();
+            String[] rp = pi.requestedPermissions;
+            int[] rf = pi.requestedPermissionsFlags;
+            for (int i = 0; rp != null && i < rp.length; i++) {
+                boolean kreeg = rf != null && i < rf.length && (rf[i] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0;
+                for (String[] r : RECHTEN) if (kreeg && r[1].equals(rp[i]) && al.add(r[0])) rechten.put(r[0]);
+                for (String[] r : VRAAGT) if (r[1].equals(rp[i]) && al.add(r[0])) vraagt.put(r[0]);
+            }
+            o.put("rechten", rechten).put("vraagt", vraagt);
+            if (a11y.contains(pkg)) o.put("a11y", true);
+            if (luisteraars.contains(pkg)) o.put("meldingen", true);
+            if (toetsen.contains(pkg)) o.put("toets", true);
+            if (admins.contains(pkg)) o.put("admin", true);
+            try { if (dpm != null && (dpm.isDeviceOwnerApp(pkg) || dpm.isProfileOwnerApp(pkg))) o.put("eigenaar", true); } catch (Throwable ignored) { }
+            uit.put(o);
+        }
+        return uit;
+    }
+
+    /** Instellingen van de telefoon. Wat Android niet laat zien, ontbreekt (en geeft dan geen bevinding). */
+    @SuppressWarnings("deprecation")
+    static JSONObject toestel(Context c) throws Exception {
+        JSONObject t = new JSONObject();
+        ContentResolver cr = c.getContentResolver();
+        PackageManager pm = c.getPackageManager();
+        t.put("patch", Build.VERSION.SDK_INT >= 23 && Build.VERSION.SECURITY_PATCH != null ? Build.VERSION.SECURITY_PATCH : "").put("sdk", Build.VERSION.SDK_INT).put("android", String.valueOf(Build.VERSION.RELEASE));
+        try { KeyguardManager km = (KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE); if (km != null) t.put("slot", km.isDeviceSecure()); } catch (Throwable ignored) { }
+        t.put("adb", "1".equals(global(cr, Settings.Global.ADB_ENABLED))).put("adbWifi", "1".equals(global(cr, "adb_wifi_enabled")))
+                .put("dev", "1".equals(global(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED)));
+        // root: bestanden en apps die er alleen bij root-toegang zijn
+        JSONArray root = new JSONArray();
+        for (String f : ROOT_BESTANDEN) try { if (new File(f).exists()) root.put("su"); } catch (Throwable ignored) { }
+        for (String p : ROOT_APPS) try { pm.getPackageInfo(p, 0); root.put("app"); } catch (Throwable ignored) { }
+        if (Build.TAGS != null && Build.TAGS.contains("test-keys")) root.put("test-keys");
+        t.put("root", root);
+        // eigen certificaten: daarmee kan iemand versleuteld verkeer meelezen
+        JSONArray ca = new JSONArray();
+        try {
+            java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidCAStore");
+            ks.load(null);
+            for (java.util.Enumeration<String> e = ks.aliases(); e.hasMoreElements() && ca.length() < 20; ) {
+                String alias = e.nextElement();
+                if (alias == null || !alias.startsWith("user:")) continue;
+                String naam = "";
+                try {
+                    java.security.cert.Certificate cert = ks.getCertificate(alias);
+                    if (cert instanceof java.security.cert.X509Certificate) naam = ((java.security.cert.X509Certificate) cert).getSubjectX500Principal().getName();
+                } catch (Throwable ignored) { }
+                ca.put(NieuwsFeed.cut(naam.replaceAll("[\\p{Cntrl}\\p{Cf}]", " "), 160));
+            }
+        } catch (Throwable ignored) { }
+        t.put("ca", ca);
+        // netwerk: proxy, eigen DNS, VPN
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.ProxyInfo px = cm == null ? null : cm.getDefaultProxy();
+            String host = px == null ? null : px.getHost();
+            if (host != null && !host.isEmpty() && !"localhost".equals(host) && !"127.0.0.1".equals(host)) t.put("proxy", NieuwsFeed.cut(host, 100) + ":" + px.getPort());
+            else if (px != null && px.getPacFileUrl() != null && !android.net.Uri.EMPTY.equals(px.getPacFileUrl())) t.put("proxy", NieuwsFeed.cut(String.valueOf(px.getPacFileUrl().getHost()), 100));
+            boolean vpn = false;
+            if (cm != null) for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) vpn = true;
+            }
+            t.put("vpn", vpn).put("vpnEigen", VpnSvc.on());
+            if (Build.VERSION.SDK_INT >= 28 && cm != null && cm.getActiveNetwork() != null) {
+                LinkProperties lp = cm.getLinkProperties(cm.getActiveNetwork());
+                String dns = lp == null ? null : lp.getPrivateDnsServerName();
+                if (dns != null && !dns.isEmpty()) t.put("dns", NieuwsFeed.cut(dns, 120));
+            }
+        } catch (Throwable ignored) { }
+        try {
+            DevicePolicyManager dpm = (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
+            int s = dpm == null ? -1 : dpm.getStorageEncryptionStatus();
+            if (s == DevicePolicyManager.ENCRYPTION_STATUS_INACTIVE) t.put("versleuteld", false);
+            else if (s == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE || s == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_DEFAULT_KEY || s == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER) t.put("versleuteld", true);
+        } catch (Throwable ignored) { }
+        String boot = prop("ro.boot.verifiedbootstate"), vast = prop("ro.boot.flash.locked");
+        if ("orange".equals(boot) || "0".equals(vast)) t.put("bootloader", "open");
+        else if ("green".equals(boot) || "1".equals(vast)) t.put("bootloader", "dicht");
+        // Play Protect: alleen als Android het laat lezen
+        try {
+            String aan = global(cr, "package_verifier_enable"), keuze = global(cr, "package_verifier_user_consent");
+            if ("0".equals(aan) || "-1".equals(keuze)) t.put("playProtect", 0);
+            else if ("1".equals(keuze)) t.put("playProtect", 1);
+        } catch (Throwable ignored) { }
+        if (Build.VERSION.SDK_INT < 26) try { t.put("onbekendeBronnen", Settings.Secure.getInt(cr, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1); } catch (Throwable ignored) { }
+        return t;
+    }
+
+    static JSONObject stand(Context c) throws Exception {
+        return new JSONObject().put("apps", apps(c)).put("toestel", toestel(c));
+    }
+
+    // ---------------------------------------------------------------- scannen
+
+    /** Apps die het scherm moet kunnen tonen: wat niet bij het systeem hoort, zonder de certificaten. */
+    private static JSONArray voorScherm(JSONArray apps, String eigen) throws Exception {
+        JSONArray uit = new JSONArray();
+        for (int i = 0; i < apps.length(); i++) {
+            JSONObject a = apps.optJSONObject(i);
+            if (a == null || a.optBoolean("systeem") || eigen.equals(a.optString("pkg"))) continue;
+            JSONObject k = new JSONObject(a.toString());
+            k.remove("certs");
+            k.put("buiten", Beveiliging.buiten(a));
+            uit.put(k);
+        }
+        return uit;
+    }
+
+    /**
+     * Scannen en de uitkomst bewaren: {t, bevindingen, telling, ergste, apps, toestel, veranderd, lijst}. Zonder
+     * internet; de lijst is die van de laatste keer ophalen (of die met de app meekwam).
+     */
+    static JSONObject scan(Context c) throws Exception {
+        if (!BEZIG.compareAndSet(false, true)) throw new IllegalStateException("bezig");
+        try {
+            long nu = System.currentTimeMillis();
+            JSONObject stand = stand(c);
+            Beveiliging.Lijst lijst = lijst(c);
+            JSONArray apps = stand.getJSONArray("apps");
+            JSONArray bev = Beveiliging.bevindingen(stand, lijst, c.getPackageName(), vertrouwd(c), nu);
+            for (int i = 0; i < bev.length(); i++) bev.getJSONObject(i).put("titel", Beveiliging.titel(c, bev.getJSONObject(i)));
+            JSONObject uit;
+            synchronized (BeveiligingScan.class) {
+                JSONObject vorige = lees(c, "scan.json");
+                JSONObject oud = vorige == null ? null : vorige.optJSONObject("bekend");
+                uit = new JSONObject().put("t", nu).put("bevindingen", bev).put("telling", Beveiliging.telling(bev)).put("ergste", Beveiliging.ergste(bev))
+                        .put("apps", voorScherm(apps, c.getPackageName())).put("toestel", stand.getJSONObject("toestel"))
+                        .put("veranderd", Beveiliging.veranderd(oud, apps)).put("bekend", Beveiliging.bekendeApps(apps))
+                        .put("aantalApps", apps.length()).put("lijstAantal", lijst.pakketten.size());
+                if (vorige != null && vorige.optLong("t") > 0) uit.put("vorige", vorige.optLong("t"));
+                schrijf(c, "scan.json", uit);
+            }
+            JSONObject tel = uit.getJSONObject("telling");
+            App.log(c, "VEILIG", "scan: " + apps.length() + " apps, " + tel.optInt("hoog") + " ernstig, " + tel.optInt("midden") + " let op, " + tel.optInt("laag") + " ter info");
+            return uit;
+        } finally { BEZIG.set(false); }
+    }
+
+    // ---------------------------------------------------------------- dataverbruik per app
+
+    /**
+     * Dataverbruik per app over de afgelopen {@code dagen} dagen (wifi en mobiel samen), meeste verstuurd eerst. Nodig:
+     * de bijzondere toegang "Toegang tot gebruik" (dezelfde als voor Gebruik). Geeft {toegang:false} zonder die toegang.
+     */
+    @SuppressWarnings("deprecation")
+    static JSONObject verbruik(Context c, int dagen) throws Exception {
+        if (!GebruikStore.usageAccess(c)) return new JSONObject().put("toegang", false);
+        long nu = System.currentTimeMillis(), van = nu - Math.max(1, Math.min(dagen, 90)) * Beveiliging.DAG;
+        android.app.usage.NetworkStatsManager nsm = (android.app.usage.NetworkStatsManager) c.getSystemService(Context.NETWORK_STATS_SERVICE);
+        PackageManager pm = c.getPackageManager();
+        List<JSONObject> rijen = new ArrayList<>();
+        boolean mobiel = true;
+        for (int soort : new int[]{ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE}) {
+            android.app.usage.NetworkStats s = null;
+            try {
+                s = nsm.querySummary(soort, null, van, nu);
+                android.app.usage.NetworkStats.Bucket b = new android.app.usage.NetworkStats.Bucket();
+                while (s.hasNextBucket()) {
+                    s.getNextBucket(b);
+                    int uid = b.getUid();
+                    String pkg, naam;
+                    boolean systeem = uid < 10000;
+                    String[] ps = uid >= 10000 ? pm.getPackagesForUid(uid) : null;
+                    if (ps != null && ps.length > 0) {
+                        pkg = ps[0]; naam = pkg;
+                        try { ApplicationInfo ai = pm.getApplicationInfo(pkg, 0); naam = NieuwsFeed.cut(String.valueOf(pm.getApplicationLabel(ai)).replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim(), 60); systeem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0; } catch (Throwable ignored) { }
+                    } else if (uid == android.app.usage.NetworkStats.Bucket.UID_REMOVED) { pkg = "uid:verwijderd"; naam = Taal.t(c, "Verwijderde apps"); }
+                    else if (uid == android.app.usage.NetworkStats.Bucket.UID_TETHERING) { pkg = "uid:hotspot"; naam = Taal.t(c, "Hotspot"); }
+                    else { pkg = "uid:systeem"; naam = Taal.t(c, "Android zelf"); systeem = true; }
+                    rijen.add(new JSONObject().put("pkg", pkg).put("naam", naam).put("systeem", systeem).put("tx", b.getTxBytes()).put("rx", b.getRxBytes()));
+                }
+            } catch (Throwable t) { if (soort == ConnectivityManager.TYPE_MOBILE) mobiel = false; }
+            finally { if (s != null) try { s.close(); } catch (Throwable ignored) { } }
+        }
+        return new JSONObject().put("toegang", true).put("dagen", dagen).put("mobiel", mobiel).put("apps", Beveiliging.verbruik(rijen, 60));
+    }
+}

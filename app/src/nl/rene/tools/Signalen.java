@@ -56,7 +56,7 @@ final class Signalen {
     static boolean hm(String s) { return s != null && s.matches("([01]\\d|2[0-3]):[0-5]\\d"); }
 
     /** Soorten bronnen: een webpagina, of iets uit Tools zelf. Van elke soort uit Tools is er hooguit één. */
-    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github"};
+    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github", "beveiliging"};
     static final int[] VOORAF = {1, 3, 12, 24, 48}, DAGEN = {3, 7, 14, 30};
 
     static String soort(String s) {
@@ -77,6 +77,7 @@ final class Signalen {
             case "nieuws": return "nieuws";
             case "facturen": return "facturen";
             case "notities": return "notes";
+            case "beveiliging": return "veilig";
             default: return "";
         }
     }
@@ -89,6 +90,7 @@ final class Signalen {
             case "notities": return Taal.T("Notities");
             case "taken": return Taal.T("Taken van Tools");
             case "github": return Taal.T("Publiceren en tests");
+            case "beveiliging": return Taal.T("Beveiligingscheck");
             default: return "";
         }
     }

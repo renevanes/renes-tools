@@ -14,6 +14,7 @@ signalen.css
 betalen.css
 cpap.css
 fotobewerken.css
+beveiliging.css
 body-begin.html
 schermen/01-home.html
 schermen/02-auto-redial.html
@@ -69,6 +70,7 @@ schermen/47-signalen.html
 schermen/48-betalen.html
 schermen/49-cpap.html
 schermen/50-foto.html
+schermen/51-beveiliging.html
 speler.html
 vensters.html
 taal/en.json
@@ -194,5 +196,6 @@ script/79-signalen.js
 script/80-betalen.js
 script/81-cpap.js
 script/82-foto-bewerken.js
+script/83-beveiliging.js
 script/29-start.js
 einde.html

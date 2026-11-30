@@ -55,6 +55,9 @@
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Beveiligingscheck: alle geïnstalleerde apps kunnen zien, ook apps zonder pictogram (zo verstopt stalkerware zich).
+         De lijst blijft op de telefoon. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Telefoon-skin: alle apps met een pictogram kunnen tonen en openen -->
     <queries>

@@ -182,6 +182,22 @@ final class SignalenIntern {
         return uit;
     }
 
+    // ---------------------------------------------------------------- Beveiligingscheck: wat er nieuw gevonden is
+
+    /**
+     * Bevindingen van de Beveiligingscheck die open staan en ernstig genoeg zijn (zie Beveiliging.teMelden), zwaarste
+     * eerst. Eén bericht per bevinding; markeert Rene hem als in orde, dan komt hij niet terug.
+     */
+    static List<JSONObject> beveiliging(Context c, JSONArray bevindingen, JSONObject bron, long nu) throws Exception {
+        List<JSONObject> uit = new ArrayList<>();
+        for (JSONObject b : Beveiliging.teMelden(bevindingen)) {
+            boolean hoog = Beveiliging.HOOG.equals(b.optString("ernst"));
+            uit.add(item(bron, b.optString("id"), Beveiliging.titel(c, b), hoog ? Taal.t(c, "Ernstig. Open de Beveiligingscheck voor uitleg en wat je kunt doen.")
+                    : Taal.t(c, "Let op. Open de Beveiligingscheck voor uitleg en wat je kunt doen."), nu - uit.size()).put("open", "veilig"));
+        }
+        return uit;
+    }
+
     // ---------------------------------------------------------------- de gegevens erbij halen (Android)
 
     /** Wat deze bron nu te melden heeft (nog niet gefilterd op wat al gezien is). */
@@ -216,6 +232,10 @@ final class SignalenIntern {
             case "github":
                 try { return github(c, GithubStatus.mislukt(), bron, nu); }
                 catch (GithubStatus.Fout e) { throw new Signalen.Fout(e.getMessage()); }
+            case "beveiliging":
+                if (!PlayPolicy.allows(c, "veilig")) return new ArrayList<>();
+                try { return beveiliging(c, BeveiligingScan.scan(c).optJSONArray("bevindingen"), bron, nu); }
+                catch (IllegalStateException bezig) { throw new Signalen.Fout(Taal.T("De Beveiligingscheck is al bezig.")); }
             default:
                 return new ArrayList<>();
         }

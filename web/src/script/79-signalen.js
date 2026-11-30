@@ -124,7 +124,7 @@ function sniAgenda(){
 function snDoel(it){
   const o = it && it.open || '';
   // alleen de bestemmingen die Signalen zelf zet: opgeslagen gegevens mogen niets anders kunnen openen of starten
-  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc'].includes(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o)) return '';
+  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc', 'veilig'].includes(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o)) return '';
   const tool = o.startsWith('note:') ? 'notes' : o;
   if (typeof soloOk === 'function' && !soloOk(tool)) return ''; // als losse app kan Signalen niet naar een andere tool
   return TOOLS[tool] && document.getElementById('s-' + tool) ? t(TOOLS[tool][0]) : '';
@@ -215,10 +215,11 @@ const SN_SOORTEN = {
   facturen: [() => t('Facturen'), () => t('Nieuwe facturen in het dossier van Facturen. Wat er nu al staat komt zonder melding in Signalen.')],
   notities: [() => t('Notities'), () => t('Lijsten met open punten die een tijd niet zijn aangeraakt. Wat er nu al ligt komt zonder melding in Signalen.')],
   taken: [() => t('Taken van Tools'), () => t('Als de backup, facturen ophalen of het bijwerken van Toiletten en douches mislukt.')],
-  github: [() => t('Publiceren en tests'), () => t('Als op GitHub een run op main mislukt, zoals Publiceren of de telefoontest. Tools vraagt de stand op bij GitHub; er gaat niets van jou naartoe. Wat er nu al mislukt is, komt zonder melding in Signalen.')] };
-const SN_ELKE = { agenda: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1 };
+  github: [() => t('Publiceren en tests'), () => t('Als op GitHub een run op main mislukt, zoals Publiceren of de telefoontest. Tools vraagt de stand op bij GitHub; er gaat niets van jou naartoe. Wat er nu al mislukt is, komt zonder melding in Signalen.')],
+  beveiliging: [() => t('Beveiligingscheck'), () => t('Tools scant je telefoon op de achtergrond en meldt wat er nieuw gevonden is: een app die kan meekijken, bekende stalkerware of een onveilige instelling. Alles gebeurt op je telefoon. Wat er nu al gevonden is, komt zonder melding in Signalen.')] };
+const SN_ELKE = { agenda: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1, beveiliging: 6 };
 /* Een soort die deze app (nog) niet kent: niet aanbieden (de interface kan nieuwer zijn dan de app) */
-function snSoortKan(s){ return s !== 'github' || (typeof Android.githubStatus === 'function' && !isPlay()); }
+function snSoortKan(s){ return s === 'beveiliging' ? typeof Android.bvScan === 'function' && !isPlay() : s !== 'github' || (typeof Android.githubStatus === 'function' && !isPlay()); }
 function snBronNieuw(soort){
   if (snOud()) { toast(t('Installeer de nieuwste versie van Tools om Signalen te gebruiken.')); return; }
   const s = SN_SOORTEN[soort] ? soort : 'web';

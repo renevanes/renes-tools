@@ -1,0 +1,150 @@
+package nl.rene.tools;
+
+import android.content.ComponentName;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Brug voor de Beveiligingscheck (Android.bv…): scannen, de laatste uitkomst, een bevinding als in orde markeren, de
+ * lijst met bekende stalkerware bijwerken, dataverbruik per app en het juiste scherm van Android openen. De brug
+ * verandert niets aan de telefoon en haalt geen apps weg: dat doet Rene zelf in de instellingen van Android.
+ */
+public class BeveiligingBridge extends CpapBridge {
+
+    BeveiligingBridge(MainActivity act) { super(act); }
+
+    private boolean mag() { return PlayPolicy.allows(ctx, "veilig"); }
+
+    /** Alles voor het scherm: de laatste uitkomst (zonder opnieuw te scannen), de lijst en of de bewaking via Signalen aan staat. */
+    @JavascriptInterface public String bvStaat() {
+        if (!mag()) return "{}";
+        try {
+            JSONObject u = BeveiligingScan.uitkomst(ctx);
+            JSONObject o = new JSONObject().put("onleesbaar", u == null).put("scan", u == null ? new JSONObject() : u)
+                    .put("lijst", BeveiligingScan.lijstStand(ctx)).put("bezig", BeveiligingScan.BEZIG.get())
+                    .put("gebruik", GebruikStore.usageAccess(ctx)).put("sdk", Build.VERSION.SDK_INT);
+            JSONArray bronnen = Signalen.bronnen(ctx);
+            for (int i = 0; i < bronnen.length(); i++) {
+                JSONObject b = bronnen.optJSONObject(i);
+                if (b != null && "beveiliging".equals(b.optString("soort"))) o.put("bewaking", new JSONObject().put("id", b.optString("id")).put("aan", b.optBoolean("aan", true)).put("elke", b.optInt("elke", 6)));
+            }
+            return o.toString();
+        } catch (Throwable t) {
+            App.log(ctx, "VEILIG", "staat: " + t.getClass().getSimpleName());
+            return "{}";
+        }
+    }
+
+    /** Nu scannen. Het antwoord komt via onBvScan({ok}); de uitkomst staat daarna in bvStaat. */
+    @JavascriptInterface public boolean bvScan() {
+        if (!mag() || BeveiligingScan.BEZIG.get()) return false;
+        new Thread(Doorwerken.door("beveiliging-scan", () -> {
+            boolean ok = false;
+            try { BeveiligingScan.scan(ctx); ok = true; }
+            catch (Throwable t) { App.log(ctx, "VEILIG", "scan mislukt (" + t.getClass().getSimpleName() + ")"); }
+            a.js("onBvScan", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+        }), "beveiliging-scan").start();
+        return true;
+    }
+
+    /** Een bevinding als in orde markeren ("1") of dat terugdraaien. */
+    @JavascriptInterface public boolean bvVertrouw(String id, String aan) {
+        return mag() && BeveiligingScan.vertrouw(ctx, id, "1".equals(aan));
+    }
+
+    /** De lijst met bekende stalkerware nu ophalen. Antwoord via onBvLijst({ok, fout}). */
+    @JavascriptInterface public boolean bvLijstBijwerken() {
+        if (!mag() || BeveiligingScan.LIJST_BEZIG.get()) return false;
+        new Thread(Doorwerken.door("beveiliging-lijst", () -> {
+            String fout = BeveiligingScan.lijstBijwerken(ctx), r = "{\"ok\":false}";
+            try { r = new JSONObject().put("ok", fout.isEmpty()).put("fout", Taal.tx(ctx, fout)).toString(); } catch (Throwable ignored) { }
+            a.js("onBvLijst", r);
+        }), "beveiliging-lijst").start();
+        return true;
+    }
+
+    /** De lijst elke week vanzelf bijwerken (alleen via wifi) aan of uit. */
+    @JavascriptInterface public void bvLijstVanzelf(boolean aan) {
+        if (mag()) BeveiligingScan.prefs(ctx).edit().putBoolean("lijstVanzelf", aan).apply();
+    }
+
+    /** Dataverbruik per app over een aantal dagen. Antwoord via onBvVerbruik({toegang, apps}). */
+    @JavascriptInterface public void bvVerbruik(final int dagen) {
+        if (!mag()) return;
+        new Thread(App.veilig(() -> {
+            String r = "{\"fout\":true}";
+            try { r = BeveiligingScan.verbruik(ctx, dagen).toString(); }
+            catch (Throwable t) { App.log(ctx, "VEILIG", "verbruik mislukt (" + t.getClass().getSimpleName() + ")"); }
+            a.js("onBvVerbruik", r);
+        }), "beveiliging-verbruik").start();
+    }
+
+    private void start(Intent i, Intent anders, String nl) {
+        a.h.post(() -> {
+            try { a.startActivity(i); }
+            catch (Throwable e) {
+                try { if (anders == null) throw e; a.startActivity(anders); }
+                catch (Throwable x) { Toast.makeText(a, Taal.tx(a, nl), Toast.LENGTH_LONG).show(); }
+            }
+        });
+    }
+
+    /**
+     * Het scherm van Android openen waar Rene zelf iets kan nakijken of veranderen. Alleen deze vaste schermen;
+     * {@code pkg} telt alleen bij "app" en moet een geïnstalleerde app zijn. De codes bij "bel21" en "bel002" zijn vast en
+     * openen alleen de kiezer: bellen doet Rene zelf.
+     */
+    @JavascriptInterface public void bvOpen(String wat, String pkg) {
+        if (!mag() || wat == null) return;
+        Intent beveiliging = new Intent(Settings.ACTION_SECURITY_SETTINGS);
+        String zelf = Taal.T("Dat scherm kon niet geopend worden. Zoek het op in de instellingen van je telefoon.");
+        switch (wat) {
+            case "app":
+                try { ctx.getPackageManager().getPackageInfo(pkg == null ? "" : pkg, 0); } catch (Throwable t) { a.h.post(() -> Toast.makeText(a, Taal.tx(a, Taal.T("Die app staat niet meer op je telefoon.")), Toast.LENGTH_LONG).show()); return; }
+                start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)), null, zelf); break;
+            case "a11y": start(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), null, zelf); break;
+            case "admin": start(new Intent().setComponent(new ComponentName("com.android.settings", "com.android.settings.DeviceAdminSettings")), beveiliging, zelf); break;
+            case "meldingen": start(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), null, zelf); break;
+            case "toetsenbord": start(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS), null, zelf); break;
+            case "ontwikkelaar": start(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), new Intent(Settings.ACTION_SETTINGS), zelf); break;
+            case "ca": start(new Intent("com.android.settings.TRUSTED_CREDENTIALS_USER"), beveiliging, zelf); break;
+            case "netwerk": start(new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS), zelf); break;
+            case "vpn": start(new Intent(Settings.ACTION_VPN_SETTINGS), new Intent(Settings.ACTION_WIRELESS_SETTINGS), zelf); break;
+            case "update": start(new Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), zelf); break;
+            case "playprotect": start(new Intent("com.google.android.gms.settings.VERIFY_APPS_SETTINGS").setPackage("com.google.android.gms"), beveiliging, zelf); break;
+            case "privacy": start(Build.VERSION.SDK_INT >= 29 ? new Intent(Settings.ACTION_PRIVACY_SETTINGS) : beveiliging, beveiliging, zelf); break;
+            case "gebruik": start(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), null, zelf); break;
+            case "bel21": start(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", "*#21#", null)), null, zelf); break;
+            case "bel002": start(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", "##002#", null)), null, zelf); break;
+            default: start(beveiliging, null, zelf);
+        }
+    }
+
+    /**
+     * De bewaking: een bron van Signalen (soort beveiliging) die op de achtergrond scant en meldt wat er nieuw is.
+     * {@code aan} zet hem aan (maakt hem zo nodig) of uit. Geeft {ok} of {ok:false, fout}.
+     */
+    @JavascriptInterface public String bvBewaking(boolean aan) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            JSONArray bronnen = Signalen.bronnen(ctx);
+            JSONObject b = null;
+            for (int i = 0; i < bronnen.length(); i++) if ("beveiliging".equals(bronnen.optJSONObject(i).optString("soort"))) b = new JSONObject(bronnen.optJSONObject(i).toString());
+            if (b == null && !aan) return "{\"ok\":true}";
+            if (b == null) b = new JSONObject().put("soort", "beveiliging").put("melden", "direct").put("belangrijk", true);
+            Signalen.bewaarBron(ctx, b.put("aan", aan));
+            a.h.post(() -> { try { SignalenJob.schedule(ctx); } catch (Throwable ignored) { } });
+            return "{\"ok\":true}";
+        } catch (Throwable e) {
+            String m = e instanceof Signalen.Fout && e.getMessage() != null ? e.getMessage() : Taal.T("Opslaan lukte niet.");
+            try { return new JSONObject().put("ok", false).put("fout", Taal.tx(ctx, m)).toString(); } catch (Exception x) { return "{\"ok\":false}"; }
+        }
+    }
+}
