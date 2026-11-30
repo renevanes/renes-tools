@@ -1130,7 +1130,7 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   schakelaars staan bewust niet in het register van de assistent (`SET_EXCLUDE`).
 - **Dataverbruik per app** (`BeveiligingScan.verbruik`, `NetworkStatsManager`, met Toegang tot gebruik): hoeveel elke app
   verstuurde en ontving. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
-  eigen VPN en is nog niet gebouwd (issue "Beveiligingscheck: vervolg").
+  eigen VPN en is nog niet gebouwd (issue #65, "Beveiligingscheck: vervolg").
 - **Opslag**: `beveiliging/keuzes.json` (wat in orde is) gaat mee in "Alle appgegevens"; `scan.json` (de laatste uitkomst
   met de lijst van apps) nergens (`PATH_SKIP`: op een andere telefoon opnieuw scannen). Niets ervan in de Android-backup
   of in de leesbare Toolgegevens. De opgehaalde lijst staat in de
