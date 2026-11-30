@@ -3706,6 +3706,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void radioSleep(int minutes) { if (Cast.active()) Cast.sleep(minutes); else RadioService.send(ctx, RadioService.SLEEP, String.valueOf(minutes)); }
 
+        /** Doorspelen als er gebeld wordt (tot stoppen of pauzeren). Geeft "" of een melding. */
+        @JavascriptInterface public String radioBellen(boolean aan) {
+            if (Cast.active()) return "Op een Chromecast speelt het al door als er gebeld wordt";
+            String st = RadioService.status;
+            if (aan && (RadioService.inst == null || !("playing".equals(st) || "connecting".equals(st)))) return "Start eerst een zender";
+            if (RadioService.inst != null) RadioService.send(ctx, RadioService.BELLEN, aan ? "1" : "0");
+            return "";
+        }
+
         @JavascriptInterface public String radioState() {
             String s = RadioService.stateJson();
             if (RadioService.station == null) {

@@ -1285,6 +1285,17 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   (`FijnVolume.telling`, alleen aantallen). Na Afspelen kijkt de interface een paar
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
 
+## Doorspelen als er gebeld wordt (podcasts en radio)
+Wens van Rene (30-11-2026). Met de hand aan te zetten in het menu ⋯ van de grote speler (`plBellenAct`/`plBellen` in
+`39-speler.js`, ook in `pcNowMenu`; brug `podBellen`/`radioBellen`, toestand `bellen`), alleen terwijl er iets speelt, niet op
+een Chromecast en niet met een app die de brugfunctie nog niet kent. Aan tot Rene stopt of pauzeert (ook de slaaptimer,
+een losgekoppelde koptelefoon of een andere app die het geluid overneemt: `pause(false)`/`pause()` en `stopAll` zetten het
+uit). Terwijl de telefoon overgaat (gewone oproep, WhatsApp en andere apps) speelt het door, even hard; bij opnemen pauzeert
+de speler zoals altijd en gaat na het gesprek verder. `DoorBellen` (zuiver deel `stand`/`Volg`, `DoorBellenTest`) volgt na
+het verlies van het geluid de stand van Android (`AudioManager.getMode`, en `TelecomManager.isInCall` voor apps die via
+Android bellen). Helemaal kwijt zonder teken van een oproep (`WACHT_MS`) = een andere app: dan toch pauzeren. Niets over
+de oproep wordt bewaard of gelogd. Test: `tests/ui/speler-bellen.test.js`.
+
 ## Foto bewerken (één bewerker voor de hele app)
 Wens van Rene (26-11-2026): bijsnijden, draaien en meer, ook in andere tools (Stamgegevens, ID-kopie), met een voorstel dat
 de app zelf doet. **De bewerker** (`web/src/script/02-fotobewerken.js`, venster `#fbdlg` in `vensters.html`, in `TS_LAGEN`,
