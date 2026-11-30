@@ -1293,8 +1293,13 @@ een losgekoppelde koptelefoon of een andere app die het geluid overneemt: `pause
 uit). Terwijl de telefoon overgaat (gewone oproep, WhatsApp en andere apps) speelt het door, even hard; bij opnemen pauzeert
 de speler zoals altijd en gaat na het gesprek verder. `DoorBellen` (zuiver deel `stand`/`Volg`, `DoorBellenTest`) volgt na
 het verlies van het geluid de stand van Android (`AudioManager.getMode`, en `TelecomManager.isInCall` voor apps die via
-Android bellen). Helemaal kwijt zonder teken van een oproep (`WACHT_MS`) = een andere app: dan toch pauzeren. Niets over
-de oproep wordt bewaard of gelogd. Test: `tests/ui/speler-bellen.test.js`.
+Android bellen). Kwijt zonder teken van een oproep (`WACHT_MS`) = een andere app: dan gewoon pauzeren ("even zachter"
+doet niet mee). Android 12+ zet een speler die bij een binnenkomende oproep doorspeelt op stil, een speler die daarna
+begint niet: daarom start de speler eenmaal opnieuw zodra de oproep te zien is (`HERSTART`, `belHerstart`: podcast op
+dezelfde plek, radio uit de buffer of opnieuw verbonden; een korte hapering, keuze van Rene). Zolang er een oproep gevolgd
+wordt vraagt de speler het geluid niet opnieuw (`focusOk`). Na een gesprek: even kwijt = Android geeft het geluid terug
+(GAIN), helemaal kwijt = zelf opnieuw vragen (`HERVAT`, hooguit `HERVAT_POGINGEN`). Uitzetten tijdens een oproep doet
+alsnog wat de speler altijd doet. Niets over de oproep wordt bewaard of gelogd. Test: `tests/ui/speler-bellen.test.js`.
 
 ## Foto bewerken (één bewerker voor de hele app)
 Wens van Rene (26-11-2026): bijsnijden, draaien en meer, ook in andere tools (Stamgegevens, ID-kopie), met een voorstel dat
