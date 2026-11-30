@@ -197,7 +197,9 @@ final class WaBackup {
             return d;
         }
 
-        void list(DestDir d) throws Exception {
+        void list(DestDir d) throws Exception { list(d, 60); }
+
+        void list(DestDir d, int laadPogingen) throws Exception {
             Uri q = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(d.uri));
             Cursor c = null;
             // Google Drive geeft soms eerst een deel ("nog aan het laden"): even wachten en opnieuw, anders zou een map
@@ -210,7 +212,7 @@ final class WaBackup {
                 if (ex == null || !ex.getBoolean(DocumentsContract.EXTRA_LOADING, false)) break;
                 c.close();
                 // Een grote map (WhatsApp-media, grote bestanden) laadt bij Google Drive soms lang: tot een halve minuut wachten
-                if (i >= 60) throw new Exception("De backup-map is nog aan het laden; probeer het zo opnieuw");
+                if (i >= laadPogingen) throw new Exception("De backup-map is nog aan het laden; probeer het zo opnieuw");
                 try { Thread.sleep(500); } catch (InterruptedException e) { throw new Exception("Gestopt"); }
             }
             try {
