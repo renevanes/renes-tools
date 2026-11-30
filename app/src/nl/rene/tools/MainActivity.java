@@ -305,6 +305,12 @@ public class MainActivity extends Activity {
             // Bij het opstarten het pictogram van deze tool (niet dat van Tools): op de afdeklaag tot de tool getekend is
             try { soloIcoon = Solo.taskIcon(color, glyph, Math.round(112 * getResources().getDisplayMetrics().density)); }
             catch (Throwable ignored) { }
+            // Het opstartscherm van Android (zonder pictogram) meteen weg zodra er getekend is, zonder uitfaden:
+            // anders ligt het nog over de afdeklaag met het pictogram van de tool en zie je alleen een leeg scherm
+            if (Build.VERSION.SDK_INT >= 31) {
+                try { getSplashScreen().setOnExitAnimationListener(v -> { try { v.remove(); } catch (Throwable ignored) { } }); }
+                catch (Throwable ignored) { }
+            }
         } else live = this;
         synchronized (ALL) { ALL.add(this); }
         // Een terugzetten dat halverwege stopte (ook als de app vóór het ontgrendelen startte): eerst afmaken of terugdraaien

@@ -1,0 +1,1 @@
+Losse app: het pictogram van de tool is bij het opstarten nu echt te zien (het lege opstartscherm van Android gaat meteen weg)
