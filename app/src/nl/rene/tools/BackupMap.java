@@ -345,10 +345,15 @@ final class BackupMap {
     static Uri doc(WaBackup.Dest dest, String id) { return DocumentsContract.buildDocumentUriUsingTree(dest.tree, id); }
 
     static WaBackup.DestDir sub(WaBackup.Dest dest, WaBackup.Child ch, String path) throws Exception {
+        return sub(dest, ch, path, false);
+    }
+
+    private static WaBackup.DestDir sub(WaBackup.Dest dest, WaBackup.Child ch, String path, boolean auto) throws Exception {
         WaBackup.DestDir d = new WaBackup.DestDir();
         d.uri = doc(dest, ch.docId);
         d.path = path;
-        dest.list(d);
+        // Een gewone automatische scan houdt tijd over voor andere mappen. Een onvolledige lijst wordt altijd geweigerd.
+        if (auto) dest.list(d, 4); else dest.list(d);
         return d;
     }
 
@@ -428,8 +433,9 @@ final class BackupMap {
                 // Deze ronde al helemaal nagelopen (een vorige keer die niet af kwam): overslaan
                 if (r.klaar.contains(p)) { r.overgeslagen++; continue; }
                 try {
-                    walk(dest, sub(dest, ch, p), p, depth + 1, r, repair, deadline);
-                    if (!r.stopped && r.bewaar != null) r.mapKlaar(p);
+                    int foutenVooraf = r.errors;
+                    walk(dest, sub(dest, ch, p, r.bewaar != null), p, depth + 1, r, repair, deadline);
+                    if (!r.stopped && r.bewaar != null && r.errors == foutenVooraf) r.mapKlaar(p);
                 }
                 catch (Exception ex) { r.fout("map niet te lezen: " + soort(ex)); r.item(p, Taal.T("Map niet te lezen"), false); }
             }

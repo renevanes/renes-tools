@@ -131,15 +131,17 @@ final class Beveiliging {
     static boolean buiten(JSONObject app) { return "buiten".equals(herkomst(app)); }
 
     static final String[] CONTROLES = {"apps", "lijst", "slot", "root", "ca", "proxy", "vpn", "dns", "adb", "adbwifi",
-            "versleuteld", "bootloader", "playprotect", "onbekend", "patch"};
+            "versleuteld", "bootloader", "playprotect", "onbekend", "patch", "wifi", "ontwikkelaar", "automatischeTijd", "schermtijd",
+            "scanMeldingen", "achtergrondscan"};
 
     static JSONObject controles(JSONObject toestel, int aantalApps, boolean bruikbareLijst, JSONArray bev, long nu) throws Exception {
         JSONObject uit = new JSONObject();
         for (String id : CONTROLES) uit.put(id, "onbekend");
         if (aantalApps > 0) uit.put("apps", "gecontroleerd");
         if (bruikbareLijst) uit.put("lijst", "gecontroleerd");
-        for (String id : new String[]{"slot", "root", "ca", "proxy", "vpn", "dns", "adb", "versleuteld", "bootloader"})
-            if (toestel.has(id)) uit.put(id, "gecontroleerd");
+        for (String id : new String[]{"slot", "root", "ca", "proxy", "vpn", "dns", "adb", "versleuteld", "bootloader",
+                "wifi", "ontwikkelaar", "automatischeTijd", "schermtijd", "scanMeldingen", "achtergrondscan"})
+            if (toestel.has(id)) uit.put(id, "nvt".equals(toestel.optString(id)) ? "nvt" : "gecontroleerd");
         if (toestel.has("adbWifi")) uit.put("adbwifi", "gecontroleerd");
         if (toestel.has("playProtect")) uit.put("playprotect", "gecontroleerd");
         if (toestel.has("onbekendeBronnen")) uit.put("onbekend", "gecontroleerd");
@@ -331,8 +333,11 @@ final class Beveiliging {
             if (a.optBoolean("a11y")) uit.add(bev("a11y", pkg, buiten ? HOOG : MIDDEN, pkg, naam).put("buiten", buiten));
             if (a.optBoolean("meldingen")) uit.add(bev("meldingen", pkg, buiten ? HOOG : MIDDEN, pkg, naam).put("buiten", buiten));
             if (a.optBoolean("toets")) uit.add(bev("toetsenbord", pkg, buiten ? MIDDEN : LAAG, pkg, naam).put("buiten", buiten));
-            // 4. van buiten de winkel
-            if (buiten && !bijzonder(a)) uit.add(bev("buiten", pkg, gev >= 2 ? MIDDEN : LAAG, pkg, naam).put("gevoelig", gev));
+            // Achtergrondlocatie van een los geïnstalleerde app, ook als hij herkenbaar in de app-lijst staat.
+            boolean locatieOpAchtergrond = buiten && a.optBoolean("aan", true) && heeft(a.optJSONArray("rechten"), "locatieAltijd");
+            if (locatieOpAchtergrond) uit.add(bev("achtergrondlocatie", pkg, MIDDEN, pkg, naam));
+            // De installatiebron staat dan al in de toelichting van de locatiebevinding.
+            if (buiten && !bijzonder(a) && !locatieOpAchtergrond) uit.add(bev("buiten", pkg, gev >= 2 ? MIDDEN : LAAG, pkg, naam).put("gevoelig", gev));
         }
         JSONObject t = stand == null ? null : stand.optJSONObject("toestel");
         if (t != null) {
@@ -354,6 +359,16 @@ final class Beveiliging {
             if ("open".equals(t.optString("bootloader"))) uit.add(bev("bootloader", "", MIDDEN, "", ""));
             if (t.optInt("playProtect", 1) == 0) uit.add(bev("playprotect", "", MIDDEN, "", ""));
             if (t.optBoolean("onbekendeBronnen")) uit.add(bev("onbekend", "", MIDDEN, "", ""));
+            String wifi = t.optString("wifi");
+            if ("open".equals(wifi) || "wep".equals(wifi)) uit.add(bev("wifi", wifi, MIDDEN, "", "").put("wifi", wifi));
+            if (t.optBoolean("ontwikkelaar") && !t.optBoolean("adb") && !t.optBoolean("adbWifi"))
+                uit.add(bev("ontwikkelaar", "", LAAG, "", ""));
+            if (t.has("automatischeTijd") && !t.optBoolean("automatischeTijd")) uit.add(bev("automatischeTijd", "", LAAG, "", ""));
+            if (t.optLong("schermtijd") > 5 * 60_000L) uit.add(bev("schermtijd", "", LAAG, "", ""));
+            String meldingen = t.optString("scanMeldingen");
+            if ("stil".equals(meldingen) || "app".equals(meldingen) || "kanaal".equals(meldingen))
+                uit.add(bev("scanMeldingen", meldingen, MIDDEN, "", "").put("reden", meldingen));
+            if ("beperkt".equals(t.optString("achtergrondscan"))) uit.add(bev("achtergrondscan", "", MIDDEN, "", ""));
             int oud = patchDagen(t.optString("patch"), nu);
             if (oud > 180) uit.add(bev("patch", "", oud > 730 ? HOOG : MIDDEN, "", "").put("dagen", oud).put("datum", t.optString("patch")));
         }
@@ -452,6 +467,13 @@ final class Beveiliging {
             case "playprotect": return Taal.t(c, "Play Protect lijkt uit te staan");
             case "onbekend": return Taal.t(c, "Apps van onbekende bronnen installeren staat aan");
             case "patch": return Taal.t(c, "De beveiligingsupdate is oud");
+            case "wifi": return Taal.t(c, "Je wifi-verbinding gebruikt zwakke of geen beveiliging");
+            case "ontwikkelaar": return Taal.t(c, "Opties voor ontwikkelaars staan aan");
+            case "automatischeTijd": return Taal.t(c, "Datum en tijd worden handmatig ingesteld");
+            case "schermtijd": return Taal.t(c, "Het scherm blijft bij inactiviteit langer dan vijf minuten aan");
+            case "scanMeldingen": return Taal.t(c, "Android of Tools houdt meldingen van de bewaking tegen");
+            case "achtergrondscan": return Taal.t(c, "Android beperkt de bewaking op de achtergrond");
+            case "achtergrondlocatie": return Taal.t(c, "{naam} heeft toegang tot je locatie op de achtergrond", "naam", naam);
             default: return Taal.t(c, "Bevinding");
         }
     }

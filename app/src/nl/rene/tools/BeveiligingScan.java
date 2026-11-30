@@ -106,6 +106,7 @@ final class BeveiligingScan {
                 if (gevonden != null && id.equals(gevonden.optString("id"))) { b = gevonden; break; }
             }
             if (aan && (b == null || !b.optString("versie").equals(versie) || (!v.has(id) && v.length() >= Beveiliging.MAX_VERTROUWD))) return false;
+            if (aan && "wifi".equals(b.optString("soort")) && !"dag".equals(actie)) return false;
             tijdelijk.remove(id);
             if (aan) {
                 long nu = System.currentTimeMillis();
@@ -207,6 +208,11 @@ final class BeveiligingScan {
             {"locatieAltijd", "android.permission.ACCESS_BACKGROUND_LOCATION"},
             {"sms", "android.permission.READ_SMS"}, {"sms", "android.permission.RECEIVE_SMS"},
             {"oproepen", "android.permission.READ_CALL_LOG"}, {"contacten", "android.permission.READ_CONTACTS"}};
+    // Extra zicht op gegeven toegang, zonder oudere scanvergelijkingen of vertrouwenskeuzes te veranderen.
+    private static final String[][] EXTRA_RECHTEN = {
+            {"agenda", "android.permission.READ_CALENDAR"}, {"foto", "android.permission.READ_MEDIA_IMAGES"},
+            {"video", "android.permission.READ_MEDIA_VIDEO"}, {"gekozenMedia", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"},
+            {"audioBestanden", "android.permission.READ_MEDIA_AUDIO"}, {"gedeeldeBestanden", "android.permission.READ_EXTERNAL_STORAGE"}};
     /** Bijzondere toegang die een app kan vragen; of hij hem kreeg, laat Android een andere app niet zien. */
     private static final String[][] VRAAGT = {
             {"overlay", "android.permission.SYSTEM_ALERT_WINDOW"}, {"installeren", "android.permission.REQUEST_INSTALL_PACKAGES"},
@@ -257,6 +263,66 @@ final class BeveiligingScan {
         try { String s = Settings.Global.getString(cr, naam); return s == null ? "" : s; } catch (Throwable t) { return ""; }
     }
 
+    private static void globaleSchakelaar(JSONObject toestel, ContentResolver cr, String veld, String naam) throws Exception {
+        String waarde = global(cr, naam);
+        if ("0".equals(waarde) || "1".equals(waarde)) toestel.put(veld, "1".equals(waarde));
+    }
+
+    /** Alleen het beveiligingstype van de zichtbare verbinding. Geen naam, BSSID of andere netwerkgegevens. */
+    @SuppressWarnings("deprecation")
+    private static void wifi(Context c, JSONObject t, ConnectivityManager cm) throws Exception {
+        if (cm == null) return;
+        android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        if (wm != null && !wm.isWifiEnabled()) { t.put("wifi", "nvt"); return; }
+        boolean zichtbaar = false, alleBekend = true;
+        for (Network netwerk : cm.getAllNetworks()) {
+            NetworkCapabilities nc = cm.getNetworkCapabilities(netwerk);
+            if (nc == null) { alleBekend = false; continue; }
+            if (!nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                    || !nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
+            zichtbaar = true;
+            if (Build.VERSION.SDK_INT < 31) { alleBekend = false; continue; }
+            android.net.TransportInfo info = nc.getTransportInfo();
+            if (!(info instanceof android.net.wifi.WifiInfo)) { alleBekend = false; continue; }
+            int soort = ((android.net.wifi.WifiInfo) info).getCurrentSecurityType();
+            if (soort == android.net.wifi.WifiInfo.SECURITY_TYPE_OPEN || soort == android.net.wifi.WifiInfo.SECURITY_TYPE_WEP) {
+                t.put("wifi", soort == android.net.wifi.WifiInfo.SECURITY_TYPE_WEP ? "wep" : "open");
+                return;
+            }
+            if (soort == android.net.wifi.WifiInfo.SECURITY_TYPE_UNKNOWN) alleBekend = false;
+        }
+        if (alleBekend) t.put("wifi", zichtbaar ? "beveiligd" : "nvt");
+    }
+
+    private static void bewaking(Context c, JSONObject t) throws Exception {
+        JSONArray bronnen = Signalen.bronnen(c);
+        JSONObject bron = null;
+        for (int i = 0; i < bronnen.length(); i++) {
+            JSONObject b = bronnen.optJSONObject(i);
+            if (b != null && "beveiliging".equals(b.optString("soort")) && b.optBoolean("aan", true)) { bron = b; break; }
+        }
+        if (bron == null) {
+            t.put("scanMeldingen", "nvt").put("achtergrondscan", "nvt");
+            return;
+        }
+        if ("inbox".equals(bron.optString("melden"))) t.put("scanMeldingen", "nvt");
+        else if (NotifCenter.muted(c)) t.put("scanMeldingen", "stil");
+        else {
+            android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+            if (nm != null) {
+                if (!NotifCenter.permissionOk(c) || !nm.areNotificationsEnabled()) t.put("scanMeldingen", "app");
+                else if (Build.VERSION.SDK_INT >= 26) {
+                    android.app.NotificationChannel kanaal = nm.getNotificationChannel(Signalen.CHANNEL);
+                    if (kanaal != null) t.put("scanMeldingen", kanaal.getImportance() == android.app.NotificationManager.IMPORTANCE_NONE ? "kanaal" : "aan");
+                } else t.put("scanMeldingen", "aan");
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+            if (am != null) t.put("achtergrondscan", am.isBackgroundRestricted() ? "beperkt" : "toegestaan");
+        }
+    }
+
     private static String prop(String naam) {
         if (Build.VERSION.SDK_INT < 26) return ""; // zonder tijdslimiet niet wachten op een ander proces
         Process p = null;
@@ -304,16 +370,17 @@ final class BeveiligingScan {
             }
             // Een app onder een andere naam herkennen. Bij systeemapps: ook de ondertekening controleren als de pakketnaam al past.
             if (!systeem || relevantSysteem) o.put("certs", certs(pm, pkg));
-            JSONArray rechten = new JSONArray(), vraagt = new JSONArray();
+            JSONArray rechten = new JSONArray(), extra = new JSONArray(), vraagt = new JSONArray();
             Set<String> al = new HashSet<>();
             String[] rp = pi.requestedPermissions;
             int[] rf = pi.requestedPermissionsFlags;
             for (int i = 0; rp != null && i < rp.length; i++) {
                 boolean kreeg = rf != null && i < rf.length && (rf[i] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0;
                 for (String[] r : RECHTEN) if (kreeg && r[1].equals(rp[i]) && al.add(r[0])) rechten.put(r[0]);
+                for (String[] r : EXTRA_RECHTEN) if (kreeg && r[1].equals(rp[i])) extra.put(r[0]);
                 for (String[] r : VRAAGT) if (r[1].equals(rp[i]) && al.add(r[0])) vraagt.put(r[0]);
             }
-            o.put("rechten", rechten).put("vraagt", vraagt);
+            o.put("rechten", rechten).put("extraRechten", extra).put("vraagt", vraagt);
             if (a11y.contains(pkg)) o.put("a11y", true);
             if (luisteraars.contains(pkg)) o.put("meldingen", true);
             if (toetsen.contains(pkg)) o.put("toets", true);
@@ -333,9 +400,16 @@ final class BeveiligingScan {
         PackageManager pm = c.getPackageManager();
         t.put("patch", Build.VERSION.SDK_INT >= 23 && Build.VERSION.SECURITY_PATCH != null ? Build.VERSION.SECURITY_PATCH : "").put("sdk", Build.VERSION.SDK_INT).put("android", String.valueOf(Build.VERSION.RELEASE));
         try { KeyguardManager km = (KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE); if (km != null) t.put("slot", km.isDeviceSecure()); } catch (Throwable ignored) { }
-        String adb = global(cr, Settings.Global.ADB_ENABLED), adbWifi = global(cr, "adb_wifi_enabled");
-        if ("0".equals(adb) || "1".equals(adb)) t.put("adb", "1".equals(adb));
-        if ("0".equals(adbWifi) || "1".equals(adbWifi)) t.put("adbWifi", "1".equals(adbWifi));
+        globaleSchakelaar(t, cr, "adb", Settings.Global.ADB_ENABLED);
+        globaleSchakelaar(t, cr, "adbWifi", "adb_wifi_enabled");
+        globaleSchakelaar(t, cr, "ontwikkelaar", Settings.Global.DEVELOPMENT_SETTINGS_ENABLED);
+        globaleSchakelaar(t, cr, "automatischeTijd", Settings.Global.AUTO_TIME);
+        try {
+            int ms = Settings.System.getInt(cr, Settings.System.SCREEN_OFF_TIMEOUT, 0);
+            if (ms > 0) t.put("schermtijd", ms);
+        } catch (Throwable ignored) { }
+        try { bewaking(c, t); } catch (Throwable ignored) { }
+        try { wifi(c, t, c.getSystemService(ConnectivityManager.class)); } catch (Throwable ignored) { }
         // root: bestanden en apps die er alleen bij root-toegang zijn
         JSONArray root = new JSONArray();
         for (String f : ROOT_BESTANDEN) try { if (new File(f).exists()) root.put("su"); } catch (Throwable ignored) { }

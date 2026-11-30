@@ -1,0 +1,1 @@
+Automatisch opruimen houdt tijd over voor andere backupmappen als een cloudmap nog laadt en probeert onvolledige mappen later opnieuw.

@@ -165,6 +165,12 @@ public class BeveiligingBridge extends CpapBridge {
             case "playprotect": start(new Intent("com.google.android.gms.settings.VERIFY_APPS_SETTINGS").setPackage("com.google.android.gms"), beveiliging, zelf); break;
             case "privacy": start(Build.VERSION.SDK_INT >= 29 ? new Intent(Settings.ACTION_PRIVACY_SETTINGS) : beveiliging, beveiliging, zelf); break;
             case "installeren": start(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES), beveiliging, zelf); break;
+            case "wifi": start(new Intent(Settings.ACTION_WIFI_SETTINGS), new Intent(Settings.ACTION_WIRELESS_SETTINGS), zelf); break;
+            case "tijd": start(new Intent(Settings.ACTION_DATE_SETTINGS), new Intent(Settings.ACTION_SETTINGS), zelf); break;
+            case "scherm": start(new Intent(Settings.ACTION_DISPLAY_SETTINGS), new Intent(Settings.ACTION_SETTINGS), zelf); break;
+            case "scanmeldingen": start(NotifCenter.settingsIntent(ctx, ""), null, zelf); break;
+            case "scankanaal": start(NotifCenter.settingsIntent(ctx, Signalen.CHANNEL), NotifCenter.settingsIntent(ctx, ""), zelf); break;
+            case "achtergrond": start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.getPackageName(), null)), null, zelf); break;
             case "gebruik": start(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), null, zelf); break;
             case "bel21": start(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", "*#21#", null)), null, zelf); break;
             case "bel002": start(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", "##002#", null)), null, zelf); break;

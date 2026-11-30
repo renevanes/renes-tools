@@ -234,6 +234,33 @@ public final class BeveiligingTest {
                 "rapport bevat geen persoonsgegevens of afdrukken van apps");
     }
 
+    private static void extraControlesTests() throws Exception {
+        JSONObject toestel = new JSONObject().put("wifi", "open").put("ontwikkelaar", true).put("automatischeTijd", false)
+                .put("schermtijd", 600_000).put("scanMeldingen", "kanaal").put("achtergrondscan", "beperkt");
+        JSONArray apps = new JSONArray()
+                .put(app("voorbeeld.los", "Voorbeeld").put("installer", "com.android.packageinstaller").put("rechten", rechten("locatie", "locatieAltijd")))
+                .put(app("voorbeeld.winkel", "Winkelapp").put("rechten", rechten("locatie", "locatieAltijd")))
+                .put(app("voorbeeld.uit", "Uitgeschakeld").put("installer", "com.android.packageinstaller").put("aan", false).put("rechten", rechten("locatie", "locatieAltijd")));
+        JSONObject stand = new JSONObject().put("toestel", toestel).put("apps", apps);
+        JSONArray bev = Beveiliging.bevindingen(stand, null, "", null, NU);
+        for (String id : new String[]{"wifi:open", "ontwikkelaar", "automatischeTijd", "schermtijd", "scanMeldingen:kanaal", "achtergrondscan", "achtergrondlocatie:voorbeeld.los"}) {
+            JSONObject b = vind(bev, id);
+            check(b != null && !"Bevinding".equals(Beveiliging.titel(null, b)), "nieuwe controle werkt: " + id);
+        }
+        check(vind(bev, "buiten:voorbeeld.los") == null && vind(bev, "achtergrondlocatie:voorbeeld.winkel") == null
+                && vind(bev, "achtergrondlocatie:voorbeeld.uit") == null, "achtergrondlocatie alleen bij ingeschakelde apps van buiten een winkel");
+        JSONObject dekking = Beveiliging.controles(toestel, 3, true, bev, NU);
+        JSONObject rapport = BeveiligingRapport.maak(new JSONObject().put("t", NU).put("controles", dekking).put("bevindingen", bev));
+        check("bevinding".equals(rapport.getJSONObject("controles").optString("scanMeldingen"))
+                && rapport.getJSONObject("bevindingenPerSoort").has("achtergrondlocatie") && !rapport.toString().contains("voorbeeld.los"), "rapport neemt nieuwe categorieën zonder pakketten mee");
+        toestel.put("wifi", "nvt").put("scanMeldingen", "nvt").put("achtergrondscan", "nvt").put("schermtijd", 300_000).put("adb", true);
+        bev = Beveiliging.bevindingen(stand, null, "", null, NU);
+        dekking = Beveiliging.controles(toestel, 3, true, bev, NU);
+        for (String id : new String[]{"wifi", "scanMeldingen", "achtergrondscan"})
+            check("nvt".equals(dekking.optString(id)), id + " is niet van toepassing");
+        check(vind(bev, "schermtijd") == null && vind(bev, "ontwikkelaar") == null, "grens van schermtime-out en geen dubbele melding met USB-foutopsporing");
+    }
+
     public static void main(String[] args) throws Exception {
         lijstTests();
         bevindingTests();
@@ -241,6 +268,7 @@ public final class BeveiligingTest {
         verbruikTests();
         signalenTests();
         vervolgTests();
+        extraControlesTests();
         System.out.println("BeveiligingTest: in orde");
     }
 }
