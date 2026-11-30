@@ -47,7 +47,8 @@ public class BeveiligingBridge extends CpapBridge {
         if (!mag() || BeveiligingScan.BEZIG.get()) return false;
         new Thread(Doorwerken.door("beveiliging-scan", () -> {
             boolean ok = false;
-            try { BeveiligingScan.scan(ctx); ok = true; }
+            try { BeveiligingScan.scan(ctx, true); ok = true; }
+            catch (IllegalStateException bezig) { ok = true; } // er liep net al een scan (de bewaking): die uitkomst komt zo
             catch (Throwable t) { App.log(ctx, "VEILIG", "scan mislukt (" + t.getClass().getSimpleName() + ")"); }
             a.js("onBvScan", ok ? "{\"ok\":true}" : "{\"ok\":false}");
         }), "beveiliging-scan").start();

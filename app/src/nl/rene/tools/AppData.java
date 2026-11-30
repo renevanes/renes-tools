@@ -191,6 +191,7 @@ final class AppData {
         m.put("ai/index.json", "zoekindex: wordt opnieuw gemaakt");
         m.put("podcasts/downloads.json", "gedownloade afleveringen: die staan buiten de app en zijn na verwijderen weg");
         m.put("tracks/live.trk", "route die nu wordt opgenomen");
+        m.put("beveiliging/scan.json", "uitkomst van de scan van deze telefoon: op een andere telefoon opnieuw scannen");
         PATH_SKIP = Collections.unmodifiableMap(m);
     }
 

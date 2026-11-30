@@ -28,6 +28,8 @@ final class Beveiliging {
     static final long DAG = 86_400_000L;
     /** De lijst telt alleen als hij op de echte lijst lijkt (een kapotte of lege download vervangt de vorige niet). */
     static final int MIN_APPS = 40, MIN_PAKKETTEN = 150;
+    /** Een opgehaalde lijst moet ook minstens dit deel van de meegeleverde lijst hebben (een halve download telt niet). */
+    static final int MIN_PROCENT = 80;
     static final int MAX_LIJST = 4 * 1024 * 1024, MAX_REGEL = 300;
     /** Toegang die veel over iemand zegt; twee of meer bij een verborgen app of een app van buiten de winkel valt op. */
     static final List<String> GEVOELIG = Arrays.asList("mic", "camera", "locatie", "sms", "oproepen", "contacten");
@@ -35,7 +37,10 @@ final class Beveiliging {
     static final Set<String> WINKELS = new HashSet<>(Arrays.asList(
             "com.android.vending", "com.google.android.feedback", "com.oppo.market", "com.heytap.market", "com.oplus.market",
             "com.sec.android.app.samsungapps", "com.huawei.appmarket", "com.xiaomi.mipicks", "com.xiaomi.market",
-            "com.amazon.venezia", "org.fdroid.fdroid", "org.fdroid.basic", "com.aurora.store", "dev.imranr.obtainium"));
+            "com.amazon.venezia", "org.fdroid.fdroid", "org.fdroid.basic", "com.aurora.store", "dev.imranr.obtainium",
+            // installers van de fabrikant en van het overzetten van een oude telefoon: de app kwam oorspronkelijk uit een winkel
+            "com.google.android.setupwizard", "com.google.android.apps.restore", "com.facebook.system", "com.samsung.android.app.omcagent",
+            "com.sec.android.easyMover", "com.coloros.backuprestore", "com.oplus.backuprestore", "com.oneplus.backuprestore"));
 
     // ---------------------------------------------------------------- de lijst met bekende stalkerware
 
@@ -44,6 +49,8 @@ final class Beveiliging {
         final Map<String, String> pakketten = new HashMap<>(), certificaten = new HashMap<>();
         int apps;
         boolean bruikbaar() { return apps >= MIN_APPS && pakketten.size() >= MIN_PAKKETTEN; }
+        /** Bruikbaar, en niet veel kleiner dan de lijst die met de app meekwam. */
+        boolean bruikbaarNaast(Lijst mee) { return bruikbaar() && (mee == null || pakketten.size() * 100L >= mee.pakketten.size() * (long) MIN_PROCENT); }
     }
 
     private static String waarde(String s) {
@@ -169,7 +176,11 @@ final class Beveiliging {
             boolean buiten = buiten(a), icoon = a.optBoolean("icoon", true);
             int gev = gevoelig(a);
             // 2. geen pictogram en toch meekijken: zo verstopt stalkerware zich
-            if (!icoon && (bijzonder(a) || gev >= 2)) { uit.add(bev("verborgen", pkg, HOOG, pkg, naam).put("buiten", buiten)); continue; }
+            // (een app die Rene zelf uitschakelde heeft ook geen pictogram en doet niets: die telt hier niet)
+            if (!icoon && a.optBoolean("aan", true) && (bijzonder(a) || gev >= 2)) {
+                uit.add(bev("verborgen", pkg, buiten || bijzonder(a) ? HOOG : MIDDEN, pkg, naam).put("buiten", buiten));
+                continue;
+            }
             // 3. bijzondere toegang
             if (a.optBoolean("eigenaar")) uit.add(bev("eigenaar", pkg, HOOG, pkg, naam));
             else if (a.optBoolean("admin")) uit.add(bev("admin", pkg, buiten ? HOOG : MIDDEN, pkg, naam).put("buiten", buiten));
@@ -185,12 +196,16 @@ final class Beveiliging {
             JSONArray root = t.optJSONArray("root");
             if (root != null && root.length() > 0) uit.add(bev("root", "", HOOG, "", "").put("n", root.length()));
             JSONArray ca = t.optJSONArray("ca");
-            if (ca != null && ca.length() > 0) uit.add(bev("ca", "", HOOG, "", "").put("n", ca.length()).put("namen", ca));
-            if (!t.optString("proxy").isEmpty()) uit.add(bev("proxy", "", HOOG, "", "").put("adres", t.optString("proxy")));
+            // per certificaat een bevinding: "in orde" voor het ene certificaat geldt niet voor een volgend
+            for (int i = 0; ca != null && i < ca.length(); i++) {
+                JSONObject cert = ca.optJSONObject(i);
+                if (cert != null && !cert.optString("id").isEmpty()) uit.add(bev("ca", cert.optString("id"), HOOG, "", "").put("certnaam", cert.optString("naam")));
+            }
+            if (!t.optString("proxy").isEmpty()) uit.add(bev("proxy", t.optString("proxy"), HOOG, "", "").put("adres", t.optString("proxy")));
             if (t.optBoolean("adbWifi")) uit.add(bev("adbwifi", "", HOOG, "", ""));
             if (t.optBoolean("adb")) uit.add(bev("adb", "", MIDDEN, "", ""));
             if (t.optBoolean("vpn") && !t.optBoolean("vpnEigen")) uit.add(bev("vpn", "", MIDDEN, "", ""));
-            if (!t.optString("dns").isEmpty()) uit.add(bev("dns", "", LAAG, "", "").put("adres", t.optString("dns")));
+            if (!t.optString("dns").isEmpty()) uit.add(bev("dns", t.optString("dns"), LAAG, "", "").put("adres", t.optString("dns")));
             if (t.has("versleuteld") && !t.optBoolean("versleuteld")) uit.add(bev("versleuteld", "", HOOG, "", ""));
             if ("open".equals(t.optString("bootloader"))) uit.add(bev("bootloader", "", MIDDEN, "", ""));
             if (t.optInt("playProtect", 1) == 0) uit.add(bev("playprotect", "", MIDDEN, "", ""));
@@ -282,7 +297,7 @@ final class Beveiliging {
             case "buiten": return Taal.t(c, "{naam} komt niet uit een app-winkel", "naam", naam);
             case "slot": return Taal.t(c, "Je telefoon heeft geen schermvergrendeling");
             case "root": return Taal.t(c, "Er zijn sporen van root-toegang");
-            case "ca": return Taal.tn(c, b.optInt("n", 1), "Er is een eigen certificaat geïnstalleerd", "Er zijn {n} eigen certificaten geïnstalleerd");
+            case "ca": return Taal.t(c, "Er is een eigen certificaat geïnstalleerd");
             case "proxy": return Taal.t(c, "Je internetverkeer loopt via een proxy");
             case "adbwifi": return Taal.t(c, "Draadloze foutopsporing staat aan");
             case "adb": return Taal.t(c, "USB-foutopsporing staat aan");
@@ -295,6 +310,51 @@ final class Beveiliging {
             case "patch": return Taal.t(c, "De beveiligingsupdate is oud");
             default: return Taal.t(c, "Bevinding");
         }
+    }
+
+    /**
+     * Sinds wanneer elke bevinding er (onafgebroken) is: overgenomen van de vorige scan, anders nu. Verdwijnt een bevinding
+     * en komt hij later terug, dan is dat een nieuwe (en wordt hij opnieuw gemeld).
+     */
+    static void sinds(JSONArray bevindingen, JSONArray vorige, long nu) throws Exception {
+        Map<String, Long> was = new HashMap<>();
+        for (int i = 0; vorige != null && i < vorige.length(); i++) {
+            JSONObject b = vorige.optJSONObject(i);
+            if (b != null && b.optLong("sinds") > 0) was.put(b.optString("id"), b.optLong("sinds"));
+        }
+        for (int i = 0; bevindingen != null && i < bevindingen.length(); i++) {
+            JSONObject b = bevindingen.optJSONObject(i);
+            if (b == null) continue;
+            Long s = was.get(b.optString("id"));
+            b.put("sinds", s == null ? nu : s);
+        }
+    }
+
+    static final long VERGEET_NA = 30 * DAG;
+    static final int MAX_VERTROUWD = 500;
+
+    /**
+     * Wat Rene als in orde markeerde, bijhouden: een bevinding die {@link #VERGEET_NA} lang weg is, is niet meer "in orde"
+     * als hij daarna terugkomt (een app die weg was en opnieuw geplaatst wordt, hoort weer op te vallen).
+     * {@code keuzes}: {vertrouwd:{id: tijd}, afwezig:{id: sinds wanneer weg}}. Geeft waar als er iets veranderde.
+     */
+    static boolean ruimVertrouwd(JSONObject keuzes, JSONArray bevindingen, long nu) throws Exception {
+        JSONObject v = keuzes.optJSONObject("vertrouwd");
+        if (v == null || v.length() == 0) return false;
+        JSONObject weg = keuzes.optJSONObject("afwezig");
+        if (weg == null) weg = new JSONObject();
+        Set<String> er = new HashSet<>();
+        for (int i = 0; bevindingen != null && i < bevindingen.length(); i++) if (bevindingen.optJSONObject(i) != null) er.add(bevindingen.optJSONObject(i).optString("id"));
+        boolean anders = false;
+        List<String> ids = new ArrayList<>();
+        for (java.util.Iterator<String> k = v.keys(); k.hasNext(); ) ids.add(k.next());
+        for (String id : ids) {
+            if (er.contains(id)) { if (weg.has(id)) { weg.remove(id); anders = true; } }
+            else if (!weg.has(id)) { weg.put(id, nu); anders = true; }
+            else if (nu - weg.optLong(id) >= VERGEET_NA) { v.remove(id); weg.remove(id); anders = true; }
+        }
+        if (anders) keuzes.put("vertrouwd", v).put("afwezig", weg);
+        return anders;
     }
 
     /** Berichten voor Signalen: wat nog open staat en ernstig genoeg is om te melden (hoog en midden), zwaarste eerst. */

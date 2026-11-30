@@ -13,7 +13,7 @@
     <button class="big" id="bv-scan" type="button" onclick="bvScan()">Nu scannen</button>
     <p class="note" id="bv-bezig" role="status" hidden></p>
     <div class="card" id="bv-veranderd" hidden>
-      <h2 style="margin-top:0">Sinds de vorige scan</h2>
+      <h2 style="margin-top:0">Sinds je vorige eigen scan</h2>
       <p id="bv-erbij" class="bv-regel" translate="no" hidden></p>
       <p id="bv-weg" class="bv-regel" translate="no" hidden></p>
     </div>
@@ -61,7 +61,7 @@
 <section class="screen" id="s-veiligapps">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Apps en wat ze mogen</h1></div>
   <main>
-    <p class="hint">Alle apps die niet bij het systeem horen, met de toegang die veel over je zegt. Tik op een app om hem in de instellingen van Android te bekijken.</p>
+    <p class="hint">Alle apps die niet bij het systeem horen, met de toegang die veel over je zegt. Tik op een app om hem in de instellingen van Android te bekijken. Tools zelf staat er niet bij.</p>
     <div class="chips" id="bva-filter" role="radiogroup" aria-label="Welke apps">
       <button type="button" role="radio" data-f="toegang" onclick="bvaFilter('toegang')">Met toegang</button>
       <button type="button" role="radio" data-f="buiten" onclick="bvaFilter('buiten')">Niet uit een winkel</button>
@@ -92,7 +92,7 @@
     <p class="hint">Dit kan een app niet voor je zien. Het kost een paar minuten en je doet het zelf.</p>
     <div class="card">
       <h2 style="margin-top:0">Worden je oproepen doorgeschakeld?</h2>
-      <p>Met de code *#21# laat je provider zien of oproepen naar een ander nummer gaan. Tools zet de code klaar in de telefoon-app; bellen doe je zelf. Met ##002# zet je alle doorschakelingen uit, ook die naar je voicemail.</p>
+      <p>Met de code *#21# laat je provider zien of al je oproepen meteen naar een ander nummer gaan. Tools zet de code klaar in de telefoon-app; bellen doe je zelf. Met ##002# zet je alle doorschakelingen uit, ook die bij bezet of geen gehoor en die naar je voicemail.</p>
       <button class="big tonal" id="bvz-21" type="button" onclick="bvOpen('bel21')">Code *#21# klaarzetten</button>
       <button class="big ghost" id="bvz-002" type="button" onclick="bvOpen('bel002')">Code ##002# klaarzetten</button>
     </div>

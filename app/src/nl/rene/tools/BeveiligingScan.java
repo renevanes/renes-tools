@@ -85,11 +85,16 @@ final class BeveiligingScan {
             if (k == null) return false;
             JSONObject v = k.optJSONObject("vertrouwd");
             if (v == null) v = new JSONObject();
-            if (aan) v.put(id, System.currentTimeMillis()); else v.remove(id);
-            schrijf(c, "keuzes.json", k.put("vertrouwd", v));
-            // de bewaarde uitkomst meteen laten kloppen
+            // alleen een bevinding uit de laatste scan kan in orde zijn (terugdraaien kan altijd)
             JSONObject u = lees(c, "scan.json");
             JSONArray b = u == null ? null : u.optJSONArray("bevindingen");
+            boolean bestaat = false;
+            for (int i = 0; b != null && i < b.length(); i++) if (b.optJSONObject(i) != null && id.equals(b.optJSONObject(i).optString("id"))) bestaat = true;
+            if (aan && (!bestaat || v.length() >= Beveiliging.MAX_VERTROUWD)) return false;
+            if (aan) v.put(id, System.currentTimeMillis()); else v.remove(id);
+            if (k.optJSONObject("afwezig") != null) k.optJSONObject("afwezig").remove(id);
+            schrijf(c, "keuzes.json", k.put("vertrouwd", v));
+            // de bewaarde uitkomst meteen laten kloppen
             for (int i = 0; b != null && i < b.length(); i++) {
                 JSONObject x = b.optJSONObject(i);
                 if (x != null && id.equals(x.optString("id"))) { if (aan) x.put("vertrouwd", true); else x.remove("vertrouwd"); }
@@ -112,6 +117,11 @@ final class BeveiligingScan {
                 if (l.bruikbaar()) return l;
             } catch (Throwable ignored) { }
         }
+        return meegeleverd(c);
+    }
+
+    /** De lijst die met de app meekwam. */
+    static Beveiliging.Lijst meegeleverd(Context c) {
         try (InputStream in = c.getAssets().open(ASSET)) { return Beveiliging.leesLijst(tekst(in)); }
         catch (Throwable e) { return new Beveiliging.Lijst(); }
     }
@@ -121,7 +131,7 @@ final class BeveiligingScan {
         try {
             Beveiliging.Lijst l = lijst(c);
             File f = lijstBestand(c);
-            return new JSONObject().put("aantal", l.pakketten.size()).put("apps", l.apps).put("van", f.isFile() ? prefs(c).getLong("lijstT", 0) : 0)
+            return new JSONObject().put("aantal", l.apps).put("pakketten", l.pakketten.size()).put("van", f.isFile() ? prefs(c).getLong("lijstT", 0) : 0)
                     .put("vanzelf", prefs(c).getBoolean("lijstVanzelf", true)).put("bezig", LIJST_BEZIG.get());
         } catch (Exception e) { return new JSONObject(); }
     }
@@ -135,7 +145,7 @@ final class BeveiligingScan {
         try {
             Nieuws.Antwoord a = Nieuws.haal(LIJST_URL, System.currentTimeMillis() + 30_000);
             Beveiliging.Lijst l = Beveiliging.leesLijst(new String(a.data, StandardCharsets.UTF_8));
-            if (!l.bruikbaar()) { App.log(c, "VEILIG", "lijst: niet bruikbaar (" + l.apps + " apps)"); return Taal.T("De opgehaalde lijst is niet bruikbaar. De vorige blijft staan."); }
+            if (!l.bruikbaarNaast(meegeleverd(c))) { App.log(c, "VEILIG", "lijst: niet bruikbaar (" + l.apps + " apps)"); return Taal.T("De opgehaalde lijst is niet bruikbaar. De vorige blijft staan."); }
             File f = lijstBestand(c), tmp = new File(f.getPath() + ".tmp");
             f.getParentFile().mkdirs();
             try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) { o.write(a.data); }
@@ -156,7 +166,8 @@ final class BeveiligingScan {
         if (!PlayPolicy.allows(c, "veilig") || !p.getBoolean("lijstVanzelf", true) || nu - p.getLong("lijstPoging", 0) < LIJST_ELKE) return;
         if (!Updater.heeftNet(c) || Updater.betaaldNet(c)) return;
         p.edit().putLong("lijstPoging", nu).apply();
-        lijstBijwerken(c);
+        // mislukt: morgen opnieuw, niet pas over een week
+        if (!lijstBijwerken(c).isEmpty()) p.edit().putLong("lijstPoging", nu - LIJST_ELKE + Beveiliging.DAG).apply();
     }
 
     // ---------------------------------------------------------------- de stand verzamelen
@@ -218,9 +229,11 @@ final class BeveiligingScan {
     }
 
     private static String prop(String naam) {
+        if (Build.VERSION.SDK_INT < 26) return ""; // zonder tijdslimiet niet wachten op een ander proces
         Process p = null;
         try {
             p = new ProcessBuilder("getprop", naam).redirectErrorStream(true).start();
+            if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) return ""; // blijft het hangen: geen antwoord (finally stopt het)
             byte[] b = Facturen.lees(p.getInputStream(), 200);
             return new String(b, StandardCharsets.UTF_8).trim();
         } catch (Throwable t) { return ""; }
@@ -305,12 +318,14 @@ final class BeveiligingScan {
             for (java.util.Enumeration<String> e = ks.aliases(); e.hasMoreElements() && ca.length() < 20; ) {
                 String alias = e.nextElement();
                 if (alias == null || !alias.startsWith("user:")) continue;
-                String naam = "";
+                String naam = "", id = "";
                 try {
                     java.security.cert.Certificate cert = ks.getCertificate(alias);
                     if (cert instanceof java.security.cert.X509Certificate) naam = ((java.security.cert.X509Certificate) cert).getSubjectX500Principal().getName();
+                    if (cert != null) id = sha1(cert.getEncoded()).substring(0, 16);
                 } catch (Throwable ignored) { }
-                ca.put(NieuwsFeed.cut(naam.replaceAll("[\\p{Cntrl}\\p{Cf}]", " "), 160));
+                if (id.isEmpty()) id = sha1(alias.getBytes(StandardCharsets.UTF_8)).substring(0, 16);
+                ca.put(new JSONObject().put("id", id).put("naam", NieuwsFeed.cut(naam.replaceAll("[\\p{Cntrl}\\p{Cf}]", " "), 160)));
             }
         } catch (Throwable ignored) { }
         t.put("ca", ca);
@@ -373,27 +388,35 @@ final class BeveiligingScan {
     }
 
     /**
-     * Scannen en de uitkomst bewaren: {t, bevindingen, telling, ergste, apps, toestel, veranderd, lijst}. Zonder
-     * internet; de lijst is die van de laatste keer ophalen (of die met de app meekwam).
+     * Scannen en de uitkomst bewaren: {t, bevindingen, telling, ergste, apps, toestel, veranderd, bekend}. Zonder
+     * internet; de lijst is die van de laatste keer ophalen (of die met de app meekwam). {@code hand}: Rene scant zelf
+     * (vanuit het scherm). Alleen dan verschuift het ijkpunt voor "sinds je vorige eigen scan"; een scan op de
+     * achtergrond (Signalen) laat zien wat er sindsdien bij kwam of wegging, maar wist dat overzicht niet.
      */
-    static JSONObject scan(Context c) throws Exception {
+    static JSONObject scan(Context c, boolean hand) throws Exception {
         if (!BEZIG.compareAndSet(false, true)) throw new IllegalStateException("bezig");
         try {
             long nu = System.currentTimeMillis();
             JSONObject stand = stand(c);
             Beveiliging.Lijst lijst = lijst(c);
             JSONArray apps = stand.getJSONArray("apps");
-            JSONArray bev = Beveiliging.bevindingen(stand, lijst, c.getPackageName(), vertrouwd(c), nu);
-            for (int i = 0; i < bev.length(); i++) bev.getJSONObject(i).put("titel", Beveiliging.titel(c, bev.getJSONObject(i)));
             JSONObject uit;
             synchronized (BeveiligingScan.class) {
+                // binnen het slot: wat Rene intussen als in orde markeerde, telt meteen mee
+                JSONArray bev = Beveiliging.bevindingen(stand, lijst, c.getPackageName(), vertrouwd(c), nu);
+                JSONObject keuzes = lees(c, "keuzes.json");
+                if (keuzes != null && Beveiliging.ruimVertrouwd(keuzes, bev, nu)) {
+                    schrijf(c, "keuzes.json", keuzes);
+                    bev = Beveiliging.bevindingen(stand, lijst, c.getPackageName(), vertrouwd(c), nu);
+                }
+                for (int i = 0; i < bev.length(); i++) bev.getJSONObject(i).put("titel", Beveiliging.titel(c, bev.getJSONObject(i)));
                 JSONObject vorige = lees(c, "scan.json");
+                Beveiliging.sinds(bev, vorige == null ? null : vorige.optJSONArray("bevindingen"), nu);
                 JSONObject oud = vorige == null ? null : vorige.optJSONObject("bekend");
                 uit = new JSONObject().put("t", nu).put("bevindingen", bev).put("telling", Beveiliging.telling(bev)).put("ergste", Beveiliging.ergste(bev))
                         .put("apps", voorScherm(apps, c.getPackageName())).put("toestel", stand.getJSONObject("toestel"))
-                        .put("veranderd", Beveiliging.veranderd(oud, apps)).put("bekend", Beveiliging.bekendeApps(apps))
+                        .put("veranderd", Beveiliging.veranderd(oud, apps)).put("bekend", hand || oud == null ? Beveiliging.bekendeApps(apps) : oud)
                         .put("aantalApps", apps.length()).put("lijstAantal", lijst.pakketten.size());
-                if (vorige != null && vorige.optLong("t") > 0) uit.put("vorige", vorige.optLong("t"));
                 schrijf(c, "scan.json", uit);
             }
             JSONObject tel = uit.getJSONObject("telling");
@@ -418,6 +441,8 @@ final class BeveiligingScan {
         boolean mobiel = true;
         for (int soort : new int[]{ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE}) {
             android.app.usage.NetworkStats s = null;
+            // vóór Android 10 geeft mobiel zonder abonnee-id stil niets: zeg dan dat het ontbreekt
+            if (soort == ConnectivityManager.TYPE_MOBILE && Build.VERSION.SDK_INT < 29) { mobiel = false; continue; }
             try {
                 s = nsm.querySummary(soort, null, van, nu);
                 android.app.usage.NetworkStats.Bucket b = new android.app.usage.NetworkStats.Bucket();

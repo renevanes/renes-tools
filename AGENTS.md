@@ -1109,8 +1109,10 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   app, versleuteling, bootloader, Play Protect. Wat Android niet laat lezen, ontbreekt en geeft geen bevinding.
 - **Bevindingen** (`Beveiliging.bevindingen`, zuiver, `BeveiligingTest`): per bevinding `id` (`soort:pakket`), `soort`,
   `ernst` (hoog/midden/laag = Ernstig/Let op/Ter info). Tools zelf en apps van het systeem tellen niet mee (behalve voor de
-  lijst met bekende stalkerware); het scherm zegt dat. Rene kan een bevinding **in orde** markeren (`keuzes.json`): die telt
-  dan niet meer mee en wordt niet meer gemeld. De titel maakt Java (`Beveiliging.titel`), de uitleg en het advies staan in
+  lijst met bekende stalkerware); de uitleg en het scherm Apps zeggen dat. Rene kan een bevinding **in orde** markeren (`keuzes.json`): die telt
+  dan niet meer mee en wordt niet meer gemeld (per certificaat, proxy- of DNS-adres een eigen id, zodat "in orde" niet voor
+  een volgend geldt; is een bevinding `VERGEET_NA` weg, dan vervalt het: `ruimVertrouwd`). Elke bevinding heeft `sinds`
+  (overgenomen van de vorige scan): weg en later terug is een nieuwe, die opnieuw gemeld wordt. De titel maakt Java (`Beveiliging.titel`), de uitleg en het advies staan in
   de interface (`BV_SOORT`). Nieuwe soort = `bevindingen`, `titel`, `BV_SOORT` (met het scherm van Android), de testbrug,
   `en.json` en beide tests. **Eerlijk blijven:** een bevinding is een aanwijzing, geen bewijs, en een scan op de telefoon zelf
   kan niet aantonen dat die schoon is; die zin blijft zichtbaar op het scherm (niet in de ingeklapte uitleg).
@@ -1121,12 +1123,17 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   geheel, naar de cache. Een download die niet op de lijst lijkt (`bruikbaar`), vervangt de vorige niet.
 - **Bewaking** = de bron `beveiliging` van Signalen (`SignalenIntern.beveiliging`; `bvBewaking` maakt hem en zet hem aan
   of uit): Signalen scant op zijn eigen ritme (standaard elke 6 uur, zonder internet) en meldt wat open staat en Ernstig of
-  Let op is. Wat er de eerste keer al staat, komt zonder melding in de inbox.
+  Let op is. Wat er de eerste keer al staat, komt zonder melding in de inbox. **De melding zelf noemt nooit wat er
+  gevonden is** (`SignalenScan.meld`, tool `veilig`): hij staat op het vergrendelscherm en is te lezen door apps met
+  meldingstoegang, en wie meekijkt hoort niet te merken dat hij ontdekt is. Alleen een scan die Rene zelf start
+  (`scan(c, true)`, ook de eerste keer openen) verzet het ijkpunt van "Sinds je vorige eigen scan" (`bekend`). De twee
+  schakelaars staan bewust niet in het register van de assistent (`SET_EXCLUDE`).
 - **Dataverbruik per app** (`BeveiligingScan.verbruik`, `NetworkStatsManager`, met Toegang tot gebruik): hoeveel elke app
   verstuurde en ontving. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
   eigen VPN en is nog niet gebouwd (issue "Beveiligingscheck: vervolg").
-- **Opslag**: `beveiliging/` (`scan.json`: de laatste uitkomst met de lijst van apps; `keuzes.json`) gaat mee in "Alle
-  appgegevens", niet in de Android-backup; `scan.json` niet in de leesbare Toolgegevens. De opgehaalde lijst staat in de
+- **Opslag**: `beveiliging/keuzes.json` (wat in orde is) gaat mee in "Alle appgegevens"; `scan.json` (de laatste uitkomst
+  met de lijst van apps) nergens (`PATH_SKIP`: op een andere telefoon opnieuw scannen). Niets ervan in de Android-backup
+  of in de leesbare Toolgegevens. De opgehaalde lijst staat in de
   cache (wat de app vertrouwt, komt nooit uit een backup). Logsoort `VEILIG` alleen met aantallen en vaste woorden, nooit
   namen van apps. Namen van apps en certificaten zijn tekst van buiten: `esc`/`textContent`, `translate="no"`.
 - Tests: `tests/ui/beveiliging.test.js`; Java: `BeveiligingTest`.

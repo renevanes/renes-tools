@@ -43,6 +43,9 @@ public final class BeveiligingTest {
         check(l.bruikbaar() && l.apps == 46 && l.pakketten.size() == 182, "lijst gelezen: " + l.apps + " apps, " + l.pakketten.size() + " pakketten");
         check("TheTruthSpy".equals(l.pakketten.get("com.systemservice")) && "TheTruthSpy".equals(l.certificaten.get(CERT)), "pakket en certificaat horen bij de naam");
         check(!l.pakketten.containsKey("copy9.com") && !l.pakketten.containsKey("media-sync-a.copy9.com") && !l.pakketten.containsKey("Copy9"), "websites, servers en namen zijn geen pakketten");
+        Beveiliging.Lijst groter = new Beveiliging.Lijst();
+        for (int i = 0; i < 400; i++) groter.pakketten.put("a.b" + i, "x");
+        check(l.bruikbaarNaast(null) && l.bruikbaarNaast(l) && !l.bruikbaarNaast(groter), "een download die veel kleiner is dan de meegeleverde lijst telt niet");
         check(!Beveiliging.leesLijst("").bruikbaar() && !Beveiliging.leesLijst(null).bruikbaar() && !Beveiliging.leesLijst("<html>404</html>").bruikbaar(), "een lege of verkeerde download is niet bruikbaar");
         Beveiliging.Lijst raar = Beveiliging.leesLijst("- name: \"Met aanhaling\" # opmerking\n  packages:\n  - 'com.met.aanhaling'\n  - geen pakket\n  - ../../etc/passwd\n  - <script>\n  certificates:\n  - abc\n  - " + CERT.toLowerCase() + "\r\n");
         check(raar.pakketten.size() == 1 && "Met aanhaling".equals(raar.pakketten.get("com.met.aanhaling")) && raar.certificaten.containsKey(CERT), "aanhalingstekens weg, onzin overgeslagen, certificaat in hoofdletters");
@@ -69,6 +72,9 @@ public final class BeveiligingTest {
         apps.put(app("com.fabrikant.hulp", "Hulp van de fabrikant").put("systeem", true).put("a11y", true).put("admin", true));
         apps.put(app("nl.rene.tools", "Tools").put("installer", "").put("a11y", true).put("admin", true).put("meldingen", true));
         apps.put(app("com.verstopt", "Verstopt").put("installer", "").put("icoon", false).put("rechten", rechten("sms", "locatie")));
+        apps.put(app("com.winkel.verstopt", "Uit de winkel, verstopt").put("icoon", false).put("rechten", rechten("mic", "locatie")));
+        apps.put(app("com.uitgezet", "Uitgeschakeld").put("installer", "").put("icoon", false).put("aan", false).put("rechten", rechten("mic", "locatie")));
+        apps.put(app("com.overgezet", "Overgezet van de oude telefoon").put("installer", "com.coloros.backuprestore").put("rechten", rechten("mic", "camera")));
         apps.put(app("com.onderdeel", "Onderdeel").put("icoon", false).put("rechten", rechten("locatie")));
         apps.put(app("com.wachtwoorden", "Wachtwoorden").put("a11y", true));
         apps.put(app("com.los.a11y", "Los geïnstalleerd").put("installer", "com.google.android.packageinstaller").put("a11y", true));
@@ -81,7 +87,7 @@ public final class BeveiligingTest {
         apps.put(app("org.fdroid.app", "Uit F-Droid").put("installer", "org.fdroid.fdroid").put("rechten", rechten("mic", "camera")));
         apps.put(app("com.gewoon", "Gewoon").put("rechten", rechten("mic", "camera", "locatie", "contacten")));
         JSONObject toestel = new JSONObject().put("patch", "2025-01-05").put("slot", false).put("adb", true).put("adbWifi", true)
-                .put("root", new JSONArray().put("su")).put("ca", new JSONArray().put("CN=Proxy")).put("proxy", "10.0.0.1:8080").put("vpn", true).put("vpnEigen", false)
+                .put("root", new JSONArray().put("su")).put("ca", new JSONArray().put(new JSONObject().put("id", "AAAA000011112222").put("naam", "CN=Proxy")).put(new JSONObject().put("id", "BBBB000011112222").put("naam", "CN=Tweede"))).put("proxy", "10.0.0.1:8080").put("vpn", true).put("vpnEigen", false)
                 .put("dns", "dns.voorbeeld.nl").put("versleuteld", false).put("bootloader", "open").put("playProtect", 0).put("onbekendeBronnen", true);
         JSONObject stand = new JSONObject().put("apps", apps).put("toestel", toestel);
         JSONArray b = Beveiliging.bevindingen(stand, l, "nl.rene.tools", null, NU);
@@ -92,14 +98,15 @@ public final class BeveiligingTest {
         check(c != null && c.optBoolean("zeker") && "TheTruthSpy".equals(c.optString("bekend")), "bekende stalkerware onder een andere naam, herkend aan het certificaat");
         for (int i = 0; i < b.length(); i++) check(!b.getJSONObject(i).optString("pkg").equals("nl.rene.tools") && !b.getJSONObject(i).optString("pkg").equals("com.fabrikant.hulp"), "Tools zelf en apps van het systeem tellen niet mee");
         check("hoog".equals(vind(b, "verborgen:com.verstopt").optString("ernst")) && vind(b, "verborgen:com.onderdeel") == null, "verborgen telt alleen met toegang om mee te kijken");
+        check("midden".equals(vind(b, "verborgen:com.winkel.verstopt").optString("ernst")) && vind(b, "verborgen:com.uitgezet") == null, "verborgen uit een winkel met alleen toestemmingen: let op; zelf uitgeschakeld telt niet");
         check("midden".equals(vind(b, "a11y:com.wachtwoorden").optString("ernst")) && "hoog".equals(vind(b, "a11y:com.los.a11y").optString("ernst")), "toegankelijkheid: uit de winkel let op, los geïnstalleerd ernstig");
         check("midden".equals(vind(b, "meldingen:com.horloge").optString("ernst")) && "hoog".equals(vind(b, "eigenaar:com.werk").optString("ernst")) && vind(b, "admin:com.werk") == null
                 && "midden".equals(vind(b, "admin:com.vind").optString("ernst")) && "laag".equals(vind(b, "toetsenbord:com.toetsen").optString("ernst")), "meldingen, beheerder, apparaatbeheer en toetsenbord");
         check("laag".equals(vind(b, "buiten:nl.eigen.app").optString("ernst")) && "midden".equals(vind(b, "buiten:nl.eigen.veel").optString("ernst"))
-                && vind(b, "buiten:org.fdroid.app") == null && vind(b, "buiten:com.gewoon") == null && vind(b, "buiten:com.los.a11y") == null, "niet uit een winkel: ter info, met veel toegang let op; een winkel telt niet");
-        for (String id : new String[]{"slot", "root", "ca", "proxy", "adbwifi", "versleuteld"}) check("hoog".equals(vind(b, id).optString("ernst")), id + " is ernstig");
+                && vind(b, "buiten:org.fdroid.app") == null && vind(b, "buiten:com.overgezet") == null && vind(b, "buiten:com.uitgezet") != null && vind(b, "buiten:com.gewoon") == null && vind(b, "buiten:com.los.a11y") == null, "niet uit een winkel: ter info, met veel toegang let op; een winkel telt niet");
+        for (String id : new String[]{"slot", "root", "ca:AAAA000011112222", "ca:BBBB000011112222", "proxy:10.0.0.1:8080", "adbwifi", "versleuteld"}) check("hoog".equals(vind(b, id).optString("ernst")), id + " is ernstig");
         for (String id : new String[]{"adb", "vpn", "bootloader", "playprotect", "onbekend", "patch"}) check("midden".equals(vind(b, id).optString("ernst")), id + " is let op");
-        check("laag".equals(vind(b, "dns").optString("ernst")) && vind(b, "patch").optInt("dagen") > 600, "eigen DNS ter info; de patch is oud");
+        check("laag".equals(vind(b, "dns:dns.voorbeeld.nl").optString("ernst")) && "CN=Tweede".equals(vind(b, "ca:BBBB000011112222").optString("certnaam")) && vind(b, "patch").optInt("dagen") > 600, "eigen DNS ter info; de patch is oud");
         // zwaarste eerst
         int vorige = 3;
         for (int i = 0; i < b.length(); i++) { int r = Beveiliging.rang(b.getJSONObject(i).optString("ernst")); check(r <= vorige, "zwaarste eerst"); vorige = r; }
@@ -122,7 +129,27 @@ public final class BeveiligingTest {
         check(Beveiliging.patchDagen("2026-11-01", NU) >= 28 && Beveiliging.patchDagen("2026-11-01", NU) <= 31 && Beveiliging.patchDagen("", NU) == -1 && Beveiliging.patchDagen("onzin", NU) == -1 && Beveiliging.patchDagen("2030-01-01", NU) == 0, "leeftijd van de beveiligingsupdate");
         // elke soort heeft een titel, ook zonder context
         for (int i = 0; i < b.length(); i++) { String t = Beveiliging.titel(null, b.getJSONObject(i)); check(!t.isEmpty() && !"Bevinding".equals(t) && !t.contains("{"), "titel voor " + b.getJSONObject(i).optString("soort") + ": " + t); }
-        check(Beveiliging.titel(null, new JSONObject().put("soort", "ca").put("n", 3)).contains("3"), "meervoud in de titel");
+        // "in orde" voor het ene certificaat geldt niet voor het volgende
+        JSONArray b3 = Beveiliging.bevindingen(stand, l, "nl.rene.tools", new JSONObject().put("ca:AAAA000011112222", 1), NU);
+        check(vind(b3, "ca:AAAA000011112222").optBoolean("vertrouwd") && !vind(b3, "ca:BBBB000011112222").optBoolean("vertrouwd"), "in orde geldt per certificaat");
+        // sinds: overgenomen van de vorige scan; weg en terug is een nieuwe
+        Beveiliging.sinds(b, null, NU);
+        check(vind(b, "adb").optLong("sinds") == NU, "nieuw: sinds nu");
+        JSONArray later = Beveiliging.bevindingen(stand, l, "nl.rene.tools", null, NU + 5000);
+        Beveiliging.sinds(later, b, NU + 5000);
+        check(vind(later, "adb").optLong("sinds") == NU, "er nog steeds: sinds blijft");
+        JSONArray zonder = new JSONArray();
+        for (int i = 0; i < b.length(); i++) if (!"adb".equals(b.getJSONObject(i).optString("id"))) zonder.put(b.getJSONObject(i));
+        JSONArray terug = Beveiliging.bevindingen(stand, l, "nl.rene.tools", null, NU + 9000);
+        Beveiliging.sinds(terug, zonder, NU + 9000);
+        check(vind(terug, "adb").optLong("sinds") == NU + 9000 && vind(terug, "slot").optLong("sinds") == NU, "weg en terug: een nieuwe bevinding, de rest blijft");
+        // in orde vergeten als de bevinding lang weg is
+        JSONObject keuzes = new JSONObject().put("vertrouwd", new JSONObject().put("adb", 1).put("slot", 1));
+        check(Beveiliging.ruimVertrouwd(keuzes, zonder, NU) && keuzes.getJSONObject("vertrouwd").has("adb") && keuzes.getJSONObject("afwezig").optLong("adb") == NU && !keuzes.getJSONObject("afwezig").has("slot"), "weg: onthouden sinds wanneer");
+        check(!Beveiliging.ruimVertrouwd(keuzes, zonder, NU + Beveiliging.DAG) && keuzes.getJSONObject("vertrouwd").has("adb"), "kort weg: blijft in orde");
+        check(Beveiliging.ruimVertrouwd(keuzes, b, NU + 2 * Beveiliging.DAG) && !keuzes.getJSONObject("afwezig").has("adb") && keuzes.getJSONObject("vertrouwd").has("adb"), "weer terug binnen de tijd: blijft in orde");
+        Beveiliging.ruimVertrouwd(keuzes, zonder, NU + 3 * Beveiliging.DAG);
+        check(Beveiliging.ruimVertrouwd(keuzes, zonder, NU + 3 * Beveiliging.DAG + Beveiliging.VERGEET_NA) && !keuzes.getJSONObject("vertrouwd").has("adb") && keuzes.getJSONObject("vertrouwd").has("slot"), "lang weg: niet meer in orde");
     }
 
     private static void veranderdTests() throws Exception {
@@ -153,8 +180,8 @@ public final class BeveiligingTest {
         JSONObject bron = Signalen.normaal(new JSONObject().put("soort", "beveiliging").put("melden", "direct").put("belangrijk", true));
         check("beveiliging".equals(bron.optString("soort")) && "Beveiligingscheck".equals(bron.optString("naam")) && bron.optInt("elke") == 6 && !bron.optBoolean("wifi") && bron.optBoolean("belangrijk"), "de bron wordt bewaard zoals bedoeld: " + bron);
         JSONArray bev = new JSONArray()
-                .put(new JSONObject().put("id", "stalkerware:x.y").put("soort", "stalkerware").put("ernst", "hoog").put("naam", "X"))
-                .put(new JSONObject().put("id", "adb").put("soort", "adb").put("ernst", "midden"))
+                .put(new JSONObject().put("id", "stalkerware:x.y").put("soort", "stalkerware").put("ernst", "hoog").put("naam", "X").put("sinds", NU))
+                .put(new JSONObject().put("id", "adb").put("soort", "adb").put("ernst", "midden").put("sinds", NU))
                 .put(new JSONObject().put("id", "buiten:a.b").put("soort", "buiten").put("ernst", "laag").put("naam", "A"))
                 .put(new JSONObject().put("id", "ca").put("soort", "ca").put("ernst", "hoog").put("vertrouwd", true));
         List<JSONObject> items = SignalenIntern.beveiliging(null, bev, bron.put("id", "s12345678"), NU);
@@ -162,6 +189,9 @@ public final class BeveiligingTest {
                 && items.get(0).optLong("gevonden") > items.get(1).optLong("gevonden"), "alleen ernstig en let op, niet wat in orde is; zwaarste bovenaan");
         List<JSONObject> weer = SignalenIntern.beveiliging(null, bev, bron, NU + 1000);
         check(items.get(0).optString("id").equals(weer.get(0).optString("id")) && !items.get(0).optString("id").equals(items.get(1).optString("id")), "dezelfde bevinding is hetzelfde bericht");
+        bev.getJSONObject(1).put("sinds", NU + 5000); // uit geweest en weer aan
+        List<JSONObject> terug = SignalenIntern.beveiliging(null, bev, bron, NU + 6000);
+        check(!terug.get(1).optString("id").equals(items.get(1).optString("id")) && terug.get(0).optString("id").equals(items.get(0).optString("id")), "een bevinding die weg was en terugkomt, is een nieuw bericht");
         check(SignalenIntern.beveiliging(null, null, bron, NU).isEmpty(), "zonder bevindingen geen berichten");
     }
 

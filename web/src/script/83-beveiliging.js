@@ -33,8 +33,11 @@ function bvRender(){
   $('#bv-oud').hidden = !oud;
   $('#bv-scan').hidden = oud; kaart.hidden = oud;
   const bezig = $('#bv-bezig');
-  if (st.bezig) { bezig.hidden = false; uiWachtTekst(bezig, t('Bezig met scannen…')); } else { bezig.hidden = true; bezig.textContent = ''; }
+  if (st.bezig) { bezig.hidden = false; uiWachtTekst(bezig, t('Bezig met scannen…')); } else { bezig.hidden = true; uiWachtTekst(bezig, ''); }
   $('#bv-scan').disabled = !!st.bezig;
+  // loopt er een scan die niet hier gestart is (de bewaking), dan komt er geen antwoord: zelf even opnieuw kijken
+  clearTimeout(bv.kijk);
+  if (st.bezig) bv.kijk = setTimeout(() => { if (current === 'veilig') { bvLaad(); bvRender(); } }, 2500);
   kaart.classList.remove('hoog', 'midden', 'goed');
   if (st.onleesbaar) { stand.textContent = t('De uitkomst van de vorige scan is niet leesbaar. Scan opnieuw.'); $('#bv-wanneer').textContent = ''; }
   else if (!u.t) { stand.textContent = t('Je hebt nog niet gescand.'); $('#bv-wanneer').textContent = t('Een scan duurt een paar tellen en gebruikt geen internet.'); }
@@ -70,6 +73,7 @@ function bvScan(){
   bv.staat = bv.staat || {}; bv.staat.bezig = true; bvRender();
 }
 function onBvScan(r){
+  clearTimeout(bv.kijk);
   bvLaad();
   if (current === 'veilig') bvRender(); else if (current === 'veiligapps') bvaRender();
   if (!r || !r.ok) toast(t('De scan is mislukt. Probeer het opnieuw.'));
@@ -80,7 +84,7 @@ function bvItemOpen(id){ if (!bvVind(id)) return; bv.item = id; show('veiligitem
 // Per soort: uitleg, wat je kunt doen, en welk scherm van Android erbij hoort ('' = geen).
 const BV_SOORT = {
   stalkerware: [b => (b.zeker ? t('De ondertekening van deze app komt overeen met een app op de openbare lijst van bekende stalkerware ({bekend}). Dat is vrijwel zeker die app.', { bekend: b.bekend })
-      : t('De naam van deze app komt overeen met een app op de openbare lijst van bekende stalkerware ({bekend}). Alleen de naam komt overeen; dat kan toeval zijn.', { bekend: b.bekend }))
+      : t('De technische naam van deze app komt overeen met een app op de openbare lijst van bekende stalkerware ({bekend}). Alleen die naam komt overeen; dat kan toeval zijn.', { bekend: b.bekend }))
       + ' ' + t('Zulke apps sturen berichten, locatie of gesprekken door naar iemand anders.'),
     () => t('Voel je je onveilig, haal hem dan niet meteen weg: degene die hem plaatste kan dat merken. Bel Veilig Thuis (0800-2000) of bij direct gevaar 112, liefst vanaf een andere telefoon. Wil je hem weg, open de app dan in de instellingen en kies Verwijderen. Verander daarna je wachtwoorden vanaf een ander apparaat.'), 'app'],
   verborgen: [() => t('Deze app heeft geen pictogram tussen je apps, maar wel toegang waarmee hij kan meekijken. Zo verstopt stalkerware zich. Het kan ook een onderdeel van een andere app zijn, bijvoorbeeld van je horloge of auto.'),
@@ -140,16 +144,18 @@ function bvWinkel(a){
   const i = a.installer || '';
   return i === 'com.android.vending' ? t('Google Play') : !i ? t('onbekend (los geïnstalleerd)') : /packageinstaller/.test(i) ? t('los geïnstalleerd uit een bestand') : i;
 }
+// alleen de soorten hierboven (de uitkomst kan uit een oudere of nieuwere app komen)
+function bvSoort(b){ return b && Object.prototype.hasOwnProperty.call(BV_SOORT, b.soort) ? BV_SOORT[b.soort] : [() => '', () => t('Scan opnieuw; lees daarna de uitleg bij deze bevinding.'), '']; }
 function bviRender(){
   const b = bvVind(bv.item);
   if (!b) { goBack(); return; }
-  const s = BV_SOORT[b.soort] || [() => '', () => '', ''], a = b.pkg ? bvApp(b.pkg) : null;
+  const s = bvSoort(b), a = b.pkg ? bvApp(b.pkg) : null;
   const ernst = $('#bvi-ernst'); ernst.textContent = b.vertrouwd ? t('In orde gemarkeerd') : bvErnstNaam(b.ernst); ernst.className = b.vertrouwd ? 'bv-ernst goed' : b.ernst === 'hoog' ? 'bv-ernst hoog' : 'bv-ernst';
   $('#bvi-titel').textContent = b.titel || '';
   $('#bvi-uitleg').textContent = s[0](b);
   $('#bvi-advies').textContent = s[1](b);
-  const extra = $('#bvi-extra'), namen = b.soort === 'ca' ? (b.namen || []).filter(Boolean) : [];
-  extra.hidden = !namen.length; extra.textContent = namen.join('\n');
+  const extra = $('#bvi-extra'), cert = b.soort === 'ca' ? b.certnaam || '' : '';
+  extra.hidden = !cert; extra.textContent = cert;
   $('#bvi-app').hidden = !a;
   if (a) {
     const rij = (k, v) => '<dt>' + esc(k) + '</dt><dd translate="no">' + esc(v) + '</dd>', toeg = bvToegang(a), vraagt = (a.vraagt || []).filter(x => BV_VRAAGT[x]).map(x => BV_VRAAGT[x]());
@@ -164,7 +170,7 @@ function bviRender(){
   const ok = $('#bvi-ok'); ok.textContent = b.vertrouwd ? t('Toch weer meetellen') : t('Dit is in orde');
   $('#bvi-ok-hint').hidden = !!b.vertrouwd;
 }
-function bviActie(){ const b = bvVind(bv.item), s = b && BV_SOORT[b.soort]; if (s && s[2]) bvOpen(s[2], b.pkg); }
+function bviActie(){ const b = bvVind(bv.item), s = b && bvSoort(b); if (s && s[2]) bvOpen(s[2], b.pkg); }
 function bviApp(){ const b = bvVind(bv.item); if (b && b.pkg) bvOpen('app', b.pkg); }
 function bviVertrouw(){
   const b = bvVind(bv.item);
@@ -209,6 +215,7 @@ function onBvVerbruik(r){
   bv.net = r || {};
   if (current !== 'veilignet') return;
   const stand = $('#bvn-stand'), apps = bv.net.apps || [];
+  uiWachtTekst(stand, ''); // klaar met wachten
   $('#bvn-toegang').hidden = bv.net.toegang !== false;
   if (bv.net.fout) { stand.textContent = t('Het dataverbruik kon niet gelezen worden.'); return; }
   if (bv.net.toegang === false) { stand.textContent = ''; return; }
@@ -231,7 +238,7 @@ function bvsRender(){
   $('#bvs-signalen').hidden = !aan || (typeof soloOk === 'function' && !soloOk('signalen'));
   const lijst = $('#bvs-lijst');
   if (l.bezig) uiWachtTekst(lijst, t('Bezig met ophalen…'));
-  else lijst.textContent = t('{n} bekende apps op de lijst.', { n: l.aantal || 0 }) + ' ' + (l.van ? t('Opgehaald op {wanneer}.', { wanneer: fmtDate(l.van, 'lang') }) : t('Dit is de lijst die met de app meekwam.'));
+  else { uiWachtTekst(lijst, ''); lijst.textContent = t('{n} bekende apps op de lijst.', { n: l.aantal || 0 }) + ' ' + (l.van ? t('Opgehaald op {wanneer}.', { wanneer: fmtDate(l.van, 'lang') }) : t('Dit is de lijst die met de app meekwam.')); }
   const vz = $('#bvs-vanzelf'); vz.setAttribute('aria-checked', l.vanzelf === false ? 'false' : 'true'); vz.classList.toggle('on', l.vanzelf !== false);
   $('#bvs-bijwerken').disabled = !!l.bezig;
   const inorde = bvBevindingen().filter(b => b.vertrouwd);

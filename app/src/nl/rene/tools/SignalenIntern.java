@@ -192,7 +192,7 @@ final class SignalenIntern {
         List<JSONObject> uit = new ArrayList<>();
         for (JSONObject b : Beveiliging.teMelden(bevindingen)) {
             boolean hoog = Beveiliging.HOOG.equals(b.optString("ernst"));
-            uit.add(item(bron, b.optString("id"), Beveiliging.titel(c, b), hoog ? Taal.t(c, "Ernstig. Open de Beveiligingscheck voor uitleg en wat je kunt doen.")
+            uit.add(item(bron, b.optString("id") + "|" + b.optLong("sinds"), Beveiliging.titel(c, b), hoog ? Taal.t(c, "Ernstig. Open de Beveiligingscheck voor uitleg en wat je kunt doen.")
                     : Taal.t(c, "Let op. Open de Beveiligingscheck voor uitleg en wat je kunt doen."), nu - uit.size()).put("open", "veilig"));
         }
         return uit;
@@ -234,7 +234,7 @@ final class SignalenIntern {
                 catch (GithubStatus.Fout e) { throw new Signalen.Fout(e.getMessage()); }
             case "beveiliging":
                 if (!PlayPolicy.allows(c, "veilig")) return new ArrayList<>();
-                try { return beveiliging(c, BeveiligingScan.scan(c).optJSONArray("bevindingen"), bron, nu); }
+                try { return beveiliging(c, BeveiligingScan.scan(c, false).optJSONArray("bevindingen"), bron, nu); }
                 catch (IllegalStateException bezig) { throw new Signalen.Fout(Taal.T("De Beveiligingscheck is al bezig.")); }
             default:
                 return new ArrayList<>();
