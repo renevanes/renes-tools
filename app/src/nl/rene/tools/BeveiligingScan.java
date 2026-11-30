@@ -106,6 +106,7 @@ final class BeveiligingScan {
                 if (gevonden != null && id.equals(gevonden.optString("id"))) { b = gevonden; break; }
             }
             if (aan && (b == null || !b.optString("versie").equals(versie) || (!v.has(id) && v.length() >= Beveiliging.MAX_VERTROUWD))) return false;
+            if (aan && "wifi".equals(b.optString("soort")) && !"dag".equals(actie)) return false;
             tijdelijk.remove(id);
             if (aan) {
                 long nu = System.currentTimeMillis();
@@ -206,9 +207,11 @@ final class BeveiligingScan {
             {"locatie", "android.permission.ACCESS_FINE_LOCATION"}, {"locatie", "android.permission.ACCESS_COARSE_LOCATION"},
             {"locatieAltijd", "android.permission.ACCESS_BACKGROUND_LOCATION"},
             {"sms", "android.permission.READ_SMS"}, {"sms", "android.permission.RECEIVE_SMS"},
-            {"oproepen", "android.permission.READ_CALL_LOG"}, {"contacten", "android.permission.READ_CONTACTS"},
-            {"agenda", "android.permission.READ_CALENDAR"}, {"fotoVideo", "android.permission.READ_MEDIA_IMAGES"},
-            {"fotoVideo", "android.permission.READ_MEDIA_VIDEO"}, {"gekozenMedia", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"},
+            {"oproepen", "android.permission.READ_CALL_LOG"}, {"contacten", "android.permission.READ_CONTACTS"}};
+    // Extra zicht op gegeven toegang, zonder oudere scanvergelijkingen of vertrouwenskeuzes te veranderen.
+    private static final String[][] EXTRA_RECHTEN = {
+            {"agenda", "android.permission.READ_CALENDAR"}, {"foto", "android.permission.READ_MEDIA_IMAGES"},
+            {"video", "android.permission.READ_MEDIA_VIDEO"}, {"gekozenMedia", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"},
             {"audioBestanden", "android.permission.READ_MEDIA_AUDIO"}, {"gedeeldeBestanden", "android.permission.READ_EXTERNAL_STORAGE"}};
     /** Bijzondere toegang die een app kan vragen; of hij hem kreeg, laat Android een andere app niet zien. */
     private static final String[][] VRAAGT = {
@@ -275,7 +278,8 @@ final class BeveiligingScan {
         for (Network netwerk : cm.getAllNetworks()) {
             NetworkCapabilities nc = cm.getNetworkCapabilities(netwerk);
             if (nc == null) { alleBekend = false; continue; }
-            if (!nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
+            if (!nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                    || !nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
             zichtbaar = true;
             if (Build.VERSION.SDK_INT < 31) { alleBekend = false; continue; }
             android.net.TransportInfo info = nc.getTransportInfo();
@@ -366,16 +370,17 @@ final class BeveiligingScan {
             }
             // Een app onder een andere naam herkennen. Bij systeemapps: ook de ondertekening controleren als de pakketnaam al past.
             if (!systeem || relevantSysteem) o.put("certs", certs(pm, pkg));
-            JSONArray rechten = new JSONArray(), vraagt = new JSONArray();
+            JSONArray rechten = new JSONArray(), extra = new JSONArray(), vraagt = new JSONArray();
             Set<String> al = new HashSet<>();
             String[] rp = pi.requestedPermissions;
             int[] rf = pi.requestedPermissionsFlags;
             for (int i = 0; rp != null && i < rp.length; i++) {
                 boolean kreeg = rf != null && i < rf.length && (rf[i] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0;
                 for (String[] r : RECHTEN) if (kreeg && r[1].equals(rp[i]) && al.add(r[0])) rechten.put(r[0]);
+                for (String[] r : EXTRA_RECHTEN) if (kreeg && r[1].equals(rp[i])) extra.put(r[0]);
                 for (String[] r : VRAAGT) if (r[1].equals(rp[i]) && al.add(r[0])) vraagt.put(r[0]);
             }
-            o.put("rechten", rechten).put("vraagt", vraagt);
+            o.put("rechten", rechten).put("extraRechten", extra).put("vraagt", vraagt);
             if (a11y.contains(pkg)) o.put("a11y", true);
             if (luisteraars.contains(pkg)) o.put("meldingen", true);
             if (toetsen.contains(pkg)) o.put("toets", true);

@@ -360,7 +360,7 @@ final class Beveiliging {
             if (t.optInt("playProtect", 1) == 0) uit.add(bev("playprotect", "", MIDDEN, "", ""));
             if (t.optBoolean("onbekendeBronnen")) uit.add(bev("onbekend", "", MIDDEN, "", ""));
             String wifi = t.optString("wifi");
-            if ("open".equals(wifi) || "wep".equals(wifi)) uit.add(bev("wifi", "", MIDDEN, "", "").put("wifi", wifi));
+            if ("open".equals(wifi) || "wep".equals(wifi)) uit.add(bev("wifi", wifi, MIDDEN, "", "").put("wifi", wifi));
             if (t.optBoolean("ontwikkelaar") && !t.optBoolean("adb") && !t.optBoolean("adbWifi"))
                 uit.add(bev("ontwikkelaar", "", LAAG, "", ""));
             if (t.has("automatischeTijd") && !t.optBoolean("automatischeTijd")) uit.add(bev("automatischeTijd", "", LAAG, "", ""));

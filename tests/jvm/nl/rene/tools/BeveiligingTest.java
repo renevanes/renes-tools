@@ -243,7 +243,7 @@ public final class BeveiligingTest {
                 .put(app("voorbeeld.uit", "Uitgeschakeld").put("installer", "com.android.packageinstaller").put("aan", false).put("rechten", rechten("locatie", "locatieAltijd")));
         JSONObject stand = new JSONObject().put("toestel", toestel).put("apps", apps);
         JSONArray bev = Beveiliging.bevindingen(stand, null, "", null, NU);
-        for (String id : new String[]{"wifi", "ontwikkelaar", "automatischeTijd", "schermtijd", "scanMeldingen:kanaal", "achtergrondscan", "achtergrondlocatie:voorbeeld.los"}) {
+        for (String id : new String[]{"wifi:open", "ontwikkelaar", "automatischeTijd", "schermtijd", "scanMeldingen:kanaal", "achtergrondscan", "achtergrondlocatie:voorbeeld.los"}) {
             JSONObject b = vind(bev, id);
             check(b != null && !"Bevinding".equals(Beveiliging.titel(null, b)), "nieuwe controle werkt: " + id);
         }

@@ -188,7 +188,7 @@ const BV_SOORT = {
   patch: [b => t('De laatste beveiligingsupdate is van {datum}. Lekken die daarna bekend werden, zijn op deze telefoon niet gedicht.', { datum: fmtDate(b.datum, 'lang') }),
     () => t('Kijk of er een systeemupdate klaarstaat. Krijgt de telefoon geen updates meer, wees dan extra voorzichtig met wat je installeert.'), 'update'] };
 const BV_RECHT = { mic: () => t('Microfoon'), camera: () => t('Camera'), locatie: () => t('Locatie'), locatieAltijd: () => t('Locatie op de achtergrond'), sms: () => t('Sms'), oproepen: () => t('Belgeschiedenis'), contacten: () => t('Contacten'),
-  agenda: () => t('Agenda'), fotoVideo: () => t("Foto's en video's"), gekozenMedia: () => t("Geselecteerde foto's en video's"),
+  agenda: () => t('Agenda'), foto: () => t("Foto's"), video: () => t("Video's"), gekozenMedia: () => t("Geselecteerde foto's en video's"),
   audioBestanden: () => t('Audiobestanden'), gedeeldeBestanden: () => t('Gedeelde bestanden') };
 const BV_VRAAGT = { overlay: () => t('boven andere apps tonen'), installeren: () => t('apps installeren'), gebruik: () => t('gebruikstoegang'), bestanden: () => t('alle bestanden') };
 function bvToegang(a){
@@ -198,7 +198,7 @@ function bvToegang(a){
   if (a.a11y) uit.push(t('Toegankelijkheid'));
   if (a.meldingen) uit.push(t('Meldingen lezen'));
   if (a.toets) uit.push(t('Toetsenbord'));
-  (a.rechten || []).forEach(r => { if (BV_RECHT[r]) uit.push(BV_RECHT[r]()); });
+  (a.rechten || []).concat(a.extraRechten || []).forEach(r => { if (BV_RECHT[r]) uit.push(BV_RECHT[r]()); });
   return uit;
 }
 function bvWinkel(a){
@@ -229,8 +229,9 @@ function bviRender(){
   const actie = $('#bvi-actie'); actie.hidden = !s[2] || (b.soort === 'scanMeldingen' && b.reden === 'stil');
   actie.textContent = s[2] === 'app' ? t('App bekijken in de instellingen') : t('Open in de instellingen');
   $('#bvi-appknop').hidden = !a || s[2] === 'app';
-  const ok = $('#bvi-ok'); ok.textContent = b.vertrouwd ? t('Toch weer meetellen') : t('Dit is in orde');
-  $('#bvi-ok-hint').hidden = !!b.vertrouwd;
+  const alleenTijdelijk = b.soort === 'wifi' && !b.vertrouwd;
+  const ok = $('#bvi-ok'); ok.hidden = alleenTijdelijk; ok.textContent = b.vertrouwd ? t('Toch weer meetellen') : t('Dit is in orde');
+  $('#bvi-ok-hint').hidden = !!b.vertrouwd || alleenTijdelijk;
   $('#bvi-dag').hidden = !!b.vertrouwd || typeof Android.bvHerstelKeuzes !== 'function';
   $('#bvi-scan').disabled = !!bv.staat.bezig;
 }
