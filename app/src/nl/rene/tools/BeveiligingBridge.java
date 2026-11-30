@@ -27,7 +27,17 @@ public class BeveiligingBridge extends CpapBridge {
         if (!mag()) return "{}";
         try {
             JSONObject u = BeveiligingScan.uitkomst(ctx);
+            if (u != null) {
+                u.remove("appStand");
+                u.remove("bekend");
+                JSONArray bev = u.optJSONArray("bevindingen");
+                for (int i = 0; bev != null && i < bev.length(); i++) {
+                    JSONObject b = bev.getJSONObject(i);
+                    b.put("titel", Beveiliging.titel(ctx, b));
+                }
+            }
             JSONObject o = new JSONObject().put("onleesbaar", u == null).put("scan", u == null ? new JSONObject() : u)
+                    .put("keuzesOnleesbaar", BeveiligingScan.keuzesOnleesbaar(ctx)).put("rapport", BeveiligingRapport.staat(ctx))
                     .put("lijst", BeveiligingScan.lijstStand(ctx)).put("bezig", BeveiligingScan.BEZIG.get())
                     .put("gebruik", GebruikStore.usageAccess(ctx)).put("sdk", Build.VERSION.SDK_INT);
             JSONArray bronnen = Signalen.bronnen(ctx);
@@ -57,7 +67,40 @@ public class BeveiligingBridge extends CpapBridge {
 
     /** Een bevinding als in orde markeren ("1") of dat terugdraaien. */
     @JavascriptInterface public boolean bvVertrouw(String id, String aan) {
-        return mag() && BeveiligingScan.vertrouw(ctx, id, "1".equals(aan));
+        return mag() && BeveiligingScan.vertrouw(ctx, id, aan, "");
+    }
+
+    @JavascriptInterface public boolean bvVertrouwVersie(String id, String aan, String versie) {
+        return mag() && BeveiligingScan.vertrouw(ctx, id, aan, versie);
+    }
+
+    @JavascriptInterface public boolean bvHerstelKeuzes() {
+        return mag() && BeveiligingScan.herstelKeuzes(ctx);
+    }
+
+    /** Dezelfde gegevens als bij verzenden, zonder technische appgegevens. */
+    @JavascriptInterface public String bvRapport() {
+        if (!mag()) return "{}";
+        try {
+            JSONObject scan = BeveiligingScan.bewaardeScan(ctx), rapport = BeveiligingRapport.maak(scan);
+            String json = rapport.toString(2);
+            return new JSONObject().put("t", scan == null ? 0 : scan.optLong("t")).put("rapport", json)
+                    .put("bewijs", BeveiligingRapport.bewijs(json)).toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    @JavascriptInterface public boolean bvRapportAuto(boolean aan, String repo) {
+        try { return mag() && BeveiligingRapport.auto(ctx, aan, repo); }
+        catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface public void bvRapportStuur(long t, String repo, String bewijs) {
+        if (!mag()) return;
+        new Thread(Doorwerken.door("beveiliging-rapport", () -> {
+            String fout = Taal.T("Versturen lukte niet");
+            try { fout = BeveiligingRapport.verstuur(ctx, t, repo, bewijs, false); } catch (Throwable ignored) { }
+            a.js("onBvRapport", JSONObject.quote(Taal.tx(ctx, fout)));
+        }), "beveiliging-rapport").start();
     }
 
     /** De lijst met bekende stalkerware nu ophalen. Antwoord via onBvLijst({ok, fout}). */
@@ -80,7 +123,7 @@ public class BeveiligingBridge extends CpapBridge {
     @JavascriptInterface public void bvVerbruik(final int dagen) {
         if (!mag()) return;
         new Thread(App.veilig(() -> {
-            String r = "{\"fout\":true}";
+            String r = "{\"fout\":true,\"dagen\":" + dagen + "}";
             try { r = BeveiligingScan.verbruik(ctx, dagen).toString(); }
             catch (Throwable t) { App.log(ctx, "VEILIG", "verbruik mislukt (" + t.getClass().getSimpleName() + ")"); }
             a.js("onBvVerbruik", r);
@@ -121,6 +164,7 @@ public class BeveiligingBridge extends CpapBridge {
             case "update": start(new Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), zelf); break;
             case "playprotect": start(new Intent("com.google.android.gms.settings.VERIFY_APPS_SETTINGS").setPackage("com.google.android.gms"), beveiliging, zelf); break;
             case "privacy": start(Build.VERSION.SDK_INT >= 29 ? new Intent(Settings.ACTION_PRIVACY_SETTINGS) : beveiliging, beveiliging, zelf); break;
+            case "installeren": start(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES), beveiliging, zelf); break;
             case "gebruik": start(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), null, zelf); break;
             case "bel21": start(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", "*#21#", null)), null, zelf); break;
             case "bel002": start(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", "##002#", null)), null, zelf); break;

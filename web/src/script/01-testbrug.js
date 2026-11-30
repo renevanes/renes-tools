@@ -1099,7 +1099,7 @@ if (!window.Android) window.Android = (function(){
       const app = (pkg, naam, x) => Object.assign({ pkg, naam, systeem: false, installer: 'com.android.vending', icoon: true, aan: true, eerst: nu - 200 * dag, bij: nu - 20 * dag, rechten: [], vraagt: [], buiten: false }, x);
       const apps = [
         app('com.voorbeeld.chat', 'Chat', { rechten: ['mic', 'camera', 'contacten'] }),
-        app('com.systemservice', 'System Service', { installer: '', icoon: false, buiten: true, a11y: true, rechten: ['sms', 'locatie', 'mic'], eerst: nu - 9 * dag, bij: nu - 9 * dag }),
+        app('com.systemservice', 'System Service', { installer: '', icoon: false, buiten: false, a11y: true, rechten: ['sms', 'locatie', 'mic'], eerst: nu - 9 * dag, bij: nu - 9 * dag }),
         app('com.voorbeeld.wachtwoorden', 'Wachtwoorden', { a11y: true }),
         app('nl.voorbeeld.eigenapp', '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', { installer: 'com.google.android.packageinstaller', buiten: true, rechten: ['locatie'], vraagt: ['overlay'] }),
         app('com.voorbeeld.horloge', 'Horloge', { meldingen: true, rechten: ['contacten'] }),
@@ -1111,7 +1111,7 @@ if (!window.Android) window.Android = (function(){
         { id: 'meldingen:com.voorbeeld.horloge', soort: 'meldingen', ernst: 'midden', pkg: 'com.voorbeeld.horloge', naam: 'Horloge', buiten: false, titel: 'Horloge leest al je meldingen' },
         { id: 'adb', soort: 'adb', ernst: 'midden', pkg: '', naam: '', titel: 'USB-foutopsporing staat aan' },
         { id: 'buiten:nl.voorbeeld.eigenapp', soort: 'buiten', ernst: 'laag', pkg: 'nl.voorbeeld.eigenapp', naam: '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', gevoelig: 1, titel: '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b> komt niet uit een app-winkel' }];
-      this._bv = { nu, apps, bev, vertrouwd: {}, gescand: false, bezig: false, traag: 60, mislukt: false, calls: [], vanzelf: true, lijstVan: 0, lijstBezig: false, lijstFout: '', gebruik: true,
+      this._bv = { nu, apps, bev, vertrouwd: {}, gescand: false, bezig: false, traag: 60, rapportRepo: '', rapportAuto: false, rapportLaatste: 0, mislukt: false, calls: [], vanzelf: true, lijstVan: 0, lijstBezig: false, lijstFout: '', gebruik: true,
         veranderd: { erbij: [{ pkg: 'com.systemservice', naam: 'System Service' }], weg: [] },
         net: [{ pkg: 'com.systemservice', naam: 'System Service', systeem: false, tx: 734003200, rx: 1048576 }, { pkg: 'com.voorbeeld.chat', naam: 'Chat', systeem: false, tx: 52428800, rx: 209715200 },
           { pkg: 'nl.voorbeeld.eigenapp', naam: '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', systeem: false, tx: 1024, rx: 2048 }] };
@@ -1119,16 +1119,29 @@ if (!window.Android) window.Android = (function(){
     },
     _bvScanUit(){ const st = this._bvInit(), bev = st.bev.map(b => Object.assign({}, b, st.vertrouwd[b.id] ? { vertrouwd: true } : {})), open = bev.filter(b => !b.vertrouwd), n = e => open.filter(b => b.ernst === e).length;
       return { t: st.nu, bevindingen: bev, telling: { hoog: n('hoog'), midden: n('midden'), laag: n('laag'), vertrouwd: bev.length - open.length }, ergste: n('hoog') ? 'hoog' : n('midden') ? 'midden' : n('laag') ? 'laag' : '',
-        apps: st.apps, toestel: { patch: '2026-10-01', slot: true, adb: true }, veranderd: st.veranderd, aantalApps: 212, lijstAantal: 654 }; },
+        apps: st.apps, toestel: { patch: '2026-10-01', slot: true, adb: true }, veranderd: st.veranderd, aantalApps: 212, lijstAantal: 654, controles: st.controles || Object.fromEntries(Object.keys(BV_CONTROLES).map(k => [k, 'gecontroleerd'])) }; },
     bvStaat(){ const st = this._bvInit(), sn = this._snInit(), bron = sn.bronnen.find(b => b.soort === 'beveiliging');
-      return JSON.stringify(Object.assign({ onleesbaar: false, scan: st.gescand ? this._bvScanUit() : {}, lijst: { aantal: 149, pakketten: 654, van: st.lijstVan, vanzelf: st.vanzelf, bezig: st.lijstBezig }, bezig: st.bezig, gebruik: st.gebruik, sdk: 36 },
+      return JSON.stringify(Object.assign({ onleesbaar: !!st.onleesbaar, keuzesOnleesbaar: !!st.keuzesOnleesbaar, rapport: { repo: st.rapportRepo, kan: !!st.rapportRepo, auto: st.rapportAuto, laatsteScan: st.rapportLaatste, laatste: st.rapportLaatste }, scan: st.gescand && !st.onleesbaar ? this._bvScanUit() : {}, lijst: { aantal: 149, pakketten: 654, van: st.lijstVan, vanzelf: st.vanzelf, bezig: st.lijstBezig }, bezig: st.bezig, gebruik: st.gebruik, sdk: 36 },
         bron ? { bewaking: { id: bron.id, aan: bron.aan !== false, elke: bron.elke } } : {})); },
     bvScan(){ const st = this._bvInit();
       if (st.bezig) return false;
       st.bezig = true; st.calls.push(['scan']);
-      setTimeout(() => { st.bezig = false; if (!st.mislukt) { st.gescand = true; st.nu = Date.now(); } if (typeof window.onBvScan === 'function') window.onBvScan({ ok: !st.mislukt }); }, st.traag);
+      setTimeout(() => { st.bezig = false; if (!st.mislukt) { st.gescand = true; st.onleesbaar = false; st.nu = Date.now(); } if (typeof window.onBvScan === 'function') window.onBvScan({ ok: !st.mislukt }); }, st.traag);
       return true; },
-    bvVertrouw(id, aan){ const st = this._bvInit(); if (aan === '1' && !st.bev.some(b => b.id === id)) return false; if (aan === '1') st.vertrouwd[id] = Date.now(); else delete st.vertrouwd[id]; st.calls.push(['vertrouw', id, aan]); return true; },
+    bvVertrouw(id, aan){ return this.bvVertrouwVersie(id, aan, ''); },
+    bvVertrouwVersie(id, aan, versie){
+      const st = this._bvInit(), b = st.bev.find(x => x.id === id);
+      if (st.keuzesOnleesbaar || (aan !== '0' && (!b || (b.versie || '') !== versie))) return false;
+      if (aan !== '0') st.vertrouwd[id] = Date.now(); else delete st.vertrouwd[id];
+      st.calls.push(['vertrouw', id, aan]); return true;
+    },
+    bvHerstelKeuzes(){ const st = this._bvInit(); if (!st.keuzesOnleesbaar) return false; st.keuzesOnleesbaar = false; st.vertrouwd = {}; return true; },
+    bvRapport(){ const st = this._bvInit(); if (!st.gescand || st.onleesbaar) return '{}';
+      return JSON.stringify({ t: st.nu, rapport: JSON.stringify({ schema: 1, zichtbareApps: 212, telling: this._bvScanUit().telling }, null, 2) }); },
+    bvRapportAuto(aan, repo){ const st = this._bvInit(); if (aan && (!repo || repo !== st.rapportRepo)) return false; st.rapportAuto = aan; return true; },
+    bvRapportStuur(tijd, repo, bewijs){ const st = this._bvInit(); st.calls.push(['rapport', tijd, repo]);
+      setTimeout(() => { if (!repo || repo !== st.rapportRepo || tijd !== st.nu) { onBvRapport('Versturen lukte niet'); return; }
+        st.rapportLaatste = tijd; onBvRapport(''); }, st.traag); },
     bvLijstBijwerken(){ const st = this._bvInit();
       if (st.lijstBezig) return false;
       st.lijstBezig = true; st.calls.push(['lijst']);
@@ -1136,7 +1149,7 @@ if (!window.Android) window.Android = (function(){
       return true; },
     bvLijstVanzelf(aan){ this._bvInit().vanzelf = !!aan; },
     bvVerbruik(dagen){ const st = this._bvInit(); st.calls.push(['verbruik', dagen]);
-      setTimeout(() => { if (typeof window.onBvVerbruik === 'function') window.onBvVerbruik(st.gebruik ? { toegang: true, dagen, mobiel: true, apps: st.net } : { toegang: false }); }, 20); },
+      setTimeout(() => { if (typeof window.onBvVerbruik === 'function') window.onBvVerbruik(st.gebruik ? { toegang: true, dagen, mobiel: true, apps: st.net } : { toegang: false, dagen }); }, 20); },
     bvOpen(wat, pkg){ this._bvInit().calls.push(['open', wat, pkg || '']); },
     bvBewaking(aan){ const sn = this._snInit(), bron = sn.bronnen.find(b => b.soort === 'beveiliging');
       if (!bron && !aan) return JSON.stringify({ ok: true });

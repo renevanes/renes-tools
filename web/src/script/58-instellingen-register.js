@@ -575,8 +575,8 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
-  ['#bva-filter, #bvn-dagen', 'Beveiligingscheck: filter van de lijst met apps en de periode van het dataverbruik, geen instellingen'],
-  ['#bvs-bewaking, #bvs-vanzelf', 'Beveiligingscheck: de bewaking en het bijwerken van de lijst zet Rene zelf aan of uit, nooit de assistent (tekst van buiten mag de bewaking niet kunnen uitzetten)'],
+  ['#bva-filter, #bva-zoek, #bvn-dagen', 'Beveiligingscheck: filter van de lijst met apps en de periode van het dataverbruik, geen instellingen'],
+  ['#bvs-bewaking, #bvs-vanzelf, #bvr-auto', 'Beveiligingscheck: de bewaking en het bijwerken van de lijst zet Rene zelf aan of uit, nooit de assistent (tekst van buiten mag de bewaking niet kunnen uitzetten)'],
   ['#pk-reclame, #pk-intro, #pk-outro', 'Overslaan per podcast; dat kies je op het scherm Overslaan van die podcast (algemeen: podcast.reclame)'],
   ['#he-ov-list, #he-nacht-list, #he-ov-bk, #he-ov-bkdagen, #he-recentn', 'Regels, volgorde en keuzes van het overzicht en de onderdelen op het startscherm (één voor één aan te passen bij Startscherm aanpassen)'],
   ['#er-font, #er-line, #er-margin, #er-align, #er-theme, #er-mode, #er-filters, #er-sort, #er-tabs', 'Navigatie en leesweergave in de boeklezer, geen algemene appinstellingen'],
