@@ -1194,8 +1194,8 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   het oude gedrag per podcast (de nieuwste 3). Tests: `PodcastPeriodeTest`, `tests/ui/podcast-periode.test.js`.
 - Herkennen aan het geluid (uitgeschreven tekst, terugkerende jingles) is een mogelijke volgende stap; vraag Rene eerst.
 - **Indeling van Podcasts** (wens van Rene, 29-11-2026): vier tabbladen (`.pctabs.pc4`): Luisteren, Ontdekken, Downloads en
-  Slaaptimer. Luisteren begint met **Verder luisteren** als lijst (`pcContRow`: titel, podcast, hoe lang nog, wanneer het
-  laatst, voortgang en een afspeelknop; de laatste `PC_CONT_N`, de rest via Alle → `pcxOpen('cont')`), dan Mijn podcasts en
+  Slaaptimer. Luisteren begint met **Verder luisteren** als lijst (`pcContRow`: plaatje, titel, podcast, hoe lang nog, wanneer het
+  laatst en voortgang, bij meteen afspelen ook een afspeelknop; de laatste `PC_CONT_N`, de rest via Alle → `pcxOpen('cont')`), dan Mijn podcasts en
   Nieuwe afleveringen. Wat met de slaaptimer afliep staat op het eigen tabblad **Slaaptimer** (`#pc-p-slaap`: de kaart
   `#pc-slaap`, of een lege melding), met een teller op het tabblad; op Luisteren staat alleen een korte regel die ernaar
   wijst (`#pc-slaap-meld`, `slpStand`). Tests: `tests/ui/podcast-indeling.test.js`, `tests/ui/podcast-slaap.test.js`.
@@ -1233,8 +1233,9 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
   Instellingen van Podcasts `#ps-tik`, register `podcast.tik`): standaard opent een tik op de rij de grote speler met die
   aflevering **klaargezet** (`pcTik` → `plVoorbeeld`; `plVb`, alleen in de interface): titel, details en de hele
   beschrijving (`#pl-about` open), maar er speelt nog niets en wat er speelde speelt door. ▶ (`plVbSpeel`) speelt hem af
-  waar Rene was; spoelen, ⏮/⏭ en Hierna zijn er pas als hij speelt; ⋯ is `plVbMenu`; dicht = weg. Is het de aflevering
-  die al speelt, dan gewoon de speler. In de lijsten dan alleen plaatje en titel, zonder ▶ (`pcPlayIc`). Geldt voor
+  waar Rene was (lukt het niet, dan blijft hij klaarstaan); spoelen, ⏮/⏭, Stop en Hierna zijn er pas als hij speelt; ⋯ is
+  `plVbMenu`; dicht = weg. Slaaptimer, casten, volume en snelheid komen van wat er echt speelt (`plEcht`, `plVbModel`).
+  Is het de aflevering die al speelt, dan gewoon de speler. Op slot (Extra ontgrendelen) eerst het slotscherm, daarna klaarzetten. In de lijsten dan alleen plaatje en titel, zonder ▶ (`pcPlayIc`). Geldt voor
   Verder luisteren, Nieuwe afleveringen, de afleveringen van een podcast, Downloads, Hierna en Eerder afgespeeld
   (`plRijTik`); de kaart Verder luisteren bij een podcast (`pdResumePlay`) speelt altijd. Bij `spelen` speelt een tik
   meteen (met het rondje ▶ in de rij). Een nieuwe lijst met afleveringen doet mee via `pcTik`.
@@ -1260,7 +1261,7 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   wat niet via terug of vooruit kwam (`nav` in de opdracht PLAY). **Terugspoelen aan het begin** (hooguit `BEGIN_MS` ver,
   niet bij snel achter elkaar drukken: `RUST_MS`) gaat door in het einde van de vorige (`Player.naarEindeVorige`, PLAY met
   `at`; die beurt wordt er niets overgeslagen: `nietsOverslaan`); ook met de knop op een koptelefoon of de melding. In de
-  speler staat onder Hierna de lijst **Eerder afgespeeld** (`podEerder`, ook wat al beluisterd is; `plEerderPlay`).
+  speler staat onder Hierna de lijst **Eerder afgespeeld** (`podEerder`, ook wat al beluisterd is; `plEerderTik`).
 - **Starttijd**: bij elke start één logregel `start: bestand|stream, adres … ms, laden … ms, samen … ms` (soort PODCAST,
   alleen tijden), zodat in het foutlogboek te zien is waar starten op wacht. Het opgezochte adres van een aflevering
   blijft een week bruikbaar en staat in `cache/podcast-adres.json` (`PodcastUrl.KEEP_OK_MS`, `bewaarIn`; alleen gelukte

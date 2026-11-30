@@ -159,7 +159,6 @@ function pcContRow(r, i){
     '<button class="pcmore" onclick="pcContMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 function pcContAll(){ pcxOpen('cont'); }
-function pcContPlay(i){ const r = pcCont[i]; if (r) pcPlayEp(r.ep, r.pod, false); }
 function pcContTik(i){ const r = pcCont[i]; if (r) pcTik(r.ep, r.pod, () => pcPlayEp(r.ep, r.pod, false)); }
 function pcContMenu(i){
   const r = pcCont[i]; if (!r) return;
@@ -232,7 +231,6 @@ function pcxRender(){
 }
 /* De beschrijving zit niet in de lijst (die blijft klein); pas ophalen bij afspelen of als je erom vraagt */
 function pcNewDesc(r){ if (r.ep.desc == null) r.ep.desc = String(Android.podEpDesc(r.pod.id || '', r.ep.key) || ''); return r.ep.desc; }
-function pcNewPlay(i){ const r = pcNew[i]; if (r) { pcNewDesc(r); pcPlayEp(r.ep, r.pod, false); } }
 function pcNewTik(i){ const r = pcNew[i]; if (r) pcTik(r.ep, r.pod, () => { pcNewDesc(r); pcPlayEp(r.ep, r.pod, false); }); } // de aflevering zelf: de lijst kan intussen veranderen
 function pcNewMenu(i){
   const r = pcNew[i]; if (!r) return;
@@ -541,7 +539,6 @@ function pdResumePlay(){
 function pdResumeMenu(){ if (pdRes) pdEpMenuFor(pdRes); }
 function pdMore(){ pdShown += 50; pdRender(); }
 function pdTik(i){ const e = pdRows[i], pod = pdPod; if (e) pcTik(e, pod, () => pdSpeel(e, pod)); } // de aflevering zelf: de lijst kan intussen veranderen
-function pdPlay(i){ const e = pdRows[i]; if (e) pdSpeel(e, pdPod); }
 function pdSpeel(e, pod){
   if (pcSt.ep && pcSt.ep.key === e.key) { pcPlayPause(); return; } // de rij volgt via pcPoll
   pcPlayEp(e, pod, !!e.done); // al beluisterd: weer vanaf het begin

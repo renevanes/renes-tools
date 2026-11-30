@@ -54,8 +54,9 @@ function pcEpPlay(){
   setTimeout(pcEpKnop, 350);
 }
 
-/* Tikken op een aflevering (wens van Rene, 29-11-2026): 'lezen' (standaard: eerst titel en beschrijving lezen, afspelen
-   met de knop ernaast of op het leesscherm) of 'spelen' (meteen afspelen). Instelling podTik in store (gaat mee in de backup). */
+/* Tikken op een aflevering (wens van Rene, 29/30-11-2026): 'lezen' (standaard: de speler openen met de aflevering klaar,
+   met details en beschrijving, afspelen met ▶ daar; plVoorbeeld) of 'spelen' (meteen afspelen). Instelling podTik in store
+   (gaat mee in de backup). */
 function pcTikLees(){ return store.get('podTik', 'lezen') !== 'spelen'; }
 function pcTikZet(v){
   store.set('podTik', v === 'spelen' ? 'spelen' : 'lezen');

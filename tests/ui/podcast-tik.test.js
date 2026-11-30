@@ -43,6 +43,14 @@ const { chromium } = require('playwright');
     await pg.click('#pc-new .pcep:nth-child(' + (r1 + 1) + ') .pcepb'); await pg.waitForTimeout(250);
     ok(await pg.evaluate(k => plIsOpen && !!plVb && Android._pc.st.ep.key === k, speelt), 'wat speelde, speelt door; de andere staat klaar');
     ok(await pg.evaluate(() => $('.pl-queue').style.display === 'none'), 'klaargezet: Hierna (van wat speelt) verborgen');
+    ok(await pg.evaluate(() => getComputedStyle($('#pl-stop')).display === 'none'), 'klaargezet: geen Stop (die zou wat speelt stoppen)');
+    await pg.evaluate(() => { Android.podSleep(30); pcPoll(true); }); await pg.waitForFunction(() => pcSt.sleepAt > 0, null, { timeout: 5000 });
+    ok(await pg.evaluate(() => plModel().voorbeeld && plModel().sleepAt > 0), 'klaargezet: de slaaptimer van wat speelt blijft te zien');
+    await pg.evaluate(() => { Android.podSleep(0); pcPoll(true); });
+    // Afspelen lukt niet: de aflevering blijft klaarstaan
+    await pg.evaluate(() => plVoorbeeld({ key: 'kapot1', title: 'Zonder adres', url: 'ftp://x/a.mp3', dur: 60 }, { title: 'Test' })); await pg.waitForTimeout(150);
+    await pg.click('#pl-pp'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(k => !!plVb && plVb.ep.key === 'kapot1' && Android._pc.st.ep.key === k, speelt), 'afspelen lukt niet: blijft klaarstaan, wat speelde speelt door');
     await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
     ok(await pg.evaluate(k => !plVb && $('#plbar').style.display !== 'none' && plModel().key === k, speelt), 'dicht: de balk toont weer wat speelt');
     // De aflevering die al speelt aantikken: gewoon de speler

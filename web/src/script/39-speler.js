@@ -42,6 +42,10 @@ function plCastPoll(){
 }
 function plModel(){
   if (plVb && plIsOpen) return plVbModel(); // een klaargezette aflevering (nog niet afgespeeld)
+  return plEcht();
+}
+/* Wat er echt speelt (of klaarstaat in de app), los van een klaargezette aflevering */
+function plEcht(){
   const cs = plCast;
   if (cs.active) {
     const status = cs.status === 'connecting' ? 'connecting' : cs.status;
@@ -259,6 +263,7 @@ function plRender(){
   const snel = pcSpeedTxt(m.speed);
   plSetText($('#pl-speed-v'), snel); $('#pl-speed').setAttribute('aria-label', t('Afspeelsnelheid {snelheid}', { snelheid: snel }));
   $('#pl-golive').style.display = sh && !atLive ? '' : 'none';
+  $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
   // Slaaptimer: de stand staat onder het maantje (nog … min, of na deze aflevering); de tijd zelf in het venster
   const sl = $('#pl-sleep');
   const rest = m.sleepAt ? Math.max(0, Math.round((m.sleepAt - Date.now()) / 6e4)) : 0;
@@ -343,8 +348,8 @@ function plRenderQueue(m, force){
       '<p class="pl-empty">Tik op ☆ om zenders bij je favorieten te zetten; dan wissel je hier en met vegen op het logo snel tussen je zenders.</p>';
   }
 }
-/* Tikken op een rij in Hierna of Eerder afgespeeld: lezen (de speler gaat dicht, dan het leesscherm) of afspelen
-   (instelling podTik, 46e-podcast-lezen.js). Bij lezen staat er een eigen afspeelknop in de rij. */
+/* Tikken op een rij in Hierna of Eerder afgespeeld: die aflevering klaarzetten in de speler, of meteen afspelen
+   (instelling podTik, 46e-podcast-lezen.js). */
 let plAuto = null;
 function plRijTik(r, play){ if (typeof pcTikLees === 'function' && pcTikLees()) plVoorbeeld(r.ep, r.pod || {}); else play(); }
 function plQueueTik(i){ const r = plQueue[i]; if (r) plRijTik(r, () => { plQueue = rdJson(Android.podQueue(), []); if (plQueue.some(x => x && x.ep && x.ep.key === r.ep.key)) plQueuePlay(i, r.ep.key); else pcPlayEp(r.ep, r.pod || {}, false); }); }
@@ -358,23 +363,35 @@ function plAutoPlay(r){ r = r || plAuto; if (!r || !r.ep) return; pcPlayEp(r.ep,
 let plVb = null;
 function plVoorbeeld(ep, pod){
   if (!ep) return;
-  const nu = typeof pcSt !== 'undefined' && pcSt.ep && pcSt.ep.key === ep.key && pcSt.status !== 'stopped';
+  const echt = plEcht(), nu = !!(echt && echt.src === 'podcast' && echt.key === ep.key && echt.status !== 'stopped');
+  if (typeof tsVerborgen === 'function' && tsVerborgen('podcasts')) { // extra ontgrendelen: eerst Podcasts, dan pas klaarzetten
+    plVb = null;
+    if (tsTool(current) !== 'podcasts') show('podcasts');
+    if (tsWacht('podcasts')) ts.daarna = () => plVoorbeeld(ep, pod);
+    return;
+  }
   plVb = nu ? null : { ep: Object.assign({}, ep), pod: Object.assign({}, pod || {}), pos: ep.done ? 0 : Math.max(0, +ep.pos || 0) };
   plQueueSig = ''; plDescSig = null;
-  if (plIsOpen) { $('#pl-scroll').scrollTop = 0; plRender(); } else plOpen();
-  const ab = $('#pl-about'); if (ab && plVb && plIsOpen) ab.open = true; // de details en de beschrijving meteen te lezen
+  if (plIsOpen) { $('#pl-scroll').scrollTop = 0; plRender(); setTimeout(() => $('#pl-titleh').focus({ preventScroll: true }), 30); } // de rij die je aantikte is weg
+  else plOpen();
+  const ab = $('#pl-about');
+  if (ab && plVb && plIsOpen && !ab.open) { ab.open = true; plAboutDoorVb = true; } // de details en de beschrijving meteen te lezen
 }
+let plAboutDoorVb = false;
 function plVbModel(){
-  const e = plVb.ep, p = plVb.pod, dur = +e.pd || (+e.dur || 0) * 1000;
+  const e = plVb.ep, p = plVb.pod, dur = +e.pd || (+e.dur || 0) * 1000, echt = plEcht() || {};
+  // Slaaptimer, casten, volume en snelheid horen bij de speler zelf: die van wat er echt speelt
   return { src: 'podcast', status: 'paused', playing: false, voorbeeld: true, key: e.key, title: e.title || t('Aflevering'), sub: p.title || '',
     kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: dur > 0 ? Math.min(plVb.pos, dur) : plVb.pos,
-    dur, speed: (pcSt && pcSt.speed) || 1, desc: e.desc || '', pod: p, ep: e };
+    dur, speed: echt.speed || (pcSt && pcSt.speed) || 1, desc: e.desc || '', pod: p, ep: e,
+    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, cast: echt.cast, volume: echt.volume };
 }
 /* ▶ in de speler: nu echt afspelen, waar je was (of vanaf het begin) */
 function plVbSpeel(vanafBegin){
   const v = plVb; if (!v) return;
-  plVb = null; plQueueSig = ''; plDescSig = null;
   pcPlayEp(v.ep, v.pod, !!vanafBegin || !!v.ep.done);
+  if (!(pcSt.ep && pcSt.ep.key === v.ep.key)) return; // afspelen lukte niet (de melding staat er): klaar laten staan
+  plVb = null; plQueueSig = ''; plDescSig = null;
   plRender(); setTimeout(plTick, 400);
 }
 function plVbMenu(){
@@ -383,12 +400,12 @@ function plVbMenu(){
   if (+v.pos > 0) acts.push(['Vanaf het begin', () => plVbSpeel(true)]);
   acts.push(['Als volgende afspelen', () => { plAddToQueue(v.ep, v.pod, true); }], ['＋ Toevoegen aan Hierna', () => plAddToQueue(v.ep, v.pod, false)]);
   if (v.pod && v.pod.feed && plDoel(plModel(), 'bron')) acts.push(['Naar de podcast', () => { plClose(); pdOpen(v.pod); }]);
+  acts.push(['Beschrijving', () => plReadEp()], [t('Licht en donker'), () => setTimeout(thMenu, 0)]);
   openSheet(v.ep.title || t('Aflevering'), v.pod.title || '', acts);
 }
 /* Eerder afgespeeld (Java: podEerder) */
 let plEerder = [];
 const PL_EERDER_N = 8;
-function plEerderPlay(i){ const r = plEerder[i]; if (!r || !r.ep) return; pcPlayEp(r.ep, r.pod || {}); plQueueSig = ''; plRender(); setTimeout(plTick, 400); }
 function plQueuePlay(i, key){
   // Vanaf het leesscherm: op sleutel, want de lijst kan intussen veranderd zijn
   const r = key ? plQueue.find(x => x && x.ep && x.ep.key === key) : plQueue[i]; if (!r || !r.ep) return;
@@ -443,9 +460,9 @@ function plSkip(dir){
   if (m.src === 'podcast') pcSkip(dir < 0 ? -15 : 30); else rdShift(dir < 0 ? 'rew' : 'fwd');
   plRender();
 }
-function plSleep(){ const m = plModel(); if (m) sleepOpen(m.src === 'radio' ? 'radio' : 'pod'); }
+function plSleep(){ const m = plEcht() || plModel(); if (m) sleepOpen(m.src === 'radio' ? 'radio' : 'pod'); } // de timer van wat er echt speelt
 function plStop(){
-  const m = plModel(); if (!m) return;
+  const m = plModel(); if (!m || m.voorbeeld) return; // klaargezet: er is niets van deze aflevering te stoppen
   if (m.src === 'podcast') Android.podStop(); else Android.radioStop();
   plClose(); setTimeout(plTick, 300);
   setTimeout(() => { const h = document.querySelector('.screen.on h1'); if (h) h.focus({ preventScroll: true }); }, 350); // de balk is dan weg
@@ -567,6 +584,7 @@ function plOpen(){
   const m = plVb ? plVbModel() : plModel(); if (!m) return;
   const tool = m.src === 'podcast' ? 'podcasts' : 'radio';
   if (typeof tsVerborgen === 'function' && tsVerborgen(tool)) { // extra ontgrendelen: eerst de tool, dan de speler
+    plVb = null; // niets klaargezet laten hangen terwijl de speler dicht is
     if (tsTool(current) !== tool) show(tool);
     if (tsWacht(tool)) ts.daarna = plOpen;
     return;
@@ -585,6 +603,7 @@ function plOpen(){
 function plClose(){
   if (!plIsOpen) return;
   plIsOpen = false; plVb = null; plQueueSig = ''; plDescSig = null;
+  if (plAboutDoorVb) { plAboutDoorVb = false; const ab = $('#pl-about'); if (ab) ab.open = false; } // alleen voor het klaarzetten opengeklapt
   const p = $('#player');
   p.classList.remove('on'); p.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('pl-open');

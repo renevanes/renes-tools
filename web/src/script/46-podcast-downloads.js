@@ -82,7 +82,6 @@ function pcRenderDl(){
       '<button class="pcmore" onclick="pcDlMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title || t('aflevering')) }) + '">⋯</button></div>';
   }).join('');
 }
-function pcDlPlay(i){ const d = pcDl[i]; if (d) pcPlayEp(d.ep, d.pod, false); }
 function pcDlTik(i){ const d = pcDl[i]; if (d) pcTik(d.ep, d.pod, () => pcPlayEp(d.ep, d.pod, false)); }
 function pcDlMenu(i){
   const d = pcDl[i]; if (!d) return;
