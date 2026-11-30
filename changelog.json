@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.289",
+    "date": "2026-11-30",
+    "changes": [
+      "Podcasts en radio: in het menu ⋯ van de speler kun je Doorspelen als er gebeld wordt aanzetten; de telefoon gaat over terwijl het geluid doorspeelt, neem je op dan pauzeert hij (tot je stopt of pauzeert)"
+    ]
+  },
+  {
     "version": "1.288",
     "date": "2026-11-30",
     "changes": [
