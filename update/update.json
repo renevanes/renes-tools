@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.289",
-  "versionCode": 290,
-  "nativeLevel": 246,
+  "versionName": "1.290",
+  "versionCode": 291,
+  "nativeLevel": 247,
   "web": "index.html",
-  "webSha256": "6365f55670a1f3f071274bfeab9943095177666cda4fc73aa0ce1f4b5629f694",
+  "webSha256": "bcf8eb5b03ef6bebe3c25d4017f575479b4677d7d882221501fd7b4d1fee174f",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "7230aed6fe654aa0efbae27cc0f5b5f2b0ae81353fe812a29133b8a150f76fca",
+  "apkSha256": "c4cc2ac55baa3149f98db96ec59f7f45f03346c78f9b3c489bda9e8da88b372f",
   "changelog": [
+    {
+      "version": "1.290",
+      "date": "2026-11-30",
+      "changes": [
+        "Nieuw: Beveiligingscheck. Scant je telefoon op bekende stalkerware, apps die kunnen meekijken (ook zonder pictogram), apps van buiten de winkel en onveilige instellingen zoals eigen certificaten, een proxy of foutopsporing. Bij elke bevinding staat wat het betekent en wat je kunt doen",
+        "Beveiligingscheck: met de bewaking scant Tools vanzelf op de achtergrond en krijg je via Signalen een melding als er iets nieuws gevonden wordt",
+        "Beveiligingscheck: dataverbruik per app (welke app verstuurt veel) en een lijst om zelf na te kijken: doorschakelen van oproepen, je accounts en Play Protect",
+        "Alles van de Beveiligingscheck gebeurt op je telefoon; alleen de openbare lijst met bekende stalkerware wordt wekelijks via wifi opgehaald"
+      ]
+    },
     {
       "version": "1.289",
       "date": "2026-11-30",
@@ -159,15 +169,7 @@
         "In de onderbalk zelf: ingedrukt houden en schuiven om de volgorde te veranderen, omhoog slepen om een plek weg te halen. Zonder slepen kan het ook bij Startscherm aanpassen → Weergave → Onderbalk, of via het menu van een tegel.",
         "Staat Instellingen niet in de onderbalk, dan staat er rechtsboven op het startscherm een knop voor."
       ]
-    },
-    {
-      "version": "1.270",
-      "date": "2026-11-27",
-      "changes": [
-        "ID-kopie afschermen: de app zegt nu duidelijk wat weg moet (je burgerservicenummer, ook in de strook onderaan en in de QR-code) en wat weg kan (pasfoto, handtekening, documentnummer).",
-        "ID-kopie afschermen: de app zoekt die velden zelf op de foto en maakt ze zwart. Per veld zie je of het herkend is of dat de plek geschat is, en je zet met een schakelaar uit wat de ontvanger wel nodig heeft. Niet gevonden? Dan zegt de app dat erbij."
-      ]
     }
   ],
-  "webSig2": "hYcu5NxdLCf9eBBoeXW4HHo+NNwLdkh7s1oqiF8AM2+Ya9keum7va+RlAR76Dwnpg7iOhsKkkN4XcevWCZFEZTXOPJDyx/O+jiHDKGY9bkzoVb51QvwX90NEO1TF6nt6e1VxUvsMUoOhyjlAVxwZ2ryl/B4bKL4GXGrLshpUWJrYEBSidaQIVTMRXI1QPMo2LfVPYft73BDLOKFudem2o9mOC/AyFKRsESS6S3nXbs3/TxUPmdPRULnlWe3u/IGraxZ8BbaGWZNKYYtTDotpfHcS6r8vH6RrI7k9VP5x01N8BHgYddg1IF2DAvq4KPTCHOk2JQ/rxvgG04lwbYwRu17455BuOcfeYz3sxM6erBZFOm4vmdihrjaVfm/fQqKUTNiuZzJPzQIviPW0xQzmU3nYRAjqoXWFzmbeZjEpJwVGpjVCKJy2LWMzT3A80bZCOM2AgJq8M8eZDQ4K7dfLxbAJyuXffiUADFyGgetEZMA6EFtXkjtZQC12If5D/dZo"
+  "webSig2": "myhG3G3SHYcJkPW5dNTNvcDxxrNe4+SJT6WnVW4xSJQhkVeYt5RI72ZTeL58U5x/9vido7kQmme4ien7Znh5zM7I/B1I2Luy2zHX7rU7xMXU/2Lk2iQchgX0su8Ud/zDqX2V01oqIRCDpW/Hb8GPdPleQlm0mz6aNUWvZcWM1stiU3iaZFJqiV/9W+IUsBZpqzOUtPnfEGRgXXOHz5yg15RPePjJoWMypZS93+f7Ye+sk3guCo8IH7g6/5nWfguph5U9RKjwlvuqT2Fig5JvQnRRb5UEoKL5XhUt7VXx9kBlkoagzvw+0A4pmWmbs93BLe2PPCpz24bTb5hbAZw1BXH0guCkTxji6LT8rylifjTF8nelH1PwfhyE5zb79hNL/qebfxtv2G+8JRUea6viIthEm8wnHWGK/LTQ2EhvvsRdPiIOcTN0YYrM/gE1Qr4uaSn5ByVB4FF/pHfqAfId499yA0ihDSxDX1zmLVvHKIISkiB18/GRSeA8UlIm3tno"
 }
