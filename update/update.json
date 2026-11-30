@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.290",
-  "versionCode": 291,
-  "nativeLevel": 247,
+  "versionName": "1.291",
+  "versionCode": 292,
+  "nativeLevel": 248,
   "web": "index.html",
-  "webSha256": "bcf8eb5b03ef6bebe3c25d4017f575479b4677d7d882221501fd7b4d1fee174f",
+  "webSha256": "8d3ec83337d3b993d862ed237d52c63bbaad4684b7c8e1731d60c92bbfb38a1c",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "c4cc2ac55baa3149f98db96ec59f7f45f03346c78f9b3c489bda9e8da88b372f",
+  "apkSha256": "0d30001534ad5e9e1ce31b822806ce581757d3ddcd2e02684c737141802644b2",
   "changelog": [
+    {
+      "version": "1.291",
+      "date": "2026-11-30",
+      "changes": [
+        "Beveiligingscheck toont welke controles lukten, welke apps zijn veranderd en wanneer de achtergrondscan voor het laatst slaagde.",
+        "Beveiligingscheck: zoek apps op naam, herstel onleesbare keuzes, negeer een bevinding 24 uur of laat hem opnieuw controleren.",
+        "Beveiligingscheck: dataverbruik toont wifi en mobiel apart. Deel desgewenst een scanrapport met aantallen en categorieën naar je privé-repository, ook dagelijks."
+      ]
+    },
     {
       "version": "1.290",
       "date": "2026-11-30",
@@ -160,16 +169,7 @@
         "Foto bewerken: het scherm is opnieuw ingedeeld: onder de foto kies je wat je ziet en hoe groot, daaronder de tabbladen, en onderaan Automatisch verbeteren, Ongedaan maken en Origineel.",
         "Foto's vergroten werkt nu overal hetzelfde, met de knoppen − en + of met twee vingers: in Foto bewerken (ook bij voor en na) en bij ID-kopie afschermen."
       ]
-    },
-    {
-      "version": "1.271",
-      "date": "2026-11-27",
-      "changes": [
-        "De onderbalk is nu zelf in te delen, zoals op een Android-startscherm: houd een tegel op het startscherm ingedrukt en sleep hem naar de balk. Elke tool kan erin; Start blijft links staan, daarnaast passen er 4.",
-        "In de onderbalk zelf: ingedrukt houden en schuiven om de volgorde te veranderen, omhoog slepen om een plek weg te halen. Zonder slepen kan het ook bij Startscherm aanpassen → Weergave → Onderbalk, of via het menu van een tegel.",
-        "Staat Instellingen niet in de onderbalk, dan staat er rechtsboven op het startscherm een knop voor."
-      ]
     }
   ],
-  "webSig2": "myhG3G3SHYcJkPW5dNTNvcDxxrNe4+SJT6WnVW4xSJQhkVeYt5RI72ZTeL58U5x/9vido7kQmme4ien7Znh5zM7I/B1I2Luy2zHX7rU7xMXU/2Lk2iQchgX0su8Ud/zDqX2V01oqIRCDpW/Hb8GPdPleQlm0mz6aNUWvZcWM1stiU3iaZFJqiV/9W+IUsBZpqzOUtPnfEGRgXXOHz5yg15RPePjJoWMypZS93+f7Ye+sk3guCo8IH7g6/5nWfguph5U9RKjwlvuqT2Fig5JvQnRRb5UEoKL5XhUt7VXx9kBlkoagzvw+0A4pmWmbs93BLe2PPCpz24bTb5hbAZw1BXH0guCkTxji6LT8rylifjTF8nelH1PwfhyE5zb79hNL/qebfxtv2G+8JRUea6viIthEm8wnHWGK/LTQ2EhvvsRdPiIOcTN0YYrM/gE1Qr4uaSn5ByVB4FF/pHfqAfId499yA0ihDSxDX1zmLVvHKIISkiB18/GRSeA8UlIm3tno"
+  "webSig2": "XovPOT2okMsLMVQN1ZwsDf+x1Ohz4CoM4DKzEaPfLbp8x8h+rZNXWm533gaag20XgNSg1z+WxIzCRRGR3462OWibhkgZUUClSH1mevMkNfpN0IP0eym4nQBps3jwYbBy2LXt0z8pmSTLgT7uKMfLcCITgMc1KktXslKSlJXXuX90ke463ZcNSUs4lCBxX2HAWZ9couYC12xiLB7ApgjkRx2lubUZEu7ZQNCfgnH91/+TExoPvDZfC7GxN7l8wSTux7tmw+vp2Ct1Fa+8qqFq2ZX4xVVM0c1FmFfkT7Cw4I0H1SWqZCIMdigFHsdA/6+X58MO/xB7iGWP6Tr/hENRooJQFFiUrg1lecMzvTe2Ze7tTartXffH/6FX2gIjLc2RUpAVCswK970PZU9tUGIR+sOcz1XaVqKowcCSNQYfDr4pi4v3NiYoSXl8hfRroWZivUVRQskZe9mabHTTDarYYxABWv4SvgBF+Zi5Pl4uZcMZ+qYGYd31KqP+nZ+TU1eY"
 }

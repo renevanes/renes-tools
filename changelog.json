@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.291",
+    "date": "2026-11-30",
+    "changes": [
+      "Beveiligingscheck toont welke controles lukten, welke apps zijn veranderd en wanneer de achtergrondscan voor het laatst slaagde.",
+      "Beveiligingscheck: zoek apps op naam, herstel onleesbare keuzes, negeer een bevinding 24 uur of laat hem opnieuw controleren.",
+      "Beveiligingscheck: dataverbruik toont wifi en mobiel apart. Deel desgewenst een scanrapport met aantallen en categorieën naar je privé-repository, ook dagelijks."
+    ]
+  },
+  {
     "version": "1.290",
     "date": "2026-11-30",
     "changes": [
