@@ -15,6 +15,7 @@ const { chromium } = require('playwright');
     if (schaduw) { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.clip(); x.fillStyle = g; x.fillRect(0, 0, w, h); x.restore(); }
     // tekstregels binnen het vel (via de projectie van het vlak)
     const H = ksHomografie([[0, 0], [1, 0], [1, 1], [0, 1]], q); x.fillStyle = '#202020';
+    const ksPunt = (H, x, y) => { const d = H[6] * x + H[7] * y + 1; return [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d]; };
     for (let r = 0; r < 8; r++) for (let s = 0; s < 30; s++) { const [px, py] = ksPunt(H, 0.15 + s * 0.023, 0.15 + r * 0.08); x.fillRect(px, py, 4, 3); }
     return c;
   };

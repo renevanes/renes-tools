@@ -1219,7 +1219,7 @@ Wens van Rene (29-11-2026: lange titels en de inhoud slecht leesbaar; de Hierna-
 scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
 - **Leesscherm** (`pcEpOpen(ep, pod, onPlay)` → scherm `s-podep` via `jumpTo`; `BACK` `podep:'podcasts'`): titel (heel, niet
   afgekapt), podcast + datum + duur, een Afspelen-knop (als `onPlay`) en de beschrijving. Bereikbaar vanuit elk
-  afleveringsmenu ⋯ → Beschrijving (`pcEpOpen` i.p.v. het oude venster; `pcShowDesc` is nu een alias). De beschrijving
+  afleveringsmenu ⋯ → Beschrijving (`pcEpOpen` i.p.v. het oude venster). De beschrijving
   (shownotes) komt uit de feed (`ep.desc`, anders `Android.podEpDesc`) en wordt met klikbare links getoond: `pcEpDesc`
   zet de tekst met `textContent` en maakt van elk https(s)-adres een `<a>` die via `Android.openUrl` opent (nooit als HTML;
   `translate="no"`, want gegevens van buiten).

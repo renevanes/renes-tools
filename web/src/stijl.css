@@ -674,7 +674,6 @@ body.solo .toolslot .hdr .back{display:none}
 .pcsubw .pcart{font-size:26px;border-radius:10px}
 .pcsub .badge{top:4px;right:4px}
 /* Verder luisteren: kaartjes naast elkaar om opzij te vegen (de pagina wordt er niet langer van) */
-.pcfln{font-size:12px;color:var(--muted);font-weight:500}
 .pctabs.pc4{display:flex}.pctabs.pc4 button{flex:1 1 auto;font-size:13px;gap:3px;padding:8px 6px}
 @media (max-width:379px){.pctabs.pc4 button{font-size:12px;padding:8px 3px}}
 .pcslp-meld{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 14px;padding:10px 12px;border-radius:16px;background:var(--tonal);color:var(--on-tonal);font-size:14px;text-align:left}

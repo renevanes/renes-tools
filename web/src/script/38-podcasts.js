@@ -117,7 +117,6 @@ function pcReadText(title, text, playLabel, onPlay){
   const c = $('#modal-cancel');
   if (onPlay) c.textContent = 'Sluiten'; else c.style.display = 'none';
 }
-function pcShowDesc(ep, onPlay, pod){ pcEpOpen(ep, pod || (typeof pcSt !== 'undefined' && pcSt.pod) || {}, onPlay); }
 function pcPlayEp(ep, pod, fromStart){
   // De plek zelf haalt de app uit wat hij bewaard heeft (actueler dan deze lijst)
   const e = Android.podPlay(JSON.stringify({ ep: pcSlimEp(ep), pod: pcSlimPod(pod), fromStart: !!fromStart }));

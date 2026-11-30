@@ -450,9 +450,6 @@ function fbBasis(){
   const k = $('#fb-kijk'), c = $('#fb-doek'), breed = (k.parentElement.clientWidth || 340) - 32, hoog = innerHeight * 0.4, n = Math.min(1, FB_MAX_TOON / Math.max(c.width, c.height));
   const f = Math.min(1, breed / (c.width * n), hoog / (c.height * n)); return { w: c.width * n * f, h: c.height * n * f };
 }
-function fbZoomPas(){ fb.bz.pas(); }
-function fbZoomZet(z, x, y){ if (fb.open && fb.modus === 'bewerk') fb.bz.zet(z, x, y); }
-function fbZoomStap(stap){ if (fb.open && fb.modus === 'bewerk') fb.bz.stap(stap); }
 /** Een tweede vinger begint te knijpen: wat de eerste vinger deed (een hoek slepen, een vlak tekenen) stopt en telt niet. */
 function fbGebaarStop(){
   if (fb.sleep >= 0 && fb.terug.length) fb.ops = fb.terug.pop();
