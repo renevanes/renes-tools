@@ -27,7 +27,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => plIsOpen && !!plVb), 'tik: de speler gaat open, met de aflevering klaar');
     ok(await pg.evaluate(() => !Android._pc.st.ep || Android._pc.st.status !== 'playing'), 'en er speelt niets');
     ok((await pg.textContent('#pl-title')) === r0.title, 'speler: de titel van die aflevering');
-    ok(/Tik op ▶/.test(await pg.textContent('#pl-state')), 'speler zegt: tik op ▶');
+    ok((await pg.textContent('#pl-state')).trim() === '', 'geen overbodige uitleg in de speler');
     ok(await pg.evaluate(() => $('#pl-about').open && /EINDE van de shownotes/.test($('#pl-desc').textContent)), 'details open, met de hele beschrijving');
     ok(await pg.evaluate(() => $('#pl-seek').disabled && getComputedStyle($('#pl-prev')).visibility === 'hidden'), 'nog niet spoelen of naar de vorige');
     ok(await pg.evaluate(() => getComputedStyle($('#pl-pp')).display !== 'none') && (await pg.getAttribute('#pl-pp', 'aria-label')) === 'Afspelen', 'knop Afspelen');

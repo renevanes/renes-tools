@@ -230,7 +230,7 @@ function plRender(){
     }
   }
   $('#pl-left').classList.toggle('live', m.src === 'radio' && atLive);
-  plSetText($('#pl-state'), m.voorbeeld ? t('Tik op ▶ om af te spelen') : m.status === 'connecting' ? 'Laden…' : m.buffering ? t('Bufferen…') : m.status === 'error' && m.src === 'podcast' ? (m.error || 'Fout') : m.status === 'ended' ? 'Afgelopen' : '');
+  plSetText($('#pl-state'), m.voorbeeld ? '' : m.status === 'connecting' ? 'Laden…' : m.buffering ? t('Bufferen…') : m.status === 'error' && m.src === 'podcast' ? (m.error || 'Fout') : m.status === 'ended' ? 'Afgelopen' : '');
   $('#pl-state').classList.toggle('bad', m.status === 'error');
 
   // Knoppen

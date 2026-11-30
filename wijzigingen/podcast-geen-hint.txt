@@ -1,0 +1,1 @@
+Speler: de regel "Tik op ▶ om af te spelen" bij een klaargezette aflevering is weg.
