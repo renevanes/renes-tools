@@ -62,6 +62,16 @@ public class PodcastFeedTest {
                 + "<item><title>Over &lt;!ENTITY&gt;</title><description><![CDATA[Zo schrijf je <!ENTITY x \"y\"> in XML]]></description><enclosure url=\"https://x/a.mp3\"/></item></channel></rss>";
         f = PodcastFeed.parse(new java.io.ByteArrayInputStream(goed.getBytes("UTF-8")), 10);
         check("T".equals(f.title) && f.items.size() == 1, "RSS 0.91 met DOCTYPE en de tekst <!ENTITY in een beschrijving: gewoon gelezen");
+        // Dubbel gecodeerde tekens (zo zet een nieuwsmaker ze in titel en beschrijving): na het lezen gewoon de letters
+        String dubbel = "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Caf&amp;eacute; Weekend</title>"
+                + "<item><title>Oekra&amp;iuml;ense slagkracht | Trump roept Ol&amp;eacute; | Baltische alarmbellen</title>"
+                + "<description>Oekra&amp;iuml;ne voert de druk op &amp;ndash; met &amp;#233;&amp;#xE9;n stap &amp;euro;&amp;nbsp;5, &amp;onbekend; blijft</description>"
+                + "<enclosure url=\"https://x/a.mp3\"/></item></channel></rss>";
+        f = PodcastFeed.parse(new java.io.ByteArrayInputStream(dubbel.getBytes("UTF-8")), 10);
+        check("Café Weekend".equals(f.title), "podcasttitel met &eacute;: " + f.title);
+        check("Oekraïense slagkracht | Trump roept Olé | Baltische alarmbellen".equals(f.items.get(0).title), "titel met &iuml; en &eacute;: " + f.items.get(0).title);
+        check("Oekraïne voert de druk op – met één stap € 5, &onbekend; blijft".equals(f.items.get(0).desc), "beschrijving: namen, nummers, &nbsp; en een onbekende naam blijft: " + f.items.get(0).desc);
+        check("A&B < C".equals(PodcastFeed.tekens("A&amp;B &lt; C")) && "&amp;".equals(PodcastFeed.tekens("&amp;amp;")), "in één keer: &amp;amp; wordt &amp; (niet nog eens)");
         // De hele beschrijving: de langste van description/content:encoded/itunes:summary, ook als de korte eerst staat en langer is dan 40 tekens
         StringBuilder lang = new StringBuilder();
         for (int i = 0; i < 300; i++) lang.append("Zin ").append(i).append(" over het onderwerp. ");

@@ -511,7 +511,8 @@ final class NieuwsFeed {
                 int cp;
                 try { cp = e.charAt(1) == 'x' || e.charAt(1) == 'X' ? Integer.parseInt(e.substring(2), 16) : Integer.parseInt(e.substring(1)); } catch (Exception x) { cp = -1; }
                 v = cp > 0 && Character.isValidCodePoint(cp) && (cp >= 0x20 || cp == '\n' || cp == '\t') ? new String(Character.toChars(cp)) : "";
-            } else v = NAMEN.containsKey(e) ? NAMEN.get(e) : m.group();
+            } else if (NAMEN.containsKey(e)) v = NAMEN.get(e);
+            else { String t = EreaderEntities.teken(e); v = t != null ? t : m.group(); } // de andere namen uit HTML 4
             m.appendReplacement(b, Matcher.quoteReplacement(v));
         }
         m.appendTail(b);
