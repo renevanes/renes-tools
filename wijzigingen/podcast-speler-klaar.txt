@@ -1,0 +1,1 @@
+Podcasts: tik je op een aflevering, dan gaat de speler open met die aflevering, maar hij speelt nog niet. Daar lees je de details en de hele beschrijving en start je met ▶. Wat er al speelde, speelt door tot je op ▶ tikt. In de lijsten zie je weer gewoon het plaatje en de titel. Liever meteen afspelen? Kies dat bij Instellingen van Podcasts → Tikken op een aflevering.

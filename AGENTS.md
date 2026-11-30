@@ -1229,12 +1229,15 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
   dan staat die als gewone rij in Hierna (`.pl-autorij`: plaatje, titel, podcast, "komt vanzelf"; `plAuto`), anders hooguit
   "Na deze aflevering stopt de speler". Is Hierna leeg én komt er niets vanzelf, dan verdwijnt het kopje Hierna; is er ook
   niets "Eerder afgespeeld", de hele kaart.
-- **Tikken op een aflevering** (wens van Rene, 29-11-2026; instelling `podTik` in store: `lezen` standaard, of `spelen`;
-  Instellingen van Podcasts `#ps-tik`, register `podcast.tik`): bij lezen opent een tik op de rij het leesscherm
-  (`pcTik`/`pcEpOpen`; in de speler eerst de speler dicht, `plRijTik`) en is het rondje ▶ een eigen knop die meteen
-  afspeelt (`pcPlayDeel`, `.pcplayb`; in de speler `.pl-qplay`). Op een smal scherm wijkt dan het plaatje (`.pclees`).
-  Geldt voor Verder luisteren, Nieuwe afleveringen, de afleveringen van een podcast, Downloads, Hierna en Eerder afgespeeld;
-  de kaart Verder luisteren bij een podcast (`pdResumePlay`) speelt altijd. Een nieuwe lijst met afleveringen doet mee.
+- **Tikken op een aflevering** (wens van Rene, 29/30-11-2026; instelling `podTik` in store: `lezen` standaard, of `spelen`;
+  Instellingen van Podcasts `#ps-tik`, register `podcast.tik`): standaard opent een tik op de rij de grote speler met die
+  aflevering **klaargezet** (`pcTik` → `plVoorbeeld`; `plVb`, alleen in de interface): titel, details en de hele
+  beschrijving (`#pl-about` open), maar er speelt nog niets en wat er speelde speelt door. ▶ (`plVbSpeel`) speelt hem af
+  waar Rene was; spoelen, ⏮/⏭ en Hierna zijn er pas als hij speelt; ⋯ is `plVbMenu`; dicht = weg. Is het de aflevering
+  die al speelt, dan gewoon de speler. In de lijsten dan alleen plaatje en titel, zonder ▶ (`pcPlayIc`). Geldt voor
+  Verder luisteren, Nieuwe afleveringen, de afleveringen van een podcast, Downloads, Hierna en Eerder afgespeeld
+  (`plRijTik`); de kaart Verder luisteren bij een podcast (`pdResumePlay`) speelt altijd. Bij `spelen` speelt een tik
+  meteen (met het rondje ▶ in de rij). Een nieuwe lijst met afleveringen doet mee via `pcTik`.
 - **De hele beschrijving**: `PodcastFeed` neemt de langste van description, content:encoded en itunes:summary (vaak staat
   in description alleen een samenvatting). De lijst bewaart het begin (`KORT`, 1500 tekens, in de feedcache die meegaat);
   de hele tekst (hooguit `LANG`) van de nieuwste `Podcasts.LANG_MAX` afleveringen staat apart in

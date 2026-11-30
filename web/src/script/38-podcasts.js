@@ -150,12 +150,12 @@ function pcContInfo(r){
 }
 function pcContRow(r, i){
   const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0, pct = d > 0 ? Math.min(100, p / d * 100) : 0, pod = (r.pod && r.pod.title) || '', info = pcContInfo(r);
-  return '<div class="pcep pccnt' + (pcTikLees() ? ' pclees' : '') + '" role="listitem"><button class="pcepb" onclick="pcContTik(' + i + ')"' + (pcTikLees() ? '>' + pcLeesSr() : ' aria-label="' + t('Verder luisteren: {titel}', { titel: esc(e.title) }) + '">') +
+  return '<div class="pcep pccnt" role="listitem"><button class="pcepb" onclick="pcContTik(' + i + ')"' + (pcTikLees() ? '>' : ' aria-label="' + t('Verder luisteren: {titel}', { titel: esc(e.title) }) + '">') +
     '<span class="pcartw">' + pcArt(e.image || (r.pod && r.pod.image)) + '</span>' +
     '<span class="pctxt"><b translate="no">' + esc(e.title) + '</b>' +
     '<small class="pcnm"><span class="pcnp" translate="no">' + esc(pod) + '</span>' + (info ? '<span class="pcni">' + (pod ? '&nbsp;· ' : '') + esc(info) + '</span>' : '') + '</small>' +
     '<span class="pcprog"><i style="width:' + pct.toFixed(1) + '%"></i></span></span>' +
-    pcPlayDeel('play', 'pcContPlay(' + i + ')', t('Verder luisteren: {titel}', { titel: e.title })) + '</button>' +
+    pcPlayIc('play') + '</button>' +
     '<button class="pcmore" onclick="pcContMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 function pcContAll(){ pcxOpen('cont'); }
@@ -201,12 +201,12 @@ function pcRenderNew(){
 /* Eén regel: podcast · datum · duur onder de titel (geen aparte regel voor de podcastnaam: dat maakt de lijst lang) */
 function pcNewRow(r, i){
   const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0;
-  return '<div class="pcep pcnew' + (e.isNew ? ' isnew' : '') + (pcTikLees() ? ' pclees' : '') + '" role="listitem"><button class="pcepb" onclick="pcNewTik(' + i + ')">' + pcLeesSr() +
+  return '<div class="pcep pcnew' + (e.isNew ? ' isnew' : '') + '" role="listitem"><button class="pcepb" onclick="pcNewTik(' + i + ')">' +
     '<span class="pcartw">' + pcArt(e.image || r.pod.image) + (e.isNew ? '<span class="pcnewdot"></span>' : '') + '</span>' +
     '<span class="pctxt"><b>' + (e.isNew ? '<span class="sr-only">Nieuw: </span>' : '') + esc(e.title) + '</b>' +
     '<small class="pcnm"><span class="pcnp">' + esc(r.pod.title || '') + '</span>' + (pcNewInfo(r) ? '<span class="pcni">&nbsp;· ' + esc(pcNewInfo(r)) + '</span>' : '') + '</small>' +
     (p > 0 && d > 0 ? '<span class="pcprog"><i style="width:' + Math.min(100, p / d * 100).toFixed(1) + '%"></i></span>' : '') + '</span>' +
-    pcPlayDeel('play', 'pcNewPlay(' + i + ')', t('Afspelen: {titel}', { titel: e.title })) + '</button>' +
+    pcPlayIc('play') + '</button>' +
     '<button class="pcmore" onclick="pcNewMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 
@@ -472,10 +472,10 @@ function pdRowHtml(e, i, cur){
   const isCur = pdSyncCur(e, cur);
   const d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0;
   const info = pdRowInfo(e);
-  return '<div class="pcep' + (e.done ? ' done' : '') + (isCur ? ' cur' : '') + (e.key === pdFlitsKey && Date.now() < pdFlitsTot ? ' pcep-hl' : '') + '" role="listitem" data-i="' + i + '"><button class="pcepb" onclick="pdTik(' + i + ')">' + pcLeesSr() +
+  return '<div class="pcep' + (e.done ? ' done' : '') + (isCur ? ' cur' : '') + (e.key === pdFlitsKey && Date.now() < pdFlitsTot ? ' pcep-hl' : '') + '" role="listitem" data-i="' + i + '"><button class="pcepb" onclick="pdTik(' + i + ')">' +
     '<span class="pctxt"><b translate="no">' + esc(e.title) + '</b><small>' + esc(info) + '</small>' +
     (p > 0 && d > 0 && !e.done ? '<span class="pcprog"><i style="width:' + Math.min(100, p / d * 100).toFixed(1) + '%"></i></span>' : '') + '</span>' +
-    pcPlayDeel(isCur && pcActive() ? 'pause' : 'play', 'pdPlay(' + i + ')', t(isCur && pcActive() ? 'Pauzeren: {titel}' : 'Afspelen: {titel}', { titel: e.title })) + '</button>' +
+    pcPlayIc(isCur && pcActive() ? 'pause' : 'play') + '</button>' +
     '<button class="pcmore" onclick="pdEpMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 function pdRender(){

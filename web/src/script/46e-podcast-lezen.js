@@ -11,9 +11,9 @@ function pcEpOpen(ep, pod, onPlay){
 }
 /* Vanuit de grote speler: eerst de speler sluiten, dan het leesscherm (anders ligt de speler eroverheen). */
 function plReadEp(){
-  const st = typeof pcSt !== 'undefined' ? pcSt : null;
-  if (!st || !st.ep) return;
-  const ep = Object.assign({}, st.ep), pod = st.pod || {};
+  const m = typeof plModel === 'function' ? plModel() : null; // ook een klaargezette aflevering (plVb)
+  if (!m || m.src !== 'podcast' || !m.ep) return;
+  const ep = Object.assign({}, m.ep), pod = Object.assign({}, m.pod || {});
   plClose();
   pcEpOpen(ep, pod, () => pcPlayEp(ep, pod, false));
 }
@@ -60,7 +60,7 @@ function pcTikLees(){ return store.get('podTik', 'lezen') !== 'spelen'; }
 function pcTikZet(v){
   store.set('podTik', v === 'spelen' ? 'spelen' : 'lezen');
   pcTikRender();
-  // De lijsten opnieuw tekenen: de afspeelknop staat er dan anders in
+  // De lijsten opnieuw tekenen: het afspeelrondje staat er alleen bij meteen afspelen in
   try { if (typeof pcRenderCont === 'function') { pcRenderCont(); pcRenderNew(); } } catch (e) { }
   try { if (typeof pdFeed !== 'undefined' && pdFeed && typeof pdRender === 'function') pdRender(); } catch (e) { }
   try { if (typeof pcDlListSig !== 'undefined') { pcDlListSig = ''; if (typeof pcDlRefresh === 'function') pcDlRefresh(); } } catch (e) { }
@@ -69,19 +69,12 @@ function pcTikZet(v){
 function pcTikRender(){
   const s = $('#ps-tik'), u = $('#ps-tik-uitleg'), lees = pcTikLees();
   if (s) s.value = lees ? 'lezen' : 'spelen';
-  if (u) u.textContent = lees ? t('Afspelen kan met het rondje ▶ naast de aflevering, of op het leesscherm.') : t('De beschrijving lees je via ⋯ → Beschrijving.');
+  if (u) u.textContent = lees ? t('De speler gaat open met die aflevering; afspelen doe je daar met ▶. In de speler staan ook de details en de beschrijving.') : t('De beschrijving lees je via ⋯ → Beschrijving.');
 }
-function pcTik(ep, pod, play){ if (pcTikLees()) pcEpOpen(ep, pod, play); else play(); }
-/* Het afspeelrondje aan het eind van een rij. Zo afspelen: in de knop van de rij. Zo lezen: een eigen knop.
-   Staat als laatste in de knop van de rij; bij lezen sluit het die knop eerst en opent het zijn eigen knop,
-   die door het afsluiten van de rij weer dicht gaat. naam = de toegankelijke naam (bijv. Afspelen: titel). */
-function pcPlayDeel(icoon, onplay, naam){
-  const ic = '<span class="pcplayi" aria-hidden="true">' + uiIcon(icoon) + '</span>';
-  if (!pcTikLees()) return ic;
-  return '</button><button class="pcplayb" onclick="' + onplay + '" aria-label="' + esc(naam) + '">' + ic;
-}
-/* Als tikken leest: TalkBack zegt eerst "Lezen:", daarna wat er in de rij staat (titel, podcast, datum, duur) */
-function pcLeesSr(){ return typeof pcTikLees === 'function' && pcTikLees() ? '<span class="sr-only">' + esc(t('Lezen:')) + ' </span>' : ''; }
+/* Tik op een aflevering: de speler openen met die aflevering klaar (plVoorbeeld, nog niet afspelen), of meteen afspelen */
+function pcTik(ep, pod, play){ if (pcTikLees() && typeof plVoorbeeld === 'function') plVoorbeeld(ep, pod); else play(); }
+/* Het afspeelrondje aan het eind van een rij: alleen bij meteen afspelen (anders is de rij alleen plaatje en titel) */
+function pcPlayIc(icoon){ return pcTikLees() ? '' : '<span class="pcplayi" aria-hidden="true">' + uiIcon(icoon) + '</span>'; }
 
 /* De beschrijving tonen met klikbare links. Tekst via textContent (nooit als HTML); een link alleen https(s). */
 function pcEpDesc(el, text){

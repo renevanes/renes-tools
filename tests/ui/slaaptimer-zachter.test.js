@@ -11,7 +11,7 @@ const assert = require('assert');
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
     await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-    await pg.click('#pd-eps .pcep:nth-child(2) .pcplayb'); await pg.waitForTimeout(600);
+    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(600);
     await pg.click('#plbar-open'); await pg.waitForTimeout(500);
     await pg.click('#pl-sleep'); await pg.waitForTimeout(200);
 

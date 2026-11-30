@@ -47,7 +47,7 @@ const { chromium } = require('playwright');
     ok((await pg.textContent('#pc-tab-dl-n')) === '1', 'tabblad Downloads toont het aantal');
     await pg.click('#pc-tab-dl'); await pg.waitForTimeout(100);
     ok(await pg.isVisible('#pc-dl-wrap') && (await pg.textContent('#pc-dl-sum')).includes('1 aflevering'), 'lijst Gedownload met totaal');
-    await pg.click('#pc-dl .pcplayb'); await pg.waitForTimeout(200);
+    await pg.click('#pc-dl .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => Android._pc.st.ep && Android._pc.st.ep.key === Android._dl.list[0].key), 'afspelen vanuit Gedownload');
     await pg.screenshot({ path: __dirname + '/shots/podcast-dl-list-' + scheme + '.png' });
     // "Verder luisteren": ook daar het downloadmenu

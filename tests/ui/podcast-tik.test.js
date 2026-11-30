@@ -1,5 +1,6 @@
-// Podcasts: tikken op een aflevering leest eerst (titel en hele beschrijving), afspelen met het rondje ernaast;
-// in te stellen op Instellingen van Podcasts (Meteen afspelen). In de speler toont Hierna wat vanzelf komt als aflevering.
+// Podcasts: een tik op een aflevering opent de speler met die aflevering, maar speelt nog niet af (wens van Rene
+// 30-11-2026); in de speler de details en de hele beschrijving. In de lijst alleen plaatje en titel. In te stellen op
+// Instellingen van Podcasts (Meteen afspelen). In de speler toont Hierna wat vanzelf komt als aflevering.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -15,73 +16,74 @@ const { chromium } = require('playwright');
     });
     await pg.waitForTimeout(300);
 
-    // Standaard: lezen. Een tik op de rij opent het leesscherm en speelt niets af
-    ok(await pg.evaluate(() => pcTikLees()), 'standaard: eerst lezen');
+    // Standaard: de speler openen, niet afspelen. De rij is alleen plaatje en titel (geen afspeelrondje)
+    ok(await pg.evaluate(() => pcTikLees()), 'standaard: speler openen zonder afspelen');
+    ok(await pg.evaluate(() => !document.querySelector('#pc-new .pcplayi') && !!document.querySelector('#pc-new .pcep .pcart')), 'rij: plaatje en titel, geen ▶');
     const r0 = await pg.evaluate(() => ({ key: pcNew[0].ep.key, title: pcNew[0].ep.title }));
     // De hele beschrijving (Java bewaart die apart): langer dan de lijst meegeeft
     const lang = 'Begin van de beschrijving. ' + 'Nog meer tekst over het onderwerp. '.repeat(80) + 'EINDE van de shownotes.';
     await pg.evaluate(([k, t]) => { Android._pc.heel = { [k]: t }; }, [r0.key, lang]);
-    await pg.click('#pc-new .pcep:nth-child(1) .pcepb'); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podep'), 'tik op de rij: het leesscherm');
+    await pg.click('#pc-new .pcep:nth-child(1) .pcepb'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => plIsOpen && !!plVb), 'tik: de speler gaat open, met de aflevering klaar');
     ok(await pg.evaluate(() => !Android._pc.st.ep || Android._pc.st.status !== 'playing'), 'en er speelt niets');
-    ok((await pg.textContent('#pe-title')) === r0.title, 'met de titel');
-    ok(/EINDE van de shownotes/.test(await pg.textContent('#pe-desc')), 'de hele beschrijving, niet afgebroken');
-    ok((await pg.textContent('#pe-play')).trim() === 'Afspelen', 'knop Afspelen');
-    await pg.click('#pe-play'); await pg.waitForTimeout(450);
-    ok(await pg.evaluate(k => Android._pc.st.ep && Android._pc.st.ep.key === k, r0.key), 'Afspelen op het leesscherm speelt die aflevering');
-    ok(await pg.evaluate(() => { pcPoll(true); return true; }), 'poll');
-    await pg.waitForTimeout(200); await pg.evaluate(() => pcEpKnop());
-    ok((await pg.textContent('#pe-play')).trim() === 'Naar de speler', 'speelt hij: Naar de speler');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podcasts'), 'terug naar Podcasts');
+    ok((await pg.textContent('#pl-title')) === r0.title, 'speler: de titel van die aflevering');
+    ok(/Tik op ▶/.test(await pg.textContent('#pl-state')), 'speler zegt: tik op ▶');
+    ok(await pg.evaluate(() => $('#pl-about').open && /EINDE van de shownotes/.test($('#pl-desc').textContent)), 'details open, met de hele beschrijving');
+    ok(await pg.evaluate(() => $('#pl-seek').disabled && getComputedStyle($('#pl-prev')).visibility === 'hidden'), 'nog niet spoelen of naar de vorige');
+    ok(await pg.evaluate(() => getComputedStyle($('#pl-pp')).display !== 'none') && (await pg.getAttribute('#pl-pp', 'aria-label')) === 'Afspelen', 'knop Afspelen');
+    await pg.click('#pl-pp'); await pg.waitForTimeout(450);
+    ok(await pg.evaluate(k => !plVb && Android._pc.st.ep && Android._pc.st.ep.key === k, r0.key), '▶ speelt die aflevering af');
+    ok(await pg.evaluate(() => plIsOpen), 'de speler blijft open');
+    await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
 
-    // Het rondje ▶ is een eigen knop (44 px) die meteen afspeelt
-    const r1 = await pg.evaluate(() => pcNew[1].ep.key);
-    const bx = await pg.evaluate(() => { const r = document.querySelector('#pc-new .pcep:nth-child(2) .pcplayb').getBoundingClientRect(); return { w: r.width, h: r.height }; });
-    ok(bx.w >= 44 && bx.h >= 44, 'afspeelknop minstens 44×44 (' + bx.w + '×' + bx.h + ')');
-    ok(await pg.evaluate(() => !document.querySelector('#pc-new .pcepb .pcplayi')), 'het rondje zit niet meer in de rij-knop');
-    await pg.click('#pc-new .pcep:nth-child(2) .pcplayb'); await pg.waitForTimeout(400);
-    ok(await pg.evaluate(k => current === 'podcasts' && Android._pc.st.ep.key === k, r1), 'rondje: meteen afspelen, op dezelfde plek');
+    // Iets speelt al: een andere aflevering aantikken laat dat doorspelen tot ▶
+    const speelt = await pg.evaluate(() => Android._pc.st.ep.key);
+    await pg.evaluate(() => { pcRenderNew(); });
+    const r1 = await pg.evaluate(k => pcNew.findIndex(r => r.ep.key !== k), speelt);
+    await pg.click('#pc-new .pcep:nth-child(' + (r1 + 1) + ') .pcepb'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(k => plIsOpen && !!plVb && Android._pc.st.ep.key === k, speelt), 'wat speelde, speelt door; de andere staat klaar');
+    ok(await pg.evaluate(() => $('.pl-queue').style.display === 'none'), 'klaargezet: Hierna (van wat speelt) verborgen');
+    await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(k => !plVb && $('#plbar').style.display !== 'none' && plModel().key === k, speelt), 'dicht: de balk toont weer wat speelt');
+    // De aflevering die al speelt aantikken: gewoon de speler
+    await pg.evaluate(() => pcTik(pcSt.ep, pcSt.pod, () => {})); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(k => plIsOpen && !plVb && plModel().key === k, speelt), 'wat al speelt: de speler zonder klaarzetten');
+    await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
 
     // Instellen: Meteen afspelen
     await pg.evaluate(() => show('podset')); await pg.waitForTimeout(150);
-    ok((await pg.inputValue('#ps-tik')) === 'lezen', 'instelling staat op lezen');
-    ok(/rondje/.test(await pg.textContent('#ps-tik-uitleg')), 'uitleg bij lezen');
+    ok((await pg.inputValue('#ps-tik')) === 'lezen', 'instelling staat op speler openen');
+    ok(/speler gaat open/.test(await pg.textContent('#ps-tik-uitleg')), 'uitleg bij speler openen');
     await pg.selectOption('#ps-tik', 'spelen'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => store.get('podTik') === 'spelen' && !pcTikLees()), 'bewaard (gaat mee in de backup via store)');
     ok(/Beschrijving/.test(await pg.textContent('#ps-tik-uitleg')), 'uitleg bij meteen afspelen');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => !document.querySelector('#pc-new .pcplayb') && !!document.querySelector('#pc-new .pcepb .pcplayi')), 'lijst opnieuw getekend: rondje weer in de rij');
+    ok(await pg.evaluate(() => !!document.querySelector('#pc-new .pcepb .pcplayi')), 'lijst opnieuw getekend: het afspeelrondje staat er weer');
     const r2 = await pg.evaluate(() => pcNew[0].ep.key);
     await pg.click('#pc-new .pcep:nth-child(1) .pcepb'); await pg.waitForTimeout(400);
-    ok(await pg.evaluate(k => current === 'podcasts' && Android._pc.st.ep.key === k, r2), 'meteen afspelen: tik op de rij speelt');
+    ok(await pg.evaluate(k => !plIsOpen && Android._pc.st.ep.key === k, r2), 'meteen afspelen: tik op de rij speelt');
     await pg.evaluate(() => pcTikZet('lezen'));
 
-    // Afleveringen van één podcast: tik leest, het rondje speelt
+    // Afleveringen van één podcast: ook de speler klaar
     await pg.evaluate(() => pdOpen(Android._pc.subs[0])); await pg.waitForTimeout(400);
-    await pg.click('#pd-eps .pcep:nth-child(3) .pcepb'); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podep'), 'podcastpagina: tik leest');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podcast'), 'terug naar de podcast');
+    await pg.click('#pd-eps .pcep:nth-child(3) .pcepb'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => plIsOpen && !!plVb), 'podcastpagina: speler klaar');
+    // ⋯ in de klaargezette speler
+    await pg.click('#player button[onclick="plMenu()"]'); await pg.waitForTimeout(150);
+    ok(/Als volgende afspelen/.test(await pg.textContent('#sheet-acts')), 'menu ⋯ van de klaargezette aflevering');
+    await pg.evaluate(() => { closeSheet(); plClose(); }); await pg.waitForTimeout(150);
 
-    // Speler: Hierna leeg = de aflevering die vanzelf komt, als rij; tikken leest (speler dicht), het rondje speelt
+    // Speler: Hierna leeg = de aflevering die vanzelf komt, als rij; tik zet hem klaar in de speler
     await pg.evaluate(() => { Android._pc.q = []; Android.podNaSet('podcast', true); const f = Android._pcFeed('https://feeds.example.org/vandaag'); Android.podPlay(JSON.stringify({ ep: f.items[5], pod: f.pod })); pcPoll(true); });
     await pg.waitForFunction(() => pcSt.ep && pcSt.status === 'playing', null, { timeout: 5000 });
     await pg.evaluate(() => { plOpen(); plQueueSig = ''; plRender(); }); await pg.waitForTimeout(300);
-    const rij = await pg.evaluate(() => { const r = document.querySelector('#pl-queue .pl-autorij'); return r ? { t: r.textContent, art: !!r.querySelector('.pcart'), play: !!r.querySelector('.pl-qplay') } : null; });
-    ok(rij && /Aflevering 60/.test(rij.t) && rij.art && rij.play, 'Hierna: de volgende aflevering als rij met plaatje en afspeelknop');
+    const rij = await pg.evaluate(() => { const r = document.querySelector('#pl-queue .pl-autorij'); return r ? { t: r.textContent, art: !!r.querySelector('.pcart') } : null; });
+    ok(rij && /Aflevering 60/.test(rij.t) && rij.art, 'Hierna: de volgende aflevering als rij met plaatje');
     ok(!/Daarna vanzelf/.test(await pg.textContent('#pl-queue')), 'geen tekstregel meer');
     await pg.click('#pl-queue .pl-autorij .pl-qb'); await pg.waitForTimeout(250);
-    ok(await pg.evaluate(() => current === 'podep' && !plIsOpen && /Aflevering 60/.test($('#pe-title').textContent)), 'tik op de rij: speler dicht, leesscherm');
-    await pg.evaluate(() => { goBack(); plOpen(); plQueueSig = ''; plRender(); }); await pg.waitForTimeout(250);
-    await pg.click('#pl-queue .pl-autorij .pl-qplay'); await pg.waitForTimeout(400);
-    ok(await pg.evaluate(() => /Aflevering 60/.test(Android._pc.st.ep.title)), 'rondje: die aflevering speelt');
-
-    // Hele beschrijving ook in de speler (Over deze aflevering)
-    const kNu = await pg.evaluate(() => pcSt.ep.key);
-    await pg.evaluate(([k, t]) => { Android._pc.heel = { [k]: t }; plDescSig = null; pcPoll(true); plRender(); }, [kNu, lang]);
-    await pg.waitForTimeout(250);
-    ok(/EINDE van de shownotes/.test(await pg.textContent('#pl-desc')), 'speler: de hele beschrijving');
+    ok(await pg.evaluate(() => plIsOpen && !!plVb && /Aflevering 60/.test($('#pl-title').textContent)), 'tik op de rij: die aflevering klaar in de speler');
+    await pg.click('#pl-pp'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => /Aflevering 60/.test(Android._pc.st.ep.title)), '▶: die aflevering speelt');
     await pg.evaluate(() => plClose());
     await pg.close();
   }

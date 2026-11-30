@@ -12,7 +12,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
     await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-    await pg.click('#pd-eps .pcep:nth-child(2) .pcplayb'); await pg.waitForTimeout(700);
+    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(700);
     // De hoes staat al klaar terwijl de speler dicht is
     assert.ok(await pg.evaluate(() => !!$('#pl-art').dataset.k && $('#pl-art').childNodes.length > 0), w + 'x' + h + ': hoes voorbereid terwijl de speler dicht is');
     await pg.click('#plbar-open'); await pg.waitForTimeout(600);
@@ -97,7 +97,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   await pg.setViewportSize({ width: 360, height: 640 });
   await pg.evaluate(() => { window.plArtLokaal = () => ''; Android._artLokaal = false; show('podcasts'); }); await pg.waitForTimeout(300);
   await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-  await pg.click('#pd-eps .pcep:nth-child(2) .pcplayb'); await pg.waitForTimeout(600);
+  await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(600);
   await pg.click('#plbar-open'); await pg.waitForTimeout(500);
   await pg.click('#pl-sleep'); await pg.waitForTimeout(200);
   const d = await pg.evaluate(() => {
@@ -118,7 +118,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(300);
   await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
   await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-  await pg.click('#pd-eps .pcep:nth-child(2) .pcplayb'); await pg.waitForTimeout(600);
+  await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(600);
   await pg.click('#plbar-open'); await pg.waitForTimeout(600);
   await pg.click('#pl-sleep'); await pg.waitForTimeout(300);
   const en = await pg.evaluate(() => ({ lang: document.documentElement.lang,
