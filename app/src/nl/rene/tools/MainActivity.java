@@ -1575,6 +1575,7 @@ public class MainActivity extends Activity {
                 a.web.evaluateJavascript("!!(window.prepareUiReload&&window.prepareUiReload())", ready -> {
                     if (!"true".equals(ready) || a.web == null) return;
                     a.coverOn(); a.uiReady = false; a.loadUi();
+                    a.h.postDelayed(() -> { if (!a.uiReady) a.showUi(); }, 4000); // vangnet als de pagina het niet meldt
                 });
             });
         }
