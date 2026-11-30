@@ -63,6 +63,8 @@ public class App extends Application {
         });
         if (unlocked(c)) { try { IdCopy.cleanStale(c); } catch (Throwable ignored) { } }
         registerActivityLifecycleCallbacks(new Visible(c));
+        // Het opstartscherm van Android in de kleur van het thema van de app (ook 's avonds vanzelf donker): zie ThemaNacht
+        if (unlocked(c)) new Thread(App.veilig(() -> ThemaNacht.pas(c)), "thema-nacht").start();
         // Werkbestanden met ingesproken tekst van een vorige keer (app gestopt tijdens inspreken of uitschrijven): weg
         new Thread(() -> { try { VoiceNote.cleanTemp(c, -1, true); } catch (Throwable ignored) { } }, "spraak-opruimen").start();
         // Een terugzetten dat halverwege stopte (app omgevallen): eerst afmaken of terugdraaien, vóór iets anders de gegevens leest

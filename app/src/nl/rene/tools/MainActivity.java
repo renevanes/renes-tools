@@ -302,6 +302,9 @@ public class MainActivity extends Activity {
             if (glyph != null && glyph.length() > 4) glyph = null;
             try { setTaskDescription(new android.app.ActivityManager.TaskDescription(label, Solo.taskIcon(color, glyph), Solo.color(color))); }
             catch (Exception ignored) { }
+            // Bij het opstarten het pictogram van deze tool (niet dat van Tools): op de afdeklaag tot de tool getekend is
+            try { soloIcoon = Solo.taskIcon(color, glyph, Math.round(112 * getResources().getDisplayMetrics().density)); }
+            catch (Throwable ignored) { }
         } else live = this;
         synchronized (ALL) { ALL.add(this); }
         // Een terugzetten dat halverwege stopte (ook als de app vóór het ontgrendelen startte): eerst afmaken of terugdraaien
@@ -345,7 +348,7 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout holder = new android.widget.FrameLayout(this);
         holder.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
         cover = new View(this);
-        cover.setBackgroundColor(bg0);
+        coverKleur(bg0);
         cover.setClickable(true); // aanrakingen niet doorlaten naar de inhoud eronder
         cover.setVisibility(View.GONE);
         holder.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -450,6 +453,7 @@ public class MainActivity extends Activity {
     /** Pagina klaar (slotscherm al getekend als de app op slot is): nu pas tonen. */
     void showUi() {
         uiReady = true;
+        if (soloIcoon != null) { soloIcoon = null; coverKleur(Thema.bg(this)); } // daarna weer een gewone afdeklaag
         if (web == null) return;
         coverOff(!isSolo() && Lock.locked(this));
     }
@@ -1037,7 +1041,21 @@ public class MainActivity extends Activity {
         int c = Thema.bg(this);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
         if (web != null) web.setBackgroundColor(c);
-        if (cover != null) cover.setBackgroundColor(c);
+        coverKleur(c);
+    }
+
+    /** Pictogram van de losse app bij het opstarten (Solo.taskIcon), tot de tool getekend is; daarna null. */
+    private android.graphics.Bitmap soloIcoon;
+
+    /** De afdeklaag in de kleur van het thema; bij het opstarten van een losse app met diens pictogram in het midden. */
+    private void coverKleur(int c) {
+        if (cover == null) return;
+        if (soloIcoon != null && !uiReady) {
+            android.graphics.drawable.BitmapDrawable ic = new android.graphics.drawable.BitmapDrawable(getResources(), soloIcoon);
+            ic.setGravity(android.view.Gravity.CENTER);
+            cover.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                    new android.graphics.drawable.ColorDrawable(c), ic }));
+        } else cover.setBackgroundColor(c);
     }
 
     void setBars(String top, String bottom, boolean lightBottom) {

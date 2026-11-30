@@ -25,6 +25,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (Updater.viaPlay(c) && (RedialPlan.ACTION.equals(a) || SleepReminder.ACTION.equals(a)
                 || CheckinNotify.ACTION.equals(a) || CheckinNotify.ACTION_ANSWER.equals(a))) return;
         if (ACTION_SENTINEL.equals(a)) { setSentinel(c); return; }
+        if (ThemaNacht.ACTION.equals(a)) { ThemaNacht.pas(c); return; } // het thema wisselt vanzelf: het opstartscherm mee
         if (RadioAlarm.ACTION.equals(a)) RadioAlarm.fire(c, false);
         else if (RadioAlarm.ACTION_SNOOZE.equals(a)) RadioAlarm.fire(c, true);
         else if (WIDGET_PP.equals(a) || WIDGET_STOP.equals(a)) {
@@ -76,6 +77,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         RadioWidget.refresh(c);
         setSentinel(c);
+        ThemaNacht.pas(c); // na een herstart: de wekker voor de volgende wissel van het thema
     }
 
     /**

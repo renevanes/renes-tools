@@ -26,7 +26,7 @@ public class FeatureBridge {
 
     /** De interface geeft de gekozen stand door (zie Thema): voor de achtergrond bij het opstarten en de Telefoon-skin. */
     @JavascriptInterface public void themeSet(String json) {
-        if (Thema.save(ctx, json)) a.h.post(a::themeChanged);
+        if (Thema.save(ctx, json)) { a.h.post(a::themeChanged); ThemaNacht.pas(ctx); } // ook het opstartscherm van Android
     }
 
     /** Donker of licht volgens het thema, nu (voor de stand vóór de eerste weergave als de onthouden stand verlopen is). */

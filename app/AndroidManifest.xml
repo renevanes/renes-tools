@@ -148,6 +148,7 @@
         <activity
             android:name=".SoloActivity"
             android:exported="false"
+            android:theme="@style/SoloTheme"
             android:taskAffinity=""
             android:documentLaunchMode="intoExisting"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"

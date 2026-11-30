@@ -38,6 +38,13 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
  het app-slot beschermt (nu Alles back-uppen en Automatiseringen) hoort in `ToolSlot.LOS_SLOT`; die vraagt als losse app
  met het app-slot aan altijd eerst de schermvergrendeling.
   Alleen de telefoon-skin gebruikt zijn bestaande `HomeActivity`. Zie `docs/startscherm-en-automatiseringen.md`.
+  **Opstarten** (wens van Rene, 30-11-2026): het opstartscherm van Android (Android 12+, vóór er code draait) volgt het thema
+  van de app via de nachtstand van de app (`ThemaNacht`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
+  volgen, anders donker of licht zoals `Thema.dark`; bij een automatische wissel zet een wekker zonder wekken via
+  `AlarmReceiver` hem om; `start_bg` in `values`/`values-night`, `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
+  daar geen pictogram van Tools; meteen daarna staat het pictogram van de tool (`Solo.taskIcon`) op de afdeklaag
+  (`coverKleur`, `soloIcoon`) tot de tool getekend is. Alle schermen vangen `uiMode` zelf op (configChanges): een nieuw
+  scherm doet dat ook, anders start het opnieuw als de nachtstand wisselt. Test: `ThemaNachtTest`.
 - **Iedere tool doet standaard mee in de backup** (nu en later): zie "Backups: elke tool doet mee" hieronder.
 
 ## Regels voor de code
