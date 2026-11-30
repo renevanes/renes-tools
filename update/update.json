@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.291",
-  "versionCode": 292,
-  "nativeLevel": 248,
+  "versionName": "1.292",
+  "versionCode": 293,
+  "nativeLevel": 249,
   "web": "index.html",
-  "webSha256": "8d3ec83337d3b993d862ed237d52c63bbaad4684b7c8e1731d60c92bbfb38a1c",
+  "webSha256": "1027310c01934eb434e086a88e43b6ebc39cf5d60d91dfb762a71532b260509c",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "0d30001534ad5e9e1ce31b822806ce581757d3ddcd2e02684c737141802644b2",
+  "apkSha256": "6824ba4753f35c18676b71a17e02099f3bd95df901429c31cd31ff93ff855c62",
   "changelog": [
+    {
+      "version": "1.292",
+      "date": "2026-11-30",
+      "changes": [
+        "Automatisch opruimen houdt tijd over voor andere backupmappen als een cloudmap nog laadt en probeert onvolledige mappen later opnieuw.",
+        "Beveiligingscheck controleert nu open of zwak beveiligde wifi, ontwikkelaarsopties, handmatige datum en tijd, en een lange schermtime-out.",
+        "Beveiligingscheck ziet wanneer Android de bewaking of haar meldingen beperkt, en waarschuwt voor achtergrondlocatie bij apps van buiten een bekende winkel.",
+        "In Beveiligingscheck zie je ook toegang tot agenda, foto's, video's, audio en gedeelde bestanden."
+      ]
+    },
     {
       "version": "1.291",
       "date": "2026-11-30",
@@ -160,16 +170,7 @@
       "changes": [
         "Nieuws: een bron zonder feed (zoals AI Report) bleef soms leeg als bovenaan de sitemap veel andere pagina's stonden; nu blijven de artikelen staan. Het foutlogboek noemt voortaan welke bron niet bijwerkt en waarom."
       ]
-    },
-    {
-      "version": "1.272",
-      "date": "2026-11-27",
-      "changes": [
-        "Foto bewerken: het voorbeeld \"Zo wordt hij\" kun je nu groot bekijken en vergroten: tik op het voorbeeld of op de knop Zo wordt hij; met Bewerken ga je terug.",
-        "Foto bewerken: het scherm is opnieuw ingedeeld: onder de foto kies je wat je ziet en hoe groot, daaronder de tabbladen, en onderaan Automatisch verbeteren, Ongedaan maken en Origineel.",
-        "Foto's vergroten werkt nu overal hetzelfde, met de knoppen − en + of met twee vingers: in Foto bewerken (ook bij voor en na) en bij ID-kopie afschermen."
-      ]
     }
   ],
-  "webSig2": "XovPOT2okMsLMVQN1ZwsDf+x1Ohz4CoM4DKzEaPfLbp8x8h+rZNXWm533gaag20XgNSg1z+WxIzCRRGR3462OWibhkgZUUClSH1mevMkNfpN0IP0eym4nQBps3jwYbBy2LXt0z8pmSTLgT7uKMfLcCITgMc1KktXslKSlJXXuX90ke463ZcNSUs4lCBxX2HAWZ9couYC12xiLB7ApgjkRx2lubUZEu7ZQNCfgnH91/+TExoPvDZfC7GxN7l8wSTux7tmw+vp2Ct1Fa+8qqFq2ZX4xVVM0c1FmFfkT7Cw4I0H1SWqZCIMdigFHsdA/6+X58MO/xB7iGWP6Tr/hENRooJQFFiUrg1lecMzvTe2Ze7tTartXffH/6FX2gIjLc2RUpAVCswK970PZU9tUGIR+sOcz1XaVqKowcCSNQYfDr4pi4v3NiYoSXl8hfRroWZivUVRQskZe9mabHTTDarYYxABWv4SvgBF+Zi5Pl4uZcMZ+qYGYd31KqP+nZ+TU1eY"
+  "webSig2": "fbdWPoOuTrAm/mQLD3CRptly9frOhgR2XX7REcnVwT9zR3PpHA2I2zJI6hQiUzFB30w9cQZolaZhhSPt/vQaPI/xl3AphVZEAlGUsFQGg1nj7PU02ugroSOI+BfwRnd2wvaASq1xlAXRyyq2wpquiZGizj67qhlfXT12QH7uh2hsV8kaFwXQrPb2Uthj4mRebxQtb0gpXxqptEC0nr/dHPDLKsywupkgWRWikjcSnS0f+dA2pWO95ozgzkFQO2yXUVutr3Hi5M2WtrWYLi/5uCyx1x+X+sGR/qiVa7C938txBjyAqsZEobxKO+y+satL2Fl3oYSxzWIzbxLX14iCOfCetWt0L2gHaiZIc8YBoM6yzdAnH7oHZWOz2K3IzreUms/Q1X0karWFANfB/Vs+LaXYt5oa1xrxxJAp+eIihuZYWwPYmyEc1RjuT2TftCgb/iwbRm9XH4GAFwbjA33hBGX7d0WHAWQBLiubDOo4ho/hVryKkAslCKJ1vMAQ/mLO"
 }

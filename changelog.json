@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.292",
+    "date": "2026-11-30",
+    "changes": [
+      "Automatisch opruimen houdt tijd over voor andere backupmappen als een cloudmap nog laadt en probeert onvolledige mappen later opnieuw.",
+      "Beveiligingscheck controleert nu open of zwak beveiligde wifi, ontwikkelaarsopties, handmatige datum en tijd, en een lange schermtime-out.",
+      "Beveiligingscheck ziet wanneer Android de bewaking of haar meldingen beperkt, en waarschuwt voor achtergrondlocatie bij apps van buiten een bekende winkel.",
+      "In Beveiligingscheck zie je ook toegang tot agenda, foto's, video's, audio en gedeelde bestanden."
+    ]
+  },
+  {
     "version": "1.291",
     "date": "2026-11-30",
     "changes": [
