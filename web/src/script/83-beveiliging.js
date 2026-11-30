@@ -32,9 +32,11 @@ const BV_CONTROLES = {
   apps: 'Apps', lijst: 'Lijst met bekende stalkerware', slot: 'Schermvergrendeling', root: 'Sporen van root',
   ca: 'Eigen certificaten', proxy: 'Proxy', vpn: 'VPN', dns: 'Privé-DNS', adb: 'USB-foutopsporing',
   adbwifi: 'Draadloze foutopsporing', versleuteld: 'Opslagversleuteling', bootloader: 'Bootloader',
-  playprotect: 'Play Protect', onbekend: 'Installatie uit onbekende bronnen', patch: 'Beveiligingsupdate'
+  playprotect: 'Play Protect', onbekend: 'Installatie uit onbekende bronnen', patch: 'Beveiligingsupdate',
+  wifi: 'Beveiliging van wifi', ontwikkelaar: 'Opties voor ontwikkelaars', automatischeTijd: 'Automatische datum en tijd',
+  schermtijd: 'Schermtime-out', scanMeldingen: 'Bewakingsmeldingen', achtergrondscan: 'Bewaking op de achtergrond'
 };
-const BV_CONTROLE_STATUS = { gecontroleerd: 'Gecontroleerd', bevinding: 'Bevinding', onbekend: 'Niet uitleesbaar', zelf: 'Zelf nakijken' };
+const BV_CONTROLE_STATUS = { gecontroleerd: 'Gecontroleerd', bevinding: 'Bevinding', onbekend: 'Niet uitleesbaar', zelf: 'Zelf nakijken', nvt: 'Niet van toepassing' };
 const BV_WIJZIGING = { installatie: 'opnieuw geïnstalleerd', update: 'bijgewerkt', certificaat: 'ondertekening gewijzigd', toegang: 'toegang gewijzigd', herkomst: 'herkomst gewijzigd' };
 
 function bvControles(u){
@@ -165,9 +167,29 @@ const BV_SOORT = {
     () => t('Zet het weer aan in de Play Store, bij Play Protect.'), 'playprotect'],
   onbekend: [() => t('Elke app mag nu andere apps installeren. Zo kan er ongemerkt iets bij komen.'),
     () => t('Zet Onbekende bronnen uit bij de beveiligingsinstellingen.'), 'beveiliging'],
+  wifi: [b => b.wifi === 'wep' ? t('Deze wifi-verbinding gebruikt WEP. Die verouderde beveiliging is zwak.')
+      : t('Deze wifi-verbinding heeft geen wifi-versleuteling. HTTPS blijft je verbinding met websites beschermen.'),
+    () => t('Kies voor gevoelige taken een vertrouwd beveiligd wifinetwerk of mobiele data.'), 'wifi'],
+  ontwikkelaar: [() => t('De ontwikkelaarsopties geven toegang tot instellingen voor het testen van apps. Dit betekent op zichzelf niet dat foutopsporing aan staat.'),
+    () => t('Zet de opties voor ontwikkelaars uit als je ze niet gebruikt.'), 'ontwikkelaar'],
+  automatischeTijd: [() => t('Een verkeerde klok kan controles van certificaten, updates en het vergelijken van scanmomenten verstoren.'),
+    () => t('Zet automatische datum en tijd aan als je de klok niet bewust zelf wilt instellen.'), 'tijd'],
+  schermtijd: [() => t('Een scherm dat lang aan blijft, kan langer toegankelijk blijven als je je telefoon neerlegt. Wanneer vergrendelen volgt hangt af van je aparte slotinstellingen.'),
+    () => t('Kies eventueel een kortere schermtime-out en controleer wanneer je telefoon vergrendelt.'), 'scherm'],
+  scanMeldingen: [b => b.reden === 'stil' ? t('Alle meldingen staan uit in Tools. Bevindingen kunnen wel in Signalen staan.')
+      : b.reden === 'kanaal' ? t('Het meldingskanaal van Signalen staat uit in Android. Bevindingen kunnen wel in Signalen staan.')
+      : t('Android laat Tools geen meldingen tonen. Bevindingen kunnen wel in Signalen staan.'),
+    b => b.reden === 'stil' ? t('Zet meldingen weer aan bij Tools → Instellingen → Meldingen.')
+      : t('Sta meldingen voor Signalen toe in Android als je bij nieuwe bevindingen een melding wilt ontvangen.'), 'scanmeldingen'],
+  achtergrondscan: [() => t('Android heeft het achtergrondgebruik van Tools beperkt. Geplande scans kunnen daardoor worden uitgesteld.'),
+    () => t('Controleer bij Batterij in de app-instellingen welke achtergrondtoegang Tools heeft.'), 'achtergrond'],
+  achtergrondlocatie: [() => t('Deze app is buiten een bekende winkel geïnstalleerd en mag je locatie ook opvragen als je de app niet open hebt. Dit zegt niets over wanneer de app die toegang heeft gebruikt.'),
+    () => t('Controleer bij de toestemmingen van de app of toegang tot je locatie op de achtergrond nodig is.'), 'app'],
   patch: [b => t('De laatste beveiligingsupdate is van {datum}. Lekken die daarna bekend werden, zijn op deze telefoon niet gedicht.', { datum: fmtDate(b.datum, 'lang') }),
     () => t('Kijk of er een systeemupdate klaarstaat. Krijgt de telefoon geen updates meer, wees dan extra voorzichtig met wat je installeert.'), 'update'] };
-const BV_RECHT = { mic: () => t('Microfoon'), camera: () => t('Camera'), locatie: () => t('Locatie'), locatieAltijd: () => t('Locatie op de achtergrond'), sms: () => t('Sms'), oproepen: () => t('Belgeschiedenis'), contacten: () => t('Contacten') };
+const BV_RECHT = { mic: () => t('Microfoon'), camera: () => t('Camera'), locatie: () => t('Locatie'), locatieAltijd: () => t('Locatie op de achtergrond'), sms: () => t('Sms'), oproepen: () => t('Belgeschiedenis'), contacten: () => t('Contacten'),
+  agenda: () => t('Agenda'), fotoVideo: () => t("Foto's en video's"), gekozenMedia: () => t("Geselecteerde foto's en video's"),
+  audioBestanden: () => t('Audiobestanden'), gedeeldeBestanden: () => t('Gedeelde bestanden') };
 const BV_VRAAGT = { overlay: () => t('boven andere apps tonen'), installeren: () => t('apps installeren'), gebruik: () => t('gebruikstoegang'), bestanden: () => t('alle bestanden') };
 function bvToegang(a){
   const uit = [];
@@ -204,7 +226,7 @@ function bviRender(){
       + rij(t('Pictogram tussen je apps'), a.icoon === false ? t('nee') : t('ja')) + rij(t('Heeft toegang tot'), toeg.length ? toeg.join(', ') : t('niets gevoeligs'))
       + (vraagt.length ? rij(t('Kan ook vragen om'), vraagt.join(', ')) : '');
   }
-  const actie = $('#bvi-actie'); actie.hidden = !s[2];
+  const actie = $('#bvi-actie'); actie.hidden = !s[2] || (b.soort === 'scanMeldingen' && b.reden === 'stil');
   actie.textContent = s[2] === 'app' ? t('App bekijken in de instellingen') : t('Open in de instellingen');
   $('#bvi-appknop').hidden = !a || s[2] === 'app';
   const ok = $('#bvi-ok'); ok.textContent = b.vertrouwd ? t('Toch weer meetellen') : t('Dit is in orde');
@@ -212,7 +234,12 @@ function bviRender(){
   $('#bvi-dag').hidden = !!b.vertrouwd || typeof Android.bvHerstelKeuzes !== 'function';
   $('#bvi-scan').disabled = !!bv.staat.bezig;
 }
-function bviActie(){ const b = bvVind(bv.item), s = b && bvSoort(b); if (s && s[2]) bvOpen(s[2], b.pkg); }
+function bviActie(){
+  const b = bvVind(bv.item), s = b && bvSoort(b);
+  if (!s || !s[2]) return;
+  if (b.soort !== 'scanMeldingen') bvOpen(s[2], b.pkg);
+  else if (b.reden !== 'stil') bvOpen(b.reden === 'kanaal' ? 'scankanaal' : s[2]);
+}
 function bviApp(){ const b = bvVind(bv.item); if (b && b.pkg) bvOpen('app', b.pkg); }
 function bviVertrouw(keuze){
   const b = bv.getoond;

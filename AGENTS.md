@@ -1105,7 +1105,7 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
 - **Verzamelen** (`BeveiligingScan.stand`): alle apps (`getInstalledPackages`, ook zonder pictogram) met herkomst
   (installer), certificaten (SHA-1), gevoelige toestemmingen die ze kregen, en bijzondere toegang (toegankelijkheid,
   meldingen lezen, apparaatbeheer, eigenaar, toetsenbord); en het toestel: beveiligingsupdate, schermvergrendeling,
-  foutopsporing, sporen van root, eigen certificaten (`AndroidCAStore`, `user:`), proxy, eigen DNS, een VPN van een andere
+  foutopsporing, actieve wifi-beveiliging (vanaf API 31, alleen het beveiligingstype), sporen van root, eigen certificaten (`AndroidCAStore`, `user:`), proxy, eigen DNS, een VPN van een andere
   app, versleuteling, bootloader, Play Protect. Wat Android niet laat lezen, ontbreekt en geeft geen bevinding.
 - **Bevindingen** (`Beveiliging.bevindingen`, zuiver, `BeveiligingTest`): per bevinding `id` (`soort:pakket`), `soort`,
   `ernst` (hoog/midden/laag = Ernstig/Let op/Ter info). Tools zelf en apps van het systeem tellen niet mee (behalve voor de
@@ -1131,6 +1131,8 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   schakelaars staan bewust niet in het register van de assistent (`SET_EXCLUDE`).
 - **Dekking en veranderingen**: per controle staat of hij lukte of niet uit te lezen was. De laatste handmatige scan is het
   ijkpunt voor installatie, app-update, ondertekening en verleende toegang. Bewaking toont wanneer de laatste achtergrondscan lukte.
+  Bij ingeschakelde bewaking controleert Tools ook meldingsblokkades en de Android-achtergrondbeperking. In inboxmodus is
+  de meldingscontrole niet van toepassing. Lange schermtime-out, ontwikkelaarsopties en een handmatige klok zijn ter info.
 - **Dataverbruik per app** (`BeveiligingScan.verbruik`, `NetworkStatsManager`, met Toegang tot gebruik): hoeveel elke app
   verstuurde en ontving, uitgesplitst naar wifi en mobiel. Bij een gedeelde Android-UID blijft ook het verbruik gedeeld. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
   eigen VPN en is nog niet gebouwd (issue #65, "Beveiligingscheck: vervolg").

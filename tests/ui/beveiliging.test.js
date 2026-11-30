@@ -180,6 +180,17 @@ const W = +process.env.UI_WACHT || 1;
     ok((await page.getAttribute('#bvr-auto', 'aria-checked')) === 'true', 'automatisch versturen vraagt bevestiging');
     await page.click('#bvr-auto');
     ok((await page.getAttribute('#bvr-auto', 'aria-checked')) === 'false', 'automatisch versturen is direct uit te zetten');
+    await page.evaluate(() => {
+      const st = Android._bvInit();
+      st.controles = { wifi: 'nvt', scanMeldingen: 'bevinding', ontwikkelaar: 'gecontroleerd' };
+      st.bev = [{ id: 'scanMeldingen:kanaal', soort: 'scanMeldingen', ernst: 'midden', reden: 'kanaal', titel: 'Meldingen tegengehouden' }];
+      show('veilig');
+    });
+    ok((await tekst('#bv-controlelijst')).includes('Bewakingsmeldingen') && (await tekst('#bv-controlelijst')).includes('Niet van toepassing'), 'nieuwe controles en niet van toepassing zijn zichtbaar');
+    await page.click('#bv-lijst .bv-item[data-id="scanMeldingen:kanaal"]');
+    ok((await tekst('#bvi-uitleg')).includes('meldingskanaal van Signalen'), 'gebrek aan meldingen benoemt de oorzaak');
+    await page.click('#bvi-actie');
+    ok(JSON.stringify((await calls()).slice(-1)[0]) === '["open","scankanaal",""]', 'melddetail opent het juiste Android-kanaal');
     // Signalen: een bericht van de Beveiligingscheck opent de tool
     ok(await page.evaluate(() => snDoel({ open: 'veilig' }) === 'Beveiligingscheck' && snSoortKan('beveiliging') && !!SN_SOORTEN.beveiliging && SN_ELKE.beveiliging === 6), 'Signalen kent de bron en kan de Beveiligingscheck openen');
     await page.evaluate(() => { const b = Android.bvStaat; Android.bvStaat = undefined; show('home'); show('veilig'); Android.bvStaat = b; }); await wacht(120);

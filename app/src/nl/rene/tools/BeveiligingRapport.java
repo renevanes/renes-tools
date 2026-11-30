@@ -14,8 +14,9 @@ final class BeveiligingRapport {
 
     private static final AtomicBoolean BEZIG = new AtomicBoolean();
     private static final String[] SOORTEN = {"stalkerware", "verborgen", "eigenaar", "admin", "a11y", "meldingen", "toetsenbord",
-            "buiten", "slot", "root", "ca", "proxy", "adbwifi", "adb", "vpn", "dns", "versleuteld", "bootloader", "playprotect", "onbekend", "patch"};
-    private static final String[] STATUS = {"gecontroleerd", "bevinding", "onbekend", "zelf"};
+            "buiten", "slot", "root", "ca", "proxy", "adbwifi", "adb", "vpn", "dns", "versleuteld", "bootloader", "playprotect", "onbekend", "patch",
+            "wifi", "ontwikkelaar", "automatischeTijd", "schermtijd", "scanMeldingen", "achtergrondscan", "achtergrondlocatie"};
+    private static final String[] STATUS = {"gecontroleerd", "bevinding", "onbekend", "zelf", "nvt"};
 
     static JSONObject maak(JSONObject scan) throws Exception {
         if (scan == null || scan.optLong("t") <= 0) return new JSONObject();
