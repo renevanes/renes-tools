@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.285",
-  "versionCode": 286,
-  "nativeLevel": 242,
+  "versionName": "1.286",
+  "versionCode": 287,
+  "nativeLevel": 243,
   "web": "index.html",
-  "webSha256": "7938a507749691a05789c4bbd5ae28b40effef89f8386084be55a430550c65fa",
+  "webSha256": "21dd7beb1c6194eac8274f3775f8d8762bb82db39e5fc222f163dfa09e44b885",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "c5ad42928fb99c030425066c4b7bcb809f38c7e2d0af8651b10691929431d94b",
+  "apkSha256": "b44876f9889b138b650516029ecbdfbef3238d83d0b95951e4e6ef7b3367ecde",
   "changelog": [
+    {
+      "version": "1.286",
+      "date": "2026-11-30",
+      "changes": [
+        "Losse apps: bij het opstarten zie je het pictogram van de tool (bijv. Podcasts) in plaats van de schroevendraaier van Tools.",
+        "Opstarten: het scherm dat Android bij het openen laat zien, volgt nu het thema van de app; 's avonds (als de app vanzelf donker wordt) is het dus ook donker, zonder witte flits."
+      ]
+    },
     {
       "version": "1.285",
       "date": "2026-11-30",
@@ -160,14 +168,7 @@
         "Stamgegevens: bij het bewerken van een kaartfoto zie je eerst voor en na naast elkaar; pas daarna wordt de foto vervangen.",
         "Stamgegevens: de vorige kaartfoto blijft bewaard (hooguit vijf per kant). Op het documentkaartje staat Eerdere versies: bekijk er een naast de foto van nu en zet hem terug."
       ]
-    },
-    {
-      "version": "1.266",
-      "date": "2026-11-26",
-      "changes": [
-        "Stamgegevens: een bestaande kaartfoto bewerk je nu ook vanaf het bewerkscherm (blok Foto’s): Voorzijde bewerken en Achterzijde bewerken."
-      ]
     }
   ],
-  "webSig2": "Xy9yM0akFBuQ/fD+mSIAmxQYBgCqMfrvvjvU89dAfZ23YjGoNv58Nejb3pm7o7IQ3zZtVwXVLD0ffq1wKxv+nX1ZRz29q1VYrp+X1W6UhHrA28GxM3zkcwwuKMVqhVlq99pHgL5cHmRxGXnihhFsoQInoMw+1O47+AzCbOz5O/CqB9kw6T3rzfE5IgCsWa8nubVP7xS8ZU0F6NskyPa/kNSIMNxQ6urABP5y586L0alBkcRh5tFIeE6lxp37LU4sH8QFAoMck27in6yv76eT4/UISDbaco2w7LcZI1o9nbdVZAVTXHxO+wG6DaekUVwiTiggqmFZv32+Xbuy5BEdxMsXfXsiN4+yPfmMEl9/GXN8I+0z89LmPTg1JbVQFLy9xmthhbgC4gS7fPNIc+tuk/hhT4G9T9ZwgKYjsUWKzzEBMstfZdHxEOFnvi1Cv/CmaDNAoeG2ol2qEOnMR+kJRV6vMHhEzjcUjLnkK6+N52X/pFvoAxtco28nmwtF7ajU"
+  "webSig2": "iiifZgleqh31+wMriVbuoyklP1Akfy1Ko7pSU1vhYXp/tXNn351Nk67tadYet4xY/rJx1qahx8CAgLCRKvrTHMIJoCh0Cd+A/16RBpqMfJUB0j0cy8ucjjGD39ao2XH6GrtNtSlmD6IN/MHoIpJ60a54jXe61nKwkf9AtNQBZFJy3SVbLbcek8G6+pPTbi4Ay5GcRXFl6XFwr+JUEpVZk/06m45b5JcSGYYIOf+IyJ2+tZ9SOnyMHN/k0tEAyBorHKMTAWqN2mV+yJ2eQNC8CKAOEWwOLrtJXbqsNpMX+8oaoHv4LaXuOkXMY8PIrEBnH1DkCVw4SoM2A9AvVkLrQ7s9BclZl7xUYdiUVwolLTS+nTqJ306kg9jfcZv3xLpKY2Jcjak6T6Fy5oVoXxFLBOF+nw3iXlAi6YGonbauA/jZEs23sd1q4bRD/+UBZ5A/W0VilRiu1aPb4EQeO6zQslgCkRS4y4mk3li7ZwLuxPPaAmeg63rrTxQ2eWbNk2/q"
 }
