@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.288",
-  "versionCode": 289,
-  "nativeLevel": 245,
+  "versionName": "1.289",
+  "versionCode": 290,
+  "nativeLevel": 246,
   "web": "index.html",
-  "webSha256": "943d47cf064ce1136815ef032c6290f91d81147e175199eb29a67673e33a7908",
+  "webSha256": "6365f55670a1f3f071274bfeab9943095177666cda4fc73aa0ce1f4b5629f694",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "6cc42b2b3cc5efa1ebf56e6874894333ccbfe31ae8742c058c2f730f88dc56d3",
+  "apkSha256": "7230aed6fe654aa0efbae27cc0f5b5f2b0ae81353fe812a29133b8a150f76fca",
   "changelog": [
+    {
+      "version": "1.289",
+      "date": "2026-11-30",
+      "changes": [
+        "Podcasts en radio: in het menu ⋯ van de speler kun je Doorspelen als er gebeld wordt aanzetten; de telefoon gaat over terwijl het geluid doorspeelt, neem je op dan pauzeert hij (tot je stopt of pauzeert)"
+      ]
+    },
     {
       "version": "1.288",
       "date": "2026-11-30",
@@ -160,14 +167,7 @@
         "ID-kopie afschermen: de app zegt nu duidelijk wat weg moet (je burgerservicenummer, ook in de strook onderaan en in de QR-code) en wat weg kan (pasfoto, handtekening, documentnummer).",
         "ID-kopie afschermen: de app zoekt die velden zelf op de foto en maakt ze zwart. Per veld zie je of het herkend is of dat de plek geschat is, en je zet met een schakelaar uit wat de ontvanger wel nodig heeft. Niet gevonden? Dan zegt de app dat erbij."
       ]
-    },
-    {
-      "version": "1.269",
-      "date": "2026-11-27",
-      "changes": [
-        "Foto bewerken: je kunt de foto vergroten om de hoeken precies te zetten: met de knoppen − en + onder de foto of door met twee vingers te knijpen. Vergroot schuif je met twee vingers, of met één vinger naast de hoeken."
-      ]
     }
   ],
-  "webSig2": "qb/SsPF7uuLr7IuculkyX8eYs81nqvDlgSjp4rnecDrvhyZi4eSt+qG0FhcwOfZmAGBa9ud0sUdyKRugsuHG8E4Syk1+7V8HeWY8kicSIs35HWFMrVn7hfJQjW+nQDNb81nGMAGzKAL0VlY+FQoWxJv8qI1yiO8ui5N9SH23wbgaZCzPrUYT4lQzhfWeUI/pjVKKeJWRV0j+5+wt3XgoagrSnlyoIWSXxCSj9Z25Eops9BiVDLIKA4Af1FjnXLA1NFMBdzrfXRBb9FL8RoL5NzmL5dLcmhNPz1jh7taqJmarBWMj28pU7CF0SYB1rUjiw6mdd5m4pbbSzRE/u0eRnQQTaCTAZjrWhs2Zu4+zI/MkznmayS5VvOzLvKx+pAx0G5a7dRyev2GuDtre4MkzEDAsL0ktIAoIxs9sU6rmG8jyijfDq/cRZHG0Jjvw8dXaSWlJAfSHZyL6jgAo4//A9kwb8i0lWLNX7Pn76XlIjEYmzQeX5C981S//aRAE2hui"
+  "webSig2": "hYcu5NxdLCf9eBBoeXW4HHo+NNwLdkh7s1oqiF8AM2+Ya9keum7va+RlAR76Dwnpg7iOhsKkkN4XcevWCZFEZTXOPJDyx/O+jiHDKGY9bkzoVb51QvwX90NEO1TF6nt6e1VxUvsMUoOhyjlAVxwZ2ryl/B4bKL4GXGrLshpUWJrYEBSidaQIVTMRXI1QPMo2LfVPYft73BDLOKFudem2o9mOC/AyFKRsESS6S3nXbs3/TxUPmdPRULnlWe3u/IGraxZ8BbaGWZNKYYtTDotpfHcS6r8vH6RrI7k9VP5x01N8BHgYddg1IF2DAvq4KPTCHOk2JQ/rxvgG04lwbYwRu17455BuOcfeYz3sxM6erBZFOm4vmdihrjaVfm/fQqKUTNiuZzJPzQIviPW0xQzmU3nYRAjqoXWFzmbeZjEpJwVGpjVCKJy2LWMzT3A80bZCOM2AgJq8M8eZDQ4K7dfLxbAJyuXffiUADFyGgetEZMA6EFtXkjtZQC12If5D/dZo"
 }

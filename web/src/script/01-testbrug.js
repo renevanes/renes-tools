@@ -494,8 +494,9 @@ if (!window.Android) window.Android = (function(){
     musicSaveFromRadio(a, t, s){ this._saved = [a, t, s]; return ''; },
     radioMoveFav(){}, radioMoveFavTo(a, b){ const f = this._rd.favs || []; if (a >= 0 && a < f.length && b >= 0 && b < f.length) f.splice(b, 0, f.splice(a, 1)[0]); },
     radioPlay(j){ if (this._cast && this._cast.active) { const st = JSON.parse(j); Object.assign(this._cast, { src: 'radio', title: st.name, key: st.url, station: st, ep: undefined, pos: 0, dur: 0, playing: true, status: 'playing' }); return; } this._take('radio'); const r=this._rd; r.st={status:'connecting',station:JSON.parse(j),title:'',info:{},recent:[]}; const playing=r.st; setTimeout(()=>{ if(r.st!==playing)return; r.st.status='playing'; if(this._ts) r.st.shift={behind:6,back:600,clip:1500}; r.st.title='Doe Maar - De Bom'; r.st.info={name:'NPO Radio 2',desc:'Gouden Uur met Gijs Staverman',genre:'Pop',site:'https://www.nporadio2.nl',br:'192',title:'Doe Maar - De Bom',artist:'Doe Maar',song:'De Bom'}; r.st.recent=[{t:Date.now(),title:'Doe Maar - De Bom'},{t:Date.now()-24e4,title:'Golden Earring - Radar Love'}]; },600); },
-    radioPause(){ this._rd.st.status='paused'; }, radioResume(){ if(this._rd.st.station) { this._take('radio'); this._rd.st.status='playing'; } },
-    radioStop(){ this._rd.st={status:'stopped',title:'',last:this._rd.st.station}; }, radioSleep(m){ this._rd.st.sleepAt=m?Date.now()+m*6e4:0; },
+    radioPause(){ this._rd.st.status='paused'; this._rd.st.bellen=false; }, radioResume(){ if(this._rd.st.station) { this._take('radio'); this._rd.st.status='playing'; } },
+    radioStop(){ this._rd.st={status:'stopped',title:'',last:this._rd.st.station}; },
+    radioBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st=this._rd.st; if (aan && !/playing|connecting/.test(st.status||'')) return 'Start eerst een zender'; st.bellen=!!aan; return ''; }, radioSleep(m){ this._rd.st.sleepAt=m?Date.now()+m*6e4:0; },
     radioState(){ return JSON.stringify(this._rd.st); },
     // ----- podcasts (test) -----
     _pc: { subs: [], prog: {}, recent: [], st: { status: 'stopped' }, speed: 1, refreshed: 0, calls: [],
@@ -1265,7 +1266,8 @@ if (!window.Android) window.Android = (function(){
       this._pc.st = { status: 'connecting', meld, ep: o.ep, pod: o.pod, pos: from, dur: (o.ep.dur || 0) * 1000, at: Date.now(), sleepAt: this._pc.st.sleepAt || 0, sleepEnd: !!this._pc.st.sleepEnd };
       this._pc.recent = [{ ep: o.ep, pod: o.pod, t: Date.now() }].concat(this._pc.recent.filter(r => r.ep.key !== o.ep.key));
       setTimeout(() => { if (this._pc.st.status === 'connecting') { this._pc.st.status = 'playing'; this._pc.st.at = Date.now(); } }, 150); return ''; },
-    podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; this._pcSave(); },
+    podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; st.bellen = false; this._pcSave(); },
+    podBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st = this._pc.st; if (aan && !/playing|connecting/.test(st.status || '')) return 'Start eerst een aflevering'; st.bellen = !!aan; return ''; },
     podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); st.status = 'playing'; st.at = Date.now(); } },
     podStop(){ this._pcSave(); this._pc.st = { status: 'stopped' }; },
     podSeek(ms){ const st = this._pc.st; st.pos = ms; st.at = Date.now(); this._pc.lastSeek = ms; },
