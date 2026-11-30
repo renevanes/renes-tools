@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.287",
-  "versionCode": 288,
-  "nativeLevel": 244,
+  "versionName": "1.288",
+  "versionCode": 289,
+  "nativeLevel": 245,
   "web": "index.html",
-  "webSha256": "4c31974e41cd8fd77d623819fda1757599f630bdd68939bc7d39fb0c7b9f2b32",
+  "webSha256": "943d47cf064ce1136815ef032c6290f91d81147e175199eb29a67673e33a7908",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "a691bdc58391f99ed98adc0e26f75aab71996867e9d2a890e57c065064a90b3a",
+  "apkSha256": "6cc42b2b3cc5efa1ebf56e6874894333ccbfe31ae8742c058c2f730f88dc56d3",
   "changelog": [
+    {
+      "version": "1.288",
+      "date": "2026-11-30",
+      "changes": [
+        "Losse app: tijdens het opstarten staat nu echt het pictogram van de tool in beeld"
+      ]
+    },
     {
       "version": "1.287",
       "date": "2026-11-30",
@@ -160,14 +167,7 @@
       "changes": [
         "Foto bewerken: je kunt de foto vergroten om de hoeken precies te zetten: met de knoppen − en + onder de foto of door met twee vingers te knijpen. Vergroot schuif je met twee vingers, of met één vinger naast de hoeken."
       ]
-    },
-    {
-      "version": "1.268",
-      "date": "2026-11-27",
-      "changes": [
-        "Foto bewerken: onder de foto zie je nu meteen hoe hij wordt terwijl je bijsnijdt, draait of het licht aanpast."
-      ]
     }
   ],
-  "webSig2": "FFS9FX/N/cFlHDYwwNKIDCeOSGSL3bp/Cubp6CaaOwEMp9dVqRY55nIanVk9FbkiO1FlPIf9oGFCg0BEKQWtxWTx91NgWDC6cInldQk3my2je2B78EdrTRAtqF94CLO8N8CiSTEKqZnLhdLWcatjzUJHH2L3TQFV93Hoz8xbjlC3fixea7kJ/gjz/l2u2yfywjJjv3jqH0oA6PmYrjPEMWAiK39kgt8rb4OdtEZduYHp7TBUD1VK+KjK7ddQVotBgn+vZumH8cx5pB93UJAOvnJ95RVbmc0CXOSa1wYGL5B7KIXLKtfkusQ1G37Ih1zqPSruMNmBHoqGZYb1qEl744PSl7B6F2LjFaaZAKFT1fDq0ezyBaB203zMisEksdkUNkNy8Gar0KHoGSU4ZrO4qF0jg5eBX8VTV6PbPtf9FD9a/KIk1FD7C/cAkJVFpfmKq9HE65M7wl/bKrxZ4DU9Q+AoeajKCcdU0likWtKhCtgM7vk06nxZGvyEUz6x3U6j"
+  "webSig2": "qb/SsPF7uuLr7IuculkyX8eYs81nqvDlgSjp4rnecDrvhyZi4eSt+qG0FhcwOfZmAGBa9ud0sUdyKRugsuHG8E4Syk1+7V8HeWY8kicSIs35HWFMrVn7hfJQjW+nQDNb81nGMAGzKAL0VlY+FQoWxJv8qI1yiO8ui5N9SH23wbgaZCzPrUYT4lQzhfWeUI/pjVKKeJWRV0j+5+wt3XgoagrSnlyoIWSXxCSj9Z25Eops9BiVDLIKA4Af1FjnXLA1NFMBdzrfXRBb9FL8RoL5NzmL5dLcmhNPz1jh7taqJmarBWMj28pU7CF0SYB1rUjiw6mdd5m4pbbSzRE/u0eRnQQTaCTAZjrWhs2Zu4+zI/MkznmayS5VvOzLvKx+pAx0G5a7dRyev2GuDtre4MkzEDAsL0ktIAoIxs9sU6rmG8jyijfDq/cRZHG0Jjvw8dXaSWlJAfSHZyL6jgAo4//A9kwb8i0lWLNX7Pn76XlIjEYmzQeX5C981S//aRAE2hui"
 }

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.288",
+    "date": "2026-11-30",
+    "changes": [
+      "Losse app: tijdens het opstarten staat nu echt het pictogram van de tool in beeld"
+    ]
+  },
+  {
     "version": "1.287",
     "date": "2026-11-30",
     "changes": [
