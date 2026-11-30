@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12+: het opstartscherm van Android in de achtergrond van het thema (licht of donker, ThemaNacht) -->
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="StartTheme" parent="AppTheme">
         <item name="android:windowBackground">@color/start_bg</item>
         <item name="android:windowSplashScreenBackground">@color/start_bg</item>
-        <item name="android:colorPrimary">@color/brand</item>
-        <item name="android:colorAccent">@color/brand</item>
     </style>
     <!-- Losse app: geen pictogram van Tools; meteen daarna tekent de app het pictogram van de tool zelf (MainActivity) -->
-    <style name="SoloTheme" parent="AppTheme">
+    <style name="SoloTheme" parent="StartTheme">
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>

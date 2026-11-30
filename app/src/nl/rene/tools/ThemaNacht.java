@@ -10,7 +10,7 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.Calendar;
+import java.util.TimeZone;
 
 /**
  * Het opstartscherm van Android (Android 12+: de achtergrond met het pictogram vóórdat de app zelf tekent) in de kleur
@@ -18,8 +18,8 @@ import java.util.Calendar;
  * scherm zelf, vóór er code van de app draait; het volgt alleen de nachtstand van de app, die Android onthoudt
  * (UiModeManager.setApplicationNightMode). Die zetten we gelijk met Thema: Systeem = volgt de telefoon, anders donker of
  * licht zoals de app nu is. Bij een automatische wissel (op tijd, zonsondergang, tijdelijk andersom) zet een wekker
- * zonder wekken (AlarmManager.RTC) de nachtstand om op het moment van de wissel. Alle schermen van de app vangen
- * uiMode zelf op (configChanges), dus omzetten laat niets opnieuw starten.
+ * zonder wekken (AlarmManager.RTC, precies als dat mag) de nachtstand om op het moment van de wissel. Alle schermen van
+ * de app vangen uiMode zelf op (configChanges; tests/manifest/controle.py bewaakt dat), dus omzetten start niets opnieuw.
  * Het zuivere deel (volgende wissel) is getest in ThemaNachtTest.
  */
 final class ThemaNacht {
@@ -36,7 +36,7 @@ final class ThemaNacht {
         if (Build.VERSION.SDK_INT < 31 || c == null) return;
         try {
             String json = Thema.get(c);
-            int want = gewenst(json, Thema.dark(c));
+            int want = gewenst(json, Thema.dark(c), System.currentTimeMillis());
             if (want != gezet) {
                 UiModeManager um = c.getSystemService(UiModeManager.class);
                 if (um != null) { um.setApplicationNightMode(want); gezet = want; }
@@ -47,11 +47,28 @@ final class ThemaNacht {
         }
     }
 
-    /** Systeem (of nog niets gekozen) = de telefoon volgen; anders vast donker of licht zoals de app nu is. */
-    static int gewenst(String json, boolean donker) {
+    /**
+     * Systeem (of nog niets gekozen) = de telefoon volgen; anders vast donker of licht zoals de app nu is. Op tijd of zon
+     * zonder venster en zonder geldig rooster rekent Thema met de stand van de telefoon: dan ook die volgen (anders zou
+     * de vastgezette stand zichzelf in stand houden).
+     */
+    static int gewenst(String json, boolean donker, long now) {
         String mode = modus(json);
         if (mode.isEmpty() || "system".equals(mode)) return UiModeManager.MODE_NIGHT_AUTO;
+        if (("time".equals(mode) || "sun".equals(mode)) && !eigenTijden(json, now)) return UiModeManager.MODE_NIGHT_AUTO;
         return donker ? UiModeManager.MODE_NIGHT_YES : UiModeManager.MODE_NIGHT_NO;
+    }
+
+    /** Heeft de keuze een venster of een rooster dat nu geldt (dan hangt Thema.dark niet van de telefoon af)? */
+    static boolean eigenTijden(String json, long now) {
+        try {
+            JSONObject o = new JSONObject(json);
+            JSONArray w = o.optJSONArray("win");
+            if (w != null && w.length() == 2) return true;
+            JSONArray s = o.optJSONArray("sched");
+            JSONArray first = s == null || s.length() == 0 ? null : s.optJSONArray(0);
+            return first != null && first.optLong(0, Long.MAX_VALUE) <= now && now < o.optLong("end", 0);
+        } catch (Exception e) { return false; }
     }
 
     static String modus(String json) {
@@ -64,19 +81,21 @@ final class ThemaNacht {
         if (am == null) return;
         PendingIntent pi = PendingIntent.getBroadcast(c, REQ, new Intent(c, AlarmReceiver.class).setAction(ACTION),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        long nu = System.currentTimeMillis();
-        Calendar k = Regio.cal(c, nu); // "Automatisch op tijd" rekent in de app-zone, net als Thema.dark
-        long t = volgende(json, nu, k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE), k.get(Calendar.SECOND));
+        // "Automatisch op tijd" rekent in de app-zone, net als Thema.dark (ook over de zomertijd heen)
+        long t = volgende(json, System.currentTimeMillis(), Regio.zone(c));
         if (t <= 0) { am.cancel(pi); return; }
-        // Zonder wekken: gaat af zodra de telefoon wakker is (scherm aan), ruim vóór je de app opent
-        am.set(AlarmManager.RTC, t + 5_000L, pi);
+        // Zonder wekken (RTC): gaat af zodra de telefoon wakker is (scherm aan). Precies als de app dat mag, anders
+        // binnen tien minuten: een gewone set() mag Android uren later laten afgaan.
+        long op = t + 5_000L;
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, op, pi);
+        else am.setWindow(AlarmManager.RTC, op, 10 * 60_000L, pi);
     }
 
     /**
      * Wanneer het thema van de app de volgende keer vanzelf wisselt (ms), of 0 als dat niet gebeurt (Systeem, Licht,
-     * Donker). now = tijd in ms, minute = minuut van de dag en second = seconde in de app-zone.
+     * Donker). now = tijd in ms, tz = de app-zone (de grenzen van het venster zijn wandklok in die zone).
      */
-    static long volgende(String json, long now, int minute, int second) {
+    static long volgende(String json, long now, TimeZone tz) {
         if (json == null || json.isEmpty()) return 0;
         JSONObject o;
         try { o = new JSONObject(json); } catch (Exception e) { return 0; }
@@ -104,9 +123,9 @@ final class ThemaNacht {
         if (!rooster && w != null && w.length() == 2) {
             int a = w.optInt(0, 0), b = w.optInt(1, 0);
             if (a != b) for (int grens : new int[]{a, b}) {
-                int min = ((grens - minute) % 1440 + 1440) % 1440;
-                if (min == 0) min = 1440;
-                best = Math.min(best, now + min * 60_000L - second * 1000L);
+                int g = ((grens % 1440) + 1440) % 1440; // 1440 = middernacht
+                long t = Regio.nextAt(tz, g / 60, g % 60, 0, now);
+                if (t > 0) best = Math.min(best, t);
             }
         }
         return best == Long.MAX_VALUE ? 0 : best;

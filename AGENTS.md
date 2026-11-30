@@ -41,10 +41,13 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   **Opstarten** (wens van Rene, 30-11-2026): het opstartscherm van Android (Android 12+, vóór er code draait) volgt het thema
   van de app via de nachtstand van de app (`ThemaNacht`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
   volgen, anders donker of licht zoals `Thema.dark`; bij een automatische wissel zet een wekker zonder wekken via
-  `AlarmReceiver` hem om; `start_bg` in `values`/`values-night`, `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
+  `AlarmReceiver` hem om, met de grenzen als wandklok in de app-zone via `Regio.nextAt`; `start_bg` in `values`/`values-night`,
+  `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
   daar geen pictogram van Tools; meteen daarna staat het pictogram van de tool (`Solo.taskIcon`) op de afdeklaag
-  (`coverKleur`, `soloIcoon`) tot de tool getekend is. Alle schermen vangen `uiMode` zelf op (configChanges): een nieuw
-  scherm doet dat ook, anders start het opnieuw als de nachtstand wisselt. Test: `ThemaNachtTest`.
+  (`coverKleur`, `soloIcoon`) tot de tool getekend is. Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
+  hebben `start_bg`; de andere schermen houden `AppTheme`. Elk scherm vangt `uiMode` zelf op (configChanges, bewaakt door
+  `tests/manifest/controle.py`): anders start het opnieuw als de nachtstand wisselt. De wekker is precies als dat mag
+  (`setExact`), anders binnen tien minuten. Test: `ThemaNachtTest`.
 - **Iedere tool doet standaard mee in de backup** (nu en later): zie "Backups: elke tool doet mee" hieronder.
 
 ## Regels voor de code

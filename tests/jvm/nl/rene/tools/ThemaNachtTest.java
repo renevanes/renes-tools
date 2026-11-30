@@ -2,6 +2,8 @@ package nl.rene.tools;
 
 import android.app.UiModeManager;
 
+import java.util.TimeZone;
+
 /** ThemaNacht: welke nachtstand de app aan Android geeft (voor het opstartscherm) en wanneer het thema weer wisselt. */
 public class ThemaNachtTest {
     static int fails = 0;
@@ -9,34 +11,41 @@ public class ThemaNachtTest {
 
     public static void main(String[] a) {
         // Nachtstand: Systeem volgt de telefoon, de rest zoals de app nu is
-        check(ThemaNacht.gewenst("", true) == UiModeManager.MODE_NIGHT_AUTO, "niets gekozen: de telefoon volgen");
-        check(ThemaNacht.gewenst("{\"mode\":\"system\",\"tmp\":[1,5000,0]}", true) == UiModeManager.MODE_NIGHT_AUTO, "systeem (ook tijdelijk andersom): de telefoon volgen");
-        check(ThemaNacht.gewenst("{\"mode\":\"time\",\"win\":[1200,420]}", true) == UiModeManager.MODE_NIGHT_YES, "op tijd, nu donker: nacht");
-        check(ThemaNacht.gewenst("{\"mode\":\"time\",\"win\":[1200,420]}", false) == UiModeManager.MODE_NIGHT_NO, "op tijd, nu licht: dag");
-        check(ThemaNacht.gewenst("{\"mode\":\"dark\"}", true) == UiModeManager.MODE_NIGHT_YES && ThemaNacht.gewenst("{\"mode\":\"light\"}", false) == UiModeManager.MODE_NIGHT_NO, "vast donker en vast licht");
-        check(ThemaNacht.gewenst("kapot{", false) == UiModeManager.MODE_NIGHT_AUTO, "onleesbaar: de telefoon volgen");
+        check(ThemaNacht.gewenst("", true, 0) == UiModeManager.MODE_NIGHT_AUTO, "niets gekozen: de telefoon volgen");
+        check(ThemaNacht.gewenst("{\"mode\":\"system\",\"tmp\":[1,5000,0]}", true, 0) == UiModeManager.MODE_NIGHT_AUTO, "systeem (ook tijdelijk andersom): de telefoon volgen");
+        check(ThemaNacht.gewenst("{\"mode\":\"time\",\"win\":[1200,420]}", true, 0) == UiModeManager.MODE_NIGHT_YES, "op tijd, nu donker: nacht");
+        check(ThemaNacht.gewenst("{\"mode\":\"time\",\"win\":[1200,420]}", false, 0) == UiModeManager.MODE_NIGHT_NO, "op tijd, nu licht: dag");
+        check(ThemaNacht.gewenst("{\"mode\":\"dark\"}", true, 0) == UiModeManager.MODE_NIGHT_YES && ThemaNacht.gewenst("{\"mode\":\"light\"}", false, 0) == UiModeManager.MODE_NIGHT_NO, "vast donker en vast licht");
+        check(ThemaNacht.gewenst("kapot{", false, 0) == UiModeManager.MODE_NIGHT_AUTO, "onleesbaar: de telefoon volgen");
 
+        check(ThemaNacht.gewenst("{\"mode\":\"time\"}", true, 0) == UiModeManager.MODE_NIGHT_AUTO, "op tijd zonder venster: de telefoon volgen (geen vastgezette lus)");
+        check(ThemaNacht.gewenst("{\"mode\":\"sun\",\"sched\":[[10,1]],\"end\":100}", false, 50) == UiModeManager.MODE_NIGHT_NO
+                && ThemaNacht.gewenst("{\"mode\":\"sun\",\"sched\":[[10,1]],\"end\":100}", false, 200) == UiModeManager.MODE_NIGHT_AUTO, "zon: met geldig rooster vast, verlopen zonder venster de telefoon");
+
+        TimeZone ams = TimeZone.getTimeZone("Europe/Amsterdam");
         // Geen wissel: systeem, licht, donker
-        check(ThemaNacht.volgende("", 0, 0, 0) == 0 && ThemaNacht.volgende("{\"mode\":\"system\"}", 0, 0, 0) == 0
-                && ThemaNacht.volgende("{\"mode\":\"dark\",\"tmp\":[0,9000,0]}", 0, 0, 0) == 0, "geen wissel bij systeem, licht en donker");
+        check(ThemaNacht.volgende("", 0, ams) == 0 && ThemaNacht.volgende("{\"mode\":\"system\"}", 0, ams) == 0
+                && ThemaNacht.volgende("{\"mode\":\"dark\",\"tmp\":[0,9000,0]}", 0, ams) == 0, "geen wissel bij systeem, licht en donker");
 
-        // Op tijd, donker van 20:00 tot 07:00: om 19:30:15 de volgende wissel om 20:00:00
-        long m = 60_000L, nu = 1_000_000_000L;
+        // Op tijd, donker van 20:00 tot 07:00 (Amsterdamse tijd)
         String t = "{\"mode\":\"time\",\"win\":[1200,420]}";
-        check(ThemaNacht.volgende(t, nu, 19 * 60 + 30, 15) == nu + 30 * m - 15_000, "19:30:15 → 20:00");
-        check(ThemaNacht.volgende(t, nu, 23 * 60, 0) == nu + 8 * 60 * m, "23:00 → 07:00 (over middernacht)");
-        check(ThemaNacht.volgende(t, nu, 20 * 60, 0) == nu + 11 * 60 * m, "precies 20:00 → de volgende is 07:00");
-        check(ThemaNacht.volgende("{\"mode\":\"time\",\"win\":[600,600]}", nu, 0, 0) == 0, "zelfde tijd: nooit een wissel");
-        // Tijdelijk andersom: de eindtijd is ook een wissel
-        check(ThemaNacht.volgende("{\"mode\":\"time\",\"win\":[1200,420],\"tmp\":[1," + (nu + 5 * m) + ",0]}", nu, 19 * 60, 0) == nu + 5 * m, "tijdelijk: de eindtijd eerst");
+        long r1930 = Regio.toMillis(ams, "2026-11-30", "19:30") + 15_000;
+        check(ThemaNacht.volgende(t, r1930, ams) == Regio.toMillis(ams, "2026-11-30", "20:00"), "19:30:15 → 20:00");
+        check(ThemaNacht.volgende(t, Regio.toMillis(ams, "2026-11-30", "23:00"), ams) == Regio.toMillis(ams, "2026-12-01", "07:00"), "23:00 → 07:00 (over middernacht)");
+        check(ThemaNacht.volgende(t, Regio.toMillis(ams, "2026-11-30", "20:00"), ams) == Regio.toMillis(ams, "2026-12-01", "07:00"), "precies 20:00 → de volgende is 07:00");
+        // Zomertijd: de nacht van 28 op 29 maart 2026 duurt een uur korter; 07:00 blijft 07:00 op de klok
+        check(ThemaNacht.volgende(t, Regio.toMillis(ams, "2026-03-28", "20:00"), ams) == Regio.toMillis(ams, "2026-03-29", "07:00"), "zomertijd: 07:00 op de klok");
+        check(ThemaNacht.volgende("{\"mode\":\"time\",\"win\":[600,600]}", 0, ams) == 0, "zelfde tijd: nooit een wissel");
+        long m = 60_000L;
+        check(ThemaNacht.volgende("{\"mode\":\"time\",\"win\":[1200,420],\"tmp\":[1," + (r1930 + 5 * m) + ",0]}", r1930, ams) == r1930 + 5 * m, "tijdelijk: de eindtijd eerst");
 
         // Zon: het rooster, en daarna weer het venster
-        long h = 3600_000L, b = 1000;
+        long h = 3600_000L, b = Regio.toMillis(ams, "2026-11-30", "00:00");
         String s = "{\"mode\":\"sun\",\"sched\":[[" + b + ",1],[" + (b + 8 * h) + ",0],[" + (b + 17 * h) + ",1]],\"end\":" + (b + 20 * h) + ",\"win\":[1020,480]}";
-        check(ThemaNacht.volgende(s, b + h, 0, 0) == b + 8 * h, "zon: de volgende wissel uit het rooster");
-        check(ThemaNacht.volgende(s, b + 18 * h, 0, 0) == b + 20 * h, "zon: na de laatste wissel het einde van het rooster");
-        check(ThemaNacht.volgende(s, b + 30 * h, 16 * 60, 0) == b + 30 * h + 60 * m, "zon: na het rooster het venster (16:00 → 17:00)");
-        check(ThemaNacht.volgende(s, 500, 16 * 60, 0) == b, "zon: vóór het rooster de eerste wissel");
+        check(ThemaNacht.volgende(s, b + h, ams) == b + 8 * h, "zon: de volgende wissel uit het rooster");
+        check(ThemaNacht.volgende(s, b + 18 * h, ams) == b + 20 * h, "zon: na de laatste wissel het einde van het rooster");
+        check(ThemaNacht.volgende(s, Regio.toMillis(ams, "2026-12-02", "16:00"), ams) == Regio.toMillis(ams, "2026-12-02", "17:00"), "zon: na het rooster het venster (16:00 → 17:00)");
+        check(ThemaNacht.volgende(s, b - h, ams) == b, "zon: vóór het rooster de eerste wissel");
 
         System.out.println(fails == 0 ? "Alle ThemaNacht-tests geslaagd" : fails + " mislukt");
         if (fails > 0) System.exit(1);

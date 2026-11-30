@@ -137,6 +137,7 @@
         <!-- Na "Alles terugzetten": de app vers opnieuw starten (eigen kort proces, niet van buitenaf te starten) -->
         <activity
             android:name=".HerstartActivity"
+            android:configChanges="uiMode"
             android:exported="false"
             android:process=":herstart"
             android:taskAffinity=""
@@ -157,6 +158,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/StartTheme"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize">
@@ -321,6 +323,7 @@
         <!-- Opdracht geven als digitale assistent van Android (alleen als Rene Tools daar zelf kiest): meteen door naar de assistent -->
         <activity
             android:name=".OpdrachtAssist"
+            android:configChanges="uiMode"
             android:exported="true"
             android:label="Tools"
             android:taskAffinity=""
@@ -352,6 +355,7 @@
         <!-- Delen → "PDF maken": plaatjes, een PDF, tekst of een e-mail uit een andere app -->
         <activity
             android:name=".PdfShareActivity"
+            android:configChanges="uiMode"
             android:label="PDF maken"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true"
@@ -399,6 +403,7 @@
         <!-- Apps die een snelkoppeling op het startscherm willen zetten (alleen als Tools het startscherm is) -->
         <activity
             android:name=".PinShortcutActivity"
+            android:configChanges="uiMode"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -426,6 +431,7 @@
 
         <activity
             android:name=".NoteAddActivity"
+            android:configChanges="uiMode"
             android:label="Toevoegen aan lijstje"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
             android:excludeFromRecents="true"
@@ -475,6 +481,7 @@
 
         <activity
             android:name=".NoteWidgetConfig"
+            android:configChanges="uiMode"
             android:label="Lijstje kiezen"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
             android:excludeFromRecents="true"
@@ -577,6 +584,7 @@
 
         <activity
             android:name=".AutoRunActivity"
+            android:configChanges="uiMode"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
@@ -631,6 +639,7 @@
         <!-- Gebruik: onzichtbare opname met de voorcamera bij (mislukte) ontgrendeling; de foto blijft in de eigen opslag -->
         <activity
             android:name=".GebruikShot"
+            android:configChanges="uiMode"
             android:exported="false"
             android:showWhenLocked="true"
             android:excludeFromRecents="true"

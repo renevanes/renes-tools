@@ -1044,6 +1044,12 @@ public class MainActivity extends Activity {
         coverKleur(c);
     }
 
+    /** Nachtstand gewisseld (de telefoon, of ThemaNacht): bij Systeem hangt de achtergrond daarvan af. */
+    @Override public void onConfigurationChanged(android.content.res.Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        try { themeChanged(); } catch (Throwable ignored) { }
+    }
+
     /** Pictogram van de losse app bij het opstarten (Solo.taskIcon), tot de tool getekend is; daarna null. */
     private android.graphics.Bitmap soloIcoon;
 
