@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.283",
-  "versionCode": 284,
-  "nativeLevel": 241,
+  "versionName": "1.284",
+  "versionCode": 285,
+  "nativeLevel": 242,
   "web": "index.html",
-  "webSha256": "e488cd28ba51370a2debc1c1af670d2c163c1c5d441519a029870c4ab5da4b17",
+  "webSha256": "ee334b8074f3fbbdbc557d695fa0bbb085bcbf1f2473a635d45657b621c5fb1d",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "78b1c1fcbb9a0b796f7f16d1eda34a8b3cbe24d16ce799bef0b69b5d43c7b4b6",
+  "apkSha256": "947a791f332323be77c3618c4b75d4f4f2e846b9928ffd5e530e3cb07f3aefa7",
   "changelog": [
+    {
+      "version": "1.284",
+      "date": "2026-11-30",
+      "changes": [
+        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+      ]
+    },
     {
       "version": "1.283",
       "date": "2026-11-30",
@@ -162,16 +169,7 @@
         "Opdracht geven snel bereikbaar: lang drukken op het app-icoon, een snelkoppeling, een tegel in de snelle instellingen, een widget, of Tools als digitale assistent van Android; de assistent opent dan met de microfoon aan",
         "Nieuw scherm \"Wat kan ik zeggen?\" bij de assistent, met voorbeelden per onderwerp"
       ]
-    },
-    {
-      "version": "1.264",
-      "date": "2026-11-26",
-      "changes": [
-        "Nieuwe tool Foto bewerken: bijsnijden, draaien, rechtzetten, belichting en zwarte vlakken; Tools stelt zelf een verbetering voor (het document zoeken, rechtop zetten, beter belichten).",
-        "Stamgegevens: kaartfoto bewerken op het documentkaartje, en na een nieuwe foto een voorstel om hem bij te snijden en recht te zetten.",
-        "ID-kopie: een nieuwe pagina wordt vanzelf bijgesneden tot het document en rechtgezet; met Bijsnijden en rechtzetten pas je het aan."
-      ]
     }
   ],
-  "webSig2": "YtaEHbuDVd7IMl3az0/nf0QBBcut8PGbPWZODD/ZYX2wAvDxEJVlNZbAk+BoCFCVRLJ4E0Mx6tyNdjgtrDIgkHzBuoKluMsbfQgqt5kIujlcsmFkWo7EVNhbEtQ/Nw++f+e1T+75HIg+6ATS0krXMwNVgQPuudrLOuqjpWrUtJ0sI5cyQyUpn2tFJnNpx8KJn2W++Q9exL0t8O+CHdA7viLmsWUUS3K96JV3QVq92gI3/rR5aUNPjvyN8Xe38SoNex9qR8lerFlWCwBjC997C9R/o5JLXm5s7CxmVvIv0qWF8bGanq5Zg/CeixYwwYLU12apqiAX/shNANGUJvqh2ZmJIlo1K3twwEynaJ2RvQD1ejKJnVTcKQ2ThxydMQ4IXplT8sbLoccjZ0+RyHuXlNerYduAQho07UWwE4z85znEOZb5YGQYmX71XwpZJK09QfT+waGEO0vgBVh/9ABLkoZETuxlSUtEmYqvWwKOL0TNxsMxASDlFTrdnbp5mnZE"
+  "webSig2": "XpUYx95fIE49jnXRVs0p2a2n73ZaGt+aI8UPDHfhV4qRVKczgasa0xwXSvoqMxTJJ9zgkuoVE9MQfV8KifAt5+n5QLjQYon9vT9zBGxEgMVFt3zWDfypaBp4zBXsbGQ49X+DsUyTppbb0BZDkhkgUiODyzWGgMOZ6cQukdlhNWuWE+FWU4ALwOO/Qciik2fksO2Ku8q6NGHRhRykFSSZ5RzAWFf8CWOt5sy9iT1LiafGKM3AqTbjmsmsR66urn5cpeLTn4FTpu3XY+SxdVjk0qC72ImuT1R7AvGJhDgknHdbFC64ucoX+Zsyntfbpr22kDScAb9rdQ/TJG1+xNPLTsqRnaxKWswPc4fauINcY75LCSBWKaCj4J1TDLfzDEf3Tq52VqOnPs6J3cb95if/WJLw1aFWVcD/SVRb2B9E83IAnpPO3vWgkjAzfvF93nz+teBjqOtsMuuSeEDcaDSKwXx+t/LG0CaL+jYzIYHshMWNGaV1WLFrlM3HRo9hoyc7"
 }

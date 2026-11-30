@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.284",
+    "date": "2026-11-30",
+    "changes": [
+      "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+    ]
+  },
+  {
     "version": "1.283",
     "date": "2026-11-30",
     "changes": [
