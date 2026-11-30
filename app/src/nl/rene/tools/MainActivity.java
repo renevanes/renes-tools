@@ -647,7 +647,8 @@ public class MainActivity extends Activity {
         Notes.applyRepeats(this); // terugkerende lijstjes die weer leeg moeten
         if (uiReady) js("onNotesMaybeChanged", ""); // misschien afgestreept in de widget
         themeChanged(); // automatisch thema kan intussen gewisseld zijn: afdeklaag en achtergrond in de kleur van nu
-        if (!uiReady && !isSolo() && Lock.active(this)) return; // eerste keer: showUi() toont hem zodra de pagina (met slotscherm) klaar is
+        // eerste keer: showUi() toont hem zodra de pagina klaar is (met slotscherm; een losse app met zijn tool, tot dan zijn pictogram)
+        if (!uiReady && (isSolo() || Lock.active(this))) return;
         coverOff(lock, slot); // eerst het slotscherm tekenen, dan pas de afdekking weg (geen flits van de inhoud)
     }
 

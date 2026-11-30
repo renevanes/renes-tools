@@ -45,7 +45,8 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
   daar geen pictogram van Tools; meteen daarna staat het pictogram van de tool (`Solo.taskIcon`) op de afdeklaag
   (`coverKleur`, `soloIcoon`) tot de tool getekend is. Dat opstartscherm gaat bij een losse app zonder uitfaden weg
-  (`setOnExitAnimationListener` → `remove()`), anders ligt het nog over het pictogram heen. Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
+  (`setOnExitAnimationListener` → `remove()`), anders ligt het nog over het pictogram heen. De afdeklaag van een losse app gaat bij
+  het starten pas weg in `showUi` (niet al in `onStart`). Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
   hebben `start_bg`; de andere schermen houden `AppTheme`. Elk scherm vangt `uiMode` zelf op (configChanges, bewaakt door
   `tests/manifest/controle.py`): anders start het opnieuw als de nachtstand wisselt. De wekker is precies als dat mag
   (`setExact`), anders binnen tien minuten. Test: `ThemaNachtTest`.
