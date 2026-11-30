@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.287",
+    "date": "2026-11-30",
+    "changes": [
+      "Losse app: het pictogram van de tool is bij het opstarten nu echt te zien (het lege opstartscherm van Android gaat meteen weg)"
+    ]
+  },
+  {
     "version": "1.286",
     "date": "2026-11-30",
     "changes": [
