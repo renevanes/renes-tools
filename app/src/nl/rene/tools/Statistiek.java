@@ -197,11 +197,11 @@ final class Statistiek {
         repo = repo == null ? "" : repo.trim();
         token = token == null ? "" : token.trim();
         // een andere of geen bestemming: Diagnose vanzelf sturen gaat uit (dat is voor één repository aangezet)
-        if (repo.isEmpty() && token.isEmpty()) { prefs(c).edit().remove("repo").remove("token").remove("diagAuto").remove("diagAutoRepo").remove("bvAutoRepo").apply(); return ""; }
+        if (repo.isEmpty() && token.isEmpty()) { prefs(c).edit().remove("repo").remove("token").remove("diagAuto").remove("diagAutoRepo").remove("bvAutoRepo").remove("bvPogingFout").apply(); return ""; }
         if (!validRepo(repo)) return "Vul de repository in als eigenaar/naam, bijv. renevanes/renes-tools-statistiek";
         if (!token.isEmpty() && !validToken(token)) return "Gebruik een fine-grained sleutel (begint met github_pat_) die alleen in deze repository mag schrijven";
         SharedPreferences.Editor e = prefs(c).edit().putString("repo", repo);
-        if (!repo.equals(prefs(c).getString("repo", "")) || !token.isEmpty()) e.remove("diagAuto").remove("diagAutoRepo").remove("bvAutoRepo");
+        if (!repo.equals(prefs(c).getString("repo", "")) || !token.isEmpty()) e.remove("diagAuto").remove("diagAutoRepo").remove("bvAutoRepo").remove("bvPogingFout");
         if (!token.isEmpty()) {
             try { e.putString("token", seal(token)); } catch (Exception x) { return "Versleuteld bewaren lukt niet"; }
         } else if (prefs(c).getString("token", "").isEmpty()) return "Vul ook de sleutel in";

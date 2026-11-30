@@ -147,6 +147,17 @@ const W = +process.env.UI_WACHT || 1;
     ok((await calls()).filter(c => c[0] === 'scan').length === 1 && (await tekst('#bv-stand')) === 'Niets verdachts gevonden', 'de eerste keer scant Tools meteen');
     await page.evaluate(() => { const st = Android._bvInit(); st.gescand = false; show('home'); show('veilig'); }); await wacht(200);
     ok((await calls()).filter(c => c[0] === 'scan').length === 1 && (await tekst('#bv-stand')).includes('nog niet gescand'), 'maar niet elke keer opnieuw');
+    await page.evaluate(() => {
+      const st = Android._bvInit();
+      st.gescand = true;
+      st.bev = [{ id: 'a11y:a.b', soort: 'a11y', ernst: 'midden', naam: 'Test', titel: 'Test', versie: 'eerste' }];
+      bvLaad(); bvItemOpen('a11y:a.b');
+      st.bev[0].versie = 'gewijzigd';
+      bvLaad(); // achtergrondantwoord kan het model bijwerken zonder dat de detailkaart opnieuw is getekend
+    });
+    await page.click('#bvi-ok'); await wacht(150);
+    ok((await tekst('#toast')).includes('huidige bevinding') && !await page.evaluate(() => Android._bv.vertrouwd['a11y:a.b']), 'een intussen gewijzigde bevinding moet opnieuw worden beoordeeld');
+    await page.evaluate(() => { Android._bv.bev = []; goBack(); });
     // Gedeeltelijke dekking, beschadigde opslag en bekend herstel
     await page.evaluate(() => { const st = Android._bvInit(); st.onleesbaar = true; show('home'); show('veilig'); }); await wacht(150);
     ok((await tekst('#bv-stand')).includes('niet leesbaar'), 'onleesbare scan wordt niet als in orde getoond');
@@ -154,13 +165,13 @@ const W = +process.env.UI_WACHT || 1;
     ok((await tekst('#bv-stand')).includes('uitgevoerde controles') && !await page.evaluate(() => $('#bv-kaart').classList.contains('goed')), 'beperkte dekking krijgt geen groen oordeel');
     await page.locator('#bv-controles summary').click();
     ok((await tekst('#bv-controlelijst')).includes('Play Protect') && (await tekst('#bv-controlelijst')).includes('Niet uitleesbaar'), 'dekking per controle');
-    await page.evaluate(() => { const st = Android._bvInit(); st.keuzesOnleesbaar = true; st.rapportRepo = 'eigen/privé'; show('veiligset'); }); await wacht(150);
+    await page.evaluate(() => { const st = Android._bvInit(); st.keuzesOnleesbaar = true; st.rapportRepo = 'eigen/prive'; show('veiligset'); }); await wacht(150);
     await page.click('#bvs-herstel'); await page.click('#modal-ok'); await wacht(150);
     ok(await page.isHidden('#bvs-herstel') && await page.evaluate(() => !Android._bv.keuzesOnleesbaar), 'onleesbare keuzes herstellen na bevestiging');
 
     // Scanrapport bevat aantallen, bestemming is zichtbaar en delen vraagt een bevestiging.
     await page.locator('#bvr-details summary').click();
-    ok((await tekst('#bvr-bestemming')).includes('eigen/privé') && (await tekst('#bvr-inhoud')).includes('"zichtbareApps": 212'), 'rapport met aantallen en zichtbare bestemming');
+    ok((await tekst('#bvr-bestemming')).includes('eigen/prive') && (await tekst('#bvr-inhoud')).includes('"zichtbareApps": 212'), 'rapport met aantallen en zichtbare bestemming');
     await page.click('#bvr-stuur'); await page.click('#modal-cancel');
     ok(!(await calls()).some(c => c[0] === 'rapport'), 'annuleren verstuurt niets');
     await page.click('#bvr-stuur'); await page.click('#modal-ok'); await wacht(250);

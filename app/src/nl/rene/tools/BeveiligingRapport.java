@@ -17,7 +17,7 @@ final class BeveiligingRapport {
             "buiten", "slot", "root", "ca", "proxy", "adbwifi", "adb", "vpn", "dns", "versleuteld", "bootloader", "playprotect", "onbekend", "patch"};
     private static final String[] STATUS = {"gecontroleerd", "bevinding", "onbekend", "zelf"};
 
-    static JSONObject maak(JSONObject scan, String versie) throws Exception {
+    static JSONObject maak(JSONObject scan) throws Exception {
         if (scan == null || scan.optLong("t") <= 0) return new JSONObject();
         JSONObject controles = new JSONObject(), gelezen = scan.optJSONObject("controles");
         for (String id : Beveiliging.CONTROLES) {
@@ -52,8 +52,9 @@ final class BeveiligingRapport {
         String revisie = scan.optString("lijstRevisie"), bron = scan.optString("lijstBron");
         if (revisie.matches("[0-9a-f]{64}")) lijst.put("sha256", revisie);
         if ("meegeleverd".equals(bron) || "opgehaald".equals(bron)) lijst.put("bron", bron);
+        String versie = scan.optString("tools");
         return new JSONObject().put("schema", 1).put("scantijd", Statistiek.iso(scan.optLong("t")))
-                .put("tools", versie).put("androidApi", toestel == null ? 0 : toestel.optInt("sdk"))
+                .put("tools", versie.matches("[0-9]+(\\.[0-9]+){1,2}") ? versie : "onbekend").put("androidApi", toestel == null ? 0 : toestel.optInt("sdk"))
                 .put("scan", scan.has("hand") ? (scan.optBoolean("hand") ? "handmatig" : "bewaking") : "onbekend")
                 .put("zichtbareApps", scan.optInt("aantalApps")).put("lijst", lijst)
                 .put("controles", controles).put("telling", telling).put("bevindingenPerSoort", groepen).put("appWijzigingen", veranderd);
@@ -66,7 +67,8 @@ final class BeveiligingRapport {
         boolean laatsteHier = repo.equals(p.getString("bvLaatsteRepo", ""));
         return new JSONObject().put("repo", repo).put("kan", kan).put("auto", kan && repo.equals(p.getString("bvAutoRepo", "")))
                 .put("laatsteScan", laatsteHier ? p.getLong("bvLaatsteScan", 0) : 0)
-                .put("laatste", laatsteHier ? p.getLong("bvLaatsteVerstuurd", 0) : 0);
+                .put("laatste", laatsteHier ? p.getLong("bvLaatsteVerstuurd", 0) : 0)
+                .put("fout", repo.equals(p.getString("bvPogingRepo", "")) ? Taal.tx(c, p.getString("bvPogingFout", "")) : "");
     }
 
     static boolean auto(Context c, boolean aan, String repo) throws Exception {
@@ -93,21 +95,24 @@ final class BeveiligingRapport {
             JSONObject s = staat(c);
             if (!s.optBoolean("kan") || !s.optString("repo").equals(repo) || (auto && !s.optBoolean("auto")))
                 return Taal.T("Stel eerst de repository en de sleutel in");
-            JSONObject scan = BeveiligingScan.uitkomst(c);
+            JSONObject scan = BeveiligingScan.bewaardeScan(c);
             long t = scan == null ? 0 : scan.optLong("t");
             if (t <= 0 || (!auto && t != scanTijd)) return Taal.T("De scan is gewijzigd. Open het rapport opnieuw.");
             if (s.optLong("laatsteScan") == t || (auto && System.currentTimeMillis() - s.optLong("laatste") < Beveiliging.DAG)) return "";
-            String json = maak(scan, Version.NAME).toString(2);
+            String json = maak(scan).toString(2);
             if (!auto && !bewijs(json).equals(bewijs)) return Taal.T("De scan is gewijzigd. Open het rapport opnieuw.");
             String inhoud = json + "\n";
             String standaard = Statistiek.path(t, Statistiek.installId(c));
             String naam = standaard.substring(standaard.lastIndexOf('/') + 1, standaard.length() - 5);
             String fout = Statistiek.zet(c, "beveiligingscheck/" + naam + "-" + t + ".json", inhoud, "Scanrapport Beveiligingscheck", repo, auto);
-            if (fout.isEmpty() && repo.equals(Statistiek.prefs(c).getString("repo", ""))) {
-                long nu = System.currentTimeMillis();
-                Statistiek.prefs(c).edit().putString("bvLaatsteRepo", repo).putLong("bvLaatsteScan", t).putLong("bvLaatsteVerstuurd", nu).apply();
-                Diagnose.noteer(c, nu, "veilig", inhoud.length());
+            long nu = System.currentTimeMillis();
+            SharedPreferences p = Statistiek.prefs(c);
+            if (repo.equals(p.getString("repo", ""))) {
+                SharedPreferences.Editor e = p.edit().putString("bvPogingRepo", repo).putString("bvPogingFout", fout);
+                if (fout.isEmpty()) e.putString("bvLaatsteRepo", repo).putLong("bvLaatsteScan", t).putLong("bvLaatsteVerstuurd", nu);
+                e.apply();
             }
+            if (fout.isEmpty()) Diagnose.noteer(c, nu, "veilig", inhoud.length());
             return fout;
         } finally { BEZIG.set(false); }
     }

@@ -28,6 +28,8 @@ public class BeveiligingBridge extends CpapBridge {
         try {
             JSONObject u = BeveiligingScan.uitkomst(ctx);
             if (u != null) {
+                u.remove("appStand");
+                u.remove("bekend");
                 JSONArray bev = u.optJSONArray("bevindingen");
                 for (int i = 0; bev != null && i < bev.length(); i++) {
                     JSONObject b = bev.getJSONObject(i);
@@ -65,7 +67,11 @@ public class BeveiligingBridge extends CpapBridge {
 
     /** Een bevinding als in orde markeren ("1") of dat terugdraaien. */
     @JavascriptInterface public boolean bvVertrouw(String id, String aan) {
-        return mag() && BeveiligingScan.vertrouw(ctx, id, aan);
+        return mag() && BeveiligingScan.vertrouw(ctx, id, aan, "");
+    }
+
+    @JavascriptInterface public boolean bvVertrouwVersie(String id, String aan, String versie) {
+        return mag() && BeveiligingScan.vertrouw(ctx, id, aan, versie);
     }
 
     @JavascriptInterface public boolean bvHerstelKeuzes() {
@@ -76,7 +82,7 @@ public class BeveiligingBridge extends CpapBridge {
     @JavascriptInterface public String bvRapport() {
         if (!mag()) return "{}";
         try {
-            JSONObject scan = BeveiligingScan.uitkomst(ctx), rapport = BeveiligingRapport.maak(scan, Version.NAME);
+            JSONObject scan = BeveiligingScan.bewaardeScan(ctx), rapport = BeveiligingRapport.maak(scan);
             String json = rapport.toString(2);
             return new JSONObject().put("t", scan == null ? 0 : scan.optLong("t")).put("rapport", json)
                     .put("bewijs", BeveiligingRapport.bewijs(json)).toString();

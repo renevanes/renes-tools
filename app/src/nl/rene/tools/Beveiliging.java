@@ -164,7 +164,8 @@ final class Beveiliging {
     /** Ondertekening, installatie en feitelijke toegang, zonder de appnaam of veranderlijke weergavetekst. */
     static JSONObject appStand(JSONObject a) throws Exception {
         JSONObject stand = new JSONObject().put("eerst", a.optLong("eerst")).put("bij", a.optLong("bij"))
-                .put("certs", gesorteerd(a.optJSONArray("certs"))).put("rechten", gesorteerd(a.optJSONArray("rechten")))
+                .put("certs", sha256(gesorteerd(a.optJSONArray("certs")).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .put("rechten", gesorteerd(a.optJSONArray("rechten")))
                 .put("herkomst", herkomst(a));
         for (String recht : new String[]{"a11y", "admin", "eigenaar", "meldingen", "toets"}) stand.put(recht, a.optBoolean(recht));
         return stand;
@@ -205,16 +206,47 @@ final class Beveiliging {
     }
 
     /** Een eerdere keuze geldt alleen voor dezelfde installatie, toegang en reden. */
-    static void versies(JSONArray bev, JSONObject apps) throws Exception {
+    static void versies(JSONArray bev, JSONObject appStand, JSONArray apps) throws Exception {
+        Set<String> afwijkendSysteem = new HashSet<>();
+        for (int i = 0; i < bev.length(); i++) {
+            String pkg = bev.getJSONObject(i).optString("pkg");
+            if (!pkg.isEmpty() && !appStand.has(pkg)) afwijkendSysteem.add(pkg);
+        }
+        JSONObject systeem = new JSONObject();
+        for (int i = 0; !afwijkendSysteem.isEmpty() && i < apps.length(); i++) {
+            JSONObject a = apps.getJSONObject(i);
+            String pkg = a.optString("pkg");
+            if (afwijkendSysteem.remove(pkg)) systeem.put(pkg, appStand(a));
+        }
         for (int i = 0; i < bev.length(); i++) {
             JSONObject b = bev.getJSONObject(i);
-            JSONObject a = apps.optJSONObject(b.optString("pkg"));
+            String pkg = b.optString("pkg");
+            JSONObject a = appStand.optJSONObject(pkg);
+            if (a == null) a = systeem.optJSONObject(pkg);
             if (a == null) continue;
             JSONObject identiteit = new JSONObject(a.toString());
             identiteit.remove("bij"); // gewone app-updates met dezelfde toegang melden we alleen in de tijdlijn
             String basis = identiteit.toString() + "|" + b.optString("ernst") + "|" + b.optBoolean("zeker") + "|" + b.optBoolean("pakketMatch");
             b.put("versie", sha256(basis.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         }
+    }
+
+    /** Laatste tien handmatige scans, als aantallen. De laatst gescande details blijven apart. */
+    static JSONArray historie(JSONArray oud, JSONObject wijzig, long tijd) throws Exception {
+        JSONArray uit = new JSONArray();
+        if (tijd > 0) {
+            JSONObject item = new JSONObject().put("t", tijd);
+            for (String id : new String[]{"erbij", "weg", "gewijzigd"}) {
+                JSONArray lijst = wijzig.optJSONArray(id);
+                item.put(id, lijst == null ? 0 : lijst.length());
+            }
+            uit.put(item);
+        }
+        for (int i = 0; oud != null && i < oud.length() && uit.length() < 10; i++) {
+            JSONObject item = oud.optJSONObject(i);
+            if (item != null) uit.put(item);
+        }
+        return uit;
     }
 
     static String sha256(byte[] bytes) throws Exception {
@@ -224,7 +256,7 @@ final class Beveiliging {
         return uit.toString();
     }
 
-    static void pasVertrouwd(JSONArray bev, JSONObject keuzes) throws Exception {
+    static void pasVertrouwd(JSONArray bev, JSONObject keuzes, long nu) throws Exception {
         JSONObject v = keuzes == null ? null : keuzes.optJSONObject("vertrouwd");
         JSONObject versies = keuzes == null ? null : keuzes.optJSONObject("versies");
         JSONObject tijdelijk = keuzes == null ? null : keuzes.optJSONObject("tijdelijk");
@@ -233,7 +265,7 @@ final class Beveiliging {
             String id = b.optString("id"), versie = b.optString("versie");
             b.remove("vertrouwd");
             if (v != null && v.has(id) && (versie.isEmpty() || (versies != null && versie.equals(versies.optString(id))))
-                    && (tijdelijk == null || !tijdelijk.has(id) || tijdelijk.optLong(id) > System.currentTimeMillis())) b.put("vertrouwd", true);
+                    && (tijdelijk == null || !tijdelijk.has(id) || tijdelijk.optLong(id) > nu)) b.put("vertrouwd", true);
         }
     }
 

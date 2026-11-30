@@ -1128,9 +1128,10 @@ if (!window.Android) window.Android = (function(){
       st.bezig = true; st.calls.push(['scan']);
       setTimeout(() => { st.bezig = false; if (!st.mislukt) { st.gescand = true; st.onleesbaar = false; st.nu = Date.now(); } if (typeof window.onBvScan === 'function') window.onBvScan({ ok: !st.mislukt }); }, st.traag);
       return true; },
-    bvVertrouw(id, aan){
-      const st = this._bvInit();
-      if (st.keuzesOnleesbaar || (aan !== '0' && !st.bev.some(b => b.id === id))) return false;
+    bvVertrouw(id, aan){ return this.bvVertrouwVersie(id, aan, ''); },
+    bvVertrouwVersie(id, aan, versie){
+      const st = this._bvInit(), b = st.bev.find(x => x.id === id);
+      if (st.keuzesOnleesbaar || (aan !== '0' && (!b || (b.versie || '') !== versie))) return false;
       if (aan !== '0') st.vertrouwd[id] = Date.now(); else delete st.vertrouwd[id];
       st.calls.push(['vertrouw', id, aan]); return true;
     },

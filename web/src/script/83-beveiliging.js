@@ -80,6 +80,11 @@ function bvRender(){
     esc((a.reden || []).filter(r => Object.prototype.hasOwnProperty.call(BV_WIJZIGING, r)).map(r => t(BV_WIJZIGING[r])).join(', ')) + '</li>').join('')
     + (gewijzigd.length > 30 ? '<li>' + esc(t('Nog {n} gewijzigde apps', { n: gewijzigd.length - 30 })) + '</li>' : '');
   $('#bv-erbij').hidden = !erbij.length; $('#bv-erbij').textContent = erbij.length ? t('Erbij: {apps}', { apps: namen(erbij) }) : '';
+  const historie = u.historie || [];
+  $('#bv-historie').hidden = !historie.length;
+  $('#bv-historielijst').innerHTML = historie.map(r => '<li>' + esc(t('{wanneer}: {erbij} erbij, {weg} weg, {gewijzigd} gewijzigd', {
+    wanneer: fmtDT(r.t), erbij: r.erbij || 0, weg: r.weg || 0, gewijzigd: r.gewijzigd || 0
+  })) + '</li>').join('');
   $('#bv-weg').hidden = !weg.length; $('#bv-weg').textContent = weg.length ? t('Weg: {apps}', { apps: namen(weg) }) : '';
   // bevindingen
   const alle = bvBevindingen(), open = alle.filter(b => !b.vertrouwd), inorde = alle.filter(b => b.vertrouwd);
@@ -182,6 +187,7 @@ function bvWinkel(a){
 function bvSoort(b){ return b && Object.prototype.hasOwnProperty.call(BV_SOORT, b.soort) ? BV_SOORT[b.soort] : [() => '', () => t('Scan opnieuw; lees daarna de uitleg bij deze bevinding.'), '']; }
 function bviRender(){
   const b = bvVind(bv.item);
+  bv.getoond = b ? { id: b.id, versie: b.versie || '', vertrouwd: !!b.vertrouwd } : null;
   if (!b) { goBack(); return; }
   const s = bvSoort(b), a = b.pkg ? bvApp(b.pkg) : null;
   const ernst = $('#bvi-ernst'); ernst.textContent = b.vertrouwd ? t('In orde gemarkeerd') : bvErnstNaam(b.ernst); ernst.className = b.vertrouwd ? 'bv-ernst goed' : b.ernst === 'hoog' ? 'bv-ernst hoog' : 'bv-ernst';
@@ -209,10 +215,17 @@ function bviRender(){
 function bviActie(){ const b = bvVind(bv.item), s = b && bvSoort(b); if (s && s[2]) bvOpen(s[2], b.pkg); }
 function bviApp(){ const b = bvVind(bv.item); if (b && b.pkg) bvOpen('app', b.pkg); }
 function bviVertrouw(keuze){
-  const b = bvVind(bv.item);
+  const b = bv.getoond;
   if (!b) return;
   const aan = !b.vertrouwd;
-  if (!Android.bvVertrouw(b.id, aan ? keuze || '1' : '0')) { toast(t('Opslaan lukte niet.')); return; }
+  const actie = aan ? keuze || '1' : '0';
+  const ok = typeof Android.bvVertrouwVersie === 'function' ? Android.bvVertrouwVersie(b.id, actie, b.versie || '') : Android.bvVertrouw(b.id, actie);
+  if (!ok) {
+    bvLaad();
+    if (bvVind(b.id)) bviRender(); else goBack();
+    toast(t('Opslaan lukte niet. Controleer de huidige bevinding.'));
+    return;
+  }
   bvLaad();
   toast(!aan ? t('Telt weer mee') : keuze === 'dag' ? t('Wordt 24 uur genegeerd') : t('Gemarkeerd als in orde'));
   if (aan) goBack(); else bviRender();
@@ -350,7 +363,8 @@ function bvrRender(){
   auto.disabled = !r.kan;
   auto.classList.toggle('on', !!r.auto);
   auto.setAttribute('aria-checked', r.auto ? 'true' : 'false');
-  $('#bvr-laatste').textContent = r.laatste ? t('Laatste rapport verstuurd: {wanneer}', { wanneer: fmtDT(r.laatste) }) : '';
+  $('#bvr-laatste').textContent = r.fout ? t('Laatste verzending mislukt: {reden}', { reden: r.fout })
+    : r.laatste ? t('Laatste rapport verstuurd: {wanneer}', { wanneer: fmtDT(r.laatste) }) : '';
   bvrVoorbeeld();
 }
 function bvrVoorbeeld(){
@@ -362,7 +376,8 @@ function bvrStuur(){
   const doel = (bv.staat.rapport || {}).repo;
   const r = rdJson(Android.bvRapport(), {});
   if (!r.t || !doel) return;
-  askConfirm(t('Scanrapport versturen?'), t('De aantallen en categorieën uit deze scan gaan naar {repo}.', { repo: doel }), t('Versturen'), () => {
+  $('#bvr-inhoud').textContent = r.rapport;
+  askConfirm(t('Scanrapport versturen?'), t('De aantallen en categorieën van de scan van {wanneer} gaan naar {repo}.', { wanneer: fmtDT(r.t), repo: doel }), t('Versturen'), () => {
     bv.rapportBezig = true;
     bvrRender();
     Android.bvRapportStuur(r.t, doel, r.bewijs || "");

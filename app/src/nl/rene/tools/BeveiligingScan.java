@@ -67,12 +67,15 @@ final class BeveiligingScan {
         Contacts.writeText(new File(map(c), naam), o.toString(), false); // schrijft eerst een .tmp en hernoemt dan
     }
 
+    /** Het oorspronkelijke scanmoment voor rapporten, met keuzes zoals die bij de scan golden. */
+    static synchronized JSONObject bewaardeScan(Context c) { return lees(c, "scan.json"); }
+
     /** De laatste uitkomst ({} = nog niet gescand, null = niet leesbaar). */
     static synchronized JSONObject uitkomst(Context c) throws Exception {
         JSONObject u = lees(c, "scan.json");
         JSONArray bev = u == null ? null : u.optJSONArray("bevindingen");
         if (bev != null) {
-            Beveiliging.pasVertrouwd(bev, lees(c, "keuzes.json"));
+            Beveiliging.pasVertrouwd(bev, lees(c, "keuzes.json"), System.currentTimeMillis());
             u.put("telling", Beveiliging.telling(bev)).put("ergste", Beveiliging.ergste(bev));
         }
         return u;
@@ -89,7 +92,7 @@ final class BeveiligingScan {
         } catch (Exception e) { return false; }
     }
 
-    static synchronized boolean vertrouw(Context c, String id, String actie) {
+    static synchronized boolean vertrouw(Context c, String id, String actie, String versie) {
         try {
             if (id == null || id.isEmpty() || id.length() > 300 || !("0".equals(actie) || "1".equals(actie) || "dag".equals(actie))) return false;
             boolean aan = !"0".equals(actie);
@@ -102,7 +105,7 @@ final class BeveiligingScan {
                 JSONObject gevonden = bev.optJSONObject(i);
                 if (gevonden != null && id.equals(gevonden.optString("id"))) { b = gevonden; break; }
             }
-            if (aan && (b == null || (!v.has(id) && v.length() >= Beveiliging.MAX_VERTROUWD))) return false;
+            if (aan && (b == null || !b.optString("versie").equals(versie) || (!v.has(id) && v.length() >= Beveiliging.MAX_VERTROUWD))) return false;
             tijdelijk.remove(id);
             if (aan) {
                 long nu = System.currentTimeMillis();
@@ -271,7 +274,7 @@ final class BeveiligingScan {
 
     /** Apps met hun toegang: {pkg, naam, systeem, installer, icoon, eerst, bij, certs, rechten, vraagt, a11y, admin, eigenaar, meldingen, toets}. */
     @SuppressWarnings("deprecation")
-    static JSONArray apps(Context c) throws Exception {
+    static JSONArray apps(Context c, Beveiliging.Lijst lijst) throws Exception {
         PackageManager pm = c.getPackageManager();
         ContentResolver cr = c.getContentResolver();
         Set<String> a11y = new HashSet<>(), admins = new HashSet<>(), luisteraars = new HashSet<>(), toetsen = new HashSet<>();
@@ -291,14 +294,16 @@ final class BeveiligingScan {
             String naam = pkg;
             try { CharSequence l = pm.getApplicationLabel(ai); if (l != null && l.length() > 0) naam = NieuwsFeed.cut(l.toString().replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim(), 60); } catch (Throwable ignored) { }
             o.put("naam", naam.isEmpty() ? pkg : naam);
+            boolean relevantSysteem = systeem && lijst.pakketten.containsKey(pkg);
+            if (!systeem || relevantSysteem) o.put("eerst", pi.firstInstallTime).put("bij", pi.lastUpdateTime);
             if (!systeem) {
-                o.put("installer", installer(pm, pkg)).put("eerst", pi.firstInstallTime).put("bij", pi.lastUpdateTime);
+                o.put("installer", installer(pm, pkg));
                 boolean icoon = true;
                 try { icoon = pm.getLaunchIntentForPackage(pkg) != null; } catch (Throwable ignored) { }
                 o.put("icoon", icoon).put("aan", ai.enabled);
             }
-            // certificaten: van elke app, zodat ook een bekende stalkerware-app onder een andere naam opvalt
-            if (!systeem) o.put("certs", certs(pm, pkg));
+            // Een app onder een andere naam herkennen. Bij systeemapps: ook de ondertekening controleren als de pakketnaam al past.
+            if (!systeem || relevantSysteem) o.put("certs", certs(pm, pkg));
             JSONArray rechten = new JSONArray(), vraagt = new JSONArray();
             Set<String> al = new HashSet<>();
             String[] rp = pi.requestedPermissions;
@@ -397,8 +402,8 @@ final class BeveiligingScan {
         return t;
     }
 
-    static JSONObject stand(Context c) throws Exception {
-        return new JSONObject().put("apps", apps(c)).put("toestel", toestel(c));
+    static JSONObject stand(Context c, Beveiliging.Lijst lijst) throws Exception {
+        return new JSONObject().put("apps", apps(c, lijst)).put("toestel", toestel(c));
     }
 
     // ---------------------------------------------------------------- scannen
@@ -427,18 +432,18 @@ final class BeveiligingScan {
         if (!BEZIG.compareAndSet(false, true)) throw new IllegalStateException("bezig");
         try {
             long nu = System.currentTimeMillis();
-            JSONObject stand = stand(c);
             Beveiliging.Lijst lijst = lijst(c);
+            JSONObject stand = stand(c, lijst);
             JSONArray apps = stand.getJSONArray("apps");
             JSONObject uit;
             synchronized (BeveiligingScan.class) {
                 String eigen = c.getPackageName();
                 JSONObject appStand = Beveiliging.appStand(apps, eigen);
                 JSONArray bev = Beveiliging.bevindingen(stand, lijst, eigen, null, nu);
-                Beveiliging.versies(bev, appStand);
+                Beveiliging.versies(bev, appStand, apps);
                 JSONObject keuzes = lees(c, "keuzes.json");
                 if (keuzes != null && Beveiliging.ruimVertrouwd(keuzes, bev, nu)) schrijf(c, "keuzes.json", keuzes);
-                Beveiliging.pasVertrouwd(bev, keuzes);
+                Beveiliging.pasVertrouwd(bev, keuzes, nu);
                 JSONObject vorige = lees(c, "scan.json");
                 Beveiliging.sinds(bev, vorige == null ? null : vorige.optJSONArray("bevindingen"), nu);
                 JSONObject oud = vorige == null ? null : vorige.optJSONObject("bekend");
@@ -448,7 +453,9 @@ final class BeveiligingScan {
                 JSONObject gewijzigd = Beveiliging.veranderd(oud, schermApps).put("gewijzigd", Beveiliging.appWijzigingen(ijkpunt, appStand, namen));
                 JSONObject toestel = stand.getJSONObject("toestel");
                 long eersteHand = vorige == null ? 0 : vorige.optLong("handT");
-                uit = new JSONObject().put("t", nu).put("hand", hand).put("handT", hand ? nu : eersteHand)
+                JSONArray historie = Beveiliging.historie(vorige == null ? null : vorige.optJSONArray("historie"), gewijzigd, hand ? nu : 0);
+                uit = new JSONObject().put("t", nu).put("tools", Version.NAME).put("hand", hand).put("handT", hand ? nu : eersteHand)
+                        .put("historie", historie)
                         .put("bewakingT", hand ? (vorige == null ? 0 : vorige.optLong("bewakingT")) : nu)
                         .put("bevindingen", bev).put("telling", Beveiliging.telling(bev)).put("ergste", Beveiliging.ergste(bev))
                         .put("apps", schermApps).put("toestel", toestel).put("veranderd", gewijzigd)

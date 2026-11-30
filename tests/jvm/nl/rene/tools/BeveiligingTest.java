@@ -71,9 +71,9 @@ public final class BeveiligingTest {
         apps.put(app("com.andere.naam", "Onschuldig").put("certs", new JSONArray().put(CERT.toLowerCase())));
         apps.put(app("com.fabrikant.hulp", "Hulp van de fabrikant").put("systeem", true).put("a11y", true).put("admin", true));
         apps.put(app("nl.rene.tools", "Tools").put("installer", "").put("a11y", true).put("admin", true).put("meldingen", true));
-        apps.put(app("com.verstopt", "Verstopt").put("installer", "").put("icoon", false).put("rechten", rechten("sms", "locatie")));
+        apps.put(app("com.verstopt", "Verstopt").put("installer", "com.google.android.packageinstaller").put("icoon", false).put("rechten", rechten("sms", "locatie")));
         apps.put(app("com.winkel.verstopt", "Uit de winkel, verstopt").put("icoon", false).put("rechten", rechten("mic", "locatie")));
-        apps.put(app("com.uitgezet", "Uitgeschakeld").put("installer", "").put("icoon", false).put("aan", false).put("rechten", rechten("mic", "locatie")));
+        apps.put(app("com.uitgezet", "Uitgeschakeld").put("installer", "com.google.android.packageinstaller").put("icoon", false).put("aan", false).put("rechten", rechten("mic", "locatie")));
         apps.put(app("com.overgezet", "Overgezet van de oude telefoon").put("installer", "com.coloros.backuprestore").put("rechten", rechten("mic", "camera")));
         apps.put(app("com.onderdeel", "Onderdeel").put("icoon", false).put("rechten", rechten("locatie")));
         apps.put(app("com.wachtwoorden", "Wachtwoorden").put("a11y", true));
@@ -82,7 +82,7 @@ public final class BeveiligingTest {
         apps.put(app("com.werk", "Werk").put("eigenaar", true).put("admin", true));
         apps.put(app("com.vind", "Vind mijn apparaat").put("admin", true));
         apps.put(app("com.toetsen", "Toetsen").put("toets", true));
-        apps.put(app("nl.eigen.app", "Eigen app").put("installer", "").put("rechten", rechten("locatie")));
+        apps.put(app("nl.eigen.app", "Eigen app").put("installer", "com.google.android.packageinstaller").put("rechten", rechten("locatie")));
         apps.put(app("nl.eigen.veel", "Eigen app met veel").put("installer", "org.voorbeeld.browser").put("rechten", rechten("mic", "camera", "contacten")));
         apps.put(app("org.fdroid.app", "Uit F-Droid").put("installer", "org.fdroid.fdroid").put("rechten", rechten("mic", "camera")));
         apps.put(app("com.gewoon", "Gewoon").put("rechten", rechten("mic", "camera", "locatie", "contacten")));
@@ -207,23 +207,26 @@ public final class BeveiligingTest {
         check(veranderd.length() == 1 && veranderd.getJSONObject(0).optJSONArray("reden").toString().contains("toegang"), "nieuwe toegang valt op");
         JSONArray eerder = new JSONArray().put(new JSONObject().put("id", "a11y:voorbeeld.app").put("pkg", "voorbeeld.app").put("ernst", "midden"));
         JSONArray nuBev = new JSONArray(eerder.toString());
-        Beveiliging.versies(eerder, vertrek);
-        Beveiliging.versies(nuBev, nu);
+        Beveiliging.versies(eerder, vertrek, apps);
+        Beveiliging.versies(nuBev, nu, apps);
         String id = "a11y:voorbeeld.app", oud = eerder.getJSONObject(0).optString("versie");
         JSONObject keuzes = new JSONObject().put("vertrouwd", new JSONObject().put(id, NU)).put("versies", new JSONObject().put(id, oud));
-        Beveiliging.pasVertrouwd(eerder, keuzes);
-        Beveiliging.pasVertrouwd(nuBev, keuzes);
+        keuzes.put("tijdelijk", new JSONObject().put(id, NU + Beveiliging.DAG));
+        Beveiliging.pasVertrouwd(eerder, keuzes, NU + Beveiliging.DAG);
+        check(!eerder.getJSONObject(0).optBoolean("vertrouwd"), "24 uur negeren loopt vanzelf af");
+        Beveiliging.pasVertrouwd(eerder, keuzes, NU);
+        Beveiliging.pasVertrouwd(nuBev, keuzes, NU);
         check(eerder.getJSONObject(0).optBoolean("vertrouwd") && !nuBev.getJSONObject(0).optBoolean("vertrouwd"), "meer toegang zet In orde terug");
         check(Beveiliging.ruimVertrouwd(keuzes, nuBev, NU) && !keuzes.getJSONObject("vertrouwd").has(id), "veranderde keuze wordt opgeruimd");
         JSONObject toestel = new JSONObject().put("slot", true).put("sdk", 36);
         JSONObject dekking = Beveiliging.controles(toestel, 100, false, new JSONArray(), NU);
         check("gecontroleerd".equals(dekking.optString("slot")) && "onbekend".equals(dekking.optString("playprotect"))
                 && "zelf".equals(dekking.optString("onbekend")) && "onbekend".equals(dekking.optString("lijst")), "ontbrekende gegevens blijven onbekend");
-        JSONObject scan = new JSONObject().put("t", NU).put("hand", true).put("aantalApps", 100).put("apps", apps)
+        JSONObject scan = new JSONObject().put("t", NU).put("tools", "1.290").put("hand", true).put("aantalApps", 100).put("apps", apps)
                 .put("toestel", toestel.put("proxy", "192.0.2.1")).put("controles", dekking.put("vreemde", "Gevoelige naam"))
                 .put("bevindingen", new JSONArray().put(nuBev.getJSONObject(0).put("soort", "a11y").put("naam", "Gevoelige naam"))
                         .put(new JSONObject().put("soort", "Gevoelige naam").put("ernst", "ander")));
-        JSONObject r = BeveiligingRapport.maak(scan, "1.290");
+        JSONObject r = BeveiligingRapport.maak(scan);
         String json = r.toString();
         check(r.getJSONObject("bevindingenPerSoort").getJSONObject("a11y").optInt("midden") == 1 && r.optInt("zichtbareApps") == 100
                 && "handmatig".equals(r.optString("scan")), "rapport is bruikbaar voor trends");

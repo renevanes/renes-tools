@@ -61,7 +61,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Gesprekken opnemen (via toegankelijkheid) | Je eigen telefoongesprekken opnemen en op de telefoon uitschrijven |
 | Apparaatbeheer en camera | Gebruik: mislukte ontgrendelpogingen bijhouden en, als je dat aanzet, een stille foto met de voorcamera bij (mislukt) ontgrendelen. Die foto kan iemand anders laten zien die je telefoon probeert te ontgrendelen; hij staat versleuteld in de app, nooit in je galerij |
 | Apps installeren | De app werkt zichzelf bij vanaf GitHub |
-| Alle geïnstalleerde apps kunnen zien | Beveiligingscheck: de apps op je telefoon nalopen (ook apps zonder pictogram) op bekende stalkerware, toegang om mee te kijken en herkomst, en instellingen zoals eigen certificaten, een proxy en foutopsporing. De appinventaris en de volledige scanuitkomst blijven op de telefoon en gaan in geen enkele backup mee; alleen wat je als in orde markeerde staat in de versleutelde backup van alle appgegevens. Een melding over een bevinding noemt niet wat er gevonden is. Er gaat niets over je apps naar een dienst |
+| Alle geïnstalleerde apps kunnen zien | Beveiligingscheck: de apps op je telefoon nalopen (ook apps zonder pictogram) op bekende stalkerware, toegang om mee te kijken en herkomst, en instellingen zoals eigen certificaten, een proxy en foutopsporing. De appinventaris en de volledige scanuitkomst blijven op de telefoon en gaan in geen enkele backup mee; alleen wat je als in orde markeerde staat in de versleutelde backup van alle appgegevens. Een melding over een bevinding noemt niet wat er gevonden is. Er gaan geen gegevens over afzonderlijke apps naar een dienst |
 
 ## Wanneer er iets de telefoon verlaat
 
