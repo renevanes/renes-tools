@@ -22,7 +22,7 @@ function bvEnter(name, prev){
   else if (name === 'veiligitem') bviRender();
   else if (name === 'veiligapps') { if (prev !== 'veiligapps') bv.toon = BV_TOON; bvaRender(); }
   else if (name === 'veilignet') bvnLaad();
-  else if (name === 'veiligzelf') $('#bvz-installeren-kaart').hidden = (bv.staat.sdk || 0) < 26 || typeof Android.bvRapport !== 'function';
+  else if (name === 'veiligzelf') bvZelfRender();
   else if (name === 'veiligset') { bvLaad(); bvsRender(); }
 }
 function bvOpen(wat, pkg){ if (!bvOud()) Android.bvOpen(wat, pkg || ''); }
@@ -323,7 +323,41 @@ function onBvVerbruik(r){
 }
 
 /* ---- zelf nakijken ---- */
-function bvGoogle(){ Android.openUrl('https://myaccount.google.com/device-activity'); }
+function bvGoogle(soort){
+  if (typeof Android.openUrl !== 'function') return;
+  if (soort === 'check') Android.openUrl('https://myaccount.google.com/security-checkup');
+  else if (soort === 'koppelingen') Android.openUrl('https://myaccount.google.com/connections');
+  else Android.openUrl('https://myaccount.google.com/device-activity');
+}
+
+function bvZelfVoortgang(){
+  const lijst = [...document.querySelectorAll('#s-veiligzelf input[data-bvz]')];
+  const n = lijst.filter(v => v.checked).length;
+  $('#bvz-voortgang').textContent = t('{n} van {totaal} stappen nagekeken', { n, totaal: lijst.length });
+  $('#bvz-opnieuw').hidden = n === 0;
+}
+function bvZelfRender(){
+  const bewaard = store.get('bvZelf', {}) || {};
+  document.querySelectorAll('#s-veiligzelf input[data-bvz]').forEach(v => { v.checked = bewaard[v.dataset.bvz] === true; });
+  $('#bvz-installeren').hidden = (bv.staat.sdk || 0) < 26 || typeof Android.bvRapport !== 'function';
+  $('#bvz-trackers').hidden = typeof apTab !== 'function' || (typeof soloOk === 'function' && !soloOk('apparaten'));
+  bvZelfVoortgang();
+}
+function bvZelfBewaar(){
+  const bewaard = {};
+  document.querySelectorAll('#s-veiligzelf input[data-bvz]:checked').forEach(v => { bewaard[v.dataset.bvz] = true; });
+  store.set('bvZelf', bewaard);
+  bvZelfVoortgang();
+}
+function bvZelfOpnieuw(){
+  store.set('bvZelf', {});
+  bvZelfRender();
+}
+function bvZelfTrackers(){
+  if (typeof apTab !== 'function' || (typeof soloOk === 'function' && !soloOk('apparaten'))) return;
+  jumpTo('apparaten');
+  tsDaarna('apparaten', () => { if (current === 'apparaten') apTab('tr'); });
+}
 
 /* ---- instellingen ---- */
 function bvNaarSignalen(){ openTool('signalen'); } // eigen hulpfunctie: als losse app gaat dit niet naar een andere tool

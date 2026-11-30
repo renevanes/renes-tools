@@ -125,7 +125,21 @@ const W = +process.env.UI_WACHT || 1;
     ok(JSON.stringify((await calls()).slice(-4).map(c => c[1])) === '["bel21","bel002","playprotect","privacy"]', 'doorschakelen, Play Protect en privacy: vaste schermen');
     await page.click('#bvz-google');
     ok(await page.evaluate(() => Android._lastUrl === 'https://myaccount.google.com/device-activity'), 'apparaten van je Google-account: het vaste adres');
-    ok((await tekst('#s-veiligzelf')).includes('Veilig Thuis') && (await tekst('#s-veiligzelf')).includes('0800-2000'), 'hulp als je je onveilig voelt staat er zichtbaar');
+    await page.click('#bvz-google-check');
+    ok(await page.evaluate(() => Android._lastUrl === 'https://myaccount.google.com/security-checkup'), 'accountcontrole opent de officiële Google-pagina');
+    await page.click('#bvz-google-links');
+    ok(await page.evaluate(() => Android._lastUrl === 'https://myaccount.google.com/connections'), 'appkoppelingen openen de officiële Google-pagina');
+    await page.locator('#s-veiligzelf summary').click();
+    ok((await tekst('#s-veiligzelf details[open]')).includes('Veilig Thuis') && (await tekst('#s-veiligzelf details[open]')).includes('0800-2000'), 'hulp bij vermoedelijk meekijken is vindbaar');
+    await page.locator('input[data-bvz="accounts"]').check();
+    ok((await tekst('#bvz-voortgang')).includes('1 van 7'), 'zelf nagekeken telt alleen mee in de checklist');
+    await page.click('#bvz-trackers');
+    ok(await page.evaluate(() => current === 'apparaten' && apTabNow === 'tr'), 'de trackerknop opent de bestaande Trackers-tab');
+    await page.evaluate(() => goBack());
+    ok(await page.evaluate(() => current === 'veiligzelf') && await page.locator('input[data-bvz="accounts"]').isChecked() && (await tekst('#bvz-voortgang')).includes('1 van 7'), 'de vinkjes blijven behouden');
+    await page.click('#bvz-opnieuw');
+    ok(!await page.locator('input[data-bvz="accounts"]').isChecked() && (await tekst('#bvz-voortgang')).includes('0 van 7')
+      && !(await calls()).some(c => c[0] === 'vertrouw' && c[1] === 'accounts'), 'opnieuw beginnen verandert geen scanbevinding');
 
     // Mislukte scan, niets gevonden, en een oudere app zonder de brug
     await page.evaluate(() => { Android._bv.mislukt = true; Android._bv.traag = 30; show('veilig'); bvScan(); }); await wacht(200);
