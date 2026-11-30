@@ -1,2 +1,0 @@
-Losse apps: bij het opstarten zie je het pictogram van de tool (bijv. Podcasts) in plaats van de schroevendraaier van Tools.
-Opstarten: het scherm dat Android bij het openen laat zien, volgt nu het thema van de app; 's avonds (als de app vanzelf donker wordt) is het dus ook donker, zonder witte flits.
