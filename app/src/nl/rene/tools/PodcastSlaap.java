@@ -34,7 +34,7 @@ final class PodcastSlaap {
     /** Zo ver vóór het einde blijft de plek hooguit (anders telt hij meteen weer als afgelopen). */
     static final long MARGE_EIND_MS = 60_000L;
 
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
 
     // ---------- instellingen ----------
 

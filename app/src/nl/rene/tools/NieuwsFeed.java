@@ -500,6 +500,30 @@ final class NieuwsFeed {
     }
     private static final Pattern ENT = Pattern.compile("&(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,10});");
 
+    /** Een teken als &amp;eacute; dat na één keer terugzetten nog staat (de feed codeerde het twee of drie keer). */
+    private static final Pattern NOG = Pattern.compile("&(?:amp;)*(?!(?:amp|lt|gt|quot|apos);)(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,10});");
+    /** Een naam zonder ; aan het eind: de feed (of een oude kopie) kapte de tekst midden in een teken af. */
+    private static final Pattern STAART = Pattern.compile("&([A-Za-z][A-Za-z0-9]{1,10})$");
+
+    /**
+     * Zoals ontsnap, maar ook tekens die de feed dubbel of driedubbel codeerde (&amp;amp;eacute; wordt é) en een bekende naam
+     * die aan het eind zonder ; is afgekapt (Oekra&amp;iuml wordt Oekraï). &amp;amp; alleen wordt &amp;, niet nog eens.
+     */
+    static String ontsnapDiep(String s) {
+        String r = ontsnap(s);
+        for (int i = 0; i < 3 && r.indexOf('&') >= 0 && NOG.matcher(r).find(); i++) {
+            String v = ontsnap(r);
+            if (v.equals(r)) break;
+            r = v;
+        }
+        Matcher m = STAART.matcher(r);
+        if (m.find()) {
+            String n = m.group(1), v = NAMEN.containsKey(n) ? NAMEN.get(n) : EreaderEntities.teken(n);
+            if (v != null) r = r.substring(0, m.start()) + v;
+        }
+        return r;
+    }
+
     /** HTML-tekens terug (&amp;, &#233;, &eacute; …); onbekende namen blijven staan. */
     static String ontsnap(String s) {
         if (s.indexOf('&') < 0) return s;

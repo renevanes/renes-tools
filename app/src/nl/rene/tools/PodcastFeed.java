@@ -257,7 +257,7 @@ final class PodcastFeed {
      * HTML-tekens terug in één keer (&amp;eacute; &amp;iuml; &amp;#233; …, alle namen uit HTML 4): veel feeds zetten ze dubbel in
      * titels en beschrijvingen, dan staat er na het lezen van de XML nog "Oekra&amp;iuml;ne". Onbekende namen blijven staan.
      */
-    static String tekens(String s) { return NieuwsFeed.ontsnap(s).replace('\u00a0', ' '); }
+    static String tekens(String s) { return NieuwsFeed.ontsnapDiep(s).replace('\u00a0', ' '); }
 
     /** HTML uit een beschrijving halen: alinea's worden regels, tags weg, tekens terug. */
     static String text(String html) {

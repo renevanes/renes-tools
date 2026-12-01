@@ -65,6 +65,8 @@ public class App extends Application {
         registerActivityLifecycleCallbacks(new Visible(c));
         // Het opstartscherm van Android in de kleur van het thema van de app (ook 's avonds vanzelf donker): zie ThemaNacht
         if (unlocked(c)) new Thread(App.veilig(() -> { ThemaNacht.pas(c); Helderheid.pas(c); }), "thema-nacht").start();
+        // Eén keer: oude kopieën van podcasttitels met &amp;eacute; e.d. netjes maken (PodcastTekens)
+        if (unlocked(c)) new Thread(App.veilig(() -> PodcastTekens.herstel(c)), "podcast-tekens").start();
         // Werkbestanden met ingesproken tekst van een vorige keer (app gestopt tijdens inspreken of uitschrijven): weg
         new Thread(() -> { try { VoiceNote.cleanTemp(c, -1, true); } catch (Throwable ignored) { } }, "spraak-opruimen").start();
         // Een terugzetten dat halverwege stopte (app omgevallen): eerst afmaken of terugdraaien, vóór iets anders de gegevens leest

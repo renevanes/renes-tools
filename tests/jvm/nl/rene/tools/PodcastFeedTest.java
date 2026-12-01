@@ -71,6 +71,10 @@ public class PodcastFeedTest {
         check("Café Weekend".equals(f.title), "podcasttitel met &eacute;: " + f.title);
         check("Oekraïense slagkracht | Trump roept Olé | Baltische alarmbellen".equals(f.items.get(0).title), "titel met &iuml; en &eacute;: " + f.items.get(0).title);
         check("Oekraïne voert de druk op – met één stap € 5, &onbekend; blijft".equals(f.items.get(0).desc), "beschrijving: namen, nummers, &nbsp; en een onbekende naam blijft: " + f.items.get(0).desc);
+        check("Europa zoekt één stem".equals(PodcastFeed.tekens("Europa zoekt &amp;eacute;&amp;eacute;n stem")), "twee keer gecodeerd: &amp;eacute; wordt é");
+        check("é".equals(PodcastFeed.tekens("&amp;amp;eacute;")) && "één".equals(PodcastFeed.tekens("&amp;#233;&#xE9;n")), "drie keer gecodeerd en nummers");
+        check("De Russische verliezen in Oekraï".equals(PodcastFeed.tekens("De Russische verliezen in Oekra&iuml")), "afgekapt aan het eind: Oekra&iuml wordt Oekraï");
+        check("Tom &Jerry".equals(PodcastFeed.tekens("Tom &Jerry")) && "AT&T".equals(PodcastFeed.tekens("AT&T")), "geen bekende naam aan het eind: blijft");
         check("A&B < C".equals(PodcastFeed.tekens("A&amp;B &lt; C")) && "&amp;".equals(PodcastFeed.tekens("&amp;amp;")), "in één keer: &amp;amp; wordt &amp; (niet nog eens)");
         // De hele beschrijving: de langste van description/content:encoded/itunes:summary, ook als de korte eerst staat en langer is dan 40 tekens
         StringBuilder lang = new StringBuilder();
