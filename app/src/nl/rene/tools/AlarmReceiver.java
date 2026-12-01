@@ -97,6 +97,8 @@ public class AlarmReceiver extends BroadcastReceiver {
             ToilettenJob.schedule(c);
             SignalenJob.schedule(c);
         }
+        ThemaNacht.pas(c); // een andere app-zone: de wissels van het thema en het scherm 's avonds opnieuw plannen
+        Helderheid.pas(c);
         RadioWidget.refresh(c);
     }
 

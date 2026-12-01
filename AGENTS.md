@@ -1357,10 +1357,14 @@ alsnog wat de speler altijd doet. Niets over de oproep wordt bewaard of gelogd. 
 Wens van Rene (01-12-2026), zoals Zacht beginnen bij het volume. Instellingen → Weergave, kaart `#st-hh`
 (`25c-helderheid.js`, prefix `hh`; brug `helderheid`/`helderheidZet`/`helderheidToestemming`/`helderheidProef`; register
 `weergave.helderheid`); Java `Helderheid` (zuiver deel `avond`/`stap`/`waarde`/`minuut`, `HelderheidTest`). Wordt het avond
-(als Tools donker is, `Thema.dark`, of op vaste tijden van–tot in de app-zone), dan zet Tools de helderheid van de telefoon
-één keer laag (`pct`, 1–60%, standaard 5%); Android kan de automatische helderheid niet begrenzen, dus die gaat dan uit.
-Alleen omlaag; daarna is de helderheid van Rene (`toegepast` tot de ochtend). 's Ochtends (keuze `terug`, standaard aan)
-komen de automatische helderheid en de oude stand terug, maar alleen als de stand nog is zoals Tools hem zette. Plannen met
+(als Tools donker wordt, `themaAvond`: het thema zonder "tijdelijk andersom" (`zonderTmp`); bij Systeem pas na een keer
+licht gezien (`zagDag`); een vast thema Licht of Donker nooit, dat staat zichtbaar op de kaart; of op vaste tijden van–tot in
+de app-zone), dan zet Tools de helderheid van de telefoon één keer laag (`pct`, 1–60% van `max()`: meestal 255, bij sommige
+merken meer); Android kan de automatische helderheid niet begrenzen, dus die gaat dan uit. Alleen omlaag; daarna is de
+helderheid van Rene (`toegepast` tot de ochtend). 's Ochtends (keuze `terug`, standaard aan, `ochtend`) komt de oude stand
+terug als die er nog staat zoals Tools hem zette, en de automatische helderheid die Tools uitzette altijd (tenzij Rene die
+zelf al weer aanzette). Wat terug moet staat vóór het schrijven in de prefs (`commit`), ook bij Even laten zien (`proef`:
+stopt de app tijdens de proef, dan zet `pas` het terug); zonder toestemming blijft het bewaard tot het weer mag. Plannen met
 een wekker zonder wekken via `AlarmReceiver` (`Helderheid.ACTION`, ook bij een wissel van het thema, `themeSet`, het starten
 van de app en na een herstart); volgt Tools de telefoon (Systeem), dan kijkt hij elke `KIJK_MS`. Vraagt de toestemming
 "Systeeminstellingen wijzigen" (`WRITE_SETTINGS`, `Settings.System.canWrite`; Rene geeft die zelf), niet in de Play-versie.

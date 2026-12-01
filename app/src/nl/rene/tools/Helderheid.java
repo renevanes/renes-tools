@@ -48,6 +48,17 @@ final class Helderheid {
         return van < tot ? nu >= van && nu < tot : nu >= van || nu < tot;
     }
 
+    /**
+     * Avond volgens het thema van Tools, zonder "tijdelijk andersom" (de maan in Nieuws is geen avond):
+     * 1 = avond, 0 = dag, -1 = het thema wisselt nooit vanzelf (vast Licht of Donker): dan niets doen.
+     * Bij Systeem telt donker pas na een keer licht gezien (zagDag): een telefoon die altijd donker staat is geen avond.
+     */
+    static int themaAvond(String modus, boolean donkerZonderTmp, boolean zagDag) {
+        if ("light".equals(modus) || "dark".equals(modus)) return -1;
+        if ("time".equals(modus) || "sun".equals(modus)) return donkerZonderTmp ? 1 : 0;
+        return donkerZonderTmp && zagDag ? 1 : 0;
+    }
+
     /** Wat er moet gebeuren: één keer zetten bij het begin van de avond, terug (of alleen vergeten) als het geen avond meer is. */
     static int stap(boolean aan, boolean avond, boolean toegepast) {
         if (aan && avond && !toegepast) return ZET;
@@ -55,10 +66,31 @@ final class Helderheid {
         return NIETS;
     }
 
-    /** Procent van de schuif naar de waarde van Android (0–255). */
-    static int waarde(int pct) {
+    /** Procent van de schuif naar de waarde van Android (0–max; meestal 255, bij sommige merken meer). */
+    static int waarde(int pct) { return waarde(pct, 255); }
+    static int waarde(int pct, int max) {
         int p = Math.max(MIN_PCT, Math.min(MAX_PCT, pct));
-        return Math.max(1, Math.round(p * 255f / 100f));
+        return Math.max(1, Math.round(p * (max > 0 ? max : 255) / 100f));
+    }
+
+    /** Het hoogste getal dat deze telefoon voor de helderheid gebruikt (de meeste 255; sommige merken 1023, 2047 of 4095). */
+    static int max() {
+        try {
+            android.content.res.Resources r = android.content.res.Resources.getSystem();
+            int id = r.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android");
+            int m = id != 0 ? r.getInteger(id) : 0;
+            return m >= 255 && m <= 65535 ? m : 255;
+        } catch (Throwable t) { return 255; }
+    }
+
+    /** Ochtend: wat terug moet. Bit 1 = de oude stand, bit 2 = automatische helderheid weer aan. */
+    static final int TERUG_STAND = 1, TERUG_AUTO = 2;
+    static int ochtend(boolean handNu, int nu, int gezet, int oudModusAuto) {
+        if (!handNu) return 0; // Rene zette de automatische helderheid zelf weer aan: niets te doen
+        int r = 0;
+        if (Math.abs(nu - gezet) <= 1) r |= TERUG_STAND; // de stand die Tools zette staat er nog
+        if (oudModusAuto == 1) r |= TERUG_AUTO; // Tools zette de automatische helderheid uit: die komt terug, ook als Rene de stand veranderde
+        return r;
     }
 
     /** "20:00" → 1200; ongeldig = d. */
@@ -84,8 +116,8 @@ final class Helderheid {
         } catch (Exception e) { return new JSONObject(); }
     }
 
-    /** Bewaren (alleen bekende velden, gecontroleerd) en meteen toepassen. */
-    static void zet(Context c, JSONObject o) {
+    /** Bewaren (alleen bekende velden, gecontroleerd); toepassen daarna met pas (op een eigen draad). */
+    static void bewaar(Context c, JSONObject o) {
         SharedPreferences.Editor e = prefs(c).edit();
         if (o.has("aan")) e.putBoolean("aan", o.optBoolean("aan"));
         if (o.has("wanneer")) e.putString("wanneer", WANNEER_TIJDEN.equals(o.optString("wanneer")) ? WANNEER_TIJDEN : WANNEER_THEMA);
@@ -93,8 +125,8 @@ final class Helderheid {
         if (o.has("tot") && minuut(o.optString("tot"), -1) >= 0) e.putString("tot", o.optString("tot").trim());
         if (o.has("pct")) e.putInt("pct", Math.max(MIN_PCT, Math.min(MAX_PCT, o.optInt("pct", STANDAARD_PCT))));
         if (o.has("terug")) e.putBoolean("terug", o.optBoolean("terug"));
-        e.apply();
-        pas(c);
+        if (o.has("aan") && o.optBoolean("aan")) e.putBoolean("zagDag", false); // Systeem: pas na een keer licht
+        e.commit();
     }
 
     static boolean mag(Context c) {
@@ -107,16 +139,28 @@ final class Helderheid {
         JSONObject o = keuze(c);
         try {
             o.put("kan", !Updater.viaPlay(c)).put("mag", mag(c)).put("toegepast", prefs(c).getBoolean("toegepast", false))
-                    .put("avond", nuAvond(c)).put("volgende", volgende(c, System.currentTimeMillis()));
+                    .put("gezet", prefs(c).getInt("gezet", -1) >= 0).put("avond", nuAvond(c) == 1).put("nooit", nuAvond(c) < 0).put("volgende", volgende(c, System.currentTimeMillis()));
         } catch (Exception ignored) { }
         return o;
     }
 
-    private static boolean nuAvond(Context c) {
+    /** 1 = avond, 0 = dag, -1 = wordt nooit vanzelf avond (thema vast Licht of Donker). */
+    private static int nuAvond(Context c) {
         SharedPreferences p = prefs(c);
-        java.util.Calendar k = Regio.cal(c, System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        java.util.Calendar k = Regio.cal(c, now);
         int nu = k.get(java.util.Calendar.HOUR_OF_DAY) * 60 + k.get(java.util.Calendar.MINUTE);
-        return avond(p.getString("wanneer", WANNEER_THEMA), Thema.dark(c), minuut(p.getString("van", "20:00"), 1200), minuut(p.getString("tot", "07:00"), 420), nu);
+        if (WANNEER_TIJDEN.equals(p.getString("wanneer", WANNEER_THEMA)))
+            return avond(WANNEER_TIJDEN, false, minuut(p.getString("van", "20:00"), 1200), minuut(p.getString("tot", "07:00"), 420), nu) ? 1 : 0;
+        String json = zonderTmp(Thema.get(c));
+        boolean donker = Thema.dark(json, now, nu, HomeActivity.night(c));
+        return themaAvond(ThemaNacht.modus(json), donker, p.getBoolean("zagDag", false));
+    }
+
+    /** Het thema zonder "tijdelijk andersom". */
+    static String zonderTmp(String json) {
+        if (json == null || json.isEmpty()) return json;
+        try { JSONObject o = new JSONObject(json); o.remove("tmp"); return o.toString(); } catch (Exception e) { return json; }
     }
 
     // ---------- toepassen ----------
@@ -126,10 +170,15 @@ final class Helderheid {
         if (c == null) return;
         try {
             SharedPreferences p = prefs(c);
+            proefHerstel(c, p);
             boolean aan = p.getBoolean("aan", false) && !Updater.viaPlay(c);
-            int wat = stap(aan, nuAvond(c), p.getBoolean("toegepast", false));
-            if (wat == ZET && mag(c)) zetLaag(c, p);
-            else if (wat == TERUG) zetTerug(c, p);
+            int avond = nuAvond(c);
+            if (avond == 0 && !p.getBoolean("zagDag", false)) p.edit().putBoolean("zagDag", true).commit();
+            if (!proefBezig) { // tijdens een proef niets: die zet zelf alles terug en kijkt daarna opnieuw
+                int wat = stap(aan, avond == 1, p.getBoolean("toegepast", false));
+                if (wat == ZET && mag(c)) zetLaag(c, p);
+                else if (wat == TERUG) zetTerug(c, p);
+            }
             plan(c, aan);
         } catch (Throwable e) {
             App.log(c, "HELDERHEID", "toepassen mislukt: " + e.getClass().getSimpleName());
@@ -140,56 +189,77 @@ final class Helderheid {
         ContentResolver cr = c.getContentResolver();
         int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
         int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128);
-        int doel = waarde(p.getInt("pct", STANDAARD_PCT));
+        int doel = waarde(p.getInt("pct", STANDAARD_PCT), max());
         boolean auto = modus == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
-        SharedPreferences.Editor e = p.edit().putBoolean("toegepast", true).putInt("oudModus", modus).putInt("oudWaarde", nu);
-        if (!auto && nu <= doel) { e.putInt("gezet", -1).apply(); return; } // al zo laag: alleen omlaag
+        SharedPreferences.Editor e = p.edit().putBoolean("toegepast", true).putBoolean("zagDag", false).putInt("oudModus", modus).putInt("oudWaarde", nu);
+        if (!auto && nu <= doel) { e.putInt("gezet", -1).commit(); return; } // al zo laag: alleen omlaag
+        e.putInt("gezet", doel).commit(); // eerst vastleggen: stopt de app hierna, dan weet de ochtend nog wat terug moet
         if (auto) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
         Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, doel);
-        e.putInt("gezet", doel).apply();
         App.log(c, "HELDERHEID", "avond: scherm zacht");
     }
 
     /** Het is weer dag (of het staat uit): de oude stand terug als Rene dat wil, en vergeten wat er gezet was. */
     private static void zetTerug(Context c, SharedPreferences p) {
         int gezet = p.getInt("gezet", -1), oudModus = p.getInt("oudModus", -1), oudWaarde = p.getInt("oudWaarde", -1);
-        if (p.getBoolean("terug", true) && gezet >= 0 && mag(c)) {
+        if (p.getBoolean("terug", true) && gezet >= 0) {
+            if (!mag(c)) return; // toestemming (even) weg: onthouden wat terug moet, tot het weer mag
             ContentResolver cr = c.getContentResolver();
             int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, gezet);
-            // Wat Rene 's avonds zelf veranderde, blijft van hem: alleen terug wat er nog staat zoals Tools het zette
-            if (modus == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL && Math.abs(nu - gezet) <= 1) {
-                if (oudWaarde >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, oudWaarde);
-                if (oudModus == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
-                    Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
-                App.log(c, "HELDERHEID", "ochtend: helderheid terug");
-            }
+            // De stand die Rene 's avonds zelf koos blijft van hem; de automatische helderheid die Tools uitzette komt wel terug
+            int r = ochtend(modus == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL, nu, gezet,
+                    oudModus == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC ? 1 : 0);
+            if ((r & TERUG_STAND) != 0 && oudWaarde >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, oudWaarde);
+            if ((r & TERUG_AUTO) != 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
+            if (r != 0) App.log(c, "HELDERHEID", "ochtend: helderheid terug");
         }
-        p.edit().putBoolean("toegepast", false).remove("gezet").remove("oudModus").remove("oudWaarde").apply();
+        p.edit().putBoolean("toegepast", false).remove("gezet").remove("oudModus").remove("oudWaarde").commit();
     }
 
     private static volatile boolean proefBezig;
 
-    /** Even laten zien hoe zacht het wordt (PROEF_MS), daarna precies terug zoals het was. false = mag niet of loopt al. */
+    /**
+     * Even laten zien hoe zacht het wordt (PROEF_MS), daarna precies terug zoals het was. De oude stand staat eerst in de
+     * prefs (commit): stopt de app tijdens de proef, dan zet pas (bij het starten, de volgende wekker) hem terug.
+     * false = mag niet of loopt al.
+     */
     static boolean proef(Context c, android.os.Handler h) {
-        if (proefBezig || !mag(c)) return false;
+        synchronized (Helderheid.class) {
+            if (proefBezig || !mag(c)) return false;
+            try {
+                ContentResolver cr = c.getContentResolver();
+                int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128);
+                int doel = waarde(prefs(c).getInt("pct", STANDAARD_PCT), max());
+                prefs(c).edit().putInt("proefModus", modus).putInt("proefWaarde", nu).putInt("proefDoel", doel).commit();
+                proefBezig = true;
+                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, doel);
+                h.postDelayed(() -> new Thread(App.veilig(() -> {
+                    synchronized (Helderheid.class) { proefBezig = false; proefHerstel(c, prefs(c)); }
+                    pas(c);
+                }), "helderheid").start(), PROEF_MS);
+                return true;
+            } catch (Throwable t) { proefBezig = false; proefHerstel(c, prefs(c)); return false; }
+        }
+    }
+
+    /** Een proef die niet meer loopt (klaar, of de app stopte): terug zoals het was, als de stand nog die van de proef is. */
+    private static void proefHerstel(Context c, SharedPreferences p) {
+        if (proefBezig || !p.contains("proefDoel")) return;
         try {
-            ContentResolver cr = c.getContentResolver();
-            final int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-            final int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128);
-            final int doel = waarde(prefs(c).getInt("pct", STANDAARD_PCT));
-            proefBezig = true;
-            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, doel);
-            h.postDelayed(() -> {
-                try {
-                    Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, nu);
-                    Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, modus);
-                } catch (Throwable ignored) { }
-                proefBezig = false;
-            }, PROEF_MS);
-            return true;
-        } catch (Throwable t) { proefBezig = false; return false; }
+            if (mag(c)) {
+                ContentResolver cr = c.getContentResolver();
+                int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, -1);
+                if (modus == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL && Math.abs(nu - p.getInt("proefDoel", -9)) <= 1) {
+                    Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, p.getInt("proefWaarde", nu));
+                    Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, p.getInt("proefModus", modus));
+                }
+            }
+        } catch (Throwable ignored) { }
+        p.edit().remove("proefModus").remove("proefWaarde").remove("proefDoel").commit();
     }
     static final long PROEF_MS = 4000;
 
@@ -206,7 +276,7 @@ final class Helderheid {
             }
             return best == Long.MAX_VALUE ? 0 : best;
         }
-        String json = Thema.get(c);
+        String json = zonderTmp(Thema.get(c));
         long t = ThemaNacht.volgende(json, now, tz);
         if (t > 0) return t;
         String m = ThemaNacht.modus(json);

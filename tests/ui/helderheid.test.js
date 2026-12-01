@@ -30,6 +30,21 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._hhProef === 1), 'even laten zien');
     await pg.click('#st-hh-terug'); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => Android._hh.terug === false) && (await pg.getAttribute('#st-hh-terug', 'aria-checked')) === 'false', '\'s ochtends terugzetten uit');
+    // Thema vast op licht of donker: wordt nooit vanzelf avond, dat staat er
+    await pg.selectOption('#st-hh-wanneer', 'thema'); await pg.evaluate(() => { Android._hh.nooit = true; hhRender(); });
+    ok(await pg.isVisible('#st-hh-nooit') && /wisselt niet vanzelf/.test(await pg.textContent('#st-hh-sub')), 'vast thema: zichtbaar dat het nooit vanzelf gebeurt');
+    await pg.evaluate(() => { Android._hh.nooit = false; Android._hh.toegepast = true; hhRender(); });
+    ok(!/Vanavond al zacht/.test(await pg.textContent('#st-hh-sub')), 'al laag genoeg (niets gezet): niet "al zacht gezet"');
+    await pg.evaluate(() => { Android._hh.gezet = true; hhRender(); });
+    ok(/Vanavond al zacht/.test(await pg.textContent('#st-hh-sub')), 'wel gezet: "al zacht gezet"');
+    ok(/%/.test(await pg.getAttribute('#st-hh-pct', 'aria-valuetext') || ''), 'schuif zegt het percentage aan een schermlezer');
+    // Terug uit Android: meteen opnieuw kijken (dan geldt de toestemming al vanavond)
+    const voor = await pg.evaluate(() => Android._hhZet || 0);
+    await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(v => (Android._hhZet || 0) > v, voor), 'terug in de app: Java kijkt opnieuw');
+    // De assistent: aanzetten bewaart en meldt geen fout
+    const reg = await pg.evaluate(() => { const e = SET_REG.find(x => x.id === 'weergave.helderheid'); Android._hh.aan = false; const r = e.set('aan'); return { r, aan: Android._hh.aan }; });
+    ok(reg.r === '' && reg.aan === true, 'assistent: aanzetten lukt zonder foutzin');
     // Een oudere app zonder de brugfunctie: geen kaart
     await pg.evaluate(() => { window._hhB = Android.helderheid; Android.helderheid = undefined; hhRender(); });
     ok(!(await pg.isVisible('#st-hh')), 'oudere app: de kaart blijft weg');

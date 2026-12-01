@@ -33,9 +33,9 @@ public class FeatureBridge {
 
     /** Keuzes en stand: kan (niet in de Play-versie), mag (toestemming), toegepast, avond, volgende. */
     @JavascriptInterface public String helderheid() { return Helderheid.stand(ctx).toString(); }
-    /** Bewaren (alleen bekende velden, gecontroleerd) en meteen toepassen. */
+    /** Meteen bewaren (alleen bekende velden, gecontroleerd), toepassen op een eigen draad. "{}" = alleen opnieuw kijken. */
     @JavascriptInterface public void helderheidZet(String json) {
-        try { final org.json.JSONObject o = new org.json.JSONObject(json); new Thread(App.veilig(() -> Helderheid.zet(ctx, o)), "helderheid").start(); }
+        try { Helderheid.bewaar(ctx, new org.json.JSONObject(json)); new Thread(App.veilig(() -> Helderheid.pas(ctx)), "helderheid").start(); }
         catch (Exception ignored) { }
     }
     /** De instellingen van Android openen om "Systeeminstellingen wijzigen" voor Tools aan te zetten. */

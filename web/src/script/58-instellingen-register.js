@@ -57,7 +57,8 @@ const SET_REG = [
   { id: 'weergave.helderheid', scr: 'setlook', ctl: '#st-hh-aan', label: "Scherm 's avonds zacht", desc: "Wordt het avond (als Tools donker wordt, of op vaste tijden), dan zet Tools de helderheid van je telefoon één keer laag; zelf hoger zetten kan altijd. Vraagt de toestemming Systeeminstellingen wijzigen.",
     syn: 'helderheid scherm fel donker avond nacht dimmen zacht licht minder fel automatische helderheid', synEn: 'brightness screen dim evening night bright auto brightness',
     avail: () => typeof Android.helderheid === 'function' && hhLees().kan ? '' : 'Dat kan in deze versie niet',
-    get: () => setB(!!hhLees().aan), set: v => { hhZet({ aan: setOnV(v) }); return hhLees().mag ? '' : 'Geef Tools eerst toestemming om de helderheid te wijzigen'; } },
+    get: () => setB(!!hhLees().aan), set: v => { hhZet({ aan: setOnV(v) }); setIf('setlook', hhRender); return ''; },
+    warn: v => setOnV(v) && !hhLees().mag ? t('Geef Tools daarna nog toestemming om de helderheid te wijzigen (Instellingen → Weergave).') : '' },
   { id: 'weergave.tekstgrootte', scr: 'setlook', ctl: '#st-zoom', type: 'keuze', vals: SET_ZOOM, label: 'Tekstgrootte', desc: 'Hoe groot de tekst in de app is.', syn: 'tekst letters lettergrootte groot groter kleiner zoom lezen slechtziend',
     get: () => String(Android.textZoomGet()), set: v => { const z = $('#st-zoom'); z.value = v; stZoom(v); return ''; } },
   // "zet het licht uit" (een lamp) is geen thema: zonder een themawoord telt de instelling minder zwaar
@@ -579,6 +580,7 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
+  ['#st-hh-wanneer, #st-hh-van, #st-hh-tot, #st-hh-pct, #st-hh-terug', "Fijnafstelling van Scherm 's avonds zacht (wanneer, hoe zacht, 's ochtends terug); aan of uit staat in het register (weergave.helderheid), de rest stel je op het scherm in"],
   ['#bva-filter, #bva-zoek, #bvn-dagen', 'Beveiligingscheck: filter van de lijst met apps en de periode van het dataverbruik, geen instellingen'],
   ['#bvs-bewaking, #bvs-vanzelf, #bvr-auto', 'Beveiligingscheck: de bewaking en het bijwerken van de lijst zet Rene zelf aan of uit, nooit de assistent (tekst van buiten mag de bewaking niet kunnen uitzetten)'],
   ['#pk-reclame, #pk-intro, #pk-outro', 'Overslaan per podcast; dat kies je op het scherm Overslaan van die podcast (algemeen: podcast.reclame)'],
