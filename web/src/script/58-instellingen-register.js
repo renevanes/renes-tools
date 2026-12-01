@@ -55,7 +55,7 @@ const SET_REG = [
     avail: () => typeof Android.themeColors === 'function' && !!Android.themeColors() ? '' : 'Dat kan pas vanaf Android 12',
     get: () => setB(store.get('dynColor', false) && typeof Android.themeColors === 'function' && !!Android.themeColors()), set: v => { stDynColor(setOnV(v)); setIf(['setlook', 'settings'], enterSettings); return ''; } },
   { id: 'weergave.helderheid', scr: 'setlook', ctl: '#st-hh-aan', label: "Scherm 's avonds zacht", desc: "Wordt het avond (als Tools donker wordt, of op vaste tijden), dan zet Tools de helderheid van je telefoon één keer laag; zelf hoger zetten kan altijd. Vraagt de toestemming Systeeminstellingen wijzigen.",
-    syn: 'helderheid scherm fel donker avond nacht dimmen zacht licht minder fel automatische helderheid', synEn: 'brightness screen dim evening night bright auto brightness',
+    syn: 'helderheid scherm fel avond nacht dimmen zacht minder fel automatische helderheid', synEn: 'brightness screen dim evening night bright auto brightness', need: /helder|dim|\bfel|zacht|bright/,
     avail: () => typeof Android.helderheid === 'function' && hhLees().kan ? '' : 'Dat kan in deze versie niet',
     get: () => setB(!!hhLees().aan), set: v => { hhZet({ aan: setOnV(v) }); setIf('setlook', hhRender); return ''; },
     warn: v => setOnV(v) && !hhLees().mag ? t('Geef Tools daarna nog toestemming om de helderheid te wijzigen (Instellingen → Weergave).') : '' },
