@@ -52,12 +52,16 @@ final class Helderheid {
      * Avond volgens het thema van Tools, zonder "tijdelijk andersom" (de maan in Nieuws is geen avond):
      * 1 = avond, 0 = dag, -1 = het thema wisselt nooit vanzelf (vast Licht of Donker): dan niets doen.
      * Bij Systeem telt donker pas na een keer licht gezien (zagDag): een telefoon die altijd donker staat is geen avond.
+     * Een avond die al toegepast is, loopt door tot het echt licht is (toegepast).
      */
-    static int themaAvond(String modus, boolean donkerZonderTmp, boolean zagDag) {
+    static int themaAvond(String modus, boolean donkerZonderTmp, boolean zagDag, boolean toegepast) {
         if ("light".equals(modus) || "dark".equals(modus)) return -1;
         if ("time".equals(modus) || "sun".equals(modus)) return donkerZonderTmp ? 1 : 0;
-        return donkerZonderTmp && zagDag ? 1 : 0;
+        return donkerZonderTmp && (zagDag || toegepast) ? 1 : 0;
     }
+
+    /** Na een keer kijken: nog steeds licht gezien? Alleen echt licht telt (bij Systeem kan "geen avond" ook donker zijn). */
+    static boolean zagDagNa(boolean zagDag, boolean donkerZonderTmp) { return zagDag || !donkerZonderTmp; }
 
     /** Wat er moet gebeuren: één keer zetten bij het begin van de avond, terug (of alleen vergeten) als het geen avond meer is. */
     static int stap(boolean aan, boolean avond, boolean toegepast) {
@@ -144,7 +148,7 @@ final class Helderheid {
         return o;
     }
 
-    /** 1 = avond, 0 = dag, -1 = wordt nooit vanzelf avond (thema vast Licht of Donker). */
+    /** 1 = avond, 0 = dag, -1 = wordt nooit vanzelf avond (thema vast Licht of Donker). Bij het thema: ook zagDag bijwerken. */
     private static int nuAvond(Context c) {
         SharedPreferences p = prefs(c);
         long now = System.currentTimeMillis();
@@ -154,7 +158,9 @@ final class Helderheid {
             return avond(WANNEER_TIJDEN, false, minuut(p.getString("van", "20:00"), 1200), minuut(p.getString("tot", "07:00"), 420), nu) ? 1 : 0;
         String json = zonderTmp(Thema.get(c));
         boolean donker = Thema.dark(json, now, nu, HomeActivity.night(c));
-        return themaAvond(ThemaNacht.modus(json), donker, p.getBoolean("zagDag", false));
+        boolean zag = p.getBoolean("zagDag", false);
+        if (zagDagNa(zag, donker) != zag) { p.edit().putBoolean("zagDag", true).commit(); zag = true; }
+        return themaAvond(ThemaNacht.modus(json), donker, zag, p.getBoolean("toegepast", false));
     }
 
     /** Het thema zonder "tijdelijk andersom". */
@@ -173,7 +179,6 @@ final class Helderheid {
             proefHerstel(c, p);
             boolean aan = p.getBoolean("aan", false) && !Updater.viaPlay(c);
             int avond = nuAvond(c);
-            if (avond == 0 && !p.getBoolean("zagDag", false)) p.edit().putBoolean("zagDag", true).commit();
             if (!proefBezig) { // tijdens een proef niets: die zet zelf alles terug en kijkt daarna opnieuw
                 int wat = stap(aan, avond == 1, p.getBoolean("toegepast", false));
                 if (wat == ZET && mag(c)) zetLaag(c, p);
@@ -248,8 +253,9 @@ final class Helderheid {
     /** Een proef die niet meer loopt (klaar, of de app stopte): terug zoals het was, als de stand nog die van de proef is. */
     private static void proefHerstel(Context c, SharedPreferences p) {
         if (proefBezig || !p.contains("proefDoel")) return;
+        if (!mag(c)) return; // toestemming (even) weg: onthouden, tot het weer mag
         try {
-            if (mag(c)) {
+            {
                 ContentResolver cr = c.getContentResolver();
                 int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
                 int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, -1);

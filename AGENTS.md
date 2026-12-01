@@ -1358,7 +1358,7 @@ Wens van Rene (01-12-2026), zoals Zacht beginnen bij het volume. Instellingen �
 (`25c-helderheid.js`, prefix `hh`; brug `helderheid`/`helderheidZet`/`helderheidToestemming`/`helderheidProef`; register
 `weergave.helderheid`); Java `Helderheid` (zuiver deel `avond`/`stap`/`waarde`/`minuut`, `HelderheidTest`). Wordt het avond
 (als Tools donker wordt, `themaAvond`: het thema zonder "tijdelijk andersom" (`zonderTmp`); bij Systeem pas na een keer
-licht gezien (`zagDag`); een vast thema Licht of Donker nooit, dat staat zichtbaar op de kaart; of op vaste tijden van–tot in
+echt licht gezien (`zagDag`, `zagDagNa`), en een toegepaste avond loopt door tot het licht is; een vast thema Licht of Donker nooit, dat staat zichtbaar op de kaart; of op vaste tijden van–tot in
 de app-zone), dan zet Tools de helderheid van de telefoon één keer laag (`pct`, 1–60% van `max()`: meestal 255, bij sommige
 merken meer); Android kan de automatische helderheid niet begrenzen, dus die gaat dan uit. Alleen omlaag; daarna is de
 helderheid van Rene (`toegepast` tot de ochtend). 's Ochtends (keuze `terug`, standaard aan, `ochtend`) komt de oude stand

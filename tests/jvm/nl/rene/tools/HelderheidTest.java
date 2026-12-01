@@ -7,6 +7,20 @@ public class HelderheidTest {
     static int fails = 0;
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
+    /** Doet wat pas doet bij Systeem, per keer kijken (donker of niet): Z = zacht gezet, T = terug, . = niets. */
+    static String systeemDag(boolean[] donker) { return systeemDagVanaf(false, donker); }
+    static String systeemDagVanaf(boolean zag, boolean[] donker) {
+        StringBuilder r = new StringBuilder(); boolean toegepast = false;
+        for (boolean d : donker) {
+            zag = zagDagNa(zag, d);
+            int wat = stap(true, themaAvond("system", d, zag, toegepast) == 1, toegepast);
+            if (wat == ZET) { toegepast = true; zag = false; r.append('Z'); }
+            else if (wat == TERUG) { toegepast = false; r.append('T'); }
+            else r.append('.');
+        }
+        return r.toString();
+    }
+
     public static void main(String[] a) {
         // Als Tools donker is
         check(avond(WANNEER_THEMA, true, 1200, 420, 600), "thema: donker = avond, ook overdag (het thema beslist)");
@@ -36,10 +50,15 @@ public class HelderheidTest {
         check(waarde(5, 2047) == 102 && waarde(5, 0) == 13, "5% bij 2047: " + waarde(5, 2047));
 
         // Thema van Tools: tijdelijk andersom telt niet, vast Licht of Donker wordt nooit vanzelf avond
-        check(themaAvond("dark", true, true) == -1 && themaAvond("light", false, true) == -1, "vast Donker of Licht: nooit (dan vaste tijden kiezen)");
-        check(themaAvond("time", true, false) == 1 && themaAvond("sun", false, true) == 0, "op tijd of zon: het rooster beslist");
-        check(themaAvond("system", true, false) == 0, "Systeem: donker zonder eerst licht gezien = geen avond (telefoon altijd donker)");
-        check(themaAvond("system", true, true) == 1 && themaAvond("", true, true) == 1, "Systeem: van licht naar donker = avond");
+        check(themaAvond("dark", true, true, false) == -1 && themaAvond("light", false, true, false) == -1, "vast Donker of Licht: nooit (dan vaste tijden kiezen)");
+        check(themaAvond("time", true, false, false) == 1 && themaAvond("sun", false, true, false) == 0, "op tijd of zon: het rooster beslist");
+        check(themaAvond("system", true, false, false) == 0, "Systeem: donker zonder eerst licht gezien = geen avond (telefoon altijd donker)");
+        check(themaAvond("system", true, true, false) == 1 && themaAvond("", true, true, false) == 1, "Systeem: van licht naar donker = avond");
+        check(!zagDagNa(false, true) && zagDagNa(false, false) && zagDagNa(true, true), "licht gezien alleen als het echt licht is");
+        // Een hele dag bij Systeem, zoals pas het elke half uur doet: één keer zacht, de hele avond, 's ochtends terug
+        String log = systeemDag(new boolean[]{false, false, true, true, true, true, false, false, true, true});
+        check("..Z...T.Z.".equals(log), "Systeem: zacht, blijft zacht tot licht, dan terug, volgende avond weer: " + log);
+        check("..........".equals(systeemDagVanaf(false, new boolean[]{true, true, true, true, true, true, true, true, true, true})), "Systeem, telefoon altijd donker: nooit zacht");
         // (zonderTmp gebruikt verder org.json, dat hier alleen als stub bestaat)
         check(zonderTmp("").isEmpty() && "x".equals(zonderTmp("x")), "leeg of onleesbaar blijft");
 
