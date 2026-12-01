@@ -67,6 +67,8 @@ public class App extends Application {
         if (unlocked(c)) new Thread(App.veilig(() -> { ThemaNacht.pas(c); Helderheid.pas(c); }), "thema-nacht").start();
         // Werkbestanden met ingesproken tekst van een vorige keer (app gestopt tijdens inspreken of uitschrijven): weg
         new Thread(() -> { try { VoiceNote.cleanTemp(c, -1, true); } catch (Throwable ignored) { } }, "spraak-opruimen").start();
+        // Audio of video uit een zip of bijlage van de Documentlezer (de app stopte tijdens het afspelen): weg
+        new Thread(App.veilig(() -> DocLezerBridge.opruimen(c)), "doclezer-opruimen").start();
         // Een terugzetten dat halverwege stopte (app omgevallen): eerst afmaken of terugdraaien, vóór iets anders de gegevens leest
         if (unlocked(c)) { try { AppBackup.recover(c); } catch (Throwable ignored) { } }
         if (unlocked(c)) PlayPolicy.sanitizePreferences(c);

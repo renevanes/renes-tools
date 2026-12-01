@@ -14,7 +14,7 @@ import java.util.Locale;
 final class DocLezer {
     private DocLezer() { }
 
-    static final long MAX_BESTAND = 80L * 1024 * 1024;
+    static final long MAX_BESTAND = 48L * 1024 * 1024;
 
     /** Wat een bestand is: "docx", "xlsx", …, of "pdf"/"beeld"/"media"/"epub" (elders), of "" (onbekend). */
     static String soort(String naam, byte[] b) {

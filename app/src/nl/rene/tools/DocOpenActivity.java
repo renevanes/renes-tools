@@ -20,6 +20,7 @@ public class DocOpenActivity extends Activity {
         final Uri u = i == null ? null : i.getData();
         if (u == null || !Intent.ACTION_VIEW.equals(i.getAction()) || !PdfTools.grantedBySender(i, java.util.Collections.singletonList(u))) { fout("Dit bestand kan niet worden geopend"); return; }
         try { PdfTools.checkUri(this, u); } catch (Exception e) { fout("Dit bestand kan niet worden geopend"); return; }
+        if (eigen(u)) { fout("Dit bestand kan niet worden geopend"); return; } // bestanden van Tools zelf alleen vanuit Tools
         String type = i.getType() == null ? "" : i.getType();
         if (type.startsWith("audio/") || type.startsWith("video/")) {
             MediaKijkActivity.start(this, u, PdfTools.displayName(this, u), true);
@@ -45,6 +46,16 @@ public class DocOpenActivity extends Activity {
                 finish();
             });
         }), "doclezer-openen").start();
+    }
+
+    /** Een adres van Tools zelf (bijv. Gemaakt of de kluisweergave): een andere app mag die hier niet laten openen. */
+    private boolean eigen(Uri u) {
+        String auth = u.getAuthority();
+        if (auth == null) return true;
+        if (auth.contains("@")) auth = auth.substring(auth.indexOf('@') + 1);
+        if (PdfProvider.AUTH.equals(auth) || auth.startsWith(getPackageName())) return true;
+        try { android.content.pm.ProviderInfo pi = getPackageManager().resolveContentProvider(auth, 0); return pi != null && getPackageName().equals(pi.packageName); }
+        catch (Exception e) { return true; }
     }
 
     private void fout(String m) { Toast.makeText(this, Taal.tx(this, m), Toast.LENGTH_LONG).show(); finish(); }

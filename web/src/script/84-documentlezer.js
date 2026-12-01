@@ -81,7 +81,7 @@ function dlTeken(m){
       case 'kop': f.appendChild(dlRuns(dlMaak('h' + Math.min(6, Math.max(2, (b.n | 0) + 1)), 'dl-h'), b.t)); break;
       case 'p': f.appendChild(dlRuns(dlMaak('p', 'dl-p'), b.t)); break;
       case 'li': {
-        const n = Math.max(0, Math.min(8, b.n | 0)); tel.length = n + 1; tel[n] = (tel[n] || 0) + 1;
+        const n = Math.max(0, Math.min(8, b.n | 0)); tel.length = n + 1; tel[n] = (tel[n] || 0) + 1; // dieper niveau begint opnieuw
         const p = dlMaak('p', 'dl-li'); p.style.setProperty('--dl-n', n);
         p.appendChild(dlMaak('span', 'dl-teken', b.o ? fmtNum(tel[n]) + '.' : '•'));
         f.appendChild(dlRuns(p, b.t)); break;
@@ -138,7 +138,7 @@ function dlPlat(){
 /* ---------- kiezen en openen ---------- */
 function dlKies(){
   if (dl.bezig || !dlKan()) return;
-  bronKies({ titel: t('Bestand openen'), soort: 'alles', kiezer: 'doclezer', bestand: () => { dl.bezig = true; dlRender(); Android.docLezerKies(); } });
+  bronKies({ titel: t('Bestand openen'), soort: 'alles', kiezer: 'doclezer', zonder: ['kluis'], bestand: () => { dl.bezig = true; dlRender(); Android.docLezerKies(); } });
 }
 window.onDocLezer = function(r){
   dl.bezig = false;

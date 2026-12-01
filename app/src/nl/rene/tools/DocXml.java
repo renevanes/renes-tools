@@ -35,6 +35,8 @@ final class DocXml {
         @Override public final void startElement(String uri, String local, String q, Attributes a) { begin(lokaal(q), a); }
         @Override public final void endElement(String uri, String local, String q) { eind(lokaal(q)); }
         @Override public final void characters(char[] c, int s, int n) { tekst(c, s, n); }
+        /** Vangnet: nooit iets van buiten laden (ook als de parser de features negeert). */
+        @Override public org.xml.sax.InputSource resolveEntity(String publicId, String systemId) { return new org.xml.sax.InputSource(new java.io.StringReader("")); }
     }
 
     static String lokaal(String q) { int i = q == null ? -1 : q.indexOf(':'); return q == null ? "" : i < 0 ? q : q.substring(i + 1); }

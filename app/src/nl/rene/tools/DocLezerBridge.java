@@ -23,6 +23,8 @@ import java.util.Deque;
 public class DocLezerBridge extends FeatureBridge {
     static final int REQ_DOC = 85;
     static final int MAX_STAPEL = 5;
+    /** Zoveel bytes houdt de stapel samen hooguit vast (ruwe bestanden); daarboven gaat het onderste eraf. */
+    static final long MAX_SAMEN = 96L * 1024 * 1024;
     private static final Object LOCK = new Object();
 
     static final class Niveau {
@@ -38,6 +40,13 @@ public class DocLezerBridge extends FeatureBridge {
     DocLezerBridge(MainActivity act) { super(act); }
 
     static File werkMap(Context c) { return PdfTools.dir(c, "doclezer"); }
+
+    /** Bij het starten: wat van een vorige keer in de werkmap staat (in de cache, nooit van Rene zelf). */
+    static void opruimen(Context c) {
+        File d = new File(c.getCacheDir(), "doclezer");
+        File[] fs = d.listFiles();
+        if (fs != null) for (File f : fs) f.delete();
+    }
 
     /** Alles weg (Sluiten, een nieuw bestand). */
     static void wis(Context c) {
@@ -59,9 +68,12 @@ public class DocLezerBridge extends FeatureBridge {
         try {
             DocLezer.Uitkomst u = DocLezer.lees(naam, data);
             Niveau n = new Niveau(naam, data, u);
+            n.json = u.model.json(DocLezerBridge::dataUrl); // hier op de werkdraad, niet in docLezer() (dat houdt de pagina vast)
             synchronized (LOCK) {
                 if (!erbij) STAPEL.clear();
-                if (STAPEL.size() >= MAX_STAPEL) STAPEL.removeLast();
+                long samen = data.length;
+                for (Niveau x : STAPEL) samen += x.data.length;
+                while (!STAPEL.isEmpty() && (STAPEL.size() >= MAX_STAPEL || samen > MAX_SAMEN)) samen -= STAPEL.removeLast().data.length;
                 STAPEL.push(n);
             }
             App.log(c, "LEZER", "geopend: " + u.model.soort);
@@ -169,6 +181,7 @@ public class DocLezerBridge extends FeatureBridge {
                     try (Voortgang v = Voortgang.van(a, "ereader", 1)) { JSONObject boek = Ereader.add(ctx, n.naam, n.data, v); r = new JSONObject().put("ereader", boek.optString("id")).toString(); }
                 } else {
                     String ext = "pdf".equals(soort) ? "pdf" : "beeld".equals(soort) ? DocLezer.beeld(n.data) : extensie(n.naam);
+                    if ("beeld".equals(soort) && !java.util.Arrays.asList("jpg", "jpeg", "png", "webp", "gif", "heic").contains(ext)) throw new DocXml.Fout(Taal.T("Dit plaatje kan de viewer niet groot tonen"));
                     File d = "media".equals(soort) ? werkMap(ctx) : new File(PdfTools.dir(ctx, PdfViewActivity.DIR), Long.toHexString(System.nanoTime()));
                     if (!d.isDirectory() && !d.mkdirs()) throw new DocXml.Fout(Taal.T("Geen ruimte om het bestand te openen"));
                     String basis = PdfTools.base(n.naam);

@@ -35,6 +35,32 @@ final class DocModel {
     int tekens, cellen, beelden;
     long beeldBytes;
 
+    /**
+     * Een blad (rij → kolom → waarde) als tabel: van de eerste tot de laatste gevulde kolom, hooguit twee lege rijen achter
+     * elkaar, en niet meer cellen dan er nog over zijn (anders afgekapt). true = afgekapt.
+     */
+    boolean blad(java.util.TreeMap<Integer, java.util.TreeMap<Integer, String>> rijen) {
+        if (rijen.isEmpty()) return false;
+        int eersteKol = Integer.MAX_VALUE, laatsteKol = 0;
+        for (java.util.TreeMap<Integer, String> r : rijen.values()) { eersteKol = Math.min(eersteKol, r.firstKey()); laatsteKol = Math.max(laatsteKol, r.lastKey()); }
+        int breed = laatsteKol - eersteKol + 1, ruimte = (MAX_CELLEN - cellen) / Math.max(1, breed);
+        boolean te = false;
+        List<List<List<Run>>> t = new ArrayList<>();
+        int vorige = rijen.firstKey() - 1;
+        for (java.util.Map.Entry<Integer, java.util.TreeMap<Integer, String>> e : rijen.entrySet()) {
+            int leeg = Math.min(2, e.getKey() - vorige - 1);
+            if (t.size() + leeg + 1 > ruimte) { te = true; break; }
+            for (int k = 0; k < leeg; k++) { List<List<Run>> c = new ArrayList<>(); for (int j = 0; j < breed; j++) c.add(new ArrayList<>()); t.add(c); }
+            List<List<Run>> c = new ArrayList<>();
+            for (int k = eersteKol; k <= laatsteKol; k++) c.add(tekst(e.getValue().get(k)));
+            t.add(c);
+            vorige = e.getKey();
+        }
+        if (te) afgekapt = true;
+        tabel(t, false);
+        return te;
+    }
+
     boolean vol() { return tekens >= MAX_TEKENS || blokken.size() >= MAX_BLOKKEN; }
 
     private boolean ruimte(int extra) {

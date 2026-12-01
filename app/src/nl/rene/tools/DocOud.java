@@ -26,25 +26,25 @@ final class DocOud {
         long ccpText = DocCfb.u32(w, 0x4C);
         int fcClx = DocCfb.i32(w, 0x1A2), lcbClx = DocCfb.i32(w, 0x1A6);
         StringBuilder tekst = new StringBuilder();
-        if (fcClx >= 0 && lcbClx > 0 && fcClx + lcbClx <= tbl.length) {
+        if (fcClx >= 0 && lcbClx > 0 && (long) fcClx + lcbClx <= tbl.length) {
             int p = fcClx, eind = fcClx + lcbClx;
             while (p < eind && tbl[p] == 0x01) { int cb = DocCfb.u16(tbl, p + 1); p += 3 + cb; } // Prc overslaan
             if (p < eind && tbl[p] == 0x02) {
                 int lcb = DocCfb.i32(tbl, p + 1); p += 5;
                 int n = (lcb - 4) / 12;
-                if (n > 0 && n < 1_000_000 && p + lcb <= tbl.length) {
+                if (n > 0 && n < 1_000_000 && lcb > 0 && (long) p + lcb <= tbl.length) {
                     for (int k = 0; k < n && tekst.length() < ccpText && tekst.length() < DocModel.MAX_TEKENS; k++) {
                         long cp0 = DocCfb.u32(tbl, p + k * 4), cp1 = DocCfb.u32(tbl, p + (k + 1) * 4);
                         int pcd = p + (n + 1) * 4 + k * 8;
                         long fc = DocCfb.u32(tbl, pcd + 2);
-                        long aantal = Math.max(0, Math.min(cp1 - cp0, ccpText - tekst.length()));
+                        long aantal = Math.max(0, Math.min(Math.min(cp1 - cp0, ccpText - tekst.length()), DocModel.MAX_TEKENS - tekst.length()));
                         boolean kort = (fc & 0x40000000L) != 0;
                         if (kort) {
-                            int van = (int) ((fc & ~0x40000000L) / 2);
-                            for (int c = 0; c < aantal && van + c < w.length; c++) tekst.append(cp1252(w[van + c] & 0xff));
+                            long van = ((fc & ~0x40000000L) & 0xFFFFFFFFL) / 2;
+                            for (int c = 0; c < aantal && van + c < w.length; c++) tekst.append(cp1252(w[(int) (van + c)] & 0xff));
                         } else {
-                            int van = (int) fc;
-                            for (int c = 0; c < aantal && van + c * 2 + 1 < w.length; c++) tekst.append((char) DocCfb.u16(w, van + c * 2));
+                            long van = fc;
+                            for (int c = 0; c < aantal && van + c * 2L + 1 < w.length; c++) tekst.append((char) DocCfb.u16(w, (int) (van + c * 2L)));
                         }
                     }
                 }
@@ -52,7 +52,7 @@ final class DocOud {
         }
         if (tekst.length() == 0) { // geen stukjestabel: de tekst staat dan aaneen na de kop (Word 97 snel bewaard)
             int fcMin = DocCfb.i32(w, 0x18), fcMac = DocCfb.i32(w, 0x1C);
-            for (int k = fcMin; k >= 0 && k < fcMac && k < w.length && tekst.length() < ccpText; k++) tekst.append(cp1252(w[k] & 0xff));
+            for (int k = fcMin; k >= 0 && k < fcMac && k < w.length && tekst.length() < ccpText && tekst.length() < DocModel.MAX_TEKENS; k++) tekst.append(cp1252(w[k] & 0xff));
         }
         wordTekst(tekst, m);
     }
@@ -179,19 +179,7 @@ final class DocOud {
         b.computeIfAbsent(rij, x -> new TreeMap<>()).put(kol, v);
     }
 
-    private static boolean tabelUit(TreeMap<Integer, TreeMap<Integer, String>> b, DocModel m) {
-        int eersteKol = Integer.MAX_VALUE, laatsteKol = 0;
-        for (TreeMap<Integer, String> r : b.values()) { eersteKol = Math.min(eersteKol, r.firstKey()); laatsteKol = Math.max(laatsteKol, r.lastKey()); }
-        List<List<List<DocModel.Run>>> t = new ArrayList<>();
-        for (int r = b.firstKey(); r <= b.lastKey(); r++) {
-            TreeMap<Integer, String> rij = b.get(r);
-            List<List<DocModel.Run>> c = new ArrayList<>();
-            for (int k = eersteKol; k <= laatsteKol; k++) c.add(DocModel.tekst(rij == null ? null : rij.get(k)));
-            t.add(c);
-        }
-        m.tabel(t, false);
-        return false;
-    }
+    private static boolean tabelUit(TreeMap<Integer, TreeMap<Integer, String>> b, DocModel m) { return m.blad(b); }
 
     /** Een tekst van n tekens: 16-bits (breed) of 8-bits (gecomprimeerd, Latin-1). */
     static String tekst(byte[] b, int o, int n, boolean breed) {
@@ -283,7 +271,7 @@ final class DocOud {
             int instantie = verInst >>> 4;
             if (type == 0x0FF0) { // SlideListWithText: 0 = dia's, 1 = modellen, 2 = notities
                 boolean was = d.inLijst; d.inLijst = instantie == 0;
-                if (d.inLijst) records(b, inhoud, (int) eind, diepte + 1, d);
+                if (d.inLijst && diepte < 16) records(b, inhoud, (int) eind, diepte + 1, d);
                 d.inLijst = was;
             } else if (container && diepte < 16 && type != 0x03F8) { // niet in het diamodel
                 records(b, inhoud, (int) eind, diepte + 1, d);

@@ -61,7 +61,7 @@ public class MediaKijkActivity extends Activity {
                 return d.equals(f.getParentFile()) && f.isFile();
             } catch (Exception e) { return false; }
         }
-        if (!"content".equals(u.getScheme())) return false;
+        if (!"content".equals(u.getScheme()) || PdfProvider.AUTH.equals(u.getAuthority())) return false;
         try { PdfTools.checkUri(this, u); return true; } catch (Exception e) { return false; }
     }
 

@@ -119,17 +119,18 @@ final class DocTekst {
         StringBuilder t = new StringBuilder();
         boolean b = false, i = false, d = false;
         int n = s.length();
+        Na na = new Na(s);
         for (int p = 0; p < n; p++) {
             char c = s.charAt(p);
             if (c == '\\' && p + 1 < n && "\\`*_{}[]()#+-.!~|<>".indexOf(s.charAt(p + 1)) >= 0) { t.append(s.charAt(++p)); continue; }
-            if (c == '`') { int e = s.indexOf('`', p + 1); if (e > p) { md(uit, t, b, i, d, ""); uit.add(new DocModel.Run(s.substring(p + 1, e), b, i, false, d, "")); p = e; continue; } }
+            if (c == '`') { int e = na.na('`', p + 1); if (e > p) { md(uit, t, b, i, d, ""); uit.add(new DocModel.Run(s.substring(p + 1, e), b, i, false, d, "")); p = e; continue; } }
             if ((c == '*' || c == '_') && p + 1 < n && s.charAt(p + 1) == c) { md(uit, t, b, i, d, ""); b = !b; p++; continue; }
             if (c == '*' || (c == '_' && (p == 0 || !Character.isLetterOrDigit(s.charAt(p - 1)) || b || i))) { md(uit, t, b, i, d, ""); i = !i; continue; }
             if (c == '~' && p + 1 < n && s.charAt(p + 1) == '~') { md(uit, t, b, i, d, ""); d = !d; p++; continue; }
             if (c == '[') {
-                int sl = s.indexOf(']', p + 1);
+                int sl = na.na(']', p + 1);
                 if (sl > p && sl + 1 < n && s.charAt(sl + 1) == '(') {
-                    int hk = s.indexOf(')', sl + 2);
+                    int hk = na.na(')', sl + 2);
                     if (hk > sl) {
                         String url = s.substring(sl + 2, hk).trim().split("\\s+")[0];
                         md(uit, t, b, i, d, "");
@@ -139,13 +140,26 @@ final class DocTekst {
                 }
             }
             if (c == '<' && s.startsWith("http", p + 1)) {
-                int e = s.indexOf('>', p);
+                int e = na.na('>', p);
                 if (e > p) { String url = s.substring(p + 1, e); md(uit, t, b, i, d, ""); uit.add(new DocModel.Run(url, b, i, false, d, DocModel.link(url))); p = e; continue; }
             }
             t.append(c);
         }
         md(uit, t, b, i, d, "");
         return uit;
+    }
+    /** indexOf met geheugen: de plek die vanaf een eerdere (kleinere) beginplek gevonden is, geldt ook nu als hij niet
+     *  vóór de nieuwe beginplek ligt. Zo blijft een lange regel vol [ of ` zonder afsluiting lineair. */
+    static final class Na {
+        final String s; final java.util.HashMap<Character, int[]> mem = new java.util.HashMap<>();
+        Na(String s) { this.s = s; }
+        int na(char c, int van) {
+            int[] m = mem.get(c);
+            if (m != null && m[0] <= van && (m[1] < 0 || m[1] >= van)) return m[1];
+            int r = s.indexOf(c, van);
+            mem.put(c, new int[]{van, r});
+            return r;
+        }
     }
     private static void md(List<DocModel.Run> uit, StringBuilder t, boolean b, boolean i, boolean d, String a) { if (t.length() > 0) { uit.add(new DocModel.Run(t.toString(), b, i, false, d, a)); t.setLength(0); } }
 

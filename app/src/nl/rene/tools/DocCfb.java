@@ -43,7 +43,7 @@ final class DocCfb {
         miniGrens = u32(d, 0x38);
         int aantalFat = i32(d, 0x2C);
         int sectoren = (d.length - 512) / sector + 2;
-        if (aantalFat < 0 || aantalFat > sectoren) throw new DocXml.Fout(Taal.T("Dit bestand is beschadigd"));
+        if (aantalFat < 0 || aantalFat > sectoren / (sector / 4) + 2) throw new DocXml.Fout(Taal.T("Dit bestand is beschadigd"));
         // De sectoren van de FAT: 109 in de kop, de rest via de DIFAT-keten
         List<Integer> fatSectoren = new ArrayList<>();
         for (int k = 0; k < 109 && fatSectoren.size() < aantalFat; k++) fatSectoren.add(i32(d, 0x4C + k * 4));

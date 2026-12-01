@@ -254,6 +254,53 @@ public class DocLezerTest {
         u = DocLezer.lees("lang.txt", groot.toString().getBytes(StandardCharsets.UTF_8));
         check(u.model.blokken.size() <= DocModel.MAX_BLOKKEN, "hooguit " + DocModel.MAX_BLOKKEN + " blokken");
 
+        // ---------- kwaadaardige of kapotte invoer: snel klaar, binnen de grenzen ----------
+        long t0 = System.currentTimeMillis();
+        byte[] wd2 = new byte[0x900]; put16(wd2, 0, 0xA5EC); put16(wd2, 0x0A, 0x0200); put32(wd2, 0x4C, 0x7FFFFFFF); put32(wd2, 0x1A2, 0); put32(wd2, 0x1A6, 21);
+        byte[] tbl2 = new byte[21]; tbl2[0] = 2; put32(tbl2, 1, 16); put32(tbl2, 5, 0); put32(tbl2, 9, 0x7FFFFFFF); put32(tbl2, 15, 0x80000800);
+        c = new Cfb(); c.stroom("WordDocument", wd2); c.stroom("1Table", tbl2);
+        try { u = DocLezer.lees("raar.doc", c.bytes()); check(u.model.tekens <= DocModel.MAX_TEKENS, "Word: stukje met een negatieve plek blijft binnen de grens"); }
+        catch (DocXml.Fout e) { check(true, "Word: stukje met een negatieve plek = nette melding"); }
+        check(System.currentTimeMillis() - t0 < 3000, "Word: stukje met een negatieve plek is snel klaar");
+
+        byte[] diep = new byte[0];
+        for (int k = 0; k < 7_000; k++) { ByteArrayOutputStream o = new ByteArrayOutputStream(); atom(o, 0x0F, 0x0FF0, diep); diep = o.toByteArray(); }
+        c = new Cfb(); c.stroom("PowerPoint Document", diep);
+        boolean netjes = true;
+        try { DocLezer.lees("diep.ppt", c.bytes()); } catch (DocXml.Fout e) { /* goed */ } catch (StackOverflowError e) { netjes = false; }
+        check(netjes, "PowerPoint: diep geneste lijsten geven geen stack overflow");
+
+        StringBuilder md = new StringBuilder("# x\n\n");
+        for (int k = 0; k < 150_000; k++) md.append('[');
+        for (int k = 0; k < 150_000; k++) md.append('`');
+        for (int k = 0; k < 150_000; k++) md.append("<http");
+        t0 = System.currentTimeMillis();
+        DocLezer.lees("lang.md", md.toString().getBytes(StandardCharsets.UTF_8));
+        check(System.currentTimeMillis() - t0 < 3000, "Markdown: een lange regel vol [ ` en <http zonder afsluiting is snel (" + (System.currentTimeMillis() - t0) + " ms)");
+
+        StringBuilder rtf2 = new StringBuilder("{\\rtf1 ");
+        for (int k = 0; k < 4_000_000; k++) rtf2.append('a');
+        rtf2.append("}");
+        t0 = System.currentTimeMillis();
+        u = DocLezer.lees("lang.rtf", rtf2.toString().getBytes(StandardCharsets.ISO_8859_1));
+        check(u.model.tekens <= DocModel.MAX_TEKENS && u.model.afgekapt && System.currentTimeMillis() - t0 < 5000, "RTF: een eindeloze alinea wordt afgekapt");
+
+        DocModel dm = new DocModel();
+        java.util.TreeMap<Integer, java.util.TreeMap<Integer, String>> blad = new java.util.TreeMap<>();
+        blad.computeIfAbsent(0, x -> new java.util.TreeMap<>()).put(0, "A1");
+        blad.computeIfAbsent(4999, x -> new java.util.TreeMap<>()).put(199, "ver");
+        blad.computeIfAbsent(4000, x -> new java.util.TreeMap<>()).put(5, "midden");
+        dm.blad(blad);
+        check(dm.blokken.size() == 1 && dm.blokken.get(0).rijen.size() == 7 && dm.platteTekst().contains("ver"), "blad: lange lege stukken ingekort, ver weg blijft zichtbaar");
+
+        Cfb cy = new Cfb(); byte[] grote = new byte[20_000]; java.util.Arrays.fill(grote, (byte) 'x'); cy.stroom("WordDocument", grote);
+        byte[] kring = cy.bytes();
+        int laatste = -1; for (int k = 0; k < 128; k++) if (DocCfb.i32(kring, 512 + k * 4) == -2) laatste = k;
+        put32(kring, 512 + laatste * 4, laatste); // het laatste stuk wijst naar zichzelf
+        t0 = System.currentTimeMillis();
+        try { DocLezer.lees("kring.doc", kring); } catch (DocXml.Fout e) { /* goed */ }
+        check(System.currentTimeMillis() - t0 < 3000, "CFB: een kring in de FAT loopt niet eindeloos");
+
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("alles goed");
     }

@@ -40,12 +40,16 @@ final class DocPdf {
         p.nieuw();
         int breed = B - 2 * MARGE;
         if (!m.titel.isEmpty()) tekst(p, opmaak(DocModel.tekst(m.titel)), 18, true, false, breed, 0, 14);
+        int[] tel = new int[10];
         for (DocModel.Blok b : m.blokken) {
+            if (!"li".equals(b.soort)) java.util.Arrays.fill(tel, 0);
             switch (b.soort) {
                 case "kop": tekst(p, opmaak(b.runs), b.n <= 1 ? 17 : b.n == 2 ? 15 : 13, true, false, breed, 0, 8); break;
                 case "p": tekst(p, opmaak(b.runs), 11, false, false, breed, 0, 7); break;
                 case "li": {
-                    SpannableStringBuilder s = new SpannableStringBuilder(b.o ? "• " : "– ");
+                    int n = Math.max(0, Math.min(8, b.n));
+                    tel[n]++; java.util.Arrays.fill(tel, n + 1, tel.length, 0);
+                    SpannableStringBuilder s = new SpannableStringBuilder(b.o ? tel[n] + ". " : "• ");
                     s.append(opmaak(b.runs));
                     tekst(p, s, 11, false, false, breed - 16 * (b.n + 1), 16 * (b.n + 1), 4);
                     break;

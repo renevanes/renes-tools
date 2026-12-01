@@ -20,7 +20,7 @@ import java.util.Map;
 final class DocOoxml {
     private DocOoxml() { }
 
-    static final long PER_STUK = 40L * 1024 * 1024, SAMEN = 120L * 1024 * 1024;
+    static final long PER_STUK = 24L * 1024 * 1024, SAMEN = 64L * 1024 * 1024;
     static final int MAX_RIJEN = 5000, MAX_KOLOMMEN = 200;
 
     // ---------- gedeeld ----------
@@ -56,7 +56,9 @@ final class DocOoxml {
             if (s.isEmpty() || ".".equals(s)) continue;
             if ("..".equals(s)) { if (!d.isEmpty()) d.removeLast(); } else d.addLast(s);
         }
-        return String.join("/", d);
+        StringBuilder uit = new StringBuilder();
+        for (String s : d) { if (uit.length() > 0) uit.append('/'); uit.append(s); }
+        return uit.toString();
     }
 
     static String mime(String naam) {
@@ -352,16 +354,7 @@ final class DocOoxml {
         DocXml.lees(xml, new BladLezer(rijen, te, gedeeld, datum, j1904));
         if (te[0]) m.afgekapt = true;
         if (rijen.isEmpty()) return;
-        int eersteRij = rijen.firstKey(), laatsteRij = rijen.lastKey(), eersteKol = Integer.MAX_VALUE, laatsteKol = 0;
-        for (java.util.TreeMap<Integer, String> r : rijen.values()) { eersteKol = Math.min(eersteKol, r.firstKey()); laatsteKol = Math.max(laatsteKol, r.lastKey()); }
-        List<List<List<DocModel.Run>>> tabel = new ArrayList<>();
-        for (int r = eersteRij; r <= laatsteRij; r++) {
-            java.util.TreeMap<Integer, String> rij = rijen.get(r);
-            List<List<DocModel.Run>> cellen = new ArrayList<>();
-            for (int k = eersteKol; k <= laatsteKol; k++) cellen.add(DocModel.tekst(rij == null ? null : rij.get(k)));
-            tabel.add(cellen);
-        }
-        m.tabel(tabel, false);
+        m.blad(rijen);
     }
 
     static final class BladLezer extends DocXml.Lezer {

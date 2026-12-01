@@ -18,7 +18,7 @@ import java.util.Map;
 final class DocMail {
     private DocMail() { }
 
-    static final int MAX_DELEN = 300, MAX_DIEPTE = 12;
+    static final int MAX_DELEN = 300, MAX_DIEPTE = 6;
 
     static final class Bijlage { final String naam; final byte[] data; Bijlage(String n, byte[] d) { naam = n; data = d; } }
 
@@ -87,7 +87,7 @@ final class DocMail {
         String disp = d.kop.getOrDefault("content-disposition", "").toLowerCase(Locale.ROOT);
         if (type.startsWith("multipart/")) {
             String grens = param(d.kop.get("content-type"), "boundary");
-            if (grens.isEmpty()) return;
+            if (grens.isEmpty() || grens.length() > 70) return; // RFC 2046: hooguit 70 tekens
             List<Deel> delen = splits(d.inhoud, grens);
             if (type.equals("multipart/alternative")) { // de beste versie: html boven tekst
                 Deel beste = null;

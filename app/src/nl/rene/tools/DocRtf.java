@@ -35,6 +35,9 @@ final class DocRtf {
         int overslaanTekens = 0;
         int i = 0, n = in.length();
         while (i < n && !m.vol()) {
+            if (tekst.length() + bytes.size() > 100_000 || alinea.size() > 5_000) { // een heel lange alinea: in stukken
+                bewaar(bytes, tekst, cp, st, alinea); alineaKlaar(alinea, m, inTabel, rij); alinea = new ArrayList<>();
+            }
             char c = in.charAt(i);
             if (c == '{') {
                 if (stapel.size() < MAX_DIEPTE) stapel.push(st.clone());
@@ -103,7 +106,7 @@ final class DocRtf {
                     case "ldblquote": if (!st.weg) { flushBytes(bytes, tekst, cp); tekst.append('“'); } break;
                     case "rdblquote": if (!st.weg) { flushBytes(bytes, tekst, cp); tekst.append('”'); } break;
                     case "intbl": inTabel = true; break;
-                    case "cell": if (!st.weg) { bewaar(bytes, tekst, cp, st, alinea); rij.add(DocModel.netjes(alinea)); alinea = new ArrayList<>(); } break;
+                    case "cell": if (!st.weg) { bewaar(bytes, tekst, cp, st, alinea); if (rij.size() < DocOoxml.MAX_KOLOMMEN) rij.add(DocModel.netjes(alinea)); alinea = new ArrayList<>(); } break;
                     case "row": if (!st.weg) { bewaar(bytes, tekst, cp, st, alinea); if (!rij.isEmpty() && tabel.size() < DocOoxml.MAX_RIJEN) tabel.add(rij); rij = new ArrayList<>(); alinea = new ArrayList<>(); } break;
                     case "pard": if (inTabel && !tabel.isEmpty()) { /* blijft in de tabel tot een alinea zonder \intbl */ } inTabel = false; break;
                     default: break;
