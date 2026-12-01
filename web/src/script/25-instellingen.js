@@ -60,6 +60,7 @@ function enterSettings(){
     $('#st-dyn-sub').textContent = can ? 'Net als Android: de app neemt de kleuren van je achtergrond over' : 'Kan vanaf Android 12; nu vaste kleuren'; }
   stHomeRender();
   thRender();
+  if (typeof hhRender === 'function') hhRender();
   if (typeof rgRender === 'function') rgRender();
   const i = stJson(Android.settingsInfo());
   const lk = i.lock || {};

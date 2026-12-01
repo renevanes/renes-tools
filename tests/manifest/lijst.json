@@ -25,7 +25,7 @@
       "reden": "Auto redial: het nummer dat Rene kiest opnieuw bellen tot er wordt opgenomen"
     },
     "android.permission.READ_PHONE_STATE": {
-      "reden": "Auto redial en Gesprekken opnemen: zien wanneer een gesprek begint en voorbij is"
+      "reden": "Auto redial en Gesprekken opnemen: zien wanneer een gesprek begint en voorbij is; Doorspelen als er gebeld wordt: zien of een oproep nog overgaat of al is opgenomen"
     },
     "android.permission.READ_CALL_LOG": {
       "reden": "Oproepen (eigen overzicht en backup) en Auto redial: zien of er is opgenomen"
@@ -157,6 +157,9 @@
     "android.permission.SCHEDULE_EXACT_ALARM": {
       "maxSdk": "32",
       "reden": "Android 12: exacte wekkers (vanaf 13 USE_EXACT_ALARM)"
+    },
+    "android.permission.WRITE_SETTINGS": {
+      "reden": "Scherm 's avonds zacht (Instellingen → Weergave): 's avonds de helderheid van de telefoon één keer laag zetten en 's ochtends terug; Rene geeft deze toegang zelf in Android"
     }
   },
   "application": {

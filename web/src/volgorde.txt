@@ -118,6 +118,7 @@ script/22-toegankelijkheid.js
 script/23-zelftest.js
 script/24-overzicht-op-het-startscherm.js
 script/25-instellingen.js
+script/25c-helderheid.js
 script/26-app-slot.js
 script/26b-extra-ontgrendelen.js
 script/27-wat-is-er-nieuw-foutmelding-na-vastlopen.js

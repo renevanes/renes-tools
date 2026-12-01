@@ -26,8 +26,28 @@ public class FeatureBridge {
 
     /** De interface geeft de gekozen stand door (zie Thema): voor de achtergrond bij het opstarten en de Telefoon-skin. */
     @JavascriptInterface public void themeSet(String json) {
-        if (Thema.save(ctx, json)) { a.h.post(a::themeChanged); ThemaNacht.pas(ctx); } // ook het opstartscherm van Android
+        if (Thema.save(ctx, json)) { a.h.post(a::themeChanged); ThemaNacht.pas(ctx); Helderheid.pas(ctx); } // ook het opstartscherm van Android en het scherm 's avonds
     }
+
+    // ----- Scherm 's avonds zacht (Helderheid) -----
+
+    /** Keuzes en stand: kan (niet in de Play-versie), mag (toestemming), toegepast, avond, volgende. */
+    @JavascriptInterface public String helderheid() { return Helderheid.stand(ctx).toString(); }
+    /** Bewaren (alleen bekende velden, gecontroleerd) en meteen toepassen. */
+    @JavascriptInterface public void helderheidZet(String json) {
+        try { final org.json.JSONObject o = new org.json.JSONObject(json); new Thread(App.veilig(() -> Helderheid.zet(ctx, o)), "helderheid").start(); }
+        catch (Exception ignored) { }
+    }
+    /** De instellingen van Android openen om "Systeeminstellingen wijzigen" voor Tools aan te zetten. */
+    @JavascriptInterface public void helderheidToestemming() {
+        if (Updater.viaPlay(ctx)) return;
+        a.h.post(() -> {
+            try { a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + ctx.getPackageName()))); }
+            catch (Exception e) { try { a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS)); } catch (Exception ignored) { } }
+        });
+    }
+    /** Een paar tellen laten zien hoe zacht het wordt; false = (nog) geen toestemming of loopt al. */
+    @JavascriptInterface public boolean helderheidProef() { return Helderheid.proef(ctx, a.h); }
 
     /** Donker of licht volgens het thema, nu (voor de stand vóór de eerste weergave als de onthouden stand verlopen is). */
     @JavascriptInterface public boolean themeDark() { return Thema.dark(ctx); }

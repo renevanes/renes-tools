@@ -1353,6 +1353,20 @@ wordt vraagt de speler het geluid niet opnieuw (`focusOk`). Na een gesprek: even
 (GAIN), helemaal kwijt = zelf opnieuw vragen (`HERVAT`, hooguit `HERVAT_POGINGEN`). Uitzetten tijdens een oproep doet
 alsnog wat de speler altijd doet. Niets over de oproep wordt bewaard of gelogd. Test: `tests/ui/speler-bellen.test.js`.
 
+## Scherm 's avonds zacht (helderheid van de hele telefoon)
+Wens van Rene (01-12-2026), zoals Zacht beginnen bij het volume. Instellingen → Weergave, kaart `#st-hh`
+(`25c-helderheid.js`, prefix `hh`; brug `helderheid`/`helderheidZet`/`helderheidToestemming`/`helderheidProef`; register
+`weergave.helderheid`); Java `Helderheid` (zuiver deel `avond`/`stap`/`waarde`/`minuut`, `HelderheidTest`). Wordt het avond
+(als Tools donker is, `Thema.dark`, of op vaste tijden van–tot in de app-zone), dan zet Tools de helderheid van de telefoon
+één keer laag (`pct`, 1–60%, standaard 5%); Android kan de automatische helderheid niet begrenzen, dus die gaat dan uit.
+Alleen omlaag; daarna is de helderheid van Rene (`toegepast` tot de ochtend). 's Ochtends (keuze `terug`, standaard aan)
+komen de automatische helderheid en de oude stand terug, maar alleen als de stand nog is zoals Tools hem zette. Plannen met
+een wekker zonder wekken via `AlarmReceiver` (`Helderheid.ACTION`, ook bij een wissel van het thema, `themeSet`, het starten
+van de app en na een herstart); volgt Tools de telefoon (Systeem), dan kijkt hij elke `KIJK_MS`. Vraagt de toestemming
+"Systeeminstellingen wijzigen" (`WRITE_SETTINGS`, `Settings.System.canWrite`; Rene geeft die zelf), niet in de Play-versie.
+Instellingen in `helderheid` (gaan mee in backups), de toestand van deze avond in `KEY_SKIP`. Logsoort `HELDERHEID` alleen
+vaste woorden. Test: `tests/ui/helderheid.test.js`.
+
 ## Foto bewerken (één bewerker voor de hele app)
 Wens van Rene (26-11-2026): bijsnijden, draaien en meer, ook in andere tools (Stamgegevens, ID-kopie), met een voorstel dat
 de app zelf doet. **De bewerker** (`web/src/script/02-fotobewerken.js`, venster `#fbdlg` in `vensters.html`, in `TS_LAGEN`,

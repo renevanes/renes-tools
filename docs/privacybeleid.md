@@ -41,7 +41,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Microfoon | Muziekherkenning, spraaknotities, de assistent, Slaappraat |
 | Camera | QR-codes scannen (bijvoorbeeld voor de VPN), een foto van een rekening maken in Betalen en een brief scannen in de Documentenkluis; het beeld wordt alleen op de telefoon gelezen en (bij Betalen als je dat aan laat) versleuteld in je documentenkluis bewaard, nooit in je galerij |
 | Agenda (lezen en schrijven) | Check-in, de agenda-widget en de tool Agenda: afspraken uit de agenda's van de telefoon tonen en, als je dat kiest, een afspraak in zo'n agenda zetten. Zet je een afspraak in een Google-agenda, dan stuurt de agenda-app van de telefoon hem naar Google; Tools praat zelf niet met Google |
-| Telefoon (status, bellen) | Bellen vanuit de app en herkennen of er een gesprek is |
+| Telefoon (status, bellen) | Bellen vanuit de app en herkennen of er een gesprek is (ook voor Doorspelen als er gebeld wordt: alleen of het overgaat of is opgenomen; er wordt niets over de oproep bewaard) |
 | Apparaten in de buurt (Bluetooth, wifi) | Het overzicht van apparaten in de buurt |
 | Meldingen lezen (meldingstoegang) | Meldingsgeschiedenis: een overzicht van meldingen op je telefoon, dus ook berichten van anderen. Alleen voor jezelf, op de telefoon |
 | Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven |
@@ -61,6 +61,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Gesprekken opnemen (via toegankelijkheid) | Je eigen telefoongesprekken opnemen en op de telefoon uitschrijven |
 | Apparaatbeheer en camera | Gebruik: mislukte ontgrendelpogingen bijhouden en, als je dat aanzet, een stille foto met de voorcamera bij (mislukt) ontgrendelen. Die foto kan iemand anders laten zien die je telefoon probeert te ontgrendelen; hij staat versleuteld in de app, nooit in je galerij |
 | Apps installeren | De app werkt zichzelf bij vanaf GitHub |
+| Systeeminstellingen wijzigen | Scherm 's avonds zacht (Instellingen → Weergave): 's avonds de helderheid van de telefoon één keer laag zetten en 's ochtends terug. Alleen de helderheid; je geeft deze toegang zelf in Android |
 | Alle geïnstalleerde apps kunnen zien | Beveiligingscheck: de apps op je telefoon nalopen (ook apps zonder pictogram) op bekende stalkerware, toegang om mee te kijken en herkomst, en instellingen zoals eigen certificaten, een proxy en foutopsporing. De appinventaris en de volledige scanuitkomst blijven op de telefoon en gaan in geen enkele backup mee; alleen wat je als in orde markeerde staat in de versleutelde backup van alle appgegevens. Een melding over een bevinding noemt niet wat er gevonden is. Er gaan geen gegevens over afzonderlijke apps naar een dienst |
 
 ## Wanneer er iets de telefoon verlaat

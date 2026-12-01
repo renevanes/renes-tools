@@ -79,6 +79,32 @@
       <div class="sw" id="st-amoled-row"><span>Zwart (AMOLED)<small>Bij donker een zwarte achtergrond: rustig en zuinig op een AMOLED-scherm</small></span><button class="tg" id="st-amoled" aria-label="Zwart (AMOLED)" onclick="togUi(this); thSetVal('amoled', this.classList.contains('on'))"></button></div>
       <p class="note" id="st-th-now" aria-live="polite" style="margin-bottom:0"></p>
     </div>
+    <div class="card" id="st-hh" hidden>
+      <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Scherm 's avonds zacht</h2>
+      <p class="hint">Wordt het avond, dan zet Tools de helderheid van je telefoon één keer laag. Zet je hem daarna zelf hoger, dan blijft dat zo.</p>
+      <div class="sw"><span>Aan<small id="st-hh-sub"></small></span><button class="tg" id="st-hh-aan" role="switch" aria-checked="false" onclick="hhAan()" aria-label="Scherm 's avonds zacht"></button></div>
+      <div id="st-hh-meer" hidden>
+        <div id="st-hh-mag" hidden>
+          <p class="hint">Tools mag de helderheid nog niet wijzigen. Zet bij Android "Systeeminstellingen wijzigen" aan voor Tools.</p>
+          <button class="big tonal" onclick="Android.helderheidToestemming()">Toestemming geven</button>
+        </div>
+        <label class="f" for="st-hh-wanneer">Wanneer</label>
+        <select class="sel" id="st-hh-wanneer" onchange="hhZet({ wanneer: this.value })">
+          <option value="thema">Als Tools donker wordt</option>
+          <option value="tijden">Op vaste tijden</option>
+        </select>
+        <div class="row" id="st-hh-tijd" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap;display:none">
+          <label class="aetime">Van <input type="time" id="st-hh-van" onchange="hhZet({ van: this.value })"></label>
+          <label class="aetime">tot <input type="time" id="st-hh-tot" onchange="hhZet({ tot: this.value })"></label>
+        </div>
+        <label class="f" for="st-hh-pct">Hoe zacht</label>
+        <input type="range" id="st-hh-pct" min="1" max="60" step="1" oninput="hhPctTxt()" onchange="hhZet({ pct: +this.value })" style="width:100%">
+        <p class="hint" id="st-hh-pt" role="status"></p>
+        <button class="big ghost" onclick="hhProef()">Even laten zien</button>
+        <div class="sw"><span>'s Ochtends terugzetten<small>De automatische helderheid en de stand van daarvoor weer terug, als je hem 's avonds niet zelf veranderde</small></span><button class="tg" id="st-hh-terug" role="switch" aria-checked="true" onclick="hhZet({ terug: !(hh.terug !== false) })" aria-label="'s Ochtends terugzetten"></button></div>
+        <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Android kan de automatische helderheid niet begrenzen. Daarom zet Tools hem 's avonds uit en het scherm op deze lage stand, één keer per avond. Staat het scherm al lager, dan verandert er niets. Als Tools donker wordt volgt het thema van Tools (Licht of donker hierboven); op vaste tijden geldt van en tot.</p></div></details>
+      </div>
+    </div>
     <div class="card">
       <h2>Weergave</h2>
       <div class="sw" id="st-dyn-row"><span>Kleuren uit je achtergrond<small id="st-dyn-sub">Net als Android: de app neemt de kleuren van je achtergrond over</small></span><button class="tg" id="st-dyn" aria-label="Kleuren uit je achtergrond" onclick="togUi(this); stDynColor(this.classList.contains('on'))"></button></div>

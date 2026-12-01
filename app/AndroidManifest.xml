@@ -80,6 +80,8 @@
         </intent>
     </queries>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Scherm 's avonds zacht (Helderheid): de helderheid van de telefoon zetten; Rene geeft dit zelf in de instellingen van Android -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

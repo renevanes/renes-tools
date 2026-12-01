@@ -69,7 +69,7 @@ final class AppData {
      * terugzetten oude waarden opruimt). Andere bestanden gaan ook mee: die vindt de app in shared_prefs/.
      */
     static final List<String> PREFS_KNOWN = Collections.unmodifiableList(Arrays.asList(
-            "agenda", "allbackup", "alarm", "apparaten", "backupmap", "auto", "beveiliging", "call_recordings", "calls", "car", "care", "checkin", "contacts", "facturen", "foutrapport", "gebruik", "launcher",
+            "agenda", "allbackup", "alarm", "apparaten", "backupmap", "auto", "beveiliging", "call_recordings", "calls", "car", "care", "checkin", "contacts", "facturen", "foutrapport", "gebruik", "helderheid", "launcher",
             "voorlezen", "localai", "lock", "mockloc", "models", "music", "notepins", "notification_history", "notifcenter", "pdf",
             "pdfview", "pinned_shortcuts", "player", "podcast", "podcast_dl", "radio", "redial", "redialplan", "regio", "reminders",
             "sleeptalk", "sms", "solo", "spotify", "toolslot", "tracks", "transcribe", "txdur", "txmeta", "ui", "update_keuze", "vpn", "wabackup",
@@ -115,6 +115,7 @@ final class AppData {
         k.put("webstore", set("pending", "restoreAll", "replace"));
         k.put("beveiliging", set("lijstT", "lijstPoging")); // de opgehaalde lijst staat in de cache: na terugzetten opnieuw ophalen
         k.put("spotify", set("refresh")); // versleuteld met de sleutel van de telefoon: gaat via geheim/waarden.json
+        k.put("helderheid", set("toegepast", "gezet", "oudModus", "oudWaarde")); // wat er deze avond met het scherm gebeurde (Helderheid)
         KEY_SKIP = Collections.unmodifiableMap(k);
         Map<String, List<String>> p = new HashMap<>();
         p.put("voorlezen", Arrays.asList("download_", "error_"));
