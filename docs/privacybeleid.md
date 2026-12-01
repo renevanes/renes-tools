@@ -219,3 +219,9 @@ The optional local vault encrypts people, organisations, addresses and identity 
 ## Lokaal voorlezen
 
 Boeken, notities en antwoorden van de assistent kunnen op het toestel worden voorgelezen met een lokaal stemmodel. Tekst en geproduceerde spraak blijven in het geheugen en worden niet naar een server gestuurd of als audiobestand bewaard. Alleen na je keuze downloadt Tools een stem via GitHub; de download bevat geen persoonlijke gegevens. Stemmodellen gaan niet mee in backups, de gekozen stem en snelheid wel. Boeken kunnen met het scherm uit verdergaan als je die instelling aanzet, met pauze- en stopbediening in de mediamelding. De melding bevat geen boektitel of boektekst.
+
+## Documentlezer / Document reader
+
+De Documentlezer (alleen in de GitHub-versie) opent een bestand dat je zelf kiest of in een andere app met **Openen met → Tools** doorgeeft (Word, Excel, PowerPoint, OpenDocument, RTF, tekst, e-mail, zip, e-boeken, audio en video). Tools leest het alleen met het leesrecht dat die app meegaf, op de telefoon en alleen in het geheugen; het verdwijnt bij Sluiten of als de app stopt. Plaatjes en links van internet worden niet geladen; een link opent pas na een tik, in je browser. Macro's en formules worden niet uitgevoerd. Een audio- of videobestand uit een zip of bijlage staat tijdelijk in de privé-cache. Bewaren in de documentenkluis en omzetten naar PDF gebeuren alleen op jouw tik. Er gaat niets naar een server; het foutlogboek noemt alleen het soort bestand.
+
+The document reader (GitHub version only) opens a file you choose, or pass with **Open with → Tools** from another app. It is read on the device with the read permission that app granted, and kept only in memory until you close it. Pictures and links from the internet are not loaded; a link opens in your browser only when you tap it. Macros and formulas are not run. Nothing is sent to a server; the error log only names the kind of file.

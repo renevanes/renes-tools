@@ -1404,6 +1404,29 @@ andere foto, verwijderen van de foto of het document; wisselt mee bij omwisselen
 `fbVormVoorstel`), met Bijsnijden en rechtzetten (`#id-bewerk`) om het aan te passen of terug te draaien. Een oudere app
 zonder die brugfuncties: de knoppen blijven weg. Tests: `FotoOpsTest`, `tests/ui/foto-bewerken.test.js`.
 
+## Documentlezer (alle gangbare bestanden openen)
+Wens van Rene (01-12-2026). Scherm `s-doclezer` (`84-documentlezer.js`, prefix `dl`; `DocLezerBridge`), Openen met via
+`DocOpenActivity` (geëxporteerd, VIEW op `content://` met leesrecht van de afzender: Office, OpenDocument, RTF, tekst, CSV,
+JSON, XML, HTML, e-mail, zip, epub, octet-stream; audio en video gaan zonder kopie naar `MediaKijkActivity`, niet
+geëxporteerd). Niet in de Play-versie.
+- **Lezen** (zuiver, `DocLezerTest`): `DocLezer.soort` herkent aan de inhoud (daarna de extensie) en `lees` geeft een
+  `DocModel` (blokken: kop, p, li, tabel, beeld, pre, hr, sectie, meta, bestand, media; grenzen `MAX_*`, `afgekapt`).
+  `DocOoxml` (docx/xlsx/pptx), `DocOdf`, `DocRtf`, `DocTekst` (tekst, Markdown, CSV, JSON, HTML), `DocMail` (eml, msg),
+  `DocOud` met `DocCfb` (doc, xls, ppt). XML alleen via `DocXml.lees` (SAX zonder externe entiteiten, `EntityGuard`); zip via
+  `DocXml.zip`/`item` met grenzen per stuk, samen en aantal (zipbommen). Macro's en formules worden niet uitgevoerd.
+- **Geheugen**: het bestand staat alleen in een stapel in het geheugen (`STAPEL`, hooguit `MAX_STAPEL`): een bestand uit een
+  zip of een bijlage komt erbovenop, Terug (`dlTerug`, ook de terugknop) haalt het eraf; weg bij Sluiten of als de app stopt.
+  Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
+  viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
+- **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen
+  als `data:image/…` (Java verkleint tot 1600 px; niets van internet), links alleen http(s) via `Android.openUrl`. Zoeken
+  markeert in de tekst (`dlZoek`, hooguit `DL_MAX_HITS`).
+- **Acties**: Voorlezen (`spText` met de platte tekst), Naar de kluis (het bestand zelf, `Kluis.addStream`, herkomst `lezer`),
+  Omzetten naar PDF (`DocPdf`, A4 met opmaak, onder Gemaakt en dan vanzelf de kluis in via `kcNaMaken`). Alleen op Renes tik.
+- **Nieuw formaat** = herkenning in `DocLezer.soort`, een lezer die een `DocModel` vult, een naam in `DL_SOORT`, het MIME-type
+  in het manifest en `tests/manifest/lijst.json`, en een voorbeeld in `DocLezerTest`. Logsoort `LEZER` alleen met het soort
+  bestand, nooit namen of inhoud. Tests: `DocLezerTest`, `tests/ui/documentlezer.test.js`.
+
 ## Nieuwe app vanzelf downloaden
 Wens van Rene (26-11-2026). Instellingen → Versie en updates (`#i-vz`, `28-versie-updates.js`: `updVzRender`/`updVz`;
 brug `updVanzelf`/`updVanzelfZet`; register `update.vanzelf`, `update.wifi`). Standaard aan en alleen via wifi; bewaard in
