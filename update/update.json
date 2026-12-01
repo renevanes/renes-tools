@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.295",
-  "versionCode": 296,
-  "nativeLevel": 252,
+  "versionName": "1.296",
+  "versionCode": 297,
+  "nativeLevel": 253,
   "web": "index.html",
-  "webSha256": "fdd938e42045f1486ca1c6857c6947c21384db7da44c76950e157144b0b37003",
+  "webSha256": "017ea8a6e600ec1258cfe895b247229eb75adab15375db0e53b23e2cf3aaa062",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "62b333d55d75d39add07ea657b074b0ae1b1265cae66fcb0ac040dfdf597f806",
+  "apkSha256": "7b8af8576cb92510b1f45ef9904671c3ba48f81a53462a3617e9e721ab9da459",
   "changelog": [
+    {
+      "version": "1.296",
+      "date": "2026-12-01",
+      "changes": [
+        "Nieuw: Documentlezer. Open Word, Excel en PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, CSV, JSON, XML, HTML, e-mail (.eml en .msg) en zip-bestanden, goed leesbaar met tabellen en plaatjes; met zoeken, voorlezen, naar de kluis en omzetten naar PDF.",
+        "Tools staat nu bij Openen met voor documenten, e-mail, zip-bestanden, e-boeken, foto's, audio en video: tik in een andere app op een bestand en kies Tools."
+      ]
+    },
     {
       "version": "1.295",
       "date": "2026-12-01",
@@ -163,14 +171,7 @@
         "Podcasts: in de speler staat onder Hierna de lijst Eerder afgespeeld",
         "Podcasts: na Afspelen zie je sneller dat het speelt, en een aflevering die je kort geleden luisterde start sneller opnieuw"
       ]
-    },
-    {
-      "version": "1.276",
-      "date": "2026-11-27",
-      "changes": [
-        "Nieuws: AI Report toont de artikelen ook als hun pagina's (nog) niet te lezen zijn, met de titel uit het adres; Tools leest van een artikelpagina nu de hele kop en het foutlogboek zegt per pagina waarom het niet lukte."
-      ]
     }
   ],
-  "webSig2": "ajmUFrROtgYDF2Q/ZpFKwopOIaFIjK5yIWmnzyofLUr4EwaHhAqv/stmpHdodZ5Bab9IiM0KLBLQqex9xmbXKoDgWxzXnXUZuK5mquWwRE+YPFCHv8JdqEXply3Ekr/AE6vRl9rwEPl2DPyBiBOfAQFV/SuwP//n2vBpDpUzIE355QmX+0jOnT9AMD/Hy9mko8qzWmLOrpgKYPCD8c5W3Q4s5y+b2bf0HPCpAA5pAk3E1ThMzqz+yGg6612CG5AWFtuJeeCmdA4P8rOyEXehlV6/Svhtz6/ONRKq9SZOab1BDm+ldpgvWxRMupQbgG+ik7FoX4zyDx0a3xAks4ZaRB9bzd19ikX9E3qMUOgQliYt4fDWRpeKtgfEKU9YawQkdg4baT4x9m4z5K0EwxZt8Gj8LDKDseWCTLPNK7BtRNCMUFn3w7waYYOZlOf8vmXa9Dcca4ftkOu44ixQ4+Oy8ngz8hMiILEJGGSb2TKSpLvN1gzNFlNUGglQDVuwp9K/"
+  "webSig2": "nXb44zmC9+hnfamRybNPGJReJG5qdXJ06NAmEKRMt//MCor/wq7a/3q5kXhae8U5QT+g/G5u3DXailbAye1XT1dsYL130yeIociJnWmDGkddNEHrY1nYd9nLpZa/t1i8aylZarKmtnzl1jZTvGQ0N/pMUv5PpyhfcMQpna0nLxwxbs6pIErFGxw4DxqN5kgZ8rEWDKgl3s2EySNcanlN5EIOithJDRPIppXC/7gAXU6kXaztUvNpNtocjSnBNUcnJjuzKXEfwFNrC0VDKiacQaWyHGRKTE1NjbgpLEiPZ5oBxfvvJZZhEBOwuusRY3qcZH7FugQXCHgFwnGJBcS3jwE860ZP2k43epc+GHi6fr2lH0DuerX38cabj+FEvLJBcqtcBwlRLXX64fp8aV6ayiwA9auCAVOW7PqD1tFplZskwdn811uAgYh7mfGU36qSvLbFV1X6utj0UZrcBKkdReiB+tdRmJwyQpCE6+UquMorfxFRXSEWJqouawdVLGfw"
 }
