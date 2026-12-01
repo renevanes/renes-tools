@@ -746,6 +746,7 @@ public class MainActivity extends Activity {
             case "stamgegevens": return MasterPhotos.REQUEST;
             case "handtekening": return REQ_SIG_IMG;
             case "foto": return FotoBridge.REQ_FOTO;
+            case "doclezer": return DocLezerBridge.REQ_DOC;
             default: return -1;
         }
     }
@@ -1214,6 +1215,7 @@ public class MainActivity extends Activity {
             }), "sig-image").start();
             return;
         }
+        if (req == DocLezerBridge.REQ_DOC) { DocLezerBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == FotoBridge.REQ_FOTO) { FotoBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == BetalenBridge.REQ_BESTAND) { BetalenBridge.opBestand(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == REQ_FACT_PDF) {

@@ -219,6 +219,16 @@
       "permissie": null,
       "reden": "Gesprekken opnemen: het systeem meldt het begin en eind van een gesprek en het opstarten"
     },
+    ".DocOpenActivity": {
+      "soort": "activity",
+      "filters": [
+        "acties=android.intent.action.VIEW | cat=android.intent.category.BROWSABLE,android.intent.category.DEFAULT | data=[mimeType=application/epub+zip],[mimeType=application/json],[mimeType=application/msword],[mimeType=application/octet-stream],[mimeType=application/rtf],[mimeType=application/vnd.ms-excel],[mimeType=application/vnd.ms-excel.sheet.macroEnabled.12],[mimeType=application/vnd.ms-outlook],[mimeType=application/vnd.ms-powerpoint],[mimeType=application/vnd.ms-word.document.macroEnabled.12],[mimeType=application/vnd.oasis.opendocument.presentation],[mimeType=application/vnd.oasis.opendocument.spreadsheet],[mimeType=application/vnd.oasis.opendocument.text],[mimeType=application/vnd.openxmlformats-officedocument.presentationml.presentation],[mimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet],[mimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document],[mimeType=application/x-zip-compressed],[mimeType=application/xml],[mimeType=application/zip],[mimeType=message/rfc822],[mimeType=text/comma-separated-values],[mimeType=text/csv],[mimeType=text/html],[mimeType=text/markdown],[mimeType=text/plain],[mimeType=text/rtf],[mimeType=text/tab-separated-values],[mimeType=text/x-markdown],[mimeType=text/xml],[scheme=content]",
+        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=audio/*],[mimeType=video/*],[scheme=content]"
+      ],
+      "meta": [],
+      "permissie": null,
+      "reden": "Openen met → Documentlezer: documenten, tekst, e-mail, zip, e-boeken, audio en video uit andere apps (alleen content:// met leesrecht van de afzender; alleen in het geheugen)"
+    },
     ".HistoryListener": {
       "soort": "service",
       "filters": [
@@ -293,11 +303,12 @@
       "soort": "activity",
       "filters": [
         "acties=android.intent.action.VIEW | cat=android.intent.category.BROWSABLE,android.intent.category.DEFAULT | data=[mimeType=application/pdf],[scheme=content]",
-        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=application/x-pdf],[scheme=content]"
+        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=application/x-pdf],[scheme=content]",
+        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=image/*],[scheme=content]"
       ],
       "meta": [],
       "permissie": null,
-      "reden": "Eigen PDF-viewer voor PDF's uit andere apps (alleen content://)"
+      "reden": "Eigen viewer voor PDF's en foto's uit andere apps (alleen content://; soort aan de inhoud herkend)"
     },
     ".PinShortcutActivity": {
       "soort": "activity",
