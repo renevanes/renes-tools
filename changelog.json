@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.295",
+    "date": "2026-12-01",
+    "changes": [
+      "Podcasts: in de speler staan datum en duur van de aflevering weer onder de titel, ook als je hem alleen opent",
+      "Podcasts: titels en beschrijvingen die de feed dubbel codeerde (zoals &eacute;) of midden in een teken afkapte, staan nu goed, ook in Verder luisteren, Hierna en Downloads"
+    ]
+  },
+  {
     "version": "1.294",
     "date": "2026-12-01",
     "changes": [

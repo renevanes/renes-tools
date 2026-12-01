@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.294",
-  "versionCode": 295,
-  "nativeLevel": 251,
+  "versionName": "1.295",
+  "versionCode": 296,
+  "nativeLevel": 252,
   "web": "index.html",
-  "webSha256": "fdba47ded1544cc605f23a40505e9644238835a89ca9d4e5fabbf785a9854aac",
+  "webSha256": "fdd938e42045f1486ca1c6857c6947c21384db7da44c76950e157144b0b37003",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "6d5bfd1bc28b3a5ed92b65a8790903e7bf72a3d02782003f55aff0e0ee54bf4c",
+  "apkSha256": "62b333d55d75d39add07ea657b074b0ae1b1265cae66fcb0ac040dfdf597f806",
   "changelog": [
+    {
+      "version": "1.295",
+      "date": "2026-12-01",
+      "changes": [
+        "Podcasts: in de speler staan datum en duur van de aflevering weer onder de titel, ook als je hem alleen opent",
+        "Podcasts: titels en beschrijvingen die de feed dubbel codeerde (zoals &eacute;) of midden in een teken afkapte, staan nu goed, ook in Verder luisteren, Hierna en Downloads"
+      ]
+    },
     {
       "version": "1.294",
       "date": "2026-12-01",
@@ -162,15 +170,7 @@
       "changes": [
         "Nieuws: AI Report toont de artikelen ook als hun pagina's (nog) niet te lezen zijn, met de titel uit het adres; Tools leest van een artikelpagina nu de hele kop en het foutlogboek zegt per pagina waarom het niet lukte."
       ]
-    },
-    {
-      "version": "1.275",
-      "date": "2026-11-27",
-      "changes": [
-        "ID-kopie afschermen: een paspoort wordt beter herkend. Staat de foto op zijn kant of op zijn kop, dan zet de app hem eerst vanzelf rechtop",
-        "ID-kopie afschermen: een opengeklapt paspoort (twee pagina's) wordt herkend: de vlakken komen op de pagina met je gegevens en de andere pagina wordt afgeschermd (uit te zetten)"
-      ]
     }
   ],
-  "webSig2": "iz+4xVBXZxEB+h1RiuP08w5lyfhaMGYviz149Oj7T+B7kPjKOOGfG2pcQC1bNRKlh2OERl0wbleMPfaRbNJ72ukARXT0D8ez8Et1Eelwec1e48Wrb/mZsXsgwniSs4+Ltma5468bp1mOT7M+/y6mnRrKTRLg/gB4yosp9UhfpO6uIbBQzjzmv9SsyPplNGAGkEw3Mk7z6HJRIymYby1ejezTAUQHBFWFJ370Zsj0/VdwreGHlRIxGoGysJp5FulSsM/5c0Kbuf082/a9dHZEc1T3nI877EGpmIBjewdaW/QRb3/40Mi4fMupGXbE5xLWmFVJOrVLFaQ+1EKfGVspY35Wcnl4LotOUCpZ5f+DR02ruf4lrPz9AmWR8lN6ar/Xr2rr/BylL8qnhr3cRx9LRIo+jPdOzMLYS9VGPSTrhPxl+sBi3d9vm8WHTxGPbVV5aHR5AIGLWN2GEsMAY70PMHE1b8Vgm4t7Uu2vWg/eKUU/HSJmpxeIyYUCo5Y8uPJI"
+  "webSig2": "ajmUFrROtgYDF2Q/ZpFKwopOIaFIjK5yIWmnzyofLUr4EwaHhAqv/stmpHdodZ5Bab9IiM0KLBLQqex9xmbXKoDgWxzXnXUZuK5mquWwRE+YPFCHv8JdqEXply3Ekr/AE6vRl9rwEPl2DPyBiBOfAQFV/SuwP//n2vBpDpUzIE355QmX+0jOnT9AMD/Hy9mko8qzWmLOrpgKYPCD8c5W3Q4s5y+b2bf0HPCpAA5pAk3E1ThMzqz+yGg6612CG5AWFtuJeeCmdA4P8rOyEXehlV6/Svhtz6/ONRKq9SZOab1BDm+ldpgvWxRMupQbgG+ik7FoX4zyDx0a3xAks4ZaRB9bzd19ikX9E3qMUOgQliYt4fDWRpeKtgfEKU9YawQkdg4baT4x9m4z5K0EwxZt8Gj8LDKDseWCTLPNK7BtRNCMUFn3w7waYYOZlOf8vmXa9Dcca4ftkOu44ixQ4+Oy8ngz8hMiILEJGGSb2TKSpLvN1gzNFlNUGglQDVuwp9K/"
 }
