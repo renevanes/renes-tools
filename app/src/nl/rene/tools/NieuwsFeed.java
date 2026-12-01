@@ -518,8 +518,8 @@ final class NieuwsFeed {
         }
         Matcher m = STAART.matcher(r);
         if (m.find()) {
-            String n = m.group(1), v = NAMEN.containsKey(n) ? NAMEN.get(n) : EreaderEntities.teken(n);
-            if (v != null) r = r.substring(0, m.start()) + v;
+            String n = m.group(1), v = NAMEN.get(n); // alleen de gangbare (accenten, aanhalingstekens): "Toen&Nu" blijft
+            if (v != null && n.length() >= 4) r = r.substring(0, m.start()) + v;
         }
         return r;
     }

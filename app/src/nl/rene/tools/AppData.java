@@ -107,7 +107,7 @@ final class AppData {
         // De backup-map is net opnieuw gekozen; de leesbare WhatsApp-database gaat niet mee (wordt opnieuw gemaakt)
         k.put("wabackup", set("dest", "status", "waDbFrom", "waDbAt"));
         k.put("redial", set("status"));
-        k.put("podcast", set("speeldeTot", "terugRij", "terugT", "tekens")); // toestand van dit moment: wanneer er laatst speelde, en waar ⏮ in de rij is
+        k.put("podcast", set("speeldeTot", "terugRij", "terugT", "tekens")); // toestand van dit moment: wanneer er laatst speelde, waar ⏮ in de rij is, en of oude tekens al hersteld zijn
         k.put("mockloc", set("active"));
         k.put("call_recordings", set("active", "autoSession", "lastPhoneState", "autoAttempted"));
         k.put("car", set("tripStart"));

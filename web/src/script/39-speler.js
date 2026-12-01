@@ -202,6 +202,12 @@ function plRender(){
     [['#pl-titleb', dt], ['#pl-subb', db], ['#pl-kind', dk], ['#pl-from', db]].forEach(([id, d]) => { const el = $(id); if (d) el.removeAttribute('aria-disabled'); else el.setAttribute('aria-disabled', 'true'); });
   }
   $('#pl-sub').classList.toggle('bad', m.status === 'error');
+  { // Datum en duur van de aflevering (zoals in de lijst), ook als hij alleen klaarstaat
+    const e = m.src === 'podcast' ? m.ep : null, meta = $('#pl-epmeta');
+    const tekst = !e ? '' : [typeof pcDate === 'function' ? pcDate(e.date) : '', +e.dur ? fmtMin(e.dur / 60) : '', e.done ? t('✓ beluisterd') : ''].filter(Boolean).join(' · ');
+    if (meta.textContent !== tekst) meta.textContent = tekst;
+    meta.hidden = !tekst;
+  }
   const fav = $('#pl-fav');
   fav.style.visibility = m.src === 'radio' ? 'visible' : 'hidden';
   if (m.src === 'radio') { const on = rdIsFav(m.station); plSetHtml(fav, PL_IC.star(on)); fav.setAttribute('aria-label', on ? 'Uit favorieten' : 'Bij favorieten'); fav.classList.toggle('on', on); }

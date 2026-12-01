@@ -805,6 +805,7 @@ body.pl-open{overflow:hidden}
 .pl-titles h2{margin:0;font-size:22px;line-height:1.25;font-weight:800;outline:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #pl-sub{display:block;opacity:.8;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pl-sub.bad{color:#FFB4A8;opacity:1}
+#pl-epmeta{margin:12px 0 0;font-size:14px;opacity:.75}  /* datum en duur van de aflevering */
 /* Titel en naam zijn knoppen naar het overzicht, maar zien eruit als tekst (tikvlak minstens 44 px) */
 .pl-tlink{display:block;width:100%;max-width:100%;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:6px}
 .pl-titles h2{display:block;overflow:visible}

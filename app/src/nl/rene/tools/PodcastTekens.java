@@ -44,6 +44,11 @@ final class PodcastTekens {
             if (lang != null) for (File f : lang) {
                 try { if (Contacts.readText(f, false).indexOf('&') >= 0 && f.delete()) n++; } catch (Exception ignored) { }
             }
+            // De laatst gespeelde aflevering (speler na een herstart)
+            String last = Podcasts.prefs(c).getString("last", null);
+            if (last != null && last.indexOf('&') >= 0) {
+                try { JSONObject l = new JSONObject(last); if (loop(l, 0)) { Podcasts.prefs(c).edit().putString("last", l.toString()).apply(); n++; } } catch (Exception ignored) { }
+            }
             Podcasts.prefs(c).edit().putInt("tekens", VERSIE).apply();
             if (n > 0) App.log(c, "PODCAST", "tekens hersteld in " + n + " bestanden");
         } catch (Throwable t) {

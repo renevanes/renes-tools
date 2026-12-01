@@ -1295,7 +1295,7 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
   niets "Eerder afgespeeld", de hele kaart.
 - **Tikken op een aflevering** (wens van Rene, 29/30-11-2026; instelling `podTik` in store: `lezen` standaard, of `spelen`;
   Instellingen van Podcasts `#ps-tik`, register `podcast.tik`): standaard opent een tik op de rij de grote speler met die
-  aflevering **klaargezet** (`pcTik` → `plVoorbeeld`; `plVb`, alleen in de interface): titel, details en de hele
+  aflevering **klaargezet** (`pcTik` → `plVoorbeeld`; `plVb`, alleen in de interface): titel, datum en duur (`#pl-epmeta`, ook als hij speelt), details en de hele
   beschrijving (`#pl-about` open), maar er speelt nog niets en wat er speelde speelt door. ▶ (`plVbSpeel`) speelt hem af
   waar Rene was (lukt het niet, dan blijft hij klaarstaan); spoelen, ⏮/⏭, Stop en Hierna zijn er pas als hij speelt; ⋯ is
   `plVbMenu`; dicht = weg. Slaaptimer, casten, volume en snelheid komen van wat er echt speelt (`plEcht`, `plVbModel`).

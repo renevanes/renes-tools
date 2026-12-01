@@ -65,13 +65,13 @@ public class App extends Application {
         registerActivityLifecycleCallbacks(new Visible(c));
         // Het opstartscherm van Android in de kleur van het thema van de app (ook 's avonds vanzelf donker): zie ThemaNacht
         if (unlocked(c)) new Thread(App.veilig(() -> { ThemaNacht.pas(c); Helderheid.pas(c); }), "thema-nacht").start();
-        // Eén keer: oude kopieën van podcasttitels met &amp;eacute; e.d. netjes maken (PodcastTekens)
-        if (unlocked(c)) new Thread(App.veilig(() -> PodcastTekens.herstel(c)), "podcast-tekens").start();
         // Werkbestanden met ingesproken tekst van een vorige keer (app gestopt tijdens inspreken of uitschrijven): weg
         new Thread(() -> { try { VoiceNote.cleanTemp(c, -1, true); } catch (Throwable ignored) { } }, "spraak-opruimen").start();
         // Een terugzetten dat halverwege stopte (app omgevallen): eerst afmaken of terugdraaien, vóór iets anders de gegevens leest
         if (unlocked(c)) { try { AppBackup.recover(c); } catch (Throwable ignored) { } }
         if (unlocked(c)) PlayPolicy.sanitizePreferences(c);
+        // Eén keer: oude kopieën van podcasttitels met &amp;eacute; e.d. netjes maken (PodcastTekens), pas na recover
+        if (unlocked(c)) new Thread(App.veilig(() -> PodcastTekens.herstel(c)), "podcast-tekens").start();
         // Na geforceerd stoppen zijn alle wekkers weg: bij de eerstvolgende start terugzetten
         new Thread(App.veilig(() -> AlarmReceiver.ensureArmed(c)), "rearm").start();
         // Ontsleuteld Slaappraat-geluid van een afgebroken terugzetten niet in de cache laten staan
