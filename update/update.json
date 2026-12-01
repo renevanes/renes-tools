@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.293",
-  "versionCode": 294,
-  "nativeLevel": 250,
+  "versionName": "1.294",
+  "versionCode": 295,
+  "nativeLevel": 251,
   "web": "index.html",
-  "webSha256": "c97a2cd625103652304882868c2e0f4e8f717fddabb67a48b185da20ee98aaf0",
+  "webSha256": "fdba47ded1544cc605f23a40505e9644238835a89ca9d4e5fabbf785a9854aac",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "4b927bd93e3d25a78c04e7e2fe072e1bd78b3214487b63e84fd237d78660af95",
+  "apkSha256": "6d5bfd1bc28b3a5ed92b65a8790903e7bf72a3d02782003f55aff0e0ee54bf4c",
   "changelog": [
+    {
+      "version": "1.294",
+      "date": "2026-12-01",
+      "changes": [
+        "Weergave: nieuw Scherm 's avonds zacht: 's avonds zet Tools de helderheid van je telefoon één keer laag (als Tools donker wordt of op vaste tijden), en 's ochtends terug; alles in te stellen"
+      ]
+    },
     {
       "version": "1.293",
       "date": "2026-12-01",
@@ -163,14 +170,7 @@
         "ID-kopie afschermen: een paspoort wordt beter herkend. Staat de foto op zijn kant of op zijn kop, dan zet de app hem eerst vanzelf rechtop",
         "ID-kopie afschermen: een opengeklapt paspoort (twee pagina's) wordt herkend: de vlakken komen op de pagina met je gegevens en de andere pagina wordt afgeschermd (uit te zetten)"
       ]
-    },
-    {
-      "version": "1.274",
-      "date": "2026-11-27",
-      "changes": [
-        "Nieuws: AI Report werkt weer; de site heeft zijn artikelen verhuisd van /p/ naar /artikel/."
-      ]
     }
   ],
-  "webSig2": "fJ7fBb27Jb0eCPYeKze3Tm+DLv1sX378lakkKbsCQ/RcydbDmG94QO4evo/3zRKc2nTZRA2bIjARy9JABF74klZ/R1FwOfSC9BM5yXi6nfryOe3kfydHBN/YmsPWl6IG34kd3e1b2EyOV7sVNVNxKLrqGYeUzgE7wgM1vYslpH2WPzYuXPHb9YeSXYxyHm4LovnJ1hpbJJp45KWWC/raszGpBbFS4qZzwCVDxdbT6ncw+HAzqZ5uWn/asqRrUd+pK+g3xUnGxxj7bl5TtUxFMi/m+dop6x0RnHFaQPIZTKaxW27/Q7XeM59yHnALSZ0Yj196/k4inQ2KuHYblWupcIPuJE1d2SnXeH0LQn8aznBMpddYWUi8yvpGspNgW64nvu/E68uFZ0hAoO2r5mqlDM/Wm1Og/p6LxQvrokUtI30krNdkWW7RY1s1FXZ2+aI9OaUuGB2/QxASIqkKMmJInIS5PSbv+Fh86jIzdYBHfVMQLoNEYX56+LMU9MzHYgIb"
+  "webSig2": "iz+4xVBXZxEB+h1RiuP08w5lyfhaMGYviz149Oj7T+B7kPjKOOGfG2pcQC1bNRKlh2OERl0wbleMPfaRbNJ72ukARXT0D8ez8Et1Eelwec1e48Wrb/mZsXsgwniSs4+Ltma5468bp1mOT7M+/y6mnRrKTRLg/gB4yosp9UhfpO6uIbBQzjzmv9SsyPplNGAGkEw3Mk7z6HJRIymYby1ejezTAUQHBFWFJ370Zsj0/VdwreGHlRIxGoGysJp5FulSsM/5c0Kbuf082/a9dHZEc1T3nI877EGpmIBjewdaW/QRb3/40Mi4fMupGXbE5xLWmFVJOrVLFaQ+1EKfGVspY35Wcnl4LotOUCpZ5f+DR02ruf4lrPz9AmWR8lN6ar/Xr2rr/BylL8qnhr3cRx9LRIo+jPdOzMLYS9VGPSTrhPxl+sBi3d9vm8WHTxGPbVV5aHR5AIGLWN2GEsMAY70PMHE1b8Vgm4t7Uu2vWg/eKUU/HSJmpxeIyYUCo5Y8uPJI"
 }

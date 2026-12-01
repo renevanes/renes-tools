@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.294",
+    "date": "2026-12-01",
+    "changes": [
+      "Weergave: nieuw Scherm 's avonds zacht: 's avonds zet Tools de helderheid van je telefoon één keer laag (als Tools donker wordt of op vaste tijden), en 's ochtends terug; alles in te stellen"
+    ]
+  },
+  {
     "version": "1.293",
     "date": "2026-12-01",
     "changes": [
