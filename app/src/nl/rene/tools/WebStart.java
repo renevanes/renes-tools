@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
  * gedownloade versie twee keer achter elkaar uit, dan is die versie afgekeurd: de app gebruikt de vorige volledige versie
  * (of de meegeleverde) tot er een nieuwere is. De afgekeurde versie wordt niet opnieuw gedownload. De lijst met afgekeurde
  * versies groeit alleen: twee versies die allebei niet starten wisselen elkaar dus nooit af, dan komt de meegeleverde.
+ * Controleert Rene zelf op updates (Controleren op updates), dan krijgt de nieuwste versie nog een kans (opnieuwProberen).
  * Het zuivere deel (stand lezen en tellen) is getest in WebStartTest.
  */
 final class WebStart {
@@ -55,7 +56,32 @@ final class WebStart {
         return b.toString();
     }
 
-    /** De afgekeurde interfaceversies (versiecodes). Een versie blijft afgekeurd tot de app zelf nieuwer is. */
+    /** De lijst zonder versie code (opnieuw proberen); onleesbare delen en wat de meegeleverde versie inhaalde vallen weg. Zuiver. */
+    static String zonder(String bewaard, int code, int meegeleverd) {
+        java.util.Set<Integer> s = lijst(bewaard, meegeleverd);
+        s.remove(code);
+        StringBuilder b = new StringBuilder();
+        for (int c : s) { if (b.length() > 0) b.append(','); b.append(c); }
+        return b.toString();
+    }
+
+    /**
+     * Rene koos zelf Controleren op updates: een afgekeurde versie krijgt nog een kans (de teller begint opnieuw). Start
+     * hij weer twee keer niet, dan wordt hij opnieuw afgekeurd. Geeft true als de versie afgekeurd was.
+     */
+    static synchronized boolean opnieuwProberen(Context c, int code) {
+        if (code <= 0) return false;
+        SharedPreferences p = prefs(c);
+        String bewaard = p.getString("webAfgekeurd2", "");
+        if (!lijst(bewaard, Version.CODE).contains(code)) return false;
+        SharedPreferences.Editor e = p.edit().putString("webAfgekeurd2", zonder(bewaard, code, Version.CODE));
+        if (mislukt(p.getString("webStart", ""), code) > 0) e.remove("webStart");
+        e.commit();
+        App.log(c, "UPDATE", "interface " + code + " opnieuw proberen (met de hand)");
+        return true;
+    }
+
+    /** De afgekeurde interfaceversies (versiecodes). Een versie blijft afgekeurd tot de app zelf nieuwer is, of tot Rene met de hand op updates controleert. */
     static java.util.Set<Integer> afgekeurd(Context c) { return lijst(prefs(c).getString("webAfgekeurd2", ""), Version.CODE); }
 
     /** De laatste twee versies die zich wel gemeld hebben ("14,12"), met code vooraan. Zuiver. */

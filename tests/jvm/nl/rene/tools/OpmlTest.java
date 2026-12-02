@@ -44,6 +44,14 @@ public final class OpmlTest {
 
         check(Opml.adresGoed("https://a.nl/x") && Opml.adresGoed("http://localhost:8080/f") && !Opml.adresGoed("https://geenpunt") && !Opml.adresGoed(null) && !Opml.adresGoed("https://a.nl/\"x"), "adrescontrole");
         check(Opml.netjes(" a\n\tb\u0000c ").equals("a b c") && Opml.netjes(null).isEmpty() && Opml.netjes(new String(new char[400]).replace('\0', 'x')).length() == 300, "titel netjes en begrensd");
+        // Podcasts: eerst tellen wat nieuw is en wat je al volgt (elke feed één keer), dan pas toevoegen
+        List<Opml.Regel> pod = new ArrayList<>();
+        pod.add(new Opml.Regel("A", "https://a.nl/feed")); pod.add(new Opml.Regel("A nog eens", " https://a.nl/feed "));
+        pod.add(new Opml.Regel("B", "https://b.nl/feed")); pod.add(new Opml.Regel("C", "https://c.nl/feed"));
+        java.util.Set<String> volg = new java.util.HashSet<>(); volg.add(Podcasts.podId("https://b.nl/feed"));
+        int[] n = OpmlWerk.telPodcasts(pod, volg);
+        check(n[0] == 2 && n[1] == 1, "voorbeeld: twee nieuw, één al gevolgd, dubbele regel één keer");
+        check(OpmlWerk.telPodcasts(new ArrayList<>(), volg)[0] == 0, "leeg bestand: niets nieuw");
         System.out.println("Alle " + checks + " OPML-controles geslaagd");
     }
 }

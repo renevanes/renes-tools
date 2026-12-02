@@ -31,6 +31,11 @@ public final class WebStartTest {
         check(WebStart.metAfgekeurd("11,12", 14, 12).equals("14") && WebStart.lijst("11,12", 12).isEmpty(), "een nieuwere app ruimt oude afkeuringen op");
         check(WebStart.metAfgekeurd("12", 9, 10).equals("12") && WebStart.metAfgekeurd("12", 0, 10).equals("12"), "de meegeleverde versie of ouder wordt nooit afgekeurd");
 
+        // Met de hand op updates controleren: een afgekeurde versie krijgt nog een kans, de rest blijft afgekeurd
+        check(WebStart.zonder("11,12", 12, 10).equals("11") && WebStart.zonder("12", 12, 10).isEmpty(), "opnieuw proberen haalt alleen die versie weg");
+        check(WebStart.zonder("11,12", 13, 10).equals("11,12") && WebStart.zonder("x,12", 11, 10).equals("12") && WebStart.zonder(null, 12, 10).isEmpty(), "een andere versie of onleesbare lijst");
+        check(WebStart.zonder("11,12", 12, 11).isEmpty(), "wat de app zelf inhaalde valt ook weg");
+
         // Een versie die hier al eens goed startte, wordt niet afgekeurd (de laatste twee tellen)
         check(WebStart.metGoed("", 12).equals("12") && WebStart.metGoed(null, 12).equals("12"), "eerste goede start");
         check(WebStart.metGoed("12", 12).equals("12") && WebStart.metGoed("12", 14).equals("14,12") && WebStart.metGoed("14,12", 15).equals("15,14"), "de laatste twee, nieuwste vooraan");

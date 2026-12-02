@@ -32,10 +32,29 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => current === 'facsmtp'), scheme + ': mailserver → het scherm in Facturen');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(250);
     ok(await pg.evaluate(() => current === 'setkopp'), scheme + ': en terug');
+    // VPN en inloggen bij een nieuwsbron staan er ook
+    r = await rijen();
+    const vpn = r.find(x => x.id === 'vpn'), air = r.find(x => x.id === 'nieuws-aireport');
+    ok(vpn && /server/i.test(vpn.tekst) && vpn.naar === 'vpn', scheme + ': VPN als rij: ' + (vpn && vpn.tekst));
+    ok(air && /Inloggen aan/.test(air.tekst) && /AI Report/.test(air.tekst) && air.aan === '1' && !r.some(x => x.id === 'nieuws-nos'), scheme + ': alleen nieuwsbronnen met inloggen: ' + (air && air.tekst));
+    await pg.evaluate(() => { Android._nwInit().stand.aireport = Object.assign(Android._nwInit().stand.aireport || {}, { uitgelogd: true }); nw.data = null; kpRender(); });
+    r = await rijen();
+    ok(/Uitgelogd/.test(r.find(x => x.id === 'nieuws-aireport').tekst) && await pg.evaluate(() => !!$('#kp-list .strow[data-id="nieuws-aireport"] small.kp-let')), scheme + ': uitgelogd valt op');
+    await pg.click('#kp-list .strow[data-id="nieuws-aireport"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => current === 'nieuwsbron' && nw.bron === 'aireport'), scheme + ': rij → de instellingen van die bron');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => current === 'setkopp'), scheme + ': en terug naar Koppelingen');
+    await pg.evaluate(() => { delete Android._nwInit().stand.aireport.uitgelogd; kpRender(); });
+    await pg.click('#kp-list .strow[data-id="vpn"]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => current === 'vpn'), scheme + ': VPN-rij → VPN');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(250);
     // tool op slot: geen accountnaam of adres
     await pg.evaluate(() => { const echt = window.tsVerborgen; window.tsVerborgen = tool => tool === 'facturen'; try { kpRender(); } finally { window.tsVerborgen = echt; } });
     r = await rijen();
     ok(['google', 'ec', 'smtp'].every(id => { const x = r.find(y => y.id === id); return x.aan === '0' && /^Op slot: tik/.test(x.tekst) && !/@|\.nl|\.com/.test(x.tekst); }), scheme + ': Facturen op slot: alleen "Op slot", geen account of adres (' + r.find(x => x.id === 'google').tekst + ')');
+    await pg.evaluate(() => { const echt = window.tsVerborgen; window.tsVerborgen = tool => tool === 'nieuws'; try { kpRender(); } finally { window.tsVerborgen = echt; } });
+    r = await rijen();
+    ok(!r.some(x => /AI Report/.test(x.tekst)) && /^Op slot/.test((r.find(x => x.id === 'nieuws') || {}).tekst || ''), scheme + ': Nieuws op slot: geen namen van bronnen');
     await pg.close();
   }
   console.log('errors', errs);

@@ -160,7 +160,10 @@ final class Updater {
      * state = uptodate | web (interface bijgewerkt, herladen) | apk (nieuwe app beschikbaar) | error
      */
     /** Met voortgang (p) van het downloaden van een nieuwe interface. */
-    static JSONObject check(Context c, Progress p) {
+    static JSONObject check(Context c, Progress p) { return check(c, p, false); }
+
+    /** handmatig: Rene tikte zelf op Controleren op updates (dan krijgt een afgekeurde nieuwste interface nog een kans). */
+    static JSONObject check(Context c, Progress p, boolean handmatig) {
         JSONObject r = new JSONObject();
         if (viaPlay(c)) {
             try { r.put("state", "play"); } catch (Exception ignored) { }
@@ -189,7 +192,7 @@ final class Updater {
                 // Al gedownload (dezelfde app): Installeren hoeft alleen nog te installeren
                 JSONObject k = klaar(c);
                 if (k != null && k.optString("sha256").equalsIgnoreCase(m.optString("apkSha256"))) r.put("klaar", true);
-            } else if (code > webCode(c) && WebStart.afgekeurd(c).contains(code)) { // een versie die hier niet wilde starten niet opnieuw ophalen
+            } else if (code > webCode(c) && WebStart.afgekeurd(c).contains(code) && !(handmatig && WebStart.opnieuwProberen(c, code))) { // een versie die hier niet wilde starten niet vanzelf opnieuw ophalen; met de hand nog een kans
                 r.put("state", "uptodate"); r.put("overgeslagen", true);
             } else if (code > webCode(c)) {
                 applyWeb(c, m, p);

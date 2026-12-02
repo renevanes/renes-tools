@@ -523,7 +523,14 @@ if (!window.Android) window.Android = (function(){
       setTimeout(() => onOpml(JSON.stringify(n ? { soort, actie: 'export', nieuw: n, al: 0, mislukt: 0 } : { soort, actie: 'export', nieuw: 0, al: 0, mislukt: 0, error: 'Er is nog niets om te exporteren' })), 30); },
     opmlImport(soort){ if (!['podcasts','nieuws'].includes(soort)) return; this._opml.push('import:' + soort); const u = window.__testOpml || { nieuw: 2, al: 1, mislukt: 0 };
       if (u !== 'weg') setTimeout(() => onOpmlBezig(soort), 5);
-      setTimeout(() => onOpml(JSON.stringify(u === 'weg' ? { soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, geannuleerd: true } : Object.assign({ soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, over: 0 }, u))), window.__testOpmlWacht || 30); },
+      const uit = u === 'weg' ? { soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, geannuleerd: true } : Object.assign({ soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, over: 0 }, u);
+      // Podcasts: eerst het aantal (onOpmlVoorbeeld), toevoegen pas na opmlToevoegen(…, true)
+      if (soort === 'podcasts' && u !== 'weg' && !u.error && u.nieuw > 0) { this._opmlWacht = uit; setTimeout(() => onOpmlVoorbeeld(JSON.stringify({ soort, actie: 'voorbeeld', nieuw: u.nieuw + (u.mislukt || 0) + (u.over || 0), al: u.al || 0 })), 20); return; }
+      setTimeout(() => onOpml(JSON.stringify(uit)), window.__testOpmlWacht || 30); },
+    _opmlWacht: null,
+    opmlToevoegen(soort, ja){ if (soort !== 'podcasts') return; const uit = this._opmlWacht; this._opmlWacht = null; this._opml.push((ja ? 'ja:' : 'nee:') + soort); if (!ja) return;
+      if (!uit) { setTimeout(() => onOpml(JSON.stringify({ soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, error: 'Dat lukte niet. Probeer het nog een keer.' })), 10); return; }
+      setTimeout(() => onOpmlBezig(soort), 5); setTimeout(() => onOpml(JSON.stringify(uit)), window.__testOpmlWacht || 30); },
     // Zoals Podcasts.latest: nog niet beluisterd, uit alles wat je volgt, nieuwste eerst; isNew = de eerste "fresh" van een podcast
     // (zonder beschrijving: die haalt podEpDesc; niets ouder dan 60 dagen; weggehaald of uit Verder luisteren gehaald blijft weg)
     podLatest(n){ this._pc.calls.push(['latest', n]); const out = [], hid = this._pc.hidden || [], old = Date.now() - 60 * 864e5;

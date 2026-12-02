@@ -288,14 +288,14 @@ function stCrashClear(){ askConfirm('Foutrapport wissen?', 'De vastgelegde foutm
 /* ---------- Koppelingen: één overzicht van alle diensten buiten de telefoon, met de stand ----------
  * Elke rij gaat naar het scherm waar je de koppeling instelt (en waar de testknop staat, als die er is). Staat de tool
  * van een koppeling op slot (Extra ontgrendelen), dan toont de rij alleen "Op slot", geen accountnaam of adres. */
-function kpLijst(){
+function kpLijst(vol){
   const heeft = f => typeof Android[f] === 'function', uit = [];
-  const erbij = (id, icon, naam, naar, tool, stand) => {
+  const erbij = (id, icon, naam, naar, tool, stand, open) => {
     if (!document.getElementById('s-' + naar) || (typeof playWeg === 'function' && (playWeg(naar) || (tool && playWeg(tool))))) return;
     const slot = !!tool && typeof tsVerborgen === 'function' && tsVerborgen(tool);
     let s = { aan: false, tekst: '' };
     if (!slot) { try { s = stand(); } catch (e) { s = { aan: false, tekst: t('Stand onbekend') }; } }
-    uit.push({ id, icon, naam, naar, slot, aan: !slot && !!s.aan, tekst: slot ? t('Op slot: tik om te ontgrendelen') : s.tekst, eigen: !slot && s.eigen ? s.eigen : '' });
+    uit.push({ id, icon, naam, naar, slot, open, aan: !slot && !!s.aan, tekst: slot ? t('Op slot: tik om te ontgrendelen') : s.tekst, eigen: !slot && s.eigen ? s.eigen : '', let: !slot && !!s.let });
   };
   if (heeft('spotifyState')) erbij('spotify', 'spotify', 'Spotify', 'spotify', 'spotify', () => { const s = rdJson(Android.spotifyState(), {}); return { aan: !!s.linked, tekst: s.linked ? t('Gekoppeld') : t('Niet gekoppeld'), eigen: s.linked ? (s.user || '') : '' }; });
   if (heeft('facturenState')) {
@@ -304,6 +304,16 @@ function kpLijst(){
     erbij('ec', 'mail', 'Eigen Cloud', 'facec', 'facturen', () => { const e = fa().ec || {}, aan = !!(e.url && e.heeftWachtwoord); return { aan, tekst: aan ? t('Gekoppeld') : t('Niet gekoppeld'), eigen: aan ? String(e.url).replace(/^https:\/\//, '') : '' }; });
     erbij('smtp', 'message', t('Eigen mailserver (SMTP)'), 'facsmtp', 'facturen', () => { const m = fa().smtp || {}; return { aan: !!m.host, tekst: m.host ? t('Ingesteld') : t('Niet ingesteld'), eigen: m.host || '' }; });
   }
+  if (heeft('vpnTunnels')) erbij('vpn', 'shield', 'VPN', 'vpn', 'vpn', () => { const n = rdJson(Android.vpnTunnels(), []).length, v = heeft('vpnState') ? rdJson(Android.vpnState(), {}) : {};
+    return { aan: n > 0, tekst: n ? [tn(n, 'Eén server', '{n} servers'), v.on ? t('verbonden') : ''].filter(Boolean).join(' · ') : t('Nog geen server') }; });
+  // Nieuws: elke bron met inloggen bij de website is een eigen rij. Alleen als de lijst al geladen is of vol (dit scherm): de lijst is groot.
+  if (heeft('nieuwsLijst') && !(typeof tsVerborgen === 'function' && tsVerborgen('nieuws'))) {
+    let bronnen = typeof nwBronnen === 'function' ? nwBronnen() : [];
+    if (!bronnen.length && vol) bronnen = (rdJson(Android.nieuwsLijst(), {}).bronnen) || [];
+    bronnen.filter(b => b && b.aan && b.inlog).forEach(b => erbij('nieuws-' + b.id, 'news', t('Nieuws: inloggen bij de website'), 'nieuwsbron', 'nieuws',
+      () => ({ aan: !b.uitgelogd, let: !!b.uitgelogd, tekst: b.uitgelogd ? t('Uitgelogd: log opnieuw in') : t('Inloggen aan'), eigen: b.naam || '' }),
+      () => { if (typeof nw === 'object') nw.bron = b.id; jumpTo('nieuwsbron'); }));
+  } else if (heeft('nieuwsLijst')) erbij('nieuws', 'news', t('Nieuws: inloggen bij de website'), 'nieuws', 'nieuws', () => ({ aan: false, tekst: '' }));
   if (heeft('settingsInfo')) erbij('audd', 'music', t('Muziek herkennen (AudD)'), 'setmusic', '', () => { const i = stJson(Android.settingsInfo()); return { aan: !!i.audd, tekst: i.audd ? t('Sleutel ingesteld') : t('Nog geen sleutel ingesteld') }; });
   if (heeft('statState')) erbij('stat', 'upload', t('Statistieken (je eigen GitHub-repository)'), 'setcrash', '', () => { const s = stJson(Android.statState()), aan = s.on !== false && !!(s.repo && s.token);
     return { aan, tekst: s.on === false ? t('Uit: er wordt niets geteld of verstuurd') : !(s.repo && s.token) ? t('Aan, maar nog geen bestemming: er gaat niets weg') : t('Ingesteld'), eigen: aan ? s.repo : '' }; });
@@ -312,9 +322,9 @@ function kpLijst(){
 function kpNaar(naar){ jumpTo(naar); }
 function kpRender(){
   const box = $('#kp-list'); if (!box) return;
-  const l = kpLijst();
-  box.innerHTML = l.map(k => '<button class="strow" data-naar="' + esc(k.naar) + '" data-id="' + esc(k.id) + '" data-aan="' + (k.aan ? 1 : 0) + '"><span class="stic">' + uiIcon(k.icon) + '</span><span class="sttxt"><b>' + esc(k.naam) + '</b><small>' + esc(k.tekst)
+  const l = kpLijst(true);
+  box.innerHTML = l.map(k => '<button class="strow" data-naar="' + esc(k.naar) + '" data-id="' + esc(k.id) + '" data-aan="' + (k.aan ? 1 : 0) + '"><span class="stic">' + uiIcon(k.icon) + '</span><span class="sttxt"><b>' + esc(k.naam) + '</b><small' + (k.let ? ' class="kp-let"' : '') + '>' + esc(k.tekst)
     + (k.eigen ? ' · <span translate="no">' + esc(k.eigen) + '</span>' : '') + '</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>').join('');
-  box.querySelectorAll('.strow').forEach(b => b.addEventListener('click', () => kpNaar(b.dataset.naar)));
+  box.querySelectorAll('.strow').forEach((b, i) => b.addEventListener('click', () => { const k = l[i]; if (k && k.open && !k.slot) k.open(); else kpNaar(b.dataset.naar); }));
 }
 function kpSamenvatting(){ try { const l = kpLijst(), n = l.filter(k => k.aan).length; if (l.some(k => k.slot)) return t('Een deel staat op slot'); return n ? tn(n, 'Eén koppeling in gebruik', '{n} koppelingen in gebruik') : t('Nog niets gekoppeld'); } catch (e) { return ''; } }

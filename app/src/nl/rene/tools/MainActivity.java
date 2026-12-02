@@ -98,6 +98,8 @@ public class MainActivity extends Activity {
     int checkinAantal;
     String opmlSoort;
     byte[] opmlKlaar;
+    /** Podcasts: de feeds uit een gelezen OPML-bestand, tot Rene na het aantal zegt of ze erbij moeten (opmlToevoegen). Alleen in het geheugen. */
+    java.util.List<Opml.Regel> opmlRegels;
     /** Opslaan als… vanuit de kluis: welk document en welke versie (0 = huidige) wachten op de gekozen plek. */
     volatile String kluisSaveId = "";
     volatile int kluisSaveVersion;
@@ -1326,6 +1328,22 @@ public class MainActivity extends Activity {
             // het venster is tijdens het kiezen opnieuw gemaakt: niet stil blijven
             if (soort == null || (!lezen && klaar == null)) { js("onOpml", OpmlWerk.antwoord(soort, lezen, 0, 0, 0, Taal.tx(c, Taal.T("Dat lukte niet. Probeer het nog een keer.")))); return; }
             if (lezen) js("onOpmlBezig", JSONObject.quote(soort));
+            if (lezen && "podcasts".equals(soort)) { // eerst het aantal tonen, pas na een ja toevoegen
+                opmlRegels = null;
+                new Thread(Doorwerken.door("opml", () -> {
+                    try {
+                        final java.util.List<Opml.Regel> regels = OpmlWerk.inlezen(c, u);
+                        final int[] n = OpmlWerk.telPodcasts(c, regels);
+                        final String v = OpmlWerk.voorbeeld(soort, n), niets = OpmlWerk.antwoord(soort, true, 0, n[1], 0, null);
+                        h.post(() -> {
+                            MainActivity m = live != null ? live : this;
+                            if (n[0] > 0) { m.opmlRegels = regels; m.js("onOpmlVoorbeeld", v); }
+                            else m.js("onOpml", niets); // niets nieuws: meteen de uitkomst
+                        });
+                    } catch (Throwable e) { js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(c, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen"))))); }
+                }), "opml").start();
+                return;
+            }
             new Thread(Doorwerken.door("opml", () -> {
                 String r;
                 try { r = lezen ? OpmlWerk.lees(c, soort, u) : OpmlWerk.bewaar(c, soort, u, klaar); }
@@ -2987,6 +3005,23 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 try { a.startActivityForResult(i, REQ_OPML_OPEN); }
                 catch (Exception e) { a.js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, Taal.T("Bestandskiezer niet beschikbaar")))); }
+            });
+        }
+
+        /** Na het aantal (onOpmlVoorbeeld): ja = de podcasts uit het gelezen bestand toevoegen, nee = vergeten. Antwoord via onOpml. */
+        @JavascriptInterface public void opmlToevoegen(String soort, boolean ja) {
+            if (!"podcasts".equals(soort)) return;
+            a.h.post(() -> {
+                final java.util.List<Opml.Regel> regels = a.opmlRegels; a.opmlRegels = null;
+                if (!ja) return;
+                if (regels == null) { a.js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, Taal.T("Dat lukte niet. Probeer het nog een keer.")))); return; }
+                a.js("onOpmlBezig", JSONObject.quote(soort));
+                new Thread(Doorwerken.door("opml", () -> {
+                    String r;
+                    try { r = OpmlWerk.voegToe(ctx, soort, regels); }
+                    catch (Throwable e) { r = OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen")))); }
+                    a.js("onOpml", r);
+                }), "opml").start();
             });
         }
 
