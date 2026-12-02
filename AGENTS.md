@@ -1435,15 +1435,18 @@ Wens van Rene (02-12-2026). Schermen `s-pakketten`, `s-pakket`, `s-pakketset` (`
   vervoerder ervoor. Toevoegen: plakken (code, link of hele mail), Delen → Pakket volgen (`PakketDeelActivity`, alleen tekst,
   `pakketDeelWacht`) of vanzelf uit Gmail (`PakketMail`, via de Google-koppeling van Facturen, alleen lezen; standaard uit).
 - **Nakijken alleen in Java** (`Pakketten.haal`): alleen https naar de vaste adressen van de vervoerders (`PakketStand.vraagAdres`),
-  openbaar (`Nieuws.intern`), begrensd in tijd, grootte en doorverwijzingen; de volgcode en, bij PostNL en GLS, de postcode gaan
-  mee, verder niets. De antwoorden (geen officiële API's) lezen `PakketStand.dhl/postnl/dpd/gls` tot een stand met fase,
+  openbaar (`Nieuws.intern`), begrensd in tijd en grootte; doorsturen alleen binnen de site van de vervoerder
+  (`basisDomein`); een vaste User-Agent (`Pakketten.UA`, zonder merk of model). De volgcode gaat mee en een postcode alleen als die bij
+  het pakket hoort (uit de link of zelf ingevuld); de postcode uit de instellingen alleen naar PostNL en GLS (`postcodeVan`). De antwoorden (geen officiële API's) lezen `PakketStand.dhl/postnl/dpd/gls` tot een stand met fase,
   verwacht moment en verloop. Verandert een vervoerder zijn pagina, dan faalt alleen het nakijken (met een vaste reden in het
   logboek, soort `PAKKET`, nooit codes of postcodes); "Bekijk bij de vervoerder" (`PakketCode.webadres`) werkt altijd.
   Nieuwe vervoerder = `PakketCode` (herkennen, webadres), `PakketStand` (adres en lezen, met een voorbeeld met verzonnen
   gegevens in `PakketTest`), `PA_V`, de keuzelijsten en de testbrug.
 - **Plannen** (`PakkettenJob`, job 4861): elke 20 minuten als de bezorger onderweg is of het pakket vandaag komt, anders elk uur
-  (aangemeld of bij een afhaalpunt: elke 3 uur), na fouten langer; stopt na de bezorging of na 45 dagen. Bezorgde pakketten gaan
-  na `bewaarDagen` weg (0 = altijd bewaren) en komen dan niet terug uit Gmail (`weg`).
+  (aangemeld of bij een afhaalpunt: elke 3 uur), na fouten langer; stopt na de bezorging, een retour dat een week stil is, of na
+  45 dagen. Wat klaar is (`klaarSinds`: bezorgd, zelf naar Bezorgd gezet, retour, opgegeven) gaat na `bewaarDagen` weg (0 = altijd
+  bewaren) en komt dan niet terug uit Gmail (`weg`). Uit de mail: codes van alleen cijfers (DPD, GLS) alleen van een mail van
+  de vervoerder zelf (`PakketMail.vanVervoerder`); een mail zet een pakket dat Rene naar Bezorgd zette niet terug.
 - **Melden via Signalen** (soort `pakketten`, `SignalenIntern.pakketten`): alleen belangrijke momenten (`PakketStand.momenten`):
   bezorgtijd bekend of verschoven naar een andere dag of ander uur, bezorger onderweg, bij een afhaalpunt, bezorgd, retour,
   probleem. De eerste stand van een pakket meldt niet dat hij al bezorgd is.

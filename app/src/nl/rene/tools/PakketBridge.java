@@ -30,6 +30,7 @@ public class PakketBridge extends FeatureBridge {
 
     /** Volgcodes in een tekst (geplakt of gedeeld): [{vervoerder, code, postcode, land}]. Een losse code zonder herkende vervoerder: vervoerder "". */
     @JavascriptInterface public String pakketHerken(String tekst) {
+        if (!mag()) return "[]";
         return herken(tekst).toString();
     }
 
@@ -51,7 +52,7 @@ public class PakketBridge extends FeatureBridge {
         String g = gedeeld;
         gedeeld = null;
         if (g == null) return "";
-        try { return new JSONObject().put("tekst", g.length() > 2000 ? g.substring(0, 2000) : g).put("gevonden", herken(g)).toString(); } catch (Exception e) { return ""; }
+        try { return new JSONObject().put("tekst", g.length() > 20_000 ? g.substring(0, 20_000) : g).put("gevonden", herken(g)).toString(); } catch (Exception e) { return ""; }
     }
 
     /** {vervoerder, code, postcode, naam} → {ok, id, al} of {ok:false, fout}. Daarna meteen nakijken (onPakketten). */
@@ -88,7 +89,7 @@ public class PakketBridge extends FeatureBridge {
     @JavascriptInterface public void pakketBijwerken(String id) {
         if (!mag()) return;
         final String i = id == null ? "" : id;
-        new Thread(App.veilig(() -> {
+        new Thread(Doorwerken.door("pakketten", () -> {
             if (!i.isEmpty()) { nakijken(i); return; }
             String r;
             try {
@@ -98,7 +99,7 @@ public class PakketBridge extends FeatureBridge {
             } catch (Throwable e) { r = fout(e); }
             a.js("onPakketten", r);
             a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
-        }, () -> a.js("onPakketten", "{\"ok\":false}")), "pakket-bijwerken").start();
+        }), "pakket-bijwerken").start();
     }
 
     /** {id, naam?, postcode?, vervoerder?, archief?} → {ok} of {ok:false, fout}. Een andere postcode of vervoerder: opnieuw nakijken. */
@@ -106,11 +107,12 @@ public class PakketBridge extends FeatureBridge {
         if (!mag()) return "{\"ok\":false}";
         try {
             JSONObject z = Pakketten.wijzig(ctx, new JSONObject(json));
-            if (z.optJSONObject("stand") == null && !z.optBoolean("archief")) {
+            boolean kijk = z.optJSONObject("stand") == null && !z.optBoolean("archief");
+            if (kijk) {
                 final String id = z.optString("id");
                 new Thread(App.veilig(() -> nakijken(id)), "pakket-wijzig").start();
             } else a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
-            return "{\"ok\":true}";
+            return new JSONObject().put("ok", true).put("nakijken", kijk).toString(); // nakijken: dan komt er nog een onPakketten
         } catch (Throwable e) { return fout(e); }
     }
 
@@ -151,7 +153,7 @@ public class PakketBridge extends FeatureBridge {
     /** Gmail nu doorzoeken. Antwoord onPakketMail {ok, nieuw, bekeken} of {ok:false, fout}. */
     @JavascriptInterface public void pakketMail() {
         if (!mag()) return;
-        new Thread(App.veilig(() -> {
+        new Thread(Doorwerken.door("pakketten", () -> {
             String r;
             try {
                 r = PakketMail.zoek(ctx).toString();
@@ -160,6 +162,6 @@ public class PakketBridge extends FeatureBridge {
             } catch (Throwable e) { r = fout(e); }
             a.js("onPakketMail", r);
             a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
-        }, () -> a.js("onPakketMail", "{\"ok\":false}")), "pakket-mail").start();
+        }), "pakket-mail").start();
     }
 }

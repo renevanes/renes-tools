@@ -148,6 +148,37 @@ public class PakketTest {
         check(t.startsWith("Je bestelling is verzonden") && PakketCode.uit(t).size() == 1 && "postnl".equals(PakketCode.uit(t).get(0).vervoerder), "mail: de link uit de html gevonden");
         check(PakketMail.zoekvraag().contains("newer_than:14d") && PakketMail.zoekvraag().contains("-in:spam"), "mail: alleen de laatste twee weken, geen spam");
 
+        // ---------- review: postcode, doorsturen, retour, DPD, losse cijfers ----------
+        JSONObject instPc = Pakketten.standaard(new JSONObject().put("postcode", "3011AA"));
+        check(Pakketten.postcodeVan(new JSONObject().put("vervoerder", "dhl"), instPc).isEmpty() && "3011AA".equals(Pakketten.postcodeVan(new JSONObject().put("vervoerder", "gls"), instPc))
+                && "1234AB".equals(Pakketten.postcodeVan(new JSONObject().put("vervoerder", "dhl").put("postcode", "1234AB"), instPc)), "de postcode uit de instellingen gaat alleen naar PostNL en GLS");
+        check(Pakketten.basisDomein("api-gw.dhlparcel.nl").equals("dhlparcel.nl") && Pakketten.basisDomein("WWW.DHLPARCEL.NL").equals("dhlparcel.nl") && !Pakketten.basisDomein("dhlparcel.nl.example.com").equals("dhlparcel.nl"), "doorsturen: alleen binnen de site van de vervoerder");
+        for (String raar : new String[] { "../../x?y", "AB/CD1234", "ABC%2F1234", "ABCD#1234" })
+            check(PakketStand.vraagAdres("dpd", raar, "", "NL").isEmpty() || !PakketStand.vraagAdres("dpd", raar, "", "NL").replace("https://tracking.dpd.de/rest/plc/nl_NL/", "").matches(".*[/?#%.].*"), "vraagAdres: geen vreemde tekens in het adres (" + raar + ")");
+        check(PakketStand.vraagAdres("gls", "12345678901", "30'11", "NL").isEmpty(), "vraagAdres: geen rare postcode");
+        JSONObject retour = new JSONObject().put("fase", "retour").put("bezorgd", 0).put("gebeurtenissen", new JSONArray().put(new JSONObject().put("t", nu - 10L * 86_400_000L)));
+        JSONObject zr = new JSONObject().put("vervoerder", "dhl").put("toegevoegd", nu - 12L * 86_400_000L).put("gecontroleerd", nu - 3_600_000L).put("stand", retour);
+        check(Pakketten.aanDeBeurt(zr, inst, nu, nl) == Long.MAX_VALUE && Pakketten.klaarSinds(zr, nu) == nu - 10L * 86_400_000L, "retour dat een week stil is: klaar");
+        retour.getJSONArray("gebeurtenissen").getJSONObject(0).put("t", nu - 86_400_000L);
+        check(Pakketten.aanDeBeurt(zr, inst, nu, nl) != Long.MAX_VALUE && Pakketten.klaarSinds(zr, nu) == 0, "retour van gisteren: nog volgen");
+        JSONObject d2 = Pakketten.leeg().put("instellingen", Pakketten.standaard(new JSONObject().put("bewaarDagen", 7)));
+        d2.getJSONArray("zendingen").put(new JSONObject().put("vervoerder", "dhl").put("code", "AR1").put("archief", true).put("archiefT", nu - 9L * 86_400_000L))
+                .put(new JSONObject().put("vervoerder", "gls").put("code", "OP1").put("toegevoegd", nu - 60L * 86_400_000L))
+                .put(new JSONObject().put("vervoerder", "dpd").put("code", "NU1").put("toegevoegd", nu - 86_400_000L));
+        check(Pakketten.opruimen(d2, nu) && d2.getJSONArray("zendingen").length() == 1 && "NU1".equals(d2.getJSONArray("zendingen").getJSONObject(0).optString("code")), "opruimen: ook zelf naar Bezorgd gezet en opgegeven");
+        String dpdGeenHuidig = "{\"parcellifecycleResponse\":{\"parcelLifeCycleData\":{\"statusInfo\":["
+                + "{\"status\":\"ACCEPTED\",\"label\":\"Aangemeld\",\"statusHasBeenReached\":true,\"date\":\"01.12.2026, 18:00\"},"
+                + "{\"status\":\"ON_THE_ROAD\",\"label\":\"Onderweg\",\"statusHasBeenReached\":true,\"date\":\"02.12.2026, 08:00\"},"
+                + "{\"status\":\"OUT_FOR_DELIVERY\",\"label\":\"Onderweg naar jou\",\"statusHasBeenReached\":true,\"date\":\"03.12.2026, 07:45\"},"
+                + "{\"status\":\"DELIVERED\",\"label\":\"Bezorgd\",\"statusHasBeenReached\":false}]}}}";
+        check("bezorger".equals(PakketStand.lees("dpd", dpdGeenHuidig, "05221234567890").optString("fase")), "DPD zonder huidige stap: de laatst bereikte telt");
+        check(PakketCode.uit("Verzenden met GLS. KvK 12345678, ordernummer 123456789012").isEmpty(), "GLS met een KvK- of ordernummer erachter: geen code");
+        check(PakketCode.uit("Je pakket gaat met DPD, zendingnummer 05221234567890.", false).isEmpty() && !PakketCode.uit("https://www.dpdgroup.com/nl/mydpd/my-parcels/search?parcelNumber=05221234567890", false).isEmpty(), "uit een mail van een ander: alleen links, geen losse cijfers");
+        check(PakketMail.vanVervoerder("DPD Nederland <noreply@dpd.nl>") && PakketMail.vanVervoerder("x@mail.gls-info.nl") && !PakketMail.vanVervoerder("Winkel <info@winkel.nl>") && !PakketMail.vanVervoerder("dpd@winkel.nl"), "afzender is een vervoerder");
+        String postnlPunt = "{\"colli\":{\"3SABCD1234567\":{\"statusPhase\":{\"index\":4,\"message\":\"\"},\"isDelivered\":false,"
+                + "\"observations\":[{\"observationDate\":\"2026-12-03T10:00:00\",\"description\":\"Je pakket ligt klaar bij het PostNL-punt\"}]}}}";
+        check("afhaalpunt".equals(PakketStand.lees("postnl", postnlPunt, "3SABCD1234567").optString("fase")), "PostNL: klaar bij een PostNL-punt is geen bezorging");
+
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("alles goed");
     }

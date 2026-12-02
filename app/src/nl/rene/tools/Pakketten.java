@@ -137,7 +137,8 @@ final class Pakketten {
             JSONObject d = leesOfFout(c);
             JSONObject al = perCode(d, v, cd);
             if (al != null) {
-                if (al.optBoolean("archief")) { al.put("archief", false); bewaar(c, d); }
+                // weer volgen alleen als Rene hem zelf opnieuw toevoegt; een mail haalt hem niet terug uit Bezorgd
+                if (al.optBoolean("archief") && !"mail".equals(bron)) { al.put("archief", false).remove("archiefT"); bewaar(c, d); }
                 return new JSONObject(al.toString()).put("al", true);
             }
             if ("mail".equals(bron)) {
@@ -177,7 +178,10 @@ final class Pakketten {
                 z.put("vervoerder", in.optString("vervoerder"));
                 opnieuw = true;
             }
-            if (in.has("archief")) z.put("archief", in.optBoolean("archief"));
+            if (in.has("archief")) {
+                z.put("archief", in.optBoolean("archief"));
+                if (in.optBoolean("archief")) z.put("archiefT", System.currentTimeMillis()); else z.remove("archiefT");
+            }
             if (opnieuw) z.remove("stand");
             if (opnieuw) z.put("gecontroleerd", 0).put("fout", "").put("fouten", 0);
             bewaar(c, d);
@@ -230,9 +234,10 @@ final class Pakketten {
 
     // ---------------------------------------------------------------- wanneer kijken
 
+    /** De postcode die mee mag: die van het pakket zelf; die uit de instellingen alleen bij een vervoerder die hem nodig heeft (PostNL, GLS). */
     static String postcodeVan(JSONObject z, JSONObject inst) {
         String pc = z.optString("postcode");
-        return pc.isEmpty() ? inst.optString("postcode") : pc;
+        return pc.isEmpty() && PakketCode.postcodeNodig(z.optString("vervoerder")) ? inst.optString("postcode") : pc;
     }
 
     /** Wanneer deze zending weer aan de beurt is (Long.MAX_VALUE = niet meer vanzelf). */
@@ -240,7 +245,8 @@ final class Pakketten {
         if (z.optBoolean("archief")) return Long.MAX_VALUE;
         JSONObject s = z.optJSONObject("stand");
         String fase = s == null ? "" : s.optString("fase");
-        if (PakketStand.BEZORGD.equals(fase) || PakketStand.RETOUR.equals(fase) && s.optLong("bezorgd") > 0) return Long.MAX_VALUE;
+        if (PakketStand.BEZORGD.equals(fase)) return Long.MAX_VALUE;
+        if (PakketStand.RETOUR.equals(fase) && nu - laatsteGebeurtenis(s) > RETOUR_STIL) return Long.MAX_VALUE; // een retour: tot het een week stil is
         if (nu - z.optLong("toegevoegd") > OPGEVEN) return Long.MAX_VALUE;
         if (PakketCode.postcodeNodig(z.optString("vervoerder")) && postcodeVan(z, inst).isEmpty()) return Long.MAX_VALUE;
         long laatst = z.optLong("gecontroleerd");
@@ -264,14 +270,35 @@ final class Pakketten {
     }
 
     /** Bezorgde (of teruggestuurde) zendingen na het aantal dagen uit de instellingen weg (0 = nooit). */
+    static final long RETOUR_STIL = 7 * DAG;
+
+    /** Het tijdstip van de nieuwste gebeurtenis van de vervoerder (0 = geen). */
+    static long laatsteGebeurtenis(JSONObject s) {
+        JSONArray g = s == null ? null : s.optJSONArray("gebeurtenissen");
+        long t = 0;
+        for (int i = 0; g != null && i < g.length(); i++) t = Math.max(t, g.optJSONObject(i) == null ? 0 : g.optJSONObject(i).optLong("t"));
+        return t;
+    }
+
+    /** Sinds wanneer een zending klaar is (bezorgd, zelf naar Bezorgd gezet, retour dat stil is, of opgegeven); 0 = nog niet. */
+    static long klaarSinds(JSONObject o, long nu) {
+        JSONObject s = o.optJSONObject("stand");
+        long b = s == null ? 0 : s.optLong("bezorgd");
+        if (b > 0) return b;
+        if (o.optBoolean("archief")) return o.optLong("archiefT", o.optLong("gecontroleerd", o.optLong("toegevoegd")));
+        if (s != null && PakketStand.RETOUR.equals(s.optString("fase"))) { long l = laatsteGebeurtenis(s); if (l > 0 && nu - l > RETOUR_STIL) return l; }
+        if (nu - o.optLong("toegevoegd") > OPGEVEN) return o.optLong("toegevoegd") + OPGEVEN;
+        return 0;
+    }
+
     static boolean opruimen(JSONObject d, long nu) throws Exception {
         int dagen = d.optJSONObject("instellingen").optInt("bewaarDagen", 14);
         if (dagen <= 0) return false;
         JSONArray z = d.optJSONArray("zendingen"), n = new JSONArray();
         boolean weg = false;
         for (int i = 0; i < z.length(); i++) {
-            JSONObject o = z.optJSONObject(i), s = o.optJSONObject("stand");
-            long b = s == null ? 0 : s.optLong("bezorgd");
+            JSONObject o = z.optJSONObject(i);
+            long b = klaarSinds(o, nu);
             if (b > 0 && nu - b > dagen * DAG) { weg = true; onthoudWeg(d, o.optString("vervoerder") + ":" + o.optString("code")); }
             else n.put(o);
         }
@@ -349,7 +376,16 @@ final class Pakketten {
     static String reden(Throwable e) {
         if (e instanceof HttpFout) return "antwoord " + ((HttpFout) e).code;
         if (e instanceof PakketStand.Fout) return "niet te lezen";
-        if (e instanceof Fout) return "geen postcode of te groot";
+        if (e instanceof Fout) {
+            String m = String.valueOf(e.getMessage());
+            if (m.startsWith("Vul je postcode in")) return "geen postcode";
+            if (m.equals(Taal.T("Alleen https-adressen"))) return "geen https";
+            if (m.equals(Taal.T("Dit adres is niet van een site op internet"))) return "niet openbaar";
+            if (m.equals(Taal.T("De vervoerder stuurt steeds door"))) return "te vaak doorgestuurd";
+            if (m.equals(Taal.T("De vervoerder stuurt door naar een andere site"))) return "doorgestuurd naar andere site";
+            if (m.equals(Taal.T("Het antwoord van de vervoerder is te groot"))) return "te groot";
+            return "geweigerd";
+        }
         if (e instanceof org.json.JSONException) return "onbekend antwoord";
         if (e instanceof java.net.SocketTimeoutException) return "te traag";
         if (e instanceof java.io.IOException) return "geen verbinding";
@@ -362,14 +398,23 @@ final class Pakketten {
     }
 
     static final int MAX_ANTWOORD = 2_000_000;
+    static final String UA = "Mozilla/5.0 (Linux; Android) Tools/1.0";
+
+    /** De laatste twee delen van een hostnaam (api-gw.dhlparcel.nl → dhlparcel.nl), in kleine letters. */
+    static String basisDomein(String host) {
+        String h = host == null ? "" : host.toLowerCase(java.util.Locale.ROOT);
+        int a = h.lastIndexOf('.'), b = a <= 0 ? -1 : h.lastIndexOf('.', a - 1);
+        return b < 0 ? h : h.substring(b + 1);
+    }
 
     /** Het antwoord van de vervoerder ophalen: alleen https, alleen openbare adressen, begrensd in tijd en grootte. */
     static String haal(Context c, String adres, long tot) throws Exception {
         String u = adres;
-        String ua;
-        try { ua = android.webkit.WebSettings.getDefaultUserAgent(c); } catch (Throwable t) { ua = Nieuws.UA; }
+        final String basis = basisDomein(new URL(adres).getHost());
         for (int hop = 0; hop < 4; hop++) {
             if (!u.startsWith("https://")) throw new Fout(Taal.T("Alleen https-adressen"));
+            // doorsturen alleen binnen de site van de vervoerder: de volgcode en postcode gaan niet naar een andere partij
+            if (!basisDomein(new URL(u).getHost()).equals(basis)) throw new Fout(Taal.T("De vervoerder stuurt door naar een andere site"));
             for (InetAddress ia : InetAddress.getAllByName(IDN.toASCII(new URL(u).getHost()))) if (Nieuws.intern(ia)) throw new Fout(Taal.T("Dit adres is niet van een site op internet"));
             HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
             try {
@@ -378,7 +423,7 @@ final class Pakketten {
                 h.setConnectTimeout(rest);
                 h.setReadTimeout(rest);
                 h.setUseCaches(false);
-                h.setRequestProperty("User-Agent", ua);
+                h.setRequestProperty("User-Agent", UA); // vast: zonder het merk of model van de telefoon
                 h.setRequestProperty("Accept", "application/json, text/plain;q=0.8, */*;q=0.5");
                 h.setRequestProperty("Accept-Language", "nl-NL,nl;q=0.9,en;q=0.5");
                 int code = h.getResponseCode();
@@ -463,7 +508,7 @@ final class Pakketten {
             m.remove("gezien");
         }
         JSONObject b = signalenBron(c);
-        d.put("signalen", b != null && b.optBoolean("aan", true));
+        d.put("signalen", b != null && b.optBoolean("aan", true)).put("signalenBron", b != null);
         d.put("gmail", PakketMail.kan(c));
         d.remove("weg");
         return d;

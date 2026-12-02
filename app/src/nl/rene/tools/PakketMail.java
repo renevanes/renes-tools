@@ -64,7 +64,22 @@ final class PakketMail {
     }
 
     /** Gmail doorzoeken. Geeft {ok, nieuw, bekeken} of gooit een fout met een Nederlandse zin. */
+    static final java.util.concurrent.atomic.AtomicBoolean BEZIG = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Codes van alleen cijfers (DPD, GLS) alleen uit een mail van die vervoerder zelf: anders is het vaak een order- of klantnummer. */
+    static boolean vanVervoerder(String from) {
+        String f = from == null ? "" : from.toLowerCase(java.util.Locale.ROOT);
+        int at = f.lastIndexOf('@');
+        String dom = at < 0 ? "" : f.substring(at + 1).replaceAll("[^a-z0-9.-].*$", "");
+        return dom.matches("(.*\\.)?(dpd|gls|gls-info|gls-group|dhl|dhlparcel|dhlecommerce|postnl)\\.[a-z]{2,4}");
+    }
+
     static JSONObject zoek(Context c) throws Exception {
+        if (!BEZIG.compareAndSet(false, true)) return new JSONObject().put("ok", true).put("nieuw", 0).put("bekeken", 0).put("bezig", true);
+        try { return zoekNu(c); } finally { BEZIG.set(false); }
+    }
+
+    private static JSONObject zoekNu(Context c) throws Exception {
         if (!FacturenDrive.gekoppeld(c)) throw new Pakketten.Fout(Taal.T("Koppel eerst Google (Facturen → Koppelingen) en geef toegang tot Gmail"));
         if (!FacturenDrive.heeftRecht(c, "gmail")) throw new Pakketten.Fout(Taal.T("Geef Tools toegang tot Gmail (Facturen → Koppelingen → Google)"));
         JSONObject d = Pakketten.leesOfFout(c);
@@ -85,8 +100,9 @@ final class PakketMail {
                     JSONObject msg = FacturenDrive.api(c, "GET", FacturenGmail.API + "/messages/" + id + "?format=full", null);
                     JSONObject payload = msg.optJSONObject("payload");
                     bekeken++;
-                    String onderwerp = FacturenGmail.kop(payload, "Subject"), van = FacturenMail.afzenderNaam(FacturenGmail.kop(payload, "From"));
-                    for (PakketCode.Gevonden x : PakketCode.uit(tekst(payload))) {
+                    String from = FacturenGmail.kop(payload, "From");
+                    String onderwerp = FacturenGmail.kop(payload, "Subject"), van = FacturenMail.afzenderNaam(from);
+                    for (PakketCode.Gevonden x : PakketCode.uit(tekst(payload), vanVervoerder(from))) {
                         String naam = onderwerp.isEmpty() ? van : van.isEmpty() ? onderwerp : van + ": " + onderwerp;
                         JSONObject info = new JSONObject().put("onderwerp", NieuwsFeed.cut(PakketStand.schoon(onderwerp), 200)).put("van", NieuwsFeed.cut(PakketStand.schoon(van), 120)).put("datum", msg.optLong("internalDate"));
                         JSONObject z = Pakketten.toevoegen(c, x.vervoerder, x.code, x.postcode, x.land, naam, "mail", info);
@@ -94,7 +110,8 @@ final class PakketMail {
                     }
                     klaar.add(id);
                 } catch (Pakketten.Fout e) {
-                    klaar.add(id); // vol of een code die niet kan: niet steeds opnieuw
+                    // een code die niet kan: niet steeds opnieuw; is de lijst vol, dan later nog eens (niets kwijt)
+                    if (!Taal.T("Er staan al 100 pakketten in de lijst: haal er eerst een paar weg.").equals(e.getMessage())) klaar.add(id);
                 } catch (Exception e) {
                     if (fout.isEmpty()) fout = Taal.T("Niet alle mails waren te lezen");
                 }

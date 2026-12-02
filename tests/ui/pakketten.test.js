@@ -54,7 +54,9 @@ const { chromium } = require('playwright');
     await pg.click('#pak-nu'); await pg.waitForTimeout(120);
     ok(await pg.evaluate(() => Android._pa.calls.some(c => c[0] === 'bijwerken' && c[1] === 'p1')), 'Nu nakijken voor dit pakket');
     await pg.fill('#pak-naam', 'Nieuwe schoenen'); await pg.dispatchEvent('#pak-naam', 'change'); await pg.waitForTimeout(50);
-    ok((await pg.textContent('#pak-h1')) === 'Nieuwe schoenen', 'naam wijzigen');
+    ok((await pg.textContent('#pak-h1')) === 'Nieuwe schoenen' && await pg.evaluate(() => !pa.bezig && !$('#pak-nu').disabled), 'naam wijzigen (blijft niet op bezig staan)');
+    await pg.fill('#pak-pc', ''); await pg.dispatchEvent('#pak-pc', 'change'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => !pa.bezig && !$('#pak-nu').disabled), 'dezelfde postcode: niet bezig');
     await pg.fill('#pak-pc', 'abc'); await pg.dispatchEvent('#pak-pc', 'change'); await pg.waitForTimeout(50);
     ok(/geen postcode/.test(await pg.textContent('#toast')), 'een verkeerde postcode wordt geweigerd');
     await pg.evaluate(() => pakMenu()); await pg.waitForTimeout(80);
@@ -82,6 +84,9 @@ const { chromium } = require('playwright');
     // Delen vanuit een andere app
     await pg.evaluate(() => { Android._pa.deel = 'Je pakket van DPD: 01234567890123'; openTool('pakketten'); }); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => !$('#pa-nieuw').hidden && $('#pa-vervoerder').value === 'dpd' && pa.bron === 'gedeeld'), 'gedeelde tekst: toevoegen staat klaar');
+    await pg.evaluate(() => { Android._pa.deel = 'x'.repeat(30000) + ' JVGL0777777777777777'; openTool('pakketten'); }); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => pa.gev.length === 1 && pa.gev[0].code === 'JVGL0777777777777777' && $('#pa-vervoerder').value === 'dhl'), 'lange gedeelde tekst: de code achteraan wordt toch gevonden');
+    await pg.evaluate(() => paNieuwDicht());
     // Signalen kent de bron
     ok(await pg.evaluate(() => typeof SN_SOORTEN.pakketten[0]() === 'string' && snSoortKan('pakketten') && snDoel({ open: 'pakketten' }) === 'Pakketten'), 'Signalen: bron Pakketten en Open in Pakketten');
     ok(await pg.evaluate(() => snDoel({ open: 'javascript:alert(1)' }) === ''), 'Signalen opent geen andere bestemmingen');

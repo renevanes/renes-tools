@@ -29,7 +29,7 @@ function paFaseTekst(f){
   }
 }
 /* Klaar = bezorgd, of door Rene zelf weggezet (archief) */
-function paKlaar(z){ const s = z.stand || {}; return !!z.archief || s.fase === 'bezorgd' || (s.fase === 'retour' && s.bezorgd > 0); }
+function paKlaar(z){ const s = z.stand || {}; return !!z.archief || s.fase === 'bezorgd' || (s.fase === 'retour' && z.volgt === false); }
 function paDag(ms){
   const k = rgDayKey(ms), v = rgToday();
   return k === v ? t('vandaag') : k === rgDayAdd(v, 1) ? t('morgen') : fmtDate(ms, 'wdm');
@@ -90,12 +90,13 @@ function paFilter(f){ pa.filter = f; paRender(); }
 function paOpen(id){ if (!paZending(id)) { toast(t('Dit pakket staat er niet meer.')); return; } pa.id = id; show('pakket'); }
 
 /* ----- toevoegen ----- */
-function paNieuw(tekst, bron){
+function paNieuw(tekst, bron, gevonden){
   if (paOud()) return;
   $('#pa-nieuw').hidden = false; $('#pa-toevoeg').hidden = true;
   $('#pa-plak').value = tekst || ''; $('#pa-naam').value = ''; $('#pa-pc').value = ''; $('#pa-vervoerder').value = '';
   pa.bron = bron || 'hand'; pa.gev = []; pa.keuze = -1;
-  paHerken();
+  if (Array.isArray(gevonden)) { pa.gev = gevonden.slice(0, 20); pa.keuze = pa.gev.length ? 0 : -1; paToon(); } // gedeeld: Java zocht al in de hele tekst
+  else paHerken();
   if (current === 'pakketten') paRender();
   if (!tekst) setTimeout(() => { try { $('#pa-plak').focus(); } catch (e) { } }, 50);
 }
@@ -105,6 +106,10 @@ function paHerken(){
   pa.gev = tekst.trim() ? (rdJson(Android.pakketHerken(tekst), []) || []) : [];
   if (pa.keuze >= pa.gev.length) pa.keuze = -1;
   if (pa.keuze < 0 && pa.gev.length) pa.keuze = 0;
+  paToon();
+}
+function paToon(){
+  const tekst = $('#pa-plak').value || '';
   const box = $('#pa-gevonden');
   box.innerHTML = '';
   if (tekst.trim() && !pa.gev.length) {
@@ -115,7 +120,7 @@ function paHerken(){
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pa-keus' + (i === pa.keuze ? ' on' : ''); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === pa.keuze ? 'true' : 'false');
       b.setAttribute('translate', 'no'); b.textContent = (PA_V[g.vervoerder] || t('Onbekende vervoerder')) + ' · ' + g.code;
-      b.addEventListener('click', () => { pa.keuze = i; paKies(); paHerken(); });
+      b.addEventListener('click', () => { pa.keuze = i; paToon(); });
       box.appendChild(b);
     });
   }
@@ -152,7 +157,7 @@ function paDeel(){
   if (paOud() || typeof Android.pakketDeelWacht !== 'function') return;
   const r = rdJson(Android.pakketDeelWacht() || 'null', null);
   if (!r || !r.tekst) return;
-  paNieuw(r.tekst, 'gedeeld');
+  paNieuw(r.tekst, 'gedeeld', r.gevonden);
 }
 
 /* ----- nakijken ----- */
@@ -242,7 +247,7 @@ function pakBewaar(veld){
   w[veld] = veld === 'naam' ? $('#pak-naam').value : veld === 'postcode' ? $('#pak-pc').value : $('#pak-vervoerder').value;
   const r = rdJson(Android.pakketWijzig(JSON.stringify(w)), {}) || {};
   if (!r.ok) { toast(r.fout || t('Dat lukte niet.')); paLaad(); pakRender(); return; }
-  if (veld !== 'naam') pa.bezig = true;
+  if (r.nakijken) pa.bezig = true; // alleen als Java opnieuw nakijkt (dan komt onPakketten)
   paLaad(); pakRender();
 }
 function pakMenu(){
@@ -271,9 +276,11 @@ function pasZet(id, on){ const b = $(id); b.classList.toggle('on', !!on); b.setA
 function pasRender(){
   const i = paInst(), d = pa.d || {};
   if (document.activeElement !== $('#pas-pc')) $('#pas-pc').value = i.postcode || '';
-  pasZet('#pas-meld', i.meldingen !== false);
-  $('#pas-meldstand').textContent = i.meldingen === false ? t('Je ziet de stand dan alleen hier.')
-    : d.signalen ? t('De meldingen komen van Signalen; daar staat ook alles terug te lezen.') : t('Signalen staat uit voor Pakketten. Zet het hier weer aan.');
+  // de bron in Signalen is de waarheid (daar kun je hem ook uitzetten); zonder bron de instelling
+  const meld = d.signalenBron ? !!d.signalen : i.meldingen !== false;
+  pasZet('#pas-meld', meld);
+  $('#pas-meldstand').textContent = !meld ? t('Je ziet de stand dan alleen hier.')
+    : d.signalenBron ? t('De meldingen komen van Signalen; daar staat ook alles terug te lezen.') : t('Zodra je een pakket volgt, zet Tools dit aan in Signalen.');
   pasZet('#pas-mail', !!i.mail);
   const m = d.mail || {}, ms = $('#pas-mailstand');
   if (pa.mail) uiWachtTekst(ms, t('Bezig met zoeken in Gmail…'));

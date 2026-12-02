@@ -12,7 +12,11 @@ public class PakketDeelActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Intent i = getIntent();
+        try { neem(getIntent()); } catch (Throwable ignored) { } // een vreemde intent van een andere app laat Tools niet stoppen
+        finish();
+    }
+
+    private void neem(Intent i) {
         CharSequence t = i == null || !Intent.ACTION_SEND.equals(i.getAction()) ? null : i.getCharSequenceExtra(Intent.EXTRA_TEXT);
         if (t != null && PlayPolicy.allows(this, "pakketten")) {
             String s = t.toString();
@@ -21,6 +25,5 @@ public class PakketDeelActivity extends Activity {
             PakketBridge.gedeeld = s.length() > 100_000 ? s.substring(0, 100_000) : s;
             startActivity(new Intent(this, MainActivity.class).putExtra("open", "pakketten").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
         }
-        finish();
     }
 }

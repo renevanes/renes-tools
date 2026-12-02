@@ -1136,7 +1136,7 @@ if (!window.Android) window.Android = (function(){
     },
     _paUit(){ const d = JSON.parse(JSON.stringify(this._paInit())), pcNodig = v => v === 'postnl' || v === 'gls';
       d.zendingen.forEach(o => { o.web = 'https://www.example.org/volg/' + o.code; o.postcodeNodig = pcNodig(o.vervoerder) && !o.postcode && !d.instellingen.postcode; o.volgt = !o.archief && !(o.stand && o.stand.fase === 'bezorgd') && !o.postcodeNodig; });
-      d.signalen = d.instellingen.meldingen; d.gmail = this._pa.gmail; return d; },
+      d.signalen = d.instellingen.meldingen; d.signalenBron = this._pa.bron !== false; d.gmail = this._pa.gmail; return d; },
     pakketten(){ this._pa.calls.push(['lees']); return JSON.stringify(this._paUit()); },
     pakketHerken(tekst){ const s = String(tekst || ''), uit = [], pc = (/\b([1-9]\d{3}) ?([A-Z]{2})\b/.exec(s) || []).slice(1).join('');
       const zet = (v, c) => { if (!uit.some(x => x.code === c)) uit.push({ vervoerder: v, code: c, postcode: pc, land: 'NL' }); };
@@ -1145,7 +1145,7 @@ if (!window.Android) window.Android = (function(){
       if (/dpd/i.test(s)) (s.match(/\b0\d{13}\b/g) || []).forEach(c => zet('dpd', c));
       if (!uit.length && s.trim().length <= 60 && /^[A-Za-z0-9]{6,40}$/.test(s.trim())) zet('', s.trim().toUpperCase());
       return JSON.stringify(uit); },
-    pakketDeelWacht(){ const t = this._pa.deel; this._pa.deel = ''; return t ? JSON.stringify({ tekst: t, gevonden: JSON.parse(this.pakketHerken(t)) }) : ''; },
+    pakketDeelWacht(){ const t = this._pa.deel; this._pa.deel = ''; return t ? JSON.stringify({ tekst: t.slice(0, 20000), gevonden: JSON.parse(this.pakketHerken(t)) }) : ''; },
     pakketToevoegen(json){ const d = this._paInit(), o = JSON.parse(json); this._pa.calls.push(['toevoegen', o]);
       if (this._pa.fout) return JSON.stringify({ ok: false, fout: this._pa.fout });
       const al = d.zendingen.find(z => z.vervoerder === o.vervoerder && z.code === o.code); if (al) return JSON.stringify({ ok: true, id: al.id, al: true });
@@ -1156,8 +1156,11 @@ if (!window.Android) window.Android = (function(){
     pakketWijzig(json){ const d = this._paInit(), o = JSON.parse(json), z = d.zendingen.find(x => x.id === o.id); this._pa.calls.push(['wijzig', o]);
       if (!z) return JSON.stringify({ ok: false, fout: 'Dit pakket staat er niet meer.' });
       if ('postcode' in o && o.postcode && !/^[1-9]\d{3} ?[A-Za-z]{2}$/.test(o.postcode.trim())) return JSON.stringify({ ok: false, fout: 'Dit is geen postcode.' });
+      const was = z.postcode + '|' + z.vervoerder;
       ['naam', 'vervoerder', 'archief'].forEach(k => { if (k in o) z[k] = o[k]; }); if ('postcode' in o) z.postcode = o.postcode.replace(/\s/g, '').toUpperCase();
-      return '{"ok":true}'; },
+      const kijk = was !== z.postcode + '|' + z.vervoerder && !z.archief;
+      if (kijk) setTimeout(() => onPakketten({ ok: true, bekeken: 1, fouten: 0, momenten: 0 }), this._pa.traag);
+      return JSON.stringify({ ok: true, nakijken: kijk }); },
     pakketWeg(id){ const d = this._paInit(); this._pa.calls.push(['weg', id]); d.zendingen = d.zendingen.filter(z => z.id !== id); return '{"ok":true}'; },
     pakketInstellen(json){ const d = this._paInit(), o = JSON.parse(json); this._pa.calls.push(['instellen', o]);
       if ('postcode' in o && o.postcode && !/^[1-9]\d{3} ?[A-Za-z]{2}$/.test(o.postcode.trim())) return JSON.stringify({ ok: false, fout: 'Dit is geen postcode.' });

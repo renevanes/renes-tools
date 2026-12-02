@@ -77,7 +77,13 @@ final class PakketCode {
     private static final Pattern CIJFERS = Pattern.compile("(?<![0-9A-Za-z])(\\d{8,14})(?![0-9A-Za-z])");
 
     /** Alle volgcodes in een tekst (links eerst, dan losse codes), zonder dubbele. Hooguit MAX. */
-    static List<Gevonden> uit(String tekst) {
+    static List<Gevonden> uit(String tekst) { return uit(tekst, true); }
+
+    /** Woorden vlak voor een getal die zeggen dat het geen volgcode is. */
+    private static final Pattern GEEN_CODE = Pattern.compile("(kvk|k\\.v\\.k|order|bestel|factuur|klant|btw|tel|telefoon|iban|referentie|ref|artikel)[^0-9]{0,15}$");
+
+    /** losseCijfers: ook codes van alleen cijfers (DPD, GLS) met de naam van de vervoerder ervoor; uit de mail alleen van een vervoerder zelf. */
+    static List<Gevonden> uit(String tekst, boolean losseCijfers) {
         Map<String, Gevonden> uit = new LinkedHashMap<>();
         if (tekst == null) return new ArrayList<>();
         String t = tekst.length() > MAX_TEKST ? tekst.substring(0, MAX_TEKST) : tekst;
@@ -94,9 +100,10 @@ final class PakketCode {
         // losse cijfers alleen met de naam van de vervoerder vlak ervoor (een ordernummer of telefoonnummer is het anders)
         String laag = t.toLowerCase(Locale.ROOT);
         m = CIJFERS.matcher(t);
-        while (m.find() && uit.size() < MAX) {
+        while (losseCijfers && m.find() && uit.size() < MAX) {
             String c = m.group(1);
             String voor = laag.substring(Math.max(0, m.start() - 150), m.start());
+            if (GEEN_CODE.matcher(laag.substring(Math.max(0, m.start() - 30), m.start())).find()) continue;
             if (c.length() == 14 && c.startsWith("0") && voor.matches("(?s).*\\bdpd\\b.*")) erbij(uit, new Gevonden("dpd", c, "", "NL"));
             else if ((c.length() == 8 || c.length() == 11 || c.length() == 12) && voor.matches("(?s).*\\bgls\\b.*")) erbij(uit, new Gevonden("gls", c, "", "NL"));
         }

@@ -216,9 +216,10 @@ final class PakketStand {
         String faseMsg = fs == null ? "" : schoon(fs.optString("message"));
         String f;
         String laag = laatsteTekst.toLowerCase(Locale.ROOT);
-        if (z.optBoolean("isDelivered") || fase >= 4) f = BEZORGD;
+        if (z.optBoolean("isDelivered")) f = BEZORGD;
         else if (laag.contains("retour")) f = RETOUR;
         else if (laag.matches(".*(afhalen|ligt klaar|postnl-punt|pakketautomaat|pakketpunt).*")) f = AFHAALPUNT;
+        else if (fase >= 4) f = BEZORGD;
         else if (laag.matches(".*(niet bezorgd|niet thuis|niemand thuis|probleem|vertraging|beschadigd).*")) f = PROBLEEM;
         else if (fase == 3) f = BEZORGER;
         else if (fase == 2) f = ONDERWEG;
@@ -244,17 +245,18 @@ final class PakketStand {
         List<JSONObject> uit = new ArrayList<>();
         String f = VOORGEMELD, tekst = "", huidig = "";
         long laatst = 0;
+        boolean vastGezet = false; // een stap met isCurrentStatus gaat voor; anders de laatst bereikte
         for (int i = 0; i < info.length(); i++) {
             JSONObject s = info.optJSONObject(i);
             if (s == null || !s.optBoolean("statusHasBeenReached")) continue;
             String label = schoon(s.optString("label"));
             long tt = dagTijd(s.optString("date"));
             if (!label.isEmpty()) uit.add(gebeurtenis(tt, label, s.optString("location"), false));
-            if (s.optBoolean("isCurrentStatus") || huidig.isEmpty()) { huidig = s.optString("status").toUpperCase(Locale.ROOT); tekst = label; laatst = tt; }
+            if (s.optBoolean("isCurrentStatus") || !vastGezet) { huidig = s.optString("status").toUpperCase(Locale.ROOT); tekst = label; laatst = tt; vastGezet = s.optBoolean("isCurrentStatus"); }
         }
         if (huidig.equals("DELIVERED")) f = BEZORGD;
         else if (huidig.contains("RETURN")) f = RETOUR;
-        else if (huidig.contains("PICKUP") || huidig.contains("PARCELSHOP") && !huidig.contains("CONSIGNOR")) f = AFHAALPUNT;
+        else if ((huidig.contains("PARCELSHOP") || huidig.contains("PICKUP_POINT") || huidig.contains("PICKUP_SHOP")) && !huidig.contains("CONSIGNOR")) f = AFHAALPUNT;
         else if (huidig.equals("OUT_FOR_DELIVERY")) f = BEZORGER;
         else if (huidig.equals("ACCEPTED") || huidig.isEmpty()) f = VOORGEMELD;
         else if (huidig.contains("PROBLEM") || huidig.contains("NOT_DELIVERED")) f = PROBLEEM;
