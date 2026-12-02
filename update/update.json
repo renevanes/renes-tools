@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.296",
-  "versionCode": 297,
-  "nativeLevel": 253,
+  "versionName": "1.297",
+  "versionCode": 298,
+  "nativeLevel": 254,
   "web": "index.html",
-  "webSha256": "017ea8a6e600ec1258cfe895b247229eb75adab15375db0e53b23e2cf3aaa062",
+  "webSha256": "df4ed61aa20a24c993aee2551f36b93e7e81cde4ca900a6c9862b19e08ea3f85",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "7b8af8576cb92510b1f45ef9904671c3ba48f81a53462a3617e9e721ab9da459",
+  "apkSha256": "8840702782c7e227bf19d9061b5f2bd16d7b3ad9104b7f17944bf1dd2a90f3b5",
   "changelog": [
+    {
+      "version": "1.297",
+      "date": "2026-12-02",
+      "changes": [
+        "Podcasts → ⋯ → Abonnementen importeren (OPML): je ziet eerst hoeveel podcasts er nieuw zijn en hoeveel je al volgt, en pas na een ja worden ze gevolgd.",
+        "Instellingen → Koppelingen toont nu ook VPN (aantal servers, verbonden) en elke nieuwsbron waarbij je inlogt, met uitgelogd in rood.",
+        "Startte een nieuwe interface twee keer niet, dan krijgt hij met Controleren op updates (met de hand) nog één kans."
+      ]
+    },
     {
       "version": "1.296",
       "date": "2026-12-01",
@@ -160,18 +169,7 @@
         "Nieuws: je blijft langer ingelogd bij AI Report: een vernieuwde inlog wordt bewaard, en Bankzaken en Betalen loggen je daar niet meer uit",
         "Nieuws: ben je toch uitgelogd bij een site met inloggen, dan zie je een balk op Nieuws en krijg je één melding; tik om opnieuw in te loggen"
       ]
-    },
-    {
-      "version": "1.277",
-      "date": "2026-11-28",
-      "changes": [
-        "Podcasts: zacht beginnen. Begin je in de avond of nacht met luisteren, dan staat het volume eerst zacht (nog net hoorbaar); tijden en hoe zacht stel je in bij Podcasts → Instellingen",
-        "Podcasts: ⏮ gaat nu meteen naar wat hiervoor speelde en elke keer een stap verder terug; ⏭ brengt je weer terug waar je was",
-        "Podcasts: terugspoelen aan het begin van een aflevering gaat door in het einde van de vorige",
-        "Podcasts: in de speler staat onder Hierna de lijst Eerder afgespeeld",
-        "Podcasts: na Afspelen zie je sneller dat het speelt, en een aflevering die je kort geleden luisterde start sneller opnieuw"
-      ]
     }
   ],
-  "webSig2": "nXb44zmC9+hnfamRybNPGJReJG5qdXJ06NAmEKRMt//MCor/wq7a/3q5kXhae8U5QT+g/G5u3DXailbAye1XT1dsYL130yeIociJnWmDGkddNEHrY1nYd9nLpZa/t1i8aylZarKmtnzl1jZTvGQ0N/pMUv5PpyhfcMQpna0nLxwxbs6pIErFGxw4DxqN5kgZ8rEWDKgl3s2EySNcanlN5EIOithJDRPIppXC/7gAXU6kXaztUvNpNtocjSnBNUcnJjuzKXEfwFNrC0VDKiacQaWyHGRKTE1NjbgpLEiPZ5oBxfvvJZZhEBOwuusRY3qcZH7FugQXCHgFwnGJBcS3jwE860ZP2k43epc+GHi6fr2lH0DuerX38cabj+FEvLJBcqtcBwlRLXX64fp8aV6ayiwA9auCAVOW7PqD1tFplZskwdn811uAgYh7mfGU36qSvLbFV1X6utj0UZrcBKkdReiB+tdRmJwyQpCE6+UquMorfxFRXSEWJqouawdVLGfw"
+  "webSig2": "O8Kcj5VVVRfhZu5/daE10C6wFo1EroqpzAift//1VODNclSK6IFOfD6XPojcBs0BfNQCVuCyR4DntlAOVwA4Vz8zuNdx0qfMFvbQwAonYy22tmsOQzCp2Iayyc+UPZM3DlWUFHraU856Divu2AYYeg0n84BhdAdROPaOqBKlVzfZwnhkh0eiUl2qKxgNfdg7LfhzUquwUtl+68cwZYuFtQgFWYbNcFHZngvPpNewbWxetaLRKVSqmEMjcNK+AtGbn+WW9NmH1yED509pYSjybD2QVnBm1p5Fx26WR6P7j++e8IJAOKpzGzsq1Cmq+4XkTHJSe6laJG0ltmZ5kaFsDA4reSroPgbpi4euZBI0D+9xY2RAJjrncQE8ZL9KV77R/Qsueyj5XHJt+Zli1dO7hIlt4ucy/yPtEFZG/9L4BaRUHZ6pklYzz03JJUiNEu0vQJ77PUoKxvg3s/6AJbwiSkAVs4qMbBlJKyCm6pf1Isgf8ZgWlnqRZoCI47F/8UL0"
 }
