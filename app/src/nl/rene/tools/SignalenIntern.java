@@ -198,6 +198,55 @@ final class SignalenIntern {
         return uit;
     }
 
+    // ---------------------------------------------------------------- Pakketten: belangrijke momenten van een zending
+
+    /**
+     * De belangrijke momenten van de afgelopen drie dagen (zie PakketStand.momenten): bezorgmoment bekend of verschoven,
+     * bezorger onderweg, afhaalpunt, bezorgd, probleem, retour. Eén bericht per moment; nieuwste eerst.
+     */
+    static List<JSONObject> pakketten(Context c, JSONArray zendingen, JSONObject bron, long nu, TimeZone tz) throws Exception {
+        List<JSONObject> uit = new ArrayList<>();
+        for (int i = 0; zendingen != null && i < zendingen.length(); i++) {
+            JSONObject z = zendingen.optJSONObject(i);
+            if (z == null) continue;
+            JSONArray m = z.optJSONArray("momenten");
+            JSONObject s = z.optJSONObject("stand");
+            String naam = z.optString("naam").trim();
+            if (naam.isEmpty()) naam = Taal.t(c, "Pakket van {vervoerder}", "vervoerder", PakketCode.naam(z.optString("vervoerder")));
+            for (int k = 0; m != null && k < m.length(); k++) {
+                JSONObject mo = m.optJSONObject(k);
+                if (mo == null || nu - mo.optLong("t") > 3 * DAG) continue;
+                String sl = mo.optString("s"), titel, tekst = s == null ? "" : s.optBoolean("vast") ? Taal.t(c, s.optString("tekst")) : s.optString("tekst");
+                if (sl.startsWith("eta:")) {
+                    JSONObject eta = s == null ? null : s.optJSONObject("eta");
+                    if (eta == null || eta.optLong("van") == 0) continue;
+                    titel = Taal.t(c, "{naam}: wordt {wanneer} bezorgd", "naam", naam, "wanneer", wanneer(c, eta.optLong("van"), eta.optLong("tot"), tz));
+                } else if (sl.equals(PakketStand.BEZORGER)) titel = Taal.t(c, "{naam}: de bezorger is onderweg", "naam", naam);
+                else if (sl.equals(PakketStand.AFHAALPUNT)) titel = Taal.t(c, "{naam}: ligt klaar bij een afhaalpunt", "naam", naam);
+                else if (sl.equals(PakketStand.BEZORGD)) titel = Taal.t(c, "{naam}: bezorgd", "naam", naam);
+                else if (sl.equals(PakketStand.RETOUR)) titel = Taal.t(c, "{naam}: gaat terug naar de afzender", "naam", naam);
+                else if (sl.startsWith(PakketStand.PROBLEEM)) titel = Taal.t(c, "{naam}: probleem met de bezorging", "naam", naam);
+                else continue;
+                uit.add(item(bron, z.optString("id") + "|" + sl, titel, tekst, nu - uit.size()).put("open", "pakketten"));
+            }
+        }
+        return uit;
+    }
+
+    /** "vandaag tussen 08:00 en 12:00", "di 3 dec rond 14:00" (in de app-zone; zonder Context, in de test, vaste notatie). */
+    static String wanneer(Context c, long van, long tot, TimeZone tz) {
+        long nu = System.currentTimeMillis();
+        java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT);
+        hm.setTimeZone(tz);
+        String dag = Regio.dayKey(tz, van).equals(Regio.dayKey(tz, nu)) ? Taal.t(c, "vandaag")
+                : Regio.dayKey(tz, van).equals(Regio.dayKey(tz, nu + DAG)) ? Taal.t(c, "morgen") : c == null ? Regio.dayKey(tz, van) : Regio.fmt(c, "EEE d MMM", van);
+        boolean heleDag = hm.format(new java.util.Date(van)).equals("00:00") && (tot == 0 || tot - van >= 23 * 3_600_000L);
+        if (heleDag) return dag;
+        String a = c == null ? hm.format(new java.util.Date(van)) : Regio.time(c, van);
+        if (tot > van) return Taal.t(c, "{dag} tussen {van} en {tot}", "dag", dag, "van", a, "tot", c == null ? hm.format(new java.util.Date(tot)) : Regio.time(c, tot));
+        return Taal.t(c, "{dag} rond {tijd}", "dag", dag, "tijd", a);
+    }
+
     // ---------------------------------------------------------------- de gegevens erbij halen (Android)
 
     /** Wat deze bron nu te melden heeft (nog niet gefilterd op wat al gezien is). */
@@ -236,6 +285,11 @@ final class SignalenIntern {
                 if (!PlayPolicy.allows(c, "veilig")) return new ArrayList<>();
                 try { return beveiliging(c, BeveiligingScan.scan(c, false).optJSONArray("bevindingen"), bron, nu); }
                 catch (IllegalStateException bezig) { throw new Signalen.Fout(Taal.T("De Beveiligingscheck is al bezig.")); }
+            case "pakketten": {
+                JSONObject d = Pakketten.lees(c);
+                if (d == null) throw new Signalen.Fout(Taal.T("De gegevens van Pakketten zijn niet leesbaar."));
+                return pakketten(c, d.optJSONArray("zendingen"), bron, nu, tz);
+            }
             default:
                 return new ArrayList<>();
         }

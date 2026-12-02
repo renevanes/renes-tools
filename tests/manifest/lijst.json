@@ -289,6 +289,15 @@
       "permissie": "android.permission.BIND_QUICK_SETTINGS_TILE",
       "reden": "Tegel in Snelle instellingen voor de VPN; alleen het systeem kan hem binden"
     },
+    ".PakketDeelActivity": {
+      "soort": "activity",
+      "filters": [
+        "acties=android.intent.action.SEND | cat=android.intent.category.DEFAULT | data=[mimeType=text/plain]"
+      ],
+      "meta": [],
+      "permissie": null,
+      "reden": "Delen → Pakket volgen: gedeelde tekst naar Pakketten (alleen tekst; Tools haalt er volgcodes uit en vraagt eerst welke Rene wil volgen)"
+    },
     ".PdfShareActivity": {
       "soort": "activity",
       "filters": [
@@ -397,6 +406,7 @@
         ".FacturenJob",
         ".ToilettenJob",
         ".SignalenJob",
+        ".PakkettenJob",
         ".WaBackupJob",
         ".Care",
         ".AllBackupJob",

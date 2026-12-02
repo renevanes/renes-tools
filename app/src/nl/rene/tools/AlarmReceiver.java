@@ -74,6 +74,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             AutoActions.armCharge(c);
             Vpn.armAuto(c);
             try { SignalenJob.schedule(c); } catch (Throwable ignored) { } // ook na een herstart of het terugzetten van een backup
+            try { PakkettenJob.schedule(c); } catch (Throwable ignored) { }
             MockLoc.cleanupIfStale(c); // na een update of herstart geen gekozen plek laten hangen
         }
         RadioWidget.refresh(c);
@@ -96,6 +97,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             FacturenJob.schedule(c);
             ToilettenJob.schedule(c);
             SignalenJob.schedule(c);
+            PakkettenJob.schedule(c);
         }
         ThemaNacht.pas(c); // een andere app-zone: de wissels van het thema en het scherm 's avonds opnieuw plannen
         Helderheid.pas(c);

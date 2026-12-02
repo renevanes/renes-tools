@@ -56,7 +56,7 @@ final class Signalen {
     static boolean hm(String s) { return s != null && s.matches("([01]\\d|2[0-3]):[0-5]\\d"); }
 
     /** Soorten bronnen: een webpagina, of iets uit Tools zelf. Van elke soort uit Tools is er hooguit één. */
-    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github", "beveiliging"};
+    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github", "beveiliging", "pakketten"};
     static final int[] VOORAF = {1, 3, 12, 24, 48}, DAGEN = {3, 7, 14, 30};
 
     static String soort(String s) {
@@ -78,6 +78,7 @@ final class Signalen {
             case "facturen": return "facturen";
             case "notities": return "notes";
             case "beveiliging": return "veilig";
+            case "pakketten": return "pakketten";
             default: return "";
         }
     }
@@ -91,6 +92,7 @@ final class Signalen {
             case "taken": return Taal.T("Taken van Tools");
             case "github": return Taal.T("Publiceren en tests");
             case "beveiliging": return Taal.T("Beveiligingscheck");
+            case "pakketten": return Taal.T("Pakketten");
             default: return "";
         }
     }
@@ -128,7 +130,7 @@ final class Signalen {
         if (!alleen.isEmpty() && (!NieuwsFeed.httpsOpenbaar(alleen) || !host(alleen).equals(host(url))))
             throw new Fout(Taal.T("\"Alleen links die beginnen met\" moet een https-adres op dezelfde site zijn."));
         b.put("alleen", alleen);
-        int standaard = "agenda".equals(soort) || "github".equals(soort) ? 1 : "nieuws".equals(soort) ? 3 : "notities".equals(soort) ? 24 : 6;
+        int standaard = "agenda".equals(soort) || "github".equals(soort) || "pakketten".equals(soort) ? 1 : "nieuws".equals(soort) ? 3 : "notities".equals(soort) ? 24 : 6;
         // Agenda kijkt altijd elk uur: anders valt een afspraak tussen twee rondes door
         b.put("elke", "agenda".equals(soort) ? 1 : uit(ELKE, in.optInt("elke", standaard), standaard));
         b.put("wifi", !lokaal(soort) && in.optBoolean("wifi", true));

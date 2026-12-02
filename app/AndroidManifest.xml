@@ -212,6 +212,28 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service
+            android:name=".PakkettenJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Delen → Pakket volgen: gedeelde tekst (een mail of link van een vervoerder) naar Pakketten -->
+        <activity
+            android:name=".PakketDeelActivity"
+            android:configChanges="uiMode"
+            android:label="Pakket volgen"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter android:label="Pakket volgen">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".BankLinkActivity"
             android:exported="false"

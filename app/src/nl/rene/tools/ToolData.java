@@ -112,6 +112,7 @@ final class ToolData {
         if (r.startsWith("beveiliging/")) return false; // namen van je apps (ook in wat je als in orde markeerde): alleen in de versleutelde backup
         // Betalingen (namen, rekeningnummers, bedragen): alleen in de versleutelde "Alle appgegevens", niet leesbaar.
         if (r.startsWith("betalen/")) return false;
+        if (r.startsWith("pakketten/")) return false; // postcode, onderwerpen van mails en volgcodes: alleen in de versleutelde backup
         if (r.startsWith("facturen/pdf/") || r.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) return false; // de PDF's staan al in Facturen/
         String low = r.toLowerCase(java.util.Locale.ROOT);
         if (low.matches(".*(geheim|secret|token|wachtwoord|password).*")) return false;

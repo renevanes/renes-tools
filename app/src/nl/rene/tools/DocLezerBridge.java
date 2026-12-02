@@ -20,7 +20,7 @@ import java.util.Deque;
  * uit "Openen met" zet DocOpenActivity klaar (zet). Audio en video gaan naar MediaKijkActivity, PDF's en foto's naar de
  * eigen viewer, e-boeken naar de e-reader. Bewaren in de documentenkluis en omzetten naar PDF alleen op Renes tik.
  */
-public class DocLezerBridge extends FeatureBridge {
+public class DocLezerBridge extends PakketBridge {
     static final int REQ_DOC = 85;
     static final int MAX_STAPEL = 5;
     /** Zoveel bytes houdt de stapel samen hooguit vast (ruwe bestanden); daarboven gaat het onderste eraf. */
