@@ -9,6 +9,8 @@ function paOud(){ return typeof Android.pakketten !== 'function'; }
 function paLaad(){ pa.d = paOud() ? {} : (rdJson(Android.pakketten(), {}) || {}); return pa.d; }
 function paZendingen(){ return (pa.d && pa.d.zendingen) || []; }
 function paInst(){ return (pa.d && pa.d.instellingen) || {}; }
+/* De postcode uit de instellingen: zelf ingevuld, anders die uit Stamgegevens (zoals Pakketten.eigenPostcode) */
+function paPc(){ const i = paInst(); return i.postcode || (i.stamgegevens !== false && i.stamPostcode) || ''; }
 function paZending(id){ return paZendingen().find(z => z.id === id); }
 function paEnter(name){
   paLaad();
@@ -137,7 +139,7 @@ function paKies(){
 function paNieuwPc(){
   const v = $('#pa-vervoerder').value, nodig = v === 'postnl' || v === 'gls';
   $('#pa-pc-r').hidden = !nodig;
-  $('#pa-pc-hint').textContent = paInst().postcode ? t('Leeg: de postcode uit de instellingen.') : t('Zonder postcode geeft deze vervoerder niets.');
+  $('#pa-pc-hint').textContent = paPc() ? t('Leeg: de postcode uit de instellingen.') : t('Zonder postcode geeft deze vervoerder niets.');
 }
 function paVolg(){
   const g = pa.gev[pa.keuze], tekst = ($('#pa-plak').value || '').trim();
@@ -232,8 +234,8 @@ function pakRender(){
   $('#pak-naam').placeholder = paNaam(z);
   $('#pak-vervoerder').value = z.vervoerder;
   if (document.activeElement !== $('#pak-pc')) $('#pak-pc').value = z.postcode || '';
-  $('#pak-pc').placeholder = paInst().postcode || '1234 AB';
-  $('#pak-pc-hint').textContent = (z.vervoerder === 'postnl' || z.vervoerder === 'gls') ? (paInst().postcode ? t('Leeg: de postcode uit de instellingen.') : t('Zonder postcode geeft deze vervoerder niets.'))
+  $('#pak-pc').placeholder = (paInst().postcode || '1234 AB');
+  $('#pak-pc-hint').textContent = (z.vervoerder === 'postnl' || z.vervoerder === 'gls') ? (paPc() ? t('Leeg: de postcode uit de instellingen.') : t('Zonder postcode geeft deze vervoerder niets.'))
     : t('Niet nodig bij deze vervoerder.');
   const bron = $('#pak-bron'), m = z.mail;
   bron.hidden = !(m && (m.onderwerp || m.van));
@@ -276,6 +278,14 @@ function pasZet(id, on){ const b = $(id); b.classList.toggle('on', !!on); b.setA
 function pasRender(){
   const i = paInst(), d = pa.d || {};
   if (document.activeElement !== $('#pas-pc')) $('#pas-pc').value = i.postcode || '';
+  // uit Stamgegevens: de postcode zelf niet tonen zolang Stamgegevens op slot staat (Extra ontgrendelen)
+  const stam = i.stamgegevens !== false, dicht = typeof tsVerborgen === 'function' && tsVerborgen('masterdata');
+  pasZet('#pas-stam', stam);
+  $('#pas-stamstand').textContent = !stam ? '' : !i.stamPostcode ? t('Nog niet overgenomen. Open Stamgegevens één keer; je app-profiel moet naar jezelf wijzen en een adres hebben.')
+    : i.postcode ? t('Stamgegevens heeft ook een postcode; die hierboven gaat voor.')
+    : dicht ? t('Overgenomen uit Stamgegevens.') : t('Overgenomen uit Stamgegevens: {pc}', { pc: i.stamPostcode });
+  $('#pas-stamopen').hidden = !stam || !!i.stamPostcode;
+  $('#pas-pc').placeholder = stam && i.stamPostcode && !dicht ? i.stamPostcode : '1234 AB';
   // de bron in Signalen is de waarheid (daar kun je hem ook uitzetten); zonder bron de instelling
   const meld = d.signalenBron ? !!d.signalen : i.meldingen !== false;
   pasZet('#pas-meld', meld);
@@ -296,6 +306,7 @@ function pasBewaar(veld){
   const w = {};
   if (veld === 'postcode') w.postcode = $('#pas-pc').value;
   else if (veld === 'meldingen') w.meldingen = $('#pas-meld').classList.contains('on');
+  else if (veld === 'stamgegevens') w.stamgegevens = $('#pas-stam').classList.contains('on');
   else if (veld === 'mail') {
     w.mail = $('#pas-mail').classList.contains('on');
     if (w.mail && !(pa.d && pa.d.gmail)) toast(t('Koppel eerst Google (Facturen → Koppelingen) en geef toegang tot Gmail'));
@@ -303,6 +314,17 @@ function pasBewaar(veld){
   const r = rdJson(Android.pakketInstellen(JSON.stringify(w)), {}) || {};
   if (!r.ok) toast(r.fout || t('Dat lukte niet.'));
   paLaad(); pasRender();
+}
+/* Stamgegevens openen: daarbij neemt Java je postcode over (MasterStore.refreshContext). Eerst bewaren, zodat Pakketten
+   in gebruik is (zonder bestand neemt Tools niets over). Een losse app kan er niet heen. */
+function pasStam(){
+  const r = rdJson(Android.pakketInstellen(JSON.stringify({ stamgegevens: true })), {}) || {};
+  if (!r.ok) { toast(r.fout || t('Dat lukte niet.')); return; }
+  pasStamOpen();
+}
+function pasStamOpen(){
+  if (typeof soloOk === 'function' && !soloOk('masterdata')) { toast(t('Open Stamgegevens één keer; daarna staat je postcode hier.')); return; }
+  show('masterdata');
 }
 /* Gmail koppelen gebeurt bij Facturen (dezelfde Google-koppeling); een losse app kan daar niet heen */
 function pasKoppel(){

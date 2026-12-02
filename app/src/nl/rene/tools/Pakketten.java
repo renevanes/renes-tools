@@ -58,6 +58,9 @@ final class Pakketten {
     static JSONObject standaard(JSONObject in) throws Exception {
         JSONObject i = new JSONObject();
         i.put("postcode", PakketCode.postcode(in.optString("postcode")));
+        // de postcode van jezelf uit Stamgegevens (app-profiel); bijgewerkt als Stamgegevens opent of bewaart
+        i.put("stamgegevens", in.optBoolean("stamgegevens", true));
+        i.put("stamPostcode", i.optBoolean("stamgegevens") ? PakketCode.postcode(in.optString("stamPostcode")) : "");
         i.put("meldingen", in.optBoolean("meldingen", true));
         i.put("mail", in.optBoolean("mail", false));
         int b = in.optInt("bewaarDagen", 14);
@@ -218,12 +221,12 @@ final class Pakketten {
                 if (!in.optString("postcode").trim().isEmpty() && pc.isEmpty()) throw new Fout(Taal.T("Dit is geen postcode."));
                 n.put("postcode", pc);
             }
-            for (String k : new String[]{"meldingen", "mail"}) if (in.has(k)) n.put(k, in.optBoolean(k));
+            for (String k : new String[]{"meldingen", "mail", "stamgegevens"}) if (in.has(k)) n.put(k, in.optBoolean(k));
             if (in.has("bewaarDagen")) n.put("bewaarDagen", in.optInt("bewaarDagen"));
             n = standaard(n);
             d.put("instellingen", n);
             // een andere postcode: wat zonder eigen postcode niet lukte, opnieuw proberen
-            if (!n.optString("postcode").equals(oud.optString("postcode"))) {
+            if (!eigenPostcode(n).equals(eigenPostcode(oud))) {
                 JSONArray z = d.optJSONArray("zendingen");
                 for (int i = 0; i < z.length(); i++) if (z.optJSONObject(i).optString("postcode").isEmpty()) z.optJSONObject(i).put("gecontroleerd", 0).put("fouten", 0);
             }
@@ -237,7 +240,37 @@ final class Pakketten {
     /** De postcode die mee mag: die van het pakket zelf; die uit de instellingen alleen bij een vervoerder die hem nodig heeft (PostNL, GLS). */
     static String postcodeVan(JSONObject z, JSONObject inst) {
         String pc = z.optString("postcode");
-        return pc.isEmpty() && PakketCode.postcodeNodig(z.optString("vervoerder")) ? inst.optString("postcode") : pc;
+        return pc.isEmpty() && PakketCode.postcodeNodig(z.optString("vervoerder")) ? eigenPostcode(inst) : pc;
+    }
+
+    /** De postcode uit de instellingen: zelf ingevuld gaat voor, anders die uit Stamgegevens (als dat aan staat). */
+    static String eigenPostcode(JSONObject inst) {
+        String pc = inst.optString("postcode");
+        return !pc.isEmpty() ? pc : inst.optBoolean("stamgegevens", true) ? inst.optString("stamPostcode") : "";
+    }
+
+    /**
+     * Stamgegevens opende of bewaarde: de postcode van jezelf (app-profiel → persoon) overnemen, als dat aan staat. Alleen
+     * de postcode; leeg = niet (meer) bekend. Wat zonder postcode niet lukte, probeert Tools daarna opnieuw.
+     */
+    static void uitStamgegevens(Context c, String postcode) throws Exception {
+        String pc = PakketCode.postcode(postcode);
+        // alleen als Pakketten al in gebruik is: anders komt je postcode niet in een bestand van een tool die je niet gebruikt
+        if (!new File(new File(c.getFilesDir(), DIR), "pakketten.json").exists()) return;
+        synchronized (Pakketten.class) {
+            JSONObject d = lees(c);
+            if (d == null) return;
+            JSONObject inst = d.optJSONObject("instellingen");
+            if (!inst.optBoolean("stamgegevens", true) || pc.equals(inst.optString("stamPostcode"))) return;
+            String voor = eigenPostcode(inst);
+            inst.put("stamPostcode", pc);
+            if (!eigenPostcode(inst).equals(voor)) {
+                JSONArray z = d.optJSONArray("zendingen");
+                for (int i = 0; i < z.length(); i++) if (z.optJSONObject(i).optString("postcode").isEmpty()) z.optJSONObject(i).put("gecontroleerd", 0).put("fouten", 0);
+            }
+            bewaar(c, d);
+        }
+        App.log(c, "PAKKET", pc.isEmpty() ? "postcode uit stamgegevens: geen" : "postcode uit stamgegevens bijgewerkt");
     }
 
     /** Wanneer deze zending weer aan de beurt is (Long.MAX_VALUE = niet meer vanzelf). */

@@ -1126,7 +1126,7 @@ if (!window.Android) window.Android = (function(){
       if (this._pa.d) return this._pa.d;
       const nu = Date.now(), uur = 3600000, dag = 86400000;
       const z = (id, v, code, naam, stand, x) => Object.assign({ id, vervoerder: v, code, postcode: '', land: 'NL', naam, bron: 'hand', toegevoegd: nu - 2 * dag, gecontroleerd: nu - uur / 2, fout: '', fouten: 0, archief: false, stand }, x || {});
-      this._pa.d = { versie: 1, instellingen: { postcode: '', meldingen: true, mail: false, bewaarDagen: 14 }, mail: { laatst: 0, fout: '', fouten: 0 }, zendingen: [
+      this._pa.d = { versie: 1, instellingen: { postcode: '', stamgegevens: true, stamPostcode: '', meldingen: true, mail: false, bewaarDagen: 14 }, mail: { laatst: 0, fout: '', fouten: 0 }, zendingen: [
         z('p1', 'dhl', 'JVGL09999999990000000001', 'Schoenen', { fase: 'bezorger', tekst: 'De bezorger is onderweg', vast: false, bezorgd: 0, eta: { van: nu + uur, tot: nu + 3 * uur },
           gebeurtenissen: [{ t: nu - uur, tekst: 'De bezorger is onderweg', plek: 'Rotterdam', vast: false }, { t: nu - dag, tekst: 'Wordt gesorteerd', plek: 'Waalwijk', vast: true }, { t: nu - 2 * dag, tekst: '<img src=x onerror=alert(1)>', plek: '', vast: false }] }),
         z('p2', 'postnl', '3SABCD0000000001', '', null, { postcode: '' }),
@@ -1135,7 +1135,7 @@ if (!window.Android) window.Android = (function(){
       return this._pa.d;
     },
     _paUit(){ const d = JSON.parse(JSON.stringify(this._paInit())), pcNodig = v => v === 'postnl' || v === 'gls';
-      d.zendingen.forEach(o => { o.web = 'https://www.example.org/volg/' + o.code; o.postcodeNodig = pcNodig(o.vervoerder) && !o.postcode && !d.instellingen.postcode; o.volgt = !o.archief && !(o.stand && o.stand.fase === 'bezorgd') && !o.postcodeNodig; });
+      d.zendingen.forEach(o => { o.web = 'https://www.example.org/volg/' + o.code; o.postcodeNodig = pcNodig(o.vervoerder) && !o.postcode && !d.instellingen.postcode && !(d.instellingen.stamgegevens && d.instellingen.stamPostcode); o.volgt = !o.archief && !(o.stand && o.stand.fase === 'bezorgd') && !o.postcodeNodig; });
       d.signalen = d.instellingen.meldingen; d.signalenBron = this._pa.bron !== false; d.gmail = this._pa.gmail; return d; },
     pakketten(){ this._pa.calls.push(['lees']); return JSON.stringify(this._paUit()); },
     pakketHerken(tekst){ const s = String(tekst || ''), uit = [], pc = (/\b([1-9]\d{3}) ?([A-Z]{2})\b/.exec(s) || []).slice(1).join('');
@@ -1164,7 +1164,8 @@ if (!window.Android) window.Android = (function(){
     pakketWeg(id){ const d = this._paInit(); this._pa.calls.push(['weg', id]); d.zendingen = d.zendingen.filter(z => z.id !== id); return '{"ok":true}'; },
     pakketInstellen(json){ const d = this._paInit(), o = JSON.parse(json); this._pa.calls.push(['instellen', o]);
       if ('postcode' in o && o.postcode && !/^[1-9]\d{3} ?[A-Za-z]{2}$/.test(o.postcode.trim())) return JSON.stringify({ ok: false, fout: 'Dit is geen postcode.' });
-      Object.keys(o).forEach(k => { d.instellingen[k] = k === 'postcode' ? o.postcode.replace(/\s/g, '').toUpperCase() : o[k]; });
+      Object.keys(o).forEach(k => { if (k !== 'stamPostcode') d.instellingen[k] = k === 'postcode' ? o.postcode.replace(/\s/g, '').toUpperCase() : o[k]; });
+      if (d.instellingen.stamgegevens === false) d.instellingen.stamPostcode = '';
       return JSON.stringify({ ok: true, instellingen: d.instellingen }); },
     pakketMail(){ this._pa.calls.push(['mail']); setTimeout(() => { this._paInit().mail.laatst = Date.now(); onPakketMail({ ok: true, nieuw: 1, bekeken: 3 }); }, this._pa.traag); },
     pakketKopieer(id){ const z = this._paInit().zendingen.find(x => x.id === id); if (!z) return false; this._copied = z.code; return true; },

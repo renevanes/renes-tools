@@ -76,6 +76,18 @@ const { chromium } = require('playwright');
     await pg.click('#pas-mail'); await pg.waitForTimeout(30);
     await pg.selectOption('#pas-bewaar', '30'); await pg.waitForTimeout(30);
     ok(await pg.evaluate(() => { const i = Android._paInit().instellingen; return i.postcode === '3011AB' && i.mail === true && i.bewaarDagen === 30; }), 'postcode, Gmail en bewaren worden bewaard');
+    // Postcode uit Stamgegevens
+    await pg.evaluate(() => { const i = Android._paInit().instellingen; i.postcode = ''; i.stamPostcode = ''; paLaad(); pasRender(); });
+    ok(await pg.evaluate(() => $('#pas-stam').getAttribute('aria-checked') === 'true' && /Nog niet overgenomen/.test($('#pas-stamstand').textContent) && !$('#pas-stamopen').hidden), 'postcode uit Stamgegevens: standaard aan, nog niet overgenomen, knop Stamgegevens openen');
+    await pg.evaluate(() => { window._tsV = window.tsVerborgen; window.tsVerborgen = () => false; Android._paInit().instellingen.stamPostcode = '3011AB'; paLaad(); pasRender(); });
+    ok(await pg.evaluate(() => /Overgenomen uit Stamgegevens: 3011AB/.test($('#pas-stamstand').textContent) && $('#pas-stamopen').hidden && $('#pas-pc').placeholder === '3011AB'), 'overgenomen: de postcode staat erbij');
+    ok(await pg.evaluate(() => paPc() === '3011AB' && Android._paUit().zendingen.every(z => !z.postcodeNodig)), 'PostNL gebruikt de postcode uit Stamgegevens');
+    await pg.evaluate(() => { window.tsVerborgen = tool => tool === 'masterdata'; pasRender(); });
+    ok(await pg.evaluate(() => $('#pas-stamstand').textContent === 'Overgenomen uit Stamgegevens.' && $('#pas-pc').placeholder === '1234 AB'), 'Stamgegevens op slot: de postcode zelf niet tonen');
+    await pg.evaluate(() => { window.tsVerborgen = window._tsV; });
+    await pg.click('#pas-stam'); await pg.waitForTimeout(30);
+    ok(await pg.evaluate(() => { const i = Android._paInit().instellingen; return i.stamgegevens === false && i.stamPostcode === '' && paPc() === '' && $('#pas-stamstand').textContent === ''; }), 'uit: niets meer uit Stamgegevens');
+    await pg.click('#pas-stam'); await pg.waitForTimeout(30);
     await pg.click('#pas-mailnu'); await pg.waitForTimeout(120);
     ok(await pg.evaluate(() => Android._pa.calls.some(c => c[0] === 'mail')) && /nieuw pakket/.test(await pg.textContent('#toast')), 'nu zoeken in Gmail');
     await pg.evaluate(() => { Android._pa.gmail = false; paLaad(); pasRender(); });

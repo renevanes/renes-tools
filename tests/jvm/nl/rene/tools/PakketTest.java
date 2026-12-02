@@ -179,6 +179,21 @@ public class PakketTest {
                 + "\"observations\":[{\"observationDate\":\"2026-12-03T10:00:00\",\"description\":\"Je pakket ligt klaar bij het PostNL-punt\"}]}}}";
         check("afhaalpunt".equals(PakketStand.lees("postnl", postnlPunt, "3SABCD1234567").optString("fase")), "PostNL: klaar bij een PostNL-punt is geen bezorging");
 
+        // ---------- postcode uit Stamgegevens ----------
+        JSONObject st = Pakketten.standaard(new JSONObject().put("stamPostcode", "3011 ab"));
+        check(st.optBoolean("stamgegevens") && "3011AB".equals(st.optString("stamPostcode")) && "3011AB".equals(Pakketten.eigenPostcode(st)), "postcode uit Stamgegevens: standaard aan");
+        check("3011AB".equals(Pakketten.postcodeVan(new JSONObject().put("vervoerder", "postnl"), st)) && Pakketten.postcodeVan(new JSONObject().put("vervoerder", "dhl"), st).isEmpty(), "die postcode alleen naar PostNL en GLS");
+        st.put("postcode", "1234AB");
+        check("1234AB".equals(Pakketten.eigenPostcode(st)), "zelf ingevuld gaat voor Stamgegevens");
+        JSONObject uit = Pakketten.standaard(new JSONObject().put("stamgegevens", false).put("stamPostcode", "3011AB"));
+        check(uit.optString("stamPostcode").isEmpty() && Pakketten.eigenPostcode(uit).isEmpty(), "uit: niets uit Stamgegevens");
+        JSONArray recs = new JSONArray()
+                .put(new JSONObject().put("id", "p1").put("type", "persoon").put("label", "Ik").put("fields", new JSONObject().put("postcode", "3011 AB")))
+                .put(new JSONObject().put("id", "p2").put("type", "persoon").put("label", "Ander").put("fields", new JSONObject().put("postcode", "9999 ZZ")))
+                .put(new JSONObject().put("id", "x1").put("type", "profiel").put("label", "Profiel").put("fields", new JSONObject().put("persoon", "p1")));
+        check("3011 AB".equals(MasterIdentity.eigenPostcode(recs)), "Stamgegevens: de postcode van jezelf (app-profiel)");
+        check(MasterIdentity.eigenPostcode(new JSONArray().put(recs.get(1))).isEmpty(), "Stamgegevens zonder app-profiel: geen postcode");
+
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("alles goed");
     }

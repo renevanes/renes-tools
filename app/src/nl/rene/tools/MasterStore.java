@@ -165,9 +165,14 @@ final class MasterStore {
     static JSONArray records(SQLiteDatabase db,SecretKey key)throws Exception{JSONArray out=new JSONArray();try(Cursor c=db.rawQuery("SELECT id FROM records ORDER BY id",null)){while(c.moveToNext()){JSONObject r=record(db,key,c.getString(0));r.remove("images");out.put(r);}}return out;}
     static void person(SQLiteDatabase db,SecretKey key,String id)throws Exception{if(!id.isEmpty()&&!"persoon".equals(record(db,key,id).getString("type")))throw new MasterError(Taal.T("Kies een gekoppelde persoon"));}
     static JSONObject refreshContext(Context c,SecretKey key,MasterSession session,String token)throws Exception{
-        JSONObject[] app={new JSONObject()};transaction(c,key,session,token,(db,k,h)->{
-            app[0]=MasterIdentity.app(records(db,k));append(db,k,h,"app_context","masterdata","",null,null);return new JSONObject();
-        },()->MasterAppContext.publish(c,app[0]));return app[0];
+        JSONObject[] app={new JSONObject()};String[] postcode={null};transaction(c,key,session,token,(db,k,h)->{
+            JSONArray all=records(db,k);app[0]=MasterIdentity.app(all);
+            try{postcode[0]=MasterIdentity.eigenPostcode(all);}catch(Throwable ignored){ } // een fout hier mag Stamgegevens niet raken
+            append(db,k,h,"app_context","masterdata","",null,null);return new JSONObject();
+        },()->MasterAppContext.publish(c,app[0]));
+        // Pakketten: je eigen postcode voor PostNL en GLS (alleen als dat daar aan staat; nooit in de Play-versie)
+        if(postcode[0]!=null&&PlayPolicy.allows(c,"pakketten"))try{Pakketten.uitStamgegevens(c,postcode[0]);}catch(Throwable later){App.log(c,"PAKKET","postcode uit stamgegevens lukt niet: "+later.getClass().getSimpleName());}
+        return app[0];
     }
 
     /**

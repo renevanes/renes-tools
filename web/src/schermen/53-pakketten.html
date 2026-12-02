@@ -86,7 +86,10 @@
     <div class="card">
       <label class="f" for="pas-pc">Je postcode</label>
       <input class="aein" id="pas-pc" maxlength="10" autocomplete="postal-code" placeholder="1234 AB" onchange="pasBewaar('postcode')">
-      <p class="hint" style="margin-bottom:0">PostNL en GLS geven alleen iets met de postcode van het bezorgadres. Die blijft op de telefoon en gaat alleen mee naar die vervoerder.</p>
+      <p class="hint">PostNL en GLS geven alleen iets met de postcode van het bezorgadres. Die blijft op de telefoon en gaat alleen mee naar die vervoerder.</p>
+      <div class="sw"><span>Postcode uit Stamgegevens<small>Je eigen postcode (de persoon van je app-profiel). Tools neemt hem over als je Stamgegevens opent; een postcode hierboven gaat voor.</small></span><button class="tg" id="pas-stam" role="switch" aria-checked="true" aria-label="Postcode uit Stamgegevens" onclick="togUi(this);pasBewaar('stamgegevens')"></button></div>
+      <p class="hint" id="pas-stamstand" style="margin-bottom:0"></p>
+      <button class="big ghost" id="pas-stamopen" type="button" onclick="pasStam()" hidden>Stamgegevens openen</button>
     </div>
     <h2>Meldingen</h2>
     <div class="card">
