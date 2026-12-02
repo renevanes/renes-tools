@@ -1340,7 +1340,7 @@ public class MainActivity extends Activity {
                             if (n[0] > 0) { m.opmlRegels = regels; m.js("onOpmlVoorbeeld", v); }
                             else m.js("onOpml", niets); // niets nieuws: meteen de uitkomst
                         });
-                    } catch (Throwable e) { js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(c, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen"))))); }
+                    } catch (Throwable e) { (live != null ? live : this).js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(c, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen"))))); }
                 }), "opml").start();
                 return;
             }
@@ -3020,7 +3020,7 @@ public class MainActivity extends Activity {
                     String r;
                     try { r = OpmlWerk.voegToe(ctx, soort, regels); }
                     catch (Throwable e) { r = OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen")))); }
-                    a.js("onOpml", r);
+                    (live != null ? live : a).js("onOpml", r);
                 }), "opml").start();
             });
         }

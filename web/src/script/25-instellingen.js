@@ -305,11 +305,11 @@ function kpLijst(vol){
     erbij('smtp', 'message', t('Eigen mailserver (SMTP)'), 'facsmtp', 'facturen', () => { const m = fa().smtp || {}; return { aan: !!m.host, tekst: m.host ? t('Ingesteld') : t('Niet ingesteld'), eigen: m.host || '' }; });
   }
   if (heeft('vpnTunnels')) erbij('vpn', 'shield', 'VPN', 'vpn', 'vpn', () => { const n = rdJson(Android.vpnTunnels(), []).length, v = heeft('vpnState') ? rdJson(Android.vpnState(), {}) : {};
-    return { aan: n > 0, tekst: n ? [tn(n, 'Eén server', '{n} servers'), v.on ? t('verbonden') : ''].filter(Boolean).join(' · ') : t('Nog geen server') }; });
+    return { aan: n > 0, tekst: n ? [tn(n, 'Eén server', '{n} servers'), v.on && v.status === 'connected' ? t('verbonden') : ''].filter(Boolean).join(' · ') : t('Nog geen server') }; });
   // Nieuws: elke bron met inloggen bij de website is een eigen rij. Alleen als de lijst al geladen is of vol (dit scherm): de lijst is groot.
   if (heeft('nieuwsLijst') && !(typeof tsVerborgen === 'function' && tsVerborgen('nieuws'))) {
     let bronnen = typeof nwBronnen === 'function' ? nwBronnen() : [];
-    if (!bronnen.length && vol) bronnen = (rdJson(Android.nieuwsLijst(), {}).bronnen) || [];
+    if (!bronnen.length && vol && typeof nwLaad === 'function' && nwLaad()) bronnen = nwBronnen(); // bewaard in nw.data: de bron openen leest hem niet nog eens
     bronnen.filter(b => b && b.aan && b.inlog).forEach(b => erbij('nieuws-' + b.id, 'news', t('Nieuws: inloggen bij de website'), 'nieuwsbron', 'nieuws',
       () => ({ aan: !b.uitgelogd, let: !!b.uitgelogd, tekst: b.uitgelogd ? t('Uitgelogd: log opnieuw in') : t('Inloggen aan'), eigen: b.naam || '' }),
       () => { if (typeof nw === 'object') nw.bron = b.id; jumpTo('nieuwsbron'); }));
