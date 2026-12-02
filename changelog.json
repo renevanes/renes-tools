@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.298",
+    "date": "2026-12-02",
+    "changes": [
+      "Nieuw: Pakketten. Volg zendingen van DHL, PostNL, DPD en GLS: plak een volgcode, link of mail, of deel een mail met Pakket volgen. Tools kijkt zelf bij de vervoerder en meldt via Signalen als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of er een probleem is. Desgewenst zoekt Tools ook zelf in Gmail naar volgcodes."
+    ]
+  },
+  {
     "version": "1.297",
     "date": "2026-12-02",
     "changes": [

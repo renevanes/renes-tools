@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.297",
-  "versionCode": 298,
-  "nativeLevel": 254,
+  "versionName": "1.298",
+  "versionCode": 299,
+  "nativeLevel": 255,
   "web": "index.html",
-  "webSha256": "df4ed61aa20a24c993aee2551f36b93e7e81cde4ca900a6c9862b19e08ea3f85",
+  "webSha256": "18a85e7b079ee31a56d99d4cce29e4b8a28577e07472c6453d0848ccdd3e4146",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "8840702782c7e227bf19d9061b5f2bd16d7b3ad9104b7f17944bf1dd2a90f3b5",
+  "apkSha256": "bf5a6a579497098dc186eaf063d4759ae9f32b820af78d2dfd46f12a0f8c07e3",
   "changelog": [
+    {
+      "version": "1.298",
+      "date": "2026-12-02",
+      "changes": [
+        "Nieuw: Pakketten. Volg zendingen van DHL, PostNL, DPD en GLS: plak een volgcode, link of mail, of deel een mail met Pakket volgen. Tools kijkt zelf bij de vervoerder en meldt via Signalen als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of er een probleem is. Desgewenst zoekt Tools ook zelf in Gmail naar volgcodes."
+      ]
+    },
     {
       "version": "1.297",
       "date": "2026-12-02",
@@ -161,15 +168,7 @@
       "changes": [
         "Nieuws: onderaan de lijst staat Oudere berichten laden; Tools bewaart nu ook wat uit een feed verdwijnt, en bij AI Report haalt hij oudere artikelen van de site zelf"
       ]
-    },
-    {
-      "version": "1.278",
-      "date": "2026-11-28",
-      "changes": [
-        "Nieuws: je blijft langer ingelogd bij AI Report: een vernieuwde inlog wordt bewaard, en Bankzaken en Betalen loggen je daar niet meer uit",
-        "Nieuws: ben je toch uitgelogd bij een site met inloggen, dan zie je een balk op Nieuws en krijg je één melding; tik om opnieuw in te loggen"
-      ]
     }
   ],
-  "webSig2": "O8Kcj5VVVRfhZu5/daE10C6wFo1EroqpzAift//1VODNclSK6IFOfD6XPojcBs0BfNQCVuCyR4DntlAOVwA4Vz8zuNdx0qfMFvbQwAonYy22tmsOQzCp2Iayyc+UPZM3DlWUFHraU856Divu2AYYeg0n84BhdAdROPaOqBKlVzfZwnhkh0eiUl2qKxgNfdg7LfhzUquwUtl+68cwZYuFtQgFWYbNcFHZngvPpNewbWxetaLRKVSqmEMjcNK+AtGbn+WW9NmH1yED509pYSjybD2QVnBm1p5Fx26WR6P7j++e8IJAOKpzGzsq1Cmq+4XkTHJSe6laJG0ltmZ5kaFsDA4reSroPgbpi4euZBI0D+9xY2RAJjrncQE8ZL9KV77R/Qsueyj5XHJt+Zli1dO7hIlt4ucy/yPtEFZG/9L4BaRUHZ6pklYzz03JJUiNEu0vQJ77PUoKxvg3s/6AJbwiSkAVs4qMbBlJKyCm6pf1Isgf8ZgWlnqRZoCI47F/8UL0"
+  "webSig2": "hWXeyfXl0c/jNbbf3sLHIQqx1vPzWxg3sC3diGgGmIKna4j2D3MiiFdGrCKzKVY9Vmw9D0NLh2O1MViewqwhequ4/nd0ieaAnbKcPSXFXFoyDf7lcG11pbjXkOJHhmEULPUl+xVb7Q/bXD4FTSjAWIlOGmR1t8f4KGh3W9gcsn50+x/7Trmch7CymTPeRxW4LvzNF93HyWckz8dDyfi/UnsJ1CYGQe9Rc0LHwCh7bU289K6mpEofjvHnPaPfAwp5rHOBc8wMIJMP/MeyeaemKiH4FxOze4HOOvtk5nC/UdEph3LMHJQxYDkyn+uZyzdvTGM92LLFoCIQq1gsvTotzpYqqkPGnpQSSVNSwjdhYldj9W/iGERscEpba3H8sibVdBjm0wKKFSljkD6zZZ7a2dwZUCWy2xnIPaAaqYe9qkGlyV8XsRzyFT1UFdozI1berW0/hCCoREb6N8a0NViYBf67JTlEv5Mb2qKJ/1cJu+ST/LwkMnGFcLHWCupfOifh"
 }
