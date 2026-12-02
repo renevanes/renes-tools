@@ -67,6 +67,14 @@ public final class WebStartTest {
             check(new WebUpdateStore(root).current(s1112).code == 10, "ook na opnieuw starten");
             store.activate(store.stage(13, "1.13", 3, data("interface 13"), null));
             check(store.current(WebStart.lijst("13", 0)).code == 12, "zonder afkeuring blijft de vorige actieve versie de herstelkopie");
+            // Met de hand opnieuw proberen: 14 was afgekeurd, wordt opnieuw gedownload; de herstelkopie blijft de laatste goede (13), niet de oude 14
+            store.activate(store.stage(14, "1.14", 3, data("interface 14 oud"), null), WebStart.geenHerstel(geen, 14));
+            check(store.current(WebStart.lijst("14", 0)).code == 13, "voorbereiding: 14 actief, 13 de herstelkopie");
+            store.activate(store.stage(14, "1.14", 3, data("interface 14 nieuw"), null), WebStart.geenHerstel(geen, 14));
+            check(store.current().readHtml().equals("interface 14 nieuw"), "de nieuwe download is actief");
+            WebUpdateStore.Snapshot herstel = store.current(WebStart.lijst("14", 0));
+            check(herstel != null && herstel.code == 13, "start hij weer niet: terug naar 13, niet naar de meegeleverde");
+            check(WebStart.geenHerstel(null, 0).isEmpty() && WebStart.geenHerstel(WebStart.lijst("9", 0), 14).toString().equals("[9, 14]"), "geenHerstel");
         } finally { erase(tmp); }
         System.out.println("Alle " + checks + " controles van de startbewaking geslaagd");
     }

@@ -81,6 +81,17 @@ final class WebStart {
         return true;
     }
 
+    /**
+     * Bij het activeren van versie code: die code is nooit de herstelkopie. Na opnieuwProberen staat de eerder afgekeurde
+     * download met dezelfde code nog als actieve versie; die mag de laatste goede versie niet verdringen. Zuiver.
+     */
+    static java.util.Set<Integer> geenHerstel(java.util.Set<Integer> afgekeurd, int code) {
+        java.util.Set<Integer> s = new java.util.TreeSet<>();
+        if (afgekeurd != null) s.addAll(afgekeurd);
+        if (code > 0) s.add(code);
+        return s;
+    }
+
     /** De afgekeurde interfaceversies (versiecodes). Een versie blijft afgekeurd tot de app zelf nieuwer is, of tot Rene met de hand op updates controleert. */
     static java.util.Set<Integer> afgekeurd(Context c) { return lijst(prefs(c).getString("webAfgekeurd2", ""), Version.CODE); }
 

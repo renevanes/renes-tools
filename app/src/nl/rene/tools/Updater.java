@@ -275,7 +275,7 @@ final class Updater {
         WebUpdateStore versions = store(c);
         WebUpdateStore.Snapshot next = versions.stage(m.getInt("versionCode"), m.getString("versionName"),
                 m.getInt("nativeLevel"), html, st);
-        versions.activate(next, WebStart.afgekeurd(c));
+        versions.activate(next, WebStart.geenHerstel(WebStart.afgekeurd(c), next.code));
     }
 
     // ---------- de nieuwe app: downloaden, bewaren, installeren ----------
