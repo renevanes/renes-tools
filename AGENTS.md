@@ -1427,6 +1427,31 @@ geëxporteerd). Niet in de Play-versie.
   in het manifest en `tests/manifest/lijst.json`, en een voorbeeld in `DocLezerTest`. Logsoort `LEZER` alleen met het soort
   bestand, nooit namen of inhoud. Tests: `DocLezerTest`, `tests/ui/documentlezer.test.js`.
 
+## Pakketten (zendingen volgen)
+Wens van Rene (02-12-2026). Schermen `s-pakketten`, `s-pakket`, `s-pakketset` (`85-pakketten.js`, prefix `pa`/`pak`/`pas`;
+`PakketBridge`). Vervoerders: DHL, PostNL, DPD en GLS. Niet in de Play-versie.
+- **Herkennen** (`PakketCode`, zuiver, `PakketTest`): codes uit links van de vervoerders (ook verpakte doorverwijzingen in
+  base64, zoals die van DHL eCommerce) en losse codes in tekst; een losse code van alleen cijfers telt alleen met de naam van de
+  vervoerder ervoor. Toevoegen: plakken (code, link of hele mail), Delen → Pakket volgen (`PakketDeelActivity`, alleen tekst,
+  `pakketDeelWacht`) of vanzelf uit Gmail (`PakketMail`, via de Google-koppeling van Facturen, alleen lezen; standaard uit).
+- **Nakijken alleen in Java** (`Pakketten.haal`): alleen https naar de vaste adressen van de vervoerders (`PakketStand.vraagAdres`),
+  openbaar (`Nieuws.intern`), begrensd in tijd, grootte en doorverwijzingen; de volgcode en, bij PostNL en GLS, de postcode gaan
+  mee, verder niets. De antwoorden (geen officiële API's) lezen `PakketStand.dhl/postnl/dpd/gls` tot een stand met fase,
+  verwacht moment en verloop. Verandert een vervoerder zijn pagina, dan faalt alleen het nakijken (met een vaste reden in het
+  logboek, soort `PAKKET`, nooit codes of postcodes); "Bekijk bij de vervoerder" (`PakketCode.webadres`) werkt altijd.
+  Nieuwe vervoerder = `PakketCode` (herkennen, webadres), `PakketStand` (adres en lezen, met een voorbeeld met verzonnen
+  gegevens in `PakketTest`), `PA_V`, de keuzelijsten en de testbrug.
+- **Plannen** (`PakkettenJob`, job 4861): elke 20 minuten als de bezorger onderweg is of het pakket vandaag komt, anders elk uur
+  (aangemeld of bij een afhaalpunt: elke 3 uur), na fouten langer; stopt na de bezorging of na 45 dagen. Bezorgde pakketten gaan
+  na `bewaarDagen` weg (0 = altijd bewaren) en komen dan niet terug uit Gmail (`weg`).
+- **Melden via Signalen** (soort `pakketten`, `SignalenIntern.pakketten`): alleen belangrijke momenten (`PakketStand.momenten`):
+  bezorgtijd bekend of verschoven naar een andere dag of ander uur, bezorger onderweg, bij een afhaalpunt, bezorgd, retour,
+  probleem. De eerste stand van een pakket meldt niet dat hij al bezorgd is.
+- **Opslag**: `pakketten/pakketten.json` gaat mee in "Alle appgegevens", niet in de Android-backup en niet in de leesbare
+  Toolgegevens (postcode, onderwerpen van mails). Stand en verloop van de vervoerder zijn tekst van buiten (`textContent`,
+  `translate="no"`); een adres alleen via `Android.openUrl` met het adres dat Java maakte.
+- Tests: `tests/ui/pakketten.test.js`; Java: `PakketTest`.
+
 ## Nieuwe app vanzelf downloaden
 Wens van Rene (26-11-2026). Instellingen → Versie en updates (`#i-vz`, `28-versie-updates.js`: `updVzRender`/`updVz`;
 brug `updVanzelf`/`updVanzelfZet`; register `update.vanzelf`, `update.wifi`). Standaard aan en alleen via wifi; bewaard in

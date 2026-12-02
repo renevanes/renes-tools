@@ -1120,6 +1120,51 @@ if (!window.Android) window.Android = (function(){
     docLezerElders(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['elders',n&&n.soort]); setTimeout(()=>onDocLezerElders(n&&n.soort==='epub'?{ereader:'b1'}:{ok:true}),this._dlz.traag); },
     docLezerNaarKluis(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['kluis',n&&n.naam]); setTimeout(()=>onDocLezerKluis(this._dlz.kluisFout?{error:this._dlz.kluisFout}:{id:'kdl0000001'}),this._dlz.traag); },
     docLezerPdf(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['pdf',n&&n.naam]); setTimeout(()=>onDocLezerPdf({name:'Jaarverslag.pdf'}),this._dlz.traag); },
+    // ----- Pakketten -----
+    _pa:{calls:[],traag:30,deel:'',gmail:true,fout:''},
+    _paInit(){
+      if (this._pa.d) return this._pa.d;
+      const nu = Date.now(), uur = 3600000, dag = 86400000;
+      const z = (id, v, code, naam, stand, x) => Object.assign({ id, vervoerder: v, code, postcode: '', land: 'NL', naam, bron: 'hand', toegevoegd: nu - 2 * dag, gecontroleerd: nu - uur / 2, fout: '', fouten: 0, archief: false, stand }, x || {});
+      this._pa.d = { versie: 1, instellingen: { postcode: '', meldingen: true, mail: false, bewaarDagen: 14 }, mail: { laatst: 0, fout: '', fouten: 0 }, zendingen: [
+        z('p1', 'dhl', 'JVGL09999999990000000001', 'Schoenen', { fase: 'bezorger', tekst: 'De bezorger is onderweg', vast: false, bezorgd: 0, eta: { van: nu + uur, tot: nu + 3 * uur },
+          gebeurtenissen: [{ t: nu - uur, tekst: 'De bezorger is onderweg', plek: 'Rotterdam', vast: false }, { t: nu - dag, tekst: 'Wordt gesorteerd', plek: 'Waalwijk', vast: true }, { t: nu - 2 * dag, tekst: '<img src=x onerror=alert(1)>', plek: '', vast: false }] }),
+        z('p2', 'postnl', '3SABCD0000000001', '', null, { postcode: '' }),
+        z('p3', 'dpd', '09999999999999', '<b>Boek</b>', { fase: 'bezorgd', tekst: 'Bezorgd', vast: true, bezorgd: nu - dag, gebeurtenissen: [{ t: nu - dag, tekst: 'Bezorgd', plek: '', vast: true }] })
+      ] };
+      return this._pa.d;
+    },
+    _paUit(){ const d = JSON.parse(JSON.stringify(this._paInit())), pcNodig = v => v === 'postnl' || v === 'gls';
+      d.zendingen.forEach(o => { o.web = 'https://www.example.org/volg/' + o.code; o.postcodeNodig = pcNodig(o.vervoerder) && !o.postcode && !d.instellingen.postcode; o.volgt = !o.archief && !(o.stand && o.stand.fase === 'bezorgd') && !o.postcodeNodig; });
+      d.signalen = d.instellingen.meldingen; d.gmail = this._pa.gmail; return d; },
+    pakketten(){ this._pa.calls.push(['lees']); return JSON.stringify(this._paUit()); },
+    pakketHerken(tekst){ const s = String(tekst || ''), uit = [], pc = (/\b([1-9]\d{3}) ?([A-Z]{2})\b/.exec(s) || []).slice(1).join('');
+      const zet = (v, c) => { if (!uit.some(x => x.code === c)) uit.push({ vervoerder: v, code: c, postcode: pc, land: 'NL' }); };
+      (s.toUpperCase().match(/\bJVGL\d{6,}\b/g) || []).forEach(c => zet('dhl', c));
+      (s.toUpperCase().match(/\b3S[A-Z]{4}\d{6,11}\b/g) || []).forEach(c => zet('postnl', c));
+      if (/dpd/i.test(s)) (s.match(/\b0\d{13}\b/g) || []).forEach(c => zet('dpd', c));
+      if (!uit.length && s.trim().length <= 60 && /^[A-Za-z0-9]{6,40}$/.test(s.trim())) zet('', s.trim().toUpperCase());
+      return JSON.stringify(uit); },
+    pakketDeelWacht(){ const t = this._pa.deel; this._pa.deel = ''; return t ? JSON.stringify({ tekst: t, gevonden: JSON.parse(this.pakketHerken(t)) }) : ''; },
+    pakketToevoegen(json){ const d = this._paInit(), o = JSON.parse(json); this._pa.calls.push(['toevoegen', o]);
+      if (this._pa.fout) return JSON.stringify({ ok: false, fout: this._pa.fout });
+      const al = d.zendingen.find(z => z.vervoerder === o.vervoerder && z.code === o.code); if (al) return JSON.stringify({ ok: true, id: al.id, al: true });
+      const id = 'n' + d.zendingen.length; d.zendingen.push({ id, vervoerder: o.vervoerder, code: o.code, postcode: o.postcode || '', land: 'NL', naam: o.naam || '', bron: o.bron, toegevoegd: Date.now(), gecontroleerd: 0, fout: '', fouten: 0, archief: false, stand: null });
+      setTimeout(() => { const z = d.zendingen.find(x => x.id === id); if (z) { z.gecontroleerd = Date.now(); z.stand = { fase: 'voorgemeld', tekst: 'Aangemeld', vast: true, bezorgd: 0, gebeurtenissen: [] }; } onPakketten({ ok: true, bekeken: 1, fouten: 0, momenten: 0 }); }, this._pa.traag);
+      return JSON.stringify({ ok: true, id, al: false }); },
+    pakketBijwerken(id){ this._pa.calls.push(['bijwerken', id]); setTimeout(() => onPakketten({ ok: true, bekeken: 1, fouten: 0, momenten: 0 }), this._pa.traag); },
+    pakketWijzig(json){ const d = this._paInit(), o = JSON.parse(json), z = d.zendingen.find(x => x.id === o.id); this._pa.calls.push(['wijzig', o]);
+      if (!z) return JSON.stringify({ ok: false, fout: 'Dit pakket staat er niet meer.' });
+      if ('postcode' in o && o.postcode && !/^[1-9]\d{3} ?[A-Za-z]{2}$/.test(o.postcode.trim())) return JSON.stringify({ ok: false, fout: 'Dit is geen postcode.' });
+      ['naam', 'vervoerder', 'archief'].forEach(k => { if (k in o) z[k] = o[k]; }); if ('postcode' in o) z.postcode = o.postcode.replace(/\s/g, '').toUpperCase();
+      return '{"ok":true}'; },
+    pakketWeg(id){ const d = this._paInit(); this._pa.calls.push(['weg', id]); d.zendingen = d.zendingen.filter(z => z.id !== id); return '{"ok":true}'; },
+    pakketInstellen(json){ const d = this._paInit(), o = JSON.parse(json); this._pa.calls.push(['instellen', o]);
+      if ('postcode' in o && o.postcode && !/^[1-9]\d{3} ?[A-Za-z]{2}$/.test(o.postcode.trim())) return JSON.stringify({ ok: false, fout: 'Dit is geen postcode.' });
+      Object.keys(o).forEach(k => { d.instellingen[k] = k === 'postcode' ? o.postcode.replace(/\s/g, '').toUpperCase() : o[k]; });
+      return JSON.stringify({ ok: true, instellingen: d.instellingen }); },
+    pakketMail(){ this._pa.calls.push(['mail']); setTimeout(() => { this._paInit().mail.laatst = Date.now(); onPakketMail({ ok: true, nieuw: 1, bekeken: 3 }); }, this._pa.traag); },
+    pakketKopieer(id){ const z = this._paInit().zendingen.find(x => x.id === id); if (!z) return false; this._copied = z.code; return true; },
     betalenKies(){ const st = this._btInit(); st.calls.push(['kies']); setTimeout(() => onBetalenHerkend(st.fout !== undefined ? { error: st.fout } : this._btHerkend('bestand')), st.traag); },
     betalenKopieer(t){ this._copied = t; },
     betalenKlaarzetten(id){ const st = this._btInit(); st.calls.push(['klaarzetten', id]); if (st.weiger) return st.weiger; st.uitkomst = JSON.stringify({ id, stand: 'ingevuld', bank: 'Rabobank' }); return ''; },

@@ -1,0 +1,115 @@
+<!-- ============ PAKKETTEN ============ -->
+<section class="screen" id="s-pakketten">
+  <div class="hdr"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Pakketten</h1>
+    <button class="icon-btn" id="pa-nu" data-icon="refresh" onclick="paNu()" aria-label="Nu nakijken"></button>
+    <button class="icon-btn hset" id="pa-set" data-to="pakketset" aria-label="Instellingen van Pakketten"></button>
+    <button class="icon-btn" id="pa-menu" onclick="paMenu()" aria-label="Meer"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
+  </div>
+  <main>
+    <p class="note" id="pa-oud" hidden>Installeer de nieuwste versie van Tools om Pakketten te gebruiken.</p>
+    <p class="hint">Tools vraagt de stand zelf op bij de vervoerder, met alleen de volgcode (en bij PostNL en GLS je postcode). Er zit geen dienst tussen.</p>
+    <p class="note" id="pa-stand" role="status"></p>
+    <button class="big" id="pa-toevoeg" type="button" onclick="paNieuw()">Pakket toevoegen</button>
+    <div class="card" id="pa-nieuw" hidden>
+      <h2 class="pa-kop">Pakket toevoegen</h2>
+      <label class="f" for="pa-plak">Volgcode of link</label>
+      <textarea class="aein pa-plak" id="pa-plak" rows="3" maxlength="4000" autocomplete="off" spellcheck="false" placeholder="Plak de volgcode, de link of de hele mail van de vervoerder" oninput="paHerken()"></textarea>
+      <div id="pa-gevonden" role="radiogroup" aria-label="Gevonden volgcodes"></div>
+      <label class="f" for="pa-vervoerder">Vervoerder</label>
+      <select class="sel" id="pa-vervoerder" onchange="paNieuwPc()">
+        <option value="">Kies…</option>
+        <option value="dhl" translate="no">DHL</option>
+        <option value="postnl" translate="no">PostNL</option>
+        <option value="dpd" translate="no">DPD</option>
+        <option value="gls" translate="no">GLS</option>
+      </select>
+      <div id="pa-pc-r" hidden>
+        <label class="f" for="pa-pc">Postcode</label>
+        <input class="aein" id="pa-pc" maxlength="10" autocomplete="postal-code" placeholder="1234 AB">
+        <p class="hint" id="pa-pc-hint">Zonder postcode geeft deze vervoerder niets.</p>
+      </div>
+      <label class="f" for="pa-naam">Naam (mag leeg)</label>
+      <input class="aein" id="pa-naam" maxlength="80" autocomplete="off" placeholder="Bijvoorbeeld: schoenen">
+      <button class="big" id="pa-volg" type="button" onclick="paVolg()">Volgen</button>
+      <button class="big ghost" type="button" onclick="paNieuwDicht()">Annuleren</button>
+    </div>
+    <div class="chips" id="pa-filter" role="radiogroup" aria-label="Welke pakketten">
+      <button type="button" role="radio" data-f="open" data-taal="pakket" onclick="paFilter('open')">Onderweg</button>
+      <button type="button" role="radio" data-f="klaar" onclick="paFilter('klaar')">Bezorgd</button>
+    </div>
+    <div id="pa-lijst"></div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Plak een volgcode, de link uit de mail van de vervoerder of de hele mail. Je kunt ook in je mail-app op Delen tikken en Pakket volgen kiezen. Tools herkent DHL, PostNL, DPD en GLS.</p>
+      <p>Tools kijkt vanzelf of er iets veranderd is: vaker als het pakket vandaag komt, minder vaak als het nog alleen is aangemeld. Na de bezorging stopt het.</p>
+      <p>Bij de instellingen zet je meldingen aan of uit (via Signalen) en kun je Tools zelf in Gmail laten zoeken naar mails van vervoerders.</p>
+      <p>Tools gebruikt de openbare volgpagina's van de vervoerders. Verandert een vervoerder die, dan kan het nakijken even niet lukken; Bekijk bij de vervoerder werkt dan nog wel.</p>
+    </div></details>
+  </main>
+</section>
+<section class="screen" id="s-pakket">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1" id="pak-h1" translate="no">Pakket</h1>
+    <button class="icon-btn" id="pak-menu" onclick="pakMenu()" aria-label="Meer: kopiëren, verplaatsen of verwijderen"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
+  </div>
+  <main>
+    <div class="card pa-stand">
+      <b id="pak-fase"></b>
+      <p class="pa-eta" id="pak-eta" hidden></p>
+      <small id="pak-meta"></small>
+    </div>
+    <p class="note" id="pak-fout" hidden></p>
+    <button class="big" id="pak-web" type="button" onclick="pakWeb()">Bekijk bij de vervoerder</button>
+    <button class="big tonal" id="pak-nu" type="button" onclick="pakNu()">Nu nakijken</button>
+    <h2>Verloop</h2>
+    <ol class="card pa-lijn" id="pak-lijn"></ol>
+    <h2>Gegevens</h2>
+    <div class="card">
+      <label class="f" for="pak-naam">Naam</label>
+      <input class="aein" id="pak-naam" maxlength="80" autocomplete="off" translate="no" onchange="pakBewaar('naam')">
+      <label class="f" for="pak-vervoerder">Vervoerder</label>
+      <select class="sel" id="pak-vervoerder" onchange="pakBewaar('vervoerder')">
+        <option value="dhl" translate="no">DHL</option>
+        <option value="postnl" translate="no">PostNL</option>
+        <option value="dpd" translate="no">DPD</option>
+        <option value="gls" translate="no">GLS</option>
+      </select>
+      <label class="f" for="pak-pc">Postcode</label>
+      <input class="aein" id="pak-pc" maxlength="10" autocomplete="postal-code" onchange="pakBewaar('postcode')">
+      <p class="hint" id="pak-pc-hint">Leeg: de postcode uit de instellingen.</p>
+      <p class="hint" id="pak-bron" translate="no" hidden></p>
+    </div>
+  </main>
+</section>
+<section class="screen" id="s-pakketset">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Pakketten instellen</h1></div>
+  <main>
+    <h2>Postcode</h2>
+    <div class="card">
+      <label class="f" for="pas-pc">Je postcode</label>
+      <input class="aein" id="pas-pc" maxlength="10" autocomplete="postal-code" placeholder="1234 AB" onchange="pasBewaar('postcode')">
+      <p class="hint" style="margin-bottom:0">PostNL en GLS geven alleen iets met de postcode van het bezorgadres. Die blijft op de telefoon en gaat alleen mee naar die vervoerder.</p>
+    </div>
+    <h2>Meldingen</h2>
+    <div class="card">
+      <div class="sw"><span>Melden via Signalen<small>Als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of bij een afhaalpunt ligt, en bij een probleem</small></span><button class="tg" id="pas-meld" role="switch" aria-checked="true" aria-label="Melden via Signalen" onclick="togUi(this);pasBewaar('meldingen')"></button></div>
+      <p class="hint" id="pas-meldstand" style="margin-bottom:0"></p>
+    </div>
+    <h2>Gmail</h2>
+    <div class="card">
+      <div class="sw"><span>Vanzelf uit Gmail<small>Tools zoekt elke paar uur in je mail van de afgelopen twee weken naar volgcodes en zet die erbij</small></span><button class="tg" id="pas-mail" role="switch" aria-checked="false" aria-label="Vanzelf uit Gmail" onclick="togUi(this);pasBewaar('mail')"></button></div>
+      <p class="hint" id="pas-mailstand"></p>
+      <button class="big tonal" id="pas-mailnu" type="button" onclick="paMail()">Nu zoeken in Gmail</button>
+      <button class="big ghost" id="pas-kopp" type="button" onclick="pasKoppel()" hidden>Google koppelen</button>
+    </div>
+    <h2>Bewaren</h2>
+    <div class="card">
+      <label class="f" for="pas-bewaar">Bezorgde pakketten bewaren</label>
+      <select class="sel" id="pas-bewaar" onchange="pasBewaar('bewaarDagen')">
+        <option value="3">3 dagen</option>
+        <option value="7">Een week</option>
+        <option value="14">Twee weken</option>
+        <option value="30">Een maand</option>
+        <option value="0">Altijd</option>
+      </select>
+    </div>
+  </main>
+</section>

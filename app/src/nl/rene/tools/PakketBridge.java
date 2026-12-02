@@ -114,6 +114,23 @@ public class PakketBridge extends FeatureBridge {
         } catch (Throwable e) { return fout(e); }
     }
 
+    /** De volgcode van een pakket naar het klembord (alleen de code). */
+    @JavascriptInterface public boolean pakketKopieer(String id) {
+        if (!mag()) return false;
+        try {
+            JSONObject d = Pakketten.lees(ctx), z = d == null ? null : Pakketten.perId(d, id == null ? "" : id);
+            if (z == null) return false;
+            final String code = z.optString("code");
+            a.runOnUiThread(() -> {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Pakket", code));
+                } catch (Throwable ignored) { }
+            });
+            return true;
+        } catch (Throwable e) { return false; }
+    }
+
     @JavascriptInterface public String pakketWeg(String id) {
         if (!mag()) return "{\"ok\":false}";
         try { Pakketten.weg(ctx, id == null ? "" : id); return "{\"ok\":true}"; } catch (Throwable e) { return fout(e); }

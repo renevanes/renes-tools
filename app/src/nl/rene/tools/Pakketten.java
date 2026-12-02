@@ -454,6 +454,13 @@ final class Pakketten {
             o.put("web", PakketCode.webadres(o.optString("vervoerder"), o.optString("code"), pc, o.optString("land")));
             o.put("postcodeNodig", PakketCode.postcodeNodig(o.optString("vervoerder")) && pc.isEmpty());
             o.put("volgt", aanDeBeurt(o, inst, nu, tz) != Long.MAX_VALUE);
+            if (!o.optString("fout").isEmpty()) o.put("fout", Taal.tx(c, o.optString("fout"))); // bewaard in het Nederlands
+            o.remove("momenten");
+        }
+        JSONObject m = d.optJSONObject("mail");
+        if (m != null) {
+            if (!m.optString("fout").isEmpty()) m.put("fout", Taal.tx(c, m.optString("fout")));
+            m.remove("gezien");
         }
         JSONObject b = signalenBron(c);
         d.put("signalen", b != null && b.optBoolean("aan", true));
