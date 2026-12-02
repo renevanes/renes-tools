@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.298",
-  "versionCode": 299,
-  "nativeLevel": 255,
+  "versionName": "1.299",
+  "versionCode": 300,
+  "nativeLevel": 256,
   "web": "index.html",
-  "webSha256": "18a85e7b079ee31a56d99d4cce29e4b8a28577e07472c6453d0848ccdd3e4146",
+  "webSha256": "ad6978763a77dd74e3e4f5ec77a08e2037065b061cb67ed6fcef9cf3fb136781",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "bf5a6a579497098dc186eaf063d4759ae9f32b820af78d2dfd46f12a0f8c07e3",
+  "apkSha256": "d3412fb5cf0c6e31d427054ec4abf9988252c8f5b13bea9fba5f2a1f53ce415a",
   "changelog": [
+    {
+      "version": "1.299",
+      "date": "2026-12-02",
+      "changes": [
+        "Pakketten: de postcode voor PostNL en GLS komt nu vanzelf uit Stamgegevens (de postcode van jezelf); een zelf ingevulde postcode gaat voor. Uit te zetten bij de instellingen van Pakketten."
+      ]
+    },
     {
       "version": "1.298",
       "date": "2026-12-02",
@@ -161,14 +168,7 @@
         "Podcasts: Verder luisteren staat bovenaan als een duidelijke lijst (hoe lang nog, wanneer je er het laatst in luisterde), met Alle voor de rest",
         "Podcasts: verder luisteren in een aflevering die niet gedownload is start sneller, ook na het herstarten van de app"
       ]
-    },
-    {
-      "version": "1.279",
-      "date": "2026-11-28",
-      "changes": [
-        "Nieuws: onderaan de lijst staat Oudere berichten laden; Tools bewaart nu ook wat uit een feed verdwijnt, en bij AI Report haalt hij oudere artikelen van de site zelf"
-      ]
     }
   ],
-  "webSig2": "hWXeyfXl0c/jNbbf3sLHIQqx1vPzWxg3sC3diGgGmIKna4j2D3MiiFdGrCKzKVY9Vmw9D0NLh2O1MViewqwhequ4/nd0ieaAnbKcPSXFXFoyDf7lcG11pbjXkOJHhmEULPUl+xVb7Q/bXD4FTSjAWIlOGmR1t8f4KGh3W9gcsn50+x/7Trmch7CymTPeRxW4LvzNF93HyWckz8dDyfi/UnsJ1CYGQe9Rc0LHwCh7bU289K6mpEofjvHnPaPfAwp5rHOBc8wMIJMP/MeyeaemKiH4FxOze4HOOvtk5nC/UdEph3LMHJQxYDkyn+uZyzdvTGM92LLFoCIQq1gsvTotzpYqqkPGnpQSSVNSwjdhYldj9W/iGERscEpba3H8sibVdBjm0wKKFSljkD6zZZ7a2dwZUCWy2xnIPaAaqYe9qkGlyV8XsRzyFT1UFdozI1berW0/hCCoREb6N8a0NViYBf67JTlEv5Mb2qKJ/1cJu+ST/LwkMnGFcLHWCupfOifh"
+  "webSig2": "Lzw46GS4cKmdsBUtG/N1+NVB3mBEf4G1hG0IPY/2CbylKWocaU+Rq9X2V2USuOAsq1HbdsL9kaerMEEfW0gsI/VPj0G/qvs9Mo/W5ro7o4K8bnA4MVmvmxo7pMjBAIwYSEhAeu4BRHmN6Mzs7ginLiC1xBx5MCHd3SsnRR5Usl+C4qkmQnFdYqrBxt9pYyZfUhFm6Cv+uXMZqUWLyj3YMWSypBpK5YqUJBHPyR0e10Og0Eld4dwgL7hcFNbclYblFvM3ee+WdPK7ydD1f3QHWkY1bgy9jVEocX/+Ypvx3pgYFiSn/kHPFFDv3W/MwDnpFvYwitTPH+CohamaV2841LOLYnTGMUZicOepglj98ceZ+dZWdaOLdZqF1Y7ThZ5lL/UAL4mTD4pQcoYPSWNYXgxoxg06DjBIuc/Ws0ZYwhmPjFR9mS4DaWOMtwGyrVBSTGpEE39SG7Y16knVSePzwFS5I255enPubz8XbwwbtvuqVKedNsKGjWNrWEPylmhK"
 }

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.299",
+    "date": "2026-12-02",
+    "changes": [
+      "Pakketten: de postcode voor PostNL en GLS komt nu vanzelf uit Stamgegevens (de postcode van jezelf); een zelf ingevulde postcode gaat voor. Uit te zetten bij de instellingen van Pakketten."
+    ]
+  },
+  {
     "version": "1.298",
     "date": "2026-12-02",
     "changes": [
