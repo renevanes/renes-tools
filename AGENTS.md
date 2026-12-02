@@ -1441,7 +1441,8 @@ Wens van Rene (02-12-2026). Schermen `s-pakketten`, `s-pakket`, `s-pakketset` (`
   **Postcode uit Stamgegevens** (wens van Rene, 02-12-2026; `stamgegevens`, standaard aan): opent of bewaart Rene
   Stamgegevens, dan neemt `MasterStore.refreshContext` de postcode van de persoon van het app-profiel over
   (`MasterIdentity.eigenPostcode` → `Pakketten.uitStamgegevens`, alleen als `pakketten.json` al bestaat; fouten raken
-  Stamgegevens nooit). Een zelf ingevulde postcode gaat voor (`eigenPostcode`). Staat Stamgegevens op slot, dan toont
+  Stamgegevens nooit). De kopie staat apart in `pakketten/stamgegevens.json` (`PATH_SKIP`: in geen backup, net als
+  Stamgegevens; `bewaar` schrijft hem nooit in `pakketten.json`) en gaat weg als Stamgegevens gewist wordt (`stamWeg`). Een zelf ingevulde postcode gaat voor (`eigenPostcode`). Staat Stamgegevens op slot, dan toont
   Pakketten alleen dát hij is overgenomen, niet de postcode (`tsVerborgen('masterdata')`). De antwoorden (geen officiële API's) lezen `PakketStand.dhl/postnl/dpd/gls` tot een stand met fase,
   verwacht moment en verloop. Verandert een vervoerder zijn pagina, dan faalt alleen het nakijken (met een vaste reden in het
   logboek, soort `PAKKET`, nooit codes of postcodes); "Bekijk bij de vervoerder" (`PakketCode.webadres`) werkt altijd.

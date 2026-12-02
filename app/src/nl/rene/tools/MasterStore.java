@@ -171,7 +171,7 @@ final class MasterStore {
             append(db,k,h,"app_context","masterdata","",null,null);return new JSONObject();
         },()->MasterAppContext.publish(c,app[0]));
         // Pakketten: je eigen postcode voor PostNL en GLS (alleen als dat daar aan staat; nooit in de Play-versie)
-        if(postcode[0]!=null&&PlayPolicy.allows(c,"pakketten"))try{Pakketten.uitStamgegevens(c,postcode[0]);}catch(Throwable later){App.log(c,"PAKKET","postcode uit stamgegevens lukt niet: "+later.getClass().getSimpleName());}
+        if(postcode[0]!=null&&PlayPolicy.allows(c,"pakketten"))try{if(Pakketten.uitStamgegevens(c,postcode[0]))PakkettenJob.schedule(c);}catch(Throwable later){App.log(c,"PAKKET","postcode uit stamgegevens lukt niet: "+later.getClass().getSimpleName());}
         return app[0];
     }
 
@@ -666,5 +666,6 @@ final class MasterStore {
     }
     static void reset(Context c)throws Exception{
         synchronized(LOCK){MasterSession.invalidateAll();MasterAppContext.reset(c);MasterKeys.remove();File dir=file(c).getParentFile();File[] files=dir.listFiles();boolean ok=true;if(files!=null)for(File f:files)if(!f.delete()&&f.exists())ok=false;if(dir.exists()&&!dir.delete())ok=false;if(!ok)throw new MasterError(Taal.T("Wissen is niet afgerond; probeer opnieuw"));}
+        Pakketten.stamWeg(c); // ook de kopie van je postcode in Pakketten
     }
 }

@@ -78,7 +78,8 @@ final class Pakketten {
             byte[] b = PdfTools.readAll(f, 20_000_000L);
             JSONObject d = new JSONObject(new String(b, StandardCharsets.UTF_8));
             if (d.optJSONArray("zendingen") == null) d.put("zendingen", new JSONArray());
-            d.put("instellingen", standaard(d.optJSONObject("instellingen") == null ? new JSONObject() : d.optJSONObject("instellingen")));
+            JSONObject in = d.optJSONObject("instellingen") == null ? new JSONObject() : d.optJSONObject("instellingen");
+            d.put("instellingen", standaard(in.put("stamPostcode", leesStam(c))));
             if (d.optJSONObject("mail") == null) d.put("mail", new JSONObject());
             if (d.optJSONArray("weg") == null) d.put("weg", new JSONArray());
             return d;
@@ -89,7 +90,10 @@ final class Pakketten {
 
     static synchronized void bewaar(Context c, JSONObject d) throws Exception {
         File f = bestand(c), tmp = new File(f.getParentFile(), f.getName() + ".tmp");
-        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(d.put("versie", VERSIE).toString().getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); }
+        // de postcode uit Stamgegevens staat apart (stamBestand) en gaat nooit in dit bestand
+        JSONObject uit = new JSONObject(d.put("versie", VERSIE).toString());
+        if (uit.optJSONObject("instellingen") != null) uit.optJSONObject("instellingen").remove("stamPostcode");
+        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(uit.toString().getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); }
         if (!tmp.renameTo(f)) { tmp.delete(); throw new Fout(Taal.T("Opslaan lukte niet.")); }
     }
 
@@ -224,6 +228,7 @@ final class Pakketten {
             for (String k : new String[]{"meldingen", "mail", "stamgegevens"}) if (in.has(k)) n.put(k, in.optBoolean(k));
             if (in.has("bewaarDagen")) n.put("bewaarDagen", in.optInt("bewaarDagen"));
             n = standaard(n);
+            if (!n.optBoolean("stamgegevens")) zetStam(c, "");
             d.put("instellingen", n);
             // een andere postcode: wat zonder eigen postcode niet lukte, opnieuw proberen
             if (!eigenPostcode(n).equals(eigenPostcode(oud))) {
@@ -253,24 +258,56 @@ final class Pakketten {
      * Stamgegevens opende of bewaarde: de postcode van jezelf (app-profiel → persoon) overnemen, als dat aan staat. Alleen
      * de postcode; leeg = niet (meer) bekend. Wat zonder postcode niet lukte, probeert Tools daarna opnieuw.
      */
-    static void uitStamgegevens(Context c, String postcode) throws Exception {
+    static boolean uitStamgegevens(Context c, String postcode) throws Exception {
         String pc = PakketCode.postcode(postcode);
-        // alleen als Pakketten al in gebruik is: anders komt je postcode niet in een bestand van een tool die je niet gebruikt
-        if (!new File(new File(c.getFilesDir(), DIR), "pakketten.json").exists()) return;
         synchronized (Pakketten.class) {
+            // alleen als Pakketten al in gebruik is: anders komt je postcode niet in een bestand van een tool die je niet gebruikt
+            if (!new File(new File(c.getFilesDir(), DIR), "pakketten.json").exists()) return false;
             JSONObject d = lees(c);
-            if (d == null) return;
+            if (d == null) return false;
             JSONObject inst = d.optJSONObject("instellingen");
-            if (!inst.optBoolean("stamgegevens", true) || pc.equals(inst.optString("stamPostcode"))) return;
+            if (!inst.optBoolean("stamgegevens", true)) { zetStam(c, ""); return false; }
+            if (pc.equals(inst.optString("stamPostcode"))) return false;
             String voor = eigenPostcode(inst);
+            zetStam(c, pc);
             inst.put("stamPostcode", pc);
-            if (!eigenPostcode(inst).equals(voor)) {
+            boolean anders = !eigenPostcode(inst).equals(voor);
+            if (anders) {
                 JSONArray z = d.optJSONArray("zendingen");
                 for (int i = 0; i < z.length(); i++) if (z.optJSONObject(i).optString("postcode").isEmpty()) z.optJSONObject(i).put("gecontroleerd", 0).put("fouten", 0);
+                bewaar(c, d);
             }
-            bewaar(c, d);
+            App.log(c, "PAKKET", pc.isEmpty() ? "postcode uit stamgegevens: geen" : "postcode uit stamgegevens bijgewerkt");
+            return anders;
         }
-        App.log(c, "PAKKET", pc.isEmpty() ? "postcode uit stamgegevens: geen" : "postcode uit stamgegevens bijgewerkt");
+    }
+
+    /**
+     * De kopie van de postcode uit Stamgegevens staat in een eigen bestand dat nergens mee gaat (AppData.PATH_SKIP), net als
+     * Stamgegevens zelf alleen op deze telefoon staat; na terugzetten komt hij terug zodra Stamgegevens weer opent.
+     */
+    static File stamBestand(Context c) { return new File(new File(c.getFilesDir(), DIR), STAM); }
+    static final String STAM = "stamgegevens.json";
+
+    static String leesStam(Context c) {
+        try {
+            File f = stamBestand(c);
+            if (!f.isFile() || f.length() > 1000) return "";
+            return PakketCode.postcode(new JSONObject(new String(PdfTools.readAll(f, 1000), StandardCharsets.UTF_8)).optString("postcode"));
+        } catch (Throwable e) { return ""; }
+    }
+
+    static void zetStam(Context c, String pc) throws Exception {
+        File f = stamBestand(c);
+        if (pc.isEmpty()) { if (f.exists() && !f.delete()) throw new Fout(Taal.T("Opslaan lukte niet.")); return; }
+        File tmp = new File(f.getParentFile(), STAM + ".tmp");
+        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(new JSONObject().put("postcode", pc).toString().getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); }
+        if (!tmp.renameTo(f)) { tmp.delete(); throw new Fout(Taal.T("Opslaan lukte niet.")); }
+    }
+
+    /** Stamgegevens is gewist: de kopie van de postcode ook weg. */
+    static void stamWeg(Context c) {
+        synchronized (Pakketten.class) { try { File f = stamBestand(c); if (f.exists()) f.delete(); } catch (Throwable ignored) { } }
     }
 
     /** Wanneer deze zending weer aan de beurt is (Long.MAX_VALUE = niet meer vanzelf). */

@@ -621,7 +621,7 @@ const SET_EXCLUDE = [
   ['#sn-filter', 'Filter in de lijst van Signalen, geen instelling'],
   ['#pa-filter, #pa-gevonden, #pa-vervoerder', 'Filter in de lijst van Pakketten en keuzes bij het toevoegen van één pakket, geen instelling'],
   ['#s-pakket select, #s-pakket input', 'Hoort bij één pakket'],
-  ['#s-pakketset .tg, #s-pakketset select, #s-pakketset input', 'Pakketten: postcode, meldingen via Signalen, Gmail en bewaren stel je op het scherm in (een postcode wordt daar gecontroleerd; Gmail vraagt eerst de koppeling met Google)'],
+  ['#s-pakketset .tg, #s-pakketset select, #s-pakketset input', 'Pakketten: postcode (ook die uit Stamgegevens), meldingen via Signalen, Gmail en bewaren stel je op het scherm in (een postcode wordt daar gecontroleerd; Gmail vraagt eerst de koppeling met Google; Stamgegevens hoort niet bij de assistent)'],
   ['#bt-filter, #btd-ibans', 'Filter in de lijst van Betalen en keuze uit de gelezen rekeningnummers, geen instelling'],
   ['#s-betaling input', 'Hoort bij één betaling'],
   ['#s-betalenset select, #s-betalenset input, #bts-stuk', 'Betalen: je bank, je eigen rekeningnummers en of de rekening in de kluis gaat stel je op het scherm in (een IBAN wordt daar gecontroleerd; de kluis is privé)'],
