@@ -280,7 +280,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     if (!Podcasts.httpUrl(e.optString("url"))) throw new Exception("Geen geldig adres");
                     // Eerst bij "recent gestart" (dezelfde draad schrijft daarna pas de plek van de vorige): ⏮ en ⏭ lezen die lijst
                     Podcasts.touchRecent(this, e, o.optJSONObject("pod") == null ? new JSONObject() : o.getJSONObject("pod"));
-                    saveNow(); // de vorige aflevering
+                    saveNow(!e.optString("key").equals(optEp("key"))); // de vorige aflevering (iets anders gekozen: de drempel telt)
                     ep = e.toString(); pod = o.optJSONObject("pod") == null ? "{}" : o.getJSONObject("pod").toString();
                     // Vanaf de bewaarde plek (die is actueler dan wat het scherm nog weet), tenzij al beluisterd of "vanaf het begin"
                     JSONObject saved = Podcasts.progressOf(this, e.optString("key"));
@@ -330,7 +330,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             }
             case BELLEN: belZet("1".equals(x)); break;
             case HANDOFF: // de Chromecast neemt het over: plek bewaren, dan helemaal los (de Chromecast bewaart verder)
-                if ("playing".equals(status) || "connecting".equals(status)) pause(false); else saveNow();
+                if ("playing".equals(status) || "connecting".equals(status)) pause(false); else saveNow(true);
                 langKlaar();
                 ep = null; pod = null; status = "stopped";
                 // valt door naar YIELD: melding weg en stoppen
@@ -345,7 +345,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 break;
             case STOP:
                 langKlaar();
-                saveNow();
+                saveNow(true);
                 ep = null; pod = null; // uit beeld; in Verder luisteren staat hij nog
                 Podcasts.prefs(this).edit().remove("last").apply();
                 stopAll();
@@ -654,7 +654,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if ("connecting".equals(status) && !prepared) { release(); prepared = false; }
         status = "paused";
         buffering = false;
-        saveNow();
+        saveNow(!byFocus); // een gesprek of ander geluid: straks vanzelf verder, dus nog niet beluisterd
         releaseWifi();
         releaseAutoWake();
         h.removeCallbacks(tickRun);
@@ -720,6 +720,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try { p = new JSONObject(pod == null ? "{}" : pod); } catch (Exception x) { p = new JSONObject(); }
         JSONObject cfg = PodcastOverslaan.lees(this);
         keuze = PodcastOverslaan.keuze(cfg, PodcastOverslaan.podId(p));
+        afDrempel = PodcastAf.drempel(cfg, PodcastOverslaan.podId(p));
         woorden = PodcastOverslaan.woorden(cfg.optString("woorden"));
         herreken();
         if (!keuze.reclame || hoofdstukJson != null) return;
@@ -994,15 +995,27 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         Podcasts.IO.execute(() -> PodcastSlaap.sessieKlaar(app, s)); // na het bijhouden (dezelfde draad)
     }
 
-    private void saveNow() {
+    /** Tussendoor de plek bewaren (de aflevering speelt nog, of komt vanzelf terug: een gesprek, opnieuw verbinden). */
+    private void saveNow() { saveNow(false); }
+
+    /**
+     * De plek bewaren. klaar = Rene laat de aflevering (voorlopig) los: zelf pauzeren of stoppen, iets anders kiezen, de
+     * slaaptimer of de Chromecast. Dan telt de drempel (PodcastAf): is er nog maar weinig over, of alleen reclame of het
+     * overgeslagen einde, dan is hij beluisterd.
+     */
+    private void saveNow(boolean klaar) {
         if (ep == null || "ended".equals(status) || blijftBeluisterd) return; // afgelopen (of al beluisterd en alleen teruggeluisterd): de markering "beluisterd" niet overschrijven
         try {
             JSONObject e = new JSONObject(ep);
             long p = curPos();
-            boolean done = dur > 0 && p > dur - 30_000 && "ended".equals(status);
+            int[] d = afDrempel;
+            boolean done = klaar && d != null && PodcastAf.af(p, dur, d[0], d[1], PodcastAf.staartVanaf(stukken, outroVan, dur));
+            if (done) App.log(this, "PODCAST", "beluisterd door de drempel");
             Podcasts.saveProgress(this, e.optString("key"), p, dur, done);
         } catch (Exception ignored) { }
     }
+    /** De drempel voor beluisterd van deze podcast (PodcastAf): [seconden, procent]. */
+    private int[] afDrempel = {PodcastAf.STANDAARD_SEC, PodcastAf.STANDAARD_PCT};
 
     /** De speler loslaten op een eigen draad: reset() op een speler die nog laadt kan seconden blokkeren. */
     private void release() {

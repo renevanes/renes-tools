@@ -390,6 +390,8 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         web.setWebViewClient(new MediaClient(this));
         web.setWebChromeClient(new Chrome(this));
+        // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WEERGAVE_HERSTART_MS in beeld opnieuw starten
+        if (Build.VERSION.SDK_INT >= 29) { try { web.setWebViewRenderProcessClient(new Weergave(this)); } catch (Throwable ignored) { } }
         web.addJavascriptInterface(new Bridge(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
@@ -656,6 +658,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        naStop = true; // bij terugkomen nakijken of er echt weer beeld is (beeldKijk)
         webUitBeeld = true; // startbewaking: een pagina die uit beeld laadt, hoeft zich niet op tijd te melden
         // Extra ontgrendelen: uit beeld = tools weer op slot, behalve voor een eigen scherm of de vraag om te ontgrendelen
         // (die laatste alleen met het scherm aan; de interface beslist of die vraag de open tool openhoudt)
@@ -857,6 +860,81 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on && !bankScreen && !idScreen && !masterScreen);
         if (block) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    // ---------- beeld na terugkomen (wens van Rene, 03-12-2026: na ontgrendelen soms een zwarte speler tot een tik) ----------
+
+    private boolean naStop;
+    private int beeldSeq;
+    /** Zo lang mag het eerste beeld na terugkomen duren; daarna opnieuw tekenen (en het in het logboek zetten). */
+    static final long BEELD_WACHT_MS = 2500;
+
+    /** Pas met de focus is het venster echt in beeld (na het ontgrendelen); onResume komt soms al eerder. */
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus && naStop && web != null) { naStop = false; beeldKijk(); }
+    }
+
+    /**
+     * Na terugkomen: laten hertekenen en nakijken of de weergave een beeld maakt. Lukt dat niet op tijd, dan een
+     * stevigere schop (de WebView even onzichtbaar en weer zichtbaar: Chromium tekent dan opnieuw) en een regel in het
+     * logboek, zodat te zien is wat er gebeurde. Een afdeklaag die nog ligt terwijl de pagina klaar is, gaat weg.
+     */
+    private void beeldKijk() {
+        final WebView w = web;
+        if (w == null) return;
+        final int seq = ++beeldSeq;
+        final long t0 = android.os.SystemClock.elapsedRealtime();
+        final boolean[] kwam = {false};
+        w.invalidate();
+        js("onWeergaveTerug", "");
+        try { w.postVisualStateCallback(seq, new Drawn(() -> kwam[0] = true)); } catch (Throwable t) { return; }
+        h.postDelayed(() -> {
+            if (seq != beeldSeq || web != w || !hasWindowFocus() || isFinishing()) return;
+            if (uiReady && !masterCover && cover != null && cover.getVisibility() == View.VISIBLE) {
+                App.log(this, "WEERGAVE", "afdeklaag bleef liggen na terugkomen: weggehaald" + (isSolo() ? " (losse app)" : ""));
+                cover.setVisibility(View.GONE);
+            }
+            if (kwam[0]) return;
+            App.log(this, "WEERGAVE", "geen beeld na terugkomen binnen " + BEELD_WACHT_MS + " ms: opnieuw tekenen" + (isSolo() ? " (losse app)" : ""));
+            w.setVisibility(View.INVISIBLE);
+            h.post(() -> {
+                if (web != w) return;
+                w.setVisibility(View.VISIBLE);
+                w.invalidate();
+                final boolean[] daarna = {false};
+                try { w.postVisualStateCallback(seq, new Drawn(() -> {
+                    daarna[0] = true;
+                    App.log(this, "WEERGAVE", "beeld terug na " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
+                })); } catch (Throwable ignored) { }
+                h.postDelayed(() -> { if (!daarna[0] && web == w && hasWindowFocus()) App.log(this, "WEERGAVE", "nog steeds geen beeld na opnieuw tekenen (vastgelopen)"); }, BEELD_WACHT_MS);
+            });
+        }, BEELD_WACHT_MS);
+    }
+
+    /** Reageert het weergaveproces niet meer: loggen, en blijft het zo terwijl de app in beeld is, opnieuw starten. */
+    @android.annotation.TargetApi(29)
+    static final class Weergave extends android.webkit.WebViewRenderProcessClient {
+        static final long HERSTART_MS = 10_000;
+        private final MainActivity a;
+        private long sinds;
+        private boolean gemeld;
+        Weergave(MainActivity a) { this.a = a; }
+        @Override public void onRenderProcessUnresponsive(WebView v, android.webkit.WebViewRenderProcess r) {
+            long nu = android.os.SystemClock.elapsedRealtime();
+            if (sinds == 0) sinds = nu;
+            if (!gemeld) { gemeld = true; App.log(a, "WEERGAVE", "weergave reageert niet meer (vastgelopen)" + (visible ? ", in beeld" : ", op de achtergrond")); }
+            if (nu - sinds >= HERSTART_MS && visible && r != null && !a.isFinishing()) {
+                App.log(a, "WEERGAVE", "weergave vastgelopen: opnieuw gestart na " + (nu - sinds) / 1000 + " s");
+                sinds = 0; gemeld = false;
+                try { r.terminate(); } catch (Throwable ignored) { } // daarna onRenderProcessGone: het scherm wordt opnieuw opgebouwd
+            }
+        }
+        @Override public void onRenderProcessResponsive(WebView v, android.webkit.WebViewRenderProcess r) {
+            if (gemeld) App.log(a, "WEERGAVE", "weergave reageert weer na " + (android.os.SystemClock.elapsedRealtime() - sinds) / 1000 + " s");
+            sinds = 0; gemeld = false;
+        }
     }
 
     /** Weinig geheugen: een warme, ongebruikte voorleesmotor sluiten (±60 MB). */

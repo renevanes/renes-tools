@@ -634,6 +634,15 @@ function plClose(){
   const b = $('#plbar-open'); if (b && $('#plbar').style.display !== 'none') b.focus({ preventScroll: true });
 }
 
+/* Terug in beeld (na het ontgrendelen; MainActivity.beeldKijk): de grote speler is een eigen laag en bleef op sommige
+ * telefoons zwart tot een tik. Even een eigen laag voor de inhoud maken en weer weghalen laat hem opnieuw tekenen. */
+window.onWeergaveTerug = function(){
+  if (!plIsOpen) return;
+  const p = $('#player'); if (!p) return;
+  p.classList.add('pl-her');
+  requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('pl-her')));
+};
+
 /* Wat achter de speler ligt is niet bereikbaar (TalkBack, toetsenbord) zolang hij open is. */
 function plInert(on){ document.querySelectorAll('.screen, #plbar').forEach(el => dialogFocus.base(el, on)); }
 

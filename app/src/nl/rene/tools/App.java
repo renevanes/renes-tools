@@ -74,6 +74,10 @@ public class App extends Application {
         if (unlocked(c)) PlayPolicy.sanitizePreferences(c);
         // Eén keer: oude kopieën van podcasttitels met &amp;eacute; e.d. netjes maken (PodcastTekens), pas na recover
         if (unlocked(c)) new Thread(App.veilig(() -> PodcastTekens.herstel(c)), "podcast-tekens").start();
+        // Waarom stopte de app de vorige keer (niet meer reageren, vastgelopen buiten Java, door Android opgeruimd)? In het logboek
+        if (unlocked(c)) new Thread(App.veilig(() -> Afsluiting.meld(c)), "afsluiting").start();
+        // Eén keer: afleveringen die al binnen de drempel voor beluisterd open stonden (PodcastAf)
+        if (unlocked(c)) new Thread(App.veilig(() -> PodcastAf.eenmalig(c)), "podcast-drempel").start();
         // Na geforceerd stoppen zijn alle wekkers weg: bij de eerstvolgende start terugzetten
         new Thread(App.veilig(() -> AlarmReceiver.ensureArmed(c)), "rearm").start();
         // Ontsleuteld Slaappraat-geluid van een afgebroken terugzetten niet in de cache laten staan

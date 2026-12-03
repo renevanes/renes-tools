@@ -425,7 +425,7 @@ final class Cast {
 
         /** Iets nieuws afspelen in deze sessie. */
         void load(Item it) throws Exception {
-            saveProgress(true);
+            saveProgress(true, item != null && !item.key.equals(it.key)); // iets anders gekozen: de drempel telt
             if (mediaSession >= 0) stale.add(mediaSession);
             item = it;
             mediaSession = -1; time = it.startMs / 1000.0; timeAt = System.currentTimeMillis(); dur = it.durMs / 1000.0; state = "buffering"; error = null;
@@ -464,26 +464,31 @@ final class Cast {
             return Math.max(0, Math.round(t * 1000));
         }
 
-        void saveProgress(boolean now) {
+        void saveProgress(boolean now) { saveProgress(now, false); }
+
+        /** klaar = Rene laat de aflevering los (pauzeren, slaaptimer, stoppen, iets anders): dan telt de drempel (PodcastAf). */
+        void saveProgress(boolean now, boolean klaar) {
             Item it = item;
             if (it == null || !Player.PODCAST.equals(it.src) || it.key.isEmpty() || mediaSession < 0) return;
             if (!now && System.currentTimeMillis() - savedAt < 10_000) return;
             if ("ended".equals(state)) return;
             savedAt = System.currentTimeMillis();
-            Podcasts.saveProgress(c, it.key, posMs(), Math.round(dur * 1000), false);
+            long p = posMs(), d = Math.round(dur * 1000);
+            boolean done = klaar && PodcastAf.af(c, PodcastOverslaan.podId(it.pod), p, d);
+            Podcasts.saveProgress(c, it.key, p, d, done);
         }
 
         private void tickSleep() throws Exception {
             long s = sleepAt;
             if (s > 0 && System.currentTimeMillis() >= s) {
                 sleepAt = 0;
-                if (item != null && item.live) stopApp(); else { media(new JSONObject().put("type", "PAUSE")); state = "paused"; saveProgress(true); }
+                if (item != null && item.live) stopApp(); else { media(new JSONObject().put("type", "PAUSE")); state = "paused"; saveProgress(true, true); }
                 Player.changed(c);
             }
         }
 
         void stopApp() {
-            saveProgress(true); // eerst de plek (daarna telt "afgelopen")
+            saveProgress(true, true); // eerst de plek (daarna telt "afgelopen")
             try { if (sessionId != null) send(RECEIVER, NS_RECV, new JSONObject().put("type", "STOP").put("sessionId", sessionId).put("requestId", nextReq())); }
             catch (Exception ignored) { }
             state = "ended";
@@ -535,7 +540,7 @@ final class Cast {
             s.media(new JSONObject().put("type", playing ? "PAUSE" : "PLAY"));
             s.state = playing ? "paused" : "buffering";
             s.time = s.posMs() / 1000.0; s.timeAt = System.currentTimeMillis();
-            s.saveProgress(true);
+            s.saveProgress(true, playing); // gepauzeerd: de drempel telt
         } catch (Exception ignored) { }
         Player.changed(s.c);
     }

@@ -1,0 +1,4 @@
+Podcasts: stop of pauzeer je vlak voor het einde (standaard minder dan 1 minuut over of 98% gehoord), dan telt de aflevering als beluisterd; in te stellen bij Instellingen van Podcasts en per podcast (⋯ → Overslaan). Ook als er alleen nog reclame of het overgeslagen einde over is.
+Podcasts: afleveringen die al vlak voor het einde open stonden, tellen nu eenmalig als beluisterd.
+Zwart scherm na ontgrendelen (vooral bij de grote speler in de losse podcast-app): de app kijkt nu na of er beeld komt en tekent zo nodig opnieuw.
+Foutlogboek: ook waarom de app de vorige keer stopte (niet meer reageren, vastgelopen buiten Java, door Android gestopt) en een vastgelopen weergave komen er nu in; een vastgelopen scherm start vanzelf opnieuw.

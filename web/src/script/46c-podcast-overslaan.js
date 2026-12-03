@@ -65,6 +65,8 @@ function pkRender(){
     sel.innerHTML = waarden.map(s => '<option value="' + s + '">' + esc(pkSecTxt(s)) + '</option>').join('');
     sel.value = String(v);
   }
+  pkAfVul($('#pk-afsec'), PK_AFSEC, 'afSec' in eigen ? eigen.afSec : '', pkAfSecTxt, pkAfSecTxt(pkAfStd(inst).sec));
+  pkAfVul($('#pk-afpct'), PK_AFPCT, 'afPct' in eigen ? eigen.afPct : '', pkAfPctTxt, pkAfPctTxt(pkAfStd(inst).pct));
   // Geeft de feed hoofdstukken mee? Alleen dan kan reclame herkend worden
   const items = (pdFeed && pdFeed.pod && pkPod && pdFeed.pod.id === pkPod.id && pdFeed.items) || [];
   const met = items.filter(e => e.ch).length;
@@ -81,12 +83,50 @@ function pkSave(){
   const intro = +$('#pk-intro').value || 0, outro = +$('#pk-outro').value || 0;
   if (intro) e.intro = intro;
   if (outro) e.outro = outro;
+  const afs = $('#pk-afsec').value, afp = $('#pk-afpct').value;
+  if (afs !== '') e.afSec = +afs;
+  if (afp !== '') e.afPct = +afp;
   if (Object.keys(e).length) per[pkPod.id] = e; else delete per[pkPod.id];
   inst.per = per;
   const fout = Android.podOverslaanZet(JSON.stringify(inst));
   if (fout) toast(t(fout));
   pkRender();
   if (typeof pkRcRegel === 'function') pkRcRegel();
+}
+
+/* ---------- Als beluisterd markeren (PodcastAf.java) ----------
+ * Stop je binnen de drempel (nog minder dan afSec seconden over, of afPct procent gehoord), dan telt de aflevering als
+ * beluisterd. 0 seconden / 100% = dat deel uit. Per podcast eigen waarden in per[id].afSec/afPct. */
+const PK_AFSEC = [0, 15, 30, 45, 60, 90, 120, 180, 300], PK_AFPCT = [100, 90, 95, 97, 98, 99];
+function pkAfStd(inst){
+  inst = inst || {};
+  const sec = Number.isFinite(+inst.afSec) && inst.afSec !== undefined ? +inst.afSec : 60;
+  const pct = Number.isFinite(+inst.afPct) && inst.afPct !== undefined ? +inst.afPct : 98;
+  return { sec, pct };
+}
+function pkAfSecTxt(s){ s = +s || 0; return s ? pkSecTxt(s) : t('Uit'); }
+function pkAfPctTxt(p){ p = +p || 100; return p >= 100 ? t('Uit') : fmtNum(p) + '%'; }
+/** Een keuzelijst vullen; std = de tekst van de standaard (per podcast: de eerste keuze "Zoals bij alle podcasts"). */
+function pkAfVul(sel, lijst, waarde, txt, std){
+  if (!sel) return;
+  const v = waarde === '' || waarde == null ? '' : +waarde;
+  const waarden = v === '' || lijst.includes(v) ? lijst : lijst.concat([v]);
+  sel.innerHTML = (std != null ? '<option value="">' + esc(t('Zoals bij alle podcasts ({wat})', { wat: std })) + '</option>' : '')
+    + waarden.map(x => '<option value="' + x + '">' + esc(txt(x)) + '</option>').join('');
+  sel.value = String(v);
+}
+function psAfRender(){
+  const inst = pkInst(), kaart = $('#ps-af');
+  if (!kaart) return;
+  kaart.hidden = !inst;
+  if (!inst) return;
+  const d = pkAfStd(inst);
+  pkAfVul($('#ps-afsec'), PK_AFSEC, d.sec, pkAfSecTxt, null);
+  pkAfVul($('#ps-afpct'), PK_AFPCT, d.pct, pkAfPctTxt, null);
+}
+function psAfZet(){
+  const s = +$('#ps-afsec').value, p = +$('#ps-afpct').value;
+  psOvZet(i => { i.afSec = Number.isFinite(s) ? s : 60; i.afPct = Number.isFinite(p) ? p : 98; });
 }
 
 /* Algemeen (Instellingen van Podcasts) */
@@ -107,6 +147,7 @@ function psOvRender(){
     ? t('Werkt bij {aan} van de {n} podcasts waarvan het al bekend is; daar staat een schaartje bij op Luisteren.', { aan, n: bekend })
     : t('Werkt nu bij {aan} van de {n} podcasts die je volgt; daar staat een schaartje bij op Luisteren.', { aan, n: subs.length });
   n.hidden = !n.textContent;
+  psAfRender();
 }
 function psOvZet(wijzig){
   const inst = pkInst(); if (!inst) return;

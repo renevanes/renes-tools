@@ -1378,12 +1378,16 @@ if (!window.Android) window.Android = (function(){
     podShare(t, l){ this._pc.shared = [t, l]; },
     /* Overslaan (PodcastOverslaan): instellingen, en Terug na een overgeslagen stuk */
     _ov: { reclame: true, woorden: '', per: {} },
-    podOverslaan(){ return JSON.stringify({ versie: 1, reclame: this._ov.reclame !== false, woorden: this._ov.woorden || '', per: this._ov.per || {} }); },
+    podOverslaan(){ return JSON.stringify({ versie: 1, reclame: this._ov.reclame !== false, woorden: this._ov.woorden || '', afSec: this._ov.afSec ?? 60, afPct: this._ov.afPct ?? 98, per: this._ov.per || {} }); },
     podOverslaanZet(j){ const o = JSON.parse(j), per = {};
       Object.entries(o.per || {}).forEach(([id, p]) => { if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !p) return; const q = {};
         if (typeof p.reclame === 'boolean') q.reclame = p.reclame; ['intro', 'outro'].forEach(k => { const v = Math.max(0, Math.min(600, +p[k] || 0)); if (v) q[k] = v; });
+        if ('afSec' in p && p.afSec !== null) q.afSec = this._afSec(p.afSec); if ('afPct' in p && p.afPct !== null) q.afPct = this._afPct(p.afPct);
         if (Object.keys(q).length) per[id] = q; });
-      this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), per }; return ''; },
+      this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), afSec: this._afSec(o.afSec ?? 60), afPct: this._afPct(o.afPct ?? 98), per }; return ''; },
+    /* Zoals PodcastAf.sec en pct: 0–600 seconden; 80–99 procent, of 100 = uit */
+    _afSec(v){ return Math.max(0, Math.min(600, Math.round(+v || 0))); },
+    _afPct(v){ v = Math.round(+v || 0); return v >= 100 || v <= 0 ? 100 : Math.max(80, v); },
     // Afgespeeld met de slaaptimer (PodcastSlaap); tests vullen _slp.lijst met {key, ep, pod, van, d, t, sessie, st, auto, gezien}
     _slp: { wijze: 'vragen', plek: 'wakker', lijst: [], lang: { aan: true, drempel: 120, van: 1320, tot: 480 } },
     podSlaap(){ return JSON.stringify(this._slp); },

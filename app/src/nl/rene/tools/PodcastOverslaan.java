@@ -181,13 +181,15 @@ final class PodcastOverslaan {
         return schoon(o);
     }
 
-    /** Alleen bekende velden met geldige waarden; ontbrekende krijgen hun standaard (reclame aan). */
+    /** Alleen bekende velden met geldige waarden; ontbrekende krijgen hun standaard (reclame aan; beluisterd: PodcastAf). */
     static JSONObject schoon(JSONObject in) {
         JSONObject o = new JSONObject();
         try {
             if (in == null) in = new JSONObject();
             o.put("versie", 1).put("reclame", in.optBoolean("reclame", true))
-                    .put("woorden", Podcasts.FeedText.clip(in.optString("woorden", ""), MAX_WOORDEN));
+                    .put("woorden", Podcasts.FeedText.clip(in.optString("woorden", ""), MAX_WOORDEN))
+                    .put("afSec", PodcastAf.sec(in.optInt("afSec", PodcastAf.STANDAARD_SEC)))
+                    .put("afPct", PodcastAf.pct(in.optInt("afPct", PodcastAf.STANDAARD_PCT)));
             JSONObject per = new JSONObject(), inPer = in.optJSONObject("per");
             if (inPer != null) {
                 java.util.Iterator<String> it = inPer.keys();
@@ -200,6 +202,8 @@ final class PodcastOverslaan {
                     int intro = sec(p.optInt("intro")), outro = sec(p.optInt("outro"));
                     if (intro > 0) q.put("intro", intro);
                     if (outro > 0) q.put("outro", outro);
+                    if (p.has("afSec") && !p.isNull("afSec")) q.put("afSec", PodcastAf.sec(p.optInt("afSec")));
+                    if (p.has("afPct") && !p.isNull("afPct")) q.put("afPct", PodcastAf.pct(p.optInt("afPct")));
                     if (q.length() > 0) per.put(id, q);
                 }
             }

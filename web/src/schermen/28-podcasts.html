@@ -151,6 +151,15 @@
       <p class="hint">Per podcast (⋯ → Overslaan) kies je of reclame overgeslagen wordt, en hoeveel van het begin en het einde.</p>
       <p class="hint" id="ps-ov-n" hidden></p>
     </div>
+    <div class="card" id="ps-af" hidden>
+      <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>
+      <p class="hint">Stop of pauzeer je vlak voor het einde, of kies je iets anders, dan telt de aflevering toch als beluisterd. Hij speelt gewoon door tot het einde als je niets doet.</p>
+      <label class="f" for="ps-afsec">Als er nog minder dan zoveel over is</label>
+      <select class="sel" id="ps-afsec" onchange="psAfZet()"></select>
+      <label class="f" for="ps-afpct">Of als je zoveel gehoord hebt</label>
+      <select class="sel" id="ps-afpct" onchange="psAfZet()"></select>
+      <p class="hint">Is wat er nog over is alleen reclame of het einde dat overgeslagen wordt, dan telt hij ook als beluisterd. Per podcast (⋯ → Overslaan) kies je een eigen drempel.</p>
+    </div>
     <div class="card" id="ps-zk" hidden>
       <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Zacht beginnen</h2>
       <p class="hint">Begin je met luisteren, dan zet de speler het volume eerst zacht: zacht, maar nog net hoorbaar. Daarna zet je het zelf harder of zachter; zolang je luistert blijft het zoals jij het zet.</p>
@@ -314,6 +323,14 @@
       <label class="f" for="pk-outro">Het einde overslaan</label>
       <select class="sel" id="pk-outro" onchange="pkSave()"></select>
       <p class="hint">Bij het einde telt de aflevering als beluisterd en gaat de speler verder zoals na elke aflevering.</p>
+    </div>
+    <div class="card">
+      <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>
+      <label class="f" for="pk-afsec">Als er nog minder dan zoveel over is</label>
+      <select class="sel" id="pk-afsec" onchange="pkSave()"></select>
+      <label class="f" for="pk-afpct">Of als je zoveel gehoord hebt</label>
+      <select class="sel" id="pk-afpct" onchange="pkSave()"></select>
+      <p class="hint">Stop of pauzeer je binnen deze drempel, dan telt de aflevering als beluisterd.</p>
     </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Veel podcasts geven per aflevering hoofdstukken mee (Podcasting 2.0). Heet een hoofdstuk reclame, advertentie of sponsor (of een van je extra woorden bij Instellingen van Podcasts), dan springt de speler eroverheen. Hij leest alleen de titels van de hoofdstukken; aan het geluid zelf hoort hij niets.</p>

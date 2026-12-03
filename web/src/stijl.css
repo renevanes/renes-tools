@@ -781,6 +781,7 @@ body.pl-open{overflow:hidden}
 .vgbar .vg-prog{background:color-mix(in srgb,var(--inv-ink) 12%,transparent)}.vgbar .vg-prog i{background:color-mix(in srgb,var(--primary) 40%,var(--inv-ink))}
 .player{position:fixed;inset:0;z-index:1500;background:#121212;color:#fff;transform:translateY(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
 .player.on{transform:none;visibility:visible}
+.player.pl-her .pl-scroll{will-change:transform}
 .pl-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(32px + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,var(--pl,#2A3A4F) 0%,#121212 92%);
   background:linear-gradient(180deg,var(--pl,#2A3A4F) 0%,color-mix(in srgb,var(--pl,#2A3A4F) 55%,#121212) 45%,#121212 90%)}
