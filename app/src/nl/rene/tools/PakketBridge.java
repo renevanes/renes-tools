@@ -82,7 +82,7 @@ public class PakketBridge extends FeatureBridge {
             Pakketten.meldNu(ctx);
         } catch (Throwable e) { r = fout(e); }
         a.js("onPakketten", r);
-        a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
+        App.plannen(() -> PakkettenJob.schedule(ctx));
     }
 
     /** Nakijken bij de vervoerder: id = die ene, "" = alle die nog gevolgd worden. Antwoord onPakketten. */
@@ -98,7 +98,7 @@ public class PakketBridge extends FeatureBridge {
                 Pakketten.meldNu(ctx);
             } catch (Throwable e) { r = fout(e); }
             a.js("onPakketten", r);
-            a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
+            App.plannen(() -> PakkettenJob.schedule(ctx));
         }), "pakket-bijwerken").start();
     }
 
@@ -111,7 +111,7 @@ public class PakketBridge extends FeatureBridge {
             if (kijk) {
                 final String id = z.optString("id");
                 new Thread(App.veilig(() -> nakijken(id)), "pakket-wijzig").start();
-            } else a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
+            } else App.plannen(() -> PakkettenJob.schedule(ctx));
             return new JSONObject().put("ok", true).put("nakijken", kijk).toString(); // nakijken: dan komt er nog een onPakketten
         } catch (Throwable e) { return fout(e); }
     }
@@ -145,7 +145,7 @@ public class PakketBridge extends FeatureBridge {
             JSONObject in = new JSONObject(json);
             JSONObject n = Pakketten.instellen(ctx, in);
             if (in.has("meldingen")) Pakketten.meldingen(ctx, n.optBoolean("meldingen"));
-            a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
+            App.plannen(() -> PakkettenJob.schedule(ctx));
             return new JSONObject().put("ok", true).put("instellingen", n).toString();
         } catch (Throwable e) { return fout(e); }
     }
@@ -161,7 +161,7 @@ public class PakketBridge extends FeatureBridge {
                 Pakketten.meldNu(ctx);
             } catch (Throwable e) { r = fout(e); }
             a.js("onPakketMail", r);
-            a.h.post(() -> { try { PakkettenJob.schedule(ctx); } catch (Throwable ignored) { } });
+            App.plannen(() -> PakkettenJob.schedule(ctx));
         }), "pakket-mail").start();
     }
 }

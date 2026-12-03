@@ -77,6 +77,9 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   Extra ontgrendelen aanzetten) of annuleren breekt het wel af; de tool verlaten niet. Play-versie:
   `DoorwerkDienst` staat (nog) niet in `play/basis.json` (daar alleen de wakelock; een dataSync-verklaring beslist Rene). Kluisdocumenten bij Vergelijken gaan weg zodra een lopende vergelijking klaar is
   (`PdfCompare.dropKluis(naLater)`). Test: `DoorwerkenTest`, `tests/ui/stamgegevens-document-fout.test.js`.
+- **Taken plannen** (`…Job.schedule`, wekkers die bestanden lezen) vanuit een brugfunctie of na een taak: met
+  `App.plannen(() -> …)` (één eigen draad, op volgorde), niet met `a.h.post` op de hoofdthread: plannen leest en
+  ontleedt bestanden (Signalen, Pakketten, Facturen, Toiletten) en liet de interface anders haperen. `PlannenTest` bewaakt dat.
 - **Nieuwe brugfunctie** (`@JavascriptInterface`) = ook een nabootsing in `01-testbrug.js`; `python3 tools/check-bridge.py` controleert dat.
 - **Privacy**: backups en exports bevatten alleen Rene's eigen gegevens en gaan naar plekken die hij zelf kiest.
   Geen meelezen van andermans berichten of meldingen voor toezicht, geen OSINT op contacten.
@@ -347,7 +350,7 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug hooguit 4,5 MB (3,43 MB), na het starten hooguit 10.000 elementen (7.783) en
 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
-Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
+Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken en E-reader 60 boeken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de
 telefoontest. Raakt een telgrens op: kijk eerst wat er groeide en of het lichter kan; verhoog hem alleen bewust, met de

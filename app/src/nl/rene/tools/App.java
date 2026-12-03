@@ -122,6 +122,15 @@ public class App extends Application {
      */
     static Runnable veilig(Runnable r) { return veilig(r, null); }
 
+    /**
+     * Taken plannen buiten de hoofdthread: plannen leest en ontleedt bestanden (Signalen, Pakketten), en dat liet de
+     * interface haperen als het op de hoofdthread gebeurde. Eén draad, op volgorde, zodat twee keer plannen niet door
+     * elkaar loopt; een fout komt als DRAAD in het foutlogboek en houdt de volgende niet tegen.
+     */
+    private static final java.util.concurrent.ExecutorService PLANNEN = java.util.concurrent.Executors.newSingleThreadExecutor(
+            r -> { Thread t = new Thread(App.veilig(r), "plannen"); t.setDaemon(true); return t; });
+    static void plannen(Runnable r) { PLANNEN.execute(veilig(r)); }
+
     /** Zoals {@link #veilig(Runnable)}; na een fout draait naFout (bijv. de interface laten weten dat het mislukte). */
     static Runnable veilig(Runnable r, Runnable naFout) {
         return () -> {

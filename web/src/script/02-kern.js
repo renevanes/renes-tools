@@ -175,7 +175,7 @@ function show(name){
   if (typeof CM_SCR !== 'undefined' && CM_SCR.includes(name)) enterMasterdata(name, current_prev); // Stamgegevens: één zone van schermen
   if (name==='spotify') enterSpotify();
   if (typeof FA_SCHERMEN !== 'undefined' && FA_SCHERMEN && FA_SCHERMEN.includes(name) && !FA_FORMS.includes(name)) enterFacturen();
-  if (name==='ereader') enterEreader();
+  if (name==='ereader') enterEreader(current_prev);
   if (name==='erbook') erResume();
   if (name==='ercontents') erContents();
   if (name==='erset') erSettings();

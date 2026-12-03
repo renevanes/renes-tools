@@ -1,0 +1,3 @@
+E-reader: een grote boekenkast toont de boeken in delen van 60, met Meer tonen; openen en zoeken blijven snel.
+Signalen, Pakketten, Facturen en Toiletten plannen hun volgende ronde niet meer op het scherm zelf: geen hapering meer na bijvoorbeeld een bericht wegtikken.
+SMS-backup en Zoeken: zoeken in sms'jes leest niet meer elke keer alle berichten in, maar laat de telefoon voorzoeken en stopt bij 200 treffers.

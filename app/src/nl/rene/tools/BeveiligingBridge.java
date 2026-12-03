@@ -191,7 +191,7 @@ public class BeveiligingBridge extends CpapBridge {
             if (b == null && !aan) return "{\"ok\":true}";
             if (b == null) b = new JSONObject().put("soort", "beveiliging").put("melden", "direct").put("belangrijk", true);
             Signalen.bewaarBron(ctx, b.put("aan", aan));
-            a.h.post(() -> { try { SignalenJob.schedule(ctx); } catch (Throwable ignored) { } });
+            App.plannen(() -> SignalenJob.schedule(ctx));
             return "{\"ok\":true}";
         } catch (Throwable e) {
             String m = e instanceof Signalen.Fout && e.getMessage() != null ? e.getMessage() : Taal.T("Opslaan lukte niet.");

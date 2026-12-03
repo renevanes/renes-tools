@@ -21,14 +21,13 @@ public class PakkettenJob extends JobService {
     public boolean onStartJob(final JobParameters params) {
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
-        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         laatste = System.currentTimeMillis();
         new Thread(() -> {
             try { ronde(ctx); }
             catch (Throwable ignored) { }
             finally {
                 jobFinished(params, false);
-                h.post(() -> { try { schedule(ctx); } catch (Throwable ignored) { } });
+                App.plannen(() -> schedule(ctx));
             }
         }, "pakketten-job").start();
         return true;
