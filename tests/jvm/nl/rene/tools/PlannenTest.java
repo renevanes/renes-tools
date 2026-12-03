@@ -52,6 +52,13 @@ public class PlannenTest {
         }
         check(fout.isEmpty(), "Signalen, Pakketten, Facturen en Toiletten plannen via App.plannen, niet op de hoofdthread " + fout);
 
+        // 2b. Een taak die in onStartJob zichzelf herplant en false teruggeeft, plant pas daarna (plannenNa)
+        for (String f : new String[]{"FacturenJob", "ToilettenJob"}) {
+            String s = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/" + f + ".java").toPath()), StandardCharsets.UTF_8);
+            check(!Pattern.compile("App\\.plannen\\([^;]*schedule\\(ctx\\)\\);\\s*return false").matcher(s).find()
+                    && s.contains("App.plannenNa("), f + ": herplannen vóór return false gaat via plannenNa");
+        }
+
         // 3. SignalenJob.schedule leest bronnen en items één keer
         String sj = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/SignalenJob.java").toPath()), StandardCharsets.UTF_8);
         int i0 = sj.indexOf("static void schedule(Context c)");

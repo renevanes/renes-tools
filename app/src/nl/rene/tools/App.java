@@ -130,6 +130,11 @@ public class App extends Application {
     private static final java.util.concurrent.ExecutorService PLANNEN = java.util.concurrent.Executors.newSingleThreadExecutor(
             r -> { Thread t = new Thread(App.veilig(r), "plannen"); t.setDaemon(true); return t; });
     static void plannen(Runnable r) { PLANNEN.execute(veilig(r)); }
+    /**
+     * Zoals {@link #plannen}, maar pas nadat de hoofdthread klaar is met wat hij nu doet: voor een taak die in onStartJob
+     * zichzelf herplant en dan false teruggeeft (een taak herplannen terwijl hij nog loopt, stopt hem).
+     */
+    static void plannenNa(Runnable r) { new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> plannen(r)); }
 
     /** Zoals {@link #veilig(Runnable)}; na een fout draait naFout (bijv. de interface laten weten dat het mislukte). */
     static Runnable veilig(Runnable r, Runnable naFout) {

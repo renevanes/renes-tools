@@ -34,7 +34,7 @@ public class FacturenJob extends JobService {
             final List<String> ontv = FacturenAanlever.aanDeBeurt(ctx, System.currentTimeMillis());
             final boolean leveren = !ontv.isEmpty() && !FacturenAanlever.BEZIG.get();
             final boolean indelen = FacturenIndeling.nodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: facturen uit de mail per leverancier
-            if (!leveren && !indelen) { App.plannen(() -> schedule(ctx)); return false; }
+            if (!leveren && !indelen) { App.plannenNa(() -> schedule(ctx)); return false; }
             gestopt = false;
             new Thread(() -> {
                 try {
@@ -68,7 +68,7 @@ public class FacturenJob extends JobService {
                 App.plannen(() -> { schedule(ctx); if (verder) nog(ctx); });
             }
         });
-        if (!err.isEmpty()) { App.plannen(() -> schedule(ctx)); return false; } // er loopt al iets (met de hand gestart): later opnieuw
+        if (!err.isEmpty()) { App.plannenNa(() -> schedule(ctx)); return false; } // er loopt al iets (met de hand gestart): later opnieuw
         FacturenRun r = FacturenRun.LOPEND.get();
         if (r != null) r.klaarAuto = true;
         return true;
