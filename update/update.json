@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.301",
-  "versionCode": 302,
-  "nativeLevel": 258,
+  "versionName": "1.302",
+  "versionCode": 303,
+  "nativeLevel": 259,
   "web": "index.html",
-  "webSha256": "33fae80d61af6038eff7453ae44d8bda55d6a327ba026585fbc4c4bae7385d13",
+  "webSha256": "9d5580a57cff703f99e81625247ed405b7ae1a984e6898be38ef83179c565efa",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "b0546bd6b4d6b0fad95ce4a6c78aa2bec9d3a9eea0ff85ca263ab8f4962c2d77",
+  "apkSha256": "3da0ba75980db3cc1db2cd220a0cf59b5abac45dfaed297881a00f119b4403c6",
   "changelog": [
+    {
+      "version": "1.302",
+      "date": "2026-12-03",
+      "changes": [
+        "Podcasts: stop of pauzeer je vlak voor het einde (standaard minder dan 1 minuut over of 98% gehoord), dan telt de aflevering als beluisterd; in te stellen bij Instellingen van Podcasts en per podcast (⋯ → Overslaan). Ook als er alleen nog reclame of het overgeslagen einde over is.",
+        "Podcasts: afleveringen die al vlak voor het einde open stonden, tellen nu eenmalig als beluisterd.",
+        "Zwart scherm na ontgrendelen (vooral bij de grote speler in de losse podcast-app): de app kijkt nu na of er beeld komt en tekent zo nodig opnieuw.",
+        "Foutlogboek: ook waarom de app de vorige keer stopte (niet meer reageren, vastgelopen buiten Java, door Android gestopt) en een vastgelopen weergave komen er nu in; een vastgelopen scherm start vanzelf opnieuw."
+      ]
+    },
     {
       "version": "1.301",
       "date": "2026-12-03",
@@ -157,16 +167,7 @@
       "changes": [
         "Podcasts: tik je op een aflevering, dan gaat de speler open met die aflevering, maar hij speelt nog niet. Daar lees je de details en de hele beschrijving en start je met ▶. Wat er al speelde, speelt door tot je op ▶ tikt. In de lijsten zie je weer gewoon het plaatje en de titel. Liever meteen afspelen? Kies dat bij Instellingen van Podcasts → Tikken op een aflevering."
       ]
-    },
-    {
-      "version": "1.282",
-      "date": "2026-11-29",
-      "changes": [
-        "Podcasts: tik je op een aflevering, dan lees je eerst de titel en de hele beschrijving; afspelen doe je met het rondje ▶ ernaast of op het leesscherm. Liever meteen afspelen? Dat kies je bij Instellingen van Podcasts → Tikken op een aflevering.",
-        "Podcasts: de beschrijving van een aflevering wordt niet meer afgebroken; ook als de podcast de hele tekst apart meegeeft, zie je die nu helemaal.",
-        "Speler: onder Hierna staat de aflevering die daarna vanzelf komt nu als aflevering (met plaatje), in plaats van een regel tekst."
-      ]
     }
   ],
-  "webSig2": "B76puRl/p5/8YSgDLv40//kJ3om6l6+erOJayJlKEpoIo3SoH1ZKjf9QJDXXw1/KSn45f8PioPx2/PRyptHMNKZWtptl51rcaR7ogVpfsOmrMW1U9W9lsMMcJwwcPilGXth16fPBNpAKAC1f48UlE3KpMjv/GvMtgzvqb5/wMnO9ARwz4L0gg9fC0wBGfbbV2hgi1lrNiPL9ScU1nZqi+vcCgOnwOx2w2GEWixadN0o6mtL2sTEJhvUU7GFsNJWq34EKZhgKafyq8h+44Spkl3WmNwOp2A5qsfffgEFunjXRIA17FXc6b4yf8KlTHFNt56TlUQa994pl1cYexBN92FMsFiim25Z7c7fk3uDsdd8jMjBwy/FEBihDOlevONWI9E54n4jteVQAawi67ktpHvdARRS4rMCcH8qf1Z6FeJb9NT5BDpb5kdzD8R8bDNlAQu4XjhyXoIljUcjPj7b/NyeEoLs7Y95RJb+FE4tvbY1n5PmIyW5Q+xvsaoh/nORt"
+  "webSig2": "DG7JtgYmhMzQGHl9IkzBODzmedRlcF6CyfmaaZePTNFQXRXZsQbPPI/5asWOQ672YrqUWcehqt9Rf8tBqX15KBtPHvzPRNOg5PGWWdUfSj06ARAY2Q2PERrXbpsYt2/+T+aZCHmnaToW+hf69asXKI755ScBRm2/lWVU5dLiZ4fdQByUTEwMPd2krA2iVSQvKuYA7N3VneDxVqLbem5B7sOPcH12voQ/aq5k5/nkNX0ZFTWZ2zy6zVsRomFcE2KeCixpuqT0n1IxfPbz73IjWo0i6eoHg3Jv5LdceX7CbqErzYgqa2mGkhUmqLHkxzWhZFLbgvqE9q35ArOQRICMclxmjBqJaC+NpLUoHmehXPryWpCBZdA/tNlzpNEEQUS4XKDLwUiaC+WR8LzYFzh2ryx0t48SSXGCWJ2ygFwHSKy3rZYRyddcTTJU7yn9QsSsa/re95VYP0nRyYFeuSX4WoKcAxgAWPS5a5vmeB0UfaWUMhFy/OYp5xMdyDE8kzS/"
 }
