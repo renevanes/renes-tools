@@ -12,7 +12,7 @@
       <button role="tab" id="pc-tab-listen" data-tab="listen" aria-controls="pc-p-listen" aria-selected="true" tabindex="0" onclick="pcSetTab('listen', true)">Luisteren</button>
       <button role="tab" id="pc-tab-discover" data-tab="discover" aria-controls="pc-p-discover" aria-selected="false" tabindex="-1" onclick="pcSetTab('discover', true)">Ontdekken</button>
       <button role="tab" id="pc-tab-dl" data-tab="dl" aria-controls="pc-p-dl" aria-selected="false" tabindex="-1" onclick="pcSetTab('dl', true)">Downloads<span class="pctabn" id="pc-tab-dl-n"></span></button>
-      <button role="tab" id="pc-tab-slaap" data-tab="slaap" aria-controls="pc-p-slaap" aria-selected="false" tabindex="-1" onclick="pcSetTab('slaap', true)">Slaaptimer<span class="pctabn" id="pc-tab-slaap-n"></span></button>
+      <button role="tab" id="pc-tab-slaap" data-tab="slaap" aria-controls="pc-p-slaap" aria-selected="false" tabindex="-1" onclick="pcSetTab('slaap', true)">Gemist?<span class="pctabn" id="pc-tab-slaap-n"></span></button>
     </div></div>
 
     <!-- Luisteren: kort en overzichtelijk (één scherm): verder luisteren als lijst bovenaan, je podcasts als rij,
@@ -51,14 +51,14 @@
       <p class="note" style="margin-top:14px">Zoeken gaat via de openbare zoekdienst van Apple Podcasts (zonder account); de afleveringen komen rechtstreeks van de makers. Wat je volgt en waar je was, blijft op je telefoon (en gaat mee in Alles back-uppen).</p>
     </div>
 
-    <!-- Slaaptimer: wat afliep terwijl de slaaptimer liep (misschien niet gehoord) -->
+    <!-- Misschien gemist: wat afliep terwijl de slaaptimer liep of 's nachts lang doorspeelde (misschien niet gehoord) -->
     <div role="tabpanel" id="pc-p-slaap" aria-labelledby="pc-tab-slaap" hidden>
       <div class="card pcslp" id="pc-slaap" hidden></div>
       <div class="card pcempty" id="pc-slaap-leeg">
         <span class="ui-icon" data-icon="moon" aria-hidden="true"></span>
         <b>Niets om na te kijken</b>
-        <p class="note" id="pc-slaap-leeg-t">Loopt een aflevering af terwijl de slaaptimer loopt, dan staat hij hier: je kiest dan of je hem echt gehoord hebt.</p>
-        <button class="linkish" id="pc-slaap-inst" onclick="slpLijstOpen()">Instellingen voor na de slaaptimer</button>
+        <p class="note" id="pc-slaap-leeg-t">Loopt een aflevering af terwijl je misschien sliep (met de slaaptimer, of 's nachts lang doorgespeeld), dan staat hij hier: je kiest dan of je hem echt gehoord hebt.</p>
+        <button class="linkish" id="pc-slaap-inst" onclick="slpLijstOpen()">Instellingen voor Misschien gemist</button>
       </div>
     </div>
 
@@ -108,8 +108,8 @@
       <p class="hint" id="ps-next" translate="no"></p>
     </div>
     <div class="card" id="ps-slp">
-      <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Na de slaaptimer</h2>
-      <label class="f" for="ps-slp-wijze">Afleveringen die afliepen terwijl de slaaptimer liep</label>
+      <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Misschien gemist</h2>
+      <label class="f" for="ps-slp-wijze">Afleveringen die je misschien niet gehoord hebt</label>
       <select class="sel" id="ps-slp-wijze" onchange="psSlp()">
         <option value="vragen">Vragen of ik ze echt gehoord heb</option>
         <option value="vanzelf">Vanzelf als niet beluisterd markeren</option>
@@ -121,7 +121,25 @@
         <option value="begin">Het begin van de aflevering</option>
       </select>
       <p class="hint" id="ps-slp-uitleg" role="status"></p>
-      <details class="help in"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Met een slaaptimer val je vaak in slaap. Loopt een aflevering af terwijl de timer loopt, dan onthoudt de app dat, met de plek waar je zeker nog wakker was: het begin van die aflevering, of later het moment dat je de timer zette of verlengde, doorspoelde of op Afspelen drukte.</p><p>Zo'n aflevering telt eerst gewoon als beluisterd, zodat de speler de volgende kiest. Daarna vraagt Podcasts op Luisteren wat je echt hoorde, of zet het vanzelf terug. Een download blijft staan tot je zegt dat je hem gehoord hebt. Op een Chromecast wordt niets bijgehouden.</p></div></details>
+      <div id="ps-lang">
+        <div class="sw"><span>Ook bij lang doorspelen 's nachts<small>Zonder slaaptimer: speelt de speler 's nachts lang achter elkaar, dan telt alleen wat afloopt kort nadat je iets deed als gehoord</small></span><button class="tg" id="ps-lang-aan" role="switch" aria-checked="true" onclick="togUi(this);psLang()" aria-label="Ook bij lang doorspelen 's nachts"></button></div>
+        <div id="ps-lang-meer">
+          <label class="f" for="ps-lang-drempel">Na hoe lang achter elkaar spelen</label>
+          <select class="sel" id="ps-lang-drempel" onchange="psLang()">
+            <option value="60">1 uur</option>
+            <option value="90">1,5 uur</option>
+            <option value="120">2 uur</option>
+            <option value="180">3 uur</option>
+            <option value="240">4 uur</option>
+          </select>
+          <div class="row" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap">
+            <label class="aetime">'s Nachts van <input type="time" id="ps-lang-van" onchange="psLang()"></label>
+            <label class="aetime">tot <input type="time" id="ps-lang-tot" onchange="psLang()"></label>
+          </div>
+          <p class="hint" id="ps-lang-u" role="status"></p>
+        </div>
+      </div>
+      <details class="help in"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Speelt de speler 's nachts lang achter elkaar (standaard 2 uur of langer), dan val je misschien in slaap terwijl de ene aflevering na de andere afspeelt. Een teken dat je wakker bent (de speler bedienen, het volume, de telefoon ontgrendelen of Tools openen) telt dan maar een half uur: wat later afloopt, komt hier te staan, vanaf waar je laatst iets deed. In de auto telt het altijd als gehoord.</p><p>Met een slaaptimer val je vaak in slaap. Loopt een aflevering af terwijl de timer loopt, dan onthoudt de app dat, met de plek waar je zeker nog wakker was: het begin van die aflevering, of later het moment dat je de timer zette of verlengde, doorspoelde of op Afspelen drukte.</p><p>Zo'n aflevering telt eerst gewoon als beluisterd, zodat de speler de volgende kiest. Daarna vraagt Podcasts op Luisteren wat je echt hoorde, of zet het vanzelf terug. Een download blijft staan tot je zegt dat je hem gehoord hebt. Op een Chromecast wordt niets bijgehouden.</p></div></details>
       <div id="ps-slp-lijst"></div>
     </div>
     <div class="card" id="ps-ov" hidden>

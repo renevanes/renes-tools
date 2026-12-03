@@ -22,15 +22,15 @@ const { chromium } = require('playwright');
     await pg.evaluate(([a, c]) => { Android._slp.lijst = [a, c]; Android._pc.prog[a.key] = { p: 0, d: a.d, done: true }; Android._pc.prog[c.key] = { p: 0, d: c.d, done: true }; pcSetTab('listen'); pcRenderListen(); },
       [regel(1, 'Eerste <b>vet</b>', 23 * min, 'open'), regel(2, 'Tweede', 0, 'open')]);
     await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => !$('#pc-slaap-meld').hidden && /2 afleveringen liepen af met de slaaptimer/.test($('#pc-slaap-meld').textContent) && $('#pc-tab-slaap-n').textContent === '2' && $('#pc-p-slaap').hidden), 'op Luisteren alleen een korte regel, met een teller op het tabblad');
+    ok(await pg.evaluate(() => !$('#pc-slaap-meld').hidden && /2 afleveringen heb je misschien gemist/.test($('#pc-slaap-meld').textContent) && $('#pc-tab-slaap-n').textContent === '2' && $('#pc-p-slaap').hidden), 'op Luisteren alleen een korte regel, met een teller op het tabblad');
     await pg.click('#pc-slaap-meld'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => pcTab === 'slaap' && !$('#pc-p-slaap').hidden && $('#pc-p-listen').hidden && !$('#pc-slaap').hidden && $('#pc-slaap-leeg').offsetParent === null), 'de regel opent het tabblad Slaaptimer met de kaart');
-    ok(/2 afleveringen liepen af/.test(await pg.textContent('#pc-slaap .hint')), 'zegt hoeveel: ' + await pg.textContent('#pc-slaap .hint'));
+    ok(/2 afleveringen liepen af terwijl je misschien sliep/.test(await pg.textContent('#pc-slaap .hint')), 'zegt hoeveel: ' + await pg.textContent('#pc-slaap .hint'));
     ok(await pg.evaluate(() => $('#pc-slaap').querySelectorAll('input[data-key]:checked').length === 2), 'standaard allebei aangevinkt');
     ok(await pg.evaluate(() => !$('#pc-slaap b').querySelector('b') && /Eerste <b>vet<\/b>/.test($('#pc-slaap').textContent)), 'titel als tekst, niet als HTML');
     const tekst = await pg.textContent('#pc-slaap');
     ok(/vanaf 23 min/.test(tekst) && /vanaf het begin/.test(tekst), 'zegt waar hij weer klaarstaat: ' + tekst.replace(/\s+/g, ' ').slice(0, 200));
-    ok(/Nieuws van Vandaag/.test(tekst), 'met de podcast erbij');
+    ok(/Nieuws van Vandaag/.test(tekst) && /slaaptimer/.test(tekst), 'met de podcast en de reden erbij');
     // Niets aangevinkt: de knop doet niets
     await pg.evaluate(() => $('#pc-slaap').querySelectorAll('input[data-key]').forEach(i => { i.checked = false; i.dispatchEvent(new Event('change')); }));
     ok(await pg.evaluate(() => $('#pc-slaap-terug').disabled), 'niets aangevinkt: knop uit');
@@ -68,6 +68,17 @@ const { chromium } = require('playwright');
     await pg.selectOption('#ps-slp-wijze', 'vragen'); await pg.selectOption('#ps-slp-plek', 'wakker');
     const rijen = await pg.$$eval('#ps-slp-lijst .pcslp-r', x => x.length);
     ok(rijen === 3, 'lijst met alle drie: ' + rijen);
+    // Lang doorspelen 's nachts: de instelling en de reden in de lijst
+    ok(await pg.evaluate(() => !$('#ps-lang').hidden && $('#ps-lang-aan').getAttribute('aria-checked') === 'true' && $('#ps-lang-drempel').value === '120' && $('#ps-lang-van').value === '22:00' && $('#ps-lang-tot').value === '08:00'), 'lang doorspelen: standaard aan, 2 uur, 22:00–08:00');
+    ok(/2 uur achter elkaar/.test(await pg.textContent('#ps-lang-u')), 'uitleg met de drempel: ' + await pg.textContent('#ps-lang-u'));
+    await pg.selectOption('#ps-lang-drempel', '180'); await pg.fill('#ps-lang-van', '23:30'); await pg.dispatchEvent('#ps-lang-van', 'change'); await pg.waitForTimeout(50);
+    ok(await pg.evaluate(() => Android._slp.lang.drempel === 180 && Android._slp.lang.van === 23 * 60 + 30 && Android._slp.lang.tot === 480), 'drempel en tijden bewaard');
+    await pg.click('#ps-lang-aan'); await pg.waitForTimeout(50);
+    ok(await pg.evaluate(() => Android._slp.lang.aan === false && $('#ps-lang-meer').hidden), 'uit: de rest verdwijnt');
+    await pg.click('#ps-lang-aan'); await pg.waitForTimeout(50);
+    await pg.evaluate(() => { Android._slp.lijst[0].soort = 'lang'; psSlpRender(); });
+    ok(/'s nachts lang doorgespeeld/.test(await pg.textContent('#ps-slp-lijst')), 'de lijst zegt waarom (lang doorgespeeld)');
+    await pg.evaluate(() => { delete Android._slp.lijst[0].soort; psSlpRender(); });
     // In de lijst: de tweede (gehoord) toch als niet beluisterd
     await pg.click('#ps-slp-lijst button[data-key="e0000000000000002"]'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => Android._pc.prog.e0000000000000002.done === false && Android._slp.lijst[1].st === 'terug'), 'vanuit de lijst: niet beluisterd');
@@ -78,8 +89,8 @@ const { chromium } = require('playwright');
     // In het menu ⋯ van Podcasts: naar de lijst
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(200);
     await pg.click('#pc-menu'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('Afgespeeld met de slaaptimer'), 'in ⋯: Afgespeeld met de slaaptimer');
-    await pg.click('#sheet-acts button:has-text("slaaptimer")'); await pg.waitForTimeout(200);
+    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('Misschien gemist'), 'in ⋯: Misschien gemist');
+    await pg.click('#sheet-acts button:has-text("Misschien gemist")'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podset'), 'opent Instellingen van Podcasts');
 
     // In het venster Slaaptimer: dezelfde keuze
@@ -113,8 +124,8 @@ const { chromium } = require('playwright');
 
     // Engels
     await pg.evaluate(() => { rgSave({ lang: 'en' }); Android._slp.lijst.forEach(r => { r.st = 'open'; }); show('podcasts'); pcSetTab('listen'); pcRenderListen(); }); await pg.waitForTimeout(300);
-    ok(/Played during the sleep timer/.test(await pg.textContent('#pc-slaap h2')), 'Engels: kop');
-    ok(/These 3 episodes finished/.test(await pg.textContent('#pc-slaap .hint')), 'Engels: ' + await pg.textContent('#pc-slaap .hint'));
+    ok(/Maybe missed/.test(await pg.textContent('#pc-slaap h2')), 'Engels: kop');
+    ok(/These 3 episodes ended while you may have been asleep/.test(await pg.textContent('#pc-slaap .hint')), 'Engels: ' + await pg.textContent('#pc-slaap .hint'));
     ok(/Eerste <b>vet<\/b>/.test(await pg.textContent('#pc-slaap')), 'Engels: titel blijft zoals hij is');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
     await pg.evaluate(() => { Android._slp.lijst = []; });

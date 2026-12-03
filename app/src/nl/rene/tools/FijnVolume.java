@@ -158,6 +158,7 @@ final class FijnVolume {
 
     private void tel() {
         telSpeler++;
+        PodcastService.wakkerTeken(); // volumeknoppen: Rene is wakker (misschien gemist; doet niets als er geen podcast speelt)
         try { android.os.PowerManager pm = (android.os.PowerManager) app.getSystemService(Context.POWER_SERVICE); if (pm != null && !pm.isInteractive()) telSchermUit++; } catch (Throwable ignored) { }
     }
 

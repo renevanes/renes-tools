@@ -1261,9 +1261,9 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   het oude gedrag per podcast (de nieuwste 3). Tests: `PodcastPeriodeTest`, `tests/ui/podcast-periode.test.js`.
 - Herkennen aan het geluid (uitgeschreven tekst, terugkerende jingles) is een mogelijke volgende stap; vraag Rene eerst.
 - **Indeling van Podcasts** (wens van Rene, 29-11-2026): vier tabbladen (`.pctabs.pc4`): Luisteren, Ontdekken, Downloads en
-  Slaaptimer. Luisteren begint met **Verder luisteren** als lijst (`pcContRow`: plaatje, titel, podcast, hoe lang nog, wanneer het
+  Gemist? (de id's heten nog `slaap`). Luisteren begint met **Verder luisteren** als lijst (`pcContRow`: plaatje, titel, podcast, hoe lang nog, wanneer het
   laatst en voortgang, bij meteen afspelen ook een afspeelknop; de laatste `PC_CONT_N`, de rest via Alle → `pcxOpen('cont')`), dan Mijn podcasts en
-  Nieuwe afleveringen. Wat met de slaaptimer afliep staat op het eigen tabblad **Slaaptimer** (`#pc-p-slaap`: de kaart
+  Nieuwe afleveringen. Wat je misschien gemist hebt staat op het eigen tabblad **Gemist?** (`#pc-p-slaap`: de kaart
   `#pc-slaap`, of een lege melding), met een teller op het tabblad; op Luisteren staat alleen een korte regel die ernaar
   wijst (`#pc-slaap-meld`, `slpStand`). Tests: `tests/ui/podcast-indeling.test.js`, `tests/ui/podcast-slaap.test.js`.
 - **Afgespeeld met de slaaptimer** (wens van Rene, 25-11-2026: met de slaaptimer val je in slaap, dus wat afliep is
@@ -1272,7 +1272,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   waar Rene zeker wakker was (`PodcastService.wakker`: begin van de beurt, timer gezet of verlengd, doorgespoeld, Afspelen)
   en de sessie (`slaapSessie`, het begin van de timer). Hij telt eerst gewoon als beluisterd (de speler kiest de volgende);
   de download blijft staan zolang hij open staat (`PodcastDownloads.played`). Instelling (prefs van Podcasts) `slaapTerug`:
-  `vragen` (standaard: kaart `#pc-slaap` op het tabblad Slaaptimer, aangevinkt = weer niet beluisterd, de rest gehoord), `vanzelf` (als de
+  `vragen` (standaard: kaart `#pc-slaap` op het tabblad Gemist?, aangevinkt = weer niet beluisterd, de rest gehoord), `vanzelf` (als de
   timer de speler stopt: `sessieKlaar` zet alleen die sessie terug; de kaart zegt het, met Toch gehoord) of `uit`; `slaapPlek`
   `wakker`/`begin` (`terugPlek`, nooit vlak bij het einde). Terugzetten verandert alleen een aflevering die nog als beluisterd
   staat; wakker uitgeluisterd (zonder timer, of in de laatste minuut nog wakker: `telt`) = gehoord (`wakkerAf`). Een
@@ -1280,6 +1280,19 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   Podcasts (`#ps-slp`, ook via ⋯); de keuze `slaapTerug` staat ook in het venster Slaaptimer (`#sl-slp`, `sleepSlpToon`, alleen bij
   podcasts; tijdens casten weg, want op een Chromecast wordt niets bijgehouden). Kiest Rene `uit` terwijl er nog regels open
   staan, dan vraagt `slpZet` eerst (die tellen dan als gehoord). Test: `tests/ui/podcast-slaap.test.js`.
+- **Misschien gemist: lang doorspelen 's nachts** (wens van Rene, 03-12-2026: ook zonder slaaptimer val je in slaap terwijl
+  de ene aflevering na de andere speelt; `PodcastWakker`, zuiver deel `gemist` in `PodcastSlaapTest`). Een beurt begint na
+  `PodcastZacht.PAUZE_MS` stilte (`langBeurt`); tekens van wakker zijn (`langWakker`): zelf iets kiezen of afspelen (niet de
+  volgende vanzelf: `doorVanzelf`), hervatten, zelf pauzeren (niet een losgekoppelde koptelefoon: `vanzelf`), spoelen,
+  terug/vooruit, slaaptimer, de volumeknoppen (`FijnVolume.tel`), de telefoon ontgrendelen (`ACTION_USER_PRESENT`, alleen
+  zolang de speler loopt) en Tools openen (`MainActivity.onResume`). Loopt zonder slaaptimer een aflevering af en duurt de
+  beurt al `langDrempel` minuten (standaard 120; 60–240), binnen het nachtvenster `langVan`–`langTot` (wandklok in de
+  app-zone, standaard 22:00–08:00) en is het laatste teken langer dan `WAKKER_MS` (een half uur) geleden, dan komt hij in
+  dezelfde lijst met `soort: "lang"` en sessie = het begin van de beurt (een kort moment wakker 's nachts keurt dus niet de
+  rest van de nacht goed). In de auto (`UI_MODE_TYPE_CAR`) telt het altijd als gehoord. Bij `vanzelf` zet zelf pauzeren of
+  stoppen die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`, `langVan`, `langTot`;
+  brug `podSlaap().lang`/`podLangZet`), kaart `#ps-lang` op Instellingen van Podcasts (`psLangRender`), alleen als
+  `slaapTerug` niet uit staat. De lijst noemt de reden (`slpWaarom`). Niets over ontgrendelen of tijden komt in het logboek.
 
 ## Podcasts: een aflevering lezen, lange titels
 Wens van Rene (29-11-2026: lange titels en de inhoud slecht leesbaar; de Hierna-uitleg weg). `46e-podcast-lezen.js`,

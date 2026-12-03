@@ -291,9 +291,11 @@ public class PodcastBridge extends AiBridge {
 
     /** Afgespeeld met de slaaptimer (PodcastSlaap): {wijze, plek, lijst} (lijst: oudste eerst). */
     @JavascriptInterface public String podSlaap() {
-        try { return new JSONObject().put("wijze", PodcastSlaap.wijze(ctx)).put("plek", PodcastSlaap.plek(ctx)).put("lijst", PodcastSlaap.lijst(ctx)).toString(); }
+        try { return new JSONObject().put("wijze", PodcastSlaap.wijze(ctx)).put("plek", PodcastSlaap.plek(ctx)).put("lijst", PodcastSlaap.lijst(ctx)).put("lang", PodcastWakker.staat(ctx)).toString(); }
         catch (Throwable t) { return "{}"; }
     }
+    /** Misschien gemist bij lang doorspelen 's nachts (PodcastWakker): {aan, drempel (minuten), van, tot (minuten na middernacht)}. */
+    @JavascriptInterface public void podLangZet(String json) { try { PodcastWakker.zet(ctx, new JSONObject(json)); } catch (Throwable ignored) { } }
     /** Instellingen: wijze vragen/vanzelf/uit, plek wakker/begin. */
     @JavascriptInterface public void podSlaapZet(String wijze, String plek) { PodcastSlaap.zet(ctx, wijze, plek); }
     /** Oordeel over afleveringen uit de lijst: st = terug (niet beluisterd), gehoord of gezien. Geeft het aantal. */

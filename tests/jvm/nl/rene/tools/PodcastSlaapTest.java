@@ -77,6 +77,29 @@ public class PodcastSlaapTest {
         check(PodcastSlaap.schoon(geenUrl) == null, "aflevering zonder geldig adres: weg");
         check(PodcastSlaap.schoon(new JSONArray().put(regel(k1, 0, 0, 0, 0, "terug")).put("onzin").put(regel("x", 0, 0, 0, 0, "open"))).length() == 1, "lijst: alleen geldige regels");
 
+        // Soort: slaaptimer of lang doorgespeeld; oud bestand zonder soort = slaaptimer
+        check("slaap".equals(PodcastSlaap.schoon(regel(k1, 0, 0, 0, 0, "open")).optString("soort")), "zonder soort: slaaptimer");
+        check("lang".equals(PodcastSlaap.schoon(regel(k1, 0, 0, 0, 0, "open").put("soort", "lang")).optString("soort")), "soort lang blijft");
+        check("slaap".equals(PodcastSlaap.schoon(regel(k1, 0, 0, 0, 0, "open").put("soort", "<b>")).optString("soort")), "rare soort: slaaptimer");
+        JSONArray gem = new JSONArray().put(regel(k1, 0, 0, nu, 7, "open").put("soort", "lang")).put(regel(k2, 0, 0, nu, 7, "open"));
+        check(PodcastSlaap.openVan(gem, 7, "lang").size() == 1 && PodcastSlaap.openVan(gem, 7, "lang").get(0).equals(k1) && PodcastSlaap.openVan(gem, 7).size() == 2, "openVan per soort");
+
+        // Misschien gemist bij lang doorspelen 's nachts (PodcastWakker.gemist)
+        long uur = 60 * min, beurt = nu - 3 * uur;
+        int nacht = 2 * 60, dag = 14 * 60, van = 22 * 60, tot = 8 * 60;
+        check(PodcastWakker.gemist(true, false, nu, nacht, van, tot, beurt, beurt, 120), "3 uur 's nachts zonder teken: misschien gemist");
+        check(!PodcastWakker.gemist(true, false, nu, dag, van, tot, beurt, beurt, 120), "overdag: nooit");
+        check(!PodcastWakker.gemist(true, false, nu, nacht, van, tot, nu - 90 * min, nu - 90 * min, 120), "beurt korter dan de drempel: niet");
+        check(PodcastWakker.gemist(true, false, nu, nacht, van, tot, nu - 90 * min, nu - 90 * min, 60), "drempel 1 uur: wel");
+        check(!PodcastWakker.gemist(true, false, nu, nacht, van, tot, beurt, nu - 20 * min, 120), "teken 20 minuten geleden (ontgrendeld, bediend): gehoord");
+        check(PodcastWakker.gemist(true, false, nu, nacht, van, tot, beurt, nu - 45 * min, 120), "teken 45 minuten geleden: weer misschien gemist (even wakker)");
+        check(!PodcastWakker.gemist(true, true, nu, nacht, van, tot, beurt, beurt, 120), "in de auto: altijd gehoord");
+        check(!PodcastWakker.gemist(false, false, nu, nacht, van, tot, beurt, beurt, 120), "uitgezet: niet");
+        check(!PodcastWakker.gemist(true, false, nu, nacht, van, tot, 0, 0, 120), "geen beurt bekend: niet");
+        check(!PodcastWakker.gemist(true, false, nu, nacht, van, tot, nu + uur, 0, 120), "beurt in de toekomst (klok verzet): niet");
+        check(PodcastWakker.gemist(true, false, nu, 23 * 60, van, tot, beurt, 0, 120) && !PodcastWakker.gemist(true, false, nu, 8 * 60, van, tot, beurt, 0, 120), "venster over middernacht, tot is tot");
+        check(PodcastWakker.drempel(120) == 120 && PodcastWakker.drempel(7) == 120 && PodcastWakker.drempel(240) == 240, "drempel alleen uit de vaste keuzes");
+
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("alles goed");
     }

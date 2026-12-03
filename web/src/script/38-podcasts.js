@@ -55,7 +55,7 @@ function pcMenu(){
   const acts = [];
   if (pcSubs.length) acts.push(['↻ Alle podcasts bijwerken', () => pcRefresh()]);
   acts.push(['Instellingen voor downloaden', () => pcDlSettings()]);
-  if (typeof slpData === 'function' && (slpData().lijst || []).length) acts.push([t('Afgespeeld met de slaaptimer'), () => slpLijstOpen()]);
+  if (typeof slpData === 'function' && (slpData().lijst || []).length) acts.push([t('Misschien gemist'), () => slpLijstOpen()]);
   if (!isPlay()) acts.push(['Uit Spotify overnemen', () => pspOpen()]);
   acts.push([t('Abonnementen importeren (OPML)'), () => opmlImport('podcasts')]);
   if (pcSubs.length) acts.push([t('Abonnementen exporteren (OPML)'), () => opmlExport('podcasts')]);

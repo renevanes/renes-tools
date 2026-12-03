@@ -885,6 +885,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        try { PodcastService.wakkerTeken(); } catch (Throwable ignored) { } // Tools geopend: een teken dat Rene wakker is (misschien gemist)
         visible = true; masterForeground=true; eigenScherm = false; // een doorzichtig eigen scherm (zonder onStop) telt daarna niet meer
         if(masterPickUntil!=0){
             String kind=masterPickKind;

@@ -1385,8 +1385,11 @@ if (!window.Android) window.Android = (function(){
         if (Object.keys(q).length) per[id] = q; });
       this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), per }; return ''; },
     // Afgespeeld met de slaaptimer (PodcastSlaap); tests vullen _slp.lijst met {key, ep, pod, van, d, t, sessie, st, auto, gezien}
-    _slp: { wijze: 'vragen', plek: 'wakker', lijst: [] },
+    _slp: { wijze: 'vragen', plek: 'wakker', lijst: [], lang: { aan: true, drempel: 120, van: 1320, tot: 480 } },
     podSlaap(){ return JSON.stringify(this._slp); },
+    podLangZet(j){ const o = JSON.parse(j), l = this._slp.lang, ok = [60, 90, 120, 180, 240];
+      if ('aan' in o) l.aan = !!o.aan; if ('drempel' in o) l.drempel = ok.includes(+o.drempel) ? +o.drempel : 120;
+      ['van', 'tot'].forEach(k => { if (k in o && +o[k] >= 0 && +o[k] < 1440) l[k] = +o[k]; }); },
     podSlaapZet(w, p){ this._slp.wijze = ['vanzelf', 'uit'].includes(w) ? w : 'vragen'; this._slp.plek = p === 'begin' ? 'begin' : 'wakker';
       if (this._slp.wijze === 'uit') this.podSlaapOordeel(JSON.stringify(this._slp.lijst.filter(r => r.st === 'open').map(r => r.key)), 'gehoord'); },
     podSlaapOordeel(j, st){ const keys = JSON.parse(j); let n = 0; if (!['terug', 'gehoord', 'gezien'].includes(st)) return 0;

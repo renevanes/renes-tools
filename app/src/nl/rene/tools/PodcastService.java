@@ -92,6 +92,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private AudioFocusRequest focusReq;
     private final Handler h = new Handler(Looper.getMainLooper());
     private NoisyReceiver noisy;
+    private OntgrendelReceiver ontgrendeld;
     private android.net.wifi.WifiManager.WifiLock wifi;
     private boolean foreground, resumeOnFocus, prepared;
     private int lastStartId, retries;
@@ -169,10 +170,14 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         } catch (Exception e) { return "{\"status\":\"stopped\"}"; }
     }
 
+    static final class OntgrendelReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context c, Intent i) { if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) wakkerTeken(); }
+    }
+
     static final class NoisyReceiver extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             PodcastService s = inst;
-            if (s != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) s.handle(PAUSE, null);
+            if (s != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) s.handle(PAUSE, "vanzelf"); // geen teken van wakker zijn
         }
     }
 
@@ -245,6 +250,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         noisy = new NoisyReceiver();
         IntentFilter f = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(noisy, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(noisy, f);
+        // Telefoon ontgrendeld: een teken dat Rene wakker is (misschien gemist, PodcastWakker); alleen van het systeem
+        ontgrendeld = new OntgrendelReceiver();
+        IntentFilter fo = new IntentFilter(Intent.ACTION_USER_PRESENT);
+        try { if (Build.VERSION.SDK_INT >= 33) registerReceiver(ontgrendeld, fo, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(ontgrendeld, fo); } catch (Exception ignored) { ontgrendeld = null; }
     }
 
     @Override
@@ -284,6 +293,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     if (nietsOverslaan) meldKort("terug");
                     else if (zachtBeginnen()) meldKort("zacht");
                     wakker = start;
+                    if (!o.optBoolean("doorVanzelf")) PodcastWakker.teken(this); // zelf gekozen (ook ⏮/⏭): wakker
                     retries = 0; stall.reconnects = 0; endRetried = false; // een nieuwe aflevering: opnieuw alle kansen
                     stukkenKey = ""; // een nieuwe beurt: opnieuw overslaan (ook als het dezelfde aflevering is)
                     final String qk = e.optString("key");
@@ -310,9 +320,14 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                         begin(p == null ? 0 : p.optLong("p"));
                     } catch (Exception e) { stopAll(); }
                 }
-                wakker = curPos(); // zelf op Afspelen gedrukt: hier was Rene wakker
+                teken(curPos()); // zelf op Afspelen gedrukt: hier was Rene wakker
                 break;
-            case PAUSE: pause(false); break;
+            case PAUSE: {
+                boolean zelf = !"vanzelf".equals(x);
+                pause(false);
+                if (zelf) { PodcastWakker.teken(this); langKlaar(); } // zelf gepauzeerd: wakker, en de lange beurt is afgelopen
+                break;
+            }
             case BELLEN: belZet("1".equals(x)); break;
             case HANDOFF: // de Chromecast neemt het over: plek bewaren, dan helemaal los (de Chromecast bewaart verder)
                 if ("playing".equals(status) || "connecting".equals(status)) pause(false); else saveNow();
@@ -328,12 +343,13 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 stopSelfResult(lastStartId);
                 break;
             case STOP:
+                langKlaar();
                 saveNow();
                 ep = null; pod = null; // uit beeld; in Verder luisteren staat hij nog
                 Podcasts.prefs(this).edit().remove("last").apply();
                 stopAll();
                 break;
-            case SEEK: try { long to = Long.parseLong(x); staToe(to); seekTo(to); wakker = wakkerOp(to); } catch (Exception ignored) { } break;
+            case SEEK: try { long to = Long.parseLong(x); staToe(to); seekTo(to); teken(wakkerOp(to)); } catch (Exception ignored) { } break;
             case SKIP: try { int sec = Integer.parseInt(x);
                 if (sec < 0) {
                     // Terugspoelen aan het begin: door naar het einde van wat hiervoor speelde (PodcastTerug)
@@ -341,13 +357,13 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     vorigeTerug = t;
                     if (ep != null && PodcastTerug.overBegin(curPos(), sinds) && Player.naarEindeVorige(this, optEp("key"), -sec * 1000L)) break;
                 }
-                long to = curPos() + sec * 1000L; if (sec < 0) staToe(to); seekTo(to); wakker = wakkerOp(to); } catch (Exception ignored) { } break;
+                long to = curPos() + sec * 1000L; if (sec < 0) staToe(to); seekTo(to); teken(wakkerOp(to)); } catch (Exception ignored) { } break;
             case TERUG: // na "Reclame overgeslagen": terug naar het begin van dat stuk, en dat stuk deze keer niet overslaan
                 try {
                     int i = x.lastIndexOf('|');
                     long van = Long.parseLong(x.substring(i + 1));
                     if (i <= 0 || !x.substring(0, i).equals(stukkenKey)) break; // intussen een andere aflevering
-                    toegestaan.add(van); staToe(van); overgeslagen = null; seekTo(van); wakker = wakkerOp(van);
+                    toegestaan.add(van); staToe(van); overgeslagen = null; seekTo(van); teken(wakkerOp(van));
                 } catch (Exception ignored) { }
                 break;
             case SPEED:
@@ -365,7 +381,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 h.removeCallbacks(sleepTick);
                 boolean wasAan = sleepAt > 0 || sleepEnd;
                 if (m == 0) slaapSessie = 0; // uitgezet: wakker (wat al afliep blijft open staan in de lijst)
-                else { if (!wasAan || slaapSessie == 0) slaapSessie = System.currentTimeMillis(); wakker = curPos(); }
+                else { if (!wasAan || slaapSessie == 0) slaapSessie = System.currentTimeMillis(); teken(curPos()); }
                 sleepEnd = m == -1;
                 sleepAt = m > 0 ? System.currentTimeMillis() + m * 60_000L : 0;
                 sleepTotalMs = m * 60_000L; fadeMin = 1f;
@@ -380,7 +396,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 if (m <= 0) break;
                 long base = sleepAt > System.currentTimeMillis() ? sleepAt : System.currentTimeMillis();
                 if (slaapSessie == 0) slaapSessie = System.currentTimeMillis();
-                wakker = curPos(); // verlengd: nog wakker
+                teken(curPos()); // verlengd: nog wakker
                 sleepAt = base + m * 60_000L; sleepEnd = false;
                 sleepTotalMs = sleepAt - System.currentTimeMillis(); fadeMin = 1f;
                 setVolume(1f);
@@ -542,6 +558,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         releaseAutoWake(); // de speler houdt de telefoon nu zelf wakker
         resumeOnFocus = false;
         status = "playing";
+        PodcastWakker.speelt(this); // vóór speelde: na een lange pauze een nieuwe beurt (misschien gemist)
         PodcastZacht.speelde(this);
         if (!startGemeld && startT > 0 && startKlaar >= startAdres && startAdres >= startT) {
             // Alleen tijden en vaste woorden: zo is te zien waar het starten op wacht
@@ -768,6 +785,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             final String e0 = ep, p0 = pod;
             final long w = wakker, d0 = dur, s0 = slaapSessie;
             Podcasts.IO.execute(() -> PodcastSlaap.liepAf(app0, e0, p0, w, d0, s0));
+        } else if (PodcastWakker.gemistNu(this)) { // 's nachts lang doorgespeeld zonder teken van wakker zijn: misschien gemist
+            final String e0 = ep, p0 = pod;
+            final long w = wakker, d0 = dur, s0 = PodcastWakker.beurt(this);
+            Podcasts.IO.execute(() -> PodcastSlaap.liepAf(app0, e0, p0, w, d0, s0, PodcastSlaap.LANG));
         } else { // wakker uitgeluisterd: stond hij nog open in de lijst, dan is hij gehoord
             final String k0 = optEp("key");
             Podcasts.IO.execute(() -> PodcastSlaap.wakkerAf(app0, k0));
@@ -793,7 +814,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 final JSONObject nx = found;
                 h.post(() -> {
                     if (inst != this || !"ended".equals(status)) { releaseAutoWake(); return; } // intussen iets anders gekozen
-                    if (nx != null) handle(PLAY, nx.toString()); // de wakelock gaat los zodra het speelt (of mislukt)
+                    if (nx != null) { try { nx.put("doorVanzelf", true); } catch (Exception ignored) { } handle(PLAY, nx.toString()); } // de wakelock gaat los zodra het speelt (of mislukt)
                     else { releaseAutoWake(); endedDone(); }
                 });
             });
@@ -807,7 +828,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         belUit();
         boolean wasSleep = sleepEnd || sleepAt > 0;
         sleepEnd = false; sleepAt = 0;
-        if (wasSleep) slaapKlaar();
+        if (wasSleep) slaapKlaar(); else langKlaar();
         h.removeCallbacks(sleepTick);
         releaseWifi();
         releaseAutoWake(); // ook als hij al bij het laden af was (een stuk tot het eind overgeslagen)
@@ -939,6 +960,24 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         fadeMin = SleepFade.omlaag(fadeMin, SleepFade.gain(left, fade));
         if ("playing".equals(status)) setVolume(fadeMin);
         h.postDelayed(sleepTick, SleepFade.wacht(left, fade));
+    }
+
+    /** Een teken dat Rene wakker is: de plek in deze aflevering, en de tijd (PodcastWakker). */
+    private void teken(long pos) { wakker = pos; PodcastWakker.teken(this); }
+
+    /** Van buiten de speler: telefoon ontgrendeld, Tools geopend of de volumeknoppen (alleen terwijl er iets speelt). */
+    static void wakkerTeken() {
+        PodcastService s = inst;
+        if (s == null) return;
+        s.h.post(() -> { if ("playing".equals(s.status)) s.teken(s.curPos()); });
+    }
+
+    /** De beurt is voorbij (zelf gestopt of gepauzeerd, of er komt niets meer): bij "vanzelf" wat misschien gemist is terugzetten. */
+    private void langKlaar() {
+        final long s = PodcastWakker.beurt(this);
+        if (s <= 0) return;
+        final Context app = getApplicationContext();
+        Podcasts.IO.execute(() -> PodcastSlaap.sessieKlaar(app, s)); // na het bijhouden (dezelfde draad)
     }
 
     /** Een plek die Rene zelf koos, binnen de aflevering. */
@@ -1164,6 +1203,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         releaseWifi();
         abandonFocus();
         try { unregisterReceiver(noisy); } catch (Exception ignored) { }
+        if (ontgrendeld != null) try { unregisterReceiver(ontgrendeld); } catch (Exception ignored) { }
         try { fv.los(); } catch (Throwable ignored) { }
         session.release();
         // Een melding met knoppen naar een gestopte service doet niets meer: weghalen (verder luisteren kan in de app)
