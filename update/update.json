@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.299",
-  "versionCode": 300,
-  "nativeLevel": 256,
+  "versionName": "1.300",
+  "versionCode": 301,
+  "nativeLevel": 257,
   "web": "index.html",
-  "webSha256": "ad6978763a77dd74e3e4f5ec77a08e2037065b061cb67ed6fcef9cf3fb136781",
+  "webSha256": "e18e3ad44c7ef494e5454638084dd1e46079aa22c4ef156a88d7930589c6e014",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "d3412fb5cf0c6e31d427054ec4abf9988252c8f5b13bea9fba5f2a1f53ce415a",
+  "apkSha256": "b3bd6bf94b98083e13d36ee1e287023a98278ac274fa8b0213ba48202cff11ec",
   "changelog": [
+    {
+      "version": "1.300",
+      "date": "2026-12-03",
+      "changes": [
+        "E-reader: een grote boekenkast toont de boeken in delen van 60, met Meer tonen; openen en zoeken blijven snel.",
+        "Signalen, Pakketten, Facturen en Toiletten plannen hun volgende ronde niet meer op het scherm zelf: geen hapering meer na bijvoorbeeld een bericht wegtikken.",
+        "SMS-backup en Zoeken: zoeken in sms'jes leest niet meer elke keer alle berichten in, maar laat de telefoon voorzoeken en stopt bij 200 treffers."
+      ]
+    },
     {
       "version": "1.299",
       "date": "2026-12-02",
@@ -159,16 +168,7 @@
         "Podcasts: in de grote speler zie je nu de hele titel van de aflevering, en bij \"Over deze aflevering\" kun je op \"Groter lezen\" tikken",
         "Podcasts: de uitleg bij een lege Hierna-lijst is weg; je ziet alleen nog wat er daarna vanzelf komt"
       ]
-    },
-    {
-      "version": "1.280",
-      "date": "2026-11-29",
-      "changes": [
-        "Podcasts: wat met de slaaptimer afliep staat nu op een eigen tabblad Slaaptimer; op Luisteren staat alleen nog een korte regel die ernaar wijst",
-        "Podcasts: Verder luisteren staat bovenaan als een duidelijke lijst (hoe lang nog, wanneer je er het laatst in luisterde), met Alle voor de rest",
-        "Podcasts: verder luisteren in een aflevering die niet gedownload is start sneller, ook na het herstarten van de app"
-      ]
     }
   ],
-  "webSig2": "Lzw46GS4cKmdsBUtG/N1+NVB3mBEf4G1hG0IPY/2CbylKWocaU+Rq9X2V2USuOAsq1HbdsL9kaerMEEfW0gsI/VPj0G/qvs9Mo/W5ro7o4K8bnA4MVmvmxo7pMjBAIwYSEhAeu4BRHmN6Mzs7ginLiC1xBx5MCHd3SsnRR5Usl+C4qkmQnFdYqrBxt9pYyZfUhFm6Cv+uXMZqUWLyj3YMWSypBpK5YqUJBHPyR0e10Og0Eld4dwgL7hcFNbclYblFvM3ee+WdPK7ydD1f3QHWkY1bgy9jVEocX/+Ypvx3pgYFiSn/kHPFFDv3W/MwDnpFvYwitTPH+CohamaV2841LOLYnTGMUZicOepglj98ceZ+dZWdaOLdZqF1Y7ThZ5lL/UAL4mTD4pQcoYPSWNYXgxoxg06DjBIuc/Ws0ZYwhmPjFR9mS4DaWOMtwGyrVBSTGpEE39SG7Y16knVSePzwFS5I255enPubz8XbwwbtvuqVKedNsKGjWNrWEPylmhK"
+  "webSig2": "NrKm8j0Jid7yhFJ0Aj8Imha9f/E13h3GP+pi98KoXNjflg1dCX9tqDQQwKMV1WDEWEBlWK7uRvt1fcBQ7IrnBmSQJr3yLHiD65flfgsfE/XsVbp9gzSrPIdeLCltqaz2hAHXEGPZF/5pRNJamatuIEcIt/RQEGgyUCBbr0ufI4N4nrbU8DA/7hSvZFq9RhZdWWJaEDi791ngYkwXw63Nwsxv9gK/w6U79VCvGz9y3TnGEFiJtL+whD1XfIYxryyOIi+dcz7c2yjSezEyQobPTCsx78v4bYnaYJD4QImtVFevLZx+ZnPuPEog/+dO6Q6CajCPM0Fy+JkBb4mZ46KUXER8H5m4jB/tr+iRv8amuLqI7KRJrN9cP/tWelY1xvI+KdnzJFzl3OE18hyb5jAsVWdw1ur02D4nrUX3RM0UhSNi93MRYC/9JKgY+Jy7O19oE7Eym6F5KIV/68JpZY25Fejn6zLqwTdk8f7lN5ymJPpCATKMPQ96MMRp7lE6aTOU"
 }
