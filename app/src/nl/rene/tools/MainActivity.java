@@ -390,7 +390,7 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         web.setWebViewClient(new MediaClient(this));
         web.setWebChromeClient(new Chrome(this));
-        // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WEERGAVE_HERSTART_MS in beeld opnieuw starten
+        // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WeergaveBewaking.HERSTART_MS in beeld opnieuw starten
         if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this);
         web.addJavascriptInterface(new Bridge(this), "Android");
         web.setBackgroundColor(bg0);

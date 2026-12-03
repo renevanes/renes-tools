@@ -172,7 +172,7 @@ final class Cast {
         it.key = ep.optString("key");
         it.durMs = ep.optLong("dur") * 1000;
         JSONObject p = Podcasts.progressOf(c, it.key);
-        it.startMs = fromStart || p == null || p.optBoolean("done") ? 0 : p.optLong("p");
+        it.startMs = fromStart ? 0 : Podcasts.startVan(p); // beluisterd door de drempel: waar hij was
         if (p != null && p.optLong("d") > 0) it.durMs = p.optLong("d");
         return it;
     }

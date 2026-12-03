@@ -1286,7 +1286,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   nog over is alleen overgeslagen reclame of het einde is (`staartVanaf`; zonder wat hij zelf liet spelen: `zonder`).
   Niet bij de slaaptimer, een losgekoppelde koptelefoon, een gesprek of de Chromecast die hem overneemt (daar kan hij
   ingeslapen zijn of luistert hij verder), en nooit vóór de helft (`MIN_DEEL`). De speler speelt zelf gewoon door tot het
-  eind (alleen markeren, keuze van Rene). `Podcasts.saveAf` bewaart de plek in `af` (verder met de mediaknop of widget:
+  eind (alleen markeren, keuze van Rene). `Podcasts.saveAf` bewaart de plek in `af` (verder luisteren, ook op de Chromecast, begint daar:
   `startVan`); tussendoor bewaren overschrijft het niet (`afKey`) tot hij weer speelt of Rene spoelt. De download gaat pas
   weg als Rene de aflevering loslaat (stoppen, iets anders, na `PAUSE_KEEP_MS` pauze), niet bij de pauze zelf.
   Instellingen in `podcasts/overslaan.json` (`afSec`/`afPct`, per podcast in `per`; kaart `#ps-af` op Instellingen van
