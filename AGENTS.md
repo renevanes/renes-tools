@@ -115,11 +115,13 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
   achtergrond samen in één regel. De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
-  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`MainActivity.Weergave`, Android 10+), dan een regel, en
-  blijft dat zo terwijl de app in beeld is, dan start hij na `HERSTART_MS` opnieuw. Na terugkomen (`onWindowFocusChanged`,
-  `beeldKijk`) kijkt de app of er binnen `BEELD_WACHT_MS` een beeld komt; zo niet, dan tekent hij opnieuw (de WebView even
-  onzichtbaar, `onWeergaveTerug` in de interface) en zet hij in het logboek wat er gebeurde. Een afdeklaag die nog ligt
-  terwijl de pagina klaar is, gaat dan ook weg (en komt in het logboek).
+  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking`, Android 10+; een eigen klasse zodat
+  MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
+  focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
+  venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,
+  `beeldKijk`) kijkt de app of er binnen `BEELD_WACHT_MS` een beeld komt; zo niet en reageert de pagina wel (dus niet
+  gewoon druk), dan tekent hij opnieuw (de WebView even onzichtbaar, `onWeergaveTerug` in de interface) en zet hij in het
+  logboek wat er gebeurde. Een afdeklaag die dan nog ligt, gaat via `coverOff` weg (met het slotscherm als dat moet).
   **Diagnose** (`Diagnose.java`, scherm Foutrapport en statistieken → Diagnose; `DiagnoseTest`, `tests/ui/diagnose.test.js`) is
   de centrale plek voor wat wél inhoud bevat en nodig is om een probleem na te zoeken (bijv. de gelezen tekst van een
   rekening): een tool roept `Diagnose.leg(ctx, "tool", "Wat", tekst)` aan (interface: `Android.diagnoseLeg`). Alleen in
@@ -1278,15 +1280,18 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   `#pc-slaap`, of een lege melding), met een teller op het tabblad; op Luisteren staat alleen een korte regel die ernaar
   wijst (`#pc-slaap-meld`, `slpStand`). Tests: `tests/ui/podcast-indeling.test.js`, `tests/ui/podcast-slaap.test.js`.
 - **Als beluisterd markeren** (wens van Rene, 03-12-2026: 20 seconden reclame aan het eind luistert hij nooit meer;
-  `PodcastAf`, zuiver deel in `PodcastAfTest`): stopt of pauzeert Rene zelf, gaat de slaaptimer af, kiest hij iets anders
-  of neemt de Chromecast of de radio het over (`saveNow(true)`, `Cast.saveProgress(…, true)`) terwijl er nog minder dan
-  `afSec` seconden over is (standaard 60) of nadat hij `afPct` procent hoorde (standaard 98; 100 = uit), dan is de
-  aflevering beluisterd. Ook als wat er nog over is alleen overgeslagen reclame of het einde is (`staartVanaf`). Nooit
-  vóór de helft (`MIN_DEEL`), niet bij een pauze door een gesprek, en de speler speelt zelf gewoon door tot het eind (alleen
-  markeren, keuze van Rene). Instellingen in `podcasts/overslaan.json` (`afSec`/`afPct`, per podcast in `per`; kaart
-  `#ps-af` op Instellingen van Podcasts, per podcast op `s-podskip`; register `podcast.afsec`/`podcast.afpct`). Eén keer
-  na de update (`eenmalig`, `afDrempelVersie` in de prefs) telt wat al binnen de drempel open stond als beluisterd.
-  Test: `tests/ui/podcast-drempel.test.js`.
+  `PodcastAf`, zuiver deel in `PodcastAfTest`): pauzeert of stopt Rene zelf, of kiest hij iets anders (ook de radio),
+  terwijl er nog minder dan `afSec` seconden over is (standaard 60) of nadat hij `afPct` procent hoorde (standaard 98;
+  100 = uit), dan is de aflevering beluisterd (`saveNow(true, wis)`, `Cast.saveProgress(…, true, wis)`). Ook als wat er
+  nog over is alleen overgeslagen reclame of het einde is (`staartVanaf`; zonder wat hij zelf liet spelen: `zonder`).
+  Niet bij de slaaptimer, een losgekoppelde koptelefoon, een gesprek of de Chromecast die hem overneemt (daar kan hij
+  ingeslapen zijn of luistert hij verder), en nooit vóór de helft (`MIN_DEEL`). De speler speelt zelf gewoon door tot het
+  eind (alleen markeren, keuze van Rene). `Podcasts.saveAf` bewaart de plek in `af` (verder met de mediaknop of widget:
+  `startVan`); tussendoor bewaren overschrijft het niet (`afKey`) tot hij weer speelt of Rene spoelt. De download gaat pas
+  weg als Rene de aflevering loslaat (stoppen, iets anders, na `PAUSE_KEEP_MS` pauze), niet bij de pauze zelf.
+  Instellingen in `podcasts/overslaan.json` (`afSec`/`afPct`, per podcast in `per`; kaart `#ps-af` op Instellingen van
+  Podcasts, per podcast op `s-podskip`; register `podcast.afsec`/`podcast.afpct`). Eén keer na de update (`eenmalig`,
+  `afDrempelVersie` in de prefs) telt wat al binnen de drempel open stond als beluisterd. Test: `tests/ui/podcast-drempel.test.js`.
 - **Afgespeeld met de slaaptimer** (wens van Rene, 25-11-2026: met de slaaptimer val je in slaap, dus wat afliep is
   misschien niet gehoord; `PodcastSlaap`, zuiver deel in `PodcastSlaapTest`, interface `46d-podcast-slaap.js`): loopt een
   aflevering af terwijl de slaaptimer loopt (`onEnded`), dan komt hij in `podcasts/slaap.json` met `van` = de laatste plek

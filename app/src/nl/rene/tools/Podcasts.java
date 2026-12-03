@@ -536,7 +536,34 @@ final class Podcasts {
             try { put(p, key, pos, dur, done, System.currentTimeMillis()); trim(p); } catch (Exception ignored) { }
         }
         scheduleWrite(c);
-        if (done) { final Context app = c.getApplicationContext(); IO.execute(() -> { try { if (PodcastDownloads.played(app, key)) MainActivity.jsAll("onPodDl", ""); } catch (Throwable ignored) { } }); } // beluisterd: download weg (als dat zo is ingesteld)
+        if (done) wisDownload(c, key); // beluisterd: download weg (als dat zo is ingesteld)
+    }
+
+    /**
+     * Beluisterd door de drempel (PodcastAf): telt als beluisterd, maar de plek blijft bewaard in "af" (verder met de
+     * mediaknop of de widget gaat daar verder). wis = de download mag weg (Rene liet de aflevering los: stoppen, iets
+     * anders); bij een pauze nog niet, want hij kan hem hervatten.
+     */
+    static void saveAf(Context c, String key, long pos, long dur, boolean wis) {
+        if (!validKey(key)) return;
+        synchronized (PROG) {
+            JSONObject p = progLoaded(c);
+            try { put(p, key, 0, dur, true, System.currentTimeMillis()); p.getJSONObject(key).put("af", Math.max(0, pos)); trim(p); } catch (Exception ignored) { }
+        }
+        scheduleWrite(c);
+        if (wis) wisDownload(c, key);
+    }
+
+    /** Beluisterd: de download weg (als dat zo is ingesteld en hij niet speelt). */
+    static void wisDownload(Context c, String key) {
+        final Context app = c.getApplicationContext();
+        IO.execute(() -> { try { if (PodcastDownloads.played(app, key)) MainActivity.jsAll("onPodDl", ""); } catch (Throwable ignored) { } });
+    }
+
+    /** Waar verder luisteren begint: de bewaarde plek; beluisterd door de drempel = daar ("af"), anders vooraan. Zuiver. */
+    static long startVan(JSONObject saved) {
+        if (saved == null) return 0;
+        return Math.max(0, saved.optBoolean("done") ? saved.optLong("af") : saved.optLong("p"));
     }
 
     private static void put(JSONObject p, String key, long pos, long dur, boolean done, long t) throws Exception {

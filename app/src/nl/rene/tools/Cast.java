@@ -425,7 +425,8 @@ final class Cast {
 
         /** Iets nieuws afspelen in deze sessie. */
         void load(Item it) throws Exception {
-            saveProgress(true, item != null && !item.key.equals(it.key)); // iets anders gekozen: de drempel telt
+            saveProgress(true, item != null && !item.key.equals(it.key), true); // iets anders gekozen: de drempel telt
+            afKey = null;
             if (mediaSession >= 0) stale.add(mediaSession);
             item = it;
             mediaSession = -1; time = it.startMs / 1000.0; timeAt = System.currentTimeMillis(); dur = it.durMs / 1000.0; state = "buffering"; error = null;
@@ -464,31 +465,38 @@ final class Cast {
             return Math.max(0, Math.round(t * 1000));
         }
 
-        void saveProgress(boolean now) { saveProgress(now, false); }
+        void saveProgress(boolean now) { saveProgress(now, false, false); }
 
-        /** klaar = Rene laat de aflevering los (pauzeren, slaaptimer, stoppen, iets anders): dan telt de drempel (PodcastAf). */
-        void saveProgress(boolean now, boolean klaar) {
+        /** Beluisterd door de drempel (PodcastAf): tussendoor bewaren overschrijft dat niet, tot hij weer speelt. */
+        volatile String afKey;
+
+        /**
+         * klaar = Rene laat de aflevering zelf los (pauzeren, iets anders kiezen; niet de slaaptimer of stoppen met
+         * casten): dan telt de drempel (PodcastAf). wis = de download mag dan ook weg.
+         */
+        void saveProgress(boolean now, boolean klaar, boolean wis) {
             Item it = item;
             if (it == null || !Player.PODCAST.equals(it.src) || it.key.isEmpty() || mediaSession < 0) return;
+            if (it.key.equals(afKey)) { if (klaar && wis) Podcasts.wisDownload(c, it.key); return; }
             if (!now && System.currentTimeMillis() - savedAt < 10_000) return;
             if ("ended".equals(state)) return;
             savedAt = System.currentTimeMillis();
             long p = posMs(), d = Math.round(dur * 1000);
-            boolean done = klaar && PodcastAf.af(c, PodcastOverslaan.podId(it.pod), p, d);
-            Podcasts.saveProgress(c, it.key, p, d, done);
+            if (klaar && PodcastAf.af(c, PodcastOverslaan.podId(it.pod), p, d)) { afKey = it.key; Podcasts.saveAf(c, it.key, p, d, wis); return; }
+            Podcasts.saveProgress(c, it.key, p, d, false);
         }
 
         private void tickSleep() throws Exception {
             long s = sleepAt;
             if (s > 0 && System.currentTimeMillis() >= s) {
                 sleepAt = 0;
-                if (item != null && item.live) stopApp(); else { media(new JSONObject().put("type", "PAUSE")); state = "paused"; saveProgress(true, true); }
+                if (item != null && item.live) stopApp(); else { media(new JSONObject().put("type", "PAUSE")); state = "paused"; saveProgress(true); }
                 Player.changed(c);
             }
         }
 
         void stopApp() {
-            saveProgress(true, true); // eerst de plek (daarna telt "afgelopen")
+            saveProgress(true); // eerst de plek (daarna telt "afgelopen")
             try { if (sessionId != null) send(RECEIVER, NS_RECV, new JSONObject().put("type", "STOP").put("sessionId", sessionId).put("requestId", nextReq())); }
             catch (Exception ignored) { }
             state = "ended";
@@ -503,7 +511,7 @@ final class Cast {
                 closed = true;
                 s = sock;
             }
-            if (!"ended".equals(state)) { Item it = item; if (it != null && Player.PODCAST.equals(it.src) && mediaSession >= 0 && !it.key.isEmpty())
+            if (!"ended".equals(state)) { Item it = item; if (it != null && Player.PODCAST.equals(it.src) && mediaSession >= 0 && !it.key.isEmpty() && !it.key.equals(afKey))
                 Podcasts.saveProgress(c, it.key, posMs(), Math.round(dur * 1000), false); }
             try { if (transport != null) send(transport, NS_CONN, new JSONObject().put("type", "CLOSE")); } catch (Exception ignored) { }
             try { send(RECEIVER, NS_CONN, new JSONObject().put("type", "CLOSE")); } catch (Exception ignored) { }
@@ -540,7 +548,8 @@ final class Cast {
             s.media(new JSONObject().put("type", playing ? "PAUSE" : "PLAY"));
             s.state = playing ? "paused" : "buffering";
             s.time = s.posMs() / 1000.0; s.timeAt = System.currentTimeMillis();
-            s.saveProgress(true, playing); // gepauzeerd: de drempel telt
+            if (!playing) s.afKey = null; // speelt weer: de plek telt weer gewoon
+            s.saveProgress(true, playing, false); // zelf gepauzeerd: de drempel telt (de download blijft: hervatten kan)
         } catch (Exception ignored) { }
         Player.changed(s.c);
     }
@@ -557,6 +566,7 @@ final class Cast {
 
     static void seek(long ms) {
         Session s = session(); if (s == null || s.item.live) return;
+        s.afKey = null; // zelf naar een plek: die plek geldt
         try {
             double t = Math.max(0, ms / 1000.0);
             if (s.dur > 0) t = Math.min(t, Math.max(0, s.dur - 1));

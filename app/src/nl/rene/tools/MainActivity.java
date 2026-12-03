@@ -391,7 +391,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new MediaClient(this));
         web.setWebChromeClient(new Chrome(this));
         // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WEERGAVE_HERSTART_MS in beeld opnieuw starten
-        if (Build.VERSION.SDK_INT >= 29) { try { web.setWebViewRenderProcessClient(new Weergave(this)); } catch (Throwable ignored) { } }
+        if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this);
         web.addJavascriptInterface(new Bridge(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
@@ -877,9 +877,10 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Na terugkomen: laten hertekenen en nakijken of de weergave een beeld maakt. Lukt dat niet op tijd, dan een
-     * stevigere schop (de WebView even onzichtbaar en weer zichtbaar: Chromium tekent dan opnieuw) en een regel in het
-     * logboek, zodat te zien is wat er gebeurde. Een afdeklaag die nog ligt terwijl de pagina klaar is, gaat weg.
+     * Na terugkomen: laten hertekenen en nakijken of de weergave een beeld maakt. Komt er niet op tijd een beeld terwijl
+     * de pagina wel reageert (dus niet gewoon druk), dan een stevigere schop (de WebView even onzichtbaar en weer
+     * zichtbaar: Chromium tekent dan opnieuw) en een regel in het logboek, zodat te zien is wat er gebeurde. Een
+     * afdeklaag die dan nog ligt terwijl de pagina net getekend heeft, gaat weg (via coverOff, met het slotscherm).
      */
     private void beeldKijk() {
         final WebView w = web;
@@ -893,57 +894,39 @@ public class MainActivity extends Activity {
         h.postDelayed(() -> {
             if (seq != beeldSeq || web != w || !hasWindowFocus() || isFinishing()) return;
             if (kwam[0]) { afdeklaagWeg(); return; } // de pagina tekende wat er nu is (ook een slotscherm): de laag mag weg
-
-            App.log(this, "WEERGAVE", "geen beeld na terugkomen binnen " + BEELD_WACHT_MS + " ms: opnieuw tekenen" + (isSolo() ? " (losse app)" : ""));
-            w.setVisibility(View.INVISIBLE);
-            h.post(() -> {
-                if (web != w) return;
-                w.setVisibility(View.VISIBLE);
-                w.invalidate();
-                final boolean[] daarna = {false};
-                try { w.postVisualStateCallback(seq, new Drawn(() -> {
-                    daarna[0] = true;
-                    App.log(this, "WEERGAVE", "beeld terug na " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
-                    if (seq == beeldSeq && web == w) afdeklaagWeg();
-                })); } catch (Throwable ignored) { }
-                h.postDelayed(() -> { if (!daarna[0] && web == w && hasWindowFocus()) App.log(this, "WEERGAVE", "nog steeds geen beeld na opnieuw tekenen (vastgelopen)"); }, BEELD_WACHT_MS);
+            // Reageert de pagina wel? (Druk met rekenen is geen fout: dan komt het beeld vanzelf.)
+            w.evaluateJavascript("1", v -> {
+                if (seq != beeldSeq || web != w || kwam[0]) return;
+                final boolean[] nu = {false};
+                try { w.postVisualStateCallback(seq, new Drawn(() -> nu[0] = true)); } catch (Throwable t) { return; }
+                h.postDelayed(() -> {
+                    if (seq != beeldSeq || web != w || kwam[0] || nu[0] || !hasWindowFocus()) { if (seq == beeldSeq && web == w && (kwam[0] || nu[0])) afdeklaagWeg(); return; }
+                    App.log(this, "WEERGAVE", "geen beeld na terugkomen (pagina reageert wel): opnieuw tekenen" + (isSolo() ? " (losse app)" : ""));
+                    w.setVisibility(View.INVISIBLE);
+                    h.post(() -> {
+                        if (web != w) return;
+                        w.setVisibility(View.VISIBLE);
+                        w.invalidate();
+                        final boolean[] daarna = {false};
+                        try { w.postVisualStateCallback(seq, new Drawn(() -> {
+                            daarna[0] = true;
+                            App.log(this, "WEERGAVE", "beeld terug na " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
+                            if (seq == beeldSeq && web == w) afdeklaagWeg();
+                        })); } catch (Throwable ignored) { }
+                        h.postDelayed(() -> { if (!daarna[0] && web == w && hasWindowFocus()) App.log(this, "WEERGAVE", "nog steeds geen beeld na opnieuw tekenen (vastgelopen)"); }, BEELD_WACHT_MS);
+                    });
+                }, BEELD_NU_MS);
             });
         }, BEELD_WACHT_MS);
     }
+    /** De pagina reageert: binnen zoveel moet er dan een beeld zijn. */
+    static final long BEELD_NU_MS = 700;
 
-    /**
-     * Ligt de afdeklaag nog terwijl de pagina klaar is en net getekend heeft (dus ook een slotscherm als dat moet)? Dan weg.
-     * Niet bij Stamgegevens (masterCover) en niet zolang het app-slot nog op slot staat.
-     */
+    /** Ligt de afdeklaag nog terwijl de pagina klaar is en net getekend heeft? Dan alsnog de gewone weg (met slotscherm). */
     private void afdeklaagWeg() {
         if (!uiReady || masterCover || cover == null || cover.getVisibility() != View.VISIBLE) return;
-        if (!isSolo() && Lock.locked(this)) return;
         App.log(this, "WEERGAVE", "afdeklaag bleef liggen na terugkomen: weggehaald" + (isSolo() ? " (losse app)" : ""));
-        cover.setVisibility(View.GONE);
-    }
-
-    /** Reageert het weergaveproces niet meer: loggen, en blijft het zo terwijl de app in beeld is, opnieuw starten. */
-    @android.annotation.TargetApi(29)
-    static final class Weergave extends android.webkit.WebViewRenderProcessClient {
-        static final long HERSTART_MS = 10_000;
-        private final MainActivity a;
-        private long sinds;
-        private boolean gemeld;
-        Weergave(MainActivity a) { this.a = a; }
-        @Override public void onRenderProcessUnresponsive(WebView v, android.webkit.WebViewRenderProcess r) {
-            long nu = android.os.SystemClock.elapsedRealtime();
-            if (sinds == 0) sinds = nu;
-            if (!gemeld) { gemeld = true; App.log(a, "WEERGAVE", "weergave reageert niet meer (vastgelopen)" + (visible ? ", in beeld" : ", op de achtergrond")); }
-            if (nu - sinds >= HERSTART_MS && visible && r != null && !a.isFinishing()) {
-                App.log(a, "WEERGAVE", "weergave vastgelopen: opnieuw gestart na " + (nu - sinds) / 1000 + " s");
-                sinds = 0; gemeld = false;
-                try { r.terminate(); } catch (Throwable ignored) { } // daarna onRenderProcessGone: het scherm wordt opnieuw opgebouwd
-            }
-        }
-        @Override public void onRenderProcessResponsive(WebView v, android.webkit.WebViewRenderProcess r) {
-            if (gemeld) App.log(a, "WEERGAVE", "weergave reageert weer na " + (android.os.SystemClock.elapsedRealtime() - sinds) / 1000 + " s");
-            sinds = 0; gemeld = false;
-        }
+        coverOff(!isSolo() && Lock.locked(this));
     }
 
     /** Weinig geheugen: een warme, ongebruikte voorleesmotor sluiten (±60 MB). */

@@ -60,6 +60,13 @@ final class PodcastAf {
         return vanaf < dur ? vanaf : -1;
     }
 
+    /** De stukken zonder die Rene deze keer zelf liet spelen (Terug na overslaan): die tellen niet als "alleen reclame". Zuiver. */
+    static List<PodcastOverslaan.Stuk> zonder(List<PodcastOverslaan.Stuk> stukken, java.util.Set<Long> toegestaan) {
+        List<PodcastOverslaan.Stuk> uit = new java.util.ArrayList<>();
+        if (stukken != null) for (PodcastOverslaan.Stuk s : stukken) if (toegestaan == null || !toegestaan.contains(s.van)) uit.add(s);
+        return uit;
+    }
+
     /** Telt deze plek als beluisterd? Zuiver. staart = staartVanaf (of -1). */
     static boolean af(long pos, long dur, int sec, int pct, long staart) {
         if (dur <= 0 || pos <= 0 || pos * 100 < dur * MIN_DEEL) return false;
@@ -108,14 +115,15 @@ final class PodcastAf {
             String pid = PodcastOverslaan.podId(r.optJSONObject("pod"));
             if (!key.isEmpty() && !pid.isEmpty()) podVan.put(key, pid);
         }
-        String nu = PodcastService.playingKey();
+        String nu = "";
+        try { String e = PodcastService.ep; if (e != null) nu = new JSONObject(e).optString("key"); } catch (Exception ignored) { } // wat de speler vasthoudt (ook gepauzeerd): niet
         java.util.List<String> keys = binnen(Podcasts.progress(c), podVan, PodcastOverslaan.lees(c));
         int n = 0;
         for (String k : keys) {
             if (k.equals(nu)) continue;
             JSONObject p = Podcasts.progressOf(c, k);
             if (p == null || p.optBoolean("done")) continue;
-            Podcasts.saveProgress(c, k, 0, p.optLong("d"), true);
+            Podcasts.saveAf(c, k, p.optLong("p"), p.optLong("d"), true);
             n++;
         }
         pr.edit().putInt(SLEUTEL, VERSIE).apply();
