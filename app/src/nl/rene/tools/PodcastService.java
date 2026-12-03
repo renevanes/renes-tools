@@ -331,6 +331,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             case BELLEN: belZet("1".equals(x)); break;
             case HANDOFF: // de Chromecast neemt het over: plek bewaren, dan helemaal los (de Chromecast bewaart verder)
                 if ("playing".equals(status) || "connecting".equals(status)) pause(false); else saveNow();
+                langKlaar();
                 ep = null; pod = null; status = "stopped";
                 // valt door naar YIELD: melding weg en stoppen
             case YIELD: // de radio neemt het over: pauzeren (plek bewaard) en de melding weg
@@ -828,7 +829,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         belUit();
         boolean wasSleep = sleepEnd || sleepAt > 0;
         sleepEnd = false; sleepAt = 0;
-        if (wasSleep) slaapKlaar(); else langKlaar();
+        if (wasSleep) slaapKlaar();
+        langKlaar(); // ook wat eerder die nacht zonder slaaptimer afliep
         h.removeCallbacks(sleepTick);
         releaseWifi();
         releaseAutoWake(); // ook als hij al bij het laden af was (een stuk tot het eind overgeslagen)
@@ -977,7 +979,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         final long s = PodcastWakker.beurt(this);
         if (s <= 0) return;
         final Context app = getApplicationContext();
-        Podcasts.IO.execute(() -> PodcastSlaap.sessieKlaar(app, s)); // na het bijhouden (dezelfde draad)
+        Podcasts.IO.execute(() -> PodcastSlaap.sessieKlaar(app, s, PodcastSlaap.LANG)); // na het bijhouden (dezelfde draad)
     }
 
     /** Een plek die Rene zelf koos, binnen de aflevering. */
@@ -1043,7 +1045,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (b == DoorBellen.SPEEL_DOOR) return;
         if (b == DoorBellen.PAUZE) { pause(true); return; } // al in gesprek: pauzeren, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
-            if (speelt || resumeOnFocus) pause(false);
+            if (speelt || resumeOnFocus) { pause(false); langKlaar(); } // een andere app neemt het geluid over: de beurt is voorbij
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
             if ("playing".equals(status)) pause(true);
         } else if (change == AudioManager.AUDIOFOCUS_GAIN) {
@@ -1196,6 +1198,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     @Override
     public void onDestroy() {
         saveNow();
+        try { langKlaar(); } catch (Throwable ignored) { }
         if (inst == this) { inst = null; bellen = false; }
         h.removeCallbacksAndMessages(null);
         releaseAutoWake();

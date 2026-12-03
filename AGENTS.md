@@ -1284,13 +1284,13 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   de ene aflevering na de andere speelt; `PodcastWakker`, zuiver deel `gemist` in `PodcastSlaapTest`). Een beurt begint na
   `PodcastZacht.PAUZE_MS` stilte (`langBeurt`); tekens van wakker zijn (`langWakker`): zelf iets kiezen of afspelen (niet de
   volgende vanzelf: `doorVanzelf`), hervatten, zelf pauzeren (niet een losgekoppelde koptelefoon: `vanzelf`), spoelen,
-  terug/vooruit, slaaptimer, de volumeknoppen (`FijnVolume.tel`), de telefoon ontgrendelen (`ACTION_USER_PRESENT`, alleen
+  terug/vooruit, slaaptimer, de volumeknoppen (`FijnVolume.tel`, dus alleen met Fijner volume), de telefoon ontgrendelen (`ACTION_USER_PRESENT`, alleen
   zolang de speler loopt) en Tools openen (`MainActivity.onResume`). Loopt zonder slaaptimer een aflevering af en duurt de
-  beurt al `langDrempel` minuten (standaard 120; 60–240), binnen het nachtvenster `langVan`–`langTot` (wandklok in de
+  beurt al `langDrempel` minuten (standaard 120; 60–240; geteld vanaf het begin van het nachtvenster), binnen het nachtvenster `langVan`–`langTot` (wandklok in de
   app-zone, standaard 22:00–08:00) en is het laatste teken langer dan `WAKKER_MS` (een half uur) geleden, dan komt hij in
   dezelfde lijst met `soort: "lang"` en sessie = het begin van de beurt (een kort moment wakker 's nachts keurt dus niet de
-  rest van de nacht goed). In de auto (`UI_MODE_TYPE_CAR`) telt het altijd als gehoord. Bij `vanzelf` zet zelf pauzeren of
-  stoppen die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`, `langVan`, `langTot`;
+  rest van de nacht goed). In de auto (`UI_MODE_TYPE_CAR`) telt het altijd als gehoord. Bij `vanzelf` zet zelf pauzeren,
+  stoppen, het einde van de rij, de Chromecast of een andere app die het geluid overneemt die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`, `langVan`, `langTot`;
   brug `podSlaap().lang`/`podLangZet`), kaart `#ps-lang` op Instellingen van Podcasts (`psLangRender`), alleen als
   `slaapTerug` niet uit staat. De lijst noemt de reden (`slpWaarom`). Niets over ontgrendelen of tijden komt in het logboek.
 

@@ -8,7 +8,7 @@ import org.json.JSONObject;
 /**
  * Podcasts: misschien gemist bij lang doorspelen 's nachts (wens van Rene, 03-12-2026). Ook zonder slaaptimer val je in
  * slaap terwijl de speler de ene aflevering na de andere afspeelt. Loopt een luisterbeurt 's avonds of 's nachts (standaard
- * 22:00–08:00, app-zone) al minstens de drempel (standaard 2 uur), dan telt een teken van wakker zijn maar kort
+ * 22:00–08:00, app-zone; gerekend vanaf het begin van de nacht) al minstens de drempel (standaard 2 uur), dan telt een teken van wakker zijn maar kort
  * (WAKKER_MS): de speler bedienen (afspelen, pauze, spoelen, vorige/volgende, volume, de slaaptimer), de telefoon
  * ontgrendelen of Tools openen. Een aflevering die daarna afloopt komt op de lijst van PodcastSlaap ("Misschien gemist",
  * soort LANG), met de plek waar je laatst wakker was. In de auto telt het altijd als gehoord.
@@ -36,7 +36,9 @@ final class PodcastWakker {
     static boolean gemist(boolean aan, boolean auto, long nu, int minuutVanDag, int van, int tot, long beurt, long wakker, int drempelMin) {
         if (!aan || auto || beurt <= 0 || beurt > nu) return false;
         if (!PodcastZacht.nu(PodcastZacht.AVOND, van, tot, minuutVanDag)) return false;
-        if (nu - beurt < drempel(drempelMin) * 60_000L) return false;
+        // Alleen 's nachts telt: een beurt die eerder op de avond begon, telt vanaf het begin van de nacht
+        long nacht = nu - (long) (((minuutVanDag - van) % 1440 + 1440) % 1440) * 60_000L;
+        if (nu - Math.max(beurt, nacht) < drempel(drempelMin) * 60_000L) return false;
         return wakker <= 0 || wakker > nu || nu - wakker > WAKKER_MS;
     }
 

@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => !$('#pc-slaap-meld').hidden && /2 afleveringen heb je misschien gemist/.test($('#pc-slaap-meld').textContent) && $('#pc-tab-slaap-n').textContent === '2' && $('#pc-p-slaap').hidden), 'op Luisteren alleen een korte regel, met een teller op het tabblad');
     await pg.click('#pc-slaap-meld'); await pg.waitForTimeout(100);
-    ok(await pg.evaluate(() => pcTab === 'slaap' && !$('#pc-p-slaap').hidden && $('#pc-p-listen').hidden && !$('#pc-slaap').hidden && $('#pc-slaap-leeg').offsetParent === null), 'de regel opent het tabblad Slaaptimer met de kaart');
+    ok(await pg.evaluate(() => pcTab === 'slaap' && !$('#pc-p-slaap').hidden && $('#pc-p-listen').hidden && !$('#pc-slaap').hidden && $('#pc-slaap-leeg').offsetParent === null), 'de regel opent het tabblad Gemist? met de kaart');
     ok(/2 afleveringen liepen af terwijl je misschien sliep/.test(await pg.textContent('#pc-slaap .hint')), 'zegt hoeveel: ' + await pg.textContent('#pc-slaap .hint'));
     ok(await pg.evaluate(() => $('#pc-slaap').querySelectorAll('input[data-key]:checked').length === 2), 'standaard allebei aangevinkt');
     ok(await pg.evaluate(() => !$('#pc-slaap b').querySelector('b') && /Eerste <b>vet<\/b>/.test($('#pc-slaap').textContent)), 'titel als tekst, niet als HTML');

@@ -97,7 +97,10 @@ public class PodcastSlaapTest {
         check(!PodcastWakker.gemist(false, false, nu, nacht, van, tot, beurt, beurt, 120), "uitgezet: niet");
         check(!PodcastWakker.gemist(true, false, nu, nacht, van, tot, 0, 0, 120), "geen beurt bekend: niet");
         check(!PodcastWakker.gemist(true, false, nu, nacht, van, tot, nu + uur, 0, 120), "beurt in de toekomst (klok verzet): niet");
-        check(PodcastWakker.gemist(true, false, nu, 23 * 60, van, tot, beurt, 0, 120) && !PodcastWakker.gemist(true, false, nu, 8 * 60, van, tot, beurt, 0, 120), "venster over middernacht, tot is tot");
+        check(PodcastWakker.gemist(true, false, nu, 30, van, tot, beurt, 0, 120) && !PodcastWakker.gemist(true, false, nu, 8 * 60, van, tot, beurt, 0, 120), "venster over middernacht, tot is tot");
+        long avond = nu - 5 * uur; // begonnen om 19:00
+        check(!PodcastWakker.gemist(true, false, nu, 23 * 60, van, tot, avond, avond, 120), "begon 's avonds vroeg: om 23:00 pas een uur in de nacht, gehoord");
+        check(PodcastWakker.gemist(true, false, nu, 30, van, tot, avond, avond, 120), "begon 's avonds vroeg: om 00:30 tweeënhalf uur in de nacht, misschien gemist");
         check(PodcastWakker.drempel(120) == 120 && PodcastWakker.drempel(7) == 120 && PodcastWakker.drempel(240) == 240, "drempel alleen uit de vaste keuzes");
 
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }

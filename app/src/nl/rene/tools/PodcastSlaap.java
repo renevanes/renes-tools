@@ -102,7 +102,7 @@ final class PodcastSlaap {
     /** De regels van deze sessie die nog open staan (voor vanzelf terugzetten). */
     static List<String> openVan(JSONArray lijst, long sessie) { return openVan(lijst, sessie, null); }
 
-    /** Idem, alleen van deze soort (null = elke). */
+    /** Idem, alleen van deze soort (null = elke; LANG = de lange beurt, SLAAP = de slaaptimer). */
     static List<String> openVan(JSONArray lijst, long sessie, String soort) {
         List<String> k = new ArrayList<>();
         if (lijst == null || sessie <= 0) return k;
@@ -214,14 +214,17 @@ final class PodcastSlaap {
         } catch (Throwable t) { App.log(c, "PODCAST", "slaaptimer: bijwerken mislukt (" + t.getClass().getSimpleName() + ")"); }
     }
 
-    /** De slaaptimer is klaar (de speler stopte). Bij "vanzelf": wat in deze sessie afliep meteen terugzetten. */
-    static void sessieKlaar(Context c, long sessie) {
+    /** De slaaptimer of de lange beurt is klaar (de speler stopte). Bij "vanzelf": wat in deze sessie afliep meteen terugzetten. */
+    static void sessieKlaar(Context c, long sessie) { sessieKlaar(c, sessie, null); }
+
+    /** Idem, alleen regels van deze soort (null = elke). */
+    static void sessieKlaar(Context c, long sessie, String soort) {
         try {
             if (!VANZELF.equals(wijze(c)) || sessie <= 0) return;
             List<String> keys;
-            synchronized (LOCK) { keys = openVan(leesRuw(c), sessie); }
-            if (!keys.isEmpty()) { oordeel(c, keys, TERUG, true); App.log(c, "PODCAST", "slaaptimer: vanzelf teruggezet: " + keys.size()); }
-        } catch (Throwable t) { App.log(c, "PODCAST", "slaaptimer: terugzetten mislukt (" + t.getClass().getSimpleName() + ")"); }
+            synchronized (LOCK) { keys = openVan(leesRuw(c), sessie, soort); }
+            if (!keys.isEmpty()) { oordeel(c, keys, TERUG, true); App.log(c, "PODCAST", "misschien gemist: vanzelf teruggezet: " + keys.size()); }
+        } catch (Throwable t) { App.log(c, "PODCAST", "misschien gemist: terugzetten mislukt (" + t.getClass().getSimpleName() + ")"); }
     }
 
     /**

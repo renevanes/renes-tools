@@ -131,7 +131,8 @@ function psLangRender(){
   if (document.activeElement !== $('#ps-lang-van')) $('#ps-lang-van').value = psZachtHm(i.van);
   if (document.activeElement !== $('#ps-lang-tot')) $('#ps-lang-tot').value = psZachtHm(i.tot);
   const uur = i.drempel % 60 ? fmtNum(i.drempel / 60, 1) : fmtNum(i.drempel / 60);
-  $('#ps-lang-u').textContent = t('Speelt het tussen {van} en {tot} al {uur} uur achter elkaar, dan telt alleen wat afloopt binnen een half uur nadat je iets deed als gehoord.', { van: fmtHm(psZachtHm(i.van)), tot: fmtHm(psZachtHm(i.tot)), uur });
+  $('#ps-lang-u').textContent = tn(i.drempel === 60 ? 1 : 2, 'Speelt het tussen {van} en {tot} al een uur achter elkaar, dan telt alleen wat afloopt binnen een half uur nadat je iets deed als gehoord.',
+    'Speelt het tussen {van} en {tot} al {uur} uur achter elkaar, dan telt alleen wat afloopt binnen een half uur nadat je iets deed als gehoord.', { van: fmtHm(psZachtHm(i.van)), tot: fmtHm(psZachtHm(i.tot)), uur });
 }
 function psSlpRender(){
   const el = $('#ps-slp-lijst'); if (!el) return;
