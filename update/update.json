@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.300",
-  "versionCode": 301,
-  "nativeLevel": 257,
+  "versionName": "1.301",
+  "versionCode": 302,
+  "nativeLevel": 258,
   "web": "index.html",
-  "webSha256": "e18e3ad44c7ef494e5454638084dd1e46079aa22c4ef156a88d7930589c6e014",
+  "webSha256": "33fae80d61af6038eff7453ae44d8bda55d6a327ba026585fbc4c4bae7385d13",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "b3bd6bf94b98083e13d36ee1e287023a98278ac274fa8b0213ba48202cff11ec",
+  "apkSha256": "b0546bd6b4d6b0fad95ce4a6c78aa2bec9d3a9eea0ff85ca263ab8f4962c2d77",
   "changelog": [
+    {
+      "version": "1.301",
+      "date": "2026-12-03",
+      "changes": [
+        "Podcasts: het tabblad Slaaptimer heet nu Gemist? en vangt ook afleveringen die 's nachts lang achter elkaar doorspeelden terwijl je misschien sliep (standaard na 2 uur tussen 22:00 en 08:00, in te stellen bij Instellingen van Podcasts)."
+      ]
+    },
     {
       "version": "1.300",
       "date": "2026-12-03",
@@ -159,16 +166,7 @@
         "Podcasts: de beschrijving van een aflevering wordt niet meer afgebroken; ook als de podcast de hele tekst apart meegeeft, zie je die nu helemaal.",
         "Speler: onder Hierna staat de aflevering die daarna vanzelf komt nu als aflevering (met plaatje), in plaats van een regel tekst."
       ]
-    },
-    {
-      "version": "1.281",
-      "date": "2026-11-29",
-      "changes": [
-        "Podcasts: tik bij een aflevering op ⋯ → Beschrijving voor een eigen leesscherm met de hele titel en de inhoud (shownotes), met klikbare links",
-        "Podcasts: in de grote speler zie je nu de hele titel van de aflevering, en bij \"Over deze aflevering\" kun je op \"Groter lezen\" tikken",
-        "Podcasts: de uitleg bij een lege Hierna-lijst is weg; je ziet alleen nog wat er daarna vanzelf komt"
-      ]
     }
   ],
-  "webSig2": "NrKm8j0Jid7yhFJ0Aj8Imha9f/E13h3GP+pi98KoXNjflg1dCX9tqDQQwKMV1WDEWEBlWK7uRvt1fcBQ7IrnBmSQJr3yLHiD65flfgsfE/XsVbp9gzSrPIdeLCltqaz2hAHXEGPZF/5pRNJamatuIEcIt/RQEGgyUCBbr0ufI4N4nrbU8DA/7hSvZFq9RhZdWWJaEDi791ngYkwXw63Nwsxv9gK/w6U79VCvGz9y3TnGEFiJtL+whD1XfIYxryyOIi+dcz7c2yjSezEyQobPTCsx78v4bYnaYJD4QImtVFevLZx+ZnPuPEog/+dO6Q6CajCPM0Fy+JkBb4mZ46KUXER8H5m4jB/tr+iRv8amuLqI7KRJrN9cP/tWelY1xvI+KdnzJFzl3OE18hyb5jAsVWdw1ur02D4nrUX3RM0UhSNi93MRYC/9JKgY+Jy7O19oE7Eym6F5KIV/68JpZY25Fejn6zLqwTdk8f7lN5ymJPpCATKMPQ96MMRp7lE6aTOU"
+  "webSig2": "B76puRl/p5/8YSgDLv40//kJ3om6l6+erOJayJlKEpoIo3SoH1ZKjf9QJDXXw1/KSn45f8PioPx2/PRyptHMNKZWtptl51rcaR7ogVpfsOmrMW1U9W9lsMMcJwwcPilGXth16fPBNpAKAC1f48UlE3KpMjv/GvMtgzvqb5/wMnO9ARwz4L0gg9fC0wBGfbbV2hgi1lrNiPL9ScU1nZqi+vcCgOnwOx2w2GEWixadN0o6mtL2sTEJhvUU7GFsNJWq34EKZhgKafyq8h+44Spkl3WmNwOp2A5qsfffgEFunjXRIA17FXc6b4yf8KlTHFNt56TlUQa994pl1cYexBN92FMsFiim25Z7c7fk3uDsdd8jMjBwy/FEBihDOlevONWI9E54n4jteVQAawi67ktpHvdARRS4rMCcH8qf1Z6FeJb9NT5BDpb5kdzD8R8bDNlAQu4XjhyXoIljUcjPj7b/NyeEoLs7Y95RJb+FE4tvbY1n5PmIyW5Q+xvsaoh/nORt"
 }

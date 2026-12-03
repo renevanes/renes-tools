@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.301",
+    "date": "2026-12-03",
+    "changes": [
+      "Podcasts: het tabblad Slaaptimer heet nu Gemist? en vangt ook afleveringen die 's nachts lang achter elkaar doorspeelden terwijl je misschien sliep (standaard na 2 uur tussen 22:00 en 08:00, in te stellen bij Instellingen van Podcasts)."
+    ]
+  },
+  {
     "version": "1.300",
     "date": "2026-12-03",
     "changes": [
