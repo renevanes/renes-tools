@@ -892,11 +892,8 @@ public class MainActivity extends Activity {
         try { w.postVisualStateCallback(seq, new Drawn(() -> kwam[0] = true)); } catch (Throwable t) { return; }
         h.postDelayed(() -> {
             if (seq != beeldSeq || web != w || !hasWindowFocus() || isFinishing()) return;
-            if (uiReady && !masterCover && cover != null && cover.getVisibility() == View.VISIBLE) {
-                App.log(this, "WEERGAVE", "afdeklaag bleef liggen na terugkomen: weggehaald" + (isSolo() ? " (losse app)" : ""));
-                cover.setVisibility(View.GONE);
-            }
-            if (kwam[0]) return;
+            if (kwam[0]) { afdeklaagWeg(); return; } // de pagina tekende wat er nu is (ook een slotscherm): de laag mag weg
+
             App.log(this, "WEERGAVE", "geen beeld na terugkomen binnen " + BEELD_WACHT_MS + " ms: opnieuw tekenen" + (isSolo() ? " (losse app)" : ""));
             w.setVisibility(View.INVISIBLE);
             h.post(() -> {
@@ -907,10 +904,22 @@ public class MainActivity extends Activity {
                 try { w.postVisualStateCallback(seq, new Drawn(() -> {
                     daarna[0] = true;
                     App.log(this, "WEERGAVE", "beeld terug na " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
+                    if (seq == beeldSeq && web == w) afdeklaagWeg();
                 })); } catch (Throwable ignored) { }
                 h.postDelayed(() -> { if (!daarna[0] && web == w && hasWindowFocus()) App.log(this, "WEERGAVE", "nog steeds geen beeld na opnieuw tekenen (vastgelopen)"); }, BEELD_WACHT_MS);
             });
         }, BEELD_WACHT_MS);
+    }
+
+    /**
+     * Ligt de afdeklaag nog terwijl de pagina klaar is en net getekend heeft (dus ook een slotscherm als dat moet)? Dan weg.
+     * Niet bij Stamgegevens (masterCover) en niet zolang het app-slot nog op slot staat.
+     */
+    private void afdeklaagWeg() {
+        if (!uiReady || masterCover || cover == null || cover.getVisibility() != View.VISIBLE) return;
+        if (!isSolo() && Lock.locked(this)) return;
+        App.log(this, "WEERGAVE", "afdeklaag bleef liggen na terugkomen: weggehaald" + (isSolo() ? " (losse app)" : ""));
+        cover.setVisibility(View.GONE);
     }
 
     /** Reageert het weergaveproces niet meer: loggen, en blijft het zo terwijl de app in beeld is, opnieuw starten. */
