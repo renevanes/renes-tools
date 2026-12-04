@@ -140,6 +140,7 @@ function show(name){
   if ((current_prev === 'home' || current_prev === 'search') && !jumpTo.busy) gsResetTool(name);
   if (name==='home') jumpStack.length = 0;
   if (name==='search' && gsQ) setTimeout(gsInput, 0); // terug van een treffer: opnieuw zoeken (er kan iets veranderd zijn)
+  if (name==='search' && !gsQ) gsBronnen(); // waarin gezocht wordt (een tool kan intussen op slot zijn gegaan)
   closeSheet();
   if (name !== current_prev && typeof sigOpen === 'function' && sigOpen()) sigClose(); // getekend voor het vorige scherm
   current = name; window.scrollTo(0,0);
