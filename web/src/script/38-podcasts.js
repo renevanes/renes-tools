@@ -109,6 +109,7 @@ function pcNowMenu(){
   if (st.pod && st.pod.feed) acts.push(['Deze podcast op startscherm', () => pcPinPod(st.pod)]);
   acts.push(['Verder luisteren op startscherm', () => pinTool('player')]);
   const bel = plBellenAct(plModel()); if (bel) acts.push(bel);
+  const gl = typeof pgSpelerAct === 'function' ? pgSpelerAct(Object.assign({}, st, { cast: (plModel() || {}).cast })) : null; if (gl) acts.push(gl);
   acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Stoppen', () => plStop()]);
   openSheet(st.ep.title || 'Aflevering', (st.pod && st.pod.title) || '', acts);
 }
