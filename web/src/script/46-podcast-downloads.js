@@ -47,6 +47,7 @@ function pcDlRefresh(){
     });
   }
   if (current === 'podsetdl') psDlStand();
+  if (current === 'podset') psHubRender(psNa(), rdJson(Android.podDlPrefs(), {}));
   clearTimeout(pcDlT);
   if (pcDl.some(pcDlBusy) && (current === 'podcasts' || current === 'podcast')) pcDlT = setTimeout(pcDlRefresh, 2000);
 }
@@ -187,7 +188,8 @@ function psHubRender(n, pr){
   const done = pcDl.filter(d => d.state === 'done');
   zet('#ps-sum-dl', [pr.periode !== false ? t('Vanzelf downloaden: {periode}', { periode: psPeriodeTxt(pr.periodeDagen) }) : t('Vanzelf downloaden uit'),
     pr.wifiOnly ? t('Alleen via wifi') : t('Ook via mobiele data'),
-    done.length ? tn(done.length, '{n} aflevering', '{n} afleveringen') : ''].filter(Boolean).join(' · '));
+    done.length ? tn(done.length, 'Eén aflevering op je telefoon', '{n} afleveringen op je telefoon') : ''].filter(Boolean).join(' · '));
+  $('#ps-hub-hint').hidden = verborgen('#ps-ov');
 }
 /** Op Downloaden: wat er nu op de telefoon staat. */
 function psDlStand(){
