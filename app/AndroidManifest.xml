@@ -217,6 +217,22 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Delen → Link nakijken: gedeelde tekst naar Veilig openen (alleen tekst; er wordt niets geopend) -->
+        <activity
+            android:name=".VeiligDeelActivity"
+            android:configChanges="uiMode"
+            android:label="Link nakijken"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter android:label="Link nakijken">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
         <!-- Delen → Pakket volgen: gedeelde tekst (een mail of link van een vervoerder) naar Pakketten -->
         <activity
             android:name=".PakketDeelActivity"
@@ -251,6 +267,13 @@
             android:exported="false"
             android:label="Facturen ophalen"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+        <!-- Veilig openen: een eigen proces met een eigen opslag voor de WebView, zonder brug naar de app (VeiligOpenenActivity) -->
+        <activity
+            android:name=".VeiligOpenenActivity"
+            android:exported="false"
+            android:process=":veilig"
+            android:label="Veilig openen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection|uiMode" />
         <activity
             android:name=".NieuwsInlogActivity"
             android:exported="false"

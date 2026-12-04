@@ -42,7 +42,9 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        if (restartProcess()) return; // het korte herstart-proces na terugzetten: verder niets
+        String proces = procesNaam();
+        if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets
+        if (proces.endsWith(VeiligOpenenActivity.PROCES)) { VeiligOpenenActivity.procesStart(this); return; } // het afgeschermde venster van Veilig openen: verder niets
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         final Context c = getApplicationContext();
         logCtx = c;
@@ -86,14 +88,14 @@ public class App extends Application {
         if (unlocked(c)) { try { BackupMap.startOnce(c); } catch (Throwable ignored) { } }
     }
 
-    /** Draait dit in het proces van HerstartActivity (":herstart")? */
-    private boolean restartProcess() {
+    /** De naam van dit proces (":herstart" voor HerstartActivity, ":veilig" voor Veilig openen), of "". */
+    static String procesNaam() {
         String n = null;
         try {
             if (Build.VERSION.SDK_INT >= 28) n = Application.getProcessName();
             else try (java.io.FileInputStream in = new java.io.FileInputStream("/proc/self/cmdline")) { n = new String(SelfTest.readAll(in), StandardCharsets.UTF_8).trim(); }
         } catch (Throwable ignored) { }
-        return n != null && n.replace("\0", "").endsWith(":herstart");
+        return n == null ? "" : n.replace("\0", "");
     }
 
     /** Staat er een scherm van de app in beeld? (Dan is de zwevende speler niet nodig.) */
