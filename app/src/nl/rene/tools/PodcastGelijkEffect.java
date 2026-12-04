@@ -15,16 +15,26 @@ final class PodcastGelijkEffect {
 
     static final int KANALEN = 2;
     /** De begrenzer: snel, hoge verhouding, zodat pieken onder de grens blijven. */
-    static final float PIEK_AANSLAG = 1f, PIEK_LOSLATEN = 60f, PIEK_VERHOUDING = 10f;
+    static final float PIEK_AANSLAG = 1f, PIEK_LOSLATEN = 60f;
+
+    /** Heeft dit toestel het effect (Android 9+, en de fabrikant heeft het niet weggelaten)? */
+    static boolean beschikbaar() {
+        try {
+            for (AudioEffect.Descriptor d : AudioEffect.queryEffects()) if (AudioEffect.EFFECT_TYPE_DYNAMICS_PROCESSING.equals(d.type)) return true;
+        } catch (Throwable ignored) { }
+        return false;
+    }
 
     /** Een nieuw effect voor deze audiosessie, al ingesteld en aan. Gooit een fout als het niet kan. */
     static AudioEffect maak(int sessie, PodcastGelijk.Waarden w) {
+        if (sessie == 0) throw new IllegalStateException("geen eigen audiosessie"); // nooit aan het geluid van de hele telefoon
         DynamicsProcessing.Config cfg = new DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
                 KANALEN, false, 0, true, 1, false, 0, true).build();
         DynamicsProcessing dp = new DynamicsProcessing(0, sessie, cfg);
         try {
             zet(dp, w);
-            dp.setEnabled(true);
+            if (dp.setEnabled(true) != AudioEffect.SUCCESS) throw new IllegalStateException("niet aan te zetten");
+            if (!dp.hasControl()) throw new IllegalStateException("een andere app bestuurt het effect");
         } catch (RuntimeException e) {
             try { dp.release(); } catch (Throwable ignored) { }
             throw e;
@@ -37,6 +47,6 @@ final class PodcastGelijkEffect {
         DynamicsProcessing dp = (DynamicsProcessing) e;
         dp.setMbcBandAllChannelsTo(0, new DynamicsProcessing.MbcBand(true, 20000f, w.aanslag, w.loslaten, w.verhouding, w.drempel,
                 w.knie, w.stilte, PodcastGelijk.STILTE_VERHOUDING, 0f, w.versterking));
-        dp.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, true, 0, PIEK_AANSLAG, PIEK_LOSLATEN, PIEK_VERHOUDING, w.piek, 0f));
+        dp.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, true, 0, PIEK_AANSLAG, PIEK_LOSLATEN, PodcastGelijk.PIEK_VERHOUDING, w.piek, 0f));
     }
 }

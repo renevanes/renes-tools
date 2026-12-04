@@ -1388,15 +1388,15 @@ if (!window.Android) window.Android = (function(){
       this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), afSec: this._afSec(o.afSec ?? 60), afPct: this._afPct(o.afPct ?? 98), gelijk: this._gelijkSchoon(o.gelijk), per }; return ''; },
     /* Volume gelijk houden: zoals PodcastGelijk (voorinstellingen, grenzen, schoon) */
     _GL_ST: ['uit', 'licht', 'gemiddeld', 'sterk', 'eigen'],
-    _GL_VOOR: { licht: { drempel: -24, verhouding: 2, knie: 6, aanslag: 20, loslaten: 800, versterking: 4, stilte: -55, piek: -3 },
-      gemiddeld: { drempel: -30, verhouding: 3, knie: 6, aanslag: 15, loslaten: 600, versterking: 8, stilte: -50, piek: -2 },
-      sterk: { drempel: -36, verhouding: 5, knie: 8, aanslag: 10, loslaten: 400, versterking: 12, stilte: -48, piek: -1 } },
-    _GL_GR: { drempel: [-60, -6], verhouding: [1, 20], knie: [0, 24], aanslag: [1, 500], loslaten: [20, 5000], versterking: [0, 24], stilte: [-90, -20], piek: [-12, 0] },
+    _GL_VOOR: { licht: { drempel: -24, verhouding: 2, knie: 6, aanslag: 20, loslaten: 1500, versterking: 4, stilte: -55, piek: -3 },
+      gemiddeld: { drempel: -30, verhouding: 3, knie: 6, aanslag: 15, loslaten: 1200, versterking: 8, stilte: -50, piek: -3 },
+      sterk: { drempel: -36, verhouding: 5, knie: 8, aanslag: 20, loslaten: 900, versterking: 12, stilte: -48, piek: -2 } },
+    _GL_GR: { drempel: [-60, -6], verhouding: [1, 20], knie: [0, 24], aanslag: [1, 500], loslaten: [20, 5000], versterking: [0, 18], stilte: [-90, -20], piek: [-12, 0] },
     _gelijkSchoon(g){ g = g || {}; const e = g.eigen || {}, uit = {};
       for (const [k, [lo, hi]] of Object.entries(this._GL_GR)) { let v = k in e ? +e[k] : this._GL_VOOR.gemiddeld[k]; if (!Number.isFinite(v)) v = lo; uit[k] = Math.max(lo, Math.min(hi, Math.round(v * 10) / 10)); }
       return { sterkte: this._GL_ST.includes(g.sterkte) ? g.sterkte : 'gemiddeld', eigen: uit }; },
     _glKan: true,
-    podGelijkInfo(){ return JSON.stringify({ voor: this._GL_VOOR, grenzen: this._GL_GR, kan: this._glKan }); },
+    podGelijkInfo(){ return JSON.stringify({ voor: this._GL_VOOR, grenzen: this._GL_GR, kan: this._glKan, stilteVerhouding: 4, piekVerhouding: 20 }); },
     /* Zoals PodcastAf.sec en pct: 0–600 seconden; 80–99 procent, of 100 = uit */
     _afSec(v){ return Math.max(0, Math.min(600, Math.round(+v || 0))); },
     _afPct(v){ v = Math.round(+v || 0); return v >= 100 || v <= 0 ? 100 : Math.max(80, v); },

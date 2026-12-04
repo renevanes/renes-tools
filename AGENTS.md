@@ -1322,20 +1322,23 @@ artikelen uit RSS-, Atom- en RDF-feeds.
 
 ## Podcasts: volume gelijk houden
 Wens van Rene (04-12-2026): binnen één aflevering niet telkens het volume aanpassen (een reclameblok harder, een stem die
-wegvalt). `PodcastGelijk` (zuiver, `PodcastGelijkTest`) en `PodcastGelijkEffect` (Android 9+, een eigen klasse zodat
+wegvalt). `PodcastGelijk` (zuiver, `PodcastGelijkTest`) en `PodcastGelijkEffect` (Android 9+ en alleen als de fabrikant het effect heeft, een eigen klasse zodat
 `PodcastService` op Android 7/8 niets laadt wat daar niet bestaat): `DynamicsProcessing` aan de audiosessie van de speler,
 één compressorband over alle tonen (drempel, verhouding, knie, aanslag, loslaten, versterking erna, stiltegrens met een
 expander zodat ruis niet opgeblazen wordt) en een begrenzer (piekgrens). Geen meting vooraf, niets opgeslagen of verstuurd.
 - **Instellingen** in `podcasts/overslaan.json` (`PodcastOverslaan.schoon`): `gelijk` = `{sterkte, eigen{…}}` (sterkte
   uit/licht/gemiddeld/sterk/eigen, standaard gemiddeld; `eigen` = alle acht waarden, binnen `GRENZEN`) en per podcast
-  `per[id].gelijk`. Kaart `#ps-gelijk` op Instellingen van Podcasts (keuzelijst en onder "Alle instellingen" een schuifje
-  per waarde; verschuiven = eigen, `psGelijkVeld`), per podcast `#pk-gelijk` op `s-podskip`, en in ⋯ van de grote speler
+  `per[id].gelijk`. Kaart `#ps-gelijk` op Instellingen van Podcasts (keuzelijst, en Alle instellingen = scherm
+  `s-podgelijk` met een schuifje per waarde; verschuiven = eigen, `psGelijkVeld`), per podcast `#pk-gelijk` op `s-podskip`, en in ⋯ van de grote speler
   de stand met snel kiezen voor deze podcast (`pgSpelerAct`). Voorinstellingen en grenzen geeft Java (`podGelijkInfo`); de
   uitleg op het scherm rekent met `pgUit` (zoals `PodcastGelijk.uit`). Register `podcast.gelijk`.
 - **De speler** (`gelijkToepassen`): bij een nieuwe speler (vóór het laden), een andere aflevering of andere instellingen
   (`instellingenGewijzigd`); weg met de speler (`gelijkWeg` in `release`). Lukt het niet (een effect van de fabrikant botst),
   dan speelt hij gewoon zonder; de stand (`gelijk` in de toestand: aan/uit/oud/fout) staat in de speler en één regel met
   de soort fout in het logboek (soort PODCAST). Op een Chromecast niet (daar speelt de Chromecast zelf).
+- **Bekende grenzen:** het effect kan niet "offloaded" worden, dus het decoderen loopt op de processor (wat meer accu);
+  de compressor werkt per kanaal (niet gekoppeld): bij hard links/rechts geplaatste stemmen kan het stereobeeld iets
+  schuiven; een effect van een andere app met hogere prioriteit = "lukt niet" (`hasControl`).
 - Test: `tests/ui/podcast-gelijk.test.js`. Nieuwe waarde = `VELDEN`/`GRENZEN`/`voorinstelling`, `PodcastGelijkEffect.zet`,
   `PG_VELD`, de testbrug (`_GL_*`) en beide tests.
 

@@ -1085,8 +1085,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         sk.clear(); buffering = false;
         h.removeCallbacks(prepWatch); h.removeCallbacks(seekWatch);
         if (p == null) return;
-        gelijkWeg(); // het effect hoort bij deze speler
         try { p.setVolume(0f, 0f); } catch (Throwable ignored) { } // meteen stil, ook als loslaten even duurt
+        gelijkWeg(); // het effect hoort bij deze speler (na stil: geen sprong in het niveau)
         // Een geladen speler eerst pauzeren (snel): stopt het netwerk en laat zijn eigen wakelock los
         if (started) try { p.pause(); } catch (Throwable ignored) { }
         RELEASER.execute(() -> { try { p.reset(); } catch (Throwable ignored) { } try { p.release(); } catch (Throwable ignored) { } });

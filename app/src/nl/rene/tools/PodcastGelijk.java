@@ -49,17 +49,19 @@ final class PodcastGelijk {
 
     /** Grenzen per waarde: {min, max}. Ook de interface gebruikt ze (via de brug). */
     static final String[] VELDEN = {"drempel", "verhouding", "knie", "aanslag", "loslaten", "versterking", "stilte", "piek"};
-    static final float[][] GRENZEN = {{-60, -6}, {1, 20}, {0, 24}, {1, 500}, {20, 5000}, {0, 24}, {-90, -20}, {-12, 0}};
+    static final float[][] GRENZEN = {{-60, -6}, {1, 20}, {0, 24}, {1, 500}, {20, 5000}, {0, 18}, {-90, -20}, {-12, 0}};
 
     /**
      * Voorinstellingen voor gesproken woord. Gemiddeld: boven -30 dB gaat het geluid voor 3 dB nog 1 dB omhoog, daarna
      * alles 8 dB omhoog; een zachte stem (-40 dB) wordt zo 8 dB harder, een harde reclame (-10 dB) ruim 5 dB zachter.
+     * Lang loslaten (ruim een seconde): de versterking zakt niet per woord en komt niet in elke korte pauze terug, zodat
+     * het niet "pompt"; het gedraagt zich meer als een rustige gelijkmaker dan als een compressor.
      */
     static Waarden voorinstelling(String sterkte) {
         Waarden w;
-        if (LICHT.equals(sterkte)) w = new Waarden(-24, 2f, 6, 20, 800, 4, -55, -3);
-        else if (STERK.equals(sterkte)) w = new Waarden(-36, 5f, 8, 10, 400, 12, -48, -1);
-        else w = new Waarden(-30, 3f, 6, 15, 600, 8, -50, -2);
+        if (LICHT.equals(sterkte)) w = new Waarden(-24, 2f, 6, 20, 1500, 4, -55, -3);
+        else if (STERK.equals(sterkte)) w = new Waarden(-36, 5f, 8, 20, 900, 12, -48, -2);
+        else w = new Waarden(-30, 3f, 6, 15, 1200, 8, -50, -3);
         w.sterkte = LICHT.equals(sterkte) || STERK.equals(sterkte) ? sterkte : GEMIDDELD;
         return w;
     }
@@ -128,9 +130,14 @@ final class PodcastGelijk {
         else if (in < w.stilte) o = w.stilte - (w.stilte - in) * STILTE_VERHOUDING; // stiltes: niet opblazen
         else o = in;
         o += w.versterking;
-        return Math.min(o, w.piek);
+        return o > w.piek ? w.piek + (o - w.piek) / PIEK_VERHOUDING : o; // de begrenzer vlakt af (geen harde muur)
     }
 
-    /** Onder de stiltegrens gaat het geluid voor elke dB nog zoveel dB omlaag (expander): ruis wordt niet opgeblazen. */
-    static final float STILTE_VERHOUDING = 2f;
+    /**
+     * Onder de stiltegrens gaat het geluid voor elke dB nog zoveel dB omlaag (expander), vóór de versterking erna: ruis
+     * in pauzes komt zo hooguit versterking / (verhouding - 1) dB onder de grens nog iets omhoog (bij gemiddeld ±2,7 dB).
+     */
+    static final float STILTE_VERHOUDING = 4f;
+    /** De begrenzer: boven de piekgrens nog maar 1 dB per zoveel dB (hij meet per blok, dus pieken worden afgevlakt). */
+    static final float PIEK_VERHOUDING = 20f;
 }

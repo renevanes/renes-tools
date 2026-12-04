@@ -11,26 +11,31 @@ const path=require('path');
   await p.evaluate(()=>show('podset'));await p.waitForSelector('#ps-gelijk:not([hidden])');
   assert.equal(await p.inputValue('#ps-gelijk-st'),'gemiddeld');
   assert.match(await p.textContent('#ps-gelijk-u'),/harde reclame wordt .*dB zachter, een zachte stem .*dB harder/);
-  // Alle waarden zijn in te stellen: acht schuifjes, met de waarden van gemiddeld
-  await p.click('#ps-gelijk-meer summary');
+  // Alle waarden zijn in te stellen: een eigen scherm met acht schuifjes, met de waarden van gemiddeld
+  await p.click('#ps-gelijk-meer');await p.waitForSelector('#s-podgelijk.on, #s-podgelijk.active, #ps-gl-drempel');
+  assert.match(await p.textContent('#pg-nu'),/Gemiddeld/);
   assert.equal(await p.locator('#ps-gelijk-velden input[type=range]').count(),8);
   assert.equal(await p.inputValue('#ps-gl-drempel'),'-30');
-  assert.match(await p.textContent('#ps-gl-loslaten-v'),/600 ms/);
+  assert.match(await p.textContent('#ps-gl-loslaten-v'),/1,2 s/);
+  assert.match(await p.textContent('#ps-gelijk-velden'),/nauwelijks harder/);
   // Een schuifje verschuiven = eigen instellingen, de rest blijft zoals gemiddeld
   await p.evaluate(()=>{const r=document.querySelector('#ps-gl-versterking');r.value='12';r.dispatchEvent(new Event('input'));r.dispatchEvent(new Event('change'));});
   const g=await p.evaluate(()=>Android._ov.gelijk);
-  assert.equal(g.sterkte,'eigen');assert.equal(g.eigen.versterking,12);assert.equal(g.eigen.drempel,-30);assert.equal(g.eigen.loslaten,600);
+  assert.equal(g.sterkte,'eigen');assert.equal(g.eigen.versterking,12);assert.equal(g.eigen.drempel,-30);assert.equal(g.eigen.loslaten,1200);
   assert.equal(await p.inputValue('#ps-gelijk-st'),'eigen');
   // Buiten de grenzen kan niet
   await p.evaluate(()=>{const r=document.querySelector('#ps-gl-piek');r.value='9';r.dispatchEvent(new Event('change'));});
   assert.equal(await p.evaluate(()=>Android._ov.gelijk.eigen.piek),0);
-  // Andere sterkte kiezen: de eigen waarden blijven bewaard
+  // Terug naar Instellingen van Podcasts; andere sterkte kiezen: de eigen waarden blijven bewaard
+  await p.evaluate(()=>goBack());await p.waitForSelector('#ps-gelijk-st',{state:'visible'});
+  assert.equal(await p.inputValue('#ps-gelijk-st'),'eigen');
   await p.selectOption('#ps-gelijk-st','sterk');
   assert.equal(await p.evaluate(()=>Android._ov.gelijk.sterkte),'sterk');
   assert.equal(await p.evaluate(()=>Android._ov.gelijk.eigen.versterking),12);
   assert.equal(await p.inputValue('#ps-gl-drempel'),'-36','schuifjes tonen de waarden van sterk');
   // Terug naar gemiddeld voor de eigen instellingen
-  await p.click('#ps-gelijk-terug');
+  await p.click('#ps-gelijk-meer');await p.click('#ps-gelijk-terug');
+  await p.evaluate(()=>goBack());await p.waitForSelector('#ps-gelijk-st',{state:'visible'});
   assert.equal(await p.evaluate(()=>Android._ov.gelijk.eigen.versterking),8);
   // Uit
   await p.selectOption('#ps-gelijk-st','uit');
@@ -54,8 +59,13 @@ const path=require('path');
   assert.equal(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},cast:'TV',gelijk:{}})),null,'op een Chromecast niet');
   await p.evaluate(()=>pgSpelerKies({id:'p2',title:'Andere podcast'}));
   await p.waitForTimeout(200);
-  await p.locator('#sheet button',{hasText:'Sterk'}).first().click().catch(async()=>{await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Sterk'&&b.offsetParent).click());});
+  await p.locator('#sheet-acts button',{hasText:/^Sterk$/}).click();
   assert.deepEqual(await p.evaluate(()=>Android._ov.per.p2),{gelijk:'sterk'});
+  // Een telefoon zonder het effect: keuze uit, geen alle instellingen, niet per podcast en niet in de speler
+  await p.evaluate(()=>{pgInfoCache=null;Android._glKan=false;show('podset');psOvRender();});
+  assert.equal(await p.isDisabled('#ps-gelijk-st'),true);assert.equal(await p.isHidden('#ps-gelijk-meer'),true);
+  assert.match(await p.textContent('#ps-gelijk-u'),/kan op deze telefoon niet/);
+  assert.equal(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},gelijk:{}})),null);
   // Een oudere app zonder podGelijkInfo: alles weg
   await p.evaluate(()=>{pgInfoCache=null;delete Android.podGelijkInfo;show('podset');psOvRender();});
   assert.equal(await p.isHidden('#ps-gelijk'),true);

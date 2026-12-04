@@ -19,8 +19,10 @@ public class PodcastGelijkTest {
             float zacht = PodcastGelijk.uit(w, -40), gewoon = PodcastGelijk.uit(w, -24), hard = PodcastGelijk.uit(w, -10);
             check(zacht > -40, st + ": zachte stem harder (" + zacht + ")");
             check(hard - zacht < 30, st + ": verschil tussen hard en zacht kleiner dan 30 dB (" + (hard - zacht) + ")");
-            check(hard <= w.piek, st + ": nooit boven de piekgrens");
+            check(hard <= w.piek, st + ": harde reclame onder de piekgrens");
             check(PodcastGelijk.uit(w, -80) <= -80 + 0.01f, st + ": stilte wordt niet opgeblazen");
+            check(PodcastGelijk.uit(w, w.stilte - 6) <= w.stilte - 6, st + ": ruis net onder de stiltegrens niet harder (" + PodcastGelijk.uit(w, w.stilte - 6) + ")");
+            check(w.loslaten >= 800, st + ": rustig loslaten, geen pompen tussen woorden");
             check(gewoon >= -24, st + ": gewoon praten niet zachter");
         }
         float vLicht = PodcastGelijk.uit(PodcastGelijk.voorinstelling(PodcastGelijk.LICHT), -10) - PodcastGelijk.uit(PodcastGelijk.voorinstelling(PodcastGelijk.LICHT), -40);

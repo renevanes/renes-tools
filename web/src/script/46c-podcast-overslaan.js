@@ -144,8 +144,8 @@ const PG_VELD = () => [
   ['aanslag', t('Reactietijd bij harder geluid'), t('Hoe snel hij zachter maakt als het harder wordt.'), 1, 'ms'],
   ['loslaten', t('Hersteltijd'), t('Hoe snel het volume terugkomt na een hard stuk. Langer = rustiger.'), 10, 'ms'],
   ['versterking', t('Alles harder na het gelijktrekken'), t('Zachte stemmen komen zo dichterbij.'), 0.5, 'db'],
-  ['stilte', t('Stiltegrens'), t('Zachter dan dit telt als stilte of ruis en wordt niet harder gemaakt.'), 1, 'db'],
-  ['piek', t('Piekgrens'), t('Nooit harder dan dit.'), 0.5, 'db']];
+  ['stilte', t('Stiltegrens'), t('Zachter dan dit telt als stilte of ruis en wordt nauwelijks harder gemaakt.'), 1, 'db'],
+  ['piek', t('Piekgrens'), t('Harde pieken worden rond dit niveau afgevlakt.'), 0.5, 'db']];
 let pgInfoCache = null;
 function pgInfo(){
   if (!pgInfoCache && typeof Android.podGelijkInfo === 'function') pgInfoCache = rdJson(Android.podGelijkInfo(), null);
@@ -160,9 +160,10 @@ function pgWaarden(inst, sterkte){
 /** Zoals PodcastGelijk.uit: hoe hard een blijvend geluid eruit komt (alleen voor de uitleg). */
 function pgUit(w, i){
   if (!w) return i;
-  let o = i >= w.drempel ? w.drempel + (i - w.drempel) / Math.max(1, w.verhouding) : i < w.stilte ? w.stilte - (w.stilte - i) * 2 : i;
+  const info = pgInfo() || {}, sv = info.stilteVerhouding || 4, pv = info.piekVerhouding || 20;
+  let o = i >= w.drempel ? w.drempel + (i - w.drempel) / Math.max(1, w.verhouding) : i < w.stilte ? w.stilte - (w.stilte - i) * sv : i;
   o += w.versterking;
-  return Math.min(o, w.piek);
+  return o > w.piek ? w.piek + (o - w.piek) / pv : o;
 }
 function pgDb(v){ return t('{n} dB', { n: fmtNum(Math.round(v * 10) / 10) }); }
 function pgVeldTxt(soort, v){
@@ -177,8 +178,11 @@ function psGelijkRender(){
   if (!inst || !info) return;
   const g = inst.gelijk || {}, st = g.sterkte || 'gemiddeld';
   $('#ps-gelijk-st').value = st;
+  $('#ps-gelijk-st').disabled = !info.kan;
+  $('#ps-gelijk-meer').style.display = info.kan ? '' : 'none';
   const w = pgWaarden(inst, st), u = $('#ps-gelijk-u');
-  if (!info.kan) u.textContent = t('Dit kan pas vanaf Android 9.');
+  const nu = $('#pg-nu'); if (nu) nu.textContent = t('Sterkte nu: {s}', { s: PG_STERKTE()[st] || st });
+  if (!info.kan) u.textContent = t('Dit kan op deze telefoon niet (het heeft Android 9 of nieuwer nodig, met het geluidseffect van Android).');
   else if (!w) u.textContent = t('Uit: het geluid blijft zoals het is.');
   else {
     const hard = pgUit(w, -10) + 10, zacht = pgUit(w, -40) + 40;
@@ -222,15 +226,17 @@ function psGelijkTerug(){
 /** Per podcast: de keuzelijst op Overslaan (leeg = zoals bij alle podcasts). */
 function pkGelijkVul(inst, eigen){
   const sel = $('#pk-gelijk'), k = $('#pk-gelijk-k'); if (!sel || !k) return;
-  k.hidden = !pgInfo();
+  const info = pgInfo();
+  k.hidden = !info || !info.kan;
   const namen = PG_STERKTE(), std = (inst.gelijk || {}).sterkte || 'gemiddeld';
   sel.innerHTML = '<option value="">' + esc(t('Zoals bij alle podcasts ({wat})', { wat: namen[std] || std })) + '</option>'
-    + Object.keys(namen).map(x => '<option value="' + x + '">' + esc(namen[x]) + '</option>').join('');
+    + Object.keys(namen).map(x => '<option value="' + x + '">' + esc(x === 'eigen' ? t('Eigen instellingen (van alle podcasts)') : namen[x]) + '</option>').join('');
   sel.value = eigen.gelijk || '';
 }
 /** In de grote speler (⋯): hoe het nu staat, en snel een andere sterkte voor deze podcast. */
 function pgSpelerAct(st){
-  if (!st || !st.pod || !st.pod.id || !pgInfo() || st.cast) return null;
+  const info = pgInfo();
+  if (!st || !st.pod || !st.pod.id || !info || !info.kan || st.cast) return null;
   const g = st.gelijk || {}, namen = PG_STERKTE();
   const stand = g.stand === 'fout' ? t('lukt niet op deze telefoon') : g.stand === 'oud' ? t('kan pas vanaf Android 9') : (namen[g.sterkte] || namen.uit);
   return [t('Volume gelijk houden: {stand}', { stand }), () => setTimeout(() => pgSpelerKies(st.pod), 0)];

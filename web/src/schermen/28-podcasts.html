@@ -163,11 +163,7 @@
         <option value="eigen">Eigen instellingen</option>
       </select>
       <p class="hint" id="ps-gelijk-u" role="status"></p>
-      <details class="help in" id="ps-gelijk-meer"><summary data-icon="info">Alle instellingen</summary><div class="help-body">
-        <p>Verschuif je hieronder iets, dan gaat de sterkte naar Eigen instellingen. Per podcast (⋯ → Overslaan) kies je een andere sterkte of zet je het uit.</p>
-        <div id="ps-gelijk-velden"></div>
-        <button class="big ghost" id="ps-gelijk-terug" onclick="psGelijkTerug()">Eigen instellingen gelijk aan Gemiddeld zetten</button>
-      </div></details>
+      <button class="big ghost" id="ps-gelijk-meer" onclick="show('podgelijk')">Alle instellingen</button>
     </div>
     <div class="card" id="ps-af" hidden>
       <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>
@@ -314,6 +310,19 @@
       <p class="note">Overnemen voegt podcasts toe. Bestaande podcasts en luisterposities blijven behouden. Je kunt later opnieuw ophalen om nieuwe podcasts over te nemen.</p>
       <div class="psp-footer"><button class="big" id="psp-add" data-icon="plus" onclick="pspImport()" disabled>Overnemen</button><button class="big ghost" onclick="show('podcasts')">Naar Mijn podcasts</button></div>
     </div>
+  </main>
+</section>
+
+<section class="screen" id="s-podgelijk">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Volume gelijk houden</h1>
+  </div>
+  <main>
+    <p class="hint">Verschuif je hieronder iets, dan gaat de sterkte naar Eigen instellingen. Per podcast (⋯ → Overslaan) kies je een andere sterkte, of zet je het uit.</p>
+    <p class="hint" id="pg-nu" role="status"></p>
+    <div class="card" id="ps-gelijk-velden"></div>
+    <button class="big ghost" id="ps-gelijk-terug" onclick="psGelijkTerug()">Eigen instellingen gelijk aan Gemiddeld zetten</button>
   </main>
 </section>
 
