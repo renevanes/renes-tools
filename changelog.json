@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.308",
+    "date": "2026-12-04",
+    "changes": [
+      "Blijft een scherm van Tools of een losse app (zoals Podcasts) na opnieuw openen zwart, dan merkt de app dat nu zelf en tekent hem opnieuw; helpt dat niet, dan bouwt hij het scherm opnieuw op."
+    ]
+  },
+  {
     "version": "1.307",
     "date": "2026-12-04",
     "changes": [
