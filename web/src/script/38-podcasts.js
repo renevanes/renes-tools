@@ -50,17 +50,6 @@ document.querySelector('#s-podcasts .pctabs').addEventListener('keydown', e => {
   const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
   pcSetTab(tabs[i].dataset.tab, true); tabs[i].focus({ preventScroll: true });
 });
-/* Meer: wat je niet elke dag nodig hebt */
-function pcMenu(){
-  const acts = [];
-  if (pcSubs.length) acts.push(['↻ Alle podcasts bijwerken', () => pcRefresh()]);
-  acts.push(['Instellingen voor downloaden', () => pcDlSettings()]);
-  if (typeof slpData === 'function' && (slpData().lijst || []).length) acts.push([t('Misschien gemist'), () => slpLijstOpen()]);
-  if (!isPlay()) acts.push(['Uit Spotify overnemen', () => pspOpen()]);
-  acts.push([t('Abonnementen importeren (OPML)'), () => opmlImport('podcasts')]);
-  if (pcSubs.length) acts.push([t('Abonnementen exporteren (OPML)'), () => opmlExport('podcasts')]);
-  openSheet('Podcasts', '', acts);
-}
 function enterPodcasts(){
   pcPoll(true);
   pcDlLoad(); pcRenderListen(); pcDlRefresh();
@@ -100,17 +89,18 @@ function pcSpeedMenu(){
   const opts = [0.8, 1, 1.1, 1.25, 1.5, 1.75, 2];
   openSheet(t('Afspeelsnelheid'), t('Nu {snelheid}', { snelheid: pcSpeedTxt(pcSt.speed) }), opts.map(v => [pcSpeedTxt(v) + (v === 1 ? ' ' + t('(normaal)') : ''), () => { Android.podSpeed(String(v)); pcSt.speed = v; plRender(); }]));
 }
+/* ⋯ in de speler, in twee groepen: deze aflevering, en de speler zelf (met de weg naar Instellingen van Podcasts) */
 function pcNowMenu(){
   const st = pcSt; if (!st.ep) return;
-  const acts = [];
+  const acts = [{ kop: t('Deze aflevering') }];
   if (st.pod && st.pod.feed) acts.push(['Naar de podcast', () => pdOpen(st.pod)]);
   if (st.ep.desc) acts.push(['Beschrijving', () => pcEpOpen(st.ep, st.pod, null)]);
   acts.push(['Delen', () => Android.podShare(st.ep.title + (st.pod && st.pod.title ? ' · ' + st.pod.title : ''), (st.pod && st.pod.link) || st.ep.url)]);
   if (st.pod && st.pod.feed) acts.push(['Deze podcast op startscherm', () => pcPinPod(st.pod)]);
-  acts.push(['Verder luisteren op startscherm', () => pinTool('player')]);
+  acts.push(['Stoppen', () => plStop()], { kop: t('Speler') });
   const bel = plBellenAct(plModel()); if (bel) acts.push(bel);
   const gl = typeof pgSpelerAct === 'function' ? pgSpelerAct(Object.assign({}, st, { cast: (plModel() || {}).cast })) : null; if (gl) acts.push(gl);
-  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Stoppen', () => plStop()]);
+  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Verder luisteren op startscherm', () => pinTool('player')], plPodsetAct());
   openSheet(st.ep.title || 'Aflevering', (st.pod && st.pod.title) || '', acts);
 }
 /* Tekst om te lezen: met Afspelen + Sluiten, of alleen Sluiten (geen Annuleren: er valt niets te annuleren) */
@@ -326,8 +316,9 @@ window.onPodSearch = function(r){
 };
 
 /* ---------- één podcast ----------
-   Indeling: een compacte kop (hoesje, titel, maker, aantal), één rij knoppen (Volgen, Vanzelf downloaden), dan meteen
-   de afleveringen. Wat je zelden nodig hebt (op startscherm, over, bijwerken, ontvolgen) zit onder ⋯ in de balk. */
+   Indeling: een compacte kop (hoesje, titel, maker, aantal), één rij knoppen (Volgen, Vanzelf downloaden, Over), dan meteen
+   de afleveringen. Bijwerken staat in de balk; de rest (eigen instellingen, op startscherm, delen, ontvolgen) achter de
+   schuifjes: Instellingen van deze podcast (podskip, 46c-podcast-overslaan.js). */
 let pdSort = 'new', pdHide = false, pdRes = null, pdResHtml = '';
 function pdOpen(p){
   pdPod = pcSlimPod(p); pdFeed = null; pdShown = 50; pdRes = null; pdNaar = '';
@@ -338,6 +329,7 @@ function pdOpen(p){
   $('#pd-author').textContent = p.author || '';
   $('#pd-meta').textContent = '';
   $('#pd-stale').style.display = 'none';
+  $('#pd-over').hidden = true;
   pdSubBtn(rdJson(Android.podSubs(), []).some(s => s.feed === p.feed));
   pdResumeShow();
   pdTitleBar();
@@ -361,6 +353,7 @@ function pdSubBtn(on){
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
   b.classList.toggle('cta', !on);
   b.dataset.on = on ? '1' : '';
+  if (current === 'podskip' && typeof pkRender === 'function') pkRender();
 }
 /* "64 afleveringen · nieuwste vandaag" */
 function pdMeta(){
@@ -382,6 +375,7 @@ window.onPodFeed = function(r){
   $('#pd-stale').style.display = r.stale ? 'block' : 'none';
   if (r.stale) $('#pd-stale').textContent = t('Bijwerken lukte niet ({fout}); je ziet de laatst bekende afleveringen.', { fout: t(r.stale) });
   pdMeta();
+  $('#pd-over').hidden = !(r.pod && r.pod.desc);
   pdSubBtn(!!r.subscribed);
   if (r.subscribed && r.pod) Android.podSeen(r.pod.id);
   pcDlRefresh(); pdRender();
@@ -401,27 +395,6 @@ function pdToon(key){
   row.scrollIntoView({ block: 'center' });
   const b = row.querySelector('.pcepb'); if (b) b.focus({ preventScroll: true });
   setTimeout(() => { pdFlitsKey = ''; document.querySelectorAll('#pd-eps .pcep-hl').forEach(r => r.classList.remove('pcep-hl')); }, 1850);
-}
-/* ⋯ in de balk: wat je niet elke dag nodig hebt */
-function pdMenu(){
-  if (!pdPod) return;
-  const on = !!$('#pd-sub').dataset.on, acts = [];
-  // Na een keuze die hier blijft (geen nieuw venster of scherm): de focus terug op ⋯, niet ergens bovenaan de pagina
-  const stay = fn => () => { fn(); setTimeout(pdMenuFocus, 0); };
-  const desc = pdFeed && pdFeed.pod && pdFeed.pod.desc;
-  if (desc) acts.push(['Over deze podcast', () => pdAbout(), 'info']);
-  acts.push(['Afleveringen bijwerken', stay(pdUpdate), 'refresh']);
-  if (on) acts.push([(pdDlOn() ? '✓ ' : '') + t('Nieuwe afleveringen vanzelf downloaden'), stay(pdDlToggle), 'download']);
-  if (typeof Android.podOverslaan === 'function') acts.push(['Overslaan: reclame, begin en einde', () => pkOpen(), 'scissors']);
-  acts.push(['Instellingen voor downloaden', () => pcDlSettings(), 'settings']);
-  acts.push(['Op startscherm', stay(pdPin), 'pin']);
-  if (pdPod.link) acts.push(['Delen', stay(() => Android.podShare(pdPod.title || '', pdPod.link)), 'share']);
-  acts.push(on ? ['Niet meer volgen…', () => pdSubToggle(), 'close'] : ['Volgen', stay(pdSubToggle), 'plus']);
-  openSheet(pdPod.title || 'Podcast', $('#pd-meta').textContent || pdPod.author || '', acts, () => setTimeout(pdMenuFocus, 0));
-}
-function pdMenuFocus(){
-  if (current !== 'podcast' || document.querySelector('#sheet.on, #modal.on')) return;
-  const b = $('#pd-menu'); if (b) b.focus({ preventScroll: true });
 }
 function pdAbout(){
   const desc = pdFeed && pdFeed.pod && pdFeed.pod.desc;

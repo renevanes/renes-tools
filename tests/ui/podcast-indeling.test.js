@@ -73,13 +73,15 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => current === 'podcasts' && pcTab === 'listen'), 'nog eens terug: Luisteren');
     ok(!(await pg.isVisible('#pc-listen-empty')), 'geen lege uitleg als er iets is');
     await pg.screenshot({ path: __dirname + '/shots/podcast-indeling-' + scheme + '.png' });
-    // Menu: bijwerken, downloadinstellingen en Spotify
-    await pg.click('#pc-menu'); await pg.waitForTimeout(100);
-    const acts = await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent));
-    ok(acts.some(t => t.includes('bijwerken')) && acts.includes('Instellingen voor downloaden') && acts.includes('Uit Spotify overnemen'), 'menu met bijwerken, downloads en Spotify');
-    await pg.click('#sheet-acts button:has-text("Uit Spotify overnemen")'); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podspotify'), 'Spotify via het menu');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
+    // Kop: alleen licht en donker en de schuifjes; Spotify via Instellingen → Abonnementen
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcasts > .hdr .icon-btn:not(.nav-home)')].map(e => e.id).join(',')) === 'pc-thema,pc-set-btn', 'kop: zonnetje en één knop Instellingen');
+    ok(await pg.isVisible('#pc-refresh'), 'bijwerken blijft bij Mijn podcasts');
+    await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
+    await pg.click('#ps-r-abo'); await pg.waitForTimeout(200);
+    await pg.click('#psa-spotify'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podspotify'), 'Spotify via Instellingen → Abonnementen');
+    await pg.evaluate(() => { goBack(); goBack(); goBack(); }); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podcasts'), 'terug: weer op Podcasts');
     // Tabbladen bereikbaar en aangeduid voor schermlezers
     ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcasts [role=tab]')].filter(t => t.getAttribute('aria-selected') === 'true').length === 1), 'precies één tabblad gekozen');
     await pg.close();

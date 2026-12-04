@@ -47,16 +47,27 @@ function pkRcRegel(){
   el.innerHTML = !st ? '' : uiIcon('scissors') + '<span>' + esc(tekst) + '</span>';
 }
 
-/* Het scherm Overslaan van één podcast (vanuit ⋯ op de podcast) */
-function pkOpen(){
-  if (!pdPod || !pkInst()) return;
-  pkPod = { id: pdPod.id, title: pdPod.title || '' };
-  show('podskip');
+/* Instellingen van deze podcast (podskip, de schuifjes op de podcast): vanzelf downloaden (als je hem volgt), eigen
+ * instellingen voor overslaan, volume en beluisterd (met een app die podOverslaan kent), en op startscherm, delen, ontvolgen. */
+function enterPodSkip(){
+  if (pdPod) pkPod = { id: pdPod.id, title: pdPod.title || '' };
+  pkRender();
 }
-function enterPodSkip(){ pkRender(); }
 function pkRender(){
-  const inst = pkInst() || {}, eigen = (inst.per || {})[pkPod && pkPod.id] || {}, std = inst.reclame !== false;
+  const kan = pkInst(), inst = kan || {}, eigen = (inst.per || {})[pkPod && pkPod.id] || {}, std = inst.reclame !== false;
   $('#pk-pod').textContent = pkPod ? pkPod.title : '';
+  const volgt = !!$('#pd-sub').dataset.on;
+  $('#pk-dl-k').hidden = !volgt;
+  if (volgt) {
+    const on = pdDlOn(), b = $('#pk-dl'), pr = rdJson(Android.podDlPrefs(), {});
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    const wat = pr.periode !== false ? t('Wat je nog niet beluisterde van {periode}', { periode: psPeriodeTxt(pr.periodeDagen) }) : t('De nieuwste 3 die je nog niet beluisterde');
+    $('#pk-dl-n').textContent = pr.wifiOnly ? t('{wat}, alleen via wifi', { wat }) : wat;
+  }
+  $('#pk-delen').hidden = !(pdPod && pdPod.link);
+  $('#pk-volg').hidden = !volgt;
+  ['#pk-reclame-k', '#pk-intro-k', '#pk-af-k', '#pk-help'].forEach(s => { $(s).hidden = !kan; });
+  if (!kan) { $('#pk-gelijk-k').hidden = true; return; }
   const r = $('#pk-reclame');
   r.options[0].textContent = std ? t('Zoals bij alle podcasts (aan)') : t('Zoals bij alle podcasts (uit)');
   r.value = 'reclame' in eigen ? (eigen.reclame ? '1' : '0') : '';
@@ -96,6 +107,7 @@ function pkSave(){
   pkRender();
   if (typeof pkRcRegel === 'function') pkRcRegel();
 }
+function pkDelen(){ if (pdPod && pdPod.link) Android.podShare(pdPod.title || '', pdPod.link); }
 
 /* ---------- Als beluisterd markeren (PodcastAf.java) ----------
  * Stop je binnen de drempel (nog minder dan afSec seconden over, of afPct procent gehoord), dan telt de aflevering als
@@ -223,7 +235,7 @@ function psGelijkTerug(){
   const info = pgInfo(); if (!info) return;
   psOvZet(i => { i.gelijk = { sterkte: 'eigen', eigen: Object.assign({}, (info.voor || {}).gemiddeld) }; });
 }
-/** Per podcast: de keuzelijst op Overslaan (leeg = zoals bij alle podcasts). */
+/** Per podcast: de keuzelijst op Instellingen van deze podcast (leeg = zoals bij alle podcasts). */
 function pkGelijkVul(inst, eigen){
   const sel = $('#pk-gelijk'), k = $('#pk-gelijk-k'); if (!sel || !k) return;
   const info = pgInfo();

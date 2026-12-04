@@ -17,7 +17,7 @@ const path=require('path');
   // De andere instellingen voor overslaan blijven staan
   assert.equal(await p.evaluate(()=>Android._ov.reclame),true);
   // Per podcast: eerst zoals bij alle podcasts, dan een eigen drempel
-  await p.evaluate(()=>{pdPod={id:'p1',title:'Testpodcast'};pkOpen();});await p.waitForSelector('#pk-afsec');
+  await p.evaluate(()=>{pdPod={id:'p1',title:'Testpodcast'};show('podskip');});await p.waitForSelector('#pk-afsec');
   assert.equal(await p.inputValue('#pk-afsec'),'');assert.match(await p.textContent('#pk-afsec option:checked'),/Zoals bij alle podcasts \(30 seconden\)/);
   assert.match(await p.textContent('#pk-afpct option:checked'),/Zoals bij alle podcasts \(Uit\)/);
   await p.selectOption('#pk-afsec','180');await p.selectOption('#pk-afpct','95');

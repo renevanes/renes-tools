@@ -47,8 +47,8 @@ if (SOLO) {
   jumpTo = function(name, open){ if (soloOk(name)) _jump(name, open); };
   const _sheet = openSheet;
   openSheet = function(title, sub, acts, onDismiss){
-    const ok = (acts || []).filter(a => soloSrcOk(a[1]));
-    if (!ok.length) { if (onDismiss) onDismiss(); return; }
+    const ok = (acts || []).filter(a => !Array.isArray(a) || soloSrcOk(a[1]));
+    if (!ok.some(Array.isArray)) { if (onDismiss) onDismiss(); return; }
     _sheet(title, sub, ok, onDismiss);
   };
   const _back = window.goBack;

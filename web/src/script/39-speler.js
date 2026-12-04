@@ -402,13 +402,15 @@ function plVbSpeel(vanafBegin){
 }
 function plVbMenu(){
   const v = plVb; if (!v) return;
-  const acts = [[+v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false)]];
+  const acts = [{ kop: t('Deze aflevering') }, [+v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false)]];
   if (+v.pos > 0) acts.push(['Vanaf het begin', () => plVbSpeel(true)]);
   acts.push(['Als volgende afspelen', () => { plAddToQueue(v.ep, v.pod, true); }], ['＋ Toevoegen aan Hierna', () => plAddToQueue(v.ep, v.pod, false)]);
   if (v.pod && v.pod.feed && plDoel(plModel(), 'bron')) acts.push(['Naar de podcast', () => { plClose(); pdOpen(v.pod); }]);
-  acts.push(['Beschrijving', () => plReadEp()], [t('Licht en donker'), () => setTimeout(thMenu, 0)]);
+  acts.push(['Beschrijving', () => plReadEp()], { kop: t('Speler') }, [t('Licht en donker'), () => setTimeout(thMenu, 0)], plPodsetAct());
   openSheet(v.ep.title || t('Aflevering'), v.pod.title || '', acts);
 }
+/** De weg van de speler naar Instellingen van Podcasts (terug gaat naar het scherm onder de speler). */
+function plPodsetAct(){ return [t('Instellingen van Podcasts'), () => { plClose(); jumpTo('podset'); }, 'settings']; }
 /* Eerder afgespeeld (Java: podEerder) */
 let plEerder = [];
 const PL_EERDER_N = 8;
@@ -522,10 +524,11 @@ function plMenu(){
   const m = plModel(); if (!m) return;
   if (m.voorbeeld) { plVbMenu(); return; }
   if (m.src === 'podcast') { pcNowMenu(); return; }
-  const acts = [['Naar Radio', () => show('radio')], ['Zender op startscherm', () => rdPinStation()], ['Verder luisteren op startscherm', () => pinTool('player')]];
+  const acts = [{ kop: t('Deze zender') }, ['Naar Radio', () => show('radio')], ['Zender op startscherm', () => rdPinStation()]];
   if (m.shift) acts.push(['Fragment bewaren', () => rdClipMenu()]);
+  acts.push(['Stoppen', () => plStop()], { kop: t('Speler') });
   const bel = plBellenAct(m); if (bel) acts.push(bel);
-  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Stoppen', () => plStop()]);
+  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Verder luisteren op startscherm', () => pinTool('player')]);
   openSheet(m.from, 'Radio', acts);
 }
 /* Doorspelen als er gebeld wordt (wens van Rene, 30-11-2026): met de hand aan, tot stoppen of pauzeren (DoorBellen) */

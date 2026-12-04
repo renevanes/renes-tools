@@ -332,7 +332,12 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
 - **Keuzelijsten**: `<select class="sel">` (of `class="search"` als zoekveld-breed); nooit een kale `<select>`.
 - **Menu ⋯ in de kop** voor acties die je zelden doet (exporteren, wissen): `openSheet(…)`, zoals Meldingsgeschiedenis.
   **Volgorde rechts in de kop, in elke tool:** licht en donker (`hthema`), eigen acties (verversen, nieuw), instellingen
-  (`hset`) en als laatste het menu ⋯. `ui-patronen.test.js` bewaakt dat.
+  (`hset`) en als laatste het menu ⋯. **Nooit schuifjes én ⋯ in dezelfde kop** (wens van Rene, 04-12-2026: "twee type
+  instellingenmenu's"): heeft een tool een instellingenscherm, dan staan de zeldzame acties daar (zoals Podcasts →
+  Instellingen → Abonnementen, Instellingen van Nieuws → Bronnen overzetten) of op een vaste plek in het scherm (Alles als
+  gelezen markeren boven de lijst van Nieuws, Plek toevoegen onder de lijst van Toiletten). `ui-patronen.test.js` bewaakt
+  beide, `een-instellingenknop.test.js` de plekken. Een lang menu ⋯ (zoals dat van de speler) deel je in met kopjes:
+  `{ kop: t('Naam') }` in de lijst van `openSheet` (een groep met `role="group"`; een kopje zonder keuzes erna valt weg).
   Let op losse apps: `soloSrcOk` leest de broncode van elke menukeuze en haalt keuzes weg die naar een andere tool gaan
   (ook `Android.waPickFolder`). Zet zo'n aanroep dus in een eigen hulpfunctie, niet in de actie zelf.
 - **Schakelaar**: `<button class="tg" role="switch" aria-checked>`; moet het een `<input>` blijven: `<input type="checkbox" class="switch" role="switch">`.
@@ -1236,14 +1241,14 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   `ouderHalen` de volgende `MAX_PAGINAS` onbekende artikelen uit de sitemap (`volgende`, met de inlog, net als bijwerken)
   het archief in (antwoord `onNieuwsOuder`; zonder datum net vóór het oudste; één tegelijk: `OUDER_BEZIG`); niets meer (of niets wat nog past) = `sitemapOp` tot de volgende ronde. Een ander filter (`alleen`) wist cache en archief. Een andere bron of filter kiezen
   begint opnieuw (`nwOuderWeg`). Tests: `NieuwsTest.ouderTests`, `tests/ui/nieuws-ouder.test.js`. Logsoort `NIEUWS` alleen met aantallen en vaste woorden.
-- **OPML** (ook voor Podcasts): menu ⋯ → importeren/exporteren. `Opml` (zuiver, `OpmlTest`) leest en schrijft, `OpmlWerk` voegt toe via
+- **OPML** (ook voor Podcasts): Instellingen van Podcasts → Abonnementen (`s-podsetabo`) en Instellingen van Nieuws → Bronnen overzetten. `Opml` (zuiver, `OpmlTest`) leest en schrijft, `OpmlWerk` voegt toe via
   `Nieuws.toevoegen` / `Podcasts.subscribe` (dezelfde controles als met de hand), brug `opmlImport`/`opmlExport(soort)` → `onOpml` met alleen aantallen. Bij Podcasts eerst het aantal: Java leest het bestand en telt (`OpmlWerk.telPodcasts`) → `onOpmlVoorbeeld` (de feeds alleen in het geheugen, `MainActivity.opmlRegels`); pas na een ja `opmlToevoegen(soort, true)` → `onOpml`; niets nieuws = meteen `onOpml`.
   Logsoort `OPML` alleen met aantallen. Test: `tests/ui/opml.test.js`.
 - Tests: `tests/ui/nieuws.test.js`, `tests/ui/nieuws-bron.test.js`; Java: `NieuwsFeedTest`, `NieuwsTest`.
 
 ## Podcasts: reclame, begin en einde overslaan
 `PodcastOverslaan` (zuiver deel getest in `PodcastOverslaanTest`), de speler in `PodcastService`, interface
-`46c-podcast-overslaan.js` (scherm `s-podskip` vanuit ⋯ op een podcast, kaart `#ps-ov` op Instellingen van Podcasts → Reclame overslaan).
+`46c-podcast-overslaan.js` (scherm `s-podskip` = Instellingen van deze podcast, de schuifjes op een podcast; daar ook vanzelf downloaden, op startscherm, delen en (ont)volgen; kaart `#ps-ov` op Instellingen van Podcasts → Reclame overslaan).
 - **Reclame** = hoofdstukken uit de feed (`podcast:chapters`, alleen https en JSON; `ch` per aflevering) met een titel als
   reclame, advertentie, sponsor of "ad" (alleen als hele titel), plus Rene's eigen woorden. Ophalen via `Nieuws.haal`
   (openbare https-adressen, begrensd), bewaard in `cache/podcast-hoofdstukken` (af te leiden, niet in backups); bij
@@ -1282,9 +1287,10 @@ artikelen uit RSS-, Atom- en RDF-feeds.
 - **Instellingen van Podcasts** (wens van Rene, 04-12-2026: niet één lange lijst): `s-podset` is een overzicht (`.stlist`,
   per rij kort de stand: `psHubRender`) met een scherm per onderwerp: Afspelen (`s-podsetspelen`: tikken, na een aflevering,
   als beluisterd markeren), Reclame overslaan (`s-podsetreclame`), Volume (`s-podsetvolume`: gelijk houden, zacht beginnen,
-  volumeknoppen), Misschien gemist (`s-podsetgemist`) en Downloaden (`s-podsetdl`). `psRender` werkt alle velden bij, op elk
+  volumeknoppen), Misschien gemist (`s-podsetgemist`), Downloaden (`s-podsetdl`) en Abonnementen (`s-podsetabo`: Uit Spotify
+  overnemen, OPML importeren en exporteren; `psAboRender`). `psRender` werkt alle velden bij, op elk
   van die schermen (`PS_SCHERMEN`); een rij gaat weg als de kaarten van zijn scherm verborgen zijn (oudere app, Play-versie).
-  Van buitenaf (Downloads, ⋯ → Misschien gemist, de speler) met `jumpTo`, zodat terug naar waar je was gaat. Nieuw onderwerp =
+  Van buitenaf (Downloads, de speler: `plPodsetAct`) met `jumpTo`, zodat terug naar waar je was gaat. Nieuw onderwerp =
   een scherm in `PS_SCHERMEN`, `BACK`, `children` in `66-play-versie.js`, `DETAIL` van `ui-patronen.test.js`, een rij en
   `psHubRender`; een nieuwe instelling krijgt in het register het `scr` van zijn scherm. Test: `tests/ui/podcast-instellingen.test.js`.
 - **Als beluisterd markeren** (wens van Rene, 03-12-2026: 20 seconden reclame aan het eind luistert hij nooit meer;
@@ -1311,7 +1317,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   `wakker`/`begin` (`terugPlek`, nooit vlak bij het einde). Terugzetten verandert alleen een aflevering die nog als beluisterd
   staat; wakker uitgeluisterd (zonder timer, of in de laatste minuut nog wakker: `telt`) = gehoord (`wakkerAf`). Een
   download gaat alleen weg als de aflevering dan nog als beluisterd staat. De lijst (hooguit `MAX`, `BEWAAR_MS`; wat open bleef telt dan als gehoord) en de keuze staan op Instellingen van
-  Podcasts → Misschien gemist (`#ps-slp`, ook via ⋯); de keuze `slaapTerug` staat ook in het venster Slaaptimer (`#sl-slp`, `sleepSlpToon`, alleen bij
+  Podcasts → Misschien gemist (`#ps-slp`); de keuze `slaapTerug` staat ook in het venster Slaaptimer (`#sl-slp`, `sleepSlpToon`, alleen bij
   podcasts; tijdens casten weg, want op een Chromecast wordt niets bijgehouden). Kiest Rene `uit` terwijl er nog regels open
   staan, dan vraagt `slpZet` eerst (die tellen dan als gehoord). Test: `tests/ui/podcast-slaap.test.js`.
 - **Misschien gemist: lang doorspelen 's nachts** (wens van Rene, 03-12-2026: ook zonder slaaptimer val je in slaap terwijl

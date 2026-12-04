@@ -37,9 +37,9 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#pd-dl') && (await pg.getAttribute('#pd-dl', 'aria-checked')) === 'false', 'gevolgd: "vanzelf downloaden" zichtbaar, nog uit');
     await pg.click('#pd-dl'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => Android._pc.subs[0].dl === true) && (await pg.getAttribute('#pd-dl', 'aria-checked')) === 'true', 'vanzelf downloaden aan');
-    await pg.click('#pd-menu'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('✓ Nieuwe afleveringen vanzelf downloaden'), 'menu ⋯: vanzelf downloaden staat aan');
-    await pg.evaluate(() => closeSheet());
+    await pg.click('#pd-set'); await pg.waitForTimeout(200);
+    ok((await pg.getAttribute('#pk-dl', 'aria-checked')) === 'true' && /De nieuwste 3|Wat je nog niet beluisterde/.test(await pg.textContent('#pk-dl-n')), 'Instellingen van deze podcast: vanzelf downloaden staat aan: ' + await pg.textContent('#pk-dl-n'));
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
     await pg.screenshot({ path: __dirname + '/shots/podcast-dl-' + scheme + '.png' });
     // Hoofdscherm: lijst Gedownload
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(300);

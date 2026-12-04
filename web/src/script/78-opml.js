@@ -33,6 +33,6 @@ window.onOpml = function(r){
   if (!r || r.geannuleerd) return;
   toast(opmlTekst(r));
   if (r.actie !== 'import' || r.error) return;
-  if (r.soort === 'podcasts' && typeof pcRenderListen === 'function') { pcRenderListen(); if (r.nieuw && typeof pcRefresh === 'function') pcRefresh(); }
+  if (r.soort === 'podcasts' && typeof pcRenderListen === 'function') { pcRenderListen(); if (r.nieuw && typeof pcRefresh === 'function') pcRefresh(); if (current === 'podsetabo') psAboRender(); }
   if (r.soort === 'nieuws' && typeof nwLaad === 'function') { if (nwLaad() !== false && typeof nwRender === 'function') nwRender(); }
 };

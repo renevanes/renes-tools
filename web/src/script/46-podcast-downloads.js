@@ -94,7 +94,7 @@ function pcDlMenu(i){
 function pcDlSettings(){ jumpTo('podsetdl'); } // Instellingen van Podcasts → Downloaden; terug gaat naar waar je was
 function pcDlClearAsk(){ askConfirm('Alle downloads verwijderen?', 'De afleveringen blijven gewoon te beluisteren via internet. Wat vanzelf gedownload was, wordt niet opnieuw gedownload; nieuwe afleveringen wel.', 'Verwijderen', () => { Android.podDlClear(); pcDlRefresh(); toast('Downloads verwijderd'); }); }
 
-/* Eén podcast: nieuwe afleveringen vanzelf downloaden (knop naast Volgend, en in het menu ⋯) */
+/* Eén podcast: nieuwe afleveringen vanzelf downloaden (knop naast Volgen, en op Instellingen van deze podcast) */
 function pdDlOn(){ const s = rdJson(Android.podSubs(), []).find(x => pdPod && x.id === pdPod.id); return psDoetMee(s, rdJson(Android.podDlPrefs(), {})); }
 /** Doet een gevolgde podcast mee met vanzelf downloaden? Bij "alle podcasts" tenzij uitgezet, anders als aangezet (zoals PodcastDownloads.doetMee). */
 function psDoetMee(s, pr){ if (!s) return false; return pr.periode !== false && pr.periodeWelke !== 'gekozen' ? !s.dlUit : !!s.dl; }
@@ -105,12 +105,13 @@ function pdDlRow(subscribed){
   b.setAttribute('aria-checked', on ? 'true' : 'false');
   b.innerHTML = uiIcon(on ? 'check' : 'download') + '<span class="lang">' + t('Vanzelf downloaden') + '</span><span class="kort">' + t('Downloaden') + '</span>';
 }
-function pdDlToggle(){
+function pdDlToggle(){ pdDlZet($('#pd-dl').getAttribute('aria-checked') !== 'true'); }
+function pdDlZet(on){
   if (!pdPod) return;
-  const on = $('#pd-dl').getAttribute('aria-checked') !== 'true';
   const e = Android.podAutoDl(pdPod.id, on);
   if (e) { toast(e); return; }
   pdDlRow(true);
+  if (current === 'podskip' && typeof pkRender === 'function') pkRender();
   const pr = rdJson(Android.podDlPrefs(), {});
   if (!on) { toast(t('Niet meer vanzelf downloaden')); return; }
   if (pr.periode !== false) toast(t(pr.wifiOnly ? '↓ Wat je nog niet beluisterde van {periode}, wordt gedownload (via wifi)' : '↓ Wat je nog niet beluisterde van {periode}, wordt gedownload', { periode: psPeriodeTxt(pr.periodeDagen) }));
@@ -118,9 +119,10 @@ function pdDlToggle(){
 }
 
 /* ---------- Instellingen van Podcasts: een overzicht (podset) met een scherm per onderwerp ----------
- * Afspelen, Reclame overslaan, Volume, Misschien gemist en Downloaden. Alle velden (#ps-…) staan op die schermen; psRender
- * werkt ze allemaal bij, wat er ook open is. Nieuw scherm = hier, in BACK (02-kern.js), playWeg en DETAIL van ui-patronen. */
-const PS_SCHERMEN = ['podset', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetgemist', 'podsetdl'];
+ * Afspelen, Reclame overslaan, Volume, Misschien gemist, Downloaden en Abonnementen. Alle velden (#ps-…) staan op die
+ * schermen; psRender werkt ze allemaal bij, wat er ook open is. Nieuw scherm = hier, in BACK (02-kern.js), playWeg en
+ * DETAIL van ui-patronen. */
+const PS_SCHERMEN = ['podset', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetgemist', 'podsetdl', 'podsetabo'];
 /** Uitleg bij de keuze "na een aflevering". */
 function psUitleg(na){
   return na === 'stop' ? t('De speler stopt na elke aflevering.')
@@ -144,7 +146,16 @@ function psRender(){
   psSlpRender();
   if (typeof pcTikRender === 'function') pcTikRender();
   psDlStand();
+  psAboRender();
   if (current === 'podset') psHubRender(n, pr);
+}
+/** Abonnementen: hoeveel je volgt; uit Spotify overnemen niet in de Play-versie, exporteren pas als je iets volgt. */
+function psAboTxt(n){ return n ? tn(n, 'Je volgt één podcast', 'Je volgt {n} podcasts') : t('Je volgt nog geen podcasts'); }
+function psAboRender(){
+  const n = rdJson(Android.podSubs(), []).length, at = +Android.podRefreshedAt() || 0;
+  $('#psa-stand').textContent = [psAboTxt(n), n && at ? t('bijgewerkt {wanneer}', { wanneer: fmtDT(at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : ''].filter(Boolean).join(' · ');
+  $('#psa-spotify').hidden = isPlay();
+  $('#psa-export-k').hidden = !n;
 }
 /** De rijen van het overzicht: per onderwerp kort hoe het staat. Een rij gaat weg als de app (of deze telefoon) daar
  *  niets van kan; dat volgt de kaarten op dat scherm, die psRender net bijwerkte. */
@@ -189,6 +200,7 @@ function psHubRender(n, pr){
   zet('#ps-sum-dl', [pr.periode !== false ? t('Vanzelf downloaden: {periode}', { periode: psPeriodeTxt(pr.periodeDagen) }) : t('Vanzelf downloaden uit'),
     pr.wifiOnly ? t('Alleen via wifi') : t('Ook via mobiele data'),
     done.length ? tn(done.length, 'Eén aflevering op je telefoon', '{n} afleveringen op je telefoon') : ''].filter(Boolean).join(' · '));
+  zet('#ps-sum-abo', psAboTxt(rdJson(Android.podSubs(), []).length));
   $('#ps-hub-hint').hidden = verborgen('#ps-ov');
 }
 /** Op Downloaden: wat er nu op de telefoon staat. */

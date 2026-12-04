@@ -55,7 +55,7 @@ function paRegel(z){
 function paRender(){
   const d = pa.d || {}, oud = paOud();
   $('#pa-oud').hidden = !oud;
-  ['#pa-nu', '#pa-set', '#pa-menu', '#pa-toevoeg', '#pa-filter'].forEach(s => { $(s).hidden = oud; });
+  ['#pa-nu', '#pa-set', '#pa-toevoeg', '#pa-filter'].forEach(s => { $(s).hidden = oud; });
   if (oud) { $('#pa-lijst').innerHTML = ''; $('#pa-stand').textContent = ''; return; }
   document.querySelectorAll('#pa-filter button').forEach(b => { const on = b.dataset.f === pa.filter; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   const alle = paZendingen(), open = alle.filter(z => !paKlaar(z));
@@ -177,11 +177,6 @@ window.onPakketten = function(r){
   else if (r.bezig) toast(t('Tools is al bezig met nakijken.'));
   else if (r.fouten && r.bekeken && r.fouten >= r.bekeken) toast(t('Nakijken lukte niet.'));
 };
-function paMenu(){
-  const acts = [[t('Nu nakijken'), () => paNu(), 'refresh']];
-  if (paInst().mail || (pa.d && pa.d.gmail)) acts.push([t('Nu zoeken in Gmail'), () => paMail(), 'mail']);
-  openSheet(t('Pakketten'), '', acts);
-}
 function paMail(){
   if (paOud()) return;
   if (!(pa.d && pa.d.gmail)) { toast(t('Koppel eerst Google (Facturen → Koppelingen) en geef toegang tot Gmail')); return; }

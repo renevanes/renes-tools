@@ -87,13 +87,12 @@ const { chromium } = require('playwright');
     const kleinste = await pg.$$eval('#ps-slp-lijst button.mini', x => Math.min(...x.map(e => e.getBoundingClientRect().height)));
     ok(kleinste >= 44, 'knoppen in de lijst minstens 44 px hoog: ' + kleinste);
 
-    // In het menu ⋯ van Podcasts: naar de lijst
+    // Via de schuifjes van Podcasts: naar de lijst
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(200);
-    await pg.click('#pc-menu'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('Misschien gemist'), 'in ⋯: Misschien gemist');
-    await pg.click('#sheet-acts button:has-text("Misschien gemist")'); await pg.waitForTimeout(200);
+    await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
+    await pg.click('#ps-r-gemist'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podsetgemist'), 'opent Instellingen van Podcasts → Misschien gemist');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { goBack(); goBack(); }); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podcasts'), 'terug: weer op Podcasts');
 
     // In het venster Slaaptimer: dezelfde keuze

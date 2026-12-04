@@ -46,7 +46,7 @@ const path=require('path');
   // Via de assistent (register)
   assert.deepEqual(await p.evaluate(()=>{const s=SET_REG.find(x=>x.id==='podcast.gelijk');const f=s.set('licht');return [f,s.get()];}),['','licht']);
   // Per podcast
-  await p.evaluate(()=>{pdPod={id:'p1',title:'Testpodcast'};pkOpen();});await p.waitForSelector('#pk-gelijk-k:not([hidden])');
+  await p.evaluate(()=>{pdPod={id:'p1',title:'Testpodcast'};show('podskip');});await p.waitForSelector('#pk-gelijk-k:not([hidden])');
   assert.equal(await p.inputValue('#pk-gelijk'),'');
   assert.match(await p.textContent('#pk-gelijk option:checked'),/Zoals bij alle podcasts \(Licht\)/);
   await p.selectOption('#pk-gelijk','uit');

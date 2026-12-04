@@ -1,4 +1,4 @@
-// Afleveringen eerst: compacte kop bij één podcast (minder knoppen, de rest onder ⋯), Verder luisteren bovenaan,
+// Afleveringen eerst: compacte kop bij één podcast (bijwerken en de schuifjes, geen ⋯), Verder luisteren bovenaan,
 // en op Luisteren de nieuwe afleveringen van alles wat je volgt.
 const { chromium } = require('playwright');
 (async () => {
@@ -32,28 +32,36 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => $('#pd-h1').getAttribute('aria-hidden') === 'true' && $('#pd-title').getAttribute('role') === 'heading'), 'terug naar boven: weer de titel in de kop');
     // Knoppen groot genoeg om te tikken
-    const small = await pg.evaluate(() => [...document.querySelectorAll('#s-podcast .pdchip, #s-podcast .pcmore, #pd-menu')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()).filter(r => r.height < 44 || r.width < 44).length);
+    const small = await pg.evaluate(() => [...document.querySelectorAll('#s-podcast .pdchip, #s-podcast .pcmore, #pd-ververs, #pd-set')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()).filter(r => r.height < 44 || r.width < 44).length);
     ok(small === 0, 'knoppen minstens 44 px');
 
-    // ---- Menu ⋯: wat uit de kop verhuisde ----
-    await pg.click('#pd-menu'); await pg.waitForTimeout(100);
-    let acts = await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent));
-    ok(['Over deze podcast', 'Afleveringen bijwerken', 'Instellingen voor downloaden', 'Op startscherm', 'Volgen'].every(t => acts.includes(t)), 'menu: over, bijwerken, downloads, startscherm, volgen: ' + acts.join(' | '));
-    await pg.click('#sheet-acts button:has-text("Over deze podcast")'); await pg.waitForTimeout(150);
+    // ---- De kop: alleen bijwerken en de schuifjes; Over deze podcast als knop bij Volgen ----
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcast > .hdr .icon-btn:not(.nav-home)')].map(e => e.id).join(',')) === 'pd-thema,pd-ververs,pd-set', 'kop: licht en donker, bijwerken en instellingen, geen ⋯');
+    ok(await pg.isVisible('#pd-over'), 'Over deze podcast staat bij de knoppen');
+    await pg.click('#pd-over'); await pg.waitForTimeout(150);
     ok(/Elke dag het belangrijkste nieuws/.test(await pg.textContent('#modal')), 'over deze podcast: de beschrijving');
     ok((await pg.textContent('#modal-ok')) === 'Sluiten' && !(await pg.isVisible('#modal-cancel')), 'alleen lezen: één knop Sluiten');
     await pg.click('#modal-ok'); await pg.waitForTimeout(100);
-    await pg.click('#pd-menu'); await pg.waitForTimeout(100);
-    await pg.click('#sheet-acts button:has-text("Afleveringen bijwerken")'); await pg.waitForTimeout(300);
+    await pg.click('#pd-ververs'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => Android._pc.calls.some(c => c[0] === 'open' && c[2] === true)), 'bijwerken haalt de feed opnieuw op');
-    ok(await pg.evaluate(() => document.activeElement === $('#pd-menu')), 'daarna staat de focus weer op ⋯');
-    await pg.click('#pd-menu'); await pg.waitForTimeout(100);
-    await pg.click('#sheet-acts button:has-text("Volgen")'); await pg.waitForTimeout(150);
-    ok((await pg.getAttribute('#pd-sub', 'aria-pressed')) === 'true' && (await pg.textContent('#pd-sub')).trim() === 'Volgen' && await pg.isVisible('#pd-dl'), 'volgen via het menu: Volgen ingedrukt en Vanzelf downloaden');
-    await pg.click('#pd-menu'); await pg.waitForTimeout(100);
-    acts = await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent));
-    ok(acts.includes('Niet meer volgen…') && acts.some(a => /^(✓ )?Nieuwe afleveringen vanzelf downloaden$/.test(a)), 'gevolgd: ontvolgen en vanzelf downloaden in het menu');
-    await pg.evaluate(() => closeSheet());
+    // ---- Instellingen van deze podcast: alles op één scherm ----
+    await pg.click('#pd-set'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => current === 'podskip') && (await pg.textContent('#s-podskip h1')) === 'Instellingen van deze podcast', 'schuifjes: Instellingen van deze podcast');
+    ok(await pg.isHidden('#pk-dl-k') && await pg.isHidden('#pk-volg') && await pg.isVisible('#pk-pin'), 'niet gevolgd: geen downloaden of ontvolgen, wel op startscherm');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    await pg.click('#pd-sub'); await pg.waitForTimeout(150);
+    ok((await pg.getAttribute('#pd-sub', 'aria-pressed')) === 'true' && (await pg.textContent('#pd-sub')).trim() === 'Volgen' && await pg.isVisible('#pd-dl'), 'volgen: Volgen ingedrukt en Vanzelf downloaden');
+    await pg.click('#pd-set'); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#pk-dl-k') && await pg.isVisible('#pk-volg'), 'gevolgd: downloaden en Niet meer volgen');
+    const dlAan = (await pg.getAttribute('#pk-dl', 'aria-checked')) === 'true';
+    await pg.click('#pk-dl'); await pg.waitForTimeout(150);
+    ok((await pg.getAttribute('#pk-dl', 'aria-checked')) === (dlAan ? 'false' : 'true'), 'vanzelf downloaden om te zetten');
+    await pg.click('#pk-dl'); await pg.waitForTimeout(150);
+    await pg.click('#pk-volg'); await pg.waitForTimeout(150);
+    await pg.click('#modal-ok'); await pg.waitForTimeout(200);
+    ok(await pg.isHidden('#pk-volg') && await pg.isHidden('#pk-dl-k') && (await pg.getAttribute('#pd-sub', 'aria-pressed')) !== 'true', 'niet meer volgen: weg van dit scherm en van de podcast');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    await pg.click('#pd-sub'); await pg.waitForTimeout(150);
 
     // ---- Verder luisteren bij deze podcast: bovenaan, gemarkeerd ----
     await pg.evaluate(() => {

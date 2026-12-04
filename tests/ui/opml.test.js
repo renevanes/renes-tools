@@ -1,4 +1,4 @@
-// OPML: abonnementen (Podcasts) en bronnen (Nieuws) importeren en exporteren via het menu ⋯.
+// OPML: abonnementen (Podcasts → Instellingen → Abonnementen) en bronnen (Instellingen van Nieuws) importeren en exporteren.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -11,10 +11,12 @@ const { chromium } = require('playwright');
     const melding = () => pg.evaluate(() => $('#toast').textContent);
     // Podcasts
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(250);
-    await pg.click('#pc-menu'); await pg.waitForTimeout(120);
-    const keuzes = await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent.trim()));
-    ok(keuzes.some(k => /importeren \(OPML\)/.test(k)), scheme + ': Podcasts ⋯ heeft importeren (' + keuzes.join(' | ') + ')');
-    await pg.click('#sheet-acts button:has-text("Abonnementen importeren (OPML)")'); await pg.waitForTimeout(200);
+    await pg.click('#pc-set-btn'); await pg.waitForTimeout(150);
+    await pg.click('#ps-r-abo'); await pg.waitForTimeout(150);
+    ok(await pg.isVisible('#psa-import') && !(await pg.isVisible('#psa-export')) && /Je volgt nog geen podcasts/.test(await pg.textContent('#psa-stand')), scheme + ': Abonnementen: importeren; exporteren pas als je iets volgt');
+    await pg.evaluate(() => { Android.podSubscribe(JSON.stringify(Android._pc.top[0])); psAboRender(); });
+    ok(await pg.isVisible('#psa-export') && /^Je volgt één podcast/.test(await pg.textContent('#psa-stand')), scheme + ': met een podcast ook exporteren: ' + await pg.textContent('#psa-stand'));
+    await pg.click('#psa-import'); await pg.waitForTimeout(200);
     ok((await pg.evaluate(() => Android._opml.join())) === 'import:podcasts', scheme + ': importeren vraagt een bestand voor podcasts');
     // eerst het aantal, pas na ja toevoegen
     ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /2 podcasts die je nog niet volgt/.test($('#modal-text').textContent) && /Eén volg je al/.test($('#modal-text').textContent) && /2 podcasts volgen/.test($('#modal-ok').textContent)), scheme + ': eerst het aantal: ' + await pg.evaluate(() => $('#modal-text').textContent));
@@ -43,13 +45,12 @@ const { chromium } = require('playwright');
     ok(/bewaard als OPML|niets om te exporteren/.test(await melding()), scheme + ': exporteren meldt het aantal: ' + await melding());
     // Nieuws: eerst de uitleg dat elke feed gelezen wordt
     await pg.evaluate(() => { window.__testOpml = null; Android._opml.length = 0; show('nieuws'); }); await pg.waitForTimeout(300);
-    await pg.click('#nw-meer'); await pg.waitForTimeout(120);
-    await pg.click('#sheet-acts button:has-text("Bronnen importeren (OPML)")'); await pg.waitForTimeout(150);
+    await pg.click('#nw-set-btn'); await pg.waitForTimeout(200);
+    await pg.click('#nws-import'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /IP-adres/.test($('#modal-text').textContent) && !Android._opml.length), scheme + ': Nieuws vraagt eerst en zegt dat sites je IP-adres zien');
     await pg.click('#modal-ok'); await pg.waitForTimeout(200);
     ok((await pg.evaluate(() => Android._opml.join())) === 'import:nieuws' && /toegevoegd/.test(await melding()), scheme + ': daarna importeren voor nieuws');
-    await pg.click('#nw-meer'); await pg.waitForTimeout(120);
-    await pg.click('#sheet-acts button:has-text("Bronnen exporteren (OPML)")'); await pg.waitForTimeout(150);
+    await pg.click('#nws-export'); await pg.waitForTimeout(150);
     ok(/3 feeds bewaard als OPML/.test(await melding()), scheme + ': bronnen exporteren: ' + await melding());
     ok(await pg.evaluate(() => { Android._opml.length = 0; Android.opmlImport('bank'); Android.opmlExport('../x'); return Android._opml.length === 0; }), scheme + ': een andere soort doet niets');
     await pg.close();
