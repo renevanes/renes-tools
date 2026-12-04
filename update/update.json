@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.304",
-  "versionCode": 305,
-  "nativeLevel": 261,
+  "versionName": "1.305",
+  "versionCode": 306,
+  "nativeLevel": 262,
   "web": "index.html",
-  "webSha256": "1dbce6e2144f8659eae1b8e244d483303c17fd55c7690b4b4dafd513669033c0",
+  "webSha256": "762a778bd3be4ca3e7b27076912ece3834bb47b55d1cf4b2f4cd6a75e8aaee1f",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "1d93c20b0f5d373520e1fa5a4c049cc54cb5c9c11cf3b4acf3450aa261e2a873",
+  "apkSha256": "1f832cc6bc204550169c8ba47cd085533cbdcd6b329380b8673e1160ca9b6cbb",
   "changelog": [
+    {
+      "version": "1.305",
+      "date": "2026-12-04",
+      "changes": [
+        "Beveiliging van Veilig openen verbeterd."
+      ]
+    },
     {
       "version": "1.304",
       "date": "2026-12-04",
@@ -162,14 +169,7 @@
         "Losse apps: bij het opstarten zie je het pictogram van de tool (bijv. Podcasts) in plaats van de schroevendraaier van Tools.",
         "Opstarten: het scherm dat Android bij het openen laat zien, volgt nu het thema van de app; 's avonds (als de app vanzelf donker wordt) is het dus ook donker, zonder witte flits."
       ]
-    },
-    {
-      "version": "1.285",
-      "date": "2026-11-30",
-      "changes": [
-        "Speler: de regel \"Tik op ▶ om af te spelen\" bij een klaargezette aflevering is weg."
-      ]
     }
   ],
-  "webSig2": "FgUTHUwvKLkaFRlbmzjx0tQ4kmIze26EJ1uQy4tkkx9v8XpzwxRa26TbzdanTwiGI3cWWmWbFbInzNDBoDOMbvUcESmcy5eyuOeLoS2SKFf047UoSs1zcG/SC9W1Yvjp9uPSEml2nlqKTPgID/K+JMhz9uxTUTWjAstTyM7W5hYf0Gp54RA0MqgBecxRjFUOf4QeCu7HTeUe18r95GBEJCfhAQoIaLsOwI0T9bbQ7LBP9Q70301smu1VPJeTHN1iVPdC0sQ6zAJE5XD643mDlDjqZh9w3C1c56l3URvgyWR4wux4jKjbE61SqV5fjA/Nd8R94XrD65KQZ+i+e26N2WsMlVQKeZFhNi7QJ3c+XeQvdqDgPiTIxxN5kxIowLxg7CPFthvzbdiAlle3w+FBtUVIGrNmm72K4zw4Yp5JctCfbTc8IgyLOw+yVQryCov9Pkjp15/rV/xbnK4aOrs4OcVzN/l+k2oHdLhYAuAcIrlhQG3wmzjO6r1wVUwA4k9N"
+  "webSig2": "Huv4G9q4cPI6hLoON7xsyjmjUWnzKHnPGftO/3n7QRRtxKrvgmmA6poSvQI09r9vz2DgudTNWE8Fga8aTr351mf7fH5pDhlo8wf9ftXuRohPm6oClkNVqodY4HcuLRqrxX/UDFN6cMqSr6p9pWTogY0iUjrr3sjVNGT7fEsmalW+uL6XKgjCx9fI7gMHKQbvKGXOiyUjb0L6icELZfnDFdlcUt5TCoVbcY9SuZoC2x5CYf6K1i6V+zl5KxE+/Ht2ttFJkxIljMsHt5lr3GsNoXk4NukCR3hVU9Ea2LWjs7hjuSvvRUKKXtrvftsZx5AmBO0/c1Ngx7PXbkeXK/DWeQYO2d9zSdpzP7P1EAo23A6OG2WEKPNGwGTzIYjEXj/i3vYsDNluep+S/4WDtcR3Tqk2iaI7HKXaoC7ghJQiA9Ds9cb+cSEtX+H/meRuxjSwLjKVtq0ngWb72Tl5CsiU+bLk7Ocw5MV7uOqeQhIW49dBjn9Hk3BzhRfy7XecfI0W"
 }
