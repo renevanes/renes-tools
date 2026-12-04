@@ -1194,7 +1194,9 @@ if (!window.Android) window.Android = (function(){
     },
     veiligKan(){ return JSON.stringify({ ok: true, venster: this._vo.venster }); },
     veiligControleer(tekst){ this._vo.calls.push(['controleer', tekst]);
-      const gev = String(tekst || '').match(/(?:\b[a-z][a-z0-9+.-]*:(?:\/\/)?|\bwww\.|\b[a-z0-9-]+\.(?:nl|com|ly|example)\b)[^\s<>"']*/gi) || [];
+      const s = String(tekst || '').trim();
+      let gev = s.match(/(?:\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:nl|com|ly|example)\b)[^\s<>"']*/gi) || [];
+      if (!gev.length && s && !/\s/.test(s)) gev = [s];
       return JSON.stringify({ links: gev.slice(0, 10).map(s => this._voLink(s.replace(/[.,;:!?)]+$/, ''))) }); },
     veiligVolg(url, id){ this._vo.calls.push(['volg', url, id]);
       const r = this._vo.volg ? Object.assign({}, this._vo.volg) : { ok: true, stappen: [{ url, soort: 'start', code: 301 }, { url: 'https://example.com/eind', soort: 'server', code: 200 }], eind: 'https://example.com/eind', code: 200, titel: 'Voorbeeldpagina', type: 'text/html', controle: this._voLink('https://example.com/eind') };

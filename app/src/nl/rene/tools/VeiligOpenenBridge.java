@@ -46,7 +46,7 @@ public class VeiligOpenenBridge extends PakketBridge {
                 if (!eind.isEmpty()) r.put("controle", LinkControle.controleer(eind, LinkControle.lijst(ctx)));
             } catch (Exception ignored) { }
             org.json.JSONArray st = r.optJSONArray("stappen");
-            App.log(ctx, "VEILIG", "bestemming: " + (st == null ? 0 : st.length()) + " stappen" + (r.has("reden") ? ", gestopt: " + r.optString("reden") : ""));
+            App.log(ctx, "LINK", "bestemming: " + (st == null ? 0 : st.length()) + " stappen" + (r.has("reden") ? ", gestopt: " + r.optString("reden") : ""));
             a.js("onVeiligVolg", r.toString());
         }), "veilig-volg").start();
     }
@@ -59,7 +59,7 @@ public class VeiligOpenenBridge extends PakketBridge {
             if (ad.fout != null) return new JSONObject().put("ok", false).put("reden", "ongeldig").toString();
             final Intent i = new Intent(ctx, VeiligOpenenActivity.class).putExtra(VeiligOpenenActivity.EXTRA_URL, ad.url()).putExtra(VeiligOpenenActivity.EXTRA_JS, js);
             a.h.post(() -> {
-                try { a.startActivityForResult(i, REQ_VEILIG); } catch (Throwable e) { App.log(ctx, "VEILIG", "venster: " + e.getClass().getSimpleName()); }
+                try { a.startActivityForResult(i, REQ_VEILIG); } catch (Throwable e) { App.log(ctx, "LINK", "venster: " + e.getClass().getSimpleName()); }
             });
             return new JSONObject().put("ok", true).toString();
         } catch (Exception e) { return "{\"ok\":false,\"reden\":\"ongeldig\"}"; }
