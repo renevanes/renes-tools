@@ -151,6 +151,20 @@
       <p class="hint">Per podcast (⋯ → Overslaan) kies je of reclame overgeslagen wordt, en hoeveel van het begin en het einde.</p>
       <p class="hint" id="ps-ov-n" hidden></p>
     </div>
+    <div class="card" id="ps-gelijk" hidden>
+      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
+      <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe: een harde reclame wordt zachter, een stem die wegvalt harder. Werkt op deze telefoon (oordopjes, luidspreker, Bluetooth), niet op een Chromecast.</p>
+      <label class="f" for="ps-gelijk-st">Sterkte</label>
+      <select class="sel" id="ps-gelijk-st" onchange="psGelijkSterkte()">
+        <option value="uit">Uit</option>
+        <option value="licht">Licht</option>
+        <option value="gemiddeld">Gemiddeld</option>
+        <option value="sterk">Sterk</option>
+        <option value="eigen">Eigen instellingen</option>
+      </select>
+      <p class="hint" id="ps-gelijk-u" role="status"></p>
+      <button class="big ghost" id="ps-gelijk-meer" onclick="show('podgelijk')">Alle instellingen</button>
+    </div>
     <div class="card" id="ps-af" hidden>
       <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>
       <p class="hint">Stop of pauzeer je vlak voor het einde, of kies je iets anders, dan telt de aflevering toch als beluisterd. Hij speelt gewoon door tot het einde als je niets doet.</p>
@@ -299,6 +313,19 @@
   </main>
 </section>
 
+<section class="screen" id="s-podgelijk">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Volume gelijk houden</h1>
+  </div>
+  <main>
+    <p class="hint">Verschuif je hieronder iets, dan gaat de sterkte naar Eigen instellingen. Per podcast (⋯ → Overslaan) kies je een andere sterkte, of zet je het uit.</p>
+    <p class="hint" id="pg-nu" role="status"></p>
+    <div class="card" id="ps-gelijk-velden"></div>
+    <button class="big ghost" id="ps-gelijk-terug" onclick="psGelijkTerug()">Eigen instellingen gelijk aan Gemiddeld zetten</button>
+  </main>
+</section>
+
 <section class="screen" id="s-podskip">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -323,6 +350,12 @@
       <label class="f" for="pk-outro">Het einde overslaan</label>
       <select class="sel" id="pk-outro" onchange="pkSave()"></select>
       <p class="hint">Bij het einde telt de aflevering als beluisterd en gaat de speler verder zoals na elke aflevering.</p>
+    </div>
+    <div class="card" id="pk-gelijk-k" hidden>
+      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
+      <label class="f" for="pk-gelijk">Sterkte bij deze podcast</label>
+      <select class="sel" id="pk-gelijk" onchange="pkSave()"></select>
+      <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe. Alle instellingen staan bij Instellingen van Podcasts.</p>
     </div>
     <div class="card">
       <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>

@@ -65,6 +65,7 @@ function pkRender(){
     sel.innerHTML = waarden.map(s => '<option value="' + s + '">' + esc(pkSecTxt(s)) + '</option>').join('');
     sel.value = String(v);
   }
+  pkGelijkVul(inst, eigen);
   pkAfVul($('#pk-afsec'), PK_AFSEC, 'afSec' in eigen ? eigen.afSec : '', pkAfSecTxt, pkAfSecTxt(pkAfStd(inst).sec));
   pkAfVul($('#pk-afpct'), PK_AFPCT, 'afPct' in eigen ? eigen.afPct : '', pkAfPctTxt, pkAfPctTxt(pkAfStd(inst).pct));
   // Geeft de feed hoofdstukken mee? Alleen dan kan reclame herkend worden
@@ -83,6 +84,8 @@ function pkSave(){
   const intro = +$('#pk-intro').value || 0, outro = +$('#pk-outro').value || 0;
   if (intro) e.intro = intro;
   if (outro) e.outro = outro;
+  const gl = $('#pk-gelijk') ? $('#pk-gelijk').value : '';
+  if (gl) e.gelijk = gl;
   const afs = $('#pk-afsec').value, afp = $('#pk-afpct').value;
   if (afs !== '') e.afSec = +afs;
   if (afp !== '') e.afPct = +afp;
@@ -129,6 +132,132 @@ function psAfZet(){
   psOvZet(i => { i.afSec = Number.isFinite(s) ? s : 60; i.afPct = Number.isFinite(p) ? p : 98; });
 }
 
+/* ---------- Volume gelijk houden (PodcastGelijk.java, wens van Rene 04-12-2026) ----------
+ * Een compressor tijdens het afspelen: hard en zacht binnen een aflevering naar elkaar toe. Sterkte uit/licht/gemiddeld/
+ * sterk/eigen in inst.gelijk.sterkte, de eigen waarden in inst.gelijk.eigen (allemaal in te stellen), per podcast
+ * per[id].gelijk. Voorinstellingen en grenzen komen uit Java (podGelijkInfo). */
+const PG_STERKTE = () => ({ uit: t('Uit'), licht: t('Licht'), gemiddeld: t('Gemiddeld'), sterk: t('Sterk'), eigen: t('Eigen instellingen') });
+const PG_VELD = () => [
+  ['drempel', t('Vanaf hoe hard ingrijpen'), t('Geluid harder dan dit wordt zachter gemaakt. Lager = grijpt vaker in.'), 1, 'db'],
+  ['verhouding', t('Hoe sterk zachter'), t('Bij 3 : 1 wordt 3 dB boven de grens nog maar 1 dB.'), 0.5, 'ratio'],
+  ['knie', t('Zachte overgang'), t('Hoe geleidelijk het ingrijpen begint rond de grens.'), 1, 'db'],
+  ['aanslag', t('Reactietijd bij harder geluid'), t('Hoe snel hij zachter maakt als het harder wordt.'), 1, 'ms'],
+  ['loslaten', t('Hersteltijd'), t('Hoe snel het volume terugkomt na een hard stuk. Langer = rustiger.'), 10, 'ms'],
+  ['versterking', t('Alles harder na het gelijktrekken'), t('Zachte stemmen komen zo dichterbij.'), 0.5, 'db'],
+  ['stilte', t('Stiltegrens'), t('Zachter dan dit telt als stilte of ruis en wordt nauwelijks harder gemaakt.'), 1, 'db'],
+  ['piek', t('Piekgrens'), t('Harde pieken worden rond dit niveau afgevlakt.'), 0.5, 'db']];
+let pgInfoCache = null;
+function pgInfo(){
+  if (!pgInfoCache && typeof Android.podGelijkInfo === 'function') pgInfoCache = rdJson(Android.podGelijkInfo(), null);
+  return pgInfoCache;
+}
+/** De waarden die nu gelden voor een sterkte (eigen = de eigen waarden). */
+function pgWaarden(inst, sterkte){
+  const info = pgInfo() || {}, g = (inst && inst.gelijk) || {};
+  if (sterkte === 'eigen') return Object.assign({}, (info.voor || {}).gemiddeld, g.eigen || {});
+  return (info.voor || {})[sterkte] || null;
+}
+/** Zoals PodcastGelijk.uit: hoe hard een blijvend geluid eruit komt (alleen voor de uitleg). */
+function pgUit(w, i){
+  if (!w) return i;
+  const info = pgInfo() || {}, sv = info.stilteVerhouding || 4, pv = info.piekVerhouding || 20;
+  let o = i >= w.drempel ? w.drempel + (i - w.drempel) / Math.max(1, w.verhouding) : i < w.stilte ? w.stilte - (w.stilte - i) * sv : i;
+  o += w.versterking;
+  return o > w.piek ? w.piek + (o - w.piek) / pv : o;
+}
+function pgDb(v){ return t('{n} dB', { n: fmtNum(Math.round(v * 10) / 10) }); }
+function pgVeldTxt(soort, v){
+  if (soort === 'ratio') return t('{n} : 1', { n: fmtNum(v) });
+  if (soort === 'ms') return v >= 1000 ? t('{n} s', { n: fmtNum(Math.round(v / 100) / 10) }) : t('{n} ms', { n: fmtNum(Math.round(v)) });
+  return pgDb(v);
+}
+function psGelijkRender(){
+  const inst = pkInst(), kaart = $('#ps-gelijk'), info = pgInfo();
+  if (!kaart) return;
+  kaart.hidden = !inst || !info;
+  if (!inst || !info) return;
+  const g = inst.gelijk || {}, st = g.sterkte || 'gemiddeld';
+  $('#ps-gelijk-st').value = st;
+  $('#ps-gelijk-st').disabled = !info.kan;
+  $('#ps-gelijk-meer').style.display = info.kan ? '' : 'none';
+  const w = pgWaarden(inst, st), u = $('#ps-gelijk-u');
+  const nu = $('#pg-nu'); if (nu) nu.textContent = t('Sterkte nu: {s}', { s: PG_STERKTE()[st] || st });
+  if (!info.kan) u.textContent = t('Dit kan op deze telefoon niet (het heeft Android 9 of nieuwer nodig, met het geluidseffect van Android).');
+  else if (!w) u.textContent = t('Uit: het geluid blijft zoals het is.');
+  else {
+    const hard = pgUit(w, -10) + 10, zacht = pgUit(w, -40) + 40;
+    u.textContent = t('Een harde reclame wordt {h} zachter, een zachte stem {z} harder.', { h: pgDb(Math.max(0, -hard)), z: pgDb(Math.max(0, zacht)) });
+  }
+  const box = $('#ps-gelijk-velden'), ew = pgWaarden(inst, st === 'eigen' || st === 'uit' ? 'eigen' : st) || {};
+  if (!box.children.length) {
+    box.innerHTML = PG_VELD().map(([k, naam, uitleg, stap]) => {
+      const gr = (info.grenzen || {})[k] || [0, 1];
+      return '<div class="pg-veld"><label class="f" for="ps-gl-' + k + '">' + esc(naam) + '</label> <output id="ps-gl-' + k + '-v" for="ps-gl-' + k + '"></output>'
+        + '<input type="range" id="ps-gl-' + k + '" data-k="' + k + '" min="' + gr[0] + '" max="' + gr[1] + '" step="' + stap + '" style="width:100%">'
+        + '<p class="hint">' + esc(uitleg) + '</p></div>';
+    }).join('');
+    box.querySelectorAll('input[type=range]').forEach(r => {
+      r.addEventListener('input', () => psGelijkVeldTxt(r.dataset.k));
+      r.addEventListener('change', () => psGelijkVeld(r.dataset.k, +r.value));
+    });
+  }
+  for (const [k] of PG_VELD()) { const r = $('#ps-gl-' + k); if (r && ew[k] != null) { r.value = ew[k]; psGelijkVeldTxt(k); } }
+}
+function psGelijkVeldTxt(k){
+  const v = PG_VELD().find(x => x[0] === k), r = $('#ps-gl-' + k), o = $('#ps-gl-' + k + '-v');
+  if (v && r && o) o.textContent = pgVeldTxt(v[4], +r.value);
+}
+function psGelijkSterkte(){
+  const st = $('#ps-gelijk-st').value;
+  psOvZet(i => { i.gelijk = Object.assign({}, i.gelijk || {}, { sterkte: st }); });
+}
+/** Een waarde verschoven: vanaf nu eigen instellingen (de rest zoals de sterkte die gold). */
+function psGelijkVeld(k, v){
+  psOvZet(i => {
+    const g = i.gelijk || {}, st = g.sterkte || 'gemiddeld';
+    const basis = st === 'eigen' || st === 'uit' ? pgWaarden(i, 'eigen') : pgWaarden(i, st);
+    i.gelijk = { sterkte: 'eigen', eigen: Object.assign({}, basis, { [k]: v }) };
+  });
+}
+function psGelijkTerug(){
+  const info = pgInfo(); if (!info) return;
+  psOvZet(i => { i.gelijk = { sterkte: 'eigen', eigen: Object.assign({}, (info.voor || {}).gemiddeld) }; });
+}
+/** Per podcast: de keuzelijst op Overslaan (leeg = zoals bij alle podcasts). */
+function pkGelijkVul(inst, eigen){
+  const sel = $('#pk-gelijk'), k = $('#pk-gelijk-k'); if (!sel || !k) return;
+  const info = pgInfo();
+  k.hidden = !info || !info.kan;
+  const namen = PG_STERKTE(), std = (inst.gelijk || {}).sterkte || 'gemiddeld';
+  sel.innerHTML = '<option value="">' + esc(t('Zoals bij alle podcasts ({wat})', { wat: namen[std] || std })) + '</option>'
+    + Object.keys(namen).map(x => '<option value="' + x + '">' + esc(x === 'eigen' ? t('Eigen instellingen (van alle podcasts)') : namen[x]) + '</option>').join('');
+  sel.value = eigen.gelijk || '';
+}
+/** In de grote speler (⋯): hoe het nu staat, en snel een andere sterkte voor deze podcast. */
+function pgSpelerAct(st){
+  const info = pgInfo();
+  if (!st || !st.pod || !st.pod.id || !info || !info.kan || st.cast) return null;
+  const g = st.gelijk || {}, namen = PG_STERKTE();
+  const stand = g.stand === 'fout' ? t('lukt niet op deze telefoon') : g.stand === 'oud' ? t('kan pas vanaf Android 9') : (namen[g.sterkte] || namen.uit);
+  return [t('Volume gelijk houden: {stand}', { stand }), () => setTimeout(() => pgSpelerKies(st.pod), 0)];
+}
+function pgSpelerKies(pod){
+  const namen = PG_STERKTE(), inst = pkInst() || {}, std = (inst.gelijk || {}).sterkte || 'gemiddeld';
+  const zet = v => {
+    const i = pkInst(); if (!i) return;
+    const per = i.per || {}, e = Object.assign({}, per[pod.id] || {});
+    if (v) e.gelijk = v; else delete e.gelijk;
+    if (Object.keys(e).length) per[pod.id] = e; else delete per[pod.id];
+    i.per = per;
+    const f = Android.podOverslaanZet(JSON.stringify(i));
+    toast(f ? t(f) : t('Volume gelijk houden bij deze podcast: {s}', { s: v ? namen[v] : t('zoals bij alle podcasts') }));
+  };
+  const acts = [[t('Zoals bij alle podcasts ({wat})', { wat: namen[std] || std }), () => zet('')]]
+    .concat(['uit', 'licht', 'gemiddeld', 'sterk', 'eigen'].map(x => [namen[x], () => zet(x)]))
+    .concat([[t('Alle instellingen'), () => { plClose(); show('podset'); }]]);
+  openSheet(t('Volume gelijk houden'), pod.title || '', acts);
+}
+
 /* Algemeen (Instellingen van Podcasts) */
 function psOvRender(){
   const inst = pkInst(), kaart = $('#ps-ov');
@@ -148,6 +277,7 @@ function psOvRender(){
     : t('Werkt nu bij {aan} van de {n} podcasts die je volgt; daar staat een schaartje bij op Luisteren.', { aan, n: subs.length });
   n.hidden = !n.textContent;
   psAfRender();
+  psGelijkRender();
 }
 function psOvZet(wijzig){
   const inst = pkInst(); if (!inst) return;

@@ -283,6 +283,19 @@ public class PodcastBridge extends AiBridge {
         } catch (Throwable t) { return "Bewaren lukt niet"; }
     }
 
+    /** Volume gelijk houden: de voorinstellingen en de grenzen van elke waarde (PodcastGelijk), en of dit toestel het kan. */
+    @JavascriptInterface public String podGelijkInfo() {
+        try {
+            JSONObject v = new JSONObject();
+            for (String st : new String[]{PodcastGelijk.LICHT, PodcastGelijk.GEMIDDELD, PodcastGelijk.STERK}) v.put(st, PodcastGelijk.voorinstelling(st).json());
+            JSONObject g = new JSONObject();
+            for (int i = 0; i < PodcastGelijk.VELDEN.length; i++) g.put(PodcastGelijk.VELDEN[i], new org.json.JSONArray().put(PodcastGelijk.GRENZEN[i][0]).put(PodcastGelijk.GRENZEN[i][1]));
+            boolean kan = android.os.Build.VERSION.SDK_INT >= 28 && PodcastGelijkEffect.beschikbaar();
+            return new JSONObject().put("voor", v).put("grenzen", g).put("kan", kan)
+                    .put("stilteVerhouding", PodcastGelijk.STILTE_VERHOUDING).put("piekVerhouding", PodcastGelijk.PIEK_VERHOUDING).toString();
+        } catch (Throwable t) { return "{}"; }
+    }
+
     /** Na "Reclame overgeslagen": terug naar het begin van dat stuk (en dat stuk deze keer laten spelen). */
     @JavascriptInterface public void podOverslaanTerug(String key, long van) {
         if (PodcastService.inst == null || Cast.active() || !Podcasts.validKey(key)) return;

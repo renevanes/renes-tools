@@ -166,6 +166,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             if (sk != null) o.put("skip", new JSONObject(sk));
             String ml = melding;
             if (ml != null) o.put("meld", new JSONObject(ml));
+            o.put("gelijk", new JSONObject().put("stand", gelijkStand).put("sterkte", gelijkSterkte));
             return o.toString();
         } catch (Exception e) { return "{\"status\":\"stopped\"}"; }
     }
@@ -464,6 +465,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             prepared = false;
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             p.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            gelijkToepassen(); // Volume gelijk houden: aan de audiosessie van deze speler, vóór het laden
             java.util.Map<String, String> hdr = new java.util.HashMap<>();
             hdr.put("User-Agent", Radio.UA);
             if (src.startsWith("/")) p.setDataSource(src);
@@ -730,6 +732,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         JSONObject cfg = PodcastOverslaan.lees(this);
         keuze = PodcastOverslaan.keuze(cfg, PodcastOverslaan.podId(p));
         afDrempel = PodcastAf.drempel(cfg, PodcastOverslaan.podId(p));
+        gelijkW = PodcastGelijk.voor(cfg, PodcastOverslaan.podId(p));
+        gelijkToepassen();
         woorden = PodcastOverslaan.woorden(cfg.optString("woorden"));
         herreken();
         if (!keuze.reclame || hoofdstukJson != null) return;
@@ -1035,6 +1039,44 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private static volatile String afKey;
     private int[] afDrempel = {PodcastAf.STANDAARD_SEC, PodcastAf.STANDAARD_PCT};
 
+    // ---------- volume gelijk houden (PodcastGelijk) ----------
+
+    private PodcastGelijk.Waarden gelijkW = PodcastGelijk.voorinstelling(PodcastGelijk.STANDAARD);
+    private android.media.audiofx.AudioEffect gelijkFx;
+    private int gelijkSessie;
+    /** Voor de interface: aan, uit, oud (Android 8 of ouder) of fout; en de sterkte. */
+    static volatile String gelijkStand = "uit", gelijkSterkte = "";
+    private static boolean gelijkGemeld, gelijkFoutGemeld;
+
+    /** Het effect zetten zoals de instellingen voor deze podcast zeggen (ook terwijl hij speelt). Lukt het niet: gewoon zonder. */
+    private void gelijkToepassen() {
+        PodcastGelijk.Waarden w = gelijkW;
+        gelijkSterkte = w == null ? PodcastGelijk.UIT : w.sterkte;
+        if (w == null) { gelijkWeg(); gelijkStand = "uit"; return; }
+        if (Build.VERSION.SDK_INT < 28) { gelijkStand = "oud"; return; }
+        MediaPlayer p = player;
+        if (p == null) return;
+        try {
+            int sessie = p.getAudioSessionId();
+            if (gelijkFx != null && gelijkSessie == sessie) PodcastGelijkEffect.zet(gelijkFx, w);
+            else { gelijkWeg(); gelijkFx = PodcastGelijkEffect.maak(sessie, w); gelijkSessie = sessie; }
+            gelijkStand = "aan";
+            if (!gelijkGemeld) { gelijkGemeld = true; App.log(this, "PODCAST", "volume gelijk: aan (" + w.sterkte + ")"); }
+        } catch (Throwable t) {
+            gelijkWeg();
+            gelijkStand = "fout";
+            if (!gelijkFoutGemeld) { gelijkFoutGemeld = true; App.log(this, "PODCAST", "volume gelijk lukt niet: " + t.getClass().getSimpleName()); }
+        }
+    }
+
+    private void gelijkWeg() {
+        android.media.audiofx.AudioEffect f = gelijkFx;
+        gelijkFx = null; gelijkSessie = 0;
+        if (f == null) return;
+        try { f.setEnabled(false); } catch (Throwable ignored) { }
+        try { f.release(); } catch (Throwable ignored) { }
+    }
+
     /** De speler loslaten op een eigen draad: reset() op een speler die nog laadt kan seconden blokkeren. */
     private void release() {
         MediaPlayer p = player;
@@ -1044,6 +1086,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         h.removeCallbacks(prepWatch); h.removeCallbacks(seekWatch);
         if (p == null) return;
         try { p.setVolume(0f, 0f); } catch (Throwable ignored) { } // meteen stil, ook als loslaten even duurt
+        gelijkWeg(); // het effect hoort bij deze speler (na stil: geen sprong in het niveau)
         // Een geladen speler eerst pauzeren (snel): stopt het netwerk en laat zijn eigen wakelock los
         if (started) try { p.pause(); } catch (Throwable ignored) { }
         RELEASER.execute(() -> { try { p.reset(); } catch (Throwable ignored) { } try { p.release(); } catch (Throwable ignored) { } });
