@@ -1023,7 +1023,7 @@ body.has-plbar .aicomp{bottom:calc(84px + env(safe-area-inset-bottom))}
 @keyframes aidot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.aidots i{animation:none;opacity:.6}}
 #s-ai #ai-status{margin:4px 2px}
-.aigs h2 .ui-icon{color:var(--primary)}
+.card.aigs h2 .ui-icon{color:var(--primary)}
 /* ---------- Instellingen: overzicht in groepen ---------- */
 .stgl{margin:18px 4px 8px}.stgl:first-child{margin-top:4px}
 .card.stlist{padding:4px 0}

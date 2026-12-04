@@ -662,10 +662,10 @@ window.onAiSearch = function(r){
 };
 function aiSearchHtml(ql){
   if (!aiSearchRes || aiSearchRes.q !== gsQ) return '';
-  if (aiSearchRes.pending) return '<div class="card gsg aigs"><h2>' + uiIcon('sparkle') + 'Op betekenis <span class="n">…</span></h2><p class="note wacht" style="margin:4px 0">Zoeken op betekenis…</p></div>';
+  if (aiSearchRes.pending) return '<div class="card gsg aigs"><h2>' + uiIcon('sparkle') + t('Op betekenis') + ' <span class="n">…</span></h2><p class="note wacht" style="margin:4px 0">' + t('Zoeken op betekenis…') + '</p></div>';
   const it = (aiSearchRes.items || []).filter(h => typeof gsDicht !== 'function' || !gsDicht(aiHitGs(h)[0]));
   if (!it.length) return '';
-  return '<div class="card gsg aigs"><h2>' + uiIcon('sparkle') + 'Op betekenis <span class="n">' + it.length + '</span></h2>' + it.map(h => { const g = aiHitGs(h);
+  return '<div class="card gsg aigs"><h2>' + uiIcon('sparkle') + t('Op betekenis') + ' <span class="n">' + it.length + '</span></h2>' + it.map(h => { const g = aiHitGs(h);
     const note = h.kind === 'notes', snip = String(h.snip || ''), naam = note ? '<span translate="no">' + esc(h.title) + '</span>' : esc(h.title);
     return '<button class=gi data-k="' + esc(g[0]) + '" data-x="' + esc(JSON.stringify(g[1])) + '" onclick="gsOpen(this)"><b>' + uiIcon(aiKindIcon(h.kind)) + ' ' + naam + '</b><small' + (note ? ' translate="no"' : '') + '>' + esc(snip.slice(0, 160)) + (snip.length > 160 ? '…' : '') + '</small></button>'; }).join('') +
     (aiSearchRes.updating ? '<p class="note" style="margin:4px 0">De zoekindex wordt nog bijgewerkt: misschien ontbreekt er nog iets.</p>' : '') + '</div>';
