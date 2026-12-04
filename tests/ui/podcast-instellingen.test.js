@@ -105,7 +105,7 @@ const { chromium } = require('playwright');
     await oud.waitForTimeout(200);
     const zicht = await oud.$$eval('#ps-hub .strow', x => x.filter(e => e.checkVisibility()).map(e => e.id));
     ok(JSON.stringify(zicht) === '["ps-r-spelen","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Afspelen, Downloaden en Abonnementen (' + zicht.join(', ') + ')');
-    ok(!(await oud.isVisible('#ps-hub-hint')), 'oudere app: geen verwijzing naar ⋯ → Overslaan');
+    ok(!(await oud.isVisible('#ps-hub-hint')), 'oudere app: geen verwijzing naar Instellingen van deze podcast');
     await oud.close();
   }
   await b.close();

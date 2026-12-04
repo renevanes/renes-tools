@@ -154,7 +154,7 @@ function psAboTxt(n){ return n ? tn(n, 'Je volgt één podcast', 'Je volgt {n} p
 function psAboRender(){
   const n = rdJson(Android.podSubs(), []).length, at = +Android.podRefreshedAt() || 0;
   $('#psa-stand').textContent = [psAboTxt(n), n && at ? t('bijgewerkt {wanneer}', { wanneer: fmtDT(at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : ''].filter(Boolean).join(' · ');
-  $('#psa-spotify').hidden = isPlay();
+  $('#psa-spotify').hidden = $('#psa-help-spotify').hidden = isPlay();
   $('#psa-export-k').hidden = !n;
 }
 /** De rijen van het overzicht: per onderwerp kort hoe het staat. Een rij gaat weg als de app (of deze telefoon) daar

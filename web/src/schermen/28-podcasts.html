@@ -111,13 +111,13 @@
       <button class="big ghost" id="psa-import" data-icon="download" onclick="opmlImport('podcasts')">Abonnementen importeren (OPML)</button>
     </div>
     <div class="card" id="psa-export-k">
-      <h2>Bewaren</h2>
+      <h2>Exporteren</h2>
       <p class="note" style="margin-top:0">Bewaar wat je volgt als OPML-bestand, bijvoorbeeld om het in een andere podcast-app te openen.</p>
       <button class="big ghost" id="psa-export" data-icon="upload" onclick="opmlExport('podcasts')">Abonnementen exporteren (OPML)</button>
     </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>OPML is het bestand waarmee podcast-apps een lijst met abonnementen uitwisselen. Bijna elke podcast-app kan zo'n bestand bewaren en openen. Tools leest het bestand op je telefoon, telt hoeveel podcasts je nog niet volgt en vraagt eerst of je die wilt volgen.</p>
-      <p>Uit Spotify overnemen zoekt bij elke podcast die je in Spotify volgt via Apple Podcasts de openbare feed van de maker. Een podcast die alleen op Spotify staat, kan niet mee.</p>
+      <p id="psa-help-spotify">Uit Spotify overnemen zoekt bij elke podcast die je in Spotify volgt via Apple Podcasts de openbare feed van de maker. Een podcast die alleen op Spotify staat, kan niet mee.</p>
       <p>Alle podcasts bijwerken doe je met ↻ bij Mijn podcasts op het tabblad Luisteren. Tools doet het ook vanzelf als je Podcasts opent en de vorige keer een paar uur geleden is.</p>
     </div></details>
   </main>
@@ -159,7 +159,7 @@
       <select class="sel" id="ps-afsec" onchange="psAfZet()"></select>
       <label class="f" for="ps-afpct">Of als je zoveel gehoord hebt</label>
       <select class="sel" id="ps-afpct" onchange="psAfZet()"></select>
-      <p class="hint">Is wat er nog over is alleen reclame of het einde dat overgeslagen wordt, dan telt hij ook als beluisterd. Per podcast (⋯ → Overslaan) kies je een eigen drempel.</p>
+      <p class="hint">Is wat er nog over is alleen reclame of het einde dat overgeslagen wordt, dan telt hij ook als beluisterd. Per podcast (de schuifjes op die podcast) kies je een eigen drempel.</p>
     </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Hierna is je wachtrij: zet afleveringen erin via ⋯ bij een aflevering (Als volgende afspelen of Toevoegen aan Hierna). Na een aflevering speelt de speler de bovenste uit Hierna en haalt hem eruit.</p>
@@ -184,7 +184,7 @@
       <p class="hint">Met een komma ertussen. Een hoofdstuk met zo'n woord in de titel telt ook als reclame.</p>
       <p class="hint" id="ps-ov-n" hidden></p>
     </div>
-    <p class="hint">Per podcast (⋯ → Overslaan) kies je of reclame overgeslagen wordt, en hoeveel van het begin en het einde.</p>
+    <p class="hint">Per podcast (de schuifjes op die podcast) kies je of reclame overgeslagen wordt, en hoeveel van het begin en het einde.</p>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Veel podcasts geven per aflevering hoofdstukken mee (Podcasting 2.0). Heet een hoofdstuk reclame, advertentie of sponsor (of een van je extra woorden hierboven), dan springt de speler eroverheen. Hij leest alleen de titels van de hoofdstukken; aan het geluid zelf hoort hij niets.</p>
       <p>Na het overslaan zie je even een melding met Terug: dan speelt dat stuk deze keer wel. Spoel je zelf terug in een overgeslagen stuk, dan speelt het ook gewoon.</p>
@@ -416,7 +416,7 @@
     <h1 tabindex="-1">Volume gelijk houden</h1>
   </div>
   <main>
-    <p class="hint">Verschuif je hieronder iets, dan gaat de sterkte naar Eigen instellingen. Per podcast (⋯ → Overslaan) kies je een andere sterkte, of zet je het uit.</p>
+    <p class="hint">Verschuif je hieronder iets, dan gaat de sterkte naar Eigen instellingen. Per podcast (de schuifjes op die podcast) kies je een andere sterkte, of zet je het uit.</p>
     <p class="hint" id="pg-nu" role="status"></p>
     <div class="card" id="ps-gelijk-velden"></div>
     <button class="big ghost" id="ps-gelijk-terug" onclick="psGelijkTerug()">Eigen instellingen gelijk aan Gemiddeld zetten</button>

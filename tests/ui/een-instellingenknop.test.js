@@ -23,6 +23,7 @@ const { chromium } = require('playwright');
       const k = await kop(pg, s);
       ok(await pg.evaluate(s => !!document.querySelector('#s-' + s + ' > .hdr .hset') && !document.querySelector('#s-' + s + ' > .hdr [data-icon="more"]'), s), scheme + ': ' + s + ': schuifjes en geen ⋯: ' + k);
     }
+    ok(await pg.evaluate(() => ![...document.querySelectorAll('.screen .hint, .screen .note, .screen .help-body')].some(e => /⋯ → Overslaan/.test(e.textContent))), scheme + ': geen verwijzing meer naar het oude menu ⋯ → Overslaan');
     ok(await pg.evaluate(() => typeof nwMenu === 'undefined' && typeof paMenu === 'undefined' && typeof wcMenu === 'undefined'), scheme + ': de oude menu\'s van Nieuws, Pakketten en Toiletten zijn weg');
 
     // Abonnementen (vanuit Instellingen van Podcasts)
@@ -35,7 +36,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { const A = Android._pc; A.subs = [Object.assign({ fresh: 0 }, A.top[0]), Object.assign({ fresh: 0 }, A.top[1])]; psRender(); });
     ok(await pg.isVisible('#psa-export') && /^Je volgt 2 podcasts/.test(await pg.textContent('#psa-stand')), scheme + ': met podcasts: exporteren en de stand: ' + await pg.textContent('#psa-stand'));
     await pg.evaluate(() => { window._isPlay = isPlay; isPlay = () => true; psAboRender(); });
-    ok(!(await pg.isVisible('#psa-spotify')), scheme + ': Play-versie: geen Spotify');
+    ok(!(await pg.isVisible('#psa-spotify')) && await pg.evaluate(() => $('#psa-help-spotify').hidden), scheme + ': Play-versie: geen Spotify, ook niet in de uitleg');
     await pg.evaluate(() => { isPlay = window._isPlay; psAboRender(); });
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podset') && /Je volgt 2 podcasts/.test(await pg.textContent('#ps-sum-abo')), scheme + ': terug naar Instellingen van Podcasts, met het aantal');
