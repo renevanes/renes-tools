@@ -9,8 +9,10 @@ const path=require('path');
   await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
   const ep=(k,t)=>({key:'e00000000000000'+k,title:t,url:'https://voorbeeld.test/'+k+'.mp3',dur:1800});
   await p.evaluate(([a,b,c])=>{const pod={id:'p1',title:'Testpodcast',feed:'https://voorbeeld.test/feed'};window.__eps=[a,b,c];
+    // snelheid 0 tijdens het klaarzetten: anders telt de tijd tussen podPlay en podPause (onder belasting een paar ms) mee in de plek
+    Android._pc.speed=0;
     for(const e of [a,b,c]){Android.podPlay(JSON.stringify({ep:e,pod}));Android._pc.st.status='playing';Android._pc.st.pos=600000;Android._pc.st.at=Date.now();}
-    Android._pc.prog[a.key]={p:0,d:1800000,done:true};Android.podPause();pcPoll(true);},[ep('a','Eerste aflevering'),ep('b','Tweede aflevering'),ep('c','Derde aflevering')]);
+    Android._pc.prog[a.key]={p:0,d:1800000,done:true};Android.podPause();Android._pc.speed=1;pcPoll(true);},[ep('a','Eerste aflevering'),ep('b','Tweede aflevering'),ep('c','Derde aflevering')]);
   await p.evaluate(()=>plOpen());await p.waitForSelector('#pl-prev');
   assert.equal(await p.getAttribute('#pl-prev','aria-label'),'Vorige aflevering (wat hiervoor speelde)');
   // ⏮ gaat meteen naar wat hiervoor speelde (niet eerst naar het begin), en nog een keer gaat verder terug
