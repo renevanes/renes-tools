@@ -30,6 +30,9 @@ import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.ServiceWorkerWebSettings;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -49,6 +52,7 @@ import java.net.InetAddress;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -57,6 +61,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * gaat. Geen brug naar de app, geen camera, microfoon of locatie, geen downloads, geen andere apps openen, alleen http(s)
  * naar openbare adressen (nooit het toestel of het thuisnetwerk), geen formulieren versturen en niet typen in wachtwoord-,
  * pincode- of nummervelden. JavaScript staat uit; Rene kan het per keer aanzetten. Vraagt Android 9 (eigen opslag per proces).
+ * Het proces draait onder dezelfde Linux-gebruiker als Tools: het scheidt de opslag en de brug, het is geen zandbak van Android.
  */
 public class VeiligOpenenActivity extends Activity {
     static final String EXTRA_URL = "url", EXTRA_JS = "js", PROCES = ":veilig", SUFFIX = "veilig";
@@ -68,7 +73,17 @@ public class VeiligOpenenActivity extends Activity {
     private TextView host, adres, status;
     private Button jsKnop;
     boolean js;
-    final Map<String, Boolean> intern = new ConcurrentHashMap<>();
+    /** Service workers van een website lopen buiten shouldInterceptRequest (eigen filter, Werker); lukt dat niet, dan blijft JavaScript uit. */
+    private boolean werkersDicht;
+    /** Het venster van dit proces, voor het filter van de service workers (die gelden voor het hele proces). */
+    static volatile VeiligOpenenActivity nu;
+    /** Doorverwijzingen van de pagina achter elkaar (een rondje stopt). */
+    int omleidingen;
+    static final int OPENBAAR = 0, INTERN = 1, ONBEKEND = 2, MAX_OMLEIDINGEN = 20;
+    /** Een openbare naam geldt maar even: dezelfde naam kan later naar een ander adres wijzen. */
+    static final long OPENBAAR_MS = 10_000L;
+    final Set<String> binnen = java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    final Map<String, Long> buiten = new ConcurrentHashMap<>();
     private final Runnable sluitWeg = this::finish;
 
     /** In het proces ":veilig", vóór er een WebView is: de vorige sessie wissen en een eigen map voor de WebView kiezen. */
@@ -83,7 +98,18 @@ public class VeiligOpenenActivity extends Activity {
         return new File[] { new File(c.getApplicationInfo().dataDir, "app_webview_" + SUFFIX), new File(c.getCacheDir(), "webview_" + SUFFIX) };
     }
 
-    static void wis(Context c) { for (File f : mappen(c)) weg(f); }
+    /** Eerst hernoemen (in één keer weg voor de WebView), dan wissen; ook wat een eerder afgebroken wissen achterliet. */
+    static void wis(Context c) {
+        for (File f : mappen(c)) {
+            if (f.exists()) {
+                File oud = new File(f.getParentFile(), f.getName() + ".weg" + System.nanoTime());
+                weg(f.renameTo(oud) ? oud : f);
+            }
+            final String voor = f.getName() + ".weg";
+            File[] rest = f.getParentFile() == null ? null : f.getParentFile().listFiles((d, n) -> n.startsWith(voor));
+            if (rest != null) for (File x : rest) weg(x);
+        }
+    }
 
     private static void weg(File f) {
         File[] k = f.isDirectory() ? f.listFiles() : null;
@@ -110,13 +136,23 @@ public class VeiligOpenenActivity extends Activity {
     protected void onCreate(Bundle b) {
         setTheme(Build.VERSION.SDK_INT >= 29 ? android.R.style.Theme_DeviceDefault_DayNight : android.R.style.Theme_DeviceDefault_Light);
         super.onCreate(b);
-        String url = getIntent().getStringExtra(EXTRA_URL);
-        LinkControle.Adres a = url == null ? null : LinkControle.ontleed(url);
-        if (Build.VERSION.SDK_INT < 28 || a == null || a.fout != null || !App.procesNaam().endsWith(PROCES)) { finish(); return; }
-        js = getIntent().getBooleanExtra(EXTRA_JS, false);
-        bouw();
+        LinkControle.Adres a = adres(b != null ? b.getString(EXTRA_URL) : null);
+        if (a == null) a = adres(getIntent().getStringExtra(EXTRA_URL));
+        if (Build.VERSION.SDK_INT < 28 || a == null || !App.procesNaam().endsWith(PROCES)) { finish(); return; }
+        js = b != null ? b.getBoolean(EXTRA_JS, false) : getIntent().getBooleanExtra(EXTRA_JS, false);
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         try {
-            // Mocht het proces nog van een vorige keer leven: begin toch leeg
+            ServiceWorkerController sw = ServiceWorkerController.getInstance();
+            ServiceWorkerWebSettings ss = sw.getServiceWorkerWebSettings();
+            ss.setAllowContentAccess(false);
+            ss.setAllowFileAccess(false);
+            sw.setServiceWorkerClient(new Werker());
+            werkersDicht = true;
+        } catch (Throwable e) { js = false; }
+        nu = this;
+        bouw();
+        if (b == null) try {
+            // Mocht het proces nog van een vorige keer leven: begin toch leeg (na draaien of een ander formaat juist niet)
             CookieManager.getInstance().removeAllCookies(null);
             WebStorage.getInstance().deleteAllData();
         } catch (Throwable ignored) { }
@@ -143,6 +179,18 @@ public class VeiligOpenenActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::terug);
         toonAdres(a.url());
         wv.loadUrl(a.url());
+    }
+
+    private static LinkControle.Adres adres(String url) {
+        LinkControle.Adres a = url == null ? null : LinkControle.ontleed(url);
+        return a == null || a.fout != null ? null : a;
+    }
+
+    @Override protected void onSaveInstanceState(Bundle o) {
+        super.onSaveInstanceState(o);
+        o.putBoolean(EXTRA_JS, js);
+        String u = wv == null ? null : wv.getUrl();
+        if (u != null && u.length() <= LinkControle.MAX_URL) o.putString(EXTRA_URL, u);
     }
 
     private void bouw() {
@@ -193,7 +241,7 @@ public class VeiligOpenenActivity extends Activity {
         root.addView(wv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
         jsTekst();
-        status.setText(Taal.tx(this, Taal.T("Afgeschermd: niets van Tools, geen downloads of andere apps, geen formulieren versturen. Wat je hier doet, is weg zodra je sluit.")));
+        status.setText(Taal.tx(this, Taal.T("Afgeschermd: niets van Tools, geen downloads of andere apps, niet inloggen of betalen. Wat je hier doet, is weg zodra je sluit.")));
     }
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
@@ -205,6 +253,7 @@ public class VeiligOpenenActivity extends Activity {
 
     void zetJs(boolean aan) {
         if (wv == null) return;
+        if (aan && !werkersDicht) { meld(Taal.T("JavaScript kan op deze telefoon niet aan in Veilig openen.")); return; }
         js = aan;
         wv.getSettings().setJavaScriptEnabled(aan);
         wv.getSettings().setDomStorageEnabled(aan);
@@ -242,35 +291,40 @@ public class VeiligOpenenActivity extends Activity {
                 || n.endsWith(".internal") || n.endsWith(".arpa") || n.indexOf('.') < 0 && n.indexOf(':') < 0;
     }
 
-    /** Zoals intern, maar zonder de naam op te zoeken (voor de hoofdthread): een adres als 192.168.1.1, een lokale naam of wat al bekend is. */
+    /** Zonder de naam op te zoeken (voor de hoofdthread): een adres als 192.168.1.1, een lokale naam of wat al als intern bekend is. */
     boolean internZonderOpzoeken(String h) {
         String n = naam(h);
-        Boolean al = intern.get(n);
-        if (al != null) return al;
-        if (lokaleNaam(n)) return true;
+        if (binnen.contains(n) || lokaleNaam(n)) return true;
         LinkControle.Adres a = LinkControle.ontleed("https://" + (n.indexOf(':') >= 0 ? "[" + n + "]" : n) + "/");
         if (a.fout != null) return true;
         if (a.ip == null) return false;
         try { return Nieuws.intern(InetAddress.getByName(a.ip)); } catch (Throwable e) { return true; }
     }
 
-    /** Het toestel, het thuisnetwerk of een ander niet-openbaar adres? (Ook een naam die daarheen wijst.) */
-    boolean intern(String h) {
+    /** OPENBAAR, INTERN (het toestel, het thuisnetwerk of een ander niet-openbaar adres, ook via een naam) of ONBEKEND. */
+    int waar(String h) {
         String n = naam(h);
-        Boolean al = intern.get(n);
-        if (al != null) return al;
-        boolean uit;
-        if (lokaleNaam(n)) uit = true;
-        else {
-            try {
-                uit = false;
-                for (InetAddress ia : InetAddress.getAllByName(n)) if (Nieuws.intern(ia)) { uit = true; break; }
-            } catch (java.net.UnknownHostException e) {
-                return false; // onbekend: de WebView vindt hem dan ook niet
-            } catch (Throwable e) { uit = true; }
+        if (binnen.contains(n)) return INTERN;
+        Long tot = buiten.get(n);
+        if (tot != null && tot > System.currentTimeMillis()) return OPENBAAR;
+        if (internZonderOpzoeken(n)) return onthoud(n, INTERN);
+        try {
+            InetAddress[] ips = InetAddress.getAllByName(n);
+            if (ips.length == 0) return ONBEKEND;
+            for (InetAddress ia : ips) if (Nieuws.intern(ia)) return onthoud(n, INTERN);
+        } catch (java.net.UnknownHostException e) {
+            return ONBEKEND;
+        } catch (Throwable e) { return onthoud(n, INTERN); }
+        return onthoud(n, OPENBAAR);
+    }
+
+    private int onthoud(String n, int w) {
+        if (w == INTERN && binnen.size() < 500) binnen.add(n);
+        if (w == OPENBAAR) {
+            if (buiten.size() >= 500) buiten.clear();
+            buiten.put(n, System.currentTimeMillis() + OPENBAAR_MS);
         }
-        if (intern.size() < 500) intern.put(n, uit);
-        return uit;
+        return w;
     }
 
     @Override protected void onStop() {
@@ -286,17 +340,22 @@ public class VeiligOpenenActivity extends Activity {
     @Override
     protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        if (nu == this) nu = null;
+        // Alleen echt dicht (niet bij opnieuw opbouwen na draaien of een ander formaat): dan alles weg, ook het proces
+        boolean dicht = isFinishing() && !isChangingConfigurations();
         if (wv != null) {
             try { wv.stopLoading(); } catch (Throwable ignored) { }
-            try { wv.clearCache(true); wv.clearHistory(); wv.clearFormData(); } catch (Throwable ignored) { }
-            try { CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData(); } catch (Throwable ignored) { }
+            if (dicht) {
+                try { wv.clearCache(true); wv.clearHistory(); wv.clearFormData(); } catch (Throwable ignored) { }
+                try { CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData(); } catch (Throwable ignored) { }
+            }
             try { ((ViewGroup) wv.getParent()).removeView(wv); } catch (Throwable ignored) { }
             try { wv.destroy(); } catch (Throwable ignored) { }
             wv = null;
         }
         super.onDestroy();
         // Het hele proces weg: daarmee is ook alles in het geheugen weg; de app wist daarna de map (ruimOp), anders het volgende venster
-        if (App.procesNaam().endsWith(PROCES)) new Handler(Looper.getMainLooper()).postDelayed(() -> android.os.Process.killProcess(android.os.Process.myPid()), 300);
+        if (dicht && App.procesNaam().endsWith(PROCES)) new Handler(Looper.getMainLooper()).postDelayed(() -> android.os.Process.killProcess(android.os.Process.myPid()), 300);
     }
 
     /** Wachtwoord, pincode, nummer of telefoonnummer: daarin kan niet getypt worden. */
@@ -346,7 +405,7 @@ public class VeiligOpenenActivity extends Activity {
 
     // ---------- website ----------
 
-    private static WebResourceResponse blok() {
+    static WebResourceResponse blok() {
         return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
     }
 
@@ -355,36 +414,48 @@ public class VeiligOpenenActivity extends Activity {
         return s.equals("https") || s.equals("http");
     }
 
+    /** Op een draad van de WebView: alleen ophalen (GET/HEAD) en alleen van openbare adressen; null = mag. */
+    WebResourceResponse filter(WebResourceRequest req) {
+        Uri u = req.getUrl();
+        if (!web(u)) return null;
+        String m = req.getMethod() == null ? "GET" : req.getMethod().toUpperCase(Locale.ROOT);
+        if (!m.equals("GET") && !m.equals("HEAD")) {
+            if (req.isForMainFrame()) meld(Taal.T("Versturen naar de website kan niet in Veilig openen. Vul hier nooit gegevens in."));
+            return blok();
+        }
+        int w = waar(u.getHost());
+        if (w != OPENBAAR) {
+            if (req.isForMainFrame()) meld(w == ONBEKEND ? Taal.T("Deze website is niet te vinden.") : Taal.T("Deze link wijst naar de telefoon zelf of naar het thuisnetwerk; Tools opent hem niet."));
+            return blok();
+        }
+        return null;
+    }
+
     static final class Client extends WebViewClient {
         final VeiligOpenenActivity a;
         Client(VeiligOpenenActivity a) { this.a = a; }
 
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             if (web(req.getUrl())) {
-                // ook na een doorverwijzing (die komt niet langs shouldInterceptRequest); hier zonder de naam op te zoeken
-                if (!a.internZonderOpzoeken(req.getUrl().getHost())) return false;
-                a.meld(Taal.T("Deze link wijst naar de telefoon zelf of naar het thuisnetwerk; Tools opent hem niet."));
+                if (a.internZonderOpzoeken(req.getUrl().getHost())) {
+                    a.meld(Taal.T("Deze link wijst naar de telefoon zelf of naar het thuisnetwerk; Tools opent hem niet."));
+                    return true;
+                }
+                if (!req.isForMainFrame()) return false;
+                if (!req.isRedirect()) { a.omleidingen = 0; return false; }
+                // Een doorverwijzing van de server komt niet langs shouldInterceptRequest: opnieuw laden, dan wel (met de naam opgezocht)
+                if (++a.omleidingen > MAX_OMLEIDINGEN) {
+                    a.meld(Taal.T("Deze link stuurt steeds weer door; Tools stopt."));
+                    return true;
+                }
+                v.loadUrl(req.getUrl().toString());
                 return true;
             }
             if (req.isForMainFrame() || req.hasGesture()) a.meld(Taal.T("Tools opent vanuit Veilig openen geen andere apps of soorten links."));
             return true;
         }
 
-        /** Op een eigen draad van de WebView: alleen ophalen (GET) en alleen van openbare adressen. */
-        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
-            Uri u = req.getUrl();
-            if (!web(u)) return null;
-            String m = req.getMethod() == null ? "GET" : req.getMethod().toUpperCase(Locale.ROOT);
-            if (!m.equals("GET") && !m.equals("HEAD")) {
-                if (req.isForMainFrame()) a.meld(Taal.T("Versturen naar de website kan niet in Veilig openen. Vul hier nooit gegevens in."));
-                return blok();
-            }
-            if (a.intern(u.getHost())) {
-                if (req.isForMainFrame()) a.meld(Taal.T("Deze link wijst naar de telefoon zelf of naar het thuisnetwerk; Tools opent hem niet."));
-                return blok();
-            }
-            return null;
-        }
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) { return a.filter(req); }
 
         @Override public void onPageStarted(WebView v, String url, Bitmap fav) {
             if (v instanceof Kijker) ((Kijker) v).naarNieuwePagina();
@@ -403,6 +474,16 @@ public class VeiligOpenenActivity extends Activity {
             if (v == a.wv) a.wv = null;
             a.finish();
             return true;
+        }
+    }
+
+    /** Wat een service worker van de website ophaalt: dezelfde regels als de pagina; zonder venster niets. */
+    static final class Werker extends ServiceWorkerClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest req) {
+            VeiligOpenenActivity a = nu;
+            if (a == null) return blok();
+            WebResourceResponse r = a.filter(req);
+            return r != null || web(req.getUrl()) ? r : blok();
         }
     }
 

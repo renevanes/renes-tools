@@ -91,8 +91,7 @@ final class LinkVolgen {
                     r.put("eind", u).put("code", s.code).put("titel", s.titel).put("type", s.type);
                     return r;
                 }
-                // een ander schema (intent:, market:, javascript:) niet oplossen: de volgende ronde stopt er netjes op
-                u = ABSOLUUT.matcher(s.volgende).find() ? s.volgende : new URL(new URL(u), s.volgende).toString();
+                u = naar(u, s.volgende);
                 soort = s.soort;
             }
         } catch (Stop s) {
@@ -101,6 +100,26 @@ final class LinkVolgen {
             try { r.put("reden", "ongeldig"); } catch (Exception ignored) { }
         }
         return r;
+    }
+
+    /**
+     * Het volgende adres zoals een browser het leest: tabs en regeleinden weg, \ als / vóór het zoekdeel, en "https:pad" bij
+     * hetzelfde schema als een relatief adres. Een ander schema (intent:, market:, javascript:) blijft staan: de volgende
+     * ronde stopt er netjes op.
+     */
+    static String naar(String basis, String doel) throws java.net.MalformedURLException {
+        String d = doel.replaceAll("[\\t\\r\\n]", "").trim();
+        int q = d.length();
+        for (int i = 0; i < d.length(); i++) if (d.charAt(i) == '?' || d.charAt(i) == '#') { q = i; break; }
+        Matcher m = ABSOLUUT.matcher(d);
+        if (m.find()) {
+            String schema = d.substring(0, m.end() - 1).toLowerCase(Locale.ROOT);
+            if (!schema.equals("http") && !schema.equals("https")) return d;
+            String rest = d.substring(m.end(), Math.max(m.end(), q)).replace('\\', '/') + d.substring(Math.max(m.end(), q));
+            if (!rest.startsWith("//") && schema.equals(new URL(basis).getProtocol())) d = rest;
+            else return schema + "://" + rest.replaceFirst("^/+", "");
+        } else d = d.substring(0, q).replace('\\', '/') + d.substring(q);
+        return new URL(new URL(basis), d).toString();
     }
 
     static final class Stap {

@@ -30,6 +30,17 @@ public class LinkVolgenTest {
         check(s.volgende == null, "een script naar javascript: telt niet");
         check(LinkVolgen.tekst("  Inloggen &amp;\n\t bevestigen&nbsp; ").equals("Inloggen & bevestigen"), "titel als gewone tekst");
 
+        String b = "https://a.example/map/pagina?x=1";
+        check("https://b.example/c".equals(LinkVolgen.naar(b, "https://b.example/c")), "volgend adres: gewoon");
+        check("https://a.example/map/verder".equals(LinkVolgen.naar(b, "verder")), "volgend adres: relatief");
+        check("https://b.example/c".equals(LinkVolgen.naar(b, "//b.example/c")), "volgend adres: zonder schema");
+        check("https://b.example/c?d=\\e".equals(LinkVolgen.naar(b, "\\\\b.example\\c?d=\\e")), "volgend adres: \\ als / (niet in het zoekdeel): " + LinkVolgen.naar(b, "\\\\b.example\\c?d=\\e"));
+        check("https://b.example/c".equals(LinkVolgen.naar(b, "https:\\\\b.example\\c")), "volgend adres: https:\\\\ als https://");
+        check("https://b.example/c".equals(LinkVolgen.naar(b, "ht\ntps://b.exa\tmple/c\r\n")), "volgend adres: tabs en regeleinden weg");
+        check("https://a.example/map/verder".equals(LinkVolgen.naar(b, "https:verder")), "volgend adres: https:pad = relatief bij hetzelfde schema");
+        check("http://b.example/c".equals(LinkVolgen.naar(b, "http:b.example/c")), "volgend adres: http:naam bij een ander schema = die site");
+        check("intent://x#Intent;end".equals(LinkVolgen.naar(b, "intent://x#Intent;end")), "volgend adres: ander schema blijft staan");
+
         JSONObject r = LinkVolgen.volg("javascript:alert(1)");
         check("geen-web".equals(r.optString("reden")) && r.optJSONArray("stappen").length() == 1, "javascript: wordt niet gevolgd");
         r = LinkVolgen.volg("http://127.0.0.1/");
