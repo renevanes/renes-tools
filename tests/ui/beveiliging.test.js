@@ -25,10 +25,13 @@ const W = +process.env.UI_WACHT || 1;
     ok((await tekst('#bv-stand')).includes('nog niet gescand') && await page.isHidden('#bv-bevindingen') && await page.isHidden('#bv-veranderd'), 'vóór de eerste scan: nog niets');
 
     // Scannen: zichtbaar bezig, daarna de uitkomst
-    await page.evaluate(() => { Android._bv.traag = 300; });
+    // ruim (1,5 s), zodat de tussenstand onder belasting niet al voorbij is; daarna op de uitkomst wachten
+    await page.evaluate(() => { Android._bv.traag = 1500; });
     await page.click('#bv-scan');
+    await page.waitForFunction(() => !$('#bv-bezig').hidden && getComputedStyle($('#bv-bezig')).display !== 'none', null, { timeout: 1200 }).catch(() => {});
     ok(await page.isVisible('#bv-bezig') && (await tekst('#bv-bezig')).includes('Bezig met scannen') && await page.isDisabled('#bv-scan'), 'tijdens het scannen: zichtbaar bezig, knop uit');
-    await wacht(500);
+    await page.waitForFunction(() => !$('#bv-scan').disabled, null, { timeout: 8000 }).catch(() => {}); await wacht(100);
+    await page.evaluate(() => { Android._bv.traag = 300; });
     ok(await page.isHidden('#bv-bezig') && (await tekst('#bv-stand')).includes('2 ernstige bevindingen') && await page.evaluate(() => $('#bv-kaart').classList.contains('hoog')), 'na de scan: twee ernstige bevindingen op de kaart');
     ok((await tekst('#bv-wanneer')).includes('212 apps') && (await tekst('#bv-wanneer')).includes('3 punten om naar te kijken') && (await tekst('#bv-wanneer')).includes('1 ter info'), 'onder de stand: wanneer, hoeveel apps en de rest');
     ok(await page.isVisible('#bv-veranderd') && (await tekst('#bv-erbij')).includes('System Service') && await page.isHidden('#bv-weg'), 'sinds de vorige scan: wat erbij kwam');
