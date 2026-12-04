@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.302",
-  "versionCode": 303,
-  "nativeLevel": 259,
+  "versionName": "1.303",
+  "versionCode": 304,
+  "nativeLevel": 260,
   "web": "index.html",
-  "webSha256": "9d5580a57cff703f99e81625247ed405b7ae1a984e6898be38ef83179c565efa",
+  "webSha256": "60ed898caa848dced57abf6d6b0f9baae3ac2a0eb3639bd95e0f0c5bfe2e4d57",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "3da0ba75980db3cc1db2cd220a0cf59b5abac45dfaed297881a00f119b4403c6",
+  "apkSha256": "44478fda0222ed2d5e390a4b653c58761d59a3c0597ca9a071b2cb281aca5c24",
   "changelog": [
+    {
+      "version": "1.303",
+      "date": "2026-12-04",
+      "changes": [
+        "Podcasts: Volume gelijk houden. Een harde reclame wordt zachter en een stem die wegvalt harder, zodat je niet telkens het volume hoeft aan te passen. Standaard aan (gemiddeld); bij Instellingen van Podcasts kies je licht, gemiddeld, sterk of uit, en onder Alle instellingen stel je elke waarde zelf in. Kost wat meer accu tijdens het luisteren. Per podcast via ⋯ → Overslaan, en snel in ⋯ van de grote speler."
+      ]
+    },
     {
       "version": "1.302",
       "date": "2026-12-03",
@@ -160,14 +167,7 @@
       "changes": [
         "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
       ]
-    },
-    {
-      "version": "1.283",
-      "date": "2026-11-30",
-      "changes": [
-        "Podcasts: tik je op een aflevering, dan gaat de speler open met die aflevering, maar hij speelt nog niet. Daar lees je de details en de hele beschrijving en start je met ▶. Wat er al speelde, speelt door tot je op ▶ tikt. In de lijsten zie je weer gewoon het plaatje en de titel. Liever meteen afspelen? Kies dat bij Instellingen van Podcasts → Tikken op een aflevering."
-      ]
     }
   ],
-  "webSig2": "DG7JtgYmhMzQGHl9IkzBODzmedRlcF6CyfmaaZePTNFQXRXZsQbPPI/5asWOQ672YrqUWcehqt9Rf8tBqX15KBtPHvzPRNOg5PGWWdUfSj06ARAY2Q2PERrXbpsYt2/+T+aZCHmnaToW+hf69asXKI755ScBRm2/lWVU5dLiZ4fdQByUTEwMPd2krA2iVSQvKuYA7N3VneDxVqLbem5B7sOPcH12voQ/aq5k5/nkNX0ZFTWZ2zy6zVsRomFcE2KeCixpuqT0n1IxfPbz73IjWo0i6eoHg3Jv5LdceX7CbqErzYgqa2mGkhUmqLHkxzWhZFLbgvqE9q35ArOQRICMclxmjBqJaC+NpLUoHmehXPryWpCBZdA/tNlzpNEEQUS4XKDLwUiaC+WR8LzYFzh2ryx0t48SSXGCWJ2ygFwHSKy3rZYRyddcTTJU7yn9QsSsa/re95VYP0nRyYFeuSX4WoKcAxgAWPS5a5vmeB0UfaWUMhFy/OYp5xMdyDE8kzS/"
+  "webSig2": "nf2lZTDSMMJSt8Z/kwkvPi29e/++sL58M0NsJlTipPsZwvQQxk5beMc/t3O3DUd/+QCQd/CfuWTIInGL6ezvzTja5m5aeAiq4VusTfiDwC0+kShlfKWeL2tSczKOWbrgoGcJClxkv2qd43dE2mQ3l8YBQuCVdqxm8VVfDBdFRoFVHUzC0ZLnN5RnLlwxwURFs5iOHk+f2NdH4fhZydlOGUuGDUp18AaTQ2oZXxw33zQ9KohfR+MEkx/q/CiWSdNfAEGBQ2sozC1eZV7zuoYVGKSgTwYWFPpZOkudDr+OCDQ1C77+qgA8rucimJc7M7etU0LOxm3XbRYvaa/SAMrTE+C1pByWmHpPWHtybGAyUdhpOZfNLT59/8PcE/qVvdylw8Fkiou/MGV4Bt8u8mdkleH+e5+cBra8udU1UukkjgH/WK8UrAXq855j+AzMlay/4ah+tHzGX+pnEy+rBQrK4iQyDA3hh/o3c45DQ3vjsQCUNvryHfw+Qu9aZtbocSQD"
 }
