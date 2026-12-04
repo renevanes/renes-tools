@@ -612,7 +612,7 @@ const SET_EXCLUDE = [
   ['#st-hh-wanneer, #st-hh-van, #st-hh-tot, #st-hh-pct, #st-hh-terug', "Fijnafstelling van Scherm 's avonds zacht (wanneer, hoe zacht, 's ochtends terug); aan of uit staat in het register (weergave.helderheid), de rest stel je op het scherm in"],
   ['#bva-filter, #bva-zoek, #bvn-dagen', 'Beveiligingscheck: filter van de lijst met apps en de periode van het dataverbruik, geen instellingen'],
   ['#bvs-bewaking, #bvs-vanzelf, #bvr-auto', 'Beveiligingscheck: de bewaking en het bijwerken van de lijst zet Rene zelf aan of uit, nooit de assistent (tekst van buiten mag de bewaking niet kunnen uitzetten)'],
-  ['#pk-reclame, #pk-intro, #pk-outro, #pk-afsec, #pk-afpct, #pk-gelijk', 'Overslaan per podcast; dat kies je op het scherm Overslaan van die podcast (algemeen: podcast.reclame)'],
+  ['#pk-reclame, #pk-intro, #pk-outro, #pk-afsec, #pk-afpct, #pk-gelijk, #pk-dl', 'Hoort bij één podcast; dat kies je op Instellingen van die podcast (algemeen: podcast.reclame, podcast.periode)'],
   ['#he-ov-list, #he-nacht-list, #he-ov-bk, #he-ov-bkdagen, #he-recentn', 'Regels, volgorde en keuzes van het overzicht en de onderdelen op het startscherm (één voor één aan te passen bij Startscherm aanpassen)'],
   ['#er-font, #er-line, #er-margin, #er-align, #er-theme, #er-mode, #er-filters, #er-sort, #er-tabs', 'Navigatie en leesweergave in de boeklezer, geen algemene appinstellingen'],
   ['#s-masterdata input, #s-masterdata select, #s-cmedit input, #s-cmedit select, #s-cmedit textarea, #s-cmlog input, #s-cmwis input, #cm-picker input, #s-cmkaart button, #s-cmkaart input, #s-cmai button', 'Centrale persoonsgegevens en expliciete vrijgave; geen toegang via de assistent (ook wat de assistent mag weten kies je zelf, in de kluis)'],
