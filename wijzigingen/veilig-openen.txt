@@ -1,3 +1,0 @@
-Nieuw: Veilig openen. Plak een link of een hele sms of mail (of deel hem vanuit een andere app met Link nakijken) en Tools kijkt op je telefoon na of hij is wat hij lijkt: een nagemaakte naam van je bank, letters uit een ander alfabet, verkorte links en andere trucs.
-Veilig openen: met Eindbestemming opzoeken zie je stap voor stap waar een link echt heen gaat, en Veilig openen toont de website in een afgeschermd venster zonder toegang tot Tools, je camera of locatie, zonder downloads en zonder typen in wachtwoordvelden; bij sluiten is alles weg.
-Beveiligingscheck: nieuwe rij Een link nakijken, naar Veilig openen.
