@@ -329,7 +329,6 @@ function pdOpen(p){
   $('#pd-author').textContent = p.author || '';
   $('#pd-meta').textContent = '';
   $('#pd-stale').style.display = 'none';
-  $('#pd-over').hidden = true;
   pdSubBtn(rdJson(Android.podSubs(), []).some(s => s.feed === p.feed));
   pdResumeShow();
   pdTitleBar();
@@ -375,7 +374,6 @@ window.onPodFeed = function(r){
   $('#pd-stale').style.display = r.stale ? 'block' : 'none';
   if (r.stale) $('#pd-stale').textContent = t('Bijwerken lukte niet ({fout}); je ziet de laatst bekende afleveringen.', { fout: t(r.stale) });
   pdMeta();
-  $('#pd-over').hidden = !(r.pod && r.pod.desc);
   pdSubBtn(!!r.subscribed);
   if (r.subscribed && r.pod) Android.podSeen(r.pod.id);
   pcDlRefresh(); pdRender();

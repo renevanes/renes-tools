@@ -718,8 +718,6 @@ body.solo .toolslot .hdr .back{display:none}
 .pdchip.cta{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
 .pdchip[aria-pressed=true],.pdchip[aria-checked=true]{background:var(--tonal);color:var(--on-tonal);border-color:var(--primary)}
 .pdchip[hidden],.pdresume[hidden]{display:none}
-.pdchip.pdinfo{margin-left:auto;padding:0;width:44px;justify-content:center;border-color:var(--line)}
-.pdchip.pdinfo .ui-icon{width:20px;height:20px}
 #pd-hide[aria-pressed=false] .ui-icon{display:none}
 .pdresume{background:var(--tonal);color:var(--on-tonal);margin-bottom:10px}
 .pdresume .pcepb small,.pdresume .pcmore{color:var(--on-tonal)}

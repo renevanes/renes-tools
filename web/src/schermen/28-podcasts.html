@@ -469,6 +469,7 @@
     </div>
     <div class="card" id="pk-meer-k">
       <h2>Deze podcast</h2>
+      <button class="big ghost" id="pk-over" data-icon="info" onclick="pdAbout()" hidden>Over deze podcast</button>
       <button class="big ghost" id="pk-pin" data-icon="pin" onclick="pdPin()">Op startscherm zetten</button>
       <button class="big ghost" id="pk-delen" data-icon="share" onclick="pkDelen()" hidden>Delen</button>
       <button class="big ghost" id="pk-volg" onclick="pdSubToggle()" hidden>Niet meer volgen…</button>
@@ -499,7 +500,6 @@
     <div class="pdacts">
       <button class="pdchip" id="pd-sub" aria-pressed="false" onclick="pdSubToggle()"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span><span>Volgen</span></button>
       <button class="pdchip" id="pd-dl" role="switch" aria-checked="false" aria-label="Nieuwe afleveringen vanzelf downloaden" onclick="pdDlToggle()" hidden><span class="ui-icon" data-icon="download" aria-hidden="true"></span><span class="lang">Vanzelf downloaden</span><span class="kort">Downloaden</span></button>
-      <button class="pdchip pdinfo" id="pd-over" onclick="pdAbout()" aria-label="Over deze podcast" title="Over deze podcast" hidden><span class="ui-icon" data-icon="info" aria-hidden="true"></span></button>
     </div>
     <p class="note bad" id="pd-stale" style="display:none"></p>
     <div class="card pclist pdresume" id="pd-resume" hidden></div>

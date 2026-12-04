@@ -65,6 +65,7 @@ function pkRender(){
     $('#pk-dl-n').textContent = pr.wifiOnly ? t('{wat}, alleen via wifi', { wat }) : wat;
   }
   $('#pk-delen').hidden = !(pdPod && pdPod.link);
+  $('#pk-over').hidden = !(pdFeed && pdFeed.pod && pdFeed.pod.desc);
   $('#pk-volg').hidden = !volgt;
   ['#pk-reclame-k', '#pk-intro-k', '#pk-af-k', '#pk-help'].forEach(s => { $(s).hidden = !kan; });
   if (!kan) { $('#pk-gelijk-k').hidden = true; return; }

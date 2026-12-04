@@ -35,19 +35,19 @@ const { chromium } = require('playwright');
     const small = await pg.evaluate(() => [...document.querySelectorAll('#s-podcast .pdchip, #s-podcast .pcmore, #pd-ververs, #pd-set')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()).filter(r => r.height < 44 || r.width < 44).length);
     ok(small === 0, 'knoppen minstens 44 px');
 
-    // ---- De kop: alleen bijwerken en de schuifjes; Over deze podcast als knop bij Volgen ----
+    // ---- De kop: alleen bijwerken en de schuifjes ----
     ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcast > .hdr .icon-btn:not(.nav-home)')].map(e => e.id).join(',')) === 'pd-thema,pd-ververs,pd-set', 'kop: licht en donker, bijwerken en instellingen, geen ⋯');
-    ok(await pg.isVisible('#pd-over'), 'Over deze podcast staat bij de knoppen');
-    await pg.click('#pd-over'); await pg.waitForTimeout(150);
-    ok(/Elke dag het belangrijkste nieuws/.test(await pg.textContent('#modal')), 'over deze podcast: de beschrijving');
-    ok((await pg.textContent('#modal-ok')) === 'Sluiten' && !(await pg.isVisible('#modal-cancel')), 'alleen lezen: één knop Sluiten');
-    await pg.click('#modal-ok'); await pg.waitForTimeout(100);
     await pg.click('#pd-ververs'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => Android._pc.calls.some(c => c[0] === 'open' && c[2] === true)), 'bijwerken haalt de feed opnieuw op');
     // ---- Instellingen van deze podcast: alles op één scherm ----
     await pg.click('#pd-set'); await pg.waitForTimeout(250);
     ok(await pg.evaluate(() => current === 'podskip') && (await pg.textContent('#s-podskip h1')) === 'Instellingen van deze podcast', 'schuifjes: Instellingen van deze podcast');
     ok(await pg.isHidden('#pk-dl-k') && await pg.isHidden('#pk-volg') && await pg.isVisible('#pk-pin'), 'niet gevolgd: geen downloaden of ontvolgen, wel op startscherm');
+    ok(await pg.isVisible('#pk-over'), 'Over deze podcast staat bij Deze podcast');
+    await pg.click('#pk-over'); await pg.waitForTimeout(150);
+    ok(/Elke dag het belangrijkste nieuws/.test(await pg.textContent('#modal')), 'over deze podcast: de beschrijving');
+    ok((await pg.textContent('#modal-ok')) === 'Sluiten' && !(await pg.isVisible('#modal-cancel')), 'alleen lezen: één knop Sluiten');
+    await pg.click('#modal-ok'); await pg.waitForTimeout(100);
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     await pg.click('#pd-sub'); await pg.waitForTimeout(150);
     ok((await pg.getAttribute('#pd-sub', 'aria-pressed')) === 'true' && (await pg.textContent('#pd-sub')).trim() === 'Volgen' && await pg.isVisible('#pd-dl'), 'volgen: Volgen ingedrukt en Vanzelf downloaden');
