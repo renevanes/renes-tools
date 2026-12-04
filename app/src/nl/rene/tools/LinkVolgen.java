@@ -50,7 +50,7 @@ final class LinkVolgen {
     }
 
     private static final Pattern META = Pattern.compile("(?i)<meta\\b[^>]{0,600}>");
-    private static final Pattern REFRESH = Pattern.compile("(?i)http-equiv\\s*=\\s*[\"']?\\s*refresh");
+    private static final Pattern REFRESH = Pattern.compile("(?i)http-equiv\\s*=\\s*(?:[\"']\\s*)?refresh");
     private static final Pattern INHOUD = Pattern.compile("(?i)\\bcontent\\s*=\\s*(\"[^\"]{0,2000}\"|'[^']{0,2000}'|[^\\s>]{1,2000})");
     private static final Pattern REFRESH_URL = Pattern.compile("(?i)url\\s*=\\s*['\"]?([^'\"\\s>]{1,2000})");
     private static final Pattern SCRIPT = Pattern.compile("(?i)(?:window\\.|document\\.|top\\.|self\\.)?location(?:\\.href)?\\s*=\\s*[\"']([^\"'\\s]{1,2000})[\"']"

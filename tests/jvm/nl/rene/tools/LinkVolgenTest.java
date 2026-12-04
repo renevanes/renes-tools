@@ -18,6 +18,16 @@ public class LinkVolgenTest {
         check("https://b.example/x?a=1&b=2".equals(s.volgende) && "pagina".equals(s.soort), "meta refresh: " + s.volgende);
         s = pagina("<META CONTENT='5;URL=/verder' HTTP-EQUIV='Refresh'>", false);
         check("/verder".equals(s.volgende), "meta refresh andersom en relatief: " + s.volgende);
+        s = pagina("<meta http-equiv = \" refresh\" content=\"0;url=/a\"><meta http-equiv=refresh content=0;url=/b>", false);
+        check("/a".equals(s.volgende), "meta refresh met spaties: " + s.volgende);
+        s = pagina("<meta http-equiv=refresh content=0;url=/b>", false);
+        check("/b".equals(s.volgende), "meta refresh zonder aanhalingstekens: " + s.volgende);
+        StringBuilder lang = new StringBuilder();
+        for (int i = 0; i < 20000; i++) lang.append("<meta http-equiv=").append(new String(new char[580]).replace('\0', '\t')).append('>');
+        long t0 = System.nanoTime();
+        s = pagina(lang.toString(), false);
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        check(s.volgende == null && ms < 3000, "veel witruimte in meta blijft snel: " + ms + " ms");
         s = pagina("<meta name=\"description\" content=\"url=https://niet.example/\">", false);
         check(s.volgende == null, "een gewone meta is geen doorverwijzing");
         s = pagina("<script>window.location.href = \"https:\\/\\/c.example\\/d\";</script>", true);
