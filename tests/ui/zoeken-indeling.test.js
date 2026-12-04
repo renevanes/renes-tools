@@ -43,7 +43,8 @@ const path = require('path');
     // "Alle N": tikvlak van 44 px, naam met de groep, en de kop wordt er niet hoger van
     const m = await pg.evaluate(() => {
       const more = $('#gs-res .more'), r = more.getBoundingClientRect();
-      const hs = [...document.querySelectorAll('#gs-res .gsg:not(.aigs) h2')].map(h => ({ more: !!h.querySelector('.more'), h: Math.round(h.getBoundingClientRect().height) }));
+      // een lange naam (Uitgeschreven gesprekken op 360 px) mag over twee regels; die telt hier niet mee
+      const hs = [...document.querySelectorAll('#gs-res .gsg:not(.aigs) h2')].filter(h => h.querySelector('.gsn').getClientRects().length === 1 && h.querySelector('.gsn').getBoundingClientRect().height < 30).map(h => ({ more: !!h.querySelector('.more'), h: Math.round(h.getBoundingClientRect().height) }));
       return { w: r.width, h: r.height, label: more.getAttribute('aria-label'), hs };
     });
     ok(m.w >= 44 && m.h >= 44, scheme + ': Alle N is minstens 44×44 (' + Math.round(m.w) + '×' + Math.round(m.h) + ')');
