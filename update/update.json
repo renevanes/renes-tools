@@ -1,15 +1,26 @@
 {
   "app": "Tools",
-  "versionName": "1.308",
-  "versionCode": 309,
+  "versionName": "1.309",
+  "versionCode": 310,
   "nativeLevel": 263,
   "web": "index.html",
-  "webSha256": "da630daa781981f80a10c54c2cc2d627b348e59de03dfdb9330af52bb325db95",
+  "webSha256": "bcf9a15bea45d6ddb250cfa2a9507897f9c7a72a3eb288efe8ef0027132bc46b",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "d9ed3f5652da612ecbaa89e63a1057a242bd53d178618f5278c8323d28874669",
+  "apkSha256": "b5c4182cd9a7ae2d06167386659545672bceee429382c6751ff63f59709d54a4",
   "changelog": [
+    {
+      "version": "1.309",
+      "date": "2026-12-04",
+      "changes": [
+        "Podcasts: in de kop staat naast licht en donker nog maar één knop Instellingen; het menu ⋯ is weg. Uit Spotify overnemen, importeren en exporteren staan nu bij Instellingen van Podcasts → Abonnementen",
+        "Een podcast: de schuifjes openen Instellingen van deze podcast, met alles op één scherm: vanzelf downloaden, reclame, begin en einde, volume, als beluisterd markeren, over deze podcast, op startscherm, delen en volgen. Bijwerken zit als ↻ in de kop",
+        "Speler: het menu ⋯ is ingedeeld in \"Deze aflevering\" en \"Speler\" (bij de radio \"Deze zender\"), met onderaan Instellingen van Podcasts",
+        "Nieuws: boven de lijst staat hoeveel er ongelezen is, met Alles als gelezen markeren; bronnen importeren en exporteren staan bij Instellingen van Nieuws",
+        "Pakketten en Toiletten: ook daar alleen nog de knop Instellingen in de kop; bij Toiletten staat Plek toevoegen onder de lijst"
+      ]
+    },
     {
       "version": "1.308",
       "date": "2026-12-04",
@@ -162,14 +173,7 @@
         "Beveiligingscheck: dataverbruik per app (welke app verstuurt veel) en een lijst om zelf na te kijken: doorschakelen van oproepen, je accounts en Play Protect",
         "Alles van de Beveiligingscheck gebeurt op je telefoon; alleen de openbare lijst met bekende stalkerware wordt wekelijks via wifi opgehaald"
       ]
-    },
-    {
-      "version": "1.289",
-      "date": "2026-11-30",
-      "changes": [
-        "Podcasts en radio: in het menu ⋯ van de speler kun je Doorspelen als er gebeld wordt aanzetten; de telefoon gaat over terwijl het geluid doorspeelt, neem je op dan pauzeert hij (tot je stopt of pauzeert)"
-      ]
     }
   ],
-  "webSig2": "eJQTTZ1X1Jo5ze+ou1WoMheJfmN8c4RkzWShb+Z8W1wBErfzBO1Fmk9J+a81SCGlXb4g4audEG+Yu807eaO66Ce1THRrf+gJenhKWzC2ZM1TJ516PF1oU+g6MOHeZrxA+9d4rFtE83/CKQinUMs7GBEtd7+saTSTt/5JMcryNBUI+pYzNqvKyvs0vE6D2f+/v1ADGnDI5uC8oa05Kj32TC/tmUBnrKEgGUKhCR4BNFgdmrIdJOd6DdgzjOB4w84wRmcQ0axxAuPHVfzgHw2VnLzt3nGiZjkYLv0pSRZoJtbcTzdWGQcAD4aU9VcsPy/WtZYe+OTdrfAZ0fY59vOiaywpQSbsKy9YQE0i5KbKOtlfC2gV7F+Aandf/GBqwwd1P1/zUMuLlIWa0ZwyCzO6rqsKVNjyxANV6HY+WrTx5UE3E2SZcOCuvUPxsRAHrA2PWd72u/GUuY4zbq4x6Su22od5/W7R1DxmWOeILj5h9rGHT8m/4heHiOQSUiauIJyH"
+  "webSig2": "nFkzjwIGslDVseV6vUcDvsfb/tBXHTzH5W5tpJelQADKy5mGVVpCKDK36YcRHOLDP5dlcrA8HX6gmDbo8D8kBRjR/ncOVjY7pAcNU98/V4F+MJ8gu89PbX454TaWD6y2itXq1CHfGXwk+XhWkItJV/qiDur11O1rfhxPOCbr6DAa6lEONfe28Sqifo8EdEJ4q2ZpTEg0GbOCnLUJK8npXVSd67A9z4UFjaK6uc3C4O8ESYHT8XqfQ/bj6syHaKjFnUoJxoprkK2z4ZLNVLx/PjwGH8XkXYrvPAZkKOcGbBfaV4xDhrKnlzwViMzfXNrKjQetbxddPJzFRqpHv7zqUufQDlHokU6lkog/D+BZEqs1hpgCHjAGDy9HeU5Re0caIaOYubjj5q+f46VTRPDjhHtqgMeP7MZZwlLo5e6t0PzOfGhj+n69V0ClQn2lLLtzJzyQ8KQFsC+J2Tf1a6Q1B6nna5nyD7eqQ1i+pkmf5heaxpivyDTexrdnm9fcipwW"
 }

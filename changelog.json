@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.309",
+    "date": "2026-12-04",
+    "changes": [
+      "Podcasts: in de kop staat naast licht en donker nog maar één knop Instellingen; het menu ⋯ is weg. Uit Spotify overnemen, importeren en exporteren staan nu bij Instellingen van Podcasts → Abonnementen",
+      "Een podcast: de schuifjes openen Instellingen van deze podcast, met alles op één scherm: vanzelf downloaden, reclame, begin en einde, volume, als beluisterd markeren, over deze podcast, op startscherm, delen en volgen. Bijwerken zit als ↻ in de kop",
+      "Speler: het menu ⋯ is ingedeeld in \"Deze aflevering\" en \"Speler\" (bij de radio \"Deze zender\"), met onderaan Instellingen van Podcasts",
+      "Nieuws: boven de lijst staat hoeveel er ongelezen is, met Alles als gelezen markeren; bronnen importeren en exporteren staan bij Instellingen van Nieuws",
+      "Pakketten en Toiletten: ook daar alleen nog de knop Instellingen in de kop; bij Toiletten staat Plek toevoegen onder de lijst"
+    ]
+  },
+  {
     "version": "1.308",
     "date": "2026-12-04",
     "changes": [
