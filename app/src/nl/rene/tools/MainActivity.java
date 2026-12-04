@@ -467,6 +467,7 @@ public class MainActivity extends Activity {
         if (soloIcoon != null) { soloIcoon = null; coverKleur(Thema.bg(this)); } // daarna weer een gewone afdeklaag
         if (web == null) return;
         coverOff(!isSolo() && Lock.locked(this));
+        leegKijkStraks(); // na het opstarten: staat er echt iets op het scherm?
     }
 
     /**
@@ -655,6 +656,7 @@ public class MainActivity extends Activity {
         // eerste keer: showUi() toont hem zodra de pagina klaar is (met slotscherm; een losse app met zijn tool, tot dan zijn pictogram)
         if (!uiReady && (isSolo() || Lock.active(this))) return;
         coverOff(lock, slot); // eerst het slotscherm tekenen, dan pas de afdekking weg (geen flits van de inhoud)
+        leegKijkStraks(); // terug in beeld: staat er echt iets op het scherm?
     }
 
     @Override
@@ -875,6 +877,7 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
         if (focus && naStop && web != null) { naStop = false; beeldKijk(); }
+        if (focus && uiReady) leegKijkStraks();
     }
 
     /**
@@ -928,6 +931,103 @@ public class MainActivity extends Activity {
         if (!uiReady || masterCover || cover == null || cover.getVisibility() != View.VISIBLE) return;
         App.log(this, "WEERGAVE", "afdeklaag bleef liggen na terugkomen: weggehaald" + (isSolo() ? " (losse app)" : ""));
         coverOff(!isSolo() && Lock.locked(this));
+    }
+
+    // ---------- leeg scherm (wens van Rene, 04-12-2026: de losse app Podcasts bleef na opnieuw openen soms helemaal zwart) ----------
+    // beeldKijk ziet alleen of de pagina een beeld klaarzette; dat kwam wel, maar het scherm bleef zwart. Daarom kijkt de
+    // app nu wat er echt op het scherm staat (BeeldControle, Android 8+). Is dat overal één kleur terwijl de pagina wel
+    // tekst toont, dan eerst opnieuw tekenen, en helpt dat niet, het venster opnieuw opbouwen (hooguit eens per
+    // LEEG_HERBOUW_PAUZE_MS). Wat er gebeurde komt in het logboek (soort WEERGAVE, vaste woorden).
+
+    private int leegSeq;
+    /** Zo lang na terugkomen of opstarten kijken: na de afdeklaag (uiterlijk 1,5 s) en na beeldKijk (2,5 + 0,7 s). */
+    static final long LEEG_WACHT_MS = 3500;
+    /** Na opnieuw tekenen zo lang wachten voor de tweede blik. */
+    static final long LEEG_OPNIEUW_MS = 1500;
+    /** Niet vaker het venster opnieuw opbouwen dan zo (geen lus als het telkens leeg blijft), per losse app en de app zelf. */
+    static final long LEEG_HERBOUW_PAUZE_MS = 10 * 60_000L;
+    private static final java.util.HashMap<String, Long> LEEG_HERBOUWD = new java.util.HashMap<>();
+    /** Toont de pagina zichtbare tekst (het open scherm of de grote speler), en geen video of camerabeeld? */
+    static final String LEEG_TEKST_JS = "(function(){try{var p=document.getElementById('player');"
+            + "var el=(p&&p.classList.contains('on'))?p:document.querySelector('.screen.on');if(!el)return false;"
+            + "var v=document.querySelectorAll('video');for(var i=0;i<v.length;i++)if(v[i].offsetParent!==null)return false;"
+            + "return (el.innerText||'').trim().length>20;}catch(e){return false}})()";
+
+    void leegKijkStraks() {
+        if (Build.VERSION.SDK_INT < 26 || web == null) return;
+        final int seq = ++leegSeq;
+        h.postDelayed(() -> leegKijk(seq, 0, false), LEEG_WACHT_MS);
+    }
+
+    private boolean leegMagKijken() {
+        if (web == null || isFinishing() || !uiReady || masterCover || !hasWindowFocus()) return false;
+        if ((getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) return false; // Bankzaken e.d.: niet aankomen
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
+    /** Loopt er werk dat met het venster verdwijnt (Wat Rene start, maakt het af)? Dan niet opnieuw opbouwen. */
+    private boolean leegWerkLoopt() {
+        return Doorwerken.bezig() > 0 || masterSession.isOpen() || Kluis.isOpen();
+    }
+
+    /** stap 0 = eerste blik, 1 = na opnieuw tekenen; laag = de afdeklaag is al eens weggehaald. */
+    private void leegKijk(final int seq, final int stap, final boolean laag) {
+        if (seq != leegSeq || !leegMagKijken()) return;
+        final WebView w = web;
+        BeeldControle.kijk(this, w, h, (soort, kleur) -> {
+            if (seq != leegSeq || web != w || !leegMagKijken()) return;
+            boolean leeg = soort != BeeldControle.INHOUD;
+            String los = (isSolo() ? " (losse app)" : "") + ", "
+                    + (soort == BeeldControle.GEEN_BEELD ? "geen beeld" : "effen " + BeeldControle.kleurSoort(kleur, Thema.bg(this)));
+            if (!leeg) {
+                los = isSolo() ? " (losse app)" : "";
+                if (stap > 0 || laag) App.log(this, "WEERGAVE", "leeg scherm opgelost" + los);
+                return;
+            }
+            if (!laag && cover != null && cover.getVisibility() == View.VISIBLE) {
+                App.log(this, "WEERGAVE", "leeg scherm: afdeklaag bleef liggen, weggehaald" + los);
+                coverOff(!isSolo() && Lock.locked(this));
+                h.postDelayed(() -> leegKijk(seq, stap, true), LEEG_OPNIEUW_MS);
+                return;
+            }
+            final String wat = los;
+            w.evaluateJavascript(LEEG_TEKST_JS, v -> {
+                if (seq != leegSeq || web != w || !leegMagKijken()) return;
+                String los2 = wat;
+                if (!"true".equals(v)) return; // de pagina toont zelf (bijna) niets of een video: leeg kan dan kloppen
+                if (stap == 0) {
+                    App.log(this, "WEERGAVE", "leeg scherm terwijl de pagina inhoud heeft: opnieuw tekenen" + los2);
+                    w.setVisibility(View.INVISIBLE);
+                    h.post(() -> {
+                        if (web != w) return;
+                        w.setVisibility(View.VISIBLE); // altijd weer zichtbaar, ook als er intussen iets veranderde
+                        if (!leegMagKijken()) return;
+                        w.requestLayout();
+                        w.invalidate();
+                        getWindow().getDecorView().invalidate();
+                        js("onWeergaveTerug", "");
+                    });
+                    h.postDelayed(() -> leegKijk(seq, 1, laag), LEEG_OPNIEUW_MS);
+                    return;
+                }
+                long nu = android.os.SystemClock.elapsedRealtime();
+                String sleutel = isSolo() ? solo : "";
+                Long vorige;
+                synchronized (LEEG_HERBOUWD) { vorige = LEEG_HERBOUWD.get(sleutel); }
+                if (leegWerkLoopt()) {
+                    App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen, niet opnieuw opgebouwd: werk loopt" + los2);
+                    return;
+                }
+                if (vorige != null && nu - vorige < LEEG_HERBOUW_PAUZE_MS) {
+                    App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen (net al opnieuw opgebouwd)" + los2);
+                    return;
+                }
+                synchronized (LEEG_HERBOUWD) { LEEG_HERBOUWD.put(sleutel, nu); }
+                App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen: venster opnieuw opgebouwd" + los2);
+                recreate();
+            });
+        });
     }
 
     /** Weinig geheugen: een warme, ongebruikte voorleesmotor sluiten (±60 MB). */

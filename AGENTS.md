@@ -122,6 +122,17 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   `beeldKijk`) kijkt de app of er binnen `BEELD_WACHT_MS` een beeld komt; zo niet en reageert de pagina wel (dus niet
   gewoon druk), dan tekent hij opnieuw (de WebView even onzichtbaar, `onWeergaveTerug` in de interface) en zet hij in het
   logboek wat er gebeurde. Een afdeklaag die dan nog ligt, gaat via `coverOff` weg (met het slotscherm als dat moet).
+  **Leeg scherm** (wens van Rene, 04-12-2026: de losse app Podcasts bleef na opnieuw openen soms helemaal zwart, zonder
+  regel in het logboek; `leegKijk`, `BeeldControle`, Android 8+): `LEEG_WACHT_MS` na opstarten, terugkomen en de focus
+  terugkrijgen kijkt de app wat er echt op het scherm staat (PixelCopy van het deel met de WebView, verkleind, alleen in
+  het geheugen). Is dat overal één kleur (`BeeldControle.egaal`) terwijl de pagina wel tekst toont (`LEEG_TEKST_JS`: het
+  open scherm of de grote speler, geen zichtbare video), dan: een afdeklaag die nog ligt weg, anders opnieuw tekenen, en
+  helpt dat niet, het venster opnieuw opbouwen (`recreate`, hooguit eens per `LEEG_HERBOUW_PAUZE_MS` per losse app en voor
+  de app zelf; niet zolang er werk loopt: `leegWerkLoopt`). Niet met FLAG_SECURE (Bankzaken e.d.), zonder focus of met het
+  scherm uit. Elke stap staat in het logboek (soort WEERGAVE, vaste woorden), met wat er te zien was: geen beeld, of effen
+  zwart/wit/achtergrondkleur (`BeeldControle.kleurSoort`). PixelCopy ziet wat de app aan zijn venster gaf: blijft het
+  scherm zwart zonder zo'n regel, dan zit het waarschijnlijk buiten de app (het systeem toonde het venster niet).
+  Tests: `BeeldControleTest`, `tests/ui/leeg-scherm.test.js`.
   **Diagnose** (`Diagnose.java`, scherm Foutrapport en statistieken → Diagnose; `DiagnoseTest`, `tests/ui/diagnose.test.js`) is
   de centrale plek voor wat wél inhoud bevat en nodig is om een probleem na te zoeken (bijv. de gelezen tekst van een
   rekening): een tool roept `Diagnose.leg(ctx, "tool", "Wat", tekst)` aan (interface: `Android.diagnoseLeg`). Alleen in
