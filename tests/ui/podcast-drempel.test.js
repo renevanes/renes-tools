@@ -8,7 +8,7 @@ const path=require('path');
   const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
   await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
   // Instellingen van Podcasts: standaard 1 minuut en 98%
-  await p.evaluate(()=>show('podset'));await p.waitForSelector('#ps-af:not([hidden])');
+  await p.evaluate(()=>show('podsetspelen'));await p.waitForSelector('#ps-af:not([hidden])');
   assert.equal(await p.inputValue('#ps-afsec'),'60');assert.equal(await p.inputValue('#ps-afpct'),'98');
   assert.match(await p.textContent('#ps-afsec option:checked'),/1 minuut/);assert.match(await p.textContent('#ps-afpct option:checked'),/98/);
   await p.selectOption('#ps-afsec','30');await p.selectOption('#ps-afpct','100');

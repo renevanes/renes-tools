@@ -78,11 +78,29 @@
   </main>
 </section>
 
-<!-- Instellingen van Podcasts: afspelen (wat er na een aflevering komt) en downloaden -->
+<!-- Instellingen van Podcasts: een overzicht; elk onderwerp heeft een eigen scherm (PS_SCHERMEN), de stand staat kort op de rij (psHubRender) -->
 <section class="screen" id="s-podset">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Instellingen van Podcasts</h1>
+  </div>
+  <main>
+    <div class="card stlist" id="ps-hub">
+      <button class="strow" id="ps-r-spelen" onclick="show('podsetspelen')"><span class="stic"><span class="ui-icon" data-icon="play" aria-hidden="true"></span></span><span class="sttxt"><b>Afspelen</b><small id="ps-sum-spelen"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="ps-r-reclame" onclick="show('podsetreclame')" hidden><span class="stic"><span class="ui-icon" data-icon="scissors" aria-hidden="true"></span></span><span class="sttxt"><b>Reclame overslaan</b><small id="ps-sum-reclame"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="ps-r-volume" onclick="show('podsetvolume')"><span class="stic"><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span></span><span class="sttxt"><b>Volume</b><small id="ps-sum-volume"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="ps-r-gemist" onclick="show('podsetgemist')" hidden><span class="stic"><span class="ui-icon" data-icon="moon" aria-hidden="true"></span></span><span class="sttxt"><b>Misschien gemist</b><small id="ps-sum-gemist"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="ps-r-dl" onclick="show('podsetdl')"><span class="stic"><span class="ui-icon" data-icon="download" aria-hidden="true"></span></span><span class="sttxt"><b>Downloaden</b><small id="ps-sum-dl"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+    </div>
+    <p class="hint" id="ps-hub-hint">Per podcast (⋯ → Overslaan) kies je een eigen instelling voor reclame, begin en einde, het volume en wanneer een aflevering beluisterd is.</p>
+  </main>
+</section>
+
+<!-- Afspelen: tikken op een aflevering, wat er na een aflevering komt en wanneer hij beluisterd is -->
+<section class="screen" id="s-podsetspelen">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Afspelen</h1>
   </div>
   <main>
     <div class="card" id="ps-tik-kaart">
@@ -107,8 +125,111 @@
       <div class="sw"><span>Doorgaan zolang de slaaptimer loopt<small>Met een slaaptimer op tijd gaat hij in elk geval door met de volgende van dezelfde podcast, ook als Hierna leeg is of je hierboven Stoppen koos. "Stoppen na deze aflevering" stopt altijd.</small></span><button class="tg" id="ps-naslaap" role="switch" aria-checked="true" onclick="psSlaap()" aria-label="Doorgaan zolang de slaaptimer loopt"></button></div>
       <p class="hint" id="ps-next" translate="no"></p>
     </div>
+    <div class="card" id="ps-af" hidden>
+      <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>
+      <p class="hint">Stop of pauzeer je vlak voor het einde, of kies je iets anders, dan telt de aflevering toch als beluisterd. Hij speelt gewoon door tot het einde als je niets doet.</p>
+      <label class="f" for="ps-afsec">Als er nog minder dan zoveel over is</label>
+      <select class="sel" id="ps-afsec" onchange="psAfZet()"></select>
+      <label class="f" for="ps-afpct">Of als je zoveel gehoord hebt</label>
+      <select class="sel" id="ps-afpct" onchange="psAfZet()"></select>
+      <p class="hint">Is wat er nog over is alleen reclame of het einde dat overgeslagen wordt, dan telt hij ook als beluisterd. Per podcast (⋯ → Overslaan) kies je een eigen drempel.</p>
+    </div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Hierna is je wachtrij: zet afleveringen erin via ⋯ bij een aflevering (Als volgende afspelen of Toevoegen aan Hierna). Na een aflevering speelt de speler de bovenste uit Hierna en haalt hem eruit.</p>
+      <p>Is Hierna leeg, dan kiest hij volgens de instelling de volgende van dezelfde podcast: eerst de nieuwere afleveringen in de volgorde waarin ze verschenen, dan de oudere; wat je al beluisterde slaat hij over. Bij "nieuwe afleveringen" kiest hij daarna de nieuwste die je nog niet hoorde van alles wat je volgt.</p>
+      <p>Hapert de verbinding (de speler staat 15 seconden stil, of een sprong blijft hangen), dan verbindt hij vanzelf opnieuw op dezelfde plek.</p>
+    </div></details>
+  </main>
+</section>
+
+<!-- Reclame overslaan: voor alle podcasts; per podcast (begin en einde erbij) op s-podskip -->
+<section class="screen" id="s-podsetreclame">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Reclame overslaan</h1>
+  </div>
+  <main>
+    <div class="card" id="ps-ov" hidden>
+      <h2><span class="ui-icon" data-icon="scissors" aria-hidden="true"></span>Voor alle podcasts</h2>
+      <div class="sw"><span>Reclame overslaan<small>Bij podcasts die hoofdstukken meegeven: een hoofdstuk dat reclame, advertentie of sponsor heet, slaat de speler over</small></span><button class="tg" id="ps-reclame" role="switch" aria-checked="false" onclick="psReclame()" aria-label="Reclame overslaan"></button></div>
+      <label class="f" for="ps-woorden">Extra woorden voor reclame</label>
+      <input class="search" id="ps-woorden" type="text" maxlength="300" autocomplete="off" placeholder="bijvoorbeeld: partner, aanbieding" onchange="psWoorden()">
+      <p class="hint">Met een komma ertussen. Een hoofdstuk met zo'n woord in de titel telt ook als reclame.</p>
+      <p class="hint" id="ps-ov-n" hidden></p>
+    </div>
+    <p class="hint">Per podcast (⋯ → Overslaan) kies je of reclame overgeslagen wordt, en hoeveel van het begin en het einde.</p>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Veel podcasts geven per aflevering hoofdstukken mee (Podcasting 2.0). Heet een hoofdstuk reclame, advertentie of sponsor (of een van je extra woorden hierboven), dan springt de speler eroverheen. Hij leest alleen de titels van de hoofdstukken; aan het geluid zelf hoort hij niets.</p>
+      <p>Na het overslaan zie je even een melding met Terug: dan speelt dat stuk deze keer wel. Spoel je zelf terug in een overgeslagen stuk, dan speelt het ook gewoon.</p>
+      <p>De hoofdstukken haalt de app op bij de server van de podcast (alleen via https) en bewaart ze op de telefoon. Download je een aflevering, dan haalt hij de hoofdstukken meteen mee, zodat het meestal ook offline werkt.</p>
+    </div></details>
+  </main>
+</section>
+
+<!-- Volume: gelijk houden, zacht beginnen en de volumeknoppen -->
+<section class="screen" id="s-podsetvolume">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Volume</h1>
+  </div>
+  <main>
+    <div class="card" id="ps-gelijk" hidden>
+      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
+      <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe: een harde reclame wordt zachter, een stem die wegvalt harder. Werkt op deze telefoon (oordopjes, luidspreker, Bluetooth), niet op een Chromecast.</p>
+      <label class="f" for="ps-gelijk-st">Sterkte</label>
+      <select class="sel" id="ps-gelijk-st" onchange="psGelijkSterkte()">
+        <option value="uit">Uit</option>
+        <option value="licht">Licht</option>
+        <option value="gemiddeld">Gemiddeld</option>
+        <option value="sterk">Sterk</option>
+        <option value="eigen">Eigen instellingen</option>
+      </select>
+      <p class="hint" id="ps-gelijk-u" role="status"></p>
+      <button class="big ghost" id="ps-gelijk-meer" onclick="show('podgelijk')">Alle instellingen</button>
+    </div>
+    <div class="card" id="ps-zk" hidden>
+      <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Zacht beginnen</h2>
+      <p class="hint">Begin je met luisteren, dan zet de speler het volume eerst zacht: zacht, maar nog net hoorbaar. Daarna zet je het zelf harder of zachter; zolang je luistert blijft het zoals jij het zet.</p>
+      <label class="f" for="ps-zacht">Wanneer</label>
+      <select class="sel" id="ps-zacht" onchange="psZacht()">
+        <option value="avond">In de avond en nacht</option>
+        <option value="altijd">Altijd</option>
+        <option value="uit">Uit</option>
+      </select>
+      <div id="ps-zacht-meer">
+        <div class="row" id="ps-zacht-tijd" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap">
+          <label class="aetime">Van <input type="time" id="ps-zacht-van" onchange="psZacht()"></label>
+          <label class="aetime">tot <input type="time" id="ps-zacht-tot" onchange="psZacht()"></label>
+        </div>
+        <label class="f" for="ps-zacht-pct">Hoe zacht</label>
+        <input type="range" id="ps-zacht-pct" min="1" max="40" step="1" oninput="psZachtTxt()" onchange="psZacht()" style="width:100%">
+        <p class="hint" id="ps-zacht-pt" role="status"></p>
+        <button class="big ghost" id="ps-zacht-nu" onclick="psZachtNu()">Het volume van nu gebruiken</button>
+        <div class="sw"><span>Alleen op de luidspreker van de telefoon<small>Niet met een koptelefoon of via Bluetooth, zoals in de auto</small></span><button class="tg" id="ps-zacht-ls" role="switch" aria-checked="false" onclick="psZachtLs()" aria-label="Zacht beginnen alleen op de luidspreker van de telefoon"></button></div>
+      </div>
+      <p class="hint" id="ps-zacht-u" role="status"></p>
+    </div>
+    <div class="card" id="ps-fvk">
+      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
+      <div class="sw"><span>Fijner volume<small>Kleinere stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="ps-fv" role="switch" aria-checked="false" onclick="fvZet('ps', 'aan')" aria-label="Fijner volume"></button></div>
+      <label class="f" for="ps-fvstap">Hoe fijn</label>
+      <select class="sel" id="ps-fvstap" onchange="fvZet('ps', 'fijn', this.value)"></select>
+      <p class="hint" id="ps-fvu" role="status"></p>
+    </div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Fijner volume: zolang Tools speelt, wordt elke stap van de volumeknoppen in 2 tot 4 kleinere stappen verdeeld. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Tijdens het spelen toont het volumevenster van Android dan een eigen schuif van Tools, en werkt de knop in de mediabediening om te kiezen waar het geluid speelt misschien niet: kies dat dan via de instellingen van de telefoon of zet Fijner volume even uit. Niet bij de radio als wekker en niet in de auto.</p>
+    </div></details>
+  </main>
+</section>
+
+<!-- Misschien gemist: afleveringen die afliepen met de slaaptimer of 's nachts lang doorspelen, met de lijst -->
+<section class="screen" id="s-podsetgemist">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Misschien gemist</h1>
+  </div>
+  <main>
     <div class="card" id="ps-slp">
-      <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Misschien gemist</h2>
       <label class="f" for="ps-slp-wijze">Afleveringen die je misschien niet gehoord hebt</label>
       <select class="sel" id="ps-slp-wijze" onchange="psSlp()">
         <option value="vragen">Vragen of ik ze echt gehoord heb</option>
@@ -142,71 +263,24 @@
       <details class="help in"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Speelt de speler 's nachts lang achter elkaar (standaard 2 uur of langer, geteld vanaf het begin van de nacht), dan val je misschien in slaap terwijl de ene aflevering na de andere afspeelt. Een teken dat je wakker bent (de speler bedienen, de volumeknoppen met Fijner volume, de telefoon ontgrendelen of Tools openen) telt dan maar een half uur: wat later afloopt, komt hier te staan, vanaf waar je laatst iets deed. In de auto telt het altijd als gehoord.</p><p>Met een slaaptimer val je vaak in slaap. Loopt een aflevering af terwijl de timer loopt, dan onthoudt de app dat, met de plek waar je zeker nog wakker was: het begin van die aflevering, of later het moment dat je de timer zette of verlengde, doorspoelde of op Afspelen drukte.</p><p>Zo'n aflevering telt eerst gewoon als beluisterd, zodat de speler de volgende kiest. Daarna vraagt Podcasts op Luisteren wat je echt hoorde, of zet het vanzelf terug. Een download blijft staan tot je zegt dat je hem gehoord hebt. Op een Chromecast wordt niets bijgehouden.</p></div></details>
       <div id="ps-slp-lijst"></div>
     </div>
-    <div class="card" id="ps-ov" hidden>
-      <h2><span class="ui-icon" data-icon="scissors" aria-hidden="true"></span>Overslaan</h2>
-      <div class="sw"><span>Reclame overslaan<small>Bij podcasts die hoofdstukken meegeven: een hoofdstuk dat reclame, advertentie of sponsor heet, slaat de speler over</small></span><button class="tg" id="ps-reclame" role="switch" aria-checked="false" onclick="psReclame()" aria-label="Reclame overslaan"></button></div>
-      <label class="f" for="ps-woorden">Extra woorden voor reclame</label>
-      <input class="search" id="ps-woorden" type="text" maxlength="300" autocomplete="off" placeholder="bijvoorbeeld: partner, aanbieding" onchange="psWoorden()">
-      <p class="hint">Met een komma ertussen. Een hoofdstuk met zo'n woord in de titel telt ook als reclame.</p>
-      <p class="hint">Per podcast (⋯ → Overslaan) kies je of reclame overgeslagen wordt, en hoeveel van het begin en het einde.</p>
-      <p class="hint" id="ps-ov-n" hidden></p>
-    </div>
-    <div class="card" id="ps-gelijk" hidden>
-      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
-      <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe: een harde reclame wordt zachter, een stem die wegvalt harder. Werkt op deze telefoon (oordopjes, luidspreker, Bluetooth), niet op een Chromecast.</p>
-      <label class="f" for="ps-gelijk-st">Sterkte</label>
-      <select class="sel" id="ps-gelijk-st" onchange="psGelijkSterkte()">
-        <option value="uit">Uit</option>
-        <option value="licht">Licht</option>
-        <option value="gemiddeld">Gemiddeld</option>
-        <option value="sterk">Sterk</option>
-        <option value="eigen">Eigen instellingen</option>
-      </select>
-      <p class="hint" id="ps-gelijk-u" role="status"></p>
-      <button class="big ghost" id="ps-gelijk-meer" onclick="show('podgelijk')">Alle instellingen</button>
-    </div>
-    <div class="card" id="ps-af" hidden>
-      <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>
-      <p class="hint">Stop of pauzeer je vlak voor het einde, of kies je iets anders, dan telt de aflevering toch als beluisterd. Hij speelt gewoon door tot het einde als je niets doet.</p>
-      <label class="f" for="ps-afsec">Als er nog minder dan zoveel over is</label>
-      <select class="sel" id="ps-afsec" onchange="psAfZet()"></select>
-      <label class="f" for="ps-afpct">Of als je zoveel gehoord hebt</label>
-      <select class="sel" id="ps-afpct" onchange="psAfZet()"></select>
-      <p class="hint">Is wat er nog over is alleen reclame of het einde dat overgeslagen wordt, dan telt hij ook als beluisterd. Per podcast (⋯ → Overslaan) kies je een eigen drempel.</p>
-    </div>
-    <div class="card" id="ps-zk" hidden>
-      <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Zacht beginnen</h2>
-      <p class="hint">Begin je met luisteren, dan zet de speler het volume eerst zacht: zacht, maar nog net hoorbaar. Daarna zet je het zelf harder of zachter; zolang je luistert blijft het zoals jij het zet.</p>
-      <label class="f" for="ps-zacht">Wanneer</label>
-      <select class="sel" id="ps-zacht" onchange="psZacht()">
-        <option value="avond">In de avond en nacht</option>
-        <option value="altijd">Altijd</option>
-        <option value="uit">Uit</option>
-      </select>
-      <div id="ps-zacht-meer">
-        <div class="row" id="ps-zacht-tijd" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap">
-          <label class="aetime">Van <input type="time" id="ps-zacht-van" onchange="psZacht()"></label>
-          <label class="aetime">tot <input type="time" id="ps-zacht-tot" onchange="psZacht()"></label>
-        </div>
-        <label class="f" for="ps-zacht-pct">Hoe zacht</label>
-        <input type="range" id="ps-zacht-pct" min="1" max="40" step="1" oninput="psZachtTxt()" onchange="psZacht()" style="width:100%">
-        <p class="hint" id="ps-zacht-pt" role="status"></p>
-        <button class="big ghost" id="ps-zacht-nu" onclick="psZachtNu()">Het volume van nu gebruiken</button>
-        <div class="sw"><span>Alleen op de luidspreker van de telefoon<small>Niet met een koptelefoon of via Bluetooth, zoals in de auto</small></span><button class="tg" id="ps-zacht-ls" role="switch" aria-checked="false" onclick="psZachtLs()" aria-label="Zacht beginnen alleen op de luidspreker van de telefoon"></button></div>
-      </div>
-      <p class="hint" id="ps-zacht-u" role="status"></p>
-    </div>
-    <div class="card" id="ps-fvk">
-      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
-      <div class="sw"><span>Fijner volume<small>Kleinere stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="ps-fv" role="switch" aria-checked="false" onclick="fvZet('ps', 'aan')" aria-label="Fijner volume"></button></div>
-      <label class="f" for="ps-fvstap">Hoe fijn</label>
-      <select class="sel" id="ps-fvstap" onchange="fvZet('ps', 'fijn', this.value)"></select>
-      <p class="hint" id="ps-fvu" role="status"></p>
-    </div>
+  </main>
+</section>
+
+<!-- Downloaden: voor offline luisteren, vanzelf downloaden over een periode en weer opruimen -->
+<section class="screen" id="s-podsetdl">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Downloaden</h1>
+  </div>
+  <main>
+    <p class="hint" id="ps-dl-stand" role="status"></p>
     <div class="card">
-      <h2><span class="ui-icon" data-icon="download" aria-hidden="true"></span>Downloaden</h2>
+      <h2><span class="ui-icon" data-icon="download" aria-hidden="true"></span>Offline luisteren</h2>
       <div class="sw"><span>Alleen via wifi downloaden<small>Voor offline luisteren en Vanzelf downloaden</small></span><button class="tg" id="ps-wifi" role="switch" aria-checked="false" onclick="psDl('wifiOnly')" aria-label="Alleen via wifi downloaden"></button></div>
       <div class="sw"><span>Beluisterde afleveringen vanzelf verwijderen<small>Van je telefoon; in de podcast blijven ze staan</small></span><button class="tg" id="ps-autodel" role="switch" aria-checked="false" onclick="psDl('autoDelete')" aria-label="Beluisterde afleveringen vanzelf verwijderen"></button></div>
+    </div>
+    <div class="card">
+      <h2><span class="ui-icon" data-icon="clock" aria-hidden="true"></span>Vanzelf downloaden en opruimen</h2>
       <div class="sw"><span>Vanzelf downloaden<small>De afleveringen van de afgelopen periode, met de hoofdstukken erbij: zo slaat de speler reclame ook offline over</small></span><button class="tg" id="ps-periode" role="switch" aria-checked="false" onclick="psPeriodeAan()" aria-label="Vanzelf downloaden"></button></div>
       <div id="ps-periode-k">
         <label class="f" for="ps-welke">Van welke podcasts</label>
@@ -241,14 +315,10 @@
         <option value="0">Nooit</option>
       </select>
       <p class="hint">Alleen wat vanzelf gedownload is; wat je zelf downloadt, blijft staan. De aflevering blijft via internet te beluisteren.</p>
-      <button class="big ghost" onclick="pcDlClearAsk()">Alle downloads verwijderen</button>
     </div>
+    <button class="big ghost" onclick="pcDlClearAsk()">Alle downloads verwijderen</button>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
-      <p>Hierna is je wachtrij: zet afleveringen erin via ⋯ bij een aflevering (Als volgende afspelen of Toevoegen aan Hierna). Na een aflevering speelt de speler de bovenste uit Hierna en haalt hem eruit.</p>
-      <p>Is Hierna leeg, dan kiest hij volgens de instelling de volgende van dezelfde podcast: eerst de nieuwere afleveringen in de volgorde waarin ze verschenen, dan de oudere; wat je al beluisterde slaat hij over. Bij "nieuwe afleveringen" kiest hij daarna de nieuwste die je nog niet hoorde van alles wat je volgt.</p>
       <p>Vanzelf downloaden: een paar keer per dag (met Alleen via wifi alleen op wifi) haalt de app van de podcasts die meedoen wat je nog niet beluisterde van de gekozen periode, de nieuwste eerst, tot de gekozen ruimte vol is. De hoofdstukken komen meteen mee, zodat reclame overslaan ook zonder internet werkt. Wat vanzelf gedownload is, gaat na de gekozen tijd weer van je telefoon en wordt daarna niet opnieuw gedownload.</p>
-      <p>Hapert de verbinding (de speler staat 15 seconden stil, of een sprong blijft hangen), dan verbindt hij vanzelf opnieuw op dezelfde plek.</p>
-      <p>Fijner volume: zolang Tools speelt, wordt elke stap van de volumeknoppen in 2 tot 4 kleinere stappen verdeeld. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Tijdens het spelen toont het volumevenster van Android dan een eigen schuif van Tools, en werkt de knop in de mediabediening om te kiezen waar het geluid speelt misschien niet: kies dat dan via de instellingen van de telefoon of zet Fijner volume even uit. Niet bij de radio als wekker en niet in de auto.</p>
     </div></details>
   </main>
 </section>
@@ -355,7 +425,7 @@
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
       <label class="f" for="pk-gelijk">Sterkte bij deze podcast</label>
       <select class="sel" id="pk-gelijk" onchange="pkSave()"></select>
-      <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe. Alle instellingen staan bij Instellingen van Podcasts.</p>
+      <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe. Alle instellingen staan bij Instellingen van Podcasts → Volume.</p>
     </div>
     <div class="card">
       <h2><span class="ui-icon" data-icon="check" aria-hidden="true"></span>Als beluisterd markeren</h2>

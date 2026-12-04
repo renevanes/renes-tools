@@ -58,13 +58,15 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => closeSheet());
     // Instellingen
     await pg.click('#pc-tab-dl'); await pg.waitForTimeout(100);
-    // Instellingen voor downloaden staan op Instellingen van Podcasts
+    // Instellingen voor downloaden staan op Instellingen van Podcasts → Downloaden
     await pg.click('#pc-dl-wrap button:has-text("Instellingen")'); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => current === 'podset'), 'Instellingen opent Instellingen van Podcasts');
+    ok(await pg.evaluate(() => current === 'podsetdl'), 'Instellingen opent Instellingen van Podcasts → Downloaden');
+    ok(/^Op je telefoon: \d+ aflevering(en)? · /.test(await pg.textContent('#ps-dl-stand')), 'Downloaden: wat er op de telefoon staat ' + JSON.stringify(await pg.textContent('#ps-dl-stand')));
     await pg.click('#ps-wifi'); await pg.waitForTimeout(80);
     ok(await pg.evaluate(() => Android._dl.prefs.wifiOnly === false), 'alleen via wifi uit te zetten');
-    await pg.click('#s-podset button:has-text("Alle downloads verwijderen")'); await pg.waitForTimeout(100);
+    await pg.click('#s-podsetdl button:has-text("Alle downloads verwijderen")'); await pg.waitForTimeout(100);
     await pg.click('#modal-ok'); await pg.waitForTimeout(200);
+    ok((await pg.textContent('#ps-dl-stand')) === 'Nog niets gedownload', 'Downloaden: na verwijderen niets meer op de telefoon');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok(!(await pg.isVisible('#pc-dl-wrap')) && await pg.evaluate(() => Android._dl.list.length === 0), 'alles verwijderd');
     await pg.close();

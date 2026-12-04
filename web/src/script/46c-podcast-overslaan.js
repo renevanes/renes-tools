@@ -254,11 +254,19 @@ function pgSpelerKies(pod){
   };
   const acts = [[t('Zoals bij alle podcasts ({wat})', { wat: namen[std] || std }), () => zet('')]]
     .concat(['uit', 'licht', 'gemiddeld', 'sterk', 'eigen'].map(x => [namen[x], () => zet(x)]))
-    .concat([[t('Alle instellingen'), () => { plClose(); show('podset'); }]]);
+    .concat([[t('Alle instellingen'), () => { plClose(); jumpTo('podsetvolume'); }]]);
   openSheet(t('Volume gelijk houden'), pod.title || '', acts);
 }
 
 /* Algemeen (Instellingen van Podcasts) */
+/** Bij welke podcasts reclame overslaan werkt (het schaartje op Luisteren). Nog onbekend (de feed is nog niet bijgewerkt
+ *  sinds deze versie) telt niet als "werkt niet". Het overzicht gebruikt dezelfde telling (psOvTelNu). */
+let psOvTelNu = null;
+function psOvTel(inst){
+  const subs = rdJson(Android.podSubs(), []), st = subs.map(s => pkStatus(s, inst));
+  psOvTelNu = { aan: st.filter(x => x === 'aan' || x === 'deel').length, bekend: st.filter(Boolean).length, subs: subs.length };
+  return psOvTelNu;
+}
 function psOvRender(){
   const inst = pkInst(), kaart = $('#ps-ov');
   if (!kaart) return;
@@ -268,13 +276,10 @@ function psOvRender(){
   b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
   const w = $('#ps-woorden');
   if (document.activeElement !== w) w.value = inst.woorden || '';
-  // Bij welke podcasts het werkt (het schaartje op Luisteren), en bij hoeveel niet
-  const subs = rdJson(Android.podSubs(), []), st = subs.map(s => pkStatus(s, inst));
-  const aan = st.filter(x => x === 'aan' || x === 'deel').length, bekend = st.filter(Boolean).length, n = $('#ps-ov-n');
-  // Nog onbekend (de feed is nog niet bijgewerkt sinds deze versie): niet meetellen als "werkt niet"
-  n.textContent = !bekend ? '' : bekend < subs.length
+  const { aan, bekend, subs } = psOvTel(inst), n = $('#ps-ov-n');
+  n.textContent = !bekend ? '' : bekend < subs
     ? t('Werkt bij {aan} van de {n} podcasts waarvan het al bekend is; daar staat een schaartje bij op Luisteren.', { aan, n: bekend })
-    : t('Werkt nu bij {aan} van de {n} podcasts die je volgt; daar staat een schaartje bij op Luisteren.', { aan, n: subs.length });
+    : t('Werkt nu bij {aan} van de {n} podcasts die je volgt; daar staat een schaartje bij op Luisteren.', { aan, n: subs });
   n.hidden = !n.textContent;
   psAfRender();
   psGelijkRender();

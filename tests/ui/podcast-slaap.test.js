@@ -51,8 +51,8 @@ const { chromium } = require('playwright');
     await pg.click('#pc-slaap-toch'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => Android._pc.prog.e0000000000000003.done === true && $('#pc-slaap').hidden), 'Toch gehoord: weer beluisterd, kaart weg');
 
-    // Instellingen van Podcasts: de keuze en de lijst
-    await pg.evaluate(() => show('podset')); await pg.waitForTimeout(300);
+    // Instellingen van Podcasts → Misschien gemist: de keuze en de lijst
+    await pg.evaluate(() => show('podsetgemist')); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => $('#ps-slp-wijze').value === 'vragen' && $('#ps-slp-plek').value === 'wakker'), 'standaard: vragen, vanaf waar je nog wakker was');
     ok(/vraagt Podcasts/.test(await pg.textContent('#ps-slp-uitleg')), 'uitleg bij vragen');
     await pg.selectOption('#ps-slp-wijze', 'vanzelf'); await pg.selectOption('#ps-slp-plek', 'begin');
@@ -68,6 +68,7 @@ const { chromium } = require('playwright');
     await pg.selectOption('#ps-slp-wijze', 'vragen'); await pg.selectOption('#ps-slp-plek', 'wakker');
     const rijen = await pg.$$eval('#ps-slp-lijst .pcslp-r', x => x.length);
     ok(rijen === 3, 'lijst met alle drie: ' + rijen);
+    ok((await pg.textContent('#ps-slp-h')) === 'De afgelopen twee weken', 'de lijst heeft een kop');
     // Lang doorspelen 's nachts: de instelling en de reden in de lijst
     ok(await pg.evaluate(() => !$('#ps-lang').hidden && $('#ps-lang-aan').getAttribute('aria-checked') === 'true' && $('#ps-lang-drempel').value === '120' && $('#ps-lang-van').value === '22:00' && $('#ps-lang-tot').value === '08:00'), 'lang doorspelen: standaard aan, 2 uur, 22:00–08:00');
     ok(/2 uur achter elkaar/.test(await pg.textContent('#ps-lang-u')), 'uitleg met de drempel: ' + await pg.textContent('#ps-lang-u'));
@@ -91,7 +92,9 @@ const { chromium } = require('playwright');
     await pg.click('#pc-menu'); await pg.waitForTimeout(100);
     ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('Misschien gemist'), 'in ⋯: Misschien gemist');
     await pg.click('#sheet-acts button:has-text("Misschien gemist")'); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podset'), 'opent Instellingen van Podcasts');
+    ok(await pg.evaluate(() => current === 'podsetgemist'), 'opent Instellingen van Podcasts → Misschien gemist');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'podcasts'), 'terug: weer op Podcasts');
 
     // In het venster Slaaptimer: dezelfde keuze
     await pg.evaluate(() => { Android._slp.wijze = 'vragen'; sleepOpen('pod'); }); await pg.waitForTimeout(150);
