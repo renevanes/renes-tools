@@ -51,6 +51,7 @@
     <exclude domain="root" path="app_webview/Default/Cookies-wal" />
     <exclude domain="root" path="app_webview/Default/Cookies-shm" />
     <exclude domain="root" path="app_webview/Default/Network/" />
+    <exclude domain="root" path="app_webview_veilig/" />
     <exclude domain="file" path="whisper/" />
     <exclude domain="file" path="contacts/" />
     <exclude domain="file" path="crash.log" />

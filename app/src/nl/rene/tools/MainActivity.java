@@ -323,6 +323,7 @@ public class MainActivity extends Activity {
         IdCopy.cleanStale(getApplicationContext());
         PdfCompare.cleanStale(getApplicationContext());
         Kluis.cleanTmp(getApplicationContext());
+        { Context app = getApplicationContext(); new Thread(App.veilig(() -> VeiligOpenenActivity.ruimOp(app)), "veilig-opruimen").start(); }
         { Context app = getApplicationContext(); new Thread(() -> { try { PdfTools.opruimKluisIn(app); } catch (Throwable ignored) { } }, "pdf-kluis-oud").start(); }
         PlayPolicy.sanitizePreferences(getApplicationContext());
         opstart.stap("opruimen");
@@ -1257,6 +1258,12 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if(req==MasterPhotos.REQUEST){masterPickReturned=masterPickUntil!=0&&res==RESULT_OK&&data!=null&&data.getData()!=null;masterPhotos.result(res,data);return;}
         if(req==MasterContacts.REQUEST){masterPickReturned=masterPickUntil!=0&&"contact".equals(masterPickKind)&&masterContacts.result(res,data);return;}
+        if (req == VeiligOpenenBridge.REQ_VEILIG) {
+            // het afgeschermde venster is dicht: zodra zijn proces weg is, ook zijn map (cookies, cache, websitegegevens)
+            final Context app = getApplicationContext();
+            h.postDelayed(() -> new Thread(App.veilig(() -> VeiligOpenenActivity.ruimOp(app)), "veilig-opruimen").start(), 2000);
+            return;
+        }
         if (req == CpapBridge.REQ_MYAIR) {
             final Uri uri = res == RESULT_OK && data != null ? data.getData() : null;
             if (uri == null) {

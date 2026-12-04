@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.303",
-  "versionCode": 304,
-  "nativeLevel": 260,
+  "versionName": "1.304",
+  "versionCode": 305,
+  "nativeLevel": 261,
   "web": "index.html",
-  "webSha256": "60ed898caa848dced57abf6d6b0f9baae3ac2a0eb3639bd95e0f0c5bfe2e4d57",
+  "webSha256": "1dbce6e2144f8659eae1b8e244d483303c17fd55c7690b4b4dafd513669033c0",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "44478fda0222ed2d5e390a4b653c58761d59a3c0597ca9a071b2cb281aca5c24",
+  "apkSha256": "1d93c20b0f5d373520e1fa5a4c049cc54cb5c9c11cf3b4acf3450aa261e2a873",
   "changelog": [
+    {
+      "version": "1.304",
+      "date": "2026-12-04",
+      "changes": [
+        "Nieuw: Veilig openen. Plak een link of een hele sms of mail (of deel hem vanuit een andere app met Link nakijken) en Tools kijkt op je telefoon na of hij is wat hij lijkt: een nagemaakte naam van je bank, letters uit een ander alfabet, verkorte links en andere trucs.",
+        "Veilig openen: met Eindbestemming opzoeken zie je stap voor stap waar een link echt heen gaat, en Veilig openen toont de website in een afgeschermd venster zonder toegang tot Tools, je camera of locatie, zonder downloads en zonder typen in wachtwoordvelden; bij sluiten is alles weg.",
+        "Beveiligingscheck: nieuwe rij Een link nakijken, naar Veilig openen."
+      ]
+    },
     {
       "version": "1.303",
       "date": "2026-12-04",
@@ -160,14 +169,7 @@
       "changes": [
         "Speler: de regel \"Tik op ▶ om af te spelen\" bij een klaargezette aflevering is weg."
       ]
-    },
-    {
-      "version": "1.284",
-      "date": "2026-11-30",
-      "changes": [
-        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
-      ]
     }
   ],
-  "webSig2": "nf2lZTDSMMJSt8Z/kwkvPi29e/++sL58M0NsJlTipPsZwvQQxk5beMc/t3O3DUd/+QCQd/CfuWTIInGL6ezvzTja5m5aeAiq4VusTfiDwC0+kShlfKWeL2tSczKOWbrgoGcJClxkv2qd43dE2mQ3l8YBQuCVdqxm8VVfDBdFRoFVHUzC0ZLnN5RnLlwxwURFs5iOHk+f2NdH4fhZydlOGUuGDUp18AaTQ2oZXxw33zQ9KohfR+MEkx/q/CiWSdNfAEGBQ2sozC1eZV7zuoYVGKSgTwYWFPpZOkudDr+OCDQ1C77+qgA8rucimJc7M7etU0LOxm3XbRYvaa/SAMrTE+C1pByWmHpPWHtybGAyUdhpOZfNLT59/8PcE/qVvdylw8Fkiou/MGV4Bt8u8mdkleH+e5+cBra8udU1UukkjgH/WK8UrAXq855j+AzMlay/4ah+tHzGX+pnEy+rBQrK4iQyDA3hh/o3c45DQ3vjsQCUNvryHfw+Qu9aZtbocSQD"
+  "webSig2": "FgUTHUwvKLkaFRlbmzjx0tQ4kmIze26EJ1uQy4tkkx9v8XpzwxRa26TbzdanTwiGI3cWWmWbFbInzNDBoDOMbvUcESmcy5eyuOeLoS2SKFf047UoSs1zcG/SC9W1Yvjp9uPSEml2nlqKTPgID/K+JMhz9uxTUTWjAstTyM7W5hYf0Gp54RA0MqgBecxRjFUOf4QeCu7HTeUe18r95GBEJCfhAQoIaLsOwI0T9bbQ7LBP9Q70301smu1VPJeTHN1iVPdC0sQ6zAJE5XD643mDlDjqZh9w3C1c56l3URvgyWR4wux4jKjbE61SqV5fjA/Nd8R94XrD65KQZ+i+e26N2WsMlVQKeZFhNi7QJ3c+XeQvdqDgPiTIxxN5kxIowLxg7CPFthvzbdiAlle3w+FBtUVIGrNmm72K4zw4Yp5JctCfbTc8IgyLOw+yVQryCov9Pkjp15/rV/xbnK4aOrs4OcVzN/l+k2oHdLhYAuAcIrlhQG3wmzjO6r1wVUwA4k9N"
 }
