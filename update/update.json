@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.307",
-  "versionCode": 308,
-  "nativeLevel": 262,
+  "versionName": "1.308",
+  "versionCode": 309,
+  "nativeLevel": 263,
   "web": "index.html",
-  "webSha256": "259f9a7eb8bc1afb146a8820e477eb76466a51fa5a31a08b321da7e1b1af765d",
+  "webSha256": "da630daa781981f80a10c54c2cc2d627b348e59de03dfdb9330af52bb325db95",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "b1904d47fedda7065976b8551fe08dfc5385459c15c7b768c784f70e7abbc6fb",
+  "apkSha256": "d9ed3f5652da612ecbaa89e63a1057a242bd53d178618f5278c8323d28874669",
   "changelog": [
+    {
+      "version": "1.308",
+      "date": "2026-12-04",
+      "changes": [
+        "Blijft een scherm van Tools of een losse app (zoals Podcasts) na opnieuw openen zwart, dan merkt de app dat nu zelf en tekent hem opnieuw; helpt dat niet, dan bouwt hij het scherm opnieuw op."
+      ]
+    },
     {
       "version": "1.307",
       "date": "2026-12-04",
@@ -162,14 +169,7 @@
       "changes": [
         "Podcasts en radio: in het menu ⋯ van de speler kun je Doorspelen als er gebeld wordt aanzetten; de telefoon gaat over terwijl het geluid doorspeelt, neem je op dan pauzeert hij (tot je stopt of pauzeert)"
       ]
-    },
-    {
-      "version": "1.288",
-      "date": "2026-11-30",
-      "changes": [
-        "Losse app: tijdens het opstarten staat nu echt het pictogram van de tool in beeld"
-      ]
     }
   ],
-  "webSig2": "eKw8UjjKTfH2+IeDZCv/E85RH7uYDN4Pys3ErghS7lJ3DhL7G40xJqpad8t7zy5NrOgl+9iWtGoXknVLOmuagxs8pBtyGZY+dLuuJPxFN1KvF8d8wug0UBoo8Z/+j5rTZp63WeB/wMI1UHj5QNE2Risqags4+o9+J4oNuMxSzDRO3fP0cIi3d/Z7ohvK+UNY27gtkUk6yRKMvT7xiWSP4EJNvVzrUsOn7ETKcgOTAYtkdH3biDhWEck/ySnGkyQ6JydZhysRYxbbzZ4B2+zkuDvx3azh1PNTi9vl4O1hpkENknYGYcElnXQj86UkFrB9n7wBUzGP+gF2gMpcPt3okZkkifPb1U+ZxbMMOAaRBTFM5l6XDP3GKCHjFzpoq0ufqBl4V4aHTpN3KUkTZrJ3n6a8VTbGKuoGvOB7u0HLDYWI9oPHb+85UfK5nZehWDadagnGIKTFlkgg3U2iGB7KeBansykR60BX/aAbaRZOxa3wh7vKID6TQLIdrI7nKh2g"
+  "webSig2": "eJQTTZ1X1Jo5ze+ou1WoMheJfmN8c4RkzWShb+Z8W1wBErfzBO1Fmk9J+a81SCGlXb4g4audEG+Yu807eaO66Ce1THRrf+gJenhKWzC2ZM1TJ516PF1oU+g6MOHeZrxA+9d4rFtE83/CKQinUMs7GBEtd7+saTSTt/5JMcryNBUI+pYzNqvKyvs0vE6D2f+/v1ADGnDI5uC8oa05Kj32TC/tmUBnrKEgGUKhCR4BNFgdmrIdJOd6DdgzjOB4w84wRmcQ0axxAuPHVfzgHw2VnLzt3nGiZjkYLv0pSRZoJtbcTzdWGQcAD4aU9VcsPy/WtZYe+OTdrfAZ0fY59vOiaywpQSbsKy9YQE0i5KbKOtlfC2gV7F+Aandf/GBqwwd1P1/zUMuLlIWa0ZwyCzO6rqsKVNjyxANV6HY+WrTx5UE3E2SZcOCuvUPxsRAHrA2PWd72u/GUuY4zbq4x6Su22od5/W7R1DxmWOeILj5h9rGHT8m/4heHiOQSUiauIJyH"
 }
