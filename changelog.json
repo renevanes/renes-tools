@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.306",
+    "date": "2026-12-04",
+    "changes": [
+      "Podcasts: Instellingen van Podcasts is geen lange lijst meer, maar een overzicht met Afspelen, Reclame overslaan, Volume, Misschien gemist en Downloaden. Elk onderwerp heeft een eigen scherm, en op het overzicht zie je kort hoe het staat."
+    ]
+  },
+  {
     "version": "1.305",
     "date": "2026-12-04",
     "changes": [
