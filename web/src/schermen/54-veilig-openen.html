@@ -1,0 +1,24 @@
+<!-- ============ VEILIG OPENEN ============ -->
+<section class="screen" id="s-veiligopenen">
+  <div class="hdr"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Veilig openen</h1></div>
+  <main>
+    <p class="note" id="vo-oud" hidden>Installeer de nieuwste versie van Tools om Veilig openen te gebruiken.</p>
+    <p class="hint">Plak een link of een hele sms of mail. Tools kijkt de links na op je telefoon zelf; daarvoor gaat er niets naar internet. Tools bewaart niets.</p>
+    <div id="vo-invoer">
+      <label class="f" for="vo-in">Link of tekst</label>
+      <textarea class="aein vo-in" id="vo-in" rows="4" maxlength="20000" autocomplete="off" spellcheck="false" placeholder="Plak hier de link, sms of mail"></textarea>
+      <button class="big" id="vo-check" type="button" onclick="voControleer()">Controleren</button>
+    </div>
+    <p class="note" id="vo-stand" role="status"></p>
+    <p class="hint" id="vo-net" hidden>Eindbestemming opzoeken en Veilig openen gaan wel naar internet: de website ziet je IP-adres en weet dat de link geopend is.</p>
+    <p class="note" id="vo-geen-venster" hidden>Het afgeschermde venster kan vanaf Android 9. De links nakijken en de eindbestemming opzoeken kan wel.</p>
+    <div id="vo-uit"></div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Tools kijkt elke link in de tekst na op je telefoon: of de naam lijkt op die van een bank, betaaldienst of andere bekende organisatie, of er letters uit een ander alfabet in staan, of het een verkorte link of een IP-adres is, en andere trucs om je te misleiden. Daarvoor gaat er niets naar internet.</p>
+      <p>Met Eindbestemming opzoeken vraagt Tools de link zelf op, zonder cookies, en volgt de doorverwijzingen tot het eind. De website ziet dan je IP-adres en weet dat de link geopend is. Bij een link die alleen voor jou gemaakt is, weet de afzender dan dat je hem bekeek.</p>
+      <p>Veilig openen toont de website in een afgeschermd venster: een eigen proces met een eigen, lege opslag, zonder toegang tot Tools, je camera, microfoon of locatie. Downloaden, andere apps openen, formulieren versturen en typen in wachtwoord- of betaalvelden kunnen daar niet. JavaScript staat uit; je kunt het voor die keer aanzetten. Bij sluiten wist Tools alles van dat venster.</p>
+      <p>Wat je hier plakt en wat Tools vond, is weg zodra je dit scherm verlaat.</p>
+      <p>Geen aanwijzingen is geen garantie. Twijfel je over een bericht van je bank of een andere organisatie, open dan zelf hun app of typ hun adres in.</p>
+    </div></details>
+  </main>
+</section>

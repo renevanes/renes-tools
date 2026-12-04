@@ -65,7 +65,18 @@ public class VeiligOpenenBridge extends PakketBridge {
         } catch (Exception e) { return "{\"ok\":false,\"reden\":\"ongeldig\"}"; }
     }
 
-    /** Wat er gedeeld werd (één keer): {tekst, uitkomst} of "". */
+    /** De link (zoals Tools hem leest) op het klembord, alleen op Renes tik. */
+    @JavascriptInterface public void veiligKopieer(String url) {
+        if (!mag() || url == null || url.isEmpty() || url.length() > LinkControle.MAX_URL) return;
+        a.h.post(() -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Link", url));
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    /** Wat er gedeeld werd (één keer): {tekst} of "". */
     @JavascriptInterface public String veiligDeelWacht() {
         String g = gedeeld;
         gedeeld = null;

@@ -1173,6 +1173,35 @@ if (!window.Android) window.Android = (function(){
     betalenKopieer(t){ this._copied = t; },
     betalenKlaarzetten(id){ const st = this._btInit(); st.calls.push(['klaarzetten', id]); if (st.weiger) return st.weiger; st.uitkomst = JSON.stringify({ id, stand: 'ingevuld', bank: 'Rabobank' }); return ''; },
     betalenUitkomst(){ const st = this._btInit(), u = st.uitkomst; st.uitkomst = ''; return u; },
+    // Veilig openen: een eenvoudige nabootsing van LinkControle en LinkVolgen (de echte controles staan in LinkControleTest)
+    _vo:{calls:[],traag:30,deel:'',venster:true,volg:null},
+    _voLink(s){
+      const m = /^([a-z][a-z0-9+.-]*):/i.exec(s), schema = m ? m[1].toLowerCase() : '';
+      if (schema && schema !== 'http' && schema !== 'https') return { ok: false, invoer: s, reden: 'geen-web', schema };
+      const url = schema ? s : 'https://' + s, host = (/^[a-z]+:\/\/([^/?#:]+)/i.exec(url) || [])[1] || '';
+      if (!host) return { ok: false, invoer: s, reden: 'ongeldig' };
+      const h = host.toLowerCase(), domein = h.split('.').slice(-2).join('.'), b = [];
+      let officieel = '';
+      if (domein === 'rabobank.nl') officieel = 'Rabobank';
+      else if (h.includes('rabobank')) b.push({ soort: 'merknaam', ernst: 'hoog', merk: 'Rabobank', echt: 'rabobank.nl', domein });
+      if (h === 'bit.ly') b.push({ soort: 'verkorter', ernst: 'midden', dienst: 'bit.ly' });
+      if (/^http:/i.test(url)) b.push({ soort: 'http', ernst: 'midden' });
+      if (/\.apk$/i.test(url)) b.push({ soort: 'app', ernst: 'hoog', ext: 'apk' });
+      const ernst = ['laag', 'midden', 'hoog'], max = Math.max(-1, ...b.map(x => ernst.indexOf(x.ernst)));
+      const r = { ok: true, invoer: s, url, schema: schema || 'https', host: h, weergave: h, domein, pad: '', zonderSchema: !schema, oordeel: max < 0 ? 'geen' : ernst[max], bevindingen: b };
+      if (officieel) r.officieel = officieel;
+      return r;
+    },
+    veiligKan(){ return JSON.stringify({ ok: true, venster: this._vo.venster }); },
+    veiligControleer(tekst){ this._vo.calls.push(['controleer', tekst]);
+      const gev = String(tekst || '').match(/(?:\b[a-z][a-z0-9+.-]*:(?:\/\/)?|\bwww\.|\b[a-z0-9-]+\.(?:nl|com|ly|example)\b)[^\s<>"']*/gi) || [];
+      return JSON.stringify({ links: gev.slice(0, 10).map(s => this._voLink(s.replace(/[.,;:!?)]+$/, ''))) }); },
+    veiligVolg(url, id){ this._vo.calls.push(['volg', url, id]);
+      const r = this._vo.volg ? Object.assign({}, this._vo.volg) : { ok: true, stappen: [{ url, soort: 'start', code: 301 }, { url: 'https://example.com/eind', soort: 'server', code: 200 }], eind: 'https://example.com/eind', code: 200, titel: 'Voorbeeldpagina', type: 'text/html', controle: this._voLink('https://example.com/eind') };
+      r.id = id; setTimeout(() => window.onVeiligVolg && window.onVeiligVolg(r), this._vo.traag); },
+    veiligOpen(url, js){ this._vo.calls.push(['open', url, js]); return JSON.stringify(this._vo.venster ? { ok: true } : { ok: false, reden: 'kan-niet' }); },
+    veiligKopieer(url){ this._copied = url; },
+    veiligDeelWacht(){ const t = this._vo.deel; this._vo.deel = ''; return t ? JSON.stringify({ tekst: t.slice(0, 20000) }) : ''; },
     betalenOpenLink(id){ const st = this._btInit(), b = st.lijst.find(x => x.id === id); if (!b || !b.link) return 'Deze betaling heeft geen betaallink'; st.calls.push(['link', b.link]); return ''; },
     signalenAiStop(){ const st = this._snInit(); if (st.ai) { clearTimeout(st.ai); st.ai = null; st.aiGestopt = true; } },
     // ----- Beveiligingscheck -----

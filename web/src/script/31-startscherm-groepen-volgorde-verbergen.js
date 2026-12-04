@@ -10,7 +10,7 @@ const HOME_DEFAULT = { v: HOME_LAYOUT, grouped: true, compact: false, hidden: []
   { name: 'Documenten & geld', tools: ['pdf', 'ereader', 'kluis', 'facturen', 'bank', 'betalen', 'masterdata', 'foto', 'doclezer'] },
   { name: 'Dag & gezondheid', tools: ['checkin', 'sleep', 'cpap', 'gebruik', 'nieuws', 'agenda', 'signalen'] },
   { name: 'Onderweg', tools: ['tracks', 'car', 'wc', 'loc', 'vpn', 'pakketten'] },
-  { name: 'Slim', tools: ['ai', 'notes', 'auto', 'apparaten', 'veilig', 'skin'] } ] };
+  { name: 'Slim', tools: ['ai', 'notes', 'auto', 'apparaten', 'veilig', 'veiligopenen', 'skin'] } ] };
 /* De oude standaardindeling (indeling 1, tot en met versie 1.149), met per groep de lijsten die de app ooit als standaard
  * had (uit de geschiedenis van dit bestand). Gebruik stond er nooit in en kwam vanzelf achteraan in Handig.
  * in: per tool die later bij die groep kwam het volgnummer van de versie waarin hij verscheen (1.17 = 0), zodat
