@@ -2,7 +2,6 @@ package nl.rene.tools;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -48,10 +47,13 @@ import android.widget.TextView;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.RandomAccessFile;
 import java.net.InetAddress;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -89,9 +91,16 @@ public class VeiligOpenenActivity extends Activity {
     /** In het proces ":veilig", vóór er een WebView is: de vorige sessie wissen en een eigen map voor de WebView kiezen. */
     static void procesStart(Application app) {
         if (Build.VERSION.SDK_INT < 28) return;
+        // Zolang dit proces leeft, houdt het het slot vast: de app wist dan niets (ruimOp); wist de app net, dan wacht dit even
+        try { slot = new RandomAccessFile(slotBestand(app), "rw").getChannel(); slot.lock(); } catch (Throwable ignored) { }
         try { wis(app); } catch (Throwable ignored) { }
         try { WebView.setDataDirectorySuffix(SUFFIX); } catch (Throwable ignored) { }
     }
+
+    /** Het slot van het proces van het venster (open tot het proces stopt). */
+    static FileChannel slot;
+
+    static File slotBestand(Context c) { return new File(c.getNoBackupFilesDir(), "veilig-openen.slot"); }
 
     /** De opslag van het venster: de map van de WebView en zijn cache (de namen die de WebView bij een eigen achtervoegsel kiest). */
     static File[] mappen(Context c) {
@@ -123,12 +132,17 @@ public class VeiligOpenenActivity extends Activity {
         boolean er = false;
         for (File f : mappen(c)) er |= f.exists();
         if (!er) return;
+        RandomAccessFile bestand = null;
+        FileLock l = null;
         try {
-            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-            java.util.List<ActivityManager.RunningAppProcessInfo> ps = am == null ? null : am.getRunningAppProcesses();
-            if (ps != null) for (ActivityManager.RunningAppProcessInfo p : ps) if (p.processName != null && p.processName.endsWith(PROCES)) return;
-        } catch (Throwable e) { return; }
-        wis(c);
+            bestand = new RandomAccessFile(slotBestand(c), "rw");
+            l = bestand.getChannel().tryLock();
+            if (l != null) wis(c); // anders is het venster open (of start het net)
+        } catch (Throwable ignored) {
+        } finally {
+            try { if (l != null) l.release(); } catch (Throwable ignored) { }
+            try { if (bestand != null) bestand.close(); } catch (Throwable ignored) { }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -155,6 +169,8 @@ public class VeiligOpenenActivity extends Activity {
             // Mocht het proces nog van een vorige keer leven: begin toch leeg (na draaien of een ander formaat juist niet)
             CookieManager.getInstance().removeAllCookies(null);
             WebStorage.getInstance().deleteAllData();
+            wv.clearCache(true);
+            wv.clearHistory();
         } catch (Throwable ignored) { }
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(js);

@@ -1549,7 +1549,7 @@ vaste woorden, nooit adressen.
  eindbestemming gaat opnieuw door `LinkControle`. Het scherm zegt zichtbaar dat de site dan je IP-adres ziet.
 - **Het afgeschermde venster** (`VeiligOpenenActivity`, Android 9+): een eigen proces (`:veilig`, `App` doet daar niets
  anders dan `procesStart`) met een eigen WebView-opslag (`setDataDirectorySuffix`), gewist (eerst hernoemd, `wis`) bij
- sluiten, bij het volgende openen en door de app (`ruimOp`, als het proces niet meer loopt); na `WEG_MS` uit beeld gaat het
+ sluiten, bij het volgende openen en door de app (`ruimOp`, alleen met het slot `slotBestand`: dat houdt het proces vast); na `WEG_MS` uit beeld gaat het
  dicht. Opnieuw opbouwen (draaien, ander formaat) houdt de sessie: alleen echt dicht (`isFinishing`) wist en stopt het
  proces. Het proces draait onder dezelfde Linux-gebruiker als Tools: het scheidt opslag en brug, het is geen zandbak. Geen brug, geen
  bestanden of content, geen camera, microfoon, locatie of bestand kiezen, geen downloads, geen andere apps of schema's,
@@ -1558,7 +1558,7 @@ vaste woorden, nooit adressen.
  onbekende naam telt niet, openbaar geldt maar `OPENBAAR_MS`); ook voor service workers (`Werker`; lukt dat niet, dan
  blijft JavaScript uit). Een doorverwijzing van de pagina zelf laadt opnieuw (`isRedirect` → `loadUrl`, hooguit
  `MAX_OMLEIDINGEN`), zodat ook die langs het filter gaat. Wat de WebView niet laat zien, valt erbuiten: doorverwijzingen
- van plaatjes en andere onderdelen, WebSocket en WebRTC. Typen in een wachtwoord-, pincode-,
+ van plaatjes en andere onderdelen, WebSocket, WebRTC en DNS rebinding (de WebView zoekt de naam zelf nog eens op). Typen in een wachtwoord-, pincode-,
  nummer- of telefoonveld kan niet (`Kijker`: geen toetsenbord, toetsen of plakken). JavaScript staat uit; de knop in de balk
  zet het voor die keer aan. Bovenaan staat steeds de echte naam van de site (punycode erbij). Een ernstige link vraagt eerst
  (`voOpen`); Openen in je browser (Meer) vraagt altijd, met het adres. Elke WebView-wijziging hier = de beveiligingslijst na.
