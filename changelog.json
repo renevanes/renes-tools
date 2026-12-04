@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.305",
+    "date": "2026-12-04",
+    "changes": [
+      "Beveiliging van Veilig openen verbeterd."
+    ]
+  },
+  {
     "version": "1.304",
     "date": "2026-12-04",
     "changes": [
