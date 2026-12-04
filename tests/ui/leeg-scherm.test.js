@@ -19,8 +19,11 @@ const js=m[1].split(/"\s*\+\s*"/).join('').replace(/^"|"$/g,'').replace(/\\"/g,'
   await p.evaluate(()=>show('podcasts'));await p.waitForTimeout(150);
   assert.equal(await tekst(),true,'Podcasts heeft tekst');
   // De grote speler (eigen laag over alles): telt mee
-  const open=await p.evaluate(()=>{if(typeof plOpen!=='function')return false;plOpen();return document.getElementById('player').classList.contains('on');});
-  if(open){assert.equal(await tekst(),true,'grote speler heeft tekst');await p.evaluate(()=>plClose());}
+  await p.evaluate(()=>{const A=Android._pc;A.subs=[Object.assign({fresh:2},A.top[0])];show('podcasts');});await p.waitForTimeout(400);
+  await p.evaluate(()=>{const r=pcNew[0];pcPlayEp(r.ep,r.pod);Android.podResume();pcPoll(false);});await p.waitForTimeout(300);
+  const open=await p.evaluate(()=>{plOpen();return document.getElementById('player').classList.contains('on');});
+  assert.equal(open,true,'grote speler gaat open');await p.waitForTimeout(500);
+  assert.equal(await tekst(),true,'grote speler heeft tekst');await p.evaluate(()=>plClose());
   // Een zichtbare video (camera, uitzending): niet ingrijpen
   await p.evaluate(()=>{const v=document.createElement('video');v.id='t-vid';v.style.cssText='width:100px;height:100px;display:block';document.querySelector('.screen.on').appendChild(v);});
   assert.equal(await tekst(),false,'met een zichtbare video niet ingrijpen');

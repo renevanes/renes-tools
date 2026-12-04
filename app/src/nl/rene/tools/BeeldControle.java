@@ -22,8 +22,24 @@ final class BeeldControle {
     /** Zoveel mag een kleurkanaal afwijken en toch "dezelfde kleur" zijn (JPEG-achtige ruis, verloop van de achtergrond). */
     static final int SPELING = 10;
 
-    /** leeg = overal één kleur, of het venster heeft nog geen beeld. Niet aangeroepen als kijken niet lukte. */
-    interface Uitkomst { void klaar(boolean leeg); }
+    /** Wat er te zien was: geen beeld (het venster heeft nog niets), effen (overal één kleur) of inhoud. */
+    static final int GEEN_BEELD = 0, EFFEN = 1, INHOUD = 2;
+
+    /** soort = GEEN_BEELD/EFFEN/INHOUD; kleur = de kleur bij EFFEN (anders 0). Niet aangeroepen als kijken niet lukte. */
+    interface Uitkomst { void klaar(int soort, int kleur); }
+
+    /** Soort kleur in vaste woorden voor het logboek (welke kleur precies doet er niet toe). */
+    static String kleurSoort(int kleur, int achtergrond) {
+        if (dichtbij(kleur, achtergrond)) return "achtergrondkleur";
+        if (dichtbij(kleur, 0xFF000000)) return "zwart";
+        if (dichtbij(kleur, 0xFFFFFFFF)) return "wit";
+        return "andere kleur";
+    }
+
+    static boolean dichtbij(int a, int b) {
+        return Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF)) <= SPELING && Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF)) <= SPELING
+                && Math.abs((a & 0xFF) - (b & 0xFF)) <= SPELING;
+    }
 
     static void kijk(Activity a, View v, Handler h, Uitkomst u) {
         try {
@@ -39,8 +55,9 @@ final class BeeldControle {
                     if (res == PixelCopy.SUCCESS) {
                         int[] px = new int[bw * bh];
                         b.getPixels(px, 0, bw, 0, 0, bw, bh);
-                        u.klaar(egaal(px, SPELING));
-                    } else if (res == PixelCopy.ERROR_SOURCE_NO_DATA) u.klaar(true); // het venster heeft (nog) geen beeld
+                        boolean e = egaal(px, SPELING);
+                        u.klaar(e ? EFFEN : INHOUD, e ? px[0] : 0);
+                    } else if (res == PixelCopy.ERROR_SOURCE_NO_DATA) u.klaar(GEEN_BEELD, 0); // het venster heeft (nog) geen beeld
                 } catch (Throwable ignored) {
                 } finally { b.recycle(); }
             }, h);

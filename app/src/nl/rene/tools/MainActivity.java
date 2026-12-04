@@ -940,13 +940,13 @@ public class MainActivity extends Activity {
     // LEEG_HERBOUW_PAUZE_MS). Wat er gebeurde komt in het logboek (soort WEERGAVE, vaste woorden).
 
     private int leegSeq;
-    /** Zo lang na terugkomen of opstarten kijken (de afdeklaag gaat uiterlijk na 1,5 s weg). */
-    static final long LEEG_WACHT_MS = 2000;
+    /** Zo lang na terugkomen of opstarten kijken: na de afdeklaag (uiterlijk 1,5 s) en na beeldKijk (2,5 + 0,7 s). */
+    static final long LEEG_WACHT_MS = 3500;
     /** Na opnieuw tekenen zo lang wachten voor de tweede blik. */
     static final long LEEG_OPNIEUW_MS = 1500;
-    /** Niet vaker het venster opnieuw opbouwen dan zo (geen lus als het telkens leeg blijft). */
+    /** Niet vaker het venster opnieuw opbouwen dan zo (geen lus als het telkens leeg blijft), per losse app en de app zelf. */
     static final long LEEG_HERBOUW_PAUZE_MS = 10 * 60_000L;
-    private static long leegHerbouwd = -LEEG_HERBOUW_PAUZE_MS;
+    private static final java.util.HashMap<String, Long> LEEG_HERBOUWD = new java.util.HashMap<>();
     /** Toont de pagina zichtbare tekst (het open scherm of de grote speler), en geen video of camerabeeld? */
     static final String LEEG_TEKST_JS = "(function(){try{var p=document.getElementById('player');"
             + "var el=(p&&p.classList.contains('on'))?p:document.querySelector('.screen.on');if(!el)return false;"
@@ -966,14 +966,22 @@ public class MainActivity extends Activity {
         return pm == null || pm.isInteractive();
     }
 
+    /** Loopt er werk dat met het venster verdwijnt (Wat Rene start, maakt het af)? Dan niet opnieuw opbouwen. */
+    private boolean leegWerkLoopt() {
+        return Doorwerken.bezig() > 0 || masterSession.isOpen() || Kluis.isOpen();
+    }
+
     /** stap 0 = eerste blik, 1 = na opnieuw tekenen; laag = de afdeklaag is al eens weggehaald. */
     private void leegKijk(final int seq, final int stap, final boolean laag) {
         if (seq != leegSeq || !leegMagKijken()) return;
         final WebView w = web;
-        BeeldControle.kijk(this, w, h, leeg -> {
+        BeeldControle.kijk(this, w, h, (soort, kleur) -> {
             if (seq != leegSeq || web != w || !leegMagKijken()) return;
-            String los = isSolo() ? " (losse app)" : "";
+            boolean leeg = soort != BeeldControle.INHOUD;
+            String los = (isSolo() ? " (losse app)" : "") + ", "
+                    + (soort == BeeldControle.GEEN_BEELD ? "geen beeld" : "effen " + BeeldControle.kleurSoort(kleur, Thema.bg(this)));
             if (!leeg) {
+                los = isSolo() ? " (losse app)" : "";
                 if (stap > 0 || laag) App.log(this, "WEERGAVE", "leeg scherm opgelost" + los);
                 return;
             }
@@ -983,15 +991,18 @@ public class MainActivity extends Activity {
                 h.postDelayed(() -> leegKijk(seq, stap, true), LEEG_OPNIEUW_MS);
                 return;
             }
+            final String wat = los;
             w.evaluateJavascript(LEEG_TEKST_JS, v -> {
-                if (seq != leegSeq || web != w) return;
+                if (seq != leegSeq || web != w || !leegMagKijken()) return;
+                String los2 = wat;
                 if (!"true".equals(v)) return; // de pagina toont zelf (bijna) niets of een video: leeg kan dan kloppen
                 if (stap == 0) {
-                    App.log(this, "WEERGAVE", "leeg scherm terwijl de pagina inhoud heeft: opnieuw tekenen" + los);
+                    App.log(this, "WEERGAVE", "leeg scherm terwijl de pagina inhoud heeft: opnieuw tekenen" + los2);
                     w.setVisibility(View.INVISIBLE);
                     h.post(() -> {
                         if (web != w) return;
-                        w.setVisibility(View.VISIBLE);
+                        w.setVisibility(View.VISIBLE); // altijd weer zichtbaar, ook als er intussen iets veranderde
+                        if (!leegMagKijken()) return;
                         w.requestLayout();
                         w.invalidate();
                         getWindow().getDecorView().invalidate();
@@ -1001,12 +1012,19 @@ public class MainActivity extends Activity {
                     return;
                 }
                 long nu = android.os.SystemClock.elapsedRealtime();
-                if (nu - leegHerbouwd < LEEG_HERBOUW_PAUZE_MS) {
-                    App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen (net al opnieuw opgebouwd)" + los);
+                String sleutel = isSolo() ? solo : "";
+                Long vorige;
+                synchronized (LEEG_HERBOUWD) { vorige = LEEG_HERBOUWD.get(sleutel); }
+                if (leegWerkLoopt()) {
+                    App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen, niet opnieuw opgebouwd: werk loopt" + los2);
                     return;
                 }
-                leegHerbouwd = nu;
-                App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen: venster opnieuw opgebouwd" + los);
+                if (vorige != null && nu - vorige < LEEG_HERBOUW_PAUZE_MS) {
+                    App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen (net al opnieuw opgebouwd)" + los2);
+                    return;
+                }
+                synchronized (LEEG_HERBOUWD) { LEEG_HERBOUWD.put(sleutel, nu); }
+                App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen: venster opnieuw opgebouwd" + los2);
                 recreate();
             });
         });

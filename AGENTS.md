@@ -127,8 +127,11 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   terugkrijgen kijkt de app wat er echt op het scherm staat (PixelCopy van het deel met de WebView, verkleind, alleen in
   het geheugen). Is dat overal één kleur (`BeeldControle.egaal`) terwijl de pagina wel tekst toont (`LEEG_TEKST_JS`: het
   open scherm of de grote speler, geen zichtbare video), dan: een afdeklaag die nog ligt weg, anders opnieuw tekenen, en
-  helpt dat niet, het venster opnieuw opbouwen (`recreate`, hooguit eens per `LEEG_HERBOUW_PAUZE_MS`). Niet met
-  FLAG_SECURE (Bankzaken e.d.) of met het scherm uit. Elke stap staat in het logboek (soort WEERGAVE, vaste woorden).
+  helpt dat niet, het venster opnieuw opbouwen (`recreate`, hooguit eens per `LEEG_HERBOUW_PAUZE_MS` per losse app en voor
+  de app zelf; niet zolang er werk loopt: `leegWerkLoopt`). Niet met FLAG_SECURE (Bankzaken e.d.), zonder focus of met het
+  scherm uit. Elke stap staat in het logboek (soort WEERGAVE, vaste woorden), met wat er te zien was: geen beeld, of effen
+  zwart/wit/achtergrondkleur (`BeeldControle.kleurSoort`). PixelCopy ziet wat de app aan zijn venster gaf: blijft het
+  scherm zwart zonder zo'n regel, dan zit het waarschijnlijk buiten de app (het systeem toonde het venster niet).
   Tests: `BeeldControleTest`, `tests/ui/leeg-scherm.test.js`.
   **Diagnose** (`Diagnose.java`, scherm Foutrapport en statistieken → Diagnose; `DiagnoseTest`, `tests/ui/diagnose.test.js`) is
   de centrale plek voor wat wél inhoud bevat en nodig is om een probleem na te zoeken (bijv. de gelezen tekst van een

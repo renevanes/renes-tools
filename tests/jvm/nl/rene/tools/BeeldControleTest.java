@@ -32,6 +32,14 @@ public class BeeldControleTest {
         check(!BeeldControle.egaal(new int[0], s), "niets gekopieerd = niet leeg (weten we niet)");
         check(!BeeldControle.egaal(null, s), "geen kopie = niet leeg");
 
+        // Wat er te zien was, in vaste woorden voor het logboek
+        check("achtergrondkleur".equals(BeeldControle.kleurSoort(0xFF111619, 0xFF111619)), "effen in de achtergrondkleur");
+        check("achtergrondkleur".equals(BeeldControle.kleurSoort(0xFF000000, 0xFF000000)), "zwart thema: zwart is de achtergrondkleur");
+        check("zwart".equals(BeeldControle.kleurSoort(0xFF000000, 0xFFF4F5F6)), "zwart bij een licht thema");
+        check("zwart".equals(BeeldControle.kleurSoort(0xFF040404, 0xFF111619 + 0x00303030)), "bijna zwart telt als zwart");
+        check("wit".equals(BeeldControle.kleurSoort(0xFFFFFFFF, 0xFF111619)), "wit");
+        check("andere kleur".equals(BeeldControle.kleurSoort(0xFF8040C0, 0xFF111619)), "andere kleur");
+
         // De pagina moet echt tekst tonen voordat de app ingrijpt (geen video, camera of lege pagina)
         String js = MainActivity.LEEG_TEKST_JS;
         check(js.contains("'player'") && js.contains(".screen.on") && js.contains("video"), "controle kijkt naar de speler, het open scherm en video");
