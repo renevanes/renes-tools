@@ -1,2 +1,0 @@
-Zoeken: bij een lege zoekbalk zie je nu precies waarin gezocht wordt (een tool op slot staat er niet bij), de koppen van de treffers zijn rustiger en "Alle …" is makkelijker aan te tikken
-Zoeken in het Engels: sms'jes en uitgeschreven gesprekken hebben nu een eigen naam (eerder stond er twee keer "Calls"); TalkBack zegt hoeveel treffers er zijn

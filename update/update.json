@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.306",
-  "versionCode": 307,
+  "versionName": "1.307",
+  "versionCode": 308,
   "nativeLevel": 262,
   "web": "index.html",
-  "webSha256": "0b527ba6a61b70acb84203394f9c6a1395d64d972e150ae63ce48b695481e4e9",
+  "webSha256": "259f9a7eb8bc1afb146a8820e477eb76466a51fa5a31a08b321da7e1b1af765d",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "62816318ca9f5f82a8453e016eb608d2b468114b864dc1c4d647b598f7e30a85",
+  "apkSha256": "b1904d47fedda7065976b8551fe08dfc5385459c15c7b768c784f70e7abbc6fb",
   "changelog": [
+    {
+      "version": "1.307",
+      "date": "2026-12-04",
+      "changes": [
+        "Zoeken: bij een lege zoekbalk zie je nu precies waarin gezocht wordt (een tool op slot staat er niet bij), de koppen van de treffers zijn rustiger en \"Alle …\" is makkelijker aan te tikken",
+        "Zoeken in het Engels: sms'jes en uitgeschreven gesprekken hebben nu een eigen naam (eerder stond er twee keer \"Calls\"); TalkBack zegt hoeveel treffers er zijn"
+      ]
+    },
     {
       "version": "1.306",
       "date": "2026-12-04",
@@ -161,14 +169,7 @@
       "changes": [
         "Losse app: tijdens het opstarten staat nu echt het pictogram van de tool in beeld"
       ]
-    },
-    {
-      "version": "1.287",
-      "date": "2026-11-30",
-      "changes": [
-        "Losse app: het pictogram van de tool is bij het opstarten nu echt te zien (het lege opstartscherm van Android gaat meteen weg)"
-      ]
     }
   ],
-  "webSig2": "DfV3gNKFRsQujEkIdMuATbOTwJcWmV/02ZEbx+c0eWr5cMA60LPe7udRIpt920jiddem9oJyfsQOHBoENAVLi9AwTOq9N2XnFVaHHdxLeGm/KzNFi3udiLpTV/b2H1W5rreTvs9OeyvvMePsuACjmPTgcdcEZR3mFVmDtPiNT1u6CwpepksOqpUyOvCXwkdN5clWxN4F2xOMfEUO4jthtr/1FY0Hu42HouDcyF2ErfEzPEYJkIdM0PAkGFdTXJdvgWWLTArScs8Y3ry2zcBhi9hiefmljz0JZ0Z2StVaeFf+uTlJEODILUBqzVVeAFrC7faaAV4Clwo8/SaAm8uuts9Nnl56/YiHN1/ac3gGxaoW6OlUSOHZTXB4cmDidl2XrAtLVQcT/tcD21CPSBlZr4U0yizaqWnQbnWmuuA8stCfxfHIB/ueDBi9DpWleKNF83tgRC2vWhK+Qzhd5NWOsmPQtdqDNMAtdgS4vsw1nNgtZ/ngBf4xAtxoVh/Xbzhv"
+  "webSig2": "eKw8UjjKTfH2+IeDZCv/E85RH7uYDN4Pys3ErghS7lJ3DhL7G40xJqpad8t7zy5NrOgl+9iWtGoXknVLOmuagxs8pBtyGZY+dLuuJPxFN1KvF8d8wug0UBoo8Z/+j5rTZp63WeB/wMI1UHj5QNE2Risqags4+o9+J4oNuMxSzDRO3fP0cIi3d/Z7ohvK+UNY27gtkUk6yRKMvT7xiWSP4EJNvVzrUsOn7ETKcgOTAYtkdH3biDhWEck/ySnGkyQ6JydZhysRYxbbzZ4B2+zkuDvx3azh1PNTi9vl4O1hpkENknYGYcElnXQj86UkFrB9n7wBUzGP+gF2gMpcPt3okZkkifPb1U+ZxbMMOAaRBTFM5l6XDP3GKCHjFzpoq0ufqBl4V4aHTpN3KUkTZrJ3n6a8VTbGKuoGvOB7u0HLDYWI9oPHb+85UfK5nZehWDadagnGIKTFlkgg3U2iGB7KeBansykR60BX/aAbaRZOxa3wh7vKID6TQLIdrI7nKh2g"
 }
