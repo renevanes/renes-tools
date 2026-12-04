@@ -144,7 +144,7 @@ function psSlpRender(){
   psLangRender();
   if (!lijst.length) { el.innerHTML = ''; return; }
   const stand = r => r.st === 'terug' ? t('Niet beluisterd') : r.st === 'gehoord' ? t('Gehoord') : t('Nog niet gekozen');
-  el.innerHTML = '<div class="flabel" id="ps-slp-h">' + esc(t('Misschien gemist')) + '</div><div class="pcslp-l" role="list" aria-labelledby="ps-slp-h">' +
+  el.innerHTML = '<div class="flabel" id="ps-slp-h">' + esc(t('De afgelopen twee weken')) + '</div><div class="pcslp-l" role="list" aria-labelledby="ps-slp-h">' +
     lijst.map(r => '<div class="pcslp-r pcslp-st" role="listitem"><span><b translate="no">' + esc((r.ep && r.ep.title) || '') + '</b><small><span translate="no">' + esc(slpWanneer(r)) + '</span> · ' + esc(slpWaarom(r)) + ' · ' + esc(stand(r)) + '</small></span>' +
       '<button class="mini" data-key="' + esc(r.key) + '" data-st="' + (r.st === 'terug' ? 'gehoord' : 'terug') + '">' +
       esc(r.st === 'terug' ? t('Toch gehoord') : t('Niet beluisterd')) + '</button></div>').join('') + '</div>';
@@ -164,8 +164,8 @@ function slpZet(w, plek){
     'Er staan nog {n} afleveringen open die je misschien gemist hebt. Die tellen dan als gehoord; een download ervan kan weg.'),
     t('Als beluisterd laten'), doe, terug);
 }
-/* Vanuit ⋯ op Podcasts: naar de lijst op Instellingen van Podcasts */
-function slpLijstOpen(){ show('podset'); setTimeout(() => { const c = $('#ps-slp'); if (c) c.scrollIntoView({ block: 'start' }); }, 50); }
+/* Vanuit ⋯ op Podcasts: naar de lijst op Instellingen van Podcasts → Misschien gemist; terug gaat naar Podcasts */
+function slpLijstOpen(){ jumpTo('podsetgemist'); setTimeout(() => { const c = $('#ps-slp-lijst'); if (c && c.children.length) c.scrollIntoView({ block: 'start' }); }, 50); }
 
 /* In het venster Slaaptimer (alleen bij podcasts, niet op een Chromecast): wat er gebeurt met afleveringen die aflopen
    terwijl de timer loopt. Dezelfde instelling als op Instellingen van Podcasts (wens van Rene: bij de slaaptimer). */

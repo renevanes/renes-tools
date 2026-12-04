@@ -1034,7 +1034,7 @@ body.has-plbar .aicomp{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* In het eigen scherm staat de titel al bovenaan: de kop van de kaart is dan dubbel */
 #s-setnotif main>.card>h2:first-child,#s-setlook main>.card>h2:first-child,#s-setskin main>.card>h2:first-child,#s-setlock main>.card>h2:first-child,#s-setsolo main>.card>h2:first-child,
 #s-setperm main>.card>h2:first-child,#s-setmusic main>.card>h2:first-child{display:none}
-#fc-lijst .sttxt small{white-space:normal;overflow-wrap:anywhere}.fc-samen{margin:0 0 4px;font-size:15px;line-height:1.5;color:var(--ink)}
+#fc-lijst .sttxt small{white-space:normal;overflow-wrap:anywhere}#s-podset .strow[hidden]{display:none}#s-podset .sttxt small{white-space:normal}.fc-samen{margin:0 0 4px;font-size:15px;line-height:1.5;color:var(--ink)}
 /* Assistent: inspreken */
 .aimic{width:48px;height:48px;flex:none;border-radius:24px;display:grid;place-items:center;background:var(--card);color:var(--ink)}
 .aimic .ui-icon{width:22px;height:22px}.aimic:disabled{opacity:.45}

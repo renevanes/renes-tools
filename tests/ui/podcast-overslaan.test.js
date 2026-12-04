@@ -53,14 +53,14 @@ const { chromium } = require('playwright');
     ok(tegels.length === 2 && tegels[0].rc && !tegels[1].rc, 'schaartje alleen bij de podcast waar het werkt: ' + JSON.stringify(tegels.map(x => x.rc)));
     ok(/reclame overslaan werkt hier/.test(tegels[0].l) && !/reclame/.test(tegels[1].l), 'ook voor de schermlezer');
     // Nog niet bijgewerkt na de update: geen schaartje (onbekend) en niet meegeteld als "werkt niet"
-    await pg.evaluate(() => { Android._pc.subs[1].hsOnbekend = true; pcRenderSubs(); show('podset'); }); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { Android._pc.subs[1].hsOnbekend = true; pcRenderSubs(); show('podsetreclame'); }); await pg.waitForTimeout(200);
     ok(/Werkt bij 1 van de 1 podcasts waarvan het al bekend is/.test(await pg.textContent('#ps-ov-n')), 'onbekend telt niet mee: ' + await pg.textContent('#ps-ov-n'));
     await pg.evaluate(() => { Android._pc.subs.forEach(s => { s.hsOnbekend = true; }); psOvRender(); });
     ok(await pg.evaluate(() => $('#ps-ov-n').hidden), 'alles nog onbekend: geen telling');
     await pg.evaluate(() => { Android._pc.subs.forEach(s => { delete s.hsOnbekend; }); });
 
     // ---- Algemeen ----
-    await pg.evaluate(() => show('podset')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('podsetreclame')); await pg.waitForTimeout(200);
     ok(await pg.isVisible('#ps-ov') && await pg.getAttribute('#ps-reclame', 'aria-checked') === 'true', 'Instellingen: reclame overslaan staat aan');
     ok(/Werkt nu bij 1 van de 2 podcasts die je volgt/.test(await pg.textContent('#ps-ov-n')), 'overzicht: bij hoeveel het werkt: ' + await pg.textContent('#ps-ov-n'));
     await pg.click('#ps-reclame');

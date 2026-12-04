@@ -15,6 +15,9 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#pc-set-btn'), 'schuifjes in de kop');
     await pg.click('#pc-set-btn'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podset'), 'Instellingen van Podcasts geopend');
+    ok((await txt('#ps-sum-spelen')).startsWith('Na een aflevering verder met Hierna of dezelfde podcast'), 'overzicht: de stand bij Afspelen (' + await txt('#ps-sum-spelen') + ')');
+    await pg.click('#ps-r-spelen'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'podsetspelen'), 'Afspelen geopend');
     ok(await pg.inputValue('#ps-na') === 'podcast', 'standaard: Hierna, daarna de volgende van dezelfde podcast');
     ok((await txt('#ps-na-uitleg')).includes('dezelfde podcast'), 'uitleg bij de keuze');
     ok(await pg.getAttribute('#ps-naslaap', 'aria-checked') === 'true', 'doorgaan met slaaptimer staat standaard aan');
@@ -32,7 +35,7 @@ const { chromium } = require('playwright');
     // Iets in Hierna gaat voor
     await pg.evaluate(() => { const f = Android._pcFeed('https://feeds.example.org/tech'); Android.podQueueAdd(JSON.stringify({ ep: f.items[2], pod: f.pod }), true); plQueueSig = ''; plRender(); }); await pg.waitForTimeout(150);
     ok(!(await pg.$('#pl-queue .pl-autorij')), 'met iets in Hierna geen rij "komt vanzelf"');
-    await pg.evaluate(() => { plClose(); show('podset'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { plClose(); show('podsetspelen'); }); await pg.waitForTimeout(100);
     ok((await txt('#ps-next')).includes('Tech in 20 minuten'), 'na deze: de eerste uit Hierna');
     await pg.evaluate(() => Android.podQueueClear());
 
@@ -59,9 +62,9 @@ const { chromium } = require('playwright');
     ok((await txt('#pl-state')).includes('Bufferen'), 'bufferen zichtbaar (' + await txt('#pl-state') + ')');
     await pg.evaluate(() => { Android._pc.st.buffering = false; plClose(); });
 
-    // Downloaden staat op hetzelfde scherm (ook via het menu)
+    // Instellingen voor downloaden (ook via het menu): Instellingen van Podcasts → Downloaden
     await pg.evaluate(() => { show('podcasts'); pcDlSettings(); }); await pg.waitForTimeout(100);
-    ok(await pg.evaluate(() => current === 'podset'), 'Instellingen voor downloaden → dit scherm');
+    ok(await pg.evaluate(() => current === 'podsetdl'), 'Instellingen voor downloaden → Downloaden');
     const wifi0 = await pg.evaluate(() => JSON.parse(Android.podDlPrefs()).wifiOnly);
     await pg.click('#ps-wifi'); await pg.waitForTimeout(80);
     ok(await pg.evaluate(w => JSON.parse(Android.podDlPrefs()).wifiOnly === !w, wifi0) && await pg.getAttribute('#ps-wifi', 'aria-checked') === String(!wifi0), 'alleen via wifi');

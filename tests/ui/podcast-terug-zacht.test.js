@@ -35,8 +35,8 @@ const path=require('path');
   await p.locator('#pl-eerder .pl-qb',{hasText:'Eerste aflevering'}).evaluate(b=>b.click());await p.evaluate(()=>{if(plVb)plVbSpeel();});assert.equal(await p.evaluate(()=>Android._pc.st.ep.title),'Eerste aflevering');
   assert.equal(await p.evaluate(()=>Android._pc.terug),null,'zelf gekozen: de rij van ⏮ begint opnieuw');
   await p.evaluate(()=>{plClose();});
-  // Zacht beginnen: de kaart op Instellingen van Podcasts
-  await p.evaluate(()=>show('podset'));await p.waitForSelector('#ps-zk:not([hidden])');
+  // Zacht beginnen: de kaart op Instellingen van Podcasts → Volume
+  await p.evaluate(()=>show('podsetvolume'));await p.waitForSelector('#ps-zk:not([hidden])');
   assert.equal(await p.inputValue('#ps-zacht'),'avond');assert.equal(await p.inputValue('#ps-zacht-van'),'20:00');assert.equal(await p.inputValue('#ps-zacht-tot'),'07:00');
   assert.match(await p.textContent('#ps-zacht-u'),/tussen 20:00 en 07:00.*begint het zacht/);assert.match(await p.textContent('#ps-zacht-pt'),/7% van het hoogste volume/);
   await p.fill('#ps-zacht-van','21:30');await p.dispatchEvent('#ps-zacht-van','change');assert.equal(await p.evaluate(()=>Android._pc.zacht.van),1290);

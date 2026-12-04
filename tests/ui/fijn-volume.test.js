@@ -13,9 +13,10 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     await pg.goto(URL); await pg.waitForTimeout(300);
     const txt = async sel => (await pg.textContent(sel)).replace(/\s+/g, ' ').trim();
 
-    // Podcasts → Instellingen: standaard aan, 3 keer zo fijn
+    // Podcasts → Instellingen → Volume: standaard aan, 3 keer zo fijn
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(150);
     await pg.click('#pc-set-btn'); await pg.waitForTimeout(150);
+    await pg.click('#ps-r-volume'); await pg.waitForTimeout(150);
     ok(await pg.isVisible('#ps-fvk'), 'kaart Volumeknoppen bij Podcasts');
     ok(await pg.getAttribute('#ps-fv', 'aria-checked') === 'true', 'standaard aan');
     ok(await pg.inputValue('#ps-fvstap') === '3', 'standaard 3 keer zo fijn');
@@ -50,7 +51,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok((await txt('#toast')) === 'Volume 51%', 'melding bij de knop (' + await txt('#toast') + ')');
 
     // Engels
-    await pg.evaluate(() => { rgSave({ lang: 'en' }); show('podset'); }); await pg.waitForTimeout(250);
+    await pg.evaluate(() => { rgSave({ lang: 'en' }); show('podsetvolume'); }); await pg.waitForTimeout(250);
     ok((await pg.$$eval('#ps-fvstap option', o => o.map(x => x.textContent)))[0] === '2 times as fine (30 steps)', 'Engels: keuzes');
     ok((await txt('#ps-fvu')).startsWith('Each step'), 'Engels: uitleg');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
@@ -60,7 +61,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     const oud = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     oud.on('pageerror', e => errs.push(e.message));
     await oud.goto(URL); await oud.waitForTimeout(300);
-    await oud.evaluate(() => { delete Android.fijnVolume; show('podset'); }); await oud.waitForTimeout(150);
+    await oud.evaluate(() => { delete Android.fijnVolume; show('podsetvolume'); }); await oud.waitForTimeout(150);
     ok(!(await oud.isVisible('#ps-fvk')), 'oudere app: geen kaart');
     await oud.close();
   }
