@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.310",
-  "versionCode": 311,
-  "nativeLevel": 264,
+  "versionName": "1.311",
+  "versionCode": 312,
+  "nativeLevel": 265,
   "web": "index.html",
-  "webSha256": "787de9c13611a9fe35a86fc256414c4eaf0d976a146cd204646c81c3ba65f754",
+  "webSha256": "72b323b9e6043630d19eabc239293d581bcfca7e632b7b541c94f767c64c618d",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "45fbc701ecba07ecc0f6d5ca5ef42fc20bdb8c0b48fd325dac3d741b08bb8a50",
+  "apkSha256": "b8be92b0fc992df80b06a83eaab5c5f76743cf3363f6985cdb297b0d308c5cc8",
   "changelog": [
+    {
+      "version": "1.311",
+      "date": "2026-12-05",
+      "changes": [
+        "Podcasts → Instellingen → Weergave: Nieuwe afleveringen en Verder luisteren hebben nu dezelfde keuzes: één regel die de hele lijst opent, of een lijst met 3, 5, 10, 20 of 30 tegelijk en Meer tonen.",
+        "Fijner volume: nieuwe, minder fijne stand \"1,5 keer zo fijn\": elke druk op de volumeknop is iets kleiner dan een gewone stap."
+      ]
+    },
     {
       "version": "1.310",
       "date": "2026-12-05",
@@ -163,16 +171,7 @@
         "Beveiligingscheck ziet wanneer Android de bewaking of haar meldingen beperkt, en waarschuwt voor achtergrondlocatie bij apps van buiten een bekende winkel.",
         "In Beveiligingscheck zie je ook toegang tot agenda, foto's, video's, audio en gedeelde bestanden."
       ]
-    },
-    {
-      "version": "1.291",
-      "date": "2026-11-30",
-      "changes": [
-        "Beveiligingscheck toont welke controles lukten, welke apps zijn veranderd en wanneer de achtergrondscan voor het laatst slaagde.",
-        "Beveiligingscheck: zoek apps op naam, herstel onleesbare keuzes, negeer een bevinding 24 uur of laat hem opnieuw controleren.",
-        "Beveiligingscheck: dataverbruik toont wifi en mobiel apart. Deel desgewenst een scanrapport met aantallen en categorieën naar je privé-repository, ook dagelijks."
-      ]
     }
   ],
-  "webSig2": "rKVZhIWXvbKigSJQHif7IRMtzo4wQdlZF5KEqImOHhS6zMQzo74PFYxe/Jldp3AI+Mf0V9WAzW1MsVVf/OgASTJ7heWuK4jFiMT/oACo8a6NB5yZ+ri+iLfgmzgFOrw1G+y70RuUwRC3WppnLqR7XHSHBl8YDBuuQWlarvlOiKJko8Kh8utM6uDz59dMJrmrB0bDRgfQJuAy0NRrHnETm8owigK6+uI+YtZX+H7jd2+21Q0J1xyv4zWkEfC5M0tJ69BNKKiQkwMVWn3BXrL4ktc2wETVYM1i5lHkwwjKYMBiZgeIuNM+oqjASjyDmEc/YIkyvcUT0iGxCJ3IznprMdAP1sZ+ECbXD0/Lhf2riJnJUPMH0h3WG+yKcSvWsoU5s+qdoeBJoVj3qfB7vOCV15Gwkv5aN0FcEoA6tUXZ4Il7O3xpvlEnJmQ8fEDVXH1Mwu2zCZGIXngDq+zrWSIyt/ay0ClGU6J089XtxnEUVvXZYKaCVwjd5JGUIeNx62q4"
+  "webSig2": "nnvLCTMa9TOjnruGhu4H9n8HTPSsMx8e5qSReN0oPbzSQNoChvg4YfktfL23pULNfv8//KT3LcwokXOkB59AAhKcyfSEnN6cKi7YIKueqmFsnJvywQHPbQiDYZ5HGLYKP6quj88fVtkuBIkoOBBjPtGhE4LVkXbugKAHQ3Ut69/vHd1pimYn3ZbPfZRtKMvq7+Yr1yLBVFDHnZeH3o6Igksw6F65fDepnqcHc40AnBxJ6mkqF/0AfAn1JXM4rQmLlV1hOVpEnz98PwdtS4E+rCW13Z5Jt9YVjiQb/rukC6kXNECoEV9ARtj+ddhRjSVP4h3aWn68S1yWbuQXR22AtprOP00w0awoo3SBf5c0HXmGdB0H0Wwcw7TGViAfPXdKxlvdsDpmP4vBonS/C6KAMrnPtsqnC7gkiF3D/DXKbJM6dA7M/V3r1eGJMKl9F44LKJddjt6096tnU8InkBzoonhvzshqiOAcdpcIAl4eqD8Xkc/Hu8lo2SbxbDI0Psy8"
 }
