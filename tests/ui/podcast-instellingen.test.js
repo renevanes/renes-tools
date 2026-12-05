@@ -1,11 +1,11 @@
 // Instellingen van Podcasts (wens van Rene, 04-12-2026: niet één lange lijst): een overzicht met een rij per onderwerp
-// (Afspelen, Reclame overslaan, Volume, Misschien gemist, Downloaden, Abonnementen) en de stand eronder; elk onderwerp een eigen scherm.
+// (Weergave, Afspelen, Reclame overslaan, Volume, Misschien gemist, Downloaden, Abonnementen) en de stand eronder; elk onderwerp een eigen scherm.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
   const URL = 'file://' + require('path').join(__dirname, 'ui', 'index.html');
-  const RIJEN = [['ps-r-spelen', 'podsetspelen', 'Afspelen', '#ps-na'], ['ps-r-reclame', 'podsetreclame', 'Reclame overslaan', '#ps-reclame'],
+  const RIJEN = [['ps-r-weergave', 'podsetweergave', 'Weergave', '#pw-nieuw-n'], ['ps-r-spelen', 'podsetspelen', 'Afspelen', '#ps-na'], ['ps-r-reclame', 'podsetreclame', 'Reclame overslaan', '#ps-reclame'],
     ['ps-r-volume', 'podsetvolume', 'Volume', '#ps-gelijk-st'], ['ps-r-gemist', 'podsetgemist', 'Misschien gemist', '#ps-slp-wijze'],
     ['ps-r-dl', 'podsetdl', 'Downloaden', '#ps-wifi'], ['ps-r-abo', 'podsetabo', 'Abonnementen', '#psa-import']];
   for (const scheme of ['light', 'dark']) {
@@ -14,12 +14,12 @@ const { chromium } = require('playwright');
     await pg.goto(URL); await pg.waitForTimeout(300);
     const txt = async sel => ((await pg.textContent(sel)) || '').replace(/\s+/g, ' ').trim();
 
-    // Het overzicht: zes rijen, elk met de stand, en alles past op één scherm
+    // Het overzicht: zeven rijen, elk met de stand, en alles past op één scherm
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(200);
     await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podset'), 'schuifjes: het overzicht opent');
     const rijen = await pg.$$eval('#ps-hub .strow', x => x.filter(e => e.checkVisibility()).map(e => e.id));
-    ok(JSON.stringify(rijen) === JSON.stringify(RIJEN.map(r => r[0])), 'zes rijen in vaste volgorde: ' + rijen.join(', '));
+    ok(JSON.stringify(rijen) === JSON.stringify(RIJEN.map(r => r[0])), 'zeven rijen in vaste volgorde: ' + rijen.join(', '));
     for (const [id] of RIJEN) ok((await txt('#' + id + ' small')).length > 0, id + ': de stand staat eronder (' + await txt('#' + id + ' small') + ')');
     const onder = await pg.evaluate(() => [...document.querySelectorAll('#s-podset main > *')].pop().getBoundingClientRect().bottom);
     ok(onder <= 844, 'het overzicht past op één scherm (' + Math.round(onder) + ' px)');
@@ -104,7 +104,7 @@ const { chromium } = require('playwright');
     await oud.evaluate(() => { ['podOverslaan', 'podSlaap', 'podZacht', 'podGelijkInfo', 'fijnVolume'].forEach(k => delete Android[k]); pgInfoCache = null; show('podset'); });
     await oud.waitForTimeout(200);
     const zicht = await oud.$$eval('#ps-hub .strow', x => x.filter(e => e.checkVisibility()).map(e => e.id));
-    ok(JSON.stringify(zicht) === '["ps-r-spelen","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Afspelen, Downloaden en Abonnementen (' + zicht.join(', ') + ')');
+    ok(JSON.stringify(zicht) === '["ps-r-weergave","ps-r-spelen","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Weergave (alleen de interface), Afspelen, Downloaden en Abonnementen (' + zicht.join(', ') + ')');
     ok(!(await oud.isVisible('#ps-hub-hint')), 'oudere app: geen verwijzing naar Instellingen van deze podcast');
     await oud.close();
   }

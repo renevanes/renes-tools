@@ -19,10 +19,21 @@ const PL_IC = {
 function plSetText(el, tt){ tt = tt == null ? '' : String(tt); if (el.textContent !== tt) el.textContent = tt; }
 function plSetHtml(el, h){ if (el._h !== h) { el._h = h; el.innerHTML = h; } }
 
+/* Een afgelopen aflevering gaat na PL_AF_MS uit de balk (wens van Rene, 05-12-2026: wat af is hoeft niet te blijven staan);
+   een gepauzeerde of van buiten de app gestopte blijft staan. Is de grote speler open, dan pas bij het sluiten. */
+const PL_AF_MS = 6000;
+let plAf = null;
+function plAfWeg(){
+  const e = pcSt && pcSt.status === 'ended' && pcSt.ep;
+  if (!e) { plAf = null; return false; }
+  const k = e.key || e.url;
+  if (!plAf || plAf.k !== k) plAf = { k, t: Date.now() };
+  return !plIsOpen && Date.now() - plAf.t >= PL_AF_MS;
+}
 /* Wat er nu in de speler hoort: wat net gestart is (even), anders wat de app zegt, anders wat er is. */
 function plSrc(){
   const radioHas = !!(rdState && (rdState.station) && rdState.status && rdState.status !== 'stopped');
-  const podHas = !!(pcSt && pcSt.ep && pcSt.ep.url && pcSt.status !== 'stopped');
+  const podHas = !!(pcSt && pcSt.ep && pcSt.ep.url && pcSt.status !== 'stopped' && !plAfWeg());
   let want = plHint && Date.now() - plHint.t < 4000 ? plHint.src : (Android.playerSrc() || '');
   if (want === 'radio' && radioHas) return 'radio';
   if (want === 'podcast' && podHas) return 'podcast';

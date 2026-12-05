@@ -14,23 +14,40 @@
       <button role="tab" id="pc-tab-slaap" data-tab="slaap" aria-controls="pc-p-slaap" aria-selected="false" tabindex="-1" onclick="pcSetTab('slaap', true)">Gemist?<span class="pctabn" id="pc-tab-slaap-n"></span></button>
     </div></div>
 
-    <!-- Luisteren: kort en overzichtelijk (één scherm): verder luisteren als lijst bovenaan, je podcasts als rij,
-         de drie nieuwste afleveringen; "Alle" opent een eigen lijst in plaats van deze pagina lang te maken -->
+    <!-- Luisteren (wens van Rene, 05-12-2026): Nieuwe afleveringen bovenaan als lijst (met Meer tonen), Verder luisteren
+         als één regel die de hele lijst opent, Mijn podcasts als rij onderaan. Volgorde, aan/uit en hoe elk onderdeel eruitziet
+         stel je in op Instellingen van Podcasts → Weergave (46f-podcast-weergave.js); pwPas zet de blokken op volgorde. -->
     <div role="tabpanel" id="pc-p-listen" aria-labelledby="pc-tab-listen">
       <button class="pcslp-meld" id="pc-slaap-meld" onclick="pcSetTab('slaap', true)" aria-label="Afgespeeld met de slaaptimer" hidden><span class="ui-icon" data-icon="moon" aria-hidden="true"></span><span id="pc-slaap-meld-t"></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
-      <!-- Verder luisteren: waar je in bezig was, de laatste drie; de rest via Alle -->
-      <div id="pc-cont-wrap" style="display:none">
-        <div class="flabel pcfl"><span id="pc-cont-h">Verder luisteren</span><button class="linkish" id="pc-cont-more" onclick="pcContAll()" aria-label="Alles waar je in bezig was" hidden></button></div>
-        <div class="card pclist" id="pc-cont" aria-labelledby="pc-cont-h"></div>
+      <div id="pc-blokken">
+        <!-- Nieuwe afleveringen van alles wat je volgt: een lijst, Meer tonen voegt er telkens zoveel aan toe -->
+        <div id="pc-new-wrap" data-blok="nieuw" style="display:none">
+          <div class="flabel pcfl"><span id="pc-new-h">Nieuwe afleveringen</span><span class="pcfla" id="pc-new-fla"></span></div>
+          <div class="card pclist" id="pc-new" role="list" aria-labelledby="pc-new-h"></div>
+          <button class="big ghost" id="pc-new-more" onclick="pcNewMeer()" hidden>Meer tonen</button>
+        </div>
+        <!-- Verder luisteren: waar je in bezig was; als regel (opent de hele lijst) of als lijst -->
+        <div id="pc-cont-wrap" data-blok="verder" style="display:none">
+          <div class="card stlist pccont-regel" id="pc-cont-regel">
+            <button class="strow" id="pc-cont-rij" onclick="pcContAll()"><span class="stic"><span class="ui-icon" data-icon="play" aria-hidden="true"></span></span><span class="sttxt"><b id="pc-cont-rij-t">Verder luisteren</b><small id="pc-cont-rij-s" translate="no"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+          </div>
+          <div id="pc-cont-lijst" hidden>
+            <div class="flabel pcfl"><span id="pc-cont-h">Verder luisteren</span><button class="linkish" id="pc-cont-more" onclick="pcContAll()" aria-label="Alles waar je in bezig was" hidden></button></div>
+            <div class="card pclist" id="pc-cont" aria-labelledby="pc-cont-h"></div>
+          </div>
+        </div>
+        <!-- Mijn podcasts: een rij om opzij te vegen (Alle opent ze als raster) of meteen als raster -->
+        <div id="pc-subs-wrap" data-blok="mijn" style="display:none">
+          <div class="flabel pcfl"><span id="pc-subs-h">Mijn podcasts</span><span class="pcfla" id="pc-subs-fla"><button class="linkish pcrefr" id="pc-refresh" onclick="pcRefresh()" aria-label="Alle podcasts bijwerken" title="Bijwerken">↻</button><button class="linkish" id="pc-subs-more" onclick="pcSubsAll()" aria-label="Alle abonnementen" hidden></button></span></div>
+          <div class="pcgrid pcrow" id="pc-subs" role="list" aria-labelledby="pc-subs-h"></div>
+        </div>
       </div>
-      <div id="pc-subs-wrap" style="display:none">
-        <div class="flabel pcfl"><span id="pc-subs-h">Mijn podcasts</span><span class="pcfla"><button class="linkish pcrefr" id="pc-refresh" onclick="pcRefresh()" aria-label="Alle podcasts bijwerken" title="Bijwerken">↻</button><button class="linkish" id="pc-subs-more" onclick="pcSubsAll()" aria-label="Alle abonnementen" hidden></button></span></div>
-        <div class="pcgrid pcrow" id="pc-subs" role="list" aria-labelledby="pc-subs-h"></div>
-      </div>
-      <!-- Nieuwe afleveringen van alles wat je volgt: de nieuwste drie, de rest via Alle -->
-      <div id="pc-new-wrap" style="display:none">
-        <div class="flabel pcfl"><span id="pc-new-h">Nieuwe afleveringen</span><button class="linkish" id="pc-new-more" onclick="pcNewAll()" aria-label="Alle nieuwe afleveringen" hidden></button></div>
-        <div class="card pclist" id="pc-new" role="list" aria-labelledby="pc-new-h"></div>
+      <!-- Alles op Luisteren uitgezet (Weergave): zeg waar je het weer aanzet -->
+      <div class="card pcempty" id="pc-listen-uit" hidden>
+        <span class="ui-icon" data-icon="grid" aria-hidden="true"></span>
+        <b>Luisteren is leeg</b>
+        <p class="note">Je zette alle onderdelen van Luisteren uit.</p>
+        <button class="big tonal" onclick="pwOpen()">Weergave aanpassen</button>
       </div>
       <div class="card pcempty" id="pc-listen-empty" style="display:none">
         <span class="ui-icon" data-icon="headphones" aria-hidden="true"></span>
@@ -85,6 +102,7 @@
   </div>
   <main>
     <div class="card stlist" id="ps-hub">
+      <button class="strow" id="ps-r-weergave" onclick="pwOpen()"><span class="stic"><span class="ui-icon" data-icon="grid" aria-hidden="true"></span></span><span class="sttxt"><b>Weergave</b><small id="ps-sum-weergave"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="ps-r-spelen" onclick="show('podsetspelen')"><span class="stic"><span class="ui-icon" data-icon="play" aria-hidden="true"></span></span><span class="sttxt"><b>Afspelen</b><small id="ps-sum-spelen"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="ps-r-reclame" onclick="show('podsetreclame')" hidden><span class="stic"><span class="ui-icon" data-icon="scissors" aria-hidden="true"></span></span><span class="sttxt"><b>Reclame overslaan</b><small id="ps-sum-reclame"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="ps-r-volume" onclick="show('podsetvolume')"><span class="stic"><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span></span><span class="sttxt"><b>Volume</b><small id="ps-sum-volume"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -118,8 +136,75 @@
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>OPML is het bestand waarmee podcast-apps een lijst met abonnementen uitwisselen. Bijna elke podcast-app kan zo'n bestand bewaren en openen. Tools leest het bestand op je telefoon, telt hoeveel podcasts je nog niet volgt en vraagt eerst of je die wilt volgen.</p>
       <p id="psa-help-spotify">Uit Spotify overnemen zoekt bij elke podcast die je in Spotify volgt via Apple Podcasts de openbare feed van de maker. Een podcast die alleen op Spotify staat, kan niet mee.</p>
-      <p>Alle podcasts bijwerken doe je met ↻ bij Mijn podcasts op het tabblad Luisteren. Tools doet het ook vanzelf als je Podcasts opent en de vorige keer een paar uur geleden is.</p>
+      <p>Alle podcasts bijwerken doe je met ↻ op het tabblad Luisteren (bij Nieuwe afleveringen). Tools doet het ook vanzelf als je Podcasts opent en de vorige keer een paar uur geleden is.</p>
     </div></details>
+  </main>
+</section>
+
+<!-- Weergave: hoe het tabblad Luisteren eruitziet en met welk tabblad Podcasts opent (46f-podcast-weergave.js, store podWeergave) -->
+<section class="screen" id="s-podsetweergave">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Weergave</h1>
+  </div>
+  <main>
+    <div class="card">
+      <h2><span class="ui-icon" data-icon="sort" aria-hidden="true"></span>Op Luisteren</h2>
+      <p class="hint">Wat bovenaan staat, zie je meteen. Zet uit wat je niet gebruikt.</p>
+      <div class="he-oplijst" id="pw-volg"></div>
+    </div>
+    <div class="card" id="pw-nieuw-k">
+      <h2><span class="ui-icon" data-icon="bell" aria-hidden="true"></span>Nieuwe afleveringen</h2>
+      <label class="f" for="pw-nieuw-n">Hoeveel tegelijk</label>
+      <select class="sel" id="pw-nieuw-n" onchange="pwZet('nieuwN', +this.value)">
+        <option value="5">5, daarna Meer tonen</option>
+        <option value="10">10, daarna Meer tonen</option>
+        <option value="20">20, daarna Meer tonen</option>
+        <option value="30">30, daarna Meer tonen</option>
+      </select>
+    </div>
+    <div class="card" id="pw-verder-k">
+      <h2><span class="ui-icon" data-icon="play" aria-hidden="true"></span>Verder luisteren</h2>
+      <label class="f" for="pw-verder">Hoe het eruitziet</label>
+      <select class="sel" id="pw-verder" onchange="pwZet('verder', this.value)">
+        <option value="regel">Eén regel die de hele lijst opent</option>
+        <option value="lijst">Een lijst met de laatste afleveringen</option>
+      </select>
+      <div id="pw-verder-n-rij">
+        <label class="f" for="pw-verder-n">Hoeveel in de lijst</label>
+        <select class="sel" id="pw-verder-n" onchange="pwZet('verderN', +this.value)">
+          <option value="3">3, de rest via Alle</option>
+          <option value="5">5, de rest via Alle</option>
+          <option value="10">10, de rest via Alle</option>
+        </select>
+      </div>
+    </div>
+    <div class="card" id="pw-mijn-k">
+      <h2><span class="ui-icon" data-icon="headphones" aria-hidden="true"></span>Mijn podcasts</h2>
+      <label class="f" for="pw-mijn">Hoe het eruitziet</label>
+      <select class="sel" id="pw-mijn" onchange="pwZet('mijn', this.value)">
+        <option value="rij">Eén rij om opzij te vegen</option>
+        <option value="raster">Alle podcasts als raster</option>
+      </select>
+      <label class="f" for="pw-mijn-volg">Volgorde</label>
+      <select class="sel" id="pw-mijn-volg" onchange="pwZet('mijnVolg', this.value)">
+        <option value="nieuw">Met nieuwe afleveringen eerst</option>
+        <option value="recent">Nieuwste aflevering eerst</option>
+        <option value="naam">Op naam</option>
+        <option value="gevolgd">Zoals je ze ging volgen</option>
+      </select>
+    </div>
+    <div class="card">
+      <h2><span class="ui-icon" data-icon="smartphone" aria-hidden="true"></span>Openen</h2>
+      <label class="f" for="pw-start">Podcasts opent op</label>
+      <select class="sel" id="pw-start" onchange="pwZet('start', this.value)">
+        <option value="listen">Luisteren</option>
+        <option value="dl">Downloads</option>
+        <option value="discover">Ontdekken</option>
+      </select>
+      <p class="hint">Volg je nog niets, dan opent Podcasts op Ontdekken. Kies je zelf een tabblad, dan blijft dat zolang de app open is.</p>
+    </div>
+    <button class="big ghost" id="pw-standaard" onclick="pwStandaard()">Standaardweergave</button>
   </main>
 </section>
 
@@ -353,7 +438,7 @@
 <section class="screen" id="s-podlijst">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1 tabindex="-1" id="pcx-h1">Nieuwe afleveringen</h1>
+    <h1 tabindex="-1" id="pcx-h1">Verder luisteren</h1>
   </div>
   <main>
     <div class="card pclist" id="pcx-new" role="list" aria-labelledby="pcx-h1" hidden></div>

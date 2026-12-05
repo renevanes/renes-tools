@@ -41,7 +41,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podset') && /Je volgt 2 podcasts/.test(await pg.textContent('#ps-sum-abo')), scheme + ': terug naar Instellingen van Podcasts, met het aantal');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => current === 'podcasts') && await pg.isVisible('#pc-refresh'), scheme + ': Bijwerken blijft bij Mijn podcasts');
+    ok(await pg.evaluate(() => current === 'podcasts') && await pg.isVisible('#pc-refresh'), scheme + ': Bijwerken (↻) staat op Luisteren');
 
     // Een podcast: verversen in de kop, de schuifjes openen Instellingen van deze podcast
     await pg.evaluate(() => pdOpen(Android._pc.subs[0])); await pg.waitForTimeout(250);

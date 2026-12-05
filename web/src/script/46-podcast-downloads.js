@@ -119,10 +119,10 @@ function pdDlZet(on){
 }
 
 /* ---------- Instellingen van Podcasts: een overzicht (podset) met een scherm per onderwerp ----------
- * Afspelen, Reclame overslaan, Volume, Misschien gemist, Downloaden en Abonnementen. Alle velden (#ps-…) staan op die
+ * Weergave, Afspelen, Reclame overslaan, Volume, Misschien gemist, Downloaden en Abonnementen. Alle velden (#ps-…) staan op die
  * schermen; psRender werkt ze allemaal bij, wat er ook open is. Nieuw scherm = hier, in BACK (02-kern.js), playWeg en
  * DETAIL van ui-patronen. */
-const PS_SCHERMEN = ['podset', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetgemist', 'podsetdl', 'podsetabo'];
+const PS_SCHERMEN = ['podset', 'podsetweergave', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetgemist', 'podsetdl', 'podsetabo'];
 /** Uitleg bij de keuze "na een aflevering". */
 function psUitleg(na){
   return na === 'stop' ? t('De speler stopt na elke aflevering.')
@@ -147,6 +147,7 @@ function psRender(){
   if (typeof pcTikRender === 'function') pcTikRender();
   psDlStand();
   psAboRender();
+  if (typeof pwRender === 'function') pwRender();
   if (current === 'podset') psHubRender(n, pr);
 }
 /** Abonnementen: hoeveel je volgt; uit Spotify overnemen niet in de Play-versie, exporteren pas als je iets volgt. */
@@ -163,6 +164,7 @@ function psHubRender(n, pr){
   const zet = (id, tekst) => { const e = $(id); if (e) e.textContent = tekst; };
   const verborgen = id => { const e = $(id); return !e || e.hidden; };
   const na = (n && n.na) || 'podcast';
+  if (typeof pwSamen === 'function') zet('#ps-sum-weergave', pwSamen());
   zet('#ps-sum-spelen', [na === 'stop' ? t('Stopt na elke aflevering') : na === 'hierna' ? t('Na een aflevering verder met Hierna')
     : na === 'nieuw' ? t('Na een aflevering verder met Hierna, dezelfde podcast of iets nieuws') : t('Na een aflevering verder met Hierna of dezelfde podcast'),
     typeof pcTikLees !== 'function' ? '' : pcTikLees() ? t('Tikken opent de speler') : t('Tikken speelt meteen af')].filter(Boolean).join(' · '));

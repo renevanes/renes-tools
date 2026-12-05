@@ -256,8 +256,8 @@ public class PodcastBridge extends AiBridge {
 
     @JavascriptInterface public String podState() {
         String s = PodcastService.stateJson();
-        if (PodcastService.inst == null && PodcastService.ep == null) {
-            // Na herstarten van de app: de laatste aflevering tonen (gepauzeerd), zodat je verder kunt
+        if (PodcastService.ep == null && (PodcastService.inst == null || "stopped".equals(PodcastService.status))) {
+            // Na herstarten van de app, of gestopt van buiten de app (LOS): de laatste aflevering tonen (gepauzeerd), zodat je verder kunt
             String last = Podcasts.prefs(ctx).getString("last", null);
             if (last != null) try {
                 JSONObject o = new JSONObject(last), e = o.getJSONObject("ep");

@@ -1397,6 +1397,10 @@ if (!window.Android) window.Android = (function(){
     podBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st = this._pc.st; if (aan && !/playing|connecting/.test(st.status || '')) return 'Start eerst een aflevering'; st.bellen = !!aan; return ''; },
     podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); st.status = 'playing'; st.at = Date.now(); } },
     podStop(){ this._pcSave(); this._pc.st = { status: 'stopped' }; },
+    // Zoals LOS in PodcastService (melding weggeveegd, Stoppen in de melding, Android stopt de speler): de speler is weg,
+    // maar podState geeft de laatste aflevering terug als gepauzeerd ("idle"), zodat ▶ verder gaat waar je was
+    _pcLos(){ const st = this._pc.st; if (!st.ep) return; st.pos = this._pcPos(); st.status = 'idle'; this._pcSave();
+      this._pc.st = { status: 'idle', ep: st.ep, pod: st.pod, pos: st.pos, dur: st.dur }; },
     podSeek(ms){ const st = this._pc.st; st.pos = ms; st.at = Date.now(); this._pc.lastSeek = ms; },
     podSkip(s){ const st = this._pc.st;
       // Terugspoelen aan het begin: het einde van wat hiervoor speelde (zoals PodcastTerug)

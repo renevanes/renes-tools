@@ -153,7 +153,7 @@ final class Player {
         if (Cast.active()) { Cast.stop(); changed(c); return; }
         Now n = now(c);
         if (n == null) return;
-        if (RADIO.equals(n.src)) RadioService.send(c, RadioService.STOP, null); else PodcastService.send(c, PodcastService.STOP, null);
+        if (RADIO.equals(n.src)) RadioService.send(c, RadioService.STOP, null); else PodcastService.send(c, PodcastService.LOS, null);
     }
 
     /** −/+ seconden: podcast 15 terug / 30 vooruit, radio 30 in de buffer. */

@@ -53,9 +53,10 @@ const { chromium } = require('playwright');
     // "Verder luisteren": ook daar het downloadmenu
     await pg.click('#pc-tab-listen'); await pg.waitForTimeout(100);
     await pg.evaluate(() => { const e = Object.assign({}, Android._pc.top[0].eps ? Android._pc.top[0].eps[0] : {}, { key: 'verder-1', title: 'Verder-aflevering', url: 'https://example.org/a.mp3' }); Android._pc.recent.push({ ep: e, pod: Android._pc.top[0], t: Date.now() }); pcRenderCont(); });
-    await pg.click('#pc-cont .pcep:last-child .pcmore'); await pg.waitForTimeout(100);
+    await pg.click('#pc-cont-rij'); await pg.waitForTimeout(150);
+    await pg.click('#pcx-new .pcep:last-child .pcmore'); await pg.waitForTimeout(100);
     ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('↓ Downloaden voor offline'), 'verder luisteren: downloaden in het menu');
-    await pg.evaluate(() => closeSheet());
+    await pg.evaluate(() => { closeSheet(); goBack(); }); await pg.waitForTimeout(150);
     // Instellingen
     await pg.click('#pc-tab-dl'); await pg.waitForTimeout(100);
     // Instellingen voor downloaden staan op Instellingen van Podcasts → Downloaden

@@ -1290,13 +1290,29 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   het oude gedrag per podcast (de nieuwste 3). Tests: `PodcastPeriodeTest`, `tests/ui/podcast-periode.test.js`.
 - Herkennen aan het geluid (uitgeschreven tekst, terugkerende jingles) is een mogelijke volgende stap; vraag Rene eerst.
 - **Indeling van Podcasts** (wens van Rene, 29-11-2026): vier tabbladen (`.pctabs.pc4`): Luisteren, Ontdekken, Downloads en
-  Gemist? (de id's heten nog `slaap`). Luisteren begint met **Verder luisteren** als lijst (`pcContRow`: plaatje, titel, podcast, hoe lang nog, wanneer het
-  laatst en voortgang, bij meteen afspelen ook een afspeelknop; de laatste `PC_CONT_N`, de rest via Alle → `pcxOpen('cont')`), dan Mijn podcasts en
-  Nieuwe afleveringen. Wat je misschien gemist hebt staat op het eigen tabblad **Gemist?** (`#pc-p-slaap`: de kaart
+  Gemist? (de id's heten nog `slaap`). **Luisteren** (wens van Rene, 05-12-2026: de nieuwe afleveringen prominent, geen
+  lange lijst) bestaat uit drie blokken in `#pc-blokken` (`data-blok`): standaard eerst **Nieuwe afleveringen** als lijst
+  (`nieuwN` tegelijk, daarna Meer tonen: `pcNewMeer`, `pcNewToon`; weer kort na het verlaten van Podcasts, in `show()`), dan
+  **Verder luisteren** als één regel "Verder luisteren · N" (`#pc-cont-rij` → `pcxOpen('cont')`, het scherm `podlijst`; of
+  als lijst met `pcContRow`, de laatste `verderN`) en onderaan **Mijn podcasts** als rij tegels (of als raster). ↻ (alle
+  podcasts bijwerken) staat bij Nieuwe afleveringen, of bij Mijn podcasts als Nieuwe afleveringen uit staat of Mijn podcasts erboven staat (`pwPas`).
+  **Weergave** (`s-podsetweergave`, `46f-podcast-weergave.js`, prefix `pw`, rij `#ps-r-weergave` op Instellingen van
+  Podcasts): volgorde en aan/uit per blok (`PW_BLOK()`, `pwMove`, `pwAan`; alles uit = `#pc-listen-uit`), hoeveel nieuwe
+  tegelijk, Verder luisteren als regel of lijst (en hoeveel), Mijn podcasts als rij of raster en de volgorde (`pcSubsVolg`:
+  met nieuwe afleveringen eerst, nieuwste aflevering, naam, of zoals je ze ging volgen) en op welk tabblad Podcasts opent
+  (`enterPodcasts`; wie niets volgt, begint toch bij Ontdekken). Alles in store `podWeergave` (`pwCfg` schoont op; onbekende
+  waarden = de standaard; Standaardweergave zet alles terug), in het register `podcast.weergave.*`. Nieuw blok = `PW_BLOK()`,
+  het element in `#pc-blokken`, `pwPas` en een kaart op Weergave. Wat je misschien gemist hebt staat op het eigen tabblad **Gemist?** (`#pc-p-slaap`: de kaart
   `#pc-slaap`, of een lege melding), met een teller op het tabblad; op Luisteren staat alleen een korte regel die ernaar
-  wijst (`#pc-slaap-meld`, `slpStand`). Tests: `tests/ui/podcast-indeling.test.js`, `tests/ui/podcast-slaap.test.js`.
+  wijst (`#pc-slaap-meld`, `slpStand`). Tests: `tests/ui/podcast-indeling.test.js`, `tests/ui/podcast-weergave.test.js`, `tests/ui/podcast-slaap.test.js`.
+- **De speler blijft staan** (wens van Rene, 05-12-2026: na afsluiten gewoon op Afspelen drukken en verder): stoppen van
+  buiten de app (de melding wegvegen, Stoppen in de melding, de mediasessie, de widget of het zwevende venster) is
+  `PodcastService.LOS`: de speler stopt zoals bij STOP, maar de laatste aflevering (`last` in de prefs van Podcasts) blijft,
+  en `podState` geeft hem terug als `idle` (gepauzeerd), dus de balk blijft staan en ▶ gaat verder waar je was. Alleen ✕ en
+  Stoppen in de app (`podStop`) zijn STOP en vergeten hem. Een afgelopen aflevering gaat na `PL_AF_MS` uit de balk
+  (`plAfWeg`, niet zolang de grote speler open is). Testbrug: `Android._pcLos()`. Tests: `PodcastLosTest`, `tests/ui/podcast-blijft.test.js`.
 - **Instellingen van Podcasts** (wens van Rene, 04-12-2026: niet één lange lijst): `s-podset` is een overzicht (`.stlist`,
-  per rij kort de stand: `psHubRender`) met een scherm per onderwerp: Afspelen (`s-podsetspelen`: tikken, na een aflevering,
+  per rij kort de stand: `psHubRender`) met een scherm per onderwerp: Weergave (`s-podsetweergave`, zie hierboven), Afspelen (`s-podsetspelen`: tikken, na een aflevering,
   als beluisterd markeren), Reclame overslaan (`s-podsetreclame`), Volume (`s-podsetvolume`: gelijk houden, zacht beginnen,
   volumeknoppen), Misschien gemist (`s-podsetgemist`), Downloaden (`s-podsetdl`) en Abonnementen (`s-podsetabo`: Uit Spotify
   overnemen, OPML importeren en exporteren; `psAboRender`). `psRender` werkt alle velden bij, op elk

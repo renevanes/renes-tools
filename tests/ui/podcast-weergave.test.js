@@ -1,0 +1,118 @@
+// Weergave van Luisteren (wens van Rene, 05-12-2026: de nieuwe afleveringen voorop, en zoveel mogelijk zelf in te stellen):
+// Instellingen van Podcasts → Weergave. Volgorde en aan/uit van de blokken, hoeveel nieuwe afleveringen, Verder luisteren als
+// regel of lijst, Mijn podcasts als rij of raster en de volgorde daarvan, het tabblad waarop Podcasts opent, Standaardweergave.
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
+  const URL = 'file://' + require('path').join(__dirname, 'ui', 'index.html');
+  for (const scheme of ['light', 'dark']) {
+    const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    pg.on('pageerror', e => errs.push(e.message));
+    await pg.goto(URL); await pg.waitForTimeout(300);
+    const s = scheme + ': ';
+    const txt = async sel => ((await pg.textContent(sel)) || '').replace(/\s+/g, ' ').trim();
+    const blokken = () => pg.evaluate(() => [...document.querySelectorAll('#pc-blokken > [data-blok]')].filter(e => e.style.display !== 'none').map(e => e.dataset.blok).join(','));
+    const ververs = () => pg.evaluate(() => [...document.querySelectorAll('#pc-new-fla #pc-refresh, #pc-subs-fla #pc-refresh')].map(e => e.parentNode.id).join(','));
+    await pg.evaluate(() => {
+      const A = Android._pc;
+      A.top = Array.from({ length: 9 }, (_, i) => ({ id: 'p' + i, feed: 'https://feeds.example.org/f' + i, title: ['Zebra', 'appel', 'Mango', 'banaan', 'Kiwi', 'Citroen', 'peer', 'Druif', 'Ananas'][i], author: 'Maker', image: '', genre: 'Nieuws' }));
+      A.subs = A.top.map((p, i) => Object.assign({ fresh: i === 5 ? 2 : 0, newest: Date.now() - (i === 3 ? 0 : (i + 1) * 864e5) }, p));
+      A.recent = [0, 1, 2, 3, 4].map(i => ({ ep: { key: 'k' + i, title: 'Aflevering ' + i, url: 'https://x/a.mp3', dur: 1800 }, pod: A.top[i], t: Date.now() - i }));
+      pcTabUser = false; show('podcasts');
+    });
+    await pg.waitForTimeout(300);
+    ok((await blokken()) === 'nieuw,verder,mijn' && (await ververs()) === 'pc-new-fla', s + 'standaard: Nieuwe afleveringen, Verder luisteren (regel), Mijn podcasts; ↻ bij Nieuwe afleveringen');
+
+    // Het overzicht van Instellingen van Podcasts: de rij Weergave met de stand
+    await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
+    ok((await txt('#ps-sum-weergave')) === 'Nieuwe afleveringen bovenaan · Verder luisteren als één regel', s + 'stand op het overzicht: ' + await txt('#ps-sum-weergave'));
+    await pg.click('#ps-r-weergave'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podsetweergave') && (await txt('#s-podsetweergave .hdr h1')) === 'Weergave', s + 'Weergave opent een eigen scherm');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#pw-volg .herow')].map(r => r.dataset.id).join(',')) === 'nieuw,verder,mijn', s + 'de drie blokken in de volgorde van Luisteren');
+    ok(!(await pg.isVisible('#pw-verder-n')), s + 'Verder luisteren als regel: geen aantal');
+    const klein = await pg.$$eval('#pw-volg .mv', x => Math.min(...x.map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))));
+    ok(klein >= 40, s + 'knoppen omhoog en omlaag groot genoeg: ' + klein); // de schakelaar heeft een groter tikvlak (.tg::before)
+
+    // Volgorde: Mijn podcasts twee keer omhoog; de focus blijft op de knop (of de andere als die niet meer kan)
+    await pg.click('#pw-volg .mv[data-id="mijn"][data-dir="-1"]'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => document.activeElement.matches('#pw-volg .mv[data-id="mijn"][data-dir="-1"]')), s + 'focus blijft op omhoog');
+    await pg.click('#pw-volg .mv[data-id="mijn"][data-dir="-1"]'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => document.activeElement.matches('#pw-volg .mv[data-id="mijn"][data-dir="1"]')), s + 'bovenaan: de focus naar omlaag');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#pw-volg .herow')].map(r => r.dataset.id).join(',')) === 'mijn,nieuw,verder', s + 'Mijn podcasts bovenaan');
+    // Verder luisteren als lijst met 5, Mijn podcasts als raster op naam, 5 nieuwe afleveringen
+    await pg.selectOption('#pw-verder', 'lijst'); await pg.waitForTimeout(80);
+    ok(await pg.isVisible('#pw-verder-n'), s + 'als lijst: het aantal verschijnt');
+    await pg.selectOption('#pw-verder-n', '5'); await pg.selectOption('#pw-mijn', 'raster'); await pg.selectOption('#pw-mijn-volg', 'naam'); await pg.selectOption('#pw-nieuw-n', '5');
+    await pg.waitForTimeout(80);
+    ok(JSON.stringify(await pg.evaluate(() => store.get('podWeergave'))) === JSON.stringify({ volg: ['mijn', 'nieuw', 'verder'], uit: [], nieuwN: 5, verder: 'lijst', verderN: 5, mijn: 'raster', mijnVolg: 'naam', start: 'listen' }), s + 'bewaard in store podWeergave');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    ok((await txt('#ps-sum-weergave')) === 'Mijn podcasts bovenaan', s + 'stand na wijzigen: ' + await txt('#ps-sum-weergave'));
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podcasts'), s + 'terug op Podcasts');
+    ok((await blokken()) === 'mijn,nieuw,verder' && (await ververs()) === 'pc-subs-fla', s + 'Luisteren volgt: Mijn podcasts bovenaan, met ↻');
+    ok(!(await pg.evaluate(() => $('#pc-subs').classList.contains('pcrow'))) && (await pg.$$eval('#pc-subs .pcsub', x => x.length)) === 9 && !(await pg.isVisible('#pc-subs-more')), s + 'raster: alle 9, geen Alle-knop');
+    ok((await pg.$$eval('#pc-subs .pcsubw .t', x => x.map(e => e.textContent))).join(',') === 'Ananas,appel,banaan,Citroen,Druif,Kiwi,Mango,peer,Zebra', s + 'op naam (zonder op hoofdletters te letten)');
+    ok(!(await pg.isVisible('#pc-cont-rij')) && (await pg.$$eval('#pc-cont .pcep', x => x.length)) === 5 && !(await pg.isVisible('#pc-cont-more')), s + 'Verder luisteren als lijst met 5');
+    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 5 && await pg.isVisible('#pc-new-more'), s + '5 nieuwe afleveringen, met Meer tonen');
+    await pg.click('#pc-new-more'); await pg.waitForTimeout(100);
+    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 10, s + 'Meer tonen: 5 erbij');
+    await pg.evaluate(() => { show('home'); show('podcasts'); }); await pg.waitForTimeout(200);
+    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 5, s + 'weg uit Podcasts en terug: weer kort');
+    // Andere volgorde van Mijn podcasts
+    await pg.evaluate(() => pwZet('mijnVolg', 'recent'));
+    ok((await pg.textContent('#pc-subs .pcsubw:first-child .t')) === 'banaan', s + 'nieuwste aflevering eerst');
+    await pg.evaluate(() => pwZet('mijnVolg', 'nieuw'));
+    ok((await pg.textContent('#pc-subs .pcsubw:first-child .t')) === 'Citroen', s + 'met nieuwe afleveringen eerst');
+    await pg.evaluate(() => pwZet('mijnVolg', 'gevolgd'));
+    ok((await pg.textContent('#pc-subs .pcsubw:first-child .t')) === 'Zebra', s + 'in de volgorde waarin je ze ging volgen');
+
+    // Blokken uit: Nieuwe afleveringen uit → ↻ gaat mee naar Mijn podcasts; wat bij Verder luisteren staat mag dan bij Nieuw
+    await pg.evaluate(() => { pwAan('nieuw', false); pwMove('mijn', 1); pwMove('mijn', 1); });
+    ok((await blokken()) === 'verder,mijn' && (await ververs()) === 'pc-subs-fla', s + 'Nieuwe afleveringen uit: ↻ bij Mijn podcasts');
+    await pg.evaluate(() => { pwAan('nieuw', true); pwAan('verder', false); });
+    ok((await blokken()) === 'nieuw,mijn' && (await ververs()) === 'pc-new-fla', s + 'Verder luisteren uit');
+    ok(await pg.evaluate(() => pcNew.some(r => /^k\d$/.test(r.ep.key)) || !Android._pc.recent.some(r => Android._pcFeed(r.pod.feed).items.some(e => e.key === r.ep.key))), s + 'zonder Verder luisteren worden die afleveringen niet weggelaten');
+    await pg.evaluate(() => { pwAan('nieuw', false); pwAan('mijn', false); });
+    ok(await pg.isVisible('#pc-listen-uit') && !(await pg.isVisible('#pc-listen-empty')), s + 'alles uit: een melding met Weergave aanpassen');
+    await pg.click('#pc-listen-uit .big'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podsetweergave'), s + 'Weergave aanpassen opent Weergave');
+    ok((await pg.$$eval('#pw-volg .herow.off', x => x.length)) === 3 && await pg.evaluate(() => ['#pw-nieuw-k', '#pw-verder-k', '#pw-mijn-k'].every(k => $(k).classList.contains('pw-uit'))), s + 'uitgezette blokken grijs, ook hun kaart');
+    await pg.click('#pw-volg .tg[data-id="verder"]'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => document.activeElement.matches('#pw-volg .tg[data-id="verder"]') && document.activeElement.getAttribute('aria-checked') === 'true'), s + 'schakelaar aan, de focus blijft erop');
+
+    // Openen op een ander tabblad (alleen zolang je zelf niets koos)
+    await pg.selectOption('#pw-start', 'dl'); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { pcTabUser = false; show('home'); show('podcasts'); }); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => pcTab === 'dl'), s + 'Podcasts opent op Downloads');
+    await pg.click('#pc-tab-listen'); await pg.evaluate(() => { show('home'); show('podcasts'); }); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => pcTab === 'listen'), s + 'zelf een tabblad gekozen: dat blijft');
+    await pg.evaluate(() => { const subs = Android._pc.subs, rec = Android._pc.recent; Android._pc.subs = []; Android._pc.recent = []; pcTabUser = false; show('home'); show('podcasts'); Android._pc.subs = subs; Android._pc.recent = rec; });
+    await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => pcTab === 'discover'), s + 'nog niets gevolgd: toch Ontdekken');
+
+    // Standaardweergave
+    await pg.evaluate(() => show('podsetweergave')); await pg.waitForTimeout(150);
+    await pg.screenshot({ path: __dirname + '/shots/podcast-weergave-' + scheme + '.png', fullPage: true });
+    await pg.click('#pw-standaard'); await pg.waitForTimeout(150);
+    ok(JSON.stringify(await pg.evaluate(() => pwCfg())) === JSON.stringify({ volg: ['nieuw', 'verder', 'mijn'], uit: [], nieuwN: 10, verder: 'regel', verderN: 3, mijn: 'rij', mijnVolg: 'nieuw', start: 'listen' }), s + 'Standaardweergave zet alles terug');
+    ok((await txt('#toast')).includes('Standaardweergave terug'), s + 'met een melding');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#pw-volg .herow')].map(r => r.dataset.id).join(',')) === 'nieuw,verder,mijn' && (await pg.inputValue('#pw-nieuw-n')) === '10', s + 'het scherm volgt');
+    // Een kapotte of oude waarde wordt de standaard
+    await pg.evaluate(() => store.set('podWeergave', { volg: ['mijn', 'x', 'mijn'], uit: 'nieuw', nieuwN: 7, verder: 'raar', mijn: 3, start: 'home' }));
+    ok(JSON.stringify(await pg.evaluate(() => pwCfg())) === JSON.stringify({ volg: ['mijn', 'nieuw', 'verder'], uit: [], nieuwN: 10, verder: 'regel', verderN: 3, mijn: 'rij', mijnVolg: 'nieuw', start: 'listen' }), s + 'onbekende waarden: de standaard');
+
+    // Het register: de instellingen zijn te vinden en te zetten
+    const reg = await pg.evaluate(() => { const r = SET_REG.filter(x => x.id.startsWith('podcast.weergave.')); const v = r.find(x => x.id === 'podcast.weergave.verderals'); return { n: r.length, scr: r.every(x => x.scr === 'podsetweergave'), uit: v.set('lijst'), v: pwCfg().verder, pad: setPath('podsetweergave') }; });
+    ok(reg.n === 9 && reg.scr && reg.uit === '' && reg.v === 'lijst', s + 'register: 9 instellingen op Weergave, instellen werkt');
+    ok(reg.pad === 'Podcasts → Instellingen van Podcasts → Weergave', s + 'register: de weg erheen ' + reg.pad);
+
+    // Engels
+    await pg.evaluate(() => { rgSave({ lang: 'en' }); show('podsetweergave'); }); await pg.waitForTimeout(300);
+    ok((await txt('#s-podsetweergave .hdr h1')) === 'Layout' && /Default layout/.test(await txt('#pw-standaard')), s + 'Engels: ' + await txt('#s-podsetweergave .hdr h1'));
+    await pg.evaluate(() => rgSave({ lang: 'nl' }));
+    await pg.close();
+  }
+  await b.close();
+  console.log('errors', errs);
+})();

@@ -38,7 +38,9 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     static final String CHANNEL = "podcast";
     static final int NOTIF_ID = 4501;
     static final String PLAY = "play", PAUSE = "pause", RESUME = "resume", STOP = "stop", SEEK = "seek", SKIP = "skip", SPEED = "speed",
-            SLEEP = "sleep", SLEEP_ADD = "sleepAdd", YIELD = "yield", HANDOFF = "handoff", TERUG = "terug", BELLEN = "bellen";
+            SLEEP = "sleep", SLEEP_ADD = "sleepAdd", YIELD = "yield", HANDOFF = "handoff", TERUG = "terug", BELLEN = "bellen",
+            LOS = "los"; // stoppen van buiten de app (melding weggeveegd, Stoppen in de melding, Android): de aflevering blijft klaarstaan
+    // STOP vergeet ook de laatste aflevering ("last"): alleen voor ✕ en Stoppen in de app (PodcastBridge.podStop)
     static final int BACK_S = 15, FWD_S = 30;
     static final long ACTIONS = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
             | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD;
@@ -140,9 +142,9 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
             } else if (s != null) {
                 s.h.post(() -> s.handle(action, extra));
-            } else if (STOP.equals(action)) {
+            } else if (STOP.equals(action) || LOS.equals(action)) {
                 stopPending = true; status = "stopped"; ep = null; pod = null;
-                Podcasts.prefs(c).edit().remove("last").apply();
+                if (STOP.equals(action)) Podcasts.prefs(c).edit().remove("last").apply();
             } else if (SPEED.equals(action)) {
                 try { speed = clampSpeed(Float.parseFloat(extra)); Podcasts.prefs(c).edit().putFloat("speed", speed).apply(); } catch (Exception ignored) { }
             }
@@ -186,7 +188,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     static final class SessionCallback extends MediaSession.Callback {
         @Override public void onPlay() { PodcastService s = inst; if (s != null) s.handle(RESUME, null); }
         @Override public void onPause() { PodcastService s = inst; if (s != null) s.handle(PAUSE, null); }
-        @Override public void onStop() { PodcastService s = inst; if (s != null) s.handle(STOP, null); }
+        @Override public void onStop() { PodcastService s = inst; if (s != null) s.handle(LOS, null); }
         @Override public void onSeekTo(long p) { PodcastService s = inst; if (s != null) s.handle(SEEK, String.valueOf(p)); }
         @Override public void onFastForward() { PodcastService s = inst; if (s != null) s.handle(SKIP, String.valueOf(FWD_S)); }
         @Override public void onSkipToNext() { onFastForward(); }
@@ -226,7 +228,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             if (BACK.equals(action)) onRewind();
             else if (FWD.equals(action)) onFastForward();
             else if (SLEEP_ADD.equals(action)) s.handle(SLEEP_ADD, "10");
-            else if (STOP.equals(action)) s.handle(STOP, null);
+            else if (STOP.equals(action)) s.handle(LOS, null);
         }
     }
 
@@ -349,13 +351,16 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 stopSelfResult(lastStartId);
                 break;
             case STOP:
+            case LOS: {
                 langKlaar();
                 String wisNa = saveNow(true, true);
-                ep = null; pod = null; // uit beeld; in Verder luisteren staat hij nog
-                Podcasts.prefs(this).edit().remove("last").apply();
+                ep = null; pod = null; // in Verder luisteren staat hij nog
+                // LOS: "last" blijft, dus de app toont hem gepauzeerd en Afspelen gaat verder (PodcastBridge.podState)
+                if (STOP.equals(a)) Podcasts.prefs(this).edit().remove("last").apply();
                 stopAll();
                 if (wisNa != null) Podcasts.wisDownload(this, wisNa); // pas nu hij niet meer speelt
                 break;
+            }
             case SEEK: try { long to = Long.parseLong(x); staToe(to); seekTo(to); teken(wakkerOp(to)); } catch (Exception ignored) { } break;
             case SKIP: try { int sec = Integer.parseInt(x);
                 if (sec < 0) {
@@ -1217,7 +1222,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         Taal.keep(b, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT); // titels zijn gegevens; de vaste tekst staat er al vertaald in
         b.setSmallIcon(R.drawable.ic_podcast).setContentTitle(title.isEmpty() ? "Podcast" : title).setContentText(text)
                 .setContentIntent(PendingIntent.getActivity(this, 45, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
-                .setDeleteIntent(action(STOP, null, 46))
+                .setDeleteIntent(action(LOS, null, 46))
                 .setOngoing(playing).setOnlyAlertOnce(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC);
         if (art != null) b.setLargeIcon(art);
         // Met pictogrammen: oudere Android-versies tonen in de kleine mediaspeler alleen het pictogram
@@ -1225,7 +1230,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 .addAction(new Notification.Action.Builder(icon(playing ? R.drawable.ic_pause : R.drawable.ic_play), playing ? "Pauze" : "Afspelen", action(playing ? PAUSE : RESUME, null, 48)).build())
                 .addAction(new Notification.Action.Builder(icon(R.drawable.ic_fwd), FWD_S + " s vooruit", action(SKIP, String.valueOf(FWD_S), 49)).build());
         if (sleepAt > 0) b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_bedtime), "+10 min", action(SLEEP_ADD, "10", 50)).build());
-        b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_stop), "Stoppen", action(STOP, null, 51)).build());
+        b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_stop), "Stoppen", action(LOS, null, 51)).build());
         b.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
         return b.build();
     }
