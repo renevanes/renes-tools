@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const errs = [];
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
   const URL = 'file://' + require('path').join(__dirname, 'ui', 'index.html');
-  const RIJEN = [['ps-r-weergave', 'podsetweergave', 'Weergave', '#pw-nieuw-n'], ['ps-r-spelen', 'podsetspelen', 'Afspelen', '#ps-na'], ['ps-r-reclame', 'podsetreclame', 'Reclame overslaan', '#ps-reclame'],
+  const RIJEN = [['ps-r-weergave', 'podsetweergave', 'Weergave', '#pw-nieuw'], ['ps-r-spelen', 'podsetspelen', 'Afspelen', '#ps-na'], ['ps-r-reclame', 'podsetreclame', 'Reclame overslaan', '#ps-reclame'],
     ['ps-r-volume', 'podsetvolume', 'Volume', '#ps-gelijk-st'], ['ps-r-gemist', 'podsetgemist', 'Misschien gemist', '#ps-slp-wijze'],
     ['ps-r-dl', 'podsetdl', 'Downloaden', '#ps-wifi'], ['ps-r-abo', 'podsetabo', 'Abonnementen', '#psa-import']];
   for (const scheme of ['light', 'dark']) {

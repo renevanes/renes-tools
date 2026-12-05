@@ -20,20 +20,27 @@
     <div role="tabpanel" id="pc-p-listen" aria-labelledby="pc-tab-listen">
       <button class="pcslp-meld" id="pc-slaap-meld" onclick="pcSetTab('slaap', true)" aria-label="Afgespeeld met de slaaptimer" hidden><span class="ui-icon" data-icon="moon" aria-hidden="true"></span><span id="pc-slaap-meld-t"></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <div id="pc-blokken">
-        <!-- Nieuwe afleveringen van alles wat je volgt: een lijst, Meer tonen voegt er telkens zoveel aan toe -->
+        <!-- Nieuwe afleveringen en Verder luisteren hebben dezelfde keuzes (Weergave): een lijst met Meer tonen, of één
+             regel die de hele lijst opent -->
         <div id="pc-new-wrap" data-blok="nieuw" style="display:none">
-          <div class="flabel pcfl"><span id="pc-new-h">Nieuwe afleveringen</span><span class="pcfla" id="pc-new-fla"></span></div>
-          <div class="card pclist" id="pc-new" role="list" aria-labelledby="pc-new-h"></div>
-          <button class="big ghost" id="pc-new-more" onclick="pcNewMeer()" hidden>Meer tonen</button>
+          <div class="card stlist pcregel" id="pc-new-regel" hidden>
+            <button class="strow" id="pc-new-rij" onclick="pcxOpen('nieuw')"><span class="stic"><span class="ui-icon" data-icon="bell" aria-hidden="true"></span></span><span class="sttxt"><b id="pc-new-rij-t">Nieuwe afleveringen</b><small id="pc-new-rij-s" translate="no"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+            <span class="pcfla" id="pc-new-rfla"></span>
+          </div>
+          <div id="pc-new-lijst">
+            <div class="flabel pcfl"><span id="pc-new-h">Nieuwe afleveringen</span><span class="pcfla" id="pc-new-fla"></span></div>
+            <div class="card pclist" id="pc-new" role="list" aria-labelledby="pc-new-h"></div>
+            <button class="big ghost" id="pc-new-more" onclick="pcNewMeer()" hidden>Meer tonen</button>
+          </div>
         </div>
-        <!-- Verder luisteren: waar je in bezig was; als regel (opent de hele lijst) of als lijst -->
         <div id="pc-cont-wrap" data-blok="verder" style="display:none">
-          <div class="card stlist pccont-regel" id="pc-cont-regel">
+          <div class="card stlist pcregel" id="pc-cont-regel">
             <button class="strow" id="pc-cont-rij" onclick="pcContAll()"><span class="stic"><span class="ui-icon" data-icon="play" aria-hidden="true"></span></span><span class="sttxt"><b id="pc-cont-rij-t">Verder luisteren</b><small id="pc-cont-rij-s" translate="no"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
           </div>
           <div id="pc-cont-lijst" hidden>
-            <div class="flabel pcfl"><span id="pc-cont-h">Verder luisteren</span><button class="linkish" id="pc-cont-more" onclick="pcContAll()" aria-label="Alles waar je in bezig was" hidden></button></div>
+            <div class="flabel pcfl"><span id="pc-cont-h">Verder luisteren</span></div>
             <div class="card pclist" id="pc-cont" aria-labelledby="pc-cont-h"></div>
+            <button class="big ghost" id="pc-cont-more" onclick="pcContMeer()" hidden>Meer tonen</button>
           </div>
         </div>
         <!-- Mijn podcasts: een rij om opzij te vegen (Alle opent ze als raster) of meteen als raster -->
@@ -155,29 +162,27 @@
     </div>
     <div class="card" id="pw-nieuw-k">
       <h2><span class="ui-icon" data-icon="bell" aria-hidden="true"></span>Nieuwe afleveringen</h2>
-      <label class="f" for="pw-nieuw-n">Hoeveel tegelijk</label>
-      <select class="sel" id="pw-nieuw-n" onchange="pwZet('nieuwN', +this.value)">
-        <option value="5">5, daarna Meer tonen</option>
-        <option value="10">10, daarna Meer tonen</option>
-        <option value="20">20, daarna Meer tonen</option>
-        <option value="30">30, daarna Meer tonen</option>
+      <label class="f" for="pw-nieuw">Op Luisteren tonen</label>
+      <select class="sel" id="pw-nieuw" onchange="pwToon('nieuw', this.value)">
+        <option value="regel">Eén regel die de hele lijst opent</option>
+        <option value="3">3 tegelijk, daarna Meer tonen</option>
+        <option value="5">5 tegelijk, daarna Meer tonen</option>
+        <option value="10">10 tegelijk, daarna Meer tonen</option>
+        <option value="20">20 tegelijk, daarna Meer tonen</option>
+        <option value="30">30 tegelijk, daarna Meer tonen</option>
       </select>
     </div>
     <div class="card" id="pw-verder-k">
       <h2><span class="ui-icon" data-icon="play" aria-hidden="true"></span>Verder luisteren</h2>
-      <label class="f" for="pw-verder">Hoe het eruitziet</label>
-      <select class="sel" id="pw-verder" onchange="pwZet('verder', this.value)">
+      <label class="f" for="pw-verder">Op Luisteren tonen</label>
+      <select class="sel" id="pw-verder" onchange="pwToon('verder', this.value)">
         <option value="regel">Eén regel die de hele lijst opent</option>
-        <option value="lijst">Een lijst met de laatste afleveringen</option>
+        <option value="3">3 tegelijk, daarna Meer tonen</option>
+        <option value="5">5 tegelijk, daarna Meer tonen</option>
+        <option value="10">10 tegelijk, daarna Meer tonen</option>
+        <option value="20">20 tegelijk, daarna Meer tonen</option>
+        <option value="30">30 tegelijk, daarna Meer tonen</option>
       </select>
-      <div id="pw-verder-n-rij">
-        <label class="f" for="pw-verder-n">Hoeveel in de lijst</label>
-        <select class="sel" id="pw-verder-n" onchange="pwZet('verderN', +this.value)">
-          <option value="3">3, de rest via Alle</option>
-          <option value="5">5, de rest via Alle</option>
-          <option value="10">10, de rest via Alle</option>
-        </select>
-      </div>
     </div>
     <div class="card" id="pw-mijn-k">
       <h2><span class="ui-icon" data-icon="headphones" aria-hidden="true"></span>Mijn podcasts</h2>

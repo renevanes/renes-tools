@@ -156,7 +156,7 @@ function show(name){
   if (typeof PS_SCHERMEN !== 'undefined' && PS_SCHERMEN.includes(name)) enterPodSet();
   if (name==='podskip') enterPodSkip();
   if (name==='podgelijk') psGelijkRender();
-  if (typeof pcNewToon !== 'undefined' && tsTool(current_prev) === 'podcasts' && tsTool(name) !== 'podcasts') pcNewToon = 0; // weg uit Podcasts: Luisteren weer kort
+  if (typeof pcNewToon !== 'undefined' && tsTool(current_prev) === 'podcasts' && tsTool(name) !== 'podcasts') pcNewToon = pcContToon = 0; // weg uit Podcasts: Luisteren weer kort
   if (name==='podcasts') enterPodcasts(); else if (name!=='podcast' && typeof pcStopPoll === 'function') pcStopPoll();
   if (name==='redial') enterRedial(); else stopPoll();
   if (WA_SCR.includes(name)) enterWa(name); else stopWaPoll();

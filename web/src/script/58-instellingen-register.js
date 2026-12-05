@@ -12,6 +12,7 @@ const setOnV = v => v === 'aan';
 /* Het scherm opnieuw tekenen als het open is */
 function setIf(scr, fn){ if (current === scr || (Array.isArray(scr) && scr.includes(current))) { try { fn(); } catch (e) { } } }
 const SET_ZOOM = [['0', 'Zoals de telefoon'], ['90', 'Kleiner'], ['100', 'Normaal'], ['115', 'Groot'], ['130', 'Groter'], ['150', 'Extra groot'], ['175', 'Maximaal']];
+const SET_PWTOON = [['regel', 'Eén regel die de hele lijst opent'], ['3', '3 tegelijk, daarna Meer tonen'], ['5', '5 tegelijk, daarna Meer tonen'], ['10', '10 tegelijk, daarna Meer tonen'], ['20', '20 tegelijk, daarna Meer tonen'], ['30', '30 tegelijk, daarna Meer tonen']];
 const SET_LOCKT = [['0', 'Meteen'], ['30000', '30 seconden'], ['60000', '1 minuut'], ['300000', '5 minuten'], ['900000', '15 minuten'], ['3600000', '1 uur']];
 const SET_RANGE = () => RANGE.map(v => [String(v), v < 60 ? t('{n} seconden', { n: v }) : v === 60 ? t('1 minuut') : t('{n} minuten', { n: fmtNum(v / 60, { maximumFractionDigits: 2 }) })]);
 /* Korte, vaste id uit een willekeurige tekst (een id van een automatisering kan van alles bevatten) */
@@ -265,18 +266,14 @@ const SET_REG = [
   { id: 'podcast.weergave.mijn', scr: 'podsetweergave', ctl: '#pw-volg .tg[data-id="mijn"]', label: 'Podcasts: mijn podcasts op Luisteren', desc: 'De podcasts die je volgt op het tabblad Luisteren van Podcasts.',
     syn: 'podcast mijn podcasts abonnementen gevolgd luisteren tonen verbergen weergave', synEn: 'podcast my podcasts subscriptions listen show hide layout',
     get: () => setB(!pwCfg().uit.includes('mijn')), set: v => { pwAan('mijn', setOnV(v)); return ''; } },
-  { id: 'podcast.weergave.nieuwn', scr: 'podsetweergave', ctl: '#pw-nieuw-n', type: 'keuze', vals: [['5', '5'], ['10', '10'], ['20', '20'], ['30', '30']],
-    label: 'Podcasts: hoeveel nieuwe afleveringen tegelijk', desc: 'Hoeveel nieuwe afleveringen Luisteren laat zien; Meer tonen voegt er telkens zoveel aan toe.',
-    syn: 'podcast nieuwe afleveringen aantal hoeveel meer tonen lijst weergave', synEn: 'podcast new episodes how many show more list layout',
-    get: () => String(pwCfg().nieuwN), set: v => { pwZet('nieuwN', +v); return ''; } },
-  { id: 'podcast.weergave.verderals', scr: 'podsetweergave', ctl: '#pw-verder', type: 'keuze', vals: [['regel', 'Eén regel die de hele lijst opent'], ['lijst', 'Een lijst met de laatste afleveringen']],
-    label: 'Podcasts: verder luisteren als regel of lijst', desc: 'Verder luisteren op Luisteren als één regel die de hele lijst opent, of als lijst met de laatste afleveringen.',
-    syn: 'podcast verder luisteren regel lijst weergave bezig', synEn: 'podcast continue listening row list layout',
-    get: () => pwCfg().verder, set: v => { pwZet('verder', v); return ''; } },
-  { id: 'podcast.weergave.verdern', scr: 'podsetweergave', ctl: '#pw-verder-n', type: 'keuze', vals: [['3', '3'], ['5', '5'], ['10', '10']],
-    label: 'Podcasts: hoeveel bij verder luisteren', desc: 'Hoeveel afleveringen de lijst Verder luisteren op Luisteren laat zien (als lijst); de rest via Alle.',
-    syn: 'podcast verder luisteren aantal hoeveel lijst weergave', synEn: 'podcast continue listening how many list layout',
-    get: () => String(pwCfg().verderN), set: v => { pwZet('verderN', +v); return ''; } },
+  { id: 'podcast.weergave.nieuwtoon', scr: 'podsetweergave', ctl: '#pw-nieuw', type: 'keuze', vals: SET_PWTOON,
+    label: 'Podcasts: nieuwe afleveringen als regel of lijst', desc: 'Nieuwe afleveringen op Luisteren als één regel die de hele lijst opent, of als lijst met 3 tot 30 tegelijk; Meer tonen voegt er telkens zoveel aan toe.',
+    syn: 'podcast nieuwe afleveringen aantal hoeveel meer tonen regel lijst weergave', synEn: 'podcast new episodes how many show more row list layout',
+    get: () => pwToonWaarde('nieuw'), set: v => { pwToon('nieuw', v); return ''; } },
+  { id: 'podcast.weergave.verdertoon', scr: 'podsetweergave', ctl: '#pw-verder', type: 'keuze', vals: SET_PWTOON,
+    label: 'Podcasts: verder luisteren als regel of lijst', desc: 'Verder luisteren op Luisteren als één regel die de hele lijst opent, of als lijst met 3 tot 30 tegelijk; Meer tonen voegt er telkens zoveel aan toe.',
+    syn: 'podcast verder luisteren aantal hoeveel meer tonen regel lijst weergave bezig', synEn: 'podcast continue listening how many show more row list layout',
+    get: () => pwToonWaarde('verder'), set: v => { pwToon('verder', v); return ''; } },
   { id: 'podcast.weergave.mijnals', scr: 'podsetweergave', ctl: '#pw-mijn', type: 'keuze', vals: [['rij', 'Eén rij om opzij te vegen'], ['raster', 'Alle podcasts als raster']],
     label: 'Podcasts: mijn podcasts als rij of raster', desc: 'Mijn podcasts op Luisteren als één rij om opzij te vegen, of alle podcasts als raster.',
     syn: 'podcast mijn podcasts rij raster tegels weergave', synEn: 'podcast my podcasts row grid tiles layout',

@@ -119,21 +119,19 @@ function pcPlayEp(ep, pod, fromStart){
   if (current === 'podcast') { pdRefreshRows(); pdResumeShow(); } else { pcRenderCont(); pcRenderNew(); }
 }
 
-/* Verder luisteren: standaard één regel die de hele lijst opent (eigen scherm), of als lijst met de laatste paar
-   (Weergave, pwCfg); zo blijft Luisteren kort en staan de nieuwe afleveringen voorop */
-let pcCont = [];
+/* Verder luisteren: standaard één regel die de hele lijst opent (eigen scherm), of een lijst met zoveel als Weergave zegt
+   (verderN) waar Meer tonen er telkens zoveel aan toevoegt; zelfde keuzes als Nieuwe afleveringen (pwCfg) */
+let pcCont = [], pcContToon = 0;
 const PC_CONT_MAX = 30, PC_SUBS_N = 4, PC_LIST_N = 10;
 function pcRenderCont(){
-  const cur = pcSt.ep && pcSt.ep.key, w = pwCfg(), regel = w.verder === 'regel', n = w.verderN;
+  const cur = pcSt.ep && pcSt.ep.key, w = pwCfg(), regel = w.verder === 'regel', n = Math.max(w.verderN, pcContToon);
   pcCont = rdJson(Android.podContinue(), []).filter(r => r.ep && r.ep.key !== cur).slice(0, PC_CONT_MAX);
   $('#pc-cont-wrap').style.display = pcCont.length && !w.uit.includes('verder') ? 'block' : 'none';
   $('#pc-cont-regel').hidden = !regel; $('#pc-cont-lijst').hidden = regel;
   const r0 = pcCont[0];
   $('#pc-cont-rij-t').textContent = t('Verder luisteren · {n}', { n: pcCont.length });
   $('#pc-cont-rij-s').textContent = r0 ? [r0.ep.title, r0.pod && r0.pod.title].filter(Boolean).join(' · ') : '';
-  const more = $('#pc-cont-more');
-  more.hidden = regel || pcCont.length <= n;
-  more.textContent = t('Alle {n}', { n: pcCont.length });
+  $('#pc-cont-more').hidden = regel || pcCont.length <= n;
   pcListenEmpty();
   pcListRole($('#pc-cont'), !regel && pcCont.length);
   $('#pc-cont').innerHTML = regel ? '' : pcCont.slice(0, n).map(pcContRow).join('');
@@ -156,6 +154,11 @@ function pcContRow(r, i){
     '<button class="pcmore" onclick="pcContMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 function pcContAll(){ pcxOpen('cont'); }
+function pcContMeer(){
+  const w = pwCfg(), voor = Math.max(w.verderN, pcContToon);
+  pcContToon = voor + w.verderN; pcRenderCont();
+  const r = document.querySelectorAll('#pc-cont .pcep')[voor]; if (r) { const b = r.querySelector('.pcepb'); if (b) b.focus({ preventScroll: true }); }
+}
 function pcContTik(i){ const r = pcCont[i]; if (r) pcTik(r.ep, r.pod, () => pcPlayEp(r.ep, r.pod, false)); }
 function pcContMenu(i){
   const r = pcCont[i]; if (!r) return;
@@ -175,7 +178,8 @@ function pcRenderListen(){ pcRenderCont(); pcRenderSubs(); pcRenderNew(); if (ty
 
 /* Nieuwe afleveringen: de nieuwste die je nog niet beluisterde, van alles wat je volgt. Uit de bewaarde feeds
    (Android.podLatest leest geen internet); bijwerken gebeurt op de achtergrond met ↻ of vanzelf om de paar uur.
-   Op Luisteren een lijst met zoveel als Weergave zegt (nieuwN); Meer tonen voegt er telkens zoveel aan toe. */
+   Op Luisteren een lijst met zoveel als Weergave zegt (nieuwN), waar Meer tonen er telkens zoveel aan toevoegt, of één
+   regel die de hele lijst opent (pcxOpen('nieuw')). */
 let pcNew = [], pcNewToon = 0;
 const PC_NEW_MAX = 60;
 function pcNewInfo(r){
@@ -190,10 +194,14 @@ function pcRenderNew(){
   if (pcSt.ep && pcSt.ep.key && pcSt.status !== 'ended') skip.add(pcSt.ep.key);
   pcNew = pcSubs.length ? rdJson(Android.podLatest(PC_NEW_MAX + 10), []).filter(r => r && r.ep && r.pod && r.ep.key && !skip.has(r.ep.key)).slice(0, PC_NEW_MAX) : [];
   wrap.style.display = pcSubs.length && aan ? 'block' : 'none';
-  const n = Math.max(w.nieuwN, pcNewToon), toon = pcNew.slice(0, n);
-  $('#pc-new-more').hidden = pcNew.length <= n;
+  const regel = w.nieuw === 'regel', n = Math.max(w.nieuwN, pcNewToon), toon = regel ? [] : pcNew.slice(0, n), r0 = pcNew[0];
+  $('#pc-new-regel').hidden = !regel; $('#pc-new-lijst').hidden = regel;
+  $('#pc-new-rij-t').textContent = pcNew.length ? t('Nieuwe afleveringen · {n}', { n: pcNew.length }) : t('Nieuwe afleveringen');
+  $('#pc-new-rij-s').textContent = r0 ? [r0.ep.title, r0.pod.title].filter(Boolean).join(' · ') : t('Geen nieuwe afleveringen.');
+  $('#pc-new-more').hidden = regel || pcNew.length <= n;
   pcListRole($('#pc-new'), toon.length);
-  $('#pc-new').innerHTML = toon.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen. Tik op ↻ om je podcasts bij te werken.')) + '</p>';
+  $('#pc-new').innerHTML = regel ? '' : toon.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen. Tik op ↻ om je podcasts bij te werken.')) + '</p>';
+  if (current === 'podlijst' && pcxKind === 'nieuw') pcxRender();
   pwPas();
 }
 function pcNewMeer(){
@@ -213,19 +221,22 @@ function pcNewRow(r, i){
     '<button class="pcmore" onclick="pcNewMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
 }
 
-/* "Alle": een eigen scherm met de hele lijst (verder luisteren of al je podcasts); Luisteren zelf blijft kort */
+/* "Alle": een eigen scherm met de hele lijst (verder luisteren, nieuwe afleveringen of al je podcasts); Luisteren zelf blijft kort */
 let pcxKind = 'cont';
-function pcxOpen(kind){ pcxKind = kind === 'subs' ? 'subs' : 'cont'; jumpTo('podlijst'); pcxRender(); }
+function pcxOpen(kind){ pcxKind = ['subs', 'nieuw'].includes(kind) ? kind : 'cont'; jumpTo('podlijst'); pcxRender(); }
 /* Bij binnenkomen (ook via terug of na het ontgrendelen) de lijsten opnieuw lezen: die tekenen dit scherm mee */
 function enterPodLijst(){ pcRenderCont(); pcRenderSubs(); pcRenderNew(); pcxRender(); }
 function pcxRender(){
   const subs = pcxKind === 'subs', nw = $('#pcx-new'), gr = $('#pcx-subs');
-  $('#pcx-h1').textContent = subs ? 'Mijn podcasts' : 'Verder luisteren';
+  $('#pcx-h1').textContent = subs ? 'Mijn podcasts' : pcxKind === 'nieuw' ? 'Nieuwe afleveringen' : 'Verder luisteren';
   nw.hidden = subs; gr.hidden = !subs;
   if (subs) {
     pcSubTile.inst = typeof pkInst === 'function' ? pkInst() : null;
     gr.innerHTML = pcSubs.map(pcSubTile).join('') || '<p class="note" style="padding:14px">Je volgt nog geen podcasts.</p>';
     pcListRole(gr, pcSubs.length);
+  } else if (pcxKind === 'nieuw') {
+    nw.innerHTML = pcNew.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen.')) + '</p>';
+    pcListRole(nw, pcNew.length);
   } else {
     nw.innerHTML = pcCont.map(pcContRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Je bent nergens in bezig.')) + '</p>';
     pcListRole(nw, pcCont.length);

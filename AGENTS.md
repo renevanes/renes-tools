@@ -1293,12 +1293,16 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   Gemist? (de id's heten nog `slaap`). **Luisteren** (wens van Rene, 05-12-2026: de nieuwe afleveringen prominent, geen
   lange lijst) bestaat uit drie blokken in `#pc-blokken` (`data-blok`): standaard eerst **Nieuwe afleveringen** als lijst
   (`nieuwN` tegelijk, daarna Meer tonen: `pcNewMeer`, `pcNewToon`; weer kort na het verlaten van Podcasts, in `show()`), dan
-  **Verder luisteren** als één regel "Verder luisteren · N" (`#pc-cont-rij` → `pcxOpen('cont')`, het scherm `podlijst`; of
-  als lijst met `pcContRow`, de laatste `verderN`) en onderaan **Mijn podcasts** als rij tegels (of als raster). ↻ (alle
-  podcasts bijwerken) staat bij Nieuwe afleveringen, of bij Mijn podcasts als Nieuwe afleveringen uit staat of Mijn podcasts erboven staat (`pwPas`).
+  **Verder luisteren** als één regel "Verder luisteren · N" (`#pc-cont-rij` → `pcxOpen('cont')`, het scherm `podlijst`) en
+  onderaan **Mijn podcasts** als rij tegels (of als raster). Nieuwe afleveringen en Verder luisteren hebben dezelfde keuzes
+  (wens van Rene, 05-12-2026; `pwToon`, `pwToonWaarde`, `PW_N`): één regel die de hele lijst opent (`#pc-new-rij` →
+  `pcxOpen('nieuw')`) of een lijst met 3 tot 30 tegelijk en Meer tonen (`pcContMeer`, `pcContToon`). ↻ (alle podcasts
+  bijwerken) staat bij Nieuwe afleveringen (als regel in die regel, `#pc-new-rfla`), of bij Mijn podcasts als Nieuwe
+  afleveringen uit staat of Mijn podcasts erboven staat (`pwPas`).
   **Weergave** (`s-podsetweergave`, `46f-podcast-weergave.js`, prefix `pw`, rij `#ps-r-weergave` op Instellingen van
-  Podcasts): volgorde en aan/uit per blok (`PW_BLOK()`, `pwMove`, `pwAan`; alles uit = `#pc-listen-uit`), hoeveel nieuwe
-  tegelijk, Verder luisteren als regel of lijst (en hoeveel), Mijn podcasts als rij of raster en de volgorde (`pcSubsVolg`:
+  Podcasts): volgorde en aan/uit per blok (`PW_BLOK()`, `pwMove`, `pwAan`; alles uit = `#pc-listen-uit`), voor Nieuwe
+  afleveringen en Verder luisteren één keuzelijst Op Luisteren tonen (`#pw-nieuw`, `#pw-verder`: regel, of 3/5/10/20/30
+  tegelijk), Mijn podcasts als rij of raster en de volgorde (`pcSubsVolg`:
   met nieuwe afleveringen eerst, nieuwste aflevering, naam, of zoals je ze ging volgen) en op welk tabblad Podcasts opent
   (`enterPodcasts`; wie niets volgt, begint toch bij Ontdekken). Alles in store `podWeergave` (`pwCfg` schoont op; onbekende
   waarden = de standaard; Standaardweergave zet alles terug), in het register `podcast.weergave.*`. Nieuw blok = `PW_BLOK()`,
