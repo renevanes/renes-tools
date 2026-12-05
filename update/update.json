@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.309",
-  "versionCode": 310,
-  "nativeLevel": 263,
+  "versionName": "1.310",
+  "versionCode": 311,
+  "nativeLevel": 264,
   "web": "index.html",
-  "webSha256": "bcf9a15bea45d6ddb250cfa2a9507897f9c7a72a3eb288efe8ef0027132bc46b",
+  "webSha256": "787de9c13611a9fe35a86fc256414c4eaf0d976a146cd204646c81c3ba65f754",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "b5c4182cd9a7ae2d06167386659545672bceee429382c6751ff63f59709d54a4",
+  "apkSha256": "45fbc701ecba07ecc0f6d5ca5ef42fc20bdb8c0b48fd325dac3d741b08bb8a50",
   "changelog": [
+    {
+      "version": "1.310",
+      "date": "2026-12-05",
+      "changes": [
+        "Podcasts: veeg je de melding weg, druk je daarin op Stoppen of stopt Android de speler, dan blijft de aflevering gepauzeerd in de balk staan en gaat Afspelen verder waar je was (alleen ✕ of Stoppen in de app stopt echt; een afgelopen aflevering gaat na een paar tellen weg)",
+        "Podcasts: op Luisteren staan de nieuwe afleveringen nu bovenaan (10 tegelijk, met Meer tonen), Verder luisteren is één regel die de lijst opent en Mijn podcasts staat onderaan als rij tegels",
+        "Podcasts: nieuw scherm Instellingen van Podcasts → Weergave: kies de volgorde en welke blokken je op Luisteren ziet, hoeveel nieuwe afleveringen tegelijk, Verder luisteren als regel of lijst, Mijn podcasts als rij of raster en in welke volgorde, en op welk tabblad Podcasts opent"
+      ]
+    },
     {
       "version": "1.309",
       "date": "2026-12-04",
@@ -163,17 +172,7 @@
         "Beveiligingscheck: zoek apps op naam, herstel onleesbare keuzes, negeer een bevinding 24 uur of laat hem opnieuw controleren.",
         "Beveiligingscheck: dataverbruik toont wifi en mobiel apart. Deel desgewenst een scanrapport met aantallen en categorieën naar je privé-repository, ook dagelijks."
       ]
-    },
-    {
-      "version": "1.290",
-      "date": "2026-11-30",
-      "changes": [
-        "Nieuw: Beveiligingscheck. Scant je telefoon op bekende stalkerware, apps die kunnen meekijken (ook zonder pictogram), apps van buiten de winkel en onveilige instellingen zoals eigen certificaten, een proxy of foutopsporing. Bij elke bevinding staat wat het betekent en wat je kunt doen",
-        "Beveiligingscheck: met de bewaking scant Tools vanzelf op de achtergrond en krijg je via Signalen een melding als er iets nieuws gevonden wordt",
-        "Beveiligingscheck: dataverbruik per app (welke app verstuurt veel) en een lijst om zelf na te kijken: doorschakelen van oproepen, je accounts en Play Protect",
-        "Alles van de Beveiligingscheck gebeurt op je telefoon; alleen de openbare lijst met bekende stalkerware wordt wekelijks via wifi opgehaald"
-      ]
     }
   ],
-  "webSig2": "nFkzjwIGslDVseV6vUcDvsfb/tBXHTzH5W5tpJelQADKy5mGVVpCKDK36YcRHOLDP5dlcrA8HX6gmDbo8D8kBRjR/ncOVjY7pAcNU98/V4F+MJ8gu89PbX454TaWD6y2itXq1CHfGXwk+XhWkItJV/qiDur11O1rfhxPOCbr6DAa6lEONfe28Sqifo8EdEJ4q2ZpTEg0GbOCnLUJK8npXVSd67A9z4UFjaK6uc3C4O8ESYHT8XqfQ/bj6syHaKjFnUoJxoprkK2z4ZLNVLx/PjwGH8XkXYrvPAZkKOcGbBfaV4xDhrKnlzwViMzfXNrKjQetbxddPJzFRqpHv7zqUufQDlHokU6lkog/D+BZEqs1hpgCHjAGDy9HeU5Re0caIaOYubjj5q+f46VTRPDjhHtqgMeP7MZZwlLo5e6t0PzOfGhj+n69V0ClQn2lLLtzJzyQ8KQFsC+J2Tf1a6Q1B6nna5nyD7eqQ1i+pkmf5heaxpivyDTexrdnm9fcipwW"
+  "webSig2": "rKVZhIWXvbKigSJQHif7IRMtzo4wQdlZF5KEqImOHhS6zMQzo74PFYxe/Jldp3AI+Mf0V9WAzW1MsVVf/OgASTJ7heWuK4jFiMT/oACo8a6NB5yZ+ri+iLfgmzgFOrw1G+y70RuUwRC3WppnLqR7XHSHBl8YDBuuQWlarvlOiKJko8Kh8utM6uDz59dMJrmrB0bDRgfQJuAy0NRrHnETm8owigK6+uI+YtZX+H7jd2+21Q0J1xyv4zWkEfC5M0tJ69BNKKiQkwMVWn3BXrL4ktc2wETVYM1i5lHkwwjKYMBiZgeIuNM+oqjASjyDmEc/YIkyvcUT0iGxCJ3IznprMdAP1sZ+ECbXD0/Lhf2riJnJUPMH0h3WG+yKcSvWsoU5s+qdoeBJoVj3qfB7vOCV15Gwkv5aN0FcEoA6tUXZ4Il7O3xpvlEnJmQ8fEDVXH1Mwu2zCZGIXngDq+zrWSIyt/ay0ClGU6J089XtxnEUVvXZYKaCVwjd5JGUIeNx62q4"
 }

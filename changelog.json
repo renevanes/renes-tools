@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.310",
+    "date": "2026-12-05",
+    "changes": [
+      "Podcasts: veeg je de melding weg, druk je daarin op Stoppen of stopt Android de speler, dan blijft de aflevering gepauzeerd in de balk staan en gaat Afspelen verder waar je was (alleen ✕ of Stoppen in de app stopt echt; een afgelopen aflevering gaat na een paar tellen weg)",
+      "Podcasts: op Luisteren staan de nieuwe afleveringen nu bovenaan (10 tegelijk, met Meer tonen), Verder luisteren is één regel die de lijst opent en Mijn podcasts staat onderaan als rij tegels",
+      "Podcasts: nieuw scherm Instellingen van Podcasts → Weergave: kies de volgorde en welke blokken je op Luisteren ziet, hoeveel nieuwe afleveringen tegelijk, Verder luisteren als regel of lijst, Mijn podcasts als rij of raster en in welke volgorde, en op welk tabblad Podcasts opent"
+    ]
+  },
+  {
     "version": "1.309",
     "date": "2026-12-04",
     "changes": [
