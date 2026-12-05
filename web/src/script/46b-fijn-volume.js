@@ -9,8 +9,10 @@ function fvInfo(){
 /** Uitleg bij de stand. Zuiver. */
 function fvUitleg(i){
   if (!i.aan) return t('Uit: de gewone stappen van Android.');
-  return t('Elke stap van de volumeknoppen wordt {n} kleinere: {m} stappen in plaats van {s}. Vasthouden of snel drukken gaat met hele stappen.', { n: i.fijn, m: i.fijn * i.stappen, s: i.stappen });
+  return t('De volumeknoppen hebben {m} kleinere stappen in plaats van {s}. Vasthouden of snel drukken gaat met hele stappen.', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen) });
 }
+/** Hoeveel drukken van stil naar het hoogste (bij 1,5 keer zo fijn naar boven afgerond, zoals FijnVolume.doel). Zuiver. */
+function fvAantal(fijn, stappen){ return Math.ceil(fijn * stappen - 1e-9); }
 function fvRender(pre){
   const kaart = $('#' + pre + '-fvk'); if (!kaart) return;
   const i = fvInfo(); kaart.hidden = !i; if (!i) return;
@@ -18,7 +20,7 @@ function fvRender(pre){
   const sel = $('#' + pre + '-fvstap'), sig = i.keuzes.join() + '|' + i.stappen + '|' + rgLang().id;
   if (sel.dataset.sig !== sig){
     sel.dataset.sig = sig;
-    sel.replaceChildren(...i.keuzes.map(n => { const o = document.createElement('option'); o.value = String(n); o.textContent = t('{n} keer zo fijn ({m} stappen)', { n, m: n * i.stappen }); return o; }));
+    sel.replaceChildren(...i.keuzes.map(n => { const o = document.createElement('option'); o.value = String(n); o.textContent = t('{n} keer zo fijn ({m} stappen)', { n: fmtNum(n), m: fmtNum(fvAantal(n, i.stappen)) }); return o; }));
   }
   sel.value = String(i.fijn); sel.disabled = !i.aan;
   $('#' + pre + '-fvu').textContent = fvUitleg(i);
