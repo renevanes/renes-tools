@@ -138,6 +138,7 @@ function pcRenderCont(){
   pcListRole($('#pc-cont'), !regel && pcCont.length);
   $('#pc-cont').innerHTML = regel ? '' : pcCont.slice(0, n).map(pcContRow).join('');
   if (current === 'podlijst' && pcxKind === 'cont') pcxRender();
+  pwPas();
 }
 /* Eén regel: podcast · hoe lang nog · wanneer je er het laatst in luisterde; daaronder hoe ver je bent */
 function pcContInfo(r){
@@ -170,7 +171,7 @@ function pcContMenu(i){
 function pcListRole(el, has){ if (!el) return; if (has) el.setAttribute('role', 'list'); else el.removeAttribute('role'); }
 /* Alles op Luisteren opnieuw: nieuwe afleveringen (zonder wat bij verder luisteren staat), verder luisteren en mijn podcasts,
    in de volgorde uit Weergave (pwPas) */
-function pcRenderListen(){ pcRenderCont(); pcRenderSubs(); pcRenderNew(); if (typeof slpRender === 'function') slpRender(); pwPas(); }
+function pcRenderListen(){ pcRenderCont(); pcRenderSubs(); pcRenderNew(); if (typeof slpRender === 'function') slpRender(); }
 
 /* Nieuwe afleveringen: de nieuwste die je nog niet beluisterde, van alles wat je volgt. Uit de bewaarde feeds
    (Android.podLatest leest geen internet); bijwerken gebeurt op de achtergrond met ↻ of vanzelf om de paar uur.
@@ -193,6 +194,7 @@ function pcRenderNew(){
   $('#pc-new-more').hidden = pcNew.length <= n;
   pcListRole($('#pc-new'), toon.length);
   $('#pc-new').innerHTML = toon.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen. Tik op ↻ om je podcasts bij te werken.')) + '</p>';
+  pwPas();
 }
 function pcNewMeer(){
   const w = pwCfg(), voor = Math.max(w.nieuwN, pcNewToon);
@@ -204,8 +206,8 @@ function pcNewRow(r, i){
   const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0;
   return '<div class="pcep pcnew' + (e.isNew ? ' isnew' : '') + '" role="listitem"><button class="pcepb" onclick="pcNewTik(' + i + ')">' +
     '<span class="pcartw">' + pcArt(e.image || r.pod.image) + (e.isNew ? '<span class="pcnewdot"></span>' : '') + '</span>' +
-    '<span class="pctxt"><b>' + (e.isNew ? '<span class="sr-only">Nieuw: </span>' : '') + esc(e.title) + '</b>' +
-    '<small class="pcnm"><span class="pcnp">' + esc(r.pod.title || '') + '</span>' + (pcNewInfo(r) ? '<span class="pcni">&nbsp;· ' + esc(pcNewInfo(r)) + '</span>' : '') + '</small>' +
+    '<span class="pctxt"><b>' + (e.isNew ? '<span class="sr-only">' + esc(t('Nieuw:')) + ' </span>' : '') + '<span translate="no">' + esc(e.title) + '</span></b>' +
+    '<small class="pcnm"><span class="pcnp" translate="no">' + esc(r.pod.title || '') + '</span>' + (pcNewInfo(r) ? '<span class="pcni">&nbsp;· ' + esc(pcNewInfo(r)) + '</span>' : '') + '</small>' +
     (p > 0 && d > 0 ? '<span class="pcprog"><i style="width:' + Math.min(100, p / d * 100).toFixed(1) + '%"></i></span>' : '') + '</span>' +
     pcPlayIc('play') + '</button>' +
     '<button class="pcmore" onclick="pcNewMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title) }) + '">⋯</button></div>';
@@ -270,12 +272,13 @@ function pcRenderSubs(){
   pcSubTile.inst = typeof pkInst === 'function' ? pkInst() : null; // één keer per keer tekenen
   $('#pc-subs').innerHTML = pcSubs.map(pcSubTile).join('');
   if (current === 'podlijst' && pcxKind === 'subs') pcxRender();
+  pwPas();
   const n = pcSubs.reduce((a, s) => a + (+s.fresh || 0), 0), el = $('#tile-podcasts-sub');
   if (el) el.textContent = n ? tn(n, '{n} nieuwe aflevering', '{n} nieuwe afleveringen') : t('Zoeken, volgen en luisteren');
 }
 function pcSubTile(s, i){
   const st = typeof pkStatus === 'function' ? pkStatus(s, pcSubTile.inst) : '', rc = st === 'aan' || st === 'deel';
-  return '<div class="pcsubw" role="listitem"><button class="pcsub" onclick="pdOpenSub(' + i + ')" aria-label="' + esc(s.title) + (s.fresh ? ', ' + t('{n} nieuw', { n: s.fresh }) : '') + (rc ? ', ' + t('reclame overslaan werkt hier') : '') + '">' +
+  return '<div class="pcsubw" role="listitem"><button class="pcsub" translate="no" onclick="pdOpenSub(' + i + ')" aria-label="' + esc(s.title) + (s.fresh ? ', ' + t('{n} nieuw', { n: s.fresh }) : '') + (rc ? ', ' + t('reclame overslaan werkt hier') : '') + '">' +
     pcArt(s.image) + (s.fresh ? '<span class="badge">' + (+s.fresh > 99 ? '99+' : +s.fresh) + '</span>' : '') + (rc ? '<span class="pcrc" aria-hidden="true">' + uiIcon('scissors') + '</span>' : '') + '<span class="t">' + esc(s.title) + '</span></button></div>';
 }
 /* Vanuit de lijst "Alle": terug komt weer bij die lijst uit */

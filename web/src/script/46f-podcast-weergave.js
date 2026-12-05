@@ -30,7 +30,7 @@ function pwNa(){ if (current === 'podsetweergave' || current === 'podset') psRen
 function pwFocus(sel){ const el = document.querySelector('#pw-volg ' + sel); if (el && !el.disabled) el.focus(); else { const r = el && el.closest('.herow'), alt = r && r.querySelector('.mv:not(:disabled), .tg'); if (alt) alt.focus(); } }
 function pwOpen(){ show('podsetweergave'); }
 
-/** Luisteren: de blokken in de volgorde uit Weergave, ↻ bij het bovenste blok dat ↻ kan hebben. */
+/** Luisteren: de blokken in de volgorde uit Weergave, ↻ bij het bovenste blok dat ↻ kan hebben. Na elk blok dat opnieuw tekent. */
 function pwPas(){
   const box = $('#pc-blokken'); if (!box) return;
   const w = pwCfg(), nu = [...box.children].map(e => e.dataset.blok);
@@ -38,8 +38,10 @@ function pwPas(){
   const zichtbaar = id => { const el = box.querySelector(':scope > [data-blok="' + id + '"]'); return !!el && el.style.display !== 'none'; };
   const r = $('#pc-refresh'), naar = zichtbaar('nieuw') && !(zichtbaar('mijn') && w.volg.indexOf('mijn') < w.volg.indexOf('nieuw')) ? $('#pc-new-fla') : $('#pc-subs-fla');
   if (r && naar && r.parentNode !== naar) naar.insertBefore(r, naar.firstChild);
-  const iets = pcCont.length || pcSubs.length;
-  $('#pc-listen-uit').hidden = !iets || !w.uit.length || w.volg.some(zichtbaar);
+  const iets = pcCont.length || pcSubs.length, uit = $('#pc-listen-uit');
+  uit.hidden = !iets || !w.uit.length || w.volg.some(zichtbaar);
+  if (!uit.hidden) $('#pc-listen-uit-t').textContent = w.volg.every(id => w.uit.includes(id))
+    ? t('Je zette alle onderdelen van Luisteren uit.') : t('Er is nu niets nieuws, en de andere onderdelen van Luisteren staan uit.');
 }
 
 /* ---------- Het scherm Weergave ---------- */

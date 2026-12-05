@@ -75,6 +75,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => pcNew.some(r => /^k\d$/.test(r.ep.key)) || !Android._pc.recent.some(r => Android._pcFeed(r.pod.feed).items.some(e => e.key === r.ep.key))), s + 'zonder Verder luisteren worden die afleveringen niet weggelaten');
     await pg.evaluate(() => { pwAan('nieuw', false); pwAan('mijn', false); });
     ok(await pg.isVisible('#pc-listen-uit') && !(await pg.isVisible('#pc-listen-empty')), s + 'alles uit: een melding met Weergave aanpassen');
+    ok((await pg.textContent('#pc-listen-uit-t')) === 'Je zette alle onderdelen van Luisteren uit.', s + 'die zegt dat alles uit staat');
     await pg.click('#pc-listen-uit .big'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podsetweergave'), s + 'Weergave aanpassen opent Weergave');
     ok((await pg.$$eval('#pw-volg .herow.off', x => x.length)) === 3 && await pg.evaluate(() => ['#pw-nieuw-k', '#pw-verder-k', '#pw-mijn-k'].every(k => $(k).classList.contains('pw-uit'))), s + 'uitgezette blokken grijs, ook hun kaart');
