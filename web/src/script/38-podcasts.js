@@ -228,7 +228,7 @@ function pcxOpen(kind){ pcxKind = ['subs', 'nieuw'].includes(kind) ? kind : 'con
 function enterPodLijst(){ pcRenderCont(); pcRenderSubs(); pcRenderNew(); pcxRender(); }
 function pcxRender(){
   const subs = pcxKind === 'subs', nw = $('#pcx-new'), gr = $('#pcx-subs');
-  $('#pcx-h1').textContent = subs ? 'Mijn podcasts' : pcxKind === 'nieuw' ? 'Nieuwe afleveringen' : 'Verder luisteren';
+  $('#pcx-h1').textContent = subs ? t('Mijn podcasts') : pcxKind === 'nieuw' ? t('Nieuwe afleveringen') : t('Verder luisteren');
   nw.hidden = subs; gr.hidden = !subs;
   if (subs) {
     pcSubTile.inst = typeof pkInst === 'function' ? pkInst() : null;

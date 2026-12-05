@@ -60,7 +60,7 @@ final class FijnVolume {
 
     /** Bewaren en meteen gebruiken bij wat nu speelt. */
     static void zet(Context c, boolean aan, double fijn) {
-        Player.prefs(c).edit().putBoolean("fijnVolume", aan).putFloat("fijnKeuze", (float) norm(fijn)).apply();
+        Player.prefs(c).edit().putBoolean("fijnVolume", aan).putFloat("fijnKeuze", (float) norm(fijn)).putInt("fijnStappen", (int) Math.round(norm(fijn))).apply();
         new Handler(Looper.getMainLooper()).post(() -> { for (FijnVolume f : levend()) try { f.vernieuw(); } catch (Throwable ignored) { } });
     }
 
