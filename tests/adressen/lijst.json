@@ -67,6 +67,12 @@
       "reden": "Het toestel zelf (verlaat de telefoon niet); terugkeeradres van de Google-koppeling via de browser (PKCE, RFC 8252)"
     },
     {
+      "bestand": "app/src/nl/rene/tools/McpAuth.java",
+      "naam": "127.0.0.1",
+      "regel": "static final String REDIRECT =",
+      "reden": "Het toestel zelf (verlaat de telefoon niet); terugkeeradres van het inloggen bij een MCP-koppeling via de browser (OAuth met PKCE en state, RFC 8252)"
+    },
+    {
       "bestand": "web/src/schermen/29-spotify.html",
       "naam": "127.0.0.1",
       "regel": "Bij <b>Redirect URIs</b>",

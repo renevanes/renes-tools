@@ -1,0 +1,78 @@
+<!-- ============ MCP-KOPPELINGEN ============ -->
+<section class="screen" id="s-mcp">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">MCP-koppelingen</h1></div>
+  <main>
+    <p class="note" id="mc-oud" hidden>Installeer de nieuwste versie van Tools om MCP-koppelingen te gebruiken.</p>
+    <p class="hint">Met een koppeling zoekt de assistent (en bij AI Report ook Nieuws) in een dienst waar je een account hebt. Je vraag gaat alleen naar die dienst, en alleen als je hem stelt.</p>
+    <div class="card stlist" id="mc-lijst"></div>
+    <h2>Eigen koppeling toevoegen</h2>
+    <div class="card" id="mc-nieuw">
+      <label class="f" for="mc-url">Adres van de MCP-server</label>
+      <input class="aein" id="mc-url" type="url" inputmode="url" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://…/mcp">
+      <label class="f" for="mc-naam">Naam (mag leeg)</label>
+      <input class="aein" id="mc-naam" maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: mijn notities">
+      <p class="hint">Alleen een https-adres. Voeg alleen een server toe die je vertrouwt: wat hij terugstuurt, leest de assistent.</p>
+      <button class="big tonal" id="mc-toevoeg" type="button" onclick="mcToevoegen()">Toevoegen</button>
+      <p class="note" id="mc-nieuw-fout" role="status" hidden></p>
+    </div>
+    <p class="note">Wat de telefoon verlaat: je vraag (of wat je bij een tool invult) gaat met je inlog naar de dienst van die koppeling. Die dienst ziet ook je IP-adres. Je inlog blijft versleuteld op deze telefoon en gaat niet mee in backups.</p>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>MCP (Model Context Protocol) is een open standaard waarmee een app de tools van een dienst kan gebruiken, zoals zoeken in een archief. Tools vraagt de server welke tools hij heeft.</p>
+      <p>Inloggen gaat in de browser, op de website van de dienst zelf. Tools ziet je wachtwoord niet; het krijgt alleen een sleutel die op deze telefoon versleuteld bewaard wordt. Na een nieuwe telefoon of herinstallatie log je opnieuw in.</p>
+      <p>Een tool die alleen leest (zoeken, iets opvragen) gebruikt Tools meteen als je erom vraagt. Een tool die iets kan veranderen, voert Tools alleen uit nadat je het elke keer bevestigt.</p>
+      <p>Vraag de assistent bijvoorbeeld: "Zoek in AI Report naar AI-agents". De lokale AI geeft dan een kort antwoord op basis van wat de dienst vond, met de links eronder.</p>
+    </div></details>
+  </main>
+</section>
+<section class="screen" id="s-mcpserver">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1" id="mcs-h1" translate="no">Koppeling</h1>
+    <button class="icon-btn" id="mcs-menu" onclick="mcsMenu()" aria-label="Meer: opnieuw verbinden, uitloggen of weghalen"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
+  </div>
+  <main>
+    <div class="card">
+      <b id="mcs-stand" role="status"></b>
+      <p class="hint" id="mcs-meta" style="margin:4px 0 0"></p>
+      <p id="mcs-uitleg" hidden></p>
+    </div>
+    <p class="note" id="mcs-fout" role="alert" hidden></p>
+    <button class="big" id="mcs-verbind" type="button" onclick="mcsVerbind()">Verbinden</button>
+    <button class="big ghost" id="mcs-stop" type="button" onclick="mcsStop()" hidden>Stoppen met wachten</button>
+    <div id="mcs-zoekdeel" hidden>
+      <h2>Zoeken</h2>
+      <div class="card">
+        <label class="f" for="mcs-q">Zoeken in <span id="mcs-qnaam" translate="no"></span></label>
+        <input class="search" id="mcs-q" type="search" maxlength="500" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter')mcsZoek()">
+        <button class="big ghost" id="mcs-zoekknop" type="button" onclick="mcsZoek()">Zoeken</button>
+        <div id="mcs-uit" aria-live="polite"></div>
+        <label class="f" for="mcs-zoek">Zoeken met</label>
+        <select class="sel" id="mcs-zoek" onchange="mcsZoekZet()"></select>
+        <p class="hint" style="margin-bottom:0">Deze tool gebruiken de assistent en Nieuws om te zoeken.</p>
+      </div>
+    </div>
+    <div id="mcs-toolsdeel" hidden>
+      <h2>Tools</h2>
+      <p class="hint">Een tool die uit staat, gebruikt Tools niet. Een tool die iets kan veranderen, vraagt elke keer eerst.</p>
+      <div class="card stlist" id="mcs-tools"></div>
+    </div>
+    <details class="help" id="mcs-sleuteldeel"><summary data-icon="lock">Inloggen met een sleutel</summary><div class="help-body">
+      <p>Voor een server die geen inloggen in de browser heeft: vul de sleutel (API-sleutel of token) in die je bij die dienst kreeg. Hij blijft versleuteld op deze telefoon.</p>
+      <label class="f" for="mcs-sleutel">Sleutel</label>
+      <input class="aein" id="mcs-sleutel" type="password" maxlength="4000" autocomplete="off" spellcheck="false">
+      <button class="big ghost" type="button" onclick="mcsSleutel()">Sleutel bewaren en verbinden</button>
+    </div></details>
+  </main>
+</section>
+<section class="screen" id="s-mcptool">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1" id="mct-h1" translate="no">Tool</h1></div>
+  <main>
+    <div class="card">
+      <p id="mct-uitleg" translate="no"></p>
+      <p class="hint" id="mct-soort"></p>
+      <div class="sw"><span>Aan<small>Uit: Tools gebruikt deze tool niet, ook de assistent niet</small></span><button class="tg" id="mct-aan" role="switch" aria-checked="true" aria-label="Tool aan" onclick="togUi(this);mctAan()"></button></div>
+    </div>
+    <h2>Gebruiken</h2>
+    <div class="card" id="mct-form"></div>
+    <button class="big" id="mct-doe" type="button" onclick="mctDoe()">Uitvoeren</button>
+    <div id="mct-uit" aria-live="polite"></div>
+  </main>
+</section>

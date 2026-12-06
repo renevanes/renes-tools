@@ -195,6 +195,7 @@ let aiSentAt = 0, aiSentT = null;
 const AI_TAP_MS = 350; // zo snel als een dubbele tik (Android: 300 ms)
 function aiSendOrStop(){
   if (aiSentAt && Date.now() - aiSentAt < AI_TAP_MS) return;
+  if (aiBusy && typeof aiMcpStop === 'function' && aiMcpStop()) return; // zoeken bij een koppeling (87-mcp.js)
   if (aiBusy) { Android.aiCancel(); return; }
   const q = $('#ai-in').value.trim(); if (!q) return;
   const v = aiFromVoice; aiFromVoice = false;
@@ -205,6 +206,9 @@ function aiSendOrStop(){
   // met een kaart om te bevestigen (61-assistent-acties.js). Alleen je eigen vraag, nooit tekst van anderen of van het model.
   // In het Engels: eerst omzetten naar de Nederlandse vorm die de opdrachten kennen (59b-assistent-engels.js).
   // Die omgezette zin is alleen voor de app zelf: het taalmodel krijgt altijd de vraag zoals je hem stelde (aiChat.msgs).
+  // Zoeken bij een koppeling met de naam erin ("Zoek in AI Report naar …", 87-mcp.js): wat die vindt gaat als bijlage naar het model
+  const mq = typeof aiMcpFor === 'function' ? aiMcpFor(q) : null;
+  if (mq) { aiMcpVraag(mq, q, v); return; }
   const qc = typeof aiCmdQ === 'function' ? aiCmdQ(q) : q;
   const c = typeof aiCmdFor === 'function' ? aiCmdFor(qc) : null;
   if (c) { aiLocalAnswer(c, v); return; }
@@ -399,7 +403,7 @@ function aiResync(chat){
 function aiSaveChat(chat){
   if (!chat || chat.discard || !chat.msgs.some(m => !m.err)) return;
   const memOf = m => { if (!m.mem) return undefined; const x = Object.assign({}, m.mem); delete x.thinking; return Object.keys(x).length ? x : undefined; };
-  const id = Android.aiChatSave(JSON.stringify({ id: chat.id, title: chat.title, msgs: chat.msgs.filter(m => m !== aiCur || m.c).map(m => ({ r: m.r, c: m.c, t: m.t, src: m.src || undefined, err: m.err || undefined, stopped: m.stopped || undefined, cut: m.cut || undefined, trim: m.trim || undefined, mem: memOf(m), memUsed: m.memUsed || undefined, act: aiActOf(m), cmd: typeof aiCmdSaved === 'function' ? aiCmdSaved(m.cmd) : (m.cmd || undefined), att: m.att || undefined, v: m.v || undefined, set: m.set || undefined, local: m.local || undefined })) }));
+  const id = Android.aiChatSave(JSON.stringify({ id: chat.id, title: chat.title, msgs: chat.msgs.filter(m => m !== aiCur || m.c).map(m => ({ r: m.r, c: m.c, t: m.t, src: m.src || undefined, err: m.err || undefined, stopped: m.stopped || undefined, cut: m.cut || undefined, trim: m.trim || undefined, mem: memOf(m), memUsed: m.memUsed || undefined, act: aiActOf(m), cmd: typeof aiCmdSaved === 'function' ? aiCmdSaved(m.cmd) : (m.cmd || undefined), att: m.att || undefined, v: m.v || undefined, set: m.set || undefined, local: m.local || undefined, mcp: m.mcp || undefined })) }));
   if (id) chat.id = id;
 }
 /* Eenvoudige opmaak van een antwoord: alinea's, opsommingen, vet, cursief, code, kopjes (alles eerst ge-escaped) */
@@ -463,11 +467,11 @@ function aiSrcHtml(src){
 }
 function aiMsgHtml(m, i){
   if (!m) return '';
-  if (m.r === 'user') return '<div class="aimsg me" data-i="' + i + '"><div class="aib" translate="no">' + esc(m.c).replace(/\n/g, '<br>') + (m.att ? '<small class="aiatt">' + uiIcon(m.att.kind === 'tx' ? 'mic' : 'message') + esc(aiAttInfo(m.att)) + '</small>' : '') + '</div></div>';
+  if (m.r === 'user') return '<div class="aimsg me" data-i="' + i + '"><div class="aib" translate="no">' + esc(m.c).replace(/\n/g, '<br>') + (m.att ? '<small class="aiatt">' + uiIcon(m.att.kind === 'tx' ? 'mic' : m.att.kind === 'mcp' ? 'search' : 'message') + esc(aiAttInfo(m.att)) + '</small>' : '') + '</div></div>';
   const live = m === aiCur;
   const shown = live && m.actOk ? aiNoActLine(m.c) : m.c; // tijdens het schrijven: de actieregel niet laten zien
   return '<div class="aimsg' + (m.err ? ' err' : '') + '" data-i="' + i + '"><div class="aib">' + (shown ? aiMd(shown) : (live ? '<span class="aidots" aria-label="Bezig"><i></i><i></i><i></i></span>' : '')) +
-    (m.stopped ? '<p class="note">Gestopt.</p>' : '') + (m.cut ? '<p class="note">Het gesprek werd te lang: het begin is overgeslagen.</p>' : '') + (m.trim ? '<p class="note">Te lang voor het model: een deel van je bericht is weggelaten.</p>' : '') + '</div>' + aiSrcHtml(m.src) + aiMemHtml(m, i) + aiActHtml(m, i) + (typeof aiCmdHtml === 'function' ? aiCmdHtml(m, i) : '') + (typeof setMsgHtml === 'function' ? setMsgHtml(m, i) : '') +
+    (m.stopped ? '<p class="note">Gestopt.</p>' : '') + (m.cut ? '<p class="note">Het gesprek werd te lang: het begin is overgeslagen.</p>' : '') + (m.trim ? '<p class="note">Te lang voor het model: een deel van je bericht is weggelaten.</p>' : '') + '</div>' + aiSrcHtml(m.src) + (typeof aiMcpHtml === 'function' ? aiMcpHtml(m) : '') + aiMemHtml(m, i) + aiActHtml(m, i) + (typeof aiCmdHtml === 'function' ? aiCmdHtml(m, i) : '') + (typeof setMsgHtml === 'function' ? setMsgHtml(m, i) : '') +
     (!live && !m.err && m.c ? '<div class="aiacts"><button class="linkish" onclick="aiMsgMenu(' + i + ')" aria-label="Meer over dit antwoord">⋯ Meer</button>' + aiSpkBtn(m, i) +
       (+m.memUsed ? '<button class="linkish" onclick="jumpTo(\'aisetmem\')" aria-label="' + tn(+m.memUsed, 'Met je geheugen: de assistent gebruikte {n} ding die hij over je weet. Bekijken', 'Met je geheugen: de assistent gebruikte {n} dingen die hij over je weet. Bekijken') + '">' + uiIcon('memory') + ' ' + t('Met je geheugen ({n})', { n: +m.memUsed }) + '</button>' : '') + '</div>' : '') + '</div>';
 }
@@ -1093,6 +1097,7 @@ function aiSpkUi(){
    Een nieuw gesprek met de assistent; het gesprek gaat als bijlage mee (de nieuwste berichten die in het model passen).
    Alles blijft op de telefoon. */
 function aiAttInfo(a){
+  if (a.kind === 'mcp') return tn(+a.n || 0, 'Eén stuk uit {naam}', '{n} stukken uit {naam}', { naam: a.naam || '' });
   const tx = a.kind === 'tx', v = { n: a.n, totaal: a.total };
   if (a.more) return a.total > a.n ? t(tx ? 'De laatste {n} van meer dan {totaal} zinnen' : 'De laatste {n} van meer dan {totaal} berichten', v) : t(tx ? 'De laatste {n} zinnen' : 'De laatste {n} berichten', v);
   return a.total > a.n ? t(tx ? 'De laatste {n} van {totaal} zinnen' : 'De laatste {n} van {totaal} berichten', v) : tx ? tn(a.n, '{n} zin', '{n} zinnen') : tn(a.n, '{n} bericht', '{n} berichten');

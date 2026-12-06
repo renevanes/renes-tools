@@ -90,6 +90,7 @@ function nwRij(a, namen, beelden){
 }
 function nwRender(){
   if (!nw.data) return;
+  if (typeof nwMcpRender === 'function') nwMcpRender(); // zoeken in het archief van een bron met een MCP-koppeling (87-mcp.js)
   nwStandBij();
   nwInlogBalk();
   nwBeeldBalk();

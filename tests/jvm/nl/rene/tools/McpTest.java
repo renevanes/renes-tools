@@ -158,6 +158,7 @@ public class McpTest {
         check(McpServers.zoekTool(new JSONArray().put(schrijf), null, null) == null, "zoektool: nooit vanzelf een tool die iets kan veranderen");
         zt = McpServers.zoekTool(tools, "get_article", null);
         check(zt != null && "get_article".equals(zt.optString("naam")), "zoektool: de keuze van Rene gaat voor");
+        check(McpServers.zoekTool(new JSONArray().put(schrijf), "search_and_delete", null) == null, "zoektool: ook als keuze nooit een tool die iets kan veranderen");
         JSONObject kort = McpServers.toolKort(zoek.put("description", "Zoek in het archief").put("title", "Zoeken"), true);
         check("Zoeken".equals(kort.optString("titel")) && kort.optBoolean("lezen") && kort.optJSONArray("velden").length() == 2, "tool voor het scherm: titel, lezen, velden");
         JSONObject veld = kort.optJSONArray("velden").getJSONObject(0);

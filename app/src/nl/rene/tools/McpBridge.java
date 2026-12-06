@@ -38,7 +38,7 @@ public class McpBridge extends FeatureBridge {
         JSONObject k = McpServers.cache(ctx, id);
         JSONArray tools = k.optJSONArray("tools");
         JSONObject si = k.optJSONObject("server");
-        return new JSONObject(s.toString()).put("host", Mcp.host(s.optString("url"))).put("soort", McpAuth.soort(ctx, id))
+        return new JSONObject(s.toString()).put("uitleg", Taal.tx(ctx, s.optString("uitleg"))).put("host", Mcp.host(s.optString("url"))).put("soort", McpAuth.soort(ctx, id))
                 .put("verbonden", tools != null && k.optLong("t") > 0).put("tools", tools == null ? 0 : tools.length())
                 .put("t", k.optLong("t")).put("fout", Taal.tx(ctx, k.optString("fout"))).put("ft", k.optLong("ft"))
                 .put("serverNaam", si == null ? "" : si.optString("title", si.optString("name")));
@@ -72,7 +72,7 @@ public class McpBridge extends FeatureBridge {
                 JSONObject t = tools.optJSONObject(i);
                 if (t == null) continue;
                 kort.put(McpServers.toolKort(t, !uit.contains(t.optString("name"))));
-                if (McpServers.vraagVeld(t) != null) kan.put(t.optString("name"));
+                if (McpServers.vraagVeld(t) != null && McpServers.lezen(t)) kan.put(t.optString("name"));
             }
             String keuze = d.optJSONObject("zoek").optString(id, "");
             JSONObject auto = McpServers.zoekTool(tools, null, uit);
@@ -221,17 +221,19 @@ public class McpBridge extends FeatureBridge {
 
     /** Zoeken bij deze koppeling. Antwoord via onMcpZoek {vraag, id, ok, items, tekst, tool} of {ok:false, fout, inloggen}. */
     @JavascriptInterface public void mcpZoek(String id, String vraag, String nr) {
-        if (!mag() || !id(id)) return;
         final String n = nr == null ? "" : nr.length() > 40 ? nr.substring(0, 40) : nr;
         new Thread(App.veilig(() -> {
             JSONObject r;
-            try { r = McpWerk.zoek(ctx, id, vraag); }
+            try {
+                if (!mag() || !id(id)) throw new Mcp.Fout(Taal.T("Deze koppeling bestaat niet meer"));
+                r = McpWerk.zoek(ctx, id, vraag);
+            }
             catch (Throwable e) {
                 App.log(ctx, "MCP", "zoeken mislukt: " + McpWerk.reden(e));
                 r = foutJson(e, Taal.T("Zoeken lukt niet"));
             }
             try { r.put("vraag", n); } catch (Exception ignored) { }
-            meld("onMcpZoek", r, id);
+            meld("onMcpZoek", r, id(id) ? id : "");
         }), "mcp-zoek").start();
     }
 
@@ -240,19 +242,20 @@ public class McpBridge extends FeatureBridge {
      * tool die iets kan veranderen). Antwoord via onMcpRoep {vraag, id, tool, ok, items, tekst} of {ok:false, fout}.
      */
     @JavascriptInterface public void mcpRoep(String id, String tool, String args, String nr, boolean bevestigd) {
-        if (!mag() || !id(id) || !McpServers.toolNaam(tool)) return;
         final String n = nr == null ? "" : nr.length() > 40 ? nr.substring(0, 40) : nr;
         new Thread(App.veilig(() -> {
             JSONObject r;
             try {
+                if (!mag() || !id(id)) throw new Mcp.Fout(Taal.T("Deze koppeling bestaat niet meer"));
+                if (!McpServers.toolNaam(tool)) throw new Mcp.Fout(Taal.T("Deze tool is er niet meer"));
                 JSONObject a2 = args == null || args.trim().isEmpty() ? new JSONObject() : new JSONObject(args);
                 r = McpWerk.roep(ctx, id, tool, a2, bevestigd);
             } catch (Throwable e) {
                 App.log(ctx, "MCP", "tool mislukt: " + McpWerk.reden(e));
                 r = foutJson(e, Taal.T("De tool gaf een fout"));
             }
-            try { r.put("vraag", n).put("tool", tool); } catch (Exception ignored) { }
-            meld("onMcpRoep", r, id);
+            try { r.put("vraag", n).put("tool", McpServers.toolNaam(tool) ? tool : ""); } catch (Exception ignored) { }
+            meld("onMcpRoep", r, id(id) ? id : "");
         }), "mcp-tool").start();
     }
 }

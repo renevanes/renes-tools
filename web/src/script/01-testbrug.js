@@ -1169,6 +1169,82 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({ ok: true, instellingen: d.instellingen }); },
     pakketMail(){ this._pa.calls.push(['mail']); setTimeout(() => { this._paInit().mail.laatst = Date.now(); onPakketMail({ ok: true, nieuw: 1, bekeken: 3 }); }, this._pa.traag); },
     pakketKopieer(id){ const z = this._paInit().zendingen.find(x => x.id === id); if (!z) return false; this._copied = z.code; return true; },
+    // MCP-koppelingen: AI Report vraagt om inloggen (de browser komt meteen terug), een eigen koppeling niet
+    _mcp: null,
+    _mcInit(){
+      if (!this._mcp) this._mcp = { servers: [{ id: 'aireport', naam: 'AI Report', url: 'https://mcp.aireport.nl/mcp', site: 'aireport.nl', nieuws: 'aireport', uitleg: 'Zoek in alle artikelen van AI Report. Daarvoor heb je een Premium-lidmaatschap nodig.', eigen: false }],
+        soort: {}, cache: {}, uit: {}, zoek: {}, calls: [], traag: 60, browser: true, fout: '', items: null, tekst: '', gestopt: false };
+      return this._mcp;
+    },
+    _mcTools(){ return [
+      { naam: 'search_articles', titel: 'Artikelen zoeken', uitleg: 'Zoekt in alle artikelen van AI Report.', lezen: true, velden: [{ naam: 'query', soort: 'string', verplicht: true, titel: 'query', uitleg: 'Zoekterm' }, { naam: 'limit', soort: 'integer', verplicht: false, titel: 'limit', uitleg: '' }] },
+      { naam: 'get_article', titel: 'Artikel lezen', uitleg: 'Geeft de hele tekst van een artikel.', lezen: true, velden: [{ naam: 'slug', soort: 'string', verplicht: true, titel: 'slug', uitleg: '' }] },
+      { naam: 'bewaar_artikel', titel: 'Artikel bewaren', uitleg: 'Zet een artikel bij je bewaarde artikelen.', lezen: false, velden: [{ naam: 'slug', soort: 'string', verplicht: true, titel: 'slug', uitleg: '' }, { naam: 'map', soort: 'string', verplicht: false, titel: 'map', uitleg: '', keuzes: ['Later', 'Werk'] }] }]; },
+    _mcStand(s){
+      const st = this._mcInit(), k = st.cache[s.id] || {};
+      return Object.assign({}, s, { host: s.url.replace(/^https:\/\//, '').replace(/[/:].*$/, ''), soort: st.soort[s.id] || '', verbonden: !!k.t, tools: k.t ? this._mcTools().length : 0, t: k.t || 0, fout: k.fout || '', ft: 0, serverNaam: k.t ? s.naam + ' MCP' : '' });
+    },
+    mcpLijst(){ const st = this._mcInit(); return JSON.stringify({ ok: true, servers: st.servers.map(s => this._mcStand(s)), max: 10 }); },
+    mcpServer(id){
+      const st = this._mcInit(), s = st.servers.find(x => x.id === id);
+      if (!s) return JSON.stringify({ ok: false, fout: 'Deze koppeling bestaat niet meer' });
+      const o = this._mcStand(s), uit = st.uit[id] || [];
+      if (o.verbonden) o.tools = this._mcTools().map(x => Object.assign({}, x, { aan: !uit.includes(x.naam) }));
+      else o.tools = [];
+      const kan = o.verbonden ? ['search_articles'] : [];
+      return JSON.stringify(Object.assign(o, { ok: true, zoek: st.zoek[id] || '', zoekAuto: kan.length && !uit.includes('search_articles') ? 'search_articles' : '', zoekKan: kan, serverUitleg: o.verbonden ? 'Artikelen van AI Report' : '' }));
+    },
+    mcpToevoegen(url, naam){
+      const st = this._mcInit(); st.calls.push(['toevoegen', url, naam]);
+      if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/|$)/i.test(url || '')) return JSON.stringify({ ok: false, fout: 'Alleen een https-adres kan' });
+      if (st.servers.some(s => s.url === url)) return JSON.stringify({ ok: false, fout: 'Deze koppeling staat er al' });
+      const id = 'e' + (st.servers.length + 1000).toString(16) + '0000000';
+      st.servers.push({ id: id.slice(0, 11), naam: naam || url.replace(/^https:\/\//, '').replace(/[/:].*$/, ''), url, site: '', nieuws: '', uitleg: '', eigen: true });
+      return JSON.stringify({ ok: true, id: id.slice(0, 11) });
+    },
+    mcpWeg(id){ const st = this._mcInit(), s = st.servers.find(x => x.id === id); st.calls.push(['weg', id]); if (!s || !s.eigen) return JSON.stringify({ ok: false, fout: 'Deze koppeling kan niet weg' }); st.servers = st.servers.filter(x => x !== s); delete st.soort[id]; delete st.cache[id]; return '{"ok":true}'; },
+    mcpVerbind(id){
+      const st = this._mcInit(), s = st.servers.find(x => x.id === id); st.calls.push(['verbind', id]); st.gestopt = false;
+      if (!s) return;
+      const klaar = ingelogd => setTimeout(() => {
+        if (st.gestopt) return;
+        if (st.fout) { (st.cache[id] = st.cache[id] || {}).fout = st.fout; window.onMcp && window.onMcp({ id, ok: false, fout: st.fout }); return; }
+        if (ingelogd) st.soort[id] = 'oauth';
+        st.cache[id] = { t: Date.now() };
+        window.onMcp && window.onMcp(Object.assign({ id, ok: true, tools: this._mcTools().length }, ingelogd ? { ingelogd: true } : {}));
+      }, st.traag);
+      if (!s.eigen && !st.soort[id]) {
+        setTimeout(() => { if (st.gestopt) return; window.onMcp && window.onMcp({ id, stap: 'browser' }); if (st.browser) klaar(true); }, st.traag);
+        return;
+      }
+      klaar(false);
+    },
+    mcpInlogStop(){ const st = this._mcInit(); st.calls.push(['stop']); st.gestopt = true; },
+    mcpSleutel(id, sleutel){ const st = this._mcInit(); st.calls.push(['sleutel', id]); if (!String(sleutel || '').trim()) return 'Vul eerst een sleutel in.'; st.soort[id] = 'sleutel'; this.mcpVerbind(id); return ''; },
+    mcpUitloggen(id){ const st = this._mcInit(); st.calls.push(['uitloggen', id]); delete st.soort[id]; delete st.cache[id]; },
+    mcpToolZet(id, tool, aan){ const st = this._mcInit(), u = st.uit[id] = (st.uit[id] || []).filter(x => x !== tool); if (!aan) u.push(tool); st.calls.push(['toolzet', id, tool, !!aan]); return '{"ok":true}'; },
+    mcpZoekZet(id, tool){ const st = this._mcInit(); if (tool) st.zoek[id] = tool; else delete st.zoek[id]; st.calls.push(['zoekzet', id, tool]); return '{"ok":true}'; },
+    _mcItems(){ return this._mcInit().items || [
+      { titel: 'AI-agents in de praktijk', url: 'https://www.aireport.nl/artikel/ai-agents-in-de-praktijk', datum: '2026-11-20', tekst: 'Steeds meer bedrijven zetten AI-agents in voor klantenservice en planning.', soort: 'article' },
+      { titel: 'Zo kies je een taalmodel', url: 'https://www.aireport.nl/artikel/taalmodel-kiezen', datum: '2026-10-02', tekst: 'Een vergelijking van open en gesloten modellen.', soort: 'article' }]; },
+    mcpZoek(id, vraag, nr){
+      const st = this._mcInit(); st.calls.push(['zoek', id, vraag]);
+      setTimeout(() => {
+        const k = st.cache[id];
+        const r = !k || !k.t ? { ok: false, fout: 'Log eerst in bij deze koppeling', inloggen: true } : { ok: true, tool: st.zoek[id] || 'search_articles', items: this._mcItems(), tekst: st.tekst };
+        window.onMcpZoek && window.onMcpZoek(Object.assign(r, { vraag: nr, id }));
+      }, st.traag);
+    },
+    mcpRoep(id, tool, args, nr, bevestigd){
+      const st = this._mcInit(), x = this._mcTools().find(t => t.naam === tool); st.calls.push(['roep', id, tool, JSON.parse(args || '{}'), !!bevestigd]);
+      setTimeout(() => {
+        let r;
+        if (!x) r = { ok: false, fout: 'Deze tool is er niet meer' };
+        else if (!x.lezen && !bevestigd) r = { ok: false, fout: 'Deze tool kan iets veranderen: bevestig hem eerst' };
+        else r = x.lezen ? { ok: true, items: this._mcItems(), tekst: '' } : { ok: true, items: [], tekst: 'Bewaard in ' + (JSON.parse(args || '{}').map || 'Later') + '.' };
+        window.onMcpRoep && window.onMcpRoep(Object.assign(r, { vraag: nr, id, tool }));
+      }, st.traag);
+    },
     betalenKies(){ const st = this._btInit(); st.calls.push(['kies']); setTimeout(() => onBetalenHerkend(st.fout !== undefined ? { error: st.fout } : this._btHerkend('bestand')), st.traag); },
     betalenKopieer(t){ this._copied = t; },
     betalenKlaarzetten(id){ const st = this._btInit(); st.calls.push(['klaarzetten', id]); if (st.weiger) return st.weiger; st.uitkomst = JSON.stringify({ id, stand: 'ingevuld', bank: 'Rabobank' }); return ''; },

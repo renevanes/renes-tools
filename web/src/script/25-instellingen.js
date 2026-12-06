@@ -306,6 +306,7 @@ function kpLijst(vol){
   }
   if (heeft('vpnTunnels')) erbij('vpn', 'shield', 'VPN', 'vpn', 'vpn', () => { const n = rdJson(Android.vpnTunnels(), []).length, v = heeft('vpnState') ? rdJson(Android.vpnState(), {}) : {};
     return { aan: n > 0, tekst: n ? [tn(n, 'Eén server', '{n} servers'), v.on && v.status === 'connected' ? t('verbonden') : ''].filter(Boolean).join(' · ') : t('Nog geen server') }; });
+  if (heeft('mcpLijst')) erbij('mcp', 'plug', t('MCP-koppelingen (zoals AI Report)'), 'mcp', '', () => mcSamenvatting());
   // Nieuws: elke bron met inloggen bij de website is een eigen rij. Alleen op dit scherm (vol): de lijst is groot, en de
   // samenvatting op Instellingen moet niet afhangen van of Nieuws toevallig al geladen is.
   if (!vol) { /* niet meetellen */ }

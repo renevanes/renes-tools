@@ -733,6 +733,7 @@ const SET_EXCLUDE = [
   ['#nw-filter, #nw-bron', 'Filters in de lijst van Nieuws, geen instelling'],
   ['#sn-filter', 'Filter in de lijst van Signalen, geen instelling'],
   ['#pa-filter, #pa-gevonden, #pa-vervoerder', 'Filter in de lijst van Pakketten en keuzes bij het toevoegen van één pakket, geen instelling'],
+  ['#mcs-zoek, #mct-aan, #mct-form', 'MCP-koppelingen: met welke tool je zoekt, een tool aan of uit en de velden om een tool te gebruiken horen bij één koppeling; dat stelt Rene zelf in, nooit de assistent (wat een server terugstuurt mag daar niets aan kunnen veranderen)'],
   ['#s-pakket select, #s-pakket input', 'Hoort bij één pakket'],
   ['#s-pakketset .tg, #s-pakketset select, #s-pakketset input', 'Pakketten: postcode (ook die uit Stamgegevens), meldingen via Signalen, Gmail en bewaren stel je op het scherm in (een postcode wordt daar gecontroleerd; Gmail vraagt eerst de koppeling met Google; Stamgegevens hoort niet bij de assistent)'],
   ['#bt-filter, #btd-ibans', 'Filter in de lijst van Betalen en keuze uit de gelezen rekeningnummers, geen instelling'],

@@ -17,6 +17,7 @@ fotobewerken.css
 beveiliging.css
 pakketten.css
 veilig-openen.css
+mcp.css
 body-begin.html
 schermen/01-home.html
 schermen/02-auto-redial.html
@@ -76,6 +77,7 @@ schermen/51-beveiliging.html
 schermen/52-documentlezer.html
 schermen/53-pakketten.html
 schermen/54-veilig-openen.html
+schermen/55-mcp.html
 speler.html
 vensters.html
 taal/en.json
@@ -208,5 +210,6 @@ script/83-beveiliging.js
 script/84-documentlezer.js
 script/85-pakketten.js
 script/86-veilig-openen.js
+script/87-mcp.js
 script/29-start.js
 einde.html

@@ -220,7 +220,8 @@ final class McpServers {
         return beste;
     }
 
-    /** Welke tool zoekt: de keuze van Rene als die kan, anders de beste die alleen leest en een zoekveld heeft; null = geen. */
+    /** Welke tool zoekt: alleen een tool die alleen leest en een zoekveld heeft (de keuze van Rene gaat voor); null = geen.
+     * Zoeken gaat zonder vraag (ook vanuit de assistent), dus nooit met een tool die iets kan veranderen. */
     static JSONObject zoekTool(JSONArray tools, String voorkeur, Set<String> uit) throws Exception {
         JSONObject beste = null;
         int top = -1;
@@ -231,8 +232,8 @@ final class McpServers {
             if (uit != null && uit.contains(naam)) continue;
             String veld = vraagVeld(t);
             if (veld == null) continue;
+            if (!lezen(t)) continue;
             boolean gekozen = naam.equals(voorkeur);
-            if (!gekozen && !lezen(t)) continue;
             int s = gekozen ? 1000 : 0;
             if (low.contains("search") || low.contains("zoek")) s += 8;
             else if (low.contains("find") || low.contains("query") || low.contains("lookup")) s += 4;

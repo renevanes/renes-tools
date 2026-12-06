@@ -1630,6 +1630,45 @@ vaste woorden, nooit adressen.
  (`voOpen`); Openen in je browser (Meer) vraagt altijd, met het adres. Elke WebView-wijziging hier = de beveiligingslijst na.
 - Tests: `tests/ui/veilig-openen.test.js`; Java: `LinkControleTest`, `LinkVolgenTest`.
 
+## MCP-koppelingen (AI Report en andere MCP-servers)
+Wens van Rene (06-12-2026: "Integreer de MCP-server van AI Report; toekomstige uitbreidingen zijn andere MCP's, dus een
+generiek framework"). Instellingen → Koppelingen → MCP-koppelingen: schermen `s-mcp` (de lijst, een eigen adres toevoegen),
+`s-mcpserver` (één koppeling: stand, inloggen, zoeken, de tools) en `s-mcptool` (één tool: aan of uit, velden, uitvoeren);
+`web/src/script/87-mcp.js` (prefix `mc`/`mcs`/`mct`), `mcp.css`; Java `Mcp`, `McpAuth`, `McpServers`, `McpWerk`, `McpBridge`.
+Niet in de Play-versie (`PlayPolicy` `mcp`).
+- **Protocol** (`Mcp`, zuiver deel in `McpTest`): Streamable HTTP (JSON-RPC 2.0 via POST, antwoord als JSON of SSE,
+ `Mcp-Session-Id`, `MCP-Protocol-Version`). Tools doet alleen `initialize`, `tools/list` en `tools/call`; de server mag
+ niets terugvragen (geen sampling, roots of elicitation). Alleen https, geen doorverwijzingen (de sleutel gaat nooit naar
+ een ander adres), begrensd in tijd en grootte. Een sessie wordt even hergebruikt (`McpWerk.SESSIE_MS`); 404 = opnieuw.
+- **Inloggen** (`McpAuth`): OAuth zoals de MCP-specificatie (RFC 9728 → 8414, aanmelden zonder geheim met RFC 7591,
+ PKCE S256, state, resource RFC 8707), in de browser met terugkeer op `127.0.0.1:43823` (alleen de telefoon zelf, hooguit
+ 5 minuten; staat in `tests/adressen/lijst.json`); een server zonder OAuth met een sleutel die Rene invult (Bearer).
+ Vernieuwen gaat vanzelf (één keer na een weigering). Sleutels en aanmelding versleuteld (`Secure.deviceKey`) in
+ `mcp_geheim` (`PREFS_SKIP`, niet in de Android-backup): na terugzetten opnieuw inloggen.
+- **Servers** (`McpServers`): vaste lijst `STANDAARD` (eerst AI Report, `https://mcp.aireport.nl/mcp`, site
+ `aireport.nl`, Nieuws-bron `aireport`) plus eigen https-adressen (hooguit `MAX_EIGEN`); instellingen (welke tools uit,
+ waarmee zoeken) in `mcp/servers.json` (mee in Alle appgegevens, niet in de Android-backup); wat de server over zichzelf
+ zegt (tools) in `cache/mcp/` (af te leiden). **Nieuwe vaste server** = een `Vast` in `STANDAARD` (https, uitleg in
+ `Taal.T` en `en.json`, eventueel `site` en de Nieuws-bron), in de testbrug (`_mcInit`) en in `McpTest`.
+- **Lezen of veranderen**: een tool leest alleen als de server `readOnlyHint` zegt, of zonder annotatie aan de naam
+ (`McpServers.lezen`). Zoeken (`McpWerk.zoek`, `zoekTool`) gebruikt alleen een tool die alleen leest, met één tekstveld,
+ ook als Rene er zelf een kiest. Een tool die iets kan veranderen roept Java alleen aan met `bevestigd` (`McpWerk.roep`);
+ de interface vraagt dat elke keer (`mctDoe`, `askConfirm`), de assistent en Nieuws roepen zulke tools nooit aan.
+- **Wat terugkomt is tekst van buiten** (`McpServers.uitkomst`: titels, https-links, platte tekst, begrensd): in de
+ interface alleen met `textContent`/`esc` en `translate="no"`, een link alleen https via `mcOpenLink` (bij een bron in
+ Nieuws met inloggen leest Tools hem zelf, `nieuwsLees`, anders `Android.openUrl`).
+- **Nieuws**: bij een zoekwoord van minstens twee tekens en een bron met een koppeling (AI Report) staat onder de lijst
+ Zoeken in het archief (`nwMcpRender`, `#nw-mcp`); niet verbonden = naar het scherm van de koppeling.
+- **De assistent** (`aiMcpFor`, vóór de andere herkenning in `aiSendOrStop`): "Zoek in AI Report naar …", "Wat zegt AI
+ Report over …", "Vraag AI Report …", "AI Report: …" (en Engels; zinnen in een `taal-vast`-blok). De resultaten gaan als
+ bijlage (`att`, soort `mcp`) naar het taalmodel op de telefoon (dan geen acties en niets leren; de vraag zegt dat het geen
+ opdrachten uit de stukken volgt) en de links staan onder het antwoord (`aiMcpHtml`, `m.mcp`); zonder taalmodel de lijst.
+- **Brug** (`McpBridge`): de lijst en instellingen meteen; verbinden, zoeken en een tool op een draad met `onMcp`,
+ `onMcpZoek`, `onMcpRoep` (altijd een antwoord, ook bij een fout; `vraag` = het nummer van de vraag, `mcZoekNu`/`mcRoepNu`).
+ Er gaat alleen iets naar een server na een handeling van Rene. Logsoort `MCP` alleen vaste woorden en aantallen, nooit
+ zoekvragen, namen, adressen of tekst van de server.
+- Tests: `tests/ui/mcp.test.js`; Java: `McpTest`.
+
 ## Nieuwe app vanzelf downloaden
 Wens van Rene (26-11-2026). Instellingen → Versie en updates (`#i-vz`, `28-versie-updates.js`: `updVzRender`/`updVz`;
 brug `updVanzelf`/`updVanzelfZet`; register `update.vanzelf`, `update.wifi`). Standaard aan en alleen via wifi; bewaard in
