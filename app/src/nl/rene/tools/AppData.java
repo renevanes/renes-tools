@@ -91,6 +91,7 @@ final class AppData {
         m.put("notewidget", "koppeling met widgets (die moet je opnieuw plaatsen)");
         m.put("backupmap_voortgang", "hoe ver het vanzelf opruimen van deze backup-map is (begint op een nieuwe telefoon gewoon vooraan)");
         m.put("facturen_geheim", "wachtwoorden voor Facturen, versleuteld met de sleutel van deze telefoon (opnieuw invullen)");
+        m.put("mcp_geheim", "inlog bij MCP-koppelingen (sleutels en aanmelding bij de inlogserver), versleuteld met de sleutel van deze telefoon (opnieuw inloggen)");
         PREFS_SKIP = Collections.unmodifiableMap(m);
     }
 
@@ -161,7 +162,7 @@ final class AppData {
      * FILE_SKIP staat, zodat er bij een nieuwe tool een bewuste keuze is; zonder die keuze gaat hij in Alle appgegevens toch mee.
      */
     static final List<String> FILE_KNOWN = Collections.unmodifiableList(Arrays.asList(
-            "notes.json", "notes.json.bak", "music.json", "agenda", "ai", "apparaten", "betalen", "beveiliging", "call-recordings", "checkin", "contacts", "ereader", "facturen", "gebruik", "nieuws", "pakketten", "podcasts",
+            "notes.json", "notes.json.bak", "music.json", "agenda", "ai", "apparaten", "betalen", "beveiliging", "call-recordings", "checkin", "contacts", "ereader", "facturen", "gebruik", "mcp", "nieuws", "pakketten", "podcasts",
             "shortcut-icons", "signalen", "sleep", "spotify", "toiletten", "tracks", "transcripts"));
 
     /** Hooguit zoveel instellingenbestanden uit een backup (bescherming tegen een gemaakt bestand met duizenden namen). */

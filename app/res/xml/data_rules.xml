@@ -38,6 +38,8 @@
         <exclude domain="file" path="beveiliging/" />
         <exclude domain="file" path="betalen/" />
         <exclude domain="file" path="pakketten/" />
+        <exclude domain="file" path="mcp/" />
+        <exclude domain="sharedpref" path="mcp_geheim.xml" />
         <exclude domain="root" path="app_webview/Cookies" />
         <exclude domain="root" path="app_webview/Cookies-journal" />
         <exclude domain="root" path="app_webview/Cookies-wal" />
@@ -105,6 +107,8 @@
         <exclude domain="file" path="beveiliging/" />
         <exclude domain="file" path="betalen/" />
         <exclude domain="file" path="pakketten/" />
+        <exclude domain="file" path="mcp/" />
+        <exclude domain="sharedpref" path="mcp_geheim.xml" />
         <exclude domain="root" path="app_webview/Cookies" />
         <exclude domain="root" path="app_webview/Cookies-journal" />
         <exclude domain="root" path="app_webview/Cookies-wal" />
