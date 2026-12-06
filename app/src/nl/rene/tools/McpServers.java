@@ -7,7 +7,9 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -182,13 +184,38 @@ final class McpServers {
 
     // ---------- tools (zuiver) ----------
 
-    /** Leest deze tool alleen? Wat de server zegt (readOnlyHint) gaat voor; zegt hij niets, dan aan de naam (zoeken, ophalen, tonen). */
+    private static final Set<String> LEESWOORD = new HashSet<>(java.util.Arrays.asList(
+            "search", "searches", "zoek", "zoeken", "find", "get", "list", "lists", "read", "fetch", "lookup", "query", "show", "describe", "retrieve"));
+    /** Woorden in een naam die op veranderen wijzen: zo'n tool leest niet alleen, ook als hij begint met get_ of search_. */
+    private static final Set<String> VERANDERWOORD = new HashSet<>(java.util.Arrays.asList(
+            "add", "apply", "approve", "archive", "assign", "buy", "cancel", "change", "clear", "close", "command", "commit",
+            "create", "del", "delete", "disable", "drop", "edit", "enable", "eval", "exec", "execute", "forward", "grant",
+            "import", "insert", "invite", "mark", "merge", "modify", "move", "patch", "pay", "publish", "purge", "push", "put",
+            "remove", "rename", "reply", "reset", "restore", "revoke", "rm", "run", "save", "script", "send", "set", "shell",
+            "sql", "submit", "subscribe", "sync", "toggle", "transfer", "trigger", "unsubscribe", "update", "upload", "upsert",
+            "write", "maak", "verwijder", "wis", "stuur", "verstuur", "zet", "wijzig", "bewaar", "plaats", "betaal"));
+
+    /** De woorden van een naam: search_and_delete, getAndDelete en fetch-send worden [search, and, delete] enz. */
+    static List<String> woorden(String naam) {
+        List<String> uit = new ArrayList<>();
+        for (String w : naam.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) if (!w.isEmpty()) uit.add(w);
+        return uit;
+    }
+
+    /**
+     * Leest deze tool alleen? Wat de server zegt (readOnlyHint) gaat voor; zegt hij niets, dan aan de naam: hij begint met
+     * zoeken, ophalen of tonen en er staat niets in wat op veranderen wijst (ook niet in de velden, zoals sql of command).
+     */
     static boolean lezen(JSONObject tool) {
         JSONObject an = tool.optJSONObject("annotations");
         if (an != null && an.has("readOnlyHint")) return an.optBoolean("readOnlyHint");
         if (an != null && an.optBoolean("destructiveHint", false)) return false;
-        return tool.optString("name").toLowerCase(Locale.ROOT).matches("(search|zoek|find|get|list|read|fetch|lookup|query|show|describe|retrieve)([_\\-.].*|s|)")
-                || tool.optString("name").matches("(search|find|get|list|read|fetch|lookup|query|show|describe|retrieve)[A-Z].*");
+        List<String> w = woorden(tool.optString("name"));
+        if (w.isEmpty() || !LEESWOORD.contains(w.get(0))) return false;
+        for (String x : w) if (VERANDERWOORD.contains(x)) return false;
+        JSONObject schema = tool.optJSONObject("inputSchema"), props = schema == null ? null : schema.optJSONObject("properties");
+        if (props != null) for (java.util.Iterator<String> k = props.keys(); k.hasNext(); ) for (String x : woorden(k.next())) if (VERANDERWOORD.contains(x)) return false;
+        return true;
     }
 
     private static final String[] ZOEKWOORDEN = {"query", "q", "zoekterm", "zoekopdracht", "search", "search_query", "searchquery", "term", "keywords", "keyword", "text", "vraag", "question", "prompt"};
@@ -224,7 +251,7 @@ final class McpServers {
      * Zoeken gaat zonder vraag (ook vanuit de assistent), dus nooit met een tool die iets kan veranderen. */
     static JSONObject zoekTool(JSONArray tools, String voorkeur, Set<String> uit) throws Exception {
         JSONObject beste = null;
-        int top = -1;
+        int top = 0; // zonder zoekachtige naam, veld of uitleg niet vanzelf (een tool die één ding ophaalt is geen zoektool)
         for (int i = 0; tools != null && i < tools.length(); i++) {
             JSONObject t = tools.optJSONObject(i);
             if (t == null) continue;

@@ -39,12 +39,12 @@ final class McpWerk {
             SESSIES.remove(id);
         }
         String url = server(c, id).optString("url");
-        String token = McpAuth.token(c, id);
+        String token = McpAuth.token(c, id, url);
         Mcp.Sessie s;
         try { s = Mcp.verbind(url, token); }
         catch (Mcp.Inloggen e) {
             if (token == null) throw e;
-            String ander = McpAuth.naWeigering(c, id, token);
+            String ander = McpAuth.naWeigering(c, id, url, token);
             if (ander == null) throw e;
             s = Mcp.verbind(url, ander);
         }
@@ -58,13 +58,15 @@ final class McpWerk {
         try { return Mcp.vraag(s, methode, params); }
         catch (Mcp.Inloggen e) {
             vergeet(id);
-            String ander = s.token == null ? null : McpAuth.naWeigering(c, id, s.token);
+            String ander = s.token == null ? null : McpAuth.naWeigering(c, id, s.url, s.token);
             if (ander == null) throw e;
             return Mcp.vraag(sessie(c, id, true), methode, params);
-        } catch (Mcp.Fout e) {
-            if (e.code != 404 || s.sessie == null) throw e;
+        } catch (Mcp.Verlopen e) {
             vergeet(id);
             return Mcp.vraag(sessie(c, id, true), methode, params);
+        } catch (Mcp.Fout e) {
+            vergeet(id);
+            throw e;
         }
     }
 

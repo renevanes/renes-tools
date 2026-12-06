@@ -38,7 +38,7 @@ public class McpBridge extends FeatureBridge {
         JSONObject k = McpServers.cache(ctx, id);
         JSONArray tools = k.optJSONArray("tools");
         JSONObject si = k.optJSONObject("server");
-        return new JSONObject(s.toString()).put("uitleg", Taal.tx(ctx, s.optString("uitleg"))).put("host", Mcp.host(s.optString("url"))).put("soort", McpAuth.soort(ctx, id))
+        return new JSONObject(s.toString()).put("uitleg", Taal.tx(ctx, s.optString("uitleg"))).put("host", Mcp.host(s.optString("url"))).put("soort", McpAuth.soort(ctx, id, s.optString("url")))
                 .put("verbonden", tools != null && k.optLong("t") > 0).put("tools", tools == null ? 0 : tools.length())
                 .put("t", k.optLong("t")).put("fout", Taal.tx(ctx, k.optString("fout"))).put("ft", k.optLong("ft"))
                 .put("serverNaam", si == null ? "" : si.optString("title", si.optString("name")));
@@ -118,14 +118,14 @@ public class McpBridge extends FeatureBridge {
      * (onMcp {id, stap:"browser"}). Daarna onMcp {id, ok, tools} of {id, ok:false, fout}.
      */
     @JavascriptInterface public void mcpVerbind(String id) {
-        if (!mag() || !id(id)) return;
+        if (!mag() || !id(id)) { meld("onMcp", foutJson(new Mcp.Fout(Taal.T("Deze koppeling bestaat niet meer")), ""), id(id) ? id : ""); return; }
         new Thread(App.veilig(() -> {
             JSONObject r;
             try {
                 JSONObject k = McpWerk.verbind(ctx, id);
                 r = new JSONObject().put("ok", true).put("tools", k.optJSONArray("tools").length());
             } catch (Mcp.Inloggen e) {
-                if ("sleutel".equals(McpAuth.soort(ctx, id))) {
+                if ("sleutel".equals(McpAuth.soort(ctx, id, adres(id)))) {
                     r = foutJson(new Mcp.Fout(Taal.T("De server weigert deze sleutel")), "");
                     McpWerk.fout(ctx, id, Taal.T("De server weigert deze sleutel"));
                 } else { inloggen(id, e.wwwAuth); return; }
@@ -157,7 +157,7 @@ public class McpBridge extends FeatureBridge {
             });
             a.h.post(() -> {
                 try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(adres)).addCategory(Intent.CATEGORY_BROWSABLE)); }
-                catch (Exception e) { McpAuth.stop(); meld("onMcp", foutJson(new Mcp.Fout(Taal.T("Geen browser gevonden")), ""), id); }
+                catch (Exception e) { McpAuth.stop(id); meld("onMcp", foutJson(new Mcp.Fout(Taal.T("Geen browser gevonden")), ""), id); }
             });
             meld("onMcp", new JSONObject().put("stap", "browser"), id);
         } catch (Throwable e) {
@@ -167,18 +167,22 @@ public class McpBridge extends FeatureBridge {
         }
     }
 
+    private String adres(String id) {
+        try { return McpWerk.server(ctx, id).optString("url"); } catch (Exception e) { return ""; }
+    }
+
     private void meld(String fn, JSONObject r, String id) {
         try { r.put("id", id); } catch (Exception ignored) { }
         a.js(fn, r.toString());
     }
 
     /** Wachten op de browser afbreken. */
-    @JavascriptInterface public void mcpInlogStop() { McpAuth.stop(); }
+    @JavascriptInterface public void mcpInlogStop() { McpAuth.stop(null); }
 
     /** Een sleutel die Rene zelf invult (voor een server zonder OAuth); daarna verbinden. "" of de reden. */
     @JavascriptInterface public String mcpSleutel(String id, String sleutel) {
-        if (!mag() || !id(id)) return "";
-        try { McpWerk.server(ctx, id); McpAuth.zetSleutel(ctx, id, sleutel); McpWerk.vergeet(id); }
+        if (!mag() || !id(id)) return Taal.tx(ctx, Taal.T("Deze koppeling bestaat niet meer"));
+        try { McpAuth.zetSleutel(ctx, id, McpWerk.server(ctx, id).optString("url"), sleutel); McpWerk.vergeet(id); }
         catch (Throwable e) { return Taal.tx(ctx, e instanceof Mcp.Fout ? e.getMessage() : Taal.T("Opslaan lukte niet.")); }
         mcpVerbind(id);
         return "";
@@ -187,7 +191,7 @@ public class McpBridge extends FeatureBridge {
     /** Uitloggen: de sleutels op deze telefoon weg (en wat de server vertelde). */
     @JavascriptInterface public void mcpUitloggen(String id) {
         if (!mag() || !id(id)) return;
-        McpAuth.stop(); McpAuth.wis(ctx, id); McpServers.wisCache(ctx, id); McpWerk.vergeet(id);
+        McpAuth.stop(id); McpAuth.wis(ctx, id); McpServers.wisCache(ctx, id); McpWerk.vergeet(id);
         App.log(ctx, "MCP", "uitgelogd");
     }
 

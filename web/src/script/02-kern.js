@@ -368,7 +368,7 @@ function openSheet(title, sub, acts, onDismiss){
   sheetAt = Date.now(); // het loslaten na lang indrukken mag het menu niet meteen sluiten
   // Vanuit een venster (zoals de handtekening): het menu erboven
   $('#sheet').classList.toggle('boven', !!document.querySelector('.modal.on'));
-  $('#sheet-title').textContent = title;
+  const titleEl = $('#sheet-title'); titleEl.removeAttribute('translate'); titleEl.textContent = title;
   const subEl = $('#sheet-sub'); subEl.removeAttribute('translate'); subEl.textContent = sub || '';
   const box = $('#sheet-acts'); box.innerHTML = '';
   let groep = box;

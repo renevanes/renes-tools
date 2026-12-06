@@ -56,6 +56,7 @@ public class McpTest {
         check(Mcp.antwoordIn("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\"}", 1) == null, "melding van de server: geen antwoord");
         check(Mcp.antwoordIn("[{\"id\":9,\"result\":{}},{\"id\":\"4\",\"result\":{\"ok\":true}}]", 4).optJSONObject("result").optBoolean("ok"), "rij berichten; id als tekst telt ook");
         check(Mcp.antwoordIn("geen json", 1) == null, "geen JSON: geen antwoord");
+        check(Mcp.antwoordIn("{\"id\":3.0,\"result\":{\"ok\":true}}", 3) != null && Mcp.antwoordIn("{\"id\":3.5,\"result\":{}}", 3) == null, "id als getal met punt");
         boolean fout = false;
         try { Mcp.resultaat(new JSONObject("{\"id\":1,\"error\":{\"code\":-32602,\"message\":\"Unknown tool <x>\"}}")); }
         catch (Mcp.Fout e) { fout = e.getMessage().contains("Unknown tool") && e.code == -32602; }
@@ -147,14 +148,18 @@ public class McpTest {
         JSONObject vaag = tool("ask", "{\"q\":{\"type\":\"string\"},\"mode\":{\"type\":\"string\",\"enum\":[\"a\",\"b\"]}}", "[\"q\",\"mode\"]", "{\"readOnlyHint\":true}");
         check(McpServers.lezen(zoek) && McpServers.lezen(haal) && !McpServers.lezen(schrijf), "alleen lezen: annotatie, anders aan de naam");
         check(!McpServers.lezen(tool("create_note", "{}", "[]", null)) && !McpServers.lezen(tool("getAndDelete", "{}", "[]", "{\"destructiveHint\":true}")) && McpServers.lezen(tool("listItems", "{}", "[]", null)), "zonder annotatie: schrijven niet als lezen");
+        for (String n : new String[]{"search_and_delete", "get_and_delete_all", "getAndDelete", "fetch_and_send", "read_and_mark", "searchThenUpdate", "zoek-en-verwijder"})
+            check(!McpServers.lezen(tool(n, "{\"q\":{\"type\":\"string\"}}", "[\"q\"]", null)), "zonder annotatie: " + n + " leest niet alleen");
+        check(!McpServers.lezen(tool("query", "{\"sql\":{\"type\":\"string\"}}", "[\"sql\"]", null)) && !McpServers.lezen(tool("run_query", "{}", "[]", null)), "zonder annotatie: sql of run leest niet alleen");
+        check(McpServers.lezen(tool("searchArticles", "{\"query\":{\"type\":\"string\"}}", "[]", null)) && McpServers.lezen(tool("get_post", "{}", "[]", null)), "zonder annotatie: zoeken en ophalen leest");
+        check(McpServers.woorden("getAndDelete_all-x").toString().equals("[get, and, delete, all, x]"), "woorden van een naam");
         check("query".equals(McpServers.vraagVeld(zoek)) && "id".equals(McpServers.vraagVeld(haal)) && McpServers.vraagVeld(vaag) == null, "zoekveld: alleen als verder niets verplicht is");
         JSONArray tools = new JSONArray().put(haal).put(schrijf).put(zoek).put(vaag);
         JSONObject zt = McpServers.zoekTool(tools, null, null);
         check(zt != null && "search_articles".equals(zt.optString("naam")) && "query".equals(zt.optString("veld")) && zt.optJSONObject("extra").optInt("limit") == 5, "zoektool: de zoektool die alleen leest, met een aantal binnen de grens");
         Set<String> uit = new HashSet<>();
         uit.add("search_articles");
-        zt = McpServers.zoekTool(tools, null, uit);
-        check(zt != null && "get_article".equals(zt.optString("naam")), "zoektool: een tool die uit staat niet");
+        check(McpServers.zoekTool(tools, null, uit) == null, "zoektool: een tool die uit staat niet, en een tool die één ding ophaalt is geen zoektool");
         check(McpServers.zoekTool(new JSONArray().put(schrijf), null, null) == null, "zoektool: nooit vanzelf een tool die iets kan veranderen");
         zt = McpServers.zoekTool(tools, "get_article", null);
         check(zt != null && "get_article".equals(zt.optString("naam")), "zoektool: de keuze van Rene gaat voor");

@@ -44,13 +44,18 @@ final class Mcp {
         Inloggen(String wwwAuth) { super(Taal.T("Inloggen nodig"), 401); this.wwwAuth = wwwAuth; }
     }
 
+    /** De server kent de sessie niet (meer) (404 of 400 met een sessie): opnieuw beginnen; de vraag kwam niet aan. */
+    static final class Verlopen extends Fout {
+        Verlopen(String m, int code) { super(m, code); }
+    }
+
     /** Een verbinding met één server: adres, sleutel, sessie en wat de server bij het begin vertelde. */
     static final class Sessie {
         final String url;
         String token, sessie, versie;
         JSONObject server = new JSONObject(), kan = new JSONObject();
         String uitleg = "";
-        int volgend = 1;
+        final java.util.concurrent.atomic.AtomicInteger volgend = new java.util.concurrent.atomic.AtomicInteger(1);
         long gebruikt = System.currentTimeMillis();
         Sessie(String url, String token) { this.url = url; this.token = token; }
     }
@@ -139,7 +144,9 @@ final class Mcp {
     }
 
     private static boolean isAntwoord(JSONObject o, int id) {
-        return o != null && o.has("id") && String.valueOf(id).equals(String.valueOf(o.opt("id"))) && (o.has("result") || o.has("error"));
+        if (o == null || !o.has("id") || !(o.has("result") || o.has("error"))) return false;
+        Object v = o.opt("id");
+        return v instanceof Number ? ((Number) v).doubleValue() == id : String.valueOf(id).equals(String.valueOf(v));
     }
 
     /** Het resultaat van een antwoord; een fout van de server wordt een Fout met zijn eigen woorden (ingekort). */
@@ -178,7 +185,7 @@ final class Mcp {
         if (!httpsAdres(url)) throw new Fout(Taal.T("Alleen https-adressen"));
         Sessie s = new Sessie(url, token);
         long tot = System.currentTimeMillis() + MAX_DUUR_MS;
-        int id = s.volgend++;
+        int id = s.volgend.getAndIncrement();
         Antwoord a = post(s, verzoek(id, "initialize", beginParams()), id, tot);
         JSONObject r = resultaat(a.bericht);
         if (a.sessie != null && a.sessie.matches("[\\x21-\\x7e]{1,200}")) s.sessie = a.sessie;
@@ -196,7 +203,7 @@ final class Mcp {
     /** Eén vraag aan de server; het resultaat (of een Fout / Inloggen). */
     static JSONObject vraag(Sessie s, String methode, JSONObject params) throws Exception {
         long tot = System.currentTimeMillis() + MAX_DUUR_MS;
-        int id = s.volgend++;
+        int id = s.volgend.getAndIncrement();
         s.gebruikt = System.currentTimeMillis();
         return resultaat(post(s, verzoek(id, methode, params), id, tot).bericht);
     }
@@ -250,7 +257,7 @@ final class Mcp {
             a.soort = String.valueOf(h.getContentType()).toLowerCase(Locale.ROOT);
             a.sessie = h.getHeaderField("Mcp-Session-Id");
             if (a.code == 401) throw new Inloggen(h.getHeaderField("WWW-Authenticate"));
-            if (a.code == 404 && s.sessie != null) throw new Fout(Taal.T("De sessie bij de server is verlopen"), 404);
+            if ((a.code == 404 || a.code == 400) && s.sessie != null) throw new Verlopen(a.code == 404 ? Taal.T("De sessie bij de server is verlopen") : httpFout(a.code), a.code);
             if (a.code >= 300) throw new Fout(httpFout(a.code), a.code);
             if (id < 0) return a;
             InputStream in = h.getInputStream();

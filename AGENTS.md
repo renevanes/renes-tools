@@ -1642,17 +1642,22 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  een ander adres), begrensd in tijd en grootte. Een sessie wordt even hergebruikt (`McpWerk.SESSIE_MS`); 404 = opnieuw.
 - **Inloggen** (`McpAuth`): OAuth zoals de MCP-specificatie (RFC 9728 → 8414, aanmelden zonder geheim met RFC 7591,
  PKCE S256, state, resource RFC 8707), in de browser met terugkeer op `127.0.0.1:43823` (alleen de telefoon zelf, hooguit
- 5 minuten; staat in `tests/adressen/lijst.json`); een server zonder OAuth met een sleutel die Rene invult (Bearer).
- Vernieuwen gaat vanzelf (één keer na een weigering). Sleutels en aanmelding versleuteld (`Secure.deviceKey`) in
- `mcp_geheim` (`PREFS_SKIP`, niet in de Android-backup): na terugzetten opnieuw inloggen.
+ 5 minuten vanaf het begin, één inlog tegelijk: `McpAuth.Wacht`; staat in `tests/adressen/lijst.json`); een server zonder
+ OAuth met een sleutel die Rene invult (Bearer). Vernieuwen gaat vanzelf (één keer na een weigering), met een slot per server
+ (nooit het slot van de opslag: het scherm leest de stand intussen gewoon). Sleutels en aanmelding versleuteld
+ (`Secure.deviceKey`) in `mcp_geheim` (`PREFS_SKIP`, niet in de Android-backup): na terugzetten opnieuw inloggen. Een inlog
+ hoort bij het adres waarvoor hij gemaakt is (`McpAuth.hoortBij`): een ander adres krijgt de sleutel nooit.
 - **Servers** (`McpServers`): vaste lijst `STANDAARD` (eerst AI Report, `https://mcp.aireport.nl/mcp`, site
  `aireport.nl`, Nieuws-bron `aireport`) plus eigen https-adressen (hooguit `MAX_EIGEN`); instellingen (welke tools uit,
- waarmee zoeken) in `mcp/servers.json` (mee in Alle appgegevens, niet in de Android-backup); wat de server over zichzelf
+ waarmee zoeken) in `mcp/servers.json` (mee in Alle appgegevens, niet in de Android-backup en niet in de leesbare
+ Toolgegevens, `ToolData.FILES_OWN`: een eigen adres kan een geheim bevatten); wat de server over zichzelf
  zegt (tools) in `cache/mcp/` (af te leiden). **Nieuwe vaste server** = een `Vast` in `STANDAARD` (https, uitleg in
  `Taal.T` en `en.json`, eventueel `site` en de Nieuws-bron), in de testbrug (`_mcInit`) en in `McpTest`.
 - **Lezen of veranderen**: een tool leest alleen als de server `readOnlyHint` zegt, of zonder annotatie aan de naam
- (`McpServers.lezen`). Zoeken (`McpWerk.zoek`, `zoekTool`) gebruikt alleen een tool die alleen leest, met één tekstveld,
- ook als Rene er zelf een kiest. Een tool die iets kan veranderen roept Java alleen aan met `bevestigd` (`McpWerk.roep`);
+ (`McpServers.lezen`: begint met zoeken, ophalen of tonen en geen woord uit `VERANDERWOORD` in de naam of de velden, zoals
+ delete, send, sql). Liever een keer te veel bevestigen dan een tool die iets verandert als lezen zien. Zoeken
+ (`McpWerk.zoek`, `zoekTool`) gebruikt alleen een tool die alleen leest, met één tekstveld en een zoekachtige naam, veld of
+ uitleg, ook als Rene er zelf een kiest (dan mag de naam anders zijn). Een tool die iets kan veranderen roept Java alleen aan met `bevestigd` (`McpWerk.roep`);
  de interface vraagt dat elke keer (`mctDoe`, `askConfirm`), de assistent en Nieuws roepen zulke tools nooit aan.
 - **Wat terugkomt is tekst van buiten** (`McpServers.uitkomst`: titels, https-links, platte tekst, begrensd): in de
  interface alleen met `textContent`/`esc` en `translate="no"`, een link alleen https via `mcOpenLink` (bij een bron in

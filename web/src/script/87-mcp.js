@@ -8,6 +8,8 @@ function mcOud(){ return typeof Android.mcpLijst !== 'function'; }
 function mcLaad(){ const r = mcOud() ? {} : rdJson(Android.mcpLijst(), {}); mc.lijst = (r && r.servers) || []; return mc.lijst; }
 function mcObj(j){ return (typeof j === 'string' ? rdJson(j, {}) : j) || {}; }
 function mcServer(id){ return mc.lijst.find(s => s.id === id) || null; }
+/* Kan Tools ermee zoeken? Verbonden, of ingelogd (de tools komen dan vanzelf opnieuw als Android de cache opruimde) */
+const mcKlaar = s => !!(s && (s.verbonden || s.soort));
 function mcEnter(name){
   if (!MC_SCHERMEN.includes(name)) return;
   mcLaad();
@@ -189,7 +191,7 @@ function mctVeld(v, i){
   if (v.soort === 'array' || v.soort === 'object')
     return lab + '<textarea class="aein" id="' + id + '" rows="3" spellcheck="false" placeholder="' + esc(v.soort === 'array' ? '[ … ]' : '{ … }') + '">' + esc(std) + '</textarea>' + hint;
   const num = v.soort === 'integer' || v.soort === 'number';
-  return lab + '<input class="aein" id="' + id + '" autocomplete="off"' + (num ? ' inputmode="' + (v.soort === 'integer' ? 'numeric' : 'decimal') + '"' : '') + ' value="' + esc(num && std ? fmtNumIn(+std) : std) + '">' + hint;
+  return lab + '<input class="aein" id="' + id + '" autocomplete="off"' + (num ? ' inputmode="' + (v.soort === 'integer' ? 'numeric' : 'decimal') + '"' : '') + ' value="' + esc(num && std && isFinite(+std) ? fmtNumIn(+std) : std) + '">' + hint;
 }
 /* De ingevulde velden als argumenten; null (met een melding) als iets niet klopt */
 function mctArgs(x){
@@ -298,28 +300,33 @@ function nwMcpServer(){
 function nwMcpRender(){
   const el = $('#nw-mcp'); if (!el) return;
   const q = $('#nw-zoek').value.trim(), s = q.length >= 2 && nw.filter !== 'bewaard' ? nwMcpServer() : null;
-  if (!s) { el.hidden = true; el.innerHTML = ''; mc.nw = { q: '', nr: '', r: null, id: '' }; return; }
+  if (!s) { el.hidden = true; el.innerHTML = ''; delete el.dataset.toon; mc.nw = { q: '', nr: '', r: null, id: '' }; return; }
   el.hidden = false;
   if (mc.nw.q !== q || mc.nw.id !== s.id) mc.nw = { q, nr: '', r: null, id: s.id };
-  if (mc.nw.r) return;
+  if (mc.nw.r) { if (el.dataset.toon !== String(mc.nw.nr)) nwMcpToon(el, s, mc.nw.r); return; }
+  delete el.dataset.toon;
   if (mc.nw.nr) { if (!el.querySelector('.wacht')) el.innerHTML = '<p class="note wacht">' + esc(t('Zoeken in het archief van {naam}…', { naam: s.naam })) + '</p>'; return; }
   el.innerHTML = '<button class="big ghost" type="button" id="nw-mcp-zoek" data-icon="search">' + esc(t('Zoeken in het archief van {naam}', { naam: s.naam })) + '</button>'
-    + (s.verbonden ? '' : '<p class="hint">' + esc(t('Daarvoor log je eenmalig in bij {naam} (MCP-koppeling).', { naam: s.naam })) + '</p>');
+    + (mcKlaar(s) ? '' : '<p class="hint">' + esc(t('Daarvoor log je eenmalig in bij {naam} (MCP-koppeling).', { naam: s.naam })) + '</p>');
   $('#nw-mcp-zoek').addEventListener('click', () => nwMcpZoek(s));
 }
+/* Ook als je Nieuws even verliet: het antwoord staat er als je terugkomt */
+function nwMcpToon(el, s, r){
+  el.innerHTML = ''; el.dataset.toon = String(mc.nw.nr);
+  const kop = document.createElement('div'); kop.className = 'flabel pcfl'; const sp = document.createElement('span'); sp.textContent = t('Uit het archief van {naam}', { naam: s.naam }); kop.appendChild(sp); el.appendChild(kop);
+  const box = document.createElement('div');
+  mcToon(box, Object.assign({}, r, { items: [] }), s.id); // fout of tekst
+  if ((r.items || []).length) { const l = document.createElement('div'); l.className = 'card nw-lijst mc-items'; r.items.forEach(it => l.appendChild(mcItemEl(it, s.id, s.naam))); el.appendChild(l); }
+  if (!(r.items || []).length || !r.ok) el.appendChild(box);
+}
 function nwMcpZoek(s){
-  if (!s.verbonden) { mc.id = s.id; jumpTo('mcpserver'); return; }
-  const q = mc.nw.q, el = $('#nw-mcp');
+  if (!mcKlaar(s)) { mc.id = s.id; jumpTo('mcpserver'); return; }
+  const q = mc.nw.q;
   mc.nw.nr = mcZoekNu(s.id, q, r => {
     if (r.vraag !== mc.nw.nr) return;
     mc.nw.r = r;
-    if (current !== 'nieuws' || !el) return;
-    el.innerHTML = '';
-    const kop = document.createElement('div'); kop.className = 'flabel pcfl'; const sp = document.createElement('span'); sp.textContent = t('Uit het archief van {naam}', { naam: s.naam }); kop.appendChild(sp); el.appendChild(kop);
-    const box = document.createElement('div');
-    mcToon(box, Object.assign({}, r, { items: [] }), s.id); // fout of tekst
-    if ((r.items || []).length) { const l = document.createElement('div'); l.className = 'card nw-lijst mc-items'; r.items.forEach(it => l.appendChild(mcItemEl(it, s.id, s.naam))); el.appendChild(l); }
-    if (!(r.items || []).length || !r.ok) el.appendChild(box);
+    const el = $('#nw-mcp');
+    if (el && !el.hidden) nwMcpToon(el, s, r);
   });
   nwMcpRender();
 }
@@ -364,7 +371,7 @@ function aiMcpStop(){
 }
 function aiMcpVraag(mq, q, v){
   const s = mq.srv, chat = aiChat, user = chat.msgs[chat.msgs.length - 1];
-  if (!s.verbonden) { aiLocalAnswer({ text: t('{naam} is nog niet gekoppeld. Log eenmalig in bij Instellingen → Koppelingen → MCP-koppelingen; daarna kan ik er voor je in zoeken.', { naam: s.naam }) }, v); return; }
+  if (!mcKlaar(s)) { aiLocalAnswer({ text: t('{naam} is nog niet gekoppeld. Log eenmalig in bij Instellingen → Koppelingen → MCP-koppelingen; daarna kan ik er voor je in zoeken.', { naam: s.naam }) }, v); return; }
   aiSpeakStop();
   aiSaveChat(chat);
   aiBusy = true; aiGen = chat; aiStatus(t('Zoeken in {naam}…', { naam: s.naam }));

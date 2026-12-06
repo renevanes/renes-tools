@@ -77,7 +77,8 @@ final class ToolData {
             "podcasts",                      // abonnementen en voortgang in Instellingen; de rest is opnieuw op te halen
             "ai", "sleep", "checkin",        // privé: eigen onderdeel met eigen toestemming
             "call-recordings",               // opnames van gesprekken (ook de stem van anderen): staan al in Gespreksopnames/
-            "contacts"                       // versies van contacten: Contacten backup/ heeft de lijst als vCard
+            "contacts",                      // versies van contacten: Contacten backup/ heeft de lijst als vCard
+            "mcp"                            // MCP-koppelingen: een eigen adres kan een geheim bevatten; alleen in Alle appgegevens (versleuteld)
     ));
 
     /** Grenzen op wat er in het bestand komt (met base64 en tekens): ruim onder de 30 MB die terugzetten leest. */

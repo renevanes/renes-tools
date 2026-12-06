@@ -40,7 +40,25 @@ final class McpAuth {
 
     interface Klaar { void klaar(String fout); }
 
-    static volatile ServerSocket wachten;
+    /** Wachten op de browser: één tegelijk. stil = afgebroken zonder dat de interface iets hoeft te horen. */
+    static final class Wacht {
+        final ServerSocket ss;
+        final String id;
+        volatile boolean stil;
+        Wacht(ServerSocket ss, String id) { this.ss = ss; this.id = id; }
+    }
+
+    static volatile Wacht wachten;
+    private static final java.util.Map<String, Object> SLOTEN = new java.util.HashMap<>();
+
+    /** Eén slot per server voor vernieuwen (een vernieuwsleutel mag maar één keer gebruikt worden); niet het slot van de opslag. */
+    private static Object slot(String id) {
+        synchronized (SLOTEN) {
+            Object o = SLOTEN.get(id);
+            if (o == null) SLOTEN.put(id, o = new Object());
+            return o;
+        }
+    }
 
     // ---------- zuiver ----------
 
@@ -198,7 +216,8 @@ final class McpAuth {
         String s = prefs(c).getString(id, null);
         if (s == null) return null;
         try { return new JSONObject(AppData.open(Secure.deviceKey(), s)); }
-        catch (Exception e) { prefs(c).edit().remove(id).apply(); return null; } // sleutel van de telefoon veranderd: opnieuw inloggen
+        catch (javax.crypto.AEADBadTagException | org.json.JSONException e) { prefs(c).edit().remove(id).apply(); return null; } // sleutel van de telefoon veranderd: opnieuw inloggen
+        catch (Exception e) { return null; } // de sleutelopslag even niet bereikbaar: niets weggooien
     }
 
     static synchronized void bewaar(Context c, String id, JSONObject o) throws Exception {
@@ -208,35 +227,44 @@ final class McpAuth {
     static synchronized void wis(Context c, String id) { prefs(c).edit().remove(id).apply(); }
 
     /** "oauth", "sleutel" of "" (niet ingelogd). */
-    static String soort(Context c, String id) {
+    static String soort(Context c, String id, String url) {
         JSONObject o = lees(c, id);
-        if (o == null) return "";
+        if (!hoortBij(o, url)) return "";
         if (!o.optString("sleutel").isEmpty()) return "sleutel";
         return !o.optString("access").isEmpty() || !o.optString("refresh").isEmpty() ? "oauth" : "";
     }
 
-    static void zetSleutel(Context c, String id, String sleutel) throws Exception {
+    /** Hoort de inlog bij dit adres? Een sleutel gaat nooit naar een ander adres (ook niet na een veranderd of teruggezet bestand). */
+    static boolean hoortBij(JSONObject o, String url) {
+        return o != null && url != null && url.equals(o.optString("url"));
+    }
+
+    static void zetSleutel(Context c, String id, String url, String sleutel) throws Exception {
         sleutel = sleutel == null ? "" : sleutel.trim();
         if (sleutel.regionMatches(true, 0, "Bearer ", 0, 7)) sleutel = sleutel.substring(7).trim();
         if (!sleutel.matches("[\\x21-\\x7e]{8,4000}")) throw new Mcp.Fout(Taal.T("Dat lijkt geen sleutel"));
-        bewaar(c, id, new JSONObject().put("sleutel", sleutel));
+        bewaar(c, id, new JSONObject().put("sleutel", sleutel).put("url", url));
     }
 
-    /** De sleutel voor deze server (vernieuwd als hij bijna verloopt); null = niet ingelogd. */
-    static synchronized String token(Context c, String id) throws Exception {
-        JSONObject o = lees(c, id);
-        if (o == null) return null;
-        if (!o.optString("sleutel").isEmpty()) return o.optString("sleutel");
-        if (!o.optString("access").isEmpty() && System.currentTimeMillis() < o.optLong("tot") - MARGE_MS) return o.optString("access");
-        return vernieuw(c, id, o);
+    /** De sleutel voor deze server op dit adres (vernieuwd als hij bijna verloopt); null = niet ingelogd. */
+    static String token(Context c, String id, String url) throws Exception {
+        synchronized (slot(id)) {
+            JSONObject o = lees(c, id);
+            if (!hoortBij(o, url)) return null;
+            if (!o.optString("sleutel").isEmpty()) return o.optString("sleutel");
+            if (!o.optString("access").isEmpty() && System.currentTimeMillis() < o.optLong("tot") - MARGE_MS) return o.optString("access");
+            return vernieuw(c, id, o);
+        }
     }
 
     /** Na een 401 met een sleutel: één keer vernieuwen; null = opnieuw inloggen. */
-    static synchronized String naWeigering(Context c, String id, String gebruikt) throws Exception {
-        JSONObject o = lees(c, id);
-        if (o == null || !o.optString("sleutel").isEmpty()) return null;
-        if (!o.optString("access").isEmpty() && !o.optString("access").equals(gebruikt) && System.currentTimeMillis() < o.optLong("tot") - MARGE_MS) return o.optString("access");
-        return vernieuw(c, id, o);
+    static String naWeigering(Context c, String id, String url, String gebruikt) throws Exception {
+        synchronized (slot(id)) {
+            JSONObject o = lees(c, id);
+            if (!hoortBij(o, url) || !o.optString("sleutel").isEmpty()) return null;
+            if (!o.optString("access").isEmpty() && !o.optString("access").equals(gebruikt) && System.currentTimeMillis() < o.optLong("tot") - MARGE_MS) return o.optString("access");
+            return vernieuw(c, id, o);
+        }
     }
 
     private static String vernieuw(Context c, String id, JSONObject o) throws Exception {
@@ -358,7 +386,7 @@ final class McpAuth {
         final String resource = plan.optString("resource"), scope = plan.optString("scope");
         JSONObject oud = lees(app, id);
         JSONObject client = new JSONObject();
-        if (oud != null && oud.optJSONObject("as") != null && zelfde(oud.getJSONObject("as").optString("issuer"), as.optString("issuer"))
+        if (hoortBij(oud, mcpUrl) && oud.optJSONObject("as") != null && zelfde(oud.getJSONObject("as").optString("issuer"), as.optString("issuer"))
                 && REDIRECT.equals(oud.optString("redirect")) && !oud.optString("client_id").isEmpty()) {
             for (String k : new String[]{"client_id", "client_secret", "auth"}) if (oud.has(k)) client.put(k, oud.optString(k));
         } else {
@@ -369,14 +397,19 @@ final class McpAuth {
             client.put("client_id", r.optString("client_id"));
             if (!r.optString("client_secret").isEmpty()) client.put("client_secret", r.optString("client_secret")).put("auth", r.optString("token_endpoint_auth_method"));
         }
-        ServerSocket vorige = wachten;
-        if (vorige != null) try { vorige.close(); } catch (Exception ignored) { }
+        Wacht vorige = wachten;
+        if (vorige != null) {
+            vorige.stil = id.equals(vorige.id); // dezelfde koppeling: deze nieuwe poging meldt zich; een andere hoort dat hij afgebroken is
+            wachten = null;
+            try { vorige.ss.close(); } catch (Exception ignored) { }
+        }
         final ServerSocket ss = new ServerSocket();
         ss.setReuseAddress(true);
         try { ss.bind(new java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 4); } // alleen de telefoon zelf
         catch (Exception e) { try { ss.close(); } catch (Exception ignored) { } throw new Mcp.Fout(Taal.T("Inloggen kan nu niet (de poort is bezet); probeer het zo opnieuw")); }
-        ss.setSoTimeout((int) LOGIN_MS);
-        wachten = ss;
+        final Wacht w = new Wacht(ss, id);
+        final long tot = System.currentTimeMillis() + LOGIN_MS;
+        wachten = w;
         java.security.SecureRandom rnd = new java.security.SecureRandom();
         final String verifier = Spotify.randomString(rnd, 64), state = Spotify.randomString(rnd, 32);
         byte[] dig = java.security.MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
@@ -390,13 +423,15 @@ final class McpAuth {
             try {
                 String code = null;
                 while (code == null) {
+                    long rest = tot - System.currentTimeMillis();
+                    if (rest <= 0) throw new Mcp.Fout(Taal.T("Geen antwoord binnen 5 minuten; probeer opnieuw"));
                     Socket s;
-                    try { s = ss.accept(); }
+                    try { ss.setSoTimeout((int) Math.max(1, rest)); s = ss.accept(); }
                     catch (java.net.SocketTimeoutException e) { throw new Mcp.Fout(Taal.T("Geen antwoord binnen 5 minuten; probeer opnieuw")); }
-                    catch (java.net.SocketException e) { stil = wachten != ss; throw new Mcp.Fout(Taal.T("Inloggen afgebroken")); }
+                    catch (java.net.SocketException e) { stil = w.stil; throw new Mcp.Fout(Taal.T("Inloggen afgebroken")); }
                     boolean houd = false;
                     try {
-                        s.setSoTimeout(5_000);
+                        s.setSoTimeout((int) Math.max(1, Math.min(5_000, rest)));
                         JSONObject q = terug(Spotify.readRequest(s.getInputStream()));
                         if (q == null) { Spotify.reply(s, 404, Taal.t(app, "Niet gevonden")); continue; }
                         if (!state.equals(q.optString("state"))) { Spotify.reply(s, 400, Taal.t(app, "Deze aanvraag hoort niet bij Tools. Probeer opnieuw vanuit de app.")); continue; }
@@ -419,7 +454,7 @@ final class McpAuth {
                 if (t.has("error")) throw new Mcp.Fout(Taal.T("De inlogserver gaf geen sleutel"));
                 JSONObject o = sleutels(t, null, System.currentTimeMillis());
                 for (String k : new String[]{"client_id", "client_secret", "auth"}) if (clientF.has(k)) o.put(k, clientF.optString(k));
-                o.put("as", asF).put("resource", resource).put("scope", scope).put("redirect", REDIRECT);
+                o.put("as", asF).put("resource", resource).put("scope", scope).put("redirect", REDIRECT).put("url", mcpUrl);
                 bewaar(app, id, o);
                 Spotify.reply(browser, 200, Taal.t(app, "✓ Ingelogd bij {naam}. Je kunt dit tabblad sluiten en terug naar Tools.", "naam", naamH));
                 App.log(app, "MCP", "ingelogd");
@@ -432,17 +467,21 @@ final class McpAuth {
             } finally {
                 if (browser != null) try { browser.close(); } catch (Exception ignored) { }
                 try { ss.close(); } catch (Exception ignored) { }
-                if (wachten == ss) wachten = null;
+                if (wachten == w) wachten = null;
             }
+            if (w.stil) stil = true;
             if (fout != null && !stil) App.log(app, "MCP", "inloggen mislukt");
             if (!stil) klaar.klaar(fout);
         }), "mcp-inlog").start();
         return inlogAdres(as, client.optString("client_id"), scope, state, challenge, resource);
     }
 
-    static void stop() {
-        ServerSocket ss = wachten;
+    /** Wachten op de browser afbreken (alleen voor deze koppeling; null = wat er ook wacht), zonder melding. */
+    static void stop(String id) {
+        Wacht w = wachten;
+        if (w == null || id != null && !id.equals(w.id)) return;
+        w.stil = true;
         wachten = null;
-        if (ss != null) try { ss.close(); } catch (Exception ignored) { }
+        try { w.ss.close(); } catch (Exception ignored) { }
     }
 }
