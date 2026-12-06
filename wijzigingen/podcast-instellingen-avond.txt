@@ -1,0 +1,9 @@
+Instellingen van Podcasts overzichtelijker: Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken en Abonnementen, elk met een eigen scherm.
+Scherm 's avonds zacht (de helderheid van de telefoon) staat nu ook bij Podcasts → Instellingen → Avond en slapen, naast Zacht beginnen; het is dezelfde instelling als bij Weergave.
+Podcasts: kies hoe ver de spoelknoppen terug en vooruit springen, voor alle podcasts en per podcast.
+Podcasts: na een pauze kan de speler een paar seconden eerder beginnen, zodat je de draad weer oppakt (standaard uit).
+Podcasts: per podcast een eigen afspeelsnelheid.
+Podcasts: kies wanneer de lijst bijwerkt (bij openen en op de achtergrond) en zet een melding aan bij een nieuwe aflevering, voor alle podcasts of per podcast.
+Podcasts: de volgorde van de afleveringen van een podcast (nieuwste of oudste eerst) is in te stellen, ook per podcast; de slaaptimer heeft een eigen standaardtijd.
+Podcasts: kies welke aflevering er vanzelf komt als een aflevering afgelopen is: in dezelfde podcast de volgende nieuwere, de nieuwste, de vorige of vanaf de oudste, en daarna een andere podcast (de nieuwste, wat je half beluisterd hebt, de volgende in de rij of een willekeurige).
+Podcasts: bij vanzelf verder kun je oude afleveringen overslaan en zonder internet alleen gedownloade laten spelen; per podcast een eigen keuze, of dat hij niet vanzelf na een andere podcast komt.

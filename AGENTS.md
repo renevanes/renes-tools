@@ -1317,13 +1317,30 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   (`plAfWeg`, niet zolang de grote speler open is). Testbrug: `Android._pcLos()`. Tests: `PodcastLosTest`, `tests/ui/podcast-blijft.test.js`.
 - **Instellingen van Podcasts** (wens van Rene, 04-12-2026: niet één lange lijst): `s-podset` is een overzicht (`.stlist`,
   per rij kort de stand: `psHubRender`) met een scherm per onderwerp: Weergave (`s-podsetweergave`, zie hierboven), Afspelen (`s-podsetspelen`: tikken, na een aflevering,
-  als beluisterd markeren), Reclame overslaan (`s-podsetreclame`), Volume (`s-podsetvolume`: gelijk houden, zacht beginnen,
-  volumeknoppen), Misschien gemist (`s-podsetgemist`), Downloaden (`s-podsetdl`) en Abonnementen (`s-podsetabo`: Uit Spotify
+  spoelknoppen, verder na een pauze, als beluisterd markeren), Reclame overslaan (`s-podsetreclame`), Geluid (`s-podsetvolume`: gelijk houden,
+  volumeknoppen), Avond en slapen (`s-podsetavond`: zacht beginnen, scherm 's avonds zacht `#ps-hh` (dezelfde instelling als bij
+  Weergave, `hhRender` vult beide), slaaptimer, misschien gemist), Downloaden en bijwerken (`s-podsetdl`) en Abonnementen (`s-podsetabo`: Uit Spotify
   overnemen, OPML importeren en exporteren; `psAboRender`). `psRender` werkt alle velden bij, op elk
   van die schermen (`PS_SCHERMEN`); een rij gaat weg als de kaarten van zijn scherm verborgen zijn (oudere app, Play-versie).
   Van buitenaf (Downloads, de speler: `plPodsetAct`) met `jumpTo`, zodat terug naar waar je was gaat. Nieuw onderwerp =
   een scherm in `PS_SCHERMEN`, `BACK`, `children` in `66-play-versie.js`, `DETAIL` van `ui-patronen.test.js`, een rij en
   `psHubRender`; een nieuwe instelling krijgt in het register het `scr` van zijn scherm. Test: `tests/ui/podcast-instellingen.test.js`.
+- **Eigen keuzes van de speler** (wens van Rene, 06-12-2026; `PodcastEigen`, `46g-podcast-eigen.js`, `PodcastEigenTest`,
+  `tests/ui/podcast-eigen.test.js`): spoelknoppen (`spoelTerug`/`spoelVooruit`), terug na een pauze (`pauzeTerug` na
+  `pauzeNa`), een melding bij een nieuwe aflevering (`melding`, `PodcastMelding`, kanaal `podcast-nieuw`) en per podcast
+  ook een eigen snelheid, in `podcasts/overslaan.json` (`PodcastOverslaan.schoon`); bijwerken op de achtergrond
+  (`bijwerkenUur` in `podcast_dl`); bijwerken bij openen, de volgorde van de lijst (ook per podcast) en de standaardtijd
+  van de slaaptimer alleen in de interface (store `podBijwerken`, `podLijst`, `sleepStd`). Een oudere app laat de velden
+  weg (`schoon`), dan blijven de kaarten weg (`psEigenKan`: `'spoelTerug' in pkInst()`).
+- **Na een aflevering: welke komt er vanzelf** (wens van Rene, 06-12-2026; `PodcastVolgende` zuiver, `PodcastVolgendeTest`,
+  `Podcasts.nextFor`, `tests/ui/podcast-volgende.test.js`): `na` in de prefs van Podcasts houdt zijn oude betekenis
+  (stop/hierna/podcast/nieuw, zodat een oudere app blijft werken); de interface toont Stoppen, Hierna en vanzelf verder
+  (= `podcast` als er geen andere podcast komt, anders `nieuw`). In `podcasts/overslaan.json`: `naBinnen` (in dezelfde
+  podcast: nieuwer/nieuwste/ouder/oudste/niet; terugvallen in de andere richting alleen zonder andere podcast), `naAndere`
+  (nieuwste/verder/rij/willekeurig; geen andere podcast = `na` podcast, de keuze blijft bewaard), `naOudDagen`, `naOffline`
+  en per podcast `binnen` en `vanzelf: false` (komt niet na een andere podcast). Hierna gaat altijd voor en wordt nooit
+  gefilterd; willekeurig hangt af van de afgelopen aflevering, zodat `podNa` (Daarna vanzelf) klopt. Nieuwe keuze =
+  `PodcastVolgende`, `schoon`, `psNaRender`/`psNaUitleg`, de testbrug (`_pcVolgende`), het register (`podcast.na…`) en beide tests.
 - **Als beluisterd markeren** (wens van Rene, 03-12-2026: 20 seconden reclame aan het eind luistert hij nooit meer;
   `PodcastAf`, zuiver deel in `PodcastAfTest`): pauzeert of stopt Rene zelf, of kiest hij iets anders (ook de radio),
   terwijl er nog minder dan `afSec` seconden over is (standaard 60) of nadat hij `afPct` procent hoorde (standaard 98;
@@ -1348,7 +1365,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   `wakker`/`begin` (`terugPlek`, nooit vlak bij het einde). Terugzetten verandert alleen een aflevering die nog als beluisterd
   staat; wakker uitgeluisterd (zonder timer, of in de laatste minuut nog wakker: `telt`) = gehoord (`wakkerAf`). Een
   download gaat alleen weg als de aflevering dan nog als beluisterd staat. De lijst (hooguit `MAX`, `BEWAAR_MS`; wat open bleef telt dan als gehoord) en de keuze staan op Instellingen van
-  Podcasts → Misschien gemist (`#ps-slp`); de keuze `slaapTerug` staat ook in het venster Slaaptimer (`#sl-slp`, `sleepSlpToon`, alleen bij
+  Podcasts → Avond en slapen (`#ps-slp`); de keuze `slaapTerug` staat ook in het venster Slaaptimer (`#sl-slp`, `sleepSlpToon`, alleen bij
   podcasts; tijdens casten weg, want op een Chromecast wordt niets bijgehouden). Kiest Rene `uit` terwijl er nog regels open
   staan, dan vraagt `slpZet` eerst (die tellen dan als gehoord). Test: `tests/ui/podcast-slaap.test.js`.
 - **Misschien gemist: lang doorspelen 's nachts** (wens van Rene, 03-12-2026: ook zonder slaaptimer val je in slaap terwijl
@@ -1362,7 +1379,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   dezelfde lijst met `soort: "lang"` en sessie = het begin van de beurt (een kort moment wakker 's nachts keurt dus niet de
   rest van de nacht goed). In de auto (`UI_MODE_TYPE_CAR`) telt het altijd als gehoord. Bij `vanzelf` zet zelf pauzeren,
   stoppen, het einde van de rij, de Chromecast of een andere app die het geluid overneemt die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`, `langVan`, `langTot`;
-  brug `podSlaap().lang`/`podLangZet`), kaart `#ps-lang` op Instellingen van Podcasts → Misschien gemist (`psLangRender`), alleen als
+  brug `podSlaap().lang`/`podLangZet`), kaart `#ps-lang` op Instellingen van Podcasts → Avond en slapen (`psLangRender`), alleen als
   `slaapTerug` niet uit staat. De lijst noemt de reden (`slpWaarom`). Niets over ontgrendelen of tijden komt in het logboek.
 
 ## Podcasts: volume gelijk houden
@@ -1373,7 +1390,7 @@ wegvalt). `PodcastGelijk` (zuiver, `PodcastGelijkTest`) en `PodcastGelijkEffect`
 expander zodat ruis niet opgeblazen wordt) en een begrenzer (piekgrens). Geen meting vooraf, niets opgeslagen of verstuurd.
 - **Instellingen** in `podcasts/overslaan.json` (`PodcastOverslaan.schoon`): `gelijk` = `{sterkte, eigen{…}}` (sterkte
   uit/licht/gemiddeld/sterk/eigen, standaard gemiddeld; `eigen` = alle acht waarden, binnen `GRENZEN`) en per podcast
-  `per[id].gelijk`. Kaart `#ps-gelijk` op Instellingen van Podcasts → Volume (keuzelijst, en Alle instellingen = scherm
+  `per[id].gelijk`. Kaart `#ps-gelijk` op Instellingen van Podcasts → Geluid (keuzelijst, en Alle instellingen = scherm
   `s-podgelijk` met een schuifje per waarde; verschuiven = eigen, `psGelijkVeld`), per podcast `#pk-gelijk` op `s-podskip`, en in ⋯ van de grote speler
   de stand met snel kiezen voor deze podcast (`pgSpelerAct`). Voorinstellingen en grenzen geeft Java (`podGelijkInfo`); de
   uitleg op het scherm rekent met `pgUit` (zoals `PodcastGelijk.uit`). Register `podcast.gelijk`.
@@ -1420,7 +1437,7 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
 
 ## Podcasts: zacht beginnen, terug naar wat er speelde, starttijd
 Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `tests/ui/podcast-terug-zacht.test.js`.
-- **Zacht beginnen** (`PodcastZacht`, kaart `#ps-zk` op Instellingen van Podcasts → Volume, `46b-fijn-volume.js`; brug `podZacht`/`podZachtZet`):
+- **Zacht beginnen** (`PodcastZacht`, kaart `#ps-zk` op Instellingen van Podcasts → Avond en slapen, `46b-fijn-volume.js`; brug `podZacht`/`podZachtZet`):
   begint een luisterbeurt (Afspelen of een aflevering kiezen terwijl er `PAUZE_MS` of langer niets speelde; `speeldeTot`) in
   de avond (standaard 20:00–07:00, app-zone; of altijd, of uit), dan gaat het mediavolume eerst naar een zacht niveau
   (`zachtPct`, standaard 7% = de onderste stap van Android). Alleen omlaag, of van stil naar dat niveau; daarna is het
