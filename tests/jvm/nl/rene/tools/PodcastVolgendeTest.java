@@ -41,6 +41,12 @@ public class PodcastVolgendeTest {
         check(!PodcastVolgende.teOud(nu - 29 * dag, nu, 30), "29 dagen oud: niet te oud");
         check(!PodcastVolgende.teOud(nu - 400 * dag, nu, 0), "geen grens");
         check(!PodcastVolgende.teOud(0, nu, 7), "zonder datum: niet te oud");
+        JSONObject grens = new JSONObject().put("naOudDagen", 30);
+        check(PodcastVolgende.oudDagen(grens, true) == 30, "leeftijdsgrens voor wat vanzelf komt");
+        check(PodcastVolgende.oudDagen(grens, false) == 0, "geen leeftijdsgrens bij ⏭");
+        check(PodcastVolgende.oudDagen(new JSONObject().put("naOudDagen", 31), true) == 0, "onbekende grens: geen grens");
+        check(PodcastVolgende.binnenVoor(new JSONObject().put("per", new JSONObject().put("p1", new JSONObject().put("binnen", "niet"))), "p1", "podcast", true).equals("nieuwer"), "slaaptimer of ⏭: 'niet' van een podcast wordt de volgende nieuwere");
+        check(PodcastVolgende.binnenVoor(new JSONObject().put("per", new JSONObject().put("p1", new JSONObject().put("binnen", "niet"))), "p1", "podcast", false).equals("niet"), "zonder slaaptimer: 'niet' van een podcast blijft");
 
         // schoon: standaard en grenzen
         JSONObject s = PodcastOverslaan.schoon(new JSONObject());

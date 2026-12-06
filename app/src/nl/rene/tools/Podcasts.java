@@ -704,18 +704,19 @@ final class Podcasts {
     /**
      * Volgende aflevering (vegen op de hoes, ⏭): eerst Hierna; anders de volgende van dezelfde podcast. {ep, pod} of null.
      */
-    static JSONObject next(Context c, JSONObject ep, JSONObject pod) { return nextFor(c, PodcastNa.PODCAST, ep, pod, true, true); }
+    static JSONObject next(Context c, JSONObject ep, JSONObject pod) { return nextFor(c, PodcastNa.PODCAST, ep, pod, true, true, false); }
 
     /**
      * Wat er na deze aflevering komt, volgens de instelling (PodcastNa): Hierna, dan (bij "podcast" en "nieuw") een
      * aflevering van dezelfde podcast (PodcastVolgende) en (bij "nieuw") daarna de nieuwste van wat je volgt (bij "niet in
      * dezelfde podcast" van een andere podcast).
-     * take = uit Hierna halen (afspelen); anders alleen kijken (voor "Daarna" in de speler). {ep, pod, via} of null.
+     * take = uit Hierna halen (afspelen); anders alleen kijken (voor "Daarna" in de speler); timer = de slaaptimer laat hem
+     * doorgaan (PodcastService.doorTimer). {ep, pod, via} of null.
      */
-    static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take) { return nextFor(c, mode, ep, pod, take, false); }
+    static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take, boolean timer) { return nextFor(c, mode, ep, pod, take, false, timer); }
 
-    /** zelf = Rene drukt op ⏭: ook als er niet vanzelf in dezelfde podcast verder gaat, de volgende van die podcast. */
-    private static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take, boolean zelf) {
+    /** zelf = Rene drukt op ⏭: ook als er niet vanzelf in dezelfde podcast verder gaat de volgende van die podcast, en zonder leeftijdsgrens. */
+    private static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take, boolean zelf, boolean timer) {
         mode = PodcastNa.norm(mode);
         if (PodcastNa.STOP.equals(mode)) return null;
         String cur = ep == null ? "" : ep.optString("key");
@@ -724,12 +725,10 @@ final class Podcasts {
             if (q != null) return q.put("via", PodcastNa.HIERNA);
             if (PodcastNa.HIERNA.equals(mode)) return null;
             JSONObject inst = PodcastOverslaan.lees(c);
-            String ingesteld = PodcastNa.norm(prefs(c).getString("na", PodcastNa.STANDAARD));
-            boolean doorTimer = !PodcastNa.PODCAST.equals(ingesteld) && !PodcastNa.NIEUW.equals(ingesteld);
             boolean nieuw = PodcastNa.NIEUW.equals(mode);
             String podId = podIdVan(pod);
-            Grens g = new Grens(c, inst, cur);
-            String binnen = PodcastVolgende.binnenVoor(inst, podId, mode, zelf || doorTimer);
+            Grens g = new Grens(c, inst, cur, !zelf);
+            String binnen = PodcastVolgende.binnenVoor(inst, podId, mode, zelf || timer && !nieuw);
             JSONObject r = inPodcast(c, ep, pod, binnen, !nieuw, g);
             if (r != null) return r.put("via", PodcastNa.PODCAST);
             if (!nieuw) return null;
@@ -748,9 +747,9 @@ final class Podcasts {
         private final int oudDagen;
         private final long nu = System.currentTimeMillis();
 
-        Grens(Context c, JSONObject inst, String cur) {
+        Grens(Context c, JSONObject inst, String cur, boolean vanzelf) {
             this.c = c; this.cur = cur == null ? "" : cur;
-            oudDagen = PodcastVolgende.oudDagen(inst == null ? 0 : inst.optInt("naOudDagen", 0));
+            oudDagen = PodcastVolgende.oudDagen(inst, vanzelf);
         }
 
         boolean mag(JSONObject e) {

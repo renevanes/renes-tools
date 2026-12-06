@@ -41,7 +41,8 @@ public class PodcastLosTest {
         check(svc.contains("case STOP:\n            case LOS: {"), "LOS stopt verder precies zoals STOP");
 
         // De app toont de laatste aflevering gepauzeerd zodra er niets meer speelt
-        check(brug.contains("if (PodcastService.ep == null && (PodcastService.inst == null || \"stopped\".equals(PodcastService.status)))"),
+        check(brug.contains("toontLaatste() { return PodcastService.ep == null && (PodcastService.inst == null || \"stopped\".equals(PodcastService.status)); }")
+                && brug.contains("@JavascriptInterface public String podState() {\n        String s = PodcastService.stateJson();\n        if (toontLaatste()) {"),
                 "podState valt terug op de laatste aflevering, ook als de service nog afsluit");
         check(brug.contains("put(\"status\", \"idle\")"), "die staat er als klaar om verder te spelen (idle)");
 

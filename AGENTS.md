@@ -1342,7 +1342,8 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   `nieuw` de nieuwste die je nog niet hoorde van alle podcasts die je volgt (`Podcasts.nieuwste`, uit `latest(100)`), bij
   "niet" nooit uit de podcast die net speelde. Terugvallen in de andere richting alleen bij `podcast` (bij `nieuw` geeft
   "nieuwste" dan alleen een nieuwere: anders komt de hele achterstand eerst). Hierna gaat altijd voor en wordt nooit
-  gefilterd. ⏭ en de slaaptimer (`zelf`) maken van "niet" de volgende nieuwere. Nieuwe keuze = `PodcastVolgende`, `schoon`, `psNaRender`/`psNaUitleg`, de testbrug
+  gefilterd. ⏭ (`zelf`) en een slaaptimer die hem laat doorgaan (`PodcastService.doorTimer`, niet bij `nieuw`) maken van
+  "niet" de volgende nieuwere; ⏭ volgt wel de eigen volgorde van de podcast en kent geen leeftijdsgrens (`oudDagen(inst, vanzelf)`). Nieuwe keuze = `PodcastVolgende`, `schoon`, `psNaRender`/`psNaUitleg`, de testbrug
   (`_pcVolgende`), het register (`podcast.na`, `podcast.naoud`) en beide tests.
 - **Als beluisterd markeren** (wens van Rene, 03-12-2026: 20 seconden reclame aan het eind luistert hij nooit meer;
   `PodcastAf`, zuiver deel in `PodcastAfTest`): pauzeert of stopt Rene zelf, of kiest hij iets anders (ook de radio),

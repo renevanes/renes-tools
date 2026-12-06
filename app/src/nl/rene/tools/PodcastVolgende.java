@@ -25,6 +25,8 @@ final class PodcastVolgende {
     /** Voor alle podcasts alleen de volgende nieuwere of niet; de andere volgordes kies je per podcast. */
     static String binnenAlle(String s) { return NIET.equals(s) ? NIET : NIEUWER; }
     static int oudDagen(int v) { for (int d : OUD_DAGEN) if (d == v) return v; return 0; }
+    /** De leeftijdsgrens geldt alleen voor wat vanzelf komt, niet voor ⏭. */
+    static int oudDagen(JSONObject inst, boolean vanzelf) { return vanzelf && inst != null ? oudDagen(inst.optInt("naOudDagen", 0)) : 0; }
 
     /**
      * In deze podcast: de eigen volgorde van de podcast, anders die voor alle podcasts. "Niet" geldt alleen bij "nieuw"

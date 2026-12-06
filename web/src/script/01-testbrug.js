@@ -1374,7 +1374,7 @@ if (!window.Android) window.Android = (function(){
     podDlStart(j){ const o = JSON.parse(j); if (this._dl.list.some(d => d.key === o.ep.key)) return ''; this._dl.list.unshift({ key: o.ep.key, ep: o.ep, pod: o.pod, t: Date.now(), state: 'running', bytes: 0, total: 40e6 });
       const d = this._dl.list[0]; setTimeout(() => { d.bytes = 2e7; }, 300); setTimeout(() => { d.state = 'done'; d.bytes = d.total; }, 900); return ''; },
     podDlRemove(k){ this._dl.list = this._dl.list.filter(d => d.key !== k); }, podDlClear(){ this._dl.list = []; },
-    podDlList(){ return JSON.stringify(this._dl.list); }, podDlPrefs(){ return JSON.stringify(this._dl.prefs); }, podDlPref(n, on){ this._dl.prefs[n] = on; },
+    podDlList(){ return JSON.stringify(this._dl.list); }, podDlPrefs(){ return JSON.stringify(Object.assign({ auto: this._dl.prefs.periode !== false }, this._dl.prefs)); }, podDlPref(n, on){ this._dl.prefs[n] = on; },
     podAutoDl(id, on){ const s = this._pc.subs.find(x => x.id === id); if (!s) return 'Volg de podcast eerst'; s.dl = on; if (on) delete s.dlUit; else s.dlUit = true; return ''; }, podSeen(id){ this._pc.subs.forEach(x => { if (x.id === id) x.fresh = 0; }); },
     podRefresh(){ this._pc.refreshed = Date.now(); setTimeout(() => onPodRefreshed({ fresh: 0 }), 100); }, podRefreshedAt(){ return this._pc.refreshed; },
     podContinue(){ return JSON.stringify(this._pc.recent.filter(r => !(this._pc.prog[r.ep.key] || {}).done).map(r => Object.assign({}, r, { ep: Object.assign({}, r.ep, { pos: (this._pc.prog[r.ep.key] || {}).p || 0, pd: (this._pc.prog[r.ep.key] || {}).d || 0 }) }))); },
@@ -1507,7 +1507,7 @@ if (!window.Android) window.Android = (function(){
       if (st.ep && nu !== 'stop') {
         const q = (P.q || []).find(r => r.ep.key !== st.ep.key);
         if (q) o.next = Object.assign({ via: 'hierna' }, q);
-        else if (nu !== 'hierna') { const r = this._pcVolgende(st, nu, rank(na) < 2); if (r) o.next = r; }
+        else if (nu !== 'hierna') { const r = this._pcVolgende(st, nu, st.sleepAt > 0 && slaap && nu !== 'nieuw'); if (r) o.next = r; }
       }
       return JSON.stringify(o); },
     _pcVolgende(st, nu, doorTimer){ const ov = JSON.parse(this.podOverslaan()), per = ov.per || {}, cur = st.ep.key, podId = (st.pod && st.pod.id) || '', nieuw = nu === 'nieuw';

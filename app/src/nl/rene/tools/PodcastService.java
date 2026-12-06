@@ -136,6 +136,13 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         return PodcastNa.effective(pr.getString("na", PodcastNa.STANDAARD), sleepTimer, stopAfter, pr.getBoolean("naSlaap", true));
     }
 
+    /** Of de slaaptimer hem laat doorgaan (Doorgaan zolang de slaaptimer loopt): dan in elk geval een van dezelfde podcast. */
+    static boolean doorTimer(Context c) { return doorTimer(c, sleepAt > 0, sleepEnd); }
+
+    static boolean doorTimer(Context c, boolean sleepTimer, boolean stopAfter) {
+        return sleepTimer && !stopAfter && Podcasts.prefs(c).getBoolean("naSlaap", true);
+    }
+
     /** Opdracht vanuit de app. Afspelen start de service; de rest gaat naar de lopende service. */
     static void send(Context c, String action, String extra) {
         PodcastService s = inst;
@@ -837,6 +844,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try { JSONObject e = new JSONObject(ep); Podcasts.saveProgress(this, e.optString("key"), 0, dur, true); } catch (Exception ignored) { }
         h.removeCallbacks(tickRun);
         final String mode = naMode(this);
+        final boolean timer = doorTimer(this);
         if (!PodcastNa.STOP.equals(mode)) {
             // De volgende (Hierna, en volgens de instelling de volgende van deze podcast of een nieuwe aflevering); een
             // slaaptimer op tijd loopt gewoon door. Het bestand lezen gebeurt op de achtergrond; zolang houdt een korte
@@ -851,7 +859,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 boolean hierna = PodcastNa.HIERNA.equals(mode);
                 if (!hierna) hierna = Podcasts.inHierna(app, curEp == null ? "" : curEp.optString("key"));
                 if (!hierna) try { found = Player.stap(app, curEp == null ? "" : curEp.optString("key"), 1); } catch (Throwable ignored) { }
-                if (found == null) try { found = Podcasts.nextFor(app, mode, curEp, curPod, true); } catch (Throwable ignored) { }
+                if (found == null) try { found = Podcasts.nextFor(app, mode, curEp, curPod, true, timer); } catch (Throwable ignored) { }
                 final JSONObject nx = found;
                 h.post(() -> {
                     if (inst != this || !"ended".equals(status)) { releaseAutoWake(); return; } // intussen iets anders gekozen

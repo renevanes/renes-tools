@@ -212,12 +212,15 @@ public class PodcastBridge extends AiBridge {
         boolean cast = Cast.active();
         Cast.Session cs = cast ? Cast.session() : null;
         // Op de Chromecast, of niets geladen (de laatste aflevering staat klaar): de eigen snelheid van die podcast bijwerken
-        JSONObject eigenPod = cs != null && cs.item != null && !cs.item.live ? cs.item.pod : !cast && PodcastService.ep == null ? laatstePod() : null;
+        JSONObject eigenPod = cs != null && cs.item != null && !cs.item.live ? cs.item.pod : !cast && toontLaatste() ? laatstePod() : null;
         boolean eigen = false;
         try { eigen = eigenPod != null && PodcastEigen.zetSnelheid(ctx, eigenPod, PodcastService.clampSpeed(Float.parseFloat(v))); } catch (Exception ignored) { }
         if (!eigen) PodcastService.send(ctx, PodcastService.SPEED, v);
         if (Cast.active()) try { final double r = PodcastService.clampSpeed(Float.parseFloat(v)); castBg(() -> Cast.setRate(r)); } catch (Exception ignored) { }
     }
+    /** Of podState de laatste aflevering toont (geen aflevering in de speler: na herstarten of gestopt van buiten de app). */
+    private static boolean toontLaatste() { return PodcastService.ep == null && (PodcastService.inst == null || "stopped".equals(PodcastService.status)); }
+
     private JSONObject laatstePod() {
         try { String l = Podcasts.prefs(ctx).getString("last", null); return l == null ? null : new JSONObject(l).optJSONObject("pod"); } catch (Exception e) { return null; }
     }
@@ -253,10 +256,11 @@ public class PodcastBridge extends AiBridge {
             Player.Now cn = Cast.active() ? Cast.now() : null;
             boolean podCast = cn != null && Player.PODCAST.equals(cn.src);
             String mode = podCast ? PodcastService.naMode(ctx, cn.sleepAt > 0, cn.sleepEnd) : PodcastService.naMode(ctx);
+            boolean timer = podCast ? PodcastService.doorTimer(ctx, cn.sleepAt > 0, cn.sleepEnd) : PodcastService.doorTimer(ctx);
             JSONObject o = new JSONObject().put("na", PodcastNa.norm(pr.getString("na", PodcastNa.STANDAARD))).put("naSlaap", pr.getBoolean("naSlaap", true)).put("nu", mode);
             JSONObject st = podCast ? null : new JSONObject(podState()), ep = podCast ? cn.ep : st.optJSONObject("ep"), pod = podCast ? cn.pod : st.optJSONObject("pod");
             if (ep != null && !PodcastNa.STOP.equals(mode)) {
-                JSONObject nx = Podcasts.nextFor(ctx, mode, ep, pod == null ? new JSONObject() : pod, false);
+                JSONObject nx = Podcasts.nextFor(ctx, mode, ep, pod == null ? new JSONObject() : pod, false, timer);
                 if (nx != null) o.put("next", nx);
             }
             return o.toString();
@@ -268,7 +272,7 @@ public class PodcastBridge extends AiBridge {
 
     @JavascriptInterface public String podState() {
         String s = PodcastService.stateJson();
-        if (PodcastService.ep == null && (PodcastService.inst == null || "stopped".equals(PodcastService.status))) {
+        if (toontLaatste()) {
             // Na herstarten van de app, of gestopt van buiten de app (LOS): de laatste aflevering tonen (gepauzeerd), zodat je verder kunt
             String last = Podcasts.prefs(ctx).getString("last", null);
             if (last != null) try {

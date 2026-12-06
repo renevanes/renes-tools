@@ -260,7 +260,7 @@
         </select>
       </div>
       <p class="hint" id="ps-na-uitleg" role="status"></p>
-      <div class="sw"><span>Doorgaan zolang de slaaptimer loopt<small>Met een slaaptimer op tijd gaat hij in elk geval door met de volgende van dezelfde podcast, ook als Hierna leeg is of je hierboven Stoppen koos. "Stoppen na deze aflevering" stopt altijd.</small></span><button class="tg" id="ps-naslaap" role="switch" aria-checked="true" onclick="psSlaap()" aria-label="Doorgaan zolang de slaaptimer loopt"></button></div>
+      <div class="sw"><span>Doorgaan zolang de slaaptimer loopt<small>Met een slaaptimer op tijd gaat hij in elk geval door, ook als Hierna leeg is of je hierboven Stoppen koos (dan met de volgende van dezelfde podcast). "Stoppen na deze aflevering" stopt altijd.</small></span><button class="tg" id="ps-naslaap" role="switch" aria-checked="true" onclick="psSlaap()" aria-label="Doorgaan zolang de slaaptimer loopt"></button></div>
       <p class="hint" id="ps-next" translate="no"></p>
     </div>
     <div class="card" id="ps-spoel" hidden>
@@ -669,7 +669,7 @@
       <div id="pk-na-k" hidden>
         <label class="f" for="pk-na-binnen">Na een aflevering van deze podcast</label>
         <select class="sel" id="pk-na-binnen" onchange="pkSave()"></select>
-        <p class="hint">Welke aflevering van deze podcast er vanzelf komt als Hierna leeg is.</p>
+        <p class="hint">Welke aflevering van deze podcast er komt als Hierna leeg is: vanzelf na een aflevering en met ⏭.</p>
       </div>
     </div>
     <div class="card" id="pk-lijst-k">
