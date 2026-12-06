@@ -190,7 +190,12 @@ final class PodcastOverslaan {
                     .put("woorden", Podcasts.FeedText.clip(in.optString("woorden", ""), MAX_WOORDEN))
                     .put("afSec", PodcastAf.sec(in.optInt("afSec", PodcastAf.STANDAARD_SEC)))
                     .put("afPct", PodcastAf.pct(in.optInt("afPct", PodcastAf.STANDAARD_PCT)))
-                    .put("gelijk", PodcastGelijk.schoon(in.optJSONObject("gelijk")));
+                    .put("gelijk", PodcastGelijk.schoon(in.optJSONObject("gelijk")))
+                    .put("spoelTerug", PodcastEigen.spoel(in.optInt("spoelTerug", PodcastEigen.STD_TERUG), PodcastEigen.STD_TERUG))
+                    .put("spoelVooruit", PodcastEigen.spoel(in.optInt("spoelVooruit", PodcastEigen.STD_VOORUIT), PodcastEigen.STD_VOORUIT))
+                    .put("pauzeTerug", PodcastEigen.pauzeTerug(in.optInt("pauzeTerug", PodcastEigen.STD_PAUZE_TERUG)))
+                    .put("pauzeNa", PodcastEigen.pauzeNa(in.optInt("pauzeNa", PodcastEigen.STD_PAUZE_NA)))
+                    .put("melding", in.optBoolean("melding", false));
             JSONObject per = new JSONObject(), inPer = in.optJSONObject("per");
             if (inPer != null) {
                 java.util.Iterator<String> it = inPer.keys();
@@ -206,6 +211,11 @@ final class PodcastOverslaan {
                     if (p.has("afSec") && !p.isNull("afSec")) q.put("afSec", PodcastAf.sec(p.optInt("afSec")));
                     if (p.has("afPct") && !p.isNull("afPct")) q.put("afPct", PodcastAf.pct(p.optInt("afPct")));
                     if (PodcastGelijk.geldig(p.optString("gelijk", ""))) q.put("gelijk", p.optString("gelijk"));
+                    if (p.optInt("spoelTerug") > 0) q.put("spoelTerug", PodcastEigen.spoel(p.optInt("spoelTerug"), PodcastEigen.STD_TERUG));
+                    if (p.optInt("spoelVooruit") > 0) q.put("spoelVooruit", PodcastEigen.spoel(p.optInt("spoelVooruit"), PodcastEigen.STD_VOORUIT));
+                    double sn = p.optDouble("snelheid", Double.NaN);
+                    if (PodcastEigen.snelheidOk(sn)) q.put("snelheid", PodcastEigen.snelheidRond(sn));
+                    if (p.opt("melding") instanceof Boolean) q.put("melding", p.optBoolean("melding"));
                     if (q.length() > 0) per.put(id, q);
                 }
             }

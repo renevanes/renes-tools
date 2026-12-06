@@ -41,7 +41,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             SLEEP = "sleep", SLEEP_ADD = "sleepAdd", YIELD = "yield", HANDOFF = "handoff", TERUG = "terug", BELLEN = "bellen",
             LOS = "los"; // stoppen van buiten de app (melding weggeveegd, Stoppen in de melding, Android): de aflevering blijft klaarstaan
     // STOP vergeet ook de laatste aflevering ("last"): alleen voor ✕ en Stoppen in de app (PodcastBridge.podStop)
-    static final int BACK_S = 15, FWD_S = 30;
+    /** Hoe ver de spoelknoppen springen (seconden) bij wat er nu speelt: PodcastEigen.spoel, bij elke aflevering opnieuw. */
+    static volatile int spoelT = PodcastEigen.STD_TERUG, spoelV = PodcastEigen.STD_VOORUIT;
+    /** Heeft de podcast die speelt een eigen snelheid? Dan bewaart een andere snelheid kiezen hem bij die podcast. */
+    static volatile boolean speedEigen;
     static final long ACTIONS = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
             | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD;
     // Bewust zonder "vorige/volgende": dan zet Android 13+ in de mediaspeler (meldingen, snelle instellingen,
@@ -97,6 +100,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private OntgrendelReceiver ontgrendeld;
     private android.net.wifi.WifiManager.WifiLock wifi;
     private boolean foreground, resumeOnFocus, prepared;
+    /** Sinds wanneer (wandklok) er gepauzeerd is, 0 = speelt of niet gepauzeerd. */
+    private long pauzeOp;
     private int lastStartId, retries;
     private long saveAt, shownAt;
     private Bitmap art;
@@ -160,7 +165,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try {
             JSONObject o = new JSONObject().put("status", status).put("pos", pos).put("dur", dur).put("speed", speed)
                     .put("sleepAt", sleepAt).put("sleepEnd", sleepEnd).put("buffering", buffering && "playing".equals(status))
-                    .put("bellen", bellen);
+                    .put("bellen", bellen).put("speedEigen", speedEigen).put("spoelTerug", spoelT).put("spoelVooruit", spoelV);
             if (ep != null) o.put("ep", new JSONObject(ep));
             if (pod != null) o.put("pod", new JSONObject(pod));
             if (error != null) o.put("error", error);
@@ -190,9 +195,9 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         @Override public void onPause() { PodcastService s = inst; if (s != null) s.handle(PAUSE, null); }
         @Override public void onStop() { PodcastService s = inst; if (s != null) s.handle(LOS, null); }
         @Override public void onSeekTo(long p) { PodcastService s = inst; if (s != null) s.handle(SEEK, String.valueOf(p)); }
-        @Override public void onFastForward() { PodcastService s = inst; if (s != null) s.handle(SKIP, String.valueOf(FWD_S)); }
+        @Override public void onFastForward() { PodcastService s = inst; if (s != null) s.handle(SKIP, String.valueOf(spoelV)); }
         @Override public void onSkipToNext() { onFastForward(); }
-        @Override public void onRewind() { PodcastService s = inst; if (s != null) s.handle(SKIP, String.valueOf(-BACK_S)); }
+        @Override public void onRewind() { PodcastService s = inst; if (s != null) s.handle(SKIP, String.valueOf(-spoelT)); }
         @Override public void onSkipToPrevious() { onRewind(); }
         private static Runnable pendingTap; // alleen op de hoofdthread
         @Override public boolean onMediaButtonEvent(Intent i) {
@@ -291,6 +296,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     // Vanaf de bewaarde plek (die is actueler dan wat het scherm nog weet), tenzij al beluisterd of "vanaf het begin"
                     JSONObject saved = Podcasts.progressOf(this, e.optString("key"));
                     long start = o.has("at") ? Math.max(0, o.optLong("at")) : o.optBoolean("fromStart") ? 0 : Podcasts.startVan(saved); // beluisterd door de drempel: waar hij was
+                    if (!o.has("at") && !o.optBoolean("fromStart")) start = naPauze(start, ander ? (saved == null ? 0 : System.currentTimeMillis() - saved.optLong("t")) : pauzeSinds());
                     nietsOverslaan = o.has("at");
                     adresHerkanst = false;
                     // Terug naar een aflevering die al beluisterd is: hij blijft beluisterd, ook als Rene hem niet opnieuw uitluistert
@@ -313,8 +319,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             case RESUME:
                 stall.reconnects = 0; // Rene kiest zelf weer Afspelen (bijv. na "blijft haperen"): opnieuw proberen mag
                 if (zachtBeginnen()) meldKort("zacht");
-                if (player != null && prepared) { if (!"playing".equals(status)) play(); }
-                else if (ep != null) begin(pos);
+                if (player != null && prepared) { if (!"playing".equals(status)) { naPauzeTerug(); play(); } }
+                else if (ep != null) begin(naPauze(pos, pauzeSinds()));
                 else {
                     // Na herstarten van de app: de laatste aflevering
                     String last = Podcasts.prefs(this).getString("last", null);
@@ -323,7 +329,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                         JSONObject o = new JSONObject(last), e = o.getJSONObject("ep");
                         JSONObject p = Podcasts.progressOf(this, e.optString("key"));
                         ep = e.toString(); pod = o.optJSONObject("pod") == null ? "{}" : o.getJSONObject("pod").toString();
-                        begin(Podcasts.startVan(p));
+                        begin(naPauze(Podcasts.startVan(p), p == null ? 0 : System.currentTimeMillis() - p.optLong("t")));
                     } catch (Exception e) { stopAll(); }
                 }
                 teken(curPos()); // zelf op Afspelen gedrukt: hier was Rene wakker
@@ -381,7 +387,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             case SPEED:
                 try {
                     speed = clampSpeed(Float.parseFloat(x));
-                    Podcasts.prefs(this).edit().putFloat("speed", speed).apply();
+                    if (!speedEigen) Podcasts.prefs(this).edit().putFloat("speed", speed).apply();
+                    else { final JSONObject p0 = optPodJson(); final float sp = speed; final Context app = getApplicationContext(); new Thread(App.veilig(() -> PodcastEigen.zetSnelheid(app, p0, sp)), "podcast-snelheid").start(); }
                     if ("playing".equals(status)) applySpeed();
                     update();
                 } catch (Exception ignored) { }
@@ -566,6 +573,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (!foreground) startFg(); // eerst voorgrond (zie begin)
         if (!focusOk()) { error = "Geluid is nu in gebruik"; pause(false); return; }
         afKey = null; // speelt weer: de plek telt weer gewoon (en bij het einde of de volgende pauze opnieuw de drempel)
+        pauzeOp = 0;
         h.removeCallbacks(idleRun);
         setVolume(targetVolume()); // vóór het starten: tijdens het uitfaden geen klap op vol volume
         try { p.start(); applySpeed(); } catch (Exception e) { onError("Afspelen lukt niet"); return; }
@@ -663,6 +671,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (p != null && prepared && "playing".equals(status)) { try { p.pause(); } catch (Exception ignored) { } }
         if (p == null && !"connecting".equals(status) && ep == null) { stopAll(); return; }
         pos = curPos();
+        if (pauzeOp == 0) pauzeOp = System.currentTimeMillis();
         resumeOnFocus = byFocus;
         if ("connecting".equals(status) && !prepared) { release(); prepared = false; }
         status = "paused";
@@ -712,6 +721,11 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         h.removeCallbacks(seekWatch); h.postDelayed(seekWatch, PodcastNa.SEEK_MS);
     }
 
+    /** Na een pauze een paar seconden terug, als dat zo ingesteld is (PodcastEigen.naPauze). */
+    private long naPauze(long p, long sindsMs) { return sindsMs <= 0 ? p : PodcastEigen.naPauze(p, sindsMs, PodcastOverslaan.lees(this)); }
+    private long pauzeSinds() { return pauzeOp > 0 ? System.currentTimeMillis() - pauzeOp : 0; }
+    private void naPauzeTerug() { long p = curPos(), naar = naPauze(p, pauzeSinds()); if (naar < p) seekTo(naar); }
+
     /** De plek: tijdens een sprong de plek waar hij heen gaat (zo telt nog eens 15 s terug vanaf daar). */
     private long curPos() {
         if (sk.busy()) return sk.where();
@@ -735,9 +749,16 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         JSONObject p;
         try { p = new JSONObject(pod == null ? "{}" : pod); } catch (Exception x) { p = new JSONObject(); }
         JSONObject cfg = PodcastOverslaan.lees(this);
-        keuze = PodcastOverslaan.keuze(cfg, PodcastOverslaan.podId(p));
-        afDrempel = PodcastAf.drempel(cfg, PodcastOverslaan.podId(p));
-        gelijkW = PodcastGelijk.voor(cfg, PodcastOverslaan.podId(p));
+        String id = PodcastOverslaan.podId(p);
+        keuze = PodcastOverslaan.keuze(cfg, id);
+        afDrempel = PodcastAf.drempel(cfg, id);
+        gelijkW = PodcastGelijk.voor(cfg, id);
+        int[] sp = PodcastEigen.spoel(cfg, id);
+        spoelT = sp[0]; spoelV = sp[1];
+        float eigen = PodcastEigen.snelheid(cfg, id);
+        speedEigen = !Float.isNaN(eigen);
+        float sn = speedEigen ? eigen : clampSpeed(Podcasts.prefs(this).getFloat("speed", 1f));
+        if (sn != speed) { speed = sn; if ("playing".equals(status)) applySpeed(); }
         gelijkToepassen();
         woorden = PodcastOverslaan.woorden(cfg.optString("woorden"));
         herreken();
@@ -791,7 +812,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (s == null) return;
         s.h.post(() -> {
             if (ep == null) return;
-            try { s.laadKeuze(new JSONObject(ep)); } catch (Exception ignored) { }
+            try { s.laadKeuze(new JSONObject(ep)); s.update(); } catch (Exception ignored) { }
         });
     }
 
@@ -1135,7 +1156,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
 
     /** Het geluid terug na een gesprek of ander geluid: verder als we daarvoor gepauzeerd waren. */
     private void naFocus() {
-        if (resumeOnFocus && "paused".equals(status)) { resumeOnFocus = false; if (player != null && prepared) play(); else begin(pos); }
+        if (resumeOnFocus && "paused".equals(status)) { resumeOnFocus = false; if (player != null && prepared) { naPauzeTerug(); play(); } else begin(naPauze(pos, pauzeSinds())); }
     }
 
     private void holdWifi() {
@@ -1153,6 +1174,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     // ---------- melding en mediasessie ----------
 
     private String optPod(String k) { try { return new JSONObject(pod).optString(k); } catch (Exception e) { return ""; } }
+    private JSONObject optPodJson() { try { return new JSONObject(pod); } catch (Exception e) { return new JSONObject(); } }
     private String optEp(String k) { try { return new JSONObject(ep).optString(k); } catch (Exception e) { return ""; } }
 
     private void startFg() {
@@ -1188,8 +1210,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         // plekken van vorige/volgende (links en rechts van afspelen), de rest ernaast
         PlaybackState.Builder pb = new PlaybackState.Builder().setActions(ACTIONS)
                 .setState(st, curPos(), "playing".equals(status) && !buffering ? speed : 0f, SystemClock.elapsedRealtime());
-        pb.addCustomAction(new PlaybackState.CustomAction.Builder(BACK, BACK_S + " s terug", R.drawable.ic_back).build());
-        pb.addCustomAction(new PlaybackState.CustomAction.Builder(FWD, FWD_S + " s vooruit", R.drawable.ic_fwd).build());
+        pb.addCustomAction(new PlaybackState.CustomAction.Builder(BACK, Taal.t(this, "{n} s terug", "n", spoelT), R.drawable.ic_back).build());
+        pb.addCustomAction(new PlaybackState.CustomAction.Builder(FWD, Taal.t(this, "{n} s vooruit", "n", spoelV), R.drawable.ic_fwd).build());
         if (sleepAt > 0) pb.addCustomAction(new PlaybackState.CustomAction.Builder(SLEEP_ADD, "+10 min slaaptimer", R.drawable.ic_bedtime).build());
         pb.addCustomAction(new PlaybackState.CustomAction.Builder(STOP, "Stoppen", R.drawable.ic_stop).build());
         session.setPlaybackState(pb.build());
@@ -1226,9 +1248,9 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 .setOngoing(playing).setOnlyAlertOnce(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC);
         if (art != null) b.setLargeIcon(art);
         // Met pictogrammen: oudere Android-versies tonen in de kleine mediaspeler alleen het pictogram
-        b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_back), BACK_S + " s terug", action(SKIP, String.valueOf(-BACK_S), 47)).build())
+        b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_back), Taal.t(this, "{n} s terug", "n", spoelT), action(SKIP, String.valueOf(-spoelT), 47)).build())
                 .addAction(new Notification.Action.Builder(icon(playing ? R.drawable.ic_pause : R.drawable.ic_play), playing ? "Pauze" : "Afspelen", action(playing ? PAUSE : RESUME, null, 48)).build())
-                .addAction(new Notification.Action.Builder(icon(R.drawable.ic_fwd), FWD_S + " s vooruit", action(SKIP, String.valueOf(FWD_S), 49)).build());
+                .addAction(new Notification.Action.Builder(icon(R.drawable.ic_fwd), Taal.t(this, "{n} s vooruit", "n", spoelV), action(SKIP, String.valueOf(spoelV), 49)).build());
         if (sleepAt > 0) b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_bedtime), "+10 min", action(SLEEP_ADD, "10", 50)).build());
         b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_stop), "Stoppen", action(LOS, null, 51)).build());
         b.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));

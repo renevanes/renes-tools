@@ -171,6 +171,8 @@ final class Cast {
         it.art = ep.optString("image").isEmpty() ? it.pod.optString("image") : ep.optString("image");
         it.key = ep.optString("key");
         it.durMs = ep.optLong("dur") * 1000;
+        int[] sp = PodcastEigen.spoel(c, it.pod); // de spoelknoppen van deze podcast, ook in de melding van de Chromecast
+        PodcastService.spoelT = sp[0]; PodcastService.spoelV = sp[1];
         JSONObject p = Podcasts.progressOf(c, it.key);
         it.startMs = fromStart ? 0 : Podcasts.startVan(p); // beluisterd door de drempel: waar hij was
         if (p != null && p.optLong("d") > 0) it.durMs = p.optLong("d");
@@ -439,7 +441,7 @@ final class Cast {
             loadReq = nextReq();
             JSONObject o = new JSONObject().put("type", "LOAD").put("requestId", loadReq).put("sessionId", sessionId).put("media", media)
                     .put("autoplay", true).put("currentTime", it.live ? 0 : it.startMs / 1000.0);
-            if (!it.live) o.put("playbackRate", (double) PodcastService.clampSpeed(Podcasts.prefs(c).getFloat("speed", 1f))); // zelfde snelheid als op de telefoon
+            if (!it.live) o.put("playbackRate", (double) PodcastEigen.snelheidVoor(c, it.pod)); // zelfde snelheid als op de telefoon (ook die van deze podcast)
             send(transport, NS_MEDIA, o);
             if (Player.PODCAST.equals(it.src) && it.ep != null) {
                 // Zo kan je straks op de telefoon verder (Verder luisteren, de mini-speler)

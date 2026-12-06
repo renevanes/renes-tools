@@ -78,7 +78,7 @@ public class PodcastBridge extends AiBridge {
             return new JSONObject().put("wifiOnly", PodcastDownloads.wifiOnly(ctx)).put("autoDelete", PodcastDownloads.autoDelete(ctx))
                     .put("periode", PodcastDownloads.periode(ctx)).put("periodeWelke", PodcastDownloads.periodeAlle(ctx) ? "alle" : "gekozen")
                     .put("periodeDagen", PodcastDownloads.periodeDagen(ctx)).put("bewaarDagen", PodcastDownloads.bewaarDagen(ctx))
-                    .put("maxMb", PodcastDownloads.maxMb(ctx)).toString();
+                    .put("maxMb", PodcastDownloads.maxMb(ctx)).put("bijwerkenUur", PodcastDownloads.bijwerkenUur(ctx)).toString();
         }
         catch (Exception e) { return "{}"; }
     }
@@ -88,7 +88,7 @@ public class PodcastBridge extends AiBridge {
         PodcastDownloadJob.schedule(ctx);
         if ("wifiOnly".equals(name) && !on) new Thread(() -> { try { if (PodcastDownloads.requeueWaiting(ctx) > 0) a.js("onPodDl", ""); } catch (Throwable ignored) { } }, "podcast-dl-requeue").start();
     }
-    /** Vanzelf downloaden over een periode: {periode, periodeWelke, periodeDagen, bewaarDagen, maxMb}; daarna meteen bijwerken. */
+    /** Vanzelf downloaden over een periode: {periode, periodeWelke, periodeDagen, bewaarDagen, maxMb, bijwerkenUur}; daarna meteen bijwerken. */
     @JavascriptInterface public String podDlPeriode(String json) {
         final boolean aan;
         try {
@@ -206,7 +206,11 @@ public class PodcastBridge extends AiBridge {
         PodcastService.send(ctx, PodcastService.SKIP, String.valueOf(Math.max(-600, Math.min(600, sec))));
     }
     @JavascriptInterface public void podSpeed(String v) {
-        PodcastService.send(ctx, PodcastService.SPEED, v);
+        Cast.Session cs = Cast.active() ? Cast.session() : null;
+        JSONObject castPod = cs == null || cs.item == null || cs.item.live ? null : cs.item.pod;
+        boolean eigen = false;
+        try { eigen = castPod != null && PodcastEigen.zetSnelheid(ctx, castPod, PodcastService.clampSpeed(Float.parseFloat(v))); } catch (Exception ignored) { }
+        if (!eigen) PodcastService.send(ctx, PodcastService.SPEED, v);
         if (Cast.active()) try { final double r = PodcastService.clampSpeed(Float.parseFloat(v)); castBg(() -> Cast.setRate(r)); } catch (Exception ignored) { }
     }
     /** minuten > 0, -1 = einde van de aflevering, 0 = uit. */
@@ -279,6 +283,7 @@ public class PodcastBridge extends AiBridge {
         try {
             PodcastOverslaan.bewaar(ctx, new JSONObject(json));
             PodcastService.instellingenGewijzigd();
+            App.plannen(() -> PodcastDownloadJob.schedule(ctx)); // een melding bij nieuwe afleveringen heeft de taak nodig
             return "";
         } catch (Throwable t) { return "Bewaren lukt niet"; }
     }

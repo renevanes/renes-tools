@@ -478,7 +478,9 @@ final class Podcasts {
         if (!REFRESHING.compareAndSet(false, true)) return -1; // loopt al
         try {
             prefs(c).edit().putLong("refreshedAt", System.currentTimeMillis()).apply(); // meteen: niet opnieuw starten bij elke keer openen
+            java.util.Map<String, Long> voor = PodcastMelding.stand(subs(c));
             int n = refreshAllLocked(c);
+            if (!MainActivity.visible) PodcastMelding.meld(c, voor); // met de app open zie je het al
             try { PodcastDownloads.autoQueue(c); } catch (Exception e) { App.log(c, "PODCAST", "vanzelf downloaden: " + e.getMessage()); }
             return n;
         } finally { REFRESHING.set(false); }
@@ -843,7 +845,8 @@ final class Podcasts {
                 .put("recent", recent(c)).put("queue", queue(c)).put("hidden", prefs(c).getString("latestHidden", ""))
                 .put("dl", new JSONObject().put("wifiOnly", PodcastDownloads.wifiOnly(c)).put("autoDelete", PodcastDownloads.autoDelete(c))
                         .put("periode", PodcastDownloads.periode(c)).put("periodeWelke", PodcastDownloads.periodeAlle(c) ? "alle" : "gekozen")
-                        .put("periodeDagen", PodcastDownloads.periodeDagen(c)).put("bewaarDagen", PodcastDownloads.bewaarDagen(c)).put("maxMb", PodcastDownloads.maxMb(c)));
+                        .put("periodeDagen", PodcastDownloads.periodeDagen(c)).put("bewaarDagen", PodcastDownloads.bewaarDagen(c)).put("maxMb", PodcastDownloads.maxMb(c))
+                        .put("bijwerkenUur", PodcastDownloads.bijwerkenUur(c)));
         String last = prefs(c).getString("last", null);
         if (last != null) o.put("last", last);
         if (PodcastOverslaan.bestand(c).isFile()) o.put("overslaan", PodcastOverslaan.lees(c)); // reclame, begin en einde overslaan
@@ -945,7 +948,7 @@ final class Podcasts {
             if (dl.has("autoDelete") && !dp.contains("autoDelete")) de.putBoolean("autoDelete", dl.optBoolean("autoDelete", true));
             // Vanzelf downloaden over een periode: per instelling, alleen wat hier nog niet gekozen is
             JSONObject per = new JSONObject();
-            for (String k : new String[]{"periode", "periodeWelke", "periodeDagen", "bewaarDagen", "maxMb"}) if (dl.has(k) && !dp.contains(k)) try { per.put(k, dl.get(k)); } catch (Exception ignored) { }
+            for (String k : new String[]{"periode", "periodeWelke", "periodeDagen", "bewaarDagen", "maxMb", "bijwerkenUur"}) if (dl.has(k) && !dp.contains(k)) try { per.put(k, dl.get(k)); } catch (Exception ignored) { }
             PodcastDownloads.zetPeriode(de, per);
             de.apply();
         }
