@@ -47,7 +47,7 @@ final class PodcastVolgende {
 
     /**
      * Binnen deze podcast: de eigen keuze van de podcast, anders die voor alle podcasts. doorTimer = de slaaptimer laat
-     * hem doorgaan terwijl Stoppen of alleen Hierna ingesteld is: dan in elk geval de volgende van dezelfde podcast.
+     * hem doorgaan terwijl Stoppen of alleen Hierna ingesteld is, of Rene drukt op ⏭: dan in elk geval een van dezelfde podcast.
      */
     static String binnenVoor(JSONObject inst, String podId, boolean doorTimer) {
         String b = binnen(inst == null ? "" : inst.optString("naBinnen", ""), NIEUWER);

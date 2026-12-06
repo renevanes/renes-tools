@@ -704,14 +704,17 @@ final class Podcasts {
     /**
      * Volgende aflevering (vegen op de hoes, ⏭): eerst Hierna; anders de volgende van dezelfde podcast. {ep, pod} of null.
      */
-    static JSONObject next(Context c, JSONObject ep, JSONObject pod) { return nextFor(c, PodcastNa.PODCAST, ep, pod, true); }
+    static JSONObject next(Context c, JSONObject ep, JSONObject pod) { return nextFor(c, PodcastNa.PODCAST, ep, pod, true, true); }
 
     /**
      * Wat er na deze aflevering komt, volgens de instelling (PodcastNa): Hierna, dan (bij "podcast" en "nieuw") een
      * aflevering van dezelfde podcast en (bij "nieuw") daarna een van een andere podcast; welke staat in PodcastVolgende.
      * take = uit Hierna halen (afspelen); anders alleen kijken (voor "Daarna" in de speler). {ep, pod, via} of null.
      */
-    static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take) {
+    static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take) { return nextFor(c, mode, ep, pod, take, false); }
+
+    /** zelf = Rene drukt op ⏭: ook als er niet vanzelf in dezelfde podcast verder gaat, de volgende van die podcast. */
+    private static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take, boolean zelf) {
         mode = PodcastNa.norm(mode);
         if (PodcastNa.STOP.equals(mode)) return null;
         String cur = ep == null ? "" : ep.optString("key");
@@ -721,7 +724,7 @@ final class Podcasts {
             if (PodcastNa.HIERNA.equals(mode)) return null;
             JSONObject inst = PodcastOverslaan.lees(c);
             String ingesteld = PodcastNa.norm(prefs(c).getString("na", PodcastNa.STANDAARD));
-            boolean doorTimer = !PodcastNa.PODCAST.equals(ingesteld) && !PodcastNa.NIEUW.equals(ingesteld);
+            boolean doorTimer = zelf || !PodcastNa.PODCAST.equals(ingesteld) && !PodcastNa.NIEUW.equals(ingesteld);
             String andere = PodcastVolgende.andereVoor(mode, inst), podId = podIdVan(pod);
             Grens g = new Grens(c, inst, cur);
             JSONObject r = inPodcast(c, ep, pod, PodcastVolgende.binnenVoor(inst, podId, doorTimer), PodcastVolgende.STOP.equals(andere), g);

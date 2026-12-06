@@ -705,9 +705,10 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
   ['#st-hh-wanneer, #st-hh-van, #st-hh-tot, #st-hh-pct, #st-hh-terug', "Fijnafstelling van Scherm 's avonds zacht (wanneer, hoe zacht, 's ochtends terug); aan of uit staat in het register (weergave.helderheid), de rest stel je op het scherm in"],
+  ['#ps-hh-aan, #ps-hh-wanneer, #ps-hh-van, #ps-hh-tot, #ps-hh-pct, #ps-hh-terug', "Scherm 's avonds zacht bij Instellingen van Podcasts is dezelfde instelling als bij Weergave (weergave.helderheid)"],
   ['#bva-filter, #bva-zoek, #bvn-dagen', 'Beveiligingscheck: filter van de lijst met apps en de periode van het dataverbruik, geen instellingen'],
   ['#bvs-bewaking, #bvs-vanzelf, #bvr-auto', 'Beveiligingscheck: de bewaking en het bijwerken van de lijst zet Rene zelf aan of uit, nooit de assistent (tekst van buiten mag de bewaking niet kunnen uitzetten)'],
-  ['#pk-reclame, #pk-intro, #pk-outro, #pk-afsec, #pk-afpct, #pk-gelijk, #pk-dl', 'Hoort bij één podcast; dat kies je op Instellingen van die podcast (algemeen: podcast.reclame, podcast.periode)'],
+  ['#pk-reclame, #pk-intro, #pk-outro, #pk-afsec, #pk-afpct, #pk-gelijk, #pk-dl, #pk-snel, #pk-spoel-terug, #pk-spoel-vooruit, #pk-na-binnen, #pk-na-vanzelf, #pk-meld, #pk-lijst-volg', 'Hoort bij één podcast; dat kies je op Instellingen van die podcast (algemeen: podcast.reclame, podcast.periode, podcast.snelheid, podcast.spoelterug, podcast.nabinnen, podcast.melding, podcast.lijstvolg)'],
   ['#he-ov-list, #he-nacht-list, #he-ov-bk, #he-ov-bkdagen, #he-recentn', 'Regels, volgorde en keuzes van het overzicht en de onderdelen op het startscherm (één voor één aan te passen bij Startscherm aanpassen)'],
   ['#er-font, #er-line, #er-margin, #er-align, #er-theme, #er-mode, #er-filters, #er-sort, #er-tabs', 'Navigatie en leesweergave in de boeklezer, geen algemene appinstellingen'],
   ['#s-masterdata input, #s-masterdata select, #s-cmedit input, #s-cmedit select, #s-cmedit textarea, #s-cmlog input, #s-cmwis input, #cm-picker input, #s-cmkaart button, #s-cmkaart input, #s-cmai button', 'Centrale persoonsgegevens en expliciete vrijgave; geen toegang via de assistent (ook wat de assistent mag weten kies je zelf, in de kluis)'],
