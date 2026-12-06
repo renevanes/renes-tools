@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.312",
-  "versionCode": 313,
-  "nativeLevel": 266,
+  "versionName": "1.313",
+  "versionCode": 314,
+  "nativeLevel": 267,
   "web": "index.html",
-  "webSha256": "7bdb681d548a2143741a705cb9fc548c5ff172e614494702b84da01b31ccc33b",
+  "webSha256": "e99a15861bd4d2623c6d8d8ceaf551699d6d08f711e6ff2f0e70baed33ee33f3",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "e0a93c6b91400e4851da16ac1ab8daf20de0754026db7ae2919b0c22d0b63618",
+  "apkSha256": "a40f9d06ac029be44f84703ee7b29ae618c32bef58967ba69617ca30590adde9",
   "changelog": [
+    {
+      "version": "1.313",
+      "date": "2026-12-06",
+      "changes": [
+        "Nieuw: MCP-koppelingen (Instellingen → Koppelingen → MCP-koppelingen). Log eenmalig in bij AI Report (Premium) en zoek in alle artikelen; je kunt ook zelf een MCP-server toevoegen.",
+        "Nieuws: bij zoeken staat onder de lijst \"Zoeken in het archief van AI Report\".",
+        "Assistent: zeg bijvoorbeeld \"Zoek in AI Report naar AI-agents\" of \"Wat zegt AI Report over taalmodellen?\"; je krijgt een kort antwoord met de links eronder.",
+        "Een tool van een MCP-server die iets kan veranderen, gebruikt Tools alleen na je bevestiging, elke keer."
+      ]
+    },
     {
       "version": "1.312",
       "date": "2026-12-06",
@@ -169,14 +179,7 @@
       "changes": [
         "Weergave: nieuw Scherm 's avonds zacht: 's avonds zet Tools de helderheid van je telefoon één keer laag (als Tools donker wordt of op vaste tijden), en 's ochtends terug; alles in te stellen"
       ]
-    },
-    {
-      "version": "1.293",
-      "date": "2026-12-01",
-      "changes": [
-        "Podcasts: titels en beschrijvingen met tekens als &iuml; of &eacute; staan nu goed (Oekraïne, Olé)"
-      ]
     }
   ],
-  "webSig2": "FoBbA/+SmC5YJpwxXiSSx95E5fGkdu25+ilnJCZVdfdqRhrloWGwSfOaX0scTGjpST1Ca36JXKoCu7MI44usa79T4ALGYKlqGL4sRHKbYEHAf8EIr79lh9ZotEiqz8bQSNDAHRc+RpGPv5Oc7Qaye8DM3KCN17ncNl8qJ/8Dhq6ExOy2DHXKyYX72BkiizCWfY0qpBQPBETA/Cd0JCrRZikrYayeykr9K03Zd2yC3GDpSuJCHsOuxytJuNRSKPSZmqqgmC+vyGB05T+XbKJ+0hpj4eLSS9b/QWIuuFTB9LYoiZJycBly7tEYkFZG9BTxXZWU308PtlumemRuYXTEnw8vRiRzBuJ8rS+ycM1WhhaZbSASeBSGXY53x3R3HiVBhMmMYFi5JIYA1NVzsbe0a7lcNDQppLmQ2uTpOqUNVMT5FjpdBZkiK/2WXf6VcNzmM7GtNveSRKUMnwg5XzSqizQk3oZUYHow71M8hILp/8Ag0eMWa28qZe73dkXweigq"
+  "webSig2": "hvlRXZFTIEgJTAokaoJGYybrKjWV8OhH8W+vLZA8ig0Vc5IGA1I7uK/M8rXpke41blxXlIhRLTTDGCe/y19Us4lJ3n2QSN/Wu2sdPje1ON9MvW+Msb/qAuM1XUNZJJZHEsiXzSDbQGP53LqsTF7wzsLGvHoO0kvTu/1FbbUhrCs6p0AAoOUzoq0Y4jQhTZLxtySHJ8b/6zPJGj0g2SvK/q5Uog/Ek0B5mrG7qPmGly9VLdw2If2zkRQbwZfyMFAK49lXi86SnOAfdj3LuPP2845NK3W4NY1qxGK9Yec54rEVttK8F2H+ESoinFn/jUnGV9a3yk9zcoe0TUAbZxnKTHAX8ZLIRyBogn7dMWhhMNKj1AB3TQrIzytoDQfXLTUxq5OofA7eyIj70ESgqvz2gQmhDzwMBFFqhF4fVJli0gjCsZO49IQpPUXMpSB53b+uktn6XI0Dvv4inJ0WoZSZsXEP4dXb4HxnSPXxAtWI3kktEoElB679NVfbe4u4M8BU"
 }

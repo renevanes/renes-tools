@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.313",
+    "date": "2026-12-06",
+    "changes": [
+      "Nieuw: MCP-koppelingen (Instellingen → Koppelingen → MCP-koppelingen). Log eenmalig in bij AI Report (Premium) en zoek in alle artikelen; je kunt ook zelf een MCP-server toevoegen.",
+      "Nieuws: bij zoeken staat onder de lijst \"Zoeken in het archief van AI Report\".",
+      "Assistent: zeg bijvoorbeeld \"Zoek in AI Report naar AI-agents\" of \"Wat zegt AI Report over taalmodellen?\"; je krijgt een kort antwoord met de links eronder.",
+      "Een tool van een MCP-server die iets kan veranderen, gebruikt Tools alleen na je bevestiging, elke keer."
+    ]
+  },
+  {
     "version": "1.312",
     "date": "2026-12-06",
     "changes": [
