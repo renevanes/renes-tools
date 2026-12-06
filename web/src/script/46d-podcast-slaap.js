@@ -164,8 +164,8 @@ function slpZet(w, plek){
     'Er staan nog {n} afleveringen open die je misschien gemist hebt. Die tellen dan als gehoord; een download ervan kan weg.'),
     t('Als beluisterd laten'), doe, terug);
 }
-/* Vanuit ⋯ op Podcasts: naar de lijst op Instellingen van Podcasts → Misschien gemist; terug gaat naar Podcasts */
-function slpLijstOpen(){ jumpTo('podsetgemist'); setTimeout(() => { const c = $('#ps-slp-lijst'); if (c && c.children.length) c.scrollIntoView({ block: 'start' }); }, 50); }
+/* Vanuit ⋯ op Podcasts: naar de lijst op Instellingen van Podcasts → Avond en slapen; terug gaat naar Podcasts */
+function slpLijstOpen(){ jumpTo('podsetavond'); setTimeout(() => { const c = $('#ps-slp-lijst'); if (c && c.children.length) c.scrollIntoView({ block: 'start' }); }, 50); }
 
 /* In het venster Slaaptimer (alleen bij podcasts, niet op een Chromecast): wat er gebeurt met afleveringen die aflopen
    terwijl de timer loopt. Dezelfde instelling als op Instellingen van Podcasts (wens van Rene: bij de slaaptimer). */

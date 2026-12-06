@@ -59,8 +59,8 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(k => plIsOpen && !plVb && plModel().key === k, speelt), 'wat al speelt: de speler zonder klaarzetten');
     await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
 
-    // Instellen: Meteen afspelen (Instellingen van Podcasts → Afspelen; terug gaat naar Podcasts)
-    await pg.evaluate(() => jumpTo('podsetspelen')); await pg.waitForTimeout(150);
+    // Instellen: Meteen afspelen (Instellingen van Podcasts → Weergave; terug gaat naar Podcasts)
+    await pg.evaluate(() => jumpTo('podsetweergave')); await pg.waitForTimeout(150);
     ok((await pg.inputValue('#ps-tik')) === 'lezen', 'instelling staat op speler openen');
     ok(/speler gaat open/.test(await pg.textContent('#ps-tik-uitleg')), 'uitleg bij speler openen');
     await pg.selectOption('#ps-tik', 'spelen'); await pg.waitForTimeout(100);

@@ -68,6 +68,7 @@ function pkRender(){
   $('#pk-over').hidden = !(pdFeed && pdFeed.pod && pdFeed.pod.desc);
   $('#pk-volg').hidden = !volgt;
   ['#pk-reclame-k', '#pk-intro-k', '#pk-af-k', '#pk-help'].forEach(s => { $(s).hidden = !kan; });
+  if (typeof pkEigenRender === 'function') pkEigenRender(kan, eigen);
   if (!kan) { $('#pk-gelijk-k').hidden = true; return; }
   const r = $('#pk-reclame');
   r.options[0].textContent = std ? t('Zoals bij alle podcasts (aan)') : t('Zoals bij alle podcasts (uit)');
@@ -101,6 +102,7 @@ function pkSave(){
   const afs = $('#pk-afsec').value, afp = $('#pk-afpct').value;
   if (afs !== '') e.afSec = +afs;
   if (afp !== '') e.afPct = +afp;
+  if (typeof pkEigenSave === 'function') pkEigenSave(e);
   if (Object.keys(e).length) per[pkPod.id] = e; else delete per[pkPod.id];
   inst.per = per;
   const fout = Android.podOverslaanZet(JSON.stringify(inst));

@@ -14,7 +14,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     await pg.goto(URL); await pg.waitForTimeout(300);
     const txt = async sel => (await pg.textContent(sel)).replace(/\s+/g, ' ').trim();
 
-    // Podcasts → Instellingen → Volume: standaard aan, 3 keer zo fijn
+    // Podcasts → Instellingen → Geluid: standaard aan, 3 keer zo fijn
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(150);
     await pg.click('#pc-set-btn'); await pg.waitForTimeout(150);
     await pg.click('#ps-r-volume'); await pg.waitForTimeout(150);

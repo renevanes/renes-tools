@@ -51,8 +51,8 @@ const { chromium } = require('playwright');
     await pg.click('#pc-slaap-toch'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => Android._pc.prog.e0000000000000003.done === true && $('#pc-slaap').hidden), 'Toch gehoord: weer beluisterd, kaart weg');
 
-    // Instellingen van Podcasts → Misschien gemist: de keuze en de lijst
-    await pg.evaluate(() => show('podsetgemist')); await pg.waitForTimeout(300);
+    // Instellingen van Podcasts → Avond en slapen: de keuze en de lijst
+    await pg.evaluate(() => show('podsetavond')); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => $('#ps-slp-wijze').value === 'vragen' && $('#ps-slp-plek').value === 'wakker'), 'standaard: vragen, vanaf waar je nog wakker was');
     ok(/vraagt Podcasts/.test(await pg.textContent('#ps-slp-uitleg')), 'uitleg bij vragen');
     await pg.selectOption('#ps-slp-wijze', 'vanzelf'); await pg.selectOption('#ps-slp-plek', 'begin');
@@ -90,8 +90,8 @@ const { chromium } = require('playwright');
     // Via de schuifjes van Podcasts: naar de lijst
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(200);
     await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
-    await pg.click('#ps-r-gemist'); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podsetgemist'), 'opent Instellingen van Podcasts → Misschien gemist');
+    await pg.click('#ps-r-avond'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podsetavond'), 'opent Instellingen van Podcasts → Avond en slapen');
     await pg.evaluate(() => { goBack(); goBack(); }); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podcasts'), 'terug: weer op Podcasts');
 

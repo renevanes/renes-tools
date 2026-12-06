@@ -119,10 +119,10 @@ function pdDlZet(on){
 }
 
 /* ---------- Instellingen van Podcasts: een overzicht (podset) met een scherm per onderwerp ----------
- * Weergave, Afspelen, Reclame overslaan, Volume, Misschien gemist, Downloaden en Abonnementen. Alle velden (#ps-…) staan op die
+ * Weergave, Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken, en Abonnementen. Alle velden (#ps-…) staan op die
  * schermen; psRender werkt ze allemaal bij, wat er ook open is. Nieuw scherm = hier, in BACK (02-kern.js), playWeg en
  * DETAIL van ui-patronen. */
-const PS_SCHERMEN = ['podset', 'podsetweergave', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetgemist', 'podsetdl', 'podsetabo'];
+const PS_SCHERMEN = ['podset', 'podsetweergave', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetavond', 'podsetdl', 'podsetabo'];
 /** Uitleg bij de keuze "na een aflevering". */
 function psUitleg(na){
   return na === 'stop' ? t('De speler stopt na elke aflevering.')
@@ -145,6 +145,8 @@ function psRender(){
   psPeriodeRender(pr);
   psSlpRender();
   if (typeof pcTikRender === 'function') pcTikRender();
+  if (typeof psEigenRender === 'function') { psEigenRender(); pwlRender(); psSltRender(); }
+  if (typeof hhRender === 'function') hhRender();
   psDlStand();
   psAboRender();
   if (typeof pwRender === 'function') pwRender();
@@ -165,11 +167,10 @@ function psHubRender(n, pr){
   const verborgen = id => { const e = $(id); return !e || e.hidden; };
   const na = (n && n.na) || 'podcast';
   if (typeof pwSamen === 'function') zet('#ps-sum-weergave', pwSamen());
+  const inst = typeof pkInst === 'function' ? pkInst() : null;
   zet('#ps-sum-spelen', [na === 'stop' ? t('Stopt na elke aflevering') : na === 'hierna' ? t('Na een aflevering verder met Hierna')
     : na === 'nieuw' ? t('Na een aflevering verder met Hierna, dezelfde podcast of iets nieuws') : t('Na een aflevering verder met Hierna of dezelfde podcast'),
-    typeof pcTikLees !== 'function' ? '' : pcTikLees() ? t('Tikken opent de speler') : t('Tikken speelt meteen af')].filter(Boolean).join(' · '));
-
-  const inst = typeof pkInst === 'function' ? pkInst() : null;
+    inst && 'spoelTerug' in inst ? t('Spoelen {terug} s terug, {vooruit} s vooruit', { terug: +inst.spoelTerug || 15, vooruit: +inst.spoelVooruit || 30 }) : ''].filter(Boolean).join(' · '));
   $('#ps-r-reclame').hidden = verborgen('#ps-ov');
   if (inst) {
     const tel = psOvTelNu || psOvTel(inst);
@@ -183,24 +184,15 @@ function psHubRender(n, pr){
     const st = ((inst && inst.gelijk) || {}).sterkte || 'gemiddeld';
     vol.push(t('Volume gelijk houden: {stand}', { stand: PG_STERKTE()[st] || st }));
   }
-  const zk = verborgen('#ps-zk') ? null : psZachtInfo();
-  if (zk && zk.wijze === 'avond') vol.push(t("Zacht beginnen 's avonds"));
-  else if (zk && zk.wijze === 'altijd') vol.push(t('Altijd zacht beginnen'));
   const fv = verborgen('#ps-fvk') ? null : fvInfo();
   if (fv && fv.aan) vol.push(t('Fijner volume'));
-  $('#ps-r-volume').hidden = verborgen('#ps-gelijk') && verborgen('#ps-zk') && verborgen('#ps-fvk');
+  $('#ps-r-volume').hidden = verborgen('#ps-gelijk') && verborgen('#ps-fvk');
   zet('#ps-sum-volume', vol.length ? vol.join(' · ') : t('Uit'));
-
-  $('#ps-r-gemist').hidden = verborgen('#ps-slp');
-  if (!verborgen('#ps-slp')) {
-    const d = slpData(), w = d.wijze || 'vragen', open = (d.lijst || []).filter(r => r.st === 'open').length;
-    zet('#ps-sum-gemist', [w === 'uit' ? t('Uit') : w === 'vanzelf' ? t('Vanzelf weer op niet beluisterd') : t('Vragen of je ze gehoord hebt'),
-      open ? tn(open, 'Eén aflevering om na te kijken', '{n} afleveringen om na te kijken') : ''].filter(Boolean).join(' · '));
-  }
+  zet('#ps-sum-avond', psAvondSamen());
 
   const done = pcDl.filter(d => d.state === 'done');
   zet('#ps-sum-dl', [pr.periode !== false ? t('Vanzelf downloaden: {periode}', { periode: psPeriodeTxt(pr.periodeDagen) }) : t('Vanzelf downloaden uit'),
-    pr.wifiOnly ? t('Alleen via wifi') : t('Ook via mobiele data'),
+    pr.wifiOnly ? t('Alleen via wifi') : t('Ook via mobiele data'), psBwSamen(inst),
     done.length ? tn(done.length, 'Eén aflevering op je telefoon', '{n} afleveringen op je telefoon') : ''].filter(Boolean).join(' · '));
   zet('#ps-sum-abo', psAboTxt(rdJson(Android.podSubs(), []).length));
   $('#ps-hub-hint').hidden = verborgen('#ps-ov');

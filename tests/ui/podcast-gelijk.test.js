@@ -26,9 +26,9 @@ const path=require('path');
   // Buiten de grenzen kan niet
   await p.evaluate(()=>{const r=document.querySelector('#ps-gl-piek');r.value='9';r.dispatchEvent(new Event('change'));});
   assert.equal(await p.evaluate(()=>Android._ov.gelijk.eigen.piek),0);
-  // Terug naar Instellingen van Podcasts → Volume; andere sterkte kiezen: de eigen waarden blijven bewaard
+  // Terug naar Instellingen van Podcasts → Geluid; andere sterkte kiezen: de eigen waarden blijven bewaard
   await p.evaluate(()=>goBack());await p.waitForSelector('#ps-gelijk-st',{state:'visible'});
-  assert.equal(await p.evaluate(()=>current),'podsetvolume','terug naar Volume');
+  assert.equal(await p.evaluate(()=>current),'podsetvolume','terug naar Geluid');
   assert.equal(await p.inputValue('#ps-gelijk-st'),'eigen');
   await p.selectOption('#ps-gelijk-st','sterk');
   assert.equal(await p.evaluate(()=>Android._ov.gelijk.sterkte),'sterk');
@@ -62,7 +62,7 @@ const path=require('path');
   await p.waitForTimeout(200);
   await p.locator('#sheet-acts button',{hasText:/^Sterk$/}).click();
   assert.deepEqual(await p.evaluate(()=>Android._ov.per.p2),{gelijk:'sterk'});
-  // Alle instellingen: naar Instellingen van Podcasts → Volume, en terug naar waar je was
+  // Alle instellingen: naar Instellingen van Podcasts → Geluid, en terug naar waar je was
   await p.evaluate(()=>{show('podcasts');pgSpelerKies({id:'p2',title:'Andere podcast'});});await p.waitForTimeout(200);
   await p.locator('#sheet-acts button',{hasText:'Alle instellingen'}).click();await p.waitForSelector('#s-podsetvolume.on');
   assert.equal(await p.isVisible('#ps-gelijk-st'),true);

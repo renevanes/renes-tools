@@ -267,9 +267,11 @@ public class PodcastBridge extends AiBridge {
                 JSONObject o = new JSONObject(last), e = o.getJSONObject("ep");
                 JSONObject p = Podcasts.progressOf(ctx, e.optString("key"));
                 if (p != null && p.optBoolean("done")) return s;
-                return new JSONObject().put("status", "idle").put("ep", e).put("pod", o.optJSONObject("pod"))
+                JSONObject pod = o.optJSONObject("pod");
+                int[] sp = PodcastEigen.spoel(ctx, pod);
+                return new JSONObject().put("status", "idle").put("ep", e).put("pod", pod)
                         .put("pos", p == null ? 0 : p.optLong("p")).put("dur", p == null ? e.optLong("dur") * 1000 : p.optLong("d"))
-                        .put("speed", Podcasts.prefs(ctx).getFloat("speed", 1f)).toString();
+                        .put("speed", PodcastEigen.snelheidVoor(ctx, pod)).put("spoelTerug", sp[0]).put("spoelVooruit", sp[1]).toString();
             } catch (Exception ignored) { }
         }
         return s;

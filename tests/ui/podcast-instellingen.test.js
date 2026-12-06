@@ -1,13 +1,14 @@
 // Instellingen van Podcasts (wens van Rene, 04-12-2026: niet één lange lijst): een overzicht met een rij per onderwerp
-// (Weergave, Afspelen, Reclame overslaan, Volume, Misschien gemist, Downloaden, Abonnementen) en de stand eronder; elk onderwerp een eigen scherm.
+// (Weergave, Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken, Abonnementen; indeling van 06-12-2026)
+// en de stand eronder; elk onderwerp een eigen scherm.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
   const URL = 'file://' + require('path').join(__dirname, 'ui', 'index.html');
   const RIJEN = [['ps-r-weergave', 'podsetweergave', 'Weergave', '#pw-nieuw'], ['ps-r-spelen', 'podsetspelen', 'Afspelen', '#ps-na'], ['ps-r-reclame', 'podsetreclame', 'Reclame overslaan', '#ps-reclame'],
-    ['ps-r-volume', 'podsetvolume', 'Volume', '#ps-gelijk-st'], ['ps-r-gemist', 'podsetgemist', 'Misschien gemist', '#ps-slp-wijze'],
-    ['ps-r-dl', 'podsetdl', 'Downloaden', '#ps-wifi'], ['ps-r-abo', 'podsetabo', 'Abonnementen', '#psa-import']];
+    ['ps-r-volume', 'podsetvolume', 'Geluid', '#ps-gelijk-st'], ['ps-r-avond', 'podsetavond', 'Avond en slapen', '#ps-slt-min'],
+    ['ps-r-dl', 'podsetdl', 'Downloaden en bijwerken', '#ps-wifi'], ['ps-r-abo', 'podsetabo', 'Abonnementen', '#psa-import']];
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
@@ -51,8 +52,8 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(150);
     ok(/^Aan · werkt bij \d van de 1 podcasts waarvan het bekend is$/.test(await txt('#ps-sum-reclame')), 'Reclame overslaan, deels onbekend: ' + await txt('#ps-sum-reclame'));
     await pg.evaluate(() => { Android._pc.subs = []; show('podset'); });
-    ok(/Volume gelijk houden: Gemiddeld/.test(await txt('#ps-sum-volume')) && /Zacht beginnen 's avonds/.test(await txt('#ps-sum-volume')), 'Volume: ' + await txt('#ps-sum-volume'));
-    ok(/^Vragen of je ze gehoord hebt/.test(await txt('#ps-sum-gemist')), 'Misschien gemist: ' + await txt('#ps-sum-gemist'));
+    ok(/Volume gelijk houden: Gemiddeld/.test(await txt('#ps-sum-volume')) && !/Zacht beginnen/.test(await txt('#ps-sum-volume')), 'Geluid: ' + await txt('#ps-sum-volume'));
+    ok(/^Zacht beginnen 's avonds · .*Gemist: vragen$/.test(await txt('#ps-sum-avond')), 'Avond en slapen: ' + await txt('#ps-sum-avond'));
     await pg.click('#ps-r-dl'); await pg.waitForTimeout(150);
     await pg.click('#ps-wifi'); await pg.click('#ps-periode'); await pg.waitForTimeout(80);
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
@@ -61,16 +62,16 @@ const { chromium } = require('playwright');
     await pg.click('#ps-wifi'); await pg.click('#ps-periode'); await pg.waitForTimeout(80);
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     await pg.click('#ps-r-spelen'); await pg.waitForTimeout(150);
-    await pg.selectOption('#ps-na', 'stop'); await pg.selectOption('#ps-tik', 'spelen'); await pg.waitForTimeout(80);
+    await pg.selectOption('#ps-na', 'stop'); await pg.selectOption('#ps-spoel-terug', '10'); await pg.waitForTimeout(80);
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
-    ok((await txt('#ps-sum-spelen')) === 'Stopt na elke aflevering · Tikken speelt meteen af', 'Afspelen na wijzigen: ' + await txt('#ps-sum-spelen'));
-    await pg.evaluate(() => { Android.podNaSet('podcast', true); pcTikZet('lezen'); });
+    ok((await txt('#ps-sum-spelen')) === 'Stopt na elke aflevering · Spoelen 10 s terug, 30 s vooruit', 'Afspelen na wijzigen: ' + await txt('#ps-sum-spelen'));
+    await pg.evaluate(() => { Android.podNaSet('podcast', true); psEigenZet({ spoelTerug: 15 }); });
     await pg.click('#ps-r-reclame'); await pg.waitForTimeout(150);
     await pg.click('#ps-reclame'); await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok((await txt('#ps-sum-reclame')) === 'Uit', 'Reclame overslaan uit: ' + await txt('#ps-sum-reclame'));
     await pg.evaluate(() => { Android._ov.reclame = true; });
 
-    // Terwijl het overzicht open staat: een download klaar of iets om na te kijken bij Misschien gemist = de stand volgt
+    // Terwijl het overzicht open staat: een download klaar of iets om na te kijken bij Avond en slapen = de stand volgt
     await pg.evaluate(() => { show('podset'); Android._dl.list = [{ key: 'k1', ep: { key: 'k1', title: 'A' }, pod: { title: 'P' }, t: Date.now(), state: 'done', bytes: 4e7, total: 4e7 }]; onPodDl(); });
     await pg.waitForTimeout(100);
     ok(/ · Eén aflevering op je telefoon$/.test(await txt('#ps-sum-dl')), 'download klaar: het overzicht volgt (' + await txt('#ps-sum-dl') + ')');
@@ -79,21 +80,21 @@ const { chromium } = require('playwright');
     await pg.evaluate(r => { Android._slp.lijst = r; slpNa(); }, [1, 2].map(n => ({ key: 'e00000000000000' + n, van: 20 * min, d: 60 * min, t: nu - n * min, sessie: 1, st: 'open', auto: false, gezien: false,
       ep: { key: 'e00000000000000' + n, title: 'Aflevering ' + n, url: 'https://example.org/' + n + '.mp3', dur: 3600 }, pod: { id: 'p1', title: 'Nieuws van Vandaag' } })));
     await pg.waitForTimeout(100);
-    ok((await txt('#ps-sum-gemist')) === 'Vragen of je ze gehoord hebt · 2 afleveringen om na te kijken', 'Misschien gemist met open regels: ' + await txt('#ps-sum-gemist'));
+    ok(/ · Gemist: vragen · 2 afleveringen om na te kijken$/.test(await txt('#ps-sum-avond')), 'Avond en slapen met open regels: ' + await txt('#ps-sum-avond'));
     await pg.evaluate(() => { Android._slp.lijst = []; slpNa(); });
 
     // Via de assistent (register): de instelling opent op het scherm waar hij staat
     const paden = await pg.evaluate(() => ['podcast.wifi', 'podcast.tik', 'podcast.gelijk', 'podcast.slaapterug', 'podcast.reclame'].map(id => setPath(SET_REG.find(x => x.id === id).scr)));
-    ok(JSON.stringify(paden) === JSON.stringify(['Downloaden', 'Afspelen', 'Volume', 'Misschien gemist', 'Reclame overslaan'].map(s => 'Podcasts → Instellingen van Podcasts → ' + s)), 'register: de weg erheen ' + paden.join(' | '));
+    ok(JSON.stringify(paden) === JSON.stringify(['Downloaden en bijwerken', 'Weergave', 'Geluid', 'Avond en slapen', 'Reclame overslaan'].map(s => 'Podcasts → Instellingen van Podcasts → ' + s)), 'register: de weg erheen ' + paden.join(' | '));
     await pg.evaluate(() => { show('podcasts'); setOpen('podcast.zacht'); }); await pg.waitForTimeout(400);
-    ok(await pg.evaluate(() => current === 'podsetvolume') && await pg.isVisible('#ps-zacht'), 'register: Zacht beginnen opent bij Volume');
+    ok(await pg.evaluate(() => current === 'podsetavond') && await pg.isVisible('#ps-zacht'), 'register: Zacht beginnen opent bij Avond en slapen');
     ok(await pg.evaluate(() => SET_REG.find(x => x.id === 'podcast.wifi').set('aan') === '' && JSON.parse(Android.podDlPrefs()).wifiOnly === true), 'register: instellen werkt nog');
 
     // Engels
     await pg.evaluate(() => { rgSave({ lang: 'en' }); show('podset'); }); await pg.waitForTimeout(250);
     ok(/^Automatic downloads: the last 2 weeks · Wi-Fi only/.test(await txt('#ps-sum-dl')), 'Engels: ' + await txt('#ps-sum-dl'));
-    ok(/^After an episode, continues with Up next or the same podcast · Tapping opens the player$/.test(await txt('#ps-sum-spelen')), 'Engels: ' + await txt('#ps-sum-spelen'));
-    ok((await txt('#ps-r-volume b')) === 'Volume' && (await txt('#ps-r-gemist b')) === 'Maybe missed', 'Engels: de namen van de rijen');
+    ok(/^After an episode, continues with Up next or the same podcast · Skip 15 s back, 30 s forward$/.test(await txt('#ps-sum-spelen')), 'Engels: ' + await txt('#ps-sum-spelen'));
+    ok((await txt('#ps-r-volume b')) === 'Sound' && (await txt('#ps-r-avond b')) === 'Evening and sleep', 'Engels: de namen van de rijen');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
     await pg.close();
 
@@ -101,10 +102,11 @@ const { chromium } = require('playwright');
     const oud = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     oud.on('pageerror', e => errs.push(e.message));
     await oud.goto(URL); await oud.waitForTimeout(300);
-    await oud.evaluate(() => { ['podOverslaan', 'podSlaap', 'podZacht', 'podGelijkInfo', 'fijnVolume'].forEach(k => delete Android[k]); pgInfoCache = null; show('podset'); });
+    await oud.evaluate(() => { ['podOverslaan', 'podSlaap', 'podZacht', 'podGelijkInfo', 'fijnVolume'].forEach(k => delete Android[k]); const dl = Android.podDlPrefs.bind(Android); Android.podDlPrefs = () => { const p = JSON.parse(dl()); delete p.bijwerkenUur; return JSON.stringify(p); }; pgInfoCache = null; show('podset'); });
     await oud.waitForTimeout(200);
     const zicht = await oud.$$eval('#ps-hub .strow', x => x.filter(e => e.checkVisibility()).map(e => e.id));
-    ok(JSON.stringify(zicht) === '["ps-r-weergave","ps-r-spelen","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Weergave (alleen de interface), Afspelen, Downloaden en Abonnementen (' + zicht.join(', ') + ')');
+    ok(JSON.stringify(zicht) === '["ps-r-weergave","ps-r-spelen","ps-r-avond","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Weergave (alleen de interface), Afspelen, Avond en slapen (de slaaptimer), Downloaden en Abonnementen (' + zicht.join(', ') + ')');
+    ok(await oud.evaluate(() => ['#ps-spoel', '#ps-pauze', '#ps-meld-rij', '#ps-bw-achter-k'].every(s => $(s).hidden)), 'oudere app: geen spoelknoppen, pauze, meldingen of bijwerken op de achtergrond');
     ok(!(await oud.isVisible('#ps-hub-hint')), 'oudere app: geen verwijzing naar Instellingen van deze podcast');
     await oud.close();
   }

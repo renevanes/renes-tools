@@ -56,9 +56,9 @@ function enterPodcasts(){
   // Eerste keer (of je koos nog niets): het tabblad uit Weergave (standaard Luisteren); volg je nog niets, dan Ontdekken
   if (!pcTabUser) pcSetTab(pcCont.length || pcSubs.length ? pwCfg().start : 'discover');
   else pcSetTab(pcTab);
-  // Abonnementen af en toe bijwerken (nieuwe afleveringen)
-  const subs = rdJson(Android.podSubs(), []);
-  if (subs.length && Date.now() - (+Android.podRefreshedAt() || 0) > 3 * 36e5) Android.podRefresh();
+  // Abonnementen bijwerken (nieuwe afleveringen) als het langer geleden is dan bij Downloaden en bijwerken gekozen (standaard 3 uur)
+  const subs = rdJson(Android.podSubs(), []), na = typeof psBwOpenMin === 'function' ? psBwOpenMin() : 180;
+  if (subs.length && na >= 0 && Date.now() - (+Android.podRefreshedAt() || 0) > na * 6e4) Android.podRefresh();
 }
 /* Pollen doet de speler (plTick, elke seconde); deze twee blijven voor oude aanroepen. */
 function pcStartPoll(){}
@@ -87,7 +87,7 @@ function pcPlayPause(){
 function pcSkip(s){ Android.podSkip(s); pcSt.pos = Math.max(0, (+pcSt.pos || 0) + s * 1000); plRender(); }
 function pcSpeedMenu(){
   const opts = [0.8, 1, 1.1, 1.25, 1.5, 1.75, 2];
-  openSheet(t('Afspeelsnelheid'), t('Nu {snelheid}', { snelheid: pcSpeedTxt(pcSt.speed) }), opts.map(v => [pcSpeedTxt(v) + (v === 1 ? ' ' + t('(normaal)') : ''), () => { Android.podSpeed(String(v)); pcSt.speed = v; plRender(); }]));
+  openSheet(t('Afspeelsnelheid'), pcSt.speedEigen ? t('Nu {snelheid}, de eigen snelheid van deze podcast', { snelheid: pcSpeedTxt(pcSt.speed) }) : t('Nu {snelheid}', { snelheid: pcSpeedTxt(pcSt.speed) }), opts.map(v => [pcSpeedTxt(v) + (v === 1 ? ' ' + t('(normaal)') : ''), () => { Android.podSpeed(String(v)); pcSt.speed = v; plRender(); }]));
 }
 /* ⋯ in de speler, in twee groepen: deze aflevering, en de speler zelf (met de weg naar Instellingen van Podcasts) */
 function pcNowMenu(){
@@ -351,10 +351,13 @@ window.onPodSearch = function(r){
    Indeling: een compacte kop (hoesje, titel, maker, aantal), één rij knoppen (Volgen, Vanzelf downloaden, Over), dan meteen
    de afleveringen. Bijwerken staat in de balk; de rest (eigen instellingen, op startscherm, delen, ontvolgen) achter de
    schuifjes: Instellingen van deze podcast (podskip, 46c-podcast-overslaan.js). */
-let pdSort = 'new', pdHide = false, pdRes = null, pdResHtml = '';
+let pdSort = 'new', pdHide = false, pdSortZelf = false, pdRes = null, pdResHtml = '';
 function pdOpen(p){
   pdPod = pcSlimPod(p); pdFeed = null; pdShown = 50; pdRes = null; pdNaar = '';
   show('podcast');
+  // Volgorde en Verberg beluisterd zoals bij Instellingen van Podcasts → Weergave (46g-podcast-eigen.js)
+  pdSortZelf = false; pdSort = typeof pwlVolg === 'function' ? pwlVolg(pdPod.id) : 'new'; pdSortShow();
+  pdHide = typeof pwlCfg === 'function' && pwlCfg().verberg; $('#pd-hide').setAttribute('aria-pressed', pdHide ? 'true' : 'false');
   $('#pd-h1').textContent = p.title || 'Podcast';
   pcSetArt($('#pd-art'), p.image);
   $('#pd-title').textContent = p.title || '';
@@ -405,6 +408,7 @@ window.onPodFeed = function(r){
   }
   $('#pd-stale').style.display = r.stale ? 'block' : 'none';
   if (r.stale) $('#pd-stale').textContent = t('Bijwerken lukte niet ({fout}); je ziet de laatst bekende afleveringen.', { fout: t(r.stale) });
+  if (!pdSortZelf && typeof pwlVolg === 'function' && pwlVolg(pdPod.id) !== pdSort) { pdSort = pwlVolg(pdPod.id); pdSortShow(); }
   pdMeta();
   pdSubBtn(!!r.subscribed);
   if (r.subscribed && r.pod) Android.podSeen(r.pod.id);
@@ -444,7 +448,10 @@ function pdTitleBar(){
 }
 addEventListener('scroll', () => { if (current === 'podcast') pdTitleBar(); }, { passive: true });
 function pdUpdate(){ if (!pdPod || !pdPod.feed) return; uiBezig(t('Afleveringen bijwerken…'), 'onPodFeed'); Android.podOpen(pdPod.feed, true); }
-function pdSortToggle(){ pdSort = pdSort === 'old' ? 'new' : 'old'; pdSortShow(); pdShown = 50; pdRender(); }
+function pdSortToggle(){
+  pdSort = pdSort === 'old' ? 'new' : 'old'; pdSortZelf = true; pdSortShow(); pdShown = 50; pdRender();
+  if (pdPod && pdPod.id && typeof pwlOnthoud === 'function') pwlOnthoud(pdPod.id, pdSort);
+}
 function pdSortShow(){
   const b = $('#pd-sort'), tt = pdSort === 'old' ? 'Oudste eerst' : 'Nieuwste eerst';
   b.dataset.v = pdSort; b.querySelector('.lang').textContent = tt; b.querySelector('.kort').textContent = pdSort === 'old' ? 'Oudste' : 'Nieuwste';
@@ -583,9 +590,12 @@ const SL_SNEL = [10, 15, 20, 30, 45, 60, 90, 120];
 function sleepOpen(target){
   slTarget = target === 'radio' ? 'radio' : 'pod';
   const st = sleepState(), active = !!(st.sleepAt || st.sleepEnd);
-  $('#sl-range').value = Math.max(1, Math.min(240, +store.get('sleepMin', 30) || 30));
+  // De standaardtijd uit Instellingen van Podcasts → Avond en slapen, anders de laatst gekozen tijd
+  const std = typeof sleepStd === 'function' ? sleepStd() : 0;
+  $('#sl-range').value = Math.max(1, Math.min(240, std || +store.get('sleepMin', 30) || 30));
   // Eén tik op een tijd start de timer meteen
-  $('#sl-quick').innerHTML = SL_SNEL.map(m => '<button data-m="' + m + '" onclick="sleepKies(' + m + ')" aria-label="' + esc(t('{n} minuten', { n: m })) + '"><b>' + m + '</b><small>min</small></button>').join('');
+  $('#sl-quick').innerHTML = SL_SNEL.map(m => '<button data-m="' + m + '" onclick="sleepKies(' + m + ')"' + (m === std ? ' class="std"' : '')
+    + ' aria-label="' + esc(m === std ? t('{n} minuten (standaard)', { n: m }) : t('{n} minuten', { n: m })) + '"><b>' + m + '</b><small>' + (m === std ? esc(t('standaard')) : 'min') + '</small></button>').join('');
   $('#sl-end').style.display = slTarget === 'pod' && !st.sleepEnd ? '' : 'none'; // loopt hij al tot het einde: dat staat in de stand
   $('#sl-nu').hidden = !active;
   $('#sl-state').textContent = st.sleepAt ? t('Stopt om {tijd} · nog {duur}', { tijd: fmtTime(st.sleepAt, { hour: '2-digit', minute: '2-digit' }), duur: fmtMin((st.sleepAt - Date.now()) / 6e4) })

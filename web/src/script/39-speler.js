@@ -253,8 +253,9 @@ function plRender(){
   // Knoppen
   const back = $('#pl-back'), fwd = $('#pl-fwd');
   if (m.src === 'podcast') {
-    plSetHtml(back, PL_IC.back(15)); back.setAttribute('aria-label', '15 seconden terug');
-    plSetHtml(fwd, PL_IC.fwd(30)); fwd.setAttribute('aria-label', '30 seconden vooruit');
+    const sp = pcSpoel();
+    plSetHtml(back, PL_IC.back(sp.terug)); back.setAttribute('aria-label', t('{n} seconden terug', { n: sp.terug }));
+    plSetHtml(fwd, PL_IC.fwd(sp.vooruit)); fwd.setAttribute('aria-label', t('{n} seconden vooruit', { n: sp.vooruit }));
     back.style.visibility = fwd.style.visibility = m.voorbeeld ? 'hidden' : 'visible'; back.disabled = fwd.disabled = !!m.voorbeeld;
   } else {
     plSetHtml(back, PL_IC.back(30)); back.setAttribute('aria-label', '30 seconden terug');
@@ -476,7 +477,7 @@ function plStep(dir){
 function plSkip(dir){
   const m = plModel(); if (!m) return;
   if (m.voorbeeld) return; // klaargezet: spoelen kan als hij speelt
-  if (m.src === 'podcast') pcSkip(dir < 0 ? -15 : 30); else rdShift(dir < 0 ? 'rew' : 'fwd');
+  if (m.src === 'podcast') { const sp = pcSpoel(); pcSkip(dir < 0 ? -sp.terug : sp.vooruit); } else rdShift(dir < 0 ? 'rew' : 'fwd');
   plRender();
 }
 function plSleep(){ const m = plEcht() || plModel(); if (m) sleepOpen(m.src === 'radio' ? 'radio' : 'pod'); } // de timer van wat er echt speelt

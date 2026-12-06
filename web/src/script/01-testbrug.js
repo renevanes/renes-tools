@@ -1366,11 +1366,11 @@ if (!window.Android) window.Android = (function(){
     aiChatDelete(id){ this._ai.chats = id === '*' ? [] : this._ai.chats.filter(x => x.id !== id); },
     aiSearch(q){ const id = ++this._ai.seq; this._ai.calls.push(['search', q]); setTimeout(() => onAiSearch({ id, q, items: [{ kind: 'notes', id: (notesGet()[0] || {}).id || 'x', title: 'Auto naar de garage', snip: 'APK-keuring in maart, banden wisselen', t: Date.now(), score: 0.58 }, { kind: 'tx', id: 't1', title: 'Jos', snip: 'we spraken over de garage', from: 12000, score: 0.44 }].concat(this._ai.src.sms ? [{ kind: 'sms', id: '7', title: 'Jos', snip: '[1 okt] Jos: de garage belt morgen', score: 0.4 }] : [], this._ai.src.contacts ? [{ kind: 'contacts', id: 'k1|5', title: 'Garage Jansen', snip: 'Contact: Garage Jansen', score: 0.35 }] : []), updating: !!this._ai.updating }), 80); return id; },
     aiIndex(force){ this._ai.calls.push(['index', force]); setTimeout(() => onAiIndex({ busy: true, done: 2, total: 4 }), 50); setTimeout(() => onAiIndex({ items: 3, chunks: 7, at: Date.now() }), this._ai.idxMs || 200); },
-    _dl: { list: [], prefs: { wifiOnly: true, autoDelete: true, periode: true, periodeWelke: 'alle', periodeDagen: 14, bewaarDagen: 14, maxMb: 2000 } },
+    _dl: { list: [], prefs: { wifiOnly: true, autoDelete: true, periode: true, periodeWelke: 'alle', periodeDagen: 14, bewaarDagen: 14, maxMb: 2000, bijwerkenUur: 6 } },
     podDlPeriode(j){ const o = JSON.parse(j), p = this._dl.prefs, kies = (v, mag, std) => mag.includes(+v) ? +v : std;
       if ('periode' in o) p.periode = !!o.periode; if ('periodeWelke' in o) p.periodeWelke = o.periodeWelke === 'gekozen' ? 'gekozen' : 'alle';
       if ('periodeDagen' in o) p.periodeDagen = kies(o.periodeDagen, [3, 7, 14, 21, 30], 14); if ('bewaarDagen' in o) p.bewaarDagen = kies(o.bewaarDagen, [0, 7, 14, 21, 30], 14);
-      if ('maxMb' in o) p.maxMb = kies(o.maxMb, [0, 1000, 2000, 5000, 10000], 2000); this._dl.periodeCalls = (this._dl.periodeCalls || 0) + 1; return ''; },
+      if ('maxMb' in o) p.maxMb = kies(o.maxMb, [0, 1000, 2000, 5000, 10000], 2000); if ('bijwerkenUur' in o) p.bijwerkenUur = kies(o.bijwerkenUur, [1, 3, 6, 12, 24], 6); this._dl.periodeCalls = (this._dl.periodeCalls || 0) + 1; return ''; },
     podDlStart(j){ const o = JSON.parse(j); if (this._dl.list.some(d => d.key === o.ep.key)) return ''; this._dl.list.unshift({ key: o.ep.key, ep: o.ep, pod: o.pod, t: Date.now(), state: 'running', bytes: 0, total: 40e6 });
       const d = this._dl.list[0]; setTimeout(() => { d.bytes = 2e7; }, 300); setTimeout(() => { d.state = 'done'; d.bytes = d.total; }, 900); return ''; },
     podDlRemove(k){ this._dl.list = this._dl.list.filter(d => d.key !== k); }, podDlClear(){ this._dl.list = []; },
@@ -1406,21 +1406,31 @@ if (!window.Android) window.Android = (function(){
       // Terugspoelen aan het begin: het einde van wat hiervoor speelde (zoals PodcastTerug)
       if (s < 0 && st.ep && this._pcPos() <= 3000) { const r = this._pcStap(-1); if (r && r.ep.dur >= 30) { this._pc.lastSkip = s; this.podPlay(JSON.stringify({ ep: r.ep, pod: r.pod, nav: true, at: r.ep.dur * 1000 + s * 1000 - 5000 })); return; } }
       st.pos = Math.max(0, this._pcPos() + s * 1000); st.at = Date.now(); this._pc.lastSkip = s; },
-    podSpeed(v){ this._pc.st.pos = this._pcPos(); this._pc.st.at = Date.now(); this._pc.speed = +v; },
+    // Zoals PodcastEigen.zetSnelheid: heeft de podcast die speelt een eigen snelheid, dan verandert die
+    podSpeed(v){ this._pc.st.pos = this._pcPos(); this._pc.st.at = Date.now(); const p = this._ovPer(); if (p && 'snelheid' in p) p.snelheid = Math.round(+v * 100) / 100; else this._pc.global = +v; this._pc.speed = +v; },
+    _ovPer(){ const st = this._pc.st, id = st.pod && st.pod.id; return id && this._ov.per ? this._ov.per[id] : null; },
+    _pcEigen(){ const p = this._ovPer() || {}, ov = this._ov;
+      return { speed: 'snelheid' in p ? +p.snelheid : this._pc.global ?? this._pc.speed, speedEigen: 'snelheid' in p, spoelTerug: p.spoelTerug || ov.spoelTerug || 15, spoelVooruit: p.spoelVooruit || ov.spoelVooruit || 30 }; },
     podSleep(m){ const st = this._pc.st; if (!st.ep) return m ? 'Start eerst een aflevering' : ''; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; this._pc.lastSleep = m; return ''; },
     podSleepAdd(m){ const st = this._pc.st; if (!st.ep) return 'Start eerst een aflevering'; st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
-    podState(){ const st = this._pc.st; return JSON.stringify(Object.assign({}, st, { pos: this._pcPos(), speed: this._pc.speed })); },
+    podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos }, e)); },
     podShare(t, l){ this._pc.shared = [t, l]; },
     /* Overslaan (PodcastOverslaan): instellingen, en Terug na een overgeslagen stuk */
     _ov: { reclame: true, woorden: '', per: {} },
-    podOverslaan(){ return JSON.stringify({ versie: 1, reclame: this._ov.reclame !== false, woorden: this._ov.woorden || '', afSec: this._ov.afSec ?? 60, afPct: this._ov.afPct ?? 98, gelijk: this._ov.gelijk || this._gelijkSchoon(null), per: this._ov.per || {} }); },
+    podOverslaan(){ return JSON.stringify({ versie: 1, reclame: this._ov.reclame !== false, woorden: this._ov.woorden || '', afSec: this._ov.afSec ?? 60, afPct: this._ov.afPct ?? 98, gelijk: this._ov.gelijk || this._gelijkSchoon(null),
+      spoelTerug: this._ov.spoelTerug || 15, spoelVooruit: this._ov.spoelVooruit || 30, pauzeTerug: this._ov.pauzeTerug || 0, pauzeNa: this._ov.pauzeNa ?? 300, melding: !!this._ov.melding, per: this._ov.per || {} }); },
+    _spoel(v, std){ v = Math.round(+v); return v >= 1 && v <= 300 ? v : std; },
     podOverslaanZet(j){ const o = JSON.parse(j), per = {};
       Object.entries(o.per || {}).forEach(([id, p]) => { if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !p) return; const q = {};
         if (typeof p.reclame === 'boolean') q.reclame = p.reclame; ['intro', 'outro'].forEach(k => { const v = Math.max(0, Math.min(600, +p[k] || 0)); if (v) q[k] = v; });
         if ('afSec' in p && p.afSec !== null) q.afSec = this._afSec(p.afSec); if ('afPct' in p && p.afPct !== null) q.afPct = this._afPct(p.afPct);
         if (this._GL_ST.includes(p.gelijk)) q.gelijk = p.gelijk;
+        if ('spoelTerug' in p) q.spoelTerug = this._spoel(p.spoelTerug, 15); if ('spoelVooruit' in p) q.spoelVooruit = this._spoel(p.spoelVooruit, 30);
+        if (+p.snelheid >= 0.5 && +p.snelheid <= 3) q.snelheid = Math.round(+p.snelheid * 100) / 100; if (typeof p.melding === 'boolean') q.melding = p.melding;
         if (Object.keys(q).length) per[id] = q; });
-      this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), afSec: this._afSec(o.afSec ?? 60), afPct: this._afPct(o.afPct ?? 98), gelijk: this._gelijkSchoon(o.gelijk), per }; return ''; },
+      this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), afSec: this._afSec(o.afSec ?? 60), afPct: this._afPct(o.afPct ?? 98), gelijk: this._gelijkSchoon(o.gelijk),
+        spoelTerug: this._spoel(o.spoelTerug, 15), spoelVooruit: this._spoel(o.spoelVooruit, 30), pauzeTerug: Math.max(0, Math.min(60, Math.round(+o.pauzeTerug || 0))),
+        pauzeNa: Math.max(0, Math.min(86400, Math.round(o.pauzeNa == null ? 300 : +o.pauzeNa || 0))), melding: o.melding === true, per }; this._ovZet = (this._ovZet || 0) + 1; return ''; },
     /* Volume gelijk houden: zoals PodcastGelijk (voorinstellingen, grenzen, schoon) */
     _GL_ST: ['uit', 'licht', 'gemiddeld', 'sterk', 'eigen'],
     _GL_VOOR: { licht: { drempel: -24, verhouding: 2, knie: 6, aanslag: 20, loslaten: 1500, versterking: 4, stilte: -55, piek: -3 },
