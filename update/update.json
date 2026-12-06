@@ -1,15 +1,30 @@
 {
   "app": "Tools",
-  "versionName": "1.311",
-  "versionCode": 312,
-  "nativeLevel": 265,
+  "versionName": "1.312",
+  "versionCode": 313,
+  "nativeLevel": 266,
   "web": "index.html",
-  "webSha256": "72b323b9e6043630d19eabc239293d581bcfca7e632b7b541c94f767c64c618d",
+  "webSha256": "7bdb681d548a2143741a705cb9fc548c5ff172e614494702b84da01b31ccc33b",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "b8be92b0fc992df80b06a83eaab5c5f76743cf3363f6985cdb297b0d308c5cc8",
+  "apkSha256": "e0a93c6b91400e4851da16ac1ab8daf20de0754026db7ae2919b0c22d0b63618",
   "changelog": [
+    {
+      "version": "1.312",
+      "date": "2026-12-06",
+      "changes": [
+        "Instellingen van Podcasts overzichtelijker: Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken en Abonnementen, elk met een eigen scherm.",
+        "Scherm 's avonds zacht (de helderheid van de telefoon) staat nu ook bij Podcasts → Instellingen → Avond en slapen, naast Zacht beginnen; het is dezelfde instelling als bij Weergave.",
+        "Podcasts: kies hoe ver de spoelknoppen terug en vooruit springen, voor alle podcasts en per podcast.",
+        "Podcasts: na een pauze kan de speler een paar seconden eerder beginnen, zodat je de draad weer oppakt (standaard uit).",
+        "Podcasts: per podcast een eigen afspeelsnelheid.",
+        "Podcasts: kies wanneer de lijst bijwerkt (bij openen en op de achtergrond) en zet een melding aan bij een nieuwe aflevering, voor alle podcasts of per podcast.",
+        "Podcasts: de volgorde van de afleveringen van een podcast (nieuwste of oudste eerst) is in te stellen, ook per podcast; de slaaptimer heeft een eigen standaardtijd.",
+        "Podcasts: na een aflevering kan de speler ook meteen verder met de nieuwste aflevering van een andere podcast; je kiest het in dezelfde keuzelijst als voorheen.",
+        "Podcasts: oude afleveringen (ouder dan een periode die je kiest) komen niet meer vanzelf, en per podcast kies je een eigen volgorde, bijvoorbeeld vanaf de oudste voor een serie."
+      ]
+    },
     {
       "version": "1.311",
       "date": "2026-12-05",
@@ -161,17 +176,7 @@
       "changes": [
         "Podcasts: titels en beschrijvingen met tekens als &iuml; of &eacute; staan nu goed (Oekraïne, Olé)"
       ]
-    },
-    {
-      "version": "1.292",
-      "date": "2026-11-30",
-      "changes": [
-        "Automatisch opruimen houdt tijd over voor andere backupmappen als een cloudmap nog laadt en probeert onvolledige mappen later opnieuw.",
-        "Beveiligingscheck controleert nu open of zwak beveiligde wifi, ontwikkelaarsopties, handmatige datum en tijd, en een lange schermtime-out.",
-        "Beveiligingscheck ziet wanneer Android de bewaking of haar meldingen beperkt, en waarschuwt voor achtergrondlocatie bij apps van buiten een bekende winkel.",
-        "In Beveiligingscheck zie je ook toegang tot agenda, foto's, video's, audio en gedeelde bestanden."
-      ]
     }
   ],
-  "webSig2": "nnvLCTMa9TOjnruGhu4H9n8HTPSsMx8e5qSReN0oPbzSQNoChvg4YfktfL23pULNfv8//KT3LcwokXOkB59AAhKcyfSEnN6cKi7YIKueqmFsnJvywQHPbQiDYZ5HGLYKP6quj88fVtkuBIkoOBBjPtGhE4LVkXbugKAHQ3Ut69/vHd1pimYn3ZbPfZRtKMvq7+Yr1yLBVFDHnZeH3o6Igksw6F65fDepnqcHc40AnBxJ6mkqF/0AfAn1JXM4rQmLlV1hOVpEnz98PwdtS4E+rCW13Z5Jt9YVjiQb/rukC6kXNECoEV9ARtj+ddhRjSVP4h3aWn68S1yWbuQXR22AtprOP00w0awoo3SBf5c0HXmGdB0H0Wwcw7TGViAfPXdKxlvdsDpmP4vBonS/C6KAMrnPtsqnC7gkiF3D/DXKbJM6dA7M/V3r1eGJMKl9F44LKJddjt6096tnU8InkBzoonhvzshqiOAcdpcIAl4eqD8Xkc/Hu8lo2SbxbDI0Psy8"
+  "webSig2": "FoBbA/+SmC5YJpwxXiSSx95E5fGkdu25+ilnJCZVdfdqRhrloWGwSfOaX0scTGjpST1Ca36JXKoCu7MI44usa79T4ALGYKlqGL4sRHKbYEHAf8EIr79lh9ZotEiqz8bQSNDAHRc+RpGPv5Oc7Qaye8DM3KCN17ncNl8qJ/8Dhq6ExOy2DHXKyYX72BkiizCWfY0qpBQPBETA/Cd0JCrRZikrYayeykr9K03Zd2yC3GDpSuJCHsOuxytJuNRSKPSZmqqgmC+vyGB05T+XbKJ+0hpj4eLSS9b/QWIuuFTB9LYoiZJycBly7tEYkFZG9BTxXZWU308PtlumemRuYXTEnw8vRiRzBuJ8rS+ycM1WhhaZbSASeBSGXY53x3R3HiVBhMmMYFi5JIYA1NVzsbe0a7lcNDQppLmQ2uTpOqUNVMT5FjpdBZkiK/2WXf6VcNzmM7GtNveSRKUMnwg5XzSqizQk3oZUYHow71M8hILp/8Ag0eMWa28qZe73dkXweigq"
 }
