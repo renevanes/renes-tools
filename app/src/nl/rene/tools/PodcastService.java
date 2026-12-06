@@ -849,7 +849,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 // Was Rene teruggegaan naar deze aflevering, dan eerst weer verder waar hij was (PodcastTerug)
                 // Niet als er iets in Hierna staat of alleen Hierna mag: dat gaat voor
                 boolean hierna = PodcastNa.HIERNA.equals(mode);
-                if (!hierna) try { JSONObject kijk = Podcasts.nextFor(app, mode, curEp, curPod, false); hierna = kijk != null && PodcastNa.HIERNA.equals(kijk.optString("via")); } catch (Throwable ignored) { }
+                if (!hierna) hierna = Podcasts.inHierna(app, curEp == null ? "" : curEp.optString("key"));
                 if (!hierna) try { found = Player.stap(app, curEp == null ? "" : curEp.optString("key"), 1); } catch (Throwable ignored) { }
                 if (found == null) try { found = Podcasts.nextFor(app, mode, curEp, curPod, true); } catch (Throwable ignored) { }
                 final JSONObject nx = found;

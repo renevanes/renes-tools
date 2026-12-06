@@ -43,8 +43,8 @@ function psKies(sel, v, txt){
 }
 function psPauzeUitleg(terug, na){
   if (!terug) return t('Na een pauze speelt de speler verder waar je was.');
-  return na ? t('Na een pauze van minstens {duur} begint de speler {terug} eerder, zodat je de draad weer oppakt.', { duur: pkSecTxt(na), terug: psSpoelTxt(terug) })
-    : t('Na elke pauze begint de speler {terug} eerder, zodat je de draad weer oppakt.', { terug: psSpoelTxt(terug) });
+  return [na ? t('Na een pauze van minstens {duur} begint de speler {terug} eerder, zodat je de draad weer oppakt.', { duur: pkSecTxt(na), terug: psSpoelTxt(terug) })
+    : t('Na elke pauze begint de speler {terug} eerder, zodat je de draad weer oppakt.', { terug: psSpoelTxt(terug) }), t('Niet op een Chromecast.')].join(' ');
 }
 function psEigenZet(o){
   const inst = pkInst(); if (!psEigenKan(inst)) return;
@@ -69,9 +69,9 @@ function psBwRender(inst){
   $('#ps-bw-achter-k').hidden = !achter;
   if (achter) {
     psKies($('#ps-bw-achter'), +pr.bijwerkenUur || 6, u => tn(u, 'Elk uur', 'Elke {n} uur'));
-    const meld = psEigenKan(inst) && psMeldErgens(inst);
-    $('#ps-bw-u').textContent = pr.periode !== false || meld
-      ? t(pr.wifiOnly ? 'Op de achtergrond alleen via wifi, voor {wat}.' : 'Op de achtergrond ook via mobiele data, voor {wat}.', { wat: pr.periode !== false && meld ? t('vanzelf downloaden en meldingen') : pr.periode !== false ? t('vanzelf downloaden') : t('meldingen') })
+    const meld = psEigenKan(inst) && psMeldErgens(inst), auto = 'auto' in pr ? !!pr.auto : pr.periode !== false;
+    $('#ps-bw-u').textContent = auto || meld
+      ? t(pr.wifiOnly ? 'Op de achtergrond alleen via wifi, voor {wat}.' : 'Op de achtergrond ook via mobiele data, voor {wat}.', { wat: auto && meld ? t('vanzelf downloaden en meldingen') : auto ? t('vanzelf downloaden') : t('meldingen') })
       : t('Op de achtergrond alleen als Vanzelf downloaden of een melding aan staat.');
   }
   const kanMeld = psEigenKan(inst);
@@ -89,7 +89,16 @@ function psMeldZet(){
   const inst = pkInst(); if (!psEigenKan(inst)) return;
   const aan = !inst.melding;
   psEigenZet({ melding: aan });
-  if (aan) toast(t('Je krijgt een melding als een podcast die je volgt een nieuwe aflevering heeft'));
+  if (aan) psMeldMag();
+}
+/** Na aanzetten: mag Tools deze melding wel geven? Anders zeggen en de vraag van Android, of de instelling van deze soort. */
+function psMeldMag(){
+  const n = typeof Android.notifState === 'function' ? rdJson(Android.notifState(), {}) : null;
+  const k = n && (n.kinds || []).find(x => x.id === 'podcast-nieuw');
+  if (!n || (!n.muted && n.allowed !== false && (!k || k.on))) { toast(t('Je krijgt een melding als een podcast die je volgt een nieuwe aflevering heeft')); return; }
+  if (n.muted) { toast(t('Alle meldingen van Tools staan uit (Instellingen → Meldingen); zet ze weer aan om deze melding te krijgen')); return; }
+  toast(t('Meldingen voor nieuwe afleveringen staan uit in Android; zet ze aan om ze te krijgen'));
+  if (n.allowed === false) Android.notifAsk(); else Android.notifOpen('podcast-nieuw');
 }
 /** Kort voor de rij Downloaden en bijwerken. */
 function psBwSamen(inst){
@@ -138,11 +147,13 @@ function pkEigenRender(inst, eigen){
     const nu = rdJson(Android.podState(), {}), alle = nu.speedEigen ? 0 : +nu.speed || 1, sel = $('#pk-snel');
     pkAfVul(sel, PS_SNEL, 'snelheid' in eigen ? +eigen.snelheid : '', pcSpeedTxt, pcSpeedTxt(alle));
     if (!alle) sel.options[0].textContent = t('Zoals bij alle podcasts');
+    sel.dataset.was = sel.value;
     pkAfVul($('#pk-spoel-terug'), PS_SPOEL, 'spoelTerug' in eigen ? +eigen.spoelTerug : '', psSpoelTxt, psSpoelTxt(+inst.spoelTerug || 15));
     pkAfVul($('#pk-spoel-vooruit'), PS_SPOEL, 'spoelVooruit' in eigen ? +eigen.spoelVooruit : '', psSpoelTxt, psSpoelTxt(+inst.spoelVooruit || 30));
     const m = $('#pk-meld');
     m.options[0].textContent = inst.melding ? t('Zoals bij alle podcasts (aan)') : t('Zoals bij alle podcasts (uit)');
     m.value = typeof eigen.melding === 'boolean' ? (eigen.melding ? '1' : '0') : '';
+    m.dataset.was = m.value;
   }
   pkNaRender(inst, eigen);
   const c = pwlCfg(), lv = $('#pk-lijst-volg');
@@ -153,12 +164,15 @@ function pkEigenRender(inst, eigen){
 function pkEigenSave(e){
   if ($('#pk-spelen-k').hidden) return;
   pkNaSave(e);
-  const sn = $('#pk-snel').value, st = $('#pk-spoel-terug').value, sv = $('#pk-spoel-vooruit').value;
+  // Niet zelf veranderd: wat nu bewaard is (de speler kan de eigen snelheid intussen bijgewerkt hebben)
+  const ss = $('#pk-snel'), was = ss.value === ss.dataset.was ? ((pkInst() || {}).per || {})[pkPod.id] || {} : null;
+  const sn = was ? ('snelheid' in was ? String(was.snelheid) : '') : ss.value, st = $('#pk-spoel-terug').value, sv = $('#pk-spoel-vooruit').value;
   if (sn !== '') e.snelheid = +sn;
   if (st !== '') e.spoelTerug = +st;
   if (sv !== '') e.spoelVooruit = +sv;
-  const m = $('#pk-meld').value;
+  const ms = $('#pk-meld'), m = ms.value;
   if (m !== '') e.melding = m === '1';
+  if (m === '1' && ms.dataset.was !== '1') setTimeout(psMeldMag);
 }
 function pkLijstZet(v){
   const id = pkPod && pkPod.id; if (!id) return;
@@ -167,9 +181,9 @@ function pkLijstZet(v){
 }
 
 /* ---------- Na een aflevering: welke aflevering er vanzelf komt (PodcastVolgende) ----------
- * De stap (podNa().na: stop, hierna, podcast, nieuw) blijft zoals hij was; een app die naBinnen kent laat daarbij kiezen
- * welke aflevering van dezelfde podcast, welke andere podcast en welke grenzen. "Hierna, daarna vanzelf verder" bewaart
- * podcast (geen andere podcast) of nieuw (wel). */
+ * Eén keuzelijst. De stap (podNa().na: stop, hierna, podcast, nieuw) blijft zoals hij was; een app die naBinnen kent
+ * heeft er "meteen de nieuwste van een andere podcast" bij (bewaard als nieuw met naBinnen "niet"), een grens voor oude
+ * afleveringen en per podcast een eigen volgorde. */
 const PS_NA_BINNEN = ['nieuwer', 'nieuwste', 'ouder', 'oudste', 'niet'];
 function psNaKan(inst){ return !!inst && 'naBinnen' in inst; }
 function psNaBinnenTxt(b){
@@ -180,97 +194,63 @@ function psNaBinnenTxt(b){
 function psNaOudTxt(d){
   return d === 7 ? t('1 week') : d === 14 ? t('2 weken') : d === 30 ? t('1 maand') : d === 90 ? t('3 maanden') : d === 365 ? t('1 jaar') : t('Geen grens');
 }
-/** Welke andere podcast er komt; 'stop' bij een stap zonder andere podcast. */
-function psNaAndere(na, inst){ return na !== 'nieuw' ? 'stop' : inst.naAndere && inst.naAndere !== 'stop' ? inst.naAndere : 'nieuwste'; }
+/** De keuze in de lijst: de bewaarde stap, of "ander" (nieuw zonder eerst dezelfde podcast). */
+function psNaKeuze(na, inst){ return na === 'nieuw' && psNaKan(inst) && inst.naBinnen === 'niet' ? 'ander' : na || 'podcast'; }
 function psNaOpties(kan){
   const s = $('#ps-na'), sig = kan ? 'nieuw' : 'oud';
   if (s.dataset.sig === sig) return;
   s.dataset.sig = sig;
-  const o = [['stop', t('Stoppen')], ['hierna', t('Verder met Hierna')]].concat(kan ? [['verder', t('Hierna, daarna vanzelf verder')]]
-    : [['podcast', t('Hierna, daarna de volgende van dezelfde podcast')], ['nieuw', t('Hierna, de volgende van de podcast, daarna nieuwe afleveringen')]]);
+  const o = [['stop', t('Stoppen')], ['hierna', t('Verder met Hierna')], ['podcast', t('Hierna, daarna de volgende van dezelfde podcast')],
+    ['nieuw', t('Hierna, de volgende van de podcast, daarna nieuwe afleveringen')]].concat(kan ? [['ander', t('Hierna, daarna meteen de nieuwste van een andere podcast')]] : []);
   s.innerHTML = o.map(([v, x]) => '<option value="' + v + '">' + esc(x) + '</option>').join('');
 }
 function psNaRender(n){
-  const inst = pkInst(), kan = psNaKan(inst), na = (n && n.na) || 'podcast', verder = na === 'podcast' || na === 'nieuw';
+  const inst = pkInst(), kan = psNaKan(inst), k = psNaKeuze((n && n.na) || 'podcast', inst);
   psNaOpties(kan);
-  $('#ps-na').value = kan && verder ? 'verder' : na;
-  $('#ps-na-verder').hidden = !kan || !verder;
-  $('#ps-na-uitleg').textContent = kan ? psNaUitleg(na, inst) : psUitleg(na);
-  if (!kan) return;
-  $('#ps-na-binnen').value = PS_NA_BINNEN.includes(inst.naBinnen) ? inst.naBinnen : 'nieuwer';
-  $('#ps-na-andere').value = psNaAndere(na, inst);
-  psKies($('#ps-na-oud'), +inst.naOudDagen || 0, psNaOudTxt);
-  const b = $('#ps-na-offline'); b.classList.toggle('on', !!inst.naOffline); b.setAttribute('aria-checked', inst.naOffline ? 'true' : 'false');
+  $('#ps-na').value = k;
+  $('#ps-na-verder').hidden = !kan || k === 'stop' || k === 'hierna';
+  $('#ps-na-uitleg').textContent = kan ? psNaUitleg(k, inst) : psUitleg(k);
+  if (kan) psKies($('#ps-na-oud'), +inst.naOudDagen || 0, psNaOudTxt);
 }
-/** De uitleg bij de keuze, in zinnen: wat er na Hierna komt, daarna een andere podcast, en de grenzen. */
-function psNaUitleg(na, inst){
-  if (na === 'stop' || na === 'hierna') return psUitleg(na);
-  const b = PS_NA_BINNEN.includes(inst.naBinnen) ? inst.naBinnen : 'nieuwer', a = psNaAndere(na, inst), z = [];
-  z.push(b === 'nieuwste' ? t('Eerst Hierna; is die leeg, dan de nieuwste aflevering van dezelfde podcast die je nog niet hoorde.')
-    : b === 'ouder' ? t('Eerst Hierna; is die leeg, dan de vorige, oudere aflevering van dezelfde podcast.')
-    : b === 'oudste' ? t('Eerst Hierna; is die leeg, dan de oudste aflevering van dezelfde podcast die je nog niet hoorde.')
-    : b === 'niet' ? t('Eerst Hierna; is die leeg, dan niet verder in dezelfde podcast.')
-    : t('Eerst Hierna; is die leeg, dan de volgende nieuwere aflevering van dezelfde podcast.'));
-  z.push(a === 'stop' ? (b === 'nieuwer' ? t('Zijn er geen nieuwere meer, dan de oudere die je nog niet hoorde; daarna stopt hij.')
-      : b === 'ouder' ? t('Zijn er geen oudere meer, dan de nieuwere; daarna stopt hij.') : t('Is er niets meer, dan stopt hij.'))
-    : a === 'verder' ? t('Daarna wat je half beluisterd hebt van een andere podcast, anders de nieuwste.')
-    : a === 'rij' ? t('Daarna de volgende podcast, in de volgorde waarin je ze volgt.')
-    : a === 'willekeurig' ? t('Daarna een willekeurige nieuwe aflevering van een andere podcast.')
-    : t('Daarna de nieuwste aflevering van een andere podcast die je volgt.'));
+/** De uitleg bij de keuze, met de grens en hoeveel podcasts een eigen volgorde hebben. */
+function psNaUitleg(k, inst){
+  if (k === 'stop' || k === 'hierna') return psUitleg(k);
+  const z = [k === 'ander' ? t('Eerst Hierna; is die leeg, dan meteen de nieuwste aflevering die je nog niet hoorde van een andere podcast die je volgt.') : psUitleg(k)];
   if (+inst.naOudDagen > 0) z.push(t('Nooit vanzelf een aflevering ouder dan {duur}.', { duur: psNaOudTxt(+inst.naOudDagen) }));
-  if (inst.naOffline) z.push(t('Zonder internet alleen wat gedownload is.'));
-  const eigen = Object.values(inst.per || {}).filter(p => p.binnen || p.vanzelf === false).length;
+  const eigen = Object.values(inst.per || {}).filter(p => p.binnen).length;
   if (eigen) z.push(tn(eigen, 'Eén podcast heeft hier een eigen instelling.', '{n} podcasts hebben hier een eigen instelling.'));
   return z.join(' ');
 }
-/** De stap uit de keuzelijst: "vanzelf verder" wordt podcast of nieuw, naar de keuze voor een andere podcast. */
-function psNaStap(){ const v = $('#ps-na').value; return v !== 'verder' ? v : $('#ps-na-andere').value === 'stop' ? 'podcast' : 'nieuw'; }
-function psNaZet(){
-  const inst = pkInst(); if (!psNaKan(inst)) return;
-  const a = $('#ps-na-andere').value, z = { naBinnen: $('#ps-na-binnen').value, naOudDagen: +$('#ps-na-oud').value || 0 };
-  if (a !== 'stop') z.naAndere = a;
-  psEigenZet(z);
-  psSave();
+/** Bewaart wat bij de keuze hoort (naBinnen) en geeft de stap voor podNaSet. */
+function psNaKies(k){
+  const inst = pkInst();
+  if (psNaKan(inst)) { const b = k === 'ander' ? 'niet' : 'nieuwer'; if (inst.naBinnen !== b) psEigenZet({ naBinnen: b }); }
+  return k === 'ander' ? 'nieuw' : k;
 }
-function psNaOffline(){ const inst = pkInst(); if (!psNaKan(inst)) return; psEigenZet({ naOffline: !inst.naOffline }); psSave(); }
+function psNaZet(){ if (!psNaKan(pkInst())) return; psEigenZet({ naOudDagen: +$('#ps-na-oud').value || 0 }); psSave(); }
 /** Kort voor het overzicht. */
 function psNaSamen(na, inst){
-  if (na === 'stop') return t('Stopt na elke aflevering');
-  if (na === 'hierna') return t('Na een aflevering verder met Hierna');
-  if (!psNaKan(inst)) return na === 'nieuw' ? t('Na een aflevering verder met Hierna, dezelfde podcast of iets nieuws') : t('Na een aflevering verder met Hierna of dezelfde podcast');
-  const a = psNaAndere(na, inst), zelf = inst.naBinnen !== 'niet';
-  if (a === 'stop') return zelf ? t('Na een aflevering verder met Hierna of dezelfde podcast') : t('Na een aflevering verder met Hierna');
-  if (!zelf) return t('Na een aflevering verder met Hierna of een andere podcast');
-  return a === 'rij' ? t('Na een aflevering verder met Hierna, dezelfde podcast of de volgende podcast')
-    : a === 'verder' ? t('Na een aflevering verder met Hierna, dezelfde podcast of wat je half beluisterd hebt')
-    : a === 'willekeurig' ? t('Na een aflevering verder met Hierna, dezelfde podcast of iets willekeurigs')
-    : t('Na een aflevering verder met Hierna, dezelfde podcast of iets nieuws');
+  const k = psNaKeuze(na, inst);
+  return k === 'stop' ? t('Stopt na elke aflevering') : k === 'hierna' ? t('Na een aflevering verder met Hierna')
+    : k === 'ander' ? t('Na een aflevering verder met Hierna of een andere podcast')
+    : k === 'nieuw' ? t('Na een aflevering verder met Hierna, dezelfde podcast of iets nieuws')
+    : t('Na een aflevering verder met Hierna of dezelfde podcast');
 }
 
-/* Instellingen van deze podcast: welke aflevering na een aflevering van deze podcast, en of hij vanzelf komt na een andere */
+/* Instellingen van deze podcast: welke aflevering van deze podcast er vanzelf komt */
 function pkNaRender(inst, eigen){
   const kan = psNaKan(inst);
   $('#pk-na-k').hidden = !kan;
   if (!kan) return;
-  const std = PS_NA_BINNEN.includes(inst.naBinnen) ? inst.naBinnen : 'nieuwer', sel = $('#pk-na-binnen');
+  const std = psNaKeuze(psNa().na, inst) === 'ander' ? 'niet' : 'nieuwer', sel = $('#pk-na-binnen');
   sel.innerHTML = '<option value="">' + esc(t('Zoals bij alle podcasts ({wat})', { wat: psNaBinnenTxt(std) })) + '</option>'
     + PS_NA_BINNEN.map(b => '<option value="' + b + '">' + esc(psNaBinnenTxt(b)) + '</option>').join('');
   sel.value = PS_NA_BINNEN.includes(eigen.binnen) ? eigen.binnen : '';
-  const aan = eigen.vanzelf !== false, b = $('#pk-na-vanzelf');
-  b.classList.toggle('on', aan); b.setAttribute('aria-checked', aan ? 'true' : 'false');
-  $('#pk-na-vanzelf-u').textContent = aan ? t('Na een aflevering van een andere podcast kan de speler vanzelf met deze podcast verder.')
-    : t('Deze podcast komt alleen als je hem zelf kiest of in Hierna zet.');
 }
 function pkNaSave(e){
   if ($('#pk-na-k').hidden) return;
   const b = $('#pk-na-binnen').value;
   if (b) e.binnen = b;
-  if ($('#pk-na-vanzelf').getAttribute('aria-checked') !== 'true') e.vanzelf = false;
-}
-function pkNaVanzelf(){
-  const b = $('#pk-na-vanzelf'), aan = b.getAttribute('aria-checked') !== 'true';
-  b.classList.toggle('on', aan); b.setAttribute('aria-checked', aan ? 'true' : 'false');
-  pkSave();
 }
 
 /* ---------- Avond en slapen: de slaaptimer ---------- */

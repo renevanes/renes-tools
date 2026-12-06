@@ -1332,15 +1332,18 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   (`bijwerkenUur` in `podcast_dl`); bijwerken bij openen, de volgorde van de lijst (ook per podcast) en de standaardtijd
   van de slaaptimer alleen in de interface (store `podBijwerken`, `podLijst`, `sleepStd`). Een oudere app laat de velden
   weg (`schoon`), dan blijven de kaarten weg (`psEigenKan`: `'spoelTerug' in pkInst()`).
-- **Na een aflevering: welke komt er vanzelf** (wens van Rene, 06-12-2026; `PodcastVolgende` zuiver, `PodcastVolgendeTest`,
-  `Podcasts.nextFor`, `tests/ui/podcast-volgende.test.js`): `na` in de prefs van Podcasts houdt zijn oude betekenis
-  (stop/hierna/podcast/nieuw, zodat een oudere app blijft werken); de interface toont Stoppen, Hierna en vanzelf verder
-  (= `podcast` als er geen andere podcast komt, anders `nieuw`). In `podcasts/overslaan.json`: `naBinnen` (in dezelfde
-  podcast: nieuwer/nieuwste/ouder/oudste/niet; terugvallen in de andere richting alleen zonder andere podcast), `naAndere`
-  (nieuwste/verder/rij/willekeurig; geen andere podcast = `na` podcast, de keuze blijft bewaard), `naOudDagen`, `naOffline`
-  en per podcast `binnen` en `vanzelf: false` (komt niet na een andere podcast). Hierna gaat altijd voor en wordt nooit
-  gefilterd; willekeurig hangt af van de afgelopen aflevering, zodat `podNa` (Daarna vanzelf) klopt. Nieuwe keuze =
-  `PodcastVolgende`, `schoon`, `psNaRender`/`psNaUitleg`, de testbrug (`_pcVolgende`), het register (`podcast.na…`) en beide tests.
+- **Na een aflevering: welke komt er vanzelf** (wens van Rene, 06-12-2026: één keuzelijst; `PodcastVolgende` zuiver,
+  `PodcastVolgendeTest`, `Podcasts.nextFor`, `tests/ui/podcast-volgende.test.js`): `na` in de prefs van Podcasts houdt zijn
+  oude betekenis (stop/hierna/podcast/nieuw, zodat een oudere app blijft werken). Een app die `naBinnen` kent toont er
+  "Hierna, daarna meteen de nieuwste van een andere podcast" bij (`psNaKeuze`: bewaard als `nieuw` met `naBinnen: "niet"`;
+  de andere keuzes zetten `nieuwer`, `psNaKies`). In `podcasts/overslaan.json`: `naBinnen` (voor alle podcasts alleen
+  nieuwer of niet, `binnenAlle`), `naOudDagen` (niet vanzelf als hij ouder is, 1 week tot 1 jaar) en per podcast `binnen`
+  (een eigen volgorde in die podcast: nieuwer/nieuwste/ouder/oudste/niet; geldt bij `podcast` en `nieuw`). Daarna bij
+  `nieuw` de nieuwste die je nog niet hoorde van alle podcasts die je volgt (`Podcasts.nieuwste`, uit `latest(100)`), bij
+  "niet" nooit uit de podcast die net speelde. Terugvallen in de andere richting alleen bij `podcast` (bij `nieuw` geeft
+  "nieuwste" dan alleen een nieuwere: anders komt de hele achterstand eerst). Hierna gaat altijd voor en wordt nooit
+  gefilterd. ⏭ en de slaaptimer (`zelf`) maken van "niet" de volgende nieuwere. Nieuwe keuze = `PodcastVolgende`, `schoon`, `psNaRender`/`psNaUitleg`, de testbrug
+  (`_pcVolgende`), het register (`podcast.na`, `podcast.naoud`) en beide tests.
 - **Als beluisterd markeren** (wens van Rene, 03-12-2026: 20 seconden reclame aan het eind luistert hij nooit meer;
   `PodcastAf`, zuiver deel in `PodcastAfTest`): pauzeert of stopt Rene zelf, of kiest hij iets anders (ook de radio),
   terwijl er nog minder dan `afSec` seconden over is (standaard 60) of nadat hij `afPct` procent hoorde (standaard 98;

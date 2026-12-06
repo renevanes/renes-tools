@@ -238,6 +238,6 @@ function psNextTxt(n){
   if (e) return t('Na deze aflevering: {titel}', { titel: e.title + (p && p.title ? ' · ' + p.title : '') });
   return n.nu === 'stop' ? t('Na deze aflevering stopt de speler.') : '';
 }
-function psSave(){ const n = psNa(); Android.podNaSet(psNaStap(), n.naSlaap !== false); psRender(); if (typeof plQueueSig !== 'undefined') { plQueueSig = ''; if (typeof plRender === 'function') plRender(); } }
+function psSave(){ const n = psNa(); Android.podNaSet(psNaKies($('#ps-na').value), n.naSlaap !== false); psRender(); if (typeof plQueueSig !== 'undefined') { plQueueSig = ''; if (typeof plRender === 'function') plRender(); } }
 function psSlaap(){ const n = psNa(); Android.podNaSet(n.na || 'podcast', n.naSlaap === false); psRender(); }
 function psDl(k){ const pr = rdJson(Android.podDlPrefs(), {}); Android.podDlPref(k, !pr[k]); psRender(); }

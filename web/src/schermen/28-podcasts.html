@@ -249,22 +249,6 @@
         <option value="nieuw">Hierna, de volgende van de podcast, daarna nieuwe afleveringen</option>
       </select>
       <div id="ps-na-verder" hidden>
-        <label class="f" for="ps-na-binnen">Is Hierna leeg, dan in dezelfde podcast</label>
-        <select class="sel" id="ps-na-binnen" onchange="psNaZet()">
-          <option value="nieuwer">De volgende nieuwere, in volgorde van verschijnen</option>
-          <option value="nieuwste">Meteen de nieuwste die je nog niet hoorde</option>
-          <option value="ouder">De vorige, oudere aflevering</option>
-          <option value="oudste">Vanaf de oudste die je nog niet hoorde (voor series)</option>
-          <option value="niet">Niet verder in dezelfde podcast</option>
-        </select>
-        <label class="f" for="ps-na-andere">Is daar niets meer, dan een andere podcast</label>
-        <select class="sel" id="ps-na-andere" onchange="psNaZet()">
-          <option value="stop">Nee, dan stoppen</option>
-          <option value="nieuwste">De nieuwste aflevering van wat je volgt</option>
-          <option value="verder">Eerst wat je half beluisterd hebt, dan de nieuwste</option>
-          <option value="rij">De volgende podcast, in de volgorde waarin je ze volgt</option>
-          <option value="willekeurig">Willekeurig uit je nieuwe afleveringen</option>
-        </select>
         <label class="f" for="ps-na-oud">Niet vanzelf kiezen als hij ouder is dan</label>
         <select class="sel" id="ps-na-oud" onchange="psNaZet()">
           <option value="0">Geen grens</option>
@@ -274,7 +258,6 @@
           <option value="90">3 maanden</option>
           <option value="365">1 jaar</option>
         </select>
-        <div class="sw"><span>Zonder internet alleen wat gedownload is<small>Zonder internet kiest de speler dan geen aflevering die hij niet kan afspelen.</small></span><button class="tg" id="ps-na-offline" role="switch" aria-checked="false" onclick="psNaOffline()" aria-label="Zonder internet alleen wat gedownload is"></button></div>
       </div>
       <p class="hint" id="ps-na-uitleg" role="status"></p>
       <div class="sw"><span>Doorgaan zolang de slaaptimer loopt<small>Met een slaaptimer op tijd gaat hij in elk geval door met de volgende van dezelfde podcast, ook als Hierna leeg is of je hierboven Stoppen koos. "Stoppen na deze aflevering" stopt altijd.</small></span><button class="tg" id="ps-naslaap" role="switch" aria-checked="true" onclick="psSlaap()" aria-label="Doorgaan zolang de slaaptimer loopt"></button></div>
@@ -320,7 +303,7 @@
     </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Hierna is je wachtrij: zet afleveringen erin via ⋯ bij een aflevering (Als volgende afspelen of Toevoegen aan Hierna). Na een aflevering speelt de speler de bovenste uit Hierna en haalt hem eruit.</p>
-      <p>Is Hierna leeg, dan kiest hij volgens de instelling de volgende van dezelfde podcast: eerst de nieuwere afleveringen in de volgorde waarin ze verschenen, dan de oudere; wat je al beluisterde slaat hij over. Bij "nieuwe afleveringen" kiest hij daarna de nieuwste die je nog niet hoorde van alles wat je volgt.</p>
+      <p>Is Hierna leeg, dan kiest hij volgens de instelling de volgende van dezelfde podcast: eerst de nieuwere afleveringen in de volgorde waarin ze verschenen, dan de oudere; wat je al beluisterde slaat hij over. Bij "nieuwe afleveringen" kiest hij na de nieuwere de nieuwste die je nog niet hoorde van alles wat je volgt; bij "meteen de nieuwste van een andere podcast" slaat hij dezelfde podcast over. Per podcast kies je een eigen volgorde (bijvoorbeeld vanaf de oudste, voor een serie) bij Instellingen van deze podcast.</p>
       <p>Hapert de verbinding (de speler staat 15 seconden stil, of een sprong blijft hangen), dan verbindt hij vanzelf opnieuw op dezelfde plek.</p>
     </div></details>
   </main>
@@ -686,7 +669,7 @@
       <div id="pk-na-k" hidden>
         <label class="f" for="pk-na-binnen">Na een aflevering van deze podcast</label>
         <select class="sel" id="pk-na-binnen" onchange="pkSave()"></select>
-        <div class="sw"><span>Vanzelf kiezen na een andere podcast<small id="pk-na-vanzelf-u"></small></span><button class="tg" id="pk-na-vanzelf" role="switch" aria-checked="true" aria-describedby="pk-na-vanzelf-u" onclick="pkNaVanzelf()" aria-label="Vanzelf kiezen na een andere podcast"></button></div>
+        <p class="hint">Welke aflevering van deze podcast er vanzelf komt als Hierna leeg is.</p>
       </div>
     </div>
     <div class="card" id="pk-lijst-k">

@@ -254,8 +254,8 @@ function plRender(){
   const back = $('#pl-back'), fwd = $('#pl-fwd');
   if (m.src === 'podcast') {
     const sp = pcSpoel();
-    plSetHtml(back, PL_IC.back(sp.terug)); back.setAttribute('aria-label', t('{n} seconden terug', { n: sp.terug }));
-    plSetHtml(fwd, PL_IC.fwd(sp.vooruit)); fwd.setAttribute('aria-label', t('{n} seconden vooruit', { n: sp.vooruit }));
+    plSetHtml(back, PL_IC.back(sp.terug)); back.setAttribute('aria-label', tn(sp.terug, '{n} seconde terug', '{n} seconden terug'));
+    plSetHtml(fwd, PL_IC.fwd(sp.vooruit)); fwd.setAttribute('aria-label', tn(sp.vooruit, '{n} seconde vooruit', '{n} seconden vooruit'));
     back.style.visibility = fwd.style.visibility = m.voorbeeld ? 'hidden' : 'visible'; back.disabled = fwd.disabled = !!m.voorbeeld;
   } else {
     plSetHtml(back, PL_IC.back(30)); back.setAttribute('aria-label', '30 seconden terug');

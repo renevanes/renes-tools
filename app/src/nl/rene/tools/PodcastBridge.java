@@ -78,7 +78,8 @@ public class PodcastBridge extends AiBridge {
             return new JSONObject().put("wifiOnly", PodcastDownloads.wifiOnly(ctx)).put("autoDelete", PodcastDownloads.autoDelete(ctx))
                     .put("periode", PodcastDownloads.periode(ctx)).put("periodeWelke", PodcastDownloads.periodeAlle(ctx) ? "alle" : "gekozen")
                     .put("periodeDagen", PodcastDownloads.periodeDagen(ctx)).put("bewaarDagen", PodcastDownloads.bewaarDagen(ctx))
-                    .put("maxMb", PodcastDownloads.maxMb(ctx)).put("bijwerkenUur", PodcastDownloads.bijwerkenUur(ctx)).toString();
+                    .put("maxMb", PodcastDownloads.maxMb(ctx)).put("bijwerkenUur", PodcastDownloads.bijwerkenUur(ctx))
+                    .put("auto", PodcastDownloads.anyAuto(ctx)).toString();
         }
         catch (Exception e) { return "{}"; }
     }
@@ -90,15 +91,17 @@ public class PodcastBridge extends AiBridge {
     }
     /** Vanzelf downloaden over een periode: {periode, periodeWelke, periodeDagen, bewaarDagen, maxMb, bijwerkenUur}; daarna meteen bijwerken. */
     @JavascriptInterface public String podDlPeriode(String json) {
-        final boolean aan;
+        final boolean aan, alleenUur;
         try {
             JSONObject o = new JSONObject(json);
             aan = o.optBoolean("periode") && !PodcastDownloads.periode(ctx);
+            alleenUur = o.length() == 1 && o.has("bijwerkenUur");
             android.content.SharedPreferences.Editor e = PodcastDownloads.prefs(ctx).edit();
             PodcastDownloads.zetPeriode(e, o);
             e.commit(); // meteen: de draad hieronder leest het
         } catch (Exception x) { return "Bewaren lukt niet"; }
         PodcastDownloadJob.schedule(ctx);
+        if (alleenUur) return "";
         // Net aangezet: eerst de feeds bijwerken (dat downloadt daarna vanzelf); anders alleen opnieuw kiezen en opruimen
         new Thread(App.veilig(() -> { if (!aan || Podcasts.refreshAll(ctx) < 0) PodcastDownloads.autoQueue(ctx); a.js("onPodDl", ""); }), "podcast-periode").start();
         return "";
@@ -206,12 +209,17 @@ public class PodcastBridge extends AiBridge {
         PodcastService.send(ctx, PodcastService.SKIP, String.valueOf(Math.max(-600, Math.min(600, sec))));
     }
     @JavascriptInterface public void podSpeed(String v) {
-        Cast.Session cs = Cast.active() ? Cast.session() : null;
-        JSONObject castPod = cs == null || cs.item == null || cs.item.live ? null : cs.item.pod;
+        boolean cast = Cast.active();
+        Cast.Session cs = cast ? Cast.session() : null;
+        // Op de Chromecast, of niets geladen (de laatste aflevering staat klaar): de eigen snelheid van die podcast bijwerken
+        JSONObject eigenPod = cs != null && cs.item != null && !cs.item.live ? cs.item.pod : !cast && PodcastService.ep == null ? laatstePod() : null;
         boolean eigen = false;
-        try { eigen = castPod != null && PodcastEigen.zetSnelheid(ctx, castPod, PodcastService.clampSpeed(Float.parseFloat(v))); } catch (Exception ignored) { }
+        try { eigen = eigenPod != null && PodcastEigen.zetSnelheid(ctx, eigenPod, PodcastService.clampSpeed(Float.parseFloat(v))); } catch (Exception ignored) { }
         if (!eigen) PodcastService.send(ctx, PodcastService.SPEED, v);
         if (Cast.active()) try { final double r = PodcastService.clampSpeed(Float.parseFloat(v)); castBg(() -> Cast.setRate(r)); } catch (Exception ignored) { }
+    }
+    private JSONObject laatstePod() {
+        try { String l = Podcasts.prefs(ctx).getString("last", null); return l == null ? null : new JSONObject(l).optJSONObject("pod"); } catch (Exception e) { return null; }
     }
     /** minuten > 0, -1 = einde van de aflevering, 0 = uit. */
     /** Geeft "" of een melding (de slaaptimer hoort bij wat er nu speelt). */
@@ -267,11 +275,14 @@ public class PodcastBridge extends AiBridge {
                 JSONObject o = new JSONObject(last), e = o.getJSONObject("ep");
                 JSONObject p = Podcasts.progressOf(ctx, e.optString("key"));
                 if (p != null && p.optBoolean("done")) return s;
-                JSONObject pod = o.optJSONObject("pod");
-                int[] sp = PodcastEigen.spoel(ctx, pod);
+                JSONObject pod = o.optJSONObject("pod"), inst = PodcastOverslaan.lees(ctx);
+                String id = PodcastOverslaan.podId(pod);
+                float eigen = PodcastEigen.snelheid(inst, id);
+                int[] sp = PodcastEigen.spoel(inst, id);
                 return new JSONObject().put("status", "idle").put("ep", e).put("pod", pod)
                         .put("pos", p == null ? 0 : p.optLong("p")).put("dur", p == null ? e.optLong("dur") * 1000 : p.optLong("d"))
-                        .put("speed", PodcastEigen.snelheidVoor(ctx, pod)).put("spoelTerug", sp[0]).put("spoelVooruit", sp[1]).toString();
+                        .put("speed", Float.isNaN(eigen) ? PodcastService.clampSpeed(Podcasts.prefs(ctx).getFloat("speed", 1f)) : eigen)
+                        .put("speedEigen", !Float.isNaN(eigen)).put("spoelTerug", sp[0]).put("spoelVooruit", sp[1]).toString();
             } catch (Exception ignored) { }
         }
         return s;

@@ -5,5 +5,5 @@ Podcasts: na een pauze kan de speler een paar seconden eerder beginnen, zodat je
 Podcasts: per podcast een eigen afspeelsnelheid.
 Podcasts: kies wanneer de lijst bijwerkt (bij openen en op de achtergrond) en zet een melding aan bij een nieuwe aflevering, voor alle podcasts of per podcast.
 Podcasts: de volgorde van de afleveringen van een podcast (nieuwste of oudste eerst) is in te stellen, ook per podcast; de slaaptimer heeft een eigen standaardtijd.
-Podcasts: kies welke aflevering er vanzelf komt als een aflevering afgelopen is: in dezelfde podcast de volgende nieuwere, de nieuwste, de vorige of vanaf de oudste, en daarna een andere podcast (de nieuwste, wat je half beluisterd hebt, de volgende in de rij of een willekeurige).
-Podcasts: bij vanzelf verder kun je oude afleveringen overslaan en zonder internet alleen gedownloade laten spelen; per podcast een eigen keuze, of dat hij niet vanzelf na een andere podcast komt.
+Podcasts: na een aflevering kan de speler ook meteen verder met de nieuwste aflevering van een andere podcast; je kiest het in dezelfde keuzelijst als voorheen.
+Podcasts: oude afleveringen (ouder dan een periode die je kiest) komen niet meer vanzelf, en per podcast kies je een eigen volgorde, bijvoorbeeld vanaf de oudste voor een serie.
