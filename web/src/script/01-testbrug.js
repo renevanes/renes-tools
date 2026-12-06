@@ -1418,7 +1418,9 @@ if (!window.Android) window.Android = (function(){
     /* Overslaan (PodcastOverslaan): instellingen, en Terug na een overgeslagen stuk */
     _ov: { reclame: true, woorden: '', per: {} },
     podOverslaan(){ return JSON.stringify({ versie: 1, reclame: this._ov.reclame !== false, woorden: this._ov.woorden || '', afSec: this._ov.afSec ?? 60, afPct: this._ov.afPct ?? 98, gelijk: this._ov.gelijk || this._gelijkSchoon(null),
-      spoelTerug: this._ov.spoelTerug || 15, spoelVooruit: this._ov.spoelVooruit || 30, pauzeTerug: this._ov.pauzeTerug || 0, pauzeNa: this._ov.pauzeNa ?? 300, melding: !!this._ov.melding, per: this._ov.per || {} }); },
+      spoelTerug: this._ov.spoelTerug || 15, spoelVooruit: this._ov.spoelVooruit || 30, pauzeTerug: this._ov.pauzeTerug || 0, pauzeNa: this._ov.pauzeNa ?? 300, melding: !!this._ov.melding,
+      naBinnen: this._ov.naBinnen || 'nieuwer', naAndere: this._ov.naAndere || 'nieuwste', naOudDagen: this._ov.naOudDagen || 0, naOffline: !!this._ov.naOffline, per: this._ov.per || {} }); },
+    _NA_BINNEN: ['nieuwer', 'nieuwste', 'ouder', 'oudste', 'niet'], _NA_ANDERE: ['stop', 'nieuwste', 'verder', 'rij', 'willekeurig'], _NA_OUD: [0, 7, 14, 30, 90, 365],
     _spoel(v, std){ v = Math.round(+v); return v >= 1 && v <= 300 ? v : std; },
     podOverslaanZet(j){ const o = JSON.parse(j), per = {};
       Object.entries(o.per || {}).forEach(([id, p]) => { if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !p) return; const q = {};
@@ -1427,10 +1429,13 @@ if (!window.Android) window.Android = (function(){
         if (this._GL_ST.includes(p.gelijk)) q.gelijk = p.gelijk;
         if ('spoelTerug' in p) q.spoelTerug = this._spoel(p.spoelTerug, 15); if ('spoelVooruit' in p) q.spoelVooruit = this._spoel(p.spoelVooruit, 30);
         if (+p.snelheid >= 0.5 && +p.snelheid <= 3) q.snelheid = Math.round(+p.snelheid * 100) / 100; if (typeof p.melding === 'boolean') q.melding = p.melding;
+        if (this._NA_BINNEN.includes(p.binnen)) q.binnen = p.binnen; if (p.vanzelf === false) q.vanzelf = false;
         if (Object.keys(q).length) per[id] = q; });
       this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), afSec: this._afSec(o.afSec ?? 60), afPct: this._afPct(o.afPct ?? 98), gelijk: this._gelijkSchoon(o.gelijk),
         spoelTerug: this._spoel(o.spoelTerug, 15), spoelVooruit: this._spoel(o.spoelVooruit, 30), pauzeTerug: Math.max(0, Math.min(60, Math.round(+o.pauzeTerug || 0))),
-        pauzeNa: Math.max(0, Math.min(86400, Math.round(o.pauzeNa == null ? 300 : +o.pauzeNa || 0))), melding: o.melding === true, per }; this._ovZet = (this._ovZet || 0) + 1; return ''; },
+        pauzeNa: Math.max(0, Math.min(86400, Math.round(o.pauzeNa == null ? 300 : +o.pauzeNa || 0))), melding: o.melding === true,
+        naBinnen: this._NA_BINNEN.includes(o.naBinnen) ? o.naBinnen : 'nieuwer', naAndere: this._NA_ANDERE.includes(o.naAndere) ? o.naAndere : 'nieuwste',
+        naOudDagen: this._NA_OUD.includes(+o.naOudDagen) ? +o.naOudDagen : 0, naOffline: o.naOffline === true, per }; this._ovZet = (this._ovZet || 0) + 1; return ''; },
     /* Volume gelijk houden: zoals PodcastGelijk (voorinstellingen, grenzen, schoon) */
     _GL_ST: ['uit', 'licht', 'gemiddeld', 'sterk', 'eigen'],
     _GL_VOOR: { licht: { drempel: -24, verhouding: 2, knie: 6, aanslag: 20, loslaten: 1500, versterking: 4, stilte: -55, piek: -3 },
@@ -1496,17 +1501,39 @@ if (!window.Android) window.Android = (function(){
     podZachtZet(j){ const o = JSON.parse(j), z = JSON.parse(this.podZacht()), ok = (v, std, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : std;
       this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker }; },
     podQueue(){ return JSON.stringify(this._pc.q || []); },
-    // Na een aflevering (zoals PodcastNa en Podcasts.nextFor met take = false)
+    // Na een aflevering (zoals PodcastNa, PodcastVolgende en Podcasts.nextFor met take = false)
     podNa(){ const P = this._pc, st = P.st, na = ['stop', 'hierna', 'podcast', 'nieuw'].includes(P.na) ? P.na : 'podcast', slaap = P.naSlaap !== false;
       const rank = m => ['stop', 'hierna', 'podcast', 'nieuw'].indexOf(m);
       const nu = st.sleepEnd ? 'stop' : st.sleepAt > 0 && slaap && rank(na) < 2 ? 'podcast' : na, o = { na, naSlaap: slaap, nu };
       if (st.ep && nu !== 'stop') {
         const q = (P.q || []).find(r => r.ep.key !== st.ep.key);
         if (q) o.next = Object.assign({ via: 'hierna' }, q);
-        else if (nu !== 'hierna' && st.pod && st.pod.feed) { const f = this._pcFeed(st.pod.feed), it = f.items, at = it.findIndex(e => e.key === st.ep.key);
-          if (at >= 0) for (const dir of [-1, 1]) { let hit = null; for (let i = at + dir; i >= 0 && i < it.length; i += dir) if (!it[i].done) { hit = it[i]; break; } if (hit) { o.next = { ep: hit, pod: f.pod, via: 'podcast' }; break; } } }
+        else if (nu !== 'hierna') { const r = this._pcVolgende(st, nu, rank(na) < 2); if (r) o.next = r; }
       }
       return JSON.stringify(o); },
+    _pcVolgende(st, nu, doorTimer){ const ov = JSON.parse(this.podOverslaan()), per = ov.per || {}, cur = st.ep.key, podId = (st.pod && st.pod.id) || '';
+      const andere = nu !== 'nieuw' ? 'stop' : ov.naAndere === 'stop' ? 'nieuwste' : ov.naAndere;
+      let binnen = (per[podId] && per[podId].binnen) || ov.naBinnen; if (doorTimer && binnen === 'niet') binnen = 'nieuwer';
+      const nuMs = Date.now(), alleenGedl = ov.naOffline && this._pcOffline, gedl = k => (this._dl.list || []).some(d => d.ep && d.ep.key === k && d.state === 'done');
+      const mag = e => e && e.key !== cur && !e.done && !(ov.naOudDagen > 0 && e.date > 0 && nuMs - e.date > ov.naOudDagen * 864e5) && !(alleenGedl && !gedl(e.key));
+      if (st.pod && st.pod.feed && binnen !== 'niet') { const f = this._pcFeed(st.pod.feed), it = f.items, at = it.findIndex(e => e.key === cur), n = it.length;
+        const zoek = (van, d) => { for (let i = van; i >= 0 && i < n; i += d) if (i !== at && mag(it[i])) return it[i]; return null; };
+        let hit = null;
+        if (binnen === 'nieuwste') hit = zoek(0, 1); else if (binnen === 'oudste') hit = zoek(n - 1, -1);
+        else if (at >= 0) { const d = binnen === 'ouder' ? 1 : -1; hit = zoek(at + d, d) || (andere === 'stop' ? zoek(at - d, -d) : null); }
+        if (hit) return { ep: hit, pod: f.pod, via: 'podcast' }; }
+      if (andere === 'stop') return null;
+      const magPod = id => id && id !== podId && !(per[id] && per[id].vanzelf === false);
+      if (andere === 'rij') { const subs = this._pc.subs, at = subs.findIndex(s => s.id === podId);
+        for (let j = 1; j <= subs.length; j++) { const s = subs[((at < 0 ? -1 : at) + j) % subs.length]; if (!magPod(s.id)) continue;
+          const f = this._pcFeed(s.feed), b = (per[s.id] && per[s.id].binnen) || ov.naBinnen, l = f.items.map((e, i) => i).filter(i => mag(f.items[i]));
+          if (l.length) return { ep: f.items[b === 'oudste' ? l[l.length - 1] : l[0]], pod: Object.assign({}, f.pod, { feed: s.feed }), via: 'nieuw' }; }
+        return null; }
+      if (andere === 'verder') { const c = JSON.parse(this.podContinue ? this.podContinue() : '[]').find(r => magPod(r.pod && r.pod.id) && mag(r.ep)); if (c) return Object.assign({}, c, { via: 'nieuw' }); }
+      const l = JSON.parse(this.podLatest(31)).filter(r => magPod(r.pod.id) && mag(r.ep));
+      if (!l.length) return null;
+      const r = andere === 'willekeurig' ? l[Math.abs([...cur].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0)) % Math.min(30, l.length)] : l[0];
+      return Object.assign({}, r, { via: 'nieuw' }); },
     podNaSet(na, slaap){ this._pc.na = ['stop', 'hierna', 'podcast', 'nieuw'].includes(na) ? na : 'podcast'; this._pc.naSlaap = !!slaap; },
     podQueueAdd(j, next){ const o = JSON.parse(j); if (this._pc.st.ep && this._pc.st.ep.key === o.ep.key && this._pc.st.status !== 'ended') return 'Deze aflevering speelt al';
       const q = (this._pc.q || []).filter(r => r.ep.key !== o.ep.key); if (next) q.unshift(o); else q.push(o); this._pc.q = q; return ''; },

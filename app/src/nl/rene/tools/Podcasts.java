@@ -707,8 +707,8 @@ final class Podcasts {
     static JSONObject next(Context c, JSONObject ep, JSONObject pod) { return nextFor(c, PodcastNa.PODCAST, ep, pod, true); }
 
     /**
-     * Wat er na deze aflevering komt, volgens de instelling (PodcastNa): Hierna, dan (bij "podcast") de volgende van
-     * dezelfde podcast, of (bij "nieuw") de nieuwste aflevering die je nog niet beluisterde van wat je volgt.
+     * Wat er na deze aflevering komt, volgens de instelling (PodcastNa): Hierna, dan (bij "podcast" en "nieuw") een
+     * aflevering van dezelfde podcast en (bij "nieuw") daarna een van een andere podcast; welke staat in PodcastVolgende.
      * take = uit Hierna halen (afspelen); anders alleen kijken (voor "Daarna" in de speler). {ep, pod, via} of null.
      */
     static JSONObject nextFor(Context c, String mode, JSONObject ep, JSONObject pod, boolean take) {
@@ -719,22 +719,95 @@ final class Podcasts {
             JSONObject q = take ? queuePopExcept(c, cur) : queuePeekExcept(c, cur);
             if (q != null) return q.put("via", PodcastNa.HIERNA);
             if (PodcastNa.HIERNA.equals(mode)) return null;
-            if (PodcastNa.PODCAST.equals(mode) || PodcastNa.NIEUW.equals(mode)) {
-                // Bij "nieuw" alleen de nieuwere van deze podcast; anders komen je nieuwe afleveringen pas na de hele achterstand
-                JSONObject r = inPodcast(c, ep, pod, PodcastNa.PODCAST.equals(mode));
-                if (r != null) return r.put("via", PodcastNa.PODCAST);
-            }
-            if (PodcastNa.NIEUW.equals(mode)) {
-                JSONArray a = latest(c, 10);
-                for (int i = 0; i < a.length(); i++) {
-                    JSONObject r = a.optJSONObject(i), e = r == null ? null : r.optJSONObject("ep");
-                    if (e == null || cur.equals(e.optString("key")) || !httpUrl(e.optString("url"))) continue;
-                    JSONObject p = progressOf(c, e.optString("key"));
-                    if (p != null && p.optBoolean("done")) continue;
-                    return r.put("via", PodcastNa.NIEUW);
-                }
-            }
+            JSONObject inst = PodcastOverslaan.lees(c);
+            String ingesteld = PodcastNa.norm(prefs(c).getString("na", PodcastNa.STANDAARD));
+            boolean doorTimer = !PodcastNa.PODCAST.equals(ingesteld) && !PodcastNa.NIEUW.equals(ingesteld);
+            String andere = PodcastVolgende.andereVoor(mode, inst), podId = podIdVan(pod);
+            Grens g = new Grens(c, inst, cur);
+            JSONObject r = inPodcast(c, ep, pod, PodcastVolgende.binnenVoor(inst, podId, doorTimer), PodcastVolgende.STOP.equals(andere), g);
+            if (r != null) return r.put("via", PodcastNa.PODCAST);
+            if (PodcastVolgende.STOP.equals(andere)) return null;
+            r = andere(c, andere, inst, podId, cur, g);
+            if (r != null) return r.put("via", PodcastNa.NIEUW);
         } catch (Exception ignored) { }
+        return null;
+    }
+
+    private static String podIdVan(JSONObject pod) { return pod == null ? "" : pod.optString("id", podId(pod.optString("feed"))); }
+
+    /** Wat de speler nooit vanzelf kiest: beluisterd, zonder bruikbaar adres, de huidige, te oud, of zonder internet niet gedownload. */
+    static final class Grens {
+        private final Context c;
+        private final String cur;
+        private final int oudDagen;
+        private final boolean alleenGedownload;
+        private final long nu = System.currentTimeMillis();
+
+        Grens(Context c, JSONObject inst, String cur) {
+            this.c = c; this.cur = cur == null ? "" : cur;
+            oudDagen = PodcastVolgende.oudDagen(inst == null ? 0 : inst.optInt("naOudDagen", 0));
+            alleenGedownload = inst != null && inst.optBoolean("naOffline", false) && !ModelDownloadService.online(c);
+        }
+
+        boolean mag(JSONObject e) {
+            if (e == null || cur.equals(e.optString("key")) || !httpUrl(e.optString("url"))) return false;
+            if (PodcastVolgende.teOud(e.optLong("date"), nu, oudDagen)) return false;
+            JSONObject p = progressOf(c, e.optString("key"));
+            if (p != null && p.optBoolean("done")) return false;
+            return !alleenGedownload || PodcastDownloads.localPath(c, e.optString("key")) != null;
+        }
+    }
+
+    /** Een aflevering van een andere podcast (niet de huidige, en niet een die je per podcast uitzette). */
+    private static JSONObject andere(Context c, String andere, JSONObject inst, String podId, String cur, Grens g) throws Exception {
+        if (PodcastVolgende.RIJ.equals(andere)) return volgendeInRij(c, inst, podId, g);
+        if (PodcastVolgende.VERDER.equals(andere)) {
+            JSONArray a = continueList(c);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject r = a.optJSONObject(i);
+                if (r != null && magVanAndere(inst, r.optJSONObject("pod"), podId) && g.mag(r.optJSONObject("ep"))) return r;
+            }
+        }
+        boolean los = PodcastVolgende.WILLEKEURIG.equals(andere);
+        JSONArray a = latest(c, los ? PodcastVolgende.WILLEKEURIG_UIT + 1 : 30);
+        List<JSONObject> kan = new ArrayList<>();
+        for (int i = 0; i < a.length() && kan.size() < PodcastVolgende.WILLEKEURIG_UIT; i++) {
+            JSONObject r = a.optJSONObject(i);
+            if (r == null || !magVanAndere(inst, r.optJSONObject("pod"), podId) || !g.mag(r.optJSONObject("ep"))) continue;
+            if (!los) return r;
+            kan.add(r);
+        }
+        int i = PodcastVolgende.willekeurig(kan.size(), cur);
+        return i < 0 ? null : kan.get(i);
+    }
+
+    private static boolean magVanAndere(JSONObject inst, JSONObject pod, String podId) {
+        String id = podIdVan(pod);
+        return !id.isEmpty() && !id.equals(podId) && PodcastVolgende.vanzelf(inst, id);
+    }
+
+    /** De volgende podcast in de volgorde waarin je ze volgt: daar de nieuwste die je nog niet hoorde (bij "vanaf de oudste" de oudste). */
+    private static JSONObject volgendeInRij(Context c, JSONObject inst, String podId, Grens g) throws Exception {
+        JSONArray subs = subs(c);
+        int at = -1;
+        for (int i = 0; i < subs.length(); i++) if (podId.equals(subs.optJSONObject(i).optString("id"))) { at = i; break; }
+        for (int i : PodcastVolgende.rij(subs.length(), at)) {
+            JSONObject s = subs.optJSONObject(i);
+            String id = s == null ? "" : s.optString("id");
+            if (id.isEmpty() || !PodcastVolgende.vanzelf(inst, id)) continue;
+            JSONObject feed = readJson(cacheFile(c, id));
+            final JSONArray items = feed == null ? null : feed.optJSONArray("items");
+            if (items == null) continue;
+            int k = PodcastVolgende.beginIndex(items.length(), PodcastVolgende.binnenVoor(inst, id, false), n -> g.mag(items.optJSONObject(n)));
+            if (k < 0) continue;
+            JSONObject fp = feed.optJSONObject("pod"), pod = new JSONObject();
+            for (String x : new String[]{"id", "feed", "title", "author", "image", "link"}) {
+                String v = s.optString(x, "");
+                if (v.isEmpty() && fp != null) v = fp.optString(x, "");
+                if (!v.isEmpty()) pod.put(x, v);
+            }
+            return new JSONObject().put("ep", items.getJSONObject(k)).put("pod", pod);
+        }
         return null;
     }
 
@@ -760,22 +833,18 @@ final class Podcasts {
     }
 
     /**
-     * De volgende van dezelfde podcast: eerst de nieuwere afleveringen (in de volgorde waarin ze verschenen), dan de
-     * oudere; beluisterde slaat hij over. Uit de bewaarde lijst (geen netwerk).
+     * Een aflevering van dezelfde podcast, zoals binnen zegt (PodcastVolgende); terugval = ook de andere kant op.
+     * Uit de bewaarde lijst (geen netwerk).
      */
-    private static JSONObject inPodcast(Context c, JSONObject ep, JSONObject pod, boolean olderToo) throws Exception {
-        if (ep == null || pod == null) return null;
-        JSONObject feed = readJson(cacheFile(c, pod.optString("id", podId(pod.optString("feed")))));
-        JSONArray items = feed == null ? null : feed.optJSONArray("items");
+    private static JSONObject inPodcast(Context c, JSONObject ep, JSONObject pod, String binnen, boolean terugval, Grens g) throws Exception {
+        if (ep == null || pod == null || PodcastVolgende.NIET.equals(binnen)) return null;
+        JSONObject feed = readJson(cacheFile(c, podIdVan(pod)));
+        final JSONArray items = feed == null ? null : feed.optJSONArray("items");
         if (items == null) return null;
         String key = ep.optString("key");
         int at = -1;
         for (int i = 0; i < items.length(); i++) if (key.equals(items.getJSONObject(i).optString("key"))) { at = i; break; }
-        final JSONArray list = items;
-        int i = PodcastNa.nextIndex(items.length(), at, olderToo, k -> {
-            JSONObject e = list.optJSONObject(k), p = e == null ? null : progressOf(c, e.optString("key"));
-            return e == null || (p != null && p.optBoolean("done")) || !httpUrl(e.optString("url"));
-        });
+        int i = PodcastVolgende.binnenIndex(items.length(), at, binnen, terugval, k -> g.mag(items.optJSONObject(k)));
         return i < 0 ? null : new JSONObject().put("ep", items.getJSONObject(i)).put("pod", pod);
     }
 

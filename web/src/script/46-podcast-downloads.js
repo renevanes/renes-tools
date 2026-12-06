@@ -133,9 +133,8 @@ function psUitleg(na){
 function psNa(){ return typeof Android.podNa === 'function' ? rdJson(Android.podNa(), {}) : {}; }
 function enterPodSet(){ pcDlLoad(); psRender(); }
 function psRender(){
-  const n = psNa(), pr = rdJson(Android.podDlPrefs(), {}), na = n.na || 'podcast';
-  $('#ps-na').value = na;
-  $('#ps-na-uitleg').textContent = psUitleg(na);
+  const n = psNa(), pr = rdJson(Android.podDlPrefs(), {});
+  psNaRender(n);
   const tg = (id, on) => { const b = $(id); b.classList.toggle('on', !!on); b.setAttribute('aria-checked', on ? 'true' : 'false'); };
   tg('#ps-naslaap', n.naSlaap !== false); tg('#ps-wifi', !!pr.wifiOnly); tg('#ps-autodel', !!pr.autoDelete);
   $('#ps-next').textContent = psNextTxt(n);
@@ -168,8 +167,7 @@ function psHubRender(n, pr){
   const na = (n && n.na) || 'podcast';
   if (typeof pwSamen === 'function') zet('#ps-sum-weergave', pwSamen());
   const inst = typeof pkInst === 'function' ? pkInst() : null;
-  zet('#ps-sum-spelen', [na === 'stop' ? t('Stopt na elke aflevering') : na === 'hierna' ? t('Na een aflevering verder met Hierna')
-    : na === 'nieuw' ? t('Na een aflevering verder met Hierna, dezelfde podcast of iets nieuws') : t('Na een aflevering verder met Hierna of dezelfde podcast'),
+  zet('#ps-sum-spelen', [psNaSamen(na, inst || {}),
     inst && 'spoelTerug' in inst ? t('Spoelen {terug} s terug, {vooruit} s vooruit', { terug: +inst.spoelTerug || 15, vooruit: +inst.spoelVooruit || 30 }) : ''].filter(Boolean).join(' · '));
   $('#ps-r-reclame').hidden = verborgen('#ps-ov');
   if (inst) {
@@ -240,6 +238,6 @@ function psNextTxt(n){
   if (e) return t('Na deze aflevering: {titel}', { titel: e.title + (p && p.title ? ' · ' + p.title : '') });
   return n.nu === 'stop' ? t('Na deze aflevering stopt de speler.') : '';
 }
-function psSave(){ const n = psNa(); Android.podNaSet($('#ps-na').value, n.naSlaap !== false); psRender(); if (typeof plQueueSig !== 'undefined') { plQueueSig = ''; if (typeof plRender === 'function') plRender(); } }
+function psSave(){ const n = psNa(); Android.podNaSet(psNaStap(), n.naSlaap !== false); psRender(); if (typeof plQueueSig !== 'undefined') { plQueueSig = ''; if (typeof plRender === 'function') plRender(); } }
 function psSlaap(){ const n = psNa(); Android.podNaSet(n.na || 'podcast', n.naSlaap === false); psRender(); }
 function psDl(k){ const pr = rdJson(Android.podDlPrefs(), {}); Android.podDlPref(k, !pr[k]); psRender(); }

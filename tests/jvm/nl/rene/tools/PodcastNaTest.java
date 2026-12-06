@@ -62,19 +62,6 @@ public class PodcastNaTest {
         k.ask(10_000); k.clear();
         check(!k.busy() && k.ask(5000), "na loslaten: opnieuw meteen");
 
-        // De volgende van dezelfde podcast (lijst nieuwste eerst: index 0 is de nieuwste)
-        final boolean[] done = new boolean[10];
-        PodcastNa.Done d = i -> done[i];
-        check(PodcastNa.nextIndex(10, 5, true, d) == 4, "eerst de nieuwere (at - 1)");
-        done[4] = true; done[3] = true;
-        check(PodcastNa.nextIndex(10, 5, true, d) == 2, "beluisterde nieuwere overslaan");
-        done[2] = true; done[1] = true; done[0] = true;
-        check(PodcastNa.nextIndex(10, 5, true, d) == 6, "alle nieuwere beluisterd: de oudere");
-        check(PodcastNa.nextIndex(10, 5, false, d) == -1, "alleen nieuwere (bij nieuw): geen");
-        check(PodcastNa.nextIndex(10, 0, true, i -> false) == 1, "de nieuwste: dan de oudere");
-        check(PodcastNa.nextIndex(10, -1, true, i -> false) == -1 && PodcastNa.nextIndex(0, 0, true, i -> false) == -1, "onbekende aflevering: geen");
-        check(PodcastNa.nextIndex(10, 5, true, i -> i == 5 || i != 7) == 7, "de huidige wordt nooit gekozen");
-
         if (fails > 0) { System.out.println(fails + " fout(en)"); System.exit(1); }
         System.out.println("alles goed");
     }

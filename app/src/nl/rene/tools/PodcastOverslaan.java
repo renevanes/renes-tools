@@ -195,7 +195,11 @@ final class PodcastOverslaan {
                     .put("spoelVooruit", PodcastEigen.spoel(in.optInt("spoelVooruit", PodcastEigen.STD_VOORUIT), PodcastEigen.STD_VOORUIT))
                     .put("pauzeTerug", PodcastEigen.pauzeTerug(in.optInt("pauzeTerug", PodcastEigen.STD_PAUZE_TERUG)))
                     .put("pauzeNa", PodcastEigen.pauzeNa(in.optInt("pauzeNa", PodcastEigen.STD_PAUZE_NA)))
-                    .put("melding", in.optBoolean("melding", false));
+                    .put("melding", in.optBoolean("melding", false))
+                    .put("naBinnen", PodcastVolgende.binnen(in.optString("naBinnen", ""), PodcastVolgende.NIEUWER))
+                    .put("naAndere", PodcastVolgende.andere(in.optString("naAndere", ""), PodcastVolgende.ALLES))
+                    .put("naOudDagen", PodcastVolgende.oudDagen(in.optInt("naOudDagen", 0)))
+                    .put("naOffline", in.optBoolean("naOffline", false));
             JSONObject per = new JSONObject(), inPer = in.optJSONObject("per");
             if (inPer != null) {
                 java.util.Iterator<String> it = inPer.keys();
@@ -216,6 +220,8 @@ final class PodcastOverslaan {
                     double sn = p.optDouble("snelheid", Double.NaN);
                     if (PodcastEigen.snelheidOk(sn)) q.put("snelheid", PodcastEigen.snelheidRond(sn));
                     if (p.opt("melding") instanceof Boolean) q.put("melding", p.optBoolean("melding"));
+                    if (PodcastVolgende.binnenOk(p.optString("binnen", ""))) q.put("binnen", p.optString("binnen"));
+                    if (Boolean.FALSE.equals(p.opt("vanzelf"))) q.put("vanzelf", false);
                     if (q.length() > 0) per.put(id, q);
                 }
             }

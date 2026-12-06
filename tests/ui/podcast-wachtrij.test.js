@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
     ok((await txt('#ps-sum-spelen')).startsWith('Na een aflevering verder met Hierna of dezelfde podcast'), 'overzicht: de stand bij Afspelen (' + await txt('#ps-sum-spelen') + ')');
     await pg.click('#ps-r-spelen'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podsetspelen'), 'Afspelen geopend');
-    ok(await pg.inputValue('#ps-na') === 'podcast', 'standaard: Hierna, daarna de volgende van dezelfde podcast');
+    ok(await pg.inputValue('#ps-na') === 'verder' && await pg.inputValue('#ps-na-binnen') === 'nieuwer' && await pg.inputValue('#ps-na-andere') === 'stop', 'standaard: Hierna, daarna de volgende van dezelfde podcast');
     ok((await txt('#ps-na-uitleg')).includes('dezelfde podcast'), 'uitleg bij de keuze');
     ok(await pg.getAttribute('#ps-naslaap', 'aria-checked') === 'true', 'doorgaan met slaaptimer staat standaard aan');
 
