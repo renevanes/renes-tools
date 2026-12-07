@@ -73,7 +73,7 @@ bij elke internetverbinding zo. Daarnaast:
 
 | Dienst | Wanneer | Wat er naartoe gaat |
 |---|---|---|
-| GitHub (alleen de GitHub-versie) | Bij het openen van de app, hooguit eens per half uur, en eens per dag op de achtergrond; is er een nieuwe versie, dan wordt die vanzelf gedownload (standaard aan, alleen via wifi; uit te zetten bij Versie en updates). Installeren doe je zelf | Een vraag om de nieuwste versie en de download van de app; niets persoonlijks |
+| GitHub (alleen de GitHub-versie) | Bij het openen van de app, hooguit eens per half uur, en eens per dag op de achtergrond; is er een nieuwe versie, dan wordt die vanzelf gedownload (standaard aan, alleen via wifi; uit te zetten bij Versie en updates). Installeren doe je zelf | Een vraag om de nieuwste versie en de download van de app (de app zelf komt uit een release op GitHub, via `release-assets.githubusercontent.com`); niets persoonlijks |
 | Open-Meteo | Weer op het startscherm en de weerwidget, als je die gebruikt | De laatst bekende locatie van de telefoon (op ongeveer 10 meter) of een plaatsnaam |
 | Hugging Face | Een onderbroken download van een AI-model gaat vanzelf verder | Niets persoonlijks |
 | GitHub, voor de Beveiligingscheck (alleen de GitHub-versie) | Eens per week, alleen via wifi (uit te zetten bij de instellingen van de Beveiligingscheck), en als je daar op Nu bijwerken tikt | Een vraag om de openbare lijst met bekende stalkerware van het project stalkerware-indicators (Echap). Het bestand wordt in zijn geheel gedownload en op de telefoon vergeleken; er gaat niets over je apps mee |
