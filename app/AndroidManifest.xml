@@ -213,6 +213,11 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
+            android:name=".AgendaSyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
             android:name=".PakkettenJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />

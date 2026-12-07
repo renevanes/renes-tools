@@ -106,37 +106,87 @@
 <section class="screen" id="s-veiligzelf">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Zelf nakijken</h1></div>
   <main>
-    <p class="hint">Dit kan een app niet voor je zien. Het kost een paar minuten en je doet het zelf.</p>
+    <p class="hint">Vink een stap aan nadat je hem zelf hebt nagekeken. De voortgang zegt wat je hebt bekeken en telt niet mee in de scan.</p>
+    <p class="note" id="bvz-voortgang" role="status"></p>
+
+    <p class="hint" id="bvz-veilig">Vermoed je dat iemand meekijkt? Haal niet meteen iets weg: die ander kan dat merken. Hulp: Veilig Thuis (0800-2000) of bij direct gevaar 112.</p>
+    <details class="help">
+      <summary data-icon="shield">Vermoed je dat iemand meekijkt?</summary>
+      <div class="help-body">
+        <p>Gebruik zo mogelijk een ander apparaat dat je vertrouwt om hulp te zoeken. Als iemand uit je omgeving meekijkt, kan diegene merken dat je iets verwijdert of je wachtwoord verandert. Vraag eerst advies als dat gevaar kan opleveren.</p>
+        <p>Bel Veilig Thuis (0800-2000, gratis, dag en nacht) of bij direct gevaar 112, liefst vanaf een andere telefoon.</p>
+        <p>Bij een verdachte inlogmelding: open zelf de officiële app of website. Controleer recente activiteit en herstelgegevens, meld onbekende sessies af en wijzig het wachtwoord vanaf een ander vertrouwd apparaat, zodra dat veilig kan.</p>
+      </div>
+    </details>
+
     <div class="card">
-      <h2 style="margin-top:0">Worden je oproepen doorgeschakeld?</h2>
-      <p>Met de code *#21# laat je provider zien of al je oproepen meteen naar een ander nummer gaan. Tools zet de code klaar in de telefoon-app; bellen doe je zelf. Met ##002# zet je alle doorschakelingen uit, ook die bij bezet of geen gehoor en die naar je voicemail.</p>
-      <button class="big tonal" id="bvz-21" type="button" onclick="bvOpen('bel21')">Code *#21# klaarzetten</button>
-      <button class="big ghost" id="bvz-002" type="button" onclick="bvOpen('bel002')">Code ##002# klaarzetten</button>
+      <h2>Accounts en gekoppelde apparaten</h2>
+      <p>Controleer recente aanmeldingen, hersteltelefoon, herstelmail en welke apps toegang tot je Google-account hebben. Kijk in WhatsApp bij Gekoppelde apparaten en controleer ook je mail en cloudopslag.</p>
+      <p>Gebruik passkeys waar het kan. Gebruik anders een uniek wachtwoord en tweestapsverificatie. Bewaar herstelcodes op een veilige plek buiten deze telefoon.</p>
+      <div class="bvz-acties">
+        <button class="big tonal" id="bvz-google-check" type="button" onclick="bvGoogle('check')">Google-beveiligingscheck openen</button>
+        <button class="big ghost" id="bvz-google" type="button" onclick="bvGoogle()">Apparaten van je Google-account</button>
+        <button class="big ghost" id="bvz-google-links" type="button" onclick="bvGoogle('koppelingen')">Apps met toegang tot Google</button>
+      </div>
+      <label class="chk"><input type="checkbox" data-bvz="accounts" onchange="bvZelfBewaar()">Accounts en sessies nagekeken</label>
     </div>
+
     <div class="card">
-      <h2 style="margin-top:0">Wie is er ingelogd op je accounts?</h2>
-      <p>Kijk bij je Google-account welke apparaten ingelogd zijn en log uit wat je niet herkent. Kijk in WhatsApp bij Gekoppelde apparaten, en doe hetzelfde bij je mail en je cloudopslag. Verander wachtwoorden vanaf een ander apparaat dat je vertrouwt.</p>
-      <button class="big tonal" id="bvz-google" type="button" onclick="bvGoogle()">Apparaten van je Google-account</button>
+      <h2>Delen van je locatie en onbekende trackers</h2>
+      <p>Bekijk in Google Maps bij Locatie delen wie je locatie kan zien. Kijk ook naar actieve live locaties in WhatsApp en andere apps waarmee je je locatie deelt.</p>
+      <p>Zoek in Android-instellingen op Meldingen over onbekende trackers. Je kunt daar handmatig scannen. Een enkele tracker in de buurt kan van iemand anders zijn. Let vooral op meldingen over een tracker die met je meereist.</p>
+      <div class="bvz-acties">
+        <button class="big tonal" id="bvz-trackers" type="button" onclick="bvZelfTrackers()">Trackers in Apparaten bekijken</button>
+      </div>
+      <label class="chk"><input type="checkbox" data-bvz="locatie" onchange="bvZelfBewaar()">Locatie delen en trackerinstellingen nagekeken</label>
     </div>
+
     <div class="card">
-      <h2 style="margin-top:0">Controleert Google je apps?</h2>
-      <p>Play Protect scant apps op schadelijk gedrag. Kijk of het aan staat en laat het een scan doen.</p>
-      <button class="big tonal" id="bvz-pp" type="button" onclick="bvOpen('playprotect')">Play Protect openen</button>
+      <h2>Updates en schadelijke apps</h2>
+      <p>Kijk of een Android-beveiligingsupdate of Google Play-systeemupdate klaarstaat. Werk ook je apps bij en laat Play Protect een scan uitvoeren.</p>
+      <div class="bvz-acties">
+        <button class="big tonal" id="bvz-updates" type="button" onclick="bvOpen('update')">Android-updates bekijken</button>
+        <button class="big ghost" id="bvz-pp" type="button" onclick="bvOpen('playprotect')">Play Protect openen</button>
+      </div>
+      <label class="chk"><input type="checkbox" data-bvz="updates" onchange="bvZelfBewaar()">Updates en Play Protect nagekeken</label>
     </div>
+
     <div class="card">
-      <h2 style="margin-top:0">Wie gebruikte je microfoon, camera en locatie?</h2>
-      <p>Vanaf Android 12 houdt je telefoon bij welke app wanneer je microfoon, camera en locatie gebruikte. Een groen stipje rechtsboven betekent dat een app nu meeluistert of meekijkt.</p>
-      <button class="big tonal" id="bvz-privacy" type="button" onclick="bvOpen('privacy')">Privacy-instellingen openen</button>
+      <h2>Schermslot en diefstalbeveiliging</h2>
+      <p>Gebruik een pincode van minstens zes cijfers of een wachtwoord dat anderen niet kennen. Verberg gevoelige meldingen op het vergrendelscherm. Zoek naar Diefstalbeveiliging en Vind mijn apparaat in je Android-instellingen en controleer welke opties je telefoon biedt.</p>
+      <div class="bvz-acties">
+        <button class="big tonal" id="bvz-slot" type="button" onclick="bvOpen('beveiliging')">Beveiligingsinstellingen openen</button>
+      </div>
+      <label class="chk"><input type="checkbox" data-bvz="toestel" onchange="bvZelfBewaar()">Schermslot en diefstalbeveiliging nagekeken</label>
     </div>
-    <div class="card" id="bvz-installeren-kaart" hidden>
-      <h2 style="margin-top:0">Welke apps mogen andere apps installeren?</h2>
-      <p>Kijk bij welke apps Installeren uit onbekende bronnen is toegestaan. Zet de toegang uit als je die niet gebruikt.</p>
-      <button class="big tonal" id="bvz-installeren" type="button" onclick="bvOpen('installeren')">Installatiebronnen nakijken</button>
-    </div>
+
     <div class="card">
-      <h2 style="margin-top:0">Voel je je onveilig?</h2>
-      <p style="margin-bottom:0">Denk je dat iemand uit je omgeving meekijkt en voel je je daardoor onveilig, haal dan niet meteen iets weg: de ander kan dat merken. Bel Veilig Thuis (0800-2000, gratis, dag en nacht) of bij direct gevaar 112, liefst vanaf een andere telefoon.</p>
+      <h2>Wie gebruikte je microfoon, camera en locatie?</h2>
+      <p>Vanaf Android 12 houdt je telefoon bij welke app wanneer je microfoon, camera en locatie gebruikte. Trek toegang in bij apps die die niet nodig hebben. Controleer ook welke apps toegankelijkheid of meldingstoegang hebben.</p>
+      <div class="bvz-acties">
+        <button class="big tonal" id="bvz-privacy" type="button" onclick="bvOpen('privacy')">Privacy-instellingen openen</button>
+        <button class="big ghost" id="bvz-installeren" type="button" onclick="bvOpen('installeren')" hidden>Installatiebronnen nakijken</button>
+      </div>
+      <label class="chk"><input type="checkbox" data-bvz="toegang" onchange="bvZelfBewaar()">App-toegang nagekeken</label>
     </div>
+
+    <div class="card">
+      <h2>Simkaart en doorschakelen</h2>
+      <p>Vraag je provider welke bescherming die biedt tegen het overzetten van je nummer of het aanmaken van een nieuwe eSIM. Valt je mobiele bereik plots weg en zie je verdachte aanmeldingen, neem dan vanaf een andere telefoon contact op met je provider.</p>
+      <p>De code *#21# controleert directe doorschakeling van oproepen als je provider die code ondersteunt. Hiermee kun je geen spyware opsporen. Tools zet de code klaar. Bellen doe je zelf. Gebruik ##002# alleen als je alle doorschakelingen wilt uitschakelen, ook die naar voicemail, en je provider de code ondersteunt.</p>
+      <div class="bvz-acties">
+        <button class="big tonal" id="bvz-21" type="button" onclick="bvOpen('bel21')">Code *#21# klaarzetten</button>
+        <button class="big ghost" id="bvz-002" type="button" onclick="bvOpen('bel002')">Code ##002# klaarzetten</button>
+      </div>
+      <label class="chk"><input type="checkbox" data-bvz="sim" onchange="bvZelfBewaar()">Simbeveiliging en doorschakelen nagekeken</label>
+    </div>
+
+    <div class="card">
+      <h2>Verdachte berichten en betaalverzoeken</h2>
+      <p>Open je bank, provider of overheid via de app of het adres dat je al kent. Bevestig alleen een inlog- of betaalverzoek dat je zelf hebt gestart. Deel geen codes en installeer geen app voor hulp op afstand op verzoek van een onverwachte beller.</p>
+      <label class="chk"><input type="checkbox" data-bvz="phishing" onchange="bvZelfBewaar()">Afgesproken hoe ik verdachte verzoeken controleer</label>
+    </div>
+    <button class="big ghost" id="bvz-opnieuw" type="button" onclick="bvZelfOpnieuw()" hidden>Checklist opnieuw beginnen</button>
   </main>
 </section>
 <section class="screen" id="s-veiligset">

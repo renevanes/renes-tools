@@ -20,6 +20,9 @@
 .bv-net{padding:10px 0;border-top:1px solid var(--line)}.bv-net:first-child{border-top:0}
 .bv-net.op b{color:var(--bad)}
 #s-veilig h2,#s-veiligset h2{font-size:15px;margin:16px 0 8px}
+#s-veiligzelf .card h2{margin-top:0;font-size:16px}
 #s-veiligzelf .card p{line-height:1.5}
+#s-veiligzelf .chk{min-height:44px;margin-top:8px}
+.bvz-acties{display:grid;gap:4px}
 
 .bv-rapport{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}

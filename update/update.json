@@ -1,16 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.314",
-  "versionCode": 315,
-  "nativeLevel": 268,
+  "versionName": "1.315",
+  "versionCode": 316,
+  "nativeLevel": 269,
   "web": "index.html",
-  "webSha256": "433e03248db35ba1ee97437495446b794a02e1ce4d2187f36565c5249da14779",
+  "webSha256": "b22dfdc84e9e43ba9e7e58e0418c48b5cae0dd8070ec1207dd5a49bc3cc42c66",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "8fdbd04a332558567e4c5b530f28407edfa6780149213cef1ecdc71c5a5bc6af",
-  "apkBytes": 32623147,
+  "apkSha256": "ddd956c7db31f34c51fe47e5dd2df5fc192415c2b82c624de69cc9753978e7fa",
+  "apkBytes": 32631339,
   "changelog": [
+    {
+      "version": "1.315",
+      "date": "2026-12-07",
+      "changes": [
+        "Facturen staan nu versleuteld in de documentenkluis (map Facturen, per leverancier); bekijken en delen gaat via het slotscherm van de kluis. Facturen die al in de app stonden, worden vanzelf omgezet."
+      ]
+    },
     {
       "version": "1.314",
       "date": "2026-12-07",
@@ -172,16 +179,8 @@
         "Nieuw: Documentlezer. Open Word, Excel en PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, CSV, JSON, XML, HTML, e-mail (.eml en .msg) en zip-bestanden, goed leesbaar met tabellen en plaatjes; met zoeken, voorlezen, naar de kluis en omzetten naar PDF.",
         "Tools staat nu bij Openen met voor documenten, e-mail, zip-bestanden, e-boeken, foto's, audio en video: tik in een andere app op een bestand en kies Tools."
       ]
-    },
-    {
-      "version": "1.295",
-      "date": "2026-12-01",
-      "changes": [
-        "Podcasts: in de speler staan datum en duur van de aflevering weer onder de titel, ook als je hem alleen opent",
-        "Podcasts: titels en beschrijvingen die de feed dubbel codeerde (zoals &eacute;) of midden in een teken afkapte, staan nu goed, ook in Verder luisteren, Hierna en Downloads"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-315-8fdbd04a3325.apk",
-  "webSig2": "kpG6tW+ZwQuh/DlkQoUgXb4RQbLFSCI6Hd21fZabMMt76NQxQ1JVmnbeGb2JCS8WAkRqbxuh51pziG20AXz8AmE047eNQXCosZX9ko1lcApWcuY5mAkOzxVIxTuJHYWqYtVSMgDYYOiXy0kFoGHnPldugBi6tZfoT75Yxc6y1yeB7ajMRmN1Wkei0LQPOxPhSN/lxAmFmdD09up6Nfv8bHxY6xR3ISIelwYzSbtCxn6GZje4DyT2+Bj0tbkIecxDLzFGr0pWknuvkRFVyUBN5HQyCD4oGG9+VnSjVr3tSMaAkMimdep/Db0qkxseVrJNg0aMfzTx67zE2sFLo0qRBqWTvaZsH/zAWi59xrYbYfflMfqXa3vcEfqqnywV/f04g9yVEtmnI2eFwVodPfR84v8C1nWO2GQo88cdohvA96GviinqUPjD3850STLooHGVhUfW9gcVQbInYON800b9nj6N/mxaSh4aRk/QCQuowIJPJ2YNI7laehTHG739T7bk"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-316-ddd956c7db31.apk",
+  "webSig2": "VbkkeeEDNWZEmhyTTrz1B6YC3kQqir+02t6HbMGXEwf2nEv53AVqzCLjHWvp94/kTFjaZFDlYDbebtCUZQRky4XKGeWvY7EwSmrieFYTtLlNF464ldGgpTMUg8bMUt8rvmpmF18d74nbTi3VabN0V1ScXnP0OOCPKcZYU4e6V9Ug0SMM/3bfyPXi5xx/5Aytv0rxTFHlrQTTlLslUQSDvvtWl++Kdzh2WyfaQ0dCc27Lr+s5epa5bl2Z6BMhS97K3mCrO9NuZ/kb1gV8MSWeM8vTvlBPBopqvBV5yWMPLZ5FEmm6sYRLGj5KrKYln1+iTyOVXQaSkhZSblWoN6oTKUjLJ/aa2a3HLajRfkZt04vUKDIgSs5V8xok6aCOKcNqh2C+BgfqlACVmZkKPg2sXAi9XQxWaK96d3ksM4Mj4MCxp7DM0jqZQoPtiNbNTfhFpANLsPuWZ9DKOPS3S93oR6wOK45eWs943s527qLrJIbVSijeywOZEcGCbUEtFqKc"
 }
