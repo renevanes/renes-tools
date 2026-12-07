@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.325",
+    "date": "2026-12-07",
+    "changes": [
+      "Een tik op de melding \"Tools maakt iets af\" opent nu het scherm Bezig op de achtergrond: je ziet welke tool waarmee bezig is, hoe lang al, en wat net klaar is; tik op een regel om naar die tool te gaan."
+    ]
+  },
+  {
     "version": "1.324",
     "date": "2026-12-07",
     "changes": [
