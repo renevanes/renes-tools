@@ -121,6 +121,6 @@ awk '/publicatie-apk.sh voor/{v=NR} /publicatie-push.sh "\$BASE"/{p=NR} /publica
 if grep -q '"apk":' "$root/build.sh"; then fout "build.sh zet nog \"apk\" in de updatelijst"; fi
 (cd "$root" && git check-ignore -q update/Renes-Tools.apk) || fout "update/Renes-Tools.apk wordt niet genegeerd door git"
 grep -q 'git rm -q -f --cached --ignore-unmatch -- update/Renes-Tools.apk' "$root/tools/publicatie-samenvoegen.sh" || fout "samenvoegen kan de APK terugzetten in git"
-grep -B3 'git add -A -- VERSION changelog.json update' "$root/publish.sh" | grep -q 'git rm -q --cached --ignore-unmatch -- update/Renes-Tools.apk' || fout "publish.sh kan de APK terugzetten in git"
+grep -A3 'git add -A -- VERSION changelog.json update' "$root/publish.sh" | grep -q 'git rm -q --cached --ignore-unmatch -- update/Renes-Tools.apk' || fout "publish.sh kan de APK terugzetten in git"
 grep -q 'PUBLICATIE_BEWAAR:-5}' "$apk_script" || fout "standaard niet de laatste 5 versies bewaard"
 echo "Publicatie van de APK in de release geslaagd: uploaden vóór de push, controle, vaste kopie en opruimen"

@@ -220,9 +220,9 @@ json.dump(log, open('changelog.json', 'w'), ensure_ascii=False, indent=2)"
   if [ -n "${CLAUDE_SESSION_URL:-}" ]; then TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: $CLAUDE_SESSION_URL"
   elif [ -n "${AGENT:-}" ]; then TRAILER="Gepubliceerd-door: $AGENT"; fi
-  # De APK staat alleen in de release; een oudere bron die hem nog in git had, haalt hem hier weg
-  git rm -q --cached --ignore-unmatch -- update/Renes-Tools.apk > /dev/null
   git add -A -- VERSION changelog.json update wijzigingen
+  # De APK staat alleen in de release; ook bij een oudere bron (die hem nog niet negeerde) niet in de versiecommit
+  git rm -q --cached --ignore-unmatch -- update/Renes-Tools.apk > /dev/null
   git "${GIT_ID[@]}" commit -q -m "Versie $NAME
 
 $(python3 -c "import json;print('\n'.join('- '+c for c in json.load(open('changelog.json'))[0]['changes']))")
