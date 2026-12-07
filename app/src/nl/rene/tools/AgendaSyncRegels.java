@@ -52,11 +52,26 @@ final class AgendaSyncRegels {
 
     static JSONObject standaard() {
         try {
-            return new JSONObject().put("richting", "uit").put("kal", "").put("kalAccount", "").put("kalNaam", "").put("kalGid", "")
+            return new JSONObject().put("richting", "uit").put("kal", "").put("kalAccHash", "").put("kalNaam", "").put("kalGid", "")
                     .put("elke", 60).put("open", true).put("laden", false).put("googleNu", true)
                     .put("terug", 30).put("vooruit", -1).put("wissen", "naar").put("conflict", "vragen")
                     .put("rem", 10).put("meld", "fouten");
         } catch (JSONException e) { return new JSONObject(); }
+    }
+
+    /**
+     * Het account van de gekozen agenda (vaak een e-mailadres) bewaart Tools alleen als controlegetal: genoeg om de
+     * agenda op een nieuwe telefoon terug te vinden, zonder het adres leesbaar in de instellingen of de backup.
+     */
+    static String accountHash(String account) {
+        if (account == null || account.isEmpty()) return "";
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(("agenda-sync|" + account).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder();
+            for (byte x : d) b.append(String.format(java.util.Locale.ROOT, "%02x", x & 0xff));
+            return b.toString();
+        } catch (Exception e) { return ""; }
     }
 
     /** Alle instellingen, met de standaard voor wat ontbreekt of niet klopt. */
@@ -68,7 +83,8 @@ final class AgendaSyncRegels {
             o.put("richting", in(RICHTINGEN, r) ? r : "uit");
             String k = in.optString("kal", "");
             o.put("kal", k.matches("[1-9]\\d{0,17}") ? k : "");
-            o.put("kalAccount", Agenda.tekst(in.optString("kalAccount", ""), 200, false));
+            String ah = in.optString("kalAccHash", "");
+            o.put("kalAccHash", ah.matches("[0-9a-f]{64}") ? ah : "");
             o.put("kalNaam", Agenda.tekst(in.optString("kalNaam", ""), 200, false));
             o.put("kalGid", Agenda.tekst(in.optString("kalGid", ""), 300, false));
             int e = in.optInt("elke", 60);

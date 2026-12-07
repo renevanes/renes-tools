@@ -36,6 +36,16 @@ public class AgendaSyncTest {
                 && goed.optInt("rem") == 0 && "altijd".equals(goed.optString("meld")) && goed.optBoolean("laden"), "geldige keuzes blijven staan");
         check(AgendaSyncRegels.normaal(new JSONObject().put("elke", 0)).optInt("elke") == 0, "alleen met de hand (0) mag");
 
+        // het account van de gekozen agenda alleen als controlegetal
+        String h = AgendaSyncRegels.accountHash("rene@voorbeeld.nl");
+        check(h.matches("[0-9a-f]{64}") && h.equals(AgendaSyncRegels.accountHash("rene@voorbeeld.nl"))
+                && !h.equals(AgendaSyncRegels.accountHash("ander@voorbeeld.nl")) && AgendaSyncRegels.accountHash("").isEmpty(),
+                "account: vast controlegetal, leeg blijft leeg");
+        JSONObject metAcc = AgendaSyncRegels.normaal(new JSONObject().put("kalAccHash", h).put("kalAccount", "rene@voorbeeld.nl"));
+        check(h.equals(metAcc.optString("kalAccHash")) && !metAcc.toString().contains("@")
+                && AgendaSyncRegels.normaal(new JSONObject().put("kalAccHash", "rene@voorbeeld.nl")).optString("kalAccHash").isEmpty(),
+                "instellingen: geen leesbaar account, alleen een geldig controlegetal");
+
         // richting en verwijderen
         check(AgendaSyncRegels.naarGoogle(cfg("naar", "vragen", "naar")) && !AgendaSyncRegels.vanGoogle(cfg("naar", "vragen", "naar")), "Tools → Google");
         check(!AgendaSyncRegels.naarGoogle(cfg("van", "vragen", "naar")) && AgendaSyncRegels.vanGoogle(cfg("van", "vragen", "naar")), "Google → Tools");

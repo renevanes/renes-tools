@@ -60,7 +60,7 @@ public class AgendaBridge extends SignalenBridge {
             o.put("aantal", items == null ? -1 : items.length());
             JSONObject sk = syncKort();
             o.put("sync", sk);
-            if (sk.optBoolean("aan")) a.h.post(() -> AgendaSyncJob.schedule(ctx)); // bijv. na het geven van toestemming
+            if (sk.optBoolean("aan")) App.plannen(() -> AgendaSyncJob.schedule(ctx)); // bijv. na het geven van toestemming
             return o.toString();
         } catch (Throwable t) {
             App.log(ctx, "AGENDA", "staat: " + t.getClass().getSimpleName());
@@ -330,7 +330,7 @@ public class AgendaBridge extends SignalenBridge {
                 cn.put(new JSONObject().put("id", k.optString("id")).put("sinds", k.optLong("sinds")).put("tools", kort(it))
                         .put("google", ev == null || ev.optBoolean("fout") ? JSONObject.NULL : kort(ev)));
             }
-            o.put("conflicten", cn).put("teVersturen", AgendaSync.teVersturen(ctx, cfg)).put("weg", AgendaSync.lijst(ctx, "weg").length());
+            o.put("conflicten", cn).put("teVersturen", AgendaSync.teVersturen(ctx, cfg)).put("weg", AgendaSync.weg(ctx).length());
             JSONArray elke = new JSONArray();
             for (int e : AgendaSyncRegels.ELKE) elke.put(e);
             return o.put("elkeKeuzes", elke).toString();
@@ -350,18 +350,18 @@ public class AgendaBridge extends SignalenBridge {
             JSONObject cfg = AgendaSync.instellingen(ctx);
             for (java.util.Iterator<String> k = in.keys(); k.hasNext(); ) {
                 String n = k.next();
-                if (AgendaSyncRegels.standaard().has(n) && !"kalAccount".equals(n) && !"kalNaam".equals(n) && !"kalGid".equals(n)) cfg.put(n, in.get(n));
+                if (AgendaSyncRegels.standaard().has(n) && !"kalAccHash".equals(n) && !"kalNaam".equals(n) && !"kalGid".equals(n)) cfg.put(n, in.get(n));
             }
             if (in.has("kal")) {
                 JSONObject k = AgendaCal.kalender(AgendaCal.kalenders(ctx), in.optString("kal"));
-                cfg.put("kalAccount", k == null ? "" : k.optString("account")).put("kalNaam", k == null ? "" : k.optString("naam")).put("kalGid", k == null ? "" : k.optString("gid"));
+                cfg.put("kalAccHash", k == null ? "" : AgendaSyncRegels.accountHash(k.optString("account"))).put("kalNaam", k == null ? "" : k.optString("naam")).put("kalGid", k == null ? "" : k.optString("gid"));
                 AgendaSync.toestand(ctx).edit().remove("kalKey").remove("conflicten").remove("nConflict").remove("rem").apply();
             }
             if ("uit".equals(cfg.optString("richting"))) AgendaSync.toestand(ctx).edit().remove("conflicten").remove("nConflict").remove("rem").apply();
             AgendaSync.bewaarInstellingen(ctx, cfg);
             if (in.optBoolean("bestaandLokaal")) AgendaSync.houdBestaandeLokaal(ctx);
             App.log(ctx, "AGENDA", "sync ingesteld: " + AgendaSync.instellingen(ctx).optString("richting"));
-            a.h.post(() -> AgendaSyncJob.schedule(ctx));
+            App.plannen(() -> AgendaSyncJob.schedule(ctx));
             return agendaSyncStaat();
         } catch (Throwable t) {
             App.log(ctx, "AGENDA", "sync zet: " + t.getClass().getSimpleName());
@@ -377,7 +377,7 @@ public class AgendaBridge extends SignalenBridge {
         if (AgendaSync.BEZIG.get()) return false;
         final String w = "open".equals(waarom) ? "open" : "hand";
         final String r = "wis".equals(rem) || "los".equals(rem) ? rem : "";
-        new Thread(App.veilig(() -> {
+        new Thread(Doorwerken.door("agenda-sync", App.veilig(() -> {
             AgendaSync.Uit u = AgendaSync.ronde(ctx, w, r);
             try {
                 JSONObject o = new JSONObject().put("ok", u.fout.isEmpty() && !u.bezig).put("bezig", u.bezig).put("waarom", w)
@@ -386,7 +386,7 @@ public class AgendaBridge extends SignalenBridge {
                         .put("conflicten", u.n[AgendaSync.CONFLICT]).put("rem", u.n[AgendaSync.REM]);
                 a.js("onAgendaSync", o.toString());
             } catch (Exception ignored) { }
-        }, () -> a.js("onAgendaSync", "{\"ok\":false}")), "agenda-sync-nu").start();
+        }, () -> a.js("onAgendaSync", "{\"ok\":false}"))), "agenda-sync-nu").start();
         return true;
     }
 

@@ -897,7 +897,7 @@ if (!window.Android) window.Android = (function(){
         kalenders: st.perm ? st.kalenders.map(k => Object.assign({}, k, { aan: !uit.has(String(k.id)) })) : [], sync: this._agsKort() }); },
     // ----- Agenda synchroniseren: zoals AgendaSync, eenvoudig nagebootst -----
     _agsInit(){ const st = this._agInit();
-      if (!st.sync) st.sync = { cfg: { richting: 'uit', kal: '', kalAccount: '', kalNaam: '', elke: 60, open: true, laden: false, googleNu: true, terug: 30, vooruit: -1, wissen: 'naar', conflict: 'vragen', rem: 10, meld: 'fouten' },
+      if (!st.sync) st.sync = { cfg: { richting: 'uit', kal: '', kalAccHash: '', kalNaam: '', elke: 60, open: true, laden: false, googleNu: true, terug: 30, vooruit: -1, wissen: 'naar', conflict: 'vragen', rem: 10, meld: 'fouten' },
         laatst: 0, log: [], conflicten: [], rem: 0, fout: '', weg: [], rondes: 0 };
       return st.sync; },
     _agsKort(){ const y = this._agsInit(), c = y.cfg, aan = c.richting !== 'uit';
@@ -913,8 +913,8 @@ if (!window.Android) window.Android = (function(){
         teVersturen: (st.items || []).filter(it => !it.kalender && !it.lokaal && venster(it)).length, weg: y.weg.length, elkeKeuzes: [0, 15, 30, 60, 180, 360, 720, 1440] }); },
     agendaSyncZet(j){ const st = this._agInit(), y = this._agsInit(), inn = JSON.parse(j || '{}');
       const mag = { richting: ['uit', 'naar', 'van', 'beide'], wissen: ['naar', 'van', 'beide', 'nooit'], conflict: ['vragen', 'tools', 'google'], meld: ['fouten', 'altijd', 'nooit'] };
-      Object.keys(inn).forEach(k => { if (!(k in y.cfg) || k === 'kalAccount' || k === 'kalNaam') return; if (mag[k] && !mag[k].includes(inn[k])) return; y.cfg[k] = inn[k]; });
-      if ('kal' in inn) { const k = st.kalenders.find(x => String(x.id) === String(inn.kal)); y.cfg.kal = k ? String(k.id) : ''; y.cfg.kalAccount = k ? k.account : ''; y.cfg.kalNaam = k ? k.naam : ''; y.conflicten = []; y.rem = 0; }
+      Object.keys(inn).forEach(k => { if (!(k in y.cfg) || k === 'kalAccHash' || k === 'kalNaam') return; if (mag[k] && !mag[k].includes(inn[k])) return; y.cfg[k] = inn[k]; });
+      if ('kal' in inn) { const k = st.kalenders.find(x => String(x.id) === String(inn.kal)); y.cfg.kal = k ? String(k.id) : ''; y.cfg.kalAccHash = k ? 'h' + k.account.length : ''; y.cfg.kalNaam = k ? k.naam : ''; y.conflicten = []; y.rem = 0; }
       if (y.cfg.richting === 'uit') { y.conflicten = []; y.rem = 0; }
       if (inn.bestaandLokaal) (st.items || []).forEach(it => { if (!it.kalender) it.lokaal = true; });
       (this._agsZetten = this._agsZetten || []).push(inn);

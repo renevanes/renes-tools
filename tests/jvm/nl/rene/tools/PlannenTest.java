@@ -47,7 +47,7 @@ public class PlannenTest {
             while (m.find()) {
                 String job = m.group(1);
                 if (job == null && !isJob) continue;
-                if ((job != null ? job : naam).matches("SignalenJob|PakkettenJob|FacturenJob|ToilettenJob")) fout.add(naam);
+                if ((job != null ? job : naam).matches("SignalenJob|PakkettenJob|FacturenJob|ToilettenJob|AgendaSyncJob")) fout.add(naam);
             }
         }
         check(fout.isEmpty(), "Signalen, Pakketten, Facturen en Toiletten plannen via App.plannen, niet op de hoofdthread " + fout);

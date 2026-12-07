@@ -63,10 +63,10 @@ final class AgendaSync {
     static JSONObject kalender(Context c, JSONObject cfg) {
         JSONArray kals = AgendaCal.kalenders(c);
         JSONObject k = AgendaCal.kalender(kals, cfg.optString("kal"));
-        String acc = cfg.optString("kalAccount"), naam = cfg.optString("kalNaam"), kg = cfg.optString("kalGid");
+        String acc = cfg.optString("kalAccHash"), naam = cfg.optString("kalNaam"), kg = cfg.optString("kalGid");
         // het id alleen als het nog dezelfde agenda is: op een andere telefoon kan hetzelfde nummer bij een andere agenda horen
-        if (k != null && (!kg.isEmpty() ? kg.equals(k.optString("gid")) && acc.equals(k.optString("account"))
-                : (acc.isEmpty() && naam.isEmpty()) || (acc.equals(k.optString("account")) && naam.equals(k.optString("naam"))))) {
+        if (k != null && (!kg.isEmpty() ? kg.equals(k.optString("gid")) && acc.equals(AgendaSyncRegels.accountHash(k.optString("account")))
+                : (acc.isEmpty() && naam.isEmpty()) || (acc.equals(AgendaSyncRegels.accountHash(k.optString("account"))) && naam.equals(k.optString("naam"))))) {
             if (!naam.equals(k.optString("naam")) || (kg.isEmpty() && !k.optString("gid").isEmpty())) {
                 try { cfg.put("kalNaam", k.optString("naam")).put("kalGid", k.optString("gid")); } catch (Exception ignored) { }
                 bewaarInstellingen(c, cfg); // andere naam gekregen, of het id van Google is nu bekend
@@ -77,11 +77,11 @@ final class AgendaSync {
         JSONObject gevonden = null;
         for (int i = 0; i < kals.length() && gevonden == null; i++) {
             JSONObject x = kals.optJSONObject(i);
-            if (x != null && !kg.isEmpty() && kg.equals(x.optString("gid")) && acc.equals(x.optString("account"))) gevonden = x;
+            if (x != null && !kg.isEmpty() && kg.equals(x.optString("gid")) && acc.equals(AgendaSyncRegels.accountHash(x.optString("account")))) gevonden = x;
         }
         for (int i = 0; i < kals.length() && gevonden == null; i++) {
             JSONObject x = kals.optJSONObject(i);
-            if (x != null && acc.equals(x.optString("account")) && naam.equals(x.optString("naam"))) gevonden = x;
+            if (x != null && acc.equals(AgendaSyncRegels.accountHash(x.optString("account"))) && naam.equals(x.optString("naam"))) gevonden = x;
         }
         if (gevonden == null) return null;
         String oud = cfg.optString("kal");
@@ -316,7 +316,7 @@ final class AgendaSync {
         r.v = AgendaSyncRegels.venster(r.cfg, Regio.dayKey(c, System.currentTimeMillis()));
         r.g = AgendaCal.vanAgenda(c, r.kid, r.v[0], r.v[1], AgendaSyncRegels.MAX_PER_RONDE);
         if (r.g == null) { u.fout = "telefoon"; return; }
-        String sleutel = r.kid + "|" + r.kal.optString("account");
+        String sleutel = r.kid + "|" + AgendaSyncRegels.accountHash(r.kal.optString("account"));
         r.herkoppel = !sleutel.equals(st.getString("kalKey", "")); // eerste ronde op deze telefoon of met deze agenda
         String zone = Regio.zone(c).getID(), oudeZone = st.getString("zone", "");
         r.zoneWissel = !oudeZone.isEmpty() && !oudeZone.equals(zone);

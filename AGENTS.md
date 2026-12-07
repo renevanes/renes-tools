@@ -1053,14 +1053,14 @@ Zoeken kijkt in alle afspraken, ook van jaren geleden.
   dan blijft de kopie in Tools staan, zonder koppeling.
 - **Synchroniseren met Google** (wens van Rene 27-11-2026: één of twee kanten op, alles instelbaar en in te zien; scherm
   `s-agsync` via Agenda → Instellingen, `76b-agenda-sync.js`; Java `AgendaSync` (ronde, conflicten), `AgendaSyncRegels`
-  (zuiver: instellingen, wie wint, bereik, herkennen; `AgendaSyncTest`), `AgendaSyncJob` (job 4901, periodiek of uit)). Ook
-  dit gaat alleen via `CalendarContract`, naar één gekozen agenda (`kal`, met `kalAccount`/`kalNaam` om hem na een nieuwe
-  telefoon terug te vinden; eerst op `kalGid`, het `_SYNC_ID` van de agenda). Instellingen in `agenda` → sleutel `sync` (gaat mee in backups): `richting` uit/naar/van/beide,
+  (zuiver: instellingen, wie wint, bereik, herkennen; `AgendaSyncTest`), `AgendaSyncJob` (job 4901, periodiek of uit; plannen via `App.plannen`, de ronde met de hand via `Doorwerken`)). Ook
+  dit gaat alleen via `CalendarContract`, naar één gekozen agenda (`kal`, met `kalAccHash`/`kalNaam` om hem na een nieuwe
+  telefoon terug te vinden; het account (vaak een e-mailadres) alleen als controlegetal, `AgendaSyncRegels.accountHash`; eerst op `kalGid`, het `_SYNC_ID` van de agenda). Instellingen in `agenda` → sleutel `sync` (gaat mee in backups): `richting` uit/naar/van/beide,
   `elke` (minuten, 0 = met de hand), `open`, `laden`, `googleNu` (`ContentResolver.requestSync`, geen extra toestemming),
   `terug`/`vooruit` (dagen, -1 = alles), `wissen` naar/van/beide/nooit, `conflict` vragen/tools/google, `rem`
   (veiligheidsrem: meer verwijderingen in Tools dan dit wacht op Rene: Toch verwijderen of In Tools houden), `meld`.
   Toestand van deze telefoon in `agenda_sync` (`PREFS_SKIP`): `laatst`, `log` (hooguit 20 rondes, alleen aantallen en
-  foutcodes), `conflicten`, `kalKey` (id|account), `zone`. In `agenda` → `syncWeg`: afspraken die in Tools weg of
+  foutcodes), `conflicten`, `kalKey` (id|controlegetal van het account), `zone`. In `agenda` → `syncWeg`: afspraken die in Tools weg of
   losgemaakt zijn en in Google bleven (`{e, g}`, niet opnieuw ophalen; gaat mee in backups).
   Een gekoppelde afspraak heeft `kalender` = de gekozen agenda, `ext` en `sync: {t, g, gid}` (vingerafdruk van Tools en
   van Google na de vorige ronde in de vorm van Tools, `AgendaSyncRegels.vorm`/`vinger`, en het `_SYNC_ID` van Google);

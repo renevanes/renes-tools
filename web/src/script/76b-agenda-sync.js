@@ -45,7 +45,7 @@ function agsRender(){
   const kals = (d.kalenders || []).slice().sort((a, b) => (b.google - a.google) || (b.schrijf - a.schrijf));
   const sel = $('#ags-kal');
   sel.innerHTML = ['<option value="">' + esc(t('Kies een agenda')) + '</option>'].concat(kals.map(k =>
-    '<option value="' + esc(k.id) + '">' + esc((k.naam || k.id) + (k.account && k.account !== k.naam ? ' · ' + k.account : '')) +
+    '<option translate="no" value="' + esc(k.id) + '">' + esc((k.naam || k.id) + (k.account && k.account !== k.naam ? ' · ' + k.account : '')) +
     (k.schrijf ? '' : ' (' + esc(t('Alleen lezen')) + ')') + '</option>')).join('');
   sel.value = [...sel.options].some(o => o.value === String(cfg.kal || '')) ? String(cfg.kal || '') : '';
   const gekozen = kals.find(k => String(k.id) === String(cfg.kal || ''));
