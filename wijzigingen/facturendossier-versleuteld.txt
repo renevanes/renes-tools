@@ -1,0 +1,1 @@
+Het facturendossier (leverancier, nummer, bedrag per factuur) staat nu ook versleuteld op de telefoon; het bestaande dossier wordt vanzelf omgezet.

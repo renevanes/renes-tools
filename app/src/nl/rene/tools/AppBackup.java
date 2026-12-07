@@ -93,6 +93,11 @@ final class AppBackup {
             JSONObject cpap = CpapLog.load(c);
             if (cpap != null) putBytes(zip, m, AppData.CPAP, cpap.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) { m.skipped.add(new String[]{"cpap", "niet te lezen"}); }
+        // Facturendossier: op de telefoon met de kluissleutel versleuteld; hier ontsleuteld in het archief
+        try {
+            byte[] fd = FacturenDossier.ontsleuteld(c);
+            if (fd != null) putBytes(zip, m, AppData.FACTUREN_DOSSIER, fd);
+        } catch (Exception e) { m.skipped.add(new String[]{"facturendossier", "niet te lezen"}); }
 
         // Foto's van Gebruik: op de telefoon met de kluissleutel versleuteld; hier ontsleuteld in het archief.
         exportGebruikPhotos(c, zip, m);
@@ -447,7 +452,7 @@ final class AppBackup {
         long all = 0, lastFree = 0;
         final Map<String, File> stagedFiles = new HashMap<>();   // naam in het archief → klaargezet bestand
         final Map<String, String> kinds = new HashMap<>();       // naam → "f" of "kluis"
-        byte[] prefs, secrets, kluisIndex, signature, cpap, models, state;
+        byte[] prefs, secrets, kluisIndex, signature, cpap, fdossier, models, state;
         Ctx(Context c, File st, Staged s) throws IOException {
             this.c = c; this.st = st; this.s = s;
             stFiles = new File(st, "files"); stKluis = new File(st, "kluis");
@@ -460,7 +465,7 @@ final class AppBackup {
             if (all - lastFree > 32L * 1024 * 1024) { lastFree = all; checkFree(c); }
         }
         void wipeSecrets() {
-            for (byte[] b : new byte[][]{prefs, secrets, kluisIndex, signature, cpap}) if (b != null) java.util.Arrays.fill(b, (byte) 0);
+            for (byte[] b : new byte[][]{prefs, secrets, kluisIndex, signature, cpap, fdossier}) if (b != null) java.util.Arrays.fill(b, (byte) 0);
         }
     }
 
@@ -527,7 +532,7 @@ final class AppBackup {
         } else {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             AppData.DigestOut d = new AppData.DigestOut(b);
-            int r, max = "cpap".equals(t) ? CpapLog.MAX_BYTES : MAX_SMALL;
+            int r, max = "cpap".equals(t) ? CpapLog.MAX_BYTES : "fdossier".equals(t) ? FacturenDossier.MAX_BYTES : MAX_SMALL;
             while ((r = z.read(buf)) > 0) { d.write(buf, 0, r); if (d.n > max) throw new Exception("Te groot in de backup: " + AppData.cut(name)); }
             en = d.n; esha = d.sha();
             byte[] v = b.toByteArray();
@@ -536,6 +541,7 @@ final class AppBackup {
             else if ("kluis-index".equals(t)) x.kluisIndex = v;
             else if ("signature".equals(t)) x.signature = v;
             else if ("cpap".equals(t)) x.cpap = v;
+            else if ("fdossier".equals(t)) x.fdossier = v;
             else if ("models".equals(t)) x.models = v;
             else if ("state".equals(t)) x.state = v;
         }
@@ -706,6 +712,21 @@ final class AppBackup {
                     Kluis.writeEncrypted(new File(st, CpapLog.FILE), cpap.toString().getBytes(StandardCharsets.UTF_8));
                 } catch (Exception ex) { App.log(c, "HERSTEL", "cpap overgeslagen"); }
             }
+            boolean dossierLokaal = false;
+            for (String[] sk : m.skipped) if ("facturendossier".equals(sk[0])) dossierLokaal = true; // niet te lezen bij het maken
+            if (x.fdossier != null) { // het facturendossier: opnieuw versleutelen met de kluissleutel van deze installatie
+                boolean goed = true;
+                try { FacturenDossier.check(new String(x.fdossier, StandardCharsets.UTF_8)); }
+                catch (Exception ex) { goed = false; dossierLokaal = true; m.skipped.add(new String[]{"facturendossier", "niet te lezen"}); App.log(c, "HERSTEL", "facturendossier overgeslagen"); }
+                if (goed) {
+                    File out = new File(x.stFiles, FacturenDossier.PAD), dir = out.getParentFile();
+                    if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Klaarzetten lukt niet");
+                    new File(x.stFiles, "facturen/dossier.json").delete(); // nooit naast het nieuwe een oud leesbaar dossier
+                    Kluis.writeEncrypted(out, x.fdossier);
+                }
+            }
+            // Geen bruikbaar dossier in de backup: het dossier van deze telefoon houden (de map facturen wordt wel vervangen)
+            if (dossierLokaal) x.s.grootLokaal.add(FacturenDossier.PAD);
             if (x.models != null) Contacts.writeText(new File(st, "modellen.json"), new String(x.models, StandardCharsets.UTF_8), false);
             if (x.state != null) Contacts.writeText(new File(st, "toestand.json"), new String(x.state, StandardCharsets.UTF_8), false);
 
@@ -767,6 +788,7 @@ final class AppBackup {
             else if (k.startsWith("vpn:")) text = "de sleutel van een VPN-tunnel (opnieuw instellen)";
             else if ("handtekening".equals(k)) text = "de bewaarde PDF-handtekening";
             else if ("cpap".equals(k)) text = "het CPAP-logboek";
+            else if ("facturendossier".equals(k)) text = "het facturendossier (niet te lezen bij het maken)";
             else if ("niet te lezen".equals(sk[1]) || "dubbele naam".equals(sk[1])) text = "losse bestanden die bij het maken niet te lezen waren";
             else continue; // modellen, zoekindex e.d.: bewust, staat in de uitleg
             if (seen.add(text)) s.missing.add(text);
@@ -1065,6 +1087,7 @@ final class AppBackup {
         }
         File cpap = new File(st, CpapLog.FILE);
         if (cpap.isFile()) CpapLog.restore(c, cpap);
+        FacturenDossier.vergeet(); // het dossier kan net vervangen zijn
         if (key == null) key = readKeyCopy(st);
         boolean keySet = false;
         if (key != null) {

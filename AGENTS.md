@@ -860,7 +860,7 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   Namen van mappen en documenten zijn gegevens: `esc()`/`textContent` en `translate="no"`.
 - **Facturen in de kluis** (issue #32; `FacturenKluis`, `FacturenKluisTest`): elke factuur die de app zelf bewaart, staat
   versleuteld in de kluis, map `Facturen/<leverancier>` (`FacturenKluis.map`), met herkomst `factuur`, `link: {kind:"factuur",
-  ref:<sha>, leverancier, datum}` en props (soort, partij, datum, bedrag; geen nummers). Het dossier (`facturen/dossier.json`)
+  ref:<sha>, leverancier, datum}` en props (soort, partij, datum, bedrag; geen nummers). Het dossier (`facturen/dossier.bin`, versleuteld)
   blijft de bron voor de factuurgegevens; zijn plek `plekken.app` is `{kluis:<id>, t}` (oud: `{pad, t}`, een leesbaar bestand in
   `facturen/pdf/`). Opslaan en omzetten kan op de achtergrond zonder dat de kluis open is (`Kluis.addFactuur`/`setFactuur`,
   alleen voor facturen); bekijken en delen gaat altijd via het slotscherm van de kluis (`faOpenKluis`, `bronVanKluis`). Java
@@ -872,7 +872,10 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   de kluis haalt hem in het dossier uit de app (`kluisWeg`); een leverancier verwijderen of het dossier leegmaken haalt alleen
   weg wat nog in de map Facturen staat (`inFacturen`). De verkenner toont alleen oude bestanden nog als aparte map
   ("Facturen, nog niet in de kluis"); de rest staat in de gewone map Facturen. Niet als Facturen op slot staat
-  (`tsVerborgen('facturen')`). `dossier.json` zelf is (nog) niet versleuteld.
+  (`tsVerborgen('facturen')`). Het dossier zelf staat ook versleuteld (`facturen/dossier.bin`, `FacturenDossier.PAD`, met
+  `Kluis.writeEncrypted`; een oud `dossier.json` zet het eerste lezen eenmalig om; een kopie in het geheugen zolang het bestand
+  niet verandert). In "Alle appgegevens" gaat het ontsleuteld in het archief (`AppData.FACTUREN_DOSSIER`, soort `fdossier`) en
+  bij terugzetten opnieuw versleuteld; niet in de leesbare Toolgegevens. Test: `FacturenDossierOpslagTest`.
 - **Documentkaart en eigenschappen**: tik op een document opent de kaart (`#kl-edit`, in plaats van de lijst; `klKaart`, terug gaat
   eerst naar de lijst) met Bekijken, Delen, Meer (`klDocSheet`) en de eigenschappen. Die staan als `props` in de versleutelde
   index: `{soort, partij, datum, verloopt, bedrag, labels}` (`KluisIndex.props`: alleen deze velden, datums JJJJ-MM-DD, bedrag met
@@ -976,7 +979,7 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   wat via die bron binnenkwam, ook leveranciers die er later bij komen. Herkennen gebeurt alleen op de telefoon: geen
   opzoekdiensten, en geen namen, nummers of adressen in het logboek of in Statistieken. Interfacetest:
   `tests/ui/facturen-mail-leveranciers.test.js`.
-- **Dossier** (`FacturenDossier`, `facturen/dossier.json`, scherm `s-facdos`/`s-facstuk`): per factuur (sleutel = SHA-256)
+- **Dossier** (`FacturenDossier`, `facturen/dossier.bin` (versleuteld), scherm `s-facdos`/`s-facstuk`): per factuur (sleutel = SHA-256)
   de bron (website of mail: afzender, onderwerp, datum), herkende factuurgegevens (nummer, datum, bedrag, btw; Rene kan ze
   aanpassen), alle plekken waar hij staat (`Facturen.aflever` noteert ze met `FacturenDossier.plek`) en aan wie hij is
   aangeleverd. Export als CSV (puntkomma, geen formules) naar een map die Rene kiest. Nieuwe opslagplek = ook `plek(…)` aanroepen.
