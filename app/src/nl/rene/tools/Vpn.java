@@ -190,6 +190,10 @@ final class Vpn {
 
     /** De verbinding voor één tunnel uit de rij (VpnSvc). */
     static VpnBackend backend(VpnSvc s, String id, int gen) throws Exception {
+        if (DnsWacht.ID.equals(id)) {
+            if (Build.VERSION.SDK_INT < 29) throw new Exception("De Servercontrole werkt vanaf Android 10");
+            return new DnsWachtTunnel(s, gen);
+        }
         JSONObject t = tunnel(s, id);
         if (t == null) throw new Exception("Deze tunnel bestaat niet meer");
         String text = configText(s, id), name = t.optString("name", "VPN");
@@ -241,11 +245,15 @@ final class Vpn {
     /** restart: ook opnieuw opbouwen als deze tunnel al draait (na het bewerken). */
     static String start(Context c, String id, String reason, boolean restart) {
         if (id == null || id.isEmpty()) id = activeId(c);
-        if (id.isEmpty() || tunnel(c, id) == null) return NO_TUNNEL;
+        boolean dns = DnsWacht.ID.equals(id); // de Servercontrole: geen tunnel, en geen "actieve tunnel"
+        if (!dns && (id.isEmpty() || tunnel(c, id) == null)) return NO_TUNNEL;
+        if (dns && VpnSvc.on() && !VpnSvc.dnsModus()) return OK; // er draait een tunnel: die gaat voor, daarna komt hij vanzelf
         if (needsConsent(c)) return NEED_CONSENT;
-        SharedPreferences.Editor ed = prefs(c).edit().putString("active", id);
-        if (!"wifi".equals(reason) && !"mobiel".equals(reason)) ed.remove("manualOff"); // zelf aangezet
-        ed.apply();
+        if (!dns) {
+            SharedPreferences.Editor ed = prefs(c).edit().putString("active", id);
+            if (!"wifi".equals(reason) && !"mobiel".equals(reason)) ed.remove("manualOff"); // zelf aangezet
+            ed.apply();
+        }
         Intent i = new Intent(c, VpnSvc.class).setAction(VpnSvc.START).putExtra("id", id).putExtra("reason", reason).putExtra("restart", restart);
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
@@ -261,6 +269,8 @@ final class Vpn {
     static void stop(Context c, String reason) {
         VpnSvc s = VpnSvc.inst;
         if (s == null) return;
+        // De Servercontrole uitzetten (melding, tegel, app): hij blijft uit tot Rene hem zelf weer aanzet
+        if (VpnSvc.dnsModus()) { DnsWacht.zet(c, false, reason); s.stopTunnel(reason); return; }
         // Zelf uitgezet: niet meteen weer vanzelf aan op hetzelfde netwerk (pas op een ander netwerk)
         if (!"wifi-thuis".equals(reason) && !"deleted".equals(reason)) prefs(c).edit().putString("manualOff", netKey(c)).apply();
         s.stopTunnel(reason);

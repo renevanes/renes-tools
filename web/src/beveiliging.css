@@ -1,5 +1,5 @@
 /* Beveiligingscheck: de statuskaart, bevindingen, apps en dataverbruik. Alleen kleurrollen, geen vaste kleuren. */
-#s-veilig [hidden], #s-veiligitem [hidden], #s-veiligapps [hidden], #s-veilignet [hidden], #s-veiligzelf [hidden], #s-veiligset [hidden]{display:none!important}
+#s-veilig [hidden], #s-veiligitem [hidden], #s-veiligapps [hidden], #s-veilignet [hidden], #s-veiligzelf [hidden], #s-veiligset [hidden], #s-veiligdns [hidden], #s-veiligdnsapp [hidden], #s-veiliggebruik [hidden]{display:none!important}
 .bv-kaart{border-left:6px solid var(--line)}
 .bv-kaart.hoog{border-left-color:var(--bad)}.bv-kaart.midden{border-left-color:var(--warn)}.bv-kaart.goed{border-left-color:var(--ok)}
 .bv-kaart b{display:block;font-size:17px;font-weight:700;line-height:1.3}
@@ -23,3 +23,13 @@
 #s-veiligzelf .card p{line-height:1.5}
 
 .bv-rapport{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+/* Servercontrole en microfoon/camera */
+.bv-namen{list-style:none;padding:0;margin:0}
+.bv-namen li{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.bv-namen li b{display:block;font-weight:600}
+.bv-namen li small{display:block;color:var(--muted)}
+.bv-namen li.hoog b{color:var(--bad)}
+.bv-gebruik{padding:8px 0;border-bottom:1px solid var(--line)}
+.bv-gebruik b{display:block;font-weight:600}
+.bv-gebruik small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.bv-gebruik.opvallend b{color:var(--warn)}

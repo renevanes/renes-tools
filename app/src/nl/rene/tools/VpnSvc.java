@@ -47,6 +47,9 @@ public class VpnSvc extends VpnService {
 
     static boolean on() { return inst != null && !"off".equals(status); }
 
+    /** Draait nu de Servercontrole van de Beveiligingscheck (geen tunnel, alleen opzoekvragen)? */
+    static boolean dnsModus() { return on() && DnsWacht.ID.equals(tunnelId); }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -60,11 +63,17 @@ public class VpnSvc extends VpnService {
         if (STOP.equals(a)) { startFg(); Vpn.stop(this, "melding"); if (inst == this && "off".equals(status)) finish(); return START_NOT_STICKY; }
         String id, why;
         if (START.equals(a)) { id = intent.getStringExtra("id"); why = intent.getStringExtra("reason"); }
-        else { id = Vpn.activeId(this); why = "altijd"; } // Android start ons zelf (Altijd-aan VPN)
+        else { // Android start ons zelf (Altijd-aan VPN, of opnieuw na het opruimen): wat er draaide, of de Servercontrole
+            id = DnsWacht.prefs(this).getBoolean("draait", false) && DnsWacht.aan(this) ? DnsWacht.ID : Vpn.activeId(this);
+            why = "altijd";
+            if (id.isEmpty() && DnsWacht.aan(this)) id = DnsWacht.ID;
+        }
         if (id == null || id.isEmpty()) id = Vpn.activeId(this);
         if (why == null) why = "app";
         startFg();
-        if (id.isEmpty() || Vpn.tunnel(this, id) == null) { error = "Geen tunnel ingesteld"; finish(); return START_NOT_STICKY; }
+        boolean dns = DnsWacht.ID.equals(id);
+        if (dns && (Build.VERSION.SDK_INT < 29 || !DnsWacht.aan(this))) { error = null; finish(); return START_NOT_STICKY; }
+        if (!dns && (id.isEmpty() || Vpn.tunnel(this, id) == null)) { error = "Geen tunnel ingesteld"; finish(); return START_NOT_STICKY; }
         boolean restart = intent != null && intent.getBooleanExtra("restart", false);
         if (on() && id.equals(tunnelId) && !restart) { // draait al
             if (!"wifi".equals(why) && !"mobiel".equals(why)) autoStarted = false;
@@ -98,13 +107,14 @@ public class VpnSvc extends VpnService {
 
     private void connect(String id, String why) {
         tunnelId = id;
-        org.json.JSONObject t = Vpn.tunnel(this, id);
-        tunnelName = t == null ? "VPN" : t.optString("name", "VPN");
+        boolean dns = DnsWacht.ID.equals(id);
+        org.json.JSONObject t = dns ? null : Vpn.tunnel(this, id);
+        tunnelName = dns ? Taal.t(this, "Servercontrole") : t == null ? "VPN" : t.optString("name", "VPN");
         reason = why;
         autoStarted = "wifi".equals(why) || "mobiel".equals(why);
         status = "connecting"; error = null; since = System.currentTimeMillis();
         Vpn.cancelAsk(this);
-        chain = Vpn.chain(this, id);
+        chain = dns ? new java.util.ArrayList<>(java.util.Collections.singletonList(id)) : Vpn.chain(this, id);
         chainIdx = 0; failedInRow = 0; refused.clear();
         startAttempt();
     }
@@ -114,10 +124,11 @@ public class VpnSvc extends VpnService {
         final int gen;
         synchronized (lock) { gen = ++generation; }
         final String tid = chain.get(chainIdx);
-        org.json.JSONObject t = Vpn.tunnel(this, tid);
+        boolean dns = DnsWacht.ID.equals(tid);
+        org.json.JSONObject t = dns ? null : Vpn.tunnel(this, tid);
         activeId = tid;
-        activeName = t == null ? "VPN" : t.optString("name", "VPN");
-        activeKind = t != null && "ovpn".equals(t.optString("type")) ? "OpenVPN" : "WireGuard";
+        activeName = dns ? tunnelName : t == null ? "VPN" : t.optString("name", "VPN");
+        activeKind = dns ? "DNS" : t != null && "ovpn".equals(t.optString("type")) ? "OpenVPN" : "WireGuard";
         attemptStart = now(); attemptWall = System.currentTimeMillis();
         status = "connecting";
         changed();
@@ -225,6 +236,32 @@ public class VpnSvc extends VpnService {
         if (n != null) return n.getAllByName(host);
         if (tunFd == null) return InetAddress.getAllByName(host); // tunnel nog niet aan: gewoon opzoeken
         throw new java.net.UnknownHostException("Geen netwerk"); // anders zou het via onze eigen tunnel gaan
+    }
+
+    /** Het gewone netwerk waar de Servercontrole de vragen naartoe stuurt (null = geen netwerk). */
+    Network onderNetwerk() {
+        Network n = underlying;
+        return n != null ? n : bestNetwork();
+    }
+
+    /**
+     * Vangnet van de Servercontrole: het opzoeken lukte een tijd niet (of de lezer stopte). Uitzetten, zodat internet
+     * weer werkt zoals zonder VPN, en het melden. Rene zet hem zelf weer aan als hij dat wil.
+     */
+    void dnsVangnet(String waarom) {
+        if (!dnsModus()) return;
+        App.log(this, "VEILIG", "servercontrole: vangnet (" + waarom + ")");
+        DnsWacht.zet(this, false, "vangnet");
+        stopTunnel("vangnet");
+        try {
+            Intent open = new Intent(this, MainActivity.class).putExtra("open", "veiligdns").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, Vpn.CHANNEL)) : new Notification.Builder(this);
+            b.setSmallIcon(R.drawable.ic_vpn).setContentTitle(Taal.t(this, "Servercontrole uitgezet"))
+                    .setContentText(Taal.t(this, "Het opzoeken van servers lukte niet. Internet werkt weer zoals eerst."))
+                    .setContentIntent(PendingIntent.getActivity(this, 4709, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                    .setAutoCancel(true);
+            getSystemService(NotificationManager.class).notify(NOTIF_ID + 2, Taal.n(this, b.build()));
+        } catch (Throwable ignored) { }
     }
 
     /** Het beste gewone netwerk (geen VPN) met internet. */
@@ -348,6 +385,7 @@ public class VpnSvc extends VpnService {
     private Notification notif() {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, Vpn.CHANNEL)) : new Notification.Builder(this);
         VpnBackend d = backend;
+        if (DnsWacht.ID.equals(tunnelId)) return dnsNotif(b);
         String name = tunnelName == null ? "VPN" : tunnelName;
         if (activeName != null && !activeName.equals(name)) name += " → " + activeName + " (reserve)";
         String text;
@@ -360,6 +398,18 @@ public class VpnSvc extends VpnService {
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false);
         PendingIntent stop = PendingIntent.getService(this, 4707, new Intent(this, VpnSvc.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         b.addAction(new Notification.Action.Builder(null, "Uitzetten", stop).build());
+        return b.build();
+    }
+
+    /** Melding van de Servercontrole: wat hij doet, en uitzetten met één tik. */
+    private Notification dnsNotif(Notification.Builder b) {
+        Intent open = new Intent(this, MainActivity.class).putExtra("open", "veiligdns").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        String text = "connected".equals(status) ? Taal.t(this, "Bekijkt welke servers apps opzoeken. Alles blijft op je telefoon.") : Taal.t(this, "Aanzetten…");
+        b.setSmallIcon(R.drawable.ic_vpn).setContentTitle(Taal.t(this, "Servercontrole aan")).setContentText(text)
+                .setContentIntent(PendingIntent.getActivity(this, 4706, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false);
+        PendingIntent stop = PendingIntent.getService(this, 4707, new Intent(this, VpnSvc.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        b.addAction(new Notification.Action.Builder(null, Taal.t(this, "Uitzetten"), stop).build());
         return b.build();
     }
 
@@ -382,10 +432,14 @@ public class VpnSvc extends VpnService {
 
     /** Uitzetten (van elke thread). */
     void stopTunnel(String why) {
+        boolean wasDns = DnsWacht.ID.equals(tunnelId);
         synchronized (lock) { generation++; closeTunnel(); }
         App.log(this, "VPN", "uit (" + why + ")");
         status = "off"; autoStarted = false;
         h.post(this::finish);
+        // Een tunnel ging uit terwijl de Servercontrole aan staat: die weer aan (niet als een andere VPN-app het overnam)
+        if (!wasDns && !"ingetrokken".equals(why) && Build.VERSION.SDK_INT >= 29 && DnsWacht.aan(this))
+            h.postDelayed(() -> { if (!on()) Vpn.start(getApplicationContext(), DnsWacht.ID, "na-tunnel"); }, 1500);
     }
 
     private void finish() {
@@ -401,6 +455,7 @@ public class VpnSvc extends VpnService {
 
     @Override
     public void onRevoke() { // een andere VPN-app nam het over, of je zette hem uit in de instellingen van Android
+        if (DnsWacht.ID.equals(tunnelId)) DnsWacht.zet(this, false, "android");
         error = "Uitgezet door Android of een andere VPN-app";
         stopTunnel("ingetrokken");
     }

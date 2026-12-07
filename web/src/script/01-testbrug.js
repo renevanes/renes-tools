@@ -1311,7 +1311,7 @@ if (!window.Android) window.Android = (function(){
       return { t: st.nu, bevindingen: bev, telling: { hoog: n('hoog'), midden: n('midden'), laag: n('laag'), vertrouwd: bev.length - open.length }, ergste: n('hoog') ? 'hoog' : n('midden') ? 'midden' : n('laag') ? 'laag' : '',
         apps: st.apps, toestel: { patch: '2026-10-01', slot: true, adb: true }, veranderd: st.veranderd, aantalApps: 212, lijstAantal: 654, controles: st.controles || Object.fromEntries(Object.keys(BV_CONTROLES).map(k => [k, 'gecontroleerd'])) }; },
     bvStaat(){ const st = this._bvInit(), sn = this._snInit(), bron = sn.bronnen.find(b => b.soort === 'beveiliging');
-      return JSON.stringify(Object.assign({ onleesbaar: !!st.onleesbaar, keuzesOnleesbaar: !!st.keuzesOnleesbaar, rapport: { repo: st.rapportRepo, kan: !!st.rapportRepo, auto: st.rapportAuto, laatsteScan: st.rapportLaatste, laatste: st.rapportLaatste }, scan: st.gescand && !st.onleesbaar ? this._bvScanUit() : {}, lijst: { aantal: 149, pakketten: 654, van: st.lijstVan, vanzelf: st.vanzelf, bezig: st.lijstBezig }, bezig: st.bezig, gebruik: st.gebruik, sdk: 36 },
+      return JSON.stringify(Object.assign({ onleesbaar: !!st.onleesbaar, keuzesOnleesbaar: !!st.keuzesOnleesbaar, rapport: { repo: st.rapportRepo, kan: !!st.rapportRepo, auto: st.rapportAuto, laatsteScan: st.rapportLaatste, laatste: st.rapportLaatste }, scan: st.gescand && !st.onleesbaar ? this._bvScanUit() : {}, lijst: { aantal: 149, pakketten: 654, van: st.lijstVan, vanzelf: st.vanzelf, bezig: st.lijstBezig, servers: 320, spionVan: st.lijstVan, spionServers: st.lijstVan ? 2007 : 0, spionApps: st.lijstVan ? 12 : 0, spionBronnen: st.lijstVan ? 17 : 0 }, bezig: st.bezig, gebruik: st.gebruik, sdk: 36 },
         bron ? { bewaking: { id: bron.id, aan: bron.aan !== false, elke: bron.elke } } : {})); },
     bvScan(){ const st = this._bvInit();
       if (st.bezig) return false;
@@ -1341,6 +1341,41 @@ if (!window.Android) window.Android = (function(){
     bvVerbruik(dagen){ const st = this._bvInit(); st.calls.push(['verbruik', dagen]);
       setTimeout(() => { if (typeof window.onBvVerbruik === 'function') window.onBvVerbruik(st.gebruik ? { toegang: true, dagen, mobiel: true, apps: st.net } : { toegang: false, dagen }); }, 20); },
     bvOpen(wat, pkg){ this._bvInit().calls.push(['open', wat, pkg || '']); },
+    // Servercontrole (lokale VPN) en microfoon/camera; namen van apps en servers zijn tekst van buiten
+    _bvdInit(){
+      if (this._bvd) return this._bvd;
+      const nu = Date.now(), min = 60000;
+      this._bvd = { aan: false, draait: false, consent: false, uitReden: '', vragen: 0, fouten: 0, sinds: 0, privedns: '', calls: [],
+        apps: {
+          'com.voorbeeld.chat': [['api.chat-voorbeeld.example', 40, nu - 50 * min, nu - 2 * min], ['cdn.chat-voorbeeld.example', 12, nu - 40 * min, nu - 5 * min]],
+          'nl.voorbeeld.eigenapp': [['c2.<img src=x onerror="window.__bvXss=1">.example', 3, nu - 30 * min, nu - 10 * min, 'Spyware <b>X</b>', 'server']],
+          'android': [['time.android.example', 5, nu - 60 * min, nu - min]] },
+        namen: { 'com.voorbeeld.chat': 'Chat', 'nl.voorbeeld.eigenapp': '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', 'android': 'Android zelf' },
+        gebruik: [
+          { s: 'mic', van: nu - 3 * 60 * min, tot: nu - 3 * 60 * min + 2 * min, scherm: false, gesprek: false, app: '' },
+          { s: 'camera', van: nu - 30 * min, tot: nu - 29 * min, scherm: true, gesprek: false, app: 'com.voorbeeld.chat', appNaam: '<img src=x onerror="window.__bvXss=1">Chat' }] };
+      return this._bvd;
+    },
+    bvDns(){ const d = this._bvdInit(), apps = Object.keys(d.apps);
+      return JSON.stringify({ kan: !this._bvdOud, aan: d.aan, draait: d.draait, tunnel: false, status: d.draait ? 'connected' : 'off', vragen: d.vragen, fouten: d.fouten, laatsteOk: d.sinds, sinds: d.sinds,
+        uitReden: d.uitReden, uitT: 0, apps: apps.length, namen: apps.reduce((n, k) => n + d.apps[k].length, 0), privedns: d.privedns,
+        gebruik: [d.gebruik.filter(g => !g.scherm && !g.gesprek).length, d.gebruik.length] }); },
+    bvDnsZet(aan){ const d = this._bvdInit(); d.calls.push(['zet', aan]);
+      if (!aan) { d.aan = false; d.draait = false; d.uitReden = 'app'; return ''; }
+      d.aan = true;
+      if (!d.consent) { d.consent = true; setTimeout(() => { d.draait = true; d.sinds = Date.now(); d.vragen = 12; if (typeof window.onVpnChanged === 'function') window.onVpnChanged(''); }, 50); return 'consent'; }
+      d.draait = true; d.sinds = Date.now(); return ''; },
+    bvDnsApps(){ const d = this._bvdInit();
+      return JSON.stringify(Object.keys(d.apps).map(pkg => { const r = d.apps[pkg];
+        return { pkg, naam: d.namen[pkg] || pkg, namen: r.length, vragen: r.reduce((n, x) => n + x[1], 0), laatst: Math.max.apply(null, r.map(x => x[3])), treffer: r.some(x => x[4]) }; })
+        .sort((a, b) => (b.treffer - a.treffer) || (b.laatst - a.laatst))); },
+    bvDnsApp(pkg){ const d = this._bvdInit(), r = d.apps[pkg];
+      if (!r) return '{}';
+      return JSON.stringify({ pkg, naam: d.namen[pkg] || pkg, namen: r.map(x => Object.assign({ n: x[0], aantal: x[1], eerst: x[2], laatst: x[3] }, x[4] ? { bron: x[4], soort: x[5] } : {})) }); },
+    bvDnsWis(){ const d = this._bvdInit(); d.apps = {}; d.calls.push(['wis']); },
+    bvGebruik(){ const d = this._bvdInit();
+      return JSON.stringify({ lijst: d.gebruik.slice().reverse(), telling: [d.gebruik.filter(g => !g.scherm && !g.gesprek).length, d.gebruik.length], loopt: d.draait, toegang: true }); },
+    bvGebruikWis(){ const d = this._bvdInit(); d.gebruik = []; d.calls.push(['gebruikwis']); },
     bvBewaking(aan){ const sn = this._snInit(), bron = sn.bronnen.find(b => b.soort === 'beveiliging');
       if (!bron && !aan) return JSON.stringify({ ok: true });
       if (bron) { bron.aan = !!aan; return JSON.stringify({ ok: true }); }

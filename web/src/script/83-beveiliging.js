@@ -2,7 +2,7 @@
 // Scannen gebeurt alleen in Java en alleen op de telefoon. Namen van apps, certificaten en adressen zijn gegevens van
 // buiten: altijd esc() of textContent, nooit als HTML. De brug verandert niets aan de telefoon: weghalen of uitzetten doet
 // Rene zelf in de instellingen van Android, die de app alleen opent.
-const BV_SCHERMEN = ['veilig', 'veiligitem', 'veiligapps', 'veilignet', 'veiligzelf', 'veiligset'];
+const BV_SCHERMEN = ['veilig', 'veiligitem', 'veiligapps', 'veilignet', 'veiligzelf', 'veiligset', 'veiligdns', 'veiligdnsapp', 'veiliggebruik'];
 const BV_TOON = 100;
 let bv = { staat: null, item: '', filter: 'toegang', toon: BV_TOON, net: null, eerste: false };
 function bvOud(){ return typeof Android.bvStaat !== 'function'; }
@@ -24,6 +24,9 @@ function bvEnter(name, prev){
   else if (name === 'veilignet') bvnLaad();
   else if (name === 'veiligzelf') $('#bvz-installeren-kaart').hidden = (bv.staat.sdk || 0) < 26 || typeof Android.bvRapport !== 'function';
   else if (name === 'veiligset') { bvLaad(); bvsRender(); }
+  else if (name === 'veiligdns') { if (prev !== 'veiligdnsapp') bvd.toon = BVD_TOON; bvdRender(); }
+  else if (name === 'veiligdnsapp') bvdaRender();
+  else if (name === 'veiliggebruik') bvgRender();
 }
 function bvOpen(wat, pkg){ if (!bvOud()) Android.bvOpen(wat, pkg || ''); }
 function bvErnstNaam(e){ return e === 'hoog' ? t('Ernstig') : e === 'midden' ? t('Let op') : t('Ter info'); }
@@ -34,7 +37,8 @@ const BV_CONTROLES = {
   adbwifi: 'Draadloze foutopsporing', versleuteld: 'Opslagversleuteling', bootloader: 'Bootloader',
   playprotect: 'Play Protect', onbekend: 'Installatie uit onbekende bronnen', patch: 'Beveiligingsupdate',
   wifi: 'Beveiliging van wifi', ontwikkelaar: 'Opties voor ontwikkelaars', automatischeTijd: 'Automatische datum en tijd',
-  schermtijd: 'Schermtime-out', scanMeldingen: 'Bewakingsmeldingen', achtergrondscan: 'Bewaking op de achtergrond'
+  schermtijd: 'Schermtime-out', scanMeldingen: 'Bewakingsmeldingen', achtergrondscan: 'Bewaking op de achtergrond',
+  doorschakel: 'Doorschakelen van oproepen', sim: 'SIM en provider', server: 'Servers van apps (Servercontrole)'
 };
 const BV_CONTROLE_STATUS = { gecontroleerd: 'Gecontroleerd', bevinding: 'Bevinding', onbekend: 'Niet uitleesbaar', zelf: 'Zelf nakijken', nvt: 'Niet van toepassing' };
 const BV_WIJZIGING = { installatie: 'opnieuw geïnstalleerd', update: 'bijgewerkt', certificaat: 'ondertekening gewijzigd', toegang: 'toegang gewijzigd', herkomst: 'herkomst gewijzigd' };
@@ -99,6 +103,7 @@ function bvRender(){
   document.querySelectorAll('#s-veilig .bv-item').forEach(b => b.addEventListener('click', () => bvItemOpen(b.dataset.id)));
   const apps = bvApps();
   $('#bv-r-apps-s').textContent = !u.t ? t('Nog niet gescand') : t('{n} apps, waarvan {m} niet uit een winkel', { n: apps.length, m: apps.filter(a => a.buiten).length });
+  bvdRijen();
 }
 function bvScan(){
   if (bvOud()) return;
@@ -183,6 +188,18 @@ const BV_SOORT = {
       : t('Sta meldingen voor Signalen toe in Android als je bij nieuwe bevindingen een melding wilt ontvangen.'), 'scanmeldingen'],
   achtergrondscan: [() => t('Android heeft het achtergrondgebruik van Tools beperkt. Geplande scans kunnen daardoor worden uitgesteld.'),
     () => t('Controleer bij Batterij in de app-instellingen welke achtergrondtoegang Tools heeft.'), 'achtergrond'],
+  spyware: [b => t('De technische naam van deze app komt overeen met een app op een lijst met bekende spyware ({bekend}) van onderzoekers zoals Amnesty International. Alleen die naam komt overeen; dat kan toeval zijn, maar het is een sterke aanwijzing.', { bekend: b.bekend }),
+    () => t('Voel je je onveilig, haal hem dan niet meteen weg: degene die hem plaatste kan dat merken. Vraag hulp via een ander apparaat. Wil je hem weg, open de app dan in de instellingen en kies Verwijderen. Verander daarna je wachtwoorden vanaf een ander apparaat.'), 'app'],
+  server: [b => (b.website ? t('Deze app zocht de website op van een maker van stalkerware ({bekend}). Dat gebeurt ook als je zelf zo\'n site bezoekt.', { bekend: b.bekend })
+      : t('Deze app zocht een server op die op een lijst met servers van bekende spyware of stalkerware staat ({bekend}). Zulke servers ontvangen wat spyware van een telefoon doorstuurt.', { bekend: b.bekend }))
+      + ' ' + t('De Servercontrole zag dit op {wanneer}.', { wanneer: b.laatst ? fmtDT(b.laatst) : t('onbekend') }),
+    b => b.website ? t('Bezocht je die site zelf in je browser, markeer het dan als in orde.')
+      : t('Kijk welke app het is en of je hem herkent. Voel je je onveilig, haal hem dan niet meteen weg: degene die hem plaatste kan dat merken. Vraag hulp via een ander apparaat.'), 'app'],
+  doorschakel: [() => t('Je provider meldt dat al je oproepen naar een ander nummer gaan. Dan gaan gesprekken (en soms inlogcodes via een gesprek) naar dat nummer in plaats van naar jou. Niet elke provider geeft dit door.'),
+    () => t('Heb je dit niet zelf ingesteld, kijk het dan na met de code *#21# en zet alle doorschakelingen uit met ##002#. Neem bij twijfel contact op met je provider.'), 'bel21'],
+  sim: [b => (b.wat === 'esim' ? t('Er is een eSIM bijgekomen sinds je vorige eigen scan.') : b.wat === 'provider' ? t('Er zit een SIM van een andere provider in dan bij je vorige eigen scan.') : t('Er zit een andere SIM of een ander abonnement in dan bij je vorige eigen scan.'))
+      + ' ' + t('Heb je dat zelf gedaan, dan is dit in orde. Zo niet, dan kan iemand je nummer hebben overgenomen (SIM-swap): dan krijgt die persoon je sms\'jes en inlogcodes.'),
+    () => t('Herken je dit niet, bel dan meteen je provider vanaf een andere telefoon en verander de wachtwoorden van je belangrijke accounts.'), ''],
   achtergrondlocatie: [() => t('Deze app is buiten een bekende winkel geïnstalleerd en mag je locatie ook opvragen als je de app niet open hebt. Dit zegt niets over wanneer de app die toegang heeft gebruikt.'),
     () => t('Controleer bij de toestemmingen van de app of toegang tot je locatie op de achtergrond nodig is.'), 'app'],
   patch: [b => t('De laatste beveiligingsupdate is van {datum}. Lekken die daarna bekend werden, zijn op deze telefoon niet gedicht.', { datum: fmtDate(b.datum, 'lang') }),
@@ -216,7 +233,7 @@ function bviRender(){
   $('#bvi-titel').textContent = b.titel || '';
   $('#bvi-uitleg').textContent = s[0](b);
   $('#bvi-advies').textContent = s[1](b);
-  const extra = $('#bvi-extra'), cert = b.soort === 'ca' ? b.certnaam || '' : '';
+  const extra = $('#bvi-extra'), cert = b.soort === 'ca' ? b.certnaam || '' : b.soort === 'server' ? t('Servers: {namen}', { namen: (b.namen || []).join(', ') }) : '';
   extra.hidden = !cert; extra.textContent = cert;
   $('#bvi-app').hidden = !a;
   if (a) {
@@ -226,8 +243,8 @@ function bviRender(){
       + rij(t('Pictogram tussen je apps'), a.icoon === false ? t('nee') : t('ja')) + rij(t('Heeft toegang tot'), toeg.length ? toeg.join(', ') : t('niets gevoeligs'))
       + (vraagt.length ? rij(t('Kan ook vragen om'), vraagt.join(', ')) : '');
   }
-  const actie = $('#bvi-actie'); actie.hidden = !s[2] || (b.soort === 'scanMeldingen' && b.reden === 'stil');
-  actie.textContent = s[2] === 'app' ? t('App bekijken in de instellingen') : t('Open in de instellingen');
+  const actie = $('#bvi-actie'); actie.hidden = !s[2] || (b.soort === 'scanMeldingen' && b.reden === 'stil') || (b.soort === 'server' && !a);
+  actie.textContent = s[2] === 'app' ? t('App bekijken in de instellingen') : s[2] === 'bel21' ? t('Code *#21# klaarzetten') : t('Open in de instellingen');
   $('#bvi-appknop').hidden = !a || s[2] === 'app';
   const alleenTijdelijk = b.soort === 'wifi' && !b.vertrouwd;
   const ok = $('#bvi-ok'); ok.hidden = alleenTijdelijk; ok.textContent = b.vertrouwd ? t('Toch weer meetellen') : t('Dit is in orde');
@@ -340,6 +357,8 @@ function bvsRender(){
   const lijst = $('#bvs-lijst');
   if (l.bezig) uiWachtTekst(lijst, t('Bezig met ophalen…'));
   else { uiWachtTekst(lijst, ''); lijst.textContent = t('{n} bekende apps op de lijst.', { n: l.aantal || 0 }) + ' ' + (l.van ? t('Opgehaald op {wanneer}.', { wanneer: fmtDate(l.van, 'lang') }) : t('Dit is de lijst die met de app meekwam.')) + (l.revisie ? ' ' + t('Revisie {code}', { code: l.revisie.slice(0, 12) }) : ''); }
+  $('#bvs-spion').textContent = !l.spionVan ? t('De lijsten met spyware zijn nog niet opgehaald. Ze komen mee met Nu bijwerken of de wekelijkse update.')
+    : t('{servers} servers en {apps} apps van bekende spyware uit {n} onderzoeken. Opgehaald op {wanneer}.', { servers: fmtNum(l.spionServers || 0), apps: fmtNum(l.spionApps || 0), n: l.spionBronnen || 0, wanneer: fmtDate(l.spionVan, 'lang') });
   const vz = $('#bvs-vanzelf'); vz.setAttribute('aria-checked', l.vanzelf === false ? 'false' : 'true'); vz.classList.toggle('on', l.vanzelf !== false);
   $('#bvs-bijwerken').disabled = !!l.bezig;
   $('#bvs-herstel').hidden = !st.keuzesOnleesbaar || typeof Android.bvHerstelKeuzes !== 'function';

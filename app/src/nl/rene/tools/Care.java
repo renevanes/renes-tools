@@ -97,6 +97,7 @@ public class Care extends JobService {
         Logboek.bijStart(c); // vangnet: wat nog niet weg is (bijv. als de geplande taak verviel)
         // Beveiligingscheck: de lijst met bekende stalkerware eens per week bijwerken (alleen via wifi, uit te zetten)
         try { BeveiligingScan.lijstVanzelf(c); } catch (Throwable t) { App.log(c, "VEILIG", "lijst vanzelf mislukt (" + t.getClass().getSimpleName() + ")"); }
+        DnsWachtTunnel.naHerstart(c); // de Servercontrole stond aan maar draait niet (bijv. door Android gestopt): weer aan
         try { BeveiligingRapport.dagelijks(c); } catch (Throwable t) { App.log(c, "VEILIG", "scanrapport mislukt (" + t.getClass().getSimpleName() + ")"); }
         // Een nieuwe app alvast downloaden, ook als Tools niet open is (Nieuwe app vanzelf downloaden; alleen downloaden)
         try { UpdateController.vanzelfHier(c, ""); } catch (Throwable t) { App.log(c, "UPDATE", "vanzelf downloaden mislukt (" + t.getClass().getSimpleName() + ")"); }

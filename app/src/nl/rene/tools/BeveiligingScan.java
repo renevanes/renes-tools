@@ -161,7 +161,10 @@ final class BeveiligingScan {
     static JSONObject lijstStand(Context c) {
         try {
             Beveiliging.Lijst l = lijst(c);
+            Spionlijst.Lijst sp = spion(c);
             return new JSONObject().put("aantal", l.apps).put("pakketten", l.pakketten.size()).put("van", l.opgehaald).put("revisie", l.revisie)
+                    .put("servers", l.servers.size()).put("spionServers", sp.domeinen.size()).put("spionApps", sp.pakketten.size())
+                    .put("spionBronnen", sp.bronnen.size()).put("spionVan", sp.opgehaald)
                     .put("vanzelf", prefs(c).getBoolean("lijstVanzelf", true)).put("bezig", LIJST_BEZIG.get());
         } catch (Exception e) { return new JSONObject(); }
     }
@@ -172,6 +175,8 @@ final class BeveiligingScan {
      */
     static String lijstBijwerken(Context c) {
         if (!LIJST_BEZIG.compareAndSet(false, true)) return Taal.T("De lijst wordt al opgehaald.");
+        String spion = "";
+        try { spion = spionBijwerken(c); } catch (Throwable ignored) { }
         try {
             Nieuws.Antwoord a = Nieuws.haal(LIJST_URL, System.currentTimeMillis() + 30_000);
             Beveiliging.Lijst l = Beveiliging.leesLijst(new String(a.data, StandardCharsets.UTF_8));
@@ -182,11 +187,68 @@ final class BeveiligingScan {
             if (!tmp.renameTo(f)) { tmp.delete(); return Taal.T("De lijst kon niet bewaard worden."); }
             prefs(c).edit().putLong("lijstT", System.currentTimeMillis()).apply();
             App.log(c, "VEILIG", "lijst bijgewerkt: " + l.apps + " apps, " + l.pakketten.size() + " pakketten");
-            return "";
+            return spion;
         } catch (Throwable t) {
             App.log(c, "VEILIG", "lijst ophalen mislukt (" + t.getClass().getSimpleName() + ")");
             return Taal.T("De lijst ophalen lukte niet. Probeer het later opnieuw.");
         } finally { LIJST_BEZIG.set(false); }
+    }
+
+    // ---------------------------------------------------------------- de lijsten met bekende spyware (Spionlijst)
+
+    private static File spionBestand(Context c) { return new File(new File(c.getCacheDir(), MAP), "spyware.json"); }
+    private static Spionlijst.Lijst spionLijst;
+    private static long spionTijd = -1;
+
+    /** De laatst opgehaalde spywarelijsten (leeg als ze nog nooit opgehaald zijn). */
+    static synchronized Spionlijst.Lijst spion(Context c) {
+        File f = spionBestand(c);
+        long t = f.isFile() ? f.lastModified() : 0;
+        if (spionLijst == null || t != spionTijd) {
+            spionTijd = t;
+            spionLijst = t == 0 ? new Spionlijst.Lijst() : Spionlijst.uit(lees(f));
+        }
+        return spionLijst;
+    }
+
+    private static JSONObject lees(File f) {
+        if (f.length() > 20_000_000) return null;
+        try (InputStream in = new java.io.FileInputStream(f)) { return new JSONObject(new String(Facturen.lees(in, 20_000_000), StandardCharsets.UTF_8)); }
+        catch (Throwable t) { return null; }
+    }
+
+    /**
+     * De verzameling van het MVT-project ophalen: eerst het overzicht (één vast adres), dan elk bestand daaruit van een
+     * bekende onderzoeker op GitHub. Alleen wat gelukt is telt; lukt niets, dan blijft de vorige staan. "" = gelukt.
+     */
+    static String spionBijwerken(Context c) {
+        try {
+            long tot = System.currentTimeMillis() + 120_000;
+            Nieuws.Antwoord idx = Nieuws.haal(Spionlijst.INDEX_URL, System.currentTimeMillis() + 30_000);
+            java.util.List<Spionlijst.Bestand> bestanden = Spionlijst.leesIndex(new String(idx.data, StandardCharsets.UTF_8));
+            Spionlijst.Lijst l = new Spionlijst.Lijst();
+            int gelukt = 0, mislukt = 0;
+            for (Spionlijst.Bestand b : bestanden) {
+                if (System.currentTimeMillis() > tot) { mislukt++; continue; }
+                try {
+                    Nieuws.Antwoord a = Nieuws.haal(b.url, Math.min(tot, System.currentTimeMillis() + 45_000));
+                    int voor = l.domeinen.size() + l.pakketten.size();
+                    Spionlijst.leesStix(new String(a.data, StandardCharsets.UTF_8), b.naam, l);
+                    if (l.domeinen.size() + l.pakketten.size() > voor) { l.bronnen.add(b.naam); gelukt++; }
+                } catch (Throwable t) { mislukt++; }
+            }
+            if (l.leeg()) { App.log(c, "VEILIG", "spywarelijsten: niets bruikbaars (" + bestanden.size() + " bestanden, " + mislukt + " mislukt)"); return Taal.T("De lijsten met spyware ophalen lukte niet. De vorige blijven staan."); }
+            l.opgehaald = System.currentTimeMillis();
+            File f = spionBestand(c), tmp = new File(f.getPath() + ".tmp");
+            f.getParentFile().mkdirs();
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) { o.write(Spionlijst.json(l).toString().getBytes(StandardCharsets.UTF_8)); }
+            if (!tmp.renameTo(f)) { tmp.delete(); return Taal.T("De lijsten met spyware konden niet bewaard worden."); }
+            App.log(c, "VEILIG", "spywarelijsten bijgewerkt: " + gelukt + " bronnen, " + l.domeinen.size() + " servers, " + l.pakketten.size() + " apps" + (mislukt > 0 ? ", " + mislukt + " mislukt" : ""));
+            return "";
+        } catch (Throwable t) {
+            App.log(c, "VEILIG", "spywarelijsten ophalen mislukt (" + t.getClass().getSimpleName() + ")");
+            return Taal.T("De lijsten met spyware ophalen lukte niet. De vorige blijven staan.");
+        }
     }
 
     /** Eens per week vanzelf (Care.daily), alleen via wifi en alleen als Rene dat niet uitzette. */
@@ -507,7 +569,11 @@ final class BeveiligingScan {
         try {
             long nu = System.currentTimeMillis();
             Beveiliging.Lijst lijst = lijst(c);
+            Spionlijst.Lijst spy = spion(c);
+            lijst.spyware.putAll(spy.pakketten);
             JSONObject stand = stand(c, lijst);
+            telefoon(c, stand.getJSONObject("toestel"), hand);
+            servers(c, stand, lijst, spy);
             JSONArray apps = stand.getJSONArray("apps");
             JSONObject uit;
             synchronized (BeveiligingScan.class) {
@@ -543,6 +609,37 @@ final class BeveiligingScan {
             App.log(c, "VEILIG", "scan: " + apps.length() + " apps, " + tel.optInt("hoog") + " ernstig, " + tel.optInt("midden") + " let op, " + tel.optInt("laag") + " ter info");
             return uit;
         } finally { BEZIG.set(false); }
+    }
+
+    /**
+     * Doorschakelen en SIM (TelefoonStand). De SIM vergelijkt met het ijkpunt van de vorige eigen scan; een eigen scan
+     * meldt het nog één keer en zet daarna het ijkpunt (net als "Sinds je vorige eigen scan").
+     */
+    static void telefoon(Context c, JSONObject t, boolean hand) throws Exception {
+        Boolean door = TelefoonStand.doorschakel(c, 1500);
+        if (door != null) t.put("doorschakel", door.booleanValue());
+        String[] soort = new String[2];
+        String sim = TelefoonStand.simVingerafdruk(c, soort);
+        if (sim == null) return;
+        t.put("sim", sim.isEmpty() ? "geen" : "ja");
+        SharedPreferences p = prefs(c);
+        String ijk = p.getString("simIjk", null);
+        if (ijk == null) { p.edit().putString("simIjk", sim).putString("simProv", soort[0]).putInt("simEsim", parse(soort[1])).apply(); return; }
+        if (!sim.isEmpty() && !ijk.isEmpty() && !sim.equals(ijk))
+            t.put("simWissel", TelefoonStand.watVeranderde(p.getString("simProv", ""), soort[0], p.getInt("simEsim", 0), parse(soort[1]))).put("simId", sim);
+        if (hand && !sim.isEmpty()) p.edit().putString("simIjk", sim).putString("simProv", soort[0]).putInt("simEsim", parse(soort[1])).apply();
+    }
+
+    private static int parse(String s) { try { return Integer.parseInt(s); } catch (Exception e) { return 0; } }
+
+    /** Servercontrole: welke apps een server van een lijst opzochten (alleen als hij aan staat of gegevens heeft). */
+    static void servers(Context c, JSONObject stand, Beveiliging.Lijst lijst, Spionlijst.Lijst spy) throws Exception {
+        if (Build.VERSION.SDK_INT < 29) return;
+        boolean aan = DnsWacht.aan(c);
+        stand.getJSONObject("toestel").put("servercontrole", aan);
+        java.util.Map<String, String> srv = new java.util.HashMap<>(spy.domeinen);
+        srv.putAll(lijst.servers);
+        stand.put("servers", DnsWachtTunnel.logboek(c).treffers(srv, lijst.websites));
     }
 
     // ---------------------------------------------------------------- dataverbruik per app

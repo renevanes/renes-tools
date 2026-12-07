@@ -34,6 +34,8 @@
     <h2>Zelf verder kijken</h2>
     <div class="card stlist">
       <button class="strow" id="bv-r-apps" type="button" onclick="show('veiligapps')"><span class="stic"><span class="ui-icon" data-icon="grid" aria-hidden="true"></span></span><span class="sttxt"><b>Apps en wat ze mogen</b><small id="bv-r-apps-s">Nog niet gescand</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="bv-r-dns" type="button" onclick="show('veiligdns')" hidden><span class="stic"><span class="ui-icon" data-icon="globe" aria-hidden="true"></span></span><span class="sttxt"><b>Servercontrole</b><small id="bv-r-dns-s">Uit</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="bv-r-gebruik" type="button" onclick="show('veiliggebruik')" hidden><span class="stic"><span class="ui-icon" data-icon="mic" aria-hidden="true"></span></span><span class="sttxt"><b>Microfoon en camera</b><small id="bv-r-gebruik-s">Wanneer ze in gebruik waren</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="bv-r-net" type="button" onclick="show('veilignet')"><span class="stic"><span class="ui-icon" data-icon="upload" aria-hidden="true"></span></span><span class="sttxt"><b>Dataverbruik per app</b><small>Welke app verstuurt veel</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="bv-r-zelf" type="button" onclick="show('veiligzelf')"><span class="stic"><span class="ui-icon" data-icon="phone" aria-hidden="true"></span></span><span class="sttxt"><b>Zelf nakijken</b><small>Doorschakelen, accounts en gekoppelde apparaten</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="bv-r-link" type="button" onclick="jumpTo('veiligopenen')"><span class="stic"><span class="ui-icon" data-icon="globe" aria-hidden="true"></span></span><span class="sttxt"><b>Een link nakijken</b><small>Veilig openen: is hij wat hij lijkt, en waar gaat hij heen?</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -103,6 +105,54 @@
     <div id="bvn-lijst"></div>
   </main>
 </section>
+<section class="screen" id="s-veiligdns">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Servercontrole</h1></div>
+  <main>
+    <p class="hint">Een VPN op je telefoon zelf ziet welke servers apps opzoeken, en Tools vergelijkt die met lijsten van bekende spyware en stalkerware. Er hoort geen server bij: je internetverkeer gaat er gewoon buitenom en alles blijft op je telefoon.</p>
+    <p class="note" id="bvd-oud" hidden>De Servercontrole werkt vanaf Android 10, met de nieuwste versie van Tools.</p>
+    <div class="card" id="bvd-kaart">
+      <div class="sw"><span>Servercontrole<small id="bvd-stand"></small></span><button class="tg" id="bvd-aan" role="switch" aria-checked="false" aria-label="Servercontrole" onclick="bvdZet(this)"></button></div>
+      <p class="note" id="bvd-cijfers" role="status"></p>
+      <button class="bar1 warn" id="bvd-prive" type="button" hidden onclick="bvOpen('netwerk')"><span><b>Privé-DNS staat vast ingesteld</b><small id="bvd-prive-s">Dan ziet de Servercontrole niets. Zet Privé-DNS op Automatisch of Uit. Tik om de netwerkinstellingen te openen.</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Uitzetten kan altijd met één tik</h2>
+      <p>Met de schakelaar hierboven, met Uitzetten in de melding van de Servercontrole, met de tegel VPN in de snelle instellingen, of bij VPN in de instellingen van Android. Lukt het opzoeken van servers een tijd niet, dan zet Tools hem zelf uit, zodat je internet gewoon blijft werken.</p>
+      <button class="big ghost" id="bvd-vpn" type="button" onclick="bvOpen('vpn')">VPN-instellingen van Android</button>
+    </div>
+    <h2>Per app</h2>
+    <p class="note" id="bvd-leeg"></p>
+    <div id="bvd-apps"></div>
+    <button class="big ghost" id="bvd-meer" type="button" onclick="bvdMeer()" hidden>Meer tonen</button>
+    <button class="big ghost" id="bvd-wis" type="button" onclick="bvdWis()" hidden>Bijgehouden servers wissen</button>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Elke app vraagt eerst op waar een server staat (DNS). Die vragen lopen door een VPN die alleen op je telefoon bestaat. Android zegt bij welke app een vraag hoort; Tools noteert de naam van de server en stuurt de vraag daarna ongewijzigd door naar de DNS van je eigen netwerk.</p>
+      <p>Bij een scan vergelijkt Tools de servers met de lijst van Echap (stalkerware) en de lijsten van onderzoekers zoals Amnesty International (spyware). Staat een server op zo'n lijst, dan zie je dat bij de bevindingen. De lijsten haalt Tools in hun geheel op; er gaat niets over jouw apps mee.</p>
+      <p>Wat de controle niet ziet: een naam die kort ervoor al door een andere app werd opgezocht (Android onthoudt het antwoord even), apps die zelf versleuteld opzoeken, en alles zolang Privé-DNS vast op een aanbieder staat of een andere VPN aan staat. Het is dus een extra signaal, geen garantie.</p>
+      <p>Zolang de Servercontrole aan staat, houdt Tools ook bij wanneer je microfoon en camera in gebruik zijn (bij Microfoon en camera).</p>
+      <p>Wat Tools bijhoudt, blijft 30 dagen op je telefoon en gaat niet mee in backups.</p>
+    </div></details>
+  </main>
+</section>
+<section class="screen" id="s-veiligdnsapp">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1" id="bvda-titel" translate="no">App</h1></div>
+  <main>
+    <p class="hint">De servers die deze app opzocht terwijl de Servercontrole aan stond, nieuwste eerst. Servers op een lijst van spyware of stalkerware staan bovenaan.</p>
+    <p class="note" id="bvda-stand" role="status"></p>
+    <ul class="bv-namen" id="bvda-lijst" translate="no"></ul>
+  </main>
+</section>
+<section class="screen" id="s-veiliggebruik">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Microfoon en camera</h1></div>
+  <main>
+    <p class="hint">Wanneer je microfoon en camera in gebruik waren. Android zegt dat het gebeurt, niet door welke app: Tools noemt de app die toen in beeld was. Met het scherm uit en niet tijdens een gesprek valt het meest op. Welke app het echt was, zie je in het privacyoverzicht van Android.</p>
+    <p class="note" id="bvg-stand" role="status"></p>
+    <button class="big tonal" id="bvg-dns" type="button" onclick="show('veiligdns')" hidden>Servercontrole aanzetten</button>
+    <div id="bvg-lijst"></div>
+    <button class="big tonal" id="bvg-privacy" type="button" onclick="bvOpen('privacy')">Privacyoverzicht van Android</button>
+    <button class="big ghost" id="bvg-wis" type="button" onclick="bvgWis()" hidden>Overzicht wissen</button>
+  </main>
+</section>
 <section class="screen" id="s-veiligzelf">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Zelf nakijken</h1></div>
   <main>
@@ -148,12 +198,13 @@
       <p class="note" id="bvs-laatste-bewaking"></p>
       <button class="big ghost" id="bvs-signalen" type="button" onclick="bvNaarSignalen()" hidden>Hoe vaak en hoe melden: in Signalen</button>
     </div>
-    <h2>Lijst met bekende stalkerware</h2>
+    <h2>Lijsten met bekende stalkerware en spyware</h2>
     <div class="card">
       <p id="bvs-lijst" role="status"></p>
       <div class="sw"><span>Elke week vanzelf bijwerken<small>Alleen via wifi. Tools haalt de hele lijst op bij GitHub; er gaat niets over je apps mee.</small></span><button class="tg" id="bvs-vanzelf" role="switch" aria-checked="true" aria-label="Elke week vanzelf bijwerken" onclick="bvsVanzelf(this)"></button></div>
       <button class="big tonal" id="bvs-bijwerken" type="button" onclick="bvsBijwerken()">Nu bijwerken</button>
-      <p class="hint" style="margin-bottom:0">De lijst komt van het project stalkerware-indicators van Echap (licentie CC BY 4.0). Vergelijken gebeurt op je telefoon.</p>
+      <p class="note" id="bvs-spion"></p>
+      <p class="hint" style="margin-bottom:0">De lijst met stalkerware komt van het project stalkerware-indicators van Echap (licentie CC BY 4.0). De lijsten met spyware komen van het MVT-project, met onderzoek van onder meer Amnesty International. Vergelijken gebeurt op je telefoon.</p>
     </div>
     <h2>Scanrapport</h2>
     <div class="card" id="bvr-kaart" hidden>
