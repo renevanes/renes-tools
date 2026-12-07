@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     const pr = () => pg.evaluate(() => JSON.parse(Android.podDlPrefs()));
 
     // ---- Instellingen: standaard aan, 2 weken terug, na 2 weken weer weg ----
-    await pg.evaluate(() => { Android._pc.subs = [Object.assign({}, Android._pc.top[0]), Object.assign({}, Android._pc.top[1])]; show('podset'); });
+    await pg.evaluate(() => { Android._pc.subs = [Object.assign({}, Android._pc.top[0]), Object.assign({}, Android._pc.top[1])]; show('podsetdl'); });
     await pg.waitForTimeout(250);
     ok(await pg.getAttribute('#ps-periode', 'aria-checked') === 'true', 'vanzelf downloaden staat standaard aan');
     ok(await pg.isVisible('#ps-dagen') && await pg.inputValue('#ps-dagen') === '14', 'standaard: de afgelopen 2 weken');
@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
     // Alleen gekozen podcasts: dan telt de eigen keuze
     await pg.evaluate(() => { Android.podDlPeriode(JSON.stringify({ periodeWelke: 'gekozen' })); Android._pc.subs[0].dl = false; pdDlRow(true); });
     ok(await pg.getAttribute('#pd-dl', 'aria-checked') === 'false', 'bij "alleen gekozen": uit tot je hem aanzet');
-    await pg.evaluate(() => show('podset')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('podsetdl')); await pg.waitForTimeout(200);
     ok(/Nog geen podcast doet mee/.test(await pg.textContent('#ps-periode-u')), 'niemand gekozen: dat staat erbij');
 
     // ---- Engels ----

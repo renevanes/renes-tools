@@ -85,10 +85,13 @@ const BEELD = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><
     await page.click('#nw-filter [data-v="alles"]');
 
     // Alles als gelezen, met ongedaan maken
-    await page.click('#nw-meer'); await page.click('#sheet-acts button:has-text("Alles als gelezen markeren")');
+    ok(await page.evaluate(() => [...document.querySelectorAll('#s-nieuws > .hdr .icon-btn')].every(e => e.dataset.icon !== 'more' && !e.querySelector('[data-icon="more"]'))), 'kop: geen ⋯ naast de schuifjes');
+    ok((await page.locator('#nw-lijst .nw-kop span').textContent()) === '7 ongelezen', 'boven de lijst: hoeveel ongelezen');
+    await page.click('#nw-allesgelezen');
     ok(await page.locator('#nw-lijst .nw-rij[data-new]').count() === 0 && (await page.locator('#undo-t').textContent()) === '7 artikelen als gelezen gemarkeerd', 'alles als gelezen');
+    ok(await page.locator('#nw-allesgelezen').count() === 0, 'alles gelezen: de regel is weg');
     await page.click('#undo-b');
-    ok(await page.locator('#nw-lijst .nw-rij[data-new]').count() === 7, 'ongedaan maken');
+    ok(await page.locator('#nw-lijst .nw-rij[data-new]').count() === 7 && await page.locator('#nw-allesgelezen').count() === 1, 'ongedaan maken');
 
     // Bijwerken: een nieuw artikel, één bron lukt niet
     await page.evaluate(() => {

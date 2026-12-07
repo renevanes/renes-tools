@@ -1,5 +1,182 @@
 [
   {
+    "version": "1.313",
+    "date": "2026-12-06",
+    "changes": [
+      "Nieuw: MCP-koppelingen (Instellingen → Koppelingen → MCP-koppelingen). Log eenmalig in bij AI Report (Premium) en zoek in alle artikelen; je kunt ook zelf een MCP-server toevoegen.",
+      "Nieuws: bij zoeken staat onder de lijst \"Zoeken in het archief van AI Report\".",
+      "Assistent: zeg bijvoorbeeld \"Zoek in AI Report naar AI-agents\" of \"Wat zegt AI Report over taalmodellen?\"; je krijgt een kort antwoord met de links eronder.",
+      "Een tool van een MCP-server die iets kan veranderen, gebruikt Tools alleen na je bevestiging, elke keer."
+    ]
+  },
+  {
+    "version": "1.312",
+    "date": "2026-12-06",
+    "changes": [
+      "Instellingen van Podcasts overzichtelijker: Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken en Abonnementen, elk met een eigen scherm.",
+      "Scherm 's avonds zacht (de helderheid van de telefoon) staat nu ook bij Podcasts → Instellingen → Avond en slapen, naast Zacht beginnen; het is dezelfde instelling als bij Weergave.",
+      "Podcasts: kies hoe ver de spoelknoppen terug en vooruit springen, voor alle podcasts en per podcast.",
+      "Podcasts: na een pauze kan de speler een paar seconden eerder beginnen, zodat je de draad weer oppakt (standaard uit).",
+      "Podcasts: per podcast een eigen afspeelsnelheid.",
+      "Podcasts: kies wanneer de lijst bijwerkt (bij openen en op de achtergrond) en zet een melding aan bij een nieuwe aflevering, voor alle podcasts of per podcast.",
+      "Podcasts: de volgorde van de afleveringen van een podcast (nieuwste of oudste eerst) is in te stellen, ook per podcast; de slaaptimer heeft een eigen standaardtijd.",
+      "Podcasts: na een aflevering kan de speler ook meteen verder met de nieuwste aflevering van een andere podcast; je kiest het in dezelfde keuzelijst als voorheen.",
+      "Podcasts: oude afleveringen (ouder dan een periode die je kiest) komen niet meer vanzelf, en per podcast kies je een eigen volgorde, bijvoorbeeld vanaf de oudste voor een serie."
+    ]
+  },
+  {
+    "version": "1.311",
+    "date": "2026-12-05",
+    "changes": [
+      "Podcasts → Instellingen → Weergave: Nieuwe afleveringen en Verder luisteren hebben nu dezelfde keuzes: één regel die de hele lijst opent, of een lijst met 3, 5, 10, 20 of 30 tegelijk en Meer tonen.",
+      "Fijner volume: nieuwe, minder fijne stand \"1,5 keer zo fijn\": elke druk op de volumeknop is iets kleiner dan een gewone stap."
+    ]
+  },
+  {
+    "version": "1.310",
+    "date": "2026-12-05",
+    "changes": [
+      "Podcasts: veeg je de melding weg, druk je daarin op Stoppen of stopt Android de speler, dan blijft de aflevering gepauzeerd in de balk staan en gaat Afspelen verder waar je was (alleen ✕ of Stoppen in de app stopt echt; een afgelopen aflevering gaat na een paar tellen weg)",
+      "Podcasts: op Luisteren staan de nieuwe afleveringen nu bovenaan (10 tegelijk, met Meer tonen), Verder luisteren is één regel die de lijst opent en Mijn podcasts staat onderaan als rij tegels",
+      "Podcasts: nieuw scherm Instellingen van Podcasts → Weergave: kies de volgorde en welke blokken je op Luisteren ziet, hoeveel nieuwe afleveringen tegelijk, Verder luisteren als regel of lijst, Mijn podcasts als rij of raster en in welke volgorde, en op welk tabblad Podcasts opent"
+    ]
+  },
+  {
+    "version": "1.309",
+    "date": "2026-12-04",
+    "changes": [
+      "Podcasts: in de kop staat naast licht en donker nog maar één knop Instellingen; het menu ⋯ is weg. Uit Spotify overnemen, importeren en exporteren staan nu bij Instellingen van Podcasts → Abonnementen",
+      "Een podcast: de schuifjes openen Instellingen van deze podcast, met alles op één scherm: vanzelf downloaden, reclame, begin en einde, volume, als beluisterd markeren, over deze podcast, op startscherm, delen en volgen. Bijwerken zit als ↻ in de kop",
+      "Speler: het menu ⋯ is ingedeeld in \"Deze aflevering\" en \"Speler\" (bij de radio \"Deze zender\"), met onderaan Instellingen van Podcasts",
+      "Nieuws: boven de lijst staat hoeveel er ongelezen is, met Alles als gelezen markeren; bronnen importeren en exporteren staan bij Instellingen van Nieuws",
+      "Pakketten en Toiletten: ook daar alleen nog de knop Instellingen in de kop; bij Toiletten staat Plek toevoegen onder de lijst"
+    ]
+  },
+  {
+    "version": "1.308",
+    "date": "2026-12-04",
+    "changes": [
+      "Blijft een scherm van Tools of een losse app (zoals Podcasts) na opnieuw openen zwart, dan merkt de app dat nu zelf en tekent hem opnieuw; helpt dat niet, dan bouwt hij het scherm opnieuw op."
+    ]
+  },
+  {
+    "version": "1.307",
+    "date": "2026-12-04",
+    "changes": [
+      "Zoeken: bij een lege zoekbalk zie je nu precies waarin gezocht wordt (een tool op slot staat er niet bij), de koppen van de treffers zijn rustiger en \"Alle …\" is makkelijker aan te tikken",
+      "Zoeken in het Engels: sms'jes en uitgeschreven gesprekken hebben nu een eigen naam (eerder stond er twee keer \"Calls\"); TalkBack zegt hoeveel treffers er zijn"
+    ]
+  },
+  {
+    "version": "1.306",
+    "date": "2026-12-04",
+    "changes": [
+      "Podcasts: Instellingen van Podcasts is geen lange lijst meer, maar een overzicht met Afspelen, Reclame overslaan, Volume, Misschien gemist en Downloaden. Elk onderwerp heeft een eigen scherm, en op het overzicht zie je kort hoe het staat."
+    ]
+  },
+  {
+    "version": "1.305",
+    "date": "2026-12-04",
+    "changes": [
+      "Beveiliging van Veilig openen verbeterd."
+    ]
+  },
+  {
+    "version": "1.304",
+    "date": "2026-12-04",
+    "changes": [
+      "Nieuw: Veilig openen. Plak een link of een hele sms of mail (of deel hem vanuit een andere app met Link nakijken) en Tools kijkt op je telefoon na of hij is wat hij lijkt: een nagemaakte naam van je bank, letters uit een ander alfabet, verkorte links en andere trucs.",
+      "Veilig openen: met Eindbestemming opzoeken zie je stap voor stap waar een link echt heen gaat, en Veilig openen toont de website in een afgeschermd venster zonder toegang tot Tools, je camera of locatie, zonder downloads en zonder typen in wachtwoordvelden; bij sluiten is alles weg.",
+      "Beveiligingscheck: nieuwe rij Een link nakijken, naar Veilig openen."
+    ]
+  },
+  {
+    "version": "1.303",
+    "date": "2026-12-04",
+    "changes": [
+      "Podcasts: Volume gelijk houden. Een harde reclame wordt zachter en een stem die wegvalt harder, zodat je niet telkens het volume hoeft aan te passen. Standaard aan (gemiddeld); bij Instellingen van Podcasts kies je licht, gemiddeld, sterk of uit, en onder Alle instellingen stel je elke waarde zelf in. Kost wat meer accu tijdens het luisteren. Per podcast via ⋯ → Overslaan, en snel in ⋯ van de grote speler."
+    ]
+  },
+  {
+    "version": "1.302",
+    "date": "2026-12-03",
+    "changes": [
+      "Podcasts: stop of pauzeer je vlak voor het einde (standaard minder dan 1 minuut over of 98% gehoord), dan telt de aflevering als beluisterd; in te stellen bij Instellingen van Podcasts en per podcast (⋯ → Overslaan). Ook als er alleen nog reclame of het overgeslagen einde over is.",
+      "Podcasts: afleveringen die al vlak voor het einde open stonden, tellen nu eenmalig als beluisterd.",
+      "Zwart scherm na ontgrendelen (vooral bij de grote speler in de losse podcast-app): de app kijkt nu na of er beeld komt en tekent zo nodig opnieuw.",
+      "Foutlogboek: ook waarom de app de vorige keer stopte (niet meer reageren, vastgelopen buiten Java, door Android gestopt) en een vastgelopen weergave komen er nu in; een vastgelopen scherm start vanzelf opnieuw."
+    ]
+  },
+  {
+    "version": "1.301",
+    "date": "2026-12-03",
+    "changes": [
+      "Podcasts: het tabblad Slaaptimer heet nu Gemist? en vangt ook afleveringen die 's nachts lang achter elkaar doorspeelden terwijl je misschien sliep (standaard na 2 uur tussen 22:00 en 08:00, in te stellen bij Instellingen van Podcasts)."
+    ]
+  },
+  {
+    "version": "1.300",
+    "date": "2026-12-03",
+    "changes": [
+      "E-reader: een grote boekenkast toont de boeken in delen van 60, met Meer tonen; openen en zoeken blijven snel.",
+      "Signalen, Pakketten, Facturen en Toiletten plannen hun volgende ronde niet meer op het scherm zelf: geen hapering meer na bijvoorbeeld een bericht wegtikken.",
+      "SMS-backup en Zoeken: zoeken in sms'jes leest niet meer elke keer alle berichten in, maar laat de telefoon voorzoeken en stopt bij 200 treffers."
+    ]
+  },
+  {
+    "version": "1.299",
+    "date": "2026-12-02",
+    "changes": [
+      "Pakketten: de postcode voor PostNL en GLS komt nu vanzelf uit Stamgegevens (de postcode van jezelf); een zelf ingevulde postcode gaat voor. Uit te zetten bij de instellingen van Pakketten."
+    ]
+  },
+  {
+    "version": "1.298",
+    "date": "2026-12-02",
+    "changes": [
+      "Nieuw: Pakketten. Volg zendingen van DHL, PostNL, DPD en GLS: plak een volgcode, link of mail, of deel een mail met Pakket volgen. Tools kijkt zelf bij de vervoerder en meldt via Signalen als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of er een probleem is. Desgewenst zoekt Tools ook zelf in Gmail naar volgcodes."
+    ]
+  },
+  {
+    "version": "1.297",
+    "date": "2026-12-02",
+    "changes": [
+      "Podcasts → ⋯ → Abonnementen importeren (OPML): je ziet eerst hoeveel podcasts er nieuw zijn en hoeveel je al volgt, en pas na een ja worden ze gevolgd.",
+      "Instellingen → Koppelingen toont nu ook VPN (aantal servers, verbonden) en elke nieuwsbron waarbij je inlogt, met uitgelogd in rood.",
+      "Startte een nieuwe interface twee keer niet, dan krijgt hij met Controleren op updates (met de hand) nog één kans."
+    ]
+  },
+  {
+    "version": "1.296",
+    "date": "2026-12-01",
+    "changes": [
+      "Nieuw: Documentlezer. Open Word, Excel en PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, CSV, JSON, XML, HTML, e-mail (.eml en .msg) en zip-bestanden, goed leesbaar met tabellen en plaatjes; met zoeken, voorlezen, naar de kluis en omzetten naar PDF.",
+      "Tools staat nu bij Openen met voor documenten, e-mail, zip-bestanden, e-boeken, foto's, audio en video: tik in een andere app op een bestand en kies Tools."
+    ]
+  },
+  {
+    "version": "1.295",
+    "date": "2026-12-01",
+    "changes": [
+      "Podcasts: in de speler staan datum en duur van de aflevering weer onder de titel, ook als je hem alleen opent",
+      "Podcasts: titels en beschrijvingen die de feed dubbel codeerde (zoals &eacute;) of midden in een teken afkapte, staan nu goed, ook in Verder luisteren, Hierna en Downloads"
+    ]
+  },
+  {
+    "version": "1.294",
+    "date": "2026-12-01",
+    "changes": [
+      "Weergave: nieuw Scherm 's avonds zacht: 's avonds zet Tools de helderheid van je telefoon één keer laag (als Tools donker wordt of op vaste tijden), en 's ochtends terug; alles in te stellen"
+    ]
+  },
+  {
+    "version": "1.293",
+    "date": "2026-12-01",
+    "changes": [
+      "Podcasts: titels en beschrijvingen met tekens als &iuml; of &eacute; staan nu goed (Oekraïne, Olé)"
+    ]
+  },
+  {
     "version": "1.292",
     "date": "2026-11-30",
     "changes": [

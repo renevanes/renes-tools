@@ -153,17 +153,17 @@ final class Player {
         if (Cast.active()) { Cast.stop(); changed(c); return; }
         Now n = now(c);
         if (n == null) return;
-        if (RADIO.equals(n.src)) RadioService.send(c, RadioService.STOP, null); else PodcastService.send(c, PodcastService.STOP, null);
+        if (RADIO.equals(n.src)) RadioService.send(c, RadioService.STOP, null); else PodcastService.send(c, PodcastService.LOS, null);
     }
 
-    /** −/+ seconden: podcast 15 terug / 30 vooruit, radio 30 in de buffer. */
+    /** −/+ seconden: podcast zoals ingesteld (PodcastEigen.spoel, standaard 15 terug / 30 vooruit), radio 30 in de buffer. */
     static void skip(Context c, int dir) {
-        if (Cast.active()) { Cast.seekBy(dir < 0 ? -PodcastService.BACK_S : PodcastService.FWD_S); return; }
+        if (Cast.active()) { Cast.seekBy(dir < 0 ? -PodcastService.spoelT : PodcastService.spoelV); return; }
         Now n = now(c);
         if (n == null) return;
         if (RADIO.equals(n.src)) { if (RadioService.inst != null) RadioService.send(c, dir < 0 ? RadioService.REW : RadioService.FWD, null); return; }
-        if (PodcastService.inst != null) PodcastService.send(c, PodcastService.SKIP, String.valueOf(dir < 0 ? -PodcastService.BACK_S : PodcastService.FWD_S));
-        else podSeek(c, Math.max(0, n.pos + (dir < 0 ? -PodcastService.BACK_S : PodcastService.FWD_S) * 1000L));
+        if (PodcastService.inst != null) PodcastService.send(c, PodcastService.SKIP, String.valueOf(dir < 0 ? -PodcastService.spoelT : PodcastService.spoelV));
+        else podSeek(c, Math.max(0, n.pos + (dir < 0 ? -PodcastService.spoelT : PodcastService.spoelV) * 1000L));
     }
 
     /** Naar een plek in de podcast; als er niets speelt, wordt de plek bewaard voor straks. */

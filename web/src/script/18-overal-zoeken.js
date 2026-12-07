@@ -6,7 +6,7 @@ const GS = {
   sms:      ['💬', "Sms'jes", 'sms', 'sms-search', v => smsSearchDo(v)],
   wa:       ['🟢', 'WhatsApp', 'chats', 'chat-search', v => chatSearch(v)],
   calls:    ['📞', 'Oproepen', 'calls', 'calls-search', () => callsSearchDo()],
-  tx:       ['🎙️', 'Gesprekken', 'transcripts', 'tx-search', () => txSearchDo()],
+  tx:       ['🎙️', 'Uitgeschreven gesprekken', 'transcripts', 'tx-search', () => txSearchDo()],
   sleep:    ['🌙', 'Slaappraat', 'sleep', '', () => {}],
   checkin:  ['🙂', 'Check-in', 'checkin', '', () => {}],
   gebruik:  ['📊', 'Gebruik', 'gebruik', '', () => {}],
@@ -89,6 +89,16 @@ function gsHistory(q){
 }
 /* Een tool met extra ontgrendelen (op slot) laat in zoeken niets zien */
 function gsDicht(k){ return !!GS[k] && typeof tsVerborgen === 'function' && tsVerborgen(tsTool(GS[k][2])); }
+/* Waarin gezocht wordt (lege zoekbalk): alleen wat in deze versie bestaat en niet op slot staat */
+function gsBronKeys(){
+  const play = typeof isPlay === 'function' && isPlay();
+  return Object.keys(GS).filter(k => k === 'app' || (!gsDicht(k) && !(typeof playWeg === 'function' && playWeg(GS[k][2])) && (!play || k === 'notes' || k === 'agenda')));
+}
+function gsBronnen(){
+  const ul = $('#gs-bronnen'); if (!ul) return;
+  const keys = gsBronKeys().filter(k => k !== 'app').concat('app');
+  ul.innerHTML = keys.map(k => '<li>' + uiToolIcon(k) + '<span>' + esc(k === 'app' ? t('Functies en instellingen van de app') : t(GS[k][1])) + '</span></li>').join('');
+}
 let gsTmr = null, gsId = 0, gsQ = '', gsData = {};
 function gsInput(){
   const q = $('#gs-q').value.trim();
@@ -96,7 +106,7 @@ function gsInput(){
   const on = q.length >= 2;
   $('#gs-res').style.display = on ? 'block' : 'none';
   $('#gs-hint').style.display = on ? 'none' : '';
-  if (!on) { if (gsQ) Android.searchAll(''); gsQ = ''; gsData = {}; return; }
+  if (!on) { if (gsQ) Android.searchAll(''); gsQ = ''; gsData = {}; gsStand(''); gsBronnen(); return; }
   // Vorige treffers blijven (gedimd) staan tot de nieuwe binnen zijn: geen verspringende pagina.
   const prev = gsData; gsQ = q; gsData = { app: gsApp(q), notes: gsDicht('notes') ? null : gsNotes(q), history: gsDicht('history') ? null : gsHistory(q), agenda: gsDicht('agenda') ? null : gsAgenda(q), pending: !isPlay(), stale: {} };
   for (const k of Object.keys(GS)) if (!['notes', 'app', 'history', 'agenda'].includes(k) && prev[k]) gsData.stale[k] = prev[k];
@@ -157,14 +167,18 @@ function gsRender(){
   const st = gsData.stale || {};
   const html = Object.keys(GS).filter(k => !gsDicht(k) && (gsData[k] || st[k]) && (gsData[k] || st[k]).total).map(k => {
     const g = gsData[k] || st[k], d = GS[k], tot = g.total + (g.capped ? '+' : '');
-    return '<div class="card gsg' + (gsData[k] ? '' : ' stale') + '"><h3>'+uiToolIcon(k) + d[1] + ' <span class=n>' + tot + '</span>' +
-      (g.total > g.items.length ? '<button class=more data-k="' + k + '" onclick="gsMore(this.dataset.k)">' + t('Alle {n} ›', { n: tot }) + '</button>' : '') + '</h3>' +
+    const naam = t(d[1]);
+    return '<div class="card gsg' + (gsData[k] ? '' : ' stale') + '"><h2>'+uiToolIcon(k) + '<span class=gsn>' + esc(naam) + '</span> <span class=n>' + tot + '</span>' +
+      (g.total > g.items.length ? '<button class=more data-k="' + k + '" aria-label="' + esc(t('Alle {n} tonen: {wat}', { n: tot, wat: naam })) + '" onclick="gsMore(this.dataset.k)">' + t('Alle {n} ›', { n: tot }) + '</button>' : '') + '</h2>' +
       g.items.map(x => gsItem(k, x, ql)).join('') + '</div>';
   }).join('');
   const ai = !isPlay() && typeof aiSearchHtml === 'function' ? aiSearchHtml(ql) : '';
   $('#gs-res').innerHTML = (ai + html) || (gsData.pending ? '<p class="gs-empty wacht">' + t('Zoeken…') : '<p class=gs-empty>' + t('Niets gevonden voor "{q}"', { q: esc(gsQ) })) + '</p>';
-  if (html && gsData.pending) $('#gs-res').innerHTML += '<p class="gs-empty wacht" style="padding:8px 0">Verder zoeken…</p>';
+  if (html && gsData.pending) $('#gs-res').innerHTML += '<p class="gs-empty wacht" style="padding:8px 0">' + t('Verder zoeken…') + '</p>';
+  // Voor TalkBack: één korte regel als het zoeken klaar is (niet bij elke tussenstand)
+  if (!gsData.pending) { const n = $('#gs-res').querySelectorAll('.gi').length; gsStand(n ? tn(n, 'Eén treffer getoond', '{n} treffers getoond') : t('Niets gevonden')); }
 }
+function gsStand(tekst){ const el = $('#gs-stand'); if (el && el.textContent !== tekst) el.textContent = tekst; }
 function gsMore(k){
   const d = GS[k];
   jumpTo(d[2]);

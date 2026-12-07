@@ -18,7 +18,7 @@ import java.io.FileOutputStream;
  * De gekozen foto staat alleen in het geheugen (nooit leesbaar op schijf, ook niet uit de kluis), zolang het scherm open is:
  * weg bij verlaten, een nieuwe keuze of als de app stopt.
  */
-public class FotoBridge extends FeatureBridge {
+public class FotoBridge extends DocLezerBridge {
     static final int REQ_FOTO = 84;
     static final long MAX_BESTAND = 40L * 1024 * 1024;
     static final int VOORBEELD = 1600, UIT = 3200;

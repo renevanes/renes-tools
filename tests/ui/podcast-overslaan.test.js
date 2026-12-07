@@ -1,4 +1,4 @@
-// Podcasts: reclame, begin en einde overslaan. Per podcast (⋯ → Overslaan), algemeen bij Instellingen van Podcasts,
+// Podcasts: reclame, begin en einde overslaan. Per podcast (schuifjes → Instellingen van deze podcast), algemeen bij Instellingen van Podcasts,
 // en de melding met Terug als de speler iets oversloeg.
 const { chromium } = require('playwright');
 (async () => {
@@ -9,13 +9,10 @@ const { chromium } = require('playwright');
     pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
 
-    // ---- Per podcast: via ⋯ ----
+    // ---- Per podcast: via de schuifjes in de kop ----
     await pg.evaluate(() => pdOpen(Android._pc.top[0])); await pg.waitForTimeout(400);
-    await pg.click('#pd-menu'); await pg.waitForTimeout(100);
-    const acts = await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent.trim()));
-    ok(acts.includes('Overslaan: reclame, begin en einde'), 'in ⋯: Overslaan');
-    await pg.click('#sheet-acts button:has-text("Overslaan")'); await pg.waitForTimeout(300);
-    ok(await pg.evaluate(() => current === 'podskip'), 'scherm Overslaan open');
+    await pg.click('#pd-set'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => current === 'podskip'), 'Instellingen van deze podcast open');
     ok(await pg.textContent('#pk-pod') === 'Nieuws van Vandaag', 'naam van de podcast');
     ok(/32 van de 64/.test(await pg.textContent('#pk-ch')), 'zegt bij hoeveel afleveringen er hoofdstukken zijn: ' + await pg.textContent('#pk-ch'));
     ok(await pg.evaluate(() => $('#pk-reclame').value === '' && /\(aan\)/.test($('#pk-reclame').options[0].textContent)), 'reclame: standaard (aan)');
@@ -35,7 +32,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podcast'), 'terug naar de podcast');
     await pg.evaluate(() => pdOpen(Android._pc.top[1])); await pg.waitForTimeout(400);
-    await pg.evaluate(() => pkOpen()); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('podskip')); await pg.waitForTimeout(200);
     ok(/geen hoofdstukken/.test(await pg.textContent('#pk-ch')), 'zonder hoofdstukken: dat staat erbij');
 
     // ---- Werkt de reclamefilter hier? Regel onder de kop, schaartje op Luisteren ----
@@ -53,14 +50,14 @@ const { chromium } = require('playwright');
     ok(tegels.length === 2 && tegels[0].rc && !tegels[1].rc, 'schaartje alleen bij de podcast waar het werkt: ' + JSON.stringify(tegels.map(x => x.rc)));
     ok(/reclame overslaan werkt hier/.test(tegels[0].l) && !/reclame/.test(tegels[1].l), 'ook voor de schermlezer');
     // Nog niet bijgewerkt na de update: geen schaartje (onbekend) en niet meegeteld als "werkt niet"
-    await pg.evaluate(() => { Android._pc.subs[1].hsOnbekend = true; pcRenderSubs(); show('podset'); }); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { Android._pc.subs[1].hsOnbekend = true; pcRenderSubs(); show('podsetreclame'); }); await pg.waitForTimeout(200);
     ok(/Werkt bij 1 van de 1 podcasts waarvan het al bekend is/.test(await pg.textContent('#ps-ov-n')), 'onbekend telt niet mee: ' + await pg.textContent('#ps-ov-n'));
     await pg.evaluate(() => { Android._pc.subs.forEach(s => { s.hsOnbekend = true; }); psOvRender(); });
     ok(await pg.evaluate(() => $('#ps-ov-n').hidden), 'alles nog onbekend: geen telling');
     await pg.evaluate(() => { Android._pc.subs.forEach(s => { delete s.hsOnbekend; }); });
 
     // ---- Algemeen ----
-    await pg.evaluate(() => show('podset')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('podsetreclame')); await pg.waitForTimeout(200);
     ok(await pg.isVisible('#ps-ov') && await pg.getAttribute('#ps-reclame', 'aria-checked') === 'true', 'Instellingen: reclame overslaan staat aan');
     ok(/Werkt nu bij 1 van de 2 podcasts die je volgt/.test(await pg.textContent('#ps-ov-n')), 'overzicht: bij hoeveel het werkt: ' + await pg.textContent('#ps-ov-n'));
     await pg.click('#ps-reclame');
@@ -69,7 +66,7 @@ const { chromium } = require('playwright');
     await pg.fill('#ps-woorden', 'partner, aanbieding'); await pg.press('#ps-woorden', 'Tab');
     ok(await pg.evaluate(() => Android._ov.woorden) === 'partner, aanbieding', 'extra woorden bewaard');
     await pg.evaluate(() => pdOpen(Android._pc.top[0])); await pg.waitForTimeout(400);
-    await pg.evaluate(() => pkOpen()); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('podskip')); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => /\(uit\)/.test($('#pk-reclame').options[0].textContent)), 'per podcast: standaard volgt de algemene keuze (uit)');
     await pg.evaluate(() => { Android._ov.reclame = true; });
 
@@ -97,7 +94,7 @@ const { chromium } = require('playwright');
 
     // ---- Engels ----
     await pg.evaluate(() => { rgSave({ lang: 'en' }); pdOpen(Android._pc.top[0]); }); await pg.waitForTimeout(400);
-    await pg.evaluate(() => pkOpen()); await pg.waitForTimeout(250);
+    await pg.evaluate(() => show('podskip')); await pg.waitForTimeout(250);
     ok(/includes chapters with 32 of its 64/.test(await pg.textContent('#pk-ch')), 'Engels: ' + await pg.textContent('#pk-ch'));
     ok(await pg.evaluate(() => $('#pk-intro').options[0].textContent === 'Off' && $('#pk-outro').options[3].textContent === '15 seconds'), 'Engels: tijden');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));

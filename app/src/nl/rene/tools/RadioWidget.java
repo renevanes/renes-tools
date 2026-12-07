@@ -97,8 +97,9 @@ public class RadioWidget extends AppWidgetProvider {
             boolean skips = n != null && (!radio || n.shift);
             v.setViewVisibility(R.id.w_back, skips ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
             v.setViewVisibility(R.id.w_fwd, skips ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
-            v.setContentDescription(R.id.w_back, radio ? "30 seconden terug" : "15 seconden terug");
-            v.setContentDescription(R.id.w_fwd, "30 seconden vooruit");
+            int terug = radio ? 30 : PodcastService.spoelT, vooruit = radio ? 30 : PodcastService.spoelV;
+            v.setContentDescription(R.id.w_back, Taal.tn(c, terug, "{n} seconde terug", "{n} seconden terug"));
+            v.setContentDescription(R.id.w_fwd, Taal.tn(c, vooruit, "{n} seconde vooruit", "{n} seconden vooruit"));
             v.setOnClickPendingIntent(R.id.w_back, cmd(c, PlayerReceiver.BACK, 61));
             v.setOnClickPendingIntent(R.id.w_fwd, cmd(c, PlayerReceiver.FWD, 62));
         }

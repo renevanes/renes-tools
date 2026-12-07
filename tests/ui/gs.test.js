@@ -13,9 +13,9 @@ const { chromium } = require('playwright');
     await pg.fill('#gs-q', 'p'); await pg.waitForTimeout(100);
     console.log('1 char: results hidden', !(await pg.isVisible('#gs-res')), 'hint visible', await pg.isVisible('#gs-hint'));
     await pg.fill('#gs-q', 'piet'); await pg.waitForTimeout(80);
-    console.log('immediate', await pg.$$eval('#gs-res h3', x => x.map(e => e.innerText.replace(/\n/g, ' '))), 'hint hidden', !(await pg.isVisible('#gs-hint')));
+    console.log('immediate', await pg.$$eval('#gs-res h2', x => x.map(e => e.innerText.replace(/\n/g, ' '))), 'hint hidden', !(await pg.isVisible('#gs-hint')));
     await pg.waitForTimeout(700);
-    console.log('groups', await pg.$$eval('#gs-res h3', x => x.map(e => e.innerText.replace(/\n/g, ' '))));
+    console.log('groups', await pg.$$eval('#gs-res h2', x => x.map(e => e.innerText.replace(/\n/g, ' '))));
     console.log('marks', await pg.$$eval('#gs-res mark', x => x.length));
     await pg.screenshot({ path: __dirname + '/shots/gs-' + scheme + '.png', fullPage: true });
     // contact openen en terug
@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     // snel typen: oude resultaten tellen niet
     await pg.fill('#gs-q', 'xq'); await pg.waitForTimeout(50); await pg.fill('#gs-q', 'zzzz'); await pg.waitForTimeout(700);
-    console.log('latest query groups', await pg.$$eval('#gs-res h3', x => x.map(e => e.innerText.split('\n')[0].trim())));
+    console.log('latest query groups', await pg.$$eval('#gs-res h2', x => x.map(e => e.innerText.split('\n')[0].trim())));
     await pg.fill('#gs-q', 'ölkjh'); await pg.evaluate(() => Android.searchAll = function(q){ setTimeout(() => onSearchAll({ id: 99, q, done: true }), 50); return 99; }); await pg.fill('#gs-q', 'qwqw'); await pg.waitForTimeout(600);
     console.log('nothing', await pg.textContent('#gs-res'));
     await pg.fill('#gs-q', ''); await pg.waitForTimeout(100);

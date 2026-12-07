@@ -276,8 +276,9 @@ final class FloatPlayer {
             pp.setContentDescription(lbl); smallPp.setContentDescription(lbl);
             prev.setContentDescription(radio ? "Vorige zender" : "Vorige aflevering");
             next.setContentDescription(radio ? "Volgende zender" : "Volgende aflevering");
-            back.setContentDescription(radio ? "30 seconden terug" : "15 seconden terug");
-            fwd.setContentDescription("30 seconden vooruit");
+            int terug = radio ? 30 : PodcastService.spoelT, vooruit = radio ? 30 : PodcastService.spoelV;
+            back.setContentDescription(Taal.tn(c, terug, "{n} seconde terug", "{n} seconden terug"));
+            fwd.setContentDescription(Taal.tn(c, vooruit, "{n} seconde vooruit", "{n} seconden vooruit"));
             boolean skips = !radio || n.shift;
             back.setVisibility(skips ? View.VISIBLE : View.INVISIBLE);
             fwd.setVisibility(skips ? View.VISIBLE : View.INVISIBLE);

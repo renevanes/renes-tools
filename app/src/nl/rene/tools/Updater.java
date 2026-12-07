@@ -160,7 +160,10 @@ final class Updater {
      * state = uptodate | web (interface bijgewerkt, herladen) | apk (nieuwe app beschikbaar) | error
      */
     /** Met voortgang (p) van het downloaden van een nieuwe interface. */
-    static JSONObject check(Context c, Progress p) {
+    static JSONObject check(Context c, Progress p) { return check(c, p, false); }
+
+    /** handmatig: Rene tikte zelf op Controleren op updates (dan krijgt een afgekeurde nieuwste interface nog een kans). */
+    static JSONObject check(Context c, Progress p, boolean handmatig) {
         JSONObject r = new JSONObject();
         if (viaPlay(c)) {
             try { r.put("state", "play"); } catch (Exception ignored) { }
@@ -182,6 +185,7 @@ final class Updater {
             int code = m.getInt("versionCode");
             String name = m.getString("versionName");
             int nativeLevel = m.optInt("nativeLevel", Version.NATIVE_LEVEL);
+            final int nu = webCode(c); // vóór opnieuwProberen: anders telt een eerder afgekeurde download die nog bewaard is als de nieuwste
             r.put("versionName", name);
             r.put("versionCode", code);
             if (nativeLevel > Version.NATIVE_LEVEL) {
@@ -189,9 +193,9 @@ final class Updater {
                 // Al gedownload (dezelfde app): Installeren hoeft alleen nog te installeren
                 JSONObject k = klaar(c);
                 if (k != null && k.optString("sha256").equalsIgnoreCase(m.optString("apkSha256"))) r.put("klaar", true);
-            } else if (code > webCode(c) && WebStart.afgekeurd(c).contains(code)) { // een versie die hier niet wilde starten niet opnieuw ophalen
+            } else if (code > nu && WebStart.afgekeurd(c).contains(code) && !(handmatig && WebStart.opnieuwProberen(c, code))) { // een versie die hier niet wilde starten niet vanzelf opnieuw ophalen; met de hand nog een kans
                 r.put("state", "uptodate"); r.put("overgeslagen", true);
-            } else if (code > webCode(c)) {
+            } else if (code > nu) { // ook na opnieuwProberen: opnieuw downloaden en controleren
                 applyWeb(c, m, p);
                 r.put("state", "web");
             } else {
@@ -271,7 +275,7 @@ final class Updater {
         WebUpdateStore versions = store(c);
         WebUpdateStore.Snapshot next = versions.stage(m.getInt("versionCode"), m.getString("versionName"),
                 m.getInt("nativeLevel"), html, st);
-        versions.activate(next, WebStart.afgekeurd(c));
+        versions.activate(next, WebStart.geenHerstel(WebStart.afgekeurd(c), next.code));
     }
 
     // ---------- de nieuwe app: downloaden, bewaren, installeren ----------

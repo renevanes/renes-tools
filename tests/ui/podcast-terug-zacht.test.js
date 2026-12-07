@@ -9,8 +9,10 @@ const path=require('path');
   await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
   const ep=(k,t)=>({key:'e00000000000000'+k,title:t,url:'https://voorbeeld.test/'+k+'.mp3',dur:1800});
   await p.evaluate(([a,b,c])=>{const pod={id:'p1',title:'Testpodcast',feed:'https://voorbeeld.test/feed'};window.__eps=[a,b,c];
+    // snelheid 0 tijdens het klaarzetten: anders telt de tijd tussen podPlay en podPause (onder belasting een paar ms) mee in de plek
+    Android._pc.speed=0;
     for(const e of [a,b,c]){Android.podPlay(JSON.stringify({ep:e,pod}));Android._pc.st.status='playing';Android._pc.st.pos=600000;Android._pc.st.at=Date.now();}
-    Android._pc.prog[a.key]={p:0,d:1800000,done:true};Android.podPause();pcPoll(true);},[ep('a','Eerste aflevering'),ep('b','Tweede aflevering'),ep('c','Derde aflevering')]);
+    Android._pc.prog[a.key]={p:0,d:1800000,done:true};Android.podPause();Android._pc.speed=1;pcPoll(true);},[ep('a','Eerste aflevering'),ep('b','Tweede aflevering'),ep('c','Derde aflevering')]);
   await p.evaluate(()=>plOpen());await p.waitForSelector('#pl-prev');
   assert.equal(await p.getAttribute('#pl-prev','aria-label'),'Vorige aflevering (wat hiervoor speelde)');
   // ⏮ gaat meteen naar wat hiervoor speelde (niet eerst naar het begin), en nog een keer gaat verder terug
@@ -35,8 +37,8 @@ const path=require('path');
   await p.locator('#pl-eerder .pl-qb',{hasText:'Eerste aflevering'}).evaluate(b=>b.click());await p.evaluate(()=>{if(plVb)plVbSpeel();});assert.equal(await p.evaluate(()=>Android._pc.st.ep.title),'Eerste aflevering');
   assert.equal(await p.evaluate(()=>Android._pc.terug),null,'zelf gekozen: de rij van ⏮ begint opnieuw');
   await p.evaluate(()=>{plClose();});
-  // Zacht beginnen: de kaart op Instellingen van Podcasts
-  await p.evaluate(()=>show('podset'));await p.waitForSelector('#ps-zk:not([hidden])');
+  // Zacht beginnen: de kaart op Instellingen van Podcasts → Avond en slapen
+  await p.evaluate(()=>show('podsetavond'));await p.waitForSelector('#ps-zk:not([hidden])');
   assert.equal(await p.inputValue('#ps-zacht'),'avond');assert.equal(await p.inputValue('#ps-zacht-van'),'20:00');assert.equal(await p.inputValue('#ps-zacht-tot'),'07:00');
   assert.match(await p.textContent('#ps-zacht-u'),/tussen 20:00 en 07:00.*begint het zacht/);assert.match(await p.textContent('#ps-zacht-pt'),/7% van het hoogste volume/);
   await p.fill('#ps-zacht-van','21:30');await p.dispatchEvent('#ps-zacht-van','change');assert.equal(await p.evaluate(()=>Android._pc.zacht.van),1290);

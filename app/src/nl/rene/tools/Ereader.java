@@ -53,6 +53,12 @@ final class Ereader {
             if (in == null) throw new Exception(Taal.T("Boek openen lukt niet"));
             bytes = EreaderBook.read(in, EreaderBook.MAX_FILE);
         }
+        return add(c, name, bytes, v);
+    }
+
+    /** Een boek dat al in het geheugen staat (bijv. uit de Documentlezer). */
+    static synchronized JSONObject add(Context c, String name, byte[] bytes, Voortgang v) throws Exception {
+        if (bytes.length > EreaderBook.MAX_FILE) throw new Exception(Taal.T("Boek openen lukt niet"));
         StringBuilder hash = new StringBuilder();
         for (byte h : MessageDigest.getInstance("SHA-256").digest(bytes)) hash.append(String.format(java.util.Locale.ROOT, "%02x", h & 255));
         String id = hash.toString(); File d = dir(c, id);

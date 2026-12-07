@@ -90,13 +90,13 @@ function nwRij(a, namen, beelden){
 }
 function nwRender(){
   if (!nw.data) return;
+  if (typeof nwMcpRender === 'function') nwMcpRender(); // zoeken in het archief van een bron met een MCP-koppeling (87-mcp.js)
   nwStandBij();
   nwInlogBalk();
   nwBeeldBalk();
   const ververs = $('#nw-ververs'); ververs.disabled = nw.bezig; ververs.classList.toggle('nw-draai', nw.bezig);
   const lijst = nwZichtbaar(), el = $('#nw-lijst'), alle = nw.data.artikelen || [];
   const zoek = $('#nw-zoek').value.trim() || $('#nw-bron').value;
-  $('#nw-meer').disabled = !alle.length;
   if (!lijst.length) {
     let html;
     if (nw.filter === 'bewaard') html = uiEmpty('bookmark', zoek ? t('Niets gevonden bij deze zoekopdracht.') : t('Nog niets bewaard. Tik bij een artikel op Bewaren.'));
@@ -109,7 +109,9 @@ function nwRender(){
   }
   const namen = nwNamen(), beelden = nwBeeldenAan();
   const meer = lijst.length > nw.toon ? '<button class="big ghost nw-verder" onclick="nwVerder()">' + esc(t('Meer tonen')) + '</button>' : nwOuderKnop();
-  uiHtml(el, '<div class="card nw-lijst">' + lijst.slice(0, nw.toon).map(a => nwRij(a, namen, beelden)).join('') + '</div>' + meer);
+  const open = lijst.filter(a => !nw.gelezen.has(a.id)).length;
+  const kop = open ? '<div class="flabel pcfl nw-kop"><span>' + esc(tn(open, 'Eén ongelezen', '{n} ongelezen')) + '</span><button class="linkish" id="nw-allesgelezen" onclick="nwAllesGelezen()">' + esc(t('Alles als gelezen markeren')) + '</button></div>' : '';
+  uiHtml(el, kop + '<div class="card nw-lijst">' + lijst.slice(0, nw.toon).map(a => nwRij(a, namen, beelden)).join('') + '</div>' + meer);
 }
 function nwVerder(){ nw.toon += 60; nwRender(); }
 
@@ -171,13 +173,10 @@ window.onNieuws = function(r){
   if (current === 'nieuwsset') nwSetRender();
   if (nw.nogEens && !nw.bezig) { const alles = nw.nogEens === 'alles'; nw.nogEens = false; nwVerversen(alles); }
 };
-function nwMenu(){
-  const lijst = nwZichtbaar().filter(a => !nw.gelezen.has(a.id));
-  openSheet(t('Nieuws'), '', [[t('Alles als gelezen markeren'), () => nwAllesGelezen(lijst), 'check'],
-    [t('Bronnen importeren (OPML)'), () => opmlImport('nieuws')], [t('Bronnen exporteren (OPML)'), () => opmlExport('nieuws')]]);
-}
-function nwAllesGelezen(lijst){
-  const ids = lijst.map(a => a.id);
+/* Boven de lijst: hoeveel er nog ongelezen is, met Alles gelezen (wat nu in beeld is: deze bron, dit filter, deze zoekopdracht) */
+function nwOngelezen(){ return nwZichtbaar().filter(a => !nw.gelezen.has(a.id)); }
+function nwAllesGelezen(){
+  const ids = nwOngelezen().map(a => a.id);
   if (!ids.length) { toast(t('Je hebt alles gelezen.')); return; }
   const fout = Android.nieuwsGelezen(JSON.stringify(ids), true);
   if (fout) { toast(fout); return; }

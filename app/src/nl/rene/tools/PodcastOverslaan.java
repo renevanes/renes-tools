@@ -181,13 +181,23 @@ final class PodcastOverslaan {
         return schoon(o);
     }
 
-    /** Alleen bekende velden met geldige waarden; ontbrekende krijgen hun standaard (reclame aan). */
+    /** Alleen bekende velden met geldige waarden; ontbrekende krijgen hun standaard (reclame aan; beluisterd: PodcastAf). */
     static JSONObject schoon(JSONObject in) {
         JSONObject o = new JSONObject();
         try {
             if (in == null) in = new JSONObject();
             o.put("versie", 1).put("reclame", in.optBoolean("reclame", true))
-                    .put("woorden", Podcasts.FeedText.clip(in.optString("woorden", ""), MAX_WOORDEN));
+                    .put("woorden", Podcasts.FeedText.clip(in.optString("woorden", ""), MAX_WOORDEN))
+                    .put("afSec", PodcastAf.sec(in.optInt("afSec", PodcastAf.STANDAARD_SEC)))
+                    .put("afPct", PodcastAf.pct(in.optInt("afPct", PodcastAf.STANDAARD_PCT)))
+                    .put("gelijk", PodcastGelijk.schoon(in.optJSONObject("gelijk")))
+                    .put("spoelTerug", PodcastEigen.spoel(in.optInt("spoelTerug", PodcastEigen.STD_TERUG), PodcastEigen.STD_TERUG))
+                    .put("spoelVooruit", PodcastEigen.spoel(in.optInt("spoelVooruit", PodcastEigen.STD_VOORUIT), PodcastEigen.STD_VOORUIT))
+                    .put("pauzeTerug", PodcastEigen.pauzeTerug(in.optInt("pauzeTerug", PodcastEigen.STD_PAUZE_TERUG)))
+                    .put("pauzeNa", PodcastEigen.pauzeNa(in.optInt("pauzeNa", PodcastEigen.STD_PAUZE_NA)))
+                    .put("melding", in.optBoolean("melding", false))
+                    .put("naBinnen", PodcastVolgende.binnenAlle(in.optString("naBinnen", "")))
+                    .put("naOudDagen", PodcastVolgende.oudDagen(in.optInt("naOudDagen", 0)));
             JSONObject per = new JSONObject(), inPer = in.optJSONObject("per");
             if (inPer != null) {
                 java.util.Iterator<String> it = inPer.keys();
@@ -200,6 +210,15 @@ final class PodcastOverslaan {
                     int intro = sec(p.optInt("intro")), outro = sec(p.optInt("outro"));
                     if (intro > 0) q.put("intro", intro);
                     if (outro > 0) q.put("outro", outro);
+                    if (p.has("afSec") && !p.isNull("afSec")) q.put("afSec", PodcastAf.sec(p.optInt("afSec")));
+                    if (p.has("afPct") && !p.isNull("afPct")) q.put("afPct", PodcastAf.pct(p.optInt("afPct")));
+                    if (PodcastGelijk.geldig(p.optString("gelijk", ""))) q.put("gelijk", p.optString("gelijk"));
+                    if (p.optInt("spoelTerug") > 0) q.put("spoelTerug", PodcastEigen.spoel(p.optInt("spoelTerug"), PodcastEigen.STD_TERUG));
+                    if (p.optInt("spoelVooruit") > 0) q.put("spoelVooruit", PodcastEigen.spoel(p.optInt("spoelVooruit"), PodcastEigen.STD_VOORUIT));
+                    double sn = p.optDouble("snelheid", Double.NaN);
+                    if (PodcastEigen.snelheidOk(sn)) q.put("snelheid", PodcastEigen.snelheidRond(sn));
+                    if (p.opt("melding") instanceof Boolean) q.put("melding", p.optBoolean("melding"));
+                    if (PodcastVolgende.binnenOk(p.optString("binnen", ""))) q.put("binnen", p.optString("binnen"));
                     if (q.length() > 0) per.put(id, q);
                 }
             }

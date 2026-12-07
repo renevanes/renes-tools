@@ -1,0 +1,10 @@
+/* MCP-koppelingen (87-mcp.js): resultaten als lijst zoals Nieuws, de tekst van een tool zoals hij is */
+#s-mcp [hidden],#s-mcpserver [hidden],#s-mcptool [hidden],.nw-mcp[hidden]{display:none!important}
+#s-mcpserver .card .big,#s-mcptool .card .big{width:100%}
+.nw-mcp{margin-top:12px}
+.nw-mcp .big{width:100%}
+.mc-items{padding:0;overflow:hidden}
+.mc-items .nw-rij b{color:var(--ink)}
+.mc-items div.nw-rij{cursor:default}
+.mc-tekst{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;max-height:60vh;overflow:auto}
+.mc-bron .aichip span{overflow:hidden;text-overflow:ellipsis}

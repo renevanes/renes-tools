@@ -122,7 +122,11 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { const S = Android._sl; S.nights.push({ id: '1700000000000', start: 1700000000000, end: 1700020000000, clips: [{ id: 'c1700000100000', t: 1700000100000, dur: 3, audio: true, done: true, kind: 'praten', text: 'De sleutels liggen onder de mat' }] }); });
     await pg.evaluate(() => { show('search'); }); await pg.fill('#gs-q', 'sleutels'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(700);
     ok(await pg.isVisible('#gs-res .gi[data-k=sleep]') && (await pg.textContent('#gs-res')).includes('onder de mat'), 'Zoeken: Slaappraat-groep');
-    await pg.click('#gs-res .gi[data-k=sleep]'); await pg.waitForTimeout(300);
+    // eerst het zoekveld verlaten (dan komt de onderbalk terug) en de treffer in beeld: anders schoof de onderbalk tussen
+    // indrukken en loslaten over een treffer onderaan het scherm, en telde de tik niet
+    await pg.evaluate(() => document.activeElement && document.activeElement.blur()); await pg.waitForTimeout(150);
+    await pg.locator('#gs-res .gi[data-k=sleep]').scrollIntoViewIfNeeded(); await pg.waitForTimeout(150);
+    await pg.click('#gs-res .gi[data-k=sleep]'); await pg.waitForFunction(() => current === 'sleepnight', null, { timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'sleepnight' && slNightId === '1700000000000') && await pg.isVisible('#sln-list [data-clip="c1700000100000"]'), 'treffer opent de nacht bij dat stukje');
     // Vanuit de assistent: naar het stukje op tijd; een onleesbaar stukje krijgt een eigen regel
     await pg.evaluate(() => { const n = Android._sl.nights.find(x => x.id === '1700000000000'); n.clips.push({ id: 'c1700000200000', t: 1700000200000, dur: 2, audio: true, done: true, kind: 'onleesbaar', text: '' }); goBack(); });

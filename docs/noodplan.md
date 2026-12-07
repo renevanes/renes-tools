@@ -10,7 +10,8 @@ Agents: lees dit bij een mislukte publicatie of een beveiligingsmelding, en doe 
 **Je merkt:** de app start niet goed, een tool is kapot, of gegevens kloppen niet na een update.
 
 - **Alleen de interface is kapot:** de app bewaakt dat zelf. Start een gedownloade interface twee keer niet, dan gaat de
-  app terug naar de vorige versie en haalt hij de kapotte niet opnieuw op (`WebStart`). Je hoeft niets te doen.
+  app terug naar de vorige versie en haalt hij de kapotte niet vanzelf opnieuw op (`WebStart`). Je hoeft niets te doen. Tik je zelf op Controleren op
+  updates, dan krijgt de nieuwste versie nog één kans (start hij weer twee keer niet, dan gaat de app weer terug).
 - **De app zelf (APK) is kapot:** Android kan niet terug naar een oudere versie zonder de app te verwijderen. De weg is
   dus vooruit: herstel de fout en publiceer een nieuwe versie (agent: `git revert` van de foute commit op een eigen
   branch, tests, push naar main; nooit geschiedenis herschrijven).

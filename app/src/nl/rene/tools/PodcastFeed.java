@@ -183,7 +183,7 @@ final class PodcastFeed {
                         ep = null;
                         if (feed.items.size() >= max) throw new Enough();
                         break;
-                    case "title": if (ep.title.isEmpty()) ep.title = cut(t, 300); break;
+                    case "title": if (ep.title.isEmpty()) ep.title = cut(tekens(t).trim(), 300); break;
                     case "guid": ep.guid = cut(t, 500); break;
                     case "pubdate": ep.date = parseDate(t); break;
                     case "itunes:duration": ep.dur = parseDuration(t); break;
@@ -203,8 +203,8 @@ final class PodcastFeed {
                     return;
                 }
                 switch (n) {
-                    case "title": if (feed.title.isEmpty()) feed.title = cut(t, 300); break;
-                    case "itunes:author": feed.author = cut(t, 200); break;
+                    case "title": if (feed.title.isEmpty()) feed.title = cut(tekens(t).trim(), 300); break;
+                    case "itunes:author": feed.author = cut(tekens(t).trim(), 200); break;
                     case "link": if (feed.link.isEmpty()) feed.link = cut(t, 500); break;
                     case "description": case "itunes:summary":
                         if (t.length() > feed.desc.length()) { String v = cut(text(t), POD_LANG); if (v.length() > feed.desc.length()) feed.desc = v; }
@@ -253,19 +253,17 @@ final class PodcastFeed {
 
     static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
 
+    /**
+     * HTML-tekens terug in één keer (&amp;eacute; &amp;iuml; &amp;#233; …, alle namen uit HTML 4): veel feeds zetten ze dubbel in
+     * titels en beschrijvingen, dan staat er na het lezen van de XML nog "Oekra&amp;iuml;ne". Onbekende namen blijven staan.
+     */
+    static String tekens(String s) { return NieuwsFeed.ontsnapDiep(s).replace('\u00a0', ' '); }
+
     /** HTML uit een beschrijving halen: alinea's worden regels, tags weg, tekens terug. */
     static String text(String html) {
         String s = html.replaceAll("(?i)<br\\s*/?>|</p>|</li>|</h\\d>", "\n").replaceAll("(?s)<[^>]{0,2000}>", "");
-        s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'");
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("&#(x?)([0-9a-fA-F]{1,6});").matcher(s);
-        StringBuffer b = new StringBuffer();
-        while (m.find()) {
-            int cp;
-            try { cp = Integer.parseInt(m.group(2), m.group(1).isEmpty() ? 10 : 16); } catch (Exception e) { cp = '?'; }
-            m.appendReplacement(b, java.util.regex.Matcher.quoteReplacement(Character.isValidCodePoint(cp) ? new String(Character.toChars(cp)) : "?"));
-        }
-        m.appendTail(b);
-        return b.toString().replaceAll("[ \\t\\x0B\\f\\r]+", " ").replaceAll(" *\n *", "\n").replaceAll("\n{3,}", "\n\n").trim();
+        s = tekens(s);
+        return s.replaceAll("[ \\t\\x0B\\f\\r]+", " ").replaceAll(" *\n *", "\n").replaceAll("\n{3,}", "\n\n").trim();
     }
 
     private static final String[] DATE_FORMATS = {"EEE, d MMM yyyy HH:mm:ss Z", "EEE, d MMM yyyy HH:mm:ss zzz", "d MMM yyyy HH:mm:ss Z", "d MMM yyyy HH:mm:ss zzz",

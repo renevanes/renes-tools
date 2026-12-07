@@ -45,14 +45,19 @@ final class PodcastDownloads {
     static int bewaarDagen(Context c) { return kies(prefs(c).getInt("bewaarDagen", STD_BEWAAR), BEWAAR_DAGEN, STD_BEWAAR); }
     static int maxMb(Context c) { return kies(prefs(c).getInt("maxMb", STD_MB), MAX_MB, STD_MB); }
     static int kies(int v, int[] mag, int std) { for (int m : mag) if (m == v) return v; return std; }
+    /** Hoe vaak de taak op de achtergrond de podcasts bijwerkt (uren), als vanzelf downloaden of een melding aan staat. */
+    static final int[] BIJWERKEN_UUR = {1, 3, 6, 12, 24};
+    static final int STD_UUR = 6;
+    static int bijwerkenUur(Context c) { return kies(prefs(c).getInt("bijwerkenUur", STD_UUR), BIJWERKEN_UUR, STD_UUR); }
 
-    /** Instellingen voor de periode uit {periode, periodeWelke, periodeDagen, bewaarDagen, maxMb} (alleen geldige waarden). */
+    /** Instellingen voor de periode uit {periode, periodeWelke, periodeDagen, bewaarDagen, maxMb, bijwerkenUur} (alleen geldige waarden). */
     static void zetPeriode(SharedPreferences.Editor e, JSONObject o) {
         if (o.has("periode")) e.putBoolean("periode", o.optBoolean("periode", true));
         if (o.has("periodeWelke")) e.putString("periodeWelke", "gekozen".equals(o.optString("periodeWelke")) ? "gekozen" : "alle");
         if (o.has("periodeDagen")) e.putInt("periodeDagen", kies(o.optInt("periodeDagen"), PERIODE_DAGEN, STD_DAGEN));
         if (o.has("bewaarDagen")) e.putInt("bewaarDagen", kies(o.optInt("bewaarDagen", -1), BEWAAR_DAGEN, STD_BEWAAR));
         if (o.has("maxMb")) e.putInt("maxMb", kies(o.optInt("maxMb", -1), MAX_MB, STD_MB));
+        if (o.has("bijwerkenUur")) e.putInt("bijwerkenUur", kies(o.optInt("bijwerkenUur"), BIJWERKEN_UUR, STD_UUR));
     }
 
     /** Doet deze gevolgde podcast mee met vanzelf downloaden? Periode met "alle": tenzij uitgezet; anders als aangezet. */

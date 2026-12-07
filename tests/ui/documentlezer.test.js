@@ -1,0 +1,91 @@
+// Documentlezer (wens van Rene, 01-12-2026): een bestand kiezen, het model van Java leesbaar tonen (koppen, opmaak, lijsten,
+// tabellen, plaatjes, links), tekst van buiten alleen als tekst, een zip of e-mail met bestanden die je opent (en Terug),
+// PDF/e-boek/media elders openen, zoeken met markeren, voorlezen, naar de kluis, omzetten naar PDF, Openen met en sluiten.
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
+  for (const scheme of ['light', 'dark']) {
+    const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    pg.on('pageerror', e => errs.push(e.message));
+    pg.on('dialog', d => { errs.push('dialoog: ' + d.message()); d.dismiss(); });
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => !!TOOLS.doclezer && BACK.doclezer === 'home' && !!document.getElementById('tile-doclezer')), 'tool, tegel en terug geregistreerd');
+    await pg.evaluate(() => show('doclezer')); await pg.waitForTimeout(150);
+    ok(await pg.isVisible('#dl-leeg') && /Bestand openen/.test(await pg.textContent('#dl-leeg')) && !(await pg.isVisible('#dl-kop')), 'leeg: één knop Bestand openen');
+    // Kiezen: Bestand op de telefoon (het menu van bronKies)
+    await pg.evaluate(() => dlKies()); await pg.waitForTimeout(100);
+    if (await pg.isVisible('#sheet.on')) { await pg.evaluate(() => [...$('#sheet-acts').children].find(x => /telefoon/.test(x.textContent)).click()); }
+    await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => Android._dlz.calls.some(c => c[0] === 'kies')), 'kiezen gaat naar Java');
+    ok(await pg.isVisible('#dl-kop') && (await pg.textContent('#dl-naam')) === 'Verslag.docx' && /Word-document/.test(await pg.textContent('#dl-wat')), 'kop met naam en soort');
+    ok(await pg.evaluate(() => $('#dl-naam').getAttribute('translate') === 'no' && $('#dl-doc').getAttribute('translate') === 'no'), 'naam en inhoud niet vertaald');
+    ok(await pg.evaluate(() => !!$('#dl-doc h2') && [...$('#dl-doc').querySelectorAll('span')].some(s => s.textContent === 'jaarverslag' && s.style.fontWeight === '700')), 'koppen en vet');
+    ok(await pg.evaluate(() => [...$('#dl-doc').querySelectorAll('.dl-li .dl-teken')].map(e => e.textContent).join('|') === '1.|2.|•'), 'genummerde lijst en opsomming');
+    ok(await pg.evaluate(() => $('#dl-doc table th') && $('#dl-doc table th').textContent === 'Naam' && $('#dl-doc table').rows.length === 3), 'tabel met kopregel');
+    ok(await pg.evaluate(() => { const imgs = [...$('#dl-doc').querySelectorAll('img')]; return imgs.length === 1 && imgs[0].src.startsWith('data:image/png'); }), 'alleen plaatjes als data:image (niet van internet)');
+    ok(await pg.evaluate(() => !$('#dl-doc').querySelector('img[src="x"]') && $('#dl-doc').textContent.includes('<img src=x onerror=alert(1)>')), 'HTML uit het bestand staat er als tekst');
+    ok(await pg.evaluate(() => { const a = [...$('#dl-doc').querySelectorAll('a')]; return a.length === 1 && a[0].getAttribute('href') === '#' && a[0].textContent === 'de website'; }), 'alleen https-links klikbaar, javascript: niet');
+    await pg.evaluate(() => { window._open = []; const o = Android.openUrl; Android.openUrl = u => window._open.push(u); window._oo = o; });
+    await pg.click('#dl-doc a'); await pg.waitForTimeout(50);
+    ok(await pg.evaluate(() => window._open[0] === 'https://example.org/'), 'een link opent via Android.openUrl');
+    await pg.evaluate(() => { Android.openUrl = window._oo; });
+    // Zoeken
+    await pg.click('#dl-zoekknop'); await pg.fill('#dl-zoekin', 'jaarverslag'); await pg.waitForTimeout(450);
+    ok(await pg.evaluate(() => $('#dl-doc').querySelectorAll('mark.dl-hit').length === 3 && $('#dl-doc').querySelectorAll('mark.cur').length === 1), 'zoeken markeert alles (ook hoofdletters)');
+    ok(/1 van 3/.test(await pg.textContent('#dl-zoekn')), 'teller 1 van 3');
+    await pg.press('#dl-zoekin', 'Enter'); await pg.waitForTimeout(50);
+    ok(/2 van 3/.test(await pg.textContent('#dl-zoekn')), 'Enter = volgende');
+    await pg.fill('#dl-zoekin', 'onbekendwoord'); await pg.waitForTimeout(450);
+    ok(/Niet gevonden/.test(await pg.textContent('#dl-zoekn')) && !(await pg.evaluate(() => $('#dl-doc').querySelector('mark'))), 'niet gevonden, oude markeringen weg');
+    await pg.evaluate(() => dlZoekSluit());
+    ok(await pg.evaluate(() => $('#dl-doc').textContent.includes('Het jaarverslag eindigt hier.')), 'na zoeken is de tekst heel');
+    // Voorlezen
+    await pg.evaluate(() => { window._lees = null; window._spT = spText; spText = (s, src) => { window._lees = s; }; dlVoorlezen(); spText = window._spT; });
+    ok(await pg.evaluate(() => /Jaarverslag/.test(window._lees) && /Leden, 42/.test(window._lees) && !/<img/.test('') ), 'voorlezen: de platte tekst, ook de tabel');
+    // Naar de kluis
+    await pg.evaluate(() => { Android._kl.open = true; dlNaarKluis(); }); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => Android._dlz.calls.some(c => c[0] === 'kluis' && c[1] === 'Verslag.docx')), 'naar de kluis (na ontgrendelen)');
+    ok(/documentenkluis/.test(await pg.textContent('#toast')), 'melding bewaard');
+    // Omzetten naar PDF
+    await pg.evaluate(() => { window._kc = null; window._kcN = kcNaMaken; kcNaMaken = i => { window._kc = i; return true; }; dlPdf(); }); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => window._kc && window._kc[0].name === 'Jaarverslag.pdf' && window._kc[0].source === 'lezer'), 'omzetten naar PDF: daarna vanzelf de kluis in (herkomst lezer)');
+    await pg.evaluate(() => { kcNaMaken = window._kcN; });
+    // Een zip: bestanden openen, Terug
+    await pg.evaluate(() => { Android._dlz.kies = 'Map.zip'; dlKies(); }); await pg.waitForTimeout(100);
+    if (await pg.isVisible('#sheet.on')) await pg.evaluate(() => [...$('#sheet-acts').children].find(x => /telefoon/.test(x.textContent)).click());
+    await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => $('#dl-doc').querySelectorAll('.dl-bestand').length === 3) && /Zip-bestand/.test(await pg.textContent('#dl-wat')), 'zip: de bestanden als rijen');
+    ok(!(await pg.isVisible('#dl-zoekknop')), 'zip zonder tekst: geen zoekknop');
+    await pg.click('.dl-bestand >> nth=0'); await pg.waitForTimeout(250);
+    ok((await pg.textContent('#dl-naam')) === 'Verslag.docx' && await pg.isVisible('#dl-terug'), 'een bestand uit de zip opent erbovenop, met Terug');
+    ok(await pg.evaluate(() => goBack() === true) && (await pg.textContent('#dl-naam')) === 'Map.zip', 'terug gaat eerst naar de zip');
+    ok(!(await pg.isVisible('#dl-terug')), 'in de zip geen Terug-knop');
+    await pg.click('.dl-bestand >> nth=1'); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#dl-elders') && /e-reader/.test(await pg.textContent('#dl-elders')), 'e-boek: Openen in de e-reader');
+    await pg.click('#dl-elders'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => current === 'ereader' && Android._dlz.calls.some(c => c[0] === 'elders' && c[1] === 'epub')), 'naar de e-reader');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'doclezer'), 'terug uit de e-reader naar de lezer');
+    await pg.evaluate(() => dlTerug()); await pg.click('.dl-bestand >> nth=2'); await pg.waitForTimeout(250);
+    ok(/Afspelen/.test(await pg.textContent('#dl-elders')), 'video: Afspelen');
+    // Een e-mail met kopregels en bijlage
+    await pg.evaluate(() => { Android._dlz.kies = 'Brief.eml'; Android._dlz.stapel = []; onDocLezer({ ok: true }); Android._dlOpen('Brief.eml', false); dlLaad(); }); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => [...$('#dl-doc').querySelectorAll('.dl-meta dt')].map(e => e.textContent).join('|') === 'Van|Onderwerp' && $('#dl-doc').querySelectorAll('.dl-bestand').length === 1), 'e-mail: kopregels en bijlage');
+    // Openen met: een fout uit Java komt als melding
+    await pg.evaluate(() => { Android._dlz.wacht = JSON.stringify({ error: 'Dit document is beveiligd met een wachtwoord' }); openTool('doclezer'); }); await pg.waitForTimeout(100);
+    ok(/wachtwoord/.test(await pg.textContent('#toast')), 'Openen met: foutmelding van Java');
+    // Menu en sluiten
+    await pg.evaluate(() => dlMenu()); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => [...$('#sheet-acts').children].map(b => b.textContent).join('|').includes('Sluiten')), 'menu met Sluiten');
+    await pg.evaluate(() => [...$('#sheet-acts').children].find(x => x.textContent === 'Sluiten').click()); await pg.waitForTimeout(100);
+    ok(!(await pg.isVisible('#dl-kop')) && await pg.isVisible('#dl-leeg') && await pg.evaluate(() => Android._dlz.calls.some(c => c[0] === 'sluit')), 'sluiten: alles weg');
+    // Oudere app zonder de brug
+    await pg.evaluate(() => { window._dlB = Android.docLezer; Android.docLezer = undefined; dlRender(); });
+    ok(await pg.isVisible('#dl-oud') && !(await pg.isVisible('#dl-leeg')), 'oudere app: melding');
+    await pg.evaluate(() => { Android.docLezer = window._dlB; dlRender(); });
+    await pg.close();
+  }
+  await b.close();
+  console.log('errors', errs); process.exit(errs.length ? 1 : 0);
+})();

@@ -15,7 +15,7 @@ public class SignalenBridge extends BetalenBridge {
 
     private static String sq(String s) { return JSONObject.quote(s == null ? "" : s); }
 
-    private void plan() { a.h.post(() -> { try { SignalenJob.schedule(ctx); } catch (Throwable ignored) { } }); }
+    private void plan() { App.plannen(() -> SignalenJob.schedule(ctx)); }
 
     private String fout(Throwable e) {
         String m = e instanceof Signalen.Fout && e.getMessage() != null ? e.getMessage() : Taal.T("Opslaan lukte niet.");

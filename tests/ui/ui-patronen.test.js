@@ -9,8 +9,8 @@ const W = +process.env.UI_WACHT || 1;
 const FOLD = 844;
 const BACK_D = 'M15 18l-6-6 6-6'; // de SVG-chevron van de terugknop
 // Detailschermen (geopend vanuit een ander scherm): kleine kop
-const DETAIL = ['github', 'snitem', 'snset', 'snbron', 'setkopp', 'podset', 'spraak', 'erbook', 'ercontents', 'erset', 'cversions', 'cversion', 'vpnedit', 'autoed', 'chats', 'ralarm', 'herstel', 'chat', 'smschat', 'track', 'txd', 'contact', 'note',
-  'podcast', 'podlijst', 'podep', 'podskip', 'podspotify', 'models', 'carset', 'gebruikset', 'gebruikontgr', 'apset', 'apdev', 'aiset', 'aisetvoice', 'aisetdata', 'aichats', 'aizeggen',
+const DETAIL = ['github', 'mcp', 'mcpserver', 'mcptool', 'snitem', 'snset', 'snbron', 'setkopp', 'podset', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetavond', 'podsetdl', 'podsetabo', 'podsetweergave', 'spraak', 'erbook', 'ercontents', 'erset', 'cversions', 'cversion', 'vpnedit', 'autoed', 'chats', 'ralarm', 'herstel', 'chat', 'smschat', 'track', 'txd', 'contact', 'note',
+  'podcast', 'podlijst', 'podep', 'podskip', 'podgelijk', 'podspotify', 'models', 'carset', 'gebruikset', 'gebruikontgr', 'apset', 'apdev', 'aiset', 'aisetvoice', 'aisetdata', 'aichats', 'aizeggen',
   'cpapnacht', 'veiligitem', 'veiligapps', 'veilignet', 'veiligzelf', 'veiligset', 'sleepset', 'sleepnight', 'checkined', 'checkinq', 'checkincmp', 'setnotif', 'setlook', 'setregio', 'setcrash', 'setcrashdoel', 'setcrashlog', 'setcrashstat', 'setcrashdiag', 'setcrashrap', 'setcrashweg', 'setslot', 'facstuk', 'facgoogle', 'idcopy', 'formulieren',
   'pdfedit', 'pdfimg', 'pdfsplit', 'pdffoto', 'pdftext', 'pdfmade', 'bkparts', 'bkset', 'bkrestore', 'bkmap', 'wasel', 'waauto', 'warestore',
   'wcplek', 'wcbewerk', 'wcdeel', 'wcset', 'wcbronnen', 'wcbron', 'wceigen', 'wcgedeeld', 'cmedit', 'cmlog', 'cmwis', 'cmlijst', 'cmkaart', 'cmai',
@@ -204,10 +204,15 @@ const MEER_PRIMAIR = {
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400 * W);
     const fout = await pg.evaluate(() => [...document.querySelectorAll('.screen > .hdr')].map(h => {
       const rang = e => e.classList.contains('hthema') ? 0 : e.classList.contains('hset') ? 2 : (e.dataset.icon === 'more' || e.querySelector('[data-icon="more"]')) ? 3 : 1;
-      const r = [...h.querySelectorAll(':scope > .icon-btn')].map(rang);
+      const r = [...h.querySelectorAll(':scope > .icon-btn, :scope > .hrow > .icon-btn:not(.nav-home)')].map(rang);
       return r.every((x, i) => !i || r[i - 1] <= x) ? '' : h.parentElement.id + ' ' + r.join('');
     }).filter(Boolean));
     ok(!fout.length, 'knoppen in de kop in vaste volgorde: thema, acties, instellingen, ⋯ (' + fout.join('; ') + ')');
+    // Eén plek voor instellingen en zeldzame acties: een kop met schuifjes heeft geen menu ⋯ ernaast (wens van Rene, 04-12-2026)
+    const dubbel = await pg.evaluate(() => [...document.querySelectorAll('.screen > .hdr')].filter(h =>
+      h.querySelector('.icon-btn.hset') && [...h.querySelectorAll('.icon-btn')].some(e => e.dataset.icon === 'more' || e.querySelector('[data-icon="more"]'))
+    ).map(h => h.parentElement.id));
+    ok(!dubbel.length, 'geen kop met schuifjes én ⋯ (' + dubbel.join(', ') + ')');
     // Startscherm: een groep met een oneven aantal tegels heeft geen gat (de laatste tegel loopt over de volle breedte)
     const gat = await pg.evaluate(() => [...document.querySelectorAll('.hgroups:not(.compact) .tiles')].map(g => {
       const t = [...g.querySelectorAll('.tile')].filter(e => e.getClientRects().length); if (t.length < 2) return '';

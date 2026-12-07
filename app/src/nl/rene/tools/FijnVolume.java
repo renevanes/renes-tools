@@ -18,7 +18,7 @@ import java.util.List;
  * Fijner volume met de volumeknoppen van de telefoon (podcasts, radio en voorlezen).
  *
  * Android kent voor media meestal maar 15 (soms 25) stappen; de onderste klinken als grote sprongen. Zolang Tools iets
- * afspeelt, neemt deze klasse de volumeknoppen over en deelt elke stap van Android in `fijn` kleinere stappen:
+ * afspeelt, neemt deze klasse de volumeknoppen over en geeft ze `fijn` keer zo veel (kleinere) stappen als Android:
  * met Tools in beeld via MainActivity.dispatchKeyEvent (werkt op elk toestel), daarbuiten via de mediasessie
  * (MediaSession.setPlaybackToRemote met een eigen VolumeProvider). Dat laatste staat niet elk toestel toe (Android 13+
  * met config_volumeAdjustmentForRemoteGroupSessions uit, zoals Pixels): dan gaan de knoppen buiten Tools gewoon naar
@@ -31,9 +31,9 @@ import java.util.List;
  */
 final class FijnVolume {
 
-    /** Hoeveel kleinere stappen per stap van Android. */
-    static final int[] KEUZES = {2, 3, 4};
-    static final int STANDAARD = 3;
+    /** Zoveel keer zo veel stappen als Android. 1,5: elke druk is tweederde stap van Android (raster 3, druk 2). */
+    static final double[] KEUZES = {1.5, 2, 3, 4};
+    static final double STANDAARD = 3;
     /** Aangenomen grootte van één stap van Android als het toestel het niet zegt (dB). */
     static final double STAP_DB = 2.5;
 
@@ -43,12 +43,24 @@ final class FijnVolume {
     // ---- instelling ----
 
     static boolean aan(Context c) { return Player.prefs(c).getBoolean("fijnVolume", true); }
-    static int fijn(Context c) { return norm(Player.prefs(c).getInt("fijnStappen", STANDAARD)); }
-    static int norm(int k) { for (int x : KEUZES) if (x == k) return k; return STANDAARD; }
+    /** De keuze (een oudere installatie heeft alleen een heel getal in fijnStappen). */
+    static double fijn(Context c) {
+        android.content.SharedPreferences p = Player.prefs(c);
+        return norm(p.contains("fijnKeuze") ? p.getFloat("fijnKeuze", (float) STANDAARD) : p.getInt("fijnStappen", (int) STANDAARD));
+    }
+    static double norm(double f) { for (double x : KEUZES) if (Math.abs(x - f) < 1e-3) return x; return STANDAARD; }
+    /** Fijne eenheden per stap van Android: zo valt elke stap van Android op een eenheid. */
+    static int raster(double f) { return rasterDruk(norm(f))[0]; }
+    /** Eenheden per losse druk. */
+    static int druk(double f) { return rasterDruk(norm(f))[1]; }
+    private static int[] rasterDruk(double f) {
+        for (int d = 1; d <= 4; d++) { double r = f * d; if (Math.abs(r - Math.rint(r)) < 1e-6) return new int[]{(int) Math.rint(r), d}; }
+        return new int[]{(int) STANDAARD, 1};
+    }
 
     /** Bewaren en meteen gebruiken bij wat nu speelt. */
-    static void zet(Context c, boolean aan, int fijn) {
-        Player.prefs(c).edit().putBoolean("fijnVolume", aan).putInt("fijnStappen", norm(fijn)).apply();
+    static void zet(Context c, boolean aan, double fijn) {
+        Player.prefs(c).edit().putBoolean("fijnVolume", aan).putFloat("fijnKeuze", (float) norm(fijn)).putInt("fijnStappen", (int) Math.round(norm(fijn))).apply();
         new Handler(Looper.getMainLooper()).post(() -> { for (FijnVolume f : levend()) try { f.vernieuw(); } catch (Throwable ignored) { } });
     }
 
@@ -138,12 +150,12 @@ final class FijnVolume {
     static final int SNEL_NA = 2;
 
     /**
-     * Waar een druk heen gaat: één fijne stap, of (snel) naar de volgende hele stap van Android in die richting. Zo is
-     * één keer drukken fijn, en gaat vasthouden of snel drukken net zo vlot als zonder fijn volume.
+     * Waar een druk heen gaat: `druk` fijne eenheden, of (snel) naar de volgende hele stap van Android in die richting. Zo
+     * is één keer drukken fijn, en gaat vasthouden of snel drukken net zo vlot als zonder fijn volume.
      */
-    static int doel(int niveau, int k, int richting, boolean snel) {
-        if (richting > 0) return snel && k > 1 ? (niveau / k + 1) * k : niveau + 1;
-        if (richting < 0) return snel && k > 1 ? Math.max(0, (niveau - 1) / k * k) : niveau - 1;
+    static int doel(int niveau, int k, int druk, int richting, boolean snel) {
+        if (richting > 0) return snel && k > 1 ? (niveau / k + 1) * k : niveau + druk;
+        if (richting < 0) return snel && k > 1 ? Math.max(0, (niveau - 1) / k * k) : niveau - druk;
         return niveau;
     }
 
@@ -158,6 +170,7 @@ final class FijnVolume {
 
     private void tel() {
         telSpeler++;
+        PodcastService.wakkerTeken(); // volumeknoppen: Rene is wakker (misschien gemist; doet niets als er geen podcast speelt)
         try { android.os.PowerManager pm = (android.os.PowerManager) app.getSystemService(Context.POWER_SERVICE); if (pm != null && !pm.isInteractive()) telSchermUit++; } catch (Throwable ignored) { }
     }
 
@@ -186,7 +199,8 @@ final class FijnVolume {
     private boolean actief = true, gekoppeld, remoteMislukt;
     private volatile boolean bezig;
     private int min, gezet = -1;
-    private volatile int k = STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
+    private volatile int k = (int) STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
+    private int druk = 1;
     private volatile float gain = 1f;
     private long vorigeDruk = -1;
     private int vorigeRichting, snelle;
@@ -258,7 +272,9 @@ final class FijnVolume {
     }
 
     private void start() {
-        int nk = fijn(app);
+        double f = fijn(app);
+        int nk = raster(f);
+        druk = druk(f);
         int nmax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         int nmin = Build.VERSION.SDK_INT >= 28 ? am.getStreamMinVolume(AudioManager.STREAM_MUSIC) : 0;
         if (nmax <= 0) { stop(); return; }
@@ -325,7 +341,7 @@ final class FijnVolume {
         vorigeDruk = nu; vorigeRichting = r;
         if (snelle == 0 && !mag()) { vernieuw(); return; } // intussen in de auto (niet bij elke druk van een reeks nakijken)
         volg();
-        naarNu(doel(niveau, k, r, vast || snelle >= SNEL_NA));
+        naarNu(doel(niveau, k, druk, r, vast || snelle >= SNEL_NA));
     }
 
     void naar(int v) {

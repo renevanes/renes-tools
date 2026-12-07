@@ -77,7 +77,8 @@ final class ToolData {
             "podcasts",                      // abonnementen en voortgang in Instellingen; de rest is opnieuw op te halen
             "ai", "sleep", "checkin",        // privé: eigen onderdeel met eigen toestemming
             "call-recordings",               // opnames van gesprekken (ook de stem van anderen): staan al in Gespreksopnames/
-            "contacts"                       // versies van contacten: Contacten backup/ heeft de lijst als vCard
+            "contacts",                      // versies van contacten: Contacten backup/ heeft de lijst als vCard
+            "mcp"                            // MCP-koppelingen: een eigen adres kan een geheim bevatten; alleen in Alle appgegevens (versleuteld)
     ));
 
     /** Grenzen op wat er in het bestand komt (met base64 en tekens): ruim onder de 30 MB die terugzetten leest. */
@@ -112,6 +113,7 @@ final class ToolData {
         if (r.startsWith("beveiliging/")) return false; // namen van je apps (ook in wat je als in orde markeerde): alleen in de versleutelde backup
         // Betalingen (namen, rekeningnummers, bedragen): alleen in de versleutelde "Alle appgegevens", niet leesbaar.
         if (r.startsWith("betalen/")) return false;
+        if (r.startsWith("pakketten/")) return false; // postcode, onderwerpen van mails en volgcodes: alleen in de versleutelde backup
         if (r.startsWith("facturen/pdf/") || r.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) return false; // de PDF's staan al in Facturen/
         String low = r.toLowerCase(java.util.Locale.ROOT);
         if (low.matches(".*(geheim|secret|token|wachtwoord|password).*")) return false;

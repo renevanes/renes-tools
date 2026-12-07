@@ -124,7 +124,7 @@ function sniAgenda(){
 function snDoel(it){
   const o = it && it.open || '';
   // alleen de bestemmingen die Signalen zelf zet: opgeslagen gegevens mogen niets anders kunnen openen of starten
-  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc', 'veilig'].includes(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o)) return '';
+  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc', 'veilig', 'pakketten'].includes(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o)) return '';
   const tool = o.startsWith('note:') ? 'notes' : o;
   if (typeof soloOk === 'function' && !soloOk(tool)) return ''; // als losse app kan Signalen niet naar een andere tool
   return TOOLS[tool] && document.getElementById('s-' + tool) ? t(TOOLS[tool][0]) : '';
@@ -216,10 +216,11 @@ const SN_SOORTEN = {
   notities: [() => t('Notities'), () => t('Lijsten met open punten die een tijd niet zijn aangeraakt. Wat er nu al ligt komt zonder melding in Signalen.')],
   taken: [() => t('Taken van Tools'), () => t('Als de backup, facturen ophalen of het bijwerken van Toiletten en douches mislukt.')],
   github: [() => t('Publiceren en tests'), () => t('Als op GitHub een run op main mislukt, zoals Publiceren of de telefoontest. Tools vraagt de stand op bij GitHub; er gaat niets van jou naartoe. Wat er nu al mislukt is, komt zonder melding in Signalen.')],
-  beveiliging: [() => t('Beveiligingscheck'), () => t('Tools scant je telefoon op de achtergrond en meldt wat er nieuw gevonden is: een app die kan meekijken, bekende stalkerware of een onveilige instelling. Alles gebeurt op je telefoon. Wat er nu al gevonden is, komt zonder melding in Signalen.')] };
-const SN_ELKE = { agenda: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1, beveiliging: 6 };
+  beveiliging: [() => t('Beveiligingscheck'), () => t('Tools scant je telefoon op de achtergrond en meldt wat er nieuw gevonden is: een app die kan meekijken, bekende stalkerware of een onveilige instelling. Alles gebeurt op je telefoon. Wat er nu al gevonden is, komt zonder melding in Signalen.')],
+  pakketten: [() => t('Pakketten'), () => t('Belangrijke momenten van de pakketten die je volgt: de bezorgtijd is bekend, de bezorger is onderweg, het pakket is bezorgd of ligt bij een afhaalpunt, of er is een probleem. Pakketten kijkt zelf bij de vervoerder.')] };
+const SN_ELKE = { agenda: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1, beveiliging: 6, pakketten: 1 };
 /* Een soort die deze app (nog) niet kent: niet aanbieden (de interface kan nieuwer zijn dan de app) */
-function snSoortKan(s){ return s === 'beveiliging' ? typeof Android.bvScan === 'function' && !isPlay() : s !== 'github' || (typeof Android.githubStatus === 'function' && !isPlay()); }
+function snSoortKan(s){ if (s === 'pakketten') return typeof Android.pakketten === 'function' && !isPlay(); return s === 'beveiliging' ? typeof Android.bvScan === 'function' && !isPlay() : s !== 'github' || (typeof Android.githubStatus === 'function' && !isPlay()); }
 function snBronNieuw(soort){
   if (snOud()) { toast(t('Installeer de nieuwste versie van Tools om Signalen te gebruiken.')); return; }
   const s = SN_SOORTEN[soort] ? soort : 'web';
@@ -247,7 +248,7 @@ function snbRender(){
   $('#snb-h1').textContent = !nieuw ? t('Bron') : web ? t('Website toevoegen') : t('Bron toevoegen');
   const uitleg = $('#snb-uitleg'); uitleg.hidden = web; uitleg.textContent = web ? '' : SN_SOORTEN[soort][1]();
   $('#snb-r-url').hidden = !web; $('#snb-r-alleen').hidden = !web; $('#snb-r-woorden').hidden = !web && soort !== 'nieuws'; $('#snb-r-wifi').hidden = !web && soort !== 'nieuws' && soort !== 'github';
-  $('#snb-r-vooraf').hidden = soort !== 'agenda'; $('#snb-r-dagen').hidden = soort !== 'notities'; $('#snb-r-elke').hidden = soort === 'agenda';
+  $('#snb-r-vooraf').hidden = soort !== 'agenda'; $('#snb-r-dagen').hidden = soort !== 'notities'; $('#snb-r-elke').hidden = soort === 'agenda' || soort === 'pakketten';
   $('#snb-woordenhint').textContent = web ? t('Met komma\'s ertussen. Eén woord dat in de titel of het adres van een nieuw bericht staat is genoeg. Leeg: elk nieuw bericht telt.') : t('Met komma\'s ertussen. Eén woord dat in de titel of het begin van een artikel staat is genoeg.');
   $('#snb-woorden').placeholder = web ? t('vrijlating, open dag') : t('Rotterdam, energie');
   $('#snb-menu').hidden = nieuw;

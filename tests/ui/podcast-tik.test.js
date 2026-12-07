@@ -28,6 +28,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => !Android._pc.st.ep || Android._pc.st.status !== 'playing'), 'en er speelt niets');
     ok((await pg.textContent('#pl-title')) === r0.title, 'speler: de titel van die aflevering');
     ok((await pg.textContent('#pl-state')).trim() === '', 'geen overbodige uitleg in de speler');
+    ok(await pg.isVisible('#pl-epmeta') && /min/.test(await pg.textContent('#pl-epmeta')), 'datum en duur van de aflevering onder de titel: ' + await pg.textContent('#pl-epmeta'));
     ok(await pg.evaluate(() => $('#pl-about').open && /EINDE van de shownotes/.test($('#pl-desc').textContent)), 'details open, met de hele beschrijving');
     ok(await pg.evaluate(() => $('#pl-seek').disabled && getComputedStyle($('#pl-prev')).visibility === 'hidden'), 'nog niet spoelen of naar de vorige');
     ok(await pg.evaluate(() => getComputedStyle($('#pl-pp')).display !== 'none') && (await pg.getAttribute('#pl-pp', 'aria-label')) === 'Afspelen', 'knop Afspelen');
@@ -58,8 +59,8 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(k => plIsOpen && !plVb && plModel().key === k, speelt), 'wat al speelt: de speler zonder klaarzetten');
     await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
 
-    // Instellen: Meteen afspelen
-    await pg.evaluate(() => show('podset')); await pg.waitForTimeout(150);
+    // Instellen: Meteen afspelen (Instellingen van Podcasts → Weergave; terug gaat naar Podcasts)
+    await pg.evaluate(() => jumpTo('podsetweergave')); await pg.waitForTimeout(150);
     ok((await pg.inputValue('#ps-tik')) === 'lezen', 'instelling staat op speler openen');
     ok(/speler gaat open/.test(await pg.textContent('#ps-tik-uitleg')), 'uitleg bij speler openen');
     await pg.selectOption('#ps-tik', 'spelen'); await pg.waitForTimeout(100);
