@@ -52,6 +52,7 @@ final class AppData {
     static final String KLUIS_DIR = SECRET_DIR + "/kluis";
     static final String KLUIS_INDEX = KLUIS_DIR + "/index.json";
     static final String CPAP = SECRET_DIR + "/cpap.json";
+    static final String FACTUREN_DOSSIER = SECRET_DIR + "/facturen-dossier.json";
     static final String SIGNATURE = SECRET_DIR + "/pdf-handtekening.json";
     static final String HISTORY = DIR + "/meldingen.jsonl";
     static final String MODELS = DIR + "/modellen.json";
@@ -220,6 +221,8 @@ final class AppData {
         // Foto's van Gebruik gaan niet via de gewone bestanden mee (ze zijn met de kluissleutel versleuteld): apart,
         // ontsleuteld in het archief en bij terugzetten opnieuw versleuteld (zoals de kluis).
         if (r.equals("gebruik/foto") || r.startsWith("gebruik/foto/")) return "gaat apart mee (versleuteld met de kluissleutel)";
+        // Het facturendossier idem: ontsleuteld in het (versleutelde) archief, bij terugzetten opnieuw versleuteld.
+        if (r.equals(FacturenDossier.PAD)) return "gaat apart mee (versleuteld met de kluissleutel)";
         if (top.startsWith(".")) return "verborgen map van een bibliotheek";
         if (slash < 0 && !top.contains(".")) return null; // lege map zelf
         if (PATH_SKIP.containsKey(r)) return PATH_SKIP.get(r);
@@ -285,6 +288,7 @@ final class AppData {
         if (p.equals(SECRETS)) return "secrets";
         if (p.equals(KLUIS_INDEX)) return "kluis-index";
         if (p.equals(CPAP)) return "cpap";
+        if (p.equals(FACTUREN_DOSSIER)) return "fdossier";
         if (p.equals(SIGNATURE)) return "signature";
         if (p.equals(HISTORY)) return "history";
         if (p.equals(MODELS)) return "models";
