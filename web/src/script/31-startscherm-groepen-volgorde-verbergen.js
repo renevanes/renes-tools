@@ -7,10 +7,10 @@ const HOME_DEFAULT = { v: HOME_LAYOUT, grouped: true, compact: false, hidden: []
   { name: 'Bellen & contacten', tools: ['redial', 'calls', 'contacts', 'recorder', 'transcripts'] },
   { name: 'Berichten & backup', tools: ['backup', 'wa', 'sms', 'history'] },
   { name: 'Muziek & radio', tools: ['radio', 'podcasts', 'spotify', 'music'] },
-  { name: 'Documenten & geld', tools: ['pdf', 'ereader', 'kluis', 'facturen', 'bank', 'betalen', 'masterdata', 'foto'] },
+  { name: 'Documenten & geld', tools: ['pdf', 'ereader', 'kluis', 'facturen', 'bank', 'betalen', 'masterdata', 'foto', 'doclezer'] },
   { name: 'Dag & gezondheid', tools: ['checkin', 'sleep', 'cpap', 'gebruik', 'nieuws', 'agenda', 'signalen'] },
-  { name: 'Onderweg', tools: ['tracks', 'car', 'wc', 'loc', 'vpn'] },
-  { name: 'Slim', tools: ['ai', 'notes', 'auto', 'apparaten', 'skin'] } ] };
+  { name: 'Onderweg', tools: ['tracks', 'car', 'wc', 'loc', 'vpn', 'pakketten'] },
+  { name: 'Slim', tools: ['ai', 'notes', 'auto', 'apparaten', 'veilig', 'veiligopenen', 'skin'] } ] };
 /* De oude standaardindeling (indeling 1, tot en met versie 1.149), met per groep de lijsten die de app ooit als standaard
  * had (uit de geschiedenis van dit bestand). Gebruik stond er nooit in en kwam vanzelf achteraan in Handig.
  * in: per tool die later bij die groep kwam het volgnummer van de versie waarin hij verscheen (1.17 = 0), zodat
@@ -261,7 +261,7 @@ function renderHomeRecent(){
 }
 /* Lange namen in de smalle knoppen: alleen op een nette plek afbreken (zacht afbreekstreepje), nooit midden in een woord. */
 // Alleen hier (niet in en.json): een zacht afbreekstreepje in de vertaling zelf zou ook in zoeken, voorlezen en vergelijken terechtkomen.
-const HOME_SHY = { Meldingsgeschiedenis: 'Meldings\u00adgeschiedenis', Automatiseringen: 'Automati\u00adseringen', Stamgegevens: 'Stam\u00adgegevens', Automations: 'Auto\u00admations' };
+const HOME_SHY = { Beveiligingscheck: 'Beveiligings\u00adcheck', Meldingsgeschiedenis: 'Meldings\u00adgeschiedenis', Automatiseringen: 'Automati\u00adseringen', Stamgegevens: 'Stam\u00adgegevens', Automations: 'Auto\u00admations' };
 function homeShy(s){ return String(s).split(' ').map(w => HOME_SHY[w] || w).join(' '); }
 function heRecent(on){ const c = homeCfg(); c.recent = !!on; if (!on) store.set('homeRecent', []); homeSave(c); if (current === 'homeedit') enterHomeEdit(); }
 // Elk scherm van een tool dat echt open gaat (ook via zoeken, een snelkoppeling of de assistent) telt als gebruikt
@@ -293,7 +293,7 @@ function enterHomeEdit(){
   const c = homeCfg();
   $('#he-v1').style.display = homeV1() ? '' : 'none';
   { const on = c.dash !== false, b = $('#he-dash'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
-  heOvRender(c); heWeerRender(c); // tabbladen Overzicht en Weergave (31b-startscherm-aanpassen.js)
+  heOvRender(c); heWeerRender(c); if (typeof obEditRender === 'function') obEditRender(); // tabbladen Overzicht en Weergave (31b-startscherm-aanpassen.js)
   $('#he-fav').innerHTML = '<h2>★ Favorieten</h2>' + (c.fav.length ? '<div class="helist" data-fav="1" role="list" aria-label="Favorieten">' + c.fav.map(tk => heRow(c, tk, true)).join('') + '</div>'
     : '<p class=note style="margin:0">Tik op ☆ bij een tool (hieronder, of houd de tegel ingedrukt) om hem bovenaan te zetten.</p>');
   const n = c.groups.length;

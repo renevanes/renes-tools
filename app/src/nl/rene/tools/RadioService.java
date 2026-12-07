@@ -39,7 +39,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
 
     static final String CHANNEL = "radio";
     static final int NOTIF_ID = 4401;
-    static final String PLAY = "play", PAUSE = "pause", RESUME = "resume", STOP = "stop", SLEEP = "sleep", SNOOZE = "snooze";
+    static final String PLAY = "play", PAUSE = "pause", RESUME = "resume", STOP = "stop", SLEEP = "sleep", SNOOZE = "snooze", BELLEN = "bellen";
     static final String REW = "rew", FWD = "fwd", LIVE = "live", TO = "to"; // TO: x = seconden achter live
     /** Wekkermodus: geluid via het wekkervolume, zacht beginnen, en bij geen verbinding de wekkertoon. */
     static volatile boolean alarm = false;
@@ -154,7 +154,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     static String stateJson() {
         try {
             JSONObject o = new JSONObject().put("status", "interrupted".equals(status) ? "paused" : status)
-                    .put("title", title).put("sleepAt", sleepAt);
+                    .put("title", title).put("sleepAt", sleepAt).put("bellen", bellen);
             if (station != null) o.put("station", new JSONObject(station));
             if (error != null) o.put("error", error);
             o.put("info", new JSONObject(info));
@@ -300,6 +300,8 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         setSessionToken(session.getSessionToken()); // voor Android Auto en andere mediabedieningen
         fv = new FijnVolume(this, g -> applyVolume(), () -> "playing".equals(status) && !alarm);
         fv.koppel(session);
+        bel = new DoorBellen(this, am, h, new BelDoel(this));
+        bellen = false;
         session.setPlaybackState(new PlaybackState.Builder().setActions(ACTIONS)
                 .setState(PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build());
         // Buffers van een vorige keer (bijv. na een crash) opruimen.
@@ -368,6 +370,16 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             if (min > 0) h.post(sleepRun);
             // Altijd het volume terug (ook als de tijd tijdens het uitfaden verlengd wordt)
             applyVolume();
+            update();
+        } else if (BELLEN.equals(a)) {
+            if ("1".equals(x)) bel.zet(!alarm && ("playing".equals(status) || "connecting".equals(status) || pausedByFocus));
+            else {
+                DoorBellen.Volg v = bel.uit(); // uit terwijl er een oproep gevolgd wordt: alsnog doen wat de radio altijd doet
+                if (v != null && !v.gepauzeerd && ("playing".equals(status) || "connecting".equals(status))) {
+                    if (v.permanent) { pausedByFocus = false; pause(); } else { pausedByFocus = true; interrupt(); }
+                }
+            }
+            bellen = bel.aan();
             update();
         } else if (STOP.equals(a)) {
             stopAll();
@@ -449,8 +461,55 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         else am.abandonAudioFocus(this);
     }
 
+    /** Doorspelen als er gebeld wordt (menu ⋯ van de speler; tot Rene stopt of pauzeert). */
+    private DoorBellen bel;
+    static volatile boolean bellen;
+
+    static final class BelDoel implements DoorBellen.Doel {
+        private final RadioService s;
+        BelDoel(RadioService s) { this.s = s; }
+        @Override public void pauzeer() { if ("playing".equals(status) || "connecting".equals(status)) { s.pausedByFocus = true; s.interrupt(); } }
+        @Override public boolean hervat() {
+            if (!s.pausedByFocus) return true; // al verder (of zelf gepauzeerd)
+            if (!s.requestFocus()) return false; // het geluid is nog niet vrij: straks opnieuw
+            s.naFocus();
+            return true;
+        }
+        @Override public void geenBel(boolean permanent) {
+            if (!("playing".equals(status) || "connecting".equals(status))) {
+                if (permanent && s.pausedByFocus) { s.pausedByFocus = false; s.pause(); } // na het gesprek bleef het geluid bezet: gewoon gepauzeerd
+                return;
+            }
+            if (permanent) { s.pausedByFocus = false; s.pause(); } else { s.pausedByFocus = true; s.interrupt(); }
+        }
+        @Override public void klaar(boolean permanent) { if (permanent && "playing".equals(status) && !s.requestFocus()) { s.pausedByFocus = false; s.pause(); } }
+        @Override public void herstart() { s.belHerstart(); }
+    }
+
+    /** Het gaat over: opnieuw beginnen (uit de buffer op dezelfde plek), anders zet Android 12+ de radio op stil. */
+    private void belHerstart() {
+        if (!"playing".equals(status) || alarm || station == null) return;
+        if (ts != null && shiftOn) { long p = curPos(); release(); seekShift(p); }
+        else start();
+    }
+
+    /** Het geluid vragen, behalve als er een oproep gevolgd wordt (dan mislukt het of het stoort de oproep). */
+    private boolean focusOk() { return (bel != null && bel.volgt()) || requestFocus(); }
+
+    private void belUit() { if (bel != null) bel.uit(); bellen = false; }
+
+    /** Het geluid terug na een gesprek: verder als we daarvoor onderbroken waren. */
+    private void naFocus() {
+        if (pausedByFocus) { pausedByFocus = false; if (station != null) { retries = 0; resumeOrStart(); } }
+    }
+
     @Override
     public void onAudioFocusChange(int change) {
+        boolean speelt = "playing".equals(status) || "connecting".equals(status);
+        int b = (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) && speelt && !alarm && bel != null
+                ? bel.verlies(change == AudioManager.AUDIOFOCUS_LOSS) : DoorBellen.NEE; // doorspelen bij bellen
+        if (b == DoorBellen.SPEEL_DOOR) return;
+        if (b == DoorBellen.PAUZE) { pausedByFocus = true; interrupt(); return; } // al in gesprek: onderbreken, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
             pausedByFocus = false;
             ducked = false; // er komt geen GAIN meer: niet op 30% blijven hangen
@@ -465,9 +524,10 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             ducked = true;
             applyVolume();
         } else if (change == AudioManager.AUDIOFOCUS_GAIN) {
+            if (bel != null) bel.terug();
             ducked = false;
             applyVolume();
-            if (pausedByFocus) { pausedByFocus = false; if (station != null) { retries = 0; resumeOrStart(); } }
+            naFocus();
         }
     }
 
@@ -493,7 +553,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         session.setActive(true);
         error = null;
         stopRing();
-        if (!requestFocus() && !alarm) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; update(); return; }
+        if (!focusOk() && !alarm) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; update(); return; }
         String url;
         try { url = new JSONObject(station).optString("url"); } catch (Exception e) { url = ""; }
         if (url.isEmpty()) { error = "Geen stream-adres"; status = "error"; update(); return; }
@@ -652,6 +712,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
 
     /** Pauze door de gebruiker: de melding blijft staan, de service mag weg. */
     private void pause() {
+        belUit(); // gepauzeerd (door Rene, de slaaptimer of een andere app): weer gewoon pauzeren bij bellen
         stopRing();
         if (ts != null && !ts.dead) {
             // Met buffer: de radio loopt op de achtergrond door; verder gaan kan straks precies hier.
@@ -673,7 +734,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     /** Na een uur pauze (of zodra de buffer vol is) stopt de buffer (scheelt data); daarna begint afspelen gewoon live. */
     private final Runnable shiftExpire = () -> {
         if ("paused".equals(status)) { closeShift(); update(); detach(); }
-        else if ("interrupted".equals(status)) { closeShift(); pausedByFocus = false; status = "paused"; update(); detach(); }
+        else if ("interrupted".equals(status)) { belUit(); closeShift(); pausedByFocus = false; status = "paused"; update(); detach(); }
     };
 
     /** Zo lang mag pauzeren met buffer duren: een uur, of korter als de buffer eerder vol is. */
@@ -709,7 +770,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         h.removeCallbacks(shiftExpire);
         // Ook als de opname intussen gestopt is (bijv. geen netwerk): wat in de buffer zit, kan nog afgespeeld worden.
         if (ts != null && shiftOn && pausedPos >= 0) {
-            if (!requestFocus()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; closeShift(); update(); return; }
+            if (!focusOk()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; closeShift(); update(); return; }
             session.setActive(true);
             seekShift(pausedPos);
         } else start();
@@ -741,7 +802,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         Timeshift t = ts;
         if (t == null) return;
         pos = clampShift(pos);
-        if (!requestFocus()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; closeShift(); update(); return; }
+        if (!focusOk()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; closeShift(); update(); return; }
         session.setActive(true);
         h.removeCallbacks(shiftExpire);
         stopRing();
@@ -780,6 +841,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     }
 
     private void stopAll() {
+        belUit();
         stopRing();
         releaseAlarmWl();
         alarm = false;
@@ -895,7 +957,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         stopRing();
         releaseAlarmWl();
         alive = false;
-        if (inst == this) inst = null;
+        if (inst == this) { inst = null; bellen = false; }
         h.removeCallbacksAndMessages(null);
         closeShift();
         release();

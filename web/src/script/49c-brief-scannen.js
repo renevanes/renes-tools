@@ -92,7 +92,6 @@ function ksHomografie(van, naar){
   }
   return M.map((r, i) => r[8] / r[i]);
 }
-function ksPunt(H, x, y){ const d = H[6] * x + H[7] * y + 1; return [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d]; }
 /** Maat van de rechtgezette pagina: de langste zijden van het vlak, met de langste kant hooguit KS_LANG (en nooit groter dan de foto). */
 function ksMaat(q){
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

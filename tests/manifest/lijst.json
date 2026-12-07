@@ -25,7 +25,7 @@
       "reden": "Auto redial: het nummer dat Rene kiest opnieuw bellen tot er wordt opgenomen"
     },
     "android.permission.READ_PHONE_STATE": {
-      "reden": "Auto redial en Gesprekken opnemen: zien wanneer een gesprek begint en voorbij is"
+      "reden": "Auto redial en Gesprekken opnemen: zien wanneer een gesprek begint en voorbij is; Doorspelen als er gebeld wordt: zien of een oproep nog overgaat of al is opgenomen"
     },
     "android.permission.READ_CALL_LOG": {
       "reden": "Oproepen (eigen overzicht en backup) en Auto redial: zien of er is opgenomen"
@@ -133,7 +133,10 @@
       "reden": "Automatiseringen en Mijn auto: zien welk Bluetooth-apparaat verbonden is"
     },
     "android.permission.PACKAGE_USAGE_STATS": {
-      "reden": "Gebruik: schermtijd en ontgrendelingen (bijzondere toegang die Rene zelf geeft)"
+      "reden": "Gebruik: schermtijd en ontgrendelingen; Beveiligingscheck: dataverbruik per app (bijzondere toegang die Rene zelf geeft)"
+    },
+    "android.permission.QUERY_ALL_PACKAGES": {
+      "reden": "Beveiligingscheck: alle geïnstalleerde apps nalopen, ook apps zonder pictogram (zo verstopt stalkerware zich); de lijst blijft op de telefoon. Niet in de Play-versie"
     },
     "android.permission.BLUETOOTH_ADMIN": {
       "maxSdk": "30",
@@ -154,6 +157,9 @@
     "android.permission.SCHEDULE_EXACT_ALARM": {
       "maxSdk": "32",
       "reden": "Android 12: exacte wekkers (vanaf 13 USE_EXACT_ALARM)"
+    },
+    "android.permission.WRITE_SETTINGS": {
+      "reden": "Scherm 's avonds zacht (Instellingen → Weergave): 's avonds de helderheid van de telefoon één keer laag zetten en 's ochtends terug; Rene geeft deze toegang zelf in Android"
     }
   },
   "application": {
@@ -212,6 +218,16 @@
       "meta": [],
       "permissie": null,
       "reden": "Gesprekken opnemen: het systeem meldt het begin en eind van een gesprek en het opstarten"
+    },
+    ".DocOpenActivity": {
+      "soort": "activity",
+      "filters": [
+        "acties=android.intent.action.VIEW | cat=android.intent.category.BROWSABLE,android.intent.category.DEFAULT | data=[mimeType=application/epub+zip],[mimeType=application/json],[mimeType=application/msword],[mimeType=application/octet-stream],[mimeType=application/rtf],[mimeType=application/vnd.ms-excel],[mimeType=application/vnd.ms-excel.sheet.macroEnabled.12],[mimeType=application/vnd.ms-outlook],[mimeType=application/vnd.ms-powerpoint],[mimeType=application/vnd.ms-word.document.macroEnabled.12],[mimeType=application/vnd.oasis.opendocument.presentation],[mimeType=application/vnd.oasis.opendocument.spreadsheet],[mimeType=application/vnd.oasis.opendocument.text],[mimeType=application/vnd.openxmlformats-officedocument.presentationml.presentation],[mimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet],[mimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document],[mimeType=application/x-zip-compressed],[mimeType=application/xml],[mimeType=application/zip],[mimeType=message/rfc822],[mimeType=text/comma-separated-values],[mimeType=text/csv],[mimeType=text/html],[mimeType=text/markdown],[mimeType=text/plain],[mimeType=text/rtf],[mimeType=text/tab-separated-values],[mimeType=text/x-markdown],[mimeType=text/xml],[scheme=content]",
+        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=audio/*],[mimeType=video/*],[scheme=content]"
+      ],
+      "meta": [],
+      "permissie": null,
+      "reden": "Openen met → Documentlezer: documenten, tekst, e-mail, zip, e-boeken, audio en video uit andere apps (alleen content:// met leesrecht van de afzender; alleen in het geheugen)"
     },
     ".HistoryListener": {
       "soort": "service",
@@ -273,6 +289,24 @@
       "permissie": "android.permission.BIND_QUICK_SETTINGS_TILE",
       "reden": "Tegel in Snelle instellingen voor de VPN; alleen het systeem kan hem binden"
     },
+    ".VeiligDeelActivity": {
+      "soort": "activity",
+      "filters": [
+        "acties=android.intent.action.SEND | cat=android.intent.category.DEFAULT | data=[mimeType=text/plain]"
+      ],
+      "meta": [],
+      "permissie": null,
+      "reden": "Delen → Link nakijken: gedeelde tekst naar Veilig openen (alleen tekst; Tools haalt er de links uit en kijkt ze op de telefoon na, er wordt niets geopend)"
+    },
+    ".PakketDeelActivity": {
+      "soort": "activity",
+      "filters": [
+        "acties=android.intent.action.SEND | cat=android.intent.category.DEFAULT | data=[mimeType=text/plain]"
+      ],
+      "meta": [],
+      "permissie": null,
+      "reden": "Delen → Pakket volgen: gedeelde tekst naar Pakketten (alleen tekst; Tools haalt er volgcodes uit en vraagt eerst welke Rene wil volgen)"
+    },
     ".PdfShareActivity": {
       "soort": "activity",
       "filters": [
@@ -287,11 +321,12 @@
       "soort": "activity",
       "filters": [
         "acties=android.intent.action.VIEW | cat=android.intent.category.BROWSABLE,android.intent.category.DEFAULT | data=[mimeType=application/pdf],[scheme=content]",
-        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=application/x-pdf],[scheme=content]"
+        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=application/x-pdf],[scheme=content]",
+        "acties=android.intent.action.VIEW | cat=android.intent.category.DEFAULT | data=[mimeType=image/*],[scheme=content]"
       ],
       "meta": [],
       "permissie": null,
-      "reden": "Eigen PDF-viewer voor PDF's uit andere apps (alleen content://)"
+      "reden": "Eigen viewer voor PDF's en foto's uit andere apps (alleen content://; soort aan de inhoud herkend)"
     },
     ".PinShortcutActivity": {
       "soort": "activity",
@@ -381,6 +416,7 @@
         ".ToilettenJob",
         ".SignalenJob",
         ".AgendaSyncJob",
+        ".PakkettenJob",
         ".WaBackupJob",
         ".Care",
         ".AllBackupJob",

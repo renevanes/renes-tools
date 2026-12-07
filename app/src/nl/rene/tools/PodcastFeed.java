@@ -25,6 +25,7 @@ final class PodcastFeed {
 
     static final class Episode {
         String guid = "", title = "", url = "", type = "", image = "", desc = "";
+        String full = ""; // de hele beschrijving (hooguit LANG); desc is het begin ervan, voor de lijsten
         String chapters = ""; // adres van de hoofdstukken (Podcasting 2.0, JSON), alleen https
         long date, dur, size; // date in ms, dur in seconden, size in bytes
         int season, number;
@@ -131,6 +132,7 @@ final class PodcastFeed {
         final Feed feed = new Feed();
         final int max;
         Episode ep;
+        long heel; // samen in full (tekens): begrensd op HEEL_BUDGET, zodat een grote feed niet tientallen MB vasthoudt
         final StringBuilder text = new StringBuilder();
         boolean inImage, inChannel;
         String mediaUrl = "", mediaType = "";
@@ -172,21 +174,25 @@ final class PodcastFeed {
                     case "item":
                         if (ep.url.isEmpty() && !mediaUrl.isEmpty()) { ep.url = mediaUrl; ep.type = mediaType; }
                         if (!ep.url.isEmpty()) {
+                            ep.desc = cut(ep.full, KORT);
                             if (ep.guid.isEmpty()) ep.guid = ep.url;
                             if (ep.title.isEmpty()) ep.title = "Aflevering";
                             feed.items.add(ep);
+                            budget(ep);
                         }
                         ep = null;
                         if (feed.items.size() >= max) throw new Enough();
                         break;
-                    case "title": if (ep.title.isEmpty()) ep.title = cut(t, 300); break;
+                    case "title": if (ep.title.isEmpty()) ep.title = cut(tekens(t).trim(), 300); break;
                     case "guid": ep.guid = cut(t, 500); break;
                     case "pubdate": ep.date = parseDate(t); break;
                     case "itunes:duration": ep.dur = parseDuration(t); break;
                     case "itunes:episode": try { ep.number = Integer.parseInt(t); } catch (Exception ignored) { } break;
                     case "itunes:season": try { ep.season = Integer.parseInt(t); } catch (Exception ignored) { } break;
                     case "description": case "content:encoded": case "itunes:summary":
-                        if (ep.desc.length() < 40 && !t.isEmpty()) ep.desc = cut(text(t), 1500);
+                        // De langste telt: veel feeds geven in description alleen een samenvatting en de hele tekst in content:encoded
+                        // (tekst is nooit langer dan de HTML waar hij uit komt: wat korter is, hoeft niet gelezen te worden)
+                        if (t.length() > ep.full.length()) { String v = cut(text(t), LANG); if (v.length() > ep.full.length()) ep.full = v; }
                         break;
                     default: break;
                 }
@@ -197,10 +203,12 @@ final class PodcastFeed {
                     return;
                 }
                 switch (n) {
-                    case "title": if (feed.title.isEmpty()) feed.title = cut(t, 300); break;
-                    case "itunes:author": feed.author = cut(t, 200); break;
+                    case "title": if (feed.title.isEmpty()) feed.title = cut(tekens(t).trim(), 300); break;
+                    case "itunes:author": feed.author = cut(tekens(t).trim(), 200); break;
                     case "link": if (feed.link.isEmpty()) feed.link = cut(t, 500); break;
-                    case "description": case "itunes:summary": if (feed.desc.length() < 40 && !t.isEmpty()) feed.desc = cut(text(t), 4000); break;
+                    case "description": case "itunes:summary":
+                        if (t.length() > feed.desc.length()) { String v = cut(text(t), POD_LANG); if (v.length() > feed.desc.length()) feed.desc = v; }
+                        break;
                     default: break;
                 }
             }
@@ -209,6 +217,19 @@ final class PodcastFeed {
 
         @Override public void characters(char[] ch, int start, int len) {
             if (text.length() < 200_000) text.append(ch, start, Math.min(len, 200_000 - text.length()));
+        }
+
+        /** Over het budget: de oudste (op datum) houden alleen het begin; alleen de nieuwste worden later heel bewaard. */
+        void budget(Episode nieuw) {
+            if (nieuw.full.length() <= nieuw.desc.length()) { nieuw.full = nieuw.desc; return; }
+            heel += nieuw.full.length();
+            while (heel > HEEL_BUDGET) {
+                Episode oud = null;
+                for (Episode e : feed.items) if (e.full.length() > e.desc.length() && (oud == null || e.date < oud.date)) oud = e;
+                if (oud == null) { heel = 0; break; }
+                heel -= oud.full.length();
+                oud.full = oud.desc;
+            }
         }
 
         static String attr(Attributes a, String name) { String v = a.getValue(name); return v == null ? "" : v; }
@@ -226,21 +247,23 @@ final class PodcastFeed {
         return java.nio.charset.StandardCharsets.UTF_8;
     }
 
+    /** Beschrijving van een aflevering: KORT in de lijsten, LANG (de hele tekst) apart voor het lezen; van de podcast zelf POD_LANG. */
+    static final int KORT = 1500, LANG = 20000, POD_LANG = 10000;
+    static final long HEEL_BUDGET = 3_000_000; // tekens: ruim genoeg voor de nieuwste ±150 lange beschrijvingen
+
     static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
+
+    /**
+     * HTML-tekens terug in één keer (&amp;eacute; &amp;iuml; &amp;#233; …, alle namen uit HTML 4): veel feeds zetten ze dubbel in
+     * titels en beschrijvingen, dan staat er na het lezen van de XML nog "Oekra&amp;iuml;ne". Onbekende namen blijven staan.
+     */
+    static String tekens(String s) { return NieuwsFeed.ontsnapDiep(s).replace('\u00a0', ' '); }
 
     /** HTML uit een beschrijving halen: alinea's worden regels, tags weg, tekens terug. */
     static String text(String html) {
         String s = html.replaceAll("(?i)<br\\s*/?>|</p>|</li>|</h\\d>", "\n").replaceAll("(?s)<[^>]{0,2000}>", "");
-        s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'");
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("&#(x?)([0-9a-fA-F]{1,6});").matcher(s);
-        StringBuffer b = new StringBuffer();
-        while (m.find()) {
-            int cp;
-            try { cp = Integer.parseInt(m.group(2), m.group(1).isEmpty() ? 10 : 16); } catch (Exception e) { cp = '?'; }
-            m.appendReplacement(b, java.util.regex.Matcher.quoteReplacement(Character.isValidCodePoint(cp) ? new String(Character.toChars(cp)) : "?"));
-        }
-        m.appendTail(b);
-        return b.toString().replaceAll("[ \\t\\x0B\\f\\r]+", " ").replaceAll(" *\n *", "\n").replaceAll("\n{3,}", "\n\n").trim();
+        s = tekens(s);
+        return s.replaceAll("[ \\t\\x0B\\f\\r]+", " ").replaceAll(" *\n *", "\n").replaceAll("\n{3,}", "\n\n").trim();
     }
 
     private static final String[] DATE_FORMATS = {"EEE, d MMM yyyy HH:mm:ss Z", "EEE, d MMM yyyy HH:mm:ss zzz", "d MMM yyyy HH:mm:ss Z", "d MMM yyyy HH:mm:ss zzz",

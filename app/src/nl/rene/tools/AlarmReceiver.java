@@ -25,6 +25,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (Updater.viaPlay(c) && (RedialPlan.ACTION.equals(a) || SleepReminder.ACTION.equals(a)
                 || CheckinNotify.ACTION.equals(a) || CheckinNotify.ACTION_ANSWER.equals(a))) return;
         if (ACTION_SENTINEL.equals(a)) { setSentinel(c); return; }
+        if (ThemaNacht.ACTION.equals(a)) { ThemaNacht.pas(c); Helderheid.pas(c); return; } // het thema wisselt vanzelf: het opstartscherm mee (en zo nodig het scherm zacht)
+        if (Helderheid.ACTION.equals(a)) { Helderheid.pas(c); return; } // het wordt avond of dag: het scherm zacht of terug
         if (RadioAlarm.ACTION.equals(a)) RadioAlarm.fire(c, false);
         else if (RadioAlarm.ACTION_SNOOZE.equals(a)) RadioAlarm.fire(c, true);
         else if (WIDGET_PP.equals(a) || WIDGET_STOP.equals(a)) {
@@ -73,10 +75,13 @@ public class AlarmReceiver extends BroadcastReceiver {
             Vpn.armAuto(c);
             try { SignalenJob.schedule(c); } catch (Throwable ignored) { } // ook na een herstart of het terugzetten van een backup
             AgendaSyncJob.schedule(c); // vangt zelf alles af
+            try { PakkettenJob.schedule(c); } catch (Throwable ignored) { }
             MockLoc.cleanupIfStale(c); // na een update of herstart geen gekozen plek laten hangen
         }
         RadioWidget.refresh(c);
         setSentinel(c);
+        ThemaNacht.pas(c); // na een herstart: de wekker voor de volgende wissel van het thema
+        Helderheid.pas(c); // en die voor het scherm 's avonds
     }
 
     /**
@@ -93,7 +98,10 @@ public class AlarmReceiver extends BroadcastReceiver {
             FacturenJob.schedule(c);
             ToilettenJob.schedule(c);
             SignalenJob.schedule(c);
+            PakkettenJob.schedule(c);
         }
+        ThemaNacht.pas(c); // een andere app-zone: de wissels van het thema en het scherm 's avonds opnieuw plannen
+        Helderheid.pas(c);
         RadioWidget.refresh(c);
     }
 

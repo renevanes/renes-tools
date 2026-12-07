@@ -44,6 +44,13 @@ final class MasterIdentity {
     }
     /** Wat de assistent weet (Wat weet de assistent?). Leeg = standaard: alles aan behalve de woonplaats. */
     static boolean ai(JSONObject profileFields,String key){String v=profileFields.optString(key);return v.isEmpty()?!"aiWoonplaats".equals(key):"ja".equals(v);}
+    /** De postcode van jezelf (de persoon van het app-profiel); leeg als er geen app-profiel, persoon of postcode is. Voor Pakketten. */
+    static String eigenPostcode(JSONArray records)throws Exception{
+        JSONObject profile=profile(records);if(profile==null)return "";
+        JSONObject me=find(records,profile.getJSONObject("fields").optString("persoon"));
+        if(me==null||!"persoon".equals(me.optString("type"))||me.optJSONObject("fields")==null)return "";
+        return me.getJSONObject("fields").optString("postcode").trim();
+    }
     static JSONObject profile(JSONArray records)throws Exception{
         JSONObject profile=null;
         for(int i=0;i<records.length();i++){JSONObject r=records.getJSONObject(i);if(r.getString("type").equals("profiel")){if(profile!=null)throw new MasterError(Taal.T("Er mag maar één eigen app-profiel zijn"));profile=r;}}

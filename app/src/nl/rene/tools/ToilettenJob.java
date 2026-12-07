@@ -24,14 +24,13 @@ public class ToilettenJob extends JobService {
     public boolean onStartJob(final JobParameters params) {
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
-        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
-        if (ToilettenScan.BEZIG.get()) { h.post(() -> { try { schedule(ctx); } catch (Throwable ignored) { } }); return false; }
+        if (ToilettenScan.BEZIG.get()) { App.plannenNa(() -> schedule(ctx)); return false; }
         new Thread(() -> {
             try { ToilettenScan.scan(ctx, "", true); }
             catch (Throwable ignored) { }
             finally {
                 jobFinished(params, false);
-                h.post(() -> { try { schedule(ctx); } catch (Throwable ignored) { } });
+                App.plannen(() -> schedule(ctx));
             }
         }, "toiletten-scan").start();
         return true;

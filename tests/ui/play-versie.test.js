@@ -21,7 +21,7 @@ const TEGEL = Object.fromEntries(WEG.map(t => [t, 'tile-' + t]));
     assert(await zichtbaar('tile-notes'), naam + ': notities zichtbaar');
     // Podcasts zit in beide: de instellingen (na een aflevering, downloaden) openen ook in Play
     await pg.evaluate(() => { show('podcasts'); pcDlSettings(); }); await pg.waitForTimeout(150);
-    assert(await pg.evaluate(() => current === 'podset' && !!document.querySelector('#s-podset.on')), naam + ': Instellingen van Podcasts open');
+    assert(await pg.evaluate(() => current === 'podsetdl' && !!document.querySelector('#s-podsetdl.on')), naam + ': Instellingen van Podcasts → Downloaden open');
     await pg.evaluate(() => show('home'));
     // Openen (ook een subscherm zoals een sms-gesprek)
     for (const s of WEG.concat(['smschat'])) {

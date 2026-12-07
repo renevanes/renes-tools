@@ -27,12 +27,16 @@ java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "
 "$BT/zipalign" -f 4 "$B/unsigned.apk" "$B/aligned.apk"
 "$BT/apksigner" sign --ks keys/release.p12 --ks-key-alias release --ks-pass file:keys/keystore.pass --out "$B/test.apk" "$B/aligned.apk"
 if [ "${VOICE_BUILD_ONLY:-0}" = 1 ]; then exit 0; fi
-# adb kan in de emulator blijven hangen zonder fout: met een eindtijd en één herkansing, niet tot de taak afloopt.
-for poging in 1 2; do
- if timeout 180 adb install -r "$B/test.apk"; then break; fi
- [ "$poging" = 2 ] && { echo 'Voorleestest installeren lukt niet (adb hing of faalde)'; exit 1; }
- echo 'adb install hing of faalde; opnieuw'
- adb reconnect offline || true
+# adb kan in de emulator blijven hangen zonder fout: met een eindtijd en herkansingen, niet tot de taak afloopt.
+# Een hangende adb-server komt met reconnect niet altijd los (beide pogingen hingen elk 180 s): bij een herkansing
+# daarom een nieuwe server en zonder streamen (eerst kopiëren, dan installeren).
+for poging in 1 2 3; do
+ if [ "$poging" = 1 ]; then installeer=(adb install -r); else installeer=(adb install -r --no-streaming); fi
+ if timeout 180 "${installeer[@]}" "$B/test.apk"; then break; fi
+ [ "$poging" = 3 ] && { echo 'Voorleestest installeren lukt niet (adb hing of faalde)'; exit 1; }
+ echo 'adb install hing of faalde; opnieuw met een nieuwe adb-server'
+ adb kill-server || true
+ adb start-server || true
  timeout 120 adb wait-for-device || true
 done
 adb logcat -c || true

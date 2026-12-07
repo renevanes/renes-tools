@@ -96,21 +96,4 @@ final class PodcastNa {
 
         void clear() { target = -1; pending = -1; }
     }
-
-    // ---------- de volgende van dezelfde podcast ----------
-
-    /** Afgeleide stand van een aflevering, voor de keuze hieronder. */
-    interface Done { boolean done(int i); }
-
-    /**
-     * De volgende van dezelfde podcast in een lijst die nieuwste eerst staat: eerst de nieuwere (at - 1, at - 2, …),
-     * dan (alleen als olderToo) de oudere (at + 1, …). Beluisterde en onbruikbare (done) slaat hij over; hooguit 50
-     * stappen per richting. Geeft de index of -1.
-     */
-    static int nextIndex(int count, int at, boolean olderToo, Done skip) {
-        if (at < 0 || at >= count) return -1;
-        for (int dir : olderToo ? new int[]{-1, 1} : new int[]{-1})
-            for (int i = at + dir, n = 0; i >= 0 && i < count && n < 50; i += dir, n++) if (!skip.done(i)) return i;
-        return -1;
-    }
 }

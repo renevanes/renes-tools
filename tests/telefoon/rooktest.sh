@@ -299,15 +299,20 @@ stap 4-delen-pdf ja -n "$PKG/${LAUNCHER%.*}.PdfShareActivity" -a android.intent.
 # zodat een startcrash daar hier al opvalt. Korter wachten: de app draait al.
 WACHT_SCHERM=${WACHT_SCHERM:-8}
 n=5
-for scherm in gebruik apparaten herstel sleep ai agenda signalen nieuws wc facturen pdf settings \
+for scherm in gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
     ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
-    checkin betalen cpap loc music notes redial calls contacts auto player; do
+    checkin betalen cpap loc music notes redial calls contacts auto player pakketten foto doclezer selftest models; do
   WACHT=$WACHT_SCHERM stap "$n-$scherm" ja -n "$PKG/$LAUNCHER" --es open "$scherm"
   n=$((n + 1))
 done
 meet_app na-schermen
 # Tot slot terug naar het gewone startscherm van Tools: draait de app nog?
 stap "$n-terug" ja -n "$PKG/$LAUNCHER" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
+
+# De speler: starttijd van een aflevering en de volumeknoppen met het scherm uit en op slot. Alleen vastleggen, als
+# laatste (het vergrendelt de emulator): een fout hier laat de test niet falen.
+echo "== speler"
+timeout 300 bash "$(dirname "$ZELF")/speler.sh" "$PKG" "$UIT" "$METINGEN" || echo "speler: niet afgemaakt" >> "$METINGEN"
 
 # Metingen tonen (logboek Prestaties en stabiliteit); in Actions ook in de samenvatting van de run
 echo "== Metingen (API $SDK)"; cat "$METINGEN"

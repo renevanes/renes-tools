@@ -84,7 +84,8 @@ final class OpmlWerk {
         return antwoord(soort, false, n, 0, 0, null);
     }
 
-    static String lees(Context c, String soort, Uri u) throws Exception {
+    /** Het gekozen bestand lezen: de feeds erin (nog niets toegevoegd). */
+    static List<Opml.Regel> inlezen(Context c, Uri u) throws Exception {
         byte[] xml;
         try (InputStream in = c.getContentResolver().openInputStream(u)) {
             if (in == null) throw new Fout(Taal.T("Het bestand is niet te lezen"));
@@ -92,8 +93,39 @@ final class OpmlWerk {
             try { xml = Updater.readAll(lim); }
             catch (java.io.IOException e) { throw new Fout(e.getMessage() != null && e.getMessage().contains("te groot") ? Taal.T("Het bestand is te groot") : Taal.T("Het bestand is niet te lezen")); }
         }
-        List<Opml.Regel> regels;
-        try { regels = Opml.lees(xml); } catch (Exception e) { throw new Fout(vertaalbaar(e.getMessage())); }
+        try { return Opml.lees(xml); } catch (Exception e) { throw new Fout(vertaalbaar(e.getMessage())); }
+    }
+
+    static String lees(Context c, String soort, Uri u) throws Exception { return voegToe(c, soort, inlezen(c, u)); }
+
+    /** Hoeveel podcasts uit het bestand nieuw zijn en hoeveel je al volgt (elke feed één keer geteld). Zuiver, op de gevolgde id's. */
+    static int[] telPodcasts(List<Opml.Regel> regels, java.util.Set<String> gevolgd) {
+        java.util.Set<String> gezien = new java.util.HashSet<>();
+        int nieuw = 0, al = 0;
+        for (Opml.Regel r : regels) {
+            String id = Podcasts.podId(r.url);
+            if (!gezien.add(id)) continue;
+            if (gevolgd.contains(id)) al++; else nieuw++;
+        }
+        return new int[]{nieuw, al};
+    }
+
+    /** telPodcasts met de podcasts die je nu volgt. */
+    static int[] telPodcasts(Context c, List<Opml.Regel> regels) {
+        java.util.Set<String> gevolgd = new java.util.HashSet<>();
+        JSONArray a = Podcasts.subs(c);
+        for (int i = 0; i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null) gevolgd.add(Podcasts.podId(p.optString("feed"))); }
+        return telPodcasts(regels, gevolgd);
+    }
+
+    /** Eerst het aantal tonen vóór toevoegen (Podcasts): {soort, actie:"voorbeeld", nieuw, al}. */
+    static String voorbeeld(String soort, int[] n) {
+        try { return new JSONObject().put("soort", soort).put("actie", "voorbeeld").put("nieuw", n[0]).put("al", n[1]).toString(); }
+        catch (Exception e) { return "{}"; }
+    }
+
+    /** De feeds uit een gelezen bestand toevoegen. */
+    static String voegToe(Context c, String soort, List<Opml.Regel> regels) throws Exception {
         int nieuw = 0, al = 0, mislukt = 0, over = 0;
         if ("podcasts".equals(soort)) {
             for (Opml.Regel r : regels) {

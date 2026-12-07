@@ -28,10 +28,11 @@ const { chromium } = require('playwright');
   const idx = await pg.evaluate(() => callsShown.findIndex(c => c.duration > 0 && c.number));
   await pg.click('#calls-list button >> nth=' + idx);
   // wacht tot het menu echt open is (onder belasting duurde dat soms langer dan 200 ms)
-  await pg.waitForFunction(() => document.querySelector('#sheet.on') && /tot \d\d:/.test(document.querySelector('#sheet-sub').textContent), null, { timeout: 5000 }).catch(() => {});
+  await pg.waitForFunction(() => document.querySelector('#sheet.on') && /tot (\S+ )?\d\d:/.test(document.querySelector('#sheet-sub').textContent), null, { timeout: 5000 }).catch(() => {});
   const sub = await pg.evaluate(() => document.querySelector('#sheet-sub, #sheet .sub, #sheet small') ? document.querySelector('#sheet-sub, #sheet .sub, #sheet small').textContent : document.querySelector('#sheet').textContent);
   console.log('sheet', sub);
-  if (!/\d\d:\d\d:\d\d tot \d\d:\d\d:\d\d/.test(sub)) errs.push('geen eindtijd in het menu');
+  // een gesprek over middernacht eindigt met de dag erbij ("tot ma 00:05:12"); de testbrug kiest de tijden willekeurig
+  if (!/\d\d:\d\d:\d\d tot (\S+ )?\d\d:\d\d:\d\d/.test(sub)) errs.push('geen eindtijd in het menu');
   await pg.screenshot({ path: __dirname + '/shots/calls-end.png' });
   await pg.keyboard.press('Escape'); await pg.evaluate(() => { if (typeof closeSheet === 'function') closeSheet(); }); await pg.waitForTimeout(200);
   await pg.click('#calls-list button >> nth=0'); await pg.waitForTimeout(300);

@@ -165,6 +165,9 @@ def controleer(root, lijst, build_sh=''):
             v = c.get(A + a)
             if v is not None and v not in ('true', 'false'):
                 fouten.append(c.tag + ' ' + naam + ': android:' + a + '="' + v + '" moet letterlijk true of false zijn')
+        # De nachtstand van de app wisselt vanzelf (ThemaNacht): een scherm dat uiMode niet zelf opvangt, start dan opnieuw
+        if c.tag == 'activity' and 'uiMode' not in (c.get(A + 'configChanges') or '').split('|'):
+            fouten.append('activity ' + naam + ': android:configChanges zonder uiMode (het scherm start anders opnieuw als de nachtstand van de app wisselt)')
         ex = c.get(A + 'exported')
         heeft_filter = c.find('intent-filter') is not None
         if ex is None and heeft_filter:

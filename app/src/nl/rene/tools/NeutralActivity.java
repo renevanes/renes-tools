@@ -66,6 +66,12 @@ public class NeutralActivity extends Activity {
     /** Geen links of andere pagina's openen. */
     static final class Blocker extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) { return true; }
+        /** Het weergaveproces stopte (gedeeld met de rest van de app): niet de hele app laten vallen, dit scherm sluiten. */
+        @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+            try { ((android.view.ViewGroup) v.getParent()).removeView(v); } catch (Throwable ignored) { }
+            if (v.getContext() instanceof Activity) ((Activity) v.getContext()).recreate(); // opnieuw opbouwen: blijft de neutrale versie
+            return true;
+        }
     }
 
     @Override

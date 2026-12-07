@@ -95,11 +95,15 @@ MODELLEN = ("app/src/nl/rene/tools/LocalAi.java",
 # De wekelijkse momentopname van Toiletten en douches (workflow toiletten-gegevens): meta.json van de release
 TOILETTEN = ("web/toiletten-bronnen.json", r'"metaUrl"\s*:\s*"(https://github\.com/[^"]+/meta\.json)"')
 TOILETTEN_MAX_DAGEN = 10
+STALKERWARE = ("web/beveiliging-stalkerware.yaml", r"commit ([0-9a-f]{40}), opgehaald op (?:\d{4}-\d{2}-\d{2})")
+STALKERWARE_DATUM = ("web/beveiliging-stalkerware.yaml", r"opgehaald op (\d{4}-\d{2}-\d{2})")
+STALKERWARE_MAX_DAGEN = 90
 OCR = ("app/ocr/metadata.json", r'"version": "([0-9.]+)"')
 OCR_MODEL = ("app/ocr/metadata.json", r'"modelCommit": "([0-9a-f]{40})"')
 ALLE = {"Tesseract4Android": OCR, "OCR-model": OCR_MODEL, "Leaflet": LEAFLET, "jsQR": JSQR, "Playwright": PLAYWRIGHT, "whisper.cpp": WHISPER,
         "llama.cpp": LLAMA, "build-tools": BUILDTOOLS, "aapt2": AAPT2, "android-platform": PLATFORM,
-        "targetSdk": TARGET, "zig": ZIG, "zig (llm)": ("tools/llm-build.sh", ZIG[1]), "toiletten-momentopname": TOILETTEN}
+        "targetSdk": TARGET, "zig": ZIG, "zig (llm)": ("tools/llm-build.sh", ZIG[1]), "toiletten-momentopname": TOILETTEN,
+        "stalkerware-lijst": STALKERWARE, "stalkerware-lijst (datum)": STALKERWARE_DATUM}
 
 # Lokaal voorlezen: sherpa-onnx (met ONNX Runtime) en Ants TAR/BZip2-codecs uit deps.json, stemmen uit VoiceModels.java.
 SHERPA = ("tools/voorlezen/deps.json", r'"engine": "sherpa-onnx (\d+\.\d+\.\d+)"')
@@ -440,6 +444,14 @@ def main():
         item("Toiletten-momentopname (OpenStreetMap)", "release toiletten-gegevens", "?", None, (),
              f"meta.json niet op te halen ({e}); staat de release er al? Anders de workflow toiletten-gegevens één keer starten",
              verouderd=True)
+
+    # Beveiligingscheck: de lijst met bekende stalkerware die met de app meekomt (telefoons halen zelf wekelijks de
+    # nieuwste op; de meegeleverde kopie is voor een nieuwe installatie en zonder internet)
+    datum = lees(*STALKERWARE_DATUM)
+    dagen = int((time.time() - time.mktime(time.strptime(datum, "%Y-%m-%d"))) // 86400)
+    item("Stalkerware-lijst (Echap, CC BY 4.0)", STALKERWARE[0], f"{lees(*STALKERWARE)[:12]} ({datum})", None, (),
+         f"{dagen} dagen oud" + (f"; ouder dan {STALKERWARE_MAX_DAGEN} dagen: nieuwe ioc.yaml overnemen (AGENTS.md, Beveiligingscheck)"
+                                  if dagen > STALKERWARE_MAX_DAGEN else ""), verouderd=dagen > STALKERWARE_MAX_DAGEN)
 
     te_doen = [i for i in items if i["verouderd"] or i["kwetsbaar"]]
     if "--json" in sys.argv:

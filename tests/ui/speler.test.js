@@ -47,7 +47,7 @@ const { chromium } = require('playwright');
     // Podcast starten: neemt het over van de radio, slaaptimer loopt door (in de app zelf; test-brug houdt hem per speler)
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
     await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.waitForTimeout(600);
+    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(600);
     console.log('radio stopped', await pg.evaluate(() => Android._rd.st.status), 'src', await pg.evaluate(() => Android.playerSrc()), 'bar', await pg.textContent('#plbar-t'));
     // Hierna: andere aflevering als volgende zetten
     await pg.click('#pd-eps .pcep:nth-child(4) .pcmore'); await pg.waitForTimeout(200);

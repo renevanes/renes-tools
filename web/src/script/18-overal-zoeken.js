@@ -6,7 +6,7 @@ const GS = {
   sms:      ['💬', "Sms'jes", 'sms', 'sms-search', v => smsSearchDo(v)],
   wa:       ['🟢', 'WhatsApp', 'chats', 'chat-search', v => chatSearch(v)],
   calls:    ['📞', 'Oproepen', 'calls', 'calls-search', () => callsSearchDo()],
-  tx:       ['🎙️', 'Gesprekken', 'transcripts', 'tx-search', () => txSearchDo()],
+  tx:       ['🎙️', 'Uitgeschreven gesprekken', 'transcripts', 'tx-search', () => txSearchDo()],
   sleep:    ['🌙', 'Slaappraat', 'sleep', '', () => {}],
   checkin:  ['🙂', 'Check-in', 'checkin', '', () => {}],
   gebruik:  ['📊', 'Gebruik', 'gebruik', '', () => {}],
@@ -15,7 +15,7 @@ const GS = {
   agenda:   ['📅', 'Agenda', 'agenda', 'ag-zoek', () => { if (typeof agZoekNu === 'function') agZoekNu(); }]
 };
 /* ---------- zoeken in de app zelf: schermen, kaarten en instellingen ---------- */
-const GS_SYN = {'cpap-analyse': 'myair resmed ahi masker maskerafdichting maskerlekkage', 'foto bewerken': 'foto afbeelding plaatje bijsnijden croppen draaien roteren rechtzetten belichting helderheid contrast zwart-wit afdekken scan paspoort id-kaart', 'e-reader': 'epub ebook eboek e-boek boeken lezen tekst reader bibliotheek voorlezen voorlees helderheid nachtfilter blauw licht blauwlicht prettig ogen volle scherm', nieuws: 'nieuwsfeed rss atom feed krant kranten koppen artikelen nos nu.nl rijnmond news',toiletten: 'wc toilet plassen urinoir douche douchen openbaar tankstation verzorgingsplaats camping rolstoel invalidentoilet hoge nood', 'leesbare chats': 'whatsapp sleutel 64 cijfers versleuteld lezen', 'pdf bekijken': 'pdf lezen viewer openen afdrukken', formulieren: 'formulier toestemming reistoestemming invulhulp', 'tekst naar pdf': 'e-mail mail eml bericht', 'id-kopie': 'identiteitsbewijs identiteitskaart idkaart id-kaart paspoort BSN documentnummer afschermen anonimiseren watermerk identity passport redact redaction watermark', meldingen: 'notificaties melding geluid trillen stil dempen uitzetten', 'app-slot': 'vingerafdruk pincode slot vergrendelen beveiliging wachtwoord',
+const GS_SYN = {'beveiligingscheck': 'beveiliging veiligheid scan scannen malware spyware stalkerware virus hack gehackt afluisteren meekijken meeluisteren doorschakelen certificaat root', 'cpap-analyse': 'myair resmed ahi masker maskerafdichting maskerlekkage', 'foto bewerken': 'foto afbeelding plaatje bijsnijden croppen draaien roteren rechtzetten belichting helderheid contrast zwart-wit afdekken scan paspoort id-kaart', 'e-reader': 'epub ebook eboek e-boek boeken lezen tekst reader bibliotheek voorlezen voorlees helderheid nachtfilter blauw licht blauwlicht prettig ogen volle scherm', nieuws: 'nieuwsfeed rss atom feed krant kranten koppen artikelen nos nu.nl rijnmond news',toiletten: 'wc toilet plassen urinoir douche douchen openbaar tankstation verzorgingsplaats camping rolstoel invalidentoilet hoge nood', 'leesbare chats': 'whatsapp sleutel 64 cijfers versleuteld lezen', 'pdf bekijken': 'pdf lezen viewer openen afdrukken', formulieren: 'formulier toestemming reistoestemming invulhulp', 'tekst naar pdf': 'e-mail mail eml bericht', 'id-kopie': 'identiteitsbewijs identiteitskaart idkaart id-kaart paspoort BSN documentnummer afschermen anonimiseren watermerk identity passport redact redaction watermark', meldingen: 'notificaties melding geluid trillen stil dempen uitzetten', 'app-slot': 'vingerafdruk pincode slot vergrendelen beveiliging wachtwoord',
   backup: 'reservekopie back-up opslaan bewaren', 'telefoon-skin': 'startscherm launcher thuisscherm skin', weergave: 'tekstgrootte letters groot thema donker dark mode licht nachtmodus',
   foutrapport: 'fout crash probleem bug', modellen: 'taalmodel spraakmodel zoekmodel ai opslag ruimte downloaden verwijderen wifi', slaappraat: 'slapen slaap praten nacht snurken dromen microfoon', apparaten: 'bluetooth wifi airtag tracker smarttag tile scanner zoeken kwijt oortjes netwerk router apparaat buurt', 'check-in': 'checkin stemming humeur gevoel score cijfer dagboek bijhouden vraag werk hoe voel', agenda: 'kalender afspraak afspraken weeknummer weeknummers calendar appointment google', versleutel: 'wachtwoord encryptie geheim', batterij: 'accu energie stroom'};
 let gsIndex = null;
@@ -23,7 +23,7 @@ function gsBuildIndex(){
   gsIndex = [];
   const fold = tt => norm2(tt);
   // Detailschermen (één notitie, chat, route …) hebben iets nodig om te tonen: die niet los openen
-  const DETAIL = ['erbook', 'ercontents', 'erset', 'nieuwsart', 'note', 'chat', 'smschat', 'track', 'txd', 'contact', 'cversion', 'autoed', 'podcast', 'podlijst', 'podskip', 'sleepnight', 'cpapnacht', 'checkined', 'checkinq', 'apdev', 'agafspraak'];
+  const DETAIL = ['erbook', 'ercontents', 'erset', 'nieuwsart', 'note', 'chat', 'smschat', 'track', 'txd', 'contact', 'cversion', 'autoed', 'podcast', 'podlijst', 'podep', 'podskip', 'sleepnight', 'cpapnacht', 'veiligitem', 'checkined', 'checkinq', 'apdev', 'agafspraak'];
   const tiles = []; // tegels op een overzicht (bijv. PDF): {to, title, key, sub}
   document.querySelectorAll('section.screen[id^="s-"]').forEach(sec => {
     const scr = sec.id.slice(2);
@@ -89,6 +89,16 @@ function gsHistory(q){
 }
 /* Een tool met extra ontgrendelen (op slot) laat in zoeken niets zien */
 function gsDicht(k){ return !!GS[k] && typeof tsVerborgen === 'function' && tsVerborgen(tsTool(GS[k][2])); }
+/* Waarin gezocht wordt (lege zoekbalk): alleen wat in deze versie bestaat en niet op slot staat */
+function gsBronKeys(){
+  const play = typeof isPlay === 'function' && isPlay();
+  return Object.keys(GS).filter(k => k === 'app' || (!gsDicht(k) && !(typeof playWeg === 'function' && playWeg(GS[k][2])) && (!play || k === 'notes' || k === 'agenda')));
+}
+function gsBronnen(){
+  const ul = $('#gs-bronnen'); if (!ul) return;
+  const keys = gsBronKeys().filter(k => k !== 'app').concat('app');
+  ul.innerHTML = keys.map(k => '<li>' + uiToolIcon(k) + '<span>' + esc(k === 'app' ? t('Functies en instellingen van de app') : t(GS[k][1])) + '</span></li>').join('');
+}
 let gsTmr = null, gsId = 0, gsQ = '', gsData = {};
 function gsInput(){
   const q = $('#gs-q').value.trim();
@@ -96,7 +106,7 @@ function gsInput(){
   const on = q.length >= 2;
   $('#gs-res').style.display = on ? 'block' : 'none';
   $('#gs-hint').style.display = on ? 'none' : '';
-  if (!on) { if (gsQ) Android.searchAll(''); gsQ = ''; gsData = {}; return; }
+  if (!on) { if (gsQ) Android.searchAll(''); gsQ = ''; gsData = {}; gsStand(''); gsBronnen(); return; }
   // Vorige treffers blijven (gedimd) staan tot de nieuwe binnen zijn: geen verspringende pagina.
   const prev = gsData; gsQ = q; gsData = { app: gsApp(q), notes: gsDicht('notes') ? null : gsNotes(q), history: gsDicht('history') ? null : gsHistory(q), agenda: gsDicht('agenda') ? null : gsAgenda(q), pending: !isPlay(), stale: {} };
   for (const k of Object.keys(GS)) if (!['notes', 'app', 'history', 'agenda'].includes(k) && prev[k]) gsData.stale[k] = prev[k];
@@ -157,14 +167,18 @@ function gsRender(){
   const st = gsData.stale || {};
   const html = Object.keys(GS).filter(k => !gsDicht(k) && (gsData[k] || st[k]) && (gsData[k] || st[k]).total).map(k => {
     const g = gsData[k] || st[k], d = GS[k], tot = g.total + (g.capped ? '+' : '');
-    return '<div class="card gsg' + (gsData[k] ? '' : ' stale') + '"><h3>'+uiToolIcon(k) + d[1] + ' <span class=n>' + tot + '</span>' +
-      (g.total > g.items.length ? '<button class=more data-k="' + k + '" onclick="gsMore(this.dataset.k)">' + t('Alle {n} ›', { n: tot }) + '</button>' : '') + '</h3>' +
+    const naam = t(d[1]);
+    return '<div class="card gsg' + (gsData[k] ? '' : ' stale') + '"><h2>'+uiToolIcon(k) + '<span class=gsn>' + esc(naam) + '</span> <span class=n>' + tot + '</span>' +
+      (g.total > g.items.length ? '<button class=more data-k="' + k + '" aria-label="' + esc(t('Alle {n} tonen: {wat}', { n: tot, wat: naam })) + '" onclick="gsMore(this.dataset.k)">' + t('Alle {n} ›', { n: tot }) + '</button>' : '') + '</h2>' +
       g.items.map(x => gsItem(k, x, ql)).join('') + '</div>';
   }).join('');
   const ai = !isPlay() && typeof aiSearchHtml === 'function' ? aiSearchHtml(ql) : '';
   $('#gs-res').innerHTML = (ai + html) || (gsData.pending ? '<p class="gs-empty wacht">' + t('Zoeken…') : '<p class=gs-empty>' + t('Niets gevonden voor "{q}"', { q: esc(gsQ) })) + '</p>';
-  if (html && gsData.pending) $('#gs-res').innerHTML += '<p class="gs-empty wacht" style="padding:8px 0">Verder zoeken…</p>';
+  if (html && gsData.pending) $('#gs-res').innerHTML += '<p class="gs-empty wacht" style="padding:8px 0">' + t('Verder zoeken…') + '</p>';
+  // Voor TalkBack: één korte regel als het zoeken klaar is (niet bij elke tussenstand)
+  if (!gsData.pending) { const n = $('#gs-res').querySelectorAll('.gi').length; gsStand(n ? tn(n, 'Eén treffer getoond', '{n} treffers getoond') : t('Niets gevonden')); }
 }
+function gsStand(tekst){ const el = $('#gs-stand'); if (el && el.textContent !== tekst) el.textContent = tekst; }
 function gsMore(k){
   const d = GS[k];
   jumpTo(d[2]);

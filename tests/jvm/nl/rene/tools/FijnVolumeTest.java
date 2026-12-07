@@ -8,8 +8,11 @@ public class FijnVolumeTest {
 
     public static void main(String[] a) {
         // Keuzes
-        check(FijnVolume.norm(2) == 2 && FijnVolume.norm(3) == 3 && FijnVolume.norm(4) == 4, "geldige keuzes");
-        check(FijnVolume.norm(0) == FijnVolume.STANDAARD && FijnVolume.norm(7) == FijnVolume.STANDAARD && FijnVolume.STANDAARD == 3, "onbekend = standaard (3 keer zo fijn)");
+        check(FijnVolume.norm(1.5) == 1.5 && FijnVolume.norm(2) == 2 && FijnVolume.norm(3) == 3 && FijnVolume.norm(4) == 4, "geldige keuzes");
+        check(FijnVolume.norm(0) == FijnVolume.STANDAARD && FijnVolume.norm(7) == FijnVolume.STANDAARD && FijnVolume.norm(1.4) == FijnVolume.STANDAARD && FijnVolume.STANDAARD == 3, "onbekend = standaard (3 keer zo fijn)");
+        check(FijnVolume.norm(1.5f) == 1.5 && FijnVolume.norm(3f) == 3, "ook als float bewaard");
+        check(FijnVolume.raster(2) == 2 && FijnVolume.druk(2) == 1 && FijnVolume.raster(3) == 3 && FijnVolume.druk(3) == 1 && FijnVolume.raster(4) == 4 && FijnVolume.druk(4) == 1, "hele keuzes: één eenheid per druk");
+        check(FijnVolume.raster(1.5) == 3 && FijnVolume.druk(1.5) == 2, "1,5 keer zo fijn: raster van 3, twee eenheden per druk");
 
         // Stap van Android: naar boven afgerond, binnen min..max
         check(FijnVolume.stap(0, 3, 0, 15) == 0, "niveau 0 = stil");
@@ -35,19 +38,32 @@ public class FijnVolumeTest {
         check(FijnVolume.gain(5, 1, 5, -20, -18) == 1f, "fijn 1: niets eigens");
 
         // Een druk: één fijne stap; snel achter elkaar of vasthouden: naar de volgende hele stap van Android
-        check(FijnVolume.doel(9, 3, -1, false) == 8 && FijnVolume.doel(9, 3, 1, false) == 10, "losse druk: één fijne stap");
-        check(FijnVolume.doel(9, 3, -1, true) == 6 && FijnVolume.doel(8, 3, -1, true) == 6 && FijnVolume.doel(7, 3, -1, true) == 6, "snel omlaag: naar de hele stap eronder");
-        check(FijnVolume.doel(9, 3, 1, true) == 12 && FijnVolume.doel(10, 3, 1, true) == 12 && FijnVolume.doel(11, 3, 1, true) == 12, "snel omhoog: naar de hele stap erboven");
-        check(FijnVolume.doel(2, 3, -1, true) == 0 && FijnVolume.doel(0, 3, -1, true) == 0, "snel omlaag: niet onder 0");
-        check(FijnVolume.doel(5, 1, -1, true) == 4, "fijn 1: gewoon één stap");
+        check(FijnVolume.doel(9, 3, 1, -1, false) == 8 && FijnVolume.doel(9, 3, 1, 1, false) == 10, "losse druk: één fijne stap");
+        check(FijnVolume.doel(9, 3, 1, -1, true) == 6 && FijnVolume.doel(8, 3, 1, -1, true) == 6 && FijnVolume.doel(7, 3, 1, -1, true) == 6, "snel omlaag: naar de hele stap eronder");
+        check(FijnVolume.doel(9, 3, 1, 1, true) == 12 && FijnVolume.doel(10, 3, 1, 1, true) == 12 && FijnVolume.doel(11, 3, 1, 1, true) == 12, "snel omhoog: naar de hele stap erboven");
+        check(FijnVolume.doel(2, 3, 1, -1, true) == 0 && FijnVolume.doel(0, 3, 1, -1, true) == 0, "snel omlaag: niet onder 0");
+        check(FijnVolume.doel(5, 1, 1, -1, true) == 4, "fijn 1: gewoon één stap");
         // Van heel hard (45) naar zacht (15) met vasthouden: net zo veel drukken als zonder fijn volume (10)
-        int v = 45, n = 0; while (v > 15) { v = FijnVolume.doel(v, 3, -1, true); n++; }
+        int v = 45, n = 0; while (v > 15) { v = FijnVolume.doel(v, 3, 1, -1, true); n++; }
         check(n == 10, "vasthouden: 10 drukken van stap 15 naar 5 (" + n + ")");
+
+        // 1,5 keer zo fijn: elke druk tweederde stap van Android, gelijkmatig, en het hoogste wordt precies bereikt
+        int k15 = FijnVolume.raster(1.5), d15 = FijnVolume.druk(1.5);
+        check(FijnVolume.doel(9, k15, d15, 1, false) == 11 && FijnVolume.doel(9, k15, d15, -1, false) == 7, "1,5: een losse druk = twee eenheden");
+        check(FijnVolume.doel(9, k15, d15, 1, true) == 12 && FijnVolume.doel(11, k15, d15, -1, true) == 9, "1,5: snel = naar de hele stap van Android");
+        v = 0; n = 0; while (v < 45) { v = Math.min(45, FijnVolume.doel(v, k15, d15, 1, false)); n++; }
+        check(n == 23, "1,5: 23 drukken van stil naar het hoogste bij 15 stappen (" + n + ")");
+        boolean gelijk = true; double vorigePos = 0;
+        for (int w = 2; w <= 44; w += 2) { int s = FijnVolume.stap(w, k15, 0, 15); float g = FijnVolume.gain(w, k15, s, -27 - 2.5 * (15 - s + 1), -27 - 2.5 * (15 - s));
+            double pos = s - (s <= 1 ? 1 - g : -20 * Math.log10(g) / 2.5); if (Math.abs(pos - vorigePos - 2.0 / 3) > 1e-3) gelijk = false; vorigePos = pos; }
+        check(gelijk, "1,5: elke druk precies tweederde stap van Android harder");
+        v = 45; n = 0; while (v > 15) { v = FijnVolume.doel(v, k15, d15, -1, true); n++; }
+        check(n == 10, "1,5: vasthouden net zo vlot als zonder fijn volume (" + n + ")");
         // Wanneer telt een druk als snel
         check(FijnVolume.reeks(0, 100, true) == 1 && FijnVolume.reeks(1, 200, true) == 2, "snel achter elkaar telt op");
         check(FijnVolume.reeks(0, 450, true) == 1 && FijnVolume.reeks(0, FijnVolume.SNEL_MS, true) == 0, "de eerste herhaling bij vasthouden (±450 ms) telt al als snel");
-        check(FijnVolume.doel(45, 3, 1, true) == 48 && FijnVolume.stap(48, 3, 0, 15) == 15, "boven het hoogste: de stap blijft het hoogste (naar() kapt af)");
-        check(FijnVolume.stap(FijnVolume.doel(3, 3, -1, true), 3, 1, 15) == 1, "laagste stap van het toestel 1: blijft 1");
+        check(FijnVolume.doel(45, 3, 1, 1, true) == 48 && FijnVolume.stap(48, 3, 0, 15) == 15, "boven het hoogste: de stap blijft het hoogste (naar() kapt af)");
+        check(FijnVolume.stap(FijnVolume.doel(3, 3, 1, -1, true), 3, 1, 15) == 1, "laagste stap van het toestel 1: blijft 1");
         check(FijnVolume.reeks(3, 900, true) == 0 && FijnVolume.reeks(3, 100, false) == 0 && FijnVolume.reeks(3, -1, true) == 0, "te laat, andere richting of eerste druk: opnieuw");
 
         if (fails > 0) { System.out.println(fails + " fout(en)"); System.exit(1); }

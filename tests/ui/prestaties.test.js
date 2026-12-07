@@ -123,6 +123,25 @@ const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
     const cpap = await page.evaluate(() => ({nachten: document.querySelectorAll('#cp-nachten button').length,
       maskers: document.querySelectorAll('#cp-maskers article').length}));
     ok(cpap.nachten === 30 && cpap.maskers === 12, colorScheme + ': CPAP tekent eerst 30 nachten en 12 maskers');
+    // E-reader: een grote boekenkast in delen van 60, met Meer tonen
+    await page.evaluate((N) => {
+      const A = Android, b0 = (A._erBooks && A._erBooks[0]) || { id: 'b', title: 'Boek', author: 'Auteur', chapters: ['1'], lengths: [1] };
+      A._erBooks = Array.from({ length: N }, (_, i) => Object.assign({}, b0, { id: 'boek' + i, title: 'Boek ' + i, author: 'Auteur ' + (i % 50), last: Date.now() - i * 6e4, cover: false }));
+    }, N);
+    await page.evaluate(() => { const e = document.getElementById('er-search'); if (e) e.value = ''; store.set('erFilter', 'all'); });
+    const erMs = await open('ereader'); await page.waitForTimeout(200);
+    const erRijen = () => page.evaluate(() => document.querySelectorAll('#er-list .er-book-open').length);
+    ok(await erRijen() === 60, colorScheme + ': E-reader met ' + N + ' boeken tekent 60 boeken (' + await erRijen() + ', ' + erMs + ' ms)');
+    await page.click('#er-meer .er-verder'); await page.waitForTimeout(100);
+    ok(await erRijen() === 120, colorScheme + ': E-reader Meer tonen: 60 boeken erbij (' + await erRijen() + ')');
+    ok(await page.evaluate(() => document.activeElement === document.querySelectorAll('#er-list .er-book-open')[60]), colorScheme + ': E-reader: focus op het eerste nieuwe boek');
+    await page.evaluate(() => { show('erbook'); goBack(); }); await page.waitForTimeout(150);
+    ok(await erRijen() === 120, colorScheme + ': E-reader: terug uit een boek houdt Meer tonen (' + await erRijen() + ')');
+    await page.fill('#er-search', 'Boek 4999'); await page.waitForTimeout(150);
+    ok(await erRijen() === 1 && !(await page.isVisible('#er-meer .er-verder')), colorScheme + ': E-reader: zoeken vindt boek 4999, zonder Meer tonen');
+    await page.fill('#er-search', '');
+    await open('ereader'); await page.waitForTimeout(150);
+    ok(await erRijen() === 60, colorScheme + ': E-reader: opnieuw openen begint weer bij 60 (' + await erRijen() + ')');
     await ctx.close();
   }
   await browser.close();

@@ -145,8 +145,9 @@ setTimeout(function(){ // na het laden van alle scripts (Automatiseren definieer
 }, 0);
 
 function wcZoek(fly){
-  if (!wcSt || !wcSt.gegevens) { $('#wc-list').hidden = true; return; }
+  if (!wcSt || !wcSt.gegevens) { $('#wc-list').hidden = true; $('#wc-toevoeg').hidden = true; return; }
   $('#wc-list').hidden = false;
+  $('#wc-toevoeg').hidden = !wcPunt; // een eigen plek komt bij de plek waar je zoekt (op de kaart ook met lang indrukken)
   if (!wcPunt) { wcRes = []; uiHtml($('#wc-list'), uiEmpty('pin', t('Tik op Zoek bij mij of op de kaart om plekken in de buurt te zien.'))); wcKaartTeken(false); return; }
   const r = rdJson(Android.wcNear(wcPunt.lat, wcPunt.lon, JSON.stringify(Object.assign({ max: 25 }, wcF))), {}) || {};
   if (r.error) { toast(r.error); return; }
@@ -192,13 +193,6 @@ function wcKaartTeken(fly){
   if (fly && wcPunt) wcMap.fitBounds([[wcPunt.lat, wcPunt.lon]].concat(wcRes.slice(0, 5).map(p => [p.la, p.lo])), { padding: [28, 28], maxZoom: 17 });
 }
 
-function wcMenu(){
-  openSheet(t('Toiletten en douches'), '', [
-    [t('Plek toevoegen'), () => wcToevoegen(), 'plus'],
-    [t('Nu bijwerken'), () => wcScanAlles(), 'refresh'],
-    [t('Mijn wijzigingen'), () => wcNaarEigen('wc'), 'edit']]);
-}
-function wcNaarEigen(van){ BACK.wceigen = van; show('wceigen'); }
 function wcToevoegen(){
   if (!wcPunt) { toast(t('Zoek eerst bij mij of tik op de kaart: daar komt de nieuwe plek.')); return; }
   wcNieuw(wcPunt.lat, wcPunt.lon);

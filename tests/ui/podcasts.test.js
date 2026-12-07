@@ -54,7 +54,7 @@ const assert = require('node:assert');
     assert.strictEqual((await P()).subs.length, 1);
 
     // Afspelen vanuit de lijst → mini-speler
-    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.waitForTimeout(400);
+    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(400);
     assert.strictEqual(await pg.isVisible('#plbar'), true, 'mini-speler zichtbaar');
     assert.match(await pg.textContent('#plbar-t'), /Aflevering 63/);
     assert.match(await pg.textContent('#pd-eps .pcep.cur b'), /Aflevering 63/, 'huidige aflevering gemarkeerd');
@@ -168,13 +168,15 @@ const assert = require('node:assert');
 
     // Andere aflevering → de vorige staat bij Verder luisteren
     await pg.evaluate(() => pdOpen({ feed: 'https://feeds.example.org/tech', title: 'Tech in 20 minuten' })); await pg.waitForTimeout(300);
-    await pg.click('#pd-eps .pcep:nth-child(1) .pcepb'); await pg.waitForTimeout(300);
+    await pg.click('#pd-eps .pcep:nth-child(1) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(300);
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(300);
     await pg.click('#pc-tab-listen'); await pg.waitForTimeout(100); // je zocht eerder: dan blijft Ontdekken open
     assert.strictEqual(await pg.isVisible('#pc-cont-wrap'), true);
-    assert.match(await pg.textContent('#pc-cont'), /Aflevering 63/);
-    assert.match(await pg.textContent('#pc-cont'), /nog/);
-    await pg.click('#pc-cont .pcep:first-child .pcepb'); await pg.waitForTimeout(300);
+    assert.match(await pg.textContent('#pc-cont-rij-s'), /Aflevering 63/, 'de regel Verder luisteren noemt de laatste');
+    await pg.click('#pc-cont-rij'); await pg.waitForTimeout(200); // één regel: opent de hele lijst
+    assert.match(await pg.textContent('#pcx-new'), /Aflevering 63/);
+    assert.match(await pg.textContent('#pcx-new'), /nog/);
+    await pg.click('#pcx-new .pcep:first-child .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(300);
     assert.match(await pg.textContent('#plbar-t'), /Aflevering 63/, 'verder luisteren speelt af');
     assert.ok((await P()).st.pos > 0, 'vanaf de bewaarde plek');
     if (scheme === 'dark') await pg.screenshot({ path: __dirname + '/shots/podcasts-dark.png', fullPage: true });

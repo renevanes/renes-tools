@@ -6,7 +6,11 @@
   </div>
   <main>
     <input class="search" id="gs-q" type="search" placeholder="Wat zoek je?" aria-label="Overal zoeken" oninput="gsInput()" autocomplete="off" enterkeyhint="search">
+    <p class="sr-only" id="gs-stand" role="status" aria-live="polite"></p>
     <div id="gs-res" style="display:none"></div>
-    <p class="gs-hint" id="gs-hint">Zoekt tegelijk in je notities, contacten, sms'jes, WhatsApp-chats, oproepen, uitgeschreven gesprekken, herkende muziek, meldingen en de instellingen van de app.</p>
+    <div id="gs-hint">
+      <h2 class="gs-kop" id="gs-kop">Zoekt tegelijk in</h2>
+      <ul class="gs-bronnen" id="gs-bronnen" aria-labelledby="gs-kop"></ul>
+    </div>
   </main>
 </section>

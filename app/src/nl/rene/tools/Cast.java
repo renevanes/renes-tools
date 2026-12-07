@@ -171,8 +171,10 @@ final class Cast {
         it.art = ep.optString("image").isEmpty() ? it.pod.optString("image") : ep.optString("image");
         it.key = ep.optString("key");
         it.durMs = ep.optLong("dur") * 1000;
+        int[] sp = PodcastEigen.spoel(c, it.pod); // de spoelknoppen van deze podcast, ook in de melding van de Chromecast
+        PodcastService.spoelT = sp[0]; PodcastService.spoelV = sp[1];
         JSONObject p = Podcasts.progressOf(c, it.key);
-        it.startMs = fromStart || p == null || p.optBoolean("done") ? 0 : p.optLong("p");
+        it.startMs = fromStart ? 0 : Podcasts.startVan(p); // beluisterd door de drempel: waar hij was
         if (p != null && p.optLong("d") > 0) it.durMs = p.optLong("d");
         return it;
     }
@@ -414,9 +416,10 @@ final class Cast {
                     // Net als op de telefoon (Instellingen van Podcasts): Hierna, en volgens de instelling de volgende
                     // van de podcast of een nieuwe aflevering; "na deze aflevering" stopt
                     String mode = PodcastService.naMode(c, sleepAt > 0, sleepAt == -1);
+                    boolean timer = PodcastService.doorTimer(c, sleepAt > 0, sleepAt == -1);
                     if (sleepAt == -1) sleepAt = 0;
                     JSONObject nx = null;
-                    try { nx = Podcasts.nextFor(c, mode, it.ep, it.pod, true); } catch (Throwable ignored) { }
+                    try { nx = Podcasts.nextFor(c, mode, it.ep, it.pod, true, timer); } catch (Throwable ignored) { }
                     if (nx != null && nx.optJSONObject("ep") != null) { try { load(fromEpisode(c, nx.getJSONObject("ep"), nx.optJSONObject("pod"), false)); } catch (Exception ignored) { } }
                 }
             } else if ("ERROR".equals(reason)) { error = "Afspelen op " + dev.name + " lukt niet"; state = "error"; }
@@ -425,7 +428,8 @@ final class Cast {
 
         /** Iets nieuws afspelen in deze sessie. */
         void load(Item it) throws Exception {
-            saveProgress(true);
+            saveProgress(true, item != null && !item.key.equals(it.key), true); // iets anders gekozen: de drempel telt
+            afKey = null;
             if (mediaSession >= 0) stale.add(mediaSession);
             item = it;
             mediaSession = -1; time = it.startMs / 1000.0; timeAt = System.currentTimeMillis(); dur = it.durMs / 1000.0; state = "buffering"; error = null;
@@ -438,7 +442,7 @@ final class Cast {
             loadReq = nextReq();
             JSONObject o = new JSONObject().put("type", "LOAD").put("requestId", loadReq).put("sessionId", sessionId).put("media", media)
                     .put("autoplay", true).put("currentTime", it.live ? 0 : it.startMs / 1000.0);
-            if (!it.live) o.put("playbackRate", (double) PodcastService.clampSpeed(Podcasts.prefs(c).getFloat("speed", 1f))); // zelfde snelheid als op de telefoon
+            if (!it.live) o.put("playbackRate", (double) PodcastEigen.snelheidVoor(c, it.pod)); // zelfde snelheid als op de telefoon (ook die van deze podcast)
             send(transport, NS_MEDIA, o);
             if (Player.PODCAST.equals(it.src) && it.ep != null) {
                 // Zo kan je straks op de telefoon verder (Verder luisteren, de mini-speler)
@@ -464,13 +468,25 @@ final class Cast {
             return Math.max(0, Math.round(t * 1000));
         }
 
-        void saveProgress(boolean now) {
+        void saveProgress(boolean now) { saveProgress(now, false, false); }
+
+        /** Beluisterd door de drempel (PodcastAf): tussendoor bewaren overschrijft dat niet, tot hij weer speelt. */
+        volatile String afKey;
+
+        /**
+         * klaar = Rene laat de aflevering zelf los (pauzeren, iets anders kiezen; niet de slaaptimer of stoppen met
+         * casten): dan telt de drempel (PodcastAf). wis = de download mag dan ook weg.
+         */
+        void saveProgress(boolean now, boolean klaar, boolean wis) {
             Item it = item;
             if (it == null || !Player.PODCAST.equals(it.src) || it.key.isEmpty() || mediaSession < 0) return;
+            if (it.key.equals(afKey)) { if (klaar && wis) Podcasts.wisDownload(c, it.key); return; }
             if (!now && System.currentTimeMillis() - savedAt < 10_000) return;
             if ("ended".equals(state)) return;
             savedAt = System.currentTimeMillis();
-            Podcasts.saveProgress(c, it.key, posMs(), Math.round(dur * 1000), false);
+            long p = posMs(), d = Math.round(dur * 1000);
+            if (klaar && PodcastAf.af(c, PodcastOverslaan.podId(it.pod), p, d)) { afKey = it.key; Podcasts.saveAf(c, it.key, p, d, wis); return; }
+            Podcasts.saveProgress(c, it.key, p, d, false);
         }
 
         private void tickSleep() throws Exception {
@@ -498,7 +514,7 @@ final class Cast {
                 closed = true;
                 s = sock;
             }
-            if (!"ended".equals(state)) { Item it = item; if (it != null && Player.PODCAST.equals(it.src) && mediaSession >= 0 && !it.key.isEmpty())
+            if (!"ended".equals(state)) { Item it = item; if (it != null && Player.PODCAST.equals(it.src) && mediaSession >= 0 && !it.key.isEmpty() && !it.key.equals(afKey))
                 Podcasts.saveProgress(c, it.key, posMs(), Math.round(dur * 1000), false); }
             try { if (transport != null) send(transport, NS_CONN, new JSONObject().put("type", "CLOSE")); } catch (Exception ignored) { }
             try { send(RECEIVER, NS_CONN, new JSONObject().put("type", "CLOSE")); } catch (Exception ignored) { }
@@ -535,7 +551,8 @@ final class Cast {
             s.media(new JSONObject().put("type", playing ? "PAUSE" : "PLAY"));
             s.state = playing ? "paused" : "buffering";
             s.time = s.posMs() / 1000.0; s.timeAt = System.currentTimeMillis();
-            s.saveProgress(true);
+            if (!playing) s.afKey = null; // speelt weer: de plek telt weer gewoon
+            s.saveProgress(true, playing, false); // zelf gepauzeerd: de drempel telt (de download blijft: hervatten kan)
         } catch (Exception ignored) { }
         Player.changed(s.c);
     }
@@ -552,6 +569,7 @@ final class Cast {
 
     static void seek(long ms) {
         Session s = session(); if (s == null || s.item.live) return;
+        s.afKey = null; // zelf naar een plek: die plek geldt
         try {
             double t = Math.max(0, ms / 1000.0);
             if (s.dur > 0) t = Math.min(t, Math.max(0, s.dur - 1));

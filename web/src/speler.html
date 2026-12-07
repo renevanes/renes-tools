@@ -27,7 +27,7 @@
     </div>
 
     <div class="pl-meta">
-      <div class="pl-titles"><h2 id="pl-titleh" tabindex="-1"><button class="pl-tlink" id="pl-titleb" onclick="plGoEp()" aria-labelledby="pl-title" aria-describedby="pl-title-h"><span id="pl-title" translate="no"></span></button></h2><button class="pl-tlink pl-sub" id="pl-subb" onclick="plGoSource()" aria-labelledby="pl-sub" aria-describedby="pl-sub-h"><span id="pl-sub" translate="no"></span></button><span id="pl-title-h" hidden></span><span id="pl-sub-h" hidden></span></div>
+      <div class="pl-titles"><h2 id="pl-titleh" tabindex="-1"><button class="pl-tlink" id="pl-titleb" onclick="plGoEp()" aria-labelledby="pl-title" aria-describedby="pl-title-h"><span id="pl-title" translate="no"></span></button></h2><button class="pl-tlink pl-sub" id="pl-subb" onclick="plGoSource()" aria-labelledby="pl-sub" aria-describedby="pl-sub-h"><span id="pl-sub" translate="no"></span></button><p id="pl-epmeta" hidden></p><span id="pl-title-h" hidden></span><span id="pl-sub-h" hidden></span></div>
       <button class="pl-ic" id="pl-fav" onclick="plFav()" aria-label="Favoriet"></button>
     </div>
 
@@ -64,8 +64,11 @@
       <label class="pl-chk"><input type="checkbox" id="rd-ts" onchange="Android.radioSetTimeshift(this.checked); toast(this.checked ? 'Geldt vanaf de volgende zender' : 'Uit; geldt vanaf de volgende zender')"> Pauzeren en terugspoelen (tot ca. 45 min buffer; tijdens pauze loopt de stream door, max. 1 uur)</label>
     </div>
 
-    <!-- Alleen bij een podcast: over de aflevering -->
-    <details class="pl-card" id="pl-about" style="display:none"><summary>Over deze aflevering</summary><p class="pcdesc" id="pl-desc"></p></details>
+    <!-- Alleen bij een podcast: over de aflevering (met klikbare links); "Groter lezen" opent een eigen leesscherm -->
+    <details class="pl-card" id="pl-about" style="display:none"><summary>Over deze aflevering</summary>
+      <div class="pcdesc peread" id="pl-desc" translate="no"></div>
+      <button class="pl-link" id="pl-readmore" onclick="plReadEp()" data-icon="document">Groter lezen</button>
+    </details>
 
     <div class="pl-card pl-queue">
       <div class="pl-qhead"><h3 id="pl-qtitle">Hierna</h3><button class="pl-link" id="pl-qclear" onclick="plQueueClear()" style="display:none">Wissen</button></div>

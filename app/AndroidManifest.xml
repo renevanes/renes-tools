@@ -55,6 +55,9 @@
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Beveiligingscheck: alle geïnstalleerde apps kunnen zien, ook apps zonder pictogram (zo verstopt stalkerware zich).
+         De lijst blijft op de telefoon. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Telefoon-skin: alle apps met een pictogram kunnen tonen en openen -->
     <queries>
@@ -77,6 +80,8 @@
         </intent>
     </queries>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Scherm 's avonds zacht (Helderheid): de helderheid van de telefoon zetten; Rene geeft dit zelf in de instellingen van Android -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -137,6 +142,7 @@
         <!-- Na "Alles terugzetten": de app vers opnieuw starten (eigen kort proces, niet van buitenaf te starten) -->
         <activity
             android:name=".HerstartActivity"
+            android:configChanges="uiMode"
             android:exported="false"
             android:process=":herstart"
             android:taskAffinity=""
@@ -148,6 +154,7 @@
         <activity
             android:name=".SoloActivity"
             android:exported="false"
+            android:theme="@style/SoloTheme"
             android:taskAffinity=""
             android:documentLaunchMode="intoExisting"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
@@ -156,6 +163,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/StartTheme"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize">
@@ -209,6 +217,44 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service
+            android:name=".PakkettenJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Delen → Link nakijken: gedeelde tekst naar Veilig openen (alleen tekst; er wordt niets geopend) -->
+        <activity
+            android:name=".VeiligDeelActivity"
+            android:configChanges="uiMode"
+            android:label="Link nakijken"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter android:label="Link nakijken">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <!-- Delen → Pakket volgen: gedeelde tekst (een mail of link van een vervoerder) naar Pakketten -->
+        <activity
+            android:name=".PakketDeelActivity"
+            android:configChanges="uiMode"
+            android:label="Pakket volgen"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter android:label="Pakket volgen">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".BankLinkActivity"
             android:exported="false"
@@ -226,6 +272,13 @@
             android:exported="false"
             android:label="Facturen ophalen"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+        <!-- Veilig openen: een eigen proces met een eigen opslag voor de WebView, zonder brug naar de app (VeiligOpenenActivity) -->
+        <activity
+            android:name=".VeiligOpenenActivity"
+            android:exported="false"
+            android:process=":veilig"
+            android:label="Veilig openen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection|uiMode" />
         <activity
             android:name=".NieuwsInlogActivity"
             android:exported="false"
@@ -325,6 +378,7 @@
         <!-- Opdracht geven als digitale assistent van Android (alleen als Rene Tools daar zelf kiest): meteen door naar de assistent -->
         <activity
             android:name=".OpdrachtAssist"
+            android:configChanges="uiMode"
             android:exported="true"
             android:label="Tools"
             android:taskAffinity=""
@@ -356,6 +410,7 @@
         <!-- Delen → "PDF maken": plaatjes, een PDF, tekst of een e-mail uit een andere app -->
         <activity
             android:name=".PdfShareActivity"
+            android:configChanges="uiMode"
             android:label="PDF maken"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true"
@@ -397,12 +452,79 @@
                 <data android:scheme="content" />
                 <data android:mimeType="application/x-pdf" />
             </intent-filter>
+            <intent-filter android:label="Tools bekijken">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
+        <!-- Openen met → Documentlezer: Office, OpenDocument, RTF, tekst en gegevens, e-mail, zip, e-boeken, audio en video -->
+        <activity
+            android:name=".DocOpenActivity"
+            android:configChanges="uiMode"
+            android:label="Documentlezer"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter android:label="Documentlezer">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/msword" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.ms-word.document.macroEnabled.12" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.ms-excel.sheet.macroEnabled.12" />
+                <data android:mimeType="application/vnd.ms-powerpoint" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
+                <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
+                <data android:mimeType="application/rtf" />
+                <data android:mimeType="text/rtf" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/tab-separated-values" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="message/rfc822" />
+                <data android:mimeType="application/vnd.ms-outlook" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="Afspelen">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
+        <!-- Audio en video uit de Documentlezer (alleen de app zelf) -->
+        <activity
+            android:name=".MediaKijkActivity"
+            android:label="Afspelen"
+            android:theme="@style/PdfTheme"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode"
+            android:exported="false" />
         <provider android:name=".PdfProvider" android:authorities="nl.rene.tools.pdf" android:exported="false" android:grantUriPermissions="true" />
 
         <!-- Apps die een snelkoppeling op het startscherm willen zetten (alleen als Tools het startscherm is) -->
         <activity
             android:name=".PinShortcutActivity"
+            android:configChanges="uiMode"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -430,6 +552,7 @@
 
         <activity
             android:name=".NoteAddActivity"
+            android:configChanges="uiMode"
             android:label="Toevoegen aan lijstje"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
             android:excludeFromRecents="true"
@@ -479,6 +602,7 @@
 
         <activity
             android:name=".NoteWidgetConfig"
+            android:configChanges="uiMode"
             android:label="Lijstje kiezen"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
             android:excludeFromRecents="true"
@@ -581,6 +705,7 @@
 
         <activity
             android:name=".AutoRunActivity"
+            android:configChanges="uiMode"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
@@ -635,6 +760,7 @@
         <!-- Gebruik: onzichtbare opname met de voorcamera bij (mislukte) ontgrendeling; de foto blijft in de eigen opslag -->
         <activity
             android:name=".GebruikShot"
+            android:configChanges="uiMode"
             android:exported="false"
             android:showWhenLocked="true"
             android:excludeFromRecents="true"

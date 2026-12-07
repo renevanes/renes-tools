@@ -27,6 +27,8 @@ final class PodcastSlaap {
 
     static final String VRAGEN = "vragen", VANZELF = "vanzelf", UIT = "uit";
     static final String WAKKER = "wakker", BEGIN = "begin";
+    /** Waarom op de lijst: SLAAP = met de slaaptimer afgelopen, LANG = 's nachts lang doorgespeeld (PodcastWakker). */
+    static final String SLAAP = "slaap", LANG = "lang";
     /** open = nog niet beoordeeld, terug = als niet beluisterd gemarkeerd, gehoord = klopt, beluisterd. */
     static final String OPEN = "open", TERUG = "terug", GEHOORD = "gehoord";
     static final int MAX = 30;
@@ -34,7 +36,7 @@ final class PodcastSlaap {
     /** Zo ver vóór het einde blijft de plek hooguit (anders telt hij meteen weer als afgelopen). */
     static final long MARGE_EIND_MS = 60_000L;
 
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
 
     // ---------- instellingen ----------
 
@@ -98,12 +100,15 @@ final class PodcastSlaap {
     }
 
     /** De regels van deze sessie die nog open staan (voor vanzelf terugzetten). */
-    static List<String> openVan(JSONArray lijst, long sessie) {
+    static List<String> openVan(JSONArray lijst, long sessie) { return openVan(lijst, sessie, null); }
+
+    /** Idem, alleen van deze soort (null = elke; LANG = de lange beurt, SLAAP = de slaaptimer). */
+    static List<String> openVan(JSONArray lijst, long sessie, String soort) {
         List<String> k = new ArrayList<>();
         if (lijst == null || sessie <= 0) return k;
         for (int i = 0; i < lijst.length(); i++) {
             JSONObject o = lijst.optJSONObject(i);
-            if (o != null && o.optLong("sessie") == sessie && OPEN.equals(o.optString("st"))) k.add(o.optString("key"));
+            if (o != null && o.optLong("sessie") == sessie && OPEN.equals(o.optString("st")) && (soort == null || soort.equals(o.optString("soort", SLAAP)))) k.add(o.optString("key"));
         }
         return k;
     }
@@ -118,7 +123,7 @@ final class PodcastSlaap {
             if (!TERUG.equals(st) && !GEHOORD.equals(st)) st = OPEN;
             return new JSONObject().put("key", ep.optString("key")).put("ep", ep).put("pod", Podcasts.cleanPod(in.optJSONObject("pod")))
                     .put("van", Math.max(0, in.optLong("van"))).put("d", Math.max(0, in.optLong("d"))).put("t", Math.max(0, in.optLong("t")))
-                    .put("sessie", Math.max(0, in.optLong("sessie"))).put("st", st)
+                    .put("sessie", Math.max(0, in.optLong("sessie"))).put("st", st).put("soort", LANG.equals(in.optString("soort")) ? LANG : SLAAP)
                     .put("auto", in.optBoolean("auto")).put("gezien", in.optBoolean("gezien"));
         } catch (Exception e) { return null; }
     }
@@ -170,7 +175,10 @@ final class PodcastSlaap {
     static boolean telt(long wakker, long dur) { return dur <= 0 || wakker < dur - MARGE_EIND_MS; }
 
     /** Een aflevering liep af terwijl de slaaptimer liep. Vóór het markeren als beluisterd aanroepen (de download blijft dan staan). */
-    static void liepAf(Context c, String epJson, String podJson, long wakker, long dur, long sessie) {
+    static void liepAf(Context c, String epJson, String podJson, long wakker, long dur, long sessie) { liepAf(c, epJson, podJson, wakker, dur, sessie, SLAAP); }
+
+    /** Idem, met de reden (SLAAP of LANG). */
+    static void liepAf(Context c, String epJson, String podJson, long wakker, long dur, long sessie, String soort) {
         try {
             if (UIT.equals(wijze(c))) return;
             JSONObject ep = Podcasts.cleanEp(new JSONObject(epJson));
@@ -179,12 +187,13 @@ final class PodcastSlaap {
             JSONObject pod = podJson == null ? new JSONObject() : Podcasts.cleanPod(new JSONObject(podJson));
             JSONObject r = new JSONObject().put("key", ep.optString("key")).put("ep", ep).put("pod", pod)
                     .put("van", Math.max(0, wakker)).put("d", Math.max(0, dur)).put("t", System.currentTimeMillis())
-                    .put("sessie", Math.max(0, sessie)).put("st", OPEN).put("auto", false).put("gezien", false);
+                    .put("sessie", Math.max(0, sessie)).put("st", OPEN).put("auto", false).put("gezien", false)
+                    .put("soort", LANG.equals(soort) ? LANG : SLAAP);
             List<String> weg = new ArrayList<>();
             synchronized (LOCK) { schrijf(c, erbij(opschonen(leesRuw(c), System.currentTimeMillis(), weg), r, weg)); }
             weg.remove(ep.optString("key"));
             downloadsWeg(c, weg);
-            App.log(c, "PODCAST", "slaaptimer: aflevering afgelopen");
+            App.log(c, "PODCAST", LANG.equals(soort) ? "misschien gemist: lang doorgespeeld" : "slaaptimer: aflevering afgelopen");
         } catch (Throwable t) { App.log(c, "PODCAST", "slaaptimer: bijhouden mislukt (" + t.getClass().getSimpleName() + ")"); }
     }
 
@@ -205,14 +214,17 @@ final class PodcastSlaap {
         } catch (Throwable t) { App.log(c, "PODCAST", "slaaptimer: bijwerken mislukt (" + t.getClass().getSimpleName() + ")"); }
     }
 
-    /** De slaaptimer is klaar (de speler stopte). Bij "vanzelf": wat in deze sessie afliep meteen terugzetten. */
-    static void sessieKlaar(Context c, long sessie) {
+    /** De slaaptimer of de lange beurt is klaar (de speler stopte). Bij "vanzelf": wat in deze sessie afliep meteen terugzetten. */
+    static void sessieKlaar(Context c, long sessie) { sessieKlaar(c, sessie, null); }
+
+    /** Idem, alleen regels van deze soort (null = elke). */
+    static void sessieKlaar(Context c, long sessie, String soort) {
         try {
             if (!VANZELF.equals(wijze(c)) || sessie <= 0) return;
             List<String> keys;
-            synchronized (LOCK) { keys = openVan(leesRuw(c), sessie); }
-            if (!keys.isEmpty()) { oordeel(c, keys, TERUG, true); App.log(c, "PODCAST", "slaaptimer: vanzelf teruggezet: " + keys.size()); }
-        } catch (Throwable t) { App.log(c, "PODCAST", "slaaptimer: terugzetten mislukt (" + t.getClass().getSimpleName() + ")"); }
+            synchronized (LOCK) { keys = openVan(leesRuw(c), sessie, soort); }
+            if (!keys.isEmpty()) { oordeel(c, keys, TERUG, true); App.log(c, "PODCAST", "misschien gemist: vanzelf teruggezet: " + keys.size()); }
+        } catch (Throwable t) { App.log(c, "PODCAST", "misschien gemist: terugzetten mislukt (" + t.getClass().getSimpleName() + ")"); }
     }
 
     /**
