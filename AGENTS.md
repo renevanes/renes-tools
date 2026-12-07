@@ -1759,9 +1759,9 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  Toolgegevens, `ToolData.FILES_OWN`: een eigen adres kan een geheim bevatten); wat de server over zichzelf
  zegt (tools) in `cache/mcp/` (af te leiden). **Nieuwe vaste server** = een `Vast` in `STANDAARD` (https, uitleg in
  `Taal.T` en `en.json`, eventueel `site` en de Nieuws-bron), in de testbrug (`_mcInit`) en in `McpTest`.
-- **Lezen of veranderen**: een tool leest alleen als de server `readOnlyHint` zegt, of zonder annotatie aan de naam
- (`McpServers.lezen`: begint met zoeken, ophalen of tonen en geen woord uit `VERANDERWOORD` in de naam of de velden, zoals
- delete, send, sql). Liever een keer te veel bevestigen dan een tool die iets verandert als lezen zien. Zoeken
+- **Lezen of veranderen** (`McpServers.lezen`): een tool leest alleen als de server niet `readOnlyHint: false` of
+ `destructiveHint` zegt, er geen woord uit `VERANDERWOORD` in de naam of de velden staat (zoals delete, send, sql; ook niet
+ bij `readOnlyHint: true`), en óf de server `readOnlyHint: true` zegt, óf de naam met zoeken, ophalen of tonen begint. Liever een keer te veel bevestigen dan een tool die iets verandert als lezen zien. Zoeken
  (`McpWerk.zoek`, `zoekTool`) gebruikt alleen een tool die alleen leest, met één tekstveld en een zoekachtige naam, veld of
  uitleg, ook als Rene er zelf een kiest (dan mag de naam anders zijn). Een tool die iets kan veranderen roept Java alleen aan met `bevestigd` (`McpWerk.roep`);
  de interface vraagt dat elke keer (`mctDoe`, `askConfirm`), de assistent en Nieuws roepen zulke tools nooit aan.

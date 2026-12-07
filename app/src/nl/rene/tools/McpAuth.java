@@ -30,6 +30,27 @@ import java.util.Locale;
  * nergens mee (AppData.PREFS_SKIP): na terugzetten opnieuw inloggen. Zuiver deel getest in McpTest.
  */
 final class McpAuth {
+    /** Hoe lang één verbinding met de terugkeer mag duren (de browser stuurt meteen alles). */
+    static final long PER_VERBINDING_MS = 3_000;
+
+    /** Leest van een socket met één eindtijd voor de hele vraag, niet per gelezen byte. */
+    static final class Termijn extends java.io.InputStream {
+        private final Socket s;
+        private final java.io.InputStream in;
+        private final long tot;
+
+        Termijn(Socket s, long ms) throws java.io.IOException { this.s = s; this.in = s.getInputStream(); this.tot = System.currentTimeMillis() + Math.max(1, ms); }
+
+        private void wacht() throws java.io.IOException {
+            long rest = tot - System.currentTimeMillis();
+            if (rest <= 0) throw new java.net.SocketTimeoutException("termijn");
+            s.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, rest)));
+        }
+
+        @Override public int read() throws java.io.IOException { wacht(); return in.read(); }
+        @Override public int read(byte[] b, int off, int len) throws java.io.IOException { wacht(); return in.read(b, off, len); }
+    }
+
     private McpAuth() { }
 
     static final int PORT = 43823;
@@ -431,8 +452,7 @@ final class McpAuth {
                     catch (java.net.SocketException e) { stil = w.stil; throw new Mcp.Fout(Taal.T("Inloggen afgebroken")); }
                     boolean houd = false;
                     try {
-                        s.setSoTimeout((int) Math.max(1, Math.min(5_000, rest)));
-                        JSONObject q = terug(Spotify.readRequest(s.getInputStream()));
+                        JSONObject q = terug(Spotify.readRequest(new Termijn(s, Math.min(PER_VERBINDING_MS, rest))));
                         if (q == null) { Spotify.reply(s, 404, Taal.t(app, "Niet gevonden")); continue; }
                         if (!state.equals(q.optString("state"))) { Spotify.reply(s, 400, Taal.t(app, "Deze aanvraag hoort niet bij Tools. Probeer opnieuw vanuit de app.")); continue; }
                         if (q.has("error")) {

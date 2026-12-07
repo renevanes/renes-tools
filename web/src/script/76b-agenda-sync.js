@@ -13,7 +13,6 @@ function agsRichtingTekst(r){
 function agsKan(){ return typeof Android.agendaSyncStaat === 'function'; }
 function agsLaad(){ agsData = agsKan() ? (rdJson(Android.agendaSyncStaat(), {}) || {}) : {}; return agsData; }
 function agsKort(){ return (agStaat && agStaat.sync) || (agsData && agsData.kort) || {}; }
-function agsPushAan(){ const s = agsKort(); return !!(s.aan && s.naar); }
 
 /** Korte stand voor de rij op Instellingen van Agenda en de regel op het scherm Agenda. */
 function agsSamen(s){

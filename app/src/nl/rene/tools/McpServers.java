@@ -203,15 +203,18 @@ final class McpServers {
     }
 
     /**
-     * Leest deze tool alleen? Wat de server zegt (readOnlyHint) gaat voor; zegt hij niets, dan aan de naam: hij begint met
-     * zoeken, ophalen of tonen en er staat niets in wat op veranderen wijst (ook niet in de velden, zoals sql of command).
+     * Leest deze tool alleen? Zegt de server van niet (readOnlyHint onwaar, destructiveHint), dan niet. Verder mag er niets
+     * in de naam of de velden staan wat op veranderen wijst (zoals delete, sql of command), ook niet als de server zegt dat
+     * hij alleen leest: liever een keer te veel bevestigen. Zegt de server niets, dan moet de naam ook beginnen met zoeken,
+     * ophalen of tonen.
      */
     static boolean lezen(JSONObject tool) {
         JSONObject an = tool.optJSONObject("annotations");
-        if (an != null && an.has("readOnlyHint")) return an.optBoolean("readOnlyHint");
+        if (an != null && an.has("readOnlyHint") && !an.optBoolean("readOnlyHint")) return false;
         if (an != null && an.optBoolean("destructiveHint", false)) return false;
+        boolean server = an != null && an.optBoolean("readOnlyHint", false);
         List<String> w = woorden(tool.optString("name"));
-        if (w.isEmpty() || !LEESWOORD.contains(w.get(0))) return false;
+        if (w.isEmpty() || !server && !LEESWOORD.contains(w.get(0))) return false;
         for (String x : w) if (VERANDERWOORD.contains(x)) return false;
         JSONObject schema = tool.optJSONObject("inputSchema"), props = schema == null ? null : schema.optJSONObject("properties");
         if (props != null) for (java.util.Iterator<String> k = props.keys(); k.hasNext(); ) for (String x : woorden(k.next())) if (VERANDERWOORD.contains(x)) return false;

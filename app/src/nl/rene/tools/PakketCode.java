@@ -137,7 +137,7 @@ final class PakketCode {
     static Gevonden link(String url, int diepte) {
         if (url == null || url.length() > 4000) return null;
         Matcher m = Pattern.compile("(?i)^https?://([^/?#:]+)(?::\\d+)?([^?#]*)(?:\\?([^#]*))?").matcher(url.trim());
-        if (!m.find()) return null;
+        if (!m.find() || m.group(1).length() > 253) return null; // langer kan een domeinnaam niet zijn
         String host = m.group(1).toLowerCase(Locale.ROOT), pad = m.group(2) == null ? "" : m.group(2), query = m.group(3);
         Map<String, String> p = params(query);
         String[] delen = pad.split("/");

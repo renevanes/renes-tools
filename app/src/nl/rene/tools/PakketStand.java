@@ -164,12 +164,17 @@ final class PakketStand {
         return stand(fase, tekst, true, etaVan, etaTot, BEZORGD.equals(fase) ? (bezorgd > 0 ? bezorgd : Math.max(0, laatst)) : 0, uit);
     }
 
+    // Zoeken met find(), niet matches(".*(…).*"): de status komt van buiten en mag lang zijn.
+    private static final java.util.regex.Pattern DHL_PUNT = java.util.regex.Pattern.compile("PARCELSHOP|PARCEL_SHOP|SERVICEPOINT|SERVICE_POINT|PICKUP_POINT|PICK_UP_POINT|LOCKER|PS_"),
+            DHL_OPGEHAALD = java.util.regex.Pattern.compile("PICKED|COLLECTED|HANDED"),
+            DHL_KLAAR = java.util.regex.Pattern.compile("READY|AVAILABLE|ARRIVED|AT_");
+
     static String dhlFase(String cat, String st) {
-        boolean punt = st.matches(".*(PARCELSHOP|PARCEL_SHOP|SERVICEPOINT|SERVICE_POINT|PICKUP_POINT|PICK_UP_POINT|LOCKER|PS_).*");
+        boolean punt = DHL_PUNT.matcher(st).find();
         if (st.contains("RETURN")) return RETOUR;
-        if (cat.startsWith("DELIVERED") || st.startsWith("DELIVERED")) return punt && !st.matches(".*(PICKED|COLLECTED|HANDED).*") ? AFHAALPUNT : BEZORGD;
+        if (cat.startsWith("DELIVERED") || st.startsWith("DELIVERED")) return punt && !DHL_OPGEHAALD.matcher(st).find() ? AFHAALPUNT : BEZORGD;
         if (cat.equals("EXCEPTION") || cat.equals("PROBLEM")) return PROBLEEM;
-        if (punt && st.matches(".*(READY|AVAILABLE|ARRIVED|AT_).*")) return AFHAALPUNT;
+        if (punt && DHL_KLAAR.matcher(st).find()) return AFHAALPUNT;
         if (st.contains("OUT_FOR_DELIVERY") || st.contains("IN_DELIVERY") || st.contains("ON_ROUTE") || st.contains("EN_ROUTE")) return BEZORGER;
         if (cat.startsWith("DATA") || cat.equals("LEG") || st.contains("PRENOTIFICATION")) return VOORGEMELD;
         if (cat.equals("UNKNOWN")) return ONBEKEND;

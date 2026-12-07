@@ -212,8 +212,9 @@ final class DocOud {
                 if (p >= eind) {
                     st++; if (st >= stukken.size()) break;
                     p = stukken.get(st)[0];
-                    breed = (b[p] & 1) != 0; p++; // opnieuw de soort voor de rest van de tekst
                     eind = stukken.get(st)[1];
+                    if (p >= eind) continue; // leeg stuk (ook aan het eind van het bestand): door naar het volgende
+                    breed = (b[p] & 1) != 0; p++; // opnieuw de soort voor de rest van de tekst
                 }
                 int pas = breed ? Math.min(over, (eind - p) / 2) : Math.min(over, eind - p);
                 if (pas <= 0) { p = eind; continue; }

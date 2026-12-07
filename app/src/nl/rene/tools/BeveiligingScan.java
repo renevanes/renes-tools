@@ -327,7 +327,7 @@ final class BeveiligingScan {
         if (Build.VERSION.SDK_INT < 26) return ""; // zonder tijdslimiet niet wachten op een ander proces
         Process p = null;
         try {
-            p = new ProcessBuilder("getprop", naam).redirectErrorStream(true).start();
+            p = new ProcessBuilder("/system/bin/getprop", naam).redirectErrorStream(true).start();
             if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) return ""; // blijft het hangen: geen antwoord (finally stopt het)
             byte[] b = Facturen.lees(p.getInputStream(), 200);
             return new String(b, StandardCharsets.UTF_8).trim();

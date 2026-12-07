@@ -20,7 +20,7 @@ import javax.xml.parsers.SAXParserFactory;
 /**
  * Hulp voor de Documentlezer: veilig XML lezen (zonder externe entiteiten; een DOCTYPE met eigen declaraties weigert
  * PodcastFeed.EntityGuard al vóór de parser) en een zip begrensd uitpakken in het geheugen (tegen zip-bommen: hooguit
- * MAX_ITEMS bestanden, per bestand en samen een grens). Zuiver Java.
+ * MAX_ITEMS bestanden, per bestand en samen een grens, en MAX_DOORLOOP voor alles wat een doorloop uitpakt). Zuiver Java.
  */
 final class DocXml {
     private DocXml() { }
@@ -97,6 +97,30 @@ final class DocXml {
 
     static final class Fout extends Exception { Fout(String m) { super(m); } }
 
+    /** Grens op alles wat één doorloop van een zip uitpakt, ook wat overgeslagen wordt. */
+    static final long MAX_DOORLOOP = 512L << 20;
+
+    /** Eén doorloop door een zip met een grens op alles wat er uitgepakt wordt. */
+    private static final class Doorloop implements AutoCloseable {
+        final ZipInputStream z;
+        private final byte[] buf = new byte[1 << 15];
+        private long over;
+
+        Doorloop(byte[] data, long max) { z = new ZipInputStream(new ByteArrayInputStream(data)); over = max; }
+
+        /** Het volgende bestand; de rest van het vorige wordt eerst zelf (geteld) gelezen. */
+        ZipEntry volgende() throws Exception {
+            int r;
+            while ((r = z.read(buf)) > 0) {
+                over -= r;
+                if (over < 0) throw new Fout(Taal.T("Dit bestand is te groot om te openen"));
+            }
+            return z.getNextEntry();
+        }
+
+        @Override public void close() throws java.io.IOException { z.close(); }
+    }
+
     /**
      * De bestanden uit een zip die `wil` kiest, in het geheugen. perStuk/samen = hooguit zoveel bytes uitgepakt (anders
      * valt dat bestand weg, of stopt het geheel met een Fout als `samen` op is).
@@ -104,9 +128,10 @@ final class DocXml {
     static Map<String, byte[]> zip(byte[] data, Predicate<String> wil, long perStuk, long samen) throws Exception {
         Map<String, byte[]> uit = new LinkedHashMap<>();
         long totaal = 0; int n = 0;
-        try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(data))) {
+        try (Doorloop d = new Doorloop(data, MAX_DOORLOOP)) {
+            ZipInputStream z = d.z;
             ZipEntry e;
-            while ((e = z.getNextEntry()) != null) {
+            while ((e = d.volgende()) != null) {
                 if (++n > MAX_ITEMS) throw new Fout(Taal.T("Dit archief heeft te veel bestanden"));
                 String naam = e.getName();
                 if (e.isDirectory() || naam == null || !wil.test(naam) || uit.containsKey(naam)) continue;
@@ -120,12 +145,15 @@ final class DocXml {
     }
 
     /** Wat er in een zip staat (naam, grootte), zonder uit te pakken. */
-    static java.util.List<String[]> inhoud(byte[] data, int max) throws Exception {
+    static java.util.List<String[]> inhoud(byte[] data, int max) throws Exception { return inhoud(data, max, MAX_DOORLOOP); }
+
+    static java.util.List<String[]> inhoud(byte[] data, int max, long grens) throws Exception {
         java.util.List<String[]> uit = new java.util.ArrayList<>();
-        try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(data))) {
+        try (Doorloop d = new Doorloop(data, grens)) {
             ZipEntry e; int n = 0;
-            while ((e = z.getNextEntry()) != null) {
-                if (++n > MAX_ITEMS) break;
+            while (true) {
+                try { e = d.volgende(); } catch (Fout f) { break; } // grens bereikt: de lijst tot hier
+                if (e == null || ++n > MAX_ITEMS) break;
                 if (e.isDirectory()) continue;
                 uit.add(new String[]{e.getName(), Long.toString(e.getSize())});
                 if (uit.size() >= max) break;
@@ -136,12 +164,12 @@ final class DocXml {
 
     /** Eén bestand uit een zip (op volgorde, zoals inhoud ze gaf), begrensd; null = te groot of niet gevonden. */
     static byte[] item(byte[] data, int index, long max) throws Exception {
-        try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(data))) {
+        try (Doorloop d = new Doorloop(data, MAX_DOORLOOP)) {
             ZipEntry e; int n = 0, i = 0;
-            while ((e = z.getNextEntry()) != null) {
+            while ((e = d.volgende()) != null) {
                 if (++n > MAX_ITEMS) break;
                 if (e.isDirectory()) continue;
-                if (i++ == index) return lees(z, max);
+                if (i++ == index) return lees(d.z, max);
             }
         }
         return null;

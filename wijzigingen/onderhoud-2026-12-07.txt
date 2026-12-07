@@ -1,0 +1,2 @@
+Beveiliging van Pakketten, de Documentlezer en MCP-koppelingen verbeterd.
+Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van.

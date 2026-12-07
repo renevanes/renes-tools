@@ -67,6 +67,13 @@ public class PakketTest {
         JSONObject s3 = PakketStand.lees("dhl", dhl3, "JVGL01234567890123456789");
         check("bezorgd".equals(s3.optString("fase")) && s3.optLong("bezorgd") == PakketStand.tijd("2026-12-03T09:15:00Z") && s3.optJSONObject("eta") == null, "DHL: bezorgd, tijd uit deliveredAt");
         check("afhaalpunt".equals(PakketStand.dhlFase("DELIVERED", "DELIVERED_AT_PARCELSHOP")), "DHL: bij een ServicePoint = afhaalpunt");
+        {
+            String langeStatus = new String(new char[200_000]).replace("\0", "PS_") + "\nX";
+            long t1 = System.nanoTime();
+            PakketStand.dhlFase("TRANSIT", langeStatus);
+            check((System.nanoTime() - t1) / 1_000_000 < 1000, "DHL: lange status blijft snel");
+            check("afhaalpunt".equals(PakketStand.dhlFase("DELIVERED", "DELIVERED\nAT_PARCELSHOP")), "DHL: status over twee regels");
+        }
         boolean leeg = false;
         try { PakketStand.lees("dhl", "[]", "X"); } catch (PakketStand.Fout e) { leeg = true; }
         check(leeg, "DHL: onbekende code = nette fout");
@@ -175,6 +182,13 @@ public class PakketTest {
         check(PakketCode.uit("Verzenden met GLS. KvK 12345678, ordernummer 123456789012").isEmpty(), "GLS met een KvK- of ordernummer erachter: geen code");
         check(PakketCode.uit("Je pakket gaat met DPD, zendingnummer 05221234567890.", false).isEmpty() && !PakketCode.uit("https://www.dpdgroup.com/nl/mydpd/my-parcels/search?parcelNumber=05221234567890", false).isEmpty(), "uit een mail van een ander: alleen links, geen losse cijfers");
         check(PakketMail.vanVervoerder("DPD Nederland <noreply@dpd.nl>") && PakketMail.vanVervoerder("x@mail.gls-info.nl") && !PakketMail.vanVervoerder("Winkel <info@winkel.nl>") && !PakketMail.vanVervoerder("dpd@winkel.nl"), "afzender is een vervoerder");
+        {
+            long t2 = System.nanoTime();
+            boolean v = PakketMail.vanVervoerder("x@b (" + new String(new char[100_000]).replace('\0', '(') + "\nx)");
+            check(!v && (System.nanoTime() - t2) / 1_000_000 < 1000, "afzender: lange kop blijft snel");
+            check(!PakketMail.vanVervoerder("x@" + new String(new char[300]).replace('\0', 'a') + ".dpd.nl"), "afzender: te lang domein telt niet");
+            check(PakketCode.link("https://" + new String(new char[300]).replace('\0', 'a') + ".dhl.nl/?tc=JVGL1234567890", 0) == null, "link: te lange hostnaam telt niet");
+        }
         String postnlPunt = "{\"colli\":{\"3SABCD1234567\":{\"statusPhase\":{\"index\":4,\"message\":\"\"},\"isDelivered\":false,"
                 + "\"observations\":[{\"observationDate\":\"2026-12-03T10:00:00\",\"description\":\"Je pakket ligt klaar bij het PostNL-punt\"}]}}}";
         check("afhaalpunt".equals(PakketStand.lees("postnl", postnlPunt, "3SABCD1234567").optString("fase")), "PostNL: klaar bij een PostNL-punt is geen bezorging");

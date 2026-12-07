@@ -147,6 +147,8 @@ public class McpTest {
         JSONObject schrijf = tool("search_and_delete", "{\"query\":{\"type\":\"string\"}}", "[\"query\"]", "{\"readOnlyHint\":false}");
         JSONObject vaag = tool("ask", "{\"q\":{\"type\":\"string\"},\"mode\":{\"type\":\"string\",\"enum\":[\"a\",\"b\"]}}", "[\"q\",\"mode\"]", "{\"readOnlyHint\":true}");
         check(McpServers.lezen(zoek) && McpServers.lezen(haal) && !McpServers.lezen(schrijf), "alleen lezen: annotatie, anders aan de naam");
+        check(McpServers.lezen(vaag) && !McpServers.lezen(tool("delete_item", "{}", "[]", "{\"readOnlyHint\":true}"))
+                && !McpServers.lezen(tool("lookup", "{\"sql\":{\"type\":\"string\"}}", "[\"sql\"]", "{\"readOnlyHint\":true}")), "alleen lezen: een veranderwoord telt ook als de server zegt dat hij alleen leest");
         check(!McpServers.lezen(tool("create_note", "{}", "[]", null)) && !McpServers.lezen(tool("getAndDelete", "{}", "[]", "{\"destructiveHint\":true}")) && McpServers.lezen(tool("listItems", "{}", "[]", null)), "zonder annotatie: schrijven niet als lezen");
         for (String n : new String[]{"search_and_delete", "get_and_delete_all", "getAndDelete", "fetch_and_send", "read_and_mark", "searchThenUpdate", "zoek-en-verwijder"})
             check(!McpServers.lezen(tool(n, "{\"q\":{\"type\":\"string\"}}", "[\"q\"]", null)), "zonder annotatie: " + n + " leest niet alleen");

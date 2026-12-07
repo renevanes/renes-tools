@@ -70,7 +70,14 @@ final class PakketMail {
     static boolean vanVervoerder(String from) {
         String f = from == null ? "" : from.toLowerCase(java.util.Locale.ROOT);
         int at = f.lastIndexOf('@');
-        String dom = at < 0 ? "" : f.substring(at + 1).replaceAll("[^a-z0-9.-].*$", "");
+        if (at < 0) return false;
+        int e = at + 1; // het domein loopt tot het eerste teken dat er niet in hoort (één keer langs de tekst)
+        while (e < f.length() && e - at <= 254) {
+            char ch = f.charAt(e);
+            if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-') e++; else break;
+        }
+        String dom = f.substring(at + 1, e);
+        if (dom.length() > 253) return false;
         return dom.matches("(.*\\.)?(dpd|gls|gls-info|gls-group|dhl|dhlparcel|dhlecommerce|postnl)\\.[a-z]{2,4}");
     }
 

@@ -178,6 +178,20 @@ public class DocLezerTest {
         geweigerd = false;
         try { DocXml.zip(zipB(bom), n -> true, 5_000_000, 1_000_000); } catch (DocXml.Fout e) { geweigerd = true; }
         check(geweigerd, "zip-bom: samen te groot = stoppen");
+        check(DocXml.inhoud(zipB(bom), 100, 4_000_000).size() == 2, "zip: overgeslagen bestanden tellen binnen de grens");
+        check(DocXml.inhoud(zipB(bom), 100, 1_000_000).size() == 1, "zip: lijst stopt bij de grens (ook wat overgeslagen wordt telt mee)");
+        geweigerd = false;
+        try { DocXml.item(zipB(bom), 1, 1_000_000); } catch (DocXml.Fout e) { geweigerd = true; }
+        check(DocXml.MAX_DOORLOOP >= 100_000_000 && !geweigerd, "zip: een gewoon archief past ruim binnen de grens");
+        {
+            // een tekst die doorloopt in een leeg stuk aan het eind van het bestand
+            byte[] b = {5, 0, 0, 'a', 'b'};
+            List<int[]> stukken = new ArrayList<>(); stukken.add(new int[]{0, 5}); stukken.add(new int[]{5, 5});
+            List<String> sst = new ArrayList<>();
+            boolean ok = true;
+            try { DocOud.sstLezen(b, stukken, 1, sst); } catch (RuntimeException e) { ok = false; }
+            check(ok && sst.size() == 1 && "ab".equals(sst.get(0)), "Excel 97: tekst die doorloopt in een leeg stuk aan het eind");
+        }
 
         // ---------- oude Office-bestanden (CFB) ----------
         Cfb c = new Cfb();
