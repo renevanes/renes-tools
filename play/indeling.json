@@ -33,6 +33,7 @@
     "NEARBY_WIFI_DEVICES": "ok",
     "PACKAGE_USAGE_STATS": "verklaring",
     "POST_NOTIFICATIONS": "ok",
+    "QUERY_ALL_PACKAGES": "streng",
     "READ_CALENDAR": "ok",
     "READ_CALL_LOG": "streng",
     "READ_CONTACTS": "ok",

@@ -28,7 +28,7 @@ public class ToilettenBridge extends MasterBridge {
         try { return new JSONObject().put("error", m).toString(); } catch (Exception x) { return "{\"error\":\"\"}"; }
     }
 
-    private void plan() { a.h.post(() -> { try { ToilettenJob.schedule(ctx); } catch (Throwable ignored) { } }); }
+    private void plan() { App.plannen(() -> ToilettenJob.schedule(ctx)); }
 
     /** Bron-id -> bron (voor namen, licenties en of het OpenStreetMap is). */
     private static JSONObject perId(JSONArray bronnen) throws Exception {

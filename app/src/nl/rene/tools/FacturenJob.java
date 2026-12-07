@@ -29,13 +29,12 @@ public class FacturenJob extends JobService {
         if (!App.unlocked(ctx)) return false;
         final List<String> beurt = aanDeBeurt(ctx, System.currentTimeMillis());
         // Opnieuw plannen pas ná deze taak (een taak met dezelfde id herplannen terwijl hij loopt, stopt hem)
-        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         if (beurt.isEmpty()) {
             // Niets op te halen: dan aanleveren aan de accountant/boekhouder als dat aan de beurt is
             final List<String> ontv = FacturenAanlever.aanDeBeurt(ctx, System.currentTimeMillis());
             final boolean leveren = !ontv.isEmpty() && !FacturenAanlever.BEZIG.get();
             final boolean indelen = FacturenIndeling.nodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: facturen uit de mail per leverancier
-            if (!leveren && !indelen) { h.post(() -> schedule(ctx)); return false; }
+            if (!leveren && !indelen) { App.plannenNa(() -> schedule(ctx)); return false; }
             gestopt = false;
             new Thread(() -> {
                 try {
@@ -50,7 +49,7 @@ public class FacturenJob extends JobService {
                 } catch (Throwable ignored) {
                 } finally {
                     jobFinished(params, false);
-                    h.post(() -> { try { schedule(ctx); } catch (Throwable ignored) { } });
+                    App.plannen(() -> schedule(ctx));
                 }
             }, "facturen-aanleveren").start();
             return true;
@@ -66,10 +65,10 @@ public class FacturenJob extends JobService {
             } finally {
                 final boolean verder = !gestopt;
                 jobFinished(params, false);
-                h.post(() -> { try { schedule(ctx); if (verder) nog(ctx); } catch (Throwable ignored) { } });
+                App.plannen(() -> { schedule(ctx); if (verder) nog(ctx); });
             }
         });
-        if (!err.isEmpty()) { h.post(() -> schedule(ctx)); return false; } // er loopt al iets (met de hand gestart): later opnieuw
+        if (!err.isEmpty()) { App.plannenNa(() -> schedule(ctx)); return false; } // er loopt al iets (met de hand gestart): later opnieuw
         FacturenRun r = FacturenRun.LOPEND.get();
         if (r != null) r.klaarAuto = true;
         return true;

@@ -58,8 +58,8 @@ public class CastService extends Service {
         @Override public void onPause() { run(() -> Cast.setPlaying(false)); }
         @Override public void onStop() { run(Cast::stop); }
         @Override public void onSeekTo(long p) { run(() -> Cast.seek(p)); }
-        @Override public void onFastForward() { run(() -> Cast.seekBy(30)); }
-        @Override public void onRewind() { run(() -> Cast.seekBy(-15)); }
+        @Override public void onFastForward() { run(() -> Cast.seekBy(PodcastService.spoelV)); }
+        @Override public void onRewind() { run(() -> Cast.seekBy(-PodcastService.spoelT)); }
         @Override public void onSkipToNext() { CastService s = inst; if (s != null) run(() -> Player.step(s, null, 1)); }
         @Override public void onSkipToPrevious() { CastService s = inst; if (s != null) run(() -> Player.step(s, null, -1)); }
         @Override public void onCustomAction(String a, android.os.Bundle x) { if (BACK.equals(a)) onRewind(); else if (FWD.equals(a)) onFastForward(); }
@@ -110,7 +110,7 @@ public class CastService extends Service {
         String a = intent == null ? null : intent.getAction();
         if (a != null) {
             Runnable r = PP.equals(a) ? (Runnable) Cast::playPause : STOP.equals(a) ? (Runnable) Cast::stop
-                    : BACK.equals(a) ? (Runnable) () -> Cast.seekBy(-15) : FWD.equals(a) ? (Runnable) () -> Cast.seekBy(30) : null;
+                    : BACK.equals(a) ? (Runnable) () -> Cast.seekBy(-PodcastService.spoelT) : FWD.equals(a) ? (Runnable) () -> Cast.seekBy(PodcastService.spoelV) : null;
             if (r != null) new Thread(App.veilig(r), "cast-cmd").start();
         }
         if (!Cast.active()) finish(); // geen sessie (meer): geen melding laten staan
@@ -148,9 +148,9 @@ public class CastService extends Service {
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC);
         if (art != null) b.setLargeIcon(art);
         boolean live = n == null || Player.RADIO.equals(n.src);
-        if (!live) b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_back), "15 s terug", action(BACK, 71)).build());
+        if (!live) b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_back), Taal.t(this, "{n} s terug", "n", PodcastService.spoelT), action(BACK, 71)).build());
         b.addAction(new Notification.Action.Builder(icon(playing ? R.drawable.ic_pause : R.drawable.ic_play), playing ? "Pauze" : "Afspelen", action(PP, 72)).build());
-        if (!live) b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_fwd), "30 s vooruit", action(FWD, 73)).build());
+        if (!live) b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_fwd), Taal.t(this, "{n} s vooruit", "n", PodcastService.spoelV), action(FWD, 73)).build());
         b.addAction(new Notification.Action.Builder(icon(R.drawable.ic_stop), "Stoppen", action(STOP, 74)).build());
         b.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(live ? 0 : 1));
         return b.build();
@@ -177,8 +177,8 @@ public class CastService extends Service {
         PlaybackState.Builder pb = new PlaybackState.Builder().setActions(acts)
                 .setState(st, n.pos, n.playing ? (float) Math.max(0.5, n.rate) : 0f, android.os.SystemClock.elapsedRealtime());
         if (pod) {
-            pb.addCustomAction(new PlaybackState.CustomAction.Builder(BACK, "15 s terug", R.drawable.ic_back).build());
-            pb.addCustomAction(new PlaybackState.CustomAction.Builder(FWD, "30 s vooruit", R.drawable.ic_fwd).build());
+            pb.addCustomAction(new PlaybackState.CustomAction.Builder(BACK, Taal.t(this, "{n} s terug", "n", PodcastService.spoelT), R.drawable.ic_back).build());
+            pb.addCustomAction(new PlaybackState.CustomAction.Builder(FWD, Taal.t(this, "{n} s vooruit", "n", PodcastService.spoelV), R.drawable.ic_fwd).build());
         }
         session.setPlaybackState(pb.build());
         if (n.volume >= 0) volume.setCurrentVolume((int) Math.round(n.volume * 20));

@@ -228,7 +228,7 @@ final class Radio {
     /** Haalt ongeveer 'seconds' seconden van de stream op (zonder metadata) om te laten herkennen. */
     static File snippet(Context c, String url, int bitrateKbps, int seconds, int id) throws Exception {
         if (url == null || url.contains(".m3u8")) throw new Exception("Deze zender gebruikt HLS; gebruik herkennen via de microfoon");
-        if (!webUrl(url)) throw new Exception("Geen webadres voor deze zender");
+        if (!webUrl(url)) throw new Exception(Taal.T("Geen webadres voor deze zender"));
         int kbps = bitrateKbps > 0 ? bitrateKbps : 128;
         long want = Math.min(600_000L, (long) kbps * 125 * seconds);
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();

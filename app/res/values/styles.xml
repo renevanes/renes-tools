@@ -5,6 +5,13 @@
         <item name="android:colorPrimary">@color/brand</item>
         <item name="android:colorAccent">@color/brand</item>
     </style>
+    <!-- Hoofdscherm (MainActivity): achtergrond bij het opstarten in start_bg, die de nachtstand van de app volgt
+         (values-night, ThemaNacht); vanaf Android 12 ook het opstartscherm van Android (values-v31) -->
+    <style name="StartTheme" parent="AppTheme">
+        <item name="android:windowBackground">@color/start_bg</item>
+    </style>
+    <!-- Losse app (SoloActivity): vanaf Android 12 zonder het pictogram van Tools in het opstartscherm (values-v31) -->
+    <style name="SoloTheme" parent="StartTheme" />
     <style name="HomeTheme" parent="@android:style/Theme.Material.Wallpaper.NoTitleBar">
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -24,5 +31,6 @@
     <color name="pdf_bg">#3C4043</color>
     <color name="brand">#1E5AA8</color>
     <color name="bg">#F3F5F9</color>
+    <color name="start_bg">#F4F5F6</color>
     <color name="icon_bg">#1E5AA8</color>
 </resources>

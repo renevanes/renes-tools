@@ -95,14 +95,15 @@ if (!window.Android) window.Android = (function(){
         art('nos', 'Waterschappen waarschuwen voor hoog water in de rivieren', 2 * d, ['Door de regen van de afgelopen dagen stijgt het water in de grote rivieren. Uiterwaarden kunnen onderlopen.']),
         art('rijnmond', 'Fietspad langs de Maas wordt breder', 3 * d, ['Het fietspad langs de Maasboulevard wordt volgend jaar een meter breder. Fietsers krijgen zo meer ruimte.'])];
       const stand = {}; bronnen.forEach(b => { if (b.aan) stand[b.id] = { t: nu - 5 * m, poging: nu - 5 * m }; });
-      this._nw = { bronnen, artikelen, stand, gelezen: new Set([artikelen[5].id]), bewaard: [], calls: [], mislukt: {}, erbij: [], wacht: 200 };
+      this._nw = { bronnen, artikelen, stand, gelezen: new Set([artikelen[5].id]), bewaard: [], calls: [], mislukt: {}, erbij: [], wacht: 200,
+        oud: [], sitemap: { aireport: [] } }; // oud = het archief (Nieuws.oudBestand), sitemap = wat Ouder laden daar nog kan halen
       return this._nw;
     },
     /* De instellingen zoals Nieuws.bronnen ze geeft: standaard, en daarna wat de test of nieuwsInstellen erboven zet. */
     _nwStd(b){
       const site = b.id === 'tweakers' ? 'tweakers.net' : b.id === 'aireport' ? 'aireport.nl' : new URL(b.url).hostname.replace(/^www\./, '').replace(/^(feeds?|rss)\.(?=[^.]+\.)/, '');
       const inlog = b.id === 'aireport';
-      return Object.assign(b, { alleen: b.id === 'tweakers' ? 'tweakers.net/nieuws/' : b.id === 'aireport' ? 'aireport.nl/p/' : '', pagina: b.id === 'tweakers', cookiekeuze: b.id === 'tweakers', inlog,
+      return Object.assign(b, { alleen: b.id === 'tweakers' ? 'tweakers.net/nieuws/' : b.id === 'aireport' ? 'aireport.nl/artikel/' : '', pagina: b.id === 'tweakers', cookiekeuze: b.id === 'tweakers', inlog,
         inlogStart: inlog ? 'https://www.aireport.nl/' : 'https://' + site + '/', inlogSites: inlog ? 'aireport.nl *.aireport.nl *.beehiiv.com' : site + ' *.' + site,
         lezen: inlog ? 'app' : 'browser', derden: inlog, aangepast: false });
     },
@@ -116,8 +117,23 @@ if (!window.Android) window.Android = (function(){
       const artikelen = s.artikelen.filter(a => aan.has(a.bron)).sort((x, y) => y.datum - x.datum).map(a => this._nwKort(a));
       return JSON.stringify({ bronnen, artikelen, bewaard: s.bewaard.map(a => this._nwKort(a)), gelezen: [...s.gelezen], bezig: !!s.bezig });
     },
+    nieuwsOuder(bron, al, n){
+      const s = this._nwInit(), aan = new Set(s.bronnen.filter(b => b.aan && (!bron || b.id === bron)).map(b => b.id)), heb = new Set(JSON.parse(al || '[]'));
+      s.calls.push(['ouder', bron, heb.size]);
+      const l = s.oud.filter(a => aan.has(a.bron) && !heb.has(a.id)).sort((x, y) => y.datum - x.datum);
+      const halen = Object.keys(s.sitemap).some(id => aan.has(id) && s.sitemap[id].length);
+      return JSON.stringify({ artikelen: l.slice(0, n).map(a => this._nwKort(a)), meer: l.length > n, halen });
+    },
+    nieuwsOuderHalen(bron){
+      const s = this._nwInit(); s.calls.push(['ouderHalen', bron]);
+      setTimeout(() => {
+        let erbij = 0;
+        Object.keys(s.sitemap).forEach(id => { if (bron && bron !== id) return; const deel = s.sitemap[id].splice(0, 20); erbij += deel.length; s.oud.push(...deel); });
+        onNieuwsOuder({ erbij });
+      }, s.wacht);
+    },
     nieuwsArtikel(id){
-      const s = this._nwInit(), b = s.bewaard.find(a => a.id === id), a = b || s.artikelen.find(x => x.id === id);
+      const s = this._nwInit(), b = s.bewaard.find(a => a.id === id), a = b || s.artikelen.find(x => x.id === id) || s.oud.find(x => x.id === id);
       if (!a) return JSON.stringify({ error: 'Dit artikel is niet meer beschikbaar' });
       return JSON.stringify(Object.assign({ bronnaam: (s.bronnen.find(x => x.id === a.bron) || {}).naam }, a, { isBewaard: !!b, gelezen: s.gelezen.has(id) }));
     },
@@ -189,7 +205,7 @@ if (!window.Android) window.Android = (function(){
       }, 120);
     },
     _nwKoek: {},
-    nieuwsInloggen(id){ const s = this._nwInit(), b = s.bronnen.find(x => x.id === id); s.calls.push(['inloggen', id]); if (!b || !b.inlog) return 'Zet eerst Inloggen bij de website aan'; return ''; },
+    nieuwsInloggen(id){ const s = this._nwInit(), b = s.bronnen.find(x => x.id === id); s.calls.push(['inloggen', id]); if (!b || !b.inlog) return 'Zet eerst Inloggen bij de website aan'; if (s.stand[id]) delete s.stand[id].uitgelogd; return ''; },
     nieuwsLees(id, link){ const s = this._nwInit(), b = s.bronnen.find(x => x.id === id); s.calls.push(['lezen', id, link]);
       return b && b.inlog && b.lezen === 'app' && /^https:\/\/(www\.)?aireport\.nl\//.test(link) ? '' : 'extern'; },
     nieuwsUitloggen(id){ this._nwInit().calls.push(['uitloggen', id]); this._nwKoek[id] = 0; return ''; },
@@ -218,7 +234,7 @@ if (!window.Android) window.Android = (function(){
       steps.forEach((s, i) => setTimeout(() => { if (s) { this._updLog.push(s); onUpdateStatus(s); } if (i === steps.length - 1) this._upd = false; }, (this._updMs || 60) * (i + 1)));
     }, permissions:()=>JSON.stringify({call:true,phoneState:true,callLog:true,notifications:true}),
     requestPermissions(){}, openAppSettings(){}, pickContact(){ onContactPicked({number:'010 123 4567', name:'Huisarts'}); },
-    setBars(t, b, l){ this._bars = [t, b, l]; }, themeColors(){ return this._theme ? JSON.stringify(this._theme) : ''; }, themeSet(j){ this._themeCfg = j; }, regioSet(j){ this._regioCfg = j; }, regioTzOk(id){ if (this._tzNo && this._tzNo.includes(id)) return false; if (this._tzYes && this._tzYes.includes(id)) return true; try { const r = new Intl.DateTimeFormat('en-US', { timeZone: id }).resolvedOptions().timeZone; return r === id || (r.toLowerCase() !== id.toLowerCase() && /^[A-Z][A-Za-z_-]*(\/[A-Z][A-Za-z_-]*)*$/.test(id)); } catch (e) { return !!(this._tzYes && this._tzYes.includes(id)); } }, /* zoals Regio.tzOk: hoofdletters tellen */ regioSpots(){ return this._regioSpots || '{}'; }, regioSpotsSet(j){ this._regioSpots = j; return true; }, themeLocation(){ return this._themeLoc || ''; }, themeDark(){ return !!this._themeDark; }, vibrate(){}, toast(m){ toast(m); }, pendingOpen:()=>window.__testOpen||'',
+    setBars(t, b, l){ this._bars = [t, b, l]; }, themeColors(){ return this._theme ? JSON.stringify(this._theme) : ''; }, themeSet(j){ this._themeCfg = j; }, _hh: { aan: false, wanneer: 'thema', van: '20:00', tot: '07:00', pct: 5, terug: true, kan: true, mag: false, toegepast: false, gezet: false, avond: false, nooit: false, volgende: 0 }, helderheid(){ return JSON.stringify(this._hh); }, helderheidZet(j){ const o = JSON.parse(j); ['aan', 'wanneer', 'van', 'tot', 'pct', 'terug'].forEach(k => { if (k in o) this._hh[k] = o[k]; }); this._hhZet = (this._hhZet || 0) + 1; }, helderheidToestemming(){ this._hhVraag = (this._hhVraag || 0) + 1; }, helderheidProef(){ if (!this._hh.mag) return false; this._hhProef = (this._hhProef || 0) + 1; return true; }, regioSet(j){ this._regioCfg = j; }, regioTzOk(id){ if (this._tzNo && this._tzNo.includes(id)) return false; if (this._tzYes && this._tzYes.includes(id)) return true; try { const r = new Intl.DateTimeFormat('en-US', { timeZone: id }).resolvedOptions().timeZone; return r === id || (r.toLowerCase() !== id.toLowerCase() && /^[A-Z][A-Za-z_-]*(\/[A-Z][A-Za-z_-]*)*$/.test(id)); } catch (e) { return !!(this._tzYes && this._tzYes.includes(id)); } }, /* zoals Regio.tzOk: hoofdletters tellen */ regioSpots(){ return this._regioSpots || '{}'; }, regioSpotsSet(j){ this._regioSpots = j; return true; }, themeLocation(){ return this._themeLoc || ''; }, themeDark(){ return !!this._themeDark; }, vibrate(){}, toast(m){ toast(m); }, pendingOpen:()=>window.__testOpen||'',
     redialStart(n,name,a,i){ st={running:true,number:n,name,attempt:1,maxAttempts:a,interval:i,phase:'dialing',message:'Bellen…'}; t0=Date.now(); timer=setInterval(tick,300); return ''; },
     redialStart2(n,name,a,i,rmin,rmax){ const r=this.redialStart(n,name,a,rmin?rmin:i); st.randomMin=rmin; st.randomMax=rmax; return r; },
     redialStop(){ clearInterval(timer); st={...st,running:false,phase:'done',result:'stopped',message:'Gestopt'}; },
@@ -290,7 +306,7 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({running:t.running,paused:t.paused,startT:t.start,distance:t.dist,maxSpeed:7.2,movingMs:t.pts*2000,points:t.pts,now:Date.now(),lat:t.lat,lon:t.lon,acc:t.acc,ele:t.ele,error:'',path}); },
     trackJustStopped(){ return this._tr.just?JSON.stringify(this._tr.just):''; },
     trackLivePoints(){ const t=this._tr; return JSON.stringify((t.pathpts||[]).map(p=>[Math.round(p[1]*1e6)/1e6, Math.round(p[0]*1e6)/1e6])); },
-    openUrl(u){ toast('Zou openen: '+u.slice(0,40)); },
+    openUrl(u){ this._lastUrl = u; toast('Zou openen: '+u.slice(0,40)); },
     _sms:{perm:false,contacts:false,convs:null,st:{running:false},done:false},
     _smsDemo(){ const names=['Bank','Moeder','Pakketdienst','+31 6 12345678','Tandarts']; const convs=[]; const msgs={};
       for(let i=0;i<5;i++){ const th=i+1,n=8+i*5; const l=[]; let t=Date.now()-n*36e5;
@@ -478,8 +494,9 @@ if (!window.Android) window.Android = (function(){
     musicSaveFromRadio(a, t, s){ this._saved = [a, t, s]; return ''; },
     radioMoveFav(){}, radioMoveFavTo(a, b){ const f = this._rd.favs || []; if (a >= 0 && a < f.length && b >= 0 && b < f.length) f.splice(b, 0, f.splice(a, 1)[0]); },
     radioPlay(j){ if (this._cast && this._cast.active) { const st = JSON.parse(j); Object.assign(this._cast, { src: 'radio', title: st.name, key: st.url, station: st, ep: undefined, pos: 0, dur: 0, playing: true, status: 'playing' }); return; } this._take('radio'); const r=this._rd; r.st={status:'connecting',station:JSON.parse(j),title:'',info:{},recent:[]}; const playing=r.st; setTimeout(()=>{ if(r.st!==playing)return; r.st.status='playing'; if(this._ts) r.st.shift={behind:6,back:600,clip:1500}; r.st.title='Doe Maar - De Bom'; r.st.info={name:'NPO Radio 2',desc:'Gouden Uur met Gijs Staverman',genre:'Pop',site:'https://www.nporadio2.nl',br:'192',title:'Doe Maar - De Bom',artist:'Doe Maar',song:'De Bom'}; r.st.recent=[{t:Date.now(),title:'Doe Maar - De Bom'},{t:Date.now()-24e4,title:'Golden Earring - Radar Love'}]; },600); },
-    radioPause(){ this._rd.st.status='paused'; }, radioResume(){ if(this._rd.st.station) { this._take('radio'); this._rd.st.status='playing'; } },
-    radioStop(){ this._rd.st={status:'stopped',title:'',last:this._rd.st.station}; }, radioSleep(m){ this._rd.st.sleepAt=m?Date.now()+m*6e4:0; },
+    radioPause(){ this._rd.st.status='paused'; this._rd.st.bellen=false; }, radioResume(){ if(this._rd.st.station) { this._take('radio'); this._rd.st.status='playing'; } },
+    radioStop(){ this._rd.st={status:'stopped',title:'',last:this._rd.st.station}; },
+    radioBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st=this._rd.st; if (aan && !/playing|connecting/.test(st.status||'')) return 'Start eerst een zender'; st.bellen=!!aan; return ''; }, radioSleep(m){ this._rd.st.sleepAt=m?Date.now()+m*6e4:0; },
     radioState(){ return JSON.stringify(this._rd.st); },
     // ----- podcasts (test) -----
     _pc: { subs: [], prog: {}, recent: [], st: { status: 'stopped' }, speed: 1, refreshed: 0, calls: [],
@@ -506,7 +523,14 @@ if (!window.Android) window.Android = (function(){
       setTimeout(() => onOpml(JSON.stringify(n ? { soort, actie: 'export', nieuw: n, al: 0, mislukt: 0 } : { soort, actie: 'export', nieuw: 0, al: 0, mislukt: 0, error: 'Er is nog niets om te exporteren' })), 30); },
     opmlImport(soort){ if (!['podcasts','nieuws'].includes(soort)) return; this._opml.push('import:' + soort); const u = window.__testOpml || { nieuw: 2, al: 1, mislukt: 0 };
       if (u !== 'weg') setTimeout(() => onOpmlBezig(soort), 5);
-      setTimeout(() => onOpml(JSON.stringify(u === 'weg' ? { soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, geannuleerd: true } : Object.assign({ soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, over: 0 }, u))), window.__testOpmlWacht || 30); },
+      const uit = u === 'weg' ? { soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, geannuleerd: true } : Object.assign({ soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, over: 0 }, u);
+      // Podcasts: eerst het aantal (onOpmlVoorbeeld), toevoegen pas na opmlToevoegen(…, true)
+      if (soort === 'podcasts' && u !== 'weg' && !u.error && u.nieuw > 0) { this._opmlWacht = uit; setTimeout(() => onOpmlVoorbeeld(JSON.stringify({ soort, actie: 'voorbeeld', nieuw: u.nieuw + (u.mislukt || 0) + (u.over || 0), al: u.al || 0 })), 20); return; }
+      setTimeout(() => onOpml(JSON.stringify(uit)), window.__testOpmlWacht || 30); },
+    _opmlWacht: null,
+    opmlToevoegen(soort, ja){ if (soort !== 'podcasts') return; const uit = this._opmlWacht; this._opmlWacht = null; this._opml.push((ja ? 'ja:' : 'nee:') + soort); if (!ja) return;
+      if (!uit) { setTimeout(() => onOpml(JSON.stringify({ soort, actie: 'import', nieuw: 0, al: 0, mislukt: 0, error: 'Dat lukte niet. Probeer het nog een keer.' })), 10); return; }
+      setTimeout(() => onOpmlBezig(soort), 5); setTimeout(() => onOpml(JSON.stringify(uit)), window.__testOpmlWacht || 30); },
     // Zoals Podcasts.latest: nog niet beluisterd, uit alles wat je volgt, nieuwste eerst; isNew = de eerste "fresh" van een podcast
     // (zonder beschrijving: die haalt podEpDesc; niets ouder dan 60 dagen; weggehaald of uit Verder luisteren gehaald blijft weg)
     podLatest(n){ this._pc.calls.push(['latest', n]); const out = [], hid = this._pc.hidden || [], old = Date.now() - 60 * 864e5;
@@ -918,12 +942,12 @@ if (!window.Android) window.Android = (function(){
     signalenStaat(){ const st = this._snInit(), nu = Date.now();
       return JSON.stringify({ bronnen: st.bronnen.map(b => Object.assign({}, b, b.aan !== false ? { volgende: Math.max(nu, (b.lastOk || 0) + b.elke * 3600000) } : {})), inst: st.inst, items: st.items, onleesbaar: false, bezig: st.bezig, perm: st.perm, gedempt: st.gedempt,
         sjablonen: [{ sjabloon: 'aseal', naam: 'A Seal: vrijlatingen', url: 'https://www.aseal.nl/nieuws', woorden: ['vrijlating', 'vrijgelaten'], alleen: 'https://www.aseal.nl/nieuws/' }], elke: [1, 3, 6, 12, 24, 168] }); },
-    signalenBron(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), soort = ['agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github'].includes(b.soort) ? b.soort : 'web', web = soort === 'web';
+    signalenBron(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), soort = ['agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging'].includes(b.soort) ? b.soort : 'web', web = soort === 'web';
       let url = web ? String(b.url || '').trim() : ''; if (url && !url.includes('://')) url = 'https://' + url;
       if (web && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(url)) return JSON.stringify({ ok: false, fout: t('Vul een https-adres van een website in.') });
       const woorden = web || soort === 'nieuws' ? (b.woorden || []).slice(0, 20) : [];
       if (soort === 'nieuws' && !woorden.length) return JSON.stringify({ ok: false, fout: t('Vul minstens één trefwoord in: anders komt al het nieuws in Signalen.') });
-      const std = { agenda: 1, nieuws: 3, notities: 24 }[soort] || 6, namen = { agenda: 'Agenda', nieuws: 'Nieuws', facturen: 'Facturen', notities: 'Notities', taken: 'Taken van Tools' };
+      const std = { agenda: 1, nieuws: 3, notities: 24 }[soort] || 6, namen = { agenda: 'Agenda', nieuws: 'Nieuws', facturen: 'Facturen', notities: 'Notities', taken: 'Taken van Tools', beveiliging: 'Beveiligingscheck' };
       const net = { id: b.id || '', soort, naam: String(b.naam || '').trim() || (web ? url.replace(/^https:\/\/(www\.)?/, '').split('/')[0] : namen[soort]), url, woorden, alleen: web ? b.alleen || '' : '',
         elke: [1, 3, 6, 12, 24, 168].includes(b.elke) ? b.elke : std, wifi: (web || soort === 'nieuws') && b.wifi !== false, melden: ['overzicht', 'inbox'].includes(b.melden) ? b.melden : 'direct', belangrijk: !!b.belangrijk, aan: b.aan !== false };
       if (soort === 'agenda') net.vooraf = [1, 3, 12, 24, 48].includes(b.vooraf) ? b.vooraf : 24;
@@ -1069,12 +1093,258 @@ if (!window.Android) window.Android = (function(){
     fotoKies(){this._fo.calls.push(['kies']);setTimeout(()=>{if(this._fo.antwoord){onFotoGekozen(this._fo.antwoord);return;}const c=this._foBeeld();onFotoGekozen({sessie:'fs-'+(this._fo.calls.length),w:c.width,h:c.height,naam:'Testfoto',image:c.toDataURL('image/jpeg',0.9)});},this._fo.traag);},
     fotoBewaar(sessie,ops,naam){this._fo.calls.push(['bewaar',sessie,JSON.parse(ops),naam]);setTimeout(()=>onFotoBewaard(this._fo.bewaarFout?{error:this._fo.bewaarFout}:{name:naam+'.jpg',w:1000,h:630}),this._fo.traag);},
     fotoWis(){this._fo.calls.push(['wis']);},
+    // ----- Documentlezer -----
+    _dlz:{calls:[],traag:30,stapel:[],wacht:''},
+    _dlDocs(){ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      return {
+        'Verslag.docx':{soort:'docx',grootte:23456,model:{titel:'Jaarverslag',soort:'docx',afgekapt:false,blokken:[
+          {s:'kop',n:1,t:['Jaarverslag']},{s:'p',t:['Dit is het ',{x:'jaarverslag',b:1},' van de ',{x:'vereniging',i:1},'. Kijk ook op ',{x:'de website',a:'https://example.org/'},'.']},
+          {s:'kop',n:2,t:['Leden']},{s:'li',n:0,o:true,t:['Eerste punt']},{s:'li',n:0,o:true,t:['Tweede punt']},{s:'li',n:1,o:false,t:['Onderpunt']},
+          {s:'tabel',kop:true,rijen:[[['Naam'],['Aantal']],[['Leden'],['42']],[['Vrijwilligers'],['7']]]},
+          {s:'beeld',src:png,alt:'Logo'},{s:'beeld',src:'https://example.org/spoor.png',alt:'Van internet'},
+          {s:'p',t:[{x:'gevaarlijk',a:'javascript:alert(1)'},' <img src=x onerror=alert(1)> ']},{s:'pre',x:'regel 1\nregel 2'},{s:'hr'},{s:'p',t:['Het jaarverslag eindigt hier.']}]}},
+        'Map.zip':{soort:'zip',grootte:5000,items:['Verslag.docx','Boek.epub','Film.mp4'],model:{titel:'',soort:'zip',afgekapt:false,blokken:[
+          {s:'bestand',naam:'Verslag.docx',grootte:23456,i:0},{s:'bestand',naam:'Boek.epub',grootte:9000,i:1},{s:'bestand',naam:'Film.mp4',grootte:900000,i:2}]}},
+        'Boek.epub':{soort:'epub',grootte:9000,model:{titel:'',soort:'epub',afgekapt:false,blokken:[]}},
+        'Film.mp4':{soort:'media',grootte:900000,model:{titel:'',soort:'media',afgekapt:false,blokken:[{s:'media',mime:'video/mp4'}]}},
+        'Brief.eml':{soort:'eml',grootte:3000,items:['Verslag.docx'],model:{titel:'Uitnodiging',soort:'eml',afgekapt:false,blokken:[
+          {s:'meta',k:'Van',v:'Secretaris <secr@example.org>'},{s:'meta',k:'Onderwerp',v:'Uitnodiging'},{s:'p',t:['Beste leden, bijgaand het verslag.']},{s:'bestand',naam:'Verslag.docx',grootte:23456,i:0}]}}
+      }; },
+    _dlOpen(naam, erbij){ const d=this._dlDocs()[naam]; if(!d) return {error:'Dit soort bestand kan de Documentlezer niet openen'}; if(!erbij) this._dlz.stapel=[]; this._dlz.stapel.push(Object.assign({naam},d)); return {ok:true}; },
+    docLezerKies(){ this._dlz.calls.push(['kies']); setTimeout(()=>onDocLezer(this._dlz.antwoord||this._dlOpen(this._dlz.kies||'Verslag.docx',false)),this._dlz.traag); },
+    docLezerWacht(){ const w=this._dlz.wacht; this._dlz.wacht=''; return w||''; },
+    docLezer(){ const st=this._dlz.stapel, n=st[st.length-1]; if(!n) return ''; return JSON.stringify({naam:n.naam,diepte:st.length,grootte:n.grootte,model:n.model}); },
+    docLezerItem(i){ this._dlz.calls.push(['item',i]); const st=this._dlz.stapel, n=st[st.length-1]; setTimeout(()=>onDocLezer(n&&n.items&&n.items[i]?this._dlOpen(n.items[i],true):{error:'Dit bestand staat niet in het archief'}),this._dlz.traag); },
+    docLezerTerug(){ if(this._dlz.stapel.length<=1) return false; this._dlz.stapel.pop(); return true; },
+    docLezerSluit(){ this._dlz.calls.push(['sluit']); this._dlz.stapel=[]; },
+    docLezerElders(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['elders',n&&n.soort]); setTimeout(()=>onDocLezerElders(n&&n.soort==='epub'?{ereader:'b1'}:{ok:true}),this._dlz.traag); },
+    docLezerNaarKluis(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['kluis',n&&n.naam]); setTimeout(()=>onDocLezerKluis(this._dlz.kluisFout?{error:this._dlz.kluisFout}:{id:'kdl0000001'}),this._dlz.traag); },
+    docLezerPdf(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['pdf',n&&n.naam]); setTimeout(()=>onDocLezerPdf({name:'Jaarverslag.pdf'}),this._dlz.traag); },
+    // ----- Pakketten -----
+    _pa:{calls:[],traag:30,deel:'',gmail:true,fout:''},
+    _paInit(){
+      if (this._pa.d) return this._pa.d;
+      const nu = Date.now(), uur = 3600000, dag = 86400000;
+      const z = (id, v, code, naam, stand, x) => Object.assign({ id, vervoerder: v, code, postcode: '', land: 'NL', naam, bron: 'hand', toegevoegd: nu - 2 * dag, gecontroleerd: nu - uur / 2, fout: '', fouten: 0, archief: false, stand }, x || {});
+      this._pa.d = { versie: 1, instellingen: { postcode: '', stamgegevens: true, stamPostcode: '', meldingen: true, mail: false, bewaarDagen: 14 }, mail: { laatst: 0, fout: '', fouten: 0 }, zendingen: [
+        z('p1', 'dhl', 'JVGL09999999990000000001', 'Schoenen', { fase: 'bezorger', tekst: 'De bezorger is onderweg', vast: false, bezorgd: 0, eta: { van: nu + uur, tot: nu + 3 * uur },
+          gebeurtenissen: [{ t: nu - uur, tekst: 'De bezorger is onderweg', plek: 'Rotterdam', vast: false }, { t: nu - dag, tekst: 'Wordt gesorteerd', plek: 'Waalwijk', vast: true }, { t: nu - 2 * dag, tekst: '<img src=x onerror=alert(1)>', plek: '', vast: false }] }),
+        z('p2', 'postnl', '3SABCD0000000001', '', null, { postcode: '' }),
+        z('p3', 'dpd', '09999999999999', '<b>Boek</b>', { fase: 'bezorgd', tekst: 'Bezorgd', vast: true, bezorgd: nu - dag, gebeurtenissen: [{ t: nu - dag, tekst: 'Bezorgd', plek: '', vast: true }] })
+      ] };
+      return this._pa.d;
+    },
+    _paUit(){ const d = JSON.parse(JSON.stringify(this._paInit())), pcNodig = v => v === 'postnl' || v === 'gls';
+      d.zendingen.forEach(o => { o.web = 'https://www.example.org/volg/' + o.code; o.postcodeNodig = pcNodig(o.vervoerder) && !o.postcode && !d.instellingen.postcode && !(d.instellingen.stamgegevens && d.instellingen.stamPostcode); o.volgt = !o.archief && !(o.stand && o.stand.fase === 'bezorgd') && !o.postcodeNodig; });
+      d.signalen = d.instellingen.meldingen; d.signalenBron = this._pa.bron !== false; d.gmail = this._pa.gmail; return d; },
+    pakketten(){ this._pa.calls.push(['lees']); return JSON.stringify(this._paUit()); },
+    pakketHerken(tekst){ const s = String(tekst || ''), uit = [], pc = (/\b([1-9]\d{3}) ?([A-Z]{2})\b/.exec(s) || []).slice(1).join('');
+      const zet = (v, c) => { if (!uit.some(x => x.code === c)) uit.push({ vervoerder: v, code: c, postcode: pc, land: 'NL' }); };
+      (s.toUpperCase().match(/\bJVGL\d{6,}\b/g) || []).forEach(c => zet('dhl', c));
+      (s.toUpperCase().match(/\b3S[A-Z]{4}\d{6,11}\b/g) || []).forEach(c => zet('postnl', c));
+      if (/dpd/i.test(s)) (s.match(/\b0\d{13}\b/g) || []).forEach(c => zet('dpd', c));
+      if (!uit.length && s.trim().length <= 60 && /^[A-Za-z0-9]{6,40}$/.test(s.trim())) zet('', s.trim().toUpperCase());
+      return JSON.stringify(uit); },
+    pakketDeelWacht(){ const t = this._pa.deel; this._pa.deel = ''; return t ? JSON.stringify({ tekst: t.slice(0, 20000), gevonden: JSON.parse(this.pakketHerken(t)) }) : ''; },
+    pakketToevoegen(json){ const d = this._paInit(), o = JSON.parse(json); this._pa.calls.push(['toevoegen', o]);
+      if (this._pa.fout) return JSON.stringify({ ok: false, fout: this._pa.fout });
+      const al = d.zendingen.find(z => z.vervoerder === o.vervoerder && z.code === o.code); if (al) return JSON.stringify({ ok: true, id: al.id, al: true });
+      const id = 'n' + d.zendingen.length; d.zendingen.push({ id, vervoerder: o.vervoerder, code: o.code, postcode: o.postcode || '', land: 'NL', naam: o.naam || '', bron: o.bron, toegevoegd: Date.now(), gecontroleerd: 0, fout: '', fouten: 0, archief: false, stand: null });
+      setTimeout(() => { const z = d.zendingen.find(x => x.id === id); if (z) { z.gecontroleerd = Date.now(); z.stand = { fase: 'voorgemeld', tekst: 'Aangemeld', vast: true, bezorgd: 0, gebeurtenissen: [] }; } onPakketten({ ok: true, bekeken: 1, fouten: 0, momenten: 0 }); }, this._pa.traag);
+      return JSON.stringify({ ok: true, id, al: false }); },
+    pakketBijwerken(id){ this._pa.calls.push(['bijwerken', id]); setTimeout(() => onPakketten({ ok: true, bekeken: 1, fouten: 0, momenten: 0 }), this._pa.traag); },
+    pakketWijzig(json){ const d = this._paInit(), o = JSON.parse(json), z = d.zendingen.find(x => x.id === o.id); this._pa.calls.push(['wijzig', o]);
+      if (!z) return JSON.stringify({ ok: false, fout: 'Dit pakket staat er niet meer.' });
+      if ('postcode' in o && o.postcode && !/^[1-9]\d{3} ?[A-Za-z]{2}$/.test(o.postcode.trim())) return JSON.stringify({ ok: false, fout: 'Dit is geen postcode.' });
+      const was = z.postcode + '|' + z.vervoerder;
+      ['naam', 'vervoerder', 'archief'].forEach(k => { if (k in o) z[k] = o[k]; }); if ('postcode' in o) z.postcode = o.postcode.replace(/\s/g, '').toUpperCase();
+      const kijk = was !== z.postcode + '|' + z.vervoerder && !z.archief;
+      if (kijk) setTimeout(() => onPakketten({ ok: true, bekeken: 1, fouten: 0, momenten: 0 }), this._pa.traag);
+      return JSON.stringify({ ok: true, nakijken: kijk }); },
+    pakketWeg(id){ const d = this._paInit(); this._pa.calls.push(['weg', id]); d.zendingen = d.zendingen.filter(z => z.id !== id); return '{"ok":true}'; },
+    pakketInstellen(json){ const d = this._paInit(), o = JSON.parse(json); this._pa.calls.push(['instellen', o]);
+      if ('postcode' in o && o.postcode && !/^[1-9]\d{3} ?[A-Za-z]{2}$/.test(o.postcode.trim())) return JSON.stringify({ ok: false, fout: 'Dit is geen postcode.' });
+      Object.keys(o).forEach(k => { if (k !== 'stamPostcode') d.instellingen[k] = k === 'postcode' ? o.postcode.replace(/\s/g, '').toUpperCase() : o[k]; });
+      if (d.instellingen.stamgegevens === false) d.instellingen.stamPostcode = '';
+      return JSON.stringify({ ok: true, instellingen: d.instellingen }); },
+    pakketMail(){ this._pa.calls.push(['mail']); setTimeout(() => { this._paInit().mail.laatst = Date.now(); onPakketMail({ ok: true, nieuw: 1, bekeken: 3 }); }, this._pa.traag); },
+    pakketKopieer(id){ const z = this._paInit().zendingen.find(x => x.id === id); if (!z) return false; this._copied = z.code; return true; },
+    // MCP-koppelingen: AI Report vraagt om inloggen (de browser komt meteen terug), een eigen koppeling niet
+    _mcp: null,
+    _mcInit(){
+      if (!this._mcp) this._mcp = { servers: [{ id: 'aireport', naam: 'AI Report', url: 'https://mcp.aireport.nl/mcp', site: 'aireport.nl', nieuws: 'aireport', uitleg: 'Zoek in alle artikelen van AI Report. Daarvoor heb je een Premium-lidmaatschap nodig.', eigen: false }],
+        soort: {}, cache: {}, uit: {}, zoek: {}, calls: [], traag: 60, browser: true, fout: '', items: null, tekst: '', gestopt: false };
+      return this._mcp;
+    },
+    _mcTools(){ return [
+      { naam: 'search_articles', titel: 'Artikelen zoeken', uitleg: 'Zoekt in alle artikelen van AI Report.', lezen: true, velden: [{ naam: 'query', soort: 'string', verplicht: true, titel: 'query', uitleg: 'Zoekterm' }, { naam: 'limit', soort: 'integer', verplicht: false, titel: 'limit', uitleg: '' }] },
+      { naam: 'get_article', titel: 'Artikel lezen', uitleg: 'Geeft de hele tekst van een artikel.', lezen: true, velden: [{ naam: 'slug', soort: 'string', verplicht: true, titel: 'slug', uitleg: '' }] },
+      { naam: 'bewaar_artikel', titel: 'Artikel bewaren', uitleg: 'Zet een artikel bij je bewaarde artikelen.', lezen: false, velden: [{ naam: 'slug', soort: 'string', verplicht: true, titel: 'slug', uitleg: '' }, { naam: 'map', soort: 'string', verplicht: false, titel: 'map', uitleg: '', keuzes: ['Later', 'Werk'] }] }]; },
+    _mcStand(s){
+      const st = this._mcInit(), k = st.cache[s.id] || {};
+      return Object.assign({}, s, { host: s.url.replace(/^https:\/\//, '').replace(/[/:].*$/, ''), soort: st.soort[s.id] || '', verbonden: !!k.t, tools: k.t ? this._mcTools().length : 0, t: k.t || 0, fout: k.fout || '', ft: 0, serverNaam: k.t ? s.naam + ' MCP' : '' });
+    },
+    mcpLijst(){ const st = this._mcInit(); return JSON.stringify({ ok: true, servers: st.servers.map(s => this._mcStand(s)), max: 10 }); },
+    mcpServer(id){
+      const st = this._mcInit(), s = st.servers.find(x => x.id === id);
+      if (!s) return JSON.stringify({ ok: false, fout: 'Deze koppeling bestaat niet meer' });
+      const o = this._mcStand(s), uit = st.uit[id] || [];
+      if (o.verbonden) o.tools = this._mcTools().map(x => Object.assign({}, x, { aan: !uit.includes(x.naam) }));
+      else o.tools = [];
+      const kan = o.verbonden ? ['search_articles'] : [];
+      return JSON.stringify(Object.assign(o, { ok: true, zoek: st.zoek[id] || '', zoekAuto: kan.length && !uit.includes('search_articles') ? 'search_articles' : '', zoekKan: kan, serverUitleg: o.verbonden ? 'Artikelen van AI Report' : '' }));
+    },
+    mcpToevoegen(url, naam){
+      const st = this._mcInit(); st.calls.push(['toevoegen', url, naam]);
+      if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/|$)/i.test(url || '')) return JSON.stringify({ ok: false, fout: 'Alleen een https-adres kan' });
+      if (st.servers.some(s => s.url === url)) return JSON.stringify({ ok: false, fout: 'Deze koppeling staat er al' });
+      const id = 'e' + (st.servers.length + 1000).toString(16) + '0000000';
+      st.servers.push({ id: id.slice(0, 11), naam: naam || url.replace(/^https:\/\//, '').replace(/[/:].*$/, ''), url, site: '', nieuws: '', uitleg: '', eigen: true });
+      return JSON.stringify({ ok: true, id: id.slice(0, 11) });
+    },
+    mcpWeg(id){ const st = this._mcInit(), s = st.servers.find(x => x.id === id); st.calls.push(['weg', id]); if (!s || !s.eigen) return JSON.stringify({ ok: false, fout: 'Deze koppeling kan niet weg' }); st.servers = st.servers.filter(x => x !== s); delete st.soort[id]; delete st.cache[id]; return '{"ok":true}'; },
+    mcpVerbind(id){
+      const st = this._mcInit(), s = st.servers.find(x => x.id === id); st.calls.push(['verbind', id]); st.gestopt = false;
+      if (!s) return;
+      const klaar = ingelogd => setTimeout(() => {
+        if (st.gestopt) return;
+        if (st.fout) { (st.cache[id] = st.cache[id] || {}).fout = st.fout; window.onMcp && window.onMcp({ id, ok: false, fout: st.fout }); return; }
+        if (ingelogd) st.soort[id] = 'oauth';
+        st.cache[id] = { t: Date.now() };
+        window.onMcp && window.onMcp(Object.assign({ id, ok: true, tools: this._mcTools().length }, ingelogd ? { ingelogd: true } : {}));
+      }, st.traag);
+      if (!s.eigen && !st.soort[id]) {
+        setTimeout(() => { if (st.gestopt) return; window.onMcp && window.onMcp({ id, stap: 'browser' }); if (st.browser) klaar(true); }, st.traag);
+        return;
+      }
+      klaar(false);
+    },
+    mcpInlogStop(){ const st = this._mcInit(); st.calls.push(['stop']); st.gestopt = true; },
+    mcpSleutel(id, sleutel){ const st = this._mcInit(); st.calls.push(['sleutel', id]); if (!String(sleutel || '').trim()) return 'Vul eerst een sleutel in.'; st.soort[id] = 'sleutel'; this.mcpVerbind(id); return ''; },
+    mcpUitloggen(id){ const st = this._mcInit(); st.calls.push(['uitloggen', id]); delete st.soort[id]; delete st.cache[id]; },
+    mcpToolZet(id, tool, aan){ const st = this._mcInit(), u = st.uit[id] = (st.uit[id] || []).filter(x => x !== tool); if (!aan) u.push(tool); st.calls.push(['toolzet', id, tool, !!aan]); return '{"ok":true}'; },
+    mcpZoekZet(id, tool){ const st = this._mcInit(); if (tool) st.zoek[id] = tool; else delete st.zoek[id]; st.calls.push(['zoekzet', id, tool]); return '{"ok":true}'; },
+    _mcItems(){ return this._mcInit().items || [
+      { titel: 'AI-agents in de praktijk', url: 'https://www.aireport.nl/artikel/ai-agents-in-de-praktijk', datum: '2026-11-20', tekst: 'Steeds meer bedrijven zetten AI-agents in voor klantenservice en planning.', soort: 'article' },
+      { titel: 'Zo kies je een taalmodel', url: 'https://www.aireport.nl/artikel/taalmodel-kiezen', datum: '2026-10-02', tekst: 'Een vergelijking van open en gesloten modellen.', soort: 'article' }]; },
+    mcpZoek(id, vraag, nr){
+      const st = this._mcInit(); st.calls.push(['zoek', id, vraag]);
+      setTimeout(() => {
+        const k = st.cache[id];
+        const r = !k || !k.t ? { ok: false, fout: 'Log eerst in bij deze koppeling', inloggen: true } : { ok: true, tool: st.zoek[id] || 'search_articles', items: this._mcItems(), tekst: st.tekst };
+        window.onMcpZoek && window.onMcpZoek(Object.assign(r, { vraag: nr, id }));
+      }, st.traag);
+    },
+    mcpRoep(id, tool, args, nr, bevestigd){
+      const st = this._mcInit(), x = this._mcTools().find(t => t.naam === tool); st.calls.push(['roep', id, tool, JSON.parse(args || '{}'), !!bevestigd]);
+      setTimeout(() => {
+        let r;
+        if (!x) r = { ok: false, fout: 'Deze tool is er niet meer' };
+        else if (!x.lezen && !bevestigd) r = { ok: false, fout: 'Deze tool kan iets veranderen: bevestig hem eerst' };
+        else r = x.lezen ? { ok: true, items: this._mcItems(), tekst: '' } : { ok: true, items: [], tekst: 'Bewaard in ' + (JSON.parse(args || '{}').map || 'Later') + '.' };
+        window.onMcpRoep && window.onMcpRoep(Object.assign(r, { vraag: nr, id, tool }));
+      }, st.traag);
+    },
     betalenKies(){ const st = this._btInit(); st.calls.push(['kies']); setTimeout(() => onBetalenHerkend(st.fout !== undefined ? { error: st.fout } : this._btHerkend('bestand')), st.traag); },
     betalenKopieer(t){ this._copied = t; },
     betalenKlaarzetten(id){ const st = this._btInit(); st.calls.push(['klaarzetten', id]); if (st.weiger) return st.weiger; st.uitkomst = JSON.stringify({ id, stand: 'ingevuld', bank: 'Rabobank' }); return ''; },
     betalenUitkomst(){ const st = this._btInit(), u = st.uitkomst; st.uitkomst = ''; return u; },
+    // Veilig openen: een eenvoudige nabootsing van LinkControle en LinkVolgen (de echte controles staan in LinkControleTest)
+    _vo:{calls:[],traag:30,deel:'',venster:true,volg:null},
+    _voLink(s){
+      const m = /^([a-z][a-z0-9+.-]*):/i.exec(s), schema = m ? m[1].toLowerCase() : '';
+      if (schema && schema !== 'http' && schema !== 'https') return { ok: false, invoer: s, reden: 'geen-web', schema };
+      const url = schema ? s : 'https://' + s, host = (/^[a-z]+:\/\/([^/?#:]+)/i.exec(url) || [])[1] || '';
+      if (!host) return { ok: false, invoer: s, reden: 'ongeldig' };
+      const h = host.toLowerCase(), domein = h.split('.').slice(-2).join('.'), b = [];
+      let officieel = '';
+      if (domein === 'rabobank.nl') officieel = 'Rabobank';
+      else if (h.includes('rabobank')) b.push({ soort: 'merknaam', ernst: 'hoog', merk: 'Rabobank', echt: 'rabobank.nl', domein });
+      if (h === 'bit.ly') b.push({ soort: 'verkorter', ernst: 'midden', dienst: 'bit.ly' });
+      if (/^http:/i.test(url)) b.push({ soort: 'http', ernst: 'midden' });
+      if (/\.apk$/i.test(url)) b.push({ soort: 'app', ernst: 'hoog', ext: 'apk' });
+      const ernst = ['laag', 'midden', 'hoog'], max = Math.max(-1, ...b.map(x => ernst.indexOf(x.ernst)));
+      const r = { ok: true, invoer: s, url, schema: schema || 'https', host: h, weergave: h, domein, pad: '', zonderSchema: !schema, oordeel: max < 0 ? 'geen' : ernst[max], bevindingen: b };
+      if (officieel) r.officieel = officieel;
+      return r;
+    },
+    veiligKan(){ return JSON.stringify({ ok: true, venster: this._vo.venster }); },
+    veiligControleer(tekst){ this._vo.calls.push(['controleer', tekst]);
+      const s = String(tekst || '').trim();
+      let gev = s.match(/(?:\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:nl|com|ly|example)\b)[^\s<>"']*/gi) || [];
+      if (!gev.length && s && !/\s/.test(s)) gev = [s];
+      return JSON.stringify({ links: gev.slice(0, 10).map(s => this._voLink(s.replace(/[.,;:!?)]+$/, ''))) }); },
+    veiligVolg(url, id){ this._vo.calls.push(['volg', url, id]);
+      const r = this._vo.volg ? Object.assign({}, this._vo.volg) : { ok: true, stappen: [{ url, soort: 'start', code: 301 }, { url: 'https://example.com/eind', soort: 'server', code: 200 }], eind: 'https://example.com/eind', code: 200, titel: 'Voorbeeldpagina', type: 'text/html', controle: this._voLink('https://example.com/eind') };
+      r.id = id; setTimeout(() => window.onVeiligVolg && window.onVeiligVolg(r), this._vo.traag); },
+    veiligOpen(url, js){ this._vo.calls.push(['open', url, js]); return JSON.stringify(this._vo.venster ? { ok: true } : { ok: false, reden: 'kan-niet' }); },
+    veiligKopieer(url){ this._copied = url; },
+    veiligDeelWacht(){ const t = this._vo.deel; this._vo.deel = ''; return t ? JSON.stringify({ tekst: t.slice(0, 20000) }) : ''; },
     betalenOpenLink(id){ const st = this._btInit(), b = st.lijst.find(x => x.id === id); if (!b || !b.link) return 'Deze betaling heeft geen betaallink'; st.calls.push(['link', b.link]); return ''; },
     signalenAiStop(){ const st = this._snInit(); if (st.ai) { clearTimeout(st.ai); st.ai = null; st.aiGestopt = true; } },
+    // ----- Beveiligingscheck -----
+    _bvInit(){
+      if (this._bv) return this._bv;
+      const nu = Date.now(), dag = 86400000;
+      const app = (pkg, naam, x) => Object.assign({ pkg, naam, systeem: false, installer: 'com.android.vending', icoon: true, aan: true, eerst: nu - 200 * dag, bij: nu - 20 * dag, rechten: [], vraagt: [], buiten: false }, x);
+      const apps = [
+        app('com.voorbeeld.chat', 'Chat', { rechten: ['mic', 'camera', 'contacten'] }),
+        app('com.systemservice', 'System Service', { installer: '', icoon: false, buiten: false, a11y: true, rechten: ['sms', 'locatie', 'mic'], eerst: nu - 9 * dag, bij: nu - 9 * dag }),
+        app('com.voorbeeld.wachtwoorden', 'Wachtwoorden', { a11y: true }),
+        app('nl.voorbeeld.eigenapp', '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', { installer: 'com.google.android.packageinstaller', buiten: true, rechten: ['locatie'], vraagt: ['overlay'] }),
+        app('com.voorbeeld.horloge', 'Horloge', { meldingen: true, rechten: ['contacten'] }),
+        app('com.voorbeeld.spel', 'Spel', {})];
+      const bev = [
+        { id: 'stalkerware:com.systemservice', soort: 'stalkerware', ernst: 'hoog', pkg: 'com.systemservice', naam: 'System Service', bekend: 'TheTruthSpy', zeker: true, titel: 'System Service staat op de lijst met bekende stalkerware' },
+        { id: 'ca:0123456789ABCDEF', soort: 'ca', ernst: 'hoog', pkg: '', naam: '', certnaam: 'CN=<script>window.__bvXss=1<\/script>Proxy CA,O=Onbekend', titel: 'Er is een eigen certificaat geïnstalleerd' },
+        { id: 'a11y:com.voorbeeld.wachtwoorden', soort: 'a11y', ernst: 'midden', pkg: 'com.voorbeeld.wachtwoorden', naam: 'Wachtwoorden', buiten: false, titel: 'Wachtwoorden kan je scherm lezen en bedienen' },
+        { id: 'meldingen:com.voorbeeld.horloge', soort: 'meldingen', ernst: 'midden', pkg: 'com.voorbeeld.horloge', naam: 'Horloge', buiten: false, titel: 'Horloge leest al je meldingen' },
+        { id: 'adb', soort: 'adb', ernst: 'midden', pkg: '', naam: '', titel: 'USB-foutopsporing staat aan' },
+        { id: 'buiten:nl.voorbeeld.eigenapp', soort: 'buiten', ernst: 'laag', pkg: 'nl.voorbeeld.eigenapp', naam: '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', gevoelig: 1, titel: '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b> komt niet uit een app-winkel' }];
+      this._bv = { nu, apps, bev, vertrouwd: {}, gescand: false, bezig: false, traag: 60, rapportRepo: '', rapportAuto: false, rapportLaatste: 0, mislukt: false, calls: [], vanzelf: true, lijstVan: 0, lijstBezig: false, lijstFout: '', gebruik: true,
+        veranderd: { erbij: [{ pkg: 'com.systemservice', naam: 'System Service' }], weg: [] },
+        net: [{ pkg: 'com.systemservice', naam: 'System Service', systeem: false, tx: 734003200, rx: 1048576 }, { pkg: 'com.voorbeeld.chat', naam: 'Chat', systeem: false, tx: 52428800, rx: 209715200 },
+          { pkg: 'nl.voorbeeld.eigenapp', naam: '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', systeem: false, tx: 1024, rx: 2048 }] };
+      return this._bv;
+    },
+    _bvScanUit(){ const st = this._bvInit(), bev = st.bev.map(b => Object.assign({}, b, st.vertrouwd[b.id] ? { vertrouwd: true } : {})), open = bev.filter(b => !b.vertrouwd), n = e => open.filter(b => b.ernst === e).length;
+      return { t: st.nu, bevindingen: bev, telling: { hoog: n('hoog'), midden: n('midden'), laag: n('laag'), vertrouwd: bev.length - open.length }, ergste: n('hoog') ? 'hoog' : n('midden') ? 'midden' : n('laag') ? 'laag' : '',
+        apps: st.apps, toestel: { patch: '2026-10-01', slot: true, adb: true }, veranderd: st.veranderd, aantalApps: 212, lijstAantal: 654, controles: st.controles || Object.fromEntries(Object.keys(BV_CONTROLES).map(k => [k, 'gecontroleerd'])) }; },
+    bvStaat(){ const st = this._bvInit(), sn = this._snInit(), bron = sn.bronnen.find(b => b.soort === 'beveiliging');
+      return JSON.stringify(Object.assign({ onleesbaar: !!st.onleesbaar, keuzesOnleesbaar: !!st.keuzesOnleesbaar, rapport: { repo: st.rapportRepo, kan: !!st.rapportRepo, auto: st.rapportAuto, laatsteScan: st.rapportLaatste, laatste: st.rapportLaatste }, scan: st.gescand && !st.onleesbaar ? this._bvScanUit() : {}, lijst: { aantal: 149, pakketten: 654, van: st.lijstVan, vanzelf: st.vanzelf, bezig: st.lijstBezig }, bezig: st.bezig, gebruik: st.gebruik, sdk: 36 },
+        bron ? { bewaking: { id: bron.id, aan: bron.aan !== false, elke: bron.elke } } : {})); },
+    bvScan(){ const st = this._bvInit();
+      if (st.bezig) return false;
+      st.bezig = true; st.calls.push(['scan']);
+      setTimeout(() => { st.bezig = false; if (!st.mislukt) { st.gescand = true; st.onleesbaar = false; st.nu = Date.now(); } if (typeof window.onBvScan === 'function') window.onBvScan({ ok: !st.mislukt }); }, st.traag);
+      return true; },
+    bvVertrouw(id, aan){ return this.bvVertrouwVersie(id, aan, ''); },
+    bvVertrouwVersie(id, aan, versie){
+      const st = this._bvInit(), b = st.bev.find(x => x.id === id);
+      if (st.keuzesOnleesbaar || (aan !== '0' && (!b || (b.versie || '') !== versie))) return false;
+      if (aan !== '0') st.vertrouwd[id] = Date.now(); else delete st.vertrouwd[id];
+      st.calls.push(['vertrouw', id, aan]); return true;
+    },
+    bvHerstelKeuzes(){ const st = this._bvInit(); if (!st.keuzesOnleesbaar) return false; st.keuzesOnleesbaar = false; st.vertrouwd = {}; return true; },
+    bvRapport(){ const st = this._bvInit(); if (!st.gescand || st.onleesbaar) return '{}';
+      return JSON.stringify({ t: st.nu, rapport: JSON.stringify({ schema: 1, zichtbareApps: 212, telling: this._bvScanUit().telling }, null, 2) }); },
+    bvRapportAuto(aan, repo){ const st = this._bvInit(); if (aan && (!repo || repo !== st.rapportRepo)) return false; st.rapportAuto = aan; return true; },
+    bvRapportStuur(tijd, repo, bewijs){ const st = this._bvInit(); st.calls.push(['rapport', tijd, repo]);
+      setTimeout(() => { if (!repo || repo !== st.rapportRepo || tijd !== st.nu) { onBvRapport('Versturen lukte niet'); return; }
+        st.rapportLaatste = tijd; onBvRapport(''); }, st.traag); },
+    bvLijstBijwerken(){ const st = this._bvInit();
+      if (st.lijstBezig) return false;
+      st.lijstBezig = true; st.calls.push(['lijst']);
+      setTimeout(() => { st.lijstBezig = false; if (!st.lijstFout) st.lijstVan = Date.now(); if (typeof window.onBvLijst === 'function') window.onBvLijst({ ok: !st.lijstFout, fout: st.lijstFout }); }, st.traag);
+      return true; },
+    bvLijstVanzelf(aan){ this._bvInit().vanzelf = !!aan; },
+    bvVerbruik(dagen){ const st = this._bvInit(); st.calls.push(['verbruik', dagen]);
+      setTimeout(() => { if (typeof window.onBvVerbruik === 'function') window.onBvVerbruik(st.gebruik ? { toegang: true, dagen, mobiel: true, apps: st.net } : { toegang: false, dagen }); }, 20); },
+    bvOpen(wat, pkg){ this._bvInit().calls.push(['open', wat, pkg || '']); },
+    bvBewaking(aan){ const sn = this._snInit(), bron = sn.bronnen.find(b => b.soort === 'beveiliging');
+      if (!bron && !aan) return JSON.stringify({ ok: true });
+      if (bron) { bron.aan = !!aan; return JSON.stringify({ ok: true }); }
+      return this.signalenBron(JSON.stringify({ soort: 'beveiliging', melden: 'direct', belangrijk: true, aan: true })); },
     aiCancel(){ const A = this._ai; if (A.timer) { clearTimeout(A.timer); A.timer = null; setTimeout(() => { A.busy = false; onAiDone({ done: true, cancelled: true }); }, 20); } },
     aiCopy(t){ this._copied = t; }, aiShare(t){ this._shared = t; },
     _aiCfgDef: { style: 'normaal', creative: 'normaal', lang: 'app', history: '24', power: 'normaal', idle: '4', mem: 'aan', learn: 'vragen', talkSilence: '1300', about: '', instr: '' },
@@ -1172,52 +1442,95 @@ if (!window.Android) window.Android = (function(){
     aiChatDelete(id){ this._ai.chats = id === '*' ? [] : this._ai.chats.filter(x => x.id !== id); },
     aiSearch(q){ const id = ++this._ai.seq; this._ai.calls.push(['search', q]); setTimeout(() => onAiSearch({ id, q, items: [{ kind: 'notes', id: (notesGet()[0] || {}).id || 'x', title: 'Auto naar de garage', snip: 'APK-keuring in maart, banden wisselen', t: Date.now(), score: 0.58 }, { kind: 'tx', id: 't1', title: 'Jos', snip: 'we spraken over de garage', from: 12000, score: 0.44 }].concat(this._ai.src.sms ? [{ kind: 'sms', id: '7', title: 'Jos', snip: '[1 okt] Jos: de garage belt morgen', score: 0.4 }] : [], this._ai.src.contacts ? [{ kind: 'contacts', id: 'k1|5', title: 'Garage Jansen', snip: 'Contact: Garage Jansen', score: 0.35 }] : []), updating: !!this._ai.updating }), 80); return id; },
     aiIndex(force){ this._ai.calls.push(['index', force]); setTimeout(() => onAiIndex({ busy: true, done: 2, total: 4 }), 50); setTimeout(() => onAiIndex({ items: 3, chunks: 7, at: Date.now() }), this._ai.idxMs || 200); },
-    _dl: { list: [], prefs: { wifiOnly: true, autoDelete: true, periode: true, periodeWelke: 'alle', periodeDagen: 14, bewaarDagen: 14, maxMb: 2000 } },
+    _dl: { list: [], prefs: { wifiOnly: true, autoDelete: true, periode: true, periodeWelke: 'alle', periodeDagen: 14, bewaarDagen: 14, maxMb: 2000, bijwerkenUur: 6 } },
     podDlPeriode(j){ const o = JSON.parse(j), p = this._dl.prefs, kies = (v, mag, std) => mag.includes(+v) ? +v : std;
       if ('periode' in o) p.periode = !!o.periode; if ('periodeWelke' in o) p.periodeWelke = o.periodeWelke === 'gekozen' ? 'gekozen' : 'alle';
       if ('periodeDagen' in o) p.periodeDagen = kies(o.periodeDagen, [3, 7, 14, 21, 30], 14); if ('bewaarDagen' in o) p.bewaarDagen = kies(o.bewaarDagen, [0, 7, 14, 21, 30], 14);
-      if ('maxMb' in o) p.maxMb = kies(o.maxMb, [0, 1000, 2000, 5000, 10000], 2000); this._dl.periodeCalls = (this._dl.periodeCalls || 0) + 1; return ''; },
+      if ('maxMb' in o) p.maxMb = kies(o.maxMb, [0, 1000, 2000, 5000, 10000], 2000); if ('bijwerkenUur' in o) p.bijwerkenUur = kies(o.bijwerkenUur, [1, 3, 6, 12, 24], 6); this._dl.periodeCalls = (this._dl.periodeCalls || 0) + 1; return ''; },
     podDlStart(j){ const o = JSON.parse(j); if (this._dl.list.some(d => d.key === o.ep.key)) return ''; this._dl.list.unshift({ key: o.ep.key, ep: o.ep, pod: o.pod, t: Date.now(), state: 'running', bytes: 0, total: 40e6 });
       const d = this._dl.list[0]; setTimeout(() => { d.bytes = 2e7; }, 300); setTimeout(() => { d.state = 'done'; d.bytes = d.total; }, 900); return ''; },
     podDlRemove(k){ this._dl.list = this._dl.list.filter(d => d.key !== k); }, podDlClear(){ this._dl.list = []; },
-    podDlList(){ return JSON.stringify(this._dl.list); }, podDlPrefs(){ return JSON.stringify(this._dl.prefs); }, podDlPref(n, on){ this._dl.prefs[n] = on; },
+    podDlList(){ return JSON.stringify(this._dl.list); }, podDlPrefs(){ return JSON.stringify(Object.assign({ auto: this._dl.prefs.periode !== false }, this._dl.prefs)); }, podDlPref(n, on){ this._dl.prefs[n] = on; },
     podAutoDl(id, on){ const s = this._pc.subs.find(x => x.id === id); if (!s) return 'Volg de podcast eerst'; s.dl = on; if (on) delete s.dlUit; else s.dlUit = true; return ''; }, podSeen(id){ this._pc.subs.forEach(x => { if (x.id === id) x.fresh = 0; }); },
     podRefresh(){ this._pc.refreshed = Date.now(); setTimeout(() => onPodRefreshed({ fresh: 0 }), 100); }, podRefreshedAt(){ return this._pc.refreshed; },
     podContinue(){ return JSON.stringify(this._pc.recent.filter(r => !(this._pc.prog[r.ep.key] || {}).done).map(r => Object.assign({}, r, { ep: Object.assign({}, r.ep, { pos: (this._pc.prog[r.ep.key] || {}).p || 0, pd: (this._pc.prog[r.ep.key] || {}).d || 0 }) }))); },
     podForget(k){ this._pc.recent = this._pc.recent.filter(r => r.ep.key !== k); this.podLatestHide(k); },
     podLatestHide(k){ this._pc.hidden = (this._pc.hidden || []).filter(x => x !== k).concat([k]); },
-    podEpDesc(id, k){ this._pc.calls.push(['desc', id, k]); const p = this._pc.top.concat(this._pc.subs).find(x => x.id === id); if (!p) return '';
+    podEpDesc(id, k){ this._pc.calls.push(['desc', id, k]); if (this._pc.heel && this._pc.heel[k]) return this._pc.heel[k]; /* de hele beschrijving (Java: apart bewaard) */ const p = this._pc.top.concat(this._pc.subs).find(x => x.id === id); if (!p) return '';
       const e = this._pcFeed(p.feed).items.find(x => x.key === k); return e ? e.desc : ''; },
     podMarkPlayed(k, d){ this._pc.prog[k] = { p: 0, d: 0, done: d }; if (d && this._dl.prefs.autoDelete) this._dl.list = this._dl.list.filter(x => x.key !== k); },
     _pcSave(){ const st = this._pc.st; if (st.ep) this._pc.prog[st.ep.key] = { p: this._pcPos(), d: st.dur, done: false }; },
     _pcPos(){ const st = this._pc.st; return st.status === 'playing' ? Math.min(st.dur, st.pos + (Date.now() - st.at) * this._pc.speed) : st.pos; },
     podPlay(j){ const o = JSON.parse(j); if (!/^https?:/.test(o.ep.url || '')) return 'Deze aflevering heeft geen geldig adres';
       if (this._cast && this._cast.active) { Object.assign(this._cast, { src: 'podcast', title: o.ep.title, key: o.ep.key, ep: o.ep, pod: o.pod, pos: 0, dur: (o.ep.dur || 0) * 1000, playing: true, status: 'playing' }); return ''; } this._take('podcast'); this._pcSave(); this._pc.q = (this._pc.q || []).filter(r => r.ep.key !== o.ep.key);
-      const saved = this._pc.prog[o.ep.key], from = o.fromStart || !saved || saved.done ? 0 : saved.p;
-      this._pc.st = { status: 'connecting', ep: o.ep, pod: o.pod, pos: from, dur: (o.ep.dur || 0) * 1000, at: Date.now(), sleepAt: this._pc.st.sleepAt || 0, sleepEnd: !!this._pc.st.sleepEnd };
+      const saved = this._pc.prog[o.ep.key], from = o.at != null ? o.at : o.fromStart || !saved || saved.done ? 0 : saved.p;
+      if (!o.nav) this._pc.terug = null;
+      const meld = o.at != null ? { wat: 'terug', t: Date.now() } : this._pc.st.meld;
+      this._pc.st = { status: 'connecting', meld, ep: o.ep, pod: o.pod, pos: from, dur: (o.ep.dur || 0) * 1000, at: Date.now(), sleepAt: this._pc.st.sleepAt || 0, sleepEnd: !!this._pc.st.sleepEnd };
       this._pc.recent = [{ ep: o.ep, pod: o.pod, t: Date.now() }].concat(this._pc.recent.filter(r => r.ep.key !== o.ep.key));
       setTimeout(() => { if (this._pc.st.status === 'connecting') { this._pc.st.status = 'playing'; this._pc.st.at = Date.now(); } }, 150); return ''; },
-    podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; this._pcSave(); },
+    podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; st.bellen = false; this._pcSave(); },
+    podBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st = this._pc.st; if (aan && !/playing|connecting/.test(st.status || '')) return 'Start eerst een aflevering'; st.bellen = !!aan; return ''; },
     podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); st.status = 'playing'; st.at = Date.now(); } },
     podStop(){ this._pcSave(); this._pc.st = { status: 'stopped' }; },
+    // Zoals LOS in PodcastService (melding weggeveegd, Stoppen in de melding, Android stopt de speler): de speler is weg,
+    // maar podState geeft de laatste aflevering terug als gepauzeerd ("idle"), zodat ▶ verder gaat waar je was
+    _pcLos(){ const st = this._pc.st; if (!st.ep) return; st.pos = this._pcPos(); st.status = 'idle'; this._pcSave();
+      this._pc.st = { status: 'idle', ep: st.ep, pod: st.pod, pos: st.pos, dur: st.dur }; },
     podSeek(ms){ const st = this._pc.st; st.pos = ms; st.at = Date.now(); this._pc.lastSeek = ms; },
-    podSkip(s){ const st = this._pc.st; st.pos = Math.max(0, this._pcPos() + s * 1000); st.at = Date.now(); this._pc.lastSkip = s; },
-    podSpeed(v){ this._pc.st.pos = this._pcPos(); this._pc.st.at = Date.now(); this._pc.speed = +v; },
+    podSkip(s){ const st = this._pc.st;
+      // Terugspoelen aan het begin: het einde van wat hiervoor speelde (zoals PodcastTerug)
+      if (s < 0 && st.ep && this._pcPos() <= 3000) { const r = this._pcStap(-1); if (r && r.ep.dur >= 30) { this._pc.lastSkip = s; this.podPlay(JSON.stringify({ ep: r.ep, pod: r.pod, nav: true, at: r.ep.dur * 1000 + s * 1000 - 5000 })); return; } }
+      st.pos = Math.max(0, this._pcPos() + s * 1000); st.at = Date.now(); this._pc.lastSkip = s; },
+    // Zoals PodcastEigen.zetSnelheid: heeft de podcast die speelt een eigen snelheid, dan verandert die
+    podSpeed(v){ this._pc.st.pos = this._pcPos(); this._pc.st.at = Date.now(); const p = this._ovPer(); if (p && 'snelheid' in p) p.snelheid = Math.round(+v * 100) / 100; else this._pc.global = +v; this._pc.speed = +v; },
+    _ovPer(){ const st = this._pc.st, id = st.pod && st.pod.id; return id && this._ov.per ? this._ov.per[id] : null; },
+    _pcEigen(){ const p = this._ovPer() || {}, ov = this._ov;
+      return { speed: 'snelheid' in p ? +p.snelheid : this._pc.global ?? this._pc.speed, speedEigen: 'snelheid' in p, spoelTerug: p.spoelTerug || ov.spoelTerug || 15, spoelVooruit: p.spoelVooruit || ov.spoelVooruit || 30 }; },
     podSleep(m){ const st = this._pc.st; if (!st.ep) return m ? 'Start eerst een aflevering' : ''; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; this._pc.lastSleep = m; return ''; },
     podSleepAdd(m){ const st = this._pc.st; if (!st.ep) return 'Start eerst een aflevering'; st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
-    podState(){ const st = this._pc.st; return JSON.stringify(Object.assign({}, st, { pos: this._pcPos(), speed: this._pc.speed })); },
+    podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos }, e)); },
     podShare(t, l){ this._pc.shared = [t, l]; },
     /* Overslaan (PodcastOverslaan): instellingen, en Terug na een overgeslagen stuk */
     _ov: { reclame: true, woorden: '', per: {} },
-    podOverslaan(){ return JSON.stringify({ versie: 1, reclame: this._ov.reclame !== false, woorden: this._ov.woorden || '', per: this._ov.per || {} }); },
+    podOverslaan(){ return JSON.stringify({ versie: 1, reclame: this._ov.reclame !== false, woorden: this._ov.woorden || '', afSec: this._ov.afSec ?? 60, afPct: this._ov.afPct ?? 98, gelijk: this._ov.gelijk || this._gelijkSchoon(null),
+      spoelTerug: this._ov.spoelTerug || 15, spoelVooruit: this._ov.spoelVooruit || 30, pauzeTerug: this._ov.pauzeTerug || 0, pauzeNa: this._ov.pauzeNa ?? 300, melding: !!this._ov.melding,
+      naBinnen: this._ov.naBinnen === 'niet' ? 'niet' : 'nieuwer', naOudDagen: this._ov.naOudDagen || 0, per: this._ov.per || {} }); },
+    _NA_BINNEN: ['nieuwer', 'nieuwste', 'ouder', 'oudste', 'niet'], _NA_OUD: [0, 7, 14, 30, 90, 365],
+    _spoel(v, std){ v = Math.round(+v); return v >= 1 && v <= 300 ? v : std; },
     podOverslaanZet(j){ const o = JSON.parse(j), per = {};
       Object.entries(o.per || {}).forEach(([id, p]) => { if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !p) return; const q = {};
         if (typeof p.reclame === 'boolean') q.reclame = p.reclame; ['intro', 'outro'].forEach(k => { const v = Math.max(0, Math.min(600, +p[k] || 0)); if (v) q[k] = v; });
+        if ('afSec' in p && p.afSec !== null) q.afSec = this._afSec(p.afSec); if ('afPct' in p && p.afPct !== null) q.afPct = this._afPct(p.afPct);
+        if (this._GL_ST.includes(p.gelijk)) q.gelijk = p.gelijk;
+        if ('spoelTerug' in p) q.spoelTerug = this._spoel(p.spoelTerug, 15); if ('spoelVooruit' in p) q.spoelVooruit = this._spoel(p.spoelVooruit, 30);
+        if (+p.snelheid >= 0.5 && +p.snelheid <= 3) q.snelheid = Math.round(+p.snelheid * 100) / 100; if (typeof p.melding === 'boolean') q.melding = p.melding;
+        if (this._NA_BINNEN.includes(p.binnen)) q.binnen = p.binnen;
         if (Object.keys(q).length) per[id] = q; });
-      this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), per }; return ''; },
+      this._ov = { reclame: o.reclame !== false, woorden: String(o.woorden || '').slice(0, 300), afSec: this._afSec(o.afSec ?? 60), afPct: this._afPct(o.afPct ?? 98), gelijk: this._gelijkSchoon(o.gelijk),
+        spoelTerug: this._spoel(o.spoelTerug, 15), spoelVooruit: this._spoel(o.spoelVooruit, 30), pauzeTerug: Math.max(0, Math.min(60, Math.round(+o.pauzeTerug || 0))),
+        pauzeNa: Math.max(0, Math.min(86400, Math.round(o.pauzeNa == null ? 300 : +o.pauzeNa || 0))), melding: o.melding === true,
+        naBinnen: o.naBinnen === 'niet' ? 'niet' : 'nieuwer', naOudDagen: this._NA_OUD.includes(+o.naOudDagen) ? +o.naOudDagen : 0, per }; this._ovZet = (this._ovZet || 0) + 1; return ''; },
+    /* Volume gelijk houden: zoals PodcastGelijk (voorinstellingen, grenzen, schoon) */
+    _GL_ST: ['uit', 'licht', 'gemiddeld', 'sterk', 'eigen'],
+    _GL_VOOR: { licht: { drempel: -24, verhouding: 2, knie: 6, aanslag: 20, loslaten: 1500, versterking: 4, stilte: -55, piek: -3 },
+      gemiddeld: { drempel: -30, verhouding: 3, knie: 6, aanslag: 15, loslaten: 1200, versterking: 8, stilte: -50, piek: -3 },
+      sterk: { drempel: -36, verhouding: 5, knie: 8, aanslag: 20, loslaten: 900, versterking: 12, stilte: -48, piek: -2 } },
+    _GL_GR: { drempel: [-60, -6], verhouding: [1, 20], knie: [0, 24], aanslag: [1, 500], loslaten: [20, 5000], versterking: [0, 18], stilte: [-90, -20], piek: [-12, 0] },
+    _gelijkSchoon(g){ g = g || {}; const e = g.eigen || {}, uit = {};
+      for (const [k, [lo, hi]] of Object.entries(this._GL_GR)) { let v = k in e ? +e[k] : this._GL_VOOR.gemiddeld[k]; if (!Number.isFinite(v)) v = lo; uit[k] = Math.max(lo, Math.min(hi, Math.round(v * 10) / 10)); }
+      return { sterkte: this._GL_ST.includes(g.sterkte) ? g.sterkte : 'gemiddeld', eigen: uit }; },
+    _glKan: true,
+    podGelijkInfo(){ return JSON.stringify({ voor: this._GL_VOOR, grenzen: this._GL_GR, kan: this._glKan, stilteVerhouding: 4, piekVerhouding: 20 }); },
+    /* Zoals PodcastAf.sec en pct: 0–600 seconden; 80–99 procent, of 100 = uit */
+    _afSec(v){ return Math.max(0, Math.min(600, Math.round(+v || 0))); },
+    _afPct(v){ v = Math.round(+v || 0); return v >= 100 || v <= 0 ? 100 : Math.max(80, v); },
     // Afgespeeld met de slaaptimer (PodcastSlaap); tests vullen _slp.lijst met {key, ep, pod, van, d, t, sessie, st, auto, gezien}
-    _slp: { wijze: 'vragen', plek: 'wakker', lijst: [] },
+    _slp: { wijze: 'vragen', plek: 'wakker', lijst: [], lang: { aan: true, drempel: 120, van: 1320, tot: 480 } },
     podSlaap(){ return JSON.stringify(this._slp); },
+    podLangZet(j){ const o = JSON.parse(j), l = this._slp.lang, ok = [60, 90, 120, 180, 240];
+      if ('aan' in o) l.aan = !!o.aan; if ('drempel' in o) l.drempel = ok.includes(+o.drempel) ? +o.drempel : 120;
+      ['van', 'tot'].forEach(k => { if (k in o && +o[k] >= 0 && +o[k] < 1440) l[k] = +o[k]; }); },
     podSlaapZet(w, p){ this._slp.wijze = ['vanzelf', 'uit'].includes(w) ? w : 'vragen'; this._slp.plek = p === 'begin' ? 'begin' : 'wakker';
       if (this._slp.wijze === 'uit') this.podSlaapOordeel(JSON.stringify(this._slp.lijst.filter(r => r.st === 'open').map(r => r.key)), 'gehoord'); },
     podSlaapOordeel(j, st){ const keys = JSON.parse(j); let n = 0; if (!['terug', 'gehoord', 'gezien'].includes(st)) return 0;
@@ -1238,31 +1551,56 @@ if (!window.Android) window.Android = (function(){
     sleepFadeKeuzes(){ return JSON.stringify({ keuzes: [0, 15, 20, 30, 60, 120, 180], standaard: 20 }); },
     sleepFadeSet(s){ if (![0, 15, 20, 30, 60, 120, 180].includes(+s)) return false; this._fade = +s; return true; },
     _fv: { aan: true, fijn: 3 },
-    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [2, 3, 4], stappen: 15 }); },
+    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.5, 2, 3, 4], stappen: 15 }); },
     _tv: 30,
-    telefoonVolume(){ const max = this._fv.aan ? 15 * this._fv.fijn : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
-    telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * this._fv.fijn : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
-    fijnVolumeSet(aan, fijn){ this._fv = { aan: !!aan, fijn: [2, 3, 4].includes(+fijn) ? +fijn : 3 }; },
+    telefoonVolume(){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
+    telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
+    fijnVolumeSet(aan, fijn){ this._fv = { aan: !!aan, fijn: [1.5, 2, 3, 4].includes(+fijn) ? +fijn : 3 }; },
     playerNext(src){ return this._step(1, src); }, playerPrev(src){ return this._step(-1, src); },
     _step(d, src){
       if ((src || this._src) === 'radio') { const f = this._rd.favs; if (!f.length) return 'Zet zenders bij je favorieten (☆) om te wisselen';
         const cur = this._rd.st.station || this._rd.st.last || {}; let i = f.findIndex(s => s.url === cur.url); if (i < 0 && d < 0) i = 0; i = ((i + d) % f.length + f.length) % f.length; this.radioPlay(JSON.stringify(f[i])); this._lastStep = d; return ''; }
       const st = this._pc.st; this._lastStep = d;
-      if (d < 0) { if (st.ep) this.podSeek(0); return st.ep ? '' : 'Er speelde nog niets'; }
+      if (d < 0) { const r = this._pcStap(-1); if (!r) { if (st.ep) this.podSeek(0); return st.ep ? '' : 'Er speelde nog niets'; } return this.podPlay(JSON.stringify({ ep: r.ep, pod: r.pod, nav: true })); }
+      const v = this._pcStap(1); if (v) return this.podPlay(JSON.stringify({ ep: v.ep, pod: v.pod, nav: true }));
       const q = this._pc.q || []; if (!q.length) return 'Geen volgende aflevering. Zet er een in Hierna via ⋯ bij een aflevering.';
       const n = q.shift(); this.podPlay(JSON.stringify(n)); return ''; },
+    /* Terug en vooruit door wat er speelde (zoals PodcastTerug en Player.stap) */
+    _pcStap(d){ const P = this._pc, cur = P.st.ep ? P.st.ep.key : '', keys = P.recent.map(r => r.ep.key); let s = P.terug;
+      if (!(s && s.rij[s.i] === cur)) { if (d > 0) return null; s = { rij: [cur].concat(keys.filter(k => k !== cur)), i: 0 }; }
+      for (let j = s.i + (d < 0 ? 1 : -1); j >= 0 && j < s.rij.length; j += d < 0 ? 1 : -1) if (keys.includes(s.rij[j])) { P.terug = { rij: s.rij, i: j }; return P.recent.find(r => r.ep.key === s.rij[j]); }
+      return null; },
+    podEerder(){ const P = this._pc, cur = P.st.ep ? P.st.ep.key : ''; return JSON.stringify(P.recent.filter(r => r.ep.key !== cur).slice(0, 15).map(r => Object.assign({}, r, { done: !!(P.prog[r.ep.key] && P.prog[r.ep.key].done) }))); },
+    /* Zacht beginnen (zoals PodcastZacht) */
+    podZacht(){ const P = this._pc; P.zacht = P.zacht || { wijze: 'avond', van: 1200, tot: 420, pct: 7, luidspreker: false }; return JSON.stringify(Object.assign({ min: 1, max: 40, nuPct: P.nuPct == null ? 20 : P.nuPct }, P.zacht)); },
+    podZachtZet(j){ const o = JSON.parse(j), z = JSON.parse(this.podZacht()), ok = (v, std, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : std;
+      this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker }; },
     podQueue(){ return JSON.stringify(this._pc.q || []); },
-    // Na een aflevering (zoals PodcastNa en Podcasts.nextFor met take = false)
+    // Na een aflevering (zoals PodcastNa, PodcastVolgende en Podcasts.nextFor met take = false)
     podNa(){ const P = this._pc, st = P.st, na = ['stop', 'hierna', 'podcast', 'nieuw'].includes(P.na) ? P.na : 'podcast', slaap = P.naSlaap !== false;
       const rank = m => ['stop', 'hierna', 'podcast', 'nieuw'].indexOf(m);
       const nu = st.sleepEnd ? 'stop' : st.sleepAt > 0 && slaap && rank(na) < 2 ? 'podcast' : na, o = { na, naSlaap: slaap, nu };
       if (st.ep && nu !== 'stop') {
         const q = (P.q || []).find(r => r.ep.key !== st.ep.key);
         if (q) o.next = Object.assign({ via: 'hierna' }, q);
-        else if (nu !== 'hierna' && st.pod && st.pod.feed) { const f = this._pcFeed(st.pod.feed), it = f.items, at = it.findIndex(e => e.key === st.ep.key);
-          if (at >= 0) for (const dir of [-1, 1]) { let hit = null; for (let i = at + dir; i >= 0 && i < it.length; i += dir) if (!it[i].done) { hit = it[i]; break; } if (hit) { o.next = { ep: hit, pod: f.pod, via: 'podcast' }; break; } } }
+        else if (nu !== 'hierna') { const r = this._pcVolgende(st, nu, st.sleepAt > 0 && slaap && nu !== 'nieuw'); if (r) o.next = r; }
       }
       return JSON.stringify(o); },
+    _pcVolgende(st, nu, doorTimer){ const ov = JSON.parse(this.podOverslaan()), per = ov.per || {}, cur = st.ep.key, podId = (st.pod && st.pod.id) || '', nieuw = nu === 'nieuw';
+      let binnen = nieuw && ov.naBinnen === 'niet' ? 'niet' : 'nieuwer';
+      if (per[podId] && per[podId].binnen) binnen = per[podId].binnen;
+      if (doorTimer && binnen === 'niet') binnen = 'nieuwer';
+      const nuMs = Date.now(), mag = e => e && e.key !== cur && !e.done && !(ov.naOudDagen > 0 && e.date > 0 && nuMs - e.date > ov.naOudDagen * 864e5);
+      if (st.pod && st.pod.feed && binnen !== 'niet') { const f = this._pcFeed(st.pod.feed), it = f.items, at = it.findIndex(e => e.key === cur), n = it.length;
+        const zoek = (van, d) => { for (let i = van; i >= 0 && i < n; i += d) if (i !== at && mag(it[i])) return it[i]; return null; };
+        let hit = null;
+        if (binnen === 'nieuwste') { hit = zoek(0, 1); if (hit && nieuw && at >= 0 && it.indexOf(hit) > at) hit = null; }
+        else if (binnen === 'oudste') hit = zoek(n - 1, -1);
+        else if (at >= 0) { const d = binnen === 'ouder' ? 1 : -1; hit = zoek(at + d, d) || (!nieuw ? zoek(at - d, -d) : null); }
+        if (hit) return { ep: hit, pod: f.pod, via: 'podcast' }; }
+      if (!nieuw) return null;
+      const behalve = binnen === 'niet' ? podId : '', r = JSON.parse(this.podLatest(100)).find(x => x.pod.id && x.pod.id !== behalve && mag(x.ep));
+      return r ? Object.assign({}, r, { via: 'nieuw' }) : null; },
     podNaSet(na, slaap){ this._pc.na = ['stop', 'hierna', 'podcast', 'nieuw'].includes(na) ? na : 'podcast'; this._pc.naSlaap = !!slaap; },
     podQueueAdd(j, next){ const o = JSON.parse(j); if (this._pc.st.ep && this._pc.st.ep.key === o.ep.key && this._pc.st.status !== 'ended') return 'Deze aflevering speelt al';
       const q = (this._pc.q || []).filter(r => r.ep.key !== o.ep.key); if (next) q.unshift(o); else q.push(o); this._pc.q = q; return ''; },
@@ -1569,7 +1907,7 @@ if (!window.Android) window.Android = (function(){
     // Velden herkennen: standaard een burgerservicenummer en de strook; een test zet _idc.velden (lijst of functie per pagina) en _idc.soort
     idCopyHerken(revision,page,turn,ops,volg){const s=this._idc,session=s.session;s.herkend=(s.herkend||[]).concat([{page,turn,ops}]);
       const v=typeof s.velden==='function'?s.velden(page,turn):s.velden||[{veld:'bsn',x:.4,y:.6,w:.2,h:.06},{veld:'strook',x:0,y:.8,w:1,h:.2}];
-      setTimeout(()=>onIdCopyHerkend(s.herkenFout?{session,revision,page,turn,volg,error:s.herkenFout}:{session,revision,page,turn,volg,velden:v,soort:s.soort||'',gelezen:true}),40);},
+      setTimeout(()=>onIdCopyHerkend(s.herkenFout?{session,revision,page,turn,volg,error:s.herkenFout}:Object.assign({session,revision,page,turn,volg,velden:v,soort:s.soort||'',gelezen:true},typeof s.draai==='function'&&s.draai(page,turn)&&!(s.draaiGemeld=s.draaiGemeld||{})[page]&&(s.draaiGemeld[page]=true)?{draai:s.draai(page,turn),velden:[],gelezen:false}:{},s.pagina?{pagina:typeof s.pagina==='function'?s.pagina(page,turn):s.pagina}:{})),40);},
     idCopySave(revision,plan){const session=this._idc.session;this._idc.saved=JSON.parse(plan);setTimeout(()=>{this._pdf.outs=this._pdf.outs.filter(o=>o.name!=='ID-kopie afgeschermd.pdf');this._pdf.outs.unshift({name:'ID-kopie afgeschermd.pdf',size:120000});onIdCopySaved({session,revision,name:'ID-kopie afgeschermd.pdf'});},30);},
     notifMute(on){ this._notifMuted = !!on; },
     notifState(){ return JSON.stringify({muted: !!this._notifMuted, allowed: !this._notifOff, perm: !this._notifOff, kinds: [{id: 'reminders', name: 'Herinneringen', desc: 'Herinneringen die je bij een notitie zet', on: true, level: 4}, {id: 'radio', name: 'Radio', desc: 'Bediening van de radio', on: false, level: 0}]}); },

@@ -140,6 +140,7 @@ function show(name){
   if ((current_prev === 'home' || current_prev === 'search') && !jumpTo.busy) gsResetTool(name);
   if (name==='home') jumpStack.length = 0;
   if (name==='search' && gsQ) setTimeout(gsInput, 0); // terug van een treffer: opnieuw zoeken (er kan iets veranderd zijn)
+  if (name==='search' && !gsQ) gsBronnen(); // waarin gezocht wordt (een tool kan intussen op slot zijn gegaan)
   closeSheet();
   if (name !== current_prev && typeof sigOpen === 'function' && sigOpen()) sigClose(); // getekend voor het vorige scherm
   current = name; window.scrollTo(0,0);
@@ -152,8 +153,10 @@ function show(name){
   if (current_prev==='ai' && name!=='ai' && typeof aiSpeakStop === 'function') aiSpeakStop(); // weg uit de assistent: niet doorpraten
   // Focus op de titel van het scherm; een scherm kan een zichtbare titel aanwijzen (.titelfocus) als de kleine titel in de balk nog verborgen is
   if (current_prev !== name) setTimeout(() => { const h = document.querySelector('#s-' + name + ' .titelfocus') || document.querySelector('#s-' + name + ' h1'); if (h && !document.querySelector('#modal.on, #sigdlg.on, #voice.on, #ci-ans.on, #ci-rem.on, #lockscr.on, #toolslot.on, #sheet.on, #sleepdlg.on, #player.on')) h.focus({ preventScroll: true }); }, 0);
-  if (name==='podset') enterPodSet();
+  if (typeof PS_SCHERMEN !== 'undefined' && PS_SCHERMEN.includes(name)) enterPodSet();
   if (name==='podskip') enterPodSkip();
+  if (name==='podgelijk') psGelijkRender();
+  if (typeof pcNewToon !== 'undefined' && tsTool(current_prev) === 'podcasts' && tsTool(name) !== 'podcasts') pcNewToon = pcContToon = 0; // weg uit Podcasts: Luisteren weer kort
   if (name==='podcasts') enterPodcasts(); else if (name!=='podcast' && typeof pcStopPoll === 'function') pcStopPoll();
   if (name==='redial') enterRedial(); else stopPoll();
   if (WA_SCR.includes(name)) enterWa(name); else stopWaPoll();
@@ -175,7 +178,7 @@ function show(name){
   if (typeof CM_SCR !== 'undefined' && CM_SCR.includes(name)) enterMasterdata(name, current_prev); // Stamgegevens: één zone van schermen
   if (name==='spotify') enterSpotify();
   if (typeof FA_SCHERMEN !== 'undefined' && FA_SCHERMEN && FA_SCHERMEN.includes(name) && !FA_FORMS.includes(name)) enterFacturen();
-  if (name==='ereader') enterEreader();
+  if (name==='ereader') enterEreader(current_prev);
   if (name==='erbook') erResume();
   if (name==='ercontents') erContents();
   if (name==='erset') erSettings();
@@ -183,6 +186,11 @@ function show(name){
   if ((name==='agenda' || name==='agafspraak' || name==='agaset') && typeof agEnter === 'function') agEnter(name);
   if (name.startsWith('cpap') || current_prev.startsWith('cpap')) cpEnter(name, current_prev);
   if (typeof btEnter === 'function') btEnter(name, current_prev);
+  if (typeof BV_SCHERMEN !== 'undefined' && BV_SCHERMEN.includes(name)) bvEnter(name, current_prev); // Beveiligingscheck
+  if (typeof dlEnter === 'function') dlEnter(name, current_prev); // Documentlezer
+  if (typeof PA_SCHERMEN !== 'undefined' && PA_SCHERMEN.includes(name)) paEnter(name, current_prev); // Pakketten
+  if (typeof MC_SCHERMEN !== 'undefined' && MC_SCHERMEN.includes(name)) mcEnter(name, current_prev); // MCP-koppelingen
+  if (typeof voEnter === 'function') voEnter(name, current_prev); // Veilig openen (en alles weg als je het verlaat)
   if (typeof fobEnter === 'function') fobEnter(name, current_prev); // Foto bewerken (en de bewerker sluit als je zijn scherm verlaat)
   if (typeof SN_SCHERMEN !== 'undefined' && SN_SCHERMEN.includes(name)) snEnter(name, current_prev); else if (current_prev==='snitem' && typeof sniAiStop === 'function') sniAiStop();
   if (name==='bank') enterBank(); else if (current_prev==='bank' && typeof bkVerlaat === 'function') bkVerlaat();
@@ -219,7 +227,7 @@ function show(name){
   if (name==='home') { refreshTile(); refreshTrackTile(); refreshCallsTile(); refreshNotesTile(); rdPollOnce(); bkPollOnce(); renderDash(); refreshAutoTile(); refreshPodTile(); refreshVpnTile(); refreshLocTile(); refreshCheckinTile(); }
   if (name==='home' && typeof updTryReload === 'function') setTimeout(() => updTryReload(false), 0);
 }
-const BACK = {foto:'home', cpap:'home', cpapnacht:'cpap', ereader:'home', erbook:'ereader', ercontents:'erbook', erset:'erbook', nieuws:'home', nieuwsart:'nieuws', nieuwsset:'nieuws', nieuwsbron:'nieuwsset', agenda:'home', agafspraak:'agenda', agaset:'agenda', signalen:'home', snitem:'signalen', snset:'signalen', snbron:'snset', masterdata:'home', cmedit:'masterdata', cmlog:'masterdata', cmwis:'masterdata', cmlijst:'masterdata', cmkaart:'masterdata', cmai:'masterdata',idcopy:'pdf', formulieren:'pdf', pdfedit:'pdf', pdfimg:'pdf', pdfsplit:'pdf', pdffoto:'pdf', pdftext:'pdf', pdfmade:'pdf', pdfcmp:'pdf', bank:'home', betalen:'home', betaling:'betalen', betalenset:'betalen', facturen:'home', faclev:'facturen', facoverz:'facturen', facopslag:'facturen', fackopp:'facturen', faclok:'facopslag', facgoogle:'fackopp', facec:'fackopp', facsmtp:'fackopp', facdos:'facturen', facstuk:'facdos', facaanl:'facturen', facontv:'facaanl', models:'aiset', aisetmodel:'aiset', aisetmem:'aiset', aisetdata:'aiset', aisetanswer:'aiset', aisetpers:'aiset', aisetvoice:'aiset', aisetsearch:'aiset', aisetperf:'aiset', aisetpriv:'aiset', setnotif:'settings', setlook:'settings', setregio:'settings', setregioplek:'setregio', setregiotz:'setregio', setskin:'settings', setlock:'settings', setsolo:'settings', setslot:'settings', setperm:'settings', setmusic:'settings', setkopp:'settings', spraak:'settings', setcrash:'settings', setcrashdoel:'setcrash', setcrashlog:'setcrash', setcrashstat:'setcrash', setcrashdiag:'setcrash', setcrashrap:'setcrash', setcrashweg:'setcrash', github:'info', ai:'home', aiset:'ai', aichats:'ai', aizeggen:'ai', search:'home', redial:'home', wa:'home', wasel:'wa', waauto:'wa', warestore:'wa', info:'home', chats:'wa', chat:'chats', tracks:'home', track:'tracks', sms:'home', smschat:'sms', calls:'home', history:'home', recorder:'home', sleep:'home', sleepnight:'sleep', sleepset:'sleep', checkin:'home', checkined:'checkin', checkinq:'checkin', checkincmp:'checkin', gebruik:'home', gebruikset:'gebruik', gebruikontgr:'gebruikset', apparaten:'home', apdev:'apparaten', apset:'apparaten', car:'home', carset:'car', kluis:'home', pdf:'home', podcasts:'home', podcast:'podcasts', podspotify:'podcasts', podlijst:'podcasts', podset:'podcasts', podskip:'podcast', spotify:'home', vpn:'home', vpnedit:'vpn', loc:'home', wc:'home', wcplek:'wc', wcbewerk:'wcplek', wcdeel:'wcplek', wcset:'wc', wcbronnen:'wcset', wcbron:'wcbronnen', wceigen:'wcset', wcgedeeld:'wcset', notes:'home', note:'notes', contacts:'home', contact:'contacts', cversions:'contacts', cversion:'cversions', transcripts:'home', txd:'transcripts', radio:'home', music:'home', settings:'home', backup:'home', bkparts:'backup', bkset:'backup', bkrestore:'backup', bkmap:'backup', herstel:'home', homeedit:'home', ralarm:'radio', selftest:'settings', auto:'home', autoed:'auto'};
+const BACK = {veiligopenen:'home', pakketten:'home', pakket:'pakketten', pakketset:'pakketten', doclezer:'home', veilig:'home', veiligitem:'veilig', veiligapps:'veilig', veilignet:'veilig', veiligzelf:'veilig', veiligset:'veilig', foto:'home', cpap:'home', cpapnacht:'cpap', ereader:'home', erbook:'ereader', ercontents:'erbook', erset:'erbook', nieuws:'home', nieuwsart:'nieuws', nieuwsset:'nieuws', nieuwsbron:'nieuwsset', agenda:'home', agafspraak:'agenda', agaset:'agenda', signalen:'home', snitem:'signalen', snset:'signalen', snbron:'snset', masterdata:'home', cmedit:'masterdata', cmlog:'masterdata', cmwis:'masterdata', cmlijst:'masterdata', cmkaart:'masterdata', cmai:'masterdata',idcopy:'pdf', formulieren:'pdf', pdfedit:'pdf', pdfimg:'pdf', pdfsplit:'pdf', pdffoto:'pdf', pdftext:'pdf', pdfmade:'pdf', pdfcmp:'pdf', bank:'home', betalen:'home', betaling:'betalen', betalenset:'betalen', facturen:'home', faclev:'facturen', facoverz:'facturen', facopslag:'facturen', fackopp:'facturen', faclok:'facopslag', facgoogle:'fackopp', facec:'fackopp', facsmtp:'fackopp', facdos:'facturen', facstuk:'facdos', facaanl:'facturen', facontv:'facaanl', models:'aiset', aisetmodel:'aiset', aisetmem:'aiset', aisetdata:'aiset', aisetanswer:'aiset', aisetpers:'aiset', aisetvoice:'aiset', aisetsearch:'aiset', aisetperf:'aiset', aisetpriv:'aiset', setnotif:'settings', setlook:'settings', setregio:'settings', setregioplek:'setregio', setregiotz:'setregio', setskin:'settings', setlock:'settings', setsolo:'settings', setslot:'settings', setperm:'settings', setmusic:'settings', setkopp:'settings', mcp:'setkopp', mcpserver:'mcp', mcptool:'mcpserver', spraak:'settings', setcrash:'settings', setcrashdoel:'setcrash', setcrashlog:'setcrash', setcrashstat:'setcrash', setcrashdiag:'setcrash', setcrashrap:'setcrash', setcrashweg:'setcrash', github:'info', ai:'home', aiset:'ai', aichats:'ai', aizeggen:'ai', search:'home', redial:'home', wa:'home', wasel:'wa', waauto:'wa', warestore:'wa', info:'home', chats:'wa', chat:'chats', tracks:'home', track:'tracks', sms:'home', smschat:'sms', calls:'home', history:'home', recorder:'home', sleep:'home', sleepnight:'sleep', sleepset:'sleep', checkin:'home', checkined:'checkin', checkinq:'checkin', checkincmp:'checkin', gebruik:'home', gebruikset:'gebruik', gebruikontgr:'gebruikset', apparaten:'home', apdev:'apparaten', apset:'apparaten', car:'home', carset:'car', kluis:'home', pdf:'home', podcasts:'home', podcast:'podcasts', podspotify:'podcasts', podlijst:'podcasts', podep:'podcasts', podset:'podcasts', podsetspelen:'podset', podsetreclame:'podset', podsetvolume:'podset', podsetavond:'podset', podsetdl:'podset', podsetabo:'podset', podsetweergave:'podset', podskip:'podcast', podgelijk:'podsetvolume', spotify:'home', vpn:'home', vpnedit:'vpn', loc:'home', wc:'home', wcplek:'wc', wcbewerk:'wcplek', wcdeel:'wcplek', wcset:'wc', wcbronnen:'wcset', wcbron:'wcbronnen', wceigen:'wcset', wcgedeeld:'wcset', notes:'home', note:'notes', contacts:'home', contact:'contacts', cversions:'contacts', cversion:'cversions', transcripts:'home', txd:'transcripts', radio:'home', music:'home', settings:'home', backup:'home', bkparts:'backup', bkset:'backup', bkrestore:'backup', bkmap:'backup', herstel:'home', homeedit:'home', ralarm:'radio', selftest:'settings', auto:'home', autoed:'auto'};
 /* Wat er bovenop het scherm ligt, één laag. 'lock' = de app mag sluiten. Zelfde volgorde voor de pijl en voor Start. */
 function navSluit(){
   if (typeof sp !== 'undefined' && sp.settings && typeof spSettingsClose === 'function') { spSettingsClose(); return 'laag'; }
@@ -327,6 +335,7 @@ window.goBack = function(){
     askChoice('Wijzigingen opslaan?', 'Je hebt deze automatisering aangepast.', 'Opslaan', 'Weggooien', () => aeSave(), () => { aeRule = null; aeSnap = null; store.set('autoDraft', null); show('auto'); });
     return true;
   }
+  if (current === 'doclezer' && typeof dlTerug === 'function' && dlTerug()) return true; // Documentlezer: eerst uit een bestand uit een zip of e-mail
   if (current === 'cmedit' && typeof cmEditBack === 'function' && cmEditBack()) return true; // eerst vragen bij niet-bewaarde wijzigingen
   if (typeof cmBack === 'function' && cmBack()) return true; // Stamgegevens: lijsten en visitekaartjes een stap terug
   if (current === 'checkined' && typeof cedDirty === 'function' && cedDirty()) {
@@ -350,7 +359,8 @@ window.goBack = function(){
 const jumpStack = [];
 function jumpTo(name, open){ const from = current; jumpTo.busy = true; try { if (open) open(); else show(name); } finally { jumpTo.busy = false; } if (current !== from) jumpStack.push({ from, to: current }); }
 let sheetAt = 0;
-/* onDismiss: als het menu dicht gaat zonder dat er iets gekozen is (terug, buiten tikken) */
+/* onDismiss: als het menu dicht gaat zonder dat er iets gekozen is (terug, buiten tikken)
+ * acts: [label, fn, icon]; een groep begint met { kop: 'Naam' } (een kop zonder keuzes eronder valt weg) */
 let sheetDismiss = null;
 function openSheet(title, sub, acts, onDismiss){
   const prev = sheetDismiss; sheetDismiss = null; if (prev) prev(); // een ander menu dat nog open stond
@@ -358,10 +368,21 @@ function openSheet(title, sub, acts, onDismiss){
   sheetAt = Date.now(); // het loslaten na lang indrukken mag het menu niet meteen sluiten
   // Vanuit een venster (zoals de handtekening): het menu erboven
   $('#sheet').classList.toggle('boven', !!document.querySelector('.modal.on'));
-  $('#sheet-title').textContent = title;
+  const titleEl = $('#sheet-title'); titleEl.removeAttribute('translate'); titleEl.textContent = title;
   const subEl = $('#sheet-sub'); subEl.removeAttribute('translate'); subEl.textContent = sub || '';
   const box = $('#sheet-acts'); box.innerHTML = '';
-  acts.forEach(([label, fn, icon]) => { const b = document.createElement('button'); b.textContent = label; if(UI_ICONS.has(icon))b.dataset.icon=icon; b.onclick = () => { sheetDismiss = null; closeSheet(); fn(); }; box.appendChild(b); });
+  let groep = box;
+  acts.forEach((a, i) => {
+    if (!Array.isArray(a)) {
+      if (!Array.isArray(acts[i + 1])) return;
+      groep = document.createElement('div'); groep.setAttribute('role', 'group');
+      const h = document.createElement('h4'); h.className = 'sheet-kop'; h.id = 'sheet-kop-' + i; h.textContent = a.kop;
+      groep.setAttribute('aria-labelledby', h.id); groep.appendChild(h); box.appendChild(groep);
+      return;
+    }
+    const [label, fn, icon] = a;
+    const b = document.createElement('button'); b.textContent = label; if(UI_ICONS.has(icon))b.dataset.icon=icon; b.onclick = () => { sheetDismiss = null; closeSheet(); fn(); }; groep.appendChild(b);
+  });
   $('#sheet').classList.add('on');
   dialogFocus.sync();
 }
@@ -378,6 +399,9 @@ window.openTool = function(n){
   if (typeof n === 'string' && n.startsWith('note:')) { show('notes'); openNote(n.slice(5)); return; }
   if (typeof n === 'string' && n.startsWith('checkin')) { ciOpenFrom(n); return; }
   if (n === 'pdf-share') { pdfShared(); return; }
+  if (n === 'pakketten') { show('pakketten'); if (typeof paDeel === 'function') tsDaarna('pakketten', () => paDeel()); return; } // Delen → Pakket volgen
+  if (n === 'veiligopenen') { show('veiligopenen'); if (typeof voDeel === 'function') tsDaarna('veiligopenen', () => voDeel()); return; } // Delen → Veilig openen
+  if (n === 'doclezer') { show('doclezer'); if (typeof dlLaad === 'function') dlLaad(); return; } // Openen met → Documentlezer
   // E-reader (ook de voorleesmelding) terwijl er een boek wordt voorgelezen: naar dat boek
   if (n === 'ereader' && typeof spSync === 'function') spSync(); // koude start vanuit de melding: eerst de lopende sessie kennen
   if (n === 'ereader' && typeof erSpeakNow === 'function' && erSpeakNow()) { erSpeakOpen(); return; }
@@ -385,6 +409,8 @@ window.openTool = function(n){
   if (n === 'bkmap') { show('backup'); jumpTo('bkmap'); return; }
   // Melding van Signalen: naar dat bericht, of naar de bron die niet meer werkt (na het slot van de tool, als dat aan staat)
   if (typeof n === 'string' && n.startsWith('signalen:')) { show('signalen'); tsDaarna('signalen', () => { snLaad(); if (snItem(n.slice(9))) snOpen(n.slice(9)); }); return; }
+  // Melding van Podcasts: een nieuwe aflevering van een podcast die je volgt (46g-podcast-eigen.js)
+  if (typeof n === 'string' && n.startsWith('podcast-nieuw:')) { show('podcasts'); tsDaarna('podcasts', () => { if (typeof pcNieuwOpen === 'function') pcNieuwOpen(n.slice(14)); }); return; }
   if (typeof n === 'string' && n.startsWith('signalen-bron:')) { show('signalen'); tsDaarna('signalen', () => { snLaad(); show('snset'); snBronOpen(n.slice(14)); }); return; }
   // Nieuwe tools openen vanzelf via het register; systeembestemmingen blijven expliciet.
   if ((Object.prototype.hasOwnProperty.call(TOOLS, n) || ['settings', 'herstel', 'selftest', 'models'].includes(n)) && document.getElementById('s-' + n)) show(n);

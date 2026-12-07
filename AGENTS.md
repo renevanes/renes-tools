@@ -20,7 +20,7 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).
 - `web/src/script/01-testbrug.js` — de nagebootste Android-brug voor de tests (in de app zelf weggelaten).
-- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends FeatureBridge` (plus `CpapBridge`; nieuwe brugklasse = ook in `tools/check-bridge.py`).
+- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
 - `web/start.html` — de Telefoon-skin (eigen startscherm); `tests/` — Java- en interfacetests; `tools/` — hulpscripts.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
@@ -38,6 +38,18 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
  het app-slot beschermt (nu Alles back-uppen en Automatiseringen) hoort in `ToolSlot.LOS_SLOT`; die vraagt als losse app
  met het app-slot aan altijd eerst de schermvergrendeling.
   Alleen de telefoon-skin gebruikt zijn bestaande `HomeActivity`. Zie `docs/startscherm-en-automatiseringen.md`.
+  **Opstarten** (wens van Rene, 30-11-2026): het opstartscherm van Android (Android 12+, vóór er code draait) volgt het thema
+  van de app via de nachtstand van de app (`ThemaNacht`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
+  volgen, anders donker of licht zoals `Thema.dark`; bij een automatische wissel zet een wekker zonder wekken via
+  `AlarmReceiver` hem om, met de grenzen als wandklok in de app-zone via `Regio.nextAt`; `start_bg` in `values`/`values-night`,
+  `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
+  daar geen pictogram van Tools; meteen daarna staat het pictogram van de tool (`Solo.taskIcon`) op de afdeklaag
+  (`coverKleur`, `soloIcoon`) tot de tool getekend is. Dat opstartscherm gaat bij een losse app zonder uitfaden weg
+  (`setOnExitAnimationListener` → `remove()`), anders ligt het nog over het pictogram heen. De afdeklaag van een losse app gaat bij
+  het starten pas weg in `showUi` (niet al in `onStart`). Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
+  hebben `start_bg`; de andere schermen houden `AppTheme`. Elk scherm vangt `uiMode` zelf op (configChanges, bewaakt door
+  `tests/manifest/controle.py`): anders start het opnieuw als de nachtstand wisselt. De wekker is precies als dat mag
+  (`setExact`), anders binnen tien minuten. Test: `ThemaNachtTest`.
 - **Iedere tool doet standaard mee in de backup** (nu en later): zie "Backups: elke tool doet mee" hieronder.
 
 ## Regels voor de code
@@ -65,6 +77,9 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   Extra ontgrendelen aanzetten) of annuleren breekt het wel af; de tool verlaten niet. Play-versie:
   `DoorwerkDienst` staat (nog) niet in `play/basis.json` (daar alleen de wakelock; een dataSync-verklaring beslist Rene). Kluisdocumenten bij Vergelijken gaan weg zodra een lopende vergelijking klaar is
   (`PdfCompare.dropKluis(naLater)`). Test: `DoorwerkenTest`, `tests/ui/stamgegevens-document-fout.test.js`.
+- **Taken plannen** (`…Job.schedule`, wekkers die bestanden lezen) vanuit een brugfunctie of na een taak: met
+  `App.plannen(() -> …)` (één eigen draad, op volgorde), niet met `a.h.post` op de hoofdthread: plannen leest en
+  ontleedt bestanden (Signalen, Pakketten, Facturen, Toiletten) en liet de interface anders haperen. `PlannenTest` bewaakt dat.
 - **Nieuwe brugfunctie** (`@JavascriptInterface`) = ook een nabootsing in `01-testbrug.js`; `python3 tools/check-bridge.py` controleert dat.
 - **Privacy**: backups en exports bevatten alleen Rene's eigen gegevens en gaan naar plekken die hij zelf kiest.
   Geen meelezen van andermans berichten of meldingen voor toezicht, geen OSINT op contacten.
@@ -94,6 +109,30 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
   Zet in een melding over iets wat misging ook de reden, in vaste woorden uit de code (zoals `FacturenRun.reden`): anders
   kan wie het logboek naloopt (zie "Foutlogboek nalopen") er niets mee. Woorden die "misging" betekenen staan in `Logboek.MIS` en precies zo in
   `tools/logboek/analyse.py` (`tests/logboek` vergelijkt ze).
+  **Waarom de app stopte** (wens van Rene, 03-12-2026: een vastloper 's nachts stond niet in het logboek; `Afsluiting.java`,
+  `AfsluitingTest`): het logboek ziet zelf alleen fouten in de eigen Java-code. Bij elke start (hoofdproces, na ontgrendelen)
+  zet `Afsluiting.meld` wat Android sinds de vorige keer bijhield (ApplicationExitInfo, Android 11+) in het logboek: niet
+  meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
+  Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
+  achtergrond samen in één regel. De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
+  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking`, Android 10+; een eigen klasse zodat
+  MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
+  focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
+  venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,
+  `beeldKijk`) kijkt de app of er binnen `BEELD_WACHT_MS` een beeld komt; zo niet en reageert de pagina wel (dus niet
+  gewoon druk), dan tekent hij opnieuw (de WebView even onzichtbaar, `onWeergaveTerug` in de interface) en zet hij in het
+  logboek wat er gebeurde. Een afdeklaag die dan nog ligt, gaat via `coverOff` weg (met het slotscherm als dat moet).
+  **Leeg scherm** (wens van Rene, 04-12-2026: de losse app Podcasts bleef na opnieuw openen soms helemaal zwart, zonder
+  regel in het logboek; `leegKijk`, `BeeldControle`, Android 8+): `LEEG_WACHT_MS` na opstarten, terugkomen en de focus
+  terugkrijgen kijkt de app wat er echt op het scherm staat (PixelCopy van het deel met de WebView, verkleind, alleen in
+  het geheugen). Is dat overal één kleur (`BeeldControle.egaal`) terwijl de pagina wel tekst toont (`LEEG_TEKST_JS`: het
+  open scherm of de grote speler, geen zichtbare video), dan: een afdeklaag die nog ligt weg, anders opnieuw tekenen, en
+  helpt dat niet, het venster opnieuw opbouwen (`recreate`, hooguit eens per `LEEG_HERBOUW_PAUZE_MS` per losse app en voor
+  de app zelf; niet zolang er werk loopt: `leegWerkLoopt`). Niet met FLAG_SECURE (Bankzaken e.d.), zonder focus of met het
+  scherm uit. Elke stap staat in het logboek (soort WEERGAVE, vaste woorden), met wat er te zien was: geen beeld, of effen
+  zwart/wit/achtergrondkleur (`BeeldControle.kleurSoort`). PixelCopy ziet wat de app aan zijn venster gaf: blijft het
+  scherm zwart zonder zo'n regel, dan zit het waarschijnlijk buiten de app (het systeem toonde het venster niet).
+  Tests: `BeeldControleTest`, `tests/ui/leeg-scherm.test.js`.
   **Diagnose** (`Diagnose.java`, scherm Foutrapport en statistieken → Diagnose; `DiagnoseTest`, `tests/ui/diagnose.test.js`) is
   de centrale plek voor wat wél inhoud bevat en nodig is om een probleem na te zoeken (bijv. de gelezen tekst van een
   rekening): een tool roept `Diagnose.leg(ctx, "tool", "Wat", tekst)` aan (interface: `Android.diagnoseLeg`). Alleen in
@@ -285,6 +324,13 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   `PdfDoc.soort`) openen in de eigen viewer (`PdfViewActivity`, met `PdfDoc`; via `PdfProvider`, geen kopie buiten de app).
   Een kluisdocument via `kluisOpen` (Java kiest aan de inhoud), een bestand onder Gemaakt via `pdfOpen`. Alleen wat de viewer niet
   kan tonen (bijv. Word) gaat naar een andere app. Nieuwe plek die een document toont = deze viewer, geen eigen weergave.
+- **Foto's: één vaste set om te vergroten en te bewerken** (wens van Rene, 27-11-2026): `beeldZoom(kijk, {…})` in
+  `web/src/script/02-beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `ontwerp.css`): de balk − / 1× / + (met eigen knoppen
+  erbij, zoals Bewerken), knijpen met twee vingers en, vergroot, schuiven. De gastheer houdt één vinger zelf
+  (`eenVinger: false` en `bz.schuif(e)`) als hij ermee tekent of sleept; `gebaar` breekt dat af zodra een tweede vinger
+  knijpt. Nu bij Foto bewerken (de bewerker, voor en na, en de tool) en het voorbeeld van ID-kopie afschermen. Een nieuwe
+  plek die een foto toont gebruikt dit onderdeel, geen eigen zoomknoppen of schuif. Test: `tests/ui/foto-bewerken.test.js`,
+  `tests/ui/id-kopie.test.js`.
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
 - **Eenmalig instellen**: een kaart `class="card setup"` die weg gaat als het klaar is (`<div … hidden>`), of inklapt als er
   ook later nog iets in staat (`<details class="card setup"><summary><span class="setup-h" role="heading" aria-level="2">Eenmalig instellen</span><small id="…">stand</small></summary>…</details>`;
@@ -297,7 +343,12 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
 - **Keuzelijsten**: `<select class="sel">` (of `class="search"` als zoekveld-breed); nooit een kale `<select>`.
 - **Menu ⋯ in de kop** voor acties die je zelden doet (exporteren, wissen): `openSheet(…)`, zoals Meldingsgeschiedenis.
   **Volgorde rechts in de kop, in elke tool:** licht en donker (`hthema`), eigen acties (verversen, nieuw), instellingen
-  (`hset`) en als laatste het menu ⋯. `ui-patronen.test.js` bewaakt dat.
+  (`hset`) en als laatste het menu ⋯. **Nooit schuifjes én ⋯ in dezelfde kop** (wens van Rene, 04-12-2026: "twee type
+  instellingenmenu's"): heeft een tool een instellingenscherm, dan staan de zeldzame acties daar (zoals Podcasts →
+  Instellingen → Abonnementen, Instellingen van Nieuws → Bronnen overzetten) of op een vaste plek in het scherm (Alles als
+  gelezen markeren boven de lijst van Nieuws, Plek toevoegen onder de lijst van Toiletten). `ui-patronen.test.js` bewaakt
+  beide, `een-instellingenknop.test.js` de plekken. Een lang menu ⋯ (zoals dat van de speler) deel je in met kopjes:
+  `{ kop: t('Naam') }` in de lijst van `openSheet` (een groep met `role="group"`; een kopje zonder keuzes erna valt weg).
   Let op losse apps: `soloSrcOk` leest de broncode van elke menukeuze en haalt keuzes weg die naar een andere tool gaan
   (ook `Android.waPickFolder`). Zet zo'n aanroep dus in een eigen hulpfunctie, niet in de actie zelf.
 - **Schakelaar**: `<button class="tg" role="switch" aria-checked>`; moet het een `<input>` blijven: `<input type="checkbox" class="switch" role="switch">`.
@@ -333,7 +384,7 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug hooguit 4,5 MB (3,43 MB), na het starten hooguit 10.000 elementen (7.783) en
 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
-Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
+Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken en E-reader 60 boeken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de
 telefoontest. Raakt een telgrens op: kijk eerst wat er groeide en of het lichter kan; verhoog hem alleen bewust, met de
@@ -593,6 +644,7 @@ alles kunnen lezen, dat controleert Bouwen en testen):
 | espeak-ng en piper-phonemize (in sherpa-onnx, fonemizer voor Piper) | `tools/voorlezen/deps.json` (`csukuangfj/espeak-ng@ed530aa…`, `csukuangfj/piper-phonemize@f3ff95a…`; vorken, espeak-ng 1.52-dev) | Onderhoud: commit gelijk aan `cmake/*.cmake` van de vastgezette sherpa-onnx + OSV (espeak-ng) | komt mee met een nieuwe sherpa-onnx; dan de commits in `deps.json` bijwerken |
 | Voorleesstemmen (Piper: int8 = compact, of volledige precisie; een NC-licentie krijgt `.nonCommercial()` en zit niet in de Play-versie) | `VoiceModels.java` (grootte + SHA-256), modelkaarten in `app/voorlezen/` | Onderhoud: bestaat het releasebestand nog met dezelfde grootte | alleen op verzoek van Rene; een ander bestand krijgt een eigen id (de app weigert een gewijzigd bestand). De bron is het upstream releaselabel `tts-models` (kan veranderen): Rene kan later een eigen kopie toevoegen met `.withMirror("https://…")` (zelfde bestand en SHA-256, geprobeerd als de bron faalt); agents maken zelf geen releases of uploads |
 | Spraakmodellen (whisper ggml) | `Transcribe.java` (vaste SHA-256) | niet automatisch: het formaat verandert zelden | alleen op verzoek van Rene |
+| Stalkerware-lijst (Echap stalkerware-indicators, CC BY 4.0) | `web/beveiliging-stalkerware.yaml` (kopregels: commit en datum; verder ongewijzigd) | Onderhoud: datum in de kopregel (ouder dan 90 dagen = melding) | agent: het nieuwe `ioc.yaml` overnemen met dezelfde kopregels (commit, datum); `BeveiligingTest` leest het bestand. Telefoons halen zelf wekelijks de nieuwste op |
 | Toiletten-momentopname (OpenStreetMap, ODbL) | release `toiletten-gegevens` (workflow `toiletten-gegevens.yml`, `tools/toiletten/`; Geofabrik-extract met osmium) | Onderhoud: datum in `meta.json` (ouder dan 10 dagen = melding) | vanzelf elke week; agent: als de workflow faalt (oorzaak oplossen, met de hand starten) |
 
 Nieuwe APK nodig (Rene installeert die zelf): bij alles in `app/` (whisper, llama, Java), dus niet bij Actions,
@@ -837,7 +889,13 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   staat en niet herkend is, krijgt een geschat vlak (`ID_VOORSTEL`, `idCopyGeschat`; soort uit Stamgegevens, de gelezen
   tekst of Soort document kiezen). De lijst (`#id-velden`, `idCopyVeldenToon`) noemt elk veld met herkend of geschat en een
   schakelaar, en zegt het als burgerservicenummer of strook niet gevonden is. Alles blijft een voorstel: elke pagina moet
-  nog steeds aangevinkt worden. Nieuw veld = `ID_VELD`, `IdVelden` (met een voorbeeld met verzonnen gegevens in de test),
+  nog steeds aangevinkt worden. **Rechtop en welke pagina** (wens van Rene, 27-11-2026: een paspoort op zijn kant of
+  opengeklapt ging mis): vindt de gezichtsherkenning rechtop geen gezicht en na een kwartslag wel, dan geeft `IdCopy.herken`
+  alleen `draai` terug en zet de interface de pagina één keer vanzelf rechtop (`p.rechtop`; niet na zelf draaien of met eigen
+  vlakken) en zoekt opnieuw. `IdVelden.pagina` leidt uit de strook af waar de pagina met de gegevens ligt (breedte van de
+  strook, vorm van het document: twee regels = paspoort, drie = kaart); `idCopyGeschat` zet de vaste indeling op die pagina
+  in plaats van op de hele foto, en bij een opengeklapt paspoort (pagina begint onder `ID_OPEN`) komt de bovenste pagina
+  erbij als veld `anderepagina` (kan weg, staat aan). Nieuw veld = `ID_VELD`, `IdVelden` (met een voorbeeld met verzonnen gegevens in de test),
   de testbrug (`idCopyHerken`) en `tests/ui/id-kopie.test.js`.
 - **Brief scannen** (`web/src/script/49c-brief-scannen.js`, `KluisScan`; kaart `#kl-scan` in plaats van de lijst, camera
   `#kl-cam` in `TS_LAGEN`): foto's met de camera in de interface (`kluisScanCamera`, zoals Betalen; `camFoto` is gedeeld),
@@ -1085,7 +1143,7 @@ Wens van Rene (26-11-2026): via één centrale functie opdrachten geven, zoals e
 ## Signalen (bronnen volgen, één inbox, melden per bron)
 Signalen (schermen `s-signalen`, `s-snitem`, `s-snset`, `s-snbron`; `web/src/script/79-signalen.js`, `Signalen*.java`) loopt
 bronnen na op iets nieuws en zet dat in één inbox. Soorten (`Signalen.SOORTEN`): een webpagina met trefwoorden (`web`,
-sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`; van elk hooguit één).
+sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`; van elk hooguit één).
 Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen nog (issue "Signalen: vervolg").
 - **Ophalen alleen in Java**, via `Nieuws.haal` (alleen https naar openbare sites, begrensd in tijd en grootte, ook bij
   doorverwijzingen); geen dienst ertussen. `SignalenScan` haalt de pagina van de bron, `Signalen.links` haalt er de links
@@ -1136,6 +1194,57 @@ Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen n
   de testbrug en tests; gezien, melden, later en de inbox werken dan vanzelf.
 - Tests: `tests/ui/signalen.test.js`; Java: `SignalenTest`.
 
+## Beveiligingscheck (scan op stalkerware, meekijkers en zwakke plekken)
+Wens van Rene (30-11-2026). Schermen `s-veilig`, `s-veiligitem`, `s-veiligapps`, `s-veilignet`, `s-veiligzelf`, `s-veiligset`
+(`web/src/script/83-beveiliging.js`, prefix `bv`; `Beveiliging*.java`). **De scan en appgegevens blijven op de telefoon.**
+Een apart samenvattend scanrapport met aantallen en categorieën kan op verzoek naar de privé-repository. De tool verandert niets aan de telefoon en haalt niets weg: hij opent alleen het juiste scherm
+van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACKAGES`).
+- **Verzamelen** (`BeveiligingScan.stand`): alle apps (`getInstalledPackages`, ook zonder pictogram) met herkomst
+  (installer), certificaten (SHA-1), gevoelige toestemmingen die ze kregen, en bijzondere toegang (toegankelijkheid,
+  meldingen lezen, apparaatbeheer, eigenaar, toetsenbord); en het toestel: beveiligingsupdate, schermvergrendeling,
+  foutopsporing, actieve wifi-beveiliging (vanaf API 31, alleen het beveiligingstype), sporen van root, eigen certificaten (`AndroidCAStore`, `user:`), proxy, eigen DNS, een VPN van een andere
+  app, versleuteling, bootloader, Play Protect. Wat Android niet laat lezen, ontbreekt en geeft geen bevinding.
+- **Bevindingen** (`Beveiliging.bevindingen`, zuiver, `BeveiligingTest`): per bevinding `id` (`soort:pakket`), `soort`,
+  `ernst` (hoog/midden/laag = Ernstig/Let op/Ter info). Tools zelf en apps van het systeem tellen niet mee (behalve voor de
+  lijst met bekende stalkerware); de uitleg en het scherm Apps zeggen dat. Rene kan een bevinding **in orde** markeren (`keuzes.json`): die telt
+  dan niet meer mee en wordt niet meer gemeld (per certificaat, proxy- of DNS-adres een eigen id, zodat "in orde" niet voor
+  een volgend geldt). Voor apps blijft de keuze geldig zolang installatie, ondertekening, verleende toegang en ernst matchen.
+  Er is ook een tijdelijke keuze van 24 uur en een bevestigde reset voor onleesbare keuzes. Elke bevinding heeft `sinds`
+  (overgenomen van de vorige scan): weg en later terug is een nieuwe, die opnieuw gemeld wordt. De titel maakt Java (`Beveiliging.titel`), de uitleg en het advies staan in
+  de interface (`BV_SOORT`). Nieuwe soort = `bevindingen`, `titel`, `BV_SOORT` (met het scherm van Android), de testbrug,
+  `en.json` en beide tests. **Eerlijk blijven:** een bevinding is een aanwijzing, geen bewijs, en een scan op de telefoon zelf
+  kan niet aantonen dat die schoon is; die zin blijft zichtbaar op het scherm (niet in de ingeklapte uitleg).
+- **Bekende stalkerware**: de lijst van Echap (`ioc.yaml`, CC BY 4.0; bronvermelding op het instellingenscherm).
+  `Beveiliging.leesLijst` leest alleen pakketnamen en certificaten (regel voor regel, geen YAML-bibliotheek). Een kopie
+  komt mee met de app (`web/beveiliging-stalkerware.yaml`, in de APK); de telefoon haalt eens per week via wifi de
+  nieuwste op (`BeveiligingScan.lijstVanzelf` in `Care.daily`, uit te zetten; of Nu bijwerken) van één vast adres, in zijn
+  geheel, naar de cache. Een download die niet op de lijst lijkt (`bruikbaar`), vervangt de vorige niet.
+- **Bewaking** = de bron `beveiliging` van Signalen (`SignalenIntern.beveiliging`; `bvBewaking` maakt hem en zet hem aan
+  of uit): Signalen scant op zijn eigen ritme (standaard elke 6 uur, zonder internet) en meldt wat open staat en Ernstig of
+  Let op is. Wat er de eerste keer al staat, komt zonder melding in de inbox. **De melding zelf noemt nooit wat er
+  gevonden is** (`SignalenScan.meld`, tool `veilig`): hij staat op het vergrendelscherm en is te lezen door apps met
+  meldingstoegang, en wie meekijkt hoort niet te merken dat hij ontdekt is. Alleen een scan die Rene zelf start
+  (`scan(c, true)`, ook de eerste keer openen) verzet het ijkpunt van "Sinds je vorige eigen scan" (`bekend`). De twee
+  schakelaars staan bewust niet in het register van de assistent (`SET_EXCLUDE`).
+- **Dekking en veranderingen**: per controle staat of hij lukte of niet uit te lezen was. De laatste handmatige scan is het
+  ijkpunt voor installatie, app-update, ondertekening en verleende toegang. Bewaking toont wanneer de laatste achtergrondscan lukte.
+  Bij ingeschakelde bewaking controleert Tools ook meldingsblokkades en de Android-achtergrondbeperking. In inboxmodus is
+  de meldingscontrole niet van toepassing. Lange schermtime-out, ontwikkelaarsopties en een handmatige klok zijn ter info.
+- **Dataverbruik per app** (`BeveiligingScan.verbruik`, `NetworkStatsManager`, met Toegang tot gebruik): hoeveel elke app
+  verstuurde en ontving, uitgesplitst naar wifi en mobiel. Bij een gedeelde Android-UID blijft ook het verbruik gedeeld. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
+  eigen VPN en is nog niet gebouwd (issue #65, "Beveiligingscheck: vervolg").
+- **Scanrapport** (`BeveiligingRapport`): JSON in `beveiligingscheck/` van dezelfde zelf ingestelde privé-repository als
+  Statistieken, via `Statistiek.zet`. Na bevestiging met de hand, of maximaal elke 24 uur de nieuwste scan na apart aanzetten.
+  Automatisch delen volgt de netwerkinstelling en stopt bij een andere bestemming of sleutel. Alleen tijd, versie, dekking,
+  aantallen, vaste categorieën en de revisie van de openbare lijst. Nooit appnamen, pakketten, ondertekening van apps of
+  netwerkadressen. Signalen bewaart een algemene verwijzing. Zet geen scanrapporten in de openbare repository.
+- **Opslag**: `beveiliging/keuzes.json` (wat in orde is) gaat mee in "Alle appgegevens"; `scan.json` (de laatste uitkomst
+  met de lijst van apps) nergens (`PATH_SKIP`: op een andere telefoon opnieuw scannen). Niets ervan in de Android-backup
+  of in de leesbare Toolgegevens. De opgehaalde lijst staat in de
+  cache (wat de app vertrouwt, komt nooit uit een backup). Logsoort `VEILIG` alleen met aantallen en vaste woorden, nooit
+  namen van apps. Namen van apps en certificaten zijn tekst van buiten: `esc`/`textContent`, `translate="no"`.
+- Tests: `tests/ui/beveiliging.test.js`; Java: `BeveiligingTest`.
+
 ## Nieuws (feeds lezen)
 Nieuws (schermen `s-nieuws`, `s-nieuwsart`, `s-nieuwsset`, `s-nieuwsbron`; `web/src/script/75-nieuws.js`, `Nieuws*.java`) toont koppen en
 artikelen uit RSS-, Atom- en RDF-feeds.
@@ -1151,7 +1260,10 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   veilige SAX; een sitemapindex: hooguit 3 delen van dezelfde site, nieuwsachtig eerst). `Nieuws.uitKaart` maakt er artikelen
   van (nieuwste eerst, zonder voorpagina); `Nieuws.aanvullen` haalt titel, begin, afbeelding, auteur en datum uit de kop van
   de pagina (`paginaKop`, og:/twitter:/article:, met de cookies van de inlog), hooguit `MAX_PAGINAS` nieuwe per ronde; wat al
-  bekend is komt uit de cache. Zet bij zo'n bron `alleen` op de artikelen (AI Report: `aireport.nl/p/`, niet de podcast).
+  bekend is komt uit de cache. Van een artikelpagina leest Tools alleen de kop (tot `</head>`, hooguit `MAX_PAGINA`). Lukt een
+  pagina niet, dan staat het artikel er met een titel uit het adres (`uitAdres`, vlag `titelUitAdres`; een titel uit de sitemap
+  gaat voor) en probeert Tools de pagina later opnieuw (hooguit `ADRES_POGINGEN` keer, eens per `ADRES_WACHT`); 404/410 = weg.
+  Het logboek noemt per bron hoeveel pagina's lukten en waarom niet (`paginaLog`, vaste woorden). Zet bij zo'n bron `alleen` op de artikelen (AI Report: `aireport.nl/artikel/`, niet de podcast; tot de nieuwe site van november 2026 was het `/p/`).
 - **Lezen** (`NieuwsFeed`, zuiver, getest in `NieuwsFeedTest`): SAX zonder externe entiteiten; een DOCTYPE met eigen
   declaraties weigert `PodcastFeed.EntityGuard` al vóór de parser (de parser van Android geeft declaraties niet door).
   Opschoonpatronen moeten lineair blijven (Android kan een zoekopdracht niet afbreken; `NieuwsFeedTest` meet het). HTML uit
@@ -1179,21 +1291,40 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   (standaard alleen bij AI Report: beehiiv logt in via eigen diensten en een robotcontrole, die zonder blijven hangen). De cookies van de inlog gaan alleen naar
   `inlogSites` mee (`Nieuws.inlogKoekjes`, per adres ook na doorverwijzingen), voor de feed en de artikelpagina's; die van de
   cookiekeuze (Tweakers) alleen naar de artikelpagina's. Uitloggen (`NieuwsInlogActivity.wis`) laat de cookies van die sites
-  verlopen. **Openen in de browser** (knop met `ic_extern` in de balk van het leesvenster, `inBrowser`; en `nwExtern` op het artikel en in ⋯): dezelfde pagina in de browser van de telefoon, buiten Tools en zonder de inlog van Tools; alleen http(s). **Video op volledig scherm** (`Chrome.onShowCustomView`/`onHideCustomView` → `toonVolscherm`/`verlaatVolscherm`): over het hele venster, balken van Android weg, draait met de telefoon mee (`SCREEN_ORIENTATION_SENSOR`, daarna weer zoals het was), terug (`terug()`, ook bij voorspellend terug) sluit eerst het volle scherm; niet onder de camera-uitsparing; een melding zegt hoe je terugkomt (en dat meekijken nog aan staat); bij een vastgelopen website gaat het mee weg. **Onthouden waar je was in een video** (`NieuwsVideo`, `web/nieuws-video.js`, in de APK): bij lezen haalt het venster de pagina van een bekende videospeler (`NieuwsVideo.SPELERS`, nu mave/video-dns.com; alleen GET, https, een document in een iframe) zelf op en zet het script vooraan (na `<head>`, per byte zodat de tekenset blijft; met een nonce in de CSP-kop als die inline scripts tegenhoudt; anders ongewijzigd). In het artikel zelf draait hetzelfde script na het laden. Het script bewaart per video (vast adres, anders de plek op de pagina; springt alleen als de lengte klopt) alleen een tijd in de opslag van die pagina (localStorage van de WebView: niet in "Alle appgegevens", wel in de Android-backup zoals de rest van `app_webview/`; na 90 dagen weg; geen brug, er gaat niets naar Tools of naar buiten), springt bij het afspelen terug naar die plek en toont "Verder vanaf …" met "Vanaf het begin". Ophalen: alleen naar openbare adressen (`Nieuws.intern`), samen hooguit ±15 s (verbinden en lezen; de naam opzoeken komt erbij) en 2 MB (anders ongewijzigd door; lukt het script niet, dan laadt de WebView de pagina zelf), geen doorverwijzingen; cookies van de dienst alleen als `derden` aan staat; CSP per beleid (ook alleen-melden, `script-src-elem` gaat voor); kan het script er niet bij, dan ongewijzigd. Waarom het wel of niet lukte staat in Wat gebeurt er? (`video`). Nieuwe speler = een domein in `SPELERS` en het nakijken op een echte telefoon. Tests: `NieuwsVideoTest`, `tests/ui/nieuws-video.test.js`. **Wat gebeurt er?** (knop ? in de balk): `NieuwsDiagnose` houdt in het geheugen bij wat de pagina opvraagt,
+  verlopen. **Ingelogd blijven** (wens van Rene, 28-11-2026): stuurt Tools cookies van de inlog mee (`InlogKoekjes.terug`: alleen
+  naar `inlogSites`, met de User-Agent van de WebView, niet bij een antwoord 4xx/5xx), dan zet `Nieuws.koekjesTerug` wat de
+  site terugstuurt (Set-Cookie: een vernieuwde inlog) in de cookies van de WebView, zoals een browser. Bank en Betalen wissen
+  na afloop alle sessiecookies; `Nieuws.wisSessiesBehalveInlog` zet daarna alleen de weggehaalde cookies van de sites van een
+  bron met inloggen terug (nooit op een site van de bank, `bankSite`; `terugZetten`: HttpOnly behalve tegen-CSRF-cookies, en
+  stond hij op site.nl én www.site.nl, één keer met Domain). **Uitgelogd melden** (`inlogStand`, drie standen): na een ronde
+  geen cookies meer (`heeftKoekjes`) of geen artikelpagina gelezen en zeker de helft stuurde door of weigerde
+  (`paginasUitgelogd`) = uitgelogd; een gelezen pagina = ingelogd (`ingelogdGezien`); verder (geen nieuwe pagina's, tijd op,
+  net gewist door de bank: `wissen()`) blijft de stand. Pas uitgelogd als Tools hem eerder ingelogd zag: een balk op Nieuws
+  (`#nw-inlogbalk`, tik = inloggen), de stand bij de bronnen en één melding (kanaal `nieuws`, `meldUitgelogd`). Inloggen
+  openen haalt de balk weg, zelf uitloggen vergeet alles (`inlogVergeet`). Logregel alleen `uitgelogd: <bron> (vaste woorden)`. **Openen in de browser** (knop met `ic_extern` in de balk van het leesvenster, `inBrowser`; en `nwExtern` op het artikel en in ⋯): dezelfde pagina in de browser van de telefoon, buiten Tools en zonder de inlog van Tools; alleen http(s). **Video op volledig scherm** (`Chrome.onShowCustomView`/`onHideCustomView` → `toonVolscherm`/`verlaatVolscherm`): over het hele venster, balken van Android weg, draait met de telefoon mee (`SCREEN_ORIENTATION_SENSOR`, daarna weer zoals het was), terug (`terug()`, ook bij voorspellend terug) sluit eerst het volle scherm; niet onder de camera-uitsparing; een melding zegt hoe je terugkomt (en dat meekijken nog aan staat); bij een vastgelopen website gaat het mee weg. **Onthouden waar je was in een video** (`NieuwsVideo`, `web/nieuws-video.js`, in de APK): bij lezen haalt het venster de pagina van een bekende videospeler (`NieuwsVideo.SPELERS`, nu mave/video-dns.com; alleen GET, https, een document in een iframe) zelf op en zet het script vooraan (na `<head>`, per byte zodat de tekenset blijft; met een nonce in de CSP-kop als die inline scripts tegenhoudt; anders ongewijzigd). In het artikel zelf draait hetzelfde script na het laden. Het script bewaart per video (vast adres, anders de plek op de pagina; springt alleen als de lengte klopt) alleen een tijd in de opslag van die pagina (localStorage van de WebView: niet in "Alle appgegevens", wel in de Android-backup zoals de rest van `app_webview/`; na 90 dagen weg; geen brug, er gaat niets naar Tools of naar buiten), springt bij het afspelen terug naar die plek en toont "Verder vanaf …" met "Vanaf het begin". Ophalen: alleen naar openbare adressen (`Nieuws.intern`), samen hooguit ±15 s (verbinden en lezen; de naam opzoeken komt erbij) en 2 MB (anders ongewijzigd door; lukt het script niet, dan laadt de WebView de pagina zelf), geen doorverwijzingen; cookies van de dienst alleen als `derden` aan staat; CSP per beleid (ook alleen-melden, `script-src-elem` gaat voor); kan het script er niet bij, dan ongewijzigd. Waarom het wel of niet lukte staat in Wat gebeurt er? (`video`). Nieuwe speler = een domein in `SPELERS` en het nakijken op een echte telefoon. Tests: `NieuwsVideoTest`, `tests/ui/nieuws-video.test.js`. **Wat gebeurt er?** (knop ? in de balk): `NieuwsDiagnose` houdt in het geheugen bij wat de pagina opvraagt,
   HTTP- en laadfouten, JS-fouten en -waarschuwingen en weggeklikte vensters (adressen zonder ?…/#…, geen e-mailadressen,
   sleutels of cookiewaarden; `NieuwsDiagnoseTest`); kopiëren gaat alleen op Renes tik. Meekijken (chrome://inspect over USB) zet
   `setWebContentsDebuggingEnabled` aan, en dat geldt voor de hele app: alleen na een waarschuwing, met een vaste regel in
   de balk, en uit na 15 minuten, bij `onStop` en bij sluiten (alleen door het venster dat het aanzette). Cookies van de WebView gaan nergens mee in backups: na terugzetten opnieuw inloggen. Eerste bron met inloggen: AI Report (aireport.nl, beehiiv).
 - **Opslag**: `nieuws/` (bronnen met instellingen, gelezen, bewaard) gaat mee in "Alle appgegevens", niet in de Android-backup; de opgehaalde
-  artikelen staan in de cache. Logsoort `NIEUWS` alleen met aantallen en vaste woorden.
-- **OPML** (ook voor Podcasts): menu ⋯ → importeren/exporteren. `Opml` (zuiver, `OpmlTest`) leest en schrijft, `OpmlWerk` voegt toe via
-  `Nieuws.toevoegen` / `Podcasts.subscribe` (dezelfde controles als met de hand), brug `opmlImport`/`opmlExport(soort)` → `onOpml` met alleen aantallen.
+  artikelen staan in de cache. **Oudere berichten** (wens van Rene, 28-11-2026): wat uit een feed verdwijnt of niet meer in de
+  cache past (`MAX_PER_BRON`), gaat per bron in een archief (`oudBestand`: `cache/nieuws/<id>.oud.json`, nieuwste eerst,
+  hooguit `MAX_OUD`, bij een sitemap `MAX_OUD_SITEMAP`; alleen schrijven als er iets veranderde; staat het weer in de feed, dan eruit; weg samen met de cache: `wisCache`, `ruimOp`). Onderaan de lijst
+  (als alles getoond is, niet bij Bewaard of zoeken) staat Oudere berichten laden (`nwOuder`): `nieuwsOuder(bron, al, n)`
+  geeft de nieuwste uit het archief die de interface nog niet heeft (`al` = id's; zo valt niets weg bij gelijke datums of
+  een bron met een oude feed) (zonder de hele tekst; openen via `zoekCache`, die ook in het archief kijkt). Is
+  dat op en heeft een bron een sitemap (`sitemap` in de cache, zoals AI Report), dan haalt `nieuwsOuderHalen` →
+  `ouderHalen` de volgende `MAX_PAGINAS` onbekende artikelen uit de sitemap (`volgende`, met de inlog, net als bijwerken)
+  het archief in (antwoord `onNieuwsOuder`; zonder datum net vóór het oudste; één tegelijk: `OUDER_BEZIG`); niets meer (of niets wat nog past) = `sitemapOp` tot de volgende ronde. Een ander filter (`alleen`) wist cache en archief. Een andere bron of filter kiezen
+  begint opnieuw (`nwOuderWeg`). Tests: `NieuwsTest.ouderTests`, `tests/ui/nieuws-ouder.test.js`. Logsoort `NIEUWS` alleen met aantallen en vaste woorden.
+- **OPML** (ook voor Podcasts): Instellingen van Podcasts → Abonnementen (`s-podsetabo`) en Instellingen van Nieuws → Bronnen overzetten. `Opml` (zuiver, `OpmlTest`) leest en schrijft, `OpmlWerk` voegt toe via
+  `Nieuws.toevoegen` / `Podcasts.subscribe` (dezelfde controles als met de hand), brug `opmlImport`/`opmlExport(soort)` → `onOpml` met alleen aantallen. Bij Podcasts eerst het aantal: Java leest het bestand en telt (`OpmlWerk.telPodcasts`) → `onOpmlVoorbeeld` (de feeds alleen in het geheugen, `MainActivity.opmlRegels`); pas na een ja `opmlToevoegen(soort, true)` → `onOpml`; niets nieuws = meteen `onOpml`.
   Logsoort `OPML` alleen met aantallen. Test: `tests/ui/opml.test.js`.
 - Tests: `tests/ui/nieuws.test.js`, `tests/ui/nieuws-bron.test.js`; Java: `NieuwsFeedTest`, `NieuwsTest`.
 
 ## Podcasts: reclame, begin en einde overslaan
 `PodcastOverslaan` (zuiver deel getest in `PodcastOverslaanTest`), de speler in `PodcastService`, interface
-`46c-podcast-overslaan.js` (scherm `s-podskip` vanuit ⋯ op een podcast, kaart `#ps-ov` op Instellingen van Podcasts).
+`46c-podcast-overslaan.js` (scherm `s-podskip` = Instellingen van deze podcast, de schuifjes op een podcast; daar ook vanzelf downloaden, over deze podcast, op startscherm, delen en (ont)volgen; kaart `#ps-ov` op Instellingen van Podcasts → Reclame overslaan).
 - **Reclame** = hoofdstukken uit de feed (`podcast:chapters`, alleen https en JSON; `ch` per aflevering) met een titel als
   reclame, advertentie, sponsor of "ad" (alleen als hele titel), plus Rene's eigen woorden. Ophalen via `Nieuws.haal`
   (openbare https-adressen, begrensd), bewaard in `cache/podcast-hoofdstukken` (af te leiden, niet in backups); bij
@@ -1210,12 +1341,12 @@ artikelen uit RSS-, Atom- en RDF-feeds.
 - **Waar het werkt** (`pkStatus`: aan/uit/geen/onbekend): `Podcasts.updateSub` telt per gevolgde podcast hoeveel van de
   nieuwste 10 afleveringen hoofdstukken meegeven (`hs`/`hsVan`). Alleen waar het werkt een klein schaartje op de tegel
   (`.pcrc`, geen teken = werkt niet of nog onbekend); op de podcast zelf een regel onder de kop (`#pd-rc`, alle drie de
-  standen; "deel" als niet alle nieuwste hoofdstukken hebben) en op Instellingen van Podcasts het aantal (`#ps-ov-n`, onbekend
+  standen; "deel" als niet alle nieuwste hoofdstukken hebben) en op Instellingen van Podcasts → Reclame overslaan het aantal (`#ps-ov-n`, onbekend
   telt niet mee). Het zegt alleen dat het kán: of er een hoofdstuk reclame heet, blijkt pas bij het luisteren.
 - Logsoort `PODCAST` alleen met vaste woorden (`overgeslagen: reclame`), nooit titels of adressen.
 - **Vanzelf downloaden over een periode** (`PodcastDownloads.periodeQueue`, instellingen in `podcast_dl`: `periode` standaard
   aan, `periodeWelke` alle/gekozen, `periodeDagen` 14, `bewaarDagen` 14, `maxMb` 2000; brug `podDlPeriode`, kaart op
-  `s-podset`): van elke podcast die meedoet (`doetMee`: bij "alle" tenzij `dlUit`, anders `dl`) wat nog niet beluisterd is
+  `s-podsetdl`): van elke podcast die meedoet (`doetMee`: bij "alle" tenzij `dlUit`, anders `dl`) wat nog niet beluisterd is
   van de periode, nieuwste eerst, binnen de ruimte (`kiesPeriode`, grootte uit de feed of geschat met `schat`), hooguit
   `MAX_PER_KEER` per ronde; de hoofdstukken komen mee. `opruimen` haalt vanzelf gedownloade afleveringen na `bewaarDagen`
   weer weg, gerekend vanaf klaar met downloaden (`tk`) of de laatste keer luisteren als hij half beluisterd is
@@ -1223,20 +1354,217 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   `GONE_DAGEN`) zodat ze niet terugkomen. Een grootte uit de feed onder 1 MB telt als onbekend; er blijft `VRIJ_HOUDEN` vrij. Uit =
   het oude gedrag per podcast (de nieuwste 3). Tests: `PodcastPeriodeTest`, `tests/ui/podcast-periode.test.js`.
 - Herkennen aan het geluid (uitgeschreven tekst, terugkerende jingles) is een mogelijke volgende stap; vraag Rene eerst.
+- **Indeling van Podcasts** (wens van Rene, 29-11-2026): vier tabbladen (`.pctabs.pc4`): Luisteren, Ontdekken, Downloads en
+  Gemist? (de id's heten nog `slaap`). **Luisteren** (wens van Rene, 05-12-2026: de nieuwe afleveringen prominent, geen
+  lange lijst) bestaat uit drie blokken in `#pc-blokken` (`data-blok`): standaard eerst **Nieuwe afleveringen** als lijst
+  (`nieuwN` tegelijk, daarna Meer tonen: `pcNewMeer`, `pcNewToon`; weer kort na het verlaten van Podcasts, in `show()`), dan
+  **Verder luisteren** als één regel "Verder luisteren · N" (`#pc-cont-rij` → `pcxOpen('cont')`, het scherm `podlijst`) en
+  onderaan **Mijn podcasts** als rij tegels (of als raster). Nieuwe afleveringen en Verder luisteren hebben dezelfde keuzes
+  (wens van Rene, 05-12-2026; `pwToon`, `pwToonWaarde`, `PW_N`): één regel die de hele lijst opent (`#pc-new-rij` →
+  `pcxOpen('nieuw')`) of een lijst met 3 tot 30 tegelijk en Meer tonen (`pcContMeer`, `pcContToon`). ↻ (alle podcasts
+  bijwerken) staat bij Nieuwe afleveringen (als regel in die regel, `#pc-new-rfla`), of bij Mijn podcasts als Nieuwe
+  afleveringen uit staat of Mijn podcasts erboven staat (`pwPas`).
+  **Weergave** (`s-podsetweergave`, `46f-podcast-weergave.js`, prefix `pw`, rij `#ps-r-weergave` op Instellingen van
+  Podcasts): volgorde en aan/uit per blok (`PW_BLOK()`, `pwMove`, `pwAan`; alles uit = `#pc-listen-uit`), voor Nieuwe
+  afleveringen en Verder luisteren één keuzelijst Op Luisteren tonen (`#pw-nieuw`, `#pw-verder`: regel, of 3/5/10/20/30
+  tegelijk), Mijn podcasts als rij of raster en de volgorde (`pcSubsVolg`:
+  met nieuwe afleveringen eerst, nieuwste aflevering, naam, of zoals je ze ging volgen) en op welk tabblad Podcasts opent
+  (`enterPodcasts`; wie niets volgt, begint toch bij Ontdekken). Alles in store `podWeergave` (`pwCfg` schoont op; onbekende
+  waarden = de standaard; Standaardweergave zet alles terug), in het register `podcast.weergave.*`. Nieuw blok = `PW_BLOK()`,
+  het element in `#pc-blokken`, `pwPas` en een kaart op Weergave. Wat je misschien gemist hebt staat op het eigen tabblad **Gemist?** (`#pc-p-slaap`: de kaart
+  `#pc-slaap`, of een lege melding), met een teller op het tabblad; op Luisteren staat alleen een korte regel die ernaar
+  wijst (`#pc-slaap-meld`, `slpStand`). Tests: `tests/ui/podcast-indeling.test.js`, `tests/ui/podcast-weergave.test.js`, `tests/ui/podcast-slaap.test.js`.
+- **De speler blijft staan** (wens van Rene, 05-12-2026: na afsluiten gewoon op Afspelen drukken en verder): stoppen van
+  buiten de app (de melding wegvegen, Stoppen in de melding, de mediasessie, de widget of het zwevende venster) is
+  `PodcastService.LOS`: de speler stopt zoals bij STOP, maar de laatste aflevering (`last` in de prefs van Podcasts) blijft,
+  en `podState` geeft hem terug als `idle` (gepauzeerd), dus de balk blijft staan en ▶ gaat verder waar je was. Alleen ✕ en
+  Stoppen in de app (`podStop`) zijn STOP en vergeten hem. Een afgelopen aflevering gaat na `PL_AF_MS` uit de balk
+  (`plAfWeg`, niet zolang de grote speler open is). Testbrug: `Android._pcLos()`. Tests: `PodcastLosTest`, `tests/ui/podcast-blijft.test.js`.
+- **Instellingen van Podcasts** (wens van Rene, 04-12-2026: niet één lange lijst): `s-podset` is een overzicht (`.stlist`,
+  per rij kort de stand: `psHubRender`) met een scherm per onderwerp: Weergave (`s-podsetweergave`, zie hierboven), Afspelen (`s-podsetspelen`: tikken, na een aflevering,
+  spoelknoppen, verder na een pauze, als beluisterd markeren), Reclame overslaan (`s-podsetreclame`), Geluid (`s-podsetvolume`: gelijk houden,
+  volumeknoppen), Avond en slapen (`s-podsetavond`: zacht beginnen, scherm 's avonds zacht `#ps-hh` (dezelfde instelling als bij
+  Weergave, `hhRender` vult beide), slaaptimer, misschien gemist), Downloaden en bijwerken (`s-podsetdl`) en Abonnementen (`s-podsetabo`: Uit Spotify
+  overnemen, OPML importeren en exporteren; `psAboRender`). `psRender` werkt alle velden bij, op elk
+  van die schermen (`PS_SCHERMEN`); een rij gaat weg als de kaarten van zijn scherm verborgen zijn (oudere app, Play-versie).
+  Van buitenaf (Downloads, de speler: `plPodsetAct`) met `jumpTo`, zodat terug naar waar je was gaat. Nieuw onderwerp =
+  een scherm in `PS_SCHERMEN`, `BACK`, `children` in `66-play-versie.js`, `DETAIL` van `ui-patronen.test.js`, een rij en
+  `psHubRender`; een nieuwe instelling krijgt in het register het `scr` van zijn scherm. Test: `tests/ui/podcast-instellingen.test.js`.
+- **Eigen keuzes van de speler** (wens van Rene, 06-12-2026; `PodcastEigen`, `46g-podcast-eigen.js`, `PodcastEigenTest`,
+  `tests/ui/podcast-eigen.test.js`): spoelknoppen (`spoelTerug`/`spoelVooruit`), terug na een pauze (`pauzeTerug` na
+  `pauzeNa`), een melding bij een nieuwe aflevering (`melding`, `PodcastMelding`, kanaal `podcast-nieuw`) en per podcast
+  ook een eigen snelheid, in `podcasts/overslaan.json` (`PodcastOverslaan.schoon`); bijwerken op de achtergrond
+  (`bijwerkenUur` in `podcast_dl`); bijwerken bij openen, de volgorde van de lijst (ook per podcast) en de standaardtijd
+  van de slaaptimer alleen in de interface (store `podBijwerken`, `podLijst`, `sleepStd`). Een oudere app laat de velden
+  weg (`schoon`), dan blijven de kaarten weg (`psEigenKan`: `'spoelTerug' in pkInst()`).
+- **Na een aflevering: welke komt er vanzelf** (wens van Rene, 06-12-2026: één keuzelijst; `PodcastVolgende` zuiver,
+  `PodcastVolgendeTest`, `Podcasts.nextFor`, `tests/ui/podcast-volgende.test.js`): `na` in de prefs van Podcasts houdt zijn
+  oude betekenis (stop/hierna/podcast/nieuw, zodat een oudere app blijft werken). Een app die `naBinnen` kent toont er
+  "Hierna, daarna meteen de nieuwste van een andere podcast" bij (`psNaKeuze`: bewaard als `nieuw` met `naBinnen: "niet"`;
+  de andere keuzes zetten `nieuwer`, `psNaKies`). In `podcasts/overslaan.json`: `naBinnen` (voor alle podcasts alleen
+  nieuwer of niet, `binnenAlle`), `naOudDagen` (niet vanzelf als hij ouder is, 1 week tot 1 jaar) en per podcast `binnen`
+  (een eigen volgorde in die podcast: nieuwer/nieuwste/ouder/oudste/niet; geldt bij `podcast` en `nieuw`). Daarna bij
+  `nieuw` de nieuwste die je nog niet hoorde van alle podcasts die je volgt (`Podcasts.nieuwste`, uit `latest(100)`), bij
+  "niet" nooit uit de podcast die net speelde. Terugvallen in de andere richting alleen bij `podcast` (bij `nieuw` geeft
+  "nieuwste" dan alleen een nieuwere: anders komt de hele achterstand eerst). Hierna gaat altijd voor en wordt nooit
+  gefilterd. ⏭ (`zelf`) en een slaaptimer die hem laat doorgaan (`PodcastService.doorTimer`, niet bij `nieuw`) maken van
+  "niet" de volgende nieuwere; ⏭ volgt wel de eigen volgorde van de podcast en kent geen leeftijdsgrens (`oudDagen(inst, vanzelf)`). Nieuwe keuze = `PodcastVolgende`, `schoon`, `psNaRender`/`psNaUitleg`, de testbrug
+  (`_pcVolgende`), het register (`podcast.na`, `podcast.naoud`) en beide tests.
+- **Als beluisterd markeren** (wens van Rene, 03-12-2026: 20 seconden reclame aan het eind luistert hij nooit meer;
+  `PodcastAf`, zuiver deel in `PodcastAfTest`): pauzeert of stopt Rene zelf, of kiest hij iets anders (ook de radio),
+  terwijl er nog minder dan `afSec` seconden over is (standaard 60) of nadat hij `afPct` procent hoorde (standaard 98;
+  100 = uit), dan is de aflevering beluisterd (`saveNow(true, wis)`, `Cast.saveProgress(…, true, wis)`). Ook als wat er
+  nog over is alleen overgeslagen reclame of het einde is (`staartVanaf`; zonder wat hij zelf liet spelen: `zonder`).
+  Niet bij de slaaptimer, een losgekoppelde koptelefoon, een gesprek of de Chromecast die hem overneemt (daar kan hij
+  ingeslapen zijn of luistert hij verder), en nooit vóór de helft (`MIN_DEEL`). De speler speelt zelf gewoon door tot het
+  eind (alleen markeren, keuze van Rene). `Podcasts.saveAf` bewaart de plek in `af` (verder luisteren, ook op de Chromecast, begint daar:
+  `startVan`); tussendoor bewaren overschrijft het niet (`afKey`) tot hij weer speelt of Rene spoelt. De download gaat pas
+  weg als Rene de aflevering loslaat (stoppen, iets anders, na `PAUSE_KEEP_MS` pauze), niet bij de pauze zelf.
+  Instellingen in `podcasts/overslaan.json` (`afSec`/`afPct`, per podcast in `per`; kaart `#ps-af` op Instellingen van
+  Podcasts → Afspelen, per podcast op `s-podskip`; register `podcast.afsec`/`podcast.afpct`). Eén keer na de update (`eenmalig`,
+  `afDrempelVersie` in de prefs) telt wat al binnen de drempel open stond als beluisterd. Test: `tests/ui/podcast-drempel.test.js`.
 - **Afgespeeld met de slaaptimer** (wens van Rene, 25-11-2026: met de slaaptimer val je in slaap, dus wat afliep is
   misschien niet gehoord; `PodcastSlaap`, zuiver deel in `PodcastSlaapTest`, interface `46d-podcast-slaap.js`): loopt een
   aflevering af terwijl de slaaptimer loopt (`onEnded`), dan komt hij in `podcasts/slaap.json` met `van` = de laatste plek
   waar Rene zeker wakker was (`PodcastService.wakker`: begin van de beurt, timer gezet of verlengd, doorgespoeld, Afspelen)
   en de sessie (`slaapSessie`, het begin van de timer). Hij telt eerst gewoon als beluisterd (de speler kiest de volgende);
   de download blijft staan zolang hij open staat (`PodcastDownloads.played`). Instelling (prefs van Podcasts) `slaapTerug`:
-  `vragen` (standaard: kaart `#pc-slaap` op Luisteren, aangevinkt = weer niet beluisterd, de rest gehoord), `vanzelf` (als de
+  `vragen` (standaard: kaart `#pc-slaap` op het tabblad Gemist?, aangevinkt = weer niet beluisterd, de rest gehoord), `vanzelf` (als de
   timer de speler stopt: `sessieKlaar` zet alleen die sessie terug; de kaart zegt het, met Toch gehoord) of `uit`; `slaapPlek`
   `wakker`/`begin` (`terugPlek`, nooit vlak bij het einde). Terugzetten verandert alleen een aflevering die nog als beluisterd
   staat; wakker uitgeluisterd (zonder timer, of in de laatste minuut nog wakker: `telt`) = gehoord (`wakkerAf`). Een
   download gaat alleen weg als de aflevering dan nog als beluisterd staat. De lijst (hooguit `MAX`, `BEWAAR_MS`; wat open bleef telt dan als gehoord) en de keuze staan op Instellingen van
-  Podcasts (`#ps-slp`, ook via ⋯); de keuze `slaapTerug` staat ook in het venster Slaaptimer (`#sl-slp`, `sleepSlpToon`, alleen bij
+  Podcasts → Avond en slapen (`#ps-slp`); de keuze `slaapTerug` staat ook in het venster Slaaptimer (`#sl-slp`, `sleepSlpToon`, alleen bij
   podcasts; tijdens casten weg, want op een Chromecast wordt niets bijgehouden). Kiest Rene `uit` terwijl er nog regels open
   staan, dan vraagt `slpZet` eerst (die tellen dan als gehoord). Test: `tests/ui/podcast-slaap.test.js`.
+- **Misschien gemist: lang doorspelen 's nachts** (wens van Rene, 03-12-2026: ook zonder slaaptimer val je in slaap terwijl
+  de ene aflevering na de andere speelt; `PodcastWakker`, zuiver deel `gemist` in `PodcastSlaapTest`). Een beurt begint na
+  `PodcastZacht.PAUZE_MS` stilte (`langBeurt`); tekens van wakker zijn (`langWakker`): zelf iets kiezen of afspelen (niet de
+  volgende vanzelf: `doorVanzelf`), hervatten, zelf pauzeren (niet een losgekoppelde koptelefoon: `vanzelf`), spoelen,
+  terug/vooruit, slaaptimer, de volumeknoppen (`FijnVolume.tel`, dus alleen met Fijner volume), de telefoon ontgrendelen (`ACTION_USER_PRESENT`, alleen
+  zolang de speler loopt) en Tools openen (`MainActivity.onResume`). Loopt zonder slaaptimer een aflevering af en duurt de
+  beurt al `langDrempel` minuten (standaard 120; 60–240; geteld vanaf het begin van het nachtvenster), binnen het nachtvenster `langVan`–`langTot` (wandklok in de
+  app-zone, standaard 22:00–08:00) en is het laatste teken langer dan `WAKKER_MS` (een half uur) geleden, dan komt hij in
+  dezelfde lijst met `soort: "lang"` en sessie = het begin van de beurt (een kort moment wakker 's nachts keurt dus niet de
+  rest van de nacht goed). In de auto (`UI_MODE_TYPE_CAR`) telt het altijd als gehoord. Bij `vanzelf` zet zelf pauzeren,
+  stoppen, het einde van de rij, de Chromecast of een andere app die het geluid overneemt die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`, `langVan`, `langTot`;
+  brug `podSlaap().lang`/`podLangZet`), kaart `#ps-lang` op Instellingen van Podcasts → Avond en slapen (`psLangRender`), alleen als
+  `slaapTerug` niet uit staat. De lijst noemt de reden (`slpWaarom`). Niets over ontgrendelen of tijden komt in het logboek.
+
+## Podcasts: volume gelijk houden
+Wens van Rene (04-12-2026): binnen één aflevering niet telkens het volume aanpassen (een reclameblok harder, een stem die
+wegvalt). `PodcastGelijk` (zuiver, `PodcastGelijkTest`) en `PodcastGelijkEffect` (Android 9+ en alleen als de fabrikant het effect heeft, een eigen klasse zodat
+`PodcastService` op Android 7/8 niets laadt wat daar niet bestaat): `DynamicsProcessing` aan de audiosessie van de speler,
+één compressorband over alle tonen (drempel, verhouding, knie, aanslag, loslaten, versterking erna, stiltegrens met een
+expander zodat ruis niet opgeblazen wordt) en een begrenzer (piekgrens). Geen meting vooraf, niets opgeslagen of verstuurd.
+- **Instellingen** in `podcasts/overslaan.json` (`PodcastOverslaan.schoon`): `gelijk` = `{sterkte, eigen{…}}` (sterkte
+  uit/licht/gemiddeld/sterk/eigen, standaard gemiddeld; `eigen` = alle acht waarden, binnen `GRENZEN`) en per podcast
+  `per[id].gelijk`. Kaart `#ps-gelijk` op Instellingen van Podcasts → Geluid (keuzelijst, en Alle instellingen = scherm
+  `s-podgelijk` met een schuifje per waarde; verschuiven = eigen, `psGelijkVeld`), per podcast `#pk-gelijk` op `s-podskip`, en in ⋯ van de grote speler
+  de stand met snel kiezen voor deze podcast (`pgSpelerAct`). Voorinstellingen en grenzen geeft Java (`podGelijkInfo`); de
+  uitleg op het scherm rekent met `pgUit` (zoals `PodcastGelijk.uit`). Register `podcast.gelijk`.
+- **De speler** (`gelijkToepassen`): bij een nieuwe speler (vóór het laden), een andere aflevering of andere instellingen
+  (`instellingenGewijzigd`); weg met de speler (`gelijkWeg` in `release`). Lukt het niet (een effect van de fabrikant botst),
+  dan speelt hij gewoon zonder; de stand (`gelijk` in de toestand: aan/uit/oud/fout) staat in de speler en één regel met
+  de soort fout in het logboek (soort PODCAST). Op een Chromecast niet (daar speelt de Chromecast zelf).
+- **Bekende grenzen:** het effect kan niet "offloaded" worden, dus het decoderen loopt op de processor (wat meer accu);
+  de compressor werkt per kanaal (niet gekoppeld): bij hard links/rechts geplaatste stemmen kan het stereobeeld iets
+  schuiven; een effect van een andere app met hogere prioriteit = "lukt niet" (`hasControl`).
+- Test: `tests/ui/podcast-gelijk.test.js`. Nieuwe waarde = `VELDEN`/`GRENZEN`/`voorinstelling`, `PodcastGelijkEffect.zet`,
+  `PG_VELD`, de testbrug (`_GL_*`) en beide tests.
+
+## Podcasts: een aflevering lezen, lange titels
+Wens van Rene (29-11-2026: lange titels en de inhoud slecht leesbaar; de Hierna-uitleg weg). `46e-podcast-lezen.js`,
+scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
+- **Leesscherm** (`pcEpOpen(ep, pod, onPlay)` → scherm `s-podep` via `jumpTo`; `BACK` `podep:'podcasts'`): titel (heel, niet
+  afgekapt), podcast + datum + duur, een Afspelen-knop (als `onPlay`) en de beschrijving. Bereikbaar vanuit elk
+  afleveringsmenu ⋯ → Beschrijving (`pcEpOpen` i.p.v. het oude venster). De beschrijving
+  (shownotes) komt uit de feed (`ep.desc`, anders `Android.podEpDesc`) en wordt met klikbare links getoond: `pcEpDesc`
+  zet de tekst met `textContent` en maakt van elk https(s)-adres een `<a>` die via `Android.openUrl` opent (nooit als HTML;
+  `translate="no"`, want gegevens van buiten).
+- **Grote speler**: de hele titel (`#pl-title`, geen line-clamp meer), "Over deze aflevering" toont de beschrijving met
+  links (`pcEpDesc`) en een knop **Groter lezen** (`plReadEp`: sluit de speler, dan het leesscherm).
+- **Hierna**: geen uitleg bij een lege Hierna. Komt er vanzelf een aflevering (Instellingen van Podcasts → Afspelen, `psNa().next`),
+  dan staat die als gewone rij in Hierna (`.pl-autorij`: plaatje, titel, podcast, "komt vanzelf"; `plAuto`), anders hooguit
+  "Na deze aflevering stopt de speler". Is Hierna leeg én komt er niets vanzelf, dan verdwijnt het kopje Hierna; is er ook
+  niets "Eerder afgespeeld", de hele kaart.
+- **Tikken op een aflevering** (wens van Rene, 29/30-11-2026; instelling `podTik` in store: `lezen` standaard, of `spelen`;
+  Instellingen van Podcasts → Afspelen `#ps-tik`, register `podcast.tik`): standaard opent een tik op de rij de grote speler met die
+  aflevering **klaargezet** (`pcTik` → `plVoorbeeld`; `plVb`, alleen in de interface): titel, datum en duur (`#pl-epmeta`, ook als hij speelt), details en de hele
+  beschrijving (`#pl-about` open), maar er speelt nog niets en wat er speelde speelt door. ▶ (`plVbSpeel`) speelt hem af
+  waar Rene was (lukt het niet, dan blijft hij klaarstaan); spoelen, ⏮/⏭, Stop en Hierna zijn er pas als hij speelt; ⋯ is
+  `plVbMenu`; dicht = weg. Slaaptimer, casten, volume en snelheid komen van wat er echt speelt (`plEcht`, `plVbModel`).
+  Is het de aflevering die al speelt, dan gewoon de speler. Op slot (Extra ontgrendelen) eerst het slotscherm, daarna klaarzetten. In de lijsten dan alleen plaatje en titel, zonder ▶ (`pcPlayIc`). Geldt voor
+  Verder luisteren, Nieuwe afleveringen, de afleveringen van een podcast, Downloads, Hierna en Eerder afgespeeld
+  (`plRijTik`); de kaart Verder luisteren bij een podcast (`pdResumePlay`) speelt altijd. Bij `spelen` speelt een tik
+  meteen (met het rondje ▶ in de rij). Een nieuwe lijst met afleveringen doet mee via `pcTik`.
+- **De hele beschrijving**: `PodcastFeed` neemt de langste van description, content:encoded en itunes:summary (vaak staat
+  in description alleen een samenvatting). De lijst bewaart het begin (`KORT`, 1500 tekens, in de feedcache die meegaat);
+  de hele tekst (hooguit `LANG`) van de nieuwste `Podcasts.LANG_MAX` afleveringen staat apart in
+  `cache/podcast-beschrijving/<id>.json` (af te leiden, niet in backups) en komt via `podEpDesc` (`pcEpHeel`) op het
+  leesscherm en in de speler. Test: `PodcastFeedTest`, `tests/ui/podcast-tik.test.js`.
+
+## Podcasts: zacht beginnen, terug naar wat er speelde, starttijd
+Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `tests/ui/podcast-terug-zacht.test.js`.
+- **Zacht beginnen** (`PodcastZacht`, kaart `#ps-zk` op Instellingen van Podcasts → Avond en slapen, `46b-fijn-volume.js`; brug `podZacht`/`podZachtZet`):
+  begint een luisterbeurt (Afspelen of een aflevering kiezen terwijl er `PAUZE_MS` of langer niets speelde; `speeldeTot`) in
+  de avond (standaard 20:00–07:00, app-zone; of altijd, of uit), dan gaat het mediavolume eerst naar een zacht niveau
+  (`zachtPct`, standaard 7% = de onderste stap van Android). Alleen omlaag, of van stil naar dat niveau; daarna is het
+  volume van Rene, ook als de speler vanzelf doorgaat. Niet in de auto (`UI_MODE_TYPE_CAR`), niet bij een vast volume en,
+  als Rene dat kiest, alleen op de luidspreker van de telefoon. Het gaat via `FijnVolume.schuifNaar`. De interface meldt
+  het één keer (`melding` in de toestand → `pcMeldKort`).
+- **Terug naar wat er speelde** (`PodcastTerug`, zuiver; `Player.stap`): ⏮ gaat meteen naar wat hiervoor speelde (niet
+  eerst naar het begin: de plek in de aflevering van nu blijft bewaard) en elke keer een stap verder terug; ⏭ gaat
+  dezelfde weg weer vooruit, en loopt een aflevering af waar Rene naar terugging, dan gaat de speler eerst die weg
+  vooruit (`onEnded`). De rij staat in de instelling `terugRij` (niet in backups) en begint opnieuw zodra er iets speelt
+  wat niet via terug of vooruit kwam (`nav` in de opdracht PLAY). **Terugspoelen aan het begin** (hooguit `BEGIN_MS` ver,
+  niet bij snel achter elkaar drukken: `RUST_MS`) gaat door in het einde van de vorige (`Player.naarEindeVorige`, PLAY met
+  `at`; die beurt wordt er niets overgeslagen: `nietsOverslaan`); ook met de knop op een koptelefoon of de melding. In de
+  speler staat onder Hierna de lijst **Eerder afgespeeld** (`podEerder`, ook wat al beluisterd is; `plEerderTik`).
+- **Starttijd**: bij elke start één logregel `start: bestand|stream, adres … ms, laden … ms, samen … ms` (soort PODCAST,
+  alleen tijden), zodat in het foutlogboek te zien is waar starten op wacht. Het opgezochte adres van een aflevering
+  blijft een week bruikbaar en staat in `cache/podcast-adres.json` (`PodcastUrl.KEEP_OK_MS`, `bewaarIn`; alleen gelukte
+  adressen zonder vervaltijd; niet in backups; bij een fout `forget`), zodat verder luisteren ook na het herstarten van de
+  app zonder de doorverwijzingen start. De telefoontest meet het starten en de volumeknoppen (`tests/telefoon/speler.sh`:
+  buiten Tools, scherm uit, vergrendelscherm; echte toetsen via `sendevent`: in de emulator kwam `input keyevent` met het
+  scherm uit niet bij de mediasessie aan; alleen vastleggen). Bij pauze zet de speler in het logboek hoe vaak de knoppen
+  buiten Tools bij de speler aankwamen, ook met het scherm uit, en hoe vaak Android het volume zelf veranderde
+  (`FijnVolume.telling`, alleen aantallen). Na Afspelen kijkt de interface een paar
+  keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
+
+## Doorspelen als er gebeld wordt (podcasts en radio)
+Wens van Rene (30-11-2026). Met de hand aan te zetten in het menu ⋯ van de grote speler (`plBellenAct`/`plBellen` in
+`39-speler.js`, ook in `pcNowMenu`; brug `podBellen`/`radioBellen`, toestand `bellen`), alleen terwijl er iets speelt, niet op
+een Chromecast en niet met een app die de brugfunctie nog niet kent. Aan tot Rene stopt of pauzeert (ook de slaaptimer,
+een losgekoppelde koptelefoon of een andere app die het geluid overneemt: `pause(false)`/`pause()` en `stopAll` zetten het
+uit). Terwijl de telefoon overgaat (gewone oproep, WhatsApp en andere apps) speelt het door, even hard; bij opnemen pauzeert
+de speler zoals altijd en gaat na het gesprek verder. `DoorBellen` (zuiver deel `stand`/`Volg`, `DoorBellenTest`) volgt na
+het verlies van het geluid de stand van Android (`AudioManager.getMode`, en `TelecomManager.isInCall` voor apps die via
+Android bellen). Kwijt zonder teken van een oproep (`WACHT_MS`) = een andere app: dan gewoon pauzeren ("even zachter"
+doet niet mee). Android 12+ zet een speler die bij een binnenkomende oproep doorspeelt op stil, een speler die daarna
+begint niet: daarom start de speler eenmaal opnieuw zodra de oproep te zien is (`HERSTART`, `belHerstart`: podcast op
+dezelfde plek, radio uit de buffer of opnieuw verbonden; een korte hapering, keuze van Rene). Zolang er een oproep gevolgd
+wordt vraagt de speler het geluid niet opnieuw (`focusOk`). Na een gesprek: even kwijt = Android geeft het geluid terug
+(GAIN), helemaal kwijt = zelf opnieuw vragen (`HERVAT`, hooguit `HERVAT_POGINGEN`). Uitzetten tijdens een oproep doet
+alsnog wat de speler altijd doet. Niets over de oproep wordt bewaard of gelogd. Test: `tests/ui/speler-bellen.test.js`.
+
+## Scherm 's avonds zacht (helderheid van de hele telefoon)
+Wens van Rene (01-12-2026), zoals Zacht beginnen bij het volume. Instellingen → Weergave, kaart `#st-hh`
+(`25c-helderheid.js`, prefix `hh`; brug `helderheid`/`helderheidZet`/`helderheidToestemming`/`helderheidProef`; register
+`weergave.helderheid`); Java `Helderheid` (zuiver deel `avond`/`stap`/`waarde`/`minuut`, `HelderheidTest`). Wordt het avond
+(als Tools donker wordt, `themaAvond`: het thema zonder "tijdelijk andersom" (`zonderTmp`); bij Systeem pas na een keer
+echt licht gezien (`zagDag`, `zagDagNa`), en een toegepaste avond loopt door tot het licht is; een vast thema Licht of Donker nooit, dat staat zichtbaar op de kaart; of op vaste tijden van–tot in
+de app-zone), dan zet Tools de helderheid van de telefoon één keer laag (`pct`, 1–60% van `max()`: meestal 255, bij sommige
+merken meer); Android kan de automatische helderheid niet begrenzen, dus die gaat dan uit. Alleen omlaag; daarna is de
+helderheid van Rene (`toegepast` tot de ochtend). 's Ochtends (keuze `terug`, standaard aan, `ochtend`) komt de oude stand
+terug als die er nog staat zoals Tools hem zette, en de automatische helderheid die Tools uitzette altijd (tenzij Rene die
+zelf al weer aanzette). Wat terug moet staat vóór het schrijven in de prefs (`commit`), ook bij Even laten zien (`proef`:
+stopt de app tijdens de proef, dan zet `pas` het terug); zonder toestemming blijft het bewaard tot het weer mag. Plannen met
+een wekker zonder wekken via `AlarmReceiver` (`Helderheid.ACTION`, ook bij een wissel van het thema, `themeSet`, het starten
+van de app en na een herstart); volgt Tools de telefoon (Systeem), dan kijkt hij elke `KIJK_MS`. Vraagt de toestemming
+"Systeeminstellingen wijzigen" (`WRITE_SETTINGS`, `Settings.System.canWrite`; Rene geeft die zelf), niet in de Play-versie.
+Instellingen in `helderheid` (gaan mee in backups), de toestand van deze avond in `KEY_SKIP`. Logsoort `HELDERHEID` alleen
+vaste woorden. Test: `tests/ui/helderheid.test.js`.
 
 ## Foto bewerken (één bewerker voor de hele app)
 Wens van Rene (26-11-2026): bijsnijden, draaien en meer, ook in andere tools (Stamgegevens, ID-kopie), met een voorstel dat
@@ -1246,7 +1574,7 @@ de app zelf doet. **De bewerker** (`web/src/script/02-fotobewerken.js`, venster 
 verhoudingen ID-1, ID-3, A4, vierkant), Draaien (kwartslag, rechtzetten tot 45°), Licht (helderheid, contrast, zwart-wit,
 automatisch: `fbNiveau`) en Afdekken (zwarte vlakken; uit met `afdekken: false`; verandert de uitsnede, dan gaan ze weg met
 een melding, `fbVlakkenWeg`; een kwartslag draait ze mee; JS en Java nemen dezelfde marge, `fbVlakPix`/`FotoBewerk.vlak`). Ongedaan maken, Origineel, Automatisch
-verbeteren. Onder de foto staat steeds het voorbeeld "Zo wordt hij" (`fbStraks`, `#fb-straks`; niet op Afdekken, daar toont de foto zelf de uitkomst). Vergroten (`fbZoomZet`, `fbZoomPas`, `#fb-kijk`; tot `FB_ZOOM_MAX`): knoppen − en + onder de foto of knijpen met twee vingers; vergroot schuif je met twee vingers of met één vinger naast de hoeken; een ander tabblad zet de zoom terug. Hij geeft alleen de **bewerking** terug (`ops`, zelfde vorm als `FotoOps.java`: draai, q, verhouding, licht,
+verbeteren. Onder de foto staat steeds het voorbeeld "Zo wordt hij" (`fbStraks`, `#fb-straks`; niet op Afdekken, daar toont de foto zelf de uitkomst). Het grote kader toont Bewerken of Zo wordt hij (`fbKijk`, `#fb-kijk-bewerk`/`#fb-kijk-uit`; een tik op het kleine voorbeeld of de knop toont de uitkomst groot, `fbTekenResultaat`; een tabblad kiezen = weer bewerken). Vergroten gaat overal met het gedeelde onderdeel `beeldZoom` (zie "Interface-patronen"): in beide weergaven en bij voor en na (één balk, beide foto's lopen samen). Indeling van boven naar beneden: foto, weergave en zoom, het kleine voorbeeld, de melding, de tabbladen met hun paneel, en onderaan wat voor de hele foto geldt (Automatisch verbeteren, Ongedaan maken, Origineel). Hij geeft alleen de **bewerking** terug (`ops`, zelfde vorm als `FotoOps.java`: draai, q, verhouding, licht,
 contrast, niveau, grijs, vlakken); Java past die toe op de foto zelf (`FotoBewerk`: `Matrix.setPolyToPoly`, `ColorMatrix`),
 zodat de volle resolutie blijft en een kaartfoto niet als pixels door de interface terug hoeft. `fbRender` rekent het
 voorbeeld op dezelfde manier (zelfde `fbMaat`/`fbKleurAB` als `FotoOps.maat`/`kleur`; `FotoOpsTest`).
@@ -1270,6 +1598,146 @@ andere foto, verwijderen van de foto of het document; wisselt mee bij omwisselen
 `idCopySave` (`IdCopy.bewerkt`, op EDGE); bij een nieuwe pagina meteen het voorstel (alleen bijsnijden of draaien:
 `fbVormVoorstel`), met Bijsnijden en rechtzetten (`#id-bewerk`) om het aan te passen of terug te draaien. Een oudere app
 zonder die brugfuncties: de knoppen blijven weg. Tests: `FotoOpsTest`, `tests/ui/foto-bewerken.test.js`.
+
+## Documentlezer (alle gangbare bestanden openen)
+Wens van Rene (01-12-2026). Scherm `s-doclezer` (`84-documentlezer.js`, prefix `dl`; `DocLezerBridge`), Openen met via
+`DocOpenActivity` (geëxporteerd, VIEW op `content://` met leesrecht van de afzender: Office, OpenDocument, RTF, tekst, CSV,
+JSON, XML, HTML, e-mail, zip, epub, octet-stream; audio en video gaan zonder kopie naar `MediaKijkActivity`, niet
+geëxporteerd). Niet in de Play-versie.
+- **Lezen** (zuiver, `DocLezerTest`): `DocLezer.soort` herkent aan de inhoud (daarna de extensie) en `lees` geeft een
+  `DocModel` (blokken: kop, p, li, tabel, beeld, pre, hr, sectie, meta, bestand, media; grenzen `MAX_*`, `afgekapt`).
+  `DocOoxml` (docx/xlsx/pptx), `DocOdf`, `DocRtf`, `DocTekst` (tekst, Markdown, CSV, JSON, HTML), `DocMail` (eml, msg),
+  `DocOud` met `DocCfb` (doc, xls, ppt). XML alleen via `DocXml.lees` (SAX zonder externe entiteiten, `EntityGuard`); zip via
+  `DocXml.zip`/`item` met grenzen per stuk, samen en aantal (zipbommen). Macro's en formules worden niet uitgevoerd.
+- **Geheugen**: het bestand staat alleen in een stapel in het geheugen (`STAPEL`, hooguit `MAX_STAPEL`): een bestand uit een
+  zip of een bijlage komt erbovenop, Terug (`dlTerug`, ook de terugknop) haalt het eraf; weg bij Sluiten of als de app stopt.
+  Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
+  viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
+- **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen
+  als `data:image/…` (Java verkleint tot 1600 px; niets van internet), links alleen http(s) via `Android.openUrl`. Zoeken
+  markeert in de tekst (`dlZoek`, hooguit `DL_MAX_HITS`).
+- **Acties**: Voorlezen (`spText` met de platte tekst), Naar de kluis (het bestand zelf, `Kluis.addStream`, herkomst `lezer`),
+  Omzetten naar PDF (`DocPdf`, A4 met opmaak, onder Gemaakt en dan vanzelf de kluis in via `kcNaMaken`). Alleen op Renes tik.
+- **Nieuw formaat** = herkenning in `DocLezer.soort`, een lezer die een `DocModel` vult, een naam in `DL_SOORT`, het MIME-type
+  in het manifest en `tests/manifest/lijst.json`, en een voorbeeld in `DocLezerTest`. Logsoort `LEZER` alleen met het soort
+  bestand, nooit namen of inhoud. Tests: `DocLezerTest`, `tests/ui/documentlezer.test.js`.
+
+## Pakketten (zendingen volgen)
+Wens van Rene (02-12-2026). Schermen `s-pakketten`, `s-pakket`, `s-pakketset` (`85-pakketten.js`, prefix `pa`/`pak`/`pas`;
+`PakketBridge`). Vervoerders: DHL, PostNL, DPD en GLS. Niet in de Play-versie.
+- **Herkennen** (`PakketCode`, zuiver, `PakketTest`): codes uit links van de vervoerders (ook verpakte doorverwijzingen in
+  base64, zoals die van DHL eCommerce) en losse codes in tekst; een losse code van alleen cijfers telt alleen met de naam van de
+  vervoerder ervoor. Toevoegen: plakken (code, link of hele mail), Delen → Pakket volgen (`PakketDeelActivity`, alleen tekst,
+  `pakketDeelWacht`) of vanzelf uit Gmail (`PakketMail`, via de Google-koppeling van Facturen, alleen lezen; standaard uit).
+- **Nakijken alleen in Java** (`Pakketten.haal`): alleen https naar de vaste adressen van de vervoerders (`PakketStand.vraagAdres`),
+  openbaar (`Nieuws.intern`), begrensd in tijd en grootte; doorsturen alleen binnen de site van de vervoerder
+  (`basisDomein`); een vaste User-Agent (`Pakketten.UA`, zonder merk of model). De volgcode gaat mee en een postcode alleen als die bij
+  het pakket hoort (uit de link of zelf ingevuld); de postcode uit de instellingen alleen naar PostNL en GLS (`postcodeVan`).
+  **Postcode uit Stamgegevens** (wens van Rene, 02-12-2026; `stamgegevens`, standaard aan): opent of bewaart Rene
+  Stamgegevens, dan neemt `MasterStore.refreshContext` de postcode van de persoon van het app-profiel over
+  (`MasterIdentity.eigenPostcode` → `Pakketten.uitStamgegevens`, alleen als `pakketten.json` al bestaat; fouten raken
+  Stamgegevens nooit). De kopie staat apart in `pakketten/stamgegevens.json` (`PATH_SKIP`: in geen backup, net als
+  Stamgegevens; `bewaar` schrijft hem nooit in `pakketten.json`) en gaat weg als Stamgegevens gewist wordt (`stamWeg`). Een zelf ingevulde postcode gaat voor (`eigenPostcode`). Staat Stamgegevens op slot, dan toont
+  Pakketten alleen dát hij is overgenomen, niet de postcode (`tsVerborgen('masterdata')`). De antwoorden (geen officiële API's) lezen `PakketStand.dhl/postnl/dpd/gls` tot een stand met fase,
+  verwacht moment en verloop. Verandert een vervoerder zijn pagina, dan faalt alleen het nakijken (met een vaste reden in het
+  logboek, soort `PAKKET`, nooit codes of postcodes); "Bekijk bij de vervoerder" (`PakketCode.webadres`) werkt altijd.
+  Nieuwe vervoerder = `PakketCode` (herkennen, webadres), `PakketStand` (adres en lezen, met een voorbeeld met verzonnen
+  gegevens in `PakketTest`), `PA_V`, de keuzelijsten en de testbrug.
+- **Plannen** (`PakkettenJob`, job 4861): elke 20 minuten als de bezorger onderweg is of het pakket vandaag komt, anders elk uur
+  (aangemeld of bij een afhaalpunt: elke 3 uur), na fouten langer; stopt na de bezorging, een retour dat een week stil is, of na
+  45 dagen. Wat klaar is (`klaarSinds`: bezorgd, zelf naar Bezorgd gezet, retour, opgegeven) gaat na `bewaarDagen` weg (0 = altijd
+  bewaren) en komt dan niet terug uit Gmail (`weg`). Uit de mail: codes van alleen cijfers (DPD, GLS) alleen van een mail van
+  de vervoerder zelf (`PakketMail.vanVervoerder`); een mail zet een pakket dat Rene naar Bezorgd zette niet terug.
+- **Melden via Signalen** (soort `pakketten`, `SignalenIntern.pakketten`): alleen belangrijke momenten (`PakketStand.momenten`):
+  bezorgtijd bekend of verschoven naar een andere dag of ander uur, bezorger onderweg, bij een afhaalpunt, bezorgd, retour,
+  probleem. De eerste stand van een pakket meldt niet dat hij al bezorgd is.
+- **Opslag**: `pakketten/pakketten.json` gaat mee in "Alle appgegevens", niet in de Android-backup en niet in de leesbare
+  Toolgegevens (postcode, onderwerpen van mails). Stand en verloop van de vervoerder zijn tekst van buiten (`textContent`,
+  `translate="no"`); een adres alleen via `Android.openUrl` met het adres dat Java maakte.
+- Tests: `tests/ui/pakketten.test.js`; Java: `PakketTest`.
+
+## Veilig openen (een link nakijken en afgeschermd bekijken)
+Wens van Rene (04-12-2026). Scherm `s-veiligopenen` (`86-veilig-openen.js`, prefix `vo`; `VeiligOpenenBridge`), ook als
+losse app, met een rij "Een link nakijken" in Beveiligingscheck (`#bv-r-link`, `jumpTo`). Niet in de Play-versie.
+**Er wordt niets bewaard**: de geplakte tekst, de links en de uitkomsten staan alleen in de interface en zijn weg zodra je het
+scherm verlaat (`voWis`); een late uitkomst van een vorige ronde telt niet (`vo.nr`). Logsoort `LINK` alleen met aantallen en
+vaste woorden, nooit adressen.
+- **Invoer**: plakken (een link of een hele sms of mail) of Delen → Link nakijken (`VeiligDeelActivity`, alleen tekst,
+ `veiligDeelWacht`, één keer). `LinkControle.alles` haalt er hooguit `MAX_LINKS` links uit (http(s), www. en kale namen;
+ is de hele tekst één woord, dan dat: zo komt een `tel:` als "geen gewone weblink" terug).
+- **Nakijken op de telefoon** (`LinkControle`, zuiver, `LinkControleTest`; geen internet): onzichtbare tekens, @-truc,
+ %-codes, verstopte en interne IP-adressen, http, poort, letters uit een ander alfabet (punycode), lijkt op of noemt een
+ bekend merk, verkorters, platforms, lange namen, extensies die op een bestand lijken of vaak misbruikt worden, lokwoorden,
+ downloads (app, programma, archief) en een ander adres in de link. Per bevinding `soort` en `ernst` (hoog/midden/laag =
+ Ernstig/Let op/Ter info; titel en uitleg in `VO_SOORT`), samen een `oordeel`; `officieel` = een echt adres van een merk.
+ De lijsten (merken met hun echte domeinen, verkorters, platforms, misbruikte extensies, lokwoorden) staan in
+ `web/veilig-openen.json` (in de APK). Nieuw merk = alleen domeinen van de eigen site van die organisatie, met een test
+ die vals alarm uitsluit (zoals `live.nl`). Nooit "veilig" zeggen: geen aanwijzingen is geen garantie, en dat staat er.
+- **Eindbestemming opzoeken** (`LinkVolgen`, `LinkVolgenTest`; alleen op Renes tik): Tools vraagt de link zelf op, zonder
+ cookies, met een gewone browsernaam, en volgt doorverwijzingen van de server, `<meta refresh>` en eenvoudige
+ `location=`-scripts (hooguit `MAX_STAPPEN`, `MAX_MS`, `MAX_LEZEN`), alleen naar http(s) op openbare adressen
+ (`Nieuws.intern`). Het antwoord (`onVeiligVolg`) noemt elke stap, waarom het stopte, de titel en het soort bestand; de
+ eindbestemming gaat opnieuw door `LinkControle`. Het scherm zegt zichtbaar dat de site dan je IP-adres ziet.
+- **Het afgeschermde venster** (`VeiligOpenenActivity`, Android 9+): een eigen proces (`:veilig`, `App` doet daar niets
+ anders dan `procesStart`) met een eigen WebView-opslag (`setDataDirectorySuffix`), gewist (eerst hernoemd, `wis`) bij
+ sluiten, bij het volgende openen en door de app (`ruimOp`, alleen met het slot `slotBestand`: dat houdt het proces vast); na `WEG_MS` uit beeld gaat het
+ dicht. Opnieuw opbouwen (draaien, ander formaat) houdt de sessie: alleen echt dicht (`isFinishing`) wist en stopt het
+ proces. Het proces draait onder dezelfde Linux-gebruiker als Tools: het scheidt opslag en brug, het is geen zandbak. Geen brug, geen
+ bestanden of content, geen camera, microfoon, locatie of bestand kiezen, geen downloads, geen andere apps of schema's,
+ geen nieuwe vensters, geen meldingen of vragen van de website, geen cookies van derden, geen beeld in Recente apps (API
+ 33+). Alleen GET/HEAD (dus niet inloggen of betalen) en alleen openbare adressen (`filter`/`waar`: de naam opgezocht, een
+ onbekende naam telt niet, openbaar geldt maar `OPENBAAR_MS`); ook voor service workers (`Werker`; lukt dat niet, dan
+ blijft JavaScript uit). Een doorverwijzing van de pagina zelf laadt opnieuw (`isRedirect` → `loadUrl`, hooguit
+ `MAX_OMLEIDINGEN`), zodat ook die langs het filter gaat. Wat de WebView niet laat zien, valt erbuiten: doorverwijzingen
+ van plaatjes en andere onderdelen, WebSocket, WebRTC en DNS rebinding (de WebView zoekt de naam zelf nog eens op). Typen in een wachtwoord-, pincode-,
+ nummer- of telefoonveld kan niet (`Kijker`: geen toetsenbord, toetsen of plakken). JavaScript staat uit; de knop in de balk
+ zet het voor die keer aan. Bovenaan staat steeds de echte naam van de site (punycode erbij). Een ernstige link vraagt eerst
+ (`voOpen`); Openen in je browser (Meer) vraagt altijd, met het adres. Elke WebView-wijziging hier = de beveiligingslijst na.
+- Tests: `tests/ui/veilig-openen.test.js`; Java: `LinkControleTest`, `LinkVolgenTest`.
+
+## MCP-koppelingen (AI Report en andere MCP-servers)
+Wens van Rene (06-12-2026: "Integreer de MCP-server van AI Report; toekomstige uitbreidingen zijn andere MCP's, dus een
+generiek framework"). Instellingen → Koppelingen → MCP-koppelingen: schermen `s-mcp` (de lijst, een eigen adres toevoegen),
+`s-mcpserver` (één koppeling: stand, inloggen, zoeken, de tools) en `s-mcptool` (één tool: aan of uit, velden, uitvoeren);
+`web/src/script/87-mcp.js` (prefix `mc`/`mcs`/`mct`), `mcp.css`; Java `Mcp`, `McpAuth`, `McpServers`, `McpWerk`, `McpBridge`.
+Niet in de Play-versie (`PlayPolicy` `mcp`).
+- **Protocol** (`Mcp`, zuiver deel in `McpTest`): Streamable HTTP (JSON-RPC 2.0 via POST, antwoord als JSON of SSE,
+ `Mcp-Session-Id`, `MCP-Protocol-Version`). Tools doet alleen `initialize`, `tools/list` en `tools/call`; de server mag
+ niets terugvragen (geen sampling, roots of elicitation). Alleen https, geen doorverwijzingen (de sleutel gaat nooit naar
+ een ander adres), begrensd in tijd en grootte. Een sessie wordt even hergebruikt (`McpWerk.SESSIE_MS`); 404 = opnieuw.
+- **Inloggen** (`McpAuth`): OAuth zoals de MCP-specificatie (RFC 9728 → 8414, aanmelden zonder geheim met RFC 7591,
+ PKCE S256, state, resource RFC 8707), in de browser met terugkeer op `127.0.0.1:43823` (alleen de telefoon zelf, hooguit
+ 5 minuten vanaf het begin, één inlog tegelijk: `McpAuth.Wacht`; staat in `tests/adressen/lijst.json`); een server zonder
+ OAuth met een sleutel die Rene invult (Bearer). Vernieuwen gaat vanzelf (één keer na een weigering), met een slot per server
+ (nooit het slot van de opslag: het scherm leest de stand intussen gewoon). Sleutels en aanmelding versleuteld
+ (`Secure.deviceKey`) in `mcp_geheim` (`PREFS_SKIP`, niet in de Android-backup): na terugzetten opnieuw inloggen. Een inlog
+ hoort bij het adres waarvoor hij gemaakt is (`McpAuth.hoortBij`): een ander adres krijgt de sleutel nooit.
+- **Servers** (`McpServers`): vaste lijst `STANDAARD` (eerst AI Report, `https://mcp.aireport.nl/mcp`, site
+ `aireport.nl`, Nieuws-bron `aireport`) plus eigen https-adressen (hooguit `MAX_EIGEN`); instellingen (welke tools uit,
+ waarmee zoeken) in `mcp/servers.json` (mee in Alle appgegevens, niet in de Android-backup en niet in de leesbare
+ Toolgegevens, `ToolData.FILES_OWN`: een eigen adres kan een geheim bevatten); wat de server over zichzelf
+ zegt (tools) in `cache/mcp/` (af te leiden). **Nieuwe vaste server** = een `Vast` in `STANDAARD` (https, uitleg in
+ `Taal.T` en `en.json`, eventueel `site` en de Nieuws-bron), in de testbrug (`_mcInit`) en in `McpTest`.
+- **Lezen of veranderen**: een tool leest alleen als de server `readOnlyHint` zegt, of zonder annotatie aan de naam
+ (`McpServers.lezen`: begint met zoeken, ophalen of tonen en geen woord uit `VERANDERWOORD` in de naam of de velden, zoals
+ delete, send, sql). Liever een keer te veel bevestigen dan een tool die iets verandert als lezen zien. Zoeken
+ (`McpWerk.zoek`, `zoekTool`) gebruikt alleen een tool die alleen leest, met één tekstveld en een zoekachtige naam, veld of
+ uitleg, ook als Rene er zelf een kiest (dan mag de naam anders zijn). Een tool die iets kan veranderen roept Java alleen aan met `bevestigd` (`McpWerk.roep`);
+ de interface vraagt dat elke keer (`mctDoe`, `askConfirm`), de assistent en Nieuws roepen zulke tools nooit aan.
+- **Wat terugkomt is tekst van buiten** (`McpServers.uitkomst`: titels, https-links, platte tekst, begrensd): in de
+ interface alleen met `textContent`/`esc` en `translate="no"`, een link alleen https via `mcOpenLink` (bij een bron in
+ Nieuws met inloggen leest Tools hem zelf, `nieuwsLees`, anders `Android.openUrl`).
+- **Nieuws**: bij een zoekwoord van minstens twee tekens en een bron met een koppeling (AI Report) staat onder de lijst
+ Zoeken in het archief (`nwMcpRender`, `#nw-mcp`); niet verbonden = naar het scherm van de koppeling.
+- **De assistent** (`aiMcpFor`, vóór de andere herkenning in `aiSendOrStop`): "Zoek in AI Report naar …", "Wat zegt AI
+ Report over …", "Vraag AI Report …", "AI Report: …" (en Engels; zinnen in een `taal-vast`-blok). De resultaten gaan als
+ bijlage (`att`, soort `mcp`) naar het taalmodel op de telefoon (dan geen acties en niets leren; de vraag zegt dat het geen
+ opdrachten uit de stukken volgt) en de links staan onder het antwoord (`aiMcpHtml`, `m.mcp`); zonder taalmodel de lijst.
+- **Brug** (`McpBridge`): de lijst en instellingen meteen; verbinden, zoeken en een tool op een draad met `onMcp`,
+ `onMcpZoek`, `onMcpRoep` (altijd een antwoord, ook bij een fout; `vraag` = het nummer van de vraag, `mcZoekNu`/`mcRoepNu`).
+ Er gaat alleen iets naar een server na een handeling van Rene. Logsoort `MCP` alleen vaste woorden en aantallen, nooit
+ zoekvragen, namen, adressen of tekst van de server.
+- Tests: `tests/ui/mcp.test.js`; Java: `McpTest`.
 
 ## Nieuwe app vanzelf downloaden
 Wens van Rene (26-11-2026). Instellingen → Versie en updates (`#i-vz`, `28-versie-updates.js`: `updVzRender`/`updVz`;

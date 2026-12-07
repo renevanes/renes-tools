@@ -6,7 +6,11 @@ const ER_VALUES={size:[16,18,20,22,24,26,28,30,32,35,38,42],font:['serif','sans-
 function erData(raw){try{return JSON.parse(raw);}catch(e){return{error:t('Boek openen lukt niet')};}}
 function erStyle(){const s=Object.assign({},ER_STYLE,store.get('erStyle',{}));if(!store.get('erStyle',null)){s.size=store.get('erSize',22);s.font=store.get('erFont','serif');}Object.keys(ER_VALUES).forEach(k=>{if(!ER_VALUES[k].includes(s[k]))s[k]=ER_STYLE[k];});return s;}
 function erStatus(text){const e=$('#er-status');e.textContent=text||'';e.hidden=!text;}
-function enterEreader(){
+// Lange boekenkast in delen (Prestaties: 5000 boeken tekenden ±70.000 elementen); terug uit een boek houdt wat er stond
+const ER_TOON=60;let erToon=ER_TOON,erToonKey='';
+function erVerder(){const voor=erToon;erToon+=ER_TOON;erRender();const r=document.querySelectorAll('#er-list .er-book-open')[voor];if(r)r.focus({preventScroll:true});}
+function enterEreader(prev){
+  if(!['erbook','ercontents','erset'].includes(prev))erToon=ER_TOON;
   const ready=typeof Android.ereaderList==='function';$('#er-add').disabled=erBusy||!ready;
   if(!ready){erStatus(t('Installeer de nieuwste APK om de e-reader te gebruiken'));return;}
   const r=erData(Android.ereaderList());if(r.error){erStatus(r.error);return;}
@@ -48,8 +52,10 @@ function erRender(){
   const list=erBooks.filter(b=>[b.title,b.author].join(' ').toLowerCase().includes(q)&&(filter==='all'||filter==='favorite'&&b.favorite||filter==='finished'&&b.finished||filter==='reading'&&!b.finished&&(b.anchor>0||b.offset>0||b.chapter>0)));
   const coll=(a,b)=>String(a||'').localeCompare(String(b||''),regioLocale(),{sensitivity:'base'});
   list.sort(sort==='title'?(a,b)=>coll(a.title,b.title):sort==='author'?(a,b)=>coll(a.author,b.author)||coll(a.title,b.title):(a,b)=>(b.last||0)-(a.last||0));
+  const toonKey=q+'|'+filter+'|'+sort;if(toonKey!==erToonKey){erToonKey=toonKey;erToon=ER_TOON;}
+  const meer=$('#er-meer');if(meer)meer.innerHTML=list.length>erToon?'<button class="big ghost er-verder" onclick="erVerder()">'+esc(t('Meer tonen'))+'</button>':'';
   if(!list.length){$('#er-list').innerHTML='<div class="er-empty">'+uiIcon('document')+'<h3>'+esc(t(erBooks.length?'Geen boeken bij deze keuze':'Je volgende verhaal begint hier'))+'</h3><p>'+esc(t(erBooks.length?'Probeer een andere zoekopdracht of een ander filter.':'Nog geen boeken. Voeg je eerste boek toe.'))+'</p></div>';erLoadCovers();return;}
-  $('#er-list').innerHTML='<div class="er-shelf">'+list.map(b=>'<article class="er-card"><button class="strow er-book-open" onclick="erOpen('+jsq(b.id)+')">'+erCover(b)+'<span class="er-book-info"><b translate="no">'+esc(b.title)+'</b><small translate="no">'+esc(b.author||t('Onbekende auteur'))+'</small>'+erMeter(erPercent(b))+'<span class="er-book-state">'+esc(b.finished?t('Uitgelezen'):erPercent(b)>0?t('{n}% gelezen',{n:fmtNum(erPercent(b))}):t('Nog te lezen'))+(b.format?' · '+esc(b.format):'')+'</span></span></button><button class="er-favorite" data-icon="star" aria-label="'+esc(t(b.favorite?'Uit favorieten halen':'Als favoriet markeren'))+'" aria-pressed="'+!!b.favorite+'" onclick="erFavorite('+jsq(b.id)+')"></button></article>').join('')+'</div>';$('#er-list .er-shelf').classList.toggle('er-list',listMode);erLoadCovers();
+  $('#er-list').innerHTML='<div class="er-shelf">'+list.slice(0,erToon).map(b=>'<article class="er-card"><button class="strow er-book-open" onclick="erOpen('+jsq(b.id)+')">'+erCover(b)+'<span class="er-book-info"><b translate="no">'+esc(b.title)+'</b><small translate="no">'+esc(b.author||t('Onbekende auteur'))+'</small>'+erMeter(erPercent(b))+'<span class="er-book-state">'+esc(b.finished?t('Uitgelezen'):erPercent(b)>0?t('{n}% gelezen',{n:fmtNum(erPercent(b))}):t('Nog te lezen'))+(b.format?' · '+esc(b.format):'')+'</span></span></button><button class="er-favorite" data-icon="star" aria-label="'+esc(t(b.favorite?'Uit favorieten halen':'Als favoriet markeren'))+'" aria-pressed="'+!!b.favorite+'" onclick="erFavorite('+jsq(b.id)+')"></button></article>').join('')+'</div>';$('#er-list .er-shelf').classList.toggle('er-list',listMode);erLoadCovers();
 }
 function erFilter(value){store.set('erFilter',value);erRender();}
 function erSort(value){store.set('erSort',value);erRender();}

@@ -4,10 +4,10 @@
     <button class="icon-btn hthema" id="nw-thema" aria-label="Licht en donker"></button>
     <button class="icon-btn" id="nw-ververs" data-icon="refresh" onclick="nwVerversen(true)" aria-label="Bijwerken"></button>
     <button class="icon-btn hset" id="nw-set-btn" data-to="nieuwsset" aria-label="Instellingen van Nieuws"></button>
-    <button class="icon-btn" id="nw-meer" data-icon="more" onclick="nwMenu()" aria-label="Meer opties"></button>
   </div>
   <main>
     <p class="hint nw-stand" id="nw-stand" role="status" translate="no"></p>
+    <button class="bar1 warn" id="nw-inlogbalk" style="display:none;width:100%;margin:0 0 12px;text-align:left" onclick="nwInlogBalkOpen()" aria-labelledby="nw-inlogbalk-t" aria-describedby="nw-inlogbalk-s"><span><b id="nw-inlogbalk-t" translate="no"></b><small id="nw-inlogbalk-s" translate="no"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     <button class="bar1 warn" id="nw-beeldbalk" style="display:none;width:100%;margin:0 0 12px;text-align:left" onclick="nwBeeldBalkOpen()" aria-labelledby="nw-beeldbalk-t" aria-describedby="nw-beeldbalk-s"><span><b id="nw-beeldbalk-t" translate="no"></b><small id="nw-beeldbalk-s" translate="no"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     <div class="chips sm" id="nw-filter" role="radiogroup" aria-label="Wat tonen">
       <button role="radio" aria-checked="true" class="on" data-v="alles" onclick="nwFilter('alles')">Alles</button>
@@ -19,6 +19,7 @@
       <input class="search" id="nw-zoek" type="search" placeholder="Zoek in het nieuws" aria-label="Zoek in het nieuws" oninput="nwRender()">
     </div>
     <div id="nw-lijst"></div>
+    <div id="nw-mcp" class="nw-mcp" hidden></div>
   </main>
 </section>
 <section class="screen" id="s-nieuwsart">
@@ -55,6 +56,12 @@
       <input class="aein" id="nws-url" type="url" inputmode="url" placeholder="bijv. tweakers.net of https://…/rss" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if (event.key === 'Enter') nwToevoegen()">
       <button class="big tonal" id="nws-add" data-icon="plus" onclick="nwToevoegen()">Toevoegen</button>
       <p class="note" id="nws-status" role="status" translate="no" hidden></p>
+    </div>
+    <div class="card">
+      <h2>Bronnen overzetten</h2>
+      <p class="note" style="margin-top:0">Met een OPML-bestand neem je bronnen over uit een andere nieuwslezer, of zet je ze daarheen.</p>
+      <button class="big ghost" id="nws-import" data-icon="download" onclick="opmlImport('nieuws')">Bronnen importeren (OPML)</button>
+      <button class="big ghost" id="nws-export" data-icon="upload" onclick="opmlExport('nieuws')">Bronnen exporteren (OPML)</button>
     </div>
     <div class="card">
       <h2>Weergave</h2>

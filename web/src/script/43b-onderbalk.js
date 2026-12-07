@@ -10,7 +10,7 @@ const OB_SCHERM = { search: 'Zoeken', settings: 'Instellingen' }; // vaste scher
 // Korte namen voor de balk (de volle naam staat in aria-label)
 const OB_KORT = { ai: 'Assistent', backup: 'Backup', wc: 'Toiletten', recorder: 'Opnemen', transcripts: 'Uitschrijven', history: 'Meldingen',
   music: 'Herkennen', spotify: 'Spotify', sms: 'SMS', wa: 'WhatsApp', tracks: 'Routes', loc: 'Locatie', cpap: 'CPAP',
-  foto: 'Foto', redial: 'Redial', car: 'Auto', masterdata: 'Stamgegevens', apparaten: 'Apparaten', ereader: 'E-reader', contacts: 'Contacten' };
+  foto: 'Foto', doclezer: 'Lezer', pakketten: 'Pakketten', veilig: 'Veilig', veiligopenen: 'Link', redial: 'Redial', car: 'Auto', masterdata: 'Stamgegevens', apparaten: 'Apparaten', ereader: 'E-reader', contacts: 'Contacten' };
 // De vaste pictogrammen van de oude balk (zodat hij er hetzelfde uitziet)
 const OB_SVG = {
   home: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',

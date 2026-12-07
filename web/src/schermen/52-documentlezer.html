@@ -1,0 +1,42 @@
+<!-- ============ DOCUMENTLEZER ============ -->
+<section class="screen" id="s-doclezer">
+  <div class="hdr">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Documentlezer</h1>
+    <button class="icon-btn hthema" id="dl-thema" aria-label="Licht en donker"></button>
+    <button class="icon-btn" id="dl-zoekknop" onclick="dlZoekOpen()" aria-label="Zoeken in de tekst" hidden><span class="ui-icon" data-icon="search" aria-hidden="true"></span></button>
+    <button class="icon-btn" id="dl-menu" onclick="dlMenu()" aria-label="Meer"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
+  </div>
+  <main>
+    <p class="note warn" id="dl-oud" hidden>De Documentlezer kan pas met de nieuwe app. Installeer eerst de nieuwste versie (Instellingen → Versie en updates).</p>
+    <div id="dl-leeg"></div>
+    <div class="card dl-zoek" id="dl-zoek" hidden>
+      <input class="search" id="dl-zoekin" type="search" placeholder="Zoeken in de tekst" aria-label="Zoeken in de tekst" autocomplete="off" oninput="dlZoekTyp()" onkeydown="if(event.key==='Enter'){event.preventDefault();dlZoekStap(event.shiftKey?-1:1);}">
+      <div class="row dl-zoekrij">
+        <span class="note" id="dl-zoekn" role="status" aria-live="polite"></span>
+        <button class="icon-btn" type="button" onclick="dlZoekStap(-1)" aria-label="Vorige"><span class="ui-icon" data-icon="up" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" onclick="dlZoekStap(1)" aria-label="Volgende"><span class="ui-icon" data-icon="down" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" onclick="dlZoekSluit()" aria-label="Zoeken sluiten"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="card" id="dl-kop" hidden>
+      <button class="mini" id="dl-terug" type="button" onclick="dlTerug()" data-icon="left" hidden>Terug naar het vorige bestand</button>
+      <p class="dl-naam" id="dl-naam" translate="no"></p>
+      <p class="note" id="dl-wat"></p>
+      <p class="note warn" id="dl-afgekapt" hidden>Dit bestand is erg groot: je ziet alleen het begin.</p>
+      <button class="big" id="dl-elders" type="button" onclick="dlElders()" hidden>Openen</button>
+      <div class="row" id="dl-acties">
+        <button class="mini" type="button" onclick="dlZoekOpen()" data-icon="search">Zoeken</button>
+        <button class="mini" type="button" onclick="dlVoorlezen()" data-icon="volume">Voorlezen</button>
+        <button class="mini" id="dl-kluisknop" type="button" onclick="dlNaarKluis()" data-icon="lock">Naar de kluis</button>
+      </div>
+    </div>
+    <article class="card dl-doc" id="dl-doc" translate="no" hidden></article>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Open Word, Excel, PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, Markdown, CSV, JSON, XML, HTML, e-mail (.eml en .msg), zip-bestanden, e-boeken, PDF's, foto's, audio en video. Kies een bestand hier, of tik in een andere app op een bestand en kies <b>Tools</b> bij Openen met.</p>
+      <p>Tools leest het bestand op je telefoon en toont de tekst, tabellen en plaatjes goed leesbaar. Een zip of een e-mail toont wat erin zit: tik op een bestand of bijlage om het te openen. PDF's en foto's openen in de viewer van Tools, e-boeken in de e-reader, audio en video in de speler.</p>
+      <p>Het bestand staat alleen in het geheugen tot je het sluit; er gaat niets van de telefoon af. Plaatjes en links van internet laadt de lezer niet; een link opent pas als je erop tikt, in je browser. Macro's en formules worden niet uitgevoerd: je ziet de laatst bewaarde waarden.</p>
+      <p>Met Naar de kluis gaat het bestand zoals het is versleuteld de documentenkluis in. Omzetten naar PDF (via ⋯) maakt een PDF van wat je ziet.</p>
+    </div></details>
+  </main>
+</section>

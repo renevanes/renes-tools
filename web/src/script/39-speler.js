@@ -1,6 +1,7 @@
 /* ---------- De speler: één voor radio en podcasts ----------
    Mini-balk onderaan op elk scherm; tikken of omhoog vegen opent hem op volledig scherm. De achtergrond krijgt de
    kleur van de hoes. Vegen op de hoes = volgende/vorige; Hierna = de wachtrij (podcasts) of je favorieten (radio). */
+let plDescSig = null, plDescHeel = '';
 let plIsOpen = false, plSeeking = false, plHint = null, plQueueSig = '', plQueue = [], plBarSwiped = 0;
 const plColors = {}, plColorAsked = {};
 
@@ -18,10 +19,21 @@ const PL_IC = {
 function plSetText(el, tt){ tt = tt == null ? '' : String(tt); if (el.textContent !== tt) el.textContent = tt; }
 function plSetHtml(el, h){ if (el._h !== h) { el._h = h; el.innerHTML = h; } }
 
+/* Een afgelopen aflevering gaat na PL_AF_MS uit de balk (wens van Rene, 05-12-2026: wat af is hoeft niet te blijven staan);
+   een gepauzeerde of van buiten de app gestopte blijft staan. Is de grote speler open, dan pas bij het sluiten. */
+const PL_AF_MS = 6000;
+let plAf = null;
+function plAfWeg(){
+  const e = pcSt && pcSt.status === 'ended' && pcSt.ep;
+  if (!e) { plAf = null; return false; }
+  const k = e.key || e.url;
+  if (!plAf || plAf.k !== k) plAf = { k, t: Date.now() };
+  return !plIsOpen && Date.now() - plAf.t >= PL_AF_MS;
+}
 /* Wat er nu in de speler hoort: wat net gestart is (even), anders wat de app zegt, anders wat er is. */
 function plSrc(){
   const radioHas = !!(rdState && (rdState.station) && rdState.status && rdState.status !== 'stopped');
-  const podHas = !!(pcSt && pcSt.ep && pcSt.ep.url && pcSt.status !== 'stopped');
+  const podHas = !!(pcSt && pcSt.ep && pcSt.ep.url && pcSt.status !== 'stopped' && !plAfWeg());
   let want = plHint && Date.now() - plHint.t < 4000 ? plHint.src : (Android.playerSrc() || '');
   if (want === 'radio' && radioHas) return 'radio';
   if (want === 'podcast' && podHas) return 'podcast';
@@ -40,6 +52,11 @@ function plCastPoll(){
   return plCast;
 }
 function plModel(){
+  if (plVb && plIsOpen) return plVbModel(); // een klaargezette aflevering (nog niet afgespeeld)
+  return plEcht();
+}
+/* Wat er echt speelt (of klaarstaat in de app), los van een klaargezette aflevering */
+function plEcht(){
   const cs = plCast;
   if (cs.active) {
     const status = cs.status === 'connecting' ? 'connecting' : cs.status;
@@ -47,14 +64,14 @@ function plModel(){
     return { src: cs.src, status, playing: !!cs.playing, key: cs.key, title: cs.title || '', sub: cs.sub || '', kind: radio ? 'Radio' : 'Podcast',
       from: radio ? (st.name || 'Radio') : ((cs.pod && cs.pod.title) || 'Podcast'), art: pcImg(cs.art), ini: radio ? String(st.name || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '♪' : '🎧',
       pos: +cs.pos || 0, dur: +cs.dur || 0, error: cs.error, sleepAt: +cs.sleepAt || 0, sleepEnd: !!cs.sleepEnd, speed: cs.rate || 1,
-      desc: (cs.ep && cs.ep.desc) || '', station: st, cast: cs.device, volume: cs.volume, pod: radio ? null : cs.pod };
+      desc: (cs.ep && cs.ep.desc) || '', station: st, cast: cs.device, volume: cs.volume, pod: radio ? null : cs.pod, ep: radio ? null : cs.ep };
   }
   const src = plSrc();
   if (src === 'podcast') {
     const s = pcSt, e = s.ep || {}, p = s.pod || {}, status = s.status === 'idle' ? 'paused' : s.status;
     return { src, status, playing: status === 'playing' || status === 'connecting', key: e.key, title: e.title || 'Aflevering', sub: p.title || '',
       kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: +s.pos || 0, dur: +s.dur || 0,
-      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod };
+      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep, bellen: !!s.bellen };
   }
   if (src === 'radio') {
     const s = rdState, st = s.station || {}, inf = s.info || {}, status = s.status || 'stopped';
@@ -63,7 +80,7 @@ function plModel(){
       : song ? [inf.song ? inf.artist : '', st.name].filter(Boolean).join(' · ') : (inf.desc || inf.genre || 'Live');
     const ini = String(st.name || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '♪';
     return { src, status, playing: status === 'playing' || status === 'connecting', key: st.url, title: song || st.name || 'Radio', sub,
-      kind: 'Radio', from: st.name || 'Radio', art: pcImg(st.logo), ini, shift: s.shift, error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: false, station: st };
+      kind: 'Radio', from: st.name || 'Radio', art: pcImg(st.logo), ini, shift: s.shift, error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: false, station: st, bellen: !!s.bellen };
   }
   return null;
 }
@@ -196,6 +213,12 @@ function plRender(){
     [['#pl-titleb', dt], ['#pl-subb', db], ['#pl-kind', dk], ['#pl-from', db]].forEach(([id, d]) => { const el = $(id); if (d) el.removeAttribute('aria-disabled'); else el.setAttribute('aria-disabled', 'true'); });
   }
   $('#pl-sub').classList.toggle('bad', m.status === 'error');
+  { // Datum en duur van de aflevering (zoals in de lijst), ook als hij alleen klaarstaat
+    const e = m.src === 'podcast' ? m.ep : null, meta = $('#pl-epmeta');
+    const tekst = !e ? '' : [typeof pcDate === 'function' ? pcDate(e.date) : '', +e.dur ? fmtMin(e.dur / 60) : '', e.done ? t('✓ beluisterd') : ''].filter(Boolean).join(' · ');
+    if (meta.textContent !== tekst) meta.textContent = tekst;
+    meta.hidden = !tekst;
+  }
   const fav = $('#pl-fav');
   fav.style.visibility = m.src === 'radio' ? 'visible' : 'hidden';
   if (m.src === 'radio') { const on = rdIsFav(m.station); plSetHtml(fav, PL_IC.star(on)); fav.setAttribute('aria-label', on ? 'Uit favorieten' : 'Bij favorieten'); fav.classList.toggle('on', on); }
@@ -208,7 +231,7 @@ function plRender(){
   $('#pl-livebadge').style.display = m.src === 'radio' && !sh ? '' : 'none';
   $('#pl-livebadge').classList.toggle('on', m.playing);
   const seek = $('#pl-seek');
-  seek.disabled = !seekable;
+  seek.disabled = !seekable || !!m.voorbeeld;
   if (!plSeeking) {
     if (m.src === 'podcast') {
       seek.value = m.dur > 0 ? Math.round(m.pos / m.dur * 1000) : 0;
@@ -224,15 +247,16 @@ function plRender(){
     }
   }
   $('#pl-left').classList.toggle('live', m.src === 'radio' && atLive);
-  plSetText($('#pl-state'), m.status === 'connecting' ? 'Laden…' : m.buffering ? t('Bufferen…') : m.status === 'error' && m.src === 'podcast' ? (m.error || 'Fout') : m.status === 'ended' ? 'Afgelopen' : '');
+  plSetText($('#pl-state'), m.voorbeeld ? '' : m.status === 'connecting' ? 'Laden…' : m.buffering ? t('Bufferen…') : m.status === 'error' && m.src === 'podcast' ? (m.error || 'Fout') : m.status === 'ended' ? 'Afgelopen' : '');
   $('#pl-state').classList.toggle('bad', m.status === 'error');
 
   // Knoppen
   const back = $('#pl-back'), fwd = $('#pl-fwd');
   if (m.src === 'podcast') {
-    plSetHtml(back, PL_IC.back(15)); back.setAttribute('aria-label', '15 seconden terug');
-    plSetHtml(fwd, PL_IC.fwd(30)); fwd.setAttribute('aria-label', '30 seconden vooruit');
-    back.style.visibility = fwd.style.visibility = 'visible'; back.disabled = fwd.disabled = false;
+    const sp = pcSpoel();
+    plSetHtml(back, PL_IC.back(sp.terug)); back.setAttribute('aria-label', tn(sp.terug, '{n} seconde terug', '{n} seconden terug'));
+    plSetHtml(fwd, PL_IC.fwd(sp.vooruit)); fwd.setAttribute('aria-label', tn(sp.vooruit, '{n} seconde vooruit', '{n} seconden vooruit'));
+    back.style.visibility = fwd.style.visibility = m.voorbeeld ? 'hidden' : 'visible'; back.disabled = fwd.disabled = !!m.voorbeeld;
   } else {
     plSetHtml(back, PL_IC.back(30)); back.setAttribute('aria-label', '30 seconden terug');
     plSetHtml(fwd, PL_IC.fwd(30)); fwd.setAttribute('aria-label', '30 seconden vooruit');
@@ -240,8 +264,9 @@ function plRender(){
     back.disabled = !sh; fwd.disabled = !sh || atLive;
   }
   plSetHtml($('#pl-prev'), PL_IC.prev); plSetHtml($('#pl-next'), PL_IC.next);
-  $('#pl-prev').setAttribute('aria-label', m.src === 'radio' ? 'Vorige zender' : 'Vorige (of terug naar het begin)');
+  $('#pl-prev').setAttribute('aria-label', m.src === 'radio' ? 'Vorige zender' : 'Vorige aflevering (wat hiervoor speelde)');
   $('#pl-next').setAttribute('aria-label', m.src === 'radio' ? 'Volgende zender' : 'Volgende aflevering');
+  $('#pl-prev').style.visibility = $('#pl-next').style.visibility = m.voorbeeld ? 'hidden' : ''; // klaargezet: eerst afspelen
 
   // Waar het speelt
   $('#pl-castbar').style.display = m.cast ? '' : 'none';
@@ -256,6 +281,7 @@ function plRender(){
   const snel = pcSpeedTxt(m.speed);
   plSetText($('#pl-speed-v'), snel); $('#pl-speed').setAttribute('aria-label', t('Afspeelsnelheid {snelheid}', { snelheid: snel }));
   $('#pl-golive').style.display = sh && !atLive ? '' : 'none';
+  $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
   // Slaaptimer: de stand staat onder het maantje (nog … min, of na deze aflevering); de tijd zelf in het venster
   const sl = $('#pl-sleep');
   const rest = m.sleepAt ? Math.max(0, Math.round((m.sleepAt - Date.now()) / 6e4)) : 0;
@@ -268,8 +294,15 @@ function plRender(){
   // Extra's
   $('#pl-radio').style.display = m.src === 'radio' && !m.cast ? '' : 'none';
   if (m.src === 'radio') { $('#rd-rec').disabled = m.status !== 'playing'; }
-  $('#pl-about').style.display = m.src === 'podcast' && m.desc ? '' : 'none';
-  if (m.src === 'podcast') plSetText($('#pl-desc'), m.desc);
+  // Over deze aflevering: de hele beschrijving (eens per aflevering opgehaald, niet bij elke tik van de klok)
+  const epNu = m.src === 'podcast' ? m.ep : null; // ook tijdens casten: de aflevering van de speler zelf
+  const descSig = epNu ? (epNu.key || '') + '|' + (m.desc || '').length : '';
+  if (descSig !== plDescSig) {
+    plDescSig = descSig;
+    plDescHeel = epNu && typeof pcEpHeel === 'function' ? pcEpHeel(Object.assign({}, epNu, { desc: m.desc || epNu.desc }), m.pod || {}) : (m.desc || '');
+    if (plDescHeel && typeof pcEpDesc === 'function') pcEpDesc($('#pl-desc'), plDescHeel);
+  }
+  $('#pl-about').style.display = m.src === 'podcast' && plDescHeel ? '' : 'none';
   plRenderQueue(m);
 }
 
@@ -280,23 +313,50 @@ function plRenderQueue(m, force){
   if (!force && sig === plQueueSig) return;
   plQueueSig = sig;
   const box = $('#pl-queue');
+  const qhead = $('#pl-qtitle') ? $('#pl-qtitle').closest('.pl-qhead') : null, qcard = box.closest('.pl-queue');
+  if (qhead) qhead.style.display = '';
+  if (qcard) qcard.style.display = '';
+  if (m.voorbeeld) { if (qcard) qcard.style.display = 'none'; return; } // klaargezet: Hierna hoort bij wat er speelt
   if (m.src === 'podcast') {
     plQueue = rdJson(Android.podQueue(), []);
     plSetText($('#pl-qtitle'), 'Hierna');
     $('#pl-qclear').style.display = plQueue.length > 1 ? '' : 'none';
     box.innerHTML = plQueue.map((r, i) => {
       const e = r.ep || {}, p = r.pod || {};
-      return '<div class="pl-qrow"><button class="pl-qb" onclick="plQueuePlay(' + i + ')">' + pcArt(e.image || p.image) +
-        '<span class="pltxt"><b>' + esc(e.title || 'Aflevering') + '</b><small>' + esc(p.title || '') + (e.dur ? ' · ' + esc(fmtMin(e.dur / 60)) : '') + '</small></span></button>' +
+      return '<div class="pl-qrow"><button class="pl-qb" onclick="plQueueTik(' + i + ')">' + pcArt(e.image || p.image) +
+        '<span class="pltxt"><b translate="no">' + esc(e.title || t('Aflevering')) + '</b><small><span translate="no">' + esc(p.title || '') + '</span>' + (e.dur ? ' · ' + esc(fmtMin(e.dur / 60)) : '') + '</small></span></button>' +
         '<button class="pl-ic" onclick="plQueueMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title || t('aflevering')) }) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>';
-    }).join('') || '<p class="pl-empty">Nog niets. Kies bij een aflevering ⋯ → <b>Als volgende afspelen</b> of <b>Toevoegen aan Hierna</b>. Zonder Hierna gaat ⏭ naar de volgende aflevering van deze podcast.</p>';
-    // Wat er vanzelf komt als Hierna leeg is (volgens Instellingen van Podcasts)
-    const na = typeof psNa === 'function' ? psNa() : {}, auto = !plQueue.length && na.next && na.next.via !== 'hierna' ? na.next : null;
-    if (auto || na.nu === 'stop') {
-      const p = document.createElement('p'); p.className = 'pl-auto'; p.setAttribute('translate', 'no');
-      p.textContent = auto ? t('Daarna vanzelf: {titel}', { titel: (auto.ep.title || t('aflevering')) + (auto.pod && auto.pod.title ? ' · ' + auto.pod.title : '') }) : t('Na deze aflevering stopt de speler.');
+    }).join('');
+    // Wat er vanzelf komt als Hierna leeg is (volgens Instellingen van Podcasts): als aflevering, zoals de rest van Hierna
+    const na = typeof psNa === 'function' ? psNa() : {}, auto = !plQueue.length && na.next && na.next.via !== 'hierna' && na.next.ep ? na.next : null;
+    plAuto = auto;
+    if (auto) {
+      const e = auto.ep, p = auto.pod || {}, rij = document.createElement('div');
+      rij.className = 'pl-qrow pl-autorij';
+      rij.innerHTML = '<button class="pl-qb" onclick="plAutoTik()">' + pcArt(e.image || p.image) +
+        '<span class="pltxt"><b translate="no">' + esc(e.title || t('Aflevering')) + '</b><small><span translate="no">' + esc(p.title || '') + '</span>' + (p.title ? ' · ' : '') + esc(t('komt vanzelf')) + (e.dur ? ' · ' + esc(fmtMin(e.dur / 60)) : '') + '</small></span></button>';
+      box.append(rij);
+    } else if (na.nu === 'stop') {
+      const p = document.createElement('p'); p.className = 'pl-auto';
+      p.textContent = t('Na deze aflevering stopt de speler.');
       box.append(p);
     }
+    // Eerder afgespeeld: terug naar wat er al gespeeld is, ook wat al beluisterd is (⏮ doet hetzelfde, stap voor stap)
+    plEerder = typeof Android.podEerder === 'function' ? rdJson(Android.podEerder(), []).filter(r => r && r.ep && r.ep.key).slice(0, PL_EERDER_N) : [];
+    if (plEerder.length) {
+      const kop = document.createElement('h3'); kop.className = 'pl-qkop'; kop.textContent = t('Eerder afgespeeld'); box.append(kop);
+      const lijst = document.createElement('div'); lijst.id = 'pl-eerder';
+      lijst.innerHTML = plEerder.map((r, i) => {
+        const e = r.ep, p = r.pod || {};
+        return '<div class="pl-qrow"><button class="pl-qb" onclick="plEerderTik(' + i + ')">' + pcArt(e.image || p.image) +
+          '<span class="pltxt"><b translate="no">' + esc(e.title || t('Aflevering')) + '</b><small><span translate="no">' + esc(p.title || '') + '</span>' + (r.done ? (p.title ? ' · ' : '') + esc(t('beluisterd')) : '') + '</small></span></button></div>';
+      }).join('');
+      box.append(lijst);
+    }
+    // Geen afleveringen in Hierna en niets wat vanzelf komt: het kopje 'Hierna' weg; staat er ook niets 'Eerder afgespeeld', de hele kaart weg
+    const heeftHierna = plQueue.length || auto || na.nu === 'stop';
+    if (qhead) qhead.style.display = heeftHierna ? '' : 'none';
+    if (qcard) qcard.style.display = (heeftHierna || plEerder.length) ? '' : 'none';
   } else {
     plSetText($('#pl-qtitle'), 'Je zenders');
     $('#pl-qclear').style.display = 'none';
@@ -306,8 +366,69 @@ function plRenderQueue(m, force){
       '<p class="pl-empty">Tik op ☆ om zenders bij je favorieten te zetten; dan wissel je hier en met vegen op het logo snel tussen je zenders.</p>';
   }
 }
-function plQueuePlay(i){
-  const r = plQueue[i]; if (!r || !r.ep) return;
+/* Tikken op een rij in Hierna of Eerder afgespeeld: die aflevering klaarzetten in de speler, of meteen afspelen
+   (instelling podTik, 46e-podcast-lezen.js). */
+let plAuto = null;
+function plRijTik(r, play){ if (typeof pcTikLees === 'function' && pcTikLees()) plVoorbeeld(r.ep, r.pod || {}); else play(); }
+function plQueueTik(i){ const r = plQueue[i]; if (r) plRijTik(r, () => { plQueue = rdJson(Android.podQueue(), []); if (plQueue.some(x => x && x.ep && x.ep.key === r.ep.key)) plQueuePlay(i, r.ep.key); else pcPlayEp(r.ep, r.pod || {}, false); }); }
+function plEerderTik(i){ const r = plEerder[i]; if (r) plRijTik(r, () => { pcPlayEp(r.ep, r.pod || {}); plQueueSig = ''; }); }
+function plAutoTik(){ const r = plAuto; if (r) plRijTik(r, () => plAutoPlay(r)); }
+function plAutoPlay(r){ r = r || plAuto; if (!r || !r.ep) return; pcPlayEp(r.ep, r.pod || {}, false); plQueueSig = ''; if (plIsOpen) plRender(); setTimeout(plTick, 400); }
+/* Klaarzetten (instelling podTik 'lezen', wens van Rene 30-11-2026): een tik op een aflevering opent de speler met die
+   aflevering, met de details en de beschrijving, maar speelt nog niet af. Wat er speelde, speelt door tot je op ▶ tikt.
+   Alleen in de interface: plVb = {ep, pod, pos (ms, alleen tonen)}; weg zodra de speler dichtgaat of je afspeelt.
+   Afspelen begint waar je was (de app weet dat zelf); spoelen kan pas als hij speelt. */
+let plVb = null;
+function plVoorbeeld(ep, pod){
+  if (!ep) return;
+  const echt = plEcht(), nu = !!(echt && echt.src === 'podcast' && echt.key === ep.key && echt.status !== 'stopped');
+  if (typeof tsVerborgen === 'function' && tsVerborgen('podcasts')) { // extra ontgrendelen: eerst Podcasts, dan pas klaarzetten
+    plVb = null;
+    if (tsTool(current) !== 'podcasts') show('podcasts');
+    if (tsWacht('podcasts')) ts.daarna = () => plVoorbeeld(ep, pod);
+    return;
+  }
+  plVb = nu ? null : { ep: Object.assign({}, ep), pod: Object.assign({}, pod || {}), pos: ep.done ? 0 : Math.max(0, +ep.pos || 0) };
+  plQueueSig = ''; plDescSig = null;
+  if (plIsOpen) { $('#pl-scroll').scrollTop = 0; plRender(); setTimeout(() => $('#pl-titleh').focus({ preventScroll: true }), 30); } // de rij die je aantikte is weg
+  else plOpen();
+  const ab = $('#pl-about');
+  if (ab && plVb && plIsOpen && !ab.open) { ab.open = true; plAboutDoorVb = true; } // de details en de beschrijving meteen te lezen
+}
+let plAboutDoorVb = false;
+function plVbModel(){
+  const e = plVb.ep, p = plVb.pod, dur = +e.pd || (+e.dur || 0) * 1000, echt = plEcht() || {};
+  // Slaaptimer, casten, volume en snelheid horen bij de speler zelf: die van wat er echt speelt
+  return { src: 'podcast', status: 'paused', playing: false, voorbeeld: true, key: e.key, title: e.title || t('Aflevering'), sub: p.title || '',
+    kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: dur > 0 ? Math.min(plVb.pos, dur) : plVb.pos,
+    dur, speed: echt.speed || (pcSt && pcSt.speed) || 1, desc: e.desc || '', pod: p, ep: e,
+    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, cast: echt.cast, volume: echt.volume };
+}
+/* ▶ in de speler: nu echt afspelen, waar je was (of vanaf het begin) */
+function plVbSpeel(vanafBegin){
+  const v = plVb; if (!v) return;
+  pcPlayEp(v.ep, v.pod, !!vanafBegin || !!v.ep.done);
+  if (!(pcSt.ep && pcSt.ep.key === v.ep.key)) return; // afspelen lukte niet (de melding staat er): klaar laten staan
+  plVb = null; plQueueSig = ''; plDescSig = null;
+  plRender(); setTimeout(plTick, 400);
+}
+function plVbMenu(){
+  const v = plVb; if (!v) return;
+  const acts = [{ kop: t('Deze aflevering') }, [+v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false)]];
+  if (+v.pos > 0) acts.push(['Vanaf het begin', () => plVbSpeel(true)]);
+  acts.push(['Als volgende afspelen', () => { plAddToQueue(v.ep, v.pod, true); }], ['＋ Toevoegen aan Hierna', () => plAddToQueue(v.ep, v.pod, false)]);
+  if (v.pod && v.pod.feed && plDoel(plModel(), 'bron')) acts.push(['Naar de podcast', () => { plClose(); pdOpen(v.pod); }]);
+  acts.push(['Beschrijving', () => plReadEp()], { kop: t('Speler') }, [t('Licht en donker'), () => setTimeout(thMenu, 0)], plPodsetAct());
+  openSheet(v.ep.title || t('Aflevering'), v.pod.title || '', acts);
+}
+/** De weg van de speler naar Instellingen van Podcasts (terug gaat naar het scherm onder de speler). */
+function plPodsetAct(){ return [t('Instellingen van Podcasts'), () => { plClose(); jumpTo('podset'); }, 'settings']; }
+/* Eerder afgespeeld (Java: podEerder) */
+let plEerder = [];
+const PL_EERDER_N = 8;
+function plQueuePlay(i, key){
+  // Vanaf het leesscherm: op sleutel, want de lijst kan intussen veranderd zijn
+  const r = key ? plQueue.find(x => x && x.ep && x.ep.key === key) : plQueue[i]; if (!r || !r.ep) return;
   const e = Android.podQueuePlay(r.ep.key); // op sleutel: de lijst kan intussen veranderd zijn
   if (e) { toast(e); plQueueSig = ''; plRender(); return; }
   pcSt = { status: 'connecting', ep: r.ep, pod: r.pod, pos: 0, dur: (+r.ep.dur || 0) * 1000, speed: pcSt.speed || 1 }; plHintSrc('podcast');
@@ -333,6 +454,7 @@ function plAddToQueue(ep, pod, next){
 
 /* ---------- bediening ---------- */
 function plPlayPause(){
+  if (plVb && plIsOpen) { plVbSpeel(false); return; }
   const m = plModel(); if (!m) return;
   if (m.cast) { Android.playerPlayPause(); plCastHint = { playing: !m.playing, t: Date.now() }; plRender(); setTimeout(plTick, 600); return; }
   if (m.src === 'podcast') pcPlayPause(); else rdPlayPause();
@@ -343,21 +465,24 @@ function plPlayPause(){
 function plNext(){ plStep(1); }
 function plPrev(){ plStep(-1); }
 function plStep(dir){
+  if (plVb && plIsOpen) { plCoverBack(); return; } // klaargezet: geen vorige of volgende
   const m = plModel(); if (!m) return;
   const e = dir > 0 ? Android.playerNext(m.src) : Android.playerPrev(m.src);
   if (e) { toast(e); plCoverBack(); return; }
   plHintSrc(m.src);
   plCoverIn(dir);
+  plQueueSig = '';
   setTimeout(plTick, 350); setTimeout(plTick, 900);
 }
 function plSkip(dir){
   const m = plModel(); if (!m) return;
-  if (m.src === 'podcast') pcSkip(dir < 0 ? -15 : 30); else rdShift(dir < 0 ? 'rew' : 'fwd');
+  if (m.voorbeeld) return; // klaargezet: spoelen kan als hij speelt
+  if (m.src === 'podcast') { const sp = pcSpoel(); pcSkip(dir < 0 ? -sp.terug : sp.vooruit); } else rdShift(dir < 0 ? 'rew' : 'fwd');
   plRender();
 }
-function plSleep(){ const m = plModel(); if (m) sleepOpen(m.src === 'radio' ? 'radio' : 'pod'); }
+function plSleep(){ const m = plEcht() || plModel(); if (m) sleepOpen(m.src === 'radio' ? 'radio' : 'pod'); } // de timer van wat er echt speelt
 function plStop(){
-  const m = plModel(); if (!m) return;
+  const m = plModel(); if (!m || m.voorbeeld) return; // klaargezet: er is niets van deze aflevering te stoppen
   if (m.src === 'podcast') Android.podStop(); else Android.radioStop();
   plClose(); setTimeout(plTick, 300);
   setTimeout(() => { const h = document.querySelector('.screen.on h1'); if (h) h.focus({ preventScroll: true }); }, 350); // de balk is dan weg
@@ -409,11 +534,29 @@ function plGoTool(){
 }
 function plMenu(){
   const m = plModel(); if (!m) return;
+  if (m.voorbeeld) { plVbMenu(); return; }
   if (m.src === 'podcast') { pcNowMenu(); return; }
-  const acts = [['Naar Radio', () => show('radio')], ['Zender op startscherm', () => rdPinStation()], ['Verder luisteren op startscherm', () => pinTool('player')]];
+  const acts = [{ kop: t('Deze zender') }, ['Naar Radio', () => show('radio')], ['Zender op startscherm', () => rdPinStation()]];
   if (m.shift) acts.push(['Fragment bewaren', () => rdClipMenu()]);
-  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Stoppen', () => plStop()]);
+  acts.push(['Stoppen', () => plStop()], { kop: t('Speler') });
+  const bel = plBellenAct(m); if (bel) acts.push(bel);
+  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Verder luisteren op startscherm', () => pinTool('player')]);
   openSheet(m.from, 'Radio', acts);
+}
+/* Doorspelen als er gebeld wordt (wens van Rene, 30-11-2026): met de hand aan, tot stoppen of pauzeren (DoorBellen) */
+function plBellenAct(m){
+  if (!m || m.cast || m.voorbeeld || !m.playing || (m.src !== 'podcast' && m.src !== 'radio')) return null;
+  const radio = m.src === 'radio';
+  if (typeof (radio ? Android.radioBellen : Android.podBellen) !== 'function') return null; // een oudere app kan het nog niet
+  const aan = !!m.bellen;
+  return [aan ? 'Doorspelen bij bellen uitzetten' : 'Doorspelen als er gebeld wordt', () => plBellen(radio, !aan)];
+}
+function plBellen(radio, aan){
+  const e = radio ? Android.radioBellen(aan) : Android.podBellen(aan);
+  if (e) { toast(e); return; }
+  if (radio) rdState.bellen = aan; else pcSt.bellen = aan;
+  toast(aan ? 'Speelt door als het belt. Neem je op, dan pauzeert hij.' : 'Pauzeert weer als er gebeld wordt');
+  plRender();
 }
 /* Zwevende speler boven andere apps */
 function plFloatAct(){
@@ -466,6 +609,7 @@ function plSeekDone(){
   plSeeking = false;
   const m = plModel(); if (!m) return;
   const v = +$('#pl-seek').value / 1000;
+  if (m.voorbeeld) { plRender(); return; }
   if (m.src === 'podcast') { if (!(m.dur > 0)) return; const ms = Math.round(m.dur * v); Android.podSeek(ms); pcSt.pos = ms; }
   else if (m.shift) { const total = (+m.shift.back || 0) + (+m.shift.behind || 0); Android.radioShiftTo(Math.round(total * (1 - v))); setTimeout(plTick, 300); }
   plRender();
@@ -474,9 +618,10 @@ function plSeekDone(){
 
 /* ---------- openen en sluiten ---------- */
 function plOpen(){
-  const m = plModel(); if (!m) return;
+  const m = plVb ? plVbModel() : plModel(); if (!m) return;
   const tool = m.src === 'podcast' ? 'podcasts' : 'radio';
   if (typeof tsVerborgen === 'function' && tsVerborgen(tool)) { // extra ontgrendelen: eerst de tool, dan de speler
+    plVb = null; // niets klaargezet laten hangen terwijl de speler dicht is
     if (tsTool(current) !== tool) show(tool);
     if (tsWacht(tool)) ts.daarna = plOpen;
     return;
@@ -494,7 +639,8 @@ function plOpen(){
 }
 function plClose(){
   if (!plIsOpen) return;
-  plIsOpen = false;
+  plIsOpen = false; plVb = null; plQueueSig = ''; plDescSig = null;
+  if (plAboutDoorVb) { plAboutDoorVb = false; const ab = $('#pl-about'); if (ab) ab.open = false; } // alleen voor het klaarzetten opengeklapt
   const p = $('#player');
   p.classList.remove('on'); p.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('pl-open');
@@ -502,6 +648,15 @@ function plClose(){
   plRender(); bars();
   const b = $('#plbar-open'); if (b && $('#plbar').style.display !== 'none') b.focus({ preventScroll: true });
 }
+
+/* Terug in beeld (na het ontgrendelen; MainActivity.beeldKijk): de grote speler is een eigen laag en bleef op sommige
+ * telefoons zwart tot een tik. Even een eigen laag voor de inhoud maken en weer weghalen laat hem opnieuw tekenen. */
+window.onWeergaveTerug = function(){
+  if (!plIsOpen) return;
+  const p = $('#player'); if (!p) return;
+  p.classList.add('pl-her');
+  requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('pl-her')));
+};
 
 /* Wat achter de speler ligt is niet bereikbaar (TalkBack, toetsenbord) zolang hij open is. */
 function plInert(on){ document.querySelectorAll('.screen, #plbar').forEach(el => dialogFocus.base(el, on)); }

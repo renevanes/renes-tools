@@ -4,7 +4,6 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Toiletten en douches</h1>
     <button class="icon-btn hset" id="wc-set-btn" data-to="wcset" aria-label="Instellingen van Toiletten en douches"></button>
-    <button class="icon-btn" id="wc-menu" onclick="wcMenu()" aria-label="Meer: plek toevoegen en bijwerken"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
   <main>
     <div class="card setup" id="wc-setup" hidden>
@@ -34,6 +33,7 @@
     </div>
 
     <div class="card stations" id="wc-list"></div>
+    <button class="big ghost" id="wc-toevoeg" data-icon="plus" onclick="wcToevoegen()" hidden>Plek toevoegen</button>
     <p class="note" id="wc-voet" style="margin:4px 4px 16px"></p>
   </main>
 </section>
@@ -134,7 +134,7 @@
   <main>
     <div class="card stlist">
       <button class="strow" onclick="show('wcbronnen')"><span class="stic"><span class="ui-icon" data-icon="download" aria-hidden="true"></span></span><span class="sttxt"><b>Bronnen</b><small id="wcs-bronnen"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
-      <button class="strow" onclick="wcNaarEigen('wcset')"><span class="stic"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></span><span class="sttxt"><b>Mijn wijzigingen</b><small id="wcs-eigen"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" onclick="show('wceigen')"><span class="stic"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></span><span class="sttxt"><b>Mijn wijzigingen</b><small id="wcs-eigen"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('wcgedeeld')"><span class="stic"><span class="ui-icon" data-icon="globe" aria-hidden="true"></span></span><span class="sttxt"><b>Gedeeld met de gemeenschap</b><small id="wcs-gedeeld"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
     <div class="card">

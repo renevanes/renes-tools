@@ -257,7 +257,9 @@ final class SignalenScan {
                 if (w == Signalen.NU) {
                     boolean later = it.optLong("later") > 0;
                     // staat Signalen of de tool van dit bericht op slot (Extra ontgrendelen), dan geen inhoud in de melding
-                    if (slot.contains("signalen") || slot.contains(it.optString("tool"))) plaats(c, nr(it.optString("id")), "signalen:" + it.optString("id"), Taal.t(c, "Signalen: één nieuw bericht"), it.optString("bronNaam"));
+                    // Ook een bevinding van de Beveiligingscheck: de melding is te lezen op het vergrendelscherm en door apps met
+                    // meldingstoegang, en hoort niet te verklappen wat er gevonden is
+                    if (slot.contains("signalen") || slot.contains(it.optString("tool")) || "veilig".equals(it.optString("tool"))) plaats(c, nr(it.optString("id")), "signalen:" + it.optString("id"), Taal.t(c, "Signalen: één nieuw bericht"), it.optString("bronNaam"));
                     else plaats(c, nr(it.optString("id")), "signalen:" + it.optString("id"), (later ? Taal.t(c, "Herinnering: {titel}", "titel", it.optString("titel")) : it.optString("titel")), regel(c, it));
                     it.put("gemeld", true).put("later", 0);
                     anders = true; n++;
@@ -268,7 +270,7 @@ final class SignalenScan {
                 StringBuilder s = new StringBuilder();
                 for (int i = 0; i < Math.min(6, lijst.size()); i++) {
                     JSONObject it = lijst.get(i);
-                    boolean dicht = slot.contains("signalen") || slot.contains(it.optString("tool"));
+                    boolean dicht = slot.contains("signalen") || slot.contains(it.optString("tool")) || "veilig".equals(it.optString("tool"));
                     s.append(i > 0 ? "\n" : "").append("• ").append(dicht ? it.optString("bronNaam") : it.optString("titel"));
                 }
                 if (lijst.size() > 6) s.append("\n…");

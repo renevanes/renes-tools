@@ -8,18 +8,21 @@ import android.content.ComponentName;
 import android.content.Context;
 
 /**
- * Vanzelf downloaden van podcast-afleveringen: een paar keer per dag de gevolgde podcasts bijwerken, wat te oud is weer
- * verwijderen en de afleveringen van de gekozen periode downloaden (met "alleen via wifi" alleen op wifi).
+ * Vanzelf downloaden van podcast-afleveringen en meldingen bij nieuwe afleveringen: zo vaak als Rene kiest
+ * (PodcastDownloads.bijwerkenUur, standaard elke 6 uur) de gevolgde podcasts bijwerken (Podcasts.refreshAll meldt wat
+ * nieuw is), wat te oud is weer verwijderen en de afleveringen van de gekozen periode downloaden (met "alleen via wifi"
+ * alleen op wifi).
  */
 public class PodcastDownloadJob extends JobService {
 
     static final int JOB_ID = 4311;
-    static final long PERIOD = 6 * 3_600_000L;
+
+    static boolean nodig(Context c) { return PodcastDownloads.anyAuto(c) || PodcastEigen.meldingErgens(PodcastOverslaan.lees(c)); }
 
     @Override
     public boolean onStartJob(final JobParameters params) {
         final Context ctx = getApplicationContext();
-        if (!App.unlocked(ctx) || !PodcastDownloads.anyAuto(ctx)) return false;
+        if (!App.unlocked(ctx) || !nodig(ctx)) return false;
         new Thread(() -> {
             try {
                 Podcasts.refreshAll(ctx);
@@ -33,16 +36,17 @@ public class PodcastDownloadJob extends JobService {
     @Override
     public boolean onStopJob(JobParameters params) { return false; } // de volgende keer weer
 
-    /** Plannen (of weghalen): alleen als er een podcast is met "vanzelf downloaden". */
+    /** Plannen (of weghalen): alleen als er een podcast is met "vanzelf downloaden" of een melding bij nieuwe afleveringen. */
     static void schedule(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(JOB_SCHEDULER_SERVICE);
         if (js == null) return;
-        if (!PodcastDownloads.anyAuto(c)) { js.cancel(JOB_ID); return; }
+        if (!nodig(c)) { js.cancel(JOB_ID); return; }
         int net = PodcastDownloads.wifiOnly(c) ? JobInfo.NETWORK_TYPE_UNMETERED : JobInfo.NETWORK_TYPE_ANY;
+        long periode = PodcastDownloads.bijwerkenUur(c) * 3_600_000L;
         JobInfo cur = js.getPendingJob(JOB_ID);
-        if (cur != null && cur.getIntervalMillis() == PERIOD && cur.getNetworkType() == net) return;
+        if (cur != null && cur.getIntervalMillis() == periode && cur.getNetworkType() == net) return;
         js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(c, PodcastDownloadJob.class))
-                .setPeriodic(PERIOD)
+                .setPeriodic(periode)
                 .setRequiredNetworkType(net)
                 .setPersisted(true)
                 .build());

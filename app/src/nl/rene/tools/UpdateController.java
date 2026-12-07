@@ -11,7 +11,7 @@ final class UpdateController {
         Context app = activity.getApplicationContext();
         new Thread(() -> {
             JSONObject result;
-            try { result = Updater.check(app, MainActivity.progressTo("web")); }
+            try { result = Updater.check(app, MainActivity.progressTo("web"), manual); }
             catch (Throwable failure) { result = error("Controleren op updates mislukt"); }
             final JSONObject reply = result;
             try { reply.put("kind", "web").put("manual", manual); } catch (Exception ignored) { }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Donker thema (Thema.BG_DARK): de achtergrond bij het opstarten als de app donker is -->
+    <color name="start_bg">#111619</color>
+</resources>

@@ -148,9 +148,9 @@ const W = +process.env.UI_WACHT || 1;
     ok(/^eigen:[0-9a-f]{12}$/.test(k), 'sleutel van een eigen plek: ' + k);
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(200 * W);
     ok(await cur() === 'wc' && /Toilet bij de bieb/.test(await lijst()), 'eigen plek in de lijst');
-    await pg.evaluate(() => wcMenu()); await pg.waitForTimeout(100 * W);
-    await pg.click('#sheet-acts button:has-text("Plek toevoegen")'); await pg.waitForTimeout(150 * W);
-    ok(await cur() === 'wcbewerk' && await txt('#wcb-h1') === 'Plek toevoegen', 'ook via ⋯ → Plek toevoegen');
+    ok(await pg.evaluate(() => !document.querySelector('#s-wc > .hdr [data-icon="more"]')), 'kop: geen ⋯ naast de schuifjes');
+    await pg.click('#wc-toevoeg'); await pg.waitForTimeout(150 * W);
+    ok(await cur() === 'wcbewerk' && await txt('#wcb-h1') === 'Plek toevoegen', 'ook met de knop Plek toevoegen onder de lijst');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150 * W);
 
     // doorgeven in een gebied waar het alleen via de website kan
@@ -195,11 +195,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(/Nog niets doorgegeven/.test(await txt('#wcg-body')), 'uit de lijst gehaald');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(100 * W);
 
-    // Mijn wijzigingen vanuit ⋯ op het hoofdscherm: terug gaat naar het hoofdscherm
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150 * W);
-    await pg.evaluate(() => wcMenu()); await pg.waitForTimeout(100 * W);
-    await pg.click('#sheet-acts button:has-text("Mijn wijzigingen")'); await pg.waitForTimeout(150 * W);
-    ok(await cur() === 'wceigen', 'via ⋯ naar Mijn wijzigingen');
+    // Mijn wijzigingen via de instellingen: terug gaat naar de instellingen
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150 * W);
     ok(await cur() === 'wc', 'terug: weer op Toiletten en douches');
     await pg.click('#wc-set-btn'); await pg.waitForTimeout(150 * W);

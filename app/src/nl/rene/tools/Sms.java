@@ -268,22 +268,60 @@ final class Sms {
         return a.toString();
     }
 
+    /**
+     * Zoeken in de tekst van alle sms'jes, nieuwste eerst, hooguit {@link Zoeken#MAX} treffers. De database filtert al
+     * voor (LIKE), alleen de kolommen die nodig zijn komen mee, en lezen stopt zodra er genoeg zijn: niet meer bij
+     * elke zoekopdracht alle berichten met tekst inlezen (Prestaties, 03-12-2026). Java controleert elke treffer zelf
+     * (hoofdletters buiten ASCII, zoals É/é, kent LIKE niet: dan alleen het Java-deel).
+     */
     static String searchJson(Context c, String q) throws Exception {
         String ql = q.toLowerCase();
-        List<Msg> all = read(c);
+        String like = Zoeken.like(q);
         Map<Long, String> nm = new HashMap<>();
-        for (Conv cv : conversations(c, all)) nm.put(cv.threadId, cv.name);
         JSONArray a = new JSONArray();
-        for (int i = all.size() - 1; i >= 0 && a.length() < 200; i--) {
-            Msg m = all.get(i);
-            if (m.body != null && m.body.toLowerCase().contains(ql)) {
+        String[] cols = {"_id", "thread_id", "address", "date", "body", "type"};
+        Cursor vraag;
+        try { vraag = c.getContentResolver().query(SMS_URI, cols, like == null ? null : Zoeken.SELECTIE, like == null ? null : new String[]{like}, "date DESC"); }
+        catch (IllegalArgumentException | android.database.SQLException e) { vraag = c.getContentResolver().query(SMS_URI, cols, null, null, "date DESC"); } // een telefoon die LIKE … ESCAPE weigert: alleen het Java-deel
+        try (Cursor cur = vraag) {
+            while (cur != null && cur.moveToNext() && a.length() < Zoeken.MAX) {
+                String body = cur.getString(4);
+                if (!Zoeken.past(body, ql)) continue;
+                Msg m = new Msg();
+                m.id = cur.getLong(0); m.threadId = cur.getLong(1); m.address = cur.getString(2); m.date = cur.getLong(3);
+                m.body = body; m.type = cur.getInt(5);
+                String naam = nm.get(m.threadId);
+                if (naam == null && !nm.containsKey(m.threadId)) { naam = nameFor(c, m.address); nm.put(m.threadId, naam); }
                 JSONObject o = msgJson(m);
-                o.put("name", nm.get(m.threadId));
+                o.put("name", naam);
                 o.put("thread", m.threadId);
                 a.put(o);
             }
         }
         return a.toString();
+    }
+
+    /** Het zuivere deel van zoeken (los van Android, getest in SmsTest). */
+    static final class Zoeken {
+        private Zoeken() { }
+        static final int MAX = 200;
+        static final String SELECTIE = "body LIKE ? ESCAPE '\\'";
+
+        /** Patroon voor LIKE (met % en _ ontsnapt), of null als de zoektekst iets anders dan ASCII bevat. */
+        static String like(String q) {
+            if (q == null) return null;
+            StringBuilder b = new StringBuilder("%");
+            for (int i = 0; i < q.length(); i++) {
+                char ch = q.charAt(i);
+                if (ch > 126 || ch < 32) return null; // LIKE kent alleen hoofdletters in ASCII: dan alles in Java
+                if (ch == '%' || ch == '_' || ch == '\\') b.append('\\');
+                b.append(ch);
+            }
+            return b.append('%').toString();
+        }
+
+        /** Of de tekst de zoektekst bevat (ql al in kleine letters), zoals altijd: in Java, ongeacht hoofdletters. */
+        static boolean past(String body, String ql) { return body != null && body.toLowerCase().contains(ql); }
     }
 
     // ---------- export ----------

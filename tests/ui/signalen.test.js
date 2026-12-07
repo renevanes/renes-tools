@@ -203,7 +203,7 @@ const W = +process.env.UI_WACHT || 1;
     await page.click('#sns-tools');
     await wacht(100);
     const soorten = await page.evaluate(() => [...document.querySelectorAll('#sheet-acts button')].map(b => b.textContent));
-    ok(soorten.join('|') === 'Agenda|Nieuws|Facturen|Notities|Taken van Tools|Publiceren en tests' && (await page.textContent('#sheet-sub')).includes('leest deze gegevens alleen'), 'keuze uit zes bronnen, met de uitleg dat Signalen alleen leest (' + soorten.join('|') + ')');
+    ok(soorten.join('|') === 'Agenda|Nieuws|Facturen|Notities|Taken van Tools|Publiceren en tests|Beveiligingscheck|Pakketten' && (await page.textContent('#sheet-sub')).includes('leest deze gegevens alleen'), 'keuze uit acht bronnen, met de uitleg dat Signalen alleen leest (' + soorten.join('|') + ')');
     await page.click('#sheet-acts button:has-text("Agenda")');
     await wacht(120);
     ok(await page.evaluate(() => current === 'snbron' && $('#snb-naam').value === 'Agenda' && $('#snb-elke').value === '1' && $('#snb-vooraf').value === '24') && (await page.textContent('#snb-uitleg')).includes('Afspraken die eraan komen'), 'Agenda: naam, elk uur, een dag van tevoren en de uitleg');
@@ -264,7 +264,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(await page.evaluate(() => { $('#snb-proefkaart').hidden = false; return true; }) && (await page.textContent('#snb-proefstand')).includes('staat op slot') && !(await page.textContent('#snb-proeflijst')).includes('Overleg'), 'proef bij een tool op slot: alleen het aantal, geen titels');
     ok(await page.isHidden('#snb-r-elke'), 'Agenda kijkt altijd elk uur: geen keuze voor hoe vaak');
     // Opgeslagen gegevens kunnen alleen de bestemmingen openen die Signalen zelf zet
-    ok(await page.evaluate(() => snDoel({ open: 'auto' }) === '' && snDoel({ open: 'player' }) === '' && snDoel({ open: 'music-now' }) === '' && snDoel({ open: 'note:x"onclick' }) === '' && snDoel({ open: 'facturen' }) !== '' && snDoel({ open: 'note:abc123' }) !== ''), 'een bericht kan alleen Agenda, Nieuws, Facturen, de backup, Toiletten of een notitie openen');
+    ok(await page.evaluate(() => snDoel({ open: 'auto' }) === '' && snDoel({ open: 'player' }) === '' && snDoel({ open: 'music-now' }) === '' && snDoel({ open: 'note:x"onclick' }) === '' && snDoel({ open: 'facturen' }) !== '' && snDoel({ open: 'veilig' }) !== '' && snDoel({ open: 'note:abc123' }) !== ''), 'een bericht kan alleen Agenda, Nieuws, Facturen, de backup, Toiletten, de Beveiligingscheck of een notitie openen');
     await page.evaluate(() => { Android._tslot.aan = Android._tslot.aan.filter(x => x !== 'agenda'); tsLaad(); show('home'); Android._sn.items = Android._sn.items.filter(x => !x.id.startsWith('i00000000000000b')); });
     await wacht(100);
 

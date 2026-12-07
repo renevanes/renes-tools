@@ -78,9 +78,12 @@ const { chromium } = require('playwright');
     await pg.click('#s-aiset .strow:has-text("Slim zoeken")'); await pg.waitForTimeout(150);
     await pg.click('#ais-embed .aimodel .mini'); await pg.waitForTimeout(1200);
     ok((await pg.textContent('#ais-embed')).includes('Klaar') && (await pg.textContent('#ais-index')).includes('uit 3 bronnen'), 'zoekmodel klaar, met de zoekindex');
-    await pg.click('#ais-index button.mini'); await pg.waitForTimeout(80);
-    ok((await pg.textContent('#ais-index')).includes('Bijwerken…'), 'index bijwerken: voortgang');
-    await pg.waitForTimeout(300);
+    // de nagebootste index is langzamer klaar, zodat de tussenstand onder belasting niet al voorbij is
+    await pg.evaluate(() => { Android._ai.idxMs = 1500; });
+    await pg.click('#ais-index button.mini');
+    ok(await pg.waitForFunction(() => $('#ais-index').textContent.includes('Bijwerken…'), null, { timeout: 1400 }).then(() => true, () => false), 'index bijwerken: voortgang');
+    await pg.waitForFunction(() => !$('#ais-index').textContent.includes('Bijwerken…'), null, { timeout: 5000 }).catch(() => {});
+    await pg.evaluate(() => { Android._ai.idxMs = 0; });
     ok(await pg.evaluate(() => Android._ai.calls.some(c => c[0] === 'index')), 'index bijgewerkt');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
     await pg.click('#s-aiset .strow:has-text("Prestaties")'); await pg.waitForTimeout(150);

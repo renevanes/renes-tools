@@ -14,6 +14,10 @@ signalen.css
 betalen.css
 cpap.css
 fotobewerken.css
+beveiliging.css
+pakketten.css
+veilig-openen.css
+mcp.css
 body-begin.html
 schermen/01-home.html
 schermen/02-auto-redial.html
@@ -69,6 +73,11 @@ schermen/47-signalen.html
 schermen/48-betalen.html
 schermen/49-cpap.html
 schermen/50-foto.html
+schermen/51-beveiliging.html
+schermen/52-documentlezer.html
+schermen/53-pakketten.html
+schermen/54-veilig-openen.html
+schermen/55-mcp.html
 speler.html
 vensters.html
 taal/en.json
@@ -85,6 +94,7 @@ script/02-thema.js
 script/02-patronen.js
 script/02-bron.js
 script/02-handtekening.js
+script/02-beeldzoom.js
 script/02-fotobewerken.js
 script/03-auto-redial.js
 script/04-whatsapp-backup.js
@@ -115,6 +125,7 @@ script/22-toegankelijkheid.js
 script/23-zelftest.js
 script/24-overzicht-op-het-startscherm.js
 script/25-instellingen.js
+script/25c-helderheid.js
 script/26-app-slot.js
 script/26b-extra-ontgrendelen.js
 script/27-wat-is-er-nieuw-foutmelding-na-vastlopen.js
@@ -149,6 +160,9 @@ script/46-podcast-downloads.js
 script/46b-fijn-volume.js
 script/46c-podcast-overslaan.js
 script/46d-podcast-slaap.js
+script/46e-podcast-lezen.js
+script/46f-podcast-weergave.js
+script/46g-podcast-eigen.js
 script/51-assistent.js
 script/52-slaappraat.js
 script/53-modellen.js
@@ -192,5 +206,10 @@ script/79-signalen.js
 script/80-betalen.js
 script/81-cpap.js
 script/82-foto-bewerken.js
+script/83-beveiliging.js
+script/84-documentlezer.js
+script/85-pakketten.js
+script/86-veilig-openen.js
+script/87-mcp.js
 script/29-start.js
 einde.html

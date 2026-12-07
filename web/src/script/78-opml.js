@@ -18,12 +18,21 @@ function opmlTekst(r){
   return delen.join(', ');
 }
 /* Java heeft het bestand en is bezig (Nieuws leest elke feed eerst): de balk onderin blijft tot onOpml komt */
-window.onOpmlBezig = function(soort){ uiBezig(soort === 'nieuws' ? t('Bronnen importeren: feeds lezen…') : t('Abonnementen importeren…'), 'onOpml'); };
+window.onOpmlBezig = function(soort){ uiBezig(soort === 'nieuws' ? t('Bronnen importeren: feeds lezen…') : t('Abonnementen importeren…'), ['onOpml', 'onOpmlVoorbeeld']); };
+/* Podcasts: Java las het bestand en telde; pas na een ja worden ze gevolgd (Android.opmlToevoegen) */
+window.onOpmlVoorbeeld = function(r){
+  if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = {}; } }
+  if (!r || r.soort !== 'podcasts' || !(r.nieuw > 0)) return;
+  const nee = () => Android.opmlToevoegen('podcasts', false);
+  askConfirm(t('Abonnementen importeren'),
+    tn(r.nieuw, 'In het bestand staat één podcast die je nog niet volgt.', 'In het bestand staan {n} podcasts die je nog niet volgt.') + (r.al ? ' ' + tn(r.al, 'Eén volg je al.', '{n} volg je al.') : ''),
+    tn(r.nieuw, 'Eén podcast volgen', '{n} podcasts volgen'), () => Android.opmlToevoegen('podcasts', true), nee);
+};
 window.onOpml = function(r){
   if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = {}; } }
   if (!r || r.geannuleerd) return;
   toast(opmlTekst(r));
   if (r.actie !== 'import' || r.error) return;
-  if (r.soort === 'podcasts' && typeof pcRenderListen === 'function') { pcRenderListen(); if (r.nieuw && typeof pcRefresh === 'function') pcRefresh(); }
+  if (r.soort === 'podcasts' && typeof pcRenderListen === 'function') { pcRenderListen(); if (r.nieuw && typeof pcRefresh === 'function') pcRefresh(); if (current === 'podsetabo') psAboRender(); }
   if (r.soort === 'nieuws' && typeof nwLaad === 'function') { if (nwLaad() !== false && typeof nwRender === 'function') nwRender(); }
 };

@@ -87,8 +87,11 @@ final class Solo {
     }
 
     /** Pictogram voor "recente apps": rond, in de kleur van de tool, met het symbool erin. */
-    static Bitmap taskIcon(String color, String glyph) {
-        int size = 192;
+    static Bitmap taskIcon(String color, String glyph) { return taskIcon(color, glyph, 192); }
+
+    /** Hetzelfde pictogram in een eigen grootte (px), ook voor het opstarten van de losse app (MainActivity). */
+    static Bitmap taskIcon(String color, String glyph, int size) {
+        size = Math.max(48, Math.min(size, 1024));
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

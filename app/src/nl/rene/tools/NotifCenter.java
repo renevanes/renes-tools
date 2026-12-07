@@ -33,6 +33,7 @@ final class NotifCenter {
         {RadioService.CHANNEL, Taal.T("Radio"), Taal.T("Bediening van de radio (afspelen, pauzeren, stoppen)"), "2"},
         {CastService.CHANNEL, Taal.T("Casten"), Taal.T("Bediening als er iets op een Chromecast speelt"), "2"},
         {PodcastService.CHANNEL, Taal.T("Podcasts"), Taal.T("Bediening van de podcast die speelt (terug, pauze, vooruit, slaaptimer)"), "2"},
+        {PodcastMelding.CHANNEL, Taal.T("Podcasts: nieuwe afleveringen"), Taal.T("Als een podcast die je volgt een nieuwe aflevering heeft (als je dat aanzet bij Podcasts)"), "3"},
         {TracksService.CHANNEL, Taal.T("Route opnemen"), Taal.T("Toont de voortgang tijdens het opnemen van een route"), "2"},
         {TranscribeService.CHANNEL, Taal.T("Gesprekken uitschrijven"), Taal.T("Voortgang van het uitschrijven"), "2"},
         {ModelDownloadService.CHANNEL, Taal.T("Modellen downloaden"), Taal.T("Voortgang als de app zelf een AI-model downloadt"), "2"},
@@ -42,6 +43,7 @@ final class NotifCenter {
         {ApparatenJob.CHANNEL, Taal.T("Apparaten: onbekende tracker"), Taal.T("Als een onbekende tracker (AirTag, SmartTag, Tile …) een tijd met je meereist"), "4"},
         {Facturen.CHANNEL, Taal.T("Facturen"), Taal.T("Als er nieuwe facturen zijn opgehaald, of als inloggen bij een leverancier niet lukt"), "3"},
         {Signalen.CHANNEL, Taal.T("Signalen"), Taal.T("Als een bron die je volgt iets nieuws heeft, het dagoverzicht, of als een bron niet meer werkt"), "3"},
+        {Nieuws.CHANNEL, Taal.T("Nieuws: uitgelogd"), Taal.T("Als je bij een nieuwssite met inloggen (zoals AI Report) bent uitgelogd"), "3"},
         {CheckinNotify.CHANNEL, Taal.T("Check-in"), Taal.T("De vraag op het moment dat je koos, met knoppen om meteen te antwoorden (één melding per moment, nooit opnieuw)"), "3"},
         {SleepReminder.CHANNEL, Taal.T("Slaappraat: bedtijd"), Taal.T("Een herinnering op bedtijd om Slaappraat aan te zetten (als je die aanzet)"), "3"},
         {SleepService.CHANNEL, Taal.T("Slaappraat"), Taal.T("Zichtbaar zolang Slaappraat luistert of uitschrijft, met een stopknop; 's ochtends wat er gehoord is"), "2"},
@@ -99,7 +101,7 @@ final class NotifCenter {
     /** Alle soorten aanmaken (met nette namen en uitleg), zodat ze allemaal in Android te zien en in te stellen zijn. */
     static boolean available(String pkg, String id) {
         return !Updater.isPlayPackage(pkg) || Reminders.CHANNEL.equals(id) || RadioService.CHANNEL.equals(id)
-                || PodcastService.CHANNEL.equals(id) || CastService.CHANNEL.equals(id);
+                || PodcastService.CHANNEL.equals(id) || PodcastMelding.CHANNEL.equals(id) || CastService.CHANNEL.equals(id);
     }
 
     static void ensureAll(Context c) {

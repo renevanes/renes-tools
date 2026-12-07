@@ -98,6 +98,8 @@ public class MainActivity extends Activity {
     int checkinAantal;
     String opmlSoort;
     byte[] opmlKlaar;
+    /** Podcasts: de feeds uit een gelezen OPML-bestand, tot Rene na het aantal zegt of ze erbij moeten (opmlToevoegen). Alleen in het geheugen. */
+    java.util.List<Opml.Regel> opmlRegels;
     /** Opslaan als… vanuit de kluis: welk document en welke versie (0 = huidige) wachten op de gekozen plek. */
     volatile String kluisSaveId = "";
     volatile int kluisSaveVersion;
@@ -302,6 +304,15 @@ public class MainActivity extends Activity {
             if (glyph != null && glyph.length() > 4) glyph = null;
             try { setTaskDescription(new android.app.ActivityManager.TaskDescription(label, Solo.taskIcon(color, glyph), Solo.color(color))); }
             catch (Exception ignored) { }
+            // Bij het opstarten het pictogram van deze tool (niet dat van Tools): op de afdeklaag tot de tool getekend is
+            try { soloIcoon = Solo.taskIcon(color, glyph, Math.round(112 * getResources().getDisplayMetrics().density)); }
+            catch (Throwable ignored) { }
+            // Het opstartscherm van Android (zonder pictogram) meteen weg zodra er getekend is, zonder uitfaden:
+            // anders ligt het nog over de afdeklaag met het pictogram van de tool en zie je alleen een leeg scherm
+            if (Build.VERSION.SDK_INT >= 31) {
+                try { getSplashScreen().setOnExitAnimationListener(v -> { try { v.remove(); } catch (Throwable ignored) { } }); }
+                catch (Throwable ignored) { }
+            }
         } else live = this;
         synchronized (ALL) { ALL.add(this); }
         // Een terugzetten dat halverwege stopte (ook als de app vóór het ontgrendelen startte): eerst afmaken of terugdraaien
@@ -312,6 +323,7 @@ public class MainActivity extends Activity {
         IdCopy.cleanStale(getApplicationContext());
         PdfCompare.cleanStale(getApplicationContext());
         Kluis.cleanTmp(getApplicationContext());
+        { Context app = getApplicationContext(); new Thread(App.veilig(() -> VeiligOpenenActivity.ruimOp(app)), "veilig-opruimen").start(); }
         { Context app = getApplicationContext(); new Thread(() -> { try { PdfTools.opruimKluisIn(app); } catch (Throwable ignored) { } }, "pdf-kluis-oud").start(); }
         PlayPolicy.sanitizePreferences(getApplicationContext());
         opstart.stap("opruimen");
@@ -345,7 +357,7 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout holder = new android.widget.FrameLayout(this);
         holder.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
         cover = new View(this);
-        cover.setBackgroundColor(bg0);
+        coverKleur(bg0);
         cover.setClickable(true); // aanrakingen niet doorlaten naar de inhoud eronder
         cover.setVisibility(View.GONE);
         holder.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -379,6 +391,8 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         web.setWebViewClient(new MediaClient(this));
         web.setWebChromeClient(new Chrome(this));
+        // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WeergaveBewaking.HERSTART_MS in beeld opnieuw starten
+        if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this);
         web.addJavascriptInterface(new Bridge(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
@@ -450,8 +464,10 @@ public class MainActivity extends Activity {
     /** Pagina klaar (slotscherm al getekend als de app op slot is): nu pas tonen. */
     void showUi() {
         uiReady = true;
+        if (soloIcoon != null) { soloIcoon = null; coverKleur(Thema.bg(this)); } // daarna weer een gewone afdeklaag
         if (web == null) return;
         coverOff(!isSolo() && Lock.locked(this));
+        leegKijkStraks(); // na het opstarten: staat er echt iets op het scherm?
     }
 
     /**
@@ -637,12 +653,15 @@ public class MainActivity extends Activity {
         Notes.applyRepeats(this); // terugkerende lijstjes die weer leeg moeten
         if (uiReady) js("onNotesMaybeChanged", ""); // misschien afgestreept in de widget
         themeChanged(); // automatisch thema kan intussen gewisseld zijn: afdeklaag en achtergrond in de kleur van nu
-        if (!uiReady && !isSolo() && Lock.active(this)) return; // eerste keer: showUi() toont hem zodra de pagina (met slotscherm) klaar is
+        // eerste keer: showUi() toont hem zodra de pagina klaar is (met slotscherm; een losse app met zijn tool, tot dan zijn pictogram)
+        if (!uiReady && (isSolo() || Lock.active(this))) return;
         coverOff(lock, slot); // eerst het slotscherm tekenen, dan pas de afdekking weg (geen flits van de inhoud)
+        leegKijkStraks(); // terug in beeld: staat er echt iets op het scherm?
     }
 
     @Override
     protected void onStop() {
+        naStop = true; // bij terugkomen nakijken of er echt weer beeld is (beeldKijk)
         webUitBeeld = true; // startbewaking: een pagina die uit beeld laadt, hoeft zich niet op tijd te melden
         // Extra ontgrendelen: uit beeld = tools weer op slot, behalve voor een eigen scherm of de vraag om te ontgrendelen
         // (die laatste alleen met het scherm aan; de interface beslist of die vraag de open tool openhoudt)
@@ -735,6 +754,7 @@ public class MainActivity extends Activity {
             case "stamgegevens": return MasterPhotos.REQUEST;
             case "handtekening": return REQ_SIG_IMG;
             case "foto": return FotoBridge.REQ_FOTO;
+            case "doclezer": return DocLezerBridge.REQ_DOC;
             default: return -1;
         }
     }
@@ -845,6 +865,171 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
     }
 
+    // ---------- beeld na terugkomen (wens van Rene, 03-12-2026: na ontgrendelen soms een zwarte speler tot een tik) ----------
+
+    private boolean naStop;
+    private int beeldSeq;
+    /** Zo lang mag het eerste beeld na terugkomen duren; daarna opnieuw tekenen (en het in het logboek zetten). */
+    static final long BEELD_WACHT_MS = 2500;
+
+    /** Pas met de focus is het venster echt in beeld (na het ontgrendelen); onResume komt soms al eerder. */
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus && naStop && web != null) { naStop = false; beeldKijk(); }
+        if (focus && uiReady) leegKijkStraks();
+    }
+
+    /**
+     * Na terugkomen: laten hertekenen en nakijken of de weergave een beeld maakt. Komt er niet op tijd een beeld terwijl
+     * de pagina wel reageert (dus niet gewoon druk), dan een stevigere schop (de WebView even onzichtbaar en weer
+     * zichtbaar: Chromium tekent dan opnieuw) en een regel in het logboek, zodat te zien is wat er gebeurde. Een
+     * afdeklaag die dan nog ligt terwijl de pagina net getekend heeft, gaat weg (via coverOff, met het slotscherm).
+     */
+    private void beeldKijk() {
+        final WebView w = web;
+        if (w == null) return;
+        final int seq = ++beeldSeq;
+        final long t0 = android.os.SystemClock.elapsedRealtime();
+        final boolean[] kwam = {false};
+        w.invalidate();
+        js("onWeergaveTerug", "");
+        try { w.postVisualStateCallback(seq, new Drawn(() -> kwam[0] = true)); } catch (Throwable t) { return; }
+        h.postDelayed(() -> {
+            if (seq != beeldSeq || web != w || !hasWindowFocus() || isFinishing()) return;
+            if (kwam[0]) { afdeklaagWeg(); return; } // de pagina tekende wat er nu is (ook een slotscherm): de laag mag weg
+            // Reageert de pagina wel? (Druk met rekenen is geen fout: dan komt het beeld vanzelf.)
+            w.evaluateJavascript("1", v -> {
+                if (seq != beeldSeq || web != w || kwam[0]) return;
+                final boolean[] nu = {false};
+                try { w.postVisualStateCallback(seq, new Drawn(() -> nu[0] = true)); } catch (Throwable t) { return; }
+                h.postDelayed(() -> {
+                    if (seq != beeldSeq || web != w || kwam[0] || nu[0] || !hasWindowFocus()) { if (seq == beeldSeq && web == w && (kwam[0] || nu[0])) afdeklaagWeg(); return; }
+                    App.log(this, "WEERGAVE", "geen beeld na terugkomen (pagina reageert wel): opnieuw tekenen" + (isSolo() ? " (losse app)" : ""));
+                    w.setVisibility(View.INVISIBLE);
+                    h.post(() -> {
+                        if (web != w) return;
+                        w.setVisibility(View.VISIBLE);
+                        w.invalidate();
+                        final boolean[] daarna = {false};
+                        try { w.postVisualStateCallback(seq, new Drawn(() -> {
+                            daarna[0] = true;
+                            App.log(this, "WEERGAVE", "beeld terug na " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
+                            if (seq == beeldSeq && web == w) afdeklaagWeg();
+                        })); } catch (Throwable ignored) { }
+                        h.postDelayed(() -> { if (!daarna[0] && web == w && hasWindowFocus()) App.log(this, "WEERGAVE", "nog steeds geen beeld na opnieuw tekenen (vastgelopen)"); }, BEELD_WACHT_MS);
+                    });
+                }, BEELD_NU_MS);
+            });
+        }, BEELD_WACHT_MS);
+    }
+    /** De pagina reageert: binnen zoveel moet er dan een beeld zijn. */
+    static final long BEELD_NU_MS = 700;
+
+    /** Ligt de afdeklaag nog terwijl de pagina klaar is en net getekend heeft? Dan alsnog de gewone weg (met slotscherm). */
+    private void afdeklaagWeg() {
+        if (!uiReady || masterCover || cover == null || cover.getVisibility() != View.VISIBLE) return;
+        App.log(this, "WEERGAVE", "afdeklaag bleef liggen na terugkomen: weggehaald" + (isSolo() ? " (losse app)" : ""));
+        coverOff(!isSolo() && Lock.locked(this));
+    }
+
+    // ---------- leeg scherm (wens van Rene, 04-12-2026: de losse app Podcasts bleef na opnieuw openen soms helemaal zwart) ----------
+    // beeldKijk ziet alleen of de pagina een beeld klaarzette; dat kwam wel, maar het scherm bleef zwart. Daarom kijkt de
+    // app nu wat er echt op het scherm staat (BeeldControle, Android 8+). Is dat overal één kleur terwijl de pagina wel
+    // tekst toont, dan eerst opnieuw tekenen, en helpt dat niet, het venster opnieuw opbouwen (hooguit eens per
+    // LEEG_HERBOUW_PAUZE_MS). Wat er gebeurde komt in het logboek (soort WEERGAVE, vaste woorden).
+
+    private int leegSeq;
+    /** Zo lang na terugkomen of opstarten kijken: na de afdeklaag (uiterlijk 1,5 s) en na beeldKijk (2,5 + 0,7 s). */
+    static final long LEEG_WACHT_MS = 3500;
+    /** Na opnieuw tekenen zo lang wachten voor de tweede blik. */
+    static final long LEEG_OPNIEUW_MS = 1500;
+    /** Niet vaker het venster opnieuw opbouwen dan zo (geen lus als het telkens leeg blijft), per losse app en de app zelf. */
+    static final long LEEG_HERBOUW_PAUZE_MS = 10 * 60_000L;
+    private static final java.util.HashMap<String, Long> LEEG_HERBOUWD = new java.util.HashMap<>();
+    /** Toont de pagina zichtbare tekst (het open scherm of de grote speler), en geen video of camerabeeld? */
+    static final String LEEG_TEKST_JS = "(function(){try{var p=document.getElementById('player');"
+            + "var el=(p&&p.classList.contains('on'))?p:document.querySelector('.screen.on');if(!el)return false;"
+            + "var v=document.querySelectorAll('video');for(var i=0;i<v.length;i++)if(v[i].offsetParent!==null)return false;"
+            + "return (el.innerText||'').trim().length>20;}catch(e){return false}})()";
+
+    void leegKijkStraks() {
+        if (Build.VERSION.SDK_INT < 26 || web == null) return;
+        final int seq = ++leegSeq;
+        h.postDelayed(() -> leegKijk(seq, 0, false), LEEG_WACHT_MS);
+    }
+
+    private boolean leegMagKijken() {
+        if (web == null || isFinishing() || !uiReady || masterCover || !hasWindowFocus()) return false;
+        if ((getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) return false; // Bankzaken e.d.: niet aankomen
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
+    /** Loopt er werk dat met het venster verdwijnt (Wat Rene start, maakt het af)? Dan niet opnieuw opbouwen. */
+    private boolean leegWerkLoopt() {
+        return Doorwerken.bezig() > 0 || masterSession.isOpen() || Kluis.isOpen();
+    }
+
+    /** stap 0 = eerste blik, 1 = na opnieuw tekenen; laag = de afdeklaag is al eens weggehaald. */
+    private void leegKijk(final int seq, final int stap, final boolean laag) {
+        if (seq != leegSeq || !leegMagKijken()) return;
+        final WebView w = web;
+        BeeldControle.kijk(this, w, h, (soort, kleur) -> {
+            if (seq != leegSeq || web != w || !leegMagKijken()) return;
+            boolean leeg = soort != BeeldControle.INHOUD;
+            String los = (isSolo() ? " (losse app)" : "") + ", "
+                    + (soort == BeeldControle.GEEN_BEELD ? "geen beeld" : "effen " + BeeldControle.kleurSoort(kleur, Thema.bg(this)));
+            if (!leeg) {
+                los = isSolo() ? " (losse app)" : "";
+                if (stap > 0 || laag) App.log(this, "WEERGAVE", "leeg scherm opgelost" + los);
+                return;
+            }
+            if (!laag && cover != null && cover.getVisibility() == View.VISIBLE) {
+                App.log(this, "WEERGAVE", "leeg scherm: afdeklaag bleef liggen, weggehaald" + los);
+                coverOff(!isSolo() && Lock.locked(this));
+                h.postDelayed(() -> leegKijk(seq, stap, true), LEEG_OPNIEUW_MS);
+                return;
+            }
+            final String wat = los;
+            w.evaluateJavascript(LEEG_TEKST_JS, v -> {
+                if (seq != leegSeq || web != w || !leegMagKijken()) return;
+                String los2 = wat;
+                if (!"true".equals(v)) return; // de pagina toont zelf (bijna) niets of een video: leeg kan dan kloppen
+                if (stap == 0) {
+                    App.log(this, "WEERGAVE", "leeg scherm terwijl de pagina inhoud heeft: opnieuw tekenen" + los2);
+                    w.setVisibility(View.INVISIBLE);
+                    h.post(() -> {
+                        if (web != w) return;
+                        w.setVisibility(View.VISIBLE); // altijd weer zichtbaar, ook als er intussen iets veranderde
+                        if (!leegMagKijken()) return;
+                        w.requestLayout();
+                        w.invalidate();
+                        getWindow().getDecorView().invalidate();
+                        js("onWeergaveTerug", "");
+                    });
+                    h.postDelayed(() -> leegKijk(seq, 1, laag), LEEG_OPNIEUW_MS);
+                    return;
+                }
+                long nu = android.os.SystemClock.elapsedRealtime();
+                String sleutel = isSolo() ? solo : "";
+                Long vorige;
+                synchronized (LEEG_HERBOUWD) { vorige = LEEG_HERBOUWD.get(sleutel); }
+                if (leegWerkLoopt()) {
+                    App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen, niet opnieuw opgebouwd: werk loopt" + los2);
+                    return;
+                }
+                if (vorige != null && nu - vorige < LEEG_HERBOUW_PAUZE_MS) {
+                    App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen (net al opnieuw opgebouwd)" + los2);
+                    return;
+                }
+                synchronized (LEEG_HERBOUWD) { LEEG_HERBOUWD.put(sleutel, nu); }
+                App.log(this, "WEERGAVE", "nog steeds leeg scherm na opnieuw tekenen: venster opnieuw opgebouwd" + los2);
+                recreate();
+            });
+        });
+    }
+
     /** Weinig geheugen: een warme, ongebruikte voorleesmotor sluiten (±60 MB). */
     @Override public void onTrimMemory(int level) { super.onTrimMemory(level); if (level >= TRIM_MEMORY_RUNNING_LOW) ReadAloud.dropEngine(); }
 
@@ -871,6 +1056,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        try { PodcastService.wakkerTeken(); } catch (Throwable ignored) { } // Tools geopend: een teken dat Rene wakker is (misschien gemist)
         visible = true; masterForeground=true; eigenScherm = false; // een doorzichtig eigen scherm (zonder onStop) telt daarna niet meer
         if(masterPickUntil!=0){
             String kind=masterPickKind;
@@ -1037,7 +1223,27 @@ public class MainActivity extends Activity {
         int c = Thema.bg(this);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
         if (web != null) web.setBackgroundColor(c);
-        if (cover != null) cover.setBackgroundColor(c);
+        coverKleur(c);
+    }
+
+    /** Nachtstand gewisseld (de telefoon, of ThemaNacht): bij Systeem hangt de achtergrond daarvan af. */
+    @Override public void onConfigurationChanged(android.content.res.Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        try { themeChanged(); } catch (Throwable ignored) { }
+    }
+
+    /** Pictogram van de losse app bij het opstarten (Solo.taskIcon), tot de tool getekend is; daarna null. */
+    private android.graphics.Bitmap soloIcoon;
+
+    /** De afdeklaag in de kleur van het thema; bij het opstarten van een losse app met diens pictogram in het midden. */
+    private void coverKleur(int c) {
+        if (cover == null) return;
+        if (soloIcoon != null && !uiReady) {
+            android.graphics.drawable.BitmapDrawable ic = new android.graphics.drawable.BitmapDrawable(getResources(), soloIcoon);
+            ic.setGravity(android.view.Gravity.CENTER);
+            cover.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                    new android.graphics.drawable.ColorDrawable(c), ic }));
+        } else cover.setBackgroundColor(c);
     }
 
     void setBars(String top, String bottom, boolean lightBottom) {
@@ -1152,6 +1358,12 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if(req==MasterPhotos.REQUEST){masterPickReturned=masterPickUntil!=0&&res==RESULT_OK&&data!=null&&data.getData()!=null;masterPhotos.result(res,data);return;}
         if(req==MasterContacts.REQUEST){masterPickReturned=masterPickUntil!=0&&"contact".equals(masterPickKind)&&masterContacts.result(res,data);return;}
+        if (req == VeiligOpenenBridge.REQ_VEILIG) {
+            // het afgeschermde venster is dicht: zodra zijn proces weg is, ook zijn map (cookies, cache, websitegegevens)
+            final Context app = getApplicationContext();
+            h.postDelayed(() -> new Thread(App.veilig(() -> VeiligOpenenActivity.ruimOp(app)), "veilig-opruimen").start(), 2000);
+            return;
+        }
         if (req == CpapBridge.REQ_MYAIR) {
             final Uri uri = res == RESULT_OK && data != null ? data.getData() : null;
             if (uri == null) {
@@ -1183,6 +1395,7 @@ public class MainActivity extends Activity {
             }), "sig-image").start();
             return;
         }
+        if (req == DocLezerBridge.REQ_DOC) { DocLezerBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == FotoBridge.REQ_FOTO) { FotoBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == BetalenBridge.REQ_BESTAND) { BetalenBridge.opBestand(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == REQ_FACT_PDF) {
@@ -1293,6 +1506,22 @@ public class MainActivity extends Activity {
             // het venster is tijdens het kiezen opnieuw gemaakt: niet stil blijven
             if (soort == null || (!lezen && klaar == null)) { js("onOpml", OpmlWerk.antwoord(soort, lezen, 0, 0, 0, Taal.tx(c, Taal.T("Dat lukte niet. Probeer het nog een keer.")))); return; }
             if (lezen) js("onOpmlBezig", JSONObject.quote(soort));
+            if (lezen && "podcasts".equals(soort)) { // eerst het aantal tonen, pas na een ja toevoegen
+                opmlRegels = null;
+                new Thread(Doorwerken.door("opml", () -> {
+                    try {
+                        final java.util.List<Opml.Regel> regels = OpmlWerk.inlezen(c, u);
+                        final int[] n = OpmlWerk.telPodcasts(c, regels);
+                        final String v = OpmlWerk.voorbeeld(soort, n), niets = OpmlWerk.antwoord(soort, true, 0, n[1], 0, null);
+                        h.post(() -> {
+                            MainActivity m = live != null ? live : this;
+                            if (n[0] > 0) { m.opmlRegels = regels; m.js("onOpmlVoorbeeld", v); }
+                            else m.js("onOpml", niets); // niets nieuws: meteen de uitkomst
+                        });
+                    } catch (Throwable e) { (live != null ? live : this).js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(c, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen"))))); }
+                }), "opml").start();
+                return;
+            }
             new Thread(Doorwerken.door("opml", () -> {
                 String r;
                 try { r = lezen ? OpmlWerk.lees(c, soort, u) : OpmlWerk.bewaar(c, soort, u, klaar); }
@@ -1494,7 +1723,7 @@ public class MainActivity extends Activity {
     // ---------- brug naar JavaScript ----------
 
     /** Alle functies voor de interface. Nieuwere onderdelen staan in FeatureBridge (eigen bestand). */
-    static final class Bridge extends CpapBridge {
+    static final class Bridge extends BeveiligingBridge {
         private final MainActivity a;
         private final Context ctx;
         static volatile boolean smsBusy = false;
@@ -1544,6 +1773,7 @@ public class MainActivity extends Activity {
                 a.web.evaluateJavascript("!!(window.prepareUiReload&&window.prepareUiReload())", ready -> {
                     if (!"true".equals(ready) || a.web == null) return;
                     a.coverOn(); a.uiReady = false; a.loadUi();
+                    a.h.postDelayed(() -> { if (!a.uiReady) a.showUi(); }, 4000); // vangnet als de pagina het niet meldt
                 });
             });
         }
@@ -2956,6 +3186,23 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Na het aantal (onOpmlVoorbeeld): ja = de podcasts uit het gelezen bestand toevoegen, nee = vergeten. Antwoord via onOpml. */
+        @JavascriptInterface public void opmlToevoegen(String soort, boolean ja) {
+            if (!"podcasts".equals(soort)) return;
+            a.h.post(() -> {
+                final java.util.List<Opml.Regel> regels = a.opmlRegels; a.opmlRegels = null;
+                if (!ja) return;
+                if (regels == null) { a.js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, Taal.T("Dat lukte niet. Probeer het nog een keer.")))); return; }
+                a.js("onOpmlBezig", JSONObject.quote(soort));
+                new Thread(Doorwerken.door("opml", () -> {
+                    String r;
+                    try { r = OpmlWerk.voegToe(ctx, soort, regels); }
+                    catch (Throwable e) { r = OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen")))); }
+                    (live != null ? live : a).js("onOpml", r);
+                }), "opml").start();
+            });
+        }
+
         /** Check-in als leesbaar CSV-bestand bewaren op een plek die Rene kiest (de interface waarschuwt vooraf). Antwoord via onCheckinExport: {n} of {error}. */
         @JavascriptInterface public void checkinExport() {
             new Thread(Doorwerken.door("checkin-csv-maak", () -> {
@@ -3673,6 +3920,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void radioStop() { if (Cast.active()) PodcastBridge.castBg(Cast::stop); else RadioService.send(ctx, RadioService.STOP, null); }
 
         @JavascriptInterface public void radioSleep(int minutes) { if (Cast.active()) Cast.sleep(minutes); else RadioService.send(ctx, RadioService.SLEEP, String.valueOf(minutes)); }
+
+        /** Doorspelen als er gebeld wordt (tot stoppen of pauzeren). Geeft "" of een melding. */
+        @JavascriptInterface public String radioBellen(boolean aan) {
+            if (Cast.active()) return "Op een Chromecast speelt het al door als er gebeld wordt";
+            String st = RadioService.status;
+            if (aan && (RadioService.inst == null || !("playing".equals(st) || "connecting".equals(st)))) return "Start eerst een zender";
+            if (RadioService.inst != null) RadioService.send(ctx, RadioService.BELLEN, aan ? "1" : "0");
+            return "";
+        }
 
         @JavascriptInterface public String radioState() {
             String s = RadioService.stateJson();

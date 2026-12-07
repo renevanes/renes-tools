@@ -47,8 +47,8 @@ if (SOLO) {
   jumpTo = function(name, open){ if (soloOk(name)) _jump(name, open); };
   const _sheet = openSheet;
   openSheet = function(title, sub, acts, onDismiss){
-    const ok = (acts || []).filter(a => soloSrcOk(a[1]));
-    if (!ok.length) { if (onDismiss) onDismiss(); return; }
+    const ok = (acts || []).filter(a => !Array.isArray(a) || soloSrcOk(a[1]));
+    if (!ok.some(Array.isArray)) { if (onDismiss) onDismiss(); return; }
     _sheet(title, sub, ok, onDismiss);
   };
   const _back = window.goBack;
@@ -57,7 +57,7 @@ if (SOLO) {
     // ontgrendelen terwijl je in de eerste bent, dan alleen dat slotscherm weg.
     if (typeof tsZichtbaar === 'function' && tsZichtbaar() && !(ts.doel && tsTool(current))) return false;
     // Op het eerste scherm en niets open (venster, menu, speler): de losse app sluiten
-    const open = document.querySelector('#modal.on, #sigdlg.on, #voice.on, #sleepdlg.on, #vp-scan.on, #sheet.on, #ci-ans.on, #ci-rem.on, #gb-light, #ai-talk:not([hidden]), #kl-edit:not([hidden]), #kl-pad[data-diep]') || (typeof plIsOpen !== 'undefined' && plIsOpen) ||
+    const open = document.querySelector('#modal.on, #sigdlg.on, #voice.on, #sleepdlg.on, #vp-scan.on, #sheet.on, #ci-ans.on, #ci-rem.on, #gb-light, #ai-talk:not([hidden]), #kl-edit:not([hidden]), #kl-pad[data-diep], #dl-terug:not([hidden])') || (typeof plIsOpen !== 'undefined' && plIsOpen) ||
       (typeof cm !== 'undefined' && cm.picker) || (typeof fmq !== 'undefined' && fmq.open);
     if (soloRoot(current) && !open) return false;
     return _back();

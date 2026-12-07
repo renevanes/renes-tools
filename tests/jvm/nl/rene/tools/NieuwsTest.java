@@ -575,6 +575,16 @@ public class NieuwsTest {
         check(ai != null && ai.optBoolean("aan") && ai.optBoolean("inlog") && "app".equals(ai.optString("lezen")) && "https://www.aireport.nl/".equals(ai.optString("inlogStart"))
                 && "aireport.nl *.aireport.nl *.beehiiv.com".equals(ai.optString("inlogSites")) && !ai.optBoolean("aangepast"), "AI Report: bekende bron, aan, inloggen aan: " + ai);
         check("aireport".equals(Nieuws.bekendeSite("https://www.aireport.nl/")) && "aireport".equals(Nieuws.bekendeSite("aireport.nl")), "aireport.nl intikken: de bekende bron");
+        // Zelf al op de (latere) standaard gezet: werkt, en telt niet als aangepast; een andere waarde wel
+        File dirZelf = tmp("inst-zelf");
+        java.nio.file.Files.write(new File(dirZelf, "bronnen.json").toPath(), new JSONObject().put("v", 2).put("instellingen",
+                new JSONObject().put("aireport", new JSONObject().put("alleen", "aireport.nl/artikel/"))).toString().getBytes(StandardCharsets.UTF_8));
+        JSONObject zelf = bron(Nieuws.bronnen(dirZelf), "aireport");
+        check("aireport.nl/artikel/".equals(zelf.optString("alleen")) && !zelf.optBoolean("aangepast"), "alleen gelijk aan de standaard: niet aangepast: " + zelf);
+        java.nio.file.Files.write(new File(dirZelf, "bronnen.json").toPath(), new JSONObject().put("v", 2).put("instellingen",
+                new JSONObject().put("aireport", new JSONObject().put("alleen", "aireport.nl/p/"))).toString().getBytes(StandardCharsets.UTF_8));
+        zelf = bron(Nieuws.bronnen(dirZelf), "aireport");
+        check("aireport.nl/p/".equals(zelf.optString("alleen")) && zelf.optBoolean("aangepast"), "een andere alleen: aangepast");
         for (String[] il : Nieuws.INLOG_STANDAARD) check(Nieuws.standaard(il[0]) != null && Nieuws.siteMag(il[2], il[1]) && il[2].equals(geen(() -> Nieuws.sitesNetjes(il[2]))), "inlog " + il[0] + ": bekende bron, inlogpagina bij de sites");
         // Elke bron heeft dezelfde velden
         for (int i = 0; i < bs.length(); i++) {
@@ -737,7 +747,45 @@ public class NieuwsTest {
         check("Nieuws & meer".equals(f.artikelen.get(2).titel), "news:title wordt de titel");
         Nieuws.filterOp("aireport.nl/p/", "https://www.aireport.nl/sitemap.xml", f);
         check(f.artikelen.size() == 4, "alleen /p/: de podcast valt weg");
-        check("aireport.nl/p/".equals(Nieuws.alleen("aireport")) && "https://www.aireport.nl/sitemap.xml".equals(Nieuws.standaard("aireport")[2]), "AI Report: de sitemap, alleen de artikelen");
+        check("aireport.nl/artikel/".equals(Nieuws.alleen("aireport")) && "https://www.aireport.nl/sitemap.xml".equals(Nieuws.standaard("aireport")[2]), "AI Report: de sitemap, alleen de artikelen");
+        // De nieuwe site van AI Report (nov. 2026): artikelen onder /artikel/, daarnaast podcast, masterclasses en rubrieken
+        NieuwsFeed.Feed nieuweSite = Nieuws.uitKaart(NieuwsFeed.sitemap(tekst("<urlset>"
+                + "<url><loc>https://www.aireport.nl/podcast/aflevering-x</loc><lastmod>2026-11-27</lastmod></url>"
+                + "<url><loc>https://www.aireport.nl/artikel/claude-getest</loc><lastmod>2026-11-26</lastmod></url>"
+                + "<url><loc>https://www.aireport.nl/masterclasses/thema/prompten</loc><lastmod>2026-11-26</lastmod></url>"
+                + "<url><loc>https://www.aireport.nl/nieuws/anthropic</loc></url>"
+                + "<url><loc>https://www.aireport.nl/artikel/gemini-in-de-praktijk</loc><lastmod>2026-11-24</lastmod></url></urlset>"), null), "https://www.aireport.nl/sitemap.xml");
+        Nieuws.filterOp(Nieuws.alleen("aireport"), "https://www.aireport.nl/sitemap.xml", nieuweSite);
+        check(nieuweSite.artikelen.size() == 2 && nieuweSite.artikelen.get(0).link.endsWith("/artikel/claude-getest"), "AI Report nieuwe site: alleen /artikel/ (" + nieuweSite.artikelen.size() + ")");
+        // Veel recent bijgewerkte pagina's van een ander soort bovenaan de sitemap: de artikelen blijven (eerst filteren, dan inkorten)
+        StringBuilder groot = new StringBuilder("<urlset>");
+        for (int i = 0; i < 300; i++) groot.append("<url><loc>https://www.aireport.nl/podcast/s/a/").append(i).append("</loc><lastmod>2026-11-26</lastmod></url>");
+        for (int i = 0; i < 250; i++) groot.append("<url><loc>https://www.aireport.nl/p/artikel-").append(i).append("</loc><lastmod>2026-10-").append(10 + i % 20).append("</lastmod></url>");
+        NieuwsFeed.Feed vol = Nieuws.uitKaart(NieuwsFeed.sitemap(tekst(groot.append("</urlset>").toString()), null), "https://www.aireport.nl/sitemap.xml");
+        Nieuws.filterOp("aireport.nl/p/", "https://www.aireport.nl/sitemap.xml", vol);
+        boolean alleP = true;
+        for (NieuwsFeed.Artikel x : vol.artikelen) alleP &= x.link.contains("/p/");
+        check(vol.artikelen.size() == NieuwsFeed.MAX_ITEMS && alleP, "300 nieuwere podcastpagina's verdringen de artikelen niet: " + vol.artikelen.size());
+        NieuwsFeed.Feed zonder = Nieuws.uitKaart(NieuwsFeed.sitemap(tekst(groot.toString()), null), "https://www.aireport.nl/sitemap.xml");
+        Nieuws.filterOp("", "https://www.aireport.nl/sitemap.xml", zonder);
+        check(zonder.artikelen.size() == NieuwsFeed.MAX_ITEMS, "zonder filter: ook hooguit " + NieuwsFeed.MAX_ITEMS);
+        // Het logboek: welke bron en waarom, in vaste woorden (nooit een adres of naam)
+        check("http 403".equals(Nieuws.logReden(new Nieuws.HttpFout(403))) && "te traag".equals(Nieuws.logReden(new Nieuws.TeTraag()))
+                && "geen artikelen na het filter".equals(Nieuws.logReden(new Nieuws.Fout("In deze feed staat nu geen nieuws")))
+                && "geen feed".equals(Nieuws.logReden(new NieuwsFeed.GeenFeed())) && "geen verbinding".equals(Nieuws.logReden(new java.net.UnknownHostException("www.aireport.nl"))), "reden voor het logboek");
+        check("fout Fout".equals(Nieuws.logReden(new Nieuws.Fout("Deze feed staat er al als Mijn geheime bron"))) && "fout IllegalStateException".equals(Nieuws.logReden(new IllegalStateException("https://x.example.org/geheim"))), "onbekende tekst: alleen de soort fout");
+        check("artikelpagina's niet te lezen".equals(Nieuws.logReden(new Nieuws.Fout("De artikelpagina's van deze site zijn niet te lezen")))
+                && "doorverwezen naar http".equals(Nieuws.logReden(new Nieuws.Fout("Alleen https-adressen")))
+                && "te veel doorverwijzingen".equals(Nieuws.logReden(new Nieuws.Fout("Te veel doorverwijzingen")))
+                && "te groot".equals(Nieuws.logReden(new java.io.IOException("Feed is te groot")))
+                && "onveilige opbouw".equals(Nieuws.logReden(new NieuwsFeed.Onveilig()))
+                && "fout IOException".equals(Nieuws.logReden(new java.io.IOException("Connection reset by https://x.example.org/"))), "bekende fouten in vaste woorden, ook zonder het soort Fout");
+        // Dezelfde regel hooguit eens per LOG_OPNIEUW; een andere reden of weer gelukt: meteen
+        long t0l = 1_000_000L;
+        check(Nieuws.logNu("tst", "tst (http 403)", t0l) && !Nieuws.logNu("tst", "tst (http 403)", t0l + 60_000)
+                && Nieuws.logNu("tst", "tst (te traag)", t0l + 120_000) && Nieuws.logNu("tst", "tst (te traag)", t0l + 120_000 + Nieuws.LOG_OPNIEUW)
+                && !Nieuws.logNu("tst", null, t0l + 200_000) && Nieuws.logNu("tst", "tst (te traag)", t0l + 300_000 + Nieuws.LOG_OPNIEUW), "logboek: niet elk kwartier dezelfde regel");
+        check("aireport".equals(Nieuws.logBron("aireport")) && "eigen bron".equals(Nieuws.logBron("e123abc")), "bron in het logboek: vaste id of eigen bron");
 
         // Afbeeldingen in de sitemap (Yoast): image:loc en image:title zijn niet het artikel
         NieuwsFeed.Sitemap img = NieuwsFeed.sitemap(tekst("<urlset xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\"><url><loc>https://ex.example.org/post/a/</loc><lastmod>2026-11-01</lastmod>"
@@ -781,18 +829,51 @@ public class NieuwsTest {
         List<String> opgehaald = new ArrayList<>();
         Nieuws.aanvullen("aireport", g, null, System.currentTimeMillis() + 10_000, (u, tot) -> {
             opgehaald.add(u);
-            if (u.endsWith("/oud")) return "<head><meta name=\"robots\" content=\"x\"></head>"; // geen titel: valt weg
+            if (u.endsWith("/oud")) return "<head><meta name=\"robots\" content=\"x\"></head>"; // geen titel: de titel uit het adres
             return "<head><meta property=\"og:title\" content=\"Over " + u.substring(u.lastIndexOf('/') + 1) + "\"><meta property=\"og:description\" content=\"Begin.\"></head>";
         });
-        check(opgehaald.size() == 4 && g.artikelen.size() == 3 && "Over nieuw".equals(g.artikelen.get(0).titel) && g.artikelen.get(0).ingekort
-                && "Begin.".equals(g.artikelen.get(0).blokken.get(0).tekst), "aangevuld: titel en begin, pagina zonder titel weg (" + g.artikelen.size() + ")");
+        NieuwsFeed.Artikel oudA = null;
+        for (NieuwsFeed.Artikel x : g.artikelen) if (x.link.endsWith("/oud")) oudA = x;
+        check(opgehaald.size() == 4 && g.artikelen.size() == 4 && "Over nieuw".equals(g.artikelen.get(0).titel) && g.artikelen.get(0).ingekort && !g.artikelen.get(0).titelUitAdres
+                && "Begin.".equals(g.artikelen.get(0).blokken.get(0).tekst), "aangevuld: titel en begin (" + g.artikelen.size() + ")");
+        check(oudA != null && "Oud".equals(oudA.titel) && oudA.titelUitAdres && g.paginaLog.startsWith("3 van 4 gelezen (geen titel in de kop: 1)"), "pagina zonder titel: de titel uit het adres, en het logboek telt het: " + g.paginaLog);
         Nieuws.bewaarFeed(cache, "aireport", "https://www.aireport.nl/sitemap.xml", g, System.currentTimeMillis());
         JSONObject oud = new JSONObject(new String(Files.readAllBytes(Nieuws.cacheBestand(cache, "aireport").toPath()), StandardCharsets.UTF_8));
+        NieuwsFeed.Feed h0 = Nieuws.uitKaart(k, "https://www.aireport.nl/sitemap.xml");
+        Nieuws.filterOp("aireport.nl/p/", "https://www.aireport.nl/sitemap.xml", h0);
+        opgehaald.clear();
+        Nieuws.aanvullen("aireport", h0, oud, System.currentTimeMillis() + 10_000, (u, tot) -> { opgehaald.add(u); return "<head></head>"; });
+        check(opgehaald.isEmpty() && h0.artikelen.size() == 4, "net geprobeerd: de pagina pas na ADRES_WACHT opnieuw");
+        // een poging van lang geleden: nu wel opnieuw
+        JSONArray oa = oud.getJSONArray("artikelen");
+        for (int i = 0; i < oa.length(); i++) if (oa.getJSONObject(i).optBoolean("titelUitAdres")) oa.getJSONObject(i).put("poging", System.currentTimeMillis() - Nieuws.ADRES_WACHT - 1000);
         NieuwsFeed.Feed h = Nieuws.uitKaart(k, "https://www.aireport.nl/sitemap.xml");
         Nieuws.filterOp("aireport.nl/p/", "https://www.aireport.nl/sitemap.xml", h);
         opgehaald.clear();
         Nieuws.aanvullen("aireport", h, oud, System.currentTimeMillis() + 10_000, (u, tot) -> { opgehaald.add(u); return "<head></head>"; });
-        check(opgehaald.size() == 1 && opgehaald.get(0).endsWith("/oud") && h.artikelen.size() == 3 && "Over nieuw".equals(h.artikelen.get(0).titel), "volgende ronde: bekende pagina's uit de cache, alleen de rest opnieuw");
+        check(opgehaald.size() == 1 && opgehaald.get(0).endsWith("/oud") && h.artikelen.size() == 4 && "Over nieuw".equals(h.artikelen.get(0).titel), "volgende ronde: bekende pagina's uit de cache, een titel uit het adres opnieuw proberen");
+        NieuwsFeed.Artikel oudH = null;
+        for (NieuwsFeed.Artikel x : h.artikelen) if (x.link.endsWith("/oud")) oudH = x;
+        check(oudH != null && oudH.pogingen == 2 && oudH.titelUitAdres, "weer niet gelukt: een poging erbij (" + (oudH == null ? -1 : oudH.pogingen) + ")");
+        Nieuws.bewaarFeed(cache, "aireport", "https://www.aireport.nl/sitemap.xml", h, System.currentTimeMillis());
+        JSONObject oud2 = new JSONObject(new String(Files.readAllBytes(Nieuws.cacheBestand(cache, "aireport").toPath()), StandardCharsets.UTF_8));
+        JSONArray oa2 = oud2.getJSONArray("artikelen");
+        for (int i = 0; i < oa2.length(); i++) if (oa2.getJSONObject(i).optBoolean("titelUitAdres")) oa2.getJSONObject(i).put("poging", 1L);
+        // na ADRES_POGINGEN keer niet meer
+        JSONObject klaar = new JSONObject(oud2.toString());
+        JSONArray ka = klaar.getJSONArray("artikelen");
+        for (int i = 0; i < ka.length(); i++) if (ka.getJSONObject(i).optBoolean("titelUitAdres")) ka.getJSONObject(i).put("pogingen", Nieuws.ADRES_POGINGEN);
+        NieuwsFeed.Feed hk = Nieuws.uitKaart(k, "https://www.aireport.nl/sitemap.xml");
+        Nieuws.filterOp("aireport.nl/p/", "https://www.aireport.nl/sitemap.xml", hk);
+        opgehaald.clear();
+        Nieuws.aanvullen("aireport", hk, klaar, System.currentTimeMillis() + 10_000, (u, tot) -> { opgehaald.add(u); return "<head></head>"; });
+        check(opgehaald.isEmpty() && hk.artikelen.size() == 4, "na " + Nieuws.ADRES_POGINGEN + " pogingen: niet meer ophalen, wel tonen");
+        NieuwsFeed.Feed h2 = Nieuws.uitKaart(k, "https://www.aireport.nl/sitemap.xml");
+        Nieuws.filterOp("aireport.nl/p/", "https://www.aireport.nl/sitemap.xml", h2);
+        Nieuws.aanvullen("aireport", h2, oud2, System.currentTimeMillis() + 10_000, (u, tot) -> "<head><meta property=\"og:title\" content=\"Toch gelezen\"></head>");
+        NieuwsFeed.Artikel oudB = null;
+        for (NieuwsFeed.Artikel x : h2.artikelen) if (x.link.endsWith("/oud")) oudB = x;
+        check(oudB != null && "Toch gelezen".equals(oudB.titel) && !oudB.titelUitAdres, "lukt de pagina later wel: de echte titel");
         // De datum van de pagina blijft, ook als de sitemap later een nieuwere lastmod geeft (een bewerking)
         NieuwsFeed.Feed met = Nieuws.uitKaart(NieuwsFeed.sitemap(tekst("<urlset><url><loc>https://www.aireport.nl/p/a</loc><lastmod>2026-11-01</lastmod></url></urlset>"), null), "https://www.aireport.nl/sitemap.xml");
         Nieuws.aanvullen("e9", met, null, System.currentTimeMillis() + 10_000, (u, tot) -> "<head><meta property=\"og:title\" content=\"A\"><meta property=\"article:published_time\" content=\"2026-10-30T09:00:00Z\"></head>");
@@ -815,11 +896,187 @@ public class NieuwsTest {
         check(n[0] == Nieuws.MAX_PAGINAS && veel.artikelen.size() == Nieuws.MAX_PAGINAS, "hooguit " + Nieuws.MAX_PAGINAS + " pagina's per ronde");
         NieuwsFeed.Feed muur = Nieuws.uitKaart(k, "https://www.aireport.nl/sitemap.xml");
         muur.artikelen.removeIf(a -> !a.titel.isEmpty());
-        check(geeftFout(() -> Nieuws.aanvullen("aireport", muur, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new Nieuws.HttpFout(403); })), "geen enkele pagina te lezen: een fout bij de bron");
+        Nieuws.aanvullen("aireport", muur, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new Nieuws.HttpFout(403); });
+        boolean allemaalAdres = !muur.artikelen.isEmpty();
+        for (NieuwsFeed.Artikel x : muur.artikelen) allemaalAdres &= x.titelUitAdres && !x.titel.isEmpty();
+        check(allemaalAdres && muur.paginaLog.startsWith("0 van ") && muur.paginaLog.contains("http 403"), "geen enkele pagina te lezen: toch de artikelen, met de titel uit het adres; het logboek zegt waarom: " + muur.paginaLog);
+        NieuwsFeed.Feed cijfers = new NieuwsFeed.Feed();
+        cijfers.uitSitemap = true;
+        for (int i = 0; i < 3; i++) { NieuwsFeed.Artikel a = new NieuwsFeed.Artikel(); a.link = "https://x.example.org/p/" + i; a.sleutel = a.link; cijfers.artikelen.add(a); }
+        check(geeftFout(() -> Nieuws.aanvullen("e1", cijfers, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new Nieuws.HttpFout(403); })), "geen pagina te lezen en geen bruikbaar adres: een fout bij de bron");
+        // Titel uit het adres
+        check("Claude whiteboards getest zo brainstorm je visueel met ai".equals(Nieuws.titelUitAdres("https://www.aireport.nl/artikel/claude-whiteboards-getest-zo-brainstorm-je-visueel-met-ai"))
+                && "Openai lanceert gpt 5".equals(Nieuws.titelUitAdres("https://www.aireport.nl/artikel/openai-lanceert-gpt-5/"))
+                && "Over ai".equals(Nieuws.titelUitAdres("https://x.example.org/over-ai.html"))
+                && "Café open".equals(Nieuws.titelUitAdres("https://x.example.org/artikel/caf%C3%A9-open")) && "".equals(Nieuws.titelUitAdres("https://x.example.org/p/12"))
+                && "".equals(Nieuws.titelUitAdres("geen adres")), "titel uit het adres");
+        // Van een artikelpagina alleen de kop: klaar bij </head>
+        byte[] stuk = "<html><head><title>x</title></HEAD><body>".getBytes(StandardCharsets.UTF_8);
+        check(Nieuws.kopKlaar(stuk, stuk.length) && !Nieuws.kopKlaar("<html><head><title>x".getBytes(StandardCharsets.UTF_8), 20)
+                && Nieuws.kopKlaar("<title>x</title><body class=a>".getBytes(StandardCharsets.UTF_8), 30) && !Nieuws.kopKlaar("<title>x</title><bodyguard>".getBytes(StandardCharsets.UTF_8), 27), "kop klaar bij </head> of <body");
+        // Een pagina die weg is (404): geen artikel
+        NieuwsFeed.Feed weg = new NieuwsFeed.Feed();
+        weg.uitSitemap = true;
+        for (String l : new String[]{"https://x.example.org/artikel/bestaat-niet-meer", "https://x.example.org/artikel/wel-een-artikel"}) { NieuwsFeed.Artikel a = new NieuwsFeed.Artikel(); a.link = l; a.sleutel = l; weg.artikelen.add(a); }
+        Nieuws.aanvullen("e1", weg, null, System.currentTimeMillis() + 10_000, (u, tot) -> { if (u.contains("niet-meer")) throw new Nieuws.HttpFout(404); return "<head><title>Wel</title></head>"; });
+        check(weg.artikelen.size() == 1 && "Wel".equals(weg.artikelen.get(0).titel), "404: weg, geen titel uit het adres");
+        // Een titel uit de sitemap (news:title) gaat voor de titel uit het adres
+        NieuwsFeed.Artikel nt = new NieuwsFeed.Artikel(); nt.link = "https://x.example.org/artikel/kort-adres"; nt.titel = "Echte titel uit de sitemap";
+        check(Nieuws.uitAdres(nt) && "Echte titel uit de sitemap".equals(nt.titel) && nt.titelUitAdres, "news:title gaat voor");
+        // Het logboek: andere aantallen = dezelfde regel
+        check(Nieuws.logNu("tst2", "x (3 van 20 gelezen)", 5_000_000L) && !Nieuws.logNu("tst2", "x (4 van 20 gelezen)", 5_060_000L), "logboek: andere aantallen tellen niet als een nieuwe regel");
         NieuwsFeed.Feed rssFeed = rss();
         int voor = rssFeed.artikelen.size();
         Nieuws.aanvullen("nos", rssFeed, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new AssertionError("niet ophalen"); });
         check(rssFeed.artikelen.size() == voor, "een gewone feed: niets aangevuld");
+        inlogTests();
+        ouderTests();
+    }
+
+    /** Oudere berichten: wat uit de feed verdwijnt gaat het archief in, en is daar terug te lezen en te openen. */
+    static void ouderTests() throws Exception {
+        java.io.File tmp = java.nio.file.Files.createTempDirectory("nwouder").toFile();
+        java.io.File dir = new java.io.File(tmp, "nieuws"), cache = new java.io.File(tmp, "cache");
+        dir.mkdirs(); cache.mkdirs();
+        long nu = System.currentTimeMillis();
+        NieuwsFeed.Feed eerst = new NieuwsFeed.Feed();
+        for (int i = 0; i < 70; i++) eerst.artikelen.add(art("https://feeds.nos.nl/a/" + i, "Eerste " + i, nu - i * 60_000L));
+        Nieuws.bewaarFeed(cache, "nos", "https://feeds.nos.nl/nosnieuwsalgemeen", eerst, nu);
+        org.json.JSONObject arch = Nieuws.leesObject(Nieuws.oudBestand(cache, "nos"));
+        check(Nieuws.leesObject(Nieuws.cacheBestand(cache, "nos")).getJSONArray("artikelen").length() == Nieuws.MAX_PER_BRON
+                && arch != null && arch.getJSONArray("artikelen").length() == 10, "wat niet meer in de cache past gaat het archief in");
+        NieuwsFeed.Feed later = new NieuwsFeed.Feed();
+        for (int i = 0; i < 20; i++) later.artikelen.add(art("https://feeds.nos.nl/b/" + i, "Later " + i, nu + 60_000L + i * 1000L));
+        later.artikelen.add(art("https://feeds.nos.nl/a/65", "Eerste 65", nu - 65 * 60_000L)); // staat weer in de feed
+        Nieuws.bewaarFeed(cache, "nos", "https://feeds.nos.nl/nosnieuwsalgemeen", later, nu + 120_000L);
+        org.json.JSONArray oa = Nieuws.leesObject(Nieuws.oudBestand(cache, "nos")).getJSONArray("artikelen");
+        boolean dubbel = false; java.util.Set<String> ids = new java.util.HashSet<>();
+        for (int i = 0; i < oa.length(); i++) if (!ids.add(oa.getJSONObject(i).getString("id"))) dubbel = true;
+        String terugId = Nieuws.artikelId("nos", "https://feeds.nos.nl/a/65");
+        check(oa.length() == 69 && !dubbel && !ids.contains(terugId), "uit de feed verdwenen: in het archief, elk één keer, niet wat weer in de feed staat (" + oa.length() + ")");
+        boolean nieuwsteEerst = true;
+        for (int i = 1; i < oa.length(); i++) if (oa.getJSONObject(i).getLong("datum") > oa.getJSONObject(i - 1).getLong("datum")) nieuwsteEerst = false;
+        check(nieuwsteEerst, "het archief: nieuwste eerst");
+        // bron aan zetten zodat Nieuws.ouder hem leest (nos staat standaard aan)
+        java.util.Set<String> al = new java.util.HashSet<>();
+        org.json.JSONObject r = Nieuws.ouder(dir, cache, "", al, 25);
+        org.json.JSONArray ra = r.getJSONArray("artikelen");
+        check(ra.length() == 25 && r.getBoolean("meer") && !ra.getJSONObject(0).has("blokken"), "ouder: het nieuwste stuk uit het archief, zonder de hele tekst, en er is meer");
+        for (int i = 0; i < ra.length(); i++) al.add(ra.getJSONObject(i).getString("id"));
+        org.json.JSONArray rb = Nieuws.ouder(dir, cache, "", al, 100).getJSONArray("artikelen");
+        boolean geenDubbel = true;
+        for (int i = 0; i < rb.length(); i++) if (al.contains(rb.getJSONObject(i).getString("id"))) geenDubbel = false;
+        check(rb.length() == 69 - 25 && geenDubbel, "ouder: het volgende stuk sluit aan, niets dubbel en niets overgeslagen");
+        check(Nieuws.ouder(dir, cache, "rijnmond", new java.util.HashSet<>(), 25).getJSONArray("artikelen").length() == 0, "ouder: alleen van de gekozen bron");
+        // gelijke datums over de grens van een stuk: niets valt weg
+        NieuwsFeed.Feed rij = new NieuwsFeed.Feed();
+        for (int i = 0; i < 70; i++) rij.artikelen.add(art("https://www.rijnmond.nl/x/" + i, "Rij " + i, nu - 86_400_000L));
+        Nieuws.bewaarFeed(cache, "rijnmond", "https://www.rijnmond.nl/rss/index.xml", rij, nu);
+        java.util.Set<String> al2 = new java.util.HashSet<>();
+        int samen = 0;
+        for (int k = 0; k < 5; k++) {
+            org.json.JSONArray s = Nieuws.ouder(dir, cache, "rijnmond", al2, 3).getJSONArray("artikelen");
+            for (int i = 0; i < s.length(); i++) al2.add(s.getJSONObject(i).getString("id"));
+            samen += s.length();
+        }
+        check(samen == 10 && al2.size() == 10, "gelijke datums: in stukjes van 3 komen alle 10 langs");
+        // niets veranderd: het archief wordt niet opnieuw geschreven
+        java.util.List<org.json.JSONObject> zelfde = new java.util.ArrayList<>();
+        org.json.JSONArray hu = Nieuws.leesObject(Nieuws.oudBestand(cache, "rijnmond")).getJSONArray("artikelen");
+        for (int i = 0; i < hu.length(); i++) zelfde.add(hu.getJSONObject(i));
+        check(Nieuws.naarArchief(cache, "rijnmond", zelfde, new java.util.HashSet<>(), Nieuws.MAX_OUD) == 0, "niets nieuw: niets geschreven");
+        // het archief vol: wat niet past telt niet als erbij
+        java.util.List<org.json.JSONObject> oudjes = new java.util.ArrayList<>();
+        oudjes.add(Nieuws.json(art("https://www.rijnmond.nl/heel-oud", "Heel oud", 1000), "rijnmond", 1000, "https://www.rijnmond.nl/"));
+        check(Nieuws.naarArchief(cache, "rijnmond", oudjes, new java.util.HashSet<>(), 10) == 0, "vol archief: wat niet past telt niet");
+        check("Eerste 50".equals(Nieuws.artikel(dir, cache, Nieuws.artikelId("nos", "https://feeds.nos.nl/a/50")).optString("titel")), "een artikel uit het archief is te openen");
+        check(!Nieuws.ouder(dir, cache, "", new java.util.HashSet<>(), 5).getBoolean("halen"), "een gewone feed kan niet verder terug op de site");
+        // een sitemap: de volgende artikelen die Tools nog niet kent
+        NieuwsFeed.Feed kaart = new NieuwsFeed.Feed();
+        java.util.Set<String> bekend = new java.util.HashSet<>();
+        for (int i = 0; i < 50; i++) {
+            NieuwsFeed.Artikel a = art("https://www.aireport.nl/artikel/" + i, "", 0);
+            kaart.artikelen.add(a);
+            if (i < 10) bekend.add(Nieuws.artikelId("aireport", a.sleutel));
+        }
+        NieuwsFeed.Feed deel = Nieuws.volgende("aireport", kaart, bekend);
+        check(deel.uitSitemap && deel.artikelen.size() == Nieuws.MAX_PAGINAS && deel.artikelen.get(0).link.endsWith("/artikel/10"), "sitemap: de volgende 20 die nog niet bekend zijn");
+        // pagina's die weg bleken: onthouden, en het archief houdt ze bij het bijschrijven
+        Nieuws.wegErbij(cache, "rijnmond", java.util.Arrays.asList("n0000000000000001"));
+        Nieuws.naarArchief(cache, "rijnmond", java.util.Arrays.asList(Nieuws.json(art("https://www.rijnmond.nl/nieuw", "Nieuw", nu - 1000), "rijnmond", nu - 1000, "https://www.rijnmond.nl/")), new java.util.HashSet<>(), Nieuws.MAX_OUD);
+        org.json.JSONObject ar = Nieuws.leesObject(Nieuws.oudBestand(cache, "rijnmond"));
+        check(ar.getJSONArray("weg").length() == 1 && ar.getJSONArray("artikelen").length() == 11, "weg-lijst blijft bij het bijschrijven");
+        // cache en archief samen weg
+        Nieuws.wisCache(cache, "nos");
+        check(!Nieuws.oudBestand(cache, "nos").exists() && !Nieuws.cacheBestand(cache, "nos").exists(), "cache en archief samen weg");
+    }
+
+    static NieuwsFeed.Artikel art(String link, String titel, long datum) {
+        NieuwsFeed.Artikel a = new NieuwsFeed.Artikel();
+        a.link = link; a.sleutel = link; a.titel = titel; a.datum = datum;
+        a.blokken.add(new NieuwsFeed.Blok("Tekst van " + titel, false));
+        return a;
+    }
+
+    static void inlogTests() throws Exception {
+        // Na de bank: alleen wat er ontbreekt komt terug, één keer per naam, HttpOnly; op site.nl én www = een cookie van het domein
+        java.util.Map<String, String> voor = new java.util.LinkedHashMap<>(), na = new java.util.HashMap<>();
+        voor.put("https://www.aireport.nl/", "sid=abc; pref=1; sid=abc; csrftoken=t; alleenwww=1");
+        voor.put("https://aireport.nl/", "sid=abc; pref=1");
+        na.put("https://www.aireport.nl/", "pref=1"); na.put("https://aireport.nl/", "pref=1");
+        java.util.List<String[]> terug = Nieuws.terugZetten(voor, na);
+        java.util.List<String> tz = new java.util.ArrayList<>();
+        for (String[] t : terug) tz.add(t[0] + " " + t[1]);
+        check(tz.equals(java.util.Arrays.asList(
+                "https://aireport.nl/ sid=abc; Path=/; Secure; HttpOnly; Domain=aireport.nl",
+                "https://www.aireport.nl/ csrftoken=t; Path=/; Secure",
+                "https://www.aireport.nl/ alleenwww=1; Path=/; Secure; HttpOnly")), "na de bank: de weggehaalde inlog komt terug, met de juiste soort cookie " + tz);
+        java.util.Map<String, String> zelfde = new java.util.HashMap<>(); zelfde.put("https://x.nl/", "a=1");
+        check(Nieuws.terugZetten(zelfde, zelfde).isEmpty() && Nieuws.terugZetten(null, null).isEmpty(), "na de bank: niets dubbel");
+        java.util.List<String> bank = java.util.Arrays.asList("www.rabobank.nl", "rabobank.nl");
+        check(Nieuws.bankSite("https://bankieren.rabobank.nl/", bank) && Nieuws.bankSite("https://rabobank.nl/", bank)
+                && !Nieuws.bankSite("https://www.aireport.nl/", bank) && !Nieuws.bankSite("https://nietrabobank.nl/", bank)
+                && Nieuws.bankSite("geen adres", bank), "na de bank: op de sites van de bank komt niets terug");
+        // Uitgelogd herkennen aan de pagina's: niets gelezen en zeker de helft stuurde door of weigerde
+        NieuwsFeed.Feed f = new NieuwsFeed.Feed();
+        f.paginaGehaald = 4; f.paginaGelezen = 0; f.paginaRedenen.put("naar een andere pagina", 2); f.paginaRedenen.put("te traag", 2);
+        check(Nieuws.paginasUitgelogd(f), "uitgelogd: de pagina's sturen door");
+        f.paginaGelezen = 1;
+        check(!Nieuws.paginasUitgelogd(f), "uitgelogd: niet als er een pagina gelezen is");
+        f.paginaGelezen = 0; f.paginaRedenen.clear(); f.paginaRedenen.put("te traag", 4);
+        check(!Nieuws.paginasUitgelogd(f), "uitgelogd: niet bij een trage site");
+        f.paginaGehaald = 1; f.paginaRedenen.clear(); f.paginaRedenen.put("http 403", 1);
+        check(!Nieuws.paginasUitgelogd(f) && !Nieuws.paginasUitgelogd(null), "uitgelogd: niet op één pagina");
+        // De stand: pas uitgelogd als Tools de bron eerder ingelogd zag; één omslag, weer weg als het lukt
+        java.io.File cache = java.nio.file.Files.createTempDirectory("nwinlog").toFile();
+        java.io.File cf = Nieuws.cacheBestand(cache, "aireport");
+        cf.getParentFile().mkdirs();
+        java.nio.file.Files.write(cf.toPath(), "{\"t\":1,\"artikelen\":[]}".getBytes("UTF-8"));
+        check(!Nieuws.inlogStand(cache, "aireport", true) && !Nieuws.leesObject(cf).optBoolean("uitgelogd"), "uitgelogd: niet als je nooit ingelogd was");
+        check(!Nieuws.inlogStand(cache, "aireport", false) && Nieuws.leesObject(cf).optBoolean("ingelogdGezien"), "ingelogd gezien");
+        check(Nieuws.inlogStand(cache, "aireport", true) && Nieuws.leesObject(cf).optBoolean("uitgelogd"), "uitgelogd: de omslag telt");
+        check(!Nieuws.inlogStand(cache, "aireport", true), "uitgelogd: maar één melding");
+        NieuwsFeed.Feed leeg = new NieuwsFeed.Feed();
+        Nieuws.bewaarFeed(cache, "aireport", "https://www.aireport.nl/sitemap.xml", leeg, System.currentTimeMillis());
+        check(Nieuws.leesObject(cf).optBoolean("uitgelogd"), "uitgelogd: blijft na bijwerken");
+        check(!Nieuws.inlogStand(cache, "aireport", false) && !Nieuws.leesObject(cf).optBoolean("uitgelogd"), "weer ingelogd: de stand gaat weg");
+        // de pagina's: zeker ingelogd alleen met een gelezen pagina; uitloggen met de hand vergeet alles
+        check(!Nieuws.wissen(), "geen wis bezig");
+        check(Nieuws.inlogStand(cache, "aireport", true), "weer uitgelogd");
+        Nieuws.inlogVergeet(cache, "aireport", false);
+        check(!Nieuws.leesObject(cf).optBoolean("uitgelogd") && Nieuws.leesObject(cf).optBoolean("ingelogdGezien"), "opnieuw inloggen: de balk weg, ingelogd blijft gezien");
+        Nieuws.inlogVergeet(cache, "aireport", true);
+        check(!Nieuws.leesObject(cf).has("ingelogdGezien") && !Nieuws.inlogStand(cache, "aireport", true), "zelf uitgelogd: geen melding");
+        // Het besluit per ronde: alleen met bewijs, nooit tijdens een wis of als de tijd op was
+        check(Nieuws.inlogBesluit(true, null, false, null) == Boolean.TRUE && Nieuws.inlogBesluit(false, "uit", false, "http 500") == Boolean.TRUE
+                && Nieuws.inlogBesluit(false, "in", false, null) == Boolean.FALSE, "besluit: uitgelogd of ingelogd met bewijs");
+        check(Nieuws.inlogBesluit(false, null, false, null) == null && Nieuws.inlogBesluit(false, null, false, "Geen verbinding") == null
+                && Nieuws.inlogBesluit(true, "uit", true, null) == null && Nieuws.inlogBesluit(true, "uit", false, "tijd op") == null, "besluit: een rustige ronde, geen verbinding, een wis of tijd op zegt niets");
+        NieuwsFeed.Feed half = new NieuwsFeed.Feed();
+        half.paginaGehaald = 3; half.paginaGelezen = 1; half.paginaRedenen.put("naar een andere pagina", 2);
+        check(!Nieuws.paginasIngelogd(half) && !Nieuws.paginasIngelogd(new NieuwsFeed.Feed()), "ingelogd: niet als er ook pagina's doorsturen");
+        half.paginaRedenen.clear(); half.paginaRedenen.put("te traag", 2);
+        check(Nieuws.paginasIngelogd(half), "ingelogd: een gelezen pagina, de rest alleen traag");
     }
 
     static boolean geeftGeenFeed(Doe d) { try { d.doe(); return false; } catch (NieuwsFeed.GeenFeed e) { return true; } catch (Exception e) { return false; } }

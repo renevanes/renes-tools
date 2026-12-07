@@ -349,7 +349,7 @@ public class FacturenBridge extends GebruikBridge {
             String r;
             try { r = FacturenDossier.allesWeg(ctx).toString(); }
             catch (Throwable e) { r = err(e instanceof Exception ? (Exception) e : new Exception(e), "Weghalen lukt niet"); }
-            a.h.post(() -> { try { FacturenJob.schedule(ctx); } catch (Throwable ignored) { } });
+            App.plannen(() -> FacturenJob.schedule(ctx));
             a.js("onFacturenAllesWeg", r);
         }), "facturen-alles-weg").start();
     }
@@ -357,7 +357,7 @@ public class FacturenBridge extends GebruikBridge {
     /** Het hele dossier leegmaken (opnieuw beginnen). Geeft {aantal} of {error}. */
     @JavascriptInterface public String facturenDossierReset() {
         try { if (FacturenDossier.WEGHALEN.get()) throw new Exception("Er wordt al weggehaald; even wachten");
-            int n = FacturenDossier.reset(ctx); a.h.post(() -> { try { FacturenJob.schedule(ctx); } catch (Throwable ignored) { } }); return new JSONObject().put("aantal", n).toString(); }
+            int n = FacturenDossier.reset(ctx); App.plannen(() -> FacturenJob.schedule(ctx)); return new JSONObject().put("aantal", n).toString(); }
         catch (Exception e) { return err(e, "Leegmaken lukt niet"); }
     }
 
@@ -369,7 +369,7 @@ public class FacturenBridge extends GebruikBridge {
 
     /** Opnieuw aanleveren aan deze ontvanger (de volgende keer, of met Nu versturen). */
     @JavascriptInterface public String facturenDossierOpnieuw(String sha, String ontvanger) {
-        try { FacturenDossier.vergeet(ctx, sha, ontvanger); a.h.post(() -> FacturenJob.schedule(ctx)); return ""; }
+        try { FacturenDossier.vergeet(ctx, sha, ontvanger); App.plannen(() -> FacturenJob.schedule(ctx)); return ""; }
         catch (Exception e) { return e.getMessage() == null ? "Lukt niet" : e.getMessage(); }
     }
 
@@ -402,13 +402,13 @@ public class FacturenBridge extends GebruikBridge {
     @JavascriptInterface public String facturenOntvangerBewaar(String json) {
         try {
             String id = FacturenAanlever.bewaar(ctx, new JSONObject(json == null ? "{}" : json));
-            a.h.post(() -> FacturenJob.schedule(ctx));
+            App.plannen(() -> FacturenJob.schedule(ctx));
             return new JSONObject().put("id", id).toString();
         } catch (Exception e) { return err(e, "Bewaren lukt niet"); }
     }
 
     @JavascriptInterface public String facturenOntvangerWeg(String id) {
-        try { FacturenAanlever.verwijder(ctx, id); a.h.post(() -> FacturenJob.schedule(ctx)); return ""; }
+        try { FacturenAanlever.verwijder(ctx, id); App.plannen(() -> FacturenJob.schedule(ctx)); return ""; }
         catch (Exception e) { return e.getMessage() == null ? "Verwijderen lukt niet" : e.getMessage(); }
     }
 
@@ -419,7 +419,7 @@ public class FacturenBridge extends GebruikBridge {
             try {
                 JSONObject r = FacturenAanlever.stuurNu(ctx, id, proef, false);
                 a.js("onFacturenAanlever", r.toString());
-                a.h.post(() -> { try { FacturenJob.schedule(ctx); } catch (Throwable ignored) { } });
+                App.plannen(() -> FacturenJob.schedule(ctx));
             } catch (Throwable ignored) { }
         }), "facturen-aanleveren").start();
         return "";

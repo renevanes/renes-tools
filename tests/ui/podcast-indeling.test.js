@@ -1,4 +1,5 @@
-// Indeling van Podcasts: tabbladen Luisteren / Ontdekken / Downloads, korte lijsten met "meer", Spotify in het menu.
+// Indeling van Podcasts: tabbladen Luisteren / Ontdekken / Downloads; op Luisteren de nieuwe afleveringen voorop, Verder
+// luisteren als één regel, Mijn podcasts als rij; Spotify in het menu. Weergave instellen: podcast-weergave.test.js.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -34,7 +35,7 @@ const { chromium } = require('playwright');
     // Pijltjestoetsen tussen de tabbladen
     await pg.focus('#pc-tab-listen'); await pg.keyboard.press('ArrowRight');
     ok(await pg.evaluate(() => pcTab === 'discover' && document.activeElement.id === 'pc-tab-discover' && document.activeElement.tabIndex === 0), 'pijltje rechts: volgend tabblad');
-    await pg.keyboard.press('End'); ok(await pg.evaluate(() => pcTab === 'dl'), 'End: laatste tabblad');
+    await pg.keyboard.press('End'); ok(await pg.evaluate(() => pcTab === 'slaap'), 'End: laatste tabblad');
     await pg.keyboard.press('ArrowRight'); ok(await pg.evaluate(() => pcTab === 'listen'), 'rond: weer het eerste');
     // Leeg tabblad Luisteren: uitleg, zoeken en (klein) Spotify
     await pg.click('#pc-tab-listen'); await pg.waitForTimeout(100);
@@ -50,10 +51,22 @@ const { chromium } = require('playwright');
     });
     await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => pcTab === 'listen') && !(await pg.isVisible('#pc-q')), 'met podcasts: begint bij Luisteren');
-    const cont = await pg.evaluate(() => { const c = $('#pc-cont'), r = [...c.querySelectorAll('.pcep')].map(x => x.getBoundingClientRect()); return { n: r.length, oneRow: r.every(x => Math.abs(x.top - r[0].top) < 1), h: c.getBoundingClientRect().height, wide: document.documentElement.scrollWidth, scroll: c.scrollWidth > c.clientWidth }; });
-    ok(cont.n === 5 && cont.oneRow && cont.h < 130 && cont.scroll && cont.wide <= 390, 'verder luisteren: alle 5 naast elkaar om opzij te vegen (' + Math.round(cont.h) + ' px hoog)');
-    ok((await pg.textContent('#pc-cont-n')).includes('5'), 'verder luisteren: aantal erbij');
-    ok(await pg.evaluate(() => $('#pc-subs-wrap').getBoundingClientRect().top < $('#pc-cont-wrap').getBoundingClientRect().top), 'Mijn podcasts bovenaan');
+    // Nieuwe afleveringen voorop (wens van Rene, 05-12-2026), daaronder één regel Verder luisteren, onderaan Mijn podcasts
+    const top = await pg.evaluate(() => ['#pc-new-wrap', '#pc-cont-wrap', '#pc-subs-wrap'].map(s => $(s).getBoundingClientRect().top));
+    ok(top[0] < top[1] && top[1] < top[2], 'volgorde: Nieuwe afleveringen, Verder luisteren, Mijn podcasts');
+    const nw = await pg.evaluate(() => { const c = $('#pc-new'), r = [...c.querySelectorAll('.pcep')].map(x => x.getBoundingClientRect()); return { n: r.length, onder: r.every((x, i) => !i || x.top >= r[i - 1].bottom - 1), wide: document.documentElement.scrollWidth, boven: r.length && r[0].top < 400 }; });
+    ok(nw.n === 10 && nw.onder && nw.boven && nw.wide <= 390, 'nieuwe afleveringen: een lijst met 10 onder elkaar, meteen in beeld');
+    ok(await pg.isVisible('#pc-new-more') && (await pg.textContent('#pc-new-more')).trim() === 'Meer tonen', 'met Meer tonen');
+    await pg.click('#pc-new-more'); await pg.waitForTimeout(150);
+    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 20 && await pg.evaluate(() => document.activeElement === document.querySelectorAll('#pc-new .pcepb')[10]), 'Meer tonen: 20, de focus op de eerste nieuwe');
+    ok(await pg.evaluate(() => !!document.querySelector('#pc-new-fla #pc-refresh')) && await pg.isVisible('#pc-refresh'), 'bijwerken (↻) bij Nieuwe afleveringen');
+    ok(await pg.isVisible('#pc-cont-rij') && !(await pg.isVisible('#pc-cont')) && (await pg.textContent('#pc-cont-rij-t')) === 'Verder luisteren · 5', 'verder luisteren: één regel met het aantal');
+    ok((await pg.textContent('#pc-cont-rij-s')).includes('Aflevering 0'), 'de regel noemt waar je het laatst in bezig was');
+    ok(await pg.evaluate(() => !pcNew.some(r => /^k\d$/.test(r.ep.key))), 'wat bij Verder luisteren staat, staat niet nog eens bij Nieuwe afleveringen');
+    await pg.click('#pc-cont-rij'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podlijst' && $('#pcx-h1').textContent === 'Verder luisteren' && document.querySelectorAll('#pcx-new .pcep').length === 5), 'de regel opent een eigen lijst met alle vijf');
+    ok(/nog \d/.test(await pg.textContent('#pcx-new .pcep')), 'per aflevering: hoe lang nog');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
     ok((await pg.$$eval('#pc-subs .pcsub', x => x.length)) === 9 && await pg.evaluate(() => $('#pc-subs').classList.contains('pcrow')) && (await pg.textContent('#pc-subs-more')) === 'Alle 9', 'mijn podcasts: één rij om te vegen, met Alle 9');
     ok((await pg.textContent('#pc-subs .pcsubw:first-child .t')) === 'Podcast 7', 'podcast met nieuwe afleveringen vooraan');
     await pg.click('#pc-subs .pcsubw:first-child .pcsub'); await pg.waitForTimeout(300);
@@ -69,13 +82,14 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => current === 'podcasts' && pcTab === 'listen'), 'nog eens terug: Luisteren');
     ok(!(await pg.isVisible('#pc-listen-empty')), 'geen lege uitleg als er iets is');
     await pg.screenshot({ path: __dirname + '/shots/podcast-indeling-' + scheme + '.png' });
-    // Menu: bijwerken, downloadinstellingen en Spotify
-    await pg.click('#pc-menu'); await pg.waitForTimeout(100);
-    const acts = await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent));
-    ok(acts.some(t => t.includes('bijwerken')) && acts.includes('Instellingen voor downloaden') && acts.includes('Uit Spotify overnemen'), 'menu met bijwerken, downloads en Spotify');
-    await pg.click('#sheet-acts button:has-text("Uit Spotify overnemen")'); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podspotify'), 'Spotify via het menu');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
+    // Kop: alleen licht en donker en de schuifjes; Spotify via Instellingen → Abonnementen
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcasts > .hdr .icon-btn:not(.nav-home)')].map(e => e.id).join(',')) === 'pc-thema,pc-set-btn', 'kop: zonnetje en één knop Instellingen');
+    await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
+    await pg.click('#ps-r-abo'); await pg.waitForTimeout(200);
+    await pg.click('#psa-spotify'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podspotify'), 'Spotify via Instellingen → Abonnementen');
+    await pg.evaluate(() => { goBack(); goBack(); goBack(); }); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => current === 'podcasts'), 'terug: weer op Podcasts');
     // Tabbladen bereikbaar en aangeduid voor schermlezers
     ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcasts [role=tab]')].filter(t => t.getAttribute('aria-selected') === 'true').length === 1), 'precies één tabblad gekozen');
     await pg.close();

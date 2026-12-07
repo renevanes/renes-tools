@@ -28,6 +28,14 @@ public class SmsTest {
         check(cv.get(0).last == 900 && cv.get(0).lastId == 9, "tijd en id van het nieuwste bericht");
         check(cv.get(1).lastId == 8 && "0201234567".equals(cv.get(1).address), "nieuwste bericht zonder adres: adres van een ouder bericht");
         check(Sms.Gesprekken.groepeerNieuwsteEerst(new ArrayList<>()).isEmpty(), "geen berichten: geen gesprekken");
+        // Zoeken: de database filtert voor met LIKE (ontsnapt), Java beslist
+        check("%hallo%".equals(Sms.Zoeken.like("hallo")), "zoektekst wordt een LIKE-patroon");
+        check("%50\\%\\_korting\\_\\\\x%".equals(Sms.Zoeken.like("50%_korting_\\x")), "% _ en \\ worden ontsnapt (" + Sms.Zoeken.like("50%_korting_\\x") + ")");
+        check(Sms.Zoeken.like("café") == null && Sms.Zoeken.like("ÉÉN") == null, "zoektekst buiten ASCII: geen LIKE (die kent é/É niet), alles in Java");
+        check("%%".equals(Sms.Zoeken.like("")), "lege zoektekst: alles");
+        check(Sms.Zoeken.past("Hallo Wereld", "wereld") && !Sms.Zoeken.past(null, "x") && !Sms.Zoeken.past("abc", "d"), "Java controleert elke treffer, ongeacht hoofdletters");
+        check(Sms.Zoeken.past("ÉÉN keer", "één"), "hoofdletters buiten ASCII: Java vindt ze wel");
+        check(Sms.Zoeken.SELECTIE.contains("body LIKE ?") && Sms.Zoeken.SELECTIE.endsWith("ESCAPE '\\'"), "selectie met ESCAPE-teken \\");
 
         check("".equals(Sms.Gesprekken.kort(null)) && "hoi".equals(Sms.Gesprekken.kort("hoi")), "korte tekst blijft gelijk");
         StringBuilder lang = new StringBuilder();

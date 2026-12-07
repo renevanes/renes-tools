@@ -25,6 +25,12 @@ final class EreaderEntities {
                 "weierp=8472 xi=958 yacute=253 yen=165 yuml=255 zeta=950 zwj=8205 zwnj=8204 ";
         for (String entry : names.trim().split(" ")) { String[] pair = entry.split("="); VALUES.put(pair[0], "&#" + pair[1] + ";"); }
     }
+    /** Het teken bij een naam uit HTML 4 (zonder &amp; en ;), of null als de naam onbekend is. */
+    static String teken(String naam) {
+        String v = VALUES.get(naam);
+        if (v == null) return null;
+        try { return new String(Character.toChars(Integer.parseInt(v.substring(2, v.length() - 1)))); } catch (Exception e) { return null; }
+    }
     static String expand(String source) {
         StringBuilder out = new StringBuilder(); int pos = 0;
         while (pos < source.length()) {

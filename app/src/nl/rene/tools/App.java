@@ -42,7 +42,9 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        if (restartProcess()) return; // het korte herstart-proces na terugzetten: verder niets
+        String proces = procesNaam();
+        if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets
+        if (proces.endsWith(VeiligOpenenActivity.PROCES)) { VeiligOpenenActivity.procesStart(this); return; } // het afgeschermde venster van Veilig openen: verder niets
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         final Context c = getApplicationContext();
         logCtx = c;
@@ -63,11 +65,21 @@ public class App extends Application {
         });
         if (unlocked(c)) { try { IdCopy.cleanStale(c); } catch (Throwable ignored) { } }
         registerActivityLifecycleCallbacks(new Visible(c));
+        // Het opstartscherm van Android in de kleur van het thema van de app (ook 's avonds vanzelf donker): zie ThemaNacht
+        if (unlocked(c)) new Thread(App.veilig(() -> { ThemaNacht.pas(c); Helderheid.pas(c); }), "thema-nacht").start();
         // Werkbestanden met ingesproken tekst van een vorige keer (app gestopt tijdens inspreken of uitschrijven): weg
         new Thread(() -> { try { VoiceNote.cleanTemp(c, -1, true); } catch (Throwable ignored) { } }, "spraak-opruimen").start();
+        // Audio of video uit een zip of bijlage van de Documentlezer (de app stopte tijdens het afspelen): weg
+        new Thread(App.veilig(() -> DocLezerBridge.opruimen(c)), "doclezer-opruimen").start();
         // Een terugzetten dat halverwege stopte (app omgevallen): eerst afmaken of terugdraaien, vóór iets anders de gegevens leest
         if (unlocked(c)) { try { AppBackup.recover(c); } catch (Throwable ignored) { } }
         if (unlocked(c)) PlayPolicy.sanitizePreferences(c);
+        // Eén keer: oude kopieën van podcasttitels met &amp;eacute; e.d. netjes maken (PodcastTekens), pas na recover
+        if (unlocked(c)) new Thread(App.veilig(() -> PodcastTekens.herstel(c)), "podcast-tekens").start();
+        // Waarom stopte de app de vorige keer (niet meer reageren, vastgelopen buiten Java, door Android opgeruimd)? In het logboek
+        if (unlocked(c)) new Thread(App.veilig(() -> Afsluiting.meld(c)), "afsluiting").start();
+        // Eén keer: afleveringen die al binnen de drempel voor beluisterd open stonden (PodcastAf)
+        if (unlocked(c)) new Thread(App.veilig(() -> PodcastAf.eenmalig(c)), "podcast-drempel").start();
         // Na geforceerd stoppen zijn alle wekkers weg: bij de eerstvolgende start terugzetten
         new Thread(App.veilig(() -> AlarmReceiver.ensureArmed(c)), "rearm").start();
         // Ontsleuteld Slaappraat-geluid van een afgebroken terugzetten niet in de cache laten staan
@@ -76,14 +88,14 @@ public class App extends Application {
         if (unlocked(c)) { try { BackupMap.startOnce(c); } catch (Throwable ignored) { } }
     }
 
-    /** Draait dit in het proces van HerstartActivity (":herstart")? */
-    private boolean restartProcess() {
+    /** De naam van dit proces (":herstart" voor HerstartActivity, ":veilig" voor Veilig openen), of "". */
+    static String procesNaam() {
         String n = null;
         try {
             if (Build.VERSION.SDK_INT >= 28) n = Application.getProcessName();
             else try (java.io.FileInputStream in = new java.io.FileInputStream("/proc/self/cmdline")) { n = new String(SelfTest.readAll(in), StandardCharsets.UTF_8).trim(); }
         } catch (Throwable ignored) { }
-        return n != null && n.replace("\0", "").endsWith(":herstart");
+        return n == null ? "" : n.replace("\0", "");
     }
 
     /** Staat er een scherm van de app in beeld? (Dan is de zwevende speler niet nodig.) */
@@ -115,6 +127,20 @@ public class App extends Application {
      * AGENTS.md: achtergrondthreads vangen Throwable; DraadVeiligTest bewaakt dat.
      */
     static Runnable veilig(Runnable r) { return veilig(r, null); }
+
+    /**
+     * Taken plannen buiten de hoofdthread: plannen leest en ontleedt bestanden (Signalen, Pakketten), en dat liet de
+     * interface haperen als het op de hoofdthread gebeurde. Eén draad, op volgorde, zodat twee keer plannen niet door
+     * elkaar loopt; een fout komt als DRAAD in het foutlogboek en houdt de volgende niet tegen.
+     */
+    private static final java.util.concurrent.ExecutorService PLANNEN = java.util.concurrent.Executors.newSingleThreadExecutor(
+            r -> { Thread t = new Thread(App.veilig(r), "plannen"); t.setDaemon(true); return t; });
+    static void plannen(Runnable r) { PLANNEN.execute(veilig(r)); }
+    /**
+     * Zoals {@link #plannen}, maar pas nadat de hoofdthread klaar is met wat hij nu doet: voor een taak die in onStartJob
+     * zichzelf herplant en dan false teruggeeft (een taak herplannen terwijl hij nog loopt, stopt hem).
+     */
+    static void plannenNa(Runnable r) { new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> plannen(r)); }
 
     /** Zoals {@link #veilig(Runnable)}; na een fout draait naFout (bijv. de interface laten weten dat het mislukte). */
     static Runnable veilig(Runnable r, Runnable naFout) {
