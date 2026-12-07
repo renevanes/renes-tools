@@ -1,16 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.316",
-  "versionCode": 317,
+  "versionName": "1.317",
+  "versionCode": 318,
   "nativeLevel": 270,
   "web": "index.html",
-  "webSha256": "4eb731ad64473dec35b36cbdb4c0a90496a40996b0ea6dea8d461ab2b5feb419",
+  "webSha256": "f40f3e70580f435b411df095ebcf4a94b43b8e154acb900405b459733513fc44",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "e3789db67ba85636852f1c5fd61f0684c529db4d44717c48a6ff985060a0bcf6",
-  "apkBytes": 32664107,
+  "apkSha256": "24137e616ffce7d88863372eca61ac1d05c0620f9946c81214d8aa861680fdbe",
+  "apkBytes": 32672299,
   "changelog": [
+    {
+      "version": "1.317",
+      "date": "2026-12-07",
+      "changes": [
+        "Beveiligingscheck: loop met een checklist je accounts, locatie delen, trackers, updates, diefstalbeveiliging en verdachte verzoeken na."
+      ]
+    },
     {
       "version": "1.316",
       "date": "2026-12-07",
@@ -169,17 +176,8 @@
       "changes": [
         "Nieuw: Pakketten. Volg zendingen van DHL, PostNL, DPD en GLS: plak een volgcode, link of mail, of deel een mail met Pakket volgen. Tools kijkt zelf bij de vervoerder en meldt via Signalen als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of er een probleem is. Desgewenst zoekt Tools ook zelf in Gmail naar volgcodes."
       ]
-    },
-    {
-      "version": "1.297",
-      "date": "2026-12-02",
-      "changes": [
-        "Podcasts → ⋯ → Abonnementen importeren (OPML): je ziet eerst hoeveel podcasts er nieuw zijn en hoeveel je al volgt, en pas na een ja worden ze gevolgd.",
-        "Instellingen → Koppelingen toont nu ook VPN (aantal servers, verbonden) en elke nieuwsbron waarbij je inlogt, met uitgelogd in rood.",
-        "Startte een nieuwe interface twee keer niet, dan krijgt hij met Controleren op updates (met de hand) nog één kans."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-317-e3789db67ba8.apk",
-  "webSig2": "DYQML3dF3CUqfNyfcgLS2rEU3uoJfMIHzdGJDefWZ5c/oSFVImqt7fU4Q4rt8sR3vBXnmxECJ+bLUrUuB4NNAtIwCoc3tH/M/uJKKyhW4T7jfC3kzXZk00o77oB2Wb2IU78k79stcSrJwpwIyYIVowk6MVpnKgcEL0QQQCNhTPZim0Vn3KeQ+7Kn6mzczHLDL4rJ+Jojty5INbbhVTv8pZlU9Q9LhbYZWDWcPsyo/BXmVwKJcA8db8OahXkuVZght6SvM/+WgDSzDZ7J1BbUwKjia4/W32qNK0pIaX3Rw4yH3RN1rHcDaLZJDG69dWCytTwwCc+h1yl3V6ipgw/2u25zNWu0iZSpSyiQ3gTym9T0eVri7H2m1g+sZnjRjxQiBXqwQoI5M2v08FIFFgomh5XiTP2PgOJEckZrSEXAHhMlVKoDJnu35GjS/niy2UKhYTZml8Zz8IRYx5mxqnRWjQxxhTbGRUR2jhoNlFTIO9BuyQub9zzmVkO1kMSeXxLa"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-318-24137e616ffc.apk",
+  "webSig2": "qcPg4A9ZynhK9eImZCdv+QNSs+4ZdEteKLkpIguxtqpgLXp+SuGR3a9Fe6hVO5kSbSGbt1qlwXvaSguvvEyW445ECW3nIJjtgQ9IYtgTJgybQqmpAWr0N1f+EXTrJpaJOSufnk6rofaev9tweKQjlSWdv20KMd09rDIn51YDYfJGGAvRMpIKRr9WeO4nx6SsCzfBeGWeNX00og/1sE15REuz3It9SLRWu3QaJQK7Sc/EaZI+LxFUpZfBJyZ1T5VpbnTlLJ1LCTLMNxs5FaE0devRVNWl2ktoX45EEEnd4LvY6SOS50ApL2ERSwvppPiN4Z0UM495gefrFTzxe1ue3GQI2HFC7nekMtN1FNr4RqR13gZZB1GKPz76aVkR/Jgyq/YDQL/zHcGg7SSWbCT8H+Zpj3p0hg37+ApBLvux734TlUzi76ZOWu6vLb8sFCCNOHq04JJ7+9uzg776aeHHihhmMlLwTsSF4Ukj8BNxAaFrM4DCvXi14ETUKTN8nFNm"
 }
