@@ -795,10 +795,12 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   `facturen/pdf/`). Opslaan en omzetten kan op de achtergrond zonder dat de kluis open is (`Kluis.addFactuur`/`setFactuur`,
   alleen voor facturen); bekijken en delen gaat altijd via het slotscherm van de kluis (`faOpenKluis`, `bronVanKluis`). Java
   leest een factuur alleen via `FacturenKluis.open` (een tijdelijke kopie in `cache/facturen-werk/`, weg na gebruik met
-  try-with-resources, de rest bij opstarten); slotvolgorde altijd `Facturen.LOCK` en dan de kluis. Oude bestanden zet
+  try-with-resources, de rest bij opstarten en in `FacturenJob`), altijd de versie zoals hij binnenkwam (`origineel`: bewerkte Rene
+  hem in de kluis, dan de oudste); slotvolgorde altijd `Facturen.LOCK` en dan de kluis. Oude bestanden zet
   `FacturenKluis.omzetten` vanzelf om (na de controle van het controlegetal pas het oude bestand weg; vanuit `facturenState` en
   `FacturenJob`). Lukt de kluis niet of is er geen kluis (Play-versie), dan blijft het een oud bestand. Een factuur weghalen in
-  de kluis haalt hem in het dossier uit de app (`kluisWeg`). De verkenner toont alleen oude bestanden nog als aparte map
+  de kluis haalt hem in het dossier uit de app (`kluisWeg`); een leverancier verwijderen of het dossier leegmaken haalt alleen
+  weg wat nog in de map Facturen staat (`inFacturen`). De verkenner toont alleen oude bestanden nog als aparte map
   ("Facturen, nog niet in de kluis"); de rest staat in de gewone map Facturen. Niet als Facturen op slot staat
   (`tsVerborgen('facturen')`). `dossier.json` zelf is (nog) niet versleuteld.
 - **Documentkaart en eigenschappen**: tik op een document opent de kaart (`#kl-edit`, in plaats van de lijst; `klKaart`, terug gaat

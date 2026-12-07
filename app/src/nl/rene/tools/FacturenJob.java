@@ -27,6 +27,7 @@ public class FacturenJob extends JobService {
     public boolean onStartJob(final JobParameters params) {
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
+        FacturenKluis.ruimWerkOp(ctx); // leesbare werkkopieën van een keer die afgebroken werd (alleen oude)
         final List<String> beurt = aanDeBeurt(ctx, System.currentTimeMillis());
         // Opnieuw plannen pas ná deze taak (een taak met dezelfde id herplannen terwijl hij loopt, stopt hem)
         if (beurt.isEmpty()) {

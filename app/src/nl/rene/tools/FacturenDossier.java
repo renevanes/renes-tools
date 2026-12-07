@@ -366,6 +366,7 @@ final class FacturenDossier {
         JSONObject app;
         try (FacturenKluis.Stuk st = FacturenKluis.tijdelijk(c, data, naam)) { // versleuteld in de documentenkluis (anders leesbaar, zoals vroeger)
             app = Facturen.opslaan(c, l, data, naam, st.f, sha);
+            if (app.has("pad")) naam = new File(app.getString("pad")).getName(); // leesbaar bewaard (geen kluis): de echte naam
             Facturen.Pdf p = new Facturen.Pdf(data, naam, sha, null, new JSONObject().put("toegevoegd", true));
             nieuw(c, l, p, naam, st.f, app, null, null);
         }

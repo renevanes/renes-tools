@@ -744,6 +744,7 @@ final class Facturen {
                     extra = new JSONObject().put("via", id).put("kenmerken", km);
                 }
                 JSONObject app = opslaan(c, doel, p.data, naam, f, p.sha);
+                if (app.has("pad")) naam = new File(app.getString("pad")).getName(); // leesbaar bewaard (geen kluis): de echte naam, zoals vroeger
                 FacturenDossier.nieuw(c, doel, p, naam, f, app, tekst, extra);
                 JSONObject rec = new JSONObject().put("n", naam).put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis());
                 if (doel != lev) rec.put("l", doel.optString("id"));

@@ -133,20 +133,21 @@ final class FacturenKluis {
     /** De factuur met dit controlegetal als tijdelijke kopie (uit de kluis of het oude bestand), of null als hij er niet (meer) is. */
     static Stuk open(Context c, String sha) {
         synchronized (Facturen.LOCK) { // vers uit het dossier: het kan net omgezet of verplaatst zijn
-            JSONObject s = FacturenDossier.alle(c).optJSONObject(sha == null ? "" : sha);
+            JSONObject all = FacturenDossier.alle(c), s = all.optJSONObject(sha == null ? "" : sha);
             if (s == null) return null;
             String id = kluisId(s);
             File oud = id == null ? oudBestand(c, s) : null;
             if (id == null && oud == null) return null;
             File uit = null;
             try {
-                if (id != null && !new File(Kluis.dir(c), id + ".bin").isFile()) { // bijv. na terugzetten zonder de kluis: op koppeling zoeken
-                    org.json.JSONArray l = Kluis.linked(c, "factuur", s.optString("sha"));
-                    if (l.length() == 0) return null;
-                    id = l.getJSONObject(0).getString("id");
+                if (id != null) {
+                    String echt = echtId(c, s);
+                    if (echt == null) return null;
+                    if (!echt.equals(id)) { s.getJSONObject("plekken").getJSONObject("app").put("kluis", echt); FacturenDossier.bewaar(c, all); } // id hersteld (na terugzetten)
+                    id = echt;
                 }
                 uit = werkBestand(c, s.optString("naam", "factuur.pdf"));
-                if (id != null) Kluis.decryptTo(c, id, 0, uit);
+                if (id != null) Kluis.decryptTo(c, id, origineel(c, id), uit);
                 else kopieer(oud, uit);
                 return new Stuk(uit);
             } catch (Throwable e) {
@@ -159,9 +160,34 @@ final class FacturenKluis {
 
     /** Staat de PDF nog in de app (kluis of oud bestand)? Zonder te ontsleutelen. */
     static boolean heeft(Context c, JSONObject s) {
-        String id = kluisId(s);
-        if (id != null) return new File(Kluis.dir(c), id + ".bin").isFile();
+        if (kluisId(s) != null) return echtId(c, s) != null;
         return oudBestand(c, s) != null;
+    }
+
+    /**
+     * Het kluisdocument van deze factuur: het id uit het dossier, of (bijv. na terugzetten met andere id's) het document met
+     * de koppeling naar dit controlegetal. null = niet (meer) in de kluis.
+     */
+    static String echtId(Context c, JSONObject s) {
+        String id = kluisId(s);
+        if (id == null) return null;
+        try {
+            if (new File(Kluis.dir(c), id + ".bin").isFile()) return id;
+            org.json.JSONArray l = Kluis.linked(c, "factuur", s.optString("sha"));
+            return l.length() == 0 ? null : l.getJSONObject(0).getString("id");
+        } catch (Throwable e) { return null; }
+    }
+
+    /**
+     * De versie met de factuur zoals hij binnenkwam: bewerkte Rene hem in de kluis (een nieuwe versie), dan de oudste. Aanleveren,
+     * afleveren en herkennen gaan zo altijd over de echte factuur (het controlegetal in het dossier).
+     */
+    static int origineel(Context c, String id) {
+        try {
+            JSONObject d = Kluis.find(c, id);
+            org.json.JSONArray v = d == null ? null : d.optJSONArray("versions");
+            return v != null && v.length() > 0 ? 1 : 0;
+        } catch (Throwable e) { return 0; }
     }
 
     /** Het oude, leesbare bestand, alleen als het echt in facturen/pdf/ staat (een aangepast dossier kan niets anders aanwijzen). */
@@ -239,9 +265,15 @@ final class FacturenKluis {
                 JSONObject s = all.optJSONObject(it.next());
                 if (s == null || !levId.equals(s.optString("leverancier"))) continue;
                 String id = kluisId(s);
-                if (id != null) try { Kluis.delete(c, id); } catch (Exception e) { App.log(c, "FACTUREN", "kluisdocument niet weggehaald"); }
+                if (id != null) try { JSONObject d = Kluis.find(c, id); if (d != null && inFacturen(d)) Kluis.delete(c, id); } catch (Exception e) { App.log(c, "FACTUREN", "kluisdocument niet weggehaald"); }
             }
         }
+    }
+
+    /** Staat het document nog in de map Facturen? Wat Rene zelf naar een andere map verplaatste, haalt Facturen nooit weg. */
+    static boolean inFacturen(JSONObject d) {
+        String cat = d == null ? "" : d.optString("category", "");
+        return cat.isEmpty() || cat.equals(CATEGORIE) || cat.startsWith(CATEGORIE + "/");
     }
 
     /** Alle facturen uit de kluis (dossier leegmaken). Geeft het aantal. */
@@ -251,7 +283,7 @@ final class FacturenKluis {
             org.json.JSONArray l = Kluis.list(c);
             for (int i = 0; i < l.length(); i++) {
                 JSONObject d = l.getJSONObject(i), k = d.optJSONObject("link");
-                if (k == null || !"factuur".equals(k.optString("kind"))) continue;
+                if (k == null || !"factuur".equals(k.optString("kind")) || !inFacturen(d)) continue;
                 try { Kluis.delete(c, d.getString("id")); n++; } catch (Exception e) { App.log(c, "FACTUREN", "kluisdocument niet weggehaald"); }
             }
         } catch (Exception e) { App.log(c, "FACTUREN", "kluis niet te lezen bij leegmaken"); }
@@ -260,11 +292,13 @@ final class FacturenKluis {
 
     // ================= omzetten: oude bestanden naar de kluis =================
 
-    /** Staan er nog oude, leesbare facturen in facturen/pdf/? */
+    /** Staan er in het dossier nog facturen als oud, leesbaar bestand in facturen/pdf/? */
     static boolean nodig(Context c) {
         if (!kan(c)) return false;
-        File[] mappen = new File(Facturen.dir(c), "pdf").listFiles();
-        if (mappen != null) for (File m : mappen) { String[] fs = m.list(); if (fs != null && fs.length > 0) return true; }
+        synchronized (Facturen.LOCK) {
+            JSONObject all = FacturenDossier.alle(c);
+            for (Iterator<String> it = all.keys(); it.hasNext(); ) { JSONObject s = all.optJSONObject(it.next()); if (omTeZetten(s) && oudBestand(c, s) != null) return true; }
+        }
         return false;
     }
 
@@ -294,9 +328,10 @@ final class FacturenKluis {
                         if (f == null) continue; // het bestand is er niet meer: dan valt er niets om te zetten
                         String bron;
                         try (InputStream in = new FileInputStream(f)) { bron = Facturen.sha(Facturen.lees(in, Facturen.MAX_PDF)); }
+                        boolean had = Kluis.linked(c, "factuur", sha).length() > 0; // al een document (eerdere poging, terugzetten): nooit weghalen
                         JSONObject plek = bewaar(c, f, s.optString("naam", f.getName()), sha, s);
-                        if (!bron.equals(inhoud(c, plek.getString("kluis")))) { // niet goed in de kluis: het document weer weg, het bestand blijft
-                            try { Kluis.delete(c, plek.getString("kluis")); } catch (Exception ignored) { }
+                        if (!bron.equals(inhoud(c, plek.getString("kluis")))) { // niet goed in de kluis: het bestand blijft
+                            if (!had) try { Kluis.delete(c, plek.getString("kluis")); } catch (Exception ignored) { }
                             mis++; continue;
                         }
                         s.getJSONObject("plekken").put("app", plek);
@@ -320,7 +355,7 @@ final class FacturenKluis {
     private static String inhoud(Context c, String kluisId) throws Exception {
         File t = werkBestand(c, "controle.pdf");
         try {
-            Kluis.decryptTo(c, kluisId, 0, t);
+            Kluis.decryptTo(c, kluisId, origineel(c, kluisId), t);
             try (InputStream in = new FileInputStream(t)) { return Facturen.sha(Facturen.lees(in, Facturen.MAX_PDF)); }
         } finally { wis(t.getParentFile()); }
     }

@@ -314,7 +314,7 @@ window.onFacturenIngedeeld = function(r){
 function faKluisId(s){ const a = (s && s.plekken || {}).app; return a && !a.weg && a.kluis ? a.kluis : ''; }
 function faOpenKluis(id){
   if (typeof klMetKluis !== 'function' || typeof Android.kluisOpen !== 'function') { toast(t('Openen lukt niet')); return; }
-  klMetKluis(() => { Android.kluisOpen(id, 0); setTimeout(klDichtBuiten, 0); });
+  klMetKluis(() => Android.kluisOpen(id, 0)); // zoals kcOpen: de viewer opent pas na het ontsleutelen, dus de kluis niet meteen op slot
 }
 function faOpenStuk(s){ if (!s) return; const k = faKluisId(s); if (k) faOpenKluis(k); else Android.facturenOpen(s.leverancier, s.naam); }
 function faBekijk(l){
