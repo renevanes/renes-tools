@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.323",
-  "versionCode": 324,
+  "versionName": "1.324",
+  "versionCode": 325,
   "nativeLevel": 274,
   "web": "index.html",
-  "webSha256": "642aa039a310a3f86f07c49d1dfb759c9d62e98b2d4762abd9cead63d5a47630",
+  "webSha256": "c91a7b5a4a9c6e057778ed8c279556e3789e4f130bc3af506940df25528cb634",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "53fc89e77161e760da702c3d9a1fcadfa41eeb7343b9896736bf95eb416cd10a",
+  "apkSha256": "b6b0def11c21bfbc727f604f6f133a118b535757423a1615c4ba951632438caa",
   "apkBytes": 32713259,
   "changelog": [
+    {
+      "version": "1.324",
+      "date": "2026-12-07",
+      "changes": [
+        "Zoeken: het toetsenbord gaat niet meer vanzelf open als je Zoeken kiest; het komt pas als je in het zoekveld tikt."
+      ]
+    },
     {
       "version": "1.323",
       "date": "2026-12-07",
@@ -165,17 +172,8 @@
       "changes": [
         "Beveiliging van Veilig openen verbeterd."
       ]
-    },
-    {
-      "version": "1.304",
-      "date": "2026-12-04",
-      "changes": [
-        "Nieuw: Veilig openen. Plak een link of een hele sms of mail (of deel hem vanuit een andere app met Link nakijken) en Tools kijkt op je telefoon na of hij is wat hij lijkt: een nagemaakte naam van je bank, letters uit een ander alfabet, verkorte links en andere trucs.",
-        "Veilig openen: met Eindbestemming opzoeken zie je stap voor stap waar een link echt heen gaat, en Veilig openen toont de website in een afgeschermd venster zonder toegang tot Tools, je camera of locatie, zonder downloads en zonder typen in wachtwoordvelden; bij sluiten is alles weg.",
-        "Beveiligingscheck: nieuwe rij Een link nakijken, naar Veilig openen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-324-53fc89e77161.apk",
-  "webSig2": "j8/i/q43w6YB+vyVb9nN3XkKzYrnGeEERptq0NYFJprRYLhfF6fyRV04c6uAHGUOdOeZ4pS+GZ8is4MzvUShwRivPUcgT1Co8vmLX22HCbabliYlOtezcgxXL8/7UU2PH2RLZe4Dwo/RUWk8P6GVRkiJ3dQPzQMoHYqogu9RTFpq9VToU50Bu0cqwn+hvZm8Asb0cjGK9HDConGiJL9Epa/bQxmjXiSxzS6poYBmV5e6BdrITp7NpGgzgldsTh4cTeI/oUIN8RE5IMH4U6QssTL6pF4ftdN3M85tXFhMwh2H9IYkCjdIXnBwBjUu2p9u6fynIuLc3jU+gryIvDZfxVwvLEsH84+2//dpDj7w6u2oOmabQR0pEmqjUn7pRtQwkdRQMeHG+6NX0vzZAv+Oa7MsFs9uhcEsBGCkbupdrFPtw8K2f6k9g8qcBkvjN39RHo7PcbeD/21pcvKqEPbjf2YkON2gc019rQQQ8nPbu2eX6j5yziGLvgROcjnib9TG"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-325-b6b0def11c21.apk",
+  "webSig2": "FJslsKt4tl+LltgOyWmhN19czrk1DQT/AIcGaTza78XHI2FFdADh4Y2fHvJLsrdU41UYDakXqNPNorE3okyEdhWOBNTgyrgaq1kd2IWel1kitpk0sU0Now2gX4bb0SsJrYakQdb/BBlZ5aMuvS5SfXEf+68f2tI2McPsEr+QHWJN8WwpxrdmPUMzP8Z0CI4l5MJNC1nFiaPe4zl8eVWuUPjGzsVO4x5jZNJptK12HNE58l38qaMbBgB84c+cuCtWG9ufdYptYxT9+8kTqxl6Z+nexTKFnMt3QNB7hDfPbPh9/ooncpKTKeUOqL5EbSTXyfalBsole14ZpVc5PUBSK8qV7z10nwNlorIS5cd833j2cJ26r8EvD81gLJlqERcvZ3YrEVk1S7a0JdDj89gklZXJkVJQyJNgWVSrDGMfTXKg3CaEoi9vAxJsulhhkLfiNhPPQPiDM+9Rmowx9XCa9mnYF17Xutt4JEOuTtJORU3VDRkwDZdPeDBCnYchZ8iM"
 }
