@@ -387,13 +387,14 @@ final class Updater {
             String actual = null;
             Exception fout = null;
             boolean somMis = false;
+            String reden = "";
             for (int i = 0; i < adressen.size() && actual == null; i++) {
-                if (i > 0) App.log(c, "UPDATE", "nieuwe app: release lukte niet, reserve in update/ geprobeerd");
+                if (i > 0) App.log(c, "UPDATE", "nieuwe app: eerste adres lukte niet (" + reden + "), reserve in update/ geprobeerd");
                 try {
                     String h = download(adressen.get(i), part, pr, MAX_APK);
                     pr.step("check", 0, 0);
-                    if (sha.equalsIgnoreCase(h)) actual = h; else { somMis = true; part.delete(); }
-                } catch (Exception e) { fout = e; part.delete(); }
+                    if (sha.equalsIgnoreCase(h)) actual = h; else { somMis = true; reden = "controlegetal"; part.delete(); }
+                } catch (Exception e) { fout = e; reden = downloadReden(e); part.delete(); }
             }
             if (actual == null) {
                 if (somMis) return "Controlegetal van de download klopt niet";
@@ -551,7 +552,13 @@ final class Updater {
 
     // ---------- hulpfuncties ----------
 
-    /** Hoe groot een download hooguit mag zijn (de updatelijst, de interface, de app). */
+    /** Waarom een download mislukte, in vaste woorden voor het logboek (nooit een adres). Zuiver. */
+    static String downloadReden(Exception e) {
+        String m = e == null ? null : e.getMessage();
+        if (m != null && m.matches("HTTP [0-9]{3}|Download te groot|Download onvolledig")) return m;
+        return e == null ? "onbekend" : e.getClass().getSimpleName();
+    }
+
     /** Vaste plek van de nieuwe app: bijlagen van de release "app" van deze repository (zie publish.sh). */
     static final String APK_RELEASE = "https://github.com/renevanes/renes-tools/releases/download/app/";
 
@@ -576,6 +583,7 @@ final class Updater {
         return out;
     }
 
+    /** Hoe groot een download hooguit mag zijn (de updatelijst, de interface, de app). */
     static final long MAX_MANIFEST = 2_000_000L, MAX_WEB = 30_000_000L, MAX_APK = 200_000_000L;
 
     /** APK in vaste blokken naar schijf; de hash pas vrijgeven na succesvol flushen en sluiten. */

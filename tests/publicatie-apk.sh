@@ -22,7 +22,10 @@ case "$methode $pad" in
   "GET repos/renevanes/renes-tools/releases/tags/app") [ -f "$st/release" ] && cat "$st/release" || { echo '{"message":"Not Found"}' >&2; exit 1; } ;;
   "POST repos/renevanes/renes-tools/releases") echo 7 > "$st/release"; echo 7 ;;
   "GET repos/renevanes/renes-tools/releases/7/assets?per_page=100&page=1")
-    for d in "$st"/a/*/; do [ -d "$d" ] || continue; printf '%s\t%s\t%s\n' "$(basename "$d")" "$(cat "$d/naam")" "$(stat -c %s "$d/data")"; done ;;
+    [ -f "$st/leesfout" ] && { echo '{"message":"Server Error"}' >&2; exit 1; }
+    for d in "$st"/a/*/; do [ -d "$d" ] || continue
+      toestand=uploaded; [ -f "$d/half" ] && toestand=starter
+      printf '%s\t%s\t%s\t%s\n' "$(basename "$d")" "$(cat "$d/naam")" "$(stat -c %s "$d/data")" "$toestand"; done ;;
   "GET repos/renevanes/renes-tools/releases/7/assets?per_page=100&page="*) ;;
   "POST https://uploads.github.com/repos/renevanes/renes-tools/releases/7/assets?name="*)
     naam=${pad##*name=}; bestand=""
@@ -42,7 +45,7 @@ while [ $# -gt 0 ]; do case $1 in -o) uit=$2; shift ;; https://*) url=$1 ;; esac
 naam=${url##*/}
 for d in "$st"/a/*/; do
   [ -d "$d" ] && [ "$(cat "$d/naam")" = "$naam" ] || continue
-  cp "$d/data" "$uit"; [ -f "$st/beschadigd" ] && echo x >> "$uit"; exit 0
+  cp "$d/data" "$uit"; { [ -f "$st/beschadigd" ] || [ -f "$d/kapot" ]; } && echo x >> "$uit"; exit 0
 done
 exit 22
 SH
@@ -82,6 +85,26 @@ cmp -s "$tmp/v14/app.apk" "$(grep -lx 'Renes-Tools.apk' "$st"/a/*/naam | xargs d
 maak 15; touch "$st/beschadigd"
 if "$apk_script" voor "$tmp/v15/app.apk" "$tmp/v15/update.json" > /dev/null 2>&1; then fout "beschadigde download toegelaten"; fi
 rm -f "$st/beschadigd"
+# Een half geüploade of kapotte bijlage met dezelfde naam (afgebroken eerdere poging): weg en opnieuw, niet vastlopen
+maak 20
+"$apk_script" voor "$tmp/v20/app.apk" "$tmp/v20/update.json" > /dev/null || fout "upload 20"
+d20=$(grep -l '^Renes-Tools-20-' "$st"/a/*/naam | xargs dirname); touch "$d20/half"
+"$apk_script" voor "$tmp/v20/app.apk" "$tmp/v20/update.json" > /dev/null || fout "halve bijlage niet vervangen"
+[ -d "$d20" ] && fout "halve bijlage bleef staan"
+d20=$(grep -l '^Renes-Tools-20-' "$st"/a/*/naam | xargs dirname); touch "$d20/kapot"
+"$apk_script" voor "$tmp/v20/app.apk" "$tmp/v20/update.json" > /dev/null || fout "kapotte bijlage niet vervangen"
+[ "$(grep -l '^Renes-Tools-20-' "$st"/a/*/naam | wc -l)" = 1 ] || fout "na vervangen niet precies één bijlage van 20"
+# Bijlagen niet te lezen: duidelijk stoppen, niets uploaden
+touch "$st/leesfout"; voor_uploads=$(grep -c '^api -X POST https://uploads' "$st/aanroepen")
+if "$apk_script" voor "$tmp/v20/app.apk" "$tmp/v20/update.json" > /dev/null 2>&1; then fout "leesfout genegeerd (voor)"; fi
+if "$apk_script" na "$tmp/v20/app.apk" "$tmp/v20/update.json" > /dev/null 2>&1; then fout "leesfout genegeerd (na)"; fi
+[ "$(grep -c '^api -X POST https://uploads' "$st/aanroepen")" = "$voor_uploads" ] || fout "bij een leesfout toch geüpload"
+rm -f "$st/leesfout"
+# Een tijdelijke kopie van een run die halverwege stopte, ruimt de volgende run op
+mkdir "$st/a/999"; echo Renes-Tools-nieuw-abcdef012345.apk > "$st/a/999/naam"; echo oud > "$st/a/999/data"
+"$apk_script" na "$tmp/v20/app.apk" "$tmp/v20/update.json" > /dev/null || fout "na 20"
+if namen | grep -q '^Renes-Tools-nieuw-'; then fout "tijdelijke kopie bleef staan"; fi
+
 # Een lijst die niet bij de APK past, of een ander adres: weigeren vóór er iets gebeurt
 maak 16; echo anders > "$tmp/v16/app.apk"
 if "$apk_script" voor "$tmp/v16/app.apk" "$tmp/v16/update.json" > /dev/null 2>&1; then fout "APK die niet bij de lijst past toegelaten"; fi

@@ -46,6 +46,10 @@ public class UpdaterAdresTest {
         check(Updater.apkAdressen(new JSONObject(m.toString()).put("apkUrl", "https://evil.example/x.apk")).equals(
                 java.util.Collections.singletonList(base + "Renes-Tools.apk?v=314")), "vreemd adres: alleen de reserve");
 
+        check(Updater.downloadReden(new Exception("HTTP 404")).equals("HTTP 404"), "reden: HTTP-code");
+        check(Updater.downloadReden(new java.net.UnknownHostException("github.com")).equals("UnknownHostException"), "reden: soort fout, zonder adres");
+        check(Updater.downloadReden(new Exception("https://x/y")).equals("Exception"), "reden: nooit de tekst met een adres");
+
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }
