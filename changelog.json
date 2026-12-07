@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.321",
+    "date": "2026-12-07",
+    "changes": [
+      "Het facturendossier (leverancier, nummer, bedrag per factuur) staat nu ook versleuteld op de telefoon; het bestaande dossier wordt vanzelf omgezet."
+    ]
+  },
+  {
     "version": "1.320",
     "date": "2026-12-07",
     "changes": [

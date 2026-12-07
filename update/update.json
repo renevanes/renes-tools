@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.320",
-  "versionCode": 321,
-  "nativeLevel": 272,
+  "versionName": "1.321",
+  "versionCode": 322,
+  "nativeLevel": 273,
   "web": "index.html",
-  "webSha256": "da902bfc91a2c0c513e0259f3cd8d35c79eb8acec22cad461b2b076878256e2c",
+  "webSha256": "a676143df539674d342584713668c11a63a831471ee5493df9ea163aed0550ad",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "984efd56ae8a91e25f28cef909985fda8598d1c0a4bfdb149db0e1e6c43572af",
+  "apkSha256": "aac29a2d36d71dde64c15ad5e77641cac622c693bfb545f92e029742e0328221",
   "apkBytes": 32709163,
   "changelog": [
+    {
+      "version": "1.321",
+      "date": "2026-12-07",
+      "changes": [
+        "Het facturendossier (leverancier, nummer, bedrag per factuur) staat nu ook versleuteld op de telefoon; het bestaande dossier wordt vanzelf omgezet."
+      ]
+    },
     {
       "version": "1.320",
       "date": "2026-12-07",
@@ -169,15 +176,8 @@
         "Zwart scherm na ontgrendelen (vooral bij de grote speler in de losse podcast-app): de app kijkt nu na of er beeld komt en tekent zo nodig opnieuw.",
         "Foutlogboek: ook waarom de app de vorige keer stopte (niet meer reageren, vastgelopen buiten Java, door Android gestopt) en een vastgelopen weergave komen er nu in; een vastgelopen scherm start vanzelf opnieuw."
       ]
-    },
-    {
-      "version": "1.301",
-      "date": "2026-12-03",
-      "changes": [
-        "Podcasts: het tabblad Slaaptimer heet nu Gemist? en vangt ook afleveringen die 's nachts lang achter elkaar doorspeelden terwijl je misschien sliep (standaard na 2 uur tussen 22:00 en 08:00, in te stellen bij Instellingen van Podcasts)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-321-984efd56ae8a.apk",
-  "webSig2": "OtNHsvsfMJ4uXnUVpt5y+CofDDumRbmMDQx98oDMk5033tHW0BSayYq+BJxqgPP3HS7/oj1tO70ePdrbch5Qkgj1Le372Nipa+W00Ms8yK1Z0WPvVpqOW1xwxptw9pB9LneoYk55U+HErr0sjZfn4loc4s8ktG3uQbtjZpmm3FMHzQXj/j8bbatEA+TnDBapFBRhNONtuduIz2UJXFJ33K/rs2Du2xxczuima29Ih367do+rTNScoFeVEuLv3PFZkr3QHoMsaWnSXi9JHM0Ai0CVQK7R5ZGyZOZlnIQpFFR3RdlkkuKg7NSF9cNrUCpzymjlBOXSsmPMgLq/Rd60Eif6zU1Ctv5Eb4mPQnUYSf54z675C0422lsb6l9nL+IYYHqzm6Vf2q9DzJSAqjl7MjirOJCDflaFqg6m6LO1biPzHljyY4L2SwxhK3QsoWAQi49RLPMrO4w48/6w2LHhf6+9wztjwND4B+Mij1zhtHuXdzLK5qb5ttUZ44X3R5Ps"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-322-aac29a2d36d7.apk",
+  "webSig2": "OxJnoyxblYxMZ0xX2zubCI8cQoCJQTCSFDi4YFMqP78m0XNNtFPs+hPtxsLQa4QKRFo3Ezd6oDmrVd4rWgoKhOIinKKm6hbktX+hyLzmixgvh3KAOj/eZft2ZAsAuB7xjkNkXOd6sngWc9kZxCFJmqCrOmrnnOKcz1VcoTPo84C7D19n3yZ461obPu+zpsxcSKDmzUJX+WBrs9lTv+ehgeI+Kpo3rfXCsLi29Oh9j0niRSxELpDLB8Kr9/Zi4qf6XRh3EgH0vX/HK/405y8YcZ2ptg55UW2vGiQ2lDqWOewPa+8tY6WOT0KrQm7QiYcM8iSq7rzmyvltQmDMyn18t4C/Puyww4AH9T6mH3YopUk6rvioWVuWXjg0tNyCE1OauZujJklVlkPMVb/i2lBBmcMPzTKlkZ3fhiNACmhpWh7t1K8cnPfRxJQ4AR6EjNHhM4yUWmmEOcSE3CDbTZzGDtjGlX2hyvnrIHhDlv/2OmQLdaK/GSGdQP3WbP8JTdnR"
 }
