@@ -43,7 +43,7 @@ function ratio(a, b){ const x = lum(a), y = lum(b); return (Math.max(x, y) + .05
     // tab wisselen
     await pg.evaluate(() => scrollTo(0, 0)); await pg.click('#tabs button[data-t=search]'); await pg.waitForTimeout(150);
     const ss = await pg.evaluate(() => ({ cur: current, focus: document.activeElement && document.activeElement.id }));
-    if (ss.cur !== 'search' || ss.focus !== 'gs-q') fails.push(tag + ' zoektab: ' + JSON.stringify(ss));
+    if (ss.cur !== 'search' || ss.focus === 'gs-q') fails.push(tag + ' zoektab (geen vanzelf-focus): ' + JSON.stringify(ss));
     await pg.fill('#gs-q', 'melding'); await pg.waitForTimeout(500);
     await pg.screenshot({ path: __dirname + '/shots/look-searchres-' + tag + '.png' });
     // detailscherm met kleine kop
