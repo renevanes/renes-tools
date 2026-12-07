@@ -1,16 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.315",
-  "versionCode": 316,
-  "nativeLevel": 269,
+  "versionName": "1.316",
+  "versionCode": 317,
+  "nativeLevel": 270,
   "web": "index.html",
-  "webSha256": "b22dfdc84e9e43ba9e7e58e0418c48b5cae0dd8070ec1207dd5a49bc3cc42c66",
+  "webSha256": "4eb731ad64473dec35b36cbdb4c0a90496a40996b0ea6dea8d461ab2b5feb419",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "ddd956c7db31f34c51fe47e5dd2df5fc192415c2b82c624de69cc9753978e7fa",
-  "apkBytes": 32631339,
+  "apkSha256": "e3789db67ba85636852f1c5fd61f0684c529db4d44717c48a6ff985060a0bcf6",
+  "apkBytes": 32664107,
   "changelog": [
+    {
+      "version": "1.316",
+      "date": "2026-12-07",
+      "changes": [
+        "Agenda: synchroniseren met Google, één of beide kanten op (Agenda → Instellingen → Synchroniseren met Google). Kies de agenda, hoe vaak (met de hand tot elk kwartier), welke periode, wat verwijderen doet en wat er gebeurt als iets aan beide kanten gewijzigd is; met een veiligheidsrem, conflicten om te kiezen en een logboek van elke ronde."
+      ]
+    },
     {
       "version": "1.315",
       "date": "2026-12-07",
@@ -171,16 +178,8 @@
         "Instellingen → Koppelingen toont nu ook VPN (aantal servers, verbonden) en elke nieuwsbron waarbij je inlogt, met uitgelogd in rood.",
         "Startte een nieuwe interface twee keer niet, dan krijgt hij met Controleren op updates (met de hand) nog één kans."
       ]
-    },
-    {
-      "version": "1.296",
-      "date": "2026-12-01",
-      "changes": [
-        "Nieuw: Documentlezer. Open Word, Excel en PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, CSV, JSON, XML, HTML, e-mail (.eml en .msg) en zip-bestanden, goed leesbaar met tabellen en plaatjes; met zoeken, voorlezen, naar de kluis en omzetten naar PDF.",
-        "Tools staat nu bij Openen met voor documenten, e-mail, zip-bestanden, e-boeken, foto's, audio en video: tik in een andere app op een bestand en kies Tools."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-316-ddd956c7db31.apk",
-  "webSig2": "VbkkeeEDNWZEmhyTTrz1B6YC3kQqir+02t6HbMGXEwf2nEv53AVqzCLjHWvp94/kTFjaZFDlYDbebtCUZQRky4XKGeWvY7EwSmrieFYTtLlNF464ldGgpTMUg8bMUt8rvmpmF18d74nbTi3VabN0V1ScXnP0OOCPKcZYU4e6V9Ug0SMM/3bfyPXi5xx/5Aytv0rxTFHlrQTTlLslUQSDvvtWl++Kdzh2WyfaQ0dCc27Lr+s5epa5bl2Z6BMhS97K3mCrO9NuZ/kb1gV8MSWeM8vTvlBPBopqvBV5yWMPLZ5FEmm6sYRLGj5KrKYln1+iTyOVXQaSkhZSblWoN6oTKUjLJ/aa2a3HLajRfkZt04vUKDIgSs5V8xok6aCOKcNqh2C+BgfqlACVmZkKPg2sXAi9XQxWaK96d3ksM4Mj4MCxp7DM0jqZQoPtiNbNTfhFpANLsPuWZ9DKOPS3S93oR6wOK45eWs943s527qLrJIbVSijeywOZEcGCbUEtFqKc"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-317-e3789db67ba8.apk",
+  "webSig2": "DYQML3dF3CUqfNyfcgLS2rEU3uoJfMIHzdGJDefWZ5c/oSFVImqt7fU4Q4rt8sR3vBXnmxECJ+bLUrUuB4NNAtIwCoc3tH/M/uJKKyhW4T7jfC3kzXZk00o77oB2Wb2IU78k79stcSrJwpwIyYIVowk6MVpnKgcEL0QQQCNhTPZim0Vn3KeQ+7Kn6mzczHLDL4rJ+Jojty5INbbhVTv8pZlU9Q9LhbYZWDWcPsyo/BXmVwKJcA8db8OahXkuVZght6SvM/+WgDSzDZ7J1BbUwKjia4/W32qNK0pIaX3Rw4yH3RN1rHcDaLZJDG69dWCytTwwCc+h1yl3V6ipgw/2u25zNWu0iZSpSyiQ3gTym9T0eVri7H2m1g+sZnjRjxQiBXqwQoI5M2v08FIFFgomh5XiTP2PgOJEckZrSEXAHhMlVKoDJnu35GjS/niy2UKhYTZml8Zz8IRYx5mxqnRWjQxxhTbGRUR2jhoNlFTIO9BuyQub9zzmVkO1kMSeXxLa"
 }
