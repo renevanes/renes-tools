@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.324",
+    "date": "2026-12-07",
+    "changes": [
+      "Zoeken: het toetsenbord gaat niet meer vanzelf open als je Zoeken kiest; het komt pas als je in het zoekveld tikt."
+    ]
+  },
+  {
     "version": "1.323",
     "date": "2026-12-07",
     "changes": [
