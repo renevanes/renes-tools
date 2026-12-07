@@ -913,6 +913,9 @@ body.ob-klaar .tabs{box-shadow:inset 0 0 0 2px var(--primary)}
 .tabs.ob-eind button:last-child{box-shadow:inset -3px 0 0 var(--primary)}
 .tabs button.ob-vervang .ti{background:var(--primary);color:var(--on-primary)}
 .tabs button.ob-leeg{opacity:.3}
+/* Een tegel tussen de andere tegels slepen: de eigen plek vaag, een streep waar hij komt (vóór of na de tegel eronder) */
+.tile.ob-leeg{opacity:.35}
+.tile.ob-voor{box-shadow:-5px 0 0 -1px var(--primary)}.tile.ob-na{box-shadow:5px 0 0 -1px var(--primary)}
 .ob-geest{position:fixed;left:0;top:0;z-index:2000;pointer-events:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:12px;font-weight:600}
 .ob-geest .ti{width:40px;height:32px;display:grid;place-items:center;border-radius:16px;background:var(--chip);color:var(--on-chip)}
 .ob-geest span:last-child{max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

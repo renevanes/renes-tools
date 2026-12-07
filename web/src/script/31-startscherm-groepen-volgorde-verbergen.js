@@ -347,6 +347,31 @@ function heMoveToIn(c, tk, gi, at){
   g.tools.splice(at == null ? g.tools.length : Math.max(0, Math.min(at, g.tools.length)), 0, tk);
   return true;
 }
+/** Tegel tk op het startscherm vóór (of na) tegel doel zetten (slepen, 43b-onderbalk.js). Zuiver op c.
+ *  Staat doel bij de favorieten, dan wordt tk een favoriet op die plek; anders gaat tk naar de groep van doel en is hij
+ *  geen favoriet meer (anders stond hij niet waar je hem losliet). */
+function homeTegelZetIn(c, tk, doel, na){
+  if (!tk || !doel || tk === doel) return false;
+  c.hidden = c.hidden.filter(x => x !== tk);
+  if (c.fav.includes(doel)) {
+    c.fav = c.fav.filter(x => x !== tk);
+    c.fav.splice(c.fav.indexOf(doel) + (na ? 1 : 0), 0, tk);
+    return true;
+  }
+  const gi = heGroupOf(c, doel); if (gi < 0) return false;
+  c.fav = c.fav.filter(x => x !== tk);
+  const from = heGroupOf(c, tk); if (from >= 0) c.groups[from].tools.splice(c.groups[from].tools.indexOf(tk), 1);
+  const g = c.groups[gi].tools; g.splice(g.indexOf(doel) + (na ? 1 : 0), 0, tk);
+  return true;
+}
+function homeTegelZet(tk, doel, na){
+  const was = homeCfg(), c = homeCfg(), fav = was.fav.includes(tk);
+  if (!homeTegelZetIn(c, tk, doel, na)) return;
+  homeSave(c);
+  const nuFav = c.fav.includes(tk);
+  undoToast(fav && !nuFav ? t('{naam} verplaatst en uit favorieten', { naam: heName(tk) }) : !fav && nuFav ? t('★ {naam} staat nu bij de favorieten', { naam: heName(tk) }) : t('{naam} verplaatst', { naam: heName(tk) }),
+    () => homeSave(was));
+}
 function heMoveTo(tk, gi){ const c = homeCfg(); if (heMoveToIn(c, tk, gi)) heSaveEdit(c, t('{naam} staat nu in {groep}', { naam: heName(tk), groep: t(c.groups[gi].name) }), '#he-groups [data-t="' + tk + '"] button.more'); }
 /** Menu bij een tool (ook vanaf een tegel op het startscherm). */
 function heToolMenu(tk, fav){

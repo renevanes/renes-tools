@@ -19,9 +19,9 @@ function toolMenu(tool){
   ].concat(typeof obMenuItems === 'function' ? obMenuItems(tool) : []).concat(SOLO_TOOLS.includes(tool) ? [['Als losse app op startscherm…', () => soloMake(tool)]] : []).concat(typeof tsMenu === 'function' ? tsMenu(tool) : []));
 }
 // Lang indrukken van een tegel (of een knop bij Recent gebruikt) opent het menu; de gewone tik opent de tool.
-// Kan de tool in de onderbalk, dan doet 43b-onderbalk.js het: ingedrukt houden pakt hem op, loslaten = het menu, schuiven = naar de balk slepen.
+// 43b-onderbalk.js doet het: ingedrukt houden pakt hem op, loslaten = het menu, schuiven = naar de balk slepen of tussen de andere tegels zetten.
 function toolPress(el, tool){
-  const ob = () => typeof obPak === 'function' && obMag(tool) && !(typeof SOLO !== 'undefined' && SOLO);
+  const ob = () => typeof obPak === 'function' && (obMag(tool) || obTegelMag(tool)) && !(typeof SOLO !== 'undefined' && SOLO);
   let timer = null, fired = false, touching = false, sx = 0, sy = 0;
   el.addEventListener('pointerdown', e => { if (ob()) obPak(e, tool, 'tegel', el); });
   obGeenScroll(el); // opgepakt: de pagina scrolt niet mee (43b-onderbalk.js)
