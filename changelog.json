@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.319",
+    "date": "2026-12-07",
+    "changes": [
+      "Zelf nakijken: de vinkjes van de checklist gaan nu mee in je backups."
+    ]
+  },
+  {
     "version": "1.318",
     "date": "2026-12-07",
     "changes": [

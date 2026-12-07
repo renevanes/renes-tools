@@ -10,7 +10,7 @@ Android-app "Tools" van Rene van Es (Rotterdam). De interface is een WebView (HT
 native kant is Java in `app/src/nl/rene/tools/`. Er is geen Gradle: `build.sh` bouwt met aapt2/d8 en ondertekent.
 Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json` en interface); de APK staat als
 bijlage in de GitHub-release `app` (`apkUrl`, `tools/publicatie-apk.sh`, vóór de push naar main geüpload en gecontroleerd;
-tijdens de overgang ook nog in `update/` als reserve; zie `docs/ontwikkelen-en-updates.md`).
+niet meer in git, de laatste 5 versies; zie `docs/ontwikkelen-en-updates.md`).
 
 - **Taal**: wijzigingsregels en berichten aan Rene zijn **Nederlands**. De app zelf kan Nederlands (standaard) of Engels
   (Instellingen → Regio en taal → Taal; de app volgt de taal van de telefoon bewust niet). Nederlands is de brontekst in de
@@ -695,9 +695,8 @@ Playwright, Node of Java van de CI.
    `gh api -X DELETE repos/renevanes/renes-tools/git/refs/heads/<branch>`). Nooit `main`, `publiceren-slot`,
    `publiceren-bezig`, een branch met een open pull request of een branch die niet in main zit. Zet het aantal in het issue.
 10. **Grootte bewaken:** zet de grootte van de repository (`gh api repos/renevanes/renes-tools --jq .size`, in kB) en
-   van de APK (`apkBytes` in `update/update.json`) in het issue. Zolang de APK ook nog in `update/` staat (overgang naar
-   de release `app`, R1 in issue #38), kost elke versie ongeveer 5 MB aan geschiedenis; groeit de repository boven 2 GB,
-   meld het Rene. Kijk ook of de release `app` alleen de laatste 20 versies en de vaste kopie `Renes-Tools.apk` heeft.
+   van de APK (`apkBytes` in `update/update.json`) in het issue. De APK staat niet meer in git (alleen in de release `app`, R1 in issue #38); groeit de
+   repository boven 2 GB, meld het Rene. Kijk ook of de release `app` alleen de laatste 5 versies en de vaste kopie `Renes-Tools.apk` heeft.
 Gaat er iets mis met updates, de sleutel of GitHub zelf: `docs/noodplan.md`.
 Nooit in het kader van onderhoud: de updatecontrole, de sleutel of `publiceren.yml`-beveiliging verzwakken, of
 pull requests van anderen (mensen of andere bots dan Dependabot) samenvoegen.
@@ -1278,7 +1277,7 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   verstuurde en ontving, uitgesplitst naar wifi en mobiel. Bij een gedeelde Android-UID blijft ook het verbruik gedeeld. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
   eigen VPN en is nog niet gebouwd (issue #65, "Beveiligingscheck: vervolg").
 - **Zelf nakijken**: handmatige checklist voor accounts, locatie delen en trackers, updates, toestel, app-toegang, sim
-  en verdachte verzoeken. De interface bewaart alleen de vinkjes (`bvZelf`). Ze tellen niet mee bij scanbevindingen
+  en verdachte verzoeken. De interface bewaart alleen de vinkjes (`bvZelf`, store: mee in de backups van Tools, keuze van Rene 07-12-2026). Ze tellen niet mee bij scanbevindingen
   of in scanrapporten. De gebruiker opent zelf Android, officiële Google-pagina's of Apparaten.
 - **Scanrapport** (`BeveiligingRapport`): JSON in `beveiligingscheck/` van dezelfde zelf ingestelde privé-repository als
   Statistieken, via `Statistiek.zet`. Na bevestiging met de hand, of maximaal elke 24 uur de nieuwste scan na apart aanzetten.

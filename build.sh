@@ -125,12 +125,12 @@ m = {
   "app": "Tools", "versionName": name, "versionCode": code, "nativeLevel": native,
   "web": "index.html", "webSha256": sha('update/index.html'),
   "start": "start.html", "startSha256": sha('update/start.html'),
-  "apk": "Renes-Tools.apk", "apkSha256": sha('update/Renes-Tools.apk'),
+  "apkSha256": sha('update/Renes-Tools.apk'),
   "apkBytes": os.path.getsize('update/Renes-Tools.apk'),
   # Alleen de laatste versies: de app haalt deze lijst bij elke controle op; de volledige lijst zit in de interface zelf.
   "changelog": json.load(open('changelog.json'))[:20]
 }
-# De APK staat ook als bijlage in de release "app" (publish.sh zet hem daar vóór de push naar main); het controlegetal
+# De APK staat alleen als bijlage in de release "app" (niet in git) (publish.sh zet hem daar vóór de push naar main); het controlegetal
 # in de naam maakt elke bijlage uniek. Niet ondertekend: de app volgt alleen deze vaste vorm en controleert apkSha256.
 m["apkUrl"] = "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-%d-%s.apk" % (code, m["apkSha256"][:12])
 # Handtekening over versie + controlegetallen, met dezelfde sleutel als de APK.

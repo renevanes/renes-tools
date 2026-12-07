@@ -1,16 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.318",
-  "versionCode": 319,
+  "versionName": "1.319",
+  "versionCode": 320,
   "nativeLevel": 271,
   "web": "index.html",
-  "webSha256": "e0bbbbad32fc087957177768d0f83c620cdbe5e6967c6c9ac6622938dc53ac98",
+  "webSha256": "8d1f79e6e17b791bf97c9b1bf9238c40f9e7e505f678a6d35478c83ee925982c",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "b8c60b40f8a5f7185fce716d0e039dbe5c6295cb9c2f7f371190bc2b18268e0f",
+  "apkSha256": "0c5726ba12a2fee3991f8f169a76dd9e7ea330cd4b13613f8314d5dbf7ae0bc6",
   "apkBytes": 32709163,
   "changelog": [
+    {
+      "version": "1.319",
+      "date": "2026-12-07",
+      "changes": [
+        "Zelf nakijken: de vinkjes van de checklist gaan nu mee in je backups."
+      ]
+    },
     {
       "version": "1.318",
       "date": "2026-12-07",
@@ -172,15 +179,8 @@
         "Signalen, Pakketten, Facturen en Toiletten plannen hun volgende ronde niet meer op het scherm zelf: geen hapering meer na bijvoorbeeld een bericht wegtikken.",
         "SMS-backup en Zoeken: zoeken in sms'jes leest niet meer elke keer alle berichten in, maar laat de telefoon voorzoeken en stopt bij 200 treffers."
       ]
-    },
-    {
-      "version": "1.299",
-      "date": "2026-12-02",
-      "changes": [
-        "Pakketten: de postcode voor PostNL en GLS komt nu vanzelf uit Stamgegevens (de postcode van jezelf); een zelf ingevulde postcode gaat voor. Uit te zetten bij de instellingen van Pakketten."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-319-b8c60b40f8a5.apk",
-  "webSig2": "YoU/ErwMDqU2J7U9aNn+zSp6mpELc+EOrkZkTrOosraNTcperc7VVAvs0cvCaYjeB6wDvXeB7w4qrV8ouLYMpJuHCXANLJvKN5s/J1IeW9lN66p0LRvnFbqicFpyR0IwWGSj1W7abyP46sya8ZmzQH6lmJUE4jGIEPRYr6Evjnob90MxfbTluhU9nEivVqJNIZyKjyn85GPOCEkbLQrDvBI1MJwFjmZ5vAxGwseR+Qbt+iTt3okrtCE3kqI+r5JK7kZ+aY9dP47stBhAvGseH/Laf+TY33zbXaKfk6Z8gxkBTrmPfBSBo/s4zvvUuP0BGOhl+nSNXrHD17ac98VBAw18Dzv9B2EeUYKaWz7d9eFaVewwx5JPOADHd4K5Nwd1VFWEJzOgS/dU5Cw5BVv/TkOtX4MFCJ8Aa9NNxYIi5fk8gYJpOewJcu3bqE1Mr1PF7WMhmn/t8rzD9PH9AsWT8/rJL7Ix48xtzL07oDiQQoUkTRpMUKH9n08uxn2cjWPI"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-320-0c5726ba12a2.apk",
+  "webSig2": "b8fajk+C3ufVCuKv6p40RwPkPpKLlZSL2Ur1MuMTHlAGulM9XZNUXmwQm/Yw3UsYz7wDsa2dDvsn3P6TpQJqXXWOH+eNmjIqfsqUE/jkXI/hrYBnd9Wv3eEknxN87C/paojL6lsXtbGkW7j2W1Zhl7X3fTP3/taqLr13OBqs8LvJxfSFnnNHQg/zwCtlwY7vzBd9Mqbq7k/CltXAYIeAN5DWg4AnZaQ1aQBix6ghGBIWun6g03RRZvQ6Y2twQ7ILlyXHynjHSKweiRbAmW+ty2G3KtcDFiEl0Ug0La2BGgpj9jf/c/t4WrzkxEYfocAhPQ0kPWXOmx9cWCKgtTZrgaDEj9Ox+XV5XItjSjNYc/gVFbRwwNhpkReUvzXuqxo11vVoF2KYkKbtLIcMPSQ5msMcFLSNn0mkwvsaED+Z148GF+XanKjUSr0qg08aE8A7PlyVJOPYP0Og12q/pMrWNEQ7yIrT3BgPWbAB2d3tidYVWnjnFRFlaPIZfnb3Kk8u"
 }
