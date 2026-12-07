@@ -717,7 +717,7 @@ final class AppBackup {
             if (x.fdossier != null) { // het facturendossier: opnieuw versleutelen met de kluissleutel van deze installatie
                 boolean goed = true;
                 try { FacturenDossier.check(new String(x.fdossier, StandardCharsets.UTF_8)); }
-                catch (Exception ex) { goed = false; dossierLokaal = true; App.log(c, "HERSTEL", "facturendossier overgeslagen"); }
+                catch (Exception ex) { goed = false; dossierLokaal = true; m.skipped.add(new String[]{"facturendossier", "niet te lezen"}); App.log(c, "HERSTEL", "facturendossier overgeslagen"); }
                 if (goed) {
                     File out = new File(x.stFiles, FacturenDossier.PAD), dir = out.getParentFile();
                     if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Klaarzetten lukt niet");

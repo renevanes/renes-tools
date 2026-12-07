@@ -49,8 +49,6 @@ final class FacturenDossier {
     private static String lees(Context c) throws Exception {
         File f = file(c);
         if (f.exists()) {
-            File o = oud(c); // een leesbaar dossier.json naast het versleutelde (oude Toolgegevens terugzetten, wissen mislukt): weg
-            if (JsonFileStore.exists(o)) JsonFileStore.delete(o);
             if (cache != null && f.lastModified() == cacheT && f.length() == cacheN) return cache;
             if (f.length() > MAX_BYTES + 1024) throw new Exception("Het dossier is te groot");
             java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
@@ -58,6 +56,8 @@ final class FacturenDossier {
             String t = new String(b.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
             check(t);
             cache = t; cacheT = f.lastModified(); cacheN = f.length();
+            File o = oud(c); // een leesbaar dossier.json naast het (goed te lezen) versleutelde, bijv. wissen mislukt: weg
+            if (JsonFileStore.exists(o)) JsonFileStore.delete(o);
             return t;
         }
         File o = oud(c);
