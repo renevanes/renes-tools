@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.322",
+    "date": "2026-12-07",
+    "changes": [
+      "Beveiliging van Pakketten, de Documentlezer en MCP-koppelingen verbeterd.",
+      "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.321",
     "date": "2026-12-07",
     "changes": [
