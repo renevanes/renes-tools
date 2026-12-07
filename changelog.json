@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.315",
+    "date": "2026-12-07",
+    "changes": [
+      "Facturen staan nu versleuteld in de documentenkluis (map Facturen, per leverancier); bekijken en delen gaat via het slotscherm van de kluis. Facturen die al in de app stonden, worden vanzelf omgezet."
+    ]
+  },
+  {
     "version": "1.314",
     "date": "2026-12-07",
     "changes": [
