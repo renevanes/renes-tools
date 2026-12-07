@@ -788,9 +788,19 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   eerst een map omhoog (`klKaartTerug`). De ster, "Verplaatsen naar map…" en "Map hernoemen" (neemt alles eronder mee)
   gaan via `kluisOrganize`. Toevoegen vanuit een map zet het nieuwe document in die map (`klNieuwInMap`).
   Namen van mappen en documenten zijn gegevens: `esc()`/`textContent` en `translate="no"`.
-- **Facturen in de verkenner** (voorlopig alleen tonen, issue #32): de map Facturen leest het facturendossier
-  (`Android.facturenDossier`, alleen wat de app zelf bewaart), per leverancier; een tik opent de factuur met
-  `facturenOpen`. Niet als Facturen op slot staat (`tsVerborgen('facturen')`). De pdf's staan nog niet in de kluis.
+- **Facturen in de kluis** (issue #32; `FacturenKluis`, `FacturenKluisTest`): elke factuur die de app zelf bewaart, staat
+  versleuteld in de kluis, map `Facturen/<leverancier>` (`FacturenKluis.map`), met herkomst `factuur`, `link: {kind:"factuur",
+  ref:<sha>, leverancier, datum}` en props (soort, partij, datum, bedrag; geen nummers). Het dossier (`facturen/dossier.json`)
+  blijft de bron voor de factuurgegevens; zijn plek `plekken.app` is `{kluis:<id>, t}` (oud: `{pad, t}`, een leesbaar bestand in
+  `facturen/pdf/`). Opslaan en omzetten kan op de achtergrond zonder dat de kluis open is (`Kluis.addFactuur`/`setFactuur`,
+  alleen voor facturen); bekijken en delen gaat altijd via het slotscherm van de kluis (`faOpenKluis`, `bronVanKluis`). Java
+  leest een factuur alleen via `FacturenKluis.open` (een tijdelijke kopie in `cache/facturen-werk/`, weg na gebruik met
+  try-with-resources, de rest bij opstarten); slotvolgorde altijd `Facturen.LOCK` en dan de kluis. Oude bestanden zet
+  `FacturenKluis.omzetten` vanzelf om (na de controle van het controlegetal pas het oude bestand weg; vanuit `facturenState` en
+  `FacturenJob`). Lukt de kluis niet of is er geen kluis (Play-versie), dan blijft het een oud bestand. Een factuur weghalen in
+  de kluis haalt hem in het dossier uit de app (`kluisWeg`). De verkenner toont alleen oude bestanden nog als aparte map
+  ("Facturen, nog niet in de kluis"); de rest staat in de gewone map Facturen. Niet als Facturen op slot staat
+  (`tsVerborgen('facturen')`). `dossier.json` zelf is (nog) niet versleuteld.
 - **Documentkaart en eigenschappen**: tik op een document opent de kaart (`#kl-edit`, in plaats van de lijst; `klKaart`, terug gaat
   eerst naar de lijst) met Bekijken, Delen, Meer (`klDocSheet`) en de eigenschappen. Die staan als `props` in de versleutelde
   index: `{soort, partij, datum, verloopt, bedrag, labels}` (`KluisIndex.props`: alleen deze velden, datums JJJJ-MM-DD, bedrag met

@@ -1,0 +1,1 @@
+Facturen staan nu versleuteld in de documentenkluis (map Facturen, per leverancier); bekijken en delen gaat via het slotscherm van de kluis. Facturen die al in de app stonden, worden vanzelf omgezet.

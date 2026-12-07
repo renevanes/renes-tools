@@ -76,14 +76,14 @@ final class FacturenDossier {
         }
     }
 
-    /** Nieuwe factuur in het dossier (na het bewaren in de app). */
-    static void nieuw(Context c, JSONObject lev, Facturen.Pdf p, String naam, File f) { nieuw(c, lev, p, naam, f, null, null); }
 
     /**
+     * Nieuwe factuur in het dossier (na het bewaren in de app). f = een leesbare (tijdelijke) kopie om te herkennen,
+     * app = waar hij in de app staat (Facturen.opslaan: {kluis, t} of {pad, t}).
      * tekst = de tekst van de PDF als die al gelezen is (null: hier lezen). extra = velden erbij, bijv. bij facturen uit de
      * mail {via: de mailbron, kenmerken: wat de afzender en de PDF zeggen (FacturenHerken)}.
      */
-    static void nieuw(Context c, JSONObject lev, Facturen.Pdf p, String naam, File f, String tekst, JSONObject extra) {
+    static void nieuw(Context c, JSONObject lev, Facturen.Pdf p, String naam, File f, JSONObject app, String tekst, JSONObject extra) {
         try {
             JSONObject bron = p.bron == null ? new JSONObject() : new JSONObject(p.bron.toString());
             if (bron.optBoolean("toegevoegd")) bron.put("soort", "hand");
@@ -92,7 +92,7 @@ final class FacturenDossier {
                     .put("sha", p.sha).put("naam", naam).put("origineel", p.naam).put("grootte", p.data.length)
                     .put("leverancier", lev.optString("id")).put("leverancierNaam", lev.optString("naam"))
                     .put("opgehaald", System.currentTimeMillis()).put("bron", bron)
-                    .put("plekken", new JSONObject().put("app", new JSONObject().put("pad", f.getAbsolutePath()).put("t", System.currentTimeMillis())))
+                    .put("plekken", new JSONObject().put("app", app))
                     .put("verzonden", new JSONObject());
             if (extra != null) for (Iterator<String> it = extra.keys(); it.hasNext(); ) { String k = it.next(); s.put(k, extra.get(k)); }
             // Factuurgegevens uit de tekst van de PDF (Android 15+), anders uit de bestandsnaam
@@ -100,9 +100,12 @@ final class FacturenDossier {
             meta.put("bron", meta.length() > 0 ? "herkend" : "");
             if (PdfDoc.canText()) meta.put("versie", HERKEN_VERSIE);
             s.put("meta", meta);
+            JSONObject stuk;
             synchronized (Facturen.LOCK) {
                 JSONObject all = alle(c);
                 JSONObject oud = all.optJSONObject(p.sha);
+                File oudBestand = null;
+                stuk = s;
                 if (oud == null) { // eerder al aangeleverd (voor verwijderen of leegmaken)? Dan niet nog eens sturen
                     JSONObject eerder = FacturenAanlever.data(c).optJSONObject("eerder");
                     JSONObject v = eerder == null ? null : eerder.optJSONObject(p.sha);
@@ -111,10 +114,14 @@ final class FacturenDossier {
                 }
                 else { // opnieuw opgehaald (bijv. na het opnieuw toevoegen van de leverancier): de plek in de app klopt weer
                     if (oud.optJSONObject("plekken") == null) oud.put("plekken", new JSONObject());
+                    if (FacturenKluis.kluisId(s) != null) oudBestand = FacturenKluis.oudBestand(c, oud); // stond hij nog leesbaar: dat bestand is nu over
                     oud.getJSONObject("plekken").put("app", s.getJSONObject("plekken").getJSONObject("app"));
+                    stuk = oud;
                 }
                 bewaar(c, all);
+                if (oudBestand != null) oudBestand.delete();
             }
+            FacturenKluis.bijwerken(c, stuk); // datum en bedrag die nu herkend zijn, ook in de kluis
         } catch (Throwable ignored) { }
     }
 
@@ -309,6 +316,7 @@ final class FacturenDossier {
             s.put("meta", m);
             if (!lev.isEmpty()) s.put("leverancierNaam", lev);
             bewaar(c, all);
+            FacturenKluis.bijwerken(c, s); // datum, bedrag en leverancier ook bij het document in de kluis
         }
     }
 
@@ -352,19 +360,22 @@ final class FacturenDossier {
         String sha = Facturen.sha(data);
         if (bestandsnaam != null && bestandsnaam.length() > 120) bestandsnaam = bestandsnaam.substring(0, 110) + ".pdf";
         synchronized (Facturen.LOCK) { if (alle(c).has(sha)) throw new Exception("Deze factuur staat al in het dossier"); }
-        String id = lev != null ? lev.optString("id") : HANDMATIG;
-        File d = Facturen.pdfDir(c, id);
-        if (!d.isDirectory() && !d.mkdirs()) throw new Exception("Opslagmap maken lukt niet");
         String naam = Facturen.veiligeNaam(bestandsnaam == null || bestandsnaam.trim().isEmpty() ? naamLev + " " + sha.substring(0, 8) : bestandsnaam.trim());
         if (!naam.toLowerCase(Locale.ROOT).endsWith(".pdf")) naam += ".pdf";
-        File f = new File(d, naam);
-        for (int n = 2; f.exists(); n++) { f = new File(d, naam.replaceAll("(?i)\\.pdf$", "") + " (" + n + ").pdf"); }
-        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(data); o.getFD().sync(); }
         JSONObject l = lev != null ? lev : new JSONObject().put("id", HANDMATIG).put("naam", naamLev).put("soort", "hand");
-        Facturen.Pdf p = new Facturen.Pdf(data, f.getName(), sha, null, new JSONObject().put("toegevoegd", true));
-        nieuw(c, l, p, f.getName(), f);
+        JSONObject app;
+        try (FacturenKluis.Stuk st = FacturenKluis.tijdelijk(c, data, naam)) { // versleuteld in de documentenkluis (anders leesbaar, zoals vroeger)
+            app = Facturen.opslaan(c, l, data, naam, st.f, sha);
+            Facturen.Pdf p = new Facturen.Pdf(data, naam, sha, null, new JSONObject().put("toegevoegd", true));
+            nieuw(c, l, p, naam, st.f, app, null, null);
+        }
         if (lev == null) werkBij(c, sha, new JSONObject().put("leverancierNaam", naamLev));
-        synchronized (Facturen.LOCK) { if (!alle(c).has(sha)) { f.delete(); throw new Exception("Toevoegen aan het dossier lukt niet"); } }
+        synchronized (Facturen.LOCK) {
+            if (!alle(c).has(sha)) { // niet in het dossier gekomen: ook niet in de app laten staan
+                try { FacturenKluis.weg(c, new JSONObject().put("plekken", new JSONObject().put("app", app))); } catch (Exception ignored) { }
+                throw new Exception("Toevoegen aan het dossier lukt niet");
+            }
+        }
         return sha;
     }
 
@@ -379,8 +390,7 @@ final class FacturenDossier {
             FacturenRun r = FacturenRun.LOPEND.get();
             if (r != null && (r.id.equals(s.optString("leverancier")) || r.id.equals(s.optString("via")))) throw new Exception("Er worden nu facturen opgehaald; probeer het straks nog een keer");
             onthoudVerzonden(c, new JSONObject().put(sha, s));
-            File f = FacturenAanlever.bestand(c, s);
-            if (f != null && !f.delete() && f.exists()) throw new Exception("Het bestand weghalen lukt niet");
+            FacturenKluis.weg(c, s); // uit de documentenkluis (of het oude bestand); lukt dat niet, dan blijft alles staan
             all.remove(sha);
             bewaar(c, all);
             String lev = s.optString("via", "").isEmpty() ? s.optString("leverancier") : s.optString("via"); // uit de mail: de mailbron onthoudt wat hij had
@@ -505,6 +515,7 @@ final class FacturenDossier {
                         .put("mailSinds", 0).put("mailMeer", false).put("log", new JSONArray()).put("nieuw", 0).put("msg", "").put("ok", true)
                         .put("heelPogingen", 0).put("gedekt", 0).put("mailFouten", 0));
             }
+            FacturenKluis.allesWeg(c); // de facturen in de documentenkluis
             File pdf = new File(Facturen.dir(c), "pdf");
             File[] mappen = pdf.listFiles();
             if (mappen != null) for (File m : mappen) {
@@ -617,8 +628,8 @@ final class FacturenDossier {
         java.util.Map<String, JSONObject> nieuw = new java.util.LinkedHashMap<>();
         for (java.util.Map.Entry<String, JSONObject> e : lezen.entrySet()) { // buiten het slot: PDF's lezen duurt even
             JSONObject s = e.getValue();
-            File f = FacturenAanlever.bestand(c, s);
-            String tekst = f == null ? "" : tekst(f);
+            String tekst;
+            try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekst(st.f); }
             nieuw.put(e.getKey(), herken(tekst + "\n" + naamZonderSha(s.optString("origineel"), s.optString("sha")) + "\n" + naamZonderSha(s.optString("naam"), s.optString("sha"))));
         }
         int beter = 0;
@@ -632,6 +643,7 @@ final class FacturenDossier {
                 s.put("meta", m);
             }
             bewaar(c, all);
+            for (String sha : nieuw.keySet()) { JSONObject s = all.optJSONObject(sha); if (s != null) FacturenKluis.bijwerken(c, s); }
         }
         return beter;
     }
