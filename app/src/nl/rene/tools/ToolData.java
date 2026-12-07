@@ -110,6 +110,9 @@ final class ToolData {
         // De inbox van Signalen kan afspraken en lijstpunten uit andere tools bevatten (Notities is een eigen onderdeel) en is
         // opnieuw af te leiden: niet in de leesbare Toolgegevens. In "Alle appgegevens" (versleuteld) gaat hij wel mee.
         if (r.equals("signalen/items.json")) return false;
+        // Het facturendossier staat versleuteld (facturen/dossier.bin) en gaat alleen in "Alle appgegevens" mee; een oud
+        // leesbaar dossier.json nooit meer meenemen of terugzetten.
+        if (r.equals("facturen/dossier.json")) return false;
         if (r.startsWith("beveiliging/")) return false; // namen van je apps (ook in wat je als in orde markeerde): alleen in de versleutelde backup
         // Betalingen (namen, rekeningnummers, bedragen): alleen in de versleutelde "Alle appgegevens", niet leesbaar.
         if (r.startsWith("betalen/")) return false;

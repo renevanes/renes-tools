@@ -37,6 +37,9 @@ final class FacturenDossier {
     // Het laatst gelezen of geschreven dossier (alleen in het geheugen, onder Facturen.LOCK): niet bij elke vraag opnieuw
     // ontsleutelen via de sleutelopslag. Geldt zolang het bestand dezelfde tijd en grootte heeft.
     private static String cache;
+    // Lezen mislukte (bijv. de sleutelopslag even niet bereikbaar): dan schrijft bewaar niets, ook als een volgende poging
+    // wel lukt, want de aanroeper werkt dan met een leeg dossier uit alle(). Weg na een gelukte alle().
+    private static boolean leesFout;
     private static long cacheT = -1, cacheN = -1;
 
     /** Na terugzetten: het dossier opnieuw van schijf lezen. */
@@ -46,6 +49,8 @@ final class FacturenDossier {
     private static String lees(Context c) throws Exception {
         File f = file(c);
         if (f.exists()) {
+            File o = oud(c); // een leesbaar dossier.json naast het versleutelde (oude Toolgegevens terugzetten, wissen mislukt): weg
+            if (JsonFileStore.exists(o)) JsonFileStore.delete(o);
             if (cache != null && f.lastModified() == cacheT && f.length() == cacheN) return cache;
             if (f.length() > MAX_BYTES + 1024) throw new Exception("Het dossier is te groot");
             java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
@@ -89,23 +94,24 @@ final class FacturenDossier {
         synchronized (Facturen.LOCK) {
             try {
                 String t = lees(c);
+                leesFout = false;
                 if (t == null) { JSONObject o = overnemen(c); bewaar(c, o); return o; }
                 JSONObject o = new JSONObject(t).optJSONObject("items");
                 return o == null ? new JSONObject() : o;
-            } catch (Exception e) { return new JSONObject(); }
+            } catch (Throwable e) { leesFout = true; return new JSONObject(); }
         }
     }
 
     /** Is het dossier te lezen? Zo niet, dan wordt er niets in geschreven en niets aangeleverd (anders gaat alles kwijt of dubbel). */
     static boolean leesbaar(Context c) {
         synchronized (Facturen.LOCK) {
-            try { lees(c); return true; } catch (Exception e) { return false; }
+            try { lees(c); return true; } catch (Throwable e) { return false; }
         }
     }
 
     static void bewaar(Context c, JSONObject items) throws Exception {
         synchronized (Facturen.LOCK) {
-            if (!leesbaar(c)) throw new Exception("Het dossier is onleesbaar; er is niets veranderd");
+            if (leesFout || !leesbaar(c)) throw new Exception("Het dossier is onleesbaar; er is niets veranderd");
             schrijf(c, new JSONObject().put("items", items).toString());
         }
     }
@@ -583,6 +589,7 @@ final class FacturenDossier {
             }
             JsonFileStore.delete(oud(c));
             cache = null;
+            leesFout = false; // bewust leegmaken: het oude dossier is niet meer nodig
             if (file(c).exists() && !file(c).delete()) throw new Exception("Het dossier wissen lukt niet");
             bewaar(c, new JSONObject());
             JSONObject a = FacturenAanlever.data(c);

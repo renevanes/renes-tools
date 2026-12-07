@@ -712,14 +712,21 @@ final class AppBackup {
                     Kluis.writeEncrypted(new File(st, CpapLog.FILE), cpap.toString().getBytes(StandardCharsets.UTF_8));
                 } catch (Exception ex) { App.log(c, "HERSTEL", "cpap overgeslagen"); }
             }
+            boolean dossierLokaal = false;
+            for (String[] sk : m.skipped) if ("facturendossier".equals(sk[0])) dossierLokaal = true; // niet te lezen bij het maken
             if (x.fdossier != null) { // het facturendossier: opnieuw versleutelen met de kluissleutel van deze installatie
+                boolean goed = true;
                 try { FacturenDossier.check(new String(x.fdossier, StandardCharsets.UTF_8)); }
-                catch (Exception ex) { throw new Exception("Het facturendossier in deze backup is niet te lezen"); }
-                File out = new File(x.stFiles, FacturenDossier.PAD), dir = out.getParentFile();
-                if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Klaarzetten lukt niet");
-                new File(x.stFiles, "facturen/dossier.json").delete(); // nooit naast het nieuwe een oud leesbaar dossier
-                Kluis.writeEncrypted(out, x.fdossier);
+                catch (Exception ex) { goed = false; dossierLokaal = true; App.log(c, "HERSTEL", "facturendossier overgeslagen"); }
+                if (goed) {
+                    File out = new File(x.stFiles, FacturenDossier.PAD), dir = out.getParentFile();
+                    if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Klaarzetten lukt niet");
+                    new File(x.stFiles, "facturen/dossier.json").delete(); // nooit naast het nieuwe een oud leesbaar dossier
+                    Kluis.writeEncrypted(out, x.fdossier);
+                }
             }
+            // Geen bruikbaar dossier in de backup: het dossier van deze telefoon houden (de map facturen wordt wel vervangen)
+            if (dossierLokaal) x.s.grootLokaal.add(FacturenDossier.PAD);
             if (x.models != null) Contacts.writeText(new File(st, "modellen.json"), new String(x.models, StandardCharsets.UTF_8), false);
             if (x.state != null) Contacts.writeText(new File(st, "toestand.json"), new String(x.state, StandardCharsets.UTF_8), false);
 
