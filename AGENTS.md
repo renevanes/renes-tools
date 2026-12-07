@@ -60,6 +60,8 @@ tijdens de overgang ook nog in `update/` als reserve; zie `docs/ontwikkelen-en-u
 - **Geen anonieme inner classes** en **geneste classes altijd `static`** (ook enums en `LruCache`-subclasses): D8 crasht er
   anders op. Lambda's mogen wel. Controle na het bouwen:
   `for f in build/classes/nl/rene/tools/*.class; do javap -v "$f" | grep -q "<no name>" && echo ANON $f; done`
+  (een geneste klasse die een generieke interface doet, zoals `DnsWachtTunnel$Antwoord` met `DnsResolver.Callback<byte[]>`,
+  geeft hier ook een treffer door de parameters van de overbrugmethode: die is niet anoniem)
 - **Achtergrondthreads vangen `Throwable`**: een ongevangen fout op een thread laat de hele app stoppen. Gebruik
   `new Thread(App.veilig(() -> …), "naam")` (de fout komt als soort DRAAD in het foutlogboek), of vang `Throwable` in de
   lambda of de aangeroepen methode; heeft de interface een terugroep nodig, geef die mee: `App.veilig(werk, naFout)`.
@@ -647,6 +649,7 @@ alles kunnen lezen, dat controleert Bouwen en testen):
 | Voorleesstemmen (Piper: int8 = compact, of volledige precisie; een NC-licentie krijgt `.nonCommercial()` en zit niet in de Play-versie) | `VoiceModels.java` (grootte + SHA-256), modelkaarten in `app/voorlezen/` | Onderhoud: bestaat het releasebestand nog met dezelfde grootte | alleen op verzoek van Rene; een ander bestand krijgt een eigen id (de app weigert een gewijzigd bestand). De bron is het upstream releaselabel `tts-models` (kan veranderen): Rene kan later een eigen kopie toevoegen met `.withMirror("https://…")` (zelfde bestand en SHA-256, geprobeerd als de bron faalt); agents maken zelf geen releases of uploads |
 | Spraakmodellen (whisper ggml) | `Transcribe.java` (vaste SHA-256) | niet automatisch: het formaat verandert zelden | alleen op verzoek van Rene |
 | Stalkerware-lijst (Echap stalkerware-indicators, CC BY 4.0) | `web/beveiliging-stalkerware.yaml` (kopregels: commit en datum; verder ongewijzigd) | Onderhoud: datum in de kopregel (ouder dan 90 dagen = melding) | agent: het nieuwe `ioc.yaml` overnemen met dezelfde kopregels (commit, datum); `BeveiligingTest` leest het bestand. Telefoons halen zelf wekelijks de nieuwste op |
+| Spywarelijsten (MVT-project: mvt-indicators, onderzoek van o.a. Amnesty International) | niet in de repository: de telefoon haalt de index (`Spionlijst.INDEX_URL`) en de STIX2-bestanden daaruit zelf op (alleen GitHub-eigenaren in `Spionlijst.EIGENAREN`) | niet nodig: altijd de nieuwste | agent: alleen als het formaat van de index of STIX2 verandert (`SpionlijstTest`) |
 | Toiletten-momentopname (OpenStreetMap, ODbL) | release `toiletten-gegevens` (workflow `toiletten-gegevens.yml`, `tools/toiletten/`; Geofabrik-extract met osmium) | Onderhoud: datum in `meta.json` (ouder dan 10 dagen = melding) | vanzelf elke week; agent: als de workflow faalt (oorzaak oplossen, met de hand starten) |
 
 Nieuwe APK nodig (Rene installeert die zelf): bij alles in `app/` (whisper, llama, Java), dus niet bij Actions,
@@ -1284,6 +1287,41 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   of in de leesbare Toolgegevens. De opgehaalde lijst staat in de
   cache (wat de app vertrouwt, komt nooit uit een backup). Logsoort `VEILIG` alleen met aantallen en vaste woorden, nooit
   namen van apps. Namen van apps en certificaten zijn tekst van buiten: `esc`/`textContent`, `translate="no"`.
+- **Spywarelijsten** (`Spionlijst`, zuiver, `SpionlijstTest`): naast de lijst van Echap (pakketten, certificaten, en nu ook
+  `domains`/`websites`) haalt `BeveiligingScan.spionBijwerken` samen met de wekelijkse lijst de index van het MVT-project op en
+  daaruit de STIX2-bestanden (alleen `domain-name:value` en `app:id`; begrensd per bestand, samen en in tijd), in zijn geheel,
+  naar `cache/beveiliging/spyware.json`. Lukt het niet, dan blijft de vorige. Een pakket op die lijst = bevinding `spyware`
+  (Ernstig). Grote, gewone domeinen (`Spionlijst.WIJD`) tellen nooit als treffer, ook niet als ze op een lijst staan.
+- **Servercontrole** (wens van Rene, 07-12-2026; `DnsWacht` zuiver, `DnsWachtTunnel`, `DnsWachtTest`; scherm `s-veiligdns`,
+  `s-veiligdnsapp`, `83b-beveiliging-servers.js`, prefix `bvd`): een VPN die alleen op de telefoon bestaat (Android 10+,
+  `VpnSvc` met id `dnswacht`, als backend van de bestaande VPN-dienst). Alleen het DNS-adres `DNS_ADRES` gaat door de tunnel;
+  Android zegt per vraag de app (`getConnectionOwnerUid`), Tools noteert de naam (per app hooguit `MAX_PER_APP`, `BEWAAR_MS`)
+  en stuurt de vraag ongewijzigd door met `DnsResolver.rawQuery` op het onderliggende netwerk. Geen server, niets naar buiten.
+  **Standaard uit, uitzetten moet altijd makkelijk** (wens van Rene): de schakelaar (zonder vraag), Uitzetten in de melding,
+  de VPN-tegel, de VPN-instellingen van Android (`onRevoke`: ook als er een tunnel van Tools draaide), en het vangnet: een
+  proefvraag bij het aanzetten (`PROEF_MS`), `MAX_FOUTEN` mislukte vragen achter elkaar plus `VANGNET_MS` niets gelukt op
+  een gevalideerd netwerk (`VpnSvc.onderMetInternet`: niet in vliegtuigmodus), of de lezer die stopt = uit, met een melding.
+  Tijdslimieten (`VRAAG_MS`), proef, logboek en microfoon/camera lopen op een eigen draad, niet op de hoofddraad; het
+  doorsturen wacht nooit op een slot (wachtrij naar het logboek). Nooit `setMetered(true)` (dan is elke wifi "betaald";
+  `DnsWachtTest` bewaakt dat). TCP naar het DNS-adres krijgt meteen een RST (`tcpWeiger`). Een tunnel van de VPN-tool gaat
+  voor (en mag vanzelf aan: `Vpn.onNetwork` telt de Servercontrole niet als draaiend); daarna komt de Servercontrole vanzelf
+  terug (`VpnSvc.stopTunnel`, statische Handler). Na een herstart of update start hij weer als hij aan stond
+  (`DnsWacht.naHerstart`: alleen als `draait` nog stond, dus als hij draaide toen het stopte), maar nooit als er een VPN van
+  een andere app draait (`andereVpn`: Android zou die stil uitzetten). Bij een scan worden de servers per app vergeleken met de lijsten (`stand.servers`, bevinding
+  `server`: Ernstig, of Let op bij de website van een maker). Niet zichtbaar voor de controle: de DNS-cache van Android, Privé-DNS
+  op een vaste aanbieder (waarschuwing `bvd-prive`), apps die zelf versleuteld opzoeken, een andere VPN; dat staat op het scherm.
+- **Microfoon en camera** (`s-veiliggebruik`): zolang de Servercontrole draait, houdt `DnsWachtTunnel` met
+  `AudioRecordingCallback` en `CameraManager.AvailabilityCallback` bij wanneer ze in gebruik zijn, met scherm aan/uit, of er
+  gebeld werd en de app die in beeld was (Toegang tot gebruik). Alleen een overzicht, geen melding (keuze van Rene).
+  Een opname van Tools zelf (Slaappraat, gesprekken opnemen) krijgt `tools` en valt niet op.
+  `beveiliging/dns.json` en `gebruik.json` gaan nergens mee (`PATH_SKIP`), de instelling `dnswacht` ook niet (`PREFS_SKIP`,
+  en uitgesloten in de Android-backup): na terugzetten staat hij uit, er gaat nooit vanzelf een VPN aan.
+- **Doorschakelen en SIM** (`TelefoonStand`): bevinding `doorschakel` als de provider meldt dat alle oproepen worden
+  doorgeschakeld (de knop zet `*#21#` klaar, bellen doet Rene); bevinding `sim` als er een SIM, eSIM of provider bij kwam
+  die bij geen eerdere eigen scan in de telefoon zat (`TelefoonStand.nieuweSim`; een SIM die eruit gaat of uit staat telt
+  niet). Het ijkpunt (afgeleide codes, nooit een nummer) staat in `telefoonstand` (`PREFS_SKIP`, niet in de Android-backup).
+  De eerste scan met een SIM (of na een leeg ijkpunt) ijkt zonder melding.
+- Tests (uitbreiding): `tests/ui/beveiliging-servercontrole.test.js`; Java: `SpionlijstTest`, `DnsWachtTest`, `BeveiligingTest`.
 - Tests: `tests/ui/beveiliging.test.js`; Java: `BeveiligingTest`.
 
 ## Nieuws (feeds lezen)

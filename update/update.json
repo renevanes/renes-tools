@@ -1,16 +1,40 @@
 {
   "app": "Tools",
-  "versionName": "1.315",
-  "versionCode": 316,
-  "nativeLevel": 269,
+  "versionName": "1.318",
+  "versionCode": 319,
+  "nativeLevel": 271,
   "web": "index.html",
-  "webSha256": "b22dfdc84e9e43ba9e7e58e0418c48b5cae0dd8070ec1207dd5a49bc3cc42c66",
+  "webSha256": "e0bbbbad32fc087957177768d0f83c620cdbe5e6967c6c9ac6622938dc53ac98",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "ddd956c7db31f34c51fe47e5dd2df5fc192415c2b82c624de69cc9753978e7fa",
-  "apkBytes": 32631339,
+  "apkSha256": "b8c60b40f8a5f7185fce716d0e039dbe5c6295cb9c2f7f371190bc2b18268e0f",
+  "apkBytes": 32709163,
   "changelog": [
+    {
+      "version": "1.318",
+      "date": "2026-12-07",
+      "changes": [
+        "Beveiligingscheck: nieuwe Servercontrole (standaard uit, Android 10 en nieuwer). Een VPN die alleen op je telefoon bestaat ziet welke servers apps opzoeken en vergelijkt ze met lijsten van bekende spyware en stalkerware; je internet gaat er gewoon buitenom en niets verlaat je telefoon. Uitzetten kan altijd met één tik: de schakelaar, Uitzetten in de melding, de VPN-tegel of de VPN-instellingen van Android. Lukt het opzoeken niet, dan zet Tools hem zelf uit.",
+        "Beveiligingscheck: zolang de Servercontrole aan staat, zie je bij Microfoon en camera wanneer die in gebruik waren (met het scherm uit valt het op).",
+        "Beveiligingscheck: haalt nu ook de openbare lijsten met spyware van onderzoekers (MVT-project, o.a. Amnesty International) op en kijkt of een app daarop staat.",
+        "Beveiligingscheck: waarschuwt als al je oproepen worden doorgeschakeld, of als er een andere SIM of provider in zit dan bij je vorige eigen scan."
+      ]
+    },
+    {
+      "version": "1.317",
+      "date": "2026-12-07",
+      "changes": [
+        "Beveiligingscheck: loop met een checklist je accounts, locatie delen, trackers, updates, diefstalbeveiliging en verdachte verzoeken na."
+      ]
+    },
+    {
+      "version": "1.316",
+      "date": "2026-12-07",
+      "changes": [
+        "Agenda: synchroniseren met Google, één of beide kanten op (Agenda → Instellingen → Synchroniseren met Google). Kies de agenda, hoe vaak (met de hand tot elk kwartier), welke periode, wat verwijderen doet en wat er gebeurt als iets aan beide kanten gewijzigd is; met een veiligheidsrem, conflicten om te kiezen en een logboek van elke ronde."
+      ]
+    },
     {
       "version": "1.315",
       "date": "2026-12-07",
@@ -155,32 +179,8 @@
       "changes": [
         "Pakketten: de postcode voor PostNL en GLS komt nu vanzelf uit Stamgegevens (de postcode van jezelf); een zelf ingevulde postcode gaat voor. Uit te zetten bij de instellingen van Pakketten."
       ]
-    },
-    {
-      "version": "1.298",
-      "date": "2026-12-02",
-      "changes": [
-        "Nieuw: Pakketten. Volg zendingen van DHL, PostNL, DPD en GLS: plak een volgcode, link of mail, of deel een mail met Pakket volgen. Tools kijkt zelf bij de vervoerder en meldt via Signalen als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of er een probleem is. Desgewenst zoekt Tools ook zelf in Gmail naar volgcodes."
-      ]
-    },
-    {
-      "version": "1.297",
-      "date": "2026-12-02",
-      "changes": [
-        "Podcasts → ⋯ → Abonnementen importeren (OPML): je ziet eerst hoeveel podcasts er nieuw zijn en hoeveel je al volgt, en pas na een ja worden ze gevolgd.",
-        "Instellingen → Koppelingen toont nu ook VPN (aantal servers, verbonden) en elke nieuwsbron waarbij je inlogt, met uitgelogd in rood.",
-        "Startte een nieuwe interface twee keer niet, dan krijgt hij met Controleren op updates (met de hand) nog één kans."
-      ]
-    },
-    {
-      "version": "1.296",
-      "date": "2026-12-01",
-      "changes": [
-        "Nieuw: Documentlezer. Open Word, Excel en PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, CSV, JSON, XML, HTML, e-mail (.eml en .msg) en zip-bestanden, goed leesbaar met tabellen en plaatjes; met zoeken, voorlezen, naar de kluis en omzetten naar PDF.",
-        "Tools staat nu bij Openen met voor documenten, e-mail, zip-bestanden, e-boeken, foto's, audio en video: tik in een andere app op een bestand en kies Tools."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-316-ddd956c7db31.apk",
-  "webSig2": "VbkkeeEDNWZEmhyTTrz1B6YC3kQqir+02t6HbMGXEwf2nEv53AVqzCLjHWvp94/kTFjaZFDlYDbebtCUZQRky4XKGeWvY7EwSmrieFYTtLlNF464ldGgpTMUg8bMUt8rvmpmF18d74nbTi3VabN0V1ScXnP0OOCPKcZYU4e6V9Ug0SMM/3bfyPXi5xx/5Aytv0rxTFHlrQTTlLslUQSDvvtWl++Kdzh2WyfaQ0dCc27Lr+s5epa5bl2Z6BMhS97K3mCrO9NuZ/kb1gV8MSWeM8vTvlBPBopqvBV5yWMPLZ5FEmm6sYRLGj5KrKYln1+iTyOVXQaSkhZSblWoN6oTKUjLJ/aa2a3HLajRfkZt04vUKDIgSs5V8xok6aCOKcNqh2C+BgfqlACVmZkKPg2sXAi9XQxWaK96d3ksM4Mj4MCxp7DM0jqZQoPtiNbNTfhFpANLsPuWZ9DKOPS3S93oR6wOK45eWs943s527qLrJIbVSijeywOZEcGCbUEtFqKc"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-319-b8c60b40f8a5.apk",
+  "webSig2": "YoU/ErwMDqU2J7U9aNn+zSp6mpELc+EOrkZkTrOosraNTcperc7VVAvs0cvCaYjeB6wDvXeB7w4qrV8ouLYMpJuHCXANLJvKN5s/J1IeW9lN66p0LRvnFbqicFpyR0IwWGSj1W7abyP46sya8ZmzQH6lmJUE4jGIEPRYr6Evjnob90MxfbTluhU9nEivVqJNIZyKjyn85GPOCEkbLQrDvBI1MJwFjmZ5vAxGwseR+Qbt+iTt3okrtCE3kqI+r5JK7kZ+aY9dP47stBhAvGseH/Laf+TY33zbXaKfk6Z8gxkBTrmPfBSBo/s4zvvUuP0BGOhl+nSNXrHD17ac98VBAw18Dzv9B2EeUYKaWz7d9eFaVewwx5JPOADHd4K5Nwd1VFWEJzOgS/dU5Cw5BVv/TkOtX4MFCJ8Aa9NNxYIi5fk8gYJpOewJcu3bqE1Mr1PF7WMhmn/t8rzD9PH9AsWT8/rJL7Ix48xtzL07oDiQQoUkTRpMUKH9n08uxn2cjWPI"
 }

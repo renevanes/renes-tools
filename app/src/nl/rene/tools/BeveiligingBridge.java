@@ -198,4 +198,165 @@ public class BeveiligingBridge extends CpapBridge {
             try { return new JSONObject().put("ok", false).put("fout", Taal.tx(ctx, m)).toString(); } catch (Exception x) { return "{\"ok\":false}"; }
         }
     }
+
+    // ---------------------------------------------------------------- Servercontrole (lokale VPN) en microfoon/camera
+
+    /** De stand van de Servercontrole voor het scherm. Geen VpnService.prepare(): dat zet stilletjes de VPN van een andere app uit. */
+    @JavascriptInterface public String bvDns() {
+        try {
+            JSONObject o = new JSONObject().put("kan", Build.VERSION.SDK_INT >= 29 && mag());
+            if (Build.VERSION.SDK_INT < 29 || !mag()) return o.toString();
+            boolean draait = VpnSvc.dnsModus();
+            DnsWacht.Logboek log = DnsWachtTunnel.logboek(ctx);
+            android.content.SharedPreferences p = DnsWacht.prefs(ctx);
+            o.put("aan", DnsWacht.aan(ctx)).put("draait", draait).put("tunnel", VpnSvc.on() && !draait).put("status", VpnSvc.status == null ? "" : VpnSvc.status)
+                    .put("vragen", DnsWachtTunnel.vragen).put("fouten", DnsWachtTunnel.fouten).put("laatsteOk", DnsWachtTunnel.laatsteOk)
+                    .put("sinds", draait ? DnsWachtTunnel.begonnen : 0).put("uitReden", p.getString("uitReden", "")).put("uitT", p.getLong("uitT", 0))
+                    .put("namen", log.aantalNamen());
+            synchronized (log) { o.put("apps", log.apps.size()); }
+            String naam = vastePriveDns();
+            o.put("privedns", naam == null ? "" : NieuwsFeed.cut(naam, 120));
+            int[] g = DnsWachtTunnel.gebruik(ctx).telling(System.currentTimeMillis());
+            o.put("gebruik", new JSONArray().put(g[0]).put(g[1]));
+            return o.toString();
+        } catch (Throwable t) { return "{}"; }
+    }
+
+    /**
+     * Staat Privé-DNS vast op een aanbieder? Dan gaan de vragen niet via de Servercontrole. Eerst de instelling zelf
+     * (het actieve netwerk is de VPN van Tools, daar staat het niet bij), anders het gewone netwerk.
+     */
+    private String vastePriveDns() {
+        try {
+            String modus = android.provider.Settings.Global.getString(ctx.getContentResolver(), "private_dns_mode");
+            if ("hostname".equals(modus)) {
+                String naam = android.provider.Settings.Global.getString(ctx.getContentResolver(), "private_dns_specifier");
+                if (naam != null && !naam.isEmpty()) return naam;
+            }
+        } catch (Throwable ignored) { }
+        try {
+            android.net.ConnectivityManager cm = ctx.getSystemService(android.net.ConnectivityManager.class);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc == null || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) continue;
+                android.net.LinkProperties lp = cm.getLinkProperties(n);
+                String naam = lp == null ? null : lp.getPrivateDnsServerName();
+                if (naam != null && !naam.isEmpty()) return naam;
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    /**
+     * Aan of uit. Aan: eerst toestemming van Android als dat nodig is (antwoord "consent"; daarna onVpnChanged).
+     * Uit: meteen, en hij blijft uit tot Rene hem weer aanzet. Geeft "" of een zin.
+     */
+    @JavascriptInterface public String bvDnsZet(boolean aan) {
+        if (!mag() || Build.VERSION.SDK_INT < 29) return Taal.tx(ctx, "De Servercontrole werkt vanaf Android 10");
+        if (!aan) {
+            DnsWacht.zet(ctx, false, "app");
+            if (VpnSvc.dnsModus()) Vpn.stop(ctx, "app");
+            return "";
+        }
+        DnsWacht.zet(ctx, true, null);
+        String r = Vpn.start(ctx, DnsWacht.ID, "app");
+        if (Vpn.NEED_CONSENT.equals(r)) { askConsent(DnsWacht.ID); return "consent"; }
+        if (Vpn.BACKGROUND.equals(r)) return Taal.tx(ctx, "Android liet de VPN nu niet starten; probeer het nog eens");
+        if (!r.isEmpty()) { DnsWacht.zet(ctx, false, "mislukt"); return Taal.tx(ctx, r); }
+        return "";
+    }
+
+    /** Per app: hoeveel namen, hoe vaak, wanneer het laatst, en of er een naam van een lijst bij zat. */
+    @JavascriptInterface public String bvDnsApps() {
+        if (!mag() || Build.VERSION.SDK_INT < 29) return "[]";
+        try {
+            DnsWacht.Logboek log = DnsWachtTunnel.logboek(ctx);
+            java.util.Set<String> met = new java.util.HashSet<>();
+            JSONArray tr = treffers(log);
+            for (int i = 0; i < tr.length(); i++) met.add(tr.getJSONObject(i).optString("pkg"));
+            java.util.List<JSONObject> rijen = new java.util.ArrayList<>();
+            synchronized (log) {
+                for (java.util.Map.Entry<String, java.util.Map<String, long[]>> e : log.apps.entrySet()) {
+                    long vragen = 0, laatst = 0;
+                    for (long[] r : e.getValue().values()) { vragen += r[0]; laatst = Math.max(laatst, r[2]); }
+                    rijen.add(new JSONObject().put("pkg", e.getKey()).put("namen", e.getValue().size()).put("vragen", vragen).put("laatst", laatst).put("treffer", met.contains(e.getKey())));
+                }
+            }
+            for (JSONObject r : rijen) r.put("naam", DnsWachtTunnel.label(ctx, r.optString("pkg")));
+            java.util.Collections.sort(rijen, (x, y) -> {
+                int t = Boolean.compare(y.optBoolean("treffer"), x.optBoolean("treffer"));
+                return t != 0 ? t : Long.compare(y.optLong("laatst"), x.optLong("laatst"));
+            });
+            return new JSONArray(rijen).toString();
+        } catch (Throwable t) { return "[]"; }
+    }
+
+    private JSONArray treffers(DnsWacht.Logboek log) throws Exception {
+        Beveiliging.Lijst l = BeveiligingScan.lijst(ctx);
+        java.util.Map<String, String> srv = new java.util.HashMap<>(BeveiligingScan.spion(ctx).domeinen);
+        srv.putAll(l.servers);
+        return log.treffers(srv, l.websites);
+    }
+
+    /** De namen die één app opzocht, nieuwste eerst, met de bron als hij op een lijst staat. */
+    @JavascriptInterface public String bvDnsApp(String pkg) {
+        if (!mag() || Build.VERSION.SDK_INT < 29 || pkg == null) return "{}";
+        try {
+            DnsWacht.Logboek log = DnsWachtTunnel.logboek(ctx);
+            Beveiliging.Lijst l = BeveiligingScan.lijst(ctx);
+            java.util.Map<String, String> srv = new java.util.HashMap<>(BeveiligingScan.spion(ctx).domeinen);
+            srv.putAll(l.servers);
+            java.util.List<JSONObject> rijen = new java.util.ArrayList<>();
+            synchronized (log) {
+                java.util.Map<String, long[]> m = log.apps.get(pkg);
+                if (m != null) for (java.util.Map.Entry<String, long[]> e : m.entrySet()) {
+                    String b = Spionlijst.treffer(srv, e.getKey()), w = b == null ? Spionlijst.treffer(l.websites, e.getKey()) : null;
+                    JSONObject r = new JSONObject().put("n", e.getKey()).put("aantal", e.getValue()[0]).put("eerst", e.getValue()[1]).put("laatst", e.getValue()[2]);
+                    if (b != null) r.put("bron", b).put("soort", "server"); else if (w != null) r.put("bron", w).put("soort", "website");
+                    rijen.add(r);
+                }
+            }
+            java.util.Collections.sort(rijen, (x, y) -> {
+                int t = Boolean.compare(y.has("bron"), x.has("bron"));
+                return t != 0 ? t : Long.compare(y.optLong("laatst"), x.optLong("laatst"));
+            });
+            return new JSONObject().put("pkg", pkg).put("naam", DnsWachtTunnel.label(ctx, pkg)).put("namen", new JSONArray(rijen)).toString();
+        } catch (Throwable t) { return "{}"; }
+    }
+
+    /** Alles wat de Servercontrole bijhield wissen (de instelling blijft). */
+    @JavascriptInterface public void bvDnsWis() {
+        if (!mag() || Build.VERSION.SDK_INT < 29) return;
+        DnsWachtTunnel.logboek(ctx).wis();
+        new Thread(App.veilig(() -> DnsWachtTunnel.bewaar(ctx)), "beveiliging-dns-wis").start();
+    }
+
+    /** Overzicht van microfoon- en cameragebruik, nieuwste eerst (alleen tonen, niet melden). */
+    @JavascriptInterface public String bvGebruik() {
+        if (!mag() || Build.VERSION.SDK_INT < 29) return "{}";
+        try {
+            DnsWacht.Gebruik g = DnsWachtTunnel.gebruik(ctx);
+            JSONArray l = new JSONArray();
+            java.util.Map<String, String> namen = new java.util.HashMap<>();
+            synchronized (g) {
+                for (int i = g.lijst.size() - 1; i >= 0; i--) l.put(new JSONObject(g.lijst.get(i).toString()));
+            }
+            for (int i = 0; i < l.length(); i++) {
+                JSONObject r = l.getJSONObject(i);
+                String app = r.optString("app");
+                if (app.isEmpty()) continue;
+                if (!namen.containsKey(app)) namen.put(app, ctx.getPackageName().equals(app) ? "Tools" : DnsWachtTunnel.label(ctx, app));
+                r.put("appNaam", namen.get(app));
+            }
+            int[] t = g.telling(System.currentTimeMillis());
+            return new JSONObject().put("lijst", l).put("telling", new JSONArray().put(t[0]).put(t[1])).put("loopt", VpnSvc.dnsModus())
+                    .put("toegang", GebruikStore.usageAccess(ctx)).toString();
+        } catch (Throwable t) { return "{}"; }
+    }
+
+    @JavascriptInterface public void bvGebruikWis() {
+        if (!mag() || Build.VERSION.SDK_INT < 29) return;
+        DnsWachtTunnel.gebruik(ctx).wis();
+        new Thread(App.veilig(() -> DnsWachtTunnel.bewaar(ctx)), "beveiliging-gebruik-wis").start();
+    }
 }

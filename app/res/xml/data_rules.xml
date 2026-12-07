@@ -36,6 +36,8 @@
         <exclude domain="file" path="agenda/" />
         <exclude domain="file" path="signalen/" />
         <exclude domain="file" path="beveiliging/" />
+        <exclude domain="sharedpref" path="dnswacht.xml" />
+        <exclude domain="sharedpref" path="telefoonstand.xml" />
         <exclude domain="file" path="betalen/" />
         <exclude domain="file" path="pakketten/" />
         <exclude domain="file" path="mcp/" />
@@ -105,6 +107,8 @@
         <exclude domain="file" path="agenda/" />
         <exclude domain="file" path="signalen/" />
         <exclude domain="file" path="beveiliging/" />
+        <exclude domain="sharedpref" path="dnswacht.xml" />
+        <exclude domain="sharedpref" path="telefoonstand.xml" />
         <exclude domain="file" path="betalen/" />
         <exclude domain="file" path="pakketten/" />
         <exclude domain="file" path="mcp/" />

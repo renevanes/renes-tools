@@ -1,5 +1,29 @@
 [
   {
+    "version": "1.318",
+    "date": "2026-12-07",
+    "changes": [
+      "Beveiligingscheck: nieuwe Servercontrole (standaard uit, Android 10 en nieuwer). Een VPN die alleen op je telefoon bestaat ziet welke servers apps opzoeken en vergelijkt ze met lijsten van bekende spyware en stalkerware; je internet gaat er gewoon buitenom en niets verlaat je telefoon. Uitzetten kan altijd met één tik: de schakelaar, Uitzetten in de melding, de VPN-tegel of de VPN-instellingen van Android. Lukt het opzoeken niet, dan zet Tools hem zelf uit.",
+      "Beveiligingscheck: zolang de Servercontrole aan staat, zie je bij Microfoon en camera wanneer die in gebruik waren (met het scherm uit valt het op).",
+      "Beveiligingscheck: haalt nu ook de openbare lijsten met spyware van onderzoekers (MVT-project, o.a. Amnesty International) op en kijkt of een app daarop staat.",
+      "Beveiligingscheck: waarschuwt als al je oproepen worden doorgeschakeld, of als er een andere SIM of provider in zit dan bij je vorige eigen scan."
+    ]
+  },
+  {
+    "version": "1.317",
+    "date": "2026-12-07",
+    "changes": [
+      "Beveiligingscheck: loop met een checklist je accounts, locatie delen, trackers, updates, diefstalbeveiliging en verdachte verzoeken na."
+    ]
+  },
+  {
+    "version": "1.316",
+    "date": "2026-12-07",
+    "changes": [
+      "Agenda: synchroniseren met Google, één of beide kanten op (Agenda → Instellingen → Synchroniseren met Google). Kies de agenda, hoe vaak (met de hand tot elk kwartier), welke periode, wat verwijderen doet en wat er gebeurt als iets aan beide kanten gewijzigd is; met een veiligheidsrem, conflicten om te kiezen en een logboek van elke ronde."
+    ]
+  },
+  {
     "version": "1.315",
     "date": "2026-12-07",
     "changes": [

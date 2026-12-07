@@ -93,6 +93,8 @@ final class AppData {
         m.put("agenda_sync", "toestand van Agenda synchroniseren op deze telefoon (laatste ronde, logboek, conflicten, id's uit de agenda van deze telefoon); de instellingen zelf staan in agenda en gaan mee");
         m.put("facturen_geheim", "wachtwoorden voor Facturen, versleuteld met de sleutel van deze telefoon (opnieuw invullen)");
         m.put("mcp_geheim", "inlog bij MCP-koppelingen (sleutels en aanmelding bij de inlogserver), versleuteld met de sleutel van deze telefoon (opnieuw inloggen)");
+        m.put("dnswacht", "Servercontrole (een VPN): na terugzetten staat hij uit en zet Rene hem zelf weer aan, zodat er nooit vanzelf een VPN aangaat");
+        m.put("telefoonstand", "ijkpunt van de SIM's van deze telefoon (Beveiligingscheck): op een andere telefoon begint het opnieuw");
         PREFS_SKIP = Collections.unmodifiableMap(m);
     }
 
@@ -196,6 +198,8 @@ final class AppData {
         m.put("tracks/live.trk", "route die nu wordt opgenomen");
         m.put("pakketten/stamgegevens.json", "kopie van je postcode uit Stamgegevens (die staan alleen op deze telefoon): komt terug zodra Stamgegevens opent");
         m.put("beveiliging/scan.json", "uitkomst van de scan van deze telefoon: op een andere telefoon opnieuw scannen");
+        m.put("beveiliging/dns.json", "Servercontrole: welke servers apps op deze telefoon opzochten; blijft op de telefoon");
+        m.put("beveiliging/gebruik.json", "overzicht van microfoon- en cameragebruik op deze telefoon; blijft op de telefoon");
         PATH_SKIP = Collections.unmodifiableMap(m);
     }
 

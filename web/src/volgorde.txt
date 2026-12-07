@@ -208,6 +208,7 @@ script/80-betalen.js
 script/81-cpap.js
 script/82-foto-bewerken.js
 script/83-beveiliging.js
+script/83b-beveiliging-servers.js
 script/84-documentlezer.js
 script/85-pakketten.js
 script/86-veilig-openen.js

@@ -261,6 +261,58 @@ public final class BeveiligingTest {
         check(vind(bev, "schermtijd") == null && vind(bev, "ontwikkelaar") == null, "grens van schermtime-out en geen dubbele melding met USB-foutopsporing");
     }
 
+    /** Servers en websites uit de stalkerware-lijst, spyware-apps, servers per app, doorschakelen en de SIM (07-12-2026). */
+    private static void uitbreidingTests() throws Exception {
+        Beveiliging.Lijst y = Beveiliging.leesLijst("- name: Voorbeeld\n  packages:\n  - com.voorbeeld.stalk\n  websites:\n  - www.maker-voorbeeld.example\n  - google.com\n  c2:\n    ips:\n    - 192.0.2.1\n    domains:\n    - c2.voorbeeld.example\n    - 1.2.3.4\n");
+        check("Voorbeeld".equals(y.servers.get("c2.voorbeeld.example")) && y.servers.size() == 1, "c2-domeinen gelezen, geen IP-adressen: " + y.servers);
+        check(y.websites.containsKey("www.maker-voorbeeld.example") && !y.websites.containsKey("google.com"), "websites gelezen, zonder grote gewone domeinen");
+        check(y.pakketten.containsKey("com.voorbeeld.stalk"), "pakketten blijven gewoon gelezen");
+        Beveiliging.Lijst echt = Beveiliging.leesLijst(new String(Files.readAllBytes(new File("web/beveiliging-stalkerware.yaml").toPath()), StandardCharsets.UTF_8));
+        check(echt.servers.size() > 50 && echt.websites.size() > 50, "de meegeleverde lijst heeft servers en websites: " + echt.servers.size() + "/" + echt.websites.size());
+
+        Beveiliging.Lijst l = new Beveiliging.Lijst();
+        l.spyware.put("com.voorbeeld.spion", "Spyware X");
+        JSONArray apps = new JSONArray().put(app("com.voorbeeld.spion", "Spion")).put(app("com.voorbeeld.app", "Gewone app")).put(app("nl.rene.tools", "Tools"));
+        JSONArray servers = new JSONArray()
+                .put(new JSONObject().put("pkg", "com.voorbeeld.app").put("soort", "server").put("bron", "Spyware X").put("namen", new JSONArray().put("c2.voorbeeld.example")))
+                .put(new JSONObject().put("pkg", "android").put("soort", "website").put("bron", "Stalker Y").put("namen", new JSONArray().put("maker.example")))
+                .put(new JSONObject().put("pkg", "nl.rene.tools").put("soort", "server").put("bron", "X").put("namen", new JSONArray().put("x.example")));
+        JSONObject toestel = new JSONObject().put("doorschakel", true).put("sim", "ja").put("simWissel", "provider").put("simId", "abcd").put("servercontrole", true);
+        JSONObject stand = new JSONObject().put("apps", apps).put("toestel", toestel).put("servers", servers);
+        JSONArray bev = Beveiliging.bevindingen(stand, l, "nl.rene.tools", null, NU);
+        JSONObject spy = vind(bev, "spyware:com.voorbeeld.spion");
+        check(spy != null && Beveiliging.HOOG.equals(spy.optString("ernst")) && "Spyware X".equals(spy.optString("bekend")), "een app op een spywarelijst is ernstig");
+        JSONObject srv = vind(bev, "server:com.voorbeeld.app");
+        check(srv != null && Beveiliging.HOOG.equals(srv.optString("ernst")) && "Gewone app".equals(srv.optString("naam")) && srv.getJSONArray("namen").length() == 1, "een server van spyware is ernstig, met de naam van de app");
+        JSONObject web = vind(bev, "server:android");
+        check(web != null && Beveiliging.MIDDEN.equals(web.optString("ernst")) && web.optBoolean("website"), "een website van een maker is let op");
+        check(vind(bev, "server:nl.rene.tools") == null, "Tools zelf telt niet");
+        check(vind(bev, "doorschakel") != null && Beveiliging.MIDDEN.equals(vind(bev, "doorschakel").optString("ernst")), "doorschakelen is let op");
+        JSONObject sim = vind(bev, "sim:abcd");
+        check(sim != null && "provider".equals(sim.optString("wat")), "SIM gewisseld, met wat er veranderde");
+        for (int i = 0; i < bev.length(); i++) check(!Beveiliging.titel(null, bev.getJSONObject(i)).equals("Bevinding"), "elke nieuwe soort heeft een titel: " + bev.getJSONObject(i).optString("soort"));
+        JSONObject dekking = Beveiliging.controles(toestel, 3, true, bev, NU);
+        check("bevinding".equals(dekking.optString("doorschakel")) && "bevinding".equals(dekking.optString("sim")) && "bevinding".equals(dekking.optString("server")), "dekking: doorschakelen, SIM en servers");
+        JSONObject rustig = Beveiliging.controles(new JSONObject().put("doorschakel", false).put("sim", "ja"), 3, true, new JSONArray(), NU);
+        check("gecontroleerd".equals(rustig.optString("doorschakel")) && "gecontroleerd".equals(rustig.optString("sim")) && "onbekend".equals(rustig.optString("server")), "dekking zonder bevindingen; servers onbekend als de Servercontrole uit staat");
+
+        String ijk = "aaa111bbb222:204-08:f";
+        check("".equals(TelefoonStand.nieuweSim(ijk, ijk)), "dezelfde SIM: niets");
+        check("".equals(TelefoonStand.nieuweSim("aaa111bbb222:204-08:f,ccc:204-16:f", ijk)), "een SIM eruit of uit (dual-SIM): niets");
+        check("esim".equals(TelefoonStand.nieuweSim(ijk, ijk + ",ddd:204-16:e")), "er kwam een eSIM bij");
+        check("provider".equals(TelefoonStand.nieuweSim(ijk, "eee:204-16:f")), "een SIM van een andere provider");
+        check("sim".equals(TelefoonStand.nieuweSim(ijk, "fff:204-08:f")), "zelfde provider, ander abonnement: een andere SIM");
+        String samen = TelefoonStand.samen(ijk, "fff:204-08:f");
+        check(samen.contains("aaa111bbb222") && samen.contains("fff") && "".equals(TelefoonStand.nieuweSim(samen, ijk)), "na een eigen scan: oud en nieuw tellen allebei als bekend");
+        check("".equals(TelefoonStand.nieuweSim(ijk, "")), "geen SIM: niets");
+        // "in orde" bij een server geldt voor die servers: een andere server van dezelfde app is weer nieuw
+        JSONArray a1 = new JSONArray().put(new JSONObject().put("id", "server:android").put("soort", "server").put("pkg", "android").put("bekend", "X").put("namen", new JSONArray().put("c2.a.example")));
+        JSONArray a2 = new JSONArray().put(new JSONObject().put("id", "server:android").put("soort", "server").put("pkg", "android").put("bekend", "X").put("namen", new JSONArray().put("c2.b.example")));
+        Beveiliging.versies(a1, new JSONObject(), new JSONArray()); Beveiliging.versies(a2, new JSONObject(), new JSONArray());
+        String v1 = a1.getJSONObject(0).optString("versie"), v2 = a2.getJSONObject(0).optString("versie");
+        check(!v1.isEmpty() && !v1.equals(v2), "server: de keuze hoort bij de servers");
+    }
+
     public static void main(String[] args) throws Exception {
         lijstTests();
         bevindingTests();
@@ -269,6 +321,7 @@ public final class BeveiligingTest {
         signalenTests();
         vervolgTests();
         extraControlesTests();
+        uitbreidingTests();
         System.out.println("BeveiligingTest: in orde");
     }
 }

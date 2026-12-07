@@ -1471,7 +1471,10 @@ public class MainActivity extends Activity {
             if (res == RESULT_OK) {
                 String r = Vpn.start(getApplicationContext(), vpnPending, "app");
                 js("onVpnChanged", r.isEmpty() ? "" : JSONObject.quote(r.equals(Vpn.NO_TUNNEL) ? "Stel eerst een tunnel in" : "Starten lukt niet"));
-            } else js("onVpnChanged", JSONObject.quote("Zonder toestemming van Android kan de VPN niet aan"));
+            } else {
+                if (DnsWacht.ID.equals(vpnPending)) DnsWacht.zet(this, false, "geweigerd"); // Servercontrole: zonder toestemming blijft hij uit
+                js("onVpnChanged", JSONObject.quote("Zonder toestemming van Android kan de VPN niet aan"));
+            }
             return;
         }
         if (req == VpnBridge.REQ_VPN_FILE || req == VpnBridge.REQ_VPN_IMG) {

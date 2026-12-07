@@ -47,6 +47,10 @@ final class Beveiliging {
     /** Pakketnamen en vingerafdrukken (SHA-1 van het certificaat, hoofdletters) van bekende stalkerware, met de naam erbij. */
     static final class Lijst {
         final Map<String, String> pakketten = new HashMap<>(), certificaten = new HashMap<>();
+        /** Servers waar de app gegevens heen stuurt (c2) en websites van de makers, domein → naam (Servercontrole). */
+        final Map<String, String> servers = new HashMap<>(), websites = new HashMap<>();
+        /** Pakketnamen van bekende spyware uit de lijsten van onderzoekers (Spionlijst), pakket → naam van de bron. */
+        final Map<String, String> spyware = new HashMap<>();
         int apps;
         long opgehaald;
         String revisie = "";
@@ -99,6 +103,11 @@ final class Beveiliging {
             if (naam.isEmpty()) continue;
             String v = waarde(t.substring(2));
             if ("packages".equals(deel)) { if (pakketnaam(v) && !l.pakketten.containsKey(v)) l.pakketten.put(v, naam); }
+            else if ("domains".equals(deel) || "websites".equals(deel)) {
+                String d = Spionlijst.domein(v);
+                Map<String, String> m = "domains".equals(deel) ? l.servers : l.websites;
+                if (d != null && !Spionlijst.wijdverbreid(d) && !m.containsKey(d) && m.size() < 20_000) m.put(d, naam);
+            }
             else if ("certificates".equals(deel)) {
                 String c = v.toUpperCase(Locale.ROOT);
                 if (c.matches("[0-9A-F]{40}") && !l.certificaten.containsKey(c)) l.certificaten.put(c, naam);
@@ -132,7 +141,7 @@ final class Beveiliging {
 
     static final String[] CONTROLES = {"apps", "lijst", "slot", "root", "ca", "proxy", "vpn", "dns", "adb", "adbwifi",
             "versleuteld", "bootloader", "playprotect", "onbekend", "patch", "wifi", "ontwikkelaar", "automatischeTijd", "schermtijd",
-            "scanMeldingen", "achtergrondscan"};
+            "scanMeldingen", "achtergrondscan", "doorschakel", "sim", "server"};
 
     static JSONObject controles(JSONObject toestel, int aantalApps, boolean bruikbareLijst, JSONArray bev, long nu) throws Exception {
         JSONObject uit = new JSONObject();
@@ -143,6 +152,9 @@ final class Beveiliging {
                 "wifi", "ontwikkelaar", "automatischeTijd", "schermtijd", "scanMeldingen", "achtergrondscan"})
             if (toestel.has(id)) uit.put(id, "nvt".equals(toestel.optString(id)) ? "nvt" : "gecontroleerd");
         if (toestel.has("adbWifi")) uit.put("adbwifi", "gecontroleerd");
+        if (toestel.has("doorschakel")) uit.put("doorschakel", "gecontroleerd");
+        if (toestel.has("sim")) uit.put("sim", "gecontroleerd");
+        if (toestel.optBoolean("servercontrole")) uit.put("server", "gecontroleerd");
         if (toestel.has("playProtect")) uit.put("playprotect", "gecontroleerd");
         if (toestel.has("onbekendeBronnen")) uit.put("onbekend", "gecontroleerd");
         else if (toestel.optInt("sdk") >= 26) uit.put("onbekend", "zelf");
@@ -225,10 +237,22 @@ final class Beveiliging {
             String pkg = b.optString("pkg");
             JSONObject a = appStand.optJSONObject(pkg);
             if (a == null) a = systeem.optJSONObject(pkg);
-            if (a == null) continue;
+            // Servercontrole: "in orde" geldt voor deze servers en deze lijst; een andere server van dezelfde app is nieuw
+            String extra = "";
+            if ("server".equals(b.optString("soort"))) {
+                java.util.List<String> n = new java.util.ArrayList<>();
+                JSONArray na = b.optJSONArray("namen");
+                for (int k = 0; na != null && k < na.length(); k++) n.add(na.optString(k));
+                java.util.Collections.sort(n);
+                extra = "|" + b.optString("bekend") + "|" + n + "|" + b.optString("kenmerk"); // kenmerk = alle geraakte servers
+            }
+            if (a == null) {
+                if (!extra.isEmpty()) b.put("versie", sha256(extra.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                continue;
+            }
             JSONObject identiteit = new JSONObject(a.toString());
             identiteit.remove("bij"); // gewone app-updates met dezelfde toegang melden we alleen in de tijdlijn
-            String basis = identiteit.toString() + "|" + b.optString("ernst") + "|" + b.optBoolean("zeker") + "|" + b.optBoolean("pakketMatch");
+            String basis = identiteit.toString() + "|" + b.optString("ernst") + "|" + b.optBoolean("zeker") + "|" + b.optBoolean("pakketMatch") + extra;
             b.put("versie", sha256(basis.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         }
     }
@@ -318,6 +342,8 @@ final class Beveiliging {
                 if (hit != null) { bekend = hit; opCert = true; }
             }
             if (bekend != null) { uit.add(bev("stalkerware", pkg, HOOG, pkg, naam).put("bekend", bekend).put("zeker", opCert).put("pakketMatch", opPakket)); continue; }
+            String spy = lijst == null ? null : lijst.spyware.get(pkg);
+            if (spy != null) { uit.add(bev("spyware", pkg, HOOG, pkg, naam).put("bekend", spy)); continue; }
             if (systeem) continue; // wat bij het systeem hoort, komt van de fabrikant
             boolean buiten = buiten(a), icoon = a.optBoolean("icoon", true);
             int gev = gevoelig(a);
@@ -339,8 +365,23 @@ final class Beveiliging {
             // De installatiebron staat dan al in de toelichting van de locatiebevinding.
             if (buiten && !bijzonder(a) && !locatieOpAchtergrond) uit.add(bev("buiten", pkg, gev >= 2 ? MIDDEN : LAAG, pkg, naam).put("gevoelig", gev));
         }
+        // Servercontrole: apps die een server van bekende spyware of stalkerware opzochten
+        JSONArray servers = stand == null ? null : stand.optJSONArray("servers");
+        Map<String, String> namen = new HashMap<>();
+        for (int i = 0; apps != null && i < apps.length(); i++) { JSONObject a = apps.optJSONObject(i); if (a != null) namen.put(a.optString("pkg"), a.optString("naam", a.optString("pkg"))); }
+        for (int i = 0; servers != null && i < servers.length(); i++) {
+            JSONObject r = servers.optJSONObject(i);
+            if (r == null || r.optString("pkg").isEmpty() || r.optString("pkg").equals(eigen)) continue;
+            String pkg = r.optString("pkg"), naam = "android".equals(pkg) ? "Android" : namen.containsKey(pkg) ? namen.get(pkg) : pkg;
+            boolean website = "website".equals(r.optString("soort"));
+            uit.add(bev("server", pkg, website ? MIDDEN : HOOG, pkg, naam).put("website", website).put("bekend", r.optString("bron"))
+                    .put("namen", r.optJSONArray("namen") == null ? new JSONArray() : r.optJSONArray("namen")).put("laatst", r.optLong("laatst"))
+                    .put("kenmerk", r.optString("kenmerk")));
+        }
         JSONObject t = stand == null ? null : stand.optJSONObject("toestel");
         if (t != null) {
+            if (t.optBoolean("doorschakel")) uit.add(bev("doorschakel", "", MIDDEN, "", ""));
+            if (!t.optString("simWissel").isEmpty()) uit.add(bev("sim", t.optString("simId"), MIDDEN, "", "").put("wat", t.optString("simWissel")));
             if (t.has("slot") && !t.optBoolean("slot")) uit.add(bev("slot", "", HOOG, "", ""));
             JSONArray root = t.optJSONArray("root");
             if (root != null && root.length() > 0) uit.add(bev("root", "", HOOG, "", "").put("n", root.length()));
@@ -447,6 +488,11 @@ final class Beveiliging {
         String naam = b.optString("naam");
         switch (b.optString("soort")) {
             case "stalkerware": return Taal.t(c, "{naam} staat op de lijst met bekende stalkerware", "naam", naam);
+            case "spyware": return Taal.t(c, "{naam} staat op een lijst met bekende spyware", "naam", naam);
+            case "server": return b.optBoolean("website") ? Taal.t(c, "{naam} zocht de website van een maker van stalkerware op", "naam", naam)
+                    : Taal.t(c, "{naam} zocht een server van bekende spyware op", "naam", naam);
+            case "doorschakel": return Taal.t(c, "Al je oproepen worden doorgeschakeld");
+            case "sim": return Taal.t(c, "Er zit een andere SIM of provider in dan bij je vorige eigen scan");
             case "verborgen": return Taal.t(c, "{naam} is verborgen en kan meekijken", "naam", naam);
             case "eigenaar": return Taal.t(c, "{naam} beheert deze telefoon", "naam", naam);
             case "admin": return Taal.t(c, "{naam} is apparaatbeheerder", "naam", naam);
