@@ -37,7 +37,7 @@ function bronGemaakt(o){
   if (!bronMag(o, 'gemaakt') || typeof Android.pdfOutputs !== 'function') return [];
   return rdJson(Android.pdfOutputs(), []).filter(x => x && x.name && bronPast(o, x.name, ''));
 }
-/* Facturen waarvan de app zelf een kopie heeft */
+/* Facturen waarvan de app zelf een kopie heeft (in de documentenkluis, of nog een oud bestand) */
 function bronFacturen(o){
   if (!bronMag(o, 'factuur') || typeof Android.facturenDossier !== 'function' || !bronPast(o, 'x.pdf', 'application/pdf')) return [];
   return (rdJson(Android.facturenDossier(), {}).items || []).filter(s => s && s.sha && s.plekken && s.plekken.app && !s.plekken.app.weg)
@@ -49,7 +49,8 @@ function bronKies(o){
   const gemaakt = bronGemaakt(o), facturen = bronFacturen(o);
   if (gemaakt.length) keuzes.push([t('Uit Gemaakt (PDF-tools)'), () => bronLijst(o, t('Uit Gemaakt (PDF-tools)'), gemaakt.slice(0, BRON_MAX).map(x => [x.name, () => bronVanGemaakt(o, x.name)])), 'document']);
   if (facturen.length) keuzes.push([t('Uit het facturendossier'), () => bronLijst(o, t('Uit het facturendossier'), facturen.slice(0, BRON_MAX).map(s => [
-    s.leverancierNaam ? t('{leverancier} · {bestand}', { leverancier: s.leverancierNaam, bestand: s.naam || '' }) : (s.naam || ''), () => bronNeem(o, [{ bron: 'factuur', id: s.sha, versie: 0 }])])), 'wallet']);
+    s.leverancierNaam ? t('{leverancier} · {bestand}', { leverancier: s.leverancierNaam, bestand: s.naam || '' }) : (s.naam || ''),
+    () => s.plekken.app.kluis ? bronVanKluis(o, { id: String(s.plekken.app.kluis), name: s.naam || '' }) : bronNeem(o, [{ bron: 'factuur', id: s.sha, versie: 0 }])])), 'wallet']);
   if (keuzes.length === 1 && !(o.voor || []).length) { bronTelefoon(o); return; }
   openSheet(o.titel || t('Bestand kiezen'), t('Waar staat het bestand?'), keuzes, o.weg);
 }

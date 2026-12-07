@@ -17,7 +17,7 @@ public class FacturenBridge extends GebruikBridge {
 
     FacturenBridge(MainActivity act) { super(act); }
 
-    private static long indelenT;
+    private static long indelenT, omzettenT;
 
     /** Alles voor het scherm: leveranciers (zonder wachtwoorden), toestand, Eigen Cloud, sjablonen. */
     @JavascriptInterface public String facturenState() {
@@ -25,6 +25,7 @@ public class FacturenBridge extends GebruikBridge {
             JSONArray l = Facturen.leveranciers(ctx);
             JSONObject all = Facturen.toestand(ctx), dossier = FacturenDossier.alle(ctx);
             java.util.Map<String, JSONObject> per = FacturenDossier.perLeverancier(dossier); // {maanden, facturen, laatste}
+            java.util.Map<String, Integer> inApp = Facturen.aantallen(dossier); // documenten in de app (kluis of nog leesbaar), per leverancier
             java.text.SimpleDateFormat ym = new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US);
             ym.setTimeZone(Regio.zone(ctx)); // per maand in de app-zone
             JSONArray out = new JSONArray();
@@ -47,7 +48,7 @@ public class FacturenBridge extends GebruikBridge {
                 long volgende = Facturen.gepland(o, nu, true, Regio.zone(ctx)), vorige = Facturen.gepland(o, nu, false, Regio.zone(ctx));
                 o.put("maanden", maanden).put("volgende", volgende == Long.MAX_VALUE ? 0 : volgende).put("vorige", vorige == Long.MIN_VALUE ? 0 : vorige);
                 o.put("toestand", t).put("heeftWachtwoord", Facturen.heeftGeheim(ctx, "lev_" + id))
-                        .put("aantal", Facturen.aantalBestanden(ctx, id)).put("facturen", pl == null ? 0 : pl.optInt("facturen"))
+                        .put("aantal", inApp.containsKey(id) ? inApp.get(id) : 0).put("facturen", pl == null ? 0 : pl.optInt("facturen"))
                         .put("heelPeriode", Facturen.heelPeriode(o, t, nu, Regio.zone(ctx)));
                 if (pl != null) o.put("laatste", pl.optLong("laatste"));
                 out.put(o);
@@ -63,6 +64,8 @@ public class FacturenBridge extends GebruikBridge {
                     if (u.optInt("aantal") > 0) a.js("onFacturenIngedeeld", u.toString());
                 } catch (Throwable ignored) { }
             }), "facturen-indelen").start();
+            boolean omzetten = FacturenKluis.nodig(ctx) && !FacturenKluis.BEZIG.get() && nuT - omzettenT > 600_000L;
+            if (omzetten) { omzettenT = nuT; new Thread(Doorwerken.door("facturen-naar-kluis", () -> FacturenKluis.omzetten(ctx)), "facturen-naar-kluis").start(); } // eenmalig: oude, leesbare facturen versleuteld in de kluis
             JSONObject eigen = FacturenHerken.eigen(ctx);
             return new JSONObject().put("leveranciers", out).put("onleesbaar", l == null)
                     .put("indelen", indelen || FacturenIndeling.BEZIG.get())
@@ -192,7 +195,7 @@ public class FacturenBridge extends GebruikBridge {
 
     /** Facturen in de app van één leverancier: [{naam, t, grootte}]. */
     @JavascriptInterface public String facturenLijst(String id) {
-        try { return Facturen.bestanden(ctx, id).toString(); } catch (Exception e) { return "[]"; }
+        try { return Facturen.bestanden(FacturenDossier.alle(ctx), id).toString(); } catch (Exception e) { return "[]"; }
     }
 
     /** Een factuur openen in de eigen PDF-viewer (via een kopie in de viewer-map). */
@@ -326,9 +329,10 @@ public class FacturenBridge extends GebruikBridge {
         try {
             if (!PdfDoc.canText()) return "{\"error\":\"Tekst uit een PDF lezen kan pas vanaf Android 15\"}";
             JSONObject s = FacturenDossier.alle(ctx).optJSONObject(sha == null ? "" : sha);
-            java.io.File f = s == null ? null : FacturenAanlever.bestand(ctx, s);
-            if (f == null) return "{\"error\":\"De factuur staat niet (meer) in de app\"}";
-            return new JSONObject().put("tekst", FacturenDossier.tekst(f)).toString();
+            try (FacturenKluis.Stuk st = s == null ? null : FacturenKluis.open(ctx, s)) { // even leesbaar in de cache, daarna weer weg
+                if (st == null) return "{\"error\":\"De factuur staat niet (meer) in de app\"}";
+                return new JSONObject().put("tekst", FacturenDossier.tekst(st.f)).toString();
+            }
         } catch (Throwable e) { return "{\"error\":\"Lezen lukt niet\"}"; }
     }
 

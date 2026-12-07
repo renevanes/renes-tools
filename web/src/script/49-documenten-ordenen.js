@@ -26,14 +26,15 @@ function klOmhoog(){
   const i=klMap.lastIndexOf('/');
   klKies(klMap.startsWith('map:')&&i>0?klMap.slice(0,i):klMap.startsWith('fac:')?'fac':'all'); return true;
 }
-/* Facturen uit het facturendossier, als map in de verkenner (alleen wat de app zelf bewaart; beheren doe je bij Facturen).
+/* Facturen die nog niet in de kluis staan (oude bestanden die nog omgezet worden; nieuwe facturen staan in de map Facturen
+   van de kluis zelf), als map in de verkenner (beheren doe je bij Facturen).
    Niet als Facturen op slot staat (Extra ontgrendelen) en niet in de kluis als losse app. */
 let klFac=null; // het dossier zoals het bij binnenkomen of navigeren was (niet bij elke toets opnieuw ophalen); null = nog niet gelezen
 function klFacMag(){ return !(typeof SOLO!=='undefined'&&SOLO)&&typeof Android.facturenDossier==='function'&&!(typeof isPlay==='function'&&isPlay())&&!(typeof tsVerborgen==='function'&&tsVerborgen('facturen')); } // niet in een losse app: die toont geen gegevens van een andere tool
 function klFacLaad(){
   klFac=[]; if(!klFacMag()) return;
   let d; try{ d=JSON.parse(Android.facturenDossier()); }catch(e){ d={}; }
-  klFac=(d.items||[]).filter(s=>s&&s.sha&&s.plekken&&s.plekken.app&&!s.plekken.app.weg).map(s=>({sha:s.sha,naam:s.naam,leverancier:s.leverancier,leverancierNaam:s.leverancierNaam,opgehaald:s.opgehaald,meta:{nummer:klFacMeta(s).nummer,datum:klFacMeta(s).datum,bedrag:klFacMeta(s).bedrag}})); // alleen wat de lijst nodig heeft
+  klFac=(d.items||[]).filter(s=>s&&s.sha&&s.plekken&&s.plekken.app&&!s.plekken.app.weg&&!s.plekken.app.kluis).map(s=>({sha:s.sha,naam:s.naam,leverancier:s.leverancier,leverancierNaam:s.leverancierNaam,opgehaald:s.opgehaald,meta:{nummer:klFacMeta(s).nummer,datum:klFacMeta(s).datum,bedrag:klFacMeta(s).bedrag}})); // alleen wat de lijst nodig heeft
 }
 function klFacturen(){ if(!klFacMag()) return []; if(klFac===null) klFacLaad(); return klFac; }
 function klFacMeta(s){ return s.meta&&typeof s.meta==='object'?s.meta:{}; }
@@ -61,7 +62,7 @@ function klTekenMappen(docs,fac){
   const pad=$('#kl-pad'), kruimels=[['all',t('Documenten')]];
   if(klMap==='fav') kruimels.push(['fav',t('Favorieten')]);
   else if(klMap==='exp') kruimels.push(['exp',t('Verloopt binnenkort')]);
-  else if(klMap==='fac'||klMap.startsWith('fac:')){ kruimels.push(['fac',t('Facturen')]); if(klMap!=='fac'){ const s=fac.find(x=>x.leverancier===klMap.slice(4)); kruimels.push([klMap,(s&&s.leverancierNaam)||t('Leverancier')]); } }
+  else if(klMap==='fac'||klMap.startsWith('fac:')){ kruimels.push(['fac',t('Facturen, nog niet in de kluis')]); if(klMap!=='fac'){ const s=fac.find(x=>x.leverancier===klMap.slice(4)); kruimels.push([klMap,(s&&s.leverancierNaam)||t('Leverancier')]); } }
   else if(klMap.startsWith('map:')){ let p=''; klMap.slice(4).split('/').forEach(deel=>{ p=p?p+'/'+deel:deel; kruimels.push(['map:'+p,deel]); }); }
   pad.replaceChildren(); pad.dataset.map=klMap; if(klMap==='all') delete pad.dataset.diep; else pad.dataset.diep='1';
   kruimels.forEach(([map,naam],i)=>{
@@ -83,7 +84,7 @@ function klTekenMappen(docs,fac){
     [...new Set(namen.filter(n=>n.startsWith(basis)&&n.length>basis.length).map(n=>n.slice(basis.length).split('/')[0]))]
       .sort((a,b)=>a.localeCompare(b,'nl',{sensitivity:'base'})).forEach(deel=>rijen.push(['map:'+basis+deel,deel,docs.filter(d=>klOnder(klPad(d.category),basis+deel)).length,'folder']));
   }
-  if(klMap==='all'&&fac.length) rijen.push(['fac',t('Facturen'),fac.length,'document']);
+  if(klMap==='all'&&fac.length) rijen.push(['fac',t('Facturen, nog niet in de kluis'),fac.length,'document']);
   if(klMap==='fac'){ const per=new Map(); fac.forEach(s=>{ const k=s.leverancier||''; if(!per.has(k)) per.set(k,[s.leverancierNaam||t('Leverancier'),0]); per.get(k)[1]++; });
     [...per.entries()].sort((a,b)=>a[1][0].localeCompare(b[1][0],'nl',{sensitivity:'base'})).forEach(([k,[naam,n]])=>rijen.push(['fac:'+k,naam,n,'folder'])); }
   const box=$('#kl-mappen'); box.replaceChildren(); box.hidden=!rijen.length;

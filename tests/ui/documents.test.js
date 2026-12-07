@@ -95,10 +95,10 @@ const assert=require('node:assert/strict');
     await open();assert.equal((await doc(A)).note,'<script>alert(1)</script>');assert.equal(await hier(),'all','na op slot begint de kluis weer bovenaan');
     await p.evaluate(()=>{show('pdf');show('kluis');});assert.equal(await p.evaluate(()=>tsZichtbaar()&&ts.tool==='kluis'),true);await open();
     await map('map:<img src=x>').click();assert.deepEqual(await rijen(),[A]);assert.equal(await p.locator('#kl-mappen img, #kl-pad img').count(),0);
-    // 11. Facturen uit het dossier staan als map in de verkenner (per leverancier) en doen mee met zoeken; tik = bekijken.
+    // 11. Facturen uit het dossier die nog niet in de kluis staan, staan als map in de verkenner (per leverancier) en doen mee met zoeken; tik = bekijken.
     await p.evaluate(()=>{const n=Date.now(),s=(sha,naam,lev,levNaam,nr,app)=>({sha:sha.repeat(64),naam,leverancier:lev,leverancierNaam:levNaam,opgehaald:n,meta:{nummer:nr,datum:'2026-10-28',bedrag:54.45},plekken:app?{app:{t:n}}:{}});
-      Android._fa.dos={a:s('a','KPN <b>okt</b>.pdf','kpn','KPN Zakelijk','F-1001',true),b:s('b','Hosting.pdf','host','Hosting BV','H-22',true),c:s('c','Alleen op Drive.pdf','host','Hosting BV','H-23',false)};klKies('all');});
-    assert.equal(await map('fac').locator('.kl-n').textContent(),'2','alleen wat de app zelf bewaart');
+      Android._fa.dos={a:s('a','KPN <b>okt</b>.pdf','kpn','KPN Zakelijk','F-1001',true),b:s('b','Hosting.pdf','host','Hosting BV','H-22',true),c:s('c','Alleen op Drive.pdf','host','Hosting BV','H-23',false),d:{...s('d','Al in de kluis.pdf','host','Hosting BV','H-24',true),plekken:{app:{kluis:'k1',t:n}}}};klKies('all');});
+    assert.equal(await map('fac').locator('.kl-n').textContent(),'2','alleen wat de app zelf bewaart en nog niet in de kluis staat');
     await map('fac').click();assert.deepEqual(await mappen(),['fac:host=1','fac:kpn=1']);assert.equal(await p.isVisible('#kl-fachint'),true);
     await map('fac:kpn').click();assert.equal(await p.locator('#kl-list .kl-facrij').count(),1);assert.match(await p.textContent('#kl-list'),/F-1001/);assert.match(await p.textContent('#kl-list'),/54,45/);assert.equal(await p.locator('#kl-list b b').count(),0,'factuurnaam blijft tekst');assert.equal(await p.isVisible('#kl-sort'),false);
     await p.click('#kl-list .kl-facrij');assert.deepEqual(await p.evaluate(()=>Android._fa.calls.filter(c=>c[0]==='open').pop()),['open','kpn','KPN <b>okt</b>.pdf']);

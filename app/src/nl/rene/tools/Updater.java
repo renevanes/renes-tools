@@ -380,10 +380,26 @@ final class Updater {
             File dir = klaarDir(c);
             if (!dir.isDirectory() && !dir.mkdirs()) return "Update mislukt: geen ruimte voor de download";
             File part = new File(klaarApk(c).getPath() + ".part");
-            String actual = download(m.optString("_base", Version.UPDATE_BASE) + m.optString("apk", "Renes-Tools.apk")
-                    + "?v=" + m.getInt("versionCode"), part, pr, MAX_APK);
-            pr.step("check", 0, 0);
-            if (!sha.equalsIgnoreCase(actual)) { part.delete(); return "Controlegetal van de download klopt niet"; }
+            // Eerst de release op GitHub, dan (zolang die er nog staat) de kopie in update/. Het controlegetal uit de
+            // ondertekende lijst beslist; een download die niet klopt telt niet, ook niet van de release.
+            java.util.List<String> adressen = apkAdressen(m);
+            if (adressen.isEmpty()) return "De update noemt geen downloadadres; niet geïnstalleerd";
+            String actual = null;
+            Exception fout = null;
+            boolean somMis = false;
+            String reden = "";
+            for (int i = 0; i < adressen.size() && actual == null; i++) {
+                if (i > 0) App.log(c, "UPDATE", "nieuwe app: eerste adres lukte niet (" + reden + "), reserve in update/ geprobeerd");
+                try {
+                    String h = download(adressen.get(i), part, pr, MAX_APK);
+                    pr.step("check", 0, 0);
+                    if (sha.equalsIgnoreCase(h)) actual = h; else { somMis = true; reden = "controlegetal"; part.delete(); }
+                } catch (Exception e) { fout = e; reden = downloadReden(e); part.delete(); }
+            }
+            if (actual == null) {
+                if (somMis) return "Controlegetal van de download klopt niet";
+                throw fout != null ? fout : new Exception("download mislukt");
+            }
             JSONObject meta = new JSONObject().put("versionCode", m.getInt("versionCode")).put("versionName", m.getString("versionName"))
                     .put("nativeLevel", m.getInt("nativeLevel")).put("sha256", sha).put("bytes", part.length()).put("t", System.currentTimeMillis());
             // Eerst het bestand op zijn plek, als laatste de beschrijving: pas met beschrijving telt de download als klaar
@@ -535,6 +551,37 @@ final class Updater {
     }
 
     // ---------- hulpfuncties ----------
+
+    /** Waarom een download mislukte, in vaste woorden voor het logboek (nooit een adres). Zuiver. */
+    static String downloadReden(Exception e) {
+        String m = e == null ? null : e.getMessage();
+        if (m != null && m.matches("HTTP [0-9]{3}|Download te groot|Download onvolledig")) return m;
+        return e == null ? "onbekend" : e.getClass().getSimpleName();
+    }
+
+    /** Vaste plek van de nieuwe app: bijlagen van de release "app" van deze repository (zie publish.sh). */
+    static final String APK_RELEASE = "https://github.com/renevanes/renes-tools/releases/download/app/";
+
+    /** Alleen een bijlage van de eigen release, met versiecode en controlegetal in de naam (geen ander adres of pad). */
+    static boolean apkUrlOk(String u) {
+        return u != null && u.startsWith(APK_RELEASE)
+                && u.substring(APK_RELEASE.length()).matches("Renes-Tools-[0-9]{1,9}-[0-9a-f]{12}\\.apk");
+    }
+
+    /**
+     * Waar de nieuwe app vandaan komt, in volgorde (zuiver, getest in UpdaterAdresTest): de release (apkUrl), daarna het
+     * bestand in update/ naast de updatelijst (apk), zolang de lijst dat noemt. Een oudere lijst zonder apkUrl: alleen
+     * update/ (met de oude standaardnaam). Het adres zit niet in de handtekening; het controlegetal wel.
+     */
+    static java.util.List<String> apkAdressen(JSONObject m) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String url = m.optString("apkUrl", "");
+        if (apkUrlOk(url)) out.add(url);
+        String naam = m.has("apkUrl") ? m.optString("apk", "") : m.optString("apk", "Renes-Tools.apk");
+        if (naam.matches("[A-Za-z0-9_-][A-Za-z0-9._-]{0,80}\\.apk"))
+            out.add(m.optString("_base", Version.UPDATE_BASE) + naam + "?v=" + m.optInt("versionCode"));
+        return out;
+    }
 
     /** Hoe groot een download hooguit mag zijn (de updatelijst, de interface, de app). */
     static final long MAX_MANIFEST = 2_000_000L, MAX_WEB = 30_000_000L, MAX_APK = 200_000_000L;
