@@ -136,7 +136,7 @@ const W = +process.env.UI_WACHT || 1;
     await page.locator('#s-veiligzelf summary').click();
     ok((await tekst('#s-veiligzelf details[open]')).includes('Veilig Thuis') && (await tekst('#s-veiligzelf details[open]')).includes('0800-2000'), 'hulp bij vermoedelijk meekijken is vindbaar');
     await page.locator('input[data-bvz="accounts"]').check();
-    ok((await tekst('#bvz-voortgang')).includes('1 van 7') && await page.evaluate(() => WS_SKIP.test('bvZelf')), 'zelf nagekeken telt alleen mee in de checklist en gaat niet naar de Tools-backup');
+    ok((await tekst('#bvz-voortgang')).includes('1 van 7') && await page.evaluate(() => !WS_SKIP.test('bvZelf') && JSON.stringify(store.get('bvZelf', {})) === '{"accounts":true}'), 'zelf nagekeken telt alleen mee in de checklist en gaat mee in de Tools-backup');
     await page.click('#bvz-trackers');
     ok(await page.evaluate(() => current === 'apparaten' && apTabNow === 'tr'), 'de trackerknop opent de bestaande Trackers-tab');
     await page.evaluate(() => goBack());

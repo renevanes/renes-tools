@@ -1275,7 +1275,7 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   verstuurde en ontving, uitgesplitst naar wifi en mobiel. Bij een gedeelde Android-UID blijft ook het verbruik gedeeld. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
   eigen VPN en is nog niet gebouwd (issue #65, "Beveiligingscheck: vervolg").
 - **Zelf nakijken**: handmatige checklist voor accounts, locatie delen en trackers, updates, toestel, app-toegang, sim
-  en verdachte verzoeken. De interface bewaart alleen de vinkjes (`bvZelf`). Ze tellen niet mee bij scanbevindingen
+  en verdachte verzoeken. De interface bewaart alleen de vinkjes (`bvZelf`, store: mee in de backups van Tools, keuze van Rene 07-12-2026). Ze tellen niet mee bij scanbevindingen
   of in scanrapporten. De gebruiker opent zelf Android, officiële Google-pagina's of Apparaten.
 - **Scanrapport** (`BeveiligingRapport`): JSON in `beveiligingscheck/` van dezelfde zelf ingestelde privé-repository als
   Statistieken, via `Statistiek.zet`. Na bevestiging met de hand, of maximaal elke 24 uur de nieuwste scan na apart aanzetten.
