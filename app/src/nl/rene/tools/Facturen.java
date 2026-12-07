@@ -563,6 +563,7 @@ final class Facturen {
             }
             bewaarToestand(c, t);
             // De facturen in de app gaan mee weg; de kopieën in je backup-map en in Eigen Cloud blijven staan (en in het dossier).
+            FacturenKluis.wegVan(c, id);
             FacturenDossier.appWeg(c, id);
             File d = pdfDir(c, id);
             File[] fs = d.listFiles();
@@ -687,17 +688,16 @@ final class Facturen {
         long grens = grens(lev, t.optLong("lastOk"), nu0, Regio.zone(c)); // met de marge over de jaarwisseling, ook bij inhalen
         java.util.List<String> nieuweSha = new java.util.ArrayList<>();
         boolean mail = "mail".equals(lev.optString("soort"));
-        File d = pdfDir(c, id);
-        if (!d.isDirectory() && !d.mkdirs()) throw new Exception("Opslagmap maken lukt niet");
         // Al eerder: alleen opnieuw afleveren wat toen mislukte (backup-map of Eigen Cloud); uit de mail bij de leverancier (rec.l)
         for (Pdf p : pdfs) {
             JSONObject rec = verwerkt.optJSONObject(p.sha);
             if (rec == null || rec.optBoolean("buiten") || rec.optBoolean("overgeslagen")) continue;
             JSONObject doel = rec.optString("l").isEmpty() ? lev : leverancier(c, rec.optString("l"));
             if (doel == null || doel.optBoolean("overslaan")) continue;
-            File f = new File(pdfDir(c, doel.optString("id")), rec.optString("n"));
-            if (!f.isFile()) continue;
-            if (aflever(c, doel, rec.optString("n"), f, p, rec, fouten)) werkBij(c, id, new JSONObject().put("verwerkt", verwerkt));
+            try (FacturenKluis.Stuk st = FacturenKluis.open(c, p.sha)) { // tijdelijk leesbaar (uit de kluis), daarna weer weg
+                if (st == null) continue;
+                if (aflever(c, doel, rec.optString("n"), st.f, p, rec, fouten)) werkBij(c, id, new JSONObject().put("verwerkt", verwerkt));
+            }
         }
         Set<String> namenGehad = new java.util.HashSet<>();
         for (Iterator<String> it = verwerkt.keys(); it.hasNext(); ) { JSONObject r = verwerkt.optJSONObject(it.next()); if (r != null && !r.optString("o").isEmpty()) namenGehad.add(r.optString("o")); }
@@ -711,57 +711,75 @@ final class Facturen {
             boolean eigenNaam = uniekeNaam(p.naam);
             if (eigenNaam && namenGehad.contains(p.naam)) continue;
             String naam = p.naam;
-            File f = new File(d, naam);
-            for (int n = 2; f.exists(); n++) { naam = p.naam.replaceAll("\\.pdf$", "") + " (" + n + ").pdf"; f = new File(d, naam); }
-            try (FileOutputStream o = new FileOutputStream(f)) { o.write(p.data); o.getFD().sync(); }
-            if (!mail && voorPeriode(grens, f, FacturenDossier.naamZonderSha(p.naam, p.sha), Regio.zone(c))) { // van vóór de gekozen periode: niet bewaren
-                f.delete();
-                verwerkt.put(p.sha, new JSONObject().put("n", "").put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis()).put("buiten", true));
-                if (eigenNaam) namenGehad.add(p.naam);
-                buiten++;
-                werkBij(c, id, new JSONObject().put("verwerkt", verwerkt));
-                continue;
-            }
-            JSONObject doel = lev, extra = null;
-            String tekst = null;
-            if (mail) { // welke leverancier (of een nieuwe); daar komt hij te staan, met zijn eigen map en opslag
-                tekst = FacturenDossier.tekst(f);
-                JSONObject km = FacturenHerken.kenmerken(p.bron, tekst, kennis);
-                String mailId = p.bron == null ? "" : p.bron.optString("mailId");
-                doel = toewijzen(c, lev, km, kennis, perMail.get(mailId), nieuweLev);
-                if (!mailId.isEmpty()) perMail.put(mailId, doel);
-                kennis.tel(km);
-                if (doel.optBoolean("overslaan")) { // Rene wil van deze leverancier geen facturen
-                    f.delete();
-                    verwerkt.put(p.sha, new JSONObject().put("n", "").put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis()).put("overgeslagen", true).put("l", doel.optString("id")));
+            // Alleen tijdelijk leesbaar (herkennen, afleveren); bewaard wordt hij versleuteld in de documentenkluis
+            try (FacturenKluis.Stuk st = FacturenKluis.tijdelijk(c, p.data, naam)) {
+                File f = st.f;
+                if (!mail && voorPeriode(grens, f, FacturenDossier.naamZonderSha(p.naam, p.sha), Regio.zone(c))) { // van vóór de gekozen periode: niet bewaren
+                    verwerkt.put(p.sha, new JSONObject().put("n", "").put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis()).put("buiten", true));
                     if (eigenNaam) namenGehad.add(p.naam);
-                    overgeslagen++;
+                    buiten++;
                     werkBij(c, id, new JSONObject().put("verwerkt", verwerkt));
                     continue;
                 }
-                if (doel != lev) {
-                    String basis = p.bron == null ? "" : p.bron.optString("basis", "");
-                    f = verplaats(f, pdfDir(c, doel.optString("id")), basis.isEmpty() ? naam : bestandsnaam(basis, null, doel.optString("naam"), p.sha));
-                    naam = f.getName();
+                JSONObject doel = lev, extra = null;
+                String tekst = null;
+                if (mail) { // welke leverancier (of een nieuwe); daar komt hij te staan, met zijn eigen map en opslag
+                    tekst = FacturenDossier.tekst(f);
+                    JSONObject km = FacturenHerken.kenmerken(p.bron, tekst, kennis);
+                    String mailId = p.bron == null ? "" : p.bron.optString("mailId");
+                    doel = toewijzen(c, lev, km, kennis, perMail.get(mailId), nieuweLev);
+                    if (!mailId.isEmpty()) perMail.put(mailId, doel);
+                    kennis.tel(km);
+                    if (doel.optBoolean("overslaan")) { // Rene wil van deze leverancier geen facturen
+                        verwerkt.put(p.sha, new JSONObject().put("n", "").put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis()).put("overgeslagen", true).put("l", doel.optString("id")));
+                        if (eigenNaam) namenGehad.add(p.naam);
+                        overgeslagen++;
+                        werkBij(c, id, new JSONObject().put("verwerkt", verwerkt));
+                        continue;
+                    }
+                    if (doel != lev) {
+                        String basis = p.bron == null ? "" : p.bron.optString("basis", "");
+                        if (!basis.isEmpty()) naam = bestandsnaam(basis, null, doel.optString("naam"), p.sha);
+                    }
+                    extra = new JSONObject().put("via", id).put("kenmerken", km);
                 }
-                extra = new JSONObject().put("via", id).put("kenmerken", km);
+                JSONObject app = opslaan(c, doel, p.data, naam, f, p.sha);
+                if (app.has("pad")) naam = new File(app.getString("pad")).getName(); // leesbaar bewaard (geen kluis): de echte naam, zoals vroeger
+                FacturenDossier.nieuw(c, doel, p, naam, f, app, tekst, extra);
+                JSONObject rec = new JSONObject().put("n", naam).put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis());
+                if (doel != lev) rec.put("l", doel.optString("id"));
+                if (p.sub != null) rec.put("s", p.sub);
+                aflever(c, doel, naam, f, p, rec, fouten);
+                verwerkt.put(p.sha, rec);
+                if (eigenNaam) namenGehad.add(p.naam);
+                namen.put(naam);
+                nieuweSha.add(p.sha);
+                nieuw++;
+                werkBij(c, id, new JSONObject().put("verwerkt", verwerkt)); // na elke factuur: bij een onderbreking niet dubbel
             }
-            FacturenDossier.nieuw(c, doel, p, naam, f, tekst, extra);
-            JSONObject rec = new JSONObject().put("n", naam).put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis());
-            if (doel != lev) rec.put("l", doel.optString("id"));
-            if (p.sub != null) rec.put("s", p.sub);
-            aflever(c, doel, naam, f, p, rec, fouten);
-            verwerkt.put(p.sha, rec);
-            if (eigenNaam) namenGehad.add(p.naam);
-            namen.put(naam);
-            nieuweSha.add(p.sha);
-            nieuw++;
-            werkBij(c, id, new JSONObject().put("verwerkt", verwerkt)); // na elke factuur: bij een onderbreking niet dubbel
         }
         // Tellen in facturen, niet in documenten: bijlagen en specificaties horen bij hun factuur
         int facturen = nieuw == 0 ? 0 : FacturenDossier.aantalNieuw(FacturenDossier.alle(c), nieuweSha);
         return new JSONObject().put("nieuw", facturen).put("documenten", nieuw).put("gevonden", pdfs.size()).put("buiten", buiten).put("namen", namen).put("fouten", fouten)
                 .put("heel", heel).put("vanaf", vanaf(lev, nu0, Regio.zone(c))).put("nieuweLeveranciers", nieuweLev).put("overgeslagen", overgeslagen);
+    }
+
+    /**
+     * Een nieuwe factuur bewaren in de app: versleuteld in de documentenkluis (FacturenKluis). Lukt dat niet (of is er geen
+     * kluis, zoals in de Play-versie), dan zoals vroeger leesbaar in facturen/pdf/<leverancier>/; dat zet FacturenKluis.omzetten
+     * later alsnog om. Er gaat dus nooit een factuur verloren. Geeft de plek voor het dossier ({kluis, t} of {pad, t}).
+     */
+    static JSONObject opslaan(Context c, JSONObject lev, byte[] data, String naam, File tijdelijk, String sha) throws Exception {
+        if (FacturenKluis.kan(c)) {
+            try { return FacturenKluis.bewaar(c, tijdelijk, naam, sha, new JSONObject().put("leverancierNaam", lev.optString("naam"))); }
+            catch (Throwable e) { App.log(c, "FACTUREN", "in de kluis bewaren mislukt: " + e.getClass().getSimpleName() + ", leesbaar bewaard"); }
+        }
+        File d = pdfDir(c, lev.optString("id"));
+        if (!d.isDirectory() && !d.mkdirs()) throw new Exception("Opslagmap maken lukt niet");
+        File f = new File(d, naam);
+        for (int n = 2; f.exists(); n++) f = new File(d, naam.replaceAll("(?i)\\.pdf$", "") + " (" + n + ").pdf");
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(data); o.getFD().sync(); }
+        return new JSONObject().put("pad", f.getAbsolutePath()).put("t", System.currentTimeMillis());
     }
 
     /**
@@ -1106,18 +1124,35 @@ final class Facturen {
         return o.toByteArray();
     }
 
-    /** De facturen in de app van één leverancier (nieuwste eerst). */
-    static int aantalBestanden(Context c, String id) {
-        File[] fs = pdfDir(c, id).listFiles((d, n) -> n.endsWith(".pdf"));
-        return fs == null ? 0 : fs.length;
+    /** Hoeveel documenten van elke leverancier in de app staan (in de documentenkluis of nog leesbaar), uit het dossier. Zuiver. */
+    static java.util.Map<String, Integer> aantallen(JSONObject dossier) {
+        java.util.Map<String, Integer> uit = new java.util.HashMap<>();
+        for (Iterator<String> it = dossier.keys(); it.hasNext(); ) {
+            JSONObject s = dossier.optJSONObject(it.next());
+            if (s == null || !inApp(s)) continue;
+            String l = s.optString("leverancier");
+            uit.put(l, (uit.containsKey(l) ? uit.get(l) : 0) + 1);
+        }
+        return uit;
     }
 
-    static JSONArray bestanden(Context c, String id) throws Exception {
-        File[] fs = pdfDir(c, id).listFiles((d, n) -> n.endsWith(".pdf"));
+    static boolean inApp(JSONObject s) { return FacturenKluis.kluisId(s) != null || FacturenKluis.omTeZetten(s); }
+
+    /** De documenten in de app van één leverancier, nieuwste eerst: [{naam, t, grootte, sha, kluis}]. Zuiver. */
+    static JSONArray bestanden(JSONObject dossier, String id) throws Exception {
+        java.util.List<JSONObject> l = new java.util.ArrayList<>();
+        for (Iterator<String> it = dossier.keys(); it.hasNext(); ) {
+            JSONObject s = dossier.optJSONObject(it.next());
+            if (s != null && id.equals(s.optString("leverancier")) && inApp(s)) l.add(s);
+        }
+        java.util.Collections.sort(l, (x, y) -> Long.compare(y.optLong("opgehaald"), x.optLong("opgehaald")));
         JSONArray out = new JSONArray();
-        if (fs == null) return out;
-        java.util.Arrays.sort(fs, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
-        for (File f : fs) out.put(new JSONObject().put("naam", f.getName()).put("t", f.lastModified()).put("grootte", f.length()));
+        for (JSONObject s : l) {
+            JSONObject o = new JSONObject().put("naam", s.optString("naam")).put("t", s.optLong("opgehaald")).put("grootte", s.optLong("grootte")).put("sha", s.optString("sha"));
+            String k = FacturenKluis.kluisId(s);
+            if (k != null) o.put("kluis", k);
+            out.put(o);
+        }
         return out;
     }
 

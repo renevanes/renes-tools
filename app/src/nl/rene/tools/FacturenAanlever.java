@@ -48,11 +48,21 @@ final class FacturenAanlever {
     }
 
     /** Wat er in één keer gaat: de stukken uit het dossier met hun bestand, en de ingevulde teksten. */
-    static final class Zending {
+    static final class Zending implements AutoCloseable {
         final List<JSONObject> stukken = new ArrayList<>();
         final List<File> bestanden = new ArrayList<>();
+        /** De tijdelijke, leesbare kopieën (uit de documentenkluis): na het versturen weer weg. */
+        final List<FacturenKluis.Stuk> kopieen = new ArrayList<>();
         long grootte;
         String sleutel = ""; // voor het voorkomen van dubbel versturen bij opnieuw proberen
+        /** Een stuk met zijn tijdelijke kopie erbij; false als hij niet (meer) in de app staat. */
+        boolean neem(Context c, JSONObject s) {
+            FacturenKluis.Stuk st = FacturenKluis.open(c, s);
+            if (st == null) return false;
+            kopieen.add(st); stukken.add(s); bestanden.add(st.f); grootte += st.f.length();
+            return true;
+        }
+        @Override public void close() { for (FacturenKluis.Stuk st : kopieen) st.close(); kopieen.clear(); }
     }
 
     static final Map<String, Kanaal> KANALEN = new LinkedHashMap<>();
@@ -230,17 +240,6 @@ final class FacturenAanlever {
         return true;
     }
 
-    /** Het bestand in de app, alleen als het echt in de facturenmap staat (een aangepast dossier kan niets anders meesturen). */
-    static File bestand(Context c, JSONObject stuk) {
-        JSONObject p = stuk.optJSONObject("plekken"), app = p == null ? null : p.optJSONObject("app");
-        if (app == null || app.optLong("weg") > 0 || app.optString("pad").isEmpty()) return null;
-        try {
-            File f = new File(app.optString("pad")).getCanonicalFile();
-            String root = new File(Facturen.dir(c), "pdf").getCanonicalPath() + File.separator;
-            return f.getPath().startsWith(root) && f.isFile() ? f : null;
-        } catch (Exception e) { return null; }
-    }
-
     /** De stukken die nog naar deze ontvanger moeten (en nog in de app staan), oudste eerst. */
     static List<JSONObject> openStukken(Context c, JSONObject ontv) {
         List<JSONObject> out = new ArrayList<>();
@@ -250,7 +249,7 @@ final class FacturenAanlever {
         for (int i = 0; i < levs.length(); i++) { JSONObject l = levs.optJSONObject(i); if (l != null && Facturen.uitMail(l) && l.optBoolean("overslaan")) over.add(l.optString("id")); }
         for (Iterator<String> it = all.keys(); it.hasNext(); ) {
             JSONObject s = all.optJSONObject(it.next());
-            if (open(ontv, s, over) && bestand(c, s) != null) out.add(s);
+            if (open(ontv, s, over) && FacturenKluis.heeft(c, s)) out.add(s);
         }
         java.util.Collections.sort(out, (x, y) -> Long.compare(x.optLong("opgehaald"), y.optLong("opgehaald")));
         return out;
@@ -340,11 +339,13 @@ final class FacturenAanlever {
             if (!FacturenDossier.leesbaar(c)) return einde(c, ontv, r, false, "Het dossier is onleesbaar: er wordt niets aangeleverd (herstel eerst de opgeslagen gegevens)", 0, proef, auto, null);
             List<JSONObject> open = openStukken(c, ontv);
             if (proef) {
-                Zending z = new Zending();
-                if (!open.isEmpty()) { JSONObject s = open.get(0); File f = bestand(c, s); z.stukken.add(s); z.bestanden.add(f); z.grootte = f.length(); }
-                z.sleutel = "proef-" + System.currentTimeMillis();
-                voortgang = "Proef versturen…";
-                String aan = k.stuur(c, ontv, z, true);
+                String aan;
+                try (Zending z = new Zending()) {
+                    if (!open.isEmpty()) z.neem(c, open.get(0));
+                    z.sleutel = "proef-" + System.currentTimeMillis();
+                    voortgang = "Proef versturen…";
+                    aan = k.stuur(c, ontv, z, true);
+                }
                 return einde(c, ontv, r, true, "Proef verstuurd naar " + aan + (open.isEmpty() ? " (zonder bijlage: er staat nog niets open)" : " (met één factuur)"), 0, true, auto, null);
             }
             if (open.isEmpty()) return einde(c, ontv, r, true, "Niets aan te leveren: alles is al verstuurd", 0, false, auto, null);
@@ -355,39 +356,40 @@ final class FacturenAanlever {
             for (List<JSONObject> deel : delen) {
                 n++;
                 voortgang = delen.size() == 1 ? "Versturen…" : "Versturen " + n + " van " + delen.size() + "…";
-                Zending z = new Zending();
-                StringBuilder sl = new StringBuilder(id);
-                for (JSONObject s : deel) {
-                    File f = bestand(c, s); if (f == null) continue;
-                    z.stukken.add(s); z.bestanden.add(f); z.grootte += f.length(); sl.append(s.optString("sha"));
-                    JSONObject x = s.optJSONObject("verzonden") == null ? null : s.optJSONObject("verzonden").optJSONObject(id);
-                    long ronde = x == null ? 0 : x.optBoolean("opnieuw") ? x.optLong("t") : x.optLong("ronde");
-                    if (ronde > 0) sl.append('@').append(ronde); // bewust opnieuw: een nieuwe zending (ook bij de pogingen daarna)
-                }
-                if (z.stukken.isEmpty()) continue;
-                long t = System.currentTimeMillis();
-                if (z.grootte > max) {
-                    String fout = z.stukken.get(0).optString("naam") + " is te groot om te versturen (" + (z.grootte / 1_048_576 + 1) + " MB)";
-                    fouten.put(fout);
-                    for (JSONObject s : z.stukken) FacturenDossier.verzonden(c, s.optString("sha"), id, mislukt(s, id, t, ontv, fout).put("pogingen", MAX_POGINGEN));
-                    continue;
-                }
-                z.sleutel = Facturen.sha(sl.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 40);
-                String aan;
-                try { aan = k.stuur(c, ontv, z, false); }
-                catch (Throwable e) { // ook te weinig geheugen: dan telt het als een mislukte poging
-                    String fout = e instanceof OutOfMemoryError ? "te groot om in een keer te versturen: kies een kleinere mail" : Facturen.kort(e);
-                    fouten.put(fout);
-                    for (JSONObject s : z.stukken) FacturenDossier.verzonden(c, s.optString("sha"), id, mislukt(s, id, t, ontv, fout));
-                    if (gelukt == 0 && fouten.length() >= 3) break; // verbinding of koppeling klopt niet: niet alles proberen
-                    continue;
-                }
-                gelukt += z.stukken.size();
-                // Verstuurd: vastleggen. Lukt dat niet, dan stoppen (anders gaat het de volgende keer nog een keer)
-                for (JSONObject s : z.stukken) {
-                    namen.put(s.optString("naam"));
-                    FacturenDossier.verzonden(c, s.optString("sha"), id, new JSONObject().put("ok", true).put("t", t).put("naam", ontv.optString("naam"))
-                            .put("aan", aan).put("kanaal", ontv.optString("kanaal")).put("via", ontv.optString("via")).put("auto", auto));
+                try (Zending z = new Zending()) {
+                    StringBuilder sl = new StringBuilder(id);
+                    for (JSONObject s : deel) {
+                        if (!z.neem(c, s)) continue;
+                        sl.append(s.optString("sha"));
+                        JSONObject x = s.optJSONObject("verzonden") == null ? null : s.optJSONObject("verzonden").optJSONObject(id);
+                        long ronde = x == null ? 0 : x.optBoolean("opnieuw") ? x.optLong("t") : x.optLong("ronde");
+                        if (ronde > 0) sl.append('@').append(ronde); // bewust opnieuw: een nieuwe zending (ook bij de pogingen daarna)
+                    }
+                    if (z.stukken.isEmpty()) continue;
+                    long t = System.currentTimeMillis();
+                    if (z.grootte > max) {
+                        String fout = z.stukken.get(0).optString("naam") + " is te groot om te versturen (" + (z.grootte / 1_048_576 + 1) + " MB)";
+                        fouten.put(fout);
+                        for (JSONObject s : z.stukken) FacturenDossier.verzonden(c, s.optString("sha"), id, mislukt(s, id, t, ontv, fout).put("pogingen", MAX_POGINGEN));
+                        continue;
+                    }
+                    z.sleutel = Facturen.sha(sl.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 40);
+                    String aan;
+                    try { aan = k.stuur(c, ontv, z, false); }
+                    catch (Throwable e) { // ook te weinig geheugen: dan telt het als een mislukte poging
+                        String fout = e instanceof OutOfMemoryError ? "te groot om in een keer te versturen: kies een kleinere mail" : Facturen.kort(e);
+                        fouten.put(fout);
+                        for (JSONObject s : z.stukken) FacturenDossier.verzonden(c, s.optString("sha"), id, mislukt(s, id, t, ontv, fout));
+                        if (gelukt == 0 && fouten.length() >= 3) break; // verbinding of koppeling klopt niet: niet alles proberen
+                        continue;
+                    }
+                    gelukt += z.stukken.size();
+                    // Verstuurd: vastleggen. Lukt dat niet, dan stoppen (anders gaat het de volgende keer nog een keer)
+                    for (JSONObject s : z.stukken) {
+                        namen.put(s.optString("naam"));
+                        FacturenDossier.verzonden(c, s.optString("sha"), id, new JSONObject().put("ok", true).put("t", t).put("naam", ontv.optString("naam"))
+                                .put("aan", aan).put("kanaal", ontv.optString("kanaal")).put("via", ontv.optString("via")).put("auto", auto));
+                    }
                 }
             }
             r.put("aantal", gelukt).put("fouten", fouten).put("namen", namen);

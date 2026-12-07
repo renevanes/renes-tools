@@ -309,10 +309,18 @@ window.onFacturenIngedeeld = function(r){
   toast(tn(r.aantal || 0, 'Eén factuur uit je mail staat nu bij zijn eigen leverancier', '{n} facturen uit je mail staan nu bij hun eigen leverancier'));
   if (FA_SCHERMEN.includes(current)) { faRender(); if (current === 'facdos') fdRender(true); }
 };
+/* Een factuur openen: staat hij in de documentenkluis, dan na het slotscherm van de kluis in de eigen viewer; anders (nog
+   niet omgezet) het oude bestand. Daarna gaat de kluis weer op slot, net als bij andere tools die iets uit de kluis tonen. */
+function faKluisId(s){ const a = (s && s.plekken || {}).app; return a && !a.weg && a.kluis ? a.kluis : ''; }
+function faOpenKluis(id){
+  if (typeof klMetKluis !== 'function' || typeof Android.kluisOpen !== 'function') { toast(t('Openen lukt niet')); return; }
+  klMetKluis(() => Android.kluisOpen(id, 0)); // zoals kcOpen: de viewer opent pas na het ontsleutelen, dus de kluis niet meteen op slot
+}
+function faOpenStuk(s){ if (!s) return; const k = faKluisId(s); if (k) faOpenKluis(k); else Android.facturenOpen(s.leverancier, s.naam); }
 function faBekijk(l){
   const lijst = rdJson(Android.facturenLijst(l.id), []);
   if (!lijst.length) { toast('Nog geen facturen in de app'); return; }
-  openSheet(l.naam, tn(lijst.length, '{n} document', '{n} documenten') + (l.facturen && l.facturen < lijst.length ? ' ' + tn(l.facturen, '({n} factuur met bijlagen)', '({n} facturen met bijlagen)') : ''), lijst.slice(0, 40).map(f => [f.naam + ' · ' + faDatum(f.t), () => Android.facturenOpen(l.id, f.naam)]));
+  openSheet(l.naam, tn(lijst.length, '{n} document', '{n} documenten') + (l.facturen && l.facturen < lijst.length ? ' ' + tn(l.facturen, '({n} factuur met bijlagen)', '({n} facturen met bijlagen)') : ''), lijst.slice(0, 40).map(f => [f.naam + ' · ' + faDatum(f.t), () => f.kluis ? faOpenKluis(f.kluis) : Android.facturenOpen(l.id, f.naam)]));
 }
 function faNieuw(){
   const s = faSt.sjablonen || [];
@@ -837,6 +845,7 @@ function fsToon(sha){
   $('#fs-cat').value = m.categorie || ''; $('#fs-notitie').value = m.notitie || ''; $('#fs-msg').textContent = '';
   $('#fs-cats').innerHTML = [...new Set((faDos.items || []).map(x => (x.meta || {}).categorie).filter(Boolean))].map(c => '<option value="' + esc(c) + '">').join('');
   $('#fs-plekken').innerHTML = Object.entries(s.plekken || {}).map(([k, x]) => {
+    if (k === 'app' && x.kluis) return '<div class="bkres"><b>' + esc(t('In de documentenkluis')) + '</b><span>' + (x.weg ? esc(t('niet meer in de app')) : esc([t('versleuteld'), faDatum(x.t)].join(' · '))) + '</span></div>';
     const waar = x.pad ? x.pad.replace(/^\/data\/(user\/0|data)\/[^/]+\/files\//, '') : x.aan ? t('mail aan {adres}', { adres: x.aan }) : x.id ? t('bestand {id}…', { id: x.id.slice(0, 10) }) : '';
     return '<div class="bkres"><b>' + esc(FA_PLEK[k] || k) + '</b><span style="overflow-wrap:anywhere">' + (x.weg ? t('weg (leverancier verwijderd)') : esc([waar, faDatum(x.t)].filter(Boolean).join(' · '))) +
       (x.link ? ' <button class="linkish" data-u="' + esc(x.link) + '" onclick="Android.openUrl(this.dataset.u)">Openen</button>' : '') + '</span></div>';
@@ -906,9 +915,9 @@ function fsTekst(){
   const r = rdJson(Android.facturenDossierTekst(fsSha), { error: 'Lezen lukt niet' });
   $('#fs-tekst').textContent = r.error ? r.error : (r.tekst || '').trim() || '(geen tekst gevonden: misschien is de PDF een afbeelding)';
 }
-function fsOpen(){ const s = (faDos.items || []).find(x => x.sha === fsSha); if (s) Android.facturenOpen(s.leverancier, s.naam); }
+function fsOpen(){ faOpenStuk((faDos.items || []).find(x => x.sha === fsSha)); }
 let fsDocs = [];
-function fsOpenDoc(i){ const s = fsDocs[i]; if (s) Android.facturenOpen(s.leverancier, s.naam); }
+function fsOpenDoc(i){ faOpenStuk(fsDocs[i]); }
 /** Wat "Onthoud dit" vastlegt (zoals FacturenIndeling.regel): de naam bij een platform, het eigen adres, of alleen de nummers; "" = niets. */
 function fsOnthoudTekst(km){
   const nrs = ['btw', 'kvk', 'iban'].some(s => (km[s] || []).length), alleenNrs = nrs ? t('Onthoud de nummers op deze factuur (KvK, btw, IBAN)') : '';

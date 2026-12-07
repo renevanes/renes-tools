@@ -4020,6 +4020,7 @@
  "Facturen van deze leveranciers bewaart Tools niet.": "Tools does not keep invoices from these suppliers.",
  "Facturen vanaf {datum}": "Invoices from {datum}",
  "Facturen weghalen?": "Remove invoices?",
+ "Facturen, nog niet in de kluis": "Invoices not yet in the vault",
  "facturen@boekhouder.nl": "invoices@accountant.com",
  "Facturenpagina <small>(leeg = de app zoekt zelf)</small>": "Invoices page <small>(empty = the app finds it itself)</small>",
  "Facturenpagina zoeken": "Finding the invoice page",
