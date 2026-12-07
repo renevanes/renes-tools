@@ -1,0 +1,1 @@
+Updates: de app staat nu alleen nog als download bij GitHub (release), niet meer in de broncode; je merkt er niets van.

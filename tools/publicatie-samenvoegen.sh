@@ -21,6 +21,8 @@ export GIT_INDEX_FILE=$index
 git read-tree "$basis"
 git rm -r -q -f --cached --ignore-unmatch -- update VERSION changelog.json > /dev/null
 git ls-tree -r "$versie" -- VERSION changelog.json update | git update-index --index-info
+# De APK staat alleen in de release: ook een versie van een oudere geteste bron zet hem niet terug in git
+git rm -q -f --cached --ignore-unmatch -- update/Renes-Tools.apk > /dev/null
 # Wijzigingsregels die deze versie verwerkte (weg in de versiecommit), ook weg op main. Per regel: wat op main staat en
 # niet in de verwerkte versie van het bestand stond (later erbij gekomen), blijft staan voor de volgende versie.
 verwerkt_lijst=$(mktemp); oud=$(mktemp)
