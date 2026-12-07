@@ -1,1 +1,0 @@
-Updates van de app zelf komen voortaan uit een release op GitHub, zodat de opslag van het project niet meer bij elke versie groeit. De controle met de handtekening blijft precies gelijk.

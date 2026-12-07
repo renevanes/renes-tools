@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.313",
-  "versionCode": 314,
-  "nativeLevel": 267,
+  "versionName": "1.314",
+  "versionCode": 315,
+  "nativeLevel": 268,
   "web": "index.html",
-  "webSha256": "e99a15861bd4d2623c6d8d8ceaf551699d6d08f711e6ff2f0e70baed33ee33f3",
+  "webSha256": "433e03248db35ba1ee97437495446b794a02e1ce4d2187f36565c5249da14779",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "a40f9d06ac029be44f84703ee7b29ae618c32bef58967ba69617ca30590adde9",
+  "apkSha256": "8fdbd04a332558567e4c5b530f28407edfa6780149213cef1ecdc71c5a5bc6af",
+  "apkBytes": 32623147,
   "changelog": [
+    {
+      "version": "1.314",
+      "date": "2026-12-07",
+      "changes": [
+        "Updates van de app zelf komen voortaan uit een release op GitHub, zodat de opslag van het project niet meer bij elke versie groeit. De controle met de handtekening blijft precies gelijk."
+      ]
+    },
     {
       "version": "1.313",
       "date": "2026-12-06",
@@ -172,14 +180,8 @@
         "Podcasts: in de speler staan datum en duur van de aflevering weer onder de titel, ook als je hem alleen opent",
         "Podcasts: titels en beschrijvingen die de feed dubbel codeerde (zoals &eacute;) of midden in een teken afkapte, staan nu goed, ook in Verder luisteren, Hierna en Downloads"
       ]
-    },
-    {
-      "version": "1.294",
-      "date": "2026-12-01",
-      "changes": [
-        "Weergave: nieuw Scherm 's avonds zacht: 's avonds zet Tools de helderheid van je telefoon één keer laag (als Tools donker wordt of op vaste tijden), en 's ochtends terug; alles in te stellen"
-      ]
     }
   ],
-  "webSig2": "hvlRXZFTIEgJTAokaoJGYybrKjWV8OhH8W+vLZA8ig0Vc5IGA1I7uK/M8rXpke41blxXlIhRLTTDGCe/y19Us4lJ3n2QSN/Wu2sdPje1ON9MvW+Msb/qAuM1XUNZJJZHEsiXzSDbQGP53LqsTF7wzsLGvHoO0kvTu/1FbbUhrCs6p0AAoOUzoq0Y4jQhTZLxtySHJ8b/6zPJGj0g2SvK/q5Uog/Ek0B5mrG7qPmGly9VLdw2If2zkRQbwZfyMFAK49lXi86SnOAfdj3LuPP2845NK3W4NY1qxGK9Yec54rEVttK8F2H+ESoinFn/jUnGV9a3yk9zcoe0TUAbZxnKTHAX8ZLIRyBogn7dMWhhMNKj1AB3TQrIzytoDQfXLTUxq5OofA7eyIj70ESgqvz2gQmhDzwMBFFqhF4fVJli0gjCsZO49IQpPUXMpSB53b+uktn6XI0Dvv4inJ0WoZSZsXEP4dXb4HxnSPXxAtWI3kktEoElB679NVfbe4u4M8BU"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-315-8fdbd04a3325.apk",
+  "webSig2": "kpG6tW+ZwQuh/DlkQoUgXb4RQbLFSCI6Hd21fZabMMt76NQxQ1JVmnbeGb2JCS8WAkRqbxuh51pziG20AXz8AmE047eNQXCosZX9ko1lcApWcuY5mAkOzxVIxTuJHYWqYtVSMgDYYOiXy0kFoGHnPldugBi6tZfoT75Yxc6y1yeB7ajMRmN1Wkei0LQPOxPhSN/lxAmFmdD09up6Nfv8bHxY6xR3ISIelwYzSbtCxn6GZje4DyT2+Bj0tbkIecxDLzFGr0pWknuvkRFVyUBN5HQyCD4oGG9+VnSjVr3tSMaAkMimdep/Db0qkxseVrJNg0aMfzTx67zE2sFLo0qRBqWTvaZsH/zAWi59xrYbYfflMfqXa3vcEfqqnywV/f04g9yVEtmnI2eFwVodPfR84v8C1nWO2GQo88cdohvA96GviinqUPjD3850STLooHGVhUfW9gcVQbInYON800b9nj6N/mxaSh4aRk/QCQuowIJPJ2YNI7laehTHG739T7bk"
 }
