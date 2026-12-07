@@ -132,6 +132,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(await page.evaluate(() => Android._lastUrl === 'https://myaccount.google.com/security-checkup'), 'accountcontrole opent de officiële Google-pagina');
     await page.click('#bvz-google-links');
     ok(await page.evaluate(() => Android._lastUrl === 'https://myaccount.google.com/connections'), 'appkoppelingen openen de officiële Google-pagina');
+    ok((await tekst('#bvz-veilig')).includes('Veilig Thuis') && (await tekst('#bvz-veilig')).includes('0800-2000') && await page.locator('#bvz-veilig').isVisible(), 'hulp als je je onveilig voelt staat er zichtbaar');
     await page.locator('#s-veiligzelf summary').click();
     ok((await tekst('#s-veiligzelf details[open]')).includes('Veilig Thuis') && (await tekst('#s-veiligzelf details[open]')).includes('0800-2000'), 'hulp bij vermoedelijk meekijken is vindbaar');
     await page.locator('input[data-bvz="accounts"]').check();
