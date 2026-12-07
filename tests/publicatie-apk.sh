@@ -117,4 +117,8 @@ if namen | grep -q '^Renes-Tools-1[678]-'; then fout "geweigerde lijst toch geü
 # publish.sh: de bijlage komt vóór de push naar main, de vaste kopie erna
 awk '/publicatie-apk.sh voor/{v=NR} /publicatie-push.sh "\$BASE"/{p=NR} /publicatie-apk.sh na/{n=NR} END{exit !(v && p && n && v < p && p < n)}' "$root/publish.sh" \
   || fout "publish.sh: volgorde upload, push, vaste kopie klopt niet"
+# De APK staat alleen in de release, niet in git: build.sh noemt hem niet als "apk" en git negeert hem
+if grep -q '"apk":' "$root/build.sh"; then fout "build.sh zet nog \"apk\" in de updatelijst"; fi
+(cd "$root" && git check-ignore -q update/Renes-Tools.apk) || fout "update/Renes-Tools.apk wordt niet genegeerd door git"
+grep -q 'PUBLICATIE_BEWAAR:-5}' "$apk_script" || fout "standaard niet de laatste 5 versies bewaard"
 echo "Publicatie van de APK in de release geslaagd: uploaden vóór de push, controle, vaste kopie en opruimen"

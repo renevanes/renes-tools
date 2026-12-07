@@ -16,8 +16,7 @@ Agents: lees dit bij een mislukte publicatie of een beveiligingsmelding, en doe 
   dus vooruit: herstel de fout en publiceer een nieuwe versie (agent: `git revert` van de foute commit op een eigen
   branch, tests, push naar main; nooit geschiedenis herschrijven).
 - **De app start helemaal niet meer:** installeer de nieuwste APK met de hand vanaf
-  `https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools.apk` (of, zolang hij daar nog staat,
-  `https://github.com/renevanes/renes-tools/raw/main/update/Renes-Tools.apk`) zodra de herstelde versie er staat. Je
+  `https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools.apk` zodra de herstelde versie er staat. Je
   gegevens blijven staan bij installeren over de bestaande app heen.
 - **Daarna:** Instellingen → Zelftest, en bij Alles back-uppen *Nu controleren*.
 
