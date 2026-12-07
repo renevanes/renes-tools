@@ -231,6 +231,45 @@ final class Kluis {
         saveIndex(c,all);return d;
     }
 
+    // ---------- facturen (FacturenKluis) ----------
+    // Facturen komen ook op de achtergrond binnen (ophalen, uit de mail): bewaren en bijwerken kan dus zonder dat de kluis
+    // open is. De sleutel hangt niet aan het ontgrendelen; lezen en tonen in de interface gaat nog steeds pas na het slotscherm.
+
+    /** Een factuur versleuteld bewaren, met herkomst, koppeling en eigenschappen. */
+    static synchronized JSONObject addFactuur(Context c,InputStream in,String name,String category,JSONObject extra,JSONObject props) throws Exception {
+        JSONObject meta=meta(extra),pr=KluisIndex.props(props);
+        String cat;try{cat=DocumentMeta.category(category);}catch(IllegalArgumentException e){cat=FacturenKluis.CATEGORIE;}
+        JSONObject d=store(c,in,name,"application/pdf",cat,false);
+        JSONArray all=list(c);
+        for(int i=0;i<all.length();i++)if(d.getString("id").equals(all.getJSONObject(i).optString("id"))){
+            JSONObject e=all.getJSONObject(i);java.util.Iterator<String> k=meta.keys();
+            while(k.hasNext()){String key=k.next();e.put(key,meta.get(key));d.put(key,meta.get(key));}
+            if(pr.length()>0){e.put("props",pr);d.put("props",pr);}
+        }
+        try{saveIndex(c,all);}catch(Exception e){delete(c,d.getString("id"));throw e;}
+        return d;
+    }
+
+    /** Map, koppeling en eigenschappen van een factuur bijwerken (andere leverancier, aangepaste gegevens); null = laten. */
+    static synchronized boolean setFactuur(Context c,String id,String category,JSONObject extra,JSONObject props) throws Exception {
+        safeId(id);
+        JSONArray all=list(c);
+        for(int i=0;i<all.length();i++){
+            JSONObject e=all.getJSONObject(i);
+            if(!id.equals(e.optString("id")))continue;
+            JSONObject l=e.optJSONObject("link");
+            if(l==null||!"factuur".equals(l.optString("kind")))throw new Exception(Taal.T("Document niet gevonden"));
+            String nu=KluisIndex.pad(e.optString("category",""));
+            boolean inFacturen=nu.isEmpty()||nu.equals(FacturenKluis.CATEGORIE)||nu.startsWith(FacturenKluis.CATEGORIE+"/"); // zelf naar een andere map gezet: daar laten
+            if(category!=null&&inFacturen)try{e.put("category",DocumentMeta.category(category));}catch(IllegalArgumentException ignored){ }
+            if(extra!=null){JSONObject m=meta(extra);if(m.has("link")){e.put("link",m.get("link"));}}
+            if(props!=null){JSONObject pr=KluisIndex.props(props);JSONObject oud=e.optJSONObject("props");if(oud!=null)for(java.util.Iterator<String> k=oud.keys();k.hasNext();){String key=k.next();if(!pr.has(key)&&!KluisIndex.FACTUUR_PROPS.contains(key))pr.put(key,oud.get(key));}
+                if(pr.length()>0)e.put("props",pr);else e.remove("props");}
+            saveIndex(c,all);return true;
+        }
+        return false;
+    }
+
     // ---------- versies ----------
     // Elk document kan oudere versies hebben: {"versions":[{"blob","t","size","name","note"}, …]} (oudste eerst). Een versie
     // is een eigen versleuteld bestand <blob>.bin naast <id>.bin, met hetzelfde formaat, zodat backup en terugzetten het
@@ -323,8 +362,10 @@ final class Kluis {
     static JSONObject clean(JSONObject d, KluisIndex.Has has) throws Exception { return KluisIndex.clean(d, has); }
     static java.util.List<String> blobs(JSONObject d) { return KluisIndex.blobs(d); }
 
-    private static JSONObject store(Context c,InputStream in,String name,String mime,String category) throws Exception {
-        if(!isOpen())throw new Exception(Taal.T("De kluis is op slot"));
+    private static JSONObject store(Context c,InputStream in,String name,String mime,String category) throws Exception { return store(c,in,name,mime,category,true); }
+    /** moetOpen = alleen met de kluis open (alles wat Rene zelf doet); onwaar alleen voor facturen op de achtergrond (addFactuur). */
+    private static JSONObject store(Context c,InputStream in,String name,String mime,String category,boolean moetOpen) throws Exception {
+        if(moetOpen&&!isOpen())throw new Exception(Taal.T("De kluis is op slot"));
         if(in==null)throw new Exception("Bestand niet te openen");
         if(name==null||name.trim().isEmpty())name="document";
         JSONArray l=list(c); // eerst de bestaande index lezen; een leesfout nooit overschrijven
@@ -335,7 +376,7 @@ final class Kluis {
             try(OutputStream o=new java.io.BufferedOutputStream(new FileOutputStream(out))){encrypt(ci,o);}
             JSONObject d=new JSONObject().put("id",id).put("name",name.length()>120?name.substring(0,120):name)
                 .put("mime",mime==null?"application/octet-stream":mime).put("size",ci.n).put("t",System.currentTimeMillis()).put("category",category);
-            if(!isOpen())throw new Exception("De kluis is weer op slot. Ontgrendel opnieuw om het document te bewaren.");
+            if(moetOpen&&!isOpen())throw new Exception("De kluis is weer op slot. Ontgrendel opnieuw om het document te bewaren.");
             l.put(d);saveIndex(c,l);saved=true;return d;
         }finally{if(!saved)out.delete();}
     }

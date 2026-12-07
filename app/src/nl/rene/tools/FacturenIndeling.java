@@ -124,13 +124,14 @@ final class FacturenIndeling {
         JSONObject s = all.optJSONObject(sha);
         if (s == null) return;
         String naarId = naar.optString("id");
-        File f = FacturenAanlever.bestand(c, s), nf = null;
+        File f = FacturenKluis.oudBestand(c, s), nf = null; // nog niet omgezet: het oude bestand verhuist mee
         if (f != null) nf = Facturen.verplaats(f, Facturen.pdfDir(c, naarId), f.getName()); // eerst het bestand: lukt dat niet, dan blijft alles zoals het was
         s.put("leverancier", naarId).put("leverancierNaam", naar.optString("naam"));
         if (nf != null) {
             s.getJSONObject("plekken").getJSONObject("app").put("pad", nf.getAbsolutePath());
             s.put("naam", nf.getName());
         }
+        FacturenKluis.bijwerken(c, s); // in de kluis: naar de map van die leverancier
         String via = s.optString("via");
         JSONObject tb = via.isEmpty() ? null : t.optJSONObject(via), vw = tb == null ? null : tb.optJSONObject("verwerkt");
         JSONObject rec = vw == null ? null : vw.optJSONObject(sha);
@@ -344,8 +345,9 @@ final class FacturenIndeling {
                 JSONObject s0 = todo.get(i), b0 = s0.optJSONObject("bron"), km = new JSONObject();
                 String sha = s0.optString("sha"), bronId = s0.optString("leverancier");
                 try {
-                    File f = FacturenAanlever.bestand(c, s0);
-                    km = FacturenHerken.kenmerken(b0, f == null ? "" : FacturenDossier.tekst(f), k);
+                    String tekst;
+                    try (FacturenKluis.Stuk st = FacturenKluis.open(c, s0)) { tekst = st == null ? "" : FacturenDossier.tekst(st.f); }
+                    km = FacturenHerken.kenmerken(b0, tekst, k);
                     if (b0 == null || b0.optString("afzender").isEmpty()) stap.add(new Object[]{sha, bronId, km, null}); // afzender onbekend: blijft bij de mailbron
                     else {
                         String mailId = FacturenDossier.mailId(s0);

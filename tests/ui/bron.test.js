@@ -12,7 +12,9 @@ for(const colorScheme of ['light','dark']){
     Android._kl.docs=[{id:'kpdf000001',name:'Polis.pdf',mime:'application/pdf',size:9,t:2},{id:'kfoto00001',name:'Bon.jpg',mime:'image/jpeg',size:9,t:3},{id:'kboek00001',name:'Roman.epub',mime:'application/epub+zip',size:9,t:1}];
     Android._pdf.outs=[{name:'Samengevoegd.pdf',size:1200}];
     Android._fa.dos={[SHA]:{sha:SHA,naam:'KPN oktober.pdf',leverancierNaam:'KPN',opgehaald:5,plekken:{app:{pad:'/x/KPN oktober.pdf',t:5}},verzonden:{},meta:{}},
-      ['b'.repeat(64)]:{sha:'b'.repeat(64),naam:'Weg.pdf',leverancierNaam:'Eneco',opgehaald:4,plekken:{app:{pad:'/x/Weg.pdf',t:4,weg:6}},verzonden:{},meta:{}}};
+      ['b'.repeat(64)]:{sha:'b'.repeat(64),naam:'Weg.pdf',leverancierNaam:'Eneco',opgehaald:4,plekken:{app:{pad:'/x/Weg.pdf',t:4,weg:6}},verzonden:{},meta:{}},
+      ['c'.repeat(64)]:{sha:'c'.repeat(64),naam:'Vattenfall.pdf',leverancierNaam:'Vattenfall',opgehaald:3,plekken:{app:{kluis:'kfac000001',t:3}},verzonden:{},meta:{}}};
+    Android._kl.docs.push({id:'kfac000001',name:'Vattenfall.pdf',mime:'application/pdf',size:9,t:0,category:'Facturen/Vattenfall'});
     openTool('pdf');
   },SHA);
   await p.waitForFunction(()=>current==='pdf');
@@ -28,14 +30,17 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.evaluate(()=>Android._bronLeeg),1,'niets klaargezet laten staan');
   // Uit de kluis: in de viewer van de kluis (geen kopie), alleen PDF's
   await p.click('#pdf-view-open');await kies('Uit de documentenkluis');await p.waitForFunction(()=>$('#sheet-title').textContent==='Uit de documentenkluis');
-  assert.deepEqual(await keuzes(),['Polis.pdf'],'alleen wat past');
+  assert.deepEqual(await keuzes(),['Polis.pdf','Vattenfall.pdf'],'alleen wat past');
   await kies('Polis.pdf');assert.equal(await p.evaluate(()=>JSON.stringify(Android._kl.opened)),'{"id":"kpdf000001","version":0}');
   // Uit Gemaakt: zoals op Gemaakt
   await p.click('#pdf-view-open');await kies('Uit Gemaakt (PDF-tools)');await kies('Samengevoegd.pdf');
   assert.equal(await p.evaluate(()=>Android._pdf.opened),'Samengevoegd.pdf');
   // Uit het facturendossier: alleen facturen die de app nog heeft; klaargezet in Java, dan de gewone kiezer
   await p.click('#pdf-view-open');await kies('Uit het facturendossier');
-  assert.deepEqual(await keuzes(),['KPN · KPN oktober.pdf'],'een weggehaalde factuur niet');
+  assert.deepEqual(await keuzes(),['KPN · KPN oktober.pdf','Vattenfall · Vattenfall.pdf'],'een weggehaalde factuur niet');
+  // een factuur in de documentenkluis gaat via de kluis (slotscherm), zoals een kluisdocument
+  await kies('Vattenfall · Vattenfall.pdf');await p.waitForFunction(()=>Android._kl.opened&&Android._kl.opened.id==='kfac000001');
+  await p.click('#pdf-view-open');await kies('Uit het facturendossier');
   await kies('KPN · KPN oktober.pdf');
   assert.equal(await bron(),JSON.stringify([{bron:'factuur',id:SHA,versie:0}]));assert.equal(await p.evaluate(()=>Android._pdf.viewPick),2);
   assert.equal(await p.evaluate(()=>Android._bronKiezer),'pdfview','voor deze kiezer');

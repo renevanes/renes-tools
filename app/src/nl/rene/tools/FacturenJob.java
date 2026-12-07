@@ -27,6 +27,7 @@ public class FacturenJob extends JobService {
     public boolean onStartJob(final JobParameters params) {
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
+        FacturenKluis.ruimWerkOp(ctx); // leesbare werkkopieën van een keer die afgebroken werd (alleen oude)
         final List<String> beurt = aanDeBeurt(ctx, System.currentTimeMillis());
         // Opnieuw plannen pas ná deze taak (een taak met dezelfde id herplannen terwijl hij loopt, stopt hem)
         if (beurt.isEmpty()) {
@@ -34,10 +35,12 @@ public class FacturenJob extends JobService {
             final List<String> ontv = FacturenAanlever.aanDeBeurt(ctx, System.currentTimeMillis());
             final boolean leveren = !ontv.isEmpty() && !FacturenAanlever.BEZIG.get();
             final boolean indelen = FacturenIndeling.nodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: facturen uit de mail per leverancier
-            if (!leveren && !indelen) { App.plannenNa(() -> schedule(ctx)); return false; }
+            final boolean omzetten = FacturenKluis.nodig(ctx) && !FacturenKluis.BEZIG.get(); // eenmalig: oude, leesbare facturen naar de documentenkluis
+            if (!leveren && !indelen && !omzetten) { App.plannenNa(() -> schedule(ctx)); return false; }
             gestopt = false;
             new Thread(() -> {
                 try {
+                    if (omzetten) FacturenKluis.omzetten(ctx);
                     if (indelen) FacturenIndeling.herindelen(ctx);
                     if (leveren) for (String id : ontv) {
                         if (gestopt) break;

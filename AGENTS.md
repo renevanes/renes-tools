@@ -8,7 +8,9 @@ Mensen die willen bijdragen: zie ook [CONTRIBUTING.md](CONTRIBUTING.md). De code
 ## Wat dit is
 Android-app "Tools" van Rene van Es (Rotterdam). De interface is een WebView (HTML/CSS/JS uit `web/src/`), de
 native kant is Java in `app/src/nl/rene/tools/`. Er is geen Gradle: `build.sh` bouwt met aapt2/d8 en ondertekent.
-Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json`, interface en APK).
+Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json` en interface); de APK staat als
+bijlage in de GitHub-release `app` (`apkUrl`, `tools/publicatie-apk.sh`, vóór de push naar main geüpload en gecontroleerd;
+tijdens de overgang ook nog in `update/` als reserve; zie `docs/ontwikkelen-en-updates.md`).
 
 - **Taal**: wijzigingsregels en berichten aan Rene zijn **Nederlands**. De app zelf kan Nederlands (standaard) of Engels
   (Instellingen → Regio en taal → Taal; de app volgt de taal van de telefoon bewust niet). Nederlands is de brontekst in de
@@ -476,7 +478,7 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
 4. **Publiceren:** push naar main (`git push origin HEAD:main`, na `git pull` / merge van de nieuwste main); de workflow
    doet de rest. Een push wordt geweigerd als main intussen verder is: `git pull` (merge, geen rebase) en opnieuw.
    Lokaal mag ook `AGENT=Codex ./publish.sh` als je de echte sleutel hebt (Claude-sessies geven `CLAUDE_SESSION_URL`
-   mee). De workflow gebruikt hetzelfde script. Het script:
+   mee) en een `gh` met schrijfrecht op releases (de APK gaat vóór de push in de release `app`; zonder stopt het veilig). De workflow gebruikt hetzelfde script. Het script:
    legt je werk vast, neemt het **publicatieslot** (branch `publiceren-slot` op GitHub; is iemand anders bezig, dan wacht
    het), voegt de nieuwste main samen (merge), bepaalt het versienummer vanaf main (`NATIVE_LEVEL` gaat vanzelf omhoog
    als `app/` veranderde), schrijft het wijzigingslog, bouwt, draait alle tests en pusht "Versie X.Y" naar main.
@@ -690,8 +692,9 @@ Playwright, Node of Java van de CI.
    `gh api -X DELETE repos/renevanes/renes-tools/git/refs/heads/<branch>`). Nooit `main`, `publiceren-slot`,
    `publiceren-bezig`, een branch met een open pull request of een branch die niet in main zit. Zet het aantal in het issue.
 10. **Grootte bewaken:** zet de grootte van de repository (`gh api repos/renevanes/renes-tools --jq .size`, in kB) en
-   van `update/Renes-Tools.apk` in het issue. Elke versie kost ongeveer 5 MB aan geschiedenis; groeit de repository
-   boven 2 GB, meld het Rene (mogelijke oplossing: de APK als bijlage bij een release in plaats van in git).
+   van de APK (`apkBytes` in `update/update.json`) in het issue. Zolang de APK ook nog in `update/` staat (overgang naar
+   de release `app`, R1 in issue #38), kost elke versie ongeveer 5 MB aan geschiedenis; groeit de repository boven 2 GB,
+   meld het Rene. Kijk ook of de release `app` alleen de laatste 20 versies en de vaste kopie `Renes-Tools.apk` heeft.
 Gaat er iets mis met updates, de sleutel of GitHub zelf: `docs/noodplan.md`.
 Nooit in het kader van onderhoud: de updatecontrole, de sleutel of `publiceren.yml`-beveiliging verzwakken, of
 pull requests van anderen (mensen of andere bots dan Dependabot) samenvoegen.
@@ -853,9 +856,21 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   eerst een map omhoog (`klKaartTerug`). De ster, "Verplaatsen naar map…" en "Map hernoemen" (neemt alles eronder mee)
   gaan via `kluisOrganize`. Toevoegen vanuit een map zet het nieuwe document in die map (`klNieuwInMap`).
   Namen van mappen en documenten zijn gegevens: `esc()`/`textContent` en `translate="no"`.
-- **Facturen in de verkenner** (voorlopig alleen tonen, issue #32): de map Facturen leest het facturendossier
-  (`Android.facturenDossier`, alleen wat de app zelf bewaart), per leverancier; een tik opent de factuur met
-  `facturenOpen`. Niet als Facturen op slot staat (`tsVerborgen('facturen')`). De pdf's staan nog niet in de kluis.
+- **Facturen in de kluis** (issue #32; `FacturenKluis`, `FacturenKluisTest`): elke factuur die de app zelf bewaart, staat
+  versleuteld in de kluis, map `Facturen/<leverancier>` (`FacturenKluis.map`), met herkomst `factuur`, `link: {kind:"factuur",
+  ref:<sha>, leverancier, datum}` en props (soort, partij, datum, bedrag; geen nummers). Het dossier (`facturen/dossier.json`)
+  blijft de bron voor de factuurgegevens; zijn plek `plekken.app` is `{kluis:<id>, t}` (oud: `{pad, t}`, een leesbaar bestand in
+  `facturen/pdf/`). Opslaan en omzetten kan op de achtergrond zonder dat de kluis open is (`Kluis.addFactuur`/`setFactuur`,
+  alleen voor facturen); bekijken en delen gaat altijd via het slotscherm van de kluis (`faOpenKluis`, `bronVanKluis`). Java
+  leest een factuur alleen via `FacturenKluis.open` (een tijdelijke kopie in `cache/facturen-werk/`, weg na gebruik met
+  try-with-resources, de rest bij opstarten en in `FacturenJob`), altijd de versie zoals hij binnenkwam (`origineel`: bewerkte Rene
+  hem in de kluis, dan de oudste); slotvolgorde altijd `Facturen.LOCK` en dan de kluis. Oude bestanden zet
+  `FacturenKluis.omzetten` vanzelf om (na de controle van het controlegetal pas het oude bestand weg; vanuit `facturenState` en
+  `FacturenJob`). Lukt de kluis niet of is er geen kluis (Play-versie), dan blijft het een oud bestand. Een factuur weghalen in
+  de kluis haalt hem in het dossier uit de app (`kluisWeg`); een leverancier verwijderen of het dossier leegmaken haalt alleen
+  weg wat nog in de map Facturen staat (`inFacturen`). De verkenner toont alleen oude bestanden nog als aparte map
+  ("Facturen, nog niet in de kluis"); de rest staat in de gewone map Facturen. Niet als Facturen op slot staat
+  (`tsVerborgen('facturen')`). `dossier.json` zelf is (nog) niet versleuteld.
 - **Documentkaart en eigenschappen**: tik op een document opent de kaart (`#kl-edit`, in plaats van de lijst; `klKaart`, terug gaat
   eerst naar de lijst) met Bekijken, Delen, Meer (`klDocSheet`) en de eigenschappen. Die staan als `props` in de versleutelde
   index: `{soort, partij, datum, verloopt, bedrag, labels}` (`KluisIndex.props`: alleen deze velden, datums JJJJ-MM-DD, bedrag met

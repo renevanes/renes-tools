@@ -111,6 +111,7 @@ jobs:
           bash tests/publicatie-voorbereiden.sh
           bash tests/publicatie-gelijktijdig.sh
           bash tests/publicatie-geteste-bron.sh
+          bash tests/publicatie-apk.sh
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.gate.outputs.ok == 'true' && steps.al.outputs.ok == 'true'
@@ -142,6 +143,8 @@ jobs:
         env:
           AGENT: GitHub
           AUTO_NOTES: '1'
+          # De APK als bijlage in de release "app" (tools/publicatie-apk.sh); contents: write staat hierboven al
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLOW_GROW: ${{ inputs.allow_grow && '1' || '' }}
           MAJOR: ${{ inputs.major && '1' || '' }}
         run: ./publish.sh

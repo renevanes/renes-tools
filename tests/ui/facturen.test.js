@@ -58,6 +58,11 @@ const { chromium } = require('playwright');
     await pg.click('#sheet button:has-text("Facturen bekijken (2)")'); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Factuur 2026-10")'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => Android._fa.calls.some(c => c[0] === 'open' && c[2] === 'KPN Zakelijk Factuur 2026-10.pdf')), 'factuur geopend');
+    // Een factuur in de documentenkluis opent via de kluis (slotscherm), daarna gaat de kluis weer op slot
+    await pg.evaluate(() => { Android._kl.open = true; Android._kl.opened = null; Android._fa.pdf.kpn = [{ naam: 'In de kluis.pdf', t: Date.now(), grootte: 9, sha: 'a'.repeat(64), kluis: 'kfac00001' }]; faBekijk({ id: 'kpn', naam: 'KPN Zakelijk', aantal: 1 }); });
+    await pg.click('#sheet button:has-text("In de kluis.pdf")');
+    await pg.waitForFunction(() => Android._kl.opened && Android._kl.opened.id === 'kfac00001');
+    ok(!(await pg.evaluate(() => Android._fa.calls.some(c => c[0] === 'open' && c[2] === 'In de kluis.pdf'))), 'niet als los bestand geopend');
     // Inloggen nodig: aanbod om mee te kijken
     await pg.evaluate(() => { Android._faFout = 'De inlogcode werd niet geaccepteerd'; Android._faInlog = true; Android._faMeekijken = ''; });
     await pg.evaluate(() => faNu('kpn-zakelijk', false)); await pg.waitForTimeout(2100);

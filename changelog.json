@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.314",
+    "date": "2026-12-07",
+    "changes": [
+      "Updates van de app zelf komen voortaan uit een release op GitHub, zodat de opslag van het project niet meer bij elke versie groeit. De controle met de handtekening blijft precies gelijk."
+    ]
+  },
+  {
     "version": "1.313",
     "date": "2026-12-06",
     "changes": [

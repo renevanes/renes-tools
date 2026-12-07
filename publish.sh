@@ -202,10 +202,17 @@ json.dump(log, open('changelog.json', 'w'), ensure_ascii=False, indent=2)"
       grep -E '^(↻|    eerste poging:|Interfacetests:)' build/publish-ui.log || true # wankele tests (pas bij de tweede poging) zichtbaar in het logboek
     fi
   fi
-  PREV_APK=$(git cat-file -s "$BASE:update/Renes-Tools.apk" 2>/dev/null || echo 0); NEW_APK=$(stat -c %s update/Renes-Tools.apk)
+  # Grootte van de vorige APK: uit de vorige updatelijst (apkBytes), anders het bestand in git (oudere lijsten)
+  PREV_APK=$(git show "$BASE:update/update.json" 2>/dev/null | python3 -c 'import json,sys; print(int(json.load(sys.stdin).get("apkBytes") or 0))' 2>/dev/null || echo 0)
+  [ "$PREV_APK" -gt 0 ] || PREV_APK=$(git cat-file -s "$BASE:update/Renes-Tools.apk" 2>/dev/null || echo 0)
+  NEW_APK=$(stat -c %s update/Renes-Tools.apk)
   if [ "$PREV_APK" -gt 0 ] && [ $((NEW_APK * 10)) -gt $((PREV_APK * 11)) ] && [ "${ALLOW_GROW:-}" != "1" ]; then
     echo "De APK is meer dan 10% groter dan de vorige ($PREV_APK → $NEW_APK bytes). Klopt dat? Dan ALLOW_GROW=1"; exit 1
   fi
+
+  # De APK eerst als bijlage in de release "app" (apkUrl in de updatelijst), en pas als die te downloaden is en klopt
+  # naar main: anders zou een telefoon een lijst zien met een APK die er nog niet is. Opnieuw proberen = dezelfde naam.
+  tools/publicatie-apk.sh voor update/Renes-Tools.apk update/update.json || { echo "APK in de release zetten mislukt: niet gepubliceerd"; exit 1; }
 
   # 6. Alleen een nog geldige slothouder mag de versie vastleggen.
   slot_refresh
@@ -227,7 +234,12 @@ $TRAILER}"
 
 Gebouwd van de geteste bron $(git rev-parse --short "$TESTED_SOURCE_SHA"); het nieuwere werk op main publiceert de volgende run.")
   fi
-  if tools/publicatie-push.sh "$BASE" "$DOEL" "$NAME" "$CODE" "$SLOT_TIP" "$TOKEN"; then echo "Gepubliceerd: versie $NAME"; exit 0; fi
+  if tools/publicatie-push.sh "$BASE" "$DOEL" "$NAME" "$CODE" "$SLOT_TIP" "$TOKEN"; then
+    echo "Gepubliceerd: versie $NAME"
+    # Vaste downloadkopie en opruimen: mislukt dat, dan staat de versie toch (de telefoon gebruikt apkUrl)
+    tools/publicatie-apk.sh na update/Renes-Tools.apk update/update.json || echo "::warning::Vaste kopie Renes-Tools.apk of opruimen in de release mislukt; de versie zelf is gepubliceerd"
+    exit 0
+  fi
   echo "Iemand publiceerde net buiten het slot om; opnieuw samenvoegen en bouwen (poging $((try+1)))"
   git reset -q --hard HEAD~1 # alleen de eigen, niet-gepubliceerde versiecommit; de werkmap was schoon
 done

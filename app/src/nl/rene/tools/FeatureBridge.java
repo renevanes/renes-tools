@@ -889,7 +889,12 @@ public class FeatureBridge {
 
         @JavascriptInterface public String kluisDelete(String id) {
             if (!a.kluisOk()) return "De kluis is op slot";
-            try { Kluis.delete(ctx, id); return ""; } catch (Exception e) { return "Verwijderen lukt niet"; }
+            try {
+                JSONObject d = Kluis.find(ctx, Kluis.safeId(id)), l = d == null ? null : d.optJSONObject("link");
+                Kluis.delete(ctx, id);
+                if (l != null && "factuur".equals(l.optString("kind"))) FacturenKluis.kluisWeg(ctx, id); // het dossier weet dat hij niet meer in de app staat
+                return "";
+            } catch (Exception e) { return "Verwijderen lukt niet"; }
         }
         @JavascriptInterface public String kluisRename(String id, String name) {
             if (!a.kluisOk() || name == null || name.trim().isEmpty()) return "Kan niet";

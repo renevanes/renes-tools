@@ -80,6 +80,9 @@ final class KluisIndex {
         return link;
     }
 
+    /** De eigenschappen die het facturendossier bij een factuur zet (de rest, zoals labels, is van Rene zelf). */
+    static final java.util.List<String> FACTUUR_PROPS = java.util.Arrays.asList("soort", "partij", "datum", "bedrag");
+
     static final int MAX_LABELS = 12;
     /**
      * Eigenschappen van een document (documentbeheer): {soort, datum, partij, bedrag, verloopt, labels}. Alleen bekende

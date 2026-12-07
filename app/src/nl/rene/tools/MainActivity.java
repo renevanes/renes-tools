@@ -323,6 +323,7 @@ public class MainActivity extends Activity {
         IdCopy.cleanStale(getApplicationContext());
         PdfCompare.cleanStale(getApplicationContext());
         Kluis.cleanTmp(getApplicationContext());
+        FacturenKluis.ruimWerkOp(getApplicationContext()); // werkkopieën van facturen van een afgebroken keer
         { Context app = getApplicationContext(); new Thread(App.veilig(() -> VeiligOpenenActivity.ruimOp(app)), "veilig-opruimen").start(); }
         { Context app = getApplicationContext(); new Thread(() -> { try { PdfTools.opruimKluisIn(app); } catch (Throwable ignored) { } }, "pdf-kluis-oud").start(); }
         PlayPolicy.sanitizePreferences(getApplicationContext());
