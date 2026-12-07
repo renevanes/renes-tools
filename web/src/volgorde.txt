@@ -78,6 +78,7 @@ schermen/52-documentlezer.html
 schermen/53-pakketten.html
 schermen/54-veilig-openen.html
 schermen/55-mcp.html
+schermen/56-bezig.html
 speler.html
 vensters.html
 taal/en.json
@@ -213,5 +214,6 @@ script/84-documentlezer.js
 script/85-pakketten.js
 script/86-veilig-openen.js
 script/87-mcp.js
+script/88-bezig.js
 script/29-start.js
 einde.html

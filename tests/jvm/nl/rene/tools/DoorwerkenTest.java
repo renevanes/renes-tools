@@ -15,6 +15,18 @@ public final class DoorwerkenTest {
         b.close();
         check(Doorwerken.bezig() == 0, "alles klaar");
 
+        // Het scherm Bezig: wat loopt en wat net klaar is, alleen soort en tijden.
+        Doorwerken.Klaar c = Doorwerken.begin("kluis-add");
+        String j = Doorwerken.json();
+        check(j.contains("\"loopt\":[{\"soort\":\"kluis-add\",\"sinds\":"), "loopt: " + j);
+        c.close();
+        j = Doorwerken.json();
+        check(j.contains("\"loopt\":[]") && j.contains("\"klaar\":[{\"soort\":\"kluis-add\""), "klaar: " + j);
+        for (int i = 0; i < 15; i++) Doorwerken.begin("x\"" + i).close();
+        j = Doorwerken.json();
+        check(j.split("\"soort\"", -1).length - 1 == Doorwerken.KLAAR_MAX, "hooguit KLAAR_MAX: " + j);
+        check(j.contains("x\\\"14"), "aanhalingsteken ontsnapt: " + j);
+
         // door(): het werk draait, telt mee zolang het loopt, en een fout (ook een Error) laat de teller niet hangen.
         AtomicBoolean binnen = new AtomicBoolean();
         Doorwerken.door("proef", () -> binnen.set(Doorwerken.bezig() == 1)).run();

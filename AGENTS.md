@@ -72,7 +72,9 @@ niet meer in git, de laatste 5 versies; zie `docs/ontwikkelen-en-updates.md`).
   vergelijken, een update downloaden) loopt met `Doorwerken`: `new Thread(Doorwerken.door("naam", () -> …), "naam")`
   (vangt ook `Throwable`) of `try (Doorwerken.Klaar k = Doorwerken.begin("soort")) { … }`. `Voortgang.van` doet dat al
   vanzelf. Zolang het loopt: een gedeeltelijke wakelock en na 1,5 s de voorgronddienst `DoorwerkDienst` (dataSync, stille
-  melding zonder inhoud, kanaal `doorwerken`); zonder dat legt Android de app kort na scherm uit stil. Niet voor taken van
+  melding zonder inhoud, kanaal `doorwerken`; een tik opent het scherm Bezig op de achtergrond, `s-bezig`/`88-bezig.js`:
+  wat loopt en wat het afgelopen half uur klaar is, uit `Doorwerken.json` via `Android.doorwerken`, alleen vaste soorten en
+  tijden; een nieuwe soort krijgt zijn tool en omschrijving via `BZ_TOOL`/`bzWat`, test `tests/ui/bezig.test.js`); zonder dat legt Android de app kort na scherm uit stil. Niet voor taken van
   `JobScheduler` (die hebben hun eigen tijd) of iets wat alleen met de app open hoort (inspreken, de camera).
   Een tool met een eigen slot (Stamgegevens, Bankzaken) breekt lopend werk niet af als hij vanzelf op slot gaat: het werk
   gaat door, laat niets zien en bewaart pas na het ontgrendelen (Stamgegevens: `MasterPhotos.uitkomst`/`opslaan`, de

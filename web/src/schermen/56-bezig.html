@@ -1,0 +1,19 @@
+<!-- ============ BEZIG (een tik op de melding "Tools maakt iets af") ============ -->
+<section class="screen" id="s-bezig">
+  <div class="hdr">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Bezig op de achtergrond</h1>
+  </div>
+  <main>
+    <p class="hint">Wat Tools nu afmaakt, ook met het scherm uit. Tik op een regel om naar die tool te gaan.</p>
+    <p class="note" id="bz-oud" hidden>Dit overzicht kan pas met de nieuwe app. Installeer eerst de nieuwste versie (Instellingen → Versie en updates).</p>
+    <div class="card stlist" id="bz-loopt-kaart">
+      <h2>Nu bezig</h2>
+      <div id="bz-loopt" role="status" aria-live="polite"></div>
+    </div>
+    <div class="card stlist" id="bz-klaar-kaart" hidden>
+      <h2>Net klaar</h2>
+      <div id="bz-klaar"></div>
+    </div>
+  </main>
+</section>

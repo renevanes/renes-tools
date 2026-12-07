@@ -32,6 +32,13 @@ final class Doorwerken {
     private static int bezig;
     private static PowerManager.WakeLock wl;
     private static Handler h;
+    /** Wat er nu loopt en wat net klaar is (alleen vaste soorten en tijden, in het geheugen) voor het scherm Bezig. */
+    private static final java.util.ArrayList<Klaar> LOOPT = new java.util.ArrayList<>();
+    private static final java.util.ArrayDeque<long[]> KLAAR_TIJD = new java.util.ArrayDeque<>();
+    private static final java.util.ArrayDeque<String> KLAAR_SOORT = new java.util.ArrayDeque<>();
+    /** Hoeveel klaar gemelde stappen het scherm Bezig nog toont, en hoe lang. */
+    static final int KLAAR_MAX = 10;
+    static final long KLAAR_MS = 30 * 60_000L;
 
     /** Eén keer bij het starten van de app (App.onCreate). */
     static void init(Context c) { app = c.getApplicationContext(); }
@@ -51,8 +58,10 @@ final class Doorwerken {
     /** Begin van werk dat door moet lopen; altijd sluiten (try-with-resources). Mislukt het wakker houden, dan loopt het werk gewoon. */
     static Klaar begin(String soort) {
         Context c = app;
+        Klaar k = new Klaar(soort);
         synchronized (LOCK) {
             bezig++;
+            LOOPT.add(k);
             // Elk nieuw werk verlengt de wakelock (niet geteld: één wakelock, de teller staat hierboven)
             if (c != null) try {
                 if (wl == null) {
@@ -70,7 +79,7 @@ final class Doorwerken {
                 } catch (Throwable ignored) { }
             }
         }
-        return new Klaar();
+        return k;
     }
 
     /** Na DIENST_NA_MS nog bezig: de voorgronddienst (Android houdt de app dan actief, ook uit beeld). Altijd op de hoofddraad. */
@@ -88,8 +97,13 @@ final class Doorwerken {
         }
     }
 
-    private static void einde() {
+    private static void einde(Klaar k) {
         synchronized (LOCK) {
+            if (LOOPT.remove(k)) {
+                KLAAR_SOORT.addFirst(k.soort);
+                KLAAR_TIJD.addFirst(new long[] { k.sinds, System.currentTimeMillis() });
+                while (KLAAR_SOORT.size() > KLAAR_MAX) { KLAAR_SOORT.removeLast(); KLAAR_TIJD.removeLast(); }
+            }
             if (bezig > 0) bezig--;
             if (bezig > 0) return;
             try { if (h != null) h.removeCallbacks(DIENST); } catch (Throwable ignored) { }
@@ -101,12 +115,55 @@ final class Doorwerken {
     /** Hoofddraad: de handler voor DoorwerkDienst (stoppen, vangnet). */
     static Handler handler() { synchronized (LOCK) { if (h == null) h = new Handler(Looper.getMainLooper()); return h; } }
 
+    /**
+     * Voor het scherm Bezig (een tik op de melding): {"nu": tijd, "loopt": [{soort, sinds}], "klaar": [{soort, sinds, klaar}]}.
+     * Alleen vaste soorten en tijden; wat langer dan {@link #KLAAR_MS} klaar is valt weg.
+     */
+    static String json() {
+        long nu = System.currentTimeMillis();
+        StringBuilder b = new StringBuilder("{\"nu\":").append(nu).append(",\"loopt\":[");
+        synchronized (LOCK) {
+            for (int i = 0; i < LOOPT.size(); i++) {
+                Klaar k = LOOPT.get(i);
+                if (i > 0) b.append(',');
+                b.append("{\"soort\":").append(tekst(k.soort)).append(",\"sinds\":").append(k.sinds).append('}');
+            }
+            b.append("],\"klaar\":[");
+            java.util.Iterator<String> s = KLAAR_SOORT.iterator();
+            java.util.Iterator<long[]> t = KLAAR_TIJD.iterator();
+            boolean eerste = true;
+            while (s.hasNext() && t.hasNext()) {
+                String soort = s.next(); long[] tijd = t.next();
+                if (nu - tijd[1] > KLAAR_MS) continue;
+                if (!eerste) b.append(',');
+                eerste = false;
+                b.append("{\"soort\":").append(tekst(soort)).append(",\"sinds\":").append(tijd[0]).append(",\"klaar\":").append(tijd[1]).append('}');
+            }
+        }
+        return b.append("]}").toString();
+    }
+
+    /** Een soort als JSON-tekst (zonder org.json, zodat de JVM-test het ook kan). */
+    private static String tekst(String s) {
+        StringBuilder b = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '"' || ch == '\\') b.append('\\').append(ch);
+            else if (ch < 0x20) b.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) ch));
+            else b.append(ch);
+        }
+        return b.append('"').toString();
+    }
+
     /** Hoort bij één begin(); sluiten mag vaker (telt één keer). */
     static final class Klaar implements AutoCloseable {
+        final String soort;
+        final long sinds = System.currentTimeMillis();
         private boolean dicht;
+        Klaar(String soort) { this.soort = soort == null ? "" : soort; }
         @Override public void close() {
             synchronized (this) { if (dicht) return; dicht = true; }
-            einde();
+            einde(this);
         }
     }
 }

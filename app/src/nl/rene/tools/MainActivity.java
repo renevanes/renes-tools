@@ -2879,6 +2879,8 @@ public class MainActivity extends Activity {
         /** Precies wat er gekopieerd of verstuurd zou worden. */
         @JavascriptInterface public String diagnoseTekst(String id) { return a.isSolo() ? "" : Diagnose.tekst(id); } // losse app: zonder app-slot, dus geen inhoud
         /** De interface legt iets vast (bijv. hoeveel QR-codes er gevonden zijn); alleen in het geheugen. */
+        /** Scherm Bezig (een tik op de melding "Tools maakt iets af"): wat nu loopt en wat net klaar is, alleen vaste soorten en tijden. */
+        @JavascriptInterface public String doorwerken() { return Doorwerken.json(); }
         @JavascriptInterface public void diagnoseLeg(String tool, String titel, String tekst) { Diagnose.leg(ctx, tool, titel, tekst); }
         @JavascriptInterface public void diagnoseWis() { Diagnose.wis(); }
         /** Vanzelf sturen aan of uit (standaard uit). Niet vanuit een losse app: die slaat het app-slot over. */

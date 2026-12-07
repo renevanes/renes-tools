@@ -1,0 +1,1 @@
+Een tik op de melding "Tools maakt iets af" opent nu het scherm Bezig op de achtergrond: je ziet welke tool waarmee bezig is, hoe lang al, en wat net klaar is; tik op een regel om naar die tool te gaan.

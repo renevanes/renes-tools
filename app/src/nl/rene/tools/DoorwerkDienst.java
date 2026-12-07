@@ -13,7 +13,7 @@ import android.os.IBinder;
 
 /**
  * Voorgronddienst van {@link Doorwerken}: houdt de app actief zolang er werk loopt dat Rene startte, met een stille melding
- * zonder inhoud ("Tools maakt iets af"). Stopt zichzelf zodra er niets meer loopt. Soort dataSync ("lokale bestanden
+ * zonder inhoud ("Tools maakt iets af"); een tik opent het scherm Bezig. Stopt zichzelf zodra er niets meer loopt. Soort dataSync ("lokale bestanden
  * verwerken, importeren en exporteren, back-up en terugzetten"); Android 15+ stopt zo'n dienst na 6 uur per dag (onTimeout).
  */
 public class DoorwerkDienst extends Service {
@@ -58,9 +58,10 @@ public class DoorwerkDienst extends Service {
 
     private Notification melding() {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, Doorwerken.CHANNEL)) : new Notification.Builder(this);
-        Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        // Een tik opent het scherm Bezig: wat Tools nu afmaakt (en wat net klaar is)
+        Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("open", "bezig");
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(Taal.t(this, "Tools maakt iets af"))
-                .setContentText(Taal.t(this, "Je kunt de telefoon wegleggen; het gaat door met het scherm uit."))
+                .setContentText(Taal.t(this, "Tik om te zien waar Tools mee bezig is. Het gaat ook door met het scherm uit."))
                 .setOngoing(true).setOnlyAlertOnce(true).setProgress(0, 0, true)
                 .setContentIntent(PendingIntent.getActivity(this, 4911, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         // Geen FOREGROUND_SERVICE_IMMEDIATE: Android 12+ toont de melding dan pas na 10 s, dus niet bij elke korte taak.

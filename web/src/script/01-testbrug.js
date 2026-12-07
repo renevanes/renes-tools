@@ -2019,6 +2019,8 @@ if (!window.Android) window.Android = (function(){
     _diag: { items: [], auto: false, sent: [], n: 0 },
     diagnoseStaat(){ const d = this._diag, s = this._stat; return JSON.stringify({ items: d.items.map(i => ({ id: i.id, tool: i.tool, titel: i.titel, tijd: i.tijd, tekens: this.diagnoseTekst(i.id).length, verstuurd: i.verstuurd || 0 })), auto: d.auto, kan: true, repo: s.repo, klaar: !!(s.repo && s.token), verstuurd: d.sent }); },
     diagnoseTekst(id){ const i = this._diag.items.find(x => x.id === id); return i ? 'Diagnose Tools test\nTool: ' + i.tool + '\nWat: ' + i.titel + '\n\n' + i.tekst : ''; },
+    _bezig: { loopt: [], klaar: [] }, // scherm Bezig: tests zetten hier {soort, sinds[, klaar]}
+    doorwerken(){ return JSON.stringify({ nu: Date.now(), loopt: this._bezig.loopt, klaar: this._bezig.klaar }); },
     diagnoseLeg(tool, titel, tekst){ if (!this._fout.diagLeg) return; const d = this._diag, id = 'd' + (++d.n); d.items.unshift({ id, tool: String(tool), titel: String(titel), tekst: String(tekst), tijd: Date.now() }); d.items.length = Math.min(d.items.length, 12); if (d.auto && this._stat.repo && this._stat.token) this._diagWeg(id); },
     _diagWeg(id){ const d = this._diag, i = d.items.find(x => x.id === id); if (!i || i.verstuurd) return; i.verstuurd = Date.now(); d.sent.unshift({ t: i.verstuurd, tool: i.tool, n: this.diagnoseTekst(id).length }); },
     diagnoseWis(){ this._diag.items = []; },
