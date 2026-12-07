@@ -177,25 +177,26 @@ final class DnsWachtTunnel implements VpnBackend {
      */
     private void proef() {
         if (!loopt) return;
+        final long start = System.currentTimeMillis();
+        final AtomicBoolean gelukt = new AtomicBoolean(false);
         try {
             Network net = s.onderNetwerk();
             if (net != null) {
                 byte[] v = DnsWacht.proefVraag(0x5a17, DnsWacht.PROEF_NAAM);
-                DnsResolver.getInstance().rawQuery(net, v, DnsResolver.FLAG_EMPTY, uitvoer, new CancellationSignal(), new Proef(this));
+                DnsResolver.getInstance().rawQuery(net, v, DnsResolver.FLAG_EMPTY, uitvoer, new CancellationSignal(), new Proef(gelukt));
             }
         } catch (Throwable ignored) { }
-        final long start = System.currentTimeMillis();
         h.postDelayed(() -> {
-            if (!loopt || laatsteOk >= start || !s.onderMetInternet()) return;
+            if (!loopt || gelukt.get() || laatsteOk >= start || !s.onderMetInternet()) return;
             App.log(s, "VEILIG", "servercontrole: proef lukte niet");
             s.dnsVangnet("proef");
         }, DnsWacht.PROEF_MS);
     }
 
     static final class Proef implements DnsResolver.Callback<byte[]> {
-        private final DnsWachtTunnel t;
-        Proef(DnsWachtTunnel t) { this.t = t; }
-        @Override public void onAnswer(byte[] antwoord, int rcode) { if (antwoord != null && antwoord.length >= 12) laatsteOk = System.currentTimeMillis(); }
+        private final AtomicBoolean gelukt;
+        Proef(AtomicBoolean gelukt) { this.gelukt = gelukt; }
+        @Override public void onAnswer(byte[] antwoord, int rcode) { if (antwoord != null && antwoord.length >= 12) { gelukt.set(true); laatsteOk = System.currentTimeMillis(); } }
         @Override public void onError(DnsResolver.DnsException e) { }
     }
 
@@ -206,15 +207,14 @@ final class DnsWachtTunnel implements VpnBackend {
         if (actief == this) actief = null;
         final Handler wh = h;
         final HandlerThread wd = wachtDraad;
-        if (wh != null) {
-            wh.post(() -> { stopLuisteren(); verwerkGezien(); });
-            if (wd != null) wd.quitSafely();
-        }
         try { DnsWacht.prefs(s).edit().putBoolean("draait", false).apply(); } catch (Throwable ignored) { }
-        new Thread(App.veilig(() -> {
+        // Eerst de laatste namen naar het logboek (op de eigen draad), daarna pas bewaren
+        final Runnable bewaarNu = () -> new Thread(App.veilig(() -> {
             try { gebruik(s).sluitAlles(System.currentTimeMillis()); } catch (Throwable ignored) { }
             bewaar(s);
         }), "vpn-dns-bewaar").start();
+        if (wh != null && wh.post(() -> { stopLuisteren(); verwerkGezien(); bewaarNu.run(); })) { if (wd != null) wd.quitSafely(); }
+        else { if (wd != null) wd.quitSafely(); bewaarNu.run(); }
         App.log(s, "VEILIG", "servercontrole uit");
     }
 
@@ -246,7 +246,10 @@ final class DnsWachtTunnel implements VpnBackend {
                 vragen++;
                 if (v.naam != null && !DnsWacht.overslaan(v.naam)) {
                     String app = app(v);
-                    if (app != null && inRij.incrementAndGet() <= 5000) gezien.add(new String[]{app, v.naam, Long.toString(System.currentTimeMillis())});
+                    if (app != null) {
+                        if (inRij.incrementAndGet() <= 5000) gezien.add(new String[]{app, v.naam, Long.toString(System.currentTimeMillis())});
+                        else inRij.decrementAndGet(); // vol: deze naam valt weg, de ruimte blijft
+                    }
                 }
                 byte[] vraag = new byte[v.dnsLen];
                 System.arraycopy(buf, v.dnsVan, vraag, 0, v.dnsLen);
@@ -261,6 +264,7 @@ final class DnsWachtTunnel implements VpnBackend {
 
     /** Wat er opgezocht werd naar het logboek (op de eigen draad; het doorsturen wacht hier nooit op). */
     private void verwerkGezien() {
+        gepland.set(false);
         DnsWacht.Logboek l = lb;
         String[] r;
         while ((r = gezien.poll()) != null) {
@@ -274,6 +278,7 @@ final class DnsWachtTunnel implements VpnBackend {
     }
 
     private final Runnable verwerk = this::verwerkGezien;
+    private final AtomicBoolean gepland = new AtomicBoolean(false);
 
     /** Bij welke app hoort de vraag? Pakketnaam, "android" voor het systeem, null als Android het niet zegt. */
     private String app(DnsWacht.Vraag v) {
@@ -296,7 +301,7 @@ final class DnsWachtTunnel implements VpnBackend {
 
     private void stuur(DnsWacht.Vraag v, byte[] vraag) {
         Handler wh = h;
-        if (wh != null && !gezien.isEmpty()) { wh.removeCallbacks(verwerk); wh.postDelayed(verwerk, 2_000); }
+        if (wh != null && !gezien.isEmpty() && gepland.compareAndSet(false, true)) wh.postDelayed(verwerk, 2_000); // eens per 2 s, niet steeds opschuiven
         Network net = s.onderNetwerk();
         if (net == null || wh == null) { schrijfTerug(v, DnsWacht.mislukt(vraag, vraag.length)); return; } // geen netwerk: telt niet als fout
         final AtomicBoolean klaar = new AtomicBoolean(false);

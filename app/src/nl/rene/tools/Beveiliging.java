@@ -244,7 +244,7 @@ final class Beveiliging {
                 JSONArray na = b.optJSONArray("namen");
                 for (int k = 0; na != null && k < na.length(); k++) n.add(na.optString(k));
                 java.util.Collections.sort(n);
-                extra = "|" + b.optString("bekend") + "|" + n;
+                extra = "|" + b.optString("bekend") + "|" + n + "|" + b.optString("kenmerk"); // kenmerk = alle geraakte servers
             }
             if (a == null) {
                 if (!extra.isEmpty()) b.put("versie", sha256(extra.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -375,7 +375,8 @@ final class Beveiliging {
             String pkg = r.optString("pkg"), naam = "android".equals(pkg) ? "Android" : namen.containsKey(pkg) ? namen.get(pkg) : pkg;
             boolean website = "website".equals(r.optString("soort"));
             uit.add(bev("server", pkg, website ? MIDDEN : HOOG, pkg, naam).put("website", website).put("bekend", r.optString("bron"))
-                    .put("namen", r.optJSONArray("namen") == null ? new JSONArray() : r.optJSONArray("namen")).put("laatst", r.optLong("laatst")));
+                    .put("namen", r.optJSONArray("namen") == null ? new JSONArray() : r.optJSONArray("namen")).put("laatst", r.optLong("laatst"))
+                    .put("kenmerk", r.optString("kenmerk")));
         }
         JSONObject t = stand == null ? null : stand.optJSONObject("toestel");
         if (t != null) {

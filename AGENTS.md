@@ -1200,7 +1200,8 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   `DnsWachtTest` bewaakt dat). TCP naar het DNS-adres krijgt meteen een RST (`tcpWeiger`). Een tunnel van de VPN-tool gaat
   voor (en mag vanzelf aan: `Vpn.onNetwork` telt de Servercontrole niet als draaiend); daarna komt de Servercontrole vanzelf
   terug (`VpnSvc.stopTunnel`, statische Handler). Na een herstart of update start hij weer als hij aan stond
-  (`DnsWacht.naHerstart`), maar nooit als er een VPN van een andere app draait (`andereVpn`: Android zou die stil uitzetten). Bij een scan worden de servers per app vergeleken met de lijsten (`stand.servers`, bevinding
+  (`DnsWacht.naHerstart`: alleen als `draait` nog stond, dus als hij draaide toen het stopte), maar nooit als er een VPN van
+  een andere app draait (`andereVpn`: Android zou die stil uitzetten). Bij een scan worden de servers per app vergeleken met de lijsten (`stand.servers`, bevinding
   `server`: Ernstig, of Let op bij de website van een maker). Niet zichtbaar voor de controle: de DNS-cache van Android, Privé-DNS
   op een vaste aanbieder (waarschuwing `bvd-prive`), apps die zelf versleuteld opzoeken, een andere VPN; dat staat op het scherm.
 - **Microfoon en camera** (`s-veiliggebruik`): zolang de Servercontrole draait, houdt `DnsWachtTunnel` met
@@ -1213,6 +1214,7 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   doorgeschakeld (de knop zet `*#21#` klaar, bellen doet Rene); bevinding `sim` als er een SIM, eSIM of provider bij kwam
   die bij geen eerdere eigen scan in de telefoon zat (`TelefoonStand.nieuweSim`; een SIM die eruit gaat of uit staat telt
   niet). Het ijkpunt (afgeleide codes, nooit een nummer) staat in `telefoonstand` (`PREFS_SKIP`, niet in de Android-backup).
+  De eerste scan met een SIM (of na een leeg ijkpunt) ijkt zonder melding.
 - Tests (uitbreiding): `tests/ui/beveiliging-servercontrole.test.js`; Java: `SpionlijstTest`, `DnsWachtTest`, `BeveiligingTest`.
 - Tests: `tests/ui/beveiliging.test.js`; Java: `BeveiligingTest`.
 
