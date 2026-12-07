@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.320",
+    "date": "2026-12-07",
+    "changes": [
+      "Updates: de app staat nu alleen nog als download bij GitHub (release), niet meer in de broncode; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.319",
     "date": "2026-12-07",
     "changes": [

@@ -1,16 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.319",
-  "versionCode": 320,
-  "nativeLevel": 271,
+  "versionName": "1.320",
+  "versionCode": 321,
+  "nativeLevel": 272,
   "web": "index.html",
-  "webSha256": "8d1f79e6e17b791bf97c9b1bf9238c40f9e7e505f678a6d35478c83ee925982c",
+  "webSha256": "da902bfc91a2c0c513e0259f3cd8d35c79eb8acec22cad461b2b076878256e2c",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apk": "Renes-Tools.apk",
-  "apkSha256": "0c5726ba12a2fee3991f8f169a76dd9e7ea330cd4b13613f8314d5dbf7ae0bc6",
+  "apkSha256": "984efd56ae8a91e25f28cef909985fda8598d1c0a4bfdb149db0e1e6c43572af",
   "apkBytes": 32709163,
   "changelog": [
+    {
+      "version": "1.320",
+      "date": "2026-12-07",
+      "changes": [
+        "Updates: de app staat nu alleen nog als download bij GitHub (release), niet meer in de broncode; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.319",
       "date": "2026-12-07",
@@ -170,17 +176,8 @@
       "changes": [
         "Podcasts: het tabblad Slaaptimer heet nu Gemist? en vangt ook afleveringen die 's nachts lang achter elkaar doorspeelden terwijl je misschien sliep (standaard na 2 uur tussen 22:00 en 08:00, in te stellen bij Instellingen van Podcasts)."
       ]
-    },
-    {
-      "version": "1.300",
-      "date": "2026-12-03",
-      "changes": [
-        "E-reader: een grote boekenkast toont de boeken in delen van 60, met Meer tonen; openen en zoeken blijven snel.",
-        "Signalen, Pakketten, Facturen en Toiletten plannen hun volgende ronde niet meer op het scherm zelf: geen hapering meer na bijvoorbeeld een bericht wegtikken.",
-        "SMS-backup en Zoeken: zoeken in sms'jes leest niet meer elke keer alle berichten in, maar laat de telefoon voorzoeken en stopt bij 200 treffers."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-320-0c5726ba12a2.apk",
-  "webSig2": "b8fajk+C3ufVCuKv6p40RwPkPpKLlZSL2Ur1MuMTHlAGulM9XZNUXmwQm/Yw3UsYz7wDsa2dDvsn3P6TpQJqXXWOH+eNmjIqfsqUE/jkXI/hrYBnd9Wv3eEknxN87C/paojL6lsXtbGkW7j2W1Zhl7X3fTP3/taqLr13OBqs8LvJxfSFnnNHQg/zwCtlwY7vzBd9Mqbq7k/CltXAYIeAN5DWg4AnZaQ1aQBix6ghGBIWun6g03RRZvQ6Y2twQ7ILlyXHynjHSKweiRbAmW+ty2G3KtcDFiEl0Ug0La2BGgpj9jf/c/t4WrzkxEYfocAhPQ0kPWXOmx9cWCKgtTZrgaDEj9Ox+XV5XItjSjNYc/gVFbRwwNhpkReUvzXuqxo11vVoF2KYkKbtLIcMPSQ5msMcFLSNn0mkwvsaED+Z148GF+XanKjUSr0qg08aE8A7PlyVJOPYP0Og12q/pMrWNEQ7yIrT3BgPWbAB2d3tidYVWnjnFRFlaPIZfnb3Kk8u"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-321-984efd56ae8a.apk",
+  "webSig2": "OtNHsvsfMJ4uXnUVpt5y+CofDDumRbmMDQx98oDMk5033tHW0BSayYq+BJxqgPP3HS7/oj1tO70ePdrbch5Qkgj1Le372Nipa+W00Ms8yK1Z0WPvVpqOW1xwxptw9pB9LneoYk55U+HErr0sjZfn4loc4s8ktG3uQbtjZpmm3FMHzQXj/j8bbatEA+TnDBapFBRhNONtuduIz2UJXFJ33K/rs2Du2xxczuima29Ih367do+rTNScoFeVEuLv3PFZkr3QHoMsaWnSXi9JHM0Ai0CVQK7R5ZGyZOZlnIQpFFR3RdlkkuKg7NSF9cNrUCpzymjlBOXSsmPMgLq/Rd60Eif6zU1Ctv5Eb4mPQnUYSf54z675C0422lsb6l9nL+IYYHqzm6Vf2q9DzJSAqjl7MjirOJCDflaFqg6m6LO1biPzHljyY4L2SwxhK3QsoWAQi49RLPMrO4w48/6w2LHhf6+9wztjwND4B+Mij1zhtHuXdzLK5qb5ttUZ44X3R5Ps"
 }
