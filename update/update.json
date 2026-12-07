@@ -1,16 +1,30 @@
 {
   "app": "Tools",
-  "versionName": "1.315",
-  "versionCode": 316,
-  "nativeLevel": 269,
+  "versionName": "1.317",
+  "versionCode": 318,
+  "nativeLevel": 270,
   "web": "index.html",
-  "webSha256": "b22dfdc84e9e43ba9e7e58e0418c48b5cae0dd8070ec1207dd5a49bc3cc42c66",
+  "webSha256": "f40f3e70580f435b411df095ebcf4a94b43b8e154acb900405b459733513fc44",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
   "apk": "Renes-Tools.apk",
-  "apkSha256": "ddd956c7db31f34c51fe47e5dd2df5fc192415c2b82c624de69cc9753978e7fa",
-  "apkBytes": 32631339,
+  "apkSha256": "24137e616ffce7d88863372eca61ac1d05c0620f9946c81214d8aa861680fdbe",
+  "apkBytes": 32672299,
   "changelog": [
+    {
+      "version": "1.317",
+      "date": "2026-12-07",
+      "changes": [
+        "Beveiligingscheck: loop met een checklist je accounts, locatie delen, trackers, updates, diefstalbeveiliging en verdachte verzoeken na."
+      ]
+    },
+    {
+      "version": "1.316",
+      "date": "2026-12-07",
+      "changes": [
+        "Agenda: synchroniseren met Google, één of beide kanten op (Agenda → Instellingen → Synchroniseren met Google). Kies de agenda, hoe vaak (met de hand tot elk kwartier), welke periode, wat verwijderen doet en wat er gebeurt als iets aan beide kanten gewijzigd is; met een veiligheidsrem, conflicten om te kiezen en een logboek van elke ronde."
+      ]
+    },
     {
       "version": "1.315",
       "date": "2026-12-07",
@@ -162,25 +176,8 @@
       "changes": [
         "Nieuw: Pakketten. Volg zendingen van DHL, PostNL, DPD en GLS: plak een volgcode, link of mail, of deel een mail met Pakket volgen. Tools kijkt zelf bij de vervoerder en meldt via Signalen als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of er een probleem is. Desgewenst zoekt Tools ook zelf in Gmail naar volgcodes."
       ]
-    },
-    {
-      "version": "1.297",
-      "date": "2026-12-02",
-      "changes": [
-        "Podcasts → ⋯ → Abonnementen importeren (OPML): je ziet eerst hoeveel podcasts er nieuw zijn en hoeveel je al volgt, en pas na een ja worden ze gevolgd.",
-        "Instellingen → Koppelingen toont nu ook VPN (aantal servers, verbonden) en elke nieuwsbron waarbij je inlogt, met uitgelogd in rood.",
-        "Startte een nieuwe interface twee keer niet, dan krijgt hij met Controleren op updates (met de hand) nog één kans."
-      ]
-    },
-    {
-      "version": "1.296",
-      "date": "2026-12-01",
-      "changes": [
-        "Nieuw: Documentlezer. Open Word, Excel en PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, CSV, JSON, XML, HTML, e-mail (.eml en .msg) en zip-bestanden, goed leesbaar met tabellen en plaatjes; met zoeken, voorlezen, naar de kluis en omzetten naar PDF.",
-        "Tools staat nu bij Openen met voor documenten, e-mail, zip-bestanden, e-boeken, foto's, audio en video: tik in een andere app op een bestand en kies Tools."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-316-ddd956c7db31.apk",
-  "webSig2": "VbkkeeEDNWZEmhyTTrz1B6YC3kQqir+02t6HbMGXEwf2nEv53AVqzCLjHWvp94/kTFjaZFDlYDbebtCUZQRky4XKGeWvY7EwSmrieFYTtLlNF464ldGgpTMUg8bMUt8rvmpmF18d74nbTi3VabN0V1ScXnP0OOCPKcZYU4e6V9Ug0SMM/3bfyPXi5xx/5Aytv0rxTFHlrQTTlLslUQSDvvtWl++Kdzh2WyfaQ0dCc27Lr+s5epa5bl2Z6BMhS97K3mCrO9NuZ/kb1gV8MSWeM8vTvlBPBopqvBV5yWMPLZ5FEmm6sYRLGj5KrKYln1+iTyOVXQaSkhZSblWoN6oTKUjLJ/aa2a3HLajRfkZt04vUKDIgSs5V8xok6aCOKcNqh2C+BgfqlACVmZkKPg2sXAi9XQxWaK96d3ksM4Mj4MCxp7DM0jqZQoPtiNbNTfhFpANLsPuWZ9DKOPS3S93oR6wOK45eWs943s527qLrJIbVSijeywOZEcGCbUEtFqKc"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-318-24137e616ffc.apk",
+  "webSig2": "qcPg4A9ZynhK9eImZCdv+QNSs+4ZdEteKLkpIguxtqpgLXp+SuGR3a9Fe6hVO5kSbSGbt1qlwXvaSguvvEyW445ECW3nIJjtgQ9IYtgTJgybQqmpAWr0N1f+EXTrJpaJOSufnk6rofaev9tweKQjlSWdv20KMd09rDIn51YDYfJGGAvRMpIKRr9WeO4nx6SsCzfBeGWeNX00og/1sE15REuz3It9SLRWu3QaJQK7Sc/EaZI+LxFUpZfBJyZ1T5VpbnTlLJ1LCTLMNxs5FaE0devRVNWl2ktoX45EEEnd4LvY6SOS50ApL2ERSwvppPiN4Z0UM495gefrFTzxe1ue3GQI2HFC7nekMtN1FNr4RqR13gZZB1GKPz76aVkR/Jgyq/YDQL/zHcGg7SSWbCT8H+Zpj3p0hg37+ApBLvux734TlUzi76ZOWu6vLb8sFCCNOHq04JJ7+9uzg776aeHHihhmMlLwTsSF4Ukj8BNxAaFrM4DCvXi14ETUKTN8nFNm"
 }
