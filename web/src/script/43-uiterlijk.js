@@ -107,10 +107,9 @@ function tabsFit(){
 addEventListener('resize', () => { if (document.body.classList.contains('tabs-on')) tabsFit(); });
 function tabGo(tt){
   if (tt === current && tt === 'ai') { scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); return; } // het gesprek: naar het nieuwste
-  if (tt === current) { scrollTo({ top: 0, behavior: 'smooth' }); if (tt === 'search') $('#gs-q').focus(); return; }
+  if (tt === current) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
   jumpStack.length = 0;
-  show(tt);
-  if (tt === 'search' && !$('#gs-q').value) setTimeout(() => $('#gs-q').focus(), 60);
+  show(tt); // Zoeken zet het zoekveld bewust niet in focus: het toetsenbord komt pas als Rene in het veld tikt (wens 07-12-2026)
 }
 
 uiInitHeaders();

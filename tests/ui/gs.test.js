@@ -9,7 +9,12 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { const n = notesGet(); n.push({ id: 'n1', title: 'Boodschappen', text: '', items: [{ id: 'i1', text: 'Taart voor Piet', done: false }], updated: Date.now() }); });
     // zoeken via de knop bovenaan het startscherm
     await pg.click('#s-home .hsearch'); await pg.waitForTimeout(150);
-    console.log('search tab', await pg.evaluate(() => current), 'focus', await pg.evaluate(() => document.activeElement.id));
+    await pg.waitForTimeout(150);
+    const fo = await pg.evaluate(() => document.activeElement.id);
+    console.log('search tab', await pg.evaluate(() => current), 'focus', fo);
+    if (fo === 'gs-q') errs.push('zoekveld kreeg vanzelf focus (toetsenbord)');
+    await pg.evaluate(() => tabGo('search')); await pg.waitForTimeout(150);
+    if (await pg.evaluate(() => document.activeElement.id) === 'gs-q') errs.push('nogmaals Zoeken gaf het zoekveld focus');
     await pg.fill('#gs-q', 'p'); await pg.waitForTimeout(100);
     console.log('1 char: results hidden', !(await pg.isVisible('#gs-res')), 'hint visible', await pg.isVisible('#gs-hint'));
     await pg.fill('#gs-q', 'piet'); await pg.waitForTimeout(80);

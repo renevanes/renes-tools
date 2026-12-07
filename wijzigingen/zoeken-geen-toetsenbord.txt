@@ -1,0 +1,1 @@
+Zoeken: het toetsenbord gaat niet meer vanzelf open als je Zoeken kiest; het komt pas als je in het zoekveld tikt.
