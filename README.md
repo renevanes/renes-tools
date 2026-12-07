@@ -1,8 +1,8 @@
 # Tools
 
-Android-app voor backups, notities, PDF’s, radio, podcasts, automatiseringen en een lokale assistent. Werkt vanaf Android 7.
+Android-app voor backups, notities, PDF’s en documenten, radio, podcasts, nieuws, agenda, pakketten, een beveiligingscheck, automatiseringen en een lokale assistent. Werkt vanaf Android 7.
 
-**Downloaden:** [APK downloaden](https://github.com/renevanes/renes-tools/raw/main/update/Renes-Tools.apk). Werkt op Android 7 en nieuwer.
+**Downloaden:** [APK downloaden](https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools.apk). Werkt op Android 7 en nieuwer.
 
 **Meedoen:** iedereen kan bijdragen, zie [CONTRIBUTING.md](CONTRIBUTING.md). Voor AI-agents (Claude, Codex …) en de technische details: [AGENTS.md](AGENTS.md). Beveiligingsproblemen: [SECURITY.md](SECURITY.md).
 

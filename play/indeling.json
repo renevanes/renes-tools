@@ -50,8 +50,10 @@
     "USE_EXACT_ALARM": "niet",
     "VIBRATE": "ok",
     "WAKE_LOCK": "ok",
+    "WRITE_CALENDAR": "ok",
     "WRITE_CONTACTS": "ok",
-    "WRITE_EXTERNAL_STORAGE": "ok"
+    "WRITE_EXTERNAL_STORAGE": "ok",
+    "WRITE_SETTINGS": "ok"
   },
   "onderdelen_weg": {
     "_uitleg": "Onderdelen (service/receiver) die niet in de Play-versie komen, herkend aan hun android:permission.",
