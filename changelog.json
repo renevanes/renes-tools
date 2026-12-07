@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.323",
+    "date": "2026-12-07",
+    "changes": [
+      "Startscherm: houd een tegel ingedrukt en sleep hem tussen de andere tegels om de volgorde te veranderen (ook naar of uit de favorieten); de volgorde blijft bewaard en is ongedaan te maken."
+    ]
+  },
+  {
     "version": "1.322",
     "date": "2026-12-07",
     "changes": [

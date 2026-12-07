@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.322",
-  "versionCode": 323,
+  "versionName": "1.323",
+  "versionCode": 324,
   "nativeLevel": 274,
   "web": "index.html",
-  "webSha256": "6cb324ac12efc236bf956dbe8bf3f3b7236431c58048f1c0f60a4efdf22cee7c",
+  "webSha256": "642aa039a310a3f86f07c49d1dfb759c9d62e98b2d4762abd9cead63d5a47630",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "0da5dfd28e6f9258595337e473bc3a0364afde0d927c64b90487e8cbc068550e",
-  "apkBytes": 32709163,
+  "apkSha256": "53fc89e77161e760da702c3d9a1fcadfa41eeb7343b9896736bf95eb416cd10a",
+  "apkBytes": 32713259,
   "changelog": [
+    {
+      "version": "1.323",
+      "date": "2026-12-07",
+      "changes": [
+        "Startscherm: houd een tegel ingedrukt en sleep hem tussen de andere tegels om de volgorde te veranderen (ook naar of uit de favorieten); de volgorde blijft bewaard en is ongedaan te maken."
+      ]
+    },
     {
       "version": "1.322",
       "date": "2026-12-07",
@@ -167,15 +174,8 @@
         "Veilig openen: met Eindbestemming opzoeken zie je stap voor stap waar een link echt heen gaat, en Veilig openen toont de website in een afgeschermd venster zonder toegang tot Tools, je camera of locatie, zonder downloads en zonder typen in wachtwoordvelden; bij sluiten is alles weg.",
         "Beveiligingscheck: nieuwe rij Een link nakijken, naar Veilig openen."
       ]
-    },
-    {
-      "version": "1.303",
-      "date": "2026-12-04",
-      "changes": [
-        "Podcasts: Volume gelijk houden. Een harde reclame wordt zachter en een stem die wegvalt harder, zodat je niet telkens het volume hoeft aan te passen. Standaard aan (gemiddeld); bij Instellingen van Podcasts kies je licht, gemiddeld, sterk of uit, en onder Alle instellingen stel je elke waarde zelf in. Kost wat meer accu tijdens het luisteren. Per podcast via ⋯ → Overslaan, en snel in ⋯ van de grote speler."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-323-0da5dfd28e6f.apk",
-  "webSig2": "FON3xSIhPVYBt1aZqBOuqZ9aW9m1UksDBMPcYYABkZfZmM5BDr8FElASCr6DiPWVBjqDe5qV6CbMEmR5VvNTLWZS3+FbTaGDSWZm8ERx/YHGkmR2404fg79+d4uLnptQ2xfFRd9XgSAuEqmmFY5U5wBEK3eNgC74tuApCcCKQQXKctkjMbri5Ydg5apWHVmUzgKrMmvcwQsuiJjSz6zOtZUWZzMpk34+xAHCZHo/8e3boiY131lNPAy88PeyWLjnqg8ifapu3bTqkijhMb6rIDwZ/F5UFi5ufYLO2IAfDIJFhnKAgyXHlmmfdfFKvew1HKBdoxozJF4+UYrorYTjmH3AYcFhpZWai3ZUCf2vO2lPShXkpPexKgcugVml3KTwoOWl6OaN9BH2J14fx8Prno63OjMKaHqDsIFeWJEWHH/wZgLszM9ZtPxb3jtig3rE1mxwriV22wlXgrk35TSFEXujTOAy8Jm5IUfVzFl9DbZBJS7BTy4E25dZutgT2JuI"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-324-53fc89e77161.apk",
+  "webSig2": "j8/i/q43w6YB+vyVb9nN3XkKzYrnGeEERptq0NYFJprRYLhfF6fyRV04c6uAHGUOdOeZ4pS+GZ8is4MzvUShwRivPUcgT1Co8vmLX22HCbabliYlOtezcgxXL8/7UU2PH2RLZe4Dwo/RUWk8P6GVRkiJ3dQPzQMoHYqogu9RTFpq9VToU50Bu0cqwn+hvZm8Asb0cjGK9HDConGiJL9Epa/bQxmjXiSxzS6poYBmV5e6BdrITp7NpGgzgldsTh4cTeI/oUIN8RE5IMH4U6QssTL6pF4ftdN3M85tXFhMwh2H9IYkCjdIXnBwBjUu2p9u6fynIuLc3jU+gryIvDZfxVwvLEsH84+2//dpDj7w6u2oOmabQR0pEmqjUn7pRtQwkdRQMeHG+6NX0vzZAv+Oa7MsFs9uhcEsBGCkbupdrFPtw8K2f6k9g8qcBkvjN39RHo7PcbeD/21pcvKqEPbjf2YkON2gc019rQQQ8nPbu2eX6j5yziGLvgROcjnib9TG"
 }
