@@ -1,0 +1,1 @@
+Startscherm: houd een tegel ingedrukt en sleep hem tussen de andere tegels om de volgorde te veranderen (ook naar of uit de favorieten); de volgorde blijft bewaard en is ongedaan te maken.

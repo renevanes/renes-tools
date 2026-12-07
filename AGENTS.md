@@ -838,7 +838,12 @@ getekend uit store `onderbalk` (`{v, items}`; `obItems` schoont op): Start altij
 schermen tonen de balk; alleen `TAB_BEGIN` (de vaste tabbladen) is een begin zonder terugpijl, een andere tool houdt zijn pijl
 (eigen stappen terug, zoals Kluis). Slepen gaat met pointer-events (`obPak` bij pointerdown, na `OB_HOUD` stil houden of bij het contextmenu van de WebView
 opgepakt; niet-passieve `touchmove` alleen op wat je oppakt (`obGeenScroll`), nooit op het hele document; loslaten zonder schuiven = het menu: `toolMenu` of `obMenu`); een tegel doet mee via `toolPress`. Zonder slepen: het
-menu van een tegel (`obMenuItems`) en Startscherm aanpassen → Weergave → Onderbalk (`obEditRender`, `obKies`). Staat Instellingen
+menu van een tegel (`obMenuItems`) en Startscherm aanpassen → Weergave → Onderbalk (`obEditRender`, `obKies`).
+**Tegels verslepen** (wens van Rene, 07-12-2026; test `tests/ui/startscherm-slepen.test.js`): hetzelfde oppakken (`obPak`,
+ook de skin: `obTegelMag`) en dan tussen de tegels loslaten = vóór of na de tegel die het dichtst bij is (`obTegelDoel`,
+streep `ob-voor`/`ob-na`), bewaard in `rt.home` via `homeTegelZet`/`homeTegelZetIn` (bij de favorieten = favoriet op die
+plek, in een groep = in die groep en geen favoriet meer), met Ongedaan maken. Even stil vlak boven de balk of bovenin
+(`OB_RAND_MS`) schuift het startscherm mee (`obRol`). Staat Instellingen
 niet in de balk, dan toont het startscherm `#home-inst`. Korte namen voor de balk in `OB_KORT` (ook in `en.json`).
 
 ## Documentenkluis: centrale opslag, versies en vergelijken

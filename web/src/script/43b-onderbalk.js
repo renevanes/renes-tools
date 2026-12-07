@@ -1,7 +1,8 @@
 /* ---------- Onderbalk: de tabbalk onderin, zelf in te delen (wens van Rene, 27-11-2026) ----------
    Start staat altijd links; daarnaast hooguit OB_MAX plekken met een tool of een vast scherm (Zoeken, Instellingen).
    Indelen zoals op een Android-startscherm: houd een tegel op het startscherm ingedrukt en sleep hem naar de balk
-   (staat hij vol, dan vervangt hij de plek waar je loslaat); in de balk zelf ingedrukt houden en schuiven, of omhoog
+   (staat hij vol, dan vervangt hij de plek waar je loslaat), of tussen de andere tegels om de volgorde te veranderen
+   (homeTegelZet, wens van Rene 07-12-2026); in de balk zelf ingedrukt houden en schuiven, of omhoog
    slepen om hem weg te halen. Zonder slepen: lang drukken zonder te bewegen geeft het menu (ook met de schermlezer),
    en Startscherm aanpassen → Weergave → Onderbalk heeft pijlen. Bewaard in store 'onderbalk' (gaat mee in de backup). */
 const OB_MAX = 4;
@@ -134,12 +135,14 @@ function obEditRender(){
 
 /* ---------- Slepen (zoals Android): een tegel naar de balk, of een plek in de balk verschuiven of eruit ---------- */
 let obSleep = null; // { id, van: 'tegel'|'balk', bron, x0, y0, timer, op, sleept, geest, doel }
-const OB_HOUD = 500, OB_SLAP = 10;
+const OB_HOUD = 500, OB_SLAP = 10, OB_RAND_MS = 350;
 let obNaKlik = 0, obLosTijd = 0; // de tik en het contextmenu die bij het loslaten horen, doen niets
 function obSolo(){ return typeof SOLO !== 'undefined' && SOLO; }
 /* Bij pointerdown. Na OB_HOUD ms stil houden is hij opgepakt; loslaten zonder schuiven = het menu, schuiven = slepen. */
+/* Mag deze tegel opgepakt worden? Alles wat in de balk kan, en op het startscherm ook de rest (zoals de skin): die schuif je dan alleen tussen de tegels. */
+function obTegelMag(id){ return typeof TOOL_TILE !== 'undefined' && !!TOOL_TILE[id] && !(typeof playWeg === 'function' && playWeg(id)); }
 function obPak(e, id, van, bron){
-  if (obSolo() || e.button > 0 || !obMag(id)) return false;
+  if (obSolo() || e.button > 0 || !(obMag(id) || (van === 'tegel' && obTegelMag(id)))) return false;
   obLos();
   const s = obSleep = { id, van, bron, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, op: false, sleept: false, pid: e.pointerId };
   s.timer = setTimeout(() => obOp(s), OB_HOUD);
@@ -169,33 +172,73 @@ function obStart(s){
   g.innerHTML = '<span class="ti">' + obIcoon(s.id) + '</span><span>' + esc(obKort(s.id)) + '</span>';
   document.body.appendChild(g);
   document.body.classList.add('ob-sleept');
-  if (s.van === 'balk') s.bron.classList.add('ob-leeg');
+  if (s.van === 'balk' || s.bron.classList.contains('tile')) s.bron.classList.add('ob-leeg');
+  if (s.van === 'tegel') s.raf = requestAnimationFrame(() => obRol(s));
+}
+/* Bij de rand van het scherm (boven, of vlak boven de balk) schuift het startscherm mee, zodat elke plek te bereiken is */
+function obRol(s){
+  if (obSleep !== s) return;
+  const nav = document.getElementById('tabs'), r = nav && nav.getClientRects().length ? nav.getBoundingClientRect() : null;
+  const onder = r ? r.top - 24 : innerHeight, rand = 80, y = s.y;
+  let sp = y < rand ? -Math.ceil((rand - y) / 6) : (y > onder - rand && y < onder) ? Math.ceil((y - onder + rand) / 6) : 0;
+  // Pas na even stil in de rand: wie op weg is naar de balk, schuift er alleen doorheen
+  if (!sp) s.rand = 0; else if (!s.rand) s.rand = Date.now();
+  if (sp && Date.now() - s.rand < OB_RAND_MS) sp = 0;
+  if (sp) {
+    const sc = document.querySelector('#s-home main'), voor = sc ? sc.scrollTop : -1;
+    if (sc) sc.scrollTop += sp;
+    if (!sc || sc.scrollTop === voor) window.scrollBy(0, sp);
+    obDoel(s);
+  }
+  s.raf = requestAnimationFrame(() => obRol(s));
+}
+/* Losgelaten tussen de tegels van het startscherm: vóór of na de tegel die het dichtst bij is (niet in een ingeklapte groep) */
+function obTegelDoel(s){
+  if (s.van !== 'tegel' || !s.bron.classList.contains('tile') || (typeof current !== 'undefined' && current !== 'home')) return null; // Recent gebruikt: alleen naar de balk
+  let best = null, bd = Infinity;
+  document.querySelectorAll('#home-groups .tiles .tile').forEach(el => {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const dx = Math.max(r.left - s.x, 0, s.x - r.right), dy = Math.max(r.top - s.y, 0, s.y - r.bottom), d = Math.hypot(dx, dy);
+    if (d < bd) { bd = d; best = { el, r }; }
+  });
+  if (!best || bd > 24) return null; // te ver van een tegel (een kop, de rand): nergens heen
+  const tk = TILE_TOOL[best.el.id];
+  if (!tk || tk === s.id) return null;
+  const na = s.x > best.r.left + best.r.width / 2;
+  // Vóór de volgende tegel is hetzelfde als na deze: dan niets doen als dat de eigen plek is
+  const buur = na ? best.el.nextElementSibling : best.el.previousElementSibling;
+  if (buur && TILE_TOOL[buur.id] === s.id) return null;
+  return { soort: 'tegel', el: best.el, doel: tk, na };
 }
 /* Waar laat je los? In (of vlak boven) de balk: die plek; is hij vol, dan de plek die hij vervangt.
    Vanuit de balk ver genoeg omhoog: weghalen. */
 function obDoel(s){
   const nav = document.getElementById('tabs');
-  if (!nav.getClientRects().length) { s.doel = null; return; } // balk niet in beeld: nergens heen
-  const r = nav.getBoundingClientRect();
+  const r = nav.getBoundingClientRect(); // balk niet in beeld: alleen tussen de tegels
   const kn = [...nav.querySelectorAll('button[data-t]')].filter(b => !b.dataset.vast && b.dataset.t !== s.id);
   nav.querySelectorAll('button').forEach(b => b.classList.remove('ob-hier', 'ob-vervang'));
   nav.classList.remove('ob-boven', 'ob-eind');
   document.body.classList.remove('ob-weg');
+  document.querySelectorAll('#home-groups .tile.ob-voor, #home-groups .tile.ob-na').forEach(el => el.classList.remove('ob-voor', 'ob-na'));
   s.doel = null;
-  if (s.y >= r.top - 24) {
-    nav.classList.add('ob-boven');
-    const vol = !obIn(s.id) && obItems().length >= OB_MAX;
-    if (vol) { // de plek die het dichtst bij is
-      let k = 0, best = Infinity;
-      kn.forEach((b, i) => { const br = b.getBoundingClientRect(), d = Math.abs(s.x - (br.left + br.width / 2)); if (d < best) { best = d; k = i; } });
-      kn[k].classList.add('ob-vervang'); s.doel = { soort: 'zet', pos: k };
-    } else {
-      let pos = kn.length;
-      for (let k = 0; k < kn.length; k++) { const br = kn[k].getBoundingClientRect(); if (s.x < br.left + br.width / 2) { pos = k; break; } }
-      if (kn[pos]) kn[pos].classList.add('ob-hier'); else nav.classList.add('ob-eind');
-      s.doel = { soort: 'zet', pos };
-    }
-  } else if (s.van === 'balk' && s.y < r.top - 56) { s.doel = { soort: 'weg' }; document.body.classList.add('ob-weg'); }
+  if (!nav.getClientRects().length || !obMag(s.id) || s.y < r.top - 24) {
+    if (s.van === 'balk' && s.y < r.top - 56) { s.doel = { soort: 'weg' }; document.body.classList.add('ob-weg'); return; }
+    const d = obTegelDoel(s);
+    if (d) { d.el.classList.add(d.na ? 'ob-na' : 'ob-voor'); s.doel = d; }
+    return;
+  }
+  nav.classList.add('ob-boven');
+  const vol = !obIn(s.id) && obItems().length >= OB_MAX;
+  if (vol) { // de plek die het dichtst bij is
+    let k = 0, best = Infinity;
+    kn.forEach((b, i) => { const br = b.getBoundingClientRect(), d = Math.abs(s.x - (br.left + br.width / 2)); if (d < best) { best = d; k = i; } });
+    kn[k].classList.add('ob-vervang'); s.doel = { soort: 'zet', pos: k };
+  } else {
+    let pos = kn.length;
+    for (let k = 0; k < kn.length; k++) { const br = kn[k].getBoundingClientRect(); if (s.x < br.left + br.width / 2) { pos = k; break; } }
+    if (kn[pos]) kn[pos].classList.add('ob-hier'); else nav.classList.add('ob-eind');
+    s.doel = { soort: 'zet', pos };
+  }
 }
 function obLaat(e){
   const s = obSleep; if (!s || (e && e.pointerId !== s.pid)) return;
@@ -206,12 +249,14 @@ function obLaat(e){
   if (!sleept) { if (van === 'balk') obMenu(id); else if (typeof toolMenu === 'function') toolMenu(id); return; } // stil vastgehouden: het menu
   if (doel && doel.soort === 'zet') obZetMeld(id, doel.pos);
   else if (doel && doel.soort === 'weg') obWegMeld(id);
+  else if (doel && doel.soort === 'tegel' && typeof homeTegelZet === 'function') homeTegelZet(id, doel.doel, doel.na);
 }
 function obLos(){
   const s = obSleep; obSleep = null;
   if (!s) return;
-  clearTimeout(s.timer);
+  clearTimeout(s.timer); cancelAnimationFrame(s.raf);
   if (s.bron) s.bron.classList.remove('ob-op', 'ob-leeg');
+  document.querySelectorAll('#home-groups .tile.ob-voor, #home-groups .tile.ob-na').forEach(el => el.classList.remove('ob-voor', 'ob-na'));
   if (s.geest) s.geest.remove();
   document.body.classList.remove('ob-klaar', 'ob-sleept', 'ob-weg');
   const nav = document.getElementById('tabs');
