@@ -74,6 +74,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             AutoActions.armCharge(c);
             Vpn.armAuto(c);
             try { SignalenJob.schedule(c); } catch (Throwable ignored) { } // ook na een herstart of het terugzetten van een backup
+            AgendaSyncJob.schedule(c); // vangt zelf alles af
             try { PakkettenJob.schedule(c); } catch (Throwable ignored) { }
             MockLoc.cleanupIfStale(c); // na een update of herstart geen gekozen plek laten hangen
         }
