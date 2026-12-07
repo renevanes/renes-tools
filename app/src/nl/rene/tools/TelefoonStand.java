@@ -69,38 +69,59 @@ final class TelefoonStand {
     }
 
     /**
-     * Welke abonnementen zitten erin, als vingerafdruk: per abonnement het volgnummer van Android (een nieuwe SIM krijgt
-     * een nieuw nummer), de provider (land- en netwerkcode) en of het een eSIM is. "" = geen SIM, null = niet te lezen.
-     * Daarnaast in {@code soort[0]} de providers en in {@code soort[1]} het aantal eSIMs (om te zeggen wat er veranderde).
+     * De SIM's en abonnementen die er nu in zitten, als lijst "kenmerk:provider:e|f" (gesorteerd, met komma's). Het
+     * kenmerk is een afgeleide code (nooit een nummer) van het abonnement bij Android: een nieuwe SIM of eSIM krijgt een
+     * nieuw kenmerk. null = niet te lezen (geen toestemming), "" = geen SIM.
      */
-    static String simVingerafdruk(Context c, String[] soort) {
+    static String simVingerafdruk(Context c) {
         try {
             if (c.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) != android.content.pm.PackageManager.PERMISSION_GRANTED) return null;
             SubscriptionManager sm = (SubscriptionManager) c.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
             if (sm == null) return null;
             List<SubscriptionInfo> l = sm.getActiveSubscriptionInfoList();
-            List<String> delen = new ArrayList<>(), providers = new ArrayList<>();
-            int esim = 0;
+            List<String> delen = new ArrayList<>();
             if (l != null) for (SubscriptionInfo s : l) {
                 String mccmnc = Build.VERSION.SDK_INT >= 29 ? s.getMccString() + "-" + s.getMncString() : s.getMcc() + "-" + s.getMnc();
                 boolean e = Build.VERSION.SDK_INT >= 28 && s.isEmbedded();
-                if (e) esim++;
-                delen.add(s.getSubscriptionId() + "|" + mccmnc + "|" + (e ? "e" : "f"));
-                providers.add(mccmnc);
+                String code = Beveiliging.sha256((s.getSubscriptionId() + "|" + mccmnc + "|" + (e ? "e" : "f")).getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 12);
+                delen.add(code + ":" + mccmnc.replace(":", "").replace(",", "") + ":" + (e ? "e" : "f"));
             }
-            Collections.sort(delen); Collections.sort(providers);
-            if (soort != null && soort.length >= 2) { soort[0] = android.text.TextUtils.join(",", providers); soort[1] = String.valueOf(esim); }
-            return delen.isEmpty() ? "" : Beveiliging.sha256(android.text.TextUtils.join(";", delen).getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 16);
+            Collections.sort(delen);
+            return android.text.TextUtils.join(",", delen);
         } catch (Throwable t) { return null; }
     }
 
     /**
-     * Wat er veranderde, in vaste woorden: "provider" (een andere provider), "esim" (er kwam een eSIM bij), anders "sim"
-     * (een andere SIM of een ander abonnement). Zuiver, getest in BeveiligingTest.
+     * Wat er nieuw is ten opzichte van het ijkpunt (alles wat sinds de vorige eigen scans ooit in de telefoon zat), in
+     * vaste woorden: "esim" (er kwam een eSIM bij), "provider" (een SIM van een provider die er niet was), "sim" (een
+     * andere SIM of een ander abonnement), of "" (niets nieuws; een SIM die eruit ging of uit staat telt niet).
+     * Zuiver, getest in BeveiligingTest.
      */
-    static String watVeranderde(String oudeProviders, String nieuweProviders, int oudEsim, int nieuwEsim) {
-        if (nieuwEsim > oudEsim) return "esim";
-        if (oudeProviders != null && nieuweProviders != null && !oudeProviders.equals(nieuweProviders)) return "provider";
-        return "sim";
+    static String nieuweSim(String ijk, String nu) {
+        if (ijk == null || nu == null || nu.isEmpty()) return "";
+        java.util.Set<String> codes = new java.util.HashSet<>(), providers = new java.util.HashSet<>();
+        for (String d : ijk.split(",")) { String[] x = d.split(":"); if (x.length >= 2) { codes.add(x[0]); providers.add(x[1]); } }
+        String wat = "";
+        for (String d : nu.split(",")) {
+            String[] x = d.split(":");
+            if (x.length < 3 || codes.contains(x[0])) continue;
+            String w = "e".equals(x[2]) ? "esim" : !providers.contains(x[1]) ? "provider" : "sim";
+            if (wat.isEmpty() || "esim".equals(w) || ("provider".equals(w) && "sim".equals(wat))) wat = w;
+        }
+        return wat;
+    }
+
+    /** Het nieuwe ijkpunt: wat er was plus wat er nu is (hooguit 20, nieuwste erbij). */
+    static String samen(String ijk, String nu) {
+        java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
+        for (String bron : new String[]{ijk, nu}) if (bron != null) for (String d : bron.split(",")) {
+            String[] x = d.split(":");
+            if (x.length >= 3) { m.remove(x[0]); m.put(x[0], d); }
+        }
+        List<String> l = new ArrayList<>(m.values());
+        while (l.size() > 20) l.remove(0);
+        StringBuilder sb = new StringBuilder(); // geen TextUtils: zuiver, ook op de JVM te testen
+        for (String d : l) { if (sb.length() > 0) sb.append(','); sb.append(d); }
+        return sb.toString();
     }
 }

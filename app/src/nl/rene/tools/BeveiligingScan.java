@@ -618,17 +618,19 @@ final class BeveiligingScan {
     static void telefoon(Context c, JSONObject t, boolean hand) throws Exception {
         Boolean door = TelefoonStand.doorschakel(c, 1500);
         if (door != null) t.put("doorschakel", door.booleanValue());
-        String[] soort = new String[2];
-        String sim = TelefoonStand.simVingerafdruk(c, soort);
+        String sim = TelefoonStand.simVingerafdruk(c);
         if (sim == null) return;
         t.put("sim", sim.isEmpty() ? "geen" : "ja");
-        SharedPreferences p = prefs(c);
+        // Het ijkpunt staat apart (telefoonstand): het hoort bij deze telefoon en gaat in geen enkele backup mee
+        SharedPreferences p = c.getSharedPreferences(SIM_PREFS, Context.MODE_PRIVATE);
         String ijk = p.getString("simIjk", null);
-        if (ijk == null) { p.edit().putString("simIjk", sim).putString("simProv", soort[0]).putInt("simEsim", parse(soort[1])).apply(); return; }
-        if (!sim.isEmpty() && !ijk.isEmpty() && !sim.equals(ijk))
-            t.put("simWissel", TelefoonStand.watVeranderde(p.getString("simProv", ""), soort[0], p.getInt("simEsim", 0), parse(soort[1]))).put("simId", sim);
-        if (hand && !sim.isEmpty()) p.edit().putString("simIjk", sim).putString("simProv", soort[0]).putInt("simEsim", parse(soort[1])).apply();
+        if (ijk == null || ijk.indexOf(':') < 0) { p.edit().putString("simIjk", sim).apply(); return; } // eerste keer (of het oude formaat): ijken
+        String wat = TelefoonStand.nieuweSim(ijk, sim);
+        if (!wat.isEmpty()) t.put("simWissel", wat).put("simId", Beveiliging.sha256(sim.getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 16));
+        if (hand && !sim.isEmpty()) p.edit().putString("simIjk", TelefoonStand.samen(ijk, sim)).apply();
     }
+
+    static final String SIM_PREFS = "telefoonstand";
 
     private static int parse(String s) { try { return Integer.parseInt(s); } catch (Exception e) { return 0; } }
 

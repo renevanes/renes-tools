@@ -212,17 +212,39 @@ public class BeveiligingBridge extends CpapBridge {
             o.put("aan", DnsWacht.aan(ctx)).put("draait", draait).put("tunnel", VpnSvc.on() && !draait).put("status", VpnSvc.status == null ? "" : VpnSvc.status)
                     .put("vragen", DnsWachtTunnel.vragen).put("fouten", DnsWachtTunnel.fouten).put("laatsteOk", DnsWachtTunnel.laatsteOk)
                     .put("sinds", draait ? DnsWachtTunnel.begonnen : 0).put("uitReden", p.getString("uitReden", "")).put("uitT", p.getLong("uitT", 0))
-                    .put("apps", log.apps.size()).put("namen", log.aantalNamen());
-            try {
-                android.net.ConnectivityManager cm = ctx.getSystemService(android.net.ConnectivityManager.class);
-                android.net.LinkProperties lp = cm.getActiveNetwork() == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
-                String naam = lp == null ? null : lp.getPrivateDnsServerName();
-                o.put("privedns", naam == null ? "" : NieuwsFeed.cut(naam, 120));
-            } catch (Throwable ignored) { }
+                    .put("namen", log.aantalNamen());
+            synchronized (log) { o.put("apps", log.apps.size()); }
+            String naam = vastePriveDns();
+            o.put("privedns", naam == null ? "" : NieuwsFeed.cut(naam, 120));
             int[] g = DnsWachtTunnel.gebruik(ctx).telling(System.currentTimeMillis());
             o.put("gebruik", new JSONArray().put(g[0]).put(g[1]));
             return o.toString();
         } catch (Throwable t) { return "{}"; }
+    }
+
+    /**
+     * Staat Privé-DNS vast op een aanbieder? Dan gaan de vragen niet via de Servercontrole. Eerst de instelling zelf
+     * (het actieve netwerk is de VPN van Tools, daar staat het niet bij), anders het gewone netwerk.
+     */
+    private String vastePriveDns() {
+        try {
+            String modus = android.provider.Settings.Global.getString(ctx.getContentResolver(), "private_dns_mode");
+            if ("hostname".equals(modus)) {
+                String naam = android.provider.Settings.Global.getString(ctx.getContentResolver(), "private_dns_specifier");
+                if (naam != null && !naam.isEmpty()) return naam;
+            }
+        } catch (Throwable ignored) { }
+        try {
+            android.net.ConnectivityManager cm = ctx.getSystemService(android.net.ConnectivityManager.class);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc == null || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) continue;
+                android.net.LinkProperties lp = cm.getLinkProperties(n);
+                String naam = lp == null ? null : lp.getPrivateDnsServerName();
+                if (naam != null && !naam.isEmpty()) return naam;
+            }
+        } catch (Throwable ignored) { }
+        return null;
     }
 
     /**

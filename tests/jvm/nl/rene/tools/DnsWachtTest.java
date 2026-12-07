@@ -49,14 +49,14 @@ public class DnsWachtTest {
 
         // Antwoord terug: bron en doel omgedraaid, controlegetal klopt
         byte[] antw = dns("api.voorbeeld.example"); antw[2] = (byte) 0x81; antw[3] = (byte) 0x80;
-        byte[] uit = new byte[1600];
+        byte[] uit = new byte[DnsWacht.MTU + 100];
         int n = DnsWacht.antwoord(v, antw, antw.length, uit);
         check(n == 28 + antw.length, "lengte van het antwoord");
         check(uit[12] == 10 && uit[15] == 2 && uit[19] == 1, "van de DNS naar de app");
         check(((uit[20] & 0xFF) << 8 | (uit[21] & 0xFF)) == 53 && ((uit[22] & 0xFF) << 8 | (uit[23] & 0xFF)) == 40000, "poorten omgedraaid");
         check(DnsWacht.controle(uit, 0, 20) == 0, "controlegetal van de kop klopt");
         // Te groot: alleen de vraag met TC
-        byte[] groot = new byte[3000];
+        byte[] groot = new byte[DnsWacht.MAX_ANTWOORD + 500];
         System.arraycopy(antw, 0, groot, 0, antw.length);
         n = DnsWacht.antwoord(v, groot, groot.length, uit);
         check(n > 0 && n < 100 && (uit[28 + 2] & 0x02) != 0, "te groot: afgekapt antwoord met TC (" + n + ")");
@@ -110,6 +110,34 @@ public class DnsWachtTest {
         check(!DnsWacht.vangnet(DnsWacht.MAX_FOUTEN, 0, 0, DnsWacht.VANGNET_MS, false), "zonder netwerk nooit (dan werkt het toch niet)");
         check(!DnsWacht.vangnet(DnsWacht.MAX_FOUTEN - 1, 0, 0, 10 * DnsWacht.VANGNET_MS, true), "te weinig fouten achter elkaar");
         check(!DnsWacht.vangnet(DnsWacht.MAX_FOUTEN, 50_000, 0, 50_000 + DnsWacht.VANGNET_MS - 1, true), "kort geleden nog gelukt");
+
+        check(DnsWacht.MAX_FOUTEN <= 5 && DnsWacht.VANGNET_MS <= 60_000 && DnsWacht.PROEF_MS <= 20_000, "het vangnet grijpt snel in");
+
+        // TCP naar de DNS: meteen weigeren (RST), met een kloppend controlegetal
+        byte[] syn = new byte[40];
+        syn[0] = 0x45; syn[3] = 40; syn[8] = 64; syn[9] = 6;
+        syn[12] = 10; syn[13] = 111; syn[14] = (byte) 222; syn[15] = 1; syn[16] = 10; syn[17] = 111; syn[18] = (byte) 222; syn[19] = 2;
+        syn[20] = (byte) 0x9c; syn[21] = 0x40; syn[22] = 0; syn[23] = 53; syn[24] = 0; syn[25] = 0; syn[26] = 0x10; syn[27] = 0; // seq 4096
+        syn[32] = 0x50; syn[33] = 0x02; // SYN
+        byte[] rst = new byte[40];
+        int rn = DnsWacht.tcpWeiger(syn, 40, rst);
+        check(rn == 40 && (rst[33] & 0x04) != 0 && (rst[33] & 0x10) != 0, "SYN: RST+ACK terug");
+        check(rst[12] == 10 && rst[15] == 2 && rst[19] == 1 && rst[21] == 53 && (rst[22] & 0xFF) == 0x9c, "adressen en poorten omgedraaid");
+        check(((rst[28] & 0xFF) << 24 | (rst[29] & 0xFF) << 16 | (rst[30] & 0xFF) << 8 | (rst[31] & 0xFF)) == 4097, "ack = seq + 1");
+        check(DnsWacht.controle(rst, 0, 20) == 0 && DnsWacht.tcpControle(rst, 20, 20) == 0, "controlegetallen van IP en TCP kloppen");
+        byte[] r2 = rst.clone();
+        check(DnsWacht.tcpWeiger(r2, 40, new byte[40]) == 0, "op een RST nooit antwoorden");
+        byte[] ander = syn.clone(); ander[19] = 9;
+        check(DnsWacht.tcpWeiger(ander, 40, new byte[40]) == 0, "TCP naar een ander adres: niet voor ons");
+        check(DnsWacht.tcpWeiger(p, p.length, new byte[40]) == 0, "UDP: niet hier");
+        byte[] pv2 = DnsWacht.proefVraag(0x5a17, DnsWacht.PROEF_NAAM);
+        check(DnsWacht.vraagEinde(pv2, pv2.length) == pv2.length && DnsWacht.PROEF_NAAM.equals(DnsWacht.naam(pv2, 0, pv2.length, null)), "proefvraag is een geldige vraag");
+
+        // Nooit "altijd betaald" (dan wachten updates en taken alleen-via-wifi op de hele telefoon)
+        String bron = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/nl/rene/tools/DnsWachtTunnel.java")), "UTF-8");
+        check(!bron.contains("setMetered(true)"), "de Servercontrole maakt het netwerk niet betaald");
+        // Het lezen hangt niet aan een slot of de hoofddraad
+        check(!bron.contains("logboek(s).zie(") && !bron.contains("getMainLooper"), "doorsturen wacht niet op het logboek of de hoofddraad");
 
         System.out.println(fails == 0 ? "DnsWachtTest: alles goed" : fails + " mislukt");
         if (fails > 0) System.exit(1);

@@ -31,7 +31,8 @@ final class DnsWacht {
     static final String PREFS = "dnswacht";
     /** Eigen adres van de VPN en het nep-adres van de DNS-server: alleen dat ene adres gaat door de VPN. */
     static final byte[] TUN_ADRES = {10, 111, (byte) 222, 1}, DNS_ADRES = {10, 111, (byte) 222, 2};
-    static final int MTU = 1500, MAX_ANTWOORD = MTU - 28;
+    /** Alleen DNS gaat door de VPN: een ruime MTU, zodat ook grote antwoorden (DNSSEC, veel adressen) in één pakket passen. */
+    static final int MTU = 4096, MAX_ANTWOORD = MTU - 28;
     static final int MAX_APPS = 300, MAX_PER_APP = 400, MAX_GEBRUIK = 400;
     static final long DAG = 86_400_000L, BEWAAR_MS = 30 * DAG, GEBRUIK_BEWAAR_MS = 14 * DAG;
 
@@ -40,6 +41,32 @@ final class DnsWacht {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     static boolean aan(Context c) { return prefs(c).getBoolean("aan", false); }
+
+    /**
+     * Na een herstart of een nieuwe versie van Tools: stond hij aan, dan weer aan. Niet als er al een VPN draait (van
+     * Tools of van een andere app): Android zou de VPN van die andere app dan stil uitzetten. Lukt het niet, dan zegt het
+     * scherm het. Staat hier (niet in DnsWachtTunnel), zodat Android 7-9 niets laadt wat daar niet bestaat.
+     */
+    static void naHerstart(Context c) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 29 || !aan(c) || VpnSvc.on() || andereVpn(c)) return;
+            String r = Vpn.start(c, ID, "herstart");
+            if (!r.isEmpty()) App.log(c, "VEILIG", "servercontrole: weer aanzetten lukt niet (" + (Vpn.NEED_CONSENT.equals(r) ? "toestemming" : Vpn.BACKGROUND.equals(r) ? "achtergrond" : "anders") + ")");
+        } catch (Throwable t) { App.log(c, "VEILIG", "servercontrole: weer aanzetten mislukt (" + t.getClass().getSimpleName() + ")"); }
+    }
+
+    /** Draait er een VPN die niet van Tools is? (Bij twijfel ja: dan liever niet vanzelf aanzetten.) */
+    static boolean andereVpn(Context c) {
+        try {
+            if (VpnSvc.on()) return false;
+            android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+            return false;
+        } catch (Throwable t) { return true; }
+    }
 
     /** Aan of uit zetten (uit: met de reden in vaste woorden, zodat het scherm kan zeggen wie hem uitzette). */
     static void zet(Context c, boolean aan, String reden) {
@@ -149,6 +176,60 @@ final class DnsWacht {
         return tot;
     }
 
+    /**
+     * Een TCP-pakket naar het adres van de DNS (een app die na "afgekapt" via TCP vraagt, of een proef van Privé-DNS op
+     * poort 853): meteen weigeren (RST), zodat de app niet tot zijn tijdslimiet wacht. Geeft de lengte, 0 als het geen
+     * TCP-pakket voor ons is (of zelf een RST: daarop nooit antwoorden).
+     */
+    static int tcpWeiger(byte[] p, int len, byte[] uit) {
+        if (p == null || len < 40 || len > p.length || (p[0] >> 4 & 0xF) != 4 || (p[9] & 0xFF) != 6) return 0;
+        int ihl = (p[0] & 0xF) * 4;
+        if (ihl < 20 || len < ihl + 20 || (u16(p, 6) & 0x3FFF) != 0) return 0;
+        int tot = u16(p, 2);
+        if (tot < ihl + 20 || tot > len) return 0;
+        for (int i = 0; i < 4; i++) if (p[16 + i] != DNS_ADRES[i]) return 0;
+        int flags = p[ihl + 13] & 0xFF;
+        if ((flags & 0x04) != 0) return 0; // RST: nooit op antwoorden
+        int doff = ((p[ihl + 12] & 0xFF) >> 4) * 4;
+        if (doff < 20 || ihl + doff > tot) return 0;
+        long seq = u32(p, ihl + 4), ack = u32(p, ihl + 8);
+        long lengte = tot - ihl - doff + ((flags & 0x02) != 0 ? 1 : 0) + ((flags & 0x01) != 0 ? 1 : 0);
+        if (uit == null || uit.length < 40) return 0;
+        java.util.Arrays.fill(uit, 0, 40, (byte) 0);
+        uit[0] = 0x45; zet16(uit, 2, 40); uit[6] = 0x40; uit[8] = 64; uit[9] = 6;
+        System.arraycopy(p, 16, uit, 12, 4);
+        System.arraycopy(p, 12, uit, 16, 4);
+        zet16(uit, 10, controle(uit, 0, 20));
+        zet16(uit, 20, u16(p, ihl + 2)); zet16(uit, 22, u16(p, ihl));
+        boolean metAck = (flags & 0x10) != 0;
+        zet32(uit, 24, metAck ? ack : 0);                 // RFC 793: op een ACK met zijn ack-nummer
+        zet32(uit, 28, metAck ? 0 : (seq + lengte) & 0xFFFFFFFFL);
+        uit[32] = 0x50; uit[33] = (byte) (metAck ? 0x04 : 0x14); // RST, of RST+ACK
+        zet16(uit, 36, tcpControle(uit, 20, 20));
+        return 40;
+    }
+
+    private static long u32(byte[] b, int i) { return ((long) u16(b, i) << 16) | u16(b, i + 2); }
+    private static void zet32(byte[] b, int i, long v) { zet16(b, i, (int) (v >> 16) & 0xFFFF); zet16(b, i + 2, (int) v & 0xFFFF); }
+
+    /** Controlegetal van een TCP-segment (met de pseudo-kop uit de IPv4-kop ervoor). */
+    static int tcpControle(byte[] b, int van, int len) {
+        long s = u16(b, 12) + u16(b, 14) + u16(b, 16) + u16(b, 18) + 6 + len;
+        for (int i = van; i < van + len; i += 2) s += i + 1 < van + len ? u16(b, i) : (b[i] & 0xFF) << 8;
+        while ((s >> 16) != 0) s = (s & 0xFFFF) + (s >> 16);
+        return (int) (~s & 0xFFFF);
+    }
+
+    /** Een gewone opzoekvraag (type A) voor de proef bij het aanzetten. */
+    static byte[] proefVraag(int nummer, String naam) {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        o.write(nummer >> 8); o.write(nummer); o.write(0x01); o.write(0x00); o.write(0); o.write(1);
+        for (int i = 0; i < 6; i++) o.write(0);
+        for (String l : naam.split("\\.")) { o.write(l.length()); for (int i = 0; i < l.length(); i++) o.write(l.charAt(i)); }
+        o.write(0); o.write(0); o.write(1); o.write(0); o.write(1);
+        return o.toByteArray();
+    }
+
     /** Controlegetal van de IPv4-kop. */
     static int controle(byte[] b, int van, int len) {
         long s = 0;
@@ -228,6 +309,17 @@ final class DnsWacht {
         synchronized void wis() { apps.clear(); veranderd = true; }
 
         synchronized int aantalNamen() { int n = 0; for (Map<String, long[]> m : apps.values()) n += m.size(); return n; }
+
+        /** Een kopie (kort onder het slot), zodat bewaren het slot niet lang vasthoudt. */
+        synchronized Logboek kopie() {
+            Logboek k = new Logboek();
+            for (Map.Entry<String, Map<String, long[]>> e : apps.entrySet()) {
+                Map<String, long[]> m = new HashMap<>(e.getValue().size() * 2);
+                for (Map.Entry<String, long[]> r : e.getValue().entrySet()) m.put(r.getKey(), r.getValue().clone());
+                k.apps.put(e.getKey(), m);
+            }
+            return k;
+        }
 
         synchronized JSONObject json() throws Exception {
             JSONObject a = new JSONObject();
@@ -349,7 +441,7 @@ final class DnsWacht {
             for (JSONObject r : lijst) {
                 if (r.optLong("van") < nu - 7 * DAG) continue;
                 alles++;
-                if (!r.optBoolean("scherm", true) && !r.optBoolean("gesprek")) uit++;
+                if (!r.optBoolean("scherm", true) && !r.optBoolean("gesprek") && !r.optBoolean("tools")) uit++; // Tools' eigen opname telt niet
             }
             return new int[]{uit, alles};
         }
@@ -359,11 +451,18 @@ final class DnsWacht {
 
     /**
      * Werkt het opzoeken nog? Na {@code MAX_FOUTEN} mislukte vragen achter elkaar, zonder één gelukte in de laatste
-     * {@code VANGNET_MS}, terwijl er wel een netwerk is: dan zet Tools de Servercontrole uit (wens van Rene: als er iets
+     * {@code VANGNET_MS}, terwijl er een netwerk met internet is (gevalideerd: niet in vliegtuigmodus of zonder bereik,
+     * want dan werkt internet toch niet): dan zet Tools de Servercontrole uit (wens van Rene: als er iets
      * misgaat, moet internet gewoon weer werken).
      */
-    static final int MAX_FOUTEN = 25;
-    static final long VANGNET_MS = 90_000;
+    static final int MAX_FOUTEN = 5;
+    static final long VANGNET_MS = 60_000;
+    /** Zo lang mag een vraag openstaan zonder antwoord (ook als de hoofddraad van Tools hapert): dan telt hij als mislukt. */
+    static final long VRAAG_MS = 5_000;
+    /** Proef bij het aanzetten: zonder één gelukte vraag binnen deze tijd (op een netwerk met internet) gaat hij weer uit. */
+    static final long PROEF_MS = 15_000;
+    /** De naam voor de proef: dezelfde die Android zelf opzoekt om te zien of er internet is. */
+    static final String PROEF_NAAM = "connectivitycheck.gstatic.com";
 
     static boolean vangnet(int foutenAchterElkaar, long laatsteOk, long begonnen, long nu, boolean netwerk) {
         if (!netwerk || foutenAchterElkaar < MAX_FOUTEN) return false;

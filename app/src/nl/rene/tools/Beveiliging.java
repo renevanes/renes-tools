@@ -237,10 +237,22 @@ final class Beveiliging {
             String pkg = b.optString("pkg");
             JSONObject a = appStand.optJSONObject(pkg);
             if (a == null) a = systeem.optJSONObject(pkg);
-            if (a == null) continue;
+            // Servercontrole: "in orde" geldt voor deze servers en deze lijst; een andere server van dezelfde app is nieuw
+            String extra = "";
+            if ("server".equals(b.optString("soort"))) {
+                java.util.List<String> n = new java.util.ArrayList<>();
+                JSONArray na = b.optJSONArray("namen");
+                for (int k = 0; na != null && k < na.length(); k++) n.add(na.optString(k));
+                java.util.Collections.sort(n);
+                extra = "|" + b.optString("bekend") + "|" + n;
+            }
+            if (a == null) {
+                if (!extra.isEmpty()) b.put("versie", sha256(extra.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                continue;
+            }
             JSONObject identiteit = new JSONObject(a.toString());
             identiteit.remove("bij"); // gewone app-updates met dezelfde toegang melden we alleen in de tijdlijn
-            String basis = identiteit.toString() + "|" + b.optString("ernst") + "|" + b.optBoolean("zeker") + "|" + b.optBoolean("pakketMatch");
+            String basis = identiteit.toString() + "|" + b.optString("ernst") + "|" + b.optBoolean("zeker") + "|" + b.optBoolean("pakketMatch") + extra;
             b.put("versie", sha256(basis.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         }
     }

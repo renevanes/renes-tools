@@ -58,6 +58,8 @@ Telefoons werken zichzelf bij vanaf `update/` op main (ondertekende `update.json
 - **Geen anonieme inner classes** en **geneste classes altijd `static`** (ook enums en `LruCache`-subclasses): D8 crasht er
   anders op. Lambda's mogen wel. Controle na het bouwen:
   `for f in build/classes/nl/rene/tools/*.class; do javap -v "$f" | grep -q "<no name>" && echo ANON $f; done`
+  (een geneste klasse die een generieke interface doet, zoals `DnsWachtTunnel$Antwoord` met `DnsResolver.Callback<byte[]>`,
+  geeft hier ook een treffer door de parameters van de overbrugmethode: die is niet anoniem)
 - **Achtergrondthreads vangen `Throwable`**: een ongevangen fout op een thread laat de hele app stoppen. Gebruik
   `new Thread(App.veilig(() -> …), "naam")` (de fout komt als soort DRAAD in het foutlogboek), of vang `Throwable` in de
   lambda of de aangeroepen methode; heeft de interface een terugroep nodig, geef die mee: `App.veilig(werk, naFout)`.
@@ -1190,19 +1192,27 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
   Android zegt per vraag de app (`getConnectionOwnerUid`), Tools noteert de naam (per app hooguit `MAX_PER_APP`, `BEWAAR_MS`)
   en stuurt de vraag ongewijzigd door met `DnsResolver.rawQuery` op het onderliggende netwerk. Geen server, niets naar buiten.
   **Standaard uit, uitzetten moet altijd makkelijk** (wens van Rene): de schakelaar (zonder vraag), Uitzetten in de melding,
-  de VPN-tegel, de VPN-instellingen van Android (`onRevoke`), en het vangnet (`DnsWacht.vangnet`: `MAX_FOUTEN` mislukte
-  vragen achter elkaar en `VANGNET_MS` niets gelukt terwijl er netwerk is = uit, met een melding). Een tunnel van de VPN-tool
-  gaat voor; daarna komt de Servercontrole vanzelf terug (`VpnSvc.stopTunnel`). Na een herstart of update start hij weer als
-  hij aan stond (`naHerstart`). Bij een scan worden de servers per app vergeleken met de lijsten (`stand.servers`, bevinding
+  de VPN-tegel, de VPN-instellingen van Android (`onRevoke`: ook als er een tunnel van Tools draaide), en het vangnet: een
+  proefvraag bij het aanzetten (`PROEF_MS`), `MAX_FOUTEN` mislukte vragen achter elkaar plus `VANGNET_MS` niets gelukt op
+  een gevalideerd netwerk (`VpnSvc.onderMetInternet`: niet in vliegtuigmodus), of de lezer die stopt = uit, met een melding.
+  Tijdslimieten (`VRAAG_MS`), proef, logboek en microfoon/camera lopen op een eigen draad, niet op de hoofddraad; het
+  doorsturen wacht nooit op een slot (wachtrij naar het logboek). Nooit `setMetered(true)` (dan is elke wifi "betaald";
+  `DnsWachtTest` bewaakt dat). TCP naar het DNS-adres krijgt meteen een RST (`tcpWeiger`). Een tunnel van de VPN-tool gaat
+  voor (en mag vanzelf aan: `Vpn.onNetwork` telt de Servercontrole niet als draaiend); daarna komt de Servercontrole vanzelf
+  terug (`VpnSvc.stopTunnel`, statische Handler). Na een herstart of update start hij weer als hij aan stond
+  (`DnsWacht.naHerstart`), maar nooit als er een VPN van een andere app draait (`andereVpn`: Android zou die stil uitzetten). Bij een scan worden de servers per app vergeleken met de lijsten (`stand.servers`, bevinding
   `server`: Ernstig, of Let op bij de website van een maker). Niet zichtbaar voor de controle: de DNS-cache van Android, Privé-DNS
   op een vaste aanbieder (waarschuwing `bvd-prive`), apps die zelf versleuteld opzoeken, een andere VPN; dat staat op het scherm.
 - **Microfoon en camera** (`s-veiliggebruik`): zolang de Servercontrole draait, houdt `DnsWachtTunnel` met
   `AudioRecordingCallback` en `CameraManager.AvailabilityCallback` bij wanneer ze in gebruik zijn, met scherm aan/uit, of er
   gebeld werd en de app die in beeld was (Toegang tot gebruik). Alleen een overzicht, geen melding (keuze van Rene).
-  `beveiliging/dns.json` en `gebruik.json` gaan nergens mee (`PATH_SKIP`); de instelling `dnswacht` wel (zonder de toestand).
+  Een opname van Tools zelf (Slaappraat, gesprekken opnemen) krijgt `tools` en valt niet op.
+  `beveiliging/dns.json` en `gebruik.json` gaan nergens mee (`PATH_SKIP`), de instelling `dnswacht` ook niet (`PREFS_SKIP`,
+  en uitgesloten in de Android-backup): na terugzetten staat hij uit, er gaat nooit vanzelf een VPN aan.
 - **Doorschakelen en SIM** (`TelefoonStand`): bevinding `doorschakel` als de provider meldt dat alle oproepen worden
-  doorgeschakeld (de knop zet `*#21#` klaar, bellen doet Rene); bevinding `sim` als de SIM of provider (een afgeleide code,
-  nooit een nummer; `simIjk` in `KEY_SKIP`) anders is dan bij de vorige eigen scan.
+  doorgeschakeld (de knop zet `*#21#` klaar, bellen doet Rene); bevinding `sim` als er een SIM, eSIM of provider bij kwam
+  die bij geen eerdere eigen scan in de telefoon zat (`TelefoonStand.nieuweSim`; een SIM die eruit gaat of uit staat telt
+  niet). Het ijkpunt (afgeleide codes, nooit een nummer) staat in `telefoonstand` (`PREFS_SKIP`, niet in de Android-backup).
 - Tests (uitbreiding): `tests/ui/beveiliging-servercontrole.test.js`; Java: `SpionlijstTest`, `DnsWachtTest`, `BeveiligingTest`.
 - Tests: `tests/ui/beveiliging.test.js`; Java: `BeveiligingTest`.
 

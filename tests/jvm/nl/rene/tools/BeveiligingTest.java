@@ -296,9 +296,21 @@ public final class BeveiligingTest {
         JSONObject rustig = Beveiliging.controles(new JSONObject().put("doorschakel", false).put("sim", "ja"), 3, true, new JSONArray(), NU);
         check("gecontroleerd".equals(rustig.optString("doorschakel")) && "gecontroleerd".equals(rustig.optString("sim")) && "onbekend".equals(rustig.optString("server")), "dekking zonder bevindingen; servers onbekend als de Servercontrole uit staat");
 
-        check("esim".equals(TelefoonStand.watVeranderde("204-08", "204-08,204-16", 0, 1)), "er kwam een eSIM bij");
-        check("provider".equals(TelefoonStand.watVeranderde("204-08", "204-16", 0, 0)), "een andere provider");
-        check("sim".equals(TelefoonStand.watVeranderde("204-08", "204-08", 0, 0)), "zelfde provider: een andere SIM");
+        String ijk = "aaa111bbb222:204-08:f";
+        check("".equals(TelefoonStand.nieuweSim(ijk, ijk)), "dezelfde SIM: niets");
+        check("".equals(TelefoonStand.nieuweSim("aaa111bbb222:204-08:f,ccc:204-16:f", ijk)), "een SIM eruit of uit (dual-SIM): niets");
+        check("esim".equals(TelefoonStand.nieuweSim(ijk, ijk + ",ddd:204-16:e")), "er kwam een eSIM bij");
+        check("provider".equals(TelefoonStand.nieuweSim(ijk, "eee:204-16:f")), "een SIM van een andere provider");
+        check("sim".equals(TelefoonStand.nieuweSim(ijk, "fff:204-08:f")), "zelfde provider, ander abonnement: een andere SIM");
+        String samen = TelefoonStand.samen(ijk, "fff:204-08:f");
+        check(samen.contains("aaa111bbb222") && samen.contains("fff") && "".equals(TelefoonStand.nieuweSim(samen, ijk)), "na een eigen scan: oud en nieuw tellen allebei als bekend");
+        check("".equals(TelefoonStand.nieuweSim(ijk, "")), "geen SIM: niets");
+        // "in orde" bij een server geldt voor die servers: een andere server van dezelfde app is weer nieuw
+        JSONArray a1 = new JSONArray().put(new JSONObject().put("id", "server:android").put("soort", "server").put("pkg", "android").put("bekend", "X").put("namen", new JSONArray().put("c2.a.example")));
+        JSONArray a2 = new JSONArray().put(new JSONObject().put("id", "server:android").put("soort", "server").put("pkg", "android").put("bekend", "X").put("namen", new JSONArray().put("c2.b.example")));
+        Beveiliging.versies(a1, new JSONObject(), new JSONArray()); Beveiliging.versies(a2, new JSONObject(), new JSONArray());
+        String v1 = a1.getJSONObject(0).optString("versie"), v2 = a2.getJSONObject(0).optString("versie");
+        check(!v1.isEmpty() && !v1.equals(v2), "server: de keuze hoort bij de servers");
     }
 
     public static void main(String[] args) throws Exception {

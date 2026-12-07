@@ -469,7 +469,7 @@ final class Vpn {
             boolean wifi = t[0], cell = !t[0] && t[1];
             String ssid = wifi ? currentSsid(c) : null;
             JSONObject a = autoCfg(c);
-            String what = decide(wifi, cell, trusted(c, ssid), a.optBoolean("wifi"), a.optBoolean("home", true), a.optBoolean("mobile"), VpnSvc.on(), VpnSvc.autoStarted);
+            String what = decide(wifi, cell, trusted(c, ssid), a.optBoolean("wifi"), a.optBoolean("home", true), a.optBoolean("mobile"), VpnSvc.on() && !VpnSvc.dnsModus(), VpnSvc.autoStarted); // de Servercontrole beschermt niet: een tunnel mag vanzelf aan
             if (what.equals("off")) { App.log(c, "VPN", "vertrouwde wifi: uit"); stop(c, "wifi-thuis"); return; }
             if (!what.equals("on")) return;
             String reason = wifi ? "wifi" : "mobiel";

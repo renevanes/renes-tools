@@ -69,7 +69,7 @@ final class AppData {
      * terugzetten oude waarden opruimt). Andere bestanden gaan ook mee: die vindt de app in shared_prefs/.
      */
     static final List<String> PREFS_KNOWN = Collections.unmodifiableList(Arrays.asList(
-            "agenda", "allbackup", "alarm", "apparaten", "backupmap", "auto", "beveiliging", "dnswacht", "call_recordings", "calls", "car", "care", "checkin", "contacts", "facturen", "foutrapport", "gebruik", "helderheid", "launcher",
+            "agenda", "allbackup", "alarm", "apparaten", "backupmap", "auto", "beveiliging", "call_recordings", "calls", "car", "care", "checkin", "contacts", "facturen", "foutrapport", "gebruik", "helderheid", "launcher",
             "voorlezen", "localai", "lock", "mockloc", "models", "music", "notepins", "notification_history", "notifcenter", "pdf",
             "pdfview", "pinned_shortcuts", "player", "podcast", "podcast_dl", "radio", "redial", "redialplan", "regio", "reminders",
             "sleeptalk", "sms", "solo", "spotify", "toolslot", "tracks", "transcribe", "txdur", "txmeta", "ui", "update_keuze", "vpn", "wabackup",
@@ -92,6 +92,8 @@ final class AppData {
         m.put("backupmap_voortgang", "hoe ver het vanzelf opruimen van deze backup-map is (begint op een nieuwe telefoon gewoon vooraan)");
         m.put("facturen_geheim", "wachtwoorden voor Facturen, versleuteld met de sleutel van deze telefoon (opnieuw invullen)");
         m.put("mcp_geheim", "inlog bij MCP-koppelingen (sleutels en aanmelding bij de inlogserver), versleuteld met de sleutel van deze telefoon (opnieuw inloggen)");
+        m.put("dnswacht", "Servercontrole (een VPN): na terugzetten staat hij uit en zet Rene hem zelf weer aan, zodat er nooit vanzelf een VPN aangaat");
+        m.put("telefoonstand", "ijkpunt van de SIM's van deze telefoon (Beveiligingscheck): op een andere telefoon begint het opnieuw");
         PREFS_SKIP = Collections.unmodifiableMap(m);
     }
 
@@ -114,8 +116,7 @@ final class AppData {
         k.put("car", set("tripStart"));
         k.put("tracks", set("trip"));
         k.put("webstore", set("pending", "restoreAll", "replace"));
-        k.put("beveiliging", set("lijstT", "lijstPoging", "simIjk", "simProv", "simEsim")); // de opgehaalde lijst staat in de cache: na terugzetten opnieuw ophalen; het ijkpunt van de SIM hoort bij deze telefoon
-        k.put("dnswacht", set("draait", "uitReden", "uitT")); // Servercontrole: alleen of hij aan staat gaat mee, niet wat er nu draait
+        k.put("beveiliging", set("lijstT", "lijstPoging")); // de opgehaalde lijst staat in de cache: na terugzetten opnieuw ophalen
         k.put("spotify", set("refresh")); // versleuteld met de sleutel van de telefoon: gaat via geheim/waarden.json
         k.put("helderheid", set("toegepast", "gezet", "oudModus", "oudWaarde", "zagDag", "proefModus", "proefWaarde", "proefDoel")); // wat er deze avond met het scherm gebeurde (Helderheid)
         KEY_SKIP = Collections.unmodifiableMap(k);

@@ -104,14 +104,16 @@ function bvgRender(){
   $('#bvg-lijst').innerHTML = !lijst.length ? '<p class="note">' + esc(t('Nog niets bijgehouden.')) + '</p>' : lijst.map(g => {
     const d = rgDayKey(g.van), kop = d !== dag ? '<h2>' + esc(fmtDate(g.van, 'lang')) + '</h2>' : '';
     dag = d;
-    const opvallend = !g.scherm && !g.gesprek;
+    const opvallend = !g.scherm && !g.gesprek && !g.tools;
     const wat = g.s === 'camera' ? t('Camera') : t('Microfoon');
-    const tijd = fmtTime(g.van) + (g.tot ? '–' + fmtTime(g.tot) : ' – ' + t('nu'));
+    const tijd = g.tot ? t('{van}–{tot}', { van: fmtTime(g.van), tot: fmtTime(g.tot) }) : t('{van} – nu', { van: fmtTime(g.van) });
     const bij = [g.scherm ? t('scherm aan') : t('scherm uit')];
     if (g.gesprek) bij.push(t('tijdens een gesprek'));
+    if (g.tools) bij.push(t('Tools nam zelf op'));
     if (g.onzeker) bij.push(t('einde onzeker'));
-    return kop + '<div class="bv-gebruik' + (opvallend ? ' opvallend' : '') + '"><b>' + esc(wat + ' · ' + tijd) + '</b><small>' + esc(bij.join(' · ')) + '</small>'
-      + (g.appNaam ? '<small>' + esc(t('In beeld:')) + ' <span translate="no">' + esc(g.appNaam) + '</span></small>' : '') + '</div>';
+    // de naam van de app is gegevens: de hele regel is al vertaald met t() en blijft verder zoals hij is
+    return kop + '<div class="bv-gebruik' + (opvallend ? ' opvallend' : '') + '"><b>' + esc(t('{wat} · {tijd}', { wat, tijd })) + '</b><small>' + esc(bij.join(' · ')) + '</small>'
+      + (g.appNaam ? '<small translate="no">' + esc(t('In beeld: {app}', { app: g.appNaam })) + '</small>' : '') + '</div>';
   }).join('');
 }
 function bvgWis(){

@@ -1352,6 +1352,7 @@ if (!window.Android) window.Android = (function(){
           'android': [['time.android.example', 5, nu - 60 * min, nu - min]] },
         namen: { 'com.voorbeeld.chat': 'Chat', 'nl.voorbeeld.eigenapp': '<img src=x onerror="window.__bvXss=1">Eigen <b>app</b>', 'android': 'Android zelf' },
         gebruik: [
+          { s: 'mic', van: nu - 5 * 60 * min, tot: nu - 5 * 60 * min + 20 * min, scherm: false, gesprek: false, tools: true, app: '' },
           { s: 'mic', van: nu - 3 * 60 * min, tot: nu - 3 * 60 * min + 2 * min, scherm: false, gesprek: false, app: '' },
           { s: 'camera', van: nu - 30 * min, tot: nu - 29 * min, scherm: true, gesprek: false, app: 'com.voorbeeld.chat', appNaam: '<img src=x onerror="window.__bvXss=1">Chat' }] };
       return this._bvd;
@@ -1359,7 +1360,7 @@ if (!window.Android) window.Android = (function(){
     bvDns(){ const d = this._bvdInit(), apps = Object.keys(d.apps);
       return JSON.stringify({ kan: !this._bvdOud, aan: d.aan, draait: d.draait, tunnel: false, status: d.draait ? 'connected' : 'off', vragen: d.vragen, fouten: d.fouten, laatsteOk: d.sinds, sinds: d.sinds,
         uitReden: d.uitReden, uitT: 0, apps: apps.length, namen: apps.reduce((n, k) => n + d.apps[k].length, 0), privedns: d.privedns,
-        gebruik: [d.gebruik.filter(g => !g.scherm && !g.gesprek).length, d.gebruik.length] }); },
+        gebruik: [d.gebruik.filter(g => !g.scherm && !g.gesprek && !g.tools).length, d.gebruik.length] }); },
     bvDnsZet(aan){ const d = this._bvdInit(); d.calls.push(['zet', aan]);
       if (!aan) { d.aan = false; d.draait = false; d.uitReden = 'app'; return ''; }
       d.aan = true;
@@ -1374,7 +1375,7 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({ pkg, naam: d.namen[pkg] || pkg, namen: r.map(x => Object.assign({ n: x[0], aantal: x[1], eerst: x[2], laatst: x[3] }, x[4] ? { bron: x[4], soort: x[5] } : {})) }); },
     bvDnsWis(){ const d = this._bvdInit(); d.apps = {}; d.calls.push(['wis']); },
     bvGebruik(){ const d = this._bvdInit();
-      return JSON.stringify({ lijst: d.gebruik.slice().reverse(), telling: [d.gebruik.filter(g => !g.scherm && !g.gesprek).length, d.gebruik.length], loopt: d.draait, toegang: true }); },
+      return JSON.stringify({ lijst: d.gebruik.slice().reverse(), telling: [d.gebruik.filter(g => !g.scherm && !g.gesprek && !g.tools).length, d.gebruik.length], loopt: d.draait, toegang: true }); },
     bvGebruikWis(){ const d = this._bvdInit(); d.gebruik = []; d.calls.push(['gebruikwis']); },
     bvBewaking(aan){ const sn = this._snInit(), bron = sn.bronnen.find(b => b.soort === 'beveiliging');
       if (!bron && !aan) return JSON.stringify({ ok: true });

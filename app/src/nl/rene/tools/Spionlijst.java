@@ -24,9 +24,13 @@ final class Spionlijst {
 
     /** Het overzicht van het MVT-project (vast adres). */
     static final String INDEX_URL = "https://raw.githubusercontent.com/mvt-project/mvt-indicators/main/indicators.yaml";
-    /** Alleen bestanden van deze eigenaren op GitHub (onderzoekers die we kennen). */
-    static final String[] EIGENAREN = {"AmnestyTech", "mvt-project", "AssoEchap"};
-    static final int MAX_BESTANDEN = 30, MAX_INDEX = 200_000, MAX_STIX = 12_000_000;
+    /**
+     * Alleen bestanden van deze eigenaren op GitHub (onderzoekers die we kennen). Echap (AssoEchap) staat er bewust niet
+     * bij: die lijst komt al als ioc.yaml binnen, en de STIX-versie is groter dan wat Tools in één keer ophaalt.
+     */
+    static final String[] EIGENAREN = {"AmnestyTech", "mvt-project"};
+    /** Per bestand hooguit zoveel tekst (gelijk aan wat {@code Nieuws.haal} in één keer leest). */
+    static final int MAX_BESTANDEN = 30, MAX_INDEX = 200_000, MAX_STIX = 4 * 1024 * 1024;
     static final int MAX_DOMEINEN = 60_000, MAX_PAKKETTEN = 20_000;
 
     /** Eén bestand uit het overzicht. */
@@ -156,8 +160,9 @@ final class Spionlijst {
             int q = van;
             while (q < tekst.length() && (tekst.charAt(q) == ' ' || tekst.charAt(q) == '=')) q++;
             if (q >= tekst.length() || tekst.charAt(q) != '\'') continue;
-            int eind = tekst.indexOf('\'', q + 1);
-            if (eind < 0 || eind - q > 260) continue;
+            int eind = -1, grens = Math.min(tekst.length(), q + 262); // begrensd zoeken: geen kwadratische tijd bij een kwaadaardig bestand
+            for (int k = q + 1; k < grens; k++) if (tekst.charAt(k) == '\'') { eind = k; break; }
+            if (eind < 0) continue;
             String w = tekst.substring(q + 1, eind);
             van = eind + 1;
             if (dom) {

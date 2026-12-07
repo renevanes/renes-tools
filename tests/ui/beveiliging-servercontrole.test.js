@@ -18,12 +18,12 @@ const W = +process.env.UI_WACHT || 1;
     ok(await page.evaluate(() => BACK.veiligdns === 'veilig' && BACK.veiligdnsapp === 'veiligdns' && BACK.veiliggebruik === 'veilig'
       && ['veiligdns', 'veiligdnsapp', 'veiliggebruik'].every(s => !!document.getElementById('s-' + s))), 'schermen en terug');
     await page.evaluate(() => { bv.eerste = true; show('veilig'); }); await wacht(150);
-    ok(await page.isVisible('#bv-r-dns') && (await tekst('#bv-r-dns-s')) === 'Uit' && await page.isVisible('#bv-r-gebruik') && (await tekst('#bv-r-gebruik-s')).includes('2 keer'), 'rijen op het overzicht: standaard uit, en het gebruik van microfoon en camera');
+    ok(await page.isVisible('#bv-r-dns') && (await tekst('#bv-r-dns-s')) === 'Uit' && await page.isVisible('#bv-r-gebruik') && (await tekst('#bv-r-gebruik-s')).includes('3 keer') && (await tekst('#bv-r-gebruik-s')).includes('1 met het scherm uit'), 'rijen op het overzicht: standaard uit, en het gebruik van microfoon en camera');
 
     // Standaard uit; aanzetten vraagt eerst, dan de toestemming van Android
     await page.click('#bv-r-dns'); await wacht(150);
     ok(await page.evaluate(() => current === 'veiligdns') && (await page.getAttribute('#bvd-aan', 'aria-checked')) === 'false' && await page.isHidden('#bvd-oud'), 'de Servercontrole staat standaard uit');
-    ok(await page.isVisible('#bvd-vpn') && (await tekst('#s-veiligdns')).includes('Uitzetten kan altijd met één tik') && (await tekst('#s-veiligdns')).includes('in de melding'), 'zichtbaar: hoe je hem altijd uitzet');
+    ok(await page.isVisible('#bvd-grens') && (await tekst('#bvd-grens')).includes('geen garantie') && await page.isVisible('#bvd-vpn') && (await tekst('#s-veiligdns')).includes('Uitzetten kan altijd met één tik') && (await tekst('#s-veiligdns')).includes('in de melding'), 'zichtbaar: hoe je hem altijd uitzet');
     await page.click('#bvd-aan'); await wacht(100);
     ok(await page.isVisible('#modal') && (await tekst('#modal-text')).includes('alleen op je telefoon'), 'aanzetten: eerst een vraag met wat het doet');
     await page.click('#modal-cancel'); await wacht(80);
@@ -65,7 +65,8 @@ const W = +process.env.UI_WACHT || 1;
     // Microfoon en camera
     await page.evaluate(() => { show('veilig'); show('veiliggebruik'); }); await wacht(150);
     const g = await page.evaluate(() => [...document.querySelectorAll('#bvg-lijst .bv-gebruik')].map(b => ({ t: b.textContent, op: b.classList.contains('opvallend') })));
-    ok(g.length === 2 && g[0].t.includes('Camera') && g[0].t.includes('<img') && !g[0].op && g[1].t.includes('Microfoon') && g[1].t.includes('scherm uit') && g[1].op, 'nieuwste eerst; microfoon met het scherm uit valt op');
+    ok(g.length === 3 && g[0].t.includes('Camera') && g[0].t.includes('<img') && !g[0].op && g[1].t.includes('Microfoon') && g[1].t.includes('scherm uit') && g[1].op, 'nieuwste eerst; microfoon met het scherm uit valt op');
+    ok(g[2].t.includes('Tools nam zelf op') && !g[2].op, 'een opname van Tools zelf valt niet op');
     ok(await page.evaluate(() => !window.__bvXss && !document.querySelector('#s-veiliggebruik img')) && await page.isVisible('#bvg-dns') && (await tekst('#bvg-stand')).includes('Servercontrole'), 'app-naam als tekst; uit = de knop naar de Servercontrole');
     await page.click('#bvg-wis'); await wacht(80); await page.click('#modal-ok'); await wacht(100);
     ok((await tekst('#bvg-lijst')).includes('Nog niets bijgehouden') && await page.isHidden('#bvg-wis'), 'overzicht gewist');
