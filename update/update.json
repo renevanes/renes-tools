@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.325",
-  "versionCode": 326,
-  "nativeLevel": 275,
+  "versionName": "1.326",
+  "versionCode": 327,
+  "nativeLevel": 276,
   "web": "index.html",
-  "webSha256": "42db0317bdd5a0fdbca31f686026ed1393f840becb692b4d2f33f273c4ef7767",
+  "webSha256": "47b2285a9f8f7ee148b57387b3451f4dc4db670a2b3f9f237d519a786564f9b8",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "1e4a1975f527a7feb2a4c2d6e9659b6d3fc006376a46453fd0f3d07cd4f1450f",
-  "apkBytes": 32717355,
+  "apkSha256": "ead11d5c4dee04eaf8115b6a890e1e13550728740a4ae4020e47c5e43381575c",
+  "apkBytes": 32741931,
   "changelog": [
+    {
+      "version": "1.326",
+      "date": "2026-12-08",
+      "changes": [
+        "Facturen: losse bonnetjes (diners, losse aankopen) toevoegen met een foto of door meer foto's en PDF's tegelijk te importeren. Tools zet het bonnetje recht, leest winkel, datum, totaal, btw per tarief en betaalwijze op de telefoon, en na jouw controle staat het versleuteld in je facturendossier (kluis, map Facturen › Bonnetjes) en gaat het meteen per mail naar je boekhouder (per ontvanger in te stellen: meteen, met de facturen mee, of niet)."
+      ]
+    },
     {
       "version": "1.325",
       "date": "2026-12-07",
@@ -165,15 +172,8 @@
         "Zoeken: bij een lege zoekbalk zie je nu precies waarin gezocht wordt (een tool op slot staat er niet bij), de koppen van de treffers zijn rustiger en \"Alle …\" is makkelijker aan te tikken",
         "Zoeken in het Engels: sms'jes en uitgeschreven gesprekken hebben nu een eigen naam (eerder stond er twee keer \"Calls\"); TalkBack zegt hoeveel treffers er zijn"
       ]
-    },
-    {
-      "version": "1.306",
-      "date": "2026-12-04",
-      "changes": [
-        "Podcasts: Instellingen van Podcasts is geen lange lijst meer, maar een overzicht met Afspelen, Reclame overslaan, Volume, Misschien gemist en Downloaden. Elk onderwerp heeft een eigen scherm, en op het overzicht zie je kort hoe het staat."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-326-1e4a1975f527.apk",
-  "webSig2": "MH4+tqrciPK6JxZ4FwiE5djKTmhG7fGbyeOAeWNGUpDGBke96/oWhgm3gJmNeX4nc+J3WNZieYcnOJW35gScpMUumhPzUlvEkGiYKC7QgA7Qj92XOxGfUMRs8zYDbFJzTTF+A2Q/BtrZwOjuF7v9X6JP3C228Aeu/QaukRZG18pRSG3gafMsihEVvPQwe+fagKaRuP4aa/BDxjwlH69e0PbZ+ZahM8vrMOfgKzozVl4P373nKrOCGuAZUub/EUV1wntF4dZ0omwVVoH6fc5YbbG3dPYTyv2k2Ex5BH6B5loR0Wtrg9m8MCGPA+qLSIb01UiEVFIA3HLdZz+ZMRqtwO4/OsHTy11COEgEnONW7yek8vuWhqXE3wfhTGKfLUZ1Cs/jOAjNJnms+N1jQsEcmJtdgAccOavTVpsDARjYwZNWoFPn9o/jrDtEFLNH59uMwzDtk1HexQRQshH5lj7ZrkOcYmGSr/b2KJbtQDYYAcxxEuiiYXfHKSKluK6dYyx7"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-327-ead11d5c4dee.apk",
+  "webSig2": "TgCB6ZY0AGb5y1lK9M4LFH8dg2+RkYrh/21MgEhHIYtAnCcKPKeYWJpV09scVQwbcESEPA+k3uXK0Ucaxyb8JN9qdYkz+NliYUbxPwTODK4YPCkgV8ycnlKQrimEArlPEeukbt1wlj2lOyMWTUaV5kq37nSRb1qZtpt4Ds/TmtVXQgGeJ+uHDkC6riyJk+9egz5Cyxfkcog4f0lCDPj23fOVALTdZ8Jkl4EJg3rae2Vkq3X0857pykC77QUYCfGGCh0DlIUuLHdNDV9kEupK6v0PCvqE+TyXaxL0bDAybHI+BpckY9k4WN7jeJ8najouskAZFINEAhppi7RtkWImPQSRuIfT7/fkQOF4XnaWsCww7Cp4ATXZAXmu3BhLgwMD+Ba3nQ5F9KpkusrAQKGE60/a3wQOeQ82pPD3sGF+m016nTUZvhsANIr2a6nv5zf3bJLL/7NfAN5eae3AMAbGAKii9KvX+B1p2hvYWRQt6K6RareuqcIXkCkLcxAvgZyu"
 }
