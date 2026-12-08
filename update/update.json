@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.326",
-  "versionCode": 327,
+  "versionName": "1.327",
+  "versionCode": 328,
   "nativeLevel": 276,
   "web": "index.html",
-  "webSha256": "47b2285a9f8f7ee148b57387b3451f4dc4db670a2b3f9f237d519a786564f9b8",
+  "webSha256": "de679bde4436ca94a98b5dc4cfacf0163b52afb55841ead97a01e922c9b2b94c",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "ead11d5c4dee04eaf8115b6a890e1e13550728740a4ae4020e47c5e43381575c",
+  "apkSha256": "764c33597f18f7dbbfd4b86ea566075f6c4d843ac9c6b50f23a81a08a026074a",
   "apkBytes": 32741931,
   "changelog": [
+    {
+      "version": "1.327",
+      "date": "2026-12-08",
+      "changes": [
+        "Facturen is overzichtelijker: drie tabbladen (Overzicht, Leveranciers, Uit je mail) in plaats van één lange lijst; Opslaan en Koppelingen staan onder de schuifjes rechtsboven."
+      ]
+    },
     {
       "version": "1.326",
       "date": "2026-12-08",
@@ -164,16 +171,8 @@
       "changes": [
         "Blijft een scherm van Tools of een losse app (zoals Podcasts) na opnieuw openen zwart, dan merkt de app dat nu zelf en tekent hem opnieuw; helpt dat niet, dan bouwt hij het scherm opnieuw op."
       ]
-    },
-    {
-      "version": "1.307",
-      "date": "2026-12-04",
-      "changes": [
-        "Zoeken: bij een lege zoekbalk zie je nu precies waarin gezocht wordt (een tool op slot staat er niet bij), de koppen van de treffers zijn rustiger en \"Alle …\" is makkelijker aan te tikken",
-        "Zoeken in het Engels: sms'jes en uitgeschreven gesprekken hebben nu een eigen naam (eerder stond er twee keer \"Calls\"); TalkBack zegt hoeveel treffers er zijn"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-327-ead11d5c4dee.apk",
-  "webSig2": "TgCB6ZY0AGb5y1lK9M4LFH8dg2+RkYrh/21MgEhHIYtAnCcKPKeYWJpV09scVQwbcESEPA+k3uXK0Ucaxyb8JN9qdYkz+NliYUbxPwTODK4YPCkgV8ycnlKQrimEArlPEeukbt1wlj2lOyMWTUaV5kq37nSRb1qZtpt4Ds/TmtVXQgGeJ+uHDkC6riyJk+9egz5Cyxfkcog4f0lCDPj23fOVALTdZ8Jkl4EJg3rae2Vkq3X0857pykC77QUYCfGGCh0DlIUuLHdNDV9kEupK6v0PCvqE+TyXaxL0bDAybHI+BpckY9k4WN7jeJ8najouskAZFINEAhppi7RtkWImPQSRuIfT7/fkQOF4XnaWsCww7Cp4ATXZAXmu3BhLgwMD+Ba3nQ5F9KpkusrAQKGE60/a3wQOeQ82pPD3sGF+m016nTUZvhsANIr2a6nv5zf3bJLL/7NfAN5eae3AMAbGAKii9KvX+B1p2hvYWRQt6K6RareuqcIXkCkLcxAvgZyu"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-328-764c33597f18.apk",
+  "webSig2": "EftYO7fdb6o5ynTr9MdBT/BiWvbpcrmTD7j4PcYd/4nWysz4buIQdq/pcPTWgaEOSfTCvaQMHGvgTeWVAACR2aFCiNuITNlrnU1G07UwdFpmplgwEc2mvvcmJ9J2a+i/za9ReSyjN0EA4LiAce22npHHzNIN2H8wPbZbJSFhDvbBXBz3ia1ssWs12+uEflbzPJGIf6vDlsCybbhA73zeKBMCOyfOlX2RMGOV2yWsXg9PY2cx+YNnuUW2wcchyJ9Ww5VuCR1IwJ7aY54HOufUotzK94hbYPhpJarZcupZOIdEzoXrNPgqlDd9LK87chxkn3puaRf67Mr8pfVTDE90IvVSm3EMoeTDz9mbXOM176tSIEYTs4Y2w4FjvTLffVyL6DpH8GsvSS/DxzJvQXPBMFeP58Kae8e3X2SOV0Nm1+ginNJLSkMcttXprwdqACmDLim74cwJgxVDD+4so7dr3GV4vxi6xMN2z3Hk9DFUgWW3pqjb5eoZsgWMmqGpVhLl"
 }

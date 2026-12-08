@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.327",
+    "date": "2026-12-08",
+    "changes": [
+      "Facturen is overzichtelijker: drie tabbladen (Overzicht, Leveranciers, Uit je mail) in plaats van één lange lijst; Opslaan en Koppelingen staan onder de schuifjes rechtsboven."
+    ]
+  },
+  {
     "version": "1.326",
     "date": "2026-12-08",
     "changes": [
