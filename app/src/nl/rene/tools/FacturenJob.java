@@ -42,9 +42,11 @@ public class FacturenJob extends JobService {
                 try {
                     if (omzetten) FacturenKluis.omzetten(ctx);
                     if (indelen) FacturenIndeling.herindelen(ctx);
-                    if (leveren) for (String id : ontv) {
+                    if (leveren) for (String beurtId : ontv) {
                         if (gestopt) break;
-                        JSONObject r = FacturenAanlever.stuurNu(ctx, id, false, true);
+                        boolean bon = beurtId.startsWith(FacturenAanlever.BON_BEURT); // alleen de bonnetjes (direct), de facturen wachten op hun moment
+                        String id = bon ? beurtId.substring(FacturenAanlever.BON_BEURT.length()) : beurtId;
+                        JSONObject r = FacturenAanlever.stuurNu(ctx, id, false, true, bon);
                         JSONObject o = FacturenAanlever.ontvanger(ctx, id);
                         if (r.optBoolean("bezig")) break; // een andere taak levert al aan
                         if (o != null && (r.optBoolean("ok") || FacturenAanlever.eersteFout(ctx, id))) FacturenAanlever.melding(ctx, o, r);

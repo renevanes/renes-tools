@@ -1862,10 +1862,34 @@ if (!window.Android) window.Android = (function(){
       if ([m.datum, m.vervaldatum, m.betaald].some(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return 'Datum als JJJJ-MM-DD, bijv. 2026-10-05'; if (m.bedrag && !/^-?\d+([.,]\d{1,2})?$/.test(m.bedrag.replace(/\./g, ''))) return 'Bedrag als 123,45';
       if (m.leverancierNaam) s.leverancierNaam = m.leverancierNaam; delete m.leverancierNaam;
       s.meta = { ...m, bron: 'zelf' }; this._fa.calls.push(['meta', sha, m]); return ''; },
+    _bon: { paginas: [], weg: [], beelden: {}, herkend: null, importUit: null, camDicht: 0, lees: [], bewaar: [] },
+    facturenBonCamera(){ setTimeout(() => onFacturenBonCamera(!!window.__testCamera), 30); },
+    facturenBonCameraDone(){ this._bon.camDicht++; },
+    facturenBonWis(){ this._bon.paginas = []; },
+    facturenBonPagina(u){ if (!/^data:image\/jpeg;base64,/.test(u || '')) return 'Deze foto is niet te lezen'; if (this._bon.paginas.length >= 8) return "Te veel foto's voor één bonnetje"; this._bon.paginas.push(u.length); return ''; },
+    facturenBonImport(){ setTimeout(() => onFacturenBonImport(this._bon.importUit || { error: '' }), 50); },
+    facturenBonBeeld(token, nr){ setTimeout(() => onFacturenBonBeeld({ nr, beeld: this._bon.beelden[token] || '' }), 40); },
+    facturenBonWeg(token){ this._bon.weg.push(token); },
+    facturenBonLees(token, nr){ this._bon.lees.push([token, this._bon.paginas.length]); setTimeout(() => onFacturenBonGelezen({ nr, tekst: true, ...(this._bon.herkend || {}) }), 60); },
+    facturenBonOntvangers(){ return JSON.stringify((this._fa.ontv || []).map(o => ({ id: o.id, naam: o.naam, bonnen: o.bonnen || 'direct', actief: o.actief !== false }))); },
+    facturenBonBewaar(token, json, nr){ const g = JSON.parse(json), f = this._fa; this._bon.bewaar.push([token, g, this._bon.paginas.length]);
+      setTimeout(() => {
+        if (!g.winkel) { onFacturenBon({ nr, error: 'Vul de winkel of het restaurant in' }); return; }
+        if (!token && !this._bon.paginas.length) { onFacturenBon({ nr, error: 'Maak eerst een foto van het bonnetje' }); return; }
+        const sha = 'bon' + Math.random().toString(16).slice(2, 10) + '0'.repeat(56), som = ['btw21', 'btw9'].reduce((x, k) => x + (parseFloat(String(g[k] || '0').replace(',', '.')) || 0), 0);
+        const direct = (f.ontv || []).filter(o => o.actief !== false && (o.bonnen || 'direct') === 'direct'), verzonden = {};
+        direct.forEach(o => { verzonden[o.id] = { ok: true, t: Date.now(), naam: o.naam, aan: o.aan }; });
+        f.dos = f.dos || {};
+        f.dos[sha] = { sha, naam: 'Bon ' + g.datum + ' ' + g.winkel + '.pdf', leverancier: 'bonnetjes', leverancierNaam: g.winkel, soort: 'bon', opgehaald: Date.now(), grootte: 120000, bron: { soort: 'bon' },
+          plekken: { app: { kluis: 'k' + sha.slice(0, 8), t: Date.now() } }, verzonden,
+          meta: { datum: g.datum, bedrag: String(g.totaal).replace('.', ','), btw: som ? som.toFixed(2).replace('.', ',') : '', btw21: g.btw21 || '', btw9: g.btw9 || '', betaalwijze: g.betaalwijze, categorie: g.categorie, notitie: g.notitie, bron: 'zelf' } };
+        if (token) this._bon.weg.push(token); else this._bon.paginas = [];
+        onFacturenBon({ nr, sha, aantal: direct.length, namen: direct.map(o => o.naam), fouten: [] });
+      }, 80); },
     facturenDossierOpnieuw(sha, ontv){ const s = (this._fa.dos || {})[sha]; if (!s) return 'Factuur niet gevonden in het dossier'; s.verzonden[ontv] = { ok: false, opnieuw: true, t: Date.now() }; return ''; },
     facturenDossierCsv(){ this._fa.calls.push(['csv']); setTimeout(() => onFacturenCsv(this._fa.lokaal || this._wa.info.dest ? { waar: 'de map op je telefoon (dossier.csv)' } : { error: 'Kies eerst een map op je telefoon of een backup-map' }), 150); },
     _foOpen(o){ const over = new Set(this._fa.lev.filter(l => l.soort === 'uitmail' && l.overslaan).map(l => l.id));
-      return Object.values(this._fa.dos || {}).filter(s => (o.leveranciers.includes(s.leverancier) || ((!o.leveranciers.length || (s.via && o.leveranciers.includes(s.via))) && !over.has(s.leverancier))) && (s.verzonden[o.id] ? !s.verzonden[o.id].ok : s.opgehaald >= o.vanaf)); },
+      return Object.values(this._fa.dos || {}).filter(s => s.leverancier === 'bonnetjes' ? (o.bonnen || 'direct') !== 'nee' && (s.verzonden[o.id] ? !s.verzonden[o.id].ok : s.opgehaald >= o.vanaf) : (o.leveranciers.includes(s.leverancier) || ((!o.leveranciers.length || (s.via && o.leveranciers.includes(s.via))) && !over.has(s.leverancier))) && (s.verzonden[o.id] ? !s.verzonden[o.id].ok : s.opgehaald >= o.vanaf)); },
     _foMist(o){ const f = this._fa; return o.via === 'smtp' ? (f.smtp && f.smtp.host ? '' : 'Stel eerst je mailserver in (Facturen → Koppelingen → Mailserver)') : o.via === 'gmail' ? ((f.drive || {}).rechtGmailSend ? '' : 'Geef Tools het recht om met Gmail te versturen (Facturen → Koppelingen → Google)') : (f.ec.url && f.ec.heeftWachtwoord ? '' : 'Koppel eerst Eigen Cloud (Facturen → Koppelingen)'); },
     facturenOntvangers(){ const f = this._fa;
       return JSON.stringify({ lijst: (f.ontv || []).map(o => ({ ...o, toestand: (f.otoe || {})[o.id] || {}, open: this._foOpen(o).length, volgende: o.schema === 'uit' || o.schema === 'direct' ? 0 : faVolgende(o, Date.now()), mist: this._foMist(o) })),

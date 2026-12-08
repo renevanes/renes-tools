@@ -197,6 +197,7 @@ script/61-assistent-acties.js
 script/61b-opdracht-geven.js
 script/62-assistent-gesprek.js
 script/63-facturen.js
+script/63b-bonnetjes.js
 script/64-bankzaken.js
 script/65-bankzaken-ai.js
 script/60-apparaten.js

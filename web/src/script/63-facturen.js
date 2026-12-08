@@ -3,9 +3,9 @@
  * Het eigenlijke werk doet de app (FacturenRun, web/facturen-robot.js); hier de lijst en de instellingen. */
 let faSt = { leveranciers: [], sjablonen: [], ec: {} }, faPollT = null, faEdit = null;
 /** De schermen van Facturen (voor enterFacturen en het verversen). */
-var FA_SCHERMEN = ['facturen', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv'];
+var FA_SCHERMEN = ['facturen', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv', 'facbon'];
 /** Schermen met een formulier dat je zelf invult: niet verversen bij binnenkomen (dat doet het openen). */
-var FA_FORMS = ['faclev', 'facstuk', 'facontv'];
+var FA_FORMS = ['faclev', 'facstuk', 'facontv', 'facbon'];
 /** Naar een onderdeel; terug gaat naar waar je vandaan kwam (Google en Eigen Cloud zijn via Opslaan én Koppelingen te bereiken). */
 function faNaar(scr){
   if (scr === current) return;
@@ -23,6 +23,7 @@ function enterFacturen(){
   if (current === 'facgoogle') { $('#fa-gd-msg').textContent = ''; }
   if (current === 'facdos') { $('#fd-kol').style.display = 'none'; $('#fd-kol-knop').setAttribute('aria-expanded', 'false'); fdGelezen = false; fdRender(true); fdLees(); }
   if (current === 'facaanl') foRender(true);
+  if (current === 'facbon') { if (!faDos) fdLaad(); bonTeken(); }
 }
 function faLaad(){ faSt = rdJson(Android.facturenState(), { leveranciers: [], sjablonen: [], ec: {} }); return faSt; }
 function faPoll(){
@@ -749,7 +750,7 @@ function fdRender(laad){
   if (document.activeElement !== $('#fd-mnd')) $('#fd-mnd').value = inst.maand || fdVandaag().slice(0, 7);
   $('#fd-jaar').value = jaren.includes(inst.jaar) ? inst.jaar : jaren[0];
   const [pvan, ptot] = fdVanTot(inst.periode, inst.periode === 'mnd' ? $('#fd-mnd').value : inst.periode === 'kjaar' ? $('#fd-jaar').value : inst.van, inst.tot);
-  const sel = $('#fd-lev'), was = fdLevKeuze || sel.value, levs = [...new Map(items.map(s => [s.leverancier, s.leverancier === FA_NIET_HERKEND && (!s.leverancierNaam || s.leverancierNaam === 'Niet herkend') ? t('Niet herkend') : s.leverancierNaam || s.leverancier])).entries()];
+  const sel = $('#fd-lev'), was = fdLevKeuze || sel.value, levs = [...new Map(items.map(s => [s.leverancier, s.leverancier === 'bonnetjes' ? t('Bonnetjes') : s.leverancier === FA_NIET_HERKEND && (!s.leverancierNaam || s.leverancierNaam === 'Niet herkend') ? t('Niet herkend') : s.leverancierNaam || s.leverancier])).entries()];
   fdLevKeuze = '';
   sel.innerHTML = '<option value="">Alle leveranciers</option>' + levs.map(([id, n]) => '<option value="' + esc(id) + '" translate="no">' + esc(n) + '</option>').join('');
   sel.value = levs.some(([id]) => id === was) ? was : '';
@@ -843,6 +844,12 @@ function fsToon(sha){
   }
   $('#fs-nummer').value = m.nummer || ''; $('#fs-datum').value = m.datum || ''; $('#fs-bedrag').value = m.bedrag || ''; $('#fs-btw').value = m.btw || ''; $('#fs-verval').value = m.vervaldatum || ''; $('#fs-betaald').value = m.betaald || '';
   $('#fs-cat').value = m.categorie || ''; $('#fs-notitie').value = m.notitie || ''; $('#fs-msg').textContent = '';
+  // Een bonnetje: btw per tarief en de betaalwijze; geen factuurnummer of betaaldatum
+  const isBon = s.leverancier === 'bonnetjes';
+  $('#fs-bonrij').hidden = !isBon; $('#fs-btw').closest('div').parentElement.hidden = isBon; $('#fs-verval').closest('div').parentElement.hidden = isBon;
+  $('#fs-nummer').hidden = isBon; $('label[for="fs-nummer"]').closest('.flabel').hidden = isBon;
+  $('#fs-btw21').value = m.btw21 || ''; $('#fs-btw9').value = m.btw9 || ''; $('#fs-betaalw').value = m.betaalwijze || '';
+  $('#fs-h').textContent = isBon ? t('Bonnetje {winkel}', { winkel: s.leverancierNaam || '' }) : s.leverancierNaam || 'Factuur';
   $('#fs-cats').innerHTML = [...new Set((faDos.items || []).map(x => (x.meta || {}).categorie).filter(Boolean))].map(c => '<option value="' + esc(c) + '">').join('');
   $('#fs-plekken').innerHTML = Object.entries(s.plekken || {}).map(([k, x]) => {
     if (k === 'app' && x.kluis) return '<div class="bkres"><b>' + esc(t('In de documentenkluis')) + '</b><span>' + (x.weg ? esc(t('niet meer in de app')) : esc([t('versleuteld'), faDatum(x.t)].join(' · '))) + '</span></div>';
@@ -937,7 +944,7 @@ function fsBewaar(){
   const s = ((faDos || {}).items || []).find(x => x.sha === fsSha), uitMail = !!(s && s.via);
   let verplaatst = '';
   // Eerst de gegevens (die worden gecontroleerd), dan pas naar een andere leverancier: bij een fout blijft alles staan
-  const e = Android.facturenDossierMeta(fsSha, JSON.stringify({ leverancierNaam: uitMail ? '' : $('#fs-lev').value.trim(), nummer: $('#fs-nummer').value.trim(), datum: $('#fs-datum').value, bedrag: $('#fs-bedrag').value.trim(), btw: $('#fs-btw').value.trim(), vervaldatum: $('#fs-verval').value, betaald: $('#fs-betaald').value, categorie: $('#fs-cat').value.trim(), notitie: $('#fs-notitie').value.trim() }));
+  const e = Android.facturenDossierMeta(fsSha, JSON.stringify({ leverancierNaam: uitMail ? '' : $('#fs-lev').value.trim(), nummer: $('#fs-nummer').value.trim(), datum: $('#fs-datum').value, bedrag: $('#fs-bedrag').value.trim(), btw: $('#fs-btw').value.trim(), vervaldatum: $('#fs-verval').value, betaald: $('#fs-betaald').value, categorie: $('#fs-cat').value.trim(), notitie: $('#fs-notitie').value.trim(), ...(s && s.leverancier === 'bonnetjes' ? { btw21: $('#fs-btw21').value.trim(), btw9: $('#fs-btw9').value.trim(), btw: '', btw0: (s.meta || {}).btw0 || '', betaalwijze: $('#fs-betaalw').value } : {}) }));
   $('#fs-msg').textContent = e || '';
   if (e) return;
   if (uitMail) {
@@ -1002,7 +1009,7 @@ function foLog(){
   if (!log.length) { toast('Nog niets verstuurd'); return; }
   askConfirm('Logboek aanleveren', log.slice(0, 60).map(r => (r.ok ? '✓ ' : '✗ ') + faMoment(r.t) + ' · ' + (r.naam || '') + ' ' + t(r.proef ? '(proef)' : r.auto ? '(vanzelf)' : '(met de hand)') + '\n   ' + t(r.msg || '') + ((r.namen || []).length ? '\n   ' + r.namen.join(', ') : '')).join('\n'), 'Sluiten', () => {});
 }
-function foNieuw(){ foForm({ naam: '', kanaal: 'email', via: (foSt.via.find(v => !v.mist) || foSt.via[0] || {}).id || 'eigencloud', actief: true, schema: 'maand', dag: 1, weekdag: 1, tijd: '09:00', opnieuw: 3, bundel: 'samen', maxMb: 15, meldFout: true, leveranciers: [] }, true); }
+function foNieuw(){ foForm({ naam: '', kanaal: 'email', via: (foSt.via.find(v => !v.mist) || foSt.via[0] || {}).id || 'eigencloud', actief: true, schema: 'maand', dag: 1, weekdag: 1, tijd: '09:00', opnieuw: 3, bundel: 'samen', maxMb: 15, meldFout: true, leveranciers: [], bonnen: 'direct' }, true); }
 function foForm(o, nieuw){
   if (!foSt.kanalen.length) foLaad();
   foEdit = JSON.parse(JSON.stringify(o)); foEdit._nieuw = !!nieuw;
@@ -1024,6 +1031,7 @@ function foForm(o, nieuw){
   $('#fo-dag').value = String(o.dag || 1); $('#fo-wd').value = String(o.weekdag || 1); $('#fo-tijd').value = o.tijd || '09:00';
   $('#fo-opnieuw').value = String([1, 3, 6, 12, 24].includes(o.opnieuw) ? o.opnieuw : 3);
   $('#fo-meldfout').checked = o.meldFout !== false; $('#fo-meldok').checked = !!o.meldOk;
+  $('#fo-bonnen').value = ['direct', 'schema', 'nee'].includes(o.bonnen) ? o.bonnen : 'direct';
   $('#fo-msg').textContent = '';
   foKanaal(); foVia(); foPlan();
   faNaar('facontv');
@@ -1068,7 +1076,7 @@ function foBewaar(){
     onderwerp: $('#fo-ond').value.trim(), tekst: $('#fo-tekst').value,
     leveranciers: [...document.querySelectorAll('.fo-lev:checked')].map(i => i.value), ookOud: $('#fo-oud').checked,
     schema: $('#fo-schema').value, dag: Number($('#fo-dag').value) || 1, weekdag: Number($('#fo-wd').value) || 1, tijd: $('#fo-tijd').value || '09:00',
-    opnieuw: Number($('#fo-opnieuw').value) || 3, meldFout: $('#fo-meldfout').checked, meldOk: $('#fo-meldok').checked };
+    opnieuw: Number($('#fo-opnieuw').value) || 3, meldFout: $('#fo-meldfout').checked, meldOk: $('#fo-meldok').checked, bonnen: $('#fo-bonnen').value };
   const r = rdJson(Android.facturenOntvangerBewaar(JSON.stringify(o)), { error: 'Bewaren lukt niet' });
   if (r.error) { $('#fo-msg').textContent = r.error; return; }
   const nieuw = foEdit && foEdit._nieuw;

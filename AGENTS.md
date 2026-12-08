@@ -1010,6 +1010,29 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   Aanleveren gaat alleen naar de ontvangers die Rene zelf instelt (zijn accountant of boekhouder). Geen andere
   bestemmingen toevoegen zonder Rene. Nieuwe bestemming = ook in `Facturen.aflever` (met opnieuw proberen bij een fout).
 
+## Bonnetjes (losse kassabonnen in het facturendossier)
+Wens van Rene (08-12-2026: diners en losse aankopen fotograferen, in het dossier, en naar de boekhouder). Knop Bonnetje
+toevoegen op Facturen, scherm `s-facbon` (`63b-bonnetjes.js`, prefix `bon`; camera `#bon-cam` in `TS_LAGEN`); Java
+`Bonnetjes` (zuiver: herkennen, velden, mailregel; `BonnetjesTest`) en `facturenBon*` in `FacturenBridge`.
+- **Een bonnetje is een factuur van de leverancier `bonnetjes`** (`Bonnetjes.BON`, soort `bon`, `leverancierNaam` = de winkel):
+  `FacturenDossier.voegBonToe` maakt er een PDF van en bewaart hem zoals elke factuur, versleuteld in de kluis, map
+  `Facturen/Bonnetjes` (`FacturenKluis.mapVan`). Meta: datum, bedrag (totaal), `btw21`/`btw9`/`btw0` (btw = de som),
+  `betaalwijze` (`Bonnetjes.BETAALWIJZE`), categorie, notitie; de CSV heeft er kolommen voor. Geen nummers of namen in het logboek
+  (soort `BONNETJES`, vaste woorden).
+- **Foto**: camera in de interface (`camFoto`), het bonnetje zoeken en rechtzetten met `fbVoorstel`/`fbRender` (bijsnijden met
+  `fotoBewerk`), scanfilter `ksFilter` (scan/kleur/foto, store `bonModus`), als JPEG naar het geheugen van Java
+  (`facturenBonPagina`, hooguit `MAX_PAGINAS`; een lang bonnetje = meer foto's). **Import**: meer foto's en PDF's tegelijk
+  (`facturenBonImport` → kopie in `cache/bonnetjes-werk/<token>`, weg na bewaren, overslaan, annuleren of bij opstarten:
+  `Bonnetjes.ruimOp`); een rij die Rene één voor één controleert. Een PDF wordt bewaard zoals hij is.
+- **Lezen** alleen op de telefoon (`facturenBonLees`: tekst uit de PDF of `RijbewijsOcr`), voorstel uit `Bonnetjes.herken`
+  (winkel, datum, totaal, btw per tarief, betaalwijze, categorie via `KETENS`). Alles is een voorstel; wat Rene zelf typte
+  blijft staan (`dataset.auto`). Zelfde winkel, dag en bedrag = eerst een vraag.
+- **Aanleveren**: per ontvanger `bonnen` (`FacturenAanlever.BONNEN`): `direct` (standaard; na Bewaren meteen, `bonnenNu`, en
+  anders via `FacturenJob` met id `bon:<ontvanger>`), `schema` (mee met de facturen) of `nee`. Een bonnetje volgt alleen die
+  keuze, niet de leverancierslijst of de vanaf-datum van de ontvanger. Nieuw veld = `Bonnetjes.velden`/`meta`,
+  `FacturenDossier.meta`, het formulier, `fsToon`/`fsBewaar`, de testbrug (`_bon`) en beide tests.
+- Tests: `tests/ui/bonnetjes.test.js`; Java: `BonnetjesTest`.
+
 ## Bankzaken (afschriften analyseren, alles op de telefoon)
 Bankzaken (scherm `s-bank`, `web/src/script/64-bankzaken.js` en `65-bankzaken-ai.js`, `Bank*.java`) maakt rapportages over
 Rene's inkomsten en uitgaven. **Niets mag de telefoon verlaten** (wens van Rene): houd dat bij elke wijziging vast.

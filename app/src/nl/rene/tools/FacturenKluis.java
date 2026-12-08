@@ -51,6 +51,9 @@ final class FacturenKluis {
         return n.isEmpty() ? CATEGORIE : CATEGORIE + "/" + n;
     }
 
+    /** De map in de kluis van dit stuk: een bonnetje in Facturen/Bonnetjes, een factuur bij zijn leverancier. */
+    static String mapVan(JSONObject s) { return Bonnetjes.isBon(s) ? map(Bonnetjes.MAP) : map(s == null ? "" : s.optString("leverancierNaam", "")); }
+
     /** Herkomst en koppeling voor de kluis (alleen het controlegetal, de leverancier en de datum; nummers blijven in het dossier). */
     static JSONObject extra(String sha, String leverancier, String datum) throws Exception {
         JSONObject link = new JSONObject().put("kind", "factuur").put("ref", sha);
@@ -70,7 +73,7 @@ final class FacturenKluis {
 
     /** Eigenschappen van het kluisdocument uit een dossierstuk: soort Factuur, de leverancier, de factuurdatum en het bedrag. */
     static JSONObject props(JSONObject s) throws Exception {
-        JSONObject p = new JSONObject().put("soort", "Factuur"), m = s == null ? null : s.optJSONObject("meta");
+        JSONObject p = new JSONObject().put("soort", Bonnetjes.isBon(s) ? "Bonnetje" : "Factuur"), m = s == null ? null : s.optJSONObject("meta");
         String lev = s == null ? "" : s.optString("leverancierNaam", "").trim();
         if (!lev.isEmpty()) p.put("partij", lev.length() > 120 ? lev.substring(0, 120) : lev);
         String d = m == null ? "" : m.optString("datum", "");
@@ -217,7 +220,7 @@ final class FacturenKluis {
         JSONObject m = stuk.optJSONObject("meta");
         String datum = m == null ? "" : m.optString("datum", "");
         try (InputStream in = new FileInputStream(f)) {
-            JSONObject d = Kluis.addFactuur(c, in, naam == null || naam.isEmpty() ? "factuur.pdf" : naam, map(lev), extra(sha, lev, datum), props(stuk));
+            JSONObject d = Kluis.addFactuur(c, in, naam == null || naam.isEmpty() ? "factuur.pdf" : naam, mapVan(stuk), extra(sha, lev, datum), props(stuk));
             return plek(d.getString("id"), System.currentTimeMillis());
         }
     }
@@ -237,7 +240,7 @@ final class FacturenKluis {
         try {
             JSONObject m = s.optJSONObject("meta");
             String lev = s.optString("leverancierNaam", "");
-            Kluis.setFactuur(c, id, map(lev), extra(s.optString("sha"), lev, m == null ? "" : m.optString("datum", "")), props(s));
+            Kluis.setFactuur(c, id, mapVan(s), extra(s.optString("sha"), lev, m == null ? "" : m.optString("datum", "")), props(s));
         } catch (Throwable e) { App.log(c, "FACTUREN", "kluis bijwerken mislukt: " + e.getClass().getSimpleName()); }
     }
 

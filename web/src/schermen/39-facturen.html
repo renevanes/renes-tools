@@ -23,6 +23,7 @@
       <div class="card stations" id="fa-uit"></div>
       <button class="big ghost" id="fa-uit-meer" onclick="faUitAlles()" hidden>Alle leveranciers</button>
     </div>
+    <button class="big tonal" id="fa-bon" onclick="bonStart()" data-icon="camera">Bonnetje toevoegen</button>
     <button class="big" id="fa-nieuw" onclick="faNieuw()">Leverancier toevoegen</button>
     <div class="flabel stgl" role="heading" aria-level="2" style="margin-top:18px">Meer</div>
     <div class="card stlist">
@@ -432,6 +433,11 @@
         <div><div class="flabel"><label for="fs-verval">Uiterste betaaldatum</label></div><input class="aein" id="fs-verval" type="date"></div>
         <div><div class="flabel"><label for="fs-betaald">Betaald op</label></div><input class="aein" id="fs-betaald" type="date"></div>
       </div>
+      <div class="fs-grid" id="fs-bonrij" hidden>
+        <div><div class="flabel"><label for="fs-btw21">Btw 21% (€)</label></div><input class="aein" id="fs-btw21" inputmode="decimal" autocomplete="off"></div>
+        <div><div class="flabel"><label for="fs-btw9">Btw 9% (€)</label></div><input class="aein" id="fs-btw9" inputmode="decimal" autocomplete="off"></div>
+        <div><div class="flabel"><label for="fs-betaalw">Betaald met</label></div><select class="sel" id="fs-betaalw" style="width:100%"><option value="">Weet ik niet</option><option value="pin">Pin</option><option value="contant">Contant</option><option value="creditcard">Creditcard</option><option value="ideal">iDEAL</option><option value="anders">Anders</option></select></div>
+      </div>
       <button class="linkish" style="margin-top:4px" onclick="$('#fs-betaald').value=rgToday();fsBewaar()">Vandaag betaald (bewaren)</button>
       <div class="flabel" style="margin-top:8px"><label for="fs-cat">Categorie</label></div>
       <input class="aein" id="fs-cat" maxlength="80" autocomplete="off" placeholder="bijv. telefoon, kantoor" list="fs-cats">
@@ -499,6 +505,12 @@
       <label class="chk" id="fo-oudrij"><input type="checkbox" id="fo-oud"> Ook de facturen die al in het dossier staan</label>
     </div>
     <div class="card">
+      <h2>Bonnetjes</h2>
+      <div class="row setrow"><label for="fo-bonnen" style="flex:1">Bonnetjes sturen</label>
+        <select class="sel" id="fo-bonnen"><option value="direct">Meteen na het bewaren</option><option value="schema">Mee met de facturen</option><option value="nee">Niet naar deze ontvanger</option></select></div>
+      <p class="note">Bonnetjes die je fotografeert of importeert. Meteen: elk bonnetje gaat direct na Bewaren per mail, ook als de facturen op hun vaste moment wachten.</p>
+    </div>
+    <div class="card">
       <h2>Wanneer</h2>
       <div class="row setrow"><label for="fo-schema" style="flex:1">Vanzelf aanleveren</label>
         <select class="sel" id="fo-schema" onchange="foPlan()"><option value="direct">Direct na het ophalen</option><option value="maand">Elke maand</option><option value="week">Elke week</option><option value="dag">Elke dag</option><option value="uit">Alleen met de hand</option></select></div>
@@ -551,3 +563,66 @@
     </div>
   </main>
 </section>
+
+<!-- Bonnetje: een foto (of bestand) van een kassabon, gelezen op de telefoon, gecontroleerd en in het dossier -->
+<section class="screen" id="s-facbon">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1" id="bon-h">Bonnetje</h1>
+  </div>
+  <main>
+    <div class="card" id="bon-begin">
+      <p class="note" style="margin-top:0">Maak een foto van een bonnetje (een diner, een losse aankoop). Tools leest het op je telefoon, jij controleert de gegevens, en het bonnetje komt in je dossier.</p>
+      <button class="big" id="bon-foto" onclick="bonCamera()" data-icon="camera">Foto maken</button>
+      <button class="big tonal" id="bon-import" style="margin-top:8px" onclick="bonImport()" data-icon="upload">Foto's of PDF's importeren</button>
+      <p class="hint">Importeren: kies er zoveel als je wilt; je controleert ze één voor één.</p>
+    </div>
+    <!-- Pas bij het openen in het scherm gezet (bonMaak): scheelt elementen bij het starten van de app -->
+    <template id="bon-tpl">
+    <div class="card" id="bon-werk" hidden>
+      <p class="note" id="bon-rij" role="status" style="margin-top:0" hidden></p>
+      <div class="bon-beeld"><img id="bon-img" alt="Het bonnetje"></div>
+      <p class="note" id="bon-fotos" role="status"></p>
+      <div class="row" id="bon-fotoacts">
+        <button class="big ghost" id="bon-bijsnijden" onclick="bonBijsnijden()" data-icon="crop">Bijsnijden</button>
+        <button class="big ghost" id="bon-nog" onclick="bonCamera(true)" data-icon="camera">Nog een foto</button>
+      </div>
+      <label class="f" for="bon-modus">Soort scan</label>
+      <select class="sel" id="bon-modus" onchange="bonModus(this.value)"><option value="scan">Zwart-wit, voor tekst</option><option value="kleur">Kleur</option><option value="foto">Zoals de foto</option></select>
+    </div>
+    <div class="card" id="bon-form" hidden>
+      <h2>Gegevens</h2>
+      <p class="note" id="bon-lees" role="status" aria-live="polite" style="margin-top:0"></p>
+      <label class="f" for="bon-winkel">Winkel of restaurant</label>
+      <input class="search" id="bon-winkel" maxlength="80" autocomplete="off" list="bon-winkels">
+      <datalist id="bon-winkels"></datalist>
+      <div class="fs-grid">
+        <div><label class="f" for="bon-datum">Datum</label><input class="search" id="bon-datum" type="date"></div>
+        <div><label class="f" for="bon-totaal">Totaal (€)</label><input class="search" id="bon-totaal" inputmode="decimal" placeholder="12,50" autocomplete="off"></div>
+        <div><label class="f" for="bon-btw21">Btw 21% (€)</label><input class="search" id="bon-btw21" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+        <div><label class="f" for="bon-btw9">Btw 9% (€)</label><input class="search" id="bon-btw9" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+      </div>
+      <p class="hint" id="bon-btwhint"></p>
+      <label class="f" for="bon-betaal">Betaald met</label>
+      <select class="sel" id="bon-betaal"><option value="">Weet ik niet</option><option value="pin">Pin</option><option value="contant">Contant</option><option value="creditcard">Creditcard</option><option value="ideal">iDEAL</option><option value="anders">Anders</option></select>
+      <label class="f" for="bon-cat">Categorie</label>
+      <input class="search" id="bon-cat" maxlength="80" autocomplete="off" list="bon-cats" placeholder="Bijv. Zakelijk diner of Kantoorartikelen">
+      <datalist id="bon-cats"></datalist>
+      <label class="f" for="bon-notitie">Notitie <small>(gaat mee naar je boekhouder; bijv. met wie en waarvoor)</small></label>
+      <textarea class="search" id="bon-notitie" rows="2" maxlength="1000" style="resize:vertical"></textarea>
+      <p class="hint" id="bon-naar" translate="no"></p>
+      <p class="note bad" id="bon-msg" role="status" aria-live="polite"></p>
+      <button class="big" id="bon-bewaar" onclick="bonBewaar()" data-icon="check">Bewaren</button>
+      <div class="row"><button class="big ghost" id="bon-overslaan" onclick="bonOverslaan()" hidden>Overslaan</button><button class="big ghost" onclick="bonAnnuleer()">Annuleren</button></div>
+      <details class="help in"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>De foto maakt de camera in de app; hij komt niet in je galerij. Tools zoekt het bonnetje in de foto, zet het recht en maakt de tekst scherp. De tekst wordt op je telefoon gelezen (er gaat niets naar internet) en Tools vult in wat het herkent: winkel, datum, totaal, btw per tarief en hoe je betaald hebt. Controleer het altijd: tekstherkenning vergist zich soms.</p><p>Na Bewaren staat het bonnetje als PDF versleuteld in je documentenkluis (map Facturen › Bonnetjes) en in het dossier. Wil je boekhouder bonnetjes meteen, dan gaat het direct per mail naar je boekhouder; anders gaat het mee met de gewone keer. Dat stel je per ontvanger in bij Aanleveren.</p></div></details>
+    </div>
+    </template>
+  </main>
+</section>
+<!-- Bonnetje: de camera in de app (het beeld blijft in het geheugen tot het bonnetje bewaard is) -->
+<div class="vpscan" id="bon-cam" role="dialog" aria-modal="true" aria-label="Bonnetje fotograferen">
+  <video id="bon-video" playsinline muted aria-hidden="true" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+  <p id="bon-cammsg" role="status" aria-live="polite">Camera starten…</p>
+  <button class="big ghost" id="bon-camfoto" type="button" onclick="bonCamKlik()">Foto maken</button>
+  <button class="big ghost" type="button" onclick="bonCamDicht()">Annuleren</button>
+</div>

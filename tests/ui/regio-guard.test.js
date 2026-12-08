@@ -72,6 +72,8 @@ const JAVA_OK = [
   ['CheckinCsv.java', "return s.replace('.', ',')", 'vast bestandsformaat: CSV met puntkomma en decimale komma, zoals het factuurdossier'],
   ['CheckinStore.java', "String.valueOf(v).replace('.', ',')", 'getal in tekst voor het taalmodel en de zoekindex'],
   ['FacturenAanlever.java', 'new java.text.SimpleDateFormat("d MMMM yyyy", new Locale("nl"))', 'datum in de brief aan de accountant (vast sjabloon met eigen tijdzone)'],
+  ['Bonnetjes.java', 'String.format(Locale.ROOT, "%.2f", v).replace(\'.\', \',\')', 'bedrag in het factuurdossier en de mail aan de boekhouder (vaste notatie, zoals FacturenDossier)'],
+  ['Bonnetjes.java', "s = s.replace('.', ',')", 'herkend bedrag naar de vaste notatie van het factuurdossier'],
   ['FacturenDossier.java', 'String.format(Locale.ROOT, "%.2f", Double.parseDouble(v)).replace(\'.\', \',\')', 'bedrag in de CSV voor de accountant (vaste notatie)'],
   ['Car.java', 'String.format(Locale.GERMANY, "%.1f", km)', 'kilometers in de ritten-export voor de belasting (altijd km, vaste notatie)'],
   ['Car.java', 'String.format(Locale.GERMANY, "%.1f", zak)', 'totaal in de ritten-export voor de belasting'],

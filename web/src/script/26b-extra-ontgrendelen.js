@@ -86,6 +86,7 @@ const TS_LAGEN = [
   ['sleepdlg', () => $('#sleepdlg').classList.contains('on'), () => sleepClose()],
   ['bt-cam', () => typeof btCamOpen === 'function' && btCamOpen(), () => btCamDicht()],
   ['kl-cam', () => typeof ksCamOpen === 'function' && ksCamOpen(), () => ksCamDicht()],
+  ['bon-cam', () => typeof bonCamOpen === 'function' && bonCamOpen(), () => bonCamDicht()],
   ['vp-scan', () => !!$('#vp-scan') && $('#vp-scan').classList.contains('on'), () => vpScanClose()],
   ['sheet', () => $('#sheet').classList.contains('on'), () => closeSheet()],
   ['er-image', () => $('#er-image').classList.contains('on'), () => erImageClose()],

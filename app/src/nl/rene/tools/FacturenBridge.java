@@ -467,6 +467,195 @@ public class FacturenBridge extends GebruikBridge {
         }, "facturen-smtp-test").start();
     }
 
+    // ================= bonnetjes =================
+
+    static final int REQ_BON_CAM = 91, REQ_BON_IMPORT = 92;
+    private static final java.util.concurrent.atomic.AtomicBoolean BON_BEZIG = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static String bonWacht; private static int bonWachtNr; // een leesvraag die binnenkwam terwijl er al gelezen werd (onder BON_BEZIG)
+
+    /** De camera voor een bonnetje (in de interface). Antwoord via onFacturenBonCamera(true|false). */
+    @JavascriptInterface public void facturenBonCamera() {
+        a.h.post(() -> {
+            if (ctx.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { a.camAllowed = true; a.js("onFacturenBonCamera", "true"); return; }
+            a.requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_BON_CAM);
+        });
+    }
+
+    @JavascriptInterface public void facturenBonCameraDone() { a.camAllowed = false; }
+
+    /** Opnieuw beginnen: de foto's van het bonnetje uit het geheugen. */
+    @JavascriptInterface public void facturenBonWis() { Bonnetjes.wis(); }
+
+    /** Een rechtgezette foto (data:image/jpeg;base64,…) van het bonnetje erbij, in het geheugen. "" of de reden. */
+    @JavascriptInterface public String facturenBonPagina(String dataUrl) {
+        final String kop = "data:image/jpeg;base64,";
+        if (dataUrl == null || !dataUrl.startsWith(kop) || dataUrl.length() > KluisScan.MAX_BYTES * 4L / 3 + 100) return Taal.tx(ctx, Taal.T("Deze foto is niet te lezen"));
+        try {
+            String f = Bonnetjes.voegToe(android.util.Base64.decode(dataUrl.substring(kop.length()), android.util.Base64.DEFAULT));
+            return f.isEmpty() ? "" : Taal.tx(ctx, f);
+        } catch (Throwable e) { return Taal.tx(ctx, Taal.T("Deze foto is niet te lezen")); }
+    }
+
+    /** Foto's en PDF's kiezen (meer tegelijk). Antwoord via onFacturenBonImport({items: [{token, soort}], fouten} of {error}). */
+    @JavascriptInterface public void facturenBonImport() {
+        a.h.post(() -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try { a.startActivityForResult(i, REQ_BON_IMPORT); }
+            catch (Exception e) { a.js("onFacturenBonImport", "{\"error\":" + JSONObject.quote(Taal.tx(ctx, Taal.T("Bestanden kiezen lukt niet op deze telefoon"))) + "}"); }
+        });
+    }
+
+    /** De gekozen bestanden in de werkmap (cache) zetten; elk krijgt een token. Vanuit MainActivity.onActivityResult. */
+    static void bonGekozen(MainActivity a, java.util.List<android.net.Uri> uris) {
+        if (uris == null || uris.isEmpty()) { a.js("onFacturenBonImport", "{\"error\":\"\"}"); return; }
+        final android.content.Context ctx = a.getApplicationContext();
+        new Thread(Doorwerken.door("bonnetjes-import", () -> {
+            String r;
+            try (Voortgang v = Voortgang.van(a, "bonnetjes", Math.min(uris.size(), Bonnetjes.MAX_IMPORT))) {
+                JSONArray items = new JSONArray();
+                int fouten = 0, n = 0;
+                for (android.net.Uri u : uris) {
+                    if (n++ >= Bonnetjes.MAX_IMPORT) { fouten++; continue; }
+                    try {
+                        byte[] b;
+                        try (java.io.InputStream in = v.open(a, u)) { b = Facturen.lees(in, Bonnetjes.MAX_BESTAND); }
+                        boolean pdf = Facturen.isPdf(b);
+                        String token = Long.toHexString(new java.security.SecureRandom().nextLong() & Long.MAX_VALUE) + Long.toHexString(System.nanoTime());
+                        File f = new File(Bonnetjes.werkMap(ctx), token + (pdf ? ".pdf" : ".img"));
+                        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(b); }
+                        if (!pdf && PdfDoc.soort(f) == null) { f.delete(); fouten++; continue; } // geen foto die de app kan lezen
+                        items.put(new JSONObject().put("token", token).put("soort", pdf ? "pdf" : "foto"));
+                    } catch (Throwable e) { fouten++; }
+                }
+                r = new JSONObject().put("items", items).put("fouten", fouten).toString();
+                App.log(ctx, "BONNETJES", "import: " + items.length() + " bestanden, " + fouten + " niet te lezen");
+            } catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(Taal.tx(ctx, Taal.T("Importeren lukt niet"))) + "}"; }
+            a.js("onFacturenBonImport", r);
+        }), "bonnetjes-import").start();
+    }
+
+    /**
+     * Een geïmporteerd bestand als beeld voor het scherm (op een eigen draad): een foto zo groot als nodig om recht te zetten,
+     * een PDF de eerste pagina. Antwoord via onFacturenBonBeeld({nr, beeld}); beeld "" als het niet lukt.
+     */
+    @JavascriptInterface public void facturenBonBeeld(String token, int nr) {
+        final File f = Bonnetjes.werkBestand(ctx, token);
+        new Thread(Doorwerken.door("bonnetje-openen", () -> {
+            String beeld = "";
+            android.graphics.Bitmap b = null;
+            try {
+                if (f != null && f.isFile()) {
+                    boolean pdf = f.getName().endsWith(".pdf");
+                    b = PdfCompare.render(new PdfCompare.Slot(f, f.getName(), 1, pdf, "", 0), 0, pdf ? 1400 : 3200);
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                    b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, o);
+                    beeld = "data:image/jpeg;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+                }
+            } catch (Throwable e) { beeld = ""; }
+            finally { if (b != null) b.recycle(); }
+            a.js("onFacturenBonBeeld", "{\"nr\":" + nr + ",\"beeld\":" + JSONObject.quote(beeld) + "}");
+        }), "bonnetje-openen").start();
+    }
+
+    /** Een geïmporteerd bestand weggooien (overgeslagen, of na het bewaren als foto). */
+    @JavascriptInterface public void facturenBonWeg(String token) { File f = Bonnetjes.werkBestand(ctx, token); if (f != null) f.delete(); }
+
+    /**
+     * Het bonnetje lezen met de tekstherkenning op de telefoon. token = een geïmporteerde PDF, "" = de foto's in het geheugen.
+     * Antwoord via onFacturenBonGelezen({nr, winkel, datum, totaal, btw21, btw9, btw0, betaalwijze, categorie, tekst} of {nr, error}).
+     */
+    @JavascriptInterface public void facturenBonLees(String token, int nr) {
+        synchronized (BON_BEZIG) { if (!BON_BEZIG.compareAndSet(false, true)) { bonWacht = token == null ? "" : token; bonWachtNr = nr; return; } } // loopt al: daarna deze (de nieuwste vraag)
+        final java.util.List<KluisScan.Pagina> paginas = token == null || token.isEmpty() ? Bonnetjes.paginas() : null;
+        final File pdf = paginas == null ? Bonnetjes.werkBestand(ctx, token) : null;
+        new Thread(Doorwerken.door("bonnetje-lezen", () -> {
+            String r;
+            try (Voortgang v = Voortgang.van(a, "bonnetje", 1)) {
+                final long tot = android.os.SystemClock.elapsedRealtime() + BetalenBridge.MAX_LEZEN_MS;
+                v.tijd("herkennen", BetalenBridge.MAX_LEZEN_MS);
+                StringBuilder tekst = new StringBuilder();
+                if (paginas != null) {
+                    if (paginas.isEmpty()) throw new Bonnetjes.Melding(Taal.T("Maak eerst een foto van het bonnetje"));
+                    for (KluisScan.Pagina p : paginas) {
+                        android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(p.jpeg, 0, p.jpeg.length);
+                        if (b == null) continue;
+                        try {
+                            String t = OcrIndeling.tekst(RijbewijsOcr.pageWoorden(ctx, b, () -> android.os.SystemClock.elapsedRealtime() < tot));
+                            if (t.trim().isEmpty()) t = RijbewijsOcr.pageText(ctx, b, () -> android.os.SystemClock.elapsedRealtime() < tot);
+                            tekst.append(t).append('\n');
+                        } finally { b.recycle(); }
+                    }
+                } else {
+                    if (pdf == null || !pdf.getName().endsWith(".pdf")) throw new Bonnetjes.Melding(Taal.T("Dit bonnetje is er niet meer"));
+                    int blz = 1;
+                    try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY); android.graphics.pdf.PdfRenderer pr = new android.graphics.pdf.PdfRenderer(fd)) { blz = pr.getPageCount(); }
+                    tekst.append(BetalenBridge.leesTekst(ctx, new PdfCompare.Slot(pdf, "bon", Math.min(blz, BetalenBridge.BLZ), true, "", 0), () -> android.os.SystemClock.elapsedRealtime() < tot));
+                }
+                JSONObject h = Bonnetjes.herken(tekst.toString());
+                h.put("nr", nr).put("tekst", !tekst.toString().trim().isEmpty());
+                try { Diagnose.leg(ctx, "facturen", "Bonnetje gelezen", "Herkend: " + h + "\n\n--- Tekst ---\n" + tekst); } catch (Throwable ignored) { }
+                App.log(ctx, "BONNETJES", "gelezen: " + h.length() + " velden");
+                r = h.toString();
+            } catch (Throwable e) {
+                App.log(ctx, "BONNETJES", "lezen mislukt: " + e.getClass().getSimpleName());
+                r = "{\"nr\":" + nr + ",\"error\":" + JSONObject.quote(Taal.tx(ctx, e instanceof Bonnetjes.Melding ? e.getMessage() : Taal.T("Lezen lukt niet. Vul de gegevens zelf in."))) + "}";
+            }
+            String volgende; int volgendeNr;
+            try { a.js("onFacturenBonGelezen", r); }
+            finally { synchronized (BON_BEZIG) { BON_BEZIG.set(false); volgende = bonWacht; volgendeNr = bonWachtNr; bonWacht = null; } }
+            if (volgende != null) facturenBonLees(volgende, volgendeNr);
+        }), "bonnetje-lezen").start();
+    }
+
+    /**
+     * Het bonnetje bewaren in het dossier en (als een ontvanger bonnetjes meteen wil) meteen naar de boekhouder sturen.
+     * token = een geïmporteerde PDF, "" = de foto's in het geheugen (die worden één PDF). Antwoord via onFacturenBon:
+     * {nr, sha, aantal, namen, fouten} of {nr, error}.
+     */
+    @JavascriptInterface public void facturenBonBewaar(String token, String json, int nr) {
+        final java.util.List<KluisScan.Pagina> paginas = token == null || token.isEmpty() ? Bonnetjes.paginas() : null;
+        final File pdfBestand = paginas == null ? Bonnetjes.werkBestand(ctx, token) : null;
+        new Thread(Doorwerken.door("bonnetje-bewaren", () -> {
+            String r;
+            try {
+                if (FacturenDossier.WEGHALEN.get()) throw new Bonnetjes.Melding(Taal.T("Het dossier wordt nu leeggemaakt; probeer het straks nog een keer"));
+                JSONObject velden = Bonnetjes.velden(new JSONObject(json == null ? "{}" : json));
+                byte[] pdf;
+                if (paginas != null) {
+                    if (paginas.isEmpty()) throw new Bonnetjes.Melding(Taal.T("Maak eerst een foto van het bonnetje"));
+                    pdf = KluisScan.pdf(paginas, "Bon " + velden.optString("winkel"));
+                } else {
+                    if (pdfBestand == null || !pdfBestand.getName().endsWith(".pdf")) throw new Bonnetjes.Melding(Taal.T("Dit bonnetje is er niet meer"));
+                    try (java.io.InputStream in = new java.io.FileInputStream(pdfBestand)) { pdf = Facturen.lees(in, Bonnetjes.MAX_BESTAND); }
+                }
+                String sha = FacturenDossier.voegBonToe(ctx, pdf, velden);
+                if (paginas != null) Bonnetjes.wis(); else pdfBestand.delete();
+                App.log(ctx, "BONNETJES", "bewaard");
+                JSONObject uit = FacturenAanlever.bonnenNu(ctx);
+                uit.put("nr", nr).put("sha", sha);
+                App.plannen(() -> FacturenJob.schedule(ctx)); // wat niet lukte, probeert de taak opnieuw
+                r = uit.toString();
+            } catch (Throwable e) {
+                App.log(ctx, "BONNETJES", "bewaren mislukt: " + e.getClass().getSimpleName());
+                r = "{\"nr\":" + nr + ",\"error\":" + JSONObject.quote(Taal.tx(ctx, e instanceof Bonnetjes.Melding ? e.getMessage() : Taal.T("Bewaren lukt niet"))) + "}";
+            }
+            a.js("onFacturenBon", r);
+        }), "bonnetje-bewaren").start();
+    }
+
+    /** Welke ontvangers bonnetjes krijgen en wanneer: [{naam, bonnen}], voor op het scherm. */
+    @JavascriptInterface public String facturenBonOntvangers() {
+        try {
+            JSONArray l = FacturenAanlever.lijst(ctx), o = new JSONArray();
+            for (int i = 0; i < l.length(); i++) {
+                JSONObject x = l.getJSONObject(i);
+                o.put(new JSONObject().put("id", x.optString("id")).put("naam", x.optString("naam")).put("bonnen", x.optString("bonnen", "direct")).put("actief", x.optBoolean("actief", true)));
+            }
+            return o.toString();
+        } catch (Exception e) { return "[]"; }
+    }
+
     private static String err(Exception e, String fb) {
         try { return new JSONObject().put("error", e.getMessage() == null ? fb : e.getMessage()).toString(); } catch (Exception x) { return "{\"error\":\"" + fb + "\"}"; }
     }

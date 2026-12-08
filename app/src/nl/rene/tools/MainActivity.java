@@ -1325,6 +1325,10 @@ public class MainActivity extends Activity {
             camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
             js("onBetalenCamera", camAllowed ? "true" : "false");
         }
+        if (req == FacturenBridge.REQ_BON_CAM) {
+            camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            js("onFacturenBonCamera", camAllowed ? "true" : "false");
+        }
         if (req == FeatureBridge.REQ_SCAN_CAM) {
             camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && kluisOk();
             js("onKluisScanCamera", camAllowed ? "true" : "false");
@@ -1398,6 +1402,15 @@ public class MainActivity extends Activity {
         }
         if (req == DocLezerBridge.REQ_DOC) { DocLezerBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == FotoBridge.REQ_FOTO) { FotoBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
+        if (req == FacturenBridge.REQ_BON_IMPORT) {
+            java.util.List<Uri> l = new java.util.ArrayList<>();
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) { Uri x = data.getClipData().getItemAt(i).getUri(); if (x != null) l.add(x); }
+                else if (data.getData() != null) l.add(data.getData());
+            }
+            FacturenBridge.bonGekozen(this, l);
+            return;
+        }
         if (req == BetalenBridge.REQ_BESTAND) { BetalenBridge.opBestand(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
         if (req == REQ_FACT_PDF) {
             final Uri u = res == RESULT_OK && data != null ? data.getData() : null;

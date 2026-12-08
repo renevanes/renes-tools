@@ -737,6 +737,7 @@ const SET_EXCLUDE = [
   ['#bk-wa', 'Keuze voor één keer, bij Nu alles back-uppen'],
   ['#fa-gd-r-gmail, #fa-gd-r-drive, #fa-gd-r-send', 'Rechten voor de Google-koppeling van Facturen; die kies je bij het koppelen'],
   ['#s-facontv select, #s-facontv input', 'Hoort bij één ontvanger (boekhouder) van Facturen; je stelt het in en bewaart het op het scherm van die ontvanger'],
+  ['#s-facbon select, #s-facbon input, #fs-btw21, #fs-btw9, #fs-betaalw', 'Gegevens van één bonnetje (Facturen → Bonnetje toevoegen, of in het dossier); bewaard met Bewaren'],
   ['#s-facdos select, #s-facdos input, #fm-bev', 'Filters in het dossier van Facturen en de beveiliging van de eigen mailserver (bewaard met Bewaren)'],
   ['#fs-levsel, #fs-onthoud', 'Hoort bij één factuur in het dossier van Facturen (naar welke leverancier, en of dat voor die afzender onthouden wordt); bewaard met Bewaren'],
   ['#fl-m-bron, #fl-periode, #fl-vanaf, #fl-max, #fl-bron, #fl-schema, #fl-dag, #fl-wd, #fl-tijd, #fl-opnieuw, #fl-wifi, #fl-meldnieuw, #fl-meldfout, #fl-map, #fl-lok, #fl-gd, #fl-ec', 'Hoort bij één leverancier van Facturen; je stelt het in en bewaart het op het scherm van die leverancier'],

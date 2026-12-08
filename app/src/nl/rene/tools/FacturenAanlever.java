@@ -71,6 +71,8 @@ final class FacturenAanlever {
     /** Zo vaak mislukt: dan niet meer vanzelf (anders houdt een kapotte factuur de rest tegen); in het dossier: Opnieuw. */
     static final int MAX_POGINGEN = 5;
     static final String[] SCHEMA = {"direct", "dag", "week", "maand", "uit"};
+    /** Bonnetjes: meteen na het bewaren (direct), mee met de gewone planning (schema), of nooit naar deze ontvanger (nee). */
+    static final String[] BONNEN = {"direct", "schema", "nee"};
     static final AtomicBoolean BEZIG = new AtomicBoolean(false);
     static volatile String voortgang = "";
 
@@ -168,6 +170,9 @@ final class FacturenAanlever {
         for (int i = 0; lev != null && i < lev.length(); i++) { String x = lev.optString(i, ""); if (x.matches("[a-z0-9-]{1,40}")) l.put(x); }
         o.put("leveranciers", l);
         o.put("meldFout", in.optBoolean("meldFout", true)).put("meldOk", in.optBoolean("meldOk", false));
+        String bonnen = in.optString("bonnen", "direct");
+        if (!Facturen.in(bonnen, BONNEN)) throw new Exception("Kies wanneer bonnetjes gaan");
+        o.put("bonnen", bonnen);
         return o;
     }
 
@@ -216,6 +221,12 @@ final class FacturenAanlever {
     /** overgeslagen = leveranciers uit de mail die Rene overslaat: die gaan alleen nog mee als hij ze zelf aanvinkte. */
     static boolean open(JSONObject ontv, JSONObject stuk, java.util.Set<String> overgeslagen) {
         if (stuk == null) return false;
+        if (Bonnetjes.isBon(stuk)) { // een bonnetje: de keuze bonnen van de ontvanger telt, niet de leveranciers of de datum op de bon
+            if ("nee".equals(ontv.optString("bonnen", "direct"))) return false;
+            JSONObject v = stuk.optJSONObject("verzonden"), x = v == null ? null : v.optJSONObject(ontv.optString("id"));
+            if (x != null) return !x.optBoolean("ok") && x.optInt("pogingen") < MAX_POGINGEN;
+            return stuk.optLong("opgehaald") >= ontv.optLong("vanaf");
+        }
         JSONArray lev = ontv.optJSONArray("leveranciers");
         boolean zelf = false;
         if (lev != null && lev.length() > 0) { // de mailbron aangevinkt = alles uit die mail, ook leveranciers die er later bij komen
@@ -241,7 +252,10 @@ final class FacturenAanlever {
     }
 
     /** De stukken die nog naar deze ontvanger moeten (en nog in de app staan), oudste eerst. */
-    static List<JSONObject> openStukken(Context c, JSONObject ontv) {
+    static List<JSONObject> openStukken(Context c, JSONObject ontv) { return openStukken(c, ontv, false); }
+
+    /** alleenBon = alleen de bonnetjes (die meteen gaan, ook als de facturen op de maand wachten). */
+    static List<JSONObject> openStukken(Context c, JSONObject ontv, boolean alleenBon) {
         List<JSONObject> out = new ArrayList<>();
         JSONObject all = FacturenDossier.alle(c);
         java.util.Set<String> over = new java.util.HashSet<>();
@@ -249,7 +263,7 @@ final class FacturenAanlever {
         for (int i = 0; i < levs.length(); i++) { JSONObject l = levs.optJSONObject(i); if (l != null && Facturen.uitMail(l) && l.optBoolean("overslaan")) over.add(l.optString("id")); }
         for (Iterator<String> it = all.keys(); it.hasNext(); ) {
             JSONObject s = all.optJSONObject(it.next());
-            if (open(ontv, s, over) && FacturenKluis.heeft(c, s)) out.add(s);
+            if ((!alleenBon || Bonnetjes.isBon(s)) && open(ontv, s, over) && FacturenKluis.heeft(c, s)) out.add(s);
         }
         java.util.Collections.sort(out, (x, y) -> Long.compare(x.optLong("opgehaald"), y.optLong("opgehaald")));
         return out;
@@ -297,6 +311,7 @@ final class FacturenAanlever {
     static String regels(List<JSONObject> stukken) {
         StringBuilder b = new StringBuilder();
         for (JSONObject s : stukken) {
+            if (Bonnetjes.isBon(s)) { b.append(Bonnetjes.regel(s)).append('\n'); continue; }
             JSONObject m = s.optJSONObject("meta") == null ? new JSONObject() : s.optJSONObject("meta");
             b.append("- ").append(s.optString("leverancierNaam")).append(": ").append(s.optString("naam"));
             if (!m.optString("nummer").isEmpty()) b.append(", nr. ").append(m.optString("nummer"));
@@ -315,8 +330,12 @@ final class FacturenAanlever {
         for (String x : lev) l.append(l.length() > 0 ? ", " : "").append(x);
         java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMMM yyyy", new Locale("nl"));
         df.setTimeZone(tz);
-        int n = stukken.size();
-        return sjabloon.replace("{aantal}", n + (n == 1 ? " factuur" : " facturen")).replace("{lijst}", regels(stukken))
+        int bon = 0;
+        for (JSONObject s : stukken) if (Bonnetjes.isBon(s)) bon++;
+        int n = stukken.size() - bon;
+        String aantal = n == 0 && bon == 0 ? "0 facturen" : (n > 0 ? n + (n == 1 ? " factuur" : " facturen") : "") + (n > 0 && bon > 0 ? " en " : "") + (bon > 0 ? bon + (bon == 1 ? " bonnetje" : " bonnetjes") : "");
+        if (n == 0 && bon > 0 && sjabloon.startsWith("Facturen ")) sjabloon = (bon == 1 ? "Bonnetje " : "Bonnetjes ") + sjabloon.substring(9); // het standaardonderwerp
+        return sjabloon.replace("{aantal}", aantal).replace("{lijst}", regels(stukken))
                 .replace("{leveranciers}", l.toString()).replace("{periode}", periode(stukken, tz))
                 .replace("{datum}", df.format(new java.util.Date(nu))).replace("{naam}", ontv.optString("naam"));
     }
@@ -324,7 +343,10 @@ final class FacturenAanlever {
     // ================= versturen =================
 
     /** Alles wat nog open staat naar deze ontvanger sturen (of een proef naar jezelf). Geeft {ok, msg, aantal, fouten}. */
-    static JSONObject stuurNu(Context c, String id, boolean proef, boolean auto) {
+    static JSONObject stuurNu(Context c, String id, boolean proef, boolean auto) { return stuurNu(c, id, proef, auto, false); }
+
+    /** alleenBon = alleen de bonnetjes die open staan (direct na het bewaren). */
+    static JSONObject stuurNu(Context c, String id, boolean proef, boolean auto, boolean alleenBon) {
         JSONObject r = new JSONObject();
         if (!BEZIG.compareAndSet(false, true)) { try { r.put("bezig", true); } catch (Exception ignored) { } return zet(r, false, "Er wordt al aangeleverd; even wachten"); }
         if (FacturenDossier.WEGHALEN.get()) { BEZIG.set(false); return zet(r, false, "Het dossier wordt nu leeggemaakt; probeer het straks nog een keer"); }
@@ -335,9 +357,9 @@ final class FacturenAanlever {
             Kanaal k = KANALEN.get(ontv.optString("kanaal"));
             if (k == null) return zet(r, false, "Onbekend kanaal");
             String mist = k.klaar(c, ontv);
-            if (!mist.isEmpty()) { r.put("koppelNodig", true); return einde(c, ontv, r, false, mist, 0, proef, auto, null); }
-            if (!FacturenDossier.leesbaar(c)) return einde(c, ontv, r, false, "Het dossier is onleesbaar: er wordt niets aangeleverd (herstel eerst de opgeslagen gegevens)", 0, proef, auto, null);
-            List<JSONObject> open = openStukken(c, ontv);
+            if (!mist.isEmpty()) { r.put("koppelNodig", true); return einde(c, ontv, r, false, mist, 0, proef, auto, null, alleenBon); }
+            if (!FacturenDossier.leesbaar(c)) return einde(c, ontv, r, false, "Het dossier is onleesbaar: er wordt niets aangeleverd (herstel eerst de opgeslagen gegevens)", 0, proef, auto, null, alleenBon);
+            List<JSONObject> open = openStukken(c, ontv, alleenBon);
             if (proef) {
                 String aan;
                 try (Zending z = new Zending()) {
@@ -394,11 +416,11 @@ final class FacturenAanlever {
             }
             r.put("aantal", gelukt).put("fouten", fouten).put("namen", namen);
             boolean ok = fouten.length() == 0;
-            String msg = ok ? gelukt + (gelukt == 1 ? " factuur" : " facturen") + " aangeleverd aan " + ontv.optString("naam")
+            String msg = ok ? (alleenBon ? gelukt + (gelukt == 1 ? " bonnetje" : " bonnetjes") : gelukt + (gelukt == 1 ? " factuur" : " facturen")) + " aangeleverd aan " + ontv.optString("naam")
                     : (gelukt > 0 ? gelukt + " aangeleverd, " : "") + "niet alles gelukt: " + fouten.optString(0);
-            return einde(c, ontv, r, ok, msg, gelukt, false, auto, namen);
+            return einde(c, ontv, r, ok, msg, gelukt, false, auto, namen, alleenBon);
         } catch (Throwable e) {
-            try { JSONObject ontv = ontvanger(c, id); if (ontv != null) return einde(c, ontv, r, false, Facturen.kort(e), 0, proef, auto, null); } catch (Throwable ignored) { }
+            try { JSONObject ontv = ontvanger(c, id); if (ontv != null) return einde(c, ontv, r, false, Facturen.kort(e), 0, proef, auto, null, alleenBon); } catch (Throwable ignored) { }
             return zet(r, false, Facturen.kort(e));
         } finally {
             voortgang = "";
@@ -416,14 +438,20 @@ final class FacturenAanlever {
     private static JSONObject zet(JSONObject r, boolean ok, String msg) { try { r.put("ok", ok).put("msg", msg); } catch (Exception ignored) { } return r; }
 
     private static JSONObject einde(Context c, JSONObject ontv, JSONObject r, boolean ok, String msg, int aantal, boolean proef, boolean auto, JSONArray namen) throws Exception {
+        return einde(c, ontv, r, ok, msg, aantal, proef, auto, namen, false);
+    }
+
+    /** alleenBon: een zending met alleen bonnetjes houdt een eigen toestand bij (bonTry/bonOk), zodat hij de planning van de facturen niet raakt. */
+    private static JSONObject einde(Context c, JSONObject ontv, JSONObject r, boolean ok, String msg, int aantal, boolean proef, boolean auto, JSONArray namen, boolean alleenBon) throws Exception {
         long nu = System.currentTimeMillis();
         String id = ontv.optString("id");
         r.put("ok", ok).put("msg", msg).put("id", id).put("naam", ontv.optString("naam"));
         log(c, new JSONObject().put("t", nu).put("ontvanger", id).put("naam", ontv.optString("naam")).put("ok", ok).put("msg", msg)
                 .put("aantal", aantal).put("proef", proef).put("auto", auto).put("namen", namen == null ? new JSONArray() : namen));
         if (!proef) {
-            JSONObject t = new JSONObject().put("lastTry", nu).put("ok", ok).put("msg", msg).put("koppelNodig", r.optBoolean("koppelNodig"));
-            if (ok) t.put("lastOk", nu);
+            JSONObject t = alleenBon ? new JSONObject().put("bonTry", nu).put("bonOk", ok).put("bonMsg", msg)
+                    : new JSONObject().put("lastTry", nu).put("ok", ok).put("msg", msg).put("koppelNodig", r.optBoolean("koppelNodig"));
+            if (ok && !alleenBon) t.put("lastOk", nu);
             werkBij(c, id, t);
         }
         if (!ok) App.log(c, "FACTUREN", proef ? "aanleveren: proef mislukt" : "aanleveren mislukt (" + aantal + " gelukt)"); // geen namen of adressen
@@ -457,9 +485,40 @@ final class FacturenAanlever {
         for (int i = 0; i < l.length(); i++) {
             JSONObject o = l.optJSONObject(i);
             if (o == null || !o.optBoolean("actief", true) || "uit".equals(o.optString("schema"))) continue;
-            if (aanDeBeurt(o, toestand(c, o.optString("id")), !openStukken(c, o).isEmpty(), nu, tz)) out.add(o.optString("id"));
+            JSONObject t = toestand(c, o.optString("id"));
+            if (aanDeBeurt(o, t, !openStukken(c, o).isEmpty(), nu, tz)) out.add(o.optString("id"));
+            else if (bonDirect(o, t, !openStukken(c, o, true).isEmpty(), nu)) out.add(BON_BEURT + o.optString("id"));
         }
         return out;
+    }
+
+    /** In de lijst van aanDeBeurt: alleen de bonnetjes naar deze ontvanger. */
+    static final String BON_BEURT = "bon:";
+
+    /** Moeten de bonnetjes die open staan nu meteen naar deze ontvanger (bonnen "direct"; na een fout pas na "opnieuw")? (zonder Android) */
+    static boolean bonDirect(JSONObject ontv, JSONObject t, boolean bonOpen, long nu) {
+        if (!bonOpen || !ontv.optBoolean("actief", true) || !"direct".equals(ontv.optString("bonnen", "direct"))) return false;
+        if ("uit".equals(ontv.optString("schema"))) return false; // alleen met de hand: ook bonnetjes niet vanzelf
+        return !(t.optLong("bonTry") > 0 && !t.optBoolean("bonOk", true) && nu - t.optLong("bonTry") < ontv.optInt("opnieuw", 3) * 3_600_000L);
+    }
+
+    /** Direct na het bewaren van een bonnetje: naar elke ontvanger die bonnetjes meteen wil. Geeft {aantal, namen, fouten}. */
+    static JSONObject bonnenNu(Context c) {
+        JSONObject r = new JSONObject();
+        try {
+            JSONArray l = lijst(c), namen = new JSONArray(), fouten = new JSONArray();
+            int n = 0;
+            for (int i = 0; i < l.length(); i++) {
+                JSONObject o = l.optJSONObject(i);
+                if (o == null || !o.optBoolean("actief", true) || "uit".equals(o.optString("schema")) || !"direct".equals(o.optString("bonnen", "direct")) || openStukken(c, o, true).isEmpty()) continue;
+                JSONObject x = stuurNu(c, o.optString("id"), false, true, true);
+                if (x.optBoolean("bezig")) { r.put("bezig", true); continue; } // loopt al: de taak neemt hem straks mee
+                if (x.optBoolean("ok")) { n += x.optInt("aantal"); namen.put(o.optString("naam")); }
+                else { fouten.put(o.optString("naam") + ": " + x.optString("msg")); if (eersteFout(c, o.optString("id"))) melding(c, o, x); }
+            }
+            r.put("aantal", n).put("namen", namen).put("fouten", fouten);
+        } catch (Throwable e) { try { r.put("fouten", new JSONArray().put(Facturen.kort(e))); } catch (Exception ignored) { } }
+        return r;
     }
 
     /** Eerstvolgende moment om naar een ontvanger te sturen, of Long.MAX_VALUE. */
@@ -474,6 +533,10 @@ final class FacturenAanlever {
             boolean open = !openStukken(c, o).isEmpty();
             long retry = Math.max(nu + 60_000L, t.optLong("lastTry") + o.optInt("opnieuw", 3) * 3_600_000L);
             boolean fout = t.optLong("lastTry") > 0 && !t.optBoolean("ok", true);
+            if ("direct".equals(o.optString("bonnen", "direct")) && !openStukken(c, o, true).isEmpty()) {
+                boolean bonFout = t.optLong("bonTry") > 0 && !t.optBoolean("bonOk", true);
+                m = Math.min(m, bonFout ? Math.max(nu + 60_000L, t.optLong("bonTry") + o.optInt("opnieuw", 3) * 3_600_000L) : nu + 60_000L);
+            }
             if ("direct".equals(o.optString("schema"))) { if (open) m = Math.min(m, fout ? retry : nu + 60_000L); continue; }
             m = Math.min(m, Facturen.gepland(o, nu, true, tz));
             if (open && t.optLong("lastOk") < Facturen.gepland(o, nu, false, tz)) m = Math.min(m, fout ? retry : nu + 60_000L);

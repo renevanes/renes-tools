@@ -356,18 +356,25 @@ final class FacturenDossier {
     /** Factuurgegevens met de hand aanpassen. */
     static void meta(Context c, String sha, JSONObject in) throws Exception {
         JSONObject m = new JSONObject();
-        for (String k : new String[]{"nummer", "datum", "bedrag", "btw", "notitie", "categorie", "vervaldatum", "betaald"}) {
+        for (String k : new String[]{"nummer", "datum", "bedrag", "btw", "notitie", "categorie", "vervaldatum", "betaald", "btw21", "btw9", "btw0", "betaalwijze"}) {
             String v = in.optString(k, "").trim();
             if (v.length() > ("notitie".equals(k) ? 1000 : 80)) throw new Exception("Te lang: " + k);
             m.put(k, v);
         }
         for (String k : new String[]{"datum", "vervaldatum", "betaald"})
             if (!m.optString(k).isEmpty() && !m.optString(k).matches("(19|20|21)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])")) throw new Exception("Datum als JJJJ-MM-DD, bijv. 2026-10-05");
-        for (String k : new String[]{"bedrag", "btw"}) { // als 1234,56 bewaren (ook als er 1.234,56 of 12.50 is ingetypt)
+        if (!m.optString("betaalwijze").isEmpty() && Bonnetjes.betaalNaam(m.optString("betaalwijze")).equals(m.optString("betaalwijze"))) throw new Exception("Kies hoe je betaald hebt");
+        for (String k : new String[]{"bedrag", "btw", "btw21", "btw9", "btw0"}) { // als 1234,56 bewaren (ook als er 1.234,56 of 12.50 is ingetypt)
             if (m.optString(k).isEmpty()) continue;
             String b = bedrag(m.optString(k));
-            if (b == null) throw new Exception(("btw".equals(k) ? "Btw" : "Bedrag") + " als 123,45");
+            if (b == null) throw new Exception((k.startsWith("btw") ? "Btw" : "Bedrag") + " als 123,45");
             m.put(k, b);
+        }
+        if (!(m.optString("btw21") + m.optString("btw9") + m.optString("btw0")).isEmpty()) { // bonnetje: de btw is de som per tarief
+            double som = 0;
+            for (String k : new String[]{"btw21", "btw9", "btw0"}) som += Bonnetjes.getal(m.optString(k));
+            if (!m.optString("bedrag").isEmpty() && Math.abs(som) > Math.abs(Bonnetjes.getal(m.optString("bedrag"))) + 0.005) throw new Exception("De btw is hoger dan het totaal");
+            m.put("btw", Bonnetjes.nl(som));
         }
         m.put("bron", "zelf");
         String lev = in.optString("leverancierNaam", "").trim();
@@ -438,6 +445,44 @@ final class FacturenDossier {
             if (!alle(c).has(sha)) { // niet in het dossier gekomen: ook niet in de app laten staan
                 try { FacturenKluis.weg(c, new JSONObject().put("plekken", new JSONObject().put("app", app))); } catch (Exception ignored) { }
                 throw new Exception("Toevoegen aan het dossier lukt niet");
+            }
+        }
+        return sha;
+    }
+
+    /**
+     * Een bonnetje in het dossier: de PDF (gemaakt van de foto's, of het gekozen bestand) versleuteld in de documentenkluis
+     * (Facturen/Bonnetjes) en de gegevens die Rene controleerde (Bonnetjes.velden). Geeft de SHA-256.
+     */
+    static String voegBonToe(Context c, byte[] pdf, JSONObject velden) throws Exception {
+        if (pdf == null || !Facturen.isPdf(pdf)) throw new Exception(Taal.T("Dit is geen PDF"));
+        JSONObject v = Bonnetjes.velden(velden);
+        String sha = Facturen.sha(pdf);
+        synchronized (Facturen.LOCK) { if (alle(c).has(sha)) throw new Exception(Taal.T("Dit bonnetje staat al in het dossier")); }
+        String naam = Facturen.veiligeNaam("Bon " + v.optString("datum") + " " + v.optString("winkel") + " " + sha.substring(0, 8));
+        if (naam.length() > 110) naam = naam.substring(0, 110);
+        naam += ".pdf";
+        JSONObject l = new JSONObject().put("id", Bonnetjes.BON).put("naam", v.optString("winkel")).put("soort", "bon");
+        JSONObject app;
+        try (FacturenKluis.Stuk st = FacturenKluis.tijdelijk(c, pdf, naam)) {
+            app = Facturen.opslaan(c, l, pdf, naam, st.f, sha);
+            if (app.has("pad")) naam = new File(app.getString("pad")).getName();
+            JSONObject s = new JSONObject()
+                    .put("sha", sha).put("naam", naam).put("origineel", naam).put("grootte", pdf.length)
+                    .put("leverancier", Bonnetjes.BON).put("leverancierNaam", v.optString("winkel")).put("soort", "bon")
+                    .put("opgehaald", System.currentTimeMillis()).put("bron", new JSONObject().put("soort", "bon"))
+                    .put("plekken", new JSONObject().put("app", app)).put("verzonden", new JSONObject()).put("meta", Bonnetjes.meta(v));
+            synchronized (Facturen.LOCK) {
+                JSONObject all = alle(c);
+                all.put(sha, s);
+                bewaar(c, all);
+            }
+            FacturenKluis.bijwerken(c, s);
+        }
+        synchronized (Facturen.LOCK) {
+            if (!alle(c).has(sha)) {
+                try { FacturenKluis.weg(c, new JSONObject().put("plekken", new JSONObject().put("app", app))); } catch (Exception ignored) { }
+                throw new Exception(Taal.T("Bewaren in het dossier lukt niet"));
             }
         }
         return sha;
@@ -885,7 +930,7 @@ final class FacturenDossier {
 
     /** Het dossier als CSV (puntkomma, met BOM, voor Excel): één regel per factuur. */
     static String csv(JSONObject items) {
-        StringBuilder b = new StringBuilder("\ufeffOpgehaald;Leverancier;Bestand;Factuurnummer;Factuurdatum;Bedrag;Btw;Uiterste betaaldatum;Betaald op;Categorie;Notitie;Bron;Afzender;Onderwerp;Plekken;Aangeleverd;SHA-256\r\n");
+        StringBuilder b = new StringBuilder("\ufeffOpgehaald;Leverancier;Bestand;Factuurnummer;Factuurdatum;Bedrag;Btw;Uiterste betaaldatum;Betaald op;Categorie;Notitie;Bron;Afzender;Onderwerp;Plekken;Aangeleverd;SHA-256;Btw 21%;Btw 9%;Btw 0%;Betaalwijze\r\n");
         java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
         java.util.List<JSONObject> l = new java.util.ArrayList<>();
         for (Iterator<String> it = items.keys(); it.hasNext(); ) { JSONObject s = items.optJSONObject(it.next()); if (s != null) l.add(s); }
@@ -903,7 +948,9 @@ final class FacturenDossier {
                     .append(cel(m.optString("vervaldatum"))).append(';').append(cel(m.optString("betaald"))).append(';')
                     .append(cel(m.optString("categorie"))).append(';').append(cel(m.optString("notitie"))).append(';').append(cel(bron.optString("soort"))).append(';')
                     .append(cel(bron.optString("afzender"))).append(';').append(cel(bron.optString("onderwerp"))).append(';').append(cel(plekken.toString())).append(';')
-                    .append(cel(aan.toString())).append(';').append(s.optString("sha")).append("\r\n");
+                    .append(cel(aan.toString())).append(';').append(s.optString("sha")).append(';') // nieuwe kolommen achteraan: een sjabloon dat op kolomnummer leest blijft kloppen
+                    .append(cel(m.optString("btw21"))).append(';').append(cel(m.optString("btw9"))).append(';').append(cel(m.optString("btw0"))).append(';')
+                    .append(cel(Bonnetjes.betaalNaam(m.optString("betaalwijze")))).append("\r\n");
         }
         return b.toString();
     }

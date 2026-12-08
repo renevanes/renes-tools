@@ -771,7 +771,7 @@ final class Facturen {
      */
     static JSONObject opslaan(Context c, JSONObject lev, byte[] data, String naam, File tijdelijk, String sha) throws Exception {
         if (FacturenKluis.kan(c)) {
-            try { return FacturenKluis.bewaar(c, tijdelijk, naam, sha, new JSONObject().put("leverancierNaam", lev.optString("naam"))); }
+            try { return FacturenKluis.bewaar(c, tijdelijk, naam, sha, new JSONObject().put("leverancierNaam", lev.optString("naam")).put("leverancier", lev.optString("id"))); }
             catch (Throwable e) { App.log(c, "FACTUREN", "in de kluis bewaren mislukt: " + e.getClass().getSimpleName() + ", leesbaar bewaard"); }
         }
         File d = pdfDir(c, lev.optString("id"));
