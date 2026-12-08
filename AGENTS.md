@@ -1000,8 +1000,13 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   boekhoudpakket): een klasse die `Kanaal` doet, in `KANALEN`, velden in een `.fo-k`-kaart op `s-facontv` (`data-kanaal`), testbrug en
   tests in `FacturenAanleverTest`. **Nieuwe manier van mailen** (bijv. Outlook): een `FacturenEmail.Verzender` in `VERZENDERS`.
   Alleen naar adressen/bestemmingen die Rene zelf invult; de proef gaat alleen naar zijn eigen adres.
-- **Schermen:** Facturen (deze maand, leveranciers, Meer) → Dossier, Aanleveren, Overzicht per maand, Opslaan (plekken) en
-  Koppelingen (Google, Eigen Cloud, eigen mailserver); een leverancier heeft tabbladen (website: Inloggen, Planning, Opslaan, Meer; mail: Zoeken, Planning, Opslaan).
+- **Schermen:** Facturen heeft drie tabbladen (wens van Rene, 08-12-2026: niet één lange lijst; `faTab`, `faTabsRender`):
+  Overzicht (Let op: wat mislukt en nieuwe leveranciers uit de mail, deze maand, Bonnetje toevoegen, en rijen naar Dossier,
+  Aanleveren en Overzicht per maand), Leveranciers (websites en mailbronnen, Leverancier toevoegen; teller = mislukt) en
+  Uit je mail (alleen met een mailbron of leveranciers uit de mail; teller = nieuw). Van buiten Facturen begint hij op
+  Overzicht, terug uit een subscherm houdt het tabblad. De schuifjes in de kop openen Instellingen van Facturen
+  (`s-facset`, rijen pas bij openen: `faSetRender`, het startscherm zit dicht op de grens van `prestaties.test.js`) met
+  Opslaan (plekken) en Koppelingen (Google, Eigen Cloud, eigen mailserver); een leverancier heeft tabbladen (website: Inloggen, Planning, Opslaan, Meer; mail: Zoeken, Planning, Opslaan).
   Google en Eigen Cloud zijn via Opslaan én Koppelingen te bereiken: navigeer met `faNaar()` zodat terug klopt.
 - **Grenzen:** alleen https; alleen echte PDF's (`%PDF`) tellen; wachtwoorden versleuteld (`facturen_geheim`, niet in backups);
   de inlogcode alleen uit sms van de ingestelde afzender of uit Rene's eigen Eigen Cloud; afleveren alleen naar plekken

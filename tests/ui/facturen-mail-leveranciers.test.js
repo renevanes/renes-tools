@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    const faT = async x => { if (await pg.evaluate(() => current) === 'facturen') { await pg.evaluate(x => faTab(x, true), x); await pg.waitForTimeout(60); } };
     const ok = (c, wat) => { if (!c) errs.push('mislukt: ' + wat); };
     const scherm = () => pg.evaluate(() => current);
     const tekst = sel => pg.textContent(sel);
@@ -23,8 +24,13 @@ const { chromium } = require('playwright');
     await pg.click('#tile-facturen'); await pg.waitForTimeout(200);
     ok(await pg.isHidden('#fa-uit-blok'), 'nog niets uit de mail: geen groep');
     // Zoeken in Gmail: drie afzenders, elk een eigen leverancier
-    await pg.click('#fa-lijst .sbtn:has-text("Facturen in Gmail")'); await pg.waitForTimeout(150);
+    await faT('lev'); await pg.click('#fa-lijst .sbtn:has-text("Facturen in Gmail")'); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Nu ophalen")'); await pg.waitForTimeout(1000);
+    ok(await pg.isVisible('#fa-tab-mail') && (await tekst('#fa-tab-mail-n')) === '3', 'tabblad Uit je mail met 3 nieuw');
+    await pg.click('#fa-tab-ov'); await pg.waitForTimeout(100);
+    ok((await tekst('#fa-let')).includes('3 nieuwe leveranciers in je mail'), 'overzicht: let op, 3 nieuwe leveranciers');
+    await pg.click('#fa-let .strow:has-text("nieuwe leveranciers")'); await pg.waitForTimeout(100);
+    ok(await pg.getAttribute('#fa-tab-mail', 'aria-selected') === 'true' && await pg.isHidden('#fa-lijst'), 'een tik gaat naar het tabblad Uit je mail');
     ok(await pg.isVisible('#fa-uit-blok') && (await pg.$$('#fa-uit .srow')).length === 3, 'drie leveranciers gevonden in je mail');
     ok(await pg.isHidden('#fa-uit-meer'), 'drie: geen knop om alles te tonen');
     ok((await tekst('#fa-uit-h')).includes('3 nieuw') && (await pg.$$('#fa-uit .fa-nieuw')).length === 3, 'alle drie met het label Nieuw');
@@ -36,13 +42,13 @@ const { chromium } = require('playwright');
     ok(dos.length === 3 && dos.every(s => s.via === 'gmail' && s.leverancier !== 'gmail'), 'dossier: elke factuur bij zijn eigen leverancier, via Gmail');
     await pg.screenshot({ path: __dirname + '/shots/facturen-mail-' + scheme + '.png', fullPage: true });
     // Menu van een leverancier uit de mail: geen ophalen of meekijken
-    await pg.click(rij('Eneco')); await pg.waitForTimeout(150);
+    await faT('mail'); await pg.click(rij('Eneco')); await pg.waitForTimeout(150);
     const knoppen = await pg.$$eval('#sheet button', l => l.map(x => x.textContent));
     ok(knoppen.some(x => x === 'Klopt') && knoppen.some(x => x.startsWith('Samenvoegen met')) && knoppen.some(x => x.startsWith('Overslaan')) && !knoppen.some(x => /ophalen|meekijken|Verwijderen/.test(x)), 'menu: Klopt, Samenvoegen, Overslaan; geen ophalen: ' + knoppen.join(' | '));
     await pg.click('#sheet button:has-text("Klopt")'); await pg.waitForTimeout(150);
     ok(!(await lev('eneco')).nieuw && !(await tekst(rij('Eneco'))).includes('Nieuw') && (await tekst('#fa-uit-h')).includes('2 nieuw'), 'Klopt: niet meer nieuw');
     // Hoort bij KPN Zakelijk: samenvoegen
-    await pg.click(rij('KPN')); await pg.waitForTimeout(150);
+    await faT('mail'); await pg.click(rij('KPN')); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Hoort bij KPN Zakelijk")'); await pg.waitForTimeout(150);
     ok(await pg.isVisible('#modal.on') && (await tekst('#modal')).includes('blijven waar ze zijn'), 'vraagt eerst; kopieën buiten de app blijven');
     await pg.click('#modal button:has-text("Samenvoegen")'); await pg.waitForTimeout(150);
@@ -50,7 +56,7 @@ const { chromium } = require('playwright');
     ok(Object.values((await fa()).dos).find(s => s.naam === 'KPN factuur oktober.pdf').leverancier === 'kpn-zakelijk', 'de factuur staat nu bij KPN Zakelijk');
     ok((await pg.$$('#fa-uit .srow')).length === 2, 'nog twee in de groep uit de mail');
     // Naam en herkenning aanpassen: alleen Herkennen en Opslaan
-    await pg.click(rij('Bakkerij Jansen')); await pg.waitForTimeout(150);
+    await faT('mail'); await pg.click(rij('Bakkerij Jansen')); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Naam en opslag aanpassen")'); await pg.waitForTimeout(200);
     ok(await scherm() === 'faclev' && JSON.stringify(await zichtbaar('.fl-tabs button')) === JSON.stringify(['herk', 'opslag']), 'tabbladen Herkennen en Opslaan: ' + JSON.stringify(await zichtbaar('.fl-tabs button')));
     ok(await pg.inputValue('#fl-h-namen') === 'bakkerij jansen' && (await tekst('#fl-h-bron')).includes('Facturen in Gmail'), 'herkend op de naam bij het platform, gevonden in Gmail');
@@ -63,12 +69,12 @@ const { chromium } = require('playwright');
     ok(bk.soort === 'uitmail' && bk.id === 'bakkerij-jansen' && bk.herken.kvk === '12345678' && bk.herken.namen === 'bakkerij jansen' && bk.nieuw === false && bk.bronnen[0] === 'gmail', 'bewaard als leverancier uit de mail: ' + JSON.stringify(bk.herken));
     ok(await scherm() === 'facturen' && (await tekst('#fa-uit')).includes('Bakkerij Jansen B.V.') && (await tekst('#fa-uit-h')) === 'Gevonden in je mail', 'nieuwe naam, niets meer nieuw');
     // Overslaan en weer terugzetten (bij de mailbron)
-    await pg.click(rij('Bakkerij Jansen')); await pg.waitForTimeout(150);
+    await faT('mail'); await pg.click(rij('Bakkerij Jansen')); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Overslaan…")'); await pg.waitForTimeout(150);
     ok((await tekst('#sheet')).includes('Terugzetten kan'), 'zegt hoe je terugzet');
     await pg.click('#sheet button:has-text("wat er al is, blijft")'); await pg.waitForTimeout(150);
     ok((await lev('bakkerij-jansen')).overslaan && (await pg.$$('#fa-uit .srow')).length === 1 && Object.values((await fa()).dos).some(s => s.leverancier === 'bakkerij-jansen'), 'overgeslagen: weg uit de lijst, dossier blijft');
-    await pg.click('#fa-lijst .sbtn:has-text("Facturen in Gmail")'); await pg.waitForTimeout(150);
+    await faT('lev'); await pg.click('#fa-lijst .sbtn:has-text("Facturen in Gmail")'); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Instellingen")'); await pg.waitForTimeout(200);
     ok(await pg.isVisible('#fl-m-overkaart') && (await tekst('#fl-m-over')).includes('Bakkerij Jansen B.V.'), 'Gmail: lijst met overgeslagen leveranciers');
     ok(!(await pg.$('#fl-m-per')) && await pg.isHidden('#fl-subrij'), 'geen "per afzender een eigen map" meer');
@@ -83,7 +89,7 @@ const { chromium } = require('playwright');
     const eg = (await fa()).herkennen;
     ok(eg && eg.nummers.includes('NL91ABNA0417164300') && eg.adressen[0] === 'rene@voorbeeld.nl', 'eigen nummers en adres bewaard: ' + JSON.stringify(eg));
     // Dossier: een factuur uit de mail bij een andere leverancier, en onthouden voor deze afzender
-    await pg.click('#s-facturen button:has-text("Dossier")'); await pg.waitForTimeout(200);
+    await faT('ov'); await pg.click('#s-facturen button:has-text("Dossier")'); await pg.waitForTimeout(200);
     await pg.click('#fd-lijst tr.fd-rij:has-text("Eneco")'); await pg.waitForTimeout(200);
     ok(await scherm() === 'facstuk' && await pg.isVisible('#fs-levsel') && await pg.isHidden('#fs-levnaam') && await pg.isHidden('#fs-onthoudrij'), 'uit de mail: leverancier kiezen in plaats van typen');
     await pg.selectOption('#fs-levsel', 'bakkerij-jansen'); await pg.waitForTimeout(60);
@@ -113,7 +119,7 @@ const { chromium } = require('playwright');
     ok(!keuzes.includes('Facturen in Gmail') && keuzes.includes('Eneco') && keuzes.includes('KPN Zakelijk'), 'factuur toevoegen: zonder de mailbron: ' + keuzes.join(' | '));
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(100);
     // Overzicht per maand: een rij per leverancier
-    await pg.click('#s-facturen .strow:has-text("Overzicht per maand")'); await pg.waitForTimeout(150);
+    await faT('ov'); await pg.click('#s-facturen .strow:has-text("Overzicht per maand")'); await pg.waitForTimeout(150);
     const rijen = await pg.$$eval('#fa-overzicht-lijst tbody th', l => l.map(x => x.textContent));
     ok(rijen[0] === 'KPN Zakelijk' && rijen.includes('Bakkerij Jansen B.V.') && !rijen.includes('Facturen in Gmail') && (await pg.$$('#fa-overzicht-lijst thead th')).length === 13, 'overzicht: website eerst, een rij per leverancier, niet de mailbron, 12 maanden: ' + JSON.stringify(rijen));
     await pg.evaluate(() => show('facturen')); await pg.waitForTimeout(100);
@@ -131,10 +137,10 @@ const { chromium } = require('playwright');
     // Veel leveranciers uit de mail: eerst 8, de rest met een knop
     await pg.evaluate(() => { for (let i = 1; i <= 9; i++) Android._fa.lev.push({ id: 'l' + i, naam: 'Winkel ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', herken: { domeinen: ['winkel' + i + '.nl'] } }); show('facturen'); });
     await pg.waitForTimeout(250);
-    ok((await pg.$$('#fa-uit .srow')).length === 8 && await pg.isVisible('#fa-uit-meer') && (await tekst('#fa-uit-meer')) === 'Alle 11 tonen', 'eerst 8, dan "Alle 11 tonen"');
-    await pg.click('#fa-uit-meer'); await pg.waitForTimeout(100);
+    await faT('mail'); ok((await pg.$$('#fa-uit .srow')).length === 8 && await pg.isVisible('#fa-uit-meer') && (await tekst('#fa-uit-meer')) === 'Alle 11 tonen', 'eerst 8, dan "Alle 11 tonen"');
+    await faT('mail'); await pg.click('#fa-uit-meer'); await pg.waitForTimeout(100);
     ok((await pg.$$('#fa-uit .srow')).length === 11 && (await tekst('#fa-uit-meer')) === 'Minder tonen', 'alles getoond');
-    await pg.click('#fa-uit-meer'); await pg.waitForTimeout(100);
+    await faT('mail'); await pg.click('#fa-uit-meer'); await pg.waitForTimeout(100);
     // Engels: de groep en het label vertaald, de namen niet
     if (scheme === 'light') {
       await pg.evaluate(() => show('settings')); await pg.waitForTimeout(150);

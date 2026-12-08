@@ -5,34 +5,61 @@
   <div class="hdr">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Facturen</h1>
+    <button class="icon-btn hset" id="fa-set" data-to="facset" aria-label="Instellingen van Facturen"></button>
   </div>
   <main>
-    <p class="note" style="margin:0 2px 12px">Haalt je facturen (PDF) vanzelf op: van websites waar je inlogt, zoals KPN Zakelijk, en uit je mail (Gmail). En bewaart ze waar jij wilt.</p>
     <div class="card" id="fa-bezig" style="display:none" role="status" aria-live="polite">
       <div class="row" style="align-items:center;gap:8px"><b style="flex:1;min-width:0" id="fa-bezig-txt" class="wacht">Bezig…</b><button class="mini" style="float:none" onclick="Android.facturenStop()">Stoppen</button></div>
     </div>
-    <div class="card" id="fa-maand" style="display:none">
-      <h2 id="fa-maand-h">Deze maand</h2>
-      <div id="fa-maand-lijst"></div>
-    </div>
     <p class="note" id="fa-indelen" role="status" aria-live="polite" hidden>De facturen uit je mail worden per leverancier ingedeeld…</p>
-    <div class="flabel" style="margin:4px 2px 8px">Leveranciers</div>
-    <div class="card stations" id="fa-lijst"></div>
-    <div id="fa-uit-blok" hidden>
-      <div class="flabel" role="heading" aria-level="2" style="margin:14px 2px 8px" id="fa-uit-h">Gevonden in je mail</div>
-      <div class="card stations" id="fa-uit"></div>
-      <button class="big ghost" id="fa-uit-meer" onclick="faUitAlles()" hidden>Alle leveranciers</button>
-    </div>
-    <button class="big tonal" id="fa-bon" onclick="bonStart()" data-icon="camera">Bonnetje toevoegen</button>
-    <button class="big" id="fa-nieuw" onclick="faNieuw()">Leverancier toevoegen</button>
-    <div class="flabel stgl" role="heading" aria-level="2" style="margin-top:18px">Meer</div>
-    <div class="card stlist">
+    <div class="pctabs-wrap"><div class="pctabs two" id="fa-tabs" role="tablist" aria-label="Facturen">
+      <button role="tab" id="fa-tab-ov" data-tab="ov" aria-controls="fa-p-ov" aria-selected="true" tabindex="0" onclick="faTab('ov', true)">Overzicht</button>
+      <button role="tab" id="fa-tab-lev" data-tab="lev" aria-controls="fa-p-lev" aria-selected="false" tabindex="-1" onclick="faTab('lev', true)">Leveranciers<span class="pctabn" id="fa-tab-lev-n"></span></button>
+      <button role="tab" id="fa-tab-mail" data-tab="mail" aria-controls="fa-p-mail" aria-selected="false" tabindex="-1" hidden onclick="faTab('mail', true)">Uit je mail<span class="pctabn" id="fa-tab-mail-n"></span></button>
+    </div></div>
+
+    <!-- Overzicht: wat er deze maand binnenkwam, wat aandacht vraagt, en de vaste plekken -->
+    <div role="tabpanel" id="fa-p-ov" aria-labelledby="fa-tab-ov">
+      <p class="hint" id="fa-uitleg" style="margin:0 2px 12px">Haalt je facturen (PDF) vanzelf op: van websites waar je inlogt, zoals KPN Zakelijk, en uit je mail (Gmail).</p>
+      <div class="card stlist" id="fa-let" hidden></div>
+      <div class="card" id="fa-maand" style="display:none">
+        <h2 id="fa-maand-h">Deze maand</h2>
+        <div id="fa-maand-lijst"></div>
+      </div>
+      <button class="big tonal" id="fa-bon" onclick="bonStart()" data-icon="camera">Bonnetje toevoegen</button>
+      <div class="card stlist" style="margin-top:14px">
       <button class="strow" onclick="faNaar('facdos')"><span class="stic"><span class="ui-icon" data-icon="clipboard" aria-hidden="true"></span></span><span class="sttxt"><b>Dossier</b><small id="fa-sum-dos"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="faNaar('facaanl')"><span class="stic"><span class="ui-icon" data-icon="upload" aria-hidden="true"></span></span><span class="sttxt"><b>Aanleveren aan je boekhouder</b><small id="fa-sum-aanl"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="faNaar('facoverz')"><span class="stic"><span class="ui-icon" data-icon="calendar" aria-hidden="true"></span></span><span class="sttxt"><b>Overzicht per maand</b><small id="fa-sum-overz"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
-      <button class="strow" onclick="faNaar('facopslag')"><span class="stic"><span class="ui-icon" data-icon="folder" aria-hidden="true"></span></span><span class="sttxt"><b data-taal="plek">Opslaan</b><small id="fa-sum-opslag"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
-      <button class="strow" onclick="faNaar('fackopp')"><span class="stic"><span class="ui-icon" data-icon="plug" aria-hidden="true"></span></span><span class="sttxt"><b>Koppelingen</b><small id="fa-sum-kopp"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      </div>
     </div>
+
+    <!-- Leveranciers: websites en mailbronnen die Rene zelf toevoegde -->
+    <div role="tabpanel" id="fa-p-lev" aria-labelledby="fa-tab-lev" hidden>
+      <div class="card stations" id="fa-lijst"></div>
+      <button class="big" id="fa-nieuw" onclick="faNieuw()">Leverancier toevoegen</button>
+    </div>
+
+    <!-- Uit je mail: elke afzender die Tools in de mail herkende -->
+    <div role="tabpanel" id="fa-p-mail" aria-labelledby="fa-tab-mail" hidden>
+      <div id="fa-uit-leeg"></div>
+      <div id="fa-uit-blok" hidden>
+        <div class="flabel" role="heading" aria-level="2" style="margin:4px 2px 8px" id="fa-uit-h">Gevonden in je mail</div>
+        <div class="card stations" id="fa-uit"></div>
+        <button class="big ghost" id="fa-uit-meer" onclick="faUitAlles()" hidden>Alle leveranciers</button>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- Instellingen van Facturen: waar ze heen gaan en de koppelingen -->
+<section class="screen" id="s-facset">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Instellingen van Facturen</h1>
+  </div>
+  <main>
+    <div class="card stlist" id="fa-set-lijst"></div>
   </main>
 </section>
 
@@ -303,7 +330,7 @@
     <div class="fl-paneel" data-tab="opslag" role="tabpanel">
       <div class="card">
         <h2>Waar heen</h2>
-        <p class="note" style="margin-top:0">Een kopie blijft altijd in de app. De plekken zelf stel je in bij Facturen → Opslaan.</p>
+        <p class="note" style="margin-top:0">Een kopie blijft altijd in de app. De plekken zelf stel je in bij Facturen → Instellingen → Opslaan.</p>
         <label class="chk"><input type="checkbox" id="fl-lok"> In een map op je telefoon</label>
         <label class="chk"><input type="checkbox" id="fl-map"> In je backup-map (map Facturen)</label>
         <label class="chk"><input type="checkbox" id="fl-gd"> In Google Drive (map Facturen)</label>

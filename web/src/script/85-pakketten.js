@@ -179,7 +179,7 @@ window.onPakketten = function(r){
 };
 function paMail(){
   if (paOud()) return;
-  if (!(pa.d && pa.d.gmail)) { toast(t('Koppel eerst Google (Facturen → Koppelingen) en geef toegang tot Gmail')); return; }
+  if (!(pa.d && pa.d.gmail)) { toast(t('Koppel eerst Google (Facturen → Instellingen → Koppelingen) en geef toegang tot Gmail')); return; }
   pa.mail = true; Android.pakketMail();
   if (current === 'pakketten') paRender(); else if (current === 'pakketset') pasRender();
 }
@@ -289,7 +289,7 @@ function pasRender(){
   pasZet('#pas-mail', !!i.mail);
   const m = d.mail || {}, ms = $('#pas-mailstand');
   if (pa.mail) uiWachtTekst(ms, t('Bezig met zoeken in Gmail…'));
-  else ms.textContent = !d.gmail ? t('Tools heeft nog geen toegang tot Gmail. Koppel Google bij Facturen → Koppelingen en vink Gmail lezen aan.')
+  else ms.textContent = !d.gmail ? t('Tools heeft nog geen toegang tot Gmail. Koppel Google bij Facturen → Instellingen → Koppelingen en vink Gmail lezen aan.')
     : m.fout ? t('Zoeken lukte niet: {reden}', { reden: m.fout })
     : m.laatst ? t('Laatst gezocht {wanneer}', { wanneer: fmtDT(m.laatst, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
     : t('Tools leest alleen; het verandert niets in je mail. Van een mail bewaart het alleen het onderwerp, de afzender en de datum.');
@@ -304,7 +304,7 @@ function pasBewaar(veld){
   else if (veld === 'stamgegevens') w.stamgegevens = $('#pas-stam').classList.contains('on');
   else if (veld === 'mail') {
     w.mail = $('#pas-mail').classList.contains('on');
-    if (w.mail && !(pa.d && pa.d.gmail)) toast(t('Koppel eerst Google (Facturen → Koppelingen) en geef toegang tot Gmail'));
+    if (w.mail && !(pa.d && pa.d.gmail)) toast(t('Koppel eerst Google (Facturen → Instellingen → Koppelingen) en geef toegang tot Gmail'));
   } else if (veld === 'bewaarDagen') w.bewaarDagen = +$('#pas-bewaar').value;
   const r = rdJson(Android.pakketInstellen(JSON.stringify(w)), {}) || {};
   if (!r.ok) toast(r.fout || t('Dat lukte niet.'));
@@ -323,7 +323,7 @@ function pasStamOpen(){
 }
 /* Gmail koppelen gebeurt bij Facturen (dezelfde Google-koppeling); een losse app kan daar niet heen */
 function pasKoppel(){
-  if (typeof soloOk === 'function' && !soloOk('facgoogle')) { toast(t('Open Facturen → Koppelingen → Google om Gmail te koppelen.')); return; }
+  if (typeof soloOk === 'function' && !soloOk('facgoogle')) { toast(t('Open Facturen → Instellingen → Koppelingen → Google om Gmail te koppelen.')); return; }
   show('facturen');
   if (typeof tsDaarna === 'function') tsDaarna('facturen', () => { faNaar('fackopp'); faNaar('facgoogle'); }); else { faNaar('fackopp'); faNaar('facgoogle'); }
 }

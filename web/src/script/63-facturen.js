@@ -3,7 +3,7 @@
  * Het eigenlijke werk doet de app (FacturenRun, web/facturen-robot.js); hier de lijst en de instellingen. */
 let faSt = { leveranciers: [], sjablonen: [], ec: {} }, faPollT = null, faEdit = null;
 /** De schermen van Facturen (voor enterFacturen en het verversen). */
-var FA_SCHERMEN = ['facturen', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv', 'facbon'];
+var FA_SCHERMEN = ['facturen', 'facset', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv', 'facbon'];
 /** Schermen met een formulier dat je zelf invult: niet verversen bij binnenkomen (dat doet het openen). */
 var FA_FORMS = ['faclev', 'facstuk', 'facontv', 'facbon'];
 /** Naar een onderdeel; terug gaat naar waar je vandaan kwam (Google en Eigen Cloud zijn via Opslaan én Koppelingen te bereiken). */
@@ -13,11 +13,50 @@ function faNaar(scr){
   for (let x = BACK[current], n = 0; x && n < 20; x = BACK[x], n++) if (x === scr) { show(scr); return; }
   BACK[scr] = current; show(scr);
 }
+/* Tabbladen van het hoofdscherm: Overzicht, Leveranciers, Uit je mail (wens van Rene, 08-12-2026: niet één lange lijst) */
+let faTabNu = 'ov';
+function faTab(tt, doorRene){
+  if (!['ov', 'lev', 'mail'].includes(tt) || (tt === 'mail' && $('#fa-tab-mail').hidden)) tt = 'ov';
+  const anders = faTabNu !== tt; faTabNu = tt;
+  document.querySelectorAll('#fa-tabs [role=tab]').forEach(b => { const aan = b.dataset.tab === tt; b.setAttribute('aria-selected', aan ? 'true' : 'false'); b.tabIndex = aan ? 0 : -1; });
+  ['ov', 'lev', 'mail'].forEach(x => { $('#fa-p-' + x).hidden = x !== tt; });
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('#s-facturen [role=tabpanel][hidden]')) $('#fa-tab-' + tt).focus({ preventScroll: true });
+  if (anders && doorRene && scrollY > 0) scrollTo(0, 0);
+}
+document.querySelector('#fa-tabs').addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const tabs = [...e.currentTarget.querySelectorAll('[role=tab]')].filter(b => !b.hidden), at = tabs.indexOf(document.activeElement); if (at < 0) return;
+  e.preventDefault();
+  const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  faTab(tabs[i].dataset.tab, true); tabs[i].focus({ preventScroll: true });
+});
+/** Tellers op de tabbladen, het tabblad Uit je mail alleen als er een mailbron of een leverancier uit de mail is, en de kaart Let op. */
+function faTabsRender(){
+  const levs = faSt.leveranciers, eigen = levs.filter(l => !faUit(l)), uit = levs.filter(l => faUit(l) && !l.overslaan);
+  const fout = eigen.filter(l => ['mis', 'pw'].includes(faPeriode(l).soort)), nNieuw = uit.filter(l => l.nieuw).length;
+  const mail = uit.length || eigen.some(l => l.soort === 'mail');
+  $('#fa-tab-mail').hidden = !mail; $('#fa-tabs').classList.toggle('two', !mail);
+  $('#fa-tab-lev-n').textContent = fout.length ? String(fout.length) : '';
+  $('#fa-tab-mail-n').textContent = nNieuw ? String(nNieuw) : '';
+  $('#fa-tab-lev').setAttribute('aria-label', fout.length ? tn(fout.length, 'Leveranciers, 1 mislukt', 'Leveranciers, {n} mislukt') : t('Leveranciers'));
+  $('#fa-tab-mail').setAttribute('aria-label', nNieuw ? tn(nNieuw, 'Uit je mail, 1 nieuw', 'Uit je mail, {n} nieuw') : t('Uit je mail'));
+  if (!mail && faTabNu === 'mail') faTab('ov');
+  $('#fa-uitleg').hidden = eigen.length > 0;
+  const rij = (on, icon, titel, stand, gegevens) => '<button class="strow" onclick="' + on + '"><span class="stic">' + uiIcon(icon) + '</span><span class="sttxt"><b>' + esc(titel) + '</b><small' + (gegevens ? ' class="bad" translate="no"' : '') + '>' + esc(stand) + '</small></span>' + uiIcon('chevron-right').replace('ui-icon', 'ui-icon stchev') + '</button>';
+  const regels = [];
+  if (!eigen.length) regels.push(rij("faTab('lev', true)", 'plus', t('Leverancier toevoegen'), t('Een website waar je inlogt, of je mail'), false));
+  if (fout.length) regels.push(rij("faTab('lev', true)", 'alert', tn(fout.length, '1 leverancier lukt niet', '{n} leveranciers lukken niet'), fout.map(l => l.naam).join(', '), true));
+  if (nNieuw) regels.push(rij("faTab('mail', true)", 'mail', tn(nNieuw, '1 nieuwe leverancier in je mail', '{n} nieuwe leveranciers in je mail'), t('Kijk of ze kloppen'), false));
+  $('#fa-let').hidden = !regels.length; $('#fa-let').innerHTML = regels.join('');
+  $('#fa-uit-leeg').innerHTML = uit.length ? '' : uiEmpty('mail', t('Nog geen leveranciers uit je mail. Zodra je mailbron facturen vindt, staat hier elke afzender apart.'));
+}
 function faBackupMap(){
   askConfirm('Backup-map', faSt.map ? 'Facturen gaan in je backup-map in de map Facturen (per leverancier een eigen map). De backup-map zelf kies je in Instellingen.' : 'Er is nog geen backup-map gekozen. Kies er nu een; dezelfde map gebruikt de app ook voor de andere backups.', faSt.map ? 'Andere map kiezen' : 'Map kiezen', () => Android.waPickFolder());
 }
 function faDatum(tt){ return tt ? fmtDT(tt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; }
-function enterFacturen(){
+function enterFacturen(van){
+  if (current === 'facturen' && van && !FA_SCHERMEN.includes(van)) faTab('ov'); // van buiten Facturen: altijd het overzicht
   faRender();
   if (!faPollT) faPollT = setInterval(() => { if (current !== 'facturen') { clearInterval(faPollT); faPollT = null; return; } faPoll(); }, 1000);
   if (current === 'facgoogle') { $('#fa-gd-msg').textContent = ''; }
@@ -110,9 +149,11 @@ function faRender(geenLaad){
       (gevonden ? '<small>' + esc(tn(gevonden, '{n} leverancier gevonden', '{n} leveranciers gevonden')) + '</small>' : '') + '</span></button></div>';
   }).join('') || '<p class="note" style="padding:14px">Nog geen leveranciers. Tik op <b>Leverancier toevoegen</b>.</p>';
   faUitRender();
+  faTabsRender();
   $('#fa-nieuw').disabled = !!faSt.onleesbaar;
   faMaandRender();
   const ec = faSt.ec || {};
+  if (current === 'facset' && !$('#fa-set-lijst').childElementCount) faSetRender();
   faSamenvatting();
   if (current === 'facdos' && faDos) fdRender();
   if (current === 'facaanl') foRender();
@@ -146,6 +187,11 @@ function faRender(geenLaad){
   $('#fa-gd-toestel').textContent = gd.gekoppeld && gd.viaToestel ? 'Opnieuw toestemming geven met deze rechten' : 'Google-account kiezen';
   if (!gd.gekoppeld && gd.clientId && !$('#fa-gd-id').value) $('#fa-gd-id').value = gd.clientId;
   $('#fa-gd-geheim').placeholder = gd.heeftGeheim ? 'Client secret (ongewijzigd)' : 'Client secret';
+}
+/** Instellingen van Facturen: de rijen pas als het scherm opent (houdt het startscherm licht, zie prestaties.test.js). */
+function faSetRender(){
+  const rij = (scr, icon, titel, id) => '<button class="strow" onclick="faNaar(\'' + scr + '\')"><span class="stic">' + uiIcon(icon) + '</span><span class="sttxt"><b>' + esc(titel) + '</b><small id="' + id + '"></small></span>' + uiIcon('chevron-right').replace('ui-icon', 'ui-icon stchev') + '</button>';
+  $('#fa-set-lijst').innerHTML = rij('facopslag', 'folder', tc('plek', 'Opslaan'), 'fa-sum-opslag') + rij('fackopp', 'plug', t('Koppelingen'), 'fa-sum-kopp');
 }
 /** De korte stand onder elke rij van Meer, Opslaan en Koppelingen. */
 function faSamenvatting(){
@@ -418,7 +464,7 @@ function flOpslag(){
   if ($('#fl-map').checked && !faSt.map) mis.push('kies een backup-map');
   if ($('#fl-gd').checked && !gd.rechtDrive) mis.push('koppel Google met Drive');
   if ($('#fl-ec').checked && !(ec.url && ec.heeftWachtwoord)) mis.push('koppel Eigen Cloud');
-  $('#fl-opslag-msg').textContent = mis.length ? t('Nog te doen bij Facturen → Opslaan: {wat}.', { wat: mis.map(x => t(x)).join(', ') }) : '';
+  $('#fl-opslag-msg').textContent = mis.length ? t('Nog te doen bij Facturen → Instellingen → Opslaan: {wat}.', { wat: mis.map(x => t(x)).join(', ') }) : '';
   $('#fl-opslag-msg').classList.toggle('bad', mis.length > 0);
 }
 /** Volgende keer volgens de keuzes op het scherm (zelfde regels als Facturen.gepland in de app). */
@@ -489,10 +535,10 @@ function flBewaar(){
     try { new RegExp(p, 'i'); } catch (e) { $('#fl-msg').textContent = t('{wat} is geen geldig zoekpatroon.', { wat: t(wat) }); flTab('adv'); return; }
   }
   const fout = (tt, tab) => { $('#fl-msg').textContent = tt; flTab(tab); };
-  if (o.lokaal && !faSt.lokaal) return fout('Kies eerst een map op je telefoon (Facturen → Opslaan), of zet "In een map op je telefoon" uit.', 'opslag');
-  if (o.drive && !(faSt.drive || {}).rechtDrive) return fout('Koppel eerst Google met Drive (Facturen → Koppelingen), of zet "In Google Drive" uit.', 'opslag');
+  if (o.lokaal && !faSt.lokaal) return fout('Kies eerst een map op je telefoon (Facturen → Instellingen → Opslaan), of zet "In een map op je telefoon" uit.', 'opslag');
+  if (o.drive && !(faSt.drive || {}).rechtDrive) return fout('Koppel eerst Google met Drive (Facturen → Instellingen → Koppelingen), of zet "In Google Drive" uit.', 'opslag');
   const ec = faSt.ec || {};
-  if (o.eigenCloud && !(ec.url && ec.heeftWachtwoord)) return fout('Koppel eerst Eigen Cloud (Facturen → Koppelingen), of zet "Naar je mail in Eigen Cloud" uit.', 'opslag');
+  if (o.eigenCloud && !(ec.url && ec.heeftWachtwoord)) return fout('Koppel eerst Eigen Cloud (Facturen → Instellingen → Koppelingen), of zet "Naar je mail in Eigen Cloud" uit.', 'opslag');
   if (o.soort !== 'mail' && o.code.bron === 'eigencloud' && !(ec.url && ec.heeftWachtwoord)) return fout('Koppel eerst Eigen Cloud om de code uit je mail te lezen.', 'inlog');
   if (o.soort === 'mail' && !faDelen(o.mail.woorden).length && !faDelen(o.mail.afzenders).length && !o.mail.extra) return fout('Vul zoekwoorden of afzenders in, anders zoekt de app naar elke PDF in je mail.', 'zoek');
   if (o.soort === 'mail') { // je eigen nummers en adressen (voor alle mail)

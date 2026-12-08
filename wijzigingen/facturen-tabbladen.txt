@@ -1,0 +1,1 @@
+Facturen is overzichtelijker: drie tabbladen (Overzicht, Leveranciers, Uit je mail) in plaats van één lange lijst; Opslaan en Koppelingen staan onder de schuifjes rechtsboven.
