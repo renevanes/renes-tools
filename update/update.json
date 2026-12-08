@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.327",
-  "versionCode": 328,
+  "versionName": "1.328",
+  "versionCode": 329,
   "nativeLevel": 276,
   "web": "index.html",
-  "webSha256": "de679bde4436ca94a98b5dc4cfacf0163b52afb55841ead97a01e922c9b2b94c",
+  "webSha256": "d4bf86bc253b4a98df2bcc5bb2ea80862d7434c3dd7786e6f73d8fce353a3742",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "764c33597f18f7dbbfd4b86ea566075f6c4d843ac9c6b50f23a81a08a026074a",
-  "apkBytes": 32741931,
+  "apkSha256": "6d68cfe07437ab578f1f13eba218558fadbd2c94489524ace081e5c2f05a37ee",
+  "apkBytes": 32746027,
   "changelog": [
+    {
+      "version": "1.328",
+      "date": "2026-12-08",
+      "changes": [
+        "Overzichtelijker: Versie en updates, Automatisch en versleutelen (backup), Instellingen van Nieuws en een ontvanger bij Aanleveren zijn verdeeld over tabbladen; bij Zelf nakijken (Beveiligingscheck) klapt elke stap in en zie je meteen wat nog moet."
+      ]
+    },
     {
       "version": "1.327",
       "date": "2026-12-08",
@@ -164,15 +171,8 @@
         "Nieuws: boven de lijst staat hoeveel er ongelezen is, met Alles als gelezen markeren; bronnen importeren en exporteren staan bij Instellingen van Nieuws",
         "Pakketten en Toiletten: ook daar alleen nog de knop Instellingen in de kop; bij Toiletten staat Plek toevoegen onder de lijst"
       ]
-    },
-    {
-      "version": "1.308",
-      "date": "2026-12-04",
-      "changes": [
-        "Blijft een scherm van Tools of een losse app (zoals Podcasts) na opnieuw openen zwart, dan merkt de app dat nu zelf en tekent hem opnieuw; helpt dat niet, dan bouwt hij het scherm opnieuw op."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-328-764c33597f18.apk",
-  "webSig2": "EftYO7fdb6o5ynTr9MdBT/BiWvbpcrmTD7j4PcYd/4nWysz4buIQdq/pcPTWgaEOSfTCvaQMHGvgTeWVAACR2aFCiNuITNlrnU1G07UwdFpmplgwEc2mvvcmJ9J2a+i/za9ReSyjN0EA4LiAce22npHHzNIN2H8wPbZbJSFhDvbBXBz3ia1ssWs12+uEflbzPJGIf6vDlsCybbhA73zeKBMCOyfOlX2RMGOV2yWsXg9PY2cx+YNnuUW2wcchyJ9Ww5VuCR1IwJ7aY54HOufUotzK94hbYPhpJarZcupZOIdEzoXrNPgqlDd9LK87chxkn3puaRf67Mr8pfVTDE90IvVSm3EMoeTDz9mbXOM176tSIEYTs4Y2w4FjvTLffVyL6DpH8GsvSS/DxzJvQXPBMFeP58Kae8e3X2SOV0Nm1+ginNJLSkMcttXprwdqACmDLim74cwJgxVDD+4so7dr3GV4vxi6xMN2z3Hk9DFUgWW3pqjb5eoZsgWMmqGpVhLl"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-329-6d68cfe07437.apk",
+  "webSig2": "IqJJvAYbPcHzGfsHD5EDLXYKRm3M9G7jsVZoX5iH3OTjYbtfHrljWjnPRUVCM4XTtCc+OrDNhD3ryIKZQqPyiIEI5Ek/E+JKjb9hTHeun2lIFwSP+ZrGDuT93UoEdTCTPRGEDO0gKBPgccRhNAyNG7RmfiGCuKSNwT4ieMldU/X2s2hOBC0iyCCYWVrAObxxdJr8a0ScmX8Kb9/CfVkIH5vDXL/YexuyqJvOfp7eXPIH0bwZACQKmqio/XfmUoAOYGbJNp/oQU+LiuTCid5NyjQpehIlzCUXZpCidnEAKEp352TXkBAcnnkK6WW3tmdhu+zCm3vilhdERgKlLy0Bu16KVDZBJRE67+lFHM665ZkfeKxyJqPB/H8M4NgeVZlEvwlLr660Y2bPhWdKzJ5AGV5rtYTzYgSuZV+rTTV/CqrZ7oc6sJaAatbfdX7O+KPB7u9Q7m7rY7XflT3rhLGTeqI+GvO06FmpS7EuhoGzS8Hwggbs9z0qh6Yfxgg1h07e"
 }

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.328",
+    "date": "2026-12-08",
+    "changes": [
+      "Overzichtelijker: Versie en updates, Automatisch en versleutelen (backup), Instellingen van Nieuws en een ontvanger bij Aanleveren zijn verdeeld over tabbladen; bij Zelf nakijken (Beveiligingscheck) klapt elke stap in en zie je meteen wat nog moet."
+    ]
+  },
+  {
     "version": "1.327",
     "date": "2026-12-08",
     "changes": [
