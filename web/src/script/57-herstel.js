@@ -126,7 +126,7 @@ function hsList(){
 function hsFix(id){
   if (hsNeedsApp(id)) { toast(t('Stel dit onderdeel opnieuw in via de gewone Tools-app.')); return; }
   if (id === 'bio') { show('setlock'); return; }
-  if (id === 'password') { jumpTo('bkset'); return; }
+  if (id === 'password') { bkSetNaar('enc', true); return; }
   if (id === 'vpn') { show('vpn'); return; }
   if (id === 'wa') { jumpTo('chats'); return; }
   Android.herstelFix(id);

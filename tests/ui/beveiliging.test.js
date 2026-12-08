@@ -124,6 +124,9 @@ const W = +process.env.UI_WACHT || 1;
 
     // Zelf nakijken: de codes worden alleen klaargezet, de rest opent het juiste scherm
     await page.evaluate(() => { show('veilig'); show('veiligzelf'); }); await wacht(120);
+    ok(await page.evaluate(() => { const st = [...document.querySelectorAll('#s-veiligzelf details.bvz-stap')]; return st.length === 7 && st.every(d => !d.open && d.querySelector('summary .bvz-stand')); }),
+      'zelf nakijken: zeven ingeklapte stappen met hun stand in de kop, geen lange lijst');
+    await page.evaluate(() => document.querySelectorAll('#s-veiligzelf details.bvz-stap').forEach(d => { d.open = true; }));
     await page.click('#bvz-21'); await page.click('#bvz-002'); await page.click('#bvz-pp'); await page.click('#bvz-privacy');
     ok(JSON.stringify((await calls()).slice(-4).map(c => c[1])) === '["bel21","bel002","playprotect","privacy"]', 'doorschakelen, Play Protect en privacy: vaste schermen');
     await page.click('#bvz-google');
@@ -133,9 +136,11 @@ const W = +process.env.UI_WACHT || 1;
     await page.click('#bvz-google-links');
     ok(await page.evaluate(() => Android._lastUrl === 'https://myaccount.google.com/connections'), 'appkoppelingen openen de officiële Google-pagina');
     ok((await tekst('#bvz-veilig')).includes('Veilig Thuis') && (await tekst('#bvz-veilig')).includes('0800-2000') && await page.locator('#bvz-veilig').isVisible(), 'hulp als je je onveilig voelt staat er zichtbaar');
-    await page.locator('#s-veiligzelf summary').click();
-    ok((await tekst('#s-veiligzelf details[open]')).includes('Veilig Thuis') && (await tekst('#s-veiligzelf details[open]')).includes('0800-2000'), 'hulp bij vermoedelijk meekijken is vindbaar');
+    await page.locator('#s-veiligzelf details.help > summary').click();
+    ok((await tekst('#s-veiligzelf details.help[open]')).includes('Veilig Thuis') && (await tekst('#s-veiligzelf details.help[open]')).includes('0800-2000'), 'hulp bij vermoedelijk meekijken is vindbaar');
     await page.locator('input[data-bvz="accounts"]').check();
+    ok(await page.evaluate(() => { const d = document.querySelector('input[data-bvz="accounts"]').closest('details'); return !d.open && d.classList.contains('done') && /Nagekeken|Checked/.test(d.querySelector('.bvz-stand').textContent); }),
+      'een nagekeken stap klapt in en zegt Nagekeken');
     ok((await tekst('#bvz-voortgang')).includes('1 van 7') && await page.evaluate(() => !WS_SKIP.test('bvZelf') && JSON.stringify(store.get('bvZelf', {})) === '{"accounts":true}'), 'zelf nagekeken telt alleen mee in de checklist en gaat mee in de Tools-backup');
     await page.click('#bvz-trackers');
     ok(await page.evaluate(() => current === 'apparaten' && apTabNow === 'tr'), 'de trackerknop opent de bestaande Trackers-tab');

@@ -96,7 +96,7 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#nw-allesgelezen') && /ongelezen/.test(await pg.textContent('.nw-kop span')), scheme + ': Nieuws: ongelezen en Alles als gelezen markeren');
     await pg.click('#nw-allesgelezen'); await pg.waitForTimeout(200);
     ok(!(await pg.isVisible('#nw-allesgelezen')), scheme + ': alles gelezen: de regel verdwijnt');
-    await pg.click('#nw-set-btn'); await pg.waitForTimeout(200);
+    await pg.click('#nw-set-btn'); await pg.waitForTimeout(200); await pg.click('#nws-tab-over'); await pg.waitForTimeout(80);
     ok(await pg.isVisible('#nws-import') && await pg.isVisible('#nws-export'), scheme + ': Instellingen van Nieuws: bronnen overzetten');
 
     // Toiletten: Plek toevoegen onder de lijst, pas met een plek om te zoeken

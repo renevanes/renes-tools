@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
     await pg.click('#bk-row-set'); await pg.waitForTimeout(200);
     console.log('enc state', await pg.textContent('#bk-enc-state'), '| rotate', await pg.isChecked('#bk-rotate'));
     // wachtwoord: te kort, ongelijk, goed
+    await pg.evaluate(() => uiTab('#bk-tabs', 'enc')); 
     await pg.click('#bk-enc-btn'); await pg.waitForTimeout(100);
     console.log('input type', await pg.getAttribute('#modal-input', 'type'));
     assert.equal(await pg.getAttribute('#modal-input', 'type'), 'password');
@@ -29,6 +30,7 @@ const assert = require('node:assert/strict');
     assert.equal(await pg.evaluate(() => Android._sec.on), true);
     assert.equal(await pg.isVisible('#bk-enc-off'), true);
     // Oude backups opruimen: standaard aan, de laatste 7; instelbaar
+    await pg.evaluate(() => uiTab('#bk-tabs', 'op')); 
     assert.equal(await pg.isChecked('#bk-rotate'), true, 'opruimen staat standaard aan');
     assert.equal(await pg.inputValue('#bk-keep'), '7', 'standaard de laatste 7');
     assert.match(await pg.textContent('#bk-keep-txt'), /laatste 7 volledige backups/);
@@ -46,13 +48,14 @@ const assert = require('node:assert/strict');
     await pg.click('#bk-run'); await pg.waitForTimeout(1600);
     console.log('last', await pg.$$eval('#bk-parts-res .bkres', x => x.slice(-2).map(e => e.innerText.replace(/\n/g, ' '))));
     // opruimen
-    await pg.click('#bk-row-set'); await pg.waitForTimeout(150);
+    await pg.click('#bk-row-set'); await pg.waitForTimeout(150); await pg.evaluate(() => uiTab('#bk-tabs', 'op')); 
     await pg.click('button:has-text("Nu opruimen")'); await pg.waitForTimeout(300);
     console.log('rotate dialog', await pg.textContent('#modal-title'), '|', await pg.textContent('#modal-text'));
     assert.match(await pg.textContent('#modal-text'), /laatste 7 volledige backups/, 'de vraag noemt wat er blijft');
     await pg.click('#modal-ok'); await pg.waitForTimeout(250);
     console.log('toast', await pg.textContent('#toast'), 'deleted', await pg.evaluate(() => Android._sec.rotated));
     // ruimte
+    await pg.evaluate(() => uiTab('#bk-tabs', 'alg')); 
     await pg.click('#bk-space-btn'); await pg.waitForTimeout(400);
     console.log('space', await pg.$$eval('#bk-space .spc', x => x.map(e => e.innerText.replace(/\n/g, ' '))));
     // archief openen: vraagt wachtwoord, fout, goed
@@ -74,7 +77,7 @@ const assert = require('node:assert/strict');
     await pg.click('#modal-cancel'); await pg.waitForTimeout(100);
     await pg.screenshot({ path: __dirname + '/shots/sec-' + scheme + '.png', fullPage: true });
     // uitzetten
-    await pg.evaluate(() => show('bkset')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { show('bkset'); uiTab('#bk-tabs', 'enc'); }); await pg.waitForTimeout(150);
     await pg.click('#bk-enc-off'); await pg.waitForTimeout(100); await pg.click('#modal-ok'); await pg.waitForTimeout(150);
     console.log('off', await pg.textContent('#bk-enc-state'));
     assert.equal(await pg.evaluate(() => Android._sec.on), false);

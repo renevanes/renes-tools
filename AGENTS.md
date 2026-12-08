@@ -337,6 +337,14 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   knijpt. Nu bij Foto bewerken (de bewerker, voor en na, en de tool) en het voorbeeld van ID-kopie afschermen. Een nieuwe
   plek die een foto toont gebruikt dit onderdeel, geen eigen zoomknoppen of schuif. Test: `tests/ui/foto-bewerken.test.js`,
   `tests/ui/id-kopie.test.js`.
+- **Tabbladen** (wens van Rene, 08-12-2026: geen lange lijsten): een scherm met een paar losse onderwerpen deelt die op in
+  tabbladen: `<div class="pctabs" role="tablist" data-uitab>` met `<button role="tab" data-tab="x" aria-controls="paneel">` en
+  panelen `role="tabpanel"` (alleen het eerste zonder `hidden`; `two` = twee kolommen). `uiTab(lijst, tab, doorRene)` en
+  `uiTabNu(lijst)` in `02-patronen.js`; tikken en de pijltjestoetsen gaan vanzelf, `uiOpenTo` kiest het tabblad van een
+  instelling. Van buiten het scherm begint het op het eerste tabblad (in de `show`-haak van `02-kern.js`); naar een bepaald
+  tabblad met een eigen hulpje (`bkSetNaar`). Zo bij Versie en updates (`#i-tabs`), Automatisch en versleutelen (`#bk-tabs`),
+  Instellingen van Nieuws (`#nws-tabs`) en een ontvanger van Aanleveren (`#fo-tabs`); Facturen en Radio hebben (nog) een eigen
+  versie. Een lijst stappen om na te lopen (Zelf nakijken) zijn ingeklapte `details.card.setup` met de stand in de kop.
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
 - **Eenmalig instellen**: een kaart `class="card setup"` die weg gaat als het klaar is (`<div … hidden>`), of inklapt als er
   ook later nog iets in staat (`<details class="card setup"><summary><span class="setup-h" role="heading" aria-level="2">Eenmalig instellen</span><small id="…">stand</small></summary>…</details>`;
@@ -1311,7 +1319,7 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
 - **Dataverbruik per app** (`BeveiligingScan.verbruik`, `NetworkStatsManager`, met Toegang tot gebruik): hoeveel elke app
   verstuurde en ontving, uitgesplitst naar wifi en mobiel. Bij een gedeelde Android-UID blijft ook het verbruik gedeeld. Het laat zien hoeveel, niet waarheen; per app zien met welke servers hij praat kan alleen via de
   eigen VPN en is nog niet gebouwd (issue #65, "Beveiligingscheck: vervolg").
-- **Zelf nakijken**: handmatige checklist voor accounts, locatie delen en trackers, updates, toestel, app-toegang, sim
+- **Zelf nakijken**: elke stap is een ingeklapte kaart (`details.bvz-stap`, kop met Nog te doen/Nagekeken; aanvinken klapt hem in). Handmatige checklist voor accounts, locatie delen en trackers, updates, toestel, app-toegang, sim
   en verdachte verzoeken. De interface bewaart alleen de vinkjes (`bvZelf`, store: mee in de backups van Tools, keuze van Rene 07-12-2026). Ze tellen niet mee bij scanbevindingen
   of in scanrapporten. De gebruiker opent zelf Android, officiële Google-pagina's of Apparaten.
 - **Scanrapport** (`BeveiligingRapport`): JSON in `beveiligingscheck/` van dezelfde zelf ingestelde privé-repository als

@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
     await pg.click('#bk-private input[data-p="ai"]'); await pg.waitForTimeout(100);
     console.log('zonder vraag aan', await pg.evaluate(() => Android._bk.parts.ai), 'dialoog open', await pg.isVisible('#modal-ok'));
     // Versleutelen uitzetten: de dialoog noemt de privé-onderdelen en zet ze uit; weer aanzetten vraagt opnieuw
-    await pg.evaluate(() => show('bkset')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { show('bkset'); uiTab('#bk-tabs', 'enc'); }); await pg.waitForTimeout(150);
     await pg.click('#bk-enc-off'); await pg.waitForTimeout(150);
     const offText = await pg.textContent('#modal-text');
     console.log('uitzetten', offText.replace(/\n/g, ' / '));

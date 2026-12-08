@@ -31,6 +31,8 @@ const BK_RESTORE = [['contacts', 'Contacten', 'user', 'Uit een vCard-bestand (.v
   ['sleep', 'Slaappraat', 'moon', 'Uit slaappraat.json (geluid uit de map Slaappraat)'], ['checkin', 'Check-in', 'smile', 'Uit checkin.json']];
 function bkState(full){ try { return JSON.parse(Android.backupState(!!full)); } catch(e){ return {}; } }
 function bkPickFolder(){ Android.waPickFolder(); }
+/** Naar Automatisch en versleutelen, op een tabblad (alg, enc of op). */
+function bkSetNaar(tab, sprong){ if (sprong) jumpTo('bkset'); else show('bkset'); uiTab('#bk-tabs', tab); }
 /* ---------- backup-controle (proef-terugzetten) ---------- */
 function bkCheckRender(r){
   const box = $('#bk-check'); if (!box || !r || !r.t) return;
@@ -91,13 +93,13 @@ function bkRenderHerstel(st){
   const h = st.herstel; if (!h || !$('#bk-herstel')) return;
   const when = h.last ? ' · ' + t('laatste complete backup {wanneer}', { wanneer: esc(fmtD(h.last)) }) : '';
   $('#bk-herstel-st').innerHTML = h.ok ? '<span class=permok>' + t('✓ Compleet voor herinstallatie') + '</span>' + when : '<span class="bad">' + t('Nog niet compleet voor herinstallatie') + '</span>' + when;
-  const rows = [['Backup-map', h.dest, 'bkset'], ['Versleutelen', h.enc, 'bkset'], ['Alle appgegevens', h.part, 'bkparts'], ['Elke nacht vanzelf', h.auto, 'bkset'], ['Complete backup gemaakt', !!h.last, '']];
+  const rows = [['Backup-map', h.dest, "bkSetNaar('alg')"], ['Versleutelen', h.enc, "bkSetNaar('enc')"], ['Alle appgegevens', h.part, "show('bkparts')"], ['Elke nacht vanzelf', h.auto, "bkSetNaar('alg')"], ['Complete backup gemaakt', !!h.last, '']];
   const blk = h.blocked || '', terug = /zet eerst je gegevens terug/.test(blk);
   uiHtml($('#bk-herstel-list'),
     (blk ? '<p class="note warn" id=bk-blocked>' + t('Backups staan stil. {reden}.', { reden: esc(t(blk)) }) + '</p>' +
       '<button class="big tonal" id=bk-blocked-btn onclick="' + (terug ? 'herstelStart()' : 'bkEncSet()') + '">' + t(terug ? 'Gegevens terugzetten' : 'Wachtwoord instellen') + '</button>' +
       (/wachtwoord van je backup/.test(blk) ? '<button class="big ghost" style="margin-top:8px" id=bk-plain-btn onclick="bkPlainOk()">' + t('Zonder versleutelen verder') + '</button>' : '') : '') +
-    (h.ok ? '' : rows.filter(r => !r[1]).map(r => r[2] ? '<button class="bkres bkfix" onclick="show(\'' + r[2] + '\')"><b>' + t(r[0]) + '</b><span class=bad>' + t('✗ ontbreekt') + '</span>' + uiIcon('chevron-right') + '</button>'
+    (h.ok ? '' : rows.filter(r => !r[1]).map(r => r[2] ? '<button class="bkres bkfix" onclick="' + r[2] + '"><b>' + t(r[0]) + '</b><span class=bad>' + t('✗ ontbreekt') + '</span>' + uiIcon('chevron-right') + '</button>'
       : '<div class=bkres><b>' + t(r[0]) + '</b><span class=bad>' + t('✗ ontbreekt') + '</span><span class=bk-sp aria-hidden=true></span></div>').join('')) +
     (h.stopped ? '<p class="note warn" id=bk-herstel-stopped>' + t('De laatste nachtelijke backup werd door Android gestopt voordat alle appgegevens erin zaten. Maak hem één keer met Nu alles back-uppen en laat de app open tot hij klaar is.') + '</p>' : '') +
     // Grootte: elke nacht een volledig archief erbij. Opruimen staat standaard aan; alleen als Rene het uitzette deze uitleg.
@@ -203,7 +205,7 @@ function bkPrivRender(st){
     '<label class=chk><input type=checkbox data-p="checkin"' + (on('checkin') ? ' checked' : '') + ' onchange="bkPrivSet(this)"> Check-in (vragen, antwoorden, notities, labels en opmerkingen)</label>' +
     '<div class=bk-sub><p class=note>' + esc(ciInfo) + '</p>' + ciWarn + '</div>' +
     (on('ai') || on('sleep') || on('checkin') ? (st.encrypted ? '<p class=note id=bk-priv-enc>' + uiIcon('lock') + ' Gaat versleuteld mee, in het archief van Alles back-uppen.</p>'
-      : '<p class="note warn" id=bk-priv-warn>Let op: versleutelen staat uit. Dit komt als leesbaar bestand in je backup-map, te lezen door iedereen die bij die map kan (bijv. via OneDrive). Zet Versleutelen aan om het te beschermen.</p><button class="big tonal" id=bk-priv-enc-btn onclick="jumpTo(\'bkset\')">' + t('Naar Versleutelen') + '</button>') : '');
+      : '<p class="note warn" id=bk-priv-warn>Let op: versleutelen staat uit. Dit komt als leesbaar bestand in je backup-map, te lezen door iedereen die bij die map kan (bijv. via OneDrive). Zet Versleutelen aan om het te beschermen.</p><button class="big tonal" id=bk-priv-enc-btn onclick="bkSetNaar(\'enc\', true)">' + t('Naar Versleutelen') + '</button>') : '');
 }
 function bkPrivSet(el){
   const k = el.dataset.p;

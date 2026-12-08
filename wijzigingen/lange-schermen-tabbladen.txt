@@ -1,0 +1,1 @@
+Overzichtelijker: Versie en updates, Automatisch en versleutelen (backup), Instellingen van Nieuws en een ontvanger bij Aanleveren zijn verdeeld over tabbladen; bij Zelf nakijken (Beveiligingscheck) klapt elke stap in en zie je meteen wat nog moet.

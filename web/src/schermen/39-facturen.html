@@ -502,6 +502,12 @@
     <h1 tabindex="-1" id="fo-h">Ontvanger</h1>
   </div>
   <main>
+    <div class="pctabs-wrap"><div class="pctabs" id="fo-tabs" role="tablist" aria-label="Ontvanger" data-uitab>
+      <button role="tab" id="fo-tab-ont" data-tab="ont" aria-controls="fo-p-ont" aria-selected="true" tabindex="0">Ontvanger</button>
+      <button role="tab" id="fo-tab-wat" data-tab="wat" aria-controls="fo-p-wat" aria-selected="false" tabindex="-1">Wat</button>
+      <button role="tab" id="fo-tab-wanneer" data-tab="wanneer" aria-controls="fo-p-wanneer" aria-selected="false" tabindex="-1">Wanneer</button>
+    </div></div>
+    <div id="fo-p-ont" role="tabpanel" aria-labelledby="fo-tab-ont">
     <div class="card">
       <div class="flabel"><label for="fo-naam">Naam</label></div>
       <input class="aein" id="fo-naam" maxlength="80" autocomplete="off" placeholder="bijv. Boekhouder Jansen">
@@ -525,6 +531,8 @@
       <textarea class="aein" id="fo-tekst" rows="7" maxlength="5000" style="resize:vertical"></textarea>
       <p class="note">Wordt ingevuld: {aantal}, {lijst} (een regel per factuur), {leveranciers}, {periode}, {datum}, {naam}.</p>
     </div>
+    </div>
+    <div id="fo-p-wat" role="tabpanel" aria-labelledby="fo-tab-wat" hidden>
     <div class="card">
       <h2>Welke facturen</h2>
       <p class="note" style="margin-top:0">Geen leverancier aangevinkt = van alle leveranciers.</p>
@@ -537,6 +545,8 @@
         <select class="sel" id="fo-bonnen"><option value="direct">Meteen na het bewaren</option><option value="schema">Mee met de facturen</option><option value="nee">Niet naar deze ontvanger</option></select></div>
       <p class="note">Bonnetjes die je fotografeert of importeert. Meteen: elk bonnetje gaat direct na Bewaren per mail, ook als de facturen op hun vaste moment wachten.</p>
     </div>
+    </div>
+    <div id="fo-p-wanneer" role="tabpanel" aria-labelledby="fo-tab-wanneer" hidden>
     <div class="card">
       <h2>Wanneer</h2>
       <div class="row setrow"><label for="fo-schema" style="flex:1">Vanzelf aanleveren</label>
@@ -550,6 +560,7 @@
       <label class="chk"><input type="checkbox" id="fo-meldfout"> Melding als aanleveren mislukt</label>
       <label class="chk"><input type="checkbox" id="fo-meldok"> Melding als het gelukt is</label>
       <p class="note" id="fo-plan" role="status" aria-live="polite"></p>
+    </div>
     </div>
     <p class="note bad" id="fo-msg" role="status" aria-live="polite"></p>
     <button class="big" onclick="foBewaar()">Bewaren</button>

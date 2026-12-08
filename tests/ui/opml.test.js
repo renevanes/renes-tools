@@ -46,6 +46,7 @@ const { chromium } = require('playwright');
     // Nieuws: eerst de uitleg dat elke feed gelezen wordt
     await pg.evaluate(() => { window.__testOpml = null; Android._opml.length = 0; show('nieuws'); }); await pg.waitForTimeout(300);
     await pg.click('#nw-set-btn'); await pg.waitForTimeout(200);
+    await pg.click('#nws-tab-over'); await pg.waitForTimeout(80);
     await pg.click('#nws-import'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /IP-adres/.test($('#modal-text').textContent) && !Android._opml.length), scheme + ': Nieuws vraagt eerst en zegt dat sites je IP-adres zien');
     await pg.click('#modal-ok'); await pg.waitForTimeout(200);

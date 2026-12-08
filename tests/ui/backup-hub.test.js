@@ -53,7 +53,7 @@ const FOLD = 844;
     ok(await pg.evaluate(() => { const e = document.querySelector('#bk-sum-set'); return getComputedStyle(e).whiteSpace === 'normal' && e.scrollWidth <= e.clientWidth + 1; }), tag + ': stand van versleutelen niet afgekapt');
     // Wat ontbreekt voor herinstallatie: een tik brengt je naar de plek waar je het regelt
     await pg.click('#bk-herstel-list button.bkfix:has-text("Versleutelen")'); await pg.waitForTimeout(150 * W);
-    ok(await cur(pg) === 'bkset', tag + ': ontbrekend Versleutelen → Automatisch en versleutelen');
+    ok(await cur(pg) === 'bkset' && await pg.evaluate(() => uiTabNu('#bk-tabs') === 'enc' && !$('#bk-p-enc').hidden), tag + ': ontbrekend Versleutelen → Automatisch en versleutelen, tabblad Versleutelen');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(120 * W);
 
     // Rij → eigen scherm (kleine kop) → terug; de stand werkt bij
@@ -69,7 +69,10 @@ const FOLD = 844;
         ok(await pg.isVisible('#bk-private') && /Privé/.test(await pg.textContent('#s-bkparts .bk-privh')), tag + ': privé-onderdelen apart en duidelijk gemarkeerd');
       }
       if (scr === 'bkset') {
+        ok(await pg.evaluate(() => uiTabNu('#bk-tabs') === 'alg' && $('#bk-p-enc').hidden && $('#bk-p-op').hidden), tag + ': begint op het tabblad Algemeen');
+        await pg.click('#bk-tab-enc'); await pg.waitForTimeout(60 * W);
         ok(await pg.isVisible('#bk-enc-warn') && /Wachtwoord vergeten = backup kwijt/.test(await pg.textContent('#bk-enc-warn')), tag + ': waarschuwing over het wachtwoord zichtbaar');
+        await pg.click('#bk-tab-alg'); await pg.waitForTimeout(60 * W);
         ok(await pg.evaluate(() => document.querySelector('#bk-auto').matches('input.switch[role=switch]')), tag + ': schakelaars zijn input.switch');
         await pg.click('#bk-auto'); await pg.waitForTimeout(150 * W);
       }

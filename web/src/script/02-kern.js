@@ -182,7 +182,7 @@ function show(name){
   if (name==='erbook') erResume();
   if (name==='ercontents') erContents();
   if (name==='erset') erSettings();
-  if (name==='nieuws') enterNieuws(current_prev); else if (name==='nieuwsart') nwArtRender(); else if (name==='nieuwsset') enterNieuwsSet(); else if (name==='nieuwsbron') enterNieuwsBron();
+  if (name==='nieuws') enterNieuws(current_prev); else if (name==='nieuwsart') nwArtRender(); else if (name==='nieuwsset') { if (current_prev !== 'nieuwsbron' && current_prev !== 'nieuwsset') uiTab('#nws-tabs', 'bron'); enterNieuwsSet(); } else if (name==='nieuwsbron') enterNieuwsBron();
   if ((name==='agenda' || name==='agafspraak' || name==='agaset' || name==='agsync') && typeof agEnter === 'function') agEnter(name);
   if (name.startsWith('cpap') || current_prev.startsWith('cpap')) cpEnter(name, current_prev);
   if (typeof btEnter === 'function') btEnter(name, current_prev);
@@ -212,6 +212,7 @@ function show(name){
   if (name==='settings' || ST_SUBS.includes(name)) enterSettings();
   if (name==='setregioplek' && typeof rgpRender === 'function') rgpRender();
   if (name==='setregiotz' && typeof rgzRender === 'function') rgzRender();
+  if (name === 'bkset' && current_prev !== 'bkset') uiTab('#bk-tabs', 'alg'); // van buiten: het eerste tabblad
   if (BK_SCR.includes(name)) enterBackup(); else stopBkPoll();
   if (name==='herstel') enterHerstel(); else if (current_prev==='herstel' && typeof hsLeave === 'function') hsLeave();
   if (name==='homeedit') { if (current_prev !== 'homeedit') heOpen(); else enterHomeEdit(); } else if (typeof heDragCancel === 'function') heDragCancel();
@@ -220,7 +221,7 @@ function show(name){
   if (name==='music') enterMusic(); else stopMuPoll();
   if (current_prev==='txd' && name!=='txd') leaveTrd();
   if (name==='cversions') enterVersions();
-  if (name==='info') { if (current_prev !== 'info') infoAllOn = false; renderInfo(); }
+  if (name==='info') { if (current_prev !== 'info') infoAllOn = false; if (current_prev !== 'github' && current_prev !== 'info') uiTab('#i-tabs', 'upd'); renderInfo(); }
   if (name==='github' && typeof ghEnter === 'function') ghEnter();
   if (name==='bezig' && typeof enterBezig === 'function') enterBezig(); // melding "Tools maakt iets af" (88-bezig.js)
   if (name==='auto') enterAuto();

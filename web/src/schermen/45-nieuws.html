@@ -41,6 +41,12 @@
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Nieuws: instellingen</h1></div>
   <main>
     <p class="hint">Tools haalt de nieuwsfeeds rechtstreeks bij de nieuwssites op, zonder tussendienst. Wat je leest en bewaart blijft op je telefoon. Tik op een bron voor al zijn instellingen, ook inloggen.</p>
+    <div class="pctabs-wrap"><div class="pctabs" id="nws-tabs" role="tablist" aria-label="Nieuws: instellingen" data-uitab>
+      <button role="tab" id="nws-tab-bron" data-tab="bron" aria-controls="nws-p-bron" aria-selected="true" tabindex="0">Bronnen</button>
+      <button role="tab" id="nws-tab-over" data-tab="over" aria-controls="nws-p-over" aria-selected="false" tabindex="-1">Overzetten</button>
+      <button role="tab" id="nws-tab-weer" data-tab="weer" aria-controls="nws-p-weer" aria-selected="false" tabindex="-1">Weergave</button>
+    </div></div>
+    <div id="nws-p-bron" role="tabpanel" aria-labelledby="nws-tab-bron">
     <div class="flabel" id="nws-bronnen-l" style="margin:4px 2px 8px">Bronnen</div>
     <div class="card stations nws-bronnen" id="nws-bronnen" role="group" aria-labelledby="nws-bronnen-l"></div>
     <details class="card setup" id="nws-cookie" hidden>
@@ -57,15 +63,20 @@
       <button class="big tonal" id="nws-add" data-icon="plus" onclick="nwToevoegen()">Toevoegen</button>
       <p class="note" id="nws-status" role="status" translate="no" hidden></p>
     </div>
+    </div>
+    <div id="nws-p-over" role="tabpanel" aria-labelledby="nws-tab-over" hidden>
     <div class="card">
       <h2>Bronnen overzetten</h2>
       <p class="note" style="margin-top:0">Met een OPML-bestand neem je bronnen over uit een andere nieuwslezer, of zet je ze daarheen.</p>
       <button class="big ghost" id="nws-import" data-icon="download" onclick="opmlImport('nieuws')">Bronnen importeren (OPML)</button>
       <button class="big ghost" id="nws-export" data-icon="upload" onclick="opmlExport('nieuws')">Bronnen exporteren (OPML)</button>
     </div>
+    </div>
+    <div id="nws-p-weer" role="tabpanel" aria-labelledby="nws-tab-weer" hidden>
     <div class="card">
       <h2>Weergave</h2>
       <div class="sw"><span>Afbeeldingen tonen<small id="nws-img-n">De afbeeldingen komen van de nieuwssite; die ziet dan dat je ze bekijkt. Bij Tweakers haalt Tools daarvoor ook het begin van elk nieuw artikel op, met je cookiekeuze.</small></span><button class="tg on" id="nws-img" role="switch" aria-checked="true" aria-label="Afbeeldingen tonen" aria-describedby="nws-img-n" onclick="togUi(this); nwBeelden(this.classList.contains('on'))"></button></div>
+    </div>
     </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Een nieuwsfeed (RSS of Atom) is de lijst met nieuwste artikelen die een nieuwssite zelf aanbiedt. Tools haalt die lijst op als je Nieuws opent (hooguit eens per kwartier) of als je op Bijwerken tikt. Er loopt niets via een andere dienst. Een account is niet nodig; heb je er een bij een site, dan kun je per bron inloggen (tik op de bron).</p>

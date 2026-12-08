@@ -168,3 +168,41 @@ function uiWacht(el, tekst, deel){
   else { balk.firstChild.style.width = ''; balk.removeAttribute('aria-valuenow'); }
   el.hidden = false;
 }
+
+/* Tabbladen: <div class="pctabs" role="tablist" data-uitab> met <button role="tab" data-tab="x" aria-controls="paneel">.
+   uiTab(lijst, tab, doorRene) zet het tabblad en toont alleen zijn paneel; tikken en de pijltjestoetsen gaan vanzelf.
+   Een verborgen tabblad telt niet mee. Na het wisselen: het event 'uitab' op de lijst (detail = het tabblad). */
+function uiTab(lijst, tab, doorRene){
+  if (typeof lijst === 'string') lijst = $(lijst);
+  if (!lijst) return '';
+  const tabs = [...lijst.querySelectorAll('[role=tab]')];
+  const b = tabs.find(x => x.dataset.tab === tab && !x.hidden) || tabs.find(x => !x.hidden);
+  if (!b) return '';
+  const anders = b.getAttribute('aria-selected') !== 'true';
+  tabs.forEach(x => {
+    const aan = x === b; x.setAttribute('aria-selected', aan ? 'true' : 'false'); x.tabIndex = aan ? 0 : -1;
+    const p = document.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !aan;
+  });
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('[role=tabpanel][hidden]')) b.focus({ preventScroll: true });
+  if (anders && doorRene && scrollY > 0) scrollTo(0, 0);
+  lijst.dispatchEvent(new CustomEvent('uitab', { detail: b.dataset.tab }));
+  return b.dataset.tab;
+}
+function uiTabNu(lijst){
+  if (typeof lijst === 'string') lijst = $(lijst);
+  const b = lijst && lijst.querySelector('[role=tab][aria-selected=true]');
+  return b ? b.dataset.tab : '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.pctabs[data-uitab] [role=tab]');
+  if (b) uiTab(b.closest('.pctabs'), b.dataset.tab, true);
+});
+document.addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const lijst = e.target.closest && e.target.closest('.pctabs[data-uitab]'); if (!lijst) return;
+  const tabs = [...lijst.querySelectorAll('[role=tab]')].filter(b => !b.hidden), at = tabs.indexOf(document.activeElement); if (at < 0) return;
+  e.preventDefault();
+  const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  uiTab(lijst, tabs[i].dataset.tab, true); tabs[i].focus({ preventScroll: true });
+});

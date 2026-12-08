@@ -127,7 +127,7 @@ const { chromium } = require('playwright');
     await pg.click('#s-facturen button:has-text("Aanleveren")'); await pg.waitForTimeout(150);
     await pg.click('#fo-nieuw'); await pg.waitForTimeout(150);
     ok((await tekst('#fo-levs')).includes('Alles uit Facturen in Gmail') && await pg.$('#fo-levs input[value="gmail"]') && await pg.$('#fo-levs details input[value="eneco"]'), 'aanleveren: alles uit Gmail, en los per leverancier');
-    await pg.fill('#fo-naam', 'Boekhouder'); await pg.fill('#fo-aan', 'facturen@boekhouder.nl'); await pg.check('#fo-levs input[value="gmail"]');
+    await pg.fill('#fo-naam', 'Boekhouder'); await pg.fill('#fo-aan', 'facturen@boekhouder.nl'); await pg.click('#fo-tab-wat'); await pg.check('#fo-levs input[value="gmail"]');
     await pg.click('#s-facontv button.big:has-text("Bewaren")'); await pg.waitForTimeout(200);
     await pg.waitForTimeout(400); if (await pg.isVisible('#modal.on')) { await pg.click('#modal-cancel'); await pg.waitForTimeout(100); }
     const on = await pg.evaluate(() => Android._fa.calls.filter(c => c[0] === 'ontv').pop()[1]);

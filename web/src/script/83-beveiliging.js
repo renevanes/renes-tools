@@ -352,6 +352,12 @@ function bvZelfVoortgang(){
   const n = lijst.filter(v => v.checked).length;
   $('#bvz-voortgang').textContent = t('{n} van {totaal} stappen nagekeken', { n, totaal: lijst.length });
   $('#bvz-opnieuw').hidden = n === 0;
+  // elke stap is een kaart die inklapt: de kop zegt of hij al nagekeken is
+  lijst.forEach(v => {
+    const stap = v.closest('details.bvz-stap'); if (!stap) return;
+    stap.classList.toggle('done', v.checked);
+    const st = stap.querySelector('.bvz-stand'); if (st) st.textContent = v.checked ? t('Nagekeken') : t('Nog te doen');
+  });
 }
 function bvZelfRender(){
   const bewaard = store.get('bvZelf', {}) || {};
@@ -360,7 +366,9 @@ function bvZelfRender(){
   $('#bvz-trackers').hidden = typeof apTab !== 'function' || (typeof soloOk === 'function' && !soloOk('apparaten'));
   bvZelfVoortgang();
 }
-function bvZelfBewaar(){
+function bvZelfBewaar(v){
+  // nagekeken = de stap klapt in, zodat de volgende in beeld komt
+  if (v && v.checked) { const stap = v.closest('details.bvz-stap'); if (stap) stap.open = false; }
   const bewaard = {};
   document.querySelectorAll('#s-veiligzelf input[data-bvz]:checked').forEach(v => { bewaard[v.dataset.bvz] = true; });
   store.set('bvZelf', bewaard);

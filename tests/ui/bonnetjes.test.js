@@ -95,6 +95,7 @@ const W = +process.env.UI_WACHT || 1;
     await page.evaluate(() => foOpen ? foOpen('o1') : null).catch(() => {});
     await page.evaluate(() => { if (current !== 'facontv') { const o = Android._fa.ontv[0]; foForm(o, false); } }); await wacht(120);
     ok(await page.evaluate(() => current === 'facontv' && $('#fo-bonnen').value === 'direct'), 'ontvanger: Bonnetjes staat op meteen');
+    await page.evaluate(() => uiTab('#fo-tabs', 'wat'));
     await page.selectOption('#fo-bonnen', 'schema');
     await page.evaluate(() => foBewaar()); await wacht(150);
     ok(await page.evaluate(() => (Android._fa.ontv[0] || {}).bonnen === 'schema'), 'keuze bewaard: met de facturen mee');

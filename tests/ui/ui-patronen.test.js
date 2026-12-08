@@ -103,6 +103,7 @@ const MEER_PRIMAIR = {
     await naar(pg, 'info');
     const infoH = await pg.evaluate(() => document.documentElement.scrollHeight);
     ok(infoH < 3 * FOLD, tag + ': Versie en updates is ' + (infoH / FOLD).toFixed(1) + ' schermen (< 3; 30 versies van 5 regels)');
+    await pg.click('#i-tab-nieuw'); await pg.waitForTimeout(60 * W);
     const nAll = await pg.evaluate(() => Android._vastLog.length);
     ok(await pg.evaluate(() => document.querySelectorAll('#log h3').length) === Math.min(3, nAll), tag + ': de laatste 3 versies');
     await pg.click('#log-all'); await pg.waitForTimeout(80 * W);

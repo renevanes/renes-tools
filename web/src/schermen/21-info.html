@@ -5,6 +5,12 @@
     <h1 tabindex="-1">Versie en updates</h1>
   </div>
   <main>
+    <div class="pctabs-wrap"><div class="pctabs" id="i-tabs" role="tablist" aria-label="Versie en updates" data-uitab>
+      <button role="tab" id="i-tab-upd" data-tab="upd" aria-controls="i-p-upd" aria-selected="true" tabindex="0">Updates</button>
+      <button role="tab" id="i-tab-nieuw" data-tab="nieuw" aria-controls="i-p-nieuw" aria-selected="false" tabindex="-1">Wat is nieuw</button>
+      <button role="tab" id="i-tab-over" data-tab="over" aria-controls="i-p-over" aria-selected="false" tabindex="-1">Over Tools</button>
+    </div></div>
+    <div id="i-p-upd" role="tabpanel" aria-labelledby="i-tab-upd">
     <div class="card">
       <div class="kv"><span>Versie</span><span id="i-ver"></span></div>
       <div class="kv"><span>App-onderdeel</span><span id="i-app"></span></div>
@@ -21,11 +27,15 @@
     <div class="card stlist" id="i-gh-kaart">
       <button class="strow" onclick="show('github')"><span class="stic"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></span><span class="sttxt"><b>Publiceren en tests</b><small id="i-gh-sub">Wat er op GitHub loopt en wat mislukte</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
+    </div>
+    <div id="i-p-nieuw" role="tabpanel" aria-labelledby="i-tab-nieuw" hidden>
     <div class="card log">
       <h2>Wat is er nieuw</h2>
       <div id="log"></div>
       <button class="big ghost" id="log-all" style="margin-top:12px" onclick="infoAll()" aria-expanded="false" aria-controls="log">Alle versies</button>
     </div>
+    </div>
+    <div id="i-p-over" role="tabpanel" aria-labelledby="i-tab-over" hidden>
     <div class="card">
       <h2>Vrije software</h2>
       <p class="note" style="margin-top:0">Copyright © 2026 Rene van Es en bijdragers. Tools is vrije software (GPL-3.0-or-later).</p>
@@ -33,6 +43,7 @@
       <button class="big ghost" style="margin-top:12px" onclick="openPrivacy()">Privacybeleid lezen</button>
       <button class="big ghost" style="margin-top:8px" onclick="Android.openUrl('https://github.com/renevanes/renes-tools')">Broncode en meedoen</button>
       <button class="big ghost" style="margin-top:8px" onclick="infoLicenses()">Licenties</button>
+    </div>
     </div>
   </main>
 </section>

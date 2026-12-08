@@ -68,6 +68,12 @@
   </div>
   <main>
     <p class="note warn" id="bk-set-busy" role="status" hidden>Er loopt nu een backup. Map, wachtwoord en opruimen kun je weer aanpassen als hij klaar is.</p>
+    <div class="pctabs-wrap"><div class="pctabs" id="bk-tabs" role="tablist" aria-label="Automatisch en versleutelen" data-uitab>
+      <button role="tab" id="bk-tab-alg" data-tab="alg" aria-controls="bk-p-alg" aria-selected="true" tabindex="0">Algemeen</button>
+      <button role="tab" id="bk-tab-enc" data-tab="enc" aria-controls="bk-p-enc" aria-selected="false" tabindex="-1" data-taal="tab">Versleutelen</button>
+      <button role="tab" id="bk-tab-op" data-tab="op" aria-controls="bk-p-op" aria-selected="false" tabindex="-1">Opruimen</button>
+    </div></div>
+    <div id="bk-p-alg" role="tabpanel" aria-labelledby="bk-tab-alg">
     <div class="card">
       <h2>Backup-map</h2>
       <p class="note" style="margin:0 0 10px" id="st-dest">Nog niet gekozen</p>
@@ -82,6 +88,18 @@
       <p class="hint">Je krijgt alleen een melding als er iets misging. WhatsApp heeft een eigen nachtelijke backup (zie WhatsApp backup).</p>
     </div>
     <div class="card">
+      <h2>Controle</h2>
+      <div id="bk-check"><p class="note" style="margin-top:0">Elke maand kijkt de app of je backup echt terug te lezen is. Er wordt niets teruggezet.</p></div>
+      <button class="big ghost" id="bk-check-btn" onclick="bkCheck()">Nu controleren</button>
+    </div>
+    <div class="card">
+      <h2>Ruimtegebruik</h2>
+      <div id="bk-space"><p class="note" style="margin-top:0">Hoeveel ruimte elke map in je backup-map inneemt.</p></div>
+      <button class="big ghost" id="bk-space-btn" onclick="bkSpace()">Berekenen</button>
+    </div>
+    </div>
+    <div id="bk-p-enc" role="tabpanel" aria-labelledby="bk-tab-enc" hidden>
+    <div class="card">
       <h2>Versleutelen</h2>
       <p class="note" style="margin-top:0" id="bk-enc-state"></p>
       <p class="note warn" id="bk-enc-warn"><b>Wachtwoord vergeten = backup kwijt</b>; niemand kan hem dan nog openen. WhatsApp backup wordt niet versleuteld.</p>
@@ -92,6 +110,8 @@
         <p>Leesbare bestanden van eerdere backups blijven staan tot je ze zelf weghaalt. Op de computer open je de backup met <b>ontsleutelen.html</b> in diezelfde map.</p>
       </div></details>
     </div>
+    </div>
+    <div id="bk-p-op" role="tabpanel" aria-labelledby="bk-tab-op" hidden>
     <div class="card">
       <h2>Oude backups opruimen</h2>
       <label class="sw"><span>Na elke gelukte backup opruimen<small id="bk-keep-txt"></small></span><input type="checkbox" class="switch" role="switch" id="bk-rotate" onchange="Android.backupSetRotate(this.checked); bkKeepRender(bkState(true)); bkSums()"></label>
@@ -116,15 +136,6 @@
         <p>Wat de app weghaalt, gaat naar de prullenbak van je opslag. Bij Google Drive telt dat daar nog mee tot je de prullenbak leegt (of na 30 dagen).</p>
       </div></details>
     </div>
-    <div class="card">
-      <h2>Controle</h2>
-      <div id="bk-check"><p class="note" style="margin-top:0">Elke maand kijkt de app of je backup echt terug te lezen is. Er wordt niets teruggezet.</p></div>
-      <button class="big ghost" id="bk-check-btn" onclick="bkCheck()">Nu controleren</button>
-    </div>
-    <div class="card">
-      <h2>Ruimtegebruik</h2>
-      <div id="bk-space"><p class="note" style="margin-top:0">Hoeveel ruimte elke map in je backup-map inneemt.</p></div>
-      <button class="big ghost" id="bk-space-btn" onclick="bkSpace()">Berekenen</button>
     </div>
   </main>
 </section>

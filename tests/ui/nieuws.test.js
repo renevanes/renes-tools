@@ -163,7 +163,7 @@ const BEELD = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><
     ok(await page.locator('#nws-bronnen .nws-weg').count() === 1, 'alleen eigen bronnen kunnen weg');
     await page.screenshot({ path: path.join(__dirname, 'shots', 'nieuws-instellingen-' + colorScheme + '.png'), fullPage: true });
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'instellingen passen op de telefoon');
-    ok(await page.evaluate(() => [...document.querySelectorAll('#s-nieuwsset .nws-weg, #s-nieuwsset .big')].every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.width >= 44; })), 'instellingen: tikvlakken minstens 44 px');
+    ok(await page.evaluate(() => [...document.querySelectorAll('#s-nieuwsset .nws-weg, #s-nieuwsset .big')].every(e => { if (e.closest('[role=tabpanel][hidden]')) return true; const r = e.getBoundingClientRect(); return r.height >= 44 && r.width >= 44; })), 'instellingen: tikvlakken minstens 44 px');
     // Tweakers laat de artikelpagina (met de afbeelding) pas zien na een cookiekeuze: eenmalig instellen
     const cookieOpen = () => page.evaluate(() => { const d = document.querySelector('#nws-cookie'); return !d.hidden && d.open; });
     ok(await cookieOpen() && (await page.locator('#nws-cookie-st').innerText()) === 'Nog niet klaar'
@@ -232,6 +232,8 @@ const BEELD = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><
     await page.click('#modal-ok');
     ok(await page.locator('#nws-bronnen .srow:has-text("blog.example.org")').count() === 0 && (await page.locator('#toast').innerText()) === 'Bron verwijderd', 'eigen bron verwijderd');
     // Afbeeldingen uit
+    await page.click('#nws-tab-weer'); await page.waitForTimeout(60);
+    ok(await page.evaluate(() => uiTabNu('#nws-tabs') === 'weer' && $('#nws-p-bron').hidden && !$('#nws-p-weer').hidden), 'instellingen: tabblad Weergave');
     await page.click('#nws-img');
     ok(await page.evaluate(() => store.get('nwBeelden') === false) && await page.getAttribute('#nws-img', 'aria-checked') === 'false', 'afbeeldingen uit');
     ok(await page.evaluate(() => document.querySelector('#nws-cookie').hidden), 'afbeeldingen uit: geen cookiekeuze nodig');
@@ -240,7 +242,7 @@ const BEELD = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><
     await page.waitForTimeout(500);
     await page.evaluate(() => nwVerversen(true)); await page.waitForTimeout(500);
     ok(await page.evaluate(() => Android._nw.beelden === false && !nw.bezig), 'afbeeldingen uit: bijwerken zonder artikelpagina\'s');
-    await page.evaluate(() => show('nieuwsset')); await page.click('#nws-img'); await page.evaluate(() => goBack());
+    await page.evaluate(() => { show('nieuwsset'); uiTab('#nws-tabs', 'weer'); }); await page.click('#nws-img'); await page.evaluate(() => goBack());
 
     // Ophalen als het oud is, lege toestanden, zonder APK
     await page.evaluate(() => { const s = Android._nw; s.calls.length = 0; s.mislukt = {}; Object.keys(s.stand).forEach(k => { s.stand[k] = { t: Date.now() - 3600000, poging: Date.now() - 3600000 }; }); show('home'); show('nieuws'); });

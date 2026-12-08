@@ -58,7 +58,7 @@ const { chromium } = require('playwright');
     ok(/oude, volledige backups haal je weg/.test(await pg.textContent('#bk-space')) && /prullenbak/.test(await pg.textContent('#bk-space')), 'verwijst naar weghalen en zegt dat de prullenbak niet meetelt');
 
     // ---------- instellingen: schakelaar en oude backups ----------
-    await pg.click('#bk-row-set'); await pg.waitForTimeout(200);
+    await pg.click('#bk-row-set'); await pg.waitForTimeout(200); await pg.evaluate(() => uiTab('#bk-tabs', 'op')); 
     ok(await pg.isChecked('#bk-blok'), 'grote bestanden apart: standaard aan');
     ok(/één keer in Versleuteld\/Grote bestanden/.test(await pg.textContent('#bk-blok-txt')), 'uitleg onder de schakelaar');
     ok(await pg.isVisible('#bk-blok-let') && /neem die map mee/.test(await pg.textContent('#bk-blok-let')), 'zichtbaar: een backup heeft ook de map Grote bestanden nodig');
