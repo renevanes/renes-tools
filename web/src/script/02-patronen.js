@@ -169,6 +169,14 @@ function uiWacht(el, tekst, deel){
   el.hidden = false;
 }
 
+/* Pas bij het eerste openen: een scherm dat je zelden opent zet zijn inhoud in <template class="ui-later"> (houdt het
+   aantal elementen bij het starten laag, zie prestaties.test.js). show() en het zoekregister zetten hem dan in het scherm.
+   Alleen voor schermen waarvan geen code de elementen leest vóór het scherm open is. */
+function uiLater(root){
+  if (!root) return;
+  root.querySelectorAll('template.ui-later').forEach(tp => { tp.replaceWith(tp.content.cloneNode(true)); if (typeof uiPatterns === 'function') uiPatterns(root); });
+}
+
 /* Tabbladen: <div class="pctabs" role="tablist" data-uitab> met <button role="tab" data-tab="x" aria-controls="paneel">.
    uiTab(lijst, tab, doorRene) zet het tabblad en toont alleen zijn paneel; tikken en de pijltjestoetsen gaan vanzelf.
    Een verborgen tabblad telt niet mee. Na het wisselen: het event 'uitab' op de lijst (detail = het tabblad). */

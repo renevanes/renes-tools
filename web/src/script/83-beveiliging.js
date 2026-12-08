@@ -368,7 +368,7 @@ function bvZelfRender(){
 }
 function bvZelfBewaar(v){
   // nagekeken = de stap klapt in, zodat de volgende in beeld komt
-  if (v && v.checked) { const stap = v.closest('details.bvz-stap'); if (stap) stap.open = false; }
+  if (v && v.checked) { const stap = v.closest('details.bvz-stap'); if (stap) { stap.open = false; stap.querySelector('summary').focus({ preventScroll: true }); } }
   const bewaard = {};
   document.querySelectorAll('#s-veiligzelf input[data-bvz]:checked').forEach(v => { bewaard[v.dataset.bvz] = true; });
   store.set('bvZelf', bewaard);

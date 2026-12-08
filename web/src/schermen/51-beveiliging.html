@@ -157,6 +157,7 @@
 <section class="screen" id="s-veiligzelf">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Zelf nakijken</h1></div>
   <main>
+  <template class="ui-later">
     <p class="hint">Tik op een stap om te zien wat je nakijkt, en vink hem daarna aan. De voortgang telt niet mee in de scan.</p>
     <p class="note" id="bvz-voortgang" role="status"></p>
 
@@ -238,6 +239,7 @@
       <label class="chk"><input type="checkbox" data-bvz="phishing" onchange="bvZelfBewaar(this)">Afgesproken hoe ik verdachte verzoeken controleer</label>
     </details>
     <button class="big ghost" id="bvz-opnieuw" type="button" onclick="bvZelfOpnieuw()" hidden>Checklist opnieuw beginnen</button>
+  </template>
   </main>
 </section>
 <section class="screen" id="s-veiligset">

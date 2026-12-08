@@ -21,6 +21,7 @@ const GS_SYN = {'beveiligingscheck': 'beveiliging veiligheid scan scannen malwar
 let gsIndex = null;
 function gsBuildIndex(){
   gsIndex = [];
+  uiLater(document); // ook wat pas bij het eerste openen in een scherm komt, is te vinden
   const fold = tt => norm2(tt);
   // Detailschermen (één notitie, chat, route …) hebben iets nodig om te tonen: die niet los openen
   const DETAIL = ['erbook', 'ercontents', 'erset', 'nieuwsart', 'note', 'chat', 'smschat', 'track', 'txd', 'contact', 'cversion', 'autoed', 'podcast', 'podlijst', 'podep', 'podskip', 'sleepnight', 'cpapnacht', 'veiligitem', 'checkined', 'checkinq', 'apdev', 'agafspraak'];
@@ -40,7 +41,7 @@ function gsBuildIndex(){
     sec.querySelectorAll('.stlist .strow .sttxt b').forEach(b => { if (!b.closest('.play-weg')) own.key += ' ' + fold(b.textContent); });
     sec.querySelectorAll('.card').forEach(card => {
       if (card.classList.contains('play-weg')) return;
-      const h = card.querySelector('h2, h3'); if (!h) return;
+      const h = card.querySelector('h2, h3') || (card.matches('.bvz-stap') && card.querySelector('.setup-h')); if (!h) return; // een stap van Zelf nakijken: de kop staat in de summary
       const head = h.textContent.trim(); if (!head) return;
       const labels = [...card.querySelectorAll('label, .setrow > span, button.big, button.ghost, .chk')].filter(e => !e.closest('.play-weg')).map(e => e.textContent.trim()).filter(Boolean).slice(0, 12);
       const syn = Object.keys(GS_SYN).filter(k => fold(head).includes(k)).map(k => GS_SYN[k]).join(' ');

@@ -343,8 +343,11 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   `uiTabNu(lijst)` in `02-patronen.js`; tikken en de pijltjestoetsen gaan vanzelf, `uiOpenTo` kiest het tabblad van een
   instelling. Van buiten het scherm begint het op het eerste tabblad (in de `show`-haak van `02-kern.js`); naar een bepaald
   tabblad met een eigen hulpje (`bkSetNaar`). Zo bij Versie en updates (`#i-tabs`), Automatisch en versleutelen (`#bk-tabs`),
-  Instellingen van Nieuws (`#nws-tabs`) en een ontvanger van Aanleveren (`#fo-tabs`); Facturen en Radio hebben (nog) een eigen
-  versie. Een lijst stappen om na te lopen (Zelf nakijken) zijn ingeklapte `details.card.setup` met de stand in de kop.
+  Instellingen van Nieuws (`#nws-tabs`) en een ontvanger van Aanleveren (`#fo-tabs`); andere tabbladen (Facturen, Radio, Podcasts,
+  Bankzaken, …) hebben (nog) een eigen versie. Een lijst stappen om na te lopen (Zelf nakijken) zijn ingeklapte `details.card.setup` met de stand in de kop.
+- **Pas bij het eerste openen** (grens van `prestaties.test.js`): een scherm dat je zelden opent en waarvan geen code de
+  elementen leest vóór het scherm open is, mag zijn inhoud in `<main><template class="ui-later">…</template></main>` zetten.
+  `show()` en het zoekregister (`gsBuildIndex`) zetten die er dan in (`uiLater`). Nu bij Zelf nakijken (`s-veiligzelf`).
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
 - **Eenmalig instellen**: een kaart `class="card setup"` die weg gaat als het klaar is (`<div … hidden>`), of inklapt als er
   ook later nog iets in staat (`<details class="card setup"><summary><span class="setup-h" role="heading" aria-level="2">Eenmalig instellen</span><small id="…">stand</small></summary>…</details>`;

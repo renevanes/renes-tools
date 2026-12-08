@@ -1125,7 +1125,7 @@ function foBewaar(){
     schema: $('#fo-schema').value, dag: Number($('#fo-dag').value) || 1, weekdag: Number($('#fo-wd').value) || 1, tijd: $('#fo-tijd').value || '09:00',
     opnieuw: Number($('#fo-opnieuw').value) || 3, meldFout: $('#fo-meldfout').checked, meldOk: $('#fo-meldok').checked, bonnen: $('#fo-bonnen').value };
   const r = rdJson(Android.facturenOntvangerBewaar(JSON.stringify(o)), { error: 'Bewaren lukt niet' });
-  if (r.error) { $('#fo-msg').textContent = r.error; return; } // de melding staat buiten de tabbladen, bij Bewaren
+  if (r.error) { $('#fo-msg').textContent = r.error; if (!/leverancier|planning|tijd/i.test(r.error)) uiTab('#fo-tabs', 'ont'); return; } // de melding staat bij Bewaren; naam en adres staan op Ontvanger
   const nieuw = foEdit && foEdit._nieuw;
   goBack(); foRender(); faLaad(); faSamenvatting();
   const v = foSt.via.find(x => x.id === o.via) || {};
