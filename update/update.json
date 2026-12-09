@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.331",
-  "versionCode": 332,
-  "nativeLevel": 277,
+  "versionName": "1.332",
+  "versionCode": 333,
+  "nativeLevel": 278,
   "web": "index.html",
-  "webSha256": "2243c2dab347c7449245de2c363716cdc57624854e535514533125e69371a069",
+  "webSha256": "92b080f114ea2ba9130b7b5e7bbda2046210ab82c60a06c39e2f6fb8d75933ec",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "a5653a3e1b94c65ed2358d708344d666e64236bfac99625f2601530fe543d0b3",
+  "apkSha256": "5f47a24987dcd8828877787e72a387ee0f43e8ad4b6ec6e7bfdc91a97cdc477b",
   "apkBytes": 32758315,
   "changelog": [
+    {
+      "version": "1.332",
+      "date": "2026-12-09",
+      "changes": [
+        "Stabieler: na een herstart, een update of een andere tijdzone zet Tools zijn wekkers, het thema en de helderheid op de achtergrond opnieuw, zonder dat de telefoon even hapert.",
+        "Documentlezer: gebruikt minder geheugen bij bestanden uit een archief of e-mail, en geeft geheugen terug als de telefoon erom vraagt.",
+        "Assistent: waarschuwt nu bij elke keuze bij \"Hoeveel backups bewaren\" waardoor er oude backups weggaan, niet alleen bij de laatste 3."
+      ]
+    },
     {
       "version": "1.331",
       "date": "2026-12-09",
@@ -154,23 +163,8 @@
         "Assistent: zeg bijvoorbeeld \"Zoek in AI Report naar AI-agents\" of \"Wat zegt AI Report over taalmodellen?\"; je krijgt een kort antwoord met de links eronder.",
         "Een tool van een MCP-server die iets kan veranderen, gebruikt Tools alleen na je bevestiging, elke keer."
       ]
-    },
-    {
-      "version": "1.312",
-      "date": "2026-12-06",
-      "changes": [
-        "Instellingen van Podcasts overzichtelijker: Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken en Abonnementen, elk met een eigen scherm.",
-        "Scherm 's avonds zacht (de helderheid van de telefoon) staat nu ook bij Podcasts → Instellingen → Avond en slapen, naast Zacht beginnen; het is dezelfde instelling als bij Weergave.",
-        "Podcasts: kies hoe ver de spoelknoppen terug en vooruit springen, voor alle podcasts en per podcast.",
-        "Podcasts: na een pauze kan de speler een paar seconden eerder beginnen, zodat je de draad weer oppakt (standaard uit).",
-        "Podcasts: per podcast een eigen afspeelsnelheid.",
-        "Podcasts: kies wanneer de lijst bijwerkt (bij openen en op de achtergrond) en zet een melding aan bij een nieuwe aflevering, voor alle podcasts of per podcast.",
-        "Podcasts: de volgorde van de afleveringen van een podcast (nieuwste of oudste eerst) is in te stellen, ook per podcast; de slaaptimer heeft een eigen standaardtijd.",
-        "Podcasts: na een aflevering kan de speler ook meteen verder met de nieuwste aflevering van een andere podcast; je kiest het in dezelfde keuzelijst als voorheen.",
-        "Podcasts: oude afleveringen (ouder dan een periode die je kiest) komen niet meer vanzelf, en per podcast kies je een eigen volgorde, bijvoorbeeld vanaf de oudste voor een serie."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-332-a5653a3e1b94.apk",
-  "webSig2": "ilprXsuNQXNRFDsVXwE8QM176wOwFu4Edgq6V0pakcJ/qzDac+hPbjYgB/OBZz8uxY0LXLTHHJuMe/qD/FiWfacNGCDEncqLtIJDdz/L0SrVIVqidlJRXc+XR6wyK6EIs1cLIo+qC0eVuneWdbxcwuW1h14gJq5lPDRtKDEE0ESwOtbiF3fuLw0MegeeDAlVjbJK9gIrBQOZDTlDIhdLhJ5SWtTU6xrsWXXdEsvlHpQGBmK7CyH/qhOOvUCKOMrqVq/rhDvAQHoN7dXTW2SOO3kHaJ+Yp6pSRGPoKOYqAM7Zf8NMAKxX6e//9aI5vX+R0dA57sRn0u/9P8hO3ilCSpysl9xCCtSogQ1iKRI36/VFokDPHfbKwxjw/egVNmvAWa5zxk9VD7oAhb/WswuiOvkRBQfk1P3UmmTRJNaJB4CbrEu/tGlcZZrmEsYM57RHigXWrGIO+e208UlBIzjgmyAb2qEOuLlPAKkZqXFqtGjuq67wi4PkoBWEp7jiSxRc"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-333-5f47a24987dc.apk",
+  "webSig2": "UFtsDc4Qdu4fiQJ2pkdj1M8puWl8SMYrjtsVXd3DSXBXlfpqsZ4oO0MKJ5ib95HW7BZhwaVEI3VNu16HTKd9+O1Iji+c4qx6ZaBfR7KgH1J8+aHiPTC6obSqUEHZ0CLdaYiSOr3XTF639yKkeLGt57NtcTBOhn+EBYx+YJcRp2YezXEHCy4J5NaGPzGoYAb4NrFqmPXFLESngfIzTefbqc4NsKdOS9muufBzkgo+WhpJXe4Cx1OOt4QQChGhkhpthaXZP+8WQy5WJjhPyhB2hA86acXdnHQCW3MG9queo4gxDjbTAXaPacaqIwzbiIux57yYzg5F5BZunT/+RlBJP6nbkhTYOHmrBynoyM2khzCLGWvcCuQsueVNM342jV+H8cha7J7qy6rgiiK3trnTu6ZPs8hKIHef9UGFJpH3s5YSz5TyJ9hav8aUiQvuVAt0XTW89raqvmnWNxfKjgRWCOffaiQ9pLTIYtiC2K/N2TlCL3m7lvnOJinK4Yu5GFoE"
 }
