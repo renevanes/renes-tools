@@ -12,14 +12,66 @@ function faHerkTekst(l){
   return !nr ? t('herkend aan {wat}', { wat }) : !w.length ? t('herkend aan {wat}', { wat: nummers }) : t('herkend aan {wat} en {nummers}', { wat, nummers });
 }
 
+/* Uit je mail zonder lange lijst (wens van Rene, 09-12-2026): zoeken bovenaan zodra er meer dan FA_UIT_KORT zijn, Te
+   beoordelen de eerste FA_BEOOR_STAP met Meer tonen, en Gevonden in je mail in ingeklapte groepen naar de maand van de
+   nieuwste factuur (factuurdatum, `maanden`; niet het moment van ophalen: na de eerste ronde is dat bij iedereen net).
+   Alleen de bovenste groep staat open; wat Rene open- of dichtklapte blijft zo (faUitOpen) tot hij Facturen verlaat.
+   Zoeken toont alles plat. */
+const FA_UIT_KORT = 8, FA_BEOOR_STAP = 5;
+let faBeoorMax = FA_BEOOR_STAP, faUitOpen = null;
+function faUitZoekQ(n){
+  const z = $('#fa-uit-zoek'); if (!z) return '';
+  z.hidden = n <= FA_UIT_KORT && !z.value;
+  return z.value.trim().toLowerCase();
+}
+/** Past de leverancier bij de zoekvraag: naam, afzenders, domeinen en namen waaraan hij herkend wordt. */
+function faUitPast(l, q){
+  if (!q) return true;
+  const h = l.herken || {};
+  return [faNaam(l), l.naam, ...(h.afzenders || []), ...(h.domeinen || []), ...(h.namen || [])].some(x => String(x || '').toLowerCase().includes(q));
+}
+/** Van buiten Facturen: zoeken leeg, Te beoordelen weer kort en de groepen weer zoals bij het begin. */
+function faUitOpnieuw(){ faBeoorMax = FA_BEOOR_STAP; faUitOpen = null; const z = $('#fa-uit-zoek'); if (z) z.value = ''; }
+function faBeoorMeer(){
+  const n = faBeoorMax; faBeoorMax += FA_BEOOR_STAP * 4; faUitRender();
+  const r = document.querySelectorAll('#fa-beoor .srow .sbtn')[n]; if (r) r.focus({ preventScroll: true });
+}
+/** De maand (JJJJ-MM) van de nieuwste factuur, op factuurdatum; '' als er nog geen is. */
+function faUitMaand(l){ return Object.keys(l.maanden || {}).filter(k => /^\d{4}-\d{2}$/.test(k) && l.maanden[k] > 0).sort().pop() || ''; }
+/** De groep van een leverancier naar de maand van zijn nieuwste factuur, gerekend in de app-zone. */
+function faUitGroep(l, nu){
+  const m = faUitMaand(l); if (!m) return 'geen';
+  const p = nu || rgParts(Date.now()), d = (p.y * 12 + p.m) - (+m.slice(0, 4) * 12 + +m.slice(5, 7));
+  return d <= 2 ? 'recent' : d <= 11 ? 'jaar' : 'ouder';
+}
+function FA_UIT_GROEPEN(){ return [['recent', t('Afgelopen 3 maanden')], ['jaar', t('Afgelopen jaar')], ['ouder', t('Langer geleden')], ['geen', t('Nog geen facturen')]]; }
+function faUitGroepen(uit, q){
+  const box = $('#fa-uit'); if (!box) return;
+  const totaal = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && !x.zelf && !x.nieuw).length;
+  $('#fa-uit-blok').hidden = !uit.length;
+  $('#fa-uit-h').textContent = totaal > FA_UIT_KORT ? t('Gevonden in je mail · {n}', { n: totaal }) : t('Gevonden in je mail');
+  const geen = $('#fa-uit-geen'), beoor = $('#fa-beoor-blok');
+  if (geen) { geen.hidden = !q || uit.length || (beoor && !beoor.hidden); geen.textContent = t('Niets gevonden voor “{q}”.', { q: $('#fa-uit-zoek').value.trim() }); }
+  uit = uit.slice().sort((a, b) => faUitMaand(b).localeCompare(faUitMaand(a)) || (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
+  if (q || totaal <= FA_UIT_KORT) { box.innerHTML = uit.map(faUitRij).join(''); return; }
+  const nu = rgParts(Date.now());
+  const delen = FA_UIT_GROEPEN().map(([k, naam]) => [k, naam, uit.filter(l => faUitGroep(l, nu) === k)]).filter(g => g[2].length);
+  if (!faUitOpen) faUitOpen = new Set(delen.length ? [delen[0][0]] : []);
+  box.innerHTML = delen.map(([k, naam, l]) => '<details class="tg-groep" data-k="' + k + '"' + (faUitOpen.has(k) ? ' open' : '') + '><summary><b>' + esc(naam) + '</b><small>' +
+    esc(tn(l.length, '{n} leverancier', '{n} leveranciers')) + '</small></summary>' + l.map(faUitRij).join('') + '</details>').join('');
+  box.querySelectorAll('details.tg-groep').forEach(d => d.addEventListener('toggle', () => { if (d.open) faUitOpen.add(d.dataset.k); else faUitOpen.delete(d.dataset.k); }));
+}
 /** Te beoordelen: nieuw gevonden in de mail; de facturen staan al in het dossier, maar gaan pas na Klopt naar de boekhouder. */
-function faBeoorRender(lijst){
+function faBeoorRender(lijst, q){
   const blok = $('#fa-beoor-blok'); if (!blok) return;
   blok.hidden = !lijst.length;
-  if (!lijst.length) { $('#fa-beoor').innerHTML = ''; return; }
+  const meer = $('#fa-beoor-meer');
+  if (!lijst.length) { $('#fa-beoor').innerHTML = ''; if (meer) meer.hidden = true; return; }
   $('#fa-beoor-h').textContent = t('Te beoordelen · {n}', { n: lijst.length });
   lijst = lijst.slice().sort((a, b) => (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
-  $('#fa-beoor').innerHTML = lijst.map(l => {
+  const toon = q ? lijst : lijst.slice(0, faBeoorMax);
+  if (meer) { meer.hidden = toon.length >= lijst.length; meer.textContent = t('Meer tonen ({n} nog)', { n: lijst.length - toon.length }); }
+  $('#fa-beoor').innerHTML = toon.map(l => {
     const v = faVoorstel(l), id = esc(l.id), naam = esc(faNaam(l));
     return '<div class="srow"><button class="sbtn" data-id="' + id + '" onclick="faOpen(this.dataset.id)"><span class="vpic" aria-hidden="true">' + uiIcon('mail') + '</span>' +
       '<span class="stxt"><b translate="no">' + naam + '</b><small translate="no">' + esc(faUitTekst(l)) + '</small>' +
