@@ -57,7 +57,7 @@ const { chromium } = require('playwright');
     // Geen factuur: alleen dit adres, de factuur gaat weg
     await pg.evaluate(() => { show('facturen'); faTab('mail', true); }); await pg.waitForTimeout(100);
     const sha = Object.values((await fa()).dos).find(s => s.leverancier === 'eneco').sha;
-    await pg.evaluate(sha => { fdLaad(); fsToon(sha); }, sha); await pg.waitForTimeout(150);
+    await pg.evaluate(sha => { show('facdos'); fsToon(sha); }, sha); await pg.waitForTimeout(150);
     await pg.evaluate(() => fsWeg()); await pg.waitForTimeout(100);
     await pg.click('#sheet button:has-text("Geen factuur")'); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Alleen factuur@eneco.nl")'); await pg.waitForTimeout(150);

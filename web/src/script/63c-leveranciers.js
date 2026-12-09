@@ -81,7 +81,7 @@ function faGeenFactuur(s){
   const doe = (soort, w) => {
     const r = rdJson(Android.facturenNegeer(soort, w, s.sha), { error: t('Negeren lukt niet') });
     if (r.error) { toast(r.error); return; }
-    toast(t('✓ Weggehaald; {wat} wordt voortaan genegeerd', { wat: w })); fdLaad(); faLaad(); faSamenvatting(); if (current === 'facstuk') goBack(); fdRender();
+    toast(t('✓ Weggehaald; {wat} wordt voortaan genegeerd', { wat: w })); fdLaad(); faLaad(); faSamenvatting(); if (current === 'facstuk') goBack(); else if ($('#fd-lijst')) fdRender();
   };
   openSheet(t('Geen factuur'), t('Deze factuur gaat uit het dossier en uit de app. Wat moet Tools voortaan negeren?'), faBlokOpties(k, doe));
 }
