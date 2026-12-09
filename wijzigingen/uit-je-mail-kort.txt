@@ -1,1 +1,1 @@
-Facturen → Uit je mail: geen lange lijst meer. De leveranciers staan in groepen naar hun laatste factuur (alleen de bovenste open), met een zoekveld; Te beoordelen toont eerst 5.
+Facturen → Uit je mail: geen lange lijst meer. De leveranciers staan in groepen naar de datum van hun nieuwste factuur (alleen de bovenste open), met een zoekveld; Te beoordelen toont eerst 5.

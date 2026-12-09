@@ -133,8 +133,11 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._foOpen({ id: 'x', leveranciers: ['gmail'], vanaf: 0 }).length) === 3, 'alles uit Gmail = ook de facturen die nu bij hun eigen leverancier staan');
     await pg.evaluate(() => show('facturen')); await pg.waitForTimeout(150);
     // Veel leveranciers uit de mail: groepen naar de laatste factuur, alleen de bovenste open, zoeken toont alles plat
-    await pg.evaluate(() => { const nu = Date.now(), dag = 864e5; for (let i = 1; i <= 9; i++) Android._fa.lev.push({ id: 'l' + i, naam: 'Winkel ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', herken: { domeinen: ['winkel' + i + '.nl'] }, ...(i <= 6 ? { _laatste: nu - (i <= 3 ? 10 : 200) * dag } : {}) });
-      const st = Android.facturenState.bind(Android); Android.facturenState = () => { const o = JSON.parse(st()); o.leveranciers.forEach(l => { if (l._laatste) l.laatste = l._laatste; }); return JSON.stringify(o); }; show('facturen'); });
+    // groepen op factuurdatum (maanden), niet op het moment van ophalen: alle zijn net opgehaald
+    await pg.evaluate(() => { const p = rgParts(Date.now()), mk = n => { const x = p.y * 12 + p.m - 1 - n; return String(Math.floor(x / 12)) + '-' + String(x % 12 + 1).padStart(2, '0'); };
+      Android._fa.maanden = Android._fa.maanden || {};
+      for (let i = 1; i <= 9; i++) { Android._fa.lev.push({ id: 'l' + i, naam: 'Winkel ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', herken: { domeinen: ['winkel' + i + '.nl'] } }); if (i <= 6) Android._fa.maanden['l' + i] = { [mk(i <= 3 ? 1 : 6)]: 1 }; }
+      const st = Android.facturenState.bind(Android); Android.facturenState = () => { const o = JSON.parse(st()); o.leveranciers.forEach(l => { l.laatste = Date.now(); }); return JSON.stringify(o); }; show('facturen'); });
     await pg.waitForTimeout(250);
     await faT('mail');
     const groepen = await pg.$$eval('#fa-uit details.tg-groep', l => l.map(d => [d.dataset.k, d.open, d.querySelectorAll('.srow').length]));
