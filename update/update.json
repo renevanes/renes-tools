@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.334",
-  "versionCode": 335,
-  "nativeLevel": 278,
+  "versionName": "1.335",
+  "versionCode": 336,
+  "nativeLevel": 279,
   "web": "index.html",
-  "webSha256": "5cc35ff1fc416cee668758d4230916d11650987e7c978bcbf508f4afa8568c59",
+  "webSha256": "3ebe63a6825cbe18092332b6f2fc31efc8d999b9755903ed5e501d87937cd26a",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "019f0449e8364a0b3b2fd7499156612862d1d803c504df79a77a599e7cd06689",
+  "apkSha256": "193fb9212607a0f8ddd382300740d2df6c68685e3f4f49530f2abb90d2a9ccb2",
   "apkBytes": 32766507,
   "changelog": [
+    {
+      "version": "1.335",
+      "date": "2026-12-09",
+      "changes": [
+        "Het overzicht op het startscherm toont nu ook hoeveel nieuwe en openstaande berichten er in Signalen staan; een tik opent Signalen. Uit te zetten in Startscherm aanpassen → Overzicht."
+      ]
+    },
     {
       "version": "1.334",
       "date": "2026-12-09",
@@ -154,15 +161,8 @@
       "changes": [
         "Agenda: synchroniseren met Google, één of beide kanten op (Agenda → Instellingen → Synchroniseren met Google). Kies de agenda, hoe vaak (met de hand tot elk kwartier), welke periode, wat verwijderen doet en wat er gebeurt als iets aan beide kanten gewijzigd is; met een veiligheidsrem, conflicten om te kiezen en een logboek van elke ronde."
       ]
-    },
-    {
-      "version": "1.315",
-      "date": "2026-12-07",
-      "changes": [
-        "Facturen staan nu versleuteld in de documentenkluis (map Facturen, per leverancier); bekijken en delen gaat via het slotscherm van de kluis. Facturen die al in de app stonden, worden vanzelf omgezet."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-335-019f0449e836.apk",
-  "webSig2": "f5eJTAigey1JiLsnBJeO2Q65pQdMg5oP6RSr5oH+OMoCuKvAOgCVwoF7Jvui5YE6rxX+oYu9IRZi5ihxtKlR6+JQUv8yE/K5tQPo0hEbg6tdUNFRSIA/7GbCfG/LQtoFlaR5Fe6s6MThErYp4HfApVL6/i9EnxlnO9WxOJWsNp/Zz4vNTfK8eR1069lGWr35NUR5e97XHGrtEZEiTAo9NePhxxTOJjQTCCGZzKRutkRGY4FFMwsaeV4PGLEapX9Nv+JdkgMxL/vlkyDw/HP/voxEi4dRTENwEJkP52GTQ8sOom+NFrPdGuC0Z+Y/CGjuY2wCw9LMPg5BrqDh+TLCDinvJ7jHIM/OnayuFhBGCwW/mXwHIm2r3iRkq1uzJumGpgVGPj7PEGJLKVAUGsfQEq3EW9ffoMGiOS9tcBlbfSLFqYlbyiELKjcrWeLV0sDOgwcgva51ufoDHAAcrwqEvvV6V3OoNEpuaalRlcReCpGeO2HmzW6/covzN2UogliL"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-336-193fb9212607.apk",
+  "webSig2": "ZgCem2mu49sUnSht5TCw/kMv2BKPIrrqoGkwHUw6WQhD3RdevWhBMOO5zYaZdJlen9jV5y2sJ139tWqvNrbyY609g6U9C2lGyolzp0ZrHg9NodjCkkYJTFc1iMG2acPBBpRVd4I8ycA8AaeWVMGSDKx0N029rDvGr6mUleSyn9tjDFa+cGBAVLVF4yI+JCNmd9qxVlWyntx3qlC7XjRyCeJV9jljzrq1qHNi/5zDyPCO/bqnO8jw5ynvQvFnPda5SkksljCAj6Z1w/muPWbs2EIRgMQj+/30louJ9B+iqoelg1xTxnSKBPwoGTxSZ76ijww5gzmdtivQ9OGBAHZ0+tlZiaIm7q5chFXyMF5ZhGVQZ/8uUYTy/pXqjU6XJVd0t6B+F4O5sTniTw+rtVm0yCTLf7HHLsCRoDlHCa8MJp/P/RJZ7QSAFipuas+fL5gGIC2V5/DAuawJ1sgRjBPB5unGZGKLnTlkarU9ULKx3Qz73NEEmuUIGMYBjykhQYYY"
 }

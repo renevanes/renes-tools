@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.335",
+    "date": "2026-12-09",
+    "changes": [
+      "Het overzicht op het startscherm toont nu ook hoeveel nieuwe en openstaande berichten er in Signalen staan; een tik opent Signalen. Uit te zetten in Startscherm aanpassen → Overzicht."
+    ]
+  },
+  {
     "version": "1.334",
     "date": "2026-12-09",
     "changes": [
