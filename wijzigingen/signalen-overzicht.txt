@@ -1,1 +1,0 @@
-Het overzicht op het startscherm toont nu ook hoeveel nieuwe en openstaande berichten er in Signalen staan; een tik opent Signalen. Uit te zetten in Startscherm aanpassen → Overzicht.
