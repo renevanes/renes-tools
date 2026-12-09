@@ -372,6 +372,19 @@ final class FacturenIndeling {
         throw new Exception("Kies wat je wilt blokkeren");
     }
 
+    /**
+     * Een regel die te veel tegenhoudt weigeren: een gratis maildomein of factuurplatform (dan alles van iedereen daar) of
+     * Rene's eigen adres of domein (dan alles wat hij doorstuurt). Zuiver (getest).
+     */
+    static void nietTeBreed(JSONObject regel, FacturenHerken.Kennis k) throws Exception {
+        for (String w : FacturenHerken.lijst(regel.optJSONArray("afzenders"))) {
+            String d = w.contains("@") ? FacturenHerken.domein(w) : w;
+            if (k.adressen.contains(w)) throw new Exception("Dit is je eigen adres: dat kun je niet negeren");
+            if (!w.contains("@") && (k.freemail.contains(d) || k.platforms.contains(d))) throw new Exception("Dit domein gebruiken veel afzenders (gratis mail of een factuurplatform): kies een los adres of de naam");
+            if (!w.contains("@")) for (String a : k.adressen) if (FacturenHerken.regelPast(w, a)) throw new Exception("Dit is het domein van je eigen adres: kies een los adres");
+        }
+    }
+
     /** De waarde van een regel (het adres, domein of de naam), om hem bij andere leveranciers weg te halen. */
     private static String regelWaarde(JSONObject regel) {
         List<String> a = FacturenHerken.lijst(regel.optJSONArray("afzenders"));
@@ -409,19 +422,25 @@ final class FacturenIndeling {
     static int verwijderEnBlokkeer(Context c, String id, String soort, String waarde) throws Exception {
         if (FacturenHerken.NIET_HERKEND.equals(id)) throw new Exception("Niet herkend kun je niet blokkeren: zet de facturen bij een leverancier of verwijder ze");
         JSONObject regel = blokRegel(soort, waarde);
+        nietTeBreed(regel, FacturenHerken.kennis(c));
         begin();
         try {
             int n = 0;
             synchronized (Facturen.LOCK) {
                 JSONArray levs = leveranciers(c);
                 JSONObject l = uitMail(levs, id);
+                if (l.optBoolean("zelf")) throw new Exception("Een leverancier die je zelf toevoegde, verwijder je zonder blokkeren");
                 l.put("herken", regel).put("overslaan", true).put("negeer", true).put("nieuw", false).put("voorstel", "").put("zelf", false);
                 regelElders(levs, id, regel);
                 Facturen.schrijfAlle(c, Facturen.normaalAlle(levs));
                 JSONObject all = FacturenDossier.alle(c);
                 List<String> shas = new ArrayList<>();
                 for (Iterator<String> it = all.keys(); it.hasNext(); ) { String k = it.next(); JSONObject s = all.optJSONObject(k); if (s != null && id.equals(s.optString("leverancier"))) shas.add(k); }
-                for (String sha : shas) { FacturenDossier.verwijder(c, sha, false); n++; } // de mailbron onthoudt ze: komen niet terug
+                int mis = 0;
+                for (String sha : shas) { // de mailbron onthoudt ze: komen niet terug. Lukt er een niet, dan de rest wel
+                    try { FacturenDossier.verwijder(c, sha, false); n++; } catch (Exception e) { mis++; }
+                }
+                if (mis > 0) throw new Exception("Geblokkeerd, maar " + mis + " van de " + shas.size() + " facturen konden niet weg; verwijder ze in het dossier");
             }
             return n;
         } finally { BEZIG.set(false); }
@@ -433,6 +452,7 @@ final class FacturenIndeling {
      */
     static String negeer(Context c, String soort, String waarde, String sha) throws Exception {
         JSONObject regel = blokRegel(soort, waarde);
+        nietTeBreed(regel, FacturenHerken.kennis(c));
         String w = regelWaarde(regel);
         begin();
         try {

@@ -418,8 +418,10 @@ final class FacturenHerken {
     static JSONObject kies(JSONArray levs, JSONObject km, Kennis k) {
         JSONObject uit = new JSONObject();
         try {
-            List<JSONObject> doelen = doelen(levs);
+            List<JSONObject> alle = doelen(levs), doelen = new ArrayList<>();
             String adres = km.optString("adres"), domein = km.optString("domein"), soort = km.optString("soort");
+            // Eerst de regels uit Genegeerd: die gaan voor alles en passen alleen op hun eigen regel (nooit op nummers)
+            for (JSONObject l : alle) { if (l.optBoolean("negeer")) { if (negeerPast(l, km)) return uit.put("id", l.optString("id")).put("hoe", "negeer"); } else doelen.add(l); }
             for (JSONObject l : doelen) for (String r : lijst(herken(l).optJSONArray("afzenders")))
                 if (regelPast(r, adres)) return uit.put("id", l.optString("id")).put("hoe", "regel");
             for (String[] laag : new String[][]{{"btw", "kvk"}, {"iban"}}) {
@@ -435,6 +437,17 @@ final class FacturenHerken {
                 for (JSONObject l : doelen) if (lijst(herken(l).optJSONArray("namen")).contains(naam)) return uit.put("id", l.optString("id")).put("hoe", "naam");
         } catch (Exception ignored) { }
         return uit;
+    }
+
+    /** Past een regel uit Genegeerd: het adres (of domein) van de afzender, bij een platform ook het domein van het antwoordadres, of de naam. */
+    static boolean negeerPast(JSONObject l, JSONObject km) {
+        JSONObject h = herken(l);
+        String adres = km.optString("adres"), domein = km.optString("domein"), naam = km.optString("naam").toLowerCase(Locale.ROOT).trim();
+        for (String r : lijst(h.optJSONArray("afzenders"))) {
+            if (regelPast(r, adres)) return true;
+            if (!r.contains("@") && "domein".equals(km.optString("soort")) && !domein.isEmpty() && (domein.equals(r) || domein.endsWith("." + r))) return true;
+        }
+        return !naam.isEmpty() && lijst(h.optJSONArray("namen")).contains(naam);
     }
 
     private static boolean ietsAnders(JSONArray levs, String id, String soort, String waarde) {

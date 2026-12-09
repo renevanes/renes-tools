@@ -8,7 +8,8 @@ function faHerkTekst(l){
   const h = l.herken || {}, w = [].concat(h.afzenders || [], h.domeinen || [], h.namen || []);
   const nr = (h.btw || []).length + (h.kvk || []).length + (h.iban || []).length;
   if (!w.length && !nr) return t('alleen handmatig');
-  return t('herkend aan {wat}', { wat: w.slice(0, 2).join(', ') + (w.length > 2 ? '…' : '') + (nr ? (w.length ? ' ' + t('en') + ' ' : '') + tn(nr, '1 nummer', '{n} nummers') : '') });
+  const wat = w.slice(0, 2).join(', ') + (w.length > 2 ? '…' : ''), nummers = tn(nr, '1 nummer', '{n} nummers');
+  return !nr ? t('herkend aan {wat}', { wat }) : !w.length ? t('herkend aan {wat}', { wat: nummers }) : t('herkend aan {wat} en {nummers}', { wat, nummers });
 }
 
 /** Te beoordelen: nieuw gevonden in de mail; de facturen staan al in het dossier, maar gaan pas na Klopt naar de boekhouder. */
@@ -21,7 +22,7 @@ function faBeoorRender(lijst){
   $('#fa-beoor').innerHTML = lijst.map(l => {
     const v = faVoorstel(l), id = esc(l.id), naam = esc(faNaam(l));
     return '<div class="srow"><button class="sbtn" data-id="' + id + '" onclick="faOpen(this.dataset.id)"><span class="vpic" aria-hidden="true">' + uiIcon('mail') + '</span>' +
-      '<span class="stxt"><b translate="no">' + naam + '</b><small>' + esc(faUitTekst(l)) + '</small>' +
+      '<span class="stxt"><b translate="no">' + naam + '</b><small translate="no">' + esc(faUitTekst(l)) + '</small>' +
       (v ? '<small>' + esc(t('Hoort dit bij {naam}?', { naam: v.naam })) + '</small>' : '') + '</span></button>' +
       (l.id === FA_NIET_HERKEND ? '' : '<button class="mini" data-id="' + id + '" onclick="faKlopt(this.dataset.id)" aria-label="' + esc(t('{naam}: klopt', { naam: faNaam(l) })) + '">' + esc(t('Klopt')) + '</button>' +
       '<button class="icon-btn" data-id="' + id + '" onclick="faBlokId(this.dataset.id)" aria-label="' + esc(t('{naam} verwijderen en blokkeren', { naam: faNaam(l) })) + '">' + uiIcon('trash') + '</button>') + '</div>';
@@ -56,11 +57,12 @@ function faBlokVraag(l){
   const doe = (soort, w) => askConfirm(t('{naam} verwijderen?', { naam: faNaam(l) }),
     (n ? tn(n, 'Eén factuur gaat uit het dossier en uit de app.', '{n} facturen gaan uit het dossier en uit de app.') + ' ' : '') +
     t('Mail van {wat} slaat Tools voortaan over. Kopieën in je backup-map, op Drive en in je mail blijven staan. Terugzetten kan bij Facturen → Instellingen → Genegeerde afzenders.', { wat: w }),
-    t('Verwijderen'), () => {
-      const r = rdJson(Android.facturenLevBlokkeer(l.id, soort, w), { error: t('Verwijderen lukt niet') });
+    t('Verwijderen'), () => uiBezigNu(t('Verwijderen…'), () => Android.facturenLevBlokkeer(l.id, soort, w)).then(uit => {
+      const r = rdJson(uit, { error: t('Verwijderen lukt niet') });
+      faRender(); fdLaad();
       if (r.error) { toast(r.error); return; }
-      toast(t('✓ {naam} verwijderd; {wat} wordt genegeerd', { naam: faNaam(l), wat: w })); faRender(); fdLaad();
-    });
+      toast(t('✓ {naam} verwijderd; {wat} wordt genegeerd', { naam: faNaam(l), wat: w }));
+    }));
   openSheet(t('{naam} verwijderen en blokkeren', { naam: faNaam(l) }), t('Wat moet Tools voortaan negeren?'), faBlokOpties(k, doe));
 }
 

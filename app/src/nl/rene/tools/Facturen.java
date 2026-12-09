@@ -803,6 +803,7 @@ final class Facturen {
             JSONObject doel = keuze.has("id") ? zoek(levs, keuze.optString("id")) : null;
             if (doel == null && zelfdeMail != null && zelfdeMail != bron && !FacturenHerken.NIET_HERKEND.equals(zelfdeMail.optString("id")))
                 doel = zoek(levs, zelfdeMail.optString("id"));
+            if (doel != null && doel.optBoolean("negeer")) return doel; // een regel uit Genegeerd leert niets bij (anders groeit hij)
             if (doel != null) {
                 boolean bij = FacturenHerken.leer(doel, km, levs, k);
                 if (uitMail(doel)) {

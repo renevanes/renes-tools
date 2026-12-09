@@ -1832,12 +1832,14 @@ if (!window.Android) window.Android = (function(){
       if (soort !== 'adres' && soort !== 'domein') return { error: 'Kies wat je wilt blokkeren' };
       if ((soort === 'adres') !== w.includes('@')) return { error: soort === 'adres' ? 'Vul een mailadres in' : 'Vul een domein in, zoals winkel.nl' };
       if (soort === 'domein' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(w)) return { error: 'Geen geldig mailadres of domein: ' + w };
+      if (soort === 'domein' && (this._faPlatforms.includes(w) || this._faFreemail.includes(w))) return { error: 'Dit domein gebruiken veel afzenders (gratis mail of een factuurplatform): kies een los adres of de naam' };
       return { afzenders: [w] }; },
     _faRegelElders(behalve, r){ const w = (r.afzenders || r.namen)[0]; this._fa.lev.forEach(l => { if (l.id === behalve || !l.herken) return;
       ['afzenders', 'namen'].forEach(k => { if (l.herken[k]) l.herken[k] = l.herken[k].filter(x => x !== w); }); }); },
     facturenLevBlokkeer(id, soort, waarde){ const f = this._fa, l = f.lev.find(x => x.id === id); if (!l) return JSON.stringify({ error: 'Leverancier niet gevonden' });
       if (l.soort !== 'uitmail') return JSON.stringify({ error: 'Dit kan alleen bij een leverancier uit je mail' });
       if (id === 'niet-herkend') return JSON.stringify({ error: 'Niet herkend kun je niet blokkeren: zet de facturen bij een leverancier of verwijder ze' });
+      if (l.zelf) return JSON.stringify({ error: 'Een leverancier die je zelf toevoegde, verwijder je zonder blokkeren' });
       const r = this._faRegel(soort, waarde); if (r.error) return JSON.stringify(r);
       Object.assign(l, { herken: r, overslaan: true, negeer: true, nieuw: false, voorstel: '', zelf: false }); this._faRegelElders(id, r);
       let weg = 0; Object.keys(f.dos || {}).forEach(k => { if (f.dos[k].leverancier === id) { delete f.dos[k]; weg++; } }); delete f.pdf[id];

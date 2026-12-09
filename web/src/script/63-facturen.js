@@ -123,7 +123,7 @@ function faUitTekst(l){
 function faUitRij(l){
   const v = faVoorstel(l);
   return '<div class="srow"><button class="sbtn" data-id="' + esc(l.id) + '" onclick="faOpen(this.dataset.id)"><span class="vpic" aria-hidden="true">' + uiIcon('mail') + '</span>' +
-    '<span class="stxt"><b translate="no">' + esc(faNaam(l)) + (l.nieuw ? '<span class="fa-nieuw">' + esc(t('Nieuw')) + '</span>' : '') + '</b><small>' + esc(faUitTekst(l)) + '</small>' +
+    '<span class="stxt"><b translate="no">' + esc(faNaam(l)) + (l.nieuw ? '<span class="fa-nieuw">' + esc(t('Nieuw')) + '</span>' : '') + '</b><small translate="no">' + esc(faUitTekst(l)) + '</small>' +
     (v ? '<small>' + esc(t('Hoort dit bij {naam}?', { naam: v.naam })) + '</small>' : '') + '</span></button></div>';
 }
 function faUitRender(){

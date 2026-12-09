@@ -256,6 +256,21 @@ public class FacturenHerkenTest {
         check(FacturenIndeling.regelElders(bl, "bol", FacturenIndeling.blokRegel("domein", "bol.com")) && FacturenHerken.lijst(bl.getJSONObject(0).getJSONObject("herken").getJSONArray("afzenders")).equals(Collections.singletonList("x@y.nl"))
                 && bl.getJSONObject(1).getJSONObject("herken").getJSONArray("afzenders").length() == 1, "blokkeren: de regel gaat weg bij andere leveranciers, niet bij de regel zelf");
         check(FacturenHerken.kies(bl, FacturenHerken.kenmerken(bron("Bol <factuur@bol.com>"), "KvK 32020000", k), k).optString("id").equals("bol"), "blokkeren: mail van dat domein komt bij de regel (overslaan)");
+        // Een regel gaat voor, ook als hij achteraan staat en een andere leverancier het domein heeft; hij past nooit op nummers
+        JSONArray vl = new JSONArray().put(uitmail("winkel", "Winkel", new JSONObject().put("domeinen", new JSONArray().put("winkel.nl")).put("kvk", new JSONArray().put("11112222"))))
+                .put(uitmail("info", "info@winkel.nl", FacturenIndeling.blokRegel("adres", "info@winkel.nl")).put("overslaan", true).put("negeer", true));
+        check(FacturenHerken.kies(vl, FacturenHerken.kenmerken(bron("<info@winkel.nl>"), "", k), k).optString("id").equals("info")
+                && FacturenHerken.kies(vl, FacturenHerken.kenmerken(bron("<factuur@winkel.nl>"), "KvK 11112222", k), k).optString("id").equals("winkel"), "regel uit Genegeerd gaat voor, alleen op zijn eigen adres");
+        JSONArray vn = new JSONArray().put(uitmail("neg", "x", FacturenIndeling.blokRegel("adres", "info@winkel.nl")).put("overslaan", true).put("negeer", true).put("herken", new JSONObject().put("afzenders", new JSONArray().put("info@winkel.nl")).put("kvk", new JSONArray().put("11112222"))));
+        check(!FacturenHerken.kies(vn, FacturenHerken.kenmerken(bron("<a@ander.nl>"), "KvK 11112222", k), k).optString("id").equals("neg"), "een regel past nooit op een nummer");
+        JSONObject stripeAntw = FacturenHerken.kenmerken(new JSONObject().put("afzender", "Webshop <invoice@stripe.com>").put("antwoordAan", "info@webshop.nl"), "", k);
+        JSONArray vp = new JSONArray().put(uitmail("ws", "webshop.nl", FacturenIndeling.blokRegel("domein", "webshop.nl")).put("overslaan", true).put("negeer", true));
+        check(FacturenHerken.kies(vp, stripeAntw, k).optString("id").equals("ws"), "domein geblokkeerd: ook via een platform met dat antwoordadres");
+        for (String[] f : new String[][]{{"domein", "gmail.com"}, {"domein", "moneybird.com"}, {"adres", "rene@esape.nl"}, {"domein", "esape.nl"}}) {
+            boolean fout = false; try { FacturenIndeling.nietTeBreed(FacturenIndeling.blokRegel(f[0], f[1]), k); } catch (Exception e) { fout = true; }
+            check(fout, "te breed, geweigerd: " + f[1]);
+        }
+        FacturenIndeling.nietTeBreed(FacturenIndeling.blokRegel("adres", "jan@gmail.com"), k);
         JSONObject zelfL = Facturen.normaal(new JSONObject().put("naam", "Kapper").put("soort", "uitmail").put("zelf", true).put("negeer", true));
         check(zelfL.optBoolean("zelf") && zelfL.optBoolean("negeer") && !Facturen.normaal(new JSONObject().put("naam", "X").put("soort", "uitmail")).optBoolean("zelf"), "zelf toegevoegd en negeer blijven bewaard");
 
