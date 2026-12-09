@@ -585,7 +585,7 @@ function wcnLees(){
 }
 function wcnBewaarStil(){
   const r = rdJson(Android.wcBronBewaar(JSON.stringify(wcnLees())), {}) || {};
-  if (r.error) { toast(r.error); return null; }
+  if (r.error) { uiTab('#s-wcbron-kt-tabs', '0'); toast(r.error); return null; } // de velden staan op het eerste tabblad
   wcBronId = r.id;
   $('#wcn-sjabloonkaart').hidden = true; $('#wcn-menu').hidden = false; $('#wcn-h1').textContent = t('Bron');
   wcState();

@@ -165,7 +165,7 @@ function slpZet(w, plek){
     t('Als beluisterd laten'), doe, terug);
 }
 /* Vanuit ⋯ op Podcasts: naar de lijst op Instellingen van Podcasts → Avond en slapen; terug gaat naar Podcasts */
-function slpLijstOpen(){ jumpTo('podsetavond'); setTimeout(() => { const c = $('#ps-slp-lijst'); if (c && c.children.length) c.scrollIntoView({ block: 'start' }); }, 50); }
+function slpLijstOpen(){ jumpTo('podsetavond'); uiOpenTo($('#ps-slp')); setTimeout(() => { const c = $('#ps-slp-lijst'); if (c && c.children.length) c.scrollIntoView({ block: 'start' }); }, 50); }
 
 /* In het venster Slaaptimer (alleen bij podcasts, niet op een Chromecast): wat er gebeurt met afleveringen die aflopen
    terwijl de timer loopt. Dezelfde instelling als op Instellingen van Podcasts (wens van Rene: bij de slaaptimer). */

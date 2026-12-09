@@ -49,6 +49,18 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
       return uit;
     });
     ok(!brede.length, tag + 'elk scherm met kaarttabbladen: 2 tot 4 tabbladen, namen passen (' + brede + ')');
+    // Wat altijd zichtbaar hoort (Bewaren, de uitleg, een stand boven de tabbladen) staat nooit in een tabblad
+    const vast = await pg.evaluate(() => [...document.querySelectorAll('[data-kaarttabs] [data-tabvast]')].filter(e => e.closest('.kt-paneel')).map(e => e.id || e.className));
+    ok(!vast.length, tag + 'data-tabvast staat onder de tabbladen, niet erin (' + vast + ')');
+    const fout = await pg.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(e => e.closest('[data-kaarttabs]') && !e.closest('.kt-paneel') && e.getAttribute('role') !== 'tab').map(e => e.dataset.tab));
+    ok(!fout.length, tag + 'elk data-tab is een kind van het blok met data-kaarttabs (' + fout + ')');
+    // Misschien gemist (vanuit ⋯ op Podcasts): het juiste tabblad
+    await pg.evaluate(() => { show('podcasts'); slpLijstOpen(); }); await pg.waitForTimeout(120);
+    ok(await pg.evaluate(() => current === 'podsetavond') && await pg.isVisible('#ps-slp'), tag + 'Misschien gemist opent op zijn eigen tabblad');
+    // Eén tabblad over (Play-versie): geen balk
+    const een = await pg.evaluate(async () => { show('gebruikontgr'); const f = document.getElementById('s-gebruikontgr-kt-p-1').firstElementChild; f.classList.add('play-weg'); await new Promise(r => setTimeout(r, 30));
+      const weg = document.getElementById('s-gebruikontgr-kt-tabs').parentElement.hidden; f.classList.remove('play-weg'); await new Promise(r => setTimeout(r, 30)); return [weg, document.getElementById('s-gebruikontgr-kt-tabs').parentElement.hidden]; });
+    ok(een[0] && !een[1], tag + 'nog maar één tabblad (Play-versie): geen tabbalk, anders weer wel');
     // Modellen: per soort een tabblad
     await pg.evaluate(() => show('models')); await pg.waitForTimeout(200);
     ok((await pg.$$eval('#s-models-kt-tabs [role=tab]', x => x.map(e => e.textContent))).join() === 'Assistent,Spraak,Zoeken,Voorlezen' || (await pg.$$eval('#s-models-kt-tabs [role=tab]', x => x.length)) === 4, tag + 'Modellen: per soort een tabblad');

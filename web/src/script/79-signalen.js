@@ -279,7 +279,7 @@ function snbLees(){
 }
 function snbBewaar(){
   const r = rdJson(Android.signalenBron(JSON.stringify(snbLees())), {});
-  if (!r || !r.ok) { toast((r && r.fout) || t('Opslaan lukte niet.')); return; }
+  if (!r || !r.ok) { uiTab('#s-snbron-kt-tabs', '0'); toast((r && r.fout) || t('Opslaan lukte niet.')); return; } // de velden staan op het eerste tabblad
   toast(t('Bewaard'));
   snLaad();
   const b = snBronnen().find(x => x.id === r.id);
@@ -288,7 +288,7 @@ function snbBewaar(){
 }
 function snbProef(){
   const web = ((sn.bron && sn.bron.soort) || 'web') === 'web';
-  if (web && !$('#snb-url').value.trim()) { toast(t('Vul eerst het adres van de pagina in.')); return; }
+  if (web && !$('#snb-url').value.trim()) { uiOpenTo($('#snb-url')); $('#snb-url').focus(); toast(t('Vul eerst het adres van de pagina in.')); return; }
   $('#snb-proefkaart').hidden = false; $('#snb-proeflijst').innerHTML = '';
   uiWachtTekst($('#snb-proefstand'), web ? t('De pagina wordt opgehaald…') : t('Bezig met nakijken…'));
   Android.signalenProef(JSON.stringify(snbLees()));

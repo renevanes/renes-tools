@@ -58,7 +58,7 @@ function uiPatterns(root){
    (hidden), verdwijnt; de id's van de kaarten blijven, dus de code die ze vult merkt niets. De tabbladen komen er pas bij
    het eerste openen van het scherm (grens van prestaties.test.js). Van buiten het scherm begint het op het eerste
    tabblad (uiKaartTabsBegin in show), terug uit een dieper scherm houdt het tabblad. */
-function uiKaartTabs(main){ // main = het blok met data-kaarttabs
+function uiKaartTabs(main){ // main = het blok met data-kaarttabs (één per scherm)
   if (main.dataset.ktKlaar) return; main.dataset.ktKlaar = '1';
   const scr = main.closest('section.screen'), naam = (scr ? scr.id : 'kt') + '-kt';
   const kids = [...main.children]; let at = kids.findIndex(k => k.dataset.tab); if (at < 0) return;
@@ -70,9 +70,9 @@ function uiKaartTabs(main){ // main = het blok met data-kaarttabs
   });
   const wrap = document.createElement('div'); wrap.className = 'pctabs-wrap';
   const lijst = document.createElement('div');
-  lijst.className = 'pctabs' + (tabs.length === 2 ? ' two' : tabs.length >= 4 ? ' pc4' : '');
+  lijst.className = 'pctabs pc4'; // flex: een verborgen tabblad laat geen gat
   lijst.id = naam + '-tabs'; lijst.setAttribute('role', 'tablist'); lijst.dataset.uitab = ''; // taal-vast: id, geen tekst
-  const h1 = scr && scr.querySelector('h1'); if (h1) lijst.setAttribute('aria-label', h1.textContent.trim());
+  const h1 = scr && scr.querySelector('h1'); if (h1) { if (!h1.id) h1.id = naam + '-h1'; lijst.setAttribute('aria-labelledby', h1.id); }
   wrap.appendChild(lijst); main.insertBefore(wrap, kids[at]);
   lijst.ktVrij = true; lijst.addEventListener('click', () => { lijst.ktVrij = false; }); lijst.addEventListener('keydown', () => { lijst.ktVrij = false; });
   let voor = wrap;
@@ -85,15 +85,21 @@ function uiKaartTabs(main){ // main = het blok met data-kaarttabs
     p.setAttribute('aria-labelledby', b.id); p.hidden = i > 0; p.className = 'kt-paneel';
     voor.after(p); voor = p; tb.els.forEach(e => p.appendChild(e));
     // Alles in het tabblad verborgen (een kaart die deze telefoon niet kan) = geen tabblad
+    // (een kop die het tabblad begint telt niet mee; de Play-versie verbergt met .play-weg)
+    const telt = tb.els.filter((e, j) => !(j === 0 && /^H[1-6]$/.test(e.tagName) && tb.els.length > 1));
     const kijk = () => {
-      const weg = tb.els.every(e => e.hidden);
-      if (b.hidden === weg) return;
-      b.hidden = weg; if (weg && b.getAttribute('aria-selected') === 'true') uiTab(lijst, '');
-      else if (!weg && lijst.ktVrij) uiTab(lijst, '0'); // net binnen en nog niets gekozen: het eerste tabblad dat er is
+      const weg = telt.every(e => e.hidden || e.classList.contains('play-weg'));
+      if (b.hidden !== weg) {
+        b.hidden = weg; if (weg && b.getAttribute('aria-selected') === 'true') uiTab(lijst, '');
+        else if (!weg && lijst.ktVrij) uiTab(lijst, '0'); // net binnen en nog niets gekozen: het eerste tabblad dat er is
+      }
+      if (lijst.children.length === tabs.length) wrap.hidden = lijst.querySelectorAll('[role=tab]:not([hidden])').length < 2; // één tabblad: geen balk
     };
-    tb.els.forEach(e => new MutationObserver(kijk).observe(e, { attributes: true, attributeFilter: ['hidden'] }));
-    kijk();
+    telt.forEach(e => new MutationObserver(kijk).observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] }));
+    tb.kijk = kijk;
   });
+  tabs.forEach(tb => tb.kijk()); // pas als alle knoppen er zijn
+  lijst.ktVrij = true; uiTab(lijst, '0');
 }
 /** Van buiten het scherm (niet terug uit een scherm eronder): het eerste tabblad. */
 function uiKaartTabsBegin(name, van){
