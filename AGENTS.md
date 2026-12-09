@@ -997,6 +997,20 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   wat via die bron binnenkwam, ook leveranciers die er later bij komen. Herkennen gebeurt alleen op de telefoon: geen
   opzoekdiensten, en geen namen, nummers of adressen in het logboek of in Statistieken. Interfacetest:
   `tests/ui/facturen-mail-leveranciers.test.js`.
+- **Leveranciers beheren** (wens van Rene, 09-12-2026; `63c-leveranciers.js`, `FacturenIndeling.blokKeuzes`/`verwijderEnBlokkeer`/`negeer`,
+  test `tests/ui/facturen-leveranciers-beheer.test.js` en `FacturenHerkenTest`): een nieuw gevonden leverancier (`nieuw`) staat
+  op Uit je mail onder **Te beoordelen** (Klopt en verwijderen in de rij); zijn facturen staan in het dossier, maar gaan pas
+  na Klopt (of Bewaren in de instellingen) vanzelf naar de boekhouder (`FacturenAanlever.openStukken`: `nieuw` telt als
+  overgeslagen, tenzij Rene hem bij de ontvanger zelf aanvinkte). **Verwijderen** = verwijderen en blokkeren (keuze van Rene):
+  de rij wordt een regel (`overslaan` + `negeer`, herkenning alleen de gekozen waarde: `afzenders` = adres of domein, dat
+  gaat voor alles in `kies`; bij een platform `namen`) en zijn facturen gaan uit het dossier; de keuzes komen uit de
+  herkenning en de kenmerken van zijn facturen, het domein voorgesteld (nooit dat van een gratis mailadres of platform).
+  `regelElders` haalt die waarde bij andere leveranciers weg. **Genegeerde afzenders** (`s-facneg`, Instellingen van
+  Facturen): alle regels en overgeslagen leveranciers, met Terugzetten (een `negeer`-regel gaat dan weg, de overgeslagen
+  mails komen bij de volgende keer zoeken weer binnen als Te beoordelen) en zelf een adres of domein toevoegen. **Geen
+  factuur** (verwijderen bij een factuur uit de mail): die factuur weg en de gekozen afzender een regel. **Zelf toevoegen**
+  (Leverancier toevoegen): Leverancier uit je mail (eigen herkenning) of Alleen handmatig; beide `uitmail` met `zelf`,
+  op het tabblad Leveranciers, gewoon te verwijderen (zonder blokkeren). Niet herkend kan alleen overslaan.
 - **Dossier** (`FacturenDossier`, `facturen/dossier.bin` (versleuteld), scherm `s-facdos`/`s-facstuk`): per factuur (sleutel = SHA-256)
   de bron (website of mail: afzender, onderwerp, datum), herkende factuurgegevens (nummer, datum, bedrag, btw; Rene kan ze
   aanpassen), alle plekken waar hij staat (`Facturen.aflever` noteert ze met `FacturenDossier.plek`) en aan wie hij is

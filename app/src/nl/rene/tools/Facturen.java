@@ -225,12 +225,15 @@ final class Facturen {
 
     /**
      * Een leverancier die Tools in de mail vond (soort uitmail): geen website en geen eigen planning (de mailbron haalt op),
-     * wel een eigen naam, herkenning, map en opslag. nieuw = Rene heeft hem nog niet bekeken; overslaan = geen facturen bewaren.
+     * wel een eigen naam, herkenning, map en opslag. nieuw = Rene heeft hem nog niet bekeken (Te beoordelen: de facturen
+     * staan in het dossier, maar gaan nog niet vanzelf naar de boekhouder); overslaan = geen facturen bewaren.
      */
     private static JSONObject uitMail(JSONObject in, JSONObject o, String naam) throws Exception {
         o.put("sjabloon", FacturenHerken.SOORT).put("soort", FacturenHerken.SOORT).put("startUrl", "").put("schema", "uit");
         o.put("herken", FacturenHerken.herkenNormaal(in.optJSONObject("herken")));
         o.put("nieuw", in.optBoolean("nieuw", false)).put("overslaan", in.optBoolean("overslaan", false));
+        // zelf = Rene voegde hem zelf toe (uit de mail of alleen handmatig); negeer = alleen een regel om af te wijzen (Genegeerd)
+        o.put("zelf", in.optBoolean("zelf", false)).put("negeer", in.optBoolean("negeer", false));
         String vs = in.optString("voorstel", "").trim();
         o.put("voorstel", vs.isEmpty() ? "" : veiligId(vs));
         JSONArray b = new JSONArray();

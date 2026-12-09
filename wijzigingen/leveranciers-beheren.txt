@@ -1,0 +1,5 @@
+Facturen: nieuwe leveranciers uit je mail staan eerst onder Te beoordelen; hun facturen gaan pas naar je boekhouder als je op Klopt tikt.
+Facturen: een leverancier uit je mail verwijderen blokkeert hem meteen (het hele domein, één adres of de naam bij een factuurplatform), zodat hij niet terugkomt.
+Facturen: nieuw scherm Genegeerde afzenders (Instellingen van Facturen) om te bekijken, terug te zetten of zelf een adres of domein te negeren.
+Facturen: bij een factuur uit je mail kun je kiezen voor "Geen factuur": die gaat weg en de afzender wordt voortaan genegeerd.
+Facturen: zelf een leverancier toevoegen die Tools in je mail herkent, of een leverancier alleen voor facturen die je zelf toevoegt.

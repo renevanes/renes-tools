@@ -260,7 +260,7 @@ final class FacturenAanlever {
         JSONObject all = FacturenDossier.alle(c);
         java.util.Set<String> over = new java.util.HashSet<>();
         JSONArray levs = Facturen.lijst(c);
-        for (int i = 0; i < levs.length(); i++) { JSONObject l = levs.optJSONObject(i); if (l != null && Facturen.uitMail(l) && l.optBoolean("overslaan")) over.add(l.optString("id")); }
+        for (int i = 0; i < levs.length(); i++) { JSONObject l = levs.optJSONObject(i); if (l != null && Facturen.uitMail(l) && (l.optBoolean("overslaan") || l.optBoolean("nieuw"))) over.add(l.optString("id")); } // overgeslagen, of nog te beoordelen
         for (Iterator<String> it = all.keys(); it.hasNext(); ) {
             JSONObject s = all.optJSONObject(it.next());
             if ((!alleenBon || Bonnetjes.isBon(s)) && open(ontv, s, over) && FacturenKluis.heeft(c, s)) out.add(s);

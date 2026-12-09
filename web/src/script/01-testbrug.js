@@ -1816,7 +1816,40 @@ if (!window.Android) window.Android = (function(){
       l.overslaan = !!aan; l.nieuw = false; let weg = 0; if (aan && ook) { Object.keys(f.dos || {}).forEach(k => { if (f.dos[k].leverancier === id) { delete f.dos[k]; weg++; } }); delete f.pdf[id]; }
       f.calls.push(['overslaan', id, !!aan, !!ook]);
       if (aan) return JSON.stringify({ weg });
-      let terug = 0; Object.keys(f.overgeslagen || {}).forEach(k => { if (f.overgeslagen[k] === id) { delete f.overgeslagen[k]; terug++; } }); return JSON.stringify({ terug }); },
+      let terug = 0; Object.keys(f.overgeslagen || {}).forEach(k => { if (f.overgeslagen[k] === id) { delete f.overgeslagen[k]; terug++; } });
+      if (l.negeer) f.lev = f.lev.filter(x => x.id !== id); return JSON.stringify({ terug }); },
+    _faPlatforms: ['moneybird.com', 'stripe.com'], _faFreemail: ['gmail.com', 'hotmail.com', 'outlook.com'],
+    facturenLevBlokKeuzes(id, sha){ const f = this._fa, dom = new Set(), adr = new Set(), nm = new Set();
+      let kms = []; if (sha) { const s = (f.dos || {})[sha]; if (!s) return JSON.stringify({ error: 'Factuur niet gevonden in het dossier' }); kms = [s.kenmerken]; }
+      else { const l = f.lev.find(x => x.id === id); if (!l) return JSON.stringify({ error: 'Leverancier niet gevonden' }); const h = l.herken || {};
+        (h.afzenders || []).forEach(x => (x.includes('@') ? adr : dom).add(x)); (h.domeinen || []).forEach(x => dom.add(x)); (h.namen || []).forEach(x => nm.add(x));
+        kms = Object.values(f.dos || {}).filter(s => s.leverancier === id).map(s => s.kenmerken); }
+      kms.filter(Boolean).forEach(km => { if (km.soort === 'eigen') return; const n = (km.naam || '').toLowerCase();
+        if (km.platform) { if (n) nm.add(n); return; } if (km.adres) adr.add(km.adres); if (km.soort === 'domein' && km.domein) dom.add(km.domein); });
+      return JSON.stringify({ domeinen: [...dom].filter(d => !this._faPlatforms.includes(d) && !this._faFreemail.includes(d)).slice(0, 5), adressen: [...adr].slice(0, 8), namen: [...nm].slice(0, 5) }); },
+    _faRegel(soort, w){ w = String(w || '').trim().toLowerCase(); if (!w) return { error: 'Vul een mailadres of domein in' };
+      if (soort === 'naam') return { namen: [w] };
+      if (soort !== 'adres' && soort !== 'domein') return { error: 'Kies wat je wilt blokkeren' };
+      if ((soort === 'adres') !== w.includes('@')) return { error: soort === 'adres' ? 'Vul een mailadres in' : 'Vul een domein in, zoals winkel.nl' };
+      if (soort === 'domein' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(w)) return { error: 'Geen geldig mailadres of domein: ' + w };
+      return { afzenders: [w] }; },
+    _faRegelElders(behalve, r){ const w = (r.afzenders || r.namen)[0]; this._fa.lev.forEach(l => { if (l.id === behalve || !l.herken) return;
+      ['afzenders', 'namen'].forEach(k => { if (l.herken[k]) l.herken[k] = l.herken[k].filter(x => x !== w); }); }); },
+    facturenLevBlokkeer(id, soort, waarde){ const f = this._fa, l = f.lev.find(x => x.id === id); if (!l) return JSON.stringify({ error: 'Leverancier niet gevonden' });
+      if (l.soort !== 'uitmail') return JSON.stringify({ error: 'Dit kan alleen bij een leverancier uit je mail' });
+      if (id === 'niet-herkend') return JSON.stringify({ error: 'Niet herkend kun je niet blokkeren: zet de facturen bij een leverancier of verwijder ze' });
+      const r = this._faRegel(soort, waarde); if (r.error) return JSON.stringify(r);
+      Object.assign(l, { herken: r, overslaan: true, negeer: true, nieuw: false, voorstel: '', zelf: false }); this._faRegelElders(id, r);
+      let weg = 0; Object.keys(f.dos || {}).forEach(k => { if (f.dos[k].leverancier === id) { delete f.dos[k]; weg++; } }); delete f.pdf[id];
+      f.calls.push(['blokkeer', id, soort, waarde]); return JSON.stringify({ weg }); },
+    facturenNegeer(soort, waarde, sha){ const f = this._fa, r = this._faRegel(soort, waarde); if (r.error) return JSON.stringify(r);
+      if (sha && !(f.dos || {})[sha]) return JSON.stringify({ error: 'Factuur niet gevonden in het dossier' });
+      const w = (r.afzenders || r.namen)[0]; let l = f.lev.find(x => x.soort === 'uitmail' && x.overslaan && (((x.herken || {}).afzenders || [])[0] === w || ((x.herken || {}).namen || [])[0] === w));
+      this._faRegelElders(l ? l.id : '', r);
+      if (!l) { let id = w.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), b = id, n = 2; while (f.lev.some(x => x.id === id)) id = b + '-' + n++;
+        l = { id, naam: w, soort: 'uitmail', sjabloon: 'uitmail', herken: r, overslaan: true, negeer: true, bronnen: f.lev.filter(x => x.soort === 'mail').map(x => x.id), schema: 'uit', submap: w }; f.lev.push(l); }
+      if (sha) { const s = f.dos[sha]; delete f.dos[sha]; const p = f.pdf[s.leverancier]; if (p) f.pdf[s.leverancier] = p.filter(x => x.naam !== s.naam); }
+      f.calls.push(['negeer', soort, waarde, sha || '']); return JSON.stringify({ id: l.id }); },
     facturenDossierLeverancier(sha, levId, onthoud){ const f = this._fa, s = (f.dos || {})[sha], w = f.lev.find(x => x.id === levId);
       if (!s) return JSON.stringify({ error: 'Factuur niet gevonden in het dossier' }); if (!s.via) return JSON.stringify({ error: 'Alleen facturen uit je mail kunnen naar een andere leverancier' });
       if (!w || w.soort === 'mail') return JSON.stringify({ error: 'Leverancier niet gevonden' });

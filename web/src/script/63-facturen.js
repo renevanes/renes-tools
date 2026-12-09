@@ -3,7 +3,7 @@
  * Het eigenlijke werk doet de app (FacturenRun, web/facturen-robot.js); hier de lijst en de instellingen. */
 let faSt = { leveranciers: [], sjablonen: [], ec: {} }, faPollT = null, faEdit = null;
 /** De schermen van Facturen (voor enterFacturen en het verversen). */
-var FA_SCHERMEN = ['facturen', 'facset', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv', 'facbon'];
+var FA_SCHERMEN = ['facturen', 'facset', 'facneg', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv', 'facbon'];
 /** Schermen met een formulier dat je zelf invult: niet verversen bij binnenkomen (dat doet het openen). */
 var FA_FORMS = ['faclev', 'facstuk', 'facontv', 'facbon'];
 /** Naar een onderdeel; terug gaat naar waar je vandaan kwam (Google en Eigen Cloud zijn via Opslaan én Koppelingen te bereiken). */
@@ -33,21 +33,21 @@ document.querySelector('#fa-tabs').addEventListener('keydown', e => {
 });
 /** Tellers op de tabbladen, het tabblad Uit je mail alleen als er een mailbron of een leverancier uit de mail is, en de kaart Let op. */
 function faTabsRender(){
-  const levs = faSt.leveranciers, eigen = levs.filter(l => !faUit(l)), uit = levs.filter(l => faUit(l) && !l.overslaan);
+  const levs = faSt.leveranciers, eigen = levs.filter(l => !faUit(l)), uit = levs.filter(l => faUit(l) && !l.overslaan && !l.zelf);
   const fout = eigen.filter(l => ['mis', 'pw'].includes(faPeriode(l).soort)), nNieuw = uit.filter(l => l.nieuw).length;
   const mail = uit.length || eigen.some(l => l.soort === 'mail');
   $('#fa-tab-mail').hidden = !mail; $('#fa-tabs').classList.toggle('two', !mail);
   $('#fa-tab-lev-n').textContent = fout.length ? String(fout.length) : '';
   $('#fa-tab-mail-n').textContent = nNieuw ? String(nNieuw) : '';
   $('#fa-tab-lev').setAttribute('aria-label', fout.length ? tn(fout.length, 'Leveranciers, 1 mislukt', 'Leveranciers, {n} mislukt') : t('Leveranciers'));
-  $('#fa-tab-mail').setAttribute('aria-label', nNieuw ? tn(nNieuw, 'Uit je mail, 1 nieuw', 'Uit je mail, {n} nieuw') : t('Uit je mail'));
+  $('#fa-tab-mail').setAttribute('aria-label', nNieuw ? tn(nNieuw, 'Uit je mail, 1 te beoordelen', 'Uit je mail, {n} te beoordelen') : t('Uit je mail'));
   if (!mail && faTabNu === 'mail') faTab('ov');
   $('#fa-uitleg').hidden = eigen.length > 0;
   const rij = (on, icon, titel, stand, gegevens) => '<button class="strow" onclick="' + on + '"><span class="stic">' + uiIcon(icon) + '</span><span class="sttxt"><b>' + esc(titel) + '</b><small' + (gegevens ? ' class="bad" translate="no"' : '') + '>' + esc(stand) + '</small></span>' + uiIcon('chevron-right').replace('ui-icon', 'ui-icon stchev') + '</button>';
   const regels = [];
   if (!eigen.length) regels.push(rij("faTab('lev', true)", 'plus', t('Leverancier toevoegen'), t('Een website waar je inlogt, of je mail'), false));
   if (fout.length) regels.push(rij("faTab('lev', true)", 'alert', tn(fout.length, '1 leverancier lukt niet', '{n} leveranciers lukken niet'), fout.map(l => l.naam).join(', '), true));
-  if (nNieuw) regels.push(rij("faTab('mail', true)", 'mail', tn(nNieuw, '1 nieuwe leverancier in je mail', '{n} nieuwe leveranciers in je mail'), t('Kijk of ze kloppen'), false));
+  if (nNieuw) regels.push(rij("faTab('mail', true)", 'mail', tn(nNieuw, '1 leverancier te beoordelen', '{n} leveranciers te beoordelen'), t('Nieuw in je mail: kijk of ze kloppen'), false));
   $('#fa-let').hidden = !regels.length; $('#fa-let').innerHTML = regels.join('');
   $('#fa-uit-leeg').innerHTML = uit.length ? '' : uiEmpty('mail', t('Nog geen leveranciers uit je mail. Zodra je mailbron facturen vindt, staat hier elke afzender apart.'));
 }
@@ -118,7 +118,7 @@ function faUitAlles(){ faUitOpen = !faUitOpen; faRender(true); }
 function faVoorstel(l){ const v = l.voorstel && faSt.leveranciers.find(x => x.id === l.voorstel); return v && v.soort !== 'mail' && !v.overslaan ? v : null; }
 function faUitTekst(l){
   const n = l.facturen || l.aantal || 0;
-  return (n ? tn(n, '{n} factuur', '{n} facturen') : t('Nog geen facturen')) + (l.laatste ? ' · ' + t('laatste {wanneer}', { wanneer: faDatum(l.laatste) }) : '');
+  return (n ? tn(n, '{n} factuur', '{n} facturen') : t('Nog geen facturen')) + (l.laatste ? ' · ' + t('laatste {wanneer}', { wanneer: faDatum(l.laatste) }) : '') + (l.zelf ? ' · ' + faHerkTekst(l) : '');
 }
 function faUitRij(l){
   const v = faVoorstel(l);
@@ -127,11 +127,12 @@ function faUitRij(l){
     (v ? '<small>' + esc(t('Hoort dit bij {naam}?', { naam: v.naam })) + '</small>' : '') + '</span></button></div>';
 }
 function faUitRender(){
-  const uit = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan)
-    .sort((a, b) => (b.nieuw ? 1 : 0) - (a.nieuw ? 1 : 0) || (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
-  const nNieuw = uit.filter(x => x.nieuw).length, max = Math.max(8, nNieuw);
+  const alle = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && !x.zelf);
+  faBeoorRender(alle.filter(x => x.nieuw));
+  const uit = alle.filter(x => !x.nieuw).sort((a, b) => (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
+  const max = 8;
   $('#fa-uit-blok').hidden = !uit.length;
-  $('#fa-uit-h').textContent = nNieuw ? t('Gevonden in je mail · {n} nieuw', { n: nNieuw }) : t('Gevonden in je mail');
+  $('#fa-uit-h').textContent = t('Gevonden in je mail');
   $('#fa-uit').innerHTML = (faUitOpen ? uit : uit.slice(0, max)).map(faUitRij).join('');
   $('#fa-uit-meer').hidden = uit.length <= max;
   $('#fa-uit-meer').textContent = faUitOpen ? t('Minder tonen') : t('Alle {n} tonen', { n: uit.length });
@@ -140,7 +141,8 @@ function faRender(geenLaad){
   if (!geenLaad) faLaad();
   faBezig();
   $('#fa-indelen').hidden = !faSt.indelen;
-  $('#fa-lijst').innerHTML = faSt.leveranciers.filter(l => !faUit(l)).map(l => {
+  $('#fa-lijst').innerHTML = faSt.leveranciers.filter(l => !faUit(l) || (l.zelf && !l.overslaan)).map(l => {
+    if (faUit(l)) return faUitRij(l);
     const p = faPeriode(l), fout = p.soort === 'mis' || p.soort === 'pw';
     const volgende = l.schema !== 'uit' && l.volgende ? t('Volgende keer: {wanneer}', { wanneer: faMoment(l.volgende) }) : t('Vanzelf: {wanneer}', { wanneer: faPlanTekst(l) });
     const gevonden = l.soort === 'mail' ? faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && (x.bronnen || []).includes(l.id)).length : 0;
@@ -191,7 +193,7 @@ function faRender(geenLaad){
 /** Instellingen van Facturen: de rijen pas als het scherm opent (houdt het startscherm licht, zie prestaties.test.js). */
 function faSetRender(){
   const rij = (scr, icon, titel, id) => '<button class="strow" onclick="faNaar(\'' + scr + '\')"><span class="stic">' + uiIcon(icon) + '</span><span class="sttxt"><b>' + esc(titel) + '</b><small id="' + id + '"></small></span>' + uiIcon('chevron-right').replace('ui-icon', 'ui-icon stchev') + '</button>';
-  $('#fa-set-lijst').innerHTML = rij('facopslag', 'folder', tc('plek', 'Opslaan'), 'fa-sum-opslag') + rij('fackopp', 'plug', t('Koppelingen'), 'fa-sum-kopp');
+  $('#fa-set-lijst').innerHTML = rij('facopslag', 'folder', tc('plek', 'Opslaan'), 'fa-sum-opslag') + rij('fackopp', 'plug', t('Koppelingen'), 'fa-sum-kopp') + rij('facneg', 'close', t('Genegeerde afzenders'), 'fa-sum-neg');
 }
 /** De korte stand onder elke rij van Meer, Opslaan en Koppelingen. */
 function faSamenvatting(){
@@ -209,6 +211,8 @@ function faSamenvatting(){
   zet('fa-sum-ec2', ecAan ? t('Gekoppeld') + ' · ' + ec.url.replace(/^https:\/\//, '') : t('Niet gekoppeld'));
   const sm = faSt.smtp || {};
   zet('fa-sum-smtp', sm.host ? t('Ingesteld') + ' · ' + sm.host : t('Niet ingesteld'));
+  const neg = faSt.leveranciers.filter(x => faUit(x) && x.overslaan).length;
+  zet('fa-sum-neg', neg ? tn(neg, '{n} afzender', '{n} afzenders') : t('Nog niets genegeerd'));
   zet('fa-sum-dos', faSt.dossier ? tn(faSt.dossier, '{n} factuur met alle gegevens', '{n} facturen met alle gegevens') : t('Nog leeg'));
   zet('fa-sum-aanl', faSt.ontvangers ? tn(faSt.ontvangers, '{n} ontvanger', '{n} ontvangers') : t('Nog geen ontvanger (bijv. je boekhouder)'));
   zet('fa-sum-google', gd.gekoppeld ? [gd.rechtGmail ? 'Gmail' : '', gd.rechtDrive ? 'Drive' : '', gd.rechtGmailSend ? 'versturen' : ''].filter(Boolean).join(', ') + (gd.gebruiker ? ' · ' + gd.gebruiker : '') : 'Niet gekoppeld');
@@ -290,9 +294,9 @@ function faUitMenu(l){
     ...(l.nieuw ? [[t('Klopt'), () => { const e = Android.facturenLevKlopt(id); if (e) toast(e); else toast(t('✓ {naam} staat erbij', { naam: faNaam(l) })); faRender(); }]] : []),
     ...(v ? [[t('Hoort bij {naam}', { naam: v.naam }), () => faSamen(l, v)]] : []),
     [l.facturen || l.aantal ? t('Facturen bekijken ({n})', { n: l.facturen || l.aantal }) : t('Facturen bekijken'), () => faDossierVan(id)],
-    [t('Naam en opslag aanpassen'), () => flOpen(l)],
+    [t('Bewerken: naam, herkenning en opslag'), () => flOpen(l)],
     [t('Samenvoegen met…'), () => faSamenKies(l)],
-    [t('Overslaan…'), () => faOverslaan(l)]];
+    ...(id === FA_NIET_HERKEND ? [[t('Overslaan…'), () => faOverslaan(l)]] : l.zelf ? [[t('Verwijderen…'), () => faZelfWeg(l)]] : [[t('Verwijderen en blokkeren…'), () => faBlokVraag(l)]])];
   openSheet(faNaam(l), (bron ? t('Uit {bron}', { bron: bron.naam }) + ' · ' : '') + faUitTekst(l), acts);
 }
 /** Dossier met alleen de facturen van deze leverancier. */
@@ -318,11 +322,13 @@ function faOverslaan(l){
     [t('Overslaan en de facturen weghalen…'), () => askConfirm(t('Facturen weghalen?'), tn(l.facturen || l.aantal || 0, 'Eén factuur gaat uit het dossier en uit de app. Kopieën in je backup-map, op Drive en in je mail blijven staan. Dit kan niet ongedaan worden.', '{n} facturen gaan uit het dossier en uit de app. Kopieën in je backup-map, op Drive en in je mail blijven staan. Dit kan niet ongedaan worden.'), t('Weghalen'), () => doe(true))]]);
 }
 function faTerugzetten(id){
+  const l = faSt.leveranciers.find(x => x.id === id), naam = l ? faNaam(l) : '';
   const r = rdJson(Android.facturenLevOverslaan(id, false, false), { error: t('Lukt niet') });
   if (r.error) { toast(r.error); return; }
-  const l = faSt.leveranciers.find(x => x.id === id), naam = l ? faNaam(l) : '';
-  toast(r.terug ? tn(r.terug, '✓ {naam} staat weer in de lijst; de overgeslagen factuur komt bij de volgende keer zoeken', '✓ {naam} staat weer in de lijst; {n} overgeslagen facturen komen bij de volgende keer zoeken', { naam })
+  if (l && l.negeer) toast(t('✓ {naam} wordt niet meer genegeerd', { naam }));
+  else toast(r.terug ? tn(r.terug, '✓ {naam} staat weer in de lijst; de overgeslagen factuur komt bij de volgende keer zoeken', '✓ {naam} staat weer in de lijst; {n} overgeslagen facturen komen bij de volgende keer zoeken', { naam })
     : t('✓ {naam} staat weer in de lijst', { naam })); faLaad(); flOver();
+  if (current === 'facneg') { faNegRender(); faSamenvatting(); }
 }
 function faOpen(id){
   const l = faSt.leveranciers.find(x => x.id === id); if (!l) return;
@@ -371,7 +377,8 @@ function faBekijk(l){
 }
 function faNieuw(){
   const s = faSt.sjablonen || [];
-  openSheet('Leverancier toevoegen', 'Kies een sjabloon; alles is daarna aan te passen', s.map(x => [(x.naam || t('Andere website')) + (x.omschrijving ? ' · ' + t(x.omschrijving) : ''), () => flOpen(Object.assign({ soort: 'website' }, x, { id: '' }), true)]));
+  openSheet('Leverancier toevoegen', 'Kies een sjabloon; alles is daarna aan te passen', s.map(x => [(x.naam || t('Andere website')) + (x.omschrijving ? ' · ' + t(x.omschrijving) : ''), () => flOpen(Object.assign({ soort: 'website' }, x, { id: '' }), true)])
+    .concat(faZelfSoorten()));
 }
 /* Instellingen van één leverancier */
 function flOpen(l, nieuw){
@@ -408,7 +415,7 @@ function flOpen(l, nieuw){
   const bron = faUit(l) && faSt.leveranciers.find(x => (l.bronnen || []).includes(x.id) && x.soort === 'mail');
   $('#fl-h-bron').textContent = faUit(l) ? (bron ? t('Gevonden in {bron}.', { bron: bron.naam }) + ' ' : '') + t('Facturen in je mail met een van deze gegevens komen bij deze leverancier.') : t('Facturen in je mail met een van deze gegevens komen bij deze leverancier.');
   $('#fl-h-uitleg').textContent = t('Meer dan één? Scheid ze met een komma.') + (faSt.pdfTekst === false ? ' ' + t('Btw-, KvK- en IBAN-nummers leest Tools pas vanaf Android 15 uit de PDF; op deze telefoon tellen de afzender, het domein en de naam.') : '');
-  if (faUit(l)) { $('#fl-tip').textContent = l.nieuw ? t('Nieuw gevonden in je mail. Kijk of de naam klopt en waar de facturen heen moeten.') : ''; $('#fl-tip').style.display = l.nieuw ? 'block' : 'none'; }
+  if (faUit(l)) { $('#fl-tip').textContent = l.nieuw ? t('Nieuw gevonden in je mail. Kijk of de naam klopt en waar de facturen heen moeten; met Bewaren staat hij erbij.') : l.zelf && nieuw ? t('Vul in waaraan Tools de facturen in je mail herkent. Laat Herkennen leeg als je de facturen alleen zelf toevoegt.') : ''; $('#fl-tip').style.display = $('#fl-tip').textContent ? 'block' : 'none'; }
   const eg = faSt.herkennen || {};
   $('#fl-e-nr').value = (eg.nummers || []).join(', '); $('#fl-e-adr').value = (eg.adressen || []).join(', ');
   $('#fl-msg').textContent = '';
@@ -521,7 +528,7 @@ function flBewaar(){
     mail: { bron: $('#fl-m-bron').value, woorden: $('#fl-m-woorden').value, afzenders: $('#fl-m-afz').value, negeer: $('#fl-m-neg').value, extra: $('#fl-m-extra').value.trim(),
       max: Number($('#fl-m-max').value) || 50 },
     ...(herk ? { herken: { afzenders: $('#fl-h-afz').value, domeinen: $('#fl-h-dom').value, namen: $('#fl-h-namen').value, btw: $('#fl-h-btw').value, kvk: $('#fl-h-kvk').value, iban: $('#fl-h-iban').value } } : {}),
-    ...(uit ? { nieuw: false, overslaan: !!faEdit.overslaan, voorstel: '', bronnen: faEdit.bronnen || [] } : {}),
+    ...(uit ? { nieuw: false, overslaan: !!faEdit.overslaan, voorstel: '', bronnen: faEdit.bronnen || [], zelf: !!faEdit.zelf, negeer: !!faEdit.negeer } : {}),
     naam: $('#fl-naam').value.trim(), startUrl: $('#fl-start').value.trim(), gebruiker: $('#fl-user').value.trim(), wachtwoord: $('#fl-pw').value,
     periode: flPeriodeWaarde(), meer: $('#fl-meer').value.trim(),
     facturenUrl: $('#fl-facturl').value.trim(), domeinen: $('#fl-domeinen').value.trim(), menu: $('#fl-menu').value.trim(), knoppen: $('#fl-knoppen').value.trim(), max: Number($('#fl-max').value) || 50,
@@ -567,6 +574,7 @@ function flBewaar(){
   goBack(); faRender();
   if (o.soort !== 'mail' && o.code.bron === 'sms' && !faSt.sms) Android.smsRequestPermission();
   if (nieuw && o.soort === 'mail') setTimeout(() => (faSt.drive || {}).rechtGmail ? askConfirm('Nu zoeken?', 'De app zoekt nu in je Gmail naar facturen van de afgelopen tijd.', 'Nu zoeken', () => faNu(r.id, false)) : askConfirm('Google koppelen', 'Om in Gmail te zoeken moet Tools eerst toegang krijgen tot Gmail (alleen lezen).', 'Nu koppelen', () => faNaar('facgoogle')), 300);
+  else if (nieuw && o.soort === 'uitmail') toast(t('✓ {naam} staat erbij', { naam: o.naam }));
   else if (nieuw) setTimeout(() => askConfirm('Nu ophalen?', 'De eerste keer is meekijken handig: je ziet of de app de inlogvelden en downloadknoppen vindt, en je kunt zelf bijspringen.', 'Meekijken', () => faNu(r.id, true)), 300);
   else toast('✓ Bewaard');
 }
@@ -932,6 +940,7 @@ function fsWeg(){
   const acts = [[t('Verwijderen'), () => doe(false)]];
   // Opnieuw ophalen werkt alleen bij een website (de mail zoekt alleen vanaf de vorige keer)
   if (s.leverancier && s.leverancier !== 'handmatig' && (s.bron || {}).soort === 'website') acts.push([t('Verwijderen en de volgende keer opnieuw ophalen'), () => doe(true)]);
+  if (s.via && s.kenmerken) acts.push([t('Geen factuur: afzender voortaan negeren…'), () => faGeenFactuur(s)]);
   openSheet(t('{naam} verwijderen?', { naam: s.naam || '' }), t('De factuur gaat uit het dossier en uit de app. Kopieën in je backup-map, op Drive en in je mail blijven staan.'), acts);
 }
 function fdReset(){

@@ -1346,6 +1346,7 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .fs-doc{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.fs-doc:first-child{border-top:0}.fs-doc-n{flex:1;min-width:0}.fs-doc-n small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}.fs-dit .fs-doc-n b{color:var(--primary)}
 #fa-maand-lijst .good{color:var(--ok)}#fa-maand-lijst .bad{color:var(--bad)}
 .fa-ovz th[scope="row"]{position:sticky;left:0;z-index:1;background:var(--card);max-width:150px;overflow:hidden;text-overflow:ellipsis}.fa-ovz thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card)}
+#fa-beoor .srow .mini,#fa-neg .srow .mini{float:none;flex:none;margin-left:6px}#fa-beoor .srow .icon-btn{flex:none;margin:0 4px}#fa-neg .srow .mini{margin-right:12px}
 .fa-nieuw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--tonal);color:var(--on-tonal);font-size:12px;font-weight:700;vertical-align:1px}
 .fa-rest{margin-top:6px}.fa-rest>summary{cursor:pointer;color:var(--muted);padding:10px 0;min-height:24px}
 #fa-uit-meer[hidden],#fs-onthoudrij[hidden]{display:none}

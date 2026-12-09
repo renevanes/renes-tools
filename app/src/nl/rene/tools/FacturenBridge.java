@@ -134,6 +134,24 @@ public class FacturenBridge extends GebruikBridge {
         catch (Exception e) { return err(e, "Lukt niet"); }
     }
 
+    /** Waarop een afzender te blokkeren is: van een leverancier uit de mail (id) of van één factuur (sha). Geeft {domeinen, adressen, namen} of {error}. */
+    @JavascriptInterface public String facturenLevBlokKeuzes(String id, String sha) {
+        try { return FacturenIndeling.blokKeuzes(ctx, id == null ? "" : id, sha == null ? "" : sha).toString(); }
+        catch (Exception e) { return err(e, "Lukt niet"); }
+    }
+
+    /** Verwijderen en blokkeren: soort domein|adres|naam met de waarde. Geeft {weg} (aantal facturen) of {error}. */
+    @JavascriptInterface public String facturenLevBlokkeer(String id, String soort, String waarde) {
+        try { return new JSONObject().put("weg", FacturenIndeling.verwijderEnBlokkeer(ctx, id == null ? "" : id, soort == null ? "" : soort, waarde)).toString(); }
+        catch (Exception e) { return err(e, "Verwijderen lukt niet"); }
+    }
+
+    /** Een afzender negeren (Genegeerd); sha = deze factuur ook weghalen (Geen factuur). Geeft {id} of {error}. */
+    @JavascriptInterface public String facturenNegeer(String soort, String waarde, String sha) {
+        try { return new JSONObject().put("id", FacturenIndeling.negeer(ctx, soort == null ? "" : soort, waarde, sha == null ? "" : sha)).toString(); }
+        catch (Exception e) { return err(e, "Negeren lukt niet"); }
+    }
+
     /** Een factuur uit de mail bij een andere leverancier zetten; onthoud = voortaan ook voor deze afzender. Geeft {aantal} of {error}. */
     @JavascriptInterface public String facturenDossierLeverancier(String sha, String levId, boolean onthoud) {
         try { return new JSONObject().put("aantal", FacturenIndeling.verplaats(ctx, sha == null ? "" : sha, levId == null ? "" : levId, onthoud)).toString(); }

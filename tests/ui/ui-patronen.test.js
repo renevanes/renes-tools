@@ -9,7 +9,7 @@ const W = +process.env.UI_WACHT || 1;
 const FOLD = 844;
 const BACK_D = 'M15 18l-6-6 6-6'; // de SVG-chevron van de terugknop
 // Detailschermen (geopend vanuit een ander scherm): kleine kop
-const DETAIL = ['github', 'facbon', 'facset', 'mcp', 'mcpserver', 'mcptool', 'snitem', 'snset', 'snbron', 'setkopp', 'podset', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetavond', 'podsetdl', 'podsetabo', 'podsetweergave', 'spraak', 'erbook', 'ercontents', 'erset', 'cversions', 'cversion', 'vpnedit', 'autoed', 'chats', 'ralarm', 'herstel', 'chat', 'smschat', 'track', 'txd', 'contact', 'note',
+const DETAIL = ['github', 'facbon', 'facset', 'facneg', 'mcp', 'mcpserver', 'mcptool', 'snitem', 'snset', 'snbron', 'setkopp', 'podset', 'podsetspelen', 'podsetreclame', 'podsetvolume', 'podsetavond', 'podsetdl', 'podsetabo', 'podsetweergave', 'spraak', 'erbook', 'ercontents', 'erset', 'cversions', 'cversion', 'vpnedit', 'autoed', 'chats', 'ralarm', 'herstel', 'chat', 'smschat', 'track', 'txd', 'contact', 'note',
   'podcast', 'podlijst', 'podep', 'podskip', 'podgelijk', 'podspotify', 'models', 'carset', 'gebruikset', 'gebruikontgr', 'apset', 'apdev', 'aiset', 'aisetvoice', 'aisetdata', 'aichats', 'aizeggen',
   'cpapnacht', 'veiligitem', 'veiligapps', 'veilignet', 'veiligzelf', 'veiligset', 'veiligdns', 'veiligdnsapp', 'veiliggebruik', 'sleepset', 'sleepnight', 'checkined', 'checkinq', 'checkincmp', 'setnotif', 'setlook', 'setregio', 'setcrash', 'setcrashdoel', 'setcrashlog', 'setcrashstat', 'setcrashdiag', 'setcrashrap', 'setcrashweg', 'setslot', 'facstuk', 'facgoogle', 'idcopy', 'formulieren',
   'pdfedit', 'pdfimg', 'pdfsplit', 'pdffoto', 'pdftext', 'pdfmade', 'bkparts', 'bkset', 'bkrestore', 'bkmap', 'wasel', 'waauto', 'warestore',

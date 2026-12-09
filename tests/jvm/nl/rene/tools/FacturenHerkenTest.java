@@ -233,6 +233,32 @@ public class FacturenHerkenTest {
         JSONArray ids2 = new JSONArray().put("van");
         check(FacturenIndeling.vervang(ids2, "van", "naar") && ids2.length() == 1 && ids2.getString(0).equals("naar") && !FacturenIndeling.vervang(ids2, "van", "naar") && !FacturenIndeling.vervang(null, "a", "b"), "samenvoegen: vervangen, en niets als hij er niet in staat");
 
+        // ---------- verwijderen en blokkeren, Genegeerd ----------
+        JSONObject bol = uitmail("bol", "Bol", new JSONObject().put("domeinen", new JSONArray().put("bol.com")).put("kvk", new JSONArray().put("32020000")));
+        java.util.List<JSONObject> bkms = Arrays.asList(
+                FacturenHerken.kenmerken(bron("Bol <factuur@bol.com>"), "", k), FacturenHerken.kenmerken(bron("Bol <nieuwsbrief@news.bol.com>"), "", k),
+                FacturenHerken.kenmerken(bron("Jan <jan.klusser@gmail.com>"), "", k), FacturenHerken.kenmerken(bron("Bakkerij Jansen via Moneybird <noreply@moneybird.com>"), "", k),
+                FacturenHerken.kenmerken(bron("Ik <rene@esape.nl>"), "", k), null);
+        JSONObject bk = FacturenIndeling.blokKeuzes(bol, bkms, k);
+        check(bk.getJSONArray("domeinen").length() == 1 && bk.getJSONArray("domeinen").getString(0).equals("bol.com"), "blokkeren: het domein voorgesteld, niet dat van gmail of moneybird");
+        java.util.List<String> badr = FacturenHerken.lijst(bk.getJSONArray("adressen"));
+        check(badr.contains("factuur@bol.com") && badr.contains("nieuwsbrief@news.bol.com") && badr.contains("jan.klusser@gmail.com") && !badr.contains("noreply@moneybird.com") && !badr.contains("rene@esape.nl"),
+                "blokkeren: losse adressen, maar niet het adres van een platform of je eigen adres");
+        check(FacturenHerken.lijst(bk.getJSONArray("namen")).equals(Collections.singletonList("bakkerij jansen")), "blokkeren: bij een platform de naam");
+        check(FacturenIndeling.blokRegel("domein", "Bol.com").toString().equals("{\"afzenders\":[\"bol.com\"]}") && FacturenIndeling.blokRegel("adres", "a@b.nl").getJSONArray("afzenders").getString(0).equals("a@b.nl")
+                && FacturenIndeling.blokRegel("naam", "Jansen").getJSONArray("namen").getString(0).equals("jansen"), "blokkeren: de regel (adres of domein als afzender, gaat voor alles)");
+        for (String[] f : new String[][]{{"domein", "a@b.nl"}, {"adres", "b.nl"}, {"domein", ""}, {"iets", "b.nl"}, {"domein", "geen domein"}}) {
+            boolean fout = false; try { FacturenIndeling.blokRegel(f[0], f[1]); } catch (Exception e) { fout = true; }
+            check(fout, "blokkeren weigert " + f[0] + " '" + f[1] + "'");
+        }
+        JSONArray bl = new JSONArray().put(uitmail("eerst", "Eerst", new JSONObject().put("afzenders", new JSONArray().put("bol.com").put("x@y.nl"))))
+                .put(new JSONObject(bol.toString()).put("herken", FacturenIndeling.blokRegel("domein", "bol.com")).put("overslaan", true));
+        check(FacturenIndeling.regelElders(bl, "bol", FacturenIndeling.blokRegel("domein", "bol.com")) && FacturenHerken.lijst(bl.getJSONObject(0).getJSONObject("herken").getJSONArray("afzenders")).equals(Collections.singletonList("x@y.nl"))
+                && bl.getJSONObject(1).getJSONObject("herken").getJSONArray("afzenders").length() == 1, "blokkeren: de regel gaat weg bij andere leveranciers, niet bij de regel zelf");
+        check(FacturenHerken.kies(bl, FacturenHerken.kenmerken(bron("Bol <factuur@bol.com>"), "KvK 32020000", k), k).optString("id").equals("bol"), "blokkeren: mail van dat domein komt bij de regel (overslaan)");
+        JSONObject zelfL = Facturen.normaal(new JSONObject().put("naam", "Kapper").put("soort", "uitmail").put("zelf", true).put("negeer", true));
+        check(zelfL.optBoolean("zelf") && zelfL.optBoolean("negeer") && !Facturen.normaal(new JSONObject().put("naam", "X").put("soort", "uitmail")).optBoolean("zelf"), "zelf toegevoegd en negeer blijven bewaard");
+
         System.out.println(fails == 0 ? "Alles goed" : fails + " mislukt");
         if (fails > 0) System.exit(1);
     }
