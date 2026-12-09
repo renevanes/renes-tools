@@ -43,15 +43,17 @@
     <!-- Uit je mail: elke afzender die Tools in de mail herkende -->
     <div role="tabpanel" id="fa-p-mail" aria-labelledby="fa-tab-mail" hidden>
       <div id="fa-uit-leeg"></div>
+      <input class="aein" id="fa-uit-zoek" type="search" placeholder="Zoeken op naam of afzender" aria-label="Zoeken in leveranciers uit je mail" oninput="faUitRender()" autocomplete="off" hidden style="margin:0 0 10px">
+      <p class="note" id="fa-uit-geen" role="status" aria-live="polite" hidden></p>
       <div id="fa-beoor-blok" hidden>
         <div class="flabel" role="heading" aria-level="2" style="margin:4px 2px 4px" id="fa-beoor-h">Te beoordelen</div>
         <p class="hint" style="margin:0 2px 8px">Nieuw gevonden in je mail. De facturen staan al in het dossier, maar gaan pas naar je boekhouder als je op Klopt tikt.</p>
         <div class="card stations" id="fa-beoor"></div>
+        <button class="big ghost" id="fa-beoor-meer" onclick="faBeoorMeer()" hidden></button>
       </div>
       <div id="fa-uit-blok" hidden>
         <div class="flabel" role="heading" aria-level="2" style="margin:4px 2px 8px" id="fa-uit-h">Gevonden in je mail</div>
         <div class="card stations" id="fa-uit"></div>
-        <button class="big ghost" id="fa-uit-meer" onclick="faUitAlles()" hidden>Alle leveranciers</button>
       </div>
     </div>
   </main>

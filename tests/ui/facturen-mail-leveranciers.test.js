@@ -132,13 +132,29 @@ const { chromium } = require('playwright');
     ok(JSON.stringify(on.leveranciers) === '["gmail"]', 'ontvanger met alles uit Gmail: ' + JSON.stringify(on.leveranciers));
     ok(await pg.evaluate(() => Android._foOpen({ id: 'x', leveranciers: ['gmail'], vanaf: 0 }).length) === 3, 'alles uit Gmail = ook de facturen die nu bij hun eigen leverancier staan');
     await pg.evaluate(() => show('facturen')); await pg.waitForTimeout(150);
-    // Veel leveranciers uit de mail: eerst 8, de rest met een knop
-    await pg.evaluate(() => { for (let i = 1; i <= 9; i++) Android._fa.lev.push({ id: 'l' + i, naam: 'Winkel ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', herken: { domeinen: ['winkel' + i + '.nl'] } }); show('facturen'); });
+    // Veel leveranciers uit de mail: groepen naar de laatste factuur, alleen de bovenste open, zoeken toont alles plat
+    await pg.evaluate(() => { const nu = Date.now(), dag = 864e5; for (let i = 1; i <= 9; i++) Android._fa.lev.push({ id: 'l' + i, naam: 'Winkel ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', herken: { domeinen: ['winkel' + i + '.nl'] }, ...(i <= 6 ? { _laatste: nu - (i <= 3 ? 10 : 200) * dag } : {}) });
+      const st = Android.facturenState.bind(Android); Android.facturenState = () => { const o = JSON.parse(st()); o.leveranciers.forEach(l => { if (l._laatste) l.laatste = l._laatste; }); return JSON.stringify(o); }; show('facturen'); });
     await pg.waitForTimeout(250);
-    await faT('mail'); ok((await pg.$$('#fa-uit .srow')).length === 8 && await pg.isVisible('#fa-uit-meer') && (await tekst('#fa-uit-meer')) === 'Alle 11 tonen', 'eerst 8, dan "Alle 11 tonen"');
-    await faT('mail'); await pg.click('#fa-uit-meer'); await pg.waitForTimeout(100);
-    ok((await pg.$$('#fa-uit .srow')).length === 11 && (await tekst('#fa-uit-meer')) === 'Minder tonen', 'alles getoond');
-    await faT('mail'); await pg.click('#fa-uit-meer'); await pg.waitForTimeout(100);
+    await faT('mail');
+    const groepen = await pg.$$eval('#fa-uit details.tg-groep', l => l.map(d => [d.dataset.k, d.open, d.querySelectorAll('.srow').length]));
+    ok(groepen.length >= 3 && groepen[0][1] && groepen.slice(1).every(g => !g[1]) && groepen.some(g => g[0] === 'jaar' && g[2] === 3) && groepen.some(g => g[0] === 'geen'), 'groepen, alleen de bovenste open: ' + JSON.stringify(groepen));
+    ok(await pg.isVisible('#fa-uit-zoek') && (await tekst('#fa-uit-h')).startsWith('Gevonden in je mail · '), 'zoekveld en telling bij een lange lijst');
+    await pg.click('#fa-uit details[data-k="jaar"] summary'); await pg.waitForTimeout(80);
+    await pg.evaluate(() => faRender()); await pg.waitForTimeout(80);
+    ok(await pg.$eval('#fa-uit details[data-k="jaar"]', d => d.open), 'opengeklapt blijft open bij opnieuw tekenen');
+    await pg.fill('#fa-uit-zoek', 'winkel5'); await pg.waitForTimeout(80);
+    ok((await pg.$$('#fa-uit details')).length === 0 && (await pg.$$('#fa-uit .srow')).length === 1 && (await tekst('#fa-uit')).includes('Winkel 5'), 'zoeken: plat, alleen wat past');
+    await pg.fill('#fa-uit-zoek', 'xyzzy'); await pg.waitForTimeout(80);
+    ok(await pg.isVisible('#fa-uit-geen') && await pg.isHidden('#fa-uit-blok'), 'niets gevonden');
+    await pg.fill('#fa-uit-zoek', ''); await pg.waitForTimeout(80);
+    // Veel te beoordelen: de eerste 5, de rest met Meer tonen
+    await pg.evaluate(() => { for (let i = 1; i <= 7; i++) Android._fa.lev.push({ id: 'n' + i, naam: 'Nieuw ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', nieuw: true, herken: { domeinen: ['nieuw' + i + '.nl'] } }); faRender(); });
+    await pg.waitForTimeout(100);
+    ok((await pg.$$('#fa-beoor .srow')).length === 5 && (await tekst('#fa-beoor-meer')).includes('2'), 'te beoordelen: eerst 5');
+    await pg.click('#fa-beoor-meer'); await pg.waitForTimeout(80);
+    ok((await pg.$$('#fa-beoor .srow')).length === 7 && await pg.isHidden('#fa-beoor-meer'), 'meer tonen: alles');
+    await pg.evaluate(() => { Android._fa.lev = Android._fa.lev.filter(l => !/^n\d$/.test(l.id)); faRender(); }); await pg.waitForTimeout(80);
     // Engels: de groep en het label vertaald, de namen niet
     if (scheme === 'light') {
       await pg.evaluate(() => show('settings')); await pg.waitForTimeout(150);

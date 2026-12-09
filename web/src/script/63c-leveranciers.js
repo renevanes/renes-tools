@@ -12,14 +12,58 @@ function faHerkTekst(l){
   return !nr ? t('herkend aan {wat}', { wat }) : !w.length ? t('herkend aan {wat}', { wat: nummers }) : t('herkend aan {wat} en {nummers}', { wat, nummers });
 }
 
+/* Uit je mail zonder lange lijst (wens van Rene, 09-12-2026): zoeken bovenaan zodra er meer dan FA_UIT_KORT zijn, Te
+   beoordelen de eerste FA_BEOOR_STAP met Meer tonen, en Gevonden in je mail in ingeklapte groepen naar de laatste factuur
+   (alleen de bovenste open; wat Rene openklapte blijft open). Zoeken toont alles plat. */
+const FA_UIT_KORT = 8, FA_BEOOR_STAP = 5, FA_DAG = 864e5;
+let faBeoorMax = FA_BEOOR_STAP;
+function faUitZoekQ(n){
+  const z = $('#fa-uit-zoek'); if (!z) return '';
+  z.hidden = n <= FA_UIT_KORT && !z.value;
+  return z.value.trim().toLowerCase();
+}
+/** Past de leverancier bij de zoekvraag: naam, afzenders, domeinen en namen waaraan hij herkend wordt. */
+function faUitPast(l, q){
+  if (!q) return true;
+  const h = l.herken || {};
+  return [faNaam(l), l.naam, ...(h.afzenders || []), ...(h.domeinen || []), ...(h.namen || [])].some(x => String(x || '').toLowerCase().includes(q));
+}
+/** Van buiten Facturen: zoeken leeg, Te beoordelen weer kort en de groepen weer zoals bij het begin. */
+function faUitOpnieuw(){ faBeoorMax = FA_BEOOR_STAP; const z = $('#fa-uit-zoek'); if (z) z.value = ''; const b = $('#fa-uit'); if (b) delete b.dataset.tg; }
+function faBeoorMeer(){ faBeoorMax += FA_BEOOR_STAP * 4; faUitRender(); }
+/** De groep van een leverancier naar zijn laatste factuur. */
+function faUitGroep(l){
+  const d = l.laatste ? (Date.now() - l.laatste) / FA_DAG : -1;
+  return d < 0 ? 'geen' : d <= 92 ? 'recent' : d <= 366 ? 'jaar' : 'ouder';
+}
+function FA_UIT_GROEPEN(){ return [['recent', t('Afgelopen 3 maanden')], ['jaar', t('Afgelopen jaar')], ['ouder', t('Langer geleden')], ['geen', t('Nog geen facturen')]]; }
+function faUitGroepen(uit, q){
+  const box = $('#fa-uit'); if (!box) return;
+  const totaal = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && !x.zelf && !x.nieuw).length;
+  $('#fa-uit-blok').hidden = !uit.length;
+  $('#fa-uit-h').textContent = totaal > FA_UIT_KORT ? t('Gevonden in je mail · {n}', { n: totaal }) : t('Gevonden in je mail');
+  const geen = $('#fa-uit-geen'), beoor = $('#fa-beoor-blok');
+  if (geen) { geen.hidden = !q || uit.length || (beoor && !beoor.hidden); geen.textContent = t('Niets gevonden voor “{q}”.', { q: $('#fa-uit-zoek').value.trim() }); }
+  uit = uit.slice().sort((a, b) => (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
+  if (q || totaal <= FA_UIT_KORT) { delete box.dataset.tg; box.innerHTML = uit.map(faUitRij).join(''); return; }
+  const eerst = !box.dataset.tg; box.dataset.tg = '1';
+  const open = new Set([...box.querySelectorAll('details.tg-groep[open]')].map(d => d.dataset.k));
+  const delen = FA_UIT_GROEPEN().map(([k, naam]) => [k, naam, uit.filter(l => faUitGroep(l) === k)]).filter(g => g[2].length);
+  if (eerst && delen.length) open.add(delen[0][0]);
+  box.innerHTML = delen.map(([k, naam, l]) => '<details class="tg-groep" data-k="' + k + '"' + (open.has(k) ? ' open' : '') + '><summary><b>' + esc(naam) + '</b><small>' +
+    esc(tn(l.length, '{n} leverancier', '{n} leveranciers')) + '</small></summary>' + l.map(faUitRij).join('') + '</details>').join('');
+}
 /** Te beoordelen: nieuw gevonden in de mail; de facturen staan al in het dossier, maar gaan pas na Klopt naar de boekhouder. */
-function faBeoorRender(lijst){
+function faBeoorRender(lijst, q){
   const blok = $('#fa-beoor-blok'); if (!blok) return;
   blok.hidden = !lijst.length;
-  if (!lijst.length) { $('#fa-beoor').innerHTML = ''; return; }
+  const meer = $('#fa-beoor-meer');
+  if (!lijst.length) { $('#fa-beoor').innerHTML = ''; if (meer) meer.hidden = true; return; }
   $('#fa-beoor-h').textContent = t('Te beoordelen · {n}', { n: lijst.length });
   lijst = lijst.slice().sort((a, b) => (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
-  $('#fa-beoor').innerHTML = lijst.map(l => {
+  const toon = q ? lijst : lijst.slice(0, faBeoorMax);
+  if (meer) { meer.hidden = toon.length >= lijst.length; meer.textContent = t('Meer tonen ({n} nog)', { n: lijst.length - toon.length }); }
+  $('#fa-beoor').innerHTML = toon.map(l => {
     const v = faVoorstel(l), id = esc(l.id), naam = esc(faNaam(l));
     return '<div class="srow"><button class="sbtn" data-id="' + id + '" onclick="faOpen(this.dataset.id)"><span class="vpic" aria-hidden="true">' + uiIcon('mail') + '</span>' +
       '<span class="stxt"><b translate="no">' + naam + '</b><small translate="no">' + esc(faUitTekst(l)) + '</small>' +
