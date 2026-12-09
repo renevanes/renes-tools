@@ -1,15 +1,26 @@
 {
   "app": "Tools",
-  "versionName": "1.329",
-  "versionCode": 330,
-  "nativeLevel": 276,
+  "versionName": "1.330",
+  "versionCode": 331,
+  "nativeLevel": 277,
   "web": "index.html",
-  "webSha256": "64b64773e9c112bb71e57730389fd643293a801892156792730c03fc620502f6",
+  "webSha256": "dd13af79f81411fd59e458b904c1ec7ded3ab041900d5aa03c6319f0f3072af0",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "ffc4cefa3c12d242693c926a1b9175d764ce6ac844dd6c799230c1d434e2017f",
-  "apkBytes": 32750123,
+  "apkSha256": "af03349db2c12d7cdc25e758de7334e4b1a6bf87a5648173174fa4a92dd9a162",
+  "apkBytes": 32758315,
   "changelog": [
+    {
+      "version": "1.330",
+      "date": "2026-12-09",
+      "changes": [
+        "Facturen: nieuwe leveranciers uit je mail staan eerst onder Te beoordelen; hun facturen gaan pas naar je boekhouder als je op Klopt tikt.",
+        "Facturen: een leverancier uit je mail verwijderen blokkeert hem meteen (het hele domein, één adres of de naam bij een factuurplatform), zodat hij niet terugkomt.",
+        "Facturen: nieuw scherm Genegeerde afzenders (Instellingen van Facturen) om te bekijken, terug te zetten of zelf een adres of domein te negeren.",
+        "Facturen: bij een factuur uit je mail kun je kiezen voor \"Geen factuur\": die gaat weg en de afzender wordt voortaan genegeerd.",
+        "Facturen: zelf een leverancier toevoegen die Tools in je mail herkent, of een leverancier alleen voor facturen die je zelf toevoegt."
+      ]
+    },
     {
       "version": "1.329",
       "date": "2026-12-09",
@@ -159,17 +170,8 @@
         "Podcasts → Instellingen → Weergave: Nieuwe afleveringen en Verder luisteren hebben nu dezelfde keuzes: één regel die de hele lijst opent, of een lijst met 3, 5, 10, 20 of 30 tegelijk en Meer tonen.",
         "Fijner volume: nieuwe, minder fijne stand \"1,5 keer zo fijn\": elke druk op de volumeknop is iets kleiner dan een gewone stap."
       ]
-    },
-    {
-      "version": "1.310",
-      "date": "2026-12-05",
-      "changes": [
-        "Podcasts: veeg je de melding weg, druk je daarin op Stoppen of stopt Android de speler, dan blijft de aflevering gepauzeerd in de balk staan en gaat Afspelen verder waar je was (alleen ✕ of Stoppen in de app stopt echt; een afgelopen aflevering gaat na een paar tellen weg)",
-        "Podcasts: op Luisteren staan de nieuwe afleveringen nu bovenaan (10 tegelijk, met Meer tonen), Verder luisteren is één regel die de lijst opent en Mijn podcasts staat onderaan als rij tegels",
-        "Podcasts: nieuw scherm Instellingen van Podcasts → Weergave: kies de volgorde en welke blokken je op Luisteren ziet, hoeveel nieuwe afleveringen tegelijk, Verder luisteren als regel of lijst, Mijn podcasts als rij of raster en in welke volgorde, en op welk tabblad Podcasts opent"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-330-ffc4cefa3c12.apk",
-  "webSig2": "kP5ZEbMrS7D0B458ovub+L4Bgv0qZj6GoTc59/wAdXhHTEq1tBkC48Q1jpPpzd8x21QdmgT2LF7xHD99GZjRH+1nm3/Dcs60o8ObcibfaaqOYs1G4GEVVQWJR6soS4J/SdehHhUkjXS6ngk/cfJSAC+GZJyS7rXzTmlahVTDtQV+TqUDS+cxyicYPtNv42b3ic0W+QvK2FE2635kQ271lPOL4Oz3YJ/iTmXwutgNCZUfPx7uliMCYbAExMyZgyQaRcJfpo0bnmJRQm2Yn5utqT5PAivJeOZSjnBd5f7deGD8gvk7vZkdsGqdmAsrXYy6quJaa//LtE+aQMiNy0JHY1xPjDZG1mXerj6jcDAdnhZ/g1Irn0luDLuGUNnbo6OcrF70V0eaQUWSbIR9QZkkDwJdbhlGV64vfQo4I7Yh3q8gn3SeUeKyUh63VlEuucGT6mAQj/qQzQzr0dbFgqHsQAfar62df1fCFpO6CAeYA+h3PrlO7RLLxVnxKQ9Xp3Vp"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-331-af03349db2c1.apk",
+  "webSig2": "By953K3OoT8k9M6i8WtTpWzzfDv3jGM0ooIWcn61Q3QPKhxYpHp31DtDXRqsPTA7h2nuURC83rVrQq80Zo4mXglFc2u5nyKbVJX7Fb1I1omO4/VGeXRrzW0p341orFFY9Qt2aggabelOQTSA5m0Mk/h4okpl/L//7ZWgpj305tSj1u+xm9cUEfOUN0NNlzHs64MBDEStgleKTFrIms/uvG87AaQE+i/7M1k4BNlsL4oz7mbCgRGxKUetiUAW2enZpGb5SfO5z2XNtp6IRygx0riD/psWa2BWHWscbQRlfRY5wiQ0lTI1FU9D/3oLNCIsXBZfmrlVBNWQ/Vsn+IwOjWjJg+0AlCrywnSBqYM+Hi3jCNg07OPYc6qYOYSGWiEMSVZX0njgP5rB+JvkMnsxUIm1+6qkJRdzfLHtxCPSA3oNU/QfxLDDgYl3na59LcXgD75b65Q7PqZ7XYDm3L/1zpgBGuBuyrs+XEQyXiS2zxabZ9O3UwtKolw9HDDF8HSA"
 }
