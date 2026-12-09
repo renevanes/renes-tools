@@ -56,7 +56,7 @@ function faBackupMap(){
 }
 function faDatum(tt){ return tt ? fmtDT(tt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; }
 function enterFacturen(van){
-  if (current === 'facturen' && van && !FA_SCHERMEN.includes(van)) faTab('ov'); // van buiten Facturen: altijd het overzicht
+  if (current === 'facturen' && van && !FA_SCHERMEN.includes(van)) { faTab('ov'); faUitOpnieuw(); } // van buiten Facturen: altijd het overzicht, de lijsten weer kort
   faRender();
   if (!faPollT) faPollT = setInterval(() => { if (current !== 'facturen') { clearInterval(faPollT); faPollT = null; return; } faPoll(); }, 1000);
   if (current === 'facgoogle') { $('#fa-gd-msg').textContent = ''; }
@@ -112,8 +112,6 @@ function faStatus(l){ return faPeriode(l).tekst; }
 const FA_NIET_HERKEND = 'niet-herkend';
 const faUit = l => !!l && l.soort === 'uitmail';
 function faNaam(l){ return l.id === FA_NIET_HERKEND && (!l.naam || l.naam === 'Niet herkend') ? t('Niet herkend') : l.naam; }
-let faUitOpen = false;
-function faUitAlles(){ faUitOpen = !faUitOpen; faRender(true); }
 /** Een website-leverancier (of een andere uit de mail) waar deze leverancier volgens de app bij hoort. */
 function faVoorstel(l){ const v = l.voorstel && faSt.leveranciers.find(x => x.id === l.voorstel); return v && v.soort !== 'mail' && !v.overslaan ? v : null; }
 function faUitTekst(l){
@@ -127,15 +125,9 @@ function faUitRij(l){
     (v ? '<small>' + esc(t('Hoort dit bij {naam}?', { naam: v.naam })) + '</small>' : '') + '</span></button></div>';
 }
 function faUitRender(){
-  const alle = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && !x.zelf);
-  faBeoorRender(alle.filter(x => x.nieuw));
-  const uit = alle.filter(x => !x.nieuw).sort((a, b) => (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
-  const max = 8;
-  $('#fa-uit-blok').hidden = !uit.length;
-  $('#fa-uit-h').textContent = t('Gevonden in je mail');
-  $('#fa-uit').innerHTML = (faUitOpen ? uit : uit.slice(0, max)).map(faUitRij).join('');
-  $('#fa-uit-meer').hidden = uit.length <= max;
-  $('#fa-uit-meer').textContent = faUitOpen ? t('Minder tonen') : t('Alle {n} tonen', { n: uit.length });
+  const alle = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && !x.zelf), q = faUitZoekQ(alle.length);
+  faBeoorRender(alle.filter(x => x.nieuw && faUitPast(x, q)), q);
+  faUitGroepen(alle.filter(x => !x.nieuw && faUitPast(x, q)), q);
 }
 function faRender(geenLaad){
   if (!geenLaad) faLaad();
