@@ -83,21 +83,19 @@ final class Helderheid {
     /**
      * Tijdens de avond (al één keer zacht gezet), bij de wekker van Helderheid: opnieuw zacht? Geeft {1 = nu opnieuw zacht /
      * 0 = niets, nieuwe uitSinds}. schermAan = nu aan; uitSinds = sinds wanneer het scherm uit gezien is (0 = niet,
-     * AL_GEDAAN); vorige = de vorige keer kijken (0 = onbekend); teLaat = hoeveel ms de wekker na zijn tijd kwam.
-     * Scherm uit: telt alleen door als er geen keer kijken gemist is (anders kan het tussendoor aan geweest zijn).
-     * Scherm aan: alleen als de wekker veel te laat kwam. Een wekker zonder wekken komt in de slaapstand pas als de
-     * telefoon weer wakker wordt (scherm aan): dan stond het scherm al die tijd uit, en het is net weer aan, niet midden
-     * in gebruik.
+     * AL_GEDAAN); vorige = de vorige keer kijken (0 = onbekend); geslapen = hoe lang de processor sinds de vorige keer
+     * kijken echt sliep (dat kan alleen met het scherm uit; een wekker zonder wekken komt dan pas als de telefoon weer
+     * wakker wordt). Scherm uit: telt door als er niets gemist is, of als de telefoon er tussendoor sliep. Scherm aan:
+     * alleen als hij net wakker werd (geslapen) na een lange pauze, nooit midden in gebruik.
      */
-    static long[] nacht(boolean schermAan, long uitSinds, long vorige, long nu, long teLaat) {
-        // Te laat (meer dan een wekker die niet precies mag): de telefoon sliep, dus het scherm stond uit sinds de geplande tijd
-        boolean sliep = teLaat >= KIJK_SPELING;
-        long uitVanaf = sliep ? nu - teLaat : nu;
+    static long[] nacht(boolean schermAan, long uitSinds, long vorige, long nu, long geslapen) {
+        boolean sliep = geslapen >= KIJK_SPELING;
+        long uitVanaf = sliep ? nu - geslapen : nu;
         boolean geldig = uitSinds > 0 && uitSinds <= nu;
         if (schermAan) {
             if (uitSinds == AL_GEDAAN) return new long[]{0, 0};
-            // Net wakker (scherm net aan): lang genoeg uit volgens de late wekker, of samen met wat ervoor al uit gezien was
-            boolean lang = sliep && (teLaat >= UIT_MS - NACHT_KIJK_MS || (geldig && nu - uitSinds >= UIT_MS));
+            // Net wakker: lang genoeg geslapen (in slaapstand gaan duurt na scherm uit even), of samen met wat al uit gezien was
+            boolean lang = sliep && (geslapen >= UIT_MS - 5 * 60_000L || (geldig && nu - uitSinds >= UIT_MS));
             return new long[]{lang ? 1 : 0, 0};
         }
         if (uitSinds == AL_GEDAAN) return new long[]{0, AL_GEDAAN};
@@ -106,7 +104,7 @@ final class Helderheid {
         long van = geldig && (!gemist || sliep) ? uitSinds : uitVanaf;
         return nu - van >= UIT_MS ? new long[]{1, AL_GEDAAN} : new long[]{0, van};
     }
-    /** Zo veel later dan gepland mag een keer kijken komen (een wekker die niet precies mag: binnen tien minuten). */
+    /** Zo veel later dan gepland mag een keer kijken komen (een wekker die niet precies mag: binnen tien minuten); zo lang slapen = het scherm was uit. */
     static final long KIJK_SPELING = 11 * 60_000L;
 
     /** Procent van de schuif naar de waarde van Android (0–max; meestal 255, bij sommige merken meer). */
@@ -228,11 +226,19 @@ final class Helderheid {
                 else if (wat == TERUG) zetTerug(c, p);
                 else if (aan && avond == 1 && toegepast) nachtKijk(c, p, vanWekker);
             }
-            plan(c, aan, vanWekker);
         } catch (Throwable e) {
             App.log(c, "HELDERHEID", "toepassen mislukt: " + e.getClass().getSimpleName());
         }
+        // Altijd de volgende wekker, ook na een fout hierboven (anders kan hij blijven liggen)
+        try { plan(c, prefs(c).getBoolean("aan", false) && !Updater.viaPlay(c), vanWekker); }
+        catch (Throwable e) { App.log(c, "HELDERHEID", "plannen mislukt: " + e.getClass().getSimpleName()); }
     }
+
+    /** Hoe lang de processor in totaal sliep sinds het opstarten (ms). Met het scherm aan slaapt hij nooit. */
+    static long geslapen() { return android.os.SystemClock.elapsedRealtime() - android.os.SystemClock.uptimeMillis(); }
+
+    /** Hoeveel er sinds de vorige keer kijken geslapen is; 0 als dat niet bekend is (geen eerdere meting, herstart). */
+    static long geslapenSinds(long basis, long nu) { return basis < 0 || nu < basis ? 0 : nu - basis; }
 
     private static void zetLaag(Context c, SharedPreferences p) {
         ContentResolver cr = c.getContentResolver();
@@ -250,16 +256,18 @@ final class Helderheid {
 
     /** Tijdens de avond: stond het scherm lang uit, dan opnieuw zacht (de ochtend zet terug wat er vóór de avond stond). */
     private static void nachtKijk(Context c, SharedPreferences p, boolean vanWekker) {
-        long nu = System.currentTimeMillis(), gepland = p.getLong("gepland", 0), uit = p.getLong("uitSinds", 0);
+        long nu = System.currentTimeMillis(), uit = p.getLong("uitSinds", 0), slaap = geslapen();
         android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
         boolean schermAan = pm == null || pm.isInteractive() || inGesprek(c); // bellen met het scherm uit (nabijheid) is geen pauze
         long[] r;
-        if (vanWekker) r = nacht(schermAan, uit, p.getLong("vorigeKijk", 0), nu, gepland > 0 && nu > gepland ? nu - gepland : 0);
+        // Echte slaap van de processor sinds de vorige keer kijken (niet hoe laat de wekker kwam: die kan ook door de
+        // batterijbesparing of een andere klok te laat zijn, met het scherm aan)
+        if (vanWekker) r = nacht(schermAan, uit, p.getLong("vorigeKijk", 0), nu, p.contains("slaapBij") ? geslapenSinds(p.getLong("slaapBij", -1), slaap) : 0);
         else r = new long[]{0, schermAan ? 0 : uit}; // de app start, het thema wisselt: alleen bijhouden dat het scherm aan is
         if (r[0] == 1 && mag(c)) zetOpnieuw(c, p);
         SharedPreferences.Editor e = p.edit();
         if (r[1] != uit) e.putLong("uitSinds", r[1]);
-        if (vanWekker) e.putLong("vorigeKijk", nu);
+        if (vanWekker) e.putLong("vorigeKijk", nu).putLong("slaapBij", slaap);
         e.apply();
     }
 
@@ -301,7 +309,7 @@ final class Helderheid {
             if ((r & TERUG_AUTO) != 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
             if (r != 0) App.log(c, "HELDERHEID", "ochtend: helderheid terug");
         }
-        p.edit().putBoolean("toegepast", false).remove("gezet").remove("oudModus").remove("oudWaarde").remove("uitSinds").remove("vorigeKijk").commit();
+        p.edit().putBoolean("toegepast", false).remove("gezet").remove("oudModus").remove("oudWaarde").remove("uitSinds").remove("vorigeKijk").remove("slaapBij").commit();
     }
 
     private static volatile boolean proefBezig;

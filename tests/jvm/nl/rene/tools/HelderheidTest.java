@@ -52,17 +52,20 @@ public class HelderheidTest {
         r = nacht(true, t0, t0 + 20 * m, t0 + 35 * m, 0);
         check(r[0] == 0, "lang uit gezien, maar nu al even aan (wekker op tijd): niet midden in gebruik");
         r = nacht(true, 0, t0 - 50 * m, t0, 45 * m);
-        check(r[0] == 1 && r[1] == 0, "telefoon sliep (wekker 45 minuten te laat bij scherm aan): opnieuw zacht");
+        check(r[0] == 1 && r[1] == 0, "telefoon sliep (45 minuten geslapen, nu scherm aan): opnieuw zacht");
         r = nacht(true, 0, t0 - 25 * m, t0, 15 * m);
-        check(r[0] == 0, "wekker kwart over tijd: te kort voor een pauze");
+        check(r[0] == 0, "een kwartier geslapen: te kort voor een pauze");
         r = nacht(false, t0, t0 + 17 * m, t0 + 42 * m, 15 * m);
-        check(r[0] == 1 && r[1] == AL_GEDAAN, "keer kijken gemist doordat de telefoon sliep (wekker te laat): doortellen, opnieuw zacht");
+        check(r[0] == 1 && r[1] == AL_GEDAAN, "keer kijken gemist doordat de telefoon sliep (geslapen): doortellen, opnieuw zacht");
         r = nacht(false, 0, t0 - 10 * m, t0, 25 * m);
         check(r[0] == 0 && r[1] == t0 - 25 * m, "telefoon sliep, scherm nog uit: uit sinds de geplande tijd");
         r = nacht(true, t0, t0 + 10 * m, t0 + 35 * m, 12 * m);
-        check(r[0] == 1, "net wakker (wekker te laat) en ervoor al lang uit gezien: opnieuw zacht");
+        check(r[0] == 1, "net wakker (geslapen) en ervoor al lang uit gezien: opnieuw zacht");
         r = nacht(true, AL_GEDAAN, t0, t0 + 60 * m, 50 * m);
         check(r[0] == 0 && r[1] == 0, "al zacht gezet in deze pauze: bij scherm aan niet nog eens");
+        r = nacht(true, 0, t0 - 10 * m, t0, 0);
+        check(r[0] == 0, "wekker veel te laat zonder te slapen (batterijbesparing, andere klok): telt niet");
+        check(geslapenSinds(5000, 9000) == 4000 && geslapenSinds(9000, 5000) == 0 && geslapenSinds(-1, 5000) == 0, "geslapen: na een herstart of zonder meting 0");
         r = nacht(false, t0 + 60 * m, t0 - 10 * m, t0, 0);
         check(r[0] == 0 && r[1] == t0, "klok ging terug: opnieuw tellen");
 
