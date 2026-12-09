@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.334",
+    "date": "2026-12-09",
+    "changes": [
+      "Lange instellingenschermen zijn opgedeeld in tabbladen: Podcasts (Afspelen, Weergave, Downloaden, Avond en slapen, en de instellingen van een podcast), Agenda synchroniseren, de bronnen van Toiletten en Signalen, Slaappraat, Regio en taal, Spraak, Modellen, Apparaten, E-reader, Pakketten, Beveiligingscheck, de onderdelen van Alles back-uppen en Ontgrendelen bij Gebruik.",
+      "Lange lijsten tonen eerst 100 rijen met Meer tonen: de Documentenkluis, zoeken in Agenda, Signalen, Betalen, Pakketten en Gesprekken uitschrijven. De voorbeeldzinnen van Opdracht geven staan per onderwerp ingeklapt."
+    ]
+  },
+  {
     "version": "1.333",
     "date": "2026-12-09",
     "changes": [

@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.333",
-  "versionCode": 334,
+  "versionName": "1.334",
+  "versionCode": 335,
   "nativeLevel": 278,
   "web": "index.html",
-  "webSha256": "113c515f51a71e2ec88463acb6b13bd162e31e5f03fc71e77afa8879203948d2",
+  "webSha256": "5cc35ff1fc416cee668758d4230916d11650987e7c978bcbf508f4afa8568c59",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "1265c1496c6d1a18bc91c6feccc7d4c26f725fa09d9a92c7ad5541215d9d9c8e",
-  "apkBytes": 32762411,
+  "apkSha256": "019f0449e8364a0b3b2fd7499156612862d1d803c504df79a77a599e7cd06689",
+  "apkBytes": 32766507,
   "changelog": [
+    {
+      "version": "1.334",
+      "date": "2026-12-09",
+      "changes": [
+        "Lange instellingenschermen zijn opgedeeld in tabbladen: Podcasts (Afspelen, Weergave, Downloaden, Avond en slapen, en de instellingen van een podcast), Agenda synchroniseren, de bronnen van Toiletten en Signalen, Slaappraat, Regio en taal, Spraak, Modellen, Apparaten, E-reader, Pakketten, Beveiligingscheck, de onderdelen van Alles back-uppen en Ontgrendelen bij Gebruik.",
+        "Lange lijsten tonen eerst 100 rijen met Meer tonen: de Documentenkluis, zoeken in Agenda, Signalen, Betalen, Pakketten en Gesprekken uitschrijven. De voorbeeldzinnen van Opdracht geven staan per onderwerp ingeklapt."
+      ]
+    },
     {
       "version": "1.333",
       "date": "2026-12-09",
@@ -153,15 +161,8 @@
       "changes": [
         "Facturen staan nu versleuteld in de documentenkluis (map Facturen, per leverancier); bekijken en delen gaat via het slotscherm van de kluis. Facturen die al in de app stonden, worden vanzelf omgezet."
       ]
-    },
-    {
-      "version": "1.314",
-      "date": "2026-12-07",
-      "changes": [
-        "Updates van de app zelf komen voortaan uit een release op GitHub, zodat de opslag van het project niet meer bij elke versie groeit. De controle met de handtekening blijft precies gelijk."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-334-1265c1496c6d.apk",
-  "webSig2": "ARIKAL/uSIU/4R+BtS1cgGgHUN39yaoJ8JhGK/EeLK7e40R5weD22Lh5VB2XXIkNQPoLraMa0oRvlQdYhxl/vP1VRfH0IcFdZYOtMK5LyzdTF3a06GPkEehxvDT9TyHpVUocMMolouaNgIRPLCTzahytwbymhDVk1bc26eSZVrlGHb4lOHOm5q6yyxHULCBh5nNLFNbRD6rU0Jlxfyy8c7ksMccNf3feU0qe5AmabQK3ZWFxJZ+oc7cfm6LdR+4IplYnibYyvzwcdnog4QnCd/FYYwiciScimd34UHFIKWOZKIco1tndcwyknmTPlmYRxepuTyt6e6bBea7bLMwqzLdeeNiYEBcIxCh7SUNt5hkFqYjyjEm61OGMYxv1gIgh35TgwI/K4eDWlPunpWejDm/XLlTzaOOqeLJL7vD8qqbt+Bug8DUd+WCu/Chi8jJu/hEpxu46XtyJP3cgfJpETeMnjouTkcXFVjgpqSasJ5hmkXeZotGdnInvDNu5tfxW"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-335-019f0449e836.apk",
+  "webSig2": "f5eJTAigey1JiLsnBJeO2Q65pQdMg5oP6RSr5oH+OMoCuKvAOgCVwoF7Jvui5YE6rxX+oYu9IRZi5ihxtKlR6+JQUv8yE/K5tQPo0hEbg6tdUNFRSIA/7GbCfG/LQtoFlaR5Fe6s6MThErYp4HfApVL6/i9EnxlnO9WxOJWsNp/Zz4vNTfK8eR1069lGWr35NUR5e97XHGrtEZEiTAo9NePhxxTOJjQTCCGZzKRutkRGY4FFMwsaeV4PGLEapX9Nv+JdkgMxL/vlkyDw/HP/voxEi4dRTENwEJkP52GTQ8sOom+NFrPdGuC0Z+Y/CGjuY2wCw9LMPg5BrqDh+TLCDinvJ7jHIM/OnayuFhBGCwW/mXwHIm2r3iRkq1uzJumGpgVGPj7PEGJLKVAUGsfQEq3EW9ffoMGiOS9tcBlbfSLFqYlbyiELKjcrWeLV0sDOgwcgva51ufoDHAAcrwqEvvV6V3OoNEpuaalRlcReCpGeO2HmzW6/covzN2UogliL"
 }
