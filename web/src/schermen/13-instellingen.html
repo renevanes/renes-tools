@@ -81,7 +81,7 @@
     </div>
     <div class="card" id="st-hh" hidden>
       <h2><span class="ui-icon" data-icon="moon" aria-hidden="true"></span>Scherm 's avonds zacht</h2>
-      <p class="hint">Wordt het avond, dan zet Tools de helderheid van je telefoon één keer laag; de automatische helderheid gaat dan tot de ochtend uit. Zet je hem daarna zelf hoger, dan blijft dat zo.</p>
+      <p class="hint">Wordt het avond, dan zet Tools de helderheid van je telefoon laag; de automatische helderheid gaat dan tot de ochtend uit. Zet je hem zelf hoger, dan blijft dat zo tot het scherm een half uur uit stond: dan gaat hij weer zacht.</p>
       <div class="sw"><span>Aan<small id="st-hh-sub"></small></span><button class="tg" id="st-hh-aan" role="switch" aria-checked="false" onclick="hhAan()" aria-label="Scherm 's avonds zacht"></button></div>
       <div id="st-hh-meer" hidden>
         <div id="st-hh-mag" hidden>
@@ -103,7 +103,7 @@
         <p class="hint" id="st-hh-pt"></p>
         <button class="big ghost" onclick="hhProef()">Even laten zien</button>
         <div class="sw"><span>'s Ochtends terugzetten<small>De automatische helderheid en de stand van daarvoor weer terug, als je hem 's avonds niet zelf veranderde</small></span><button class="tg" id="st-hh-terug" role="switch" aria-checked="true" onclick="hhZet({ terug: !(hh.terug !== false) })" aria-label="'s Ochtends terugzetten"></button></div>
-        <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Android kan de automatische helderheid niet begrenzen. Daarom zet Tools hem 's avonds uit en het scherm op deze lage stand, één keer per avond. Staat het scherm al lager, dan verandert er niets. Als Tools donker wordt volgt het thema van Tools (Licht of donker hierboven), zonder de maan of zon die je in een tool even kiest; volgt het thema de telefoon, dan telt pas de overgang van licht naar donker. Op vaste tijden geldt van en tot. Het percentage is de stand die Android krijgt; de schuif van Android toont dezelfde stand vaak verder naar rechts.</p></div></details>
+        <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Android kan de automatische helderheid niet begrenzen. Daarom zet Tools hem 's avonds uit en het scherm op deze lage stand, aan het begin van de avond en opnieuw als het scherm een half uur uit stond. Staat het scherm al lager, dan verandert er niets. Als Tools donker wordt volgt het thema van Tools (Licht of donker hierboven), zonder de maan of zon die je in een tool even kiest; volgt het thema de telefoon, dan telt pas de overgang van licht naar donker. Op vaste tijden geldt van en tot. Het percentage is de stand die Android krijgt; de schuif van Android toont dezelfde stand vaak verder naar rechts.</p></div></details>
       </div>
     </div>
     <div class="card">

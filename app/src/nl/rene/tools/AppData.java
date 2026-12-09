@@ -120,7 +120,7 @@ final class AppData {
         k.put("webstore", set("pending", "restoreAll", "replace"));
         k.put("beveiliging", set("lijstT", "lijstPoging")); // de opgehaalde lijst staat in de cache: na terugzetten opnieuw ophalen
         k.put("spotify", set("refresh")); // versleuteld met de sleutel van de telefoon: gaat via geheim/waarden.json
-        k.put("helderheid", set("toegepast", "gezet", "oudModus", "oudWaarde", "zagDag", "proefModus", "proefWaarde", "proefDoel")); // wat er deze avond met het scherm gebeurde (Helderheid)
+        k.put("helderheid", set("toegepast", "gezet", "oudModus", "oudWaarde", "zagDag", "proefModus", "proefWaarde", "proefDoel", "uitSinds", "gepland")); // wat er deze avond met het scherm gebeurde (Helderheid)
         KEY_SKIP = Collections.unmodifiableMap(k);
         Map<String, List<String>> p = new HashMap<>();
         p.put("voorlezen", Arrays.asList("download_", "error_"));

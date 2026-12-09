@@ -85,17 +85,19 @@ final class PodcastZacht {
             if (!nieuweBeurt(nu, p.getLong("speeldeTot", 0))) return false;
             String w = wijze(p.getString("zacht", AVOND));
             if (!nu(w, minuut(p.getInt("zachtVan", VAN), VAN), minuut(p.getInt("zachtTot", TOT), TOT), Regio.minuteOfDay(Regio.zone(c), nu))) return false;
+            // Vanaf hier een regel in het logboek (vaste woorden): zo is na te gaan of het volume zacht ging en waarom niet
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-            if (am == null || am.isVolumeFixed()) return false;
+            if (am == null || am.isVolumeFixed()) { App.log(c, "PODCAST", "zacht beginnen: niet, volume vast"); return false; }
             android.app.UiModeManager ui = (android.app.UiModeManager) c.getSystemService(Context.UI_MODE_SERVICE);
-            if (ui != null && ui.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_CAR) return false;
-            if (p.getBoolean("zachtLuidspreker", false) && !opLuidspreker(am)) return false;
+            if (ui != null && ui.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_CAR) { App.log(c, "PODCAST", "zacht beginnen: niet, in de auto"); return false; }
+            if (p.getBoolean("zachtLuidspreker", false) && !opLuidspreker(am)) { App.log(c, "PODCAST", "zacht beginnen: niet, geen luidspreker"); return false; }
             int[] s = FijnVolume.schuif(c);
             int doel = doel(s[0], s[1], p.getInt("zachtPct", PCT));
-            if (doel < 0) return false;
+            if (doel < 0) { App.log(c, "PODCAST", "zacht beginnen: al zacht genoeg"); return false; }
             FijnVolume.schuifNaar(c, doel, s[1], false);
+            App.log(c, "PODCAST", "zacht beginnen: volume zacht");
             return true;
-        } catch (Throwable e) { return false; }
+        } catch (Throwable e) { App.log(c, "PODCAST", "zacht beginnen mislukt: " + e.getClass().getSimpleName()); return false; }
     }
 
     /** Gaat het geluid nu naar de telefoon zelf (geen koptelefoon, Bluetooth of USB)? */

@@ -1,4 +1,4 @@
-/* Scherm 's avonds zacht (wens van Rene, 01-12-2026): de helderheid van de telefoon 's avonds één keer laag, zoals
+/* Scherm 's avonds zacht (wens van Rene, 01-12-2026): de helderheid van de telefoon 's avonds laag (en opnieuw na een half uur scherm uit), zoals
    Zacht beginnen bij het volume (Java: Helderheid). Eén instelling op twee plekken (wens van Rene, 06-12-2026):
    Instellingen → Weergave (kaart #st-hh) en Podcasts → Instellingen → Avond en slapen (kaart #ps-hh). */
 let hh = {};

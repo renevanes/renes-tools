@@ -55,7 +55,7 @@ const SET_REG = [
   { id: 'weergave.kleuren', scr: 'setlook', ctl: '#st-dyn', label: 'Kleuren uit je achtergrond', desc: 'De app neemt de kleuren van je achtergrond over, zoals Android (vanaf Android 12).', syn: 'kleur kleuren thema achtergrond material you dynamisch',
     avail: () => typeof Android.themeColors === 'function' && !!Android.themeColors() ? '' : 'Dat kan pas vanaf Android 12',
     get: () => setB(store.get('dynColor', false) && typeof Android.themeColors === 'function' && !!Android.themeColors()), set: v => { stDynColor(setOnV(v)); setIf(['setlook', 'settings'], enterSettings); return ''; } },
-  { id: 'weergave.helderheid', scr: 'setlook', ctl: '#st-hh-aan', label: "Scherm 's avonds zacht", desc: "Wordt het avond (als Tools donker wordt, of op vaste tijden), dan zet Tools de helderheid van je telefoon één keer laag; zelf hoger zetten kan altijd. Vraagt de toestemming Systeeminstellingen wijzigen.",
+  { id: 'weergave.helderheid', scr: 'setlook', ctl: '#st-hh-aan', label: "Scherm 's avonds zacht", desc: "Wordt het avond (als Tools donker wordt, of op vaste tijden), dan zet Tools de helderheid van je telefoon laag, en opnieuw als het scherm een half uur uit stond; zelf hoger zetten kan altijd. Vraagt de toestemming Systeeminstellingen wijzigen.",
     syn: 'helderheid scherm fel avond nacht dimmen zacht minder fel automatische helderheid', synEn: 'brightness screen dim evening night bright auto brightness', need: /helder|dim|\bfel|zacht|bright/,
     avail: () => typeof Android.helderheid === 'function' && hhLees().kan ? '' : 'Dat kan in deze versie niet',
     get: () => setB(!!hhLees().aan), set: v => { hhZet({ aan: setOnV(v) }); setIf(HH_SCHERM, hhRender); return ''; },

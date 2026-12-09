@@ -37,6 +37,16 @@ final class Helderheid {
 
     static final int NIETS = 0, ZET = 1, TERUG = 2;
 
+    /**
+     * Opnieuw zacht na een pauze (wens van Rene, 09-12-2026: om bedtijd stond het scherm weer hoger): stond het scherm
+     * tijdens de avond zo lang uit, dan telt dat als een nieuw begin, zoals een nieuwe luisterbeurt bij Zacht beginnen.
+     */
+    static final long UIT_MS = 30 * 60_000L;
+    /** Zolang het avond is (en al zacht gezet): zo vaak kijken of het scherm uit staat. Een wekker zonder wekken. */
+    static final long NACHT_KIJK_MS = 10 * 60_000L;
+    /** uitSinds: -1 = in deze pauze al opnieuw zacht gezet (tot het scherm weer aan is gezien). */
+    static final long AL_GEDAAN = -1;
+
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("helderheid", Context.MODE_PRIVATE); }
 
     // ---------- zuiver ----------
@@ -68,6 +78,22 @@ final class Helderheid {
         if (aan && avond && !toegepast) return ZET;
         if (toegepast && (!avond || !aan)) return TERUG;
         return NIETS;
+    }
+
+    /**
+     * Tijdens de avond (al één keer zacht gezet): opnieuw zacht? Geeft {1 = nu opnieuw zacht / 0 = niets, nieuwe uitSinds}.
+     * schermAan = nu aan; uitSinds = sinds wanneer het scherm uit gezien is (0 = niet, AL_GEDAAN); teLaat = hoeveel ms de
+     * wekker na zijn tijd kwam. Een wekker zonder wekken komt in de slaapstand pas als de telefoon weer wakker wordt
+     * (scherm aan): komt hij veel te laat, dan stond het scherm al die tijd uit (plus hooguit één keer kijken ervoor).
+     */
+    static long[] nacht(boolean schermAan, long uitSinds, long nu, long teLaat) {
+        if (schermAan) {
+            boolean lang = uitSinds != AL_GEDAAN && ((uitSinds > 0 && nu - uitSinds >= UIT_MS) || teLaat >= UIT_MS - NACHT_KIJK_MS);
+            return new long[]{lang ? 1 : 0, 0};
+        }
+        if (uitSinds == AL_GEDAAN) return new long[]{0, AL_GEDAAN};
+        if (uitSinds <= 0 || uitSinds > nu) return new long[]{0, nu}; // net uit gezien (of de klok ging terug)
+        return nu - uitSinds >= UIT_MS ? new long[]{1, AL_GEDAAN} : new long[]{0, uitSinds};
     }
 
     /** Procent van de schuif naar de waarde van Android (0–max; meestal 255, bij sommige merken meer). */
@@ -180,9 +206,11 @@ final class Helderheid {
             boolean aan = p.getBoolean("aan", false) && !Updater.viaPlay(c);
             int avond = nuAvond(c);
             if (!proefBezig) { // tijdens een proef niets: die zet zelf alles terug en kijkt daarna opnieuw
-                int wat = stap(aan, avond == 1, p.getBoolean("toegepast", false));
+                boolean toegepast = p.getBoolean("toegepast", false);
+                int wat = stap(aan, avond == 1, toegepast);
                 if (wat == ZET && mag(c)) zetLaag(c, p);
                 else if (wat == TERUG) zetTerug(c, p);
+                else if (aan && avond == 1 && toegepast) nachtKijk(c, p);
             }
             plan(c, aan);
         } catch (Throwable e) {
@@ -204,6 +232,29 @@ final class Helderheid {
         App.log(c, "HELDERHEID", "avond: scherm zacht");
     }
 
+    /** Tijdens de avond: stond het scherm lang uit, dan opnieuw zacht (de ochtend zet terug wat er vóór de avond stond). */
+    private static void nachtKijk(Context c, SharedPreferences p) {
+        long nu = System.currentTimeMillis(), gepland = p.getLong("gepland", 0);
+        android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+        boolean schermAan = pm == null || pm.isInteractive();
+        long[] r = nacht(schermAan, p.getLong("uitSinds", 0), nu, gepland > 0 && nu > gepland ? nu - gepland : 0);
+        if (r[0] == 1 && mag(c)) zetOpnieuw(c, p);
+        p.edit().putLong("uitSinds", r[1]).commit();
+    }
+
+    private static void zetOpnieuw(Context c, SharedPreferences p) {
+        ContentResolver cr = c.getContentResolver();
+        int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+        int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128);
+        int doel = waarde(p.getInt("pct", STANDAARD_PCT), max());
+        boolean auto = modus == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
+        if (!auto && nu <= doel) return; // al zo laag: alleen omlaag
+        p.edit().putInt("gezet", doel).commit(); // de ochtend: staat deze stand er nog, dan de stand van vóór de avond terug
+        if (auto) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, doel);
+        App.log(c, "HELDERHEID", "nacht: scherm weer zacht na een pauze");
+    }
+
     /** Het is weer dag (of het staat uit): de oude stand terug als Rene dat wil, en vergeten wat er gezet was. */
     private static void zetTerug(Context c, SharedPreferences p) {
         int gezet = p.getInt("gezet", -1), oudModus = p.getInt("oudModus", -1), oudWaarde = p.getInt("oudWaarde", -1);
@@ -219,7 +270,7 @@ final class Helderheid {
             if ((r & TERUG_AUTO) != 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
             if (r != 0) App.log(c, "HELDERHEID", "ochtend: helderheid terug");
         }
-        p.edit().putBoolean("toegepast", false).remove("gezet").remove("oudModus").remove("oudWaarde").commit();
+        p.edit().putBoolean("toegepast", false).remove("gezet").remove("oudModus").remove("oudWaarde").remove("uitSinds").commit();
     }
 
     private static volatile boolean proefBezig;
@@ -295,10 +346,14 @@ final class Helderheid {
         if (am == null) return;
         PendingIntent pi = PendingIntent.getBroadcast(c, REQ, new Intent(c, AlarmReceiver.class).setAction(ACTION),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        long t = aan ? volgende(c, System.currentTimeMillis()) : 0;
-        if (t <= 0) { am.cancel(pi); return; }
+        long now = System.currentTimeMillis();
+        long t = aan ? volgende(c, now) : 0;
+        // Tijdens de avond (al zacht gezet): ook kijken of het scherm lang uit stond (opnieuw zacht na een pauze)
+        if (aan && prefs(c).getBoolean("toegepast", false)) t = t > 0 ? Math.min(t, now + NACHT_KIJK_MS) : now + NACHT_KIJK_MS;
+        if (t <= 0) { am.cancel(pi); prefs(c).edit().remove("gepland").commit(); return; }
         // Zonder wekken (RTC): het scherm hoeft pas zacht als het aan is; precies als dat mag, anders binnen tien minuten
         long op = t + 5_000L;
+        prefs(c).edit().putLong("gepland", op).commit(); // komt hij veel later, dan sliep de telefoon (scherm uit)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, op, pi);
         else am.setWindow(AlarmManager.RTC, op, 10 * 60_000L, pi);
     }
