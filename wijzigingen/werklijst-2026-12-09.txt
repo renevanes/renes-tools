@@ -1,3 +1,0 @@
-Stabieler: na een herstart, een update of een andere tijdzone zet Tools zijn wekkers, het thema en de helderheid op de achtergrond opnieuw, zonder dat de telefoon even hapert.
-Documentlezer: gebruikt minder geheugen bij bestanden uit een archief of e-mail, en geeft geheugen terug als de telefoon erom vraagt.
-Assistent: waarschuwt nu bij elke keuze bij "Hoeveel backups bewaren" waardoor er oude backups weggaan, niet alleen bij de laatste 3.
