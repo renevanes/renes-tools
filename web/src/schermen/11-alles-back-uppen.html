@@ -42,13 +42,13 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Wat gaat er mee</h1>
   </div>
-  <main>
+  <main data-kaarttabs>
     <p class="hint">Geldt voor Nu alles back-uppen en voor de nachtelijke backup.</p>
-    <div class="card">
+    <div class="card" data-tab="Onderdelen">
       <h2>Onderdelen</h2>
       <div id="bk-parts"></div>
     </div>
-    <div class="card bk-privcard">
+    <div class="card bk-privcard" data-tab="Privé">
       <h2 class="bk-privh"><span class="ui-icon" data-icon="lock" aria-hidden="true"></span> Privé</h2>
       <p class="note" style="margin-top:0">Staat standaard uit. Zet het alleen aan als je het mee wilt nemen, liefst versleuteld.</p>
       <div id="bk-private"></div>

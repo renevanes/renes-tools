@@ -1,10 +1,31 @@
 // Wordt vóór elke interfacetest geladen (node -r). UI_WACHT > 1 maakt alle vaste wachttijden in de tests
 // (page.waitForTimeout) zoveel keer langer: voor een trage machine, of bij de tweede poging van een test.
+// Daarnaast: een handeling (click, fill, selectOption …) op iets in een verborgen tabblad van een lang scherm
+// (data-kaarttabs, paneel .kt-paneel) kiest eerst dat tabblad, zoals Rene doet. Alleen voor die tabbladen: wat een test
+// met isVisible nakijkt, blijft eerlijk.
 const f = parseFloat(process.env.UI_WACHT || '1');
-if (f > 0 && f !== 1) {
+{
   const pw = require('playwright');
+  const DOE = ['click', 'dblclick', 'tap', 'fill', 'type', 'press', 'check', 'uncheck', 'selectOption', 'focus', 'hover', 'setInputFiles', 'waitForSelector'];
+  const toonTab = async (p, sel, opties) => {
+    if (typeof sel !== 'string') return;
+    if (opties && typeof opties === 'object' && (opties.state === 'hidden' || opties.state === 'detached')) return;
+    try {
+      const h = await p.$(sel); if (!h) return;
+      const ging = await h.evaluate(el => { if (el.closest && el.closest('.kt-paneel[hidden]') && typeof uiOpenTo === 'function') { uiOpenTo(el); return true; } return false; });
+      if (ging && process.env.UI_TABLOG) console.log('↪ tabblad gekozen voor ' + sel);
+      await h.dispose();
+    } catch (e) { /* een selector die (nog) niets vindt: gewoon door */ }
+  };
   // Eén keer per pagina (browser.newPage loopt zelf via newContext + context.newPage)
-  const patch = p => { if (p.__traag) return p; p.__traag = true; const w = p.waitForTimeout.bind(p); p.waitForTimeout = ms => w(Math.round(ms * f)); return p; };
+  const patch = p => {
+    if (p.__traag) return p; p.__traag = true;
+    if (f > 0 && f !== 1) { const w = p.waitForTimeout.bind(p); p.waitForTimeout = ms => w(Math.round(ms * f)); }
+    // Staat het op het scherm (in zijn eigen tabblad)? Kiest eerst dat tabblad en kijkt dan of het zichtbaar is.
+    p.opScherm = async sel => { await toonTab(p, sel); return p.isVisible(sel); };
+    DOE.forEach(m => { const o = p[m] && p[m].bind(p); if (o) p[m] = async (sel, ...r) => { await toonTab(p, sel, r[r.length - 1]); return o(sel, ...r); }; });
+    return p;
+  };
   const wrapCtx = c => { if (c.__traag) return c; c.__traag = true; const np = c.newPage.bind(c); c.newPage = async (...a) => patch(await np(...a)); return c; };
   for (const name of ['chromium', 'firefox', 'webkit']) {
     const bt = pw[name]; if (!bt) continue;

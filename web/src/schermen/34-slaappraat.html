@@ -56,8 +56,8 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Slaappraat-instellingen</h1>
   </div>
-  <main>
-    <div class="card">
+  <main data-kaarttabs>
+    <div class="card" data-tab="Opnemen">
       <h2><span class="ui-icon" data-icon="clock" aria-hidden="true"></span>Wanneer</h2>
       <div class="sw"><span>Herinnering op bedtijd<small id="sl-rem-n">Een melding om Slaappraat aan te zetten</small></span><button class="tg" id="sl-rem-on" role="switch" aria-checked="false" aria-label="Herinnering op bedtijd" aria-describedby="sl-rem-n" onclick="slRemToggle()"></button></div>
       <div class="sl-stoprow" id="sl-remrow"><label for="sl-rem">Herinneren om</label><input type="time" id="sl-rem" class="sl-time" onchange="slSetRem()"></div>
@@ -72,20 +72,20 @@
       <div class="sl-opt"><div class="sl-optrow"><label for="sl-keep">Nachten bewaren</label><select class="sel" id="sl-keep" aria-describedby="sl-keep-n" onchange="slKeepSet(this.value)"><option value="7">1 week</option><option value="14">2 weken</option><option value="30">30 dagen</option></select></div><p class="hint" id="sl-keep-n"></p></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-tab="Uitschrijven">
       <h2><span class="ui-icon" data-icon="transcript" aria-hidden="true"></span>Uitschrijven</h2>
       <div class="sw"><span>Daarna uitschrijven<small id="sl-tx-n"></small></span><button class="tg" id="sl-tx" role="switch" aria-checked="true" aria-label="Daarna uitschrijven" aria-describedby="sl-tx-n" onclick="slSwitch('transcribe')"></button></div>
       <button class="big tonal sl-dl" id="sl-model-dl" data-taal="knop" style="display:none" onclick="slModelDownload()">Spraakmodel downloaden</button>
       <div class="sw" id="sl-directrow"><span>Meteen uitschrijven<small id="sl-direct-n"></small></span><button class="tg on" id="sl-direct" role="switch" aria-checked="true" aria-label="Meteen uitschrijven" aria-describedby="sl-direct-n" onclick="slSwitch('direct')"></button></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-tab="Melding">
       <h2><span class="ui-icon" data-icon="bell" aria-hidden="true"></span>Melding</h2>
       <div class="sw"><span>Onopvallend luisteren<small id="sl-quiet-n">Aan: de melding is stil, niet op het vergrendelscherm en zonder tijdteller; 's ochtends geen melding (kijk hier wat er gehoord is)</small></span><button class="tg on" id="sl-quiet" role="switch" aria-checked="true" aria-label="Onopvallend luisteren" aria-describedby="sl-quiet-n" onclick="slSwitch('quiet')"></button></div>
       <div class="sl-stoprow" id="sl-quietrow"><button class="mini tonal" onclick="Android.notifOpen('sleeptalk-stil')">Melding verder wegstoppen</button><small class="note">Na de eerste nacht: zet in Android Minimaliseren aan, als je telefoon dat heeft</small></div>
     </div>
 
-    <details class="sl-adv" id="sls-adv" ontoggle="uiHelpSync(this)">
+    <details class="sl-adv" id="sls-adv" ontoggle="uiHelpSync(this)" data-tabvast>
       <summary aria-expanded="false"><span class="sl-advt"><span class="sl-advh" role="heading" aria-level="2">Geavanceerd</span><small id="sls-adv-n">Opnemen, opslag, accu en spraakmodel</small></span><span class="ui-icon sl-advchev" data-icon="chevron-down" aria-hidden="true"></span></summary>
 
       <div class="card">

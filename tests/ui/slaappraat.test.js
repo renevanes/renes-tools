@@ -139,7 +139,7 @@ const { chromium } = require('playwright');
     ok((await pg.textContent('#gs-res')).includes('Slaappraat'), 'te vinden bij Zoeken');
     // Meteen uitschrijven: standaard aan, met eerlijke uitleg (accu, warmte)
     await pg.evaluate(() => { show('sleepset'); Android._sl.set.keepNoise = false; Android._sl.set.transcribe = true; Android._sl.directWait = ''; slLoad(); slsRender(); }); await pg.waitForTimeout(150);
-    ok((await pg.getAttribute('#sl-direct', 'aria-checked')) === 'true' && await pg.isVisible('#sl-direct') && (await pg.textContent('#sl-direct-n')).includes('40%') && (await pg.textContent('#sl-direct-n')).includes('warm'), 'meteen uitschrijven: standaard aan, met uitleg over accu en warmte');
+    ok((await pg.getAttribute('#sl-direct', 'aria-checked')) === 'true' && await pg.opScherm('#sl-direct') && (await pg.textContent('#sl-direct-n')).includes('40%') && (await pg.textContent('#sl-direct-n')).includes('warm'), 'meteen uitschrijven: standaard aan, met uitleg over accu en warmte');
     await pg.evaluate(() => show('sleep')); await pg.waitForTimeout(100);
     // Terwijl hij luistert: wat je zei staat er meteen, geluid zonder woorden is meteen weg
     await pg.click('#sl-btn'); await pg.waitForTimeout(600);

@@ -50,15 +50,20 @@ function snRender(){
       : uiEmpty('bell', sn.filter === 'open' ? t('Niets nieuws.') : sn.filter === 'later' ? t('Niets voor later.') : t('Nog niets afgehandeld.'));
     return;
   }
-  box.innerHTML = lijst.map(it => {
+  // Lange lijst: eerst SN_STAP berichten, Meer tonen telkens evenveel erbij (opnieuw bij een ander filter)
+  if (sn.maxF !== sn.filter) { sn.maxF = sn.filter; sn.max = SN_STAP; }
+  const nog = lijst.length - sn.max;
+  box.innerHTML = lijst.slice(0, sn.max).map(it => {
     const w = it.later > nu ? t('Herinnering: {wanneer}', { wanneer: fmtDT(it.later, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : snWanneer(it);
     if (snDicht(it)) return '<button type="button" class="' + (it.status === 'nieuw' ? 'sn-item nieuw' : 'sn-item') + '" data-id="' + esc(it.id) + '"><b>' + esc(t('{tool} is op slot', { tool: snToolNaam(it.tool) })) + '</b>'
       + '<small>' + esc(t('Tik om te ontgrendelen en het bericht te zien.')) + '</small></button>';
     return '<button type="button" class="' + (it.status === 'nieuw' ? 'sn-item nieuw' : 'sn-item') + '" data-id="' + esc(it.id) + '"><b translate="no">' + esc(it.titel || it.link) + '</b>'
       + '<small translate="no">' + esc([w, it.bronNaam].filter(Boolean).join(' · ')) + '</small></button>';
-  }).join('');
+  }).join('') + (nog > 0 ? '<button class="big ghost" id="sn-meer" onclick="snMeer()">' + esc(t('Meer tonen ({n} nog)', { n: nog })) + '</button>' : '');
   box.querySelectorAll('.sn-item').forEach(b => b.addEventListener('click', () => snOpen(b.dataset.id)));
 }
+const SN_STAP = 100;
+function snMeer(){ const n = sn.max; sn.max += SN_STAP; snRender(); const r = document.querySelectorAll('#sn-lijst .sn-item')[n]; if (r) r.focus({ preventScroll: true }); }
 /* Een bericht van een tool op slot: het slotscherm van die tool vragen en daarna alleen dit ene bericht tonen (tot je het
    bericht verlaat). Je blijft in Signalen, dus dit werkt ook als losse app. */
 function snOntgrendel(it){
@@ -275,7 +280,7 @@ function snbLees(){
 }
 function snbBewaar(){
   const r = rdJson(Android.signalenBron(JSON.stringify(snbLees())), {});
-  if (!r || !r.ok) { toast((r && r.fout) || t('Opslaan lukte niet.')); return; }
+  if (!r || !r.ok) { uiTab('#s-snbron-kt-tabs', '0'); toast((r && r.fout) || t('Opslaan lukte niet.')); return; } // de velden staan op het eerste tabblad
   toast(t('Bewaard'));
   snLaad();
   const b = snBronnen().find(x => x.id === r.id);
@@ -284,7 +289,7 @@ function snbBewaar(){
 }
 function snbProef(){
   const web = ((sn.bron && sn.bron.soort) || 'web') === 'web';
-  if (web && !$('#snb-url').value.trim()) { toast(t('Vul eerst het adres van de pagina in.')); return; }
+  if (web && !$('#snb-url').value.trim()) { uiOpenTo($('#snb-url')); $('#snb-url').focus(); toast(t('Vul eerst het adres van de pagina in.')); return; }
   $('#snb-proefkaart').hidden = false; $('#snb-proeflijst').innerHTML = '';
   uiWachtTekst($('#snb-proefstand'), web ? t('De pagina wordt opgehaald…') : t('Bezig met nakijken…'));
   Android.signalenProef(JSON.stringify(snbLees()));

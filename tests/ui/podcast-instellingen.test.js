@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
       await pg.click('#' + id); await pg.waitForTimeout(150);
       ok(await pg.evaluate(s => current === s, scr), id + ' → ' + scr);
       ok((await txt('#s-' + scr + ' .hdr h1')) === titel, scr + ': titel ' + titel);
-      ok(await pg.isVisible(veld), scr + ': de instelling ' + veld + ' staat erop');
+      ok(await pg.opScherm(veld), scr + ': de instelling ' + veld + ' staat erop');
       await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
       ok(await pg.evaluate(() => current === 'podset'), scr + ': terug naar het overzicht');
     }

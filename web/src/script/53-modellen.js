@@ -107,7 +107,7 @@ function mdRender(){
     '<p class="md-line"><b>' + (used ? t('Modellen: {grootte}', { grootte: mdGB(used) }) : t('Nog geen modellen')) + '</b><span>' + (free > 0 ? t('Vrij op je telefoon: {grootte}', { grootte: mdGB(free) }) : '') + '</span></p>' +
     (s.leftovers >= 1e6 ? '<div class="sw"><span>Resten van oude en halve downloads<small>' + esc(t('{grootte} die geen bruikbaar model zijn', { grootte: mdGB(s.leftovers) })) + '</small></span><button class="mini" onclick="mdClean()">Opruimen</button></div>' : '');
   mdRec = mdRecKey(mdModels());
-  mdKeepFocus($('#md-cats'), () => uiHtml($('#md-cats'), MD_CATS.map(cat => mdCatCard(cat)).join('')));
+  mdKeepFocus($('#md-cats'), () => MD_CATS.forEach(cat => { const el = $('#md-cat-' + cat.kind); if (el) uiHtml(el, mdCatCard(cat)); })); // elke soort een eigen tabblad
   const w = $('#md-wifi'); w.classList.toggle('on', !!s.wifiOnly); w.setAttribute('aria-checked', s.wifiOnly ? 'true' : 'false');
 }
 /** Kort: is deze soort klaar voor gebruik? Zuiver. [tekst, ok] */

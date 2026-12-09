@@ -46,6 +46,7 @@ function agStap(d){
 function agVandaag(){ agAnker = rgToday(); agLaad(); }
 function agLaad(){
   if (typeof Android.agendaToon !== 'function') return;
+  agMax = AG_STAP;
   agData = rdJson(Android.agendaToon(agView, agAnker, weekStart()), {}) || {};
   if (agData.anker) agAnker = agData.anker;
   agTeken();
@@ -55,7 +56,7 @@ function agZoekNu(){
   const q = ($('#ag-zoek') && $('#ag-zoek').value || '').trim();
   if (!q) { agLaad(); return; }
   const r = rdJson(Android.agendaZoek(q, '', ''), { items: [] }) || { items: [] };
-  agData = { view: 'zoek', items: r.items || [] };
+  agData = { view: 'zoek', items: r.items || [] }; agMax = AG_STAP;
   const n = (r.items || []).length;
   $('#ag-nav').hidden = true;
   agChips();
@@ -86,13 +87,22 @@ function agOpDag(items, dag){ return items.filter(it => it.dag && it.dag <= dag 
 function agDagStijl(dag){
   return String(dag || '').slice(0, 4) === rgToday().slice(0, 4) ? 'wdm' : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
 }
+/* Lange lijst (zoeken kijkt in alle jaren; wens van Rene, 09-12-2026): eerst AG_STAP afspraken, Meer tonen telkens evenveel erbij. */
+const AG_STAP = 100; let agMax = AG_STAP;
+function agMeer(){
+  const n = agMax; agMax += AG_STAP;
+  if (agData && agData.view === 'zoek') uiHtml($('#ag-lijst'), agRegels(agData.items || [])); else agTeken();
+  const r = document.querySelectorAll('#ag-lijst .ag-item')[n]; if (r) r.focus({ preventScroll: true });
+}
 function agRegels(items){
   if (!items.length) return uiEmpty('calendar', t('Geen afspraken in deze periode.'));
   let html = '', vorig = '';
-  items.forEach(it => {
+  const nog = items.length - agMax;
+  items.slice(0, agMax).forEach(it => {
     if (it.dag !== vorig) { vorig = it.dag; html += '<p class="ag-dagkop">' + esc(fmtDate(it.dag, agDagStijl(it.dag))) + (it.dag !== it.eind && it.eind ? ' – ' + esc(fmtDate(it.eind, agDagStijl(it.eind))) : '') + '</p>'; }
     html += agItemHtml(it);
   });
+  if (nog > 0) html += '<button class="big ghost" id="ag-meer" onclick="agMeer()">' + esc(t('Meer tonen ({n} nog)', { n: nog })) + '</button>';
   return html;
 }
 function agItemHtml(it){

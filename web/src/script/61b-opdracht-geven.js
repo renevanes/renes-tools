@@ -101,8 +101,12 @@ function aizRender(){
     $('#aiz-widget').hidden = st.widget === false;
   }
   const box = $('#aiz-lijst'); if (!box) return;
-  box.innerHTML = AI_ZEGGEN.map((g, i) => '<div class="card aiz"><b class="aizh">' + uiIcon(g[1]) + esc(t(g[0])) + '</b><div class="aisugg">' +
-    g[2].map((z, j) => '<button class="chip" translate="no" onclick="aizVul(' + i + ',' + j + ')">' + esc(z) + '</button>').join('') + '</div></div>').join('');
+  // Per onderwerp ingeklapt (geen lange lijst): de eerste open, wat Rene openklapte blijft open
+  const open = box.dataset.tg ? new Set([...box.querySelectorAll('details.tg-groep[open]')].map(d => d.dataset.k)) : new Set(['0']);
+  box.dataset.tg = '1';
+  box.innerHTML = '<div class="card aiz">' + AI_ZEGGEN.map((g, i) => '<details class="tg-groep" data-k="' + i + '"' + (open.has(String(i)) ? ' open' : '') + '><summary><b class="aizh">' + uiIcon(g[1]) + esc(t(g[0])) + '</b><small>' +
+    esc(tn(g[2].length, '{n} voorbeeld', '{n} voorbeelden')) + '</small></summary><div class="aisugg">' +
+    g[2].map((z, j) => '<button class="chip" translate="no" onclick="aizVul(' + i + ',' + j + ')">' + esc(z) + '</button>').join('') + '</div></details>').join('') + '</div>';
 }
 /* Een voorbeeld in het invoerveld van de assistent */
 function aizVul(i, j){

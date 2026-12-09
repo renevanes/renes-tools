@@ -193,6 +193,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(await page.isHidden('#bvs-herstel') && await page.evaluate(() => !Android._bv.keuzesOnleesbaar), 'onleesbare keuzes herstellen na bevestiging');
 
     // Scanrapport bevat aantallen, bestemming is zichtbaar en delen vraagt een bevestiging.
+    await page.evaluate(() => uiOpenTo($('#bvr-details')));
     await page.locator('#bvr-details summary').click();
     ok((await tekst('#bvr-bestemming')).includes('eigen/prive') && (await tekst('#bvr-inhoud')).includes('"zichtbareApps": 212'), 'rapport met aantallen en zichtbare bestemming');
     await page.click('#bvr-stuur'); await page.click('#modal-cancel');

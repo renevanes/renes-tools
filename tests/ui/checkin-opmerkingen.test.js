@@ -142,7 +142,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { Android._wa.info.dest = true; show('bkparts'); }); await pg.waitForTimeout(200);
     ok((await pg.textContent('#bk-private')).includes('3 opmerkingen') && (await pg.textContent('#bk-private')).includes('labels en opmerkingen') && !(await pg.$('#bk-ci-rbroken')), 'backup: telt de opmerkingen');
     await pg.evaluate(() => { Android._bk.extra.ciRBroken = true; bkPrivRender(bkState(true)); }); await pg.waitForTimeout(50);
-    ok(await pg.isVisible('#bk-ci-rbroken') && (await pg.textContent('#bk-ci-rbroken')).includes('Vragen en antwoorden gaan gewoon mee'), 'opmerkingen apart gezet: melding, de rest gaat mee');
+    ok(await pg.opScherm('#bk-ci-rbroken') && (await pg.textContent('#bk-ci-rbroken')).includes('Vragen en antwoorden gaan gewoon mee'), 'opmerkingen apart gezet: melding, de rest gaat mee');
     await pg.evaluate(() => { delete Android._bk.extra.ciRBroken; });
     await pg.evaluate(() => show('bkrestore')); await pg.waitForTimeout(150);
     await pg.click('#bk-restore-list [data-k="checkin"]'); await pg.waitForTimeout(250);

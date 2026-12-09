@@ -66,7 +66,7 @@ const FOLD = 844;
       ok(!(await breed(pg)), tag + ': ' + scr + ': niets breder dan het scherm');
       if (scr === 'bkparts') {
         await pg.click('#bk-parts input[data-p="music"]'); await pg.waitForTimeout(80 * W);
-        ok(await pg.isVisible('#bk-private') && /Privé/.test(await pg.textContent('#s-bkparts .bk-privh')), tag + ': privé-onderdelen apart en duidelijk gemarkeerd');
+        ok(await pg.opScherm('#bk-private') && /Privé/.test(await pg.textContent('#s-bkparts .bk-privh')), tag + ': privé-onderdelen apart en duidelijk gemarkeerd');
       }
       if (scr === 'bkset') {
         ok(await pg.evaluate(() => uiTabNu('#bk-tabs') === 'alg' && $('#bk-p-enc').hidden && $('#bk-p-op').hidden), tag + ': begint op het tabblad Algemeen');
