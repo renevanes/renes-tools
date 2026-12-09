@@ -106,8 +106,9 @@ function faLevRender(){
     return;
   }
   const delen = FA_UIT_GROEPEN().map(([k, naam]) => [k, naam, lijst.filter(l => faUitGroep(l, nu) === k).sort(volg)]).filter(g => g[2].length);
-  if (!faUitOpen) faUitOpen = new Set(delen.length ? [delen[0][0]] : []);
-  box.innerHTML = delen.map(([k, naam, l]) => '<details class="tg-groep" data-k="' + k + '"' + (faUitOpen.has(k) || k === 'mis' ? ' open' : '') + '><summary><b>' + esc(naam) + '</b><small>' +
+  // standaard open: wat niet lukt en de bovenste groep daarna; daarna onthoudt hij wat Rene open- of dichtklapte
+  if (!faUitOpen) faUitOpen = new Set(delen.filter(g => g[0] === 'mis').concat(delen.filter(g => g[0] !== 'mis').slice(0, 1)).map(g => g[0]));
+  box.innerHTML = delen.map(([k, naam, l]) => '<details class="tg-groep" data-k="' + k + '"' + (faUitOpen.has(k) ? ' open' : '') + '><summary><b>' + esc(naam) + '</b><small>' +
     esc(tn(l.length, '{n} leverancier', '{n} leveranciers')) + '</small></summary>' + l.map(rij).join('') + '</details>').join('');
   box.querySelectorAll('details.tg-groep').forEach(d => d.addEventListener('toggle', () => { if (d.open) faUitOpen.add(d.dataset.k); else faUitOpen.delete(d.dataset.k); }));
 }

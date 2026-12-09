@@ -735,6 +735,7 @@ const SET_EXCLUDE = [
   ['#rp-time, #rp-days', 'Auto redial op een tijdstip hoort bij een nummer; dat plan je op het scherm (zie redial.planning)'],
   ['#wa-cats', 'De selectie van WhatsApp-mappen kies je op het scherm'],
   ['#bk-wa', 'Keuze voor één keer, bij Nu alles back-uppen'],
+  ['#fa-lev-bron', 'Facturen: filter op bron in de lijst met leveranciers, geen instelling'],
   ['#fa-gd-r-gmail, #fa-gd-r-drive, #fa-gd-r-send', 'Rechten voor de Google-koppeling van Facturen; die kies je bij het koppelen'],
   ['#s-facontv select, #s-facontv input', 'Hoort bij één ontvanger (boekhouder) van Facturen; je stelt het in en bewaart het op het scherm van die ontvanger'],
   ['#s-facbon select, #s-facbon input, #fs-btw21, #fs-btw9, #fs-betaalw', 'Gegevens van één bonnetje (Facturen → Bonnetje toevoegen, of in het dossier); bewaard met Bewaren'],

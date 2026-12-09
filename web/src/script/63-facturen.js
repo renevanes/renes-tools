@@ -33,7 +33,7 @@ document.querySelector('#fa-tabs').addEventListener('keydown', e => {
   const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
   faTab(tabs[i].dataset.tab, true); tabs[i].focus({ preventScroll: true });
 });
-/** Tellers op de tabbladen, het tabblad Uit je mail alleen als er een mailbron of een leverancier uit de mail is, en de kaart Let op. */
+/** Tellers op de tabbladen (Leveranciers: mislukt en te beoordelen) en de kaart Let op. */
 function faTabsRender(){
   const levs = faSt.leveranciers, eigen = levs.filter(l => !faUit(l)), uit = levs.filter(l => faUit(l) && !l.overslaan);
   const fout = eigen.filter(l => ['mis', 'pw'].includes(faPeriode(l).soort)), nNieuw = uit.filter(l => l.nieuw && !l.zelf).length, n = fout.length + nNieuw;

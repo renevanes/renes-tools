@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
       f.lev.push({ id: 'gmail', naam: 'Facturen in Gmail', soort: 'mail', sjabloon: 'gmail', schema: 'dag', tijd: '07:00', map: true, mail: { bron: 'gmail', woorden: 'factuur', afzenders: '', negeer: '', extra: '', max: 50 } }); });
     await pg.click('#tile-facturen'); await pg.waitForTimeout(200);
     await pg.evaluate(() => faNu('gmail', false)); await pg.waitForTimeout(1000);
-    await pg.evaluate(() => faTab('mail', true)); await pg.waitForTimeout(100);
+    await pg.evaluate(() => faTab('lev', true)); await pg.waitForTimeout(100);
     // Te beoordelen: apart, met Klopt en verwijderen in de rij
     ok((await pg.$$('#fa-beoor .srow')).length === 3 && !(await tekst('#fa-lijst')).includes('Eneco'), 'drie te beoordelen');
     ok((await tekst('#fa-beoor-blok')).includes('pas naar je boekhouder'), 'zegt dat ze nog niet naar de boekhouder gaan');
@@ -55,7 +55,7 @@ const { chromium } = require('playwright');
     await pg.click('#fa-neg .srow:has-text("kpn.com") button.mini'); await pg.waitForTimeout(150);
     ok(!(await lev('kpn')) && (await pg.$$('#fa-neg .srow')).length === 1, 'terugzetten: de regel is weg (de volgende mail is weer te beoordelen)');
     // Geen factuur: alleen dit adres, de factuur gaat weg
-    await pg.evaluate(() => { show('facturen'); faTab('mail', true); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('facturen'); faTab('lev', true); }); await pg.waitForTimeout(100);
     const sha = Object.values((await fa()).dos).find(s => s.leverancier === 'eneco').sha;
     await pg.evaluate(sha => { show('facdos'); fsToon(sha); }, sha); await pg.waitForTimeout(150);
     await pg.evaluate(() => fsWeg()); await pg.waitForTimeout(100);
