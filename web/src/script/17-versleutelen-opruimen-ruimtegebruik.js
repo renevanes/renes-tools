@@ -56,6 +56,13 @@ function bkEncOff(){
 }
 /* Oude backups opruimen: hoeveel volledige backups er blijven (Java: Rotate.KEEP_CHOICES, 0 = 14 dagen + per maand) */
 function bkKeep(st){ const k = Number((st || {}).keep); return [0, 3, 7, 14, 30].includes(k) ? k : 7; }
+/** Bewaart de keuze nw minder dan de stand nu (cur)? 0 = de laatste 14 dagen en daarvoor de nieuwste per maand. */
+function bkKeepMinder(cur, nw){
+  if (cur === nw) return false;
+  if (nw === 0) return true;     // per maand: alles ouder dan 14 dagen behalve de nieuwste per maand gaat weg
+  if (cur === 0) return true;    // een vast aantal laat de maanden van vroeger los
+  return nw < cur;
+}
 function bkKeepTekst(k){
   return k ? t('Van elke soort blijven de laatste {n} volledige backups staan', { n: k }) : t('De laatste 14 dagen blijven, en daarvoor de nieuwste per maand');
 }

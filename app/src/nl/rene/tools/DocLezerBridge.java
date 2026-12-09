@@ -28,8 +28,12 @@ public class DocLezerBridge extends VeiligOpenenBridge {
     private static final Object LOCK = new Object();
 
     static final class Niveau {
-        final String naam; final byte[] data; final DocLezer.Uitkomst uit; String json;
+        final String naam; final byte[] data; final DocLezer.Uitkomst uit;
+        /** Het model als JSON (met plaatjes); alleen van de bovenste twee bestanden, dieper maakt docLezer() hem opnieuw als je teruggaat. */
+        volatile String json;
         Niveau(String naam, byte[] data, DocLezer.Uitkomst uit) { this.naam = naam; this.data = data; this.uit = uit; }
+        /** Wat dit niveau ongeveer in het geheugen houdt: het bestand en de JSON (twee bytes per teken). */
+        long gewicht() { String j = json; return data.length + (j == null ? 0 : 2L * j.length()); }
     }
 
     private static final Deque<Niveau> STAPEL = new ArrayDeque<>();
@@ -69,19 +73,38 @@ public class DocLezerBridge extends VeiligOpenenBridge {
             DocLezer.Uitkomst u = DocLezer.lees(naam, data);
             Niveau n = new Niveau(naam, data, u);
             n.json = u.model.json(DocLezerBridge::dataUrl); // hier op de werkdraad, niet in docLezer() (dat houdt de pagina vast)
-            synchronized (LOCK) {
-                if (!erbij) STAPEL.clear();
-                long samen = data.length;
-                for (Niveau x : STAPEL) samen += x.data.length;
-                while (!STAPEL.isEmpty() && (STAPEL.size() >= MAX_STAPEL || samen > MAX_SAMEN)) samen -= STAPEL.removeLast().data.length;
-                STAPEL.push(n);
-            }
+            synchronized (LOCK) { erop(STAPEL, n, erbij); }
             App.log(c, "LEZER", "geopend: " + u.model.soort);
             return "{\"ok\":true}";
         } catch (Throwable t) {
             App.log(c, "LEZER", "openen mislukt: " + (t instanceof DocXml.Fout ? "niet te lezen" : t.getClass().getSimpleName()));
             return fout(c, t);
         }
+    }
+
+    /**
+     * Een niveau bovenop de stapel (zonder erbij als enige). Het niveau direct eronder houdt zijn JSON (Terug is dan meteen
+     * klaar), dieper gaat hij weg (docLezer() maakt hem opnieuw). Zijn bestanden en JSON samen meer dan MAX_SAMEN, dan eerst
+     * die JSON weg en daarna het onderste niveau, net als bij te veel niveaus.
+     */
+    static void erop(Deque<Niveau> stapel, Niveau n, boolean erbij) {
+        if (!erbij) stapel.clear();
+        Niveau onder = stapel.peek();
+        for (Niveau x : stapel) if (x != onder) x.json = null;
+        long samen = n.gewicht();
+        for (Niveau x : stapel) samen += x.gewicht();
+        if (onder != null && samen > MAX_SAMEN) { samen -= onder.gewicht(); onder.json = null; samen += onder.gewicht(); }
+        while (!stapel.isEmpty() && (stapel.size() >= MAX_STAPEL || samen > MAX_SAMEN)) samen -= stapel.removeLast().gewicht();
+        stapel.push(n);
+    }
+
+    /**
+     * MainActivity.onTrimMemory (de app uit beeld of geheugennood): de JSON van alle niveaus weg (docLezer() maakt hem
+     * opnieuw). Bij alles (TRIM_MEMORY_COMPLETE, alleen tot Android 13) de hele stapel, net als bij Sluiten.
+     */
+    static void minderGeheugen(Context c, boolean alles) {
+        if (alles) { wis(c); return; }
+        synchronized (LOCK) { for (Niveau x : STAPEL) x.json = null; }
     }
 
     /** Uit "Openen met" (DocOpenActivity): klaarzetten voor als de interface er is. */
@@ -132,8 +155,9 @@ public class DocLezerBridge extends VeiligOpenenBridge {
         synchronized (LOCK) { n = STAPEL.peek(); diepte = STAPEL.size(); }
         if (n == null) return "";
         try {
-            if (n.json == null) n.json = n.uit.model.json(DocLezerBridge::dataUrl);
-            return "{\"naam\":" + JSONObject.quote(n.naam) + ",\"diepte\":" + diepte + ",\"grootte\":" + n.data.length + ",\"model\":" + n.json + "}";
+            String j = n.json;
+            if (j == null) { j = n.uit.model.json(DocLezerBridge::dataUrl); synchronized (LOCK) { if (STAPEL.peek() == n) n.json = j; } }
+            return "{\"naam\":" + JSONObject.quote(n.naam) + ",\"diepte\":" + diepte + ",\"grootte\":" + n.data.length + ",\"model\":" + j + "}";
         } catch (OutOfMemoryError e) { return fout(ctx, e); }
     }
 

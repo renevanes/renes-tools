@@ -10,6 +10,7 @@ public class SleepFadeTest {
         // Hoe lang het uitfaden duurt: zoals gekozen (standaard 20 seconden), bij een korte timer hooguit een derde
         check(SleepFade.STANDAARD_MS == 20_000, "standaard 20 seconden (keuze van Rene)");
         check(SleepFade.geldig(SleepFade.STANDAARD_MS) == SleepFade.STANDAARD_MS, "de standaard is zelf een van de keuzes");
+        check(SleepFade.keuzesJson().equals("{\"keuzes\":[0,15,20,30,60,120,180],\"standaard\":20}"), "keuzes voor de interface, zonder JSON-bibliotheek (" + SleepFade.keuzesJson() + ")");
         check(SleepFade.length(30 * 60_000L, SleepFade.STANDAARD_MS) == 20_000, "30 minuten, standaard: 20 seconden uitfaden");
         check(SleepFade.length(60_000L, SleepFade.STANDAARD_MS) == 20_000, "1 minuut, standaard: ook 20 seconden (een derde)");
         check(SleepFade.length(30 * 60_000L, 180_000) == 180_000, "30 minuten, 3 minuten gekozen: 3 minuten");
