@@ -95,6 +95,8 @@ function rgTzBadText(){
   return st.bad ? t('De gekozen tijdzone ({zone}) kent deze telefoon niet. De app volgt nu de telefoon ({telefoon}).', { zone: st.bad, telefoon: st.phone }) : '';
 }
 function rgTzOpen(){ $('#rgz-q').value = ''; show('setregiotz'); }
+const RG_TZ_DELEN = [['europa', 'Europa', /^Europe\//], ['amerika', 'Amerika', /^America\//], ['azie', 'Azië', /^Asia\//], ['afrika', 'Afrika', /^Africa\//],
+  ['oceanie', 'Australië en de Stille Oceaan', /^(Australia|Pacific)\//], ['overig', 'Oceanen, poolgebieden en overige', /./]];
 function rgzRender(){
   const list = $('#rgz-list'); if (!list) return;
   const st = rgTzState(), now = Date.now(), q = norm2($('#rgz-q').value || '').trim();
@@ -111,7 +113,13 @@ function rgzRender(){
   zs.sort((a, b) => a.o - b.o || rgTzCity(a.z).localeCompare(rgTzCity(b.z)));
   let h = !q || /volg|telefoon/.test(q) ? row('', t('Volg de telefoon ({zone})', { zone: st.phone }), t('Nu {tijd} · de standaard', { tijd: info(st.phone).tm }), !st.sel) : '';
   // Alle zones (ook UTC+12 tot +14 onderaan: Auckland, Fiji, Tonga, Kiritimati)
-  h += zs.map(x => row(x.z, rgTzCity(x.z) + (x.z === 'UTC' ? '' : ' (' + x.off + ')'), t('Nu {tijd} · {zone}', { tijd: x.tm, zone: x.z.replace(/_/g, ' ') }), st.sel === x.z)).join('');
+  const zrow = x => row(x.z, rgTzCity(x.z) + (x.z === 'UTC' ? '' : ' (' + x.off + ')'), t('Nu {tijd} · {zone}', { tijd: x.tm, zone: x.z.replace(/_/g, ' ') }), st.sel === x.z);
+  if (q) h += zs.map(zrow).join('');
+  else { // Zonder zoeken geen lange lijst (wens van Rene, 09-12-2026): de gekozen zone bovenaan, de rest per werelddeel ingeklapt
+    const open = new Set([...list.querySelectorAll('details.tg-groep[open]')].map(d => d.dataset.k)), gek = zs.find(x => x.z === st.sel);
+    if (gek) h += zrow(gek);
+    h += RG_TZ_DELEN.map(([k, naam, re]) => { const l = zs.filter(x => x !== gek && re.test(x.z) && (k !== 'overig' || !RG_TZ_DELEN.some(([k2, , r2]) => k2 !== 'overig' && r2.test(x.z)))); return l.length ? '<details class="tg-groep" data-k="' + k + '"' + (open.has(k) ? ' open' : '') + '><summary><b>' + esc(t(naam)) + '</b><small>' + esc(tn(l.length, '{n} tijdzone', '{n} tijdzones')) + '</small></summary>' + l.map(zrow).join('') + '</details>' : ''; }).join('');
+  }
   list.innerHTML = h || '<p class="note">' + esc(t('Geen tijdzone gevonden. Zoek op een stad, zoals New York of Tokio.')) + '</p>';
 }
 function rgzPick(z){

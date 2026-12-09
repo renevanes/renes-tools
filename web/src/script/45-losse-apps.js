@@ -81,11 +81,11 @@ function soloMake(tool, after){
 function stSoloRender(){
   const box = $('#st-solo-list'); if (!box) return;
   const on = soloAllowedList();
-  box.innerHTML = SOLO_TOOLS.filter(k => TOOLS[k]).map(k => {
+  uiToolGroepen(box, SOLO_TOOLS.filter(k => TOOLS[k]), k => {
     const tt = TOOLS[k], is = on.includes(k);
     return '<div class="sw"><span>' + esc(t(tt[0])) + (is ? '<small><button class="linkish" onclick="soloMake(\'' + k + '\')">' + t('Op startscherm zetten') + '</button></small>' : '') +
       '</span><button class="tg' + (is ? ' on' : '') + '" role="switch" aria-checked="' + is + '" aria-label="' + t('{naam} als losse app', { naam: esc(t(tt[0])) }) + '" onclick="stSoloToggle(\'' + k + '\', this)"></button></div>';
-  }).join('');
+  }, k => on.includes(k));
 }
 function stSoloToggle(tool, btn){
   const tt = TOOLS[tool]; if (!tt) return;

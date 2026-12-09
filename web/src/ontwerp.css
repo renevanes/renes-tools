@@ -272,3 +272,14 @@ details.card.setup>summary .setup-h{flex:1;min-width:0;font-size:15px;font-weigh
 .bz-balk{display:flex;justify-content:center;align-items:center;gap:6px;margin:4px 0 0;flex-wrap:wrap}
 .bz-balk .icon-btn{min-width:44px;min-height:44px;font-size:22px;line-height:1}.bz-balk .mini{min-width:52px;min-height:44px;margin:0}
 #kp-list .sttxt small.kp-let{color:var(--bad)}
+
+/* Lange lijst in groepen (uiToolGroepen; ook Tijdzone): een ingeklapte groep per kop met een telling */
+details.tg-groep{border-top:1px solid var(--line)}
+details.tg-groep:first-child{border-top:0}
+details.tg-groep>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 0;cursor:pointer}
+details.tg-groep>summary::-webkit-details-marker{display:none}
+details.tg-groep>summary>b{flex:1;min-width:0}
+details.tg-groep>summary>small{color:var(--muted)}
+details.tg-groep>summary::after{content:"";width:20px;height:20px;flex:none;background:currentColor;transition:transform .15s;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%209%207%207%207-7%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%209%207%207%207-7%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+details.tg-groep[open]>summary::after{transform:rotate(180deg)}
+details.tg-groep>summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:8px}

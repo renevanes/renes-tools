@@ -177,6 +177,25 @@ function uiLater(root){
   root.querySelectorAll('template.ui-later').forEach(tp => { tp.replaceWith(tp.content.cloneNode(true)); if (typeof uiPatterns === 'function') uiPatterns(root); });
 }
 
+/* Een lange lijst van tools (Extra ontgrendelen, Losse apps; wens van Rene, 09-12-2026: geen lange lijsten): per groep
+   van het startscherm een ingeklapt blok met in de kop hoeveel er aan staan. Wat Rene openklapte blijft open als de lijst
+   opnieuw getekend wordt (data-k). rij(tool) = de html van één regel, aan(tool) = staat hij aan,
+   openStd(tool) = de groep van zo'n tool staat de eerste keer open. */
+function uiToolGroepen(box, tools, rij, aan, openStd){
+  const eerst = !box.dataset.tg; box.dataset.tg = '1';
+  const open = new Set([...box.querySelectorAll('details.tg-groep[open]')].map(d => d.dataset.k));
+  let groepen = []; try { groepen = homeCfg().groups; } catch (e) { }
+  const rest = new Set(tools), delen = [];
+  groepen.forEach(g => { const l = g.tools.filter(k => rest.has(k)); l.forEach(k => rest.delete(k)); if (l.length) delen.push([g.name, l]); });
+  if (rest.size) delen.push(['Overig', tools.filter(k => rest.has(k))]);
+  box.innerHTML = delen.map(([naam, l]) => {
+    const n = l.filter(aan).length;
+    if (eerst && openStd && l.some(openStd)) open.add(naam); // bijv. wat nodig is voor een veilige keuze: meteen zichtbaar
+    return '<details class="tg-groep" data-k="' + esc(naam) + '"' + (open.has(naam) ? ' open' : '') + '><summary><b translate="no">' + esc(t(naam)) + '</b><small>' +
+      esc(n ? tn(n, '{n} staat aan', '{n} staan aan') : tn(l.length, '{n} tool', '{n} tools')) + '</small></summary>' + l.map(rij).join('') + '</details>';
+  }).join('');
+}
+
 /* Tabbladen: <div class="pctabs" role="tablist" data-uitab> met <button role="tab" data-tab="x" aria-controls="paneel">.
    uiTab(lijst, tab, doorRene) zet het tabblad en toont alleen zijn paneel; tikken en de pijltjestoetsen gaan vanzelf.
    Een verborgen tabblad telt niet mee. Na het wisselen: het event 'uitab' op de lijst (detail = het tabblad). */
