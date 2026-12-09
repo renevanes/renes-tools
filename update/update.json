@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.335",
-  "versionCode": 336,
-  "nativeLevel": 279,
+  "versionName": "1.336",
+  "versionCode": 337,
+  "nativeLevel": 280,
   "web": "index.html",
-  "webSha256": "3ebe63a6825cbe18092332b6f2fc31efc8d999b9755903ed5e501d87937cd26a",
+  "webSha256": "7de89fb0c4c2ab7c034321267e376e61ef0d9de4bf9f1150d203f9a2b88e97b5",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "193fb9212607a0f8ddd382300740d2df6c68685e3f4f49530f2abb90d2a9ccb2",
+  "apkSha256": "eea66a8c35d507fa79f644509841ca8583444ff1a78d96c26cba06429c6c98c0",
   "apkBytes": 32766507,
   "changelog": [
+    {
+      "version": "1.336",
+      "date": "2026-12-09",
+      "changes": [
+        "Scherm 's avonds zacht: stond het scherm 's avonds een half uur uit, dan gaat het weer zacht (ook als je het eerder die avond zelf hoger zette)",
+        "Zacht beginnen (podcasts) zet in het foutlogboek of het volume zacht ging, zodat het na te gaan is"
+      ]
+    },
     {
       "version": "1.335",
       "date": "2026-12-09",
@@ -154,15 +162,8 @@
       "changes": [
         "Beveiligingscheck: loop met een checklist je accounts, locatie delen, trackers, updates, diefstalbeveiliging en verdachte verzoeken na."
       ]
-    },
-    {
-      "version": "1.316",
-      "date": "2026-12-07",
-      "changes": [
-        "Agenda: synchroniseren met Google, één of beide kanten op (Agenda → Instellingen → Synchroniseren met Google). Kies de agenda, hoe vaak (met de hand tot elk kwartier), welke periode, wat verwijderen doet en wat er gebeurt als iets aan beide kanten gewijzigd is; met een veiligheidsrem, conflicten om te kiezen en een logboek van elke ronde."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-336-193fb9212607.apk",
-  "webSig2": "ZgCem2mu49sUnSht5TCw/kMv2BKPIrrqoGkwHUw6WQhD3RdevWhBMOO5zYaZdJlen9jV5y2sJ139tWqvNrbyY609g6U9C2lGyolzp0ZrHg9NodjCkkYJTFc1iMG2acPBBpRVd4I8ycA8AaeWVMGSDKx0N029rDvGr6mUleSyn9tjDFa+cGBAVLVF4yI+JCNmd9qxVlWyntx3qlC7XjRyCeJV9jljzrq1qHNi/5zDyPCO/bqnO8jw5ynvQvFnPda5SkksljCAj6Z1w/muPWbs2EIRgMQj+/30louJ9B+iqoelg1xTxnSKBPwoGTxSZ76ijww5gzmdtivQ9OGBAHZ0+tlZiaIm7q5chFXyMF5ZhGVQZ/8uUYTy/pXqjU6XJVd0t6B+F4O5sTniTw+rtVm0yCTLf7HHLsCRoDlHCa8MJp/P/RJZ7QSAFipuas+fL5gGIC2V5/DAuawJ1sgRjBPB5unGZGKLnTlkarU9ULKx3Qz73NEEmuUIGMYBjykhQYYY"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-337-eea66a8c35d5.apk",
+  "webSig2": "PQ9Df1m4sbwfSIlFyYWlUrFMecUCQ0hPhiIk/3xKk9UbwFFNlOJhRM2vzLFjnD0cxVvBwnqusJzYlUEFzP/sZOpAt9T9oK+4lm0Qbb2GcePSxuwLKLwXfd+tB0oUNkFIW4lA0n7BWOXVXHAuPH+BoJot+Anzqts604qFC9kGwPVyvCxTYk3NYnQ6bXRB8kfnfn7hnPSKZRKhdltGEHlBjyYdR0oBFvKxoFWdaZa4EuN/dDkoMNXlfba4gKsg39NNyBHiqfKFnOa0/15HLzfrX4Df3MMCDx9Nk4mH5JAn49KFDt6XM/ArPa6HI7YsHLyzGzVNPfh0Qs0Eb4Jxa2qeN5RYsYFGdeyiR5AeAl63+7YCo3KH6GwpO+CzZbOagxrdjtjt6XNZol9lzf15OBkJM0psNCyTyBEwEnHCi8kSXGJ92xGdyTQRSTdxNKt6Aey/kcW3yP8Ak0Pp3llbtVpO7U18nE715cMGGaqdv0Tp00PWEgZqB0N4HRgVcE+o2W22"
 }
