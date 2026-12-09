@@ -1025,7 +1025,7 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   `tests/ui/facturen-mail-leveranciers.test.js`.
 - **Leveranciers beheren** (wens van Rene, 09-12-2026; `63c-leveranciers.js`, `FacturenIndeling.blokKeuzes`/`verwijderEnBlokkeer`/`negeer`,
   test `tests/ui/facturen-leveranciers-beheer.test.js` en `FacturenHerkenTest`): een nieuw gevonden leverancier (`nieuw`) staat
-  op het tabblad Leveranciers onder **Te beoordelen** (Klopt en verwijderen in de rij); zijn facturen staan in het dossier, maar gaan pas
+  op het tabblad Leveranciers in de subtab **Te beoordelen** (Klopt en verwijderen in de rij); zijn facturen staan in het dossier, maar gaan pas
   na Klopt (of Bewaren in de instellingen) vanzelf naar de boekhouder (`FacturenAanlever.openStukken`: `nieuw` telt als
   overgeslagen, tenzij Rene hem bij de ontvanger zelf aanvinkte). **Verwijderen** = verwijderen en blokkeren (keuze van Rene):
   de rij wordt een regel (`overslaan` + `negeer`, herkenning alleen de gekozen waarde: `afzenders` = adres of domein, dat
@@ -1054,11 +1054,13 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
 - **Schermen:** Facturen heeft twee tabbladen (wens van Rene, 08-12-2026: niet één lange lijst; 09-12-2026: "Uit je mail is
   gewoon een bron", alle leveranciers onder één tabblad; `faTab`, `faTabsRender`): Overzicht (Let op: wat mislukt en nieuwe
   leveranciers uit de mail, deze maand, Bonnetje toevoegen, en rijen naar Dossier, Aanleveren en Overzicht per maand) en
-  Leveranciers (`faLevRender` in `63c-leveranciers.js`; teller = mislukt + te beoordelen): Te beoordelen (eerst 5), zoeken en
-  een filter op bron (`#fa-lev-bron`: websites, per mailbron, zelf toegevoegd; `faBronVan`), alle leveranciers ongeacht de bron
-  (website of uit de mail, met de bron in de rij: `faBronTekst`; lang = ingeklapte groepen naar de nieuwste factuurmaand,
-  `faUitGroep`), Leverancier toevoegen en onderaan de Bronnen (mailbronnen, `#fa-bronnen`). Van buiten Facturen begint hij op
-  Overzicht, terug uit een subscherm houdt het tabblad. Het Dossier (`s-facdos`, hele inhoud pas bij openen) heeft de tabbladen Facturen (zoeken, filters,
+  Leveranciers (`faLevRender` in `63c-leveranciers.js`; teller = mislukt + te beoordelen) met subtabs (`#fa-lt`, `uiTab`;
+  wens van Rene, 09-12-2026; naar een subtab met `faNaarLev`): Alle (zoeken en een filter op bron, `#fa-lev-bron`: websites,
+  per mailbron, zelf toegevoegd, `faBronVan`; alle leveranciers ongeacht de bron, met de bron in de rij: `faBronTekst`; lang =
+  ingeklapte groepen naar de nieuwste factuurmaand, `faUitGroep`; Leverancier toevoegen), Te beoordelen (eerst 5, teller op de
+  subtab), Genegeerd (dezelfde lijst als het scherm Genegeerde afzenders, `faNegLijst`) en Bronnen (mailbronnen,
+  `#fa-bronnen`). Van buiten Facturen begint hij op
+  Overzicht (en Leveranciers op Alle), terug uit een subscherm houdt het tabblad. Het Dossier (`s-facdos`, hele inhoud pas bij openen) heeft de tabbladen Facturen (zoeken, filters,
   de lijst), Weergave (groeperen, kolommen) en Meer (CSV, opnieuw beginnen); standaard per maand (`faDosWeergave` v2). De schuifjes in de kop openen Instellingen van Facturen
   (`s-facset`, rijen pas bij openen: `faSetRender`, het startscherm zit dicht op de grens van `prestaties.test.js`) met
   Opslaan (plekken) en Koppelingen (Google, Eigen Cloud, eigen mailserver); een leverancier heeft tabbladen (website: Inloggen, Planning, Opslaan, Meer; mail: Zoeken, Planning, Opslaan).

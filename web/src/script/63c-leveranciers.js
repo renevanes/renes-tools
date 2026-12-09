@@ -47,13 +47,15 @@ function faUitPast(l, q){
   return [faNaam(l), l.naam, ...(h.afzenders || []), ...(h.domeinen || []), ...(h.namen || [])].some(x => String(x || '').toLowerCase().includes(q));
 }
 /** Van buiten Facturen: zoeken en bron leeg, Te beoordelen weer kort en de groepen weer zoals bij het begin. */
-function faUitOpnieuw(){ faBeoorMax = FA_BEOOR_STAP; faUitOpen = null; const z = $('#fa-lev-zoek'), b = $('#fa-lev-bron'); if (z) z.value = ''; if (b) b.value = ''; }
+function faUitOpnieuw(){ uiTab('#fa-lt', 'alle'); faBeoorMax = FA_BEOOR_STAP; faUitOpen = null; const z = $('#fa-lev-zoek'), b = $('#fa-lev-bron'); if (z) z.value = ''; if (b) b.value = ''; }
 function faBeoorMeer(){
   const n = faBeoorMax; faBeoorMax += FA_BEOOR_STAP * 4; faLevRender();
   const r = document.querySelectorAll('#fa-beoor .srow .sbtn')[n]; if (r) r.focus({ preventScroll: true });
 }
 /** Vanaf het overzicht naar Te beoordelen. */
-function faNaarBeoor(){ faTab('lev', true); const h = $('#fa-beoor-blok'); if (h && !h.hidden) h.scrollIntoView({ block: 'start' }); }
+function faNaarBeoor(){ faNaarLev('beoor'); }
+/** Naar een subtab van Leveranciers (alle, beoor, neg, bron). */
+function faNaarLev(sub){ faTab('lev', true); uiTab('#fa-lt', sub, true); }
 /** De maand (JJJJ-MM) van de nieuwste factuur, op factuurdatum; '' als er nog geen is. */
 function faUitMaand(l){ return Object.keys(l.maanden || {}).filter(k => /^\d{4}-\d{2}$/.test(k) && l.maanden[k] > 0).sort().pop() || ''; }
 function faLevFout(l){ return !faUit(l) && ['mis', 'pw'].includes(faPeriode(l).soort); }
@@ -84,17 +86,17 @@ function faLevRender(){
   faBronKeuzes(levs);
   const f = ($('#fa-lev-bron') || {}).value || '', past = l => faUitPast(l, q) && (!f || faBronVan(l, f));
   const beoor = levs.filter(l => faUit(l) && l.nieuw && !l.zelf);
-  faBeoorRender(beoor.filter(past), q || f);
+  faBeoorRender(beoor);
   const lijst = levs.filter(l => !(faUit(l) && l.nieuw && !l.zelf) && past(l));
   const totaal = levs.length - beoor.length, rij = l => faUit(l) ? faUitRij(l) : faWebRij(l);
-  $('#fa-lev-h').hidden = !lijst.length || $('#fa-beoor-blok').hidden;
-  $('#fa-lev-h').textContent = totaal > FA_UIT_KORT ? t('Leveranciers · {n}', { n: totaal }) : t('Leveranciers');
   const geen = $('#fa-uit-geen');
-  geen.hidden = !(q || f) || lijst.length || !$('#fa-beoor-blok').hidden;
+  geen.hidden = !(q || f) || lijst.length;
   geen.textContent = q ? t('Niets gevonden voor “{q}”.', { q: $('#fa-lev-zoek').value.trim() }) : t('Geen leveranciers met deze bron.');
   const bronnen = faSt.leveranciers.filter(l => l.soort === 'mail');
-  $('#fa-bronnen-blok').hidden = !bronnen.length;
+  $('#fa-bronnen').hidden = !bronnen.length;
   $('#fa-bronnen').innerHTML = bronnen.map(faWebRij).join('');
+  $('#fa-bronnen-leeg').innerHTML = bronnen.length ? '' : uiEmpty('mail', t('Nog geen mailbron. Koppel je mail, dan zoekt Tools daar naar facturen.'), t('Bron toevoegen'), 'faNieuw()');
+  faNegLijst('#fa-lneg', '#fa-lneg-leeg');
   if (!levs.length) { box.innerHTML = uiEmpty('document', bronnen.length ? t('Nog geen leveranciers. Zodra je mailbron facturen vindt, staat hier elke afzender apart.') : t('Nog geen leveranciers. Tik op Leverancier toevoegen.')); box.hidden = false; return; }
   box.hidden = !lijst.length;
   const nu = rgParts(Date.now());
@@ -113,14 +115,16 @@ function faLevRender(){
   box.querySelectorAll('details.tg-groep').forEach(d => d.addEventListener('toggle', () => { if (d.open) faUitOpen.add(d.dataset.k); else faUitOpen.delete(d.dataset.k); }));
 }
 /** Te beoordelen: nieuw gevonden in de mail; de facturen staan al in het dossier, maar gaan pas na Klopt naar de boekhouder. */
-function faBeoorRender(lijst, q){
+function faBeoorRender(lijst){
   const blok = $('#fa-beoor-blok'); if (!blok) return;
   blok.hidden = !lijst.length;
+  const n = $('#fa-lt-beoor-n'); n.textContent = lijst.length ? String(lijst.length) : '';
+  $('#fa-lt-beoor').setAttribute('aria-label', lijst.length ? tn(lijst.length, 'Te beoordelen, 1', 'Te beoordelen, {n}') : t('Te beoordelen'));
+  $('#fa-beoor-leeg').innerHTML = lijst.length ? '' : uiEmpty('check', t('Niets te beoordelen. Nieuwe leveranciers uit je mail komen hier eerst.'));
   const meer = $('#fa-beoor-meer');
   if (!lijst.length) { $('#fa-beoor').innerHTML = ''; if (meer) meer.hidden = true; return; }
-  $('#fa-beoor-h').textContent = t('Te beoordelen · {n}', { n: lijst.length });
   lijst = lijst.slice().sort((a, b) => (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
-  const toon = q ? lijst : lijst.slice(0, faBeoorMax);
+  const toon = lijst.slice(0, faBeoorMax);
   if (meer) { meer.hidden = toon.length >= lijst.length; meer.textContent = t('Meer tonen ({n} nog)', { n: lijst.length - toon.length }); }
   $('#fa-beoor').innerHTML = toon.map(l => {
     const v = faVoorstel(l), id = esc(l.id), naam = esc(faNaam(l));
@@ -195,19 +199,22 @@ function faNegRegel(l){
   if (!l.negeer) return t('Overgeslagen leverancier');
   return a ? (a.includes('@') ? t('Adres: {wat}', { wat: a }) : t('Domein: {wat}', { wat: a })) : n ? t('Naam bij een factuurplatform: {wat}', { wat: n }) : '';
 }
-function faNegRender(){
+function faNegRender(){ faNegLijst('#fa-neg', '#fa-neg-leeg'); faNegLijst('#fa-lneg', '#fa-lneg-leeg'); }
+/** De genegeerde afzenders in een lijst: op het scherm Genegeerde afzenders en in de subtab Genegeerd. */
+function faNegLijst(lijstSel, leegSel){
+  const box = $(lijstSel); if (!box) return;
   const l = faSt.leveranciers.filter(x => faUit(x) && x.overslaan).sort((a, b) => faNaam(a).localeCompare(faNaam(b)));
-  $('#fa-neg').hidden = !l.length;
-  $('#fa-neg').innerHTML = l.map(x => '<div class="srow"><span class="stxt" style="flex:1;padding:12px 14px"><b translate="no">' + esc(faNaam(x)) + '</b><small translate="no">' + esc(faNegRegel(x)) + '</small></span>' +
+  box.hidden = !l.length;
+  box.innerHTML = l.map(x => '<div class="srow"><span class="stxt" style="flex:1;padding:12px 14px"><b translate="no">' + esc(faNaam(x)) + '</b><small translate="no">' + esc(faNegRegel(x)) + '</small></span>' +
     '<button class="mini" data-id="' + esc(x.id) + '" onclick="faTerugzetten(this.dataset.id)" aria-label="' + esc(t('{naam} terugzetten', { naam: faNaam(x) })) + '">' + esc(t('Terugzetten')) + '</button></div>').join('');
-  $('#fa-neg-leeg').innerHTML = l.length ? '' : uiEmpty('mail', t('Je negeert nog geen afzenders.'));
+  $(leegSel).innerHTML = l.length ? '' : uiEmpty('mail', t('Je negeert nog geen afzenders.'));
 }
 function faNegNieuw(){
   askInput(t('Afzender negeren'), t('Een mailadres (alleen die afzender) of een domein (alles van dat bedrijf)'), '', t('Negeren'), v => {
     v = String(v || '').trim().toLowerCase().replace(/^@/, ''); if (!v) { toast(t('Vul een mailadres of domein in')); return; }
     const r = rdJson(Android.facturenNegeer(v.includes('@') ? 'adres' : 'domein', v, ''), { error: t('Negeren lukt niet') });
     if (r.error) { toast(r.error); return; }
-    toast(t('✓ {wat} wordt voortaan genegeerd', { wat: v })); faLaad(); faNegRender(); faSamenvatting();
+    toast(t('✓ {wat} wordt voortaan genegeerd', { wat: v })); faLaad(); faNegRender(); faLevRender(); faSamenvatting();
   });
 }
 

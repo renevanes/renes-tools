@@ -9,6 +9,9 @@ const { chromium } = require('playwright');
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
     const ok = (c, wat) => { if (!c) errs.push('mislukt: ' + wat); };
+    // Leveranciers heeft subtabs (Alle, Te beoordelen, Genegeerd, Bronnen): eerst naar de subtab waar het element staat
+    const sub = async s => { await pg.evaluate(x => uiTab('#fa-lt', x, true), s); await pg.waitForTimeout(60); };
+    const klik = async sel => { const e = await pg.$(sel); if (e) await e.evaluate(el => { const p = el.closest('[id^="fa-lp-"]'); if (p) uiTab('#fa-lt', p.id.slice(6), true); }); await pg.waitForTimeout(40); await pg.click(sel); };
     const tekst = sel => pg.textContent(sel);
     const fa = () => pg.evaluate(() => Android._fa);
     const lev = async id => (await fa()).lev.find(l => l.id === id);
@@ -21,10 +24,10 @@ const { chromium } = require('playwright');
     // Te beoordelen: apart, met Klopt en verwijderen in de rij
     ok((await pg.$$('#fa-beoor .srow')).length === 3 && !(await tekst('#fa-lijst')).includes('Eneco'), 'drie te beoordelen');
     ok((await tekst('#fa-beoor-blok')).includes('pas naar je boekhouder'), 'zegt dat ze nog niet naar de boekhouder gaan');
-    await pg.click('#fa-beoor .srow:has-text("Eneco") button.mini'); await pg.waitForTimeout(150);
+    await klik('#fa-beoor .srow:has-text("Eneco") button.mini'); await pg.waitForTimeout(150);
     ok(!(await lev('eneco')).nieuw && (await pg.$$('#fa-beoor .srow')).length === 2 && (await tekst('#fa-lijst')).includes('Eneco'), 'Klopt in de rij: in de gewone lijst');
     // Verwijderen en blokkeren: het domein voorgesteld, ook een los adres
-    await pg.click('#fa-beoor .srow:has-text("KPN") .icon-btn'); await pg.waitForTimeout(150);
+    await klik('#fa-beoor .srow:has-text("KPN") .icon-btn'); await pg.waitForTimeout(150);
     let k = await sheet();
     ok(k[0] === 'Alles van kpn.com' && k.includes('Alleen noreply@kpn.com') && k.some(x => x.startsWith('Zelf een adres')), 'keuzes: domein eerst, dan het adres: ' + k.join(' | '));
     await pg.click('#sheet button:has-text("Alles van kpn.com")'); await pg.waitForTimeout(150);
@@ -32,14 +35,20 @@ const { chromium } = require('playwright');
     await pg.click('#modal button:has-text("Verwijderen")'); await pg.waitForTimeout(150);
     const kpn = await lev('kpn');
     ok(kpn.overslaan && kpn.negeer && JSON.stringify(kpn.herken) === '{"afzenders":["kpn.com"]}' && !Object.values((await fa()).dos).some(s => s.leverancier === 'kpn'), 'KPN: een regel op het domein, facturen weg');
-    ok(!(await tekst('#fa-p-lev')).includes('KPN'), 'KPN staat niet meer in de lijst');
+    ok(!(await tekst('#fa-lp-alle') + await tekst('#fa-lp-beoor')).includes('KPN') && (await tekst('#fa-lneg')).includes('kpn.com'), 'KPN staat niet meer in de lijst');
+    await pg.evaluate(() => { show('home'); show('facturen'); }); await pg.waitForTimeout(150);
+    ok(await pg.getAttribute('#fa-tab-ov', 'aria-selected') === 'true', 'van buiten Facturen: weer het overzicht');
+    await pg.evaluate(() => faNaarLev('neg')); await pg.waitForTimeout(80);
+    ok(await pg.isVisible('#fa-lneg .srow:has-text("kpn.com")'), 'subtab Genegeerd toont de regel');
+    await pg.evaluate(() => faTab('lev', true)); await pg.evaluate(() => { show('home'); show('facturen'); faTab('lev', true); }); await pg.waitForTimeout(100);
+    ok(await pg.getAttribute('#fa-lt-alle', 'aria-selected') === 'true', 'van buiten Facturen: subtab Alle');
     // Bij een platform: de naam, niet het adres van het platform
-    await pg.click('#fa-beoor .srow:has-text("Bakkerij") .icon-btn'); await pg.waitForTimeout(150);
+    await klik('#fa-beoor .srow:has-text("Bakkerij") .icon-btn'); await pg.waitForTimeout(150);
     k = await sheet();
     ok(k.some(x => x.includes('bakkerij jansen')) && !k.some(x => x.includes('moneybird')), 'platform: blokkeren op de naam: ' + k.join(' | '));
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(100);
     // Menu: Bewerken en Verwijderen en blokkeren; Niet herkend alleen overslaan
-    await pg.click('#fa-lijst .sbtn:has-text("Eneco")'); await pg.waitForTimeout(150);
+    await klik('#fa-lijst .sbtn:has-text("Eneco")'); await pg.waitForTimeout(150);
     k = await sheet();
     ok(k.some(x => x.startsWith('Bewerken')) && k.includes('Verwijderen en blokkeren…') && !k.includes('Overslaan…'), 'menu: ' + k.join(' | '));
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(100);
@@ -79,7 +88,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => fdToevoegen()); await pg.waitForTimeout(150);
     ok((await sheet()).includes('Loodgieter'), 'kan als leverancier bij een zelf toegevoegde factuur');
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(100);
-    await pg.click('#fa-lijst .sbtn:has-text("Loodgieter")'); await pg.waitForTimeout(150);
+    await klik('#fa-lijst .sbtn:has-text("Loodgieter")'); await pg.waitForTimeout(150);
     k = await sheet();
     ok(k.includes('Verwijderen…') && !k.includes('Verwijderen en blokkeren…') && !k.includes('Klopt'), 'zelf toegevoegd: gewoon verwijderen: ' + k.join(' | '));
     await pg.click('#sheet button:has-text("Verwijderen…")'); await pg.waitForTimeout(100); await pg.click('#modal button:has-text("Verwijderen")'); await pg.waitForTimeout(150);

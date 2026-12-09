@@ -43,8 +43,8 @@ function faTabsRender(){
   $('#fa-uitleg').hidden = eigen.length > 0 || uit.length > 0;
   const rij = (on, icon, titel, stand, gegevens) => '<button class="strow" onclick="' + on + '"><span class="stic">' + uiIcon(icon) + '</span><span class="sttxt"><b>' + esc(titel) + '</b><small' + (gegevens ? ' class="bad" translate="no"' : '') + '>' + esc(stand) + '</small></span>' + uiIcon('chevron-right').replace('ui-icon', 'ui-icon stchev') + '</button>';
   const regels = [];
-  if (!eigen.length && !uit.length) regels.push(rij("faTab('lev', true)", 'plus', t('Leverancier toevoegen'), t('Een website waar je inlogt, of je mail'), false));
-  if (fout.length) regels.push(rij("faTab('lev', true)", 'alert', tn(fout.length, '1 leverancier lukt niet', '{n} leveranciers lukken niet'), fout.map(l => l.naam).join(', '), true));
+  if (!eigen.length && !uit.length) regels.push(rij("faNaarLev('alle')", 'plus', t('Leverancier toevoegen'), t('Een website waar je inlogt, of je mail'), false));
+  if (fout.length) regels.push(rij("faNaarLev('alle')", 'alert', tn(fout.length, '1 leverancier lukt niet', '{n} leveranciers lukken niet'), fout.map(l => l.naam).join(', '), true));
   if (nNieuw) regels.push(rij("faNaarBeoor()", 'mail', tn(nNieuw, '1 leverancier te beoordelen', '{n} leveranciers te beoordelen'), t('Nieuw in je mail: kijk of ze kloppen'), false));
   $('#fa-let').hidden = !regels.length; $('#fa-let').innerHTML = regels.join('');
 }
@@ -313,6 +313,7 @@ function faTerugzetten(id){
   else toast(r.terug ? tn(r.terug, '✓ {naam} staat weer in de lijst; de overgeslagen factuur komt bij de volgende keer zoeken', '✓ {naam} staat weer in de lijst; {n} overgeslagen facturen komen bij de volgende keer zoeken', { naam })
     : t('✓ {naam} staat weer in de lijst', { naam })); faLaad(); flOver();
   if (current === 'facneg') { faNegRender(); faSamenvatting(); }
+  if (current === 'facturen') faRender();
 }
 function faOpen(id){
   const l = faSt.leveranciers.find(x => x.id === id); if (!l) return;
