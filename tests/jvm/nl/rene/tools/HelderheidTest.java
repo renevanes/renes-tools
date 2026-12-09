@@ -55,6 +55,14 @@ public class HelderheidTest {
         check(r[0] == 1 && r[1] == 0, "telefoon sliep (wekker 45 minuten te laat bij scherm aan): opnieuw zacht");
         r = nacht(true, 0, t0 - 25 * m, t0, 15 * m);
         check(r[0] == 0, "wekker kwart over tijd: te kort voor een pauze");
+        r = nacht(false, t0, t0 + 17 * m, t0 + 42 * m, 15 * m);
+        check(r[0] == 1 && r[1] == AL_GEDAAN, "keer kijken gemist doordat de telefoon sliep (wekker te laat): doortellen, opnieuw zacht");
+        r = nacht(false, 0, t0 - 10 * m, t0, 25 * m);
+        check(r[0] == 0 && r[1] == t0 - 25 * m, "telefoon sliep, scherm nog uit: uit sinds de geplande tijd");
+        r = nacht(true, t0, t0 + 10 * m, t0 + 35 * m, 12 * m);
+        check(r[0] == 1, "net wakker (wekker te laat) en ervoor al lang uit gezien: opnieuw zacht");
+        r = nacht(true, AL_GEDAAN, t0, t0 + 60 * m, 50 * m);
+        check(r[0] == 0 && r[1] == 0, "al zacht gezet in deze pauze: bij scherm aan niet nog eens");
         r = nacht(false, t0 + 60 * m, t0 - 10 * m, t0, 0);
         check(r[0] == 0 && r[1] == t0, "klok ging terug: opnieuw tellen");
 

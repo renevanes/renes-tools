@@ -90,11 +90,21 @@ final class Helderheid {
      * in gebruik.
      */
     static long[] nacht(boolean schermAan, long uitSinds, long vorige, long nu, long teLaat) {
-        if (schermAan) return new long[]{uitSinds != AL_GEDAAN && teLaat >= UIT_MS - NACHT_KIJK_MS ? 1 : 0, 0};
+        // Te laat (meer dan een wekker die niet precies mag): de telefoon sliep, dus het scherm stond uit sinds de geplande tijd
+        boolean sliep = teLaat >= KIJK_SPELING;
+        long uitVanaf = sliep ? nu - teLaat : nu;
+        boolean geldig = uitSinds > 0 && uitSinds <= nu;
+        if (schermAan) {
+            if (uitSinds == AL_GEDAAN) return new long[]{0, 0};
+            // Net wakker (scherm net aan): lang genoeg uit volgens de late wekker, of samen met wat ervoor al uit gezien was
+            boolean lang = sliep && (teLaat >= UIT_MS - NACHT_KIJK_MS || (geldig && nu - uitSinds >= UIT_MS));
+            return new long[]{lang ? 1 : 0, 0};
+        }
         if (uitSinds == AL_GEDAAN) return new long[]{0, AL_GEDAAN};
         boolean gemist = vorige <= 0 || vorige > nu || nu - vorige > NACHT_KIJK_MS + KIJK_SPELING;
-        if (uitSinds <= 0 || uitSinds > nu || gemist) return new long[]{0, nu}; // net uit gezien (of een keer kijken gemist): opnieuw tellen
-        return nu - uitSinds >= UIT_MS ? new long[]{1, AL_GEDAAN} : new long[]{0, uitSinds};
+        // Een keer kijken gemist doordat de telefoon sliep = het scherm bleef uit: doortellen. Anders opnieuw tellen.
+        long van = geldig && (!gemist || sliep) ? uitSinds : uitVanaf;
+        return nu - van >= UIT_MS ? new long[]{1, AL_GEDAAN} : new long[]{0, van};
     }
     /** Zo veel later dan gepland mag een keer kijken komen (een wekker die niet precies mag: binnen tien minuten). */
     static final long KIJK_SPELING = 11 * 60_000L;
@@ -218,7 +228,7 @@ final class Helderheid {
                 else if (wat == TERUG) zetTerug(c, p);
                 else if (aan && avond == 1 && toegepast) nachtKijk(c, p, vanWekker);
             }
-            plan(c, aan);
+            plan(c, aan, vanWekker);
         } catch (Throwable e) {
             App.log(c, "HELDERHEID", "toepassen mislukt: " + e.getClass().getSimpleName());
         }
@@ -242,7 +252,7 @@ final class Helderheid {
     private static void nachtKijk(Context c, SharedPreferences p, boolean vanWekker) {
         long nu = System.currentTimeMillis(), gepland = p.getLong("gepland", 0), uit = p.getLong("uitSinds", 0);
         android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
-        boolean schermAan = pm == null || pm.isInteractive();
+        boolean schermAan = pm == null || pm.isInteractive() || inGesprek(c); // bellen met het scherm uit (nabijheid) is geen pauze
         long[] r;
         if (vanWekker) r = nacht(schermAan, uit, p.getLong("vorigeKijk", 0), nu, gepland > 0 && nu > gepland ? nu - gepland : 0);
         else r = new long[]{0, schermAan ? 0 : uit}; // de app start, het thema wisselt: alleen bijhouden dat het scherm aan is
@@ -251,6 +261,14 @@ final class Helderheid {
         if (r[1] != uit) e.putLong("uitSinds", r[1]);
         if (vanWekker) e.putLong("vorigeKijk", nu);
         e.apply();
+    }
+
+    private static boolean inGesprek(Context c) {
+        try {
+            android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
+            int m = am == null ? android.media.AudioManager.MODE_NORMAL : am.getMode();
+            return m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION || m == android.media.AudioManager.MODE_RINGTONE;
+        } catch (Throwable t) { return false; }
     }
 
     private static void zetOpnieuw(Context c, SharedPreferences p) {
@@ -354,18 +372,22 @@ final class Helderheid {
         return "light".equals(m) || "dark".equals(m) ? 0 : now + KIJK_MS;
     }
 
-    private static void plan(Context c, boolean aan) {
+    private static void plan(Context c, boolean aan, boolean vanWekker) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         if (am == null) return;
-        PendingIntent pi = PendingIntent.getBroadcast(c, REQ, new Intent(c, AlarmReceiver.class).setAction(ACTION),
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent in = new Intent(c, AlarmReceiver.class).setAction(ACTION);
+        // Niet van de eigen wekker (de app start, het thema wisselt): een wekker die er al staat en niet later is dan nodig,
+        // laten staan. Ook als hij al over tijd is (de telefoon sliep): zo zegt hij straks hoe lang het scherm uit was.
+        PendingIntent er = vanWekker ? null : PendingIntent.getBroadcast(c, REQ, in, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_NO_CREATE);
+        PendingIntent pi = PendingIntent.getBroadcast(c, REQ, in, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         long now = System.currentTimeMillis();
         long t = aan ? volgende(c, now) : 0;
         // Tijdens de avond (al zacht gezet): ook kijken of het scherm lang uit stond (opnieuw zacht na een pauze)
         if (aan && prefs(c).getBoolean("toegepast", false)) t = t > 0 ? Math.min(t, now + NACHT_KIJK_MS) : now + NACHT_KIJK_MS;
         if (t <= 0) { am.cancel(pi); prefs(c).edit().remove("gepland").commit(); return; }
         // Zonder wekken (RTC): het scherm hoeft pas zacht als het aan is; precies als dat mag, anders binnen tien minuten
-        long op = t + 5_000L;
+        long op = t + 5_000L, al = prefs(c).getLong("gepland", 0);
+        if (er != null && al > now - 6 * 3_600_000L && al <= op) return; // (heel lang over tijd: toch opnieuw)
         prefs(c).edit().putLong("gepland", op).apply(); // komt hij veel later, dan sliep de telefoon (scherm uit)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, op, pi);
         else am.setWindow(AlarmManager.RTC, op, 10 * 60_000L, pi);
