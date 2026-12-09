@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.332",
-  "versionCode": 333,
+  "versionName": "1.333",
+  "versionCode": 334,
   "nativeLevel": 278,
   "web": "index.html",
-  "webSha256": "92b080f114ea2ba9130b7b5e7bbda2046210ab82c60a06c39e2f6fb8d75933ec",
+  "webSha256": "113c515f51a71e2ec88463acb6b13bd162e31e5f03fc71e77afa8879203948d2",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "5f47a24987dcd8828877787e72a387ee0f43e8ad4b6ec6e7bfdc91a97cdc477b",
-  "apkBytes": 32758315,
+  "apkSha256": "1265c1496c6d1a18bc91c6feccc7d4c26f725fa09d9a92c7ad5541215d9d9c8e",
+  "apkBytes": 32762411,
   "changelog": [
+    {
+      "version": "1.333",
+      "date": "2026-12-09",
+      "changes": [
+        "Facturen: alle leveranciers staan nu onder één tabblad Leveranciers, ongeacht de bron (website, mail of zelf toegevoegd); de bron staat in de rij en je kunt erop filteren. Het tabblad Uit je mail is weg."
+      ]
+    },
     {
       "version": "1.332",
       "date": "2026-12-09",
@@ -153,18 +160,8 @@
       "changes": [
         "Updates van de app zelf komen voortaan uit een release op GitHub, zodat de opslag van het project niet meer bij elke versie groeit. De controle met de handtekening blijft precies gelijk."
       ]
-    },
-    {
-      "version": "1.313",
-      "date": "2026-12-06",
-      "changes": [
-        "Nieuw: MCP-koppelingen (Instellingen → Koppelingen → MCP-koppelingen). Log eenmalig in bij AI Report (Premium) en zoek in alle artikelen; je kunt ook zelf een MCP-server toevoegen.",
-        "Nieuws: bij zoeken staat onder de lijst \"Zoeken in het archief van AI Report\".",
-        "Assistent: zeg bijvoorbeeld \"Zoek in AI Report naar AI-agents\" of \"Wat zegt AI Report over taalmodellen?\"; je krijgt een kort antwoord met de links eronder.",
-        "Een tool van een MCP-server die iets kan veranderen, gebruikt Tools alleen na je bevestiging, elke keer."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-333-5f47a24987dc.apk",
-  "webSig2": "UFtsDc4Qdu4fiQJ2pkdj1M8puWl8SMYrjtsVXd3DSXBXlfpqsZ4oO0MKJ5ib95HW7BZhwaVEI3VNu16HTKd9+O1Iji+c4qx6ZaBfR7KgH1J8+aHiPTC6obSqUEHZ0CLdaYiSOr3XTF639yKkeLGt57NtcTBOhn+EBYx+YJcRp2YezXEHCy4J5NaGPzGoYAb4NrFqmPXFLESngfIzTefbqc4NsKdOS9muufBzkgo+WhpJXe4Cx1OOt4QQChGhkhpthaXZP+8WQy5WJjhPyhB2hA86acXdnHQCW3MG9queo4gxDjbTAXaPacaqIwzbiIux57yYzg5F5BZunT/+RlBJP6nbkhTYOHmrBynoyM2khzCLGWvcCuQsueVNM342jV+H8cha7J7qy6rgiiK3trnTu6ZPs8hKIHef9UGFJpH3s5YSz5TyJ9hav8aUiQvuVAt0XTW89raqvmnWNxfKjgRWCOffaiQ9pLTIYtiC2K/N2TlCL3m7lvnOJinK4Yu5GFoE"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-334-1265c1496c6d.apk",
+  "webSig2": "ARIKAL/uSIU/4R+BtS1cgGgHUN39yaoJ8JhGK/EeLK7e40R5weD22Lh5VB2XXIkNQPoLraMa0oRvlQdYhxl/vP1VRfH0IcFdZYOtMK5LyzdTF3a06GPkEehxvDT9TyHpVUocMMolouaNgIRPLCTzahytwbymhDVk1bc26eSZVrlGHb4lOHOm5q6yyxHULCBh5nNLFNbRD6rU0Jlxfyy8c7ksMccNf3feU0qe5AmabQK3ZWFxJZ+oc7cfm6LdR+4IplYnibYyvzwcdnog4QnCd/FYYwiciScimd34UHFIKWOZKIco1tndcwyknmTPlmYRxepuTyt6e6bBea7bLMwqzLdeeNiYEBcIxCh7SUNt5hkFqYjyjEm61OGMYxv1gIgh35TgwI/K4eDWlPunpWejDm/XLlTzaOOqeLJL7vD8qqbt+Bug8DUd+WCu/Chi8jJu/hEpxu46XtyJP3cgfJpETeMnjouTkcXFVjgpqSasJ5hmkXeZotGdnInvDNu5tfxW"
 }

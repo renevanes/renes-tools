@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.333",
+    "date": "2026-12-09",
+    "changes": [
+      "Facturen: alle leveranciers staan nu onder één tabblad Leveranciers, ongeacht de bron (website, mail of zelf toegevoegd); de bron staat in de rij en je kunt erop filteren. Het tabblad Uit je mail is weg."
+    ]
+  },
+  {
     "version": "1.332",
     "date": "2026-12-09",
     "changes": [
