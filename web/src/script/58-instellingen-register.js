@@ -239,7 +239,7 @@ const SET_REG = [
   { id: 'backup.bewaren', scr: 'bkset', ctl: '#bk-keep', type: 'keuze', vals: [['3', 'Laatste 3'], ['7', 'Laatste 7'], ['14', 'Laatste 14'], ['30', 'Laatste 30'], ['0', '14 dagen + per maand']],
     label: 'Hoeveel backups bewaren bij opruimen', desc: 'Hoeveel volledige backups van elke soort blijven staan als oude backups worden opgeruimd; of de laatste 14 dagen en daarvoor de nieuwste per maand.', syn: 'backup bewaren laatste aantal opruimen oude hoeveel',
     get: () => String(bkKeep(rdJson(Android.backupState(true), {}))), set: v => { Android.backupSetKeep(Number(v) || 0); setIf(BK_SCR, enterBackup); return ''; },
-    warn: v => v === '3' ? 'Oudere backups worden dan bij de volgende keer opruimen weggehaald.' : '' },
+    warn: v => bkKeepMinder(bkKeep(rdJson(Android.backupState(true), {})), Number(v) || 0) ? t('Oudere backups worden dan bij de volgende keer opruimen weggehaald.') : '' },
   { id: 'backup.grotebestanden', scr: 'bkset', ctl: '#bk-blok', label: 'Grote bestanden één keer bewaren', desc: 'Opnames, documenten en foto’s één keer in Versleuteld/Grote bestanden; elke versleutelde backup verwijst ernaar, zodat een nachtelijke backup klein blijft.', syn: 'backup grote bestanden klein kleiner ruimte opslag dubbel een keer blokken',
     get: () => setB(rdJson(Android.backupState(true), {}).blokken !== false), set: v => { Android.backupSetBlokken(setOnV(v)); setIf(BK_SCR, enterBackup); return ''; },
     warn: v => v === 'uit' ? 'Dan zit alles weer in elke backup en wordt je backup-map elke nacht veel groter.' : '' },

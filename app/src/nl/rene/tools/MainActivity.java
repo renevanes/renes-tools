@@ -1032,7 +1032,14 @@ public class MainActivity extends Activity {
     }
 
     /** Weinig geheugen: een warme, ongebruikte voorleesmotor sluiten (±60 MB). */
-    @Override public void onTrimMemory(int level) { super.onTrimMemory(level); if (level >= TRIM_MEMORY_RUNNING_LOW) ReadAloud.dropEngine(); }
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) ReadAloud.dropEngine();
+        // Documentlezer: uit beeld of bij geheugennood de JSON weg (komt terug bij openen); de hele stapel alleen bij
+        // TRIM_MEMORY_COMPLETE (de app gaat bijna weg; vanaf Android 14 komt die niet meer, de stapel blijft dan tot Sluiten)
+        if (level >= TRIM_MEMORY_COMPLETE) { final Context app = getApplicationContext(); new Thread(App.veilig(() -> DocLezerBridge.minderGeheugen(app, true)), "doclezer-geheugen").start(); }
+        else if (level >= TRIM_MEMORY_RUNNING_LOW) DocLezerBridge.minderGeheugen(this, false);
+    }
 
     @Override
     protected void onPause() {

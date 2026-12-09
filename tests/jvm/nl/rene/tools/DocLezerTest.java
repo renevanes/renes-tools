@@ -31,6 +31,11 @@ public class DocLezerTest {
     static String plat(DocLezer.Uitkomst u) { return u.model.platteTekst(); }
     static long tel(DocLezer.Uitkomst u, String soort) { return u.model.blokken.stream().filter(b -> b.soort.equals(soort)).count(); }
 
+    static DocLezerBridge.Niveau niveau(String naam, int n) throws Exception {
+        byte[] b = new byte[n]; java.util.Arrays.fill(b, (byte) 'a');
+        return new DocLezerBridge.Niveau(naam, b, DocLezer.lees(naam, b));
+    }
+
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0};
 
     public static void main(String[] a) throws Exception {
@@ -314,6 +319,32 @@ public class DocLezerTest {
         t0 = System.currentTimeMillis();
         try { DocLezer.lees("kring.doc", kring); } catch (DocXml.Fout e) { /* goed */ }
         check(System.currentTimeMillis() - t0 < 3000, "CFB: een kring in de FAT loopt niet eindeloos");
+
+        // ---------- De stapel in het geheugen (DocLezerBridge.erop) ----------
+        java.util.Deque<DocLezerBridge.Niveau> st = new java.util.ArrayDeque<>();
+        DocLezerBridge.Niveau n1 = niveau("a.txt", 10), n2 = niveau("b.txt", 10);
+        n1.json = "{\"x\":1}"; n2.json = "{\"y\":2}";
+        DocLezerBridge.erop(st, n1, false);
+        DocLezerBridge.erop(st, n2, true);
+        check(st.size() == 2 && st.peek() == n2 && n2.json != null && n1.json != null, "stapel: het niveau direct eronder houdt zijn JSON (Terug meteen klaar)");
+        DocLezerBridge.Niveau n3 = niveau("d.txt", 10); n3.json = "{}";
+        DocLezerBridge.erop(st, n3, true);
+        check(st.size() == 3 && n2.json != null && n1.json == null, "stapel: dieper gaat de JSON weg");
+        st.remove(n3);
+        check(n2.gewicht() == 10 + 2L * n2.json.length(), "stapel: het gewicht telt het bestand en de JSON");
+        DocLezerBridge.Niveau groot = niveau("c.txt", 1000);
+        groot.json = new String(new char[(int) ((DocLezerBridge.MAX_SAMEN - 1030) / 2)]); // met de JSON eronder net te veel, zonder past het
+        DocLezerBridge.erop(st, groot, true);
+        check(st.size() == 3 && st.peek() == groot && n2.json == null, "stapel: te veel samen, dan eerst de JSON eronder weg (" + st.size() + ")");
+        st.clear(); n2.json = "{\"y\":2}"; DocLezerBridge.erop(st, n1, false); DocLezerBridge.erop(st, n2, true);
+        groot.json = new String(new char[(int) ((DocLezerBridge.MAX_SAMEN - 1015) / 2)]);
+        DocLezerBridge.erop(st, groot, true);
+        check(st.size() == 2 && st.peek() == groot && st.peekLast() == n2, "stapel: telt de JSON mee in de grens, het onderste gaat eraf (" + st.size() + ")");
+        st.clear();
+        for (int k = 0; k < DocLezerBridge.MAX_STAPEL + 2; k++) DocLezerBridge.erop(st, niveau("n" + k + ".txt", 5), true);
+        check(st.size() == DocLezerBridge.MAX_STAPEL, "stapel: hooguit MAX_STAPEL niveaus");
+        DocLezerBridge.erop(st, n1, false);
+        check(st.size() == 1 && st.peek() == n1, "stapel: een nieuw bestand (niet erbij) is het enige");
 
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("alles goed");
