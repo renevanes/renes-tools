@@ -332,14 +332,14 @@ public class DocLezerTest {
         check(st.size() == 3 && n2.json != null && n1.json == null, "stapel: dieper gaat de JSON weg");
         st.remove(n3);
         check(n2.gewicht() == 10 + 2L * n2.json.length(), "stapel: het gewicht telt het bestand en de JSON");
-        DocLezerBridge.Niveau groot = niveau("c.txt", 1000);
-        groot.json = new String(new char[(int) ((DocLezerBridge.MAX_SAMEN - 1030) / 2)]); // met de JSON eronder net te veel, zonder past het
-        DocLezerBridge.erop(st, groot, true);
-        check(st.size() == 3 && st.peek() == groot && n2.json == null, "stapel: te veel samen, dan eerst de JSON eronder weg (" + st.size() + ")");
+        DocLezerBridge.Niveau zwaar = niveau("c.txt", 1000);
+        zwaar.json = new String(new char[(int) ((DocLezerBridge.MAX_SAMEN - 1030) / 2)]); // met de JSON eronder net te veel, zonder past het
+        DocLezerBridge.erop(st, zwaar, true);
+        check(st.size() == 3 && st.peek() == zwaar && n2.json == null, "stapel: te veel samen, dan eerst de JSON eronder weg (" + st.size() + ")");
         st.clear(); n2.json = "{\"y\":2}"; DocLezerBridge.erop(st, n1, false); DocLezerBridge.erop(st, n2, true);
-        groot.json = new String(new char[(int) ((DocLezerBridge.MAX_SAMEN - 1015) / 2)]);
-        DocLezerBridge.erop(st, groot, true);
-        check(st.size() == 2 && st.peek() == groot && st.peekLast() == n2, "stapel: telt de JSON mee in de grens, het onderste gaat eraf (" + st.size() + ")");
+        zwaar.json = new String(new char[(int) ((DocLezerBridge.MAX_SAMEN - 1015) / 2)]);
+        DocLezerBridge.erop(st, zwaar, true);
+        check(st.size() == 2 && st.peek() == zwaar && st.peekLast() == n2, "stapel: telt de JSON mee in de grens, het onderste gaat eraf (" + st.size() + ")");
         st.clear();
         for (int k = 0; k < DocLezerBridge.MAX_STAPEL + 2; k++) DocLezerBridge.erop(st, niveau("n" + k + ".txt", 5), true);
         check(st.size() == DocLezerBridge.MAX_STAPEL, "stapel: hooguit MAX_STAPEL niveaus");
