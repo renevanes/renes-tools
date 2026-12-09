@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.337",
+    "date": "2026-12-09",
+    "changes": [
+      "Facturen: Leveranciers heeft nu subtabs: Alle, Te beoordelen, Genegeerd en Bronnen."
+    ]
+  },
+  {
     "version": "1.336",
     "date": "2026-12-09",
     "changes": [

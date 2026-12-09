@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.336",
-  "versionCode": 337,
+  "versionName": "1.337",
+  "versionCode": 338,
   "nativeLevel": 280,
   "web": "index.html",
-  "webSha256": "7de89fb0c4c2ab7c034321267e376e61ef0d9de4bf9f1150d203f9a2b88e97b5",
+  "webSha256": "9818d1f80b1210803f0f169901adb929dae4f14536383e9107e4dbe0b7ed7add",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "eea66a8c35d507fa79f644509841ca8583444ff1a78d96c26cba06429c6c98c0",
-  "apkBytes": 32766507,
+  "apkSha256": "d4c85d766cf9a6880795861ad658a4df0210207b897eabfc9793ab30561ffeb5",
+  "apkBytes": 32770603,
   "changelog": [
+    {
+      "version": "1.337",
+      "date": "2026-12-09",
+      "changes": [
+        "Facturen: Leveranciers heeft nu subtabs: Alle, Te beoordelen, Genegeerd en Bronnen."
+      ]
+    },
     {
       "version": "1.336",
       "date": "2026-12-09",
@@ -155,15 +162,8 @@
         "Beveiligingscheck: haalt nu ook de openbare lijsten met spyware van onderzoekers (MVT-project, o.a. Amnesty International) op en kijkt of een app daarop staat.",
         "Beveiligingscheck: waarschuwt als al je oproepen worden doorgeschakeld, of als er een andere SIM of provider in zit dan bij je vorige eigen scan."
       ]
-    },
-    {
-      "version": "1.317",
-      "date": "2026-12-07",
-      "changes": [
-        "Beveiligingscheck: loop met een checklist je accounts, locatie delen, trackers, updates, diefstalbeveiliging en verdachte verzoeken na."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-337-eea66a8c35d5.apk",
-  "webSig2": "PQ9Df1m4sbwfSIlFyYWlUrFMecUCQ0hPhiIk/3xKk9UbwFFNlOJhRM2vzLFjnD0cxVvBwnqusJzYlUEFzP/sZOpAt9T9oK+4lm0Qbb2GcePSxuwLKLwXfd+tB0oUNkFIW4lA0n7BWOXVXHAuPH+BoJot+Anzqts604qFC9kGwPVyvCxTYk3NYnQ6bXRB8kfnfn7hnPSKZRKhdltGEHlBjyYdR0oBFvKxoFWdaZa4EuN/dDkoMNXlfba4gKsg39NNyBHiqfKFnOa0/15HLzfrX4Df3MMCDx9Nk4mH5JAn49KFDt6XM/ArPa6HI7YsHLyzGzVNPfh0Qs0Eb4Jxa2qeN5RYsYFGdeyiR5AeAl63+7YCo3KH6GwpO+CzZbOagxrdjtjt6XNZol9lzf15OBkJM0psNCyTyBEwEnHCi8kSXGJ92xGdyTQRSTdxNKt6Aey/kcW3yP8Ak0Pp3llbtVpO7U18nE715cMGGaqdv0Tp00PWEgZqB0N4HRgVcE+o2W22"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-338-d4c85d766cf9.apk",
+  "webSig2": "WqPO2sLDJ5O102ViKprz7IZvu3/u8Z4auK9OvSJeoTtD/MWqkPzHLtqV0yvRVSwn8XMqoZVCtg+jaBH9NIWi6AGfFGV/kZzlkuwsv9nEPeirWKHALwgOA/NsHRjQw03IyI8tmNgVr32hD04Rxr+BR+jTCJzjXIya1S/MGkDPZskEbCuw0HdwyN8BrzZgqDh0sxFsQuxk76EtRoSZAhYjzGZKlBM5eo4otUte4HRllVnlC8F2UHciDbiVgnruZzu/Wr4WFfotJRLm0uBXhZjQs+PYinBQ+O0/JoD098LTiCdP5NfGhRcRb8CdHVNR6cLtfop9IYptBT6GHoN2DfVQ1WpjaL08Tr/jFDt1MKi/LK0/KPEzdBwpNzEdqPdLaTe6Yn0xY43/f/QjH07wSGuClioD8ZxPj4WXTq7OM4WD98vJzGu0auFdUlrcPDqcpeNujWvEAkTy81d03A0IC2jKPtsN6Alsy5dQ4xsLHfJvk0RlSM5FmT0LzhGX8y3CBY2L"
 }
