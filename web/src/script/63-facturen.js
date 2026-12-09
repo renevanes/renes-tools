@@ -361,6 +361,7 @@ function faBekijk(l){
   openSheet(l.naam, tn(lijst.length, '{n} document', '{n} documenten') + (l.facturen && l.facturen < lijst.length ? ' ' + tn(l.facturen, '({n} factuur met bijlagen)', '({n} facturen met bijlagen)') : ''), lijst.slice(0, 40).map(f => [f.naam + ' · ' + faDatum(f.t), () => f.kluis ? faOpenKluis(f.kluis) : Android.facturenOpen(l.id, f.naam)]));
 }
 function faNieuw(){
+  if (faSt.onleesbaar) return; // de instellingen zijn onleesbaar: niets toevoegen (de knop is dan ook uit)
   const s = faSt.sjablonen || [];
   openSheet('Leverancier toevoegen', 'Kies een sjabloon; alles is daarna aan te passen', s.map(x => [(x.naam || t('Andere website')) + (x.omschrijving ? ' · ' + t(x.omschrijving) : ''), () => flOpen(Object.assign({ soort: 'website' }, x, { id: '' }), true)])
     .concat(faZelfSoorten()));

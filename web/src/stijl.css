@@ -621,7 +621,7 @@ body.solo .toolslot .hdr .back{display:none}
 .pcprog{display:block;height:3px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}.pcprog i{display:block;height:100%;background:var(--chip-on)}
 .pcplayi{width:36px;height:36px;border-radius:50%;background:var(--chip);color:var(--on-chip);display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}
 .pcmore{background:none;border:0;color:var(--muted);font-size:20px;padding:0;flex:none;min-width:44px;min-height:44px;border-radius:22px}
-.pctabs-wrap{position:sticky;top:64px;z-index:12;background:var(--bg);padding:2px 0 14px;margin-top:-2px}
+.pctabs-wrap{position:sticky;top:64px;z-index:12;background:var(--bg);padding:2px 0 14px;margin-top:-2px}[role=tabpanel] .pctabs-wrap{position:static;z-index:auto}
 .pctabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:24px;background:var(--hi)}
 .pctabs button{min-height:44px;min-width:0;padding:8px 2px;border-radius:20px;color:var(--muted);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;transition:background-color .15s,color .15s}
 .pctabs button[hidden]{display:none}

@@ -158,6 +158,7 @@ const { chromium } = require('playwright');
     ok((await pg.$$('#fa-lijst details')).length === 0 && (await pg.$$('#fa-lijst .srow')).length === 1 && (await tekst('#fa-lijst')).includes('Winkel 5'), 'zoeken: plat, alleen wat past');
     await pg.fill('#fa-lev-zoek', 'xyzzy'); await pg.waitForTimeout(80);
     ok(await pg.isVisible('#fa-uit-geen') && await pg.isHidden('#fa-lijst'), 'niets gevonden');
+    ok(await pg.evaluate(() => getComputedStyle(document.querySelector('#fa-lt').parentElement).position) === 'static', 'de subtabbalk ligt niet vast over de bovenste tabbalk');
     await pg.fill('#fa-lev-zoek', ''); await pg.waitForTimeout(80);
     // Veel te beoordelen: de eerste 5, de rest met Meer tonen
     await pg.evaluate(() => { for (let i = 1; i <= 7; i++) Android._fa.lev.push({ id: 'n' + i, naam: 'Nieuw ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', nieuw: true, herken: { domeinen: ['nieuw' + i + '.nl'] } }); faRender(); });

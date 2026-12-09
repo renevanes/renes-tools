@@ -10,7 +10,6 @@ const { chromium } = require('playwright');
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
     const ok = (c, wat) => { if (!c) errs.push('mislukt: ' + wat); };
     // Leveranciers heeft subtabs (Alle, Te beoordelen, Genegeerd, Bronnen): eerst naar de subtab waar het element staat
-    const sub = async s => { await pg.evaluate(x => uiTab('#fa-lt', x, true), s); await pg.waitForTimeout(60); };
     const klik = async sel => { const e = await pg.$(sel); if (e) await e.evaluate(el => { const p = el.closest('[id^="fa-lp-"]'); if (p) uiTab('#fa-lt', p.id.slice(6), true); }); await pg.waitForTimeout(40); await pg.click(sel); };
     const tekst = sel => pg.textContent(sel);
     const fa = () => pg.evaluate(() => Android._fa);
@@ -31,7 +30,7 @@ const { chromium } = require('playwright');
     let k = await sheet();
     ok(k[0] === 'Alles van kpn.com' && k.includes('Alleen noreply@kpn.com') && k.some(x => x.startsWith('Zelf een adres')), 'keuzes: domein eerst, dan het adres: ' + k.join(' | '));
     await pg.click('#sheet button:has-text("Alles van kpn.com")'); await pg.waitForTimeout(150);
-    ok(await pg.isVisible('#modal.on') && (await tekst('#modal')).includes('Genegeerde afzenders') && (await tekst('#modal')).includes('Eén factuur'), 'vraagt eerst, zegt waar terugzetten kan');
+    ok(await pg.isVisible('#modal.on') && (await tekst('#modal')).includes('Leveranciers → Genegeerd') && (await tekst('#modal')).includes('Eén factuur'), 'vraagt eerst, zegt waar terugzetten kan');
     await pg.click('#modal button:has-text("Verwijderen")'); await pg.waitForTimeout(150);
     const kpn = await lev('kpn');
     ok(kpn.overslaan && kpn.negeer && JSON.stringify(kpn.herken) === '{"afzenders":["kpn.com"]}' && !Object.values((await fa()).dos).some(s => s.leverancier === 'kpn'), 'KPN: een regel op het domein, facturen weg');
@@ -40,7 +39,7 @@ const { chromium } = require('playwright');
     ok(await pg.getAttribute('#fa-tab-ov', 'aria-selected') === 'true', 'van buiten Facturen: weer het overzicht');
     await pg.evaluate(() => faNaarLev('neg')); await pg.waitForTimeout(80);
     ok(await pg.isVisible('#fa-lneg .srow:has-text("kpn.com")'), 'subtab Genegeerd toont de regel');
-    await pg.evaluate(() => faTab('lev', true)); await pg.evaluate(() => { show('home'); show('facturen'); faTab('lev', true); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('home'); show('facturen'); faTab('lev', true); }); await pg.waitForTimeout(100);
     ok(await pg.getAttribute('#fa-lt-alle', 'aria-selected') === 'true', 'van buiten Facturen: subtab Alle');
     // Bij een platform: de naam, niet het adres van het platform
     await klik('#fa-beoor .srow:has-text("Bakkerij") .icon-btn'); await pg.waitForTimeout(150);

@@ -91,7 +91,9 @@ function faLevRender(){
   const totaal = levs.length - beoor.length, rij = l => faUit(l) ? faUitRij(l) : faWebRij(l);
   const geen = $('#fa-uit-geen');
   geen.hidden = !(q || f) || lijst.length;
-  geen.textContent = q ? t('Niets gevonden voor “{q}”.', { q: $('#fa-lev-zoek').value.trim() }) : t('Geen leveranciers met deze bron.');
+  const ookBeoor = beoor.filter(past).length; // zoeken kijkt ook in Te beoordelen: zeg het als het daar staat
+  geen.textContent = ookBeoor ? tn(ookBeoor, 'Niet bij Alle, wel 1 bij Te beoordelen.', 'Niet bij Alle, wel {n} bij Te beoordelen.')
+    : q ? t('Niets gevonden voor “{q}”.', { q: $('#fa-lev-zoek').value.trim() }) : t('Geen leveranciers met deze bron.');
   const bronnen = faSt.leveranciers.filter(l => l.soort === 'mail');
   $('#fa-bronnen').hidden = !bronnen.length;
   $('#fa-bronnen').innerHTML = bronnen.map(faWebRij).join('');
@@ -163,7 +165,7 @@ function faBlokVraag(l){
   const n = l.facturen || l.aantal || 0;
   const doe = (soort, w) => askConfirm(t('{naam} verwijderen?', { naam: faNaam(l) }),
     (n ? tn(n, 'Eén factuur gaat uit het dossier en uit de app.', '{n} facturen gaan uit het dossier en uit de app.') + ' ' : '') +
-    t('Mail van {wat} slaat Tools voortaan over. Kopieën in je backup-map, op Drive en in je mail blijven staan. Terugzetten kan bij Facturen → Instellingen → Genegeerde afzenders.', { wat: w }),
+    t('Mail van {wat} slaat Tools voortaan over. Kopieën in je backup-map, op Drive en in je mail blijven staan. Terugzetten kan bij Leveranciers → Genegeerd.', { wat: w }),
     t('Verwijderen'), () => uiBezigNu(t('Verwijderen…'), () => Android.facturenLevBlokkeer(l.id, soort, w)).then(uit => {
       const r = rdJson(uit, { error: t('Verwijderen lukt niet') });
       faRender(); fdLaad();
@@ -214,7 +216,7 @@ function faNegNieuw(){
     v = String(v || '').trim().toLowerCase().replace(/^@/, ''); if (!v) { toast(t('Vul een mailadres of domein in')); return; }
     const r = rdJson(Android.facturenNegeer(v.includes('@') ? 'adres' : 'domein', v, ''), { error: t('Negeren lukt niet') });
     if (r.error) { toast(r.error); return; }
-    toast(t('✓ {wat} wordt voortaan genegeerd', { wat: v })); faLaad(); faNegRender(); faLevRender(); faSamenvatting();
+    toast(t('✓ {wat} wordt voortaan genegeerd', { wat: v })); faLaad(); faNegRender(); faLevRender(); faTabsRender(); faSamenvatting();
   });
 }
 
