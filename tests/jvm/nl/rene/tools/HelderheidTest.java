@@ -35,27 +35,27 @@ public class HelderheidTest {
 
         // Opnieuw zacht na een pauze: het scherm een half uur uit tijdens de avond (wens van Rene, 09-12-2026)
         long m = 60_000L, t0 = 1_000_000_000L;
-        long[] r = nacht(false, 0, t0, 0);
+        long[] r = nacht(false, 0, t0 - 10 * m, t0, 0);
         check(r[0] == 0 && r[1] == t0, "scherm net uit gezien: onthouden, nog niets");
-        r = nacht(false, t0, t0 + 20 * m, 0);
+        r = nacht(false, t0, t0 + 10 * m, t0 + 20 * m, 0);
         check(r[0] == 0 && r[1] == t0, "twintig minuten uit: nog niets");
-        r = nacht(false, t0, t0 + 30 * m, 0);
-        check(r[0] == 1 && r[1] == AL_GEDAAN, "een half uur uit: opnieuw zacht (terwijl het scherm uit is)");
-        r = nacht(false, AL_GEDAAN, t0 + 90 * m, 0);
+        r = nacht(false, t0, t0 + 20 * m, t0 + 30 * m, 0);
+        check(r[0] == 1 && r[1] == AL_GEDAAN, "een half uur uit (elke keer kijken uit): opnieuw zacht, terwijl het scherm uit is");
+        r = nacht(false, t0, t0 + 2 * m, t0 + 30 * m, 0);
+        check(r[0] == 0 && r[1] == t0 + 30 * m, "keer kijken gemist (kan tussendoor aan geweest zijn): opnieuw tellen");
+        r = nacht(false, AL_GEDAAN, t0 + 80 * m, t0 + 90 * m, 0);
         check(r[0] == 0 && r[1] == AL_GEDAAN, "in dezelfde pauze maar één keer");
-        r = nacht(true, AL_GEDAAN, t0 + 95 * m, 60 * m);
+        r = nacht(true, AL_GEDAAN, t0 + 90 * m, t0 + 95 * m, 60 * m);
         check(r[0] == 0 && r[1] == 0, "scherm weer aan na een pauze die al zacht gezet is: niets, en opnieuw beginnen");
-        r = nacht(true, 0, t0, 0);
+        r = nacht(true, 0, t0 - 10 * m, t0, 0);
         check(r[0] == 0 && r[1] == 0, "scherm aan, wekker op tijd (Rene gebruikt de telefoon): niets");
-        r = nacht(true, t0, t0 + 10 * m, 3 * m);
-        check(r[0] == 0, "kort uit en weer aan: niets");
-        r = nacht(true, 0, t0, 45 * m);
+        r = nacht(true, t0, t0 + 20 * m, t0 + 35 * m, 0);
+        check(r[0] == 0, "lang uit gezien, maar nu al even aan (wekker op tijd): niet midden in gebruik");
+        r = nacht(true, 0, t0 - 50 * m, t0, 45 * m);
         check(r[0] == 1 && r[1] == 0, "telefoon sliep (wekker 45 minuten te laat bij scherm aan): opnieuw zacht");
-        r = nacht(true, t0, t0 + 35 * m, 0);
-        check(r[0] == 1, "uit gezien en nu na 35 minuten weer aan: opnieuw zacht");
-        r = nacht(true, 0, t0, 15 * m);
+        r = nacht(true, 0, t0 - 25 * m, t0, 15 * m);
         check(r[0] == 0, "wekker kwart over tijd: te kort voor een pauze");
-        r = nacht(false, t0 + 60 * m, t0, 0);
+        r = nacht(false, t0 + 60 * m, t0 - 10 * m, t0, 0);
         check(r[0] == 0 && r[1] == t0, "klok ging terug: opnieuw tellen");
 
         // Eén keer per avond; daarna is de helderheid van Rene

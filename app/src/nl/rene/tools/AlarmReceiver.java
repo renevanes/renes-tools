@@ -28,7 +28,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         // Thema, helderheid en wekkers lezen en schrijven instellingen (met commit): op een eigen draad, niet op de hoofdthread
         final Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         if (ThemaNacht.ACTION.equals(a)) { opDraad("thema", () -> { ThemaNacht.pas(app); Helderheid.pas(app); }); return; } // het thema wisselt vanzelf: het opstartscherm mee (en zo nodig het scherm zacht)
-        if (Helderheid.ACTION.equals(a)) { opDraad("helderheid", () -> Helderheid.pas(app)); return; } // het wordt avond of dag: het scherm zacht of terug
+        if (Helderheid.ACTION.equals(a)) { opDraad("helderheid", () -> Helderheid.pas(app, true)); return; } // het wordt avond of dag: het scherm zacht of terug
         if (RadioAlarm.ACTION.equals(a)) RadioAlarm.fire(c, false);
         else if (RadioAlarm.ACTION_SNOOZE.equals(a)) RadioAlarm.fire(c, true);
         else if (WIDGET_PP.equals(a) || WIDGET_STOP.equals(a)) {
