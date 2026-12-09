@@ -220,7 +220,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(!(await page.evaluate(() => [...document.querySelectorAll('#sheet-acts button')].map(b => b.textContent))).includes('Agenda'), 'een bron die er al staat is niet nog eens te kiezen');
     await page.click('#sheet-acts button:has-text("Nieuws")');
     await wacht(120);
-    ok(await page.isVisible('#snb-r-woorden') && await page.isVisible('#snb-r-wifi') && await page.isHidden('#snb-r-url') && (await page.textContent('#snb-woordenhint')).includes('begin van een artikel'), 'Nieuws: trefwoorden en wifi, geen adres');
+    ok(await page.opScherm('#snb-r-woorden') && await page.opScherm('#snb-r-wifi') && !(await page.opScherm('#snb-r-url')) && (await page.textContent('#snb-woordenhint')).includes('begin van een artikel'), 'Nieuws: trefwoorden en wifi, geen adres');
     await page.click('#snb-bewaar');
     ok((await page.textContent('#toast')).includes('minstens één trefwoord'), 'Nieuws zonder trefwoord: duidelijke fout');
     await page.fill('#snb-woorden', 'Rotterdam');

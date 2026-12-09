@@ -1540,3 +1540,4 @@ body.er-reading .speech-player,body.solo .speech-player{bottom:calc(12px + env(s
 .dl-bestanden{margin:0 0 .8em}
 .dl-doc mark.dl-hit{background:color-mix(in srgb,#FFD54F 70%,var(--card));color:inherit;border-radius:3px}.dl-doc mark.dl-hit.cur{background:#FF9800;color:#000}
 .clist .tx-meer .r1 b{color:var(--primary);text-align:center}
+.pctabs[id$="-kt-tabs"] button{flex:1 1 0}

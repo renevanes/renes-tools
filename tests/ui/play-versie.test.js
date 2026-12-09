@@ -16,7 +16,7 @@ const TEGEL = Object.fromEntries(WEG.map(t => [t, 'tile-' + t]));
   for (const colorScheme of ['light', 'dark']) for (const play of [false, true]) {
     const naam = play ? 'Play-versie' : 'gewone versie';
     const pg = await open(play, '', colorScheme);
-    const zichtbaar = id => pg.$eval('#' + id, el => el.checkVisibility()).catch(() => false);
+    const zichtbaar = id => pg.$eval('#' + id, el => { if (el.closest('.kt-paneel[hidden]')) uiOpenTo(el); return el.checkVisibility(); }).catch(() => false);
     for (const t of WEG) assert((await zichtbaar(TEGEL[t])) === !play, naam + ': tegel ' + t + (play ? ' verborgen' : ' zichtbaar'));
     assert(await zichtbaar('tile-notes'), naam + ': notities zichtbaar');
     // Podcasts zit in beide: de instellingen (na een aflevering, downloaden) openen ook in Play

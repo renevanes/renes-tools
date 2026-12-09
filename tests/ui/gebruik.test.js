@@ -70,7 +70,7 @@ const { chromium } = require('playwright');
       // Ontgrendelen (manier en foto) staat in een eigen scherm
       await pg.click('#gb-ontgr-row'); await pg.waitForTimeout(150);
       ok(await pg.evaluate(() => current === 'gebruikontgr'), tag + ': Ontgrendelen in een eigen scherm');
-      ok(await pg.isVisible('#gb-admin') && await pg.isVisible('#gb-pfail') && await pg.isVisible('#gb-punlock'), tag + ': schakelaars en keuzes aanwezig');
+      ok(await pg.opScherm('#gb-admin') && await pg.opScherm('#gb-pfail') && await pg.opScherm('#gb-punlock'), tag + ': schakelaars en keuzes aanwezig');
       ok((await pg.textContent('#gb-photo-status')).length > 0 && (await pg.textContent('#gb-a11y-note')).length > 0, tag + ': eerlijke status van foto en toegankelijkheid');
       // Foto bij ontgrendelen: 3-keuze
       await pg.click('#gb-punlock button[data-v=pincode]'); await pg.waitForTimeout(80);

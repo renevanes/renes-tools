@@ -585,7 +585,10 @@ function wcnLees(){
 }
 function wcnBewaarStil(){
   const r = rdJson(Android.wcBronBewaar(JSON.stringify(wcnLees())), {}) || {};
-  if (r.error) { uiTab('#s-wcbron-kt-tabs', '0'); toast(r.error); return null; } // de velden staan op het eerste tabblad
+  if (r.error) { // het tabblad van het veld dat niet klopt (de fout is een vaste Nederlandse zin uit Toiletten.normaal)
+    const e = String(r.error); uiTab('#s-wcbron-kt-tabs', /zoekpatroon|regels|soort plek|pattern|rules|type of place/i.test(e) ? '1' : /een tijd|hoe vaak|a time|how often/i.test(e) ? '2' : '0');
+    toast(r.error); return null;
+  }
   wcBronId = r.id;
   $('#wcn-sjabloonkaart').hidden = true; $('#wcn-menu').hidden = false; $('#wcn-h1').textContent = t('Bron');
   wcState();
