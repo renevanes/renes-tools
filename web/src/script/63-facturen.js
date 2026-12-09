@@ -13,13 +13,15 @@ function faNaar(scr){
   for (let x = BACK[current], n = 0; x && n < 20; x = BACK[x], n++) if (x === scr) { show(scr); return; }
   BACK[scr] = current; show(scr);
 }
-/* Tabbladen van het hoofdscherm: Overzicht, Leveranciers, Uit je mail (wens van Rene, 08-12-2026: niet één lange lijst) */
+/* Tabbladen van het hoofdscherm: Overzicht en Leveranciers (wens van Rene, 08-12-2026: niet één lange lijst; 09-12-2026:
+   alle leveranciers onder één tabblad, ongeacht de bron of zelf toegevoegd; de mail is alleen een bron) */
 let faTabNu = 'ov';
 function faTab(tt, doorRene){
-  if (!['ov', 'lev', 'mail'].includes(tt) || (tt === 'mail' && $('#fa-tab-mail').hidden)) tt = 'ov';
+  if (tt === 'mail') tt = 'lev'; // oud adres: Uit je mail staat nu bij Leveranciers
+  if (!['ov', 'lev'].includes(tt)) tt = 'ov';
   const anders = faTabNu !== tt; faTabNu = tt;
   document.querySelectorAll('#fa-tabs [role=tab]').forEach(b => { const aan = b.dataset.tab === tt; b.setAttribute('aria-selected', aan ? 'true' : 'false'); b.tabIndex = aan ? 0 : -1; });
-  ['ov', 'lev', 'mail'].forEach(x => { $('#fa-p-' + x).hidden = x !== tt; });
+  ['ov', 'lev'].forEach(x => { $('#fa-p-' + x).hidden = x !== tt; });
   const a = document.activeElement;
   if (a && a.closest && a.closest('#s-facturen [role=tabpanel][hidden]')) $('#fa-tab-' + tt).focus({ preventScroll: true });
   if (anders && doorRene && scrollY > 0) scrollTo(0, 0);
@@ -33,23 +35,18 @@ document.querySelector('#fa-tabs').addEventListener('keydown', e => {
 });
 /** Tellers op de tabbladen, het tabblad Uit je mail alleen als er een mailbron of een leverancier uit de mail is, en de kaart Let op. */
 function faTabsRender(){
-  const levs = faSt.leveranciers, eigen = levs.filter(l => !faUit(l)), uit = levs.filter(l => faUit(l) && !l.overslaan && !l.zelf);
-  const fout = eigen.filter(l => ['mis', 'pw'].includes(faPeriode(l).soort)), nNieuw = uit.filter(l => l.nieuw).length;
-  const mail = uit.length || eigen.some(l => l.soort === 'mail');
-  $('#fa-tab-mail').hidden = !mail; $('#fa-tabs').classList.toggle('two', !mail);
-  $('#fa-tab-lev-n').textContent = fout.length ? String(fout.length) : '';
-  $('#fa-tab-mail-n').textContent = nNieuw ? String(nNieuw) : '';
-  $('#fa-tab-lev').setAttribute('aria-label', fout.length ? tn(fout.length, 'Leveranciers, 1 mislukt', 'Leveranciers, {n} mislukt') : t('Leveranciers'));
-  $('#fa-tab-mail').setAttribute('aria-label', nNieuw ? tn(nNieuw, 'Uit je mail, 1 te beoordelen', 'Uit je mail, {n} te beoordelen') : t('Uit je mail'));
-  if (!mail && faTabNu === 'mail') faTab('ov');
-  $('#fa-uitleg').hidden = eigen.length > 0;
+  const levs = faSt.leveranciers, eigen = levs.filter(l => !faUit(l)), uit = levs.filter(l => faUit(l) && !l.overslaan);
+  const fout = eigen.filter(l => ['mis', 'pw'].includes(faPeriode(l).soort)), nNieuw = uit.filter(l => l.nieuw && !l.zelf).length, n = fout.length + nNieuw;
+  $('#fa-tab-lev-n').textContent = n ? String(n) : '';
+  $('#fa-tab-lev').setAttribute('aria-label', fout.length && nNieuw ? t('Leveranciers, {mis} mislukt, {nieuw} te beoordelen', { mis: fout.length, nieuw: nNieuw })
+    : fout.length ? tn(fout.length, 'Leveranciers, 1 mislukt', 'Leveranciers, {n} mislukt') : nNieuw ? tn(nNieuw, 'Leveranciers, 1 te beoordelen', 'Leveranciers, {n} te beoordelen') : t('Leveranciers'));
+  $('#fa-uitleg').hidden = eigen.length > 0 || uit.length > 0;
   const rij = (on, icon, titel, stand, gegevens) => '<button class="strow" onclick="' + on + '"><span class="stic">' + uiIcon(icon) + '</span><span class="sttxt"><b>' + esc(titel) + '</b><small' + (gegevens ? ' class="bad" translate="no"' : '') + '>' + esc(stand) + '</small></span>' + uiIcon('chevron-right').replace('ui-icon', 'ui-icon stchev') + '</button>';
   const regels = [];
-  if (!eigen.length) regels.push(rij("faTab('lev', true)", 'plus', t('Leverancier toevoegen'), t('Een website waar je inlogt, of je mail'), false));
+  if (!eigen.length && !uit.length) regels.push(rij("faTab('lev', true)", 'plus', t('Leverancier toevoegen'), t('Een website waar je inlogt, of je mail'), false));
   if (fout.length) regels.push(rij("faTab('lev', true)", 'alert', tn(fout.length, '1 leverancier lukt niet', '{n} leveranciers lukken niet'), fout.map(l => l.naam).join(', '), true));
-  if (nNieuw) regels.push(rij("faTab('mail', true)", 'mail', tn(nNieuw, '1 leverancier te beoordelen', '{n} leveranciers te beoordelen'), t('Nieuw in je mail: kijk of ze kloppen'), false));
+  if (nNieuw) regels.push(rij("faNaarBeoor()", 'mail', tn(nNieuw, '1 leverancier te beoordelen', '{n} leveranciers te beoordelen'), t('Nieuw in je mail: kijk of ze kloppen'), false));
   $('#fa-let').hidden = !regels.length; $('#fa-let').innerHTML = regels.join('');
-  $('#fa-uit-leeg').innerHTML = uit.length ? '' : uiEmpty('mail', t('Nog geen leveranciers uit je mail. Zodra je mailbron facturen vindt, staat hier elke afzender apart.'));
 }
 function faBackupMap(){
   askConfirm('Backup-map', faSt.map ? 'Facturen gaan in je backup-map in de map Facturen (per leverancier een eigen map). De backup-map zelf kies je in Instellingen.' : 'Er is nog geen backup-map gekozen. Kies er nu een; dezelfde map gebruikt de app ook voor de andere backups.', faSt.map ? 'Andere map kiezen' : 'Map kiezen', () => Android.waPickFolder());
@@ -116,7 +113,7 @@ function faNaam(l){ return l.id === FA_NIET_HERKEND && (!l.naam || l.naam === 'N
 function faVoorstel(l){ const v = l.voorstel && faSt.leveranciers.find(x => x.id === l.voorstel); return v && v.soort !== 'mail' && !v.overslaan ? v : null; }
 function faUitTekst(l){
   const n = l.facturen || l.aantal || 0;
-  return (n ? tn(n, '{n} factuur', '{n} facturen') : t('Nog geen facturen')) + (l.laatste ? ' · ' + t('laatste {wanneer}', { wanneer: faDatum(l.laatste) }) : '') + (l.zelf ? ' · ' + faHerkTekst(l) : '');
+  return faBronTekst(l) + ' · ' + (n ? tn(n, '{n} factuur', '{n} facturen') : t('Nog geen facturen')) + (l.laatste ? ' · ' + t('laatste {wanneer}', { wanneer: faDatum(l.laatste) }) : '') + (l.zelf ? ' · ' + faHerkTekst(l) : '');
 }
 function faUitRij(l){
   const v = faVoorstel(l);
@@ -124,25 +121,20 @@ function faUitRij(l){
     '<span class="stxt"><b translate="no">' + esc(faNaam(l)) + (l.nieuw ? '<span class="fa-nieuw">' + esc(t('Nieuw')) + '</span>' : '') + '</b><small translate="no">' + esc(faUitTekst(l)) + '</small>' +
     (v ? '<small>' + esc(t('Hoort dit bij {naam}?', { naam: v.naam })) + '</small>' : '') + '</span></button></div>';
 }
-function faUitRender(){
-  const alle = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && !x.zelf), q = faUitZoekQ(alle.length);
-  faBeoorRender(alle.filter(x => x.nieuw && faUitPast(x, q)), q);
-  faUitGroepen(alle.filter(x => !x.nieuw && faUitPast(x, q)), q);
+/** Een website-leverancier als rij: stand van de laatste keer, de planning en (bij een mailbron) hoeveel hij vond. */
+function faWebRij(l){
+  const p = faPeriode(l), fout = p.soort === 'mis' || p.soort === 'pw';
+  const volgende = l.schema !== 'uit' && l.volgende ? t('Volgende keer: {wanneer}', { wanneer: faMoment(l.volgende) }) : t('Vanzelf: {wanneer}', { wanneer: faPlanTekst(l) });
+  const gevonden = l.soort === 'mail' ? faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && (x.bronnen || []).includes(l.id)).length : 0;
+  return '<div class="srow"><button class="sbtn" data-id="' + esc(l.id) + '" onclick="faOpen(this.dataset.id)"><span class="vpic" aria-hidden="true">' + uiIcon(l.soort === 'mail' ? 'mail' : 'document') + '</span>' +
+    '<span class="stxt"><b translate="no">' + esc(l.naam) + '</b><small' + (fout ? ' class="bad"' : '') + '>' + esc(p.tekst) + '</small><small>' + esc(l.soort === 'mail' ? volgende + ' · ' + faPlanTekst(l) : t('Website · {plan}', { plan: volgende + ' · ' + faPlanTekst(l) })) + '</small>' +
+    (gevonden ? '<small>' + esc(tn(gevonden, '{n} leverancier gevonden', '{n} leveranciers gevonden')) + '</small>' : '') + '</span></button></div>';
 }
 function faRender(geenLaad){
   if (!geenLaad) faLaad();
   faBezig();
   $('#fa-indelen').hidden = !faSt.indelen;
-  $('#fa-lijst').innerHTML = faSt.leveranciers.filter(l => !faUit(l) || (l.zelf && !l.overslaan)).map(l => {
-    if (faUit(l)) return faUitRij(l);
-    const p = faPeriode(l), fout = p.soort === 'mis' || p.soort === 'pw';
-    const volgende = l.schema !== 'uit' && l.volgende ? t('Volgende keer: {wanneer}', { wanneer: faMoment(l.volgende) }) : t('Vanzelf: {wanneer}', { wanneer: faPlanTekst(l) });
-    const gevonden = l.soort === 'mail' ? faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && (x.bronnen || []).includes(l.id)).length : 0;
-    return '<div class="srow"><button class="sbtn" data-id="' + esc(l.id) + '" onclick="faOpen(this.dataset.id)"><span class="vpic" aria-hidden="true">' + uiIcon(l.soort === 'mail' ? 'mail' : 'document') + '</span>' +
-      '<span class="stxt"><b translate="no">' + esc(l.naam) + '</b><small' + (fout ? ' class="bad"' : '') + '>' + esc(p.tekst) + '</small><small>' + esc(volgende + ' · ' + faPlanTekst(l)) + '</small>' +
-      (gevonden ? '<small>' + esc(tn(gevonden, '{n} leverancier gevonden', '{n} leveranciers gevonden')) + '</small>' : '') + '</span></button></div>';
-  }).join('') || '<p class="note" style="padding:14px">Nog geen leveranciers. Tik op <b>Leverancier toevoegen</b>.</p>';
-  faUitRender();
+  faLevRender();
   faTabsRender();
   $('#fa-nieuw').disabled = !!faSt.onleesbaar;
   faMaandRender();

@@ -15,7 +15,6 @@
     <div class="pctabs-wrap"><div class="pctabs two" id="fa-tabs" role="tablist" aria-label="Facturen">
       <button role="tab" id="fa-tab-ov" data-tab="ov" aria-controls="fa-p-ov" aria-selected="true" tabindex="0" onclick="faTab('ov', true)">Overzicht</button>
       <button role="tab" id="fa-tab-lev" data-tab="lev" aria-controls="fa-p-lev" aria-selected="false" tabindex="-1" onclick="faTab('lev', true)">Leveranciers<span class="pctabn" id="fa-tab-lev-n"></span></button>
-      <button role="tab" id="fa-tab-mail" data-tab="mail" aria-controls="fa-p-mail" aria-selected="false" tabindex="-1" hidden onclick="faTab('mail', true)">Uit je mail<span class="pctabn" id="fa-tab-mail-n"></span></button>
     </div></div>
 
     <!-- Overzicht: wat er deze maand binnenkwam, wat aandacht vraagt, en de vaste plekken -->
@@ -34,26 +33,26 @@
       </div>
     </div>
 
-    <!-- Leveranciers: websites en mailbronnen die Rene zelf toevoegde -->
+    <!-- Leveranciers: alle leveranciers in één lijst, ongeacht de bron (website, uit de mail, zelf toegevoegd) -->
     <div role="tabpanel" id="fa-p-lev" aria-labelledby="fa-tab-lev" hidden>
-      <div class="card stations" id="fa-lijst"></div>
-      <button class="big" id="fa-nieuw" onclick="faNieuw()">Leverancier toevoegen</button>
-    </div>
-
-    <!-- Uit je mail: elke afzender die Tools in de mail herkende -->
-    <div role="tabpanel" id="fa-p-mail" aria-labelledby="fa-tab-mail" hidden>
-      <div id="fa-uit-leeg"></div>
-      <input class="aein" id="fa-uit-zoek" type="search" placeholder="Zoeken op naam of afzender" aria-label="Zoeken in leveranciers uit je mail" oninput="faUitRender()" autocomplete="off" hidden style="margin:0 0 10px">
-      <p class="note" id="fa-uit-geen" role="status" aria-live="polite" hidden></p>
       <div id="fa-beoor-blok" hidden>
         <div class="flabel" role="heading" aria-level="2" style="margin:4px 2px 4px" id="fa-beoor-h">Te beoordelen</div>
         <p class="hint" style="margin:0 2px 8px">Nieuw gevonden in je mail. De facturen staan al in het dossier, maar gaan pas naar je boekhouder als je op Klopt tikt.</p>
         <div class="card stations" id="fa-beoor"></div>
         <button class="big ghost" id="fa-beoor-meer" onclick="faBeoorMeer()" hidden>Meer tonen</button>
       </div>
-      <div id="fa-uit-blok" hidden>
-        <div class="flabel" role="heading" aria-level="2" style="margin:4px 2px 8px" id="fa-uit-h">Gevonden in je mail</div>
-        <div class="card stations" id="fa-uit"></div>
+      <div class="row" id="fa-lev-zoekrij" hidden style="gap:8px;margin:0 0 10px">
+        <input class="aein" id="fa-lev-zoek" type="search" placeholder="Zoeken op naam of afzender" aria-label="Zoeken in leveranciers" oninput="faLevRender()" autocomplete="off" style="flex:3;min-width:0;margin:0">
+        <select class="sel" id="fa-lev-bron" aria-label="Bron" onchange="faLevRender()" style="flex:2;min-width:0"></select>
+      </div>
+      <p class="note" id="fa-uit-geen" role="status" aria-live="polite" hidden></p>
+      <div class="flabel" role="heading" aria-level="2" style="margin:4px 2px 8px" id="fa-lev-h" hidden>Leveranciers</div>
+      <div class="card stations" id="fa-lijst"></div>
+      <button class="big" id="fa-nieuw" onclick="faNieuw()">Leverancier toevoegen</button>
+      <div id="fa-bronnen-blok" hidden>
+        <div class="flabel" role="heading" aria-level="2" style="margin:16px 2px 4px">Bronnen</div>
+        <p class="hint" style="margin:0 2px 8px">Hier zoekt Tools naar facturen. Elke afzender die hij vindt, staat hierboven als eigen leverancier.</p>
+        <div class="card stations" id="fa-bronnen"></div>
       </div>
     </div>
   </main>

@@ -12,16 +12,32 @@ function faHerkTekst(l){
   return !nr ? t('herkend aan {wat}', { wat }) : !w.length ? t('herkend aan {wat}', { wat: nummers }) : t('herkend aan {wat} en {nummers}', { wat, nummers });
 }
 
-/* Uit je mail zonder lange lijst (wens van Rene, 09-12-2026): zoeken bovenaan zodra er meer dan FA_UIT_KORT zijn, Te
-   beoordelen de eerste FA_BEOOR_STAP met Meer tonen, en Gevonden in je mail in ingeklapte groepen naar de maand van de
-   nieuwste factuur (factuurdatum, `maanden`; niet het moment van ophalen: na de eerste ronde is dat bij iedereen net).
-   Alleen de bovenste groep staat open; wat Rene open- of dichtklapte blijft zo (faUitOpen) tot hij Facturen verlaat.
-   Zoeken toont alles plat. */
+/* Alle leveranciers onder één tabblad (wens van Rene, 09-12-2026: "Uit je mail is gewoon een bron"): websites, leveranciers
+   uit de mail en zelf toegevoegde in één lijst, met de bron in de rij. Bovenaan Te beoordelen (de eerste FA_BEOOR_STAP, dan
+   Meer tonen); zodra er meer dan FA_UIT_KORT zijn een zoekveld en een keuze voor de bron. Een lange lijst staat in ingeklapte
+   groepen: eerst wat niet lukt (open), dan naar de maand van de nieuwste factuur (factuurdatum, `maanden`; niet het moment
+   van ophalen); alleen de bovenste open, wat Rene open- of dichtklapte blijft zo (faUitOpen) tot hij Facturen verlaat.
+   Zoeken of een bron kiezen toont alles plat. De mailbronnen zelf staan eronder bij Bronnen. */
 const FA_UIT_KORT = 8, FA_BEOOR_STAP = 5;
 let faBeoorMax = FA_BEOOR_STAP, faUitOpen = null;
+const FA_MAILBRON = { gmail: 'Gmail', outlook: 'Outlook' };
+/** De naam van een mailbron zoals Rene hem kent (Gmail), anders zijn eigen naam. */
+function faMailbronNaam(b){ return b ? FA_MAILBRON[(b.mail || {}).bron] || b.naam : ''; }
+/** Waar een leverancier vandaan komt, kort: Website, Uit Gmail, Zelf toegevoegd. */
+function faBronTekst(l){
+  if (!faUit(l)) return l.soort === 'mail' ? t('Mailbron') : t('Website');
+  const b = (l.bronnen || []).map(id => faSt.leveranciers.find(x => x.id === id && x.soort === 'mail')).find(Boolean);
+  return l.zelf ? (b ? t('Zelf toegevoegd, uit {bron}', { bron: faMailbronNaam(b) }) : t('Zelf toegevoegd')) : b ? t('Uit {bron}', { bron: faMailbronNaam(b) }) : t('Uit je mail');
+}
+/** De bron van een leverancier voor de keuzelijst: web, zelf of m:<id van de mailbron>. */
+function faBronVan(l, f){
+  if (!faUit(l)) return f === 'web';
+  if (f === 'zelf') return !!l.zelf;
+  return f.startsWith('m:') && (l.bronnen || []).includes(f.slice(2));
+}
 function faUitZoekQ(n){
-  const z = $('#fa-uit-zoek'); if (!z) return '';
-  z.hidden = n <= FA_UIT_KORT && !z.value;
+  const z = $('#fa-lev-zoek'), b = $('#fa-lev-bron'); if (!z) return '';
+  $('#fa-lev-zoekrij').hidden = n <= FA_UIT_KORT && !z.value && !(b && b.value);
   return z.value.trim().toLowerCase();
 }
 /** Past de leverancier bij de zoekvraag: naam, afzenders, domeinen en namen waaraan hij herkend wordt. */
@@ -30,35 +46,69 @@ function faUitPast(l, q){
   const h = l.herken || {};
   return [faNaam(l), l.naam, ...(h.afzenders || []), ...(h.domeinen || []), ...(h.namen || [])].some(x => String(x || '').toLowerCase().includes(q));
 }
-/** Van buiten Facturen: zoeken leeg, Te beoordelen weer kort en de groepen weer zoals bij het begin. */
-function faUitOpnieuw(){ faBeoorMax = FA_BEOOR_STAP; faUitOpen = null; const z = $('#fa-uit-zoek'); if (z) z.value = ''; }
+/** Van buiten Facturen: zoeken en bron leeg, Te beoordelen weer kort en de groepen weer zoals bij het begin. */
+function faUitOpnieuw(){ faBeoorMax = FA_BEOOR_STAP; faUitOpen = null; const z = $('#fa-lev-zoek'), b = $('#fa-lev-bron'); if (z) z.value = ''; if (b) b.value = ''; }
 function faBeoorMeer(){
-  const n = faBeoorMax; faBeoorMax += FA_BEOOR_STAP * 4; faUitRender();
+  const n = faBeoorMax; faBeoorMax += FA_BEOOR_STAP * 4; faLevRender();
   const r = document.querySelectorAll('#fa-beoor .srow .sbtn')[n]; if (r) r.focus({ preventScroll: true });
 }
+/** Vanaf het overzicht naar Te beoordelen. */
+function faNaarBeoor(){ faTab('lev', true); const h = $('#fa-beoor-blok'); if (h && !h.hidden) h.scrollIntoView({ block: 'start' }); }
 /** De maand (JJJJ-MM) van de nieuwste factuur, op factuurdatum; '' als er nog geen is. */
 function faUitMaand(l){ return Object.keys(l.maanden || {}).filter(k => /^\d{4}-\d{2}$/.test(k) && l.maanden[k] > 0).sort().pop() || ''; }
-/** De groep van een leverancier naar de maand van zijn nieuwste factuur, gerekend in de app-zone. */
+function faLevFout(l){ return !faUit(l) && ['mis', 'pw'].includes(faPeriode(l).soort); }
+/** De groep van een leverancier: lukt niet, of naar de maand van zijn nieuwste factuur, gerekend in de app-zone. */
 function faUitGroep(l, nu){
+  if (faLevFout(l)) return 'mis';
   const m = faUitMaand(l); if (!m) return 'geen';
   const p = nu || rgParts(Date.now()), d = (p.y * 12 + p.m) - (+m.slice(0, 4) * 12 + +m.slice(5, 7));
   return d <= 2 ? 'recent' : d <= 11 ? 'jaar' : 'ouder';
 }
-function FA_UIT_GROEPEN(){ return [['recent', t('Afgelopen 3 maanden')], ['jaar', t('Afgelopen jaar')], ['ouder', t('Langer geleden')], ['geen', t('Nog geen facturen')]]; }
-function faUitGroepen(uit, q){
-  const box = $('#fa-uit'); if (!box) return;
-  const totaal = faSt.leveranciers.filter(x => faUit(x) && !x.overslaan && !x.zelf && !x.nieuw).length;
-  $('#fa-uit-blok').hidden = !uit.length;
-  $('#fa-uit-h').textContent = totaal > FA_UIT_KORT ? t('Gevonden in je mail · {n}', { n: totaal }) : t('Gevonden in je mail');
-  const geen = $('#fa-uit-geen'), beoor = $('#fa-beoor-blok');
-  if (geen) { geen.hidden = !q || uit.length || (beoor && !beoor.hidden); geen.textContent = t('Niets gevonden voor “{q}”.', { q: $('#fa-uit-zoek').value.trim() }); }
-  uit = uit.slice().sort((a, b) => faUitMaand(b).localeCompare(faUitMaand(a)) || (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
-  if (q || totaal <= FA_UIT_KORT) { box.innerHTML = uit.map(faUitRij).join(''); return; }
+function FA_UIT_GROEPEN(){ return [['mis', t('Lukt niet')], ['recent', t('Afgelopen 3 maanden')], ['jaar', t('Afgelopen jaar')], ['ouder', t('Langer geleden')], ['geen', t('Nog geen facturen')]]; }
+/** De keuzelijst Bron: alleen bronnen die er zijn. */
+function faBronKeuzes(levs){
+  const sel = $('#fa-lev-bron'); if (!sel) return;
+  const keuzes = [['', t('Alle bronnen')]];
+  if (levs.some(l => !faUit(l))) keuzes.push(['web', t('Websites')]);
+  faSt.leveranciers.filter(b => b.soort === 'mail').forEach(b => { if (levs.some(l => faBronVan(l, 'm:' + b.id))) keuzes.push(['m:' + b.id, t('Uit {bron}', { bron: faMailbronNaam(b) })]); });
+  if (levs.some(l => l.zelf)) keuzes.push(['zelf', t('Zelf toegevoegd')]);
+  const nu = sel.value, html = keuzes.map(([v, n]) => '<option value="' + esc(v) + '">' + esc(n) + '</option>').join('');
+  if (sel.dataset.h !== html) { sel.innerHTML = html; sel.dataset.h = html; }
+  sel.value = keuzes.some(k => k[0] === nu) ? nu : '';
+}
+/** Het tabblad Leveranciers: Te beoordelen, de leveranciers (alle bronnen) en de mailbronnen. */
+function faLevRender(){
+  const box = $('#fa-lijst'); if (!box) return;
+  const levs = faSt.leveranciers.filter(l => l.soort !== 'mail' && (!faUit(l) || !l.overslaan));
+  const q = faUitZoekQ(levs.length);
+  faBronKeuzes(levs);
+  const f = ($('#fa-lev-bron') || {}).value || '', past = l => faUitPast(l, q) && (!f || faBronVan(l, f));
+  const beoor = levs.filter(l => faUit(l) && l.nieuw && !l.zelf);
+  faBeoorRender(beoor.filter(past), q || f);
+  const lijst = levs.filter(l => !(faUit(l) && l.nieuw && !l.zelf) && past(l));
+  const totaal = levs.length - beoor.length, rij = l => faUit(l) ? faUitRij(l) : faWebRij(l);
+  $('#fa-lev-h').hidden = !lijst.length || $('#fa-beoor-blok').hidden;
+  $('#fa-lev-h').textContent = totaal > FA_UIT_KORT ? t('Leveranciers · {n}', { n: totaal }) : t('Leveranciers');
+  const geen = $('#fa-uit-geen');
+  geen.hidden = !(q || f) || lijst.length || !$('#fa-beoor-blok').hidden;
+  geen.textContent = q ? t('Niets gevonden voor “{q}”.', { q: $('#fa-lev-zoek').value.trim() }) : t('Geen leveranciers met deze bron.');
+  const bronnen = faSt.leveranciers.filter(l => l.soort === 'mail');
+  $('#fa-bronnen-blok').hidden = !bronnen.length;
+  $('#fa-bronnen').innerHTML = bronnen.map(faWebRij).join('');
+  if (!levs.length) { box.innerHTML = uiEmpty('document', bronnen.length ? t('Nog geen leveranciers. Zodra je mailbron facturen vindt, staat hier elke afzender apart.') : t('Nog geen leveranciers. Tik op Leverancier toevoegen.')); box.hidden = false; return; }
+  box.hidden = !lijst.length;
   const nu = rgParts(Date.now());
-  const delen = FA_UIT_GROEPEN().map(([k, naam]) => [k, naam, uit.filter(l => faUitGroep(l, nu) === k)]).filter(g => g[2].length);
+  const volg = (a, b) => faUitMaand(b).localeCompare(faUitMaand(a)) || (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b));
+  if (q || f || totaal <= FA_UIT_KORT) {
+    // kort of gefilterd: plat; wat niet lukt eerst, dan de websites zoals Rene ze zette, dan de rest
+    const web = lijst.filter(l => !faUit(l)), uit = lijst.filter(faUit).sort(volg);
+    box.innerHTML = web.filter(faLevFout).concat(web.filter(l => !faLevFout(l)), uit).map(rij).join('');
+    return;
+  }
+  const delen = FA_UIT_GROEPEN().map(([k, naam]) => [k, naam, lijst.filter(l => faUitGroep(l, nu) === k).sort(volg)]).filter(g => g[2].length);
   if (!faUitOpen) faUitOpen = new Set(delen.length ? [delen[0][0]] : []);
-  box.innerHTML = delen.map(([k, naam, l]) => '<details class="tg-groep" data-k="' + k + '"' + (faUitOpen.has(k) ? ' open' : '') + '><summary><b>' + esc(naam) + '</b><small>' +
-    esc(tn(l.length, '{n} leverancier', '{n} leveranciers')) + '</small></summary>' + l.map(faUitRij).join('') + '</details>').join('');
+  box.innerHTML = delen.map(([k, naam, l]) => '<details class="tg-groep" data-k="' + k + '"' + (faUitOpen.has(k) || k === 'mis' ? ' open' : '') + '><summary><b>' + esc(naam) + '</b><small>' +
+    esc(tn(l.length, '{n} leverancier', '{n} leveranciers')) + '</small></summary>' + l.map(rij).join('') + '</details>').join('');
   box.querySelectorAll('details.tg-groep').forEach(d => d.addEventListener('toggle', () => { if (d.open) faUitOpen.add(d.dataset.k); else faUitOpen.delete(d.dataset.k); }));
 }
 /** Te beoordelen: nieuw gevonden in de mail; de facturen staan al in het dossier, maar gaan pas na Klopt naar de boekhouder. */

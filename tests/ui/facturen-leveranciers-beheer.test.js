@@ -19,10 +19,10 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => faNu('gmail', false)); await pg.waitForTimeout(1000);
     await pg.evaluate(() => faTab('mail', true)); await pg.waitForTimeout(100);
     // Te beoordelen: apart, met Klopt en verwijderen in de rij
-    ok((await pg.$$('#fa-beoor .srow')).length === 3 && await pg.isHidden('#fa-uit-blok'), 'drie te beoordelen');
+    ok((await pg.$$('#fa-beoor .srow')).length === 3 && !(await tekst('#fa-lijst')).includes('Eneco'), 'drie te beoordelen');
     ok((await tekst('#fa-beoor-blok')).includes('pas naar je boekhouder'), 'zegt dat ze nog niet naar de boekhouder gaan');
     await pg.click('#fa-beoor .srow:has-text("Eneco") button.mini'); await pg.waitForTimeout(150);
-    ok(!(await lev('eneco')).nieuw && (await pg.$$('#fa-beoor .srow')).length === 2 && (await tekst('#fa-uit')).includes('Eneco'), 'Klopt in de rij: naar Gevonden in je mail');
+    ok(!(await lev('eneco')).nieuw && (await pg.$$('#fa-beoor .srow')).length === 2 && (await tekst('#fa-lijst')).includes('Eneco'), 'Klopt in de rij: in de gewone lijst');
     // Verwijderen en blokkeren: het domein voorgesteld, ook een los adres
     await pg.click('#fa-beoor .srow:has-text("KPN") .icon-btn'); await pg.waitForTimeout(150);
     let k = await sheet();
@@ -32,14 +32,14 @@ const { chromium } = require('playwright');
     await pg.click('#modal button:has-text("Verwijderen")'); await pg.waitForTimeout(150);
     const kpn = await lev('kpn');
     ok(kpn.overslaan && kpn.negeer && JSON.stringify(kpn.herken) === '{"afzenders":["kpn.com"]}' && !Object.values((await fa()).dos).some(s => s.leverancier === 'kpn'), 'KPN: een regel op het domein, facturen weg');
-    ok(!(await tekst('#fa-p-mail')).includes('KPN'), 'KPN staat niet meer in de lijst');
+    ok(!(await tekst('#fa-p-lev')).includes('KPN'), 'KPN staat niet meer in de lijst');
     // Bij een platform: de naam, niet het adres van het platform
     await pg.click('#fa-beoor .srow:has-text("Bakkerij") .icon-btn'); await pg.waitForTimeout(150);
     k = await sheet();
     ok(k.some(x => x.includes('bakkerij jansen')) && !k.some(x => x.includes('moneybird')), 'platform: blokkeren op de naam: ' + k.join(' | '));
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(100);
     // Menu: Bewerken en Verwijderen en blokkeren; Niet herkend alleen overslaan
-    await pg.click('#fa-uit .sbtn:has-text("Eneco")'); await pg.waitForTimeout(150);
+    await pg.click('#fa-lijst .sbtn:has-text("Eneco")'); await pg.waitForTimeout(150);
     k = await sheet();
     ok(k.some(x => x.startsWith('Bewerken')) && k.includes('Verwijderen en blokkeren…') && !k.includes('Overslaan…'), 'menu: ' + k.join(' | '));
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(100);
@@ -71,7 +71,7 @@ const { chromium } = require('playwright');
     await pg.fill('#fl-naam', 'Kapper Kees'); await pg.fill('#fl-h-afz', 'kapperkees.nl'); await pg.click('#fl-save'); await pg.waitForTimeout(200);
     const kk = await lev('kapper-kees');
     ok(kk && kk.zelf && kk.soort === 'uitmail' && kk.herken.afzenders[0] === 'kapperkees.nl' && kk.bronnen[0] === 'gmail' && !kk.nieuw, 'bewaard als zelf toegevoegd, uit Gmail');
-    ok((await tekst('#fa-lijst')).includes('Kapper Kees') && (await tekst('#fa-lijst')).includes('herkend aan kapperkees.nl') && !(await tekst('#fa-p-mail')).includes('Kapper Kees'), 'staat bij Leveranciers, niet bij Uit je mail');
+    ok((await tekst('#fa-lijst')).includes('Kapper Kees') && (await tekst('#fa-lijst')).includes('herkend aan kapperkees.nl') && (await tekst('#fa-lijst')).includes('Zelf toegevoegd, uit Gmail') && !(await tekst('#fa-beoor-blok')).includes('Kapper Kees'), 'staat bij Leveranciers, als zelf toegevoegd');
     await pg.click('#fa-nieuw'); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Alleen handmatig")'); await pg.waitForTimeout(200);
     await pg.fill('#fl-naam', 'Loodgieter'); await pg.click('#fl-save'); await pg.waitForTimeout(200);
