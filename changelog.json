@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.331",
+    "date": "2026-12-09",
+    "changes": [
+      "Facturen → Uit je mail: geen lange lijst meer. De leveranciers staan in groepen naar de datum van hun nieuwste factuur (alleen de bovenste open), met een zoekveld; Te beoordelen toont eerst 5."
+    ]
+  },
+  {
     "version": "1.330",
     "date": "2026-12-09",
     "changes": [

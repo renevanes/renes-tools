@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.330",
-  "versionCode": 331,
+  "versionName": "1.331",
+  "versionCode": 332,
   "nativeLevel": 277,
   "web": "index.html",
-  "webSha256": "dd13af79f81411fd59e458b904c1ec7ded3ab041900d5aa03c6319f0f3072af0",
+  "webSha256": "2243c2dab347c7449245de2c363716cdc57624854e535514533125e69371a069",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "af03349db2c12d7cdc25e758de7334e4b1a6bf87a5648173174fa4a92dd9a162",
+  "apkSha256": "a5653a3e1b94c65ed2358d708344d666e64236bfac99625f2601530fe543d0b3",
   "apkBytes": 32758315,
   "changelog": [
+    {
+      "version": "1.331",
+      "date": "2026-12-09",
+      "changes": [
+        "Facturen → Uit je mail: geen lange lijst meer. De leveranciers staan in groepen naar de datum van hun nieuwste factuur (alleen de bovenste open), met een zoekveld; Te beoordelen toont eerst 5."
+      ]
+    },
     {
       "version": "1.330",
       "date": "2026-12-09",
@@ -162,16 +169,8 @@
         "Podcasts: na een aflevering kan de speler ook meteen verder met de nieuwste aflevering van een andere podcast; je kiest het in dezelfde keuzelijst als voorheen.",
         "Podcasts: oude afleveringen (ouder dan een periode die je kiest) komen niet meer vanzelf, en per podcast kies je een eigen volgorde, bijvoorbeeld vanaf de oudste voor een serie."
       ]
-    },
-    {
-      "version": "1.311",
-      "date": "2026-12-05",
-      "changes": [
-        "Podcasts → Instellingen → Weergave: Nieuwe afleveringen en Verder luisteren hebben nu dezelfde keuzes: één regel die de hele lijst opent, of een lijst met 3, 5, 10, 20 of 30 tegelijk en Meer tonen.",
-        "Fijner volume: nieuwe, minder fijne stand \"1,5 keer zo fijn\": elke druk op de volumeknop is iets kleiner dan een gewone stap."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-331-af03349db2c1.apk",
-  "webSig2": "By953K3OoT8k9M6i8WtTpWzzfDv3jGM0ooIWcn61Q3QPKhxYpHp31DtDXRqsPTA7h2nuURC83rVrQq80Zo4mXglFc2u5nyKbVJX7Fb1I1omO4/VGeXRrzW0p341orFFY9Qt2aggabelOQTSA5m0Mk/h4okpl/L//7ZWgpj305tSj1u+xm9cUEfOUN0NNlzHs64MBDEStgleKTFrIms/uvG87AaQE+i/7M1k4BNlsL4oz7mbCgRGxKUetiUAW2enZpGb5SfO5z2XNtp6IRygx0riD/psWa2BWHWscbQRlfRY5wiQ0lTI1FU9D/3oLNCIsXBZfmrlVBNWQ/Vsn+IwOjWjJg+0AlCrywnSBqYM+Hi3jCNg07OPYc6qYOYSGWiEMSVZX0njgP5rB+JvkMnsxUIm1+6qkJRdzfLHtxCPSA3oNU/QfxLDDgYl3na59LcXgD75b65Q7PqZ7XYDm3L/1zpgBGuBuyrs+XEQyXiS2zxabZ9O3UwtKolw9HDDF8HSA"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-332-a5653a3e1b94.apk",
+  "webSig2": "ilprXsuNQXNRFDsVXwE8QM176wOwFu4Edgq6V0pakcJ/qzDac+hPbjYgB/OBZz8uxY0LXLTHHJuMe/qD/FiWfacNGCDEncqLtIJDdz/L0SrVIVqidlJRXc+XR6wyK6EIs1cLIo+qC0eVuneWdbxcwuW1h14gJq5lPDRtKDEE0ESwOtbiF3fuLw0MegeeDAlVjbJK9gIrBQOZDTlDIhdLhJ5SWtTU6xrsWXXdEsvlHpQGBmK7CyH/qhOOvUCKOMrqVq/rhDvAQHoN7dXTW2SOO3kHaJ+Yp6pSRGPoKOYqAM7Zf8NMAKxX6e//9aI5vX+R0dA57sRn0u/9P8hO3ilCSpysl9xCCtSogQ1iKRI36/VFokDPHfbKwxjw/egVNmvAWa5zxk9VD7oAhb/WswuiOvkRBQfk1P3UmmTRJNaJB4CbrEu/tGlcZZrmEsYM57RHigXWrGIO+e208UlBIzjgmyAb2qEOuLlPAKkZqXFqtGjuq67wi4PkoBWEp7jiSxRc"
 }
