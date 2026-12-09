@@ -236,11 +236,11 @@ function tsRender(){
   const box = $('#st-slot-list'); if (!box) return;
   tsLaad();
   $('#st-slot-geen').hidden = ts.secure;
-  box.innerHTML = tsLijst().map(k => {
+  uiToolGroepen(box, tsLijst(), k => {
     const naam = t(TOOLS[k][0]), is = ts.aan.includes(k), uitleg = tsEigen(k) ? '<small>' + esc(tsEigenUitleg(k)) + '</small>' : '';
     return '<div class="sw"><span>' + esc(naam) + uitleg + '</span><button class="tg' + (is ? ' on' : '') + '" role="switch" aria-checked="' + is + '" data-tool="' + k + '"' +
       (!ts.secure && !is ? ' disabled' : '') + ' aria-label="' + esc(t('Extra ontgrendelen voor {naam}', { naam })) + '" onclick="tsZet(this.dataset.tool, !this.classList.contains(\'on\'))"></button></div>';
-  }).join('');
+  }, k => ts.aan.includes(k), k => tsEigen(k)); // Kluis, Bankzaken, Stamgegevens: hun uitleg meteen zichtbaar
 }
 /** Keuze in het menu van een tegel (lang indrukken) */
 function tsMenu(tool){

@@ -345,6 +345,12 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   tabblad met een eigen hulpje (`bkSetNaar`). Zo bij Versie en updates (`#i-tabs`), Automatisch en versleutelen (`#bk-tabs`),
   Instellingen van Nieuws (`#nws-tabs`) en een ontvanger van Aanleveren (`#fo-tabs`); andere tabbladen (Facturen, Radio, Podcasts,
   Bankzaken, …) hebben (nog) een eigen versie. Een lijst stappen om na te lopen (Zelf nakijken) zijn ingeklapte `details.card.setup` met de stand in de kop.
+- **Lange lijsten** (wens van Rene, 09-12-2026: "nog steeds een lange lijst"): een lijst die zonder zoeken tientallen rijen
+  toont, deelt die op in ingeklapte groepen met een telling in de kop (`details.tg-groep`, opmaak in `ontwerp.css`; voor een
+  lijst van tools `uiToolGroepen(box, tools, rij, aan)`: per groep van het startscherm, open blijft open bij opnieuw tekenen),
+  of toont de eerste stap met Meer tonen. Zoeken of filteren toont alles plat. Zo bij het Dossier van Facturen (per maand,
+  alleen de bovenste open: `fdOpen`; zonder groeperen 100 met Meer tonen: `fdMax`), Tijdzone (per werelddeel, `RG_TZ_DELEN`),
+  Extra ontgrendelen en Losse apps.
 - **Pas bij het eerste openen** (grens van `prestaties.test.js`): een scherm dat je zelden opent en waarvan geen code de
   elementen leest vóór het scherm open is, mag zijn inhoud in `<main><template class="ui-later">…</template></main>` zetten.
   `show()` en het zoekregister (`gsBuildIndex`) zetten die er dan in (`uiLater`). Nu bij Zelf nakijken (`s-veiligzelf`).
@@ -1015,7 +1021,8 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   Overzicht (Let op: wat mislukt en nieuwe leveranciers uit de mail, deze maand, Bonnetje toevoegen, en rijen naar Dossier,
   Aanleveren en Overzicht per maand), Leveranciers (websites en mailbronnen, Leverancier toevoegen; teller = mislukt) en
   Uit je mail (alleen met een mailbron of leveranciers uit de mail; teller = nieuw). Van buiten Facturen begint hij op
-  Overzicht, terug uit een subscherm houdt het tabblad. De schuifjes in de kop openen Instellingen van Facturen
+  Overzicht, terug uit een subscherm houdt het tabblad. Het Dossier (`s-facdos`, hele inhoud pas bij openen) heeft de tabbladen Facturen (zoeken, filters,
+  de lijst), Weergave (groeperen, kolommen) en Meer (CSV, opnieuw beginnen); standaard per maand (`faDosWeergave` v2). De schuifjes in de kop openen Instellingen van Facturen
   (`s-facset`, rijen pas bij openen: `faSetRender`, het startscherm zit dicht op de grens van `prestaties.test.js`) met
   Opslaan (plekken) en Koppelingen (Google, Eigen Cloud, eigen mailserver); een leverancier heeft tabbladen (website: Inloggen, Planning, Opslaan, Meer; mail: Zoeken, Planning, Opslaan).
   Google en Eigen Cloud zijn via Opslaan én Koppelingen te bereiken: navigeer met `faNaar()` zodat terug klopt.

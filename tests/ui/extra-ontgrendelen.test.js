@@ -27,6 +27,8 @@ const { chromium } = require('playwright');
     ok(!lijst.uit && lijst.eigen.every(Boolean), 'Kluis, Bankzaken en Stamgegevens: aan, met uitleg wat uit betekent, en uit te zetten (' + JSON.stringify(lijst.eigen) + ')');
     ok(!lijst.geen, 'met schermvergrendeling: geen waarschuwing');
     await pg.screenshot({ path: __dirname + '/shots/extra-ontgrendelen-instellen-' + scheme + '.png' });
+    ok(await pg.evaluate(() => { const d = [...document.querySelectorAll('#st-slot-list details.tg-groep')]; return d.length > 3 && d.filter(x => x.open).length === 1 && d.find(x => x.open).querySelector('.tg[data-tool="kluis"]') && /\d/.test(d[0].querySelector('small').textContent); }), 'lange lijst: per groep ingeklapt, met een telling; de groep met Kluis, Bankzaken en Stamgegevens open');
+    await pg.evaluate(() => document.querySelectorAll('#st-slot-list details.tg-groep').forEach(d => { d.open = true; }));
     await pg.click('#st-slot-list .tg[aria-label="Extra ontgrendelen voor Notities"]'); await pg.waitForTimeout(150);
     ok((await pg.evaluate(() => Android._tslot.aan.slice().sort())).join() === 'bank,kluis,masterdata,notes' && /extra ontgrendelen aan/.test(await pg.textContent('#toast')), 'aanzetten: meteen, zonder vraag');
     ok(await pg.getAttribute('#st-slot-list .tg[aria-label="Extra ontgrendelen voor Notities"]', 'aria-checked') === 'true', 'schakelaar staat aan');
@@ -259,6 +261,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => current !== 'kluis' && !tsZichtbaar()), 'terug op het slotscherm: weg uit de kluis');
     // Uitzetten vraagt de schermvergrendeling
     await pg.evaluate(() => show('setslot')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => document.querySelectorAll('#st-slot-list details.tg-groep').forEach(d => { d.open = true; }));
     await pg.click('#st-slot-list .tg[data-tool="kluis"]'); await pg.waitForTimeout(250);
     ok((await pg.evaluate(() => Android._tslot.vragen)).includes('uit:kluis') && !(await pg.evaluate(() => Android._tslot.aan)).includes('kluis'), 'Kluis uitzetten vroeg de schermvergrendeling');
     ok(await pg.getAttribute('#st-slot-list .tg[data-tool="kluis"]', 'aria-checked') === 'false', 'schakelaar Kluis staat uit');
@@ -277,6 +280,7 @@ const { chromium } = require('playwright');
     // Bankzaken uit: opent zonder vraag; te lang geleden ontgrendeld = toch het centrale slotscherm (over Bankzaken)
     await pg.evaluate(() => { Android._bank.data = Android._bankVoorbeeld(); Android._bank.lang = true; });
     await pg.evaluate(() => show('setslot')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => document.querySelectorAll('#st-slot-list details.tg-groep').forEach(d => { d.open = true; }));
     await pg.click('#st-slot-list .tg[data-tool="bank"]'); await pg.waitForTimeout(250);
     const bankUit = await pg.evaluate(() => { show('bank'); return { slot: tsZichtbaar(), dicht: !$('#bk-dicht').hidden }; });
     ok(!bankUit.slot && !bankUit.dicht, 'uit: geen slotscherm en geen eigen slotkaart bij het openen (' + JSON.stringify(bankUit) + ')');
@@ -290,6 +294,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => show('home')); await pg.waitForTimeout(150);
     // Stamgegevens uit: opent zonder vraag (ook na de app uit beeld); te lang geleden = toch het slotscherm
     await pg.evaluate(() => show('setslot')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => document.querySelectorAll('#st-slot-list details.tg-groep').forEach(d => { d.open = true; }));
     await pg.click('#st-slot-list .tg[data-tool="masterdata"]'); await pg.waitForTimeout(250);
     ok(await pg.evaluate(() => tsStand()) === 'Uit', 'alle drie uit: stand Uit');
     const stamUit = await pg.evaluate(() => { show('masterdata'); return { slot: tsZichtbaar(), knop: [...document.querySelectorAll('#s-masterdata button')].some(b => b.getClientRects().length && /Ontgrendel/.test(b.textContent)) }; });

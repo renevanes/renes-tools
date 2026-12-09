@@ -381,7 +381,13 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Dossier</h1>
   </div>
-  <main>
+  <main><template class="ui-later">
+    <div class="pctabs-wrap"><div class="pctabs" id="fd-tabs" role="tablist" aria-label="Dossier" data-uitab>
+      <button role="tab" id="fd-tab-lijst" data-tab="lijst" aria-controls="fd-p-lijst" aria-selected="true" tabindex="0">Facturen</button>
+      <button role="tab" id="fd-tab-weer" data-tab="weer" aria-controls="fd-p-weer" aria-selected="false" tabindex="-1">Weergave</button>
+      <button role="tab" id="fd-tab-meer" data-tab="meer" aria-controls="fd-p-meer" aria-selected="false" tabindex="-1">Meer</button>
+    </div></div>
+    <div id="fd-p-lijst" role="tabpanel" aria-labelledby="fd-tab-lijst">
     <input class="aein" id="fd-zoek" type="search" placeholder="Zoeken op leverancier, nummer, bedrag of notitie" aria-label="Zoeken in het dossier" oninput="fdRender()" autocomplete="off">
     <div class="row" style="gap:8px;margin:8px 0 0">
       <select class="sel" id="fd-lev" style="flex:1;min-width:0" onchange="fdRender()" aria-label="Leverancier"></select>
@@ -397,21 +403,30 @@
       <div style="flex:1;min-width:0"><div class="flabel"><label for="fd-van">Van</label></div><input class="aein" id="fd-van" type="date" onchange="fdPeriode()"></div>
       <div style="flex:1;min-width:0"><div class="flabel"><label for="fd-tot">Tot en met</label></div><input class="aein" id="fd-tot" type="date" onchange="fdPeriode()"></div>
     </div>
-    <div class="row" style="gap:8px;margin:8px 0">
-      <select class="sel" id="fd-groep" style="flex:1;min-width:0" onchange="fdKeuze()" aria-label="Groeperen"><option value="">Niet groeperen</option><option value="maand">Per maand</option><option value="kwartaal">Per kwartaal</option><option value="lev">Per leverancier</option><option value="cat">Per categorie</option></select>
-      <button class="big ghost" style="flex:1;min-width:0;margin:0" id="fd-kol-knop" onclick="fdKolommen()" aria-expanded="false" aria-controls="fd-kol">Kolommen</button>
+    <p class="note" id="fd-lees" style="margin:8px 2px 0;display:none" role="status" aria-live="polite"></p>
+    <p class="note" id="fd-tel" style="margin:8px 2px" role="status" aria-live="polite"></p>
+    <div class="card" style="padding:0;overflow:hidden"><div id="fd-lijst" style="overflow-x:auto"></div></div>
+    <button class="big" id="fd-nieuw" onclick="fdToevoegen()">Factuur toevoegen</button>
     </div>
-    <div class="card" id="fd-kol" style="display:none">
+    <div id="fd-p-weer" role="tabpanel" aria-labelledby="fd-tab-weer" hidden>
+    <div class="card">
+      <h2>Groeperen</h2>
+      <p class="note" style="margin-top:0">Per groep een kop met het aantal en het totaal. Alleen de bovenste groep staat open; tik op een kop om hem open of dicht te klappen.</p>
+      <select class="sel" id="fd-groep" style="width:100%" onchange="fdKeuze()" aria-label="Groeperen"><option value="">Niet groeperen</option><option value="maand">Per maand</option><option value="kwartaal">Per kwartaal</option><option value="lev">Per leverancier</option><option value="cat">Per categorie</option></select>
+    </div>
+    <div class="card" id="fd-kol">
       <h2>Kolommen</h2>
       <p class="note" style="margin-top:0">Kies wat je in het overzicht ziet. Tik op een kolomkop om daarop te sorteren.</p>
       <div id="fd-kol-lijst" class="fd-kol"></div>
     </div>
-    <p class="note" id="fd-lees" style="margin:0 2px 8px;display:none" role="status" aria-live="polite"></p>
-    <p class="note" id="fd-tel" style="margin:0 2px 8px" role="status" aria-live="polite"></p>
-    <div class="card" style="padding:0;overflow:hidden"><div id="fd-lijst" style="overflow-x:auto"></div></div>
-    <button class="big" id="fd-nieuw" onclick="fdToevoegen()">Factuur toevoegen</button>
-    <button class="big ghost" style="margin-top:8px" id="fd-csv" onclick="fdCsv()">Exporteren als CSV (voor Excel)</button>
-    <p class="note" id="fd-csv-msg" role="status" aria-live="polite"></p>
+    </div>
+    <div id="fd-p-meer" role="tabpanel" aria-labelledby="fd-tab-meer" hidden>
+    <div class="card">
+      <h2>Exporteren</h2>
+      <p class="note" style="margin-top:0">Alle facturen in het dossier als CSV-bestand, voor Excel of je boekhouder. Je kiest zelf waar het komt.</p>
+      <button class="big tonal" id="fd-csv" onclick="fdCsv()">Exporteren als CSV (voor Excel)</button>
+      <p class="note" id="fd-csv-msg" role="status" aria-live="polite"></p>
+    </div>
     <details class="card rinfo" id="fd-ontw" style="margin-top:12px">
       <summary><b>Opnieuw beginnen</b></summary>
       <p class="note">Dossier leegmaken: alle facturen in de app weg, en elke leverancier vergeet wat al is opgehaald (de volgende keer begint die opnieuw). Kopieën in je backup-map, op je telefoon en op Drive blijven staan.</p>
@@ -421,7 +436,8 @@
       <p class="note" id="fd-alles-msg" role="status" aria-live="polite"></p>
       <p class="note">In beide gevallen blijven je instellingen staan (leveranciers, ontvangers, koppelingen), en wat al bij je accountant is aangeleverd, gaat niet nog een keer.</p>
     </details>
-  </main>
+    </div>
+  </template></main>
 </section>
 
 <!-- Eén factuur uit het dossier -->

@@ -60,7 +60,7 @@ function enterFacturen(van){
   faRender();
   if (!faPollT) faPollT = setInterval(() => { if (current !== 'facturen') { clearInterval(faPollT); faPollT = null; return; } faPoll(); }, 1000);
   if (current === 'facgoogle') { $('#fa-gd-msg').textContent = ''; }
-  if (current === 'facdos') { $('#fd-kol').style.display = 'none'; $('#fd-kol-knop').setAttribute('aria-expanded', 'false'); fdGelezen = false; fdRender(true); fdLees(); }
+  if (current === 'facdos') { if (van !== 'facstuk') { uiTab('#fd-tabs', 'lijst'); fdOpen = null; fdMax = FD_STAP; } fdGelezen = false; fdRender(true); fdLees(); }
   if (current === 'facaanl') foRender(true);
   if (current === 'facbon') { if (!faDos) fdLaad(); bonTeken(); }
 }
@@ -711,26 +711,37 @@ const FD_VELDEN = [
   { id: 'bestand', naam: 'Bestand', lang: true, w: s => (s.naam || '').toLowerCase(), t: s => s.naam || '' },
   { id: 'afzender', naam: 'Afzender (mail)', lang: true, w: s => ((s.bron || {}).afzender || '').toLowerCase(), t: s => (s.bron || {}).afzender || '' },
   { id: 'notitie', naam: 'Notitie', lang: true, w: s => ((s.meta || {}).notitie || '').toLowerCase(), t: s => (s.meta || {}).notitie || '' }];
-const FD_STANDAARD = { kolommen: ['datum', 'lev', 'bedrag', 'verval', 'aan'], sort: 'datum', af: true, groep: '', periode: '', van: '', tot: '' };
+const FD_STANDAARD = { kolommen: ['datum', 'lev', 'bedrag', 'verval', 'aan'], sort: 'datum', af: true, groep: 'maand', periode: '', van: '', tot: '' };
 function fdInst(){
   const o = store.get('faDosWeergave', null) || {}, k = Array.isArray(o.kolommen) ? o.kolommen.filter(x => FD_VELDEN.some(v => v.id === x)) : [];
-  return { ...FD_STANDAARD, ...o, kolommen: k.length ? k : FD_STANDAARD.kolommen, groep: ['', 'maand', 'kwartaal', 'lev', 'cat'].includes(o.groep) ? o.groep : '', periode: ['', 'maand', 'vmaand', 'kwartaal', 'vkwartaal', 'jaar', 'vjaar', 'mnd', 'kjaar', 'zelf'].includes(o.periode) ? o.periode : '', sort: FD_VELDEN.some(v => v.id === o.sort) ? o.sort : FD_STANDAARD.sort };
+  return { ...FD_STANDAARD, ...o, kolommen: k.length ? k : FD_STANDAARD.kolommen, groep: o.v === 2 && ['', 'maand', 'kwartaal', 'lev', 'cat'].includes(o.groep) ? o.groep : 'maand', periode: ['', 'maand', 'vmaand', 'kwartaal', 'vkwartaal', 'jaar', 'vjaar', 'mnd', 'kjaar', 'zelf'].includes(o.periode) ? o.periode : '', sort: FD_VELDEN.some(v => v.id === o.sort) ? o.sort : FD_STANDAARD.sort };
 }
-function fdBewaarInst(i){ try { store.set('faDosWeergave', i); } catch (e) { } }
+function fdBewaarInst(i){ try { store.set('faDosWeergave', { ...i, v: 2 }); } catch (e) { } }
 function fdKolommen(){
-  const open = $('#fd-kol').style.display === 'none';
-  $('#fd-kol').style.display = open ? 'block' : 'none'; $('#fd-kol-knop').setAttribute('aria-expanded', String(open));
-  const k = fdInst().kolommen;
-  $('#fd-kol-lijst').innerHTML = FD_VELDEN.map(v => '<label class="chk"><input type="checkbox" value="' + v.id + '"' + (k.includes(v.id) ? ' checked' : '') + ' onchange="fdKolom(this)"> ' + esc(v.naam) + '</label>').join('');
+  const k = fdInst().kolommen, el = $('#fd-kol-lijst');
+  if (!el || el.dataset.k === k.join()) return; // niet opnieuw tekenen terwijl Rene aanvinkt (focus blijft)
+  el.dataset.k = k.join();
+  el.innerHTML = FD_VELDEN.map(v => '<label class="chk"><input type="checkbox" value="' + v.id + '"' + (k.includes(v.id) ? ' checked' : '') + ' onchange="fdKolom(this)"> ' + esc(v.naam) + '</label>').join('');
 }
 function fdKolom(el){
   const i = fdInst();
   i.kolommen = FD_VELDEN.map(v => v.id).filter(id => id === el.value ? el.checked : i.kolommen.includes(id));
   if (!i.kolommen.length) { el.checked = true; toast('Kies minstens één kolom'); return; }
-  fdBewaarInst(i); fdRender();
+  fdBewaarInst(i); $('#fd-kol-lijst').dataset.k = i.kolommen.join(); fdRender();
 }
 function fdSorteer(id){ const i = fdInst(); if (i.sort === id) i.af = !i.af; else { i.sort = id; i.af = ['datum', 'verval', 'betaald', 'opgehaald', 'bedrag', 'btw'].includes(id); } fdBewaarInst(i); fdRender(); }
-function fdKeuze(){ const i = fdInst(); i.groep = $('#fd-groep').value; fdBewaarInst(i); fdRender(); }
+function fdKeuze(){ const i = fdInst(); i.groep = $('#fd-groep').value; fdBewaarInst(i); fdOpen = null; fdMax = FD_STAP; fdRender(); }
+/* Lange lijst (wens van Rene, 09-12-2026): groepen ingeklapt (alleen de bovenste open, tenzij je zoekt of filtert),
+   zonder groeperen de eerste FD_STAP met Meer tonen. Wat open staat alleen in het geheugen, opnieuw bij binnenkomen. */
+const FD_STAP = 100;
+var fdOpen = null, fdMax = FD_STAP, fdEerste = '';
+function fdGroepKlik(k){
+  if (!fdOpen) fdOpen = new Set(fdEerste !== null ? [fdEerste] : []);
+  if (fdOpen.has(k)) fdOpen.delete(k); else fdOpen.add(k);
+  fdRender();
+  const b = [...document.querySelectorAll('#fd-lijst .fd-gknop')].find(x => x.dataset.g === k); if (b) b.focus({ preventScroll: true });
+}
+function fdMeer(){ const n = fdMax; fdMax += FD_STAP; fdRender(); const r = document.querySelectorAll('#fd-lijst tr.fd-rij')[n]; if (r) r.focus({ preventScroll: true }); }
 /** Groep van een factuur: maand/kwartaal van de factuurdatum (anders van ophalen), leverancier of categorie. */
 function fdGroep(s, g){
   const d = fdDatum(s);
@@ -783,7 +794,7 @@ function fdDocsTekst(n){ return n > 1 ? ' ' + tn(n - 1, '(+ {n} bijlage)', '(+ {
 function fdRender(laad){
   if (laad || !faDos) fdLaad();
   const docs = faDos.items || [], items = fdSamen(docs), inst = fdInst();
-  $('#fd-groep').value = inst.groep; $('#fd-periode').value = inst.periode;
+  $('#fd-groep').value = inst.groep; $('#fd-periode').value = inst.periode; fdKolommen();
   if (document.activeElement !== $('#fd-van')) $('#fd-van').value = inst.van || '';
   if (document.activeElement !== $('#fd-tot')) $('#fd-tot').value = inst.tot || '';
   $('#fd-vantot').style.display = inst.periode === 'zelf' ? 'flex' : 'none';
@@ -827,13 +838,20 @@ function fdRender(laad){
   let body = '', groep = null;
   const delen = [];
   for (const s of lijst) { const g = inst.groep ? fdGroep(s, inst.groep) : ['', '']; if (!groep || g[0] !== groep.k) { groep = { k: g[0], naam: g[1], l: [] }; delen.push(groep); } groep.l.push(s); }
-  for (const g of delen) {
-    if (inst.groep) body += '<tr class="fd-groep"><td colspan="' + kol.length + '">' + esc(g.naam + ' · ' + tn(g.l.length, '{n} factuur', '{n} facturen') + (som(g.l) ? ' · ' + FD_EUR(som(g.l)) : '')) + '</td></tr>';
-    const nog = 500 - (body.match(/class="fd-rij"/g) || []).length;
-    if (nog <= 0) break;
-    body += g.l.slice(0, nog).map(rij).join('');
-  }
-  $('#fd-lijst').innerHTML = '<table class="fa-tab fd-tab">' + kop + '<tbody>' + body + '</tbody>' + (kol.some(v => v.id === 'bedrag' || v.id === 'btw') && lijst.some(s => fdGetal((s.meta || {}).bedrag) !== '') ? '<tfoot>' + somRij(lijst) + '</tfoot>' : '') + '</table>' + (lijst.length > 500 ? '<p class="note" style="padding:8px 14px">De eerste 500; zoek of filter om de rest te zien.</p>' : '');
+  const alles = !!(q || f || sel.value || pvan || ptot); // zoeken of filteren: alles open
+  fdEerste = delen.length ? delen[0].k : null;
+  let getoond = 0, verborgen = 0;
+  delen.forEach((g, i) => {
+    const open = !inst.groep || alles || (fdOpen ? fdOpen.has(g.k) : i === 0);
+    if (inst.groep) body += '<tr class="fd-groep"><td colspan="' + kol.length + '"><button class="fd-gknop" data-g="' + esc(g.k) + '" aria-expanded="' + open + '"' + (alles ? ' disabled' : '') + '><span class="fd-pijl" aria-hidden="true">' + (open ? '▾' : '▸') + '</span> <span translate="no">' + esc(g.naam) + '</span> · ' + esc(tn(g.l.length, '{n} factuur', '{n} facturen') + (som(g.l) ? ' · ' + FD_EUR(som(g.l)) : '')) + '</button></td></tr>';
+    if (!open) return;
+    const max = inst.groep ? 500 : fdMax, nog = max - getoond;
+    if (nog <= 0) { verborgen += g.l.length; return; }
+    body += g.l.slice(0, nog).map(rij).join(''); getoond += Math.min(nog, g.l.length); verborgen += Math.max(0, g.l.length - nog);
+  });
+  const meer = !inst.groep && verborgen ? '<button class="big ghost" id="fd-meer" style="margin:8px 14px;width:calc(100% - 28px)" onclick="fdMeer()">' + esc(t('Meer tonen ({n} nog)', { n: verborgen })) + '</button>' : verborgen ? '<p class="note" style="padding:8px 14px">' + esc(t('De eerste 500; zoek of filter om de rest te zien.')) + '</p>' : '';
+  $('#fd-lijst').innerHTML = '<table class="fa-tab fd-tab">' + kop + '<tbody>' + body + '</tbody>' + (kol.some(v => v.id === 'bedrag' || v.id === 'btw') && lijst.some(s => fdGetal((s.meta || {}).bedrag) !== '') ? '<tfoot>' + somRij(lijst) + '</tfoot>' : '') + '</table>' + meer;
+  $('#fd-lijst').querySelectorAll('.fd-gknop').forEach(b => { b.onclick = () => fdGroepKlik(b.dataset.g); });
   if (kol.some(v => v.id === 'datum') && lijst.some(s => !(s.meta || {}).datum)) $('#fd-lijst').insertAdjacentHTML('beforeend', '<p class="note" style="padding:8px 14px">* factuurdatum onbekend: dit is de dag van ophalen. Tik op de factuur om hem in te vullen.</p>');
   $('#fd-lijst').querySelectorAll('tr.fd-rij').forEach(tr => { tr.onclick = () => fsToon(tr.dataset.sha); tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fsToon(tr.dataset.sha); } }; });
   $('#fd-csv').disabled = !items.length;

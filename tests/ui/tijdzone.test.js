@@ -272,8 +272,9 @@ const path = require('path');
     await pg.clock.install({ time: new Date(NOW) });
     await pg.goto(url); await pg.waitForTimeout(300);
     await pg.evaluate(() => rgTzOpen()); await pg.waitForTimeout(150);
-    const l = await pg.evaluate(() => { const z = [...document.querySelectorAll('#rgz-list .sbtn')].map(b => b.dataset.z); return { n: z.length, auck: z.includes('Pacific/Auckland'), kiri: z.includes('Pacific/Kiritimati'), fiji: z.includes('Pacific/Fiji'), last: z[z.length - 1] }; });
-    ok(l.auck && l.kiri && l.fiji && l.last === 'Pacific/Kiritimati', 'ongefilterde lijst: ook Auckland, Fiji en Kiritimati (UTC+14) helemaal onderaan (' + l.n + ' zones)');
+    const l = await pg.evaluate(() => { const z = [...document.querySelectorAll('#rgz-list .sbtn')].map(b => b.dataset.z), oc = [...document.querySelectorAll('#rgz-list details[data-k="oceanie"] .sbtn')].map(b => b.dataset.z); return { n: z.length, auck: z.includes('Pacific/Auckland'), kiri: z.includes('Pacific/Kiritimati'), fiji: z.includes('Pacific/Fiji'), last: oc[oc.length - 1], dicht: [...document.querySelectorAll('#rgz-list details.tg-groep')].every(d => !d.open), delen: document.querySelectorAll('#rgz-list details.tg-groep').length, zichtbaar: [...document.querySelectorAll('#rgz-list .sbtn')].filter(b => b.checkVisibility()).map(b => b.dataset.z) }; });
+    ok(l.auck && l.kiri && l.fiji && l.last === 'Pacific/Kiritimati', 'ongefilterde lijst: ook Auckland, Fiji en Kiritimati (UTC+14) onderaan bij de Stille Oceaan (' + l.n + ' zones)');
+    ok(l.dicht && l.delen === 6 && l.zichtbaar.length === 1 && l.zichtbaar[0] === '', 'zonder zoeken geen lange lijst: alleen Volg de telefoon, de rest per werelddeel ingeklapt (' + l.zichtbaar.join() + ')');
     const a = await pg.evaluate(async () => {
       let muts = 0; new MutationObserver(m => { muts += m.length; }).observe($('#rgz-now'), { childList: true, characterData: true, subtree: true });
       const t0 = performance.now();
