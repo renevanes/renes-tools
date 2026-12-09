@@ -114,8 +114,8 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Ontgrendelen</h1>
   </div>
-  <main>
-    <div class="card">
+  <main data-kaarttabs>
+    <div class="card" data-tab="Pincode">
       <h2>Manier van ontgrendelen (pincode)</h2>
       <p class="hint">Gebruik ziet alleen dát het pincodescherm verscheen, nooit wat je typt. Zolang apparaatbeheer aanstaat, kan de app niet verwijderd worden.</p>
       <p class="note" id="gb-a11y-note"></p>
@@ -123,7 +123,7 @@
       <button class="big ghost" id="gb-admin-off" onclick="gbAdminOff()" style="display:none">Apparaatbeheer uitzetten</button>
     </div>
 
-    <div class="card">
+    <div class="card" data-tab="Foto">
       <h2>Foto bij ontgrendelen</h2>
       <p class="hint">Een stille foto met de voorcamera, versleuteld in de app en nooit in je galerij.</p>
       <p class="note bad" id="gb-photo-status"></p>
@@ -143,7 +143,7 @@
       <button class="big ghost" id="gb-photos-clear" onclick="gbClearPhotos()" style="display:none">Alle foto's wissen</button>
     </div>
 
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+    <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Of je met pincode/patroon/wachtwoord ontgrendelde, ziet Gebruik via de toegankelijkheidsdienst (die herkent alleen dát het invoerscherm verscheen, nooit wat je typt). Zet die aan bij Automatiseringen.</p>
       <p>Apparaatbeheer laat daarnaast mislukte pogingen en "ontgrendeld na mislukt" zien; dat zet je zelf aan en uit. Zolang apparaatbeheer aanstaat, kan de app niet verwijderd worden; zet het eerst uit.</p>
       <p>De foto's staan alleen in de app, bij Gebruik → tabblad <b>Foto's</b> (versleuteld, nooit in je galerij, niet in de Google-backup; wel in "Alle appgegevens").</p>

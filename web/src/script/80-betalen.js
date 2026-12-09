@@ -55,16 +55,21 @@ function btRender(){
     return;
   }
   const vandaag = rgToday();
-  box.innerHTML = lijst.map(b => {
+  // Lange lijst (Betaald groeit): eerst BT_STAP, Meer tonen telkens evenveel erbij; opnieuw bij een ander filter
+  if (bt.maxF !== bt.filter) { bt.maxF = bt.filter; bt.max = BT_STAP; }
+  const nog = lijst.length - bt.max;
+  box.innerHTML = lijst.slice(0, bt.max).map(b => {
     const bedrag = b.bedrag ? fmtMoney(btGetal(b.bedrag)) : t('bedrag ontbreekt');
     const wanneer = b.status === 'betaald' ? (b.betaaldOp ? t('betaald op {dag}', { dag: fmtDate(b.betaaldOp) }) : '')
       : b.vervaldatum ? (b.vervaldatum < vandaag ? t('had betaald moeten zijn op {dag}', { dag: fmtDate(b.vervaldatum) }) : t('uiterlijk {dag}', { dag: fmtDate(b.vervaldatum) })) : '';
     const mist = b.status === 'betaald' ? '' : b.link ? t('met betaallink') : !b.compleet ? t('nog niet compleet') : '';
     return '<button type="button" class="' + (b.status === 'open' && b.vervaldatum && b.vervaldatum < vandaag ? 'sn-item nieuw' : 'sn-item') + '" data-id="' + esc(b.id) + '"><b translate="no">' + esc(b.naam || btIbanMooi(b.iban) || t('Betaling')) + '</b>'
       + '<small translate="no">' + esc([bedrag, wanneer, mist].filter(Boolean).join(' · ')) + '</small></button>';
-  }).join('');
+  }).join('') + (nog > 0 ? '<button class="big ghost" id="bt-meer" onclick="btMeer()">' + esc(t('Meer tonen ({n} nog)', { n: nog })) + '</button>' : '');
   box.querySelectorAll('.sn-item').forEach(el => el.addEventListener('click', () => btOpen(el.dataset.id)));
 }
+const BT_STAP = 100;
+function btMeer(){ const n = bt.max; bt.max += BT_STAP; btRender(); const r = document.querySelectorAll('#bt-lijst .sn-item')[n]; if (r) r.focus({ preventScroll: true }); }
 function btOpen(id){ bt.id = id; show('betaling'); }
 
 /* ---------- toevoegen: foto, bestand (ook uit de kluis of het facturendossier) of zelf invullen ---------- */

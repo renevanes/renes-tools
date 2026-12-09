@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
 
     // Stem, snelheid, achtergrond en proberen
     ok(await pg.evaluate(() => [...$('#sv-voice').options].map(o => o.value).join()) === 'tts-nl-ronnie', 'alleen gedownloade stemmen in de keuze');
-    ok(await pg.isVisible('#sv-cats .md-cat[data-kind="tts"]') && await pg.isVisible('#sv-cats .md-cat[data-kind="spraak"]'), 'stemmen en spraakmodellen als kaarten van Modellen');
+    ok(await pg.opScherm('#sv-cats .md-cat[data-kind="tts"]') && await pg.opScherm('#sv-cats .md-cat[data-kind="spraak"]'), 'stemmen en spraakmodellen als kaarten van Modellen');
     ok((await txt('#sv-cats .md-cat[data-kind="spraak"]')).includes('In gebruik'), 'spraakmodel in gebruik');
     await pg.locator('#sv-speed').evaluate(e => { e.value = '1.3'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     ok(await pg.evaluate(() => Android._speech.speed === 1.3) && (await txt('#sv-speed-value')).includes('1,3'), 'snelheid');

@@ -48,14 +48,14 @@ const { chromium } = require('playwright');
     ok((await kop(pg, 'podcast')) === 'pd-thema,pd-ververs,pd-set', scheme + ': podcast: zon, verversen en schuifjes: ' + await kop(pg, 'podcast'));
     await pg.click('#pd-set'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podskip') && (await pg.textContent('#s-podskip h1')) === 'Instellingen van deze podcast', scheme + ': Instellingen van deze podcast');
-    ok(await pg.isVisible('#pk-dl-k') && await pg.isVisible('#pk-pin') && await pg.isVisible('#pk-volg') && await pg.isVisible('#pk-reclame-k'), scheme + ': downloaden, vastzetten, volgen en reclame op één scherm');
+    ok(await pg.opScherm('#pk-dl-k') && await pg.opScherm('#pk-pin') && await pg.opScherm('#pk-volg') && await pg.opScherm('#pk-reclame-k'), scheme + ': downloaden, vastzetten, volgen en reclame op één scherm');
     const dl0 = await pg.getAttribute('#pk-dl', 'aria-checked');
     await pg.click('#pk-dl'); await pg.waitForTimeout(150);
     ok((await pg.getAttribute('#pk-dl', 'aria-checked')) !== dl0, scheme + ': vanzelf downloaden om te zetten');
     await pg.click('#pk-dl'); await pg.waitForTimeout(150);
     // Een oudere app zonder overslaan: alleen wat wel kan
     await pg.evaluate(() => { window._po = Android.podOverslaan; Android.podOverslaan = undefined; pkRender(); });
-    ok(!(await pg.isVisible('#pk-reclame-k')) && await pg.isVisible('#pk-dl-k') && await pg.isVisible('#pk-pin'), scheme + ': oudere app: geen reclamekaarten, wel downloaden en vastzetten');
+    ok(!(await pg.opScherm('#pk-reclame-k')) && await pg.opScherm('#pk-dl-k') && await pg.opScherm('#pk-pin'), scheme + ': oudere app: geen reclamekaarten, wel downloaden en vastzetten');
     await pg.evaluate(() => { Android.podOverslaan = window._po; pkRender(); });
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podcast'), scheme + ': terug naar de podcast');

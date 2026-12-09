@@ -101,8 +101,8 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Instellingen van Apparaten</h1>
   </div>
-  <main>
-    <div class="card">
+  <main data-kaarttabs>
+    <div class="card" data-tab="Algemeen">
       <h2>Op de achtergrond</h2>
       <div class="sw"><span>Op de achtergrond zoeken<small id="aps-bg-n">Nodig voor de trackerwaarschuwing en voor "vaak in de buurt"</small></span><button class="tg" id="aps-bg" role="switch" aria-checked="false" aria-label="Op de achtergrond zoeken" aria-describedby="aps-bg-n" onclick="apsTg('bg')"></button></div>
       <b class="ap-lbl" id="aps-every-l">Hoe vaak</b>
@@ -117,7 +117,7 @@
       <div class="sw"><span>Waarschuwen voor trackers die met je meereizen<small id="aps-tr-n">Een onbekende AirTag, SmartTag, Tile … die je een tijd volgt</small></span><button class="tg" id="aps-tr" role="switch" aria-checked="true" aria-label="Waarschuwen voor trackers die met je meereizen" aria-describedby="aps-tr-n" onclick="apsTg('trackers')"></button></div>
       <p class="hint">Gebruikt alleen een grove plek (afgerond op ~100 m), hooguit 8 uur bewaard en alleen voor onbekende trackers.</p>
     </div>
-    <div class="card">
+    <div class="card" data-tab="In de buurt">
       <h2>Vaak in de buurt</h2>
       <div class="sw"><span>Bijhouden welke apparaten vaak in de buurt zijn<small id="aps-hist-n">Thuis en elders, om bijv. te zien waar je oortjes het laatst waren</small></span><button class="tg" id="aps-hist" role="switch" aria-checked="true" aria-label="Bijhouden welke apparaten vaak in de buurt zijn" aria-describedby="aps-hist-n" onclick="apsTg('hist')"></button></div>
       <div class="sw"><span>Alleen buiten huis<small id="aps-away-n">Thuis niets bijhouden (de apparaten van je buren ook niet)</small></span><button class="tg" id="aps-away" role="switch" aria-checked="false" aria-label="Alleen buiten huis" aria-describedby="aps-away-n" onclick="apsTg('away')"></button></div>
@@ -131,7 +131,7 @@
       <p class="note" id="aps-home-st"></p>
       <div class="row"><button class="mini" id="aps-home" onclick="apsHome(false)">Hier is thuis</button><button class="mini" id="aps-home-x" onclick="apsHome(true)">Thuis wissen</button></div>
     </div>
-    <div class="card">
+    <div class="card" data-tab="Privacy">
       <h2>Toestemmingen</h2>
       <div id="aps-perms"></div>
     </div>

@@ -124,12 +124,12 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Regio en taal</h1>
   </div>
-  <main>
+  <main data-kaarttabs>
     <div class="card rg-prevcard">
       <p class="rg-prev" id="rg-prev" aria-live="polite"></p>
       <p class="note" style="margin:4px 0 0">Zo schrijft de hele app datums, tijden, bedragen en eenheden, ook in meldingen, widgets en de Telefoon-skin.</p>
     </div>
-    <div class="card" id="rg-lang-card">
+    <div class="card" id="rg-lang-card" data-tab="Taal en tijd">
       <h2>Taal</h2>
       <div class="row setrow"><label for="rg-lang" style="flex:1">Taal van de app</label>
         <select class="sel" id="rg-lang" translate="no" onchange="rgSet('lang', this.value)"></select></div>
@@ -147,7 +147,7 @@
         <button class="big ghost rg-btn" id="rg-tz-btn" onclick="rgTzOpen()">Kiezen</button></div>
       <p class="note bad" id="rg-tz-bad" hidden style="margin:0 2px 6px"></p>
     </div>
-    <div class="card" id="rg-loc-card">
+    <div class="card" id="rg-loc-card" data-tab="Locatie">
       <h2>Locatie</h2>
       <div class="row setrow"><span style="flex:1;min-width:0"><b>Thuis</b><small class="note rg-spot" id="rg-home-sub"></small></span>
         <button class="big ghost rg-btn" id="rg-home-btn" onclick="rgPlek('home')">Kiezen</button></div>
@@ -157,7 +157,7 @@
         <select class="sel" id="rg-place" onchange="rgSet('place', this.value)"></select></div>
       <p class="note" style="margin-bottom:0">De standaardplaats gebruikt de app als je locatie niet bekend is: voor het weer, het thema met de zon en kaarten. Thuis gebruiken ook Apparaten en Mijn routes.</p>
     </div>
-    <div class="card" id="rg-unit-card">
+    <div class="card" id="rg-unit-card" data-tab="Eenheden">
       <h2>Eenheden</h2>
       <div class="row setrow"><label for="rg-dist" style="flex:1">Afstand</label><select class="sel" id="rg-dist" onchange="rgSet('dist', this.value)"></select></div>
       <div class="row setrow"><label for="rg-temp" style="flex:1">Temperatuur</label><select class="sel" id="rg-temp" onchange="rgSet('temp', this.value)"></select></div>
@@ -172,7 +172,7 @@
       <div class="row setrow"><label for="rg-grp" style="flex:1">Duizendtallen</label><select class="sel" id="rg-grp" onchange="rgSet('grp', this.value)"></select></div>
       <p class="note" id="rg-num-prev" aria-live="polite" style="margin-bottom:0"></p>
     </div>
-    <button class="big ghost" id="rg-reset" style="margin:4px 0 16px" onclick="rgReset()">Terug naar de standaard</button>
+    <button class="big ghost" id="rg-reset" style="margin:4px 0 16px" onclick="rgReset()" data-tabvast>Terug naar de standaard</button>
   </main>
 </section>
 
@@ -467,9 +467,9 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Spraak</h1>
   </div>
-  <main>
+  <main data-kaarttabs>
     <p class="hint">Eén plek voor voorlezen en spraak naar tekst in alle tools. Alles werkt op je telefoon; tekst en geluid gaan niet naar internet.</p>
-    <div class="card" id="sv-voice-card">
+    <div class="card" id="sv-voice-card" data-tab="Stem">
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Stem en snelheid</h2>
       <p class="hint" id="sv-stand" role="status"></p>
       <label class="f" for="sv-voice">Stem</label>
@@ -487,8 +487,8 @@
       <select class="sel" id="sv-fvstap" onchange="fvZet('sv', 'fijn', this.value)"></select>
       <p class="hint" id="sv-fvu" role="status"></p>
     </div>
-    <div id="sv-cats"></div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+    <div id="sv-cats" data-tab="Stemmen en modellen"></div>
+    <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Voorlezen gebruikt één stem voor de e-reader, notities, de assistent en andere tools. Kies je een stem in een andere taal, dan onthoudt Tools die per taal: een Engels boek krijgt je Engelse stem.</p>
       <p>De stemmen met Beste kwaliteit zijn ±67 MB. De compacte stemmen zijn ±21 MB en klinken iets minder zuiver. Stemmen en spraakmodellen staan buiten back-ups en kun je later opnieuw downloaden; downloaden volgt Alleen via wifi bij Modellen.</p>
       <p>Fijner volume: zolang Tools speelt, hebben de volumeknoppen 1,5 tot 4 keer zo veel (kleinere) stappen. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Tijdens het spelen toont het volumevenster van Android dan een eigen schuif van Tools, en werkt de knop in de mediabediening om te kiezen waar het geluid speelt misschien niet: kies dat dan via de instellingen van de telefoon of zet Fijner volume even uit. Niet bij de radio als wekker en niet in de auto.</p>

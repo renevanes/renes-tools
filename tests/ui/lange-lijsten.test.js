@@ -1,0 +1,88 @@
+// Geen lange lijsten (wens van Rene, 09-12-2026): lange instellingenschermen in tabbladen (data-kaarttabs, uiKaartTabs) en
+// lijsten met gegevens die kunnen groeien eerst 100 rijen met Meer tonen (Kluis, Agenda zoeken, Signalen, Betalen,
+// Pakketten, Gesprekken uitschrijven), de voorbeeldzinnen van Opdracht geven per onderwerp ingeklapt.
+const { chromium } = require('playwright');
+const errors = [];
+const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log('✗ ' + what); errors.push(what); } };
+(async () => {
+  const b = await chromium.launch();
+  for (const scheme of ['light', 'dark']) {
+    const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    pg.on('pageerror', e => errors.push(scheme + ': ' + e.message));
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    const tag = scheme + ': ';
+
+    // ----- Tabbladen uit kaarten -----
+    ok(await pg.evaluate(() => !document.getElementById('s-podsetavond-kt-tabs')), tag + 'tabbladen pas bij het eerste openen');
+    await pg.evaluate(() => show('podsetavond')); await pg.waitForTimeout(150);
+    const tabs = () => pg.$$eval('#s-podsetavond-kt-tabs [role=tab]', x => x.filter(e => !e.hidden).map(e => e.textContent + (e.getAttribute('aria-selected') === 'true' ? '*' : '')));
+    const t0 = await tabs();
+    ok(t0.length >= 2 && t0[0].endsWith('*'), tag + 'Avond en slapen: tabbladen, het eerste gekozen (' + t0 + ')');
+    ok(await pg.evaluate(() => { const p = document.getElementById('s-podsetavond-kt-p-0'); return p.getAttribute('role') === 'tabpanel' && !!p.querySelector('#ps-zk'); }), tag + 'de kaarten staan in hun paneel, met hun eigen id');
+    // Een kaart die verborgen wordt: zijn tabblad verdwijnt; weer zichtbaar = weer terug
+    const zk = await pg.evaluate(async () => { const z = $('#ps-zk'), h = $('#ps-hh'), was = [z.hidden, h.hidden]; z.hidden = h.hidden = true; await new Promise(r => setTimeout(r, 30));
+      const weg = document.getElementById('s-podsetavond-kt-tab-0').hidden, nu = document.querySelector('#s-podsetavond-kt-tabs [aria-selected=true]').id;
+      z.hidden = was[0]; h.hidden = was[1]; await new Promise(r => setTimeout(r, 30)); return [weg, nu, document.getElementById('s-podsetavond-kt-tab-0').hidden === (was[0] && was[1])]; });
+    ok(zk[0] && zk[1] !== 's-podsetavond-kt-tab-0' && zk[2], tag + 'alles in een tabblad verborgen: geen tabblad, een ander gekozen');
+    await pg.click('#s-podsetavond-kt-tab-2'); await pg.waitForTimeout(80);
+    ok(await pg.isVisible('#ps-slp') && !(await pg.isVisible('#ps-slt')), tag + 'tikken op een tabblad toont alleen dat paneel');
+    await pg.focus('#s-podsetavond-kt-tab-2'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(50);
+    ok(await pg.evaluate(() => document.activeElement.id === 's-podsetavond-kt-tab-1' && !$('#s-podsetavond-kt-p-1').hidden), tag + 'pijltjestoetsen wisselen van tabblad');
+    await pg.evaluate(() => { show('podset'); }); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { show('podsetavond'); }); await pg.waitForTimeout(80);
+    ok((await tabs())[0].endsWith('*'), tag + 'van buiten het scherm: weer het eerste tabblad');
+    // Een instelling op een ander tabblad (zoeken, het register): uiOpenTo kiest dat tabblad
+    await pg.evaluate(() => uiOpenTo($('#ps-slp'))); await pg.waitForTimeout(50);
+    ok(await pg.isVisible('#ps-slp'), tag + 'uiOpenTo kiest het tabblad van een instelling');
+    await pg.evaluate(() => { show('agsync'); }); await pg.waitForTimeout(100);
+    ok((await pg.$$eval('#s-agsync-kt-tabs [role=tab]', x => x.map(e => e.textContent))).length === 4, tag + 'Agenda synchroniseren: vier tabbladen');
+    ok(await pg.isVisible('#ags-stand'), tag + 'Agenda synchroniseren: de stand staat boven de tabbladen');
+    // Overal hoogstens een paar tabbladen, met een naam die past
+    const brede = await pg.evaluate(() => {
+      const uit = [];
+      document.querySelectorAll('[data-kaarttabs]').forEach(m => { const s = m.closest('section.screen'); if (s) show(s.id.slice(2)); });
+      document.querySelectorAll('.pctabs[id$="-kt-tabs"]').forEach(l => {
+        const n = l.querySelectorAll('[role=tab]').length;
+        if (n < 2 || n > 4) uit.push(l.id + ':' + n);
+        l.querySelectorAll('[role=tab]').forEach(b => { if (!b.hidden && b.offsetParent && b.scrollWidth > b.clientWidth + 1) uit.push(b.id + ' te breed'); });
+      });
+      return uit;
+    });
+    ok(!brede.length, tag + 'elk scherm met kaarttabbladen: 2 tot 4 tabbladen, namen passen (' + brede + ')');
+    // Modellen: per soort een tabblad
+    await pg.evaluate(() => show('models')); await pg.waitForTimeout(200);
+    ok((await pg.$$eval('#s-models-kt-tabs [role=tab]', x => x.map(e => e.textContent))).join() === 'Assistent,Spraak,Zoeken,Voorlezen' || (await pg.$$eval('#s-models-kt-tabs [role=tab]', x => x.length)) === 4, tag + 'Modellen: per soort een tabblad');
+    ok(await pg.$$eval('#md-cats .md-cat', x => x.length) === 4 && await pg.isVisible('#md-cat-ai .md-cat') && !(await pg.isVisible('#md-cat-tts .md-cat')), tag + 'Modellen: alleen de soort van het gekozen tabblad');
+
+    // ----- Opdracht geven: voorbeelden per onderwerp ingeklapt -----
+    await pg.evaluate(() => { show('aizeggen'); aizRender(); }); await pg.waitForTimeout(100);
+    const g = await pg.$$eval('#aiz-lijst details.tg-groep', x => x.map(d => d.open));
+    ok(g.length > 3 && g[0] && g.slice(1).every(o => !o), tag + 'Opdracht geven: onderwerpen ingeklapt, het eerste open (' + g.length + ')');
+    await pg.click('#aiz-lijst details.tg-groep:nth-child(2) > summary'); await pg.evaluate(() => aizRender()); await pg.waitForTimeout(50);
+    ok(await pg.$eval('#aiz-lijst details.tg-groep:nth-child(2)', d => d.open), tag + 'Opdracht geven: wat je openklapte blijft open');
+
+    // ----- Lijsten met gegevens: eerst 100, Meer tonen -----
+    const meer = async (naam, vul, rij, knop) => {
+      await pg.evaluate(vul); await pg.waitForTimeout(150);
+      const n1 = await pg.$$eval(rij, x => x.length);
+      ok(n1 === 100 && await pg.isVisible(knop), tag + naam + ': eerst 100 rijen met Meer tonen (' + n1 + ')');
+      await pg.click(knop); await pg.waitForTimeout(150);
+      const n2 = await pg.$$eval(rij, x => x.length);
+      ok(n2 === 200 && await pg.evaluate(r => document.activeElement === document.querySelectorAll(r)[100], rij), tag + naam + ': Meer tonen: 100 erbij, de focus op de eerste nieuwe (' + n2 + ')');
+    };
+    await meer('Signalen', () => { show('signalen'); sn.staat = Object.assign({}, sn.staat || {}, { items: Array.from({ length: 250 }, (_, i) => ({ id: 'x' + i, titel: 'Bericht ' + i, status: 'nieuw', t: Date.now() - i * 1000, bron: 'b' })) }); sn.maxF = null; snRender(); }, '#sn-lijst .sn-item', '#sn-meer');
+    await meer('Betalen', () => { show('betalen'); bt.staat = Object.assign({}, bt.staat || {}, { betalingen: Array.from({ length: 250 }, (_, i) => ({ id: 'b' + i, naam: 'Rekening ' + i, status: 'open', bedrag: '10', gemaakt: i })) }); bt.maxF = null; btRender(); }, '#bt-lijst .sn-item', '#bt-meer');
+    await meer('Pakketten', () => { show('pakketten'); pa.d = Object.assign({}, pa.d || {}, { zendingen: Array.from({ length: 250 }, (_, i) => ({ id: 'p' + i, code: 'CODE' + i, vervoerder: 'dhl', toegevoegd: i })) }); pa.maxF = null; paRender(); }, '#pa-lijst .pa-item', '#pa-meer');
+    await meer('Agenda zoeken', () => { show('agenda'); Android.agendaZoek = () => JSON.stringify({ items: Array.from({ length: 250 }, (_, i) => ({ id: 'a' + i, titel: 'Afspraak ' + i, dag: '2026-12-' + String(1 + i % 28).padStart(2, '0'), van: '10:00' })) }); $('#ag-zoek').value = 'Afspraak'; agZoekNu(); }, '#ag-lijst .ag-item', '#ag-meer');
+    await pg.evaluate(() => { Android._kl.docs = Array.from({ length: 250 }, (_, i) => ({ id: 'k' + i, name: 'Document ' + i, category: '', t: i, size: 10, mime: 'application/pdf' })); show('kluis'); });
+    await pg.click('#ts-open'); await pg.waitForFunction(() => $('#kl-open').style.display === 'block');
+    await meer('Kluis', () => { klMap = 'all'; klRender(); }, '#kl-list .kl-rij > button.trip', '#kl-meer');
+    const nk = await pg.evaluate(async () => { $('#kl-search').value = 'Document 1'; klRender(); await new Promise(r => setTimeout(r, 50)); const n = document.querySelectorAll('#kl-list .kl-rij').length; $('#kl-search').value = ''; klRender(); return [n, document.querySelectorAll('#kl-list .kl-rij').length]; });
+    ok(nk[0] <= 100 && nk[1] === 100, tag + 'Kluis: een andere zoekvraag begint weer bij 100 (' + nk + ')');
+    await meer('Gesprekken uitschrijven', () => { show('transcripts'); Android.txList = () => JSON.stringify({ recordings: Array.from({ length: 250 }, (_, i) => ({ id: 'r' + i, name: 'Opname ' + i, mtime: Date.now() - i, duration: 1000, done: true })) }); txLoad(); $('#tx-home').style.display = 'block'; }, '#tx-list > button[onclick^="txOpenIdx"]', '#tx-meer');
+    await pg.close();
+  }
+  await b.close();
+  console.log('errors', JSON.stringify(errors));
+  process.exit(errors.length ? 1 : 0);
+})();

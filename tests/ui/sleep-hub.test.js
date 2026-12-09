@@ -69,9 +69,10 @@ const FOLD = 844;
     // ---------- Onopvallend luisteren: echt de standaard ----------
     if (!en) {
       await naar(pg, 'sleepset');
-      ok((await pg.getAttribute('#sl-quiet', 'aria-checked')) === 'true' && await pg.isVisible('#sl-quietrow') && await pg.evaluate(() => Android._sl.set.quiet === true), tag + ': onopvallend luisteren staat standaard aan, met Melding verder wegstoppen');
+      ok((await pg.getAttribute('#sl-quiet', 'aria-checked')) === 'true' && await pg.opScherm('#sl-quietrow') && await pg.evaluate(() => Android._sl.set.quiet === true), tag + ': onopvallend luisteren staat standaard aan, met Melding verder wegstoppen');
       // Elke keuzelijst heeft een eigen naam en wijst naar zijn uitleg; de schakelaar en de lijst van Meteen uitschrijven heten anders
       await pg.evaluate(() => uiOpenTo(document.querySelector('#sls-when')));
+      await pg.evaluate(() => uiOpenTo(document.querySelector('#sl-direct')));
       ok(await pg.getByRole('switch', { name: 'Meteen uitschrijven', exact: true }).count() === 1 && await pg.getByRole('combobox', { name: 'Meteen uitschrijven: wanneer', exact: true }).count() === 1
         && await pg.getByRole('combobox', { name: 'Meteen uitschrijven', exact: true }).count() === 0, tag + ': Meteen uitschrijven: schakelaar en "Meteen uitschrijven: wanneer" hebben elk een eigen naam');
       const desc = await pg.evaluate(() => [...document.querySelectorAll('#s-sleepset select')].filter(s => { const d = document.getElementById(s.getAttribute('aria-describedby') || ''); return !d || !d.textContent.trim(); }).map(s => s.id));
@@ -87,7 +88,7 @@ const FOLD = 844;
       await pg.evaluate(() => goBack()); await pg.waitForTimeout(120 * W);
       ok(await pg.evaluate(() => current === 'sleep'), tag + ': terug: Slaappraat');
       await naar(pg, 'sleepset');
-      ok(await pg.isVisible('#sl-model-dl') && await pg.evaluate(() => document.querySelector('#sl-model-dl').classList.contains('tonal')) && (await primair(pg)).length === 0, tag + ': instellingen: tonale knop Spraakmodel downloaden');
+      ok(await pg.opScherm('#sl-model-dl') && await pg.evaluate(() => document.querySelector('#sl-model-dl').classList.contains('tonal')) && (await primair(pg)).length === 0, tag + ': instellingen: tonale knop Spraakmodel downloaden');
       await pg.click('#sl-model-dl'); await pg.waitForTimeout(250 * W);
       ok(await pg.evaluate(() => current === 'transcripts'), tag + ': de knop opent Gesprekken uitschrijven');
       await pg.evaluate(() => goBack()); await pg.waitForTimeout(120 * W);

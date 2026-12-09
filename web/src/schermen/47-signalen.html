@@ -77,13 +77,13 @@
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1" id="snb-h1">Bron</h1>
     <button class="icon-btn" id="snb-menu" onclick="snbMenu()" aria-label="Meer: verwijderen"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
-  <main>
+  <main data-kaarttabs>
     <div class="card" id="snb-sjabloonkaart" hidden>
       <label class="f" for="snb-sjabloon">Begin met</label>
       <select class="sel" id="snb-sjabloon" onchange="snbSjabloon()"></select>
     </div>
     <p class="note" id="snb-stand" translate="no" hidden></p>
-    <div class="card">
+    <div class="card" data-tab="Bron">
       <div class="sw"><span>Aan<small>Uit: Signalen kijkt niet meer naar deze bron</small></span><button class="tg" id="snb-aan" role="switch" aria-checked="true" aria-label="Bron aan" onclick="togUi(this)"></button></div>
       <label class="f" for="snb-naam">Naam</label>
       <input class="aein" id="snb-naam" maxlength="80" autocomplete="off">
@@ -105,7 +105,7 @@
         <option value="3">3 dagen</option><option value="7">Een week</option><option value="14">Twee weken</option><option value="30">Een maand</option>
       </select></div>
     </div>
-    <div class="card">
+    <div class="card" data-tab="Melden">
       <div id="snb-r-elke"><label class="f" for="snb-elke">Hoe vaak nakijken</label>
       <select class="sel" id="snb-elke">
         <option value="1">Elk uur</option><option value="3">Elke 3 uur</option><option value="6">Elke 6 uur (4 keer per dag)</option>
@@ -118,9 +118,9 @@
       </select>
       <div class="sw"><span>Belangrijk<small>Meldt ook tijdens de stille uren</small></span><button class="tg" id="snb-belangrijk" role="switch" aria-checked="false" aria-label="Belangrijk" onclick="togUi(this)"></button></div>
     </div>
-    <button class="big" id="snb-bewaar" type="button" onclick="snbBewaar()">Bewaren</button>
-    <button class="big tonal" id="snb-proef" type="button" onclick="snbProef()">Proef: wat vindt hij nu?</button>
-    <div class="card" id="snb-proefkaart" hidden>
+    <button class="big" id="snb-bewaar" type="button" onclick="snbBewaar()" data-tabvast>Bewaren</button>
+    <button class="big tonal" id="snb-proef" type="button" onclick="snbProef()" data-tabvast>Proef: wat vindt hij nu?</button>
+    <div class="card" id="snb-proefkaart" hidden data-tabvast>
       <p class="note" id="snb-proefstand" role="status" style="margin-top:0"></p>
       <div id="snb-proeflijst"></div>
     </div>

@@ -80,8 +80,8 @@
 </section>
 <section class="screen" id="s-pakketset">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Pakketten instellen</h1></div>
-  <main>
-    <h2>Postcode</h2>
+  <main data-kaarttabs>
+    <h2 data-tab="Postcode">Postcode</h2>
     <div class="card">
       <label class="f" for="pas-pc">Je postcode</label>
       <input class="aein" id="pas-pc" maxlength="10" autocomplete="postal-code" placeholder="1234 AB" onchange="pasBewaar('postcode')">
@@ -90,19 +90,19 @@
       <p class="hint" id="pas-stamstand" style="margin-bottom:0"></p>
       <button class="big ghost" id="pas-stamopen" type="button" onclick="pasStam()" hidden>Stamgegevens openen</button>
     </div>
-    <h2>Meldingen</h2>
+    <h2 data-tab="Meldingen">Meldingen</h2>
     <div class="card">
       <div class="sw"><span>Melden via Signalen<small>Als de bezorgtijd bekend is, de bezorger onderweg is, het pakket bezorgd is of bij een afhaalpunt ligt, en bij een probleem</small></span><button class="tg" id="pas-meld" role="switch" aria-checked="true" aria-label="Melden via Signalen" onclick="togUi(this);pasBewaar('meldingen')"></button></div>
       <p class="hint" id="pas-meldstand" style="margin-bottom:0"></p>
     </div>
-    <h2>Gmail</h2>
+    <h2 data-tab="Gmail">Gmail</h2>
     <div class="card">
       <div class="sw"><span>Vanzelf uit Gmail<small>Tools zoekt elke paar uur in je mail van de afgelopen twee weken naar volgcodes en zet die erbij</small></span><button class="tg" id="pas-mail" role="switch" aria-checked="false" aria-label="Vanzelf uit Gmail" onclick="togUi(this);pasBewaar('mail')"></button></div>
       <p class="hint" id="pas-mailstand"></p>
       <button class="big tonal" id="pas-mailnu" type="button" onclick="paMail()">Nu zoeken in Gmail</button>
       <button class="big ghost" id="pas-kopp" type="button" onclick="pasKoppel()" hidden>Google koppelen</button>
     </div>
-    <h2>Bewaren</h2>
+    <h2 data-tab="Bewaartijd">Bewaren</h2>
     <div class="card">
       <label class="f" for="pas-bewaar">Bezorgde pakketten bewaren</label>
       <select class="sel" id="pas-bewaar" onchange="pasBewaar('bewaarDagen')">

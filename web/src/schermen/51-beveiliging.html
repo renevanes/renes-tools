@@ -244,14 +244,14 @@
 </section>
 <section class="screen" id="s-veiligset">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Beveiligingscheck instellen</h1></div>
-  <main>
-    <h2>Bewaking</h2>
+  <main data-kaarttabs>
+    <h2 data-tab="Bewaking">Bewaking</h2>
     <div class="card">
       <div class="sw"><span>Vanzelf scannen en melden<small id="bvs-bewaking-s">Tools scant op de achtergrond en meldt via Signalen wat er nieuw gevonden is.</small></span><button class="tg" id="bvs-bewaking" role="switch" aria-checked="false" aria-label="Vanzelf scannen en melden" onclick="bvsBewaking(this)"></button></div>
       <p class="note" id="bvs-laatste-bewaking"></p>
       <button class="big ghost" id="bvs-signalen" type="button" onclick="bvNaarSignalen()" hidden>Hoe vaak en hoe melden: in Signalen</button>
     </div>
-    <h2>Lijsten met bekende stalkerware en spyware</h2>
+    <h2 data-tab="Lijsten">Lijsten met bekende stalkerware en spyware</h2>
     <div class="card">
       <p id="bvs-lijst" role="status"></p>
       <div class="sw"><span>Elke week vanzelf bijwerken<small>Alleen via wifi. Tools haalt de hele lijst op bij GitHub; er gaat niets over je apps mee.</small></span><button class="tg" id="bvs-vanzelf" role="switch" aria-checked="true" aria-label="Elke week vanzelf bijwerken" onclick="bvsVanzelf(this)"></button></div>
@@ -259,7 +259,7 @@
       <p class="note" id="bvs-spion"></p>
       <p class="hint" style="margin-bottom:0">De lijst met stalkerware komt van het project stalkerware-indicators van Echap (licentie CC BY 4.0). De lijsten met spyware komen van het MVT-project, met onderzoek van onder meer Amnesty International. Vergelijken gebeurt op je telefoon.</p>
     </div>
-    <h2>Scanrapport</h2>
+    <h2 data-tab="Rapport">Scanrapport</h2>
     <div class="card" id="bvr-kaart" hidden>
       <p id="bvr-bestemming"></p>
       <details class="help" id="bvr-details" ontoggle="bvrVoorbeeld()">
@@ -270,7 +270,7 @@
       <div class="sw"><span>Dagelijks scanrapport versturen<small>Na toestemming stuurt Tools hooguit dagelijks de nieuwste scan volgens je netwerkinstelling.</small></span><button class="tg" id="bvr-auto" role="switch" aria-checked="false" aria-label="Dagelijks scanrapport versturen" onclick="bvrAuto(this)"></button></div>
       <p class="note" id="bvr-laatste" role="status"></p>
     </div>
-    <h2>In orde gemarkeerd</h2>
+    <h2 data-tab="In orde">In orde gemarkeerd</h2>
     <button class="big tonal" id="bvs-herstel" type="button" onclick="bvsHerstel()" hidden>Onleesbare keuzes herstellen</button>
     <div id="bvs-inorde"></div>
   </main>
