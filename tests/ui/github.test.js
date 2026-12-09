@@ -44,7 +44,7 @@ const { chromium } = require('playwright');
     // Melding via Signalen: nog geen bron → aanzetten opent de bron in Signalen; na bewaren: instellen
     ok(/Melding aanzetten/.test(await pg.textContent('#gh-melding')) && /elk uur/.test(await pg.textContent('#gh-melding-txt')), 'melding: uitleg en knop');
     await pg.click('#gh-melding'); await pg.waitForTimeout(250);
-    ok(await pg.evaluate(() => current === 'snbron' && sn.bron.soort === 'github' && sn.bron.elke === 1) && await pg.isVisible('#snb-r-wifi') && !(await pg.isVisible('#snb-r-url')), 'bron Publiceren en tests in Signalen, met wifi-keuze, zonder adres');
+    ok(await pg.evaluate(() => current === 'snbron' && sn.bron.soort === 'github' && sn.bron.elke === 1) && await pg.opScherm('#snb-r-wifi') && !(await pg.opScherm('#snb-r-url')), 'bron Publiceren en tests in Signalen, met wifi-keuze, zonder adres');
     await pg.evaluate(() => snbBewaar()); await pg.waitForTimeout(250);
     await pg.evaluate(() => show('github')); await pg.waitForTimeout(250);
     ok(/Instellen in Signalen/.test(await pg.textContent('#gh-melding')) && /Staat aan in Signalen/.test(await pg.textContent('#gh-melding-txt')), 'na bewaren: staat aan, knop naar de instellingen');

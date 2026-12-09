@@ -69,7 +69,7 @@ const path = require('path');
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(400);
     await pg.click('#ai-sugg .chip.new >> text=Wat kan ik zeggen?'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'aizeggen'), 'scherm geopend');
-    ok((await pg.textContent('#aiz-lijst')).includes('Maak een afspraak morgen om 10 uur met Jos') && await pg.$$eval('#aiz-lijst .card', x => x.length) === 7, 'voorbeelden per onderwerp');
+    ok((await pg.textContent('#aiz-lijst')).includes('Maak een afspraak morgen om 10 uur met Jos') && await pg.$$eval('#aiz-lijst details.tg-groep', x => x.length) === 7, 'voorbeelden per onderwerp');
     ok((await pg.textContent('#aiz-assist-st')).includes('Niet gekozen'), 'digitale assistent: niet gekozen');
     const klein = await pg.$$eval('#s-aizeggen .strow, #aiz-lijst .chip', x => x.filter(e => { const r = e.getBoundingClientRect(); return r.height < 44; }).length);
     ok(klein === 0, 'tikvlakken minstens 44 px');

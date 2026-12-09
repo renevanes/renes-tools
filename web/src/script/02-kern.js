@@ -117,6 +117,14 @@ function bars(){
 
 function show(name){
   uiLater(document.getElementById('s-' + name)); // inhoud die pas bij het eerste openen in het scherm komt
+  uiKaartTabsBegin(name, current); // een lang scherm met tabbladen: van buiten op het eerste
+  if (name !== current && !(typeof BACK !== 'undefined' && BACK[current] === name)) { // van buiten: lange lijsten weer bij de eerste 100
+    if (name === 'signalen' && typeof sn !== 'undefined') sn.maxF = null;
+    if (name === 'betalen' && typeof bt !== 'undefined') bt.maxF = null;
+    if (name === 'pakketten' && typeof pa !== 'undefined') pa.maxF = null;
+    if (name === 'kluis' && typeof klTeken === 'function') klTeken.sleutel = null;
+    if (name === 'transcripts' && typeof TX_STAP !== 'undefined') txMax = TX_STAP;
+  }
   if (typeof tsVoor === 'function' && tsVoor(name)) return; // extra ontgrendelen: eerst het slotscherm van die tool
   if(typeof cmNavigation==='function')cmNavigation(name);
   // Weg uit een automatisering die nog niet bewaard is (bijv. via een melding of snelkoppeling): als concept bewaren

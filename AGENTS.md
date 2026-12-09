@@ -351,7 +351,26 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   lijst van tools `uiToolGroepen(box, tools, rij, aan)`: per groep van het startscherm, open blijft open bij opnieuw tekenen),
   of toont de eerste stap met Meer tonen. Zoeken of filteren toont alles plat. Zo bij het Dossier van Facturen (per maand,
   alleen de bovenste open: `fdOpen`; zonder groeperen 100 met Meer tonen: `fdMax`), Tijdzone (per werelddeel, `RG_TZ_DELEN`),
-  Extra ontgrendelen en Losse apps.
+  Extra ontgrendelen, Losse apps en de voorbeeldzinnen van Opdracht geven (`aizRender`). Een lijst met gegevens die kan
+  blijven groeien toont eerst 100 rijen met Meer tonen (telkens 100 erbij, de focus op de eerste nieuwe rij; opnieuw bij een
+  ander filter of andere zoekvraag): Kluis (`klMax`), Agenda zoeken en de lijst (`agMax`), Signalen (`sn.max`), Betalen
+  (`bt.max`), Pakketten (`pa.max`) en Gesprekken uitschrijven (`txMax`). Test: `tests/ui/lange-lijsten.test.js`.
+- **Lange schermen in tabbladen** (`uiKaartTabs` in `02-patronen.js`): een instellingenscherm met veel kaarten krijgt
+  `<main data-kaarttabs>` (of een ander blok met dat attribuut); een kind met `data-tab="Naam"` begint een tabblad, wat erna
+  komt hoort erbij tot het volgende; wat ervóór staat (een stand, een voorbeeld) blijft boven de tabbladen, `data-tabvast`
+  (Bewaren, Hoe werkt dit?) onder alle tabbladen. 2 tot 4 tabbladen met korte namen (in `en.json`). De tabbladen komen er pas
+  bij het eerste openen (`uiKaartTabsBegin` in `show`); de id's van de kaarten blijven, de code die ze vult merkt niets. Is
+  alles in een tabblad verborgen (`hidden` of `.play-weg`: een kaart die deze telefoon, een oudere app of de Play-versie niet
+  kan; een kop die het tabblad begint telt niet mee), dan verdwijnt het tabblad; blijft er één over, dan ook de balk. Eén blok per scherm (de id's
+  zijn `s-<scherm>-kt-…`). Opent code het scherm en wil hij een kaart op een ander tabblad laten zien, roep dan `uiOpenTo` aan
+  (zoals `slpLijstOpen`). Van
+  buiten begint het op het eerste tabblad, terug uit een scherm eronder (`BACK`) houdt het tabblad; `uiOpenTo` kiest het
+  tabblad van een instelling. Zo bij Instellingen van Podcasts (Afspelen, Weergave, Downloaden, Avond en slapen), Instellingen
+  van deze podcast, Agenda → Synchroniseren, Toiletten → bron, Signalen → bron, Slaappraat, Regio en taal, Spraak, Modellen (per
+  soort, `#md-cat-<soort>`), Apparaten, E-reader, Pakketten, Beveiligingscheck, Alles back-uppen → Onderdelen en Gebruik →
+  Ontgrendelen. In de interfacetests kiest een handeling (click, fill, waitForSelector …) op iets in een verborgen tabblad
+  eerst dat tabblad (`tests/ui/_traag.js`); nakijken of iets op het scherm staat kan met `pg.opScherm(sel)`, `isVisible` blijft eerlijk; `UI_TABLOG=1` toont waar dat
+  gebeurde. Lange lijsten tonen bij binnenkomen van buiten weer de eerste 100 (in `show`).
 - **Pas bij het eerste openen** (grens van `prestaties.test.js`): een scherm dat je zelden opent en waarvan geen code de
   elementen leest vóór het scherm open is, mag zijn inhoud in `<main><template class="ui-later">…</template></main>` zetten.
   `show()` en het zoekregister (`gsBuildIndex`) zetten die er dan in (`uiLater`). Nu bij Zelf nakijken (`s-veiligzelf`).
@@ -1306,6 +1325,9 @@ Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen n
 - **Nieuwe soort bron** (bijv. mail): een naam in `Signalen.SOORTEN` met zijn regels in `normaal`, `lokaal`, `eersteStil`
   en `tool`, een functie in `SignalenIntern` die berichten aanlevert, de velden op `s-snbron` (`snbRender`), `SN_SOORTEN`,
   de testbrug en tests; gezien, melden, later en de inbox werken dan vanzelf.
+- **Op het startscherm** (wens van Rene, 09-12-2026): een regel Signalen in het overzicht (`HE_OV`, `per.signalen` in
+  `renderDash`) met alleen aantallen nieuw en open (`signalenKort`, licht: geen berichten zelf), uit te zetten in Startscherm
+  aanpassen → Overzicht, weg als Signalen op slot staat (`homeDicht`); een tik opent Signalen. Test: `startscherm-aanpassen.test.js`.
 - Tests: `tests/ui/signalen.test.js`; Java: `SignalenTest`.
 
 ## Beveiligingscheck (scan op stalkerware, meekijkers en zwakke plekken)

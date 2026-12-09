@@ -169,14 +169,14 @@
     <h1 tabindex="-1" id="wcn-h1">Bron</h1>
     <button class="icon-btn" id="wcn-menu" onclick="wcnMenu()" aria-label="Meer: verwijderen"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
-  <main>
+  <main data-kaarttabs>
     <div class="card" id="wcn-sjabloonkaart" hidden>
       <label class="f" for="wcn-sjabloon">Begin met</label>
       <select class="sel" id="wcn-sjabloon" onchange="wcnSjabloon()"></select>
       <p class="note" id="wcn-tip" translate="no" style="margin-bottom:0"></p>
     </div>
     <div class="card" id="wcn-stand"></div>
-    <div class="card">
+    <div class="card" data-tab="Bron">
       <div class="sw"><span>Aan<small>Uit: de plekken van deze bron tellen niet mee</small></span><button class="tg" id="wcn-aan" role="switch" aria-checked="true" aria-label="Bron aan" onclick="togUi(this)"></button></div>
       <label class="f" for="wcn-naam">Naam</label>
       <input class="aein" id="wcn-naam" maxlength="60" autocomplete="off">
@@ -191,7 +191,7 @@
       <label class="f" for="wcn-info">Adres met uitleg (mag leeg)</label>
       <input class="aein" id="wcn-info" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://">
     </div>
-    <div class="card" id="wcn-veldenkaart">
+    <div class="card" id="wcn-veldenkaart" data-tab="Velden">
       <h2>Wat betekent wat</h2>
       <p class="hint" style="margin-top:0">De namen van de velden (of kolommen) in de gegevens. Meer namen kan met |, bijvoorbeeld <span translate="no">naam|omschrijving</span>.</p>
       <label class="f" for="wcn-plek">Soort plek</label>
@@ -214,7 +214,7 @@
       <div id="wcn-regels"></div>
       <button class="big ghost" onclick="wcnRegel()"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span>Regel toevoegen</button>
     </div>
-    <div class="card">
+    <div class="card" data-tab="Bijwerken">
       <h2>Wanneer bijwerken</h2>
       <div class="row setrow"><label for="wcn-schema" style="flex:1">Vanzelf bijwerken</label>
         <select class="sel" id="wcn-schema" onchange="wcnPlan()"><option value="maand">Elke maand</option><option value="week">Elke week</option><option value="dag">Elke dag</option><option value="uit">Uit</option></select></div>
@@ -229,8 +229,8 @@
       <label class="chk" id="wcn-wifirij"><input type="checkbox" id="wcn-wifi" onchange="wcnPlan()"> Vanzelf alleen via wifi</label>
       <p class="note" id="wcn-plan" role="status" aria-live="polite"></p>
     </div>
-    <button class="big" id="wcn-bewaar" onclick="wcnBewaar()">Bewaren</button>
-    <button class="big tonal" id="wcn-scan" style="margin-top:8px" onclick="wcnScan()"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span>Nu scannen</button>
+    <button class="big" id="wcn-bewaar" onclick="wcnBewaar()" data-tabvast>Bewaren</button>
+    <button class="big tonal" id="wcn-scan" style="margin-top:8px" onclick="wcnScan()" data-tabvast><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span>Nu scannen</button>
   </main>
 </section>
 

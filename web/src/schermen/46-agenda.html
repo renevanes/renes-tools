@@ -99,7 +99,7 @@
 </section>
 <section class="screen" id="s-agsync">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Synchroniseren</h1></div>
-  <main>
+  <main data-kaarttabs>
     <p class="hint">Tools zet afspraken in de agenda van je telefoon en leest ze daar. De agenda-app van je telefoon stuurt ze naar Google. Tools zelf praat niet met Google.</p>
     <div class="card" id="ags-stand">
       <h2>Stand</h2>
@@ -120,7 +120,7 @@
       <p class="hint">Deze afspraken zijn sinds de vorige keer aan beide kanten gewijzigd. Kies welke versie blijft.</p>
       <div id="ags-con-lijst"></div>
     </div>
-    <h2>Welke kant op</h2>
+    <h2 data-tab="Richting">Welke kant op</h2>
     <div class="chips" id="ags-richting" role="radiogroup" aria-label="Welke kant op">
       <button type="button" role="radio" data-v="uit" onclick="agsRichting('uit')">Uit</button>
       <button type="button" role="radio" data-v="naar" onclick="agsRichting('naar')">Tools → Google</button>
@@ -131,7 +131,7 @@
     <label for="ags-kal">Agenda om mee te synchroniseren</label>
     <select class="sel" id="ags-kal" translate="no" onchange="agsKalKies(this.value)"></select>
     <p class="hint" id="ags-kal-t" hidden></p>
-    <h2>Wanneer</h2>
+    <h2 data-tab="Wanneer">Wanneer</h2>
     <label for="ags-elke">Hoe vaak vanzelf</label>
     <select class="sel" id="ags-elke" onchange="agsZet({ elke: +this.value })">
       <option value="0">Alleen met de hand</option>
@@ -169,7 +169,7 @@
       </select>
     </div>
     <p class="hint">Afspraken daarbuiten blijven zoals ze zijn. Een herhaling telt mee zolang hij doorloopt.</p>
-    <h2>Verwijderen en conflicten</h2>
+    <h2 data-tab="Regels">Verwijderen en conflicten</h2>
     <label for="ags-wissen">Als je een afspraak verwijdert</label>
     <select class="sel" id="ags-wissen" onchange="agsZet({ wissen: this.value })">
       <option value="naar">Weg in Tools: ook weg in Google</option>
@@ -199,9 +199,9 @@
       <option value="altijd">Ook als er iets veranderde</option>
       <option value="nooit">Nooit</option>
     </select>
-    <h2>Logboek</h2>
+    <h2 data-tab="Logboek">Logboek</h2>
     <div id="ags-log"></div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+    <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Tools → Google: wat in Tools staat, komt in de gekozen agenda. Google volgt Tools: wijzig of verwijder je daar een afspraak uit Tools, dan zet Tools hem de volgende keer terug. Andere afspraken in die agenda blijven zoals ze zijn.</p>
       <p>Google → Tools: afspraken uit de gekozen agenda komen ook in Tools te staan, ook in je backups. Tools volgt Google.</p>
       <p>Beide kanten: een wijziging aan de ene kant gaat naar de andere. Is een afspraak aan beide kanten gewijzigd, dan kies jij, of gaat de kant voor die je hierboven koos.</p>

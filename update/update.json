@@ -1,15 +1,30 @@
 {
   "app": "Tools",
-  "versionName": "1.332",
-  "versionCode": 333,
+  "versionName": "1.334",
+  "versionCode": 335,
   "nativeLevel": 278,
   "web": "index.html",
-  "webSha256": "92b080f114ea2ba9130b7b5e7bbda2046210ab82c60a06c39e2f6fb8d75933ec",
+  "webSha256": "5cc35ff1fc416cee668758d4230916d11650987e7c978bcbf508f4afa8568c59",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "5f47a24987dcd8828877787e72a387ee0f43e8ad4b6ec6e7bfdc91a97cdc477b",
-  "apkBytes": 32758315,
+  "apkSha256": "019f0449e8364a0b3b2fd7499156612862d1d803c504df79a77a599e7cd06689",
+  "apkBytes": 32766507,
   "changelog": [
+    {
+      "version": "1.334",
+      "date": "2026-12-09",
+      "changes": [
+        "Lange instellingenschermen zijn opgedeeld in tabbladen: Podcasts (Afspelen, Weergave, Downloaden, Avond en slapen, en de instellingen van een podcast), Agenda synchroniseren, de bronnen van Toiletten en Signalen, Slaappraat, Regio en taal, Spraak, Modellen, Apparaten, E-reader, Pakketten, Beveiligingscheck, de onderdelen van Alles back-uppen en Ontgrendelen bij Gebruik.",
+        "Lange lijsten tonen eerst 100 rijen met Meer tonen: de Documentenkluis, zoeken in Agenda, Signalen, Betalen, Pakketten en Gesprekken uitschrijven. De voorbeeldzinnen van Opdracht geven staan per onderwerp ingeklapt."
+      ]
+    },
+    {
+      "version": "1.333",
+      "date": "2026-12-09",
+      "changes": [
+        "Facturen: alle leveranciers staan nu onder één tabblad Leveranciers, ongeacht de bron (website, mail of zelf toegevoegd); de bron staat in de rij en je kunt erop filteren. Het tabblad Uit je mail is weg."
+      ]
+    },
     {
       "version": "1.332",
       "date": "2026-12-09",
@@ -146,25 +161,8 @@
       "changes": [
         "Facturen staan nu versleuteld in de documentenkluis (map Facturen, per leverancier); bekijken en delen gaat via het slotscherm van de kluis. Facturen die al in de app stonden, worden vanzelf omgezet."
       ]
-    },
-    {
-      "version": "1.314",
-      "date": "2026-12-07",
-      "changes": [
-        "Updates van de app zelf komen voortaan uit een release op GitHub, zodat de opslag van het project niet meer bij elke versie groeit. De controle met de handtekening blijft precies gelijk."
-      ]
-    },
-    {
-      "version": "1.313",
-      "date": "2026-12-06",
-      "changes": [
-        "Nieuw: MCP-koppelingen (Instellingen → Koppelingen → MCP-koppelingen). Log eenmalig in bij AI Report (Premium) en zoek in alle artikelen; je kunt ook zelf een MCP-server toevoegen.",
-        "Nieuws: bij zoeken staat onder de lijst \"Zoeken in het archief van AI Report\".",
-        "Assistent: zeg bijvoorbeeld \"Zoek in AI Report naar AI-agents\" of \"Wat zegt AI Report over taalmodellen?\"; je krijgt een kort antwoord met de links eronder.",
-        "Een tool van een MCP-server die iets kan veranderen, gebruikt Tools alleen na je bevestiging, elke keer."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-333-5f47a24987dc.apk",
-  "webSig2": "UFtsDc4Qdu4fiQJ2pkdj1M8puWl8SMYrjtsVXd3DSXBXlfpqsZ4oO0MKJ5ib95HW7BZhwaVEI3VNu16HTKd9+O1Iji+c4qx6ZaBfR7KgH1J8+aHiPTC6obSqUEHZ0CLdaYiSOr3XTF639yKkeLGt57NtcTBOhn+EBYx+YJcRp2YezXEHCy4J5NaGPzGoYAb4NrFqmPXFLESngfIzTefbqc4NsKdOS9muufBzkgo+WhpJXe4Cx1OOt4QQChGhkhpthaXZP+8WQy5WJjhPyhB2hA86acXdnHQCW3MG9queo4gxDjbTAXaPacaqIwzbiIux57yYzg5F5BZunT/+RlBJP6nbkhTYOHmrBynoyM2khzCLGWvcCuQsueVNM342jV+H8cha7J7qy6rgiiK3trnTu6ZPs8hKIHef9UGFJpH3s5YSz5TyJ9hav8aUiQvuVAt0XTW89raqvmnWNxfKjgRWCOffaiQ9pLTIYtiC2K/N2TlCL3m7lvnOJinK4Yu5GFoE"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-335-019f0449e836.apk",
+  "webSig2": "f5eJTAigey1JiLsnBJeO2Q65pQdMg5oP6RSr5oH+OMoCuKvAOgCVwoF7Jvui5YE6rxX+oYu9IRZi5ihxtKlR6+JQUv8yE/K5tQPo0hEbg6tdUNFRSIA/7GbCfG/LQtoFlaR5Fe6s6MThErYp4HfApVL6/i9EnxlnO9WxOJWsNp/Zz4vNTfK8eR1069lGWr35NUR5e97XHGrtEZEiTAo9NePhxxTOJjQTCCGZzKRutkRGY4FFMwsaeV4PGLEapX9Nv+JdkgMxL/vlkyDw/HP/voxEi4dRTENwEJkP52GTQ8sOom+NFrPdGuC0Z+Y/CGjuY2wCw9LMPg5BrqDh+TLCDinvJ7jHIM/OnayuFhBGCwW/mXwHIm2r3iRkq1uzJumGpgVGPj7PEGJLKVAUGsfQEq3EW9ffoMGiOS9tcBlbfSLFqYlbyiELKjcrWeLV0sDOgwcgva51ufoDHAAcrwqEvvV6V3OoNEpuaalRlcReCpGeO2HmzW6/covzN2UogliL"
 }

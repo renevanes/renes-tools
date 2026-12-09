@@ -11,7 +11,7 @@ const W = +process.env.UI_WACHT || 1;
     pg.on('pageerror', e => errs.push(scheme + ': ' + e.message));
     const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m + ' (' + scheme + ')'); if (!c) errs.push(scheme + ': ' + m); };
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300 * W);
-    const vis = sel => pg.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.getClientRects().length; }, sel);
+    const vis = sel => pg.evaluate(s => { const e = document.querySelector(s); if (e && e.closest('.kt-paneel[hidden]')) uiOpenTo(e); return !!e && !!e.getClientRects().length; }, sel);
     const txt = sel => pg.textContent(sel);
     const toast = () => pg.textContent('#toast');
     const cur = () => pg.evaluate(() => current);

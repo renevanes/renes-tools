@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { Android._pc.subs = [Object.assign({}, Android._pc.top[0]), Object.assign({}, Android._pc.top[1])]; show('podsetdl'); });
     await pg.waitForTimeout(250);
     ok(await pg.getAttribute('#ps-periode', 'aria-checked') === 'true', 'vanzelf downloaden staat standaard aan');
-    ok(await pg.isVisible('#ps-dagen') && await pg.inputValue('#ps-dagen') === '14', 'standaard: de afgelopen 2 weken');
+    ok(await pg.opScherm('#ps-dagen') && await pg.inputValue('#ps-dagen') === '14', 'standaard: de afgelopen 2 weken');
     ok(await pg.inputValue('#ps-bewaar') === '14', 'standaard: na 2 weken weer weg');
     ok(await pg.inputValue('#ps-welke') === 'alle' && await pg.inputValue('#ps-maxmb') === '2000', 'standaard: alle gevolgde podcasts, hooguit 2 GB');
     const uitleg = await pg.textContent('#ps-periode-u');

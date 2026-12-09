@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
 
     // Afspelen: spoelknoppen en verder na een pauze
     await pg.evaluate(() => show('podsetspelen')); await pg.waitForTimeout(150);
-    ok(await pg.isVisible('#ps-spoel') && await pg.isVisible('#ps-pauze'), 'Afspelen: spoelknoppen en verder na een pauze');
+    ok(await pg.opScherm('#ps-spoel') && await pg.opScherm('#ps-pauze'), 'Afspelen: spoelknoppen en verder na een pauze');
     ok(await pg.inputValue('#ps-spoel-terug') === '15' && await pg.inputValue('#ps-spoel-vooruit') === '30', 'standaard 15 s terug en 30 s vooruit');
     ok(await pg.isDisabled('#ps-pauze-na') && (await txt('#ps-pauze-u')).includes('verder waar je was'), 'terug na een pauze staat standaard uit');
     await pg.selectOption('#ps-spoel-terug', '10'); await pg.selectOption('#ps-spoel-vooruit', '45'); await pg.waitForTimeout(80);
@@ -69,7 +69,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => show('podsetavond')); await pg.waitForTimeout(150);
     await pg.selectOption('#ps-slt-min', '45'); await pg.waitForTimeout(80);
     ok(await pg.evaluate(() => sleepStd() === 45), 'slaaptimer: standaard 45 minuten');
-    ok(await pg.isVisible('#ps-hh'), "scherm 's avonds zacht staat ook bij Avond en slapen");
+    ok(await pg.opScherm('#ps-hh'), "scherm 's avonds zacht staat ook bij Avond en slapen");
     await pg.evaluate(() => sleepOpen('pod')); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => { const s = document.querySelector('#sl-quick button.std'); return !!s && s.dataset.m === '45' && +$('#sl-range').value === 45; }), 'in de slaaptimer is 45 minuten de standaard');
     await pg.evaluate(() => sleepClose && sleepClose());

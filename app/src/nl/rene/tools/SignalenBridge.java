@@ -51,6 +51,25 @@ public class SignalenBridge extends BetalenBridge {
         }
     }
 
+    /**
+     * Kort voor het overzicht op het startscherm: hoeveel berichten nieuw (ongelezen) en open zijn ({nieuw, open}), zonder
+     * de berichten zelf. Open = niet afgehandeld en niet uitgesteld tot later; zoals het filter Open van Signalen.
+     */
+    @JavascriptInterface public String signalenKort() {
+        try {
+            JSONArray items = Signalen.items(ctx);
+            int nieuw = 0, open = 0;
+            long nu = System.currentTimeMillis();
+            for (int i = 0; items != null && i < items.length(); i++) {
+                JSONObject it = items.optJSONObject(i);
+                if (it == null || "klaar".equals(it.optString("status")) || it.optLong("later") > nu) continue;
+                open++;
+                if ("nieuw".equals(it.optString("status", "nieuw"))) nieuw++;
+            }
+            return new JSONObject().put("nieuw", nieuw).put("open", open).toString();
+        } catch (Throwable t) { return "{}"; }
+    }
+
     /** Een bron toevoegen of wijzigen: {ok, id} of {ok:false, fout}. */
     @JavascriptInterface public String signalenBron(String json) {
         try {
