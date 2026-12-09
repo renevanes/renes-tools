@@ -85,7 +85,8 @@ niet meer in git, de laatste 5 versies; zie `docs/ontwikkelen-en-updates.md`).
   (`PdfCompare.dropKluis(naLater)`). Test: `DoorwerkenTest`, `tests/ui/stamgegevens-document-fout.test.js`.
 - **Taken plannen** (`…Job.schedule`, wekkers die bestanden lezen) vanuit een brugfunctie of na een taak: met
   `App.plannen(() -> …)` (één eigen draad, op volgorde), niet met `a.h.post` op de hoofdthread: plannen leest en
-  ontleedt bestanden (Signalen, Pakketten, Facturen, Toiletten) en liet de interface anders haperen. `PlannenTest` bewaakt dat.
+  ontleedt bestanden (Signalen, Pakketten, Facturen, Toiletten) en liet de interface anders haperen. Zo ook `AlarmReceiver`:
+  wekkers opnieuw zetten (herstart, update, tijdzone), het thema en de helderheid gaan via `goAsync` op een eigen draad (`opDraad`). `PlannenTest` bewaakt dat.
 - **Nieuwe brugfunctie** (`@JavascriptInterface`) = ook een nabootsing in `01-testbrug.js`; `python3 tools/check-bridge.py` controleert dat.
 - **Privacy**: backups en exports bevatten alleen Rene's eigen gegevens en gaan naar plekken die hij zelf kiest.
   Geen meelezen van andermans berichten of meldingen voor toezicht, geen OSINT op contacten.
@@ -1762,6 +1763,9 @@ geëxporteerd). Niet in de Play-versie.
   `DocXml.zip`/`item` met grenzen per stuk, samen en aantal (zipbommen). Macro's en formules worden niet uitgevoerd.
 - **Geheugen**: het bestand staat alleen in een stapel in het geheugen (`STAPEL`, hooguit `MAX_STAPEL`): een bestand uit een
   zip of een bijlage komt erbovenop, Terug (`dlTerug`, ook de terugknop) haalt het eraf; weg bij Sluiten of als de app stopt.
+  Alleen de bovenste twee niveaus houden hun JSON (`erop`; de grens `MAX_SAMEN` telt bestanden én JSON); uit beeld of bij
+  geheugennood (`onTrimMemory`) gaat de JSON weg (`minderGeheugen`, `docLezer()` maakt hem opnieuw), bij `TRIM_MEMORY_COMPLETE`
+  (tot Android 13) de hele stapel.
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen

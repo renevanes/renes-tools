@@ -25,8 +25,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (Updater.viaPlay(c) && (RedialPlan.ACTION.equals(a) || SleepReminder.ACTION.equals(a)
                 || CheckinNotify.ACTION.equals(a) || CheckinNotify.ACTION_ANSWER.equals(a))) return;
         if (ACTION_SENTINEL.equals(a)) { setSentinel(c); return; }
-        if (ThemaNacht.ACTION.equals(a)) { ThemaNacht.pas(c); Helderheid.pas(c); return; } // het thema wisselt vanzelf: het opstartscherm mee (en zo nodig het scherm zacht)
-        if (Helderheid.ACTION.equals(a)) { Helderheid.pas(c); return; } // het wordt avond of dag: het scherm zacht of terug
+        // Thema, helderheid en wekkers lezen en schrijven instellingen (met commit): op een eigen draad, niet op de hoofdthread
+        final Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+        if (ThemaNacht.ACTION.equals(a)) { opDraad("thema", () -> { ThemaNacht.pas(app); Helderheid.pas(app); }); return; } // het thema wisselt vanzelf: het opstartscherm mee (en zo nodig het scherm zacht)
+        if (Helderheid.ACTION.equals(a)) { opDraad("helderheid", () -> Helderheid.pas(app)); return; } // het wordt avond of dag: het scherm zacht of terug
         if (RadioAlarm.ACTION.equals(a)) RadioAlarm.fire(c, false);
         else if (RadioAlarm.ACTION_SNOOZE.equals(a)) RadioAlarm.fire(c, true);
         else if (WIDGET_PP.equals(a) || WIDGET_STOP.equals(a)) {
@@ -42,20 +44,32 @@ public class AlarmReceiver extends BroadcastReceiver {
         else if (SleepReminder.ACTION.equals(a)) SleepReminder.fire(c);
         else if (CheckinNotify.ACTION.equals(a) || CheckinNotify.ACTION_ANSWER.equals(a)) {
             // Check-in leest en schrijft bestanden: niet op de hoofdthread
-            final PendingResult pr = goAsync();
-            final Context app = c.getApplicationContext();
-            new Thread(() -> {
+            opDraad("checkin", () -> {
                 try { if (CheckinNotify.ACTION.equals(a)) CheckinNotify.fire(app); else CheckinNotify.onAnswer(app, i); }
-                catch (Throwable e) { App.log(app, "CHECKIN", "ontvanger: " + e); }
-                finally { pr.finish(); }
-            }, "checkin").start();
+                catch (Throwable e) { App.log(app, "CHECKIN", "ontvanger: " + AppData.safeMsg(e, "fout")); }
+            });
         }
         else if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)
                 || "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)) {
-            rearmAll(c);
-            if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) DnsWacht.naHerstart(c); // stond de Servercontrole aan?
+            final boolean herstart = Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a);
+            opDraad("wekkers", () -> {
+                // eerst de Servercontrole (stond hij aan?): na een herstart mag een dienst maar kort op de voorgrond starten
+                if (herstart) try { DnsWacht.naHerstart(app); } catch (Throwable e) { App.log(app, "ALARM", "servercontrole na herstart: " + e.getClass().getSimpleName()); }
+                rearmAll(app);
+            });
         }
+    }
+
+    /**
+     * Werk van de ontvanger op een eigen draad (goAsync): wekkers opnieuw zetten, het thema en de helderheid lezen en
+     * schrijven instellingen en bestanden, en dat liet de hoofdthread haperen. Een fout komt als DRAAD in het foutlogboek.
+     */
+    private void opDraad(String naam, Runnable werk) {
+        final PendingResult pr = goAsync();
+        new Thread(App.veilig(() -> {
+            try { werk.run(); } finally { if (pr != null) pr.finish(); }
+        }), naam).start();
     }
 
     /** Alle wekkers en tijden opnieuw zetten (allemaal veilig om vaker te doen). */

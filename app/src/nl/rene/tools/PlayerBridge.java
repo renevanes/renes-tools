@@ -21,13 +21,7 @@ public class PlayerBridge extends PodcastBridge {
     @JavascriptInterface public int sleepFade() { return (int) (SleepFade.gekozen(ctx) / 1000); }
     /** Welke keuzes deze app kent en wat de standaard is (seconden): {"keuzes":[…],"standaard":n}. De interface werkt
      *  zichzelf eerder bij dan de app; zo toont hij alleen wat de geïnstalleerde app ook echt kan. */
-    @JavascriptInterface public String sleepFadeKeuzes() {
-        try {
-            org.json.JSONArray k = new org.json.JSONArray();
-            for (long ms : SleepFade.KEUZES) k.put(ms / 1000);
-            return new JSONObject().put("keuzes", k).put("standaard", SleepFade.STANDAARD_MS / 1000).toString();
-        } catch (Exception e) { return "{}"; }
-    }
+    @JavascriptInterface public String sleepFadeKeuzes() { return SleepFade.keuzesJson(); }
     /** Alleen een van de vaste keuzes (0, 15, 20, 30, 60, 120, 180 s); geeft false bij iets anders. */
     @JavascriptInterface public boolean sleepFadeSet(int sec) { return SleepFade.kies(ctx, sec); }
 

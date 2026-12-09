@@ -66,6 +66,14 @@ public class PlannenTest {
         int n = 0; Matcher mi = Pattern.compile("Signalen\\.items\\(c\\)").matcher(body); while (mi.find()) n++;
         check(i0 >= 0 && n == 1, "SignalenJob.schedule leest items.json één keer (" + n + "×)");
 
+        // 4. De ontvanger van wekkers, herstart en tijdzone doet zijn werk op een eigen draad (goAsync), niet op de hoofdthread
+        String ar = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/AlarmReceiver.java").toPath()), StandardCharsets.UTF_8);
+        int r0 = ar.indexOf("public void onReceive("), r1 = ar.indexOf("static synchronized void rearmAll(");
+        String ontvang = r0 < 0 || r1 < r0 ? "" : ar.substring(r0, r1);
+        check(!ontvang.isEmpty() && !Pattern.compile("\\b(rearmAll|ThemaNacht\\.pas|Helderheid\\.pas)\\(c\\)").matcher(ontvang).find()
+                && ontvang.contains("goAsync()") && ontvang.contains("opDraad(\"wekkers\""),
+                "AlarmReceiver: wekkers, thema en helderheid opnieuw zetten via goAsync op een eigen draad");
+
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.exit(0);
     }

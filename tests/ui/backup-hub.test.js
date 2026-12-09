@@ -245,6 +245,19 @@ const FOLD = 844;
     await en.ctx.close();
   }
 
+  // ---------- Hoeveel backups bewaren: de assistent waarschuwt bij elke keuze die minder bewaart ----------
+  const kp = await open('light', 390);
+  const keep = await kp.pg.evaluate(() => {
+    const m = (a, b) => bkKeepMinder(a, b);
+    const e = SET_REG.find(x => x.id === 'backup.bewaren');
+    Android.backupSetKeep(14);
+    const w = v => !!e.warn(v);
+    return { m: [m(7, 3), m(7, 14), m(30, 0), m(14, 0), m(0, 30), m(7, 7), m(3, 0)], w: [w('7'), w('3'), w('30'), w('0'), w('14')] };
+  });
+  ok(JSON.stringify(keep.m) === JSON.stringify([true, false, true, true, true, false, true]), 'bewaren: minder bewaren herkend ' + JSON.stringify(keep.m));
+  ok(JSON.stringify(keep.w) === JSON.stringify([true, true, false, true, false]), 'bewaren: waarschuwing bij 14 → 7, 3 of per maand, niet bij 30 of gelijk ' + JSON.stringify(keep.w));
+  await kp.ctx.close();
+
   // ---------- Losse app WhatsApp backup: de eigen schermen werken ----------
   const so = await open('light', 390, () => { window.__testSolo = 'wa'; });
   ok(await cur(so.pg) === 'wa', 'losse app: WhatsApp backup');

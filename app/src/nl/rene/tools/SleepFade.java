@@ -15,6 +15,13 @@ final class SleepFade {
     /** Wat Rene kan kiezen (in het slaaptimervenster): uit, 15, 20 of 30 s, 1, 2 of 3 minuten. Standaard 20 seconden. */
     static final long[] KEUZES = { 0, 15_000, 20_000, 30_000, 60_000, 120_000, 180_000 };
     static final long STANDAARD_MS = 20_000;
+
+    /** De keuzes voor de interface: {"keuzes":[0,15,…],"standaard":20} (seconden); zonder JSON-bibliotheek, dus zonder fout. */
+    static String keuzesJson() {
+        StringBuilder b = new StringBuilder("{\"keuzes\":[");
+        for (int i = 0; i < KEUZES.length; i++) b.append(i == 0 ? "" : ",").append(KEUZES[i] / 1000);
+        return b.append("],\"standaard\":").append(STANDAARD_MS / 1000).append('}').toString();
+    }
     /** In de instellingen van de speler (Player.prefs), in seconden. */
     static final String KEY = "sleepFade";
     /** Hoe vaak het volume een stapje zakt (zo klein dat je geen trapjes hoort). */
