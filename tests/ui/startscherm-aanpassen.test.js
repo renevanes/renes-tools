@@ -11,7 +11,7 @@ const path = require('path');
     const errors = []; pg.on('pageerror', e => errors.push(e.message));
     const ok = (c, m) => { if (!c) errors.push('mislukt: ' + m); else console.log('✓ ' + m); };
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html'));
-    await pg.evaluate(() => { store.set('home', null); Android.backupState = () => JSON.stringify({ last: { t: Date.now() - 1.5 * 864e5 } }); Android.alarmState = () => JSON.stringify({ on: true, nextAt: Date.now() + 36e5 });
+    await pg.evaluate(() => { store.set('home', null); Android.signalenKort = () => '{}'; Android.backupState = () => JSON.stringify({ last: { t: Date.now() - 1.5 * 864e5 } }); Android.alarmState = () => JSON.stringify({ on: true, nextAt: Date.now() + 36e5 });
       Android.overnight = () => JSON.stringify({ backup: { t: Date.now() - 6 * 36e5 }, missed: [{ who: 'Jan', t: Date.now() - 5 * 36e5 }] }); show('home'); });
     await pg.waitForTimeout(150 * W);
     const dash = () => pg.$$eval('#home-dash button', x => x.map(b => b.dataset.t));
@@ -24,9 +24,9 @@ const path = require('path');
     ok((await alles()) === 'home-ov,home-new,home-start,home-recent,home-notes,home-groups,home-tip', 'zoals altijd: Nieuwe indeling en Aan de slag na het overzicht');
     // Kapotte waarden in rt.home: terug naar de standaard
     await pg.evaluate(() => { const c = homeCfg(); c.ov = 'x'; c.blok = 'tools'; c.recentN = '6'; homeSave(c); });
-    ok(await pg.evaluate(() => homeOv().volg.join() === 'backup,wekker,herinner,redial,radio,zelftest' && homeBlok().join() === 'ov,recent,notes,tools' && homeRecentN() === 4), 'kapotte instellingen: de standaard');
+    ok(await pg.evaluate(() => homeOv().volg.join() === 'backup,wekker,herinner,redial,radio,zelftest,signalen' && homeBlok().join() === 'ov,recent,notes,tools' && homeRecentN() === 4), 'kapotte instellingen: de standaard');
     await pg.evaluate(() => { const c = homeCfg(); c.ov = { volg: ['zz', 'radio', 'radio'], uit: ['zz'] }; homeSave(c); });
-    ok(await pg.evaluate(() => homeOv().volg.join() === 'radio,backup,wekker,herinner,redial,zelftest' && !homeOv().uit.length), 'onbekende en dubbele id\'s vallen weg');
+    ok(await pg.evaluate(() => homeOv().volg.join() === 'radio,backup,wekker,herinner,redial,zelftest,signalen' && !homeOv().uit.length), 'onbekende en dubbele id\'s vallen weg');
     await pg.evaluate(() => { const c = homeCfg(); delete c.ov; delete c.blok; delete c.recentN; homeSave(c); });
 
     // Tabbladen: beginnen op Tools, de andere panelen verborgen; pijltjestoetsen wisselen
@@ -96,6 +96,22 @@ const path = require('path');
     ok(m1 && await maat(), 'tikvlakken minstens 44×44 en binnen beeld');
     await pg.setViewportSize({ width: 320, height: 740 });
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'past op een smal scherm');
+
+    // Signalen: alleen aantallen, uit te zetten, weg als Signalen op slot staat, een tik opent Signalen
+    await pg.evaluate(() => { show('home'); Android.signalenKort = () => JSON.stringify({ nieuw: 2, open: 3 }); renderDash(); });
+    ok((await dash()).includes('signalen') && /Signalen: 2 nieuwe berichten · 3 open/.test(await pg.textContent('#home-dash')), 'Signalen: nieuwe en open berichten in het overzicht');
+    await pg.evaluate(() => { Android.signalenKort = () => JSON.stringify({ nieuw: 0, open: 1 }); renderDash(); });
+    ok(/Signalen: één bericht open/.test(await pg.textContent('#home-dash')), 'Signalen: alleen open');
+    await pg.evaluate(() => { window._tsv = tsVerborgen; tsVerborgen = t => t === 'signalen'; renderDash(); });
+    ok(!(await dash()).includes('signalen'), 'Signalen op slot: geen regel');
+    await pg.evaluate(() => { tsVerborgen = _tsv; heOvSet(o => { o.uit = ['signalen']; }); renderDash(); });
+    ok(!(await dash()).includes('signalen'), 'Signalen uit in Startscherm aanpassen: geen regel');
+    await pg.evaluate(() => { heOvSet(o => { o.uit = []; }); show('home'); renderDash(); });
+    await pg.click('#home-dash button[data-t="signalen"]'); await pg.waitForTimeout(150 * W);
+    ok(await pg.evaluate(() => current === 'signalen'), 'tik op de regel opent Signalen');
+    await pg.evaluate(() => { Android.signalenKort = () => '{}'; show('home'); renderDash(); });
+    ok(!(await dash()).includes('signalen'), 'niets open: geen regel');
+    await pg.evaluate(() => show('homeedit'));
 
     // Engels
     await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(300 * W);

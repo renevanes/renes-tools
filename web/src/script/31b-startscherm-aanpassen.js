@@ -10,7 +10,8 @@ function HE_OV(){ return [ // id, naam, uitleg, pictogram
   ['herinner', t('Herinneringen'), t('Herinneringen bij notities voor vandaag'), 'bell'],
   ['redial', t('Auto redial'), t('Een geplande belpoging in de komende week'), 'phone'],
   ['radio', t('Radio'), t('De zender die nu speelt'), 'radio'],
-  ['zelftest', t('Zelftest'), t('Problemen die de zelftest vond'), 'shield']
+  ['zelftest', t('Zelftest'), t('Problemen die de zelftest vond'), 'shield'],
+  ['signalen', t('Signalen'), t('Nieuwe en openstaande berichten in Signalen'), 'alert']
 ]; }
 function HE_NACHT(){ return [
   ['backup', t('Backup van vannacht'), 'backup'],
@@ -20,7 +21,7 @@ function HE_NACHT(){ return [
   ['controle', t('Backup-controle'), 'shield']
 ]; }
 function HE_BLOK(){ return [
-  ['ov', t('Overzicht'), t('Stand van backup, wekker, herinneringen en Sinds gisteravond'), 'info'],
+  ['ov', t('Overzicht'), t('Stand van backup, wekker, herinneringen, Signalen en Sinds gisteravond'), 'info'],
   ['recent', t('Recent gebruikt'), t('De tools die je het laatst opende'), 'clock'],
   ['notes', t('Vastgezette notities'), t('Notities die je op het startscherm vastzette'), 'notes'],
   ['tools', t('Tools'), t('Je favorieten en groepen'), 'grid']

@@ -186,7 +186,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     await pg.evaluate(() => { ['home', 'homeRecent', 'homeV1'].forEach(k => localStorage.removeItem('rt.' + k)); }); await pg.reload(); await pg.waitForTimeout(300);
 
     // ---------- de eerste tegel hoog op het scherm (390×844), ook met een profiel en "Sinds gisteravond" ----------
-    await pg.evaluate(() => { window._idOud = Android.appIdentity; Android.appIdentity = () => JSON.stringify({ self: { name: 'Rene van Es', callname: 'Rene' } }); appIdentityRefresh(); show('home'); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { window._idOud = Android.appIdentity; Android.appIdentity = () => JSON.stringify({ self: { name: 'Rene van Es', callname: 'Rene' } }); appIdentityRefresh(); Android.signalenKort = () => '{}'; /* hier alleen profiel en Sinds gisteravond */ show('home'); }); await pg.waitForTimeout(150);
     const top = await pg.evaluate(() => ({ tile: Math.round(document.querySelector('#home-groups .tile').getBoundingClientRect().top), night: getComputedStyle($('#home-night')).display !== 'none', hello: $('#cmi-home').getBoundingClientRect().top, recent: !$('#home-recent').hidden }));
     ok(top.tile <= 350 && top.night && !top.recent, 'eerste tegel op y=' + top.tile + ' (≤ 350), met Sinds gisteravond');
     ok(top.hello < 60 && (await pg.textContent('#cmi-home')).includes('Hallo Rene'), '"Hallo Rene" in de kopbalk');

@@ -80,6 +80,7 @@ function snNu(){
 window.onSignalen = function(r){
   snLaad();
   if (current === 'signalen') snRender(); else if (current === 'snset') snSetRender();
+  if (current === 'home' && typeof renderDash === 'function') renderDash();
   if (!r || typeof r !== 'object') return;
   if (r.fouten && !r.ok) toast(t('Nakijken lukte niet.'));
   else if (r.nieuw) toast(tn(r.nieuw, 'Eén nieuw bericht', '{n} nieuwe berichten'));

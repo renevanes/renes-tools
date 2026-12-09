@@ -84,6 +84,11 @@ function renderDash(){
     const bad = (st.items || []).filter(i => i.status === 'fail').length;
     if (bad) per.zelftest = ['shield', tn(bad, 'Zelftest: {n} probleem', 'Zelftest: {n} problemen'), 'selftest', 'badc'];
   } catch(e){}
+  try { // Signalen: alleen aantallen (een bericht kan uit een tool op slot komen); op slot verbergt homeDicht de regel
+    const sg = typeof Android.signalenKort === 'function' && !isPlay() ? JSON.parse(Android.signalenKort()) : {};
+    if (sg.nieuw > 0) per.signalen = ['alert', tn(sg.nieuw, 'Signalen: één nieuw bericht', 'Signalen: {n} nieuwe berichten') + (sg.open > sg.nieuw ? ' · ' + t('{n} open', { n: sg.open }) : ''), 'signalen', ''];
+    else if (sg.open > 0) per.signalen = ['alert', tn(sg.open, 'Signalen: één bericht open', 'Signalen: {n} berichten open'), 'signalen', ''];
+  } catch(e){}
   const rows = ov.volg.filter(id => per[id] && !ov.uit.includes(id)).map(id => per[id]);
   homeDicht(rows);
   box.style.display = rows.length ? 'block' : 'none';

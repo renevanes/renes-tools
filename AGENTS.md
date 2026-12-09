@@ -1306,6 +1306,9 @@ Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen n
 - **Nieuwe soort bron** (bijv. mail): een naam in `Signalen.SOORTEN` met zijn regels in `normaal`, `lokaal`, `eersteStil`
   en `tool`, een functie in `SignalenIntern` die berichten aanlevert, de velden op `s-snbron` (`snbRender`), `SN_SOORTEN`,
   de testbrug en tests; gezien, melden, later en de inbox werken dan vanzelf.
+- **Op het startscherm** (wens van Rene, 09-12-2026): een regel Signalen in het overzicht (`HE_OV`, `per.signalen` in
+  `renderDash`) met alleen aantallen nieuw en open (`signalenKort`, licht: geen berichten zelf), uit te zetten in Startscherm
+  aanpassen → Overzicht, weg als Signalen op slot staat (`homeDicht`); een tik opent Signalen. Test: `startscherm-aanpassen.test.js`.
 - Tests: `tests/ui/signalen.test.js`; Java: `SignalenTest`.
 
 ## Beveiligingscheck (scan op stalkerware, meekijkers en zwakke plekken)
