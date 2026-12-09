@@ -1,2 +1,0 @@
-Facturen → Dossier: tabbladen Facturen, Weergave en Meer; de facturen staan standaard per maand, alleen de nieuwste maand open (tik op een maand om hem open of dicht te klappen), en zonder groeperen eerst 100 met Meer tonen.
-Tijdzone, Extra ontgrendelen en Losse apps: geen lange lijst meer, maar ingeklapte groepen (per werelddeel of per groep van het startscherm) met een telling; zoeken toont nog steeds alles.
