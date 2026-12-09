@@ -99,7 +99,7 @@ const path = require('path');
 
     // Signalen: alleen aantallen, uit te zetten, weg als Signalen op slot staat, een tik opent Signalen
     await pg.evaluate(() => { show('home'); Android.signalenKort = () => JSON.stringify({ nieuw: 2, open: 3 }); renderDash(); });
-    ok((await dash()).includes('signalen') && /Signalen: 2 nieuwe berichten · 3 open/.test(await pg.textContent('#home-dash')), 'Signalen: nieuwe en open berichten in het overzicht');
+    ok((await dash()).includes('signalen') && /Signalen: 2 nieuw van 3 open/.test(await pg.textContent('#home-dash')), 'Signalen: nieuwe en open berichten in het overzicht');
     await pg.evaluate(() => { Android.signalenKort = () => JSON.stringify({ nieuw: 0, open: 1 }); renderDash(); });
     ok(/Signalen: één bericht open/.test(await pg.textContent('#home-dash')), 'Signalen: alleen open');
     await pg.evaluate(() => { window._tsv = tsVerborgen; tsVerborgen = t => t === 'signalen'; renderDash(); });
