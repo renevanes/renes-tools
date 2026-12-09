@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     await pg.click('#tile-facturen'); await pg.waitForTimeout(200);
     ok(await scherm() === 'facturen', 'scherm Facturen open');
     ok((await pg.textContent('#fa-lijst')).includes('Nog geen leveranciers'), 'lege lijst met uitleg');
-    ok(await pg.isVisible('#fa-tab-ov') && await pg.isVisible('#fa-tab-lev') && await pg.isHidden('#fa-tab-mail'), 'tabbladen Overzicht en Leveranciers; Uit je mail pas met een mailbron');
+    ok(await pg.isVisible('#fa-tab-ov') && await pg.isVisible('#fa-tab-lev') && !(await pg.$('#fa-tab-mail')), 'tabbladen Overzicht en Leveranciers; geen apart tabblad voor de mail');
     ok(await pg.isVisible('#fa-p-ov') && await pg.isHidden('#fa-p-lev') && (await pg.textContent('#fa-let')).includes('Leverancier toevoegen'), 'begint op Overzicht, met Leverancier toevoegen');
     await pg.click('#fa-tab-lev'); await pg.waitForTimeout(80);
     ok(await pg.isVisible('#fa-nieuw') && await pg.isHidden('#fa-bon'), 'tabblad Leveranciers');
@@ -148,7 +148,7 @@ const { chromium } = require('playwright');
     await pg.click('#modal button:has-text("Nu zoeken")'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => Android._fa.calls.some(c => c[0] === 'nu' && c[1] === 'facturen-in-gmail' && c[2] === false)), 'zoeken gestart (zonder meekijken)');
     await pg.waitForTimeout(1500);
-    await faT('lev'); await pg.click('#fa-lijst .srow:nth-child(2) .sbtn'); await pg.waitForTimeout(150);
+    await faT('lev'); await pg.click('#fa-bronnen .sbtn'); await pg.waitForTimeout(150);
     ok(!(await pg.isVisible('#sheet button:has-text("meekijken")')), 'Gmail: geen meekijken in het menu');
     await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(100);
     // Bewerken: Eigen Cloud aan, wachtwoord blijft ongewijzigd
