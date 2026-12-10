@@ -176,7 +176,7 @@ final class FacturenHerken {
     static boolean lijktNummer(String s) {
         if (s == null) return false;
         String v = s.trim();
-        if (v.matches("(?i)^(?:onbekend\\s*\\(\\s*)?(?:iban|kvk|btw|rekening(?:nummer)?)\\b[\\s:.#-]*[a-z]{0,2}\\s?\\d.*")) return true;
+        if (v.matches("(?i)^(?:onbekend\\s*\\(\\s*)?(?:iban|kvk|btw|rekening)(?:[- ]?(?:nummer|nr\\.?))?\\b[\\s:.#-]*[a-z]{0,2}\\s?\\d.*")) return true;
         String c = nummer(v);
         if (c.isEmpty()) return false;
         if (c.length() <= 34 && c.matches("[A-Z]{2}\\d{2}[A-Z0-9]{10,30}") && ibanOk(c)) return true;
@@ -192,7 +192,7 @@ final class FacturenHerken {
     private static final Pattern WEB = Pattern.compile("(?i)(?<![a-z0-9@._-])(?:https?://)?www\\.([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,})(?![a-z0-9-])");
     private static final Pattern MAIL = Pattern.compile("(?i)(?<![a-z0-9._%+-])[a-z0-9._%+-]{1,64}@([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,})(?![a-z0-9-])");
     /** Het adresblok van de klant (Rene): daar staat zijn eigen naam, ook achter t.n.v. of met B.V. */
-    private static final Pattern KLANTBLOK = Pattern.compile("(?i)(?<![\\p{L}])(?:klant(?:gegevens|adres|naam)|klant\\s*:|t\\.\\s?a\\.\\s?v\\.?|factuuradres|afleveradres|leveradres|uw gegevens|gefactureerd aan|bill(?:ed)? to|ship to|aan:)(?![\\p{L}])");
+    private static final Pattern KLANTBLOK = Pattern.compile("(?i)(?<![\\p{L}])(?:klant(?:gegevens|adres|naam)|klant\\s*:|t\\.\\s?a\\.\\s?v\\.?|factuuradres|afleveradres|leveradres|uw gegevens|gefactureerd aan|bill(?:ed)? to|ship to|^\\s*aan\\s*:)(?![\\p{L}])");
     private static final Pattern ZES_CIJFERS = Pattern.compile("\\d{2}[\\s.]?\\d{2}[\\s.]?\\d{2}");
 
     /** Wat vóór pos op deze regel staat, na het laatste scheidingsteken (|, •, tab, twee spaties, komma, dubbele punt …), hooguit 6 woorden. */
