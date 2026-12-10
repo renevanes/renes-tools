@@ -1,0 +1,2 @@
+Facturen: kijken wat er op de achtergrond opgehaald of aangeleverd moet worden, gebeurt niet meer op de hoofddraad, zodat Tools daardoor niet kan haperen of vastlopen.
+Starten iets lichter: de schermen van een leverancier, een factuur en een ontvanger (Facturen), een bron (Toiletten) en een vraag (Check-in) worden pas bij het eerste openen opgebouwd.

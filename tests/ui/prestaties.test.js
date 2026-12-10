@@ -6,7 +6,9 @@ const fs = require('fs'), os = require('os'), path = require('path'), { execFile
 
 // Grenzen (gemeten 19-11-2026, versie 1.229; zie het logboek "Prestaties en stabiliteit: logboek")
 const GRENS = {
-  indexBytes: 4500000,   // web/index.html zonder testbrug: 3,43 MB
+  // web/index.html zonder testbrug, in twee delen (10-12-2026: samen 4,48 MB, de oude grens van 4,5 MB was bijna op):
+  codeBytes: 4000000,    // alles behalve het Engelse woordenboek (HTML, CSS, JS): 3,48 MB
+  taalBytes: 1300000,    // het Engelse woordenboek (taal/en.json, als gegevens; alleen gelezen als de app Engels is): 1,0 MB
   domStart: 10000,       // elementen na het starten: 7.782
   brugStart: 100,        // brugaanroepen tot en met uiReady + 1,5 s: 51
   startMs: 5000,         // tot uiReady: ±300 ms op een ontwikkelmachine
@@ -22,8 +24,11 @@ const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
   // 1. Grootte van de echte interface (zonder de nagebootste brug)
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'prest-')), 'index.html');
   execFileSync('python3', [path.join(__dirname, '..', '..', 'tools', 'web-samenvoegen.py'), '--zonder-testbrug', tmp], { stdio: 'ignore' });
-  const bytes = fs.statSync(tmp).size;
-  ok(bytes <= GRENS.indexBytes, 'web/index.html ' + bytes + ' bytes (grens ' + GRENS.indexBytes + ')');
+  const bytes = fs.statSync(tmp).size, html = fs.readFileSync(tmp, 'utf8');
+  const tb = /<script type="application\/json" id="taal-en">[\s\S]*?<\/script>/.exec(html), taal = tb ? Buffer.byteLength(tb[0]) : 0;
+  ok(taal > 0, 'het Engelse woordenboek staat in web/index.html');
+  ok(bytes - taal <= GRENS.codeBytes, 'web/index.html zonder woordenboek ' + (bytes - taal) + ' bytes (grens ' + GRENS.codeBytes + ')');
+  ok(taal <= GRENS.taalBytes, 'Engels woordenboek ' + taal + ' bytes (grens ' + GRENS.taalBytes + ')');
 
   const browser = await chromium.launch();
   for (const colorScheme of ['light', 'dark']) {

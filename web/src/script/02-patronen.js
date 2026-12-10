@@ -234,6 +234,8 @@ function uiLater(root){
   if (!root) return;
   root.querySelectorAll('template.ui-later').forEach(tp => { tp.replaceWith(tp.content.cloneNode(true)); if (typeof uiPatterns === 'function') uiPatterns(root); });
 }
+/* Vult code een scherm met ui-later vóór show() (een formulier: eerst de velden, dan openen)? Dan eerst dit aanroepen. */
+function uiLaterScherm(naam){ uiLater(document.getElementById('s-' + naam)); }
 
 /* Een lange lijst van tools (Extra ontgrendelen, Losse apps; wens van Rene, 09-12-2026: geen lange lijsten): per groep
    van het startscherm een ingeklapt blok met in de kop hoeveel er aan staan. Wat Rene openklapte blijft open als de lijst

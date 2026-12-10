@@ -447,6 +447,7 @@ function wcbrRender(){
   $('#wcbr-st').textContent = st.bezig ? t('Bezig met bijwerken…') : ''; $('#wcbr-st').classList.toggle('wacht', !!st.bezig);
 }
 function wcBronOpen(id){
+  uiLaterScherm('wcbron'); // de velden staan pas na het eerste openen in het scherm (vóór het vullen)
   const b = ((wcSt || {}).bronnen || []).find(x => x.id === id);
   if (!b) { toast(t('Deze bron bestaat niet meer')); return; }
   wcBronId = id; wcSj = b.sjabloon || 'eigen'; wcTip = b.tip || '';
@@ -456,6 +457,7 @@ function wcBronOpen(id){
   show('wcbron');
 }
 function wcBronNieuw(){
+  uiLaterScherm('wcbron'); // de velden staan pas na het eerste openen in het scherm (vóór het vullen)
   const st = wcSt || {}, sj = st.sjablonen || [], ids = (st.bronnen || []).map(b => b.sjabloon);
   wcBronId = '';
   const sel = $('#wcn-sjabloon');

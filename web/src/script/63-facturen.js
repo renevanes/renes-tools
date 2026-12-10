@@ -368,6 +368,7 @@ function faNieuw(){
 }
 /* Instellingen van één leverancier */
 function flOpen(l, nieuw){
+  uiLaterScherm('faclev'); // de velden staan pas na het eerste openen in het scherm (vóór het vullen)
   faEdit = JSON.parse(JSON.stringify(l)); faEdit._nieuw = !!nieuw;
   const c = l.code || {}, v = l.velden || {};
   $('#fl-h').textContent = nieuw ? (l.naam ? t('{naam} toevoegen', { naam: l.naam }) : t('Leverancier toevoegen')) : l.naam;
@@ -442,7 +443,7 @@ function flZoek(){
 }
 /** De overgeslagen leveranciers uit deze mail, met Terugzetten. */
 function flOver(){
-  const k = $('#fl-m-overkaart');
+  const k = $('#fl-m-overkaart'); if (!k) return; // het scherm van een leverancier is nog niet geopend (ui-later)
   if (!faEdit || faEdit.soort !== 'mail' || faEdit._nieuw) { k.hidden = true; return; }
   const bron = id => faSt.leveranciers.some(y => y.id === id && y.soort === 'mail');
   const l = faSt.leveranciers.filter(x => faUit(x) && x.overslaan && ((x.bronnen || []).includes(faEdit.id) || !(x.bronnen || []).some(bron)));
@@ -857,6 +858,7 @@ window.onFacturenCsv = function(r){
   $('#fd-csv-msg').classList.toggle('bad', !!r.error);
 };
 function fsToon(sha){
+  uiLaterScherm('facstuk'); // de velden staan pas na het eerste openen in het scherm (vóór het vullen)
   if (!faDos) fdLaad();
   const s = (faDos.items || []).find(x => x.sha === sha); if (!s) return;
   fsSha = sha;
@@ -1070,6 +1072,7 @@ function foLog(){
 }
 function foNieuw(){ foForm({ naam: '', kanaal: 'email', via: (foSt.via.find(v => !v.mist) || foSt.via[0] || {}).id || 'eigencloud', actief: true, schema: 'maand', dag: 1, weekdag: 1, tijd: '09:00', opnieuw: 3, bundel: 'samen', maxMb: 15, meldFout: true, leveranciers: [], bonnen: 'direct' }, true); }
 function foForm(o, nieuw){
+  uiLaterScherm('facontv'); // de velden staan pas na het eerste openen in het scherm (vóór het vullen)
   if (!foSt.kanalen.length) foLaad();
   foEdit = JSON.parse(JSON.stringify(o)); foEdit._nieuw = !!nieuw;
   $('#fo-h').textContent = nieuw ? 'Ontvanger toevoegen' : o.naam;

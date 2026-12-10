@@ -241,7 +241,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1" id="fl-h">Leverancier</h1>
   </div>
-  <main>
+  <main><template class="ui-later">
     <div class="gb-seg fl-tabs" role="tablist" aria-label="Onderdelen">
       <button role="tab" data-tab="inlog" onclick="flTab('inlog')">Inloggen</button><button role="tab" data-tab="zoek" onclick="flTab('zoek')">Zoeken</button><button role="tab" data-tab="herk" onclick="flTab('herk')">Herkennen</button><button role="tab" data-tab="plan" onclick="flTab('plan')">Planning</button><button role="tab" data-tab="opslag" onclick="flTab('opslag')" data-taal="plek">Opslaan</button><button role="tab" data-tab="adv" onclick="flTab('adv')">Meer</button>
     </div>
@@ -407,7 +407,7 @@
     </div>
     <p class="note bad" id="fl-msg" role="status" aria-live="polite"></p>
     <button class="big" id="fl-save" onclick="flBewaar()">Bewaren</button>
-  </main>
+  </template></main>
 </section>
 
 <!-- Dossier: elke opgehaalde factuur met alle gegevens, waar hij staat en aan wie hij is aangeleverd -->
@@ -481,7 +481,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1" id="fs-h">Factuur</h1>
   </div>
-  <main>
+  <main><template class="ui-later">
     <div class="card"><div id="fs-info"></div>
       <div id="fs-docs" hidden><h2 id="fs-docs-h" style="margin-top:12px">Documenten van deze factuur</h2><div id="fs-docs-l"></div></div>
       <button class="big tonal" style="margin-top:8px" id="fs-open" onclick="fsOpen()">Openen</button>
@@ -528,7 +528,7 @@
     </div>
     <div class="card"><h2>Waar hij staat</h2><div id="fs-plekken"></div></div>
     <div class="card"><h2>Aangeleverd</h2><div id="fs-aan"></div></div>
-  </main>
+  </template></main>
 </section>
 
 <!-- Aanleveren aan de accountant of boekhouder -->
@@ -552,7 +552,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1" id="fo-h">Ontvanger</h1>
   </div>
-  <main>
+  <main><template class="ui-later">
     <div class="pctabs-wrap"><div class="pctabs" id="fo-tabs" role="tablist" aria-label="Ontvanger" data-uitab>
       <button role="tab" id="fo-tab-ont" data-tab="ont" aria-controls="fo-p-ont" aria-selected="true" tabindex="0">Ontvanger</button>
       <button role="tab" id="fo-tab-wat" data-tab="wat" aria-controls="fo-p-wat" aria-selected="false" tabindex="-1">Wat</button>
@@ -615,7 +615,7 @@
     </div>
     <p class="note bad" id="fo-msg" role="status" aria-live="polite"></p>
     <button class="big" onclick="foBewaar()">Bewaren</button>
-  </main>
+  </template></main>
 </section>
 
 <!-- Eigen mailserver (SMTP) om mee te versturen -->

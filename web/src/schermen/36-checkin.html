@@ -33,7 +33,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1" id="ced-h">Nieuwe vraag</h1>
   </div>
-  <main>
+  <main><template class="ui-later">
     <div class="card">
       <h2>De vraag</h2>
       <label class="ci-lbl" for="ced-text">Vraag</label>
@@ -91,7 +91,7 @@
     </div>
     <button class="big" id="ced-save" onclick="cedSave()">Bewaren</button>
     <button class="big ghost ci-gap" onclick="cedCancel()">Annuleren</button>
-  </main>
+  </template></main>
 </section>
 
 <section class="screen" id="s-checkinq">
