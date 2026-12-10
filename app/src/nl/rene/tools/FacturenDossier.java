@@ -749,51 +749,67 @@ final class FacturenDossier {
      * die al waren opgehaald voordat het dossier bestond. Met de hand ingevulde gegevens blijven zoals ze zijn. Geeft het
      * aantal facturen waarbij er iets bij kwam.
      */
-    static int herkenAlle(Context c) throws Exception {
-        java.util.Map<String, JSONObject> lezen = new java.util.LinkedHashMap<>();
+    static int herkenAlle(Context c) throws Exception { return herkenAlle(c, false); }
+
+    /** Per groep van PER_KEER lezen en bewaren: stopt de taak (vanJob en FacturenJob.gestopt), dan blijft wat al gelezen is. */
+    static final int PER_KEER = 25;
+
+    static int herkenAlle(Context c, boolean vanJob) throws Exception {
+        java.util.List<String> lezen = new java.util.ArrayList<>();
         synchronized (Facturen.LOCK) {
             JSONObject all = alle(c);
             for (Iterator<String> it = all.keys(); it.hasNext(); ) {
                 String sha = it.next();
                 JSONObject s = all.optJSONObject(sha);
-                if (s != null && opnieuwLezen(s)) lezen.put(sha, s);
+                if (s != null && opnieuwLezen(s)) lezen.add(sha);
             }
         }
         if (lezen.isEmpty()) return 0;
-        java.util.Map<String, JSONObject> nieuw = new java.util.LinkedHashMap<>();
-        java.util.Map<String, JSONObject> herkenning = new java.util.HashMap<>();
         JSONObject leren = FacturenLeren.alles(c);
         String zout = leren.optString("zout");
-        for (java.util.Map.Entry<String, JSONObject> e : lezen.entrySet()) { // buiten het slot: PDF's lezen duurt even
-            JSONObject s = e.getValue();
-            String tekst;
-            try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekst(st.f); }
-            String levId = s.optString("leverancier");
-            JSONObject geleerd = FacturenLeren.leert(levId) ? leren.optJSONObject("lev").optJSONObject(levId) : null, hoe = new JSONObject();
-            JSONObject m = herken(tekst + "\n" + naamZonderSha(s.optString("origineel"), s.optString("sha")) + "\n" + naamZonderSha(s.optString("naam"), s.optString("sha")), geleerd, hoe);
-            nieuw.put(e.getKey(), m);
-            JSONObject bron = s.optJSONObject("bron") == null ? new JSONObject() : s.optJSONObject("bron");
-            boolean uitDeMail = "mail".equals(bron.optString("soort")) && !Bonnetjes.isBon(s);
-            JSONObject soort = uitDeMail ? FacturenSoort.beoordeel(tekst, m, bron.optString("bijlage", s.optString("origineel")), bron.optString("onderwerp"), geleerd) : new JSONObject();
-            JSONObject h = new JSONObject().put("hoe", hoe).put("t", System.currentTimeMillis()).put("versie", HERKEN_VERSIE);
-            if (soort.length() > 0) h.put("soort", soort.optString("soort")).put("score", soort.optInt("score")).put("redenen", soort.optJSONArray("redenen"));
-            herkenning.put(e.getKey(), h);
-            FacturenLeren.log(c, FacturenLeren.logDocument("opnieuw", bron.optString("soort"), m, hoe, uitDeMail ? soort : null, !tekst.trim().isEmpty(), FacturenLeren.levHash(zout, levId)));
-        }
         int beter = 0;
-        synchronized (Facturen.LOCK) {
-            JSONObject all = alle(c);
-            for (java.util.Map.Entry<String, JSONObject> e : nieuw.entrySet()) {
-                JSONObject s = all.optJSONObject(e.getKey());
-                if (s == null || !opnieuwLezen(s)) continue; // intussen met de hand aangepast
-                JSONObject oud = s.optJSONObject("meta"), m = aanvullen(oud, e.getValue());
-                if (gevuld(m) > gevuld(oud)) beter++;
-                s.put("meta", m);
-                JSONObject h = herkenning.get(e.getKey()); // het oordeel over al bewaarde documenten is alleen voor het logboek
-                if (h != null) s.put("herkenning", h);
+        for (int van = 0; van < lezen.size(); van += PER_KEER) {
+            if (vanJob && FacturenJob.gestopt) break;
+            java.util.Map<String, JSONObject> nieuw = new java.util.LinkedHashMap<>();
+            java.util.Map<String, JSONObject> herkenning = new java.util.HashMap<>();
+            JSONObject all0 = alle(c);
+            for (String sha : lezen.subList(van, Math.min(lezen.size(), van + PER_KEER))) { // buiten het slot: PDF's lezen duurt even
+                JSONObject s = all0.optJSONObject(sha);
+                if (s == null) continue;
+                try {
+                    String tekst;
+                    try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekst(st.f); }
+                    String levId = s.optString("leverancier");
+                    JSONObject geleerd = FacturenLeren.leert(levId) ? leren.optJSONObject("lev").optJSONObject(levId) : null, hoe = new JSONObject();
+                    JSONObject m = herken(tekst + "\n" + naamZonderSha(s.optString("origineel"), s.optString("sha")) + "\n" + naamZonderSha(s.optString("naam"), s.optString("sha")), geleerd, hoe);
+                    nieuw.put(sha, m);
+                    JSONObject bron = s.optJSONObject("bron") == null ? new JSONObject() : s.optJSONObject("bron");
+                    boolean uitDeMail = "mail".equals(bron.optString("soort")) && !Bonnetjes.isBon(s);
+                    JSONObject soort = uitDeMail ? FacturenSoort.beoordeel(tekst, m, bron.optString("bijlage", s.optString("origineel")), bron.optString("onderwerp"), geleerd) : new JSONObject();
+                    JSONObject h = new JSONObject().put("hoe", hoe).put("t", System.currentTimeMillis()).put("versie", HERKEN_VERSIE);
+                    if (soort.length() > 0) h.put("soort", soort.optString("soort")).put("score", soort.optInt("score")).put("redenen", soort.optJSONArray("redenen"));
+                    herkenning.put(sha, h);
+                    FacturenLeren.log(c, FacturenLeren.logDocument("opnieuw", bron.optString("soort"), m, hoe, uitDeMail ? soort : null, !tekst.trim().isEmpty(), FacturenLeren.levHash(zout, levId)));
+                } catch (Throwable e) {
+                    // Eén document dat niet te lezen is: wat er stond blijft, maar met deze versie (anders elke keer opnieuw)
+                    nieuw.put(sha, new JSONObject());
+                    FacturenLeren.log(c, "opnieuw: lezen lukte niet (" + e.getClass().getSimpleName() + ")");
+                }
             }
-            bewaar(c, all);
-            for (String sha : nieuw.keySet()) { JSONObject s = all.optJSONObject(sha); if (s != null) FacturenKluis.bijwerken(c, s); }
+            synchronized (Facturen.LOCK) {
+                JSONObject all = alle(c);
+                for (java.util.Map.Entry<String, JSONObject> e : nieuw.entrySet()) {
+                    JSONObject s = all.optJSONObject(e.getKey());
+                    if (s == null || !opnieuwLezen(s)) continue; // intussen met de hand aangepast
+                    JSONObject oud = s.optJSONObject("meta"), m = aanvullen(oud, e.getValue());
+                    if (gevuld(m) > gevuld(oud)) beter++;
+                    s.put("meta", m);
+                    JSONObject h = herkenning.get(e.getKey()); // het oordeel over al bewaarde documenten is alleen voor het logboek
+                    if (h != null) s.put("herkenning", h);
+                }
+                bewaar(c, all);
+                for (String sha : nieuw.keySet()) { JSONObject s = all.optJSONObject(sha); if (s != null) FacturenKluis.bijwerken(c, s); }
+            }
         }
         return beter;
     }

@@ -67,7 +67,7 @@ const { chromium } = require('playwright');
     const sha = Object.values((await fa()).dos).find(s => s.leverancier === 'eneco').sha;
     await pg.evaluate(sha => { show('facdos'); fsToon(sha); }, sha); await pg.waitForTimeout(150);
     await pg.evaluate(() => fsWeg()); await pg.waitForTimeout(100);
-    await pg.click('#sheet button:has-text("Geen factuur")'); await pg.waitForTimeout(150);
+    await pg.click('#sheet button:has-text("Geen factuur: afzender")'); await pg.waitForTimeout(150);
     await pg.click('#sheet button:has-text("Alleen factuur@eneco.nl")'); await pg.waitForTimeout(150);
     const d = await fa();
     ok(!d.dos[sha] && d.lev.some(l => l.negeer && (l.herken.afzenders || [])[0] === 'factuur@eneco.nl') && d.lev.some(l => l.id === 'eneco' && !l.overslaan), 'geen factuur: weg, adres genegeerd, Eneco zelf blijft');

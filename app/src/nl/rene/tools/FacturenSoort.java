@@ -22,8 +22,8 @@ final class FacturenSoort {
     /** Vanaf zoveel punten is het een factuur (met tekst uit de PDF). */
     static final int GRENS = 3;
 
-    private static final Pattern FACTUURWOORD = Pattern.compile("(?iu)(?<![\\p{L}])(?:factuur|facturen|invoice|nota|creditnota|creditfactuur|rechnung|faktura|factura|facture|tax invoice|receipt|kwitantie)(?![\\p{L}])");
-    private static final Pattern FACTUURWOORD_NAAM = Pattern.compile("(?iu)(?:factuur|invoice|nota|rechnung|faktura|factura|facture|receipt|kwitantie|fact[_ .-]?\\d)");
+    private static final Pattern FACTUURWOORD = Pattern.compile("(?iu)(?<![\\p{L}])(?:factuur|facturen|invoice|nota|creditnota|creditfactuur|rekening|afrekening|jaarafrekening|eindafrekening|tussentijdse afrekening|betalingsherinnering|herinnering|aanmaning|bill|rechnung|faktura|factura|facture|tax invoice|receipt|kwitantie)(?![\\p{L}])");
+    private static final Pattern FACTUURWOORD_NAAM = Pattern.compile("(?iu)(?:factuur|invoice|nota|rekening|afrekening|herinnering|aanmaning|rechnung|faktura|factura|facture|receipt|kwitantie|fact[_ .-]?\\d)");
     private static final Pattern TE_BETALEN = Pattern.compile("(?iu)(?<![\\p{L}])(?:te betalen|totaal te voldoen|amount due|total due|balance due|zu zahlen|totaal incl|totaalbedrag|factuurbedrag)(?![\\p{L}])");
     // Soorten documenten die geen factuur zijn: alleen geteld in de naam van de bijlage, het onderwerp of de kop van de PDF
     // (een factuur noemt onderaan vaak "algemene voorwaarden"). Code = vaste naam voor het logboek.
@@ -37,7 +37,7 @@ final class FacturenSoort {
             {"handleiding", "handleiding|manual|gebruiksaanwijzing|instructies|installatiegids|quick start"},
             {"overeenkomst", "overeenkomst|contract|polisblad|polisvoorwaarden|verzekeringsbewijs|aanvraagformulier|machtiging|herroepingsformulier|retourformulier|garantiebewijs|garantiecertificaat"},
             {"tarieven", "tarievenoverzicht|tarievenkaart|prijslijst|price list|tarieven"},
-            {"overzicht", "jaaroverzicht|jaaropgaaf|jaaropgave|rekeningoverzicht|afschrift|statement of account|kostenoverzicht|verbruiksoverzicht|specificatie verbruik"},
+            {"overzicht", "jaaropgaaf|jaaropgave|rekeningafschrift|statement of account"},
             {"ticket", "e-ticket|ticket|boarding pass|instapkaart|toegangsbewijs|voucher|cadeaubon|tegoedbon"},
     };
     private static final Pattern[] NIET_P = new Pattern[NIET.length];
@@ -59,8 +59,8 @@ final class FacturenSoort {
         String pb = patroon(naam), po = patroon(ond);
         int geleerdGeen = treffer(geleerd == null ? null : geleerd.optJSONArray("geen"), pb, po);
         int geleerdWel = treffer(geleerd == null ? null : geleerd.optJSONArray("wel"), pb, po);
-        if (geleerdWel > geleerdGeen) { score += 4 + geleerdWel * 2; r.add("geleerd-wel"); }
-        else if (geleerdGeen > 0) { score -= 4 + geleerdGeen * 2; r.add("geleerd-geen"); }
+        if (geleerdWel > geleerdGeen) r.add("geleerd-wel"); // Rene zei bij deze soort bijlage: wel een factuur; dat gaat altijd voor
+        else if (geleerdGeen > 0) { score -= 3 + geleerdGeen * 2; r.add("geleerd-geen"); }
         String kop = heeftTekst ? kop(t) : "";
         boolean woordInNaam = FACTUURWOORD_NAAM.matcher(naam).find();
         if (heeftTekst && FACTUURWOORD.matcher(t).find()) { score += 3; r.add("woord-factuur"); }
@@ -84,10 +84,15 @@ final class FacturenSoort {
             if (NIET_P[i].matcher(ond).find() && !FACTUURWOORD.matcher(ond).find()) { niet = NIET[i][0]; min = 2; r.add("niet-onderwerp-" + niet); }
         score -= min;
         String soort;
-        if (!heeftTekst) { // geen tekst (een scan, of Android < 15): alleen afwijzen bij een duidelijk teken
+        // Een duidelijke factuur (het woord, een nummer en een bedrag) wijst Tools alleen af als Rene precies deze bijlage
+        // met dit onderwerp eerder afwees: een afwijzing op alleen de naam mag geen echte facturen kosten
+        boolean duidelijk = r.contains("woord-factuur") && r.contains("veld-nummer") && r.contains("veld-bedrag");
+        if (geleerdWel > geleerdGeen) soort = "factuur";
+        else if (!heeftTekst) { // geen tekst (een scan, of Android < 15): alleen afwijzen bij een duidelijk teken
             r.add("geen-tekst");
             soort = geleerdGeen > geleerdWel || (niet != null && min >= 5) ? "geen" : "factuur";
-        } else soort = score >= GRENS ? "factuur" : "geen";
+        } else if (duidelijk && geleerdGeen < 2 && niet == null) soort = "factuur";
+        else soort = score >= GRENS ? "factuur" : "geen";
         try {
             JSONArray ra = new JSONArray();
             for (String x : r) ra.put(x);
@@ -107,6 +112,9 @@ final class FacturenSoort {
         return b.length() > 200 ? b.substring(0, 200) : b.toString();
     }
 
+    /** Een vaste code (alleen kleine letters, cijfers en -): alleen zulke codes gaan het logboek in. */
+    static boolean code(String c) { return c != null && c.matches("[a-z0-9-]{1,40}"); }
+
     /** Hoe vaak een eerder oordeel past: de naam van de bijlage (en het onderwerp erbij telt extra). */
     private static int treffer(JSONArray l, String pb, String po) {
         int best = 0;
@@ -114,10 +122,17 @@ final class FacturenSoort {
             JSONObject x = l.optJSONObject(i);
             if (x == null) continue;
             boolean b = !pb.isEmpty() && pb.equals(x.optString("b")), o = !po.isEmpty() && po.equals(x.optString("o"));
-            int n = b && o ? 2 : b ? 1 : 0;
+            int n = b && o ? 2 : b || (o && x.optString("b").isEmpty()) ? 1 : 0; // alleen het onderwerp geleerd (de naam zei niets) telt ook
             best = Math.max(best, n);
         }
         return best;
+    }
+
+    /** Een vorm waar Tools van mag leren: met minstens één echt woord (niet alleen "#", "document" of "scan"). */
+    static boolean leerbaar(String patroon) {
+        if (patroon == null) return false;
+        String w = patroon.replaceAll("[^\\p{L} ]", " ").replaceAll("(?i)\\b(?:document|documents|doc|scan|bijlage|attachment|file|bestand|pdf|img|image|print|nr|no)\\b", " ").trim();
+        return w.replaceAll("\\s", "").length() >= 3;
     }
 
     /**
@@ -135,7 +150,7 @@ final class FacturenSoort {
     static String redenen(JSONObject b) {
         JSONArray a = b == null ? null : b.optJSONArray("redenen");
         StringBuilder s = new StringBuilder();
-        for (int i = 0; a != null && i < a.length(); i++) s.append(i > 0 ? "," : "").append(a.optString(i));
+        for (int i = 0; a != null && i < a.length() && i < 30; i++) if (code(a.optString(i))) s.append(s.length() > 0 ? "," : "").append(a.optString(i));
         return s.length() == 0 ? "-" : s.toString();
     }
 

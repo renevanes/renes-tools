@@ -955,14 +955,22 @@ function fsWeg(){
 }
 /** Dit document is geen factuur: uit het dossier, en Tools onthoudt het voor dit soort bijlage van deze leverancier. */
 function fsGeenFactuur(s){
-  const e = Android.facturenDossierGeenFactuur(s.sha); if (e) { toast(e); return; }
-  toast(t('✓ Weggehaald. Dit soort bijlage slaat Tools voortaan over.')); fdLaad(); faLaad(); faSamenvatting(); goBack(); if (current === 'facdos') fdRender();
+  const e = Android.facturenDossierGeenFactuur(s.sha); if (e) { toast(t(e)); return; }
+  toast(t('✓ Weggehaald. Tools onthoudt dit voor dit soort bijlage van deze leverancier.')); fdLaad(); faLaad(); faSamenvatting(); goBack(); if (current === 'facdos') fdRender();
 }
 /* ---------- Overgeslagen: geen factuur ---------- */
-function faGeenLijst(){ return typeof Android.facturenGeenFactuur === 'function' ? rdJson(Android.facturenGeenFactuur(), { lijst: [] }).lijst || [] : []; }
+/* Eén keer per tekenbeurt vragen (de samenvatting, Let op en het scherm lezen dezelfde lijst) */
+let faGeenCache = null;
+function faGeenLijst(){
+  if (faGeenCache && Date.now() - faGeenCache.t < 1000) return faGeenCache.l;
+  const l = typeof Android.facturenGeenFactuur === 'function' ? rdJson(Android.facturenGeenFactuur(), { lijst: [] }).lijst || [] : [];
+  faGeenCache = { t: Date.now(), l };
+  return l;
+}
 /** Hoeveel er overgeslagen zijn sinds Rene de lijst voor het laatst bekeek. */
 function faGeenNieuw(){ const gezien = store.get('faGeenGezien', 0) || 0; return faGeenLijst().filter(x => (x.t || 0) > gezien).length; }
 function faGeenRender(){
+  faGeenCache = null;
   const l = faGeenLijst(), box = $('#fa-geen');
   try { store.set('faGeenGezien', Date.now()); } catch (e) { }
   box.hidden = !l.length;
@@ -974,7 +982,7 @@ function faGeenRender(){
   faTabsRender(); faSamenvatting();
 }
 function faGeenKies(sha, toch){
-  const e = Android.facturenGeenFactuurKeuze(sha, !!toch); if (e) { toast(t(e)); faGeenRender(); return; }
+  const e = Android.facturenGeenFactuurKeuze(sha, !!toch); faGeenCache = null; if (e) { toast(t(e)); faGeenRender(); return; }
   toast(toch ? t('✓ Tools haalt hem de volgende keer op en onthoudt dit') : t('✓ Uit de lijst'));
   faGeenRender();
 }

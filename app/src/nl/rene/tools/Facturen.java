@@ -785,6 +785,7 @@ final class Facturen {
      */
     static JSONObject geenFactuur(Context c, Pdf p, String tekst, JSONObject km, FacturenHerken.Kennis kennis, JSONObject leren) {
         try {
+            if (FacturenLeren.toch(FacturenLeren.overgeslagen(c), p.sha)) return null; // Rene zei: toch een factuur
             String levId;
             synchronized (LOCK) { levId = FacturenHerken.kies(lijst(c), km, kennis).optString("id"); }
             String afz = FacturenLeren.afzenderSleutel(km);

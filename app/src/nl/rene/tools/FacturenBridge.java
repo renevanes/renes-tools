@@ -400,6 +400,7 @@ public class FacturenBridge extends GebruikBridge {
     @JavascriptInterface public String facturenDossierGeenFactuur(String sha) {
         try {
             if (FacturenIndeling.BEZIG.get()) return "De facturen uit je mail worden nu ingedeeld; probeer het straks nog een keer";
+            if (FacturenDossier.WEGHALEN.get()) return "Het dossier wordt nu leeggemaakt; probeer het straks nog een keer";
             FacturenLeren.geenFactuur(ctx, sha == null ? "" : sha);
             return "";
         } catch (Exception e) { return e.getMessage() == null ? "Lukt niet" : e.getMessage(); }

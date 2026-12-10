@@ -44,7 +44,7 @@ public class FacturenJob extends JobService {
                     if (omzetten) FacturenKluis.omzetten(ctx);
                     if (indelen) FacturenIndeling.herindelen(ctx);
                     if (lezen && FacturenDossier.LEZEN.compareAndSet(false, true)) {
-                        try { FacturenDossier.herkenAlle(ctx); } catch (Throwable e) { App.log(ctx, FacturenLeren.LOG, "opnieuw lezen lukte niet (" + e.getClass().getSimpleName() + ")"); }
+                        try { FacturenDossier.herkenAlle(ctx, true); } catch (Throwable e) { App.log(ctx, FacturenLeren.LOG, "opnieuw lezen lukte niet (" + e.getClass().getSimpleName() + ")"); }
                         finally { FacturenDossier.LEZEN.set(false); }
                     }
                     if (leveren) for (String beurtId : ontv) {

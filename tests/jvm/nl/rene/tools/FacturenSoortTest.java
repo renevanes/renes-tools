@@ -56,6 +56,18 @@ public class FacturenSoortTest {
         JSONObject geleerdFactuur = oordeel(factuur, "Factuur F-2026-00124.pdf", "Je factuur van november", lev);
         check("factuur".equals(geleerdFactuur.optString("soort")), "een andere bijlage van dezelfde leverancier blijft een factuur");
 
+        // ---------- geleerd "wel" gaat altijd voor, een duidelijke factuur blijft een factuur ----------
+        String brief = "Mededeling\nGeachte klant, hierbij informeren wij u over de nieuwe tarieven.";
+        check("geen".equals(oordeel(brief, "mededeling-04.pdf", "Mededeling", null).optString("soort")), "mededeling zonder factuurtekens: geen factuur");
+        JSONObject wel = new JSONObject();
+        FacturenLeren.leerSoort(wel, false, "mededeling-04.pdf", "Mededeling", 1L);
+        check("factuur".equals(oordeel(brief, "mededeling-05.pdf", "Mededeling", wel).optString("soort")), "geleerd wel: altijd een factuur");
+        JSONObject alleenNaam = new JSONObject();
+        FacturenLeren.leerSoort(alleenNaam, true, "Factuur F-2026-00124.pdf", "", 1L);
+        check("factuur".equals(oordeel(factuur, "Factuur F-2026-00125.pdf", "Je factuur van december", alleenNaam).optString("soort")), "duidelijke factuur: een afwijzing op alleen de naam kost hem niet");
+        JSONObject gelijk = new JSONObject().put("geen", new JSONArray().put(new JSONObject().put("b", "").put("o", "uw post"))).put("wel", new JSONArray().put(new JSONObject().put("b", "brief #").put("o", "")));
+        check("factuur".equals(FacturenSoort.beoordeel("", new JSONObject(), "brief 7.pdf", "Uw post", gelijk).optString("soort")), "zonder tekst en gelijkspel: bewaren");
+
         // ---------- samen: leverancier en afzender ----------
         JSONObject d = FacturenLeren.normaal(new JSONObject().put("lev", new JSONObject().put("kpn", lev).put("@voorbeeld.nl", new JSONObject().put("wel", new JSONArray().put(new JSONObject().put("b", "x").put("o", ""))))));
         JSONObject sm = FacturenLeren.samen(d, "kpn", "@voorbeeld.nl");
@@ -108,6 +120,27 @@ public class FacturenSoortTest {
         check(Logboek.schoon(regel).equals(regel), "logregel komt ongewijzigd door het opschonen");
         check(!FacturenLeren.levHash("aa", "kpn").equals(FacturenLeren.levHash("bb", "kpn")) && FacturenLeren.levHash("aa", "kpn").equals(FacturenLeren.levHash("aa", "kpn")), "leverancier gehasht met zout");
         check("hand".equals(FacturenLeren.levHash("aa", FacturenDossier.HANDMATIG)) && FacturenLeren.levHash("aa", "@voorbeeld.nl").startsWith("A"), "vaste namen voor handmatig en afzenders");
+
+        // ---------- na de review: leren alleen waar het klopt ----------
+        check(FacturenLeren.labelBotst("vervaldatum", "datum") && FacturenLeren.labelBotst("btw", "subtotaal") && FacturenLeren.labelBotst("btw", "totaal"), "label van een ander veld leert niet");
+        check(!FacturenLeren.labelBotst("btw", "btw") && !FacturenLeren.labelBotst("nummer", "ons kenmerk") && !FacturenLeren.labelBotst("datum", "datum"), "eigen of nieuw label mag");
+        String tweeBedragen = "Voorbeeld\nBedrag 10,00\nBedrag 25,50\n";
+        check("25.50".equals(FacturenLeren.vind(tweeBedragen, "bedrag", "bedrag")) || "25,50".equals(FacturenLeren.vind(tweeBedragen, "bedrag", "bedrag")), "bedrag: het laatste: " + FacturenLeren.vind(tweeBedragen, "bedrag", "bedrag"));
+        check(FacturenLeren.zelfdeWaarde("bedrag", "25,50", FacturenLeren.vind(tweeBedragen, "bedrag", "bedrag")) && !FacturenLeren.zelfdeWaarde("bedrag", "10,00", FacturenLeren.vind(tweeBedragen, "bedrag", "bedrag")), "zelfde waarde vergelijkt genormaliseerd");
+        check(!FacturenSoort.leerbaar("#") && !FacturenSoort.leerbaar("scan #") && !FacturenSoort.leerbaar("document #.pdf") && FacturenSoort.leerbaar("nieuwsbrief #"), "alleen vormen met een echt woord");
+        JSONObject vorm = new JSONObject();
+        FacturenLeren.leerSoort(vorm, true, "scan 0012.pdf", "", 1L);
+        check(vorm.optJSONArray("geen") == null || vorm.optJSONArray("geen").length() == 0, "geen leren van een kale scan: " + vorm);
+        FacturenLeren.leerSoort(vorm, true, "scan 0012.pdf", "Nieuwsbrief december", 1L);
+        check(vorm.optJSONArray("geen").length() == 1 && vorm.optJSONArray("geen").optJSONObject(0).optString("b").isEmpty(), "alleen het onderwerp onthouden: " + vorm);
+        JSONObject alleenOnderwerp = FacturenSoort.beoordeel("Factuur 123\nTe betalen 10,00", new JSONObject(), "scan 99.pdf", "Nieuwsbrief december", vorm);
+        check(alleenOnderwerp.toString().contains("geleerd"), "een geleerd onderwerp telt ook zonder naam: " + alleenOnderwerp);
+        check(FacturenSoort.code("label") && !FacturenSoort.code("Kpn B.V.") && !FacturenSoort.code(""), "alleen vaste codes in het logboek");
+        JSONObject vreemdHoe = new JSONObject().put("nummer", "NL12 ABCD");
+        String logVreemd = FacturenLeren.logDocument("nieuw", "mail", new JSONObject().put("nummer", "x"), vreemdHoe, null, true, "L000000");
+        check(logVreemd.contains("nummer=ja") && !logVreemd.contains("ABCD"), "onbekende code komt niet in het logboek: " + logVreemd);
+        JSONObject over = new JSONObject().put("toch", new org.json.JSONArray().put("abc"));
+        check(FacturenLeren.toch(over, "abc") && !FacturenLeren.toch(over, "def") && !FacturenLeren.toch(null, "abc"), "toch een factuur: nooit meer overslaan");
 
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }

@@ -37,7 +37,16 @@ final class FacturenLeren {
 
     static JSONObject alles(Context c) {
         synchronized (Facturen.LOCK) {
-            try { return normaal(new JSONObject(JsonFileStore.read(file(c), t -> new JSONObject(t)))); } catch (Exception e) { return normaal(null); }
+            JSONObject in = null;
+            File f = file(c);
+            if (f.isFile()) {
+                try { in = new JSONObject(JsonFileStore.read(f, t -> new JSONObject(t))); }
+                catch (Exception e) { return normaal(null); } // onleesbaar: niet overschrijven
+            }
+            JSONObject d = normaal(in);
+            // Een nieuw zout meteen bewaren: anders krijgt dezelfde leverancier elke keer een ander kenmerk in het logboek.
+            if (in == null || !d.optString("zout").equals(in.optString("zout"))) { try { bewaar(c, d); } catch (Exception ignored) { } }
+            return d;
         }
     }
 
@@ -175,13 +184,39 @@ final class FacturenLeren {
         else if ("datum".equals(veld) || "vervaldatum".equals(veld)) w = "(" + FacturenDossier.DATUM_RUIM + ")";
         else w = "(-?\\d{1,3}(?:[.\\s]\\d{3})*,\\d{2}|-?\\d+[.,]\\d{2})(?![\\d]|[.,]\\d)";
         Matcher m = Pattern.compile("(?iu)" + l + "(?:\\n\\s*)?" + w).matcher(t);
+        String laatste = null;
         while (m.find()) {
             String v = m.group(1);
             if ("nummer".equals(veld)) { v = v.replaceAll("[./-]+$", ""); if (FacturenDossier.geldigNummer(v)) return v; }
             else if ("datum".equals(veld) || "vervaldatum".equals(veld)) { String d = FacturenDossier.datum(v); if (d != null) return d; }
-            else { String b = FacturenDossier.bedrag(v); if (b != null) return b; }
+            else { String b = FacturenDossier.bedrag(v); if (b != null) laatste = b; } // een bedrag: het laatste (het eindtotaal staat onderaan)
         }
-        return null;
+        return laatste;
+    }
+
+    /** Hetzelfde als de waarde die Rene invulde (zoals herken() het bewaart). (zonder Android) */
+    static boolean zelfdeWaarde(String veld, String a, String b) {
+        if (a == null || b == null) return false;
+        if ("nummer".equals(veld)) return a.trim().equalsIgnoreCase(b.trim());
+        if ("datum".equals(veld) || "vervaldatum".equals(veld)) { String x = FacturenDossier.datum(a), y = FacturenDossier.datum(b); return x != null && x.equals(y); }
+        String x = FacturenDossier.bedrag(a), y = FacturenDossier.bedrag(b);
+        return x != null && x.equals(y);
+    }
+
+    /**
+     * Een label dat al vast bij een ander veld hoort ("datum" bij de vervaldatum, "subtotaal" of "totaal" bij de btw) leert
+     * Tools niet: dat zou bij de volgende factuur het verkeerde veld vullen. (zonder Android)
+     */
+    static boolean labelBotst(String veld, String label) {
+        String l = label == null ? "" : label.trim().toLowerCase(Locale.ROOT);
+        String[][] vast = {
+                {"nummer", FacturenDossier.L_NUMMER}, {"datum", FacturenDossier.L_DATUM}, {"vervaldatum", FacturenDossier.L_VERVAL},
+                {"bedrag", FacturenDossier.L_BEDRAG}, {"btw", "btw|totaal btw|btw[- ]?bedrag|bedrag btw|omzetbelasting"}, {"", FacturenDossier.L_ANDERS}};
+        boolean eigen = false;
+        for (String[] x : vast) if (x[0].equals(veld) && l.matches("(?iu)(?:" + x[1] + ")\\.?")) eigen = true;
+        if (eigen) return false;
+        for (String[] x : vast) if (!x[0].equals(veld) && l.matches("(?iu)(?:" + x[1] + ")\\.?")) return true;
+        return false;
     }
 
     /** Geleerde labels toepassen: wat via een geleerd label gevonden wordt, gaat voor. hoe krijgt "geleerd". (zonder Android) */
@@ -214,10 +249,13 @@ final class FacturenLeren {
     /** "geen" of "wel" onthouden voor deze vorm van bijlage en onderwerp; haalt dezelfde vorm uit de andere lijst. (zonder Android) */
     static void leerSoort(JSONObject lev, boolean geen, String bijlage, String onderwerp, long nu) throws Exception {
         String pb = FacturenSoort.patroon(bijlage), po = FacturenSoort.patroon(onderwerp);
+        // Alleen vormen met een echt woord: "#" of "scan #" zou op elke bijlage passen.
+        if (!FacturenSoort.leerbaar(pb)) pb = "";
+        if (!FacturenSoort.leerbaar(po)) po = "";
         if (pb.isEmpty() && po.isEmpty()) return;
         String in = geen ? "geen" : "wel", uit = geen ? "wel" : "geen";
         JSONArray weg = lev.optJSONArray(uit), w2 = new JSONArray();
-        for (int i = 0; weg != null && i < weg.length(); i++) { JSONObject p = weg.optJSONObject(i); if (p != null && !pb.equals(p.optString("b"))) w2.put(p); }
+        for (int i = 0; weg != null && i < weg.length(); i++) { JSONObject p = weg.optJSONObject(i); if (p != null && !(pb.isEmpty() ? po.equals(p.optString("o")) && p.optString("b").isEmpty() : pb.equals(p.optString("b")))) w2.put(p); }
         lev.put(uit, w2);
         JSONArray a = lev.optJSONArray(in), b = new JSONArray().put(new JSONObject().put("b", pb).put("o", po).put("t", nu));
         for (int i = 0; a != null && i < a.length() && b.length() < MAX_SOORT; i++) {
@@ -243,7 +281,8 @@ final class FacturenLeren {
         for (String v : VELDEN) {
             String k = "vervaldatum".equals(v) ? "verval" : v;
             boolean ja = meta != null && !meta.optString(v).isEmpty();
-            b.append(' ').append(k).append('=').append(ja ? (hoe == null ? "ja" : hoe.optString(v, "ja")) : "-");
+            String h = hoe == null ? "ja" : hoe.optString(v, "ja");
+            b.append(' ').append(k).append('=').append(ja ? (FacturenSoort.code(h) ? h : "ja") : "-");
         }
         if (soort != null && soort.length() > 0) b.append(" redenen=").append(FacturenSoort.redenen(soort));
         return b.append(" lev=").append(lev).toString();
@@ -253,8 +292,7 @@ final class FacturenLeren {
 
     /** Een nieuw document: velden herkennen (met wat geleerd is), en bij een bijlage uit de mail beoordelen of het een factuur is. */
     static JSONObject herkenning(Context c, String lev, String tekst, String naam, JSONObject bron, boolean mail, JSONObject meta, JSONObject hoe) {
-        JSONObject geleerd = voor(c, lev);
-        pasToe(meta, tekst, geleerd, hoe);
+        JSONObject geleerd = voor(c, lev); // de velden zijn al met deze kennis gelezen (FacturenDossier.herken)
         JSONObject soort = mail ? FacturenSoort.beoordeel(tekst, meta, bron == null ? naam : bron.optString("bijlage", naam), bron == null ? "" : bron.optString("onderwerp"), geleerd) : new JSONObject();
         try {
             JSONObject h = new JSONObject().put("hoe", hoe).put("t", System.currentTimeMillis()).put("versie", FacturenDossier.HERKEN_VERSIE);
@@ -284,6 +322,7 @@ final class FacturenLeren {
                 String was = oud.optString(v), nu = nieuw.optString(v);
                 if (was.equals(nu)) continue;
                 String hoeWas = was.isEmpty() ? "-" : hoe == null ? "?" : hoe.optString(v, "?");
+                if (!FacturenSoort.code(hoeWas) && !"?".equals(hoeWas)) hoeWas = "?";
                 String wat = nu.isEmpty() ? "leeg" : was.isEmpty() ? "ingevuld" : "anders";
                 boolean ok = false;
                 if (!nu.isEmpty() && leert(lev)) {
@@ -291,7 +330,8 @@ final class FacturenLeren {
                         try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : FacturenDossier.tekst(st.f); }
                     }
                     String label = labelVan(tekst, v, nu);
-                    if (!label.isEmpty()) {
+                    // Alleen leren als dat label bij een volgende factuur ook echt deze waarde zou geven.
+                    if (!label.isEmpty() && !labelBotst(v, label) && zelfdeWaarde(v, nu, vind(tekst, v, label))) {
                         synchronized (Facturen.LOCK) {
                             JSONObject d2 = alles(c);
                             if (leerLabel(levVan(d2, lev), v, label)) { bewaar(c, d2); ok = true; geleerd++; }
@@ -358,6 +398,7 @@ final class FacturenLeren {
         if (s == null) throw new Exception("Factuur niet gevonden in het dossier");
         String lev = s.optString("leverancier");
         JSONObject bron = s.optJSONObject("bron"), h = s.optJSONObject("herkenning");
+        FacturenDossier.verwijder(c, sha, false); // eerst weg: lukt dat niet, dan ook niets leren
         if (leert(lev) && bron != null) {
             synchronized (Facturen.LOCK) {
                 JSONObject d = alles(c);
@@ -365,14 +406,14 @@ final class FacturenLeren {
                 bewaar(c, d);
             }
         }
-        log(c, "oordeel: geen factuur (zelf) bron=" + (bron == null ? "-" : bron.optString("soort", "-")) + " score=" + (h == null || !h.has("score") ? "-" : String.valueOf(h.optInt("score")))
+        log(c, "oordeel: geen factuur (zelf) bron=" + (bron == null ? "-" : FacturenSoort.code(bron.optString("soort")) ? bron.optString("soort") : "-")
+                + " score=" + (h == null || !h.has("score") ? "-" : String.valueOf(h.optInt("score")))
                 + " redenen=" + FacturenSoort.redenen(h) + " lev=" + levHash(c, lev));
-        FacturenDossier.verwijder(c, sha, false);
     }
 
     // ================= overgeslagen: geen factuur (keuze van Rene: meteen overslaan, met een lijst om te herstellen) =================
 
-    static final int MAX_OVER = 100;
+    static final int MAX_OVER = 300, MAX_TOCH = 500;
 
     static File overFile(Context c) { return new File(Facturen.dir(c), "overgeslagen.json"); }
 
@@ -455,10 +496,20 @@ final class FacturenLeren {
             long al = t.optLong("mailSinds");
             if (md > 0 && (al <= 0 || md < al)) w.put("mailSinds", md).put("mailMeer", true); // binnen het uur opnieuw (FacturenJob)
             Facturen.werkBij(c, mb, w);
-            o.put("lijst", n);
+            // Deze bijlage nooit meer overslaan, ook niet als hij er nog steeds niet als factuur uitziet
+            JSONArray toch = o.optJSONArray("toch"), t2 = new JSONArray().put(sha);
+            for (int i = 0; toch != null && i < toch.length() && t2.length() < MAX_TOCH; i++) if (!sha.equals(toch.optString(i))) t2.put(toch.optString(i));
+            o.put("lijst", n).put("toch", t2);
             JsonFileStore.write(overFile(c), o.toString(), q -> new JSONObject(q));
         }
         log(c, "oordeel: wel factuur (zelf, was overgeslagen) score=" + x.optInt("score") + " redenen=" + FacturenSoort.redenen(x) + " lev=" + levHash(c, x.optString("sleutel")));
+    }
+
+    /** Zei Rene bij deze bijlage al "toch een factuur"? Dan nooit overslaan. */
+    static boolean toch(JSONObject over, String sha) {
+        JSONArray a = over == null ? null : over.optJSONArray("toch");
+        for (int i = 0; a != null && i < a.length(); i++) if (a.optString(i).equals(sha)) return true;
+        return false;
     }
 
     /** Uit de lijst halen zonder iets te doen (Klopt: geen factuur). */
