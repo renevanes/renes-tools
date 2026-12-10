@@ -431,7 +431,7 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
-10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren ±9.150) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
+10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
 Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken en E-reader 60 boeken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de

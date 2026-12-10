@@ -9,7 +9,7 @@ const GRENS = {
   // web/index.html zonder testbrug, in twee delen (10-12-2026: samen 4,48 MB, de oude grens van 4,5 MB was bijna op):
   codeBytes: 4000000,    // alles behalve het Engelse woordenboek (HTML, CSS, JS): 3,48 MB
   taalBytes: 1300000,    // het Engelse woordenboek (taal/en.json, als gegevens; alleen gelezen als de app Engels is): 1,0 MB
-  domStart: 10000,       // elementen na het starten: 7.782
+  domStart: 10000,       // elementen na het starten: 7.782 (10-12-2026: 9.330)
   brugStart: 100,        // brugaanroepen tot en met uiReady + 1,5 s: 51
   startMs: 5000,         // tot uiReady: ±300 ms op een ontwikkelmachine
   notesMs: 3000,         // Notities openen met 5000 notities: ±80 ms (was ±630 ms vóór de grens van 100 rijen)

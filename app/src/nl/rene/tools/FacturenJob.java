@@ -24,12 +24,14 @@ public class FacturenJob extends JobService {
 
     static final int JOB_ID = 4401, JOB_NOG = 4402, JOB_TIJD = 4403, JOB_WIFI = 4404;
     static volatile boolean gestopt;
+    /** Welke taken Android stopte terwijl kies() nog besliste (per taak; gestopt is gedeeld met de andere taken van Facturen). */
+    static final java.util.Set<Integer> GESTOPT = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
     public boolean onStartJob(final JobParameters params) {
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
-        gestopt = false;
+        GESTOPT.remove(params.getJobId());
         // Kijken wat er te doen is leest en ontsleutelt het dossier en wacht op Facturen.LOCK (dat ophalen of omzetten
         // lang vast kan houden): niet op de hoofdthread, anders hapert Tools of reageert hij niet meer (ANR).
         new Thread(App.veilig(() -> kies(ctx, params), () -> klaar(ctx, params, false)), "facturen-kies").start();
@@ -53,6 +55,8 @@ public class FacturenJob extends JobService {
             final boolean indelen = FacturenIndeling.nodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: facturen uit de mail per leverancier
             final boolean omzetten = FacturenKluis.nodig(ctx) && !FacturenKluis.BEZIG.get(); // eenmalig: oude, leesbare facturen naar de documentenkluis
             if (!leveren && !indelen && !omzetten) { klaar(ctx, params, false); return; }
+            if (GESTOPT.contains(params.getJobId())) { klaar(ctx, params, false); return; } // Android stopte hem al
+            gestopt = false; // pas als er echt iets begint (gedeeld met andere taken van Facturen, zoals vroeger)
             try {
                 if (omzetten) FacturenKluis.omzetten(ctx);
                 if (indelen) FacturenIndeling.herindelen(ctx);
@@ -71,11 +75,13 @@ public class FacturenJob extends JobService {
             }
             return;
         }
-        if (gestopt) { klaar(ctx, params, false); return; }
+        if (GESTOPT.contains(params.getJobId())) { klaar(ctx, params, false); return; } // Android stopte hem al
+        gestopt = false;
         // Eén leverancier per keer (Android geeft een taak ±10 minuten); de volgende komt een minuut later
         final String id = beurt.get(0);
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
+                if (GESTOPT.contains(params.getJobId())) { klaar(ctx, params, false); return; }
                 String err = FacturenRun.begin(ctx, id, null, r -> {
                     try {
                         JSONObject lev = Facturen.leverancier(ctx, id);
@@ -118,6 +124,7 @@ public class FacturenJob extends JobService {
     @Override
     public boolean onStopJob(JobParameters params) {
         gestopt = true;
+        GESTOPT.add(params.getJobId());
         FacturenRun r = FacturenRun.LOPEND.get();
         if (r != null && !r.zichtbaar) r.stoppen();
         return true; // later opnieuw
