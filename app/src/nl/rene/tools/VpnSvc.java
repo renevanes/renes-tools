@@ -148,7 +148,7 @@ public class VpnSvc extends VpnService {
                 if (old != null) old.stop(); // de oude tunnel bij Android blijft tot de nieuwe er is (geen lek)
                 watchNetwork();
                 b.start();
-            } catch (Exception e) {
+            } catch (Throwable e) { // ook een Error (geen geheugen, een klasse die ontbreekt): anders stopt de hele app
                 String err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 h.post(() -> attemptFailed(gen, err));
                 return;

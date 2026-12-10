@@ -7,6 +7,8 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -22,14 +24,30 @@ public class FacturenJob extends JobService {
 
     static final int JOB_ID = 4401, JOB_NOG = 4402, JOB_TIJD = 4403, JOB_WIFI = 4404;
     static volatile boolean gestopt;
+    /** Welke taken Android stopte terwijl kies() nog besliste (per taak; gestopt is gedeeld met de andere taken van Facturen). */
+    static final java.util.Set<Integer> GESTOPT = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
     public boolean onStartJob(final JobParameters params) {
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
+        GESTOPT.remove(params.getJobId());
+        // Kijken wat er te doen is leest en ontsleutelt het dossier en wacht op Facturen.LOCK (dat ophalen of omzetten
+        // lang vast kan houden): niet op de hoofdthread, anders hapert Tools of reageert hij niet meer (ANR).
+        new Thread(App.veilig(() -> kies(ctx, params), () -> klaar(ctx, params, false)), "facturen-kies").start();
+        return true;
+    }
+
+    /** De taak is klaar: afmelden en daarna (niet ervoor: dat stopt hem) opnieuw plannen, eventueel ook de volgende leverancier. */
+    private void klaar(Context ctx, JobParameters params, boolean verder) {
+        try { jobFinished(params, false); } catch (Throwable ignored) { }
+        App.plannen(() -> { schedule(ctx); if (verder) nog(ctx); });
+    }
+
+    /** Op de draad facturen-kies: opruimen, kiezen wat aan de beurt is en dat doen (ophalen begint op de hoofdthread: WebView). */
+    private void kies(final Context ctx, final JobParameters params) {
         FacturenKluis.ruimWerkOp(ctx); // leesbare werkkopieën van een keer die afgebroken werd (alleen oude)
         final List<String> beurt = aanDeBeurt(ctx, System.currentTimeMillis());
-        // Opnieuw plannen pas ná deze taak (een taak met dezelfde id herplannen terwijl hij loopt, stopt hem)
         if (beurt.isEmpty()) {
             // Niets op te halen: dan aanleveren aan de accountant/boekhouder als dat aan de beurt is
             final List<String> ontv = FacturenAanlever.aanDeBeurt(ctx, System.currentTimeMillis());
@@ -37,51 +55,55 @@ public class FacturenJob extends JobService {
             final boolean indelen = FacturenIndeling.nodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: facturen uit de mail per leverancier
             final boolean omzetten = FacturenKluis.nodig(ctx) && !FacturenKluis.BEZIG.get(); // eenmalig: oude, leesbare facturen naar de documentenkluis
             final boolean lezen = FacturenDossier.moetLezen(ctx) && !FacturenDossier.LEZEN.get(); // na een betere herkenning: alles nog eens lezen
-            if (!leveren && !indelen && !omzetten && !lezen) { App.plannenNa(() -> schedule(ctx)); return false; }
-            gestopt = false;
-            new Thread(() -> {
-                try {
-                    if (omzetten) FacturenKluis.omzetten(ctx);
-                    if (indelen) FacturenIndeling.herindelen(ctx);
-                    if (lezen && FacturenDossier.LEZEN.compareAndSet(false, true)) {
-                        try { FacturenDossier.herkenAlle(ctx, true); } catch (Throwable e) { App.log(ctx, FacturenLeren.LOG, "opnieuw lezen lukte niet (" + e.getClass().getSimpleName() + ")"); }
-                        finally { FacturenDossier.LEZEN.set(false); }
-                    }
-                    if (leveren) for (String beurtId : ontv) {
-                        if (gestopt) break;
-                        boolean bon = beurtId.startsWith(FacturenAanlever.BON_BEURT); // alleen de bonnetjes (direct), de facturen wachten op hun moment
-                        String id = bon ? beurtId.substring(FacturenAanlever.BON_BEURT.length()) : beurtId;
-                        JSONObject r = FacturenAanlever.stuurNu(ctx, id, false, true, bon);
-                        JSONObject o = FacturenAanlever.ontvanger(ctx, id);
-                        if (r.optBoolean("bezig")) break; // een andere taak levert al aan
-                        if (o != null && (r.optBoolean("ok") || FacturenAanlever.eersteFout(ctx, id))) FacturenAanlever.melding(ctx, o, r);
-                    }
-                } catch (Throwable ignored) {
-                } finally {
-                    jobFinished(params, false);
-                    App.plannen(() -> schedule(ctx));
-                }
-            }, "facturen-aanleveren").start();
-            return true;
-        }
-        gestopt = false;
-        // Eén leverancier per keer (Android geeft een taak ±10 minuten); de volgende komt een minuut later
-        String id = beurt.get(0);
-        String err = FacturenRun.begin(ctx, id, null, r -> {
+            if (!leveren && !indelen && !omzetten && !lezen) { klaar(ctx, params, false); return; }
+            if (GESTOPT.contains(params.getJobId())) { klaar(ctx, params, false); return; } // Android stopte hem al
+            gestopt = false; // pas als er echt iets begint (gedeeld met andere taken van Facturen, zoals vroeger)
             try {
-                JSONObject lev = Facturen.leverancier(ctx, id);
-                if (lev != null && (r.optBoolean("ok") || eersteFout(ctx, lev))) Facturen.melding(ctx, lev, r);
+                if (omzetten) FacturenKluis.omzetten(ctx);
+                if (indelen) FacturenIndeling.herindelen(ctx);
+                if (lezen && FacturenDossier.LEZEN.compareAndSet(false, true)) {
+                    try { FacturenDossier.herkenAlle(ctx, true); } catch (Throwable e) { App.log(ctx, FacturenLeren.LOG, "opnieuw lezen lukte niet (" + e.getClass().getSimpleName() + ")"); }
+                    finally { FacturenDossier.LEZEN.set(false); }
+                }
+                if (leveren) for (String beurtId : ontv) {
+                    if (gestopt) break;
+                    boolean bon = beurtId.startsWith(FacturenAanlever.BON_BEURT); // alleen de bonnetjes (direct), de facturen wachten op hun moment
+                    String id = bon ? beurtId.substring(FacturenAanlever.BON_BEURT.length()) : beurtId;
+                    JSONObject r = FacturenAanlever.stuurNu(ctx, id, false, true, bon);
+                    JSONObject o = FacturenAanlever.ontvanger(ctx, id);
+                    if (r.optBoolean("bezig")) break; // een andere taak levert al aan
+                    if (o != null && (r.optBoolean("ok") || FacturenAanlever.eersteFout(ctx, id))) FacturenAanlever.melding(ctx, o, r);
+                }
             } catch (Throwable ignored) {
             } finally {
-                final boolean verder = !gestopt;
-                jobFinished(params, false);
-                App.plannen(() -> { schedule(ctx); if (verder) nog(ctx); });
+                klaar(ctx, params, false);
+            }
+            return;
+        }
+        if (GESTOPT.contains(params.getJobId())) { klaar(ctx, params, false); return; } // Android stopte hem al
+        gestopt = false;
+        // Eén leverancier per keer (Android geeft een taak ±10 minuten); de volgende komt een minuut later
+        final String id = beurt.get(0);
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                if (GESTOPT.contains(params.getJobId())) { klaar(ctx, params, false); return; }
+                String err = FacturenRun.begin(ctx, id, null, r -> {
+                    try {
+                        JSONObject lev = Facturen.leverancier(ctx, id);
+                        if (lev != null && (r.optBoolean("ok") || eersteFout(ctx, lev))) Facturen.melding(ctx, lev, r);
+                    } catch (Throwable ignored) {
+                    } finally {
+                        klaar(ctx, params, !gestopt);
+                    }
+                });
+                if (!err.isEmpty()) { klaar(ctx, params, false); return; } // er loopt al iets (met de hand gestart): later opnieuw
+                FacturenRun r = FacturenRun.LOPEND.get();
+                if (r != null) r.klaarAuto = true;
+            } catch (Throwable e) {
+                App.draadFout("facturen-begin", e);
+                klaar(ctx, params, false);
             }
         });
-        if (!err.isEmpty()) { App.plannenNa(() -> schedule(ctx)); return false; } // er loopt al iets (met de hand gestart): later opnieuw
-        FacturenRun r = FacturenRun.LOPEND.get();
-        if (r != null) r.klaarAuto = true;
-        return true;
     }
 
     /** Alleen bij de eerste mislukte poging van een periode een melding (niet bij elke nieuwe poging). */
@@ -107,6 +129,7 @@ public class FacturenJob extends JobService {
     @Override
     public boolean onStopJob(JobParameters params) {
         gestopt = true;
+        GESTOPT.add(params.getJobId());
         FacturenRun r = FacturenRun.LOPEND.get();
         if (r != null && !r.zichtbaar) r.stoppen();
         return true; // later opnieuw

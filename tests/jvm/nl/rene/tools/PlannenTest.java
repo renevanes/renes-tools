@@ -53,11 +53,20 @@ public class PlannenTest {
         check(fout.isEmpty(), "Signalen, Pakketten, Facturen en Toiletten plannen via App.plannen, niet op de hoofdthread " + fout);
 
         // 2b. Een taak die in onStartJob zichzelf herplant en false teruggeeft, plant pas daarna (plannenNa)
-        for (String f : new String[]{"FacturenJob", "ToilettenJob"}) {
+        for (String f : new String[]{"ToilettenJob"}) {
             String s = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/" + f + ".java").toPath()), StandardCharsets.UTF_8);
             check(!Pattern.compile("App\\.plannen\\([^;]*schedule\\(ctx\\)\\);\\s*return false").matcher(s).find()
                     && s.contains("App.plannenNa("), f + ": herplannen vóór return false gaat via plannenNa");
         }
+
+        // 2c. FacturenJob kiest op een eigen draad: kijken wat aan de beurt is leest en ontsleutelt het dossier en wacht op
+        //     Facturen.LOCK (dat ophalen of omzetten lang vasthoudt); op de hoofdthread kon dat Tools laten vastlopen (ANR)
+        String fj = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/FacturenJob.java").toPath()), StandardCharsets.UTF_8);
+        int s0 = fj.indexOf("public boolean onStartJob("), s1 = s0 < 0 ? -1 : fj.indexOf("return true;", s0);
+        String start = s0 < 0 || s1 < 0 ? "" : fj.substring(s0, s1);
+        check(!start.isEmpty() && start.contains("new Thread(App.veilig(") && !start.contains("aanDeBeurt(") && !start.contains("FacturenKluis.")
+                && !start.contains("FacturenIndeling.") && !start.contains("FacturenRun.begin"), "FacturenJob.onStartJob kiest op een eigen draad, niet op de hoofdthread");
+        check(fj.contains("new Handler(Looper.getMainLooper()).post(") && fj.contains("FacturenRun.begin("), "FacturenJob: ophalen (WebView) begint op de hoofdthread");
 
         // 3. SignalenJob.schedule leest bronnen en items één keer
         String sj = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/SignalenJob.java").toPath()), StandardCharsets.UTF_8);

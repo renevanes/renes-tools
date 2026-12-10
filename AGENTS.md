@@ -373,7 +373,11 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   gebeurde. Lange lijsten tonen bij binnenkomen van buiten weer de eerste 100 (in `show`).
 - **Pas bij het eerste openen** (grens van `prestaties.test.js`): een scherm dat je zelden opent en waarvan geen code de
   elementen leest vóór het scherm open is, mag zijn inhoud in `<main><template class="ui-later">…</template></main>` zetten.
-  `show()` en het zoekregister (`gsBuildIndex`) zetten die er dan in (`uiLater`). Nu bij Zelf nakijken (`s-veiligzelf`).
+  `show()` en het zoekregister (`gsBuildIndex`) zetten die er dan in (`uiLater`). Vult code de velden vóór `show()` (een
+  formulier), dan begint die functie met `uiLaterScherm('<scherm>')`. Geen code op het hoogste niveau van een script (bij het
+  laden) die elementen van zo'n scherm zoekt. Nu bij Zelf nakijken (`s-veiligzelf`), het Dossier (`s-facdos`), een leverancier
+  (`s-faclev`, `flOpen`), een factuur (`s-facstuk`, `fsToon`) en een ontvanger (`s-facontv`, `foForm`) van Facturen, een bron
+  van Toiletten (`s-wcbron`, `wcBronOpen`/`wcBronNieuw`) en een vraag van Check-in (`s-checkined`).
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
 - **Eenmalig instellen**: een kaart `class="card setup"` die weg gaat als het klaar is (`<div … hidden>`), of inklapt als er
   ook later nog iets in staat (`<details class="card setup"><summary><span class="setup-h" role="heading" aria-level="2">Eenmalig instellen</span><small id="…">stand</small></summary>…</details>`;
@@ -425,8 +429,9 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 
 **Prestaties: grenzen** (taak Prestaties en stabiliteit; logboek in het issue "Prestaties en stabiliteit: logboek").
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
-`web/index.html` zonder testbrug hooguit 4,5 MB (3,43 MB), na het starten hooguit 10.000 elementen (7.783) en
-100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
+`web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
+woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
+10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
 Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken en E-reader 60 boeken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de
