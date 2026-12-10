@@ -53,14 +53,16 @@ public class FacturenJob extends JobService {
             final List<String> ontv = FacturenAanlever.aanDeBeurt(ctx, System.currentTimeMillis());
             final boolean leveren = !ontv.isEmpty() && !FacturenAanlever.BEZIG.get();
             final boolean indelen = FacturenIndeling.nodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: facturen uit de mail per leverancier
+            final boolean namen = FacturenIndeling.namenNodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: leveranciers met een nummer als naam
             final boolean omzetten = FacturenKluis.nodig(ctx) && !FacturenKluis.BEZIG.get(); // eenmalig: oude, leesbare facturen naar de documentenkluis
             final boolean lezen = FacturenDossier.moetLezen(ctx) && !FacturenDossier.LEZEN.get(); // na een betere herkenning: alles nog eens lezen
-            if (!leveren && !indelen && !omzetten && !lezen) { klaar(ctx, params, false); return; }
+            if (!leveren && !indelen && !namen && !omzetten && !lezen) { klaar(ctx, params, false); return; }
             if (GESTOPT.contains(params.getJobId())) { klaar(ctx, params, false); return; } // Android stopte hem al
             gestopt = false; // pas als er echt iets begint (gedeeld met andere taken van Facturen, zoals vroeger)
             try {
                 if (omzetten) FacturenKluis.omzetten(ctx);
                 if (indelen) FacturenIndeling.herindelen(ctx);
+                if (namen) FacturenIndeling.namenHerstel(ctx);
                 if (lezen && FacturenDossier.LEZEN.compareAndSet(false, true)) {
                     try { FacturenDossier.herkenAlle(ctx, true); } catch (Throwable e) { App.log(ctx, FacturenLeren.LOG, "opnieuw lezen lukte niet (" + e.getClass().getSimpleName() + ")"); }
                     finally { FacturenDossier.LEZEN.set(false); }

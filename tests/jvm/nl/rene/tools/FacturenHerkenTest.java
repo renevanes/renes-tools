@@ -209,9 +209,34 @@ public class FacturenHerkenTest {
         check(!nhDoel && !FacturenHerken.leer(new JSONObject(nh.toString()), pietKm, metNh, k), "Niet herkend: geen doel en leert niets bij");
         check(!FacturenHerken.kies(metNh, FacturenHerken.kenmerken(bron("<x@onbekend99.nl>"), "KvK 99990000", k), k).optString("id").equals(FacturenHerken.NIET_HERKEND), "een nummer bij Niet herkend kiest die niet");
         JSONObject alleenNr = FacturenHerken.nieuw(FacturenHerken.kenmerken(bron("<noreply@moneybird.com>"), "KvK 66667777", k), bronLev, levs, k, "");
-        check(alleenNr.getString("naam").equals("KvK 66667777") && !alleenNr.optString("id").equals(FacturenHerken.NIET_HERKEND), "nieuw met alleen een nummer (platform zonder naam): heet naar dat nummer");
+        check(alleenNr.getString("naam").equals("Onbekend (KvK 66667777)") && !alleenNr.optString("id").equals(FacturenHerken.NIET_HERKEND), "nieuw met alleen een nummer (platform zonder naam): heet naar dat nummer");
         JSONObject eigenNr = FacturenHerken.nieuw(eigenKm, bronLev, levs, k, "");
-        check(eigenNr.getString("naam").equals("KvK 77778888") && eigenNr.getJSONObject("herken").getJSONArray("kvk").length() == 1, "doorgestuurd vanaf je eigen adres met een KvK: een leverancier op dat nummer");
+        check(eigenNr.getString("naam").equals("Onbekend (KvK 77778888)") && eigenNr.getJSONObject("herken").getJSONArray("kvk").length() == 1, "doorgestuurd vanaf je eigen adres met een KvK: een leverancier op dat nummer");
+
+        // ---------- een naam, nooit een nummer (verzonnen gegevens) ----------
+        check(FacturenHerken.lijktNummer("IBAN NL91ABNA0417164300") && FacturenHerken.lijktNummer("NL91 ABNA 0417 1643 00") && FacturenHerken.lijktNummer("KvK 66667777")
+                && FacturenHerken.lijktNummer("Onbekend (KvK 66667777)") && FacturenHerken.lijktNummer("0612345678") && FacturenHerken.lijktNummer("NL009292056B01"), "een nummer is geen naam");
+        check(!FacturenHerken.lijktNummer("KPN B.V.") && !FacturenHerken.lijktNummer("Studio 1234") && !FacturenHerken.lijktNummer("123inkt") && !FacturenHerken.lijktNummer("Vattenfall"), "een gewone naam (ook met wat cijfers) blijft een naam");
+        check(FacturenHerken.schoneNaam("NL91 ABNA 0417 1643 00").isEmpty() && FacturenHerken.schoneNaam("IBAN NL91ABNA0417164300").isEmpty(), "afzender die een rekeningnummer als naam heeft: geen naam");
+        String voet = "Factuur 2026-0042\nTotaal € 12,10\nZonnig Bouw B.V. | KvK 27124701 | IBAN NL91ABNA0417164300\nKlantgegevens\nUw bedrijf B.V.\nKvK 12345678";
+        check(FacturenHerken.pdfNaam(voet, k).equals("Zonnig Bouw B.V."), "naam uit de PDF: met rechtsvorm naast zijn eigen KvK en IBAN, niet die van Rene");
+        check(FacturenHerken.pdfNaam("Graag betalen op NL91 ABNA 0417 1643 00 t.n.v. Stichting Groen Dak", k).equals("Stichting Groen Dak"), "naam uit de PDF: achter t.n.v. bij het IBAN");
+        check(FacturenHerken.pdfNaam("Uw rekening NL20INGB0001234567 t.n.v. Rene", k).isEmpty() && FacturenHerken.pdfNaam("Mijn Bedrijf B.V.\nKvK 12345678", k).isEmpty(), "naam bij Rene's eigen nummers: niet");
+        check(FacturenHerken.pdfNaam("Totaal B.V. KvK 27124701", k).isEmpty() && FacturenHerken.pdfNaam("Iets B.V. zonder nummer", k).isEmpty() && FacturenHerken.pdfNaam(null, k).isEmpty(), "geen label als naam en geen naam zonder nummer erbij");
+        check(FacturenHerken.pdfDomein("Vragen? www.zonnigbouw.nl of mail info@zonnigbouw.nl. Rene: rene@esape.nl, x@gmail.com", k).equals("zonnigbouw.nl"), "domein uit de PDF, niet dat van Rene of gratis mail");
+        JSONObject ibanNaam = FacturenHerken.nieuw(FacturenHerken.kenmerken(new JSONObject().put("afzender", "Rene <rene@esape.nl>").put("onderwerp", "Fwd: factuur"), voet, k), bronLev, levs, k, "");
+        check(ibanNaam.getString("naam").equals("Zonnig Bouw B.V."), "nieuw zonder afzendernaam: de naam uit de PDF, niet het IBAN");
+        JSONObject domNaam = FacturenHerken.nieuw(FacturenHerken.kenmerken(bron("<noreply@zonnigbouw.nl>"), voet, k), bronLev, levs, k, "");
+        check(domNaam.getString("naam").equals("Zonnig Bouw B.V."), "domein met een naam uit de PDF die erbij past: de naam");
+        JSONObject domAnders = FacturenHerken.nieuw(FacturenHerken.kenmerken(bron("<noreply@factuurdienst.nl>"), voet, k), bronLev, levs, k, "");
+        check(domAnders.getString("naam").equals("factuurdienst.nl"), "domein met een naam uit de PDF die er niet bij past: het domein");
+        JSONObject alleenWeb = FacturenHerken.nieuw(FacturenHerken.kenmerken(new JSONObject().put("afzender", "Rene <rene@esape.nl>").put("onderwerp", "Fwd: x"), "KvK 55554444\nwww.zonnigbouw.nl", k), bronLev, levs, k, "");
+        check(alleenWeb.getString("naam").equals("zonnigbouw.nl"), "geen naam in de PDF: het domein uit de PDF in plaats van het nummer");
+        long tNaam = System.currentTimeMillis();
+        StringBuilder lang = new StringBuilder();
+        for (int i = 0; i < 5000; i++) lang.append("Bedrijf ").append(i).append(" B.V. KvK 27124701 t.n.v. ").append(rep("a", 200)).append("\n");
+        FacturenHerken.pdfNaam(lang.toString(), k); FacturenHerken.pdfDomein(lang.toString(), k);
+        check(System.currentTimeMillis() - tNaam < 5000, "naam en domein uit een lange PDF: snel genoeg");
 
         // ---------- terugzetten na overslaan ----------
         JSONObject tz = new JSONObject()

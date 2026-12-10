@@ -1028,6 +1028,15 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   wat via die bron binnenkwam, ook leveranciers die er later bij komen. Herkennen gebeurt alleen op de telefoon: geen
   opzoekdiensten, en geen namen, nummers of adressen in het logboek of in Statistieken. Interfacetest:
   `tests/ui/facturen-mail-leveranciers.test.js`.
+  **Naam van een nieuwe leverancier** (wens van Rene, 10-12-2026: een IBAN stond als naam; `FacturenHerken.titel`): de naam van de
+  afzender, anders de naam uit de PDF (`pdfNaam`: achter "t.n.v." bij zijn rekeningnummer, of met een rechtsvorm als B.V. vlak
+  bij zijn KvK-, btw- of rekeningnummer, nooit bij Rene's eigen nummers; bij een domein alleen als hij erbij past, `pastBij`),
+  het domein, het adres bij gratis mail, het domein uit de PDF (`pdfDomein`); pas daarna "Onbekend (KvK …)". Nooit een nummer
+  als naam (`lijktNummer`, ook in `schoneNaam`). `kenmerken` bewaart `pdfNaam`/`pdfDomein`. Eenmalig (`namen` in de prefs,
+  `FacturenIndeling.NAMEN_VERSIE`, `namenHerstel`, vanuit `FacturenJob` en `facturenState`): leveranciers uit de mail met een
+  nummer als naam krijgen een naam uit hun nieuwste facturen, en het dossier en de kluismap volgen de namen van alle
+  leveranciers. Een andere naam bewaren (`facturenBewaar`) werkt via `FacturenDossier.levNaam` door in het dossier
+  (`leverancierNaam`) en de map `Facturen/<leverancier>` in de kluis; bonnetjes houden hun winkel. Test: `FacturenHerkenTest`.
 - **Factuurherkenning en leren** (wens van Rene, 10-12-2026: velden zoals het factuurnummer beter, mails die geen factuur
   zijn niet als factuur, en dat verbeteren met het logboek; `FacturenSoort`, `FacturenLeren`, test `FacturenSoortTest` en
   `tests/ui/facturen-geen-factuur.test.js`). **Velden**: `FacturenDossier.herken(tekst, geleerd, hoe)` zet in `hoe` per veld

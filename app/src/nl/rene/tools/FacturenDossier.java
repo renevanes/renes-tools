@@ -116,6 +116,28 @@ final class FacturenDossier {
         }
     }
 
+    /**
+     * Een leverancier heeft een andere naam: in het dossier (leverancierNaam) en in de kluis (map Facturen/<naam>) bijwerken.
+     * Bonnetjes houden de naam van hun winkel. Geeft het aantal facturen.
+     */
+    static int levNaam(Context c, String id, String naam) throws Exception {
+        if (id == null || id.isEmpty() || naam == null || naam.trim().isEmpty()) return 0;
+        java.util.List<JSONObject> bij = new java.util.ArrayList<>();
+        synchronized (Facturen.LOCK) {
+            JSONObject all = alle(c);
+            for (Iterator<String> it = all.keys(); it.hasNext(); ) {
+                JSONObject s = all.optJSONObject(it.next());
+                if (s == null || !id.equals(s.optString("leverancier")) || Bonnetjes.isBon(s) || naam.equals(s.optString("leverancierNaam"))) continue;
+                s.put("leverancierNaam", naam);
+                bij.add(s);
+            }
+            if (bij.isEmpty()) return 0;
+            bewaar(c, all);
+            for (JSONObject s : bij) FacturenKluis.bijwerken(c, s); // naar de map met de nieuwe naam
+        }
+        return bij.size();
+    }
+
     /** Een stuk bijwerken (velden samenvoegen; JSONObject-velden zoals plekken en verzonden worden ook samengevoegd). */
     static void werkBij(Context c, String sha, JSONObject wijziging) {
         synchronized (Facturen.LOCK) {
