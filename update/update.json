@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.337",
-  "versionCode": 338,
-  "nativeLevel": 280,
+  "versionName": "1.338",
+  "versionCode": 339,
+  "nativeLevel": 281,
   "web": "index.html",
-  "webSha256": "9818d1f80b1210803f0f169901adb929dae4f14536383e9107e4dbe0b7ed7add",
+  "webSha256": "cf9b16f7ef4c64d9bd71b9e7d17d6f765666fc133a570f58397459e724fc2f03",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "d4c85d766cf9a6880795861ad658a4df0210207b897eabfc9793ab30561ffeb5",
+  "apkSha256": "1b840f1312564e93216b22973d0d5c1a2ace29a2cacce89cf68468d301ade637",
   "apkBytes": 32770603,
   "changelog": [
+    {
+      "version": "1.338",
+      "date": "2026-12-10",
+      "changes": [
+        "Facturen: kijken wat er op de achtergrond opgehaald of aangeleverd moet worden, gebeurt niet meer op de hoofddraad, zodat Tools daardoor niet kan haperen of vastlopen.",
+        "Starten iets lichter: de schermen van een leverancier, een factuur en een ontvanger (Facturen), een bron (Toiletten) en een vraag (Check-in) worden pas bij het eerste openen opgebouwd."
+      ]
+    },
     {
       "version": "1.337",
       "date": "2026-12-09",
@@ -152,18 +160,8 @@
       "changes": [
         "Zelf nakijken: de vinkjes van de checklist gaan nu mee in je backups."
       ]
-    },
-    {
-      "version": "1.318",
-      "date": "2026-12-07",
-      "changes": [
-        "Beveiligingscheck: nieuwe Servercontrole (standaard uit, Android 10 en nieuwer). Een VPN die alleen op je telefoon bestaat ziet welke servers apps opzoeken en vergelijkt ze met lijsten van bekende spyware en stalkerware; je internet gaat er gewoon buitenom en niets verlaat je telefoon. Uitzetten kan altijd met één tik: de schakelaar, Uitzetten in de melding, de VPN-tegel of de VPN-instellingen van Android. Lukt het opzoeken niet, dan zet Tools hem zelf uit.",
-        "Beveiligingscheck: zolang de Servercontrole aan staat, zie je bij Microfoon en camera wanneer die in gebruik waren (met het scherm uit valt het op).",
-        "Beveiligingscheck: haalt nu ook de openbare lijsten met spyware van onderzoekers (MVT-project, o.a. Amnesty International) op en kijkt of een app daarop staat.",
-        "Beveiligingscheck: waarschuwt als al je oproepen worden doorgeschakeld, of als er een andere SIM of provider in zit dan bij je vorige eigen scan."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-338-d4c85d766cf9.apk",
-  "webSig2": "WqPO2sLDJ5O102ViKprz7IZvu3/u8Z4auK9OvSJeoTtD/MWqkPzHLtqV0yvRVSwn8XMqoZVCtg+jaBH9NIWi6AGfFGV/kZzlkuwsv9nEPeirWKHALwgOA/NsHRjQw03IyI8tmNgVr32hD04Rxr+BR+jTCJzjXIya1S/MGkDPZskEbCuw0HdwyN8BrzZgqDh0sxFsQuxk76EtRoSZAhYjzGZKlBM5eo4otUte4HRllVnlC8F2UHciDbiVgnruZzu/Wr4WFfotJRLm0uBXhZjQs+PYinBQ+O0/JoD098LTiCdP5NfGhRcRb8CdHVNR6cLtfop9IYptBT6GHoN2DfVQ1WpjaL08Tr/jFDt1MKi/LK0/KPEzdBwpNzEdqPdLaTe6Yn0xY43/f/QjH07wSGuClioD8ZxPj4WXTq7OM4WD98vJzGu0auFdUlrcPDqcpeNujWvEAkTy81d03A0IC2jKPtsN6Alsy5dQ4xsLHfJvk0RlSM5FmT0LzhGX8y3CBY2L"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-339-1b840f131256.apk",
+  "webSig2": "IdgtgGULTVsuu6yV02YER8ZR6r5O1cRTtKIMHTfOvHj8M2ONo63WGR+c2PSpIqdHJVjpAXpjct0dXgK6IEmEV0ugDTPTtnU+CKD4Do+kcK0EUuZadSkFPB67i71DyKyX+gydgRRLjQL6eUetCi2koWnRgAYFgZg+uDV8jtmaiyqTPQDmR7W5m/vSHwpoqGomnO3fioXItEQgqdXAH5q5F+3O9X/PQgmx8h19JJceTzxdlsY8K28zG3uGPVuf0M6U9XOvvaj+uUfkPrJH2Kk9Wbx631VKYPCgqFjwg4GMxJ5I4fHdMqMqxAb7duMptXO6w074n/SYtOrgpkGCTqw2FItGC8iqku+WVhGUtap+j4KwlWZ1iR7n9Q5l4CVyeZskRdizkiGitsCtkRcNV2C2VoJwiddaN4brj+yqYsrKHzhZ72k8UFHklgJLoWcLz+okkeOKSZkPoVSjBrDBw0M9SrfZb3quVmsZg8G4umwEqEfkiaophsn6K1cMqiFBZ1eD"
 }
