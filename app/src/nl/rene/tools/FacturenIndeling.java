@@ -495,10 +495,11 @@ final class FacturenIndeling {
      */
     static int namenHerstel(Context c) {
         if (!namenNodig(c) || !BEZIG.compareAndSet(false, true)) return 0;
-        int n = 0;
+        int n = 0, mis = 0;
         try {
             if (FacturenRun.LOPEND.get() != null || FacturenAanlever.BEZIG.get() || FacturenDossier.WEGHALEN.get()) return 0;
-            JSONArray levs = Facturen.lijst(c);
+            JSONArray levs = Facturen.leveranciers(c);
+            if (levs == null || !FacturenDossier.leesbaar(c)) return 0; // niet te lezen: niets veranderen, later opnieuw
             Map<String, List<JSONObject>> per = new HashMap<>();
             for (int i = 0; i < levs.length(); i++) {
                 JSONObject l = levs.optJSONObject(i);
@@ -525,7 +526,7 @@ final class FacturenIndeling {
                             if (!slechteNaam(t)) best = t;
                         } catch (Throwable ignored) { } // dit document niet te lezen: het volgende
                     }
-                    synchronized (Facturen.LOCK) {
+                    try { synchronized (Facturen.LOCK) {
                         JSONArray nu = Facturen.leveranciers(c);
                         JSONObject l = nu == null ? null : Facturen.zoek(nu, e.getKey());
                         if (l == null || !slechteNaam(l.optString("naam"))) continue; // weg of intussen zelf een naam gegeven
@@ -539,18 +540,18 @@ final class FacturenIndeling {
                         }
                         l.put("naam", naam);
                         Facturen.bewaar(c, l, null);
-                        FacturenDossier.levNaam(c, e.getKey(), naam);
+                        FacturenDossier.levNaam(c, e.getKey(), oud);
                         n++;
-                    }
+                    } } catch (Throwable fout) { mis++; } // deze leverancier niet: de rest wel
                 }
             }
-            JSONArray alle = Facturen.lijst(c); // ook een naam die Rene eerder veranderde: het dossier en de kluis volgen nu pas
+            JSONArray alle = Facturen.lijst(c); // facturen zonder naam of met een nummer als naam: de naam van hun leverancier
             for (int i = 0; i < alle.length(); i++) {
                 JSONObject l = alle.optJSONObject(i);
-                if (l != null && !"mail".equals(l.optString("soort"))) try { FacturenDossier.levNaam(c, l.optString("id"), l.optString("naam")); } catch (Throwable ignored) { }
+                if (l != null && !"mail".equals(l.optString("soort"))) try { FacturenDossier.levNaam(c, l.optString("id"), null); } catch (Throwable ignored) { }
             }
-            if (n > 0) App.log(c, "FACTUREN", "namen hersteld: " + n);
-            Facturen.prefs(c).edit().putInt("namen", NAMEN_VERSIE).apply();
+            if (n > 0 || mis > 0) App.log(c, "FACTUREN", "namen hersteld: " + n + (mis > 0 ? ", niet gelukt: " + mis : ""));
+            Facturen.prefs(c).edit().putInt("namen", NAMEN_VERSIE).apply(); // eenmalig, ook als het bij een enkele leverancier niet lukte
         } catch (Throwable e) {
             App.log(c, "FACTUREN", "namen herstellen mislukt (" + e.getClass().getSimpleName() + ")");
         } finally {

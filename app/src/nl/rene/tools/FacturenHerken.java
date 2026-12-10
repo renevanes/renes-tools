@@ -176,7 +176,7 @@ final class FacturenHerken {
     static boolean lijktNummer(String s) {
         if (s == null) return false;
         String v = s.trim();
-        if (v.matches("(?i)^(?:onbekend\\s*\\(\\s*)?(?:iban|kvk|btw|rekening(?:nummer)?)\\b.*")) return true;
+        if (v.matches("(?i)^(?:onbekend\\s*\\(\\s*)?(?:iban|kvk|btw|rekening(?:nummer)?)\\b[\\s:.#-]*[a-z]{0,2}\\s?\\d.*")) return true;
         String c = nummer(v);
         if (c.isEmpty()) return false;
         if (c.length() <= 34 && c.matches("[A-Z]{2}\\d{2}[A-Z0-9]{10,30}") && ibanOk(c)) return true;
@@ -191,6 +191,8 @@ final class FacturenHerken {
     private static final Pattern LABEL = Pattern.compile("(?i)(?<![\\p{L}])(?:factuur|facturen|invoice|totaal|subtotaal|btw|vat|kvk|iban|bic|swift|datum|bedrag|klant|pagina|page|adres|telefoon|tel|fax|e-?mail|website|betaal\\p{L}*|rekening\\p{L}*|vervaldatum|omschrijving|aantal|prijs|periode|referentie|kenmerk|ordernummer|postbus|t\\.n\\.v)(?![\\p{L}])");
     private static final Pattern WEB = Pattern.compile("(?i)(?<![a-z0-9@._-])(?:https?://)?www\\.([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,})(?![a-z0-9-])");
     private static final Pattern MAIL = Pattern.compile("(?i)(?<![a-z0-9._%+-])[a-z0-9._%+-]{1,64}@([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,})(?![a-z0-9-])");
+    /** Het adresblok van de klant (Rene): daar staat zijn eigen naam, ook achter t.n.v. of met B.V. */
+    private static final Pattern KLANTBLOK = Pattern.compile("(?i)(?<![\\p{L}])(?:klant(?:gegevens|adres|naam)|klant\\s*:|t\\.\\s?a\\.\\s?v\\.?|factuuradres|afleveradres|leveradres|uw gegevens|gefactureerd aan|bill(?:ed)? to|ship to|aan:)(?![\\p{L}])");
     private static final Pattern ZES_CIJFERS = Pattern.compile("\\d{2}[\\s.]?\\d{2}[\\s.]?\\d{2}");
 
     /** Wat vóór pos op deze regel staat, na het laatste scheidingsteken (|, •, tab, twee spaties, komma, dubbele punt …), hooguit 6 woorden. */
@@ -244,31 +246,37 @@ final class FacturenHerken {
         if (t.length() > 60000) t = t.substring(0, 30000) + "\n" + t.substring(t.length() - 30000);
         String[] r = t.split("\\r?\\n");
         int n = Math.min(r.length, 3000);
-        boolean[] lev = new boolean[n], eig = new boolean[n];
+        boolean[] lev = new boolean[n], eig = new boolean[n], rek = new boolean[n], klant = new boolean[n];
         for (int i = 0; i < n; i++) {
             if (r[i].length() > 300) r[i] = r[i].substring(0, 300);
+            if (KLANTBLOK.matcher(r[i]).find()) for (int j = i; j < Math.min(n, i + 3); j++) klant[j] = true; // die regel en de twee eronder
             if (!ZES_CIJFERS.matcher(r[i]).find()) continue;
             List<String> nrs = new ArrayList<>(btw(r[i]));
             nrs.addAll(kvk(r[i]));
-            nrs.addAll(iban(r[i]));
-            for (String x : nrs) { if (k != null && k.eigen.contains(x)) eig[i] = true; else lev[i] = true; }
+            List<String> ib = iban(r[i]);
+            nrs.addAll(ib);
+            for (String x : nrs) {
+                if (k != null && k.eigen.contains(x)) eig[i] = true;
+                else if (k == null || !k.gedeeld.contains(x)) { lev[i] = true; if (ib.contains(x)) rek[i] = true; }
+            }
         }
         for (int i = 0; i < n; i++) {
-            if (!dichtbij(lev, i, 1) || dichtbij(eig, i, 1)) continue;
+            if (!dichtbij(rek, i, 1) || dichtbij(eig, i, 1) || klant[i]) continue; // alleen bij zijn rekeningnummer, niet in het adresblok van de klant
             Matcher m = TNV.matcher(r[i]);
             if (m.find()) { String v = pdfNaamOk(stukNa(r[i], m.end())); if (!v.isEmpty()) return v; }
         }
         Map<String, Integer> tel = new java.util.LinkedHashMap<>();
         Map<String, String> vorm = new HashMap<>();
         for (int i = 0; i < n; i++) {
-            if (!dichtbij(lev, i, 3) || dichtbij(eig, i, 1)) continue;
+            if (!dichtbij(lev, i, 3) || dichtbij(eig, i, 1) || klant[i]) continue;
+            int gewicht = lev[i] ? 3 : dichtbij(lev, i, 1) ? 2 : 1; // dichter bij zijn nummer telt zwaarder
             Matcher m = RECHTSVORM.matcher(r[i]);
             while (m.find()) {
                 String v = pdfNaamOk(stukVoor(r[i], m.start()) + " " + m.group(1));
                 if (v.isEmpty()) continue;
                 String sl = v.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}0-9]", "");
                 Integer c = tel.get(sl);
-                tel.put(sl, c == null ? 1 : c + 1);
+                tel.put(sl, (c == null ? 0 : c) + gewicht);
                 if (!vorm.containsKey(sl)) vorm.put(sl, v);
             }
         }

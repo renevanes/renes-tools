@@ -102,8 +102,8 @@ public class FacturenBridge extends GebruikBridge {
             String id = Facturen.bewaar(ctx, in, pw);
             JSONObject nu = Facturen.leverancier(ctx, id);
             if (was != null && nu != null && !was.optString("naam").equals(nu.optString("naam"))) { // andere naam: het dossier en de map in de kluis volgen
-                final String naam = nu.optString("naam");
-                new Thread(Doorwerken.door("facturen-naam", () -> { try { FacturenDossier.levNaam(ctx, id, naam); } catch (Throwable e) { App.log(ctx, "FACTUREN", "naam bijwerken lukte niet (" + e.getClass().getSimpleName() + ")"); } }), "facturen-naam").start();
+                final String oud = was.optString("naam");
+                new Thread(Doorwerken.door("facturen-naam", () -> { try { FacturenDossier.levNaam(ctx, id, oud); } catch (Throwable e) { App.log(ctx, "FACTUREN", "naam bijwerken lukte niet (" + e.getClass().getSimpleName() + ")"); } }), "facturen-naam").start();
             }
             Facturen.werkBij(ctx, id, new JSONObject().put("inlogNodig", false)); // Rene paste hem aan: de achtergrond mag het meteen weer proberen
             FacturenJob.schedule(ctx);
