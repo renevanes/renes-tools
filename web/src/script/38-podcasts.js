@@ -109,11 +109,13 @@ function pcReadText(title, text, playLabel, onPlay){
   const c = $('#modal-cancel');
   if (onPlay) c.textContent = 'Sluiten'; else c.style.display = 'none';
 }
-function pcPlayEp(ep, pod, fromStart){
-  // De plek zelf haalt de app uit wat hij bewaard heeft (actueler dan deze lijst)
-  const e = Android.podPlay(JSON.stringify({ ep: pcSlimEp(ep), pod: pcSlimPod(pod), fromStart: !!fromStart }));
+function pcPlayEp(ep, pod, fromStart, plek){
+  // De plek zelf haalt de app uit wat hij bewaard heeft (actueler dan deze lijst), tenzij Rene er zelf een koos (plek, ms)
+  const gekozen = plek != null && plek >= 0, o = { ep: pcSlimEp(ep), pod: pcSlimPod(pod), fromStart: !!fromStart && !gekozen };
+  if (gekozen) o.plek = Math.round(plek);
+  const e = Android.podPlay(JSON.stringify(o));
   if (e) { toast(e); return; }
-  pcSt = { status: 'connecting', ep: pcSlimEp(ep), pod: pcSlimPod(pod), pos: fromStart ? 0 : (+ep.pos || 0), dur: (+ep.dur || 0) * 1000, speed: pcSt.speed || 1 };
+  pcSt = { status: 'connecting', ep: pcSlimEp(ep), pod: pcSlimPod(pod), pos: gekozen ? Math.round(plek) : fromStart ? 0 : (+ep.pos || 0), dur: (+ep.dur || 0) * 1000, speed: pcSt.speed || 1 };
   pcLastSig = ''; plHintSrc('podcast'); plRender();
   pcSnelKijken();
   if (current === 'podcast') { pdRefreshRows(); pdResumeShow(); } else { pcRenderCont(); pcRenderNew(); }

@@ -1694,7 +1694,7 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
   Instellingen van Podcasts → Afspelen `#ps-tik`, register `podcast.tik`): standaard opent een tik op de rij de grote speler met die
   aflevering **klaargezet** (`pcTik` → `plVoorbeeld`; `plVb`, alleen in de interface): titel, datum en duur (`#pl-epmeta`, ook als hij speelt), details en de hele
   beschrijving (`#pl-about` open), maar er speelt nog niets en wat er speelde speelt door. ▶ (`plVbSpeel`) speelt hem af
-  waar Rene was (lukt het niet, dan blijft hij klaarstaan); spoelen, ⏮/⏭, Stop en Hierna zijn er pas als hij speelt; ⋯ is
+  waar Rene was (lukt het niet, dan blijft hij klaarstaan). De schuif werkt al (wens van Rene, 10-12-2026): een plek kiezen zet `plVb.pos`/`gekozen`, en ▶ geeft die als `plek` (ms) mee aan `podPlay` (`pcPlayEp(…, plek)`; Java begint daar, gewoon met overslaan en zonder melding, anders dan `at`; ook op een Chromecast; test `tests/ui/podcast-plek-kiezen.test.js`); de spoelknoppen, ⏮/⏭, Stop en Hierna zijn er pas als hij speelt; ⋯ is
   `plVbMenu`; dicht = weg. Slaaptimer, casten, volume en snelheid komen van wat er echt speelt (`plEcht`, `plVbModel`).
   Is het de aflevering die al speelt, dan gewoon de speler. Op slot (Extra ontgrendelen) eerst het slotscherm, daarna klaarzetten. In de lijsten dan alleen plaatje en titel, zonder ▶ (`pcPlayIc`). Geldt voor
   Verder luisteren, Nieuwe afleveringen, de afleveringen van een podcast, Downloads, Hierna en Eerder afgespeeld

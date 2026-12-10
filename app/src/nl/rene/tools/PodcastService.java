@@ -302,8 +302,9 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     if (wisVorige != null) Podcasts.wisDownload(this, wisVorige); // pas nu: de vorige speelt niet meer
                     // Vanaf de bewaarde plek (die is actueler dan wat het scherm nog weet), tenzij al beluisterd of "vanaf het begin"
                     JSONObject saved = Podcasts.progressOf(this, e.optString("key"));
-                    long start = o.has("at") ? Math.max(0, o.optLong("at")) : o.optBoolean("fromStart") ? 0 : Podcasts.startVan(saved); // beluisterd door de drempel: waar hij was
-                    if (!o.has("at") && !o.optBoolean("fromStart")) start = naPauze(start, ander ? (saved == null ? 0 : System.currentTimeMillis() - saved.optLong("t")) : pauzeSinds());
+                    // "plek": vooraf met de schuif gekozen (klaargezette aflevering); gewoon overslaan en geen melding, anders dan "at"
+                    long start = o.has("at") ? Math.max(0, o.optLong("at")) : o.has("plek") ? Math.max(0, o.optLong("plek")) : o.optBoolean("fromStart") ? 0 : Podcasts.startVan(saved); // beluisterd door de drempel: waar hij was
+                    if (!o.has("at") && !o.has("plek") && !o.optBoolean("fromStart")) start = naPauze(start, ander ? (saved == null ? 0 : System.currentTimeMillis() - saved.optLong("t")) : pauzeSinds());
                     nietsOverslaan = o.has("at");
                     adresHerkanst = false;
                     // Terug naar een aflevering die al beluisterd is: hij blijft beluisterd, ook als Rene hem niet opnieuw uitluistert

@@ -178,7 +178,7 @@ public class PodcastBridge extends AiBridge {
         Podcasts.saveProgress(ctx, key, 0, 0, played);
     }
 
-    /** Afspelen: {ep, pod, pos?}. */
+    /** Afspelen: {ep, pod, fromStart?, plek? (ms, vooraf gekozen), at?, nav?}. */
     @JavascriptInterface public String podPlay(String json) {
         try {
             JSONObject o = new JSONObject(json), e = o.getJSONObject("ep");
@@ -188,7 +188,8 @@ public class PodcastBridge extends AiBridge {
             if (Cast.active()) { // er wordt gecast: daar afspelen
                 final JSONObject ep = e, pod = o.optJSONObject("pod");
                 final boolean fromStart = o.optBoolean("fromStart");
-                new Thread(App.veilig(() -> Cast.load(Cast.fromEpisode(ctx, ep, pod, fromStart))), "cast-load").start();
+                final long plek = o.has("plek") ? Math.max(0, o.optLong("plek")) : -1; // vooraf met de schuif gekozen
+                new Thread(App.veilig(() -> { Cast.Item it = Cast.fromEpisode(ctx, ep, pod, fromStart); if (plek >= 0) it.startMs = plek; Cast.load(it); }), "cast-load").start();
                 return "";
             }
             PodcastService.send(ctx, PodcastService.PLAY, o.toString());

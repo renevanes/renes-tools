@@ -231,7 +231,7 @@ function plRender(){
   $('#pl-livebadge').style.display = m.src === 'radio' && !sh ? '' : 'none';
   $('#pl-livebadge').classList.toggle('on', m.playing);
   const seek = $('#pl-seek');
-  seek.disabled = !seekable || !!m.voorbeeld;
+  seek.disabled = !seekable; // ook klaargezet: eerst de plek kiezen, dan ▶
   if (!plSeeking) {
     if (m.src === 'podcast') {
       seek.value = m.dur > 0 ? Math.round(m.pos / m.dur * 1000) : 0;
@@ -377,7 +377,8 @@ function plAutoPlay(r){ r = r || plAuto; if (!r || !r.ep) return; pcPlayEp(r.ep,
 /* Klaarzetten (instelling podTik 'lezen', wens van Rene 30-11-2026): een tik op een aflevering opent de speler met die
    aflevering, met de details en de beschrijving, maar speelt nog niet af. Wat er speelde, speelt door tot je op ▶ tikt.
    Alleen in de interface: plVb = {ep, pod, pos (ms, alleen tonen)}; weg zodra de speler dichtgaat of je afspeelt.
-   Afspelen begint waar je was (de app weet dat zelf); spoelen kan pas als hij speelt. */
+   Afspelen begint waar je was (de app weet dat zelf), of op de plek die Rene vooraf met de schuif koos (plVb.gekozen,
+   wens van Rene 10-12-2026: eerst de plek kiezen, dan ▶; Java: podPlay met plek). De spoelknoppen pas als hij speelt. */
 let plVb = null;
 function plVoorbeeld(ep, pod){
   if (!ep) return;
@@ -388,7 +389,7 @@ function plVoorbeeld(ep, pod){
     if (tsWacht('podcasts')) ts.daarna = () => plVoorbeeld(ep, pod);
     return;
   }
-  plVb = nu ? null : { ep: Object.assign({}, ep), pod: Object.assign({}, pod || {}), pos: ep.done ? 0 : Math.max(0, +ep.pos || 0) };
+  plVb = nu ? null : { ep: Object.assign({}, ep), pod: Object.assign({}, pod || {}), pos: ep.done ? 0 : Math.max(0, +ep.pos || 0), gekozen: false };
   plQueueSig = ''; plDescSig = null;
   if (plIsOpen) { $('#pl-scroll').scrollTop = 0; plRender(); setTimeout(() => $('#pl-titleh').focus({ preventScroll: true }), 30); } // de rij die je aantikte is weg
   else plOpen();
@@ -407,14 +408,15 @@ function plVbModel(){
 /* ▶ in de speler: nu echt afspelen, waar je was (of vanaf het begin) */
 function plVbSpeel(vanafBegin){
   const v = plVb; if (!v) return;
-  pcPlayEp(v.ep, v.pod, !!vanafBegin || !!v.ep.done);
+  if (!vanafBegin && v.gekozen) pcPlayEp(v.ep, v.pod, false, v.pos); // de plek die Rene met de schuif koos
+  else pcPlayEp(v.ep, v.pod, !!vanafBegin || !!v.ep.done);
   if (!(pcSt.ep && pcSt.ep.key === v.ep.key)) return; // afspelen lukte niet (de melding staat er): klaar laten staan
   plVb = null; plQueueSig = ''; plDescSig = null;
   plRender(); setTimeout(plTick, 400);
 }
 function plVbMenu(){
   const v = plVb; if (!v) return;
-  const acts = [{ kop: t('Deze aflevering') }, [+v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false)]];
+  const acts = [{ kop: t('Deze aflevering') }, [v.gekozen ? t('Afspelen vanaf {tijd}', { tijd: fmtClock(v.pos) }) : +v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false)]];
   if (+v.pos > 0) acts.push(['Vanaf het begin', () => plVbSpeel(true)]);
   acts.push(['Als volgende afspelen', () => { plAddToQueue(v.ep, v.pod, true); }], ['＋ Toevoegen aan Hierna', () => plAddToQueue(v.ep, v.pod, false)]);
   if (v.pod && v.pod.feed && plDoel(plModel(), 'bron')) acts.push(['Naar de podcast', () => { plClose(); pdOpen(v.pod); }]);
@@ -609,7 +611,7 @@ function plSeekDone(){
   plSeeking = false;
   const m = plModel(); if (!m) return;
   const v = +$('#pl-seek').value / 1000;
-  if (m.voorbeeld) { plRender(); return; }
+  if (m.voorbeeld) { if (plVb && m.dur > 0) { plVb.pos = Math.round(m.dur * v); plVb.gekozen = true; } plRender(); return; } // klaargezet: ▶ begint daar
   if (m.src === 'podcast') { if (!(m.dur > 0)) return; const ms = Math.round(m.dur * v); Android.podSeek(ms); pcSt.pos = ms; }
   else if (m.shift) { const total = (+m.shift.back || 0) + (+m.shift.behind || 0); Android.radioShiftTo(Math.round(total * (1 - v))); setTimeout(plTick, 300); }
   plRender();
