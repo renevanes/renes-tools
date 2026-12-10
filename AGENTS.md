@@ -728,7 +728,7 @@ Playwright, Node of Java van de CI.
    `statistiek/`) open voor de sessie, lees dan de rapporten sinds vorige week. Vastlopers (soort + plek) en logsoorten die
    opeens vaak voorkomen: oplossen, of met de reden in het issue zetten. Lees ook `logboek/` (het opgeschoonde foutlogboek
    per installatie) en zoek na wat daar misgaat, zoals "Foutlogboek nalopen" beschrijft (met `tools/logboek/analyse.py`
-   en het issue "Logboek-analyse: logboek"). Niet bereikbaar: zeg dat in de reactie.
+   en het issue "Logboek-analyse: logboek"). Voor facturen ook `tools/logboek/herkenning.py` (hoe goed de factuurherkenning is). Niet bereikbaar: zeg dat in de reactie.
 9. **Branches opruimen:** verwijder op GitHub branches die al helemaal in main zitten en ouder zijn dan 14 dagen
    (`git branch -r --merged origin/main`, datum met `git log -1 --format=%cs <branch>`; weghalen met
    `gh api -X DELETE repos/renevanes/renes-tools/git/refs/heads/<branch>`). Nooit `main`, `publiceren-slot`,
@@ -1023,6 +1023,27 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   wat via die bron binnenkwam, ook leveranciers die er later bij komen. Herkennen gebeurt alleen op de telefoon: geen
   opzoekdiensten, en geen namen, nummers of adressen in het logboek of in Statistieken. Interfacetest:
   `tests/ui/facturen-mail-leveranciers.test.js`.
+- **Factuurherkenning en leren** (wens van Rene, 10-12-2026: velden zoals het factuurnummer beter, mails die geen factuur
+  zijn niet als factuur, en dat verbeteren met het logboek; `FacturenSoort`, `FacturenLeren`, test `FacturenSoortTest` en
+  `tests/ui/facturen-geen-factuur.test.js`). **Velden**: `FacturenDossier.herken(tekst, geleerd, hoe)` zet in `hoe` per veld
+  met welke regel het gevonden is (vaste woorden: tabel, blok, label, factuur, sterk, datum, naam, te-betalen, totaal, bedrag,
+  btw, geleerd); `blokken` leest namen onder elkaar met de waarden in een blok eronder (twee kolommen). Betere herkenning =
+  `HERKEN_VERSIE` omhoog: `FacturenJob` leest dan alles nog eens (`moetLezen`, `LEZEN`). **Geen factuur** (keuze van Rene:
+  meteen overslaan): `Facturen.geenFactuur` beoordeelt elke bijlage uit de mail vóór het toewijzen (`FacturenSoort.beoordeel`:
+  punten voor factuurwoorden en gevonden velden, aftrek voor soorten als voorwaarden, offerte, orderbevestiging,
+  nieuwsbrief in de naam, de kop van de PDF of het onderwerp; zonder tekst alleen bij een duidelijk teken). Niet bewaard;
+  `verwerkt` krijgt `geenFactuur`, de lijst staat in `facturen/overgeslagen.json` (hooguit 100; niet in de leesbare
+  Toolgegevens) en op het scherm `s-facgeen` (Toch een factuur = leren en de mailbron vanaf die mail opnieuw laten zoeken;
+  Klopt = uit de lijst; nieuwe staan bij Let op). **Leren** (`facturen/leren.json`, per leverancier-id, of `@domein` als er
+  nog geen leverancier is): past Rene een veld aan (`facturenDossierMeta`), dan zoekt `naCorrectie` de juiste waarde in de
+  PDF en onthoudt het woord ervoor (`labelVan`, hooguit 4 per veld) en leest daarna de andere facturen van die leverancier
+  opnieuw; "Geen factuur: alleen dit soort document" in het dossier en Toch een factuur onthouden de vorm van bijlage en
+  onderwerp (`FacturenSoort.patroon`, cijfers als #). **Logboek** (soort `FACTUURHERKEN`, `FacturenLeren.logDocument`):
+  per document de bron, het oordeel met score en redenen (vaste codes), per veld de regel of `-`, en de leverancier gehasht
+  met het zout uit `leren.json` (`levHash`); per correctie het veld, de regel die het fout had en of er iets geleerd is.
+  Nooit bedragen, nummers, namen, labels of tekst uit de mail of PDF. Nalopen: `python3 tools/logboek/herkenning.py <map
+  logboek/> [--sinds …]` (welke regel het vaakst verbeterd wordt, welke redenen bij een verkeerd oordeel horen;
+  `tests/logboek/test_herkenning.py`). Nieuwe regel of reden = een vaste code, in de test en in de uitleg van het script.
 - **Leveranciers beheren** (wens van Rene, 09-12-2026; `63c-leveranciers.js`, `FacturenIndeling.blokKeuzes`/`verwijderEnBlokkeer`/`negeer`,
   test `tests/ui/facturen-leveranciers-beheer.test.js` en `FacturenHerkenTest`): een nieuw gevonden leverancier (`nieuw`) staat
   op het tabblad Leveranciers in de subtab **Te beoordelen** (Klopt en verwijderen in de rij); zijn facturen staan in het dossier, maar gaan pas

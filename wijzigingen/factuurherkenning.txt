@@ -1,0 +1,3 @@
+Facturen herkent het factuurnummer en andere gegevens beter, ook als namen en waarden in twee kolommen staan
+Bijlagen uit je mail die geen factuur zijn (voorwaarden, nieuwsbrief, orderbevestiging) slaat Facturen meteen over; je ziet ze bij Instellingen van Facturen → Overgeslagen: geen factuur, met Toch een factuur
+Facturen leert van je verbeteringen: pas je een factuurnummer, datum of bedrag aan, dan leest het de volgende factuur van die leverancier goed; ook "Geen factuur" onthoudt het per leverancier

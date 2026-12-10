@@ -329,7 +329,7 @@ public class FacturenBridge extends GebruikBridge {
     }
 
     /** Ontbrekende gegevens opnieuw uit de PDF's lezen (op de achtergrond); antwoord via onFacturenHerkend({aantal} of {error}). */
-    private static final java.util.concurrent.atomic.AtomicBoolean HERKEN = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.atomic.AtomicBoolean HERKEN = FacturenDossier.LEZEN;
 
     @JavascriptInterface public void facturenDossierHerken() {
         if (!HERKEN.compareAndSet(false, true)) return; // loopt al: die meldt zich straks
@@ -385,8 +385,46 @@ public class FacturenBridge extends GebruikBridge {
 
     /** Factuurgegevens aanpassen: {nummer, datum, bedrag, btw, categorie, notitie}. Geeft "" of een fout. */
     @JavascriptInterface public String facturenDossierMeta(String sha, String json) {
-        try { FacturenDossier.meta(ctx, sha, new JSONObject(json == null ? "{}" : json)); return ""; }
+        try {
+            JSONObject oud = FacturenDossier.meta(ctx, sha, new JSONObject(json == null ? "{}" : json));
+            JSONObject s = FacturenDossier.alle(ctx).optJSONObject(sha);
+            JSONObject nieuw = s == null ? null : s.optJSONObject("meta");
+            // Leren van de correctie (leest de PDF): op een eigen draad, de interface wacht er niet op
+            if (nieuw != null && !Bonnetjes.isBon(s)) new Thread(App.veilig(() -> FacturenLeren.naCorrectie(ctx, sha, oud, nieuw)), "facturen-leren").start();
+            return "";
+        }
         catch (Exception e) { return e.getMessage() == null ? "Bewaren lukt niet" : e.getMessage(); }
+    }
+
+    /** Rene: dit document is geen factuur (uit het dossier, en Tools onthoudt het voor deze soort bijlage). Geeft "" of een fout. */
+    @JavascriptInterface public String facturenDossierGeenFactuur(String sha) {
+        try {
+            if (FacturenIndeling.BEZIG.get()) return "De facturen uit je mail worden nu ingedeeld; probeer het straks nog een keer";
+            FacturenLeren.geenFactuur(ctx, sha == null ? "" : sha);
+            return "";
+        } catch (Exception e) { return e.getMessage() == null ? "Lukt niet" : e.getMessage(); }
+    }
+
+    /** Bijlagen uit de mail die Tools oversloeg omdat ze geen factuur leken: {lijst: [{sha, afzender, onderwerp, bijlage, maildatum, t}]}. */
+    @JavascriptInterface public String facturenGeenFactuur() {
+        try {
+            JSONArray a = FacturenLeren.overgeslagen(ctx).optJSONArray("lijst"), o = new JSONArray();
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject x = a.optJSONObject(i);
+                if (x != null) o.put(new JSONObject().put("sha", x.optString("sha")).put("afzender", x.optString("afzender")).put("onderwerp", x.optString("onderwerp"))
+                        .put("bijlage", x.optString("bijlage")).put("maildatum", x.optLong("maildatum")).put("t", x.optLong("t")));
+            }
+            return new JSONObject().put("lijst", o).toString();
+        } catch (Exception e) { return "{\"lijst\":[]}"; }
+    }
+
+    /** Een overgeslagen bijlage: toch = toch een factuur (de volgende keer opnieuw ophalen), anders uit de lijst halen. Geeft "" of een fout. */
+    @JavascriptInterface public String facturenGeenFactuurKeuze(String sha, boolean toch) {
+        try {
+            if (toch) { FacturenLeren.tochFactuur(ctx, sha == null ? "" : sha); App.plannen(() -> FacturenJob.schedule(ctx)); }
+            else FacturenLeren.overgeslagenWeg(ctx, sha == null ? "" : sha);
+            return "";
+        } catch (Exception e) { return e.getMessage() == null ? "Lukt niet" : e.getMessage(); }
     }
 
     /** Opnieuw aanleveren aan deze ontvanger (de volgende keer, of met Nu versturen). */

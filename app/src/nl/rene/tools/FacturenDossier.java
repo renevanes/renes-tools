@@ -158,11 +158,21 @@ final class FacturenDossier {
                     .put("plekken", new JSONObject().put("app", app))
                     .put("verzonden", new JSONObject());
             if (extra != null) for (Iterator<String> it = extra.keys(); it.hasNext(); ) { String k = it.next(); s.put(k, extra.get(k)); }
-            // Factuurgegevens uit de tekst van de PDF (Android 15+), anders uit de bestandsnaam
-            JSONObject meta = herken((tekst == null ? tekst(f) : tekst) + "\n" + naamZonderSha(p.naam, p.sha));
+            // Factuurgegevens uit de tekst van de PDF (Android 15+), anders uit de bestandsnaam; met wat Tools bij deze
+            // leverancier geleerd heeft. Uit de mail ook: is het wel een factuur? (FacturenSoort; anders apart om te beoordelen)
+            String pdfTekst = tekst == null ? tekst(f) : tekst;
+            JSONObject hoe = new JSONObject();
+            String levId = lev.optString("id");
+            JSONObject geleerd = FacturenLeren.voor(c, levId);
+            JSONObject meta = herken(pdfTekst + "\n" + naamZonderSha(p.naam, p.sha), geleerd, hoe);
+            boolean uitDeMail = "mail".equals(bron.optString("soort"));
+            JSONObject herk = FacturenLeren.herkenning(c, levId, pdfTekst, p.naam, bron, uitDeMail, meta, hoe);
+            s.put("herkenning", herk);
             meta.put("bron", meta.length() > 0 ? "herkend" : "");
             if (PdfDoc.canText()) meta.put("versie", HERKEN_VERSIE);
             s.put("meta", meta);
+            FacturenLeren.log(c, FacturenLeren.logDocument("nieuw", bron.optString("soort"), meta, hoe, uitDeMail ? herk : null,
+                    !pdfTekst.trim().isEmpty(), FacturenLeren.levHash(c, levId)));
             JSONObject stuk;
             synchronized (Facturen.LOCK) {
                 JSONObject all = alle(c);
@@ -353,8 +363,8 @@ final class FacturenDossier {
         }
     }
 
-    /** Factuurgegevens met de hand aanpassen. */
-    static void meta(Context c, String sha, JSONObject in) throws Exception {
+    /** Factuurgegevens met de hand aanpassen. Geeft de gegevens van vóór de aanpassing (om van te leren, FacturenLeren). */
+    static JSONObject meta(Context c, String sha, JSONObject in) throws Exception {
         JSONObject m = new JSONObject();
         for (String k : new String[]{"nummer", "datum", "bedrag", "btw", "notitie", "categorie", "vervaldatum", "betaald", "btw21", "btw9", "btw0", "betaalwijze"}) {
             String v = in.optString(k, "").trim();
@@ -383,10 +393,12 @@ final class FacturenDossier {
             JSONObject all = alle(c);
             JSONObject s = all.optJSONObject(sha);
             if (s == null) throw new Exception("Factuur niet gevonden in het dossier");
+            JSONObject oud = s.optJSONObject("meta") == null ? new JSONObject() : new JSONObject(s.optJSONObject("meta").toString());
             s.put("meta", m);
             if (!lev.isEmpty()) s.put("leverancierNaam", lev);
             bewaar(c, all);
             FacturenKluis.bijwerken(c, s); // datum, bedrag en leverancier ook bij het document in de kluis
+            return oud;
         }
     }
 
@@ -672,7 +684,7 @@ final class FacturenDossier {
             for (Iterator<String> j = vw.keys(); j.hasNext(); ) {
                 String sha = j.next();
                 JSONObject r = vw.optJSONObject(sha);
-                if (r == null || r.optBoolean("buiten") || r.optBoolean("overgeslagen")) continue; // buiten de periode of overgeslagen: niet bewaard
+                if (r == null || r.optBoolean("buiten") || r.optBoolean("overgeslagen") || r.optBoolean("geenFactuur")) continue; // buiten de periode of overgeslagen: niet bewaard
                 String bij = r.optString("l", id); // uit de mail: bij de leverancier waar hij hoort
                 JSONObject levBij = bij.equals(id) ? lev : Facturen.leverancier(c, bij);
                 File f = new File(Facturen.pdfDir(c, bij), r.optString("n"));
@@ -691,7 +703,18 @@ final class FacturenDossier {
     }
 
     /** Versie van het herkennen: gaat omhoog als herken() beter wordt, dan wordt alles nog een keer gelezen. */
-    static final int HERKEN_VERSIE = 3;
+    static final int HERKEN_VERSIE = 4;
+
+    /** Er wordt nu gelezen (herkenAlle): met de hand (de knop in het dossier) of op de achtergrond (FacturenJob). */
+    static final java.util.concurrent.atomic.AtomicBoolean LEZEN = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    /** Staat er in het dossier iets wat (opnieuw) gelezen moet worden en kan deze telefoon tekst uit een PDF lezen? */
+    static boolean moetLezen(Context c) {
+        if (!PdfDoc.canText()) return false;
+        JSONObject all = alle(c);
+        for (Iterator<String> it = all.keys(); it.hasNext(); ) { JSONObject s = all.optJSONObject(it.next()); if (s != null && !Bonnetjes.isBon(s) && opnieuwLezen(s)) return true; }
+        return false;
+    }
 
     /** Mist er iets (geen datum, bedrag of betaaldatum) en is het niet met de hand ingevuld? Dan nog eens lezen. (zonder Android) */
     static boolean opnieuwLezen(JSONObject s) {
@@ -738,11 +761,24 @@ final class FacturenDossier {
         }
         if (lezen.isEmpty()) return 0;
         java.util.Map<String, JSONObject> nieuw = new java.util.LinkedHashMap<>();
+        java.util.Map<String, JSONObject> herkenning = new java.util.HashMap<>();
+        JSONObject leren = FacturenLeren.alles(c);
+        String zout = leren.optString("zout");
         for (java.util.Map.Entry<String, JSONObject> e : lezen.entrySet()) { // buiten het slot: PDF's lezen duurt even
             JSONObject s = e.getValue();
             String tekst;
             try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekst(st.f); }
-            nieuw.put(e.getKey(), herken(tekst + "\n" + naamZonderSha(s.optString("origineel"), s.optString("sha")) + "\n" + naamZonderSha(s.optString("naam"), s.optString("sha"))));
+            String levId = s.optString("leverancier");
+            JSONObject geleerd = FacturenLeren.leert(levId) ? leren.optJSONObject("lev").optJSONObject(levId) : null, hoe = new JSONObject();
+            JSONObject m = herken(tekst + "\n" + naamZonderSha(s.optString("origineel"), s.optString("sha")) + "\n" + naamZonderSha(s.optString("naam"), s.optString("sha")), geleerd, hoe);
+            nieuw.put(e.getKey(), m);
+            JSONObject bron = s.optJSONObject("bron") == null ? new JSONObject() : s.optJSONObject("bron");
+            boolean uitDeMail = "mail".equals(bron.optString("soort")) && !Bonnetjes.isBon(s);
+            JSONObject soort = uitDeMail ? FacturenSoort.beoordeel(tekst, m, bron.optString("bijlage", s.optString("origineel")), bron.optString("onderwerp"), geleerd) : new JSONObject();
+            JSONObject h = new JSONObject().put("hoe", hoe).put("t", System.currentTimeMillis()).put("versie", HERKEN_VERSIE);
+            if (soort.length() > 0) h.put("soort", soort.optString("soort")).put("score", soort.optInt("score")).put("redenen", soort.optJSONArray("redenen"));
+            herkenning.put(e.getKey(), h);
+            FacturenLeren.log(c, FacturenLeren.logDocument("opnieuw", bron.optString("soort"), m, hoe, uitDeMail ? soort : null, !tekst.trim().isEmpty(), FacturenLeren.levHash(zout, levId)));
         }
         int beter = 0;
         synchronized (Facturen.LOCK) {
@@ -753,6 +789,8 @@ final class FacturenDossier {
                 JSONObject oud = s.optJSONObject("meta"), m = aanvullen(oud, e.getValue());
                 if (gevuld(m) > gevuld(oud)) beter++;
                 s.put("meta", m);
+                JSONObject h = herkenning.get(e.getKey()); // het oordeel over al bewaarde documenten is alleen voor het logboek
+                if (h != null) s.put("herkenning", h);
             }
             bewaar(c, all);
             for (String sha : nieuw.keySet()) { JSONObject s = all.optJSONObject(sha); if (s != null) FacturenKluis.bijwerken(c, s); }
@@ -777,19 +815,21 @@ final class FacturenDossier {
     }
 
     // Namen van velden zoals ze op facturen staan (ook in een kopregel van een tabel, met de waarden op de regel eronder)
-    private static final String L_NUMMER = "factuur ?nummer|factuur ?nr\\.?|factuurnr|nota ?nummer|nota ?nr\\.?|invoice (?:number|no\\.?)|invoice ?#|documentnummer";
-    private static final String L_DATUM = "factuurdatum|factuur datum|notadatum|documentdatum|datum factuur|invoice date|rechnungsdatum|datum";
-    private static final String L_VERVAL = "uiterste betaaldatum|uiterlijk betalen(?: op| voor)?|vervaldatum|betaaldatum|due date|payment due";
-    private static final String L_ANDERS = "leverdatum|subtotaal|totaal excl\\.?(?: btw)?|totaal btw|btw|klant ?nummer|klantnr\\.?|debiteur ?nummer|debiteurnr\\.?|contract ?nummer|referentie|periode|betalingskenmerk|btw[- ]?nummer|kvk[- ]?nummer|pagina";
-    private static final String L_BEDRAG = "totaal te betalen|te betalen|totaalbedrag|totaal incl\\.?(?: btw)?|factuurbedrag|totaal";
-    private static final String DATUMWAARDE = "\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2} " + "(?:jan(?:uari)?|feb(?:ruari)?|mrt|maart|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|aug(?:ustus)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.? \\d{4}|\\d{4}-\\d{2}-\\d{2}";
+    static final String L_NUMMER = "factuur[ -]?nummer|factuur[ -]?nr\\.?|factuurnr\\.?|fact\\.? ?nr\\.?|nummer factuur|nota[ -]?nummer|nota[ -]?nr\\.?|notanr\\.?|invoice (?:number|no\\.?|nr\\.?|id)|invoice ?#|invoice-?nr\\.?|rechnungs?[ -]?(?:nummer|nr\\.?)|rechnung nr\\.?|documentnummer|creditnota ?nummer|creditnotanummer|factuur ?id|factuurreferentie";
+    static final String L_DATUM = "factuurdatum|factuur datum|notadatum|documentdatum|datum factuur|invoice date|rechnungsdatum|datum";
+    static final String L_VERVAL = "uiterste betaaldatum|uiterlijk betalen(?: op| voor)?|vervaldatum|betaaldatum|due date|payment due";
+    static final String L_ANDERS = "leverdatum|subtotaal|totaal excl\\.?(?: btw)?|totaal btw|btw|klant ?nummer|klantnr\\.?|klant ?id|debiteur ?nummer|debiteurnr\\.?|relatie ?nummer|relatienr\\.?|contract ?nummer|order ?nummer|ordernr\\.?|bestel ?nummer|referentie|uw referentie|periode|betalingskenmerk|btw[- ]?nummer|kvk[- ]?nummer|iban|pagina";
+    static final String L_BEDRAG = "totaal te betalen|te betalen|totaalbedrag|totaal incl\\.?(?: btw)?|factuurbedrag|totaal";
+    static final String DATUMWAARDE = "\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2} " + "(?:jan(?:uari)?|feb(?:ruari)?|mrt|maart|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|aug(?:ustus)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.? \\d{4}|\\d{4}-\\d{2}-\\d{2}";
+    /** Een datum zoals op facturen, ook "5 okt 2026" en "05-okt-26". */
+    static final String DATUM_RUIM = "(?:" + DATUMWAARDE + "|\\d{1,2}[-/. ](?:" + MAAND + ")\\.?[-/. ]\\d{2,4})";
     private static final String BEDRAGWAARDE = "(?:€|eur)?\\s?-?\\d{1,3}(?:\\.\\d{3})*,\\d{2}(?![\\d])|(?:€|eur)?\\s?-?\\d+\\.\\d{2}(?![\\d.])";
 
     /**
      * Een tabel met een kopregel (bijv. "Factuurnummer  Factuurdatum  Vervaldatum") en de waarden op de regel eronder:
      * per kolom de waarde in dezelfde volgorde. Vult alleen wat nog ontbreekt.
      */
-    private static void kopregels(String t, JSONObject m) throws Exception {
+    private static void kopregels(String t, JSONObject m, JSONObject hoe) throws Exception {
         String[] regels = t.split("\\r?\\n");
         Pattern lab = Pattern.compile("(?i)(?<![a-z])(?:(" + L_VERVAL + ")|(" + L_NUMMER + ")|(" + L_DATUM + ")|(" + L_ANDERS + ")|(" + L_BEDRAG + "))(?![a-z])");
         Pattern waarde = Pattern.compile("(?i)(" + DATUMWAARDE + ")|(" + BEDRAGWAARDE + ")|([A-Z0-9][A-Z0-9./-]*)");
@@ -811,10 +851,42 @@ final class FacturenDossier {
             for (int k = 0; k < soorten.size(); k++) {
                 String soort = soorten.get(k), v = waarden.get(k);
                 if (soort.isEmpty() || !m.optString(soort).isEmpty()) continue;
-                if (soort.equals("nummer") && geldigNummer(v)) m.put("nummer", v.replaceAll("[./-]+$", ""));
-                else if (soort.equals("datum") || soort.equals("vervaldatum")) { String d = datum(v); if (d != null) m.put(soort, d); }
-                else if (soort.equals("bedrag")) { String b = bedrag(v); if (b != null) m.put("bedrag", b); }
+                if (soort.equals("nummer") && geldigNummer(v)) { m.put("nummer", v.replaceAll("[./-]+$", "")); hoe.put("nummer", "tabel"); }
+                else if (soort.equals("datum") || soort.equals("vervaldatum")) { String d = datum(v); if (d != null) { m.put(soort, d); hoe.put(soort, "tabel"); } }
+                else if (soort.equals("bedrag")) { String b = bedrag(v); if (b != null) { m.put("bedrag", b); hoe.put("bedrag", "tabel"); } }
             }
+        }
+    }
+
+    /**
+     * Een blok namen onder elkaar met de waarden in een tweede blok eronder (zo geeft een PDF met twee kolommen zijn tekst
+     * vaak terug): "Factuurnummer / Factuurdatum / Klantnummer" en daarna "F-2026-12 / 5-10-2026 / 4711". Per regel één naam,
+     * minstens twee, en direct daarna evenveel regels met elk één waarde. Vult alleen wat nog ontbreekt.
+     */
+    private static void blokken(String t, JSONObject m, JSONObject hoe) throws Exception {
+        String[] regels = t.split("\\r?\\n");
+        Pattern lab = Pattern.compile("(?i)^\\s*(?:(" + L_VERVAL + ")|(" + L_NUMMER + ")|(" + L_DATUM + ")|(" + L_ANDERS + ")|(" + L_BEDRAG + "))\\s*[:#.]?\\s*$");
+        Pattern waarde = Pattern.compile("(?i)^\\s*(?:€|eur)?\\s*(" + DATUM_RUIM + "|" + BEDRAGWAARDE + "|[A-Z0-9][A-Z0-9./ -]{0,30}[A-Z0-9])\\s*$");
+        for (int i = 0; i < regels.length; i++) {
+            java.util.List<String> soorten = new java.util.ArrayList<>();
+            int j = i;
+            for (; j < regels.length; j++) {
+                Matcher x = lab.matcher(regels[j]);
+                if (!x.find()) break;
+                soorten.add(x.group(1) != null ? "vervaldatum" : x.group(2) != null ? "nummer" : x.group(3) != null ? "datum" : x.group(5) != null ? "bedrag" : "");
+            }
+            if (soorten.size() < 2 || j + soorten.size() > regels.length) { i = Math.max(i, j - 1); continue; }
+            java.util.List<String> waarden = new java.util.ArrayList<>();
+            for (int k = 0; k < soorten.size(); k++) { Matcher w = waarde.matcher(regels[j + k]); if (!w.find()) break; waarden.add(w.group(1).trim()); }
+            if (waarden.size() != soorten.size()) { i = j - 1; continue; }
+            for (int k = 0; k < soorten.size(); k++) {
+                String soort = soorten.get(k), v = waarden.get(k);
+                if (soort.isEmpty() || !m.optString(soort).isEmpty()) continue;
+                if (soort.equals("nummer")) { String n = v.replaceAll("[./-]+$", ""); if (geldigNummer(n) && datum(n) == null) { m.put("nummer", n); hoe.put("nummer", "blok"); } }
+                else if (soort.equals("datum") || soort.equals("vervaldatum")) { String d = datum(v); if (d != null) { m.put(soort, d); hoe.put(soort, "blok"); } }
+                else if (soort.equals("bedrag")) { String b = bedrag(v); if (b != null) { m.put("bedrag", b); hoe.put("bedrag", "blok"); } }
+            }
+            i = j + soorten.size() - 1;
         }
     }
 
@@ -826,31 +898,41 @@ final class FacturenDossier {
     }
 
     /** Factuurnummer, -datum, totaalbedrag, btw en uiterste betaaldatum uit de tekst van een factuur (of de bestandsnaam). */
-    static JSONObject herken(String tekst) {
+    static JSONObject herken(String tekst) { return herken(tekst, null, null); }
+
+    /**
+     * Zoals herken(tekst), met wat Tools bij deze leverancier geleerd heeft (FacturenLeren: dat gaat voor) en in hoe per
+     * veld met welke regel het gevonden is (vaste woorden voor het logboek: tabel, blok, label, factuur, sterk, datum, naam,
+     * te-betalen, totaal, bedrag, btw, geleerd).
+     */
+    static JSONObject herken(String tekst, JSONObject geleerd, JSONObject hoe) {
         JSONObject m = new JSONObject();
+        if (hoe == null) hoe = new JSONObject();
         if (tekst == null) return m;
-        String t = tekst.replace('\u00a0', ' ').replace('\t', ' ');
+        String t = tekst.replace('\u00a0', ' ').replace('\t', ' ').replace('\r', ' ');
         try {
-            kopregels(t, m); // eerst tabellen (kopregel met de waarden eronder): daar hoort elke waarde bij zijn eigen kolom
-            // Naam en waarde op dezelfde regel, of een naam alleen op zijn regel met de waarde eronder
-            Matcher x = Pattern.compile("(?im)(?:(?<![a-z])(?:" + L_NUMMER + ")[ :#.]{1,6}|^[ ]*(?:" + L_NUMMER + ")[ :#.]*\\n\\s*)([A-Z0-9][A-Z0-9./-]{2,30})").matcher(t);
-            while (!m.has("nummer") && x.find()) { String n = x.group(1).replaceAll("[./-]+$", ""); if (geldigNummer(n)) m.put("nummer", n); }
+            kopregels(t, m, hoe); // eerst tabellen (kopregel met de waarden eronder): daar hoort elke waarde bij zijn eigen kolom
+            blokken(t, m, hoe); // namen onder elkaar met de waarden in een blok eronder (twee kolommen)
+            // Naam en waarde op dezelfde regel, of een naam alleen op zijn regel met de waarde eronder. Een nummer met een
+            // spatie erin ("2026 0012") alleen als de rest van de regel daarna leeg is.
+            Matcher x = Pattern.compile("(?im)(?:(?<![a-z])(?:" + L_NUMMER + ")[ :#.]{1,6}|^[ ]*(?:" + L_NUMMER + ")[ :#.]*\\n\\s*)([A-Z0-9][A-Z0-9./-]{2,30}(?: [0-9]{2,10}(?=[ ]*$))?)").matcher(t);
+            while (!m.has("nummer") && x.find()) { String n = x.group(1).replaceAll("[./-]+$", ""); if (geldigNummer(n) && datum(n) == null) { m.put("nummer", n); hoe.put("nummer", "label"); } }
             if (!m.has("nummer")) { // alleen "Factuur 123456" (niet in onze eigen bestandsnaam met controlegetal)
-                x = Pattern.compile("(?i)\\bfactuur[\\s:#.]{1,4}([A-Z]{0,4}\\d[A-Z0-9/-]{3,29})\\b").matcher(t);
-                while (x.find()) { String n = x.group(1).replaceAll("[./-]+$", ""); if (geldigNummer(n)) { m.put("nummer", n); break; } }
+                x = Pattern.compile("(?i)\\b(?:factuur|invoice|nota|rechnung)[\\s:#.]{1,4}([A-Z]{0,4}[-/]?\\d[A-Z0-9/-]{3,29})\\b").matcher(t);
+                while (x.find()) { String n = x.group(1).replaceAll("[./-]+$", ""); if (geldigNummer(n) && datum(n) == null) { m.put("nummer", n); hoe.put("nummer", "factuur"); break; } }
             }
             String d = m.has("datum") ? m.optString("datum") : null;
             String wv = "(" + DATUMWAARDE + "|\\d{1,2}[-/. ](?:" + MAAND + ")[-/. ]\\d{2,4})";
             String sterk = "factuurdatum|factuur datum|notadatum|documentdatum|datum factuur|invoice date|rechnungsdatum";
-            if (d == null) { x = Pattern.compile("(?im)(?:(?<![a-z])(?:" + sterk + ")[ :]{1,6}|^[ ]*(?:" + sterk + ")[ :]*\\n\\s*)" + wv).matcher(t); if (x.find()) d = datum(x.group(1)); }
+            if (d == null) { x = Pattern.compile("(?im)(?:(?<![a-z])(?:" + sterk + ")[ :]{1,6}|^[ ]*(?:" + sterk + ")[ :]*\\n\\s*)" + wv).matcher(t); if (x.find()) { d = datum(x.group(1)); if (d != null) hoe.put("datum", "sterk"); } }
             if (d == null) {
-                x = Pattern.compile("(?im)(?:(?<![a-z])(?<!due |payment |verval |uiterste |betaal |betalings|lever )(?:datum|date)[ :]{1,6}|^[ ]*(?:datum|date)[ :]*\\n\\s*)" + wv).matcher(t);
-                if (x.find()) d = datum(x.group(1));
+                x = Pattern.compile("(?im)(?:(?<![a-z])(?<!due |payment |verval |uiterste |betaal |betalings|lever |geboorte|order|bestel)(?:datum|date)[ :]{1,6}|^[ ]*(?:datum|date)[ :]*\\n\\s*)" + wv).matcher(t);
+                if (x.find()) { d = datum(x.group(1)); if (d != null) hoe.put("datum", "datum"); }
             }
             if (d != null) m.put("datum", d);
             String verval = "uiterste betaaldatum|uiterlijk betalen(?: op| voor)?|te betalen (?:voor|v\\u00f3\\u00f3r|uiterlijk)|vervaldatum|betaaldatum|due date|payment due";
             x = Pattern.compile("(?imu)(?:(?<![a-z])(?:" + verval + ")[ :]{1,6}|^[ ]*(?:" + verval + ")[ :]*\\n\\s*)" + wv).matcher(t);
-            if (!m.has("vervaldatum") && x.find()) { String v = datum(x.group(1)); if (v != null) m.put("vervaldatum", v); }
+            if (!m.has("vervaldatum") && x.find()) { String v = datum(x.group(1)); if (v != null) { m.put("vervaldatum", v); hoe.put("vervaldatum", "label"); } }
             // Bedrag: eerst wat "te betalen" / "totaal incl." heet, dan een gewoon "totaal" (niet excl. btw of totaal btw),
             // dan "bedrag"; telkens de laatste (meestal het eindbedrag); nooit een stukje van een datum
             String getal = "(?:€|eur|euro)?\\s*(-?\\d{1,3}(?:[.\\s]\\d{3})*,\\d{2}|-?\\d+[.,]\\d{2})(?![\\d]|[.,]\\d)";
@@ -858,17 +940,19 @@ final class FacturenDossier {
                     "(?<![a-z])(?:totaal te betalen|te betalen|totaalbedrag|totaal incl\\.?(?: btw)?|totaal inclusief(?: btw)?|factuurbedrag|amount due|total due|total amount)(?![a-z])",
                     "(?<![a-z])(?:totaal|total)(?![a-z])(?!\\s*(?:excl|exclusief|btw|vat|ex\\b))",
                     "(?<![a-z])bedrag(?![a-z])"};
-            String best = null;
-            for (String sk : soorten) {
+            String best = null, regel = null;
+            String[] regelNamen = {"te-betalen", "totaal", "bedrag"};
+            for (int si = 0; si < soorten.length; si++) {
                 if (m.has("bedrag") || best != null) break;
-                x = Pattern.compile("(?i)" + sk + "[^\\d€\\n]{0,30}(?:\\n[^\\d€\\n]{0,10})?" + getal).matcher(t);
-                while (x.find()) best = x.group(1);
+                x = Pattern.compile("(?i)" + soorten[si] + "[^\\d€\\n]{0,30}(?:\\n[^\\d€\\n]{0,10})?" + getal).matcher(t);
+                while (x.find()) { best = x.group(1); regel = regelNamen[si]; }
             }
-            if (best != null) { String bd = bedrag(best); if (bd != null) m.put("bedrag", bd); }
+            if (best != null) { String bd = bedrag(best); if (bd != null) { m.put("bedrag", bd); hoe.put("bedrag", regel); } }
             x = Pattern.compile("(?i)(?<![a-z])(?<!excl\\. |incl\\. |excl |incl |exclusief |inclusief )(?:totaal )?(?:btw|vat|omzetbelasting)(?![a-z-])(?:\\s*\\d{1,2}(?:[.,]\\d)?\\s*%)?[^\\d€\\n]{0,15}(?:€|eur)?\\s*(\\d{1,3}(?:[.\\s]\\d{3})*,\\d{2}|\\d+\\.\\d{2})(?![\\d]|[.,]\\d)").matcher(t);
-            if (!m.has("btw") && x.find()) { String bd = bedrag(x.group(1)); if (bd != null) m.put("btw", bd); }
+            if (!m.has("btw") && x.find()) { String bd = bedrag(x.group(1)); if (bd != null) { m.put("btw", bd); hoe.put("btw", "btw"); } }
             // Als laatste: een datum in de bestandsnaam (2026-10)
-            if (!m.has("datum")) { x = Pattern.compile("\\b(20\\d{2})[-_.](0[1-9]|1[0-2])(?:[-_.](0[1-9]|[12]\\d|3[01]))?\\b").matcher(t); if (x.find()) m.put("datum", x.group(1) + "-" + x.group(2) + "-" + (x.group(3) == null ? "01" : x.group(3))); }
+            if (!m.has("datum")) { x = Pattern.compile("\\b(20\\d{2})[-_.](0[1-9]|1[0-2])(?:[-_.](0[1-9]|[12]\\d|3[01]))?\\b").matcher(t); if (x.find()) { m.put("datum", x.group(1) + "-" + x.group(2) + "-" + (x.group(3) == null ? "01" : x.group(3))); hoe.put("datum", "naam"); } }
+            FacturenLeren.pasToe(m, t, geleerd, hoe); // wat Rene bij deze leverancier verbeterde, gaat voor
         } catch (Exception ignored) { }
         return m;
     }

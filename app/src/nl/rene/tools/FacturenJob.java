@@ -36,12 +36,17 @@ public class FacturenJob extends JobService {
             final boolean leveren = !ontv.isEmpty() && !FacturenAanlever.BEZIG.get();
             final boolean indelen = FacturenIndeling.nodig(ctx) && !FacturenIndeling.BEZIG.get(); // eenmalig: facturen uit de mail per leverancier
             final boolean omzetten = FacturenKluis.nodig(ctx) && !FacturenKluis.BEZIG.get(); // eenmalig: oude, leesbare facturen naar de documentenkluis
-            if (!leveren && !indelen && !omzetten) { App.plannenNa(() -> schedule(ctx)); return false; }
+            final boolean lezen = FacturenDossier.moetLezen(ctx) && !FacturenDossier.LEZEN.get(); // na een betere herkenning: alles nog eens lezen
+            if (!leveren && !indelen && !omzetten && !lezen) { App.plannenNa(() -> schedule(ctx)); return false; }
             gestopt = false;
             new Thread(() -> {
                 try {
                     if (omzetten) FacturenKluis.omzetten(ctx);
                     if (indelen) FacturenIndeling.herindelen(ctx);
+                    if (lezen && FacturenDossier.LEZEN.compareAndSet(false, true)) {
+                        try { FacturenDossier.herkenAlle(ctx); } catch (Throwable e) { App.log(ctx, FacturenLeren.LOG, "opnieuw lezen lukte niet (" + e.getClass().getSimpleName() + ")"); }
+                        finally { FacturenDossier.LEZEN.set(false); }
+                    }
                     if (leveren) for (String beurtId : ontv) {
                         if (gestopt) break;
                         boolean bon = beurtId.startsWith(FacturenAanlever.BON_BEURT); // alleen de bonnetjes (direct), de facturen wachten op hun moment

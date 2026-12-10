@@ -694,7 +694,7 @@ final class Facturen {
         // Al eerder: alleen opnieuw afleveren wat toen mislukte (backup-map of Eigen Cloud); uit de mail bij de leverancier (rec.l)
         for (Pdf p : pdfs) {
             JSONObject rec = verwerkt.optJSONObject(p.sha);
-            if (rec == null || rec.optBoolean("buiten") || rec.optBoolean("overgeslagen")) continue;
+            if (rec == null || rec.optBoolean("buiten") || rec.optBoolean("overgeslagen") || rec.optBoolean("geenFactuur")) continue;
             JSONObject doel = rec.optString("l").isEmpty() ? lev : leverancier(c, rec.optString("l"));
             if (doel == null || doel.optBoolean("overslaan")) continue;
             try (FacturenKluis.Stuk st = FacturenKluis.open(c, p.sha)) { // tijdelijk leesbaar (uit de kluis), daarna weer weg
@@ -707,7 +707,8 @@ final class Facturen {
         FacturenHerken.Kennis kennis = mail ? FacturenHerken.kennis(c) : null;
         java.util.Map<String, JSONObject> perMail = new java.util.HashMap<>(); // bijlagen uit één mail bij dezelfde leverancier
         JSONArray nieuweLev = new JSONArray();
-        int overgeslagen = 0;
+        int overgeslagen = 0, geenFactuur = 0;
+        JSONObject leren = mail ? FacturenLeren.alles(c) : null;
         for (Pdf p : pdfs) {
             if (verwerkt.has(p.sha)) continue;
             // Zelfde factuur, andere bytes (sommige websites zetten het downloadmoment in de PDF): op naam herkennen
@@ -730,6 +731,16 @@ final class Facturen {
                     tekst = FacturenDossier.tekst(f);
                     JSONObject km = FacturenHerken.kenmerken(p.bron, tekst, kennis);
                     String mailId = p.bron == null ? "" : p.bron.optString("mailId");
+                    // Eerst: is het wel een factuur? Geen factuur = meteen overslaan (keuze van Rene), met een lijst om te herstellen
+                    JSONObject soort = geenFactuur(c, p, tekst, km, kennis, leren);
+                    if (soort != null) {
+                        verwerkt.put(p.sha, new JSONObject().put("n", "").put("o", eigenNaam ? p.naam : "").put("t", System.currentTimeMillis()).put("geenFactuur", true));
+                        if (eigenNaam) namenGehad.add(p.naam);
+                        geenFactuur++;
+                        FacturenLeren.overslaan(c, id, p, soort.optString("sleutel"), soort);
+                        werkBij(c, id, new JSONObject().put("verwerkt", verwerkt));
+                        continue;
+                    }
                     doel = toewijzen(c, lev, km, kennis, perMail.get(mailId), nieuweLev);
                     if (!mailId.isEmpty()) perMail.put(mailId, doel);
                     kennis.tel(km);
@@ -764,7 +775,29 @@ final class Facturen {
         // Tellen in facturen, niet in documenten: bijlagen en specificaties horen bij hun factuur
         int facturen = nieuw == 0 ? 0 : FacturenDossier.aantalNieuw(FacturenDossier.alle(c), nieuweSha);
         return new JSONObject().put("nieuw", facturen).put("documenten", nieuw).put("gevonden", pdfs.size()).put("buiten", buiten).put("namen", namen).put("fouten", fouten)
-                .put("heel", heel).put("vanaf", vanaf(lev, nu0, Regio.zone(c))).put("nieuweLeveranciers", nieuweLev).put("overgeslagen", overgeslagen);
+                .put("heel", heel).put("vanaf", vanaf(lev, nu0, Regio.zone(c))).put("nieuweLeveranciers", nieuweLev).put("overgeslagen", overgeslagen).put("geenFactuur", geenFactuur);
+    }
+
+    /**
+     * Een bijlage uit de mail beoordelen (FacturenSoort) met wat Tools geleerd heeft over deze leverancier (als die al
+     * bestaat; kies verandert niets) en deze afzender. Geeft null als het een factuur is, anders het oordeel met de sleutel
+     * waaronder Rene's correctie straks geleerd wordt. Altijd een regel in het logboek (vaste woorden).
+     */
+    static JSONObject geenFactuur(Context c, Pdf p, String tekst, JSONObject km, FacturenHerken.Kennis kennis, JSONObject leren) {
+        try {
+            String levId;
+            synchronized (LOCK) { levId = FacturenHerken.kies(lijst(c), km, kennis).optString("id"); }
+            String afz = FacturenLeren.afzenderSleutel(km);
+            JSONObject geleerd = FacturenLeren.samen(leren, FacturenLeren.leert(levId) ? levId : "", afz);
+            JSONObject hoe = new JSONObject();
+            JSONObject velden = FacturenDossier.herken(tekst + "\n" + FacturenDossier.naamZonderSha(p.naam, p.sha), geleerd, hoe);
+            JSONObject b = p.bron == null ? new JSONObject() : p.bron;
+            JSONObject soort = FacturenSoort.beoordeel(tekst, velden, b.optString("bijlage", p.naam), b.optString("onderwerp"), geleerd);
+            if (!"geen".equals(soort.optString("soort"))) return null;
+            String sleutel = FacturenLeren.leert(levId) ? levId : afz;
+            FacturenLeren.log(c, FacturenLeren.logDocument("overgeslagen", "mail", velden, hoe, soort, !tekst.trim().isEmpty(), FacturenLeren.levHash(leren.optString("zout"), sleutel)));
+            return soort.put("sleutel", sleutel);
+        } catch (Throwable e) { return null; } // bij twijfel door een fout: gewoon bewaren
     }
 
     /**

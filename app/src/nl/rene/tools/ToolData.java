@@ -113,6 +113,7 @@ final class ToolData {
         // Het facturendossier staat versleuteld (facturen/dossier.bin) en gaat alleen in "Alle appgegevens" mee; een oud
         // leesbaar dossier.json nooit meer meenemen of terugzetten.
         if (r.equals("facturen/dossier.json")) return false;
+        if (r.equals("facturen/overgeslagen.json")) return false; // afzenders en onderwerpen van mails: alleen in de versleutelde backup
         if (r.startsWith("beveiliging/")) return false; // namen van je apps (ook in wat je als in orde markeerde): alleen in de versleutelde backup
         // Betalingen (namen, rekeningnummers, bedragen): alleen in de versleutelde "Alle appgegevens", niet leesbaar.
         if (r.startsWith("betalen/")) return false;

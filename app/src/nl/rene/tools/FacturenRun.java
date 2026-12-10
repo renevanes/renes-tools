@@ -636,6 +636,8 @@ final class FacturenRun {
                     int n = v.optInt("nieuw");
                     uit.put("msg", n == 0 ? "Geen nieuwe facturen (" + v.optInt("gevonden") + " bekeken)" : n + (n == 1 ? " nieuwe factuur" : " nieuwe facturen"));
                     if (mail && v.optInt("gevonden") == 0) uit.put("msg", "Geen facturen gevonden in de mail");
+                    int geen = v.optInt("geenFactuur");
+                    if (geen > 0) uit.put("msg", uit.optString("msg") + " " + Taal.tn(c, geen, "({n} bijlage overgeslagen: geen factuur)", "({n} bijlagen overgeslagen: geen factuur)"));
                 } else if (!lijst.isEmpty() && !mail) {
                     // Niet helemaal gelukt (bijv. de tijd was om), maar wel facturen gevonden: die toch bewaren
                     JSONObject v = Facturen.verwerk(c, lev, lijst);

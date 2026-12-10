@@ -252,7 +252,7 @@ final class FacturenIndeling {
     static int samenvoegen(Context c, String vanId, String naarId) throws Exception {
         if (vanId.equals(naarId)) throw new Exception("Kies een andere leverancier");
         begin();
-        try { return samenvoegenNu(c, vanId, naarId); } finally { BEZIG.set(false); }
+        try { int n = samenvoegenNu(c, vanId, naarId); FacturenLeren.samenvoegen(c, vanId, naarId); return n; } finally { BEZIG.set(false); }
     }
 
     private static int samenvoegenNu(Context c, String vanId, String naarId) throws Exception {

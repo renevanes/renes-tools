@@ -3,7 +3,7 @@
  * Het eigenlijke werk doet de app (FacturenRun, web/facturen-robot.js); hier de lijst en de instellingen. */
 let faSt = { leveranciers: [], sjablonen: [], ec: {} }, faPollT = null, faEdit = null;
 /** De schermen van Facturen (voor enterFacturen en het verversen). */
-var FA_SCHERMEN = ['facturen', 'facset', 'facneg', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv', 'facbon'];
+var FA_SCHERMEN = ['facturen', 'facset', 'facneg', 'facgeen', 'facoverz', 'facopslag', 'faclok', 'fackopp', 'facgoogle', 'facec', 'faclev', 'facsmtp', 'facdos', 'facstuk', 'facaanl', 'facontv', 'facbon'];
 /** Schermen met een formulier dat je zelf invult: niet verversen bij binnenkomen (dat doet het openen). */
 var FA_FORMS = ['faclev', 'facstuk', 'facontv', 'facbon'];
 /** Naar een onderdeel; terug gaat naar waar je vandaan kwam (Google en Eigen Cloud zijn via Opslaan én Koppelingen te bereiken). */
@@ -46,6 +46,8 @@ function faTabsRender(){
   if (!eigen.length && !uit.length) regels.push(rij("faNaarLev('alle')", 'plus', t('Leverancier toevoegen'), t('Een website waar je inlogt, of je mail'), false));
   if (fout.length) regels.push(rij("faNaarLev('alle')", 'alert', tn(fout.length, '1 leverancier lukt niet', '{n} leveranciers lukken niet'), fout.map(l => l.naam).join(', '), true));
   if (nNieuw) regels.push(rij("faNaarBeoor()", 'mail', tn(nNieuw, '1 leverancier te beoordelen', '{n} leveranciers te beoordelen'), t('Nieuw in je mail: kijk of ze kloppen'), false));
+  const geenNieuw = faGeenNieuw();
+  if (geenNieuw) regels.push(rij("faNaar('facgeen')", 'document', tn(geenNieuw, '1 bijlage overgeslagen: geen factuur', '{n} bijlagen overgeslagen: geen factuur'), t('Kijk of Tools gelijk had'), false));
   $('#fa-let').hidden = !regels.length; $('#fa-let').innerHTML = regels.join('');
 }
 function faBackupMap(){
@@ -177,7 +179,7 @@ function faRender(geenLaad){
 /** Instellingen van Facturen: de rijen pas als het scherm opent (houdt het startscherm licht, zie prestaties.test.js). */
 function faSetRender(){
   const rij = (scr, icon, titel, id) => '<button class="strow" onclick="faNaar(\'' + scr + '\')"><span class="stic">' + uiIcon(icon) + '</span><span class="sttxt"><b>' + esc(titel) + '</b><small id="' + id + '"></small></span>' + uiIcon('chevron-right').replace('ui-icon', 'ui-icon stchev') + '</button>';
-  $('#fa-set-lijst').innerHTML = rij('facopslag', 'folder', tc('plek', 'Opslaan'), 'fa-sum-opslag') + rij('fackopp', 'plug', t('Koppelingen'), 'fa-sum-kopp') + rij('facneg', 'close', t('Genegeerde afzenders'), 'fa-sum-neg');
+  $('#fa-set-lijst').innerHTML = rij('facopslag', 'folder', tc('plek', 'Opslaan'), 'fa-sum-opslag') + rij('fackopp', 'plug', t('Koppelingen'), 'fa-sum-kopp') + rij('facneg', 'close', t('Genegeerde afzenders'), 'fa-sum-neg') + rij('facgeen', 'document', t('Overgeslagen: geen factuur'), 'fa-sum-geen');
 }
 /** De korte stand onder elke rij van Meer, Opslaan en Koppelingen. */
 function faSamenvatting(){
@@ -197,6 +199,8 @@ function faSamenvatting(){
   zet('fa-sum-smtp', sm.host ? t('Ingesteld') + ' · ' + sm.host : t('Niet ingesteld'));
   const neg = faSt.leveranciers.filter(x => faUit(x) && x.overslaan).length;
   zet('fa-sum-neg', neg ? tn(neg, '{n} afzender', '{n} afzenders') : t('Nog niets genegeerd'));
+  const geen = faGeenLijst().length;
+  zet('fa-sum-geen', geen ? tn(geen, '{n} bijlage', '{n} bijlagen') : t('Nog niets overgeslagen'));
   zet('fa-sum-dos', faSt.dossier ? tn(faSt.dossier, '{n} factuur met alle gegevens', '{n} facturen met alle gegevens') : t('Nog leeg'));
   zet('fa-sum-aanl', faSt.ontvangers ? tn(faSt.ontvangers, '{n} ontvanger', '{n} ontvangers') : t('Nog geen ontvanger (bijv. je boekhouder)'));
   zet('fa-sum-google', gd.gekoppeld ? [gd.rechtGmail ? 'Gmail' : '', gd.rechtDrive ? 'Drive' : '', gd.rechtGmailSend ? 'versturen' : ''].filter(Boolean).join(', ') + (gd.gebruiker ? ' · ' + gd.gebruiker : '') : 'Niet gekoppeld');
@@ -887,7 +891,8 @@ function fsToon(sha){
   $('#fs-tekst-d').open = false; $('#fs-tekst').textContent = '';
   const app = (s.plekken || {}).app;
   $('#fs-open').disabled = !(app && !app.weg);
-  $('#fs-bron').textContent = m.bron === 'zelf' ? 'Door jou ingevuld.' : m.bron === 'herkend' ? 'Herkend uit de factuur; controleer en pas aan waar nodig.' : 'Niet herkend: vul zelf in.';
+  $('#fs-bron').textContent = (m.bron === 'zelf' ? t('Door jou ingevuld.') : m.bron === 'herkend' ? t('Herkend uit de factuur; controleer en pas aan waar nodig.') : t('Niet herkend: vul zelf in.'))
+    + (s.leverancier && !['handmatig', 'bonnetjes', FA_NIET_HERKEND].includes(s.leverancier) ? ' ' + t('Wat je verbetert, onthoudt Tools voor de volgende factuur van deze leverancier.') : '');
   $('#fs-lev').value = s.leverancierNaam || '';
   // Uit de mail: de leverancier kiezen (en eventueel onthouden voor deze afzender) in plaats van de naam typen
   const uitMail = !!s.via;
@@ -944,8 +949,34 @@ function fsWeg(){
   const acts = [[t('Verwijderen'), () => doe(false)]];
   // Opnieuw ophalen werkt alleen bij een website (de mail zoekt alleen vanaf de vorige keer)
   if (s.leverancier && s.leverancier !== 'handmatig' && (s.bron || {}).soort === 'website') acts.push([t('Verwijderen en de volgende keer opnieuw ophalen'), () => doe(true)]);
+  if ((s.bron || {}).soort === 'mail') acts.push([t('Geen factuur: alleen dit soort document overslaan'), () => fsGeenFactuur(s)]);
   if (s.via && s.kenmerken) acts.push([t('Geen factuur: afzender voortaan negeren…'), () => faGeenFactuur(s)]);
   openSheet(t('{naam} verwijderen?', { naam: s.naam || '' }), t('De factuur gaat uit het dossier en uit de app. Kopieën in je backup-map, op Drive en in je mail blijven staan.'), acts);
+}
+/** Dit document is geen factuur: uit het dossier, en Tools onthoudt het voor dit soort bijlage van deze leverancier. */
+function fsGeenFactuur(s){
+  const e = Android.facturenDossierGeenFactuur(s.sha); if (e) { toast(e); return; }
+  toast(t('✓ Weggehaald. Dit soort bijlage slaat Tools voortaan over.')); fdLaad(); faLaad(); faSamenvatting(); goBack(); if (current === 'facdos') fdRender();
+}
+/* ---------- Overgeslagen: geen factuur ---------- */
+function faGeenLijst(){ return typeof Android.facturenGeenFactuur === 'function' ? rdJson(Android.facturenGeenFactuur(), { lijst: [] }).lijst || [] : []; }
+/** Hoeveel er overgeslagen zijn sinds Rene de lijst voor het laatst bekeek. */
+function faGeenNieuw(){ const gezien = store.get('faGeenGezien', 0) || 0; return faGeenLijst().filter(x => (x.t || 0) > gezien).length; }
+function faGeenRender(){
+  const l = faGeenLijst(), box = $('#fa-geen');
+  try { store.set('faGeenGezien', Date.now()); } catch (e) { }
+  box.hidden = !l.length;
+  box.innerHTML = l.map(x => '<div class="srow"><span class="stxt" style="flex:1;padding:12px 14px"><b translate="no">' + esc(x.bijlage || '') + '</b><small translate="no">' + esc([x.afzender, x.onderwerp].filter(Boolean).join(' · ')) + '</small>'
+    + (x.maildatum ? '<small>' + esc(faDatum(x.maildatum)) + '</small>' : '') + '</span>'
+    + '<button class="mini" data-sha="' + esc(x.sha) + '" onclick="faGeenKies(this.dataset.sha, true)" aria-label="' + esc(t('{naam} is toch een factuur', { naam: x.bijlage || '' })) + '">' + esc(t('Toch een factuur')) + '</button>'
+    + '<button class="mini" data-sha="' + esc(x.sha) + '" onclick="faGeenKies(this.dataset.sha, false)" aria-label="' + esc(t('{naam}: klopt, geen factuur', { naam: x.bijlage || '' })) + '">' + esc(t('Klopt')) + '</button></div>').join('');
+  $('#fa-geen-leeg').innerHTML = l.length ? '' : uiEmpty('document', t('Tools heeft nog niets overgeslagen.'));
+  faTabsRender(); faSamenvatting();
+}
+function faGeenKies(sha, toch){
+  const e = Android.facturenGeenFactuurKeuze(sha, !!toch); if (e) { toast(t(e)); faGeenRender(); return; }
+  toast(toch ? t('✓ Tools haalt hem de volgende keer op en onthoudt dit') : t('✓ Uit de lijst'));
+  faGeenRender();
 }
 function fdReset(){
   const n = ((faDos || {}).items || []).length;
