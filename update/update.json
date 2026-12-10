@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.339",
-  "versionCode": 340,
-  "nativeLevel": 282,
+  "versionName": "1.340",
+  "versionCode": 341,
+  "nativeLevel": 283,
   "web": "index.html",
-  "webSha256": "32da35e8e5f5ea1d4033197c3dcf198bdb66c6ef1617a30c65c8b4f4a4e8800a",
+  "webSha256": "5d28067f3f3e5163000a06f0b39cfe3653d60d32922e32eaf18dff8e24c360c8",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "6c43625dfb479437149dcdcd76588260400f77a46c1c2b5a592190f1017d766a",
-  "apkBytes": 32786987,
+  "apkSha256": "8923a0b2e24ff9a1a10f1109f95940c9fc61054bcc8ae8bfeb21fc9e53c122c1",
+  "apkBytes": 32791083,
   "changelog": [
+    {
+      "version": "1.340",
+      "date": "2026-12-10",
+      "changes": [
+        "Facturen: een leverancier uit je mail krijgt nooit meer een rekening- of KvK-nummer als naam; Tools neemt dan de naam of website van de leverancier uit de factuur. Bestaande leveranciers met een nummer als naam krijgen eenmalig vanzelf een echte naam (lukt dat niet, dan \"Onbekend (…)\"), en een andere naam geven werkt nu ook door in het dossier en de map in de documentenkluis."
+      ]
+    },
     {
       "version": "1.339",
       "date": "2026-12-10",
@@ -155,15 +162,8 @@
       "changes": [
         "Het facturendossier (leverancier, nummer, bedrag per factuur) staat nu ook versleuteld op de telefoon; het bestaande dossier wordt vanzelf omgezet."
       ]
-    },
-    {
-      "version": "1.320",
-      "date": "2026-12-07",
-      "changes": [
-        "Updates: de app staat nu alleen nog als download bij GitHub (release), niet meer in de broncode; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-340-6c43625dfb47.apk",
-  "webSig2": "Ahn+mqnRNLwtVc8ixOuFOcfoGxRzJBCzH8tcI5qf6UBJW0yp+tEEKJAkqnM6GQcDZ+J/Xmk+5exkgQLERh84Zq3ITmGGO67bGUetO5jROfjjk0l2Qc+HIpG7ibQS2MqR+zYhynUREyxTheUlcnhtmZFzN0Ind1E3FuTOUJOK8eZvtOe0PqKf8M6T6b+wdzRyrKc+TLKQcBzHQW7aBVH4gmzcR8X1lz5jFna10Xb8AiGXz7uraP1E/NU8QYVQSBGUz4kzYQVRAWJteA9PlIuwODWxN33a3bXHbIcQ63+imxGf0MPIuQjdpbtEeLr2EViHJCuaR6RYnAZtFw0h4hbS9pds8nMfYYl3DE9wLlT1r55jSgqlomHjK2a7JEkfnHy4xZwxnebk1nSX2FEN0KKp9e81lIp6QiD8cI3ZfKMGZ411Jv8J4+Hxjn7/+DCgqvy2Cksl/ueX5zLQ8RmvPuqqne+Q7hL5j1XKyZqA9xZvTMFXBX0RwaUzQ8kkK93arUg4"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-341-8923a0b2e24f.apk",
+  "webSig2": "ALArjoNyC87RaEbtXydnMSHyZ90n2srdezlHZQjL6shGDazt2C+Xuge2GbBvTWFrHfFmoPhIR6kcbEfo3s9mt7/FN6YXKWDRVh70hSsTatz6EyWzG//k4VszSnrelBV1Xp9UguySdN47AMTtAqLo5N+cVBxlUzq/jk8otdEQyBIe80nzjSaR7kuMJ/7Wxoj7mBeipKtpeVd5VS4yzAs4+/hovskfmRZEHlh2BYd0+spSAjUe6ie2KqS3zz+tw+XXokv3PwRYOi2ktakAJcYdRUBWauyHNRs5QemInZA9NqGgODM/8sJWsumdHyKB7f6FBfsVoB6q3Ig3WxZYcA/MiaL117gmLTzvSX44e9iRRAAGNuj+WNxqw9OuRw92WTNUbZEuB1tHNYlq4IkYUsEiV2jAZ2xa8HzIO8T8ehTTZQ5FTAu1aw0ffvzT8AjJnRu62vf7aWd2v19Y5+Niz8IbV8CtQXvsX/pOe7aqDTaKKouYD4gime8DDECjUxBz6TDW"
 }
