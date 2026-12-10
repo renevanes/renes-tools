@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.338",
-  "versionCode": 339,
-  "nativeLevel": 281,
+  "versionName": "1.339",
+  "versionCode": 340,
+  "nativeLevel": 282,
   "web": "index.html",
-  "webSha256": "cf9b16f7ef4c64d9bd71b9e7d17d6f765666fc133a570f58397459e724fc2f03",
+  "webSha256": "32da35e8e5f5ea1d4033197c3dcf198bdb66c6ef1617a30c65c8b4f4a4e8800a",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "1b840f1312564e93216b22973d0d5c1a2ace29a2cacce89cf68468d301ade637",
-  "apkBytes": 32770603,
+  "apkSha256": "6c43625dfb479437149dcdcd76588260400f77a46c1c2b5a592190f1017d766a",
+  "apkBytes": 32786987,
   "changelog": [
+    {
+      "version": "1.339",
+      "date": "2026-12-10",
+      "changes": [
+        "Facturen herkent het factuurnummer en andere gegevens beter, ook als namen en waarden in twee kolommen staan",
+        "Bijlagen uit je mail die geen factuur zijn (voorwaarden, nieuwsbrief, orderbevestiging) slaat Facturen meteen over; je ziet ze bij Instellingen van Facturen → Overgeslagen: geen factuur, met Toch een factuur",
+        "Facturen leert van je verbeteringen: pas je een factuurnummer, datum of bedrag aan, dan leest het de volgende factuur van die leverancier goed; ook \"Geen factuur\" onthoudt het per leverancier"
+      ]
+    },
     {
       "version": "1.338",
       "date": "2026-12-10",
@@ -153,15 +162,8 @@
       "changes": [
         "Updates: de app staat nu alleen nog als download bij GitHub (release), niet meer in de broncode; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.319",
-      "date": "2026-12-07",
-      "changes": [
-        "Zelf nakijken: de vinkjes van de checklist gaan nu mee in je backups."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-339-1b840f131256.apk",
-  "webSig2": "IdgtgGULTVsuu6yV02YER8ZR6r5O1cRTtKIMHTfOvHj8M2ONo63WGR+c2PSpIqdHJVjpAXpjct0dXgK6IEmEV0ugDTPTtnU+CKD4Do+kcK0EUuZadSkFPB67i71DyKyX+gydgRRLjQL6eUetCi2koWnRgAYFgZg+uDV8jtmaiyqTPQDmR7W5m/vSHwpoqGomnO3fioXItEQgqdXAH5q5F+3O9X/PQgmx8h19JJceTzxdlsY8K28zG3uGPVuf0M6U9XOvvaj+uUfkPrJH2Kk9Wbx631VKYPCgqFjwg4GMxJ5I4fHdMqMqxAb7duMptXO6w074n/SYtOrgpkGCTqw2FItGC8iqku+WVhGUtap+j4KwlWZ1iR7n9Q5l4CVyeZskRdizkiGitsCtkRcNV2C2VoJwiddaN4brj+yqYsrKHzhZ72k8UFHklgJLoWcLz+okkeOKSZkPoVSjBrDBw0M9SrfZb3quVmsZg8G4umwEqEfkiaophsn6K1cMqiFBZ1eD"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-340-6c43625dfb47.apk",
+  "webSig2": "Ahn+mqnRNLwtVc8ixOuFOcfoGxRzJBCzH8tcI5qf6UBJW0yp+tEEKJAkqnM6GQcDZ+J/Xmk+5exkgQLERh84Zq3ITmGGO67bGUetO5jROfjjk0l2Qc+HIpG7ibQS2MqR+zYhynUREyxTheUlcnhtmZFzN0Ind1E3FuTOUJOK8eZvtOe0PqKf8M6T6b+wdzRyrKc+TLKQcBzHQW7aBVH4gmzcR8X1lz5jFna10Xb8AiGXz7uraP1E/NU8QYVQSBGUz4kzYQVRAWJteA9PlIuwODWxN33a3bXHbIcQ63+imxGf0MPIuQjdpbtEeLr2EViHJCuaR6RYnAZtFw0h4hbS9pds8nMfYYl3DE9wLlT1r55jSgqlomHjK2a7JEkfnHy4xZwxnebk1nSX2FEN0KKp9e81lIp6QiD8cI3ZfKMGZ411Jv8J4+Hxjn7/+DCgqvy2Cksl/ueX5zLQ8RmvPuqqne+Q7hL5j1XKyZqA9xZvTMFXBX0RwaUzQ8kkK93arUg4"
 }
