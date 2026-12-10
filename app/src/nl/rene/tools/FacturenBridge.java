@@ -17,7 +17,7 @@ public class FacturenBridge extends GebruikBridge {
 
     FacturenBridge(MainActivity act) { super(act); }
 
-    private static long indelenT, omzettenT;
+    private static long indelenT, omzettenT, namenT;
 
     /** Alles voor het scherm: leveranciers (zonder wachtwoorden), toestand, Eigen Cloud, sjablonen. */
     @JavascriptInterface public String facturenState() {
@@ -65,6 +65,8 @@ public class FacturenBridge extends GebruikBridge {
                 } catch (Throwable ignored) { }
             }), "facturen-indelen").start();
             boolean omzetten = FacturenKluis.nodig(ctx) && !FacturenKluis.BEZIG.get() && nuT - omzettenT > 600_000L;
+            boolean namen = FacturenIndeling.namenNodig(ctx) && !indelen && r == null && !FacturenIndeling.BEZIG.get() && nuT - namenT > 600_000L;
+            if (namen) { namenT = nuT; new Thread(Doorwerken.door("facturen-namen", () -> FacturenIndeling.namenHerstel(ctx)), "facturen-namen").start(); } // eenmalig: een nummer als naam van een leverancier
             if (omzetten) { omzettenT = nuT; new Thread(Doorwerken.door("facturen-naar-kluis", () -> FacturenKluis.omzetten(ctx)), "facturen-naar-kluis").start(); } // eenmalig: oude, leesbare facturen versleuteld in de kluis
             JSONObject eigen = FacturenHerken.eigen(ctx);
             return new JSONObject().put("leveranciers", out).put("onleesbaar", l == null)
@@ -96,7 +98,13 @@ public class FacturenBridge extends GebruikBridge {
             JSONObject in = new JSONObject(json == null ? "{}" : json);
             String pw = in.optString("wachtwoord", "");
             in.remove("wachtwoord");
+            JSONObject was = Facturen.leverancier(ctx, in.optString("id", ""));
             String id = Facturen.bewaar(ctx, in, pw);
+            JSONObject nu = Facturen.leverancier(ctx, id);
+            if (was != null && nu != null && !was.optString("naam").equals(nu.optString("naam"))) { // andere naam: het dossier en de map in de kluis volgen
+                final String oud = was.optString("naam");
+                new Thread(Doorwerken.door("facturen-naam", () -> { try { FacturenDossier.levNaam(ctx, id, oud); } catch (Throwable e) { App.log(ctx, "FACTUREN", "naam bijwerken lukte niet (" + e.getClass().getSimpleName() + ")"); } }), "facturen-naam").start();
+            }
             Facturen.werkBij(ctx, id, new JSONObject().put("inlogNodig", false)); // Rene paste hem aan: de achtergrond mag het meteen weer proberen
             FacturenJob.schedule(ctx);
             return new JSONObject().put("id", id).toString();

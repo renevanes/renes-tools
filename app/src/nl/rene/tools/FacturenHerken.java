@@ -165,8 +165,173 @@ final class FacturenHerken {
             s = v;
         }
         s = s.replaceAll("\\s*[,;]+\\s*", " ").replaceAll("^[\"'\\s]+|[\"'\\s]+$", "");
-        if (s.isEmpty() || ALGEMEEN.matcher(s).matches() || !s.matches(".*\\p{L}.*")) return "";
+        if (s.isEmpty() || ALGEMEEN.matcher(s).matches() || !s.matches(".*\\p{L}.*") || lijktNummer(s)) return "";
         return s.length() > 60 ? s.substring(0, 60).trim() : s;
+    }
+
+    /**
+     * Is dit een nummer en geen naam? Een IBAN, een rekening-, KvK- of btw-nummer (ook met "IBAN " of "KvK " ervoor, zoals
+     * oudere versies een leverancier noemden), of meer cijfers dan letters.
+     */
+    static boolean lijktNummer(String s) {
+        if (s == null) return false;
+        String v = s.trim();
+        if (v.matches("(?i)^(?:onbekend\\s*\\(\\s*)?(?:iban|kvk|btw|rekening)(?:[- ]?(?:nummer|nr\\.?))?\\b[\\s:.#-]*[a-z]{0,2}\\s?\\d.*")) return true;
+        String c = nummer(v);
+        if (c.isEmpty()) return false;
+        if (c.length() <= 34 && c.matches("[A-Z]{2}\\d{2}[A-Z0-9]{10,30}") && ibanOk(c)) return true;
+        int cijfers = c.replaceAll("[^0-9]", "").length();
+        return cijfers >= 4 && cijfers * 2 >= c.length();
+    }
+
+    // ================= naam van de leverancier uit de PDF =================
+
+    private static final Pattern RECHTSVORM = Pattern.compile("(?<![\\p{L}.])(B\\.\\s?V\\.?|BV|N\\.\\s?V\\.?|NV|V\\.\\s?O\\.\\s?F\\.?|VOF|C\\.\\s?V\\.?|GmbH|Ltd\\.?|LLC|Inc\\.?|BVBA|S\\.\\s?A\\.?|AG)(?![\\p{L}])");
+    private static final Pattern TNV = Pattern.compile("(?i)(?<![\\p{L}])(?:t\\.\\s?n\\.\\s?v\\.?|tnv|ten name van|ten gunste van|rekeninghouder|begunstigde|account holder|beneficiary)\\s*:?\\s*");
+    private static final Pattern LABEL = Pattern.compile("(?i)(?<![\\p{L}])(?:factuur|facturen|invoice|totaal|subtotaal|btw|vat|kvk|iban|bic|swift|datum|bedrag|klant|pagina|page|adres|telefoon|tel|fax|e-?mail|website|betaal\\p{L}*|rekening\\p{L}*|vervaldatum|omschrijving|aantal|prijs|periode|referentie|kenmerk|ordernummer|postbus|t\\.n\\.v)(?![\\p{L}])");
+    private static final Pattern WEB = Pattern.compile("(?i)(?<![a-z0-9@._-])(?:https?://)?www\\.([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,})(?![a-z0-9-])");
+    private static final Pattern MAIL = Pattern.compile("(?i)(?<![a-z0-9._%+-])[a-z0-9._%+-]{1,64}@([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,})(?![a-z0-9-])");
+    /** Het adresblok van de klant (Rene): daar staat zijn eigen naam, ook achter t.n.v. of met B.V. */
+    private static final Pattern KLANTBLOK = Pattern.compile("(?i)(?<![\\p{L}])(?:klant(?:gegevens|adres|naam)|klant\\s*:|t\\.\\s?a\\.\\s?v\\.?|factuuradres|afleveradres|leveradres|uw gegevens|gefactureerd aan|bill(?:ed)? to|ship to|^\\s*aan\\s*:)(?![\\p{L}])");
+    private static final Pattern ZES_CIJFERS = Pattern.compile("\\d{2}[\\s.]?\\d{2}[\\s.]?\\d{2}");
+
+    /** Wat vóór pos op deze regel staat, na het laatste scheidingsteken (|, •, tab, twee spaties, komma, dubbele punt …), hooguit 6 woorden. */
+    static String stukVoor(String regel, int pos) {
+        String v = regel.substring(0, Math.max(0, Math.min(pos, regel.length())));
+        int start = 0;
+        for (int i = 0; i < v.length(); i++) {
+            char ch = v.charAt(i);
+            if (ch == '|' || ch == '•' || ch == '·' || ch == '\t' || ch == ';' || ch == ':' || ch == ',' || ch == '/' || ch == '–'
+                    || ch == ' ' && i + 1 < v.length() && v.charAt(i + 1) == ' ' || ch == '-' && i > 0 && v.charAt(i - 1) == ' ' && i + 1 < v.length() && v.charAt(i + 1) == ' ') start = i + 1;
+        }
+        String[] w = v.substring(start).trim().split("\\s+");
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.max(0, w.length - 6); i < w.length; i++) b.append(b.length() > 0 ? " " : "").append(w[i]);
+        return b.toString();
+    }
+
+    /** Wat na pos op deze regel staat, tot het eerstvolgende scheidingsteken. */
+    private static String stukNa(String regel, int pos) {
+        String v = regel.substring(Math.min(pos, regel.length()));
+        int eind = v.length();
+        for (int i = 0; i < v.length() && eind == v.length(); i++) {
+            char ch = v.charAt(i);
+            if (ch == '|' || ch == '•' || ch == '·' || ch == '\t' || ch == ';' || ch == ',' || ch == ' ' && i + 1 < v.length() && v.charAt(i + 1) == ' ') eind = i;
+        }
+        return v.substring(0, eind).trim();
+    }
+
+    /** Een bruikbare naam uit de PDF, of "". */
+    static String pdfNaamOk(String s) {
+        if (s == null) return "";
+        String v = s.replaceAll("\\s+", " ").trim().replaceAll("^(?:©|\\(c\\)|copyright)\\s*(?:\\d{4}\\s*)?", "").replaceAll("^[\\s\"'(\\[]+|[\\s\"',;:)\\]-]+$", "").trim();
+        if (v.length() < 2 || v.length() > 60 || !v.matches(".*\\p{L}.*") || v.contains("@") || v.toLowerCase(Locale.ROOT).contains("www.") || v.contains("://")) return "";
+        if (lijktNummer(v) || LABEL.matcher(v).find() || ALGEMEEN.matcher(v).matches()) return "";
+        if (RECHTSVORM.matcher(v).matches()) return ""; // alleen "B.V."
+        return v;
+    }
+
+    private static boolean dichtbij(boolean[] a, int i, int af) {
+        for (int j = Math.max(0, i - af); j <= Math.min(a.length - 1, i + af); j++) if (a[j]) return true;
+        return false;
+    }
+
+    /**
+     * De naam van de leverancier volgens de PDF: de naam achter "t.n.v." bij zijn rekeningnummer, anders een naam met een
+     * rechtsvorm (B.V., GmbH …) vlak bij zijn KvK-, btw- of rekeningnummer (dus niet bij Rene's eigen nummers). "" als het
+     * niet duidelijk is. Zuiver; begrensd (tekst van buiten).
+     */
+    static String pdfNaam(String t, Kennis k) {
+        if (t == null || t.isEmpty()) return "";
+        if (t.length() > 60000) t = t.substring(0, 30000) + "\n" + t.substring(t.length() - 30000);
+        String[] r = t.split("\\r?\\n");
+        int n = Math.min(r.length, 3000);
+        boolean[] lev = new boolean[n], eig = new boolean[n], rek = new boolean[n], klant = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            if (r[i].length() > 300) r[i] = r[i].substring(0, 300);
+            if (KLANTBLOK.matcher(r[i]).find()) for (int j = i; j < Math.min(n, i + 3); j++) klant[j] = true; // die regel en de twee eronder
+            if (!ZES_CIJFERS.matcher(r[i]).find()) continue;
+            List<String> nrs = new ArrayList<>(btw(r[i]));
+            nrs.addAll(kvk(r[i]));
+            List<String> ib = iban(r[i]);
+            nrs.addAll(ib);
+            for (String x : nrs) {
+                if (k != null && k.eigen.contains(x)) eig[i] = true;
+                else if (k == null || !k.gedeeld.contains(x)) { lev[i] = true; if (ib.contains(x)) rek[i] = true; }
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            if (!dichtbij(rek, i, 1) || dichtbij(eig, i, 1) || klant[i]) continue; // alleen bij zijn rekeningnummer, niet in het adresblok van de klant
+            Matcher m = TNV.matcher(r[i]);
+            if (m.find()) { String v = pdfNaamOk(stukNa(r[i], m.end())); if (!v.isEmpty()) return v; }
+        }
+        Map<String, Integer> tel = new java.util.LinkedHashMap<>();
+        Map<String, String> vorm = new HashMap<>();
+        for (int i = 0; i < n; i++) {
+            if (!dichtbij(lev, i, 3) || dichtbij(eig, i, 1) || klant[i]) continue;
+            int gewicht = lev[i] ? 3 : dichtbij(lev, i, 1) ? 2 : 1; // dichter bij zijn nummer telt zwaarder
+            Matcher m = RECHTSVORM.matcher(r[i]);
+            while (m.find()) {
+                String v = pdfNaamOk(stukVoor(r[i], m.start()) + " " + m.group(1));
+                if (v.isEmpty()) continue;
+                String sl = v.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}0-9]", "");
+                Integer c = tel.get(sl);
+                tel.put(sl, (c == null ? 0 : c) + gewicht);
+                if (!vorm.containsKey(sl)) vorm.put(sl, v);
+            }
+        }
+        String best = "";
+        int max = 0;
+        for (Map.Entry<String, Integer> e : tel.entrySet()) if (e.getValue() > max) { max = e.getValue(); best = vorm.get(e.getKey()); }
+        return best;
+    }
+
+    /** Het domein van de leverancier volgens de PDF (www.… of een mailadres), niet dat van Rene, gratis mail of een platform; of "". */
+    static String pdfDomein(String t, Kennis k) {
+        if (t == null || t.isEmpty()) return "";
+        if (t.length() > 60000) t = t.substring(0, 30000) + "\n" + t.substring(t.length() - 30000);
+        Set<String> eigen = new HashSet<>();
+        if (k != null) for (String a : k.adressen) eigen.add(domein(a));
+        Map<String, Integer> tel = new java.util.LinkedHashMap<>();
+        for (Pattern p : new Pattern[]{WEB, MAIL}) {
+            Matcher m = p.matcher(t);
+            int i = 0;
+            while (m.find() && i++ < 50) {
+                String h = m.group(1).toLowerCase(Locale.ROOT);
+                if (h.length() > 253) continue;
+                String d = Facturen.domein("https://" + h);
+                if (d.isEmpty() || eigen.contains(d) || k != null && (k.freemail.contains(d) || k.platforms.contains(d))) continue;
+                Integer c = tel.get(d);
+                tel.put(d, c == null ? 1 : c + 1);
+            }
+        }
+        String best = "";
+        int max = 0;
+        for (Map.Entry<String, Integer> e : tel.entrySet()) if (e.getValue() > max) { max = e.getValue(); best = e.getKey(); }
+        return best;
+    }
+
+    /** Past de naam uit de PDF bij het domein? ("KPN B.V." bij kpn.com) */
+    static boolean pastBij(String naam, String domein) {
+        String d = domein == null ? "" : domein.toLowerCase(Locale.ROOT);
+        int p = d.indexOf('.');
+        String deel = (p > 0 ? d.substring(0, p) : d).replaceAll("[^a-z0-9]", "");
+        String nm = naam == null ? "" : naam.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}0-9]", "");
+        return deel.length() >= 3 && nm.contains(deel);
+    }
+
+    /**
+     * De naam voor een leverancier uit de mail: de naam van de afzender, de naam uit de PDF (bij een domein alleen als die
+     * erbij past, anders het domein), het adres bij gratis mail, het domein uit de PDF. Nooit een nummer; "" als er niets is.
+     */
+    static String titel(JSONObject km) {
+        String soort = km.optString("soort"), naam = km.optString("naam"), pdf = km.optString("pdfNaam"), domein = km.optString("domein"),
+                adres = km.optString("adres"), pdfDom = km.optString("pdfDomein");
+        if (!naam.isEmpty() && !lijktNummer(naam)) return naam;
+        if ("domein".equals(soort) && !domein.isEmpty()) return !pdf.isEmpty() && pastBij(pdf, domein) ? pdf : domein;
+        if (!pdf.isEmpty()) return pdf;
+        if ("freemail".equals(soort) && !adres.isEmpty()) return adres;
+        return pdfDom;
     }
 
     /** Het hoofddomein van een mailadres: facturen@mail.kpn.com → kpn.com. */
@@ -333,6 +498,9 @@ final class FacturenHerken {
             if (platform) km.put("platform", true); // het adres is dat van het platform, niet van de leverancier
             String t = pdfTekst == null ? "" : pdfTekst;
             km.put("btw", schoon(btw(t), k)).put("kvk", schoon(kvk(t), k)).put("iban", schoon(iban(t), k));
+            String pn = pdfNaam(t, k), pd = pdfDomein(t, k);
+            if (!pn.isEmpty()) km.put("pdfNaam", pn);
+            if (!pd.isEmpty()) km.put("pdfDomein", pd);
         } catch (Exception ignored) { }
         return km;
     }
@@ -507,8 +675,8 @@ final class FacturenHerken {
         boolean leeg = h.length() == 0;
         String nr = ""; // zegt de afzender niets, dan het nummer op de factuur
         for (String s : NUMMERS) { List<String> l = lijst(h.optJSONArray(s)); if (nr.isEmpty() && !l.isEmpty()) nr = "kvk".equals(s) ? "KvK " + l.get(0) : "iban".equals(s) ? "IBAN " + l.get(0) : l.get(0); }
-        String titel = leeg ? NIET_HERKEND_NAAM : !naam.isEmpty() ? naam : "domein".equals(soort) && !domein.isEmpty() ? domein
-                : "freemail".equals(soort) && !adres.isEmpty() ? adres : !nr.isEmpty() ? nr : NIET_HERKEND_NAAM;
+        String t0 = titel(km);
+        String titel = leeg ? NIET_HERKEND_NAAM : !t0.isEmpty() ? t0 : !nr.isEmpty() ? "Onbekend (" + nr + ")" : NIET_HERKEND_NAAM;
         if (titel.equals(NIET_HERKEND_NAAM)) { leeg = true; h = new JSONObject(); }
         String vs = voorstel == null ? "" : voorstel;
         if (!leeg) for (int i = 0; levs != null && i < levs.length(); i++) {

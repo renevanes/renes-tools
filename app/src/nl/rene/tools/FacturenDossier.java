@@ -116,6 +116,35 @@ final class FacturenDossier {
         }
     }
 
+    /**
+     * Een leverancier heeft een andere naam: in het dossier (leverancierNaam) en in de kluis (map Facturen/<naam>) bijwerken.
+     * Alleen facturen met de oude naam (oud), zonder naam of met een nummer als naam: een naam die Rene bij één factuur zelf
+     * gaf, blijft. De naam is die van nu (onder het slot gelezen), zodat twee keer snel hernoemen goed eindigt. Bonnetjes
+     * houden de naam van hun winkel. Geeft het aantal facturen.
+     */
+    static int levNaam(Context c, String id, String oud) throws Exception {
+        if (id == null || id.isEmpty()) return 0;
+        java.util.List<JSONObject> bij = new java.util.ArrayList<>();
+        synchronized (Facturen.LOCK) {
+            JSONObject lev = Facturen.leverancier(c, id);
+            String naam = lev == null ? "" : lev.optString("naam").trim();
+            if (naam.isEmpty()) return 0;
+            JSONObject all = alle(c);
+            for (Iterator<String> it = all.keys(); it.hasNext(); ) {
+                JSONObject s = all.optJSONObject(it.next());
+                if (s == null || !id.equals(s.optString("leverancier")) || Bonnetjes.isBon(s)) continue;
+                String nu = s.optString("leverancierNaam").trim();
+                if (nu.equals(naam) || !(nu.isEmpty() || nu.equals(id) || oud != null && nu.equals(oud.trim()) || FacturenIndeling.slechteNaam(nu))) continue;
+                s.put("leverancierNaam", naam);
+                bij.add(s);
+            }
+            if (bij.isEmpty()) return 0;
+            bewaar(c, all);
+            for (JSONObject s : bij) FacturenKluis.bijwerken(c, s); // naar de map met de nieuwe naam
+        }
+        return bij.size();
+    }
+
     /** Een stuk bijwerken (velden samenvoegen; JSONObject-velden zoals plekken en verzonden worden ook samengevoegd). */
     static void werkBij(Context c, String sha, JSONObject wijziging) {
         synchronized (Facturen.LOCK) {
