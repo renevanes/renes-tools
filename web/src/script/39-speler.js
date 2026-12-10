@@ -611,7 +611,7 @@ function plSeekDone(){
   plSeeking = false;
   const m = plModel(); if (!m) return;
   const v = +$('#pl-seek').value / 1000;
-  if (m.voorbeeld) { if (plVb && m.dur > 0) { plVb.pos = Math.round(m.dur * v); plVb.gekozen = true; } plRender(); return; } // klaargezet: ▶ begint daar
+  if (m.voorbeeld) { if (plVb && m.dur > 0) { plVb.pos = Math.min(Math.round(m.dur * v), Math.max(0, m.dur - 20000)); plVb.gekozen = true; } // helemaal aan het eind: de laatste 20 s (vlak bij het einde springt de speler niet) plRender(); return; } // klaargezet: ▶ begint daar
   if (m.src === 'podcast') { if (!(m.dur > 0)) return; const ms = Math.round(m.dur * v); Android.podSeek(ms); pcSt.pos = ms; }
   else if (m.shift) { const total = (+m.shift.back || 0) + (+m.shift.behind || 0); Android.radioShiftTo(Math.round(total * (1 - v))); setTimeout(plTick, 300); }
   plRender();
