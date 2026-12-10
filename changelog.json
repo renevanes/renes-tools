@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.340",
+    "date": "2026-12-10",
+    "changes": [
+      "Facturen: een leverancier uit je mail krijgt nooit meer een rekening- of KvK-nummer als naam; Tools neemt dan de naam of website van de leverancier uit de factuur. Bestaande leveranciers met een nummer als naam krijgen eenmalig vanzelf een echte naam (lukt dat niet, dan \"Onbekend (…)\"), en een andere naam geven werkt nu ook door in het dossier en de map in de documentenkluis."
+    ]
+  },
+  {
     "version": "1.339",
     "date": "2026-12-10",
     "changes": [
