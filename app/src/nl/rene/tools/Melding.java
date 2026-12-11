@@ -181,23 +181,34 @@ final class Melding {
     }
 
     /** Verstuurt precies de klaargezette tekst. "" bij succes, anders de reden. Niet op de hoofdthread. */
-    static String stuur(Context c, String code, String tool, String kort) {
+    static String stuur(Context c, String code, String tool, String kort) { return stuur(c, code, tool, kort, null); }
+
+    /**
+     * Verstuurt de melding (het bestand in melding/) en maakt er daarna een issue van in dezelfde privé repository
+     * (MeldingIssue). Lukt het issue niet (bijv. de sleutel mag geen issues maken), dan is de melding wel verstuurd; uit krijgt
+     * dan issueFout, anders issue (het nummer).
+     */
+    static String stuur(Context c, String code, String tool, String kort, JSONObject uit) {
         if (!codeOk(code)) return "Deze melding is er niet meer";
         String tekst = klaar(code), soort = soortVan(code);
         if (tekst.isEmpty()) return "Deze melding is er niet meer";
         long nu = System.currentTimeMillis();
-        String r = Statistiek.zet(c, pad(nu, Statistiek.installId(c), code), tekst, "Melding " + code);
+        String pad = pad(nu, Statistiek.installId(c), code);
+        String r = Statistiek.zet(c, pad, tekst, "Melding " + code);
         if (r.isEmpty()) {
             vergeet(code);
             Diagnose.noteer(c, nu, "melding", tekst.length());
-            onthoud(c, code, nu, tool, kort, soort);
-            App.log(c, "MELDING", "verstuurd: " + code + " (" + soort + ")");
+            JSONObject is = MeldingIssue.maak(c, code, soort, omschrijving(kort), tekst, pad);
+            int nr = is.optInt("nr");
+            onthoud(c, code, nu, tool, kort, soort, nr);
+            try { if (uit != null) { if (nr > 0) uit.put("issue", nr); else uit.put("issueFout", is.optString("fout")); } } catch (Exception ignored) { }
+            App.log(c, "MELDING", "verstuurd: " + code + " (" + soort + ")" + (nr > 0 ? ", issue gemaakt" : ", geen issue: " + is.optString("fout")));
         }
         return r;
     }
 
     /** Het lijstje van verstuurde meldingen op deze telefoon (niet in backups): code, tijd, tool en het begin van de omschrijving. */
-    static void onthoud(Context c, String code, long nu, String tool, String kort, String soort) {
+    static void onthoud(Context c, String code, long nu, String tool, String kort, String soort, int issue) {
         SharedPreferences p = Statistiek.prefs(c);
         synchronized (Melding.class) {
             JSONArray oud = lijst(p.getString("meldingen", "")), uit = new JSONArray();
@@ -205,6 +216,7 @@ final class Melding {
                 String k = omschrijving(kort);
                 if (k.length() > 80) k = k.substring(0, 80) + "…";
                 uit.put(new JSONObject().put("code", code).put("t", nu).put("tool", id(tool)).put("kort", k).put("soort", soort(soort)));
+                if (issue > 0) uit.getJSONObject(0).put("issue", issue);
                 for (int i = 0; i < oud.length() && uit.length() < MAX_LIJST; i++) uit.put(oud.get(i));
             } catch (Exception ignored) { }
             p.edit().putString("meldingen", uit.toString()).apply();

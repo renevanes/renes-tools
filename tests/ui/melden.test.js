@@ -64,6 +64,17 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(t => Android._melding.verstuurd === t, getoond), 'precies de getoonde tekst is verstuurd');
     ok(await pg.isVisible('#pm-klaar') && /^M-/.test(await pg.textContent('#pm-code')), 'daarna de code om in de chat te zetten');
     ok(await pg.isVisible('#pm-eerder') && (await pg.textContent('#pm-lijst')).includes(await pg.textContent('#pm-code')), 'de melding staat bij Eerdere meldingen');
+    ok(/issue klaar \(#1\)/.test(await pg.textContent('#pm-issue')), 'er is een issue gemaakt: ' + await pg.textContent('#pm-issue'));
+    // De stand die Claude zet, komt terug in de lijst
+    await pg.evaluate(() => { Android._melding.standen = { 1: { stand: 'klaar', versie: '1.350', nr: 1 } }; pmStandHaal(); });
+    await pg.waitForTimeout(120);
+    ok((await pg.textContent('#pm-lijst')).includes('Klaar in versie 1.350'), 'de stand uit het issue staat bij de melding');
+    ok(await pg.isVisible('#pm-lijst button:has-text("Issue bekijken")'), 'het issue is te openen');
+    await pg.evaluate(() => { Android._melding.standen = { 1: { stand: 'vraag', nr: 1 } }; pmStandHaal(); }); await pg.waitForTimeout(120);
+    ok((await pg.textContent('#pm-lijst')).includes('Claude heeft een vraag'), 'een vraag van Claude is te zien');
+    await pg.evaluate(() => { Android._melding.standFout = 'De sleutel mag geen issues maken in deze repository'; pmStandHaal(); }); await pg.waitForTimeout(120);
+    ok(await pg.isVisible('#pm-stand-fout'), 'lukt de stand niet, dan staat dat er');
+    await pg.evaluate(() => { Android._melding.standFout = ''; });
     await pg.click('#pm-klaar button:has-text("Nog iets melden")'); await pg.waitForTimeout(100);
     ok(await pg.isVisible('#pm-invul') && (await pg.inputValue('#pm-tekst')) === '', 'nog een melding: weer leeg invullen');
 

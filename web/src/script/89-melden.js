@@ -5,7 +5,7 @@
  * zoals een factuur) al ingevuld. Java maakt de tekst (alleen kenmerken: geen namen, nummers of inhoud); Rene ziet eerst
  * precies wat er weggaat, en Versturen stuurt precies die tekst naar zijn eigen privé repository (map melding/).
  * Daarna toont het scherm een korte code (M-XXXXX) om in de chat met Claude te plakken. */
-const pm = { soort: 'probleem', spoor: [], scherm: '', item: null, klaar: null, bezig: false, eerst: '', wacht: 0, nr: 0 };
+const pm = { stand: null, standRepo: '', standFout: '', standBezig: false, soort: 'probleem', spoor: [], scherm: '', item: null, klaar: null, bezig: false, eerst: '', wacht: 0, nr: 0 };
 /* Per soort de vraag boven het tekstvak en een voorbeeld. Java: Melding.SOORTEN. */
 const PM_SOORT = () => ({
   probleem: [t('Wat gaat er mis?'), t('Bijv. bij één leverancier staan ook facturen van een andere leverancier')],
@@ -26,7 +26,7 @@ const _pmShow = show;
 show = function(name){
   _pmShow(name);
   if (current && current !== 'melden' && pm.spoor[pm.spoor.length - 1] !== current) { pm.spoor.push(current); if (pm.spoor.length > 15) pm.spoor.shift(); }
-  if (current === 'melden') pmRender();
+  if (current === 'melden') { pmRender(); pmStandHaal(); }
 };
 
 function pmTitel(scherm){
@@ -95,7 +95,13 @@ function pmRender(){
       : t('Nog geen bestemming: stel bij Foutrapport en statistieken → Bestemming je repository en sleutel in. Kopiëren kan wel.');
     $('#pm-stuur').disabled = !s.klaar || s.kan === false || pm.bezig;
     $('#pm-stuur').textContent = pm.bezig ? t('Versturen…') : t('Versturen');
-    if (pm.klaar.verstuurd) $('#pm-code').textContent = pm.klaar.code;
+    if (pm.klaar.verstuurd) {
+      $('#pm-code').textContent = pm.klaar.code;
+      const iu = $('#pm-issue');
+      iu.textContent = pm.klaar.issue ? t('Er staat een issue klaar (#{nr}). Vraag Claude in de chat om melding {code} op te pakken; de stand zie je hieronder bij Eerdere meldingen.', { nr: pm.klaar.issue, code: pm.klaar.code })
+        : pm.klaar.issueFout ? t('De melding is verstuurd, maar een issue maken lukte niet: {fout}. Geef je sleutel ook het recht Issues: lezen en schrijven. Claude kan de melding wel lezen met de code.', { fout: t(pm.klaar.issueFout) })
+        : t('Zet deze code in de chat met Claude; die leest de melding uit je privé repository.');
+    }
   }
   $('#pm-maak').disabled = pm.bezig;
   const lijst = $('#pm-lijst'), l = s.lijst || [];
@@ -104,11 +110,22 @@ function pmRender(){
   for (const x of l) {
     const p = document.createElement('p'); p.className = 'pm-rij';
     const b = document.createElement('b'); b.textContent = x.code; b.setAttribute('translate', 'no'); p.appendChild(b);
+    const st = pmStandTekst(x);
+    if (st) { const e = document.createElement('span'); e.className = 'pm-stand'; e.classList.add('pm-st-' + st[0]); e.textContent = st[1]; p.appendChild(e); }
     const sm = document.createElement('small');
     sm.textContent = fmtDT(x.t) + (x.soort && x.soort !== 'probleem' ? ' · ' + pmSoortNaam(x.soort) : '') + (x.tool && TOOLS[x.tool] ? ' · ' + t(TOOLS[x.tool][0]) : '') + (x.kort ? ' · ' : '');
     if (x.kort) { const k = document.createElement('span'); k.setAttribute('translate', 'no'); k.textContent = x.kort; sm.appendChild(k); }
-    p.appendChild(sm); lijst.appendChild(p);
+    p.appendChild(sm);
+    if (x.issue > 0 && pmRepoOk(pm.standRepo || s.repo)) {
+      const a = document.createElement('button'); a.type = 'button'; a.className = 'mini'; a.textContent = t('Issue bekijken');
+      const repo = pm.standRepo || s.repo, nr = +x.issue;
+      a.addEventListener('click', () => Android.openUrl('https://github.com/' + repo + '/issues/' + nr));
+      p.appendChild(a);
+    }
+    lijst.appendChild(p);
   }
+  const sf = $('#pm-stand-fout');
+  if (sf) { sf.hidden = !pm.standFout; sf.textContent = pm.standFout ? t('Stand ophalen lukte niet: {fout}', { fout: t(pm.standFout) }) : ''; }
 }
 /* Een andere soort: de vraag erbij, en het foutlogboek standaard alleen bij een probleem. */
 function pmSoortZet(soort){
@@ -157,14 +174,40 @@ window.onMeldingVerstuurd = function(r){
   pm.bezig = false;
   r = typeof r === 'string' ? stJson(r) : r || {};
   if (r.fout) { toast(t(r.fout)); pmRender(); return; }
-  if (pm.klaar && r.code === pm.klaar.code) { pm.klaar.verstuurd = true; $('#pm-tekst').value = ''; }
+  if (pm.klaar && r.code === pm.klaar.code) { pm.klaar.verstuurd = true; pm.klaar.issue = r.issue || 0; pm.klaar.issueFout = r.issueFout || ''; $('#pm-tekst').value = ''; }
   pmRender();
-  toast(t('Verstuurd ✓'));
+  toast(r.issueFout ? t('Verstuurd, maar geen issue gemaakt') : t('Verstuurd ✓'));
+  pmStandHaal();
 };
 function pmKopieer(){ if (pm.klaar) Android.meldingKopieer(pm.klaar.code); }
 function pmCodeKopieer(){ if (pm.klaar) { Android.aiCopy(pm.klaar.code); toast(t('Code gekopieerd')); } }
 function pmAanpassen(){ pm.wacht = 0; pm.bezig = false; if (pm.klaar && typeof Android.meldingVergeet === 'function') Android.meldingVergeet(pm.klaar.code); pm.klaar = null; pmRender(); }
 function pmNieuw(){ pm.wacht = 0; pm.bezig = false; pm.klaar = null; $('#pm-tekst').value = ''; pmSoortZet('probleem'); pmRender(); }
+/* De stand van de issues (Claude zet labels: bezig, vraag, klaar, versie-X.Y). Alleen met een app die meldingStand kent. */
+function pmRepoOk(r){ return /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(r || ''); }
+function pmStandHaal(){
+  if (pm.standBezig || typeof Android.meldingStand !== 'function' || (typeof SOLO !== 'undefined' && SOLO)) return;
+  const s = pmStaat();
+  if (!s.klaar || !(s.lijst || []).some(x => x.issue > 0)) return;
+  pm.standBezig = true; Android.meldingStand();
+}
+window.onMeldingStand = function(r){
+  pm.standBezig = false;
+  r = typeof r === 'string' ? stJson(r) : r || {};
+  pm.standFout = r.fout || '';
+  if (r.standen) { pm.stand = r.standen; pm.standRepo = r.repo || ''; }
+  if (current === 'melden') pmRender();
+};
+function pmStandTekst(x){
+  if (!(x.issue > 0)) return null;
+  const st = pm.stand && pm.stand[String(x.issue)];
+  if (!st) return pm.stand ? null : ['wacht', t('Issue #{nr}', { nr: x.issue })];
+  if (st.stand === 'klaar') return ['klaar', st.versie ? t('Klaar in versie {v}', { v: st.versie }) : t('Klaar')];
+  if (st.stand === 'bezig') return ['bezig', t('Claude is ermee bezig')];
+  if (st.stand === 'vraag') return ['vraag', t('Claude heeft een vraag in de chat')];
+  if (st.stand === 'dicht') return ['dicht', t('Gesloten')];
+  return ['wacht', t('Wacht op Claude')];
+}
 function pmSoortNaam(s){ return { idee: t('idee'), verbetering: t('verbetering'), uitbreiding: t('uitbreiding') }[s] || t('probleem'); }
 
 /* Lang drukken op de titel van een scherm = Melden of voorstellen over dat scherm */

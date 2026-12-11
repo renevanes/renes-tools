@@ -30,15 +30,16 @@
     </div>
     <div class="card" id="pm-klaar" hidden>
       <h2>Verstuurd</h2>
-      <p class="note" style="margin-top:0">Zet deze code in de chat met Claude; die leest de melding uit je privé repository.</p>
+      <p class="note" id="pm-issue" style="margin-top:0"></p>
       <p class="pm-code" id="pm-code" translate="no"></p>
       <button class="big tonal" onclick="pmCodeKopieer()">Code kopiëren</button>
       <button class="big ghost" onclick="pmNieuw()">Nog iets melden</button>
     </div>
     <div class="card" id="pm-eerder" hidden>
       <h2>Eerdere meldingen</h2>
+      <p class="hint" id="pm-stand-fout" hidden></p>
       <div id="pm-lijst"></div>
     </div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Meld een probleem, of geef een idee, verbetering of uitbreiding door. Claude krijgt erbij wat je bedoelt: bij een probleem de oorzaak zoeken en oplossen, bij de rest eerst een voorstel uitwerken.</p><p>Tik op elk scherm op het knopje rechtsboven (of druk lang op de titel) om hier te komen, met dat scherm al ingevuld. Ook via Instellingen → Foutrapport en statistieken, of op een factuur of leverancier.</p><p>Een melding bevat wat je schreef, welk scherm en welke tabbladen open waren, de versie, het opgeschoonde foutlogboek en (bij Facturen) hoe de leveranciers en facturen in elkaar zitten. Namen, adressen, domeinen en nummers worden korte kenmerken: hetzelfde kenmerk is dezelfde waarde, maar wat het is, blijft op de telefoon.</p><p>Versturen gaat naar dezelfde privé repository als het foutlogboek (map melding). Kopiëren kan altijd: dan plak je de hele melding zelf in de chat.</p></div></details>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Meld een probleem, of geef een idee, verbetering of uitbreiding door. Claude krijgt erbij wat je bedoelt: bij een probleem de oorzaak zoeken en oplossen, bij de rest eerst een voorstel uitwerken.</p><p>Tik op elk scherm op het knopje rechtsboven (of druk lang op de titel) om hier te komen, met dat scherm al ingevuld. Ook via Instellingen → Foutrapport en statistieken, of op een factuur of leverancier.</p><p>Een melding bevat wat je schreef, welk scherm en welke tabbladen open waren, de versie, het opgeschoonde foutlogboek en (bij Facturen) hoe de leveranciers en facturen in elkaar zitten. Namen, adressen, domeinen en nummers worden korte kenmerken: hetzelfde kenmerk is dezelfde waarde, maar wat het is, blijft op de telefoon.</p><p>Versturen gaat naar dezelfde privé repository als het foutlogboek (map melding), en Tools maakt er daar een issue van. Vraag Claude in de chat om de melding op te pakken: Claude zet de stand in het issue (bezig, een vraag, klaar in versie …) en die zie je hier bij Eerdere meldingen. Daarvoor heeft je sleutel ook het recht Issues: lezen en schrijven nodig. Kopiëren kan altijd: dan plak je de hele melding zelf in de chat.</p></div></details>
   </main>
 </section>

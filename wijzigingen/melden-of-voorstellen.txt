@@ -1,1 +1,2 @@
 Probleem melden heet nu Melden of voorstellen: je kunt ook een idee, verbetering of uitbreiding doorgeven, zodat Claude er een voorstel van maakt
+Na versturen maakt Tools van je melding een issue in je privé repository; vraag Claude in de chat om hem op te pakken en volg de stand (bezig, vraag, klaar in versie …) bij Eerdere meldingen
