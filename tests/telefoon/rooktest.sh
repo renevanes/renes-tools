@@ -301,7 +301,8 @@ WACHT_SCHERM=${WACHT_SCHERM:-8}
 n=5
 for scherm in gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
     ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
-    checkin betalen cpap loc music notes redial calls contacts auto player pakketten foto doclezer selftest models; do
+    checkin betalen cpap loc music notes redial calls contacts auto player pakketten foto doclezer selftest models \
+    veiligopenen veiligdns bezig agenda-sync; do
   WACHT=$WACHT_SCHERM stap "$n-$scherm" ja -n "$PKG/$LAUNCHER" --es open "$scherm"
   n=$((n + 1))
 done

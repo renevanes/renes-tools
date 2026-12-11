@@ -3,6 +3,8 @@
   <div class="hdr">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Notities en lijstjes</h1>
+    <button class="icon-btn" id="notes-voice" onclick="voiceOpen(null)" aria-label="Spraaknotitie inspreken" data-icon="mic"></button>
+    <button class="icon-btn" id="notes-menu" onclick="notesMenu()" aria-label="Meer: backup maken"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
 <div class="card notes-save-state" role="status" hidden><p></p><button class="big" onclick="notesSaveNow()">Opnieuw opslaan</button></div>
 
@@ -13,17 +15,14 @@
       <button type="button" class="big" id="note-quick-save" onclick="saveQuickNote()">Notitie bewaren</button>
       <p class="hint">Een lijst met vinkjes maak je met Nieuwe lijst, rechtsonder.</p>
     </div>
-    <div class="notes-dashboard" aria-label="Overzicht van je notities">
-      <div><strong id="notes-total">0</strong><span>Notities</span></div><div><strong id="notes-list-total">0</strong><span>Lijsten</span></div><div><strong id="notes-open-total">0</strong><span>Open items</span></div>
-    </div>
     <input class="search notes-search" id="notes-search" aria-label="Zoek in notities en lijsten" type="search" placeholder="Zoek een notitie of item…" oninput="renderNotes()">
     <div class="notes-scopes" role="group" aria-label="Welke notities en lijsten tonen">
       <button data-scope="all" aria-pressed="true" onclick="notesFilter('all')">Alles</button><button data-scope="notes" aria-pressed="false" onclick="notesFilter('notes')">Notities</button><button data-scope="lists" aria-pressed="false" onclick="notesFilter('lists')">Lijsten</button><button data-scope="main" aria-pressed="false" onclick="notesFilter('main')">Hoofdlijsten</button><button data-scope="children" aria-pressed="false" onclick="notesFilter('children')">Sublijsten</button>
     </div>
+    <p class="hint notes-tel" id="notes-tel" translate="no"></p>
     <div class="card nlist" id="notes-list"></div>
     <div id="notes-meer"></div>
-    <div class="notes-quick-actions"><button onclick="voiceOpen(null)" aria-label="Spraaknotitie inspreken" data-icon="mic">Inspreken</button><button onclick="notesBackup()">Backup maken</button></div>
-    <details class="notes-help"><summary>Over opslag en backups</summary><p class="note">Je notities staan op deze telefoon. Schrijf bovenaan een notitie, of maak een lijst met vinkjes. Met Backup maken komt er een kopie in de map <b>Notities</b> van je backup-map. Tik op het pijltje naast een lijst om de sublijsten te tonen.</p></details>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Je notities staan op deze telefoon. Schrijf bovenaan een notitie, maak een lijst met vinkjes, of spreek een notitie in met de microfoon bovenaan.</p><p>Met Backup maken (menu ⋯ bovenaan) komt er een kopie in de map <b>Notities</b> van je backup-map. Tik op het pijltje naast een lijst om de sublijsten te tonen.</p></div></details>
     <div style="height:70px"></div>
   </main>
   <button class="fab note-new" onclick="newNote()" aria-label="Nieuwe lijst">+ Nieuwe lijst</button>

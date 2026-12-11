@@ -186,9 +186,8 @@ function renderNotes(){
   const list = noteListTree(all);
   const byId=new Map(list.map(r=>[r.n.id,r])),childCounts=new Map();
   for(const r of list)if(r.parent!==null)childCounts.set(r.parent,(childCounts.get(r.parent)||0)+1);
-  $('#notes-total').textContent=all.filter(n=>noteKind(n)==='note').length;
-  const listsEl=$('#notes-list-total'); if(listsEl) listsEl.textContent=list.filter(r=>noteKind(r.n)==='list'&&r.parent===null).length;
-  $('#notes-open-total').textContent=all.reduce((sum,n)=>sum+(n.items||[]).filter(i=>!i.done).length,0);
+  // Eén regel boven de lijst (geen grote tegels: dan stonden je notities op een klein scherm pas na scrollen)
+  const tel=$('#notes-tel'); if(tel) tel.textContent=notesTelTekst(all,list);
   document.querySelectorAll('.notes-scopes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===notesScope)));
   const rows = [];
   for (const r of list) {
@@ -392,6 +391,17 @@ function leaveNote(){
   if (n && !(n.title||'').trim() && !(n.text||'').trim() && !(n.items||[]).length && !notesGet().some(x=>x.parentNoteId===n.id)) { notes = notesGet().filter(x => x.id !== n.id); if (typeof Android.noteRemindClear === 'function') Android.noteRemindClear(n.id); else Android.noteRemind(n.id, '', '0'); }
   else if (n && noteRems[n.id]) { const naam = noteLabel(n) || t('Notitie'); if (typeof Android.noteRemindRetitle === 'function') Android.noteRemindRetitle(n.id, naam); else Android.noteRemind(n.id, naam, String(noteRems[n.id])); } // titel van de herinnering bijwerken
   notesSaveNow(); noteCur = null;
+}
+/* Hoeveel notities, lijsten (zonder sublijsten) en open items: voor de regel boven de lijst en het menu ⋯ */
+function notesTelTekst(all, list){
+  all = all || notesGet(); list = list || noteListTree(all);
+  const n = all.filter(x => noteKind(x) === 'note').length, l = list.filter(r => noteKind(r.n) === 'list' && r.parent === null).length;
+  const o = all.reduce((sum, x) => sum + (x.items || []).filter(i => !i.done).length, 0);
+  return [tn(n, '{n} notitie', '{n} notities'), tn(l, '{n} lijst', '{n} lijsten'), tn(o, '{n} open item', '{n} open items')].join(' · ');
+}
+/* Menu ⋯ in de kop: wat je zelden doet */
+function notesMenu(){
+  openSheet(t('Notities en lijstjes'), notesTelTekst(), [['Backup maken', notesBackup, 'upload']]);
 }
 function notesBackup(){
   if (isPlay() && !JSON.parse(Android.settingsInfo()).dest) { Android.waPickFolder(); toast(t('Kies een map en tik daarna opnieuw op Backup maken')); return; }
