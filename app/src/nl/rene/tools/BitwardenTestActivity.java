@@ -229,7 +229,7 @@ public final class BitwardenTestActivity extends Activity {
         message.setText(tr("Even geduld…", "Please wait…"));
         new Thread(() -> {
             boolean ok = false;
-            try { ok = work.run(); } catch (Exception ignored) { /* Geen gegevens of servertekst in meldingen of logs. */ }
+            try { ok = work.run(); } catch (Throwable ignored) { /* Geen gegevens of servertekst in meldingen of logs. */ }
             final boolean complete = ok;
             runOnUiThread(() -> {
                 working = false;

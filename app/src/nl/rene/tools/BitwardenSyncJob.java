@@ -30,7 +30,7 @@ public final class BitwardenSyncJob extends JobService {
         if (!BitwardenLocal.deviceSecure(c)) { schedule(c, false); return false; }
         running = args;
         new Thread(() -> {
-            try { BitwardenLocal.sync(c, true, () -> running == args); } catch (Exception ignored) { /* Laatste goede kopie bewaren. */ }
+            try { BitwardenLocal.sync(c, true, () -> running == args); } catch (Throwable ignored) { /* Laatste goede kopie bewaren. */ }
             finally {
                 if (running == args) { running = null; jobFinished(args, false); }
             }
