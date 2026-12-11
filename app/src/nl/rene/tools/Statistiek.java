@@ -281,7 +281,7 @@ final class Statistiek {
     static String zet(Context c, String path, String tekst, String bericht, String verwachteRepo, boolean automatischScanrapport) {
         if (!PlayPolicy.allows(c, "statistiek")) return PlayPolicy.unavailable(c);
         boolean scan = path != null && path.matches("beveiligingscheck/[A-Za-z0-9T_-]{1,120}\\.json");
-        if (path == null || (!scan && !path.matches("(?:diagnose|logboek|verbinding)/[A-Za-z0-9T_-]{1,120}\\.txt"))) return "Versturen lukte niet";
+        if (path == null || (!scan && !path.matches("(?:diagnose|logboek|verbinding|melding)/[A-Za-z0-9T_-]{1,120}\\.txt"))) return "Versturen lukte niet";
         SharedPreferences p = prefs(c);
         String repo = p.getString("repo", ""), sealed = p.getString("token", "");
         if (!validRepo(repo) || sealed.isEmpty() || (verwachteRepo != null && !repo.equals(verwachteRepo)))

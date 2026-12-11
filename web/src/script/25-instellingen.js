@@ -144,7 +144,7 @@ function stStatSave(){
 function stStatSend(){ const b = $('#st-stat-send'); b.disabled = true; b.textContent = t('Versturen…'); Android.statSend(); }
 /* Diagnose: wat tools vastlegden om een probleem na te zoeken. Alleen in het geheugen; versturen of kopiëren per stuk. */
 const dg = { open: '', vrij: '', bezig: '' };
-function dgToolNaam(tool){ return tool === 'logboek' ? t('Foutlogboek') : tool === 'verbinding' ? t('Verbindingstest') : TOOLS[tool] ? t(TOOLS[tool][0]) : tool; }
+function dgToolNaam(tool){ return tool === 'logboek' ? t('Foutlogboek') : tool === 'verbinding' ? t('Verbindingstest') : tool === 'melding' ? t('Probleem melden') : TOOLS[tool] ? t(TOOLS[tool][0]) : tool; }
 function dgDicht(it){ return dg.vrij !== it.id && typeof tsVerborgen === 'function' && !!TOOLS[it.tool] && tsVerborgen(it.tool); }
 function dgRender(){
   const kaart = $('#st-diag');

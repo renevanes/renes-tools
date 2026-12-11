@@ -11,6 +11,7 @@ function soloRoot(name){ return name === SOLO_ROOT || (SOLO === 'player' && name
 function soloOk(name){
   if (!SOLO) return true;
   if (SOLO === 'backup' && name === 'herstel') return true;
+  if (name === 'melden') return true; // Probleem melden: vanuit elke losse app (lang drukken op de titel)
   for (let n = name, i = 0; n && i < 12; n = BACK[n], i++) if (soloRoot(n)) return true;
   return false;
 }

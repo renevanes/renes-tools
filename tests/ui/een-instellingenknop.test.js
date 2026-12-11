@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
-  const kop = (pg, s) => pg.evaluate(s => [...document.querySelectorAll('#s-' + s + ' > .hdr .icon-btn:not(.nav-home)')].filter(x => !x.hidden).map(x => x.id).join(','), s);
+  const kop = (pg, s) => pg.evaluate(s => [...document.querySelectorAll('#s-' + s + ' > .hdr .icon-btn:not(.nav-home):not(.nav-meld)')].filter(x => !x.hidden).map(x => x.id).join(','), s);
   const groepen = pg => pg.evaluate(() => [...document.querySelectorAll('#sheet-acts > [role=group]')].map(g => ({ kop: g.querySelector('.sheet-kop').textContent, items: [...g.querySelectorAll('button')].map(x => x.textContent) })));
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
