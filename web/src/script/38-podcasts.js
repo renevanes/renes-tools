@@ -136,7 +136,7 @@ function pcRenderCont(){
   $('#pc-cont-more').hidden = regel || pcCont.length <= n;
   pcListenEmpty();
   pcListRole($('#pc-cont'), !regel && pcCont.length);
-  $('#pc-cont').innerHTML = regel ? '' : pcCont.slice(0, n).map(pcContRow).join('');
+  pcLijstZet($('#pc-cont'), regel ? '' : pcCont.slice(0, n).map(pcContRow).join(''));
   if (current === 'podlijst' && pcxKind === 'cont') pcxRender();
   pwPas();
 }
@@ -147,7 +147,7 @@ function pcContInfo(r){
 }
 function pcContRow(r, i){
   const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0, pct = d > 0 ? Math.min(100, p / d * 100) : 0, pod = (r.pod && r.pod.title) || '', info = pcContInfo(r);
-  return '<div class="pcep pccnt" role="listitem"><button class="pcepb" onclick="pcContTik(' + i + ')"' + (pcTikLees() ? '>' : ' aria-label="' + t('Verder luisteren: {titel}', { titel: esc(e.title) }) + '">') +
+  return '<div class="pcep pccnt" role="listitem" data-key="' + esc(e.key || '') + '"><button class="pcepb" onclick="pcContTik(' + i + ')"' + (pcTikLees() ? '>' : ' aria-label="' + t('Verder luisteren: {titel}', { titel: esc(e.title) }) + '">') +
     '<span class="pcartw">' + pcArt(e.image || (r.pod && r.pod.image)) + '</span>' +
     '<span class="pctxt"><b translate="no">' + esc(e.title) + '</b>' +
     '<small class="pcnm"><span class="pcnp" translate="no">' + esc(pod) + '</span>' + (info ? '<span class="pcni">' + (pod ? '&nbsp;· ' : '') + esc(info) + '</span>' : '') + '</small>' +
@@ -171,6 +171,20 @@ function pcContMenu(i){
     ['＋ Toevoegen aan Hierna', () => plAddToQueue(r.ep, r.pod, false)],
     ['Markeren als beluisterd', () => { Android.podMarkPlayed(r.ep.key, true); Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); pcDlRefresh(); }],
     ['Uit deze lijst halen', () => { Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); }]].concat(pcDlActs(r.ep, r.pod)));
+}
+/* Een lijst opnieuw tekenen zonder de focus kwijt te raken: de speler tekent Luisteren opnieuw als er iets anders gaat
+   spelen (pcPoll, elke seconde), en dan sprong de focus (TalkBack, toetsenbord) naar het begin van de pagina. Stond de
+   focus op een rij, dan staat hij daarna op dezelfde aflevering (data-key); is die er niet meer, dan op dezelfde plek
+   (of de laatste rij als de lijst korter werd). */
+function pcLijstZet(el, html){
+  if (!el) return;
+  const a = document.activeElement, rijen = el.contains(a) ? [...el.querySelectorAll('.pcep')] : [];
+  const i = rijen.findIndex(r => r.contains(a)), knop = a && a.classList && a.classList.contains('pcmore') ? '.pcmore' : '.pcepb';
+  const key = i >= 0 ? rijen[i].dataset.key : '';
+  el.innerHTML = html;
+  if (i < 0) return;
+  const nu = el.querySelectorAll('.pcep'), r = (key && el.querySelector('.pcep[data-key="' + CSS.escape(key) + '"]')) || nu[Math.min(i, nu.length - 1)], b = r && r.querySelector(knop);
+  if (b) b.focus({ preventScroll: true });
 }
 /* Een lijst is pas een lijst (voor TalkBack) als er rijen in staan; anders staat er alleen een melding in */
 function pcListRole(el, has){ if (!el) return; if (has) el.setAttribute('role', 'list'); else el.removeAttribute('role'); }
@@ -202,7 +216,7 @@ function pcRenderNew(){
   $('#pc-new-rij-s').textContent = r0 ? [r0.ep.title, r0.pod.title].filter(Boolean).join(' · ') : t('Geen nieuwe afleveringen.');
   $('#pc-new-more').hidden = regel || pcNew.length <= n;
   pcListRole($('#pc-new'), toon.length);
-  $('#pc-new').innerHTML = regel ? '' : toon.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen. Tik op ↻ om je podcasts bij te werken.')) + '</p>';
+  pcLijstZet($('#pc-new'), regel ? '' : toon.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen. Tik op ↻ om je podcasts bij te werken.')) + '</p>');
   if (current === 'podlijst' && pcxKind === 'nieuw') pcxRender();
   pwPas();
 }
@@ -214,7 +228,7 @@ function pcNewMeer(){
 /* Eén regel: podcast · datum · duur onder de titel (geen aparte regel voor de podcastnaam: dat maakt de lijst lang) */
 function pcNewRow(r, i){
   const e = r.ep, d = +e.pd || (+e.dur || 0) * 1000, p = +e.pos || 0;
-  return '<div class="pcep pcnew' + (e.isNew ? ' isnew' : '') + '" role="listitem"><button class="pcepb" onclick="pcNewTik(' + i + ')">' +
+  return '<div class="pcep pcnew' + (e.isNew ? ' isnew' : '') + '" role="listitem" data-key="' + esc(e.key || '') + '"><button class="pcepb" onclick="pcNewTik(' + i + ')">' +
     '<span class="pcartw">' + pcArt(e.image || r.pod.image) + (e.isNew ? '<span class="pcnewdot"></span>' : '') + '</span>' +
     '<span class="pctxt"><b>' + (e.isNew ? '<span class="sr-only">' + esc(t('Nieuw:')) + ' </span>' : '') + '<span translate="no">' + esc(e.title) + '</span></b>' +
     '<small class="pcnm"><span class="pcnp" translate="no">' + esc(r.pod.title || '') + '</span>' + (pcNewInfo(r) ? '<span class="pcni">&nbsp;· ' + esc(pcNewInfo(r)) + '</span>' : '') + '</small>' +

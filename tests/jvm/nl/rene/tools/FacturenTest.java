@@ -286,6 +286,32 @@ public class FacturenTest {
             items2.put("e", new JSONObject().put("sha", "e").put("leverancier", "kpn").put("bron", new JSONObject()).put("meta", new JSONObject().put("nummer", "7001")));
             java.util.Map<String, String> g2 = FacturenDossier.groepen(items2);
             check(!g2.get("d").equals(g2.get("a")) && g2.get("e") != null && (g2.get("e").equals(g2.get("a")) || g2.get("e").equals(g2.get("d"))), "zelfde nummer in een andere maand: aparte factuur; zonder datum hoort hij bij een ervan");
+            // Dubbele facturen (melding van Rene): dezelfde factuur uit twee mails, of van een afzender met een andere naam
+            JSONObject items3 = new JSONObject();
+            items3.put("p1", new JSONObject().put("sha", "p1").put("leverancier", "lv").put("bron", new JSONObject().put("mailId", "y1").put("afzender", "Energie Jansen <factuur@energie-jansen.nl>"))
+                    .put("meta", new JSONObject().put("nummer", "INV-77").put("datum", "2026-05-01").put("bedrag", "80,00")));
+            items3.put("p2", new JSONObject().put("sha", "p2").put("leverancier", "lv").put("bron", new JSONObject().put("mailId", "y2").put("afzender", "Jansen Energie <noreply@energie-jansen.nl>"))
+                    .put("meta", new JSONObject().put("nummer", "INV-77").put("datum", "2026-05-01").put("bedrag", "80,00")));
+            items3.put("q1", new JSONObject().put("sha", "q1").put("leverancier", "lv").put("bron", new JSONObject().put("mailId", "y3"))
+                    .put("meta", new JSONObject().put("datum", "2026-06-01").put("bedrag", "€ 80,00")));
+            items3.put("q2", new JSONObject().put("sha", "q2").put("leverancier", "lv").put("bron", new JSONObject().put("mailId", "y4"))
+                    .put("meta", new JSONObject().put("datum", "2026-06-01").put("bedrag", "80,00")));
+            items3.put("q3", new JSONObject().put("sha", "q3").put("leverancier", "lv").put("bron", new JSONObject().put("mailId", "y4")).put("meta", new JSONObject()));
+            items3.put("r1", new JSONObject().put("sha", "r1").put("leverancier", "lv").put("bron", new JSONObject().put("mailId", "y5"))
+                    .put("meta", new JSONObject().put("nummer", "INV-90").put("datum", "2026-07-01").put("bedrag", "80,00")));
+            items3.put("r2", new JSONObject().put("sha", "r2").put("leverancier", "lv").put("bron", new JSONObject().put("mailId", "y6"))
+                    .put("meta", new JSONObject().put("nummer", "INV-91").put("datum", "2026-07-01").put("bedrag", "80,00")));
+            items3.put("r3", new JSONObject().put("sha", "r3").put("leverancier", "ander").put("bron", new JSONObject().put("mailId", "y7"))
+                    .put("meta", new JSONObject().put("datum", "2026-06-01").put("bedrag", "80,00")));
+            for (String b : new String[]{"b1", "b2"}) items3.put(b, new JSONObject().put("sha", b).put("leverancier", "bonnetjes").put("leverancierNaam", b).put("bron", new JSONObject().put("soort", "bon"))
+                    .put("meta", new JSONObject().put("datum", "2026-06-01").put("bedrag", "3,50")));
+            java.util.Map<String, String> g3 = FacturenDossier.groepen(items3);
+            check(!g3.get("b1").equals(g3.get("b2")), "twee bonnetjes op dezelfde dag met hetzelfde bedrag blijven apart");
+            check(g3.get("p1").equals(g3.get("p2")), "zelfde nummer van hetzelfde domein, andere afzendernaam: één factuur");
+            check(g3.get("q1").equals(g3.get("q2")) && g3.get("q3").equals(g3.get("q1")), "zonder nummer, zelfde datum en bedrag uit twee mails: één factuur (met de bijlage)");
+            check(!g3.get("r1").equals(g3.get("r2")), "zelfde datum en bedrag maar een ander nummer: aparte facturen");
+            check(!g3.get("r3").equals(g3.get("q1")) && !g3.get("q1").equals(g3.get("p1")), "andere leverancier of datum: apart");
+            check(FacturenDossier.aantalVan(items3, "lv") == 4, "vier facturen van lv");
             check(FacturenDossier.aantalNieuw(items, Arrays.asList("b")) == 0 && FacturenDossier.aantalNieuw(items, Arrays.asList("c", "m3")) == 2, "extra bijlage bij een bestaande factuur is geen nieuwe factuur");
             JSONObject mk = FacturenDossier.maanden(items, "kpn");
             check(mk.optInt("2026-01") == 1 && mk.optInt("2026-02") == 1 && mk.length() == 2, "overzicht per maand op factuurdatum: " + mk);

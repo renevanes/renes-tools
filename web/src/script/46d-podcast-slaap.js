@@ -35,6 +35,9 @@ function slpRender(){
   slpStand(open.length, open.length ? 0 : auto.length);
   if (!open.length && !auto.length) { el.hidden = true; el.innerHTML = ''; return; }
   const kop = '<h2>' + uiIcon('moon') + '<span>' + esc(t('Misschien gemist')) + '</span></h2>';
+  // Opnieuw tekenen (de speler doet dat als er iets anders gaat spelen) houdt Rene's vinkjes en de focus
+  const vink = {}, fa = document.activeElement, focus = fa && el.contains(fa) ? (fa.dataset && fa.dataset.key ? '[data-key="' + CSS.escape(fa.dataset.key) + '"]' : fa.id ? '#' + CSS.escape(fa.id) : '') : '';
+  el.querySelectorAll('input[data-key]').forEach(i => { vink[i.dataset.key] = i.checked; });
   if (open.length) {
     el.innerHTML = kop + '<p class="hint">' + esc(tn(open.length,
       'Deze aflevering liep af terwijl je misschien sliep. Heb je hem echt gehoord? Aangevinkt = weer niet beluisterd.',
@@ -44,7 +47,8 @@ function slpRender(){
       '<button class="big ghost" id="pc-slaap-gehoord">' + esc(tn(open.length, 'Ik heb hem gehoord', 'Ik heb ze allemaal gehoord')) + '</button>';
     $('#pc-slaap-terug').addEventListener('click', slpTerugGekozen);
     $('#pc-slaap-gehoord').addEventListener('click', () => slpOordeel(open.map(r => r.key), 'gehoord'));
-    el.querySelectorAll('input[data-key]').forEach(i => i.addEventListener('change', slpKnop));
+    el.querySelectorAll('input[data-key]').forEach(i => { if (i.dataset.key in vink) i.checked = vink[i.dataset.key]; i.addEventListener('change', slpKnop); });
+    slpKnop();
   } else {
     el.innerHTML = kop + '<p class="hint">' + esc(tn(auto.length,
       'Vanzelf als niet beluisterd gemarkeerd: deze aflevering liep af terwijl je misschien sliep.',
@@ -56,6 +60,7 @@ function slpRender(){
     $('#pc-slaap-toch').addEventListener('click', () => slpOordeel(auto.map(r => r.key), 'gehoord'));
   }
   el.hidden = false;
+  const terug = focus && el.querySelector(focus); if (terug) terug.focus({ preventScroll: true });
 }
 /* Het tabblad Gemist? (teller), de lege melding daar en de korte regel op Luisteren die ernaar wijst */
 function slpStand(open, auto){

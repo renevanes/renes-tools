@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.345",
+    "date": "2026-12-11",
+    "changes": [
+      "Notities: je notities staan nu meteen in beeld, ook op een klein scherm. De grote teltegels zijn één regel boven de lijst, de filters staan op één regel die opzij schuift, Inspreken zit in de kop en Backup maken in het menu ⋯.",
+      "Podcasts: als er iets anders gaat spelen, springt de focus (TalkBack) niet meer naar boven en blijven je vinkjes bij Misschien gemist staan."
+    ]
+  },
+  {
     "version": "1.344",
     "date": "2026-12-11",
     "changes": [

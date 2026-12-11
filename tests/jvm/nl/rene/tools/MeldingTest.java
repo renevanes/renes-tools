@@ -81,6 +81,10 @@ public class MeldingTest {
             check(!f.contains(geheim), "niets leesbaars in de melding: " + geheim);
         String zonder = FacturenMelding.bouw(levs, items, k, zout, "", "");
         check(zonder.contains("Nieuwste facturen:") && !zonder.contains("Gaat over"), "zonder item: de nieuwste facturen");
+        check(zonder.contains("Mogelijk dubbel") && zonder.contains("Leverancier " + la + ", zelfde nummer " + FacturenMelding.k(zout, "R", "f2026-001") + ", 2 regels"), "mogelijk dubbel: zelfde nummer in twee regels, als kenmerk");
+        int mailRegels = zonder.split("Mail " + FacturenMelding.k(zout, "M", "m3") + " heeft", -1).length - 1;
+        check(mailRegels == 1, "dezelfde opvallende regel één keer (" + mailRegels + ")");
+        check(FacturenDossier.afzenderDomein("KPN Zakelijk <NoReply@KPN.nl>").equals("kpn.nl") && FacturenDossier.afzenderDomein("factuur@x.nl").equals("x.nl") && FacturenDossier.afzenderDomein("K").equals("k"), "domein van de afzender");
         check(FacturenMelding.bouw(null, null, null, zout, "leverancier", "weg").contains("(bestaat niet meer)"), "leeg dossier en een verdwenen leverancier geven geen fout");
     }
 }

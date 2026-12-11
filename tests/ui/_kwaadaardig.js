@@ -119,6 +119,8 @@ const RIJEN = '.strow, .row, .item, li[onclick], li button, [data-id], .card[onc
 async function kwaadZelftest(pg) {
   // Fout: als HTML neergezet (uitgevoerd, element, javascript:-adres)
   await pg.evaluate(() => { const d = document.createElement('div'); d.id = 'kwaad-zelftest'; d.innerHTML = __kwaad('Naam van buiten'); document.body.append(d); });
+  // onerror van een plaatje komt onder belasting soms pas na de 60 ms van kwaadControle: wachten tot het uitgevoerd is
+  await pg.waitForFunction(() => window.__xssHits.length > 0, null, { timeout: 5000 }).catch(() => {});
   const mis = await kwaadControle(pg, 'zelftest');
   // Fout: esc() in een onclick (de browser maakt van &#39; weer een '); goed: jsq()
   await pg.evaluate(() => { const d = document.createElement('div'); d.id = 'kwaad-zelftest'; const x = __kwaad('Naam van buiten');

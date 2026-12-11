@@ -1,0 +1,2 @@
+Facturen: dezelfde factuur die in twee mails binnenkwam (of van een afzender met een andere naam) staat in het Dossier nu op één regel: zelfde leverancier en nummer, of zelfde datum en bedrag.
+Melden: een melding over Facturen noemt nu ook regels die op elkaar lijken (mogelijk dubbel), als kenmerken.

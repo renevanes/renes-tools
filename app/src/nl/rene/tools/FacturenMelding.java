@@ -99,11 +99,11 @@ final class FacturenMelding {
             focusLev = focusId == null ? "" : focusId;
             b.append("Gaat over: leverancier ").append(FacturenLeren.levHash(zout, focusLev)).append(levVan.containsKey(focusLev) ? "" : " (bestaat niet meer)").append('\n');
         }
-        b.append("Kenmerken: L/A = leverancier (zoals in het logboek), F = factuur, M = mail, D = domein, E = e-mailadres, N = naam, B = btw-, K = KvK-, I = IBAN-nummer. Zelfde kenmerk = zelfde waarde.\n");
+        b.append("Kenmerken: L/A = leverancier (zoals in het logboek), F = factuur, M = mail, D = domein, E = e-mailadres, N = naam, B = btw-, K = KvK-, I = IBAN-nummer, R = factuurnummer, G = bedrag. Zelfde kenmerk = zelfde waarde.\n");
         b.append("Totaal: ").append(levs.length()).append(" leveranciers, ").append(alle.size()).append(" facturen\n\n");
 
         // ---- Opvallend: afzenders die niet bij hun leverancier passen ----
-        List<String> opvallend = new ArrayList<>();
+        java.util.Set<String> opvallend = new java.util.LinkedHashSet<>(); // dezelfde regel één keer
         java.util.Set<String> afwijkend = new java.util.LinkedHashSet<>();
         for (Map.Entry<String, List<JSONObject>> e : per.entrySet()) {
             Map<String, Integer> tel = new LinkedHashMap<>();
@@ -135,8 +135,10 @@ final class FacturenMelding {
         }
         b.append("Opvallend:\n");
         if (opvallend.isEmpty()) b.append("- niets\n");
-        for (int i = 0; i < opvallend.size() && i < 150; i++) b.append("- ").append(opvallend.get(i)).append('\n');
+        int o = 0;
+        for (String x : opvallend) { if (o++ >= 150) break; b.append("- ").append(x).append('\n'); }
         if (opvallend.size() > 150) b.append("- … en ").append(opvallend.size() - 150).append(" meer\n");
+        dubbel(b, items, zout);
 
         // ---- Leveranciers ----
         b.append("\nLeveranciers (kenmerk soort bron vlaggen facturen naam herkennen):\n");
@@ -178,6 +180,50 @@ final class FacturenMelding {
             for (JSONObject s : alle) { if (r >= MAX_RECENT) break; if (gehad.contains(s.optString("sha"))) continue; factuur(b, s, zout, focusSoort, focusId, levVan); r++; }
         }
         return b.toString();
+    }
+
+    static final int MAX_DUBBEL = 60;
+
+    /**
+     * Regels in het Dossier (facturen na FacturenDossier.groepen) van dezelfde leverancier die toch op elkaar lijken: hetzelfde
+     * nummer (R), of hetzelfde bedrag (G) in dezelfde maand. Alleen kenmerken: zo is "dubbele facturen" na te gaan.
+     */
+    static void dubbel(StringBuilder b, JSONObject items, String zout) {
+        Map<String, String> g = FacturenDossier.groepen(items);
+        Map<String, List<String>> perGroep = new java.util.TreeMap<>();
+        for (Map.Entry<String, String> e : g.entrySet()) { List<String> l = perGroep.get(e.getValue()); if (l == null) { l = new ArrayList<>(); perGroep.put(e.getValue(), l); } l.add(e.getKey()); }
+        Map<String, List<String>> zelfde = new java.util.TreeMap<>(); // kenmerk → regels
+        Map<String, String> regel = new java.util.HashMap<>();
+        for (Map.Entry<String, List<String>> e : perGroep.entrySet()) {
+            List<String> docs = e.getValue(); Collections.sort(docs);
+            java.util.Set<String> sleutels = new java.util.TreeSet<>();
+            String lev = "", mails = "";
+            java.util.Set<String> ms = new java.util.TreeSet<>();
+            for (String sha : docs) {
+                JSONObject s = items.optJSONObject(sha); if (s == null) continue;
+                lev = s.optString("leverancier");
+                String nr = FacturenDossier.nummer(s), bd = FacturenDossier.bedragSleutel(s), mnd = FacturenDossier.maand(s);
+                if (!nr.isEmpty()) sleutels.add(lev + "|R|" + nr);
+                if (!bd.isEmpty() && !mnd.isEmpty()) sleutels.add(lev + "|G|" + mnd + "|" + bd);
+                String m = mailIdVan(s); if (!m.isEmpty()) ms.add(k(zout, "M", m));
+            }
+            mails = ms.isEmpty() ? "-" : String.join(",", ms);
+            regel.put(e.getKey(), k(zout, "F", docs.get(0)) + "(" + docs.size() + " doc, mail " + mails + ")");
+            for (String x : sleutels) { List<String> l = zelfde.get(x); if (l == null) { l = new ArrayList<>(); zelfde.put(x, l); } l.add(e.getKey()); }
+        }
+        List<String> uit = new ArrayList<>();
+        for (Map.Entry<String, List<String>> e : zelfde.entrySet()) {
+            if (e.getValue().size() < 2) continue;
+            String[] p = e.getKey().split("\\|", 4);
+            String wat = "R".equals(p[1]) ? "zelfde nummer " + k(zout, "R", p[2]) : "zelfde bedrag " + k(zout, "G", p[3]) + " in " + p[2];
+            StringBuilder r = new StringBuilder("Leverancier " + FacturenLeren.levHash(zout, p[0]) + ", " + wat + ", " + e.getValue().size() + " regels:");
+            for (String gr : e.getValue()) r.append(' ').append(regel.get(gr));
+            uit.add(r.toString());
+        }
+        b.append("\nMogelijk dubbel (aparte regels in het Dossier; R = factuurnummer, G = bedrag):\n");
+        if (uit.isEmpty()) b.append("- niets\n");
+        for (int i = 0; i < uit.size() && i < MAX_DUBBEL; i++) b.append("- ").append(uit.get(i)).append('\n');
+        if (uit.size() > MAX_DUBBEL) b.append("- … en ").append(uit.size() - MAX_DUBBEL).append(" meer\n");
     }
 
     private static String vlag(JSONObject l, String k) { return l.optBoolean(k) ? " " + k : ""; }

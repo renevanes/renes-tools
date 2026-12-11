@@ -200,10 +200,9 @@ textarea.key:focus{outline:2px solid var(--primary);outline-offset:-1px;border-c
 .notes-verder,.er-verder{margin-top:12px}
 .nlist .r1 small,.nlist .r2{color:var(--muted);font-size:13px}.nlist .r2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 .note-parent-label{display:block;font-size:12px;color:var(--primary);margin:3px 0}
-.notes-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
-.notes-dashboard>div{padding:14px 10px;background:var(--tonal);color:var(--on-tonal);border-radius:20px}
-.notes-dashboard strong,.notes-dashboard span{display:block}.notes-dashboard strong{font-size:24px;font-weight:600;line-height:1.2}.notes-dashboard span{font-size:12px;margin-top:5px}
-.notes-scopes{display:flex;gap:6px;margin:4px 0 18px;flex-wrap:wrap}
+/* De filters op één regel die opzij schuift: twee regels knoppen duwden de notities op een klein scherm onder de vouw */
+.notes-scopes{display:flex;gap:6px;margin:0 -16px 6px;padding:4px 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.notes-scopes::-webkit-scrollbar{display:none}.notes-scopes button{flex:none}
+.notes-tel{margin:0 4px 10px}
 .notes-scopes button{min-height:44px;padding:10px 14px;border-radius:24px;border:1px solid var(--line);font-size:14px;font-weight:600}
 .notes-scopes button[aria-pressed=true]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
 #s-notes .notes-search{border-radius:28px;background:var(--hi);border-color:transparent}
@@ -215,8 +214,6 @@ textarea.key:focus{outline:2px solid var(--primary);outline-offset:-1px;border-c
 .note-row-content .r2{display:block}
 .note-tree-toggle{flex:none;min-width:44px;min-height:52px;padding:8px 10px;color:var(--primary);border-left:1px solid var(--line)}
 .note-tree-toggle>span{display:block;font-size:24px;line-height:1}.note-tree-toggle.expanded>span{transform:rotate(90deg)}.note-tree-toggle small{font-size:11px}
-.notes-quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.notes-quick-actions button{min-height:44px;padding:10px 16px;border-radius:24px;background:var(--chip);color:var(--on-chip);font-size:14px;font-weight:600}
-.notes-help{margin:18px 4px;color:var(--muted);font-size:13px}.notes-help summary{padding:10px 0;cursor:pointer}
 .note-identity{margin-bottom:6px}.note-identity .note-progress{margin:8px 0 0}
 .note-section-tabs{position:sticky;top:64px;z-index:12;display:flex;gap:4px;background:var(--bg);padding:10px 0;margin-bottom:10px}
 .note-section-tabs button{flex:1 1 0;min-height:48px;min-width:0;padding:10px 5px;background:var(--hi);color:var(--muted);font-size:14px;font-weight:600;border-radius:16px;white-space:normal;overflow-wrap:anywhere}

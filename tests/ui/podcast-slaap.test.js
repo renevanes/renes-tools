@@ -34,6 +34,8 @@ const { chromium } = require('playwright');
     // Niets aangevinkt: de knop doet niets
     await pg.evaluate(() => $('#pc-slaap').querySelectorAll('input[data-key]').forEach(i => { i.checked = false; i.dispatchEvent(new Event('change')); }));
     ok(await pg.evaluate(() => $('#pc-slaap-terug').disabled), 'niets aangevinkt: knop uit');
+    // De speler tekent het tabblad opnieuw als er iets anders gaat spelen: de vinkjes blijven zoals Rene ze zette
+    ok(await pg.evaluate(() => { slpRender(); return $('#pc-slaap').querySelectorAll('input[data-key]:checked').length === 0 && $('#pc-slaap-terug').disabled; }), 'opnieuw tekenen: de vinkjes blijven');
     // Alleen de eerste niet gehoord
     await pg.evaluate(() => { const i = $('#pc-slaap').querySelector('input[data-key="e0000000000000001"]'); i.checked = true; i.dispatchEvent(new Event('change')); });
     await pg.click('#pc-slaap-terug'); await pg.waitForTimeout(150);

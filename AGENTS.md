@@ -786,7 +786,7 @@ Scherm `s-melden` (`57-melden.html`, `89-melden.js`, prefix `pm`; Java `Melding`
   lijstje Eerdere meldingen (`statistiek` → `meldingen`, gaat niet mee in backups). Logsoort `MELDING` alleen met de code.
 - **Facturen** (`FacturenMelding.bouw`, zuiver): kop "Opvallend" met leveranciers die facturen van meer afzenders hebben,
   facturen waarvan de afzender de leverancier tegenspreekt (`FacturenHerken.spreektTegen`), facturen waarvoor de herkenning
-  nu iets anders kiest (`FacturenHerken.kies`), en mails met facturen bij twee leveranciers; daarna alle leveranciers
+  nu iets anders kiest (`FacturenHerken.kies`), en mails met facturen bij twee leveranciers (elke regel één keer); dan "Mogelijk dubbel" (`FacturenMelding.dubbel`: aparte regels in het Dossier van één leverancier met hetzelfde nummer R of bedrag G in dezelfde maand); daarna alle leveranciers
   (soort, vlaggen, aantal, soort naam, herkenning als kenmerken) en de facturen van de leverancier waar het over gaat (of de
   nieuwste). In Facturen → Leveranciers vindt zoeken op een kenmerk (`L` + 6 hex) die leverancier (`faKenmerk`).
 - **Issue** (keuze van Rene, 11-12-2026; `MeldingIssue`, `Statistiek.issues`): na Versturen maakt Tools er een issue van in
@@ -1134,7 +1134,7 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
 - **Dossier** (`FacturenDossier`, `facturen/dossier.bin` (versleuteld), scherm `s-facdos`/`s-facstuk`): per factuur (sleutel = SHA-256)
   de bron (website of mail: afzender, onderwerp, datum), herkende factuurgegevens (nummer, datum, bedrag, btw; Rene kan ze
   aanpassen), alle plekken waar hij staat (`Facturen.aflever` noteert ze met `FacturenDossier.plek`) en aan wie hij is
-  aangeleverd. Export als CSV (puntkomma, geen formules) naar een map die Rene kiest. Nieuwe opslagplek = ook `plek(…)` aanroepen.
+  aangeleverd. Eén regel per factuur (`FacturenDossier.groepen` = `fdGroepen`): zelfde leverancier, afzenderdomein (`afzenderDomein`) en nummer; een bijlage zonder nummer bij de factuur uit dezelfde mail; daarna zelfde leverancier, datum en bedrag, ook uit een andere mail, tenzij de nummers verschillen (twee zonder nummer gaan altijd samen; niet bij bonnetjes en Niet herkend) (wens van Rene, 11-12-2026: dubbele facturen). Export als CSV (puntkomma, geen formules) naar een map die Rene kiest. Nieuwe opslagplek = ook `plek(…)` aanroepen.
 - **Aanleveren** aan de accountant of boekhouder (`FacturenAanlever`, `facturen/aanleveren.json`, scherm `s-facaanl`/`s-facontv`):
   een ontvanger is een instelling met een **kanaal** (`FacturenAanlever.Kanaal`, register `KANALEN`; eerste: `email` =
   `FacturenEmail`). Wat open staat volgt uit het dossier (`verzonden` per ontvanger), dus niets gaat dubbel en een mislukte

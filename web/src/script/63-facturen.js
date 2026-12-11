@@ -762,25 +762,45 @@ function fdGroep(s, g){
   if (g === 'cat') { const c = (s.meta || {}).categorie || ''; return [c ? '0' + c.toLowerCase() : '1', c || 'Zonder categorie']; }
   return ['', ''];
 }
+/** Het domein van de afzender ("KPN <noreply@kpn.nl>" → kpn.nl), anders de afzender zelf (zoals FacturenDossier.afzenderDomein). */
+function fdAfzDomein(a){ a = String(a || '').trim().toLowerCase(); const m = a.match(/[^@<>\s"']+@([^@<>\s"']+)/); return m ? m[1] : a; }
 /**
- * Welke documenten bij één factuur horen (zelfde regels als FacturenDossier.groepen in de app): zelfde leverancier
- * (bij mail: afzender) en factuurnummer; een document zonder nummer uit dezelfde mail als een factuur met nummer hoort
- * daarbij (bijlage, specificatie, voorwaarden); zonder nummer in één mail samen ook. Geeft sha → sleutel.
+ * Per document de factuur waar het bij hoort (zelfde regels als FacturenDossier.groepen): zelfde leverancier, afzenderdomein
+ * en nummer; een bijlage zonder nummer bij de factuur uit dezelfde mail; daarna zelfde leverancier, datum en bedrag (ook uit
+ * een andere mail), tenzij beide een ander nummer hebben; niet bij bonnetjes en Niet herkend.
  */
 function fdGroepen(items){
   const uit = new Map(), perMail = new Map(), nr = s => String((s.meta || {}).nummer || '').trim().toLowerCase(), mid = s => (s.bron || {}).mailId || '';
   const l = items.slice().sort((a, b) => a.sha < b.sha ? -1 : a.sha > b.sha ? 1 : 0);
   // Zelfde nummer in een andere maand: aparte facturen; een document met nummer zonder datum hoort bij de eerste met dat nummer
-  const mnd = s => /^\d{4}-\d{2}-\d{2}$/.test((s.meta || {}).datum || '') ? s.meta.datum.slice(0, 7) : '', eerste = new Map();
+  const dVol = s => /^\d{4}-\d{2}-\d{2}$/.test((s.meta || {}).datum || '') ? s.meta.datum : '', mnd = s => dVol(s).slice(0, 7), eerste = new Map();
   for (const ronde of [0, 1]) for (const s of l) {
     if (!nr(s) || (ronde === 0) === !mnd(s)) continue;
-    const basis = 'n|' + (s.leverancier || '') + '|' + ((s.bron || {}).afzender || '') + '|' + nr(s);
+    const basis = 'n|' + (s.leverancier || '') + '|' + fdAfzDomein((s.bron || {}).afzender) + '|' + nr(s);
     const g = mnd(s) ? basis + '|' + mnd(s) : eerste.has(basis) ? eerste.get(basis) : basis;
     if (!eerste.has(basis)) eerste.set(basis, g);
     uit.set(s.sha, g);
     if (mid(s) && !perMail.has((s.leverancier || '') + '|' + mid(s))) perMail.set((s.leverancier || '') + '|' + mid(s), g);
   }
   for (const s of l) { if (uit.has(s.sha)) continue; const lv = s.leverancier || ''; uit.set(s.sha, mid(s) ? (perMail.get(lv + '|' + mid(s)) || 'm|' + lv + '|' + mid(s)) : 's|' + s.sha); }
+  // Zelfde leverancier, datum en bedrag: dezelfde factuur, tenzij de nummers verschillen
+  const nrs = new Map(), naar = new Map(), sig = new Map(), wortel = g => { while (naar.has(g)) g = naar.get(g); return g; };
+  const bd = s => String((s.meta || {}).bedrag || '').toLowerCase().replace(/[\s€]|eur/g, '');
+  for (const s of l) { const g = uit.get(s.sha); if (!nrs.has(g)) nrs.set(g, new Set()); if (nr(s)) nrs.get(g).add(nr(s)); }
+  for (const s of l) {
+    if (!dVol(s) || !bd(s) || s.leverancier === 'bonnetjes' || s.leverancier === 'niet-herkend') continue; // verschillende winkels of afzenders
+    const sg = (s.leverancier || '') + '|' + dVol(s) + '|' + bd(s), g = wortel(uit.get(s.sha));
+    if (!sig.has(sg)) { sig.set(sg, g); continue; }
+    const e = wortel(sig.get(sg));
+    if (e === g) continue;
+    const a = nrs.get(e), b = nrs.get(g);
+    if (a && b && a.size && b.size && ![...a].some(x => b.has(x))) continue;
+    const hoofd = e <= g ? e : g, ander = hoofd === e ? g : e;
+    naar.set(ander, hoofd);
+    if (!nrs.has(hoofd)) nrs.set(hoofd, new Set());
+    for (const x of nrs.get(ander) || []) nrs.get(hoofd).add(x);
+  }
+  if (naar.size) for (const [k, g] of uit) uit.set(k, wortel(g));
   return uit;
 }
 /** Het hoofddocument van een factuur: met bedrag en datum, anders met bedrag, anders het eerste. */
