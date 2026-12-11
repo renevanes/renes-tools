@@ -55,6 +55,15 @@ public class TimeshiftTest {
         check("te oude plek levert gewoon audio (vanaf het oudste dat er nog is)", g2.length == 100);
         check("buffer niet groter dan het maximum", f.length() <= 64 * 1024);
         check("oldest ligt binnen de buffer", ts.live() - ts.oldest() <= 64 * 1024);
+        java.io.ByteArrayOutputStream clip = new java.io.ByteArrayOutputStream();
+        long cTo = ts.live(), cFrom = cTo - 20_000;
+        long cn = ts.copy(cFrom, cTo, clip);
+        byte[] cb = clip.toByteArray();
+        boolean clipOk = cn == 20_000 && cb.length == 20_000;
+        for (int i = 0; clipOk && i < cb.length; i++) if (cb[i] != at(cFrom + i)) clipOk = false;
+        check("fragment bewaren: laatste 20 kB byte voor byte", clipOk);
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        check("fragment van vóór de buffer begint bij het oudste", ts.copy(0, ts.live(), all) == ts.live() - ts.oldest());
         // Alleen de eigen speler: zonder het onraadbare deel van het adres geen audio (elke app kan 127.0.0.1 bereiken)
         String eigen = ts.url(from);
         String kaal = "http://127.0.0.1:" + new URL(eigen).getPort() + "/s?pos=" + from;
@@ -66,20 +75,11 @@ public class TimeshiftTest {
         java.util.List<java.net.Socket> stil = new java.util.ArrayList<>();
         for (int i = 0; i < Timeshift.MAX_WACHTEND + 4; i++) stil.add(new java.net.Socket("127.0.0.1", new URL(eigen).getPort()));
         long t0 = System.currentTimeMillis();
-        byte[] g3 = read(ts.url(ts.oldest() + 2000), 100);
+        byte[] g3 = read(ts.url(ts.live() - 1000), 100);
         check("de speler komt erdoor terwijl andere verbindingen niets sturen", g3.length == 100 && System.currentTimeMillis() - t0 < Timeshift.VRAAG_MS + 2000);
         for (java.net.Socket x : stil) x.close();
         check("vanSpeler: alleen precies het eigen pad", !ts.vanSpeler(null) && !ts.vanSpeler("GET") && !ts.vanSpeler("GET /s?pos=1 HTTP/1.1")
                 && ts.vanSpeler("GET " + new URL(eigen).getFile() + " HTTP/1.1") && !ts.vanSpeler("GET " + new URL(eigen).getPath() + "x HTTP/1.1"));
-        java.io.ByteArrayOutputStream clip = new java.io.ByteArrayOutputStream();
-        long cTo = ts.live(), cFrom = cTo - 20_000;
-        long cn = ts.copy(cFrom, cTo, clip);
-        byte[] cb = clip.toByteArray();
-        boolean clipOk = cn == 20_000 && cb.length == 20_000;
-        for (int i = 0; clipOk && i < cb.length; i++) if (cb[i] != at(cFrom + i)) clipOk = false;
-        check("fragment bewaren: laatste 20 kB byte voor byte", clipOk);
-        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
-        check("fragment van vóór de buffer begint bij het oudste", ts.copy(0, ts.live(), all) == ts.live() - ts.oldest());
         ts.close();
         check("na sluiten is het bestand weg", !f.exists());
 
