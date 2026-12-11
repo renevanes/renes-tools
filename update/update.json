@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.347",
-  "versionCode": 348,
-  "nativeLevel": 289,
+  "versionName": "1.348",
+  "versionCode": 349,
+  "nativeLevel": 290,
   "web": "index.html",
-  "webSha256": "9699c430247d51811be027a00dcd0bc1bb6903280bb73f850bf59045402b51b6",
+  "webSha256": "6d8ce2ed8b335acc0b8ff0b3781a4929a211f0d19bd6f0186fe189a2d6c65472",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "40b0fb326e87e3da7603aff6f9c2b53cd6d2e0e2f6bdc71713454bab4845cb2e",
-  "apkBytes": 32823851,
+  "apkSha256": "f672750416d35ea7d3ad9a8d346b3934906695af1ee40d4cbbac6b0e3e541bf6",
+  "apkBytes": 32832043,
   "changelog": [
+    {
+      "version": "1.348",
+      "date": "2026-12-11",
+      "changes": [
+        "Test met een aparte kluis hoe Tools geselecteerde Bitwarden-logins versleuteld en rechtstreeks op deze telefoon synchroniseert."
+      ]
+    },
     {
       "version": "1.347",
       "date": "2026-12-11",
@@ -161,15 +168,8 @@
         "Facturen → Dossier: tabbladen Facturen, Weergave en Meer; de facturen staan standaard per maand, alleen de nieuwste maand open (tik op een maand om hem open of dicht te klappen), en zonder groeperen eerst 100 met Meer tonen.",
         "Tijdzone, Extra ontgrendelen en Losse apps: geen lange lijst meer, maar ingeklapte groepen (per werelddeel of per groep van het startscherm) met een telling; zoeken toont nog steeds alles."
       ]
-    },
-    {
-      "version": "1.328",
-      "date": "2026-12-08",
-      "changes": [
-        "Overzichtelijker: Versie en updates, Automatisch en versleutelen (backup), Instellingen van Nieuws en een ontvanger bij Aanleveren zijn verdeeld over tabbladen; bij Zelf nakijken (Beveiligingscheck) klapt elke stap in en zie je meteen wat nog moet."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-348-40b0fb326e87.apk",
-  "webSig2": "fEImsALwbZnApDgKhp03x0XXD5jiyqyVqNHSEiAzC+amO47HX3wRYSyBGhyBRJ+MwWqZlozpiPvybzqQJjzcawbgK7A2enX43q5mo+F+5a9yAZD4HzY3w037tKHImwI75fGaRB1Isj7DZfBetQwTdS1M0Huh/bQpZiY5UDnxEZcManM1ck/T3S5wsyZ2RCVxRrmqfTl/MB3QbM32HEwG7iqABatWwh8+TUiACO9XWtdlRezweRub8atDNuNk8pK6hyQ2WCSteNPMvSXk17eRtcqntnikKML5vFToIjnjYGyYElHAxj1fyf8kFbLONEGM0gQ36P6sya99oUxkbEuXfLneTyFYPJtZABbq/JUkwbn7i8Ox2x3nUvzV1U5CMD6d+pt7nzGGqBYsqh1FO4+YILrmiCsISPP0AtPFIFYMgC/d6kbWw7hjeyCwcG2ZSuKL1pAyZtKYH/REvLkobl4xTCxMg0AlxvoMVHDgwkjWEizwpTnjDwR9bM+X9ThzHddE"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-349-f672750416d3.apk",
+  "webSig2": "ckT8jAW04582/Na4/XJgCPU9EB8MCpLNohDNBL8a5yk8tWo8+l2tToaBXEj6bg+z8Ph++l42M0BtQntiT4AjYJOtLxhzKHlaqOybbHSzUAoJ+j7hDslFzY7ec5PgF+n2+gwIwxG3Br+C+cvc5Fe6oI5Tz3azBQ3txQHV1uqlOOiMLfZkgoeyGSJbv5E2+i+X8MtjbI4kaN0D83Gf3crC8UV+POUaoHppYU7c0ehY44TXmc4UJ/ILkEo8qABPruh9Gk+O4hhyyj8glsJPX92iWi/DZy1NVKn6Edm4m/kIT1zogK8wU/npO8VXlZcTap+18jD8+XjgMQv8yjpB3GmPSR1k/RDBeD+tJ/nZICveXHAzPd2O6z6q5KAKnpn7yKcUcyF/ay5NBZ8JthlDr/HIara0Yb7aGBTrvf4KyQPJgQ2W3AitqhV/z/l7F1vALypmdJRx/S9S8b0phLSjnTXtpkhe8ytvqt+5taifBQiliv5T0ncBDHDGkC53cb/6ZYlw"
 }
