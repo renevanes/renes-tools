@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.341",
-  "versionCode": 342,
-  "nativeLevel": 284,
+  "versionName": "1.342",
+  "versionCode": 343,
+  "nativeLevel": 285,
   "web": "index.html",
-  "webSha256": "f71916ff62c41885e68b8831d6cefa0d41d4aad99cb7e3df25a4ac6cac3d3f39",
+  "webSha256": "bc487b087668203148f4a04d895a04efe3bb8fa8ee21fcaf408ea03f7bee0aed",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "910b9ab8e749a3d6051b8aee5c37bbd914bc04b30006d2dd77d93233715f618b",
+  "apkSha256": "f61e3acff731be06884ef9b2cd830a2e96d6996cfecbdd4fad1caccafd63ba5c",
   "apkBytes": 32791083,
   "changelog": [
+    {
+      "version": "1.342",
+      "date": "2026-12-11",
+      "changes": [
+        "Podcasts: een slaaptimer die je instelt voordat er iets speelt, staat meteen in de speler (bijvoorbeeld 1 u 00) en begint te lopen zodra je afspeelt."
+      ]
+    },
     {
       "version": "1.341",
       "date": "2026-12-10",
@@ -154,16 +161,8 @@
       "changes": [
         "Startscherm: houd een tegel ingedrukt en sleep hem tussen de andere tegels om de volgorde te veranderen (ook naar of uit de favorieten); de volgorde blijft bewaard en is ongedaan te maken."
       ]
-    },
-    {
-      "version": "1.322",
-      "date": "2026-12-07",
-      "changes": [
-        "Beveiliging van Pakketten, de Documentlezer en MCP-koppelingen verbeterd.",
-        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-342-910b9ab8e749.apk",
-  "webSig2": "oNRQQp2roonemihod2vXFBaPK83bJxlzonaexoRhOc3fPoNFY1iFC5sk1HWzRdqL3gQMYG38JfvY2C4n3ef6kx2sIjr//bRA4S5TObWXSLP5bDCox9eWlIGKRm6LfkygBR4LNZxo4Z9X1tt/qVrRJi55B9XUtWRy6Nfys3F5ePFIn7BXq+esvPH/ArNprkwjVSoWqP51XBIkXDsBrBihP2w462cv+3FIOPAE9vNaHXQOQXCxHCTFAKNUVFSGZZ8qCHJoZBMrNA6Zm71xL4cdhQ2Ki1H1RnyjintLBVvDvMmz+wYWRNvnBUq54bydNbYI5cHumpthRkWrxJGYV0jC15buqXQC8gZnykboLvcOtG7zTJbF3EWtHpESd5zxtaYV8GyZcbTMucRPMKuBWV6807yUTEbFLhvj8iPN6+gh2gOmXwjzw7EUjaMvMaKYC+HPwzs4Q+AIkQkDUI+N0yyhSJtWJFBNbBcXcoubdzKHtTWj1XrQXK60P6I8zTxEdLuy"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-343-f61e3acff731.apk",
+  "webSig2": "sNUqAIsIsWvIo/1t8B+QQi27oOedqT/+Vl5B+0dkmrbITRbnPTHaE1sMhtiouXk8NIyjeM1CyG9ZmO/SgY0UTSKK6YRGvVRPuxDMG14bZnrwzF0WPMnoNhRLyYOmsdWAGzQ8ri+anEgLX62LjN8QyuTcMXbDOHcQUFfkXGdg91Y4/aikBU3PfnrG09FKzXrB8nnsxmbFJeenP9exTTAMaJkjG/equof1lMmWp9ZDlfd9nrJflAo61UZrgvwj2YnhQRul+5XWtNJH4pi2JFD6McXT03TZ9hYOQ7JYwUvYjq9T6gSW3c/taxmtjCOhTnUeEQZniwuJwAgAY9PNTaAdovsVzScWNoK4sZrK/Mz841BbfNPUuNxnlnt4cslO6GnyBo5lUvoWkJx7CGD6Vfv+ZW3SdlACfFmQvGYGukLjmKIV2Ci6HigaLcF4BMKPFJA+4G11ZnFMJ4OVYxrLTKZy1YWzVFccYZT7k5spvQCyV6uTlWKDWQ96Ncpsz3uzfEiQ"
 }
