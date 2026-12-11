@@ -255,6 +255,13 @@ final class PdfCompare {
         } finally { a.recycle(); if (b != null) b.recycle(); if (sb != null && sb != b) sb.recycle(); }
     }
 
+    /** Aantal pagina's van een PDF (onder hetzelfde slot als het tekenen: PdfRenderer niet tegelijk op oude Android-versies). */
+    static int paginas(java.io.File f) throws Exception {
+        synchronized (TEKENEN) {
+            try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY); PdfRenderer r = new PdfRenderer(fd)) { return r.getPageCount(); }
+        }
+    }
+
     static Bitmap render(Slot s, int i, int edge) throws Exception {
         Bitmap image;
         if (!s.pdf) {

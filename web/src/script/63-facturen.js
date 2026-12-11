@@ -698,7 +698,8 @@ function fdControleer(){
 window.onFacturenHerkend = function(r){
   const e = r.alles ? $('#fd-ctrl-msg') : $('#fd-lees');
   if (!e) return;
-  if (r.alles) $('#fd-ctrl').disabled = false;
+  if (r.bezig) { uiWachtTekst(e, ''); e.style.display = 'none'; return; } // er wordt al gelezen (op de achtergrond of met de knop): die meldt zich
+  if (r.alles) { $('#fd-ctrl').disabled = false; const l = $('#fd-lees'); if (l && l.dataset.wacht) { uiWachtTekst(l, ''); l.style.display = 'none'; } } // de knop las ook wat daar wachtte
   if (r.error) { e.textContent = t('Lezen lukt niet: {fout}', { fout: t(r.error) }); return; }
   e.textContent = r.alles ? (r.aantal ? tn(r.aantal, '✓ Klaar: bij {n} factuur zijn gegevens verbeterd. Controleer ze even.', '✓ Klaar: bij {n} facturen zijn gegevens verbeterd. Controleer ze even.') : t('✓ Klaar: alles opnieuw gelezen, er veranderde niets.'))
     : r.aantal ? tn(r.aantal, '✓ Bij {n} factuur gegevens gevonden of verbeterd. Controleer ze even.', '✓ Bij {n} facturen gegevens gevonden of verbeterd. Controleer ze even.') : t('Geen extra gegevens gevonden in de facturen. Tik op een factuur om ze zelf in te vullen.');
@@ -863,7 +864,7 @@ function fdRender(laad){
   const meer = !inst.groep && verborgen ? '<button class="big ghost" id="fd-meer" style="margin:8px 14px;width:calc(100% - 28px)" onclick="fdMeer()">' + esc(t('Meer tonen ({n} nog)', { n: verborgen })) + '</button>' : verborgen ? '<p class="note" style="padding:8px 14px">' + esc(t('De eerste 500; zoek of filter om de rest te zien.')) + '</p>' : '';
   $('#fd-lijst').innerHTML = '<table class="fa-tab fd-tab">' + kop + '<tbody>' + body + '</tbody>' + (kol.some(v => v.id === 'bedrag' || v.id === 'btw') && lijst.some(s => fdGetal((s.meta || {}).bedrag) !== '') ? '<tfoot>' + somRij(lijst) + '</tfoot>' : '') + '</table>' + meer;
   $('#fd-lijst').querySelectorAll('.fd-gknop').forEach(b => { b.onclick = () => fdGroepKlik(b.dataset.g); });
-  if (kol.some(v => v.id === 'datum') && lijst.some(s => !(s.meta || {}).datum)) $('#fd-lijst').insertAdjacentHTML('beforeend', '<p class="note" style="padding:8px 14px">' + t('* Factuurdatum niet gevonden in de factuur. Tik op de factuur om hem in te vullen. Ordenen gaat dan op de datum van de mail (of de dag van ophalen).') + '</p>');
+  if (kol.some(v => v.id === 'datum') && lijst.some(s => !(s.meta || {}).datum)) $('#fd-lijst').insertAdjacentHTML('beforeend', '<p class="note" style="padding:8px 14px">' + esc(t('* Factuurdatum niet gevonden in de factuur. Tik op de factuur om hem in te vullen. Ordenen gaat dan op de datum van de mail (of de dag van ophalen).')) + '</p>');
   $('#fd-lijst').querySelectorAll('tr.fd-rij').forEach(tr => { tr.onclick = () => fsToon(tr.dataset.sha); tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fsToon(tr.dataset.sha); } }; });
   $('#fd-csv').disabled = !items.length;
   $('#fd-ctrl-k').hidden = typeof Android.facturenDossierControleer !== 'function' || !faDos.pdfTekst || !items.length;

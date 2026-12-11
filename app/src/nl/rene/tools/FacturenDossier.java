@@ -190,7 +190,7 @@ final class FacturenDossier {
             // Factuurgegevens uit de tekst van de PDF (Android 15+), anders uit de bestandsnaam; met wat Tools bij deze
             // leverancier geleerd heeft. Uit de mail ook: is het wel een factuur? (FacturenSoort; anders apart om te beoordelen)
             String pdfTekst = tekst == null ? tekst(f) : tekst;
-            if (pdfTekst.trim().length() < 40 && f != null && f.isFile()) pdfTekst = tekstOfScan(c, f); // een gescande factuur: de tekstherkenning
+            if (pdfTekst.trim().length() < 40 && PdfDoc.canText() && f != null && f.isFile()) pdfTekst = tekstOfScan(c, f, false, null); // een gescande factuur: de tekstherkenning (Android 15+, zoals het opnieuw lezen)
             JSONObject hoe = new JSONObject();
             String levId = lev.optString("id");
             JSONObject geleerd = FacturenLeren.voor(c, levId);
@@ -873,12 +873,13 @@ final class FacturenDossier {
                 if (s == null) continue;
                 try {
                     String tekst;
-                    try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekstOfScan(c, st.f); }
+                    boolean[] heel = {false};
+                    try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekstOfScan(c, st.f, vanJob, heel); }
                     String levId = s.optString("leverancier");
                     JSONObject geleerd = FacturenLeren.leert(levId) ? leren.optJSONObject("lev").optJSONObject(levId) : null, hoe = new JSONObject();
                     JSONObject m = herken(tekst + "\n" + naamZonderSha(s.optString("origineel"), s.optString("sha")) + "\n" + naamZonderSha(s.optString("naam"), s.optString("sha")), geleerd, hoe);
                     nieuw.put(sha, m);
-                    gelezen.put(sha, !tekst.trim().isEmpty());
+                    gelezen.put(sha, heel[0]); // alleen helemaal gelezen tekst mag een oude waarde weghalen
                     JSONObject bron = s.optJSONObject("bron") == null ? new JSONObject() : s.optJSONObject("bron");
                     boolean uitDeMail = "mail".equals(bron.optString("soort")) && !Bonnetjes.isBon(s);
                     JSONObject soort = uitDeMail ? FacturenSoort.beoordeel(tekst, m, bron.optString("bijlage", s.optString("origineel")), bron.optString("onderwerp"), geleerd) : new JSONObject();
@@ -915,17 +916,20 @@ final class FacturenDossier {
 
     /**
      * De tekst van een factuur: uit de PDF, en is dat (vrijwel) niets (een scan), dan met de tekstherkenning op de telefoon
-     * (de eerste twee pagina's, hooguit OCR_MS). Alleen in het geheugen.
+     * (de eerste twee pagina's, hooguit OCR_MS; vanJob: ook tot de taak moet stoppen). Alleen in het geheugen. volledig[0]
+     * (mag null) = de tekst is helemaal gelezen (PDF-tekst, of de tekstherkenning kwam binnen de tijd door alle pagina's):
+     * alleen dan mag opnieuw lezen een oude waarde weghalen.
      */
-    static String tekstOfScan(Context c, File f) {
+    static String tekstOfScan(Context c, File f, boolean vanJob, boolean[] volledig) {
         String t = tekst(f);
-        if (t.trim().length() >= 40 || c == null) return t;
+        if (volledig != null) volledig[0] = t.trim().length() >= 40;
+        if (t.trim().length() >= 40 || c == null || !PdfDoc.canText()) return t;
         try {
-            int blz;
-            try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
-                 android.graphics.pdf.PdfRenderer pr = new android.graphics.pdf.PdfRenderer(fd)) { blz = pr.getPageCount(); }
+            int blz = PdfCompare.paginas(f);
             final long tot = android.os.SystemClock.elapsedRealtime() + OCR_MS;
-            String o = BetalenBridge.leesTekst(c, new PdfCompare.Slot(f, "factuur", Math.min(blz, 2), true, "", 0), () -> android.os.SystemClock.elapsedRealtime() < tot);
+            java.util.function.BooleanSupplier door = () -> android.os.SystemClock.elapsedRealtime() < tot && !(vanJob && FacturenJob.gestopt);
+            String o = BetalenBridge.leesTekst(c, new PdfCompare.Slot(f, "factuur", Math.min(blz, 2), true, "", 0), door);
+            if (volledig != null) volledig[0] = door.getAsBoolean() && o.trim().length() >= 40;
             return o.trim().length() > t.trim().length() ? o : t;
         } catch (Throwable e) { return t; }
     }

@@ -349,13 +349,13 @@ public class FacturenBridge extends GebruikBridge {
 
     private void herken(boolean alles) {
         if (!HERKEN.compareAndSet(false, true)) { // loopt al: die meldt zich straks; de knop krijgt wel een antwoord
-            if (alles) a.js("onFacturenHerkend", "{\"alles\":true,\"error\":" + JSONObject.quote("Er worden nu al facturen gelezen; probeer het straks nog een keer") + "}");
+            a.js("onFacturenHerkend", alles ? "{\"alles\":true,\"error\":" + JSONObject.quote("Er worden nu al facturen gelezen; probeer het straks nog een keer") + "}" : "{\"bezig\":true}");
             return;
         }
         new Thread(Doorwerken.door("facturen-herken", () -> {
             String r;
             try { r = new JSONObject().put("aantal", PdfDoc.canText() ? FacturenDossier.herkenAlle(ctx, false, alles) : 0).put("pdfTekst", PdfDoc.canText()).put("alles", alles).toString(); }
-            catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(Facturen.kort(e)) + "}"; }
+            catch (Throwable e) { r = "{\"alles\":" + alles + ",\"error\":" + JSONObject.quote(Facturen.kort(e)) + "}"; }
             HERKEN.set(false);
             try { a.js("onFacturenHerkend", r); } catch (Throwable ignored) { }
         }), "facturen-herken").start();
