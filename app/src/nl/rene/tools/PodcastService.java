@@ -151,6 +151,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Opdracht vanuit de app. Afspelen start de service; de rest gaat naar de lopende service. */
     static void send(Context c, String action, String extra) {
         PodcastService s = inst;
+        if (STOP.equals(action)) zetWacht(0); // ✕: ook een slaaptimer die op afspelen wachtte
         try {
             if (PLAY.equals(action) || (RESUME.equals(action) && s == null)) {
                 stopPending = false;

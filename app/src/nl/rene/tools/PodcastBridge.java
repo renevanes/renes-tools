@@ -199,7 +199,7 @@ public class PodcastBridge extends AiBridge {
 
     @JavascriptInterface public void podPause() { if (Cast.active()) castBg(() -> Cast.setPlaying(false)); else PodcastService.send(ctx, PodcastService.PAUSE, null); }
     @JavascriptInterface public void podResume() { if (Cast.active()) castBg(() -> Cast.setPlaying(true)); else PodcastService.send(ctx, PodcastService.RESUME, null); }
-    @JavascriptInterface public void podStop() { PodcastService.zetWacht(0); if (Cast.active()) castBg(Cast::stop); else PodcastService.send(ctx, PodcastService.STOP, null); }
+    @JavascriptInterface public void podStop() { if (Cast.active()) castBg(Cast::stop); else PodcastService.send(ctx, PodcastService.STOP, null); }
 
     /** Chromecast-opdrachten gaan over het netwerk: niet op de brugthread laten wachten. */
     static void castBg(Runnable r) { new Thread(App.veilig(r), "cast-cmd").start(); }
