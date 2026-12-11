@@ -16,6 +16,8 @@ public final class BitwardenSyncJob extends JobService {
         JobScheduler scheduler = c.getSystemService(JobScheduler.class);
         if (scheduler == null) return false;
         if (!enabled) { scheduler.cancel(ID); return true; }
+        JobInfo existing = scheduler.getPendingJob(ID);
+        if (existing != null && existing.isPeriodic()) return true;
         return scheduler.schedule(new JobInfo.Builder(ID, new ComponentName(c, BitwardenSyncJob.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPeriodic(60 * 60_000L).setPersisted(true).build()) == JobScheduler.RESULT_SUCCESS;
@@ -25,6 +27,7 @@ public final class BitwardenSyncJob extends JobService {
         UserManager user = getSystemService(UserManager.class);
         if (user != null && !user.isUserUnlocked()) return false;
         Context c = getApplicationContext();
+        if (!BitwardenLocal.deviceSecure(c)) { schedule(c, false); return false; }
         running = args;
         new Thread(() -> {
             try { BitwardenLocal.sync(c, true, () -> running == args); } catch (Exception ignored) { /* Laatste goede kopie bewaren. */ }

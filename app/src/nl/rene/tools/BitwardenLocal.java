@@ -32,6 +32,11 @@ final class BitwardenLocal {
         return new AtomicFile(new File(c.getNoBackupFilesDir(), "rt-bitwarden-" + name));
     }
 
+    static boolean deviceSecure(Context c) {
+        android.app.KeyguardManager manager = c.getSystemService(android.app.KeyguardManager.class);
+        return manager != null && manager.isDeviceSecure();
+    }
+
     private static KeyStore keyStore() throws Exception {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
@@ -102,7 +107,7 @@ final class BitwardenLocal {
                 .put("device", UUID.randomUUID().toString()).put("selected", items).put("auto", false);
         JSONObject copy = fetch(cfg);
         synchronized (BitwardenLocal.class) {
-            if (start != generation) return false;
+            if (start != generation || !deviceSecure(c)) return false;
             put(c, CONFIG, cfg);
             generation++;
             put(c, COPY, copy);
@@ -114,16 +119,16 @@ final class BitwardenLocal {
         final JSONObject cfg;
         final int start;
         synchronized (BitwardenLocal.class) {
-            if (busy) return true;
+            if (busy || !deviceSecure(c)) return false;
             cfg = read(c, CONFIG);
-            if (cfg == null || (automatic && !cfg.optBoolean("auto"))) return true;
+            if (cfg == null || (automatic && !cfg.optBoolean("auto"))) return false;
             start = generation;
             busy = true;
         }
         try {
             JSONObject copy = fetch(cfg);
             synchronized (BitwardenLocal.class) {
-                if (start != generation || !enabled.getAsBoolean()) return false;
+                if (start != generation || !enabled.getAsBoolean() || !deviceSecure(c)) return false;
                 put(c, COPY, copy);
                 return true;
             }
@@ -138,6 +143,21 @@ final class BitwardenLocal {
         return true;
     }
 
+    private static String fingerprint(JSONArray items) throws Exception {
+        java.util.SortedMap<String, String> sorted = new java.util.TreeMap<>();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.getJSONObject(i);
+            sorted.put(item.getString("id"), item.toString());
+        }
+        java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+        for (String item : sorted.values()) {
+            digest.update(item.getBytes(StandardCharsets.UTF_8));
+            digest.update((byte) 0);
+        }
+        byte[] hash = digest.digest();
+        return String.format(java.util.Locale.ROOT, "%02x%02x%02x%02x", hash[0] & 255, hash[1] & 255, hash[2] & 255, hash[3] & 255);
+    }
+
     static synchronized JSONObject status(Context c) throws Exception {
         JSONObject cfg = read(c, CONFIG);
         if (cfg == null) return new JSONObject().put("linked", false);
@@ -145,7 +165,8 @@ final class BitwardenLocal {
         boolean good = copy != null && cfg.getString("device").equals(copy.optString("device"));
         return new JSONObject().put("linked", true).put("auto", cfg.optBoolean("auto"))
                 .put("cloud", cfg.getString("cloud")).put("count", good ? copy.getJSONArray("items").length() : 0)
-                .put("selected", cfg.getJSONArray("selected").length()).put("updated", good ? copy.optLong("updated") : 0);
+                .put("selected", cfg.getJSONArray("selected").length()).put("updated", good ? copy.optLong("updated") : 0)
+                .put("fingerprint", good ? fingerprint(copy.getJSONArray("items")) : "");
     }
 
     static synchronized void unlink(Context c) throws Exception {

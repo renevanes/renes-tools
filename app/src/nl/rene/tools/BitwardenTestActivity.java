@@ -43,9 +43,22 @@ public final class BitwardenTestActivity extends Activity {
         KeyguardManager km = getSystemService(KeyguardManager.class);
         Intent confirm = km == null ? null : km.createConfirmDeviceCredentialIntent("Bitwarden", tr("Ontgrendel je telefoon voor de proef", "Unlock your phone for the test"));
         if (confirm == null) {
+            BitwardenSyncJob.schedule(this, false);
             new AlertDialog.Builder(this).setTitle("Bitwarden")
-                    .setMessage(tr("Stel eerst een schermvergrendeling in op je telefoon.", "Set up a screen lock on your phone first."))
-                    .setPositiveButton("OK", (d, w) -> finish()).setOnCancelListener(d -> finish()).show();
+                    .setMessage(tr("Stel eerst een schermvergrendeling in. Je kunt wel de bestaande testkoppeling en lokale kopie wissen.",
+                                   "Set up a screen lock first. You can still clear an existing test link and local copy."))
+                    .setPositiveButton("OK", (d, w) -> finish())
+                    .setNeutralButton(tr("Lokaal wissen", "Clear local data"), (d, w) -> new AlertDialog.Builder(this)
+                            .setTitle(tr("Testgegevens op dit toestel wissen?", "Clear test data on this device?"))
+                            .setNegativeButton(tr("Annuleren", "Cancel"), (d2, w2) -> finish())
+                            .setPositiveButton(tr("Wissen", "Clear"), (d2, w2) -> {
+                                try { BitwardenLocal.unlink(this); finish(); }
+                                catch (Exception e) {
+                                    new AlertDialog.Builder(this).setMessage(tr("Wissen niet gelukt.", "Could not clear the data."))
+                                            .setPositiveButton("OK", (d3, w3) -> finish()).show();
+                                }
+                            }).setOnCancelListener(d2 -> finish()).show())
+                    .setOnCancelListener(d -> finish()).show();
         } else startActivityForResult(confirm, CONFIRM);
     }
 
@@ -104,6 +117,17 @@ public final class BitwardenTestActivity extends Activity {
         controls.clear();
         secret = null;
         ScrollView root = new ScrollView(this);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            }
+            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
+        });
         root.setFillViewport(true);
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -134,8 +158,11 @@ public final class BitwardenTestActivity extends Activity {
             label(tr("Gekoppeld aan Bitwarden Cloud", "Connected to Bitwarden Cloud") + " · " + status.optString("cloud"), true);
             label(found + " / " + selected + tr(" gekozen logins in de versleutelde kopie", " selected logins in the encrypted copy"), false);
             if (updated > 0) label(tr("Laatst bijgewerkt: ", "Last updated: ") + DateFormat.getDateTimeInstance().format(new Date(updated)), false);
+            String fingerprint = status.optString("fingerprint");
+            if (!fingerprint.isEmpty()) label(tr("Controlecode van de kopie: ", "Replica checksum: ") + fingerprint, false);
             button(tr("Nu synchroniseren", "Sync now"), () -> run(() -> BitwardenLocal.sync(this, false, () -> true), tr("Bijgewerkt.", "Updated.")));
             boolean auto = status.optBoolean("auto");
+            if (auto && !BitwardenSyncJob.schedule(this, true)) message.setText(tr("De achtergrondtaak kon niet worden gepland.", "Could not schedule the background task."));
             label(auto ? tr("Achtergrondsync staat aan. Android bepaalt wanneer de taak draait.", "Background sync is on. Android chooses when the task runs.")
                        : tr("Achtergrondsync staat uit.", "Background sync is off."), false);
             button(auto ? tr("Achtergrondsync uitzetten", "Turn off background sync") : tr("Achtergrondsync aanzetten", "Turn on background sync"), () ->
