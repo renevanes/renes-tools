@@ -19,6 +19,7 @@
         <p class="note" id="kl-empty" style="display:none;margin:0">Nog leeg. Voeg een foto of pdf toe.</p>
         <button class="big" style="margin-top:10px" onclick="klToevoegen()">＋ Document toevoegen</button>
         <button class="big tonal" id="kl-scanknop" style="margin-top:8px" onclick="ksStart()" data-icon="camera">Brief scannen</button>
+        <button class="big ghost" id="kl-bitwarden" hidden style="margin-top:8px" onclick="if(typeof Android.bitwardenTestOpen === 'function') Android.bitwardenTestOpen(taalId() === 'en')" data-icon="lock" translate="no">Bitwarden</button>
         <button class="big ghost" id="kl-lock" style="margin-top:8px" onclick="klLock()" data-icon="lock">Op slot doen</button>
       </div>
       <div class="card ks" id="kl-scan" hidden>

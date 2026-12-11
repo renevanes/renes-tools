@@ -1,0 +1,1 @@
+Test met een aparte kluis hoe Tools geselecteerde Bitwarden-logins versleuteld en rechtstreeks op deze telefoon synchroniseert.

@@ -20,6 +20,13 @@ public class BeveiligingBridge extends CpapBridge {
 
     BeveiligingBridge(MainActivity act) { super(act); }
 
+    @JavascriptInterface public void bitwardenTestOpen(boolean en) {
+        a.h.post(() -> {
+            if (!"kluis".equals(a.solo) && a.isSolo()) return;
+            a.startActivity(new Intent(a, BitwardenTestActivity.class).putExtra("en", en));
+        });
+    }
+
     private boolean mag() { return PlayPolicy.allows(ctx, "veilig"); }
 
     /** Alles voor het scherm: de laatste uitkomst (zonder opnieuw te scannen), de lijst en of de bewaking via Signalen aan staat. */

@@ -416,6 +416,7 @@
         ".ToilettenJob",
         ".SignalenJob",
         ".AgendaSyncJob",
+        ".BitwardenSyncJob",
         ".PakkettenJob",
         ".WaBackupJob",
         ".Care",

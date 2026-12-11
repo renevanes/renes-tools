@@ -4,8 +4,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import javax.net.ssl.HttpsURLConnection;
@@ -15,16 +17,17 @@ import org.json.JSONObject;
 
 /**
  * Proef voor één persoonlijke Bitwarden Cloud-kluis. Ook een lopende sync krijgt geen
- * ontsleutelsleutel. Dit contract is nog niet aangesloten op aanmelden, opslag of Android-taken.
+ * ontsleutelsleutel. Niet-ondersteunde formaten worden geweigerd, niet ontsleuteld.
  */
 final class BitwardenReplica {
     private static final int MAX_BYTES = 8 * 1024 * 1024;
 
     enum Cloud {
-        EU("api.bitwarden.eu"), VS("api.bitwarden.com");
+        EU("bitwarden.eu"), VS("bitwarden.com");
         private final String host;
         Cloud(String host) { this.host = host; }
-        URL syncUrl() throws IOException { return new URL("https", host, "/sync"); }
+        URL identityUrl() throws IOException { return new URL("https", "identity." + host, "/connect/token"); }
+        URL syncUrl() throws IOException { return new URL("https", "api." + host, "/sync"); }
     }
 
     interface Transport {
@@ -33,24 +36,77 @@ final class BitwardenReplica {
 
     private BitwardenReplica() {}
 
+    static Set<UUID> selections(String text) {
+        Set<UUID> items = new LinkedHashSet<>();
+        if (text == null || text.trim().isEmpty()) throw new IllegalArgumentException();
+        for (String part : text.trim().split("[,;\\s]+")) {
+            UUID id = UUID.fromString(part);
+            if (!id.toString().equalsIgnoreCase(part)) throw new IllegalArgumentException();
+            items.add(id);
+            if (items.size() > 100) throw new IllegalArgumentException();
+        }
+        return items;
+    }
+
+    static UUID personalAccount(String clientId) {
+        if (clientId == null || !clientId.startsWith("user.")) throw new IllegalArgumentException();
+        return id(clientId.substring(5));
+    }
+
+    static String identityForm(String clientId, String secret, UUID device) throws IOException {
+        personalAccount(clientId);
+        if (secret == null || secret.length() < 12 || secret.length() > 256 || !secret.matches("[A-Za-z0-9._~+/-]+={0,2}"))
+            throw new IllegalArgumentException();
+        return "grant_type=client_credentials&scope=api&client_id=" + URLEncoder.encode(clientId, "UTF-8")
+                + "&client_secret=" + URLEncoder.encode(secret, "UTF-8")
+                + "&deviceIdentifier=" + device + "&deviceType=0&deviceName=Rene%20Tools";
+    }
+
+    static String token(Cloud cloud, String clientId, String secret, UUID device) throws IOException {
+        byte[] body = identityForm(clientId, secret, device).getBytes(StandardCharsets.UTF_8);
+        try {
+            JSONObject reply = new JSONObject(new String(request(cloud.identityUrl(), null, body, 65536), StandardCharsets.UTF_8));
+            if (!"bearer".equalsIgnoreCase(reply.getString("token_type"))) throw new IOException("Onbekende sessie");
+            String token = reply.getString("access_token");
+            bearer(token);
+            return token;
+        } catch (JSONException ignored) { throw new IOException("Bitwarden-sessie geweigerd"); }
+        finally { java.util.Arrays.fill(body, (byte) 0); }
+    }
+
+    private static void bearer(String s) throws IOException {
+        if (s == null || !s.matches("[a-zA-Z0-9._~+/-]{1,8192}={0,2}")) throw new IOException("Ongeldige sessie");
+    }
+
     static byte[] download(Cloud cloud, String accessToken) throws IOException {
-        if (accessToken == null || !accessToken.matches("[a-zA-Z0-9._~+/-]{1,8192}={0,2}"))
-            throw new IOException("Ongeldige sessie");
-        HttpsURLConnection http = (HttpsURLConnection) cloud.syncUrl().openConnection();
+        bearer(accessToken);
+        return request(cloud.syncUrl(), accessToken, null, MAX_BYTES);
+    }
+
+    private static byte[] request(URL url, String token, byte[] form, int limit) throws IOException {
+        HttpsURLConnection http = (HttpsURLConnection) url.openConnection();
         try {
             http.setInstanceFollowRedirects(false);
             http.setConnectTimeout(15000);
             http.setReadTimeout(20000);
-            http.setRequestMethod("GET");
             http.setRequestProperty("Accept", "application/json");
-            http.setRequestProperty("Authorization", "Bearer " + accessToken);
             http.setUseCaches(false);
+            if (form == null) {
+                http.setRequestMethod("GET");
+                http.setRequestProperty("Authorization", "Bearer " + token);
+            } else {
+                http.setRequestMethod("POST");
+                http.setDoOutput(true);
+                http.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                http.setFixedLengthStreamingMode(form.length);
+                try (java.io.OutputStream out = http.getOutputStream()) { out.write(form); }
+            }
             if (http.getResponseCode() != 200) throw new IOException("Bitwarden-synchronisatie niet beschikbaar");
             try (InputStream input = http.getInputStream()) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream();
                 byte[] buffer = new byte[8192];
                 for (int n; (n = input.read(buffer)) != -1;) {
-                    if (output.size() + n > MAX_BYTES) throw new IOException("Bitwarden-antwoord te groot");
+                    if (output.size() + n > limit) throw new IOException("Bitwarden-antwoord te groot");
                     output.write(buffer, 0, n);
                 }
                 return output.toByteArray();

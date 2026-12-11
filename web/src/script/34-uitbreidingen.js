@@ -140,6 +140,7 @@ window.onKluisTekst = function(r){
   if (r && !r.bezig && r.klaar && klT.vraag) { const q = klT.vraag; klT.vraag = ''; klTekstVraag(q); } // nieuwe tekst: de vraag nog eens stellen
 };
 function klRender(){
+  if ($('#kl-bitwarden')) $('#kl-bitwarden').hidden = typeof Android.bitwardenTestOpen !== 'function';
   let d = klLijst();
   if (d.locked && !d.error && klVanzelf()) d = klLijst();
   const locked = !!d.locked || !!d.error;

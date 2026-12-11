@@ -62,6 +62,13 @@ public final class BitwardenReplicaTest {
             sync(response(new JSONArray().put(missingScope), ACCOUNT), selection);
         });
         refuses(() -> BitwardenReplica.download(BitwardenReplica.Cloud.EU, "token\r\nweglaten"));
+        check(BitwardenReplica.selections(ITEM + ", " + OTHER + "; " + ITEM).size() == 2);
+        String form = BitwardenReplica.identityForm("user." + ACCOUNT, "abcdefghijk+12=", OTHER);
+        check(form.contains("grant_type=client_credentials&scope=api") && form.contains("client_secret=abcdefghijk%2B12%3D") && form.contains("deviceType=0"));
+        try { BitwardenReplica.personalAccount("organization." + ACCOUNT); throw new AssertionError(); }
+        catch (IllegalArgumentException expected) { }
+        check("https://identity.bitwarden.eu/connect/token".equals(BitwardenReplica.Cloud.EU.identityUrl().toString()));
+        check("https://identity.bitwarden.com/connect/token".equals(BitwardenReplica.Cloud.VS.identityUrl().toString()));
         check("https://api.bitwarden.eu/sync".equals(BitwardenReplica.Cloud.EU.syncUrl().toString()));
         check("https://api.bitwarden.com/sync".equals(BitwardenReplica.Cloud.VS.syncUrl().toString()));
     }
