@@ -42,6 +42,7 @@ function pmStaat(){ return stJson(typeof Android.meldingStaat === 'function' ? A
 /** Opent Probleem melden. Zonder argument: over het scherm dat nu open is (met het item dat daar open is). */
 function pmOpen(over){
   if (!pmKan()) { toast(t('Werk de app bij om iets te melden')); return; }
+  pm.logZelf = false;
   pmSoortZet(over && over.soort || 'probleem');
   const scherm = over && over.scherm || (current !== 'melden' ? current : pm.scherm || 'home');
   pm.scherm = scherm;
@@ -74,6 +75,10 @@ function pmRender(){
   kies.value = pm.scherm;
   const tool = pmToolVan(pm.scherm), vraag = PM_SOORT()[pm.soort] || PM_SOORT().probleem;
   $('#pm-soort').value = pm.soort;
+  // Een oudere app kent de soort nog niet (die maakt er altijd een probleem van): dan geen keuze tonen
+  const soortKan = typeof Android.meldingStand === 'function';
+  $('#pm-soort-rij').hidden = !soortKan;
+  if (!soortKan && pm.soort !== 'probleem') pmSoortZet('probleem');
   $('#pm-tekst-kop').textContent = vraag[0];
   $('#pm-tekst').placeholder = vraag[1];
   $('#pm-item').hidden = !pm.item;
@@ -131,7 +136,7 @@ function pmRender(){
 function pmSoortZet(soort){
   pm.soort = PM_SOORT()[soort] ? soort : 'probleem';
   const k = $('#pm-soort'); if (k) k.value = pm.soort;
-  const l = $('#pm-log'); if (l) l.checked = pm.soort === 'probleem';
+  const l = $('#pm-log'); if (l && !pm.logZelf) l.checked = pm.soort === 'probleem';
 }
 function pmSoort(){ pmSoortZet($('#pm-soort').value); pmRender(); }
 function pmOver(){ pm.scherm = $('#pm-over').value; pm.item = pm.scherm === pm.eerst && PM_ITEM[pm.scherm] ? PM_ITEM[pm.scherm]() : null; pmRender(); }
@@ -182,7 +187,7 @@ window.onMeldingVerstuurd = function(r){
 function pmKopieer(){ if (pm.klaar) Android.meldingKopieer(pm.klaar.code); }
 function pmCodeKopieer(){ if (pm.klaar) { Android.aiCopy(pm.klaar.code); toast(t('Code gekopieerd')); } }
 function pmAanpassen(){ pm.wacht = 0; pm.bezig = false; if (pm.klaar && typeof Android.meldingVergeet === 'function') Android.meldingVergeet(pm.klaar.code); pm.klaar = null; pmRender(); }
-function pmNieuw(){ pm.wacht = 0; pm.bezig = false; pm.klaar = null; $('#pm-tekst').value = ''; pmSoortZet('probleem'); pmRender(); }
+function pmNieuw(){ pm.wacht = 0; pm.bezig = false; pm.klaar = null; $('#pm-tekst').value = ''; pm.logZelf = false; pmSoortZet('probleem'); pmRender(); }
 /* De stand van de issues (Claude zet labels: bezig, vraag, klaar, versie-X.Y). Alleen met een app die meldingStand kent. */
 function pmRepoOk(r){ return /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(r || ''); }
 function pmStandHaal(){
@@ -201,7 +206,7 @@ window.onMeldingStand = function(r){
 function pmStandTekst(x){
   if (!(x.issue > 0)) return null;
   const st = pm.stand && pm.stand[String(x.issue)];
-  if (!st) return pm.stand ? null : ['wacht', t('Issue #{nr}', { nr: x.issue })];
+  if (!st) return ['wacht', t('Issue #{nr}', { nr: x.issue })];
   if (st.stand === 'klaar') return ['klaar', st.versie ? t('Klaar in versie {v}', { v: st.versie }) : t('Klaar')];
   if (st.stand === 'bezig') return ['bezig', t('Claude is ermee bezig')];
   if (st.stand === 'vraag') return ['vraag', t('Claude heeft een vraag in de chat')];

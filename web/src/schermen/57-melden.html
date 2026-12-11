@@ -6,8 +6,8 @@
   <main>
     <div class="card" id="pm-invul">
       <p class="hint" style="margin-top:0">Tools voegt kenmerken toe zodat Claude het kan nazoeken, zonder namen, adressen, nummers of inhoud. Je ziet eerst precies wat er weggaat.</p>
-      <label class="f" for="pm-soort">Wat wil je doorgeven?</label>
-      <select class="sel search" id="pm-soort" onchange="pmSoort()"><option value="probleem">Een probleem: er gaat iets mis</option><option value="idee">Een idee of suggestie</option><option value="verbetering">Een verbetering van iets wat er al is</option><option value="uitbreiding">Een uitbreiding: iets nieuws erbij</option></select>
+      <div id="pm-soort-rij"><label class="f" for="pm-soort">Wat wil je doorgeven?</label>
+      <select class="sel search" id="pm-soort" onchange="pmSoort()"><option value="probleem">Een probleem: er gaat iets mis</option><option value="idee">Een idee of suggestie</option><option value="verbetering">Een verbetering van iets wat er al is</option><option value="uitbreiding">Een uitbreiding: iets nieuws erbij</option></select></div>
       <label class="f" for="pm-over">Gaat over</label>
       <select class="sel search" id="pm-over" onchange="pmOver()"></select>
       <p class="note" id="pm-item" hidden></p>
@@ -16,7 +16,7 @@
       <p class="hint">Noem liever geen namen of nummers: wat erop lijkt, haalt Tools eruit.</p>
       <div id="pm-geg-rij"><label class="chk"><input type="checkbox" id="pm-geg" checked> <span>Gegevens van de tool meesturen</span></label>
       <p class="hint" id="pm-geg-sub"></p></div>
-      <label class="chk"><input type="checkbox" id="pm-log" checked> <span>Foutlogboek van de laatste 48 uur</span></label>
+      <label class="chk"><input type="checkbox" id="pm-log" checked onchange="pm.logZelf = true"> <span>Foutlogboek van de laatste 48 uur</span></label>
       <p class="hint">Opgeschoond, zoals het foutlogboek ook vanzelf gaat.</p>
       <button class="big" id="pm-maak" onclick="pmMaak()">Bekijken wat er weggaat</button>
     </div>

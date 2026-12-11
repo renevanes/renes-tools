@@ -102,6 +102,10 @@ const { chromium } = require('playwright');
     const lev = await pg.evaluate(() => { faLaad && faLaad(); const l = faSt.leveranciers.find(x => x.soort !== 'mail'); return l && { id: l.id, k: Android.meldingKenmerk('leverancier', l.id) }; });
     if (lev) ok(await pg.evaluate(l => faUitPast(faSt.leveranciers.find(x => x.id === l.id), l.k.toLowerCase()) && !faUitPast(faSt.leveranciers.find(x => x.id === l.id), 'l000000'), lev), 'zoeken op het kenmerk uit een melding vindt de leverancier');
 
+    // Een app die de soort nog niet kent: geen keuze
+    await pg.evaluate(() => { window.__ms = Android.meldingStand; Android.meldingStand = undefined; pmOpen(); }); await pg.waitForTimeout(120);
+    ok(!(await pg.isVisible('#pm-soort')) && await pg.evaluate(() => pm.soort === 'probleem'), 'oudere app: geen keuze voor de soort');
+    await pg.evaluate(() => { Android.meldingStand = window.__ms; });
     // Een oude app zonder de brugfunctie: de knop verdwijnt
     await pg.evaluate(s => { Android.meldingMaak = undefined; show('home'); faNaar('facdos'); fdLaad(); fsToon(s); }, sha); await pg.waitForTimeout(150);
     ok(!(await pg.isVisible('#fs-melden')), 'oude app: geen knop Probleem melden');

@@ -2950,6 +2950,7 @@ public class MainActivity extends Activity {
         }
         /** De stand van de verstuurde meldingen (de issues in de privé repository); antwoord via onMeldingStand. */
         @JavascriptInterface public void meldingStand() {
+            if (a.isSolo()) { a.js("onMeldingStand", "{}"); return; } // losse app: geen lijst, dus ook geen stand
             new Thread(App.veilig(() -> a.js("onMeldingStand", MeldingIssue.lees(ctx).toString()),
                     () -> a.js("onMeldingStand", "{\"fout\":\"Lezen lukte niet\"}")), "melding-stand").start();
         }
