@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.342",
-  "versionCode": 343,
-  "nativeLevel": 285,
+  "versionName": "1.343",
+  "versionCode": 344,
+  "nativeLevel": 286,
   "web": "index.html",
-  "webSha256": "bc487b087668203148f4a04d895a04efe3bb8fa8ee21fcaf408ea03f7bee0aed",
+  "webSha256": "6f10c368fb17ed6562ebedcb85df188e974a0768bf378090cd20959c5969be62",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f61e3acff731be06884ef9b2cd830a2e96d6996cfecbdd4fad1caccafd63ba5c",
-  "apkBytes": 32791083,
+  "apkSha256": "ec67c3b2f6ee91bdb082631b4fe141d0393fda217d6e6128c99d4987f98475e3",
+  "apkBytes": 32807467,
   "changelog": [
+    {
+      "version": "1.343",
+      "date": "2026-12-11",
+      "changes": [
+        "Beveiliging van het terugspoelen van de radio en van het koppelen met Spotify en Google Drive verbeterd.",
+        "Probleem melden: met het knopje rechtsboven op elk scherm (of lang drukken op de titel) beschrijft een probleem zonder namen of nummers, zodat Claude het kan nazoeken. Bij Facturen gaat mee hoe leveranciers en facturen in elkaar zitten, als kenmerken; zoek een leverancier op zijn kenmerk (bijv. L3a9f21) in Leveranciers."
+      ]
+    },
     {
       "version": "1.342",
       "date": "2026-12-11",
@@ -154,15 +162,8 @@
       "changes": [
         "Zoeken: het toetsenbord gaat niet meer vanzelf open als je Zoeken kiest; het komt pas als je in het zoekveld tikt."
       ]
-    },
-    {
-      "version": "1.323",
-      "date": "2026-12-07",
-      "changes": [
-        "Startscherm: houd een tegel ingedrukt en sleep hem tussen de andere tegels om de volgorde te veranderen (ook naar of uit de favorieten); de volgorde blijft bewaard en is ongedaan te maken."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-343-f61e3acff731.apk",
-  "webSig2": "sNUqAIsIsWvIo/1t8B+QQi27oOedqT/+Vl5B+0dkmrbITRbnPTHaE1sMhtiouXk8NIyjeM1CyG9ZmO/SgY0UTSKK6YRGvVRPuxDMG14bZnrwzF0WPMnoNhRLyYOmsdWAGzQ8ri+anEgLX62LjN8QyuTcMXbDOHcQUFfkXGdg91Y4/aikBU3PfnrG09FKzXrB8nnsxmbFJeenP9exTTAMaJkjG/equof1lMmWp9ZDlfd9nrJflAo61UZrgvwj2YnhQRul+5XWtNJH4pi2JFD6McXT03TZ9hYOQ7JYwUvYjq9T6gSW3c/taxmtjCOhTnUeEQZniwuJwAgAY9PNTaAdovsVzScWNoK4sZrK/Mz841BbfNPUuNxnlnt4cslO6GnyBo5lUvoWkJx7CGD6Vfv+ZW3SdlACfFmQvGYGukLjmKIV2Ci6HigaLcF4BMKPFJA+4G11ZnFMJ4OVYxrLTKZy1YWzVFccYZT7k5spvQCyV6uTlWKDWQ96Ncpsz3uzfEiQ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-344-ec67c3b2f6ee.apk",
+  "webSig2": "RSV2APgzUlv5stfJKAK0UaAR/tWtBR5MBxjq6YImXUCVTno4bIYZKeTh+ZGsglL6BnI9pnleteVRWju1FtN3q8Uof00eLMdkr4iI3w5OFQ1sMTsgGp1oMMGLIg1/O15ZPyOb5PiyN1OjkxgzXVfmwtUwSvc4VfjLILY+zdwxn6P9Ej7MItbMDFvYB1aonm5wjewRn1iRJDP/VemCs57ABc5NkAFuQxMzMkQN4oq8UEf5Llk1gxoyM4RdvkOI7GCdqTC/aTz1NAZz8ZMoxsDWyct2QcwO3Ibp0+6s5tXjJFAjq2Tewn9Po9BbHBp5IUjxSPUA660BlhQlXF2LwET6n284qp8B0KSprsDqFzahl9jl7pb0Fk4kEq/Rm7PrKs6H09WOa3l/TquQqfGpq14ZP7IroQJsudKi7I1nwj7d2WXT8ZPw+68zS/zIoYPXoNqWtukvFIn3/erlhOc8GfzJ7Pr5qRWu5GdgE3If8tQ/roniahYs6ZueGz9fV6u7EayC"
 }
