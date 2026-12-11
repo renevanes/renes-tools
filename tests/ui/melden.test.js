@@ -64,8 +64,20 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(t => Android._melding.verstuurd === t, getoond), 'precies de getoonde tekst is verstuurd');
     ok(await pg.isVisible('#pm-klaar') && /^M-/.test(await pg.textContent('#pm-code')), 'daarna de code om in de chat te zetten');
     ok(await pg.isVisible('#pm-eerder') && (await pg.textContent('#pm-lijst')).includes(await pg.textContent('#pm-code')), 'de melding staat bij Eerdere meldingen');
-    await pg.click('#pm-klaar button:has-text("Nog een probleem melden")'); await pg.waitForTimeout(100);
+    await pg.click('#pm-klaar button:has-text("Nog iets melden")'); await pg.waitForTimeout(100);
     ok(await pg.isVisible('#pm-invul') && (await pg.inputValue('#pm-tekst')) === '', 'nog een melding: weer leeg invullen');
+
+    // Ook een idee, verbetering of uitbreiding: de vraag past zich aan, het logboek gaat dan standaard niet mee
+    ok(await pg.inputValue('#pm-soort') === 'probleem' && await pg.textContent('#pm-tekst-kop') === 'Wat gaat er mis?', 'standaard een probleem');
+    await pg.selectOption('#pm-soort', 'uitbreiding'); await pg.waitForTimeout(80);
+    ok(await pg.textContent('#pm-tekst-kop') === 'Wat moet erbij?' && !(await pg.isChecked('#pm-log')), 'uitbreiding: eigen vraag, zonder foutlogboek');
+    await pg.fill('#pm-tekst', 'Ook facturen uit een andere mailbox');
+    await pg.click('#pm-maak'); await pg.waitForTimeout(250);
+    const in2 = await pg.evaluate(() => Android._melding.laatst);
+    ok(in2.soort === 'uitbreiding' && !in2.logboek, 'Java krijgt de soort ' + JSON.stringify(in2.soort));
+    await pg.click('#pm-voorbeeld button:has-text("Aanpassen")'); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { pmNieuw(); });
+    ok(await pg.inputValue('#pm-soort') === 'probleem' && await pg.isChecked('#pm-log'), 'een nieuwe melding begint weer als probleem');
 
     // Een ander scherm kiezen: dan niet meer over de factuur; Facturen op slot = geen gegevens
     await pg.selectOption('#pm-over', 'home'); await pg.waitForTimeout(80);

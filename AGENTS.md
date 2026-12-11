@@ -761,14 +761,19 @@ met leesrechten** en draait `python3 tools/logboek/analyse.py <map> --sinds <laa
   een melding, namen (ook niet van leveranciers of bronnen), installatie-id's of iets uit `diagnose/` in een issue,
   commit, test of wijzigingsregel.
 
-## Probleem melden (Melding) en een melding nalopen
-Wens van Rene (11-12-2026: "een probleem melden zodat Claude het kan analyseren, zonder screenshots of privégegevens").
+## Melden of voorstellen (Melding) en een melding nalopen
+Wens van Rene (11-12-2026: "een probleem melden zodat Claude het kan analyseren, zonder screenshots of privégegevens";
+dezelfde dag breder: "ook een idee of een suggestie … een verbetering of een uitbreiding").
 Scherm `s-melden` (`57-melden.html`, `89-melden.js`, prefix `pm`; Java `Melding`, `FacturenMelding`; brug `melding*`).
 - **Openen**: de vaste knop helemaal rechts in de kop van elk scherm (`.nav-meld`, `pmKnoppen`, wens van Rene 11-12-2026;
   telt niet mee in de volgorde van de kopknoppen), lang drukken op de titel (`.hdr h1`) (ook in een losse app: `soloOk`), de rij bovenaan
   Foutrapport en statistieken, of de knop op een factuur (`#fs-melden`) en een leverancier (`#fl-melden`). Het scherm dat
   open was is gekozen; een recent scherm kiezen kan (`pm.spoor`, alleen namen). `PM_ITEM[scherm]` geeft wat daar open is
   (`{soort, id}`); de tool volgt uit de vaste `BACK` (`PM_BACK`: `faNaar` past `BACK` onderweg aan).
+- **Soort** (`#pm-soort`, `PM_SOORT`, Java `Melding.SOORTEN`): probleem (standaard), idee, verbetering of uitbreiding. De
+  melding zegt `Soort:` en een regel `Voor Claude:` (`Melding.opdracht`): bij een probleem de oorzaak zoeken en oplossen,
+  bij de rest eerst een voorstel uitwerken en Rene laten kiezen (zoals de werkwijze: keuzes als beslissingskaart). Het
+  foutlogboek gaat standaard alleen bij een probleem mee. Een oudere app zonder `soort` maakt er een probleem van.
 - **Inhoud** (`Melding.tekst`): code `M-XXXXX`, versie, toestel, wat Rene schreef (door `Logboek.schoon`), tool, scherm,
   de weg ernaartoe, gekozen tabbladen (alleen namen, `Melding.id`), het foutlogboek van de laatste `LOG_UREN` (opgeschoond)
   en, als Rene het aan laat, de gegevens van de tool **als kenmerken**: een letter + 6 hex van SHA-256 met het zout van

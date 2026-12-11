@@ -37,6 +37,10 @@ public class MeldingTest {
         String tekst = Melding.tekst(code, in, 1_800_000_000_000L, "OPPO X · Android 16", "", "Gaat over: factuur Fabc123\n");
         check(tekst.startsWith("Melding " + code) && tekst.contains("Scherm: facstuk") && tekst.contains("home → facturen → facdos → facstuk")
                 && tekst.contains("fd-tabs=facturen") && tekst.contains("x=script") && !tekst.contains("<script>") && tekst.contains("Gaat over: factuur Fabc123"), "kop, scherm, weg ernaartoe, tabbladen en de gegevens van de tool");
+        check(tekst.contains("Soort: probleem") && tekst.contains("Wat er misgaat (Rene):"), "zonder soort: een probleem");
+        String idee = Melding.tekst(code, new JSONObject(in.toString()).put("soort", "uitbreiding"), 1_800_000_000_000L, "x", "", "");
+        check(idee.contains("Soort: uitbreiding") && idee.contains("Wat erbij moet (Rene):") && !idee.contains("Wat er misgaat"), "uitbreiding met een eigen kop");
+        check(Melding.soort("idee").equals("idee") && Melding.soort("<x>").equals("probleem") && Melding.soort(null).equals("probleem"), "onbekende soort = probleem");
 
         // ---- foutlogboek: alleen de laatste uren, opgeschoond ----
         String log = "2026-12-01 10:00:00 [FACTUREN] v1.300 (1300)\noud\n\n2026-12-10 09:00:00 [FACTUREN] v1.341 (1341)\nfout bij jansen@x.nl\n\n2026-12-11 08:00:00 [CRASH] v1.341 (1341)\nboem\n\n";

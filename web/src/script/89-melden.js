@@ -1,10 +1,18 @@
-/* ---------- Probleem melden (scherm s-melden, Melding.java) ----------
- * Wens van Rene (11-12-2026): vanaf elk scherm een probleem melden, zodat Claude het kan nazoeken, zonder schermafdrukken
+/* ---------- Melden of voorstellen (scherm s-melden, Melding.java) ----------
+ * Wens van Rene (11-12-2026): vanaf elk scherm een probleem melden (dezelfde dag breder: ook een idee of suggestie, een
+ * verbetering of een uitbreiding; de soort gaat mee, Melding.SOORTEN), zodat Claude het kan nazoeken, zonder schermafdrukken
  * of persoonlijke gegevens. Lang drukken op de titel van een scherm opent dit scherm, met dat scherm (en wat er open is,
  * zoals een factuur) al ingevuld. Java maakt de tekst (alleen kenmerken: geen namen, nummers of inhoud); Rene ziet eerst
  * precies wat er weggaat, en Versturen stuurt precies die tekst naar zijn eigen privé repository (map melding/).
  * Daarna toont het scherm een korte code (M-XXXXX) om in de chat met Claude te plakken. */
-const pm = { spoor: [], scherm: '', item: null, klaar: null, bezig: false, eerst: '', wacht: 0, nr: 0 };
+const pm = { soort: 'probleem', spoor: [], scherm: '', item: null, klaar: null, bezig: false, eerst: '', wacht: 0, nr: 0 };
+/* Per soort de vraag boven het tekstvak en een voorbeeld. Java: Melding.SOORTEN. */
+const PM_SOORT = () => ({
+  probleem: [t('Wat gaat er mis?'), t('Bijv. bij één leverancier staan ook facturen van een andere leverancier')],
+  idee: [t('Wat is je idee?'), t('Bijv. een knop om een factuur meteen door te sturen')],
+  verbetering: [t('Wat kan beter?'), t('Bijv. de lijst met leveranciers is lastig te doorzoeken')],
+  uitbreiding: [t('Wat moet erbij?'), t('Bijv. ook facturen uit Outlook ophalen')]
+});
 /* Tools die gegevens (als kenmerken) meegeven; Java: Melding.tool. Nieuwe tool = ook daar. */
 const PM_TOOLS = ['facturen'];
 /* Waar het over gaat op een scherm: het item dat daar open is (alleen soort en id; Java maakt er een kenmerk van). */
@@ -33,7 +41,8 @@ function pmStaat(){ return stJson(typeof Android.meldingStaat === 'function' ? A
 
 /** Opent Probleem melden. Zonder argument: over het scherm dat nu open is (met het item dat daar open is). */
 function pmOpen(over){
-  if (!pmKan()) { toast(t('Werk de app bij om een probleem te melden')); return; }
+  if (!pmKan()) { toast(t('Werk de app bij om iets te melden')); return; }
+  pmSoortZet(over && over.soort || 'probleem');
   const scherm = over && over.scherm || (current !== 'melden' ? current : pm.scherm || 'home');
   pm.scherm = scherm;
   pm.item = over && over.item !== undefined ? over.item : (PM_ITEM[scherm] ? PM_ITEM[scherm]() : null);
@@ -63,7 +72,10 @@ function pmRender(){
   kies.textContent = '';
   for (const s of keuzes) { const o = document.createElement('option'); o.value = s; o.textContent = pmTitel(s); o.setAttribute('translate', 'no'); kies.appendChild(o); }
   kies.value = pm.scherm;
-  const tool = pmToolVan(pm.scherm);
+  const tool = pmToolVan(pm.scherm), vraag = PM_SOORT()[pm.soort] || PM_SOORT().probleem;
+  $('#pm-soort').value = pm.soort;
+  $('#pm-tekst-kop').textContent = vraag[0];
+  $('#pm-tekst').placeholder = vraag[1];
   $('#pm-item').hidden = !pm.item;
   if (pm.item) {
     const k = typeof Android.meldingKenmerk === 'function' ? Android.meldingKenmerk(pm.item.soort, pm.item.id) : '';
@@ -93,11 +105,18 @@ function pmRender(){
     const p = document.createElement('p'); p.className = 'pm-rij';
     const b = document.createElement('b'); b.textContent = x.code; b.setAttribute('translate', 'no'); p.appendChild(b);
     const sm = document.createElement('small');
-    sm.textContent = fmtDT(x.t) + (x.tool && TOOLS[x.tool] ? ' · ' + t(TOOLS[x.tool][0]) : '') + (x.kort ? ' · ' : '');
+    sm.textContent = fmtDT(x.t) + (x.soort && x.soort !== 'probleem' ? ' · ' + pmSoortNaam(x.soort) : '') + (x.tool && TOOLS[x.tool] ? ' · ' + t(TOOLS[x.tool][0]) : '') + (x.kort ? ' · ' : '');
     if (x.kort) { const k = document.createElement('span'); k.setAttribute('translate', 'no'); k.textContent = x.kort; sm.appendChild(k); }
     p.appendChild(sm); lijst.appendChild(p);
   }
 }
+/* Een andere soort: de vraag erbij, en het foutlogboek standaard alleen bij een probleem. */
+function pmSoortZet(soort){
+  pm.soort = PM_SOORT()[soort] ? soort : 'probleem';
+  const k = $('#pm-soort'); if (k) k.value = pm.soort;
+  const l = $('#pm-log'); if (l) l.checked = pm.soort === 'probleem';
+}
+function pmSoort(){ pmSoortZet($('#pm-soort').value); pmRender(); }
 function pmOver(){ pm.scherm = $('#pm-over').value; pm.item = pm.scherm === pm.eerst && PM_ITEM[pm.scherm] ? PM_ITEM[pm.scherm]() : null; pmRender(); }
 
 /* De tabbladen die op dat scherm gekozen zijn (alleen namen) */
@@ -113,12 +132,12 @@ function pmTabs(scherm){
 
 function pmMaak(){
   const tekst = $('#pm-tekst').value.trim();
-  if (tekst.length < 3) { toast(t('Beschrijf eerst wat er misgaat')); $('#pm-tekst').focus(); return; }
+  if (tekst.length < 3) { toast(t('Schrijf eerst op wat je wilt doorgeven')); $('#pm-tekst').focus(); return; }
   const tool = pmToolVan(pm.scherm), spoor = pm.spoor.slice(-8);
   const geg = pmGegevensKan(tool) && $('#pm-geg').checked;
   pm.bezig = true; pm.wacht = ++pm.nr; pmRender();
   uiBezig(t('Melding maken…'), 'onMeldingKlaar');
-  Android.meldingMaak(JSON.stringify({ vraag: pm.wacht, tekst, tool, scherm: pm.scherm, spoor, tabs: pmTabs(pm.scherm), item: geg ? pm.item : null, gegevens: geg, logboek: $('#pm-log').checked }));
+  Android.meldingMaak(JSON.stringify({ vraag: pm.wacht, soort: pm.soort, tekst, tool, scherm: pm.scherm, spoor, tabs: pmTabs(pm.scherm), item: geg ? pm.item : null, gegevens: geg, logboek: $('#pm-log').checked }));
 }
 window.onMeldingKlaar = function(r){
   r = typeof r === 'string' ? stJson(r) : r || {};
@@ -145,9 +164,10 @@ window.onMeldingVerstuurd = function(r){
 function pmKopieer(){ if (pm.klaar) Android.meldingKopieer(pm.klaar.code); }
 function pmCodeKopieer(){ if (pm.klaar) { Android.aiCopy(pm.klaar.code); toast(t('Code gekopieerd')); } }
 function pmAanpassen(){ pm.wacht = 0; pm.bezig = false; if (pm.klaar && typeof Android.meldingVergeet === 'function') Android.meldingVergeet(pm.klaar.code); pm.klaar = null; pmRender(); }
-function pmNieuw(){ pm.wacht = 0; pm.bezig = false; pm.klaar = null; $('#pm-tekst').value = ''; pmRender(); }
+function pmNieuw(){ pm.wacht = 0; pm.bezig = false; pm.klaar = null; $('#pm-tekst').value = ''; pmSoortZet('probleem'); pmRender(); }
+function pmSoortNaam(s){ return { idee: t('idee'), verbetering: t('verbetering'), uitbreiding: t('uitbreiding') }[s] || t('probleem'); }
 
-/* Lang drukken op de titel van een scherm = Probleem melden over dat scherm */
+/* Lang drukken op de titel van een scherm = Melden of voorstellen over dat scherm */
 (function(){
   let tik = null, x0 = 0, y0 = 0;
   const weg = () => { if (tik) { clearTimeout(tik); tik = null; } };
@@ -173,8 +193,8 @@ function pmKnoppen(){
     if (row.querySelector('.nav-meld') || h.closest('#s-melden')) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'icon-btn nav-meld';
-    b.setAttribute('aria-label', t('Probleem melden'));
-    b.innerHTML = uiIcon('alert');
+    b.setAttribute('aria-label', t('Melden of voorstellen'));
+    b.innerHTML = uiIcon('message');
     b.addEventListener('click', () => pmOpen());
     b.hidden = !pmKan();
     row.appendChild(b);

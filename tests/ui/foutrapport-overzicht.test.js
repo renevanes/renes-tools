@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
     ok((await tekst('#fc-samen')).includes('Er gaat niets weg'), scheme + ': zonder bestemming: er gaat niets weg');
     ok((await tekst('#fc-sum-doel')).includes('Niet ingesteld'), scheme + ': rij Bestemming: niet ingesteld');
     const rijen = await pg.$$eval('#fc-lijst .strow:not([hidden]) .sttxt b', x => x.map(e => e.textContent));
-    ok(rijen.join('|') === 'Probleem melden|Bestemming|Foutlogboek|Statistieken|Diagnose|Foutrapport op deze telefoon|Wat de telefoon verliet', scheme + ': zeven rijen: ' + rijen.join(', '));
+    ok(rijen.join('|') === 'Melden of voorstellen|Bestemming|Foutlogboek|Statistieken|Diagnose|Foutrapport op deze telefoon|Wat de telefoon verliet', scheme + ': zeven rijen: ' + rijen.join(', '));
     ok(await pg.evaluate(() => [...document.querySelectorAll('#fc-lijst .strow small')].every(s => s.textContent.trim().length > 3)), scheme + ': onder elke rij de stand');
     ok(await pg.evaluate(() => document.documentElement.scrollHeight <= innerHeight * 1.6), scheme + ': het overzicht is kort (geen lange lijst)');
     // Bestemming instellen en testen

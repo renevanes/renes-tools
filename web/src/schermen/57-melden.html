@@ -1,15 +1,17 @@
 <section class="screen" id="s-melden">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1 tabindex="-1">Probleem melden</h1>
+    <h1 tabindex="-1">Melden of voorstellen</h1>
   </div>
   <main>
     <div class="card" id="pm-invul">
       <p class="hint" style="margin-top:0">Tools voegt kenmerken toe zodat Claude het kan nazoeken, zonder namen, adressen, nummers of inhoud. Je ziet eerst precies wat er weggaat.</p>
+      <label class="f" for="pm-soort">Wat wil je doorgeven?</label>
+      <select class="sel search" id="pm-soort" onchange="pmSoort()"><option value="probleem">Een probleem: er gaat iets mis</option><option value="idee">Een idee of suggestie</option><option value="verbetering">Een verbetering van iets wat er al is</option><option value="uitbreiding">Een uitbreiding: iets nieuws erbij</option></select>
       <label class="f" for="pm-over">Gaat over</label>
       <select class="sel search" id="pm-over" onchange="pmOver()"></select>
       <p class="note" id="pm-item" hidden></p>
-      <label class="f" for="pm-tekst">Wat gaat er mis?</label>
+      <label class="f" for="pm-tekst" id="pm-tekst-kop">Wat gaat er mis?</label>
       <textarea class="aein" id="pm-tekst" rows="5" maxlength="3000" style="resize:vertical;width:100%" placeholder="Bijv. bij één leverancier staan ook facturen van een andere leverancier"></textarea>
       <p class="hint">Noem liever geen namen of nummers: wat erop lijkt, haalt Tools eruit.</p>
       <div id="pm-geg-rij"><label class="chk"><input type="checkbox" id="pm-geg" checked> <span>Gegevens van de tool meesturen</span></label>
@@ -31,12 +33,12 @@
       <p class="note" style="margin-top:0">Zet deze code in de chat met Claude; die leest de melding uit je privé repository.</p>
       <p class="pm-code" id="pm-code" translate="no"></p>
       <button class="big tonal" onclick="pmCodeKopieer()">Code kopiëren</button>
-      <button class="big ghost" onclick="pmNieuw()">Nog een probleem melden</button>
+      <button class="big ghost" onclick="pmNieuw()">Nog iets melden</button>
     </div>
     <div class="card" id="pm-eerder" hidden>
       <h2>Eerdere meldingen</h2>
       <div id="pm-lijst"></div>
     </div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Tik op elk scherm op het knopje rechtsboven (of druk lang op de titel) om hier te komen, met dat scherm al ingevuld. Ook via Instellingen → Foutrapport en statistieken, of op een factuur of leverancier.</p><p>Een melding bevat wat je schreef, welk scherm en welke tabbladen open waren, de versie, het opgeschoonde foutlogboek en (bij Facturen) hoe de leveranciers en facturen in elkaar zitten. Namen, adressen, domeinen en nummers worden korte kenmerken: hetzelfde kenmerk is dezelfde waarde, maar wat het is, blijft op de telefoon.</p><p>Versturen gaat naar dezelfde privé repository als het foutlogboek (map melding). Kopiëren kan altijd: dan plak je de hele melding zelf in de chat.</p></div></details>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Meld een probleem, of geef een idee, verbetering of uitbreiding door. Claude krijgt erbij wat je bedoelt: bij een probleem de oorzaak zoeken en oplossen, bij de rest eerst een voorstel uitwerken.</p><p>Tik op elk scherm op het knopje rechtsboven (of druk lang op de titel) om hier te komen, met dat scherm al ingevuld. Ook via Instellingen → Foutrapport en statistieken, of op een factuur of leverancier.</p><p>Een melding bevat wat je schreef, welk scherm en welke tabbladen open waren, de versie, het opgeschoonde foutlogboek en (bij Facturen) hoe de leveranciers en facturen in elkaar zitten. Namen, adressen, domeinen en nummers worden korte kenmerken: hetzelfde kenmerk is dezelfde waarde, maar wat het is, blijft op de telefoon.</p><p>Versturen gaat naar dezelfde privé repository als het foutlogboek (map melding). Kopiëren kan altijd: dan plak je de hele melding zelf in de chat.</p></div></details>
   </main>
 </section>
