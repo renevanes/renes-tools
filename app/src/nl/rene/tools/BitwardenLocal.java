@@ -1,0 +1,178 @@
+package nl.rene.tools;
+
+import android.content.Context;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.AtomicFile;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Alleen de Android-proef. Sleutel, synchronisatiegegevens en versleutelde kopie gaan niet mee in back-ups. */
+final class BitwardenLocal {
+    private static final String ALIAS = "rt-bitwarden-test-v1";
+    private static final String CONFIG = "koppeling", COPY = "kopie";
+    private static boolean busy;
+    private static int generation;
+
+    private BitwardenLocal() {}
+
+    static AtomicFile file(Context c, String name) {
+        return new AtomicFile(new File(c.getNoBackupFilesDir(), "rt-bitwarden-" + name));
+    }
+
+    static boolean deviceSecure(Context c) {
+        android.app.KeyguardManager manager = c.getSystemService(android.app.KeyguardManager.class);
+        return manager != null && manager.isDeviceSecure();
+    }
+
+    private static KeyStore keyStore() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        return ks;
+    }
+
+    private static SecretKey key(boolean create) throws Exception {
+        KeyStore ks = keyStore();
+        if (ks.containsAlias(ALIAS)) return (SecretKey) ks.getKey(ALIAS, null);
+        if (!create) throw new IllegalStateException();
+        KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        g.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+        return g.generateKey();
+    }
+
+    private static void put(Context c, String name, JSONObject value) throws Exception {
+        byte[] plain = value.toString().getBytes(StandardCharsets.UTF_8);
+        try {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key(true));
+            cipher.updateAAD(name.getBytes(StandardCharsets.UTF_8));
+            byte[] nonce = cipher.getIV();
+            if (nonce.length != 12) throw new IllegalStateException();
+            byte[] bytes = cipher.doFinal(plain);
+            AtomicFile f = file(c, name);
+            FileOutputStream out = f.startWrite();
+            try { out.write(nonce); out.write(bytes); f.finishWrite(out); }
+            catch (Exception e) { f.failWrite(out); throw e; }
+        } finally { Arrays.fill(plain, (byte) 0); }
+    }
+
+    private static JSONObject read(Context c, String name) throws Exception {
+        AtomicFile f = file(c, name);
+        if (!f.getBaseFile().exists() && !new File(f.getBaseFile().getPath() + ".bak").exists()) return null;
+        byte[] envelope = f.readFully();
+        if (envelope.length < 28) throw new IllegalStateException();
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, envelope, 0, 12));
+        cipher.updateAAD(name.getBytes(StandardCharsets.UTF_8));
+        byte[] plain = cipher.doFinal(envelope, 12, envelope.length - 12);
+        try { return new JSONObject(new String(plain, StandardCharsets.UTF_8)); }
+        finally { Arrays.fill(plain, (byte) 0); }
+    }
+
+    private static JSONObject fetch(JSONObject cfg) throws Exception {
+        BitwardenReplica.Cloud cloud = BitwardenReplica.Cloud.valueOf(cfg.getString("cloud"));
+        String client = cfg.getString("client");
+        String bearer = BitwardenReplica.token(cloud, client, cfg.getString("secret"), UUID.fromString(cfg.getString("device")));
+        JSONArray raw = cfg.getJSONArray("selected");
+        Set<UUID> selected = new LinkedHashSet<>();
+        for (int i = 0; i < raw.length(); i++) selected.add(UUID.fromString(raw.getString(i)));
+        JSONObject copy = BitwardenReplica.fetch(BitwardenReplica::download, cloud, bearer, BitwardenReplica.personalAccount(client), selected);
+        copy.put("updated", System.currentTimeMillis());
+        copy.put("device", cfg.getString("device"));
+        return copy;
+    }
+
+    /** Eerst ophalen; een verkeerde sleutel of regio vervangt nooit een werkende koppeling. */
+    static boolean link(Context c, BitwardenReplica.Cloud cloud, String client, String secret, Set<UUID> selection) throws Exception {
+        int start;
+        synchronized (BitwardenLocal.class) { start = generation; }
+        BitwardenReplica.personalAccount(client);
+        JSONArray items = new JSONArray();
+        for (UUID id : selection) items.put(id.toString());
+        JSONObject cfg = new JSONObject().put("cloud", cloud.name()).put("client", client).put("secret", secret)
+                .put("device", UUID.randomUUID().toString()).put("selected", items).put("auto", false);
+        JSONObject copy = fetch(cfg);
+        synchronized (BitwardenLocal.class) {
+            if (start != generation || !deviceSecure(c)) return false;
+            put(c, CONFIG, cfg);
+            generation++;
+            put(c, COPY, copy);
+            return true;
+        }
+    }
+
+    static boolean sync(Context c, boolean automatic, java.util.function.BooleanSupplier enabled) throws Exception {
+        final JSONObject cfg;
+        final int start;
+        synchronized (BitwardenLocal.class) {
+            if (busy || !deviceSecure(c)) return false;
+            cfg = read(c, CONFIG);
+            if (cfg == null || (automatic && !cfg.optBoolean("auto"))) return false;
+            start = generation;
+            busy = true;
+        }
+        try {
+            JSONObject copy = fetch(cfg);
+            synchronized (BitwardenLocal.class) {
+                if (start != generation || !enabled.getAsBoolean() || !deviceSecure(c)) return false;
+                put(c, COPY, copy);
+                return true;
+            }
+        } finally { synchronized (BitwardenLocal.class) { busy = false; } }
+    }
+
+    static synchronized boolean setAuto(Context c, boolean enabled) throws Exception {
+        JSONObject cfg = read(c, CONFIG);
+        if (cfg == null) return false;
+        put(c, CONFIG, cfg.put("auto", enabled));
+        generation++;
+        return true;
+    }
+
+    private static String fingerprint(JSONArray items) throws Exception {
+        java.util.SortedMap<String, String> sorted = new java.util.TreeMap<>();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.getJSONObject(i);
+            sorted.put(item.getString("id"), item.toString());
+        }
+        java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+        for (String item : sorted.values()) {
+            digest.update(item.getBytes(StandardCharsets.UTF_8));
+            digest.update((byte) 0);
+        }
+        byte[] hash = digest.digest();
+        return String.format(java.util.Locale.ROOT, "%02x%02x%02x%02x", hash[0] & 255, hash[1] & 255, hash[2] & 255, hash[3] & 255);
+    }
+
+    static synchronized JSONObject status(Context c) throws Exception {
+        JSONObject cfg = read(c, CONFIG);
+        if (cfg == null) return new JSONObject().put("linked", false);
+        JSONObject copy = read(c, COPY);
+        boolean good = copy != null && cfg.getString("device").equals(copy.optString("device"));
+        return new JSONObject().put("linked", true).put("auto", cfg.optBoolean("auto"))
+                .put("cloud", cfg.getString("cloud")).put("count", good ? copy.getJSONArray("items").length() : 0)
+                .put("selected", cfg.getJSONArray("selected").length()).put("updated", good ? copy.optLong("updated") : 0)
+                .put("fingerprint", good ? fingerprint(copy.getJSONArray("items")) : "");
+    }
+
+    static synchronized void unlink(Context c) throws Exception {
+        generation++;
+        file(c, CONFIG).delete();
+        file(c, COPY).delete();
+        keyStore().deleteEntry(ALIAS);
+    }
+}

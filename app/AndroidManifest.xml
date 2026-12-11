@@ -212,6 +212,9 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <activity android:name=".BitwardenTestActivity" android:configChanges="uiMode" android:exported="false" android:excludeFromRecents="true" />
+        <service android:name=".BitwardenSyncJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <service
             android:name=".AgendaSyncJob"
             android:exported="false"
