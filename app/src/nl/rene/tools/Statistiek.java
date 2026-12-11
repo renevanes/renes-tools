@@ -305,6 +305,67 @@ final class Statistiek {
     }
 
     /**
+     * Melden of voorstellen: een vraag aan de issues van dezelfde eigen privé repository (een issue maken, de stand lezen).
+     * Alleen paden onder issues (vast patroon), alleen als GitHub de repository als privé meldt. Geeft {status, antwoord,
+     * fout}: fout = "" of een vaste zin (zoals bij versturen). Niet op de hoofdthread.
+     */
+    static String[] issues(Context c, String methode, String pad, String json) {
+        if (!PlayPolicy.allows(c, "statistiek")) return new String[]{"0", null, PlayPolicy.unavailable(c)};
+        if (pad == null || !pad.matches("issues(?:\\?[A-Za-z0-9=&_,.-]{0,200})?") || !("GET".equals(methode) || "POST".equals(methode)))
+            return new String[]{"0", null, "Versturen lukte niet"};
+        SharedPreferences p = prefs(c);
+        String repo = p.getString("repo", ""), sealed = p.getString("token", "");
+        if (!validRepo(repo) || sealed.isEmpty()) return new String[]{"0", null, "Stel eerst de repository en de sleutel in"};
+        try {
+            String token = open(sealed);
+            String[] r = lees(repo, token);
+            int status = Integer.parseInt(r[0]);
+            if (status != 200) return new String[]{r[0], null, status == 401 || status == 403 ? "De sleutel werkt niet (meer), of mag niet in deze repository schrijven"
+                    : "Repository niet gevonden (of de sleutel mag er niet bij)"};
+            if (!prive(r[1])) return new String[]{"0", null, "Alleen naar een privé repository: GitHub meldt deze niet als privé"};
+            return vraag(repo, token, methode, pad, json);
+        } catch (Exception e) { return new String[]{"0", null, "Versturen lukte niet (geen verbinding?)"}; }
+    }
+
+    static String repo(Context c) { return prefs(c).getString("repo", ""); }
+
+    /** GET of POST naar https://api.github.com/repos/{repo}/{pad} (vaste host, begrensd tot 1 MB). */
+    private static String[] vraag(String repo, String token, String methode, String pad, String json) throws Exception {
+        URL u = new URL("https://api.github.com/repos/" + repo + "/" + pad);
+        HttpURLConnection h = (HttpURLConnection) u.openConnection();
+        try {
+            h.setInstanceFollowRedirects(false);
+            h.setConnectTimeout(15_000);
+            h.setReadTimeout(30_000);
+            h.setRequestMethod(methode);
+            h.setRequestProperty("Authorization", "Bearer " + token);
+            h.setRequestProperty("Accept", "application/vnd.github+json");
+            h.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            h.setRequestProperty("User-Agent", "Renes-Tools/" + Version.NAME);
+            if (json != null) {
+                byte[] body = json.getBytes(StandardCharsets.UTF_8);
+                h.setDoOutput(true);
+                h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                h.setFixedLengthStreamingMode(body.length);
+                try (OutputStream o = h.getOutputStream()) { o.write(body); }
+            }
+            int code = h.getResponseCode();
+            if (code >= 400) {
+                try (InputStream in = h.getErrorStream()) { drain(in); } catch (Exception ignored) { }
+                return new String[]{String.valueOf(code), null, code == 401 || code == 403 ? "De sleutel mag geen issues maken in deze repository"
+                        : code == 410 ? "Issues staan uit in deze repository" : "Versturen lukte niet (HTTP " + code + ")"};
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            try (InputStream in = h.getInputStream()) {
+                byte[] b = new byte[8192];
+                int n;
+                while (out.size() < 1_048_576 && (n = in.read(b)) > 0) out.write(b, 0, n);
+            }
+            return new String[]{String.valueOf(code), out.size() >= 1_048_576 ? null : new String(out.toByteArray(), StandardCharsets.UTF_8), ""};
+        } finally { h.disconnect(); }
+    }
+
+    /**
      * Verbinding testen (knop bij de bestemming): bestaat de repository, meldt GitHub hem als privé, en mag de sleutel erin
      * schrijven? Schrijft daarvoor een klein bestand in verbinding/ met alleen de tijd en de versie (geen gegevens). "" = alles
      * in orde, anders de reden (dezelfde zinnen als bij versturen). Niet op de hoofdthread.

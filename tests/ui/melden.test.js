@@ -64,8 +64,31 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(t => Android._melding.verstuurd === t, getoond), 'precies de getoonde tekst is verstuurd');
     ok(await pg.isVisible('#pm-klaar') && /^M-/.test(await pg.textContent('#pm-code')), 'daarna de code om in de chat te zetten');
     ok(await pg.isVisible('#pm-eerder') && (await pg.textContent('#pm-lijst')).includes(await pg.textContent('#pm-code')), 'de melding staat bij Eerdere meldingen');
-    await pg.click('#pm-klaar button:has-text("Nog een probleem melden")'); await pg.waitForTimeout(100);
+    ok(/issue klaar \(#1\)/.test(await pg.textContent('#pm-issue')), 'er is een issue gemaakt: ' + await pg.textContent('#pm-issue'));
+    // De stand die Claude zet, komt terug in de lijst
+    await pg.evaluate(() => { Android._melding.standen = { 1: { stand: 'klaar', versie: '1.350', nr: 1 } }; pmStandHaal(); });
+    await pg.waitForTimeout(120);
+    ok((await pg.textContent('#pm-lijst')).includes('Klaar in versie 1.350'), 'de stand uit het issue staat bij de melding');
+    ok(await pg.isVisible('#pm-lijst button:has-text("Issue bekijken")'), 'het issue is te openen');
+    await pg.evaluate(() => { Android._melding.standen = { 1: { stand: 'vraag', nr: 1 } }; pmStandHaal(); }); await pg.waitForTimeout(120);
+    ok((await pg.textContent('#pm-lijst')).includes('Claude heeft een vraag'), 'een vraag van Claude is te zien');
+    await pg.evaluate(() => { Android._melding.standFout = 'De sleutel mag geen issues maken in deze repository'; pmStandHaal(); }); await pg.waitForTimeout(120);
+    ok(await pg.isVisible('#pm-stand-fout'), 'lukt de stand niet, dan staat dat er');
+    await pg.evaluate(() => { Android._melding.standFout = ''; });
+    await pg.click('#pm-klaar button:has-text("Nog iets melden")'); await pg.waitForTimeout(100);
     ok(await pg.isVisible('#pm-invul') && (await pg.inputValue('#pm-tekst')) === '', 'nog een melding: weer leeg invullen');
+
+    // Ook een idee, verbetering of uitbreiding: de vraag past zich aan, het logboek gaat dan standaard niet mee
+    ok(await pg.inputValue('#pm-soort') === 'probleem' && await pg.textContent('#pm-tekst-kop') === 'Wat gaat er mis?', 'standaard een probleem');
+    await pg.selectOption('#pm-soort', 'uitbreiding'); await pg.waitForTimeout(80);
+    ok(await pg.textContent('#pm-tekst-kop') === 'Wat moet erbij?' && !(await pg.isChecked('#pm-log')), 'uitbreiding: eigen vraag, zonder foutlogboek');
+    await pg.fill('#pm-tekst', 'Ook facturen uit een andere mailbox');
+    await pg.click('#pm-maak'); await pg.waitForTimeout(250);
+    const in2 = await pg.evaluate(() => Android._melding.laatst);
+    ok(in2.soort === 'uitbreiding' && !in2.logboek, 'Java krijgt de soort ' + JSON.stringify(in2.soort));
+    await pg.click('#pm-voorbeeld button:has-text("Aanpassen")'); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { pmNieuw(); });
+    ok(await pg.inputValue('#pm-soort') === 'probleem' && await pg.isChecked('#pm-log'), 'een nieuwe melding begint weer als probleem');
 
     // Een ander scherm kiezen: dan niet meer over de factuur; Facturen op slot = geen gegevens
     await pg.selectOption('#pm-over', 'home'); await pg.waitForTimeout(80);
@@ -79,6 +102,10 @@ const { chromium } = require('playwright');
     const lev = await pg.evaluate(() => { faLaad && faLaad(); const l = faSt.leveranciers.find(x => x.soort !== 'mail'); return l && { id: l.id, k: Android.meldingKenmerk('leverancier', l.id) }; });
     if (lev) ok(await pg.evaluate(l => faUitPast(faSt.leveranciers.find(x => x.id === l.id), l.k.toLowerCase()) && !faUitPast(faSt.leveranciers.find(x => x.id === l.id), 'l000000'), lev), 'zoeken op het kenmerk uit een melding vindt de leverancier');
 
+    // Een app die de soort nog niet kent: geen keuze
+    await pg.evaluate(() => { window.__ms = Android.meldingStand; Android.meldingStand = undefined; pmOpen(); }); await pg.waitForTimeout(120);
+    ok(!(await pg.isVisible('#pm-soort')) && await pg.evaluate(() => pm.soort === 'probleem'), 'oudere app: geen keuze voor de soort');
+    await pg.evaluate(() => { Android.meldingStand = window.__ms; });
     // Een oude app zonder de brugfunctie: de knop verdwijnt
     await pg.evaluate(s => { Android.meldingMaak = undefined; show('home'); faNaar('facdos'); fdLaad(); fsToon(s); }, sha); await pg.waitForTimeout(150);
     ok(!(await pg.isVisible('#fs-melden')), 'oude app: geen knop Probleem melden');

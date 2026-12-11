@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Probleem melden (wens van Rene, 11-12-2026): vanaf elk scherm een probleem beschrijven, zodat Claude het kan nazoeken,
+ * Melden of voorstellen (wens van Rene, 11-12-2026; dezelfde dag breder: ook een idee, verbetering of uitbreiding): vanaf elk scherm een probleem of voorstel beschrijven, zodat Claude het kan nazoeken,
  * zonder schermafdrukken of persoonlijke gegevens. Een melding bevat: wat Rene schreef (opgeschoond zoals het logboek),
  * het scherm en de weg ernaartoe (alleen namen van schermen en tabbladen), versie en toestel, de recente regels uit het
  * foutlogboek (opgeschoond) en, per tool, de opbouw van de gegevens in kenmerken (FacturenMelding): geen namen, adressen,
@@ -33,11 +33,36 @@ final class Melding {
     private static final SecureRandom RND = new SecureRandom();
     /** Klaargezette meldingen (code → tekst), alleen in het geheugen: wat Rene bekeek is precies wat er weggaat. */
     private static final Map<String, String> KLAAR = new LinkedHashMap<>();
+    private static final Map<String, String> SOORT = new LinkedHashMap<>();
 
     static String nieuweCode() {
         StringBuilder b = new StringBuilder("M-");
         for (int i = 0; i < 5; i++) b.append(TEKENS.charAt(RND.nextInt(TEKENS.length())));
         return b.toString();
+    }
+
+    /** Soorten melding (wens van Rene, 11-12-2026: ook een idee, verbetering of uitbreiding). Onbekend = probleem. */
+    static final String[] SOORTEN = {"probleem", "idee", "verbetering", "uitbreiding"};
+    static String soort(String s) {
+        for (String x : SOORTEN) if (x.equals(s)) return x;
+        return "probleem";
+    }
+    /** De kop boven wat Rene schreef, en wat Claude ermee doet. Vast Nederlands: dit leest Claude, niet Rene. */
+    static String kop(String soort) {
+        switch (soort(soort)) {
+            case "idee": return "Idee of suggestie (Rene):";
+            case "verbetering": return "Wat beter kan (Rene):";
+            case "uitbreiding": return "Wat erbij moet (Rene):";
+            default: return "Wat er misgaat (Rene):";
+        }
+    }
+    static String opdracht(String soort) {
+        switch (soort(soort)) {
+            case "idee": return "Werk het idee uit tot een voorstel en vraag Rene wat onduidelijk is.";
+            case "verbetering": return "Bekijk hoe het nu werkt en stel een verbetering voor; bouw na Renes keuze.";
+            case "uitbreiding": return "Werk de uitbreiding uit (wat, waar in de app, wat er nodig is) en vraag Rene wat onduidelijk is.";
+            default: return "Zoek de oorzaak en los het op, met een test.";
+        }
     }
 
     static boolean codeOk(String code) { return code != null && code.matches("M-[" + TEKENS + "]{5}"); }
@@ -63,7 +88,9 @@ final class Melding {
         StringBuilder b = new StringBuilder();
         b.append("Melding ").append(code).append(" · Tools ").append(Version.NAME).append(" (").append(Version.CODE).append("), onderdeel ").append(Version.NATIVE_LEVEL)
                 .append("\nTijd: ").append(Statistiek.iso(nu)).append("\nToestel: ").append(toestel).append("\n\n");
-        b.append("Wat er misgaat (Rene):\n").append(omschrijving(in.optString("tekst"))).append("\n\n");
+        String soort = soort(in.optString("soort"));
+        b.append("Soort: ").append(soort).append("\nVoor Claude: ").append(opdracht(soort)).append("\n\n");
+        b.append(kop(soort)).append("\n").append(omschrijving(in.optString("tekst"))).append("\n\n");
         b.append("Tool: ").append(id(in.optString("tool"))).append("\nScherm: ").append(id(in.optString("scherm")));
         JSONArray spoor = in.optJSONArray("spoor");
         if (spoor != null && spoor.length() > 0) {
@@ -133,6 +160,8 @@ final class Melding {
         String tekst = tekst(code, in, nu, toestel, log, toolTekst);
         synchronized (KLAAR) {
             KLAAR.put(code, tekst);
+            SOORT.put(code, soort(in.optString("soort")));
+            while (SOORT.size() > MAX_KLAAR) SOORT.remove(SOORT.keySet().iterator().next());
             while (KLAAR.size() > MAX_KLAAR) KLAAR.remove(KLAAR.keySet().iterator().next());
         }
         JSONObject uit = new JSONObject();
@@ -142,7 +171,8 @@ final class Melding {
 
     static String klaar(String code) { synchronized (KLAAR) { String t = KLAAR.get(code); return t == null ? "" : t; } }
 
-    static void vergeet(String code) { synchronized (KLAAR) { KLAAR.remove(code); } }
+    static void vergeet(String code) { synchronized (KLAAR) { KLAAR.remove(code); SOORT.remove(code); } }
+    static String soortVan(String code) { synchronized (KLAAR) { String s = SOORT.get(code); return s == null ? "probleem" : s; } }
 
     /** Waar het in de repository komt: melding/<tijd UTC>-<installatie>-<code>.txt. */
     static String pad(long nu, String installId, String code) {
@@ -151,30 +181,42 @@ final class Melding {
     }
 
     /** Verstuurt precies de klaargezette tekst. "" bij succes, anders de reden. Niet op de hoofdthread. */
-    static String stuur(Context c, String code, String tool, String kort) {
+    static String stuur(Context c, String code, String tool, String kort) { return stuur(c, code, tool, kort, null); }
+
+    /**
+     * Verstuurt de melding (het bestand in melding/) en maakt er daarna een issue van in dezelfde privé repository
+     * (MeldingIssue). Lukt het issue niet (bijv. de sleutel mag geen issues maken), dan is de melding wel verstuurd; uit krijgt
+     * dan issueFout, anders issue (het nummer).
+     */
+    static String stuur(Context c, String code, String tool, String kort, JSONObject uit) {
         if (!codeOk(code)) return "Deze melding is er niet meer";
-        String tekst = klaar(code);
+        String tekst = klaar(code), soort = soortVan(code);
         if (tekst.isEmpty()) return "Deze melding is er niet meer";
         long nu = System.currentTimeMillis();
-        String r = Statistiek.zet(c, pad(nu, Statistiek.installId(c), code), tekst, "Melding " + code);
+        String pad = pad(nu, Statistiek.installId(c), code);
+        String r = Statistiek.zet(c, pad, tekst, "Melding " + code);
         if (r.isEmpty()) {
             vergeet(code);
             Diagnose.noteer(c, nu, "melding", tekst.length());
-            onthoud(c, code, nu, tool, kort);
-            App.log(c, "MELDING", "verstuurd: " + code);
+            JSONObject is = MeldingIssue.maak(c, code, soort, omschrijving(kort), tekst, pad);
+            int nr = is.optInt("nr");
+            onthoud(c, code, nu, tool, kort, soort, nr);
+            try { if (uit != null) { if (nr > 0) uit.put("issue", nr); else uit.put("issueFout", is.optString("fout")); } } catch (Exception ignored) { }
+            App.log(c, "MELDING", "verstuurd: " + code + " (" + soort + ")" + (nr > 0 ? ", issue gemaakt" : ", geen issue: " + is.optString("fout")));
         }
         return r;
     }
 
     /** Het lijstje van verstuurde meldingen op deze telefoon (niet in backups): code, tijd, tool en het begin van de omschrijving. */
-    static void onthoud(Context c, String code, long nu, String tool, String kort) {
+    static void onthoud(Context c, String code, long nu, String tool, String kort, String soort, int issue) {
         SharedPreferences p = Statistiek.prefs(c);
         synchronized (Melding.class) {
             JSONArray oud = lijst(p.getString("meldingen", "")), uit = new JSONArray();
             try {
                 String k = omschrijving(kort);
                 if (k.length() > 80) k = k.substring(0, 80) + "…";
-                uit.put(new JSONObject().put("code", code).put("t", nu).put("tool", id(tool)).put("kort", k));
+                uit.put(new JSONObject().put("code", code).put("t", nu).put("tool", id(tool)).put("kort", k).put("soort", soort(soort)));
+                if (issue > 0) uit.getJSONObject(0).put("issue", issue);
                 for (int i = 0; i < oud.length() && uit.length() < MAX_LIJST; i++) uit.put(oud.get(i));
             } catch (Exception ignored) { }
             p.edit().putString("meldingen", uit.toString()).apply();

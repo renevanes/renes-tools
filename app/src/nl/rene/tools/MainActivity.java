@@ -2943,9 +2943,16 @@ public class MainActivity extends Activity {
         /** Verstuurt de klaargezette melding; de uitkomst via onMeldingVerstuurd({code, fout}). */
         @JavascriptInterface public void meldingStuur(String code, String tool, String kort) {
             new Thread(App.veilig(() -> {
-                String r = Melding.stuur(ctx, code, tool, kort);
-                try { a.js("onMeldingVerstuurd", new JSONObject().put("code", code).put("fout", r).toString()); } catch (Exception ignored) { }
+                JSONObject uit = new JSONObject();
+                String r = Melding.stuur(ctx, code, tool, kort, uit);
+                try { a.js("onMeldingVerstuurd", uit.put("code", code).put("fout", r).toString()); } catch (Exception ignored) { }
             }, () -> a.js("onMeldingVerstuurd", "{\"fout\":\"Versturen lukte niet\"}")), "melding").start();
+        }
+        /** De stand van de verstuurde meldingen (de issues in de privé repository); antwoord via onMeldingStand. */
+        @JavascriptInterface public void meldingStand() {
+            if (a.isSolo()) { a.js("onMeldingStand", "{}"); return; } // losse app: geen lijst, dus ook geen stand
+            new Thread(App.veilig(() -> a.js("onMeldingStand", MeldingIssue.lees(ctx).toString()),
+                    () -> a.js("onMeldingStand", "{\"fout\":\"Lezen lukte niet\"}")), "melding-stand").start();
         }
         /** De klaargezette melding naar het klembord (om zelf in de chat te plakken). */
         @JavascriptInterface public void meldingKopieer(String code) {

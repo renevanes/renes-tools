@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.343",
-  "versionCode": 344,
-  "nativeLevel": 286,
+  "versionName": "1.344",
+  "versionCode": 345,
+  "nativeLevel": 287,
   "web": "index.html",
-  "webSha256": "6f10c368fb17ed6562ebedcb85df188e974a0768bf378090cd20959c5969be62",
+  "webSha256": "43ecdc05ba35664fd35ae2bbf49640c2d7e6e83347b744796d762b0c94553222",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "ec67c3b2f6ee91bdb082631b4fe141d0393fda217d6e6128c99d4987f98475e3",
-  "apkBytes": 32807467,
+  "apkSha256": "f4729b7e9d5f5e0a50b8391fd5cdb60e1e80317fbe08ec98ce21b5db2fae8e32",
+  "apkBytes": 32815659,
   "changelog": [
+    {
+      "version": "1.344",
+      "date": "2026-12-11",
+      "changes": [
+        "Probleem melden heet nu Melden of voorstellen: je kunt ook een idee, verbetering of uitbreiding doorgeven, zodat Claude er een voorstel van maakt",
+        "Na versturen maakt Tools van je melding een issue in je privé repository; vraag Claude in de chat om hem op te pakken en volg de stand (bezig, vraag, klaar in versie …) bij Eerdere meldingen"
+      ]
+    },
     {
       "version": "1.343",
       "date": "2026-12-11",
@@ -155,15 +163,8 @@
       "changes": [
         "Een tik op de melding \"Tools maakt iets af\" opent nu het scherm Bezig op de achtergrond: je ziet welke tool waarmee bezig is, hoe lang al, en wat net klaar is; tik op een regel om naar die tool te gaan."
       ]
-    },
-    {
-      "version": "1.324",
-      "date": "2026-12-07",
-      "changes": [
-        "Zoeken: het toetsenbord gaat niet meer vanzelf open als je Zoeken kiest; het komt pas als je in het zoekveld tikt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-344-ec67c3b2f6ee.apk",
-  "webSig2": "RSV2APgzUlv5stfJKAK0UaAR/tWtBR5MBxjq6YImXUCVTno4bIYZKeTh+ZGsglL6BnI9pnleteVRWju1FtN3q8Uof00eLMdkr4iI3w5OFQ1sMTsgGp1oMMGLIg1/O15ZPyOb5PiyN1OjkxgzXVfmwtUwSvc4VfjLILY+zdwxn6P9Ej7MItbMDFvYB1aonm5wjewRn1iRJDP/VemCs57ABc5NkAFuQxMzMkQN4oq8UEf5Llk1gxoyM4RdvkOI7GCdqTC/aTz1NAZz8ZMoxsDWyct2QcwO3Ibp0+6s5tXjJFAjq2Tewn9Po9BbHBp5IUjxSPUA660BlhQlXF2LwET6n284qp8B0KSprsDqFzahl9jl7pb0Fk4kEq/Rm7PrKs6H09WOa3l/TquQqfGpq14ZP7IroQJsudKi7I1nwj7d2WXT8ZPw+68zS/zIoYPXoNqWtukvFIn3/erlhOc8GfzJ7Pr5qRWu5GdgE3If8tQ/roniahYs6ZueGz9fV6u7EayC"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-345-f4729b7e9d5f.apk",
+  "webSig2": "IuusL5lZq1RK4YppRFjiCk6KuzTBdQ4jkSaCsADn1fv82ltAebbbzD3U3oZaofGMiaDJEzYlWJV0XuT1QKlTFym7SvSXSNXcYuaY1T0Dkx1AH7pvowPRCFh9ohh5Ec+ZIksVDof3zl1d6NTiFA0L9yWfgAQvbM3ImFvS2Kd2kcBVA3l7WwAHQfgdxV/yDB81imOGD/l18QuuFG5jgeYN1Q3yhrKKgLxfhz7qJgREzPnvkAhQqsUNk2vBiVhGbjpkBVxmORac1hW2Z9bsAKZXlUwy6MZh2Swdf6LIoVewW63wpBnbvSUGSW2VoXq/RApMxzVMS6LAWGJkbYP55l0/C0FLQ0hywELyVC7XX4gmwW1AnmXuLRmWp/aEB7JV9LWgt+NR5hsbuBMkAaBQJO7ofoqswCL9yjuC2kXC9sSTCbFZeMXnCqk8ChZ//64MX1WLVSX0jwliHRBe5QAfMo2xPArkFwLinFltme1NqtzOBrVL6a5R+JnOv0rWExP/5Uob"
 }

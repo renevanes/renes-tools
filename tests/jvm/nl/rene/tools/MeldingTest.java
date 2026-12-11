@@ -37,6 +37,18 @@ public class MeldingTest {
         String tekst = Melding.tekst(code, in, 1_800_000_000_000L, "OPPO X · Android 16", "", "Gaat over: factuur Fabc123\n");
         check(tekst.startsWith("Melding " + code) && tekst.contains("Scherm: facstuk") && tekst.contains("home → facturen → facdos → facstuk")
                 && tekst.contains("fd-tabs=facturen") && tekst.contains("x=script") && !tekst.contains("<script>") && tekst.contains("Gaat over: factuur Fabc123"), "kop, scherm, weg ernaartoe, tabbladen en de gegevens van de tool");
+        check(tekst.contains("Soort: probleem") && tekst.contains("Wat er misgaat (Rene):"), "zonder soort: een probleem");
+        String idee = Melding.tekst(code, new JSONObject(in.toString()).put("soort", "uitbreiding"), 1_800_000_000_000L, "x", "", "");
+        check(idee.contains("Soort: uitbreiding") && idee.contains("Wat erbij moet (Rene):") && !idee.contains("Wat er misgaat"), "uitbreiding met een eigen kop");
+        // ---- issue: titel, inhoud zonder de gegevens van de tool en het logboek, stand uit de labels ----
+        check(MeldingIssue.titel("uitbreiding", "Ook facturen uit Outlook").equals("[Uitbreiding] Ook facturen uit Outlook"), "titel met soort");
+        String ib = MeldingIssue.body(code, idee + "\n== Foutlogboek ==\nregel\n", "melding/x-" + code + ".txt");
+        check(ib.contains("Wat erbij moet") && !ib.contains("== Foutlogboek") && ib.contains("melding/x-" + code + ".txt"), "issue zonder logboek, met verwijzing naar het bestand");
+        JSONObject st = MeldingIssue.standen("[{\"number\":3,\"state\":\"closed\",\"labels\":[{\"name\":\"klaar\"},{\"name\":\"versie-1.350\"}]},"
+                + "{\"number\":4,\"state\":\"open\",\"labels\":[{\"name\":\"bezig\"}]},{\"number\":5,\"state\":\"open\",\"labels\":[]},{\"number\":6,\"pull_request\":{}}]");
+        check(st.getJSONObject("3").optString("stand").equals("klaar") && st.getJSONObject("3").optString("versie").equals("1.350")
+                && st.getJSONObject("4").optString("stand").equals("bezig") && st.getJSONObject("5").optString("stand").equals("wacht") && !st.has("6"), "stand uit de labels " + st);
+        check(Melding.soort("idee").equals("idee") && Melding.soort("<x>").equals("probleem") && Melding.soort(null).equals("probleem"), "onbekende soort = probleem");
 
         // ---- foutlogboek: alleen de laatste uren, opgeschoond ----
         String log = "2026-12-01 10:00:00 [FACTUREN] v1.300 (1300)\noud\n\n2026-12-10 09:00:00 [FACTUREN] v1.341 (1341)\nfout bij jansen@x.nl\n\n2026-12-11 08:00:00 [CRASH] v1.341 (1341)\nboem\n\n";
