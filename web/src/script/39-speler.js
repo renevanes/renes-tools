@@ -407,7 +407,7 @@ function plVbModel(){
   return { src: 'podcast', status: 'paused', playing: false, voorbeeld: true, key: e.key, title: e.title || t('Aflevering'), sub: p.title || '',
     kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: dur > 0 ? Math.min(plVb.pos, dur) : plVb.pos,
     dur, speed: echt.speed || (pcSt && pcSt.speed) || 1, desc: e.desc || '', pod: p, ep: e,
-    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, sleepWacht: echt.sleepWacht || (!plCast.active && +pcSt.sleepWacht) || 0, cast: echt.cast, volume: echt.volume };
+    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, sleepWacht: echt.sleepWacht || (!plCast.active && echt.src !== 'radio' && +pcSt.sleepWacht) || 0, cast: echt.cast, volume: echt.volume };
 }
 /* ▶ in de speler: nu echt afspelen, waar je was (of vanaf het begin) */
 function plVbSpeel(vanafBegin){

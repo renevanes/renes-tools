@@ -65,7 +65,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
      *  Geldt hooguit WACHT_MS (daarna vergeten: een oude keuze mag niet onverwacht een volgende avond stoppen). */
     static volatile int sleepWacht = 0;
     static volatile long sleepWachtT = 0;
-    static final long WACHT_MS = 12 * 3_600_000L;
+    static final long WACHT_MS = 2 * 3_600_000L;
     /** Het laatst overgeslagen stuk (reclame, intro of einde) als JSON, voor de melding met Terug; null = niets. */
     static volatile String overgeslagen;
     /** Iets om kort te melden in de interface ({wat: zacht|terug, t}): zacht begonnen, of terug in de vorige aflevering. */
@@ -172,12 +172,12 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     }
 
     /** De slaaptimer die wacht tot er iets speelt (0 = geen, of verlopen). */
-    static int wacht() {
+    static synchronized int wacht() {
         int w = sleepWacht;
         if (w != 0 && System.currentTimeMillis() - sleepWachtT > WACHT_MS) { sleepWacht = 0; return 0; }
         return w;
     }
-    static void zetWacht(int m) { sleepWachtT = System.currentTimeMillis(); sleepWacht = m; }
+    static synchronized void zetWacht(int m) { sleepWachtT = System.currentTimeMillis(); sleepWacht = m; }
 
     static float clampSpeed(float v) { return Math.max(0.5f, Math.min(3f, v)); }
 
@@ -419,7 +419,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 int m = 0;
                 try { m = Integer.parseInt(x); } catch (Exception ignored) { }
                 h.removeCallbacks(sleepTick);
-                sleepWacht = 0; // de speler loopt al: de timer begint nu
+                zetWacht(0); // de speler loopt al: de timer begint nu
                 boolean wasAan = sleepAt > 0 || sleepEnd;
                 if (m == 0) slaapSessie = 0; // uitgezet: wakker (wat al afliep blijft open staan in de lijst)
                 else { if (!wasAan || slaapSessie == 0) slaapSessie = System.currentTimeMillis(); teken(curPos()); }
@@ -456,10 +456,11 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         // Vanaf nu is dit wat er speelt: de radio stopt; een slaaptimer daarvan loopt hier door
         long other = Player.takeOver(this, Player.PODCAST);
         if (other > 0 && sleepAt == 0 && !sleepEnd) { if (slaapSessie == 0) slaapSessie = System.currentTimeMillis(); sleepAt = other; sleepTotalMs = other - System.currentTimeMillis(); fadeMin = 1f; h.removeCallbacks(sleepTick); h.post(sleepTick); }
-        // Een slaaptimer die Rene zette toen er nog niets speelde: begint nu (gaat voor die van de radio, want later gekozen)
+        // Een slaaptimer die Rene zette toen er nog niets speelde (hooguit WACHT_MS geleden): begint nu. De radio wist hem
+        // als die begint, dus een timer van de radio hierboven is ouder: de wachtende gaat voor
         int w = wacht();
         if (w != 0) {
-            sleepWacht = 0;
+            zetWacht(0);
             slaapSessie = System.currentTimeMillis(); teken(startMs);
             sleepEnd = w == -1;
             sleepAt = w > 0 ? System.currentTimeMillis() + w * 60_000L : 0;

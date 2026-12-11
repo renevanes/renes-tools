@@ -1578,7 +1578,7 @@ if (!window.Android) window.Android = (function(){
     podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; st.bellen = false; this._pcSave(); },
     podBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st = this._pc.st; if (aan && !/playing|connecting/.test(st.status || '')) return 'Start eerst een aflevering'; st.bellen = !!aan; return ''; },
     podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); if (st.status === 'idle') this._pcWachtNeem(); st.status = 'playing'; st.at = Date.now(); } },
-    podStop(){ this._pcSave(); this._pc.st = { status: 'stopped' }; },
+    podStop(){ this._pcSave(); this._pc.wacht = 0; this._pc.st = { status: 'stopped' }; },
     // Zoals LOS in PodcastService (melding weggeveegd, Stoppen in de melding, Android stopt de speler): de speler is weg,
     // maar podState geeft de laatste aflevering terug als gepauzeerd ("idle"), zodat ▶ verder gaat waar je was
     _pcLos(){ const st = this._pc.st; if (!st.ep) return; st.pos = this._pcPos(); st.status = 'idle'; this._pcSave();
@@ -1597,7 +1597,7 @@ if (!window.Android) window.Android = (function(){
     _pcWeg(){ const st = this._pc.st; return !st.ep || st.status === 'idle' || st.status === 'stopped'; },
     _pcWachtNeem(){ const w = this._pc.wacht || 0, st = this._pc.st; this._pc.wacht = 0; if (w) { st.sleepEnd = w === -1; st.sleepAt = w > 0 ? Date.now() + w * 6e4 : 0; } },
     podSleep(m){ const st = this._pc.st; this._pc.lastSleep = m; if (this._pcWeg()) { this._pc.wacht = Math.max(-1, Math.min(1440, m)); return ''; } this._pc.wacht = 0; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; return ''; },
-    podSleepAdd(m){ const st = this._pc.st; if (this._pcWeg()) { this._pc.wacht = Math.max(0, this._pc.wacht || 0) + m; return ''; } st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
+    podSleepAdd(m){ const st = this._pc.st; if (this._pcWeg()) { this._pc.wacht = Math.min(1440, Math.max(0, this._pc.wacht || 0) + Math.max(1, Math.min(240, m))); return ''; } st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
     podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos, sleepWacht: this._pc.wacht || 0 }, e)); },
     podShare(t, l){ this._pc.shared = [t, l]; },
     /* Overslaan (PodcastOverslaan): instellingen, en Terug na een overgeslagen stuk */
