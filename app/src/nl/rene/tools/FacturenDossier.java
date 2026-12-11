@@ -234,11 +234,32 @@ final class FacturenDossier {
     /** jjjj-mm van de herkende factuurdatum, of "". */
     static String maand(JSONObject s) { JSONObject m = s.optJSONObject("meta"); String d = m == null ? "" : m.optString("datum", ""); return d.matches("\\d{4}-\\d{2}-\\d{2}") ? d.substring(0, 7) : ""; }
 
+    private static final java.util.regex.Pattern AFZ_ADRES = java.util.regex.Pattern.compile("[^@<>\\s\"']+@([^@<>\\s\"']+)");
+
+    /** Het domein van de afzender ("KPN <noreply@kpn.nl>" → kpn.nl), anders de afzender zelf; klein geschreven. */
+    static String afzenderDomein(String afz) {
+        String a = afz == null ? "" : afz.replace('\u00a0', ' ').trim().toLowerCase(Locale.ROOT);
+        java.util.regex.Matcher m = AFZ_ADRES.matcher(a);
+        return m.find() ? m.group(1) : a;
+    }
+
+    /** Het bedrag zonder spaties en valutateken, om te vergelijken ("€ 40,00" = "40,00"). */
+    static String bedragSleutel(JSONObject s) {
+        JSONObject m = s.optJSONObject("meta");
+        return m == null ? "" : m.optString("bedrag", "").toLowerCase(Locale.ROOT).replaceAll("[\\s\u00a0€]|eur", "");
+    }
+
+    /** De volledige factuurdatum (jjjj-mm-dd) of "". */
+    static String datumVol(JSONObject s) { JSONObject m = s.optJSONObject("meta"); String d = m == null ? "" : m.optString("datum", ""); return d.matches("\\d{4}-\\d{2}-\\d{2}") ? d : ""; }
+
     /**
-     * Per document (sha) de sleutel van de factuur waar het bij hoort. Zelfde leverancier (bij mail: afzender) en
-     * factuurnummer = één factuur (factuur, specificatie, twee keer gedownload). Een document zonder nummer uit dezelfde
-     * mail als een factuur met nummer (bijv. algemene voorwaarden of een bijlage) hoort bij die factuur; documenten zonder
-     * nummer in één mail samen ook. Zelfde regels als fdSamen in 63-facturen.js. Zuiver (getest).
+     * Per document (sha) de sleutel van de factuur waar het bij hoort. Zelfde leverancier en factuurnummer (en
+     * afzenderdomein) = één factuur (factuur, specificatie, twee keer gedownload, een herinnering met de factuur opnieuw).
+     * Een document zonder nummer uit dezelfde mail als een factuur met nummer (bijv. algemene voorwaarden of een bijlage)
+     * hoort bij die factuur; documenten zonder nummer in één mail samen ook. Daarna: zelfde leverancier, factuurdatum en
+     * bedrag = dezelfde factuur, ook uit een andere mail, behalve als beide een ander nummer hebben (niet bij bonnetjes en Niet
+     * herkend: daar zitten verschillende winkels en afzenders bij elkaar). Zelfde regels als
+     * fdGroepen in 63-facturen.js. Zuiver (getest).
      */
     static java.util.Map<String, String> groepen(JSONObject items) {
         java.util.Map<String, String> uit = new java.util.HashMap<>(), perMail = new java.util.HashMap<>();
@@ -253,7 +274,7 @@ final class FacturenDossier {
             String nr = nummer(s), mid = mailId(s), mnd = maand(s);
             if (nr.isEmpty() || (ronde == 0) == mnd.isEmpty()) continue; // eerst de documenten met datum
             JSONObject b = s.optJSONObject("bron");
-            String basis = "n|" + s.optString("leverancier") + "|" + (b == null ? "" : b.optString("afzender", "")) + "|" + nr;
+            String basis = "n|" + s.optString("leverancier") + "|" + afzenderDomein(b == null ? "" : b.optString("afzender", "")) + "|" + nr;
             String g = !mnd.isEmpty() ? basis + "|" + mnd : eersteMetNr.containsKey(basis) ? eersteMetNr.get(basis) : basis;
             if (!eersteMetNr.containsKey(basis)) eersteMetNr.put(basis, g);
             uit.put(k, g);
@@ -265,8 +286,35 @@ final class FacturenDossier {
             if (!mid.isEmpty()) { String g = perMail.get(lev + "|" + mid); uit.put(k, g != null ? g : "m|" + lev + "|" + mid); }
             else uit.put(k, "s|" + k);
         }
+        // Zelfde leverancier, datum en bedrag: dezelfde factuur (ook uit een andere mail), tenzij de nummers verschillen.
+        java.util.Map<String, java.util.Set<String>> nrs = new java.util.HashMap<>();
+        for (String k : keys) {
+            JSONObject s = items.optJSONObject(k); if (s == null) continue;
+            String g = uit.get(k), nr = nummer(s);
+            java.util.Set<String> x = nrs.get(g); if (x == null) { x = new java.util.HashSet<>(); nrs.put(g, x); }
+            if (!nr.isEmpty()) x.add(nr);
+        }
+        java.util.Map<String, String> naar = new java.util.HashMap<>(), sig = new java.util.HashMap<>();
+        for (String k : keys) {
+            JSONObject s = items.optJSONObject(k); if (s == null) continue;
+            String d = datumVol(s), bd = bedragSleutel(s), lv = s.optString("leverancier");
+            if (d.isEmpty() || bd.isEmpty() || Bonnetjes.BON.equals(lv) || FacturenHerken.NIET_HERKEND.equals(lv)) continue; // verschillende winkels of afzenders
+            String sg = s.optString("leverancier") + "|" + d + "|" + bd, g = wortel(naar, uit.get(k)), eerder = sig.get(sg);
+            if (eerder == null) { sig.put(sg, g); continue; }
+            eerder = wortel(naar, eerder);
+            if (eerder.equals(g)) continue;
+            java.util.Set<String> a = nrs.get(eerder), b = nrs.get(g);
+            if (a != null && b != null && !a.isEmpty() && !b.isEmpty() && java.util.Collections.disjoint(a, b)) continue; // andere nummers: aparte facturen
+            String hoofd = eerder.compareTo(g) <= 0 ? eerder : g, ander = hoofd.equals(eerder) ? g : eerder;
+            naar.put(ander, hoofd);
+            java.util.Set<String> h = nrs.get(hoofd); if (h == null) { h = new java.util.HashSet<>(); nrs.put(hoofd, h); }
+            if (nrs.get(ander) != null) h.addAll(nrs.get(ander));
+        }
+        if (!naar.isEmpty()) for (String k : keys) if (uit.containsKey(k)) uit.put(k, wortel(naar, uit.get(k)));
         return uit;
     }
+
+    private static String wortel(java.util.Map<String, String> naar, String g) { while (naar.containsKey(g)) g = naar.get(g); return g; }
 
     /** Hoeveel facturen deze documenten samen zijn. */
     static int aantal(JSONObject items, java.util.Collection<String> shas) {
