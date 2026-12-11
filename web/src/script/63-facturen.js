@@ -699,7 +699,7 @@ window.onFacturenHerkend = function(r){
   const e = r.alles ? $('#fd-ctrl-msg') : $('#fd-lees');
   if (!e) return;
   if (r.bezig) { uiWachtTekst(e, ''); e.style.display = 'none'; return; } // er wordt al gelezen (op de achtergrond of met de knop): die meldt zich
-  if (r.alles) { $('#fd-ctrl').disabled = false; const l = $('#fd-lees'); if (l && l.dataset.wacht) { uiWachtTekst(l, ''); l.style.display = 'none'; } } // de knop las ook wat daar wachtte
+  if (r.alles) { $('#fd-ctrl').disabled = false; const l = $('#fd-lees'); if (!r.error && l && l.dataset.wacht) { uiWachtTekst(l, ''); l.style.display = 'none'; } } // de knop las ook wat daar wachtte
   if (r.error) { e.textContent = t('Lezen lukt niet: {fout}', { fout: t(r.error) }); return; }
   e.textContent = r.alles ? (r.aantal ? tn(r.aantal, '✓ Klaar: bij {n} factuur zijn gegevens verbeterd. Controleer ze even.', '✓ Klaar: bij {n} facturen zijn gegevens verbeterd. Controleer ze even.') : t('✓ Klaar: alles opnieuw gelezen, er veranderde niets.'))
     : r.aantal ? tn(r.aantal, '✓ Bij {n} factuur gegevens gevonden of verbeterd. Controleer ze even.', '✓ Bij {n} facturen gegevens gevonden of verbeterd. Controleer ze even.') : t('Geen extra gegevens gevonden in de facturen. Tik op een factuur om ze zelf in te vullen.');

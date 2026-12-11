@@ -927,7 +927,8 @@ final class FacturenDossier {
         try {
             int blz = PdfCompare.paginas(f);
             final long tot = android.os.SystemClock.elapsedRealtime() + OCR_MS;
-            java.util.function.BooleanSupplier door = () -> android.os.SystemClock.elapsedRealtime() < tot && !(vanJob && FacturenJob.gestopt);
+            final boolean[] gestopt = {false}; // eenmaal gestopt blijft gestopt (een nieuwe taak zet FacturenJob.gestopt weer uit)
+            java.util.function.BooleanSupplier door = () -> { if (vanJob && FacturenJob.gestopt) gestopt[0] = true; return !gestopt[0] && android.os.SystemClock.elapsedRealtime() < tot; };
             String o = BetalenBridge.leesTekst(c, new PdfCompare.Slot(f, "factuur", Math.min(blz, 2), true, "", 0), door);
             if (volledig != null) volledig[0] = door.getAsBoolean() && o.trim().length() >= 40;
             return o.trim().length() > t.trim().length() ? o : t;
