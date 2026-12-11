@@ -21,7 +21,8 @@ const { chromium } = require('playwright');
       Android._bezig.loopt = [{ soort: 'pdf-split', sinds: nu - 75000 }, { soort: 'allbackup', sinds: nu - 5000 }, { soort: '<b>x</b>', sinds: nu }];
       Android._bezig.klaar = [{ soort: 'facturen-csv', sinds: nu - 70000, klaar: nu - 10000 }];
     });
-    await pg.waitForTimeout(1300);
+    // Wachten tot het scherm de drie rijen toont (het kijkt elke seconde), niet een vaste tijd: onder belasting kwam het later
+    await pg.waitForFunction(() => current === 'bezig' && document.querySelectorAll('#bz-loopt .strow').length === 3 && /^PDF: /.test(document.querySelector('#bz-loopt .strow').innerText), null, { timeout: 6000 }).catch(() => {});
     const rijen = await pg.$$eval('#bz-loopt .strow', x => x.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
     ok(rijen.length === 3 && /^PDF: Document maken of bewaren Bezig sinds .*(één|1) minuut/.test(rijen[0]), 'loopt: tool, wat en hoe lang ' + JSON.stringify(rijen));
     ok(/Alles back-uppen: Backup maken/.test(rijen[1] || ''), 'backup herkend ' + rijen[1]);
