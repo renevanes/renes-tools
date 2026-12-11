@@ -312,7 +312,6 @@ final class FacturenLeren {
             JSONObject s = FacturenDossier.alle(c).optJSONObject(sha);
             if (s == null || oud == null) return;
             String lev = s.optString("leverancier");
-            boolean wasHerkend = !"zelf".equals(oud.optString("bron"));
             JSONObject h = s.optJSONObject("herkenning"), hoe = h == null ? null : h.optJSONObject("hoe");
             String tekst = null;
             int geleerd = 0;
@@ -338,7 +337,7 @@ final class FacturenLeren {
                         }
                     }
                 }
-                log(c, "correctie: veld=" + ("vervaldatum".equals(v) ? "verval" : v) + " was=" + hoeWas + " nu=" + wat + " eerst=" + (wasHerkend ? "herkend" : "zelf")
+                log(c, "correctie: veld=" + ("vervaldatum".equals(v) ? "verval" : v) + " was=" + hoeWas + " nu=" + wat + " eerst=" + (FacturenDossier.zelfVeld(oud, v) ? "zelf" : "herkend")
                         + " geleerd=" + (ok ? "ja" : "nee") + " lev=" + lh);
             }
             if (geleerd > 0) opnieuwLeverancier(c, lev, sha);
@@ -355,7 +354,7 @@ final class FacturenLeren {
             JSONObject s = all.optJSONObject(it.next());
             if (s == null || !lev.equals(s.optString("leverancier")) || s.optString("sha").equals(behalve)) continue;
             JSONObject m = s.optJSONObject("meta");
-            if (m != null && "zelf".equals(m.optString("bron"))) continue;
+            if (FacturenDossier.alleZelf(m)) continue;
             lees.add(s);
             if (lees.size() >= 200) break;
         }
@@ -376,7 +375,7 @@ final class FacturenLeren {
                     JSONObject s = a2.optJSONObject(e.getKey());
                     if (s == null) continue;
                     JSONObject oud = s.optJSONObject("meta");
-                    if (oud != null && "zelf".equals(oud.optString("bron"))) continue; // intussen met de hand aangepast
+                    if (FacturenDossier.alleZelf(oud)) continue; // intussen helemaal met de hand ingevuld (zelf ingevulde velden houdt aanvullen)
                     JSONObject m = FacturenDossier.aanvullen(oud, e.getValue()[0]);
                     for (String v : VELDEN) if (!m.optString(v).equals(oud == null ? "" : oud.optString(v))) { anders++; break; }
                     if (FacturenDossier.gevuld(m) > FacturenDossier.gevuld(oud)) beter++;

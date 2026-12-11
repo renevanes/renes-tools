@@ -1094,7 +1094,14 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   `tests/ui/facturen-geen-factuur.test.js`). **Velden**: `FacturenDossier.herken(tekst, geleerd, hoe)` zet in `hoe` per veld
   met welke regel het gevonden is (vaste woorden: tabel, blok, label, factuur, sterk, datum, naam, te-betalen, totaal, bedrag,
   btw, geleerd); `blokken` leest namen onder elkaar met de waarden in een blok eronder (twee kolommen). Betere herkenning =
-  `HERKEN_VERSIE` omhoog: `FacturenJob` leest dan alles nog eens (`moetLezen`, `LEZEN`). **Geen factuur** (keuze van Rene:
+  `HERKEN_VERSIE` omhoog: `FacturenJob` leest dan alles nog eens (`moetLezen`, `LEZEN`). **Opnieuw controleren** (wens van
+  Rene, 11-12-2026: de ophaaldatum stond als factuurdatum; versie 5): bij opnieuw lezen is de PDF de bron
+  (`aanvullen(oud, nieuw, gelezen)`: een oude waarde die niet meer gevonden wordt gaat weg; zonder tekst blijft alles), een
+  scan gaat door de tekstherkenning (`tekstOfScan`, ook bij een nieuwe factuur), en wat Rene zelf invulde geldt per veld
+  (`meta.zelf`, `zelfVeld`/`zelfNa`; een oude `bron: zelf` zonder lijst = elk ingevuld veld). Bewaren maakt alleen de
+  veranderde velden zelf. Dossier → Meer → Alles opnieuw controleren (`facturenDossierControleer`, `herkenAlle(c, false, true)`)
+  doet het met de hand. Een onbekende factuurdatum toont het dossier als "onbekend *" (ordenen op maildatum, anders de dag van
+  ophalen: `fdDatum`). Test: `FacturenAanleverTest`, `tests/ui/facturen-opnieuw-controleren.test.js`. **Geen factuur** (keuze van Rene:
   meteen overslaan): `Facturen.geenFactuur` beoordeelt elke bijlage uit de mail vóór het toewijzen (`FacturenSoort.beoordeel`:
   punten voor factuurwoorden en gevonden velden, aftrek voor soorten als voorwaarden, offerte, orderbevestiging,
   nieuwsbrief in de naam, de kop van de PDF of het onderwerp; zonder tekst alleen bij een duidelijk teken). Niet bewaard;

@@ -647,8 +647,8 @@ const FD_EUR = v => v === '' || v == null || isNaN(v) ? '' : fmtMoney(Number(v),
 /** "1.234,56", "1234,56", "12.50", "1,234.56" → getal (zelfde regels als FacturenDossier.bedrag). */
 const fdGetal = x => { let s = String(x || '').replace(/[€\s]|eur/gi, ''); if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, ''); else if (/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) s = s.replace(/,/g, ''); const v = parseFloat(s.replace(',', '.')); return isNaN(v) ? '' : v; };
 const fdVandaag = () => rgToday();
-/** De datum van een factuur: de factuurdatum, of (onbekend) de dag waarop hij is opgehaald. JJJJ-MM-DD. */
-const fdDatum = s => (s.meta || {}).datum || (s.opgehaald ? rgDayKey(s.opgehaald) : '');
+/** De datum om te ordenen: de factuurdatum, of (onbekend) de datum van de mail, anders de dag van ophalen. JJJJ-MM-DD. Getoond als factuurdatum wordt alleen de echte. */
+const fdDatum = s => (s.meta || {}).datum || ((s.bron || {}).maildatum ? rgDayKey(s.bron.maildatum) : s.opgehaald ? rgDayKey(s.opgehaald) : '');
 /** Van en tot (JJJJ-MM-DD, tot en met) bij een periode; leeg = geen grens. */
 function fdVanTot(p, van, tot, nu){
   const d = rgParts(nu || Date.now()), y = d.y, m = d.m - 1, q = Math.floor(m / 3); // vandaag in de app-zone
@@ -688,17 +688,27 @@ function fdLees(){
   $('#fd-lees').style.display = 'block'; uiWachtTekst($('#fd-lees'), tn(mist, 'Gegevens uit {n} factuur lezen…', 'Gegevens uit {n} facturen lezen…'));
   Android.facturenDossierHerken();
 }
+/** Alles opnieuw controleren: elke factuur opnieuw lezen en verbeteren; wat Rene zelf invulde blijft (Java: herkenAlle met alles). */
+function fdControleer(){
+  if (typeof Android.facturenDossierControleer !== 'function') return;
+  $('#fd-ctrl').disabled = true;
+  uiWachtTekst($('#fd-ctrl-msg'), t('Alle facturen opnieuw lezen… Dit kan even duren; het gaat door als je de app verlaat.'));
+  Android.facturenDossierControleer();
+}
 window.onFacturenHerkend = function(r){
-  const e = $('#fd-lees');
+  const e = r.alles ? $('#fd-ctrl-msg') : $('#fd-lees');
+  if (!e) return;
+  if (r.alles) $('#fd-ctrl').disabled = false;
   if (r.error) { e.textContent = t('Lezen lukt niet: {fout}', { fout: t(r.error) }); return; }
-  e.textContent = r.aantal ? tn(r.aantal, '✓ Bij {n} factuur gegevens gevonden. Controleer ze even.', '✓ Bij {n} facturen gegevens gevonden. Controleer ze even.') : t('Geen extra gegevens gevonden in de facturen. Tik op een factuur om ze zelf in te vullen.');
-  setTimeout(() => { if (e.textContent.startsWith('✓')) e.style.display = 'none'; }, 6000);
+  e.textContent = r.alles ? (r.aantal ? tn(r.aantal, '✓ Klaar: bij {n} factuur zijn gegevens verbeterd. Controleer ze even.', '✓ Klaar: bij {n} facturen zijn gegevens verbeterd. Controleer ze even.') : t('✓ Klaar: alles opnieuw gelezen, er veranderde niets.'))
+    : r.aantal ? tn(r.aantal, '✓ Bij {n} factuur gegevens gevonden of verbeterd. Controleer ze even.', '✓ Bij {n} facturen gegevens gevonden of verbeterd. Controleer ze even.') : t('Geen extra gegevens gevonden in de facturen. Tik op een factuur om ze zelf in te vullen.');
+  if (!r.alles) setTimeout(() => { if (e.textContent.startsWith('✓')) e.style.display = 'none'; }, 6000);
   if (current === 'facdos') fdRender(true);
   else if (current === 'facstuk') { fdLaad(); if (!document.activeElement || !document.activeElement.closest('#s-facstuk')) fsToon(fsSha); }
 };
 /** Alle velden die als kolom kunnen: id, naam, waarde (om te sorteren), tekst (in de tabel), num = bedrag (rechts, met totaal). */
 const FD_VELDEN = [
-  { id: 'datum', naam: 'Factuurdatum', w: s => fdDatum(s), t: s => (s.meta || {}).datum ? FD_DAG(s.meta.datum) : s.opgehaald ? FD_DAG(fdDatum(s)) + ' *' : '' },
+  { id: 'datum', naam: 'Factuurdatum', w: s => fdDatum(s), t: s => (s.meta || {}).datum ? FD_DAG(s.meta.datum) : t('onbekend') + ' *' },
   { id: 'lev', naam: 'Leverancier', w: s => (s.leverancierNaam || '').toLowerCase(), t: s => (s.leverancierNaam || '') + (s._docs ? fdDocsTekst(s._docs.length) : '') },
   { id: 'bedrag', naam: 'Bedrag', num: true, w: s => fdGetal((s.meta || {}).bedrag), t: s => FD_EUR(fdGetal((s.meta || {}).bedrag)) },
   { id: 'btw', naam: 'Btw', num: true, w: s => fdGetal((s.meta || {}).btw), t: s => FD_EUR(fdGetal((s.meta || {}).btw)) },
@@ -830,6 +840,7 @@ function fdRender(laad){
   const som = l => l.reduce((tt, s) => tt + (fdGetal((s.meta || {}).bedrag) || 0), 0);
   const totaal = som(lijst);
   $('#fd-tel').textContent = items.length ? tn(items.length, '{k} van {n} factuur', '{k} van {n} facturen', { k: lijst.length }) + (docs.length > items.length ? ' ' + t('({n} documenten: facturen met hun bijlagen)', { n: docs.length }) : '') + (totaal ? ' · ' + t('samen {bedrag}', { bedrag: FD_EUR(totaal) }) : '') : '';
+  $('#fd-ctrl-k').hidden = typeof Android.facturenDossierControleer !== 'function' || !(faDos || {}).pdfTekst || !items.length;
   if (!lijst.length) { $('#fd-lijst').innerHTML = '<p class="note" style="padding:14px">' + (items.length ? 'Niets gevonden.' : 'Nog geen facturen in het dossier. Ze komen er vanzelf in zodra er facturen zijn opgehaald.') + '</p>'; $('#fd-csv').disabled = !items.length; return; }
   const kop = '<thead><tr>' + kol.map(v => '<th scope="col" class="' + (v.num ? 'num' : '') + '"' + (v.id === sv.id ? ' aria-sort="' + (inst.af ? 'descending' : 'ascending') + '"' : '') + '><button data-k="' + v.id + '" onclick="fdSorteer(this.dataset.k)">' + esc(v.naam) + (v.id === sv.id ? '<span aria-hidden="true">' + (inst.af ? ' ↓' : ' ↑') + '</span>' : '') + '</button></th>').join('') + '</tr></thead>';
   const cel = (v, s) => '<td class="' + [v.num ? 'num' : '', v.lang ? 'lang' : '', v.id === 'aan' && fdAanl(s).soort === 'ok' ? 'good' : '', v.id === 'aan' && fdAanl(s).soort === 'mis' ? 'bad' : '', v.id === 'verval' && /⚠/.test(v.t(s)) ? 'bad' : ''].filter(Boolean).join(' ') + '">' + esc(v.t(s)) + '</td>';
@@ -852,9 +863,10 @@ function fdRender(laad){
   const meer = !inst.groep && verborgen ? '<button class="big ghost" id="fd-meer" style="margin:8px 14px;width:calc(100% - 28px)" onclick="fdMeer()">' + esc(t('Meer tonen ({n} nog)', { n: verborgen })) + '</button>' : verborgen ? '<p class="note" style="padding:8px 14px">' + esc(t('De eerste 500; zoek of filter om de rest te zien.')) + '</p>' : '';
   $('#fd-lijst').innerHTML = '<table class="fa-tab fd-tab">' + kop + '<tbody>' + body + '</tbody>' + (kol.some(v => v.id === 'bedrag' || v.id === 'btw') && lijst.some(s => fdGetal((s.meta || {}).bedrag) !== '') ? '<tfoot>' + somRij(lijst) + '</tfoot>' : '') + '</table>' + meer;
   $('#fd-lijst').querySelectorAll('.fd-gknop').forEach(b => { b.onclick = () => fdGroepKlik(b.dataset.g); });
-  if (kol.some(v => v.id === 'datum') && lijst.some(s => !(s.meta || {}).datum)) $('#fd-lijst').insertAdjacentHTML('beforeend', '<p class="note" style="padding:8px 14px">* factuurdatum onbekend: dit is de dag van ophalen. Tik op de factuur om hem in te vullen.</p>');
+  if (kol.some(v => v.id === 'datum') && lijst.some(s => !(s.meta || {}).datum)) $('#fd-lijst').insertAdjacentHTML('beforeend', '<p class="note" style="padding:8px 14px">' + t('* Factuurdatum niet gevonden in de factuur. Tik op de factuur om hem in te vullen. Ordenen gaat dan op de datum van de mail (of de dag van ophalen).') + '</p>');
   $('#fd-lijst').querySelectorAll('tr.fd-rij').forEach(tr => { tr.onclick = () => fsToon(tr.dataset.sha); tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fsToon(tr.dataset.sha); } }; });
   $('#fd-csv').disabled = !items.length;
+  $('#fd-ctrl-k').hidden = typeof Android.facturenDossierControleer !== 'function' || !faDos.pdfTekst || !items.length;
 }
 function fdCsv(){ $('#fd-csv-msg').classList.remove('bad'); uiWachtTekst($('#fd-csv-msg'), t('Exporteren…')); $('#fd-csv').disabled = true; Android.facturenDossierCsv(); }
 window.onFacturenCsv = function(r){
@@ -895,7 +907,8 @@ function fsToon(sha){
   $('#fs-tekst-d').open = false; $('#fs-tekst').textContent = '';
   const app = (s.plekken || {}).app;
   $('#fs-open').disabled = !(app && !app.weg);
-  $('#fs-bron').textContent = (m.bron === 'zelf' ? t('Door jou ingevuld.') : m.bron === 'herkend' ? t('Herkend uit de factuur; controleer en pas aan waar nodig.') : t('Niet herkend: vul zelf in.'))
+  const zelfDeels = m.bron === 'herkend' && (m.zelf || []).length;
+  $('#fs-bron').textContent = (m.bron === 'zelf' ? t('Door jou ingevuld.') : zelfDeels ? t('Deels door jou ingevuld, de rest herkend uit de factuur. Wat je zelf invult, blijft bij opnieuw controleren staan.') : m.bron === 'herkend' ? t('Herkend uit de factuur; controleer en pas aan waar nodig.') : t('Niet herkend: vul zelf in.'))
     + (s.leverancier && !['handmatig', 'bonnetjes', FA_NIET_HERKEND].includes(s.leverancier) ? ' ' + t('Wat je verbetert, onthoudt Tools voor de volgende factuur van deze leverancier.') : '');
   $('#fs-lev').value = s.leverancierNaam || '';
   // Uit de mail: de leverancier kiezen (en eventueel onthouden voor deze afzender) in plaats van de naam typen

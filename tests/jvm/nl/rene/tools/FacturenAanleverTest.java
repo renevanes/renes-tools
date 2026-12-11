@@ -71,9 +71,38 @@ public class FacturenAanleverTest {
         check(!vernieuwd.has("nummer") && "2026-10-05".equals(vernieuwd.optString("datum")) && "40,21".equals(vernieuwd.optString("bedrag")) && "telefoon".equals(vernieuwd.optString("categorie")), "opnieuw lezen: fout nummer weg, rest blijft");
         check(FacturenDossier.opnieuwLezen(new JSONObject().put("meta", oudFout)), "oudere herkenning wordt opnieuw gelezen");
         JSONObject leeg = new JSONObject().put("meta", new JSONObject().put("bron", ""));
-        check(FacturenDossier.opnieuwLezen(leeg) && !FacturenDossier.opnieuwLezen(new JSONObject().put("meta", new JSONObject().put("bron", "zelf"))), "ontbrekende gegevens opnieuw lezen, met de hand ingevuld niet");
+        JSONObject alleZelf = new JSONObject().put("nummer", "F9").put("datum", "2026-01-02").put("bedrag", "1,00").put("btw", "0,17").put("vervaldatum", "2026-02-01").put("bron", "zelf");
+        check(FacturenDossier.opnieuwLezen(leeg) && !FacturenDossier.opnieuwLezen(new JSONObject().put("meta", alleZelf)), "ontbrekende gegevens opnieuw lezen, alles met de hand ingevuld niet");
+        check(FacturenDossier.opnieuwLezen(new JSONObject().put("meta", new JSONObject().put("bron", "zelf").put("notitie", "x"))), "vroeger: alleen een notitie bewaard (bron zelf, alles leeg) wordt wel gelezen");
+        check(!FacturenDossier.opnieuwLezen(new JSONObject().put("leverancier", "bonnetjes").put("meta", new JSONObject())), "een bonnetje wordt niet opnieuw gelezen");
         JSONObject aan = FacturenDossier.aanvullen(new JSONObject().put("nummer", "F1").put("bron", "herkend"), new JSONObject().put("nummer", "F2").put("bedrag", "10,00"));
         check("F2".equals(aan.optString("nummer")) && "10,00".equals(aan.optString("bedrag")) && aan.optInt("versie") == FacturenDossier.HERKEN_VERSIE && !FacturenDossier.opnieuwLezen(new JSONObject().put("meta", aan)), "nieuwe herkenning gaat voor, daarna niet opnieuw");
+        // Alles opnieuw controleren (versie 5): de PDF is de bron, wat Rene zelf invulde blijft
+        JSONObject oudDatum = new JSONObject().put("nummer", "F-100").put("datum", "2026-12-05").put("bedrag", "12,00").put("bron", "herkend").put("versie", 4).put("notitie", "n");
+        JSONObject opn5 = FacturenDossier.aanvullen(oudDatum, new JSONObject().put("nummer", "F-100").put("bedrag", "12,10"), true);
+        check(!opn5.has("datum") && "12,10".equals(opn5.optString("bedrag")) && "F-100".equals(opn5.optString("nummer")) && "n".equals(opn5.optString("notitie")) && opn5.optInt("versie") == 5, "gelezen: een oude datum die niet meer gevonden wordt gaat weg " + opn5);
+        JSONObject nietGelezen = FacturenDossier.aanvullen(oudDatum, new JSONObject(), false);
+        check("2026-12-05".equals(nietGelezen.optString("datum")) && "12,00".equals(nietGelezen.optString("bedrag")), "niet te lezen: wat er stond blijft");
+        check(FacturenDossier.opnieuwLezen(new JSONObject().put("meta", oudDatum)), "versie 4 wordt na de update opnieuw gelezen");
+        JSONObject deels = new JSONObject().put("nummer", "F-1").put("datum", "2026-03-01").put("bedrag", "5,00").put("zelf", new JSONArray().put("datum")).put("bron", "herkend").put("versie", 4);
+        JSONObject dn = FacturenDossier.aanvullen(deels, new JSONObject().put("datum", "2026-12-05").put("nummer", "F-2"), true);
+        check("2026-03-01".equals(dn.optString("datum")) && "F-2".equals(dn.optString("nummer")) && !dn.has("bedrag") && "herkend".equals(dn.optString("bron")) && "datum".equals(dn.optJSONArray("zelf").optString(0)), "zelf ingevulde datum blijft, de rest volgt de factuur " + dn);
+        JSONObject vroeger = new JSONObject().put("nummer", "OUD-1").put("bron", "zelf").put("notitie", "x");
+        JSONObject vn = FacturenDossier.aanvullen(vroeger, new JSONObject().put("nummer", "NIEUW-2").put("datum", "2026-04-04"), true);
+        check("OUD-1".equals(vn.optString("nummer")) && "2026-04-04".equals(vn.optString("datum")) && "herkend".equals(vn.optString("bron")) && vn.optJSONArray("zelf").length() == 1, "vroeger zelf: ingevulde velden blijven, lege worden aangevuld " + vn);
+        // Bewaren door Rene: alleen wat hij veranderde wordt zelf
+        JSONObject herk = new JSONObject().put("nummer", "F-7").put("datum", "2026-05-05").put("bedrag", "9,00").put("bron", "herkend").put("versie", 5);
+        JSONObject bew = new JSONObject().put("nummer", "F-7").put("datum", "2026-05-06").put("bedrag", "9,00").put("notitie", "x");
+        FacturenDossier.zelfNa(herk, bew, false);
+        check(bew.optJSONArray("zelf").length() == 1 && "datum".equals(bew.optJSONArray("zelf").optString(0)) && "herkend".equals(bew.optString("bron")) && bew.optInt("versie") == 5
+                && FacturenDossier.zelfVeld(bew, "datum") && !FacturenDossier.zelfVeld(bew, "nummer"), "bewaren: alleen het veranderde veld is zelf " + bew);
+        JSONObject alleenNotitie = new JSONObject().put("nummer", "F-7").put("datum", "2026-05-05").put("bedrag", "9,00").put("notitie", "x");
+        FacturenDossier.zelfNa(herk, alleenNotitie, false);
+        check(alleenNotitie.optJSONArray("zelf").length() == 0 && "herkend".equals(alleenNotitie.optString("bron")), "alleen een notitie: de gegevens blijven herkend");
+        JSONObject bonMeta = new JSONObject().put("bedrag", "3,00");
+        FacturenDossier.zelfNa(new JSONObject(), bonMeta, true);
+        check(FacturenDossier.alleZelf(bonMeta) && "zelf".equals(bonMeta.optString("bron")), "bonnetje: alles zelf");
+        check(FacturenDossier.anders(oudDatum, opn5) && !FacturenDossier.anders(oudDatum, new JSONObject(oudDatum.toString()).put("notitie", "y")), "anders kijkt alleen naar de herkende velden");
         check("2026-11-30".equals(FacturenDossier.herken("Te betalen voor 30 november 2026").optString("vervaldatum")), "te betalen voor …");
         check(FacturenDossier.herken("geen gegevens hier").length() == 0, "niets herkend: leeg");
         check("1234,56".equals(FacturenDossier.bedrag("1.234,56")) && "1234,56".equals(FacturenDossier.bedrag("1,234.56")) && "12,50".equals(FacturenDossier.bedrag("12,5")) && FacturenDossier.bedrag("veel") == null, "bedragen");

@@ -76,7 +76,7 @@ const { chromium } = require('playwright');
     await pg.click('#s-facstuk button:has-text("Vandaag betaald")'); await pg.waitForTimeout(120);
     ok(await pg.inputValue('#fs-betaald') === await pg.evaluate(() => new Date().toLocaleDateString('sv-SE')), 'vandaag betaald');
     await pg.fill('#fs-bedrag', '50,00'); await pg.fill('#fs-cat', 'telefoon'); await pg.click('#s-facstuk button:has-text("Bewaren")'); await pg.waitForTimeout(100);
-    ok((await tekst('#fs-bron')).includes('Door jou') && await pg.inputValue('#fs-cat') === 'telefoon', 'gegevens bewaard');
+    ok((await tekst('#fs-bron')).includes('Deels door jou') && await pg.inputValue('#fs-cat') === 'telefoon', 'gegevens bewaard (alleen het bedrag is zelf ingevuld)');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
     ok(await scherm() === 'facdos' && (await tekst('#fd-tel')).includes('€ 95,10'), 'terug naar het dossier, som bijgewerkt');
     // Periode: zelf kiezen (van/tot), alleen die facturen
@@ -100,7 +100,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._fa.calls.some(c => c[0] === 'herken')), 'ontbrekende gegevens worden gelezen');
     ok((await tekst('#fd-lees')).includes('Bij 1 factuur'), 'melding: gegevens gevonden');
     ok((await tekst('#fd-lijst')).includes('5 aug 2026') && (await tekst('#fd-lijst')).includes('€ 40,00'), 'gelezen datum en bedrag in de tabel');
-    ok((await tekst('#fd-lijst')).includes('20 jul 2026 *') && (await tekst('#fd-lijst')).includes('dag van ophalen'), 'onbekende factuurdatum: dag van ophalen met *');
+    ok((await tekst('#fd-lijst')).includes('onbekend *') && !(await tekst('#fd-lijst')).includes('20 jul 2026') && (await tekst('#fd-lijst')).includes('Factuurdatum niet gevonden'), 'onbekende factuurdatum: niet de dag van ophalen, met *');
     // Dezelfde factuur in twee documenten (factuur en specificatie): één regel, bedrag uit het document dat het heeft
     await pg.evaluate(() => { const f = Android._fa; f.dos.spec = { ...f.dos.oud1, sha: 'spec', naam: 'KPN specificatie.pdf', meta: { nummer: f.dos.oud1.meta.nummer = '7001', datum: '2026-08-05', bron: 'herkend', versie: 3 } }; f.dos.oud1.meta.nummer = '7001'; fdRender(true); });
     await pg.waitForTimeout(60);

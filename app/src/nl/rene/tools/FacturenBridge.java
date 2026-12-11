@@ -339,11 +339,22 @@ public class FacturenBridge extends GebruikBridge {
     /** Ontbrekende gegevens opnieuw uit de PDF's lezen (op de achtergrond); antwoord via onFacturenHerkend({aantal} of {error}). */
     private static final java.util.concurrent.atomic.AtomicBoolean HERKEN = FacturenDossier.LEZEN;
 
-    @JavascriptInterface public void facturenDossierHerken() {
-        if (!HERKEN.compareAndSet(false, true)) return; // loopt al: die meldt zich straks
+    @JavascriptInterface public void facturenDossierHerken() { herken(false); }
+
+    /**
+     * Alles opnieuw controleren (knop in het dossier, wens van Rene 11-12-2026): elke factuur opnieuw lezen en de gegevens
+     * verbeteren, behalve wat Rene zelf invulde. Antwoord via onFacturenHerkend({aantal, alles: true} of {error}).
+     */
+    @JavascriptInterface public void facturenDossierControleer() { herken(true); }
+
+    private void herken(boolean alles) {
+        if (!HERKEN.compareAndSet(false, true)) { // loopt al: die meldt zich straks; de knop krijgt wel een antwoord
+            if (alles) a.js("onFacturenHerkend", "{\"alles\":true,\"error\":" + JSONObject.quote("Er worden nu al facturen gelezen; probeer het straks nog een keer") + "}");
+            return;
+        }
         new Thread(Doorwerken.door("facturen-herken", () -> {
             String r;
-            try { r = new JSONObject().put("aantal", PdfDoc.canText() ? FacturenDossier.herkenAlle(ctx) : 0).put("pdfTekst", PdfDoc.canText()).toString(); }
+            try { r = new JSONObject().put("aantal", PdfDoc.canText() ? FacturenDossier.herkenAlle(ctx, false, alles) : 0).put("pdfTekst", PdfDoc.canText()).put("alles", alles).toString(); }
             catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(Facturen.kort(e)) + "}"; }
             HERKEN.set(false);
             try { a.js("onFacturenHerkend", r); } catch (Throwable ignored) { }

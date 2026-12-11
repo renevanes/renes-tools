@@ -190,6 +190,7 @@ final class FacturenDossier {
             // Factuurgegevens uit de tekst van de PDF (Android 15+), anders uit de bestandsnaam; met wat Tools bij deze
             // leverancier geleerd heeft. Uit de mail ook: is het wel een factuur? (FacturenSoort; anders apart om te beoordelen)
             String pdfTekst = tekst == null ? tekst(f) : tekst;
+            if (pdfTekst.trim().length() < 40 && f != null && f.isFile()) pdfTekst = tekstOfScan(c, f); // een gescande factuur: de tekstherkenning
             JSONObject hoe = new JSONObject();
             String levId = lev.optString("id");
             JSONObject geleerd = FacturenLeren.voor(c, levId);
@@ -415,7 +416,6 @@ final class FacturenDossier {
             if (!m.optString("bedrag").isEmpty() && Math.abs(som) > Math.abs(Bonnetjes.getal(m.optString("bedrag"))) + 0.005) throw new Exception("De btw is hoger dan het totaal");
             m.put("btw", Bonnetjes.nl(som));
         }
-        m.put("bron", "zelf");
         String lev = in.optString("leverancierNaam", "").trim();
         if (lev.length() > 80) throw new Exception("De naam van de leverancier is te lang");
         synchronized (Facturen.LOCK) {
@@ -423,12 +423,26 @@ final class FacturenDossier {
             JSONObject s = all.optJSONObject(sha);
             if (s == null) throw new Exception("Factuur niet gevonden in het dossier");
             JSONObject oud = s.optJSONObject("meta") == null ? new JSONObject() : new JSONObject(s.optJSONObject("meta").toString());
+            zelfNa(oud, m, Bonnetjes.isBon(s));
             s.put("meta", m);
             if (!lev.isEmpty()) s.put("leverancierNaam", lev);
             bewaar(c, all);
             FacturenKluis.bijwerken(c, s); // datum, bedrag en leverancier ook bij het document in de kluis
             return oud;
         }
+    }
+
+    /**
+     * Na Bewaren door Rene: welke velden hij zelf invulde (meta.zelf). Een veld dat hij veranderde, of dat al zelf was, telt
+     * als zelf; wat hij liet staan blijft herkend (en wordt bij een betere herkenning nog verbeterd). Versie en bron volgen.
+     * Een bonnetje vult Rene helemaal zelf in. (zonder Android)
+     */
+    static void zelfNa(JSONObject oud, JSONObject m, boolean bon) throws Exception {
+        JSONArray zelf = new JSONArray();
+        for (String k : VELDEN) if (bon || zelfVeld(oud, k) || !oud.optString(k).equals(m.optString(k))) zelf.put(k);
+        m.put("zelf", zelf);
+        if (oud.has("versie")) m.put("versie", oud.optInt("versie"));
+        m.put("bron", bronVan(m));
     }
 
     /**
@@ -731,8 +745,15 @@ final class FacturenDossier {
         return items;
     }
 
-    /** Versie van het herkennen: gaat omhoog als herken() beter wordt, dan wordt alles nog een keer gelezen. */
-    static final int HERKEN_VERSIE = 4;
+    /**
+     * Versie van het herkennen: gaat omhoog als herken() beter wordt, dan wordt alles nog een keer gelezen. 5 (wens van Rene,
+     * 11-12-2026: "een proces dat alles nog een keer checkt wat al geïmporteerd is"): alles opnieuw, de PDF is de bron (een
+     * oude waarde die nu niet meer gevonden wordt gaat weg), scans met de tekstherkenning, en wat Rene zelf invulde per veld.
+     */
+    static final int HERKEN_VERSIE = 5;
+
+    /** De velden die uit de factuur herkend worden (en die Rene per veld zelf kan invullen: meta.zelf). */
+    static final String[] VELDEN = {"nummer", "datum", "bedrag", "btw", "vervaldatum"};
 
     /** Er wordt nu gelezen (herkenAlle): met de hand (de knop in het dossier) of op de achtergrond (FacturenJob). */
     static final java.util.concurrent.atomic.AtomicBoolean LEZEN = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -745,73 +766,119 @@ final class FacturenDossier {
         return false;
     }
 
-    /** Mist er iets (geen datum, bedrag of betaaldatum) en is het niet met de hand ingevuld? Dan nog eens lezen. (zonder Android) */
-    static boolean opnieuwLezen(JSONObject s) {
-        JSONObject m = s.optJSONObject("meta");
-        if (m == null) return true;
-        if ("zelf".equals(m.optString("bron"))) return false;
-        if (m.optInt("versie") >= HERKEN_VERSIE) return false;
-        // Oudere herkenning: altijd opnieuw (die kon fouten bevatten, bijv. een stukje van de bestandsnaam als factuurnummer)
-        return m.optInt("versie") > 0 || m.optString("datum").isEmpty() || m.optString("bedrag").isEmpty() || m.optString("nummer").isEmpty() || m.optString("vervaldatum").isEmpty();
+    /**
+     * Vulde Rene dit veld zelf in? meta.zelf = de velden die hij zelf aanpaste. Van vroeger (bron "zelf" zonder die lijst:
+     * Bewaren maakte alles "zelf", ook als hij alleen een notitie typte) telt elk ingevuld veld als zelf. (zonder Android)
+     */
+    static boolean zelfVeld(JSONObject m, String k) {
+        if (m == null) return false;
+        JSONArray z = m.optJSONArray("zelf");
+        if (z != null) { for (int i = 0; i < z.length(); i++) if (k.equals(z.optString(i))) return true; return false; }
+        return "zelf".equals(m.optString("bron")) && !m.optString(k).isEmpty();
     }
 
-    static int gevuld(JSONObject m) { int n = 0; if (m != null) for (String k : new String[]{"nummer", "datum", "bedrag", "btw", "vervaldatum"}) if (!m.optString(k).isEmpty()) n++; return n; }
+    /** Alle herkende velden zelf ingevuld: dan valt er niets meer te herkennen. */
+    static boolean alleZelf(JSONObject m) { for (String k : VELDEN) if (!zelfVeld(m, k)) return false; return true; }
+
+    /** "zelf" als alles wat er staat door Rene is ingevuld, "herkend" als er iets herkends bij is, anders "". */
+    static String bronVan(JSONObject m) {
+        boolean iets = false, herkend = false, zelf = false;
+        for (String k : VELDEN) {
+            boolean z = zelfVeld(m, k);
+            if (z) zelf = true;
+            if (!m.optString(k).isEmpty()) { iets = true; if (!z) herkend = true; }
+        }
+        return herkend ? "herkend" : iets || zelf ? "zelf" : "";
+    }
+
+    /** Moet deze factuur (opnieuw) gelezen worden? Een oudere herkenning: ja, behalve als Rene alles zelf invulde. (zonder Android) */
+    static boolean opnieuwLezen(JSONObject s) {
+        if (Bonnetjes.isBon(s)) return false;
+        JSONObject m = s.optJSONObject("meta");
+        if (m == null) return true;
+        if (m.optInt("versie") >= HERKEN_VERSIE) return false;
+        return !alleZelf(m);
+    }
+
+    static int gevuld(JSONObject m) { int n = 0; if (m != null) for (String k : VELDEN) if (!m.optString(k).isEmpty()) n++; return n; }
+
+    /** Zijn er velden anders dan eerst? */
+    static boolean anders(JSONObject oud, JSONObject nieuw) {
+        for (String k : VELDEN) if (!(oud == null ? "" : oud.optString(k)).equals(nieuw == null ? "" : nieuw.optString(k))) return true;
+        return false;
+    }
+
+    /** Zoals aanvullen(oud, nieuw, false): wat nu niet gevonden wordt, blijft van de vorige keer. */
+    static JSONObject aanvullen(JSONObject oud, JSONObject nieuw) throws Exception { return aanvullen(oud, nieuw, false); }
 
     /**
-     * Opnieuw herkend: de nieuwe herkenning gaat voor; wat nu niet gevonden wordt, blijft van de vorige keer (behalve een
-     * factuurnummer dat niet klopt). Categorie en notitie blijven altijd. (zonder Android)
+     * Opnieuw herkend. Wat Rene zelf invulde (zelfVeld) blijft altijd. Voor de rest gaat de nieuwe herkenning voor. gelezen =
+     * er was tekst uit de factuur: dan is de PDF de bron en gaat een oude waarde die nu niet meer gevonden wordt weg (bijv.
+     * een verkeerde datum van een oudere herkenning). Niet gelezen: wat er stond blijft (behalve een factuurnummer dat niet
+     * klopt). Categorie, notitie en betaald blijven altijd. (zonder Android)
      */
-    static JSONObject aanvullen(JSONObject oud, JSONObject nieuw) throws Exception {
+    static JSONObject aanvullen(JSONObject oud, JSONObject nieuw, boolean gelezen) throws Exception {
         JSONObject m = oud == null ? new JSONObject() : new JSONObject(oud.toString());
-        for (String k : new String[]{"nummer", "datum", "bedrag", "btw", "vervaldatum"}) {
-            if (!nieuw.optString(k).isEmpty()) m.put(k, nieuw.optString(k));
-            else if ("nummer".equals(k) && !geldigNummer(m.optString(k))) m.remove(k);
+        JSONArray zelf = new JSONArray();
+        for (String k : VELDEN) {
+            if (zelfVeld(oud, k)) { zelf.put(k); continue; }
+            String v = nieuw.optString(k);
+            if (!v.isEmpty()) m.put(k, v);
+            else if (gelezen || "nummer".equals(k) && !geldigNummer(m.optString(k))) m.remove(k);
         }
-        boolean iets = false;
-        for (String k : new String[]{"nummer", "datum", "bedrag", "btw", "vervaldatum"}) if (!m.optString(k).isEmpty()) iets = true;
-        m.put("bron", iets ? "herkend" : "").put("versie", HERKEN_VERSIE);
+        if (zelf.length() > 0) m.put("zelf", zelf); else m.remove("zelf");
+        m.put("bron", bronVan(m)).put("versie", HERKEN_VERSIE);
         return m;
     }
 
-    /**
-     * De facturen in het dossier waar nog gegevens ontbreken opnieuw lezen (de tekst van de PDF, Android 15+): bijv. facturen
-     * die al waren opgehaald voordat het dossier bestond. Met de hand ingevulde gegevens blijven zoals ze zijn. Geeft het
-     * aantal facturen waarbij er iets bij kwam.
-     */
-    static int herkenAlle(Context c) throws Exception { return herkenAlle(c, false); }
+    /** Ontbrekende of oudere gegevens opnieuw lezen (zie herkenAlle(c, vanJob, alles)). */
+    static int herkenAlle(Context c) throws Exception { return herkenAlle(c, false, false); }
+
+    static int herkenAlle(Context c, boolean vanJob) throws Exception { return herkenAlle(c, vanJob, false); }
 
     /** Per groep van PER_KEER lezen en bewaren: stopt de taak (vanJob en FacturenJob.gestopt), dan blijft wat al gelezen is. */
-    static final int PER_KEER = 25;
+    static final int PER_KEER = 10;
 
-    static int herkenAlle(Context c, boolean vanJob) throws Exception {
+    /** Hoe lang de tekstherkenning over één gescande factuur mag doen. */
+    static final long OCR_MS = 30_000L;
+
+    /**
+     * De facturen in het dossier opnieuw lezen (de tekst van de PDF, Android 15+; een scan met de tekstherkenning) en de
+     * gegevens verbeteren: bij een oudere herkenning (opnieuwLezen), of alles = elke factuur (de knop Alles opnieuw
+     * controleren). Wat Rene zelf invulde blijft. Geeft het aantal facturen waarbij er iets veranderde.
+     */
+    static int herkenAlle(Context c, boolean vanJob, boolean alles) throws Exception {
         java.util.List<String> lezen = new java.util.ArrayList<>();
         synchronized (Facturen.LOCK) {
             JSONObject all = alle(c);
             for (Iterator<String> it = all.keys(); it.hasNext(); ) {
                 String sha = it.next();
                 JSONObject s = all.optJSONObject(sha);
-                if (s != null && opnieuwLezen(s)) lezen.add(sha);
+                if (s != null && !Bonnetjes.isBon(s) && (alles ? !alleZelf(s.optJSONObject("meta")) : opnieuwLezen(s))) lezen.add(sha);
             }
         }
         if (lezen.isEmpty()) return 0;
         JSONObject leren = FacturenLeren.alles(c);
         String zout = leren.optString("zout");
-        int beter = 0;
+        int veranderd = 0;
         for (int van = 0; van < lezen.size(); van += PER_KEER) {
             if (vanJob && FacturenJob.gestopt) break;
             java.util.Map<String, JSONObject> nieuw = new java.util.LinkedHashMap<>();
+            java.util.Map<String, Boolean> gelezen = new java.util.HashMap<>();
             java.util.Map<String, JSONObject> herkenning = new java.util.HashMap<>();
             JSONObject all0 = alle(c);
             for (String sha : lezen.subList(van, Math.min(lezen.size(), van + PER_KEER))) { // buiten het slot: PDF's lezen duurt even
+                if (vanJob && FacturenJob.gestopt) break; // wat al gelezen is, wordt hieronder bewaard
                 JSONObject s = all0.optJSONObject(sha);
                 if (s == null) continue;
                 try {
                     String tekst;
-                    try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekst(st.f); }
+                    try (FacturenKluis.Stuk st = FacturenKluis.open(c, s)) { tekst = st == null ? "" : tekstOfScan(c, st.f); }
                     String levId = s.optString("leverancier");
                     JSONObject geleerd = FacturenLeren.leert(levId) ? leren.optJSONObject("lev").optJSONObject(levId) : null, hoe = new JSONObject();
                     JSONObject m = herken(tekst + "\n" + naamZonderSha(s.optString("origineel"), s.optString("sha")) + "\n" + naamZonderSha(s.optString("naam"), s.optString("sha")), geleerd, hoe);
                     nieuw.put(sha, m);
+                    gelezen.put(sha, !tekst.trim().isEmpty());
                     JSONObject bron = s.optJSONObject("bron") == null ? new JSONObject() : s.optJSONObject("bron");
                     boolean uitDeMail = "mail".equals(bron.optString("soort")) && !Bonnetjes.isBon(s);
                     JSONObject soort = uitDeMail ? FacturenSoort.beoordeel(tekst, m, bron.optString("bijlage", s.optString("origineel")), bron.optString("onderwerp"), geleerd) : new JSONObject();
@@ -825,13 +892,15 @@ final class FacturenDossier {
                     FacturenLeren.log(c, "opnieuw: lezen lukte niet (" + e.getClass().getSimpleName() + ")");
                 }
             }
+            int nu = 0, weg = 0;
             synchronized (Facturen.LOCK) {
                 JSONObject all = alle(c);
                 for (java.util.Map.Entry<String, JSONObject> e : nieuw.entrySet()) {
                     JSONObject s = all.optJSONObject(e.getKey());
-                    if (s == null || !opnieuwLezen(s)) continue; // intussen met de hand aangepast
-                    JSONObject oud = s.optJSONObject("meta"), m = aanvullen(oud, e.getValue());
-                    if (gevuld(m) > gevuld(oud)) beter++;
+                    if (s == null || (alles ? alleZelf(s.optJSONObject("meta")) : !opnieuwLezen(s))) continue; // intussen met de hand aangepast
+                    JSONObject oud = s.optJSONObject("meta"), m = aanvullen(oud, e.getValue(), Boolean.TRUE.equals(gelezen.get(e.getKey())));
+                    if (anders(oud, m)) { veranderd++; nu++; }
+                    for (String k : VELDEN) if (oud != null && !oud.optString(k).isEmpty() && m.optString(k).isEmpty()) weg++;
                     s.put("meta", m);
                     JSONObject h = herkenning.get(e.getKey()); // het oordeel over al bewaarde documenten is alleen voor het logboek
                     if (h != null) s.put("herkenning", h);
@@ -839,8 +908,26 @@ final class FacturenDossier {
                 bewaar(c, all);
                 for (String sha : nieuw.keySet()) { JSONObject s = all.optJSONObject(sha); if (s != null) FacturenKluis.bijwerken(c, s); }
             }
+            FacturenLeren.log(c, "opnieuw: " + nieuw.size() + " gelezen, " + nu + " verbeterd, " + weg + " velden leeg" + (alles ? " (alles)" : ""));
         }
-        return beter;
+        return veranderd;
+    }
+
+    /**
+     * De tekst van een factuur: uit de PDF, en is dat (vrijwel) niets (een scan), dan met de tekstherkenning op de telefoon
+     * (de eerste twee pagina's, hooguit OCR_MS). Alleen in het geheugen.
+     */
+    static String tekstOfScan(Context c, File f) {
+        String t = tekst(f);
+        if (t.trim().length() >= 40 || c == null) return t;
+        try {
+            int blz;
+            try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+                 android.graphics.pdf.PdfRenderer pr = new android.graphics.pdf.PdfRenderer(fd)) { blz = pr.getPageCount(); }
+            final long tot = android.os.SystemClock.elapsedRealtime() + OCR_MS;
+            String o = BetalenBridge.leesTekst(c, new PdfCompare.Slot(f, "factuur", Math.min(blz, 2), true, "", 0), () -> android.os.SystemClock.elapsedRealtime() < tot);
+            return o.trim().length() > t.trim().length() ? o : t;
+        } catch (Throwable e) { return t; }
     }
 
     // ================= factuurgegevens herkennen (zonder Android: getest in FacturenTest) =================
