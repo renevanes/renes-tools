@@ -229,7 +229,8 @@ public class PodcastBridge extends AiBridge {
     /** Geeft "" of een melding (de slaaptimer hoort bij wat er nu speelt). */
     @JavascriptInterface public String podSleep(int minutes) {
         if (Cast.active()) { Cast.sleep(Math.max(-1, Math.min(24 * 60, minutes))); return ""; }
-        if (PodcastService.inst == null) return minutes == 0 ? "" : "Start eerst een aflevering";
+        // Speelt er nog niets: de timer wacht en begint zodra er iets speelt (de speler toont hem al)
+        if (PodcastService.inst == null) { PodcastService.zetWacht(Math.max(-1, Math.min(24 * 60, minutes))); return ""; }
         PodcastService.send(ctx, PodcastService.SLEEP, String.valueOf(Math.max(-1, Math.min(24 * 60, minutes))));
         return "";
     }
@@ -244,7 +245,7 @@ public class PodcastBridge extends AiBridge {
     @JavascriptInterface public String podSleepAdd(int minutes) {
         if (Cast.active()) { Player.Now n = Cast.now(); long base = n != null && n.sleepAt > System.currentTimeMillis() ? n.sleepAt : System.currentTimeMillis();
             Cast.sleep((int) Math.max(1, (base - System.currentTimeMillis()) / 60_000 + minutes)); return ""; }
-        if (PodcastService.inst == null) return "Start eerst een aflevering";
+        if (PodcastService.inst == null) { int w = PodcastService.wacht(); PodcastService.zetWacht(Math.min(24 * 60, Math.max(0, w) + Math.max(1, Math.min(240, minutes)))); return ""; }
         PodcastService.send(ctx, PodcastService.SLEEP_ADD, String.valueOf(Math.max(1, Math.min(240, minutes))));
         return "";
     }
@@ -287,7 +288,8 @@ public class PodcastBridge extends AiBridge {
                 return new JSONObject().put("status", "idle").put("ep", e).put("pod", pod)
                         .put("pos", p == null ? 0 : p.optLong("p")).put("dur", p == null ? e.optLong("dur") * 1000 : p.optLong("d"))
                         .put("speed", Float.isNaN(eigen) ? PodcastService.clampSpeed(Podcasts.prefs(ctx).getFloat("speed", 1f)) : eigen)
-                        .put("speedEigen", !Float.isNaN(eigen)).put("spoelTerug", sp[0]).put("spoelVooruit", sp[1]).toString();
+                        .put("speedEigen", !Float.isNaN(eigen)).put("spoelTerug", sp[0]).put("spoelVooruit", sp[1])
+                        .put("sleepWacht", PodcastService.wacht()).toString();
             } catch (Exception ignored) { }
         }
         return s;
