@@ -61,6 +61,9 @@ const { chromium } = require('playwright');
     ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 20 && await pg.evaluate(() => document.activeElement === document.querySelectorAll('#pc-new .pcepb')[10]), 'Meer tonen: 20, de focus op de eerste nieuwe');
     // De speler tekent Luisteren opnieuw als er iets anders gaat spelen (pcPoll): de focus blijft op dezelfde rij
     ok(await pg.evaluate(() => { pcRenderListen(); return document.activeElement === document.querySelectorAll('#pc-new .pcepb')[10]; }), 'opnieuw tekenen: de focus blijft op die rij');
+    // Schuift de lijst (de bovenste verdwijnt), dan blijft de focus op dezelfde aflevering, niet op dezelfde plek
+    ok(await pg.evaluate(() => { const k = document.activeElement.closest('.pcep').dataset.key, eerste = document.querySelector('#pc-new .pcep').dataset.key;
+      Android.podLatestHide(eerste); pcRenderNew(); const nu = document.activeElement.closest('.pcep'); return !!k && nu && nu.dataset.key === k; }), 'lijst schuift: de focus blijft op dezelfde aflevering');
     ok(await pg.evaluate(() => !!document.querySelector('#pc-new-fla #pc-refresh')) && await pg.isVisible('#pc-refresh'), 'bijwerken (↻) bij Nieuwe afleveringen');
     ok(await pg.isVisible('#pc-cont-rij') && !(await pg.isVisible('#pc-cont')) && (await pg.textContent('#pc-cont-rij-t')) === 'Verder luisteren · 5', 'verder luisteren: één regel met het aantal');
     ok((await pg.textContent('#pc-cont-rij-s')).includes('Aflevering 0'), 'de regel noemt waar je het laatst in bezig was');

@@ -201,7 +201,7 @@ textarea.key:focus{outline:2px solid var(--primary);outline-offset:-1px;border-c
 .nlist .r1 small,.nlist .r2{color:var(--muted);font-size:13px}.nlist .r2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 .note-parent-label{display:block;font-size:12px;color:var(--primary);margin:3px 0}
 /* De filters op één regel die opzij schuift: twee regels knoppen duwden de notities op een klein scherm onder de vouw */
-.notes-scopes{display:flex;gap:6px;margin:4px -16px 10px;padding:0 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.notes-scopes::-webkit-scrollbar{display:none}.notes-scopes button{flex:none}
+.notes-scopes{display:flex;gap:6px;margin:0 -16px 6px;padding:4px 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.notes-scopes::-webkit-scrollbar{display:none}.notes-scopes button{flex:none}
 .notes-tel{margin:0 4px 10px}
 .notes-scopes button{min-height:44px;padding:10px 14px;border-radius:24px;border:1px solid var(--line);font-size:14px;font-weight:600}
 .notes-scopes button[aria-pressed=true]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}

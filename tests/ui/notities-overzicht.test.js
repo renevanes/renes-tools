@@ -28,16 +28,29 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#notes-voice') && await pg.isVisible('#notes-menu'), s + 'Inspreken en ⋯ in de kop');
     ok(await pg.evaluate(() => [...document.querySelectorAll('#s-notes .hdr .icon-btn')].filter(x => x.offsetParent).every(x => { const q = x.getBoundingClientRect(); return q.width >= 44 && q.height >= 44; })), s + 'kopknoppen minstens 44 px');
     await pg.click('#notes-voice'); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => !!document.querySelector('.modal.on, #voice.on, [id*=voice].on, dialog[open]')), s + 'Inspreken opent het inspreekvenster');
+    ok(await pg.evaluate(() => !!document.querySelector('#voice.on')), s + 'Inspreken opent het inspreekvenster');
     await pg.keyboard.press('Escape'); await pg.evaluate(() => { try { voiceClose && voiceClose(); } catch (e) { } }); await pg.waitForTimeout(150);
     await pg.evaluate(() => { if (current !== 'notes') show('notes'); });
     await pg.click('#notes-menu'); await pg.waitForTimeout(150);
     const sheet = await pg.evaluate(() => { const el = document.querySelector('#sheet'); return el ? el.textContent : ''; });
     ok(/Backup maken/.test(sheet) && /1 notitie/.test(sheet), s + 'menu ⋯: Backup maken, met de aantallen');
-    await pg.evaluate(() => { const x = document.querySelector('#sheet button, #sheet [role=menuitem]'); typeof closeSheet === 'function' && closeSheet(); });
+    await pg.evaluate(() => closeSheet());
     ok(await pg.locator('#s-notes details.help summary').count() === 1 && !(await pg.evaluate(() => $('#s-notes details.help').open)), s + 'uitleg ingeklapt onder Hoe werkt dit?');
     await pg.screenshot({ path: __dirname + '/shots/notities-overzicht-' + scheme + '.png' });
     await pg.close();
+  }
+  // Als losse app: het menu ⋯ houdt Backup maken (soloSrcOk leest de broncode van de keuze)
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(() => { window.__testSolo = 'notes'; });
+    const pg = await ctx.newPage();
+    pg.on('pageerror', e => errs.push(e.message));
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    const solo = await pg.evaluate(() => typeof SOLO !== 'undefined' && SOLO);
+    await pg.evaluate(() => { if (current !== 'notes') show('notes'); });
+    await pg.click('#notes-menu'); await pg.waitForTimeout(150);
+    ok(solo === 'notes' && /Backup maken/.test(await pg.evaluate(() => $('#sheet').classList.contains('on') ? $('#sheet-acts').textContent : '')), 'losse app (' + solo + '): menu ⋯ toont Backup maken');
+    await ctx.close();
   }
   console.log('errors', errs);
   await b.close();

@@ -399,9 +399,10 @@ function notesTelTekst(all, list){
   const o = all.reduce((sum, x) => sum + (x.items || []).filter(i => !i.done).length, 0);
   return [tn(n, '{n} notitie', '{n} notities'), tn(l, '{n} lijst', '{n} lijsten'), tn(o, '{n} open item', '{n} open items')].join(' · ');
 }
-/* Menu ⋯ in de kop: wat je zelden doet */
+/* Menu ⋯ in de kop: wat je zelden doet. Een pijlfunctie: een losse app leest de broncode van de keuze (soloSrcOk), en
+   notesBackup zelf noemt waPickFolder (Play-versie), dat bij een andere tool hoort */
 function notesMenu(){
-  openSheet(t('Notities en lijstjes'), notesTelTekst(), [['Backup maken', notesBackup, 'upload']]);
+  openSheet(t('Notities en lijstjes'), notesTelTekst(), [['Backup maken', () => notesBackup(), 'upload']]);
 }
 function notesBackup(){
   if (isPlay() && !JSON.parse(Android.settingsInfo()).dest) { Android.waPickFolder(); toast(t('Kies een map en tik daarna opnieuw op Backup maken')); return; }
