@@ -180,6 +180,8 @@ async function kwaadSchermen(b, taal) {
     try { A._kl.open = true; } catch (e) { }
     try { A._bank.data = A._bankVoorbeeld(); A._bank.open = true; } catch (e) { }
     try { A._cm.open = true; A._cm.records = [{ id: 'r1', type: 'persoon', label: 'Zoë Jansen', revision: 1, fields: { naam: 'Jansen', voornamen: 'Zoë' } }]; } catch (e) { }
+    // Toiletten: opgehaalde plekken (namen en openingstijden uit een bron van buiten) en een plek om te zoeken
+    try { A._wc.ingesteld = true; A._wc.cache = JSON.parse(JSON.stringify(A._wc.data)); wcPunt = { lat: 51.9231, lon: 4.487, bron: 'kaart' }; } catch (e) { }
   });
   r.zelftest = await kwaadZelftest(pg);
   r.ids = await pg.evaluate(() => [...document.querySelectorAll('section.screen')].map(s => s.id.slice(2)));

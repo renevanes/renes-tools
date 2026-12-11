@@ -1,0 +1,1 @@
+Beveiliging van het terugspoelen van de radio en van het koppelen met Spotify en Google Drive verbeterd.

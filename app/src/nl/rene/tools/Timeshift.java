@@ -40,9 +40,21 @@ final class Timeshift {
     private volatile HttpURLConnection conn;
     private volatile RandomAccessFile out;
     private final java.util.concurrent.atomic.AtomicInteger clients = new java.util.concurrent.atomic.AtomicInteger();
+    /** Verbindingen die hun vraag nog sturen; bij te veel gaat de oudste dicht (niet de nieuwe). */
+    private final java.util.concurrent.ConcurrentLinkedDeque<Socket> wachtend = new java.util.concurrent.ConcurrentLinkedDeque<>();
+    /** Onraadbaar stuk van het adres: alleen de eigen speler kent het (elke app op de telefoon kan 127.0.0.1 bereiken). */
+    private final String token;
+    /** Hoe lang een verbinding over zijn vraag mag doen (de speler stuurt meteen alles). */
+    static final int VRAAG_MS = 3_000;
+    static final int MAX_SPELERS = 4, MAX_WACHTEND = 8;
 
     Timeshift(File f, String url, String userAgent, int knownKbps, int capBytes) {
         file = f; upstream = url; ua = userAgent; bitrate = knownKbps; cap = capBytes;
+        byte[] r = new byte[16];
+        new java.security.SecureRandom().nextBytes(r);
+        StringBuilder b = new StringBuilder(32);
+        for (byte x : r) b.append(Character.forDigit((x >> 4) & 15, 16)).append(Character.forDigit(x & 15, 16));
+        token = b.toString();
     }
 
     /**
@@ -69,7 +81,7 @@ final class Timeshift {
 
     int port() { return server == null ? 0 : server.getLocalPort(); }
 
-    String url(long pos) { return "http://127.0.0.1:" + port() + "/s?pos=" + pos + "&r=" + System.nanoTime(); }
+    String url(long pos) { return "http://127.0.0.1:" + port() + "/" + token + "?pos=" + pos + "&r=" + System.nanoTime(); }
 
     static boolean supported(String contentType, String url) {
         String t = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
@@ -170,10 +182,11 @@ final class Timeshift {
         while (!closed) {
             try {
                 Socket s = server.accept();
-                if (clients.get() >= 4) { try { s.close(); } catch (IOException ignored) { } continue; }
-                Thread t = new Thread(() -> { clients.incrementAndGet(); try { client(s); } finally { clients.decrementAndGet(); } }, "timeshift-client");
+                wachtend.add(s);
+                while (wachtend.size() > MAX_WACHTEND) { Socket oud = wachtend.poll(); if (oud != null) try { oud.close(); } catch (IOException ignored) { } }
+                Thread t = new Thread(() -> { try { client(s); } catch (Throwable ignored) { } }, "timeshift-client");
                 t.setDaemon(true);
-                t.start();
+                try { t.start(); } catch (Throwable e) { wachtend.remove(s); try { s.close(); } catch (IOException ignored) { } }
             } catch (IOException e) {
                 if (closed) return;
                 try { Thread.sleep(100); } catch (InterruptedException ie) { return; }
@@ -182,46 +195,73 @@ final class Timeshift {
     }
 
     private void client(Socket s) {
-        try (Socket sock = s; RandomAccessFile in = new RandomAccessFile(file, "r")) {
-            sock.setSoTimeout(15_000);
-            InputStream is = sock.getInputStream();
-            StringBuilder req = new StringBuilder();
-            int c;
-            while ((c = is.read()) >= 0 && req.length() < 8192) {
-                req.append((char) c);
-                int L = req.length();
-                if (c == '\n' && L >= 2 && (req.charAt(L - 2) == '\n' || (L >= 4 && req.charAt(L - 2) == '\r' && req.charAt(L - 3) == '\n'))) break;
-            }
-            String head = req.toString();
-            String first = head.split("\r?\n")[0];
-            long pos = written;
-            int i = first.indexOf("pos=");
-            if (i >= 0) pos = number(first, i + 4, pos);
-            // Speler verbindt opnieuw met Range: verder vanaf daar (anders hoor je een stuk dubbel).
-            int r = head.toLowerCase(Locale.ROOT).indexOf("\nrange: bytes=");
-            if (r >= 0) pos += number(head, r + 14, 0);
-            OutputStream os = sock.getOutputStream();
-            os.write(("HTTP/1.0 200 OK\r\nContent-Type: " + contentType + "\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
-            sock.setSoTimeout(0);
-            byte[] buf = new byte[32 * 1024];
-            while (!closed) {
-                long w;
-                synchronized (lock) {
-                    while (!closed && !dead && pos >= written) lock.wait(1000);
-                    w = written;
+        boolean speler = false;
+        try (Socket sock = s) {
+            String head;
+            try {
+                InputStream is = new McpAuth.Termijn(sock, VRAAG_MS);
+                StringBuilder req = new StringBuilder();
+                int c;
+                while ((c = is.read()) >= 0 && req.length() < 8192) {
+                    req.append((char) c);
+                    int L = req.length();
+                    if (c == '\n' && L >= 2 && (req.charAt(L - 2) == '\n' || (L >= 4 && req.charAt(L - 2) == '\r' && req.charAt(L - 3) == '\n'))) break;
                 }
-                if (closed || (dead && pos >= w)) break;
-                if (pos < w - cap + margin() / 4) pos = Math.max(0, w - cap + margin()); // te ver achter: al overschreven
-                if (pos > w) pos = w;
-                int at = (int) (pos % cap);
-                int k = (int) Math.min(Math.min(w - pos, cap - at), buf.length);
-                if (k <= 0) continue;
-                synchronized (this) { in.seek(at); in.readFully(buf, 0, k); }
-                if (written - cap + margin() / 4 > pos) continue; // intussen overschreven: opnieuw (springt naar het oudste)
-                os.write(buf, 0, k);
-                pos += k;
+                head = req.toString();
+            } finally { wachtend.remove(sock); }
+            String first = head.split("\r?\n")[0];
+            if (vanSpeler(first)) {
+                if (clients.incrementAndGet() <= MAX_SPELERS) speler = true; else clients.decrementAndGet();
             }
-        } catch (Exception ignored) { }
+            if (!speler) {
+                sock.getOutputStream().write("HTTP/1.0 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                return;
+            }
+            try (RandomAccessFile in = new RandomAccessFile(file, "r")) { stuur(sock, in, head, first); }
+        } catch (Exception ignored) {
+        } finally {
+            wachtend.remove(s);
+            if (speler) clients.decrementAndGet();
+        }
+    }
+
+    private void stuur(Socket sock, RandomAccessFile in, String head, String first) throws Exception {
+        long pos = written;
+        int i = first.indexOf("pos=");
+        if (i >= 0) pos = number(first, i + 4, pos);
+        // Speler verbindt opnieuw met Range: verder vanaf daar (anders hoor je een stuk dubbel).
+        int r = head.toLowerCase(Locale.ROOT).indexOf("\nrange: bytes=");
+        if (r >= 0) pos += number(head, r + 14, 0);
+        OutputStream os = sock.getOutputStream();
+        os.write(("HTTP/1.0 200 OK\r\nContent-Type: " + contentType + "\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        sock.setSoTimeout(0);
+        byte[] buf = new byte[32 * 1024];
+        while (!closed) {
+            long w;
+            synchronized (lock) {
+                while (!closed && !dead && pos >= written) lock.wait(1000);
+                w = written;
+            }
+            if (closed || (dead && pos >= w)) break;
+            if (pos < w - cap + margin() / 4) pos = Math.max(0, w - cap + margin()); // te ver achter: al overschreven
+            if (pos > w) pos = w;
+            int at = (int) (pos % cap);
+            int k = (int) Math.min(Math.min(w - pos, cap - at), buf.length);
+            if (k <= 0) continue;
+            synchronized (this) { in.seek(at); in.readFully(buf, 0, k); }
+            if (written - cap + margin() / 4 > pos) continue; // intussen overschreven: opnieuw (springt naar het oudste)
+            os.write(buf, 0, k);
+            pos += k;
+        }
+    }
+
+    /** Alleen het eigen adres met het token (zonder dat token: niets, ook niet voor andere apps). */
+    boolean vanSpeler(String eersteRegel) {
+        String[] d = eersteRegel == null ? new String[0] : eersteRegel.split(" ");
+        if (d.length < 2) return false;
+        int q = d[1].indexOf('?');
+        String pad = q < 0 ? d[1] : d[1].substring(0, q);
+        return java.security.MessageDigest.isEqual(pad.getBytes(StandardCharsets.US_ASCII), ("/" + token).getBytes(StandardCharsets.US_ASCII));
     }
 
     /**

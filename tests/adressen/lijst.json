@@ -49,12 +49,6 @@
       "reden": "Het toestel zelf (verlaat de telefoon niet); terugkeeradres van de Spotify-koppeling (PKCE, RFC 8252); Spotify eist http op 127.0.0.1"
     },
     {
-      "bestand": "app/src/nl/rene/tools/Spotify.java",
-      "naam": "127.0.0.1",
-      "regel": "Uri u = Uri.parse(\"http://127.0.0.1\" + target)",
-      "reden": "Het toestel zelf (verlaat de telefoon niet); het verzoek dat bij de eigen terugkeerserver binnenkwam als adres lezen"
-    },
-    {
       "bestand": "app/src/nl/rene/tools/Timeshift.java",
       "naam": "127.0.0.1",
       "regel": "String url(long pos)",

@@ -622,9 +622,11 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
 4. Onderdelen die andere apps kunnen aanroepen: geëxporteerde activities, ontvangers, diensten en providers, intent-filters
    (ook gedeelde tekst en `content://` die binnenkomt), `PendingIntent`-vlaggen, de meldingenlezer, de
    toegankelijkheidsdiensten (`AutoA11y`, `CallRecordingAccess`), apparaatbeheer (`GebruikAdmin`), de VPN-dienst.
-5. Koppelingen, lokale servers en VPN-code: OAuth-terugkeer (`Spotify`, `FacturenDrive`: state en PKCE), servers op
+5. Koppelingen, lokale servers en VPN-code: OAuth-terugkeer (`Spotify`, `FacturenDrive`, `McpAuth`: state en PKCE), servers op
    127.0.0.1 (`Timeshift` en andere; elke app op de telefoon kan die bereiken), `WgDevice`/`WgCrypto`/`WgConfig` en
-   `OvpnDevice`/`OvpnCrypto`/`OvpnConfig`.
+   `OvpnDevice`/`OvpnCrypto`/`OvpnConfig`. Een server op 127.0.0.1 geeft alleen iets met een onraadbaar token in het
+   adres (`Timeshift`) of de state (de terugkeer na inloggen), en leest elke vraag met één eindtijd voor de hele vraag
+   (`McpAuth.Termijn`; `Spotify.awaitCode` ook met één eindtijd voor het geheel). Tests: `TimeshiftTest`, `InlogTerugTest`.
 6. Netwerk: certificaten, wat de app naar buiten stuurt (klopt met het privacybeleid), downloads met vaste SHA-256, vaste
    adressen via https. `usesCleartextTraffic` staat bewust aan: radiozenders, podcasts en apparaten in het thuisnetwerk
    gebruiken http naar adressen die Rene kiest.

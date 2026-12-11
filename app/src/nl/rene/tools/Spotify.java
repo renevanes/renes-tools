@@ -257,28 +257,38 @@ final class Spotify {
         return b.toString();
     }
 
+    /** Hoe lang één verbinding met de terugkeer mag duren (de browser stuurt meteen alles), en het geheel. */
+    static final long PER_VERBINDING_MS = 5_000, WACHT_MS = 300_000;
+
     /** Wacht op de browser die terugkomt op /callback; geeft {code, socket} (het antwoord volgt na het inwisselen). */
     static Object[] awaitCode(ServerSocket ss, String state) throws Exception {
+        return awaitCode(ss, state, System.currentTimeMillis() + WACHT_MS);
+    }
+
+    /** Zoals hierboven, met één eindtijd voor het geheel: een verbinding die niets of heel traag stuurt houdt het niet op. */
+    static Object[] awaitCode(ServerSocket ss, String state, long tot) throws Exception {
         while (true) {
+            long rest = tot - System.currentTimeMillis();
+            if (rest <= 0) throw new java.net.SocketTimeoutException("termijn");
+            ss.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, rest)));
             Socket s = ss.accept();
             boolean keep = false;
             try {
-                s.setSoTimeout(5_000);
-                String target = readRequest(s.getInputStream());
-                if (target == null || !target.startsWith("/callback")) { reply(s, 404, "Niet gevonden"); continue; }
-                Uri u = Uri.parse("http://127.0.0.1" + target);
-                if (!state.equals(u.getQueryParameter("state"))) { reply(s, 400, "Deze aanvraag hoort niet bij Tools. Probeer opnieuw vanuit de app."); continue; }
-                String err = u.getQueryParameter("error");
+                long over = Math.max(1, Math.min(PER_VERBINDING_MS, tot - System.currentTimeMillis()));
+                org.json.JSONObject q = McpAuth.terug(readRequest(new McpAuth.Termijn(s, over)));
+                if (q == null) { reply(s, 404, "Niet gevonden"); continue; }
+                if (!state.equals(q.optString("state", null))) { reply(s, 400, "Deze aanvraag hoort niet bij Tools. Probeer opnieuw vanuit de app."); continue; }
+                String err = q.optString("error", null);
                 if (err != null) {
                     reply(s, 200, "Niet gekoppeld (" + esc(err) + "). Je kunt dit tabblad sluiten en terug naar Tools.");
                     throw new Exception("access_denied".equals(err) ? "Je hebt het koppelen geweigerd" : "Spotify: " + err);
                 }
-                String code = u.getQueryParameter("code");
+                String code = q.optString("code", null);
                 if (code == null) { reply(s, 400, "Geen code ontvangen"); continue; }
                 keep = true;
                 return new Object[]{code, s};
             } catch (java.io.IOException e) {
-                // Een verbinding die niets stuurt (bijv. het browser-voorwerk): negeren en verder wachten
+                // Een verbinding die niets (op tijd) stuurt (bijv. het browser-voorwerk): negeren en verder wachten
             } finally { if (!keep) try { s.close(); } catch (Exception ignored) { } }
         }
     }
