@@ -120,7 +120,9 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(550);
     ok(!(await stand(pg)).slot && !(await pg.evaluate(() => $('#modal').classList.contains('on'))), 'terug: ook daarna geen vraag (Meekijken kan niet zonder ontgrendelen)');
     await pg.evaluate(() => openTool('facturen-meekijken:x')); await pg.waitForTimeout(100);
-    await pg.click('#ts-open'); await pg.waitForTimeout(700);
+    await pg.click('#ts-open');
+    // Wachten op de vraag zelf (die komt na ontgrendelen en het openen van Facturen), niet een vaste tijd
+    await pg.waitForFunction(() => current === 'facturen' && $('#modal').classList.contains('on') && /Inloggen nodig/.test($('#modal-title').textContent), null, { timeout: 5000 }).catch(() => {});
     ok(await pg.evaluate(() => current === 'facturen' && $('#modal').classList.contains('on') && /Inloggen nodig/.test($('#modal-title').textContent)), 'ontgrendeld: Facturen, en dan de vraag');
     await pg.evaluate(() => closeModal(null));
     // een venster dat open stond toen de app uit beeld ging, gaat dicht als je de tool verlaat

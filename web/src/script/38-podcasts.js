@@ -136,7 +136,7 @@ function pcRenderCont(){
   $('#pc-cont-more').hidden = regel || pcCont.length <= n;
   pcListenEmpty();
   pcListRole($('#pc-cont'), !regel && pcCont.length);
-  $('#pc-cont').innerHTML = regel ? '' : pcCont.slice(0, n).map(pcContRow).join('');
+  pcLijstZet($('#pc-cont'), regel ? '' : pcCont.slice(0, n).map(pcContRow).join(''));
   if (current === 'podlijst' && pcxKind === 'cont') pcxRender();
   pwPas();
 }
@@ -172,6 +172,18 @@ function pcContMenu(i){
     ['Markeren als beluisterd', () => { Android.podMarkPlayed(r.ep.key, true); Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); pcDlRefresh(); }],
     ['Uit deze lijst halen', () => { Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); }]].concat(pcDlActs(r.ep, r.pod)));
 }
+/* Een lijst opnieuw tekenen zonder de focus kwijt te raken: de speler tekent Luisteren opnieuw als er iets anders gaat
+   spelen (pcPoll, elke seconde), en dan sprong de focus (TalkBack, toetsenbord) naar het begin van de pagina. Stond de
+   focus op een rij, dan staat hij daarna op dezelfde knop van de rij op die plek (of de laatste rij als de lijst korter werd). */
+function pcLijstZet(el, html){
+  if (!el) return;
+  const a = document.activeElement, rijen = el.contains(a) ? [...el.querySelectorAll('.pcep')] : [];
+  const i = rijen.findIndex(r => r.contains(a)), knop = a && a.classList && a.classList.contains('pcmore') ? '.pcmore' : '.pcepb';
+  el.innerHTML = html;
+  if (i < 0) return;
+  const nu = el.querySelectorAll('.pcep'), r = nu[Math.min(i, nu.length - 1)], b = r && r.querySelector(knop);
+  if (b) b.focus({ preventScroll: true });
+}
 /* Een lijst is pas een lijst (voor TalkBack) als er rijen in staan; anders staat er alleen een melding in */
 function pcListRole(el, has){ if (!el) return; if (has) el.setAttribute('role', 'list'); else el.removeAttribute('role'); }
 /* Alles op Luisteren opnieuw: nieuwe afleveringen (zonder wat bij verder luisteren staat), verder luisteren en mijn podcasts,
@@ -202,7 +214,7 @@ function pcRenderNew(){
   $('#pc-new-rij-s').textContent = r0 ? [r0.ep.title, r0.pod.title].filter(Boolean).join(' · ') : t('Geen nieuwe afleveringen.');
   $('#pc-new-more').hidden = regel || pcNew.length <= n;
   pcListRole($('#pc-new'), toon.length);
-  $('#pc-new').innerHTML = regel ? '' : toon.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen. Tik op ↻ om je podcasts bij te werken.')) + '</p>';
+  pcLijstZet($('#pc-new'), regel ? '' : toon.map(pcNewRow).join('') || '<p class="note" style="padding:14px">' + esc(t('Geen nieuwe afleveringen. Tik op ↻ om je podcasts bij te werken.')) + '</p>');
   if (current === 'podlijst' && pcxKind === 'nieuw') pcxRender();
   pwPas();
 }

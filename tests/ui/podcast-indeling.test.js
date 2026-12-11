@@ -59,6 +59,8 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#pc-new-more') && (await pg.textContent('#pc-new-more')).trim() === 'Meer tonen', 'met Meer tonen');
     await pg.click('#pc-new-more'); await pg.waitForTimeout(150);
     ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 20 && await pg.evaluate(() => document.activeElement === document.querySelectorAll('#pc-new .pcepb')[10]), 'Meer tonen: 20, de focus op de eerste nieuwe');
+    // De speler tekent Luisteren opnieuw als er iets anders gaat spelen (pcPoll): de focus blijft op dezelfde rij
+    ok(await pg.evaluate(() => { pcRenderListen(); return document.activeElement === document.querySelectorAll('#pc-new .pcepb')[10]; }), 'opnieuw tekenen: de focus blijft op die rij');
     ok(await pg.evaluate(() => !!document.querySelector('#pc-new-fla #pc-refresh')) && await pg.isVisible('#pc-refresh'), 'bijwerken (↻) bij Nieuwe afleveringen');
     ok(await pg.isVisible('#pc-cont-rij') && !(await pg.isVisible('#pc-cont')) && (await pg.textContent('#pc-cont-rij-t')) === 'Verder luisteren · 5', 'verder luisteren: één regel met het aantal');
     ok((await pg.textContent('#pc-cont-rij-s')).includes('Aflevering 0'), 'de regel noemt waar je het laatst in bezig was');
