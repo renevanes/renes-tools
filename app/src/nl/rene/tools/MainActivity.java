@@ -2924,6 +2924,48 @@ public class MainActivity extends Activity {
             new Thread(App.veilig(() -> a.js("onDiagnose", JSONObject.quote(Diagnose.stuur(ctx, id))), () -> a.js("onDiagnose", JSONObject.quote("Versturen lukte niet"))), "diagnose").start();
         }
 
+        // ----- Probleem melden (Melding): alleen kenmerken, eerst bekijken, dan pas versturen naar de privé repository -----
+
+        /** {klaar, kan, repo, lijst: [{code, t, tool, kort}]} */
+        @JavascriptInterface public String meldingStaat() {
+            JSONObject s = Melding.staat(ctx);
+            if (a.isSolo()) s.remove("lijst"); // losse app (zonder app-slot): niet het begin van eerdere omschrijvingen tonen
+            return s.toString();
+        }
+        /** Maakt de melding klaar; {code, tekst} komt via onMeldingKlaar (de tekst is precies wat Versturen stuurt). */
+        @JavascriptInterface public void meldingMaak(String json) {
+            new Thread(App.veilig(() -> {
+                JSONObject in;
+                try { in = new JSONObject(json); } catch (Exception e) { in = new JSONObject(); }
+                a.js("onMeldingKlaar", Melding.maak(ctx, in).toString());
+            }, () -> a.js("onMeldingKlaar", "{}")), "melding").start();
+        }
+        /** Verstuurt de klaargezette melding; de uitkomst via onMeldingVerstuurd({code, fout}). */
+        @JavascriptInterface public void meldingStuur(String code, String tool, String kort) {
+            new Thread(App.veilig(() -> {
+                String r = Melding.stuur(ctx, code, tool, kort);
+                try { a.js("onMeldingVerstuurd", new JSONObject().put("code", code).put("fout", r).toString()); } catch (Exception ignored) { }
+            }, () -> a.js("onMeldingVerstuurd", "{\"fout\":\"Versturen lukte niet\"}")), "melding").start();
+        }
+        /** De klaargezette melding naar het klembord (om zelf in de chat te plakken). */
+        @JavascriptInterface public void meldingKopieer(String code) {
+            final String tekst = Melding.klaar(code);
+            if (tekst.isEmpty()) return;
+            a.h.post(() -> {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Melding Tools", tekst));
+                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(a, Taal.tx(a, "Melding gekopieerd"), Toast.LENGTH_SHORT).show();
+                } catch (Throwable e) { Toast.makeText(a, Taal.tx(a, "Kopiëren lukt niet"), Toast.LENGTH_SHORT).show(); }
+            });
+        }
+        @JavascriptInterface public void meldingVergeet(String code) { Melding.vergeet(code); }
+        /** Het kenmerk waarmee een leverancier of factuur in een melding staat, om een antwoord van Claude terug te vinden. */
+        @JavascriptInterface public String meldingKenmerk(String soort, String id) {
+            String zout = FacturenLeren.alles(ctx).optString("zout");
+            return "leverancier".equals(soort) ? FacturenLeren.levHash(zout, id) : "factuur".equals(soort) ? FacturenMelding.k(zout, "F", id) : "";
+        }
+
         // ----- Foutlogboek meesturen (Logboek): nieuwe meldingen, opgeschoond, naar dezelfde privé repository -----
 
         /** {aan, klaar (repository en sleutel ingesteld), kan (niet in de Play-versie), laatst, resultaat} */

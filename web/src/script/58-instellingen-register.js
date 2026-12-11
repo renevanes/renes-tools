@@ -721,6 +721,7 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
+  ['#pm-over, #pm-geg, #pm-log', 'Keuzes voor één melding bij Probleem melden (waarover, wat mee gaat), geen instellingen'],
   ['#ags-kal, #ags-open, #ags-laden, #ags-googlenu, #ags-terug, #ags-vooruit, #ags-rem-k, #ags-meld', 'Fijnere keuzes van Agenda synchroniseren (welke agenda, bereik, rem, meldingen); die stel je op het scherm Synchroniseren in. Welke kant op, hoe vaak, verwijderen en conflicten staan wel in het register'],
   ['#st-hh-wanneer, #st-hh-van, #st-hh-tot, #st-hh-pct, #st-hh-terug', "Fijnafstelling van Scherm 's avonds zacht (wanneer, hoe zacht, 's ochtends terug); aan of uit staat in het register (weergave.helderheid), de rest stel je op het scherm in"],
   ['#ps-hh-aan, #ps-hh-wanneer, #ps-hh-van, #ps-hh-tot, #ps-hh-pct, #ps-hh-terug', "Scherm 's avonds zacht bij Instellingen van Podcasts is dezelfde instelling als bij Weergave (weergave.helderheid)"],

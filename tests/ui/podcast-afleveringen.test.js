@@ -36,7 +36,7 @@ const { chromium } = require('playwright');
     ok(small === 0, 'knoppen minstens 44 px');
 
     // ---- De kop: alleen bijwerken en de schuifjes ----
-    ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcast > .hdr .icon-btn:not(.nav-home)')].map(e => e.id).join(',')) === 'pd-thema,pd-ververs,pd-set', 'kop: licht en donker, bijwerken en instellingen, geen ⋯');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcast > .hdr .icon-btn:not(.nav-home):not(.nav-meld)')].map(e => e.id).join(',')) === 'pd-thema,pd-ververs,pd-set', 'kop: licht en donker, bijwerken en instellingen, geen ⋯');
     await pg.click('#pd-ververs'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => Android._pc.calls.some(c => c[0] === 'open' && c[2] === true)), 'bijwerken haalt de feed opnieuw op');
     // ---- Instellingen van deze podcast: alles op één scherm ----

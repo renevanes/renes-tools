@@ -83,7 +83,7 @@ const { chromium } = require('playwright');
     ok(!(await pg.isVisible('#pc-listen-empty')), 'geen lege uitleg als er iets is');
     await pg.screenshot({ path: __dirname + '/shots/podcast-indeling-' + scheme + '.png' });
     // Kop: alleen licht en donker en de schuifjes; Spotify via Instellingen → Abonnementen
-    ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcasts > .hdr .icon-btn:not(.nav-home)')].map(e => e.id).join(',')) === 'pc-thema,pc-set-btn', 'kop: zonnetje en één knop Instellingen');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#s-podcasts > .hdr .icon-btn:not(.nav-home):not(.nav-meld)')].map(e => e.id).join(',')) === 'pc-thema,pc-set-btn', 'kop: zonnetje en één knop Instellingen');
     await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
     await pg.click('#ps-r-abo'); await pg.waitForTimeout(200);
     await pg.click('#psa-spotify'); await pg.waitForTimeout(200);

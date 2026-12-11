@@ -1,0 +1,198 @@
+package nl.rene.tools;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.security.SecureRandom;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Probleem melden (wens van Rene, 11-12-2026): vanaf elk scherm een probleem beschrijven, zodat Claude het kan nazoeken,
+ * zonder schermafdrukken of persoonlijke gegevens. Een melding bevat: wat Rene schreef (opgeschoond zoals het logboek),
+ * het scherm en de weg ernaartoe (alleen namen van schermen en tabbladen), versie en toestel, de recente regels uit het
+ * foutlogboek (opgeschoond) en, per tool, de opbouw van de gegevens in kenmerken (FacturenMelding): geen namen, adressen,
+ * nummers, bedragen of tekst. Rene ziet eerst precies de tekst die weggaat; pas na Versturen gaat die (en alleen die) naar
+ * zijn eigen privé repository (Statistiek.zet, map melding/). De korte code (M-XXXXX) plakt hij in de chat met Claude.
+ */
+final class Melding {
+    private Melding() { }
+
+    static final int MAX_TEKST = 3000, MAX_LOG = 20_000, MAX_TOOL = 80_000, MAX_KLAAR = 5, MAX_LIJST = 30;
+    static final long LOG_UREN = 48;
+    private static final String TEKENS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    private static final SecureRandom RND = new SecureRandom();
+    /** Klaargezette meldingen (code → tekst), alleen in het geheugen: wat Rene bekeek is precies wat er weggaat. */
+    private static final Map<String, String> KLAAR = new LinkedHashMap<>();
+
+    static String nieuweCode() {
+        StringBuilder b = new StringBuilder("M-");
+        for (int i = 0; i < 5; i++) b.append(TEKENS.charAt(RND.nextInt(TEKENS.length())));
+        return b.toString();
+    }
+
+    static boolean codeOk(String code) { return code != null && code.matches("M-[" + TEKENS + "]{5}"); }
+
+    /** Een naam van een scherm, tabblad of tool: alleen kleine letters, cijfers, - en _. */
+    static String id(String s) {
+        String t = s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
+        return t.length() > 40 ? t.substring(0, 40) : t;
+    }
+
+    /** Wat Rene schreef: begrensd en opgeschoond zoals het logboek (e-mail, nummers, adressen, bestandsnamen eruit). */
+    static String omschrijving(String s) {
+        String t = s == null ? "" : s.trim();
+        if (t.length() > MAX_TEKST) t = t.substring(0, MAX_TEKST) + " …";
+        return Logboek.schoon(t).trim();
+    }
+
+    /**
+     * De hele melding. in = {tekst, tool, scherm, spoor: [schermen], tabs: ["lijst=tab"], item: {soort, id},
+     * logboek: bool, gegevens: bool}. log = het foutlogboek (of ""), tool = wat de tool meegeeft (of "").
+     */
+    static String tekst(String code, JSONObject in, long nu, String toestel, String log, String toolTekst) {
+        StringBuilder b = new StringBuilder();
+        b.append("Melding ").append(code).append(" · Tools ").append(Version.NAME).append(" (").append(Version.CODE).append("), onderdeel ").append(Version.NATIVE_LEVEL)
+                .append("\nTijd: ").append(Statistiek.iso(nu)).append("\nToestel: ").append(toestel).append("\n\n");
+        b.append("Wat er misgaat (Rene):\n").append(omschrijving(in.optString("tekst"))).append("\n\n");
+        b.append("Tool: ").append(id(in.optString("tool"))).append("\nScherm: ").append(id(in.optString("scherm")));
+        JSONArray spoor = in.optJSONArray("spoor");
+        if (spoor != null && spoor.length() > 0) {
+            List<String> s = new ArrayList<>();
+            for (int i = 0; i < spoor.length() && i < 12; i++) { String x = id(spoor.optString(i)); if (!x.isEmpty()) s.add(x); }
+            b.append("\nWeg ernaartoe: ").append(String.join(" → ", s));
+        }
+        JSONArray tabs = in.optJSONArray("tabs");
+        if (tabs != null && tabs.length() > 0) {
+            List<String> s = new ArrayList<>();
+            for (int i = 0; i < tabs.length() && i < 12; i++) {
+                String[] d = tabs.optString(i).split("=", 2);
+                if (d.length == 2 && !id(d[0]).isEmpty() && !id(d[1]).isEmpty()) s.add(id(d[0]) + "=" + id(d[1]));
+            }
+            if (!s.isEmpty()) b.append("\nTabbladen: ").append(String.join(", ", s));
+        }
+        b.append("\n");
+        if (toolTekst != null && !toolTekst.isEmpty()) {
+            String t = toolTekst.length() > MAX_TOOL ? toolTekst.substring(0, MAX_TOOL) + "\n…(afgekapt)" : toolTekst;
+            b.append("\n== Gegevens van de tool (alleen kenmerken) ==\n").append(t);
+            if (!t.endsWith("\n")) b.append('\n');
+        }
+        if (log != null && !log.isEmpty()) b.append("\n== Foutlogboek, laatste ").append(LOG_UREN).append(" uur (opgeschoond) ==\n").append(log);
+        return b.toString();
+    }
+
+    /** De regels van het foutlogboek van de laatste LOG_UREN uur, opgeschoond, hooguit MAX_LOG tekens (de nieuwste). */
+    static String logVanaf(String log, String vanaf) {
+        List<String> m = Logboek.meldingen(log);
+        StringBuilder b = new StringBuilder();
+        List<String> stukken = new ArrayList<>();
+        int n = 0;
+        for (int i = m.size() - 1; i >= 0; i--) {
+            String x = m.get(i);
+            if (x.length() >= 19 && x.substring(0, 19).compareTo(vanaf) < 0) break;
+            if (x.length() > 2000) x = x.substring(0, 2000) + "\n…(ingekort)";
+            if (n + x.length() > MAX_LOG) { b.append("…(oudere regels weggelaten)\n\n"); break; }
+            stukken.add(x); n += x.length() + 2;
+        }
+        for (int i = stukken.size() - 1; i >= 0; i--) b.append(stukken.get(i)).append("\n\n");
+        return b.length() == 0 ? "" : Logboek.schoon(b.toString());
+    }
+
+    /** Wat een tool meegeeft. Nieuwe tool = een eigen klasse die alleen kenmerken geeft (zoals FacturenMelding) en een regel hier. */
+    static String tool(Context c, String tool, JSONObject item) {
+        String soort = item == null ? "" : id(item.optString("soort")), wat = item == null ? "" : item.optString("id");
+        switch (id(tool)) {
+            case "facturen": return FacturenMelding.voor(c, soort, wat);
+            default: return "";
+        }
+    }
+
+    /** Maakt de melding klaar (niet op de hoofdthread: leest het dossier). {code, tekst}. */
+    static JSONObject maak(Context c, JSONObject in) {
+        String code = nieuweCode();
+        long nu = System.currentTimeMillis();
+        String log = "";
+        if (in.optBoolean("logboek", true)) {
+            try {
+                String hele;
+                synchronized (App.class) { hele = App.file(c).isFile() ? Contacts.readText(App.file(c), false) : ""; }
+                log = logVanaf(hele, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(nu - LOG_UREN * 3_600_000L)));
+            } catch (Throwable e) { log = "(lezen lukte niet)\n"; }
+        }
+        String toolTekst = in.optBoolean("gegevens", false) ? tool(c, in.optString("tool"), in.optJSONObject("item")) : "";
+        String toestel = Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")";
+        String tekst = tekst(code, in, nu, toestel, log, toolTekst);
+        synchronized (KLAAR) {
+            KLAAR.put(code, tekst);
+            while (KLAAR.size() > MAX_KLAAR) KLAAR.remove(KLAAR.keySet().iterator().next());
+        }
+        JSONObject uit = new JSONObject();
+        try { uit.put("code", code).put("tekst", tekst).put("vraag", in.optInt("vraag")); } catch (Exception ignored) { }
+        return uit;
+    }
+
+    static String klaar(String code) { synchronized (KLAAR) { String t = KLAAR.get(code); return t == null ? "" : t; } }
+
+    static void vergeet(String code) { synchronized (KLAAR) { KLAAR.remove(code); } }
+
+    /** Waar het in de repository komt: melding/<tijd UTC>-<installatie>-<code>.txt. */
+    static String pad(long nu, String installId, String code) {
+        String naam = Statistiek.path(nu, installId);
+        return "melding/" + naam.substring(naam.lastIndexOf('/') + 1).replace(".json", "") + "-" + code + ".txt";
+    }
+
+    /** Verstuurt precies de klaargezette tekst. "" bij succes, anders de reden. Niet op de hoofdthread. */
+    static String stuur(Context c, String code, String tool, String kort) {
+        if (!codeOk(code)) return "Deze melding is er niet meer";
+        String tekst = klaar(code);
+        if (tekst.isEmpty()) return "Deze melding is er niet meer";
+        long nu = System.currentTimeMillis();
+        String r = Statistiek.zet(c, pad(nu, Statistiek.installId(c), code), tekst, "Melding " + code);
+        if (r.isEmpty()) {
+            vergeet(code);
+            Diagnose.noteer(c, nu, "melding", tekst.length());
+            onthoud(c, code, nu, tool, kort);
+            App.log(c, "MELDING", "verstuurd: " + code);
+        }
+        return r;
+    }
+
+    /** Het lijstje van verstuurde meldingen op deze telefoon (niet in backups): code, tijd, tool en het begin van de omschrijving. */
+    static void onthoud(Context c, String code, long nu, String tool, String kort) {
+        SharedPreferences p = Statistiek.prefs(c);
+        synchronized (Melding.class) {
+            JSONArray oud = lijst(p.getString("meldingen", "")), uit = new JSONArray();
+            try {
+                String k = omschrijving(kort);
+                if (k.length() > 80) k = k.substring(0, 80) + "…";
+                uit.put(new JSONObject().put("code", code).put("t", nu).put("tool", id(tool)).put("kort", k));
+                for (int i = 0; i < oud.length() && uit.length() < MAX_LIJST; i++) uit.put(oud.get(i));
+            } catch (Exception ignored) { }
+            p.edit().putString("meldingen", uit.toString()).apply();
+        }
+    }
+
+    static JSONArray lijst(String bewaard) {
+        try { return bewaard == null || bewaard.isEmpty() ? new JSONArray() : new JSONArray(bewaard); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    /** {klaar: bestemming ingesteld, kan (niet in de Play-versie), repo, lijst} */
+    static JSONObject staat(Context c) {
+        JSONObject uit = new JSONObject();
+        try {
+            JSONObject s = Statistiek.state(c);
+            uit.put("klaar", !s.optString("repo").isEmpty() && s.optBoolean("token")).put("repo", s.optString("repo"))
+                    .put("kan", PlayPolicy.allows(c, "statistiek")).put("lijst", lijst(Statistiek.prefs(c).getString("meldingen", "")));
+        } catch (Exception ignored) { }
+        return uit;
+    }
+}

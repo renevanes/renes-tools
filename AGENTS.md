@@ -761,6 +761,37 @@ met leesrechten** en draait `python3 tools/logboek/analyse.py <map> --sinds <laa
   een melding, namen (ook niet van leveranciers of bronnen), installatie-id's of iets uit `diagnose/` in een issue,
   commit, test of wijzigingsregel.
 
+## Probleem melden (Melding) en een melding nalopen
+Wens van Rene (11-12-2026: "een probleem melden zodat Claude het kan analyseren, zonder screenshots of privégegevens").
+Scherm `s-melden` (`57-melden.html`, `89-melden.js`, prefix `pm`; Java `Melding`, `FacturenMelding`; brug `melding*`).
+- **Openen**: de vaste knop helemaal rechts in de kop van elk scherm (`.nav-meld`, `pmKnoppen`, wens van Rene 11-12-2026;
+  telt niet mee in de volgorde van de kopknoppen), lang drukken op de titel (`.hdr h1`) (ook in een losse app: `soloOk`), de rij bovenaan
+  Foutrapport en statistieken, of de knop op een factuur (`#fs-melden`) en een leverancier (`#fl-melden`). Het scherm dat
+  open was is gekozen; een recent scherm kiezen kan (`pm.spoor`, alleen namen). `PM_ITEM[scherm]` geeft wat daar open is
+  (`{soort, id}`); de tool volgt uit de vaste `BACK` (`PM_BACK`: `faNaar` past `BACK` onderweg aan).
+- **Inhoud** (`Melding.tekst`): code `M-XXXXX`, versie, toestel, wat Rene schreef (door `Logboek.schoon`), tool, scherm,
+  de weg ernaartoe, gekozen tabbladen (alleen namen, `Melding.id`), het foutlogboek van de laatste `LOG_UREN` (opgeschoond)
+  en, als Rene het aan laat, de gegevens van de tool **als kenmerken**: een letter + 6 hex van SHA-256 met het zout van
+  `facturen/leren.json` (`FacturenMelding.k`; leveranciers = `FacturenLeren.levHash`, dus gelijk aan `lev=` in het logboek
+  FACTUURHERKEN). Nooit namen, adressen, domeinen, nummers, bedragen of tekst; `MeldingTest` controleert dat. Een tool op
+  slot (`tsVerborgen`) geeft geen gegevens mee.
+- **Eerst bekijken**: `meldingMaak` maakt de tekst (eigen draad) en houdt hem in het geheugen (`KLAAR`); de interface toont
+  precies die tekst (`#pm-uit`, `textContent`) en Versturen (`meldingStuur`) stuurt precies die naar `melding/<tijd>-<installatie>-<code>.txt`
+  van de privé repository (`Statistiek.zet`). Kopiëren kan altijd. Verstuurd = in "Wat de telefoon verliet" en in het
+  lijstje Eerdere meldingen (`statistiek` → `meldingen`, gaat niet mee in backups). Logsoort `MELDING` alleen met de code.
+- **Facturen** (`FacturenMelding.bouw`, zuiver): kop "Opvallend" met leveranciers die facturen van meer afzenders hebben,
+  facturen waarvan de afzender de leverancier tegenspreekt (`FacturenHerken.spreektTegen`), facturen waarvoor de herkenning
+  nu iets anders kiest (`FacturenHerken.kies`), en mails met facturen bij twee leveranciers; daarna alle leveranciers
+  (soort, vlaggen, aantal, soort naam, herkenning als kenmerken) en de facturen van de leverancier waar het over gaat (of de
+  nieuwste). In Facturen → Leveranciers vindt zoeken op een kenmerk (`L` + 6 hex) die leverancier (`faKenmerk`).
+- **Nalopen** (een agent, als Rene een code noemt): koppel de privé repository `renes-tools-statistiek` alleen met
+  leesrechten, lees `melding/*-<code>.txt`, en zo nodig `logboek/` rond die tijd (zelfde kenmerken). Leg de oorzaak in de
+  code vast met een test met verzonnen gegevens; noem in de openbare repository (commit, issue, test, wijzigingsregel)
+  niets uit de melding, ook geen kenmerken. In het antwoord aan Rene mag een kenmerk wel: hij zoekt het op in de app.
+- **Nieuwe tool die gegevens meegeeft**: een eigen klasse die alleen kenmerken, soorten en aantallen geeft (zoals
+  `FacturenMelding`), een regel in `Melding.tool`, de naam in `PM_TOOLS`, eventueel `PM_ITEM` voor zijn detailscherm, en
+  een test die nakijkt dat er niets leesbaars in staat. Tests: `MeldingTest`, `tests/ui/melden.test.js`.
+
 ## Opruimen en versimpelen (bij elke scan, dus wekelijks)
 De scan (`python3 .github/scripts/opruim-scan.py`, ook lokaal te draaien) zoekt op naam naar dode code (JS-functies,
 Java-classes en -methoden, brugfuncties, CSS-klassen) en naar plekken om te versimpelen (grootste bestanden, langste

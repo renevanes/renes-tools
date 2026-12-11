@@ -410,6 +410,7 @@ function flOpen(l, nieuw){
   const eg = faSt.herkennen || {};
   $('#fl-e-nr').value = (eg.nummers || []).join(', '); $('#fl-e-adr').value = (eg.adressen || []).join(', ');
   $('#fl-msg').textContent = '';
+  $('#fl-melden').style.display = !!nieuw || typeof Android.meldingMaak !== 'function' ? 'none' : '';
   flBron(); flPlan(); flZoek(); flOpslag(); flPeriode(); flOver();
   flTab(faEdit.soort === 'mail' ? 'zoek' : faUit(faEdit) ? 'herk' : 'inlog');
   faNaar('faclev');
@@ -866,6 +867,7 @@ function fsToon(sha){
   if (!faDos) fdLaad();
   const s = (faDos.items || []).find(x => x.sha === sha); if (!s) return;
   fsSha = sha;
+  $('#fs-melden').style.display = typeof Android.meldingMaak !== 'function' ? 'none' : '';
   const m = s.meta || {}, b = s.bron || {};
   $('#fs-h').textContent = s.leverancierNaam || 'Factuur';
   const rij = (k, v) => v ? '<div class="bkres"><b>' + esc(k) + '</b><span style="overflow-wrap:anywhere">' + esc(v) + '</span></div>' : '';

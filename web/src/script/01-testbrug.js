@@ -2094,6 +2094,16 @@ if (!window.Android) window.Android = (function(){
     diagnoseWis(){ this._diag.items = []; },
     diagnoseAuto(on){ this._diag.auto = !!on; },
     diagnoseKopieer(id){ this._diag.gekopieerd = id; },
+    _melding: { n: 0, klaar: {}, lijst: [], laatst: null },
+    meldingStaat(){ const s = this._stat; return JSON.stringify({ klaar: !!(s.repo && s.token), kan: true, repo: s.repo, lijst: this._melding.lijst }); },
+    meldingMaak(json){ const m = this._melding, inn = JSON.parse(json), code = 'M-' + 'ABCDE'.slice(0, 4) + (++m.n); m.laatst = inn;
+      const tekst = 'Melding ' + code + '\nWat er misgaat (Rene):\n' + inn.tekst + '\n\nTool: ' + inn.tool + '\nScherm: ' + inn.scherm + '\nWeg ernaartoe: ' + (inn.spoor || []).join(' → ') + (inn.tabs && inn.tabs.length ? '\nTabbladen: ' + inn.tabs.join(', ') : '')
+        + (inn.gegevens ? '\n\n== Gegevens van de tool (alleen kenmerken) ==\n' + (inn.item ? 'Gaat over: ' + inn.item.soort + ' ' + (inn.item.soort === 'factuur' ? 'Fa1b2c3' : 'L4d5e6f') + '\n' : '') + 'Leveranciers: L4d5e6f soort=uitmail facturen=3\n' : '') + (inn.logboek ? '\n== Foutlogboek ==\n' : '');
+      m.klaar[code] = tekst; setTimeout(() => window.onMeldingKlaar(JSON.stringify({ code, tekst, vraag: inn.vraag })), 30); },
+    meldingStuur(code, tool, kort){ const s = this._stat, m = this._melding; setTimeout(() => { if (!(s.repo && s.token)) { window.onMeldingVerstuurd(JSON.stringify({ code, fout: 'Stel eerst de repository en de sleutel in' })); return; } if (!m.klaar[code]) { window.onMeldingVerstuurd(JSON.stringify({ code, fout: 'Deze melding is er niet meer' })); return; } m.verstuurd = m.klaar[code]; delete m.klaar[code]; m.lijst.unshift({ code, t: Date.now(), tool, kort: String(kort).slice(0, 80) }); this._diag.sent.unshift({ t: Date.now(), tool: 'melding', n: m.verstuurd.length }); window.onMeldingVerstuurd(JSON.stringify({ code, fout: '' })); }, 30); },
+    meldingKopieer(code){ this._melding.gekopieerd = this._melding.klaar[code] || ''; },
+    meldingVergeet(code){ delete this._melding.klaar[code]; },
+    meldingKenmerk(soort, id){ return soort === 'leverancier' ? 'L' + ('000000' + (Math.abs([...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 0xffffff).toString(16)).slice(-6) : soort === 'factuur' ? 'Fa1b2c3' : ''; },
     diagnoseStuur(id){ const s = this._stat; setTimeout(() => { if (!(s.repo && s.token)) { window.onDiagnose('Stel eerst de repository en de sleutel in'); return; } this._diagWeg(id); window.onDiagnose(''); }, 30); },
     _log: { aan: true, laatst: 0, resultaat: '', voorbeeld: 'Logboek Tools test\n\n2026-11-24 10:00:00 [JS] vtest (1)\nfout @x.js:1\n\n', verstuurd: 0 },
     logboekStaat(){ const l = this._log, s = this._stat; return JSON.stringify({ aan: l.aan, klaar: !!(s.repo && s.token), kan: true, laatst: l.laatst, resultaat: l.resultaat }); },

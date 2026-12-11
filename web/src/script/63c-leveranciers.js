@@ -43,9 +43,13 @@ function faUitZoekQ(n){
 /** Past de leverancier bij de zoekvraag: naam, afzenders, domeinen en namen waaraan hij herkend wordt. */
 function faUitPast(l, q){
   if (!q) return true;
+  if (/^l[0-9a-f]{6}$/.test(q) && typeof Android.meldingKenmerk === 'function') return faKenmerk(l.id).toLowerCase() === q; // kenmerk uit een melding
   const h = l.herken || {};
   return [faNaam(l), l.naam, ...(h.afzenders || []), ...(h.domeinen || []), ...(h.namen || [])].some(x => String(x || '').toLowerCase().includes(q));
 }
+/** Het kenmerk van een leverancier in een melding en het logboek (Probleem melden), om een antwoord van Claude terug te vinden. */
+const FA_KENMERK = {};
+function faKenmerk(id){ return FA_KENMERK[id] || (FA_KENMERK[id] = Android.meldingKenmerk('leverancier', id) || ''); }
 /** Van buiten Facturen: zoeken en bron leeg, Te beoordelen weer kort en de groepen weer zoals bij het begin. */
 function faUitOpnieuw(){ uiTab('#fa-lt', 'alle'); faBeoorMax = FA_BEOOR_STAP; faUitOpen = null; const z = $('#fa-lev-zoek'), b = $('#fa-lev-bron'); if (z) z.value = ''; if (b) b.value = ''; }
 function faBeoorMeer(){
