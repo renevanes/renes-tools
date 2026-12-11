@@ -194,11 +194,12 @@ const assert = require('node:assert');
     await pg.evaluate(() => { const e = pdFeed.items.find(x => x.key === Android._pc.st.ep.key); Android._pc.st = { status: 'stopped' }; pcPlayEp(Object.assign({}, e, { pos: 0 }), pdPod, false); });
     await pg.waitForTimeout(100);
     assert.ok((await P()).st.pos >= 600000, 'bewaarde plek gebruikt: ' + (await P()).st.pos);
-    // Gestopt: slaaptimer kan niet
+    // Gestopt: de slaaptimer wacht tot er weer iets speelt (wens van Rene 11-12-2026)
     await pg.evaluate(() => { Android.podStop(); pcPoll(true); sleepOpen('pod'); });
     await pg.click('#sl-quick button[data-m="30"]'); await pg.waitForTimeout(150);
-    assert.match(await pg.textContent('#toast'), /Start eerst een aflevering/);
-    await pg.evaluate(() => sleepClose());
+    assert.match(await pg.textContent('#toast'), /begint als je afspeelt/);
+    assert.strictEqual(await pg.evaluate(() => Android._pc.wacht), 30);
+    await pg.evaluate(() => { sleepOpen('pod'); sleepOff(); });
     assert.strictEqual(await pg.isVisible('#plbar'), false, 'gestopt: geen speler meer');
     // Terug: podcast → podcasts → home
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
