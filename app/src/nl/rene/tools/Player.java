@@ -36,6 +36,7 @@ final class Player {
                 RadioService.send(c, RadioService.STOP, null); // de radio laat je niet op de achtergrond doorbufferen
             }
         } else if (RADIO.equals(src)) {
+            PodcastService.zetWacht(0); // een podcasttimer die op afspelen wachtte: de radio gaat nu voor
             if (PodcastService.inst != null) {
                 if (PodcastService.sleepAt > now + 30_000) sleep = PodcastService.sleepAt;
                 else if (PodcastService.sleepEnd && PodcastService.dur > 0) {

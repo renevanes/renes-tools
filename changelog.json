@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.342",
+    "date": "2026-12-11",
+    "changes": [
+      "Podcasts: een slaaptimer die je instelt voordat er iets speelt, staat meteen in de speler (bijvoorbeeld 1 u 00) en begint te lopen zodra je afspeelt."
+    ]
+  },
+  {
     "version": "1.341",
     "date": "2026-12-10",
     "changes": [

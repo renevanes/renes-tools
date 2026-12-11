@@ -71,7 +71,7 @@ function plEcht(){
     const s = pcSt, e = s.ep || {}, p = s.pod || {}, status = s.status === 'idle' ? 'paused' : s.status;
     return { src, status, playing: status === 'playing' || status === 'connecting', key: e.key, title: e.title || 'Aflevering', sub: p.title || '',
       kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: +s.pos || 0, dur: +s.dur || 0,
-      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep, bellen: !!s.bellen };
+      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, sleepWacht: +s.sleepWacht || 0, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep, bellen: !!s.bellen };
   }
   if (src === 'radio') {
     const s = rdState, st = s.station || {}, inf = s.info || {}, status = s.status || 'stopped';
@@ -284,12 +284,16 @@ function plRender(){
   $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
   // Slaaptimer: de stand staat onder het maantje (nog … min, of na deze aflevering); de tijd zelf in het venster
   const sl = $('#pl-sleep');
-  const rest = m.sleepAt ? Math.max(0, Math.round((m.sleepAt - Date.now()) / 6e4)) : 0;
+  // Gezet terwijl er nog niets speelde (sleepWacht): de gekozen tijd, die begint zodra er iets speelt
+  const wacht = !m.sleepAt && !m.sleepEnd ? +m.sleepWacht || 0 : 0;
+  const rest = m.sleepAt ? Math.max(0, Math.round((m.sleepAt - Date.now()) / 6e4)) : Math.max(0, wacht);
   const kort = rest >= 60 ? Math.floor(rest / 60) + ' ' + t('u') + ' ' + String(rest % 60).padStart(2, '0') : rest + ' min'; // kort: past onder het maantje
-  plSetText($('#pl-sleep-l'), m.sleepAt ? t('nog {duur}', { duur: kort }) : m.sleepEnd ? t('na aflevering') : t('Slaaptimer'));
+  plSetText($('#pl-sleep-l'), m.sleepAt ? t('nog {duur}', { duur: kort }) : m.sleepEnd || wacht === -1 ? t('na aflevering') : wacht > 0 ? kort : t('Slaaptimer'));
   sl.setAttribute('aria-label', m.sleepAt ? t('Slaaptimer, nog {duur}, stopt om {tijd}', { duur: fmtMin(rest), tijd: fmtTime(m.sleepAt, { hour: '2-digit', minute: '2-digit' }) })
-    : m.sleepEnd ? t('Slaaptimer, na aflevering: stopt aan het einde van deze aflevering') : t('Slaaptimer'));
-  sl.classList.toggle('on', !!(m.sleepAt || m.sleepEnd));
+    : m.sleepEnd ? t('Slaaptimer, na aflevering: stopt aan het einde van deze aflevering')
+    : wacht > 0 ? t('Slaaptimer, {duur}: begint als je afspeelt', { duur: fmtMin(rest) })
+    : wacht === -1 ? t('Slaaptimer, na aflevering: begint als je afspeelt') : t('Slaaptimer'));
+  sl.classList.toggle('on', !!(m.sleepAt || m.sleepEnd || wacht));
 
   // Extra's
   $('#pl-radio').style.display = m.src === 'radio' && !m.cast ? '' : 'none';
@@ -403,7 +407,7 @@ function plVbModel(){
   return { src: 'podcast', status: 'paused', playing: false, voorbeeld: true, key: e.key, title: e.title || t('Aflevering'), sub: p.title || '',
     kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: dur > 0 ? Math.min(plVb.pos, dur) : plVb.pos,
     dur, speed: echt.speed || (pcSt && pcSt.speed) || 1, desc: e.desc || '', pod: p, ep: e,
-    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, cast: echt.cast, volume: echt.volume };
+    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, sleepWacht: echt.sleepWacht || (!plCast.active && echt.src !== 'radio' && +pcSt.sleepWacht) || 0, cast: echt.cast, volume: echt.volume };
 }
 /* ▶ in de speler: nu echt afspelen, waar je was (of vanaf het begin) */
 function plVbSpeel(vanafBegin){

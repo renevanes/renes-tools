@@ -61,6 +61,11 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     static volatile long sleepAt = 0;             // 0 = geen slaaptimer
     static volatile boolean buffering;            // speelt, maar wacht op gegevens (de interface toont "Bufferen…")
     static volatile boolean sleepEnd = false;     // stoppen aan het einde van de aflevering
+    /** Slaaptimer gezet terwijl er nog niets speelde: minuten (of -1 = na de aflevering), begint bij afspelen (0 = geen).
+     *  Geldt hooguit WACHT_MS (daarna vergeten: een oude keuze mag niet onverwacht een volgende avond stoppen). */
+    static volatile int sleepWacht = 0;
+    static volatile long sleepWachtT = 0;
+    static final long WACHT_MS = 2 * 3_600_000L;
     /** Het laatst overgeslagen stuk (reclame, intro of einde) als JSON, voor de melding met Terug; null = niets. */
     static volatile String overgeslagen;
     /** Iets om kort te melden in de interface ({wat: zacht|terug, t}): zacht begonnen, of terug in de vorige aflevering. */
@@ -146,6 +151,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Opdracht vanuit de app. Afspelen start de service; de rest gaat naar de lopende service. */
     static void send(Context c, String action, String extra) {
         PodcastService s = inst;
+        if (STOP.equals(action)) zetWacht(0); // ✕: ook een slaaptimer die op afspelen wachtte
         try {
             if (PLAY.equals(action) || (RESUME.equals(action) && s == null)) {
                 stopPending = false;
@@ -166,12 +172,20 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         }
     }
 
+    /** De slaaptimer die wacht tot er iets speelt (0 = geen, of verlopen). */
+    static synchronized int wacht() {
+        int w = sleepWacht;
+        if (w != 0 && System.currentTimeMillis() - sleepWachtT > WACHT_MS) { sleepWacht = 0; return 0; }
+        return w;
+    }
+    static synchronized void zetWacht(int m) { sleepWachtT = System.currentTimeMillis(); sleepWacht = m; }
+
     static float clampSpeed(float v) { return Math.max(0.5f, Math.min(3f, v)); }
 
     static String stateJson() {
         try {
             JSONObject o = new JSONObject().put("status", status).put("pos", pos).put("dur", dur).put("speed", speed)
-                    .put("sleepAt", sleepAt).put("sleepEnd", sleepEnd).put("buffering", buffering && "playing".equals(status))
+                    .put("sleepAt", sleepAt).put("sleepEnd", sleepEnd).put("sleepWacht", wacht()).put("buffering", buffering && "playing".equals(status))
                     .put("bellen", bellen).put("speedEigen", speedEigen).put("spoelTerug", spoelT).put("spoelVooruit", spoelV);
             if (ep != null) o.put("ep", new JSONObject(ep));
             if (pod != null) o.put("pod", new JSONObject(pod));
@@ -406,6 +420,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 int m = 0;
                 try { m = Integer.parseInt(x); } catch (Exception ignored) { }
                 h.removeCallbacks(sleepTick);
+                zetWacht(0); // de speler loopt al: de timer begint nu
                 boolean wasAan = sleepAt > 0 || sleepEnd;
                 if (m == 0) slaapSessie = 0; // uitgezet: wakker (wat al afliep blijft open staan in de lijst)
                 else { if (!wasAan || slaapSessie == 0) slaapSessie = System.currentTimeMillis(); teken(curPos()); }
@@ -442,6 +457,18 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         // Vanaf nu is dit wat er speelt: de radio stopt; een slaaptimer daarvan loopt hier door
         long other = Player.takeOver(this, Player.PODCAST);
         if (other > 0 && sleepAt == 0 && !sleepEnd) { if (slaapSessie == 0) slaapSessie = System.currentTimeMillis(); sleepAt = other; sleepTotalMs = other - System.currentTimeMillis(); fadeMin = 1f; h.removeCallbacks(sleepTick); h.post(sleepTick); }
+        // Een slaaptimer die Rene zette toen er nog niets speelde (hooguit WACHT_MS geleden): begint nu. De radio wist hem
+        // als die begint, dus een timer van de radio hierboven is ouder: de wachtende gaat voor
+        int w = wacht();
+        if (w != 0) {
+            zetWacht(0);
+            slaapSessie = System.currentTimeMillis(); teken(startMs);
+            sleepEnd = w == -1;
+            sleepAt = w > 0 ? System.currentTimeMillis() + w * 60_000L : 0;
+            sleepTotalMs = w > 0 ? w * 60_000L : 0; fadeMin = 1f;
+            h.removeCallbacks(sleepTick);
+            if (sleepAt > 0) h.post(sleepTick);
+        }
         release();
         prepared = false;
         error = null;

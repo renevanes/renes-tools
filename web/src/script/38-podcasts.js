@@ -65,7 +65,7 @@ function pcStartPoll(){}
 function pcStopPoll(){}
 function pcPoll(force){
   pcSt = rdJson(Android.podState(), {});
-  const sig = JSON.stringify([pcSt.status, pcSt.ep && pcSt.ep.key, pcSt.speed, pcSt.sleepAt, pcSt.sleepEnd, pcSt.error, Math.floor(Date.now() / 3e4)]);
+  const sig = JSON.stringify([pcSt.status, pcSt.ep && pcSt.ep.key, pcSt.speed, pcSt.sleepAt, pcSt.sleepEnd, pcSt.sleepWacht, pcSt.error, Math.floor(Date.now() / 3e4)]);
   if (force || sig !== pcLastSig) {
     const keyChanged = !pcLastSig || JSON.parse(pcLastSig)[1] !== (pcSt.ep && pcSt.ep.key);
     pcLastSig = sig;
@@ -591,18 +591,19 @@ function sleepState(){ return slTarget === 'pod' ? rdJson(Android.podState(), {}
 const SL_SNEL = [10, 15, 20, 30, 45, 60, 90, 120];
 function sleepOpen(target){
   slTarget = target === 'radio' ? 'radio' : 'pod';
-  const st = sleepState(), active = !!(st.sleepAt || st.sleepEnd);
+  const st = sleepState(), wacht = !st.sleepAt && !st.sleepEnd ? +st.sleepWacht || 0 : 0, active = !!(st.sleepAt || st.sleepEnd || wacht);
   // De standaardtijd uit Instellingen van Podcasts → Avond en slapen, anders de laatst gekozen tijd
   const std = typeof sleepStd === 'function' ? sleepStd() : 0;
   $('#sl-range').value = Math.max(1, Math.min(240, std || +store.get('sleepMin', 30) || 30));
   // Eén tik op een tijd start de timer meteen
   $('#sl-quick').innerHTML = SL_SNEL.map(m => '<button data-m="' + m + '" onclick="sleepKies(' + m + ')"' + (m === std ? ' class="std"' : '')
     + ' aria-label="' + esc(m === std ? t('{n} minuten (standaard)', { n: m }) : t('{n} minuten', { n: m })) + '"><b>' + m + '</b><small>' + (m === std ? esc(t('standaard')) : 'min') + '</small></button>').join('');
-  $('#sl-end').style.display = slTarget === 'pod' && !st.sleepEnd ? '' : 'none'; // loopt hij al tot het einde: dat staat in de stand
+  $('#sl-end').style.display = slTarget === 'pod' && !st.sleepEnd && wacht !== -1 ? '' : 'none'; // loopt hij al tot het einde: dat staat in de stand
   $('#sl-nu').hidden = !active;
   $('#sl-state').textContent = st.sleepAt ? t('Stopt om {tijd} · nog {duur}', { tijd: fmtTime(st.sleepAt, { hour: '2-digit', minute: '2-digit' }), duur: fmtMin((st.sleepAt - Date.now()) / 6e4) })
-    : st.sleepEnd ? t('Stopt aan het einde van deze aflevering') : '';
-  $('#sl-add').style.display = st.sleepAt ? '' : 'none';
+    : st.sleepEnd ? t('Stopt aan het einde van deze aflevering')
+    : wacht > 0 ? t('{duur}, begint als je afspeelt', { duur: fmtMin(wacht) }) : wacht === -1 ? t('Na de aflevering, begint als je afspeelt') : '';
+  $('#sl-add').style.display = st.sleepAt || wacht > 0 ? '' : 'none';
   $('#sl-off').style.display = active ? '' : 'none';
   $('#sl-vraag').textContent = active ? t('Of stop na') : t(slTarget === 'pod' ? 'Stop de podcast na' : 'Stop de radio na');
   $('#sl-eigen').open = false;
@@ -647,8 +648,11 @@ function sleepShow(){
   $('#sl-min').textContent = m;
 }
 function sleepStep(d){ $('#sl-range').value = Math.max(1, Math.min(240, +$('#sl-range').value + d)); sleepShow(); }
+/* Wacht de podcasttimer tot er iets speelt (gezet terwijl er nog niets speelde)? */
+function sleepWacht(){ return slTarget === 'pod' ? +sleepState().sleepWacht || 0 : 0; }
 function sleepApply(m){
   if (slTarget === 'pod') { const e = Android.podSleep(m); if (e) { toast(e); return false; } } else Android.radioSleep(m);
+  if (slTarget === 'pod') pcPoll(true); // meteen zichtbaar onder het maantje (ook als hij wacht tot er iets speelt)
   setTimeout(() => { if (slTarget === 'pod') pcPoll(true); else if (typeof rdPollOnce === 'function') rdPollOnce(); }, 250);
   return true;
 }
@@ -656,9 +660,9 @@ function sleepStart(){
   const m = +$('#sl-range').value;
   store.set('sleepMin', m);
   sleepClose();
-  if (sleepApply(m)) toast(t('Slaaptimer: stopt over {duur}', { duur: fmtMin(m) }));
+  if (sleepApply(m)) toast(sleepWacht() ? t('Slaaptimer: {duur}, begint als je afspeelt', { duur: fmtMin(m) }) : t('Slaaptimer: stopt over {duur}', { duur: fmtMin(m) }));
 }
-function sleepEnd(){ if (slTarget !== 'pod') return; sleepClose(); if (sleepApply(-1)) toast('Slaaptimer: stopt aan het einde van deze aflevering'); }
+function sleepEnd(){ if (slTarget !== 'pod') return; sleepClose(); if (sleepApply(-1)) toast(sleepWacht() ? t('Slaaptimer: na de aflevering, begint als je afspeelt') : 'Slaaptimer: stopt aan het einde van deze aflevering'); }
 function sleepAt(){
   const v = /^(\d{1,2}):(\d{2})$/.exec($('#sl-time').value || '');
   if (!v) { toast('Kies een tijd'); return; }
@@ -666,7 +670,7 @@ function sleepAt(){
   const when = new Date(rgNextAt(v[1].padStart(2, '0') + ':' + v[2], Date.now()));
   const m = Math.max(1, Math.ceil((when.getTime() - Date.now()) / 6e4));
   sleepClose();
-  if (sleepApply(m)) toast(t('Slaaptimer: stopt om {tijd}', { tijd: fmtTime(when, { hour: '2-digit', minute: '2-digit' }) }));
+  if (sleepApply(m)) toast(sleepWacht() ? t('Slaaptimer: {duur}, begint als je afspeelt', { duur: fmtMin(m) }) : t('Slaaptimer: stopt om {tijd}', { tijd: fmtTime(when, { hour: '2-digit', minute: '2-digit' }) }));
 }
 function sleepAdd(n){
   const st = sleepState();
@@ -678,6 +682,6 @@ function sleepAdd(n){
 }
 function sleepOff(){
   const st = sleepState();
-  if (st.sleepAt || st.sleepEnd) { sleepApply(0); toast('Slaaptimer uit'); }
+  if (st.sleepAt || st.sleepEnd || +st.sleepWacht) { sleepApply(0); toast('Slaaptimer uit'); }
   sleepClose();
 }

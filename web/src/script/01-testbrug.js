@@ -1573,11 +1573,12 @@ if (!window.Android) window.Android = (function(){
       const meld = o.at != null ? { wat: 'terug', t: Date.now() } : this._pc.st.meld;
       this._pc.st = { status: 'connecting', meld, ep: o.ep, pod: o.pod, pos: from, dur: (o.ep.dur || 0) * 1000, at: Date.now(), sleepAt: this._pc.st.sleepAt || 0, sleepEnd: !!this._pc.st.sleepEnd };
       this._pc.recent = [{ ep: o.ep, pod: o.pod, t: Date.now() }].concat(this._pc.recent.filter(r => r.ep.key !== o.ep.key));
+      this._pcWachtNeem();
       setTimeout(() => { if (this._pc.st.status === 'connecting') { this._pc.st.status = 'playing'; this._pc.st.at = Date.now(); } }, 150); return ''; },
     podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; st.bellen = false; this._pcSave(); },
     podBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st = this._pc.st; if (aan && !/playing|connecting/.test(st.status || '')) return 'Start eerst een aflevering'; st.bellen = !!aan; return ''; },
-    podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); st.status = 'playing'; st.at = Date.now(); } },
-    podStop(){ this._pcSave(); this._pc.st = { status: 'stopped' }; },
+    podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); if (st.status === 'idle') this._pcWachtNeem(); st.status = 'playing'; st.at = Date.now(); } },
+    podStop(){ this._pcSave(); this._pc.wacht = 0; this._pc.st = { status: 'stopped' }; },
     // Zoals LOS in PodcastService (melding weggeveegd, Stoppen in de melding, Android stopt de speler): de speler is weg,
     // maar podState geeft de laatste aflevering terug als gepauzeerd ("idle"), zodat ▶ verder gaat waar je was
     _pcLos(){ const st = this._pc.st; if (!st.ep) return; st.pos = this._pcPos(); st.status = 'idle'; this._pcSave();
@@ -1592,9 +1593,12 @@ if (!window.Android) window.Android = (function(){
     _ovPer(){ const st = this._pc.st, id = st.pod && st.pod.id; return id && this._ov.per ? this._ov.per[id] : null; },
     _pcEigen(){ const p = this._ovPer() || {}, ov = this._ov;
       return { speed: 'snelheid' in p ? +p.snelheid : this._pc.global ?? this._pc.speed, speedEigen: 'snelheid' in p, spoelTerug: p.spoelTerug || ov.spoelTerug || 15, spoelVooruit: p.spoelVooruit || ov.spoelVooruit || 30 }; },
-    podSleep(m){ const st = this._pc.st; if (!st.ep) return m ? 'Start eerst een aflevering' : ''; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; this._pc.lastSleep = m; return ''; },
-    podSleepAdd(m){ const st = this._pc.st; if (!st.ep) return 'Start eerst een aflevering'; st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
-    podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos }, e)); },
+    // Zoals PodcastBridge: draait de speler nog niet (niets gespeeld, of losgelaten: idle), dan wacht de timer tot er iets speelt
+    _pcWeg(){ const st = this._pc.st; return !st.ep || st.status === 'idle' || st.status === 'stopped'; },
+    _pcWachtNeem(){ const w = this._pc.wacht || 0, st = this._pc.st; this._pc.wacht = 0; if (w) { st.sleepEnd = w === -1; st.sleepAt = w > 0 ? Date.now() + w * 6e4 : 0; } },
+    podSleep(m){ const st = this._pc.st; this._pc.lastSleep = m; if (this._pcWeg()) { this._pc.wacht = Math.max(-1, Math.min(1440, m)); return ''; } this._pc.wacht = 0; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; return ''; },
+    podSleepAdd(m){ const st = this._pc.st; if (this._pcWeg()) { this._pc.wacht = Math.min(1440, Math.max(0, this._pc.wacht || 0) + Math.max(1, Math.min(240, m))); return ''; } st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
+    podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos, sleepWacht: this._pc.wacht || 0 }, e)); },
     podShare(t, l){ this._pc.shared = [t, l]; },
     /* Overslaan (PodcastOverslaan): instellingen, en Terug na een overgeslagen stuk */
     _ov: { reclame: true, woorden: '', per: {} },
