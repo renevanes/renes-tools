@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.344",
-  "versionCode": 345,
+  "versionName": "1.345",
+  "versionCode": 346,
   "nativeLevel": 287,
   "web": "index.html",
-  "webSha256": "43ecdc05ba35664fd35ae2bbf49640c2d7e6e83347b744796d762b0c94553222",
+  "webSha256": "e78aca65209b18fc2ef3a2cd79e5125143355c735877ae354d55e5d24eaa12cb",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f4729b7e9d5f5e0a50b8391fd5cdb60e1e80317fbe08ec98ce21b5db2fae8e32",
+  "apkSha256": "93c34ef0dcd64827ba820f51ad322ac403e3cc40b49543a402aba47dda408475",
   "apkBytes": 32815659,
   "changelog": [
+    {
+      "version": "1.345",
+      "date": "2026-12-11",
+      "changes": [
+        "Notities: je notities staan nu meteen in beeld, ook op een klein scherm. De grote teltegels zijn één regel boven de lijst, de filters staan op één regel die opzij schuift, Inspreken zit in de kop en Backup maken in het menu ⋯.",
+        "Podcasts: als er iets anders gaat spelen, springt de focus (TalkBack) niet meer naar boven en blijven je vinkjes bij Misschien gemist staan."
+      ]
+    },
     {
       "version": "1.344",
       "date": "2026-12-11",
@@ -156,15 +164,8 @@
       "changes": [
         "Facturen: losse bonnetjes (diners, losse aankopen) toevoegen met een foto of door meer foto's en PDF's tegelijk te importeren. Tools zet het bonnetje recht, leest winkel, datum, totaal, btw per tarief en betaalwijze op de telefoon, en na jouw controle staat het versleuteld in je facturendossier (kluis, map Facturen › Bonnetjes) en gaat het meteen per mail naar je boekhouder (per ontvanger in te stellen: meteen, met de facturen mee, of niet)."
       ]
-    },
-    {
-      "version": "1.325",
-      "date": "2026-12-07",
-      "changes": [
-        "Een tik op de melding \"Tools maakt iets af\" opent nu het scherm Bezig op de achtergrond: je ziet welke tool waarmee bezig is, hoe lang al, en wat net klaar is; tik op een regel om naar die tool te gaan."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-345-f4729b7e9d5f.apk",
-  "webSig2": "IuusL5lZq1RK4YppRFjiCk6KuzTBdQ4jkSaCsADn1fv82ltAebbbzD3U3oZaofGMiaDJEzYlWJV0XuT1QKlTFym7SvSXSNXcYuaY1T0Dkx1AH7pvowPRCFh9ohh5Ec+ZIksVDof3zl1d6NTiFA0L9yWfgAQvbM3ImFvS2Kd2kcBVA3l7WwAHQfgdxV/yDB81imOGD/l18QuuFG5jgeYN1Q3yhrKKgLxfhz7qJgREzPnvkAhQqsUNk2vBiVhGbjpkBVxmORac1hW2Z9bsAKZXlUwy6MZh2Swdf6LIoVewW63wpBnbvSUGSW2VoXq/RApMxzVMS6LAWGJkbYP55l0/C0FLQ0hywELyVC7XX4gmwW1AnmXuLRmWp/aEB7JV9LWgt+NR5hsbuBMkAaBQJO7ofoqswCL9yjuC2kXC9sSTCbFZeMXnCqk8ChZ//64MX1WLVSX0jwliHRBe5QAfMo2xPArkFwLinFltme1NqtzOBrVL6a5R+JnOv0rWExP/5Uob"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-346-93c34ef0dcd6.apk",
+  "webSig2": "qNxXdSxm2PEJsDCnzEnsOK3DpCVNpyTCbTs0cAiC44fBb7Pt9PWyy7clwPxVGhFTLPBybEgUXxtJG5YyRH6QvwjQdZu5U5GUIMGXCoYsjTw0CEVkVEOs835pW8kXmrMvfCmQ8ndRUD9jcComn7qvWWju9ztTLpDsnd2VTbElAC7N9DwM9mZsPn4OcFehNCp8Z/7SFibICdT9RIMpOo47neqxdwFDL/a6+JvTGJx0W0Ys0f9LR+SDCGKOsVY0hGbdgaZojfAfM9bWLJediLEZRRSycOW9RD0uzNWK+yOJDCRqEEy2BkxT8cXMSR/A/o/N+S6PagErhY9bhsgg3fSPJIkA1LmFJeGsTBTJNmitcAt8KneAvb1qTD0itBRKBSynWkBVo6ZqjSu7KKoszQCaNffzuoUy+gJfGNBWcfaeo/wrecCO/qrZc5lktoOHSNr4WkxABeyIzZ/cvMPyKTjYGlRgTAOABgss91sGVdDHJipLRXFWUpbp4wpBZnE2lMeZ"
 }
