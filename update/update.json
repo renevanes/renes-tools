@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.346",
-  "versionCode": 347,
-  "nativeLevel": 288,
+  "versionName": "1.347",
+  "versionCode": 348,
+  "nativeLevel": 289,
   "web": "index.html",
-  "webSha256": "ea3a8e196a1b98ea10ae2d6ec10f416202b3848c14763aff3e798edd748dfd49",
+  "webSha256": "9699c430247d51811be027a00dcd0bc1bb6903280bb73f850bf59045402b51b6",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "94129b0f40c6dd8f3ca872b00b48dfdd705e62e911b14acfced01acdf4f97e92",
-  "apkBytes": 32819755,
+  "apkSha256": "40b0fb326e87e3da7603aff6f9c2b53cd6d2e0e2f6bdc71713454bab4845cb2e",
+  "apkBytes": 32823851,
   "changelog": [
+    {
+      "version": "1.347",
+      "date": "2026-12-11",
+      "changes": [
+        "Facturen: alles wat al in het dossier staat wordt één keer opnieuw uit de facturen gelezen en verbeterd, ook gescande facturen (tekstherkenning op de telefoon). Een verkeerde factuurdatum van een oudere herkenning gaat weg; wat je zelf invulde blijft staan.",
+        "Facturen: de dag van ophalen staat niet meer als factuurdatum in het dossier; een datum die niet in de factuur te vinden is heet nu \"onbekend\".",
+        "Facturen: Dossier → Meer → Alles opnieuw controleren leest elke factuur opnieuw wanneer je wilt.",
+        "Facturen: bij Bewaren wordt alleen wat je veranderde als \"zelf ingevuld\" onthouden; de rest blijft herkend en kan later nog verbeterd worden."
+      ]
+    },
     {
       "version": "1.346",
       "date": "2026-12-11",
@@ -158,15 +168,8 @@
       "changes": [
         "Overzichtelijker: Versie en updates, Automatisch en versleutelen (backup), Instellingen van Nieuws en een ontvanger bij Aanleveren zijn verdeeld over tabbladen; bij Zelf nakijken (Beveiligingscheck) klapt elke stap in en zie je meteen wat nog moet."
       ]
-    },
-    {
-      "version": "1.327",
-      "date": "2026-12-08",
-      "changes": [
-        "Facturen is overzichtelijker: drie tabbladen (Overzicht, Leveranciers, Uit je mail) in plaats van één lange lijst; Opslaan en Koppelingen staan onder de schuifjes rechtsboven."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-347-94129b0f40c6.apk",
-  "webSig2": "Xv3Lox6Evq+ZSJwvz+Gt6JuZIOnB8htCeJD2J00oX9WpJou1sYPb43pZ4K9E+8N1VYpCcbY52bW6bBAF/cr8HPPOLbus6jJtkjV0TmvSCCNGifx9vmXnopmp554jo4zoBXu/P8pXVlo2cJX5jToga1Zui71/KkbdWKbi+eEO2Q6L7dZOepEfOm71Sk25QUgmN0zD2F1r79lK+9aKhq2tSaVElHQClWsnJQUwc3BprSnhviEdwKy0QJnpj1F1NMw8xlXZ+J4E/6CnCrsT6KXqAvyLLaevv3TrWz8JAJgMcpkuO74u3DPTe4JHBeSTziqM4ZFpYOALJ7+B7+Hw5ge/c4C27UUkSEISAiCma91/tGRz7U87KTI0OrHtsTNfyskLa/FqRIu8fUJRyLkvdAOG5T3WABPXCL3XvznyWRN3DUDu8ms2AmhTCEvDY5MGJ+1U6DFqHk5XhYu9AWEvGK6T1YNz/hiCH4BkjD8/LB7HWJn2AbNS1lo+x0ThoVw9+001"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-348-40b0fb326e87.apk",
+  "webSig2": "fEImsALwbZnApDgKhp03x0XXD5jiyqyVqNHSEiAzC+amO47HX3wRYSyBGhyBRJ+MwWqZlozpiPvybzqQJjzcawbgK7A2enX43q5mo+F+5a9yAZD4HzY3w037tKHImwI75fGaRB1Isj7DZfBetQwTdS1M0Huh/bQpZiY5UDnxEZcManM1ck/T3S5wsyZ2RCVxRrmqfTl/MB3QbM32HEwG7iqABatWwh8+TUiACO9XWtdlRezweRub8atDNuNk8pK6hyQ2WCSteNPMvSXk17eRtcqntnikKML5vFToIjnjYGyYElHAxj1fyf8kFbLONEGM0gQ36P6sya99oUxkbEuXfLneTyFYPJtZABbq/JUkwbn7i8Ox2x3nUvzV1U5CMD6d+pt7nzGGqBYsqh1FO4+YILrmiCsISPP0AtPFIFYMgC/d6kbWw7hjeyCwcG2ZSuKL1pAyZtKYH/REvLkobl4xTCxMg0AlxvoMVHDgwkjWEizwpTnjDwR9bM+X9ThzHddE"
 }

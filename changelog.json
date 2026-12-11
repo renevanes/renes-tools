@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.347",
+    "date": "2026-12-11",
+    "changes": [
+      "Facturen: alles wat al in het dossier staat wordt één keer opnieuw uit de facturen gelezen en verbeterd, ook gescande facturen (tekstherkenning op de telefoon). Een verkeerde factuurdatum van een oudere herkenning gaat weg; wat je zelf invulde blijft staan.",
+      "Facturen: de dag van ophalen staat niet meer als factuurdatum in het dossier; een datum die niet in de factuur te vinden is heet nu \"onbekend\".",
+      "Facturen: Dossier → Meer → Alles opnieuw controleren leest elke factuur opnieuw wanneer je wilt.",
+      "Facturen: bij Bewaren wordt alleen wat je veranderde als \"zelf ingevuld\" onthouden; de rest blijft herkend en kan later nog verbeterd worden."
+    ]
+  },
+  {
     "version": "1.346",
     "date": "2026-12-11",
     "changes": [
