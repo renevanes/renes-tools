@@ -2,7 +2,9 @@
 
 Dit is een eenrichtingsproef voor één **afzonderlijke testkluis** in Bitwarden Cloud. Gebruik alleen verzonnen logins. De proef haalt rechtstreeks vanaf de telefoon gegevens op: geen tussenserver, exports, login-wijzigingen of verwijderingen in Bitwarden. De app kan nog geen gebruikersnamen of wachtwoorden tonen.
 
-1. Open in René Tools **Documentenkluis → Bitwarden**. Ontgrendel op het native Android-scherm met de schermvergrendeling.
+1. Open in René Tools **Start → Wachtwoordkluis → Bitwarden Cloud**. Ontgrendel op het native Android-scherm met de schermvergrendeling.
+Je bestaande koppeling, instellingen en lokale kopie blijven bij deze verplaatsing behouden. Dit is een tegel in René Tools, geen tweede APK.
+
 2. Selecteer de regio (EU of VS). Gebruik de persoonlijke API-sleutel uit de beveiligingsinstellingen van je **testaccount**. Zet daar één of twee verzonnen logins in; voer hun UUID’s in, bijvoorbeeld de ID aan het eind van een itemlink in de Bitwarden-webkluis. Deel de sleutel niet via chat, een issue of schermafdruk. Er is geen hoofdwachtwoord nodig.
 3. Bevestig dat het een afzonderlijke testkluis is. Na **Koppel en haal de testkopie op** toont Tools het aantal gevonden items, de laatste synchronisatie en een korte controlecode van de versleutelde kopie. Verandert een testlogin echt, dan moet de controlecode ook veranderen. Voeg een wijziging toe aan een bestaand geselecteerd testitem in Bitwarden en probeer **Nu synchroniseren**. Als je een geselecteerd testitem verwijdert of archiveert, moet het aantal na succesvolle synchronisatie dalen.
 4. Met **Achtergrondsync aanzetten** plant Android een netwerktaak ongeveer elk uur, na de eerste telefoonontgrendeling sinds opstarten. Bij het weghalen van de schermvergrendeling stopt de taak. Android bepaalt het precieze tijdstip; open het Bitwarden-scherm opnieuw na geforceerd stoppen. Controleer het tijdstip wanneer je terugkomt. Met een onbekend kluisformaat of een tijdelijk probleem blijft de laatste goede kopie staan.

@@ -11333,5 +11333,11 @@
  "Zwevende speler uit": "Floating player off",
  "Zwevende speler uitzetten": "Turn off floating player",
  "Zwitserse": "Swiss",
- "Zwitserse frank (CHF)": "Swiss franc (CHF)"
+ "Zwitserse frank (CHF)": "Swiss franc (CHF)",
+ "Wachtwoordkluis": "Password vault",
+ "Wachtwoordmanagers koppelen": "Connect password managers",
+ "Synchronisatiebronnen": "Sync providers",
+ "Versleutelde kopie · alleen lezen": "Encrypted copy · read-only",
+ "Werk René Tools bij om Bitwarden Cloud te openen.": "Update René Tools to open Bitwarden Cloud.",
+ "Gebruik voor deze proef alleen een aparte testkluis. Je kunt hier nog geen wachtwoorden bekijken of invullen.": "Use a separate test vault for this preview. You cannot view or autofill passwords here yet."
 }

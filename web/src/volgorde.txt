@@ -45,6 +45,7 @@ schermen/26-meldingsgeschiedenis.html
 schermen/23-gesprekken-opnemen.html
 schermen/24-mijn-auto.html
 schermen/25-kluis.html
+schermen/25b-wachtwoordkluis.html
 schermen/27-pdf.html
 schermen/27a-id-kopie.html
 schermen/27b-vergelijken.html
