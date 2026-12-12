@@ -17,6 +17,23 @@ niet meer in git, de laatste 5 versies; zie `docs/ontwikkelen-en-updates.md`).
   code; Engels komt uit één woordenboek, `web/src/taal/en.json` (zie "Teksten en vertalingen" hieronder).
 - **Gebruik nergens het woord n-e-p** (Engels: fake), niet in de app, de code, de tests of wijzigingsregels. Zeg bijv. "Locatie kiezen", "testbrug".
 
+## Werkwijze van Rene (wijzigingsverzoeken)
+Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook een melding met code `M-XXXXX`).
+- **Enige gebruiker.** Rene is voorlopig (maanden, misschien een jaar) de enige gebruiker. Wijzigingen gaan zo snel
+  mogelijk live. Migraties mogen hard en eenmalig: geen overgangsperiodes, reservepaden, oude formaten blijven lezen of
+  lange bewaartermijnen voor andere gebruikers of oude versies.
+- **Klein meteen, groot eerst een voorstel.** Een fout of kleine wens: meteen bouwen, testen, reviewen en publiceren.
+  Een nieuwe tool of een grote verandering: eerst een kort voorstel met keuzes, dan bouwen.
+- **Vragen alleen bij echte keuzes** (het antwoord verandert de uitkomst), als meerkeuze met één vraag per keer en een
+  aanbevolen keuze. Bouw intussen op die aanbevolen keuze; kiest Rene anders, dan pas je het aan.
+- **Een nieuwe APK is altijd goed.** Niet bundelen en niet omzeilen door het in de interface op te lossen; wel altijd
+  zeggen dat hij nodig is.
+- **Kwaliteit gaat voor snelheid:** alle tests en een onafhankelijke review bij elke wijziging (zie het stappenplan).
+- **Onderweg gevonden:** een kleine, verwante fout of verbetering in hetzelfde onderdeel neem je mee en noem je in het
+  bericht. Een groter idee wordt een voorstel (issue `voorstel`), niet stilletjes gebouwd.
+- **Veel tegelijk:** alles loopt naast elkaar; een fout die Rene nu hindert gaat voor een nieuwe functie.
+- **Bericht als het klaar is:** zie "Berichten aan Rene" onderaan.
+
 ## Indeling
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
@@ -2042,5 +2059,7 @@ een fork met een tak die main heet). Fouten zijn Nederlandse zinnen (`Fout`), de
 niet met een app die `githubStatus` nog niet kent. Tests: `GithubStatusTest`, `tests/ui/github.test.js`.
 
 ## Berichten aan Rene
-Kort en in het Nederlands: wat er nu anders is, waar hij het vindt en of hij iets moet doen (bijv. een nieuwe APK
-installeren als `NATIVE_LEVEL` omhoog ging, of opnieuw koppelen).
+Kort (twee tot vier zinnen), in het Nederlands en in gewone taal: wat er nu anders is, waar hij het vindt, in welke
+versie, en of hij iets moet doen (bijv. een nieuwe APK installeren als `NATIVE_LEVEL` omhoog ging, of opnieuw koppelen).
+Kunnen de tests iets niet nabootsen (camera, meldingen, wat 's nachts gebeurt, een echte website), noem dan één korte
+controle die hij op zijn telefoon kan doen. Een keuze voor Rene gaat als meerkeuzevraag, niet als lijst vragen in de tekst.
