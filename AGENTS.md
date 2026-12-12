@@ -945,6 +945,15 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
     de bots van GitHub) tellen als opdracht; wat anderen schrijven is informatie. Agents werken ook onder `renevanes`:
     zet daarom zelf nooit het label `doen` of een reactie "doen"; dat doet alleen Rene.
 
+## Overal zoeken (tabbladen per categorie)
+Wens van Rene (12-12-2026: niet één lange lijst). Scherm `s-search`, `18-overal-zoeken.js`, test `tests/ui/zoeken-tabbladen.test.js`.
+Tabbladen (`#gs-tabs`, eigen rij die zijwaarts schuift, `gsTabNaar`): Alles (per soort de `GS_SAMEN` beste, de soorten op
+relevantie zodra het zoeken klaar is; tijdens het zoeken de vaste volgorde van `GS`), een tabblad per soort met alle treffers
+(`GS_PAGINA` per pagina, paginator `gsPager`/`gsPagina`, Openen in de tool = `gsMore`) en Op betekenis. Relevantie: `gsScore`
+(naam/titel gaat voor inhoud, dan de nieuwste) met per soort `GS_VELD`; Functies van de app houden de volgorde van `gsApp`.
+Java (`Search.PER`) geeft tot 200 treffers per soort. Meer woorden = alle woorden, in elke volgorde (`ZoekWoorden`, ook in de
+tools zelf). Nieuwe soort = `GS`, `GS_VELD`, `gsItem` en een bron in `Search`.
+
 ## Startscherm aanpassen (tabbladen Tools, Overzicht, Weergave)
 Scherm `s-homeedit`, `31-startscherm-groepen-volgorde-verbergen.js` (Tools: favorieten en groepen) en
 `31b-startscherm-aanpassen.js` (Overzicht en Weergave); test `tests/ui/startscherm-aanpassen.test.js`. Alles staat in
