@@ -1682,9 +1682,10 @@ if (!window.Android) window.Android = (function(){
       return null; },
     podEerder(){ const P = this._pc, cur = P.st.ep ? P.st.ep.key : ''; return JSON.stringify(P.recent.filter(r => r.ep.key !== cur).slice(0, 15).map(r => Object.assign({}, r, { done: !!(P.prog[r.ep.key] && P.prog[r.ep.key].done) }))); },
     /* Zacht beginnen (zoals PodcastZacht) */
-    podZacht(){ const P = this._pc; P.zacht = P.zacht || { wijze: 'avond', van: 1200, tot: 420, pct: 7, luidspreker: false }; return JSON.stringify(Object.assign({ min: 1, max: 40, nuPct: P.nuPct == null ? 20 : P.nuPct }, P.zacht)); },
+    podZacht(){ const P = this._pc; P.zacht = P.zacht || { wijze: 'avond', van: 1200, tot: 420, pct: 7, luidspreker: false, opnieuw: 'beurt', pauze: 30 }; return JSON.stringify(Object.assign({ min: 1, max: 40, pauzes: [0, 5, 15, 30, 60, 120, 240], nuPct: P.nuPct == null ? 20 : P.nuPct }, P.zacht)); },
     podZachtZet(j){ const o = JSON.parse(j), z = JSON.parse(this.podZacht()), ok = (v, std, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : std;
-      this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker }; },
+      this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker,
+        opnieuw: ['eigen', 'avond', 'beurt'].includes(o.opnieuw) ? o.opnieuw : 'beurt', pauze: [0, 5, 15, 30, 60, 120, 240].includes(o.pauze) ? o.pauze : 30 }; },
     podQueue(){ return JSON.stringify(this._pc.q || []); },
     // Na een aflevering (zoals PodcastNa, PodcastVolgende en Podcasts.nextFor met take = false)
     podNa(){ const P = this._pc, st = P.st, na = ['stop', 'hierna', 'podcast', 'nieuw'].includes(P.na) ? P.na : 'podcast', slaap = P.naSlaap !== false;

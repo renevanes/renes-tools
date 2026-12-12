@@ -14,6 +14,12 @@ import org.json.JSONObject;
  * tijd niets): daarna is het volume van Rene, ook als de speler vanzelf doorgaat met de volgende aflevering. Het volume
  * gaat alleen omlaag, of van stil naar het zachte niveau; wat al zachter staat blijft zo. Niet in de auto en niet als
  * het volume op het toestel vast staat. Het zuivere deel is getest in PodcastZachtTest.
+ *
+ * Opnieuw zacht (wens van Rene, 12-12-2026: na een herstart ging het volume steeds terug naar zacht, ook als hij het
+ * tussendoor zelf hoger zette): `zachtOpnieuw` = beurt (standaard, keuze van Rene: elke nieuwe beurt), eigen (niet opnieuw
+ * als het volume op dezelfde avond en dezelfde uitgang harder staat dan Tools het liet) of avond (één keer per avond). Hoe lang
+ * niets spelen een nieuwe beurt is, kiest Rene met `zachtPauze` (minuten, PAUZES; 0 = direct, elke keer afspelen, maar
+ * niet als de speler vanzelf de volgende aflevering begint). PodcastWakker houdt PAUZE_MS.
  */
 final class PodcastZacht {
     private PodcastZacht() { }
@@ -22,12 +28,41 @@ final class PodcastZacht {
     static final int VAN = 20 * 60, TOT = 7 * 60, PCT = 7, PCT_MIN = 1, PCT_MAX = 40;
     /** Zo lang niets gespeeld = een nieuwe luisterbeurt. */
     static final long PAUZE_MS = 30 * 60_000L;
+    static final String EIGEN = "eigen", PER_AVOND = "avond", BEURT = "beurt";
+    static final int[] PAUZES = { 0, 5, 15, 30, 60, 120, 240 }; // 0 = direct: elke keer dat Rene weer afspeelt
+    static final int PAUZE = 30;
 
     // ---- zuiver ----
 
     static String wijze(String w) { return ALTIJD.equals(w) || UIT.equals(w) ? w : AVOND; }
     static int minuut(int m, int std) { return m < 0 || m >= 24 * 60 ? std : m; }
     static int pct(int p) { return p < PCT_MIN || p > PCT_MAX ? PCT : p; }
+    static String opnieuw(String o) { return PER_AVOND.equals(o) || EIGEN.equals(o) ? o : BEURT; }
+    static int pauze(int m) { for (int k : PAUZES) if (k == m) return m; return PAUZE; }
+
+    /** Bij welke avond hoort dit moment: loopt het venster over middernacht, dan hoort de nacht (vóór `tot`) bij de dag
+     *  ervoor. Geeft een moment op die dag (vlak voor middernacht), ook goed bij de wissel van zomer- naar wintertijd. */
+    static long avondMoment(String wijze, int van, int tot, long nu, int minuutVanDag) {
+        return AVOND.equals(wijze(wijze)) && van > tot && minuutVanDag < tot ? nu - (minuutVanDag + 1) * 60_000L : nu;
+    }
+
+    /** Een volume op een andere schaal (fijn of de stappen van Android) omrekenen naar de schaal van nu; -1 = onbekend. */
+    static int omrekenen(int waarde, int schaal, int nuSchaal) {
+        if (waarde < 0 || schaal <= 0 || nuSchaal <= 0) return -1;
+        return schaal == nuSchaal ? waarde : Math.round(waarde * (float) nuSchaal / schaal);
+    }
+
+    /**
+     * Mag het volume bij deze nieuwe beurt opnieuw zacht? `zelfdeAvond`: Tools keek op deze avond al eens; `zelfdeUitgang`:
+     * het geluid gaat nog naar dezelfde soort uitgang (luidspreker of niet) als toen; `gezet`: het volume dat Tools toen liet
+     * (-1 = onbekend); `nu`: het volume van nu.
+     */
+    static boolean magOpnieuw(String keuze, boolean zelfdeAvond, boolean zelfdeUitgang, int gezet, int nu) {
+        keuze = opnieuw(keuze);
+        if (BEURT.equals(keuze) || !zelfdeAvond) return true;
+        if (PER_AVOND.equals(keuze)) return false;
+        return !zelfdeUitgang || gezet < 0 || nu <= gezet; // eigen: harder dan Tools het liet = Rene koos zelf
+    }
 
     /** Geldt zacht beginnen op dit moment van de dag (minuten sinds middernacht)? Van 20:00 tot 07:00 loopt over de nacht. */
     static boolean nu(String wijze, int van, int tot, int minuutVanDag) {
@@ -39,7 +74,8 @@ final class PodcastZacht {
     }
 
     /** Een nieuwe luisterbeurt: er speelde nog niets, of langer dan PAUZE_MS niet (of de klok is teruggezet). */
-    static boolean nieuweBeurt(long nu, long speeldeTot) { return speeldeTot <= 0 || speeldeTot > nu || nu - speeldeTot >= PAUZE_MS; }
+    static boolean nieuweBeurt(long nu, long speeldeTot) { return nieuweBeurt(nu, speeldeTot, PAUZE_MS); }
+    static boolean nieuweBeurt(long nu, long speeldeTot, long pauzeMs) { return speeldeTot <= 0 || speeldeTot > nu || nu - speeldeTot >= pauzeMs; }
 
     /** Het zachte niveau op een schaal van 0..max: minstens 1 (hoorbaar). */
     static int niveau(int max, int pct) { return max <= 0 ? 0 : Math.max(1, Math.min(max, Math.round(max * pct(pct) / 100f))); }
@@ -60,6 +96,7 @@ final class PodcastZacht {
             int[] s = FijnVolume.schuif(c);
             o.put("wijze", wijze(p.getString("zacht", AVOND))).put("van", minuut(p.getInt("zachtVan", VAN), VAN)).put("tot", minuut(p.getInt("zachtTot", TOT), TOT))
                     .put("pct", pct(p.getInt("zachtPct", PCT))).put("luidspreker", p.getBoolean("zachtLuidspreker", false))
+                    .put("opnieuw", opnieuw(p.getString("zachtOpnieuw", BEURT))).put("pauze", pauze(p.getInt("zachtPauze", PAUZE))).put("pauzes", new org.json.JSONArray(PAUZES))
                     .put("min", PCT_MIN).put("max", PCT_MAX).put("nuPct", s[1] > 0 ? Math.round(s[0] * 100f / s[1]) : -1);
         } catch (Exception ignored) { }
         return o;
@@ -69,7 +106,8 @@ final class PodcastZacht {
         JSONObject nu = staat(c);
         Podcasts.prefs(c).edit().putString("zacht", wijze(o.optString("wijze", nu.optString("wijze"))))
                 .putInt("zachtVan", minuut(o.optInt("van", nu.optInt("van")), VAN)).putInt("zachtTot", minuut(o.optInt("tot", nu.optInt("tot")), TOT))
-                .putInt("zachtPct", pct(o.optInt("pct", nu.optInt("pct")))).putBoolean("zachtLuidspreker", o.optBoolean("luidspreker", nu.optBoolean("luidspreker"))).apply();
+                .putInt("zachtPct", pct(o.optInt("pct", nu.optInt("pct")))).putBoolean("zachtLuidspreker", o.optBoolean("luidspreker", nu.optBoolean("luidspreker")))
+                .putString("zachtOpnieuw", opnieuw(o.optString("opnieuw", nu.optString("opnieuw")))).putInt("zachtPauze", pauze(o.optInt("pauze", nu.optInt("pauze")))).apply();
     }
 
     /** De speler speelt (of hield net op): vanaf hier telt de pauze. */
@@ -82,17 +120,27 @@ final class PodcastZacht {
         try {
             SharedPreferences p = Podcasts.prefs(c);
             long nu = System.currentTimeMillis();
-            if (!nieuweBeurt(nu, p.getLong("speeldeTot", 0))) return false;
+            if (!nieuweBeurt(nu, p.getLong("speeldeTot", 0), pauze(p.getInt("zachtPauze", PAUZE)) * 60_000L)) return false;
             String w = wijze(p.getString("zacht", AVOND));
-            if (!nu(w, minuut(p.getInt("zachtVan", VAN), VAN), minuut(p.getInt("zachtTot", TOT), TOT), Regio.minuteOfDay(Regio.zone(c), nu))) return false;
+            int van = minuut(p.getInt("zachtVan", VAN), VAN), tot = minuut(p.getInt("zachtTot", TOT), TOT);
+            java.util.TimeZone tz = Regio.zone(c);
+            if (!nu(w, van, tot, Regio.minuteOfDay(tz, nu))) return false;
             // Vanaf hier een regel in het logboek (vaste woorden): zo is na te gaan of het volume zacht ging en waarom niet
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             if (am == null || am.isVolumeFixed()) { App.log(c, "PODCAST", "zacht beginnen: niet, volume vast"); return false; }
             android.app.UiModeManager ui = (android.app.UiModeManager) c.getSystemService(Context.UI_MODE_SERVICE);
             if (ui != null && ui.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_CAR) { App.log(c, "PODCAST", "zacht beginnen: niet, in de auto"); return false; }
-            if (p.getBoolean("zachtLuidspreker", false) && !opLuidspreker(am)) { App.log(c, "PODCAST", "zacht beginnen: niet, geen luidspreker"); return false; }
+            boolean ls = opLuidspreker(am);
+            if (p.getBoolean("zachtLuidspreker", false) && !ls) { App.log(c, "PODCAST", "zacht beginnen: niet, geen luidspreker"); return false; }
             int[] s = FijnVolume.schuif(c);
+            String avond = Regio.dayKey(tz, avondMoment(w, van, tot, nu, Regio.minuteOfDay(tz, nu)));
+            boolean zelfde = avond.equals(p.getString("zachtAvond", "")), zelfdeUit = p.getBoolean("zachtLs", ls) == ls;
+            int gezet = omrekenen(p.getInt("zachtGezet", -1), p.getInt("zachtSchaal", 0), s[1]);
+            if (!magOpnieuw(p.getString("zachtOpnieuw", BEURT), zelfde, zelfdeUit, gezet, s[0])) {
+                App.log(c, "PODCAST", "zacht beginnen: niet, eigen volume van deze avond"); return false;
+            }
             int doel = doel(s[0], s[1], p.getInt("zachtPct", PCT));
+            p.edit().putString("zachtAvond", avond).putBoolean("zachtLs", ls).putInt("zachtGezet", doel < 0 ? s[0] : doel).putInt("zachtSchaal", s[1]).apply();
             if (doel < 0) { App.log(c, "PODCAST", "zacht beginnen: al zacht genoeg"); return false; }
             FijnVolume.schuifNaar(c, doel, s[1], false);
             App.log(c, "PODCAST", "zacht beginnen: volume zacht");

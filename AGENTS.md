@@ -1782,7 +1782,11 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   (`zachtPct`, standaard 7% = de onderste stap van Android). Alleen omlaag, of van stil naar dat niveau; daarna is het
   volume van Rene, ook als de speler vanzelf doorgaat. Niet in de auto (`UI_MODE_TYPE_CAR`), niet bij een vast volume en,
   als Rene dat kiest, alleen op de luidspreker van de telefoon. Het gaat via `FijnVolume.schuifNaar`. De interface meldt
-  het één keer (`melding` in de toestand → `pcMeldKort`). Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet).
+  het één keer (`melding` in de toestand → `pcMeldKort`). **Opnieuw zacht** (wens van Rene, 12-12-2026): `zachtOpnieuw` = `beurt` (standaard: elke
+  nieuwe beurt), `eigen` (niet als het volume op dezelfde avond en uitgang harder staat dan Tools het liet: `zachtAvond`,
+  `zachtGezet` met `zachtSchaal` (fijn of Android, `omrekenen`), `zachtLs` in `KEY_SKIP`) of `avond` (één keer per avond; de nacht hoort bij de avond ervoor, `avondMoment`);
+  `zachtPauze` = na hoeveel minuten niets een nieuwe beurt begint (`PAUZES`, 0 = direct; vanzelf de volgende aflevering
+  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet).
 - **Terug naar wat er speelde** (`PodcastTerug`, zuiver; `Player.stap`): ⏮ gaat meteen naar wat hiervoor speelde (niet
   eerst naar het begin: de plek in de aflevering van nu blijft bewaard) en elke keer een stap verder terug; ⏭ gaat
   dezelfde weg weer vooruit, en loopt een aflevering af waar Rene naar terugging, dan gaat de speler eerst die weg

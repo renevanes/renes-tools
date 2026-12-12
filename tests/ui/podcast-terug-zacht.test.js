@@ -45,8 +45,14 @@ const path=require('path');
   await p.click('#ps-zacht-nu');assert.equal(await p.evaluate(()=>Android._pc.zacht.pct),20,'het volume van nu overgenomen');assert.equal(await p.isHidden('#ps-zacht-nu'),true);
   await p.click('#ps-zacht-ls');assert.equal(await p.getAttribute('#ps-zacht-ls','aria-checked'),'true');assert.match(await p.textContent('#ps-zacht-u'),/Alleen op de luidspreker/);
   await p.selectOption('#ps-zacht','altijd');assert.equal(await p.isHidden('#ps-zacht-tijd'),true);assert.match(await p.textContent('#ps-zacht-u'),/Elke keer dat je begint/);
+  // Opnieuw zacht na een pauze en de lengte van de pauze (wens van Rene, 12-12-2026)
+  assert.equal(await p.inputValue('#ps-zacht-opn'),'beurt');assert.equal(await p.inputValue('#ps-zacht-pauze'),'30');
+  await p.selectOption('#ps-zacht-opn','eigen');assert.equal(await p.evaluate(()=>Android._pc.zacht.opnieuw),'eigen');assert.match(await p.textContent('#ps-zacht-u'),/zelf harder/);
+  await p.selectOption('#ps-zacht-pauze','120');assert.equal(await p.evaluate(()=>Android._pc.zacht.pauze),120);assert.match(await p.textContent('#ps-zacht-u'),/na 2 uur of langer/);
+  await p.selectOption('#ps-zacht-pauze','0');assert.equal(await p.evaluate(()=>Android._pc.zacht.pauze),0);assert.match(await p.textContent('#ps-zacht-u'),/weer afspeelt, begint het zacht/);
+  await p.selectOption('#ps-zacht-pauze','120');await p.selectOption('#ps-zacht-opn','beurt');
   await p.selectOption('#ps-zacht','uit');assert.equal(await p.isHidden('#ps-zacht-meer'),true);assert.match(await p.textContent('#ps-zacht-u'),/^Uit:/);
-  assert.deepEqual(await p.evaluate(()=>Android._pc.zacht),{wijze:'uit',van:1290,tot:420,pct:20,luidspreker:true});
+  assert.deepEqual(await p.evaluate(()=>Android._pc.zacht),{wijze:'uit',van:1290,tot:420,pct:20,luidspreker:true,opnieuw:'beurt',pauze:120});
   // De melding als het zacht begon
   await p.evaluate(()=>{Android._pc.st.meld={wat:'zacht',t:Date.now()+1};pcPoll(true);});assert.match(await p.textContent('#toast'),/Zacht begonnen/);
   // Een oudere app zonder deze brugfuncties: de kaart en de lijst blijven weg

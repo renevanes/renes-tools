@@ -392,6 +392,16 @@
         <input type="range" id="ps-zacht-pct" min="1" max="40" step="1" oninput="psZachtTxt()" onchange="psZacht()" style="width:100%">
         <p class="hint" id="ps-zacht-pt" role="status"></p>
         <button class="big ghost" id="ps-zacht-nu" onclick="psZachtNu()">Het volume van nu gebruiken</button>
+        <div id="ps-zacht-op" hidden>
+          <label class="f" for="ps-zacht-opn">Opnieuw zacht na een pauze</label>
+          <select class="sel" id="ps-zacht-opn" onchange="psZacht()">
+            <option value="beurt">Elke keer opnieuw</option>
+            <option value="eigen">Niet als je het zelf harder zette</option>
+            <option value="avond">Eén keer per avond</option>
+          </select>
+          <label class="f" for="ps-zacht-pauze">Nieuwe luisterbeurt na</label>
+          <select class="sel" id="ps-zacht-pauze" onchange="psZacht()"></select>
+        </div>
         <div class="sw"><span>Alleen op de luidspreker van de telefoon<small>Niet met een koptelefoon of via Bluetooth, zoals in de auto</small></span><button class="tg" id="ps-zacht-ls" role="switch" aria-checked="false" onclick="psZachtLs()" aria-label="Zacht beginnen alleen op de luidspreker van de telefoon"></button></div>
       </div>
       <p class="hint" id="ps-zacht-u" role="status"></p>

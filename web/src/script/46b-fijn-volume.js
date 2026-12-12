@@ -47,9 +47,15 @@ function psZachtMin(v, std){ const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || ''
 function psZachtUitleg(i){
   if (i.wijze === 'uit') return t('Uit: de speler begint op het volume van je telefoon.');
   const waar = i.luidspreker ? ' ' + t('Alleen op de luidspreker van de telefoon.') : '';
-  if (i.wijze === 'altijd') return t('Elke keer dat je begint met luisteren (na een half uur of langer niets) begint het zacht.') + waar;
-  return t('Begin je tussen {van} en {tot} met luisteren (na een half uur of langer niets), dan begint het zacht.', { van: fmtHm(psZachtHm(i.van)), tot: fmtHm(psZachtHm(i.tot)) }) + waar;
+  const pz = psZachtPauzeNaam(i.pauze == null ? 30 : i.pauze), dag = i.wijze === 'altijd', direct = i.pauze === 0;
+  const opn = i.opnieuw === 'avond' ? ' ' + (dag ? t('Daarna blijft het volume van jou tot de volgende dag.') : t('Daarna blijft het volume van jou tot de volgende avond.'))
+    : i.opnieuw === 'eigen' ? ' ' + (dag ? t('Zette je het die dag zelf harder, dan blijft dat zo.') : t('Zette je het die avond zelf harder, dan blijft dat zo.')) : '';
+  if (direct && dag) return t('Elke keer dat je weer afspeelt, begint het zacht.') + opn + waar;
+  if (direct) return t('Speel je tussen {van} en {tot} weer af, dan begint het elke keer zacht.', { van: fmtHm(psZachtHm(i.van)), tot: fmtHm(psZachtHm(i.tot)) }) + opn + waar;
+  if (dag) return t('Elke keer dat je begint met luisteren (na {pauze} of langer niets) begint het zacht.', { pauze: pz }) + opn + waar;
+  return t('Begin je tussen {van} en {tot} met luisteren (na {pauze} of langer niets), dan begint het zacht.', { van: fmtHm(psZachtHm(i.van)), tot: fmtHm(psZachtHm(i.tot)), pauze: pz }) + opn + waar;
 }
+function psZachtPauzeNaam(m){ return m <= 0 ? t('Direct') : m < 60 ? tn(m, 'één minuut', '{n} minuten') : tn(m / 60, 'een uur', '{n} uur'); }
 function psZachtTxt(){ $('#ps-zacht-pt').textContent = t('{p}% van het hoogste volume', { p: fmtNum(+$('#ps-zacht-pct').value) }); }
 function psZachtRender(){
   const kaart = $('#ps-zk'); if (!kaart) return;
@@ -60,13 +66,23 @@ function psZachtRender(){
   const r = $('#ps-zacht-pct'); r.min = i.min || 1; r.max = i.max || 40; r.value = i.pct; psZachtTxt();
   const nu = $('#ps-zacht-nu'), kan = i.nuPct >= (i.min || 1) && i.nuPct <= (i.max || 40) && i.nuPct !== i.pct;
   nu.style.display = kan ? '' : 'none'; if (kan) nu.textContent = t('Het volume van nu gebruiken ({p}%)', { p: fmtNum(i.nuPct) });
+  const op = $('#ps-zacht-op'); op.hidden = !i.opnieuw; // oudere app: deze keuzes blijven weg
+  if (i.opnieuw) {
+    $('#ps-zacht-opn').value = i.opnieuw;
+    $('#ps-zacht-opn option[value="eigen"]').textContent = i.wijze === 'altijd' ? t('Niet als je het die dag zelf harder zette') : t('Niet als je het zelf harder zette');
+    $('#ps-zacht-opn option[value="avond"]').textContent = i.wijze === 'altijd' ? t('Eén keer per dag') : t('Eén keer per avond');
+    const ps = $('#ps-zacht-pauze'), l = Array.isArray(i.pauzes) && i.pauzes.length ? i.pauzes : [0, 5, 15, 30, 60, 120, 240];
+    ps.innerHTML = l.map(m => '<option value="' + (+m) + '">' + esc(psZachtPauzeNaam(+m)) + '</option>').join('');
+    ps.value = String(i.pauze);
+  }
   const ls = $('#ps-zacht-ls'); ls.classList.toggle('on', !!i.luidspreker); ls.setAttribute('aria-checked', i.luidspreker ? 'true' : 'false');
   $('#ps-zacht-u').textContent = psZachtUitleg(i);
 }
-function psZachtZet(o){ const i = psZachtInfo(); if (!i) return; Android.podZachtZet(JSON.stringify(Object.assign({ wijze: i.wijze, van: i.van, tot: i.tot, pct: i.pct, luidspreker: !!i.luidspreker }, o))); if (PS_SCHERMEN.includes(current)) psZachtRender(); }
+function psZachtZet(o){ const i = psZachtInfo(); if (!i) return; const op = i.opnieuw ? { opnieuw: i.opnieuw, pauze: i.pauze } : {}; Android.podZachtZet(JSON.stringify(Object.assign({ wijze: i.wijze, van: i.van, tot: i.tot, pct: i.pct, luidspreker: !!i.luidspreker }, op, o))); if (PS_SCHERMEN.includes(current)) psZachtRender(); }
 function psZacht(){
   const i = psZachtInfo(); if (!i) return;
-  psZachtZet({ wijze: $('#ps-zacht').value, van: psZachtMin($('#ps-zacht-van').value, i.van), tot: psZachtMin($('#ps-zacht-tot').value, i.tot), pct: +$('#ps-zacht-pct').value });
+  const op = i.opnieuw ? { opnieuw: $('#ps-zacht-opn').value, pauze: $('#ps-zacht-pauze').value === '' ? i.pauze : +$('#ps-zacht-pauze').value } : {};
+  psZachtZet(Object.assign({ wijze: $('#ps-zacht').value, van: psZachtMin($('#ps-zacht-van').value, i.van), tot: psZachtMin($('#ps-zacht-tot').value, i.tot), pct: +$('#ps-zacht-pct').value }, op));
 }
 function psZachtNu(){ const i = psZachtInfo(); if (i && i.nuPct > 0) psZachtZet({ pct: i.nuPct }); }
 function psZachtLs(){ const i = psZachtInfo(); if (i) psZachtZet({ luidspreker: !i.luidspreker }); }

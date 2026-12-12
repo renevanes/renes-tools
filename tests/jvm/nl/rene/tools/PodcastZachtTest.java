@@ -17,6 +17,22 @@ public class PodcastZachtTest {
         check(PodcastZacht.doel(30, 45, 7) == 3 && PodcastZacht.doel(0, 45, 7) == 3, "harder of stil: naar zacht");
         check(PodcastZacht.doel(3, 45, 7) == -1 && PodcastZacht.doel(2, 45, 7) == -1 && PodcastZacht.doel(5, 0, 7) == -1, "al zacht(er): blijft zo");
         check(PodcastZacht.pct(0) == PodcastZacht.PCT && PodcastZacht.pct(99) == PodcastZacht.PCT && PodcastZacht.pct(20) == 20 && PodcastZacht.minuut(-1, 5) == 5 && PodcastZacht.minuut(1440, 5) == 5, "ongeldige waarden: de standaard");
+        // Opnieuw zacht na een herstart (wens van Rene, 12-12-2026)
+        check(PodcastZacht.magOpnieuw("beurt", true, true, 3, 20), "elke beurt: ook als je het zelf harder zette");
+        check(!PodcastZacht.magOpnieuw("avond", true, true, 3, 3) && PodcastZacht.magOpnieuw("avond", false, true, 3, 20), "één keer per avond: alleen een nieuwe avond");
+        check(!PodcastZacht.magOpnieuw("eigen", true, true, 3, 20), "eigen: zelf harder gezet op dezelfde avond blijft staan");
+        check(PodcastZacht.magOpnieuw("eigen", true, true, 3, 3) && PodcastZacht.magOpnieuw("eigen", true, true, 3, 2), "eigen: niet aangeraakt of zachter: gewoon zacht");
+        check(PodcastZacht.magOpnieuw("eigen", true, false, 3, 20) && PodcastZacht.magOpnieuw("eigen", false, true, 3, 20) && PodcastZacht.magOpnieuw("eigen", true, true, -1, 20), "eigen: andere uitgang, nieuwe avond of onbekend: zacht");
+        check(PodcastZacht.opnieuw("iets").equals("beurt") && PodcastZacht.opnieuw(null).equals("beurt"), "onbekende keuze = elke beurt (standaard)");
+        check(PodcastZacht.pauze(60) == 60 && PodcastZacht.pauze(0) == 0 && PodcastZacht.pauze(7) == PodcastZacht.PAUZE && PodcastZacht.pauze(-1) == PodcastZacht.PAUZE, "pauze: alleen de vaste keuzes, 0 = direct");
+        check(PodcastZacht.nieuweBeurt(nu, nu - 1000, 0), "pauze 0: elke keer een nieuwe beurt");
+        check(!PodcastZacht.nieuweBeurt(nu, nu - 45 * 60_000L, 60 * 60_000L) && PodcastZacht.nieuweBeurt(nu, nu - 45 * 60_000L, 15 * 60_000L), "pauze: eigen lengte");
+        long dag = 1_800_000_000_000L;
+        check(PodcastZacht.avondMoment("avond", van, tot, dag, 3 * 60) == dag - (3 * 60 + 1) * 60_000L, "de nacht hoort bij de avond ervoor");
+        check(PodcastZacht.avondMoment("avond", van, tot, dag, 22 * 60) == dag && PodcastZacht.avondMoment("avond", 9 * 60, 17 * 60, dag, 3 * 60) == dag && PodcastZacht.avondMoment("altijd", van, tot, dag, 3 * 60) == dag, "de avond zelf, een venster binnen de dag en altijd: deze dag");
+        check(PodcastZacht.omrekenen(11, 150, 15) == 1 && PodcastZacht.omrekenen(3, 15, 150) == 30 && PodcastZacht.omrekenen(4, 15, 15) == 4, "volume omrekenen tussen fijn en de stappen van Android");
+        check(PodcastZacht.omrekenen(-1, 15, 15) == -1 && PodcastZacht.omrekenen(4, 0, 15) == -1, "onbekend volume of schaal: -1");
+        check(!PodcastZacht.magOpnieuw("eigen", true, true, PodcastZacht.omrekenen(11, 150, 15), 5), "eigen: zelf harder op een andere schaal blijft staan");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }

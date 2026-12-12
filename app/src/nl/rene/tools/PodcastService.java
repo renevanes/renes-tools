@@ -325,7 +325,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     blijftBeluisterd = (o.has("at") || o.optBoolean("nav")) && saved != null && saved.optBoolean("done");
                     if (!o.optBoolean("nav")) Podcasts.prefs(this).edit().remove("terugRij").apply(); // zelf gekozen of vanzelf verder: ⏮ begint opnieuw
                     if (nietsOverslaan) meldKort("terug");
-                    else if (zachtBeginnen()) meldKort("zacht");
+                    else if (!o.optBoolean("doorVanzelf") && zachtBeginnen()) meldKort("zacht"); // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
                     wakker = start;
                     if (!o.optBoolean("doorVanzelf")) PodcastWakker.teken(this); // zelf gekozen (ook ⏮/⏭): wakker
                     retries = 0; stall.reconnects = 0; endRetried = false; // een nieuwe aflevering: opnieuw alle kansen
