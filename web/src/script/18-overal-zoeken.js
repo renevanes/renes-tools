@@ -129,8 +129,11 @@ function gsNotes(q){
   for (const n of notesGet()) {
     const label = noteLabel(n) || t('Zonder titel'), stored = n.title || '', text = (n.text || '').replace(/\s+/g, ' ');
     const punten = (n.items || []).map(i => i.text || '');
-    if (!heeft((stored + '\n' + label + '\n' + text + '\n' + punten.join('\n')).toLowerCase())) continue;
-    const item = punten.find(p => w.some(x => p.toLowerCase().includes(x)) && !w.some(x => (label + ' ' + text).toLowerCase().includes(x)));
+    if (!heeft(norm2(stored + '\n' + label + '\n' + text + '\n' + punten.join('\n')))) continue;
+    // Fragment: het lijstpunt met de meeste woorden die niet al in titel of tekst staan (anders de tekst)
+    const rest = w.filter(x => !norm2(label + ' ' + text).includes(x));
+    let item = '', best = 0;
+    for (const p of punten) { const n = rest.filter(x => norm2(p).includes(x)).length; if (n > best) { best = n; item = p; } }
     out.push({ id: n.id, title: label, snip: item || text, u: n.updated || 0 });
   }
   out.sort((a, b) => b.u - a.u);
@@ -185,8 +188,9 @@ function gsRang(k, g){
   if (g._r && g._q === gsQ) return g._r;
   const veld = GS_VELD[k] || (x => ['', '']);
   g._r = g.items.map((x, n) => { const v = veld(x); return { x, n, s: gsScore(v[0] || '', v[1] || '', gsQ), tm: gsTijd(x) }; })
-    .sort((a, b) => b.s - a.s || b.tm - a.tm || a.n - b.n);
-  g._q = gsQ; g._best = g._r.length ? g._r[0].s : 0;
+    // Functies van de app: gsApp rangschikt al (met zoekwoorden en het begin van de titel); die volgorde houden
+    .sort((a, b) => k === 'app' ? a.n - b.n : b.s - a.s || b.tm - a.tm || a.n - b.n);
+  g._q = gsQ; g._best = g._r.reduce((m, h) => Math.max(m, h.s), 0);
   return g._r;
 }
 function gsSnip(text, ql){
@@ -230,7 +234,7 @@ function gsSoorten(){
   const st = gsData.stale || {}, volg = Object.keys(GS);
   return volg.filter(k => !gsDicht(k) && (gsData[k] || st[k]) && (gsData[k] || st[k]).total && (gsData[k] || st[k]).items.length)
     .map(k => { const g = gsData[k] || st[k]; gsRang(k, g); return { k, g, s: g._best }; })
-    .sort((a, b) => b.s - a.s || volg.indexOf(a.k) - volg.indexOf(b.k));
+    .sort((a, b) => (gsData.pending ? 0 : b.s - a.s) || volg.indexOf(a.k) - volg.indexOf(b.k)); // pas op relevantie als alles binnen is: geen verspringende kaarten
 }
 function gsAiItems(){
   if (isPlay() || typeof aiSearchRes === 'undefined' || !aiSearchRes || aiSearchRes.q !== gsQ) return null;
@@ -245,7 +249,7 @@ function gsKop(k, g, meer){
     (meer ? '<button class=more data-k="' + k + '" aria-label="' + esc(t('Alle {n} tonen: {wat}', { n: tot, wat: naam })) + '" onclick="gsTabNaar(this.dataset.k)">' + t('Alle {n} ›', { n: tot }) + '</button>' : '') + '</h2>';
 }
 function gsTabs(soorten, ai){
-  const knop = (tab, inhoud, label) => '<button role="tab" data-tab="' + tab + '" aria-selected="' + (gsTab === tab) + '" tabindex="' + (gsTab === tab ? 0 : -1) + '" aria-controls="gs-res"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + inhoud + '</button>';
+  const knop = (tab, inhoud, label) => '<button role="tab" id="gs-tab-' + tab + '" data-tab="' + tab + '" aria-selected="' + (gsTab === tab) + '" tabindex="' + (gsTab === tab ? 0 : -1) + '" aria-controls="gs-res"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + inhoud + '</button>';
   return knop('alles', esc(t('Alles'))) + soorten.map(({ k, g }) => knop(k, uiToolIcon(k) + '<span>' + esc(t(GS[k][1])) + '</span><span class=pctabn>' + gsTot(g) + '</span>', t('{wat}: {n}', { wat: t(GS[k][1]), n: gsTot(g) }))).join('') +
     (ai ? knop('ai', uiIcon('sparkle') + '<span>' + esc(t('Op betekenis')) + '</span><span class=pctabn>' + (ai.pending ? '…' : ai.n) + '</span>') : '');
 }
@@ -264,7 +268,8 @@ function gsRender(){
   const ql = gsQ, st = gsData.stale || {};
   const soorten = gsSoorten(), ai = gsAiItems();
   // Een tabblad dat (na een nieuwe zoekvraag) niets meer heeft: terug naar Alles, maar pas als het zoeken klaar is
-  if (gsTab !== 'alles' && !gsData.pending && !(gsTab === 'ai' ? ai : soorten.some(x => x.k === gsTab))) gsTab = 'alles';
+  const aiWacht = gsTab === 'ai' && typeof aiSearchRes !== 'undefined' && (!aiSearchRes || aiSearchRes.q !== gsQ || aiSearchRes.pending) && typeof aiSearchSoon === 'function';
+  if (gsTab !== 'alles' && !gsData.pending && !aiWacht && !(gsTab === 'ai' ? ai : soorten.some(x => x.k === gsTab))) gsTab = 'alles';
   const lijst = $('#gs-tabs'), fTab = document.activeElement && document.activeElement.closest && document.activeElement.closest('#gs-tabs [role=tab]');
   if (lijst) { lijst.innerHTML = soorten.length || ai ? gsTabs(soorten, ai) : ''; const wr = $('#gs-tabwrap'); if (wr) wr.hidden = !(soorten.length || ai); }
   if (fTab && lijst) { const nb = lijst.querySelector('[data-tab="' + fTab.dataset.tab + '"]'); if (nb) nb.focus({ preventScroll: true }); }
@@ -278,7 +283,7 @@ function gsRender(){
       html = '<div class="card gsg gs-vol' + (gsData[x.k] ? '' : ' stale') + '" data-k="' + x.k + '">' + gsKop(x.k, x.g, false) +
         (n > 1 ? '<p class="gs-pinfo">' + esc(t('{a}–{b} van {n}', { a: pag * GS_PAGINA + 1, b: Math.min(r.length, (pag + 1) * GS_PAGINA), n: r.length })) + '</p>' : '') +
         r.slice(pag * GS_PAGINA, (pag + 1) * GS_PAGINA).map(h => gsItem(x.k, h.x, ql)).join('') + gsPager(x.k, pag, n) +
-        (x.g.total > r.length ? '<p class="hint gs-afgekapt">' + esc(t('Hier staan de {n} die het best passen. Zoek preciezer, of open alles in de tool zelf.', { n: r.length })) + '</p>' : '') +
+        (x.g.capped || x.g.total > r.length ? '<p class="hint gs-afgekapt">' + esc(t('Hier staan de eerste {n} die de bron gaf. Zoek preciezer, of open alles in de tool zelf.', { n: r.length })) + '</p>' : '') +
         (tool ? '<button class="big ghost gs-open" data-k="' + x.k + '" onclick="gsMore(this.dataset.k)">' + esc(t('Openen in {wat}', { wat: t(GS[x.k][1]) })) + '</button>' : '') + '</div>';
     }
   } else {
@@ -289,6 +294,7 @@ function gsRender(){
     if (ai && !ai.pending) html += '<button class="card gs-ai" onclick="gsTabNaar(\'ai\')">' + uiIcon('sparkle') + '<span>' + esc(tn(ai.n, 'Op betekenis: één treffer', 'Op betekenis: {n} treffers')) + '</span><span class="ui-icon" data-icon="chevron-right" aria-hidden="true"></span></button>';
   }
   const box = $('#gs-res'); if (!box) return;
+  if ($('#gs-tab-' + gsTab)) box.setAttribute('aria-labelledby', 'gs-tab-' + gsTab); else box.removeAttribute('aria-labelledby');
   box.innerHTML = html || (gsData.pending || (ai && ai.pending) ? '<p class="gs-empty wacht">' + t('Zoeken…') : '<p class=gs-empty>' + t('Niets gevonden voor "{q}"', { q: esc(gsQ) })) + '</p>';
   if (html && gsData.pending && gsTab === 'alles') box.innerHTML += '<p class="gs-empty wacht" style="padding:8px 0">' + t('Verder zoeken…') + '</p>';
   // Voor TalkBack: één korte regel als het zoeken klaar is (niet bij elke tussenstand)

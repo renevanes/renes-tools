@@ -5264,7 +5264,7 @@
  "Hier is thuis": "This is home",
  "Hier kan het alleen via de website van OpenStreetMap": "Here it only works through the OpenStreetMap website",
  "Hier kan het alleen via de website: de tekst staat op het klembord, plak hem in de notitie.": "Here it only works through the website: the text is on the clipboard, paste it into the note.",
- "Hier staan de {n} die het best passen. Zoek preciezer, of open alles in de tool zelf.": "These are the {n} best matches. Search more precisely, or open everything in the tool itself.",
+ "Hier staan de eerste {n} die de bron gaf. Zoek preciezer, of open alles in de tool zelf.": "These are the first {n} the source returned. Search more precisely, or open everything in the tool itself.",
  "Hier staat geen volgcode in die Tools herkent.": "This contains no tracking code that Tools recognises.",
  "Hier staat hij": "It's parked here",
  "Hier staat wat (nog) niet in de documentenkluis staat. Tik op een bestand om het te openen, te delen of op te slaan. Na een week worden ze hier opgeruimd.": "This shows what is not (yet) in the document vault. Tap a file to open, share or save it. Files here are cleaned up after a week.",

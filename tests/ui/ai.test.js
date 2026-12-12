@@ -125,8 +125,9 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(l => aiChat.msgs.length === l.n && aiChat.msgs[aiChat.msgs.length - 1].r === 'ai' && !aiBusy, lastAns), 'opnieuw antwoorden: nieuw antwoord in plaats van het oude');
     // Slim zoeken in Zoeken
     await pg.evaluate(() => { show('search'); $('#gs-q').value = 'garage'; gsInput(); }); await pg.waitForTimeout(1200);
-    ok(await pg.isVisible('#gs-res .aigs') && (await pg.textContent('#gs-res .aigs')).includes('Auto naar de garage'), 'Zoeken: groep "Op betekenis"');
-    ok(await pg.evaluate(() => $('#gs-res .gsg').classList.contains('aigs')), 'op betekenis bovenaan');
+    ok(await pg.isVisible('#gs-res .gs-ai') && await pg.isVisible('#gs-tabs [data-tab="ai"]'), 'Zoeken: Op betekenis als regel in Alles en als tabblad');
+    await pg.click('#gs-res .gs-ai'); await pg.waitForTimeout(150);
+    ok(await pg.isVisible('#gs-res .aigs') && (await pg.textContent('#gs-res .aigs')).includes('Auto naar de garage'), 'Zoeken: tabblad "Op betekenis"');
     await pg.click('#gs-res .aigs .gi:first-of-type'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'note'), 'treffer opent de notitie');
     // Model weg: terug naar de keuze

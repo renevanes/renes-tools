@@ -59,6 +59,7 @@ const { chromium } = require('playwright');
     // Zoeken (overal): treffers uit sms en contacten, met de juiste knop
     await pg.evaluate(() => { show('search'); }); await pg.waitForTimeout(100);
     await pg.fill('#gs-q', 'garage'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(1100);
+    await pg.evaluate(() => gsTabNaar('ai')); await pg.waitForTimeout(100); // Op betekenis heeft een eigen tabblad
     ok(await pg.isVisible('#gs-res .aigs .gi[data-k=sms]') && await pg.isVisible('#gs-res .aigs .gi[data-k=contacts]'), 'op betekenis: ook sms en contacten');
     const cx = await pg.getAttribute('#gs-res .aigs .gi[data-k=contacts]', 'data-x');
     ok(JSON.parse(cx).k === 'k1' && JSON.parse(cx).id === '5', 'contact: sleutel en nummer goed uit elkaar');

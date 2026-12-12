@@ -28,6 +28,9 @@ const path = require('path');
     ok(await pg.$$eval('#gs-res .gi[data-k="notes"] mark', x => x.length) >= 2, scheme + ': beide woorden gemarkeerd');
     ok(await pg.getAttribute('#gs-tabs [data-tab="alles"]', 'aria-selected') === 'true', scheme + ': Alles is gekozen');
 
+    // Accenten: "café" vindt een notitie met café, ook als cafe getypt
+    await pg.evaluate(() => notesGet().push({ id: 'cf', title: 'Afspraak in het café', text: '', items: [], updated: Date.now() }));
+    for (const q of ['café', 'cafe afspraak']) { await pg.fill('#gs-q', q); await klaar(); ok((await pg.$$eval('#gs-res .gi[data-k="notes"] b', x => x.map(e => e.textContent))).includes('Afspraak in het café'), scheme + ': ' + q + ' vindt de notitie met café'); }
     // 2. Veel treffers: de samenvatting toont er 3, Alle 60 opent het tabblad
     await pg.fill('#gs-q', 'veel'); await klaar();
     ok(await pg.$$eval('#gs-res .gi[data-k="sms"]', x => x.length) === 3, scheme + ': samenvatting: 3 sms\'jes');

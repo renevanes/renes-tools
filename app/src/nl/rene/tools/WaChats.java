@@ -265,14 +265,14 @@ final class WaChats {
         }
         JSONArray a = new JSONArray();
         // Losse woorden (ZoekWoorden): de database filtert grof op het langste woord, Java op alle woorden
-        String w = ZoekWoorden.langste(q);
-        String like = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        // (buiten ASCII kent LIKE geen hoofdletters: dan alles in Java, zoals bij sms)
+        String like = Sms.Zoeken.like(ZoekWoorden.langste(q));
         String sql = messagesSql(hasJidMap, hasMedia, mediaCols.contains("media_name"),
-                "m.text_data LIKE ? ESCAPE '\\'", "m.timestamp DESC LIMIT 2000");
-        try (Cursor cur = d.rawQuery(sql, new String[]{like})) {
+                like == null ? "m.text_data IS NOT NULL" : "m.text_data LIKE ? ESCAPE '\\'", "m.timestamp DESC LIMIT 5000");
+        try (Cursor cur = d.rawQuery(sql, like == null ? null : new String[]{like})) {
             while (cur.moveToNext() && a.length() < 200) {
-                JSONObject o = msg(c, cur, chatNames);
-                if (ZoekWoorden.past(o.optString("text"), q)) a.put(o);
+                if (!ZoekWoorden.past(cur.getString(4), q)) continue; // eerst de tekst, pas daarna het hele bericht opbouwen
+                a.put(msg(c, cur, chatNames));
             }
         }
         return a.toString();

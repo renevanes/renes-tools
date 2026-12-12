@@ -104,6 +104,7 @@ const { chromium } = require('playwright');
     await pg.click('#s-aiset button.strow:has-text("Modellen beheren")'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'models'), 'vanuit Lokale AI');
     await pg.evaluate(() => { show('search'); }); await pg.fill('#gs-q', 'spraakmodel'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(400);
+    await pg.evaluate(() => gsTabNaar('app')); await pg.waitForTimeout(100); // het tabblad met alle functies van de app
     ok((await pg.textContent('#gs-res')).includes('Modellen'), 'te vinden bij Zoeken');
     // Zuivere hulpfuncties
     ok(await pg.evaluate(() => mdAgo(0) === 'nog niet gebruikt' && mdAgo(Date.now() - 3600e3) === 'vandaag gebruikt' && mdAgo(Date.now() - 86400e3 * 1.5) === 'gisteren gebruikt' && mdAgo(Date.now() - 86400e3 * 40) === 'meer dan een maand niet gebruikt'), 'mdAgo');
