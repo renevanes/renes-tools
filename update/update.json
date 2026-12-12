@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.350",
-  "versionCode": 351,
-  "nativeLevel": 292,
+  "versionName": "1.351",
+  "versionCode": 352,
+  "nativeLevel": 293,
   "web": "index.html",
-  "webSha256": "e780a7363b9b96df2cdc37615ebafb1ff59f4d49dada4b7227f29e2bf17bf0ce",
+  "webSha256": "35321e7758cd2d0614f359e5c6234b93010b9627e04c25ea6884227eeebb7356",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "473bf6a95a4df8a330eeb901364d8aa00e7e108f6f90326402c79ad43801e4db",
-  "apkBytes": 32836139,
+  "apkSha256": "f6e47f3ae1a1613ccc47462814aad701d8a7896bd641f296105f2a1d75560988",
+  "apkBytes": 32840235,
   "changelog": [
+    {
+      "version": "1.351",
+      "date": "2026-12-12",
+      "changes": [
+        "Zoeken toont de treffers nu overzichtelijk: een tabblad Alles met per categorie de beste drie (de best passende categorie bovenaan), en een tabblad per categorie met alle treffers, 25 per pagina met paginanummers.",
+        "Zoeken rangschikt op relevantie: een naam of titel die past gaat voor een bericht waarin het woord ergens staat.",
+        "Zoeken met meer woorden vindt alles waarin alle woorden staan, in elke volgorde (\"manager wachtwoord\" vindt ook de Wachtwoordkluis). Dat geldt ook voor zoeken in Sms, WhatsApp, Oproepen, Contacten, Gesprekken en Meldingsgeschiedenis."
+      ]
+    },
     {
       "version": "1.350",
       "date": "2026-12-12",
@@ -156,15 +165,8 @@
         "Documentlezer: gebruikt minder geheugen bij bestanden uit een archief of e-mail, en geeft geheugen terug als de telefoon erom vraagt.",
         "Assistent: waarschuwt nu bij elke keuze bij \"Hoeveel backups bewaren\" waardoor er oude backups weggaan, niet alleen bij de laatste 3."
       ]
-    },
-    {
-      "version": "1.331",
-      "date": "2026-12-09",
-      "changes": [
-        "Facturen → Uit je mail: geen lange lijst meer. De leveranciers staan in groepen naar de datum van hun nieuwste factuur (alleen de bovenste open), met een zoekveld; Te beoordelen toont eerst 5."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-351-473bf6a95a4d.apk",
-  "webSig2": "EHzII98ZrJayExzW73Ve88JfBAZ6oafBPaWK5GoXGdnQmzqni22x+eh2obODJ1ScJlE5987k2BfHyb6ftld0wkJYWKY+G7wg+7ySYhYwbFLWSIld6lZlmGsdYm0wxeWZEhEmHoXYJrNrNHntmuxeMtaZyA46L8AH1b1Zp12MO5lxep4bZ8rSXX7v2txLYEypmTvvRZIQULYnnfXrbpLR8ClbYDdcb2wHnpFNunvKb2m/SQGNNATUSIm037loY/eo5LGMMJJ0IxoOvokrSVGZ6JQ61WG8WRnfLUMmevVpCRMABtu7q1fpxTDEfdS5MqQejLKVZDsAMCxSogNiUq8aP/dYQepXcuyy4taXTuny2IUqZzAE3tpct0g1VhZk7O3RiEN/z1tOlIJKShqlXDeBtqCZHBSSVLM7YcKkIMn1On7e3ud5xVqCUyXypaEJT6p8bFoUs3U4oXNluYayklMTtUihishmtAPvYJUUMcZkblRC9wIq1tb1vXdBPn4wqSwh"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-352-f6e47f3ae1a1.apk",
+  "webSig2": "T/Fnqy5nzRCBUvfHhe/835Y8aqutdOis7FbXP0Xkb8lCYl2QpUTqZcPxLD3LMgDRYrn6DKLOkVHK1zaYDALHyU+RO1WTqfKT33YJ65w3b54d/PtIobyfqwQgi/VF1t/R/WDko1gnxE7FIAZJNVxq3xF2B7vtk61c1ZZIFvN1ekVMwdSGmK1a3cf2gEW8VpO214DVZCwBVTrI7589tRiWsKktTWz+Yjvmg7yCvQJ+vFYRyP30asJ9gWf3n2D/wHf8PUXbXRcHTSmYrSDcXxXlYJQMtt37TejkhoW4gxeUoYPb8IRylfQFbG8RYPAEwUFIj67fj10m29RKtUtlUO+U8HfRd2csea3XITP/1ZERaypmAgW3Cr4a9Ra5m3OpeDVhmnA/I0AGYm0EF/6Zp4Rk/5T/kweY61h/Au9ws4AlVzptXSdno9C5uXkaUmikahXpYMhmyaBeqodlZBnn9QwWWaZP0Nq7uAr/ObTxLpOCOh52CJ7sfm9rkS/3MPy7dtLx"
 }
