@@ -1,0 +1,39 @@
+name: René Kluis testen
+
+on:
+  pull_request:
+    paths: ['kluis/**', 'app/src/nl/rene/tools/BitwardenReplica.java', 'tests/jvm/nl/rene/tools/BitwardenReplicaTest.java', '.github/workflows/kluis-test.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kluis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Protocol testen en APK bouwen
+        env:
+          KLUIS_KEYSTORE_PASS: alleen-voor-de-ci-test
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o "$RUNNER_TEMP/json.jar"
+          echo "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  $RUNNER_TEMP/json.jar" | sha256sum --check
+          export KLUIS_KEYSTORE="$RUNNER_TEMP/kluis-preview.p12"
+          export KLUIS_JSON_JAR="$RUNNER_TEMP/json.jar"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          keytool -genkeypair -keystore "$KLUIS_KEYSTORE" -storetype PKCS12 -alias release \
+            -storepass:env KLUIS_KEYSTORE_PASS -keyalg RSA -keysize 3072 -validity 60 -dname "CN=CI-test"
+          ./kluis/bouw.sh
+          "$BUILD_TOOLS/aapt2" dump badging kluis/build/Rene-Kluis-0.1-test.apk > "$RUNNER_TEMP/kluis-info"
+          grep -F "package: name='nl.rene.kluis'" "$RUNNER_TEMP/kluis-info"
+          grep -F "launchable-activity: name='nl.rene.kluis.KluisActivity'" "$RUNNER_TEMP/kluis-info"

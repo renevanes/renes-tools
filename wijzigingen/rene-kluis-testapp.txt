@@ -1,0 +1,1 @@
+René Kluis heeft een eigen Android-testapp voor rechtstreekse Bitwarden-synchronisatie.
