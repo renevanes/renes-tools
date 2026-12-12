@@ -28,7 +28,36 @@ permissions:
   contents: write
 
 jobs:
+  # Veranderde er sinds de laatste versie niets aan de app (alleen tests, documentatie of workflows), dan komt er geen
+  # nieuwe versie (publish.sh: "Niets nieuws") en hoeven de emulators niet te starten. Zelfde paden als publish.sh.
+  wijziging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      app: ${{ steps.kijk.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verandert de app?
+        id: kijk
+        run: |
+          git fetch -q origin main
+          laatste=$(git log -1 --format=%H FETCH_HEAD -- update/update.json)
+          if [ -n "$laatste" ] && git diff --quiet "$laatste" "$GITHUB_SHA" -- app web tools build.sh; then
+            echo "::notice title=Geen nieuwe versie::Niets aan de app veranderd sinds de laatste versie; geen emulators nodig."
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          fi
+
   telefoontest:
+    needs: wijziging
+    if: needs.wijziging.outputs.app == 'true'
     uses: ./.github/workflows/telefoontest.yml
     permissions:
       contents: read
@@ -36,6 +65,8 @@ jobs:
       source_sha: ${{ github.sha }}
 
   playcontrole:
+    needs: wijziging
+    if: needs.wijziging.outputs.app == 'true'
     uses: ./.github/workflows/play-controle.yml
     permissions:
       contents: read

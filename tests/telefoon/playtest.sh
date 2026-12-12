@@ -39,7 +39,10 @@ for pref in call_recordings gebruik auto; do
   adb shell "cp /data/local/tmp/play-pref.xml '$PLAY_PREFS/$pref.xml'; chown '$PLAY_UID:$PLAY_UID' '$PLAY_PREFS/$pref.xml'; chmod 600 '$PLAY_PREFS/$pref.xml'"
 done
 adb shell "chown '$PLAY_UID:$PLAY_UID' '$PLAY_PREFS'; chmod 700 '$PLAY_PREFS'; restorecon -R '$PLAY_PREFS'"
-MANIFEST=build-play/test-manifest.xml bash tests/telefoon/rooktest.sh build-play/play-test.apk build-play/telefoon
+# Alle toolschermen loopt de Telefoontest al langs (zelfde code); hier de start, de schermen van buitenaf en een korte
+# lijst toolschermen die in de Play-versie zitten.
+ROOK_SCHERMEN="settings notes podcasts radio agenda pdf ereader backup" \
+  MANIFEST=build-play/test-manifest.xml bash tests/telefoon/rooktest.sh build-play/play-test.apk build-play/telefoon
 adb shell cat "$PLAY_PREFS/auto.xml" | grep -F 'name="rules">[]</string>'
 for pref in call_recordings gebruik; do
   if adb shell cat "$PLAY_PREFS/$pref.xml" | grep -q 'name='; then

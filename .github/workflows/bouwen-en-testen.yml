@@ -3,9 +3,11 @@
 # sleutel. Echte updates publiceert de workflow Publiceren (publiceren.yml).
 name: Bouwen en testen
 
+# Niet op main: daar test Publiceren precies hetzelfde (en meer). Een pull request uit deze repository zelf draait al
+# via de push van zijn branch; alleen pull requests uit een fork (geen push hier) krijgen een eigen run.
 on:
   push:
-    branches-ignore: [publiceren-slot, publiceren-bezig]  # publicatieslot van ./publish.sh: geen code
+    branches-ignore: [main, publiceren-slot, publiceren-bezig]  # publicatieslot van ./publish.sh: geen code
   pull_request:
   workflow_dispatch:
 
@@ -13,11 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  bouwen:
+  # Snelle controles naast het bouwen (geen gereedschap nodig); ook bij elke pull request
+  controles:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      TOOLS: ${{ github.workspace }}/../toolchain
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +65,17 @@ jobs:
           bash tests/publicatie-geteste-bron.sh
           bash tests/publicatie-apk.sh
 
+  bouwen:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TOOLS: ${{ github.workspace }}/../toolchain
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -91,63 +103,80 @@ jobs:
           set -o pipefail
           mkdir -p build && ./tests/run-jvm.sh 2>&1 | tee build/ci-jvm.log
 
-      - name: Playwright installeren
-        run: |
-          # valt terug op een andere pakketserver van Ubuntu als die van Azure niet bereikbaar is
-          .github/scripts/playwright-installeren.sh
+      - name: Werkmap voor de interfacetests inpakken
+        run: .github/scripts/ui-werkmap.sh inpakken "$RUNNER_TEMP/ui-werkmap.tgz"
 
-      - name: Interfacetests (Playwright, licht en donker)
-        run: |
-          set -o pipefail
-          ./tests/run-ui.sh 2>&1 | tee build/ci-ui.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-werkmap
+          path: ${{ runner.temp }}/ui-werkmap.tgz
+          retention-days: 1
+          compression-level: 0  # al gzip
 
-      # De logboeken van een run zijn niet altijd te lezen (ook niet voor agents): zet de mislukte tests en hun
-      # foutregels daarom als melding bij de run en in de samenvatting.
-      - name: Wankele tests melden (slaagden pas bij de tweede poging)
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import pathlib, re
-          path = pathlib.Path('build/ci-ui.log')
-          if path.is_file():
-              for line in path.read_text(errors='replace').splitlines():
-                  m = re.match(r'↻ ([A-Za-z0-9_.-]{1,128}) ', line)
-                  if m:
-                      print('::warning title=Wankele test::' + m[1])
-          PY
-
-      - name: Mislukte tests benoemen
+      - name: Mislukte Java-tests benoemen
         if: failure()
-        run: |
-          python3 - <<'PY'
-          import pathlib, re
-          uit = []
-          for name in ('ci-jvm.log', 'ci-ui.log'):
-              path = pathlib.Path('build') / name
-              if not path.is_file():
-                  continue
-              regels = path.read_text(errors='replace').splitlines()
-              for i, line in enumerate(regels):
-                  m = re.fullmatch(r'✗ ([A-Za-z0-9_.-]{1,128})', line)
-                  if m:
-                      blok = [r.strip() for r in regels[i + 1:i + 40] if r.strip() and not r.strip().startswith('at ')]
-                      plek = [r for r in regels[i + 1:i + 40] if '.test.js:' in r][:1]  # regel in de test
-                      fout = blok[:6] + [p.strip() for p in plek]
-                      tekst = ' | '.join(x.strip()[:200] for x in fout).replace('%', '%25').replace('\r', '').replace('\n', ' ')
-                      print(f'::error title=Mislukte test::{m[1]}: {tekst}')
-                      uit.append(f'### {m[1]}\n```\n' + '\n'.join(regels[i + 1:i + 26]) + '\n```')
-          if uit:
-              with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as f:
-                  f.write('## Mislukte tests\n\n' + '\n\n'.join(uit) + '\n')
-          PY
+        run: .github/scripts/ui-melden.sh build/ci-jvm.log
 
-      - name: Test-APK en schermafdrukken bewaren
+      - name: Test-APK bewaren
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: renes-tools-test-build
           path: |
             Renes-Tools-v*.apk
+            build/ci-jvm.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # De interfacetests verdeeld over vier machines (run-ui.sh UI_DEEL), op precies de werkmap die hierboven gebouwd en
+  # met de Java-tests getest is.
+  ui:
+    name: Interfacetests (deel ${{ matrix.deel }})
+    needs: bouwen
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        deel: [1, 2, 3, 4]   # verander je het aantal, verander dan ook /4 hieronder
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-werkmap
+          path: ${{ runner.temp }}
+
+      - name: Werkmap uitpakken
+        run: |
+          tar -xzf "$RUNNER_TEMP/ui-werkmap.tgz"
+          .github/scripts/ui-werkmap.sh terugzetten
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Playwright installeren
+        run: |
+          # valt terug op een andere pakketserver van Ubuntu als die van Azure niet bereikbaar is
+          .github/scripts/playwright-installeren.sh
+
+      - name: Interfacetests (Playwright, licht en donker)
+        env:
+          UI_DEEL: ${{ matrix.deel }}/4
+        run: |
+          set -o pipefail
+          ./tests/run-ui.sh 2>&1 | tee build/ci-ui.log
+
+      - name: Wankele en mislukte tests melden
+        if: always()
+        run: .github/scripts/ui-melden.sh build/ci-ui.log
+
+      - name: Schermafdrukken bewaren
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: interfacetests-${{ matrix.deel }}
+          path: |
             tests/ui/shots/*.png
-            build/ci-*.log
+            build/ci-ui.log
+          if-no-files-found: ignore
           retention-days: 14
