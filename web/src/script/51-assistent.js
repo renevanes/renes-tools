@@ -652,10 +652,12 @@ function aisClearChats(){ askConfirm('Alle gesprekken verwijderen?', 'Alle gespr
 /* ---------- slim zoeken in Zoeken (overal) ---------- */
 let aiSearchId = 0, aiSearchT = null, aiSearchRes = null;
 function aiSearchSoon(q){
-  clearTimeout(aiSearchT); aiSearchRes = null;
+  clearTimeout(aiSearchT); aiSearchRes = null; aiSearchSoon.gepland = '';
   if (!q || q.length < 3) return;
+  aiSearchSoon.gepland = q; // Zoeken: het tabblad Op betekenis wacht hierop
   aiSearchT = setTimeout(() => {
-    aiLoad(); if (!aiReady('zoek') || q !== gsQ) return;
+    aiSearchSoon.gepland = '';
+    aiLoad(); if (!aiReady('zoek') || q !== gsQ) { if (typeof gsRender === 'function' && q === gsQ) gsRender(); return; }
     aiSearchRes = { pending: true, q }; aiSearchId = Android.aiSearch(q); gsRender();
   }, 700);
 }

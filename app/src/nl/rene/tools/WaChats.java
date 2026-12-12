@@ -268,7 +268,7 @@ final class WaChats {
         // (buiten ASCII kent LIKE geen hoofdletters: dan alles in Java, zoals bij sms)
         String like = Sms.Zoeken.like(ZoekWoorden.langste(q));
         String sql = messagesSql(hasJidMap, hasMedia, mediaCols.contains("media_name"),
-                like == null ? "m.text_data IS NOT NULL" : "m.text_data LIKE ? ESCAPE '\\'", "m.timestamp DESC LIMIT 5000");
+                like == null ? "m.text_data IS NOT NULL" : "m.text_data LIKE ? ESCAPE '\\'", "m.timestamp DESC"); // geen grens: stoppen bij 200 treffers (zoals sms)
         try (Cursor cur = d.rawQuery(sql, like == null ? null : new String[]{like})) {
             while (cur.moveToNext() && a.length() < 200) {
                 if (!ZoekWoorden.past(cur.getString(4), q)) continue; // eerst de tekst, pas daarna het hele bericht opbouwen

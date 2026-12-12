@@ -69,6 +69,9 @@ const path = require('path');
     await pg.evaluate(() => gsTabNaar('contacts'));
     await pg.fill('#gs-q', 'qqqq'); await pg.waitForTimeout(700);
     ok(await pg.evaluate(() => gsTab === 'alles'), scheme + ': tabblad zonder treffers: terug naar Alles');
+    // Op betekenis zonder zoekopdracht (te kort, of geen zoekmodel): niet blijven hangen op dat tabblad
+    await pg.evaluate(() => { gsTab = 'ai'; }); await pg.fill('#gs-q', 'pi'); await pg.waitForTimeout(900);
+    ok(await pg.evaluate(() => gsTab === 'alles'), scheme + ': tabblad Op betekenis zonder zoekopdracht: terug naar Alles');
     await pg.fill('#gs-q', ''); await pg.waitForTimeout(100);
     ok(!(await pg.isVisible('#gs-tabwrap')), scheme + ': lege zoekbalk: geen tabbladen');
     await pg.close();

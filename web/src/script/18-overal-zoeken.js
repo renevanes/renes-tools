@@ -112,10 +112,10 @@ function gsInput(){
   // Vorige treffers blijven (gedimd) staan tot de nieuwe binnen zijn: geen verspringende pagina.
   const prev = gsData; gsQ = q; gsData = { app: gsApp(q), notes: gsDicht('notes') ? null : gsNotes(q), history: gsDicht('history') ? null : gsHistory(q), agenda: gsDicht('agenda') ? null : gsAgenda(q), pending: !isPlay(), stale: {} };
   for (const k of Object.keys(GS)) if (!['notes', 'app', 'history', 'agenda'].includes(k) && prev[k]) gsData.stale[k] = prev[k];
+  if (!isPlay() && typeof aiSearchSoon === 'function') aiSearchSoon(q); // op betekenis (als het zoekmodel er is); vóór gsRender: het tabblad Op betekenis weet dan dat er iets komt
   gsRender();
   if (isPlay()) return;
   gsTmr = setTimeout(() => { gsId = Android.searchAll(q); }, 300);
-  if (typeof aiSearchSoon === 'function') aiSearchSoon(q); // op betekenis (als het zoekmodel er is)
 }
 function gsAgenda(q){
   if (typeof Android.agendaZoek !== 'function') return null;
@@ -268,7 +268,8 @@ function gsRender(){
   const ql = gsQ, st = gsData.stale || {};
   const soorten = gsSoorten(), ai = gsAiItems();
   // Een tabblad dat (na een nieuwe zoekvraag) niets meer heeft: terug naar Alles, maar pas als het zoeken klaar is
-  const aiWacht = gsTab === 'ai' && typeof aiSearchRes !== 'undefined' && (!aiSearchRes || aiSearchRes.q !== gsQ || aiSearchRes.pending) && typeof aiSearchSoon === 'function';
+  // Het tabblad Op betekenis wacht alleen als er echt een zoekopdracht gepland is of loopt
+  const aiWacht = gsTab === 'ai' && typeof aiSearchSoon === 'function' && (aiSearchSoon.gepland === gsQ || (!!aiSearchRes && aiSearchRes.q === gsQ && !!aiSearchRes.pending));
   if (gsTab !== 'alles' && !gsData.pending && !aiWacht && !(gsTab === 'ai' ? ai : soorten.some(x => x.k === gsTab))) gsTab = 'alles';
   const lijst = $('#gs-tabs'), fTab = document.activeElement && document.activeElement.closest && document.activeElement.closest('#gs-tabs [role=tab]');
   if (lijst) { lijst.innerHTML = soorten.length || ai ? gsTabs(soorten, ai) : ''; const wr = $('#gs-tabwrap'); if (wr) wr.hidden = !(soorten.length || ai); }
