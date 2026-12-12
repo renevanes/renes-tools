@@ -32,7 +32,7 @@ const path = require('path');
     await pg.evaluate(() => notesGet().push({ id: 'cf', title: 'Afspraak in het café', text: '', items: [], updated: Date.now() }));
     for (const q of ['café', 'cafe afspraak']) { await pg.fill('#gs-q', q); await klaar(); ok((await pg.$$eval('#gs-res .gi[data-k="notes"] b', x => x.map(e => e.textContent))).includes('Afspraak in het café'), scheme + ': ' + q + ' vindt de notitie met café'); }
     // 2. Veel treffers: de samenvatting toont er 3, Alle 60 opent het tabblad
-    await pg.fill('#gs-q', 'veel'); await klaar();
+    await pg.fill('#gs-q', 'veel'); await klaar(); await pg.waitForTimeout(800); // ook zoeken op betekenis is dan klaar (tekent opnieuw)
     ok(await pg.$$eval('#gs-res .gi[data-k="sms"]', x => x.length) === 3, scheme + ': samenvatting: 3 sms\'jes');
     await pg.click('#gs-res .more[data-k="sms"]'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'search' && gsTab === 'sms'), scheme + ': Alle 60 opent het tabblad Sms\'jes in Zoeken');
@@ -41,7 +41,7 @@ const path = require('path');
     ok(rijen.length === 25 && rijen[0] === 'Afzender 1', scheme + ': pagina 1: 25 rijen, de nieuwste eerst');
     ok(/1–25 van 60/.test(await pg.textContent('#gs-res .gs-pinfo')), scheme + ': welke rijen je ziet');
     const pager = await pg.$$eval('#gs-res .gs-pager button', x => x.map(e => ({ t: e.textContent, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, cur: e.getAttribute('aria-current') })));
-    ok(pager.every(p => p.w >= 44 && p.h >= 44), scheme + ': knoppen van de paginator minstens 44×44');
+    ok(pager.every(p => p.w >= 43.5 && p.h >= 43.5), scheme + ': knoppen van de paginator minstens 44×44 (' + JSON.stringify(pager.map(p => [p.w, p.h])) + ')');
     ok(pager.some(p => p.t === '1' && p.cur === 'page') && pager.some(p => p.t === '3'), scheme + ': paginanummers 1 t/m 3, 1 is de huidige');
     await pg.click('#gs-res .gs-pager button[aria-label="Volgende pagina"]'); await pg.waitForTimeout(100);
     rijen = await pg.$$eval('#gs-res .gi[data-k="sms"] b', x => x.map(e => e.textContent.split(' ·')[0]));

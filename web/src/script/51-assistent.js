@@ -657,7 +657,7 @@ function aiSearchSoon(q){
   aiSearchSoon.gepland = q; // Zoeken: het tabblad Op betekenis wacht hierop
   aiSearchT = setTimeout(() => {
     aiSearchSoon.gepland = '';
-    aiLoad(); if (!aiReady('zoek') || q !== gsQ) { if (typeof gsRender === 'function' && q === gsQ) gsRender(); return; }
+    aiLoad(); if (!aiReady('zoek') || q !== gsQ) { if (typeof gsRender === 'function' && q === gsQ && typeof gsTab !== 'undefined' && gsTab === 'ai') gsRender(); return; } // alleen het tabblad Op betekenis wacht hierop
     aiSearchRes = { pending: true, q }; aiSearchId = Android.aiSearch(q); gsRender();
   }, 700);
 }
