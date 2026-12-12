@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.349",
-  "versionCode": 350,
-  "nativeLevel": 291,
+  "versionName": "1.350",
+  "versionCode": 351,
+  "nativeLevel": 292,
   "web": "index.html",
-  "webSha256": "af62e6cf0d1c0e2cefa4bf293e3ac7f28e4aa9831480b16a2e0c12bb75babced",
+  "webSha256": "e780a7363b9b96df2cdc37615ebafb1ff59f4d49dada4b7227f29e2bf17bf0ce",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "9daa078fb38da3f01d466ddbb120058d42f4bc682cd05b45e6bb8acafcda41e2",
+  "apkSha256": "473bf6a95a4df8a330eeb901364d8aa00e7e108f6f90326402c79ad43801e4db",
   "apkBytes": 32836139,
   "changelog": [
+    {
+      "version": "1.350",
+      "date": "2026-12-12",
+      "changes": [
+        "Bitwarden Cloud staat in René Tools onder een eigen tegel Wachtwoordkluis; je bestaande koppeling blijft behouden."
+      ]
+    },
     {
       "version": "1.349",
       "date": "2026-12-12",
@@ -156,19 +163,8 @@
       "changes": [
         "Facturen → Uit je mail: geen lange lijst meer. De leveranciers staan in groepen naar de datum van hun nieuwste factuur (alleen de bovenste open), met een zoekveld; Te beoordelen toont eerst 5."
       ]
-    },
-    {
-      "version": "1.330",
-      "date": "2026-12-09",
-      "changes": [
-        "Facturen: nieuwe leveranciers uit je mail staan eerst onder Te beoordelen; hun facturen gaan pas naar je boekhouder als je op Klopt tikt.",
-        "Facturen: een leverancier uit je mail verwijderen blokkeert hem meteen (het hele domein, één adres of de naam bij een factuurplatform), zodat hij niet terugkomt.",
-        "Facturen: nieuw scherm Genegeerde afzenders (Instellingen van Facturen) om te bekijken, terug te zetten of zelf een adres of domein te negeren.",
-        "Facturen: bij een factuur uit je mail kun je kiezen voor \"Geen factuur\": die gaat weg en de afzender wordt voortaan genegeerd.",
-        "Facturen: zelf een leverancier toevoegen die Tools in je mail herkent, of een leverancier alleen voor facturen die je zelf toevoegt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-350-9daa078fb38d.apk",
-  "webSig2": "rEyyL5mdCFH2lSgjOzfVvxeogf++gAm0lyKMj+v3plj1pPeSIjbA45zUfh6MNPB3dpt4uMFkkUR1Osogdu/Yg9rsEvobHAow2wUxV7uWRKAKcBi3SQZO+KIc4Ap0Mes5DeNHwW5E3lklsQMCOn1ml1GDFW3uZTZLePM6wVYbfjAJf34xn2RyEdIGa7So9vP4dixa1oiu/DbyrRF8e2Yiyslj4701hKYVjbq+xSJ48JGchMLYoPw0TNNL9GFMjP1Px8aR4ymlv3R935pnrgyE08YOMyBSxdpb/KyeBu1mcO/gXKKTJUrccdBT/7DEJlSLONexdisPPh50UVqmwBeaqrHkc5ScbHAJdrIIxJaquyYJ6ZvINYn5ZVy3ueQIa8fDoaY5NSJTfLrQzlxqk3SkEVyvefqzRmbEJz++IMOFDcB/+HkimbHKq8nWnodb/jf2CXqAZhjO74CGb1OhTNiXNTNXWC6UDuCB1bhkbSBY+DLYz0srWGltbKlr0evsSrkR"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-351-473bf6a95a4d.apk",
+  "webSig2": "EHzII98ZrJayExzW73Ve88JfBAZ6oafBPaWK5GoXGdnQmzqni22x+eh2obODJ1ScJlE5987k2BfHyb6ftld0wkJYWKY+G7wg+7ySYhYwbFLWSIld6lZlmGsdYm0wxeWZEhEmHoXYJrNrNHntmuxeMtaZyA46L8AH1b1Zp12MO5lxep4bZ8rSXX7v2txLYEypmTvvRZIQULYnnfXrbpLR8ClbYDdcb2wHnpFNunvKb2m/SQGNNATUSIm037loY/eo5LGMMJJ0IxoOvokrSVGZ6JQ61WG8WRnfLUMmevVpCRMABtu7q1fpxTDEfdS5MqQejLKVZDsAMCxSogNiUq8aP/dYQepXcuyy4taXTuny2IUqZzAE3tpct0g1VhZk7O3RiEN/z1tOlIJKShqlXDeBtqCZHBSSVLM7YcKkIMn1On7e3ud5xVqCUyXypaEJT6p8bFoUs3U4oXNluYayklMTtUihishmtAPvYJUUMcZkblRC9wIq1tb1vXdBPn4wqSwh"
 }
