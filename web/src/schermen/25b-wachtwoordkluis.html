@@ -1,0 +1,18 @@
+<section class="screen" id="s-wachtwoordkluis">
+  <div class="hdr">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Wachtwoordkluis</h1>
+  </div>
+  <main>
+    <div class="card">
+      <h2>Synchronisatiebronnen</h2>
+      <button class="strow" id="wk-bitwarden" onclick="if(typeof Android.bitwardenTestOpen === 'function') Android.bitwardenTestOpen(taalId() === 'en')">
+        <span class="stic"><span class="ui-icon" data-icon="cloud" aria-hidden="true"></span></span>
+        <span class="sttxt"><b translate="no">Bitwarden Cloud</b><small>Versleutelde kopie · alleen lezen</small></span>
+        <span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span>
+      </button>
+      <p class="note" id="wk-update" hidden>Werk René Tools bij om Bitwarden Cloud te openen.</p>
+    </div>
+    <p class="note">Gebruik voor deze proef alleen een aparte testkluis. Je kunt hier nog geen wachtwoorden bekijken of invullen.</p>
+  </main>
+</section>

@@ -22,7 +22,9 @@ public class BeveiligingBridge extends CpapBridge {
 
     @JavascriptInterface public void bitwardenTestOpen(boolean en) {
         a.h.post(() -> {
-            if (!"kluis".equals(a.solo) && a.isSolo()) return;
+            if (!PlayPolicy.allows(ctx, "wachtwoordkluis")) return;
+            // "kluis" houdt de bestaande brug bereikbaar voor oudere webversies.
+            if (a.isSolo() && !"wachtwoordkluis".equals(a.solo) && !"kluis".equals(a.solo)) return;
             a.startActivity(new Intent(a, BitwardenTestActivity.class).putExtra("en", en));
         });
     }
