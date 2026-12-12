@@ -3,7 +3,7 @@ const TOOLS = {
   ereader: ['E-reader', '#2E6B3F', '📖'],
   nieuws: ['Nieuws', '#9C3D2E', '📰'], agenda: ['Agenda', '#1A73E8', '📅'], signalen: ['Signalen', '#C2410C', '📣'], pakketten: ['Pakketten', '#8D6E63', '📦'],
   masterdata: ['Stamgegevens', '#2E6B3F', '🔐'],
-  car: ['Mijn auto', '#1F6F5C', '🚗'], kluis: ['Kluis', '#4B5563', '🔒'], pdf: ['PDF', '#B03A2E', '📄'],
+  car: ['Mijn auto', '#1F6F5C', '🚗'], kluis: ['Kluis', '#4B5563', '🔒'], wachtwoordkluis: ['Wachtwoordkluis', '#12605F', '🔑'], pdf: ['PDF', '#B03A2E', '📄'],
   recorder: ['Gesprekken opnemen', '#A93226', '🎙'], sleep: ['Slaappraat', '#283593', '🌙'], checkin: ['Check-in', '#1E5AA8', '🙂'], apparaten: ['Apparaten', '#00796B', '📡'],
   gebruik: ['Gebruik', '#5E35B1', '📊'], facturen: ['Facturen', '#0B6E99', '🧾'], bank: ['Bankzaken', '#2E6B3F', '💶'], betalen: ['Betalen', '#1565C0', '🧾'],
   cpap: ['CPAP-analyse', '#006B68', '🌙'], foto: ['Foto bewerken', '#7B4F9D', '🖼'], veilig: ['Beveiligingscheck', '#8E2F2F', '🛡'], veiligopenen: ['Veilig openen', '#2F6B5A', '🔗'], doclezer: ['Documentlezer', '#455A64', '📑'],
