@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.351",
+    "date": "2026-12-12",
+    "changes": [
+      "Zoeken toont de treffers nu overzichtelijk: een tabblad Alles met per categorie de beste drie (de best passende categorie bovenaan), en een tabblad per categorie met alle treffers, 25 per pagina met paginanummers.",
+      "Zoeken rangschikt op relevantie: een naam of titel die past gaat voor een bericht waarin het woord ergens staat.",
+      "Zoeken met meer woorden vindt alles waarin alle woorden staan, in elke volgorde (\"manager wachtwoord\" vindt ook de Wachtwoordkluis). Dat geldt ook voor zoeken in Sms, WhatsApp, Oproepen, Contacten, Gesprekken en Meldingsgeschiedenis."
+    ]
+  },
+  {
     "version": "1.350",
     "date": "2026-12-12",
     "changes": [
