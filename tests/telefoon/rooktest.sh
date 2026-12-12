@@ -8,6 +8,11 @@
 #   tests/telefoon/rooktest.sh --manifest                         pakket, startscherm en Home-scherm uit het manifest
 #
 # Het app-slot of een eerste-startscherm mag verschijnen: de test kijkt alleen of er niets crasht.
+#
+# Wachten (sneller sinds 12-12-2026): WACHT (15 s) na de koude start, WACHT_ACT (6 s) na de andere schermen van
+# buitenaf en WACHT_SCHERM (3 s) na elk toolscherm; "am start -W" wacht zelf al tot het eerste beeld er is. Een crash
+# die later komt, staat in de logcat van de volgende stap en valt daar op; de laatste stap wacht weer WACHT.
+# ROOK_SCHERMEN="a b c" kiest de toolschermen (standaard alle; de Play-controle neemt een korte lijst).
 set -uo pipefail
 ZELF=$(readlink -f "$0")
 MANIFEST=${MANIFEST:-$(dirname "$ZELF")/../../app/AndroidManifest.xml}
@@ -290,19 +295,22 @@ adb logcat -c 2>/dev/null || true
 
 stap 1-start ja -n "$PKG/$LAUNCHER" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
 meet_app na-start
-[ -n "$HOME_ACT" ] && stap 2-home ja -n "$PKG/$HOME_ACT"
+WACHT_ACT=${WACHT_ACT:-6}
+[ -n "$HOME_ACT" ] && WACHT=$WACHT_ACT stap 2-home ja -n "$PKG/$HOME_ACT"
 # Een paar andere schermen die van buitenaf te openen zijn
-stap 3-pdf-zonder-bestand ja -n "$PKG/${LAUNCHER%.*}.PdfViewActivity" -a android.intent.action.VIEW
-stap 4-delen-pdf ja -n "$PKG/${LAUNCHER%.*}.PdfShareActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Rooktest"
+WACHT=$WACHT_ACT stap 3-pdf-zonder-bestand ja -n "$PKG/${LAUNCHER%.*}.PdfViewActivity" -a android.intent.action.VIEW
+WACHT=$WACHT_ACT stap 4-delen-pdf ja -n "$PKG/${LAUNCHER%.*}.PdfShareActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Rooktest"
 # Schermen van de tools zelf, via de extra "open" (zoals een snelkoppeling of melding): nieuwere schermen met veel
 # Java achter de brug, en daarna de overige tools (media, opslag, berichten; een tool op slot toont het slotscherm),
 # zodat een startcrash daar hier al opvalt. Korter wachten: de app draait al.
-WACHT_SCHERM=${WACHT_SCHERM:-8}
-n=5
-for scherm in gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
+WACHT_SCHERM=${WACHT_SCHERM:-3}
+ALLE_SCHERMEN="gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
     ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
     checkin betalen cpap loc music notes redial calls contacts auto player pakketten foto doclezer selftest models \
-    veiligopenen veiligdns bezig agenda-sync; do
+    veiligopenen veiligdns bezig agenda-sync"
+n=5
+# shellcheck disable=SC2086 # bewust op spaties splitsen
+for scherm in ${ROOK_SCHERMEN:-$ALLE_SCHERMEN}; do
   WACHT=$WACHT_SCHERM stap "$n-$scherm" ja -n "$PKG/$LAUNCHER" --es open "$scherm"
   n=$((n + 1))
 done

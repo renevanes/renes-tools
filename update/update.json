@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.348",
-  "versionCode": 349,
-  "nativeLevel": 290,
+  "versionName": "1.349",
+  "versionCode": 350,
+  "nativeLevel": 291,
   "web": "index.html",
-  "webSha256": "6d8ce2ed8b335acc0b8ff0b3781a4929a211f0d19bd6f0186fe189a2d6c65472",
+  "webSha256": "af62e6cf0d1c0e2cefa4bf293e3ac7f28e4aa9831480b16a2e0c12bb75babced",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f672750416d35ea7d3ad9a8d346b3934906695af1ee40d4cbbac6b0e3e541bf6",
-  "apkBytes": 32832043,
+  "apkSha256": "9daa078fb38da3f01d466ddbb120058d42f4bc682cd05b45e6bb8acafcda41e2",
+  "apkBytes": 32836139,
   "changelog": [
+    {
+      "version": "1.349",
+      "date": "2026-12-12",
+      "changes": [
+        "Podcasts → Avond en slapen → Zacht beginnen: kies of het na een pauze elke keer opnieuw zacht begint, niet als je het zelf harder zette, of één keer per avond, en na hoe lange pauze (direct tot 4 uur)."
+      ]
+    },
     {
       "version": "1.348",
       "date": "2026-12-11",
@@ -160,16 +167,8 @@
         "Facturen: bij een factuur uit je mail kun je kiezen voor \"Geen factuur\": die gaat weg en de afzender wordt voortaan genegeerd.",
         "Facturen: zelf een leverancier toevoegen die Tools in je mail herkent, of een leverancier alleen voor facturen die je zelf toevoegt."
       ]
-    },
-    {
-      "version": "1.329",
-      "date": "2026-12-09",
-      "changes": [
-        "Facturen → Dossier: tabbladen Facturen, Weergave en Meer; de facturen staan standaard per maand, alleen de nieuwste maand open (tik op een maand om hem open of dicht te klappen), en zonder groeperen eerst 100 met Meer tonen.",
-        "Tijdzone, Extra ontgrendelen en Losse apps: geen lange lijst meer, maar ingeklapte groepen (per werelddeel of per groep van het startscherm) met een telling; zoeken toont nog steeds alles."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-349-f672750416d3.apk",
-  "webSig2": "ckT8jAW04582/Na4/XJgCPU9EB8MCpLNohDNBL8a5yk8tWo8+l2tToaBXEj6bg+z8Ph++l42M0BtQntiT4AjYJOtLxhzKHlaqOybbHSzUAoJ+j7hDslFzY7ec5PgF+n2+gwIwxG3Br+C+cvc5Fe6oI5Tz3azBQ3txQHV1uqlOOiMLfZkgoeyGSJbv5E2+i+X8MtjbI4kaN0D83Gf3crC8UV+POUaoHppYU7c0ehY44TXmc4UJ/ILkEo8qABPruh9Gk+O4hhyyj8glsJPX92iWi/DZy1NVKn6Edm4m/kIT1zogK8wU/npO8VXlZcTap+18jD8+XjgMQv8yjpB3GmPSR1k/RDBeD+tJ/nZICveXHAzPd2O6z6q5KAKnpn7yKcUcyF/ay5NBZ8JthlDr/HIara0Yb7aGBTrvf4KyQPJgQ2W3AitqhV/z/l7F1vALypmdJRx/S9S8b0phLSjnTXtpkhe8ytvqt+5taifBQiliv5T0ncBDHDGkC53cb/6ZYlw"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-350-9daa078fb38d.apk",
+  "webSig2": "rEyyL5mdCFH2lSgjOzfVvxeogf++gAm0lyKMj+v3plj1pPeSIjbA45zUfh6MNPB3dpt4uMFkkUR1Osogdu/Yg9rsEvobHAow2wUxV7uWRKAKcBi3SQZO+KIc4Ap0Mes5DeNHwW5E3lklsQMCOn1ml1GDFW3uZTZLePM6wVYbfjAJf34xn2RyEdIGa7So9vP4dixa1oiu/DbyrRF8e2Yiyslj4701hKYVjbq+xSJ48JGchMLYoPw0TNNL9GFMjP1Px8aR4ymlv3R935pnrgyE08YOMyBSxdpb/KyeBu1mcO/gXKKTJUrccdBT/7DEJlSLONexdisPPh50UVqmwBeaqrHkc5ScbHAJdrIIxJaquyYJ6ZvINYn5ZVy3ueQIa8fDoaY5NSJTfLrQzlxqk3SkEVyvefqzRmbEJz++IMOFDcB/+HkimbHKq8nWnodb/jf2CXqAZhjO74CGb1OhTNiXNTNXWC6UDuCB1bhkbSBY+DLYz0srWGltbKlr0evsSrkR"
 }
