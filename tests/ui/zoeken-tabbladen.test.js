@@ -31,6 +31,14 @@ const path = require('path');
     // Accenten: "café" vindt een notitie met café, ook als cafe getypt
     await pg.evaluate(() => notesGet().push({ id: 'cf', title: 'Afspraak in het café', text: '', items: [], updated: Date.now() }));
     for (const q of ['café', 'cafe afspraak']) { await pg.fill('#gs-q', q); await klaar(); ok((await pg.$$eval('#gs-res .gi[data-k="notes"] b', x => x.map(e => e.textContent))).includes('Afspraak in het café'), scheme + ': ' + q + ' vindt de notitie met café'); }
+    // De tool Wachtwoordkluis: "wachtwoord manager" vindt hem, en Functies van de app staat dan bovenaan
+    if (await pg.evaluate(() => !!document.querySelector('#s-wachtwoordkluis, [id^="s-wachtwoord"]'))) {
+      await pg.fill('#gs-q', 'wachtwoord manager'); await klaar();
+      const apps = await pg.$$eval('#gs-res .gi[data-k="app"] b', x => x.map(e => e.textContent));
+      ok(apps.some(x => /Wachtwoordkluis/.test(x)), scheme + ': wachtwoord manager vindt de Wachtwoordkluis (' + apps.join(', ') + ')');
+      const cats = await pg.$$eval('#gs-res .gsg h2 .gsn', x => x.map(e => e.textContent));
+      ok(cats.indexOf('In de app: functies en instellingen') >= 0 && cats.indexOf('In de app: functies en instellingen') < cats.indexOf("Sms'jes"), scheme + ': functies van de app vóór de sms\'jes (' + cats.join(', ') + ')');
+    }
     // 2. Veel treffers: de samenvatting toont er 3, Alle 60 opent het tabblad
     await pg.fill('#gs-q', 'veel'); await klaar(); await pg.waitForTimeout(800); // ook zoeken op betekenis is dan klaar (tekent opnieuw)
     ok(await pg.$$eval('#gs-res .gi[data-k="sms"]', x => x.length) === 3, scheme + ': samenvatting: 3 sms\'jes');
