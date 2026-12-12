@@ -110,7 +110,7 @@ jobs:
         with:
           name: ui-werkmap
           path: ${{ runner.temp }}/ui-werkmap.tgz
-          retention-days: 1
+          retention-days: 3  # een mislukt deel opnieuw starten moet nog kunnen
           compression-level: 0  # al gzip
 
       - name: Mislukte Java-tests benoemen

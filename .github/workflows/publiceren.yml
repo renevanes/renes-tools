@@ -83,7 +83,14 @@ jobs:
       major: ${{ inputs.major || false }}
 
   publiceren:
-    needs: [telefoontest, playcontrole, interface]
+    needs: [wijziging, telefoontest, playcontrole, interface]
+    # Emulators overgeslagen (taak wijziging: niets aan de app veranderd) telt als geslaagd: publish.sh beslist onder het
+    # slot zelf of er iets te publiceren valt. Een terugdraai naar de vorige versie terwijl een oudere run nog publiceerde,
+    # komt zo toch nog uit. Anders moet alles geslaagd zijn.
+    if: >-
+      !cancelled() && needs.wijziging.result == 'success' && needs.interface.result == 'success' &&
+      (needs.telefoontest.result == 'success' || (needs.telefoontest.result == 'skipped' && needs.wijziging.outputs.app == 'false')) &&
+      (needs.playcontrole.result == 'success' || (needs.playcontrole.result == 'skipped' && needs.wijziging.outputs.app == 'false'))
     runs-on: ubuntu-24.04  # vast: een nieuwe Ubuntu mag de publicatie niet ineens stukmaken
     timeout-minutes: 60
     environment: publiceren

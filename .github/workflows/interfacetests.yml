@@ -72,6 +72,11 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.voorbereid.outputs.vingerafdruk != 'geen'
+        with:
+          node-version: '26'
+
       - name: Bouwen met een tijdelijke testsleutel
         if: steps.voorbereid.outputs.vingerafdruk != 'geen'
         run: |
@@ -97,7 +102,7 @@ jobs:
         with:
           name: ui-werkmap-publiceren
           path: ${{ runner.temp }}/ui-werkmap.tgz
-          retention-days: 1
+          retention-days: 3  # een mislukt deel opnieuw starten moet nog kunnen
           compression-level: 0  # al gzip
 
       - name: Logboek bij een fout

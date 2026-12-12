@@ -11,6 +11,7 @@ TMP_NODIG=(rt-test.rtb rt-app-test.rtb rt-app-test64.rtb rt-groot-test)
 case "${1:-}" in
   inpakken)
     uit=${2:?bestand}
+    case "$(readlink -f "$(dirname "$uit")")/" in "$PWD"/*) echo "Zet het bestand buiten de werkmap (bijv. \$RUNNER_TEMP)"; exit 1;; esac
     rm -rf build/ui-tmp && mkdir -p build/ui-tmp
     for f in "${TMP_NODIG[@]}"; do
       [ -e "/tmp/$f" ] && cp -r "/tmp/$f" build/ui-tmp/
