@@ -17,6 +17,23 @@ niet meer in git, de laatste 5 versies; zie `docs/ontwikkelen-en-updates.md`).
   code; Engels komt uit één woordenboek, `web/src/taal/en.json` (zie "Teksten en vertalingen" hieronder).
 - **Gebruik nergens het woord n-e-p** (Engels: fake), niet in de app, de code, de tests of wijzigingsregels. Zeg bijv. "Locatie kiezen", "testbrug".
 
+## Werkwijze van Rene (wijzigingsverzoeken)
+Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook een melding met code `M-XXXXX`).
+- **Enige gebruiker.** Rene is voorlopig (maanden, misschien een jaar) de enige gebruiker. Wijzigingen gaan zo snel
+  mogelijk live. Migraties mogen hard en eenmalig: geen overgangsperiodes, reservepaden, oude formaten blijven lezen of
+  lange bewaartermijnen voor andere gebruikers of oude versies.
+- **Klein meteen, groot eerst een voorstel.** Een fout of kleine wens: meteen bouwen, testen, reviewen en publiceren.
+  Een nieuwe tool of een grote verandering: eerst een kort voorstel met keuzes, dan bouwen.
+- **Vragen alleen bij echte keuzes** (het antwoord verandert de uitkomst), als meerkeuze met één vraag per keer en een
+  aanbevolen keuze. Bouw intussen op die aanbevolen keuze; kiest Rene anders, dan pas je het aan.
+- **Een nieuwe APK is altijd goed.** Niet bundelen en niet omzeilen door het in de interface op te lossen; wel altijd
+  zeggen dat hij nodig is.
+- **Kwaliteit gaat voor snelheid:** alle tests en een onafhankelijke review bij elke wijziging (zie het stappenplan).
+- **Onderweg gevonden:** een kleine, verwante fout of verbetering in hetzelfde onderdeel neem je mee en noem je in het
+  bericht. Een groter idee wordt een voorstel (issue `voorstel`), niet stilletjes gebouwd.
+- **Veel tegelijk:** alles loopt naast elkaar; een fout die Rene nu hindert gaat voor een nieuwe functie.
+- **Bericht als het klaar is:** zie "Berichten aan Rene" onderaan.
+
 ## Indeling
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
@@ -419,12 +436,20 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   flinke verandering bijwerken met `UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh`). Een mislukte test krijgt één herkansing met twee keer zo lange wachttijden
   (`UI_WACHT`, via `tests/ui/_traag.js`); slaagt hij dan wel, dan staat er `↻ naam` in de uitvoer, met daaronder wat
   er bij de eerste poging misging (wankel: graag repareren, de publicatie gaat wel door). `✗ naam` = echt mislukt.
+  `UI_DEEL=2/4` draait alleen deel 2 van 4 (vaste verdeling naar `duur.txt`; de controles vooraf alleen in deel 1). Op
+  GitHub draaien de interfacetests zo over vier machines tegelijk: één taak bouwt en draait de Java-tests en geeft de
+  werkmap door (`.github/scripts/ui-werkmap.sh`, ook de archieven uit `/tmp` die `herstel` en `sec` nodig hebben).
 - `./tests/ui-een.sh calls spotify2` — één of enkele interfacetests (naam zonder `.test.js`).
 - `python3 tools/check-bridge.py` — brug en testbrug kloppen met elkaar.
 - **Telefoontest** (`.github/workflows/telefoontest.yml`, alleen op GitHub: hier is geen emulator): installeert de APK in
   een Android-emulator (API 24, 35 en 36), start de app, het Home-scherm en de PDF-schermen en controleert dat er niets
   crasht (script: `tests/telefoon/rooktest.sh`; logcat en schermafdrukken in het artifact). Rood = niet laten liggen,
-  maar oplossen: meestal een startcrash door build-tools, targetSdk of Java-code.
+  maar oplossen: meestal een startcrash door build-tools, targetSdk of Java-code. Na elk toolscherm wacht hij 3 s
+  (`WACHT_SCHERM`; `am start -W` wacht al op het eerste beeld): een latere crash valt op in de volgende stap. De
+  Play-controle loopt alleen een korte lijst toolschermen langs (`ROOK_SCHERMEN`); alle schermen doet de Telefoontest.
+  **Bouwen en testen** draait op elke branch behalve main (daar test Publiceren hetzelfde en meer), en bij een pull
+  request alleen de snelle controles (het bouwen en testen gebeurt al bij de push van de branch; een fork wel helemaal).
+  Publiceren slaat de emulators over als er sinds de laatste versie niets aan de app veranderde (taak `wijziging`).
 Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Een UI-test slaagt als hij `errors []` afdrukt.
 
 **Prestaties: grenzen** (taak Prestaties en stabiliteit; logboek in het issue "Prestaties en stabiliteit: logboek").
@@ -464,14 +489,15 @@ ruime tijdslimiet; lees daarna het logbestand na in plaats van te gokken.
    de oplossingen nakijken, tot er niets ernstigs meer is. Wat bewust blijft liggen: een `openstaand`-issue.
 7. **Afmaken:** een wijzigingsregel in `wijzigingen/<onderwerp>.txt`; de sectie van de tool in dit bestand bijgewerkt;
    bij een nieuwe toestemming of verbinding naar buiten ook `docs/privacybeleid*.md` en `docs/play-data-safety.md`.
-8. **Branch pushen** (`git -c push.negotiate=true push -u origin <branch>`) en wachten tot `Bouwen en testen` voor precies
-   die commit groen is (`gh api "repos/renevanes/renes-tools/actions/runs?branch=<branch>&per_page=10" --jq
+8. **Main samenvoegen:** `git fetch --depth=50 origin main && git merge origin/main` (merge, nooit rebase). Daarna de tests
+   van je eigen onderwerp, `check-bridge.py` en `taal.js` nog één keer.
+9. **Branch pushen en één keer wachten** (keuze van Rene, 12-12-2026: niet eerst de branch en dan nog eens na het
+   samenvoegen) (`git -c push.negotiate=true push -u origin <branch>`) tot `Bouwen en testen` voor precies die
+   samenvoegcommit groen is (`gh api "repos/renevanes/renes-tools/actions/runs?branch=<branch>&per_page=10" --jq
    '.workflow_runs[]|[.name,.head_sha[0:7],.status,.conclusion]|@tsv'`, vergelijk met `git rev-parse --short HEAD`).
-   Die bouwt de APK (met een testsleutel) en draait alles wat lokaal niet kon, ook de telefoontest.
-9. **Main samenvoegen:** `git fetch --depth=50 origin main && git merge origin/main` (merge, nooit rebase). Daarna de tests
-   van je eigen onderwerp, `check-bridge.py` en `taal.js` nog één keer; push de branch opnieuw en wacht weer tot
-   `Bouwen en testen` voor die samenvoegcommit groen is.
-10. **Naar main:** `git push origin HEAD:main`. Geweigerd omdat main verder is: stap 9 opnieuw. **Geweigerd door de sessie
+   Die bouwt de APK (met een testsleutel) en draait de Java- en interfacetests; de emulators draaien bij Publiceren.
+10. **Naar main:** `git push origin HEAD:main`. Geweigerd omdat main verder is: opnieuw samenvoegen, de tests van je
+    eigen onderwerp, en weer pushen (zonder nieuwe wachtronde: Publiceren test de samengevoegde bron helemaal). **Geweigerd door de sessie
     zelf** (een toestemming of controle van de omgeving van de agent, niet door GitHub): niet omzeilen. Open dan een pull
     request via de REST-API (`gh api -X POST repos/renevanes/renes-tools/pulls -f title=… -f head=<branch> -f base=main -f
     body=…`), zet in de beschrijving dat de push naar main geweigerd werd en welke controles groen zijn, en vraag Rene in
@@ -493,7 +519,7 @@ publiceren (testen, bouwen, ondertekenen) doet GitHub, één tegelijk. Meerdere 
 - **Alleen de geteste bron gaat live:** ging main tijdens jouw tests verder, dan publiceert jouw run precies wat getest is
   en komt het nieuwere werk met de run van die push. Een run waarvan het werk al in een nieuwere versie staat, stopt
   zodra hij aan de beurt is ("Al gepubliceerd?"). Zo gaat er geen werk verloren en komt er nooit ongeteste code op een telefoon.
-- **Wat jij doet:** branch groen, main samenvoegen (merge), `git push origin HEAD:main`, en daarna nakijken of jouw commit
+- **Wat jij doet:** main samenvoegen (merge), branch één keer groen, `git push origin HEAD:main`, en daarna nakijken of jouw commit
   in de laatste versie zit (stap 6 van "Werkwijze voor geplande taken"). Wordt de push geweigerd omdat main net verder is:
   opnieuw samenvoegen en pushen. Lokaal `./publish.sh` (alleen met de echte sleutel, zie regel 4) neemt hetzelfde slot.
 - **Nakijken of het werkt:** `gh api "repos/renevanes/renes-tools/actions/workflows/publiceren.yml/runs?per_page=20" --jq
@@ -543,7 +569,8 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    run meer verloren als agents vlak na elkaar pushen, en staat een wijziging meestal binnen ±20 minuten live.
    Op GitHub draaien de interfacetests naast de telefoontest (`interfacetests.yml`, met `VOORBEREIDEN=…
    ./publish.sh`: dezelfde merge, versie en wijzigingslog, zonder sleutel of push; daarna bouwen met een testsleutel,
-   Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`). De taak publiceren slaat de interfacetests alleen
+   Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over vier machines, met de
+   vingerafdruk pas terug als elk deel slaagde). De taak publiceren slaat de interfacetests alleen
    over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is, anders draait hij ze zelf; de
    Java-tests draait hij altijd (`WebSigTest` controleert de echte handtekening). `tests/publicatie-voorbereiden.sh` bewaakt dat.
    Een interfacetest die iets van de Java-tests nodig heeft (archieven in `herstel`, `sec`) slaat lokaal over als dat
@@ -2042,5 +2069,7 @@ een fork met een tak die main heet). Fouten zijn Nederlandse zinnen (`Fout`), de
 niet met een app die `githubStatus` nog niet kent. Tests: `GithubStatusTest`, `tests/ui/github.test.js`.
 
 ## Berichten aan Rene
-Kort en in het Nederlands: wat er nu anders is, waar hij het vindt en of hij iets moet doen (bijv. een nieuwe APK
-installeren als `NATIVE_LEVEL` omhoog ging, of opnieuw koppelen).
+Kort (twee tot vier zinnen), in het Nederlands en in gewone taal: wat er nu anders is, waar hij het vindt, in welke
+versie, en of hij iets moet doen (bijv. een nieuwe APK installeren als `NATIVE_LEVEL` omhoog ging, of opnieuw koppelen).
+Kunnen de tests iets niet nabootsen (camera, meldingen, wat 's nachts gebeurt, een echte website), noem dan één korte
+controle die hij op zijn telefoon kan doen. Een keuze voor Rene gaat als meerkeuzevraag, niet als lijst vragen in de tekst.

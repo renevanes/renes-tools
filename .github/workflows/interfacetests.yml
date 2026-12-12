@@ -5,6 +5,9 @@
 # zo meestal niet in de taak met de sleutel: de taak publiceren slaat ze alleen over als de vingerafdruk van bron,
 # versie en wijzigingslog daar precies gelijk is (UI_GETEST); anders draait hij ze zelf opnieuw. Verandert er niets aan
 # de app, dan zegt het voorbereiden "geen" en draait er niets.
+# Sneller (12-12-2026): één taak bereidt voor, bouwt en draait de Java-tests; de werkmap (zonder .git) gaat als artifact
+# naar UI_DELEN machines die elk een vast deel van de interfacetests draaien (run-ui.sh UI_DEEL). Alle delen testen zo
+# precies dezelfde voorbereide bron; de vingerafdruk komt alleen terug als elk deel slaagde.
 name: Interfacetests
 
 on:
@@ -22,17 +25,24 @@ on:
       getest:
         description: 'Vingerafdruk waarop alle interfacetests slaagden (leeg als ze niet draaiden)'
         value: ${{ jobs.interface.outputs.getest }}
+  # Met de hand op een branch (bijv. na een wijziging aan deze workflow): zelfde stappen, publiceert niets.
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'De broncommit'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  interface:
-    name: Interfacetests (zoals gepubliceerd)
+  voorbereiden:
+    name: Voorbereiden, bouwen en Java-tests
     runs-on: ubuntu-24.04  # zelfde als de taak publiceren
-    timeout-minutes: 30
+    timeout-minutes: 20
     outputs:
-      getest: ${{ steps.klaar.outputs.getest }}
+      vingerafdruk: ${{ steps.voorbereid.outputs.vingerafdruk }}
     env:
       TOOLS: ${{ github.workspace }}/../toolchain
       TESTED_SOURCE_SHA: ${{ inputs.source_sha }}
@@ -41,7 +51,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ inputs.source_sha }}
-          persist-credentials: false   # Playwright en npm-pakketten draaien hier; geen token achterlaten
+          persist-credentials: false   # npm-pakketten draaien later; geen token achterlaten
 
       - name: Samenvoegen, versie en wijzigingslog zoals bij publiceren
         id: voorbereid
@@ -83,48 +93,98 @@ jobs:
           set -o pipefail
           ./tests/run-jvm.sh 2>&1 | tee build/publish-jvm.log
 
-      - name: Playwright installeren
+      - name: Werkmap voor de interfacetests inpakken
         if: steps.voorbereid.outputs.vingerafdruk != 'geen'
+        run: .github/scripts/ui-werkmap.sh inpakken "$RUNNER_TEMP/ui-werkmap.tgz"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.voorbereid.outputs.vingerafdruk != 'geen'
+        with:
+          name: ui-werkmap-publiceren
+          path: ${{ runner.temp }}/ui-werkmap.tgz
+          retention-days: 3  # een mislukt deel opnieuw starten moet nog kunnen
+          compression-level: 0  # al gzip
+
+      - name: Logboek bij een fout
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: interfacetests-java-logboek
+          path: build/publish-jvm.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  deel:
+    name: Interfacetests (zoals gepubliceerd, deel ${{ matrix.deel }})
+    needs: voorbereiden
+    if: needs.voorbereiden.outputs.vingerafdruk != 'geen'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        deel: [1, 2, 3, 4]   # UI_DELEN: verander je het aantal, verander dan ook /4 hieronder
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-werkmap-publiceren
+          path: ${{ runner.temp }}
+
+      - name: Werkmap uitpakken
+        run: |
+          tar -xzf "$RUNNER_TEMP/ui-werkmap.tgz"
+          .github/scripts/ui-werkmap.sh terugzetten
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Playwright installeren
         run: |
           # valt terug op een andere pakketserver van Ubuntu als die van Azure niet bereikbaar is
           .github/scripts/playwright-installeren.sh
 
       - name: Interfacetests (Playwright, licht en donker)
-        if: steps.voorbereid.outputs.vingerafdruk != 'geen'
+        env:
+          UI_DEEL: ${{ matrix.deel }}/4
         run: |
           set -o pipefail
           ./tests/run-ui.sh 2>&1 | tee build/publish-ui.log
 
-      - name: Geslaagd op deze vingerafdruk
-        id: klaar
-        if: steps.voorbereid.outputs.vingerafdruk != 'geen'
-        env:
-          VINGERAFDRUK: ${{ steps.voorbereid.outputs.vingerafdruk }}
-        run: echo "getest=$VINGERAFDRUK" >> "$GITHUB_OUTPUT"
-
       - name: Wankele en mislukte tests melden
         if: always()
-        run: |
-          python3 - <<'PY'
-          import pathlib, re
-          for name in ('publish-jvm.log', 'publish-ui.log'):
-              path = pathlib.Path('build') / name
-              if path.is_file():
-                  for line in path.read_text(errors='replace').splitlines():
-                      if m := re.match(r'↻ ([A-Za-z0-9_.-]{1,128}) ', line):
-                          print('::warning title=Wankele test::' + m[1])
-                      elif m := re.fullmatch(r'✗ ([A-Za-z0-9_.-]{1,128})', line):
-                          print('::error title=Mislukte test::' + m[1])
-          PY
+        run: .github/scripts/ui-melden.sh build/publish-ui.log
 
       - name: Schermafdrukken en logboek bij een fout
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: interfacetests-logboek
+          name: interfacetests-logboek-${{ matrix.deel }}
           path: |
-            build/publish-jvm.log
             build/publish-ui.log
             tests/ui/shots/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  interface:
+    name: Interfacetests (zoals gepubliceerd)
+    needs: [voorbereiden, deel]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      getest: ${{ steps.klaar.outputs.getest }}
+    steps:
+      # Geslaagd = voorbereiden gelukt en elk deel geslaagd; "geen" = niets aan de app veranderd (geen vingerafdruk).
+      - name: Alle delen geslaagd?
+        id: klaar
+        env:
+          VOORBEREIDEN: ${{ needs.voorbereiden.result }}
+          DELEN: ${{ needs.deel.result }}
+          VINGERAFDRUK: ${{ needs.voorbereiden.outputs.vingerafdruk }}
+        run: |
+          [ "$VOORBEREIDEN" = success ] || { echo "::error::Voorbereiden of Java-tests mislukt"; exit 1; }
+          if [ "$VINGERAFDRUK" = geen ]; then echo "Niets aan de app veranderd"; exit 0; fi
+          [ "$DELEN" = success ] || { echo "::error::Niet alle delen van de interfacetests slaagden ($DELEN)"; exit 1; }
+          [[ $VINGERAFDRUK =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Onverwachte vingerafdruk"; exit 1; }
+          echo "getest=$VINGERAFDRUK" >> "$GITHUB_OUTPUT"

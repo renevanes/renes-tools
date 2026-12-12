@@ -12,15 +12,23 @@
 #    dan staat er "↻" bij: dat is een wankele test (te krappe wachttijd), niet iets wat stuk is, maar wel iets om
 #    te verbeteren. Mislukt hij twee keer, dan is het echt mis.
 #  - UI_WACHT=1.5 ./tests/run-ui.sh maakt alle wachttijden langer (bijv. op een trage machine).
+#  - UI_DEEL=2/4 draait alleen deel 2 van 4 (in CI elk deel op een eigen machine, tegelijk). De verdeling is vast en
+#    eerlijk naar duur (tests/ui/duur.txt; langste eerst naar het deel met de minste tijd); de controles vooraf
+#    (brug, manifest, adressen, logboek) draait alleen deel 1. Samen zijn alle delen precies alle tests.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
-python3 tools/check-bridge.py || exit 1
-# Manifest: elke toestemming en elk geëxporteerd onderdeel met een reden (tests/manifest/lijst.json)
-python3 tests/manifest/controle.py --zelftest && python3 tests/manifest/controle.py || exit 1
-# Vaste adressen in de code van de app via https (uitzonderingen met een reden in tests/adressen/lijst.json)
-python3 tests/adressen/controle.py --zelftest && python3 tests/adressen/controle.py || exit 1
-# Analyse van het foutlogboek (tools/logboek/analyse.py, AGENTS.md "Foutlogboek nalopen")
-python3 -m unittest discover -s tests/logboek -q || exit 1
+DEEL=${UI_DEEL:-1/1}
+[[ $DEEL =~ ^([1-9][0-9]?)/([1-9][0-9]?)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "UI_DEEL moet k/n zijn (bijv. 2/4), niet '$DEEL'"; exit 1; }
+DEEL_K=${BASH_REMATCH[1]}; DEEL_N=${BASH_REMATCH[2]}
+if [ "$DEEL_K" = 1 ]; then
+  python3 tools/check-bridge.py || exit 1
+  # Manifest: elke toestemming en elk geëxporteerd onderdeel met een reden (tests/manifest/lijst.json)
+  python3 tests/manifest/controle.py --zelftest && python3 tests/manifest/controle.py || exit 1
+  # Vaste adressen in de code van de app via https (uitzonderingen met een reden in tests/adressen/lijst.json)
+  python3 tests/adressen/controle.py --zelftest && python3 tests/adressen/controle.py || exit 1
+  # Analyse van het foutlogboek (tools/logboek/analyse.py, AGENTS.md "Foutlogboek nalopen")
+  python3 -m unittest discover -s tests/logboek -q || exit 1
+fi
 # Met de test-brug (de app zelf wordt zonder gebouwd)
 ./tests/ui-pagina.sh || exit 1
 CPUS=$(nproc 2>/dev/null || echo 2)
@@ -60,14 +68,18 @@ een() {
 }
 export -f een
 
-# Langste eerst; voortgang gaat naar stderr, de uitslag hieronder (op naam) naar stdout
+# Langste eerst; voortgang gaat naar stderr, de uitslag hieronder (op naam) naar stdout. Bij UI_DEEL: elke test (langste
+# eerst) naar het deel met tot nu toe de minste tijd; alle delen rekenen dezelfde verdeling uit.
 DUUR=tests/ui/duur.txt
-printf '%s\n' tests/ui/*.test.js \
+mapfile -t TESTS < <(printf '%s\n' tests/ui/*.test.js \
   | awk 'FILENAME != "-" { if ($1 ~ /^[0-9]+$/) d[$2] = $1; next } { n = $0; sub(/.*\//, "", n); print (n in d ? d[n] : 30), $0 }' "$([ -f "$DUUR" ] && echo "$DUUR" || echo /dev/null)" - \
-  | sort -k1,1nr -k2,2 | cut -d' ' -f2- | tr '\n' '\0' | xargs -0 -P "$JOBS" -n1 bash -c 'een "$1"' _ >/dev/null
+  | sort -k1,1nr -k2,2 \
+  | awk -v k="$DEEL_K" -v n="$DEEL_N" '{ b = 1; for (i = 2; i <= n; i++) if (s[i] < s[b]) b = i; s[b] += $1; if (b == k) print $2 }')
+if [ "$DEEL_N" -gt 1 ]; then echo "Deel $DEEL_K van $DEEL_N: ${#TESTS[@]} interfacetests"; fi
+printf '%s\0' "${TESTS[@]}" | xargs -0 -P "$JOBS" -n1 bash -c 'een "$1"' _ >/dev/null
 
 fail=0; flaky=0; ok=0; nfail=0
-for t in tests/ui/*.test.js; do
+for t in "${TESTS[@]}"; do
   n=$(basename "$t")
   if [ ! -f "$RES/$n" ]; then echo "✗ $n (geen uitslag)"; fail=1; nfail=$((nfail+1)); continue; fi
   cat "$RES/$n"
@@ -76,7 +88,7 @@ done
 echo "Interfacetests: $ok geslaagd, $flaky pas bij de tweede poging, $nfail mislukt ($JOBS tegelijk)"
 traag=$(for f in "$RES"/*.duur; do [ -f "$f" ] && echo "$(cat "$f") $(basename "$f" .duur)"; done | sort -k1,1nr -k2,2)
 [ -n "$traag" ] && echo "Traagste: $(head -5 <<<"$traag" | awk '{ printf "%s%s (%s s)", (NR == 1 ? "" : ", "), $2, $1 }')"
-if [ "${UI_DUUR_BIJWERKEN:-}" = 1 ] && [ $fail = 0 ]; then
+if [ "${UI_DUUR_BIJWERKEN:-}" = 1 ] && [ $fail = 0 ] && [ "$DEEL_N" = 1 ]; then
   { echo "# Duur per interfacetest in seconden ($JOBS tegelijk op $CPUS kernen). run-ui.sh start de langste eerst; bijwerken: UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh"
     echo "$traag"; } > "$DUUR"
   echo "Bijgewerkt: $DUUR"
