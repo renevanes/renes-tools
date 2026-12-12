@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.351",
-  "versionCode": 352,
-  "nativeLevel": 293,
+  "versionName": "1.352",
+  "versionCode": 353,
+  "nativeLevel": 294,
   "web": "index.html",
-  "webSha256": "35321e7758cd2d0614f359e5c6234b93010b9627e04c25ea6884227eeebb7356",
+  "webSha256": "51863e7726f423ab1110de67cc6926af86d963cd7063dd5b084d9786a26fa8c5",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f6e47f3ae1a1613ccc47462814aad701d8a7896bd641f296105f2a1d75560988",
-  "apkBytes": 32840235,
+  "apkSha256": "34e317d55c543e2b09c594c8e8c5a23297b568a6f0d7092f865e30bb8e113420",
+  "apkBytes": 32848427,
   "changelog": [
+    {
+      "version": "1.352",
+      "date": "2026-12-12",
+      "changes": [
+        "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
+      ]
+    },
     {
       "version": "1.351",
       "date": "2026-12-12",
@@ -156,17 +163,8 @@
       "changes": [
         "Facturen: alle leveranciers staan nu onder één tabblad Leveranciers, ongeacht de bron (website, mail of zelf toegevoegd); de bron staat in de rij en je kunt erop filteren. Het tabblad Uit je mail is weg."
       ]
-    },
-    {
-      "version": "1.332",
-      "date": "2026-12-09",
-      "changes": [
-        "Stabieler: na een herstart, een update of een andere tijdzone zet Tools zijn wekkers, het thema en de helderheid op de achtergrond opnieuw, zonder dat de telefoon even hapert.",
-        "Documentlezer: gebruikt minder geheugen bij bestanden uit een archief of e-mail, en geeft geheugen terug als de telefoon erom vraagt.",
-        "Assistent: waarschuwt nu bij elke keuze bij \"Hoeveel backups bewaren\" waardoor er oude backups weggaan, niet alleen bij de laatste 3."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-352-f6e47f3ae1a1.apk",
-  "webSig2": "T/Fnqy5nzRCBUvfHhe/835Y8aqutdOis7FbXP0Xkb8lCYl2QpUTqZcPxLD3LMgDRYrn6DKLOkVHK1zaYDALHyU+RO1WTqfKT33YJ65w3b54d/PtIobyfqwQgi/VF1t/R/WDko1gnxE7FIAZJNVxq3xF2B7vtk61c1ZZIFvN1ekVMwdSGmK1a3cf2gEW8VpO214DVZCwBVTrI7589tRiWsKktTWz+Yjvmg7yCvQJ+vFYRyP30asJ9gWf3n2D/wHf8PUXbXRcHTSmYrSDcXxXlYJQMtt37TejkhoW4gxeUoYPb8IRylfQFbG8RYPAEwUFIj67fj10m29RKtUtlUO+U8HfRd2csea3XITP/1ZERaypmAgW3Cr4a9Ra5m3OpeDVhmnA/I0AGYm0EF/6Zp4Rk/5T/kweY61h/Au9ws4AlVzptXSdno9C5uXkaUmikahXpYMhmyaBeqodlZBnn9QwWWaZP0Nq7uAr/ObTxLpOCOh52CJ7sfm9rkS/3MPy7dtLx"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-353-34e317d55c54.apk",
+  "webSig2": "chWgLhHmfSVL5hxIwKkEo0bmiWNusQK4V3iuitSAJS9gr1QL2pg/q2d/X3vjVbbqtwNO/QGXlfxnzwzvcP91FWglQv83RQ/TGoYgpV+pyx6X2ndFAWjHRLSpDuvNvpe8XriHTnDCHQLlECBiBt5j5k8IvsCGp2yw8iKr2RrcJ1h8Rfz56B4hXAFt3dBz5bGqL8Qh1Gy6Xty68GivnOoXUy01MVfyLSiEZsdO3/e0h/y/4+yE7XelLvso+Nc4xExUSyfA3NAHtMX7396cIsQanu1/Db1wOzOCKU+MAnN4yDPm/U+DG8murVhuF1ofCc8vFC+m+4qWAjVMqu1UXyI22vRwB5MBMPQTaKQi/6lZaKJJ1t9WZjTwODtjJudcGtgGfVihHlk3QZ8nvvDGMxpEVTRPsGhP9o6yL11QAWTkFxMWUcQyAfF+tZzej5ihDq4Bk08HGYov/bLMpuWl0lltc2htNmtunKCXau1To7n+jmzGfW8uMMvYjlYYg925KB7j"
 }

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.352",
+    "date": "2026-12-12",
+    "changes": [
+      "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
+    ]
+  },
+  {
     "version": "1.351",
     "date": "2026-12-12",
     "changes": [
