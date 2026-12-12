@@ -8,11 +8,22 @@
       <h2>Synchronisatiebronnen</h2>
       <button class="strow" id="wk-bitwarden" onclick="if(typeof Android.bitwardenTestOpen === 'function') Android.bitwardenTestOpen(taalId() === 'en')">
         <span class="stic"><span class="ui-icon" data-icon="cloud" aria-hidden="true"></span></span>
-        <span class="sttxt"><b translate="no">Bitwarden Cloud</b><small>Versleutelde kopie · alleen lezen</small></span>
+        <span class="sttxt"><b translate="no">Bitwarden Cloud</b><small>Alleen lezen</small></span>
         <span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span>
       </button>
       <p class="note" id="wk-update" hidden>Werk René Tools bij om Bitwarden Cloud te openen.</p>
     </div>
-    <p class="note">Gebruik voor deze proef alleen een aparte testkluis. Je kunt hier nog geen wachtwoorden bekijken of invullen.</p>
+    <p class="note">Gebruik alleen een aparte testkluis. Dit is een versleutelde kopie; je kunt hier nog geen wachtwoorden bekijken of invullen.</p>
+    <details class="help" id="wk-help">
+      <summary data-icon="info">Bitwarden instellen</summary>
+      <div class="help-body">
+        <ol>
+          <li>Open je testkluis in de browser op vault.bitwarden.eu (EU) of vault.bitwarden.com (VS).</li>
+          <li>Ga naar Instellingen → Beveiliging → Sleutels → API-sleutel bekijken. Bevestig in Bitwarden. Tools vraagt alleen om client_id en client_secret, niet om je hoofdwachtwoord.</li>
+          <li>Open je verzonnen login. Het item-ID is de tekenreeks van 36 tekens achter itemId= in de adresbalk. Kopieer alleen het ID, niet de hele link.</li>
+        </ol>
+        <p>Voer de gegevens alleen in op het beveiligde Bitwarden-scherm in Tools. Deel de API-sleutel nooit in een chat of screenshot.</p>
+      </div>
+    </details>
   </main>
 </section>

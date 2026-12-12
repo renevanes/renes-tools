@@ -1,4 +1,10 @@
 {
+ "Bitwarden instellen": "Set up Bitwarden",
+ "Ga naar Instellingen → Beveiliging → Sleutels → API-sleutel bekijken. Bevestig in Bitwarden. Tools vraagt alleen om client_id en client_secret, niet om je hoofdwachtwoord.": "Go to Settings → Security → Keys → View API key. Confirm in Bitwarden. Tools only asks for client_id and client_secret, not your master password.",
+ "Gebruik alleen een aparte testkluis. Dit is een versleutelde kopie; je kunt hier nog geen wachtwoorden bekijken of invullen.": "Use only a separate test vault. This is an encrypted copy; you can’t view or fill in passwords here yet.",
+ "Open je testkluis in de browser op vault.bitwarden.eu (EU) of vault.bitwarden.com (VS).": "Open your test vault in a browser at vault.bitwarden.eu (EU) or vault.bitwarden.com (US).",
+ "Open je verzonnen login. Het item-ID is de tekenreeks van 36 tekens achter itemId= in de adresbalk. Kopieer alleen het ID, niet de hele link.": "Open your test login. The item ID is the 36-character string after itemId= in the address bar. Copy only the ID, not the full link.",
+ "Voer de gegevens alleen in op het beveiligde Bitwarden-scherm in Tools. Deel de API-sleutel nooit in een chat of screenshot.": "Enter the details only on the protected Bitwarden screen in Tools. Never share the API key in chat or screenshots.",
  "– geen toegang": "– no access",
  "– nee": "– no",
  "— Geen —": "— None —",

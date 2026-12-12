@@ -1,0 +1,1 @@
+De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt.

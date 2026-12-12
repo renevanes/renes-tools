@@ -24,14 +24,30 @@ const { chromium } = require('playwright');
         assert.equal(await screen.isVisible(), false);
       } else {
         if (mode === 'normaal') await pg.locator('#tile-wachtwoordkluis:visible').click();
+        if (mode === 'solo') await pg.evaluate(() => rgSave({ lang: 'en' }));
         await screen.waitFor({ state: 'visible' });
-        assert.equal(await screen.locator('h1').textContent(), 'Wachtwoordkluis');
+        const en = mode === 'solo';
+        await pg.waitForFunction(en => document.querySelector('#wk-help summary').textContent.trim()
+          === (en ? 'Set up Bitwarden' : 'Bitwarden instellen'), en);
+        const help = pg.locator('#wk-help');
+        const steps = help.locator('ol');
+        assert.equal(await steps.isVisible(), false);
+        await help.locator('summary').click();
+        assert.equal(await steps.isVisible(), true);
+        assert.equal(await steps.locator('li').count(), 3);
+        assert.match(await steps.textContent(), /client_id.*client_secret/);
+        assert.match(await steps.textContent(), /36.*itemId=/);
+        assert.match(await steps.textContent(), en ? /Settings → Security → Keys/ : /Instellingen → Beveiliging → Sleutels/);
+        assert.equal(await pg.evaluate(() => !!window.__bitwardenTestOpened), false, 'Leeshulp vraagt geen ontgrendeling');
+        assert.equal(await screen.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+        await help.locator('summary').click();
+        assert.equal(await steps.isVisible(), false);
         assert.equal(await screen.locator('input').count(), 0, 'Geen kluisgegevens of sleutelvelden in de WebView');
         assert.equal(await pg.locator('#s-kluis [onclick*="bitwardenTestOpen"]').count(), 0);
         assert.equal(await pg.evaluate(() => !!window.__bitwardenTestOpened), false, 'Openen van het overzicht start geen koppeling');
         assert.equal(await screen.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
         await source.click();
-        assert.equal(await pg.evaluate(() => window.__bitwardenTestOpened), 'nl');
+        assert.equal(await pg.evaluate(() => window.__bitwardenTestOpened), en ? 'en' : 'nl');
         if (mode === 'normaal') {
           await pg.evaluate(() => { delete Android.bitwardenTestOpen; show('home'); });
           await pg.locator('#tile-wachtwoordkluis:visible').click();
