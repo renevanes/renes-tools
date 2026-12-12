@@ -305,9 +305,7 @@ final class Contacts {
         JSONArray arr = new JSONArray();
         for (ContactsDiff.Rec r : all) {
             if (!needle.isEmpty()) {
-                boolean hit = r.name.toLowerCase(Locale.ROOT).contains(needle)
-                        || r.get("E-mail").toLowerCase(Locale.ROOT).contains(needle)
-                        || r.get("Bedrijf").toLowerCase(Locale.ROOT).contains(needle)
+                boolean hit = ZoekWoorden.past(r.name + "\n" + r.get("E-mail") + "\n" + r.get("Bedrijf"), needle) // losse woorden
                         || (digits.length() >= 3 && r.get("Telefoon").replaceAll("[^0-9\n]", "").contains(digits));
                 if (!hit) continue;
             }

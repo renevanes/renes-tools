@@ -32,10 +32,13 @@ const { chromium } = require('playwright');
     await pg.click('#gs-res .gi[data-k="notes"]'); await pg.waitForTimeout(200);
     console.log('note', await pg.evaluate(() => current), await pg.inputValue('#note-title'));
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
-    // "Alle 12" bij oproepen → oproepen met zoekterm
-    await pg.click('#gs-res .more[data-k="calls"]'); await pg.waitForTimeout(400);
+    // "Alle 12" bij oproepen → het tabblad Oproepen in Zoeken; daar "Openen in Oproepen" → oproepen met zoekterm
+    await pg.click('#gs-res .more[data-k="calls"]'); await pg.waitForTimeout(200);
+    console.log('more tab', await pg.evaluate(() => current), await pg.evaluate(() => gsTab));
+    await pg.click('#gs-res .gs-open[data-k="calls"]'); await pg.waitForTimeout(400);
     console.log('more', await pg.evaluate(() => current), await pg.inputValue('#calls-search'));
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    await pg.evaluate(() => gsTabNaar('alles')); await pg.waitForTimeout(100);
     // gesprek openen op de juiste plek
     await pg.evaluate(() => { Android._tx.done[Android._txRecs[0].id] = true; });
     await pg.click('#gs-res .gi[data-k="tx"]'); await pg.waitForTimeout(250);

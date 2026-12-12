@@ -2260,6 +2260,8 @@ if (!window.Android) window.Android = (function(){
       if(ql.length>=2){ r.sms={total:7,items:[{thread:3,name:'Moeder',t:Date.now()-864e5,text:'Neem jij morgen de taart mee voor '+q+'? Dan regel ik de rest.'}]};
         r.wa={total:1,items:[{chat:5,chatName:'Familie',sender:'Jos',t:Date.now()-2*864e5,text:'Wie neemt '+q+' mee naar het feest?'}]};
         r.tx={total:2,items:[{id:this._txRecs[0].id,name:'Tandarts',mtime:Date.now()-5*864e5,from:42000,text:'Ja, dan zie ik u dinsdag om tien uur, '+q+'.'}]}; }
+      // Veel treffers (Zoeken: tabblad met pagina's): 60 sms'jes, de nieuwste eerst
+      if(ql.includes('veel')) r.sms={total:60,items:Array.from({length:60},(_, i)=>({thread:100+i,name:'Afzender '+(i+1),t:Date.now()-i*36e5,text:'Bericht '+(i+1)+' over '+q}))};
       // Slaappraat: wat je zei (zoals SleepTalk.search)
       const sl=[]; (this._sl ? this._sl.nights : []).slice().sort((a,b)=>b.start-a.start).forEach(n=>n.clips.slice().reverse().forEach(k=>{ if(k.done&&k.kind==='praten'&&(k.text||'').toLowerCase().includes(ql)) sl.push({night:n.id,clip:k.id,t:k.t,text:k.text}); }));
       if(sl.length) r.sleep={total:sl.length,items:sl.slice(0,5)};

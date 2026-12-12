@@ -77,8 +77,14 @@ final class NotificationHistory {
         } finally { d.endTransaction(); }
         prefs(c).edit().remove("error").apply();
     }
-    private static String selection(String q) { return q.isEmpty() ? null : "instr(fold, ?) > 0"; }
-    private static String[] args(String q) { return q.isEmpty() ? null : new String[]{HistoryText.fold(q)}; }
+    /** Losse woorden (ZoekWoorden): elk woord moet erin staan, in elke volgorde. */
+    private static String selection(String q) {
+        String[] w = ZoekWoorden.woorden(HistoryText.fold(q));
+        if (w.length == 0) return null;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < w.length; i++) b.append(i == 0 ? "" : " AND ").append("instr(fold, ?) > 0");
+        return b.toString();
+    }
 
     /** Klein "vingerafdrukje" van de toestand, om alleen opnieuw te laden als er iets veranderd is. */
     static synchronized String stamp(Context c) {
@@ -114,7 +120,7 @@ final class NotificationHistory {
         prune(d);
         String sel = selection(q);
         java.util.List<String> a = new java.util.ArrayList<>();
-        if (!q.isEmpty()) a.add(HistoryText.fold(q));
+        if (!q.isEmpty()) java.util.Collections.addAll(a, ZoekWoorden.woorden(HistoryText.fold(q)));
         if (!p.isEmpty()) { sel = sel == null ? "package = ?" : sel + " AND package = ?"; a.add(p); }
         String[] args = a.isEmpty() ? null : a.toArray(new String[0]);
         JSONArray rows = new JSONArray();

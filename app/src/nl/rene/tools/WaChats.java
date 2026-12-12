@@ -264,11 +264,16 @@ final class WaChats {
             while (cur.moveToNext()) chatNames.put(cur.getLong(0), chatName(c, cur.getString(1), cur.getString(2), cur.getString(3), cur.getString(8)));
         }
         JSONArray a = new JSONArray();
-        String like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        // Losse woorden (ZoekWoorden): de database filtert grof op het langste woord, Java op alle woorden
+        String w = ZoekWoorden.langste(q);
+        String like = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         String sql = messagesSql(hasJidMap, hasMedia, mediaCols.contains("media_name"),
-                "m.text_data LIKE ? ESCAPE '\\'", "m.timestamp DESC LIMIT 200");
+                "m.text_data LIKE ? ESCAPE '\\'", "m.timestamp DESC LIMIT 2000");
         try (Cursor cur = d.rawQuery(sql, new String[]{like})) {
-            while (cur.moveToNext()) a.put(msg(c, cur, chatNames));
+            while (cur.moveToNext() && a.length() < 200) {
+                JSONObject o = msg(c, cur, chatNames);
+                if (ZoekWoorden.past(o.optString("text"), q)) a.put(o);
+            }
         }
         return a.toString();
     }

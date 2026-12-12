@@ -276,7 +276,7 @@ final class Sms {
      */
     static String searchJson(Context c, String q) throws Exception {
         String ql = q.toLowerCase();
-        String like = Zoeken.like(q);
+        String like = Zoeken.like(ZoekWoorden.langste(q));
         Map<Long, String> nm = new HashMap<>();
         JSONArray a = new JSONArray();
         String[] cols = {"_id", "thread_id", "address", "date", "body", "type"};
@@ -320,8 +320,8 @@ final class Sms {
             return b.append('%').toString();
         }
 
-        /** Of de tekst de zoektekst bevat (ql al in kleine letters), zoals altijd: in Java, ongeacht hoofdletters. */
-        static boolean past(String body, String ql) { return body != null && body.toLowerCase().contains(ql); }
+        /** Of de tekst alle woorden van de zoektekst bevat, in elke volgorde (ZoekWoorden), ongeacht hoofdletters. */
+        static boolean past(String body, String ql) { return ZoekWoorden.past(body, ql); }
     }
 
     // ---------- export ----------

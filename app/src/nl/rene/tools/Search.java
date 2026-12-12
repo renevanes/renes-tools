@@ -11,14 +11,15 @@ import java.util.Locale;
 
 /**
  * Overal zoeken vanaf het startscherm: contacten, sms, WhatsApp-chats, oproepen, uitgeschreven gesprekken,
- * Slaappraat, Check-in (notities en labels) en herkende muziek (notities zoekt de interface zelf). Per soort de eerste paar treffers en het totaal.
+ * Slaappraat, Check-in (notities en labels) en herkende muziek (notities zoekt de interface zelf). Per soort hooguit PER treffers
+ * en het totaal: de interface rangschikt ze op relevantie, toont per soort de beste in de samenvatting en de rest per tabblad.
  * Een nieuwere zoekopdracht maakt een lopende overbodig: die stopt dan tussen twee bronnen.
  */
 final class Search {
 
     private Search() { }
 
-    static final int PER = 5;
+    static final int PER = 200;
     static final java.util.concurrent.atomic.AtomicInteger latest = new java.util.concurrent.atomic.AtomicInteger();
 
     static boolean has(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -113,8 +114,8 @@ final class Search {
                 int n = 0;
                 for (int k = 0; k < h.length(); k++) {
                     JSONObject r = h.getJSONObject(k);
-                    String hay = (r.optString("title") + " " + r.optString("artist") + " " + r.optString("album")).toLowerCase(Locale.ROOT);
-                    if (!hay.contains(ql)) continue;
+                    String hay = r.optString("title") + "\n" + r.optString("artist") + "\n" + r.optString("album");
+                    if (!ZoekWoorden.past(hay, ql)) continue;
                     if (n++ < PER) a.put(r);
                 }
                 group(res, "music", a, n);

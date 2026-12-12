@@ -405,6 +405,19 @@ label.sw{cursor:pointer}
 .gsg .gi{display:block;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--line)}.gsg .gi:first-of-type{border-top:0}.gsg .gi b{display:block;font-size:15px}.gsg .gi small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .gsg.stale{opacity:.5}
 .gs-empty{text-align:center;color:var(--muted);padding:24px 0}
+/* Zoeken: tabbladen per categorie (een rij die zijwaarts schuift), paginator */
+.gs-tabwrap{position:sticky;top:64px;z-index:12;background:var(--bg);margin:10px -4px 6px;padding:2px 0 8px}.gs-tabwrap[hidden]{display:none}
+.gs-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 4px;scroll-padding:0 24px}.gs-tabs::-webkit-scrollbar{display:none}
+.gs-tabs button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:22px;background:var(--hi);color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap}
+.gs-tabs button .ui-icon{width:18px;height:18px;margin:0}
+.gs-tabs button[aria-selected=true]{background:var(--primary);color:var(--on-primary)}
+.gs-tabs .pctabn{background:var(--chip);color:var(--on-chip);border-radius:10px;padding:0 7px;font-size:12px}.gs-tabs button[aria-selected=true] .pctabn{background:var(--on-primary);color:var(--primary)}
+.gs-pinfo{color:var(--muted);font-size:13px;margin:0 0 4px}
+.gs-pager{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;margin:10px 0 4px;border-top:1px solid var(--line);padding-top:10px}
+.gs-pg{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:22px;font-size:15px;font-weight:600;color:var(--ink)}
+button.gs-pg{background:var(--hi)}button.gs-pg[aria-current=page]{background:var(--primary);color:var(--on-primary)}.gs-pv{font-size:22px}.gs-puit{color:var(--muted)}
+.gsg .gs-open{width:100%;margin:10px 0 6px}.gs-afgekapt{margin:8px 0 0}
+.card.gs-ai{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:14px 18px;min-height:52px;font-weight:600}.card.gs-ai>span:nth-child(2){flex:1}
 .gs-kop{font-size:14px;font-weight:600;color:var(--muted);margin:14px 4px 8px;letter-spacing:0;text-transform:none}
 .gs-bronnen{list-style:none;margin:0;padding:0 4px;display:flex;flex-wrap:wrap;gap:8px}.gs-bronnen li{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--on-chip);border-radius:16px;padding:6px 12px 6px 9px;font-size:14px;line-height:1.3}.gs-bronnen .ui-icon{width:18px;height:18px;flex:none}
 .shift{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.shift .big{flex:1;min-width:0;padding:10px 4px;font-size:15px;margin:0}

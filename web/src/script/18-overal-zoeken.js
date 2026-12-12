@@ -79,12 +79,12 @@ function gsApp(q){
   const begin = (t, w) => { let i = t.indexOf(w); while (i >= 0) { if (i === 0 || !/[a-z0-9]/.test(t[i - 1])) return true; i = t.indexOf(w, i + 1); } return false; };
   const hits = gsIndex.map((x, i) => { if (!words.every(w => x.key.includes(w))) return {x, i, s: 0}; const ti = norm2(x.title), w = words[0];
     return {x, i, s: begin(ti, w) ? 4 : begin(x.key, w) ? 3 : ti.includes(w) ? 2 : 1}; }).filter(h => h.s).sort((a, b) => b.s - a.s);
-  return {items: hits.slice(0, 6).map(h => ({i: h.i, title: h.x.title, sub: h.x.sub})), total: Math.min(hits.length, 6)};
+  return {items: hits.slice(0, GS_MAX).map(h => ({i: h.i, title: h.x.title, sub: h.x.sub})), total: hits.length};
 }
 function gsHistory(q){
   if (typeof isPlay === 'function' && isPlay()) return null;
   if (typeof Android.historyListBy !== 'function') return null;
-  let d; try { d = JSON.parse(Android.historyListBy(q, '', 4)); } catch(e){ return null; }
+  let d; try { d = JSON.parse(Android.historyListBy(q, '', GS_MAX)); } catch(e){ return null; }
   if (!d || !d.rows || !d.count) return null;
   return {items: d.rows.map(r => ({app: r.app || r.package, title: r.title, text: r.text, t: r.time})), total: d.count};
 }
@@ -107,7 +107,8 @@ function gsInput(){
   const on = q.length >= 2;
   $('#gs-res').style.display = on ? 'block' : 'none';
   $('#gs-hint').style.display = on ? 'none' : '';
-  if (!on) { if (gsQ) Android.searchAll(''); gsQ = ''; gsData = {}; gsStand(''); gsBronnen(); return; }
+  if (!on) { if (gsQ) Android.searchAll(''); gsQ = ''; gsData = {}; gsTab = 'alles'; gsPag = {}; gsStand(''); gsBronnen(); const tl = $('#gs-tabs'), wr = $('#gs-tabwrap'); if (tl) tl.innerHTML = ''; if (wr) wr.hidden = true; return; }
+  if (q !== gsQ) gsPag = {}; // een andere zoekvraag: elk tabblad weer op de eerste pagina (het tabblad zelf blijft)
   // Vorige treffers blijven (gedimd) staan tot de nieuwe binnen zijn: geen verspringende pagina.
   const prev = gsData; gsQ = q; gsData = { app: gsApp(q), notes: gsDicht('notes') ? null : gsNotes(q), history: gsDicht('history') ? null : gsHistory(q), agenda: gsDicht('agenda') ? null : gsAgenda(q), pending: !isPlay(), stale: {} };
   for (const k of Object.keys(GS)) if (!['notes', 'app', 'history', 'agenda'].includes(k) && prev[k]) gsData.stale[k] = prev[k];
@@ -120,17 +121,20 @@ function gsAgenda(q){
   if (typeof Android.agendaZoek !== 'function') return null;
   let d; try { d = JSON.parse(Android.agendaZoek(q, '', '')); } catch (e) { return null; }
   const all = d && d.items || [];
-  return { items: all.slice(0, 5).map(it => ({ id: it.id, title: it.titel, dag: it.dag, van: it.van, heleDag: it.heleDag, plek: it.plek })), total: all.length };
+  return { items: all.slice(0, GS_MAX).map(it => ({ id: it.id, title: it.titel, dag: it.dag, van: it.van, heleDag: it.heleDag, plek: it.plek })), total: all.length };
 }
 function gsNotes(q){
-  const ql = q.toLowerCase(), out = [];
+  // Losse woorden: alle woorden ergens in de notitie (titel, tekst of lijstpunten), in elke volgorde
+  const w = gsWoorden(q), out = [], heeft = s => w.every(x => s.includes(x));
   for (const n of notesGet()) {
     const label = noteLabel(n) || t('Zonder titel'), stored = n.title || '', text = (n.text || '').replace(/\s+/g, ' ');
-    const item = (n.items || []).find(i => (i.text || '').toLowerCase().includes(ql));
-    if (stored.toLowerCase().includes(ql) || label.toLowerCase().includes(ql) || text.toLowerCase().includes(ql) || item) out.push({ id: n.id, title: label, snip: item ? item.text : text, u: n.updated || 0 });
+    const punten = (n.items || []).map(i => i.text || '');
+    if (!heeft((stored + '\n' + label + '\n' + text + '\n' + punten.join('\n')).toLowerCase())) continue;
+    const item = punten.find(p => w.some(x => p.toLowerCase().includes(x)) && !w.some(x => (label + ' ' + text).toLowerCase().includes(x)));
+    out.push({ id: n.id, title: label, snip: item || text, u: n.updated || 0 });
   }
   out.sort((a, b) => b.u - a.u);
-  return { items: out.slice(0, 5), total: out.length };
+  return { items: out.slice(0, GS_MAX), total: out.length };
 }
 window.onSearchAll = function(r){
   if (!r || r.id !== gsId || r.q !== gsQ) return;
@@ -139,13 +143,71 @@ window.onSearchAll = function(r){
   if (r.done) { gsData.pending = false; gsData.stale = {}; }
   gsRender();
 };
+/* ---------- Treffers tonen: samenvatting en een tabblad per categorie (wens van Rene, 12-12-2026) ----------
+   Tabblad Alles: per categorie de GS_SAMEN beste treffers, de categorieën op relevantie (de beste treffer eerst; bij
+   gelijke stand de volgorde van GS). Een tabblad per categorie: alles wat de bron gaf, op relevantie, GS_PAGINA per
+   pagina met een paginator. Zoeken op betekenis heeft een eigen tabblad. Relevantie (gsScore): de naam of titel gaat
+   voor de inhoud (een functie die zo heet gaat voor een sms waarin het woord staat), daarna de nieuwste. */
+const GS_SAMEN = 3, GS_PAGINA = 25, GS_MAX = 200;
+let gsTab = 'alles', gsPag = {};
+function gsWoorden(q){ return [...new Set(norm2(q).split(/\s+/).filter(Boolean))]; }
+/* Wat de naam en wat de inhoud van een treffer is, per soort; en wanneer hij was (voor gelijke relevantie) */
+const GS_VELD = {
+  app: x => [t(x.title), gsIndex && gsIndex[x.i] ? gsIndex[x.i].key : x.sub],
+  notes: x => [x.title, x.snip], contacts: x => [x.n, x.sub], sms: x => [x.name || x.address, x.text],
+  wa: x => [x.chatName, (x.sender || '') + ' ' + (x.text || x.label || '')], calls: x => [x.name || x.number, x.number],
+  tx: x => [x.name, x.text], music: x => [x.title, (x.artist || '') + ' ' + (x.album || '')], sleep: x => ['', x.text],
+  checkin: x => [x.title, x.text], history: x => [x.title, (x.app || '') + ' ' + (x.text || '')], agenda: x => [x.title, x.plek]
+};
+function gsTijd(x){ return +(x.t || x.date || x.mtime || x.u || (x.dag ? Date.parse(x.dag) : 0)) || 0; }
+/* Hoe goed een treffer past: 100 (de naam is precies de zoekvraag) tot 10 (gevonden op iets anders, zoals cijfers) */
+function gsScore(naam, inhoud, q){
+  const p = norm2(q).replace(/\s+/g, ' ').trim(), w = gsWoorden(q), n = norm2(naam), i = norm2(inhoud);
+  if (!p) return 0;
+  const begin = (tt, x) => { let k = tt.indexOf(x); while (k >= 0) { if (k === 0 || !/[a-z0-9]/.test(tt[k - 1])) return true; k = tt.indexOf(x, k + 1); } return false; };
+  if (n) {
+    if (n === p) return 100;
+    if (n.startsWith(p)) return 90;
+    if (begin(n, p)) return 80;
+    if (w.every(x => begin(n, x))) return 70;
+    if (w.every(x => n.includes(x))) return 60;
+  }
+  if (i) {
+    if (begin(i, p)) return 40;
+    if (i.includes(p)) return 35;
+    if (w.every(x => begin(i, x))) return 30;
+  }
+  if (w.every(x => (n + ' ' + i).includes(x))) return 20;
+  return 10;
+}
+/* De treffers van één soort op relevantie (één keer per zoekvraag en antwoord berekend) */
+function gsRang(k, g){
+  if (g._r && g._q === gsQ) return g._r;
+  const veld = GS_VELD[k] || (x => ['', '']);
+  g._r = g.items.map((x, n) => { const v = veld(x); return { x, n, s: gsScore(v[0] || '', v[1] || '', gsQ), tm: gsTijd(x) }; })
+    .sort((a, b) => b.s - a.s || b.tm - a.tm || a.n - b.n);
+  g._q = gsQ; g._best = g._r.length ? g._r[0].s : 0;
+  return g._r;
+}
 function gsSnip(text, ql){
-  text = String(text || ''); const i = text.toLowerCase().indexOf(ql);
-  if (i > 40) text = '…' + text.slice(i - 30);
-  return hl(text.length > 160 ? text.slice(0, 160) + '…' : text, ql);
+  text = String(text || ''); const w = gsWoorden(ql), low = norm2(text);
+  let i = -1; for (const x of w) { const j = low.indexOf(x); if (j >= 0 && (i < 0 || j < i)) i = j; }
+  if (i > 40 && low.length === text.length) text = '…' + text.slice(i - 30);
+  return gsHl(text.length > 160 ? text.slice(0, 160) + '…' : text, ql);
+}
+/* Markeert elk zoekwoord (losse woorden), zonder accenten of hoofdletters te tellen */
+function gsHl(text, ql){
+  text = String(text || ''); const w = gsWoorden(ql), low = norm2(text);
+  if (!w.length || low.length !== text.length) return hl(text, String(ql || '').toLowerCase());
+  const aan = new Array(text.length).fill(false);
+  for (const x of w) { let k = low.indexOf(x); while (k >= 0) { for (let j = k; j < k + x.length; j++) aan[j] = true; k = low.indexOf(x, k + x.length); } }
+  let uit = '', i = 0;
+  while (i < text.length) { let j = i; while (j < text.length && aan[j] === aan[i]) j++; uit += aan[i] ? '<mark>' + esc(text.slice(i, j)) + '</mark>' : esc(text.slice(i, j)); i = j; }
+  return uit;
 }
 function gsItem(kind, x, ql){
   // Gevonden gegevens niet vertalen (translate="no"); alleen treffers in de app zelf (ui) wel
+  const hl = gsHl;
   const gi = (title, sub, act, ui) => '<button class=gi data-k="' + kind + '" data-x="' + esc(JSON.stringify(act)) + '" onclick="gsOpen(this)"><b' + (ui ? '' : ' translate="no"') + '>' + title + '</b>' + (sub ? '<small' + (ui ? '' : ' translate="no"') + '>' + sub + '</small>' : '') + '</button>';
   switch (kind) {
     case 'notes': return gi(hl(x.title, ql), x.snip && x.snip !== x.title ? gsSnip(x.snip, ql) : '', {id: x.id});
@@ -163,23 +225,97 @@ function gsItem(kind, x, ql){
   }
   return '';
 }
+/* De soorten met treffers, de best passende eerst */
+function gsSoorten(){
+  const st = gsData.stale || {}, volg = Object.keys(GS);
+  return volg.filter(k => !gsDicht(k) && (gsData[k] || st[k]) && (gsData[k] || st[k]).total && (gsData[k] || st[k]).items.length)
+    .map(k => { const g = gsData[k] || st[k]; gsRang(k, g); return { k, g, s: g._best }; })
+    .sort((a, b) => b.s - a.s || volg.indexOf(a.k) - volg.indexOf(b.k));
+}
+function gsAiItems(){
+  if (isPlay() || typeof aiSearchRes === 'undefined' || !aiSearchRes || aiSearchRes.q !== gsQ) return null;
+  if (aiSearchRes.pending) return { pending: true, n: 0 };
+  const n = (aiSearchRes.items || []).filter(h => typeof aiHitGs !== 'function' || !gsDicht(aiHitGs(h)[0])).length;
+  return n ? { n } : null;
+}
+function gsTot(g){ return g.total + (g.capped ? '+' : ''); }
+function gsKop(k, g, meer){
+  const naam = t(GS[k][1]), tot = gsTot(g);
+  return '<h2>' + uiToolIcon(k) + '<span class=gsn>' + esc(naam) + '</span> <span class=n>' + tot + '</span>' +
+    (meer ? '<button class=more data-k="' + k + '" aria-label="' + esc(t('Alle {n} tonen: {wat}', { n: tot, wat: naam })) + '" onclick="gsTabNaar(this.dataset.k)">' + t('Alle {n} ›', { n: tot }) + '</button>' : '') + '</h2>';
+}
+function gsTabs(soorten, ai){
+  const knop = (tab, inhoud, label) => '<button role="tab" data-tab="' + tab + '" aria-selected="' + (gsTab === tab) + '" tabindex="' + (gsTab === tab ? 0 : -1) + '" aria-controls="gs-res"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + inhoud + '</button>';
+  return knop('alles', esc(t('Alles'))) + soorten.map(({ k, g }) => knop(k, uiToolIcon(k) + '<span>' + esc(t(GS[k][1])) + '</span><span class=pctabn>' + gsTot(g) + '</span>', t('{wat}: {n}', { wat: t(GS[k][1]), n: gsTot(g) }))).join('') +
+    (ai ? knop('ai', uiIcon('sparkle') + '<span>' + esc(t('Op betekenis')) + '</span><span class=pctabn>' + (ai.pending ? '…' : ai.n) + '</span>') : '');
+}
+/* Paginator: Vorige, de paginanummers (met … bij veel pagina's) en Volgende; elk tikvlak 44 px */
+function gsPager(k, pag, n){
+  if (n <= 1) return '';
+  const nrs = [];
+  for (let p = 0; p < n; p++) if (p === 0 || p === n - 1 || Math.abs(p - pag) <= 1) nrs.push(p); else if (nrs[nrs.length - 1] !== -1) nrs.push(-1);
+  const b = (p, inhoud, label, extra) => '<button class="gs-pg' + (extra || '') + '" data-k="' + k + '" data-p="' + p + '" onclick="gsPagina(this.dataset.k,+this.dataset.p)"' + (label ? ' aria-label="' + esc(label) + '"' : '') + (p === pag && !extra ? ' aria-current="page"' : '') + '>' + inhoud + '</button>';
+  return '<nav class="gs-pager" aria-label="' + esc(t('Pagina\'s')) + '">' +
+    (pag > 0 ? b(pag - 1, '‹', t('Vorige pagina'), ' gs-pv') : '<span class="gs-pg gs-pv" aria-hidden="true"></span>') +
+    nrs.map(p => p < 0 ? '<span class="gs-pg gs-puit" aria-hidden="true">…</span>' : b(p, String(p + 1), t('Pagina {n} van {m}', { n: p + 1, m: n }))).join('') +
+    (pag < n - 1 ? b(pag + 1, '›', t('Volgende pagina'), ' gs-pv') : '<span class="gs-pg gs-pv" aria-hidden="true"></span>') + '</nav>';
+}
 function gsRender(){
-  const ql = gsQ.toLowerCase();
-  const st = gsData.stale || {};
-  const html = Object.keys(GS).filter(k => !gsDicht(k) && (gsData[k] || st[k]) && (gsData[k] || st[k]).total).map(k => {
-    const g = gsData[k] || st[k], d = GS[k], tot = g.total + (g.capped ? '+' : '');
-    const naam = t(d[1]);
-    return '<div class="card gsg' + (gsData[k] ? '' : ' stale') + '"><h2>'+uiToolIcon(k) + '<span class=gsn>' + esc(naam) + '</span> <span class=n>' + tot + '</span>' +
-      (g.total > g.items.length ? '<button class=more data-k="' + k + '" aria-label="' + esc(t('Alle {n} tonen: {wat}', { n: tot, wat: naam })) + '" onclick="gsMore(this.dataset.k)">' + t('Alle {n} ›', { n: tot }) + '</button>' : '') + '</h2>' +
-      g.items.map(x => gsItem(k, x, ql)).join('') + '</div>';
-  }).join('');
-  const ai = !isPlay() && typeof aiSearchHtml === 'function' ? aiSearchHtml(ql) : '';
-  $('#gs-res').innerHTML = (ai + html) || (gsData.pending ? '<p class="gs-empty wacht">' + t('Zoeken…') : '<p class=gs-empty>' + t('Niets gevonden voor "{q}"', { q: esc(gsQ) })) + '</p>';
-  if (html && gsData.pending) $('#gs-res').innerHTML += '<p class="gs-empty wacht" style="padding:8px 0">' + t('Verder zoeken…') + '</p>';
+  const ql = gsQ, st = gsData.stale || {};
+  const soorten = gsSoorten(), ai = gsAiItems();
+  // Een tabblad dat (na een nieuwe zoekvraag) niets meer heeft: terug naar Alles, maar pas als het zoeken klaar is
+  if (gsTab !== 'alles' && !gsData.pending && !(gsTab === 'ai' ? ai : soorten.some(x => x.k === gsTab))) gsTab = 'alles';
+  const lijst = $('#gs-tabs'), fTab = document.activeElement && document.activeElement.closest && document.activeElement.closest('#gs-tabs [role=tab]');
+  if (lijst) { lijst.innerHTML = soorten.length || ai ? gsTabs(soorten, ai) : ''; const wr = $('#gs-tabwrap'); if (wr) wr.hidden = !(soorten.length || ai); }
+  if (fTab && lijst) { const nb = lijst.querySelector('[data-tab="' + fTab.dataset.tab + '"]'); if (nb) nb.focus({ preventScroll: true }); }
+  let html = '';
+  if (gsTab === 'ai') html = typeof aiSearchHtml === 'function' ? aiSearchHtml(ql.toLowerCase()) : '';
+  else if (gsTab !== 'alles') {
+    const x = soorten.find(y => y.k === gsTab);
+    if (x) {
+      const r = gsRang(x.k, x.g), n = Math.ceil(r.length / GS_PAGINA), pag = Math.min(gsPag[x.k] || 0, Math.max(0, n - 1));
+      const d = GS[x.k], tool = d[2] && !(typeof playWeg === 'function' && playWeg(d[2]));
+      html = '<div class="card gsg gs-vol' + (gsData[x.k] ? '' : ' stale') + '" data-k="' + x.k + '">' + gsKop(x.k, x.g, false) +
+        (n > 1 ? '<p class="gs-pinfo">' + esc(t('{a}–{b} van {n}', { a: pag * GS_PAGINA + 1, b: Math.min(r.length, (pag + 1) * GS_PAGINA), n: r.length })) + '</p>' : '') +
+        r.slice(pag * GS_PAGINA, (pag + 1) * GS_PAGINA).map(h => gsItem(x.k, h.x, ql)).join('') + gsPager(x.k, pag, n) +
+        (x.g.total > r.length ? '<p class="hint gs-afgekapt">' + esc(t('Hier staan de {n} die het best passen. Zoek preciezer, of open alles in de tool zelf.', { n: r.length })) + '</p>' : '') +
+        (tool ? '<button class="big ghost gs-open" data-k="' + x.k + '" onclick="gsMore(this.dataset.k)">' + esc(t('Openen in {wat}', { wat: t(GS[x.k][1]) })) + '</button>' : '') + '</div>';
+    }
+  } else {
+    html = soorten.map(({ k, g }) => {
+      const r = gsRang(k, g);
+      return '<div class="card gsg' + (gsData[k] ? '' : ' stale') + '">' + gsKop(k, g, g.total > GS_SAMEN || r.length > GS_SAMEN) + r.slice(0, GS_SAMEN).map(h => gsItem(k, h.x, ql)).join('') + '</div>';
+    }).join('');
+    if (ai && !ai.pending) html += '<button class="card gs-ai" onclick="gsTabNaar(\'ai\')">' + uiIcon('sparkle') + '<span>' + esc(tn(ai.n, 'Op betekenis: één treffer', 'Op betekenis: {n} treffers')) + '</span><span class="ui-icon" data-icon="chevron-right" aria-hidden="true"></span></button>';
+  }
+  const box = $('#gs-res'); if (!box) return;
+  box.innerHTML = html || (gsData.pending || (ai && ai.pending) ? '<p class="gs-empty wacht">' + t('Zoeken…') : '<p class=gs-empty>' + t('Niets gevonden voor "{q}"', { q: esc(gsQ) })) + '</p>';
+  if (html && gsData.pending && gsTab === 'alles') box.innerHTML += '<p class="gs-empty wacht" style="padding:8px 0">' + t('Verder zoeken…') + '</p>';
   // Voor TalkBack: één korte regel als het zoeken klaar is (niet bij elke tussenstand)
-  if (!gsData.pending) { const n = $('#gs-res').querySelectorAll('.gi').length; gsStand(n ? tn(n, 'Eén treffer getoond', '{n} treffers getoond') : t('Niets gevonden')); }
+  if (!gsData.pending) { const n = box.querySelectorAll('.gi').length; gsStand(n ? tn(n, 'Eén treffer getoond', '{n} treffers getoond') : t('Niets gevonden')); }
 }
 function gsStand(tekst){ const el = $('#gs-stand'); if (el && el.textContent !== tekst) el.textContent = tekst; }
+/* Naar een tabblad (ook vanuit de samenvatting: Alle N); bovenaan de treffers beginnen */
+function gsTabNaar(tab, doorToets){
+  gsTab = tab; gsRender();
+  const lijst = $('#gs-tabs'), b = lijst && lijst.querySelector('[data-tab="' + tab + '"]');
+  if (b) { b.scrollIntoView({ block: 'nearest', inline: 'center' }); if (doorToets !== false) b.focus({ preventScroll: true }); }
+  const m = $('#s-search main'); if (m && m.scrollTop > 0) m.scrollTop = 0; window.scrollTo(0, 0);
+}
+function gsPagina(k, p){
+  gsPag[k] = p; gsRender();
+  const kop = $('#gs-res .gs-vol h2'); if (kop) { kop.tabIndex = -1; kop.focus({ preventScroll: true }); kop.scrollIntoView({ block: 'start' }); }
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#gs-tabs [role=tab]'); if (b) gsTabNaar(b.dataset.tab); });
+document.addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const lijst = e.target.closest && e.target.closest('#gs-tabs'); if (!lijst) return;
+  const tabs = [...lijst.querySelectorAll('[role=tab]')], at = tabs.indexOf(document.activeElement); if (at < 0) return;
+  e.preventDefault();
+  const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  gsTabNaar(tabs[i].dataset.tab);
+});
+/* Openen in de tool zelf, met de zoekvraag (de knop onder een tabblad) */
 function gsMore(k){
   const d = GS[k];
   jumpTo(d[2]);

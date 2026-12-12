@@ -456,7 +456,7 @@ final class SleepTalk {
                 JSONObject k = a.optJSONObject(i);
                 if (k == null || !"praten".equals(k.optString("kind"))) continue;
                 String text = k.optString("text");
-                if (!text.toLowerCase(Locale.ROOT).contains(ql)) continue;
+                if (!ZoekWoorden.past(text, ql)) continue;
                 try { out.put(new JSONObject().put("night", n.optString("id")).put("clip", k.optString("id")).put("t", k.optLong("t")).put("text", text)); } catch (Exception ignored) { }
                 if (out.length() >= 200) return out;
             }

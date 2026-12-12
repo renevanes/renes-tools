@@ -646,11 +646,12 @@ final class Transcribe {
             JSONObject t = loadTranscript(c, tf.getName().replace(".json", ""));
             if (t == null) continue;
             JSONArray segs = t.optJSONArray("segments");
-            boolean nameHit = t.optString("name").toLowerCase(Locale.ROOT).contains(needle);
+            String naam = t.optString("name");
+            boolean nameHit = ZoekWoorden.past(naam, needle);
             if (segs != null) for (int i = 0; i < segs.length() && out.length() < 300; i++) {
                 JSONObject s = segs.getJSONObject(i);
                 if (nameHit && i > 0) break;
-                if (nameHit || s.optString("text").toLowerCase(Locale.ROOT).contains(needle)) {
+                if (nameHit || ZoekWoorden.past(naam + "\n" + s.optString("text"), needle)) {
                     out.put(new JSONObject().put("id", t.optString("id")).put("name", t.optString("name", t.optString("file")))
                             .put("mtime", t.optLong("mtime")).put("from", s.optLong("from")).put("text", s.optString("text")));
                 }

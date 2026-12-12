@@ -204,8 +204,7 @@ final class Calls {
             if (nums != null && !nums.contains(numKey(k.number))) return false;
             if (!q.isEmpty()) {
                 String digits = q.replaceAll("[^0-9]", "");
-                boolean hit = name.toLowerCase(Locale.ROOT).contains(q)
-                        || (k.number != null && k.number.toLowerCase(Locale.ROOT).contains(q))
+                boolean hit = ZoekWoorden.past(name + "\n" + (k.number == null ? "" : k.number), q) // losse woorden
                         || (digits.length() >= 3 && k.number != null && k.number.replaceAll("[^0-9]", "").contains(digits));
                 if (!hit) return false;
             }

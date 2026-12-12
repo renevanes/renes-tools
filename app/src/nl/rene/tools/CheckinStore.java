@@ -815,11 +815,11 @@ final class CheckinStore {
             if (x == null) continue;
             String labels = join(x.optJSONArray("labels"));
             String hay = (x.optString("note") + " " + labels).toLowerCase(Locale.ROOT);
-            if (hay.contains(ql)) hits.add(x);
+            if (ZoekWoorden.past(hay, ql)) hits.add(x);
         }
         for (int i = 0; i < remarks.length(); i++) {
             JSONObject x = remarks.optJSONObject(i);
-            if (x != null && x.optString("text").toLowerCase(Locale.ROOT).contains(ql)) hits.add(x);
+            if (x != null && ZoekWoorden.past(x.optString("text"), ql)) hits.add(x);
         }
         java.util.Collections.sort(hits, (x, y) -> Long.compare(y.optLong("t"), x.optLong("t")));
         for (JSONObject x : hits) {
