@@ -210,6 +210,8 @@ public final class BitwardenTestActivity extends Activity {
         label(tr("3. Vind het ID van je testlogin", "3. Find your test login’s ID"), true);
         label(tr("Open de testlogin in de webkluis. Kopieer uit de adresbalk alleen de tekenreeks van 36 tekens met streepjes achter itemId=, tot het volgende &-teken of het einde. Plak die bij Item-ID’s, niet de hele link of het websiteadres van de login.",
                  "Open the test login in the web vault. From the address bar, copy only the 36-character string with hyphens after itemId=, up to the next & or the end. Paste it into Item IDs, not the full link or the login’s website address."), false);
+        label(tr("Houd de webkluis op een tweede vertrouwd scherm open of gebruik gesplitst scherm als je telefoon dat ondersteunt. Als je dit beveiligde scherm helemaal verlaat, moet je de niet-opgeslagen gegevens opnieuw invoeren.",
+                 "Keep the web vault open on a second trusted screen or use split screen if your phone supports it. If you leave this protected screen, you’ll need to re-enter any unsaved details."), false);
         panel = current;
     }
 
