@@ -25,6 +25,7 @@
         <exclude domain="sharedpref" path="localai.xml" />
         <exclude domain="file" path="call-recordings/" />
         <exclude domain="file" path="kluis/" />
+        <exclude domain="file" path="keepass/" />
         <exclude domain="file" path="bank/" />
         <exclude domain="file" path="masterdata/" />
         <exclude domain="file" path="formulieren/" />
@@ -96,6 +97,7 @@
         <exclude domain="sharedpref" path="localai.xml" />
         <exclude domain="file" path="call-recordings/" />
         <exclude domain="file" path="kluis/" />
+        <exclude domain="file" path="keepass/" />
         <exclude domain="file" path="bank/" />
         <exclude domain="file" path="masterdata/" />
         <exclude domain="file" path="formulieren/" />

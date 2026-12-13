@@ -70,6 +70,27 @@ public class AppDataTest {
         loose.clear();
         for (String r : roots) if (!(AppData.FILE_KNOWN.contains(r) && AppData.fileRule(r) == null) && !AppData.FILE_SKIP.containsKey(r)) loose.add(r);
         check(loose.isEmpty(), "elke map in getFilesDir in FILE_KNOWN of FILE_SKIP " + loose);
+        // Nieuwe noBackup-bestanden moeten een eigen export/restore of een bewuste uitzondering krijgen.
+        // Alleen deze bestaande aanroepen zijn bekeken. Zie AGENTS.md en de desbetreffende exporttest.
+        Map<String, Integer> noBackup = new java.util.TreeMap<>(), bekendNoBackup = new java.util.TreeMap<>();
+        bekendNoBackup.put("AppBackup.java", 4);          // tijdelijke herstelmappen/logboek en vrije ruimte
+        bekendNoBackup.put("BitwardenLocal.java", 2);    // apart en versleuteld via BitwardenBackupTest
+        bekendNoBackup.put("BlokOpslag.java", 1);          // opnieuw opgebouwde index van back-upblokken
+        bekendNoBackup.put("CpapLog.java", 1);             // apart via AppBackup
+        bekendNoBackup.put("Herstel.java", 4);             // installatiegebonden/toestand lopend herstel
+        bekendNoBackup.put("MasterAppContext.java", 1);    // afgeleide toestelgebonden kopie van stamgegevens
+        bekendNoBackup.put("PdfSignature.java", 1);        // apart via AppBackup
+        bekendNoBackup.put("RijbewijsOcr.java", 1);        // meegeleverde OCR-data kopiëren
+        bekendNoBackup.put("Updater.java", 1);             // klaargezette app-update
+        bekendNoBackup.put("VeiligOpenenActivity.java", 1); // installatiegebonden tijdelijke vergrendeling
+        bekendNoBackup.put("VoiceModels.java", 1);         // opnieuw downloadbare modellen
+        for (File f : javas) {
+            String java = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            int hits = 0; Matcher m = Pattern.compile("getNoBackupFilesDir\\s*\\(").matcher(java);
+            while (m.find()) hits++;
+            if (hits != 0) noBackup.put(f.getName(), hits);
+        }
+        check(bekendNoBackup.equals(noBackup), "elke noBackup-locatie bewust behandeld " + noBackup);
         check(roots.contains("gebruik") && roots.contains("masterdata"), "ook mappen via een constante gevonden (gebruik, masterdata)");
         for (String r : AppData.FILE_KNOWN) check(AppData.fileRule(r) == null && !AppData.FILE_SKIP.containsKey(r), "bekend en mee: " + r);
         for (String p : AppData.PREFS_KNOWN) check(AppData.keepPrefsFile(p), "bekend en mee: " + p);

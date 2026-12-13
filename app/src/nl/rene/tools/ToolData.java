@@ -78,6 +78,7 @@ final class ToolData {
             "ai", "sleep", "checkin",        // privé: eigen onderdeel met eigen toestemming
             "call-recordings",               // opnames van gesprekken (ook de stem van anderen): staan al in Gespreksopnames/
             "contacts",                      // versies van contacten: Contacten backup/ heeft de lijst als vCard
+            "keepass",                       // versleutelde kluis: alleen Alle appgegevens
             "mcp"                            // MCP-koppelingen: een eigen adres kan een geheim bevatten; alleen in Alle appgegevens (versleuteld)
     ));
 

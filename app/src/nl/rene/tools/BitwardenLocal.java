@@ -19,17 +19,19 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Alleen de Android-proef. Sleutel, synchronisatiegegevens en versleutelde kopie gaan niet mee in back-ups. */
+/** Alleen de Android-proef. De Bitwarden-inhoud blijft versleuteld; koppeling en kopie gaan via AppBackup in Alle appgegevens. */
 final class BitwardenLocal {
     private static final String ALIAS = "rt-bitwarden-test-v1";
     private static final String CONFIG = "koppeling", COPY = "kopie";
+    private static final String PREFIX = "rt-bitwarden-";
+    static final String STAGE = "bitwarden-klaar";
     private static boolean busy;
     private static int generation;
 
     private BitwardenLocal() {}
 
     static AtomicFile file(Context c, String name) {
-        return new AtomicFile(new File(c.getNoBackupFilesDir(), "rt-bitwarden-" + name));
+        return new AtomicFile(new File(c.getNoBackupFilesDir(), PREFIX + name));
     }
 
     static boolean deviceSecure(Context c) {
@@ -55,6 +57,10 @@ final class BitwardenLocal {
     }
 
     private static void put(Context c, String name, JSONObject value) throws Exception {
+        put(file(c, name), name, value);
+    }
+
+    private static void put(AtomicFile f, String name, JSONObject value) throws Exception {
         byte[] plain = value.toString().getBytes(StandardCharsets.UTF_8);
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -63,7 +69,6 @@ final class BitwardenLocal {
             byte[] nonce = cipher.getIV();
             if (nonce.length != 12) throw new IllegalStateException();
             byte[] bytes = cipher.doFinal(plain);
-            AtomicFile f = file(c, name);
             FileOutputStream out = f.startWrite();
             try { out.write(nonce); out.write(bytes); f.finishWrite(out); }
             catch (Exception e) { f.failWrite(out); throw e; }
@@ -81,6 +86,51 @@ final class BitwardenLocal {
         byte[] plain = cipher.doFinal(envelope, 12, envelope.length - 12);
         try { return new JSONObject(new String(plain, StandardCharsets.UTF_8)); }
         finally { Arrays.fill(plain, (byte) 0); }
+    }
+
+    /** Alleen AppBackup roept dit aan, met een al geopend versleuteld archief. Snapshot onder hetzelfde slot als sync. */
+    static synchronized JSONObject backupSnapshot(Context c) throws Exception {
+        JSONObject cfg = read(c, CONFIG);
+        return BitwardenBackup.snapshot(cfg, cfg == null ? null : read(c, COPY));
+    }
+
+    /** Schrijft de gevalideerde back-up met de Android-sleutel van deze installatie versleuteld naar de herstelmap. */
+    static void stageRestore(File st, JSONObject ready) throws Exception {
+        File dir = new File(st, STAGE);
+        if (!dir.mkdir()) throw new java.io.IOException("Bitwarden terugzetten lukt niet");
+        if (!ready.getBoolean("linked")) return;
+        File stagedConfig = new File(dir, CONFIG);
+        put(new AtomicFile(stagedConfig), CONFIG, ready.getJSONObject("config"));
+        if (!stagedConfig.isFile()) throw new java.io.IOException("Bitwarden terugzetten lukt niet");
+        JSONObject copy = ready.optJSONObject("copy");
+        if (copy != null) {
+            File stagedCopy = new File(dir, COPY);
+            put(new AtomicFile(stagedCopy), COPY, copy);
+            if (!stagedCopy.isFile()) throw new java.io.IOException("Bitwarden terugzetten lukt niet");
+        }
+    }
+
+    /** Valt onder hetzelfde verplaatsingslogboek als de rest van Alles terugzetten. Oudere back-ups laten Bitwarden staan. */
+    static synchronized void applyRestore(Context c, File st, File old, File journal) throws Exception {
+        File dir = new File(st, STAGE);
+        if (!dir.isDirectory()) return;
+        generation++;
+        BitwardenSyncJob.schedule(c, false);
+        moveRestore(c.getNoBackupFilesDir(), dir, new File(old, STAGE), journal);
+    }
+
+    /** De verplaatsingen met terugdraaien zijn ook zonder Android te testen. Bestanden zijn al versleuteld. */
+    static void moveRestore(File currentDir, File staged, File previous, File journal) throws java.io.IOException {
+        if (!staged.isDirectory()) return;
+        for (String name : new String[]{CONFIG, COPY}) {
+            File current = new File(currentDir, PREFIX + name);
+            for (String suffix : new String[]{"", ".bak", ".new"}) {
+                File before = new File(current.getPath() + suffix);
+                if (before.exists()) HerstelLog.move(journal, before, new File(previous, name + suffix));
+            }
+            File restore = new File(staged, name);
+            if (restore.isFile()) HerstelLog.move(journal, restore, current);
+        }
     }
 
     private static JSONObject fetch(JSONObject cfg) throws Exception {

@@ -216,6 +216,9 @@ function show(name){
     const beschikbaar = typeof Android.bitwardenTestOpen === 'function';
     $('#wk-bitwarden').disabled = !beschikbaar;
     $('#wk-update').hidden = beschikbaar;
+    const kanImporteren = typeof Android.keepassOpen === 'function';
+    $('#wk-keepass').disabled = !kanImporteren;
+    $('#wk-keepass-update').hidden = kanImporteren;
   }
   if (name==='kluis') enterKluis(); else if (current_prev === 'kluis' && typeof Android.kluisClose === 'function') { Android.kluisClose(); if (typeof klVergeet === 'function') klVergeet(); }
   if (name==='history') enterHistory(); else stopHistoryPoll();

@@ -17,7 +17,8 @@ if [ ! -f "$ANT" ]; then
 fi
 NIET=()
 for t in $OVERSLAAN; do NIET+=(! -name "$t.java"); done
-CP="build/test:build/classes:$T/ap/android-36/android.jar:$T/voorlezen/sherpa.jar:$ANT"
+source tools/keepass/classpath.sh
+CP="build/test:build/classes:$T/ap/android-36/android.jar:$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP"
 [ -d build/classes/nl ] || { echo "Eerst ./build.sh (of in een cloudsessie ./tests/cloudsessie/java-bouwen.sh)"; exit 1; }
 rm -rf build/test && mkdir -p build/test
 compile_log=$(mktemp) || exit 1

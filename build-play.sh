@@ -13,6 +13,8 @@ T=${TOOLS:-/home/claude/toolchain}
 python3 tools/voorlezen/deps.py "$T/voorlezen"
 VOICE_JARS=("$T/voorlezen/sherpa.jar" "$T/voorlezen/ant-codecs.jar")
 VOICE_CP="$T/voorlezen/sherpa.jar:$T/voorlezen/ant-codecs.jar"
+python3 tools/keepass/deps.py "$T/keepass"
+source tools/keepass/classpath.sh
 python3 tools/ocr-verify.py
 BTV=${BT_VERSION:-$(cat "$T/bt/VERSION" 2>/dev/null || true)}
 [ -n "$BTV" ] && [ -d "$T/bt/build-tools/$BTV" ] || BTV=$(ls "$T/bt/build-tools" 2>/dev/null | sort -V | tail -1)
@@ -72,6 +74,8 @@ cp app/formulieren/*.pdf $B/assets/formulieren/
 cp LICENSE $B/assets/licenties/GPL-3.0.txt
 mkdir -p $B/assets/licenties/voorlezen
 cp app/voorlezen/*.txt $B/assets/licenties/voorlezen/
+mkdir -p $B/assets/licenties/keepass
+cp app/keepass/*.txt $B/assets/licenties/keepass/
 cp web/vendor/LEAFLET-LICENSE $B/assets/licenties/leaflet.txt
 cp web/vendor/JSQR-LICENSE $B/assets/licenties/jsqr.txt
 cp app/lib/arm64-v8a/LICENSE-whisper.cpp.txt $B/assets/licenties/whisper.cpp.txt
@@ -101,9 +105,9 @@ $AAPT2 link --proto-format -I "$ANDROID_JAR" --manifest $B/AndroidManifest.xml -
 
 # 5. Java -> dex
 run javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR:$BT/core-lambda-stubs.jar" \
-  -classpath "$VOICE_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find $B/src $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
+  -classpath "$VOICE_CP:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find $B/src $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
 run java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "$ANDROID_JAR" \
-  --output $B/dex app/ocr/tesseract4android.jar "${VOICE_JARS[@]}" $(find $B/classes -name '*.class') || { echo "d8 mislukt"; exit 1; }
+  --output $B/dex app/ocr/tesseract4android.jar "${VOICE_JARS[@]}" "${KEEPASS_JARS[@]}" $(find $B/classes -name '*.class') || { echo "d8 mislukt"; exit 1; }
 
 # 6. Module samenstellen: manifest/, dex/, res/, assets/, lib/, resources.pb
 (cd $B/module && unzip -q ../base-proto.apk && mkdir -p manifest dex && mv AndroidManifest.xml manifest/ && cp ../dex/classes*.dex dex/)

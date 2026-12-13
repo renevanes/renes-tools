@@ -1,0 +1,1 @@
+Fictieve testkluizen van de [Kotpass-testset v0.13.0](https://github.com/keemobile/kotpass/tree/4e0bd6b/kotpass/src/test/resources) (MIT, zie app/keepass/kotpass.txt). Geen gebruikersgegevens. De testwachtwoordzin van groups_and_entries en ver4_argon2 is 1. ver3_aes wordt alleen gebruikt om de oude versie te weigeren.

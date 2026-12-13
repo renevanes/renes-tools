@@ -1,0 +1,44 @@
+package nl.rene.tools;
+
+import java.io.DataInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.function.BooleanSupplier;
+
+/** De app en herstel gebruiken één vaste naam; er is geen leesbare vorm op schijf. */
+final class KeePassBestand {
+    static final String DIR = "keepass";
+    static final String NAAM = "kluis.kdbx";
+    static final String PAD = DIR + "/" + NAAM;
+    static final int MAX = 8 * 1024 * 1024;
+    private KeePassBestand() {}
+
+    /** Snelle formaatcontrole van een al door het versleutelde archief gecontroleerd bestand, ook op Android 24/25. */
+    static boolean herstelbaar(File f) {
+        if (!f.isFile() || f.length() < 113 || f.length() > MAX) return false;
+        try (DataInputStream in = new DataInputStream(new FileInputStream(f))) {
+            return in.readInt() == 0x03D9A29A && in.readInt() == 0x67FB4BB5
+                    && (in.readInt() & 0xFEFFFFFF) == 0x00000400;
+        } catch (IOException e) { return false; }
+    }
+
+    /** Alleen vanaf Android 8 (of JVM) aangeroepen. Temp bevat uitsluitend KDBX, geen gedecodeerde waarden. */
+    static boolean bewaar(File target, byte[] raw, BooleanSupplier geldig) throws IOException {
+        File dir = target.getParentFile();
+        if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) throw new IOException();
+        File tmp = File.createTempFile("keepass-", ".tmp", dir);
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(raw);
+                out.getFD().sync();
+            }
+            if (!geldig.getAsBoolean()) return false;
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } finally { tmp.delete(); }
+    }
+}

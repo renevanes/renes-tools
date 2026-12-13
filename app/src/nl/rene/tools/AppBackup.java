@@ -78,8 +78,14 @@ final class AppBackup {
         // Instellingen (en de waarden die met de sleutel van de telefoon versleuteld zijn, apart en ontsleuteld)
         JSONObject secrets = new JSONObject();
         JSONObject prefs = prefsSnapshot(c, secrets, m);
+        if (PlayPolicy.allows(c, "wachtwoordkluis")) {
+            try { secrets.put(BitwardenBackup.FIELD, BitwardenLocal.backupSnapshot(c)); }
+            catch (Exception e) { m.skipped.add(new String[]{"bitwarden", "koppeling niet te lezen"}); }
+        }
         putBytes(zip, m, AppData.PREFS, prefs.toString().getBytes(StandardCharsets.UTF_8));
-        putBytes(zip, m, AppData.SECRETS, secrets.toString().getBytes(StandardCharsets.UTF_8));
+        byte[] secretBytes = secrets.toString().getBytes(StandardCharsets.UTF_8);
+        try { putBytes(zip, m, AppData.SECRETS, secretBytes); }
+        finally { java.util.Arrays.fill(secretBytes, (byte) 0); }
 
         // Kluis: ontsleuteld (de sleutel van de kluis blijft op de telefoon); staat het document al in Kluis/: verwijzen
         exportKluis(c, zip, m);
@@ -692,6 +698,9 @@ final class AppBackup {
             JSONObject ready;
             try { ready = readyPrefs(x.prefs, x.secrets); }
             catch (org.json.JSONException je) { throw new Exception("De instellingen in deze backup zijn niet te lezen"); }
+            JSONObject bitwarden = ready.optJSONObject(BitwardenBackup.READY);
+            ready.remove(BitwardenBackup.READY); // nooit naar SharedPreferences
+            if (bitwarden != null && PlayPolicy.allows(c, "wachtwoordkluis")) BitwardenLocal.stageRestore(st, bitwarden);
             Contacts.writeText(new File(st, "instellingen-klaar.bin"), AppData.seal(Secure.deviceKey(), ready.toString()), false);
             if (x.kluisIndex != null) {
                 JSONArray idx;
@@ -785,6 +794,7 @@ final class AppBackup {
             else if ("meldingen".equals(k)) text = "de meldingsgeschiedenis (" + sk[1].toLowerCase(java.util.Locale.ROOT) + "): de huidige blijft";
             else if ("sleep-geluid".equals(k)) text = "het geluid van Slaappraat (Slaappraat met geluid stond uit)";
             else if ("spotify".equals(k)) text = "de Spotify-koppeling (opnieuw koppelen)";
+            else if ("bitwarden".equals(k)) text = "de Bitwarden-koppeling (niet te lezen bij het maken): de huidige blijft";
             else if (k.startsWith("vpn:")) text = "de sleutel van een VPN-tunnel (opnieuw instellen)";
             else if ("handtekening".equals(k)) text = "de bewaarde PDF-handtekening";
             else if ("cpap".equals(k)) text = "het CPAP-logboek";
@@ -900,6 +910,9 @@ final class AppBackup {
             }
             out.put(f, dst);
         }
+        // De Bitwarden-koppeling wordt door stage meteen versleuteld en apart klaargezet, niet als voorkeur.
+        if (secrets.has(BitwardenBackup.FIELD))
+            out.put(BitwardenBackup.READY, BitwardenBackup.clean(secrets.getJSONObject(BitwardenBackup.FIELD), java.util.UUID.randomUUID()));
         // VPN: de sleutels en wachtwoorden weer versleutelen met de sleutel van deze installatie
         JSONObject vpn = out.optJSONObject("vpn");
         if (vpn != null && vpn.optJSONObject("tunnels") != null) {
@@ -1001,6 +1014,8 @@ final class AppBackup {
             if (ln != null) java.util.Collections.addAll(local, ln);
             if (sn != null) java.util.Collections.addAll(inBackup, sn);
             for (String r : AppData.restoreRoots(local, inBackup)) {
+                // Oudere/onvolledige archives zonder KeePass mogen een huidige lokale kopie niet wissen.
+                if (KeePassBestand.DIR.equals(r) && !KeePassBestand.herstelbaar(new File(st, "files/" + KeePassBestand.PAD))) continue;
                 File cur = new File(files, r);
                 if (cur.exists()) HerstelLog.move(jf, cur, new File(old, "files/" + r));
                 File in = new File(st, "files/" + r);
@@ -1013,6 +1028,7 @@ final class AppBackup {
                 if (kl.exists()) HerstelLog.move(jf, kl, new File(old, "files/kluis"));
                 if (stKl.exists()) HerstelLog.move(jf, stKl, kl);
             }
+            BitwardenLocal.applyRestore(c, st, old, jf);
             HerstelLog.line(jf, "files");
         } catch (Exception e) {
             String log = readOr(jf);

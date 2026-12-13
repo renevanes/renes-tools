@@ -327,8 +327,8 @@ public final class BitwardenTestActivity extends Activity {
             EditText client = input(tr("Client-ID (user.…)", "Client ID (user.…)"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             secret = input(tr("Persoonlijke API-sleutel (client_secret)", "Personal API key (client_secret)"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
             EditText ids = input(tr("Item-ID’s van testlogins (spaties of komma’s)", "Item IDs of test logins (spaces or commas)"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            label(tr("De API-sleutel geeft toegang tot de versleutelde kluis. Tools bewaart de sleutel alleen op dit toestel, buiten back-ups. Je hoofdwachtwoord is niet nodig.",
-                     "The API key grants access to the encrypted vault. Tools keeps it only on this device, outside backups. Your master password is not needed."), false);
+            label(tr("De API-sleutel geeft toegang tot de versleutelde kluis. Tools bewaart de sleutel versleuteld. Die gaat alleen mee in de versleutelde back-up Alle appgegevens. Je hoofdwachtwoord is niet nodig.",
+                     "The API key grants access to the encrypted vault. Tools keeps it encrypted. It is included only in the encrypted All app data backup. Your master password is not needed."), false);
             CheckBox permit = new CheckBox(this);
             permit.setTextColor(ink);
             permit.setMinHeight(dp(48));
