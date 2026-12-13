@@ -281,6 +281,7 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    `getFilesDir()` (ook via een constante uit hetzelfde bestand, zoals `getFilesDir(), DIR`) en faalt als die niet in `PREFS_KNOWN`/`FILE_KNOWN` of bij de
    uitzonderingen staat, of als de naam niet mee kan (een instellingenbestand met hoofdletters of een punt). Een naam die je anders opbouwt, ziet de test
    niet: houd het bij een vaste naam. Bij een tool met een eigen bestandsformaat: ook een test die maakt, terugzet en vergelijkt.
+   De test bewaakt ook aanroepen van `getNoBackupFilesDir()`: voeg geen nieuwe toe zonder reden of eigen geteste export en herstel.
 
 ## Interface-patronen
 Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/script/02-patronen.js`), bewaakt door

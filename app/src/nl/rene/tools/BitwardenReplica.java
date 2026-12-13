@@ -53,10 +53,14 @@ final class BitwardenReplica {
         return id(clientId.substring(5));
     }
 
-    static String identityForm(String clientId, String secret, UUID device) throws IOException {
+    static void checkCredentials(String clientId, String secret) {
         personalAccount(clientId);
         if (secret == null || secret.length() < 12 || secret.length() > 256 || !secret.matches("[A-Za-z0-9._~+/-]+={0,2}"))
             throw new IllegalArgumentException();
+    }
+
+    static String identityForm(String clientId, String secret, UUID device) throws IOException {
+        checkCredentials(clientId, secret);
         return "grant_type=client_credentials&scope=api&client_id=" + URLEncoder.encode(clientId, "UTF-8")
                 + "&client_secret=" + URLEncoder.encode(secret, "UTF-8")
                 + "&deviceIdentifier=" + device + "&deviceType=0&deviceName=Rene%20Tools";
@@ -173,13 +177,13 @@ final class BitwardenReplica {
         }
     }
 
-    private static UUID id(String value) {
+    static UUID id(String value) {
         UUID id = UUID.fromString(value);
         if (!id.toString().equalsIgnoreCase(value)) throw new IllegalArgumentException();
         return id;
     }
 
-    private static void encryptedField(JSONObject from, JSONObject to, String key) throws IOException, JSONException {
+    static void encryptedField(JSONObject from, JSONObject to, String key) throws IOException, JSONException {
         if (!from.has(key) || from.isNull(key)) return;
         String s = from.getString(key);
         if (!s.matches("2\\.[A-Za-z0-9+/]{22}==\\|[A-Za-z0-9+/]+={0,2}\\|[A-Za-z0-9+/]{43}="))

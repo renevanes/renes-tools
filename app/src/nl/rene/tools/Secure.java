@@ -201,7 +201,8 @@ final class Secure {
             String path = unique(dir, file);
             files++;
             // Met grote bestanden apart: eerst opvangen; bij sluiten klein → in het archief, groot → apart (of al aanwezig)
-            if (blok != null) return new Spool(this, path, level);
+            // Sleutels en tokens gaan rechtstreeks door Vault.Out, nooit als tijdelijk leesbaar cachebestand.
+            if (blok != null && !AppData.SECRETS.equals(path)) return new Spool(this, path, level);
             ZipEntry e = new ZipEntry(path);
             e.setTime(System.currentTimeMillis());
             z.setLevel(level); // geldt vanaf dit bestand; het volgende stream() of writer() zet het weer (writer: 6)

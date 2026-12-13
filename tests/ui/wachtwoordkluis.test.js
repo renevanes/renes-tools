@@ -17,6 +17,7 @@ const { chromium } = require('playwright');
       await pg.goto(url);
       const screen = pg.locator('#s-wachtwoordkluis');
       const source = pg.locator('#wk-bitwarden');
+      const keepass = pg.locator('#wk-keepass');
       if (mode === 'play') {
         await pg.waitForFunction(() => document.getElementById('tile-wachtwoordkluis').classList.contains('play-weg'));
         assert.equal(await pg.locator('#tile-wachtwoordkluis').isVisible(), false);
@@ -46,13 +47,19 @@ const { chromium } = require('playwright');
         assert.equal(await pg.locator('#s-kluis [onclick*="bitwardenTestOpen"]').count(), 0);
         assert.equal(await pg.evaluate(() => !!window.__bitwardenTestOpened), false, 'Openen van het overzicht start geen koppeling');
         assert.equal(await screen.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+        assert.equal(await pg.evaluate(() => !!window.__keepassOpened), false, 'Openen van overzicht leest geen KeePass-bestand');
+        await keepass.click();
+        assert.equal(await pg.evaluate(() => window.__keepassOpened), en ? 'en' : 'nl');
+        assert.equal(await pg.evaluate(() => !!window.__bitwardenTestOpened), false, 'KeePass en Bitwarden zijn aparte bronnen');
         await source.click();
         assert.equal(await pg.evaluate(() => window.__bitwardenTestOpened), en ? 'en' : 'nl');
         if (mode === 'normaal') {
-          await pg.evaluate(() => { delete Android.bitwardenTestOpen; show('home'); });
+          await pg.evaluate(() => { delete Android.bitwardenTestOpen; delete Android.keepassOpen; show('home'); });
           await pg.locator('#tile-wachtwoordkluis:visible').click();
           assert.equal(await source.isDisabled(), true);
           assert.equal(await pg.locator('#wk-update').isVisible(), true);
+          assert.equal(await keepass.isDisabled(), true);
+          assert.equal(await pg.locator('#wk-keepass-update').isVisible(), true);
         }
       }
       await pg.close();

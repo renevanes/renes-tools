@@ -10,6 +10,8 @@ T=${TOOLS:-/home/claude/toolchain}
 python3 tools/voorlezen/deps.py "$T/voorlezen"
 VOICE_JARS=("$T/voorlezen/sherpa.jar" "$T/voorlezen/ant-codecs.jar")
 VOICE_CP="$T/voorlezen/sherpa.jar:$T/voorlezen/ant-codecs.jar"
+python3 tools/keepass/deps.py "$T/keepass"
+source tools/keepass/classpath.sh
 BTV=${BT_VERSION:-$(cat $T/bt/VERSION 2>/dev/null || true)}
 [ -n "$BTV" ] && [ -d "$T/bt/build-tools/$BTV" ] || BTV=$(ls $T/bt/build-tools 2>/dev/null | sort -V | tail -1)
 [ -n "${BT_VERSION:-}" ] && [ "$BTV" != "$BT_VERSION" ] && { echo "Build-tools $BT_VERSION ontbreken in $T (./setup-tools.sh)"; exit 1; }
@@ -55,6 +57,8 @@ mkdir -p $B/assets/licenties
 cp LICENSE $B/assets/licenties/GPL-3.0.txt
 mkdir -p $B/assets/licenties/voorlezen
 cp app/voorlezen/*.txt $B/assets/licenties/voorlezen/
+mkdir -p $B/assets/licenties/keepass
+cp app/keepass/*.txt $B/assets/licenties/keepass/
 cp web/vendor/LEAFLET-LICENSE $B/assets/licenties/leaflet.txt
 cp web/vendor/JSQR-LICENSE $B/assets/licenties/jsqr.txt
 cp app/lib/arm64-v8a/LICENSE-whisper.cpp.txt $B/assets/licenties/whisper.cpp.txt
@@ -87,9 +91,9 @@ $AAPT2 link -I $ANDROID_JAR --manifest app/AndroidManifest.xml -A $B/assets \
 # Fouten stoppen de bouw meteen (de uitvoer wordt alleen gefilterd op de JAVA_TOOL_OPTIONS-melding)
 run() { local log=$B/step.log; "$@" > $log 2>&1; local c=$?; grep -v JAVA_TOOL_OPTIONS $log || true; return $c; }
 run javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath $ANDROID_JAR:$BT/core-lambda-stubs.jar \
-  -classpath "$VOICE_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find app/src $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
+  -classpath "$VOICE_CP:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find app/src $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
 run java -cp $BT/lib/d8.jar com.android.tools.r8.D8 --release --min-api 24 --lib $ANDROID_JAR \
-  --output $B/dex app/ocr/tesseract4android.jar "${VOICE_JARS[@]}" $(find $B/classes -name '*.class') || { echo "d8 mislukt"; exit 1; }
+  --output $B/dex app/ocr/tesseract4android.jar "${VOICE_JARS[@]}" "${KEEPASS_JARS[@]}" $(find $B/classes -name '*.class') || { echo "d8 mislukt"; exit 1; }
 (cd $B/dex && zip -q -j ../base.apk classes*.dex)
 # 4b. Uitschrijfprogramma (whisper.cpp) als native lib; Android pakt het uit in nativeLibraryDir
 (cd app && zip -q ../$B/base.apk lib/*/*.so)
