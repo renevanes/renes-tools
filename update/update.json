@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.352",
-  "versionCode": 353,
-  "nativeLevel": 294,
+  "versionName": "1.353",
+  "versionCode": 354,
+  "nativeLevel": 295,
   "web": "index.html",
-  "webSha256": "51863e7726f423ab1110de67cc6926af86d963cd7063dd5b084d9786a26fa8c5",
+  "webSha256": "4aca5165c5678eb7cbe73516ad8b823e212a072c5796a738da6177fbd2cd48ab",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "34e317d55c543e2b09c594c8e8c5a23297b568a6f0d7092f865e30bb8e113420",
-  "apkBytes": 32848427,
+  "apkSha256": "2494e8ce1ada5b112c7a86a288b4e502f68b16d0d0acc2fbeef1f4042c61ad77",
+  "apkBytes": 33791041,
   "changelog": [
+    {
+      "version": "1.353",
+      "date": "2026-12-13",
+      "changes": [
+        "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
+        "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
+      ]
+    },
     {
       "version": "1.352",
       "date": "2026-12-12",
@@ -156,15 +164,8 @@
         "Lange instellingenschermen zijn opgedeeld in tabbladen: Podcasts (Afspelen, Weergave, Downloaden, Avond en slapen, en de instellingen van een podcast), Agenda synchroniseren, de bronnen van Toiletten en Signalen, Slaappraat, Regio en taal, Spraak, Modellen, Apparaten, E-reader, Pakketten, Beveiligingscheck, de onderdelen van Alles back-uppen en Ontgrendelen bij Gebruik.",
         "Lange lijsten tonen eerst 100 rijen met Meer tonen: de Documentenkluis, zoeken in Agenda, Signalen, Betalen, Pakketten en Gesprekken uitschrijven. De voorbeeldzinnen van Opdracht geven staan per onderwerp ingeklapt."
       ]
-    },
-    {
-      "version": "1.333",
-      "date": "2026-12-09",
-      "changes": [
-        "Facturen: alle leveranciers staan nu onder één tabblad Leveranciers, ongeacht de bron (website, mail of zelf toegevoegd); de bron staat in de rij en je kunt erop filteren. Het tabblad Uit je mail is weg."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-353-34e317d55c54.apk",
-  "webSig2": "chWgLhHmfSVL5hxIwKkEo0bmiWNusQK4V3iuitSAJS9gr1QL2pg/q2d/X3vjVbbqtwNO/QGXlfxnzwzvcP91FWglQv83RQ/TGoYgpV+pyx6X2ndFAWjHRLSpDuvNvpe8XriHTnDCHQLlECBiBt5j5k8IvsCGp2yw8iKr2RrcJ1h8Rfz56B4hXAFt3dBz5bGqL8Qh1Gy6Xty68GivnOoXUy01MVfyLSiEZsdO3/e0h/y/4+yE7XelLvso+Nc4xExUSyfA3NAHtMX7396cIsQanu1/Db1wOzOCKU+MAnN4yDPm/U+DG8murVhuF1ofCc8vFC+m+4qWAjVMqu1UXyI22vRwB5MBMPQTaKQi/6lZaKJJ1t9WZjTwODtjJudcGtgGfVihHlk3QZ8nvvDGMxpEVTRPsGhP9o6yL11QAWTkFxMWUcQyAfF+tZzej5ihDq4Bk08HGYov/bLMpuWl0lltc2htNmtunKCXau1To7n+jmzGfW8uMMvYjlYYg925KB7j"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-354-2494e8ce1ada.apk",
+  "webSig2": "ELTT4W/PllFIBm7ALsNsp7sf0YnuWUkuk52eFWORykBEkOc/PqohCBgGVCAbCPBn+xAYteTVPqsLjaBtI/a5Uqztad57cExA98FtYiDUS3mLsDmCNT57WlIZgg6tJJeOvD3YJivjia6T0Ed2JoG56GUzwHSsED4IC7XafY9JTpNTdM0mSHnlGUl0pmoQaWBbwNklsEjeHPfhSlZdoJmxEgzJx7Oh3lu/3qYTm8KJLFzXceASJq85cyUsUD7pb6lnncB+qg6NlNN+PI9MWb4xIg92773jXPBxGQX+hJam1WrTkbKzD6W7qpCvZ90p+yla5/ivr8s1EIBY9vACoDqPhgi+LxiPHHdTMwUtFtffI+EUq/imR6OAYKahYIrppwWDaHd0Fy1188SF1MBHII6kxyArUbZmuYQkX+0sswDh3ZoJtHyp+wEwH18VeNcqtdnnjDQMMlVZHNoCT1+fPF6/3G93Kl47rsGWl2VWMhkGon4yEMWlIBa3sCxlZqatcimd"
 }

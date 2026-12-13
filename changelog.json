@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.353",
+    "date": "2026-12-13",
+    "changes": [
+      "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
+      "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
+    ]
+  },
+  {
     "version": "1.352",
     "date": "2026-12-12",
     "changes": [
