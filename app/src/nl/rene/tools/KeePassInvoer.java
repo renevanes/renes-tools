@@ -393,16 +393,22 @@ final class KeePassInvoer {
     /** Wachtwoord, sleutelbestand of allebei; een leeg wachtwoord met een sleutelbestand = alleen het sleutelbestand. */
     static List<WachtwoordLijst.Item> open(byte[] raw, char[] password, byte[] keyFile, Kop kop) throws Exception {
         header(raw, kop);
-        List<WachtwoordLijst.Item> uit = kop.major == 1 ? KeePassKdb.open(raw, password, keyFile, kop) : items(kdbx(raw, password, keyFile, kop));
+        List<WachtwoordLijst.Item> uit;
+        if (kop.major == 1) uit = KeePassKdb.open(raw, password, keyFile, kop);
+        else {
+            List<String> paden = new ArrayList<>();
+            uit = items(kdbx(raw, password, keyFile, kop, paden), paden);
+        }
         Collections.sort(uit, (x, y) -> x.titel.toLowerCase(Locale.ROOT).compareTo(y.titel.toLowerCase(Locale.ROOT)));
         return uit;
     }
 
     private static String value(EntryValue value) { return value == null ? "" : value.getContent(); }
 
-    private static List<WachtwoordLijst.Item> items(List<Entry> entries) {
+    private static List<WachtwoordLijst.Item> items(List<Entry> entries, List<String> paden) {
         ArrayList<WachtwoordLijst.Item> out = new ArrayList<>();
-        for (Entry e : entries) {
+        for (int n = 0; n < entries.size(); n++) {
+            Entry e = entries.get(n);
             String url = value(e.getFields().getUrl());
             WachtwoordLijst.Item i = new WachtwoordLijst.Item(value(e.getFields().getTitle()), value(e.getFields().getUserName()),
                     value(e.getFields().getPassword()), value(e.getFields().getNotes()),
@@ -415,13 +421,22 @@ final class KeePassInvoer {
                 if (v != null) otp.put(k, v.getContent());
             }
             i.totp = Totp.uitKeePass(otp);
+            i.map = paden.get(n);
             out.add(i);
         }
         return out;
     }
 
     /** KDBX 3.1, 4 en 4.1 via Kotpass. */
-    private static List<Entry> kdbx(byte[] raw, char[] password, byte[] keyFile, Kop kop) throws Exception {
+    /** Het pad van een groep onder de bovenste (die heet naar de database en telt niet als map). */
+    static String pad(String ouder, String naam) {
+        String n = naam == null ? "" : naam.replace('/', '-').trim();
+        if (n.isEmpty()) n = "-";
+        return ouder.isEmpty() ? n : ouder + "/" + n;
+    }
+
+    /** Items en, op dezelfde plek in {@code paden}, de map (groepen) waarin ze staan. */
+    private static List<Entry> kdbx(byte[] raw, char[] password, byte[] keyFile, Kop kop, List<String> paden) throws Exception {
         if (password.length == 0 && keyFile == null) throw new Ongeldig("wachtwoord");
         ByteBuffer utf8 = StandardCharsets.UTF_8.newEncoder().encode(CharBuffer.wrap(password));
         byte[] clear = new byte[utf8.remaining()];
@@ -439,14 +454,20 @@ final class KeePassInvoer {
                     new Parser(), ciphers(kop), BaseKdfProvider.INSTANCE, "").getContent();
             ArrayList<Entry> found = new ArrayList<>();
             ArrayDeque<Group> groups = new ArrayDeque<>();
+            ArrayDeque<String> waar = new ArrayDeque<>();
             UUID recycle = db.getMeta().getRecycleBinUuid();
             groups.add(db.getGroup());
+            waar.add("");
+            boolean wortel = true;
             while (!groups.isEmpty()) {
                 Group group = groups.removeFirst();
+                String hier = waar.removeFirst();
                 if (group.getUuid().equals(recycle)) continue;
                 if (group.getEntries().size() > MAX_ITEMS - found.size()) throw new Ongeldig("grootte");
                 found.addAll(group.getEntries());
-                groups.addAll(group.getGroups());
+                for (int n = 0; n < group.getEntries().size(); n++) paden.add(hier);
+                for (Group g : group.getGroups()) { groups.add(g); waar.add(wortel ? pad("", g.getName()) : pad(hier, g.getName())); }
+                wortel = false;
             }
             return found;
         } catch (Exception e) {
