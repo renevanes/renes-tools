@@ -54,9 +54,9 @@ const path=require('path');
   await p.selectOption('#pk-gelijk','');
   assert.equal(await p.evaluate(()=>Android._ov.per.p1),undefined);
   // In de grote speler: de stand en snel kiezen voor deze podcast
-  const act=await p.evaluate(()=>{const a=pgSpelerAct({pod:{id:'p1',title:'Testpodcast'},gelijk:{stand:'aan',sterkte:'licht'}});return a&&a[0];});
-  assert.match(act,/Volume gelijk houden: Licht/);
-  assert.match(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},gelijk:{stand:'fout'}})[0]),/lukt niet/);
+  const act=await p.evaluate(()=>{const a=pgSpelerAct({pod:{id:'p1',title:'Testpodcast'},gelijk:{stand:'aan',sterkte:'licht'}});return a&&[a[0],a[2],a[3].stand];});
+  assert.deepEqual(act,['Volume gelijk houden','volume','Licht']);
+  assert.match(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},gelijk:{stand:'fout'}})[3].stand),/lukt niet/);
   assert.equal(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},cast:'TV',gelijk:{}})),null,'op een Chromecast niet');
   await p.evaluate(()=>pgSpelerKies({id:'p2',title:'Andere podcast'}));
   await p.waitForTimeout(200);

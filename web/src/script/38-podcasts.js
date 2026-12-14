@@ -92,15 +92,17 @@ function pcSpeedMenu(){
 /* ⋯ in de speler, in twee groepen: deze aflevering, en de speler zelf (met de weg naar Instellingen van Podcasts) */
 function pcNowMenu(){
   const st = pcSt; if (!st.ep) return;
-  const acts = [{ kop: t('Deze aflevering') }];
-  if (st.pod && st.pod.feed) acts.push(['Naar de podcast', () => pdOpen(st.pod)]);
-  if (st.ep.desc) acts.push(['Beschrijving', () => pcEpOpen(st.ep, st.pod, null)]);
-  acts.push(['Delen', () => Android.podShare(st.ep.title + (st.pod && st.pod.title ? ' · ' + st.pod.title : ''), (st.pod && st.pod.link) || st.ep.url)]);
-  if (st.pod && st.pod.feed) acts.push(['Deze podcast op startscherm', () => pcPinPod(st.pod)]);
-  acts.push(['Stoppen', () => plStop()], { kop: t('Speler') });
-  const bel = plBellenAct(plModel()); if (bel) acts.push(bel);
-  const gl = typeof pgSpelerAct === 'function' ? pgSpelerAct(Object.assign({}, st, { cast: (plModel() || {}).cast })) : null; if (gl) acts.push(gl);
-  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Verder luisteren op startscherm', () => pinTool('player')], plPodsetAct());
+  const m = plModel() || {};
+  // Bovenaan tegels om snel aan of uit te zetten (wens van Rene, 14-12-2026: aantrekkelijker, met pictogrammen;
+  // de Avondmodus hier en niet op de voorkant van de speler), daaronder de keuzes met een pictogram
+  const acts = [{ tegels: [plAvondAct(m), plBellenAct(m), plFloatAct()] }, { kop: t('Deze aflevering') }];
+  if (st.pod && st.pod.feed) acts.push(['Naar de podcast', () => pdOpen(st.pod), 'headphones']);
+  if (st.ep.desc) acts.push(['Beschrijving', () => pcEpOpen(st.ep, st.pod, null), 'info']);
+  acts.push(['Delen', () => Android.podShare(st.ep.title + (st.pod && st.pod.title ? ' · ' + st.pod.title : ''), (st.pod && st.pod.link) || st.ep.url), 'share']);
+  if (st.pod && st.pod.feed) acts.push(['Deze podcast op startscherm', () => pcPinPod(st.pod), 'pin']);
+  acts.push(['Stoppen', () => plStop(), 'stop'], { kop: t('Speler') });
+  const gl = typeof pgSpelerAct === 'function' ? pgSpelerAct(Object.assign({}, st, { cast: m.cast })) : null; if (gl) acts.push(gl);
+  acts.push(plThemaAct(), ['Verder luisteren op startscherm', () => pinTool('player'), 'grid'], plPodsetAct());
   openSheet(st.ep.title || 'Aflevering', (st.pod && st.pod.title) || '', acts);
 }
 /* Tekst om te lezen: met Afspelen + Sluiten, of alleen Sluiten (geen Annuleren: er valt niets te annuleren) */

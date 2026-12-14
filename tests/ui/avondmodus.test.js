@@ -1,5 +1,5 @@
-// Avondmodus op afroep (wens van Rene, 14-12-2026): volume en scherm meteen zacht, ook overdag; aan en uit met de knop
-// Avond in de grote speler en op Instellingen van Podcasts → Avond en slapen, met een eigen herhaalkeuze die een
+// Avondmodus op afroep (wens van Rene, 14-12-2026): volume en scherm meteen zacht, ook overdag; aan en uit met de tegel
+// Avondmodus in het menu ⋯ van de grote speler (niet op de voorkant) en op Instellingen van Podcasts → Avond en slapen, met een eigen herhaalkeuze die een
 // aflevering krijgt die je kiest terwijl hij aan staat. Niet met een oudere app.
 const { chromium } = require('playwright');
 (async () => {
@@ -14,17 +14,24 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(250);
     await pg.evaluate(() => { const r = pcNew[0]; pcPlayEp(r.ep, r.pod); Android.podResume(); pcPoll(false); plOpen(); });
     await pg.waitForTimeout(300);
-    ok(await pg.isVisible('#pl-avond'), 'knop Avond in de speler');
-    ok(await pg.getAttribute('#pl-avond', 'aria-pressed') === 'false', 'staat uit');
-    await pg.click('#pl-avond'); await pg.waitForTimeout(150);
+    ok(!(await pg.$('#pl-avond')), 'geen knop Avond op de voorkant van de speler');
+    const tegel = () => pg.evaluate(() => { const x = [...document.querySelectorAll('#sheet-acts .sheet-tegel')].find(x => x.textContent === 'Avondmodus'); return x ? { aan: x.getAttribute('aria-pressed'), stand: x.dataset.stand, icoon: x.dataset.icon } : null; });
+    const tik = () => pg.evaluate(() => [...document.querySelectorAll('#sheet-acts .sheet-tegel')].find(x => x.textContent === 'Avondmodus').click());
+    await pg.evaluate(() => plMenu()); await pg.waitForTimeout(100);
+    let tg = await tegel();
+    ok(tg && tg.aan === 'false' && tg.stand === 'Uit' && tg.icoon === 'bed', 'menu ⋯: tegel Avondmodus, staat uit');
+    ok(await pg.evaluate(() => document.querySelector('#sheet-acts > .sheet-tegels') === document.querySelector('#sheet-acts').firstElementChild), 'tegels bovenaan het menu');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#sheet-acts [role=group] button')].every(b => b.dataset.icon)), 'elke keuze in het menu heeft een pictogram');
+    await tik(); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => JSON.parse(Android.avondmodus()).aan), 'aangezet');
-    ok(await pg.getAttribute('#pl-avond', 'aria-pressed') === 'true', 'knop toont aan');
     ok(/volume en scherm zacht/.test(await pg.textContent('#toast')), 'melding: volume en scherm zacht');
-    await pg.click('#pl-avond'); await pg.waitForTimeout(150);
+    tg = await tegel();
+    ok(await pg.evaluate(() => !!document.querySelector('#sheet.on')) && tg && tg.aan === 'true' && tg.stand === 'Aan', 'het menu blijft open en de tegel toont aan');
+    await tik(); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => !JSON.parse(Android.avondmodus()).aan) && /terug zoals ze waren/.test(await pg.textContent('#toast')), 'uitgezet: terug zoals het was');
-    await pg.evaluate(() => { Android._avmScherm = false; }); await pg.click('#pl-avond'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { Android._avmScherm = false; }); await tik(); await pg.waitForTimeout(150);
     ok(/systeeminstellingen/.test(await pg.textContent('#toast')), 'zonder toestemming voor het scherm: dat staat erbij');
-    await pg.evaluate(() => { Android._avmScherm = true; Android.avondmodusZet(false); plClose(); });
+    await pg.evaluate(() => { Android._avmScherm = true; Android.avondmodusZet(false); closeSheet(); plClose(); });
 
     // Instellingen van Podcasts → Avond en slapen
     await pg.evaluate(() => { show('podset'); show('podsetavond'); }); await pg.waitForTimeout(300);
@@ -43,8 +50,9 @@ const { chromium } = require('playwright');
     ok(await pg.getAttribute('#ps-avm-aan', 'aria-checked') === 'false', 'weer uit');
 
     // Oudere app: geen knop en geen kaart
-    await pg.evaluate(() => { Android.avondmodus = undefined; psRender(); plOpen(); plRender(true); }); await pg.waitForTimeout(150);
-    ok(!(await pg.isVisible('#pl-avond')), 'oudere app: geen knop Avond');
+    await pg.evaluate(() => { Android.avondmodus = undefined; psRender(); plOpen(); plRender(true); plMenu(); }); await pg.waitForTimeout(150);
+    ok(!(await tegel()), 'oudere app: geen tegel Avondmodus');
+    await pg.evaluate(() => closeSheet());
     ok(await pg.evaluate(() => $('#ps-avm').hidden), 'oudere app: geen kaart');
     await pg.close();
   }

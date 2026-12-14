@@ -288,10 +288,6 @@ function plRender(){
   her.classList.toggle('on', herAan); her.setAttribute('aria-pressed', herAan ? 'true' : 'false');
   plSetText($('#pl-herhaal-l'), herAan && herKeuze ? plHerKort(m.herhaalKeuze) : t('Herhalen'));
   her.setAttribute('aria-label', herAan && herKeuze ? t('Herhalen: {wat}', { wat: plHerLang(m.herhaalKeuze) }) : t('Herhalen'));
-  // Avondmodus op afroep: volume en scherm zacht (Avondmodus.java), niet op een Chromecast
-  const avm = plAvmStand(), av = $('#pl-avond');
-  av.hidden = !avm || avm.kan === false || !!m.cast;
-  av.classList.toggle('on', !!(avm && avm.aan)); av.setAttribute('aria-pressed', avm && avm.aan ? 'true' : 'false');
   $('#pl-golive').style.display = sh && !atLive ? '' : 'none';
   $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
   // Slaaptimer: de stand staat onder het maantje (nog … min, of na deze aflevering); de tijd zelf in het venster
@@ -443,11 +439,11 @@ function plVbSpeel(vanafBegin){
 }
 function plVbMenu(){
   const v = plVb; if (!v) return;
-  const acts = [{ kop: t('Deze aflevering') }, [v.gekozen ? t('Afspelen vanaf {tijd}', { tijd: fmtClock(v.pos) }) : +v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false)]];
-  if (+v.pos > 0) acts.push(['Vanaf het begin', () => plVbSpeel(true)]);
-  acts.push(['Als volgende afspelen', () => { plAddToQueue(v.ep, v.pod, true); }], ['＋ Toevoegen aan Hierna', () => plAddToQueue(v.ep, v.pod, false)]);
-  if (v.pod && v.pod.feed && plDoel(plModel(), 'bron')) acts.push(['Naar de podcast', () => { plClose(); pdOpen(v.pod); }]);
-  acts.push(['Beschrijving', () => plReadEp()], { kop: t('Speler') }, [t('Licht en donker'), () => setTimeout(thMenu, 0)], plPodsetAct());
+  const acts = [{ tegels: [plAvondAct(plModel()), plFloatAct()] }, { kop: t('Deze aflevering') }, [v.gekozen ? t('Afspelen vanaf {tijd}', { tijd: fmtClock(v.pos) }) : +v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false), 'play']];
+  if (+v.pos > 0) acts.push(['Vanaf het begin', () => plVbSpeel(true), 'rotate-left']);
+  acts.push(['Als volgende afspelen', () => { plAddToQueue(v.ep, v.pod, true); }, 'up'], ['Toevoegen aan Hierna', () => plAddToQueue(v.ep, v.pod, false), 'plus']);
+  if (v.pod && v.pod.feed && plDoel(plModel(), 'bron')) acts.push(['Naar de podcast', () => { plClose(); pdOpen(v.pod); }, 'headphones']);
+  acts.push(['Beschrijving', () => plReadEp(), 'info'], { kop: t('Speler') }, plThemaAct(), plPodsetAct());
   openSheet(v.ep.title || t('Aflevering'), v.pod.title || '', acts);
 }
 /** De weg van de speler naar Instellingen van Podcasts (terug gaat naar het scherm onder de speler). */
@@ -565,11 +561,10 @@ function plMenu(){
   const m = plModel(); if (!m) return;
   if (m.voorbeeld) { plVbMenu(); return; }
   if (m.src === 'podcast') { pcNowMenu(); return; }
-  const acts = [{ kop: t('Deze zender') }, ['Naar Radio', () => show('radio')], ['Zender op startscherm', () => rdPinStation()]];
-  if (m.shift) acts.push(['Fragment bewaren', () => rdClipMenu()]);
-  acts.push(['Stoppen', () => plStop()], { kop: t('Speler') });
-  const bel = plBellenAct(m); if (bel) acts.push(bel);
-  acts.push(plFloatAct(), [t('Licht en donker'), () => setTimeout(thMenu, 0)], ['Verder luisteren op startscherm', () => pinTool('player')]);
+  const acts = [{ tegels: [plAvondAct(m), plBellenAct(m), plFloatAct()] }, { kop: t('Deze zender') }, ['Naar Radio', () => show('radio'), 'radio'], ['Zender op startscherm', () => rdPinStation(), 'pin']];
+  if (m.shift) acts.push(['Fragment bewaren', () => rdClipMenu(), 'scissors']);
+  acts.push(['Stoppen', () => plStop(), 'stop'], { kop: t('Speler') });
+  acts.push(plThemaAct(), ['Verder luisteren op startscherm', () => pinTool('player'), 'grid']);
   openSheet(m.from, 'Radio', acts);
 }
 /* Doorspelen als er gebeld wordt (wens van Rene, 30-11-2026): met de hand aan, tot stoppen of pauzeren (DoorBellen) */
@@ -578,23 +573,29 @@ function plBellenAct(m){
   const radio = m.src === 'radio';
   if (typeof (radio ? Android.radioBellen : Android.podBellen) !== 'function') return null; // een oudere app kan het nog niet
   const aan = !!m.bellen;
-  return [aan ? 'Doorspelen bij bellen uitzetten' : 'Doorspelen als er gebeld wordt', () => plBellen(radio, !aan)];
+  return [t('Doorspelen bij bellen'), () => { if (plBellen(radio, !aan)) plMenuOpnieuw(); }, 'phone', { aan, stand: aan ? t('Aan') : t('Uit') }];
 }
 function plBellen(radio, aan){
   const e = radio ? Android.radioBellen(aan) : Android.podBellen(aan);
-  if (e) { toast(e); return; }
+  if (e) { toast(e); return false; }
   if (radio) rdState.bellen = aan; else pcSt.bellen = aan;
   toast(aan ? 'Speelt door als het belt. Neem je op, dan pauzeert hij.' : 'Pauzeert weer als er gebeld wordt');
   plRender();
+  return true;
 }
 /* Zwevende speler boven andere apps */
 function plFloatAct(){
-  const f = rdJson(Android.floatState(), {});
-  return [f.on && f.allowed ? 'Zwevende speler uitzetten' : 'Zwevende speler (boven andere apps)', () => {
-    const on = !(f.on && f.allowed), r = Android.floatSet(on);
-    if (r === 'perm') toast('Zet "Weergeven over andere apps" aan voor Tools en kom terug');
-    else toast(on ? 'Zwevende speler aan: je ziet hem zodra je de app verlaat' : 'Zwevende speler uit');
-  }];
+  const f = rdJson(Android.floatState(), {}), aan = !!(f.on && f.allowed);
+  return [t('Zwevende speler'), () => {
+    const r = Android.floatSet(!aan);
+    if (r === 'perm') { toast('Zet "Weergeven over andere apps" aan voor Tools en kom terug'); return; }
+    toast(!aan ? 'Zwevende speler aan: je ziet hem zodra je de app verlaat' : 'Zwevende speler uit');
+    plMenuOpnieuw();
+  }, 'smartphone', { aan, stand: aan ? t('Aan') : t('Uit') }];
+}
+/* Licht en donker in het menu van de speler: opent het menu van het thema */
+function plThemaAct(){
+  return [t('Licht en donker'), () => setTimeout(thMenu, 0), (thState || {}).dark ? 'moon' : 'sun'];
 }
 
 /* ---------- waar speelt het: telefoon, Bluetooth (Android) of een Chromecast ---------- */
@@ -799,10 +800,13 @@ function plAvmStand(nu){
   if (nu || !plAvm || Date.now() - plAvmT > 3000) { plAvm = rdJson(Android.avondmodus(), null); plAvmT = Date.now(); }
   return plAvm;
 }
-function plAvond(){
-  const s = plAvmStand(true); if (!s) return;
-  avondZet(!s.aan);
+/* Avondmodus in het menu ⋯ van de speler (wens van Rene, 14-12-2026: niet op de voorkant): een tegel die de stand toont */
+function plAvondAct(m){
+  const s = plAvmStand(true); if (!s || s.kan === false || (m && m.cast)) return null;
+  return [t('Avondmodus'), () => { avondZet(!s.aan); plMenuOpnieuw(); }, 'bed', { aan: !!s.aan, stand: s.aan ? t('Aan') : t('Uit') }];
 }
+/* Na een schakelaar in het menu: het menu weer open met de nieuwe stand (alleen als de speler nog open is) */
+function plMenuOpnieuw(){ if (plIsOpen) setTimeout(() => { if (plIsOpen && !document.querySelector('#sheet.on')) plMenu(); }, 0); }
 function avondZet(aan){
   Android.avondmodusZet(!!aan);
   const s = plAvmStand(true) || {};

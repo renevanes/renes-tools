@@ -396,7 +396,24 @@ function openSheet(title, sub, acts, onDismiss){
   const subEl = $('#sheet-sub'); subEl.removeAttribute('translate'); subEl.textContent = sub || '';
   const box = $('#sheet-acts'); box.innerHTML = '';
   let groep = box;
+  // Een knop: [label, fn, icoon, {stand, aan}]; stand = korte stand rechts (data-stand, niet in de tekst van de knop),
+  // aan = een schakelaar (aria-pressed). { tegels: [...] } = een rij tegels bovenaan (zoals de snelle instellingen van Android).
+  const knop = (a, tegel) => {
+    const [label, fn, icon, o] = a, opt = o || {};
+    const b = document.createElement('button'); b.textContent = label; if (UI_ICONS.has(icon)) b.dataset.icon = icon;
+    if (tegel) b.className = 'sheet-tegel';
+    if (opt.stand) b.dataset.stand = opt.stand;
+    if (typeof opt.aan === 'boolean') b.setAttribute('aria-pressed', String(opt.aan));
+    b.onclick = () => { sheetDismiss = null; closeSheet(); fn(); };
+    return b;
+  };
   acts.forEach((a, i) => {
+    if (a && Array.isArray(a.tegels)) {
+      const rij = a.tegels.filter(Array.isArray); if (!rij.length) return;
+      const d = document.createElement('div'); d.className = 'sheet-tegels'; d.dataset.n = rij.length;
+      rij.forEach(x => d.appendChild(knop(x, true))); box.appendChild(d);
+      return;
+    }
     if (!Array.isArray(a)) {
       if (!Array.isArray(acts[i + 1])) return;
       groep = document.createElement('div'); groep.setAttribute('role', 'group');
@@ -404,8 +421,7 @@ function openSheet(title, sub, acts, onDismiss){
       groep.setAttribute('aria-labelledby', h.id); groep.appendChild(h); box.appendChild(groep);
       return;
     }
-    const [label, fn, icon] = a;
-    const b = document.createElement('button'); b.textContent = label; if(UI_ICONS.has(icon))b.dataset.icon=icon; b.onclick = () => { sheetDismiss = null; closeSheet(); fn(); }; groep.appendChild(b);
+    groep.appendChild(knop(a, false));
   });
   $('#sheet').classList.add('on');
   dialogFocus.sync();

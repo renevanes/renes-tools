@@ -254,7 +254,7 @@ function pgSpelerAct(st){
   if (!st || !st.pod || !st.pod.id || !info || !info.kan || st.cast) return null;
   const g = st.gelijk || {}, namen = PG_STERKTE();
   const stand = g.stand === 'fout' ? t('lukt niet op deze telefoon') : g.stand === 'oud' ? t('kan pas vanaf Android 9') : (namen[g.sterkte] || namen.uit);
-  return [t('Volume gelijk houden: {stand}', { stand }), () => setTimeout(() => pgSpelerKies(st.pod), 0)];
+  return [t('Volume gelijk houden'), () => setTimeout(() => pgSpelerKies(st.pod), 0), 'volume', { stand }];
 }
 function pgSpelerKies(pod){
   const namen = PG_STERKTE(), inst = pkInst() || {}, std = (inst.gelijk || {}).sterkte || 'gemiddeld';

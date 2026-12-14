@@ -407,6 +407,11 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   de gevulde knop (Modellen, de assistent). Uitzonderingen staan met de reden in `MEER_PRIMAIR` in de test.
 - **Keuzelijsten**: `<select class="sel">` (of `class="search"` als zoekveld-breed); nooit een kale `<select>`.
 - **Menu ⋯ in de kop** voor acties die je zelden doet (exporteren, wissen): `openSheet(…)`, zoals Meldingsgeschiedenis.
+  Een keuze kan een pictogram (`[label, fn, 'icoon']`) en een korte stand rechts krijgen (`[label, fn, 'icoon', { stand }]`,
+  als `data-stand`, niet in de tekst van de knop); schakelaars die je vaak gebruikt als rij tegels bovenaan
+  (`{ tegels: [[label, fn, 'icoon', { aan, stand }], …] }`, `aria-pressed`). Zo het menu van de speler (wens van Rene,
+  14-12-2026: aantrekkelijker, met pictogrammen): tegels Avondmodus, Doorspelen bij bellen en Zwevende speler; na een tik
+  gaat het menu weer open met de nieuwe stand (`plMenuOpnieuw`). Test: `tests/ui/avondmodus.test.js`.
   **Volgorde rechts in de kop, in elke tool:** licht en donker (`hthema`), eigen acties (verversen, nieuw), instellingen
   (`hset`) en als laatste het menu ⋯. **Nooit schuifjes én ⋯ in dezelfde kop** (wens van Rene, 04-12-2026: "twee type
   instellingenmenu's"): heeft een tool een instellingenscherm, dan staan de zeldzame acties daar (zoals Podcasts →
@@ -1868,8 +1873,8 @@ telt de avondmodus als avond, ook als Scherm 's avonds zacht uit staat; toestemm
 luisterbeurt zacht (`PodcastZacht.begin`), en een aflevering die Rene zelf kiest (PLAY zonder `doorVanzelf`) of die speelt bij
 het aanzetten krijgt de herhaalkeuze van de avond (`herhaalBijStart`, als er nog niets voor staat). Uit, of vanzelf na
 `DUUR_MS` (12 uur; `verlopen` vanuit `Helderheid.pas`, die er een wekker voor zet): volume en scherm terug als ze nog staan
-zoals Tools ze zette (`volumeTerugNaar`; het scherm met `terugNu`, ook als 's Ochtends terugzetten uit staat). Plekken: de knop
-Avond in de speler (`#pl-avond`, `plAvond`/`avondZet`), de kaart `#ps-avm` op Instellingen van Podcasts → Avond en slapen
+zoals Tools ze zette (`volumeTerugNaar`; het scherm met `terugNu`, ook als 's Ochtends terugzetten uit staat). Plekken: de tegel
+Avondmodus in het menu ⋯ van de speler (`plAvondAct`/`avondZet`; wens van Rene: niet op de voorkant), de kaart `#ps-avm` op Instellingen van Podcasts → Avond en slapen
 (`psAvmRender`) en de tegel `AvondTile` in de snelle instellingen. Niet in de Play-versie. Logsoort `AVOND` alleen vaste woorden.
 Tests: `PodcastHerhaalTest`, `tests/ui/avondmodus.test.js`.
 
