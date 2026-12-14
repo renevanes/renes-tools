@@ -30,8 +30,8 @@ import org.json.JSONObject;
  */
 final class BitwardenKluis {
     static final int PBKDF2 = 0, ARGON2ID = 1;
-    /** Grenzen tegen een kopie die de telefoon te veel laat rekenen of geheugen kost. */
-    static final int MAX_PBKDF2 = 10_000_000, MAX_ARGON_MB = 1024, MAX_ARGON_T = 50, MAX_ARGON_P = 16;
+    /** Grenzen tegen een kopie die de telefoon te veel laat rekenen of geheugen kost: wat Bitwarden zelf toestaat. */
+    static final int MAX_PBKDF2 = 2_000_000, MAX_ARGON_MB = 1024, MAX_ARGON_T = 10, MAX_ARGON_P = 16;
 
     private BitwardenKluis() {}
 
@@ -98,9 +98,11 @@ final class BitwardenKluis {
 
     /** HKDF-Expand (RFC 5869) met de hoofdsleutel als PRK: 32 bytes "enc" en 32 bytes "mac". */
     static byte[] oprekken(byte[] hoofd) throws Fout {
-        byte[] uit = new byte[64];
-        System.arraycopy(expand(hoofd, "enc"), 0, uit, 0, 32);
-        System.arraycopy(expand(hoofd, "mac"), 0, uit, 32, 32);
+        byte[] uit = new byte[64], enc = expand(hoofd, "enc"), mac = expand(hoofd, "mac");
+        System.arraycopy(enc, 0, uit, 0, 32);
+        System.arraycopy(mac, 0, uit, 32, 32);
+        Arrays.fill(enc, (byte) 0);
+        Arrays.fill(mac, (byte) 0);
         return uit;
     }
 

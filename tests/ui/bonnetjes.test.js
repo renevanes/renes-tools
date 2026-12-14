@@ -84,6 +84,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(await tot(() => bon.huidig && bon.huidig.soort === 'pdf' && $('#bon-winkel').value === 'Kiosk Test'), 'import: de eerste (PDF) staat klaar en is gelezen');
     ok((await page.textContent('#bon-rij')).includes('1') && (await page.textContent('#bon-rij')).includes('3'), 'toont welk bonnetje van hoeveel: ' + await page.textContent('#bon-rij'));
     ok(await page.evaluate(() => Android._bon.lees.some(l => l[0] === 'tokenaaaa1')), 'een PDF wordt gelezen met zijn eigen bestand');
+    ok(await page.evaluate(() => $('#bon-modus').hidden && $('label[for="bon-modus"]').hidden), 'bij een PDF geen keuze voor de soort scan');
     await page.click('#bon-bewaar');
     ok(await tot(() => bon.huidig && bon.huidig.soort === 'foto' && Android._bon.paginas.length === 1), 'na bewaren de volgende (een foto)');
     ok(await page.evaluate(() => Android._bon.bewaar[1][0] === 'tokenaaaa1'), 'de PDF is bewaard zoals hij is (zijn token)');

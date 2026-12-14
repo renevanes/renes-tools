@@ -2,7 +2,7 @@
 
 1. Open **Start → Wachtwoordkluis → KeePass** en ontgrendel je telefoon.
 2. Tik **Kies een .kdbx-bestand**, selecteer je KeePass-bestand en bevestig je schermvergrendeling opnieuw.
-3. Vul het KeePass-hoofdwachtwoord alleen in het beveiligde scherm in. Tools geeft je alleen-lezen toegang tot titels, gebruikersnamen, sites en wachtwoorden. Tik bij een vermelding om het wachtwoord vijftien seconden te tonen. Sluiten of weggaan vergrendelt de kluis.
+3. Vul het KeePass-hoofdwachtwoord alleen in het beveiligde scherm in. Tools geeft je alleen-lezen toegang tot titels, gebruikersnamen, sites en wachtwoorden. Tik bij een vermelding om het wachtwoord vijftien seconden te tonen of te kopiëren (het klembord wordt na 45 seconden leeggemaakt), of om de website te openen. Sluiten of weggaan vergrendelt de kluis.
 
 De app maakt een **eenmalige lokale kopie**, geen synchronisatie. Tools verandert het origineel niet, schrijft niets terug en toont de wachtwoorden niet in de WebView, recente apps of schermafdrukken. De kopie is hetzelfde versleutelde bestand, niet een leesbare export. Het hoofdwachtwoord blijft niet opgeslagen. Een nieuw bestand vervangt de lokale kopie pas als het succesvol opent. Bij een verwijderactie blijft het origineel staan, evenals eventuele oudere back-ups.
 

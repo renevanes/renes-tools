@@ -33,6 +33,8 @@ public class KeePassInvoerTest {
         KeePassInvoer.checkXml("<?xml version=\"1.0\" encoding=\"UTF-8\"?><KeePassFile/>".getBytes(StandardCharsets.UTF_8));
         weigert(() -> KeePassInvoer.checkXml(new byte[]{0, (byte)'<', (byte)'a'}));
         weigert(() -> KeePassInvoer.checkXml("<a><b></a>".getBytes(StandardCharsets.UTF_8)));
+        weigert(() -> KeePassInvoer.checkXml("<?xml version=\"1.0\"?><!DOCTYPE a [<!ENTITY x SYSTEM \"file:///etc/hosts\">]><a>&x;</a>".getBytes(StandardCharsets.UTF_8))); // geen externe entiteiten
+        weigert(() -> KeePassInvoer.checkXml("<!DOCTYPE a [<!ENTITY a \"aaaa\"><!ENTITY b \"&a;&a;&a;&a;\">]><a>&b;</a>".getBytes(StandardCharsets.UTF_8))); // geen entiteitsbom
         weigert(() -> KeePassInvoer.checkXml(new String(new char[60]).replace("\0", "<een>").getBytes(StandardCharsets.UTF_8)));
 
         String rel = "keepass/kluis.kdbx", path = "Appgegevens/bestanden/" + rel;

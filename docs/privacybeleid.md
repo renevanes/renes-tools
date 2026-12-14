@@ -1,6 +1,6 @@
 # Privacybeleid van Rene's Tools
 
-*Laatst bijgewerkt: 7 december 2026*
+*Laatst bijgewerkt: 14 december 2026*
 
 Rene's Tools (in de app: "Tools") is een Android-app van Rene van Es (Rotterdam) met hulpmiddelen zoals notities,
 PDF's, radio, podcasts, routes, backups, VPN, facturen, bankzaken en een lokale assistent. De app is vrije software:
@@ -24,7 +24,7 @@ aangegeven.
 - De lokale assistent, slim zoeken en het uitschrijven van gesprekken werken **op de telefoon zelf**. Er gaat niets naar
   een AI-dienst op internet; alleen het model wordt eenmalig gedownload. Noem je in de assistent zelf een MCP-koppeling
   (zoals "Zoek in AI Report naar …"), dan gaat alleen je zoekvraag naar die dienst; het antwoord maakt het taalmodel op de telefoon.
-- **Avondmodus** (knop in de speler, Instellingen van Podcasts of een tegel in de snelle instellingen): zet het volume en, als je
+- **Avondmodus** (alleen de GitHub-versie; een tegel in het menu ⋯ van de speler, Instellingen van Podcasts of een tegel in de snelle instellingen): zet het volume en, als je
   Tools toestemming gaf om systeeminstellingen te wijzigen, de helderheid van het scherm zacht, en bij het uitzetten terug.
   Alles gebeurt op de telefoon; er gaat niets naar buiten.
 - **Opdracht geven** (snelkoppeling, tegel in de snelle instellingen, widget, en als je Tools zelf als digitale
@@ -43,7 +43,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Contacten | Contactenbackup en -beheer met wijzigingsgeschiedenis, namen bij gesprekken en berichten, en in Stamgegevens alleen het contact dat je zelf kiest (telefoon en e-mail daarna actueel uit dat contact) |
 | Locatie, ook op de achtergrond | Mijn routes, Mijn auto (parkeerplek en ritten), het weer op het startscherm, automatiseringen op een plek, Apparaten, Locatie kiezen. Op de achtergrond alleen als je een automatisering op een plek of Apparaten aanzet |
 | Microfoon | Muziekherkenning, spraaknotities, de assistent, Slaappraat |
-| Camera | QR-codes scannen (bijvoorbeeld voor de VPN), een foto van een rekening maken in Betalen en een brief scannen in de Documentenkluis; het beeld wordt alleen op de telefoon gelezen en (bij Betalen als je dat aan laat) versleuteld in je documentenkluis bewaard, nooit in je galerij |
+| Camera | QR-codes scannen (bijvoorbeeld voor de VPN), een foto van een rekening maken in Betalen, een brief scannen in de Documentenkluis en een bonnetje fotograferen in Facturen (Bonnetje toevoegen); het beeld wordt alleen op de telefoon gelezen en (bij Betalen als je dat aan laat) versleuteld in je documentenkluis bewaard, nooit in je galerij |
 | Agenda (lezen en schrijven) | Check-in, de agenda-widget en de tool Agenda: afspraken uit de agenda's van de telefoon tonen en, als je dat kiest, een afspraak in zo'n agenda zetten. Zet je een afspraak in een Google-agenda, dan stuurt de agenda-app van de telefoon hem naar Google; Tools praat zelf niet met Google. Zet je Synchroniseren aan (Agenda → Instellingen), dan zet Tools ook je eigen afspraken in de agenda die je kiest en/of haalt het de afspraken uit die agenda op, zo vaak als je kiest; ook dat gaat alleen via de agenda van de telefoon |
 | Telefoon (status, bellen) | Bellen vanuit de app en herkennen of er een gesprek is (ook voor Doorspelen als er gebeld wordt: alleen of het overgaat of is opgenomen; er wordt niets over de oproep bewaard). In de GitHub-versie leest de Beveiligingscheck ook of je provider meldt dat oproepen worden doorgeschakeld, en een afgeleide code van je SIM en provider (geen nummer) om te zien of die sinds je vorige eigen scan veranderde; die code blijft op de telefoon en gaat in geen backup mee |
 | Apparaten in de buurt (Bluetooth, wifi) | Het overzicht van apparaten in de buurt |
@@ -65,7 +65,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Gesprekken opnemen (via toegankelijkheid) | Je eigen telefoongesprekken opnemen en op de telefoon uitschrijven |
 | Apparaatbeheer en camera | Gebruik: mislukte ontgrendelpogingen bijhouden en, als je dat aanzet, een stille foto met de voorcamera bij (mislukt) ontgrendelen. Die foto kan iemand anders laten zien die je telefoon probeert te ontgrendelen; hij staat versleuteld in de app, nooit in je galerij |
 | Apps installeren | De app werkt zichzelf bij vanaf GitHub |
-| Systeeminstellingen wijzigen | Scherm 's avonds zacht (Instellingen → Weergave): 's avonds de helderheid van de telefoon één keer laag zetten en 's ochtends terug. Alleen de helderheid; je geeft deze toegang zelf in Android |
+| Systeeminstellingen wijzigen | Scherm 's avonds zacht (Instellingen → Weergave) en de Avondmodus: de helderheid van de telefoon laag zetten en daarna terug. Alleen de helderheid; je geeft deze toegang zelf in Android |
 | Alle geïnstalleerde apps kunnen zien | Beveiligingscheck: de apps op je telefoon nalopen (ook apps zonder pictogram) op bekende stalkerware, toegang om mee te kijken en herkomst, en instellingen zoals eigen certificaten, een proxy en foutopsporing. De appinventaris en de volledige scanuitkomst blijven op de telefoon en gaan in geen enkele backup mee; alleen wat je als in orde markeerde staat in de versleutelde backup van alle appgegevens. Een melding over een bevinding noemt niet wat er gevonden is. Er gaan geen gegevens over afzonderlijke apps naar een dienst |
 
 ## Wanneer er iets de telefoon verlaat
@@ -94,6 +94,7 @@ aanleveren, de gegevens van Toiletten en douches bijwerken, de bronnen die je vo
 | Spotify | Als je Spotify koppelt voor een backup of afspeellijsten | Inloggen via Spotify; je gegevens komen naar de telefoon, afspeellijsten kunnen op jouw verzoek worden aangepast |
 | Google (Gmail, Google Drive) | Als je Google koppelt voor facturen | Inloggen via Google. De app leest in Gmail alleen mails die op facturen lijken en, als je Vanzelf uit Gmail bij Pakketten aanzet, mails van de laatste twee weken op volgcodes (alleen-lezen), slaat facturen op in je eigen Drive (alleen bestanden die de app zelf maakt) en mailt ze, als je dat aanzet, naar ontvangers die je zelf instelt |
 | Je eigen mailserver of eigen cloud | Als je die instelt | Wat je daarheen laat sturen |
+| Je accountant of boekhouder (via Google, je eigen mailserver of eigen cloud) | Als je een ontvanger instelt bij Facturen → Aanleveren | Facturen en, als die ontvanger bonnetjes krijgt, bonnetjes: standaard meteen na Bewaren (de PDF met winkel, datum, bedrag, btw, betaalwijze, categorie en je notitie); per ontvanger in te stellen op mee met de facturen of nooit |
 | Websites van je leveranciers of bank (bijv. KPN, Ziggo, Rabobank) | Als je facturen of transacties laat ophalen | Je logt in op je eigen account (de app bewaart je inlognaam en, versleuteld, je wachtwoord voor leveranciers); wat wordt opgehaald blijft op de telefoon |
 | Website van je bank (bijv. Rabobank), vanuit Betalen | Als je een betaling klaarzet bij je bank | Je logt zelf in met de app van je bank; Tools vult in het formulier voor een overboeking de naam, het IBAN, het bedrag en het kenmerk of de omschrijving in. Versturen en ondertekenen doe je zelf; Tools bewaart geen inloggegevens |
 | Een betaallink uit de QR-code op een rekening (bijv. iDEAL) | Alleen als je in Betalen op "Betalen via de link" tikt en het getoonde adres bevestigt | Je browser of de app van je bank opent het adres uit de QR-code; Tools stuurt zelf niets mee |
@@ -261,3 +262,22 @@ Open safely (GitHub version only) checks a link you paste or share with **Share 
 MCP-koppelingen (alleen in de GitHub-versie; Instellingen → Koppelingen → MCP-koppelingen) verbinden Tools met een dienst die het Model Context Protocol spreekt. Vast in de lijst staat AI Report (`https://mcp.aireport.nl/mcp`, Premium nodig); je kunt ook zelf een https-adres toevoegen. Inloggen gaat in je browser bij die dienst (OAuth met PKCE; Tools ziet je wachtwoord niet), of met een sleutel die je zelf invult. Bij het eerste inloggen meldt Tools zich bij de inlogserver van die dienst aan als app met de naam Tools (zonder gegevens over jou), en luistert het hooguit 5 minuten op `127.0.0.1:43823` (alleen bereikbaar op de telefoon zelf) tot de browser terugkomt. De sleutel van je inlog staat versleuteld op de telefoon, gaat niet mee in de Android-backup of een andere backup en is weg als je uitlogt. Tools vraagt de server alleen iets als je dat zelf doet: zoeken (op het scherm van de koppeling, in Nieuws of in de assistent) of een tool gebruiken. Dan gaan alleen je zoekvraag of wat je invult naar die server; nooit je notities, berichten, je plek of andere gegevens uit Tools. Een tool die iets kan veranderen, gebruikt Tools alleen na je bevestiging, elke keer. Wat terugkomt is tekst van buiten: Tools toont het als tekst, opent alleen https-links en geeft het aan het taalmodel op de telefoon zonder dat het opdrachten kan geven of iets kan onthouden. Het foutlogboek noemt nooit zoekvragen, namen of adressen.
 
 MCP connections (GitHub version only; Settings → Connections → MCP connections) link Tools to a service that speaks the Model Context Protocol. AI Report (`https://mcp.aireport.nl/mcp`, Premium required) is built in; you can also add an https address yourself. You log in in your browser at that service (OAuth with PKCE; Tools never sees your password), or with a key you enter. On the first login Tools registers itself with that service's login server as an app named Tools (without any data about you), and listens on `127.0.0.1:43823` (reachable only on the phone itself) for at most 5 minutes until the browser returns. The login key is stored encrypted on the phone, is excluded from the Android backup and other backups, and is deleted when you log out. Tools only contacts the server when you ask: a search (on the connection screen, in News or in the assistant) or using a tool. Only your search or what you fill in is sent; never your notes, messages, location or other data from Tools. A tool that can change something is only used after you confirm, every time. Results are treated as outside text: shown as text, only https links open, and the on-device language model reads them without being able to act on them or remember them.
+
+## Wachtwoordkluis / Password vault
+
+De Wachtwoordkluis (alleen in de GitHub-versie; Start → Wachtwoordkluis) toont je wachtwoorden uit Bitwarden of
+een KeePass-bestand, alleen om te lezen. Koppel je **Bitwarden Cloud**, dan stuurt Tools je persoonlijke API-sleutel van
+Bitwarden (client_id en client_secret), een willekeurige apparaatcode en de apparaatnaam "Rene Tools" naar Bitwarden
+(identity.bitwarden.eu of .com, en api.bitwarden.eu of .com, afhankelijk van wat je kiest). Terug komt je kluis, nog
+versleuteld zoals Bitwarden hem bewaart. Dat gebeurt bij het koppelen, als je Nu synchroniseren kiest en, zolang
+achtergrondsync aan staat, ongeveer elk uur op de achtergrond (ook via mobiele data). Je hoofdwachtwoord verlaat de
+telefoon nooit: ontsleutelen gebeurt alleen op de telefoon, in het geheugen, na de schermvergrendeling. Er gaat nooit iets
+terug naar Bitwarden. Een **KeePass-bestand** dat je importeert, blijft versleuteld met je eigen KeePass-wachtwoord op de
+telefoon. De koppeling met Bitwarden en het KeePass-bestand gaan alleen mee in de versleutelde backup van alle
+appgegevens, niet in de Google-backup van Android; de opgehaalde Bitwarden-kopie gaat nergens mee.
+
+The Password vault (GitHub version only) shows your passwords from Bitwarden or a KeePass file, read-only. With your
+Bitwarden API key, Tools fetches your vault, still encrypted, from Bitwarden (EU or US) when you link it, when you sync
+and, while background sync is on, about hourly (also on mobile data). Your master password never leaves the phone and
+nothing is ever sent back to Bitwarden. A KeePass file you import stays encrypted on the phone. The Bitwarden link and the
+KeePass file are only included in the encrypted backup of all app data, never in Android's Google backup.

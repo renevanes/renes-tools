@@ -605,7 +605,7 @@ public class FacturenBridge extends GebruikBridge {
                     } catch (Throwable e) { fouten++; }
                 }
                 r = new JSONObject().put("items", items).put("fouten", fouten).toString();
-                App.log(ctx, "BONNETJES", "import: " + items.length() + " bestanden, " + fouten + " niet te lezen");
+                App.log(ctx, "BONNETJES", "import: " + items.length() + " bestanden" + (fouten > 0 ? ", " + fouten + " niet te lezen" : "")); // "niet te lezen" alleen als het misging (Logboek.MIS)
             } catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(Taal.tx(ctx, Taal.T("Importeren lukt niet"))) + "}"; }
             a.js("onFacturenBonImport", r);
         }), "bonnetjes-import").start();

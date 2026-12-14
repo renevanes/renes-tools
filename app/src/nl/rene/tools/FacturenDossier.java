@@ -240,7 +240,8 @@ final class FacturenDossier {
     /** Het domein van de afzender ("KPN <noreply@kpn.nl>" → kpn.nl), anders de afzender zelf; klein geschreven. */
     static String afzenderDomein(String afz) {
         String a = afz == null ? "" : afz.replace('\u00a0', ' ').trim().toLowerCase(Locale.ROOT);
-        java.util.regex.Matcher m = AFZ_ADRES.matcher(a);
+        // Een mailkop van buiten: begrensd, zodat AFZ_ADRES (find op elke plek) niet kwadratisch traag wordt.
+        java.util.regex.Matcher m = AFZ_ADRES.matcher(a.length() > 1000 ? a.substring(a.length() - 1000) : a);
         return m.find() ? m.group(1) : a;
     }
 

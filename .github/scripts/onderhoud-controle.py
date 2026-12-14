@@ -12,6 +12,7 @@ Dependabot kent deze niet (geen package.json of Gradle), dus dit script doet het
   - lokaal voorlezen: sherpa-onnx, ONNX Runtime en Ant-codecs (tools/voorlezen/deps.json) → nieuwste 1.x + OSV;
     espeak-ng en piper-phonemize (in sherpa-onnx) → commit gelijk aan sherpa's cmake + OSV (espeak-ng);
     voorleesstemmen (VoiceModels.java) → het releasebestand bestaat nog met dezelfde grootte
+  - wachtwoordkluis: kotpass, okio en kotlin-stdlib (tools/keepass/deps.py) → Maven Central + OSV
 
 Schrijft een Markdown-rapport naar stdout. Afsluitcode 0 = alles bij, 10 = er is iets te doen, 1 = fout.
 Alleen standaardbibliotheek; GITHUB_TOKEN (optioneel) voorkomt limieten op de GitHub-API.
@@ -117,6 +118,14 @@ STEMMEN = ("app/src/nl/rene/tools/VoiceModels.java",
            r'new Voice\("([\w-]+)",\s*Taal\.T\("[^"]*"\),\s*"\w+",\s*"([^"]+)",\s*"[^"]+",\s*(\d+)L,\s*"([0-9a-f]{64})"\)')
 ALLE.update({"sherpa-onnx": SHERPA, "ONNX Runtime (voorlezen)": SHERPA_ORT, "Apache Ant-codecs": ANT,
              "espeak-ng (in sherpa-onnx)": ESPEAK, "piper-phonemize (in sherpa-onnx)": PIPER})
+
+# Wachtwoordkluis (KeePass, en Argon2id voor Bitwarden): vastgezette JVM-bibliotheken in tools/keepass/deps.py (in de APK).
+KEEPASS = {  # naam: (Maven-groep, artefact, (bestand, patroon))
+    "kotpass (KeePass)": ("app.keemobile", "kotpass", ("tools/keepass/deps.py", r"app/keemobile/kotpass/(\d+\.\d+\.\d+)/")),
+    "okio (KeePass)": ("com.squareup.okio", "okio-jvm", ("tools/keepass/deps.py", r"com/squareup/okio/okio-jvm/(\d+\.\d+\.\d+)/")),
+    "kotlin-stdlib (KeePass)": ("org.jetbrains.kotlin", "kotlin-stdlib", ("tools/keepass/deps.py", r"org/jetbrains/kotlin/kotlin-stdlib/(\d+\.\d+\.\d+)/")),
+}
+ALLE.update({naam: waar for naam, (_, _, waar) in KEEPASS.items()})
 
 
 def stemmen():
@@ -250,6 +259,20 @@ def main():
     item("Apache Ant-codecs (voorlezen)", ANT[0], huidig, ant_nieuwst,
          osv({"package": {"name": "org.apache.ant:ant", "ecosystem": "Maven"}, "version": huidig}),
          "Alleen TAR/BZip2 en encodings; bijwerken = URL en SHA-256 in deps.json, daarna de Android-voorleestest (API 24/36).")
+    # Wachtwoordkluis: kotpass leest KeePass-bestanden van buiten en doet Argon2id; daarom ook OSV.
+    for naam, (groep, artefact, waar) in KEEPASS.items():
+        huidig = lees(*waar)
+        try:
+            r = http_json(f"https://search.maven.org/solrsearch/select?q=g:{groep}+AND+a:{artefact}&rows=1&wt=json")
+            nieuwst = r["response"]["docs"][0]["latestVersion"]
+            if not re.fullmatch(r"\d+(\.\d+)*", nieuwst):  # een voorlopige versie (2.3.0-RC) telt niet als nieuwer
+                nieuwst = None
+        except Exception:
+            nieuwst = None
+        item(naam, waar[0], huidig, nieuwst,
+             osv({"package": {"name": f"{groep}:{artefact}", "ecosystem": "Maven"}, "version": huidig}),
+             "Bijwerken: pad en SHA-256 in tools/keepass/deps.py, licenties in app/keepass/; bij kotpass ook de ingebouwde "
+             "bibliotheken en de Argon2-testwaarden (BitwardenKluisTest, KeePassInvoerTest) nalopen.")
     # sherpa-onnx: versie 2 heeft de eSpeak-fonemizer voor Piper niet meer ingebouwd, dus de nieuwste 1.x telt.
     huidig = lees(*SHERPA)
     try:

@@ -34,7 +34,8 @@ function bonTeken(){
   $('#bon-modus').value = bonModusNu();
   if (!h) { $('#bon-img').removeAttribute('src'); bonNaarTekst(); return; }
   const foto = h.soort === 'foto';
-  $('#bon-fotoacts').hidden = !foto || !!h.laden; // geen tweede foto bij een bestand dat nog geladen wordt $('#bon-modus').hidden = !foto; $('label[for="bon-modus"]').hidden = !foto;
+  $('#bon-fotoacts').hidden = !foto || !!h.laden; // geen tweede foto bij een bestand dat nog geladen wordt
+  $('#bon-modus').hidden = !foto; $('label[for="bon-modus"]').hidden = !foto; // soort scan alleen bij een foto
   $('#bon-fotos').textContent = foto ? (h.fotos.length > 1 ? tn(h.fotos.length, 'Eén foto', '{n} foto\'s (één bonnetje)') : '') : t('PDF: wordt bewaard zoals hij is.');
   const eerste = foto ? h.fotos[0] && h.fotos[0].jpeg : h.beeld;
   if (eerste) $('#bon-img').src = eerste; else $('#bon-img').removeAttribute('src');
