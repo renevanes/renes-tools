@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.361",
+    "date": "2026-12-14",
+    "changes": [
+      "Wachtwoordkluis: nieuw scherm Alle wachtwoorden. Ontgrendel KeePass en Bitwarden samen en zoek in één lijst; bij elk item staat uit welke kluis het komt."
+    ]
+  },
+  {
     "version": "1.360",
     "date": "2026-12-14",
     "changes": [

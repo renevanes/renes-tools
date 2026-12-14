@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.360",
-  "versionCode": 361,
-  "nativeLevel": 301,
+  "versionName": "1.361",
+  "versionCode": 362,
+  "nativeLevel": 302,
   "web": "index.html",
-  "webSha256": "1ad4f323ecdabb71defdfbf08c7fbbdaa2e9cd5a6ba445b63155c09df768069f",
+  "webSha256": "48d164894c235b396b6bdf756dff5c8c3cdb754e0cd3633260f45a8fdaa6f2a2",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "8df929db931c290beaa4ad887613f51afe96062dc880fdb5764393a0600682a2",
-  "apkBytes": 33823953,
+  "apkSha256": "0292bb273e483e13e14865c925c3944eb119d4f239ed14cb63a04ebbbd6bc9d4",
+  "apkBytes": 33832145,
   "changelog": [
+    {
+      "version": "1.361",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoordkluis: nieuw scherm Alle wachtwoorden. Ontgrendel KeePass en Bitwarden samen en zoek in één lijst; bij elk item staat uit welke kluis het komt."
+      ]
+    },
     {
       "version": "1.360",
       "date": "2026-12-14",
@@ -164,15 +171,8 @@
       "changes": [
         "Podcasts: een slaaptimer die je instelt voordat er iets speelt, staat meteen in de speler (bijvoorbeeld 1 u 00) en begint te lopen zodra je afspeelt."
       ]
-    },
-    {
-      "version": "1.341",
-      "date": "2026-12-10",
-      "changes": [
-        "Podcasts: bij een aangetikte aflevering die nog niet speelt kun je nu eerst met de schuif een plek kiezen; ▶ begint dan daar."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-361-8df929db931c.apk",
-  "webSig2": "VczzG54984/5FQsgmClrb5g8OnUm1wyxg5oh/ApmmvmHjOWLp01tuIkoCfcOX/IU/0nZJUYAvOm+yVzYUa6yu+Nr0P53ZaYH2Duc3p9GUE7FO69gYqXSrpmWjFG5m48ehivFXZw+eLVqa7cxa8YbLBZinW/5rMDxnRnW28vnH9OQCe9XjCUSYv5ezGj8u622bk4c9rAS+cS88EiK5e2erR0/isar8rxKUjeKYwyupFQkFWtozmuAMrmZhIaaIGCVf862p1/zIR8smafGl+iIqkoGdJlHe48nJRlNv6Xa/p1UJY/gKmSdROtkvIGaoo9h/9OnZJvIaviZ1j3HuUHl1ghK74027rjl9/4C8mzOIN97ob/J4Eb5sHGXxdzMQF4V7ldgtxU2wkM8NpDMOwMRgzht6BA9reVEP0HcQ+qIffAJ2UGdf/eWxwoJS88hzwQmNFQbQqw81SFPMk6K9scXRiK5o5eXOkWHLmpF0emm/cZp0sRFU34xBhbDnOc8kmwZ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-362-0292bb273e48.apk",
+  "webSig2": "KJAmo2YC6CxHEL+EGroOTRmd/hfcDNzcXUhrdUSjd5pUl5QveuUBN5zb/DLbbdnY8Ks9QBu0HdraHw5sOHZ31YsA8RG6TyQx+3aVu61eND0JMsuI1xF5PGcgJipK7nH+GqevWxXGNdTAnGH1uaGNPQOH3ba2GEoKxJtQazSWGnQ0LxlGZv6S24sa56bot/cy0nGy7wPxupBXbh4aRTDfrmtLZckxE0FKGtGGzli8yR8eU2pylps7hLMpZXLlzh650AAayOFiyIcUKl8wf3JDKeSsX6V1tahaNg31V8QanINfwhVF8l6A/rhjtCcRIP74GS9Cv5d8u7DvTzKWy7mGJZwUELDbbNYCXDaoOkmsjdOWLGe+L3L55Ew/UeBwgvXZLQq0/AjGc9S3VcpyWuWLAMdh+do+HT4BL7zfLorRd14ocwvrS0a4AAb7EVdm6RfOwBf4KMjoHZFxXjv3ftosZvBZstQpf+t+VovBXg6AyVnSFREDxyooTdd7sJ2DFm4u"
 }
