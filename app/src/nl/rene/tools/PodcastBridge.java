@@ -305,7 +305,7 @@ public class PodcastBridge extends AiBridge {
                         .put("pos", p == null ? 0 : p.optLong("p")).put("dur", p == null ? e.optLong("dur") * 1000 : p.optLong("d"))
                         .put("speed", Float.isNaN(eigen) ? PodcastService.clampSpeed(Podcasts.prefs(ctx).getFloat("speed", 1f)) : eigen)
                         .put("speedEigen", !Float.isNaN(eigen)).put("spoelTerug", sp[0]).put("spoelVooruit", sp[1])
-                        .put("sleepWacht", PodcastService.wacht()).toString();
+                        .put("sleepWacht", PodcastService.wacht()).put("sleepHerhaal", PodcastService.sleepHerhaal).toString();
             } catch (Exception ignored) { }
         }
         return s;

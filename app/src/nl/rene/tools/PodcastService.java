@@ -330,7 +330,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     nietsOverslaan = o.has("at");
                     adresHerkanst = false;
                     // Terug naar een aflevering die al beluisterd is: hij blijft beluisterd, ook als Rene hem niet opnieuw uitluistert
-                    blijftBeluisterd = (o.has("at") || o.optBoolean("nav") || o.optBoolean("herhaling")) && saved != null && saved.optBoolean("done"); // ook bij Herhalen: hij is al eens uitgeluisterd
+                    blijftBeluisterd = (o.has("at") || o.optBoolean("nav")) && saved != null && saved.optBoolean("done");
                     if (!o.optBoolean("nav")) Podcasts.prefs(this).edit().remove("terugRij").apply(); // zelf gekozen of vanzelf verder: ⏮ begint opnieuw
                     if (nietsOverslaan) meldKort("terug");
                     else if (!o.optBoolean("doorVanzelf") && zachtBeginnen()) meldKort("zacht"); // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
@@ -889,7 +889,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (opnieuw) { // Herhalen (of de slaaptimer met herhalen): dezelfde aflevering opnieuw, vóór Hierna
             try {
                 JSONObject o = new JSONObject().put("ep", new JSONObject(ep)).put("pod", jsonOr(pod) == null ? new JSONObject() : new JSONObject(pod))
-                        .put("plek", 0).put("doorVanzelf", true).put("herhaling", true);
+                        .put("plek", 0).put("doorVanzelf", true);
                 holdAutoWake();
                 final String x = o.toString();
                 h.post(() -> { if (inst == this && "ended".equals(status)) handle(PLAY, x); else releaseAutoWake(); });

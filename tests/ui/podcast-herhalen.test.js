@@ -71,6 +71,12 @@ const { chromium } = require('playwright');
     ok(!(await pg.isVisible('#pl-herhaal')) && !(await pg.isVisible('#sl-her-rij')), 'oudere app: geen knop en geen keuze');
     await pg.evaluate(() => { sleepClose(); Android.podHerhaal = window._ph; Android.podSleepHerhaal = window._psh; });
 
+    // Losgelaten (melding weggeveegd): de speler blijft staan, maar Herhalen pas na Afspelen
+    await pg.evaluate(() => { plOpen(); Android._pcLos(); pcPoll(true); plRender(); }); await pg.waitForTimeout(150);
+    ok(!(await pg.isVisible('#pl-herhaal')), 'losgelaten: geen knop Herhalen');
+    await pg.evaluate(() => { Android.podResume(); pcPoll(true); plRender(); }); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#pl-herhaal'), 'weer afgespeeld: knop Herhalen terug');
+
     // Radio: geen Herhalen
     await pg.evaluate(() => { plClose(); Android.podStop(); const st = rdJson(Android.radioFavorites(), [])[0] || { name: 'Testzender', url: 'https://stream.example.org/a' };
       Android.radioPlay(JSON.stringify(st)); plHintSrc('radio'); });

@@ -283,7 +283,7 @@ function plRender(){
   plSetText($('#pl-speed-v'), snel); $('#pl-speed').setAttribute('aria-label', t('Afspeelsnelheid {snelheid}', { snelheid: snel }));
   // Herhalen (alleen deze aflevering): niet bij de radio, een klaargezette aflevering, een Chromecast of een oudere app
   const her = $('#pl-herhaal');
-  her.hidden = m.src !== 'podcast' || !!m.voorbeeld || !!m.cast || m.status === 'idle' || m.status === 'stopped' || typeof Android.podHerhaal !== 'function'; // losgelaten: pas na Afspelen
+  her.hidden = m.src !== 'podcast' || !!m.voorbeeld || !!m.cast || (pcSt && pcSt.status === 'idle') || m.status === 'stopped' || typeof Android.podHerhaal !== 'function'; // losgelaten: pas na Afspelen
   her.classList.toggle('on', !!m.herhaal); her.setAttribute('aria-pressed', m.herhaal ? 'true' : 'false');
   $('#pl-golive').style.display = sh && !atLive ? '' : 'none';
   $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
