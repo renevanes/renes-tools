@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.354",
+    "date": "2026-12-14",
+    "changes": [
+      "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
+      "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
+    ]
+  },
+  {
     "version": "1.353",
     "date": "2026-12-13",
     "changes": [

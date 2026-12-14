@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.353",
-  "versionCode": 354,
-  "nativeLevel": 295,
+  "versionName": "1.354",
+  "versionCode": 355,
+  "nativeLevel": 296,
   "web": "index.html",
-  "webSha256": "4aca5165c5678eb7cbe73516ad8b823e212a072c5796a738da6177fbd2cd48ab",
+  "webSha256": "afa7a4c8febe7d6fbe7bc830ab5acf66b37d7adcdf14f54a351c00af0d46f40f",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "2494e8ce1ada5b112c7a86a288b4e502f68b16d0d0acc2fbeef1f4042c61ad77",
+  "apkSha256": "40894ac02d2a0609998c84df8798b4e86caf0579e986d1c99532b634a0db74b4",
   "apkBytes": 33791041,
   "changelog": [
+    {
+      "version": "1.354",
+      "date": "2026-12-14",
+      "changes": [
+        "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
+        "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
+      ]
+    },
     {
       "version": "1.353",
       "date": "2026-12-13",
@@ -156,16 +164,8 @@
       "changes": [
         "Het overzicht op het startscherm toont nu ook hoeveel nieuwe en openstaande berichten er in Signalen staan; een tik opent Signalen. Uit te zetten in Startscherm aanpassen → Overzicht."
       ]
-    },
-    {
-      "version": "1.334",
-      "date": "2026-12-09",
-      "changes": [
-        "Lange instellingenschermen zijn opgedeeld in tabbladen: Podcasts (Afspelen, Weergave, Downloaden, Avond en slapen, en de instellingen van een podcast), Agenda synchroniseren, de bronnen van Toiletten en Signalen, Slaappraat, Regio en taal, Spraak, Modellen, Apparaten, E-reader, Pakketten, Beveiligingscheck, de onderdelen van Alles back-uppen en Ontgrendelen bij Gebruik.",
-        "Lange lijsten tonen eerst 100 rijen met Meer tonen: de Documentenkluis, zoeken in Agenda, Signalen, Betalen, Pakketten en Gesprekken uitschrijven. De voorbeeldzinnen van Opdracht geven staan per onderwerp ingeklapt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-354-2494e8ce1ada.apk",
-  "webSig2": "ELTT4W/PllFIBm7ALsNsp7sf0YnuWUkuk52eFWORykBEkOc/PqohCBgGVCAbCPBn+xAYteTVPqsLjaBtI/a5Uqztad57cExA98FtYiDUS3mLsDmCNT57WlIZgg6tJJeOvD3YJivjia6T0Ed2JoG56GUzwHSsED4IC7XafY9JTpNTdM0mSHnlGUl0pmoQaWBbwNklsEjeHPfhSlZdoJmxEgzJx7Oh3lu/3qYTm8KJLFzXceASJq85cyUsUD7pb6lnncB+qg6NlNN+PI9MWb4xIg92773jXPBxGQX+hJam1WrTkbKzD6W7qpCvZ90p+yla5/ivr8s1EIBY9vACoDqPhgi+LxiPHHdTMwUtFtffI+EUq/imR6OAYKahYIrppwWDaHd0Fy1188SF1MBHII6kxyArUbZmuYQkX+0sswDh3ZoJtHyp+wEwH18VeNcqtdnnjDQMMlVZHNoCT1+fPF6/3G93Kl47rsGWl2VWMhkGon4yEMWlIBa3sCxlZqatcimd"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-355-40894ac02d2a.apk",
+  "webSig2": "Ts3jUWK3lMNpZhJKhAutr2MISbJi+H3h+hqZyAGGfrtlv4FXeBXKRnmkv7P1QvZieXtuaZ4D5Gn2ua+JdqWqMJX4607lCzVoWLTC+PCPfaznYe0l/5rg05a38teE4Vc9Pkp0jbK1T+xhjME+HAS2fhzAdfg+lLX9k5NdmbPAJ1C/NzqFkSiHOc2VKEyuCJDGGWnDfJRHHQ8R1LT9MTVeUcUIPnLvS0vOSHMKJiBZza2whGZScFx0DzVhfBOWdJ6A5UnCOJT0ggyII/27JRxJNp3jl0vxbEak56Cj6X48S4/hnDg6pQLuSzeFBlVw6e91GrrS7bNUgNUW9jT6tyhOAxPaeapx4fEAbr+e9NmANLebCFmPWEjfRLTAb3lxjDiOVL8Q3o+8IjSqijRU3EanYjoxDB5DhQ6857QTOEKlJPtKf6Hz/bDNR8pnCT255hjqYCU2pi6dpS6jb2sBbn71pyYLiFNf2U4UYe3FS8SH1kb8qY0t5W4AZNQNdZxoPQ//"
 }
