@@ -1,1 +1,0 @@
-Wachtwoordkluis: nieuw scherm Alle wachtwoorden. Ontgrendel KeePass en Bitwarden samen en zoek in één lijst; bij elk item staat uit welke kluis het komt.
