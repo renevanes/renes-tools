@@ -218,10 +218,10 @@ function slnMenu(){
     const text = talk.map(k => slTime(k.t) + ' — ' + k.text).join('\n');
     notesGet().push({ id: uid(), kind: 'note', title: t('Slaappraat: {nacht}', { nacht: slNightName(n.start).replace(/^(Nacht van|Night of) /, '') }), text, items: [], updated: Date.now() }); notesSaveNow();
     toast('Bewaard bij Notities');
-  }]);
+  }, 'notes']);
   if (!(slSt.phase && slSt.night === n.id)) acts.push(['Deze nacht wissen', () => askConfirm(t('Deze nacht wissen?'), t('Alle stukjes van {nacht} gaan weg.', { nacht: slNightName(n.start).toLowerCase() }), t('Wissen'), () => {
     Android.sleepStopPlay(); slPlaying = ''; Android.sleepDeleteNight(n.id); toast('Nacht gewist'); goBack();
-  })]);
+  }), 'trash']);
   openSheet(slNightName(n.start), '', acts);
 }
 

@@ -60,7 +60,7 @@ const assert = require('node:assert');
     assert.match(await pg.textContent('#pd-eps .pcep.cur b'), /Aflevering 63/, 'huidige aflevering gemarkeerd');
     // markeren als beluisterd
     await pg.click('#pd-eps .pcep:nth-child(3) .pcmore'); await pg.waitForTimeout(150);
-    await pg.click('#sheet-acts >> text=Markeren als beluisterd'); await pg.waitForTimeout(80);
+    await pg.click('#sheet-acts .sheet-tegel:has-text("Beluisterd")'); await pg.waitForTimeout(80); await pg.evaluate(() => closeSheet());
     assert.strictEqual(await pg.$$eval('#pd-eps .pcep.done', x => x.length), 1);
     await pg.click('#pd-hide');
     assert.strictEqual(await pg.getAttribute('#pd-hide', 'aria-pressed'), 'true');

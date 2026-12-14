@@ -168,7 +168,9 @@ const { chromium } = require('playwright');
     await pg.click('#bk-rekeningen .bk-rij:has-text("NL99") button'); await pg.waitForTimeout(100);
     await pg.click('#sheet button:has-text("Privérekening")'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => Android._bank.data.rek['NL99RABO0123456789'].soort === 'prive'), 'soort te wijzigen');
-    await pg.click('#bk-rekeningen .bk-rij:has-text("NL99") button'); await pg.click('#sheet button:has-text("Zakelijke rekening")'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !!document.querySelector('#sheet.on .sheet-tegel[aria-pressed=true][data-icon=user]')), 'menu blijft open: Privérekening gevuld');
+    await pg.click('#sheet button:has-text("Zakelijke rekening")'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => closeSheet());
     await pg.click('#bk-tab-boekingen'); await pg.selectOption('#bk-rek', 'alle'); await pg.fill('#bk-zoek', 'restaurant'); await pg.waitForTimeout(150);
 
     // Open boeking-menu en dan app uit beeld: menu dicht en leeg

@@ -426,7 +426,7 @@ function ciFromHit(x){
 }
 
 /* ---------- exporteren: alles als CSV naar een plek die je kiest ---------- */
-function ciMeer(){ openSheet(t('Check-in'), '', [[t('Exporteren als CSV'), ciExportVraag]]); }
+function ciMeer(){ openSheet(t('Check-in'), '', [[t('Exporteren als CSV'), ciExportVraag, 'upload']]); }
 function ciExportVraag(){
   askConfirm(t('Check-in exporteren'), t('Je antwoorden, labels, notities en opmerkingen komen in één CSV-bestand voor een rekenblad. Dat bestand is leesbaar voor iedereen die het opent: het is niet versleuteld. Je kiest zelf waar het komt.'), t('Plek kiezen'), ciExportDoe);
 }

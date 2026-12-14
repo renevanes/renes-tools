@@ -89,8 +89,8 @@ function muRenderHistory(){
 function muOpen(tt){
   const r = muHist.find(x => x.t === tt); if (!r) return;
   openSheet(r.title, r.artist + ' · ' + fmtD(r.t), [
-    [t('Tonen'), () => { $('#mu-result').innerHTML = muCard(r); window.scrollTo({ top: 0, behavior: 'smooth' }); }],
-    [t('Zoeken op YouTube'), () => Android.openUrl('https://music.youtube.com/search?q=' + encodeURIComponent(r.artist + ' ' + r.title))],
-    [t('Uit de lijst verwijderen'), () => { Android.musicDelete(String(r.t)); muHist = rdJson(Android.musicHistory(), []); muRenderHistory(); }],
+    [t('Tonen'), () => { $('#mu-result').innerHTML = muCard(r); window.scrollTo({ top: 0, behavior: 'smooth' }); }, 'music'],
+    [t('Zoeken op YouTube'), () => Android.openUrl('https://music.youtube.com/search?q=' + encodeURIComponent(r.artist + ' ' + r.title)), 'search'],
+    [t('Uit de lijst verwijderen'), () => { Android.musicDelete(String(r.t)); muHist = rdJson(Android.musicHistory(), []); muRenderHistory(); }, 'trash'],
   ]);
 }

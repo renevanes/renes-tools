@@ -398,20 +398,23 @@ function openSheet(title, sub, acts, onDismiss){
   let groep = box;
   // Een knop: [label, fn, icoon, {stand, aan}]; stand = korte stand rechts (data-stand, niet in de tekst van de knop),
   // aan = een schakelaar (aria-pressed). { tegels: [...] } = een rij tegels bovenaan (zoals de snelle instellingen van Android).
-  const knop = (a, tegel) => {
+  const knop = (a, tegel, opnieuw) => {
     const [label, fn, icon, o] = a, opt = o || {};
     const b = document.createElement('button'); b.textContent = label; if (UI_ICONS.has(icon)) b.dataset.icon = icon;
     if (tegel) b.className = 'sheet-tegel';
     if (opt.stand) b.dataset.stand = opt.stand;
     if (typeof opt.aan === 'boolean') b.setAttribute('aria-pressed', String(opt.aan));
-    b.onclick = () => { sheetDismiss = null; closeSheet(); fn(); };
+    // opnieuw: na een tegel het menu weer open, met de nieuwe stand (zolang er niets anders openging, hetzelfde scherm bleef
+    // en de tegel niet false teruggaf: dan wacht hij op Android, zoals een vraag om toestemming of de schermvergrendeling)
+    b.onclick = () => { sheetDismiss = null; closeSheet(); const was = typeof current !== 'undefined' ? current : '', r = fn();
+      if (opnieuw && r !== false) setTimeout(() => { if (!document.querySelector('#sheet.on, .modal.on') && (typeof current === 'undefined' || current === was)) opnieuw(); }, 0); };
     return b;
   };
   acts.forEach((a, i) => {
     if (a && Array.isArray(a.tegels)) {
       const rij = a.tegels.filter(Array.isArray); if (!rij.length) return;
       const d = document.createElement('div'); d.className = 'sheet-tegels'; d.dataset.n = rij.length;
-      rij.forEach(x => d.appendChild(knop(x, true))); box.appendChild(d);
+      rij.forEach(x => d.appendChild(knop(x, true, typeof a.opnieuw === 'function' ? a.opnieuw : null))); box.appendChild(d);
       return;
     }
     if (!Array.isArray(a)) {
@@ -425,6 +428,12 @@ function openSheet(title, sub, acts, onDismiss){
   });
   $('#sheet').classList.add('on');
   dialogFocus.sync();
+}
+/** Een schakelaar voor het menu (als tegel of als keuze): [label, fn, icoon, {aan, stand}]. stand: false = geen stand eronder
+    (bij een kenmerk als Favoriet zegt de gevulde tegel het al), anders Aan/Uit of een eigen tekst. */
+function sheetSchakel(label, aan, fn, icon, stand){
+  const o = { aan: !!aan }; if (stand !== false) o.stand = stand || (aan ? t('Aan') : t('Uit'));
+  return [label, fn, icon, o];
 }
 function closeSheet(){ const s = document.getElementById('sheet'); if (s) s.classList.remove('on'); const sub = document.getElementById('sheet-sub'); if (sub && sub.dataset.wacht !== undefined) uiWachtUit(sub); if (typeof dialogFocus !== 'undefined') dialogFocus.sync(); const d = sheetDismiss; sheetDismiss = null; if (d) d(); }
 

@@ -17,13 +17,16 @@ function pcDlTxt(d){
   return '↓ ' + (d.total > 0 ? Math.min(99, Math.floor(d.bytes / d.total * 100)) + '%' : t('Bezig'));
 }
 /* Menu-keuzes voor een aflevering (in elk afleveringmenu) */
-function pcDlActs(ep, pod){
+/** De tegel Gedownload in het menu van een aflevering: aan = staat op de telefoon (of wordt gedownload), tikken = downloaden of weghalen */
+function pcDlTegel(ep, pod){
   const d = pcDlMap[ep.key];
-  if (!d) return [['↓ Downloaden voor offline', () => pcDlStart(ep, pod)]];
-  if (d.state === 'done') return [['Download verwijderen', () => pcDlRemove(ep.key)]];
-  if (d.state === 'failed') return [['↓ Opnieuw downloaden', () => { Android.podDlRemove(ep.key); pcDlStart(ep, pod); }], ['Download weghalen', () => pcDlRemove(ep.key)]];
-  return [['Downloaden stoppen', () => pcDlRemove(ep.key)]];
+  if (!d) return sheetSchakel(t('Gedownload'), false, () => pcDlStart(ep, pod), 'download', false);
+  if (d.state === 'done') return sheetSchakel(t('Gedownload'), true, () => pcDlRemove(ep.key), 'download', false);
+  if (d.state === 'failed') return sheetSchakel(t('Gedownload'), false, () => { Android.podDlRemove(ep.key); pcDlStart(ep, pod); }, 'download', t('Mislukt'));
+  return sheetSchakel(t('Gedownload'), true, () => pcDlRemove(ep.key), 'download', t('Bezig…'));
 }
+/** Een mislukte download: ook weghalen zonder opnieuw te beginnen (de tegel begint opnieuw) */
+function pcDlWeg(ep){ const d = pcDlMap[ep.key]; return d && d.state === 'failed' ? [['Download weghalen', () => pcDlRemove(ep.key), 'trash']] : []; }
 function pcDlStart(ep, pod){
   const e = Android.podDlStart(JSON.stringify({ ep: pcSlimEp(ep), pod: pcSlimPod(pod) }));
   if (e) { toast(e); return; }
@@ -87,9 +90,10 @@ function pcRenderDl(){
 function pcDlTik(i){ const d = pcDl[i]; if (d) pcTik(d.ep, d.pod, () => pcPlayEp(d.ep, d.pod, false)); }
 function pcDlMenu(i){
   const d = pcDl[i]; if (!d) return;
-  const acts = [['Afspelen', () => pcPlayEp(d.ep, d.pod, false)]];
-  if (d.pod && d.pod.feed) acts.push(['Naar de podcast', () => pdOpen(d.pod)]);
-  openSheet(d.ep.title || 'Aflevering', [d.pod && d.pod.title, pcDlTxt(d)].filter(Boolean).join(' · '), acts.concat(pcDlActs(d.ep, d.pod)));
+  const key = d.ep.key, acts = [{ tegels: [pcDlTegel(d.ep, d.pod)], opnieuw: () => { const j = pcDl.findIndex(x => x.ep && x.ep.key === key); if (j >= 0) pcDlMenu(j); } },
+    ['Afspelen', () => pcPlayEp(d.ep, d.pod, false), 'play']];
+  if (d.pod && d.pod.feed) acts.push(['Naar de podcast', () => pdOpen(d.pod), 'headphones']);
+  openSheet(d.ep.title || 'Aflevering', [d.pod && d.pod.title, pcDlTxt(d)].filter(Boolean).join(' · '), acts.concat(pcDlWeg(d.ep)));
 }
 function pcDlSettings(){ jumpTo('podsetdl'); } // Instellingen van Podcasts → Downloaden; terug gaat naar waar je was
 function pcDlClearAsk(){ askConfirm('Alle downloads verwijderen?', 'De afleveringen blijven gewoon te beluisteren via internet. Wat vanzelf gedownload was, wordt niet opnieuw gedownload; nieuwe afleveringen wel.', 'Verwijderen', () => { Android.podDlClear(); pcDlRefresh(); toast('Downloads verwijderd'); }); }

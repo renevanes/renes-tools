@@ -92,14 +92,14 @@ const { chromium } = require('playwright');
 
     // 7. Tegelmenu: aan, en uitzetten dat mislukt
     await pg.evaluate(() => { show('home'); toolMenu('notes'); }); await pg.waitForTimeout(100);
-    await pg.click('#sheet-acts button:has-text("Extra ontgrendelen aanzetten")'); await pg.waitForTimeout(150);
+    await pg.click('#sheet-acts .sheet-tegel[aria-pressed=false]:has-text("Extra ontgrendelen")'); await pg.waitForTimeout(150);
     ok((await pg.evaluate(() => Android._tslot.aan)).includes('notes'), 'tegelmenu zet extra ontgrendelen aan');
     await pg.evaluate(() => toolMenu('notes')); await pg.waitForTimeout(100);
     await pg.evaluate(() => { Android._tslot.nee = 'Niet bevestigd'; });
-    await pg.click('#sheet-acts button:has-text("Extra ontgrendelen uitzetten…")'); await pg.waitForTimeout(250);
+    await pg.click('#sheet-acts .sheet-tegel[aria-pressed=true]:has-text("Extra ontgrendelen")'); await pg.waitForTimeout(250);
     ok((await pg.evaluate(() => Android._tslot.aan)).includes('notes') && /Niet bevestigd/.test(await pg.textContent('#toast')), 'uitzetten zonder bevestiging: blijft aan');
     await pg.evaluate(() => toolMenu('kluis')); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).some(a => /Extra ontgrendelen uitzetten…/.test(a)), 'Kluis: ook in het tegelmenu uit te zetten');
+    ok(await pg.evaluate(() => !!document.querySelector('#sheet-acts .sheet-tegel[aria-pressed=true][data-icon=lock]')), 'Kluis: ook in het tegelmenu uit te zetten');
     await pg.evaluate(() => closeSheet());
 
     // 8. Vanuit een andere tool (sprong): na ontgrendelen terug naar waar je vandaan kwam
@@ -325,7 +325,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => cmOpen() && Android._cm.vanzelf === 4 && Android._cm.vragen === 1), 'app-slot open: Stamgegevens vanzelf open');
     // Weer aan via het tegelmenu: dan vraagt het slotscherm het weer
     await pg.evaluate(() => { show('home'); toolMenu('kluis'); }); await pg.waitForTimeout(100);
-    await pg.click('#sheet-acts button:has-text("Extra ontgrendelen aanzetten")'); await pg.waitForTimeout(150);
+    await pg.click('#sheet-acts .sheet-tegel[aria-pressed=false]:has-text("Extra ontgrendelen")'); await pg.waitForTimeout(150);
     await pg.evaluate(() => { Android._kl.open = false; show('kluis'); }); await pg.waitForTimeout(150);
     ok((await pg.evaluate(() => Android._tslot.aan)).includes('kluis') && await pg.evaluate(() => tsZichtbaar() && ts.tool === 'kluis' && !Android._kl.open), 'weer aan: Kluis vraagt weer om te ontgrendelen (het slotscherm)');
     await pg.close();

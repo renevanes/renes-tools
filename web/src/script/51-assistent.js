@@ -496,16 +496,16 @@ function aiScroll(){
 function aiMsgMenu(i){
   const m = aiChat.msgs[i]; if (!m) return;
   const acts = [
-    ['Kopiëren', () => { Android.aiCopy(m.c); toast('Gekopieerd'); }],
-    ['Delen', () => Android.aiShare(m.c)],
-    ['Als notitie bewaren', () => aiToNote(m.c)],
-    [aiSpk && aiSpk.m === m ? 'Stoppen met voorlezen' : 'Voorlezen', () => aiSpeakStart(m, aiChat)]
+    ['Kopiëren', () => { Android.aiCopy(m.c); toast('Gekopieerd'); }, 'copy'],
+    ['Delen', () => Android.aiShare(m.c), 'share'],
+    ['Als notitie bewaren', () => aiToNote(m.c), 'notes'],
+    [aiSpk && aiSpk.m === m ? 'Stoppen met voorlezen' : 'Voorlezen', () => aiSpeakStart(m, aiChat), aiSpk && aiSpk.m === m ? 'stop' : 'volume-high']
   ];
   if (i === aiChat.msgs.length - 1 && !aiBusy && !m.local && aiChatReady()) acts.push(['Opnieuw antwoorden', () => {
     // Het oude antwoord eerst weg; weigert de assistent (nog bezig), dan komt het terug
     const old = aiChat.msgs.pop();
     if (aiAsk() === 'bezig') { aiChat.msgs.push(old); aiRenderMsgs(); aiResync(aiChat); } // de melding geeft aiAsk zelf
-  }]);
+  }, 'refresh']);
   openSheet('Antwoord', '', acts);
 }
 function aiToNote(text){
@@ -524,14 +524,15 @@ function aiNew(){
 }
 function aiMenu(){
   const acts = [];
-  if (aiChatReady() || (aiChat && aiChat.msgs.length)) acts.push(['＋ Nieuw gesprek', () => aiNew()]);
-  acts.push(['Eerdere gesprekken', () => show('aichats')]);
-  acts.push([t('Opdracht geven: wat kan ik zeggen?'), () => show('aizeggen')]);
-  if (aiChat && aiChat.msgs.length) acts.push(['Dit gesprek delen', () => Android.aiShare(aiChat.msgs.map(m => t(m.r === 'user' ? 'Ik: {tekst}' : 'Assistent: {tekst}', { tekst: m.c })).join('\n\n'))]);
+  if (aiChatReady() || (aiChat && aiChat.msgs.length)) acts.push(['Nieuw gesprek', () => aiNew(), 'plus']);
+  acts.push(['Eerdere gesprekken', () => show('aichats'), 'clock']);
+  acts.push([t('Opdracht geven: wat kan ik zeggen?'), () => show('aizeggen'), 'mic']);
+  if (aiChat && aiChat.msgs.length) acts.push(['Dit gesprek delen', () => Android.aiShare(aiChat.msgs.map(m => t(m.r === 'user' ? 'Ik: {tekst}' : 'Assistent: {tekst}', { tekst: m.c })).join('\n\n')), 'share']);
   const cf = aiSt.cfg || {};
-  acts.push([t('Antwoorden: {stijl}…', { stijl: [t(AIC_LABEL.style[cf.style] || 'Normaal').toLowerCase(), t(AIC_LABEL.creative[cf.creative] || 'Gebalanceerd').toLowerCase()].join(', ') }), () => jumpTo('aisetanswer')]);
-  acts.push(['Geheugen (' + (aiSt.memCount || 0) + ')', () => jumpTo('aisetmem')]);
-  acts.push(['Instellingen', () => show('aiset')]);
+  // Antwoorden en Geheugen met hun stand rechts (zoals het menu van de speler)
+  acts.push([t('Antwoorden'), () => jumpTo('aisetanswer'), 'message', { stand: [t(AIC_LABEL.style[cf.style] || 'Normaal').toLowerCase(), t(AIC_LABEL.creative[cf.creative] || 'Gebalanceerd').toLowerCase()].join(', ') }]);
+  acts.push([t('Geheugen'), () => jumpTo('aisetmem'), 'memory', { stand: fmtNum(aiSt.memCount || 0) }]);
+  acts.push(['Instellingen', () => show('aiset'), 'settings']);
   openSheet('Assistent', aiSt.chat ? 'Model: ' + aiModel(aiSt.chat).label : '', acts);
 }
 

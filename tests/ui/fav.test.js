@@ -10,9 +10,11 @@ const assert = (ok, what) => { if (!ok) throw new Error('mislukt: ' + what); con
     const groups = () => pg.$$eval('#home-groups .hgroup', gs => gs.map(g => ((g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > *')].map(t => t.id).join(',')));
     // Lang indrukken (rechtsklik) → Favoriet
     await pg.click('#tile-notes', { button: 'right' }); await pg.waitForTimeout(150);
-    await pg.click('#sheet-acts button:has-text("Favoriet (bovenaan)")'); await pg.waitForTimeout(150);
+    await pg.click('#sheet-acts .sheet-tegel:has-text("Favoriet")'); await pg.waitForTimeout(150);
+    assert(await pg.evaluate(() => document.querySelector('#sheet.on .sheet-tegel[aria-pressed=true]') !== null), 'menu blijft open met Favoriet aan'); await pg.evaluate(() => closeSheet());
     await pg.click('#tile-podcasts', { button: 'right' }); await pg.waitForTimeout(150);
-    await pg.click('#sheet-acts button:has-text("Favoriet (bovenaan)")'); await pg.waitForTimeout(150);
+    await pg.click('#sheet-acts .sheet-tegel:has-text("Favoriet")'); await pg.waitForTimeout(150);
+    assert(await pg.evaluate(() => document.querySelector('#sheet.on .sheet-tegel[aria-pressed=true]') !== null), 'menu blijft open met Favoriet aan'); await pg.evaluate(() => closeSheet());
     let g = await groups();
     assert(g[0] === '★ Favorieten:tile-notes,tile-podcasts', 'favorieten bovenaan in hun eigen groep: ' + g[0]);
     assert(!g.slice(1).some(x => x.includes('tile-notes') || x.includes('tile-podcasts')), 'niet nog eens in hun gewone groep');

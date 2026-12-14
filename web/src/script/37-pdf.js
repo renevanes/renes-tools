@@ -266,12 +266,12 @@ function pdfFromText(){
 }
 function pdfOutMenu(name){
   openSheet(name, '', [
-    ['Bekijken', () => Android.pdfOpen(name)],
-    ['Delen (bijv. mailen of WhatsApp)', () => Android.pdfShare(JSON.stringify([name]))],
-    ['Opslaan als…', () => Android.pdfSave(name)],
-    ...(!isPlay() ? [['Naar de documentenkluis', () => kcEenNaarKluis(name)]] : []),
-    ...(!isPlay() ? [['Vergelijken met…', () => { show('pdfcmp'); cmpVanGemaakt(0, name); }]] : []),
-    ['Weghalen', () => { Android.pdfDelete(name); pdfRender(); }]]);
+    ['Bekijken', () => Android.pdfOpen(name), 'document'],
+    ['Delen (bijv. mailen of WhatsApp)', () => Android.pdfShare(JSON.stringify([name])), 'share'],
+    ['Opslaan als…', () => Android.pdfSave(name), 'save'],
+    ...(!isPlay() ? [['Naar de documentenkluis', () => kcEenNaarKluis(name), 'lock']] : []),
+    ...(!isPlay() ? [['Vergelijken met…', () => { show('pdfcmp'); cmpVanGemaakt(0, name); }, 'copy']] : []),
+    ['Weghalen', () => { Android.pdfDelete(name); pdfRender(); }, 'trash']]);
 }
 function pdfNames(){ return rdJson(Android.pdfOutputs(), []).map(o => o.name); }
 function pdfShareAll(){ Android.pdfShare(JSON.stringify(pdfNames())); }

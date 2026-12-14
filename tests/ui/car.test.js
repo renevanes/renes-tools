@@ -18,8 +18,10 @@ const { chromium } = require('playwright');
       await page.waitForFunction(() => /Bewaard op/.test(document.querySelector('#car-park-state').textContent));
       assert.equal(await page.isVisible('#car-nav'), true);
       await page.click('#car-trips .trip >> nth=1');
-      await page.click('#sheet-acts button:has-text("Maak zakelijk")');
+      await page.click('#sheet-acts .sheet-tegel[aria-pressed=false]:has-text("Zakelijk")');
       assert.match(await page.textContent('#car-trip-state'), /zakelijk 31,5 km/);
+      await page.waitForSelector('#sheet.on .sheet-tegel[aria-pressed=true]'); // het menu blijft open met de nieuwe stand
+      await page.evaluate(() => closeSheet());
       // Instellingen: schuifjes rechtsboven
       await page.click('#car-set-btn');
       assert.equal(await page.evaluate(() => current), 'carset');

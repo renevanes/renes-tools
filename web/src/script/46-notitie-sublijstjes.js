@@ -39,10 +39,10 @@ function noteItemMenu(id){
   const n=noteById(noteCur);if(!n)return;
   const rows=noteTree(n.items||[]),row=rows.find(r=>r.it.id===id);if(!row)return;
   const siblings=rows.filter(r=>r.parent===row.parent),at=siblings.indexOf(row);
-  const acts=[['Subitem toevoegen',()=>noteSubAdd(id)],['Verplaatsen naar…',()=>noteMoveOpen('item',id)]];
-  if(at>0)acts.push([t('Inspringen onder {item}', { item: siblings[at-1].it.text }),()=>noteReparent(n.id,id,siblings[at-1].it.id)]);
-  if(row.parent!==null){const parent=rows.find(r=>r.it.id===row.parent);acts.push(['Een niveau terug',()=>noteReparent(n.id,id,parent.parent)]);}
-  acts.push(['Item verwijderen',()=>{if(noteCur===n.id)delItem(id);}]);
+  const acts=[['Subitem toevoegen',()=>noteSubAdd(id), 'plus'],['Verplaatsen naar…',()=>noteMoveOpen('item',id), 'folder']];
+  if(at>0)acts.push([t('Inspringen onder {item}', { item: siblings[at-1].it.text }),()=>noteReparent(n.id,id,siblings[at-1].it.id), 'right']);
+  if(row.parent!==null){const parent=rows.find(r=>r.it.id===row.parent);acts.push(['Een niveau terug',()=>noteReparent(n.id,id,parent.parent), 'left']);}
+  acts.push(['Item verwijderen',()=>{if(noteCur===n.id)delItem(id);}, 'trash']);
   openSheet(row.it.text,'Elk subitem heeft een eigen vinkje. Bij verwijderen blijven de subitems staan.',acts);
 }
 function noteSubtree(rows,row){

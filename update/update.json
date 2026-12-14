@@ -1,15 +1,27 @@
 {
   "app": "Tools",
-  "versionName": "1.356",
-  "versionCode": 357,
-  "nativeLevel": 298,
+  "versionName": "1.357",
+  "versionCode": 358,
+  "nativeLevel": 299,
   "web": "index.html",
-  "webSha256": "4e9213bacfe62a1769a1ffa23c7c277212708b8a99b7deab216e85a571377b5b",
+  "webSha256": "96d28ae9aeacdaa8bebc4236211951fd972c7bb15b428e3f93809a36d1ed7761",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "2882051367a247573c64cd30c97c384b06fb2658c7b3d8a5f53cf8ffb3db6d58",
+  "apkSha256": "68439a1c53ef485969da752eccc501039fe4f8825036f49ab9c3f5ceaabbab5b",
   "apkBytes": 33815617,
   "changelog": [
+    {
+      "version": "1.357",
+      "date": "2026-12-14",
+      "changes": [
+        "Menu's ⋯ in de hele app in de nieuwe stijl van de speler: pictogrammen bij elke keuze, en aan/uit-standen als tegels bovenaan die gevuld zijn als ze aan staan (het menu blijft dan open). Zo bij het menu van een tool op het startscherm (Favoriet, Onderbalk, Extra ontgrendelen), afleveringen van podcasts (Beluisterd, Gedownload), kluisdocumenten en boeken (Favoriet, Uitgelezen), Check-in (Meldingen), VPN (Verbonden), ritten (Zakelijk) en rekeningen in Bankzaken (privé of zakelijk).",
+        "Onderhoud: Facturen herkent velden in lange regels uit een PDF of mailkop nu altijd snel",
+        "Wachtwoordkluis: strengere grenzen bij ontgrendelen en sleutels worden na gebruik gewist",
+        "Servercontrole: het doorsturen van opzoekvragen leunt minder op de rest van de app",
+        "Bonnetjes: de keuze Soort scan staat alleen nog bij een foto, niet bij een PDF",
+        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+      ]
+    },
     {
       "version": "1.356",
       "date": "2026-12-14",
@@ -160,15 +172,8 @@
         "Facturen: kijken wat er op de achtergrond opgehaald of aangeleverd moet worden, gebeurt niet meer op de hoofddraad, zodat Tools daardoor niet kan haperen of vastlopen.",
         "Starten iets lichter: de schermen van een leverancier, een factuur en een ontvanger (Facturen), een bron (Toiletten) en een vraag (Check-in) worden pas bij het eerste openen opgebouwd."
       ]
-    },
-    {
-      "version": "1.337",
-      "date": "2026-12-09",
-      "changes": [
-        "Facturen: Leveranciers heeft nu subtabs: Alle, Te beoordelen, Genegeerd en Bronnen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-357-2882051367a2.apk",
-  "webSig2": "o18tKlyaROTQTgd5FAMojV02mx8wHxkmM5qIdFXrZQD5uCpXrCfNbr3OZJiP2oXnSzIXRjbobA9Th53R8IIW+cUAJX/WA+vWJhBbkbfNAYWAUud5/RD9yqrTJk6utSBDBUpxUA2Ugr6YUqQ7g0LcmgTRd/oQVcIrBgzbPAwm5huRTL6ihJN71ErVquIGNvCvi9htEdoxwtdr93N0OMVy8oYKRFVcIwEVYiIf92HWPsMLfvzVX5Z2DJGqXDSCtJ6xkazzpHVLGXyYIIZiiDOhxDNHFjdeBFt1YVpYrsOh2uvSmBnOaSSfOwXtTmiMNhjrath/YKcmPKXSaFNkD95/G4EPKgEz6dZdY5RSTKOd0fs9cm9tJD/QzabcCQojIj4yTYZ6ZSUxq9QN+sPLvGMP5NN+DATA6zrY82Z+wWT0wOl+V4mn8Dt81jofOpOO7bzNtNvhoWXYNmkZMx/f3EYcl7Xpcvjf1fFuiz4KmlZBlIO9KH1Fldp4Ymc26MN/orpz"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-358-68439a1c53ef.apk",
+  "webSig2": "MWXcuXmwDyfyvM07wDOVBtZwBXT4IpYJ9zEsNKHSoQiYhDkBlbueUk150TbbDuDhzGUw+9RVdepj0mNIyE5i4/IeQmE2WmH+79ds+FNbQUkaNJcepI3zY0lHgai4XEpwdZe1MVUbdtsI4rcUaD0KZvhW4jxiySFrRWFdFf5QmDQdC5I/+sULC4WchSZwH4IyTRYclR3BYQUl87cGpHK416uIYkYCjZ5PE/cyrQ9dqim4wZAQYk+OGxYJCttwClNRtMTyH7PFUQNu7ydB24hfeb4iuFpepOoU3wRihlZZJEf4JAZYD+0drIl8MF6T4kAR4cRHdyibWnx7KlYQqOFxn6bUODhw+hLD9b3tMognwzQ67TybpQHO3A7kKa8NKeaAm8ypbUaQW+R59bdkK647cbn/4cem8tEzmC3tkidLC1vkN/NNuiaQnn7t1O3j04QDHptp0XBhpUsI+cgM7CBzJJo+oa+JO3qqBjlJ83K7OZQIIR0FHUwJ6TSiXqWpcD4f"
 }

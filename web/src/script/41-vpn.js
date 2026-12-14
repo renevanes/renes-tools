@@ -95,13 +95,13 @@ function vpToggle(){
 function vpTunMenu(id){
   const tt = vpTun.find(x => x.id === id); if (!tt) return;
   const on = vpSt.on && vpSt.id === id;
-  const acts = [];
-  if (!on) acts.push(['▶ Deze tunnel aanzetten', () => { Android.vpnSetActive(id); vpSt.active = id; vpToggleTo(id); }]);
-  if (!on && vpSt.active !== id) acts.push(['✓ Als standaard (tegel, snelkoppeling, vanzelf)', () => { Android.vpnSetActive(id); vpRender(); }]);
-  acts.push(['✎ Bewerken', () => veOpen(id)]);
-  if (vpTun.length > 1) acts.push(['↪ Reserve bij blokkade…', () => vpFallbackMenu(id)]);
-  if (tt.pub) acts.push(['Mijn publieke sleutel kopiëren', () => { Android.vpnCopy(tt.pub); toast(t('Gekopieerd: {tekst}…', { tekst: tt.pub.slice(0, 12) })); }]);
-  acts.push(['Verwijderen', () => askConfirm('Tunnel verwijderen?', t('"{naam}" en zijn sleutels verdwijnen van deze telefoon. Op de server verandert niets.', { naam: tt.name }), 'Verwijderen', () => { Android.vpnDelete(id); vpRender(); })]);
+  // Bovenaan de tegel Verbonden (aan of uit, zoals de snelle instellingen), daaronder de keuzes met een pictogram
+  const acts = [{ tegels: [sheetSchakel(t('Verbonden'), on, () => { if (on) vpToggle(); else { Android.vpnSetActive(id); vpSt.active = id; vpToggleTo(id); } }, 'shield')] }];
+  if (!on && vpSt.active !== id) acts.push(['Als standaard (tegel, snelkoppeling, vanzelf)', () => { Android.vpnSetActive(id); vpRender(); }, 'check']);
+  acts.push(['Bewerken', () => veOpen(id), 'edit']);
+  if (vpTun.length > 1) acts.push(['Reserve bij blokkade…', () => vpFallbackMenu(id), 'route']);
+  if (tt.pub) acts.push(['Mijn publieke sleutel kopiëren', () => { Android.vpnCopy(tt.pub); toast(t('Gekopieerd: {tekst}…', { tekst: tt.pub.slice(0, 12) })); }, 'copy']);
+  acts.push(['Verwijderen', () => askConfirm('Tunnel verwijderen?', t('"{naam}" en zijn sleutels verdwijnen van deze telefoon. Op de server verandert niets.', { naam: tt.name }), 'Verwijderen', () => { Android.vpnDelete(id); vpRender(); }), 'trash']);
   openSheet(tt.name, (tt.endpoint || '') + ((tt.addr || []).length ? ' · ' + tt.addr.join(', ') : ''), acts);
 }
 /* Reserve-tunnels: lukt verbinden niet (bijv. UDP geblokkeerd), dan vanzelf de volgende */

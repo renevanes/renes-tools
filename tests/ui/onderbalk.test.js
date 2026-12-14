@@ -97,12 +97,12 @@ const path = require('path');
 
     // Menu van een tegel: In de onderbalk zetten (vol: kiezen welke plek)
     await pg.evaluate(() => toolMenu('pdf')); await pg.waitForTimeout(80 * W);
-    await pg.locator('#sheet-acts button', { hasText: /In de onderbalk zetten|Add to the bottom bar/ }).click(); await pg.waitForTimeout(80 * W);
+    await pg.locator('#sheet-acts .sheet-tegel[aria-pressed=false]', { hasText: /In de onderbalk|In the bottom bar/ }).click(); await pg.waitForTimeout(80 * W);
     ok(await pg.evaluate(() => document.getElementById('sheet').classList.contains('on') && document.querySelectorAll('#sheet-acts button').length === 4), 'vol: kiezen welke van de 4 plekken');
     await pg.locator('#sheet-acts button').nth(3).click(); await pg.waitForTimeout(80 * W);
     ok((await balk()) === 'home,search,notes,backup,pdf', 'PDF in plaats van Instellingen');
     await pg.evaluate(() => toolMenu('pdf')); await pg.waitForTimeout(80 * W);
-    await pg.locator('#sheet-acts button', { hasText: /Uit de onderbalk halen|Remove from the bottom bar/ }).click(); await pg.waitForTimeout(80 * W);
+    await pg.locator('#sheet-acts .sheet-tegel[aria-pressed=true]', { hasText: /In de onderbalk|In the bottom bar/ }).click(); await pg.waitForTimeout(80 * W);
     ok((await balk()) === 'home,search,notes,backup', 'via het menu weer eruit');
     // Contextmenu (toets of schermlezer) op een plek in de balk: precies één menu
     await pg.evaluate(() => { window._n = 0; const o = openSheet; window.openSheet = function(){ window._n++; return o.apply(this, arguments); }; document.querySelector('#tabs button[data-t="notes"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); });

@@ -84,8 +84,8 @@ window.onVoiceNote = function(r){
 function rdClipMenu(){
   const max = ((rdState.shift || {}).clip) || 0;
   if (max < 10) { toast('Er is nog te weinig opgenomen'); return; }
-  const opts = [5, 15, 30, 60].filter(m => m * 60 <= max + 59).map(m => [t('Laatste {n} minuten', { n: m }), () => rdClip(m * 60)]);
-  if (!opts.length || max < 5 * 60) opts.unshift([t('Alles wat er is ({n} min)', { n: Math.max(1, Math.round(max / 60)) }), () => rdClip(max)]);
+  const opts = [5, 15, 30, 60].filter(m => m * 60 <= max + 59).map(m => [t('Laatste {n} minuten', { n: m }), () => rdClip(m * 60), 'scissors']);
+  if (!opts.length || max < 5 * 60) opts.unshift([t('Alles wat er is ({n} min)', { n: Math.max(1, Math.round(max / 60)) }), () => rdClip(max), 'scissors']);
   openSheet('Fragment bewaren', 'Komt in de map Radio in je backup-map. Alleen voor eigen gebruik.', opts);
 }
 function rdClip(sec){ uiBezig(t('Bezig met bewaren…'), 'onRadioClip'); Android.radioSaveClip(Math.round(sec)); }
