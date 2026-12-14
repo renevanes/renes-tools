@@ -265,6 +265,8 @@ def main():
         try:
             r = http_json(f"https://search.maven.org/solrsearch/select?q=g:{groep}+AND+a:{artefact}&rows=1&wt=json")
             nieuwst = r["response"]["docs"][0]["latestVersion"]
+            if not re.fullmatch(r"\d+(\.\d+)*", nieuwst):  # een voorlopige versie (2.3.0-RC) telt niet als nieuwer
+                nieuwst = None
         except Exception:
             nieuwst = None
         item(naam, waar[0], huidig, nieuwst,

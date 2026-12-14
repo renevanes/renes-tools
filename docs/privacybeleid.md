@@ -265,7 +265,7 @@ MCP connections (GitHub version only; Settings → Connections → MCP connectio
 
 ## Wachtwoordkluis / Password vault
 
-De Wachtwoordkluis (alleen in de GitHub-versie; Instellingen → Wachtwoordkluis) toont je wachtwoorden uit Bitwarden of
+De Wachtwoordkluis (alleen in de GitHub-versie; Start → Wachtwoordkluis) toont je wachtwoorden uit Bitwarden of
 een KeePass-bestand, alleen om te lezen. Koppel je **Bitwarden Cloud**, dan stuurt Tools je persoonlijke API-sleutel van
 Bitwarden (client_id en client_secret), een willekeurige apparaatcode en de apparaatnaam "Rene Tools" naar Bitwarden
 (identity.bitwarden.eu of .com, en api.bitwarden.eu of .com, afhankelijk van wat je kiest). Terug komt je kluis, nog

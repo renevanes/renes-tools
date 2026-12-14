@@ -108,8 +108,14 @@ public class FacturenSoortTest {
             String l = FacturenLeren.labelVan(lang.toString(), "nummer", "W-12345");
             check(System.currentTimeMillis() - t0 < 2000, "label in een lange regel: snel genoeg");
             check(l.length() <= 40, "label in een lange regel: kort");
+            t0 = System.currentTimeMillis();
             check(FacturenDossier.afzenderDomein(lang.toString() + " <a@b.nl>").equals("b.nl"), "domein na een lange naam");
-            check(FacturenHerken.naam(lang.toString().replace('a', '"') + "x <a@b.nl>").length() <= 1000, "naam uit een lange kop: begrensd");
+            check(FacturenDossier.afzenderDomein(lang.toString()).length() == lang.length(), "geen adres: de afzender zelf");
+            check(System.currentTimeMillis() - t0 < 2000, "domein uit een lange kop: snel genoeg");
+            t0 = System.currentTimeMillis();
+            check(FacturenHerken.naam("x" + lang.toString().replace('a', '"') + "x <a@b.nl>").length() <= 1000, "naam uit een lange kop: begrensd");
+            check(System.currentTimeMillis() - t0 < 2000, "naam uit een lange kop: snel genoeg");
+            check(FacturenLeren.labelVan("Factuurnummer\nKlant" + new String(new char[100]).replace('\0', ' ') + "W-777", "nummer", "W-777").isEmpty(), "iets anders ver vóór de waarde: niet raden (niet de regel erboven)");
         }
         JSONObject wl = new JSONObject();
         for (String[] x : new String[][]{{"nummer", "W/2026/345"}, {"datum", "2026-11-07"}, {"bedrag", "33,40"}}) FacturenLeren.leerLabel(wl, x[0], FacturenLeren.labelVan(raar, x[0], x[1]));

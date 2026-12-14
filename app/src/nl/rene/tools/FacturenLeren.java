@@ -165,11 +165,12 @@ final class FacturenLeren {
             String l = netjes(x.group(1));
             if (labelOk(l) && !l.matches("(?i)eur|euro|€")) return l;
         }
-        if (!voor.trim().isEmpty()) return ""; // er staat iets anders voor (een andere waarde): niet raden
+        if (!t.substring(bol, pos).trim().isEmpty()) return ""; // er staat iets anders voor (een andere waarde): niet raden
         // De waarde staat vooraan: het woord op de regel erboven (alleen als die regel niets anders bevat)
         int eind = bol - 1;
         if (eind <= 0) return "";
         int begin = t.lastIndexOf('\n', eind - 1) + 1;
+        if (eind - begin > 200) return ""; // een label is kort; een lange regel erboven is geen label (en blijft zo snel)
         String boven = netjes(t.substring(begin, eind).replaceAll("[:#]+\\s*$", ""));
         return labelOk(boven) ? boven : "";
     }

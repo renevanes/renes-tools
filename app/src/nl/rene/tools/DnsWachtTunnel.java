@@ -228,7 +228,7 @@ final class DnsWachtTunnel implements VpnBackend {
      * (terugschrijven, een fout tellen, het vangnet) zet deze uitvoerder over naar de eigen draad, zodat de hoofddraad van
      * Tools daar zo kort mogelijk mee bezig is.
      */
-    private final Executor uitvoer = r -> { Handler x = h; if (x != null) x.post(r); else r.run(); };
+    private final Executor uitvoer = r -> { Handler x = h; if (x == null || !x.post(r)) r.run(); }; // gestopt: toch uitvoeren (Android sluit dan de socket)
 
     /**
      * Leest de vragen. Stopt dit terwijl de Servercontrole nog aan hoort te staan (een fout, het einde van de tunnel),
@@ -336,6 +336,7 @@ final class DnsWachtTunnel implements VpnBackend {
     }
 
     private void mislukt(DnsWacht.Vraag v, byte[] vraag, boolean tellen) {
+        if (!loopt) return; // een laat antwoord van een gestopte tunnel telt niet meer mee
         if (tellen) {
             fouten++; foutenRij++;
             if (foutenRij >= DnsWacht.MAX_FOUTEN && DnsWacht.vangnet(foutenRij, laatsteOk, begonnen, System.currentTimeMillis(), s.onderMetInternet()))
