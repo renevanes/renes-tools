@@ -1,0 +1,1 @@
+Documentlezer: een Word-document staat er nu met zijn opmaak, als een witte pagina: lettergrootte, kleuren, markeringen, uitlijning, inspringen, witregels, plaatjes op hun breedte en gekleurde tabelcellen.

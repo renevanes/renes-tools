@@ -1175,6 +1175,9 @@ if (!window.Android) window.Android = (function(){
           {s:'tabel',kop:true,rijen:[[['Naam'],['Aantal']],[['Leden'],['42']],[['Vrijwilligers'],['7']]]},
           {s:'beeld',src:png,alt:'Logo'},{s:'beeld',src:'https://example.org/spoor.png',alt:'Van internet'},
           {s:'p',t:[{x:'gevaarlijk',a:'javascript:alert(1)'},' <img src=x onerror=alert(1)> ']},{s:'pre',x:'regel 1\nregel 2'},{s:'hr'},{s:'p',t:['Het jaarverslag eindigt hier.']}]}},
+        'Nieuwsbrief.docx':{soort:'docx',grootte:8000000,model:{titel:'Nieuwsbrief.docx',soort:'docx',afgekapt:false,pagina:true,basis:11,breedte:451,blokken:[
+          {s:'kop',n:1,t:[{x:'Nieuwsbrief 3',z:28,c:'2F5496',b:1}],j:'c',na:8},{s:'p',t:['Beste ',{x:'ouders',c:'C00000',z:14},{x:'geel',h:'FFFF00'},{x:'boos',c:'red;background:url(x)',z:'9e9'}],il:36,fi:-18,vb:12,bg:'EEEEEE'},
+          {s:'wit',na:8},{s:'beeld',src:png,alt:'',w:225,j:'c'},{s:'tabel',kop:false,rijen:[[['Wit op blauw']]],bg:[['1F4E79']]}]}},
         'Map.zip':{soort:'zip',grootte:5000,items:['Verslag.docx','Boek.epub','Film.mp4'],model:{titel:'',soort:'zip',afgekapt:false,blokken:[
           {s:'bestand',naam:'Verslag.docx',grootte:23456,i:0},{s:'bestand',naam:'Boek.epub',grootte:9000,i:1},{s:'bestand',naam:'Film.mp4',grootte:900000,i:2}]}},
         'Boek.epub':{soort:'epub',grootte:9000,model:{titel:'',soort:'epub',afgekapt:false,blokken:[]}},

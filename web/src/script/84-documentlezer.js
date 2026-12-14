@@ -48,10 +48,51 @@ function dlRender(){
   if (sleutel !== dl.sleutel) { dl.sleutel = sleutel; dlZoekSluit(true); dlTeken(m); }
   $('#dl-doc').hidden = !m.blokken.length;
 }
-function dlHeeftTekst(){ const m = dl.r && dl.r.model; return !!m && m.blokken.some(b => b.s !== 'beeld' && b.s !== 'media' && b.s !== 'hr' && b.s !== 'bestand'); }
+function dlHeeftTekst(){ const m = dl.r && dl.r.model; return !!m && m.blokken.some(b => b.s !== 'beeld' && b.s !== 'media' && b.s !== 'hr' && b.s !== 'bestand' && b.s !== 'wit'); }
 
 /* ---------- tekenen ---------- */
-function dlRuns(el, runs){
+/* Opmaak van Word (wens van Rene, 14-12-2026): Java geeft alleen gecontroleerde waarden (getallen, 6 hexcijfers), hier
+ * nog eens nagekeken. Groottes en afstanden in em ten opzichte van de gewone tekst (basis), zodat het leesbaar blijft. */
+const DL_HEX = /^[0-9A-F]{6}$/;
+function dlGetal(x, min, max){ const n = Number(x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : 0; }
+function dlKleur(x){ return typeof x === 'string' && DL_HEX.test(x) ? '#' + x : ''; }
+/** Relatieve helderheid (WCAG) van 6 hexcijfers. */
+function dlLicht(hex){
+  const c = [0, 2, 4].map(i => { const v = parseInt(hex.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+/** Een tekstkleur die op deze achtergrond te lezen is: "automatisch" wordt wit op donker, een kleur die wegvalt verdwijnt. */
+function dlLeesbaar(tekst, achter){
+  const a = dlLicht(achter || 'FFFFFF');
+  if (!tekst) return a < 0.18 ? '#FFFFFF' : '';
+  const t = dlLicht(tekst), ratio = (Math.max(a, t) + 0.05) / (Math.min(a, t) + 0.05);
+  return ratio < 1.5 ? (a < 0.18 ? '#FFFFFF' : '#000000') : '#' + tekst;
+}
+function dlLetter(n, r, basis, achter){
+  if (!basis) return;
+  const z = typeof r.z === 'number' && r.z >= 4 && r.z <= 96 ? r.z : 0; if (z) n.style.fontSize = (Math.max(0.5, Math.min(4, z / basis))).toFixed(3) + 'em';
+  const h = dlKleur(r.h); if (h) n.style.backgroundColor = h;
+  const c = dlLeesbaar(dlKleur(r.c).slice(1), h ? h.slice(1) : achter) || (h ? '#000000' : ''); if (c) n.style.color = c; // eigen markering: niet de witte tekst van een donkere cel erven
+  if (r.v === 1 || r.v === 2) { n.style.verticalAlign = r.v === 1 ? 'super' : 'sub'; if (!z) n.style.fontSize = '.75em'; }
+  if (r.f === 'serif') n.style.fontFamily = 'Georgia,"Times New Roman",serif'; else if (r.f === 'mono') n.style.fontFamily = 'ui-monospace,monospace';
+}
+function dlVorm(el, b, basis){
+  if (!basis || !el) return el;
+  const em = pt => (dlGetal(pt, -300, 300) / basis).toFixed(3) + 'em';
+  if (b.j === 'c' || b.j === 'r' || b.j === 'b') el.style.textAlign = { c: 'center', r: 'right', b: 'justify' }[b.j];
+  if (b.il) el.style.paddingLeft = 'min(' + em(Math.max(0, b.il)) + ', 40%)';
+  if (b.fi) el.style.textIndent = b.fi < 0 ? 'max(' + em(b.fi) + ', -40%)' : em(b.fi);
+  if (b.vb != null) el.style.marginTop = em(Math.max(0, b.vb));
+  el.style.marginBottom = em(Math.max(0, b.na || 0));
+  const bg = dlKleur(b.bg);
+  if (bg) {
+    el.style.backgroundColor = bg; el.style.paddingTop = el.style.paddingBottom = '.15em'; el.style.paddingRight = '.3em';
+    if (!el.classList.contains('dl-li')) el.style.paddingLeft = b.il ? 'min(' + em(Math.max(0, b.il)) + ', 40%)' : '.3em'; // een lijstpunt houdt zijn inspringen
+    const c = dlLeesbaar('', bg.slice(1)); if (c) el.style.color = c;
+  }
+  return el;
+}
+function dlRuns(el, runs, basis, achter){
   for (const r of runs || []) {
     if (typeof r === 'string') { el.appendChild(document.createTextNode(r)); continue; }
     if (!r || typeof r.x !== 'string') continue;
@@ -64,6 +105,7 @@ function dlRuns(el, runs){
     if (r.i) n.style.fontStyle = 'italic';
     const deco = [r.u && !url ? 'underline' : '', r.s ? 'line-through' : ''].filter(Boolean).join(' ');
     if (deco) n.style.textDecoration = deco;
+    dlLetter(n, r, basis, achter);
     el.appendChild(n);
   }
   return el;
@@ -72,19 +114,29 @@ function dlMaak(tag, cls, tekst){ const e = document.createElement(tag); if (cls
 function dlTeken(m){
   const doc = $('#dl-doc'), f = document.createDocumentFragment(), tel = [];
   doc.textContent = '';
-  if (m.titel && !(m.blokken[0] && m.blokken[0].s === 'kop' && dlTekst(m.blokken[0].t) === m.titel)) f.appendChild(dlMaak('h2', 'dl-titel', m.titel));
+  // Word als pagina: wit, met de opmaak van het document; basis = grootte van de gewone tekst (punten)
+  const pag = m.pagina === true, basis = pag ? dlGetal(m.basis, 6, 40) || 11 : 0, breedte = pag ? dlGetal(m.breedte, 100, 2000) || 451 : 0;
+  doc.classList.toggle('dl-pagina', pag);
+  doc.classList.toggle('dl-serif', pag && m.letter === 'serif');
+  if (m.titel && !pag && !(m.blokken[0] && m.blokken[0].s === 'kop' && dlTekst(m.blokken[0].t) === m.titel)) f.appendChild(dlMaak('h2', 'dl-titel', m.titel));
   let meta = null;
   for (const b of m.blokken) {
     if (b.s !== 'meta') meta = null;
     if (b.s !== 'li') tel.length = 0;
     switch (b.s) {
-      case 'kop': f.appendChild(dlRuns(dlMaak('h' + Math.min(6, Math.max(2, (b.n | 0) + 1)), 'dl-h'), b.t)); break;
-      case 'p': f.appendChild(dlRuns(dlMaak('p', 'dl-p'), b.t)); break;
+      case 'kop': {
+        const h = dlRuns(dlMaak('h' + Math.min(6, Math.max(2, (b.n | 0) + 1)), 'dl-h'), b.t, basis, dlKleur(b.bg).slice(1));
+        if (pag && (b.t || []).some(r => r && r.z)) h.classList.add('dl-hz'); // grootte uit het document
+        f.appendChild(dlVorm(h, b, basis)); break;
+      }
+      case 'p': f.appendChild(dlVorm(dlRuns(dlMaak('p', 'dl-p'), b.t, basis, dlKleur(b.bg).slice(1)), b, basis)); break;
+      case 'wit': if (pag) f.appendChild(dlVorm(dlMaak('p', 'dl-p dl-wit', '\u00a0'), b, basis)); break;
       case 'li': {
         const n = Math.max(0, Math.min(8, b.n | 0)); tel.length = n + 1; tel[n] = (tel[n] || 0) + 1; // dieper niveau begint opnieuw
         const p = dlMaak('p', 'dl-li'); p.style.setProperty('--dl-n', n);
         p.appendChild(dlMaak('span', 'dl-teken', b.o ? fmtNum(tel[n]) + '.' : '•'));
-        f.appendChild(dlRuns(p, b.t)); break;
+        if (pag) { const v = Object.assign({}, b); delete v.il; delete v.fi; dlVorm(p, v, basis); } // inspringen van de lijst zelf blijft
+        f.appendChild(dlRuns(p, b.t, basis, dlKleur(b.bg).slice(1))); break;
       }
       case 'pre': f.appendChild(dlMaak('pre', 'dl-pre', b.x)); break;
       case 'hr': f.appendChild(dlMaak('hr', 'dl-hr')); break;
@@ -94,7 +146,12 @@ function dlTeken(m){
         meta.appendChild(dlMaak('dt', '', b.k)); meta.appendChild(dlMaak('dd', '', b.v)); break;
       case 'beeld':
         if (typeof b.src === 'string' && /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(b.src)) {
-          const img = dlMaak('img', 'dl-beeld'); img.src = b.src; img.alt = b.alt || ''; img.loading = 'lazy'; f.appendChild(img);
+          const img = dlMaak('img', 'dl-beeld'); img.src = b.src; img.alt = b.alt || ''; img.loading = 'lazy';
+          if (pag) {
+            const w = dlGetal(b.w, 0, 5000); if (w) img.style.width = Math.min(100, w / breedte * 100).toFixed(1) + '%';
+            img.style.marginLeft = b.j === 'c' || b.j === 'r' ? 'auto' : '0'; img.style.marginRight = b.j === 'c' ? 'auto' : '0';
+          }
+          f.appendChild(img);
         }
         break;
       case 'bestand': {
@@ -110,7 +167,12 @@ function dlTeken(m){
         const wrap = dlMaak('div', 'dl-tabel'), tab = dlMaak('table');
         (b.rijen || []).forEach((rij, ri) => {
           const tr = dlMaak('tr');
-          rij.forEach(cel => tr.appendChild(dlRuns(dlMaak(ri === 0 && b.kop ? 'th' : 'td'), cel)));
+          rij.forEach((cel, ci) => {
+            const bg = pag && Array.isArray(b.bg) && Array.isArray(b.bg[ri]) ? dlKleur(b.bg[ri][ci]) : '';
+            const td = dlRuns(dlMaak(ri === 0 && b.kop ? 'th' : 'td'), cel, basis, bg.slice(1));
+            if (bg) { td.style.backgroundColor = bg; const c = dlLeesbaar('', bg.slice(1)); if (c) td.style.color = c; }
+            tr.appendChild(td);
+          });
           tab.appendChild(tr);
         });
         wrap.appendChild(tab); f.appendChild(wrap); break;

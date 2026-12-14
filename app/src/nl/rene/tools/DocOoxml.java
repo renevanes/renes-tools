@@ -81,42 +81,200 @@ final class DocOoxml {
 
     // ---------- Word ----------
 
+    /** Opmaak van tekst zoals Word hem opgeeft (null/NaN = niet opgegeven, dan geldt wat eronder ligt). */
+    static final class Rp {
+        Boolean b, i, u, s; float sz = Float.NaN; String kleur, mark, font; int va = -1;
+        /** Wat in o staat gaat voor. */
+        Rp over(Rp o) {
+            Rp r = new Rp();
+            r.b = o != null && o.b != null ? o.b : b; r.i = o != null && o.i != null ? o.i : i;
+            r.u = o != null && o.u != null ? o.u : u; r.s = o != null && o.s != null ? o.s : s;
+            r.sz = o != null && !Float.isNaN(o.sz) ? o.sz : sz;
+            r.kleur = o != null && o.kleur != null ? o.kleur : kleur; r.mark = o != null && o.mark != null ? o.mark : mark;
+            r.font = o != null && o.font != null ? o.font : font; r.va = o != null && o.va >= 0 ? o.va : va;
+            return r;
+        }
+    }
+
+    /** Opmaak van een alinea zoals Word hem opgeeft (punten; NaN = niet opgegeven). */
+    static final class Pp {
+        String jc, bg; float il = Float.NaN, fi = Float.NaN, voor = Float.NaN, na = Float.NaN; Boolean samen;
+        Pp over(Pp o) {
+            Pp r = new Pp();
+            r.samen = o != null && o.samen != null ? o.samen : samen;
+            r.jc = o != null && o.jc != null ? o.jc : jc; r.bg = o != null && o.bg != null ? o.bg : bg;
+            r.il = o != null && !Float.isNaN(o.il) ? o.il : il; r.fi = o != null && !Float.isNaN(o.fi) ? o.fi : fi;
+            r.voor = o != null && !Float.isNaN(o.voor) ? o.voor : voor; r.na = o != null && !Float.isNaN(o.na) ? o.na : na;
+            return r;
+        }
+    }
+
+    /** Een stijl uit styles.xml. */
+    static final class Stijl {
+        String id = "", soort = "", basis = ""; int niveau; Rp rp = new Rp(); Pp pp = new Pp();
+    }
+
+    /** Alle stijlen en de standaardopmaak van een Word-document. */
+    static final class Stijlen {
+        final Map<String, Stijl> per = new HashMap<>();
+        Rp rpStd = new Rp(); Pp ppStd = new Pp(); String stdAlinea = "";
+        /** Een stijl met alles wat hij erft (hooguit 20 stappen, tegen een kring). */
+        Rp rp(String id) { return rpKeten(id, 0); }
+        private Rp rpKeten(String id, int d) {
+            Stijl s = id == null ? null : per.get(id);
+            if (s == null || d > 20) return new Rp();
+            return rpKeten(s.basis, d + 1).over(s.rp);
+        }
+        Pp pp(String id) { return ppKeten(id, 0); }
+        private Pp ppKeten(String id, int d) {
+            Stijl s = id == null ? null : per.get(id);
+            if (s == null || d > 20) return new Pp();
+            return ppKeten(s.basis, d + 1).over(s.pp);
+        }
+        int niveau(String id) {
+            for (int d = 0; id != null && d <= 20; d++) { Stijl s = per.get(id); if (s == null) return 0; if (s.niveau > 0) return s.niveau; id = s.basis; }
+            return 0;
+        }
+    }
+
+    static float pt(String twips) { try { return Integer.parseInt(twips.trim()) / 20f; } catch (Exception e) { return Float.NaN; } }
+
+    private static final Map<String, String> MARKERING = new HashMap<>();
+    static {
+        String[] m = {"yellow", "FFFF00", "green", "00FF00", "cyan", "00FFFF", "magenta", "FF00FF", "blue", "0000FF", "red", "FF0000",
+                "darkBlue", "000080", "darkCyan", "008080", "darkGreen", "008000", "darkMagenta", "800080", "darkRed", "800000",
+                "darkYellow", "808000", "darkGray", "808080", "lightGray", "C0C0C0", "black", "000000", "white", "FFFFFF"};
+        for (int k = 0; k < m.length; k += 2) MARKERING.put(m[k], m[k + 1]);
+    }
+
+    /** Soort letter uit een lettertypenaam: serif, mono of "" (schreefloos). */
+    static String fontSoort(String naam) {
+        String n = naam == null ? "" : naam.toLowerCase(Locale.ROOT);
+        if (n.isEmpty()) return null;
+        if (n.contains("courier") || n.contains("consolas") || n.contains("mono") || n.contains("lucida console")) return "mono";
+        if (n.contains("times") || n.contains("georgia") || n.contains("cambria") || n.contains("garamond") || n.contains("serif") && !n.contains("sans")
+                || n.contains("book antiqua") || n.contains("palatino") || n.contains("constantia") || n.contains("baskerville")) return "serif";
+        return "";
+    }
+
+    /** Eén eigenschap van tekst (binnen rPr) in rp zetten; true = herkend. */
+    static boolean rpZet(Rp rp, String n, Attributes a) {
+        switch (n) {
+            case "b": rp.b = aan(a); return true;
+            case "i": rp.i = aan(a); return true;
+            case "u": { String v = DocXml.attr(a, "val"); rp.u = !"none".equals(v) && !"0".equals(v) && !"false".equals(v); return true; }
+            case "strike": case "dstrike": rp.s = aan(a); return true;
+            case "sz": { try { rp.sz = Integer.parseInt(DocXml.attr(a, "val").trim()) / 2f; } catch (Exception ignored) { } return true; }
+            case "color": { String v = DocXml.attr(a, "val"); rp.kleur = "auto".equals(v) ? "" : DocModel.hex(v); return true; }
+            case "highlight": { String v = MARKERING.get(DocXml.attr(a, "val")); rp.mark = v == null ? "" : v; return true; }
+            case "shd": { String v = DocXml.attr(a, "fill"); if (!DocModel.hex(v).isEmpty() && !"FFFFFF".equals(DocModel.hex(v)) && rp.mark == null) rp.mark = DocModel.hex(v); return true; }
+            case "vertAlign": { String v = DocXml.attr(a, "val"); rp.va = "superscript".equals(v) ? 1 : "subscript".equals(v) ? 2 : 0; return true; }
+            case "rFonts": { String f = DocXml.attr(a, "ascii"); if (f.isEmpty()) f = DocXml.attr(a, "hAnsi"); String s = fontSoort(f); if (s != null) rp.font = s; return true; }
+            default: return false;
+        }
+    }
+
+    /** Eén eigenschap van een alinea (binnen pPr) in pp zetten. */
+    static void ppZet(Pp pp, String n, Attributes a) {
+        switch (n) {
+            case "jc": {
+                String v = DocXml.attr(a, "val");
+                pp.jc = "center".equals(v) ? "c" : "right".equals(v) || "end".equals(v) ? "r" : "both".equals(v) || "distribute".equals(v) ? "b" : "";
+                break;
+            }
+            case "ind": {
+                String l = DocXml.attr(a, "left"); if (l.isEmpty()) l = DocXml.attr(a, "start");
+                if (!l.isEmpty()) pp.il = pt(l);
+                String f = DocXml.attr(a, "firstLine"), h = DocXml.attr(a, "hanging");
+                if (!h.isEmpty()) pp.fi = -pt(h); else if (!f.isEmpty()) pp.fi = pt(f);
+                break;
+            }
+            case "spacing": {
+                String v = DocXml.attr(a, "before"), na = DocXml.attr(a, "after");
+                if (!v.isEmpty()) pp.voor = pt(v);
+                if (!na.isEmpty()) pp.na = pt(na);
+                break;
+            }
+            case "shd": { String v = DocModel.hex(DocXml.attr(a, "fill")); pp.bg = "FFFFFF".equals(v) ? "" : v; break; }
+            case "contextualSpacing": pp.samen = aan(a); break;
+            default: break;
+        }
+    }
+
+    /** Oude opmaak van bijgehouden wijzigingen (rPrChange, pPrChange e.d.): overslaan, anders wint de opmaak van vóór de wijziging. */
+    static boolean wijziging(String n) { return n.endsWith("PrChange"); }
+
     static void docx(byte[] data, DocModel m) throws Exception {
         Map<String, byte[]> z = DocXml.zip(data, n -> n.startsWith("word/") && (n.endsWith(".xml") || n.endsWith(".rels") || !mime(n).isEmpty()), PER_STUK, SAMEN);
         byte[] doc = z.get("word/document.xml");
         if (doc == null) throw new DocXml.Fout(Taal.T("Dit Word-bestand is beschadigd"));
         Map<String, String> rel = relaties(z, "word/document.xml");
-        Map<String, Integer> koppen = new HashMap<>();
-        byte[] st = z.get("word/styles.xml");
-        if (st != null) stijlen(st, koppen);
+        Stijlen st = new Stijlen();
+        byte[] sx = z.get("word/styles.xml");
+        if (sx != null) DocXml.lees(sx, new StijlLezer(st));
         Map<String, Boolean> genummerd = new HashMap<>();
         byte[] num = z.get("word/numbering.xml");
         if (num != null) nummering(num, genummerd);
-        DocXml.lees(doc, new WordLezer(m, z, rel, koppen, genummerd));
+        m.pagina = true;
+        Rp basis = st.rpStd.over(st.rp(st.stdAlinea));
+        if (!Float.isNaN(basis.sz) && basis.sz >= 6 && basis.sz <= 40) m.basis = basis.sz;
+        if (basis.font != null) m.letter = basis.font;
+        DocXml.lees(doc, new WordLezer(m, z, rel, st, genummerd));
     }
 
-    /** Welke stijlen koppen zijn (Kop 1 … 6, Titel, Ondertitel, of met een overzichtsniveau). */
-    private static void stijlen(byte[] xml, Map<String, Integer> koppen) throws Exception { DocXml.lees(xml, new StijlLezer(koppen)); }
-
     static final class StijlLezer extends DocXml.Lezer {
-            final Map<String, Integer> koppen;
-            StijlLezer(Map<String, Integer> k) { koppen = k; }
-            String id; int niveau;
-            @Override void begin(String n, Attributes a) {
+        final Stijlen st;
+        StijlLezer(Stijlen st) { this.st = st; }
+        Stijl s; boolean rpStd, ppStd, inRPr, inPPr, inTblPr; int diepte; // tblStylePr e.d. overslaan
+        int oud;
+        @Override void begin(String n, Attributes a) {
+            if (wijziging(n)) { oud++; return; }
+            if (oud > 0) return;
+            switch (n) {
+                case "rPrDefault": rpStd = true; return;
+                case "pPrDefault": ppStd = true; return;
+                case "style": {
+                    s = new Stijl(); s.id = DocXml.attr(a, "styleId"); s.soort = DocXml.attr(a, "type");
+                    String std = DocXml.attr(a, "default");
+                    if ("paragraph".equals(s.soort) && ("1".equals(std) || "true".equals(std))) st.stdAlinea = s.id;
+                    return;
+                }
+                case "tblStylePr": case "tblPr": case "trPr": case "tcPr": diepte++; return;
+                case "rPr": inRPr = true; return;
+                case "pPr": inPPr = true; return;
+                default: break;
+            }
+            if (diepte > 0) return;
+            if (s != null) {
                 switch (n) {
-                    case "style": id = DocXml.attr(a, "styleId"); niveau = 0; break;
+                    case "basedOn": s.basis = DocXml.attr(a, "val"); return;
                     case "name": {
                         String v = DocXml.attr(a, "val").toLowerCase(Locale.ROOT);
-                        if (v.matches("(heading|kop) ?[1-9]")) niveau = Math.min(6, v.charAt(v.length() - 1) - '0');
-                        else if ("title".equals(v) || "titel".equals(v)) niveau = 1;
-                        else if ("subtitle".equals(v) || "ondertitel".equals(v)) niveau = 2;
-                        break;
+                        if (v.matches("(heading|kop) ?[1-9]")) s.niveau = Math.min(6, v.charAt(v.length() - 1) - '0');
+                        else if ("title".equals(v) || "titel".equals(v)) s.niveau = 1;
+                        else if ("subtitle".equals(v) || "ondertitel".equals(v)) s.niveau = 2;
+                        return;
                     }
-                    case "outlineLvl": try { int l = Integer.parseInt(DocXml.attr(a, "val")); if (l < 9 && niveau == 0) niveau = Math.min(6, l + 1); } catch (Exception ignored) { } break;
+                    case "outlineLvl": try { int l = Integer.parseInt(DocXml.attr(a, "val")); if (l < 9 && s.niveau == 0) s.niveau = Math.min(6, l + 1); } catch (Exception ignored) { } return;
                     default: break;
                 }
+                if (inRPr) rpZet(s.rp, n, a); else if (inPPr) ppZet(s.pp, n, a);
+            } else if (rpStd && inRPr) rpZet(st.rpStd, n, a);
+            else if (ppStd && inPPr) ppZet(st.ppStd, n, a);
+        }
+        @Override void eind(String n) {
+            if (wijziging(n)) { oud = Math.max(0, oud - 1); return; }
+            if (oud > 0) return;
+            switch (n) {
+                case "style": if (s != null && !s.id.isEmpty() && st.per.size() < 5000) st.per.put(s.id, s); s = null; break;
+                case "rPrDefault": rpStd = false; break;
+                case "pPrDefault": ppStd = false; break;
+                case "tblStylePr": case "tblPr": case "trPr": case "tcPr": diepte = Math.max(0, diepte - 1); break;
+                case "rPr": inRPr = false; break;
+                case "pPr": inPPr = false; break;
+                default: break;
             }
-            @Override void eind(String n) { if ("style".equals(n)) { if (id != null && niveau > 0) koppen.put(id, niveau); id = null; } }
+        }
     }
 
     /** Per numId en niveau: genummerd (1, 2, 3 / a, b) of met opsommingstekens. Sleutel "numId:ilvl". */
@@ -147,79 +305,139 @@ final class DocOoxml {
             @Override void eind(String n) { if ("abstractNum".equals(n)) absId = null; else if ("num".equals(n)) numId = null; else if ("lvl".equals(n)) lvl = null; }
     }
 
+    /** Een plaatje in een alinea, met zijn breedte op de pagina (punten, 0 = onbekend). */
+    static final class Plaatje {
+        final String pad; final float breed;
+        Plaatje(String pad, float breed) { this.pad = pad; this.breed = breed; }
+    }
+
     /** Eén alinea in opbouw. */
     static final class Alinea {
         final List<DocModel.Run> runs = new ArrayList<>();
-        final List<String> beelden = new ArrayList<>();
+        final List<Plaatje> beelden = new ArrayList<>();
+        final Pp pp = new Pp();
         String stijl = "", numId = "", ilvl = "0"; int niveau;
     }
 
     /** Eén tabel in opbouw. */
     static final class Tabel {
         final List<List<List<DocModel.Run>>> rijen = new ArrayList<>();
-        List<List<DocModel.Run>> rij; List<DocModel.Run> cel; boolean kop;
+        final List<List<String>> bg = new ArrayList<>();
+        List<List<DocModel.Run>> rij; List<String> rijBg; List<DocModel.Run> cel; String celBg = ""; boolean kop;
     }
 
     static final class WordLezer extends DocXml.Lezer {
-        final DocModel m; final Map<String, byte[]> z; final Map<String, String> rel; final Map<String, Integer> koppen; final Map<String, Boolean> genummerd;
+        final DocModel m; final Map<String, byte[]> z; final Map<String, String> rel; final Stijlen st; final Map<String, Boolean> genummerd;
         final Deque<Alinea> alineas = new ArrayDeque<>();
         final Deque<Tabel> tabellen = new ArrayDeque<>();
-        boolean b, i, u, s, inRPr, inT, weg; int veldDiepte; String link = "";
+        final Rp basis;
+        final Map<String, Rp> rpCache = new HashMap<>(); final Map<String, Pp> ppCache = new HashMap<>();
+        boolean samen; String vorigeStijl; DocModel.Blok vorigeBlok; // contextualSpacing: geen ruimte tussen alinea's met dezelfde stijl
+        Rp rp = new Rp(); String rStijl = "";
+        boolean inRPr, inPPr, inTcPr, inT, weg; int veldDiepte, terugval; String link = ""; float breed;
         final StringBuilder t = new StringBuilder();
 
-        WordLezer(DocModel m, Map<String, byte[]> z, Map<String, String> rel, Map<String, Integer> koppen, Map<String, Boolean> genummerd) {
-            this.m = m; this.z = z; this.rel = rel; this.koppen = koppen; this.genummerd = genummerd;
+        WordLezer(DocModel m, Map<String, byte[]> z, Map<String, String> rel, Stijlen st, Map<String, Boolean> genummerd) {
+            this.m = m; this.z = z; this.rel = rel; this.st = st; this.genummerd = genummerd;
+            basis = st.rpStd.over(st.rp(st.stdAlinea));
         }
 
+        /** Een stukje tekst met de opmaak die er echt geldt: standaard, alineastijl, tekenstijl en de eigen opmaak. */
         private void erbij(String x) {
             Alinea p = alineas.peek();
-            if (p != null && !x.isEmpty()) p.runs.add(new DocModel.Run(x, b, i, u, s, link));
+            if (p == null || x.isEmpty()) return;
+            String ps = p.stijl.isEmpty() ? st.stdAlinea : p.stijl, k = ps + '\u0000' + rStijl;
+            Rp onder = rpCache.get(k);
+            if (onder == null) { onder = st.rpStd.over(st.rp(ps)).over(st.rp(rStijl)); if (rpCache.size() < 2000) rpCache.put(k, onder); }
+            Rp e = onder.over(rp);
+            p.runs.add(new DocModel.Run(x, Boolean.TRUE.equals(e.b), Boolean.TRUE.equals(e.i), Boolean.TRUE.equals(e.u), Boolean.TRUE.equals(e.s), link, letter(e)));
+        }
+
+        /** Alleen wat afwijkt van de gewone tekst van het document. */
+        private DocModel.Letter letter(Rp e) {
+            float pt = !Float.isNaN(e.sz) && Math.abs(e.sz - m.basis) >= 0.5f ? e.sz : 0;
+            String kleur = e.kleur == null || "000000".equals(e.kleur) ? "" : e.kleur;
+            String font = e.font == null || e.font.equals(basis.font) ? "" : e.font;
+            return new DocModel.Letter(pt, kleur, e.mark, Math.max(0, e.va), font);
+        }
+
+        private DocModel.Vorm vorm(Alinea p) {
+            String ps = p.stijl.isEmpty() ? st.stdAlinea : p.stijl;
+            Pp onder = ppCache.get(ps);
+            if (onder == null) { onder = st.ppStd.over(st.pp(ps)); if (ppCache.size() < 2000) ppCache.put(ps, onder); }
+            Pp e = onder.over(p.pp);
+            samen = Boolean.TRUE.equals(e.samen);
+            return new DocModel.Vorm(e.jc, e.il, e.fi, e.voor, e.na, e.bg);
         }
 
         @Override void begin(String n, Attributes a) {
             if (m.vol()) return;
+            if ("Fallback".equals(n) || wijziging(n)) { terugval++; return; } // mc:AlternateContent: alleen de eerste keuze, anders staat alles dubbel; oude opmaak van een wijziging niet
+            if (terugval > 0) return;
+            if (inRPr && !inPPr) { if ("rStyle".equals(n)) rStijl = DocXml.attr(a, "val"); else rpZet(rp, n, a); return; }
+            if (inPPr && !inRPr) {
+                Alinea p = alineas.peek();
+                if (p == null) return;
+                switch (n) {
+                    case "pStyle": p.stijl = DocXml.attr(a, "val"); return;
+                    case "outlineLvl": try { p.niveau = Math.min(6, Integer.parseInt(DocXml.attr(a, "val")) + 1); } catch (Exception ignored) { } return;
+                    case "numId": p.numId = DocXml.attr(a, "val"); return;
+                    case "ilvl": p.ilvl = DocXml.attr(a, "val"); return;
+                    case "rPr": inRPr = true; return; // opmaak van het alineateken: niet voor de tekst
+                    case "sectPr": return;
+                    default: ppZet(p.pp, n, a); return;
+                }
+            }
+            if (inTcPr) {
+                Tabel tb = tabellen.peek();
+                if ("shd".equals(n) && tb != null) { String v = DocModel.hex(DocXml.attr(a, "fill")); tb.celBg = "FFFFFF".equals(v) ? "" : v; }
+                return;
+            }
             switch (n) {
                 case "p": alineas.push(new Alinea()); break;
-                case "pStyle": if (alineas.peek() != null) alineas.peek().stijl = DocXml.attr(a, "val"); break;
-                case "outlineLvl": if (alineas.peek() != null) { try { alineas.peek().niveau = Math.min(6, Integer.parseInt(DocXml.attr(a, "val")) + 1); } catch (Exception ignored) { } } break;
-                case "numId": if (alineas.peek() != null) alineas.peek().numId = DocXml.attr(a, "val"); break;
-                case "ilvl": if (alineas.peek() != null) alineas.peek().ilvl = DocXml.attr(a, "val"); break;
-                case "r": b = i = u = s = false; break;
+                case "pPr": inPPr = true; break;
+                case "r": rp = new Rp(); rStijl = ""; break;
                 case "rPr": inRPr = true; break;
-                case "b": if (inRPr) b = aan(a); break;
-                case "i": if (inRPr) i = aan(a); break;
-                case "u": if (inRPr) u = aan(a); break;
-                case "strike": case "dstrike": if (inRPr) s = aan(a); break;
                 case "t": if (!weg && veldDiepte == 0) { inT = true; t.setLength(0); } break;
-                case "tab": if (!inRPr && alineas.peek() != null) erbij("\t"); break;
+                case "tab": if (alineas.peek() != null) erbij("\t"); break;
                 case "br": case "cr": erbij("\n"); break;
                 case "noBreakHyphen": erbij("-"); break;
                 case "del": weg = true; break; // verwijderde tekst (wijzigingen bijhouden): niet tonen
-                case "instrText": break;
                 case "hyperlink": {
                     String id = DocXml.attrQ(a, "r:id");
                     link = DocModel.link(id.isEmpty() ? "" : rel.get(id));
                     break;
                 }
-                case "blip": { String id = DocXml.attrQ(a, "r:embed"); if (!id.isEmpty() && alineas.peek() != null && rel.containsKey(id)) alineas.peek().beelden.add(rel.get(id)); break; }
-                case "imagedata": { String id = DocXml.attrQ(a, "r:id"); if (!id.isEmpty() && alineas.peek() != null && rel.containsKey(id)) alineas.peek().beelden.add(rel.get(id)); break; }
+                case "extent": try { breed = Long.parseLong(DocXml.attr(a, "cx").trim()) / 12700f; } catch (Exception e) { breed = 0; } break;
+                case "blip": { String id = DocXml.attrQ(a, "r:embed"); if (!id.isEmpty() && alineas.peek() != null && rel.containsKey(id)) alineas.peek().beelden.add(new Plaatje(rel.get(id), breed)); breed = 0; break; }
+                case "imagedata": { String id = DocXml.attrQ(a, "r:id"); if (!id.isEmpty() && alineas.peek() != null && rel.containsKey(id)) alineas.peek().beelden.add(new Plaatje(rel.get(id), 0)); break; }
+                case "pgSz": { float w = pt(DocXml.attr(a, "w")); if (!Float.isNaN(w)) paginaBreed = w; break; }
+                case "pgMar": { float l = pt(DocXml.attr(a, "left")), r = pt(DocXml.attr(a, "right")); marge = (Float.isNaN(l) ? 72 : l) + (Float.isNaN(r) ? 72 : r); break; }
                 case "tbl": tabellen.push(new Tabel()); break;
-                case "tr": if (tabellen.peek() != null) { tabellen.peek().rij = new ArrayList<>(); } break;
+                case "tr": if (tabellen.peek() != null) { tabellen.peek().rij = new ArrayList<>(); tabellen.peek().rijBg = new ArrayList<>(); } break;
                 case "tblHeader": if (tabellen.peek() != null && tabellen.peek().rijen.isEmpty()) tabellen.peek().kop = aan(a); break;
-                case "tc": if (tabellen.peek() != null) tabellen.peek().cel = new ArrayList<>(); break;
-                case "txbxContent": break;
+                case "tc": if (tabellen.peek() != null) { tabellen.peek().cel = new ArrayList<>(); tabellen.peek().celBg = ""; } break;
+                case "tcPr": inTcPr = true; break;
                 default: break;
             }
         }
+        float paginaBreed = Float.NaN, marge = 144;
 
-        @Override void tekst(char[] c, int st, int n) { if (inT && t.length() < 1_000_000) t.append(c, st, n); }
+        @Override void tekst(char[] c, int st0, int n) { if (inT && terugval == 0 && t.length() < 1_000_000) t.append(c, st0, n); }
 
         @Override void eind(String n) {
+            if ("Fallback".equals(n) || wijziging(n)) { terugval = Math.max(0, terugval - 1); return; }
+            if (terugval > 0) return;
             switch (n) {
                 case "t": if (inT) { inT = false; erbij(t.toString()); } break;
                 case "rPr": inRPr = false; break;
+                case "pPr": inPPr = false; break;
+                case "tcPr": inTcPr = false; break;
+                case "r": rp = new Rp(); rStijl = ""; break;
                 case "del": weg = false; break;
                 case "hyperlink": link = ""; break;
+                case "inline": case "anchor": breed = 0; break;
+                case "sectPr": if (!Float.isNaN(paginaBreed) && paginaBreed - marge > 100) m.breedte = Math.min(2000, paginaBreed - marge); break;
                 case "p": {
                     Alinea p = alineas.isEmpty() ? null : alineas.pop();
                     if (p == null || m.vol()) break;
@@ -229,18 +447,38 @@ final class DocOoxml {
                         tb.cel.addAll(p.runs);
                         break;
                     }
-                    Integer kop = koppen.get(p.stijl);
-                    int niveau = kop != null ? kop : p.niveau;
-                    if (niveau > 0) m.kop(niveau, p.runs);
+                    DocModel.Vorm v = vorm(p);
+                    String stijl = p.stijl.isEmpty() ? st.stdAlinea : p.stijl;
+                    DocModel.Blok vorige = vorigeBlok;
+                    boolean zelfde = samen && stijl.equals(vorigeStijl) && vorige != null && vorige.vorm != null;
+                    int voorAantal = m.blokken.size();
+                    int kop = st.niveau(p.stijl);
+                    int niveau = kop > 0 ? kop : p.niveau;
+                    boolean leeg = DocModel.netjes(p.runs).isEmpty();
+                    if (leeg && p.beelden.isEmpty()) m.witregel(v);
+                    else if (niveau > 0) m.kop(niveau, p.runs, v);
                     else if (!p.numId.isEmpty() && !"0".equals(p.numId)) {
                         int d = 0; try { d = Integer.parseInt(p.ilvl); } catch (Exception ignored) { }
-                        m.punt(d, Boolean.TRUE.equals(genummerd.get(p.numId + ":" + p.ilvl)), p.runs);
-                    } else m.alinea(p.runs);
-                    for (String pad : p.beelden) plaatje(m, z, pad, "");
+                        m.punt(d, Boolean.TRUE.equals(genummerd.get(p.numId + ":" + p.ilvl)), p.runs, v);
+                    } else m.alinea(p.runs, v);
+                    for (Plaatje pl : p.beelden) {
+                        String mi = mime(pl.pad);
+                        byte[] b = mi.isEmpty() ? null : z.get(pl.pad);
+                        if (b != null) m.beeld(b, mi, "", pl.breed, v);
+                    }
+                    if (m.blokken.size() > voorAantal) {
+                        DocModel.Blok eerste = m.blokken.get(voorAantal);
+                        if (zelfde && eerste.vorm != null) { vorige.vorm = vorige.vorm.met(vorige.vorm.voor, 0); eerste.vorm = eerste.vorm.met(0, eerste.vorm.na); }
+                        vorigeBlok = m.blokken.get(m.blokken.size() - 1); vorigeStijl = stijl;
+                    }
                     break;
                 }
-                case "tc": { Tabel tb = tabellen.peek(); if (tb != null && tb.rij != null && tb.cel != null) { if (tb.rij.size() < MAX_KOLOMMEN) tb.rij.add(tb.cel); tb.cel = null; } break; }
-                case "tr": { Tabel tb = tabellen.peek(); if (tb != null && tb.rij != null) { if (tb.rijen.size() < MAX_RIJEN) tb.rijen.add(tb.rij); else m.afgekapt = true; tb.rij = null; } break; }
+                case "tc": {
+                    Tabel tb = tabellen.peek();
+                    if (tb != null && tb.rij != null && tb.cel != null) { if (tb.rij.size() < MAX_KOLOMMEN) { tb.rij.add(tb.cel); tb.rijBg.add(tb.celBg); } tb.cel = null; }
+                    break;
+                }
+                case "tr": { Tabel tb = tabellen.peek(); if (tb != null && tb.rij != null) { if (tb.rijen.size() < MAX_RIJEN) { tb.rijen.add(tb.rij); tb.bg.add(tb.rijBg); } else m.afgekapt = true; tb.rij = null; } break; }
                 case "tbl": {
                     Tabel tb = tabellen.isEmpty() ? null : tabellen.pop();
                     if (tb == null) break;
@@ -251,7 +489,7 @@ final class DocOoxml {
                             for (List<DocModel.Run> c : rij) { if (r.length() > 0) r.append(" | "); r.append(DocModel.plat(c).replace('\n', ' ')); }
                             buiten.cel.add(new DocModel.Run((buiten.cel.isEmpty() ? "" : "\n") + r, false, false, false, false, ""));
                         }
-                    } else m.tabel(tb.rijen, tb.kop);
+                    } else { m.tabel(tb.rijen, tb.kop, tb.bg); vorigeBlok = null; }
                     break;
                 }
                 default: break;
