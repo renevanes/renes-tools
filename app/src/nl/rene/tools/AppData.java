@@ -53,6 +53,7 @@ final class AppData {
     static final String KLUIS_INDEX = KLUIS_DIR + "/index.json";
     static final String CPAP = SECRET_DIR + "/cpap.json";
     static final String FACTUREN_DOSSIER = SECRET_DIR + "/facturen-dossier.json";
+    static final String WACHTWOORDEN = SECRET_DIR + "/wachtwoorden.json";
     static final String SIGNATURE = SECRET_DIR + "/pdf-handtekening.json";
     static final String HISTORY = DIR + "/meldingen.jsonl";
     static final String MODELS = DIR + "/modellen.json";
@@ -170,7 +171,7 @@ final class AppData {
      */
     static final List<String> FILE_KNOWN = Collections.unmodifiableList(Arrays.asList(
             "notes.json", "notes.json.bak", "music.json", "agenda", "ai", "apparaten", "betalen", "beveiliging", "call-recordings", "checkin", "contacts", "ereader", "facturen", "gebruik", "keepass", "mcp", "nieuws", "pakketten", "podcasts",
-            "shortcut-icons", "signalen", "sleep", "spotify", "toiletten", "tracks", "transcripts"));
+            "shortcut-icons", "signalen", "sleep", "spotify", "toiletten", "tracks", "transcripts", "wachtwoorden"));
 
     /** Hooguit zoveel instellingenbestanden uit een backup (bescherming tegen een gemaakt bestand met duizenden namen). */
     static final int MAX_PREFS_FILES = 300;
@@ -226,6 +227,8 @@ final class AppData {
         if (r.equals("gebruik/foto") || r.startsWith("gebruik/foto/")) return "gaat apart mee (versleuteld met de kluissleutel)";
         // Het facturendossier idem: ontsleuteld in het (versleutelde) archief, bij terugzetten opnieuw versleuteld.
         if (r.equals(FacturenDossier.PAD)) return "gaat apart mee (versleuteld met de kluissleutel)";
+        // De eigen wachtwoordkluis idem.
+        if (r.equals(WachtwoordKluis.PAD)) return "gaat apart mee (versleuteld met de kluissleutel)";
         if ("keepass".equals(top) && slash >= 0 && !"keepass/kluis.kdbx".equals(r)) return "alleen de versleutelde KeePass-kopie";
         if (top.startsWith(".")) return "verborgen map van een bibliotheek";
         if (slash < 0 && !top.contains(".")) return null; // lege map zelf
@@ -293,6 +296,7 @@ final class AppData {
         if (p.equals(KLUIS_INDEX)) return "kluis-index";
         if (p.equals(CPAP)) return "cpap";
         if (p.equals(FACTUREN_DOSSIER)) return "fdossier";
+        if (p.equals(WACHTWOORDEN)) return "wachtwoorden";
         if (p.equals(SIGNATURE)) return "signature";
         if (p.equals(HISTORY)) return "history";
         if (p.equals(MODELS)) return "models";

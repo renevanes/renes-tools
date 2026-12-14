@@ -44,6 +44,10 @@ final class BitwardenKluis {
     static final class Regel {
         final String titel, gebruiker, wachtwoord, notitie;
         final List<String> websites;
+        /** Id van het item bij Bitwarden (leeg als de kopie er geen had). */
+        String id = "";
+        /** 2FA-sleutel (otpauth-adres of geheime sleutel), of leeg. */
+        String totp = "";
         Regel(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites) {
             this.titel = titel; this.gebruiker = gebruiker; this.wachtwoord = wachtwoord; this.notitie = notitie;
             this.websites = websites;
@@ -210,9 +214,12 @@ final class BitwardenKluis {
                         String u = tekst(uris.getJSONObject(j).optString("uri", ""), sleutel);
                         if (!u.isEmpty()) sites.add(u);
                     }
-                    uit.add(new Regel(tekst(it.optString("name", ""), sleutel), tekst(login.optString("username", ""), sleutel),
+                    Regel r = new Regel(tekst(it.optString("name", ""), sleutel), tekst(login.optString("username", ""), sleutel),
                             tekst(login.optString("password", ""), sleutel), tekst(it.optString("notes", ""), sleutel),
-                            Collections.unmodifiableList(sites)));
+                            Collections.unmodifiableList(sites));
+                    r.id = it.optString("id", "");
+                    try { r.totp = tekst(login.optString("totp", ""), sleutel); } catch (Exception e) { r.totp = ""; }
+                    uit.add(r);
                 } catch (Exception e) {
                     if (overgeslagen != null && overgeslagen.length > 0) overgeslagen[0]++;
                 } finally { if (eigen != null) Arrays.fill(eigen, (byte) 0); }

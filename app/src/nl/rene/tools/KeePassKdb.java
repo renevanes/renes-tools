@@ -181,14 +181,21 @@ final class KeePassKdb {
         }
         List<WachtwoordLijst.Item> uit = new ArrayList<>();
         for (long r = 0; r < regels; r++) {
-            String titel = "", url = "", gebruiker = "", wachtwoord = "", notitie = "", bijlage = "";
+            String titel = "", url = "", gebruiker = "", wachtwoord = "", notitie = "", bijlage = "", uuid = "";
             int groep = 0;
             boolean heeftUuid = false, heeftGroep = false;
             for (;;) {
                 int soort = veldSoort(b), n = veldLengte(b);
                 if (soort == 0xFFFF) { b.position(b.position() + n); break; }
                 switch (soort) {
-                    case 1: heeftUuid = n == 16; break;
+                    case 1:
+                        heeftUuid = n == 16;
+                        if (heeftUuid) {
+                            StringBuilder hex = new StringBuilder(32);
+                            for (int i = 0; i < 16; i++) hex.append(String.format(java.util.Locale.ROOT, "%02x", b.get(b.position() + i) & 255));
+                            uuid = hex.toString();
+                        }
+                        break;
                     case 2: if (n == 4) { groep = b.getInt(b.position()); heeftGroep = true; } break;
                     case 4: titel = tekst(b, n); break;
                     case 5: url = tekst(b, n); break;
@@ -204,8 +211,10 @@ final class KeePassKdb {
             boolean meta = "bin-stream".equals(bijlage) && "Meta-Info".equals(titel) && "SYSTEM".equals(gebruiker) && "$".equals(url);
             if (meta || backup.contains(groep)) continue;
             if (uit.size() >= KeePassInvoer.MAX_ITEMS) throw new KeePassInvoer.Ongeldig("grootte");
-            uit.add(new WachtwoordLijst.Item(titel, gebruiker, wachtwoord, notitie,
-                    url.isEmpty() ? java.util.Collections.<String>emptyList() : java.util.Collections.singletonList(url)));
+            WachtwoordLijst.Item item = new WachtwoordLijst.Item(titel, gebruiker, wachtwoord, notitie,
+                    url.isEmpty() ? java.util.Collections.<String>emptyList() : java.util.Collections.singletonList(url));
+            item.bronId = uuid;
+            uit.add(item);
         }
         return uit;
     }

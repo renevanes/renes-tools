@@ -104,6 +104,11 @@ final class AppBackup {
             byte[] fd = FacturenDossier.ontsleuteld(c);
             if (fd != null) putBytes(zip, m, AppData.FACTUREN_DOSSIER, fd);
         } catch (Exception e) { m.skipped.add(new String[]{"facturendossier", "niet te lezen"}); }
+        // Eigen wachtwoordkluis: idem (op de telefoon versleuteld, hier ontsleuteld in het versleutelde archief)
+        try {
+            byte[] wk = WachtwoordKluis.ontsleuteld(c);
+            if (wk != null) try { putBytes(zip, m, AppData.WACHTWOORDEN, wk); } finally { java.util.Arrays.fill(wk, (byte) 0); }
+        } catch (Exception e) { m.skipped.add(new String[]{"wachtwoorden", "niet te lezen"}); }
 
         // Foto's van Gebruik: op de telefoon met de kluissleutel versleuteld; hier ontsleuteld in het archief.
         exportGebruikPhotos(c, zip, m);
@@ -458,7 +463,7 @@ final class AppBackup {
         long all = 0, lastFree = 0;
         final Map<String, File> stagedFiles = new HashMap<>();   // naam in het archief → klaargezet bestand
         final Map<String, String> kinds = new HashMap<>();       // naam → "f" of "kluis"
-        byte[] prefs, secrets, kluisIndex, signature, cpap, fdossier, models, state;
+        byte[] prefs, secrets, kluisIndex, signature, cpap, fdossier, wachtwoorden, models, state;
         Ctx(Context c, File st, Staged s) throws IOException {
             this.c = c; this.st = st; this.s = s;
             stFiles = new File(st, "files"); stKluis = new File(st, "kluis");
@@ -471,7 +476,7 @@ final class AppBackup {
             if (all - lastFree > 32L * 1024 * 1024) { lastFree = all; checkFree(c); }
         }
         void wipeSecrets() {
-            for (byte[] b : new byte[][]{prefs, secrets, kluisIndex, signature, cpap, fdossier}) if (b != null) java.util.Arrays.fill(b, (byte) 0);
+            for (byte[] b : new byte[][]{prefs, secrets, kluisIndex, signature, cpap, fdossier, wachtwoorden}) if (b != null) java.util.Arrays.fill(b, (byte) 0);
         }
     }
 
@@ -538,7 +543,8 @@ final class AppBackup {
         } else {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             AppData.DigestOut d = new AppData.DigestOut(b);
-            int r, max = "cpap".equals(t) ? CpapLog.MAX_BYTES : "fdossier".equals(t) ? FacturenDossier.MAX_BYTES : MAX_SMALL;
+            int r, max = "cpap".equals(t) ? CpapLog.MAX_BYTES : "fdossier".equals(t) ? FacturenDossier.MAX_BYTES
+                    : "wachtwoorden".equals(t) ? WachtwoordKluis.MAX_BYTES : MAX_SMALL;
             while ((r = z.read(buf)) > 0) { d.write(buf, 0, r); if (d.n > max) throw new Exception("Te groot in de backup: " + AppData.cut(name)); }
             en = d.n; esha = d.sha();
             byte[] v = b.toByteArray();
@@ -548,6 +554,7 @@ final class AppBackup {
             else if ("signature".equals(t)) x.signature = v;
             else if ("cpap".equals(t)) x.cpap = v;
             else if ("fdossier".equals(t)) x.fdossier = v;
+            else if ("wachtwoorden".equals(t)) x.wachtwoorden = v;
             else if ("models".equals(t)) x.models = v;
             else if ("state".equals(t)) x.state = v;
         }
@@ -736,6 +743,20 @@ final class AppBackup {
             }
             // Geen bruikbaar dossier in de backup: het dossier van deze telefoon houden (de map facturen wordt wel vervangen)
             if (dossierLokaal) x.s.grootLokaal.add(FacturenDossier.PAD);
+            // Eigen wachtwoordkluis: opnieuw versleutelen met de kluissleutel van deze installatie. Niet in de backup (ouder
+            // archief, of niet te lezen bij het maken): de kluis van deze telefoon houden.
+            boolean wkLokaal = x.wachtwoorden == null;
+            if (x.wachtwoorden != null) {
+                try {
+                    WachtwoordKluis.check(new String(x.wachtwoorden, StandardCharsets.UTF_8));
+                    File out = new File(x.stFiles, WachtwoordKluis.PAD), dir = out.getParentFile();
+                    if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Klaarzetten lukt niet");
+                    Kluis.writeEncrypted(out, x.wachtwoorden);
+                } catch (org.json.JSONException ex) {
+                    wkLokaal = true; m.skipped.add(new String[]{"wachtwoorden", "niet te lezen"}); App.log(c, "HERSTEL", "wachtwoorden overgeslagen");
+                }
+            }
+            if (wkLokaal) x.s.grootLokaal.add(WachtwoordKluis.PAD);
             if (x.models != null) Contacts.writeText(new File(st, "modellen.json"), new String(x.models, StandardCharsets.UTF_8), false);
             if (x.state != null) Contacts.writeText(new File(st, "toestand.json"), new String(x.state, StandardCharsets.UTF_8), false);
 

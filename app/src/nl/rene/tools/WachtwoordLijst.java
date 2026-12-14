@@ -55,6 +55,10 @@ final class WachtwoordLijst {
         final List<String> websites;
         /** Waar het item vandaan komt (KeePass of Bitwarden), alleen in de gezamenlijke lijst; anders leeg. */
         String bron = "";
+        /** Vaste id van het item in de bron (KeePass-UUID of Bitwarden-id), om bij bijwerken hetzelfde item terug te vinden. */
+        String bronId = "";
+        /** 2FA-sleutel (otpauth-adres of geheime sleutel), of leeg. */
+        String totp = "";
         Item(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites) {
             this.titel = titel == null ? "" : titel; this.gebruiker = gebruiker == null ? "" : gebruiker;
             this.wachtwoord = wachtwoord == null ? "" : wachtwoord; this.notitie = notitie == null ? "" : notitie;

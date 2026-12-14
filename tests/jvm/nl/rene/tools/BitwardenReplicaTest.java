@@ -67,6 +67,12 @@ public final class BitwardenReplicaTest {
         check(u.getString("key").equals(ENCRYPTED) && u.getJSONObject("kdf").getInt("type") == 1 && u.getJSONObject("kdf").getInt("memory") == 64);
         check(snapshot.getString("privateKey").equals(ENCRYPTED) && snapshot.getJSONObject("orgs").has(ORG.toString()));
         check(sync(response(new JSONArray(), ACCOUNT)).getJSONArray("items").length() == 0);
+        // De 2FA-sleutel gaat versleuteld mee; in een onbekend formaat zonder, het item blijft.
+        JSONObject metTotp = row(ITEM);
+        metTotp.getJSONObject("login").put("totp", ENCRYPTED);
+        JSONObject l = sync(response(new JSONArray().put(metTotp), ACCOUNT)).getJSONArray("items").getJSONObject(0).getJSONObject("login");
+        check(ENCRYPTED.equals(l.getString("totp")));
+        check(!items.getJSONObject(0).getJSONObject("login").has("totp"));
 
         refuses(() -> sync(response(rows, OTHER)), "andere-kluis");
         refuses(() -> sync(new JSONObject().put("profile", new JSONObject().put("id", ACCOUNT.toString()))));

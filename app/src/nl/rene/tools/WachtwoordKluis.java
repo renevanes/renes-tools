@@ -1,0 +1,467 @@
+package nl.rene.tools;
+
+import android.content.Context;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * De eigen wachtwoordkluis van Tools (wens van Rene, 14-12-2026: "een normale wachtwoordmanager"). Rene zet hier zelf
+ * logins en notities in; een import uit KeePass en de Bitwarden-sync vullen hem aan. Op de telefoon versleuteld met de
+ * kluissleutel ({@link Kluis#writeEncrypted}), in "Alle appgegevens" ontsleuteld in het versleutelde archief
+ * ({@link AppData#WACHTWOORDEN}). Het zuivere deel (formaat, samenvoegen, generator) is zonder Android te testen.
+ *
+ * Samenvoegen (keuze "Tools is je eigen kluis"): een item uit een bron dat Rene niet aanpaste, volgt de bron; een item dat
+ * hij aanpaste blijft van hem en krijgt bij een wijziging in de bron een melding ({@code conflict}) met Overnemen; wat hij
+ * weghaalde komt niet terug ({@code weg}); wat uit de bron verdwijnt gaat weg, behalve als hij het aanpaste.
+ */
+final class WachtwoordKluis {
+    static final String DIR = "wachtwoorden", PAD = DIR + "/kluis.bin";
+    static final int FORMAT = 1, MAX_ITEMS = 20_000, MAX_SITES = 20, MAX_VELD = 4096, MAX_NOTITIE = 65_536;
+    static final int MAX_BYTES = 64 * 1024 * 1024;
+    static final String LOGIN = "login", NOTITIE = "notitie", KEEPASS = "keepass", BITWARDEN = "bitwarden";
+    /** Eén schrijver tegelijk (het venster en de achtergrondsync). */
+    static final Object LOCK = new Object();
+    /** Hoeveel vensters de kluis nu open hebben: dan voegt de achtergrond niets samen (het venster bewaart zijn eigen kopie). */
+    private static int open;
+    private static long geschreven;
+
+    final List<Item> items = new ArrayList<>();
+    final Set<String> weg = new LinkedHashSet<>();
+
+    /** Eén item in de kluis. */
+    static final class Item {
+        String id = "", soort = LOGIN, titel = "", gebruiker = "", wachtwoord = "", notitie = "", totp = "";
+        List<String> websites = new ArrayList<>();
+        long gemaakt, gewijzigd;
+        /** Uit welke bron (keepass/bitwarden, of leeg = zelf gemaakt), het id daar en de vingerafdruk van wat de bron gaf. */
+        String bron = "", bronId = "", vinger = "";
+        /** Zelf aangepast na de laatste keer uit de bron. */
+        boolean eigen;
+        /** Wat de bron nu zegt als Rene het item aanpaste en de bron het ook veranderde (anders null). */
+        Item conflict;
+
+        Item kopie() {
+            Item k = new Item();
+            k.id = id; k.soort = soort; k.titel = titel; k.gebruiker = gebruiker; k.wachtwoord = wachtwoord; k.notitie = notitie; k.totp = totp;
+            k.websites = new ArrayList<>(websites); k.gemaakt = gemaakt; k.gewijzigd = gewijzigd;
+            k.bron = bron; k.bronId = bronId; k.vinger = vinger; k.eigen = eigen; k.conflict = conflict == null ? null : conflict.kopie();
+            return k;
+        }
+    }
+
+    /** Uitkomst van samenvoegen: alleen aantallen. */
+    static final class Uitkomst {
+        int nieuw, bijgewerkt, conflict, weg, losgemaakt, overgeslagen;
+        String tekst() {
+            return nieuw + " nieuw, " + bijgewerkt + " bijgewerkt, " + conflict + " verschil, " + weg + " weg"
+                    + (losgemaakt > 0 ? ", " + losgemaakt + " losgemaakt" : "") + (overgeslagen > 0 ? ", " + overgeslagen + " overgeslagen" : "");
+        }
+    }
+
+    // ---------- formaat ----------
+
+    private static String kap(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    private static List<String> sites(JSONArray a) {
+        List<String> uit = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length() && uit.size() < MAX_SITES; i++) {
+            String w = kap(a.optString(i, "").trim(), MAX_VELD);
+            if (!w.isEmpty()) uit.add(w);
+        }
+        return uit;
+    }
+
+    private static JSONObject velden(Item i) throws JSONException {
+        JSONObject o = new JSONObject();
+        o.put("soort", i.soort).put("titel", i.titel).put("gebruiker", i.gebruiker).put("wachtwoord", i.wachtwoord)
+                .put("notitie", i.notitie).put("websites", new JSONArray(i.websites));
+        if (!i.totp.isEmpty()) o.put("totp", i.totp);
+        return o;
+    }
+
+    private static void velden(JSONObject o, Item i) {
+        i.soort = NOTITIE.equals(o.optString("soort")) ? NOTITIE : LOGIN;
+        i.titel = kap(o.optString("titel", ""), MAX_VELD);
+        i.gebruiker = kap(o.optString("gebruiker", ""), MAX_VELD);
+        i.wachtwoord = kap(o.optString("wachtwoord", ""), MAX_VELD);
+        i.notitie = kap(o.optString("notitie", ""), MAX_NOTITIE);
+        i.websites = sites(o.optJSONArray("websites"));
+        i.totp = kap(o.optString("totp", ""), Totp.MAX_TEKST);
+    }
+
+    String json() {
+        try {
+            JSONArray a = new JSONArray();
+            for (Item i : items) {
+                JSONObject o = velden(i).put("id", i.id).put("gemaakt", i.gemaakt).put("gewijzigd", i.gewijzigd);
+                if (!i.bron.isEmpty()) o.put("bron", new JSONObject().put("s", i.bron).put("id", i.bronId).put("v", i.vinger));
+                if (i.eigen) o.put("eigen", true);
+                if (i.conflict != null) o.put("conflict", velden(i.conflict).put("v", i.conflict.vinger));
+                a.put(o);
+            }
+            return new JSONObject().put("format", FORMAT).put("items", a).put("weg", new JSONArray(weg)).toString();
+        } catch (JSONException e) { throw new IllegalStateException(e); }
+    }
+
+    /** Leest de kluis; een nieuwer formaat of iets wat geen kluis is geeft een fout (dan nooit overschrijven). */
+    static WachtwoordKluis lees(String json) throws JSONException {
+        JSONObject root = new JSONObject(json);
+        int format = root.getInt("format");
+        if (format < 1 || format > FORMAT) throw new JSONException("formaat");
+        JSONArray a = root.getJSONArray("items");
+        if (a.length() > MAX_ITEMS) throw new JSONException("grootte");
+        WachtwoordKluis k = new WachtwoordKluis();
+        Set<String> ids = new HashSet<>();
+        for (int n = 0; n < a.length(); n++) {
+            JSONObject o = a.getJSONObject(n);
+            Item i = new Item();
+            velden(o, i);
+            i.id = o.optString("id", "");
+            if (!i.id.matches("[0-9a-f]{8,64}") || !ids.add(i.id)) i.id = nieuwId();
+            i.gemaakt = o.optLong("gemaakt"); i.gewijzigd = o.optLong("gewijzigd", i.gemaakt);
+            JSONObject b = o.optJSONObject("bron");
+            if (b != null && (KEEPASS.equals(b.optString("s")) || BITWARDEN.equals(b.optString("s"))) && !b.optString("id").isEmpty()) {
+                i.bron = b.getString("s"); i.bronId = kap(b.getString("id"), 200); i.vinger = kap(b.optString("v", ""), 128);
+                i.eigen = o.optBoolean("eigen");
+                JSONObject c = o.optJSONObject("conflict");
+                if (c != null) { i.conflict = new Item(); velden(c, i.conflict); i.conflict.vinger = kap(c.optString("v", ""), 128); }
+            }
+            k.items.add(i);
+        }
+        JSONArray w = root.optJSONArray("weg");
+        for (int n = 0; w != null && n < w.length() && n < MAX_ITEMS; n++) {
+            String s = w.optString(n, "");
+            if (!s.isEmpty() && s.length() <= 220) k.weg.add(s);
+        }
+        return k;
+    }
+
+    /** Voor terugzetten: is dit een leesbare kluis? */
+    static void check(String json) throws JSONException { lees(json); }
+
+    static String nieuwId() {
+        byte[] b = new byte[16];
+        new SecureRandom().nextBytes(b);
+        return hex(b);
+    }
+
+    private static String hex(byte[] b) {
+        StringBuilder s = new StringBuilder(b.length * 2);
+        for (byte x : b) s.append(String.format(Locale.ROOT, "%02x", x & 255));
+        return s.toString();
+    }
+
+    /** Vingerafdruk van de inhoud van een item zoals de bron hem gaf. */
+    static String vinger(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites) {
+        return vinger(titel, gebruiker, wachtwoord, notitie, websites, "");
+    }
+
+    static String vinger(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites, String totp) {
+        try {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            for (String s : new String[]{titel, gebruiker, wachtwoord, notitie, totp}) {
+                d.update((s == null ? "" : s).getBytes(StandardCharsets.UTF_8)); d.update((byte) 0);
+            }
+            if (websites != null) for (String w : websites) { d.update(w.getBytes(StandardCharsets.UTF_8)); d.update((byte) 1); }
+            byte[] h = d.digest();
+            return hex(java.util.Arrays.copyOf(h, 16));
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    // ---------- bewerken ----------
+
+    Item zoek(String id) {
+        for (Item i : items) if (i.id.equals(id)) return i;
+        return null;
+    }
+
+    /** Nieuw item of een aangepaste versie (op id). Een item uit een bron telt dan als zelf aangepast. */
+    void bewaar(Item nieuw, long nu) {
+        Item oud = zoek(nieuw.id);
+        nieuw.gewijzigd = nu;
+        if (oud == null) {
+            if (items.size() >= MAX_ITEMS) throw new IllegalStateException("vol");
+            if (nieuw.id.isEmpty()) nieuw.id = nieuwId();
+            nieuw.gemaakt = nu;
+            nieuw.bron = ""; nieuw.bronId = ""; nieuw.vinger = ""; nieuw.eigen = false; nieuw.conflict = null;
+            items.add(nieuw);
+            return;
+        }
+        boolean anders = !velden(oud, nieuw);
+        oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
+        oud.notitie = nieuw.notitie; oud.websites = new ArrayList<>(nieuw.websites); oud.totp = nieuw.totp;
+        if (anders) { oud.gewijzigd = nu; if (!oud.bron.isEmpty()) oud.eigen = true; }
+    }
+
+    /** Zelfde inhoud (soort, velden, websites, 2FA-sleutel)? */
+    static boolean gelijk(Item a, Item b) { return velden(a, b); }
+
+    private static boolean velden(Item a, Item b) {
+        return a.soort.equals(b.soort) && a.titel.equals(b.titel) && a.gebruiker.equals(b.gebruiker)
+                && a.wachtwoord.equals(b.wachtwoord) && a.notitie.equals(b.notitie) && a.websites.equals(b.websites)
+                && a.totp.equals(b.totp);
+    }
+
+    /** Weghalen; een item uit een bron komt daarna niet terug bij bijwerken. */
+    boolean verwijder(String id) {
+        Item i = zoek(id);
+        if (i == null) return false;
+        items.remove(i);
+        if (!i.bron.isEmpty()) weg.add(i.bron + ":" + i.bronId);
+        return true;
+    }
+
+    /** Verschil met de bron: de versie van de bron overnemen (het item volgt de bron daarna weer). */
+    boolean neemOver(String id, long nu) {
+        Item i = zoek(id);
+        if (i == null || i.conflict == null) return false;
+        Item c = i.conflict;
+        i.soort = c.soort; i.titel = c.titel; i.gebruiker = c.gebruiker; i.wachtwoord = c.wachtwoord; i.notitie = c.notitie;
+        i.websites = new ArrayList<>(c.websites); i.totp = c.totp; i.vinger = c.vinger; i.eigen = false; i.conflict = null; i.gewijzigd = nu;
+        return true;
+    }
+
+    /** Verschil met de bron: de eigen versie houden (de melding gaat weg tot de bron weer iets verandert). */
+    boolean houdEigen(String id) {
+        Item i = zoek(id);
+        if (i == null || i.conflict == null) return false;
+        i.vinger = i.conflict.vinger; i.conflict = null;
+        return true;
+    }
+
+    int conflicten() {
+        int n = 0;
+        for (Item i : items) if (i.conflict != null) n++;
+        return n;
+    }
+
+    /** Zoeken in titel, gebruikersnaam en websites; meer woorden = alle woorden. */
+    static boolean past(Item i, String vraag) {
+        if (vraag == null || vraag.trim().isEmpty()) return true;
+        StringBuilder b = new StringBuilder(i.titel).append('\n').append(i.gebruiker);
+        for (String w : i.websites) b.append('\n').append(w);
+        String hooi = b.toString().toLowerCase(Locale.ROOT);
+        for (String woord : vraag.trim().toLowerCase(Locale.ROOT).split("\\s+")) if (!hooi.contains(woord)) return false;
+        return true;
+    }
+
+    /** Op titel (zonder titel achteraan), dan gebruikersnaam. */
+    void sorteer() {
+        Collections.sort(items, (x, y) -> {
+            if (x.titel.isEmpty() != y.titel.isEmpty()) return x.titel.isEmpty() ? 1 : -1;
+            int c = x.titel.toLowerCase(Locale.ROOT).compareTo(y.titel.toLowerCase(Locale.ROOT));
+            return c != 0 ? c : x.gebruiker.toLowerCase(Locale.ROOT).compareTo(y.gebruiker.toLowerCase(Locale.ROOT));
+        });
+    }
+
+    // ---------- samenvoegen met een bron ----------
+
+    private static String sleutel(WachtwoordLijst.Item s) {
+        if (s.bronId != null && !s.bronId.isEmpty()) return kap(s.bronId, 200);
+        // Zonder vaste id (zou niet moeten): titel en gebruikersnaam als id.
+        return "t" + vinger(s.titel, s.gebruiker, "", "", null);
+    }
+
+    private static Item uitBron(WachtwoordLijst.Item s) {
+        Item i = new Item();
+        i.titel = kap(s.titel, MAX_VELD); i.gebruiker = kap(s.gebruiker, MAX_VELD); i.wachtwoord = kap(s.wachtwoord, MAX_VELD);
+        i.notitie = kap(s.notitie, MAX_NOTITIE);
+        i.totp = kap(s.totp == null ? "" : s.totp.trim(), Totp.MAX_TEKST);
+        List<String> w = new ArrayList<>();
+        for (String x : s.websites) { String t = kap(x == null ? "" : x.trim(), MAX_VELD); if (!t.isEmpty() && w.size() < MAX_SITES) w.add(t); }
+        i.websites = w;
+        i.soort = i.wachtwoord.isEmpty() && i.gebruiker.isEmpty() && w.isEmpty() && i.totp.isEmpty() && !i.notitie.isEmpty() ? NOTITIE : LOGIN;
+        i.vinger = vinger(i.titel, i.gebruiker, i.wachtwoord, i.notitie, i.websites, i.totp);
+        return i;
+    }
+
+    Uitkomst samenvoegen(String bron, List<WachtwoordLijst.Item> lijst, long nu) { return samenvoegen(bron, lijst, null, nu); }
+
+    /**
+     * Voegt wat de bron nu geeft samen met de kluis (zie de uitleg bovenaan). Een lege bron haalt niets weg.
+     * {@code ookAanwezig}: id's die wel in de bron staan maar niet te lezen waren; die gaan niet weg.
+     */
+    Uitkomst samenvoegen(String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig, long nu) {
+        if (!KEEPASS.equals(bron) && !BITWARDEN.equals(bron)) throw new IllegalArgumentException("bron");
+        Uitkomst u = new Uitkomst();
+        Map<String, Item> hier = new HashMap<>();
+        for (Item i : items) if (bron.equals(i.bron)) hier.put(i.bronId, i);
+        Set<String> gezien = new HashSet<>();
+        for (WachtwoordLijst.Item s : lijst) {
+            String id = sleutel(s);
+            if (!gezien.add(id)) { u.overgeslagen++; continue; }
+            if (weg.contains(bron + ":" + id)) continue;
+            Item nieuw = uitBron(s);
+            Item oud = hier.get(id);
+            if (oud == null) {
+                if (items.size() >= MAX_ITEMS) { u.overgeslagen++; continue; }
+                nieuw.id = nieuwId(); nieuw.bron = bron; nieuw.bronId = id; nieuw.gemaakt = nu; nieuw.gewijzigd = nu;
+                items.add(nieuw);
+                u.nieuw++;
+            } else if (oud.vinger.equals(nieuw.vinger)) {
+                oud.conflict = null; // de bron zegt weer wat hij eerder zei: geen verschil meer om te melden
+            } else if (!oud.eigen) {
+                oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
+                oud.notitie = nieuw.notitie; oud.websites = nieuw.websites; oud.totp = nieuw.totp; oud.vinger = nieuw.vinger; oud.gewijzigd = nu;
+                oud.conflict = null;
+                u.bijgewerkt++;
+            } else if (velden(oud, nieuw)) {
+                // Rene paste het zo aan als de bron het nu zegt: weer gelijk, het volgt de bron weer.
+                oud.vinger = nieuw.vinger; oud.eigen = false; oud.conflict = null;
+            } else if (oud.conflict == null || !oud.conflict.vinger.equals(nieuw.vinger)) {
+                oud.conflict = nieuw;
+                u.conflict++;
+            }
+        }
+        if (!gezien.isEmpty()) {
+            if (ookAanwezig != null) gezien.addAll(ookAanwezig);
+            List<Item> houd = new ArrayList<>();
+            for (Item i : items) {
+                if (!bron.equals(i.bron) || gezien.contains(i.bronId)) { houd.add(i); continue; }
+                if (i.eigen) { i.bron = ""; i.bronId = ""; i.vinger = ""; i.eigen = false; i.conflict = null; houd.add(i); u.losgemaakt++; }
+                else u.weg++;
+            }
+            items.clear(); items.addAll(houd);
+            // Wat Rene weghaalde en ook uit de bron verdween, hoeft niet meer onthouden te worden.
+            List<String> nogNodig = new ArrayList<>();
+            for (String w : weg) if (!w.startsWith(bron + ":") || gezien.contains(w.substring(bron.length() + 1))) nogNodig.add(w);
+            weg.clear(); weg.addAll(nogNodig);
+        }
+        return u;
+    }
+
+    /** Bitwarden-regels als items voor {@link #samenvoegen}. */
+    static List<WachtwoordLijst.Item> uitBitwarden(List<BitwardenKluis.Regel> regels) {
+        List<WachtwoordLijst.Item> uit = new ArrayList<>();
+        for (BitwardenKluis.Regel r : regels) {
+            WachtwoordLijst.Item i = new WachtwoordLijst.Item(r.titel, r.gebruiker, r.wachtwoord, r.notitie, r.websites);
+            i.bronId = r.id == null ? "" : r.id;
+            i.totp = r.totp == null ? "" : r.totp;
+            uit.add(i);
+        }
+        return uit;
+    }
+
+    /** Alle id's in de Bitwarden-kopie (ook van items die niet te lezen zijn). */
+    static Set<String> bitwardenIds(JSONObject kopie) {
+        Set<String> uit = new HashSet<>();
+        JSONArray a = kopie == null ? null : kopie.optJSONArray("items");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && !o.optString("id", "").isEmpty()) uit.add(kap(o.optString("id"), 200));
+        }
+        return uit;
+    }
+
+    // ---------- generator ----------
+
+    static final String LETTERS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ", CIJFERS = "23456789", TEKENS = "!#$%&*+-=?@_";
+
+    /** Een willekeurig wachtwoord; van elke gekozen soort minstens één teken. Zonder tekens die op elkaar lijken (0/O, 1/l/I). */
+    static String genereer(int lengte, boolean cijfers, boolean tekens, Random r) {
+        lengte = Math.max(8, Math.min(64, lengte));
+        String alles = LETTERS + (cijfers ? CIJFERS : "") + (tekens ? TEKENS : "");
+        char[] uit = new char[lengte];
+        for (int n = 0; n < 100; n++) {
+            boolean cijfer = false, teken = false, klein = false, groot = false;
+            for (int i = 0; i < lengte; i++) {
+                char c = alles.charAt(r.nextInt(alles.length()));
+                uit[i] = c;
+                if (CIJFERS.indexOf(c) >= 0) cijfer = true;
+                else if (TEKENS.indexOf(c) >= 0) teken = true;
+                else if (Character.isLowerCase(c)) klein = true;
+                else groot = true;
+            }
+            if (klein && groot && (!cijfers || cijfer) && (!tekens || teken)) break;
+        }
+        String s = new String(uit);
+        java.util.Arrays.fill(uit, '\0');
+        return s;
+    }
+
+    // ---------- op de telefoon ----------
+
+    static File bestand(Context c) { return new File(c.getFilesDir(), PAD); }
+
+    static boolean bestaat(Context c) { return bestand(c).isFile() || new File(bestand(c).getPath() + ".bak").isFile(); }
+
+    /** De ontsleutelde inhoud, of null als er nog geen kluis is. */
+    static byte[] ontsleuteld(Context c) throws Exception {
+        synchronized (LOCK) {
+            File f = bestand(c);
+            if (!f.isFile()) return null;
+            if (f.length() > MAX_BYTES + 1024L * 1024) throw new Exception("te groot");
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            try (InputStream in = new java.io.BufferedInputStream(new FileInputStream(f))) { Kluis.decrypt(in, b); }
+            return b.toByteArray();
+        }
+    }
+
+    static WachtwoordKluis laad(Context c) throws Exception {
+        byte[] b = ontsleuteld(c);
+        if (b == null) return new WachtwoordKluis();
+        try { return lees(new String(b, StandardCharsets.UTF_8)); }
+        finally { java.util.Arrays.fill(b, (byte) 0); }
+    }
+
+    /** Bewaart een momentopname; een oudere momentopname dan de laatst geschreven wordt overgeslagen. */
+    static void schrijf(Context c, String json, long volgnummer) throws Exception {
+        synchronized (LOCK) {
+            if (volgnummer > 0 && volgnummer <= geschreven) return;
+            byte[] b = json.getBytes(StandardCharsets.UTF_8);
+            try {
+                if (b.length > MAX_BYTES) throw new Exception("te groot");
+                File f = bestand(c), dir = f.getParentFile();
+                if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("map");
+                Kluis.writeEncrypted(f, b);
+                if (volgnummer > 0) geschreven = volgnummer;
+            } finally { java.util.Arrays.fill(b, (byte) 0); }
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicLong VOLG = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Volgnummer voor {@link #schrijf}: een later gemaakte momentopname heeft een hoger nummer. */
+    static long volgende() { return VOLG.incrementAndGet(); }
+
+    static synchronized void geopend(boolean aan) { open = Math.max(0, open + (aan ? 1 : -1)); }
+
+    static synchronized boolean isOpen() { return open > 0; }
+
+    /**
+     * Op de achtergrond (Bitwarden-sync): laden, samenvoegen en bewaren. Niet als het venster de kluis open heeft; dat
+     * voegt bij openen zelf samen. null = niets gedaan.
+     */
+    static Uitkomst bijwerken(Context c, String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig) throws Exception {
+        synchronized (LOCK) {
+            if (isOpen()) return null;
+            WachtwoordKluis k = laad(c);
+            Uitkomst u = k.samenvoegen(bron, lijst, ookAanwezig, System.currentTimeMillis());
+            if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt == 0) return u;
+            k.sorteer();
+            schrijf(c, k.json(), 0);
+            return u;
+        }
+    }
+}

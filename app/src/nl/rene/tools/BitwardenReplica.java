@@ -163,8 +163,8 @@ final class BitwardenReplica {
                 if (cipher.optInt("type") != 1 || (cipher.has("deletedDate") && !cipher.isNull("deletedDate"))
                         || (cipher.has("archivedDate") && !cipher.isNull("archivedDate"))) continue;
                 if (items.length() >= MAX_ITEMS) { skipped++; continue; }
-                // De server stuurt naast de losse velden ook "data" (dezelfde velden, ook met TOTP, als één
-                // JSON-tekst). Die nemen we bewust niet over: alleen de velden hieronder.
+                // De server stuurt naast de losse velden ook "data" (dezelfde velden als één JSON-tekst). Die nemen
+                // we bewust niet over: alleen de velden hieronder (de 2FA-sleutel uit login.totp, wens van Rene 14-12-2026).
                 JSONObject item = item(cipher, itemId);
                 if (item == null) { skipped++; continue; }
                 items.put(item);
@@ -208,6 +208,9 @@ final class BitwardenReplica {
             JSONObject copy = new JSONObject();
             encryptedField(login, copy, "username");
             encryptedField(login, copy, "password");
+            // 2FA-sleutel: alleen versleuteld en in het bekende formaat; anders zonder, het item zelf blijft.
+            Object totp = login.opt("totp");
+            if (totp instanceof String && ((String) totp).length() <= MAX_FIELD && ((String) totp).matches(ENC)) copy.put("totp", totp);
             JSONArray uris = login.optJSONArray("uris");
             if (uris != null) {
                 JSONArray allowedUris = new JSONArray();

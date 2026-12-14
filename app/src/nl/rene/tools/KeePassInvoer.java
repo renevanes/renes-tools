@@ -404,9 +404,18 @@ final class KeePassInvoer {
         ArrayList<WachtwoordLijst.Item> out = new ArrayList<>();
         for (Entry e : entries) {
             String url = value(e.getFields().getUrl());
-            out.add(new WachtwoordLijst.Item(value(e.getFields().getTitle()), value(e.getFields().getUserName()),
+            WachtwoordLijst.Item i = new WachtwoordLijst.Item(value(e.getFields().getTitle()), value(e.getFields().getUserName()),
                     value(e.getFields().getPassword()), value(e.getFields().getNotes()),
-                    url.isEmpty() ? Collections.<String>emptyList() : Collections.singletonList(url)));
+                    url.isEmpty() ? Collections.<String>emptyList() : Collections.singletonList(url));
+            i.bronId = e.getUuid().toString();
+            java.util.Map<String, String> otp = new java.util.HashMap<>();
+            for (String k : new String[]{"otp", "TimeOtp-Secret-Base32", "TimeOtp-Secret-Hex", "TimeOtp-Secret", "TimeOtp-Length",
+                    "TimeOtp-Period", "TimeOtp-Algorithm", "TOTP Seed", "TOTP Settings"}) {
+                EntryValue v = e.getFields().get(k);
+                if (v != null) otp.put(k, v.getContent());
+            }
+            i.totp = Totp.uitKeePass(otp);
+            out.add(i);
         }
         return out;
     }

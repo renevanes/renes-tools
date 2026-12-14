@@ -2129,17 +2129,30 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   wachtwoord als Windows-1252, daarna Latin-1 en UTF-8 (oude KeePassX); sleutelbestand 32 bytes, 64 hex of SHA-256 (geen
   XML); meta-items en de groep Backup bovenin (de prullenbak van KeePass 1, met oude versies) tellen niet. De kopie heet ook dan `keepass/kluis.kdbx` (`herstelbaar` kent beide).
   `open` geeft voor beide formaten `WachtwoordLijst.Item`s. Testkluizen: `tests/keepass/LEESMIJ.md`.
-- **Alle wachtwoorden** (wens van Rene, 14-12-2026: "als lokale wachtwoordmanager zichtbaar"; keuze: één lijst in Tools):
-  `WachtwoordenActivity` (brug `wachtwoordenOpen`, knop `#wk-alles` bovenaan Wachtwoordkluis, weg bij een oudere app): na
-  de schermvergrendeling de hoofdwachtwoorden van de kluizen die er zijn (KeePass-kopie, Bitwarden-kopie met `unlock`),
-  allebei op één draad geopend en samen één `WachtwoordLijst` met `Item.bron` (KeePass/Bitwarden) in de rij en het detail.
-  Met een onthouden sleutelbestand bepaalt een vinkje of KeePass meedoet (anders: een leeg veld = overslaan). Lukt er één
-  niet, dan de rest plus een melding; telkens controle op `secure()` en de sessietijd vóór het tonen. Logregels `samen openen: …` (KEEPASS) en `kluis samen geopend` (BITWARDEN).
+- **De wachtwoordmanager** (wens van Rene, 14-12-2026: "een normale wachtwoordmanager" onder de tegel; keuzes: openen met
+  de schermvergrendeling, Tools is de eigen kluis, ook 2FA-codes): `WachtwoordenActivity` (brug `wachtwoordenOpen`, knop
+  `#wk-alles` "Wachtwoorden openen" bovenaan Wachtwoordkluis, weg bij een oudere app). Na de schermvergrendeling de eigen
+  kluis `WachtwoordKluis` (`wachtwoorden/kluis.bin`, versleuteld met `Kluis.writeEncrypted`; formaat 1: items met soort
+  login/notitie, titel, gebruiker, wachtwoord, websites, notitie, `totp`, `bron {s, id, v}`, `eigen`, `conflict`; plus `weg`).
+  Lijst met zoeken, detail (kopiëren, 15 s tonen, 2FA-code met `Totp`, websites), bewerken met generator
+  (`WachtwoordKluis.genereer`, zonder tekens die op elkaar lijken) en verwijderen; op slot na 5 minuten niets doen
+  (`onUserInteraction`) of uit beeld. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
+  overschrijft nooit een nieuwere. **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
+  (`eigen`); verandert de bron daarna, dan `conflict` met Versie van de bron nemen / Mijn versie houden; weggehaald =
+  `weg` (komt niet terug); uit de bron verdwenen = weg, behalve aangepast (dan los); een lege bron haalt niets weg; Bitwarden-
+  items die niet te lezen waren gaan niet weg (`bitwardenIds`). KeePass: hoofdwachtwoord in Bronnen (id = UUID; KDB1 veld 1;
+  2FA uit `otp`, `TimeOtp-*` of `TOTP Seed`, `Totp.uitKeePass`). Bitwarden: hoofdwachtwoord, en met "Daarna vanzelf
+  bijwerken" bewaart `BitwardenLocal.bewaarSleutel` de gebruikerssleutel (eigen Keystore-sleutel, bij de koppeling; weg bij
+  ontkoppelen of terugzetten); dan voegt elke geslaagde sync (`naarEigenKluis`) en het openen van het venster samen. Niet als
+  het venster open is (`geopend`/`isOpen`: dat voegt zelf samen bij openen). `login.totp` gaat nu (versleuteld) mee in de
+  Bitwarden-kopie. Back-up: ontsleuteld in Alle appgegevens (`AppData.WACHTWOORDEN`, soort `wachtwoorden`), bij terugzetten
+  opnieuw versleuteld; niet in de backup = de kluis van de telefoon houden. Logsoort `WACHTWOORDEN` alleen aantallen en
+  vaste woorden.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
-- Niet: TOTP, bijlagen, andere soorten items, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
+- Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
   wachtwoord plus sleutelbestand (leeg = alleen het sleutelbestand, zoals KeePassXC).
-- Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `tests/ui/wachtwoordkluis.test.js`.
+- Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `WachtwoordKluisTest`, `TotpTest`, `tests/ui/wachtwoordkluis.test.js`.
   Uitleg voor Rene: `docs/wachtwoordkluis.md`.
 
 ## Nieuwe app vanzelf downloaden

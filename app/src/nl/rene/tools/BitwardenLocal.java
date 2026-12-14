@@ -9,6 +9,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -21,7 +22,7 @@ import org.json.JSONObject;
  *  deze installatie); alleen de koppeling gaat via AppBackup mee in Alle appgegevens, de kopie wordt opnieuw opgehaald. */
 final class BitwardenLocal {
     private static final String ALIAS = "rt-bitwarden-test-v1";
-    private static final String CONFIG = "koppeling", COPY = "kopie";
+    private static final String CONFIG = "koppeling", COPY = "kopie", SLEUTEL = "sleutel";
     private static final String PREFIX = "rt-bitwarden-";
     static final String STAGE = "bitwarden-klaar";
     private static boolean busy;
@@ -116,6 +117,7 @@ final class BitwardenLocal {
         generation++;
         BitwardenSyncJob.schedule(c, false);
         c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit().clear().apply();
+        file(c, SLEUTEL).delete(); // hoort bij de vorige koppeling: na terugzetten opnieuw het hoofdwachtwoord
         moveRestore(c.getNoBackupFilesDir(), dir, new File(old, STAGE), journal);
     }
 
@@ -215,6 +217,7 @@ final class BitwardenLocal {
                 put(c, COPY, copy);
             }
             uitkomst(c, wat, null, copy);
+            naarEigenKluis(c, copy);
             return true;
         } finally { synchronized (BitwardenLocal.class) { busy = false; } }
     }
@@ -262,8 +265,69 @@ final class BitwardenLocal {
                 .put("fingerprint", good ? fingerprint(copy.getJSONArray("items")) : "");
     }
 
+    // ---------- de eigen wachtwoordkluis vanzelf bijwerken ----------
+
+    /**
+     * Bewaart de gebruikerssleutel van Bitwarden met de sleutel van deze installatie (keuze van Rene: de wachtwoordmanager
+     * opent met de schermvergrendeling en Bitwarden werkt vanzelf bij). Hoort bij deze koppeling; weg bij ontkoppelen.
+     */
+    static synchronized boolean bewaarSleutel(Context c, byte[] gebruiker) throws Exception {
+        JSONObject cfg = read(c, CONFIG);
+        if (cfg == null || gebruiker == null || gebruiker.length != 64 || !deviceSecure(c)) return false;
+        StringBuilder hex = new StringBuilder(128);
+        for (byte b : gebruiker) hex.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
+        put(c, SLEUTEL, new JSONObject().put("device", cfg.getString("device")).put("k", hex.toString()));
+        return true;
+    }
+
+    /** De bewaarde gebruikerssleutel van deze koppeling, of null. */
+    static synchronized byte[] sleutel(Context c) throws Exception {
+        JSONObject cfg = read(c, CONFIG);
+        if (cfg == null) return null;
+        JSONObject s;
+        try { s = read(c, SLEUTEL); } catch (Exception e) { file(c, SLEUTEL).delete(); return null; }
+        if (s == null || !cfg.getString("device").equals(s.optString("device"))) return null;
+        String k = s.optString("k", "");
+        if (!k.matches("[0-9a-f]{128}")) return null;
+        byte[] out = new byte[64];
+        for (int i = 0; i < 64; i++) out[i] = (byte) Integer.parseInt(k.substring(i * 2, i * 2 + 2), 16);
+        return out;
+    }
+
+    static synchronized boolean heeftSleutel(Context c) {
+        try { byte[] k = sleutel(c); if (k == null) return false; Arrays.fill(k, (byte) 0); return true; }
+        catch (Exception e) { return false; }
+    }
+
+    static synchronized void vergeetSleutel(Context c) { file(c, SLEUTEL).delete(); }
+
+    /**
+     * Na een geslaagde sync: de nieuwe kopie in de eigen wachtwoordkluis zetten, als de sleutel bewaard is. Klopt de sleutel
+     * niet meer (ander hoofdwachtwoord), dan vergeten; Rene vult het dan één keer opnieuw in. Fouten raken de sync niet.
+     */
+    static void naarEigenKluis(Context c, JSONObject copy) {
+        byte[] k = null;
+        try {
+            k = sleutel(c);
+            if (k == null) return;
+            int[] over = new int[1];
+            List<BitwardenKluis.Regel> regels = BitwardenKluis.regels(copy, k, over);
+            if (regels.isEmpty() && over[0] > 0) {
+                vergeetSleutel(c);
+                App.log(c, "WACHTWOORDEN", "bitwarden vanzelf: sleutel klopt niet meer, vergeten");
+                return;
+            }
+            WachtwoordKluis.Uitkomst u = WachtwoordKluis.bijwerken(c, WachtwoordKluis.BITWARDEN,
+                    WachtwoordKluis.uitBitwarden(regels), WachtwoordKluis.bitwardenIds(copy));
+            App.log(c, "WACHTWOORDEN", u == null ? "bitwarden vanzelf: later (kluis open)" : "bitwarden vanzelf: " + u.tekst());
+        } catch (Throwable e) {
+            App.log(c, "WACHTWOORDEN", "bitwarden vanzelf: niet gelukt (" + e.getClass().getSimpleName() + ")");
+        } finally { if (k != null) Arrays.fill(k, (byte) 0); }
+    }
+
     static synchronized void unlink(Context c) throws Exception {
         generation++;
+        file(c, SLEUTEL).delete();
         c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit().clear().apply();
         file(c, CONFIG).delete();
         file(c, COPY).delete();

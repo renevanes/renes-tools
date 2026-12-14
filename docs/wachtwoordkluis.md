@@ -23,12 +23,21 @@ sleutelafleiding mag zwaar zijn (tot 100 miljoen AES-rondes, Argon2 tot 1 GiB en
 dan tot een minuut duren. Met het oogje naast het wachtwoordveld zie je wat je typt. Het logboek (soort `KEEPASS`)
 noemt per poging alleen gelukt of de vaste reden, het formaat en de sleutelafleiding.
 
-## Alle wachtwoorden (KeePass en Bitwarden samen)
-**Start → Wachtwoordkluis → Alle wachtwoorden** (ook in de losse app Wachtwoordkluis): na de schermvergrendeling vul je
-de hoofdwachtwoorden in van de kluizen die er zijn (een leeg veld slaat die kluis over; gebruik je voor KeePass een
-sleutelbestand, dan kies je met een vinkje of KeePass meedoet). Daarna staan alle items samen in één lijst, op naam, met bij elk item uit welke kluis het komt. Lukt één kluis
-niet, dan zie je de andere en een melding. Zelfde regels als hierboven: alleen lezen, alleen in het geheugen, hooguit
-5 minuten.
+## Je wachtwoorden (de wachtwoordmanager)
+**Start → Wachtwoordkluis → Wachtwoorden openen** (ook in de losse app Wachtwoordkluis): na je vingerafdruk of
+schermslot zie je je eigen kluis in Tools. Je kunt zoeken, een item bekijken, gebruikersnaam, wachtwoord of 2FA-code
+kopiëren (het klembord wordt na 45 seconden leeggemaakt), een website openen, en items toevoegen, bewerken en
+verwijderen. Bij een nieuw wachtwoord maakt Sterk wachtwoord maken er een voor je (16 tot 32 tekens). Een 2FA-sleutel
+plak je als otpauth-adres of als geheime sleutel; Tools toont dan de code van nu en hoe lang die nog geldt. Na 5 minuten
+niets doen, of als je de app verlaat, gaat de kluis weer op slot.
+
+**Bronnen** vult je kluis aan uit KeePass (met je hoofdwachtwoord) en Bitwarden. Bij Bitwarden kun je kiezen voor
+"Daarna vanzelf bijwerken": Tools onthoudt dan de sleutel van je Bitwarden-kluis op deze telefoon en voegt na elke sync
+vanzelf samen. Wat je in Tools zelf aanpast blijft staan; verandert hetzelfde item ook in KeePass of Bitwarden, dan zie
+je dat bij het item en kies je welke versie je houdt. Wat je verwijdert komt niet terug. Er gaat nooit iets terug naar
+KeePass of Bitwarden. 2FA-sleutels uit KeePass (KeePassXC en KeePass 2.47+) en Bitwarden komen mee.
+
+De kluis staat versleuteld op de telefoon en gaat mee in de versleutelde back-up van **Alle appgegevens**.
 
 ## Privacy
 - De API-sleutel en de kopie staan versleuteld met een eigen sleutel uit de Android Keystore, buiten de Android-back-up.

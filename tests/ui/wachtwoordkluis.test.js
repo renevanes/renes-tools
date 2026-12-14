@@ -56,7 +56,7 @@ const { chromium } = require('playwright');
         assert.equal(await pg.evaluate(() => window.__bitwardenTestOpened), en ? 'en' : 'nl');
         const alles = pg.locator('#wk-alles');
         assert.equal(await alles.isVisible(), true);
-        assert.equal((await alles.textContent()).trim(), en ? 'All passwords' : 'Alle wachtwoorden');
+        assert.equal((await alles.textContent()).trim(), en ? 'Open passwords' : 'Wachtwoorden openen');
         assert.equal(await screen.locator('.big:not(.tonal):not(.ghost)').count(), 1, 'Eén hoofdknop');
         assert.equal(await pg.evaluate(() => !!window.__wachtwoordenOpened), false);
         await alles.click();

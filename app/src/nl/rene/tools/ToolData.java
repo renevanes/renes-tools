@@ -79,7 +79,8 @@ final class ToolData {
             "call-recordings",               // opnames van gesprekken (ook de stem van anderen): staan al in Gespreksopnames/
             "contacts",                      // versies van contacten: Contacten backup/ heeft de lijst als vCard
             "keepass",                       // versleutelde kluis: alleen Alle appgegevens
-            "mcp"                            // MCP-koppelingen: een eigen adres kan een geheim bevatten; alleen in Alle appgegevens (versleuteld)
+            "mcp",                           // MCP-koppelingen: een eigen adres kan een geheim bevatten; alleen in Alle appgegevens (versleuteld)
+            "wachtwoorden"                   // eigen wachtwoordkluis: alleen Alle appgegevens (versleuteld)
     ));
 
     /** Grenzen op wat er in het bestand komt (met base64 en tekens): ruim onder de 30 MB die terugzetten leest. */

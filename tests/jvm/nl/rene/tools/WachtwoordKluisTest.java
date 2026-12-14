@@ -1,0 +1,224 @@
+package nl.rene.tools;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+
+/** De eigen wachtwoordkluis: formaat, bewerken, samenvoegen met KeePass en Bitwarden, generator. Alleen verzonnen gegevens. */
+public class WachtwoordKluisTest {
+    static void check(boolean ok) { if (!ok) throw new AssertionError(); }
+    static void check(boolean ok, String wat) { if (!ok) throw new AssertionError(wat); }
+
+    static WachtwoordLijst.Item bron(String id, String titel, String gebruiker, String pw) {
+        WachtwoordLijst.Item i = new WachtwoordLijst.Item(titel, gebruiker, pw, "", Collections.singletonList("voorbeeld.nl"));
+        i.bronId = id;
+        return i;
+    }
+
+    static WachtwoordKluis.Item vind(WachtwoordKluis k, String titel) {
+        for (WachtwoordKluis.Item i : k.items) if (i.titel.equals(titel)) return i;
+        return null;
+    }
+
+    public static void main(String[] a) throws Exception {
+        formaat();
+        bewerken();
+        samenvoegen();
+        verschil();
+        weggehaald();
+        verdwenen();
+        nietTeLezen();
+        bitwarden();
+        generator();
+        backup();
+        System.out.println("WachtwoordKluisTest OK");
+    }
+
+    static void formaat() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        WachtwoordKluis.Item i = new WachtwoordKluis.Item();
+        i.titel = "Fietsclub"; i.gebruiker = "lid@voorbeeld.nl"; i.wachtwoord = "geheim-één"; i.websites = new ArrayList<>(Arrays.asList("fietsclub.voorbeeld"));
+        i.notitie = "regel 1\nregel 2";
+        k.bewaar(i, 1000);
+        check(!i.id.isEmpty() && i.gemaakt == 1000 && i.bron.isEmpty());
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bibliotheek", "boekenwurm", "pw1")), 2000);
+        k.verwijder(vind(k, "Bibliotheek").id);
+        WachtwoordKluis terug = WachtwoordKluis.lees(k.json());
+        check(terug.items.size() == 1 && terug.json().equals(k.json()), "rondgang");
+        WachtwoordKluis.Item t = terug.items.get(0);
+        check(t.titel.equals("Fietsclub") && t.wachtwoord.equals("geheim-één") && t.notitie.equals("regel 1\nregel 2"));
+        check(terug.weg.contains("keepass:u1"));
+        // Een nieuwer formaat of iets anders wordt geweigerd (nooit overschrijven).
+        for (String fout : new String[]{"{\"format\":2,\"items\":[]}", "{\"items\":[]}", "[]", "{\"format\":1}"}) {
+            try { WachtwoordKluis.lees(fout); throw new AssertionError("had moeten weigeren: " + fout); }
+            catch (org.json.JSONException verwacht) { }
+        }
+        // Onbekende velden en een vreemde id: netjes gelezen, vreemde id vervangen, dubbele id's uniek.
+        WachtwoordKluis v = WachtwoordKluis.lees("{\"format\":1,\"items\":[{\"id\":\"<x>\",\"titel\":\"A\",\"x\":1},"
+                + "{\"id\":\"abcdef0123\",\"titel\":\"B\"},{\"id\":\"abcdef0123\",\"titel\":\"C\"}]}");
+        check(v.items.size() == 3 && v.items.get(0).id.matches("[0-9a-f]{32}") && !v.items.get(1).id.equals(v.items.get(2).id));
+        // Een bron zonder geldige soort telt als zelf gemaakt.
+        WachtwoordKluis w = WachtwoordKluis.lees("{\"format\":1,\"items\":[{\"id\":\"abcdef0123\",\"titel\":\"A\",\"bron\":{\"s\":\"anders\",\"id\":\"1\"}}]}");
+        check(w.items.get(0).bron.isEmpty());
+    }
+
+    static void bewerken() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Mail", "ik", "oud")), 1);
+        WachtwoordKluis.Item i = vind(k, "Mail").kopie();
+        k.bewaar(i, 2); // niets veranderd: blijft de bron volgen
+        check(!vind(k, "Mail").eigen);
+        i.wachtwoord = "nieuw";
+        k.bewaar(i, 3);
+        check(vind(k, "Mail").eigen && vind(k, "Mail").gewijzigd == 3 && k.items.size() == 1);
+        check(k.verwijder(i.id) && k.items.isEmpty() && !k.verwijder(i.id));
+        // Zelf gemaakt verwijderen onthoudt niets.
+        WachtwoordKluis.Item z = new WachtwoordKluis.Item();
+        z.titel = "Zelf";
+        k.bewaar(z, 4);
+        int weg = k.weg.size();
+        k.verwijder(z.id);
+        check(k.weg.size() == weg);
+    }
+
+    static void samenvoegen() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.KEEPASS,
+                Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2"), bron("u2", "B dubbel", "b", "2")), 10);
+        check(u.nieuw == 2 && u.overgeslagen == 1 && k.items.size() == 2);
+        // Ongewijzigd: niets.
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2")), 11);
+        check(u.nieuw + u.bijgewerkt + u.conflict + u.weg == 0);
+        // De bron verandert, Rene paste niets aan: volgt de bron.
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1b"), bron("u2", "B", "b", "2")), 12);
+        check(u.bijgewerkt == 1 && vind(k, "A").wachtwoord.equals("1b"));
+        // Een andere bron raakt KeePass-items niet aan.
+        u = k.samenvoegen(WachtwoordKluis.BITWARDEN, Collections.singletonList(bron("x", "A", "a", "1b")), 13);
+        check(u.nieuw == 1 && k.items.size() == 3);
+        // Notitie zonder gebruikersnaam, wachtwoord of website wordt een notitie.
+        WachtwoordLijst.Item n = new WachtwoordLijst.Item("Code kluisje", "", "", "4711", null);
+        n.bronId = "n1";
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1b"), bron("u2", "B", "b", "2"), n), 14);
+        check(WachtwoordKluis.NOTITIE.equals(vind(k, "Code kluisje").soort));
+        // Een nieuwe 2FA-sleutel in de bron werkt het item bij en gaat mee in het formaat.
+        WachtwoordLijst.Item metCode = bron("u1", "A", "a", "1b");
+        metCode.totp = "GEZDGNBVGY3TQOJQ";
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(metCode, bron("u2", "B", "b", "2"), n), 15);
+        check(u.bijgewerkt == 1 && vind(k, "A").totp.equals("GEZDGNBVGY3TQOJQ"));
+        try { check(WachtwoordKluis.lees(k.json()).json().equals(k.json())); } catch (Exception e) { throw new AssertionError(e); }
+    }
+
+    static void verschil() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bank", "ik", "oud")), 1);
+        WachtwoordKluis.Item e = vind(k, "Bank").kopie();
+        e.wachtwoord = "van-mij";
+        k.bewaar(e, 2);
+        // Bron verandert ook: verschil, eigen versie blijft staan.
+        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bank", "ik", "van-bron")), 3);
+        WachtwoordKluis.Item i = vind(k, "Bank");
+        check(u.conflict == 1 && i.wachtwoord.equals("van-mij") && i.conflict != null && i.conflict.wachtwoord.equals("van-bron"));
+        check(k.conflicten() == 1);
+        // Nog een keer hetzelfde: niet opnieuw geteld.
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bank", "ik", "van-bron")), 4);
+        check(u.conflict == 0 && i.conflict != null);
+        // Eigen versie houden: weg tot de bron weer iets verandert.
+        check(k.houdEigen(i.id) && i.conflict == null && i.eigen);
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bank", "ik", "van-bron")), 5);
+        check(u.conflict == 0 && i.conflict == null && i.wachtwoord.equals("van-mij"));
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bank", "ik", "nog-anders")), 6);
+        check(u.conflict == 1 && i.conflict != null);
+        // Overnemen: de versie van de bron, daarna volgt het de bron weer.
+        check(k.neemOver(i.id, 7) && i.wachtwoord.equals("nog-anders") && !i.eigen && i.conflict == null);
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bank", "ik", "laatste")), 8);
+        check(u.bijgewerkt == 1 && i.wachtwoord.equals("laatste"));
+        // Zelf hetzelfde gemaakt als de bron: weer gelijk, geen verschil.
+        WachtwoordKluis.Item e2 = i.kopie();
+        e2.wachtwoord = "afgesproken";
+        k.bewaar(e2, 9);
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bank", "ik", "afgesproken")), 10);
+        check(u.conflict == 0 && !i.eigen && i.conflict == null);
+    }
+
+    static void weggehaald() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        List<WachtwoordLijst.Item> l = Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2"));
+        k.samenvoegen(WachtwoordKluis.KEEPASS, l, 1);
+        k.verwijder(vind(k, "A").id);
+        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.KEEPASS, l, 2);
+        check(u.nieuw == 0 && vind(k, "A") == null && k.weg.contains("keepass:u1"));
+        // Verdwijnt het ook uit de bron, dan hoeft het niet meer onthouden te worden.
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u2", "B", "b", "2")), 3);
+        check(!k.weg.contains("keepass:u1"));
+    }
+
+    static void verdwenen() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2"), bron("u3", "C", "c", "3")), 1);
+        WachtwoordKluis.Item b = vind(k, "B").kopie();
+        b.notitie = "eigen aantekening";
+        k.bewaar(b, 2);
+        // Een lege bron (mislukte of lege import) haalt niets weg.
+        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.KEEPASS, new ArrayList<>(), 3);
+        check(u.weg == 0 && k.items.size() == 3);
+        // A en B verdwijnen: A gaat weg, B (aangepast) blijft als eigen item.
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u3", "C", "c", "3")), 4);
+        check(u.weg == 1 && u.losgemaakt == 1 && vind(k, "A") == null);
+        WachtwoordKluis.Item bb = vind(k, "B");
+        check(bb != null && bb.bron.isEmpty() && !bb.eigen && bb.notitie.equals("eigen aantekening"));
+    }
+
+    static void nietTeLezen() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        k.samenvoegen(WachtwoordKluis.BITWARDEN, Arrays.asList(bron("b1", "A", "a", "1"), bron("b2", "B", "b", "2")), 1);
+        // b2 staat nog in de kopie maar was deze keer niet te lezen: blijft.
+        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.BITWARDEN, Collections.singletonList(bron("b1", "A", "a", "1")),
+                new HashSet<>(Arrays.asList("b1", "b2")), 2);
+        check(u.weg == 0 && vind(k, "B") != null);
+    }
+
+    static void bitwarden() throws Exception {
+        BitwardenKluis.Regel r = new BitwardenKluis.Regel("Winkel", "klant", "pw", "", Collections.singletonList("winkel.voorbeeld"));
+        r.id = "bw-1";
+        List<WachtwoordLijst.Item> l = WachtwoordKluis.uitBitwarden(Collections.singletonList(r));
+        check(l.size() == 1 && l.get(0).bronId.equals("bw-1"));
+        org.json.JSONObject kopie = new org.json.JSONObject("{\"items\":[{\"id\":\"bw-1\"},{\"id\":\"bw-2\"},{\"name\":\"zonder id\"}]}");
+        check(WachtwoordKluis.bitwardenIds(kopie).equals(new HashSet<>(Arrays.asList("bw-1", "bw-2"))));
+        check(WachtwoordKluis.bitwardenIds(null).isEmpty());
+    }
+
+    /** Op de telefoon versleuteld; in Alle appgegevens apart en ontsleuteld in het versleutelde archief; nooit leesbaar. */
+    static void backup() throws Exception {
+        check("wachtwoorden/kluis.bin".equals(WachtwoordKluis.PAD));
+        check(AppData.fileRule(WachtwoordKluis.PAD) != null, "het versleutelde bestand gaat niet als gewoon bestand mee");
+        check(AppData.fileRule(WachtwoordKluis.PAD + ".writing") != null, "ook niet half geschreven");
+        check("wachtwoorden".equals(AppData.target(AppData.WACHTWOORDEN)), "het archief herkent de kluis");
+        check(AppData.WACHTWOORDEN.startsWith(AppData.SECRET_DIR + "/"), "bij de geheimen van het archief");
+        check(!ToolData.keepFile(WachtwoordKluis.PAD) && !ToolData.keepFile("wachtwoorden/iets.json"), "nooit in de leesbare Toolgegevens");
+        WachtwoordKluis.check("{\"format\":1,\"items\":[]}");
+        try { WachtwoordKluis.check("{\"items\":[]}"); throw new AssertionError("geen kluis geaccepteerd"); } catch (org.json.JSONException verwacht) { }
+    }
+
+    static void generator() {
+        Random r = new Random(42);
+        for (int n = 0; n < 200; n++) {
+            String pw = WachtwoordKluis.genereer(20, true, true, r);
+            check(pw.length() == 20);
+            check(pw.chars().anyMatch(c -> WachtwoordKluis.CIJFERS.indexOf(c) >= 0), "cijfer");
+            check(pw.chars().anyMatch(c -> WachtwoordKluis.TEKENS.indexOf(c) >= 0), "teken");
+            check(pw.chars().anyMatch(Character::isUpperCase) && pw.chars().anyMatch(Character::isLowerCase));
+            check(pw.indexOf('0') < 0 && pw.indexOf('O') < 0 && pw.indexOf('l') < 0 && pw.indexOf('I') < 0 && pw.indexOf('1') < 0);
+            String alleenLetters = WachtwoordKluis.genereer(12, false, false, r);
+            check(alleenLetters.matches("[A-Za-z]{12}"));
+        }
+        check(WachtwoordKluis.genereer(3, true, true, r).length() == 8 && WachtwoordKluis.genereer(500, true, true, r).length() == 64);
+        // Vingerafdruk: verandert bij elk veld, ook de volgorde van websites.
+        String v = WachtwoordKluis.vinger("a", "b", "c", "d", Arrays.asList("x", "y"));
+        check(!v.equals(WachtwoordKluis.vinger("a", "b", "c", "d", Arrays.asList("y", "x"))));
+        check(!v.equals(WachtwoordKluis.vinger("a", "b", "c", "e", Arrays.asList("x", "y"))));
+        check(!WachtwoordKluis.vinger("ab", "", "", "", null).equals(WachtwoordKluis.vinger("a", "b", "", "", null)));
+    }
+}
