@@ -159,7 +159,10 @@ public final class BitwardenTestActivity extends Activity {
         outline.addState(new int[]{android.R.attr.state_focused}, shape(card, 8, primary));
         outline.addState(new int[0], shape(card, 8, line));
         field.setBackground(outline);
-        panel.addView(field, new LinearLayout.LayoutParams(-1, -2));
+        // Een geheim veld krijgt een oogje om het te tonen (wens van Rene, 14-12-2026).
+        if ((inputType & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_PASSWORD)
+            panel.addView(WachtwoordLijst.metOogje(this, field, ink, en), new LinearLayout.LayoutParams(-1, -2));
+        else panel.addView(field, new LinearLayout.LayoutParams(-1, -2));
         controls.add(field);
         return field;
     }

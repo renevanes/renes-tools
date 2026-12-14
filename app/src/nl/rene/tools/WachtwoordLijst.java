@@ -299,4 +299,47 @@ final class WachtwoordLijst {
             else cm.setPrimaryClip(ClipData.newPlainText("", ""));
         } catch (Exception ignored) { /* klembord niet bereikbaar */ }
     }
+
+    /**
+     * Zet een wachtwoordveld in een rij met een oogje erachter: tik = het wachtwoord tonen of weer verbergen
+     * (wens van Rene, 14-12-2026). Alleen het veld verandert van soort; de tekst en de cursor blijven staan.
+     */
+    static LinearLayout metOogje(Context c, EditText veld, int kleur, boolean en) {
+        LinearLayout rij = new LinearLayout(c);
+        rij.setOrientation(LinearLayout.HORIZONTAL);
+        rij.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        rij.addView(veld, new LinearLayout.LayoutParams(0, -2, 1f));
+        android.widget.ImageButton oog = new android.widget.ImageButton(c);
+        int px = Math.round(48 * c.getResources().getDisplayMetrics().density);
+        oog.setMinimumWidth(px); oog.setMinimumHeight(px);
+        oog.setBackgroundColor(0);
+        oog.setImageTintList(android.content.res.ColorStateList.valueOf(kleur));
+        Runnable stand = () -> {
+            boolean zichtbaar = zichtbaar(veld.getInputType());
+            oog.setImageResource(zichtbaar ? R.drawable.ic_oog_dicht : R.drawable.ic_oog);
+            oog.setContentDescription(zichtbaar ? (en ? "Hide password" : "Wachtwoord verbergen")
+                    : (en ? "Show password" : "Wachtwoord tonen"));
+        };
+        oog.setOnClickListener(v -> {
+            int van = veld.getSelectionStart(), tot = veld.getSelectionEnd();
+            veld.setInputType(wissel(veld.getInputType()));
+            if (van >= 0 && tot >= 0) veld.setSelection(van, tot);
+            stand.run();
+        });
+        stand.run();
+        rij.addView(oog, new LinearLayout.LayoutParams(px, px));
+        return rij;
+    }
+
+    /** Zuiver: staat het wachtwoord zichtbaar? */
+    static boolean zichtbaar(int soort) {
+        return (soort & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+    }
+
+    /** Zuiver: verborgen wordt zichtbaar (zonder suggesties) en omgekeerd. */
+    static int wissel(int soort) {
+        int rest = soort & ~InputType.TYPE_MASK_VARIATION;
+        return zichtbaar(soort) ? (rest & ~InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) | InputType.TYPE_TEXT_VARIATION_PASSWORD
+                : rest | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+    }
 }

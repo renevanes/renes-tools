@@ -2124,8 +2124,14 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   dat niet). Van het sleutelbestand bewaart `KeePassActivity` alleen de uri met leesrecht (`keepass_sleutel`,
   `PREFS_SKIP`). Grenzen van de sleutelafleiding in `MAX_AES`/`MAX_ARGON_*` (ruim voor KeePassXC "1 seconde"). Elke
   poging geeft een regel (soort `KEEPASS`: gelukt of de vaste reden; een verkeerd wachtwoord of sleutelbestand = "niet geopend", geen probleem voor `Logboek.MIS`; `Kop.tekst()` met formaat en sleutelafleiding,
-  seconden). KeePass 1 (`.kdb`) = reden `kdb`. Testkluizen: `tests/keepass/LEESMIJ.md`.
-- Niet: TOTP, bijlagen, andere soorten items, accounts zonder hoofdwachtwoord, KeePass 1 (`.kdb`), een KeePass 2-kluis met een bewust leeg
+  seconden). **KeePass 1** (`.kdb`, Rene's kluis bleek dat; `KeePassKdb`, eigen code zonder Kotpass, zoals KeePassXC):
+  kop van 124 bytes, AES-KDF, AES-256-CBC of Twofish-CBC (Kotpass `TwofishCipher`), controle met de SHA-256 in de kop; het
+  wachtwoord als Windows-1252, daarna Latin-1 en UTF-8 (oude KeePassX); sleutelbestand 32 bytes, 64 hex of SHA-256 (geen
+  XML); meta-items en de groep Backup tellen niet. De kopie heet ook dan `keepass/kluis.kdbx` (`herstelbaar` kent beide).
+  `open` geeft voor beide formaten `WachtwoordLijst.Item`s. Testkluizen: `tests/keepass/LEESMIJ.md`.
+- **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
+  heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
+- Niet: TOTP, bijlagen, andere soorten items, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
   wachtwoord plus sleutelbestand (leeg = alleen het sleutelbestand, zoals KeePassXC).
 - Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `tests/ui/wachtwoordkluis.test.js`.
   Uitleg voor Rene: `docs/wachtwoordkluis.md`.

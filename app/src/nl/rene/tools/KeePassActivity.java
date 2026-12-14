@@ -21,8 +21,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import app.keemobile.kotpass.models.Entry;
-import app.keemobile.kotpass.models.EntryValue;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileInputStream;
@@ -51,7 +49,7 @@ public final class KeePassActivity extends Activity {
     private TextView message;
     private WachtwoordLijst lijst;
     private LinearLayout panel;
-    private List<Entry> entries = Collections.emptyList();
+    private List<WachtwoordLijst.Item> entries = Collections.emptyList();
     private int bg, card, ink, muted, primary, onPrimary;
     private String tr(String nl, String english) { return en ? english : nl; }
 
@@ -285,7 +283,7 @@ public final class KeePassActivity extends Activity {
             password.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2048)});
             password.setTextColor(ink);
             password.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            panel.addView(password, new LinearLayout.LayoutParams(-1, -2));
+            panel.addView(WachtwoordLijst.metOogje(this, password, ink, en), new LinearLayout.LayoutParams(-1, -2));
             message = label(panel, note, 14, muted);
             message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             action(panel, importing ? tr("Ontgrendel en importeer", "Unlock and import") : tr("Open geïmporteerde kluis", "Open imported vault"),
@@ -295,7 +293,7 @@ public final class KeePassActivity extends Activity {
         }
         if (!importing) {
             boolean replace = hasVault();
-            action(panel, replace ? tr("Kopie vervangen", "Replace copy") : tr("Kies een .kdbx-bestand", "Choose a .kdbx file"), !replace, () -> {
+            action(panel, replace ? tr("Kopie vervangen", "Replace copy") : tr("Kies een KeePass-bestand (.kdbx of .kdb)", "Choose a KeePass file (.kdbx or .kdb)"), !replace, () -> {
                 if (!replace) choose();
                 else new AlertDialog.Builder(this).setTitle(tr("Lokale KeePass-kopie vervangen?", "Replace local KeePass copy?"))
                         .setMessage(tr("Pas als je een ander bestand kunt ontgrendelen, wordt de lokale kopie vervangen.",
@@ -310,8 +308,8 @@ public final class KeePassActivity extends Activity {
                 wipeView(); selected = null; keyUri = onthouden(); home("");
             });
         }
-        label(panel, tr("Ondersteund: KDBX 3.1, 4 en 4.1 (maximaal 8 MB), met een hoofdwachtwoord, een sleutelbestand of allebei.",
-                "Supported: KDBX 3.1, 4 and 4.1 (up to 8 MB), with a master password, a key file or both."), 14, muted);
+        label(panel, tr("Ondersteund: KeePass 2 (KDBX 3.1, 4 en 4.1) en KeePass 1 (.kdb), maximaal 8 MB, met een hoofdwachtwoord, een sleutelbestand of allebei.",
+                "Supported: KeePass 2 (KDBX 3.1, 4 and 4.1) and KeePass 1 (.kdb), up to 8 MB, with a master password, a key file or both."), 14, muted);
         action(panel, tr("Sluiten", "Close"), false, this::finish);
     }
 
@@ -345,7 +343,7 @@ public final class KeePassActivity extends Activity {
         message.setText(tr("Kluis wordt gecontroleerd… Bij zware beveiligingsinstellingen kan dit even duren.", "Checking the vault… With strong security settings this can take a while."));
         new Thread(() -> {
             String error = "bestand";
-            List<Entry> found = null;
+            List<WachtwoordLijst.Item> found = null;
             byte[] raw = null, keyData = null;
             KeePassInvoer.Kop kop = new KeePassInvoer.Kop();
             long begin = SystemClock.elapsedRealtime();
@@ -364,7 +362,7 @@ public final class KeePassActivity extends Activity {
                             throw new KeePassInvoer.Ongeldig("sleutelbestand");
                         }
                     }
-                    List<Entry> decoded = KeePassInvoer.open(raw, chars, keyData, kop);
+                    List<WachtwoordLijst.Item> decoded = KeePassInvoer.open(raw, chars, keyData, kop);
                     if (!current(run) || !secure()) return;
                     // De uiteindelijke kopie wordt pas na een geslaagde ontgrendeling vervangen.
                     if (source != null && !KeePassBestand.bewaar(vault(), raw, () -> current(run) && secure())) return;
@@ -390,7 +388,7 @@ public final class KeePassActivity extends Activity {
             }
             if (error.startsWith("bestand")) error = "bestand";
             final String result = error;
-            final List<Entry> list = found;
+            final List<WachtwoordLijst.Item> list = found;
             h.post(() -> {
                 busy = false;
                 if (!current(run) || !unlocked || isFinishing() || isDestroyed()) return;
@@ -411,9 +409,10 @@ public final class KeePassActivity extends Activity {
 
     private String errorText(String error, boolean metSleutel) {
         switch (error) {
-            case "versie": return tr("Deze KDBX-versie kent Tools niet. Gebruik KDBX 3.1, 4 of 4.1.", "Tools does not know this KDBX version. Use KDBX 3.1, 4 or 4.1.");
-            case "kdb": return tr("Dit is een bestand van KeePass 1 (.kdb). Open het in KeePass 2 of KeePassXC en sla het op als .kdbx.",
-                    "This is a KeePass 1 file (.kdb). Open it in KeePass 2 or KeePassXC and save it as .kdbx.");
+            case "versie": return tr("Deze versie van het KeePass-bestand kent Tools niet. Gebruik KDBX 3.1, 4 of 4.1, of KeePass 1 (.kdb).",
+                    "Tools does not know this version of the KeePass file. Use KDBX 3.1, 4 or 4.1, or KeePass 1 (.kdb).");
+            case "versleuteling": return tr("Deze versleuteling van KeePass 1 kent Tools niet (alleen AES en Twofish).",
+                    "Tools does not know this KeePass 1 encryption (only AES and Twofish).");
             case "wachtwoord": return !metSleutel
                     ? tr("Dit wachtwoord opent de kluis niet. Gebruikt je kluis een sleutelbestand? Kies het dan ook.",
                         "This password did not unlock the vault. Does your vault use a key file? Then choose it too.")
@@ -427,24 +426,10 @@ public final class KeePassActivity extends Activity {
         }
     }
 
-    private static String value(EntryValue value) { return value == null ? "" : value.getContent(); }
-
-    static List<WachtwoordLijst.Item> items(List<Entry> entries) {
-        ArrayList<WachtwoordLijst.Item> out = new ArrayList<>();
-        for (Entry e : entries) {
-            String url = value(e.getFields().getUrl());
-            out.add(new WachtwoordLijst.Item(value(e.getFields().getTitle()), value(e.getFields().getUserName()),
-                    value(e.getFields().getPassword()), value(e.getFields().getNotes()),
-                    url.isEmpty() ? Collections.<String>emptyList() : Collections.singletonList(url)));
-        }
-        Collections.sort(out, (x, y) -> x.titel.toLowerCase(java.util.Locale.ROOT).compareTo(y.titel.toLowerCase(java.util.Locale.ROOT)));
-        return out;
-    }
-
     private void list() {
         LinearLayout root = shell();
         lijst = new WachtwoordLijst(this, new WachtwoordLijst.Stijl(ink, muted, card, primary, onPrimary, en), "KeePass",
-                items(entries), this::finish);
+                entries, this::finish);
         entries = Collections.emptyList();
         lijst.lijst(root);
     }

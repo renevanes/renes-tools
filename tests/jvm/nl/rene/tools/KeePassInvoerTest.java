@@ -20,6 +20,12 @@ public class KeePassInvoerTest {
     static byte[] testFile(String name) throws Exception {
         return Files.readAllBytes(new File("tests/keepass", name + ".kdbx").toPath());
     }
+    static byte[] kdb(String name) throws Exception {
+        return Files.readAllBytes(new File("tests/keepass", "kdb_" + name + ".kdb").toPath());
+    }
+    static byte[] kdbSleutel(String name) throws Exception {
+        return Files.readAllBytes(new File("tests/keepass", "kdb_" + name + ".key").toPath());
+    }
     static String reden(Actie werk) throws Exception {
         try { werk.run(); }
         catch (KeePassInvoer.Ongeldig e) { return e.reden; }
@@ -85,10 +91,51 @@ public class KeePassInvoerTest {
         // Een verkeerd wachtwoord is geen fout van de app: de logregel telt niet als probleem.
         check(!Logboek.probleem("KEEPASS", "importeren: niet geopend (wachtwoord) [KDBX 3.1, AES-KDF, 0.3 mln rondes, 1 s]"));
         check(Logboek.probleem("KEEPASS", "importeren: niet gelukt (kdf) [KDBX 4.0, AES-KDF, 200.0 mln rondes, 0 s]"));
-        // KeePass 1 (.kdb) en onbekende versies krijgen een eigen reden.
-        byte[] kdb = Arrays.copyOf(file, file.length);
-        kdb[4] = 0x65;
-        check(reden(() -> KeePassInvoer.header(kdb)).equals("kdb"));
+        // KeePass 1 (.kdb): bestanden uit de testset van KeePassXC (wachtwoord, sleutelbestand, allebei, Twofish, Windows-1252).
+        KeePassInvoer.Kop kop1 = new KeePassInvoer.Kop();
+        java.util.List<WachtwoordLijst.Item> kdb1 = KeePassInvoer.open(kdb("basic"), "masterpw".toCharArray(), null, kop1);
+        check(kdb1.size() == 5 && kop1.major == 1 && kop1.tekst().startsWith("KeePass 1 (.kdb), AES, AES-KDF"));
+        WachtwoordLijst.Item test = null;
+        for (WachtwoordLijst.Item i : kdb1) if (i.titel.equals("Test entry")) test = i;
+        check(test != null && test.gebruiker.equals("I") && test.wachtwoord.equals("secretpassword")
+                && test.notitie.equals("Lorem ipsum\ndolor sit amet") && test.websites.equals(java.util.Collections.singletonList("http://example.com/")));
+        for (WachtwoordLijst.Item i : kdb1) check(!i.titel.equals("Meta-Info")); // meta-items van KeePass tellen niet
+        check(reden(() -> KeePassInvoer.open(kdb("basic"), "masterpx".toCharArray())).equals("wachtwoord"));
+        check(reden(() -> KeePassInvoer.open(kdb("basic"), new char[0], null, new KeePassInvoer.Kop())).equals("wachtwoord"));
+        KeePassInvoer.Kop kopTf = new KeePassInvoer.Kop();
+        check(KeePassInvoer.open(kdb("Twofish"), "masterpw".toCharArray(), null, kopTf).isEmpty() && kopTf.tekst().contains("Twofish"));
+        check(reden(() -> KeePassInvoer.open(kdb("Twofish"), "fout".toCharArray())).equals("wachtwoord"));
+        check(KeePassInvoer.open(kdb("CP-1252"), "\u201epassword\u201d".toCharArray()).isEmpty());
+        check(KeePassInvoer.open(kdb("CompositeKey"), "mypassword".toCharArray(), kdbSleutel("FileKeyHex"), new KeePassInvoer.Kop()).isEmpty());
+        check(reden(() -> KeePassInvoer.open(kdb("CompositeKey"), "mypassword".toCharArray())).equals("wachtwoord"));
+        for (String soort : new String[]{"FileKeyBinary", "FileKeyHex", "FileKeyHashed"}) {
+            check(KeePassInvoer.open(kdb(soort), new char[0], kdbSleutel(soort), new KeePassInvoer.Kop()).isEmpty());
+            check(reden(() -> KeePassInvoer.open(kdb(soort), new char[0], kdbSleutel("FileKeyHex".equals(soort) ? "FileKeyBinary" : "FileKeyHex"),
+                    new KeePassInvoer.Kop())).equals("wachtwoord"));
+        }
+        // Beschadigd: een ander bit in de inhoud of een afgekapt bestand opent niet.
+        byte[] stuk = kdb("basic");
+        stuk[stuk.length - 20] ^= 1;
+        weigert(() -> KeePassInvoer.open(stuk, "masterpw".toCharArray()));
+        weigert(() -> KeePassInvoer.open(Arrays.copyOf(kdb("basic"), 200), "masterpw".toCharArray()));
+        byte[] zwaar1 = kdb("basic");
+        java.nio.ByteBuffer.wrap(zwaar1).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(120, -1);
+        check(reden(() -> KeePassInvoer.header(zwaar1)).equals("kdf"));
+        byte[] geenAes = kdb("basic");
+        java.nio.ByteBuffer.wrap(geenAes).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(8, 1);
+        check(reden(() -> KeePassInvoer.header(geenAes)).equals("versleuteling"));
+        byte[] kdb2 = kdb("basic");
+        kdb2[14] = 2;
+        check(reden(() -> KeePassInvoer.header(kdb2)).equals("versie"));
+        // Een kopie van een .kdb gaat ook mee in de back-up.
+        File kdbKopie = File.createTempFile("kdb", ".kdbx");
+        try { Files.write(kdbKopie.toPath(), kdb("basic")); check(KeePassBestand.herstelbaar(kdbKopie)); }
+        finally { kdbKopie.delete(); }
+        byte[] veel = Arrays.copyOf(kdb("basic"), 124);
+        java.nio.ByteBuffer.wrap(veel).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(52, 1_000_000);
+        check(reden(() -> KeePassKdb.lees(new byte[64], veel)).equals("grootte"));
+        java.nio.ByteBuffer.wrap(veel).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(48, 1).putInt(52, 0);
+        check(reden(() -> KeePassKdb.lees(new byte[]{1, 0, 100, 0, 0, 0}, veel)).equals("bestand")); // veld langer dan de inhoud
         byte[] v5 = Arrays.copyOf(file, file.length);
         v5[10] = 5;
         check(reden(() -> KeePassInvoer.header(v5)).equals("versie"));

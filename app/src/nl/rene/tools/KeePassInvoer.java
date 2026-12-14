@@ -10,6 +10,7 @@ import app.keemobile.kotpass.database.KeePassDatabase;
 import app.keemobile.kotpass.errors.CryptoError;
 import app.keemobile.kotpass.models.DatabaseContent;
 import app.keemobile.kotpass.models.Entry;
+import app.keemobile.kotpass.models.EntryValue;
 import app.keemobile.kotpass.models.Group;
 import app.keemobile.kotpass.models.Meta;
 import app.keemobile.kotpass.models.XmlContext;
@@ -31,6 +32,7 @@ import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -55,7 +57,7 @@ final class KeePassInvoer {
     private static final String ARGON2ID = "9e298b1956db4773b23dfc3ec6f0a1e6";
     /** Grenzen ruim genoeg voor de standaarden van KeePass, KeePassXC en KeePassDX (ook "1 seconde" op een pc). */
     static final long MAX_AES = 100_000_000L, MAX_ARGON_MEM = 1024L * 1024 * 1024, MAX_ARGON_WERK = 8L * 1024 * 1024 * 1024;
-    static final int MAX_ARGON_I = 256, MAX_ARGON_P = 64, MAX_SLEUTEL = 4 * 1024 * 1024;
+    static final int MAX_ARGON_I = 256, MAX_ARGON_P = 64, MAX_SLEUTEL = 4 * 1024 * 1024, MAX_ITEMS = 1500;
     private KeePassInvoer() {}
 
     /** Wat de kop zegt (geen geheimen): versie, compressie en sleutelafleiding, voor de controle en het logboek. */
@@ -63,8 +65,12 @@ final class KeePassInvoer {
         int major, minor;
         boolean gzip;
         String kdf = "onbekend";
+        String kdb = ""; // KeePass 1: AES of Twofish
         byte[] start; // KDBX 3: de eerste 32 bytes van de ontsleutelde inhoud
-        String tekst() { return major == 0 ? "onbekend formaat" : "KDBX " + major + "." + minor + ", " + kdf; }
+        String tekst() {
+            return major == 0 ? "onbekend formaat" : major == 1 ? "KeePass 1 (.kdb), " + kdb + ", " + kdf
+                    : "KDBX " + major + "." + minor + ", " + kdf;
+        }
     }
 
     static final class Ongeldig extends IOException {
@@ -204,7 +210,7 @@ final class KeePassInvoer {
         ByteBuffer b = little(raw);
         if (b.getInt() != 0x9AA2D903) throw new Ongeldig("bestand");
         int soort = b.getInt();
-        if (soort == 0xB54BFB65) throw new Ongeldig("kdb"); // KeePass 1.x
+        if (soort == KeePassKdb.SOORT) { KeePassKdb.kop(raw, kop); return; } // KeePass 1.x (.kdb)
         if (soort != 0xB54BFB67) throw new Ongeldig("bestand");
         int minor = b.getShort() & 0xFFFF, major = b.getShort() & 0xFFFF;
         kop.major = major; kop.minor = minor;
@@ -382,11 +388,31 @@ final class KeePassInvoer {
         }
     }
 
-    static List<Entry> open(byte[] raw, char[] password) throws Exception { return open(raw, password, null, new Kop()); }
+    static List<WachtwoordLijst.Item> open(byte[] raw, char[] password) throws Exception { return open(raw, password, null, new Kop()); }
 
     /** Wachtwoord, sleutelbestand of allebei; een leeg wachtwoord met een sleutelbestand = alleen het sleutelbestand. */
-    static List<Entry> open(byte[] raw, char[] password, byte[] keyFile, Kop kop) throws Exception {
+    static List<WachtwoordLijst.Item> open(byte[] raw, char[] password, byte[] keyFile, Kop kop) throws Exception {
         header(raw, kop);
+        List<WachtwoordLijst.Item> uit = kop.major == 1 ? KeePassKdb.open(raw, password, keyFile, kop) : items(kdbx(raw, password, keyFile, kop));
+        Collections.sort(uit, (x, y) -> x.titel.toLowerCase(Locale.ROOT).compareTo(y.titel.toLowerCase(Locale.ROOT)));
+        return uit;
+    }
+
+    private static String value(EntryValue value) { return value == null ? "" : value.getContent(); }
+
+    private static List<WachtwoordLijst.Item> items(List<Entry> entries) {
+        ArrayList<WachtwoordLijst.Item> out = new ArrayList<>();
+        for (Entry e : entries) {
+            String url = value(e.getFields().getUrl());
+            out.add(new WachtwoordLijst.Item(value(e.getFields().getTitle()), value(e.getFields().getUserName()),
+                    value(e.getFields().getPassword()), value(e.getFields().getNotes()),
+                    url.isEmpty() ? Collections.<String>emptyList() : Collections.singletonList(url)));
+        }
+        return out;
+    }
+
+    /** KDBX 3.1, 4 en 4.1 via Kotpass. */
+    private static List<Entry> kdbx(byte[] raw, char[] password, byte[] keyFile, Kop kop) throws Exception {
         if (password.length == 0 && keyFile == null) throw new Ongeldig("wachtwoord");
         ByteBuffer utf8 = StandardCharsets.UTF_8.newEncoder().encode(CharBuffer.wrap(password));
         byte[] clear = new byte[utf8.remaining()];
@@ -409,7 +435,7 @@ final class KeePassInvoer {
             while (!groups.isEmpty()) {
                 Group group = groups.removeFirst();
                 if (group.getUuid().equals(recycle)) continue;
-                if (group.getEntries().size() > 1500 - found.size()) throw new Ongeldig("grootte");
+                if (group.getEntries().size() > MAX_ITEMS - found.size()) throw new Ongeldig("grootte");
                 found.addAll(group.getEntries());
                 groups.addAll(group.getGroups());
             }

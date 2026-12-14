@@ -123,6 +123,12 @@ public final class BitwardenKluisTest {
         check(WachtwoordLijst.past(i, "") && WachtwoordLijst.past(i, "zebra") && WachtwoordLijst.past(i, "bank rene")
                 && WachtwoordLijst.past(i, "bank.test") && !WachtwoordLijst.past(i, "zebra piet"), "zoeken");
         check(!WachtwoordLijst.past(i, "x"), "wachtwoord telt niet bij zoeken");
+        int verborgen = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        int getoond = WachtwoordLijst.wissel(verborgen);
+        check(!WachtwoordLijst.zichtbaar(verborgen) && WachtwoordLijst.zichtbaar(getoond), "oogje: tonen");
+        check((getoond & android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+                && (getoond & android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_TEXT, "oogje: zonder suggesties");
+        check(WachtwoordLijst.wissel(getoond) == verborgen, "oogje: weer verbergen");
         System.out.println("BitwardenKluisTest geslaagd");
     }
 
