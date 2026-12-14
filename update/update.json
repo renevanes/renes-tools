@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.357",
-  "versionCode": 358,
+  "versionName": "1.358",
+  "versionCode": 359,
   "nativeLevel": 299,
   "web": "index.html",
-  "webSha256": "96d28ae9aeacdaa8bebc4236211951fd972c7bb15b428e3f93809a36d1ed7761",
+  "webSha256": "0ab9fc8a4cfc5bdff99e99c2f8af4e6cd3291bcbafb0f79b0b5056eeecd0ec37",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "68439a1c53ef485969da752eccc501039fe4f8825036f49ab9c3f5ceaabbab5b",
+  "apkSha256": "fda61d0aea28cca6b68dbbf47c8089190106a5b1f1b5cb5287054fc6abcdcc21",
   "apkBytes": 33815617,
   "changelog": [
+    {
+      "version": "1.358",
+      "date": "2026-12-14",
+      "changes": [
+        "KeePass-bibliotheken: korter opnieuw proberen als er nog een spiegel volgt, jarnaam in de melding (bevindingen review)",
+        "KeePass-bibliotheken: ook via spiegels van Maven Central ophalen (zelfde SHA-256), zoals de voorleesbibliotheken"
+      ]
+    },
     {
       "version": "1.357",
       "date": "2026-12-14",
@@ -164,16 +172,8 @@
         "Bijlagen uit je mail die geen factuur zijn (voorwaarden, nieuwsbrief, orderbevestiging) slaat Facturen meteen over; je ziet ze bij Instellingen van Facturen → Overgeslagen: geen factuur, met Toch een factuur",
         "Facturen leert van je verbeteringen: pas je een factuurnummer, datum of bedrag aan, dan leest het de volgende factuur van die leverancier goed; ook \"Geen factuur\" onthoudt het per leverancier"
       ]
-    },
-    {
-      "version": "1.338",
-      "date": "2026-12-10",
-      "changes": [
-        "Facturen: kijken wat er op de achtergrond opgehaald of aangeleverd moet worden, gebeurt niet meer op de hoofddraad, zodat Tools daardoor niet kan haperen of vastlopen.",
-        "Starten iets lichter: de schermen van een leverancier, een factuur en een ontvanger (Facturen), een bron (Toiletten) en een vraag (Check-in) worden pas bij het eerste openen opgebouwd."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-358-68439a1c53ef.apk",
-  "webSig2": "MWXcuXmwDyfyvM07wDOVBtZwBXT4IpYJ9zEsNKHSoQiYhDkBlbueUk150TbbDuDhzGUw+9RVdepj0mNIyE5i4/IeQmE2WmH+79ds+FNbQUkaNJcepI3zY0lHgai4XEpwdZe1MVUbdtsI4rcUaD0KZvhW4jxiySFrRWFdFf5QmDQdC5I/+sULC4WchSZwH4IyTRYclR3BYQUl87cGpHK416uIYkYCjZ5PE/cyrQ9dqim4wZAQYk+OGxYJCttwClNRtMTyH7PFUQNu7ydB24hfeb4iuFpepOoU3wRihlZZJEf4JAZYD+0drIl8MF6T4kAR4cRHdyibWnx7KlYQqOFxn6bUODhw+hLD9b3tMognwzQ67TybpQHO3A7kKa8NKeaAm8ypbUaQW+R59bdkK647cbn/4cem8tEzmC3tkidLC1vkN/NNuiaQnn7t1O3j04QDHptp0XBhpUsI+cgM7CBzJJo+oa+JO3qqBjlJ83K7OZQIIR0FHUwJ6TSiXqWpcD4f"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-359-fda61d0aea28.apk",
+  "webSig2": "smfAeevdyjCUrZbNkJg4rm39mmpvQgCOcQE+1XGoVW4IUA0UAIa6lka9EUqOoAATbL9tgaZHSVFa2uKnZug55B2HOFPr5gF0ACf7UTAF+bUen9GpalUTTa5YiKKF/4vxCVHfcFTBBEkSZAOEE0bUm4mS2G93EXyy1R+lm5zheHiX+EfTLk87xvc3p2lSr2IZz+yuXqbpVVKiDFAWGMp5W7sFAuQjPR4Pc4ZA3TdLEgqf30DzhsEyUJlnumEKBkaX1qC1yz8mGDRlANVdd27qivRYTu6iMvMLiW0EvtxW+KZNrUYjhcLc3owAOjgvFyXkx90/iRkqSmRrTOAqX4wZK/XzErxWBYNiuygPayy+ZdolnsVMloCyYoi2K5xtA6edjrcJrdWxZsDlOo0eunc/ZcQBa93aSCJR16dQUKBJsR7vigrcM7WtS/8qrRBYVNp42XMD7/8wh3IFiMbXidTNCt548p1dZoy4PCFAHpj3eB1J/iiaoUA9lSzMNY7YHiLK"
 }
