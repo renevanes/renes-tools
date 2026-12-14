@@ -1,0 +1,2 @@
+Wachtwoorden ziet er nu uit zoals bekende wachtwoordmanagers: een letter per item, het wachtwoord kopiëren met één tik, lang drukken voor meer, filters (favorieten, logins, notities, 2FA, mappen) en sorteren. Een item toont zijn gegevens in overzichtelijke kaarten met een sterktemeter.
+Nieuw in Wachtwoorden: favorieten en mappen, een generator met een schuif voor de lengte, en een gezondheidscheck (schildje bovenaan) voor zwakke, dubbele en oude wachtwoorden, alleen op de telefoon.

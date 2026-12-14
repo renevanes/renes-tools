@@ -31,6 +31,16 @@ verwijderen. Bij een nieuw wachtwoord maakt Sterk wachtwoord maken er een voor j
 plak je als otpauth-adres of als geheime sleutel; Tools toont dan de code van nu en hoe lang die nog geldt. Na 5 minuten
 niets doen, of als je de app verlaat, gaat de kluis weer op slot.
 
+De lijst werkt zoals in andere wachtwoordmanagers: elk item heeft een letter in een gekleurd rondje, met het kopieerknopje
+rechts kopieer je meteen het wachtwoord, en lang drukken geeft gebruikersnaam, wachtwoord, 2FA-code, website, favoriet en
+bewerken. Bovenaan zoek je, en met de filters kies je Alles, Favorieten, Logins, Notities, 2FA, Let op, Verschil of een
+map; sorteren kan op naam of op laatst gewijzigd. Favorieten staan bovenaan. Een item toont zijn velden in kaarten met
+knoppen om te kopiëren, te tonen en een website te openen, plus een sterktemeter bij het wachtwoord. Bij bewerken kies je
+een map en favoriet, en de generator maakt een wachtwoord van 8 tot 64 tekens, met of zonder cijfers en leestekens.
+**Gezondheid** (het schildje bovenaan) wijst zwakke wachtwoorden aan, hetzelfde wachtwoord bij meer items en wachtwoorden
+die al meer dan een jaar hetzelfde zijn. Dat kijkt Tools alleen op de telefoon na; er gaat niets naar buiten. Niet:
+invullen in andere apps en kaarten of identiteiten (keuze van Rene).
+
 **Importeren** (knop bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
 KeePass (met je hoofdwachtwoord) en Bitwarden. Die vensters openen vanuit de kluis zonder opnieuw te ontgrendelen. Na het
 kiezen van een bestand vraagt KeePass wel nog één keer je vingerafdruk of schermslot (je was even in de bestandskiezer). Ga

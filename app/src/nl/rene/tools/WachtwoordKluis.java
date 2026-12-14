@@ -57,12 +57,18 @@ final class WachtwoordKluis {
         boolean eigen;
         /** Wat de bron nu zegt als Rene het item aanpaste en de bron het ook veranderde (anders null). */
         Item conflict;
+        /** Eigen ordening (telt niet als aanpassing van een item uit een bron): favoriet en map. */
+        boolean favoriet;
+        String map = "";
+        /** Sinds wanneer dit wachtwoord zo is (0 = onbekend); voor de gezondheidscheck. */
+        long wwSinds;
 
         Item kopie() {
             Item k = new Item();
             k.id = id; k.soort = soort; k.titel = titel; k.gebruiker = gebruiker; k.wachtwoord = wachtwoord; k.notitie = notitie; k.totp = totp;
             k.websites = new ArrayList<>(websites); k.gemaakt = gemaakt; k.gewijzigd = gewijzigd;
             k.bron = bron; k.bronId = bronId; k.vinger = vinger; k.eigen = eigen; k.conflict = conflict == null ? null : conflict.kopie();
+            k.favoriet = favoriet; k.map = map; k.wwSinds = wwSinds;
             return k;
         }
     }
@@ -117,6 +123,9 @@ final class WachtwoordKluis {
                 JSONObject o = velden(i).put("id", i.id).put("gemaakt", i.gemaakt).put("gewijzigd", i.gewijzigd);
                 if (!i.bron.isEmpty()) o.put("bron", new JSONObject().put("s", i.bron).put("id", i.bronId).put("v", i.vinger));
                 if (i.eigen) o.put("eigen", true);
+                if (i.favoriet) o.put("favoriet", true);
+                if (!i.map.isEmpty()) o.put("map", i.map);
+                if (i.wwSinds > 0) o.put("wwSinds", i.wwSinds);
                 if (i.conflict != null) o.put("conflict", velden(i.conflict).put("v", i.conflict.vinger));
                 a.put(o);
             }
@@ -140,6 +149,9 @@ final class WachtwoordKluis {
             i.id = o.optString("id", "");
             if (!i.id.matches("[0-9a-f]{8,64}") || !ids.add(i.id)) i.id = nieuwId();
             i.gemaakt = o.optLong("gemaakt"); i.gewijzigd = o.optLong("gewijzigd", i.gemaakt);
+            i.favoriet = o.optBoolean("favoriet");
+            i.map = schoneMap(o.optString("map", ""));
+            i.wwSinds = Math.max(0, o.optLong("wwSinds"));
             JSONObject b = o.optJSONObject("bron");
             if (b != null && (KEEPASS.equals(b.optString("s")) || BITWARDEN.equals(b.optString("s"))) && !b.optString("id").isEmpty()) {
                 i.bron = b.getString("s"); i.bronId = kap(b.getString("id"), 200); i.vinger = kap(b.optString("v", ""), 128);
@@ -159,6 +171,30 @@ final class WachtwoordKluis {
 
     /** Voor terugzetten: is dit een leesbare kluis? */
     static void check(String json) throws JSONException { lees(json); }
+
+    static final int MAX_MAP = 60;
+
+    /** Een mapnaam: één regel, zonder schuine strepen aan het begin of eind, hooguit MAX_MAP tekens. */
+    static String schoneMap(String m) {
+        if (m == null) return "";
+        String t = m.replaceAll("[\\r\\n\\t]+", " ").trim();
+        return kap(t, MAX_MAP).trim();
+    }
+
+    /** Alle mapnamen in gebruik, op naam. */
+    List<String> mappen() {
+        java.util.TreeSet<String> s = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Item i : items) if (!i.map.isEmpty()) s.add(i.map);
+        return new ArrayList<>(s);
+    }
+
+    /** Favoriet aan of uit (telt niet als aanpassing). */
+    boolean zetFavoriet(String id, boolean aan) {
+        Item i = zoek(id);
+        if (i == null || i.favoriet == aan) return false;
+        i.favoriet = aan;
+        return true;
+    }
 
     static String nieuwId() {
         byte[] b = new byte[16];
@@ -205,10 +241,14 @@ final class WachtwoordKluis {
             if (nieuw.id.isEmpty()) nieuw.id = nieuwId();
             nieuw.gemaakt = nu;
             nieuw.bron = ""; nieuw.bronId = ""; nieuw.vinger = ""; nieuw.eigen = false; nieuw.conflict = null;
+            nieuw.map = schoneMap(nieuw.map);
+            nieuw.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
             items.add(nieuw);
             return;
         }
         boolean anders = !velden(oud, nieuw);
+        if (!oud.wachtwoord.equals(nieuw.wachtwoord)) oud.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
+        oud.favoriet = nieuw.favoriet; oud.map = schoneMap(nieuw.map);
         oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
         oud.notitie = nieuw.notitie; oud.websites = new ArrayList<>(nieuw.websites); oud.totp = nieuw.totp;
         if (anders) { oud.gewijzigd = nu; if (!oud.bron.isEmpty()) oud.eigen = true; }
@@ -237,6 +277,7 @@ final class WachtwoordKluis {
         Item i = zoek(id);
         if (i == null || i.conflict == null) return false;
         Item c = i.conflict;
+        if (!i.wachtwoord.equals(c.wachtwoord)) i.wwSinds = c.wachtwoord.isEmpty() ? 0 : nu;
         i.soort = c.soort; i.titel = c.titel; i.gebruiker = c.gebruiker; i.wachtwoord = c.wachtwoord; i.notitie = c.notitie;
         i.websites = new ArrayList<>(c.websites); i.totp = c.totp; i.vinger = c.vinger; i.eigen = false; i.conflict = null; i.gewijzigd = nu;
         return true;
@@ -317,11 +358,13 @@ final class WachtwoordKluis {
             if (oud == null) {
                 if (items.size() >= MAX_ITEMS) { u.overgeslagen++; continue; }
                 nieuw.id = nieuwId(); nieuw.bron = bron; nieuw.bronId = id; nieuw.gemaakt = nu; nieuw.gewijzigd = nu;
+                nieuw.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
                 items.add(nieuw);
                 u.nieuw++;
             } else if (oud.vinger.equals(nieuw.vinger)) {
                 oud.conflict = null; // de bron zegt weer wat hij eerder zei: geen verschil meer om te melden
             } else if (!oud.eigen) {
+                if (!oud.wachtwoord.equals(nieuw.wachtwoord)) oud.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
                 oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
                 oud.notitie = nieuw.notitie; oud.websites = nieuw.websites; oud.totp = nieuw.totp; oud.vinger = nieuw.vinger; oud.gewijzigd = nu;
                 oud.conflict = null;
@@ -379,8 +422,10 @@ final class WachtwoordKluis {
     static final String LETTERS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ", CIJFERS = "23456789", TEKENS = "!#$%&*+-=?@_";
 
     /** Een willekeurig wachtwoord; van elke gekozen soort minstens één teken. Zonder tekens die op elkaar lijken (0/O, 1/l/I). */
+    static final int MIN_LENGTE = 8, MAX_LENGTE = 64;
+
     static String genereer(int lengte, boolean cijfers, boolean tekens, Random r) {
-        lengte = Math.max(8, Math.min(64, lengte));
+        lengte = Math.max(MIN_LENGTE, Math.min(MAX_LENGTE, lengte));
         String alles = LETTERS + (cijfers ? CIJFERS : "") + (tekens ? TEKENS : "");
         char[] uit = new char[lengte];
         for (int n = 0; n < 100; n++) {

@@ -2158,6 +2158,13 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   (`backup_rules.xml`, `data_rules.xml`: de sleutel blijft op de telefoon). Een bewaarde Bitwarden-sleutel wordt alleen
   vergeten als hij de eigen items echt niet meer opent (`BitwardenKluis.sleutelPast`). Logsoort `WACHTWOORDEN` alleen aantallen en
   vaste woorden.
+- **Vormgeving zoals andere wachtwoordmanagers** (wens van Rene, 14-12-2026: "heel simpel en niet gebruiksvriendelijk";
+  keuzes: geen invullen in andere apps, alleen logins en notities, gezondheid alleen op de telefoon): lijst met letter
+  (`letter`, `avatar`), kopieerknop per rij, lang drukken = `snelMenu`, filters (`filter`: alles/fav/login/notitie/2fa/letop/
+  verschil/map:…), sorteren (`sortering`), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
+  `WachtwoordSterkte`); generator met schuif (`MIN_LENGTE`–`MAX_LENGTE`); gezondheid (`gezondheid()`,
+  `WachtwoordGezondheid`: zwak, dubbel, oud via `wwSinds`). Items hebben `favoriet`, `map` en `wwSinds` (tellen niet als
+  aanpassing van een item uit een bron). Test: `WachtwoordGezondheidTest`.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
