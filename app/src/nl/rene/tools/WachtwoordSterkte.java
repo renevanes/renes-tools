@@ -11,6 +11,7 @@ import java.util.Set;
  * bekende wachtwoorden. Er gaat niets naar buiten.
  */
 final class WachtwoordSterkte {
+    private static final java.util.regex.Pattern JAAR = java.util.regex.Pattern.compile("(?:19|20)\\d\\d");
     private WachtwoordSterkte() { }
 
     /** Bekende, veelgebruikte wachtwoorden en woorden (kleine letters, zonder cijfers en tekens aan het eind). */
@@ -59,7 +60,7 @@ final class WachtwoordSterkte {
             lengte += voorspelbaar ? 0.25 : 1;
         }
         double b = lengte * perTeken;
-        if (l.matches(".*(19|20)\\d\\d.*")) b -= 6; // een jaartal
+        if (JAAR.matcher(l).find()) b -= 6; // een jaartal
         if (!klein && !groot && !teken) b = Math.min(b, lengte * 3.32); // alleen cijfers
         return Math.max(0, b);
     }

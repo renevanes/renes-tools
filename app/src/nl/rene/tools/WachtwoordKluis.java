@@ -174,7 +174,7 @@ final class WachtwoordKluis {
 
     static final int MAX_MAP = 60;
 
-    /** Een mapnaam: één regel, zonder schuine strepen aan het begin of eind, hooguit MAX_MAP tekens. */
+    /** Een mapnaam: één regel, hooguit MAX_MAP tekens. */
     static String schoneMap(String m) {
         if (m == null) return "";
         String t = m.replaceAll("[\\r\\n\\t]+", " ").trim();

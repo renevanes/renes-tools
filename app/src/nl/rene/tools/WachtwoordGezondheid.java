@@ -21,16 +21,28 @@ final class WachtwoordGezondheid {
     static Map<String, List<WachtwoordKluis.Item>> check(List<WachtwoordKluis.Item> items, long nu) {
         Map<String, List<WachtwoordKluis.Item>> uit = new LinkedHashMap<>();
         uit.put(ZWAK, new ArrayList<>()); uit.put(DUBBEL, new ArrayList<>()); uit.put(OUD, new ArrayList<>());
-        Map<String, Integer> tel = new HashMap<>();
-        for (WachtwoordKluis.Item i : items)
-            if (telt(i)) tel.put(i.wachtwoord, tel.containsKey(i.wachtwoord) ? tel.get(i.wachtwoord) + 1 : 1);
+        // Hergebruikt = hetzelfde wachtwoord bij verschillende accounts. Hetzelfde account uit twee bronnen
+        // (KeePass en Bitwarden: zelfde titel en gebruikersnaam) telt één keer.
+        Map<String, java.util.Set<String>> tel = new HashMap<>();
+        for (WachtwoordKluis.Item i : items) {
+            if (!telt(i)) continue;
+            java.util.Set<String> acc = tel.get(i.wachtwoord);
+            if (acc == null) tel.put(i.wachtwoord, acc = new java.util.HashSet<>());
+            acc.add(account(i));
+        }
         for (WachtwoordKluis.Item i : items) {
             if (!telt(i)) continue;
             if (WachtwoordSterkte.score(i.wachtwoord) <= 1) uit.get(ZWAK).add(i);
-            if (tel.get(i.wachtwoord) > 1) uit.get(DUBBEL).add(i);
+            if (tel.get(i.wachtwoord).size() > 1) uit.get(DUBBEL).add(i);
             if (i.wwSinds > 0 && nu - i.wwSinds > OUD_MS) uit.get(OUD).add(i);
         }
         return uit;
+    }
+
+    static String account(WachtwoordKluis.Item i) {
+        String t = i.titel == null ? "" : i.titel.trim().toLowerCase(java.util.Locale.ROOT);
+        String g = i.gebruiker == null ? "" : i.gebruiker.trim().toLowerCase(java.util.Locale.ROOT);
+        return t + "\n" + g;
     }
 
     /** Hoeveel items minstens één probleem hebben. */

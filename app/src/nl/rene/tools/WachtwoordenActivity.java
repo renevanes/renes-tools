@@ -244,6 +244,9 @@ public final class WachtwoordenActivity extends Activity {
 
     // ---------- opbouw ----------
 
+    /** Een kop voor TalkBack (pas vanaf Android 9; dit venster draait vanaf Android 8). */
+    private static void kopje(View v) { if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true); }
+
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private void palette() {
@@ -318,7 +321,7 @@ public final class WachtwoordenActivity extends Activity {
         TextView v = label(p, t, 18, ink);
         v.setTypeface(Typeface.DEFAULT_BOLD);
         v.setPadding(0, dp(16), 0, dp(4));
-        v.setAccessibilityHeading(true);
+        kopje(v);
         return v;
     }
 
@@ -466,6 +469,7 @@ public final class WachtwoordenActivity extends Activity {
 
     /** Bewaart de kluis op een eigen draad (een latere momentopname gaat altijd voor). */
     private void opslaan() {
+        versie++;
         kluis.sorteer();
         final String json = kluis.json();
         final long nr = WachtwoordKluis.volgende();
@@ -547,7 +551,7 @@ public final class WachtwoordenActivity extends Activity {
             TextView k = label(p, kop, 14, primary);
             k.setTypeface(Typeface.DEFAULT_BOLD);
             k.setPadding(dp(4), dp(14), 0, dp(4));
-            k.setAccessibilityHeading(true);
+            kopje(k);
         }
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -619,7 +623,7 @@ public final class WachtwoordenActivity extends Activity {
             balk.setVisibility(w.isEmpty() ? View.GONE : View.VISIBLE);
             int s = WachtwoordSterkte.score(w);
             int k = sterkteKleur(s);
-            for (int n = 0; n < 4; n++) stukken[n].setBackground(vlak(n <= Math.max(0, s - 1) || (s == 0 && n == 0) ? k : 0x337F7F7F));
+            for (int n = 0; n < 4; n++) stukken[n].setBackground(vlak(n < Math.max(1, s) ? k : 0x337F7F7F));
             woord.setText(sterkteTekst(s));
             woord.setTextColor(k);
             balk.setContentDescription(tr("Sterkte: ", "Strength: ") + sterkteTekst(s));
@@ -657,6 +661,9 @@ public final class WachtwoordenActivity extends Activity {
     /** naam of gewijzigd. */
     private String sortering = "naam";
     private java.util.Set<String> letOp = new java.util.HashSet<>();
+    /** Voor welke kluis en welke versie letOp berekend is (opnieuw na elke wijziging: versie gaat omhoog in opslaan). */
+    private WachtwoordKluis letOpVan;
+    private int letOpVersie = -1, versie;
 
     private boolean pastFilter(WachtwoordKluis.Item i) {
         switch (filter) {
@@ -688,7 +695,7 @@ public final class WachtwoordenActivity extends Activity {
         TextView titel = new TextView(this);
         titel.setText(tr("Wachtwoorden", "Passwords"));
         titel.setTextSize(26); titel.setTextColor(ink); titel.setTypeface(Typeface.DEFAULT_BOLD);
-        titel.setAccessibilityHeading(true);
+        kopje(titel);
         kop.addView(titel, new LinearLayout.LayoutParams(0, -2, 1));
         kop.addView(icoon(R.drawable.ic_ww_gezond, tr("Gezondheid van je wachtwoorden", "Password health"), this::gezondheid));
         kop.addView(icoon(R.drawable.ic_ww_import, tr("Importeren", "Import"), this::bronnen));
@@ -699,9 +706,12 @@ public final class WachtwoordenActivity extends Activity {
             m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         }
 
-        java.util.Map<String, List<WachtwoordKluis.Item>> gz = WachtwoordGezondheid.check(kluis.items, System.currentTimeMillis());
-        letOp = new java.util.HashSet<>();
-        for (List<WachtwoordKluis.Item> l : gz.values()) for (WachtwoordKluis.Item i : l) letOp.add(i.id);
+        if (letOpVan != kluis || letOpVersie != versie) {
+            java.util.Map<String, List<WachtwoordKluis.Item>> gz = WachtwoordGezondheid.check(kluis.items, System.currentTimeMillis());
+            letOp = new java.util.HashSet<>();
+            for (List<WachtwoordKluis.Item> l : gz.values()) for (WachtwoordKluis.Item i : l) letOp.add(i.id);
+            letOpVan = kluis; letOpVersie = versie;
+        }
         int verschil = kluis.conflicten();
         List<String> mappen = kluis.mappen();
         if (("verschil".equals(filter) && verschil == 0) || ("letop".equals(filter) && letOp.isEmpty())
@@ -771,6 +781,7 @@ public final class WachtwoordenActivity extends Activity {
         });
         lijst.setOnItemLongClickListener((parent, view, pos, id) -> {
             if (pos < 0 || pos >= zichtbaar.size()) return false;
+            lijstPositie = lijst.getFirstVisiblePosition();
             snelMenu(zichtbaar.get(pos));
             return true;
         });
@@ -914,7 +925,7 @@ public final class WachtwoordenActivity extends Activity {
         kop.addView(icoon(R.drawable.ic_back, tr("Terug", "Back"), () -> lijst("")));
         TextView t = new TextView(this);
         t.setText(tr("Gezondheid", "Health")); t.setTextSize(24); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setAccessibilityHeading(true);
+        kopje(t);
         kop.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         p.addView(kop);
         java.util.Map<String, List<WachtwoordKluis.Item>> gz = WachtwoordGezondheid.check(kluis.items, System.currentTimeMillis());
@@ -968,7 +979,7 @@ public final class WachtwoordenActivity extends Activity {
     /** De schuif van de lengte. */
     static final class Schuif implements SeekBar.OnSeekBarChangeListener {
         private final java.util.function.IntConsumer r;
-        Schuif(WachtwoordenActivity a, java.util.function.IntConsumer r) { this.r = r; }
+        Schuif(java.util.function.IntConsumer r) { this.r = r; }
         @Override public void onProgressChanged(SeekBar s, int n, boolean zelf) { r.accept(n); }
         @Override public void onStartTrackingTouch(SeekBar s) { }
         @Override public void onStopTrackingTouch(SeekBar s) { }
@@ -991,6 +1002,7 @@ public final class WachtwoordenActivity extends Activity {
         balk.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         ImageButton ster = icoon(i.favoriet ? R.drawable.ic_ww_ster_vol : R.drawable.ic_ww_ster,
                 i.favoriet ? tr("Uit favorieten", "Remove from favourites") : tr("Favoriet maken", "Add to favourites"), () -> {
+                    if (!nogOpen()) { finish(); return; }
                     if (kluis.zetFavoriet(i.id, !i.favoriet)) opslaan();
                     vanuitGezond = gezond;
                     detail(i.id);
@@ -1012,7 +1024,7 @@ public final class WachtwoordenActivity extends Activity {
         kol.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(this);
         t.setText(naam); t.setTextSize(22); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setAccessibilityHeading(true);
+        kopje(t);
         kol.addView(t);
         List<String> onder = new ArrayList<>();
         onder.add(WachtwoordKluis.NOTITIE.equals(i.soort) ? tr("Notitie", "Note") : tr("Login", "Login"));
@@ -1121,9 +1133,11 @@ public final class WachtwoordenActivity extends Activity {
                 + tr(" is het ook veranderd", " it changed too") + (anders.isEmpty() ? "." : " (" + TextUtils.join(", ", anders) + ")."), 15, ink);
         if (!c.gebruiker.equals(i.gebruiker)) label(p, tr("Gebruikersnaam in ", "Username in ") + bron + ": " + WachtwoordLijst.kort(c.gebruiker, 200), 14, muted);
         rij(p, knop(tr("Versie van ", "Use ") + bron + tr(" nemen", " version"), false, () -> {
+            if (!nogOpen()) { finish(); return; }
             if (kluis.neemOver(i.id, System.currentTimeMillis())) opslaan();
             detail(i.id);
         }), knop(tr("Mijn versie houden", "Keep my version"), false, () -> {
+            if (!nogOpen()) { finish(); return; }
             if (kluis.houdEigen(i.id)) opslaan();
             detail(i.id);
         }));
@@ -1200,7 +1214,7 @@ public final class WachtwoordenActivity extends Activity {
         };
         Runnable lengteZet = () -> lengteTekst.setText(tr("Lengte: ", "Length: ") + lengte + tr(" tekens", " characters"));
         lengteZet.run();
-        schuif.setOnSeekBarChangeListener(new Schuif(this, n -> { lengte = WachtwoordKluis.MIN_LENGTE + n; lengteZet.run(); }));
+        schuif.setOnSeekBarChangeListener(new Schuif(n -> { lengte = WachtwoordKluis.MIN_LENGTE + n; lengteZet.run(); }));
         Button maak = knop(tr("Nieuw wachtwoord maken", "Generate new password"), false, () -> {
             maakNu.run();
             Toast.makeText(this, tr("Nieuw wachtwoord ingevuld. Tik op het oogje om het te zien.", "New password filled in. Tap the eye to see it."), Toast.LENGTH_SHORT).show();
@@ -1264,7 +1278,7 @@ public final class WachtwoordenActivity extends Activity {
         final WachtwoordKluis.Item basis = nu[0];
         terug = () -> {
             lees.run();
-            if (WachtwoordKluis.gelijk(nu[0], basis)) { naarVorige.run(); return; }
+            if (WachtwoordKluis.gelijk(nu[0], basis) && nu[0].map.equals(basis.map) && nu[0].favoriet == basis.favoriet) { naarVorige.run(); return; }
             new AlertDialog.Builder(this).setMessage(tr("Je wijzigingen weggooien?", "Discard your changes?"))
                     .setNegativeButton(tr("Verder bewerken", "Keep editing"), null)
                     .setPositiveButton(tr("Weggooien", "Discard"), (d, x) -> naarVorige.run()).show();

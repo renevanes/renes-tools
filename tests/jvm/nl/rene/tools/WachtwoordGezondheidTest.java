@@ -36,6 +36,13 @@ public class WachtwoordGezondheidTest {
         check(c.get(WachtwoordGezondheid.DUBBEL).size() == 2, "dubbel");
         check(c.get(WachtwoordGezondheid.OUD).size() == 1 && c.get(WachtwoordGezondheid.OUD).get(0).titel.equals("D"), "oud");
         check(WachtwoordGezondheid.aantal(c) == 4, "aantal items met een probleem");
+        // Hetzelfde account uit twee bronnen (KeePass en Bitwarden) is geen hergebruik
+        java.util.List<WachtwoordKluis.Item> twee = new java.util.ArrayList<>();
+        WachtwoordKluis.Item x = login("Mail", "Ab3!xY9#qW2z"); x.gebruiker = "rene"; twee.add(x);
+        WachtwoordKluis.Item y = login(" mail ", "Ab3!xY9#qW2z"); y.gebruiker = "Rene"; y.id = "2"; twee.add(y);
+        check(WachtwoordGezondheid.check(twee, nu).get(WachtwoordGezondheid.DUBBEL).isEmpty(), "zelfde account uit twee bronnen");
+        WachtwoordKluis.Item z = login("Bank", "Ab3!xY9#qW2z"); z.gebruiker = "rene"; z.id = "3"; twee.add(z);
+        check(WachtwoordGezondheid.check(twee, nu).get(WachtwoordGezondheid.DUBBEL).size() == 3, "ander account: wel hergebruikt");
 
         // wwSinds: alleen nieuw bij een ander wachtwoord
         WachtwoordKluis.Item d = k.items.get(4).kopie();
