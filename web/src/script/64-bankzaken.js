@@ -727,9 +727,10 @@ function bkRekHernoem(a){ askInput('Naam van de rekening', a, bkRekInfo(a).naam 
 function bkRekSoortZet(a, soort){ bkRekZet(a, 'soort', soort); bkHerbereken(); bkRekeningen(); if (bkSave()) toast(t(soort === 'zakelijk' ? '{naam} is nu zakelijk' : '{naam} is nu privé', { naam: bkRekNaam(a) })); bkRender(); }
 function bkRekMenu(a){
   const soort = bkRekSoort(a), eigen = (bk.store.eigen || []).findIndex(e => e.iban === a);
-  const acts = [['Naam wijzigen', () => bkRekHernoem(a), 'edit'],
-    [(soort === 'prive' ? '✓ ' : '') + t('Privérekening'), () => bkRekSoortZet(a, 'prive')],
-    [(soort === 'zakelijk' ? '✓ ' : '') + t('Zakelijke rekening'), () => bkRekSoortZet(a, 'zakelijk')]];
+  // Privé of zakelijk als twee tegels bovenaan (de gekozen is gevuld; het menu blijft open), daaronder de keuzes
+  const acts = [{ tegels: [sheetSchakel(t('Privérekening'), soort === 'prive', () => bkRekSoortZet(a, 'prive'), 'user', false),
+    sheetSchakel(t('Zakelijke rekening'), soort === 'zakelijk', () => bkRekSoortZet(a, 'zakelijk'), 'wallet', false)], opnieuw: () => bkRekMenu(a) },
+    ['Naam wijzigen', () => bkRekHernoem(a), 'edit']];
   if (eigen >= 0) acts.push(['Weghalen', () => bkEigenWeg(eigen), 'trash']);
   bk.venster = true;
   openSheet(bkRekNaam(a), a, acts);

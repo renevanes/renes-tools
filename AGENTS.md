@@ -412,6 +412,13 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   (`{ tegels: [[label, fn, 'icoon', { aan, stand }], …] }`, `aria-pressed`). Zo het menu van de speler (wens van Rene,
   14-12-2026: aantrekkelijker, met pictogrammen): tegels Avondmodus, Doorspelen bij bellen en Zwevende speler; na een tik
   gaat het menu weer open met de nieuwe stand (`plMenuOpnieuw`). Test: `tests/ui/avondmodus.test.js`.
+  **Elk actiemenu zo** (wens van Rene, 14-12-2026: "meer menu's dezelfde behandeling"): elke keuze een pictogram, een
+  aan/uit-stand (favoriet, beluisterd, gedownload, meldingen, verbonden, zakelijk, …) als tegel met
+  `sheetSchakel(label, aan, fn, icoon, stand)` (stand `false` = alleen gevuld, zonder Aan/Uit) en `{ tegels, opnieuw: () => menu(…) }`
+  zodat het menu na een tik weer opengaat (niet als er intussen een venster of ander menu openging; zoek het item op sleutel,
+  niet op plek in een lijst die kan veranderen). Geen "X aanzetten"/"X uitzetten" als tekst meer. Keuzelijsten (een groep,
+  een tijd, een document kiezen) blijven gewone rijen. Een losse app filtert ook de tegels (`45-losse-apps.js`). De skin
+  (`web/start.html`) heeft een eigen menu.
   **Volgorde rechts in de kop, in elke tool:** licht en donker (`hthema`), eigen acties (verversen, nieuw), instellingen
   (`hset`) en als laatste het menu ⋯. **Nooit schuifjes én ⋯ in dezelfde kop** (wens van Rene, 04-12-2026: "twee type
   instellingenmenu's"): heeft een tool een instellingenscherm, dan staan de zeldzame acties daar (zoals Podcasts →

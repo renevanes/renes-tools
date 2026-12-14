@@ -258,10 +258,11 @@ function ciArchive(id, on){
 function ciMenu(id){
   const q = ciQ(id); if (!q) return;
   const qs = (ciSt.questions || []).filter(x => !!x.archived === !!q.archived), i = qs.indexOf(q), acts = [];
+  // Aan of uit als tegel bovenaan (het menu blijft open met de nieuwe stand), daaronder de keuzes
+  if (!q.archived) acts.push({ tegels: [sheetSchakel(t('Meldingen'), !!q.on, () => ciSetOn(id, !q.on), 'bell')], opnieuw: () => ciMenu(id) });
   acts.push(['Terugkijken', () => ciOpen(id), 'calendar']);
   if (!q.archived) {
     acts.push(['Bewerken', () => ciEdit(id), 'edit']);
-    acts.push([q.on ? 'Uitzetten (geen meldingen)' : 'Aanzetten', () => ciSetOn(id, !q.on), q.on ? 'bell' : 'bell']);
     acts.push(['Melding nu proberen', () => ciPreview(id), 'bell']);
   }
   if (i > 0) acts.push(['Omhoog', () => { Android.checkinMove(id, -1); ciAfter(); }, 'up']);

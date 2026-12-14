@@ -270,21 +270,21 @@ function faLog(id){
   const tekst = faLogTekst(l);
   if (!tekst) { toast('Nog geen ophaallogboek; haal eerst facturen op'); return; }
   openSheet('Logboek ophalen', l.naam, [
-    ['Bekijken', () => askConfirm('Logboek ophalen', tekst, 'Sluiten', () => {})],
-    ['Kopiëren', () => { Android.aiCopy(tekst); toast('Gekopieerd'); }],
-    ['Delen', () => Android.aiShare(tekst)]
+    ['Bekijken', () => askConfirm('Logboek ophalen', tekst, 'Sluiten', () => {}), 'eye'],
+    ['Kopiëren', () => { Android.aiCopy(tekst); toast('Gekopieerd'); }, 'copy'],
+    ['Delen', () => Android.aiShare(tekst), 'share']
   ]);
 }
 /** Menu van een leverancier uit de mail: klopt het, hoort hij bij een andere, overslaan. */
 function faUitMenu(l){
   const id = l.id, v = faVoorstel(l), bron = faSt.leveranciers.find(x => (l.bronnen || []).includes(x.id) && x.soort === 'mail');
   const acts = [
-    ...(l.nieuw ? [[t('Klopt'), () => { const e = Android.facturenLevKlopt(id); if (e) toast(e); else toast(t('✓ {naam} staat erbij', { naam: faNaam(l) })); faRender(); }]] : []),
-    ...(v ? [[t('Hoort bij {naam}', { naam: v.naam }), () => faSamen(l, v)]] : []),
-    [l.facturen || l.aantal ? t('Facturen bekijken ({n})', { n: l.facturen || l.aantal }) : t('Facturen bekijken'), () => faDossierVan(id)],
-    [t('Bewerken: naam, herkenning en opslag'), () => flOpen(l)],
-    [t('Samenvoegen met…'), () => faSamenKies(l)],
-    ...(id === FA_NIET_HERKEND ? [[t('Overslaan…'), () => faOverslaan(l)]] : l.zelf ? [[t('Verwijderen…'), () => faZelfWeg(l)]] : [[t('Verwijderen en blokkeren…'), () => faBlokVraag(l)]])];
+    ...(l.nieuw ? [[t('Klopt'), () => { const e = Android.facturenLevKlopt(id); if (e) toast(e); else toast(t('✓ {naam} staat erbij', { naam: faNaam(l) })); faRender(); }, 'check']] : []),
+    ...(v ? [[t('Hoort bij {naam}', { naam: v.naam }), () => faSamen(l, v), 'folder']] : []),
+    [l.facturen || l.aantal ? t('Facturen bekijken ({n})', { n: l.facturen || l.aantal }) : t('Facturen bekijken'), () => faDossierVan(id), 'document'],
+    [t('Bewerken: naam, herkenning en opslag'), () => flOpen(l), 'edit'],
+    [t('Samenvoegen met…'), () => faSamenKies(l), 'copy'],
+    ...(id === FA_NIET_HERKEND ? [[t('Overslaan…'), () => faOverslaan(l), 'close']] : l.zelf ? [[t('Verwijderen…'), () => faZelfWeg(l), 'trash']] : [[t('Verwijderen en blokkeren…'), () => faBlokVraag(l), 'trash']])];
   openSheet(faNaam(l), (bron ? t('Uit {bron}', { bron: bron.naam }) + ' · ' : '') + faUitTekst(l), acts);
 }
 /** Dossier met alleen de facturen van deze leverancier. */
@@ -324,14 +324,14 @@ function faOpen(id){
   if (faUit(l)) { faUitMenu(l); return; }
   const busy = !!faSt.bezig;
   const acts = [
-    ['Nu ophalen', () => faNu(id, false)],
-    ...(l.soort === 'mail' ? [] : [['Ophalen en meekijken', () => faNu(id, true)]]),
-    [l.facturen ? (l.aantal > l.facturen ? t('Facturen bekijken ({n}, met bijlagen {docs} documenten)', { n: l.facturen, docs: l.aantal }) : t('Facturen bekijken ({n})', { n: l.facturen })) : l.aantal ? t('Facturen bekijken ({n})', { n: l.aantal }) : t('Facturen bekijken'), () => faBekijk(l)],
-    ['Geschiedenis', () => faGeschiedenis(l)],
-    ['Logboek ophalen', () => faLog(id)],
-    ['Alles van de periode opnieuw ophalen', () => askConfirm(t('Alles opnieuw ophalen?'), t('De app haalt alle facturen van de gekozen periode ({periode}) nog een keer op. Wat al binnen is, komt er niet dubbel in.', { periode: faPeriodeTekst(l) }), t('Ophalen'), () => { const e = Android.facturenOpnieuw(id); if (e) { toast(e); return; } faNu(id, false); })],
-    ['Instellingen', () => flOpen(l)],
-    ['Verwijderen…', () => askConfirm(t('{naam} verwijderen?', { naam: l.naam }), 'De instellingen en de facturen in de app gaan weg. Kopieën in je backup-map en in Eigen Cloud blijven staan.', 'Verwijderen', () => { const e = Android.facturenVerwijder(id); if (e) toast(e); faRender(); })]];
+    ['Nu ophalen', () => faNu(id, false), 'download'],
+    ...(l.soort === 'mail' ? [] : [['Ophalen en meekijken', () => faNu(id, true), 'eye']]),
+    [l.facturen ? (l.aantal > l.facturen ? t('Facturen bekijken ({n}, met bijlagen {docs} documenten)', { n: l.facturen, docs: l.aantal }) : t('Facturen bekijken ({n})', { n: l.facturen })) : l.aantal ? t('Facturen bekijken ({n})', { n: l.aantal }) : t('Facturen bekijken'), () => faBekijk(l), 'document'],
+    ['Geschiedenis', () => faGeschiedenis(l), 'clock'],
+    ['Logboek ophalen', () => faLog(id), 'notes'],
+    ['Alles van de periode opnieuw ophalen', () => askConfirm(t('Alles opnieuw ophalen?'), t('De app haalt alle facturen van de gekozen periode ({periode}) nog een keer op. Wat al binnen is, komt er niet dubbel in.', { periode: faPeriodeTekst(l) }), t('Ophalen'), () => { const e = Android.facturenOpnieuw(id); if (e) { toast(e); return; } faNu(id, false); }), 'refresh'],
+    ['Instellingen', () => flOpen(l), 'settings'],
+    ['Verwijderen…', () => askConfirm(t('{naam} verwijderen?', { naam: l.naam }), 'De instellingen en de facturen in de app gaan weg. Kopieën in je backup-map en in Eigen Cloud blijven staan.', 'Verwijderen', () => { const e = Android.facturenVerwijder(id); if (e) toast(e); faRender(); }), 'trash']];
   openSheet(l.naam, busy ? 'Er wordt nu opgehaald: even wachten' : faStatus(l), busy ? acts.filter(a => !/^(Nu ophalen|Ophalen en meekijken|Alles van de periode)/.test(a[0])) : acts);
 }
 function faNu(id, meekijken){
@@ -1120,10 +1120,10 @@ function foRender(laad){
 function foOpen(id){
   const o = foSt.lijst.find(x => x.id === id); if (!o) return;
   openSheet(o.naam, (o.open ? tn(o.open, '{n} factuur staat klaar', '{n} facturen staan klaar') : t('Alles is al aangeleverd')) + ' · ' + foPlanTekst(o), [
-    [t('Nu versturen') + (o.open ? ' (' + o.open + ')' : ''), () => foNu(id, false)],
-    ['Proef naar mezelf', () => foNu(id, true)],
-    ['Instellingen', () => foForm(o)],
-    ['Verwijderen…', () => askConfirm(t('{naam} verwijderen?', { naam: o.naam }), 'Wat al verstuurd is, blijft in het dossier staan.', 'Verwijderen', () => { const e = Android.facturenOntvangerWeg(id); if (e) toast(e); foRender(); faLaad(); faSamenvatting(); })]]);
+    [t('Nu versturen') + (o.open ? ' (' + o.open + ')' : ''), () => foNu(id, false), 'mail'],
+    ['Proef naar mezelf', () => foNu(id, true), 'user'],
+    ['Instellingen', () => foForm(o), 'settings'],
+    ['Verwijderen…', () => askConfirm(t('{naam} verwijderen?', { naam: o.naam }), 'Wat al verstuurd is, blijft in het dossier staan.', 'Verwijderen', () => { const e = Android.facturenOntvangerWeg(id); if (e) toast(e); foRender(); faLaad(); faSamenvatting(); }), 'trash']]);
 }
 function foNu(id, proef){
   const o = foSt.lijst.find(x => x.id === id);

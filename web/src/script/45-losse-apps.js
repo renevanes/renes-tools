@@ -48,8 +48,10 @@ if (SOLO) {
   jumpTo = function(name, open){ if (soloOk(name)) _jump(name, open); };
   const _sheet = openSheet;
   openSheet = function(title, sub, acts, onDismiss){
-    const ok = (acts || []).filter(a => !Array.isArray(a) || soloSrcOk(a[1]));
-    if (!ok.some(Array.isArray)) { if (onDismiss) onDismiss(); return; }
+    // Ook de tegels bovenaan (een rij die leeg raakt valt weg in openSheet)
+    const ok = (acts || []).map(a => a && Array.isArray(a.tegels) ? Object.assign({}, a, { tegels: a.tegels.filter(x => Array.isArray(x) && soloSrcOk(x[1])) }) : a)
+      .filter(a => !Array.isArray(a) || soloSrcOk(a[1]));
+    if (!ok.some(a => Array.isArray(a) || (a && Array.isArray(a.tegels) && a.tegels.length))) { if (onDismiss) onDismiss(); return; }
     _sheet(title, sub, ok, onDismiss);
   };
   const _back = window.goBack;

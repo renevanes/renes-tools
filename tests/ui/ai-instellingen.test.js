@@ -43,8 +43,8 @@ const { chromium } = require('playwright');
     // Snel naar de antwoorden vanuit het gesprek
     await pg.evaluate(() => show('ai')); await pg.waitForTimeout(150);
     await pg.click('#ai-menu'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).some(t => t.startsWith('Antwoorden: kort, creatief')), 'menu in het gesprek: huidige antwoordstijl');
-    await pg.click('#sheet-acts button:has-text("Antwoorden:")'); await pg.waitForTimeout(150);
+    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent + '|' + (e.dataset.stand || '')))).some(t => t.startsWith('Antwoorden|kort, creatief')), 'menu in het gesprek: huidige antwoordstijl (stand rechts)');
+    await pg.click('#sheet-acts button:has-text("Antwoorden")'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'aisetanswer'), 'menu: rechtstreeks naar Antwoorden');
     // Herstellen
     await pg.evaluate(() => show('aiset')); await pg.waitForTimeout(120);

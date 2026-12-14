@@ -57,11 +57,11 @@ function spRenderLib(){
 function spRelink(){ const e = Android.spotifyLink(spSt.clientId || ''); if (e) toast(e); else toast('Log in bij Spotify en geef toestemming; kom daarna terug'); }
 function spLibOpen(kind){
   const k = (spLibD.kinds || []).find(x => x.kind === kind); if (!k) return;
-  const acts = [['Bekijken', () => spLibShow(k, false)]];
-  if (kind === 'shows' && k.n > 0) acts.push(['Overnemen in Podcasts', () => pspOpen('backup')]);
-  if (k.gone) acts.push([t('Verdwenen bekijken ({n})', { n: k.gone }), () => spLibShow(k, true)],
-    [t('↩ Verdwenen terugzetten in Spotify ({n})', { n: k.gone }), () => spLibRestore(k, 'gone')]);
-  if (k.restore && k.n > 0) acts.push(['Alles terugzetten in Spotify…', () => askConfirm('Alles terugzetten?', t(k.gone ? 'Alle {n} uit de backup (ook de {weg} verdwenen) komen (weer) in "{naam}" in Spotify. Wat er al in staat, blijft gewoon staan. Handig voor een nieuw account.' : 'Alle {n} uit de backup komen (weer) in "{naam}" in Spotify. Wat er al in staat, blijft gewoon staan. Handig voor een nieuw account.', { n: k.n + (k.gone || 0), weg: k.gone, naam: t(k.name) }), 'Terugzetten', () => spLibRestore(k, 'all'))]);
+  const acts = [['Bekijken', () => spLibShow(k, false), 'eye']];
+  if (kind === 'shows' && k.n > 0) acts.push(['Overnemen in Podcasts', () => pspOpen('backup'), 'headphones']);
+  if (k.gone) acts.push([t('Verdwenen bekijken ({n})', { n: k.gone }), () => spLibShow(k, true), 'eye'],
+    [t('↩ Verdwenen terugzetten in Spotify ({n})', { n: k.gone }), () => spLibRestore(k, 'gone'), 'refresh']);
+  if (k.restore && k.n > 0) acts.push(['Alles terugzetten in Spotify…', () => askConfirm('Alles terugzetten?', t(k.gone ? 'Alle {n} uit de backup (ook de {weg} verdwenen) komen (weer) in "{naam}" in Spotify. Wat er al in staat, blijft gewoon staan. Handig voor een nieuw account.' : 'Alle {n} uit de backup komen (weer) in "{naam}" in Spotify. Wat er al in staat, blijft gewoon staan. Handig voor een nieuw account.', { n: k.n + (k.gone || 0), weg: k.gone, naam: t(k.name) }), 'Terugzetten', () => spLibRestore(k, 'all')), 'refresh']);
   openSheet(t(k.name), t('{n} in de backup', { n: k.n }) + (k.gone ? ' · ' + t('{n} verdwenen', { n: k.gone }) : ''), acts);
 }
 function spLibShow(k, gone){
@@ -108,9 +108,9 @@ function spImport(){ uiBezig(t('Playlists overnemen…'), 'onSpotifyImported'); 
 window.onSpotifyImported = function(r){ $('#sp-import').disabled = false; toast(r.error || t('✓ {n} playlists overgenomen', { n: r.count })); if (current === 'spotify') spRender(); };
 function spMenu(){
   openSheet('Spotify', spSt.user || '', [
-    ['Wat er veranderde', () => { $('#sp-log-wrap').open = true; $('#sp-log-wrap').scrollIntoView({ behavior: 'smooth' }); }]].concat(spSt.encrypted && spSt.folder ? [
-    ['Kopie in de backup-map (onversleuteld)', () => spPlainCopy()]] : []).concat([
-    ['Ontkoppelen', () => askConfirm('Ontkoppelen?', 'De backups blijven op je telefoon en in je backup-map. Vanzelf backuppen stopt.', 'Ontkoppelen', () => { Android.spotifyUnlink(); spRender(); })]]));
+    ['Wat er veranderde', () => { $('#sp-log-wrap').open = true; $('#sp-log-wrap').scrollIntoView({ behavior: 'smooth' }); }, 'clock']].concat(spSt.encrypted && spSt.folder ? [
+    ['Kopie in de backup-map (onversleuteld)', () => spPlainCopy(), 'folder']] : []).concat([
+    ['Ontkoppelen', () => askConfirm('Ontkoppelen?', 'De backups blijven op je telefoon en in je backup-map. Vanzelf backuppen stopt.', 'Ontkoppelen', () => { Android.spotifyUnlink(); spRender(); }), 'plug']]));
 }
 /* Een playlist: link, versies en terugzetten */
 function spOpen(kind, i){

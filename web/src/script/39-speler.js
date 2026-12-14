@@ -461,10 +461,10 @@ function plQueuePlay(i, key){
 }
 function plQueueMenu(i){
   const r = plQueue[i]; if (!r) return;
-  const acts = [['Nu afspelen', () => plQueuePlay(i)]];
+  const acts = [['Nu afspelen', () => plQueuePlay(i), 'play']];
   if (i > 0) acts.push(['Bovenaan (als volgende)', () => { Android.podQueueMove(r.ep.key, 0); plQueueSig = ''; plRender(); }, 'up']);
   if (i < plQueue.length - 1) acts.push(['Eén omlaag', () => { Android.podQueueMove(r.ep.key, i + 1); plQueueSig = ''; plRender(); }, 'down']);
-  acts.push(['Uit Hierna halen', () => { Android.podQueueRemove(r.ep.key); plQueueSig = ''; plRender(); }]);
+  acts.push(['Uit Hierna halen', () => { Android.podQueueRemove(r.ep.key); plQueueSig = ''; plRender(); }, 'close']);
   openSheet(r.ep.title || 'Aflevering', (r.pod && r.pod.title) || '', acts);
 }
 function plQueueClear(){ askConfirm('Hierna wissen?', t('Alle {n} afleveringen gaan uit Hierna (niet uit de podcast).', { n: plQueue.length }), 'Wissen', () => { Android.podQueueClear(); plQueueSig = ''; plRender(); }); }

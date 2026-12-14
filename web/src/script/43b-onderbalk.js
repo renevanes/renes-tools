@@ -80,22 +80,22 @@ function obStandaard(){ const voor = obItems(); store.set('onderbalk', null); ob
 function obMenu(id){
   const l = obItems(), i = l.indexOf(id); if (i < 0) return;
   openSheet(obNaam(id), t('In de onderbalk'), [
-    ['Openen', () => tabGo(id)],
-    ...(i > 0 ? [['Naar links', () => obSchuif(id, -1)]] : []),
-    ...(i < l.length - 1 ? [['Naar rechts', () => obSchuif(id, 1)]] : []),
-    ['Uit de onderbalk halen', () => obWegMeld(id)],
-    ['Onderbalk aanpassen…', () => obAanpassen()]
+    ['Openen', () => tabGo(id), 'grid'],
+    ...(i > 0 ? [['Naar links', () => obSchuif(id, -1), 'left']] : []),
+    ...(i < l.length - 1 ? [['Naar rechts', () => obSchuif(id, 1), 'right']] : []),
+    ['Uit de onderbalk halen', () => obWegMeld(id), 'close'],
+    ['Onderbalk aanpassen…', () => obAanpassen(), 'settings']
   ]);
 }
 /* Vanuit het menu van een tegel: in de balk zetten (vol: kiezen welke plek hij vervangt) */
 function obMenuItems(tool){
   if (!obMag(tool) || (typeof SOLO !== 'undefined' && SOLO)) return [];
-  if (obIn(tool)) return [['Uit de onderbalk halen', () => obWegMeld(tool)]];
-  return [['In de onderbalk zetten', () => {
+  if (obIn(tool)) return [sheetSchakel(t('In de onderbalk'), true, () => obWegMeld(tool), 'grid', false)];
+  return [sheetSchakel(t('In de onderbalk'), false, () => {
     const l = obItems();
     if (l.length < OB_MAX) { obZetMeld(tool); return; }
     openSheet(t('Welke plek vervangen?'), t('De onderbalk is vol'), l.map((id, k) => [t('In plaats van {naam}', { naam: obNaam(id) }), () => obZetMeld(tool, k)]));
-  }]];
+  }, 'grid', false)];
 }
 /* Startscherm aanpassen → Tool toevoegen: alles wat erin kan en er nog niet in staat, op naam */
 function obKies(){

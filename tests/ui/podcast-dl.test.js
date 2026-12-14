@@ -16,20 +16,22 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => pdOpen(Android._pc.top[0])); await pg.waitForTimeout(400);
     ok(!(await pg.isVisible('#pd-dl')), 'niet gevolgd: geen "vanzelf downloaden"');
     await pg.click('#pd-eps .pcep[data-i="1"] .pcmore'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('↓ Downloaden voor offline'), 'menu: downloaden');
-    await pg.click('#sheet-acts button:has-text("Downloaden voor offline")'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => !!document.querySelector('#sheet-acts .sheet-tegel[data-icon=download][aria-pressed=false]')), 'menu: tegel Gedownload (uit)');
+    await pg.click('#sheet-acts .sheet-tegel:has-text("Gedownload")'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => !!document.querySelector('#sheet.on .sheet-tegel[data-icon=download][aria-pressed=true]')), 'menu blijft open: Gedownload aan');
+    await pg.evaluate(() => closeSheet());
     ok(/↓ \d+%|↓ Bezig/.test(await pg.textContent('#pd-eps .pcep[data-i="1"] small')), 'voortgang in de rij');
     await pg.waitForTimeout(2600);
     ok((await pg.textContent('#pd-eps .pcep[data-i="1"] small')).includes('✓ Offline'), 'klaar: offline');
     await pg.click('#pd-eps .pcep[data-i="1"] .pcmore'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('Download verwijderen'), 'menu: download verwijderen');
+    ok(await pg.evaluate(() => { const b = document.querySelector('#sheet-acts .sheet-tegel[data-icon=download]'); return b && b.getAttribute('aria-pressed') === 'true' && !b.dataset.stand; }), 'menu: Gedownload aan (tik = weghalen)');
     await pg.evaluate(() => closeSheet());
     // Beluisterd markeren: de download gaat vanzelf weg
     await pg.click('#pd-eps .pcep[data-i="2"] .pcmore'); await pg.waitForTimeout(100);
-    await pg.click('#sheet-acts button:has-text("Downloaden voor offline")'); await pg.waitForTimeout(2600);
+    await pg.click('#sheet-acts .sheet-tegel:has-text("Gedownload")'); await pg.waitForTimeout(100); await pg.evaluate(() => closeSheet()); await pg.waitForTimeout(2500);
     ok((await pg.textContent('#pd-eps .pcep[data-i="2"] small')).includes('✓ Offline'), 'tweede download klaar');
     await pg.click('#pd-eps .pcep[data-i="2"] .pcmore'); await pg.waitForTimeout(100);
-    await pg.click('#sheet-acts button:has-text("Markeren als beluisterd")'); await pg.waitForTimeout(200);
+    await pg.click('#sheet-acts .sheet-tegel:has-text("Beluisterd")'); await pg.waitForTimeout(200); await pg.evaluate(() => closeSheet());
     ok(await pg.evaluate(() => Android._dl.list.length === 1) && !(await pg.$$eval('#pd-eps .pcep small', x => x.map(e => e.textContent))).some(t => t.includes('✓ beluisterd') && t.includes('Offline')), 'beluisterd: download weg');
     // Volgen en vanzelf downloaden (hier met "alleen waar je het aanzet"; "alle podcasts" staat in podcast-periode.test.js)
     await pg.evaluate(() => Android.podDlPeriode(JSON.stringify({ periodeWelke: 'gekozen' })));
@@ -55,7 +57,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { const e = Object.assign({}, Android._pc.top[0].eps ? Android._pc.top[0].eps[0] : {}, { key: 'verder-1', title: 'Verder-aflevering', url: 'https://example.org/a.mp3' }); Android._pc.recent.push({ ep: e, pod: Android._pc.top[0], t: Date.now() }); pcRenderCont(); });
     await pg.click('#pc-cont-rij'); await pg.waitForTimeout(150);
     await pg.click('#pcx-new .pcep:last-child .pcmore'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent))).includes('↓ Downloaden voor offline'), 'verder luisteren: downloaden in het menu');
+    ok(await pg.evaluate(() => !!document.querySelector('#sheet-acts .sheet-tegel[data-icon=download]')), 'verder luisteren: downloaden in het menu');
     await pg.evaluate(() => { closeSheet(); goBack(); }); await pg.waitForTimeout(150);
     // Instellingen
     await pg.click('#pc-tab-dl'); await pg.waitForTimeout(100);

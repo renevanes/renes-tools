@@ -85,7 +85,7 @@ const { chromium } = require('playwright');
     await pg.screenshot({ path: __dirname + '/shots/podcast-afleveringen-' + scheme + '.png' });
     // Beluisterd: weg uit Verder luisteren
     await pg.click('#pd-resume .pcmore'); await pg.waitForTimeout(100);
-    await pg.click('#sheet-acts button:has-text("Markeren als beluisterd")'); await pg.waitForTimeout(150);
+    await pg.click('#sheet-acts .sheet-tegel:has-text("Beluisterd")'); await pg.waitForTimeout(150); await pg.evaluate(() => closeSheet());
     ok(!(await pg.isVisible('#pd-resume')) && await pg.evaluate(() => pdFeed.items[5].done === true), 'beluisterd: niet meer bij Verder luisteren, wel ✓ in de lijst');
     await pg.evaluate(() => { Android.podStop(); Android._pc.recent = []; pcPoll(true); });
 
@@ -123,7 +123,7 @@ const { chromium } = require('playwright');
     const gone = await pg.evaluate(() => pcNew[0].ep.key);
     await pg.click('#pc-new .pcep:first-child .pcmore'); await pg.waitForTimeout(100);
     acts = await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent));
-    ok(['Afspelen', 'Markeren als beluisterd', 'Uit deze lijst halen', '↓ Downloaden voor offline', 'Naar de podcast', 'Beschrijving'].every(t => acts.includes(t)), 'menu van een nieuwe aflevering');
+    ok(['Afspelen', 'Markeren als beluisterd', 'Uit deze lijst halen', 'Gedownload', 'Naar de podcast', 'Beschrijving'].every(t => acts.includes(t)), 'menu van een nieuwe aflevering');
     await pg.click('#sheet-acts button:has-text("Markeren als beluisterd")'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(k => !pcNew.some(r => r.ep.key === k) && Android._pc.prog[k].done, gone), 'beluisterd: uit Nieuwe afleveringen');
     // Beschrijving: niet in de lijst, pas opgehaald als je erom vraagt

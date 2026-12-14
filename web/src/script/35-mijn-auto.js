@@ -86,9 +86,11 @@ function carTripToggle(){ if (carSt.tripActive) Android.carTripStop(); else Andr
 function carExport(){ if (!plainOk('Het rittenoverzicht', carExport)) return; if (!carSt.dest) { toast('Kies eerst een backup-map (Instellingen)'); return; } uiBezig(t('Ritten exporteren…'), 'onCarExport'); Android.carExport(carMonth); }
 function carTripMenu(id){
   const tt = (carSt.tripList || []).find(x => x.id === id); if (!tt) return;
+  // Zakelijk als tegel bovenaan (het menu blijft open met de nieuwe stand), daaronder de keuzes met een pictogram
+  const zak = tt.type === 'zakelijk';
   openSheet(fmtDT(tt.start, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), carFmtKm(tt.m), [
-    [tt.type === 'zakelijk' ? 'Maak privé' : 'Maak zakelijk', () => { Android.carTripSet(id, tt.type === 'zakelijk' ? 'prive' : 'zakelijk', null); enterCar(); }],
-    ['Omschrijving…', () => askInput('Omschrijving', 'Bijv. klant of reden van de rit.', tt.note || '', 'Opslaan', v => { Android.carTripSet(id, null, v.trim()); enterCar(); })],
-    ['Route bekijken', () => { if (tt.route && typeof openTrack === 'function') jumpTo('track', () => openTrack(tt.route)); else toast('Route niet gevonden'); }],
-    ['Rit verwijderen', () => askConfirm('Rit verwijderen?', 'De route zelf blijft in Mijn routes.', 'Verwijderen', () => { Android.carTripDelete(id); enterCar(); })]]);
+    { tegels: [sheetSchakel(t('Zakelijk'), zak, () => { Android.carTripSet(id, zak ? 'prive' : 'zakelijk', null); enterCar(); }, 'wallet', zak ? t('Ja') : t('Privé'))], opnieuw: () => carTripMenu(id) },
+    ['Omschrijving…', () => askInput('Omschrijving', 'Bijv. klant of reden van de rit.', tt.note || '', 'Opslaan', v => { Android.carTripSet(id, null, v.trim()); enterCar(); }), 'edit'],
+    ['Route bekijken', () => { if (tt.route && typeof openTrack === 'function') jumpTo('track', () => openTrack(tt.route)); else toast('Route niet gevonden'); }, 'route'],
+    ['Rit verwijderen', () => askConfirm('Rit verwijderen?', 'De route zelf blijft in Mijn routes.', 'Verwijderen', () => { Android.carTripDelete(id); enterCar(); }), 'trash']]);
 }

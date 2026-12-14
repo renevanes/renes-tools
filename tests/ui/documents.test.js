@@ -77,7 +77,7 @@ const assert=require('node:assert/strict');
     // De kaart vult de bewaarde waarden weer in; verlopen wordt gemeld; favoriet via Meer werkt het vinkje bij.
     await kaart(A);assert.equal(await p.inputValue('#kl-edit-bedrag'),'77,50');assert.equal(await p.inputValue('#kl-edit-labels'),'reizen, 2031');assert.equal(await p.inputValue('#kl-edit-datum'),'2021-12-01');
     await p.fill('#kl-edit-verloopt',await over(-3));await p.click('#kl-edit-save');assert.match(await rijTekst(),/Verlopen op/);
-    await meer(A,'Als favoriet markeren');assert.equal(await p.isChecked('#kl-edit-favorite'),true);await p.uncheck('#kl-edit-favorite');await p.click('#kl-edit-save');assert.equal(!!(await doc(A)).favorite,false);
+    await meer(A,'Favoriet');await p.waitForTimeout(50);assert.equal(await p.evaluate(()=>!!document.querySelector('#sheet.on .sheet-tegel[aria-pressed=true][data-icon=star]')),true);await p.evaluate(()=>closeSheet());assert.equal(await p.isChecked('#kl-edit-favorite'),true);await p.uncheck('#kl-edit-favorite');await p.click('#kl-edit-save');assert.equal(!!(await doc(A)).favorite,false);
     // Terug op de kaart gaat eerst naar de lijst (zelfde map), en blijft in de kluis.
     await kaart(A);await p.evaluate(()=>goBack());assert.equal(await p.isVisible('#kl-lijstkaart'),true);assert.equal(await hier(),'map:Identiteit');assert.equal(await p.evaluate(()=>current),'kluis');assert.equal(await p.evaluate(()=>Android._kl.open),true);
     await kaart(A);for(const k of ['soort','partij','datum','verloopt','bedrag','labels'])await p.fill('#kl-edit-'+k,'');await p.click('#kl-edit-save');assert.equal('props' in (await doc(A)),false);await pad('all').click();assert.equal(await map('exp').count(),0);

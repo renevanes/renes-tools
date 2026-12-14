@@ -107,7 +107,7 @@ function kcMenu(name){
   openSheet(k.title || name, t('In de documentenkluis'), [
     [t('Bekijken'), () => kcOpen(name), 'document'],
     [t('Delen (bijv. mailen of WhatsApp)'), () => kcShare(name), 'share'],
-    [t('Opslaan als…'), () => kcSave(name)],
+    [t('Opslaan als…'), () => kcSave(name), 'save'],
     [t('Documentenkluis openen'), () => show('kluis'), 'lock']]);
 }
 
@@ -132,19 +132,20 @@ function klIsPdf(d){ return /pdf/.test(d.mime || '') || /\.pdf$/i.test(d.name ||
 function klDocSheet(id){
   const x = (klRender.docs || []).find(d => d.id === id); if (!x) return;
   const pdf = klIsPdf(x), nv = (x.versions || []).length;
-  const acts = klEditId === id ? [] : [[t('Bekijken'), () => klOpen(id), 'document']]; // op de documentkaart staan Bekijken en Delen al als knop
+  // Bovenaan de tegel Favoriet (het menu blijft open met de nieuwe stand), daaronder de keuzes met een pictogram
+  const acts = [{ tegels: [sheetSchakel(t('Favoriet'), !!x.favorite, () => klFavorite(id), 'star', false)], opnieuw: () => klDocSheet(id) }];
+  if (klEditId !== id) acts.push([t('Bekijken'), () => klOpen(id), 'document']); // op de documentkaart staan Bekijken en Delen al als knop
   // Weggaan van het kluisscherm doet de kluis op slot: eerst de opdracht (Java controleert de kluis meteen), dan pas het andere scherm
   if (pdf && !isPlay()) acts.push([t('Bewerken en ondertekenen'), () => { klBewerk(id); show('pdfedit'); }, 'sign']);
   if (klEditId !== id) acts.push([t('Delen (bijv. mailen of WhatsApp)'), () => Android.kluisShare(id, 0), 'share']);
-  acts.push([t('Opslaan als…'), () => Android.kluisSaveAs(id, 0)]);
-  if (!isPlay()) acts.push([t('Vergelijken met…'), () => { cmpVanKluis(0, id, 0); show('pdfcmp'); }]);
+  acts.push([t('Opslaan als…'), () => Android.kluisSaveAs(id, 0), 'save']);
+  if (!isPlay()) acts.push([t('Vergelijken met…'), () => { cmpVanKluis(0, id, 0); show('pdfcmp'); }, 'copy']);
   if (nv) acts.push([tn(nv, 'Eerdere versie', '{n} eerdere versies'), () => klVersies(id), 'clock']);
   // Drie keer niet te lezen (voor Zoeken in de tekst): op verzoek nog een keer proberen
   if (Android.kluisTekstStand(id) === 'mislukt') acts.push([t('Tekst opnieuw lezen'), () => { Android.kluisTekstOpnieuw(id); toast(t('De tekst wordt opnieuw gelezen')); }, 'refresh']);
   acts.push([t('Verplaatsen naar map…'), () => klVerplaats(id), 'folder'],
-    [x.favorite ? 'Uit favorieten halen' : 'Als favoriet markeren', () => klFavorite(id)],
-    ['Naam wijzigen', () => askInput('Naam', '', x.name, 'Opslaan', v => { const e = Android.kluisRename(id, v); if (e) toast(e); klRender(); })],
-    ['Verwijderen', () => askConfirm('Uit de kluis verwijderen?', nv ? t('"{naam}" en de eerdere versies worden definitief gewist.', { naam: x.name }) : t('"{naam}" wordt definitief gewist.', { naam: x.name }), 'Verwijderen', () => { const e = Android.kluisDelete(id); toast(e || 'Verwijderd'); klRender(); })]);
+    ['Naam wijzigen', () => askInput('Naam', '', x.name, 'Opslaan', v => { const e = Android.kluisRename(id, v); if (e) toast(e); klRender(); }), 'edit'],
+    ['Verwijderen', () => askConfirm('Uit de kluis verwijderen?', nv ? t('"{naam}" en de eerdere versies worden definitief gewist.', { naam: x.name }) : t('"{naam}" wordt definitief gewist.', { naam: x.name }), 'Verwijderen', () => { const e = Android.kluisDelete(id); toast(e || 'Verwijderd'); klRender(); }), 'trash']);
   openSheet(x.name, klSub(x), acts);
 }
 /** Korte regel onder de naam: grootte, versie, koppeling (ID-kopie voor wie) */
@@ -183,9 +184,9 @@ function klVersie(id, n){
   const pdf = klIsPdf(x);
   openSheet(t('Versie {n}', { n: fmtNum(n) }), x.name, [
     [t('Bekijken'), () => Android.kluisOpen(id, n), 'document'],
-    ...(!isPlay() && pdf ? [[t('Vergelijken met de huidige versie'), () => { cmpVersies(id, n); show('pdfcmp'); }]] : []),
+    ...(!isPlay() && pdf ? [[t('Vergelijken met de huidige versie'), () => { cmpVersies(id, n); show('pdfcmp'); }, 'copy']] : []),
     [t('Delen (bijv. mailen of WhatsApp)'), () => Android.kluisShare(id, n), 'share'],
-    [t('Deze versie terugzetten'), () => askConfirm(t('Versie {n} terugzetten?', { n: fmtNum(n) }), t('Deze versie wordt weer de huidige. Wat er nu staat, blijft bewaard als eerdere versie.'), t('Terugzetten'), () => Android.kluisRestore(id, n))]]);
+    [t('Deze versie terugzetten'), () => askConfirm(t('Versie {n} terugzetten?', { n: fmtNum(n) }), t('Deze versie wordt weer de huidige. Wat er nu staat, blijft bewaard als eerdere versie.'), t('Terugzetten'), () => Android.kluisRestore(id, n)), 'refresh']]);
 }
 window.onKluisVersie = function(r){
   toast(r && r.ok ? t('✓ Versie teruggezet') : t(r && r.error || 'Terugzetten lukt niet'));

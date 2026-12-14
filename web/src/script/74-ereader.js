@@ -223,10 +223,10 @@ function erOpenHit(index){const hit=(erFind.hits||[])[index];if(hit){erHit=hit;e
 function erFinish(){if(erBook&&erUpdate(erBook.id,{finished:!erBook.finished})){erProgress();toast(t(erBook.finished?'Boek gemarkeerd als uitgelezen':'Boek teruggezet bij nog te lezen'));}}
 function erMenu(){
   if(!erBook)return;const id=erBook.id;
+  // Bovenaan tegels (favoriet, uitgelezen; het menu blijft open met de nieuwe stand), daaronder de keuzes met een pictogram
   openSheet(erBook.title,t('{n}% gelezen',{n:fmtNum(erPercent(erBook))}),[
+    {tegels:[sheetSchakel(t('Favoriet'),!!erBook.favorite,()=>erFavorite(id),'star',false),sheetSchakel(t('Uitgelezen'),!!erBook.finished,erFinish,'check',false)],opnieuw:()=>{if(erBook&&erBook.id===id)erMenu();}},
     [t('Inhoud en leeswijzers'),()=>erBrowse('marks'),'bookmark'],[t('Leesweergave'),()=>show('erset'),'settings'],[t('Voorlezen'),()=>erPanel('tts'),'volume-high'],
-    [t(erBook.favorite?'Uit favorieten halen':'Als favoriet markeren'),()=>erFavorite(id),'star'],
-    [t(erBook.finished?'Terug naar nog te lezen':'Als uitgelezen markeren'),erFinish,'check'],
     [t('Titel wijzigen'),()=>askInput(t('Titel van het boek'),'',erBook.title,t('Bewaren'),title=>{if(erUpdate(id,{title}))$('#er-title').textContent=erBook.title;}),'edit'],
     [t('Uit de boekenlijst verwijderen'),()=>askConfirm(t('Boek verwijderen?'),t('De kopie in Tools, de leespositie en alle leeswijzers worden verwijderd. Je oorspronkelijke bestand blijft staan.'),t('Verwijderen'),()=>{const error=Android.ereaderDelete(id);if(error){toast(error);return;}erBook=null;erText='';$('#er-content').replaceChildren();show('ereader');toast(t('Boek verwijderd'));}),'trash']
   ]);

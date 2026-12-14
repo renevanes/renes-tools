@@ -161,17 +161,17 @@ window.onArchive = function(r){
   if (r.needPw) { askPassword('Wachtwoord', 'Het wachtwoord van deze backup.', 'Openen', pw => { uiBezig(t('Bezig met ontsleutelen…'), 'onArchive'); Android.archiveOpen(pw); }); return; }
   if (r.error) { toast(r.error); if (/Verkeerd/.test(r.error)) setTimeout(() => onArchive({needPw: true}), 400); return; }
   const acts = [];
-  if (r.contacts) acts.push(['Contacten terugzetten', () => arcRestore('contacts', r.contacts)]);
-  if (r.notes) acts.push(['Notities terugzetten', () => arcRestore('notes', r.notes)]);
-  if (r.launcher) acts.push(['Startscherm (skin) terugzetten', () => arcRestore('launcher', r.launcher)]);
-  if (r.settings) acts.push(['Instellingen, automatiseringen en zenders terugzetten', () => arcRestore('settings', r.settings)]);
-  if (r.transcripts) acts.push(['Uitgeschreven gesprekken terugzetten', () => arcRestore('transcripts', r.transcripts)]);
-  if (r.music) acts.push(['Herkende muziek terugzetten', () => arcRestore('music', r.music)]);
-  if (r.ai) acts.push(['Geheugen en gesprekken van de assistent terugzetten', () => arcRestore('ai', r.ai)]);
-  if (r.sleep) acts.push(['Slaappraat terugzetten', () => arcRestore('sleep', r.sleep)]);
-  if (r.checkin) acts.push(['Check-in terugzetten', () => arcRestore('checkin', r.checkin)]);
-  acts.push(['Uitpakken naar de backup-map', () => askConfirm('Uitpakken?', 'De bestanden komen onversleuteld in de map Uitgepakt in je backup-map. Haal ze weg als je ze niet meer nodig hebt.', 'Uitpakken', () => { uiBezig(t('Bezig met uitpakken…'), 'onArchiveUnpacked'); Android.archiveUnpack(); }, () => Android.archiveClose())]);
-  acts.push(['Sluiten', () => Android.archiveClose()]);
+  if (r.contacts) acts.push(['Contacten terugzetten', () => arcRestore('contacts', r.contacts), 'user']);
+  if (r.notes) acts.push(['Notities terugzetten', () => arcRestore('notes', r.notes), 'notes']);
+  if (r.launcher) acts.push(['Startscherm (skin) terugzetten', () => arcRestore('launcher', r.launcher), 'smartphone']);
+  if (r.settings) acts.push(['Instellingen, automatiseringen en zenders terugzetten', () => arcRestore('settings', r.settings), 'settings']);
+  if (r.transcripts) acts.push(['Uitgeschreven gesprekken terugzetten', () => arcRestore('transcripts', r.transcripts), 'transcript']);
+  if (r.music) acts.push(['Herkende muziek terugzetten', () => arcRestore('music', r.music), 'music']);
+  if (r.ai) acts.push(['Geheugen en gesprekken van de assistent terugzetten', () => arcRestore('ai', r.ai), 'sparkle']);
+  if (r.sleep) acts.push(['Slaappraat terugzetten', () => arcRestore('sleep', r.sleep), 'moon']);
+  if (r.checkin) acts.push(['Check-in terugzetten', () => arcRestore('checkin', r.checkin), 'smile']);
+  acts.push(['Uitpakken naar de backup-map', () => askConfirm('Uitpakken?', 'De bestanden komen onversleuteld in de map Uitgepakt in je backup-map. Haal ze weg als je ze niet meer nodig hebt.', 'Uitpakken', () => { uiBezig(t('Bezig met uitpakken…'), 'onArchiveUnpacked'); Android.archiveUnpack(); }, () => Android.archiveClose()), 'folder']);
+  acts.push(['Sluiten', () => Android.archiveClose(), 'close']);
   // Dicht zonder keuze (terug of ernaast tikken): de sleutel meteen vergeten
   openSheet('🔒 ' + (r.name || t('Backup')), t('{n} bestanden · {grootte}', { n: (r.files || []).length, grootte: fmtB(r.bytes || 0) }), acts, () => Android.archiveClose());
 };

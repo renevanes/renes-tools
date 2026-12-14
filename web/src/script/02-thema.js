@@ -286,13 +286,13 @@ function thNu(dark){
 }
 function thMenu(){
   const s = thState || thApply(true), c = thCfg(), vast = c.mode === 'light' || c.mode === 'dark', acts = [], om = !s.dark;
-  if (vast) acts.push([om ? t('Altijd donker') : t('Altijd licht'), () => thNu(om)]);
-  else if (s.tmp) acts.push([t('Weer automatisch'), () => { store.set('themeTmp', null); thApply(); }]);
+  if (vast) acts.push([om ? t('Altijd donker') : t('Altijd licht'), () => thNu(om), om ? 'moon' : 'sun']);
+  else if (s.tmp) acts.push([t('Weer automatisch'), () => { store.set('themeTmp', null); thApply(); }, 'refresh']);
   else {
     const auto = thDecide(c, Date.now(), thSys(), c.mode === 'sun' ? thLoc(c) : null), tot = thTot(thTmpTot(c.mode, auto.next, Date.now(), om));
-    acts.push([om ? t('Nu donker ({tot})', { tot }) : t('Nu licht ({tot})', { tot }), () => thNu(om)]);
+    acts.push([om ? t('Nu donker ({tot})', { tot }) : t('Nu licht ({tot})', { tot }), () => thNu(om), om ? 'moon' : 'sun']);
   }
-  acts.push([t('Instellingen voor weergave'), () => jumpTo('setlook')]);
+  acts.push([t('Instellingen voor weergave'), () => jumpTo('setlook'), 'settings']);
   openSheet(t('Licht en donker'), thStatus(), acts);
 }
 document.addEventListener('DOMContentLoaded', () => thKnoppen());

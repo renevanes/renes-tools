@@ -166,13 +166,15 @@ function pcContMeer(){
 function pcContTik(i){ const r = pcCont[i]; if (r) pcTik(r.ep, r.pod, () => pcPlayEp(r.ep, r.pod, false)); }
 function pcContMenu(i){
   const r = pcCont[i]; if (!r) return;
+  const key = r.ep.key;
   openSheet(r.ep.title, (r.pod && r.pod.title) || '', [
-    ['Verder luisteren', () => pcPlayEp(r.ep, r.pod, false)],
-    ['Vanaf het begin', () => pcPlayEp(r.ep, r.pod, true)],
-    ['Als volgende afspelen', () => plAddToQueue(r.ep, r.pod, true)],
-    ['＋ Toevoegen aan Hierna', () => plAddToQueue(r.ep, r.pod, false)],
-    ['Markeren als beluisterd', () => { Android.podMarkPlayed(r.ep.key, true); Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); pcDlRefresh(); }],
-    ['Uit deze lijst halen', () => { Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); }]].concat(pcDlActs(r.ep, r.pod)));
+    { tegels: [pcDlTegel(r.ep, r.pod)], opnieuw: () => { const j = pcCont.findIndex(x => x.ep && x.ep.key === key); if (j >= 0) pcContMenu(j); } },
+    ['Verder luisteren', () => pcPlayEp(r.ep, r.pod, false), 'play'],
+    ['Vanaf het begin', () => pcPlayEp(r.ep, r.pod, true), 'rotate-left'],
+    ['Als volgende afspelen', () => plAddToQueue(r.ep, r.pod, true), 'up'],
+    ['Toevoegen aan Hierna', () => plAddToQueue(r.ep, r.pod, false), 'plus'],
+    ['Markeren als beluisterd', () => { Android.podMarkPlayed(r.ep.key, true); Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); pcDlRefresh(); }, 'check'],
+    ['Uit deze lijst halen', () => { Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); }, 'close']]);
 }
 /* Een lijst opnieuw tekenen zonder de focus kwijt te raken: de speler tekent Luisteren opnieuw als er iets anders gaat
    spelen (pcPoll, elke seconde), en dan sprong de focus (TalkBack, toetsenbord) naar het begin van de pagina. Stond de
@@ -266,13 +268,14 @@ function pcNewTik(i){ const r = pcNew[i]; if (r) pcTik(r.ep, r.pod, () => { pcNe
 function pcNewMenu(i){
   const r = pcNew[i]; if (!r) return;
   const e = r.ep, play = () => { pcNewDesc(r); pcPlayEp(e, r.pod, false); };
-  const acts = [[+e.pos > 0 ? 'Verder luisteren' : 'Afspelen', play],
-    ['Als volgende afspelen', () => plAddToQueue(e, r.pod, true)], ['＋ Toevoegen aan Hierna', () => plAddToQueue(e, r.pod, false)],
-    ['Markeren als beluisterd', () => { Android.podMarkPlayed(e.key, true); pcRenderNew(); pcDlRefresh(); }],
-    ['Uit deze lijst halen', () => { Android.podLatestHide(e.key); pcRenderNew(); }]].concat(pcDlActs(e, r.pod));
-  if (r.pod.feed) acts.push(['Naar de podcast', () => pdOpen(r.pod)]);
-  acts.push(['Beschrijving', () => pcEpOpen(Object.assign({}, e, { desc: pcNewDesc(r) }), r.pod, play)]);
-  acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (r.pod.title || ''), r.pod.link || e.url)]);
+  const acts = [{ tegels: [pcDlTegel(e, r.pod)], opnieuw: () => { const j = pcNew.findIndex(x => x.ep && x.ep.key === e.key); if (j >= 0) pcNewMenu(j); } },
+    [+e.pos > 0 ? 'Verder luisteren' : 'Afspelen', play, 'play'],
+    ['Als volgende afspelen', () => plAddToQueue(e, r.pod, true), 'up'], ['Toevoegen aan Hierna', () => plAddToQueue(e, r.pod, false), 'plus'],
+    ['Markeren als beluisterd', () => { Android.podMarkPlayed(e.key, true); pcRenderNew(); pcDlRefresh(); }, 'check'],
+    ['Uit deze lijst halen', () => { Android.podLatestHide(e.key); pcRenderNew(); }, 'close']];
+  if (r.pod.feed) acts.push(['Naar de podcast', () => pdOpen(r.pod), 'headphones']);
+  acts.push(['Beschrijving', () => pcEpOpen(Object.assign({}, e, { desc: pcNewDesc(r) }), r.pod, play), 'info']);
+  acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (r.pod.title || ''), r.pod.link || e.url), 'share']);
   openSheet(e.title, [r.pod.title, pcDate(e.date), e.dur ? fmtMin(e.dur / 60) : ''].filter(Boolean).join(' · '), acts);
 }
 
@@ -580,13 +583,13 @@ function pdMarkPlayed(e, done){
 }
 function pdEpMenu(i){ const e = pdRows[i]; if (e) pdEpMenuFor(e); }
 function pdEpMenuFor(e){
-  const acts = [[e.pos > 0 && !e.done ? 'Verder luisteren' : 'Afspelen', () => pcPlayEp(e, pdPod, !!e.done)]];
-  if (e.pos > 0 && !e.done) acts.push(['Vanaf het begin', () => pcPlayEp(e, pdPod, true)]);
-  if (!(pcSt.ep && pcSt.ep.key === e.key)) acts.push(['Als volgende afspelen', () => plAddToQueue(e, pdPod, true)], ['＋ Toevoegen aan Hierna', () => plAddToQueue(e, pdPod, false)]);
-  acts.push([e.done ? 'Markeren als niet beluisterd' : 'Markeren als beluisterd', () => pdMarkPlayed(e, !e.done)]);
-  pcDlActs(e, pdPod).forEach(a => acts.push(a));
-  if (e.desc) acts.push(['Beschrijving', () => pcEpOpen(e, pdPod, () => pcPlayEp(e, pdPod, !!e.done))]);
-  acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (pdPod.title || ''), pdPod.link || e.url)]);
+  // Bovenaan tegels (beluisterd, gedownload; het menu blijft open met de nieuwe stand), daaronder de keuzes met een pictogram
+  const acts = [{ tegels: [sheetSchakel(t('Beluisterd'), !!e.done, () => pdMarkPlayed(e, !e.done), 'check', false), pcDlTegel(e, pdPod)], opnieuw: () => pdEpMenuFor(e) },
+    [e.pos > 0 && !e.done ? 'Verder luisteren' : 'Afspelen', () => pcPlayEp(e, pdPod, !!e.done), 'play']];
+  if (e.pos > 0 && !e.done) acts.push(['Vanaf het begin', () => pcPlayEp(e, pdPod, true), 'rotate-left']);
+  if (!(pcSt.ep && pcSt.ep.key === e.key)) acts.push(['Als volgende afspelen', () => plAddToQueue(e, pdPod, true), 'up'], ['Toevoegen aan Hierna', () => plAddToQueue(e, pdPod, false), 'plus']);
+  if (e.desc) acts.push(['Beschrijving', () => pcEpOpen(e, pdPod, () => pcPlayEp(e, pdPod, !!e.done)), 'info']);
+  acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (pdPod.title || ''), pdPod.link || e.url), 'share']);
   openSheet(e.title, [pcDate(e.date), e.dur ? fmtMin(e.dur / 60) : ''].filter(Boolean).join(' · '), acts);
 }
 function pdSubToggle(){

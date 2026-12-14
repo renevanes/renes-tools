@@ -9,14 +9,15 @@ function pinTool(tool){
 }
 function toolMenu(tool){
   const tl = TOOLS[tool]; if (!tl) return;
-  const fav = isFav(tool);
-  openSheet(t(tl[0]), fav ? '★ Favoriet' : '', [
-    ['Openen', () => tool === 'skin' ? Android.homeOpen() : show(tool)],
-    [fav ? '☆ Uit favorieten' : '★ Favoriet (bovenaan)', () => toggleFav(tool)],
-    ['Naar een andere groep…', () => heMoveSheet(tool)],
-    ['Verbergen van het startscherm', () => { const wasFav = isFav(tool); heToggle(tool, false); undoToast(t('{naam} verborgen', { naam: t(TOOLS[tool][0]) }), () => { heToggle(tool, true); if (wasFav) toggleFav(tool); }); }],
-    ['Snelkoppeling op startscherm', () => pinTool(tool)],
-  ].concat(typeof obMenuItems === 'function' ? obMenuItems(tool) : []).concat(SOLO_TOOLS.includes(tool) ? [['Als losse app op startscherm…', () => soloMake(tool)]] : []).concat(typeof tsMenu === 'function' ? tsMenu(tool) : []));
+  // Bovenaan tegels om aan of uit te zetten (zoals het menu van de speler), daaronder de keuzes met een pictogram
+  const tegels = [sheetSchakel(t('Favoriet'), isFav(tool), () => toggleFav(tool), 'star', false)]
+    .concat(typeof obMenuItems === 'function' ? obMenuItems(tool) : []).concat(typeof tsMenu === 'function' ? tsMenu(tool) : []);
+  openSheet(t(tl[0]), isFav(tool) ? t('Favoriet, bovenaan het startscherm') : '', [{ tegels, opnieuw: () => toolMenu(tool) },
+    ['Openen', () => tool === 'skin' ? Android.homeOpen() : show(tool), UI_TOOL_ICONS[tool] || 'grid'],
+    ['Naar een andere groep…', () => heMoveSheet(tool), 'folder'],
+    ['Verbergen van het startscherm', () => { const wasFav = isFav(tool); heToggle(tool, false); undoToast(t('{naam} verborgen', { naam: t(TOOLS[tool][0]) }), () => { heToggle(tool, true); if (wasFav) toggleFav(tool); }); }, 'eye'],
+    ['Snelkoppeling op startscherm', () => pinTool(tool), 'pin'],
+  ].concat(SOLO_TOOLS.includes(tool) ? [['Als losse app op startscherm…', () => soloMake(tool), 'smartphone']] : []));
 }
 // Lang indrukken van een tegel (of een knop bij Recent gebruikt) opent het menu; de gewone tik opent de tool.
 // 43b-onderbalk.js doet het: ingedrukt houden pakt hem op, loslaten = het menu, schuiven = naar de balk slepen of tussen de andere tegels zetten.
