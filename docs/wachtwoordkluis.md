@@ -16,8 +16,12 @@ Niet ondersteund: accounts zonder hoofdwachtwoord (SSO, key connector), TOTP-cod
 logins. Een login in een onbekend formaat wordt overgeslagen en geteld; de rest gaat door.
 
 ## KeePass
-Een kopie van een `.kdbx` (KDBX 4 of 4.1, alleen hoofdwachtwoord) blijft versleuteld op de telefoon. Openen met het
-hoofdwachtwoord geeft dezelfde lijst: zoeken, bekijken en kopiëren.
+Een kopie van een `.kdbx` (KDBX 3.1, 4 of 4.1, tot 8 MB) blijft versleuteld op de telefoon. Openen met het
+hoofdwachtwoord, een sleutelbestand of allebei geeft dezelfde lijst: zoeken, bekijken en kopiëren. Van het sleutelbestand
+onthoudt Tools alleen de plek (met leesrecht van Android), niet de inhoud; na terugzetten kies je het opnieuw. De
+sleutelafleiding mag zwaar zijn (tot 100 miljoen AES-rondes, Argon2 tot 1 GiB en een deel van het geheugen); openen kan
+dan tot een minuut duren. Een bestand van KeePass 1 (`.kdb`) krijgt een eigen melding. Het logboek (soort `KEEPASS`)
+noemt per poging alleen gelukt of de vaste reden, het formaat en de sleutelafleiding.
 
 ## Privacy
 - De API-sleutel en de kopie staan versleuteld met een eigen sleutel uit de Android Keystore, buiten de Android-back-up.

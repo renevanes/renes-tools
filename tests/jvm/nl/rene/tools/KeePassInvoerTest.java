@@ -20,12 +20,83 @@ public class KeePassInvoerTest {
     static byte[] testFile(String name) throws Exception {
         return Files.readAllBytes(new File("tests/keepass", name + ".kdbx").toPath());
     }
+    static String reden(Actie werk) throws Exception {
+        try { werk.run(); }
+        catch (KeePassInvoer.Ongeldig e) { return e.reden; }
+        throw new AssertionError("Had de invoer moeten weigeren");
+    }
+    /** Begin van de gegevens van een veld in een KDBX 3-kop (id 1 byte, lengte 2 bytes). */
+    static int veld3(byte[] raw, int id) {
+        int p = 12;
+        while (p + 3 <= raw.length) {
+            int n = (raw[p + 1] & 255) | (raw[p + 2] & 255) << 8;
+            if ((raw[p] & 255) == id) return p + 3;
+            p += 3 + n;
+        }
+        throw new AssertionError();
+    }
     public static void main(String[] args) throws Exception {
         byte[] file = testFile("groups_and_entries");
         check(KeePassInvoer.open(file, new char[]{'1'}).size() == 3);
         check(KeePassInvoer.open(testFile("ver4_argon2"), new char[]{'1'}).isEmpty());
         weigert(() -> KeePassInvoer.open(file, new char[]{'2'}));
-        weigert(() -> KeePassInvoer.header(testFile("ver3_aes")));
+        // KDBX 3.1 (oudere KeePass) met wachtwoord, sleutelbestand of allebei; KDBX 4 zoals KeePassXC (64 MiB, 14 rondes) met XML-sleutelbestand.
+        check(KeePassInvoer.open(testFile("ver3_aes"), new char[]{'1'}).isEmpty());
+        KeePassInvoer.Kop kop3 = new KeePassInvoer.Kop();
+        check(KeePassInvoer.open(testFile("v3_wachtwoord"), new char[]{'1'}, null, kop3).size() == 1);
+        check(kop3.tekst().equals("KDBX 3.1, AES-KDF, 0.3 mln rondes"));
+        byte[] sleutel = Files.readAllBytes(new File("tests/keepass/sleutelbestand.key").toPath());
+        check(KeePassInvoer.open(testFile("v3_sleutelbestand"), new char[]{'1'}, sleutel, new KeePassInvoer.Kop()).size() == 1);
+        check(KeePassInvoer.open(testFile("v3_alleen_sleutel"), new char[0], sleutel, new KeePassInvoer.Kop()).size() == 1);
+        check(reden(() -> KeePassInvoer.open(testFile("v3_sleutelbestand"), new char[]{'1'})).equals("wachtwoord"));
+        check(reden(() -> KeePassInvoer.open(testFile("v3_wachtwoord"), new char[]{'2'})).equals("wachtwoord"));
+        check(reden(() -> KeePassInvoer.open(testFile("v3_alleen_sleutel"), new char[0], null, new KeePassInvoer.Kop())).equals("wachtwoord"));
+        byte[] sleutel2 = Files.readAllBytes(new File("tests/keepass/sleutelbestand2.keyx").toPath());
+        KeePassInvoer.Kop kop4 = new KeePassInvoer.Kop();
+        check(KeePassInvoer.open(testFile("v4_sleutel"), new char[]{'1'}, sleutel2, kop4).size() == 1);
+        check(kop4.tekst().startsWith("KDBX 4.") && kop4.tekst().contains("Argon2d, 64 MiB, 14 rondes"));
+        check(reden(() -> KeePassInvoer.open(testFile("v4_sleutel"), new char[]{'1'}, sleutel, new KeePassInvoer.Kop())).equals("wachtwoord"));
+        check(reden(() -> KeePassInvoer.sleutel(new ByteArrayInputStream(new byte[KeePassInvoer.MAX_SLEUTEL + 1]))).equals("sleutelbestand"));
+        // KDBX 3 na ontsleutelen: verkeerde startbytes = verkeerde sleutel, een gzip-bom wordt vóór het uitpakken geweigerd.
+        KeePassInvoer.Kop k3 = new KeePassInvoer.Kop();
+        k3.major = 3; k3.gzip = true; k3.start = new byte[32];
+        byte[] anders = new byte[80];
+        anders[0] = 1;
+        check(reden(() -> KeePassInvoer.checkV3(anders, k3)).equals("wachtwoord"));
+        java.io.ByteArrayOutputStream gz = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(gz)) { z.write(new byte[13 * 1024 * 1024]); }
+        byte[] bom = gz.toByteArray();
+        java.nio.ByteBuffer blok = java.nio.ByteBuffer.allocate(32 + 40 + bom.length + 40).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        blok.position(32 + 36); blok.putInt(bom.length).put(bom).position(blok.position() + 36); blok.putInt(0);
+        check(reden(() -> KeePassInvoer.checkV3(blok.array(), k3)).equals("grootte"));
+        // Sleutelbestand: 64 tekens hex = de sleutel zelf; XML alleen zonder DOCTYPE (geen entiteiten naar de DOM-parser).
+        byte[] hex = new byte[64];
+        Arrays.fill(hex, (byte) 'a');
+        byte[] uitHex = KeePassInvoer.sleutelData(hex);
+        check(uitHex.length == 32 && (uitHex[0] & 255) == 0xaa);
+        check(KeePassInvoer.sleutelData(sleutel).length == 32 && !Arrays.equals(KeePassInvoer.sleutelData(sleutel), Arrays.copyOf(sleutel, 32)));
+        byte[] xxe = ("<?xml version=\"1.0\"?><!DOCTYPE a [<!ENTITY x SYSTEM \"file:///etc/hosts\">]><KeyFile>&x;</KeyFile>").getBytes(StandardCharsets.UTF_8);
+        check(reden(() -> KeePassInvoer.open(testFile("v4_sleutel"), new char[]{'1'}, xxe, new KeePassInvoer.Kop())).equals("sleutelbestand"));
+        check(KeePassInvoer.sleutelData(sleutel2) == sleutel2);
+        byte[] utf16 = "\uFEFF<?xml version=\"1.0\"?><!DOCTYPE a [<!ENTITY a \"aaaa\">]><KeyFile>&a;</KeyFile>".getBytes(StandardCharsets.UTF_16LE);
+        check(Arrays.equals(KeePassInvoer.sleutelData(utf16), java.security.MessageDigest.getInstance("SHA-256").digest(utf16)));
+        byte[] commentaar = "<KeyFile><!-- x --></KeyFile>".getBytes(StandardCharsets.UTF_8);
+        check(reden(() -> KeePassInvoer.sleutelData(commentaar)).equals("sleutelbestand"));
+        // Een verkeerd wachtwoord is geen fout van de app: de logregel telt niet als probleem.
+        check(!Logboek.probleem("KEEPASS", "importeren: niet geopend (wachtwoord) [KDBX 3.1, AES-KDF, 0.3 mln rondes, 1 s]"));
+        check(Logboek.probleem("KEEPASS", "importeren: niet gelukt (kdf) [KDBX 4.0, AES-KDF, 200.0 mln rondes, 0 s]"));
+        // KeePass 1 (.kdb) en onbekende versies krijgen een eigen reden.
+        byte[] kdb = Arrays.copyOf(file, file.length);
+        kdb[4] = 0x65;
+        check(reden(() -> KeePassInvoer.header(kdb)).equals("kdb"));
+        byte[] v5 = Arrays.copyOf(file, file.length);
+        v5[10] = 5;
+        check(reden(() -> KeePassInvoer.header(v5)).equals("versie"));
+        // Te zware sleutelafleiding in een KDBX 3-kop (rondes op plek van veld 6) wordt geweigerd vóór het rekenen.
+        byte[] zwaar = testFile("v3_wachtwoord");
+        int plek = veld3(zwaar, 6);
+        java.nio.ByteBuffer.wrap(zwaar, plek, 8).order(java.nio.ByteOrder.LITTLE_ENDIAN).putLong(KeePassInvoer.MAX_AES + 1);
+        check(reden(() -> KeePassInvoer.header(zwaar)).equals("kdf"));
         weigert(() -> KeePassInvoer.header(Arrays.copyOf(file, 64)));
         weigert(() -> KeePassInvoer.header(Arrays.copyOf(file, file.length + 1)));
         weigert(() -> KeePassInvoer.bestand(new ByteArrayInputStream(new byte[KeePassInvoer.MAX_FILE + 1])));

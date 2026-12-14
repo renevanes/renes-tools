@@ -47,6 +47,7 @@
     <exclude domain="file" path="pakketten/" />
     <exclude domain="file" path="mcp/" />
     <exclude domain="sharedpref" path="mcp_geheim.xml" />
+    <exclude domain="sharedpref" path="keepass_sleutel.xml" />
     <exclude domain="root" path="app_webview/Cookies" />
     <exclude domain="root" path="app_webview/Cookies-journal" />
     <exclude domain="root" path="app_webview/Cookies-wal" />

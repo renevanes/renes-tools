@@ -36,7 +36,9 @@ import java.util.List;
 public final class KeePassActivity extends Activity {
     private static final String DIR = "keepass";
 
-    private static final int CREDENTIAL = 141, PICK = 142;
+    private static final int CREDENTIAL = 141, PICK = 142, KEYPICK = 143;
+    /** Alleen de verwijzing naar het sleutelbestand (met leesrecht van Android), nooit de inhoud. */
+    static final String PREFS = "keepass_sleutel";
     private static final long SESSION_MS = 5 * 60_000;
     private static final Object IMPORT_SLOT = new Object();
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -44,7 +46,7 @@ public final class KeePassActivity extends Activity {
     private volatile int generation;
     private int waiting;
     private long opened;
-    private Uri selected;
+    private Uri selected, keyUri;
     private EditText password;
     private TextView message;
     private WachtwoordLijst lijst;
@@ -60,6 +62,7 @@ public final class KeePassActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        keyUri = onthouden();
         confirm();
     }
 
@@ -87,10 +90,46 @@ public final class KeePassActivity extends Activity {
         startActivityForResult(i, CREDENTIAL);
     }
 
+    private Uri onthouden() {
+        String u = getSharedPreferences(PREFS, MODE_PRIVATE).getString("uri", null);
+        return u == null ? null : Uri.parse(u);
+    }
+
+    /** Na een geslaagde ontgrendeling: dit sleutelbestand (of geen) hoort voortaan bij de kopie op de telefoon. */
+    private void onthoud(Uri key) {
+        Uri oud = onthouden();
+        if (key != null && key.equals(oud)) return;
+        if (key != null) {
+            try { getContentResolver().takePersistableUriPermission(key, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+            catch (Exception e) { key = null; } // dan de volgende keer opnieuw kiezen
+        }
+        if (oud != null) {
+            try { getContentResolver().releasePersistableUriPermission(oud, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+            catch (Exception ignored) { }
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("uri", key == null ? null : key.toString()).apply();
+    }
+
+    private void chooseKey() {
+        if (busy) return;
+        wipeView();
+        shell();
+        waiting = KEYPICK;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), KEYPICK);
+        } catch (Exception e) {
+            waiting = 0;
+            home(tr("De bestandskiezer kan niet worden geopend.", "Could not open the file picker."));
+        }
+    }
+
     private void choose() {
         if (busy) return;
         wipeView();
         selected = null;
+        keyUri = null; // een ander bestand heeft misschien een ander (of geen) sleutelbestand
         shell();
         waiting = PICK;
         try {
@@ -109,7 +148,11 @@ public final class KeePassActivity extends Activity {
         if (requestCode == PICK) {
             selected = resultCode == RESULT_OK && i != null && i.getData() != null
                     && "content".equals(i.getData().getScheme()) ? i.getData() : null;
+            if (selected == null) keyUri = onthouden(); // geannuleerd: de kopie houdt haar sleutelbestand
             confirm(); // nieuw controleren na de bestandskiezer; die heeft nooit het kluiswachtwoord
+        } else if (requestCode == KEYPICK) {
+            if (resultCode == RESULT_OK && i != null && i.getData() != null && "content".equals(i.getData().getScheme())) keyUri = i.getData();
+            confirm();
         } else if (resultCode != RESULT_OK || !secure()) {
             finish();
         } else {
@@ -124,7 +167,7 @@ public final class KeePassActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         wipeView();
-        if (waiting == 0) { selected = null; finish(); }
+        if (waiting == 0) { selected = null; keyUri = null; finish(); }
     }
 
     @Override public void finish() {
@@ -132,6 +175,7 @@ public final class KeePassActivity extends Activity {
         waiting = 0;
         unlocked = false;
         selected = null;
+        keyUri = null;
         wipeView();
         super.finish();
     }
@@ -221,7 +265,17 @@ public final class KeePassActivity extends Activity {
                 "The copy stays encrypted on this phone and is included in Back up everything → All app data. Tools does not save your KeePass password or modify the original file."), 14, muted);
         final boolean importing = selected != null;
         if (importing || hasVault()) {
-            TextView desc = label(panel, tr("Hoofdwachtwoord van KeePass", "KeePass master password"), 14, ink);
+            label(panel, keyUri == null ? tr("Sleutelbestand: geen", "Key file: none")
+                    : tr("Sleutelbestand: gekozen", "Key file: selected"), 14, ink);
+            if (keyUri == null) action(panel, tr("Sleutelbestand kiezen (alleen als je kluis er een heeft)",
+                    "Choose key file (only if your vault uses one)"), false, this::chooseKey);
+            else action(panel, tr("Geen sleutelbestand gebruiken", "Don't use a key file"), false, () -> {
+                if (busy) return;
+                keyUri = null; wipeView(); home("");
+            });
+            TextView desc = label(panel, keyUri == null ? tr("Hoofdwachtwoord van KeePass", "KeePass master password")
+                    : tr("Hoofdwachtwoord van KeePass (leeg laten als je kluis alleen het sleutelbestand gebruikt)",
+                    "KeePass master password (leave empty if your vault only uses the key file)"), 14, ink);
             password = new EditText(this);
             password.setId(View.generateViewId());
             desc.setLabelFor(password.getId());
@@ -253,11 +307,11 @@ public final class KeePassActivity extends Activity {
         } else {
             action(panel, tr("Import annuleren", "Cancel import"), false, () -> {
                 if (busy) return;
-                wipeView(); selected = null; home("");
+                wipeView(); selected = null; keyUri = onthouden(); home("");
             });
         }
-        label(panel, tr("Ondersteund: KDBX 4 en 4.1 (maximaal 8 MB), beveiligd met alleen een hoofdwachtwoord.",
-                "Supported: KDBX 4 and 4.1 (up to 8 MB), protected by a master password only."), 14, muted);
+        label(panel, tr("Ondersteund: KDBX 3.1, 4 en 4.1 (maximaal 8 MB), met een hoofdwachtwoord, een sleutelbestand of allebei.",
+                "Supported: KDBX 3.1, 4 and 4.1 (up to 8 MB), with a master password, a key file or both."), 14, muted);
         action(panel, tr("Sluiten", "Close"), false, this::finish);
     }
 
@@ -279,26 +333,38 @@ public final class KeePassActivity extends Activity {
 
     private void openVault() {
         if (busy || !unlocked || !secure() || password == null) return;
-        if (password.length() == 0) { message.setText(tr("Vul je KeePass-hoofdwachtwoord in.", "Enter your KeePass master password.")); return; }
+        if (password.length() == 0 && keyUri == null) { message.setText(tr("Vul je KeePass-hoofdwachtwoord in.", "Enter your KeePass master password.")); return; }
         final int run = generation;
         char[] chars = new char[password.length()];
         TextUtils.getChars(password.getText(), 0, chars.length, chars, 0);
         password.getText().clear();
         password.setEnabled(false);
-        final Uri source = selected;
+        final Uri source = selected, key = keyUri;
+        final android.content.Context app = getApplicationContext();
         busy = true;
-        message.setText(tr("Kluis wordt gecontroleerd…", "Checking the vault…"));
+        message.setText(tr("Kluis wordt gecontroleerd… Bij zware beveiligingsinstellingen kan dit even duren.", "Checking the vault… With strong security settings this can take a while."));
         new Thread(() -> {
             String error = "bestand";
             List<Entry> found = null;
-            byte[] raw = null;
+            byte[] raw = null, keyData = null;
+            KeePassInvoer.Kop kop = new KeePassInvoer.Kop();
+            long begin = SystemClock.elapsedRealtime();
             try {
                 synchronized (IMPORT_SLOT) {
                     if (!current(run)) return;
                     try (InputStream in = source != null ? getContentResolver().openInputStream(source) : new FileInputStream(vault())) {
                         raw = KeePassInvoer.bestand(in);
                     }
-                    List<Entry> decoded = KeePassInvoer.open(raw, chars);
+                    if (key != null) {
+                        try (InputStream in = getContentResolver().openInputStream(key)) { keyData = KeePassInvoer.sleutel(in); }
+                        catch (KeePassInvoer.Ongeldig e) { throw e; }
+                        catch (Exception e) {
+                            boolean weg = e instanceof FileNotFoundException || e instanceof SecurityException;
+                            if (weg && key.equals(onthouden())) h.post(() -> { onthoud(null); keyUri = null; }); // weg of geen recht meer
+                            throw new KeePassInvoer.Ongeldig("sleutelbestand");
+                        }
+                    }
+                    List<Entry> decoded = KeePassInvoer.open(raw, chars, keyData, kop);
                     if (!current(run) || !secure()) return;
                     // De uiteindelijke kopie wordt pas na een geslaagde ontgrendeling vervangen.
                     if (source != null && !KeePassBestand.bewaar(vault(), raw, () -> current(run) && secure())) return;
@@ -307,11 +373,22 @@ public final class KeePassActivity extends Activity {
             } catch (KeePassInvoer.Ongeldig e) { error = e.reden; }
             catch (FileNotFoundException e) { error = "openen"; }
             catch (OutOfMemoryError e) { error = "geheugen"; }
-            catch (Throwable ignored) { /* Nooit pad, accountgegevens of bibliotheekdetails loggen. */ }
+            catch (Throwable e) { error = "bestand: " + e.getClass().getSimpleName(); /* nooit pad, tekst of accountgegevens */ }
             finally {
                 Arrays.fill(chars, '\0');
                 if (raw != null) Arrays.fill(raw, (byte) 0);
+                if (keyData != null) Arrays.fill(keyData, (byte) 0);
             }
+            if (current(run)) {
+                // Alleen vaste woorden, het formaat en de sleutelafleiding; nooit namen, paden of inhoud.
+                App.log(app, "KEEPASS", (source != null ? "importeren" : "openen") + ": "
+                        + (found != null ? "gelukt, " + found.size() + " items"
+                            // Een tikfout in het wachtwoord is geen fout van de app: niet als probleem melden (Logboek.MIS).
+                            : ("wachtwoord".equals(error) || "sleutelbestand".equals(error) ? "niet geopend (" : "niet gelukt (") + error + ")")
+                        + " [" + kop.tekst() + (key != null ? ", met sleutelbestand" : "") + ", "
+                        + (SystemClock.elapsedRealtime() - begin) / 1000 + " s]");
+            }
+            if (error.startsWith("bestand")) error = "bestand";
             final String result = error;
             final List<Entry> list = found;
             h.post(() -> {
@@ -320,8 +397,10 @@ public final class KeePassActivity extends Activity {
                 if (!secure() || SystemClock.elapsedRealtime() - opened >= SESSION_MS) { finish(); return; }
                 if (list == null) {
                     if (password != null) password.setEnabled(true);
-                    message.setText(errorText(result)); return;
+                    if (key != null && keyUri == null) { wipeView(); home(errorText(result, true)); return; } // sleutelbestand vergeten
+                    message.setText(errorText(result, key != null)); return;
                 }
+                onthoud(key);
                 selected = null;
                 password = null;
                 entries = list;
@@ -330,11 +409,16 @@ public final class KeePassActivity extends Activity {
         }, "keepass-invoer").start();
     }
 
-    private String errorText(String error) {
+    private String errorText(String error, boolean metSleutel) {
         switch (error) {
-            case "versie": return tr("Gebruik een KeePass-bestand in KDBX 4- of 4.1-formaat.", "Use a KeePass file in KDBX 4 or 4.1 format.");
-            case "wachtwoord": return tr("Dit wachtwoord opent de kluis niet. Een extra sleutelbestand wordt nog niet ondersteund.",
-                    "This password did not unlock the vault. An additional key file is not supported yet.");
+            case "versie": return tr("Deze KDBX-versie kent Tools niet. Gebruik KDBX 3.1, 4 of 4.1.", "Tools does not know this KDBX version. Use KDBX 3.1, 4 or 4.1.");
+            case "kdb": return tr("Dit is een bestand van KeePass 1 (.kdb). Open het in KeePass 2 of KeePassXC en sla het op als .kdbx.",
+                    "This is a KeePass 1 file (.kdb). Open it in KeePass 2 or KeePassXC and save it as .kdbx.");
+            case "wachtwoord": return !metSleutel
+                    ? tr("Dit wachtwoord opent de kluis niet. Gebruikt je kluis een sleutelbestand? Kies het dan ook.",
+                        "This password did not unlock the vault. Does your vault use a key file? Then choose it too.")
+                    : tr("Dit wachtwoord en sleutelbestand openen de kluis niet.", "This password and key file did not unlock the vault.");
+            case "sleutelbestand": return tr("Het sleutelbestand kan niet worden gelezen. Kies het opnieuw.", "Could not read the key file. Choose it again.");
             case "grootte": return tr("Dit bestand is te groot voor de import.", "This file is too large to import.");
             case "kdf": case "geheugen": return tr("Deze KeePass-beveiligingsinstellingen zijn niet geschikt voor deze telefoon.", "These KeePass security settings cannot be used on this phone.");
             case "openen": return tr("Kan dit bestand niet openen. Kies het opnieuw.", "Could not open this file. Select it again.");

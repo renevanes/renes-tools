@@ -2118,7 +2118,15 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   logboek (soort `BITWARDEN`, alleen vaste woorden en aantallen); de laatste staat in `bitwarden_stand` (`PREFS_SKIP`).
 - **Back-up**: alleen de koppeling (versie 2) in de versleutelde Alle appgegevens (`BitwardenBackup`), de kopie niet
   (opnieuw op te halen); na terugzetten staat achtergrondsync uit. KeePass: alleen `keepass/kluis.kdbx`.
-- Niet: TOTP, bijlagen, andere soorten items, accounts zonder hoofdwachtwoord, KDBX 3 of een sleutelbestand.
+- **KeePass** (`KeePassInvoer`, Kotpass; Rene, 14-12-2026: zijn bestand ging niet): KDBX 3.1, 4 en 4.1 (`header`/`header3`;
+  KDBX 3 is in één stuk versleuteld, `checkV3` controleert na ontsleutelen de startbytes en de gzip-grens), met wachtwoord,
+  sleutelbestand of allebei (`sleutel`, `sleutelData`: 64 bytes die geen hex zijn = SHA-256, zoals KeePass; Kotpass doet
+  dat niet). Van het sleutelbestand bewaart `KeePassActivity` alleen de uri met leesrecht (`keepass_sleutel`,
+  `PREFS_SKIP`). Grenzen van de sleutelafleiding in `MAX_AES`/`MAX_ARGON_*` (ruim voor KeePassXC "1 seconde"). Elke
+  poging geeft een regel (soort `KEEPASS`: gelukt of de vaste reden; een verkeerd wachtwoord of sleutelbestand = "niet geopend", geen probleem voor `Logboek.MIS`; `Kop.tekst()` met formaat en sleutelafleiding,
+  seconden). KeePass 1 (`.kdb`) = reden `kdb`. Testkluizen: `tests/keepass/LEESMIJ.md`.
+- Niet: TOTP, bijlagen, andere soorten items, accounts zonder hoofdwachtwoord, KeePass 1 (`.kdb`), een KeePass 2-kluis met een bewust leeg
+  wachtwoord plus sleutelbestand (leeg = alleen het sleutelbestand, zoals KeePassXC).
 - Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `tests/ui/wachtwoordkluis.test.js`.
   Uitleg voor Rene: `docs/wachtwoordkluis.md`.
 

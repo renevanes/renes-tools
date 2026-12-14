@@ -1,0 +1,1 @@
+KeePass: Tools opent nu ook oudere kluizen (KDBX 3.1), kluizen met een sleutelbestand en zware beveiligingsinstellingen van KeePassXC; een mislukte poging zegt waarom en staat in het foutlogboek.

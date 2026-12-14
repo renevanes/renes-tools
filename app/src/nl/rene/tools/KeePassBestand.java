@@ -21,8 +21,9 @@ final class KeePassBestand {
     static boolean herstelbaar(File f) {
         if (!f.isFile() || f.length() < 113 || f.length() > MAX) return false;
         try (DataInputStream in = new DataInputStream(new FileInputStream(f))) {
-            return in.readInt() == 0x03D9A29A && in.readInt() == 0x67FB4BB5
-                    && (in.readInt() & 0xFEFFFFFF) == 0x00000400;
+            if (in.readInt() != 0x03D9A29A || in.readInt() != 0x67FB4BB5) return false;
+            int versie = in.readInt() & 0xFEFFFFFF; // KDBX 3.0/3.1 en 4.0/4.1
+            return versie == 0x00000400 || versie == 0x00000300;
         } catch (IOException e) { return false; }
     }
 

@@ -26,6 +26,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +53,19 @@ final class KeePassInvoer {
     private static final String AES = "c9d9f39a628a4460bf740d08c18a4fea";
     private static final String ARGON2D = "ef636ddf8c29444b91f7a9a403e30a0c";
     private static final String ARGON2ID = "9e298b1956db4773b23dfc3ec6f0a1e6";
+    /** Grenzen ruim genoeg voor de standaarden van KeePass, KeePassXC en KeePassDX (ook "1 seconde" op een pc). */
+    static final long MAX_AES = 100_000_000L, MAX_ARGON_MEM = 1024L * 1024 * 1024, MAX_ARGON_WERK = 8L * 1024 * 1024 * 1024;
+    static final int MAX_ARGON_I = 256, MAX_ARGON_P = 64, MAX_SLEUTEL = 4 * 1024 * 1024;
     private KeePassInvoer() {}
+
+    /** Wat de kop zegt (geen geheimen): versie, compressie en sleutelafleiding, voor de controle en het logboek. */
+    static final class Kop {
+        int major, minor;
+        boolean gzip;
+        String kdf = "onbekend";
+        byte[] start; // KDBX 3: de eerste 32 bytes van de ontsleutelde inhoud
+        String tekst() { return major == 0 ? "onbekend formaat" : "KDBX " + major + "." + minor + ", " + kdf; }
+    }
 
     static final class Ongeldig extends IOException {
         final String reden;
@@ -73,6 +87,40 @@ final class KeePassInvoer {
     }
 
     static byte[] bestand(InputStream in) throws IOException { return readLimit(in, MAX_FILE); }
+
+    /** Een sleutelbestand mag elk soort bestand zijn (KeePass neemt dan de SHA-256); alleen de grootte is begrensd. */
+    static byte[] sleutel(InputStream in) throws IOException {
+        try { return readLimit(in, MAX_SLEUTEL); }
+        catch (Ongeldig e) { throw new Ongeldig("sleutelbestand"); }
+    }
+
+    /**
+     * Zoals KeePass: een bestand van 64 bytes is alleen een sleutel in hex als het echt hex is, anders telt de SHA-256
+     * (Kotpass leest elk bestand van 64 bytes als hex). XML (versie 1 en 2), 32 bytes en de rest regelt Kotpass.
+     */
+    static byte[] sleutelData(byte[] file) throws Exception {
+        if (file.length == 64) {
+            byte[] uit = new byte[32];
+            for (int i = 0; i < 64; i += 2) {
+                int hi = Character.digit((char) (file[i] & 255), 16), lo = Character.digit((char) (file[i + 1] & 255), 16);
+                if (hi < 0 || lo < 0) { Arrays.fill(uit, (byte) 0); return MessageDigest.getInstance("SHA-256").digest(file); }
+                uit[i / 2] = (byte) (hi << 4 | lo);
+            }
+            return uit; // 32 bytes: Kotpass neemt ze zoals ze zijn
+        }
+        if (file.length == 32) return file;
+        // Alleen UTF-8-XML gaat naar de DOM-parser van Kotpass: klein en zonder DOCTYPE/entiteiten (zoals checkXml).
+        int i = file.length >= 3 && (file[0] & 255) == 239 && (file[1] & 255) == 187 && (file[2] & 255) == 191 ? 3 : 0;
+        while (i < file.length && (file[i] == ' ' || file[i] == '\t' || file[i] == '\r' || file[i] == '\n')) i++;
+        if (i < file.length && file[i] == '<') {
+            if (file.length > 64 * 1024) throw new Ongeldig("sleutelbestand");
+            for (int j = 0; j < file.length; j++)
+                if (file[j] == 0 || (file[j] == '<' && j + 1 < file.length && file[j + 1] == '!')) throw new Ongeldig("sleutelbestand");
+            return file;
+        }
+        // Al het andere (ook UTF-16): zelf de SHA-256, zoals Kotpass en KeePass; zo komt het nooit bij een XML-parser.
+        return MessageDigest.getInstance("SHA-256").digest(file);
+    }
 
     private static int size(ByteBuffer b, int max) throws Ongeldig {
         if (b.remaining() < 4) throw new Ongeldig("bestand");
@@ -101,7 +149,7 @@ final class KeePassInvoer {
         return n;
     }
 
-    private static void kdf(byte[] dict) throws Ongeldig {
+    private static void kdf(byte[] dict, Kop kop) throws Ongeldig {
         ByteBuffer b = little(dict);
         if (b.remaining() < 3 || (b.getShort() & 0xFFFF) != 0x0100) throw new Ongeldig("bestand");
         Map<String, byte[]> vals = new HashMap<>();
@@ -120,15 +168,22 @@ final class KeePassInvoer {
                 || !Integer.valueOf(0x42).equals(types.get("$UUID")) || !Integer.valueOf(0x42).equals(types.get("S"))) throw new Ongeldig("bestand");
         String id = hex(uuid);
         if (AES.equals(id)) {
-            if (number(vals, types, "R", 5) > 10_000_000L) throw new Ongeldig("kdf");
+            aes(number(vals, types, "R", 5), kop);
             return;
         }
         if (!ARGON2D.equals(id) && !ARGON2ID.equals(id)) throw new Ongeldig("kdf");
+        kop.kdf = ARGON2D.equals(id) ? "Argon2d" : "Argon2id";
         long m = number(vals, types, "M", 5), i = number(vals, types, "I", 5), p = number(vals, types, "P", 4), v = number(vals, types, "V", 4);
-        long heapLimit = Math.min(256L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 4);
-        if (p > 8 || i > 24 || m < p * 8192 || m % 1024 != 0 || m > heapLimit
-                || m * i > 768L * 1024 * 1024 || (v != 0x10 && v != 0x13) || vals.containsKey("K") || vals.containsKey("A"))
+        kop.kdf += ", " + (m / (1024 * 1024)) + " MiB, " + i + " rondes, " + p + " sporen";
+        long heapLimit = Math.min(MAX_ARGON_MEM, Runtime.getRuntime().maxMemory() / 2);
+        if (p > MAX_ARGON_P || i > MAX_ARGON_I || m < p * 8192 || m % 1024 != 0 || m > heapLimit
+                || m * i > MAX_ARGON_WERK || (v != 0x10 && v != 0x13) || vals.containsKey("K") || vals.containsKey("A"))
             throw new Ongeldig("kdf");
+    }
+
+    private static void aes(long rondes, Kop kop) throws Ongeldig {
+        kop.kdf = "AES-KDF, " + String.format(Locale.ROOT, "%.1f mln rondes", rondes / 1e6);
+        if (rondes <= 0 || rondes > MAX_AES) throw new Ongeldig("kdf");
     }
 
     private static String hex(byte[] b) {
@@ -138,11 +193,22 @@ final class KeePassInvoer {
     }
 
     /** Leest alleen niet-geheime formaatvelden. De decoder controleert daarna de authenticiteit van de header. */
-    static boolean header(byte[] raw) throws Ongeldig {
+    static Kop header(byte[] raw) throws Ongeldig {
+        Kop kop = new Kop();
+        header(raw, kop);
+        return kop;
+    }
+
+    static void header(byte[] raw, Kop kop) throws Ongeldig {
         if (raw.length < 85 || raw.length > MAX_FILE) throw new Ongeldig("grootte");
         ByteBuffer b = little(raw);
-        if (b.getInt() != 0x9AA2D903 || b.getInt() != 0xB54BFB67) throw new Ongeldig("bestand");
+        if (b.getInt() != 0x9AA2D903) throw new Ongeldig("bestand");
+        int soort = b.getInt();
+        if (soort == 0xB54BFB65) throw new Ongeldig("kdb"); // KeePass 1.x
+        if (soort != 0xB54BFB67) throw new Ongeldig("bestand");
         int minor = b.getShort() & 0xFFFF, major = b.getShort() & 0xFFFF;
+        kop.major = major; kop.minor = minor;
+        if (major == 3 && minor <= 1) { header3(b, kop); return; }
         if (major != 4 || minor > 1) throw new Ongeldig("versie");
         Set<Integer> ids = new HashSet<>();
         int compression = -1;
@@ -156,13 +222,63 @@ final class KeePassInvoer {
                         || !Arrays.equals(data, new byte[]{13, 10, 13, 10})) throw new Ongeldig("bestand");
                 b.position(b.position() + 64); // SHA-256 en HMAC van de header
                 controleerBlokken(b);
-                return compression == 1;
+                kop.gzip = compression == 1;
+                return;
             }
             if (id == 3) {
                 if (n != 4 || (compression = little(data).getInt()) < 0 || compression > 1) throw new Ongeldig("bestand");
-            } else if (id == 11) { kdf(data); key = true; }
+            } else if (id == 11) { kdf(data, kop); key = true; }
         }
         throw new Ongeldig("bestand");
+    }
+
+    /** KDBX 3.x: velden met een lengte van 2 bytes, AES-KDF met een aantal rondes; de inhoud erna is in één stuk versleuteld. */
+    private static void header3(ByteBuffer b, Kop kop) throws Ongeldig {
+        Set<Integer> ids = new HashSet<>();
+        int compression = -1;
+        boolean rondes = false;
+        while (b.remaining() >= 3 && b.position() < MAX_HEADER) {
+            int id = b.get() & 255, n = b.getShort() & 0xFFFF;
+            if (n > b.remaining() || b.position() + n > MAX_HEADER || !ids.add(id)) throw new Ongeldig("bestand");
+            byte[] data = bytes(b, n);
+            if (id == 0) {
+                if (!rondes || compression < 0 || kop.start == null || b.remaining() < 16) throw new Ongeldig("bestand");
+                kop.gzip = compression == 1;
+                return;
+            }
+            if (id == 3) {
+                if (n != 4 || (compression = little(data).getInt()) < 0 || compression > 1) throw new Ongeldig("bestand");
+            } else if (id == 6) {
+                if (n != 8) throw new Ongeldig("bestand");
+                aes(little(data).getLong(), kop);
+                rondes = true;
+            } else if (id == 9) {
+                if (n != 32) throw new Ongeldig("bestand");
+                kop.start = data;
+            }
+        }
+        throw new Ongeldig("bestand");
+    }
+
+    /** KDBX 3: na ontsleutelen eerst de startbytes, dan blokken (nummer, SHA-256, lengte, gegevens) tot een leeg blok. */
+    static void checkV3(byte[] clear, Kop kop) throws IOException {
+        if (clear.length < 32 || !MessageDigest.isEqual(Arrays.copyOf(clear, 32), kop.start)) throw new Ongeldig("wachtwoord");
+        if (!kop.gzip) return; // de XML-grens van de parser geldt dan al
+        ByteBuffer b = little(clear);
+        b.position(32);
+        byte[] samen = new byte[clear.length];
+        int lengte = 0;
+        try {
+            for (int count = 0; ; count++) {
+                if (b.remaining() < 40 || count > 1_000_000) throw new Ongeldig("bestand");
+                b.position(b.position() + 36); // nummer en SHA-256; Kotpass controleert die
+                int n = size(b, MAX_FILE);
+                if (n == 0) break;
+                b.get(samen, lengte, n);
+                lengte += n;
+            }
+            checkGzip(samen, lengte);
+        } finally { Arrays.fill(samen, (byte) 0); }
     }
 
     private static void controleerBlokken(ByteBuffer b) throws Ongeldig {
@@ -179,9 +295,9 @@ final class KeePassInvoer {
         throw new Ongeldig("bestand");
     }
 
-    private static void checkGzip(byte[] bytes) throws IOException {
+    private static void checkGzip(byte[] bytes, int lengte) throws IOException {
         byte[] b = new byte[8192];
-        try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
+        try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(bytes, 0, lengte))) {
             int total = 0;
             for (int n; (n = in.read(b)) > 0; ) {
                 total += n;
@@ -190,7 +306,7 @@ final class KeePassInvoer {
         } finally { Arrays.fill(b, (byte) 0); }
     }
 
-    private static List<CipherProvider> ciphers(boolean gzip) {
+    private static List<CipherProvider> ciphers(Kop kop) {
         List<CipherProvider> out = new ArrayList<>();
         for (BaseCiphers base : BaseCiphers.values()) {
             // Kotlin UInt maakt getIvLength gemangeld; de standaardcipher blijft verantwoordelijk voor decryptie.
@@ -198,9 +314,19 @@ final class KeePassInvoer {
                     (proxy, method, args) -> {
                         try {
                             Object result = method.invoke(base, args);
-                            if ("decrypt".equals(method.getName()) && gzip) checkGzip((byte[]) result);
+                            // Kotpass 0.13 maakt bij KDBX 3 wel een fout voor verkeerde startbytes, maar gooit hem niet:
+                            // checkV3 is dus de enige controle daarop.
+                            if ("decrypt".equals(method.getName())) {
+                                if (kop.major == 3) checkV3((byte[]) result, kop);
+                                else if (kop.gzip) checkGzip((byte[]) result, ((byte[]) result).length);
+                            }
                             return result;
-                        } catch (InvocationTargetException e) { throw e.getCause(); }
+                        } catch (InvocationTargetException e) {
+                            // KDBX 3 met Twofish/ChaCha: een verkeerde sleutel geeft onleesbare versleutelde tekst.
+                            if (kop.major == 3 && (e.getCause() instanceof CryptoError.InvalidKey
+                                    || e.getCause() instanceof CryptoError.InvalidCipherText)) throw new Ongeldig("wachtwoord");
+                            throw e.getCause();
+                        }
                     }));
         }
         return out;
@@ -256,15 +382,26 @@ final class KeePassInvoer {
         }
     }
 
-    static List<Entry> open(byte[] raw, char[] password) throws Exception {
-        boolean zipped = header(raw);
+    static List<Entry> open(byte[] raw, char[] password) throws Exception { return open(raw, password, null, new Kop()); }
+
+    /** Wachtwoord, sleutelbestand of allebei; een leeg wachtwoord met een sleutelbestand = alleen het sleutelbestand. */
+    static List<Entry> open(byte[] raw, char[] password, byte[] keyFile, Kop kop) throws Exception {
+        header(raw, kop);
+        if (password.length == 0 && keyFile == null) throw new Ongeldig("wachtwoord");
         ByteBuffer utf8 = StandardCharsets.UTF_8.newEncoder().encode(CharBuffer.wrap(password));
         byte[] clear = new byte[utf8.remaining()];
+        byte[] sleutel = null;
         try {
             utf8.get(clear);
-            Credentials creds = Credentials.Companion.from(EncryptedValue.Companion.fromBinary(clear, new SecureRandom()));
+            Credentials creds;
+            try {
+                if (keyFile != null) sleutel = sleutelData(keyFile);
+                if (keyFile == null) creds = Credentials.Companion.from(EncryptedValue.Companion.fromBinary(clear, new SecureRandom()));
+                else if (clear.length == 0) creds = Credentials.Companion.from(sleutel);
+                else creds = Credentials.Companion.from(EncryptedValue.Companion.fromBinary(clear, new SecureRandom()), sleutel);
+            } catch (Exception e) { throw new Ongeldig("sleutelbestand"); }
             DatabaseContent db = DecoderKt.decode(KeePassDatabase.Companion, new ByteArrayInputStream(raw), creds, true,
-                    new Parser(), ciphers(zipped), BaseKdfProvider.INSTANCE, "").getContent();
+                    new Parser(), ciphers(kop), BaseKdfProvider.INSTANCE, "").getContent();
             ArrayList<Entry> found = new ArrayList<>();
             ArrayDeque<Group> groups = new ArrayDeque<>();
             UUID recycle = db.getMeta().getRecycleBinUuid();
@@ -278,13 +415,14 @@ final class KeePassInvoer {
             }
             return found;
         } catch (Exception e) {
-            if (e instanceof CryptoError.InvalidKey) throw new Ongeldig("wachtwoord");
+            if (e instanceof CryptoError.InvalidKey || e.getCause() instanceof CryptoError.InvalidKey) throw new Ongeldig("wachtwoord");
             if (e.getCause() instanceof Ongeldig) throw (Ongeldig) e.getCause();
             throw e;
         }
         finally {
             if (utf8.hasArray()) Arrays.fill(utf8.array(), (byte) 0);
             Arrays.fill(clear, (byte) 0);
+            if (sleutel != null && sleutel != keyFile) Arrays.fill(sleutel, (byte) 0);
         }
     }
 }
