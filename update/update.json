@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.355",
-  "versionCode": 356,
-  "nativeLevel": 297,
+  "versionName": "1.356",
+  "versionCode": 357,
+  "nativeLevel": 298,
   "web": "index.html",
-  "webSha256": "41501b86ddd37ee3f272c73c461ad4df2a7e1bec3466151aaa3804e538166732",
+  "webSha256": "4e9213bacfe62a1769a1ffa23c7c277212708b8a99b7deab216e85a571377b5b",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "b0164201bacda5cb024a7f2bf7a044b819243fdaa3ceababffc76e430a424738",
-  "apkBytes": 33803329,
+  "apkSha256": "2882051367a247573c64cd30c97c384b06fb2658c7b3d8a5f53cf8ffb3db6d58",
+  "apkBytes": 33815617,
   "changelog": [
+    {
+      "version": "1.356",
+      "date": "2026-12-14",
+      "changes": [
+        "Podcasts en radio: het menu ⋯ van de grote speler is opgeknapt, met pictogrammen bij elke keuze en bovenaan tegels om Avondmodus, Doorspelen bij bellen en Zwevende speler aan of uit te zetten. De knop Avond staat niet meer op de voorkant van de speler.",
+        "Wachtwoordkluis: Bitwarden haalt nu je hele kluis op (de synchronisatie mislukte altijd) en je opent hem in Tools met je hoofdwachtwoord: zoeken, bekijken en kopiëren",
+        "Wachtwoordkluis: KeePass kan nu zoeken en kopiëren; het klembord wordt na 45 seconden vanzelf leeggemaakt",
+        "Wachtwoordkluis: een mislukte Bitwarden-synchronisatie zegt nu waarom, op het scherm en in het foutlogboek"
+      ]
+    },
     {
       "version": "1.355",
       "date": "2026-12-14",
@@ -157,16 +167,8 @@
       "changes": [
         "Facturen: Leveranciers heeft nu subtabs: Alle, Te beoordelen, Genegeerd en Bronnen."
       ]
-    },
-    {
-      "version": "1.336",
-      "date": "2026-12-09",
-      "changes": [
-        "Scherm 's avonds zacht: stond het scherm 's avonds een half uur uit, dan gaat het weer zacht (ook als je het eerder die avond zelf hoger zette)",
-        "Zacht beginnen (podcasts) zet in het foutlogboek of het volume zacht ging, zodat het na te gaan is"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-356-b0164201bacd.apk",
-  "webSig2": "mWzjGe4vWjDGw0O6C+1xcPKwCVFnAdoDXXzf3TwAt5zYNjQePA5kHqnfzoqeobvjy13+BLS+V5RQLOYR8snp3DTjVskpmVMD4r/V3nX4FOy/LpcsmApcsYEp4bpaGPFmlfk/80JmT7n/LlIXL9Dp68w1esFQYLATDubE5oVFf6ECqKwOm3J3kNPP5zZGm+zn6xUMIPtdWTFHsP8dNNDF66lzUa6QVGstqwpkQRdbH/4gPZHSIOOAW6yGY6VnRkehKfSNg/Yp/9RoapoF/BhQ4r6dG7s7ss64aLwxYwHR8+mpmur8CY4B8712b91sdCsql+XVescSNAQrZIukrzkAOfNbxIOnBHK84bhpMVvA5cEeXL5Uv2zr0DTQ0RBv9c/gsIUUGZ3y1HiZfnkqWj2LK5h+43lge3ZbE2uEFjyAww5IkwOtccS0eqt+jmmv9TZKIaQxsI7vJUilSm3SpSlJ90VETisOikGJyeYKR2aBeieBIQoPra6vcbmCguZEk/HI"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-357-2882051367a2.apk",
+  "webSig2": "o18tKlyaROTQTgd5FAMojV02mx8wHxkmM5qIdFXrZQD5uCpXrCfNbr3OZJiP2oXnSzIXRjbobA9Th53R8IIW+cUAJX/WA+vWJhBbkbfNAYWAUud5/RD9yqrTJk6utSBDBUpxUA2Ugr6YUqQ7g0LcmgTRd/oQVcIrBgzbPAwm5huRTL6ihJN71ErVquIGNvCvi9htEdoxwtdr93N0OMVy8oYKRFVcIwEVYiIf92HWPsMLfvzVX5Z2DJGqXDSCtJ6xkazzpHVLGXyYIIZiiDOhxDNHFjdeBFt1YVpYrsOh2uvSmBnOaSSfOwXtTmiMNhjrath/YKcmPKXSaFNkD95/G4EPKgEz6dZdY5RSTKOd0fs9cm9tJD/QzabcCQojIj4yTYZ6ZSUxq9QN+sPLvGMP5NN+DATA6zrY82Z+wWT0wOl+V4mn8Dt81jofOpOO7bzNtNvhoWXYNmkZMx/f3EYcl7Xpcvjf1fFuiz4KmlZBlIO9KH1Fldp4Ymc26MN/orpz"
 }

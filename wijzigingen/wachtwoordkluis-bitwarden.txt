@@ -1,3 +1,0 @@
-Wachtwoordkluis: Bitwarden haalt nu je hele kluis op (de synchronisatie mislukte altijd) en je opent hem in Tools met je hoofdwachtwoord: zoeken, bekijken en kopiëren
-Wachtwoordkluis: KeePass kan nu zoeken en kopiëren; het klembord wordt na 45 seconden vanzelf leeggemaakt
-Wachtwoordkluis: een mislukte Bitwarden-synchronisatie zegt nu waarom, op het scherm en in het foutlogboek
