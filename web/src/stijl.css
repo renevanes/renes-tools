@@ -1544,7 +1544,7 @@ body.er-reading .speech-player,body.solo .speech-player{bottom:calc(12px + env(s
 .ghtxt b,.ghtxt small{overflow-wrap:anywhere}.ghtxt small{color:var(--muted)}.ghteken.good,.stic.good{color:var(--ok)}.ghteken.bad,.stic.bad{color:var(--bad)}.ghteken.ghwarn,.stic.ghwarn{color:var(--warn)}
 
 /* Documentlezer */
-#s-doclezer .hdr .icon-btn[hidden],#dl-acties[hidden],#dl-acties>[hidden]{display:none}
+#s-doclezer [hidden]{display:none!important}
 .dl-naam{margin:0;font-weight:700;font-size:17px;overflow-wrap:anywhere}
 #dl-terug{margin:0 0 8px}
 .dl-zoek{position:sticky;top:64px;z-index:3}.dl-zoekrij{align-items:center;gap:4px;margin-top:6px}.dl-zoekrij .note{flex:1;margin:0}

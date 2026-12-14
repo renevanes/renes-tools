@@ -200,6 +200,7 @@ public class DocLezerBridge extends VeiligOpenenBridge {
                 Niveau n; synchronized (LOCK) { n = STAPEL.peek(); }
                 if (n == null) throw new DocXml.Fout(Taal.T("Open het bestand opnieuw"));
                 String soort = n.uit.model.soort;
+                if (!java.util.Arrays.asList("pdf", "beeld", "epub", "media").contains(soort)) throw new DocXml.Fout(Taal.T("Dit bestand staat al hier in de Documentlezer"));
                 if ("epub".equals(soort)) {
                     if (n.data.length > EreaderBook.MAX_FILE) throw new DocXml.Fout(Taal.T("Dit boek is te groot voor de e-reader"));
                     try (Voortgang v = Voortgang.van(a, "ereader", 1)) { JSONObject boek = Ereader.add(ctx, n.naam, n.data, v); r = new JSONObject().put("ereader", boek.optString("id")).toString(); }

@@ -19,6 +19,7 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(250);
     ok(await pg.evaluate(() => Android._dlz.calls.some(c => c[0] === 'kies')), 'kiezen gaat naar Java');
     ok(await pg.isVisible('#dl-kop') && (await pg.textContent('#dl-naam')) === 'Verslag.docx' && /Word-document/.test(await pg.textContent('#dl-wat')), 'kop met naam en soort');
+    ok(!(await pg.isVisible('#dl-elders')), 'Word-document: geen knop Openen (de inhoud staat er al)');
     ok(await pg.evaluate(() => $('#dl-naam').getAttribute('translate') === 'no' && $('#dl-doc').getAttribute('translate') === 'no'), 'naam en inhoud niet vertaald');
     ok(await pg.evaluate(() => !!$('#dl-doc h2') && [...$('#dl-doc').querySelectorAll('span')].some(s => s.textContent === 'jaarverslag' && s.style.fontWeight === '700')), 'koppen en vet');
     ok(await pg.evaluate(() => [...$('#dl-doc').querySelectorAll('.dl-li .dl-teken')].map(e => e.textContent).join('|') === '1.|2.|•'), 'genummerde lijst en opsomming');
