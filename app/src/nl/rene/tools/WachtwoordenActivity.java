@@ -149,6 +149,7 @@ public final class WachtwoordenActivity extends Activity {
     @Override protected void onRestart() {
         super.onRestart();
         if (!gepauzeerd || vraagt) return;
+        h.removeCallbacks(slot); // de vraag zelf mag de tijd kosten die hij kost
         KeyguardManager km = getSystemService(KeyguardManager.class);
         Intent confirm = km == null || !km.isDeviceSecure() ? null
                 : km.createConfirmDeviceCredentialIntent(tr("Wachtwoorden", "Passwords"), tr("Ontgrendel je telefoon om verder te gaan", "Unlock your phone to continue"));
@@ -417,18 +418,21 @@ public final class WachtwoordenActivity extends Activity {
         final long nr = WachtwoordKluis.volgende();
         final Context app = getApplicationContext();
         synchronized (this) { schrijvers++; }
-        new Thread(App.veilig(() -> {
+        Runnable klaar = () -> {
+            synchronized (this) {
+                schrijvers--;
+                if (schrijvers == 0 && sluitNa) { sluitNa = false; WachtwoordKluis.geopend(false); }
+            }
+        };
+        Thread t = new Thread(App.veilig(() -> {
             try { WachtwoordKluis.schrijf(app, json, nr); }
             catch (Exception e) {
                 App.log(app, "WACHTWOORDEN", "bewaren: niet gelukt (" + e.getClass().getSimpleName() + ")");
                 h.post(() -> { if (!isFinishing()) toast(tr("Bewaren is niet gelukt.", "Saving failed.")); });
-            } finally {
-                synchronized (this) {
-                    schrijvers--;
-                    if (schrijvers == 0 && sluitNa) { sluitNa = false; WachtwoordKluis.geopend(false); }
-                }
-            }
-        }), "wachtwoorden-bewaar").start();
+            } finally { klaar.run(); }
+        }), "wachtwoorden-bewaar");
+        try { t.start(); }
+        catch (Throwable e) { klaar.run(); toast(tr("Bewaren is niet gelukt.", "Saving failed.")); }
     }
 
     private String uitkomst(String bron, WachtwoordKluis.Uitkomst u) {
@@ -646,6 +650,7 @@ public final class WachtwoordenActivity extends Activity {
 
     private void bewerk(String id) {
         if (!nogOpen()) { finish(); return; }
+        if (busy) { toast(tr("Even wachten: het bijwerken is nog bezig.", "Please wait: the update is still running.")); return; }
         final WachtwoordKluis.Item oud = id == null ? null : kluis.zoek(id);
         if (id != null && oud == null) { lijst(""); return; }
         final WachtwoordKluis.Item begin = oud == null ? new WachtwoordKluis.Item() : oud.kopie();

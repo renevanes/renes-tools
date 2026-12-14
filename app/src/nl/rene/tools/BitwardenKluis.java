@@ -235,15 +235,17 @@ final class BitwardenKluis {
      */
     static boolean sleutelPast(JSONObject kopie, byte[] gebruiker) {
         JSONArray items = kopie == null ? null : kopie.optJSONArray("items");
-        for (int i = 0; items != null && i < items.length(); i++) {
+        int geprobeerd = 0;
+        for (int i = 0; items != null && i < items.length() && geprobeerd < 10; i++) {
             JSONObject it = items.optJSONObject(i);
             if (it == null || !it.optString("org", "").isEmpty()) continue;
             String enc = !it.optString("key", "").isEmpty() ? it.optString("key") : it.optString("name", "");
             if (enc.isEmpty()) continue;
+            geprobeerd++;
             try { byte[] b = open(enc, gebruiker); Arrays.fill(b, (byte) 0); return true; }
-            catch (Exception e) { return false; }
+            catch (Exception e) { /* volgende proberen */ }
         }
-        return true;
+        return geprobeerd == 0;
     }
 
     /** Alles in één: hoofdwachtwoord → logins. De gebruikerssleutel wordt na afloop gewist. */

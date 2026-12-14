@@ -188,6 +188,11 @@ public class WachtwoordKluisTest {
         org.json.JSONObject kopie = new org.json.JSONObject("{\"items\":[{\"id\":\"bw-1\"},{\"id\":\"bw-2\"},{\"name\":\"zonder id\"}]}");
         check(WachtwoordKluis.bitwardenIds(kopie).equals(new HashSet<>(Arrays.asList("bw-1", "bw-2"))));
         check(WachtwoordKluis.bitwardenIds(null).isEmpty());
+        // Een bewaarde sleutel wordt alleen vergeten als hij eigen items echt niet opent.
+        byte[] sleutel = new byte[64];
+        check(BitwardenKluis.sleutelPast(null, sleutel) && BitwardenKluis.sleutelPast(new org.json.JSONObject("{\"items\":[{\"id\":\"a\"}]}"), sleutel), "zonder eigen versleutelde items: niet vergeten");
+        check(BitwardenKluis.sleutelPast(new org.json.JSONObject("{\"items\":[{\"id\":\"o\",\"org\":\"x\",\"name\":\"2.a|b|c\"}]}"), sleutel), "alleen organisatie-items");
+        check(!BitwardenKluis.sleutelPast(new org.json.JSONObject("{\"items\":[{\"id\":\"p\",\"name\":\"2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"}]}"), sleutel), "eigen item opent niet");
     }
 
     /** Op de telefoon versleuteld; in Alle appgegevens apart en ontsleuteld in het versleutelde archief; nooit leesbaar. */
