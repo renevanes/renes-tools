@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.357",
+    "date": "2026-12-14",
+    "changes": [
+      "Menu's ⋯ in de hele app in de nieuwe stijl van de speler: pictogrammen bij elke keuze, en aan/uit-standen als tegels bovenaan die gevuld zijn als ze aan staan (het menu blijft dan open). Zo bij het menu van een tool op het startscherm (Favoriet, Onderbalk, Extra ontgrendelen), afleveringen van podcasts (Beluisterd, Gedownload), kluisdocumenten en boeken (Favoriet, Uitgelezen), Check-in (Meldingen), VPN (Verbonden), ritten (Zakelijk) en rekeningen in Bankzaken (privé of zakelijk).",
+      "Onderhoud: Facturen herkent velden in lange regels uit een PDF of mailkop nu altijd snel",
+      "Wachtwoordkluis: strengere grenzen bij ontgrendelen en sleutels worden na gebruik gewist",
+      "Servercontrole: het doorsturen van opzoekvragen leunt minder op de rest van de app",
+      "Bonnetjes: de keuze Soort scan staat alleen nog bij een foto, niet bij een PDF",
+      "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+    ]
+  },
+  {
     "version": "1.356",
     "date": "2026-12-14",
     "changes": [
