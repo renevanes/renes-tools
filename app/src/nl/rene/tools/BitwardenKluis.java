@@ -229,6 +229,23 @@ final class BitwardenKluis {
         return uit;
     }
 
+    /**
+     * Opent de gebruikerssleutel de eigen (niet-organisatie) items nog? Geen eigen items = ja (dan valt het niet te zeggen).
+     * Zo vergeet Tools een bewaarde sleutel alleen als het hoofdwachtwoord echt veranderde.
+     */
+    static boolean sleutelPast(JSONObject kopie, byte[] gebruiker) {
+        JSONArray items = kopie == null ? null : kopie.optJSONArray("items");
+        for (int i = 0; items != null && i < items.length(); i++) {
+            JSONObject it = items.optJSONObject(i);
+            if (it == null || !it.optString("org", "").isEmpty()) continue;
+            String enc = !it.optString("key", "").isEmpty() ? it.optString("key") : it.optString("name", "");
+            if (enc.isEmpty()) continue;
+            try { byte[] b = open(enc, gebruiker); Arrays.fill(b, (byte) 0); return true; }
+            catch (Exception e) { return false; }
+        }
+        return true;
+    }
+
     /** Alles in één: hoofdwachtwoord → logins. De gebruikerssleutel wordt na afloop gewist. */
     static List<Regel> ontgrendel(JSONObject kopie, char[] wachtwoord, int[] overgeslagen) throws Fout {
         byte[] gebruiker = gebruikerssleutel(kopie.optJSONObject("unlock"), wachtwoord);

@@ -198,6 +198,12 @@ public class WachtwoordKluisTest {
         check("wachtwoorden".equals(AppData.target(AppData.WACHTWOORDEN)), "het archief herkent de kluis");
         check(AppData.WACHTWOORDEN.startsWith(AppData.SECRET_DIR + "/"), "bij de geheimen van het archief");
         check(!ToolData.keepFile(WachtwoordKluis.PAD) && !ToolData.keepFile("wachtwoorden/iets.json"), "nooit in de leesbare Toolgegevens");
+        String br = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/res/xml/backup_rules.xml")), java.nio.charset.StandardCharsets.UTF_8);
+        String dr = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/res/xml/data_rules.xml")), java.nio.charset.StandardCharsets.UTF_8);
+        String ex = "<exclude domain=\"file\" path=\"wachtwoorden/\" />";
+        int cb = dr.indexOf("<cloud-backup>"), dt = dr.indexOf("<device-transfer>");
+        check(br.contains(ex) && cb >= 0 && dt > cb && dr.substring(cb, dt).contains(ex) && dr.substring(dt).contains(ex),
+                "Android-backup en overzetten: wachtwoorden/ uitgesloten (de sleutel blijft op de telefoon)");
         WachtwoordKluis.check("{\"format\":1,\"items\":[]}");
         try { WachtwoordKluis.check("{\"items\":[]}"); throw new AssertionError("geen kluis geaccepteerd"); } catch (org.json.JSONException verwacht) { }
     }

@@ -404,8 +404,6 @@ final class WachtwoordKluis {
 
     static File bestand(Context c) { return new File(c.getFilesDir(), PAD); }
 
-    static boolean bestaat(Context c) { return bestand(c).isFile() || new File(bestand(c).getPath() + ".bak").isFile(); }
-
     /** De ontsleutelde inhoud, of null als er nog geen kluis is. */
     static byte[] ontsleuteld(Context c) throws Exception {
         synchronized (LOCK) {

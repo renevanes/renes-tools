@@ -312,7 +312,7 @@ final class BitwardenLocal {
             if (k == null) return;
             int[] over = new int[1];
             List<BitwardenKluis.Regel> regels = BitwardenKluis.regels(copy, k, over);
-            if (regels.isEmpty() && over[0] > 0) {
+            if (regels.isEmpty() && over[0] > 0 && !BitwardenKluis.sleutelPast(copy, k)) {
                 vergeetSleutel(c);
                 App.log(c, "WACHTWOORDEN", "bitwarden vanzelf: sleutel klopt niet meer, vergeten");
                 return;

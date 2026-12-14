@@ -79,7 +79,7 @@ final class Totp {
 
     /** De code op tijdstip {@code ms} (milliseconden sinds 1970). */
     static String code(Sleutel k, long ms) {
-        long teller = Math.floorDiv(ms / 1000, k.periode);
+        long teller = Math.floorDiv(ms / 1000, (long) k.periode);
         byte[] bericht = new byte[8];
         for (int i = 7; i >= 0; i--) { bericht[i] = (byte) teller; teller >>>= 8; }
         try {

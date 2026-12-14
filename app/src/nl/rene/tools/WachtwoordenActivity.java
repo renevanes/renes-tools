@@ -59,7 +59,12 @@ public final class WachtwoordenActivity extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable slot = this::finish;
     private final Object TIK = new Object();
-    private boolean en, confirmed, busy, geteld;
+    private static final int OPNIEUW = 152;
+    /** Hoe lang een half bewerkt item blijft staan als Rene even naar een andere app gaat (bijv. om een 2FA-sleutel te kopiëren). */
+    private static final long BEWERK_PAUZE_MS = 3 * 60_000;
+    private boolean en, confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
+    private int schrijvers;
+    private View inhoud;
     private WachtwoordKluis kluis;
     private String zoek = "";
     private boolean alleenVerschil;
@@ -91,6 +96,15 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == OPNIEUW) {
+            vraagt = false;
+            if (resultCode != RESULT_OK || !secure() || kluis == null) { finish(); return; }
+            gepauzeerd = false;
+            h.removeCallbacks(slot);
+            if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
+            wacht();
+            return;
+        }
         if (requestCode != CONFIRM) return;
         if (resultCode != RESULT_OK || !secure()) { finish(); return; }
         confirmed = true;
@@ -120,8 +134,27 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
-        if (!confirmed) return;
+        if (!confirmed || vraagt) return;
+        if (bewerken && kluis != null && !isFinishing()) {
+            // Half bewerkt: verbergen en even laten staan; terug = eerst opnieuw ontgrendelen.
+            gepauzeerd = true;
+            if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
+            h.removeCallbacks(slot);
+            h.postDelayed(slot, BEWERK_PAUZE_MS);
+            return;
+        }
         finish();
+    }
+
+    @Override protected void onRestart() {
+        super.onRestart();
+        if (!gepauzeerd || vraagt) return;
+        KeyguardManager km = getSystemService(KeyguardManager.class);
+        Intent confirm = km == null || !km.isDeviceSecure() ? null
+                : km.createConfirmDeviceCredentialIntent(tr("Wachtwoorden", "Passwords"), tr("Ontgrendel je telefoon om verder te gaan", "Unlock your phone to continue"));
+        if (confirm == null) { finish(); return; }
+        vraagt = true;
+        startActivityForResult(confirm, OPNIEUW);
     }
 
     @Override public void finish() {
@@ -138,7 +171,14 @@ public final class WachtwoordenActivity extends Activity {
         h.removeCallbacksAndMessages(null);
         verberg();
         kluis = null;
-        if (geteld) { geteld = false; WachtwoordKluis.geopend(false); }
+        if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
+        synchronized (this) {
+            if (!geteld) return;
+            geteld = false;
+            // Pas als het laatste bewaren klaar is mag de achtergrond weer samenvoegen.
+            if (schrijvers > 0) sluitNa = true;
+            else WachtwoordKluis.geopend(false);
+        }
     }
 
     private boolean secure() {
@@ -195,6 +235,8 @@ public final class WachtwoordenActivity extends Activity {
         }
         setContentView(root);
         root.requestApplyInsets();
+        inhoud = root;
+        bewerken = false;
         return root;
     }
 
@@ -328,7 +370,7 @@ public final class WachtwoordenActivity extends Activity {
                 if (kopie != null) {
                     int[] over = new int[1];
                     List<BitwardenKluis.Regel> regels = BitwardenKluis.regels(kopie, sleutel, over);
-                    if (regels.isEmpty() && over[0] > 0) {
+                    if (regels.isEmpty() && over[0] > 0 && !BitwardenKluis.sleutelPast(kopie, sleutel)) {
                         BitwardenLocal.vergeetSleutel(app);
                         App.log(app, "WACHTWOORDEN", "bitwarden vanzelf: sleutel klopt niet meer, vergeten");
                         melding = tr("Bitwarden werkt niet meer vanzelf bij: vul je hoofdwachtwoord opnieuw in bij Bronnen.",
@@ -374,11 +416,17 @@ public final class WachtwoordenActivity extends Activity {
         final String json = kluis.json();
         final long nr = WachtwoordKluis.volgende();
         final Context app = getApplicationContext();
+        synchronized (this) { schrijvers++; }
         new Thread(App.veilig(() -> {
             try { WachtwoordKluis.schrijf(app, json, nr); }
             catch (Exception e) {
                 App.log(app, "WACHTWOORDEN", "bewaren: niet gelukt (" + e.getClass().getSimpleName() + ")");
                 h.post(() -> { if (!isFinishing()) toast(tr("Bewaren is niet gelukt.", "Saving failed.")); });
+            } finally {
+                synchronized (this) {
+                    schrijvers--;
+                    if (schrijvers == 0 && sluitNa) { sluitNa = false; WachtwoordKluis.geopend(false); }
+                }
             }
         }), "wachtwoorden-bewaar").start();
     }
@@ -602,6 +650,7 @@ public final class WachtwoordenActivity extends Activity {
         if (id != null && oud == null) { lijst(""); return; }
         final WachtwoordKluis.Item begin = oud == null ? new WachtwoordKluis.Item() : oud.kopie();
         LinearLayout p = pagina();
+        bewerken = true;
         label(p, oud == null ? tr("Nieuw item", "New item") : tr("Bewerken", "Edit"), 26, ink);
         RadioGroup soort = new RadioGroup(this);
         soort.setOrientation(RadioGroup.HORIZONTAL);
@@ -669,9 +718,11 @@ public final class WachtwoordenActivity extends Activity {
             nu[0] = n;
         };
         Runnable naarVorige = () -> { if (oud == null) lijst(""); else detail(oud.id); };
+        lees.run();
+        final WachtwoordKluis.Item basis = nu[0];
         terug = () -> {
             lees.run();
-            if (WachtwoordKluis.gelijk(nu[0], begin)) { naarVorige.run(); return; }
+            if (WachtwoordKluis.gelijk(nu[0], basis)) { naarVorige.run(); return; }
             new AlertDialog.Builder(this).setMessage(tr("Je wijzigingen weggooien?", "Discard your changes?"))
                     .setNegativeButton(tr("Verder bewerken", "Keep editing"), null)
                     .setPositiveButton(tr("Weggooien", "Discard"), (d, x) -> naarVorige.run()).show();
@@ -736,8 +787,8 @@ public final class WachtwoordenActivity extends Activity {
                     "KeePass master password (empty if you only use the key file)") : tr("Hoofdwachtwoord van KeePass", "KeePass master password"));
             final CheckBox ms = metSleutel;
             actie(p, tr("Bijwerken uit KeePass", "Update from KeePass"), false, () -> keepass(pw, ms != null && ms.isChecked(), m));
-            label(p, tr("Een nieuwer KeePass-bestand kies je bij Wachtwoordkluis → KeePass; daarna hier bijwerken.",
-                    "Choose a newer KeePass file under Password vault → KeePass; then update here."), 13, muted);
+            label(p, tr("Een nieuwer KeePass-bestand kies je bij Wachtwoordkluis → KeePass; daarna hier bijwerken. Kies je een ander bestand, dan verdwijnen de KeePass-items die je hier niet aanpaste en niet in dat bestand staan.",
+                    "Choose a newer KeePass file under Password vault → KeePass; then update here. If you choose a different file, KeePass items you did not edit here and that are not in that file disappear."), 13, muted);
         } else label(p, tr("Kies eerst je KeePass-bestand bij Wachtwoordkluis → KeePass.", "First choose your KeePass file under Password vault → KeePass."), 14, muted);
 
         kop(p, "Bitwarden");
@@ -755,8 +806,8 @@ public final class WachtwoordenActivity extends Activity {
         } else {
             EditText pw = wachtwoordVeld(p, tr("Hoofdwachtwoord van Bitwarden", "Bitwarden master password"));
             CheckBox vanzelf = new CheckBox(this);
-            vanzelf.setText(tr("Daarna vanzelf bijwerken (Tools onthoudt de sleutel van je kluis op deze telefoon, beschermd door je schermvergrendeling)",
-                    "Update by itself afterwards (Tools keeps your vault key on this phone, protected by your screen lock)"));
+            vanzelf.setText(tr("Daarna vanzelf bijwerken (Tools bewaart de sleutel van je Bitwarden-kluis op deze telefoon, versleuteld met de sleutel van deze telefoon; je hoofdwachtwoord bewaart Tools niet)",
+                    "Update by itself afterwards (Tools keeps your Bitwarden vault key on this phone, encrypted with this phone's key; Tools does not keep your master password)"));
             vanzelf.setTextColor(ink); vanzelf.setChecked(true); vanzelf.setMinHeight(dp(48));
             p.addView(vanzelf);
             actie(p, tr("Bijwerken uit Bitwarden", "Update from Bitwarden"), false, () -> bitwarden(pw, vanzelf.isChecked(), m));
@@ -816,6 +867,7 @@ public final class WachtwoordenActivity extends Activity {
             h.post(() -> {
                 busy = false;
                 if (!nogOpen()) { finish(); return; }
+                if (r != null && bewerken) { toast(tr("KeePass kon niet worden bijgewerkt.", "KeePass could not be updated.")); return; }
                 if (r != null) {
                     bronnen("sleutelbestand-weg".equals(r) ? tr("Je sleutelbestand is niet meer te lezen. Kies het opnieuw bij KeePass.",
                             "Your key file can no longer be read. Choose it again under KeePass.")
@@ -826,7 +878,8 @@ public final class WachtwoordenActivity extends Activity {
                 WachtwoordKluis.Uitkomst u = kluis.samenvoegen(WachtwoordKluis.KEEPASS, lijst, System.currentTimeMillis());
                 App.log(app, "WACHTWOORDEN", "keepass: " + u.tekst());
                 opslaan();
-                lijst(uitkomst(WachtwoordKluis.KEEPASS, u));
+                if (bewerken) toast(uitkomst(WachtwoordKluis.KEEPASS, u));
+                else lijst(uitkomst(WachtwoordKluis.KEEPASS, u));
             });
         }), "wachtwoorden-keepass").start();
     }
@@ -851,8 +904,8 @@ public final class WachtwoordenActivity extends Activity {
                     else {
                         int[] over = new int[1];
                         regels = BitwardenKluis.regels(kopie, gebruiker, over);
-                        if (regels.isEmpty() && over[0] > 0) {
-                            reden = "sleutel";
+                        if (regels.isEmpty() && over[0] > 0 && !BitwardenKluis.sleutelPast(kopie, gebruiker)) {
+                            reden = pw != null ? "wachtwoord" : "sleutel";
                             if (pw == null) BitwardenLocal.vergeetSleutel(app);
                         } else {
                             ids = WachtwoordKluis.bitwardenIds(kopie);
@@ -874,6 +927,7 @@ public final class WachtwoordenActivity extends Activity {
             h.post(() -> {
                 busy = false;
                 if (!nogOpen()) { finish(); return; }
+                if (r != null && bewerken) { toast(tr("Bitwarden kon niet worden bijgewerkt.", "Bitwarden could not be updated.")); return; }
                 if (r != null) {
                     bronnen("geen".equals(r) ? tr("Haal je kluis eerst op bij Bitwarden Cloud.", "Fetch your vault first under Bitwarden Cloud.")
                             : "wachtwoord".equals(r) ? tr("Dit hoofdwachtwoord klopt niet.", "This master password is wrong.")
@@ -884,7 +938,8 @@ public final class WachtwoordenActivity extends Activity {
                 WachtwoordKluis.Uitkomst u = kluis.samenvoegen(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(rg), aanwezig, System.currentTimeMillis());
                 App.log(app, "WACHTWOORDEN", "bitwarden: " + u.tekst() + (pw != null && onthoud ? ", vanzelf aan" : ""));
                 opslaan();
-                lijst(uitkomst(WachtwoordKluis.BITWARDEN, u));
+                if (bewerken) toast(uitkomst(WachtwoordKluis.BITWARDEN, u));
+                else lijst(uitkomst(WachtwoordKluis.BITWARDEN, u));
             });
         }), "wachtwoorden-bitwarden").start();
     }

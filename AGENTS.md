@@ -2136,7 +2136,8 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   login/notitie, titel, gebruiker, wachtwoord, websites, notitie, `totp`, `bron {s, id, v}`, `eigen`, `conflict`; plus `weg`).
   Lijst met zoeken, detail (kopiëren, 15 s tonen, 2FA-code met `Totp`, websites), bewerken met generator
   (`WachtwoordKluis.genereer`, zonder tekens die op elkaar lijken) en verwijderen; op slot na 5 minuten niets doen
-  (`onUserInteraction`) of uit beeld. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
+  (`onUserInteraction`) of uit beeld. Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
+  bewaard, terug = eerst opnieuw de schermvergrendeling (`OPNIEUW`); een import die klaar is vervangt dan het formulier niet. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
   overschrijft nooit een nieuwere. **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
   (`eigen`); verandert de bron daarna, dan `conflict` met Versie van de bron nemen / Mijn versie houden; weggehaald =
   `weg` (komt niet terug); uit de bron verdwenen = weg, behalve aangepast (dan los); een lege bron haalt niets weg; Bitwarden-
@@ -2146,7 +2147,9 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   ontkoppelen of terugzetten); dan voegt elke geslaagde sync (`naarEigenKluis`) en het openen van het venster samen. Niet als
   het venster open is (`geopend`/`isOpen`: dat voegt zelf samen bij openen). `login.totp` gaat nu (versleuteld) mee in de
   Bitwarden-kopie. Back-up: ontsleuteld in Alle appgegevens (`AppData.WACHTWOORDEN`, soort `wachtwoorden`), bij terugzetten
-  opnieuw versleuteld; niet in de backup = de kluis van de telefoon houden. Logsoort `WACHTWOORDEN` alleen aantallen en
+  opnieuw versleuteld; niet in de backup = de kluis van de telefoon houden. Buiten de Android-backup en het overzetten
+  (`backup_rules.xml`, `data_rules.xml`: de sleutel blijft op de telefoon). Een bewaarde Bitwarden-sleutel wordt alleen
+  vergeten als hij de eigen items echt niet meer opent (`BitwardenKluis.sleutelPast`). Logsoort `WACHTWOORDEN` alleen aantallen en
   vaste woorden.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
