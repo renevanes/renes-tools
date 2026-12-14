@@ -67,8 +67,6 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     static volatile int sleepWacht = 0;
     /** Slaaptimer op tijd: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw (geen volgende). Uit met de timer. */
     static volatile boolean sleepHerhaal;
-    /** Herhaalt de speler nu deze aflevering als hij af is? (Herhalen, of de slaaptimer met herhalen) */
-    static boolean herhaaltNu() { return !sleepEnd && (PodcastHerhaal.bij(keyVan(ep)) || (sleepHerhaal && sleepAt > 0)); } // "einde van deze aflevering" gaat voor
     static String keyVan(String epJson) { try { return epJson == null ? "" : new JSONObject(epJson).optString("key"); } catch (Exception e) { return ""; } }
     static volatile long sleepWachtT = 0;
     static final long WACHT_MS = 2 * 3_600_000L;

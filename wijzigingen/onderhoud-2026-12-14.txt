@@ -1,0 +1,4 @@
+Onderhoud: Facturen herkent velden in lange regels uit een PDF of mailkop nu altijd snel
+Wachtwoordkluis: strengere grenzen bij ontgrendelen en sleutels worden na gebruik gewist
+Servercontrole: het doorsturen van opzoekvragen leunt minder op de rest van de app
+Bonnetjes: de keuze Soort scan staat alleen nog bij een foto, niet bij een PDF

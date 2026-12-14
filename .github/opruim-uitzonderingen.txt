@@ -28,3 +28,8 @@ masterScanSave  # via cmRequest('masterScanSave', …)
 masterUse  # via cmRequest('masterUse', …)
 masterPhotoTerug  # via cmRequest('masterPhotoTerug', …)
 masterPhotoVersie  # via cmRequest('masterPhotoVersie', …)
+
+# Interface-patronen en Melden (opruimronde 2026-12-14)
+uiTabNu  # gedeeld hulpje van de tabbladen (AGENTS.md, Interface-patronen); de tests lezen er het open tabblad mee
+pm-st-klaar  # CSS: 89-melden.js zet 'pm-st-' + stand (klaar)
+pm-st-vraag  # CSS: 89-melden.js zet 'pm-st-' + stand (vraag)
