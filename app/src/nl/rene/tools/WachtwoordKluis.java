@@ -77,10 +77,10 @@ final class WachtwoordKluis {
 
     /** Uitkomst van samenvoegen: alleen aantallen. */
     static final class Uitkomst {
-        int nieuw, bijgewerkt, conflict, weg, losgemaakt, overgeslagen;
+        int nieuw, bijgewerkt, conflict, weg, losgemaakt, overgeslagen, verplaatst;
         String tekst() {
             return nieuw + " nieuw, " + bijgewerkt + " bijgewerkt, " + conflict + " verschil, " + weg + " weg"
-                    + (losgemaakt > 0 ? ", " + losgemaakt + " losgemaakt" : "") + (overgeslagen > 0 ? ", " + overgeslagen + " overgeslagen" : "");
+                    + (losgemaakt > 0 ? ", " + losgemaakt + " losgemaakt" : "") + (verplaatst > 0 ? ", " + verplaatst + " andere map" : "") + (overgeslagen > 0 ? ", " + overgeslagen + " overgeslagen" : "");
         }
     }
 
@@ -400,7 +400,7 @@ final class WachtwoordKluis {
             Item oud = hier.get(id);
             if (oud != null && !oud.bronMap.equals(nieuw.bronMap)) {
                 // De map volgt de bron, tenzij Rene het item zelf in een andere map zette.
-                if (oud.map.equalsIgnoreCase(oud.bronMap)) oud.map = nieuw.map;
+                if (oud.map.equalsIgnoreCase(oud.bronMap) && !oud.map.equals(nieuw.map)) { oud.map = nieuw.map; u.verplaatst++; }
                 oud.bronMap = nieuw.bronMap;
             }
             if (oud == null) {
@@ -549,7 +549,7 @@ final class WachtwoordKluis {
             if (isOpen()) return null;
             WachtwoordKluis k = laad(c);
             Uitkomst u = k.samenvoegen(bron, lijst, ookAanwezig, System.currentTimeMillis());
-            if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt == 0) return u;
+            if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst == 0) return u;
             k.sorteer();
             schrijf(c, k.json(), 0);
             return u;

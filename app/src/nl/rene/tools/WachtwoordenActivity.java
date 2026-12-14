@@ -436,7 +436,7 @@ public final class WachtwoordenActivity extends Activity {
                     } else {
                         WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(regels),
                                 WachtwoordKluis.bitwardenIds(kopie), System.currentTimeMillis());
-                        if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt > 0) {
+                        if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst > 0) {
                             k.sorteer();
                             WachtwoordKluis.schrijf(app, k.json(), WachtwoordKluis.volgende());
                             App.log(app, "WACHTWOORDEN", "bitwarden bij openen: " + u.tekst());
@@ -500,6 +500,7 @@ public final class WachtwoordenActivity extends Activity {
         if (u.weg > 0) d.add(u.weg + tr(" weg", " removed"));
         if (u.conflict > 0) d.add(u.conflict + tr(" met een verschil", " with a difference"));
         if (u.losgemaakt > 0) d.add(u.losgemaakt + tr(" alleen nog hier", " kept only here"));
+        if (u.verplaatst > 0) d.add(u.verplaatst + tr(" in een andere map", " in another folder"));
         return bronNaam(bron) + ": " + (d.isEmpty() ? tr("niets veranderd", "nothing changed") : TextUtils.join(", ", d)) + ".";
     }
 
@@ -759,6 +760,7 @@ public final class WachtwoordenActivity extends Activity {
                     () -> { filter = ouder.isEmpty() ? "alles" : "map:" + ouder; lijstPositie = 0; lijst(""); });
             op.setContentDescription(tr("Terug naar ", "Back to ") + (ouder.isEmpty() ? tr("alles", "all") : ouder));
             TextView hier = chip(chips, "📂 " + WachtwoordKluis.mapNaam(inMap), true, () -> { });
+            hier.setClickable(false);
             hier.setContentDescription(tr("Map ", "Folder ") + inMap);
         }
         for (String m : WachtwoordKluis.submappen(mappen, inMap)) {

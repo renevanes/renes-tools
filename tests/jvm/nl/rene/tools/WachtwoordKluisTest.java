@@ -262,6 +262,13 @@ public class WachtwoordKluisTest {
         check(!vind(k2, "Bank").eigen, "map verzetten telt niet als aanpassing");
         WachtwoordKluis.Uitkomst u = k2.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(a, b, c), 2000);
         check(u.conflict == 0 && u.bijgewerkt == 0, "alleen een andere map is geen wijziging");
+        check(u.verplaatst == 1, "één item naar een andere map (Bank koos Rene zelf)");
+        // Een heel diepe of lange groepenboom blijft begrensd.
+        String p = "";
+        for (int n = 0; n < 10000; n++) p = KeePassInvoer.pad(p, "groep" + n);
+        check(p.split("/").length == WachtwoordKluis.MAX_DIEPTE && p.length() <= WachtwoordKluis.MAX_MAP, "diepte begrensd");
+        check(KeePassInvoer.pad("", new String(new char[5000]).replace((char) 0, 'x')).length() == WachtwoordKluis.MAX_NAAM, "naam begrensd");
+        check(KeePassInvoer.pad("a", "x/y").equals("a/x-y"), "schuine streep in een naam");
         check(vind(k2, "Mail").map.equals("Mail"), "volgt de bron");
         check(vind(k2, "Bank").map.equals("Privé"), "eigen keuze blijft");
         // Eerder zonder map geïmporteerd (oudere versie): krijgt de map van de bron.

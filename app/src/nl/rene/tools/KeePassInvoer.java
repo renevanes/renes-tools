@@ -430,7 +430,10 @@ final class KeePassInvoer {
     /** KDBX 3.1, 4 en 4.1 via Kotpass. */
     /** Het pad van een groep onder de bovenste (die heet naar de database en telt niet als map). */
     static String pad(String ouder, String naam) {
+        // Dieper of langer dan een map in de kluis kan zijn: blijft in de map erboven (zo groeit het pad nooit onbegrensd).
+        if (ouder.length() >= WachtwoordKluis.MAX_MAP || (ouder.isEmpty() ? 0 : ouder.split("/", -1).length) >= WachtwoordKluis.MAX_DIEPTE) return ouder;
         String n = naam == null ? "" : naam.replace('/', '-').trim();
+        if (n.length() > WachtwoordKluis.MAX_NAAM) n = n.substring(0, WachtwoordKluis.MAX_NAAM).trim();
         if (n.isEmpty()) n = "-";
         return ouder.isEmpty() ? n : ouder + "/" + n;
     }
