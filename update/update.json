@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.366",
-  "versionCode": 367,
-  "nativeLevel": 307,
+  "versionName": "1.367",
+  "versionCode": 368,
+  "nativeLevel": 308,
   "web": "index.html",
-  "webSha256": "7fbf6af2947239d32ccb33ae08a8e1122a2f7aa683468a5a259906b47ad012ef",
+  "webSha256": "70a3d7039c8910440f59fd7af472fac9a603c1f7d2b3069c7b3326d8deb85ce9",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "11de8c618f01aa6a8dd184c3e8394decc33d993b312cb29b1a710d80030d0175",
+  "apkSha256": "dc9bedaa995c554e86626479bfaeb7fefbc92e4b4da5b4d896575e9b7102d3bf",
   "apkBytes": 33886287,
   "changelog": [
+    {
+      "version": "1.367",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoorden: de mappen (groepen) uit KeePass komen mee, ook mappen in mappen. Tik op een map om erin te kijken; je kunt een item ook zelf in een map zetten, zoals Werk/Klanten. (Nieuwe app nodig)"
+      ]
+    },
     {
       "version": "1.366",
       "date": "2026-12-14",
@@ -159,18 +166,8 @@
       "changes": [
         "Test met een aparte kluis hoe Tools geselecteerde Bitwarden-logins versleuteld en rechtstreeks op deze telefoon synchroniseert."
       ]
-    },
-    {
-      "version": "1.347",
-      "date": "2026-12-11",
-      "changes": [
-        "Facturen: alles wat al in het dossier staat wordt één keer opnieuw uit de facturen gelezen en verbeterd, ook gescande facturen (tekstherkenning op de telefoon). Een verkeerde factuurdatum van een oudere herkenning gaat weg; wat je zelf invulde blijft staan.",
-        "Facturen: de dag van ophalen staat niet meer als factuurdatum in het dossier; een datum die niet in de factuur te vinden is heet nu \"onbekend\".",
-        "Facturen: Dossier → Meer → Alles opnieuw controleren leest elke factuur opnieuw wanneer je wilt.",
-        "Facturen: bij Bewaren wordt alleen wat je veranderde als \"zelf ingevuld\" onthouden; de rest blijft herkend en kan later nog verbeterd worden."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-367-11de8c618f01.apk",
-  "webSig2": "iP5SnMgROKmL9PvV8/whfp2yPWWX3/AdLhreuz+oHp/mvfQHJY/cydFvAWklgNGR6ez25zC+If+6eQ/XEw1Qh581wOAo2YIO0CSWzqNhLOht9Z96XgdqO6dDcCLuGy7HUMz2Hz7vnT75HSxJKi8rbybOuVbpS0CiegwzPKLhCED1R+DvZmfHnPThXsJPoc12V4mYufmtviX50k5tIQXWBy60k5b/ueXzveZvkMuvdYlnzwqbZTA3+37G162HGOzdeCJNHN0CwHoMJgBI9/NYMkNjEQhqKU/lY6gL60NWuvozrmEhjy63KW6kaPHmcij6Mt9Yfu9bg6GH77C2pQPJh1+Ly0ZPg59SWO5lhJJYOKQ3iV3XWY/NYDeGImchJRl1jVcsm5BSw2PFi2QrIJ8cybYBp7LOENss85Z6A9p0aD1gIVBBMzerhDxRQ4F7qp99Sguky9o94oJqU3/vThHlaHjjbLymwMnayjDJ6z44JBbLnMh06VFLIXItxuRl8edr"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-368-dc9bedaa995c.apk",
+  "webSig2": "l6xZwTGc0qNsNJu3VR6FMllP67Fp6FexGt7xria+zt6JxB9VpdmGuSbF0nIwX42zCPC0xLg0F4bGbEhOGCtqU9wF1zjYCaNiUp1oLarkW657n55+qefi8EFnHZhNXXV+0vKvtPGAF5dq9VzBlqfkNftFSCTyqzqJPhnGjzHedWH01v8q/73yo3ZqkaDN665j51ZuoTp+8H+a/ssyGgy4P7aOvsZcnML1UhxLRIWI0lu29M8F4D1uQ7d2NDMRQPF69wXvG+WgXS1GCqMr5c+Cx4OH6yb5bTAfllVSTApEZzjpPDFw8T27VZMsPEV6L8I60AT4PS1r2tWJqbeAhnY+zqXodxliYlMOJ1oeaJMAo4Pmyzhe5ANwR9vUWeAvuFvJBPQJWIZPg2PjIRlTi8tinkW47xiboNeD2hUN8aNIw7crLuopBCGS6nCPN29q4NyH0rr7nI+xdvQ/rS8IHtXePAM8/MqS1NTzfN5k6L1c+zR2TJol/MHDGCTFBorWeDXs"
 }

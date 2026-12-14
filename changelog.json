@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.367",
+    "date": "2026-12-14",
+    "changes": [
+      "Wachtwoorden: de mappen (groepen) uit KeePass komen mee, ook mappen in mappen. Tik op een map om erin te kijken; je kunt een item ook zelf in een map zetten, zoals Werk/Klanten. (Nieuwe app nodig)"
+    ]
+  },
+  {
     "version": "1.366",
     "date": "2026-12-14",
     "changes": [
