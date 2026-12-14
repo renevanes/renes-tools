@@ -1,0 +1,1 @@
+Wachtwoordkluis: de tegel opent nu meteen je wachtwoorden, zonder tussenscherm. KeePass-bestand kiezen en Bitwarden Cloud koppelen staan onder Importeren in de kluis, zonder dat je nog een keer hoeft te ontgrendelen (alleen na het kiezen van een bestand vraagt KeePass het nog één keer).

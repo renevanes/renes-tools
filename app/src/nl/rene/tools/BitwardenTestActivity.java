@@ -13,6 +13,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -43,6 +44,8 @@ public final class BitwardenTestActivity extends Activity {
     private static final long SESSION_MS = 5 * 60_000;
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean en, confirmed, working;
+    /** Geopend vanuit de wachtwoordmanager: zegt bij sluiten of Rene gewoon terugging (dan daar niet opnieuw ontgrendelen). */
+    private boolean terugOk;
     private final java.util.List<View> controls = new java.util.ArrayList<>();
 
     private String tr(String nl, String engels) { return en ? engels : nl; }
@@ -54,6 +57,13 @@ public final class BitwardenTestActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         KeyguardManager km = getSystemService(KeyguardManager.class);
+        // Vanuit de wachtwoordmanager (die net ontgrendelde): niet nog een keer de schermvergrendeling.
+        if (WachtwoordVrijgave.neem(getIntent().getStringExtra("pas"), SystemClock.elapsedRealtime()) && km != null && km.isDeviceSecure() && !km.isDeviceLocked()) {
+            terugOk = true;
+            confirmed = true;
+            draw("");
+            return;
+        }
         Intent confirm = km == null ? null : km.createConfirmDeviceCredentialIntent("Bitwarden", tr("Ontgrendel je telefoon voor Bitwarden", "Unlock your phone for Bitwarden"));
         if (confirm == null) {
             BitwardenSyncJob.schedule(this, false);
@@ -87,11 +97,18 @@ public final class BitwardenTestActivity extends Activity {
         super.onStop();
         // Bevestig opnieuw als je dit scherm verlaat. De Android-taak mag apart doorlopen.
         if (confirmed) {
+            if (!isFinishing()) terugOk = false; // weggegaan, niet teruggegaan
             if (secret != null) secret.getText().clear();
             if (password != null) password.getText().clear();
             if (lijst != null) { lijst.wis(); lijst = null; }
             finish();
         }
+    }
+
+    @Override public void finish() {
+        setResult(terugOk ? RESULT_OK : RESULT_CANCELED);
+        if (!terugOk) WachtwoordVrijgave.verlaten(); // de manager sluit meteen, niet pas als Rene terugkomt
+        super.finish();
     }
 
     private int dp(int value) { return Math.round(getResources().getDisplayMetrics().density * value); }
@@ -467,7 +484,7 @@ public final class BitwardenTestActivity extends Activity {
         lijst.lijst(root);
         if (niet > 0) Toast.makeText(this, niet + tr(" logins konden niet worden geopend.", " logins could not be opened."), Toast.LENGTH_LONG).show();
         h.removeCallbacksAndMessages(null);
-        h.postDelayed(this::finish, SESSION_MS);
+        h.postDelayed(() -> { terugOk = false; finish(); }, SESSION_MS); // de wachtwoordmanager vraagt dan zelf opnieuw
     }
 
     private void setMessage(String note) {

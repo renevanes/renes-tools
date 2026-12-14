@@ -3,7 +3,7 @@
 Alles alleen lezen; Tools verandert niets in Bitwarden of in je KeePass-bestand.
 
 ## Bitwarden Cloud
-1. **Start → Wachtwoordkluis → Bitwarden Cloud**, ontgrendel met de schermvergrendeling.
+1. **Start → Wachtwoordkluis → Importeren → Bitwarden Cloud koppelen** (geen tweede keer ontgrendelen).
 2. Kies de regio (EU of VS) en vul je persoonlijke API-sleutel in (webkluis: **Instellingen → Beveiliging → Sleutels →
    API-sleutel bekijken**; `client_id` begint met `user.`). Het hoofdwachtwoord vraagt Tools hier niet.
 3. **Koppel en haal de kluis op** haalt alle persoonlijke logins en die van je organisaties op, versleuteld zoals Bitwarden
@@ -24,14 +24,17 @@ dan tot een minuut duren. Met het oogje naast het wachtwoordveld zie je wat je t
 noemt per poging alleen gelukt of de vaste reden, het formaat en de sleutelafleiding.
 
 ## Je wachtwoorden (de wachtwoordmanager)
-**Start → Wachtwoordkluis → Wachtwoorden openen** (ook in de losse app Wachtwoordkluis): na je vingerafdruk of
-schermslot zie je je eigen kluis in Tools. Je kunt zoeken, een item bekijken, gebruikersnaam, wachtwoord of 2FA-code
+**Start → Wachtwoordkluis** (ook de losse app Wachtwoordkluis): na je vingerafdruk of schermslot zie je meteen je eigen
+kluis in Tools, zonder tussenscherm. Je kunt zoeken, een item bekijken, gebruikersnaam, wachtwoord of 2FA-code
 kopiëren (het klembord wordt na 45 seconden leeggemaakt), een website openen, en items toevoegen, bewerken en
 verwijderen. Bij een nieuw wachtwoord maakt Sterk wachtwoord maken er een voor je (16 tot 32 tekens). Een 2FA-sleutel
 plak je als otpauth-adres of als geheime sleutel; Tools toont dan de code van nu en hoe lang die nog geldt. Na 5 minuten
 niets doen, of als je de app verlaat, gaat de kluis weer op slot.
 
-**Bronnen** vult je kluis aan uit KeePass (met je hoofdwachtwoord) en Bitwarden. Bij Bitwarden kun je kiezen voor
+**Importeren** (knop bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
+KeePass (met je hoofdwachtwoord) en Bitwarden. Die vensters openen vanuit de kluis zonder opnieuw te ontgrendelen. Na het
+kiezen van een bestand vraagt KeePass wel nog één keer je vingerafdruk of schermslot (je was even in de bestandskiezer). Ga
+je tussendoor naar een andere app, dan gaat de kluis op slot. Bij Bitwarden kun je kiezen voor
 "Daarna vanzelf bijwerken": Tools onthoudt dan de sleutel van je Bitwarden-kluis op deze telefoon en voegt na elke sync
 vanzelf samen. Wat je in Tools zelf aanpast blijft staan; verandert hetzelfde item ook in KeePass of Bitwarden, dan zie
 je dat bij het item en kies je welke versie je houdt. Wat je verwijdert komt niet terug. Er gaat nooit iets terug naar

@@ -48,7 +48,9 @@ import org.json.JSONObject;
  * De wachtwoordmanager van Tools (wens van Rene, 14-12-2026: "een normale wachtwoordmanager" onder de tegel
  * Wachtwoordkluis). Opent met de schermvergrendeling (keuze van Rene) en toont de eigen kluis ({@link WachtwoordKluis}):
  * zoeken, bekijken, kopiëren, 2FA-codes, toevoegen, bewerken en weghalen, met een wachtwoordgenerator. KeePass en
- * Bitwarden vullen de kluis aan (Bronnen); Bitwarden ook vanzelf na elke sync als Rene dat aanzet.
+ * Bitwarden vullen de kluis aan (Importeren); Bitwarden ook vanzelf na elke sync als Rene dat aanzet. De tegel Wachtwoordkluis
+ * opent dit venster meteen; KeePass kiezen en Bitwarden koppelen gaan vanuit Importeren naar hun eigen venster (BRON),
+ * zonder nog een keer de schermvergrendeling (WachtwoordVrijgave).
  * FLAG_SECURE, geen autofill of contentcapture; alles alleen in het geheugen van dit venster, op slot na 5 minuten niets
  * doen of zodra het uit beeld gaat.
  */
@@ -62,6 +64,16 @@ public final class WachtwoordenActivity extends Activity {
     private static final int OPNIEUW = 152;
     /** Hoe lang een half bewerkt item blijft staan als Rene even naar een andere app gaat (bijv. om een 2FA-sleutel te kopiëren). */
     private static final long BEWERK_PAUZE_MS = 3 * 60_000;
+    /** Een bronvenster (KeePass kiezen, Bitwarden koppelen) dat dit venster zelf opent. */
+    private static final int BRON = 153;
+    /** Hoe lang dit venster (verborgen) blijft staan terwijl een bronvenster open is. */
+    private static final long BRON_MS = SESSION_MS;
+    /** Sluit dit venster als Rene een bronvenster verlaat (WachtwoordVrijgave.verlaten). */
+    private final Runnable bronWeg = () -> h.post(() -> { if (this.inBron) finish(); });
+    private boolean inBron;
+    private String bronSoort;
+    private long kpVoor;
+    private TextView bronM;
     private boolean en, confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
     private int schrijvers;
     private View inhoud;
@@ -96,6 +108,22 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == BRON) {
+            inBron = false;
+            WachtwoordVrijgave.bijVerlaten(null);
+            WachtwoordVrijgave.neem(null, 0); // niet gebruikt = weg
+            if (resultCode == RESULT_OK && kluis != null && nogOpen()) {
+                h.removeCallbacks(slot);
+                if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
+                wacht();
+                naBron();
+            } else {
+                // Weggegaan uit het bronvenster (andere app, scherm uit): eerst weer de schermvergrendeling.
+                gepauzeerd = true;
+                opnieuwVragen();
+            }
+            return;
+        }
         if (requestCode == OPNIEUW) {
             vraagt = false;
             if (resultCode != RESULT_OK || !secure() || kluis == null) { finish(); return; }
@@ -135,6 +163,14 @@ public final class WachtwoordenActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         if (!confirmed || vraagt) return;
+        if (inBron && kluis != null && !isFinishing()) {
+            // Een bronvenster van dit venster ligt erover: verborgen laten staan tot het terugkomt.
+            verberg();
+            if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
+            h.removeCallbacks(slot);
+            h.postDelayed(slot, BRON_MS);
+            return;
+        }
         if (bewerken && kluis != null && !isFinishing()) {
             // Half bewerkt: verbergen en even laten staan; terug = eerst opnieuw ontgrendelen.
             gepauzeerd = true;
@@ -148,7 +184,14 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override protected void onRestart() {
         super.onRestart();
+        if (inBron) return; // de uitkomst van het bronvenster beslist (onActivityResult)
+        opnieuwVragen();
+    }
+
+    /** Na een pauze: eerst opnieuw de schermvergrendeling. */
+    private void opnieuwVragen() {
         if (!gepauzeerd || vraagt) return;
+        if (kluis == null) { finish(); return; }
         h.removeCallbacks(slot); // de vraag zelf mag de tijd kosten die hij kost
         KeyguardManager km = getSystemService(KeyguardManager.class);
         Intent confirm = km == null || !km.isDeviceSecure() ? null
@@ -374,8 +417,8 @@ public final class WachtwoordenActivity extends Activity {
                     if (regels.isEmpty() && over[0] > 0 && !BitwardenKluis.sleutelPast(kopie, sleutel)) {
                         BitwardenLocal.vergeetSleutel(app);
                         App.log(app, "WACHTWOORDEN", "bitwarden vanzelf: sleutel klopt niet meer, vergeten");
-                        melding = tr("Bitwarden werkt niet meer vanzelf bij: vul je hoofdwachtwoord opnieuw in bij Bronnen.",
-                                "Bitwarden no longer updates by itself: enter your master password again under Sources.");
+                        melding = tr("Bitwarden werkt niet meer vanzelf bij: vul je hoofdwachtwoord opnieuw in bij Importeren.",
+                                "Bitwarden no longer updates by itself: enter your master password again under Import.");
                     } else {
                         WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(regels),
                                 WachtwoordKluis.bitwardenIds(kopie), System.currentTimeMillis());
@@ -457,7 +500,7 @@ public final class WachtwoordenActivity extends Activity {
         root.addView(p, new LinearLayout.LayoutParams(-1, -1));
         label(p, tr("Wachtwoorden", "Passwords"), 28, ink);
         actie(p, tr("Nieuw item", "New item"), true, () -> bewerk(null));
-        rij(p, knop(tr("Bronnen", "Sources"), false, this::bronnen), knop(tr("Vergrendelen", "Lock"), false, this::finish));
+        rij(p, knop(tr("Importeren", "Import"), false, this::bronnen), knop(tr("Vergrendelen", "Lock"), false, this::finish));
         if (melding != null && !melding.isEmpty()) {
             TextView m = label(p, melding, 14, ink);
             m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -510,8 +553,8 @@ public final class WachtwoordenActivity extends Activity {
             }
             adapter.clear(); adapter.addAll(rijen);
             int n = kluis.items.size();
-            telling.setText(n == 0 ? tr("Nog niets. Kies Nieuw item, of haal je wachtwoorden binnen bij Bronnen.",
-                    "Nothing yet. Choose New item, or bring in your passwords under Sources.")
+            telling.setText(n == 0 ? tr("Nog niets. Kies Nieuw item, of haal je wachtwoorden binnen bij Importeren.",
+                    "Nothing yet. Choose New item, or bring in your passwords under Import.")
                     : zoek.trim().isEmpty() && !alleenVerschil ? (n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"))
                     : zichtbaar.size() + tr(" gevonden", " found"));
         };
@@ -771,12 +814,13 @@ public final class WachtwoordenActivity extends Activity {
         if (!nogOpen()) { finish(); return; }
         LinearLayout p = pagina();
         terug = () -> lijst("");
-        label(p, tr("Bronnen", "Sources"), 26, ink);
+        label(p, tr("Importeren", "Import"), 26, ink);
         actie(p, tr("Terug naar de lijst", "Back to the list"), false, () -> lijst(""));
         label(p, tr("Tools vult je wachtwoorden aan met wat in KeePass en Bitwarden staat. Wat je hier zelf aanpast, blijft staan; verandert het ook in de bron, dan zie je dat bij het item en kies je zelf. Er gaat niets terug naar KeePass of Bitwarden.",
                 "Tools adds what is in KeePass and Bitwarden to your passwords. What you edit here stays; if it also changes in the source, the item shows it and you choose. Nothing goes back to KeePass or Bitwarden."), 14, muted);
         TextView m = label(p, melding, 15, ink);
         m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        bronM = m;
 
         kop(p, "KeePass");
         if (kpBestand().isFile()) {
@@ -792,13 +836,20 @@ public final class WachtwoordenActivity extends Activity {
                     "KeePass master password (empty if you only use the key file)") : tr("Hoofdwachtwoord van KeePass", "KeePass master password"));
             final CheckBox ms = metSleutel;
             actie(p, tr("Bijwerken uit KeePass", "Update from KeePass"), false, () -> keepass(pw, ms != null && ms.isChecked(), m));
-            label(p, tr("Een nieuwer KeePass-bestand kies je bij Wachtwoordkluis → KeePass; daarna hier bijwerken. Kies je een ander bestand, dan verdwijnen de KeePass-items die je hier niet aanpaste en niet in dat bestand staan.",
-                    "Choose a newer KeePass file under Password vault → KeePass; then update here. If you choose a different file, KeePass items you did not edit here and that are not in that file disappear."), 13, muted);
-        } else label(p, tr("Kies eerst je KeePass-bestand bij Wachtwoordkluis → KeePass.", "First choose your KeePass file under Password vault → KeePass."), 14, muted);
+            actie(p, tr("Ander KeePass-bestand kiezen", "Choose another KeePass file"), false, () -> naarBron(WachtwoordKluis.KEEPASS));
+            label(p, tr("Kies je een ander bestand, werk daarna hier bij. Dan verdwijnen de KeePass-items die je hier niet aanpaste en niet in dat bestand staan.",
+                    "If you choose another file, update here afterwards. KeePass items you did not edit here and that are not in that file then disappear."), 13, muted);
+        } else {
+            label(p, tr("Kies je KeePass-bestand (.kdbx of .kdb). Tools bewaart een kopie op deze telefoon; daarna werk je hier bij met je hoofdwachtwoord.",
+                    "Choose your KeePass file (.kdbx or .kdb). Tools keeps a copy on this phone; then you update here with your master password."), 14, muted);
+            actie(p, tr("KeePass-bestand kiezen", "Choose KeePass file"), false, () -> naarBron(WachtwoordKluis.KEEPASS));
+        }
 
         kop(p, "Bitwarden");
         if (!heeftBitwarden()) {
-            label(p, tr("Koppel eerst Bitwarden bij Wachtwoordkluis → Bitwarden Cloud.", "First connect Bitwarden under Password vault → Bitwarden Cloud."), 14, muted);
+            label(p, tr("Koppel Bitwarden Cloud met de API-sleutel van je account. Tools haalt je kluis versleuteld op; er gaat niets terug naar Bitwarden.",
+                    "Connect Bitwarden Cloud with your account's API key. Tools fetches your vault encrypted; nothing goes back to Bitwarden."), 14, muted);
+            actie(p, tr("Bitwarden Cloud koppelen", "Connect Bitwarden Cloud"), false, () -> naarBron(WachtwoordKluis.BITWARDEN));
         } else if (BitwardenLocal.heeftSleutel(this)) {
             label(p, tr("Werkt vanzelf bij: elke keer dat Tools je Bitwarden-kluis ophaalt (vanzelf elk uur, of met Synchroniseren) en als je hier opent.",
                     "Updates by itself: every time Tools fetches your Bitwarden vault (every hour, or with Sync) and when you open this."), 14, muted);
@@ -817,6 +868,36 @@ public final class WachtwoordenActivity extends Activity {
             p.addView(vanzelf);
             actie(p, tr("Bijwerken uit Bitwarden", "Update from Bitwarden"), false, () -> bitwarden(pw, vanzelf.isChecked(), m));
         }
+        if (heeftBitwarden()) actie(p, tr("Bitwarden Cloud: koppeling en synchroniseren", "Bitwarden Cloud: connection and sync"), false,
+                () -> naarBron(WachtwoordKluis.BITWARDEN));
+    }
+
+    /** Opent het venster van een bron (KeePass-bestand kiezen, Bitwarden Cloud koppelen) met een vrijgave: daar niet nog eens ontgrendelen. */
+    private void naarBron(String soort) {
+        if (busy || inBron || !nogOpen()) return;
+        Class<?> k = WachtwoordKluis.KEEPASS.equals(soort) ? KeePassActivity.class : BitwardenTestActivity.class;
+        bronSoort = soort;
+        kpVoor = kpBestand().lastModified();
+        inBron = true;
+        WachtwoordVrijgave.bijVerlaten(bronWeg);
+        try {
+            startActivityForResult(new Intent(this, k).putExtra("en", en)
+                    .putExtra("pas", WachtwoordVrijgave.geef(SystemClock.elapsedRealtime())), BRON);
+        } catch (Exception e) {
+            inBron = false;
+            WachtwoordVrijgave.bijVerlaten(null);
+            WachtwoordVrijgave.neem(null, 0);
+            toast(tr("Dat venster kan niet worden geopend.", "That window could not be opened."));
+        }
+    }
+
+    /** Terug uit een bronvenster: de nieuwe stand tonen, en Bitwarden meteen samenvoegen als dat vanzelf mag. */
+    private void naBron() {
+        boolean nieuwKp = WachtwoordKluis.KEEPASS.equals(bronSoort) && kpBestand().isFile() && kpBestand().lastModified() != kpVoor;
+        bronnen(nieuwKp ? tr("Je KeePass-bestand staat klaar. Vul je hoofdwachtwoord in en kies Bijwerken uit KeePass.",
+                "Your KeePass file is ready. Enter your master password and choose Update from KeePass.") : "");
+        if (WachtwoordKluis.BITWARDEN.equals(bronSoort) && heeftBitwarden() && BitwardenLocal.heeftSleutel(this) && bronM != null)
+            bitwarden(null, false, bronM);
     }
 
     private boolean bezig(TextView m) {

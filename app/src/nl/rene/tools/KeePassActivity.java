@@ -41,6 +41,8 @@ public final class KeePassActivity extends Activity {
     private static final Object IMPORT_SLOT = new Object();
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean en, unlocked, busy;
+    /** Geopend vanuit de wachtwoordmanager: zegt bij sluiten of Rene gewoon terugging (dan daar niet opnieuw ontgrendelen). */
+    private boolean terugOk;
     private volatile int generation;
     private int waiting;
     private long opened;
@@ -61,7 +63,9 @@ public final class KeePassActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         keyUri = onthouden();
-        confirm();
+        // Vanuit de wachtwoordmanager (die net ontgrendelde): niet nog een keer de schermvergrendeling.
+        if (WachtwoordVrijgave.neem(getIntent().getStringExtra("pas"), SystemClock.elapsedRealtime()) && secure()) { terugOk = true; ontgrendeld(); }
+        else confirm();
     }
 
     private File vault() { return new File(new File(getFilesDir(), DIR), KeePassBestand.NAAM); }
@@ -81,7 +85,7 @@ public final class KeePassActivity extends Activity {
         if (i == null) {
             new AlertDialog.Builder(this).setTitle("KeePass")
                     .setMessage(tr("Stel eerst een schermvergrendeling in.", "Set up a screen lock first."))
-                    .setPositiveButton("OK", (d, w) -> finish()).setOnCancelListener(d -> finish()).show();
+                    .setPositiveButton("OK", (d, w) -> verlopen()).setOnCancelListener(d -> verlopen()).show();
             return;
         }
         waiting = CREDENTIAL;
@@ -152,23 +156,34 @@ public final class KeePassActivity extends Activity {
             if (resultCode == RESULT_OK && i != null && i.getData() != null && "content".equals(i.getData().getScheme())) keyUri = i.getData();
             confirm();
         } else if (resultCode != RESULT_OK || !secure()) {
+            terugOk = false;
             finish();
-        } else {
-            unlocked = true;
-            opened = SystemClock.elapsedRealtime();
-            h.removeCallbacksAndMessages(null);
-            h.postDelayed(this::finish, SESSION_MS);
-            home("");
-        }
+        } else ontgrendeld();
     }
+
+    private void ontgrendeld() {
+        unlocked = true;
+        opened = SystemClock.elapsedRealtime();
+        h.removeCallbacksAndMessages(null);
+        h.postDelayed(this::verlopen, SESSION_MS);
+        home("");
+    }
+
+    /** Op slot na SESSION_MS: de wachtwoordmanager vraagt dan zelf opnieuw. */
+    private void verlopen() { terugOk = false; finish(); }
 
     @Override protected void onStop() {
         super.onStop();
         wipeView();
-        if (waiting == 0) { selected = null; keyUri = null; finish(); }
+        if (waiting == 0) {
+            if (!isFinishing()) terugOk = false; // weggegaan, niet teruggegaan
+            selected = null; keyUri = null; finish();
+        }
     }
 
     @Override public void finish() {
+        setResult(terugOk ? RESULT_OK : RESULT_CANCELED);
+        if (!terugOk) WachtwoordVrijgave.verlaten(); // de manager sluit meteen, niet pas als Rene terugkomt
         h.removeCallbacksAndMessages(null);
         waiting = 0;
         unlocked = false;
@@ -393,7 +408,7 @@ public final class KeePassActivity extends Activity {
             h.post(() -> {
                 busy = false;
                 if (!current(run) || !unlocked || isFinishing() || isDestroyed()) return;
-                if (!secure() || SystemClock.elapsedRealtime() - opened >= SESSION_MS) { finish(); return; }
+                if (!secure() || SystemClock.elapsedRealtime() - opened >= SESSION_MS) { verlopen(); return; }
                 if (list == null) {
                     if (password != null) password.setEnabled(true);
                     if (key != null && keyUri == null) { wipeView(); home(errorText(result, true)); return; } // sleutelbestand vergeten

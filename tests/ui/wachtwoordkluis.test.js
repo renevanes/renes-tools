@@ -22,11 +22,26 @@ const { chromium } = require('playwright');
         await pg.waitForFunction(() => document.getElementById('tile-wachtwoordkluis').classList.contains('play-weg'));
         assert.equal(await pg.locator('#tile-wachtwoordkluis').isVisible(), false);
         await pg.evaluate(() => show('wachtwoordkluis'));
+        assert.equal(await pg.evaluate(() => !!window.__wachtwoordenOpened), false, 'Play-versie opent de manager niet');
         assert.equal(await screen.isVisible(), false);
       } else {
-        if (mode === 'normaal') await pg.locator('#tile-wachtwoordkluis:visible').click();
-        if (mode === 'solo') await pg.evaluate(() => rgSave({ lang: 'en' }));
+        if (mode === 'normaal') {
+          // De tegel opent meteen de wachtwoordmanager (eigen venster); het scherm in de interface komt niet.
+          await pg.locator('#tile-wachtwoordkluis:visible').click();
+          await pg.waitForFunction(() => window.__wachtwoordenOpened === 'nl');
+          assert.equal(await screen.isVisible(), false, 'geen tussenscherm');
+          assert.equal(await pg.locator('#s-home').isVisible(), true, 'startscherm blijft onder de manager');
+          // Een app die nog niets teruggeeft: terugval op het scherm met de bronnen.
+          await pg.evaluate(() => { window.__wachtwoordenOpened = null; Android.wachtwoordenOpen = en => { window.__wachtwoordenOpened = en ? 'en' : 'nl'; }; });
+          await pg.locator('#tile-wachtwoordkluis:visible').click();
+        }
+        if (mode === 'solo') {
+          // Losse app: de manager gaat open en het scherm met de bronnen ligt eronder.
+          await pg.waitForFunction(() => window.__wachtwoordenOpened === 'nl');
+          await pg.evaluate(() => rgSave({ lang: 'en' }));
+        }
         await screen.waitFor({ state: 'visible' });
+        await pg.evaluate(() => { window.__wachtwoordenOpened = null; });
         const en = mode === 'solo';
         await pg.waitForFunction(en => document.querySelector('#wk-help summary').textContent.trim()
           === (en ? 'Set up Bitwarden' : 'Bitwarden instellen'), en);
