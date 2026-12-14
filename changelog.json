@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.358",
+    "date": "2026-12-14",
+    "changes": [
+      "KeePass-bibliotheken: korter opnieuw proberen als er nog een spiegel volgt, jarnaam in de melding (bevindingen review)",
+      "KeePass-bibliotheken: ook via spiegels van Maven Central ophalen (zelfde SHA-256), zoals de voorleesbibliotheken"
+    ]
+  },
+  {
     "version": "1.357",
     "date": "2026-12-14",
     "changes": [
