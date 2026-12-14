@@ -41,6 +41,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * bij het aanzetten niet, of stopt het lezen, dan zet Tools de Servercontrole uit ({@link DnsWacht#vangnet}), zodat
  * internet weer gewoon werkt. Tijdslimieten, de proef en het bijhouden lopen op een eigen draad ({@code wacht}), niet op
  * de hoofddraad van Tools: hapert die, dan krijgen apps toch na {@link DnsWacht#VRAAG_MS} antwoord en werkt het vangnet.
+ * Alleen het wachten op het antwoord van het netwerk loopt via de hoofddraad (zo werkt {@link DnsResolver}); de
+ * verwerking daarvan gaat naar de eigen draad ({@code uitvoer}).
  * Het doorsturen zelf wacht nooit op een slot: wat er opgezocht werd, gaat via een wachtrij naar het logboek.
  */
 @TargetApi(29)
@@ -221,7 +223,12 @@ final class DnsWachtTunnel implements VpnBackend {
     // ---------------------------------------------------------------- vragen lezen en doorsturen
 
     private final Map<Integer, String> appVan = new HashMap<>();
-    private final Executor uitvoer = Runnable::run;
+    /**
+     * Android luistert zelf op de hoofddraad naar het antwoord van {@link DnsResolver#rawQuery}; wat er daarna gebeurt
+     * (terugschrijven, een fout tellen, het vangnet) zet deze uitvoerder over naar de eigen draad, zodat de hoofddraad van
+     * Tools daar zo kort mogelijk mee bezig is.
+     */
+    private final Executor uitvoer = r -> { Handler x = h; if (x != null) x.post(r); else r.run(); };
 
     /**
      * Leest de vragen. Stopt dit terwijl de Servercontrole nog aan hoort te staan (een fout, het einde van de tunnel),

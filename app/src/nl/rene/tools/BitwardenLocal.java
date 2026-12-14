@@ -89,8 +89,8 @@ final class BitwardenLocal {
 
     /** Alleen AppBackup roept dit aan, met een al geopend versleuteld archief. Snapshot onder hetzelfde slot als sync. */
     static synchronized JSONObject backupSnapshot(Context c) throws Exception {
-        JSONObject cfg = read(c, CONFIG);
-        return BitwardenBackup.snapshot(cfg, cfg == null ? null : read(c, COPY));
+        // Alleen de koppeling: de opgehaalde kopie gaat niet mee (opnieuw op te halen), dus die hoeft hier niet gelezen te worden.
+        return BitwardenBackup.snapshot(read(c, CONFIG), null);
     }
 
     /** Schrijft de gevalideerde back-up met de Android-sleutel van deze installatie versleuteld naar de herstelmap. */

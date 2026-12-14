@@ -100,6 +100,17 @@ public class FacturenSoortTest {
         check("document opgesteld".equals(FacturenLeren.labelVan(raar, "datum", "2026-11-07")), "label voor de datum: " + FacturenLeren.labelVan(raar, "datum", "2026-11-07"));
         check("bedrag dat wij".equals(FacturenLeren.labelVan(raar, "bedrag", "33,40")) || FacturenLeren.labelVan(raar, "bedrag", "33,40").endsWith("ontvangen"), "label voor het bedrag: " + FacturenLeren.labelVan(raar, "bedrag", "33,40"));
         check(FacturenLeren.labelVan(raar, "nummer", "XYZ-1").isEmpty(), "waarde niet in de tekst: geen label");
+        { // een lange regel zonder spaties met vaak hetzelfde nummer erachter: snel, en het label blijft het woord ervoor
+            StringBuilder lang = new StringBuilder();
+            for (int i = 0; i < 19000; i++) lang.append('a');
+            for (int i = 0; i < 300; i++) lang.append(" W-12345");
+            long t0 = System.currentTimeMillis();
+            String l = FacturenLeren.labelVan(lang.toString(), "nummer", "W-12345");
+            check(System.currentTimeMillis() - t0 < 2000, "label in een lange regel: snel genoeg");
+            check(l.length() <= 40, "label in een lange regel: kort");
+            check(FacturenDossier.afzenderDomein(lang.toString() + " <a@b.nl>").equals("b.nl"), "domein na een lange naam");
+            check(FacturenHerken.naam(lang.toString().replace('a', '"') + "x <a@b.nl>").length() <= 1000, "naam uit een lange kop: begrensd");
+        }
         JSONObject wl = new JSONObject();
         for (String[] x : new String[][]{{"nummer", "W/2026/345"}, {"datum", "2026-11-07"}, {"bedrag", "33,40"}}) FacturenLeren.leerLabel(wl, x[0], FacturenLeren.labelVan(raar, x[0], x[1]));
         String volgende = "Voorbeeld Water\nOns kenmerk W/2026/402\nDocument opgesteld 7-12-2026\nKlant 998877\nBedrag dat wij van u ontvangen € 41,15";

@@ -156,7 +156,9 @@ final class FacturenLeren {
 
     private static String labelVoor(String t, int pos) {
         int bol = t.lastIndexOf('\n', pos - 1) + 1;
-        String voor = t.substring(bol, pos);
+        // Hooguit de laatste 80 tekens: een label is kort (labelOk), en zo blijft het zoekpatroon hieronder lineair,
+        // ook bij een lange regel zonder scheidingstekens in een PDF van buiten.
+        String voor = t.substring(Math.max(bol, pos - 80), pos);
         // Vlak voor de waarde: hooguit wat scheidingstekens (":", "#", "€", "nr."), daarvoor de woorden
         Matcher x = Pattern.compile("(?iu)((?:[\\p{L}]+\\.?\\s+){0,2}[\\p{L}]+\\.?)[\\s:#€=-]{0,8}(?:eur\\s*)?$").matcher(voor);
         if (x.find()) {

@@ -143,7 +143,7 @@ final class FacturenHerken {
         if (van == null) return "";
         int i = van.indexOf('<');
         if (i <= 0) return "";
-        String n = van.substring(0, i).trim().replaceAll("^[\"']+|[\"']+$", "").replace("\\\"", "").trim();
+        String n = van.substring(0, Math.min(i, 1000)).trim().replaceAll("^[\"']+|[\"']+$", "").replace("\\\"", "").trim();
         return n.contains("@") ? "" : n;
     }
 
