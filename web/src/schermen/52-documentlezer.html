@@ -5,6 +5,7 @@
     <h1 tabindex="-1">Documentlezer</h1>
     <button class="icon-btn hthema" id="dl-thema" aria-label="Licht en donker"></button>
     <button class="icon-btn" id="dl-zoekknop" onclick="dlZoekOpen()" aria-label="Zoeken in de tekst" hidden><span class="ui-icon" data-icon="search" aria-hidden="true"></span></button>
+    <button class="icon-btn" id="dl-volknop" onclick="dlVol(true)" aria-label="Volledig scherm" hidden><span class="ui-icon" data-icon="fullscreen" aria-hidden="true"></span></button>
     <button class="icon-btn" id="dl-menu" onclick="dlMenu()" aria-label="Meer"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
   <main>
@@ -32,11 +33,13 @@
       </div>
     </div>
     <article class="card dl-doc" id="dl-doc" translate="no" hidden></article>
+    <button class="icon-btn dl-volweg" id="dl-volweg" type="button" onclick="dlVol(false)" aria-label="Volledig scherm sluiten" hidden><span class="ui-icon" data-icon="fullscreen-exit" aria-hidden="true"></span></button>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Open Word, Excel, PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, Markdown, CSV, JSON, XML, HTML, e-mail (.eml en .msg), zip-bestanden, e-boeken, PDF's, foto's, audio en video. Kies een bestand hier, of tik in een andere app op een bestand en kies <b>Tools</b> bij Openen met.</p>
       <p>Tools leest het bestand op je telefoon en toont de tekst, tabellen en plaatjes goed leesbaar. Een zip of een e-mail toont wat erin zit: tik op een bestand of bijlage om het te openen. PDF's en foto's openen in de viewer van Tools, e-boeken in de e-reader, audio en video in de speler.</p>
-      <p>Het bestand staat alleen in het geheugen tot je het sluit; er gaat niets van de telefoon af. Plaatjes en links van internet laadt de lezer niet; een link opent pas als je erop tikt, in je browser. Macro's en formules worden niet uitgevoerd: je ziet de laatst bewaarde waarden.</p>
+      <p>Het bestand staat alleen in het geheugen en gaat dicht zodra je de Documentlezer verlaat of de app afsluit. Wil je er later naar terug, kies dan in ⋯ <b>Open houden</b>. Er gaat niets van de telefoon af. Plaatjes en links van internet laadt de lezer niet; een link opent pas als je erop tikt, in je browser. Macro's en formules worden niet uitgevoerd: je ziet de laatst bewaarde waarden.</p>
       <p>Met Naar de kluis gaat het bestand zoals het is versleuteld de documentenkluis in. Omzetten naar PDF (via ⋯) maakt een PDF van wat je ziet.</p>
+      <p>Met de knop Volledig scherm bovenaan zie je alleen het document; terug of de knop rechtsboven gaat er weer uit. In ⋯ kun je kiezen dat een document meteen op volledig scherm opent.</p>
     </div></details>
   </main>
 </section>

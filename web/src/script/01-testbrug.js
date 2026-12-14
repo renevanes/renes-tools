@@ -1185,13 +1185,14 @@ if (!window.Android) window.Android = (function(){
         'Brief.eml':{soort:'eml',grootte:3000,items:['Verslag.docx'],model:{titel:'Uitnodiging',soort:'eml',afgekapt:false,blokken:[
           {s:'meta',k:'Van',v:'Secretaris <secr@example.org>'},{s:'meta',k:'Onderwerp',v:'Uitnodiging'},{s:'p',t:['Beste leden, bijgaand het verslag.']},{s:'bestand',naam:'Verslag.docx',grootte:23456,i:0}]}}
       }; },
-    _dlOpen(naam, erbij){ const d=this._dlDocs()[naam]; if(!d) return {error:'Dit soort bestand kan de Documentlezer niet openen'}; if(!erbij) this._dlz.stapel=[]; this._dlz.stapel.push(Object.assign({naam},d)); return {ok:true}; },
+    _dlOpen(naam, erbij){ const d=this._dlDocs()[naam]; if(!d) return {error:'Dit soort bestand kan de Documentlezer niet openen'}; if(!erbij){ this._dlz.stapel=[]; this._dlz.houden=false; } this._dlz.stapel.push(Object.assign({naam},d)); return {ok:true}; },
     docLezerKies(){ this._dlz.calls.push(['kies']); setTimeout(()=>onDocLezer(this._dlz.antwoord||this._dlOpen(this._dlz.kies||'Verslag.docx',false)),this._dlz.traag); },
     docLezerWacht(){ const w=this._dlz.wacht; this._dlz.wacht=''; return w||''; },
-    docLezer(){ const st=this._dlz.stapel, n=st[st.length-1]; if(!n) return ''; return JSON.stringify({naam:n.naam,diepte:st.length,grootte:n.grootte,model:n.model}); },
+    docLezer(){ const st=this._dlz.stapel, n=st[st.length-1]; if(!n) return ''; return JSON.stringify({naam:n.naam,diepte:st.length,grootte:n.grootte,houden:!!this._dlz.houden,model:n.model}); },
+    docLezerHouden(aan){ this._dlz.houden=!!aan&&this._dlz.stapel.length>0; return this._dlz.houden; },
     docLezerItem(i){ this._dlz.calls.push(['item',i]); const st=this._dlz.stapel, n=st[st.length-1]; setTimeout(()=>onDocLezer(n&&n.items&&n.items[i]?this._dlOpen(n.items[i],true):{error:'Dit bestand staat niet in het archief'}),this._dlz.traag); },
     docLezerTerug(){ if(this._dlz.stapel.length<=1) return false; this._dlz.stapel.pop(); return true; },
-    docLezerSluit(){ this._dlz.calls.push(['sluit']); this._dlz.stapel=[]; },
+    docLezerSluit(){ this._dlz.calls.push(['sluit']); this._dlz.stapel=[]; this._dlz.houden=false; },
     docLezerElders(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['elders',n&&n.soort]); setTimeout(()=>onDocLezerElders(n&&n.soort==='epub'?{ereader:'b1'}:{ok:true}),this._dlz.traag); },
     docLezerNaarKluis(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['kluis',n&&n.naam]); setTimeout(()=>onDocLezerKluis(this._dlz.kluisFout?{error:this._dlz.kluisFout}:{id:'kdl0000001'}),this._dlz.traag); },
     docLezerPdf(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['pdf',n&&n.naam]); setTimeout(()=>onDocLezerPdf({name:'Jaarverslag.pdf'}),this._dlz.traag); },

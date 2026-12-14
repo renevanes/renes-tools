@@ -1,0 +1,2 @@
+Documentlezer: een document gaat dicht zodra je de lezer verlaat of de app afsluit, tenzij je in ⋯ Open houden kiest.
+Documentlezer: een document op volledig scherm lezen (knop bovenaan; in ⋯ kun je kiezen dat het meteen zo opent).

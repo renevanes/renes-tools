@@ -1566,6 +1566,11 @@ body.er-reading .speech-player,body.solo .speech-player{bottom:calc(12px + env(s
 .dl-pagina .dl-p{margin:0}.dl-pagina .dl-h{margin:0;line-height:1.25}.dl-pagina .dl-h.dl-hz{font-size:1em;font-weight:400}
 .dl-pagina .dl-link{color:#0563C1}.dl-pagina .dl-teken{color:inherit}.dl-pagina .dl-beeld{border-radius:0;margin-top:.2em;margin-bottom:.2em}
 .dl-pagina .dl-tabel td,.dl-pagina .dl-tabel th{border-color:#bbb}.dl-pagina .dl-tabel th{background:#f2f2f2}.dl-pagina .dl-tabel table{font-size:1em}.dl-doc.dl-pagina mark.dl-hit{background:#FFD54F;color:#000}.dl-doc.dl-pagina mark.dl-hit.cur{background:#FF9800}
+/* Documentlezer op volledig scherm (wens van Rene, 14-12-2026): alleen het document, ✕ rechtsboven */
+body.dl-vol #s-doclezer .hdr,body.dl-vol #dl-kop,body.dl-vol #dl-zoek,body.dl-vol #s-doclezer details.help,body.dl-vol #tabs,body.dl-vol .nav-meld{display:none!important}
+body.dl-vol #s-doclezer main{max-width:none;padding:0}body.dl-vol .speech-player{bottom:calc(12px + env(safe-area-inset-bottom))}
+body.dl-vol #dl-doc{margin:0;border-radius:0;border:0;box-shadow:none;min-height:100vh;min-height:100dvh;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.dl-volweg{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:40;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--ink);box-shadow:0 2px 8px #0003}
 .dl-doc mark.dl-hit{background:color-mix(in srgb,#FFD54F 70%,var(--card));color:inherit;border-radius:3px}.dl-doc mark.dl-hit.cur{background:#FF9800;color:#000}
 .clist .tx-meer .r1 b{color:var(--primary);text-align:center}
 .pctabs[id$="-kt-tabs"] button{flex:1 1 0}

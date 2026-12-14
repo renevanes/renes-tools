@@ -40,6 +40,9 @@ public class DocLezerBridge extends VeiligOpenenBridge {
     private static File media; // een audio- of videobestand uit een zip of bijlage, tijdelijk in de cache
     /** Wat "Openen met" opleverde ({"ok":true} of {"error":…}), voor de interface als die opent. */
     static volatile String wacht;
+    /** Rene koos Open houden (menu ⋯): het document blijft na het verlaten van de Documentlezer en na sluiten van de app
+     *  (zolang de app in het geheugen blijft). Alleen in het geheugen; een nieuw bestand of Sluiten zet het uit. */
+    static volatile boolean houden;
 
     DocLezerBridge(MainActivity act) { super(act); }
 
@@ -54,7 +57,7 @@ public class DocLezerBridge extends VeiligOpenenBridge {
 
     /** Alles weg (Sluiten, een nieuw bestand). */
     static void wis(Context c) {
-        synchronized (LOCK) { STAPEL.clear(); }
+        synchronized (LOCK) { STAPEL.clear(); houden = false; }
         File[] fs = werkMap(c).listFiles();
         if (fs != null) for (File f : fs) f.delete();
         media = null;
@@ -73,7 +76,7 @@ public class DocLezerBridge extends VeiligOpenenBridge {
             DocLezer.Uitkomst u = DocLezer.lees(naam, data);
             Niveau n = new Niveau(naam, data, u);
             n.json = u.model.json(DocLezerBridge::dataUrl); // hier op de werkdraad, niet in docLezer() (dat houdt de pagina vast)
-            synchronized (LOCK) { erop(STAPEL, n, erbij); }
+            synchronized (LOCK) { erop(STAPEL, n, erbij); if (!erbij) houden = false; }
             App.log(c, "LEZER", "geopend: " + u.model.soort);
             return "{\"ok\":true}";
         } catch (Throwable t) {
@@ -105,6 +108,17 @@ public class DocLezerBridge extends VeiligOpenenBridge {
     static void minderGeheugen(Context c, boolean alles) {
         if (alles) { wis(c); return; }
         synchronized (LOCK) { for (Niveau x : STAPEL) x.json = null; }
+    }
+
+    /**
+     * Wens van Rene (14-12-2026): een document blijft niet in de lezer na afsluiten, tenzij hij Open houden koos. Vanuit
+     * MainActivity: de app start opnieuw (niet voor Openen met) of het venster gaat echt dicht. Een losse app van een andere
+     * tool laat het staan (die heeft er niets mee te maken).
+     */
+    static void naAfsluiten(Context c, String solo, String open) {
+        if (houden || "doclezer".equals(open) || (solo != null && !"doclezer".equals(solo))) return;
+        boolean iets; synchronized (LOCK) { iets = !STAPEL.isEmpty(); }
+        if (iets) wis(c);
     }
 
     /** Uit "Openen met" (DocOpenActivity): klaarzetten voor als de interface er is. */
@@ -157,8 +171,13 @@ public class DocLezerBridge extends VeiligOpenenBridge {
         try {
             String j = n.json;
             if (j == null) { j = n.uit.model.json(DocLezerBridge::dataUrl); synchronized (LOCK) { if (STAPEL.peek() == n) n.json = j; } }
-            return "{\"naam\":" + JSONObject.quote(n.naam) + ",\"diepte\":" + diepte + ",\"grootte\":" + n.data.length + ",\"model\":" + j + "}";
+            return "{\"naam\":" + JSONObject.quote(n.naam) + ",\"diepte\":" + diepte + ",\"grootte\":" + n.data.length + ",\"houden\":" + houden + ",\"model\":" + j + "}";
         } catch (OutOfMemoryError e) { return fout(ctx, e); }
+    }
+
+    /** Open houden aan of uit (alleen als er iets open staat). Geeft de stand terug. */
+    @JavascriptInterface public boolean docLezerHouden(boolean aan) {
+        synchronized (LOCK) { houden = aan && !STAPEL.isEmpty(); return houden; }
     }
 
     /** Een bestand uit het archief of een bijlage openen (bovenop de stapel). Antwoord onDocLezer. */

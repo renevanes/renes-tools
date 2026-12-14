@@ -92,6 +92,55 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => [...$('#sheet-acts').children].map(b => b.textContent).join('|').includes('Sluiten')), 'menu met Sluiten');
     await pg.evaluate(() => [...$('#sheet-acts').children].find(x => x.textContent === 'Sluiten').click()); await pg.waitForTimeout(100);
     ok(!(await pg.isVisible('#dl-kop')) && await pg.isVisible('#dl-leeg') && await pg.evaluate(() => Android._dlz.calls.some(c => c[0] === 'sluit')), 'sluiten: alles weg');
+    // Wens van Rene (14-12-2026): weg na het verlaten, tenzij Open houden; volledig scherm
+    const openDoc = async naam => { await pg.evaluate(n => { show('doclezer'); Android._dlOpen(n, false); dlLaad(); }, naam); await pg.waitForTimeout(80); };
+    await openDoc('Verslag.docx');
+    await pg.evaluate(() => show('home')); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => Android._dlz.stapel.length === 0 && !dl.r), 'verlaten: het document gaat dicht');
+    await pg.evaluate(() => show('doclezer')); await pg.waitForTimeout(80);
+    ok(await pg.isVisible('#dl-leeg') && !(await pg.isVisible('#dl-kop')), 'terugkomen: een lege lezer');
+    await openDoc('Verslag.docx');
+    await pg.evaluate(() => show('melden')); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => Android._dlz.stapel.length === 1), 'even melden: het document blijft');
+    await pg.evaluate(() => show('home')); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => Android._dlz.stapel.length === 0), 'daarna naar het startscherm: dicht');
+    await openDoc('Verslag.docx');
+    await pg.evaluate(() => dlMenu()); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => [...$('#sheet').querySelectorAll('[aria-pressed]')].map(b => b.textContent).join('|').includes('Open houden')), 'menu: tegel Open houden');
+    await pg.evaluate(() => [...$('#sheet').querySelectorAll('[aria-pressed]')].find(b => /Open houden/.test(b.textContent)).click()); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => dl.r.houden === true && Android._dlz.houden === true), 'Open houden staat aan');
+    await pg.evaluate(() => { closeSheet(); window._dlN = Android._dlz.calls.length; show('home'); }); await pg.waitForTimeout(80);
+    await pg.evaluate(() => show('doclezer')); await pg.waitForTimeout(80);
+    ok((await pg.textContent('#dl-naam')) === 'Verslag.docx' && await pg.evaluate(() => !Android._dlz.calls.slice(window._dlN).some(c => c[0] === 'sluit')), 'met Open houden: na terugkomen staat het er nog');
+    await openDoc('Brief.eml');
+    ok(await pg.evaluate(() => dl.r.houden === false), 'een nieuw bestand: Open houden weer uit');
+    // Volledig scherm
+    await openDoc('Verslag.docx');
+    ok(await pg.isVisible('#dl-volknop'), 'knop Volledig scherm in de kop');
+    await pg.click('#dl-volknop'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => document.body.classList.contains('dl-vol') && Android._erWin.full === true), 'volledig scherm: ook zonder balken van Android');
+    ok(!(await pg.isVisible('#s-doclezer .hdr')) && !(await pg.isVisible('#dl-kop')) && await pg.isVisible('#dl-doc') && await pg.isVisible('#dl-volweg'), 'alleen het document en de knop om eruit te gaan');
+    ok(await pg.evaluate(() => goBack() === true && current === 'doclezer' && !document.body.classList.contains('dl-vol') && !Android._erWin.full), 'terug: eerst uit volledig scherm');
+    await pg.click('#dl-volknop'); await pg.click('#dl-volweg'); await pg.waitForTimeout(50);
+    ok(await pg.evaluate(() => !dl.vol) && await pg.isVisible('#dl-kop') && !(await pg.isVisible('#dl-volweg')), 'de knop rechtsboven gaat eruit (en verdwijnt)');
+    await pg.evaluate(() => store.set('dlVolMeteen', true)); await openDoc('Brief.eml');
+    ok(await pg.evaluate(() => dl.vol), 'Meteen volledig scherm: een nieuw document opent zo');
+    await pg.evaluate(() => show('home')); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => !dl.vol && !document.body.classList.contains('dl-vol') && !Android._erWin.full && Android._dlz.stapel.length === 0), 'verlaten: volledig scherm uit en het document dicht');
+    await openDoc('Map.zip');
+    ok(await pg.evaluate(() => dl.vol), 'Meteen volledig scherm: ook een zip');
+    await pg.click('.dl-bestand >> nth=0'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => goBack() === true && !dl.vol) && await pg.evaluate(() => goBack() === true && !dl.vol && dl.r.naam === 'Map.zip'), 'terug uit een bestand in de zip: niet opnieuw volledig scherm');
+    await pg.evaluate(() => store.set('dlVolMeteen', false));
+    // Via de e-reader (een e-boek uit een zip): het document blijft
+    await pg.evaluate(() => dlItem(1)); await pg.waitForTimeout(250); await pg.click('#dl-elders'); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => current === 'ereader' && Android._dlz.stapel.length === 2), 'naar de e-reader: het document blijft');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'doclezer' && !!dl.r), 'terug uit de e-reader: het document staat er nog');
+    // Klaar met openen terwijl je al weg bent: meteen weer dicht
+    await pg.evaluate(() => { Android._dlz.traag = 300; Android._dlz.kies = 'Verslag.docx'; Android.docLezerKies(); show('home'); }); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => Android._dlz.stapel.length === 0), 'later klaar met openen na het verlaten: toch dicht');
+    await pg.evaluate(() => { Android._dlz.traag = 30; Android._dlz.kies = ''; show('doclezer'); }); await pg.waitForTimeout(80);
     // Oudere app zonder de brug
     await pg.evaluate(() => { window._dlB = Android.docLezer; Android.docLezer = undefined; dlRender(); });
     ok(await pg.isVisible('#dl-oud') && !(await pg.isVisible('#dl-leeg')), 'oudere app: melding');
