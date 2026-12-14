@@ -312,7 +312,11 @@ final class WachtwoordLijst {
         android.widget.ImageButton oog = new android.widget.ImageButton(c);
         int px = Math.round(48 * c.getResources().getDisplayMetrics().density);
         oog.setMinimumWidth(px); oog.setMinimumHeight(px);
-        oog.setBackgroundColor(0);
+        oog.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        android.util.TypedValue tv = new android.util.TypedValue();
+        if (c.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) oog.setBackgroundResource(tv.resourceId);
+        else oog.setBackgroundColor(0);
+        final int eerst = veld.getInputType();
         oog.setImageTintList(android.content.res.ColorStateList.valueOf(kleur));
         Runnable stand = () -> {
             boolean zichtbaar = zichtbaar(veld.getInputType());
@@ -322,9 +326,11 @@ final class WachtwoordLijst {
         };
         oog.setOnClickListener(v -> {
             int van = veld.getSelectionStart(), tot = veld.getSelectionEnd();
-            veld.setInputType(wissel(veld.getInputType()));
+            veld.setInputType(zichtbaar(veld.getInputType()) ? eerst : wissel(eerst));
             if (van >= 0 && tot >= 0) veld.setSelection(van, tot);
             stand.run();
+            oog.announceForAccessibility(zichtbaar(veld.getInputType()) ? (en ? "Password shown" : "Wachtwoord zichtbaar")
+                    : (en ? "Password hidden" : "Wachtwoord verborgen"));
         });
         stand.run();
         rij.addView(oog, new LinearLayout.LayoutParams(px, px));
@@ -336,7 +342,7 @@ final class WachtwoordLijst {
         return (soort & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
     }
 
-    /** Zuiver: verborgen wordt zichtbaar (zonder suggesties) en omgekeerd. */
+    /** Zuiver: verborgen wordt zichtbaar (zonder suggesties) en omgekeerd; terug zet {@link #metOogje} de oorspronkelijke soort. */
     static int wissel(int soort) {
         int rest = soort & ~InputType.TYPE_MASK_VARIATION;
         return zichtbaar(soort) ? (rest & ~InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) | InputType.TYPE_TEXT_VARIATION_PASSWORD

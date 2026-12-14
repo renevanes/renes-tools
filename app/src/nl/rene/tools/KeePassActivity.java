@@ -387,6 +387,7 @@ public final class KeePassActivity extends Activity {
                         + (SystemClock.elapsedRealtime() - begin) / 1000 + " s]");
             }
             if (error.startsWith("bestand")) error = "bestand";
+            if ("wachtwoord".equals(error) && kop.major == 1) error = "wachtwoord-kdb";
             final String result = error;
             final List<WachtwoordLijst.Item> list = found;
             h.post(() -> {
@@ -408,6 +409,9 @@ public final class KeePassActivity extends Activity {
     }
 
     private String errorText(String error, boolean metSleutel) {
+        // KeePass 1 heeft geen eigen controle op beschadiging: een kapot bestand lijkt op een verkeerd wachtwoord.
+        if ("wachtwoord-kdb".equals(error)) return errorText("wachtwoord", metSleutel)
+                + tr(" Of het bestand is beschadigd.", " Or the file is damaged.");
         switch (error) {
             case "versie": return tr("Deze versie van het KeePass-bestand kent Tools niet. Gebruik KDBX 3.1, 4 of 4.1, of KeePass 1 (.kdb).",
                     "Tools does not know this version of the KeePass file. Use KDBX 3.1, 4 or 4.1, or KeePass 1 (.kdb).");
