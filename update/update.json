@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.363",
-  "versionCode": 364,
-  "nativeLevel": 304,
+  "versionName": "1.364",
+  "versionCode": 365,
+  "nativeLevel": 305,
   "web": "index.html",
-  "webSha256": "b94601abb4801162c80c485b8fe9c9a82afeb252298f7c05e3b13da2b5551de0",
+  "webSha256": "c8acb889a94e655c8599360c66f7e53fe15b6295afae8c1799f192cb3f536b6d",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "4bfb96f2fa74bd85e0f241e59b081751d2b12a06542c7f8e2b4ee75cadfd2e0b",
-  "apkBytes": 33852625,
+  "apkSha256": "451002f753ec0f16c6ce66b286d8fb52f569b76711f8aed0fb3ec988e377b1a1",
+  "apkBytes": 33856721,
   "changelog": [
+    {
+      "version": "1.364",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoordkluis: de tegel opent nu meteen je wachtwoorden, zonder tussenscherm. KeePass-bestand kiezen en Bitwarden Cloud koppelen staan onder Importeren in de kluis, zonder dat je nog een keer hoeft te ontgrendelen (alleen na het kiezen van een bestand vraagt KeePass het nog één keer)."
+      ]
+    },
     {
       "version": "1.363",
       "date": "2026-12-14",
@@ -163,16 +170,8 @@
         "Notities: je notities staan nu meteen in beeld, ook op een klein scherm. De grote teltegels zijn één regel boven de lijst, de filters staan op één regel die opzij schuift, Inspreken zit in de kop en Backup maken in het menu ⋯.",
         "Podcasts: als er iets anders gaat spelen, springt de focus (TalkBack) niet meer naar boven en blijven je vinkjes bij Misschien gemist staan."
       ]
-    },
-    {
-      "version": "1.344",
-      "date": "2026-12-11",
-      "changes": [
-        "Probleem melden heet nu Melden of voorstellen: je kunt ook een idee, verbetering of uitbreiding doorgeven, zodat Claude er een voorstel van maakt",
-        "Na versturen maakt Tools van je melding een issue in je privé repository; vraag Claude in de chat om hem op te pakken en volg de stand (bezig, vraag, klaar in versie …) bij Eerdere meldingen"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-364-4bfb96f2fa74.apk",
-  "webSig2": "aDfLiwq8LYu049iM4iMC3OIziPz4vsiT+5XD5UvmCObNxNq0VLnSbeM//Fy4owLV9TuHwriZfM3fOXL/bITq4a+LZUVlLOVQobTstz5ZcQFikR0rS/DcaP73kl/EirocNBKWxvvR5JJMAGgdaNZsyNWgWzMeLg2dl/zYB/0l/nEuSjW8iku15sgkfp5rgafZix3WAQv/e4WD2smsLpdHxj9q7KMJ0dJTcGtTwIlr3yn06S+41PFXzBep4M3JCJGl/Uj1BAu3tNGpI9Jfh/RcXGEUFondIn+4sFTyqjGk2GKVkbYIsv3TAtGKhLFzuQXdnRdlY7T6YTmUtxkISqqsYq7G/5ilrZ7tSCv8j7aZrDjAsRWWU1UasJHPr9JfWk5v6jcJttkNIcIyiJoTc/uHor8Ls+gj7r55CHhE3s5FZsh8dJcTEL2hKQwHNihzautKTP4ZMiEYB+DITN5BYvrtxh/aLLuZKMjpU+kqNjLCFWpJs8zz5v8xHvDHwj3kI78A"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-365-451002f753ec.apk",
+  "webSig2": "TmpWFU/K9/iD3itghKxXI9Pn4j17HvdM3lWN3/p8gBVJ5ctskI2Gb6Iare+29LTdTEz/CCU+5bk7OAps8szvS2C6CzhYiQ4jktAhMeJ2L2CpKbEzTFTYlUZEgJU/cHR/4v3ZeX1Xep7Cb5PVwypjTsw1JpHq4opXqK1A/gFzYZJSwZW575FGIIgGGcUhXKJezO6bNUwg+b3aJOQyYWBM2iYAjm5BXSrmK+YY48ijRUVQ3XCH2Cnl/NiN7pi2Mh8Oy5ZMXqpAVNWtfiBKH5gdkfek0wMIH5Gta6gjihODYQhNTO2CVTspzwlkKWf75MkoRxk+cQxsWYmEprIe4LgeLZNZ4fpZcc7CKIqLY5dgOPS0NRaBmP4Yurtq/Ehn9jJ03KGpq1CdOwQR3a9tyGK6dNeVMhBvwKc1tEfLHMQfcXV+RE1zP45K8u2QbPgNrBx7wjirKSYHRSFrqHoJttVc3XXnfwVq1sEzmT/m5NNMnsMnmX80PqwNtd6BDY4D6yjt"
 }
