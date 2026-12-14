@@ -33,6 +33,7 @@ public class WachtwoordKluisTest {
         nietTeLezen();
         bitwarden();
         generator();
+        mappen();
         backup();
         System.out.println("WachtwoordKluisTest OK");
     }
@@ -231,5 +232,49 @@ public class WachtwoordKluisTest {
         check(!v.equals(WachtwoordKluis.vinger("a", "b", "c", "d", Arrays.asList("y", "x"))));
         check(!v.equals(WachtwoordKluis.vinger("a", "b", "c", "e", Arrays.asList("x", "y"))));
         check(!WachtwoordKluis.vinger("ab", "", "", "", null).equals(WachtwoordKluis.vinger("a", "b", "", "", null)));
+    }
+
+    /** Mappen: groepen van KeePass als pad, de map volgt de bron tot Rene zelf een andere kiest. */
+    static void mappen() throws Exception {
+        check(WachtwoordKluis.schoneMap(" Werk / /Klanten/ ").equals("Werk/Klanten"), "schoon pad");
+        check(WachtwoordKluis.schoneMap("a/b/c/d/e/f/g/h/i/j").equals("a/b/c/d/e/f/g/h"), "hooguit 8 diep");
+        check(WachtwoordKluis.schoneMap("x\nY").equals("x Y"), "één regel");
+        check(WachtwoordKluis.inMap("Internet/Mail", "internet", true) && !WachtwoordKluis.inMap("Internet/Mail", "Internet", false));
+        check(!WachtwoordKluis.inMap("Internetbank", "Internet", true), "geen voorvoegsel zonder /");
+        check(WachtwoordKluis.mapNaam("a/b/c").equals("c") && WachtwoordKluis.mapOuder("a/b/c").equals("a/b") && WachtwoordKluis.mapOuder("a").isEmpty());
+
+        WachtwoordKluis k = new WachtwoordKluis();
+        WachtwoordLijst.Item a = bron("u1", "Mail", "rene", "pw1"); a.map = "Internet/Mail";
+        WachtwoordLijst.Item b = bron("u2", "Bank", "rene", "pw2"); b.map = "Geld";
+        WachtwoordLijst.Item c = bron("u3", "Los", "rene", "pw3");
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(a, b, c), 1000);
+        check(vind(k, "Mail").map.equals("Internet/Mail") && vind(k, "Los").map.isEmpty(), "map uit de bron");
+        java.util.List<String> m = k.mappen();
+        check(m.equals(Arrays.asList("Geld", "Internet", "Internet/Mail")), "ook de map erboven: " + m);
+        check(WachtwoordKluis.submappen(m, "").equals(Arrays.asList("Geld", "Internet")), "bovenaan");
+        check(WachtwoordKluis.submappen(m, "internet").equals(Collections.singletonList("Internet/Mail")), "eronder");
+        // Bewaard en weer gelezen
+        WachtwoordKluis k2 = WachtwoordKluis.lees(k.json());
+        check(vind(k2, "Mail").bronMap.equals("Internet/Mail"), "bronmap bewaard");
+        // De bron verplaatst: volgt. Rene verplaatst zelf: blijft, ook als de bron daarna weer verplaatst.
+        a.map = "Mail"; b.map = "Geld/Banken";
+        WachtwoordKluis.Item bank = vind(k2, "Bank").kopie(); bank.map = "Privé"; k2.bewaar(bank, 1500);
+        check(!vind(k2, "Bank").eigen, "map verzetten telt niet als aanpassing");
+        WachtwoordKluis.Uitkomst u = k2.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(a, b, c), 2000);
+        check(u.conflict == 0 && u.bijgewerkt == 0, "alleen een andere map is geen wijziging");
+        check(u.verplaatst == 1, "één item naar een andere map (Bank koos Rene zelf)");
+        // Een heel diepe of lange groepenboom blijft begrensd.
+        String p = "";
+        for (int n = 0; n < 10000; n++) p = KeePassInvoer.pad(p, "groep" + n);
+        check(p.split("/").length == WachtwoordKluis.MAX_DIEPTE && p.length() <= WachtwoordKluis.MAX_MAP, "diepte begrensd");
+        check(KeePassInvoer.pad("", new String(new char[5000]).replace((char) 0, 'x')).length() == WachtwoordKluis.MAX_NAAM, "naam begrensd");
+        check(KeePassInvoer.pad("a", "x/y").equals("a/x-y"), "schuine streep in een naam");
+        check(vind(k2, "Mail").map.equals("Mail"), "volgt de bron");
+        check(vind(k2, "Bank").map.equals("Privé"), "eigen keuze blijft");
+        // Eerder zonder map geïmporteerd (oudere versie): krijgt de map van de bron.
+        WachtwoordKluis k3 = new WachtwoordKluis();
+        WachtwoordLijst.Item d = bron("u9", "Oud", "rene", "pw"); k3.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(d), 1);
+        d.map = "Werk"; k3.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(d), 2);
+        check(vind(k3, "Oud").map.equals("Werk"), "oude import krijgt de map");
     }
 }

@@ -70,7 +70,7 @@ public class WachtwoordGezondheidTest {
         s.bronId = "b1";
         k.samenvoegen(WachtwoordKluis.BITWARDEN, java.util.Collections.singletonList(s), nu + 5);
         check(b.favoriet && b.map.equals("Geld zaken") && b.wwSinds == nu + 5 && b.wachtwoord.equals("anders!Q8xv#"), "bron werkt bij, ordening blijft");
-        check(WachtwoordKluis.schoneMap(new String(new char[200]).replace('\0', 'x')).length() == WachtwoordKluis.MAX_MAP, "mapnaam begrensd");
+        check(WachtwoordKluis.schoneMap(new String(new char[200]).replace((char) 0, (char) 120)).length() == WachtwoordKluis.MAX_NAAM, "mapnaam begrensd");
         System.out.println("✓ WachtwoordGezondheidTest");
     }
 }

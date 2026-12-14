@@ -1,15 +1,29 @@
 {
   "app": "Tools",
-  "versionName": "1.365",
-  "versionCode": 366,
-  "nativeLevel": 306,
+  "versionName": "1.367",
+  "versionCode": 368,
+  "nativeLevel": 308,
   "web": "index.html",
-  "webSha256": "0f0b8bc3526a4690b903255ab49c15f9807052b8c627e91a1bc0626f047a2781",
+  "webSha256": "70a3d7039c8910440f59fd7af472fac9a603c1f7d2b3069c7b3326d8deb85ce9",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "53e43a6e5bba1d89a47baef7d0e286a61d5fe4b2f506f739e2ab2ae52ef634b1",
-  "apkBytes": 33878095,
+  "apkSha256": "dc9bedaa995c554e86626479bfaeb7fefbc92e4b4da5b4d896575e9b7102d3bf",
+  "apkBytes": 33886287,
   "changelog": [
+    {
+      "version": "1.367",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoorden: de mappen (groepen) uit KeePass komen mee, ook mappen in mappen. Tik op een map om erin te kijken; je kunt een item ook zelf in een map zetten, zoals Werk/Klanten. (Nieuwe app nodig)"
+      ]
+    },
+    {
+      "version": "1.366",
+      "date": "2026-12-14",
+      "changes": [
+        "Documentlezer: een Word-document staat er nu met zijn opmaak, als een witte pagina: lettergrootte, kleuren, markeringen, uitlijning, inspringen, witregels, plaatjes op hun breedte en gekleurde tabelcellen."
+      ]
+    },
     {
       "version": "1.365",
       "date": "2026-12-14",
@@ -152,26 +166,8 @@
       "changes": [
         "Test met een aparte kluis hoe Tools geselecteerde Bitwarden-logins versleuteld en rechtstreeks op deze telefoon synchroniseert."
       ]
-    },
-    {
-      "version": "1.347",
-      "date": "2026-12-11",
-      "changes": [
-        "Facturen: alles wat al in het dossier staat wordt één keer opnieuw uit de facturen gelezen en verbeterd, ook gescande facturen (tekstherkenning op de telefoon). Een verkeerde factuurdatum van een oudere herkenning gaat weg; wat je zelf invulde blijft staan.",
-        "Facturen: de dag van ophalen staat niet meer als factuurdatum in het dossier; een datum die niet in de factuur te vinden is heet nu \"onbekend\".",
-        "Facturen: Dossier → Meer → Alles opnieuw controleren leest elke factuur opnieuw wanneer je wilt.",
-        "Facturen: bij Bewaren wordt alleen wat je veranderde als \"zelf ingevuld\" onthouden; de rest blijft herkend en kan later nog verbeterd worden."
-      ]
-    },
-    {
-      "version": "1.346",
-      "date": "2026-12-11",
-      "changes": [
-        "Facturen: dezelfde factuur die in twee mails binnenkwam (of van een afzender met een andere naam) staat in het Dossier nu op één regel: zelfde leverancier en nummer, of zelfde datum en bedrag.",
-        "Melden: een melding over Facturen noemt nu ook regels die op elkaar lijken (mogelijk dubbel), als kenmerken."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-366-53e43a6e5bba.apk",
-  "webSig2": "knHXP8PPs+QyhNDWkmT2oOfWR8aSi1cSn0DoyS8pwlTkkKgkkfaCryaDpSAVucB0V86mwLDCn8AESTUwBeAPyKRcDilMqwMhXMYEe8OUszD/9gUnIhfgoEgK3407vHeYRg0ld+DXTaga9DIdA2dmEJJ2AyACE7MCGvhnIVc520dUHumhvW7P6+BRvAOoctwSvy5BNpEqiqoTCY8pWUC4zT1YfUnleexPCu+FlPrhjbqJQpo5TkunFgxpCi6ZdVJ58+lkAvxhS0Le8nuTJfZCvi10BDknThaM/jhB+scKKHEqRznvwdcwiEQaD54juBp/rH0JFXVjl76CnBFPgSMv3z6Pb/pe5ujp2aD7JgyusyImvqFGBeQ+dZk29Uc3iIhDROOyT5zZ4aWYdPIXjPp3Qlt1SuYddYCD4Go/54CZaPJ2rA4QedavwUdJogEQppBDGjaGmOxeHVLItLiV1lH/toOessP7exYlijNTtTnbr9j/j2V7u9BPa5yjM/0A7wpl"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-368-dc9bedaa995c.apk",
+  "webSig2": "l6xZwTGc0qNsNJu3VR6FMllP67Fp6FexGt7xria+zt6JxB9VpdmGuSbF0nIwX42zCPC0xLg0F4bGbEhOGCtqU9wF1zjYCaNiUp1oLarkW657n55+qefi8EFnHZhNXXV+0vKvtPGAF5dq9VzBlqfkNftFSCTyqzqJPhnGjzHedWH01v8q/73yo3ZqkaDN665j51ZuoTp+8H+a/ssyGgy4P7aOvsZcnML1UhxLRIWI0lu29M8F4D1uQ7d2NDMRQPF69wXvG+WgXS1GCqMr5c+Cx4OH6yb5bTAfllVSTApEZzjpPDFw8T27VZMsPEV6L8I60AT4PS1r2tWJqbeAhnY+zqXodxliYlMOJ1oeaJMAo4Pmyzhe5ANwR9vUWeAvuFvJBPQJWIZPg2PjIRlTi8tinkW47xiboNeD2hUN8aNIw7crLuopBCGS6nCPN29q4NyH0rr7nI+xdvQ/rS8IHtXePAM8/MqS1NTzfN5k6L1c+zR2TJol/MHDGCTFBorWeDXs"
 }

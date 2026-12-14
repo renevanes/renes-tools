@@ -41,6 +41,12 @@ een map en favoriet, en de generator maakt een wachtwoord van 8 tot 64 tekens, m
 die al meer dan een jaar hetzelfde zijn. Dat kijkt Tools alleen op de telefoon na; er gaat niets naar buiten. Niet:
 invullen in andere apps en kaarten of identiteiten (keuze van Rene).
 
+**Mappen** werken zoals in KeePass: de groepen uit je KeePass-bestand komen mee als mappen, ook mappen in mappen. Bovenaan
+de lijst staan de mappen op het hoogste niveau; tik je er een aan, dan zie je alles in die map (en eronder), met de mappen
+erin en een knop terug. Zelf een map kiezen kan bij bewerken, een map in een map schrijf je met een schuine streep
+(Werk/Klanten). Verplaats je een item zelf, dan blijft het daar, ook als het in KeePass later verhuist; anders volgt het
+KeePass. Mappen uit Bitwarden komen (nog) niet mee.
+
 **Importeren** (knop bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
 KeePass (met je hoofdwachtwoord) en Bitwarden. Die vensters openen vanuit de kluis zonder opnieuw te ontgrendelen. Na het
 kiezen van een bestand vraagt KeePass wel nog één keer je vingerafdruk of schermslot (je was even in de bestandskiezer). Ga

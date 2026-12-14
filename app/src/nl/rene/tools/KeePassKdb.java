@@ -160,6 +160,8 @@ final class KeePassKdb {
         if (groepen > MAX_GROEPEN || regels > MAX_REGELS) throw new KeePassInvoer.Ongeldig("grootte");
         ByteBuffer b = ByteBuffer.wrap(inhoud).order(ByteOrder.LITTLE_ENDIAN);
         Set<Integer> backup = new HashSet<>();
+        java.util.Map<Integer, String> paden = new java.util.HashMap<>();
+        List<String> stapel = new ArrayList<>();
         int backupNiveau = -1;
         for (long g = 0; g < groepen; g++) {
             int id = -1, niveau = 0;
@@ -178,6 +180,11 @@ final class KeePassKdb {
             if (backupNiveau >= 0 && niveau <= backupNiveau) backupNiveau = -1;
             if (backupNiveau < 0 && niveau == 0 && "Backup".equals(naam)) backupNiveau = 0;
             if (backupNiveau >= 0) backup.add(id);
+            // Groepen staan op volgorde in de boom: een groep hangt onder de laatste groep met een niveau lager.
+            int nv = Math.min(niveau, stapel.size());
+            while (stapel.size() > nv) stapel.remove(stapel.size() - 1);
+            stapel.add(KeePassInvoer.pad(stapel.isEmpty() ? "" : stapel.get(stapel.size() - 1), naam));
+            paden.put(id, stapel.get(stapel.size() - 1));
         }
         List<WachtwoordLijst.Item> uit = new ArrayList<>();
         for (long r = 0; r < regels; r++) {
@@ -214,6 +221,8 @@ final class KeePassKdb {
             WachtwoordLijst.Item item = new WachtwoordLijst.Item(titel, gebruiker, wachtwoord, notitie,
                     url.isEmpty() ? java.util.Collections.<String>emptyList() : java.util.Collections.singletonList(url));
             item.bronId = uuid;
+            String m = paden.get(groep);
+            item.map = m == null ? "" : m;
             uit.add(item);
         }
         return uit;

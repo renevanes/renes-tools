@@ -43,7 +43,12 @@ public class KeePassInvoerTest {
     }
     public static void main(String[] args) throws Exception {
         byte[] file = testFile("groups_and_entries");
-        check(KeePassInvoer.open(file, new char[]{'1'}).size() == 3);
+        java.util.List<WachtwoordLijst.Item> ge = KeePassInvoer.open(file, new char[]{'1'});
+        check(ge.size() == 3);
+        // Groepen worden mappen (de bovenste groep is de database zelf en telt niet).
+        java.util.Map<String, String> mapVan = new java.util.HashMap<>();
+        for (WachtwoordLijst.Item i : ge) mapVan.put(i.titel, i.map);
+        check(mapVan.get("Entry 1").isEmpty() && mapVan.get("Entry 2").equals("Group 2") && mapVan.get("Entry 3").equals("Group 2/Group 3"));
         check(KeePassInvoer.open(testFile("ver4_argon2"), new char[]{'1'}).isEmpty());
         weigert(() -> KeePassInvoer.open(file, new char[]{'2'}));
         // KDBX 3.1 (oudere KeePass) met wachtwoord, sleutelbestand of allebei; KDBX 4 zoals KeePassXC (64 MiB, 14 rondes) met XML-sleutelbestand.
@@ -97,6 +102,9 @@ public class KeePassInvoerTest {
         check(kdb1.size() == 5 && kop1.major == 1 && kop1.tekst().startsWith("KeePass 1 (.kdb), AES, AES-KDF"));
         WachtwoordLijst.Item test = null;
         for (WachtwoordLijst.Item i : kdb1) if (i.titel.equals("Test entry")) test = i;
+        check(test != null && test.map.equals("Internet"));
+        for (WachtwoordLijst.Item i : kdb1) if (i.titel.equals("Auto-Type Test 1")) check(i.map.equals("Internet/Subgroup 1"));
+        for (WachtwoordLijst.Item i : kdb1) if (i.titel.equals("Custom Icon")) check(i.map.equals("eMail"));
         check(test != null && test.gebruiker.equals("I") && test.wachtwoord.equals("secretpassword")
                 && test.notitie.equals("Lorem ipsum\ndolor sit amet") && test.websites.equals(java.util.Collections.singletonList("http://example.com/")));
         for (WachtwoordLijst.Item i : kdb1) check(!i.titel.equals("Meta-Info")); // meta-items van KeePass tellen niet

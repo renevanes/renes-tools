@@ -2182,6 +2182,12 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   `WachtwoordSterkte`); generator met schuif (`MIN_LENGTE`–`MAX_LENGTE`); gezondheid (`gezondheid()`,
   `WachtwoordGezondheid`: zwak, dubbel, oud via `wwSinds`). Items hebben `favoriet`, `map` en `wwSinds` (tellen niet als
   aanpassing van een item uit een bron). Test: `WachtwoordGezondheidTest`.
+- **Mappen** (wens van Rene, 14-12-2026: "folderstructuur, KeePass heeft dit"): `map` is een pad met `/` (`schoneMap`:
+  hooguit `MAX_DIEPTE` diep, `MAX_NAAM` per map, `MAX_MAP` samen). KeePass geeft zijn groepen mee (`WachtwoordLijst.Item.map`;
+  KDBX zonder de bovenste groep, KeePass 1 via het niveau, `KeePassInvoer.pad`; een `/` in een groepsnaam wordt `-`). De map volgt
+  de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
+  map is geen wijziging van het item (geen verschil, niet `eigen`). De lijst toont bovenaan de mappen op het hoogste niveau; in een
+  map terug, de map zelf en de mappen erin (`submappen`), met alles in die map en eronder (`inMap`). Bitwarden-mappen nog niet.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg

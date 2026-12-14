@@ -436,7 +436,7 @@ public final class WachtwoordenActivity extends Activity {
                     } else {
                         WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(regels),
                                 WachtwoordKluis.bitwardenIds(kopie), System.currentTimeMillis());
-                        if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt > 0) {
+                        if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst > 0) {
                             k.sorteer();
                             WachtwoordKluis.schrijf(app, k.json(), WachtwoordKluis.volgende());
                             App.log(app, "WACHTWOORDEN", "bitwarden bij openen: " + u.tekst());
@@ -500,6 +500,7 @@ public final class WachtwoordenActivity extends Activity {
         if (u.weg > 0) d.add(u.weg + tr(" weg", " removed"));
         if (u.conflict > 0) d.add(u.conflict + tr(" met een verschil", " with a difference"));
         if (u.losgemaakt > 0) d.add(u.losgemaakt + tr(" alleen nog hier", " kept only here"));
+        if (u.verplaatst > 0) d.add(u.verplaatst + tr(" in een andere map", " in another folder"));
         return bronNaam(bron) + ": " + (d.isEmpty() ? tr("niets veranderd", "nothing changed") : TextUtils.join(", ", d)) + ".";
     }
 
@@ -674,7 +675,7 @@ public final class WachtwoordenActivity extends Activity {
             case "2fa": return !i.totp.isEmpty();
             case "letop": return letOp.contains(i.id);
             case "verschil": return i.conflict != null;
-            default: return !filter.startsWith("map:") || i.map.equalsIgnoreCase(filter.substring(4));
+            default: return !filter.startsWith("map:") || WachtwoordKluis.inMap(i.map, filter.substring(4), true);
         }
     }
 
@@ -750,7 +751,22 @@ public final class WachtwoordenActivity extends Activity {
         for (String[] s : soorten) chip(chips, s[1], s[0].equals(filter), () -> { filter = s[0]; lijstPositie = 0; lijst(""); });
         if (!letOp.isEmpty()) chip(chips, tr("Let op (", "Attention (") + letOp.size() + ")", "letop".equals(filter), () -> { filter = "letop"; lijstPositie = 0; lijst(""); });
         if (verschil > 0) chip(chips, tr("Verschil (", "Difference (") + verschil + ")", "verschil".equals(filter), () -> { filter = "verschil"; lijstPositie = 0; lijst(""); });
-        for (String m : mappen) chip(chips, "▸ " + m, ("map:" + m).equalsIgnoreCase(filter), () -> { filter = "map:" + m; lijstPositie = 0; lijst(""); });
+        // Mappen zoals in KeePass: bovenaan de mappen op het hoogste niveau; in een map terug naar boven, de map zelf en de mappen erin.
+        String inMap = filter.startsWith("map:") ? filter.substring(4) : "";
+        if (!inMap.isEmpty()) {
+            chips.removeAllViews();
+            String ouder = WachtwoordKluis.mapOuder(inMap);
+            TextView op = chip(chips, "‹ " + (ouder.isEmpty() ? tr("Alles", "All") : WachtwoordKluis.mapNaam(ouder)), false,
+                    () -> { filter = ouder.isEmpty() ? "alles" : "map:" + ouder; lijstPositie = 0; lijst(""); });
+            op.setContentDescription(tr("Terug naar ", "Back to ") + (ouder.isEmpty() ? tr("alles", "all") : ouder));
+            TextView hier = chip(chips, "📂 " + WachtwoordKluis.mapNaam(inMap), true, () -> { });
+            hier.setClickable(false);
+            hier.setContentDescription(tr("Map ", "Folder ") + inMap);
+        }
+        for (String m : WachtwoordKluis.submappen(mappen, inMap)) {
+            TextView c = chip(chips, "▸ " + WachtwoordKluis.mapNaam(m), false, () -> { filter = "map:" + m; lijstPositie = 0; lijst(""); });
+            c.setContentDescription(tr("Map ", "Folder ") + m);
+        }
 
         LinearLayout regel = new LinearLayout(this);
         regel.setOrientation(LinearLayout.HORIZONTAL);
@@ -820,7 +836,7 @@ public final class WachtwoordenActivity extends Activity {
             telling.setText(n == 0 ? tr("Nog niets. Tik op + voor een nieuw item, of haal je wachtwoorden binnen bij Importeren.",
                     "Nothing yet. Tap + for a new item, or bring in your passwords under Import.")
                     : !zoeken && "alles".equals(filter) ? (n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"))
-                    : zichtbaar.isEmpty() ? tr("Niets gevonden", "Nothing found")
+                    : zichtbaar.isEmpty() ? (filter.startsWith("map:") ? tr("Deze map is leeg", "This folder is empty") : tr("Niets gevonden", "Nothing found"))
                     : zichtbaar.size() + tr(" gevonden", " found"));
         };
         veld.addTextChangedListener(new Zoeker(this, vul));
@@ -854,6 +870,8 @@ public final class WachtwoordenActivity extends Activity {
         if (!i.gebruiker.isEmpty()) onder.add(WachtwoordLijst.kort(i.gebruiker, 160));
         else if (WachtwoordKluis.NOTITIE.equals(i.soort)) onder.add(tr("Notitie", "Note"));
         if (!i.totp.isEmpty()) onder.add("2FA");
+        if (filter.startsWith("map:") && i.map.length() > filter.length() - 4)
+            onder.add("▸ " + i.map.substring(filter.length() - 3).replace("/", " ▸ "));
         if (i.conflict != null) onder.add(tr("verschil met ", "differs from ") + bronNaam(i.bron));
         else if (letOp.contains(i.id)) onder.add(tr("let op", "attention"));
         TextView o = new TextView(this);
@@ -1029,7 +1047,7 @@ public final class WachtwoordenActivity extends Activity {
         kol.addView(t);
         List<String> onder = new ArrayList<>();
         onder.add(WachtwoordKluis.NOTITIE.equals(i.soort) ? tr("Notitie", "Note") : tr("Login", "Login"));
-        if (!i.map.isEmpty()) onder.add(i.map);
+        if (!i.map.isEmpty()) onder.add(i.map.replace("/", " ▸ "));
         if (!i.bron.isEmpty()) onder.add(tr("uit ", "from ") + bronNaam(i.bron) + (i.eigen ? tr(", hier aangepast", ", edited here") : ""));
         TextView o = new TextView(this);
         o.setText(TextUtils.join(" · ", onder)); o.setTextSize(14); o.setTextColor(muted);
@@ -1169,6 +1187,7 @@ public final class WachtwoordenActivity extends Activity {
         final WachtwoordKluis.Item oud = id == null ? null : kluis.zoek(id);
         if (id != null && oud == null) { lijst(""); return; }
         final WachtwoordKluis.Item begin = oud == null ? new WachtwoordKluis.Item() : oud.kopie();
+        if (oud == null && filter.startsWith("map:")) begin.map = filter.substring(4); // nieuw in de map die open is
         LinearLayout p = pagina();
         bewerken = true;
         label(p, oud == null ? tr("Nieuw item", "New item") : tr("Bewerken", "Edit"), 26, ink);
@@ -1232,7 +1251,7 @@ public final class WachtwoordenActivity extends Activity {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, false, WachtwoordKluis.MAX_NOTITIE);
         notitieVeld.setMinLines(3);
         notitieVeld.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
-        TextView ml2 = label(p, tr("Map (leeg = geen)", "Folder (empty = none)"), 14, muted);
+        TextView ml2 = label(p, tr("Map (leeg = geen; een map in een map met /, zoals Werk/Klanten)", "Folder (empty = none; a folder inside a folder with /, like Work/Clients)"), 14, muted);
         AutoCompleteTextView map = new AutoCompleteTextView(this);
         map.setId(View.generateViewId());
         ml2.setLabelFor(map.getId());

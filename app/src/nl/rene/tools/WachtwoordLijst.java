@@ -59,6 +59,8 @@ final class WachtwoordLijst {
         String bronId = "";
         /** 2FA-sleutel (otpauth-adres of geheime sleutel), of leeg. */
         String totp = "";
+        /** Map in de bron (groepen van KeePass, met / ertussen), of leeg. */
+        String map = "";
         Item(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites) {
             this.titel = titel == null ? "" : titel; this.gebruiker = gebruiker == null ? "" : gebruiker;
             this.wachtwoord = wachtwoord == null ? "" : wachtwoord; this.notitie = notitie == null ? "" : notitie;

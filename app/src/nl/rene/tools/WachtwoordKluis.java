@@ -60,6 +60,8 @@ final class WachtwoordKluis {
         /** Eigen ordening (telt niet als aanpassing van een item uit een bron): favoriet en map. */
         boolean favoriet;
         String map = "";
+        /** De map die de bron het laatst gaf: zolang {@link #map} gelijk is, volgt de map de bron (anders koos Rene zelf). */
+        String bronMap = "";
         /** Sinds wanneer dit wachtwoord zo is (0 = onbekend); voor de gezondheidscheck. */
         long wwSinds;
 
@@ -68,17 +70,17 @@ final class WachtwoordKluis {
             k.id = id; k.soort = soort; k.titel = titel; k.gebruiker = gebruiker; k.wachtwoord = wachtwoord; k.notitie = notitie; k.totp = totp;
             k.websites = new ArrayList<>(websites); k.gemaakt = gemaakt; k.gewijzigd = gewijzigd;
             k.bron = bron; k.bronId = bronId; k.vinger = vinger; k.eigen = eigen; k.conflict = conflict == null ? null : conflict.kopie();
-            k.favoriet = favoriet; k.map = map; k.wwSinds = wwSinds;
+            k.favoriet = favoriet; k.map = map; k.bronMap = bronMap; k.wwSinds = wwSinds;
             return k;
         }
     }
 
     /** Uitkomst van samenvoegen: alleen aantallen. */
     static final class Uitkomst {
-        int nieuw, bijgewerkt, conflict, weg, losgemaakt, overgeslagen;
+        int nieuw, bijgewerkt, conflict, weg, losgemaakt, overgeslagen, verplaatst;
         String tekst() {
             return nieuw + " nieuw, " + bijgewerkt + " bijgewerkt, " + conflict + " verschil, " + weg + " weg"
-                    + (losgemaakt > 0 ? ", " + losgemaakt + " losgemaakt" : "") + (overgeslagen > 0 ? ", " + overgeslagen + " overgeslagen" : "");
+                    + (losgemaakt > 0 ? ", " + losgemaakt + " losgemaakt" : "") + (verplaatst > 0 ? ", " + verplaatst + " andere map" : "") + (overgeslagen > 0 ? ", " + overgeslagen + " overgeslagen" : "");
         }
     }
 
@@ -121,7 +123,11 @@ final class WachtwoordKluis {
             JSONArray a = new JSONArray();
             for (Item i : items) {
                 JSONObject o = velden(i).put("id", i.id).put("gemaakt", i.gemaakt).put("gewijzigd", i.gewijzigd);
-                if (!i.bron.isEmpty()) o.put("bron", new JSONObject().put("s", i.bron).put("id", i.bronId).put("v", i.vinger));
+                if (!i.bron.isEmpty()) {
+                    JSONObject b = new JSONObject().put("s", i.bron).put("id", i.bronId).put("v", i.vinger);
+                    if (!i.bronMap.isEmpty()) b.put("m", i.bronMap);
+                    o.put("bron", b);
+                }
                 if (i.eigen) o.put("eigen", true);
                 if (i.favoriet) o.put("favoriet", true);
                 if (!i.map.isEmpty()) o.put("map", i.map);
@@ -155,6 +161,7 @@ final class WachtwoordKluis {
             JSONObject b = o.optJSONObject("bron");
             if (b != null && (KEEPASS.equals(b.optString("s")) || BITWARDEN.equals(b.optString("s"))) && !b.optString("id").isEmpty()) {
                 i.bron = b.getString("s"); i.bronId = kap(b.getString("id"), 200); i.vinger = kap(b.optString("v", ""), 128);
+                i.bronMap = schoneMap(b.optString("m", ""));
                 i.eigen = o.optBoolean("eigen");
                 JSONObject c = o.optJSONObject("conflict");
                 if (c != null) { i.conflict = new Item(); velden(c, i.conflict); i.conflict.vinger = kap(c.optString("v", ""), 128); }
@@ -172,21 +179,56 @@ final class WachtwoordKluis {
     /** Voor terugzetten: is dit een leesbare kluis? */
     static void check(String json) throws JSONException { lees(json); }
 
-    static final int MAX_MAP = 60;
+    /** Een map is een pad met / tussen de mappen (zoals de groepen van KeePass): hooguit MAX_MAP tekens, MAX_DIEPTE diep. */
+    static final int MAX_MAP = 200, MAX_NAAM = 60, MAX_DIEPTE = 8;
 
-    /** Een mapnaam: één regel, hooguit MAX_MAP tekens. */
+    /** Een mapnaam: één regel, zonder lege stukken tussen de schuine strepen. */
     static String schoneMap(String m) {
         if (m == null) return "";
-        String t = m.replaceAll("[\\r\\n\\t]+", " ").trim();
-        return kap(t, MAX_MAP).trim();
+        StringBuilder b = new StringBuilder();
+        int diep = 0;
+        for (String deel : m.replaceAll("[\\r\\n\\t]+", " ").split("/")) {
+            String d = kap(deel.trim(), MAX_NAAM).trim();
+            if (d.isEmpty()) continue;
+            if (++diep > MAX_DIEPTE || b.length() + d.length() + 1 > MAX_MAP) break;
+            if (b.length() > 0) b.append('/');
+            b.append(d);
+        }
+        return b.toString();
     }
 
-    /** Alle mapnamen in gebruik, op naam. */
+    /** Alle mappen in gebruik, ook de mappen erboven, op naam. */
     List<String> mappen() {
         java.util.TreeSet<String> s = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        for (Item i : items) if (!i.map.isEmpty()) s.add(i.map);
+        for (Item i : items) {
+            String m = i.map;
+            while (!m.isEmpty()) { s.add(m); int k = m.lastIndexOf('/'); m = k < 0 ? "" : m.substring(0, k); }
+        }
         return new ArrayList<>(s);
     }
+
+    /** De mappen direct onder {@code ouder} ("" = bovenaan), uit {@link #mappen()}. */
+    static List<String> submappen(List<String> mappen, String ouder) {
+        List<String> uit = new ArrayList<>();
+        for (String m : mappen) {
+            if (ouder.isEmpty() ? m.indexOf('/') < 0
+                    : m.length() > ouder.length() + 1 && m.regionMatches(true, 0, ouder + "/", 0, ouder.length() + 1)
+                      && m.indexOf('/', ouder.length() + 1) < 0) uit.add(m);
+        }
+        return uit;
+    }
+
+    /** Staat iets met map {@code m} in {@code map}: precies daar, of ({@code diep}) ook in een map eronder. */
+    static boolean inMap(String m, String map, boolean diep) {
+        if (m.equalsIgnoreCase(map)) return true;
+        return diep && m.length() > map.length() && m.regionMatches(true, 0, map + "/", 0, map.length() + 1);
+    }
+
+    /** Laatste stuk van een pad (de naam van de map zelf). */
+    static String mapNaam(String m) { int k = m.lastIndexOf('/'); return k < 0 ? m : m.substring(k + 1); }
+
+    /** De map erboven, of "". */
+    static String mapOuder(String m) { int k = m.lastIndexOf('/'); return k < 0 ? "" : m.substring(0, k); }
 
     /** Favoriet aan of uit (telt niet als aanpassing). */
     boolean zetFavoriet(String id, boolean aan) {
@@ -334,6 +376,7 @@ final class WachtwoordKluis {
         i.websites = w;
         i.soort = i.wachtwoord.isEmpty() && i.gebruiker.isEmpty() && w.isEmpty() && i.totp.isEmpty() && !i.notitie.isEmpty() ? NOTITIE : LOGIN;
         i.vinger = vinger(i.titel, i.gebruiker, i.wachtwoord, i.notitie, i.websites, i.totp);
+        i.map = schoneMap(s.map); i.bronMap = i.map;
         return i;
     }
 
@@ -355,6 +398,11 @@ final class WachtwoordKluis {
             if (weg.contains(bron + ":" + id)) continue;
             Item nieuw = uitBron(s);
             Item oud = hier.get(id);
+            if (oud != null && !oud.bronMap.equals(nieuw.bronMap)) {
+                // De map volgt de bron, tenzij Rene het item zelf in een andere map zette.
+                if (oud.map.equalsIgnoreCase(oud.bronMap) && !oud.map.equals(nieuw.map)) { oud.map = nieuw.map; u.verplaatst++; }
+                oud.bronMap = nieuw.bronMap;
+            }
             if (oud == null) {
                 if (items.size() >= MAX_ITEMS) { u.overgeslagen++; continue; }
                 nieuw.id = nieuwId(); nieuw.bron = bron; nieuw.bronId = id; nieuw.gemaakt = nu; nieuw.gewijzigd = nu;
@@ -501,7 +549,7 @@ final class WachtwoordKluis {
             if (isOpen()) return null;
             WachtwoordKluis k = laad(c);
             Uitkomst u = k.samenvoegen(bron, lijst, ookAanwezig, System.currentTimeMillis());
-            if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt == 0) return u;
+            if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst == 0) return u;
             k.sorteer();
             schrijf(c, k.json(), 0);
             return u;
