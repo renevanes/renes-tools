@@ -2129,6 +2129,12 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   wachtwoord als Windows-1252, daarna Latin-1 en UTF-8 (oude KeePassX); sleutelbestand 32 bytes, 64 hex of SHA-256 (geen
   XML); meta-items en de groep Backup bovenin (de prullenbak van KeePass 1, met oude versies) tellen niet. De kopie heet ook dan `keepass/kluis.kdbx` (`herstelbaar` kent beide).
   `open` geeft voor beide formaten `WachtwoordLijst.Item`s. Testkluizen: `tests/keepass/LEESMIJ.md`.
+- **Alle wachtwoorden** (wens van Rene, 14-12-2026: "als lokale wachtwoordmanager zichtbaar"; keuze: één lijst in Tools):
+  `WachtwoordenActivity` (brug `wachtwoordenOpen`, knop `#wk-alles` bovenaan Wachtwoordkluis, weg bij een oudere app): na
+  de schermvergrendeling de hoofdwachtwoorden van de kluizen die er zijn (KeePass-kopie, Bitwarden-kopie met `unlock`),
+  allebei op één draad geopend en samen één `WachtwoordLijst` met `Item.bron` (KeePass/Bitwarden) in de rij en het detail.
+  Met een onthouden sleutelbestand bepaalt een vinkje of KeePass meedoet (anders: een leeg veld = overslaan). Lukt er één
+  niet, dan de rest plus een melding; telkens controle op `secure()` en de sessietijd vóór het tonen. Logregels `samen openen: …` (KEEPASS) en `kluis samen geopend` (BITWARDEN).
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
 - Niet: TOTP, bijlagen, andere soorten items, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg

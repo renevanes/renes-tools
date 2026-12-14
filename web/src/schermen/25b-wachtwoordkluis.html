@@ -4,6 +4,10 @@
     <h1 tabindex="-1">Wachtwoordkluis</h1>
   </div>
   <main>
+    <div id="wk-alles-blok">
+      <button class="big" id="wk-alles" onclick="if(typeof Android.wachtwoordenOpen === 'function') Android.wachtwoordenOpen(taalId() === 'en')">Alle wachtwoorden</button>
+      <p class="note">KeePass en Bitwarden samen in één lijst: zoeken, bekijken en kopiëren.</p>
+    </div>
     <div class="card">
       <h2>Synchronisatiebronnen</h2>
       <button class="strow" id="wk-bitwarden" onclick="if(typeof Android.bitwardenTestOpen === 'function') Android.bitwardenTestOpen(taalId() === 'en')">

@@ -41,6 +41,19 @@ public class BeveiligingBridge extends CpapBridge {
         });
     }
 
+    /** Alle wachtwoorden in één lijst: KeePass en Bitwarden samen (eigen venster, FLAG_SECURE, eerst de schermvergrendeling). */
+    @JavascriptInterface public void wachtwoordenOpen(boolean en) {
+        a.h.post(() -> {
+            if (!PlayPolicy.allows(ctx, "wachtwoordkluis")) return;
+            if (a.isSolo() && !"wachtwoordkluis".equals(a.solo)) return;
+            if (Build.VERSION.SDK_INT < 26) {
+                Toast.makeText(a, en ? "Passwords requires Android 8 or later." : "Wachtwoorden vereist Android 8 of nieuwer.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            a.startActivity(new Intent(a, WachtwoordenActivity.class).putExtra("en", en));
+        });
+    }
+
     private boolean mag() { return PlayPolicy.allows(ctx, "veilig"); }
 
     /** Alles voor het scherm: de laatste uitkomst (zonder opnieuw te scannen), de lijst en of de bewaking via Signalen aan staat. */

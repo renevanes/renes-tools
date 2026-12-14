@@ -23,6 +23,13 @@ sleutelafleiding mag zwaar zijn (tot 100 miljoen AES-rondes, Argon2 tot 1 GiB en
 dan tot een minuut duren. Met het oogje naast het wachtwoordveld zie je wat je typt. Het logboek (soort `KEEPASS`)
 noemt per poging alleen gelukt of de vaste reden, het formaat en de sleutelafleiding.
 
+## Alle wachtwoorden (KeePass en Bitwarden samen)
+**Start → Wachtwoordkluis → Alle wachtwoorden** (ook in de losse app Wachtwoordkluis): na de schermvergrendeling vul je
+de hoofdwachtwoorden in van de kluizen die er zijn (een leeg veld slaat die kluis over; gebruik je voor KeePass een
+sleutelbestand, dan kies je met een vinkje of KeePass meedoet). Daarna staan alle items samen in één lijst, op naam, met bij elk item uit welke kluis het komt. Lukt één kluis
+niet, dan zie je de andere en een melding. Zelfde regels als hierboven: alleen lezen, alleen in het geheugen, hooguit
+5 minuten.
+
 ## Privacy
 - De API-sleutel en de kopie staan versleuteld met een eigen sleutel uit de Android Keystore, buiten de Android-back-up.
   De koppeling (met API-sleutel) gaat alleen mee in de versleutelde **Alle appgegevens**; de kopie van de kluis niet

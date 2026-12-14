@@ -53,6 +53,8 @@ final class WachtwoordLijst {
     static final class Item {
         final String titel, gebruiker, wachtwoord, notitie;
         final List<String> websites;
+        /** Waar het item vandaan komt (KeePass of Bitwarden), alleen in de gezamenlijke lijst; anders leeg. */
+        String bron = "";
         Item(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites) {
             this.titel = titel == null ? "" : titel; this.gebruiker = gebruiker == null ? "" : gebruiker;
             this.wachtwoord = wachtwoord == null ? "" : wachtwoord; this.notitie = notitie == null ? "" : notitie;
@@ -168,7 +170,9 @@ final class WachtwoordLijst {
             for (Item i : zichtbaar) {
                 String t = kort(i.titel, 160);
                 if (t.isEmpty()) t = s.tr("Zonder titel", "Untitled");
-                titels.add(i.gebruiker.isEmpty() ? t : t + "\n" + kort(i.gebruiker, 160));
+                String onder = kort(i.gebruiker, 160);
+                if (!i.bron.isEmpty()) onder = onder.isEmpty() ? i.bron : onder + " · " + i.bron;
+                titels.add(onder.isEmpty() ? t : t + "\n" + onder);
             }
             adapter.clear(); adapter.addAll(titels);
             telling.setText(items.isEmpty() ? s.tr("Geen logins.", "No logins.")
@@ -214,6 +218,7 @@ final class WachtwoordLijst {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         label(p, i.titel.isEmpty() ? s.tr("Zonder titel", "Untitled") : kort(i.titel, 160), 26, s.ink);
         knop(p, s.tr("Terug naar de lijst", "Back to the list"), false, () -> lijst(root));
+        if (!i.bron.isEmpty()) label(p, s.tr("Uit ", "From ") + i.bron, 14, s.muted);
         if (!i.gebruiker.isEmpty()) {
             label(p, s.tr("Gebruikersnaam", "Username"), 14, s.muted);
             label(p, kort(i.gebruiker, 1024), 16, s.ink);
