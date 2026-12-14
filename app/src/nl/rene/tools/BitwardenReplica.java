@@ -7,7 +7,6 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import javax.net.ssl.HttpsURLConnection;
@@ -16,11 +15,13 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Proef voor één persoonlijke Bitwarden Cloud-kluis. Ook een lopende sync krijgt geen
- * ontsleutelsleutel. Niet-ondersteunde formaten worden geweigerd, niet ontsleuteld.
+ * Haalt de hele persoonlijke Bitwarden Cloud-kluis op, alleen lezen. De sync krijgt nooit een ontsleutelsleutel: de
+ * kopie blijft versleuteld zoals Bitwarden hem geeft; ontgrendelen doet alleen BitwardenKluis met het hoofdwachtwoord.
  */
 final class BitwardenReplica {
-    private static final int MAX_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_BYTES = 16 * 1024 * 1024, MAX_ITEMS = 5000, MAX_FIELD = 256 * 1024;
+    /** EncString type 2: AES-256-CBC met HMAC-SHA256 (iv | data | mac). */
+    static final String ENC = "2\\.[A-Za-z0-9+/]{22}==\\|[A-Za-z0-9+/]+={0,2}\\|[A-Za-z0-9+/]{43}=";
 
     enum Cloud {
         EU("bitwarden.eu"), VS("bitwarden.com");
@@ -30,23 +31,24 @@ final class BitwardenReplica {
         URL syncUrl() throws IOException { return new URL("https", "api." + host, "/sync"); }
     }
 
+    /** Fout met een vaste reden (zonder gegevens van de server), voor het scherm en het logboek. */
+    static final class Fout extends IOException {
+        final String reden;
+        Fout(String reden) { super("Bitwarden: " + reden); this.reden = reden; }
+    }
+
+    /** Vaste reden van een mislukte poging; netwerkfouten zonder eigen reden zijn "verbinding". */
+    static String reden(Throwable e) {
+        if (e instanceof Fout) return ((Fout) e).reden;
+        if (e instanceof IOException) return "verbinding";
+        return "onbekend";
+    }
+
     interface Transport {
         byte[] fetch(Cloud cloud, String accessToken) throws IOException;
     }
 
     private BitwardenReplica() {}
-
-    static Set<UUID> selections(String text) {
-        Set<UUID> items = new LinkedHashSet<>();
-        if (text == null || text.trim().isEmpty()) throw new IllegalArgumentException();
-        for (String part : text.trim().split("[,;\\s]+")) {
-            UUID id = UUID.fromString(part);
-            if (!id.toString().equalsIgnoreCase(part)) throw new IllegalArgumentException();
-            items.add(id);
-            if (items.size() > 100) throw new IllegalArgumentException();
-        }
-        return items;
-    }
 
     static UUID personalAccount(String clientId) {
         if (clientId == null || !clientId.startsWith("user.")) throw new IllegalArgumentException();
@@ -70,16 +72,16 @@ final class BitwardenReplica {
         byte[] body = identityForm(clientId, secret, device).getBytes(StandardCharsets.UTF_8);
         try {
             JSONObject reply = new JSONObject(new String(request(cloud.identityUrl(), null, body, 65536), StandardCharsets.UTF_8));
-            if (!"bearer".equalsIgnoreCase(reply.getString("token_type"))) throw new IOException("Onbekende sessie");
+            if (!"bearer".equalsIgnoreCase(reply.getString("token_type"))) throw new Fout("inloggen");
             String token = reply.getString("access_token");
             bearer(token);
             return token;
-        } catch (JSONException ignored) { throw new IOException("Bitwarden-sessie geweigerd"); }
+        } catch (JSONException ignored) { throw new Fout("inloggen"); }
         finally { java.util.Arrays.fill(body, (byte) 0); }
     }
 
     private static void bearer(String s) throws IOException {
-        if (s == null || !s.matches("[a-zA-Z0-9._~+/-]{1,8192}={0,2}")) throw new IOException("Ongeldige sessie");
+        if (s == null || !s.matches("[a-zA-Z0-9._~+/-]{1,8192}={0,2}")) throw new Fout("inloggen");
     }
 
     static byte[] download(Cloud cloud, String accessToken) throws IOException {
@@ -105,12 +107,13 @@ final class BitwardenReplica {
                 http.setFixedLengthStreamingMode(form.length);
                 try (java.io.OutputStream out = http.getOutputStream()) { out.write(form); }
             }
-            if (http.getResponseCode() != 200) throw new IOException("Bitwarden-synchronisatie niet beschikbaar");
+            int code = http.getResponseCode();
+            if (code != 200) throw new Fout(status(code, form != null));
             try (InputStream input = http.getInputStream()) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream();
                 byte[] buffer = new byte[8192];
                 for (int n; (n = input.read(buffer)) != -1;) {
-                    if (output.size() + n > limit) throw new IOException("Bitwarden-antwoord te groot");
+                    if (output.size() + n > limit) throw new Fout("te-groot");
                     output.write(buffer, 0, n);
                 }
                 return output.toByteArray();
@@ -118,63 +121,105 @@ final class BitwardenReplica {
         } finally { http.disconnect(); }
     }
 
+    /** Zuiver: HTTP-status naar een vaste reden. */
+    static String status(int code, boolean inloggen) {
+        if (code == 429) return "te-vaak";
+        if (inloggen && (code == 400 || code == 401)) return "inloggen";
+        if (code == 401 || code == 403) return "inloggen";
+        return "server";
+    }
+
     /**
-     * Levert uitsluitend de nieuwe complete selectie op. Bewaar die pas na succes; een
-     * transport- of formaatfout mag de voorgaande kopie niet overschrijven.
+     * Levert de nieuwe complete kopie van alle logins (nog versleuteld) en wat nodig is om die met het hoofdwachtwoord
+     * te ontgrendelen. Bewaar die pas na succes; een transport- of formaatfout overschrijft de vorige kopie niet.
      */
-    static JSONObject fetch(Transport transport, Cloud cloud, String accessToken, UUID expectedAccount,
-                            Set<UUID> selected) throws IOException {
-        if (expectedAccount == null || selected == null || selected.isEmpty() || selected.contains(null))
-            throw new IOException("Geen kluis of selectie gekoppeld");
-        Set<UUID> allowed = new HashSet<>(selected);
+    static JSONObject fetch(Transport transport, Cloud cloud, String accessToken, UUID expectedAccount) throws IOException {
+        if (expectedAccount == null) throw new Fout("instelling");
         byte[] raw = transport.fetch(cloud, accessToken);
-        if (raw == null || raw.length == 0 || raw.length > MAX_BYTES) throw new IOException("Onbruikbaar Bitwarden-antwoord");
+        if (raw == null || raw.length == 0 || raw.length > MAX_BYTES) throw new Fout("formaat");
         try {
             JSONObject reply = new JSONObject(new String(raw, StandardCharsets.UTF_8));
             JSONObject profile = reply.getJSONObject("profile");
-            if (!expectedAccount.equals(id(profile.getString("id")))) throw new IOException("Andere Bitwarden-kluis");
+            if (!expectedAccount.equals(id(profile.getString("id")))) throw new Fout("andere-kluis");
+            JSONObject out = new JSONObject().put("accountId", expectedAccount.toString()).put("unlock", unlock(reply));
+            if (profile.has("privateKey") && !profile.isNull("privateKey")) encryptedField(profile, out, "privateKey");
+            JSONObject orgs = new JSONObject();
+            JSONArray profileOrgs = profile.optJSONArray("organizations");
+            for (int i = 0; profileOrgs != null && i < profileOrgs.length() && i < 50; i++) {
+                JSONObject org = profileOrgs.optJSONObject(i);
+                if (org == null) continue;
+                String key = org.optString("key", "");
+                if (key.matches("4\\.[A-Za-z0-9+/]{100,4096}={0,2}")) orgs.put(id(org.getString("id")).toString(), key);
+            }
+            out.put("orgs", orgs);
             JSONArray ciphers = reply.getJSONArray("ciphers");
             JSONArray items = new JSONArray();
             Set<UUID> seen = new HashSet<>();
+            int skipped = 0;
             for (int i = 0; i < ciphers.length(); i++) {
                 JSONObject cipher = ciphers.getJSONObject(i);
                 UUID itemId = id(cipher.getString("id"));
-                if (!allowed.contains(itemId)) continue;
-                if (!seen.add(itemId)) throw new IOException("Dubbele Bitwarden-regel");
-                if (!cipher.has("organizationId") || !cipher.has("deletedDate") || !cipher.has("type"))
-                    throw new IOException("Onbekend Bitwarden-formaat");
-                if (!cipher.isNull("organizationId") || !cipher.isNull("deletedDate")
-                        || (cipher.has("archivedDate") && !cipher.isNull("archivedDate")) || cipher.getInt("type") != 1) continue;
-
-                // V2 verpakt extra velden, waaronder mogelijk TOTP, in één ondoorzichtige blob.
-                // Zonder ontsleuteling in deze taak kan die blob niet binnen de selectiegrens blijven.
-                if (cipher.has("data") && !cipher.isNull("data"))
-                    throw new IOException("Dit Bitwarden-formaat vereist een nieuwe adapter");
-                JSONObject item = new JSONObject().put("id", itemId.toString());
-                encryptedField(cipher, item, "name");
-                encryptedField(cipher, item, "key");
-                JSONObject login = cipher.getJSONObject("login");
-                JSONObject copy = new JSONObject();
-                encryptedField(login, copy, "username");
-                encryptedField(login, copy, "password");
-                JSONArray uris = login.optJSONArray("uris");
-                if (uris != null) {
-                    JSONArray allowedUris = new JSONArray();
-                    for (int j = 0; j < uris.length(); j++) {
-                        JSONObject uri = new JSONObject();
-                        encryptedField(uris.getJSONObject(j), uri, "uri");
-                        allowedUris.put(uri);
-                    }
-                    copy.put("uris", allowedUris);
-                }
-                item.put("login", copy);
+                if (!seen.add(itemId)) throw new Fout("formaat");
+                if (cipher.optInt("type") != 1 || (cipher.has("deletedDate") && !cipher.isNull("deletedDate"))
+                        || (cipher.has("archivedDate") && !cipher.isNull("archivedDate"))) continue;
+                if (items.length() >= MAX_ITEMS) { skipped++; continue; }
+                // De server stuurt naast de losse velden ook "data" (dezelfde velden, ook met TOTP, als één
+                // JSON-tekst). Die nemen we bewust niet over: alleen de velden hieronder.
+                JSONObject item = item(cipher, itemId);
+                if (item == null) { skipped++; continue; }
                 items.put(item);
             }
-            return new JSONObject().put("accountId", expectedAccount.toString()).put("items", items);
+            return out.put("items", items).put("skipped", skipped);
         } catch (JSONException | IllegalArgumentException ignored) {
             // Geef het antwoord of eventuele persoonsgegevens nooit door in de fouttekst.
-            throw new IOException("Onbekend Bitwarden-formaat");
+            throw new Fout("formaat");
         }
+    }
+
+    /** Wat nodig is om met het hoofdwachtwoord te ontgrendelen (KDF, zout en de versleutelde gebruikerssleutel). */
+    static JSONObject unlock(JSONObject reply) throws IOException, JSONException {
+        JSONObject dec = reply.optJSONObject("userDecryption");
+        JSONObject mp = dec == null ? null : dec.optJSONObject("masterPasswordUnlock");
+        if (mp == null) throw new Fout("geen-hoofdwachtwoord");
+        JSONObject kdf = mp.getJSONObject("kdf");
+        int type = kdf.getInt("kdfType");
+        if (type != BitwardenKluis.PBKDF2 && type != BitwardenKluis.ARGON2ID) throw new Fout("formaat");
+        String salt = mp.getString("salt");
+        if (salt.isEmpty() || salt.length() > 256) throw new Fout("formaat");
+        JSONObject out = new JSONObject().put("salt", salt).put("kdf", new JSONObject().put("type", type)
+                .put("iterations", kdf.getInt("iterations")).put("memory", kdf.optInt("memory", 0))
+                .put("parallelism", kdf.optInt("parallelism", 0)));
+        String key = mp.getString("masterKeyEncryptedUserKey");
+        if (!key.matches(ENC)) throw new Fout("versie");
+        return out.put("key", key);
+    }
+
+    /** Eén login met alleen deze versleutelde velden; null als die er niet (in een bekend formaat) zijn. */
+    private static JSONObject item(JSONObject cipher, UUID itemId) {
+        try {
+            JSONObject login = cipher.optJSONObject("login");
+            if (login == null) return null;
+            JSONObject item = new JSONObject().put("id", itemId.toString());
+            if (cipher.has("organizationId") && !cipher.isNull("organizationId"))
+                item.put("org", id(cipher.getString("organizationId")).toString());
+            encryptedField(cipher, item, "name");
+            encryptedField(cipher, item, "key");
+            encryptedField(cipher, item, "notes");
+            JSONObject copy = new JSONObject();
+            encryptedField(login, copy, "username");
+            encryptedField(login, copy, "password");
+            JSONArray uris = login.optJSONArray("uris");
+            if (uris != null) {
+                JSONArray allowedUris = new JSONArray();
+                for (int j = 0; j < uris.length() && j < 20; j++) {
+                    JSONObject uri = new JSONObject();
+                    encryptedField(uris.getJSONObject(j), uri, "uri");
+                    allowedUris.put(uri);
+                }
+                copy.put("uris", allowedUris);
+            }
+            return item.put("login", copy);
+        } catch (IOException | JSONException | IllegalArgumentException e) { return null; }
     }
 
     static UUID id(String value) {
@@ -186,8 +231,8 @@ final class BitwardenReplica {
     static void encryptedField(JSONObject from, JSONObject to, String key) throws IOException, JSONException {
         if (!from.has(key) || from.isNull(key)) return;
         String s = from.getString(key);
-        if (!s.matches("2\\.[A-Za-z0-9+/]{22}==\\|[A-Za-z0-9+/]+={0,2}\\|[A-Za-z0-9+/]{43}="))
-            throw new IOException("Onbekend Bitwarden-versleutelingsformaat");
+        if (s.length() > MAX_FIELD || !s.matches(ENC))
+            throw new Fout("formaat");
         to.put(key, s);
     }
 }

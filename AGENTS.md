@@ -2088,6 +2088,32 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  zoekvragen, namen, adressen of tekst van de server.
 - Tests: `tests/ui/mcp.test.js`; Java: `McpTest`.
 
+## Wachtwoordkluis (Bitwarden en KeePass, alleen lezen)
+Wens van Rene (14-12-2026: "Verbeter de Bitwarden-synchronisatie en de KeePass-import"; keuze: hele kluis lezen en zoeken,
+niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.html`) opent twee native vensters
+(FLAG_SECURE, eerst de schermvergrendeling): `BitwardenTestActivity` en `KeePassActivity`. Niets ervan in de WebView.
+- **Bitwarden** (`BitwardenReplica`, `BitwardenLocal`, `BitwardenSyncJob` job 7317): persoonlijke API-sleutel
+  (client_credentials), `GET /sync`, alle logins (type 1, niet verwijderd of gearchiveerd; ook van organisaties, `org`)
+  met alleen naam, notitie, itemsleutel, gebruikersnaam, wachtwoord en websites, nog versleuteld (EncString type 2), plus
+  `unlock` (KDF, zout, versleutelde gebruikerssleutel uit `userDecryption.masterPasswordUnlock`), `privateKey` en `orgs`.
+  Het veld `data` dat de server bij elk item meestuurt (ook TOTP) gaat bewust niet mee. Een item in een onbekend formaat
+  wordt overgeslagen en geteld (`skipped`); een ander account of dubbele id's weigeren de hele kopie. De kopie staat
+  versleuteld met de Keystore-sleutel in `getNoBackupFilesDir()`; de vorige blijft staan als ophalen mislukt.
+- **Ontgrendelen** (`BitwardenKluis`, zuiver, `BitwardenKluisTest` met vaste waarden uit de Bitwarden-SDK): hoofdsleutel
+  (PBKDF2-SHA256 eigen implementatie, of Argon2id uit Kotpass; zout = e-mail trim+kleine letters, bij Argon2 SHA-256 ervan),
+  HKDF-uitbreiding enc/mac, gebruikerssleutel, itemsleutel, organisaties via RSA-OAEP. Grenzen in `MAX_*` en een
+  geheugencontrole. Alleen in het geheugen van het venster, hooguit 5 minuten, weg bij `onStop`.
+- **Weergave** (`WachtwoordLijst`, gedeeld door Bitwarden en KeePass): zoeken (titel, gebruikersnaam, websites; `past`),
+  bekijken (wachtwoord 15 s), kopiëren als gevoelig met leegmaken na `KLEMBORD_MS`, een website openen (alleen http(s),
+  `webadres`).
+- **Fouten** hebben een vaste reden (`BitwardenReplica.Fout`/`reden`, `BitwardenKluis.Fout`): op het scherm en in het
+  logboek (soort `BITWARDEN`, alleen vaste woorden en aantallen); de laatste staat in `bitwarden_stand` (`PREFS_SKIP`).
+- **Back-up**: alleen de koppeling (versie 2) in de versleutelde Alle appgegevens (`BitwardenBackup`), de kopie niet
+  (opnieuw op te halen); na terugzetten staat achtergrondsync uit. KeePass: alleen `keepass/kluis.kdbx`.
+- Niet: TOTP, bijlagen, andere soorten items, accounts zonder hoofdwachtwoord, KDBX 3 of een sleutelbestand.
+- Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `tests/ui/wachtwoordkluis.test.js`.
+  Uitleg voor Rene: `docs/wachtwoordkluis.md`.
+
 ## Nieuwe app vanzelf downloaden
 Wens van Rene (26-11-2026). Instellingen → Versie en updates (`#i-vz`, `28-versie-updates.js`: `updVzRender`/`updVz`;
 brug `updVanzelf`/`updVanzelfZet`; register `update.vanzelf`, `update.wifi`). Standaard aan en alleen via wifi; bewaard in

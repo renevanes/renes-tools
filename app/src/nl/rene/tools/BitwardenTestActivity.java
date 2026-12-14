@@ -20,15 +20,15 @@ import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.text.DateFormat;
 import java.util.Date;
-import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 import org.json.JSONObject;
 
@@ -38,7 +38,10 @@ public final class BitwardenTestActivity extends Activity {
     private LinearLayout panel, content;
     private int bg, card, ink, muted, line, primary, onPrimary, tonal;
     private TextView message;
-    private EditText secret;
+    private EditText secret, password;
+    private WachtwoordLijst lijst;
+    private static final long SESSION_MS = 5 * 60_000;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean en, confirmed, working;
     private final java.util.List<View> controls = new java.util.ArrayList<>();
 
@@ -48,17 +51,18 @@ public final class BitwardenTestActivity extends Activity {
         super.onCreate(state);
         en = getIntent().getBooleanExtra("en", false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         KeyguardManager km = getSystemService(KeyguardManager.class);
-        Intent confirm = km == null ? null : km.createConfirmDeviceCredentialIntent("Bitwarden", tr("Ontgrendel je telefoon voor de proef", "Unlock your phone for the test"));
+        Intent confirm = km == null ? null : km.createConfirmDeviceCredentialIntent("Bitwarden", tr("Ontgrendel je telefoon voor Bitwarden", "Unlock your phone for Bitwarden"));
         if (confirm == null) {
             BitwardenSyncJob.schedule(this, false);
             new AlertDialog.Builder(this).setTitle("Bitwarden")
-                    .setMessage(tr("Stel eerst een schermvergrendeling in. Je kunt wel de bestaande testkoppeling en lokale kopie wissen.",
-                                   "Set up a screen lock first. You can still clear an existing test link and local copy."))
+                    .setMessage(tr("Stel eerst een schermvergrendeling in. Je kunt wel de bestaande koppeling en lokale kopie wissen.",
+                                   "Set up a screen lock first. You can still clear an existing connection and local copy."))
                     .setPositiveButton("OK", (d, w) -> finish())
                     .setNeutralButton(tr("Lokaal wissen", "Clear local data"), (d, w) -> new AlertDialog.Builder(this)
-                            .setTitle(tr("Testgegevens op dit toestel wissen?", "Clear test data on this device?"))
+                            .setTitle(tr("Bitwarden op dit toestel wissen?", "Clear Bitwarden on this device?"))
                             .setNegativeButton(tr("Annuleren", "Cancel"), (d2, w2) -> finish())
                             .setPositiveButton(tr("Wissen", "Clear"), (d2, w2) -> {
                                 try { BitwardenLocal.unlink(this); finish(); }
@@ -82,7 +86,12 @@ public final class BitwardenTestActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         // Bevestig opnieuw als je dit scherm verlaat. De Android-taak mag apart doorlopen.
-        if (confirmed) { if (secret != null) secret.getText().clear(); finish(); }
+        if (confirmed) {
+            if (secret != null) secret.getText().clear();
+            if (password != null) password.getText().clear();
+            if (lijst != null) { lijst.wis(); lijst = null; }
+            finish();
+        }
     }
 
     private int dp(int value) { return Math.round(getResources().getDisplayMetrics().density * value); }
@@ -201,23 +210,30 @@ public final class BitwardenTestActivity extends Activity {
         panel.addView(steps, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout current = panel;
         panel = steps;
-        label(tr("1. Open je aparte testkluis in de browser", "1. Open your separate test vault in a browser"), true);
-        label(tr("Gebruik vault.bitwarden.eu (EU) of vault.bitwarden.com (VS). Kies in Tools dezelfde regio. Maak in Bitwarden één verzonnen login in je persoonlijke kluis.",
-                 "Use vault.bitwarden.eu (EU) or vault.bitwarden.com (US). Choose the same region in Tools. Create one test login in your personal Bitwarden vault."), false);
+        label(tr("1. Open je kluis in de browser", "1. Open your vault in a browser"), true);
+        label(tr("Gebruik vault.bitwarden.eu (EU) of vault.bitwarden.com (VS). Kies in Tools dezelfde regio.",
+                 "Use vault.bitwarden.eu (EU) or vault.bitwarden.com (US). Choose the same region in Tools."), false);
         label(tr("2. Vind je persoonlijke API-sleutel", "2. Find your personal API key"), true);
-        label(tr("In de webkluis: Instellingen → Beveiliging → Sleutels → API-sleutel bekijken (Settings → Security → Keys → View API key). Bevestig met het hoofdwachtwoord van je testaccount, alleen in Bitwarden. Vul client_id (begint met user.) en client_secret hieronder in. Deel de sleutel niet via chat of screenshots.",
-                 "In the web vault: Settings → Security → Keys → View API key. Confirm with your test account’s master password in Bitwarden only. Enter client_id (starts with user.) and client_secret below. Don’t share the key in chat or screenshots."), false);
-        label(tr("3. Vind het ID van je testlogin", "3. Find your test login’s ID"), true);
-        label(tr("Open de testlogin in de webkluis. Kopieer uit de adresbalk alleen de tekenreeks van 36 tekens met streepjes achter itemId=, tot het volgende &-teken of het einde. Plak die bij Item-ID’s, niet de hele link of het websiteadres van de login.",
-                 "Open the test login in the web vault. From the address bar, copy only the 36-character string with hyphens after itemId=, up to the next & or the end. Paste it into Item IDs, not the full link or the login’s website address."), false);
+        label(tr("In de webkluis: Instellingen → Beveiliging → Sleutels → API-sleutel bekijken (Settings → Security → Keys → View API key). Bevestig in Bitwarden. Vul client_id (begint met user.) en client_secret hieronder in. Deel de sleutel niet via chat of screenshots.",
+                 "In the web vault: Settings → Security → Keys → View API key. Confirm in Bitwarden. Enter client_id (starts with user.) and client_secret below. Don’t share the key in chat or screenshots."), false);
+        label(tr("3. Open de kluis in Tools", "3. Open the vault in Tools"), true);
+        label(tr("Na het koppelen opent je hoofdwachtwoord de kluis in Tools: zoeken, bekijken en kopiëren. Er gaat niets terug naar Bitwarden.",
+                 "After connecting, your master password opens the vault in Tools: search, view and copy. Nothing is sent back to Bitwarden."), false);
         label(tr("Houd de webkluis op een tweede vertrouwd scherm open of gebruik gesplitst scherm als je telefoon dat ondersteunt. Als je dit beveiligde scherm helemaal verlaat, moet je de niet-opgeslagen gegevens opnieuw invoeren.",
                  "Keep the web vault open on a second trusted screen or use split screen if your phone supports it. If you leave this protected screen, you’ll need to re-enter any unsaved details."), false);
         panel = current;
     }
 
+    @Override protected void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        if (lijst != null) { lijst.wis(); lijst = null; }
+        super.onDestroy();
+    }
+
     private void draw(String note) {
         controls.clear();
         secret = null;
+        password = null;
         palette();
         LinearLayout frame = new LinearLayout(this);
         frame.setOrientation(LinearLayout.VERTICAL);
@@ -269,34 +285,45 @@ public final class BitwardenTestActivity extends Activity {
         title.setTextSize(32);
         title.setTextColor(ink);
         title.setTypeface(Typeface.DEFAULT);
-        label(tr("Testkoppeling · versleutelde kopie · alleen lezen", "Test connection · encrypted copy · read-only"), false)
+        label(tr("Versleutelde kopie · alleen lezen", "Encrypted copy · read-only"), false)
                 .setPadding(0, dp(2), 0, dp(12));
-        card(tr("Testkluis", "Test vault"));
-        label(tr("Gebruik alleen een aparte Bitwarden-testkluis met verzonnen logins. Je kunt in Tools nog geen wachtwoorden bekijken of invullen.",
-                 "Use only a separate Bitwarden test vault with test logins. You can’t view or fill in passwords in Tools yet."), false);
+        panel = content;
         message = label(note, false);
         message.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         JSONObject status;
         try { status = BitwardenLocal.status(this); }
         catch (Exception e) {
-            setMessage(tr("De lokale testkoppeling is niet leesbaar. Ontkoppel om opnieuw te beginnen.", "The local test link cannot be read. Disconnect to start over."));
+            setMessage(tr("De lokale koppeling is niet leesbaar. Ontkoppel om opnieuw te beginnen.", "The local connection cannot be read. Disconnect to start over."));
             button(tr("Ontkoppelen", "Disconnect"), false, this::askUnlink);
             return;
         }
         if (status.optBoolean("linked")) {
-            int found = status.optInt("count"), selected = status.optInt("selected");
+            int found = status.optInt("count"), skipped = status.optInt("skipped");
             long updated = status.optLong("updated");
             card(tr("Gekoppeld", "Connected") + " · " + status.optString("cloud"));
-            label(found + " / " + selected + tr(" gekozen logins in de versleutelde kopie", " selected logins in the encrypted copy"), false);
-            if (updated > 0) label(tr("Laatst bijgewerkt: ", "Last updated: ") + DateFormat.getDateTimeInstance().format(new Date(updated)), false);
-            String fingerprint = status.optString("fingerprint");
-            if (!fingerprint.isEmpty()) label(tr("Controlecode van de kopie: ", "Replica checksum: ") + fingerprint, false);
-            button(tr("Nu synchroniseren", "Sync now"), true, () -> run(() -> BitwardenLocal.sync(this, false, () -> true), tr("Bijgewerkt.", "Updated.")));
+            if (updated > 0) {
+                label((found == 1 ? tr("1 login", "1 login") : found + tr(" logins", " logins"))
+                        + tr(" in de versleutelde kopie", " in the encrypted copy"), false);
+                label(tr("Laatst bijgewerkt: ", "Last updated: ") + DateFormat.getDateTimeInstance().format(new Date(updated)), false);
+                if (skipped > 0) label(skipped + tr(" logins in een onbekend formaat overgeslagen.", " logins in an unknown format skipped."), false);
+            } else label(tr("Nog geen kopie. Synchroniseer om je kluis op te halen.", "No copy yet. Sync to retrieve your vault."), false);
+            String fout = status.optString("fout");
+            if (!fout.isEmpty()) label(tr("Laatste poging niet gelukt: ", "Last attempt failed: ") + reden(fout), false);
+            if (status.optBoolean("unlock")) {
+                password = input(tr("Hoofdwachtwoord van Bitwarden", "Bitwarden master password"),
+                        InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                password.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1024)});
+                button(tr("Kluis openen", "Open vault"), true, this::unlock);
+                label(tr("Tools bewaart je hoofdwachtwoord niet. De kluis is alleen open zolang je in dit scherm bent, hooguit 5 minuten.",
+                         "Tools does not save your master password. The vault stays open only while you are on this screen, up to 5 minutes."), false);
+            }
+            button(tr("Nu synchroniseren", "Sync now"), !status.optBoolean("unlock"),
+                    () -> run(() -> BitwardenLocal.sync(this, false, () -> true), tr("Bijgewerkt.", "Updated.")));
             card(tr("Achtergrondsync", "Background sync"));
             boolean auto = status.optBoolean("auto");
             if (auto && !BitwardenSyncJob.schedule(this, true)) setMessage(tr("De achtergrondtaak kon niet worden gepland.", "Could not schedule the background task."));
-            label(auto ? tr("Achtergrondsync staat aan. Android bepaalt wanneer de taak draait.", "Background sync is on. Android chooses when the task runs.")
+            label(auto ? tr("Staat aan: Tools haalt je kluis ongeveer elk uur op. Android bepaalt wanneer precies.", "On: Tools retrieves your vault about every hour. Android chooses the exact time.")
                        : tr("Achtergrondsync staat uit.", "Background sync is off."), false);
             button(auto ? tr("Achtergrondsync uitzetten", "Turn off background sync") : tr("Achtergrondsync aanzetten", "Turn on background sync"), false, () ->
                 run(() -> {
@@ -312,7 +339,7 @@ public final class BitwardenTestActivity extends Activity {
         } else {
             card(tr("Bitwarden koppelen", "Connect Bitwarden"));
             help();
-            TextView regionLabel = label(tr("Regio van je testkluis", "Test vault region"), false);
+            TextView regionLabel = label(tr("Regio van je kluis", "Vault region"), false);
             regionLabel.setTextColor(ink);
             Spinner regions = new Spinner(new android.view.ContextThemeWrapper(this, Thema.dark(this)
                     ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
@@ -326,34 +353,118 @@ public final class BitwardenTestActivity extends Activity {
             controls.add(regions);
             EditText client = input(tr("Client-ID (user.…)", "Client ID (user.…)"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             secret = input(tr("Persoonlijke API-sleutel (client_secret)", "Personal API key (client_secret)"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-            EditText ids = input(tr("Item-ID’s van testlogins (spaties of komma’s)", "Item IDs of test logins (spaces or commas)"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            label(tr("De API-sleutel geeft toegang tot de versleutelde kluis. Tools bewaart de sleutel versleuteld. Die gaat alleen mee in de versleutelde back-up Alle appgegevens. Je hoofdwachtwoord is niet nodig.",
-                     "The API key grants access to the encrypted vault. Tools keeps it encrypted. It is included only in the encrypted All app data backup. Your master password is not needed."), false);
-            CheckBox permit = new CheckBox(this);
-            permit.setTextColor(ink);
-            permit.setMinHeight(dp(48));
-            permit.setButtonTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[0]},
-                                                        new int[]{primary, muted}));
-            permit.setText(tr("Dit is een aparte kluis met testgegevens", "This is a separate vault with test data"));
-            panel.addView(permit);
-            controls.add(permit);
-            button(tr("Koppel en haal de testkopie op", "Connect and retrieve test copy"), true, () -> {
-                if (!permit.isChecked()) { setMessage(tr("Gebruik voor deze proef alleen een testkluis.", "Use only a test vault for this test.")); return; }
+            label(tr("Met de API-sleutel haalt Tools je kluis op zoals Bitwarden hem bewaart: versleuteld. Tools bewaart de sleutel versleuteld; hij gaat alleen mee in de versleutelde back-up Alle appgegevens. Je hoofdwachtwoord vraagt Tools pas als je de kluis opent, en bewaart het nooit.",
+                     "With the API key Tools retrieves your vault as Bitwarden stores it: encrypted. Tools keeps the key encrypted; it is included only in the encrypted All app data backup. Tools asks for your master password only when you open the vault, and never saves it."), false);
+            button(tr("Koppel en haal de kluis op", "Connect and retrieve vault"), true, () -> {
                 String id = client.getText().toString().trim(), key = secret.getText().toString().trim();
-                Set<UUID> selection;
                 BitwardenReplica.Cloud cloud = regions.getSelectedItemPosition() == 0 ? BitwardenReplica.Cloud.EU : BitwardenReplica.Cloud.VS;
-                try {
-                    selection = BitwardenReplica.selections(ids.getText().toString());
-                    BitwardenReplica.identityForm(id, key, UUID.randomUUID());
-                } catch (Exception ignored) {
-                    setMessage(tr("Controleer regio, client-ID, API-sleutel en de item-ID’s.", "Check the region, client ID, API key and item IDs."));
+                try { BitwardenReplica.identityForm(id, key, UUID.randomUUID()); }
+                catch (Exception ignored) {
+                    setMessage(tr("Controleer regio, client-ID en API-sleutel.", "Check the region, client ID and API key."));
                     return;
                 }
                 secret.getText().clear();
-                run(() -> BitwardenLocal.link(this, cloud, id, key, selection), tr("De versleutelde testkopie is opgehaald.", "The encrypted test copy was retrieved."));
+                run(() -> BitwardenLocal.link(this, cloud, id, key), tr("Je kluis is opgehaald. Open hem met je hoofdwachtwoord.", "Your vault was retrieved. Open it with your master password."));
             });
         }
 
+    }
+
+    /** Vaste reden (BitwardenReplica/BitwardenKluis) als zin. */
+    private String reden(String r) {
+        switch (r) {
+            case "inloggen": return tr("Bitwarden weigert de API-sleutel. Ontkoppel en koppel opnieuw met een nieuwe sleutel.", "Bitwarden refuses the API key. Disconnect and connect again with a new key.");
+            case "verbinding": return tr("geen verbinding met Bitwarden.", "no connection to Bitwarden.");
+            case "te-vaak": return tr("Bitwarden vraagt even te wachten.", "Bitwarden asks you to wait a while.");
+            case "server": return tr("Bitwarden gaf een fout.", "Bitwarden returned an error.");
+            case "andere-kluis": return tr("deze sleutel hoort bij een ander account.", "this key belongs to another account.");
+            case "geen-hoofdwachtwoord": return tr("dit account heeft geen hoofdwachtwoord (bijvoorbeeld inloggen via je werk); dat kan Tools niet openen.", "this account has no master password (for example work sign-in); Tools cannot open that.");
+            case "te-groot": return tr("de kluis is te groot.", "the vault is too large.");
+            case "versie": return tr("dit soort kluis kan Tools nog niet openen.", "Tools cannot open this kind of vault yet.");
+            default: return tr("het antwoord van Bitwarden was niet te lezen.", "Bitwarden's reply could not be read.");
+        }
+    }
+
+    private void unlock() {
+        if (working || password == null) return;
+        if (password.length() == 0) { setMessage(tr("Vul je hoofdwachtwoord in.", "Enter your master password.")); return; }
+        char[] chars = new char[password.length()];
+        android.text.TextUtils.getChars(password.getText(), 0, chars.length, chars, 0);
+        password.getText().clear();
+        working = true;
+        for (View control : controls) control.setEnabled(false);
+        setMessage(tr("Kluis wordt geopend…", "Opening the vault…"));
+        new Thread(() -> {
+            List<WachtwoordLijst.Item> items = null;
+            String fout = "formaat";
+            int[] over = new int[1];
+            try {
+                JSONObject copy = BitwardenLocal.kopie(this);
+                if (copy == null) fout = "geen";
+                else {
+                    items = new java.util.ArrayList<>();
+                    for (BitwardenKluis.Regel r : BitwardenKluis.ontgrendel(copy, chars, over))
+                        items.add(new WachtwoordLijst.Item(r.titel, r.gebruiker, r.wachtwoord, r.notitie, r.websites));
+                }
+            } catch (BitwardenKluis.Fout e) { fout = e.reden; items = null; }
+            catch (OutOfMemoryError e) { fout = "geheugen"; items = null; }
+            catch (Throwable ignored) { items = null; }
+            finally { java.util.Arrays.fill(chars, '\0'); }
+            if (items != null) App.log(this, "BITWARDEN", "kluis geopend" + (over[0] > 0 ? ", " + over[0] + " niet te openen" : ""));
+            else if (!"wachtwoord".equals(fout)) App.log(this, "BITWARDEN", "kluis openen niet gelukt (" + fout + ")");
+            final List<WachtwoordLijst.Item> klaar = items;
+            final String reden = fout;
+            final int niet = over[0];
+            runOnUiThread(() -> {
+                working = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (klaar == null) {
+                    for (View control : controls) control.setEnabled(true);
+                    setMessage(openFout(reden));
+                    return;
+                }
+                openLijst(klaar, niet);
+            });
+        }, "bitwarden-open").start();
+    }
+
+    private String openFout(String r) {
+        switch (r) {
+            case "wachtwoord": return tr("Dit hoofdwachtwoord opent de kluis niet.", "This master password does not open the vault.");
+            case "geheugen": return tr("Te weinig geheugen om de kluis te openen. Sluit andere apps en probeer opnieuw.", "Not enough memory to open the vault. Close other apps and try again.");
+            case "instelling": return tr("De beveiligingsinstellingen van je account (KDF) zijn buiten wat Tools op een telefoon aankan.", "Your account's security settings (KDF) are beyond what Tools can handle on a phone.");
+            case "versie": return tr("Dit soort kluis kan Tools nog niet openen.", "Tools cannot open this kind of vault yet.");
+            case "geen": return tr("Synchroniseer eerst.", "Sync first.");
+            default: return tr("De kluis kon niet worden geopend. Synchroniseer en probeer opnieuw.", "The vault could not be opened. Sync and try again.");
+        }
+    }
+
+    private void openLijst(List<WachtwoordLijst.Item> items, int niet) {
+        controls.clear();
+        palette();
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(bg);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            }
+            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
+        });
+        if (Build.VERSION.SDK_INT >= 26) root.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        setContentView(root);
+        root.requestApplyInsets();
+        lijst = new WachtwoordLijst(this, new WachtwoordLijst.Stijl(ink, muted, card, primary, onPrimary, en), "Bitwarden",
+                items, this::finish);
+        lijst.lijst(root);
+        if (niet > 0) Toast.makeText(this, niet + tr(" logins konden niet worden geopend.", " logins could not be opened."), Toast.LENGTH_LONG).show();
+        h.removeCallbacksAndMessages(null);
+        h.postDelayed(this::finish, SESSION_MS);
     }
 
     private void setMessage(String note) {
@@ -368,7 +479,7 @@ public final class BitwardenTestActivity extends Activity {
     }
 
     private void askUnlink() {
-        new AlertDialog.Builder(this).setTitle(tr("Testkluis ontkoppelen?", "Disconnect test vault?"))
+        new AlertDialog.Builder(this).setTitle(tr("Bitwarden ontkoppelen?", "Disconnect Bitwarden?"))
                 .setMessage(tr("Tools wist de lokale kopie en sleutel en stopt de taak. In Bitwarden verandert niets.",
                                "Tools clears the local copy and key and stops the task. Nothing changes in Bitwarden."))
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
@@ -383,20 +494,22 @@ public final class BitwardenTestActivity extends Activity {
         working = true;
         for (View control : controls) control.setEnabled(false);
         setMessage(tr("Even geduld…", "Please wait…"));
+        final long sinds = System.currentTimeMillis();
         new Thread(() -> {
             boolean ok = false;
             try { ok = work.run(); } catch (Throwable ignored) { /* Geen gegevens of servertekst in meldingen of logs. */ }
             final boolean complete = ok;
+            final String fout = complete ? "" : BitwardenLocal.foutSinds(this, sinds);
             runOnUiThread(() -> {
                 working = false;
                 if (isFinishing() || isDestroyed()) return;
                 if (complete) draw(success);
                 else {
                     for (View control : controls) control.setEnabled(true);
-                    setMessage(tr("Niet gelukt. Controleer je verbinding, regio en testkluis. Bij een onbekend kluisformaat blijft de laatste kopie staan.",
-                            "Could not complete the request. Check the connection, region and test vault. An unrecognized vault format does not replace the previous copy."));
+                    setMessage(fout.isEmpty() ? tr("Niet gelukt. Probeer het opnieuw.", "Did not work. Try again.")
+                            : tr("Niet gelukt: ", "Failed: ") + reden(fout) + tr(" De laatste kopie blijft staan.", " The previous copy is kept."));
                 }
             });
-        }, "bitwarden-test").start();
+        }, "bitwarden-sync").start();
     }
 }
