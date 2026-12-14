@@ -35,10 +35,18 @@ final class WachtwoordSterkte {
         return 4;
     }
 
+    /** Zonder tekens die geen letter zijn aan het begin en eind (lineair, zonder zoekpatroon). */
+    static String letters(String l) {
+        int b = 0, e = l.length();
+        while (b < e && (l.charAt(b) < 'a' || l.charAt(b) > 'z')) b++;
+        while (e > b && (l.charAt(e - 1) < 'a' || l.charAt(e - 1) > 'z')) e--;
+        return l.substring(b, e);
+    }
+
     /** Geschatte sterkte in bits. */
     static double bits(String w) {
         if (w == null || w.isEmpty()) return 0;
-        String kern = w.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+$", "").replaceAll("^[^a-z]+", "")
+        String kern = letters(w.toLowerCase(Locale.ROOT))
                 .replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('4', 'a').replace('@', 'a').replace('$', 's');
         if (BEKEND.contains(w.toLowerCase(Locale.ROOT)) || (kern.length() >= 3 && BEKEND.contains(kern) && w.length() - kern.length() <= 6)) return 10;
         boolean klein = false, groot = false, cijfer = false, teken = false;

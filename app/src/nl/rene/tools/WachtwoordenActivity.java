@@ -225,6 +225,7 @@ public final class WachtwoordenActivity extends Activity {
         h.removeCallbacksAndMessages(null);
         verberg();
         kluis = null;
+        letOpVan = null; letOp = new java.util.HashSet<>();
         if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
         synchronized (this) {
             if (!geteld) return;
