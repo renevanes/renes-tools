@@ -288,7 +288,8 @@ final class WachtwoordLijst {
                 "Copied. The clipboard will be cleared in 45 seconds."), Toast.LENGTH_SHORT).show();
     }
 
-    /** Alleen als er sindsdien niet opnieuw iets uit de kluis gekopieerd is. */
+    /** Alleen als er sindsdien niet opnieuw iets uit de kluis gekopieerd is. Wat Rene intussen in een andere app kopieerde
+     *  kan Android 10+ ons niet laten zien: dat gaat dan ook weg. Stopt de app binnen 45 s, dan blijft het staan. */
     static void leeg(Context c, long wanneer) {
         synchronized (KLEMBORD) { if (gekopieerd != wanneer) return; gekopieerd = 0; }
         try {

@@ -115,6 +115,7 @@ final class BitwardenLocal {
         if (!dir.isDirectory()) return;
         generation++;
         BitwardenSyncJob.schedule(c, false);
+        c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit().clear().apply();
         moveRestore(c.getNoBackupFilesDir(), dir, new File(old, STAGE), journal);
     }
 
@@ -186,6 +187,12 @@ final class BitwardenLocal {
     /** Vaste reden van de laatste mislukte poging, of "" als die lukte. */
     static String laatsteFout(Context c) {
         return c.getSharedPreferences(STAND, Context.MODE_PRIVATE).getString("fout", "");
+    }
+
+    /** Vaste reden als een poging vanaf {@code sinds} mislukte, anders "". */
+    static String foutSinds(Context c, long sinds) {
+        android.content.SharedPreferences p = c.getSharedPreferences(STAND, Context.MODE_PRIVATE);
+        return p.getLong("poging", 0) >= sinds ? p.getString("fout", "") : "";
     }
 
     static boolean sync(Context c, boolean automatic, java.util.function.BooleanSupplier enabled) throws Exception {

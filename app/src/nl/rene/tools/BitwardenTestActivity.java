@@ -494,17 +494,20 @@ public final class BitwardenTestActivity extends Activity {
         working = true;
         for (View control : controls) control.setEnabled(false);
         setMessage(tr("Even geduld…", "Please wait…"));
+        final long sinds = System.currentTimeMillis();
         new Thread(() -> {
             boolean ok = false;
             try { ok = work.run(); } catch (Throwable ignored) { /* Geen gegevens of servertekst in meldingen of logs. */ }
             final boolean complete = ok;
+            final String fout = complete ? "" : BitwardenLocal.foutSinds(this, sinds);
             runOnUiThread(() -> {
                 working = false;
                 if (isFinishing() || isDestroyed()) return;
                 if (complete) draw(success);
                 else {
                     for (View control : controls) control.setEnabled(true);
-                    setMessage(tr("Niet gelukt: ", "Failed: ") + reden(BitwardenLocal.laatsteFout(this)) + tr(" De laatste kopie blijft staan.", " The previous copy is kept."));
+                    setMessage(fout.isEmpty() ? tr("Niet gelukt. Probeer het opnieuw.", "Did not work. Try again.")
+                            : tr("Niet gelukt: ", "Failed: ") + reden(fout) + tr(" De laatste kopie blijft staan.", " The previous copy is kept."));
                 }
             });
         }, "bitwarden-sync").start();
