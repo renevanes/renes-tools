@@ -259,7 +259,7 @@ function ciMenu(id){
   const q = ciQ(id); if (!q) return;
   const qs = (ciSt.questions || []).filter(x => !!x.archived === !!q.archived), i = qs.indexOf(q), acts = [];
   // Aan of uit als tegel bovenaan (het menu blijft open met de nieuwe stand), daaronder de keuzes
-  if (!q.archived) acts.push({ tegels: [sheetSchakel(t('Meldingen'), !!q.on, () => ciSetOn(id, !q.on), 'bell')], opnieuw: () => ciMenu(id) });
+  if (!q.archived) acts.push({ tegels: [sheetSchakel(t('Meldingen'), !!q.on, () => { const vraag = !q.on && ciSt.notifOk === false; ciSetOn(id, !q.on); return !vraag; }, 'bell')], opnieuw: () => ciMenu(id) });
   acts.push(['Terugkijken', () => ciOpen(id), 'calendar']);
   if (!q.archived) {
     acts.push(['Bewerken', () => ciEdit(id), 'edit']);

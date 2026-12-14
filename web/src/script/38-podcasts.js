@@ -174,7 +174,7 @@ function pcContMenu(i){
     ['Als volgende afspelen', () => plAddToQueue(r.ep, r.pod, true), 'up'],
     ['Toevoegen aan Hierna', () => plAddToQueue(r.ep, r.pod, false), 'plus'],
     ['Markeren als beluisterd', () => { Android.podMarkPlayed(r.ep.key, true); Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); pcDlRefresh(); }, 'check'],
-    ['Uit deze lijst halen', () => { Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); }, 'close']]);
+    ['Uit deze lijst halen', () => { Android.podForget(r.ep.key); pcRenderCont(); pcRenderNew(); }, 'close']].concat(pcDlWeg(r.ep)));
 }
 /* Een lijst opnieuw tekenen zonder de focus kwijt te raken: de speler tekent Luisteren opnieuw als er iets anders gaat
    spelen (pcPoll, elke seconde), en dan sprong de focus (TalkBack, toetsenbord) naar het begin van de pagina. Stond de
@@ -272,7 +272,7 @@ function pcNewMenu(i){
     [+e.pos > 0 ? 'Verder luisteren' : 'Afspelen', play, 'play'],
     ['Als volgende afspelen', () => plAddToQueue(e, r.pod, true), 'up'], ['Toevoegen aan Hierna', () => plAddToQueue(e, r.pod, false), 'plus'],
     ['Markeren als beluisterd', () => { Android.podMarkPlayed(e.key, true); pcRenderNew(); pcDlRefresh(); }, 'check'],
-    ['Uit deze lijst halen', () => { Android.podLatestHide(e.key); pcRenderNew(); }, 'close']];
+    ['Uit deze lijst halen', () => { Android.podLatestHide(e.key); pcRenderNew(); }, 'close']].concat(pcDlWeg(e));
   if (r.pod.feed) acts.push(['Naar de podcast', () => pdOpen(r.pod), 'headphones']);
   acts.push(['Beschrijving', () => pcEpOpen(Object.assign({}, e, { desc: pcNewDesc(r) }), r.pod, play), 'info']);
   acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (r.pod.title || ''), r.pod.link || e.url), 'share']);
@@ -588,6 +588,7 @@ function pdEpMenuFor(e){
     [e.pos > 0 && !e.done ? 'Verder luisteren' : 'Afspelen', () => pcPlayEp(e, pdPod, !!e.done), 'play']];
   if (e.pos > 0 && !e.done) acts.push(['Vanaf het begin', () => pcPlayEp(e, pdPod, true), 'rotate-left']);
   if (!(pcSt.ep && pcSt.ep.key === e.key)) acts.push(['Als volgende afspelen', () => plAddToQueue(e, pdPod, true), 'up'], ['Toevoegen aan Hierna', () => plAddToQueue(e, pdPod, false), 'plus']);
+  pcDlWeg(e).forEach(a => acts.push(a));
   if (e.desc) acts.push(['Beschrijving', () => pcEpOpen(e, pdPod, () => pcPlayEp(e, pdPod, !!e.done)), 'info']);
   acts.push(['Delen', () => Android.podShare(e.title + ' · ' + (pdPod.title || ''), pdPod.link || e.url), 'share']);
   openSheet(e.title, [pcDate(e.date), e.dur ? fmtMin(e.dur / 60) : ''].filter(Boolean).join(' · '), acts);

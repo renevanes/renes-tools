@@ -404,8 +404,10 @@ function openSheet(title, sub, acts, onDismiss){
     if (tegel) b.className = 'sheet-tegel';
     if (opt.stand) b.dataset.stand = opt.stand;
     if (typeof opt.aan === 'boolean') b.setAttribute('aria-pressed', String(opt.aan));
-    // opnieuw: na een tegel het menu weer open, met de nieuwe stand (zolang er niets anders openging)
-    b.onclick = () => { sheetDismiss = null; closeSheet(); fn(); if (opnieuw) setTimeout(() => { if (!document.querySelector('#sheet.on, .modal.on')) opnieuw(); }, 0); };
+    // opnieuw: na een tegel het menu weer open, met de nieuwe stand (zolang er niets anders openging, hetzelfde scherm bleef
+    // en de tegel niet false teruggaf: dan wacht hij op Android, zoals een vraag om toestemming of de schermvergrendeling)
+    b.onclick = () => { sheetDismiss = null; closeSheet(); const was = typeof current !== 'undefined' ? current : '', r = fn();
+      if (opnieuw && r !== false) setTimeout(() => { if (!document.querySelector('#sheet.on, .modal.on') && (typeof current === 'undefined' || current === was)) opnieuw(); }, 0); };
     return b;
   };
   acts.forEach((a, i) => {

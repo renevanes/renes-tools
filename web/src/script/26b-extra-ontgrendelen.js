@@ -247,7 +247,8 @@ function tsMenu(tool){
   if (!TOOLS[tool] || !document.getElementById('s-' + tool)) return [];
   tsLaad();
   const aan = ts.aan.includes(tool);
-  return [sheetSchakel(t('Extra ontgrendelen'), aan, () => tsZet(tool, !aan), 'lock')];
+  // Uitzetten vraagt eerst de schermvergrendeling: dan het menu niet meteen weer open (false)
+  return [sheetSchakel(t('Extra ontgrendelen'), aan, () => { tsZet(tool, !aan); return !aan; }, 'lock')];
 }
 /** Tegels op het startscherm: van een tool op slot geen stand eronder, wel een slotje */
 function tsTegels(){
