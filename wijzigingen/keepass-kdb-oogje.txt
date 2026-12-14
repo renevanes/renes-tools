@@ -1,2 +1,0 @@
-Wachtwoordkluis: KeePass leest nu ook bestanden van KeePass 1 (.kdb), met wachtwoord, sleutelbestand of allebei.
-Wachtwoordkluis: met het oogje naast een wachtwoordveld (KeePass en Bitwarden) zie je wat je typt.
