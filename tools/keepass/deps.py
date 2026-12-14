@@ -26,16 +26,18 @@ for path, expected in FILES.items():
         continue
     with tempfile.NamedTemporaryFile(dir=out, suffix=".part") as f:
         for i, bron in enumerate(BRONNEN):
+            laatste = i == len(BRONNEN) - 1
+            # Niet lang opnieuw proberen (een 429 kan een lange Retry-After geven) als er nog een bron volgt
             r = subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
-                                "--proto-redir", "=https", "--retry", "2", "--max-time", "75", "--output",
-                                f.name, bron + path])
+                                "--proto-redir", "=https", "--retry", "2" if laatste else "1", "--retry-max-time", "60",
+                                "--max-time", "75", "--output", f.name, bron + path])
             if r.returncode == 0:
                 break
-            if i == len(BRONNEN) - 1:
-                sys.exit("KeePass-bibliotheek: downloaden mislukt")
+            if laatste:
+                sys.exit(f"KeePass-bibliotheek: downloaden mislukt: {pathlib.Path(path).name}")
             print(f"KeePass-bibliotheek: {bron} lukte niet, de volgende bron", file=sys.stderr)
         if hashlib.sha256(pathlib.Path(f.name).read_bytes()).hexdigest() != expected:
-            sys.exit("KeePass-bibliotheek: controlegetal klopt niet")
+            sys.exit(f"KeePass-bibliotheek: controlegetal klopt niet: {pathlib.Path(path).name}")
         temporary = dest.with_suffix(".jar.tmp")
         temporary.write_bytes(pathlib.Path(f.name).read_bytes())
         temporary.replace(dest)
