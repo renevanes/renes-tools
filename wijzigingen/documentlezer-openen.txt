@@ -1,1 +1,0 @@
-Documentlezer: bij een Word-document (en andere documenten die de Documentlezer zelf toont) staat geen knop Openen meer die naar een leeg PDF-scherm ging.
