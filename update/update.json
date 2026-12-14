@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.362",
-  "versionCode": 363,
-  "nativeLevel": 303,
+  "versionName": "1.363",
+  "versionCode": 364,
+  "nativeLevel": 304,
   "web": "index.html",
-  "webSha256": "9c44770be62cfbaece5dc127f78ebb4aa0fd83d4ee5e2da8bbf42d2f61497bdd",
+  "webSha256": "b94601abb4801162c80c485b8fe9c9a82afeb252298f7c05e3b13da2b5551de0",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "144a6962fc43a8036b421dce168d140f718c8db4882a92d8d280222c3a6c3115",
+  "apkSha256": "4bfb96f2fa74bd85e0f241e59b081751d2b12a06542c7f8e2b4ee75cadfd2e0b",
   "apkBytes": 33852625,
   "changelog": [
+    {
+      "version": "1.363",
+      "date": "2026-12-14",
+      "changes": [
+        "Documentlezer: bij een Word-document (en andere documenten die de Documentlezer zelf toont) staat geen knop Openen meer die naar een leeg PDF-scherm ging."
+      ]
+    },
     {
       "version": "1.362",
       "date": "2026-12-14",
@@ -164,16 +171,8 @@
         "Probleem melden heet nu Melden of voorstellen: je kunt ook een idee, verbetering of uitbreiding doorgeven, zodat Claude er een voorstel van maakt",
         "Na versturen maakt Tools van je melding een issue in je privé repository; vraag Claude in de chat om hem op te pakken en volg de stand (bezig, vraag, klaar in versie …) bij Eerdere meldingen"
       ]
-    },
-    {
-      "version": "1.343",
-      "date": "2026-12-11",
-      "changes": [
-        "Beveiliging van het terugspoelen van de radio en van het koppelen met Spotify en Google Drive verbeterd.",
-        "Probleem melden: met het knopje rechtsboven op elk scherm (of lang drukken op de titel) beschrijft een probleem zonder namen of nummers, zodat Claude het kan nazoeken. Bij Facturen gaat mee hoe leveranciers en facturen in elkaar zitten, als kenmerken; zoek een leverancier op zijn kenmerk (bijv. L3a9f21) in Leveranciers."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-363-144a6962fc43.apk",
-  "webSig2": "YZb7BmdrdDj9t02NNfHhY7y5nVUW9uELmqp1iOBnBU4z4Vl/6BcwSywgqbRuNQEzlWZQA0Ayh9bRjGWo9lhcPbNzcYcJbc/OiPok00LWVDlFjttamOADty64NAh9bD+OzV+Hli9QzzWDzxOLhh8sKQuip+rDSQ7WO455qENzqVO0/XBoAfvhklQ7PsnKGpNEItDjQ1WvAAMt3Ic3czl+V2Lt96ZP+28U9iVDvEYBJK0YoZzp/zW/lj4yjPcf1sarnvl6OredZQb8SQUHz2s90h5vyYlgf8y1ej3sIMRoaDBGT3Sg+tmObw1mGqAmZG4gYc/uEiOnmZKnSaQlE5+0e7ifi++DjeouDPmvbCNIgcIIZwzejca6kvCSJ7G1nxhcsRc19/clkot5STfsOEK3g+Ugn3zBFzBBtHmdeIy27K5uvD30iSAcX5PM/5+x4/fPccl26aqEgLlRX+AGjeHCiPSNj3+2osAeW1MeqWYdKoEu6jQz4mUepEF3yPdTpf2z"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-364-4bfb96f2fa74.apk",
+  "webSig2": "aDfLiwq8LYu049iM4iMC3OIziPz4vsiT+5XD5UvmCObNxNq0VLnSbeM//Fy4owLV9TuHwriZfM3fOXL/bITq4a+LZUVlLOVQobTstz5ZcQFikR0rS/DcaP73kl/EirocNBKWxvvR5JJMAGgdaNZsyNWgWzMeLg2dl/zYB/0l/nEuSjW8iku15sgkfp5rgafZix3WAQv/e4WD2smsLpdHxj9q7KMJ0dJTcGtTwIlr3yn06S+41PFXzBep4M3JCJGl/Uj1BAu3tNGpI9Jfh/RcXGEUFondIn+4sFTyqjGk2GKVkbYIsv3TAtGKhLFzuQXdnRdlY7T6YTmUtxkISqqsYq7G/5ilrZ7tSCv8j7aZrDjAsRWWU1UasJHPr9JfWk5v6jcJttkNIcIyiJoTc/uHor8Ls+gj7r55CHhE3s5FZsh8dJcTEL2hKQwHNihzautKTP4ZMiEYB+DITN5BYvrtxh/aLLuZKMjpU+kqNjLCFWpJs8zz5v8xHvDHwj3kI78A"
 }

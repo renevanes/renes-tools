@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.363",
+    "date": "2026-12-14",
+    "changes": [
+      "Documentlezer: bij een Word-document (en andere documenten die de Documentlezer zelf toont) staat geen knop Openen meer die naar een leeg PDF-scherm ging."
+    ]
+  },
+  {
     "version": "1.362",
     "date": "2026-12-14",
     "changes": [
