@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.361",
-  "versionCode": 362,
-  "nativeLevel": 302,
+  "versionName": "1.362",
+  "versionCode": 363,
+  "nativeLevel": 303,
   "web": "index.html",
-  "webSha256": "48d164894c235b396b6bdf756dff5c8c3cdb754e0cd3633260f45a8fdaa6f2a2",
+  "webSha256": "9c44770be62cfbaece5dc127f78ebb4aa0fd83d4ee5e2da8bbf42d2f61497bdd",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "0292bb273e483e13e14865c925c3944eb119d4f239ed14cb63a04ebbbd6bc9d4",
-  "apkBytes": 33832145,
+  "apkSha256": "144a6962fc43a8036b421dce168d140f718c8db4882a92d8d280222c3a6c3115",
+  "apkBytes": 33852625,
   "changelog": [
+    {
+      "version": "1.362",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoordkluis is nu een echte wachtwoordmanager: met Wachtwoorden openen (vingerafdruk of schermslot) zoek, bekijk, kopieer, voeg toe, bewerk en verwijder je logins en notities, met een generator voor sterke wachtwoorden en 2FA-codes. De kluis staat versleuteld in Tools en gaat mee in de versleutelde back-up van alle appgegevens.",
+        "KeePass en Bitwarden vullen je wachtwoorden aan (Wachtwoorden → Bronnen); Bitwarden kan dat ook vanzelf na elke sync. Wat je zelf aanpast blijft staan; verandert het ook in de bron, dan kies je zelf welke versie. 2FA-sleutels uit KeePass en Bitwarden komen mee."
+      ]
+    },
     {
       "version": "1.361",
       "date": "2026-12-14",
@@ -164,15 +172,8 @@
         "Beveiliging van het terugspoelen van de radio en van het koppelen met Spotify en Google Drive verbeterd.",
         "Probleem melden: met het knopje rechtsboven op elk scherm (of lang drukken op de titel) beschrijft een probleem zonder namen of nummers, zodat Claude het kan nazoeken. Bij Facturen gaat mee hoe leveranciers en facturen in elkaar zitten, als kenmerken; zoek een leverancier op zijn kenmerk (bijv. L3a9f21) in Leveranciers."
       ]
-    },
-    {
-      "version": "1.342",
-      "date": "2026-12-11",
-      "changes": [
-        "Podcasts: een slaaptimer die je instelt voordat er iets speelt, staat meteen in de speler (bijvoorbeeld 1 u 00) en begint te lopen zodra je afspeelt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-362-0292bb273e48.apk",
-  "webSig2": "KJAmo2YC6CxHEL+EGroOTRmd/hfcDNzcXUhrdUSjd5pUl5QveuUBN5zb/DLbbdnY8Ks9QBu0HdraHw5sOHZ31YsA8RG6TyQx+3aVu61eND0JMsuI1xF5PGcgJipK7nH+GqevWxXGNdTAnGH1uaGNPQOH3ba2GEoKxJtQazSWGnQ0LxlGZv6S24sa56bot/cy0nGy7wPxupBXbh4aRTDfrmtLZckxE0FKGtGGzli8yR8eU2pylps7hLMpZXLlzh650AAayOFiyIcUKl8wf3JDKeSsX6V1tahaNg31V8QanINfwhVF8l6A/rhjtCcRIP74GS9Cv5d8u7DvTzKWy7mGJZwUELDbbNYCXDaoOkmsjdOWLGe+L3L55Ew/UeBwgvXZLQq0/AjGc9S3VcpyWuWLAMdh+do+HT4BL7zfLorRd14ocwvrS0a4AAb7EVdm6RfOwBf4KMjoHZFxXjv3ftosZvBZstQpf+t+VovBXg6AyVnSFREDxyooTdd7sJ2DFm4u"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-363-144a6962fc43.apk",
+  "webSig2": "YZb7BmdrdDj9t02NNfHhY7y5nVUW9uELmqp1iOBnBU4z4Vl/6BcwSywgqbRuNQEzlWZQA0Ayh9bRjGWo9lhcPbNzcYcJbc/OiPok00LWVDlFjttamOADty64NAh9bD+OzV+Hli9QzzWDzxOLhh8sKQuip+rDSQ7WO455qENzqVO0/XBoAfvhklQ7PsnKGpNEItDjQ1WvAAMt3Ic3czl+V2Lt96ZP+28U9iVDvEYBJK0YoZzp/zW/lj4yjPcf1sarnvl6OredZQb8SQUHz2s90h5vyYlgf8y1ej3sIMRoaDBGT3Sg+tmObw1mGqAmZG4gYc/uEiOnmZKnSaQlE5+0e7ifi++DjeouDPmvbCNIgcIIZwzejca6kvCSJ7G1nxhcsRc19/clkot5STfsOEK3g+Ugn3zBFzBBtHmdeIy27K5uvD30iSAcX5PM/5+x4/fPccl26aqEgLlRX+AGjeHCiPSNj3+2osAeW1MeqWYdKoEu6jQz4mUepEF3yPdTpf2z"
 }
