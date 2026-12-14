@@ -1,2 +1,0 @@
-Podcasts: de knop Herhalen staat er nu altijd, ook vóór het afspelen, en geeft een keuzemenu: deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3 afleveringen in een lus.
-Nieuw: Avondmodus op afroep. Zet volume en scherm meteen zacht, ook overdag, met de knop Avond in de speler, bij Podcasts → Instellingen → Avond en slapen of met de tegel Avondmodus in de snelle instellingen. Uitzetten zet alles terug. Je kunt er een eigen herhaalkeuze bij kiezen.

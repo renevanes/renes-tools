@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.354",
-  "versionCode": 355,
-  "nativeLevel": 296,
+  "versionName": "1.355",
+  "versionCode": 356,
+  "nativeLevel": 297,
   "web": "index.html",
-  "webSha256": "afa7a4c8febe7d6fbe7bc830ab5acf66b37d7adcdf14f54a351c00af0d46f40f",
+  "webSha256": "41501b86ddd37ee3f272c73c461ad4df2a7e1bec3466151aaa3804e538166732",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "40894ac02d2a0609998c84df8798b4e86caf0579e986d1c99532b634a0db74b4",
-  "apkBytes": 33791041,
+  "apkSha256": "b0164201bacda5cb024a7f2bf7a044b819243fdaa3ceababffc76e430a424738",
+  "apkBytes": 33803329,
   "changelog": [
+    {
+      "version": "1.355",
+      "date": "2026-12-14",
+      "changes": [
+        "Podcasts: de knop Herhalen staat er nu altijd, ook vóór het afspelen, en geeft een keuzemenu: deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3 afleveringen in een lus.",
+        "Nieuw: Avondmodus op afroep. Zet volume en scherm meteen zacht, ook overdag, met de knop Avond in de speler, bij Podcasts → Instellingen → Avond en slapen of met de tegel Avondmodus in de snelle instellingen. Uitzetten zet alles terug. Je kunt er een eigen herhaalkeuze bij kiezen."
+      ]
+    },
     {
       "version": "1.354",
       "date": "2026-12-14",
@@ -157,15 +165,8 @@
         "Scherm 's avonds zacht: stond het scherm 's avonds een half uur uit, dan gaat het weer zacht (ook als je het eerder die avond zelf hoger zette)",
         "Zacht beginnen (podcasts) zet in het foutlogboek of het volume zacht ging, zodat het na te gaan is"
       ]
-    },
-    {
-      "version": "1.335",
-      "date": "2026-12-09",
-      "changes": [
-        "Het overzicht op het startscherm toont nu ook hoeveel nieuwe en openstaande berichten er in Signalen staan; een tik opent Signalen. Uit te zetten in Startscherm aanpassen → Overzicht."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-355-40894ac02d2a.apk",
-  "webSig2": "Ts3jUWK3lMNpZhJKhAutr2MISbJi+H3h+hqZyAGGfrtlv4FXeBXKRnmkv7P1QvZieXtuaZ4D5Gn2ua+JdqWqMJX4607lCzVoWLTC+PCPfaznYe0l/5rg05a38teE4Vc9Pkp0jbK1T+xhjME+HAS2fhzAdfg+lLX9k5NdmbPAJ1C/NzqFkSiHOc2VKEyuCJDGGWnDfJRHHQ8R1LT9MTVeUcUIPnLvS0vOSHMKJiBZza2whGZScFx0DzVhfBOWdJ6A5UnCOJT0ggyII/27JRxJNp3jl0vxbEak56Cj6X48S4/hnDg6pQLuSzeFBlVw6e91GrrS7bNUgNUW9jT6tyhOAxPaeapx4fEAbr+e9NmANLebCFmPWEjfRLTAb3lxjDiOVL8Q3o+8IjSqijRU3EanYjoxDB5DhQ6857QTOEKlJPtKf6Hz/bDNR8pnCT255hjqYCU2pi6dpS6jb2sBbn71pyYLiFNf2U4UYe3FS8SH1kb8qY0t5W4AZNQNdZxoPQ//"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-356-b0164201bacd.apk",
+  "webSig2": "mWzjGe4vWjDGw0O6C+1xcPKwCVFnAdoDXXzf3TwAt5zYNjQePA5kHqnfzoqeobvjy13+BLS+V5RQLOYR8snp3DTjVskpmVMD4r/V3nX4FOy/LpcsmApcsYEp4bpaGPFmlfk/80JmT7n/LlIXL9Dp68w1esFQYLATDubE5oVFf6ECqKwOm3J3kNPP5zZGm+zn6xUMIPtdWTFHsP8dNNDF66lzUa6QVGstqwpkQRdbH/4gPZHSIOOAW6yGY6VnRkehKfSNg/Yp/9RoapoF/BhQ4r6dG7s7ss64aLwxYwHR8+mpmur8CY4B8712b91sdCsql+XVescSNAQrZIukrzkAOfNbxIOnBHK84bhpMVvA5cEeXL5Uv2zr0DTQ0RBv9c/gsIUUGZ3y1HiZfnkqWj2LK5h+43lge3ZbE2uEFjyAww5IkwOtccS0eqt+jmmv9TZKIaQxsI7vJUilSm3SpSlJ90VETisOikGJyeYKR2aBeieBIQoPra6vcbmCguZEk/HI"
 }
