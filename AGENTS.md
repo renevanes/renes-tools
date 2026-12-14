@@ -1844,15 +1844,34 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
 
 ## Podcasts: herhalen
-Wens van Rene (14-12-2026, keuzes met kaarten). **Herhalen** (`#pl-herhaal` in de rij onder de knoppen van de grote speler,
-`plHerhaal`/`plHerhaaltNu` in `39-speler.js`; brug `podHerhaal`, toestand `herhaal`): is de aflevering af, dan begint dezelfde
-aflevering opnieuw (`PodcastService.onEnded` → PLAY met `plek: 0` en `doorVanzelf`), vóór Hierna. Alleen deze aflevering:
-uit bij een andere aflevering (PLAY met een andere key), Stop, LOS en als de radio of Chromecast het overneemt.
+Wens van Rene (14-12-2026, keuzes met kaarten; dezelfde dag uitgebreid). **Herhalen** (`#pl-herhaal` in de rij onder de knoppen
+van de grote speler, altijd te zien bij een podcast, ook klaargezet en losgelaten; `plHerhaal`/`plHerBij`/`plHerZet` in
+`39-speler.js`; brug `podHerhaalZet` (`podHerhaal(aan)` = steeds/uit voor een oudere interface), toestand `herhaal` (geldt voor
+deze aflevering) en `herhaalKeuze`): een keuzemenu (`PL_HER`): deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3
+beluisterde afleveringen in een lus (`PodcastHerhaal`, zuiver deel in `PodcastHerhaalTest`; de lus uit `Podcasts.recent`, oudste
+eerst, de gekozen als laatste). Is de aflevering af, dan `PodcastHerhaal.naAfloop` → PLAY met `plek: 0` en `doorVanzelf`, vóór
+Hierna; keer telt af en is daarna weg. De keuze hoort bij een aflevering (`key`) of de afleveringen van de lus: kies je een
+andere (PLAY met een key die er niet bij hoort, terwijl de vorige er wel bij hoorde), Stop, LOS, of nemen de radio of Chromecast
+het over, dan uit. Klaargezet geeft de interface `ep`/`pod` mee: dan geldt hij pas als die aflevering speelt. Een app van
+1.354 (zonder `podHerhaalZet`): de knop zet alleen aan of uit, en niet klaargezet of losgelaten.
 **Slaaptimer** (`#sl-her` in het venster Slaaptimer, `sleepHerhaalToon`/`sleepHerhaalKies` in `38-podcasts.js`; brug
-`podSleepHerhaal`, toestand `sleepHerhaal`): is de aflevering af terwijl een timer op tijd loopt, dan begint hij opnieuw tot de
-timer afloopt (`herhaaltNu`); niet bij "einde van deze aflevering", uit als de timer afloopt of uitgaat, en sluit Rene het
-venster zonder timer, dan ook uit. Niet op een Chromecast en niet bij de radio. Hierna zegt het (`.pl-auto`). Alleen in het
-geheugen. Test: `tests/ui/podcast-herhalen.test.js`.
+`podSleepHerhaal`, toestand `sleepHerhaal`): is de aflevering af terwijl een timer op tijd loopt (en Herhalen geldt niet), dan
+begint hij opnieuw tot de timer afloopt; niet bij "einde van deze aflevering" (gaat ook voor Herhalen), uit als de timer afloopt
+of uitgaat, en sluit Rene het venster zonder timer, dan ook uit. Niet op een Chromecast en niet bij de radio. Hierna zegt het
+(`.pl-auto`). Alleen in het geheugen. Test: `tests/ui/podcast-herhalen.test.js`.
+
+## Avondmodus op afroep
+Wens van Rene (14-12-2026). `Avondmodus.java` (prefs `avondmodus`: `aan`/`sinds`/het volume van dit moment in `KEY_SKIP`, de
+herhaalkeuze `herhaal`/`herhaalN` gaat mee in backups), brug `avondmodus`/`avondmodusZet`/`avondHerhaalZet`. Aan = meteen avond,
+ook overdag: het volume naar de lage stand van Zacht beginnen (`zachtPct`, alleen omlaag), het scherm via `Helderheid.pas` (die
+telt de avondmodus als avond, ook als Scherm 's avonds zacht uit staat; toestemming `WRITE_SETTINGS` nodig), elke nieuwe
+luisterbeurt zacht (`PodcastZacht.begin`), en een aflevering die Rene zelf kiest (PLAY zonder `doorVanzelf`) of die speelt bij
+het aanzetten krijgt de herhaalkeuze van de avond (`herhaalBijStart`, als er nog niets voor staat). Uit, of vanzelf na
+`DUUR_MS` (12 uur; `verlopen` vanuit `Helderheid.pas`, die er een wekker voor zet): volume en scherm terug als ze nog staan
+zoals Tools ze zette (`volumeTerugNaar`; het scherm met `terugNu`, ook als 's Ochtends terugzetten uit staat). Plekken: de knop
+Avond in de speler (`#pl-avond`, `plAvond`/`avondZet`), de kaart `#ps-avm` op Instellingen van Podcasts → Avond en slapen
+(`psAvmRender`) en de tegel `AvondTile` in de snelle instellingen. Niet in de Play-versie. Logsoort `AVOND` alleen vaste woorden.
+Tests: `PodcastHerhaalTest`, `tests/ui/avondmodus.test.js`.
 
 ## Doorspelen als er gebeld wordt (podcasts en radio)
 Wens van Rene (30-11-2026). Met de hand aan te zetten in het menu ⋯ van de grote speler (`plBellenAct`/`plBellen` in

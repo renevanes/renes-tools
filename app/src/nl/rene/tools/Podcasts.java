@@ -600,6 +600,13 @@ final class Podcasts {
         });
     }
 
+    /** De afleveringen van een podcast uit de bewaarde feed (leeg als die er nog niet is). */
+    static JSONArray afleveringen(Context c, JSONObject pod) {
+        JSONObject feed = pod == null ? null : readJson(cacheFile(c, podIdVan(pod)));
+        JSONArray items = feed == null ? null : feed.optJSONArray("items");
+        return items == null ? new JSONArray() : items;
+    }
+
     static synchronized JSONArray recent(Context c) {
         try { File f = recentFile(c); return f.isFile() ? new JSONArray(Contacts.readText(f, false)) : new JSONArray(); }
         catch (Exception e) { return new JSONArray(); }
@@ -741,7 +748,7 @@ final class Podcasts {
         return null;
     }
 
-    private static String podIdVan(JSONObject pod) { return pod == null ? "" : pod.optString("id", podId(pod.optString("feed"))); }
+    private static String podIdVan(JSONObject pod) { if (pod == null) return ""; String id = pod.optString("id"); return id.isEmpty() ? podId(pod.optString("feed")) : id; }
 
     /** Wat de speler nooit vanzelf kiest: beluisterd, zonder bruikbaar adres, de huidige of te oud. */
     static final class Grens {

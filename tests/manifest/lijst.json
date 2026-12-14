@@ -397,6 +397,17 @@
       "permissie": "android.permission.BIND_QUICK_SETTINGS_TILE",
       "reden": "Tegel Opdracht in Snelle instellingen: opent de assistent met de microfoon aan; alleen het systeem kan hem binden"
     },
+    ".AvondTile": {
+      "soort": "service",
+      "filters": [
+        "acties=android.service.quicksettings.action.QS_TILE | cat= | data="
+      ],
+      "meta": [
+        "meta-data android.service.quicksettings.TOGGLEABLE_TILE=true"
+      ],
+      "permissie": "android.permission.BIND_QUICK_SETTINGS_TILE",
+      "reden": "Tegel Avondmodus in Snelle instellingen: zet volume en scherm zacht aan of uit; alleen het systeem kan hem binden"
+    },
     ".OpdrachtAssist": {
       "soort": "activity",
       "filters": [
@@ -445,7 +456,8 @@
       "reden": "Tegel in Snelle instellingen: alleen het systeem mag binden",
       "onderdelen": [
         ".VpnTile",
-        ".OpdrachtTile"
+        ".OpdrachtTile",
+        ".AvondTile"
       ]
     },
     "android.permission.BIND_REMOTEVIEWS": {

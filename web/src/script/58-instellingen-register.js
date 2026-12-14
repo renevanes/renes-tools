@@ -732,6 +732,7 @@ const SET_EXCLUDE = [
   ['#pm-soort, #pm-over, #pm-geg, #pm-log', 'Keuzes voor één melding bij Melden of voorstellen (soort, waarover, wat mee gaat), geen instellingen'],
   ['#ags-kal, #ags-open, #ags-laden, #ags-googlenu, #ags-terug, #ags-vooruit, #ags-rem-k, #ags-meld', 'Fijnere keuzes van Agenda synchroniseren (welke agenda, bereik, rem, meldingen); die stel je op het scherm Synchroniseren in. Welke kant op, hoe vaak, verwijderen en conflicten staan wel in het register'],
   ['#st-hh-wanneer, #st-hh-van, #st-hh-tot, #st-hh-pct, #st-hh-terug', "Fijnafstelling van Scherm 's avonds zacht (wanneer, hoe zacht, 's ochtends terug); aan of uit staat in het register (weergave.helderheid), de rest stel je op het scherm in"],
+  ['#ps-avm-aan, #ps-avm-her', 'Avondmodus op afroep: Rene zet hem zelf aan of uit (knop Avond, tegel), met zijn eigen herhaalkeuze; toestand van dit moment, geen instelling voor de assistent'],
   ['#ps-hh-aan, #ps-hh-wanneer, #ps-hh-van, #ps-hh-tot, #ps-hh-pct, #ps-hh-terug', "Scherm 's avonds zacht bij Instellingen van Podcasts is dezelfde instelling als bij Weergave (weergave.helderheid)"],
   ['#bva-filter, #bva-zoek, #bvn-dagen', 'Beveiligingscheck: filter van de lijst met apps en de periode van het dataverbruik, geen instellingen'],
   ['#s-veiligzelf input[data-bvz]', 'Beveiligingscheck: alleen de gebruiker kan een handmatige controle als nagekeken afvinken'],

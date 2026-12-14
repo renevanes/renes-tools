@@ -72,7 +72,7 @@ function plEcht(){
     return { src, status, playing: status === 'playing' || status === 'connecting', key: e.key, title: e.title || 'Aflevering', sub: p.title || '',
       kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: +s.pos || 0, dur: +s.dur || 0,
       error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, sleepWacht: +s.sleepWacht || 0, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep, bellen: !!s.bellen,
-      herhaal: !!s.herhaal, sleepHerhaal: !!s.sleepHerhaal };
+      herhaal: !!s.herhaal, herhaalKeuze: s.herhaalKeuze || null, sleepHerhaal: !!s.sleepHerhaal };
   }
   if (src === 'radio') {
     const s = rdState, st = s.station || {}, inf = s.info || {}, status = s.status || 'stopped';
@@ -281,10 +281,17 @@ function plRender(){
   $('#pl-speed').style.display = m.src === 'podcast' ? '' : 'none';
   const snel = pcSpeedTxt(m.speed);
   plSetText($('#pl-speed-v'), snel); $('#pl-speed').setAttribute('aria-label', t('Afspeelsnelheid {snelheid}', { snelheid: snel }));
-  // Herhalen (alleen deze aflevering): niet bij de radio, een klaargezette aflevering, een Chromecast of een oudere app
-  const her = $('#pl-herhaal');
-  her.hidden = m.src !== 'podcast' || !!m.voorbeeld || !!m.cast || (pcSt && pcSt.status === 'idle') || m.status === 'stopped' || typeof Android.podHerhaal !== 'function'; // losgelaten: pas na Afspelen
-  her.classList.toggle('on', !!m.herhaal); her.setAttribute('aria-pressed', m.herhaal ? 'true' : 'false');
+  // Herhalen: altijd bij een podcast (ook klaargezet of losgelaten), niet bij de radio, een Chromecast of een oudere app
+  const her = $('#pl-herhaal'), herKeuze = plHerKan();
+  her.hidden = m.src !== 'podcast' || !!m.cast || typeof Android.podHerhaal !== 'function' || (!herKeuze && (!!m.voorbeeld || (pcSt && pcSt.status === 'idle') || m.status === 'stopped'));
+  const herAan = plHerBij(m);
+  her.classList.toggle('on', herAan); her.setAttribute('aria-pressed', herAan ? 'true' : 'false');
+  plSetText($('#pl-herhaal-l'), herAan && herKeuze ? plHerKort(m.herhaalKeuze) : t('Herhalen'));
+  her.setAttribute('aria-label', herAan && herKeuze ? t('Herhalen: {wat}', { wat: plHerLang(m.herhaalKeuze) }) : t('Herhalen'));
+  // Avondmodus op afroep: volume en scherm zacht (Avondmodus.java), niet op een Chromecast
+  const avm = plAvmStand(), av = $('#pl-avond');
+  av.hidden = !avm || avm.kan === false || !!m.cast;
+  av.classList.toggle('on', !!(avm && avm.aan)); av.setAttribute('aria-pressed', avm && avm.aan ? 'true' : 'false');
   $('#pl-golive').style.display = sh && !atLive ? '' : 'none';
   $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
   // Slaaptimer: de stand staat onder het maantje (nog … min, of na deze aflevering); de tijd zelf in het venster
@@ -318,7 +325,7 @@ function plRender(){
 /* Hierna: podcasts = wachtrij; radio = favorieten (tik = die zender) */
 function plRenderQueue(m, force){
   // Bij podcasts ook de slaaptimer: die bepaalt of er daarna vanzelf iets komt
-  const sig = m.src + '|' + m.key + '|' + (m.src === 'radio' ? JSON.stringify(rdFavs.map(f => f.url)) : (m.sleepAt > 0) + '|' + !!m.sleepEnd + '|' + plHerhaaltNu(m));
+  const sig = m.src + '|' + m.key + '|' + (m.src === 'radio' ? JSON.stringify(rdFavs.map(f => f.url)) : (m.sleepAt > 0) + '|' + !!m.sleepEnd + '|' + plHerhaaltNu(m) + '|' + JSON.stringify(m.herhaalKeuze || null));
   if (!force && sig === plQueueSig) return;
   plQueueSig = sig;
   const box = $('#pl-queue');
@@ -341,7 +348,10 @@ function plRenderQueue(m, force){
     const herNu = plHerhaaltNu(m);
     if (herNu) {
       const p = document.createElement('p'); p.className = 'pl-auto';
-      p.textContent = m.herhaal ? t('Deze aflevering begint daarna opnieuw (Herhalen staat aan).') : t('Deze aflevering begint daarna opnieuw, tot de slaaptimer afloopt.');
+      const k = plHerBij(m) && m.herhaalKeuze ? m.herhaalKeuze : null;
+      p.textContent = k && k.wijze === 'lus' ? t('Daarna speelt de volgende uit de lus van {n} afleveringen (Herhalen staat aan).', { n: (k.lus || []).length })
+        : k && k.wijze === 'keer' ? tn(k.n, 'Deze aflevering begint daarna opnieuw (nog één keer).', 'Deze aflevering begint daarna opnieuw (nog {n} keer).')
+        : plHerBij(m) ? t('Deze aflevering begint daarna opnieuw (Herhalen staat aan).') : t('Deze aflevering begint daarna opnieuw, tot de slaaptimer afloopt.');
       box.prepend(p);
     }
     const na = typeof psNa === 'function' ? psNa() : {}, auto = !herNu && !plQueue.length && na.next && na.next.via !== 'hierna' && na.next.ep ? na.next : null;
@@ -419,7 +429,8 @@ function plVbModel(){
   return { src: 'podcast', status: 'paused', playing: false, voorbeeld: true, key: e.key, title: e.title || t('Aflevering'), sub: p.title || '',
     kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: dur > 0 ? Math.min(plVb.pos, dur) : plVb.pos,
     dur, speed: echt.speed || (pcSt && pcSt.speed) || 1, desc: e.desc || '', pod: p, ep: e,
-    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, sleepWacht: echt.sleepWacht || (!plCast.active && echt.src !== 'radio' && +pcSt.sleepWacht) || 0, cast: echt.cast, volume: echt.volume };
+    sleepAt: echt.sleepAt || 0, sleepEnd: !!echt.sleepEnd, sleepWacht: echt.sleepWacht || (!plCast.active && echt.src !== 'radio' && +pcSt.sleepWacht) || 0, cast: echt.cast, volume: echt.volume,
+    herhaalKeuze: (pcSt && pcSt.herhaalKeuze) || null }; // Herhalen kan al gekozen worden; het geldt als hij speelt
 }
 /* ▶ in de speler: nu echt afspelen, waar je was (of vanaf het begin) */
 function plVbSpeel(vanafBegin){
@@ -738,12 +749,83 @@ setTimeout(plTick, 0);
 
 /* Herhalen (wens van Rene, 14-12-2026): is deze aflevering af, dan begint hij opnieuw. Alleen deze aflevering: kies je
    een andere of druk je op Stop, dan staat het weer uit (PodcastService.herhaal). */
-function plHerhaaltNu(m){ return !!(m && m.src === 'podcast' && !m.voorbeeld && !m.sleepEnd && (m.herhaal || (m.sleepHerhaal && m.sleepAt > 0))); }
+function plHerhaaltNu(m){ return !!(m && m.src === 'podcast' && !m.voorbeeld && !m.sleepEnd && (plHerBij(m) || (m.sleepHerhaal && m.sleepAt > 0))); }
+/* Keuzes (wens van Rene, 14-12-2026): deze aflevering steeds, nog 1 tot 3 keer, of de nieuwste 2 of 3 van de podcast in een lus
+   (PodcastHerhaal). Kan al vóór het afspelen: dan hoort hij bij de klaargezette aflevering. Een oudere app: aan of uit. */
+function plHerKan(){ return typeof Android.podHerhaalZet === 'function'; }
+function plHerBij(m){
+  if (!m) return false;
+  const k = m.herhaalKeuze;
+  if (!plHerKan() || !k) return !m.voorbeeld && !!m.herhaal;
+  if (k.wijze === 'lus') return k.key === m.key || (k.lus || []).includes(m.key);
+  return !!k.wijze && k.key === m.key && (k.wijze !== 'keer' || k.n > 0);
+}
+const PL_HER = () => [
+  { w: 'steeds', n: 0, l: t('Deze aflevering, steeds') },
+  { w: 'keer', n: 1, l: t('Deze aflevering, nog 1 keer') },
+  { w: 'keer', n: 2, l: t('Deze aflevering, nog 2 keer') },
+  { w: 'keer', n: 3, l: t('Deze aflevering, nog 3 keer') },
+  { w: 'lus', n: 2, l: t('De nieuwste 2 van deze podcast in een lus') },
+  { w: 'lus', n: 3, l: t('De nieuwste 3 van deze podcast in een lus') }];
+function plHerKort(k){ return !k ? t('Herhalen') : k.wijze === 'keer' ? t('Nog {n}×', { n: k.n }) : k.wijze === 'lus' ? t('Lus van {n}', { n: (k.lus || []).length }) : t('Steeds'); }
+function plHerLang(k){ return !k ? t('uit') : k.wijze === 'keer' ? tn(k.n, 'deze aflevering nog één keer', 'deze aflevering nog {n} keer') : k.wijze === 'lus' ? t('de nieuwste {n} van deze podcast in een lus', { n: (k.lus || []).length }) : t('deze aflevering steeds'); }
 function plHerhaal(){
   const m = plModel(); if (!m || m.src !== 'podcast') return;
-  const aan = !m.herhaal, e = Android.podHerhaal(aan);
-  if (e) { toast(e); return; }
-  pcSt.herhaal = aan;
-  toast(aan ? t('Herhalen aan: deze aflevering begint opnieuw als hij af is') : t('Herhalen uit'));
-  plRender();
+  if (!plHerKan()) { // oudere app: aan of uit
+    const aan = !m.herhaal, e = Android.podHerhaal(aan);
+    if (e) { toast(e); return; }
+    pcSt.herhaal = aan;
+    toast(aan ? t('Herhalen aan: deze aflevering begint opnieuw als hij af is') : t('Herhalen uit'));
+    plRender(); return;
+  }
+  const bij = plHerBij(m), k = m.herhaalKeuze || {};
+  const acts = PL_HER().map(o => [(bij && k.wijze === o.w && (o.w === 'steeds' || (o.w === 'keer' ? k.n === o.n : (k.lus || []).length === o.n)) ? '✓ ' : '') + o.l, () => plHerZet(m, o.w, o.n)]);
+  acts.push([t('Niet herhalen'), () => plHerZet(m, '', 0)]);
+  openSheet(t('Herhalen'), m.voorbeeld ? t('Geldt zodra je deze aflevering afspeelt') : t('Als de aflevering af is'), acts);
 }
+function plHerZet(m, wijze, n){
+  const o = { wijze, n };
+  if (m.voorbeeld) { o.ep = m.ep; o.pod = m.pod; } // klaargezet: hoort bij die aflevering
+  const e = Android.podHerhaalZet(JSON.stringify(o));
+  if (e) { toast(e); return; }
+  pcPoll(true); plRender();
+  toast(wijze ? t('Herhalen: {wat}', { wat: plHerLang((pcSt && pcSt.herhaalKeuze) || { wijze, n }) }) : t('Herhalen uit'));
+}
+
+/* Avondmodus op afroep (wens van Rene, 14-12-2026): volume en scherm meteen zacht, ook overdag; nog een tik = terug. */
+let plAvm = null, plAvmT = 0;
+function plAvmStand(nu){
+  if (typeof Android.avondmodus !== 'function') return null;
+  if (nu || !plAvm || Date.now() - plAvmT > 3000) { plAvm = rdJson(Android.avondmodus(), null); plAvmT = Date.now(); }
+  return plAvm;
+}
+function plAvond(){
+  const s = plAvmStand(true); if (!s) return;
+  avondZet(!s.aan);
+}
+function avondZet(aan){
+  Android.avondmodusZet(!!aan);
+  const s = plAvmStand(true) || {};
+  toast(!aan ? t('Avondmodus uit: volume en scherm terug zoals ze waren')
+    : s.scherm === false ? t('Avondmodus aan: volume zacht. Het scherm kan pas zacht als Tools systeeminstellingen mag wijzigen (Instellingen → Weergave).')
+    : t('Avondmodus aan: volume en scherm zacht'));
+  if (typeof plRender === 'function' && plIsOpen) plRender();
+  if (typeof psAvmRender === 'function') psAvmRender();
+}
+
+/* Avondmodus op Instellingen van Podcasts → Avond en slapen (#ps-avm): aan/uit en de herhaalkeuze van de avond */
+function psAvmRender(){
+  const card = $('#ps-avm'); if (!card) return;
+  const s = plAvmStand(true);
+  card.hidden = !s || s.kan === false;
+  if (card.hidden) return;
+  const b = $('#ps-avm-aan'); b.classList.toggle('on', !!s.aan); b.setAttribute('aria-checked', s.aan ? 'true' : 'false');
+  $('#ps-avm-sub').textContent = s.aan && s.tot ? t('Aan tot uiterlijk {tijd}', { tijd: fmtTime(s.tot, { hour: '2-digit', minute: '2-digit' }) }) : t('Uit');
+  $('#ps-avm-scherm').hidden = s.scherm !== false;
+  const sel = $('#ps-avm-her'), waarde = s.herhaal ? s.herhaal + ':' + (s.n || 0) : '';
+  sel.innerHTML = '';
+  [{ w: '', n: 0, l: t('Niet herhalen') }].concat(PL_HER()).forEach(o => { const op = document.createElement('option'); op.value = o.w ? o.w + ':' + o.n : ''; op.textContent = o.l; sel.appendChild(op); });
+  sel.value = waarde;
+}
+function psAvmAan(){ const s = plAvmStand(true); if (s) avondZet(!s.aan); }
+function psAvmHer(v){ const [w, n] = String(v || '').split(':'); Android.avondHerhaalZet(w || '', +n || 0); plAvmStand(true); psAvmRender(); }

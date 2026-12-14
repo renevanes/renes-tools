@@ -124,7 +124,8 @@ final class PodcastZacht {
             String w = wijze(p.getString("zacht", AVOND));
             int van = minuut(p.getInt("zachtVan", VAN), VAN), tot = minuut(p.getInt("zachtTot", TOT), TOT);
             java.util.TimeZone tz = Regio.zone(c);
-            if (!nu(w, van, tot, Regio.minuteOfDay(tz, nu))) return false;
+            boolean avm = Avondmodus.aan(c); // de avondmodus op afroep: elke beurt zacht, ook overdag of met Zacht beginnen uit
+            if (!avm && !nu(w, van, tot, Regio.minuteOfDay(tz, nu))) return false;
             // Vanaf hier een regel in het logboek (vaste woorden): zo is na te gaan of het volume zacht ging en waarom niet
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             if (am == null || am.isVolumeFixed()) { App.log(c, "PODCAST", "zacht beginnen: niet, volume vast"); return false; }

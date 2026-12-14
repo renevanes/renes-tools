@@ -65,7 +65,7 @@ function pcStartPoll(){}
 function pcStopPoll(){}
 function pcPoll(force){
   pcSt = rdJson(Android.podState(), {});
-  const sig = JSON.stringify([pcSt.status, pcSt.ep && pcSt.ep.key, pcSt.speed, pcSt.sleepAt, pcSt.sleepEnd, pcSt.sleepWacht, pcSt.herhaal, pcSt.sleepHerhaal, pcSt.error, Math.floor(Date.now() / 3e4)]);
+  const sig = JSON.stringify([pcSt.status, pcSt.ep && pcSt.ep.key, pcSt.speed, pcSt.sleepAt, pcSt.sleepEnd, pcSt.sleepWacht, pcSt.herhaal, JSON.stringify(pcSt.herhaalKeuze || null), pcSt.sleepHerhaal, pcSt.error, Math.floor(Date.now() / 3e4)]);
   if (force || sig !== pcLastSig) {
     const keyChanged = !pcLastSig || JSON.parse(pcLastSig)[1] !== (pcSt.ep && pcSt.ep.key);
     pcLastSig = sig;

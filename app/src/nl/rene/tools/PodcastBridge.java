@@ -242,14 +242,45 @@ public class PodcastBridge extends AiBridge {
         if (PodcastService.inst != null) PodcastService.send(ctx, PodcastService.BELLEN, aan ? "1" : "0");
         return "";
     }
-    /** Herhalen: deze aflevering opnieuw als hij af is (alleen deze aflevering). Geeft "" of een melding. */
+    /** Herhalen aan (deze aflevering steeds) of uit. Voor een oudere interface; nu podHerhaalZet. Geeft "" of een melding. */
     @JavascriptInterface public String podHerhaal(boolean aan) {
-        if (Cast.active()) return "Herhalen kan niet op een Chromecast";
-        if (aan && (PodcastService.inst == null || PodcastService.ep == null)) return "Start eerst een aflevering";
-        PodcastService.herhaal = aan; // meteen, zodat de interface het bij de volgende vraag al ziet
-        if (PodcastService.inst != null) PodcastService.send(ctx, PodcastService.HERHAAL, aan ? "1" : "0");
-        return "";
+        try { return podHerhaalZet(new JSONObject().put("wijze", aan ? PodcastHerhaal.STEEDS : PodcastHerhaal.UIT).toString()); } catch (Exception e) { return ""; }
     }
+    /**
+     * Herhalen kiezen: {wijze: ""|steeds|keer|lus, n, ep?, pod?}. Zonder ep: wat er speelt, of de laatste aflevering
+     * (losgelaten). Met ep: een klaargezette aflevering (geldt pas als die speelt). Geeft "" of een melding.
+     */
+    @JavascriptInterface public String podHerhaalZet(String json) {
+        try {
+            if (Cast.active()) return "Herhalen kan niet op een Chromecast";
+            JSONObject o = new JSONObject(json);
+            String w = PodcastHerhaal.wijze(o.optString("wijze"));
+            if (PodcastHerhaal.UIT.equals(w)) { PodcastHerhaal.uit(); }
+            else {
+                JSONObject ep = o.optJSONObject("ep"), pod = o.optJSONObject("pod");
+                if (ep == null && PodcastService.ep != null) { ep = new JSONObject(PodcastService.ep); pod = PodcastService.pod == null ? null : new JSONObject(PodcastService.pod); }
+                if (ep == null) {
+                    String last = Podcasts.prefs(ctx).getString("last", null);
+                    if (last != null) { JSONObject l = new JSONObject(last); ep = l.optJSONObject("ep"); pod = l.optJSONObject("pod"); }
+                }
+                if (ep == null || ep.optString("key").isEmpty()) return "Kies eerst een aflevering";
+                int n = PodcastHerhaal.n(w, o.optInt("n"));
+                if (PodcastHerhaal.LUS.equals(w)) {
+                    JSONArray lus = PodcastHerhaal.lus(Podcasts.afleveringen(ctx, pod), pod, n);
+                    if (lus.length() < PodcastHerhaal.MIN_LUS) return "Van deze podcast zijn te weinig afleveringen bekend";
+                    PodcastHerhaal.zet(new PodcastHerhaal.Keuze(w, lus.length(), ep.optString("key"), lus));
+                } else PodcastHerhaal.zet(new PodcastHerhaal.Keuze(w, n, ep.optString("key"), null));
+            }
+            if (PodcastService.inst != null) PodcastService.send(ctx, PodcastService.HERHAAL, null);
+            return "";
+        } catch (Throwable e) { return "Herhalen lukt nu niet"; }
+    }
+
+    /** Avondmodus op afroep: {aan, tot, kan, scherm, herhaal, n}. */
+    @JavascriptInterface public String avondmodus() { try { return Avondmodus.stand(ctx).toString(); } catch (Throwable e) { return "{}"; } }
+    @JavascriptInterface public void avondmodusZet(boolean aan) { try { Avondmodus.zet(ctx, aan); AvondTile.ververs(ctx); } catch (Throwable ignored) { } }
+    /** De herhaalkeuze van de avondmodus (wijze, n). */
+    @JavascriptInterface public void avondHerhaalZet(String wijze, int n) { try { Avondmodus.herhaalKeuze(ctx, wijze, n); } catch (Throwable ignored) { } }
     /** Slaaptimer met herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw. Geeft "" of een melding. */
     @JavascriptInterface public String podSleepHerhaal(boolean aan) {
         if (Cast.active()) return "Herhalen kan niet op een Chromecast";
@@ -305,7 +336,7 @@ public class PodcastBridge extends AiBridge {
                         .put("pos", p == null ? 0 : p.optLong("p")).put("dur", p == null ? e.optLong("dur") * 1000 : p.optLong("d"))
                         .put("speed", Float.isNaN(eigen) ? PodcastService.clampSpeed(Podcasts.prefs(ctx).getFloat("speed", 1f)) : eigen)
                         .put("speedEigen", !Float.isNaN(eigen)).put("spoelTerug", sp[0]).put("spoelVooruit", sp[1])
-                        .put("sleepWacht", PodcastService.wacht()).put("sleepHerhaal", PodcastService.sleepHerhaal).toString();
+                        .put("sleepWacht", PodcastService.wacht()).put("sleepHerhaal", PodcastService.sleepHerhaal).put("herhaal", PodcastHerhaal.bij(e.optString("key"))).put("herhaalKeuze", PodcastHerhaal.json()).toString();
             } catch (Exception ignored) { }
         }
         return s;

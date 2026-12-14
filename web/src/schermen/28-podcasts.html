@@ -374,6 +374,16 @@
     <h1 tabindex="-1">Avond en slapen</h1>
   </div>
   <main data-kaarttabs>
+    <div class="card" id="ps-avm" hidden>
+      <h2><span class="ui-icon" data-icon="bed" aria-hidden="true"></span>Avondmodus</h2>
+      <p class="hint">Meteen avond, ook overdag: volume en scherm zacht, en elke keer dat je begint met luisteren weer zacht. Uitzetten zet volume en scherm terug zoals ze waren. Na 12 uur gaat hij vanzelf uit.</p>
+      <div class="sw"><span>Nu aan<small id="ps-avm-sub"></small></span><button class="tg" id="ps-avm-aan" role="switch" aria-checked="false" onclick="psAvmAan()" aria-label="Avondmodus nu aan"></button></div>
+      <label class="f" for="ps-avm-her">Herhalen in de avondmodus</label>
+      <select class="sel" id="ps-avm-her" onchange="psAvmHer(this.value)"></select>
+      <p class="hint">Geldt voor een aflevering die je kiest terwijl de avondmodus aan staat, en voor wat er speelt als je hem aanzet.</p>
+      <p class="note" id="ps-avm-scherm" hidden>Het scherm kan pas zacht als Tools systeeminstellingen mag wijzigen: zie Scherm 's avonds zacht op het tabblad Zacht hieronder.</p>
+      <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Aan- en uitzetten kan hier, met de knop Avond in de speler en met de tegel Avondmodus in de snelle instellingen van Android (veeg twee keer omlaag, tik op het potlood en sleep de tegel erbij). Het volume en het scherm gaan naar de lage standen van Zacht beginnen en Scherm 's avonds zacht. Ze gaan alleen omlaag. Heb je ze intussen zelf veranderd, dan blijven ze bij het uitzetten zoals jij ze zette.</p></div></details>
+    </div>
     <div class="card" id="ps-zk" hidden data-tab="Zacht">
       <h2><span class="ui-icon" data-icon="volume" aria-hidden="true"></span>Zacht beginnen</h2>
       <p class="hint">Begin je met luisteren, dan zet de speler het volume eerst zacht: zacht, maar nog net hoorbaar. Daarna zet je het zelf harder of zachter; zolang je luistert blijft het zoals jij het zet.</p>

@@ -1572,25 +1572,56 @@ if (!window.Android) window.Android = (function(){
       if (this._cast && this._cast.active) { Object.assign(this._cast, { src: 'podcast', title: o.ep.title, key: o.ep.key, ep: o.ep, pod: o.pod, pos: o.plek || 0, dur: (o.ep.dur || 0) * 1000, playing: true, status: 'playing' }); return ''; } this._take('podcast'); this._pcSave(); this._pc.q = (this._pc.q || []).filter(r => r.ep.key !== o.ep.key);
       const saved = this._pc.prog[o.ep.key], from = o.at != null ? o.at : o.plek != null ? o.plek : o.fromStart || !saved || saved.done ? 0 : saved.p;
       if (!o.nav) this._pc.terug = null;
-      const meld = o.at != null ? { wat: 'terug', t: Date.now() } : this._pc.st.meld;
+      const meld = o.at != null ? { wat: 'terug', t: Date.now() } : this._pc.st.meld, st0 = this._pc.st;
       this._pc.st = { status: 'connecting', meld, ep: o.ep, pod: o.pod, pos: from, dur: (o.ep.dur || 0) * 1000, at: Date.now(), sleepAt: this._pc.st.sleepAt || 0, sleepEnd: !!this._pc.st.sleepEnd,
-        herhaal: !!(this._pc.st.herhaal && this._pc.st.ep && this._pc.st.ep.key === o.ep.key), sleepHerhaal: !!this._pc.st.sleepHerhaal };
+        sleepHerhaal: !!this._pc.st.sleepHerhaal };
+      // Herhalen hoort bij een aflevering of de lus (PodcastHerhaal): iets anders gekozen = uit; de avondmodus geeft zijn keuze
+      const oud = st0 && st0.ep && st0.ep.key; if (oud !== o.ep.key && !this._pcHerBij(o.ep.key) && (!o.doorVanzelf || this._pcHerBij(oud))) this._pc.her = null;
+      if (oud !== o.ep.key && !o.doorVanzelf) this._avmHer(o.ep, o.pod);
       this._pc.recent = [{ ep: o.ep, pod: o.pod, t: Date.now() }].concat(this._pc.recent.filter(r => r.ep.key !== o.ep.key));
       this._pcWachtNeem();
       setTimeout(() => { if (this._pc.st.status === 'connecting') { this._pc.st.status = 'playing'; this._pc.st.at = Date.now(); } }, 150); return ''; },
     podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; st.bellen = false; this._pcSave(); },
     podBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st = this._pc.st; if (aan && !/playing|connecting/.test(st.status || '')) return 'Start eerst een aflevering'; st.bellen = !!aan; return ''; },
     // Zoals PodcastBridge.podHerhaal / podSleepHerhaal (Herhalen hoort bij één aflevering; met de slaaptimer: tot hij afloopt)
-    podHerhaal(aan){ if (this._cast && this._cast.active) return 'Herhalen kan niet op een Chromecast'; const st = this._pc.st; if (aan && (!st.ep || this._pcWeg())) return 'Start eerst een aflevering'; st.herhaal = !!aan; return ''; },
-    // Zoals PodcastService.onEnded met Herhalen: dezelfde aflevering opnieuw (niet bij "einde van deze aflevering")
-    _pcAf(){ const st = this._pc.st; if (!st.ep) return; if (!st.sleepEnd && (st.herhaal || (st.sleepHerhaal && st.sleepAt > 0))) { st.pos = 0; st.at = Date.now(); st.status = 'playing'; return; }
+    podHerhaal(aan){ return this._pcHerZet(JSON.stringify({ wijze: aan ? 'steeds' : '' })); },
+    // Zoals PodcastBridge.podHerhaalZet en PodcastHerhaal: steeds, keer (nog n), lus (de nieuwste n van de podcast)
+    podHerhaalZet(j){ return this._pcHerZet(j); },
+    _pcHerZet(j){ if (this._cast && this._cast.active) return 'Herhalen kan niet op een Chromecast'; const o = JSON.parse(j), st = this._pc.st;
+      const w = ['steeds', 'keer', 'lus'].includes(o.wijze) ? o.wijze : '';
+      if (!w) { this._pc.her = null; return ''; }
+      const ep = o.ep || st.ep, pod = o.ep ? o.pod : st.pod; if (!ep || !ep.key) return 'Kies eerst een aflevering';
+      const n = w === 'keer' ? Math.max(1, Math.min(3, +o.n || 1)) : w === 'lus' ? Math.max(2, Math.min(3, +o.n || 2)) : 0;
+      if (w === 'lus') { const lus = this._pcLus(pod, n); if (lus.length < 2) return 'Van deze podcast zijn te weinig afleveringen bekend'; this._pc.her = { wijze: w, n: lus.length, key: ep.key, lus }; }
+      else this._pc.her = { wijze: w, n, key: ep.key };
+      return ''; },
+    // Zoals PodcastHerhaal.lus: de nieuwste n van de podcast, oudste eerst
+    _pcLus(pod, n){ const items = pod && pod.feed ? this._pcFeed(pod.feed).items : []; const l = [];
+      items.forEach(e => { if (e.key && /^https?:/.test(e.url || '') && !l.some(x => x.key === e.key)) l.push(e); });
+      l.sort((a, b) => (b.date || 0) - (a.date || 0)); return l.slice(0, n).reverse().map(e => ({ ep: e, pod: pod || {} })); },
+    _pcHerBij(key){ const h = this._pc.her; if (!h || !key) return false; if (h.wijze === 'lus') return h.key === key || h.lus.some(r => r.ep.key === key); return h.key === key && (h.wijze !== 'keer' || h.n > 0); },
+    _pcHerJson(){ const h = this._pc.her || { wijze: '', n: 0 }; const o = { wijze: h.wijze, n: h.n }; if (h.key) o.key = h.key; if (h.lus) o.lus = h.lus.map(r => r.ep.key); return o; },
+    // Zoals PodcastService.onEnded met Herhalen: dezelfde (of de volgende uit de lus) opnieuw (niet bij "einde van deze aflevering")
+    _pcAf(){ const st = this._pc.st; if (!st.ep) return; const h = this._pc.her;
+      let volg = null;
+      if (!st.sleepEnd) {
+        if (this._pcHerBij(st.ep.key)) { if (h.wijze === 'lus') { const i = h.lus.findIndex(r => r.ep.key === st.ep.key); /* -1: waar hij begon, dan de eerste */ volg = h.lus[(i + 1) % h.lus.length]; } else { if (h.wijze === 'keer') h.n--; volg = { ep: st.ep, pod: st.pod }; } }
+        else { if (h && h.wijze === 'keer' && h.key === st.ep.key) this._pc.her = null; if (st.sleepHerhaal && st.sleepAt > 0) volg = { ep: st.ep, pod: st.pod }; }
+      }
+      if (volg) { if (volg.ep.key === st.ep.key) { st.pos = 0; st.at = Date.now(); st.status = 'playing'; } else this.podPlay(JSON.stringify({ ep: volg.ep, pod: volg.pod, plek: 0, doorVanzelf: true })); return; }
       st.pos = st.dur; st.status = st.sleepEnd ? 'stopped' : 'ended'; if (st.sleepEnd) st.sleepEnd = false; },
+    // Zoals Avondmodus.java (alleen de toestand; volume en scherm doet Android)
+    avondmodus(){ const a = this._avm || (this._avm = { aan: false, tot: 0, herhaal: '', n: 0 }); return JSON.stringify(Object.assign({ kan: true, scherm: this._avmScherm !== false }, a)); },
+    avondmodusZet(aan){ const a = JSON.parse(this.avondmodus()); this._avm = Object.assign(a, { aan: !!aan, tot: aan ? Date.now() + 12 * 3600e3 : 0 }); delete this._avm.kan; delete this._avm.scherm;
+      if (aan && this._pc.st.ep && /playing|paused|connecting/.test(this._pc.st.status || '')) this._avmHer(this._pc.st.ep, this._pc.st.pod); },
+    avondHerhaalZet(w, n){ JSON.parse(this.avondmodus()); this._avm.herhaal = ['steeds', 'keer', 'lus'].includes(w) ? w : ''; this._avm.n = this._avm.herhaal === 'keer' ? Math.max(1, Math.min(3, +n || 1)) : this._avm.herhaal === 'lus' ? Math.max(2, Math.min(3, +n || 2)) : 0; },
+    _avmHer(ep, pod){ const a = this._avm; if (!a || !a.aan || !a.herhaal || this._pcHerBij(ep.key)) return; const keep = this._pc.st; this._pc.st = Object.assign({}, keep, { ep, pod }); this._pcHerZet(JSON.stringify({ wijze: a.herhaal, n: a.n })); this._pc.st = keep; },
     podSleepHerhaal(aan){ if (this._cast && this._cast.active) return 'Herhalen kan niet op een Chromecast'; const st = this._pc.st; st.sleepHerhaal = !!aan && !st.sleepEnd; return ''; },
     podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); if (st.status === 'idle') this._pcWachtNeem(); st.status = 'playing'; st.at = Date.now(); } },
-    podStop(){ this._pcSave(); this._pc.wacht = 0; this._pc.st = { status: 'stopped' }; },
+    podStop(){ this._pcSave(); this._pc.wacht = 0; this._pc.her = null; this._pc.st = { status: 'stopped' }; },
     // Zoals LOS in PodcastService (melding weggeveegd, Stoppen in de melding, Android stopt de speler): de speler is weg,
     // maar podState geeft de laatste aflevering terug als gepauzeerd ("idle"), zodat ▶ verder gaat waar je was
-    _pcLos(){ const st = this._pc.st; if (!st.ep) return; st.pos = this._pcPos(); st.status = 'idle'; this._pcSave();
+    _pcLos(){ const st = this._pc.st; if (!st.ep) return; st.pos = this._pcPos(); st.status = 'idle'; this._pcSave(); this._pc.her = null;
       this._pc.st = { status: 'idle', ep: st.ep, pod: st.pod, pos: st.pos, dur: st.dur }; },
     podSeek(ms){ const st = this._pc.st; st.pos = ms; st.at = Date.now(); this._pc.lastSeek = ms; },
     podSkip(s){ const st = this._pc.st;
@@ -1607,7 +1638,7 @@ if (!window.Android) window.Android = (function(){
     _pcWachtNeem(){ const w = this._pc.wacht || 0, st = this._pc.st; this._pc.wacht = 0; if (w) { st.sleepEnd = w === -1; st.sleepAt = w > 0 ? Date.now() + w * 6e4 : 0; } },
     podSleep(m){ const st = this._pc.st; this._pc.lastSleep = m; if (m <= 0) st.sleepHerhaal = false; if (this._pcWeg()) { this._pc.wacht = Math.max(-1, Math.min(1440, m)); return ''; } this._pc.wacht = 0; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; return ''; },
     podSleepAdd(m){ const st = this._pc.st; if (this._pcWeg()) { this._pc.wacht = Math.min(1440, Math.max(0, this._pc.wacht || 0) + Math.max(1, Math.min(240, m))); return ''; } st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
-    podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos, sleepWacht: this._pc.wacht || 0 }, e)); },
+    podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos, sleepWacht: this._pc.wacht || 0, herhaal: this._pcHerBij(st.ep && st.ep.key), herhaalKeuze: this._pcHerJson() }, e)); },
     podShare(t, l){ this._pc.shared = [t, l]; },
     /* Overslaan (PodcastOverslaan): instellingen, en Terug na een overgeslagen stuk */
     _ov: { reclame: true, woorden: '', per: {} },
@@ -1662,7 +1693,7 @@ if (!window.Android) window.Android = (function(){
     _src: '', playerSrc(){ return this._src; },
     _take(src){ this._src = src;
       if (src === 'podcast' && this._rd.st.status && this._rd.st.status !== 'stopped') this._rd.st = { status: 'stopped', title: '', last: this._rd.st.station };
-      if (src === 'radio' && this._pc.st.ep) { if (this._pc.st.status === 'playing') { this._pc.st.pos = this._pcPos(); this._pc.st.status = 'paused'; this._pcSave(); } this._pc.st.sleepAt = 0; this._pc.st.sleepEnd = false; this._pc.st.herhaal = false; this._pc.st.sleepHerhaal = false; } },
+      if (src === 'radio' && this._pc.st.ep) { if (this._pc.st.status === 'playing') { this._pc.st.pos = this._pcPos(); this._pc.st.status = 'paused'; this._pcSave(); } this._pc.st.sleepAt = 0; this._pc.st.sleepEnd = false; this._pc.her = null; this._pc.st.sleepHerhaal = false; } },
     playerArt(u){ this._artAsked = (this._artAsked || []).concat([u]); setTimeout(() => onPlayerArt({ url: u, color: '#7a2a1e' }), 30); },
     artLokaal(){ return this._artLokaal ? '1' : ''; },
     sleepFade(){ return this._fade == null ? 20 : this._fade; },

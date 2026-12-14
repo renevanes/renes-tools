@@ -217,11 +217,14 @@ final class Helderheid {
         try {
             SharedPreferences p = prefs(c);
             proefHerstel(c, p);
-            boolean aan = p.getBoolean("aan", false) && !Updater.viaPlay(c);
-            int avond = nuAvond(c);
+            Avondmodus.verlopen(c); // hooguit DUUR_MS aan
+            boolean avm = Avondmodus.aan(c); // de avondmodus op afroep: nu avond, ook als Scherm 's avonds zacht uit staat
+            boolean aan = (p.getBoolean("aan", false) || avm) && !Updater.viaPlay(c);
+            int avond = avm ? 1 : nuAvond(c);
             if (!proefBezig) { // tijdens een proef niets: die zet zelf alles terug en kijkt daarna opnieuw
                 boolean toegepast = p.getBoolean("toegepast", false);
                 int wat = stap(aan, avond == 1, toegepast);
+                if (wat != TERUG && !avm && p.getBoolean("terugNu", false)) p.edit().remove("terugNu").apply(); // nog avond: gewoon de ochtend volgens de instelling
                 if (wat == ZET && mag(c)) zetLaag(c, p);
                 else if (wat == TERUG) zetTerug(c, p);
                 else if (aan && avond == 1 && toegepast) nachtKijk(c, p, vanWekker);
@@ -230,7 +233,7 @@ final class Helderheid {
             App.log(c, "HELDERHEID", "toepassen mislukt: " + e.getClass().getSimpleName());
         }
         // Altijd de volgende wekker, ook na een fout hierboven (anders kan hij blijven liggen)
-        try { plan(c, prefs(c).getBoolean("aan", false) && !Updater.viaPlay(c), vanWekker); }
+        try { plan(c, (prefs(c).getBoolean("aan", false) || Avondmodus.aan(c)) && !Updater.viaPlay(c), vanWekker); }
         catch (Throwable e) { App.log(c, "HELDERHEID", "plannen mislukt: " + e.getClass().getSimpleName()); }
     }
 
@@ -297,7 +300,7 @@ final class Helderheid {
     /** Het is weer dag (of het staat uit): de oude stand terug als Rene dat wil, en vergeten wat er gezet was. */
     private static void zetTerug(Context c, SharedPreferences p) {
         int gezet = p.getInt("gezet", -1), oudModus = p.getInt("oudModus", -1), oudWaarde = p.getInt("oudWaarde", -1);
-        if (p.getBoolean("terug", true) && gezet >= 0) {
+        if ((p.getBoolean("terug", true) || p.getBoolean("terugNu", false)) && gezet >= 0) {
             if (!mag(c)) return; // toestemming (even) weg: onthouden wat terug moet, tot het weer mag
             ContentResolver cr = c.getContentResolver();
             int modus = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
@@ -309,7 +312,16 @@ final class Helderheid {
             if ((r & TERUG_AUTO) != 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
             if (r != 0) App.log(c, "HELDERHEID", "ochtend: helderheid terug");
         }
-        p.edit().putBoolean("toegepast", false).remove("gezet").remove("oudModus").remove("oudWaarde").remove("uitSinds").remove("vorigeKijk").remove("slaapBij").commit();
+        p.edit().putBoolean("toegepast", false).remove("terugNu").remove("gezet").remove("oudModus").remove("oudWaarde").remove("uitSinds").remove("vorigeKijk").remove("slaapBij").commit();
+    }
+
+    /** De avondmodus gaat uit: wat Tools zette gaat terug, ook als 's Ochtends terugzetten uit staat (bij de volgende pas). */
+    static void terugNu(Context c) { prefs(c).edit().putBoolean("terugNu", true).commit(); }
+
+    /** De avondmodus gaat aan terwijl het scherm vanavond al zacht gezet was (en intussen weer feller staat): opnieuw zacht. */
+    static synchronized void avondmodusAan(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.getBoolean("toegepast", false) && !proefBezig && mag(c)) zetOpnieuw(c, p);
     }
 
     private static volatile boolean proefBezig;
@@ -390,6 +402,8 @@ final class Helderheid {
         PendingIntent pi = PendingIntent.getBroadcast(c, REQ, in, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         long now = System.currentTimeMillis();
         long t = aan ? volgende(c, now) : 0;
+        long avm = Avondmodus.tot(c); // de avondmodus gaat vanzelf uit: dan het scherm terug
+        if (avm > now) t = t > 0 ? Math.min(t, avm) : avm;
         // Tijdens de avond (al zacht gezet): ook kijken of het scherm lang uit stond (opnieuw zacht na een pauze)
         if (aan && prefs(c).getBoolean("toegepast", false)) t = t > 0 ? Math.min(t, now + NACHT_KIJK_MS) : now + NACHT_KIJK_MS;
         if (t <= 0) { am.cancel(pi); prefs(c).edit().remove("gepland").commit(); return; }

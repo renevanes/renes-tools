@@ -24,6 +24,9 @@ aangegeven.
 - De lokale assistent, slim zoeken en het uitschrijven van gesprekken werken **op de telefoon zelf**. Er gaat niets naar
   een AI-dienst op internet; alleen het model wordt eenmalig gedownload. Noem je in de assistent zelf een MCP-koppeling
   (zoals "Zoek in AI Report naar …"), dan gaat alleen je zoekvraag naar die dienst; het antwoord maakt het taalmodel op de telefoon.
+- **Avondmodus** (knop in de speler, Instellingen van Podcasts of een tegel in de snelle instellingen): zet het volume en, als je
+  Tools toestemming gaf om systeeminstellingen te wijzigen, de helderheid van het scherm zacht, en bij het uitzetten terug.
+  Alles gebeurt op de telefoon; er gaat niets naar buiten.
 - **Opdracht geven** (snelkoppeling, tegel in de snelle instellingen, widget, en als je Tools zelf als digitale
   assistent van Android kiest): opent de assistent met de microfoon aan. Wat je zegt wordt op de telefoon uitgeschreven;
   een afspraak, herinnering of notitie wordt pas gemaakt na je tik, en een afspraak gaat alleen naar de agenda die je

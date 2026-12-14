@@ -146,6 +146,7 @@ function psRender(){
   if (typeof pcTikRender === 'function') pcTikRender();
   if (typeof psEigenRender === 'function') { psEigenRender(); pwlRender(); psSltRender(); }
   if (typeof hhRender === 'function') hhRender();
+  if (typeof psAvmRender === 'function') psAvmRender();
   psDlStand();
   psAboRender();
   if (typeof pwRender === 'function') pwRender();
