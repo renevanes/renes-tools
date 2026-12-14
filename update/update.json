@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.359",
-  "versionCode": 360,
-  "nativeLevel": 300,
+  "versionName": "1.360",
+  "versionCode": 361,
+  "nativeLevel": 301,
   "web": "index.html",
-  "webSha256": "6095f4497f39b6f66e3f421c9c0fa2e19692c650a5fed9728629e13cbf6ea66e",
+  "webSha256": "1ad4f323ecdabb71defdfbf08c7fbbdaa2e9cd5a6ba445b63155c09df768069f",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "e7831a74b44805ce4a565f1fd4e25514b562925cfbba60367c102673323f45a3",
-  "apkBytes": 33819713,
+  "apkSha256": "8df929db931c290beaa4ad887613f51afe96062dc880fdb5764393a0600682a2",
+  "apkBytes": 33823953,
   "changelog": [
+    {
+      "version": "1.360",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoordkluis: KeePass leest nu ook bestanden van KeePass 1 (.kdb), met wachtwoord, sleutelbestand of allebei.",
+        "Wachtwoordkluis: met het oogje naast een wachtwoordveld (KeePass en Bitwarden) zie je wat je typt."
+      ]
+    },
     {
       "version": "1.359",
       "date": "2026-12-14",
@@ -163,15 +171,8 @@
       "changes": [
         "Podcasts: bij een aangetikte aflevering die nog niet speelt kun je nu eerst met de schuif een plek kiezen; ▶ begint dan daar."
       ]
-    },
-    {
-      "version": "1.340",
-      "date": "2026-12-10",
-      "changes": [
-        "Facturen: een leverancier uit je mail krijgt nooit meer een rekening- of KvK-nummer als naam; Tools neemt dan de naam of website van de leverancier uit de factuur. Bestaande leveranciers met een nummer als naam krijgen eenmalig vanzelf een echte naam (lukt dat niet, dan \"Onbekend (…)\"), en een andere naam geven werkt nu ook door in het dossier en de map in de documentenkluis."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-360-e7831a74b448.apk",
-  "webSig2": "s9Uzt0UI1dENzJAgnFrQL51TDzc+rw24QERdnLDWG8/e6OzAb7gf6EoVZ5qOSdCaibySJ9PuLE5y36ozlAw2NyDyAl+6b1y8vDj7+fOcOSIE2e0Ik4dg5d+foMRZKi1oidtCt9y/kNiHFesxMhFGr4Udc8piL+SeXHnT5wziFnxI2LtV7wVXUx3C7nSlfd34bSq50/qKcHJo52fwjRfkgZkRLKfF39z5ik+y2ydJjc4vdqDHoeJmC5YITqHYS/Ttr9JkqJbeNzZnn3wSjpiLRaOE+vVi7hOkZwA0bKbBY6LPPMiHKA4R13N0r4J3ayEYVkZ8TlxfsovHiTVJFw2RBKSR6cK0RPz7a2PYiJQwCbLjSW76fu44le2CP3OWMJ8oNHNVnItRmSNVZzXz46fvRtjJzendF/5flQNXDxlZwds0TW+X/J9sFNqR1L2O8IWWM56wKK3bXaREYJEJ6h02ImpgwZo5J4uh5dKj3sVqBmA5O/wZb/+Va9CmhpRP1lDB"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-361-8df929db931c.apk",
+  "webSig2": "VczzG54984/5FQsgmClrb5g8OnUm1wyxg5oh/ApmmvmHjOWLp01tuIkoCfcOX/IU/0nZJUYAvOm+yVzYUa6yu+Nr0P53ZaYH2Duc3p9GUE7FO69gYqXSrpmWjFG5m48ehivFXZw+eLVqa7cxa8YbLBZinW/5rMDxnRnW28vnH9OQCe9XjCUSYv5ezGj8u622bk4c9rAS+cS88EiK5e2erR0/isar8rxKUjeKYwyupFQkFWtozmuAMrmZhIaaIGCVf862p1/zIR8smafGl+iIqkoGdJlHe48nJRlNv6Xa/p1UJY/gKmSdROtkvIGaoo9h/9OnZJvIaviZ1j3HuUHl1ghK74027rjl9/4C8mzOIN97ob/J4Eb5sHGXxdzMQF4V7ldgtxU2wkM8NpDMOwMRgzht6BA9reVEP0HcQ+qIffAJ2UGdf/eWxwoJS88hzwQmNFQbQqw81SFPMk6K9scXRiK5o5eXOkWHLmpF0emm/cZp0sRFU34xBhbDnOc8kmwZ"
 }
