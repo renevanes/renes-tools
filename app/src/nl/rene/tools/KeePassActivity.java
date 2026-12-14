@@ -16,11 +16,9 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import app.keemobile.kotpass.models.Entry;
@@ -39,7 +37,7 @@ public final class KeePassActivity extends Activity {
     private static final String DIR = "keepass";
 
     private static final int CREDENTIAL = 141, PICK = 142;
-    private static final long VIEW_MS = 15_000, SESSION_MS = 3 * 60_000;
+    private static final long SESSION_MS = 5 * 60_000;
     private static final Object IMPORT_SLOT = new Object();
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean en, unlocked, busy;
@@ -48,7 +46,8 @@ public final class KeePassActivity extends Activity {
     private long opened;
     private Uri selected;
     private EditText password;
-    private TextView message, shownPassword;
+    private TextView message;
+    private WachtwoordLijst lijst;
     private LinearLayout panel;
     private List<Entry> entries = Collections.emptyList();
     private int bg, card, ink, muted, primary, onPrimary;
@@ -137,16 +136,9 @@ public final class KeePassActivity extends Activity {
         super.finish();
     }
 
-    private void hidePassword() {
-        if (shownPassword == null) return;
-        h.removeCallbacksAndMessages(shownPassword);
-        shownPassword.setText("••••••••");
-        shownPassword = null;
-    }
-
     private void wipeView() {
         generation++;
-        hidePassword();
+        if (lijst != null) { lijst.wis(); lijst = null; }
         if (password != null) { password.getText().clear(); password = null; }
         entries = Collections.emptyList();
         if (panel != null) panel.removeAllViews();
@@ -161,7 +153,6 @@ public final class KeePassActivity extends Activity {
     }
 
     private LinearLayout shell() {
-        hidePassword();
         boolean dark = Thema.dark(this);
         bg = Thema.bg(this); card = dark ? 0xFF192024 : 0xFFFFFFFF;
         ink = dark ? 0xFFE7ECEF : 0xFF1C2428; muted = dark ? 0xFFB1BCC3 : 0xFF576169;
@@ -354,58 +345,23 @@ public final class KeePassActivity extends Activity {
 
     private static String value(EntryValue value) { return value == null ? "" : value.getContent(); }
 
-    private static String bounded(String text, int max) {
-        return text.length() <= max ? text : text.substring(0, max) + "…";
+    static List<WachtwoordLijst.Item> items(List<Entry> entries) {
+        ArrayList<WachtwoordLijst.Item> out = new ArrayList<>();
+        for (Entry e : entries) {
+            String url = value(e.getFields().getUrl());
+            out.add(new WachtwoordLijst.Item(value(e.getFields().getTitle()), value(e.getFields().getUserName()),
+                    value(e.getFields().getPassword()), value(e.getFields().getNotes()),
+                    url.isEmpty() ? Collections.<String>emptyList() : Collections.singletonList(url)));
+        }
+        Collections.sort(out, (x, y) -> x.titel.toLowerCase(java.util.Locale.ROOT).compareTo(y.titel.toLowerCase(java.util.Locale.ROOT)));
+        return out;
     }
 
     private void list() {
         LinearLayout root = shell();
-        panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(16), dp(10), dp(16), dp(12));
-        root.addView(panel, new LinearLayout.LayoutParams(-1, -1));
-        label(panel, "KeePass", 30, ink);
-        action(panel, tr("Vergrendel kluis", "Lock vault"), false, this::finish);
-        label(panel, entries.isEmpty() ? tr("Geen vermeldingen.", "No entries.") : tr("Alleen lezen", "Read only"), 14, muted);
-        ArrayList<String> titles = new ArrayList<>();
-        for (Entry entry : entries) {
-            String title = bounded(value(entry.getFields().getTitle()), 160);
-            titles.add(title.isEmpty() ? tr("Zonder titel", "Untitled") : title);
-        }
-        ListView list = new ListView(this);
-        list.setAdapter(new Titles(this, titles, ink));
-        list.setOnItemClickListener((parent, view, position, id) -> detail(position));
-        panel.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
-    }
-
-    static final class Titles extends ArrayAdapter<String> {
-        final int color;
-        Titles(Activity activity, List<String> rows, int color) {
-            super(activity, android.R.layout.simple_list_item_1, rows); this.color = color;
-        }
-        @Override public View getView(int p, View view, android.view.ViewGroup parent) {
-            TextView row = (TextView) super.getView(p, view, parent);
-            row.setTextColor(color); return row;
-        }
-    }
-
-    private void detail(int i) {
-        if (!unlocked || i < 0 || i >= entries.size()) return;
-        Entry entry = entries.get(i);
-        page(bounded(value(entry.getFields().getTitle()), 160));
-        action(panel, tr("Terug naar vermeldingen", "Back to entries"), false, this::list);
-        label(panel, tr("Gebruikersnaam", "Username"), 14, muted);
-        label(panel, bounded(value(entry.getFields().getUserName()), 1024), 16, ink);
-        label(panel, tr("Website", "Website"), 14, muted);
-        label(panel, bounded(value(entry.getFields().getUrl()), 1024), 16, ink);
-        TextView secret = label(panel, "••••••••", 16, ink);
-        if (Build.VERSION.SDK_INT >= 34) secret.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
-        action(panel, tr("Toon wachtwoord 15 seconden", "Show password for 15 seconds"), false, () -> {
-            if (!unlocked || !secure()) { finish(); return; }
-            shownPassword = secret;
-            secret.setText(bounded(value(entry.getFields().getPassword()), 4096));
-            h.removeCallbacksAndMessages(secret);
-            h.postAtTime(this::hidePassword, secret, SystemClock.uptimeMillis() + VIEW_MS);
-        });
+        lijst = new WachtwoordLijst(this, new WachtwoordLijst.Stijl(ink, muted, card, primary, onPrimary, en), "KeePass",
+                items(entries), this::finish);
+        entries = Collections.emptyList();
+        lijst.lijst(root);
     }
 }

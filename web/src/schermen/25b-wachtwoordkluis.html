@@ -8,19 +8,19 @@
       <h2>Synchronisatiebronnen</h2>
       <button class="strow" id="wk-bitwarden" onclick="if(typeof Android.bitwardenTestOpen === 'function') Android.bitwardenTestOpen(taalId() === 'en')">
         <span class="stic"><span class="ui-icon" data-icon="cloud" aria-hidden="true"></span></span>
-        <span class="sttxt"><b translate="no">Bitwarden Cloud</b><small>Alleen lezen</small></span>
+        <span class="sttxt"><b translate="no">Bitwarden Cloud</b><small>Hele kluis · alleen lezen</small></span>
         <span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span>
       </button>
       <p class="note" id="wk-update" hidden>Werk René Tools bij om Bitwarden Cloud te openen.</p>
     </div>
-    <p class="note">Gebruik voor Bitwarden alleen een aparte testkluis; bij die koppeling zijn wachtwoorden niet zichtbaar.</p>
+    <p class="note">Tools haalt je Bitwarden-kluis versleuteld op; je opent hem met je hoofdwachtwoord. Er gaat niets terug naar Bitwarden.</p>
     <details class="help" id="wk-help">
       <summary data-icon="info">Bitwarden instellen</summary>
       <div class="help-body">
         <ol>
-          <li>Open je testkluis in de browser op vault.bitwarden.eu (EU) of vault.bitwarden.com (VS).</li>
+          <li>Open je kluis in de browser op vault.bitwarden.eu (EU) of vault.bitwarden.com (VS).</li>
           <li>Ga naar Instellingen → Beveiliging → Sleutels → API-sleutel bekijken. Bevestig in Bitwarden. Tools vraagt alleen om client_id en client_secret, niet om je hoofdwachtwoord.</li>
-          <li>Open je verzonnen login. Het item-ID is de tekenreeks van 36 tekens achter itemId= in de adresbalk. Kopieer alleen het ID, niet de hele link.</li>
+          <li>Koppel in Tools en open de kluis met je hoofdwachtwoord. Tools bewaart dat wachtwoord niet; daarna kun je zoeken, bekijken en kopiëren.</li>
         </ol>
         <p>Gebruik bij het invoeren zo mogelijk gesplitst scherm of een tweede vertrouwd scherm. Als je het beveiligde scherm helemaal verlaat, moet je niet-opgeslagen gegevens opnieuw invoeren.</p>
         <p>Voer de gegevens alleen in op het beveiligde Bitwarden-scherm in Tools. Deel de API-sleutel nooit in een chat of screenshot.</p>
@@ -30,7 +30,7 @@
       <h2>Bestand importeren</h2>
       <button class="strow" id="wk-keepass" onclick="if(typeof Android.keepassOpen === 'function') Android.keepassOpen(taalId() === 'en')">
         <span class="stic"><span class="ui-icon" data-icon="key" aria-hidden="true"></span></span>
-        <span class="sttxt"><b translate="no">KeePass</b><small>Lokale .kdbx-kopie</small></span>
+        <span class="sttxt"><b translate="no">KeePass</b><small>Lokale .kdbx-kopie · zoeken en kopiëren</small></span>
         <span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span>
       </button>
       <p class="note" id="wk-keepass-update" hidden>Werk René Tools bij om KeePass te openen.</p>

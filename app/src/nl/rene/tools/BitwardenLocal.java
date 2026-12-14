@@ -9,8 +9,6 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.Set;
 import java.util.UUID;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -19,7 +17,8 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Alleen de Android-proef. De Bitwarden-inhoud blijft versleuteld; koppeling en kopie gaan via AppBackup in Alle appgegevens. */
+/** Koppeling en kopie van Bitwarden op deze telefoon. De Bitwarden-inhoud blijft versleuteld (ook nog met de sleutel van
+ *  deze installatie); alleen de koppeling gaat via AppBackup mee in Alle appgegevens, de kopie wordt opnieuw opgehaald. */
 final class BitwardenLocal {
     private static final String ALIAS = "rt-bitwarden-test-v1";
     private static final String CONFIG = "koppeling", COPY = "kopie";
@@ -137,32 +136,56 @@ final class BitwardenLocal {
         BitwardenReplica.Cloud cloud = BitwardenReplica.Cloud.valueOf(cfg.getString("cloud"));
         String client = cfg.getString("client");
         String bearer = BitwardenReplica.token(cloud, client, cfg.getString("secret"), UUID.fromString(cfg.getString("device")));
-        JSONArray raw = cfg.getJSONArray("selected");
-        Set<UUID> selected = new LinkedHashSet<>();
-        for (int i = 0; i < raw.length(); i++) selected.add(UUID.fromString(raw.getString(i)));
-        JSONObject copy = BitwardenReplica.fetch(BitwardenReplica::download, cloud, bearer, BitwardenReplica.personalAccount(client), selected);
+        JSONObject copy = BitwardenReplica.fetch(BitwardenReplica::download, cloud, bearer, BitwardenReplica.personalAccount(client));
         copy.put("updated", System.currentTimeMillis());
         copy.put("device", cfg.getString("device"));
         return copy;
     }
 
     /** Eerst ophalen; een verkeerde sleutel of regio vervangt nooit een werkende koppeling. */
-    static boolean link(Context c, BitwardenReplica.Cloud cloud, String client, String secret, Set<UUID> selection) throws Exception {
+    static boolean link(Context c, BitwardenReplica.Cloud cloud, String client, String secret) throws Exception {
         int start;
         synchronized (BitwardenLocal.class) { start = generation; }
         BitwardenReplica.personalAccount(client);
-        JSONArray items = new JSONArray();
-        for (UUID id : selection) items.put(id.toString());
         JSONObject cfg = new JSONObject().put("cloud", cloud.name()).put("client", client).put("secret", secret)
-                .put("device", UUID.randomUUID().toString()).put("selected", items).put("auto", false);
-        JSONObject copy = fetch(cfg);
+                .put("device", UUID.randomUUID().toString()).put("auto", true);
+        JSONObject copy;
+        try { copy = fetch(cfg); }
+        catch (Exception e) { uitkomst(c, "koppelen", e, null); throw e; }
         synchronized (BitwardenLocal.class) {
             if (start != generation || !deviceSecure(c)) return false;
             put(c, CONFIG, cfg);
             generation++;
             put(c, COPY, copy);
-            return true;
         }
+        uitkomst(c, "koppelen", null, copy);
+        return true;
+    }
+
+    private static final String STAND = "bitwarden_stand";
+
+    /** Legt de uitkomst vast: in de toestand van deze telefoon en in het logboek, alleen vaste woorden en aantallen. */
+    static void uitkomst(Context c, String wat, Throwable fout, JSONObject copy) {
+        try {
+            android.content.SharedPreferences.Editor e = c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit()
+                    .putLong("poging", System.currentTimeMillis());
+            if (fout == null) {
+                int n = copy == null ? 0 : copy.optJSONArray("items") == null ? 0 : copy.getJSONArray("items").length();
+                int over = copy == null ? 0 : copy.optInt("skipped");
+                e.remove("fout");
+                App.log(c, "BITWARDEN", wat + ": gelukt, " + n + " logins" + (over > 0 ? ", " + over + " overgeslagen (onbekend formaat)" : ""));
+            } else {
+                String reden = BitwardenReplica.reden(fout);
+                e.putString("fout", reden);
+                App.log(c, "BITWARDEN", wat + ": niet gelukt (" + reden + ")");
+            }
+            e.apply();
+        } catch (Throwable ignored) { /* Logboek mag de sync nooit laten mislukken. */ }
+    }
+
+    /** Vaste reden van de laatste mislukte poging, of "" als die lukte. */
+    static String laatsteFout(Context c) {
+        return c.getSharedPreferences(STAND, Context.MODE_PRIVATE).getString("fout", "");
     }
 
     static boolean sync(Context c, boolean automatic, java.util.function.BooleanSupplier enabled) throws Exception {
@@ -175,13 +198,17 @@ final class BitwardenLocal {
             start = generation;
             busy = true;
         }
+        String wat = automatic ? "achtergrond" : "sync";
         try {
-            JSONObject copy = fetch(cfg);
+            JSONObject copy;
+            try { copy = fetch(cfg); }
+            catch (Exception e) { uitkomst(c, wat, e, null); throw e; }
             synchronized (BitwardenLocal.class) {
                 if (start != generation || !enabled.getAsBoolean() || !deviceSecure(c)) return false;
                 put(c, COPY, copy);
-                return true;
             }
+            uitkomst(c, wat, null, copy);
+            return true;
         } finally { synchronized (BitwardenLocal.class) { busy = false; } }
     }
 
@@ -208,19 +235,29 @@ final class BitwardenLocal {
         return String.format(java.util.Locale.ROOT, "%02x%02x%02x%02x", hash[0] & 255, hash[1] & 255, hash[2] & 255, hash[3] & 255);
     }
 
+    /** De kopie om te ontgrendelen (nog versleuteld zoals Bitwarden hem gaf), of null. */
+    static synchronized JSONObject kopie(Context c) throws Exception {
+        JSONObject cfg = read(c, CONFIG);
+        if (cfg == null) return null;
+        JSONObject copy = read(c, COPY);
+        return copy != null && cfg.getString("device").equals(copy.optString("device")) && copy.has("unlock") ? copy : null;
+    }
+
     static synchronized JSONObject status(Context c) throws Exception {
         JSONObject cfg = read(c, CONFIG);
         if (cfg == null) return new JSONObject().put("linked", false);
         JSONObject copy = read(c, COPY);
         boolean good = copy != null && cfg.getString("device").equals(copy.optString("device"));
-        return new JSONObject().put("linked", true).put("auto", cfg.optBoolean("auto"))
+        return new JSONObject().put("linked", true).put("auto", cfg.optBoolean("auto")).put("fout", laatsteFout(c))
+                .put("skipped", good ? copy.optInt("skipped") : 0)
                 .put("cloud", cfg.getString("cloud")).put("count", good ? copy.getJSONArray("items").length() : 0)
-                .put("selected", cfg.getJSONArray("selected").length()).put("updated", good ? copy.optLong("updated") : 0)
+                .put("unlock", good && copy.has("unlock")).put("updated", good ? copy.optLong("updated") : 0)
                 .put("fingerprint", good ? fingerprint(copy.getJSONArray("items")) : "");
     }
 
     static synchronized void unlink(Context c) throws Exception {
         generation++;
+        c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit().clear().apply();
         file(c, CONFIG).delete();
         file(c, COPY).delete();
         keyStore().deleteEntry(ALIAS);

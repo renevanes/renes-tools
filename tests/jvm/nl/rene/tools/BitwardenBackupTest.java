@@ -86,29 +86,29 @@ public final class BitwardenBackupTest {
         check(ready.length() == 1 && !AppData.keepPrefsFile(BitwardenBackup.READY));
         JSONObject portable = ready.getJSONObject(BitwardenBackup.READY);
         JSONObject cfg = portable.getJSONObject("config");
-        JSONObject replica = portable.getJSONObject("copy");
+        // De kopie van de kluis gaat niet mee (opnieuw op te halen); de koppeling wel, zonder achtergrondsync.
+        check(!portable.has("copy") && portable.getInt("version") == 2);
         check(cfg.getString("secret").equals(API_SECRET) && cfg.getString("cloud").equals("EU"));
-        check(cfg.getJSONArray("selected").getString(0).equals(ITEM) && !cfg.getBoolean("auto"));
-        check(!cfg.getString("device").equals(DEVICE) && cfg.getString("device").equals(replica.getString("device")));
+        check(!cfg.has("selected") && !cfg.getBoolean("auto"));
+        check(!cfg.getString("device").equals(DEVICE));
         UUID.fromString(cfg.getString("device"));
-        check(replica.getLong("updated") == 100 && replica.getJSONArray("items").getJSONObject(0)
-                .getJSONObject("login").getString("password").equals(ENC));
+        // Een oudere back-up (versie 1, met gekozen items en een kopie) levert alleen de koppeling.
+        JSONObject oud = new JSONObject(snapshot.toString()).put("version", 1).put("copy", copy());
+        oud.getJSONObject("config").put("selected", new JSONArray().put(ITEM));
+        JSONObject oudKlaar = BitwardenBackup.clean(oud, UUID.randomUUID());
+        check(oudKlaar.getBoolean("linked") && !oudKlaar.has("copy") && !oudKlaar.getJSONObject("config").has("selected"));
 
         check(!AppBackup.readyPrefs(PREFS, new byte[]{'{', '}'}).has(BitwardenBackup.READY));
         JSONObject empty = AppBackup.readyPrefs(PREFS, secrets(BitwardenBackup.snapshot(null, null))).getJSONObject(BitwardenBackup.READY);
         check(!empty.getBoolean("linked") && !empty.has("config"));
-        check(!BitwardenBackup.snapshot(config(), copy().put("device", OTHER)).has("copy"));
+        check(!snapshot.has("copy"));
         JSONObject bad = new JSONObject(snapshot.toString());
         bad.getJSONObject("config").put("cloud", "andere.example");
         refuses(bad);
         bad = new JSONObject(snapshot.toString());
-        bad.getJSONObject("copy").put("accountId", OTHER);
+        bad.getJSONObject("config").put("client", "organization." + OTHER);
         refuses(bad);
-        bad = new JSONObject(snapshot.toString());
-        bad.getJSONObject("copy").getJSONArray("items").getJSONObject(0).put("id", OTHER);
-        refuses(bad);
-        bad = new JSONObject(snapshot.toString());
-        bad.getJSONObject("copy").getJSONArray("items").getJSONObject(0).getJSONObject("login").put("password", "leesbare invoer");
+        bad = new JSONObject(snapshot.toString()).put("version", 3);
         refuses(bad);
         moveAndUndo();
     }

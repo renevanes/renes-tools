@@ -1,0 +1,27 @@
+# Wachtwoordkluis: Bitwarden en KeePass
+
+Alles alleen lezen; Tools verandert niets in Bitwarden of in je KeePass-bestand.
+
+## Bitwarden Cloud
+1. **Start → Wachtwoordkluis → Bitwarden Cloud**, ontgrendel met de schermvergrendeling.
+2. Kies de regio (EU of VS) en vul je persoonlijke API-sleutel in (webkluis: **Instellingen → Beveiliging → Sleutels →
+   API-sleutel bekijken**; `client_id` begint met `user.`). Het hoofdwachtwoord vraagt Tools hier niet.
+3. **Koppel en haal de kluis op** haalt alle persoonlijke logins en die van je organisaties op, versleuteld zoals Bitwarden
+   ze bewaart (`/sync`). Achtergrondsync staat daarna aan (ongeveer elk uur, Android kiest het moment).
+4. **Kluis openen** met je hoofdwachtwoord: Tools leidt de sleutel af (PBKDF2-SHA256 of Argon2id, zoals je account
+   ingesteld is) en ontsleutelt alleen in het geheugen van het venster, hooguit 5 minuten en zolang het in beeld is.
+   Zoeken, bekijken, kopiëren (het klembord wordt na 45 seconden leeggemaakt) en een website openen.
+
+Niet ondersteund: accounts zonder hoofdwachtwoord (SSO, key connector), TOTP-codes, bijlagen en andere soorten items dan
+logins. Een login in een onbekend formaat wordt overgeslagen en geteld; de rest gaat door.
+
+## KeePass
+Een kopie van een `.kdbx` (KDBX 4 of 4.1, alleen hoofdwachtwoord) blijft versleuteld op de telefoon. Openen met het
+hoofdwachtwoord geeft dezelfde lijst: zoeken, bekijken en kopiëren.
+
+## Privacy
+- De API-sleutel en de kopie staan versleuteld met een eigen sleutel uit de Android Keystore, buiten de Android-back-up.
+  De koppeling (met API-sleutel) gaat alleen mee in de versleutelde **Alle appgegevens**; de kopie van de kluis niet
+  (opnieuw op te halen). Na terugzetten staat achtergrondsync uit tot je hem aanzet.
+- Het hoofdwachtwoord en wat ontsleuteld is worden nooit bewaard, gelogd of aan de WebView gegeven.
+- Het logboek (soort `BITWARDEN`) bevat alleen vaste woorden en aantallen.
