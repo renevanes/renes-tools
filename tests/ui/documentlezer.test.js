@@ -52,6 +52,17 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { window._kc = null; window._kcN = kcNaMaken; kcNaMaken = i => { window._kc = i; return true; }; dlPdf(); }); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => window._kc && window._kc[0].name === 'Jaarverslag.pdf' && window._kc[0].source === 'lezer'), 'omzetten naar PDF: daarna vanzelf de kluis in (herkomst lezer)');
     await pg.evaluate(() => { kcNaMaken = window._kcN; });
+    // Word als pagina met opmaak (wens van Rene, 14-12-2026)
+    await pg.evaluate(() => { Android._dlz.kies = 'Nieuwsbrief.docx'; dlKies(); }); await pg.waitForTimeout(100);
+    if (await pg.isVisible('#sheet.on')) await pg.evaluate(() => [...$('#sheet-acts').children].find(x => /telefoon/.test(x.textContent)).click());
+    await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => $('#dl-doc').classList.contains('dl-pagina') && getComputedStyle($('#dl-doc')).backgroundColor === 'rgb(255, 255, 255)' && !$('#dl-doc .dl-titel')), 'Word: witte pagina, ook in ' + scheme + ', zonder dubbele titel');
+    ok(await pg.evaluate(() => { const h = $('#dl-doc .dl-h'), s = h.querySelector('span'); return getComputedStyle(h).textAlign === 'center' && s.style.color === 'rgb(47, 84, 150)' && parseFloat(getComputedStyle(s).fontSize) > parseFloat(getComputedStyle($('#dl-doc')).fontSize) * 2; }), 'kop: kleur, grootte en gecentreerd');
+    ok(await pg.evaluate(() => { const p = $('#dl-doc .dl-p'), sp = [...p.querySelectorAll('span')]; return p.style.backgroundColor === 'rgb(238, 238, 238)' && p.style.textIndent.startsWith('max(-') && sp[0].style.color === 'rgb(192, 0, 0)' && sp[1].style.backgroundColor === 'rgb(255, 255, 0)'; }), 'alinea: achtergrond, inspringen, kleur en markering');
+    ok(await pg.evaluate(() => { const s = [...$('#dl-doc .dl-p').querySelectorAll('span')][2]; return s.textContent === 'boos' && !s.style.color && !s.style.background && !s.style.fontSize; }), 'een rare kleur of grootte wordt niet gebruikt');
+    ok(await pg.evaluate(() => !!$('#dl-doc .dl-wit') && $('#dl-doc img.dl-beeld').style.width === '49.9%' && $('#dl-doc td').style.backgroundColor === 'rgb(31, 78, 121)'), 'witregel, plaatje op zijn breedte, tabelcel met kleur');
+    ok(await pg.evaluate(() => getComputedStyle($('#dl-doc td')).color === 'rgb(255, 255, 255)'), 'tekst zonder eigen kleur op een donkere cel wordt wit (zoals in Word)');
+    await pg.evaluate(() => { Android._dlz.kies = ''; });
     // Een zip: bestanden openen, Terug
     await pg.evaluate(() => { Android._dlz.kies = 'Map.zip'; dlKies(); }); await pg.waitForTimeout(100);
     if (await pg.isVisible('#sheet.on')) await pg.evaluate(() => [...$('#sheet-acts').children].find(x => /telefoon/.test(x.textContent)).click());

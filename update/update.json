@@ -1,15 +1,30 @@
 {
   "app": "Tools",
-  "versionName": "1.364",
-  "versionCode": 365,
-  "nativeLevel": 305,
+  "versionName": "1.366",
+  "versionCode": 367,
+  "nativeLevel": 307,
   "web": "index.html",
-  "webSha256": "c8acb889a94e655c8599360c66f7e53fe15b6295afae8c1799f192cb3f536b6d",
+  "webSha256": "7fbf6af2947239d32ccb33ae08a8e1122a2f7aa683468a5a259906b47ad012ef",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "451002f753ec0f16c6ce66b286d8fb52f569b76711f8aed0fb3ec988e377b1a1",
-  "apkBytes": 33856721,
+  "apkSha256": "11de8c618f01aa6a8dd184c3e8394decc33d993b312cb29b1a710d80030d0175",
+  "apkBytes": 33886287,
   "changelog": [
+    {
+      "version": "1.366",
+      "date": "2026-12-14",
+      "changes": [
+        "Documentlezer: een Word-document staat er nu met zijn opmaak, als een witte pagina: lettergrootte, kleuren, markeringen, uitlijning, inspringen, witregels, plaatjes op hun breedte en gekleurde tabelcellen."
+      ]
+    },
+    {
+      "version": "1.365",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoorden ziet er nu uit zoals bekende wachtwoordmanagers: een letter per item, het wachtwoord kopiëren met één tik, lang drukken voor meer, filters (favorieten, logins, notities, 2FA, mappen) en sorteren. Een item toont zijn gegevens in overzichtelijke kaarten met een sterktemeter.",
+        "Nieuw in Wachtwoorden: favorieten en mappen, een generator met een schuif voor de lengte, en een gezondheidscheck (schildje bovenaan) voor zwakke, dubbele en oude wachtwoorden, alleen op de telefoon."
+      ]
+    },
     {
       "version": "1.364",
       "date": "2026-12-14",
@@ -154,24 +169,8 @@
         "Facturen: Dossier → Meer → Alles opnieuw controleren leest elke factuur opnieuw wanneer je wilt.",
         "Facturen: bij Bewaren wordt alleen wat je veranderde als \"zelf ingevuld\" onthouden; de rest blijft herkend en kan later nog verbeterd worden."
       ]
-    },
-    {
-      "version": "1.346",
-      "date": "2026-12-11",
-      "changes": [
-        "Facturen: dezelfde factuur die in twee mails binnenkwam (of van een afzender met een andere naam) staat in het Dossier nu op één regel: zelfde leverancier en nummer, of zelfde datum en bedrag.",
-        "Melden: een melding over Facturen noemt nu ook regels die op elkaar lijken (mogelijk dubbel), als kenmerken."
-      ]
-    },
-    {
-      "version": "1.345",
-      "date": "2026-12-11",
-      "changes": [
-        "Notities: je notities staan nu meteen in beeld, ook op een klein scherm. De grote teltegels zijn één regel boven de lijst, de filters staan op één regel die opzij schuift, Inspreken zit in de kop en Backup maken in het menu ⋯.",
-        "Podcasts: als er iets anders gaat spelen, springt de focus (TalkBack) niet meer naar boven en blijven je vinkjes bij Misschien gemist staan."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-365-451002f753ec.apk",
-  "webSig2": "TmpWFU/K9/iD3itghKxXI9Pn4j17HvdM3lWN3/p8gBVJ5ctskI2Gb6Iare+29LTdTEz/CCU+5bk7OAps8szvS2C6CzhYiQ4jktAhMeJ2L2CpKbEzTFTYlUZEgJU/cHR/4v3ZeX1Xep7Cb5PVwypjTsw1JpHq4opXqK1A/gFzYZJSwZW575FGIIgGGcUhXKJezO6bNUwg+b3aJOQyYWBM2iYAjm5BXSrmK+YY48ijRUVQ3XCH2Cnl/NiN7pi2Mh8Oy5ZMXqpAVNWtfiBKH5gdkfek0wMIH5Gta6gjihODYQhNTO2CVTspzwlkKWf75MkoRxk+cQxsWYmEprIe4LgeLZNZ4fpZcc7CKIqLY5dgOPS0NRaBmP4Yurtq/Ehn9jJ03KGpq1CdOwQR3a9tyGK6dNeVMhBvwKc1tEfLHMQfcXV+RE1zP45K8u2QbPgNrBx7wjirKSYHRSFrqHoJttVc3XXnfwVq1sEzmT/m5NNMnsMnmX80PqwNtd6BDY4D6yjt"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-367-11de8c618f01.apk",
+  "webSig2": "iP5SnMgROKmL9PvV8/whfp2yPWWX3/AdLhreuz+oHp/mvfQHJY/cydFvAWklgNGR6ez25zC+If+6eQ/XEw1Qh581wOAo2YIO0CSWzqNhLOht9Z96XgdqO6dDcCLuGy7HUMz2Hz7vnT75HSxJKi8rbybOuVbpS0CiegwzPKLhCED1R+DvZmfHnPThXsJPoc12V4mYufmtviX50k5tIQXWBy60k5b/ueXzveZvkMuvdYlnzwqbZTA3+37G162HGOzdeCJNHN0CwHoMJgBI9/NYMkNjEQhqKU/lY6gL60NWuvozrmEhjy63KW6kaPHmcij6Mt9Yfu9bg6GH77C2pQPJh1+Ly0ZPg59SWO5lhJJYOKQ3iV3XWY/NYDeGImchJRl1jVcsm5BSw2PFi2QrIJ8cybYBp7LOENss85Z6A9p0aD1gIVBBMzerhDxRQ4F7qp99Sguky9o94oJqU3/vThHlaHjjbLymwMnayjDJ6z44JBbLnMh06VFLIXItxuRl8edr"
 }

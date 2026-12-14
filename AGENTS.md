@@ -1963,6 +1963,15 @@ geëxporteerd). Niet in de Play-versie.
   `DocOoxml` (docx/xlsx/pptx), `DocOdf`, `DocRtf`, `DocTekst` (tekst, Markdown, CSV, JSON, HTML), `DocMail` (eml, msg),
   `DocOud` met `DocCfb` (doc, xls, ppt). XML alleen via `DocXml.lees` (SAX zonder externe entiteiten, `EntityGuard`); zip via
   `DocXml.zip`/`item` met grenzen per stuk, samen en aantal (zipbommen). Macro's en formules worden niet uitgevoerd.
+- **Word met opmaak** (wens van Rene, 14-12-2026: "ik zie niks van de opmaak"): `DocOoxml.docx` lost de stijlen op
+  (`Stijlen`: docDefaults, standaardalinea, `basedOn` (hooguit 20 stappen), alinea- en tekenstijl, eigen opmaak; `Rp`/`Pp`)
+  en het model krijgt `pagina` met `basis` (gewone tekstgrootte, pt), `breedte` (tekstbreedte van de pagina) en `letter`.
+  Per stukje tekst alleen wat afwijkt (`DocModel.Letter`: grootte, kleur, markering, hoog/laag, serif/mono), per alinea
+  `DocModel.Vorm` (uitlijning, inspringen, ruimte ervoor/erna, achtergrond), lege alinea's als `wit` (hooguit twee), plaatjes
+  met hun breedte (`w`) en tabelcellen met hun kleur (`bg`). Van `mc:AlternateContent` alleen de eerste keuze (anders staan
+  tekstvakken dubbel). Kleuren zijn altijd 6 hexcijfers (`DocModel.hex`) en de interface controleert alles nog eens
+  (`dlKleur`, `dlGetal`); groottes in em ten opzichte van `basis`. De interface toont het als witte pagina (`.dl-pagina`, ook
+  in donker). De knop Openen (`#dl-elders`) is er alleen voor pdf, beeld, epub en media (Java weigert de rest).
 - **Geheugen**: het bestand staat alleen in een stapel in het geheugen (`STAPEL`, hooguit `MAX_STAPEL`): een bestand uit een
   zip of een bijlage komt erbovenop, Terug (`dlTerug`, ook de terugknop) haalt het eraf; weg bij Sluiten of als de app stopt.
   Alleen de bovenste twee niveaus houden hun JSON (`erop`; de grens `MAX_SAMEN` telt bestanden én JSON); uit beeld of bij

@@ -70,6 +70,43 @@ public class DocLezerTest {
         check(tel(u, "beeld") == 1 && j.contains("data:image/png;base64,"), "plaatje mee");
         check(!plat(u).contains("weg") && plat(u).contains("Na de wijziging"), "verwijderde tekst niet");
 
+        // Opmaak van Word (wens van Rene, 14-12-2026: niet alleen de tekst, ook hoe het eruitziet)
+        Map<String, byte[]> op = new LinkedHashMap<>();
+        op.put("word/document.xml", ("<w:document " + W + " xmlns:mc=\"m\" xmlns:wp=\"p\"><w:body>"
+                + "<w:p><w:pPr><w:pStyle w:val=\"Titel\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:t>Nieuwsbrief</w:t></w:r></w:p>"
+                + "<w:p><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/><w:spacing w:before=\"240\" w:after=\"0\"/><w:shd w:fill=\"EEEEEE\"/><w:rPr><w:sz w:val=\"80\"/></w:rPr></w:pPr>"
+                + "<w:r><w:rPr><w:color w:val=\"C00000\"/><w:sz w:val=\"28\"/></w:rPr><w:t>rood groot</w:t></w:r>"
+                + "<w:r><w:rPr><w:highlight w:val=\"yellow\"/><w:vertAlign w:val=\"superscript\"/></w:rPr><w:t>geel</w:t></w:r>"
+                + "<w:r><w:rPr><w:color w:val=\"auto\"/><w:rFonts w:ascii=\"Courier New\"/></w:rPr><w:t>vast</w:t></w:r>"
+                + "<w:r><w:rPr><w:color w:val=\"zz&quot;;x\"/></w:rPr><w:t>boos</w:t></w:r></w:p>"
+                + "<w:p><w:pPr><w:pStyle w:val=\"Lijst\"/><w:pPrChange><w:pPr><w:pStyle w:val=\"Titel\"/><w:jc w:val=\"right\"/></w:pPr></w:pPrChange></w:pPr><w:r><w:rPr><w:color w:val=\"00B050\"/><w:rPrChange><w:rPr><w:color w:val=\"7030A0\"/></w:rPr></w:rPrChange></w:rPr><w:t>punt een</w:t></w:r></w:p>"
+                + "<w:p><w:pPr><w:pStyle w:val=\"Lijst\"/></w:pPr><w:r><w:t>punt twee</w:t></w:r></w:p>"
+                + "<w:p/><w:p/><w:p/><w:p/>"
+                + "<w:p><w:r><mc:AlternateContent><mc:Choice><w:drawing><wp:inline><wp:extent cx=\"1270000\" cy=\"10\"/><a:blip xmlns:a=\"x\" r:embed=\"rIdP\"/></wp:inline></w:drawing></mc:Choice>"
+                + "<mc:Fallback><w:pict><w:txbxContent><w:p><w:r><w:t>dubbel</w:t></w:r></w:p></w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>"
+                + "<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:fill=\"1F4E79\"/></w:tcPr><w:p><w:r><w:rPr><w:color w:val=\"FFFFFF\"/></w:rPr><w:t>Wit op blauw</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+                + "<w:sectPr><w:pgSz w:w=\"11906\"/><w:pgMar w:left=\"1440\" w:right=\"1440\"/></w:sectPr></w:body></w:document>").getBytes(StandardCharsets.UTF_8));
+        op.put("word/styles.xml", ("<w:styles " + W + "><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val=\"22\"/><w:rFonts w:ascii=\"Calibri\"/></w:rPr></w:rPrDefault>"
+                + "<w:pPrDefault><w:pPr><w:spacing w:after=\"160\"/></w:pPr></w:pPrDefault></w:docDefaults>"
+                + "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Standaard\"><w:name w:val=\"Normal\"/></w:style>"
+                + "<w:style w:type=\"paragraph\" w:styleId=\"Titel\"><w:name w:val=\"Title\"/><w:basedOn w:val=\"Standaard\"/><w:rPr><w:sz w:val=\"56\"/><w:color w:val=\"2F5496\"/></w:rPr></w:style>"
+                + "<w:style w:type=\"paragraph\" w:styleId=\"Lijst\"><w:basedOn w:val=\"Standaard\"/><w:pPr><w:contextualSpacing/></w:pPr></w:style>"
+                + "<w:style w:type=\"paragraph\" w:styleId=\"Kring\"><w:basedOn w:val=\"Kring\"/></w:style></w:styles>").getBytes(StandardCharsets.UTF_8));
+        op.put("word/_rels/document.xml.rels", "<Relationships><Relationship Id=\"rIdP\" Target=\"media/image1.png\"/></Relationships>".getBytes(StandardCharsets.UTF_8));
+        op.put("word/media/image1.png", PNG);
+        u = DocLezer.lees("brief.docx", zipB(op));
+        j = json(u);
+        check(j.contains("\"pagina\":true,\"basis\":11,\"breedte\":451.5"), "Word: als pagina, gewone tekst 11 pt, tekstbreedte uit de pagina: " + j.substring(0, Math.min(200, j.length())));
+        check(j.contains("{\"s\":\"kop\",\"n\":1,\"t\":[{\"x\":\"Nieuwsbrief\",\"z\":28,\"c\":\"2F5496\"}],\"j\":\"c\",\"na\":8}"), "titel: grootte en kleur uit de stijl (met basedOn), gecentreerd: " + j);
+        check(j.contains("{\"x\":\"rood groot\",\"z\":14,\"c\":\"C00000\"}") && j.contains("{\"x\":\"geel\",\"h\":\"FFFF00\",\"v\":1}")
+                && j.contains("{\"x\":\"vast\",\"f\":\"mono\"}") && j.contains("\"boos\"") && !j.contains("zz"), "kleur, grootte, markering, hoog gezet, letter; een rare kleur valt weg");
+        check(j.contains("\"il\":36,\"fi\":-18,\"vb\":12,\"bg\":\"EEEEEE\""), "inspringen, ruimte ervoor (erna 0) en achtergrond van de alinea: " + j);
+        check(j.contains("{\"s\":\"p\",\"t\":[{\"x\":\"punt een\",\"c\":\"00B050\"}]}") && j.contains("{\"s\":\"p\",\"t\":[\"punt twee\"],\"na\":8}") && !j.contains("7030A0"),
+                "bijgehouden wijziging: de opmaak van nu, niet die van ervoor; tussen alinea's met dezelfde stijl (contextualSpacing) geen ruimte: " + j);
+        check(tel(u, "wit") == 2, "lege alinea's: hooguit twee witregels");
+        check(!plat(u).contains("dubbel") && j.contains("\"w\":100"), "AlternateContent: alleen de eerste keuze; plaatje met zijn breedte");
+        check(j.contains("\"bg\":[[\"1F4E79\"]]") && j.contains("{\"x\":\"Wit op blauw\",\"c\":\"FFFFFF\"}"), "tabelcel met achtergrond");
+
         // Een DOCTYPE met eigen entiteiten wordt nooit gelezen
         Map<String, byte[]> boos = new LinkedHashMap<>(docx);
         boos.put("word/document.xml", "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY a \"aaaa\"><!ENTITY b \"&a;&a;&a;&a;\">]><w:document><w:body><w:p><w:r><w:t>&b;</w:t></w:r></w:p></w:body></w:document>".getBytes(StandardCharsets.UTF_8));

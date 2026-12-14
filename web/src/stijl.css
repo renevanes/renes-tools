@@ -1560,6 +1560,12 @@ body.er-reading .speech-player,body.solo .speech-player{bottom:calc(12px + env(s
 .dl-tabel td,.dl-tabel th{border:1px solid var(--line);padding:4px 8px;vertical-align:top;text-align:left;min-width:3em}.dl-tabel th{background:var(--hi);font-weight:700}
 .dl-link{color:var(--primary);text-decoration:underline}
 .dl-bestanden{margin:0 0 .8em}
+/* Word als pagina: wit papier en zwarte tekst, zoals het document bedoeld is (ook in donker) */
+.dl-doc.dl-pagina{background:#fff;color:#000;color-scheme:light;font-family:Calibri,Carlito,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.35;padding:20px 18px}
+.dl-doc.dl-pagina.dl-serif{font-family:Cambria,Georgia,"Times New Roman",serif}
+.dl-pagina .dl-p{margin:0}.dl-pagina .dl-h{margin:0;line-height:1.25}.dl-pagina .dl-h.dl-hz{font-size:1em;font-weight:400}
+.dl-pagina .dl-link{color:#0563C1}.dl-pagina .dl-teken{color:inherit}.dl-pagina .dl-beeld{border-radius:0;margin-top:.2em;margin-bottom:.2em}
+.dl-pagina .dl-tabel td,.dl-pagina .dl-tabel th{border-color:#bbb}.dl-pagina .dl-tabel th{background:#f2f2f2}.dl-pagina .dl-tabel table{font-size:1em}.dl-doc.dl-pagina mark.dl-hit{background:#FFD54F;color:#000}.dl-doc.dl-pagina mark.dl-hit.cur{background:#FF9800}
 .dl-doc mark.dl-hit{background:color-mix(in srgb,#FFD54F 70%,var(--card));color:inherit;border-radius:3px}.dl-doc mark.dl-hit.cur{background:#FF9800;color:#000}
 .clist .tx-meer .r1 b{color:var(--primary);text-align:center}
 .pctabs[id$="-kt-tabs"] button{flex:1 1 0}
