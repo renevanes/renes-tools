@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.365",
-  "versionCode": 366,
-  "nativeLevel": 306,
+  "versionName": "1.366",
+  "versionCode": 367,
+  "nativeLevel": 307,
   "web": "index.html",
-  "webSha256": "0f0b8bc3526a4690b903255ab49c15f9807052b8c627e91a1bc0626f047a2781",
+  "webSha256": "7fbf6af2947239d32ccb33ae08a8e1122a2f7aa683468a5a259906b47ad012ef",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "53e43a6e5bba1d89a47baef7d0e286a61d5fe4b2f506f739e2ab2ae52ef634b1",
-  "apkBytes": 33878095,
+  "apkSha256": "11de8c618f01aa6a8dd184c3e8394decc33d993b312cb29b1a710d80030d0175",
+  "apkBytes": 33886287,
   "changelog": [
+    {
+      "version": "1.366",
+      "date": "2026-12-14",
+      "changes": [
+        "Documentlezer: een Word-document staat er nu met zijn opmaak, als een witte pagina: lettergrootte, kleuren, markeringen, uitlijning, inspringen, witregels, plaatjes op hun breedte en gekleurde tabelcellen."
+      ]
+    },
     {
       "version": "1.365",
       "date": "2026-12-14",
@@ -162,16 +169,8 @@
         "Facturen: Dossier → Meer → Alles opnieuw controleren leest elke factuur opnieuw wanneer je wilt.",
         "Facturen: bij Bewaren wordt alleen wat je veranderde als \"zelf ingevuld\" onthouden; de rest blijft herkend en kan later nog verbeterd worden."
       ]
-    },
-    {
-      "version": "1.346",
-      "date": "2026-12-11",
-      "changes": [
-        "Facturen: dezelfde factuur die in twee mails binnenkwam (of van een afzender met een andere naam) staat in het Dossier nu op één regel: zelfde leverancier en nummer, of zelfde datum en bedrag.",
-        "Melden: een melding over Facturen noemt nu ook regels die op elkaar lijken (mogelijk dubbel), als kenmerken."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-366-53e43a6e5bba.apk",
-  "webSig2": "knHXP8PPs+QyhNDWkmT2oOfWR8aSi1cSn0DoyS8pwlTkkKgkkfaCryaDpSAVucB0V86mwLDCn8AESTUwBeAPyKRcDilMqwMhXMYEe8OUszD/9gUnIhfgoEgK3407vHeYRg0ld+DXTaga9DIdA2dmEJJ2AyACE7MCGvhnIVc520dUHumhvW7P6+BRvAOoctwSvy5BNpEqiqoTCY8pWUC4zT1YfUnleexPCu+FlPrhjbqJQpo5TkunFgxpCi6ZdVJ58+lkAvxhS0Le8nuTJfZCvi10BDknThaM/jhB+scKKHEqRznvwdcwiEQaD54juBp/rH0JFXVjl76CnBFPgSMv3z6Pb/pe5ujp2aD7JgyusyImvqFGBeQ+dZk29Uc3iIhDROOyT5zZ4aWYdPIXjPp3Qlt1SuYddYCD4Go/54CZaPJ2rA4QedavwUdJogEQppBDGjaGmOxeHVLItLiV1lH/toOessP7exYlijNTtTnbr9j/j2V7u9BPa5yjM/0A7wpl"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-367-11de8c618f01.apk",
+  "webSig2": "iP5SnMgROKmL9PvV8/whfp2yPWWX3/AdLhreuz+oHp/mvfQHJY/cydFvAWklgNGR6ez25zC+If+6eQ/XEw1Qh581wOAo2YIO0CSWzqNhLOht9Z96XgdqO6dDcCLuGy7HUMz2Hz7vnT75HSxJKi8rbybOuVbpS0CiegwzPKLhCED1R+DvZmfHnPThXsJPoc12V4mYufmtviX50k5tIQXWBy60k5b/ueXzveZvkMuvdYlnzwqbZTA3+37G162HGOzdeCJNHN0CwHoMJgBI9/NYMkNjEQhqKU/lY6gL60NWuvozrmEhjy63KW6kaPHmcij6Mt9Yfu9bg6GH77C2pQPJh1+Ly0ZPg59SWO5lhJJYOKQ3iV3XWY/NYDeGImchJRl1jVcsm5BSw2PFi2QrIJ8cybYBp7LOENss85Z6A9p0aD1gIVBBMzerhDxRQ4F7qp99Sguky9o94oJqU3/vThHlaHjjbLymwMnayjDJ6z44JBbLnMh06VFLIXItxuRl8edr"
 }
