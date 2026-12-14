@@ -212,8 +212,8 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <activity android:name=".BitwardenTestActivity" android:configChanges="uiMode" android:exported="false" android:excludeFromRecents="true" />
-        <activity android:name=".KeePassActivity" android:configChanges="uiMode" android:exported="false" android:excludeFromRecents="true" />
+        <activity android:name=".BitwardenTestActivity" android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" android:exported="false" android:excludeFromRecents="true" />
+        <activity android:name=".KeePassActivity" android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" android:exported="false" android:excludeFromRecents="true" />
         <activity android:name=".WachtwoordenActivity" android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" android:exported="false" android:excludeFromRecents="true" />
         <service android:name=".BitwardenSyncJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 

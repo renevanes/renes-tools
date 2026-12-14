@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.365",
+    "date": "2026-12-14",
+    "changes": [
+      "Wachtwoorden ziet er nu uit zoals bekende wachtwoordmanagers: een letter per item, het wachtwoord kopiëren met één tik, lang drukken voor meer, filters (favorieten, logins, notities, 2FA, mappen) en sorteren. Een item toont zijn gegevens in overzichtelijke kaarten met een sterktemeter.",
+      "Nieuw in Wachtwoorden: favorieten en mappen, een generator met een schuif voor de lengte, en een gezondheidscheck (schildje bovenaan) voor zwakke, dubbele en oude wachtwoorden, alleen op de telefoon."
+    ]
+  },
+  {
+    "version": "1.364",
+    "date": "2026-12-14",
+    "changes": [
+      "Wachtwoordkluis: de tegel opent nu meteen je wachtwoorden, zonder tussenscherm. KeePass-bestand kiezen en Bitwarden Cloud koppelen staan onder Importeren in de kluis, zonder dat je nog een keer hoeft te ontgrendelen (alleen na het kiezen van een bestand vraagt KeePass het nog één keer)."
+    ]
+  },
+  {
+    "version": "1.363",
+    "date": "2026-12-14",
+    "changes": [
+      "Documentlezer: bij een Word-document (en andere documenten die de Documentlezer zelf toont) staat geen knop Openen meer die naar een leeg PDF-scherm ging."
+    ]
+  },
+  {
     "version": "1.362",
     "date": "2026-12-14",
     "changes": [

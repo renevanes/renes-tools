@@ -1,15 +1,37 @@
 {
   "app": "Tools",
-  "versionName": "1.362",
-  "versionCode": 363,
-  "nativeLevel": 303,
+  "versionName": "1.365",
+  "versionCode": 366,
+  "nativeLevel": 306,
   "web": "index.html",
-  "webSha256": "9c44770be62cfbaece5dc127f78ebb4aa0fd83d4ee5e2da8bbf42d2f61497bdd",
+  "webSha256": "0f0b8bc3526a4690b903255ab49c15f9807052b8c627e91a1bc0626f047a2781",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "144a6962fc43a8036b421dce168d140f718c8db4882a92d8d280222c3a6c3115",
-  "apkBytes": 33852625,
+  "apkSha256": "53e43a6e5bba1d89a47baef7d0e286a61d5fe4b2f506f739e2ab2ae52ef634b1",
+  "apkBytes": 33878095,
   "changelog": [
+    {
+      "version": "1.365",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoorden ziet er nu uit zoals bekende wachtwoordmanagers: een letter per item, het wachtwoord kopiëren met één tik, lang drukken voor meer, filters (favorieten, logins, notities, 2FA, mappen) en sorteren. Een item toont zijn gegevens in overzichtelijke kaarten met een sterktemeter.",
+        "Nieuw in Wachtwoorden: favorieten en mappen, een generator met een schuif voor de lengte, en een gezondheidscheck (schildje bovenaan) voor zwakke, dubbele en oude wachtwoorden, alleen op de telefoon."
+      ]
+    },
+    {
+      "version": "1.364",
+      "date": "2026-12-14",
+      "changes": [
+        "Wachtwoordkluis: de tegel opent nu meteen je wachtwoorden, zonder tussenscherm. KeePass-bestand kiezen en Bitwarden Cloud koppelen staan onder Importeren in de kluis, zonder dat je nog een keer hoeft te ontgrendelen (alleen na het kiezen van een bestand vraagt KeePass het nog één keer)."
+      ]
+    },
+    {
+      "version": "1.363",
+      "date": "2026-12-14",
+      "changes": [
+        "Documentlezer: bij een Word-document (en andere documenten die de Documentlezer zelf toont) staat geen knop Openen meer die naar een leeg PDF-scherm ging."
+      ]
+    },
     {
       "version": "1.362",
       "date": "2026-12-14",
@@ -148,32 +170,8 @@
         "Facturen: dezelfde factuur die in twee mails binnenkwam (of van een afzender met een andere naam) staat in het Dossier nu op één regel: zelfde leverancier en nummer, of zelfde datum en bedrag.",
         "Melden: een melding over Facturen noemt nu ook regels die op elkaar lijken (mogelijk dubbel), als kenmerken."
       ]
-    },
-    {
-      "version": "1.345",
-      "date": "2026-12-11",
-      "changes": [
-        "Notities: je notities staan nu meteen in beeld, ook op een klein scherm. De grote teltegels zijn één regel boven de lijst, de filters staan op één regel die opzij schuift, Inspreken zit in de kop en Backup maken in het menu ⋯.",
-        "Podcasts: als er iets anders gaat spelen, springt de focus (TalkBack) niet meer naar boven en blijven je vinkjes bij Misschien gemist staan."
-      ]
-    },
-    {
-      "version": "1.344",
-      "date": "2026-12-11",
-      "changes": [
-        "Probleem melden heet nu Melden of voorstellen: je kunt ook een idee, verbetering of uitbreiding doorgeven, zodat Claude er een voorstel van maakt",
-        "Na versturen maakt Tools van je melding een issue in je privé repository; vraag Claude in de chat om hem op te pakken en volg de stand (bezig, vraag, klaar in versie …) bij Eerdere meldingen"
-      ]
-    },
-    {
-      "version": "1.343",
-      "date": "2026-12-11",
-      "changes": [
-        "Beveiliging van het terugspoelen van de radio en van het koppelen met Spotify en Google Drive verbeterd.",
-        "Probleem melden: met het knopje rechtsboven op elk scherm (of lang drukken op de titel) beschrijft een probleem zonder namen of nummers, zodat Claude het kan nazoeken. Bij Facturen gaat mee hoe leveranciers en facturen in elkaar zitten, als kenmerken; zoek een leverancier op zijn kenmerk (bijv. L3a9f21) in Leveranciers."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-363-144a6962fc43.apk",
-  "webSig2": "YZb7BmdrdDj9t02NNfHhY7y5nVUW9uELmqp1iOBnBU4z4Vl/6BcwSywgqbRuNQEzlWZQA0Ayh9bRjGWo9lhcPbNzcYcJbc/OiPok00LWVDlFjttamOADty64NAh9bD+OzV+Hli9QzzWDzxOLhh8sKQuip+rDSQ7WO455qENzqVO0/XBoAfvhklQ7PsnKGpNEItDjQ1WvAAMt3Ic3czl+V2Lt96ZP+28U9iVDvEYBJK0YoZzp/zW/lj4yjPcf1sarnvl6OredZQb8SQUHz2s90h5vyYlgf8y1ej3sIMRoaDBGT3Sg+tmObw1mGqAmZG4gYc/uEiOnmZKnSaQlE5+0e7ifi++DjeouDPmvbCNIgcIIZwzejca6kvCSJ7G1nxhcsRc19/clkot5STfsOEK3g+Ugn3zBFzBBtHmdeIy27K5uvD30iSAcX5PM/5+x4/fPccl26aqEgLlRX+AGjeHCiPSNj3+2osAeW1MeqWYdKoEu6jQz4mUepEF3yPdTpf2z"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-366-53e43a6e5bba.apk",
+  "webSig2": "knHXP8PPs+QyhNDWkmT2oOfWR8aSi1cSn0DoyS8pwlTkkKgkkfaCryaDpSAVucB0V86mwLDCn8AESTUwBeAPyKRcDilMqwMhXMYEe8OUszD/9gUnIhfgoEgK3407vHeYRg0ld+DXTaga9DIdA2dmEJJ2AyACE7MCGvhnIVc520dUHumhvW7P6+BRvAOoctwSvy5BNpEqiqoTCY8pWUC4zT1YfUnleexPCu+FlPrhjbqJQpo5TkunFgxpCi6ZdVJ58+lkAvxhS0Le8nuTJfZCvi10BDknThaM/jhB+scKKHEqRznvwdcwiEQaD54juBp/rH0JFXVjl76CnBFPgSMv3z6Pb/pe5ujp2aD7JgyusyImvqFGBeQ+dZk29Uc3iIhDROOyT5zZ4aWYdPIXjPp3Qlt1SuYddYCD4Go/54CZaPJ2rA4QedavwUdJogEQppBDGjaGmOxeHVLItLiV1lH/toOessP7exYlijNTtTnbr9j/j2V7u9BPa5yjM/0A7wpl"
 }

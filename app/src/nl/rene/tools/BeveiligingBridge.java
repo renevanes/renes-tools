@@ -41,17 +41,21 @@ public class BeveiligingBridge extends CpapBridge {
         });
     }
 
-    /** Alle wachtwoorden in één lijst: KeePass en Bitwarden samen (eigen venster, FLAG_SECURE, eerst de schermvergrendeling). */
-    @JavascriptInterface public void wachtwoordenOpen(boolean en) {
+    /**
+     * De wachtwoordmanager (eigen venster, FLAG_SECURE, eerst de schermvergrendeling); de tegel Wachtwoordkluis opent hem
+     * meteen. Geeft true als het venster opengaat (dan toont de interface zijn eigen scherm niet), anders false.
+     */
+    @JavascriptInterface public boolean wachtwoordenOpen(boolean en) {
+        if (!PlayPolicy.allows(ctx, "wachtwoordkluis")) return false;
+        if (a.isSolo() && !"wachtwoordkluis".equals(a.solo)) return false;
         a.h.post(() -> {
-            if (!PlayPolicy.allows(ctx, "wachtwoordkluis")) return;
-            if (a.isSolo() && !"wachtwoordkluis".equals(a.solo)) return;
             if (Build.VERSION.SDK_INT < 26) {
                 Toast.makeText(a, en ? "Passwords requires Android 8 or later." : "Wachtwoorden vereist Android 8 of nieuwer.", Toast.LENGTH_LONG).show();
                 return;
             }
             a.startActivity(new Intent(a, WachtwoordenActivity.class).putExtra("en", en));
         });
+        return Build.VERSION.SDK_INT >= 26;
     }
 
     private boolean mag() { return PlayPolicy.allows(ctx, "veilig"); }

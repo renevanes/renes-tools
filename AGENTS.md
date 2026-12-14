@@ -2107,8 +2107,10 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
 
 ## Wachtwoordkluis (Bitwarden en KeePass, alleen lezen)
 Wens van Rene (14-12-2026: "Verbeter de Bitwarden-synchronisatie en de KeePass-import"; keuze: hele kluis lezen en zoeken,
-niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.html`) opent twee native vensters
-(FLAG_SECURE, eerst de schermvergrendeling): `BitwardenTestActivity` en `KeePassActivity`. Niets ervan in de WebView.
+niets terug naar Bitwarden). De tegel opent meteen de wachtwoordmanager (`WachtwoordenActivity`, zie hieronder; wens van
+Rene, 14-12-2026: geen tussenscherm). Daarin opent Importeren twee native vensters (FLAG_SECURE): `BitwardenTestActivity`
+en `KeePassActivity`. Niets ervan in de WebView. Het scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.html`) is alleen nog
+terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `02-kern.js`) en de losse app (ligt onder de manager).
 - **Bitwarden** (`BitwardenReplica`, `BitwardenLocal`, `BitwardenSyncJob` job 7317): persoonlijke API-sleutel
   (client_credentials), `GET /sync`, alle logins (type 1, niet verwijderd of gearchiveerd; ook van organisaties, `org`)
   met alleen naam, notitie, itemsleutel, gebruikersnaam, wachtwoord en websites, nog versleuteld (EncString type 2), plus
@@ -2139,8 +2141,13 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   XML); meta-items en de groep Backup bovenin (de prullenbak van KeePass 1, met oude versies) tellen niet. De kopie heet ook dan `keepass/kluis.kdbx` (`herstelbaar` kent beide).
   `open` geeft voor beide formaten `WachtwoordLijst.Item`s. Testkluizen: `tests/keepass/LEESMIJ.md`.
 - **De wachtwoordmanager** (wens van Rene, 14-12-2026: "een normale wachtwoordmanager" onder de tegel; keuzes: openen met
-  de schermvergrendeling, Tools is de eigen kluis, ook 2FA-codes): `WachtwoordenActivity` (brug `wachtwoordenOpen`, knop
-  `#wk-alles` "Wachtwoorden openen" bovenaan Wachtwoordkluis, weg bij een oudere app). Na de schermvergrendeling de eigen
+  de schermvergrendeling, Tools is de eigen kluis, ook 2FA-codes): `WachtwoordenActivity` (brug `wachtwoordenOpen`, geeft
+  `true` als het venster opengaat; `show('wachtwoordkluis')` opent het dan in plaats van het scherm). Importeren
+  (`bronnen`) opent KeePass en Bitwarden met `naarBron` (startActivityForResult `BRON`, extra `pas`): een vrijgave alleen in
+  het geheugen (`WachtwoordVrijgave`, één keer, 15 s; `WachtwoordVrijgaveTest`), zodat dat venster niet nog eens de
+  schermvergrendeling vraagt (na de bestandskiezer van KeePass wel). Het bronvenster geeft `RESULT_OK` als Rene gewoon
+  terugging (`terugOk`); weggegaan, verlopen of ontgrendelen mislukt = CANCELED en `WachtwoordVrijgave.verlaten` sluit de
+  manager meteen. Zolang staat de manager verborgen (`inBron`, hooguit `BRON_MS`). Na de schermvergrendeling de eigen
   kluis `WachtwoordKluis` (`wachtwoorden/kluis.bin`, versleuteld met `Kluis.writeEncrypted`; formaat 1: items met soort
   login/notitie, titel, gebruiker, wachtwoord, websites, notitie, `totp`, `bron {s, id, v}`, `eigen`, `conflict`; plus `weg`).
   Lijst met zoeken, detail (kopiëren, 15 s tonen, 2FA-code met `Totp`, websites), bewerken met generator
@@ -2160,6 +2167,13 @@ niets terug naar Bitwarden). Scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.ht
   (`backup_rules.xml`, `data_rules.xml`: de sleutel blijft op de telefoon). Een bewaarde Bitwarden-sleutel wordt alleen
   vergeten als hij de eigen items echt niet meer opent (`BitwardenKluis.sleutelPast`). Logsoort `WACHTWOORDEN` alleen aantallen en
   vaste woorden.
+- **Vormgeving zoals andere wachtwoordmanagers** (wens van Rene, 14-12-2026: "heel simpel en niet gebruiksvriendelijk";
+  keuzes: geen invullen in andere apps, alleen logins en notities, gezondheid alleen op de telefoon): lijst met letter
+  (`letter`, `avatar`), kopieerknop per rij, lang drukken = `snelMenu`, filters (`filter`: alles/fav/login/notitie/2fa/letop/
+  verschil/map:…), sorteren (`sortering`), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
+  `WachtwoordSterkte`); generator met schuif (`MIN_LENGTE`–`MAX_LENGTE`); gezondheid (`gezondheid()`,
+  `WachtwoordGezondheid`: zwak, dubbel, oud via `wwSinds`). Items hebben `favoriet`, `map` en `wwSinds` (tellen niet als
+  aanpassing van een item uit een bron). Test: `WachtwoordGezondheidTest`.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
