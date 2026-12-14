@@ -230,7 +230,7 @@ public class PodcastBridge extends AiBridge {
     @JavascriptInterface public String podSleep(int minutes) {
         if (Cast.active()) { Cast.sleep(Math.max(-1, Math.min(24 * 60, minutes))); return ""; }
         // Speelt er nog niets: de timer wacht en begint zodra er iets speelt (de speler toont hem al)
-        if (PodcastService.inst == null) { PodcastService.zetWacht(Math.max(-1, Math.min(24 * 60, minutes))); return ""; }
+        if (PodcastService.inst == null) { PodcastService.zetWacht(Math.max(-1, Math.min(24 * 60, minutes))); if (minutes <= 0) PodcastService.sleepHerhaal = false; return ""; }
         PodcastService.send(ctx, PodcastService.SLEEP, String.valueOf(Math.max(-1, Math.min(24 * 60, minutes))));
         return "";
     }
@@ -240,6 +240,22 @@ public class PodcastBridge extends AiBridge {
         String st = PodcastService.status;
         if (aan && (PodcastService.inst == null || !("playing".equals(st) || "connecting".equals(st)))) return "Start eerst een aflevering";
         if (PodcastService.inst != null) PodcastService.send(ctx, PodcastService.BELLEN, aan ? "1" : "0");
+        return "";
+    }
+    /** Herhalen: deze aflevering opnieuw als hij af is (alleen deze aflevering). Geeft "" of een melding. */
+    @JavascriptInterface public String podHerhaal(boolean aan) {
+        if (Cast.active()) return "Herhalen kan niet op een Chromecast";
+        if (aan && (PodcastService.inst == null || PodcastService.ep == null)) return "Start eerst een aflevering";
+        PodcastService.herhaal = aan; // meteen, zodat de interface het bij de volgende vraag al ziet
+        if (PodcastService.inst != null) PodcastService.send(ctx, PodcastService.HERHAAL, aan ? "1" : "0");
+        return "";
+    }
+    /** Slaaptimer met herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw. Geeft "" of een melding. */
+    @JavascriptInterface public String podSleepHerhaal(boolean aan) {
+        if (Cast.active()) return "Herhalen kan niet op een Chromecast";
+        if (PodcastService.inst == null) { PodcastService.sleepHerhaal = aan; return ""; } // wacht op afspelen, net als de timer
+        PodcastService.sleepHerhaal = aan && !PodcastService.sleepEnd; // meteen (sluiten van het venster leest het direct)
+        PodcastService.send(ctx, PodcastService.SLEEP_HERHAAL, aan ? "1" : "0");
         return "";
     }
     @JavascriptInterface public String podSleepAdd(int minutes) {

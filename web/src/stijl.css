@@ -862,6 +862,7 @@ body.pl-open{overflow:hidden}
 .pl-optv{font-size:17px;font-weight:800;line-height:24px;height:24px;font-variant-numeric:tabular-nums}
 .pl-opt.on{background:rgba(255,255,255,.16)}.pl-opt.on .pl-optl{opacity:1}
 .pl-opt:active{background:rgba(255,255,255,.12)}
+.pl-opt[hidden]{display:none}
 .player a{color:#fff}
 .pl-card{background:rgba(255,255,255,.08);border-radius:14px;padding:14px;margin:14px auto 0;max-width:560px;display:block}
 .pl-card summary{cursor:pointer;font-weight:700;padding:2px 0}

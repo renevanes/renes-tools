@@ -1573,12 +1573,19 @@ if (!window.Android) window.Android = (function(){
       const saved = this._pc.prog[o.ep.key], from = o.at != null ? o.at : o.plek != null ? o.plek : o.fromStart || !saved || saved.done ? 0 : saved.p;
       if (!o.nav) this._pc.terug = null;
       const meld = o.at != null ? { wat: 'terug', t: Date.now() } : this._pc.st.meld;
-      this._pc.st = { status: 'connecting', meld, ep: o.ep, pod: o.pod, pos: from, dur: (o.ep.dur || 0) * 1000, at: Date.now(), sleepAt: this._pc.st.sleepAt || 0, sleepEnd: !!this._pc.st.sleepEnd };
+      this._pc.st = { status: 'connecting', meld, ep: o.ep, pod: o.pod, pos: from, dur: (o.ep.dur || 0) * 1000, at: Date.now(), sleepAt: this._pc.st.sleepAt || 0, sleepEnd: !!this._pc.st.sleepEnd,
+        herhaal: !!(this._pc.st.herhaal && this._pc.st.ep && this._pc.st.ep.key === o.ep.key), sleepHerhaal: !!this._pc.st.sleepHerhaal };
       this._pc.recent = [{ ep: o.ep, pod: o.pod, t: Date.now() }].concat(this._pc.recent.filter(r => r.ep.key !== o.ep.key));
       this._pcWachtNeem();
       setTimeout(() => { if (this._pc.st.status === 'connecting') { this._pc.st.status = 'playing'; this._pc.st.at = Date.now(); } }, 150); return ''; },
     podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; st.bellen = false; this._pcSave(); },
     podBellen(aan){ if (this._cast && this._cast.active) return 'Op een Chromecast speelt het al door als er gebeld wordt'; const st = this._pc.st; if (aan && !/playing|connecting/.test(st.status || '')) return 'Start eerst een aflevering'; st.bellen = !!aan; return ''; },
+    // Zoals PodcastBridge.podHerhaal / podSleepHerhaal (Herhalen hoort bij één aflevering; met de slaaptimer: tot hij afloopt)
+    podHerhaal(aan){ if (this._cast && this._cast.active) return 'Herhalen kan niet op een Chromecast'; const st = this._pc.st; if (aan && (!st.ep || this._pcWeg())) return 'Start eerst een aflevering'; st.herhaal = !!aan; return ''; },
+    // Zoals PodcastService.onEnded met Herhalen: dezelfde aflevering opnieuw (niet bij "einde van deze aflevering")
+    _pcAf(){ const st = this._pc.st; if (!st.ep) return; if (!st.sleepEnd && (st.herhaal || (st.sleepHerhaal && st.sleepAt > 0))) { st.pos = 0; st.at = Date.now(); st.status = 'playing'; return; }
+      st.pos = st.dur; st.status = st.sleepEnd ? 'stopped' : 'ended'; if (st.sleepEnd) st.sleepEnd = false; },
+    podSleepHerhaal(aan){ if (this._cast && this._cast.active) return 'Herhalen kan niet op een Chromecast'; const st = this._pc.st; st.sleepHerhaal = !!aan && !st.sleepEnd; return ''; },
     podResume(){ const st = this._pc.st; if (st.ep) { this._take('podcast'); if (st.status === 'idle') this._pcWachtNeem(); st.status = 'playing'; st.at = Date.now(); } },
     podStop(){ this._pcSave(); this._pc.wacht = 0; this._pc.st = { status: 'stopped' }; },
     // Zoals LOS in PodcastService (melding weggeveegd, Stoppen in de melding, Android stopt de speler): de speler is weg,
@@ -1598,7 +1605,7 @@ if (!window.Android) window.Android = (function(){
     // Zoals PodcastBridge: draait de speler nog niet (niets gespeeld, of losgelaten: idle), dan wacht de timer tot er iets speelt
     _pcWeg(){ const st = this._pc.st; return !st.ep || st.status === 'idle' || st.status === 'stopped'; },
     _pcWachtNeem(){ const w = this._pc.wacht || 0, st = this._pc.st; this._pc.wacht = 0; if (w) { st.sleepEnd = w === -1; st.sleepAt = w > 0 ? Date.now() + w * 6e4 : 0; } },
-    podSleep(m){ const st = this._pc.st; this._pc.lastSleep = m; if (this._pcWeg()) { this._pc.wacht = Math.max(-1, Math.min(1440, m)); return ''; } this._pc.wacht = 0; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; return ''; },
+    podSleep(m){ const st = this._pc.st; this._pc.lastSleep = m; if (m <= 0) st.sleepHerhaal = false; if (this._pcWeg()) { this._pc.wacht = Math.max(-1, Math.min(1440, m)); return ''; } this._pc.wacht = 0; st.sleepEnd = m === -1; st.sleepAt = m > 0 ? Date.now() + m * 6e4 : 0; return ''; },
     podSleepAdd(m){ const st = this._pc.st; if (this._pcWeg()) { this._pc.wacht = Math.min(1440, Math.max(0, this._pc.wacht || 0) + Math.max(1, Math.min(240, m))); return ''; } st.sleepAt = Math.max(st.sleepAt || 0, Date.now()) + m * 6e4; st.sleepEnd = false; return ''; },
     podState(){ const st = this._pc.st, pos = this._pcPos(), e = this._pcEigen(); if (e.speed !== this._pc.speed) { st.pos = pos; st.at = Date.now(); this._pc.speed = e.speed; } return JSON.stringify(Object.assign({}, st, { pos, sleepWacht: this._pc.wacht || 0 }, e)); },
     podShare(t, l){ this._pc.shared = [t, l]; },
@@ -1655,7 +1662,7 @@ if (!window.Android) window.Android = (function(){
     _src: '', playerSrc(){ return this._src; },
     _take(src){ this._src = src;
       if (src === 'podcast' && this._rd.st.status && this._rd.st.status !== 'stopped') this._rd.st = { status: 'stopped', title: '', last: this._rd.st.station };
-      if (src === 'radio' && this._pc.st.ep) { if (this._pc.st.status === 'playing') { this._pc.st.pos = this._pcPos(); this._pc.st.status = 'paused'; this._pcSave(); } this._pc.st.sleepAt = 0; this._pc.st.sleepEnd = false; } },
+      if (src === 'radio' && this._pc.st.ep) { if (this._pc.st.status === 'playing') { this._pc.st.pos = this._pcPos(); this._pc.st.status = 'paused'; this._pcSave(); } this._pc.st.sleepAt = 0; this._pc.st.sleepEnd = false; this._pc.st.herhaal = false; this._pc.st.sleepHerhaal = false; } },
     playerArt(u){ this._artAsked = (this._artAsked || []).concat([u]); setTimeout(() => onPlayerArt({ url: u, color: '#7a2a1e' }), 30); },
     artLokaal(){ return this._artLokaal ? '1' : ''; },
     sleepFade(){ return this._fade == null ? 20 : this._fade; },

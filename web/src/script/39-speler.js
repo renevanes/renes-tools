@@ -71,7 +71,8 @@ function plEcht(){
     const s = pcSt, e = s.ep || {}, p = s.pod || {}, status = s.status === 'idle' ? 'paused' : s.status;
     return { src, status, playing: status === 'playing' || status === 'connecting', key: e.key, title: e.title || 'Aflevering', sub: p.title || '',
       kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: +s.pos || 0, dur: +s.dur || 0,
-      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, sleepWacht: +s.sleepWacht || 0, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep, bellen: !!s.bellen };
+      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, sleepWacht: +s.sleepWacht || 0, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep, bellen: !!s.bellen,
+      herhaal: !!s.herhaal, sleepHerhaal: !!s.sleepHerhaal };
   }
   if (src === 'radio') {
     const s = rdState, st = s.station || {}, inf = s.info || {}, status = s.status || 'stopped';
@@ -280,6 +281,10 @@ function plRender(){
   $('#pl-speed').style.display = m.src === 'podcast' ? '' : 'none';
   const snel = pcSpeedTxt(m.speed);
   plSetText($('#pl-speed-v'), snel); $('#pl-speed').setAttribute('aria-label', t('Afspeelsnelheid {snelheid}', { snelheid: snel }));
+  // Herhalen (alleen deze aflevering): niet bij de radio, een klaargezette aflevering, een Chromecast of een oudere app
+  const her = $('#pl-herhaal');
+  her.hidden = m.src !== 'podcast' || !!m.voorbeeld || !!m.cast || m.status === 'idle' || m.status === 'stopped' || typeof Android.podHerhaal !== 'function'; // losgelaten: pas na Afspelen
+  her.classList.toggle('on', !!m.herhaal); her.setAttribute('aria-pressed', m.herhaal ? 'true' : 'false');
   $('#pl-golive').style.display = sh && !atLive ? '' : 'none';
   $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
   // Slaaptimer: de stand staat onder het maantje (nog … min, of na deze aflevering); de tijd zelf in het venster
@@ -313,7 +318,7 @@ function plRender(){
 /* Hierna: podcasts = wachtrij; radio = favorieten (tik = die zender) */
 function plRenderQueue(m, force){
   // Bij podcasts ook de slaaptimer: die bepaalt of er daarna vanzelf iets komt
-  const sig = m.src + '|' + m.key + '|' + (m.src === 'radio' ? JSON.stringify(rdFavs.map(f => f.url)) : (m.sleepAt > 0) + '|' + !!m.sleepEnd);
+  const sig = m.src + '|' + m.key + '|' + (m.src === 'radio' ? JSON.stringify(rdFavs.map(f => f.url)) : (m.sleepAt > 0) + '|' + !!m.sleepEnd + '|' + plHerhaaltNu(m));
   if (!force && sig === plQueueSig) return;
   plQueueSig = sig;
   const box = $('#pl-queue');
@@ -332,7 +337,14 @@ function plRenderQueue(m, force){
         '<button class="pl-ic" onclick="plQueueMenu(' + i + ')" aria-label="' + t('Meer over {titel}', { titel: esc(e.title || t('aflevering')) }) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>';
     }).join('');
     // Wat er vanzelf komt als Hierna leeg is (volgens Instellingen van Podcasts): als aflevering, zoals de rest van Hierna
-    const na = typeof psNa === 'function' ? psNa() : {}, auto = !plQueue.length && na.next && na.next.via !== 'hierna' && na.next.ep ? na.next : null;
+    // Herhalen: deze aflevering komt eerst nog eens (vóór Hierna)
+    const herNu = plHerhaaltNu(m);
+    if (herNu) {
+      const p = document.createElement('p'); p.className = 'pl-auto';
+      p.textContent = m.herhaal ? t('Deze aflevering begint daarna opnieuw (Herhalen staat aan).') : t('Deze aflevering begint daarna opnieuw, tot de slaaptimer afloopt.');
+      box.prepend(p);
+    }
+    const na = typeof psNa === 'function' ? psNa() : {}, auto = !herNu && !plQueue.length && na.next && na.next.via !== 'hierna' && na.next.ep ? na.next : null;
     plAuto = auto;
     if (auto) {
       const e = auto.ep, p = auto.pod || {}, rij = document.createElement('div');
@@ -340,7 +352,7 @@ function plRenderQueue(m, force){
       rij.innerHTML = '<button class="pl-qb" onclick="plAutoTik()">' + pcArt(e.image || p.image) +
         '<span class="pltxt"><b translate="no">' + esc(e.title || t('Aflevering')) + '</b><small><span translate="no">' + esc(p.title || '') + '</span>' + (p.title ? ' · ' : '') + esc(t('komt vanzelf')) + (e.dur ? ' · ' + esc(fmtMin(e.dur / 60)) : '') + '</small></span></button>';
       box.append(rij);
-    } else if (na.nu === 'stop') {
+    } else if (na.nu === 'stop' && !herNu) {
       const p = document.createElement('p'); p.className = 'pl-auto';
       p.textContent = t('Na deze aflevering stopt de speler.');
       box.append(p);
@@ -358,7 +370,7 @@ function plRenderQueue(m, force){
       box.append(lijst);
     }
     // Geen afleveringen in Hierna en niets wat vanzelf komt: het kopje 'Hierna' weg; staat er ook niets 'Eerder afgespeeld', de hele kaart weg
-    const heeftHierna = plQueue.length || auto || na.nu === 'stop';
+    const heeftHierna = plQueue.length || auto || na.nu === 'stop' || herNu;
     if (qhead) qhead.style.display = heeftHierna ? '' : 'none';
     if (qcard) qcard.style.display = (heeftHierna || plEerder.length) ? '' : 'none';
   } else {
@@ -723,3 +735,15 @@ function plCoverBack(){ const a = $('#pl-art'); if (a) { a.style.transition = 't
 function plTick(){ if (appPaused) return; rdPollOnce(true); pcPoll(false); } // op de achtergrond niet (scheelt accu)
 setInterval(plTick, 1000);
 setTimeout(plTick, 0);
+
+/* Herhalen (wens van Rene, 14-12-2026): is deze aflevering af, dan begint hij opnieuw. Alleen deze aflevering: kies je
+   een andere of druk je op Stop, dan staat het weer uit (PodcastService.herhaal). */
+function plHerhaaltNu(m){ return !!(m && m.src === 'podcast' && !m.voorbeeld && !m.sleepEnd && (m.herhaal || (m.sleepHerhaal && m.sleepAt > 0))); }
+function plHerhaal(){
+  const m = plModel(); if (!m || m.src !== 'podcast') return;
+  const aan = !m.herhaal, e = Android.podHerhaal(aan);
+  if (e) { toast(e); return; }
+  pcSt.herhaal = aan;
+  toast(aan ? t('Herhalen aan: deze aflevering begint opnieuw als hij af is') : t('Herhalen uit'));
+  plRender();
+}

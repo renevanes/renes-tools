@@ -1843,6 +1843,17 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   (`FijnVolume.telling`, alleen aantallen). Na Afspelen kijkt de interface een paar
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
 
+## Podcasts: herhalen
+Wens van Rene (14-12-2026, keuzes met kaarten). **Herhalen** (`#pl-herhaal` in de rij onder de knoppen van de grote speler,
+`plHerhaal`/`plHerhaaltNu` in `39-speler.js`; brug `podHerhaal`, toestand `herhaal`): is de aflevering af, dan begint dezelfde
+aflevering opnieuw (`PodcastService.onEnded` → PLAY met `plek: 0` en `doorVanzelf`), vóór Hierna. Alleen deze aflevering:
+uit bij een andere aflevering (PLAY met een andere key), Stop, LOS en als de radio of Chromecast het overneemt.
+**Slaaptimer** (`#sl-her` in het venster Slaaptimer, `sleepHerhaalToon`/`sleepHerhaalKies` in `38-podcasts.js`; brug
+`podSleepHerhaal`, toestand `sleepHerhaal`): is de aflevering af terwijl een timer op tijd loopt, dan begint hij opnieuw tot de
+timer afloopt (`herhaaltNu`); niet bij "einde van deze aflevering", uit als de timer afloopt of uitgaat, en sluit Rene het
+venster zonder timer, dan ook uit. Niet op een Chromecast en niet bij de radio. Hierna zegt het (`.pl-auto`). Alleen in het
+geheugen. Test: `tests/ui/podcast-herhalen.test.js`.
+
 ## Doorspelen als er gebeld wordt (podcasts en radio)
 Wens van Rene (30-11-2026). Met de hand aan te zetten in het menu ⋯ van de grote speler (`plBellenAct`/`plBellen` in
 `39-speler.js`, ook in `pcNowMenu`; brug `podBellen`/`radioBellen`, toestand `bellen`), alleen terwijl er iets speelt, niet op

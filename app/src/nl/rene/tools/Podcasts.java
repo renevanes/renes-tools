@@ -531,14 +531,17 @@ final class Podcasts {
     }
 
     /** Plek bewaren (ms). done = helemaal beluisterd. Snel: het bestand wordt op de achtergrond geschreven. */
-    static void saveProgress(Context c, String key, long pos, long dur, boolean done) {
+    static void saveProgress(Context c, String key, long pos, long dur, boolean done) { saveProgress(c, key, pos, dur, done, true); }
+
+    /** wis = false: beluisterd, maar de download blijft (Herhalen: hij begint meteen opnieuw). */
+    static void saveProgress(Context c, String key, long pos, long dur, boolean done, boolean wis) {
         if (!validKey(key)) return;
         synchronized (PROG) {
             JSONObject p = progLoaded(c);
             try { put(p, key, pos, dur, done, System.currentTimeMillis()); trim(p); } catch (Exception ignored) { }
         }
         scheduleWrite(c);
-        if (done) wisDownload(c, key); // beluisterd: download weg (als dat zo is ingesteld)
+        if (done && wis) wisDownload(c, key); // beluisterd: download weg (als dat zo is ingesteld)
     }
 
     /**

@@ -39,6 +39,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     static final int NOTIF_ID = 4501;
     static final String PLAY = "play", PAUSE = "pause", RESUME = "resume", STOP = "stop", SEEK = "seek", SKIP = "skip", SPEED = "speed",
             SLEEP = "sleep", SLEEP_ADD = "sleepAdd", YIELD = "yield", HANDOFF = "handoff", TERUG = "terug", BELLEN = "bellen",
+            HERHAAL = "herhaal", SLEEP_HERHAAL = "sleepHerhaal",
             LOS = "los"; // stoppen van buiten de app (melding weggeveegd, Stoppen in de melding, Android): de aflevering blijft klaarstaan
     // STOP vergeet ook de laatste aflevering ("last"): alleen voor ✕ en Stoppen in de app (PodcastBridge.podStop)
     /** Hoe ver de spoelknoppen springen (seconden) bij wat er nu speelt: PodcastEigen.spoel, bij elke aflevering opnieuw. */
@@ -64,6 +65,12 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Slaaptimer gezet terwijl er nog niets speelde: minuten (of -1 = na de aflevering), begint bij afspelen (0 = geen).
      *  Geldt hooguit WACHT_MS (daarna vergeten: een oude keuze mag niet onverwacht een volgende avond stoppen). */
     static volatile int sleepWacht = 0;
+    /** Herhalen: is deze aflevering af, dan begint hij opnieuw. Alleen voor deze aflevering: uit bij een andere of Stop. */
+    static volatile boolean herhaal;
+    /** Slaaptimer op tijd: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw (geen volgende). Uit met de timer. */
+    static volatile boolean sleepHerhaal;
+    /** Herhaalt de speler nu deze aflevering als hij af is? (Herhalen, of de slaaptimer met herhalen) */
+    static boolean herhaaltNu() { return !sleepEnd && (herhaal || (sleepHerhaal && sleepAt > 0)); } // "einde van deze aflevering" gaat voor
     static volatile long sleepWachtT = 0;
     static final long WACHT_MS = 2 * 3_600_000L;
     /** Het laatst overgeslagen stuk (reclame, intro of einde) als JSON, voor de melding met Terug; null = niets. */
@@ -151,7 +158,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Opdracht vanuit de app. Afspelen start de service; de rest gaat naar de lopende service. */
     static void send(Context c, String action, String extra) {
         PodcastService s = inst;
-        if (STOP.equals(action)) zetWacht(0); // ✕: ook een slaaptimer die op afspelen wachtte
+        if (STOP.equals(action)) { zetWacht(0); sleepHerhaal = false; } // ✕: ook een slaaptimer die op afspelen wachtte
         try {
             if (PLAY.equals(action) || (RESUME.equals(action) && s == null)) {
                 stopPending = false;
@@ -175,7 +182,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** De slaaptimer die wacht tot er iets speelt (0 = geen, of verlopen). */
     static synchronized int wacht() {
         int w = sleepWacht;
-        if (w != 0 && System.currentTimeMillis() - sleepWachtT > WACHT_MS) { sleepWacht = 0; return 0; }
+        if (w != 0 && System.currentTimeMillis() - sleepWachtT > WACHT_MS) { sleepWacht = 0; if (inst == null) sleepHerhaal = false; return 0; }
         return w;
     }
     static synchronized void zetWacht(int m) { sleepWachtT = System.currentTimeMillis(); sleepWacht = m; }
@@ -186,7 +193,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try {
             JSONObject o = new JSONObject().put("status", status).put("pos", pos).put("dur", dur).put("speed", speed)
                     .put("sleepAt", sleepAt).put("sleepEnd", sleepEnd).put("sleepWacht", wacht()).put("buffering", buffering && "playing".equals(status))
-                    .put("bellen", bellen).put("speedEigen", speedEigen).put("spoelTerug", spoelT).put("spoelVooruit", spoelV);
+                    .put("bellen", bellen).put("herhaal", herhaal).put("sleepHerhaal", sleepHerhaal).put("speedEigen", speedEigen).put("spoelTerug", spoelT).put("spoelVooruit", spoelV);
             if (ep != null) o.put("ep", new JSONObject(ep));
             if (pod != null) o.put("pod", new JSONObject(pod));
             if (error != null) o.put("error", error);
@@ -310,6 +317,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     // Eerst bij "recent gestart" (dezelfde draad schrijft daarna pas de plek van de vorige): ⏮ en ⏭ lezen die lijst
                     Podcasts.touchRecent(this, e, o.optJSONObject("pod") == null ? new JSONObject() : o.getJSONObject("pod"));
                     boolean ander = !e.optString("key").equals(optEp("key"));
+                    if (ander) herhaal = false; // Herhalen hoort bij één aflevering
                     String wisVorige = saveNow(ander, true); // de vorige aflevering (iets anders gekozen: de drempel telt, de download mag weg)
                     afKey = null;
                     ep = e.toString(); pod = o.optJSONObject("pod") == null ? "{}" : o.getJSONObject("pod").toString();
@@ -322,7 +330,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     nietsOverslaan = o.has("at");
                     adresHerkanst = false;
                     // Terug naar een aflevering die al beluisterd is: hij blijft beluisterd, ook als Rene hem niet opnieuw uitluistert
-                    blijftBeluisterd = (o.has("at") || o.optBoolean("nav")) && saved != null && saved.optBoolean("done");
+                    blijftBeluisterd = (o.has("at") || o.optBoolean("nav") || o.optBoolean("herhaling")) && saved != null && saved.optBoolean("done"); // ook bij Herhalen: hij is al eens uitgeluisterd
                     if (!o.optBoolean("nav")) Podcasts.prefs(this).edit().remove("terugRij").apply(); // zelf gekozen of vanzelf verder: ⏮ begint opnieuw
                     if (nietsOverslaan) meldKort("terug");
                     else if (!o.optBoolean("doorVanzelf") && zachtBeginnen()) meldKort("zacht"); // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
@@ -363,6 +371,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 break;
             }
             case BELLEN: belZet("1".equals(x)); break;
+            case HERHAAL: herhaal = "1".equals(x); update(); break;
+            case SLEEP_HERHAAL: sleepHerhaal = "1".equals(x) && !sleepEnd; update(); break;
             case HANDOFF: // de Chromecast neemt het over: plek bewaren, dan helemaal los (de Chromecast bewaart verder)
                 if ("playing".equals(status) || "connecting".equals(status)) pause(false); else saveNow(); // de Chromecast speelt hem verder: niet als beluisterd
                 langKlaar();
@@ -372,7 +382,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 if ("playing".equals(status) || "connecting".equals(status)) pause(false);
                 if (ep != null) { String w = saveNow(true, true); if (w != null) Podcasts.wisDownload(this, w); } // iets anders gekozen (ook na HANDOFF: ep is dan al leeg): de drempel telt
                 h.removeCallbacks(idleRun); h.removeCallbacks(sleepTick);
-                sleepAt = 0; sleepEnd = false; slaapSessie = 0;
+                sleepAt = 0; sleepEnd = false; slaapSessie = 0; sleepHerhaal = false; herhaal = false;
                 abandonFocus();
                 stopForeground(STOP_FOREGROUND_REMOVE); foreground = false;
                 ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIF_ID);
@@ -385,6 +395,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 ep = null; pod = null; // in Verder luisteren staat hij nog
                 // LOS: "last" blijft, dus de app toont hem gepauzeerd en Afspelen gaat verder (PodcastBridge.podState)
                 if (STOP.equals(a)) Podcasts.prefs(this).edit().remove("last").apply();
+                herhaal = false; sleepHerhaal = false;
                 stopAll();
                 if (wisNa != null) Podcasts.wisDownload(this, wisNa); // pas nu hij niet meer speelt
                 break;
@@ -426,6 +437,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 else { if (!wasAan || slaapSessie == 0) slaapSessie = System.currentTimeMillis(); teken(curPos()); }
                 sleepEnd = m == -1;
                 sleepAt = m > 0 ? System.currentTimeMillis() + m * 60_000L : 0;
+                if (m <= 0) sleepHerhaal = false; // uit, of tot het einde van de aflevering: dan valt er niets te herhalen
                 sleepTotalMs = m * 60_000L; fadeMin = 1f;
                 setVolume(1f);
                 if (sleepAt > 0) h.post(sleepTick);
@@ -465,6 +477,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             slaapSessie = System.currentTimeMillis(); teken(startMs);
             sleepEnd = w == -1;
             sleepAt = w > 0 ? System.currentTimeMillis() + w * 60_000L : 0;
+            if (w < 0) sleepHerhaal = false;
             sleepTotalMs = w > 0 ? w * 60_000L : 0; fadeMin = 1f;
             h.removeCallbacks(sleepTick);
             if (sleepAt > 0) h.post(sleepTick);
@@ -869,8 +882,20 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             final String k0 = optEp("key");
             Podcasts.IO.execute(() -> PodcastSlaap.wakkerAf(app0, k0));
         }
-        try { JSONObject e = new JSONObject(ep); Podcasts.saveProgress(this, e.optString("key"), 0, dur, true); } catch (Exception ignored) { }
+        final boolean opnieuw = herhaaltNu() && ep != null;
+        // Beluisterd; bij herhalen blijft de download staan (hij begint meteen opnieuw)
+        try { JSONObject e = new JSONObject(ep); Podcasts.saveProgress(this, e.optString("key"), 0, dur, true, !opnieuw); } catch (Exception ignored) { }
         h.removeCallbacks(tickRun);
+        if (opnieuw) { // Herhalen (of de slaaptimer met herhalen): dezelfde aflevering opnieuw, vóór Hierna
+            try {
+                JSONObject o = new JSONObject().put("ep", new JSONObject(ep)).put("pod", jsonOr(pod) == null ? new JSONObject() : new JSONObject(pod))
+                        .put("plek", 0).put("doorVanzelf", true).put("herhaling", true);
+                holdAutoWake();
+                final String x = o.toString();
+                h.post(() -> { if (inst == this && "ended".equals(status)) handle(PLAY, x); else releaseAutoWake(); });
+                return;
+            } catch (Exception ignored) { }
+        }
         final String mode = naMode(this);
         final boolean timer = doorTimer(this);
         if (!PodcastNa.STOP.equals(mode)) {
@@ -904,7 +929,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private void endedDone() {
         belUit();
         boolean wasSleep = sleepEnd || sleepAt > 0;
-        sleepEnd = false; sleepAt = 0;
+        sleepEnd = false; sleepAt = 0; sleepHerhaal = false;
         if (wasSleep) slaapKlaar();
         langKlaar(); // ook wat eerder die nacht zonder slaaptimer afliep
         h.removeCallbacks(sleepTick);
@@ -1023,7 +1048,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (sleepAt <= 0) return;
         long left = sleepAt - System.currentTimeMillis();
         if (left <= 0) {
-            sleepAt = 0;
+            sleepAt = 0; sleepHerhaal = false;
             pause(false);
             slaapKlaar();
             h.removeCallbacks(idleRun);

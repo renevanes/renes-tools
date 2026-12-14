@@ -30,7 +30,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.ok(Math.abs(m.rowL - m.rowR) < 1.5 && m.rowL >= 0, w + 'x' + h + ': rij opties in het midden (' + Math.round(m.rowL) + '/' + Math.round(m.rowR) + ')');
     const breedtes = m.opts.map(o => Math.round(o.w));
     assert.ok(Math.max(...breedtes) - Math.min(...breedtes) <= 1, w + 'x' + h + ': opties even breed ' + breedtes);
-    assert.deepStrictEqual(m.opts.map(o => o.id), ['pl-out', 'pl-speed', 'pl-stop', 'pl-sleep'], 'podcast: waar, snelheid, stop, slaaptimer (rechts)');
+    assert.deepStrictEqual(m.opts.map(o => o.id), ['pl-out', 'pl-speed', 'pl-herhaal', 'pl-stop', 'pl-sleep'], 'podcast: waar, snelheid, herhalen, stop, slaaptimer (rechts)');
     assert.strictEqual(new Set(m.opts.map(o => o.t)).size, 1, w + 'x' + h + ': opties in één rij');
     assert.ok(m.opts.every(o => o.w >= 44 && o.h >= 44), w + 'x' + h + ': opties minstens 44 px');
     assert.ok(Math.abs(m.art.w - m.art.h) < 1.5 && m.art.w >= 110, w + 'x' + h + ': hoes vierkant (' + Math.round(m.art.w) + '×' + Math.round(m.art.h) + ')');
@@ -125,7 +125,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     rij: [...document.querySelectorAll('#pl-opts .pl-optl')].filter(e => e.offsetParent).map(e => e.textContent),
     vraag: $('#sl-vraag').textContent, eigen: $('#sl-eigen summary').textContent, sluit: $('#sl-sluit').textContent, label: $('#pl-speed').getAttribute('aria-label') }));
   assert.strictEqual(en.lang, 'en');
-  assert.deepStrictEqual(en.rij, ['This phone', 'Speed', 'Stop', 'Sleep timer'], 'Engels: de rij');
+  assert.deepStrictEqual(en.rij, ['This phone', 'Speed', 'Repeat', 'Stop', 'Sleep timer'], 'Engels: de rij');
   assert.deepStrictEqual([en.vraag, en.eigen, en.sluit], ['Stop the podcast after', 'Other time', 'Close'], 'Engels: het venster');
   assert.match(en.label, /^Playback speed /);
   await pg.click('#sl-quick button[data-m="90"]'); await pg.waitForTimeout(1300);
