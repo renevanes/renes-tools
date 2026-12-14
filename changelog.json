@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.359",
+    "date": "2026-12-14",
+    "changes": [
+      "KeePass: Tools opent nu ook oudere kluizen (KDBX 3.1), kluizen met een sleutelbestand en zware beveiligingsinstellingen van KeePassXC; een mislukte poging zegt waarom en staat in het foutlogboek."
+    ]
+  },
+  {
     "version": "1.358",
     "date": "2026-12-14",
     "changes": [

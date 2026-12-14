@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.358",
-  "versionCode": 359,
-  "nativeLevel": 299,
+  "versionName": "1.359",
+  "versionCode": 360,
+  "nativeLevel": 300,
   "web": "index.html",
-  "webSha256": "0ab9fc8a4cfc5bdff99e99c2f8af4e6cd3291bcbafb0f79b0b5056eeecd0ec37",
+  "webSha256": "6095f4497f39b6f66e3f421c9c0fa2e19692c650a5fed9728629e13cbf6ea66e",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "fda61d0aea28cca6b68dbbf47c8089190106a5b1f1b5cb5287054fc6abcdcc21",
-  "apkBytes": 33815617,
+  "apkSha256": "e7831a74b44805ce4a565f1fd4e25514b562925cfbba60367c102673323f45a3",
+  "apkBytes": 33819713,
   "changelog": [
+    {
+      "version": "1.359",
+      "date": "2026-12-14",
+      "changes": [
+        "KeePass: Tools opent nu ook oudere kluizen (KDBX 3.1), kluizen met een sleutelbestand en zware beveiligingsinstellingen van KeePassXC; een mislukte poging zegt waarom en staat in het foutlogboek."
+      ]
+    },
     {
       "version": "1.358",
       "date": "2026-12-14",
@@ -163,17 +170,8 @@
       "changes": [
         "Facturen: een leverancier uit je mail krijgt nooit meer een rekening- of KvK-nummer als naam; Tools neemt dan de naam of website van de leverancier uit de factuur. Bestaande leveranciers met een nummer als naam krijgen eenmalig vanzelf een echte naam (lukt dat niet, dan \"Onbekend (…)\"), en een andere naam geven werkt nu ook door in het dossier en de map in de documentenkluis."
       ]
-    },
-    {
-      "version": "1.339",
-      "date": "2026-12-10",
-      "changes": [
-        "Facturen herkent het factuurnummer en andere gegevens beter, ook als namen en waarden in twee kolommen staan",
-        "Bijlagen uit je mail die geen factuur zijn (voorwaarden, nieuwsbrief, orderbevestiging) slaat Facturen meteen over; je ziet ze bij Instellingen van Facturen → Overgeslagen: geen factuur, met Toch een factuur",
-        "Facturen leert van je verbeteringen: pas je een factuurnummer, datum of bedrag aan, dan leest het de volgende factuur van die leverancier goed; ook \"Geen factuur\" onthoudt het per leverancier"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-359-fda61d0aea28.apk",
-  "webSig2": "smfAeevdyjCUrZbNkJg4rm39mmpvQgCOcQE+1XGoVW4IUA0UAIa6lka9EUqOoAATbL9tgaZHSVFa2uKnZug55B2HOFPr5gF0ACf7UTAF+bUen9GpalUTTa5YiKKF/4vxCVHfcFTBBEkSZAOEE0bUm4mS2G93EXyy1R+lm5zheHiX+EfTLk87xvc3p2lSr2IZz+yuXqbpVVKiDFAWGMp5W7sFAuQjPR4Pc4ZA3TdLEgqf30DzhsEyUJlnumEKBkaX1qC1yz8mGDRlANVdd27qivRYTu6iMvMLiW0EvtxW+KZNrUYjhcLc3owAOjgvFyXkx90/iRkqSmRrTOAqX4wZK/XzErxWBYNiuygPayy+ZdolnsVMloCyYoi2K5xtA6edjrcJrdWxZsDlOo0eunc/ZcQBa93aSCJR16dQUKBJsR7vigrcM7WtS/8qrRBYVNp42XMD7/8wh3IFiMbXidTNCt548p1dZoy4PCFAHpj3eB1J/iiaoUA9lSzMNY7YHiLK"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-360-e7831a74b448.apk",
+  "webSig2": "s9Uzt0UI1dENzJAgnFrQL51TDzc+rw24QERdnLDWG8/e6OzAb7gf6EoVZ5qOSdCaibySJ9PuLE5y36ozlAw2NyDyAl+6b1y8vDj7+fOcOSIE2e0Ik4dg5d+foMRZKi1oidtCt9y/kNiHFesxMhFGr4Udc8piL+SeXHnT5wziFnxI2LtV7wVXUx3C7nSlfd34bSq50/qKcHJo52fwjRfkgZkRLKfF39z5ik+y2ydJjc4vdqDHoeJmC5YITqHYS/Ttr9JkqJbeNzZnn3wSjpiLRaOE+vVi7hOkZwA0bKbBY6LPPMiHKA4R13N0r4J3ayEYVkZ8TlxfsovHiTVJFw2RBKSR6cK0RPz7a2PYiJQwCbLjSW76fu44le2CP3OWMJ8oNHNVnItRmSNVZzXz46fvRtjJzendF/5flQNXDxlZwds0TW+X/J9sFNqR1L2O8IWWM56wKK3bXaREYJEJ6h02ImpgwZo5J4uh5dKj3sVqBmA5O/wZb/+Va9CmhpRP1lDB"
 }
