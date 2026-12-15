@@ -103,7 +103,7 @@ function sniRender(){
   const w = $('#sni-wanneer');
   w.hidden = !it.dag; w.textContent = it.dag ? t('Datum in het bericht: {wanneer}', { wanneer: snWanneer(it) }) : '';
   $('#sni-tekst').textContent = it.tekst || '';
-  $('#sni-agenda').hidden = !it.dag || it.soort === 'agenda';
+  $('#sni-agenda').hidden = !it.dag || it.soort === 'agenda' || it.soort === 'verjaardagen'; // een verjaardag staat al in de agenda Verjaardagen
   const web = $('#sni-web'), doel = snDoel(it);
   web.hidden = !it.link && !doel;
   web.textContent = it.link ? t('Open de website') : doel ? t('Open in {tool}', { tool: doel }) : '';
@@ -130,12 +130,15 @@ function sniAgenda(){
 function snDoel(it){
   const o = it && it.open || '';
   // alleen de bestemmingen die Signalen zelf zet: opgeslagen gegevens mogen niets anders kunnen openen of starten
-  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc', 'veilig', 'pakketten'].includes(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o)) return '';
-  const tool = o.startsWith('note:') ? 'notes' : o;
+  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc', 'veilig', 'pakketten', 'contacts'].includes(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o) && !/^contact:[A-Za-z0-9._%+=\/@:-]{1,1000}$/.test(o)) return '';
+  const tool = o.startsWith('note:') ? 'notes' : o.startsWith('contact:') ? 'contacts' : o;
   if (typeof soloOk === 'function' && !soloOk(tool)) return ''; // als losse app kan Signalen niet naar een andere tool
   return TOOLS[tool] && document.getElementById('s-' + tool) ? t(TOOLS[tool][0]) : '';
 }
-function snNaarTool(o){ openTool(o); } // eigen hulpfunctie: als losse app gaat dit niet naar een andere tool
+function snNaarTool(o){ // eigen hulpfunctie: als losse app gaat dit niet naar een andere tool
+  if (/^contact:/.test(o)) { const k = o.slice(8); openTool('contacts'); tsDaarna('contacts', () => ctOpen(k, '')); return; }
+  openTool(o);
+}
 function sniWeb(){
   const it = snItem(sn.item);
   if (!it) return;
@@ -223,14 +226,15 @@ const SN_SOORTEN = {
   taken: [() => t('Taken van Tools'), () => t('Als de backup, facturen ophalen of het bijwerken van Toiletten en douches mislukt.')],
   github: [() => t('Publiceren en tests'), () => t('Als op GitHub een run op main mislukt, zoals Publiceren of de telefoontest. Tools vraagt de stand op bij GitHub; er gaat niets van jou naartoe. Wat er nu al mislukt is, komt zonder melding in Signalen.')],
   beveiliging: [() => t('Beveiligingscheck'), () => t('Tools scant je telefoon op de achtergrond en meldt wat er nieuw gevonden is: een app die kan meekijken, bekende stalkerware of een onveilige instelling. Alles gebeurt op je telefoon. Wat er nu al gevonden is, komt zonder melding in Signalen.')],
+  verjaardagen: [() => t('Verjaardagen'), () => t('Wie er jarig is, uit je contacten: op de dag zelf vanaf 7 uur een bericht, en als je wilt een paar dagen van tevoren. Alles blijft op je telefoon.')],
   pakketten: [() => t('Pakketten'), () => t('Belangrijke momenten van de pakketten die je volgt: de bezorgtijd is bekend, de bezorger is onderweg, het pakket is bezorgd of ligt bij een afhaalpunt, of er is een probleem. Pakketten kijkt zelf bij de vervoerder.')] };
-const SN_ELKE = { agenda: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1, beveiliging: 6, pakketten: 1 };
+const SN_ELKE = { agenda: 1, verjaardagen: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1, beveiliging: 6, pakketten: 1 };
 /* Een soort die deze app (nog) niet kent: niet aanbieden (de interface kan nieuwer zijn dan de app) */
-function snSoortKan(s){ if (s === 'pakketten') return typeof Android.pakketten === 'function' && !isPlay(); return s === 'beveiliging' ? typeof Android.bvScan === 'function' && !isPlay() : s !== 'github' || (typeof Android.githubStatus === 'function' && !isPlay()); }
+function snSoortKan(s){ if (s === 'verjaardagen') return ((sn.staat && sn.staat.soorten) || []).includes('verjaardagen'); if (s === 'pakketten') return typeof Android.pakketten === 'function' && !isPlay(); return s === 'beveiliging' ? typeof Android.bvScan === 'function' && !isPlay() : s !== 'github' || (typeof Android.githubStatus === 'function' && !isPlay()); }
 function snBronNieuw(soort){
   if (snOud()) { toast(t('Installeer de nieuwste versie van Tools om Signalen te gebruiken.')); return; }
   const s = SN_SOORTEN[soort] ? soort : 'web';
-  sn.bron = { id: '', soort: s, naam: s === 'web' ? '' : SN_SOORTEN[s][0](), url: '', woorden: [], alleen: '', elke: SN_ELKE[s] || 6, wifi: s === 'web' || s === 'nieuws' || s === 'github', melden: 'direct', belangrijk: false, aan: true, vooraf: 24, dagen: 7 };
+  sn.bron = { id: '', soort: s, naam: s === 'web' ? '' : SN_SOORTEN[s][0](), url: '', woorden: [], alleen: '', elke: SN_ELKE[s] || 6, wifi: s === 'web' || s === 'nieuws' || s === 'github', melden: 'direct', belangrijk: false, aan: true, vooraf: 24, dagen: 7, dagenVooraf: 1 };
   show('snbron');
 }
 function snSoortenVrij(){ const al = new Set(snBronnen().map(b => b.soort || 'web')); return Object.keys(SN_SOORTEN).filter(s => !al.has(s) && snSoortKan(s)); }
@@ -245,7 +249,7 @@ function snbZet(id, on){ const b = $(id); b.classList.toggle('on', !!on); b.setA
 function snbVul(b){
   $('#snb-naam').value = b.naam || ''; $('#snb-url').value = b.url || ''; $('#snb-woorden').value = (b.woorden || []).join(', '); $('#snb-alleen').value = b.alleen || '';
   $('#snb-elke').value = String(b.elke || 6); $('#snb-melden').value = b.melden || 'direct';
-  $('#snb-vooraf').value = String(b.vooraf || 24); $('#snb-dagen').value = String(b.dagen || 7);
+  $('#snb-vooraf').value = String(b.vooraf || 24); $('#snb-dagen').value = String(b.dagen || 7); $('#snb-jvooraf').value = String(b.dagenVooraf == null ? 1 : b.dagenVooraf);
   snbZet('#snb-aan', b.aan !== false); snbZet('#snb-wifi', b.wifi !== false); snbZet('#snb-belangrijk', !!b.belangrijk);
 }
 function snbRender(){
@@ -254,7 +258,7 @@ function snbRender(){
   $('#snb-h1').textContent = !nieuw ? t('Bron') : web ? t('Website toevoegen') : t('Bron toevoegen');
   const uitleg = $('#snb-uitleg'); uitleg.hidden = web; uitleg.textContent = web ? '' : SN_SOORTEN[soort][1]();
   $('#snb-r-url').hidden = !web; $('#snb-r-alleen').hidden = !web; $('#snb-r-woorden').hidden = !web && soort !== 'nieuws'; $('#snb-r-wifi').hidden = !web && soort !== 'nieuws' && soort !== 'github';
-  $('#snb-r-vooraf').hidden = soort !== 'agenda'; $('#snb-r-dagen').hidden = soort !== 'notities'; $('#snb-r-elke').hidden = soort === 'agenda' || soort === 'pakketten';
+  $('#snb-r-vooraf').hidden = soort !== 'agenda'; $('#snb-r-dagen').hidden = soort !== 'notities'; $('#snb-r-jvooraf').hidden = soort !== 'verjaardagen'; $('#snb-r-elke').hidden = soort === 'agenda' || soort === 'pakketten' || soort === 'verjaardagen';
   $('#snb-woordenhint').textContent = web ? t('Met komma\'s ertussen. Eén woord dat in de titel of het adres van een nieuw bericht staat is genoeg. Leeg: elk nieuw bericht telt.') : t('Met komma\'s ertussen. Eén woord dat in de titel of het begin van een artikel staat is genoeg.');
   $('#snb-woorden').placeholder = web ? t('vrijlating, open dag') : t('Rotterdam, energie');
   $('#snb-menu').hidden = nieuw;
@@ -274,7 +278,7 @@ function snbSjabloon(){
 }
 function snbLees(){
   const aan = id => $(id).getAttribute('aria-checked') === 'true';
-  return { id: (sn.bron && sn.bron.id) || '', soort: (sn.bron && sn.bron.soort) || 'web', vooraf: +$('#snb-vooraf').value || 24, dagen: +$('#snb-dagen').value || 7, naam: $('#snb-naam').value.trim(), url: $('#snb-url').value.trim(), alleen: $('#snb-alleen').value.trim(),
+  return { id: (sn.bron && sn.bron.id) || '', soort: (sn.bron && sn.bron.soort) || 'web', vooraf: +$('#snb-vooraf').value || 24, dagen: +$('#snb-dagen').value || 7, dagenVooraf: +$('#snb-jvooraf').value || 0, naam: $('#snb-naam').value.trim(), url: $('#snb-url').value.trim(), alleen: $('#snb-alleen').value.trim(),
     woorden: $('#snb-woorden').value.split(',').map(x => x.trim()).filter(Boolean), elke: +$('#snb-elke').value || 6, melden: $('#snb-melden').value,
     aan: aan('#snb-aan'), wifi: aan('#snb-wifi'), belangrijk: aan('#snb-belangrijk') };
 }

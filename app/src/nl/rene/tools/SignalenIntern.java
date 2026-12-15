@@ -55,6 +55,38 @@ final class SignalenIntern {
         return uit;
     }
 
+    // ---------------------------------------------------------------- Verjaardagen: wie er (bijna) jarig is
+
+    /** Vanaf dit uur (app-zone) komen de berichten van die dag: niet midden in de nacht. */
+    static final int JARIG_UUR = 7;
+
+    /**
+     * Op de dag zelf een bericht "Vandaag jarig", en (met {@code dagenVooraf} > 0) zoveel dagen eerder een bericht dat
+     * iemand binnenkort jarig is. Elk bericht één keer per jaar; pas vanaf {@link #JARIG_UUR} uur.
+     */
+    static List<JSONObject> verjaardagen(Context c, List<Birthdays.Jarig> jarigen, JSONObject bron, long nu, TimeZone tz) throws Exception {
+        List<JSONObject> uit = new ArrayList<>();
+        if (jarigen == null || Regio.cal(tz, nu).get(java.util.Calendar.HOUR_OF_DAY) < JARIG_UUR) return uit;
+        String vandaag = Regio.dayKey(tz, nu);
+        int vooraf = bron.optInt("dagenVooraf", 1);
+        String[] dagen = vooraf > 0 ? new String[]{vandaag, Regio.dayAdd(vandaag, vooraf)} : new String[]{vandaag};
+        for (int k = 0; k < dagen.length; k++) {
+            String dag = dagen[k];
+            int jaar = Integer.parseInt(dag.substring(0, 4));
+            for (Birthdays.Jarig j : jarigen) {
+                if (j == null || j.naam.isEmpty() || !dag.equals(Birthdays.opDag(j.maand, j.dag, jaar)) || j.jaar > jaar) continue;
+                int a = Birthdays.leeftijd(j, jaar);
+                String titel = k == 0 ? Taal.t(c, "Vandaag jarig: {naam}", "naam", j.naam)
+                        : Taal.tn(c, vooraf, "{naam} is morgen jarig", "{naam} is over {n} dagen jarig", "naam", j.naam);
+                String tekst = a > 0 ? (k == 0 ? Taal.t(c, "{naam} wordt vandaag {n}.", "naam", j.naam, "n", a) : Taal.t(c, "{naam} wordt {n}.", "naam", j.naam, "n", a)) : "";
+                uit.add(item(bron, (k == 0 ? "dag|" : "vooraf|") + (j.lookup.isEmpty() ? j.naam : j.lookup) + "|" + dag, titel, tekst, nu - uit.size())
+                        .put("dag", dag).put("open", j.lookup.matches("[A-Za-z0-9._%+=/@:-]{1,1000}") ? "contact:" + j.lookup : "contacts")
+                        .put("verloopt", Regio.toMillis(tz, Regio.dayAdd(dag, 1), "00:00")));
+            }
+        }
+        return uit;
+    }
+
     // ---------------------------------------------------------------- Nieuws: artikelen die bij de trefwoorden passen
 
     /** Artikelen (zoals Nieuws ze toont: id, titel, link, sam, bronnaam) waarvan titel of begin bij de trefwoorden past. */
@@ -285,6 +317,9 @@ final class SignalenIntern {
                 if (!PlayPolicy.allows(c, "veilig")) return new ArrayList<>();
                 try { return beveiliging(c, BeveiligingScan.scan(c, false).optJSONArray("bevindingen"), bron, nu); }
                 catch (IllegalStateException bezig) { throw new Signalen.Fout(Taal.T("De Beveiligingscheck is al bezig.")); }
+            case "verjaardagen":
+                if (!Birthdays.mag(c)) throw new Signalen.Fout(Taal.T("Tools mag je contacten niet lezen. Geef toegang bij Contacten."));
+                return verjaardagen(c, Birthdays.alle(c), bron, nu, tz);
             case "pakketten": {
                 JSONObject d = Pakketten.lees(c);
                 if (d == null) throw new Signalen.Fout(Taal.T("De gegevens van Pakketten zijn niet leesbaar."));
