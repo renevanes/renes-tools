@@ -902,8 +902,13 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
 
 **Werkwijze voor geplande taken** (bovenop de rest van dit bestand):
 1. **Eerst rondkijken.** Staat er een branch van een vorige run van deze taak (`<taak>/*`) die niet op main kwam (een
-   sessie kan stoppen door een gebruikslimiet)? Maak die af of ruim hem op, en zeg dat. Kijk welke branches van andere
-   agents (`claude/*`, `codex/*`, `cursor/*`) de afgelopen dagen veranderden (`git branch -r --sort=-committerdate`) en
+   sessie kan stoppen door een gebruikslimiet)? Maak die af of ruim hem op, en zeg dat. Een branch van deze taak die
+   bewust niet op main kwam (zoals een meetbranch): noem hem in je logboek met de reden dat hij blijft (weghalen alleen
+   zoals stap 9 van Onderhoud toestaat). Een kloon in een cloudsessie kent vaak alleen main: zoek branches daarom op
+   GitHub zelf (`git ls-remote --heads origin '<taak>/*'`), niet met alleen `git branch -r`. Kijk welke branches van
+   andere agents de afgelopen dagen veranderden: zoek ze met `git ls-remote --heads origin 'claude/*' 'codex/*' 'cursor/*'`
+   en lees de datum van de laatste commit met `gh api repos/renevanes/renes-tools/branches/<branch> --jq
+   .commit.commit.committer.date` (of `git fetch --depth=1 origin <branch>` en `git log -1 --format=%cs FETCH_HEAD`), en
    welke pull requests open staan (`gh api "repos/renevanes/renes-tools/pulls?state=open"`), en doe dat werk niet
    dubbel. Voeg zo'n pull request niet zelf samen; noem hem in je bericht als hij jouw onderwerp raakt.
 2. **Eigen branch `<taak>/JJJJ-MM-DD`:** `onderhoud/`, `opruimen/`, `werklijst/`, `prestaties/`, `betrouwbaarheid/`,
@@ -1997,6 +2002,9 @@ geëxporteerd). Niet in de Play-versie.
   **Volledig scherm** (`dlVol`, `body.dl-vol`): alleen het document met een knop ✕ (`#dl-volweg`), de balken van Android weg
   via `ereaderWindow` (`{"full":true}`, terug met `{}`); terug (`dlVolTerug` in `goBack`), verlaten of een leeg document gaat
   eruit. Knop `#dl-volknop` in de kop; tegel Meteen volledig scherm (store `dlVolMeteen`) opent elk nieuw document zo.
+  **Openen lukt niet** (wens van Rene, 15-12-2026: geen korte pop-up): `dlFout` toont een melding om weg te klikken; bij
+  een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
+  bijlage (`dl.item`) blijft de zip open.
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen
@@ -2200,6 +2208,17 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
   map is geen wijziging van het item (geen verschil, niet `eigen`). De lijst toont bovenaan de mappen op het hoogste niveau; in een
   map terug, de map zelf en de mappen erin (`submappen`), met alles in die map en eronder (`inMap`). Bitwarden-mappen nog niet.
+- **Opschonen** (wens van Rene, 15-12-2026: massaal verwijderen, en de mappen ook voor zijn oude KeePass-import): menu ⋯ in
+  de kop (`meerMenu`: Importeren, Meerdere items kiezen, Opschonen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
+  in het geheugen, weg bij `dicht`): vinkjes in de lijst, Alles hier kiezen/Niets, Verwijderen = `verwijderAlle` (zoals
+  `verwijder`: uit een bron in `weg`). Scherm `opschonen`: `leegBron` (alles uit die bron weg, ook `eigen`, en zijn `weg`
+  vergeten: bijwerken brengt alles terug) en `leeg` (alles, typ LEEG; bronnen blijven gekoppeld). `kpMappen` in de kluis:
+  gezet bij een KeePass-samenvoeging met items; zonder (`kpZonderMappen`) toont de lijst een regel naar Importeren.
+  Logsoort `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.opschonen`.
+- **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
+  "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een
+  oudere kluis zonder het veld leest de bron). Lijst: de herkomst in de rij en een filter `bron:<herkomst>` als er meer dan
+  één is (`soortenHerkomst`); detail: `herkomstLang` en "Geïmporteerd uit". Test: `WachtwoordKluisTest.herkomst`.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
