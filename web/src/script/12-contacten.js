@@ -33,7 +33,7 @@ function ctLoad(){
   if (list.length > 600) el.innerHTML += '<p class=note style="padding:10px 2px 4px">' + t('Nog {n} contacten; zoek om ze te vinden.', { n: list.length - 600 }) + '</p>';
 }
 let ctDetail = null;
-function ctOpen(k, id){ ctCur = k; ctCurId = id || ''; show('contact'); ctRenderDetail(); }
+function ctOpen(k, id){ ctCur = k; ctCurId = id || ''; show('contact'); } // show tekent hem (ook bij terugkomen: de notatie kan veranderd zijn)
 function ctRenderDetail(){
   const d = ctJson(Android.contactsDetail(ctCur, String(ctCurId)));
   if (d.error) { toast(d.error); show('contacts'); return; }
@@ -86,7 +86,7 @@ function enterVersions(){
       [v.added ? t('+{n} nieuw', { n: v.added }) : '', v.changed ? t('~{n} gewijzigd', { n: v.changed }) : '', v.removed ? t('−{n} verwijderd', { n: v.removed }) : ''].filter(Boolean).join(' · ')) +
     '</span></button>').join('') || '<p class=note style="padding:14px">Nog geen versies.</p>';
 }
-function cvOpen(v){ cvCur = v; show('cversion'); cvRender(); }
+function cvOpen(v){ cvCur = v; show('cversion'); } // show tekent hem
 function cvRender(){
   const d = ctJson(Android.contactsVersion(String(cvCur)));
   if (d.error) { toast(d.error); return; }
