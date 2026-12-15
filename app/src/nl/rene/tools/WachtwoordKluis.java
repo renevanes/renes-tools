@@ -55,6 +55,26 @@ final class WachtwoordKluis {
      * een bron blijft zo zijn bron volgen, en wat de bron later in de oude map zet, komt in de nieuwe.
      */
     final Map<String, String> hernoemd = new java.util.TreeMap<>();
+    /** Weggehaalde items (nieuwste eerst), met {@link Item#verwijderd}; na {@link #dagen} dagen gaan ze vanzelf definitief weg. */
+    final List<Item> prullenbak = new ArrayList<>();
+    /** Instellingen (WachtwoordInstellingen): dagen in de prullenbak en hoeveel eerdere versies per item. */
+    int dagen = WachtwoordInstellingen.DAGEN_STD, maxVersies = WachtwoordInstellingen.VERSIES_STD;
+    /** Hoeveel er bij {@link #laad} uit de prullenbak definitief weg ging (dan moet de kluis bewaard worden). */
+    int opgeruimd;
+    static final long DAG = 86_400_000L;
+    /** Meer eerdere versies dan dit worden nooit gelezen (de grootste keuze). */
+    static final int MAX_VERSIES = 50;
+    /** Wie een versie verving: zelf bewerkt, een eerdere versie teruggezet, of een bron. */
+    static final String DOOR_ZELF = "zelf", DOOR_TERUG = "terug";
+    /** Waarom iets in de prullenbak staat: zelf weggehaald, uit de bron verdwenen, een bron opnieuw begonnen, de kluis leeggemaakt. */
+    static final String REDEN_ZELF = "zelf", REDEN_BRON = "bron", REDEN_BRONLEEG = "bronleeg", REDEN_LEEG = "leeg";
+
+    /** Een eerdere versie van een item: de inhoud zoals hij was (inhoud.gewijzigd = sinds wanneer), tot wanneer, en wie hem verving. */
+    static final class Versie {
+        Item inhoud;
+        long tot;
+        String door = DOOR_ZELF;
+    }
 
     /** Eén item in de kluis. */
     static final class Item {
@@ -76,6 +96,11 @@ final class WachtwoordKluis {
         long wwSinds;
         /** Waar het item vandaan kwam (keepass/bitwarden, of leeg = hier zelf gemaakt); blijft ook als het los van de bron raakt. */
         String herkomst = "";
+        /** Eerdere versies, nieuwste eerst (hooguit maxVersies). */
+        List<Versie> versies = new ArrayList<>();
+        /** Alleen in de prullenbak: wanneer en waarom weggehaald. */
+        long verwijderd;
+        String reden = "";
 
         /** Waar het vandaan kwam: de bron van nu, anders de bewaarde herkomst ("" = hier zelf gemaakt). */
         String vandaan() { return !bron.isEmpty() ? bron : herkomst; }
@@ -86,6 +111,7 @@ final class WachtwoordKluis {
             k.websites = new ArrayList<>(websites); k.gemaakt = gemaakt; k.gewijzigd = gewijzigd;
             k.bron = bron; k.bronId = bronId; k.vinger = vinger; k.eigen = eigen; k.conflict = conflict == null ? null : conflict.kopie();
             k.favoriet = favoriet; k.map = map; k.bronMap = bronMap; k.wwSinds = wwSinds; k.herkomst = herkomst;
+            k.versies = new ArrayList<>(versies); k.verwijderd = verwijderd; k.reden = reden;
             return k;
         }
     }
@@ -135,25 +161,68 @@ final class WachtwoordKluis {
 
     String json() {
         try {
-            JSONArray a = new JSONArray();
-            for (Item i : items) {
-                JSONObject o = velden(i).put("id", i.id).put("gemaakt", i.gemaakt).put("gewijzigd", i.gewijzigd);
-                if (!i.bron.isEmpty()) {
-                    JSONObject b = new JSONObject().put("s", i.bron).put("id", i.bronId).put("v", i.vinger);
-                    if (!i.bronMap.isEmpty()) b.put("m", i.bronMap);
-                    o.put("bron", b);
-                }
-                if (i.eigen) o.put("eigen", true);
-                if (i.favoriet) o.put("favoriet", true);
-                if (!i.map.isEmpty()) o.put("map", i.map);
-                if (i.wwSinds > 0) o.put("wwSinds", i.wwSinds);
-                if (!i.herkomst.isEmpty()) o.put("herkomst", i.herkomst);
-                if (i.conflict != null) o.put("conflict", velden(i.conflict).put("v", i.conflict.vinger));
-                a.put(o);
-            }
-            return new JSONObject().put("format", FORMAT).put("items", a).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen)
+            JSONArray a = new JSONArray(), pb = new JSONArray();
+            for (Item i : items) a.put(itemJson(i));
+            for (Item i : prullenbak) pb.put(itemJson(i).put("verwijderd", i.verwijderd).put("reden", i.reden));
+            return new JSONObject().put("format", FORMAT).put("items", a).put("prullenbak", pb).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen)
                     .put("mappen", new JSONArray(new ArrayList<>(eigenMappen))).put("hernoemd", new JSONObject(hernoemd)).toString();
         } catch (JSONException e) { throw new IllegalStateException(e); }
+    }
+
+    private static JSONObject itemJson(Item i) throws JSONException {
+        JSONObject o = velden(i).put("id", i.id).put("gemaakt", i.gemaakt).put("gewijzigd", i.gewijzigd);
+        if (!i.bron.isEmpty()) {
+            JSONObject b = new JSONObject().put("s", i.bron).put("id", i.bronId).put("v", i.vinger);
+            if (!i.bronMap.isEmpty()) b.put("m", i.bronMap);
+            o.put("bron", b);
+        }
+        if (i.eigen) o.put("eigen", true);
+        if (i.favoriet) o.put("favoriet", true);
+        if (!i.map.isEmpty()) o.put("map", i.map);
+        if (i.wwSinds > 0) o.put("wwSinds", i.wwSinds);
+        if (!i.herkomst.isEmpty()) o.put("herkomst", i.herkomst);
+        if (i.conflict != null) o.put("conflict", velden(i.conflict).put("v", i.conflict.vinger));
+        if (!i.versies.isEmpty()) {
+            JSONArray v = new JSONArray();
+            for (Versie x : i.versies) v.put(velden(x.inhoud).put("van", x.inhoud.gewijzigd).put("tot", x.tot).put("door", x.door));
+            o.put("versies", v);
+        }
+        return o;
+    }
+
+    private static Item leesItem(JSONObject o, Set<String> ids) {
+        Item i = new Item();
+        velden(o, i);
+        i.id = o.optString("id", "");
+        if (!i.id.matches("[0-9a-f]{8,64}") || !ids.add(i.id)) { i.id = nieuwId(); ids.add(i.id); }
+        i.gemaakt = o.optLong("gemaakt"); i.gewijzigd = o.optLong("gewijzigd", i.gemaakt);
+        i.favoriet = o.optBoolean("favoriet");
+        i.map = schoneMap(o.optString("map", ""));
+        i.wwSinds = Math.max(0, o.optLong("wwSinds"));
+        JSONObject b = o.optJSONObject("bron");
+        if (b != null && (KEEPASS.equals(b.optString("s")) || BITWARDEN.equals(b.optString("s"))) && !b.optString("id").isEmpty()) {
+            i.bron = b.optString("s"); i.bronId = kap(b.optString("id"), 200); i.vinger = kap(b.optString("v", ""), 128);
+            i.bronMap = schoneMap(b.optString("m", ""));
+            i.eigen = o.optBoolean("eigen");
+            JSONObject c = o.optJSONObject("conflict");
+            if (c != null) { i.conflict = new Item(); velden(c, i.conflict); i.conflict.vinger = kap(c.optString("v", ""), 128); }
+        }
+        String h = o.optString("herkomst", "");
+        i.herkomst = KEEPASS.equals(h) || BITWARDEN.equals(h) ? h : i.bron; // oudere kluis: uit de bron van nu
+        JSONArray v = o.optJSONArray("versies");
+        for (int n = 0; v != null && n < v.length() && i.versies.size() < MAX_VERSIES; n++) {
+            JSONObject x = v.optJSONObject(n);
+            if (x == null) continue;
+            Versie ve = new Versie();
+            ve.inhoud = new Item();
+            velden(x, ve.inhoud);
+            ve.inhoud.gewijzigd = Math.max(0, x.optLong("van"));
+            ve.tot = Math.max(0, x.optLong("tot"));
+            String d = x.optString("door", DOOR_ZELF);
+            ve.door = DOOR_TERUG.equals(d) || KEEPASS.equals(d) || BITWARDEN.equals(d) ? d : DOOR_ZELF;
+            i.versies.add(ve);
+        }
+        return i;
     }
 
     /** Leest de kluis; een nieuwer formaat of iets wat geen kluis is geeft een fout (dan nooit overschrijven). */
@@ -165,27 +234,16 @@ final class WachtwoordKluis {
         if (a.length() > MAX_ITEMS) throw new JSONException("grootte");
         WachtwoordKluis k = new WachtwoordKluis();
         Set<String> ids = new HashSet<>();
-        for (int n = 0; n < a.length(); n++) {
-            JSONObject o = a.getJSONObject(n);
-            Item i = new Item();
-            velden(o, i);
-            i.id = o.optString("id", "");
-            if (!i.id.matches("[0-9a-f]{8,64}") || !ids.add(i.id)) i.id = nieuwId();
-            i.gemaakt = o.optLong("gemaakt"); i.gewijzigd = o.optLong("gewijzigd", i.gemaakt);
-            i.favoriet = o.optBoolean("favoriet");
-            i.map = schoneMap(o.optString("map", ""));
-            i.wwSinds = Math.max(0, o.optLong("wwSinds"));
-            JSONObject b = o.optJSONObject("bron");
-            if (b != null && (KEEPASS.equals(b.optString("s")) || BITWARDEN.equals(b.optString("s"))) && !b.optString("id").isEmpty()) {
-                i.bron = b.getString("s"); i.bronId = kap(b.getString("id"), 200); i.vinger = kap(b.optString("v", ""), 128);
-                i.bronMap = schoneMap(b.optString("m", ""));
-                i.eigen = o.optBoolean("eigen");
-                JSONObject c = o.optJSONObject("conflict");
-                if (c != null) { i.conflict = new Item(); velden(c, i.conflict); i.conflict.vinger = kap(c.optString("v", ""), 128); }
-            }
-            String h = o.optString("herkomst", "");
-            i.herkomst = KEEPASS.equals(h) || BITWARDEN.equals(h) ? h : i.bron; // oudere kluis: uit de bron van nu
-            k.items.add(i);
+        for (int n = 0; n < a.length(); n++) k.items.add(leesItem(a.getJSONObject(n), ids));
+        JSONArray pb = root.optJSONArray("prullenbak");
+        for (int n = 0; pb != null && n < pb.length() && k.prullenbak.size() < MAX_ITEMS; n++) {
+            JSONObject o = pb.optJSONObject(n);
+            if (o == null) continue;
+            Item i = leesItem(o, ids);
+            i.verwijderd = Math.max(0, o.optLong("verwijderd"));
+            String r = o.optString("reden", REDEN_ZELF);
+            i.reden = REDEN_BRON.equals(r) || REDEN_BRONLEEG.equals(r) || REDEN_LEEG.equals(r) ? r : REDEN_ZELF;
+            k.prullenbak.add(i);
         }
         k.kpMappen = root.optBoolean("kpMappen");
         JSONArray em = root.optJSONArray("mappen");
@@ -430,7 +488,9 @@ final class WachtwoordKluis {
     }
 
     /** Nieuw item of een aangepaste versie (op id). Een item uit een bron telt dan als zelf aangepast. */
-    void bewaar(Item nieuw, long nu) {
+    void bewaar(Item nieuw, long nu) { bewaar(nieuw, nu, DOOR_ZELF); }
+
+    private void bewaar(Item nieuw, long nu, String door) {
         Item oud = zoek(nieuw.id);
         nieuw.gewijzigd = nu;
         if (oud == null) {
@@ -444,6 +504,7 @@ final class WachtwoordKluis {
             return;
         }
         boolean anders = !velden(oud, nieuw);
+        if (anders) versieVan(oud, nu, door);
         if (!oud.wachtwoord.equals(nieuw.wachtwoord)) oud.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
         oud.favoriet = nieuw.favoriet; oud.map = schoneMap(nieuw.map);
         oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
@@ -460,17 +521,62 @@ final class WachtwoordKluis {
                 && a.totp.equals(b.totp);
     }
 
-    /** Weghalen; een item uit een bron komt daarna niet terug bij bijwerken. */
-    boolean verwijder(String id) {
+    // ---------- versies ----------
+
+    /** Bewaart de inhoud van nu als eerdere versie (vóór een verandering door {@code door}). */
+    private void versieVan(Item i, long nu, String door) {
+        if (maxVersies <= 0) { i.versies.clear(); return; }
+        Versie v = new Versie();
+        v.inhoud = new Item();
+        v.inhoud.soort = i.soort; v.inhoud.titel = i.titel; v.inhoud.gebruiker = i.gebruiker; v.inhoud.wachtwoord = i.wachtwoord;
+        v.inhoud.notitie = i.notitie; v.inhoud.websites = new ArrayList<>(i.websites); v.inhoud.totp = i.totp; v.inhoud.gewijzigd = i.gewijzigd;
+        v.tot = nu; v.door = door;
+        i.versies.add(0, v);
+        while (i.versies.size() > maxVersies) i.versies.remove(i.versies.size() - 1);
+    }
+
+    /** Een eerdere versie terugzetten: die wordt de inhoud van nu (en wat er nu stond een eerdere versie). */
+    boolean herstelVersie(String id, int index, long nu) {
+        Item i = zoek(id);
+        if (i == null || index < 0 || index >= i.versies.size()) return false;
+        Item v = i.versies.get(index).inhoud, n = i.kopie();
+        n.soort = v.soort; n.titel = v.titel; n.gebruiker = v.gebruiker; n.wachtwoord = v.wachtwoord; n.notitie = v.notitie;
+        n.websites = new ArrayList<>(v.websites); n.totp = v.totp;
+        if (velden(i, n)) return false;
+        bewaar(n, nu, DOOR_TERUG);
+        return true;
+    }
+
+    // ---------- prullenbak ----------
+
+    private void naarPrullenbak(Item i, long nu, String reden) {
+        i.verwijderd = nu; i.reden = reden; i.conflict = null;
+        prullenbak.add(0, i);
+        // Hooguit MAX_ITEMS: dan gaat de oudste eruit.
+        while (prullenbak.size() > MAX_ITEMS) prullenbak.remove(prullenbak.size() - 1);
+    }
+
+    Item inPrullenbak(String id) {
+        for (Item i : prullenbak) if (i.id.equals(id)) return i;
+        return null;
+    }
+
+    /** Weghalen naar de prullenbak; een item uit een bron komt daarna niet terug bij bijwerken. */
+    boolean verwijder(String id) { return verwijder(id, System.currentTimeMillis()); }
+
+    boolean verwijder(String id, long nu) {
         Item i = zoek(id);
         if (i == null) return false;
         items.remove(i);
         if (!i.bron.isEmpty()) weg.add(i.bron + ":" + i.bronId);
+        naarPrullenbak(i, nu, REDEN_ZELF);
         return true;
     }
 
-    /** Meerdere items weghalen (zoals {@link #verwijder}); geeft hoeveel er weg zijn. */
-    int verwijderAlle(java.util.Collection<String> ids) {
+    /** Meerdere items naar de prullenbak (zoals {@link #verwijder}); geeft hoeveel er weg zijn. */
+    int verwijderAlle(java.util.Collection<String> ids) { return verwijderAlle(ids, System.currentTimeMillis()); }
+
+    int verwijderAlle(java.util.Collection<String> ids, long nu) {
         Set<String> kies = new HashSet<>(ids);
         int n = 0;
         for (java.util.Iterator<Item> it = items.iterator(); it.hasNext(); ) {
@@ -479,9 +585,76 @@ final class WachtwoordKluis {
             it.remove();
             n++;
             if (!i.bron.isEmpty()) weg.add(i.bron + ":" + i.bronId);
+            naarPrullenbak(i, nu, REDEN_ZELF);
         }
         return n;
     }
+
+    /**
+     * Uit de prullenbak terug in de kluis. Volgt het de bron nog (zelf weggehaald en de bron heeft het nog), dan blijft het
+     * de bron volgen; anders staat het er los (de herkomst blijft). null = niet gevonden of de kluis is vol.
+     */
+    Item terugzetten(String id) {
+        Item i = inPrullenbak(id);
+        if (i == null || items.size() >= MAX_ITEMS) return null;
+        prullenbak.remove(i);
+        i.verwijderd = 0; i.reden = "";
+        if (zoek(i.id) != null) i.id = nieuwId();
+        if (!i.bron.isEmpty()) {
+            boolean wasWeg = weg.remove(i.bron + ":" + i.bronId), dubbel = false;
+            for (Item x : items) if (x.bron.equals(i.bron) && x.bronId.equals(i.bronId)) { dubbel = true; break; }
+            if (!wasWeg || dubbel) { i.bron = ""; i.bronId = ""; i.vinger = ""; i.eigen = false; i.bronMap = ""; }
+        }
+        items.add(i);
+        return i;
+    }
+
+    /** Alles uit de prullenbak terug (zoals {@link #terugzetten}); geeft hoeveel er terug zijn. */
+    int allesTerug() {
+        int n = 0;
+        for (Item i : new ArrayList<>(prullenbak)) if (terugzetten(i.id) != null) n++;
+        return n;
+    }
+
+    /** Eén item uit de prullenbak definitief weg. */
+    boolean definitief(String id) {
+        Item i = inPrullenbak(id);
+        return i != null && prullenbak.remove(i);
+    }
+
+    /** De prullenbak legen; geeft hoeveel er definitief weg zijn. */
+    int leegPrullenbak() {
+        int n = prullenbak.size();
+        prullenbak.clear();
+        return n;
+    }
+
+    /** Wanneer dit item vanzelf definitief weggaat. */
+    long wegOp(Item i) { return i.verwijderd + dagen * DAG; }
+
+    /**
+     * Wat langer dan {@link #dagen} in de prullenbak staat definitief weg, en eerdere versies tot {@link #maxVersies}.
+     * Geeft hoeveel er uit de prullenbak weg gingen; {@link #ingekort} zegt of er versies afvielen (dan ook bewaren).
+     */
+    int opruimen(long nu) {
+        int n = 0;
+        for (java.util.Iterator<Item> it = prullenbak.iterator(); it.hasNext(); ) {
+            Item i = it.next();
+            if (i.verwijderd > 0 && i.verwijderd <= nu && nu - i.verwijderd >= dagen * DAG) { it.remove(); n++; }
+        }
+        boolean minder = false;
+        int max = Math.max(0, maxVersies);
+        for (List<Item> l : java.util.Arrays.asList(items, prullenbak))
+            for (Item i : l) while (i.versies.size() > max) { i.versies.remove(i.versies.size() - 1); minder = true; }
+        if (minder) ingekort = true;
+        return n;
+    }
+
+    /** Er vielen bij opruimen eerdere versies af (de instelling werd lager). */
+    boolean ingekort;
+
+    /** Moet de kluis na laden bewaard worden omdat opruimen iets veranderde? */
+    boolean opruimenBewaren() { return opgeruimd > 0 || ingekort; }
 
     /** Hoeveel items oorspronkelijk uit deze bron kwamen ("" = hier zelf gemaakt). */
     int aantalHerkomst(String herkomst) {
@@ -504,15 +677,23 @@ final class WachtwoordKluis {
     int leegBron(String bron) {
         if (!KEEPASS.equals(bron) && !BITWARDEN.equals(bron)) throw new IllegalArgumentException("bron");
         int n = 0;
-        for (java.util.Iterator<Item> it = items.iterator(); it.hasNext(); ) if (bron.equals(it.next().bron)) { it.remove(); n++; }
+        long nu = System.currentTimeMillis();
+        for (java.util.Iterator<Item> it = items.iterator(); it.hasNext(); ) {
+            Item i = it.next();
+            if (!bron.equals(i.bron)) continue;
+            it.remove(); n++;
+            naarPrullenbak(i, nu, REDEN_BRONLEEG);
+        }
         for (java.util.Iterator<String> it = weg.iterator(); it.hasNext(); ) if (it.next().startsWith(bron + ":")) it.remove();
         if (KEEPASS.equals(bron)) kpMappen = false;
         return n;
     }
 
-    /** De hele kluis leeg: alle items en wat weggehaald was. De bronnen blijven gekoppeld. */
+    /** De hele kluis leeg: alle items naar de prullenbak, en vergeten wat weggehaald was. De bronnen blijven gekoppeld. */
     int leeg() {
         int n = items.size();
+        long nu = System.currentTimeMillis();
+        for (Item i : new ArrayList<>(items)) naarPrullenbak(i, nu, REDEN_LEEG);
         items.clear();
         weg.clear();
         eigenMappen.clear();
@@ -529,6 +710,7 @@ final class WachtwoordKluis {
         Item i = zoek(id);
         if (i == null || i.conflict == null) return false;
         Item c = i.conflict;
+        if (!velden(i, c)) versieVan(i, nu, i.bron);
         if (!i.wachtwoord.equals(c.wachtwoord)) i.wwSinds = c.wachtwoord.isEmpty() ? 0 : nu;
         i.soort = c.soort; i.titel = c.titel; i.gebruiker = c.gebruiker; i.wachtwoord = c.wachtwoord; i.notitie = c.notitie;
         i.websites = new ArrayList<>(c.websites); i.totp = c.totp; i.vinger = c.vinger; i.eigen = false; i.conflict = null; i.gewijzigd = nu;
@@ -627,6 +809,7 @@ final class WachtwoordKluis {
             } else if (oud.vinger.equals(nieuw.vinger)) {
                 oud.conflict = null; // de bron zegt weer wat hij eerder zei: geen verschil meer om te melden
             } else if (!oud.eigen) {
+                if (!velden(oud, nieuw)) versieVan(oud, nu, bron);
                 if (!oud.wachtwoord.equals(nieuw.wachtwoord)) oud.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
                 oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
                 oud.notitie = nieuw.notitie; oud.websites = nieuw.websites; oud.totp = nieuw.totp; oud.vinger = nieuw.vinger; oud.gewijzigd = nu;
@@ -646,7 +829,7 @@ final class WachtwoordKluis {
             for (Item i : items) {
                 if (!bron.equals(i.bron) || gezien.contains(i.bronId)) { houd.add(i); continue; }
                 if (i.eigen) { i.bron = ""; i.bronId = ""; i.vinger = ""; i.eigen = false; i.conflict = null; houd.add(i); u.losgemaakt++; }
-                else u.weg++;
+                else { u.weg++; naarPrullenbak(i, nu, REDEN_BRON); }
             }
             items.clear(); items.addAll(houd);
             // Wat Rene weghaalde en ook uit de bron verdween, hoeft niet meer onthouden te worden.
@@ -724,11 +907,17 @@ final class WachtwoordKluis {
         }
     }
 
+    /** Laadt de kluis met de instellingen van nu en ruimt de prullenbak en oude versies op ({@link #opgeruimd}). */
     static WachtwoordKluis laad(Context c) throws Exception {
         byte[] b = ontsleuteld(c);
-        if (b == null) return new WachtwoordKluis();
-        try { return lees(new String(b, StandardCharsets.UTF_8)); }
+        WachtwoordKluis k;
+        if (b == null) k = new WachtwoordKluis();
+        else try { k = lees(new String(b, StandardCharsets.UTF_8)); }
         finally { java.util.Arrays.fill(b, (byte) 0); }
+        k.dagen = WachtwoordInstellingen.dagen(c);
+        k.maxVersies = WachtwoordInstellingen.versies(c);
+        k.opgeruimd = k.opruimen(System.currentTimeMillis());
+        return k;
     }
 
     /** Bewaart een momentopname; een oudere momentopname dan de laatst geschreven wordt overgeslagen. */
@@ -764,7 +953,8 @@ final class WachtwoordKluis {
             if (isOpen()) return null;
             WachtwoordKluis k = laad(c);
             Uitkomst u = k.samenvoegen(bron, lijst, ookAanwezig, System.currentTimeMillis());
-            if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst == 0) return u;
+            if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst == 0 && !k.opruimenBewaren()) return u;
+            if (k.opgeruimd > 0) App.log(c, "WACHTWOORDEN", "prullenbak: " + k.opgeruimd + " definitief weg");
             k.sorteer();
             schrijf(c, k.json(), 0);
             return u;

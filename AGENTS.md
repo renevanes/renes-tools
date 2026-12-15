@@ -2219,7 +2219,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen nog niet.
   **Weergave** (wens van Rene, 15-12-2026: "echt een hiërarchische structuur", boom en verkenner via configuratie): instelling
   `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in backups),
-  te kiezen bij ⋯ → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
+  te kiezen bij ⋯ → Instellingen → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
   `submappen` (`mapRij`) en dan de items precies daar. Boom: `boomVul` met `boomOpen` (alleen in het geheugen), inspringen per
   niveau (`inspring`, begrensd). Met zoeken of een filter een platte lijst van de open map en eronder. **Mappen beheren**:
   `eigenMappen` (veld `mappen` in de kluis; ook lege mappen, hooguit `MAX_EIGEN_MAPPEN`), `maakMap`, `verplaats` (geen
@@ -2229,13 +2229,29 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   (oud pad → nieuw, veld `hernoemd`) dat: `samenvoegen` zet wat een bron in de oude map heeft via `naarEigen` in de nieuwe, en
   items blijven hun bron volgen. Kiezen in de interface met `mapKiezer` (ook bij bewerken: geen tekstveld meer). Test: `WachtwoordKluisTest.mappenBeheren`.
 - **Opschonen** (wens van Rene, 15-12-2026: massaal verwijderen, en de mappen ook voor zijn oude KeePass-import): menu ⋯ in
-  de kop (`meerMenu`: Nieuwe map, in de boom Alle mappen open-/dichtklappen, Weergave van mappen, Meerdere items kiezen,
-  Importeren, Opschonen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
+  de kop (`meerMenu`: Nieuwe map, in de boom Alle mappen open-/dichtklappen, Meerdere items kiezen, Importeren, Opschonen,
+  Prullenbak, Instellingen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
   in het geheugen, weg bij `dicht`): vinkjes in de lijst, Alles hier kiezen/Niets, Verwijderen = `verwijderAlle` (zoals
   `verwijder`: uit een bron in `weg`). Scherm `opschonen`: `leegBron` (alles uit die bron weg, ook `eigen`, en zijn `weg`
   vergeten: bijwerken brengt alles terug) en `leeg` (alles, typ LEEG; bronnen blijven gekoppeld). `kpMappen` in de kluis:
   gezet bij een KeePass-samenvoeging met items; zonder (`kpZonderMappen`) toont de lijst een regel naar Importeren.
   Logsoort `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.opschonen`.
+- **Prullenbak, versies en instellingen** (wens van Rene, 15-12-2026: "versies van de wijzigingen", "verwijderen naar een
+  prullenbak", "minstens een configureerbaar aantal dagen", "zoveel mogelijk configuraties in de app"): alles wat weggaat
+  (`verwijder`, `verwijderAlle`, `leegBron`, `leeg`, en wat uit een bron verdween in `samenvoegen`) gaat via `naarPrullenbak`
+  naar `prullenbak` (veld `prullenbak` in de kluis, met `verwijderd` en `reden` zelf/bron/bronleeg/leeg; hooguit `MAX_ITEMS`).
+  `opruimen` haalt pas weg als `nu - verwijderd >= dagen`; een klok die terugging haalt niets weg. `laad(c)` zet `dagen` en
+  `maxVersies` uit `WachtwoordInstellingen` en ruimt op (`opgeruimd`, `opruimenBewaren`: het venster en `bijwerken` bewaren
+  dan). `terugzetten`: zelf weggehaald en de bron heeft het nog = volgt de bron weer (uit `weg`), anders los (herkomst blijft;
+  nooit een tweede item dat dezelfde bron volgt); een id dat intussen bezet is krijgt een nieuw. `allesTerug`, `definitief`,
+  `leegPrullenbak`. **Versies** (`Item.versies`, nieuwste eerst, veld `versies`: inhoud, `van`, `tot`, `door` zelf/terug/
+  keepass/bitwarden): `versieVan` vóór elke inhoudswijziging in `bewaar`, bij bijwerken uit een bron en bij `neemOver` (niet
+  bij map of favoriet); `herstelVersie` gaat via `bewaar` (door terug, item telt als aangepast). Hooguit `maxVersies`, lezen
+  hooguit `MAX_VERSIES`; versies gaan mee de prullenbak in. **Instellingen** (`WachtwoordInstellingen`, prefs `wachtwoorden`,
+  gaan mee in backups; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
+  (`WachtwoordLijst.kopieer`, ook in KeePass en Bitwarden), `toonSec`; scherm ⋯ → Instellingen (`instellingen`, `keuze`).
+  Schermen `prullenbak`/`pbItem` (eerst 100, Meer tonen) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
+  `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.prullenbak`/`versies`/`instellingen`.
 - **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
   "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een
   oudere kluis zonder het veld leest de bron). Lijst: de herkomst in de rij en een filter `bron:<herkomst>` als er meer dan

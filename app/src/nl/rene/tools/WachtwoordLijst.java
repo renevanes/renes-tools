@@ -35,10 +35,9 @@ import java.util.Locale;
 
 /**
  * Gedeelde weergave van een ontgrendelde wachtwoordkluis (KeePass en Bitwarden): zoeken, bekijken en kopiëren.
- * Alleen in het geheugen van het venster; het klembord wordt na {@link #KLEMBORD_MS} weer leeggemaakt.
+ * Alleen in het geheugen van het venster; het klembord wordt na de ingestelde tijd (WachtwoordInstellingen) weer leeggemaakt.
  */
 final class WachtwoordLijst {
-    static final long KLEMBORD_MS = 45_000, TOON_MS = 15_000;
     private static Handler h;
     private static final Object KLEMBORD = new Object();
     private static long gekopieerd;
@@ -235,11 +234,12 @@ final class WachtwoordLijst {
             TextView geheim = label(p, "••••••••", 16, s.ink);
             if (Build.VERSION.SDK_INT >= 34) geheim.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
             knop(p, s.tr("Wachtwoord kopiëren", "Copy password"), true, () -> kopieer(a, s, i.wachtwoord, true));
-            knop(p, s.tr("Toon wachtwoord 15 seconden", "Show password for 15 seconds"), false, () -> {
+            int toon = WachtwoordInstellingen.toonSec(a);
+            knop(p, s.tr("Toon wachtwoord " + toon + " seconden", "Show password for " + toon + " seconds"), false, () -> {
                 verberg();
                 getoond = geheim;
                 geheim.setText(kort(i.wachtwoord, 4096));
-                H().postAtTime(this::verberg, geheim, SystemClock.uptimeMillis() + TOON_MS);
+                H().postAtTime(this::verberg, geheim, SystemClock.uptimeMillis() + toon * 1000L);
             });
         }
         for (String w : i.websites) {
@@ -277,7 +277,7 @@ final class WachtwoordLijst {
         getoond = null;
     }
 
-    /** Kopieert als gevoelig (Android 13+: geen voorbeeld) en maakt het klembord na KLEMBORD_MS weer leeg. */
+    /** Kopieert als gevoelig (Android 13+: geen voorbeeld) en maakt het klembord na de ingestelde tijd weer leeg. */
     static void kopieer(Context c, Stijl s, String tekst, boolean geheim) {
         ClipboardManager cm = c.getSystemService(ClipboardManager.class);
         if (cm == null) return;
@@ -293,10 +293,11 @@ final class WachtwoordLijst {
         synchronized (KLEMBORD) { gekopieerd = nu; }
         Context app = c.getApplicationContext();
         H().removeCallbacksAndMessages(KLEMBORD);
-        H().postAtTime(() -> leeg(app, nu), KLEMBORD, SystemClock.uptimeMillis() + KLEMBORD_MS);
+        int sec = WachtwoordInstellingen.klembordSec(c);
+        H().postAtTime(() -> leeg(app, nu), KLEMBORD, SystemClock.uptimeMillis() + sec * 1000L);
         // Android 13+ laat zelf zien dat er iets gekopieerd is.
-        if (Build.VERSION.SDK_INT < 33) Toast.makeText(c, s.tr("Gekopieerd. Over 45 seconden wordt het klembord leeggemaakt.",
-                "Copied. The clipboard will be cleared in 45 seconds."), Toast.LENGTH_SHORT).show();
+        if (Build.VERSION.SDK_INT < 33) Toast.makeText(c, s.tr("Gekopieerd. Over " + sec + " seconden wordt het klembord leeggemaakt.",
+                "Copied. The clipboard will be cleared in " + sec + " seconds."), Toast.LENGTH_SHORT).show();
     }
 
     /** Alleen als er sindsdien niet opnieuw iets uit de kluis gekopieerd is. Wat Rene intussen in een andere app kopieerde

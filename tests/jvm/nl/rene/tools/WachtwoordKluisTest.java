@@ -39,6 +39,9 @@ public class WachtwoordKluisTest {
         mappenBeheren();
         bronMapHernoemd();
         backup();
+        prullenbak();
+        versies();
+        instellingen();
         System.out.println("WachtwoordKluisTest OK");
     }
 
@@ -492,5 +495,133 @@ public class WachtwoordKluisTest {
         String oud = k.json().replace("\"herkomst\":\"keepass\",", "").replace(",\"herkomst\":\"keepass\"", "");
         check(!oud.contains("herkomst\":\"keepass"), "testopzet");
         check(WachtwoordKluis.lees(oud).aantalHerkomst(WachtwoordKluis.KEEPASS) == 1, "oude kluis: herkomst uit de bron");
+    }
+
+    static final long D = WachtwoordKluis.DAG;
+
+    static void prullenbak() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        k.dagen = 30;
+        List<WachtwoordLijst.Item> l = Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2"), bron("u3", "C", "c", "3"));
+        k.samenvoegen(WachtwoordKluis.KEEPASS, l, 1);
+        WachtwoordKluis.Item z = new WachtwoordKluis.Item();
+        z.titel = "Zelf"; z.wachtwoord = "geheim"; z.map = "Werk";
+        k.bewaar(z, 2);
+        // Zelf verwijderen: naar de prullenbak, met tijd en reden; een bronitem komt niet terug bij bijwerken.
+        check(k.verwijder(vind(k, "A").id, 10 * D) && k.verwijder(z.id, 10 * D));
+        check(k.prullenbak.size() == 2 && k.items.size() == 2, "in de prullenbak");
+        WachtwoordKluis.Item pa = null;
+        for (WachtwoordKluis.Item i : k.prullenbak) if (i.titel.equals("A")) pa = i;
+        check(pa != null && pa.verwijderd == 10 * D && WachtwoordKluis.REDEN_ZELF.equals(pa.reden));
+        k.samenvoegen(WachtwoordKluis.KEEPASS, l, 11 * D);
+        check(vind(k, "A") == null, "blijft weg");
+        // Formaat: de prullenbak blijft bewaard.
+        WachtwoordKluis k2 = WachtwoordKluis.lees(k.json());
+        check(k2.prullenbak.size() == 2 && k2.inPrullenbak(pa.id) != null && k2.inPrullenbak(pa.id).verwijderd == 10 * D, "formaat");
+        // Terugzetten: A volgt de bron weer (die heeft hem nog), Zelf komt terug in zijn map.
+        WachtwoordKluis.Item ta = k.terugzetten(pa.id);
+        check(ta != null && ta.bron.equals(WachtwoordKluis.KEEPASS) && !k.weg.contains("keepass:u1") && ta.verwijderd == 0, "terug met bron");
+        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.KEEPASS, l, 12 * D);
+        check(u.nieuw == 0 && k.items.size() == 3, "niet dubbel");
+        WachtwoordKluis.Item tz = k.terugzetten(z.id);
+        check(tz != null && "Werk".equals(tz.map) && "geheim".equals(tz.wachtwoord) && k.prullenbak.isEmpty());
+        // Uit de bron verdwenen: ook naar de prullenbak (reden bron); terugzetten = los van de bron.
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2")), 13 * D);
+        check(u.weg == 1 && k.prullenbak.size() == 1 && WachtwoordKluis.REDEN_BRON.equals(k.prullenbak.get(0).reden), "verdwenen");
+        WachtwoordKluis.Item tc = k.terugzetten(k.prullenbak.get(0).id);
+        check(tc.bron.isEmpty() && WachtwoordKluis.KEEPASS.equals(tc.herkomst), "los");
+        // Opruimen: pas na het aantal dagen definitief weg (minstens), niet eerder.
+        k.verwijder(tc.id, 20 * D);
+        check(k.opruimen(20 * D + 29 * D) == 0 && k.prullenbak.size() == 1, "nog niet");
+        check(k.opruimen(20 * D + 30 * D) == 1 && k.prullenbak.isEmpty(), "na 30 dagen");
+        // Een klok die terug ging haalt niets weg.
+        k.verwijder(vind(k, "B").id, 100 * D);
+        check(k.opruimen(50 * D) == 0 && k.prullenbak.size() == 1);
+        // Een bron opnieuw beginnen of de kluis leegmaken: alles naar de prullenbak.
+        int n = k.items.size();
+        check(k.leeg() == n && k.items.isEmpty() && k.prullenbak.size() == n + 1, "leeg");
+        // Alles terug: bronitems staan dan los (wat weggehaald was is vergeten).
+        check(k.allesTerug() == n + 1 && k.prullenbak.isEmpty() && k.items.size() == n + 1);
+        // Een bronitem dat al weer uit de bron kwam: terugzetten maakt geen tweede die de bron volgt.
+        WachtwoordKluis k3 = new WachtwoordKluis();
+        k3.samenvoegen(WachtwoordKluis.KEEPASS, l, 1);
+        check(k3.leegBron(WachtwoordKluis.KEEPASS) == 3 && k3.prullenbak.size() == 3
+                && WachtwoordKluis.REDEN_BRONLEEG.equals(k3.prullenbak.get(0).reden));
+        k3.samenvoegen(WachtwoordKluis.KEEPASS, l, 2);
+        WachtwoordKluis.Item t3 = k3.terugzetten(k3.prullenbak.get(0).id);
+        int volgen = 0;
+        for (WachtwoordKluis.Item i : k3.items) if (i.bronId.equals("u1") || i.bronId.equals(t3.bronId) && !t3.bronId.isEmpty()) volgen++;
+        check(t3.bron.isEmpty() && k3.items.size() == 4 && volgen == 1, "geen dubbele bron");
+        // Definitief en legen.
+        check(k3.definitief(k3.prullenbak.get(0).id) && k3.prullenbak.size() == 1 && k3.leegPrullenbak() == 1 && k3.prullenbak.isEmpty());
+        // Een id dat intussen weer gebruikt wordt, krijgt een nieuw id bij terugzetten.
+        WachtwoordKluis k4 = new WachtwoordKluis();
+        WachtwoordKluis.Item x = new WachtwoordKluis.Item(); x.titel = "X"; k4.bewaar(x, 1);
+        String id = x.id;
+        k4.verwijder(id, 2);
+        WachtwoordKluis.Item y = new WachtwoordKluis.Item(); y.titel = "Y"; y.id = id; k4.bewaar(y, 3);
+        WachtwoordKluis.Item tx = k4.terugzetten(id);
+        check(tx != null && !tx.id.equals(id) && k4.items.size() == 2);
+    }
+
+    static void versies() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        k.maxVersies = 3;
+        WachtwoordKluis.Item i = new WachtwoordKluis.Item();
+        i.titel = "Bank"; i.wachtwoord = "w0";
+        k.bewaar(i, 1);
+        for (int n = 1; n <= 5; n++) { WachtwoordKluis.Item e = k.zoek(i.id).kopie(); e.wachtwoord = "w" + n; k.bewaar(e, 1 + n); }
+        WachtwoordKluis.Item nu = k.zoek(i.id);
+        // Hooguit 3, nieuwste eerst; een versie weet sinds en tot wanneer.
+        check(nu.versies.size() == 3 && "w4".equals(nu.versies.get(0).inhoud.wachtwoord) && "w2".equals(nu.versies.get(2).inhoud.wachtwoord), "versies");
+        check(nu.versies.get(0).tot == 6 && nu.versies.get(0).inhoud.gewijzigd == 5 && WachtwoordKluis.DOOR_ZELF.equals(nu.versies.get(0).door));
+        // Niets veranderd of alleen map/favoriet: geen versie.
+        WachtwoordKluis.Item e = nu.kopie(); e.favoriet = true; e.map = "Geld"; k.bewaar(e, 7);
+        check(k.zoek(i.id).versies.size() == 3);
+        // Terugzetten: die versie wordt de inhoud, wat er stond wordt een versie.
+        check(k.herstelVersie(i.id, 2, 8));
+        nu = k.zoek(i.id);
+        check("w2".equals(nu.wachtwoord) && "w5".equals(nu.versies.get(0).inhoud.wachtwoord)
+                && WachtwoordKluis.DOOR_TERUG.equals(nu.versies.get(0).door) && nu.wwSinds == 8, "terugzetten");
+        check(!k.herstelVersie(i.id, 9, 9) && !k.herstelVersie("onbekend", 0, 9));
+        // Formaat.
+        WachtwoordKluis k2 = WachtwoordKluis.lees(k.json());
+        WachtwoordKluis.Item n2 = k2.zoek(i.id);
+        check(n2.versies.size() == 3 && "w5".equals(n2.versies.get(0).inhoud.wachtwoord) && n2.versies.get(0).tot == 8
+                && WachtwoordKluis.DOOR_TERUG.equals(n2.versies.get(0).door), "formaat versies");
+        // Een bron die het item bijwerkt maakt ook een versie; de versie van de bron nemen ook.
+        WachtwoordKluis b = new WachtwoordKluis();
+        b.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Mail", "ik", "1")), 1);
+        b.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Mail", "ik", "2")), 2);
+        WachtwoordKluis.Item m = vind(b, "Mail");
+        check(m.versies.size() == 1 && "1".equals(m.versies.get(0).inhoud.wachtwoord) && WachtwoordKluis.KEEPASS.equals(m.versies.get(0).door), "bron");
+        WachtwoordKluis.Item me = m.kopie(); me.wachtwoord = "eigen"; b.bewaar(me, 3);
+        b.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Mail", "ik", "3")), 4);
+        check(vind(b, "Mail").conflict != null && vind(b, "Mail").versies.size() == 2);
+        check(b.neemOver(m.id, 5) && "3".equals(vind(b, "Mail").wachtwoord) && "eigen".equals(vind(b, "Mail").versies.get(0).inhoud.wachtwoord));
+        // Een versie terugzetten bij een bronitem = zelf aangepast.
+        check(b.herstelVersie(m.id, 0, 6) && vind(b, "Mail").eigen);
+        // Versies gaan mee de prullenbak in en terug.
+        int v = vind(b, "Mail").versies.size();
+        b.verwijder(m.id, 7);
+        check(b.inPrullenbak(m.id).versies.size() == v && b.terugzetten(m.id).versies.size() == v);
+        // Minder versies ingesteld: de oudste vallen af bij opruimen; 0 = geen versies meer.
+        k.maxVersies = 1;
+        k.opruimen(10);
+        check(k.ingekort && k.zoek(i.id).versies.size() == 1);
+        k.maxVersies = 0;
+        WachtwoordKluis.Item z = k.zoek(i.id).kopie(); z.wachtwoord = "x"; k.bewaar(z, 11);
+        check(k.zoek(i.id).versies.isEmpty());
+    }
+
+    static void instellingen() {
+        check(WachtwoordInstellingen.kies(30, WachtwoordInstellingen.DAGEN, 30) == 30);
+        check(WachtwoordInstellingen.kies(3, WachtwoordInstellingen.DAGEN, 30) == 30, "onbekend = standaard");
+        check(WachtwoordInstellingen.kies(0, WachtwoordInstellingen.VERSIES, 10) == 0);
+        check(WachtwoordInstellingen.kies(-5, WachtwoordInstellingen.SLOT_MIN, 5) == 5);
+        // De grootste keuze past binnen wat er gelezen wordt.
+        int max = 0;
+        for (int n : WachtwoordInstellingen.VERSIES) max = Math.max(max, n);
+        check(max <= WachtwoordKluis.MAX_VERSIES);
     }
 }

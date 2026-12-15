@@ -42,7 +42,7 @@ die al meer dan een jaar hetzelfde zijn. Dat kijkt Tools alleen op de telefoon n
 invullen in andere apps en kaarten of identiteiten (keuze van Rene).
 
 **Mappen** werken zoals in KeePass: de groepen uit je KeePass-bestand komen mee als mappen, ook mappen in mappen. Je
-kiest zelf hoe je ze ziet (⋯ → Weergave van mappen): als **verkenner** (standaard; bovenaan de mappen als rijen, een tik
+kiest zelf hoe je ze ziet (⋯ → Instellingen → Weergave van mappen): als **verkenner** (standaard; bovenaan de mappen als rijen, een tik
 opent de map, met het pad erboven en terug een map omhoog) of als **boom** (één lijst, mappen in- en uitklappen met een
 tik, de inhoud ingesprongen; ⋯ heeft dan ook Alle mappen open- of dichtklappen). Zoek je of kies je een filter, dan zie je
 alles in de open map en eronder, met de map in de rij. **Zelf mappen maken**: "+ Nieuwe map" boven de lijst of ⋯ → Nieuwe
@@ -62,10 +62,23 @@ daarna uit de bron verdween, houdt zijn herkomst ("staat daar niet meer"). Allee
 bron raakten, staan als Zelf gemaakt: dat valt niet meer na te gaan.
 
 **Opschonen** (⋯ → Opschonen, of lang drukken op een item → Meer items kiezen): kies items in de lijst (zoeken en filters
-werken gewoon, Alles hier kiezen kiest wat je ziet) en verwijder ze in één keer; uit KeePass of Bitwarden komen ze daarna
-niet terug. **Alles uit KeePass (of Bitwarden) weghalen** begint opnieuw met die bron: alles uit die bron gaat weg, ook wat
+werken gewoon, Alles hier kiezen kiest wat je ziet) en verwijder ze in één keer (naar de prullenbak); uit KeePass of
+Bitwarden komen ze daarna niet terug. **Alles uit KeePass (of Bitwarden) weghalen** begint opnieuw met die bron: alles uit die bron gaat weg, ook wat
 je aanpaste, en bij de volgende keer bijwerken komt alles terug zoals het nu in de bron staat, met de mappen. **Hele kluis
-leegmaken** (typ LEEG om te bevestigen) haalt alles weg; KeePass en Bitwarden blijven gekoppeld.
+leegmaken** (typ LEEG om te bevestigen) zet alles in de prullenbak; KeePass en Bitwarden blijven gekoppeld.
+
+**Prullenbak** (⋯ → Prullenbak): wat je verwijdert gaat eerst hierheen, ook wat uit KeePass of Bitwarden verdween, en blijft
+er minstens het ingestelde aantal dagen staan (standaard 30); daarna gaat het vanzelf definitief weg. Tik op een item om
+het te bekijken, terug te zetten of meteen definitief te verwijderen; ook Alles terugzetten en Prullenbak legen. Een item
+uit een bron dat je zelf verwijderde en dat de bron nog heeft, volgt de bron weer na terugzetten; anders staat het los.
+
+**Eerdere versies**: bij elke wijziging (door jou, of door KeePass of Bitwarden bij bijwerken) bewaart Tools wat er stond.
+In het item staat dan "N eerdere versies": per versie zie je wanneer, wie hem verving en wat er anders was, en je kunt hem
+bekijken of terugzetten (wat er nu staat wordt dan zelf een eerdere versie). Standaard 10 per item.
+
+**Instellingen** (⋯ → Instellingen): weergave van mappen, dagen in de prullenbak (7 tot 365), eerdere versies per item
+(geen tot 50), op slot na 1 tot 30 minuten niets doen, klembord leegmaken na 15 tot 120 seconden en hoe lang een wachtwoord
+te zien is. Ze gaan mee in de back-up.
 
 **Importeren** (menu ⋯ bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
 KeePass (met je hoofdwachtwoord) en Bitwarden. Die vensters openen vanuit de kluis zonder opnieuw te ontgrendelen. Na het
@@ -76,7 +89,8 @@ vanzelf samen. Wat je in Tools zelf aanpast blijft staan; verandert hetzelfde it
 je dat bij het item en kies je welke versie je houdt. Wat je verwijdert komt niet terug. Er gaat nooit iets terug naar
 KeePass of Bitwarden. 2FA-sleutels uit KeePass (KeePassXC en KeePass 2.47+) en Bitwarden komen mee.
 
-De kluis staat versleuteld op de telefoon en gaat mee in de versleutelde back-up van **Alle appgegevens**.
+De kluis staat versleuteld op de telefoon en gaat mee in de versleutelde back-up van **Alle appgegevens** (ook in Alles
+back-uppen, onderdeel Alle appgegevens), met de prullenbak en de eerdere versies; niet in de gewone Android-back-up.
 
 ## Privacy
 - De API-sleutel en de kopie staan versleuteld met een eigen sleutel uit de Android Keystore, buiten de Android-back-up.

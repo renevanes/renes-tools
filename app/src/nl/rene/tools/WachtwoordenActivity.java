@@ -152,10 +152,10 @@ public final class WachtwoordenActivity extends Activity {
         laden();
     }
 
-    /** Op slot na SESSION_MS niets doen. */
+    /** Op slot na de ingestelde tijd niets doen (WachtwoordInstellingen.slotMin). */
     private void wacht() {
         h.removeCallbacks(slot);
-        h.postDelayed(slot, SESSION_MS);
+        h.postDelayed(slot, WachtwoordInstellingen.slotMin(this) * 60_000L);
     }
 
     @Override public void onUserInteraction() {
@@ -462,6 +462,13 @@ public final class WachtwoordenActivity extends Activity {
                 App.log(app, "WACHTWOORDEN", "bitwarden bij openen: niet gelukt (" + e.getClass().getSimpleName() + ")");
             } finally { if (sleutel != null) Arrays.fill(sleutel, (byte) 0); }
             k.sorteer();
+            if (k.opruimenBewaren()) {
+                try {
+                    WachtwoordKluis.schrijf(app, k.json(), WachtwoordKluis.volgende());
+                    if (k.opgeruimd > 0) App.log(app, "WACHTWOORDEN", "prullenbak: " + k.opgeruimd + " definitief weg");
+                } catch (Throwable e) { App.log(app, "WACHTWOORDEN", "opruimen: niet gelukt (" + e.getClass().getSimpleName() + ")"); }
+                k.ingekort = false;
+            }
             App.log(app, "WACHTWOORDEN", "geopend: " + k.items.size() + " items");
             final String m = melding;
             h.post(() -> {
@@ -1459,12 +1466,13 @@ public final class WachtwoordenActivity extends Activity {
             namen.add(tr("Alle mappen dichtklappen", "Collapse all folders"));
             doe.add(() -> { boomOpen.clear(); lijstPositie = 0; lijst(""); });
         }
-        namen.add(tr("Weergave van mappen: ", "Folder view: ") + (boom ? tr("boom", "tree") : tr("verkenner", "explorer")));
-        doe.add(this::weergaveKiezen);
         namen.add(tr("Meerdere items kiezen", "Select items"));
         doe.add(() -> { kies = new java.util.LinkedHashSet<>(); lijstPositie = 0; lijst(""); });
         namen.add(tr("Importeren", "Import")); doe.add(this::bronnen);
         namen.add(tr("Opschonen", "Clean up")); doe.add(() -> opschonen(""));
+        namen.add(tr("Prullenbak", "Bin") + (kluis.prullenbak.isEmpty() ? "" : " (" + kluis.prullenbak.size() + ")"));
+        doe.add(() -> { pbMax = 100; prullenbak(""); });
+        namen.add(tr("Instellingen", "Settings")); doe.add(this::instellingen);
         new AlertDialog.Builder(this).setItems(namen.toArray(new String[0]), (d, w) -> {
             if (!nogOpen()) { finish(); return; }
             doe.get(w).run();
@@ -1472,7 +1480,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Verkenner of boom (instelling, gaat mee in backups). */
-    private void weergaveKiezen() {
+    private void weergaveKiezen(Runnable daarna) {
         String[] namen = {tr("Verkenner: map voor map, met een pad bovenaan", "Explorer: folder by folder, with a path at the top"),
                 tr("Boom: mappen in- en uitklappen in één lijst", "Tree: expand and collapse folders in one list")};
         new AlertDialog.Builder(this).setTitle(tr("Weergave van mappen", "Folder view"))
@@ -1480,8 +1488,9 @@ public final class WachtwoordenActivity extends Activity {
                     d.dismiss();
                     if (!nogOpen()) { finish(); return; }
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("weergave", w == 1 ? "boom" : "verkenner").apply();
+                    boom = w == 1;
                     lijstPositie = 0;
-                    lijst("");
+                    daarna.run();
                 })
                 .setNegativeButton(tr("Annuleren", "Cancel"), null).show();
     }
@@ -1491,23 +1500,23 @@ public final class WachtwoordenActivity extends Activity {
         int uitBron = 0;
         for (WachtwoordKluis.Item i : kluis.items) if (!i.bron.isEmpty() && kies.contains(i.id)) uitBron++;
         int n = kies.size();
-        String vraag = tr("Dit kun je niet ongedaan maken.", "This cannot be undone.");
+        String vraag = pbUitleg();
         if (uitBron > 0) vraag += " " + (uitBron == 1 ? tr("1 item komt uit KeePass of Bitwarden", "1 item comes from KeePass or Bitwarden")
                 : uitBron + tr(" items komen uit KeePass of Bitwarden", " items come from KeePass or Bitwarden"))
                 + tr(": die komen niet terug als je bijwerkt. In KeePass of Bitwarden zelf blijven ze staan.",
                 ": they will not come back when you update. In KeePass or Bitwarden itself they stay.");
         new AlertDialog.Builder(this)
-                .setTitle(n == 1 ? tr("1 item verwijderen?", "Delete 1 item?") : tr(n + " items verwijderen?", "Delete " + n + " items?"))
+                .setTitle(n == 1 ? tr("1 item naar de prullenbak?", "Move 1 item to the bin?") : tr(n + " items naar de prullenbak?", "Move " + n + " items to the bin?"))
                 .setMessage(vraag)
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Verwijderen", "Delete"), (d, w) -> {
                     if (!nogOpen()) { finish(); return; }
                     if (kies == null) return;
-                    int weg = kluis.verwijderAlle(kies);
+                    int weg = kluis.verwijderAlle(kies, System.currentTimeMillis());
                     if (weg > 0) opslaan();
                     App.log(getApplicationContext(), "WACHTWOORDEN", "verwijderd: " + weg + " gekozen items");
                     kies = null;
-                    lijst(weg == 1 ? tr("1 item verwijderd.", "1 item deleted.") : weg + tr(" items verwijderd.", " items deleted."));
+                    lijst(weg == 1 ? tr("1 item in de prullenbak gezet.", "1 item moved to the bin.") : weg + tr(" items in de prullenbak gezet.", " items moved to the bin."));
                 }).show();
     }
 
@@ -1561,8 +1570,8 @@ public final class WachtwoordenActivity extends Activity {
     private void leegBronVraag(String bron, int n) {
         new AlertDialog.Builder(this)
                 .setTitle(tr("Alles uit ", "Remove everything from ") + bronNaam(bron) + tr(" weghalen?", "?"))
-                .setMessage(n + tr(" items gaan weg, ook wat je aanpaste. Dit kun je niet ongedaan maken; bijwerken haalt ze opnieuw uit ",
-                        " items will be removed, including what you edited. This cannot be undone; updating brings them back from ") + bronNaam(bron) + ".")
+                .setMessage(n + tr(" items gaan naar de prullenbak, ook wat je aanpaste. Bijwerken haalt ze opnieuw uit ",
+                        " items go to the bin, including what you edited. Updating brings them back from ") + bronNaam(bron) + ".")
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Weghalen", "Remove"), (d, w) -> {
                     if (!nogOpen()) { finish(); return; }
@@ -1587,7 +1596,8 @@ public final class WachtwoordenActivity extends Activity {
         String woord = tr("LEEG", "EMPTY");
         AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle(tr("Hele kluis leegmaken?", "Empty the whole vault?"))
-                .setMessage(n + tr(" items gaan weg. Dit kun je niet ongedaan maken. Typ ", " items will be removed. This cannot be undone. Type ") + woord
+                .setMessage(n + tr(" items gaan naar de prullenbak (daar blijven ze ", " items go to the bin (they stay there for ") + dagenTekst(kluis.dagen)
+                        + tr("). Typ ", "). Type ") + woord
                         + tr(" om het te bevestigen.", " to confirm."))
                 .setView(v)
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
@@ -1747,12 +1757,13 @@ public final class WachtwoordenActivity extends Activity {
                     icoon(R.drawable.ic_ww_kopie, tr("Gebruikersnaam kopiëren", "Copy username"), () -> WachtwoordLijst.kopieer(this, stijl(), i.gebruiker, false)));
             if (!i.wachtwoord.isEmpty()) {
                 final TextView[] w = new TextView[1];
-                ImageButton oog = icoon(R.drawable.ic_oog, tr("Wachtwoord 15 seconden tonen", "Show password for 15 seconds"), () -> {
+                int toon = WachtwoordInstellingen.toonSec(this);
+                ImageButton oog = icoon(R.drawable.ic_oog, tr("Wachtwoord " + toon + " seconden tonen", "Show password for " + toon + " seconds"), () -> {
                     if (getoond == w[0]) { verberg(); return; }
                     verberg();
                     getoond = w[0];
                     w[0].setText(WachtwoordLijst.kort(i.wachtwoord, 4096));
-                    h.postAtTime(this::verberg, w[0], SystemClock.uptimeMillis() + WachtwoordLijst.TOON_MS);
+                    h.postAtTime(this::verberg, w[0], SystemClock.uptimeMillis() + toon * 1000L);
                 });
                 w[0] = veld(c, tr("Wachtwoord", "Password"), "••••••••", 16, oog,
                         icoon(R.drawable.ic_ww_kopie, tr("Wachtwoord kopiëren", "Copy password"), () -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true)));
@@ -1789,7 +1800,9 @@ public final class WachtwoordenActivity extends Activity {
                 + Regio.fmt(this, "dd-MM-yyyy", i.gemaakt));
         TextView tl = label(p, TextUtils.join("\n", tijden), 13, muted);
         tl.setPadding(dp(4), dp(14), 0, dp(4));
-        Button v = actie(p, tr("Verwijderen", "Delete"), false, () -> verwijder(i.id));
+        if (!i.versies.isEmpty()) actie(p, (i.versies.size() == 1 ? tr("1 eerdere versie", "1 earlier version")
+                : i.versies.size() + tr(" eerdere versies", " earlier versions")), false, () -> versies(i.id));
+        Button v = actie(p, tr("Naar de prullenbak", "Move to bin"), false, () -> verwijder(i.id));
         v.setTextColor(sterkteKleur(0));
     }
 
@@ -1848,21 +1861,315 @@ public final class WachtwoordenActivity extends Activity {
         }));
     }
 
+    /** Wat verwijderen nu doet (de prullenbak, met het ingestelde aantal dagen). */
+    private String pbUitleg() {
+        return tr("Het gaat naar de prullenbak (⋯ → Prullenbak) en blijft daar ", "It goes to the bin (⋯ → Bin) and stays there for ")
+                + dagenTekst(kluis.dagen) + tr("; daarna gaat het vanzelf definitief weg.", "; then it is removed for good by itself.");
+    }
+
     private void verwijder(String id) {
         WachtwoordKluis.Item i = kluis == null ? null : kluis.zoek(id);
         if (i == null) return;
-        String vraag = i.bron.isEmpty() ? tr("Dit kun je niet ongedaan maken.", "This cannot be undone.")
-                : tr("Het komt niet terug als je bijwerkt uit ", "It will not come back when you update from ") + bronNaam(i.bron)
+        String vraag = pbUitleg();
+        if (!i.bron.isEmpty()) vraag += " " + tr("Het komt niet terug als je bijwerkt uit ", "It will not come back when you update from ") + bronNaam(i.bron)
                 + tr(". In ", ". In ") + bronNaam(i.bron) + tr(" zelf blijft het staan.", " itself it stays.");
         new AlertDialog.Builder(this)
-                .setTitle(tr("Verwijderen?", "Delete?"))
+                .setTitle(tr("Naar de prullenbak?", "Move to bin?"))
                 .setMessage(vraag)
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Verwijderen", "Delete"), (d, w) -> {
                     if (!nogOpen()) { finish(); return; }
-                    if (kluis.verwijder(id)) opslaan();
-                    lijst(tr("Verwijderd.", "Deleted."));
+                    if (kluis.verwijder(id, System.currentTimeMillis())) opslaan();
+                    lijst(tr("In de prullenbak gezet.", "Moved to the bin."));
                 }).show();
+    }
+
+    // ---------- prullenbak, versies en instellingen ----------
+
+    /** Kop van een subscherm: terug, titel. */
+    private void kopBalk(LinearLayout p, String titel, Runnable weg) {
+        terug = weg;
+        LinearLayout kop = new LinearLayout(this);
+        kop.setOrientation(LinearLayout.HORIZONTAL);
+        kop.setGravity(Gravity.CENTER_VERTICAL);
+        kop.addView(icoon(R.drawable.ic_back, tr("Terug", "Back"), weg));
+        TextView t = new TextView(this);
+        t.setText(titel); t.setTextSize(24); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
+        kopje(t);
+        kop.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        p.addView(kop);
+    }
+
+    private String datum(long t) { return Regio.fmt(this, "dd-MM-yyyy", t); }
+
+    private String dagenTekst(int d) { return d == 1 ? tr("1 dag", "1 day") : d + tr(" dagen", " days"); }
+
+    private String redenTekst(String r) {
+        switch (r) {
+            case WachtwoordKluis.REDEN_BRON: return tr("niet meer in de bron", "no longer in the source");
+            case WachtwoordKluis.REDEN_BRONLEEG: return tr("bron opnieuw begonnen", "source started over");
+            case WachtwoordKluis.REDEN_LEEG: return tr("kluis leeggemaakt", "vault emptied");
+            default: return tr("zelf verwijderd", "deleted by you");
+        }
+    }
+
+    private int pbMax = 100;
+
+    /** De prullenbak: wat weggehaald is, met wanneer het vanzelf definitief weggaat. */
+    private void prullenbak(String melding) {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = pagina();
+        kopBalk(p, tr("Prullenbak", "Bin"), () -> { pbMax = 100; lijst(""); });
+        TextView m = label(p, melding, 15, ink);
+        m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        int n = kluis.prullenbak.size();
+        label(p, tr("Wat je verwijdert blijft hier ", "What you delete stays here for ") + dagenTekst(kluis.dagen)
+                + tr(" staan en gaat daarna vanzelf definitief weg. Hoe lang stel je in bij ⋯ → Instellingen.",
+                ", then it is removed for good by itself. Set how long under ⋯ → Settings."), 14, muted);
+        if (n == 0) { label(p, tr("De prullenbak is leeg.", "The bin is empty."), 16, ink); return; }
+        LinearLayout c = kaart(p, n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"));
+        int k = 0;
+        for (WachtwoordKluis.Item i : kluis.prullenbak) {
+            if (k++ >= pbMax) break;
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.VERTICAL);
+            r.setMinimumHeight(dp(56));
+            r.setPadding(0, dp(8), dp(10), dp(8));
+            r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
+            TextView t = new TextView(this);
+            t.setText(i.titel.isEmpty() ? tr("Zonder titel", "Untitled") : WachtwoordLijst.kort(i.titel, 160));
+            t.setTextSize(16); t.setTextColor(ink); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
+            TextView o = new TextView(this);
+            o.setText(tr("Verwijderd ", "Deleted ") + datum(i.verwijderd) + " (" + redenTekst(i.reden) + ") · "
+                    + tr("weg op ", "gone on ") + datum(kluis.wegOp(i)));
+            o.setTextSize(13); o.setTextColor(muted);
+            r.addView(t); r.addView(o);
+            r.setOnClickListener(v -> pbItem(i.id));
+            c.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        }
+        if (n > pbMax) actie(p, tr("Meer tonen", "Show more"), false, () -> { pbMax += 100; prullenbak(""); });
+        rij(p, knop(tr("Alles terugzetten", "Restore all"), false, () -> new AlertDialog.Builder(this)
+                        .setTitle(tr("Alles terugzetten?", "Restore all?"))
+                        .setMessage(n + tr(" items komen terug in je kluis.", " items come back into your vault."))
+                        .setNegativeButton(tr("Annuleren", "Cancel"), null)
+                        .setPositiveButton(tr("Terugzetten", "Restore"), (d, w) -> {
+                            if (!nogOpen()) { finish(); return; }
+                            int terugN = kluis.allesTerug();
+                            if (terugN > 0) opslaan();
+                            App.log(getApplicationContext(), "WACHTWOORDEN", "prullenbak: " + terugN + " teruggezet");
+                            prullenbak(terugN == 1 ? tr("1 item teruggezet.", "1 item restored.") : terugN + tr(" items teruggezet.", " items restored."));
+                        }).show()),
+                knop(tr("Prullenbak legen", "Empty bin"), false, () -> new AlertDialog.Builder(this)
+                        .setTitle(tr("Prullenbak legen?", "Empty the bin?"))
+                        .setMessage(n + tr(" items gaan definitief weg. Dit kun je niet ongedaan maken.", " items are removed for good. This cannot be undone."))
+                        .setNegativeButton(tr("Annuleren", "Cancel"), null)
+                        .setPositiveButton(tr("Legen", "Empty"), (d, w) -> {
+                            if (!nogOpen()) { finish(); return; }
+                            int weg = kluis.leegPrullenbak();
+                            opslaan();
+                            App.log(getApplicationContext(), "WACHTWOORDEN", "prullenbak: geleegd, " + weg + " definitief weg");
+                            prullenbak(tr("De prullenbak is geleegd.", "The bin has been emptied."));
+                        }).show()));
+    }
+
+    /** Eén item in de prullenbak: wat erin stond, terugzetten of definitief weg. */
+    private void pbItem(String id) {
+        if (!nogOpen()) { finish(); return; }
+        WachtwoordKluis.Item i = kluis.inPrullenbak(id);
+        if (i == null) { prullenbak(""); return; }
+        LinearLayout p = pagina();
+        kopBalk(p, i.titel.isEmpty() ? tr("Zonder titel", "Untitled") : WachtwoordLijst.kort(i.titel, 160), () -> prullenbak(""));
+        label(p, tr("Verwijderd op ", "Deleted on ") + datum(i.verwijderd) + " (" + redenTekst(i.reden) + "). "
+                + tr("Gaat vanzelf definitief weg op ", "Removed for good by itself on ") + datum(kluis.wegOp(i)) + ".", 14, muted);
+        inhoud(p, i, i.titel);
+        actie(p, tr("Terugzetten", "Restore"), true, () -> {
+            if (!nogOpen()) { finish(); return; }
+            WachtwoordKluis.Item t = kluis.terugzetten(id);
+            if (t == null) { prullenbak(tr("Terugzetten is niet gelukt (je kluis is vol).", "Restoring failed (your vault is full).")); return; }
+            opslaan();
+            App.log(getApplicationContext(), "WACHTWOORDEN", "prullenbak: 1 teruggezet");
+            boolean los = t.bron.isEmpty() && !t.herkomst.isEmpty();
+            prullenbak(tr("Teruggezet", "Restored") + (los ? tr(", los van ", ", separate from ") + bronNaam(t.herkomst) : "") + ".");
+        });
+        Button v = actie(p, tr("Definitief verwijderen", "Delete for good"), false, () -> new AlertDialog.Builder(this)
+                .setTitle(tr("Definitief verwijderen?", "Delete for good?"))
+                .setMessage(tr("Dit kun je niet ongedaan maken.", "This cannot be undone."))
+                .setNegativeButton(tr("Annuleren", "Cancel"), null)
+                .setPositiveButton(tr("Verwijderen", "Delete"), (d, w) -> {
+                    if (!nogOpen()) { finish(); return; }
+                    if (kluis.definitief(id)) opslaan();
+                    prullenbak(tr("Definitief verwijderd.", "Deleted for good."));
+                }).show());
+        v.setTextColor(sterkteKleur(0));
+    }
+
+    /** De inhoud van een item of eerdere versie, alleen bekijken: gebruikersnaam, wachtwoord (tonen), websites, notitie. */
+    private void inhoud(LinearLayout p, WachtwoordKluis.Item v, String naam) {
+        LinearLayout c = kaart(p, null);
+        if (!v.titel.isEmpty()) veld(c, tr("Titel", "Title"), WachtwoordLijst.kort(v.titel, 1024), 16);
+        if (!v.gebruiker.isEmpty()) veld(c, tr("Gebruikersnaam", "Username"), WachtwoordLijst.kort(v.gebruiker, 1024), 16,
+                icoon(R.drawable.ic_ww_kopie, tr("Gebruikersnaam kopiëren", "Copy username"), () -> WachtwoordLijst.kopieer(this, stijl(), v.gebruiker, false)));
+        if (!v.wachtwoord.isEmpty()) {
+            final TextView[] w = new TextView[1];
+            int toon = WachtwoordInstellingen.toonSec(this);
+            ImageButton oog = icoon(R.drawable.ic_oog, tr("Wachtwoord " + toon + " seconden tonen", "Show password for " + toon + " seconds"), () -> {
+                if (getoond == w[0]) { verberg(); return; }
+                verberg();
+                getoond = w[0];
+                w[0].setText(WachtwoordLijst.kort(v.wachtwoord, 4096));
+                h.postAtTime(this::verberg, w[0], SystemClock.uptimeMillis() + toon * 1000L);
+            });
+            w[0] = veld(c, tr("Wachtwoord", "Password"), "••••••••", 16, oog,
+                    icoon(R.drawable.ic_ww_kopie, tr("Wachtwoord kopiëren", "Copy password"), () -> WachtwoordLijst.kopieer(this, stijl(), v.wachtwoord, true)));
+            w[0].setTypeface(Typeface.MONOSPACE);
+            if (Build.VERSION.SDK_INT >= 34) w[0].setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
+        }
+        if (!v.totp.isEmpty()) veld(c, tr("2FA-sleutel", "2FA key"), tr("ingesteld", "set"), 15);
+        for (String s : v.websites) veld(c, tr("Website", "Website"), WachtwoordLijst.kort(s, 1024), 15);
+        if (!v.notitie.isEmpty()) veld(c, tr("Notitie", "Note"), WachtwoordLijst.kort(v.notitie, WachtwoordKluis.MAX_NOTITIE), 15);
+    }
+
+    /** Wat er in een versie anders is dan in het item van nu. */
+    private String verschilTekst(WachtwoordKluis.Item v, WachtwoordKluis.Item nu) {
+        List<String> anders = new ArrayList<>();
+        if (!v.titel.equals(nu.titel)) anders.add(tr("titel", "title"));
+        if (!v.gebruiker.equals(nu.gebruiker)) anders.add(tr("gebruikersnaam", "username"));
+        if (!v.wachtwoord.equals(nu.wachtwoord)) anders.add(tr("wachtwoord", "password"));
+        if (!v.websites.equals(nu.websites)) anders.add(tr("website", "website"));
+        if (!v.totp.equals(nu.totp)) anders.add(tr("2FA-sleutel", "2FA key"));
+        if (!v.notitie.equals(nu.notitie)) anders.add(tr("notitie", "note"));
+        if (!v.soort.equals(nu.soort)) anders.add(tr("soort", "type"));
+        return anders.isEmpty() ? tr("gelijk aan nu", "same as now") : tr("anders: ", "differs: ") + TextUtils.join(", ", anders);
+    }
+
+    private String doorTekst(String door) {
+        switch (door) {
+            case WachtwoordKluis.DOOR_TERUG: return tr("vervangen bij terugzetten", "replaced when restoring");
+            case WachtwoordKluis.KEEPASS: return tr("vervangen door KeePass", "replaced by KeePass");
+            case WachtwoordKluis.BITWARDEN: return tr("vervangen door Bitwarden", "replaced by Bitwarden");
+            default: return tr("vervangen door jou", "replaced by you");
+        }
+    }
+
+    /** Eerdere versies van een item, nieuwste eerst. */
+    private void versies(String id) {
+        if (!nogOpen()) { finish(); return; }
+        WachtwoordKluis.Item i = kluis.zoek(id);
+        if (i == null) { lijst(""); return; }
+        LinearLayout p = pagina();
+        kopBalk(p, tr("Eerdere versies", "Earlier versions"), () -> detail(id));
+        label(p, tr("Tools bewaart per item de laatste ", "Tools keeps the last ") + kluis.maxVersies
+                + tr(" versies (in te stellen bij ⋯ → Instellingen). Tik op een versie om hem te bekijken of terug te zetten.",
+                " versions per item (set under ⋯ → Settings). Tap a version to view or restore it."), 14, muted);
+        if (i.versies.isEmpty()) { label(p, tr("Nog geen eerdere versies.", "No earlier versions yet."), 16, ink); return; }
+        LinearLayout c = kaart(p, null);
+        for (int n = 0; n < i.versies.size(); n++) {
+            WachtwoordKluis.Versie v = i.versies.get(n);
+            final int nr = n;
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.VERTICAL);
+            r.setMinimumHeight(dp(56));
+            r.setPadding(0, dp(8), dp(10), dp(8));
+            r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
+            TextView t = new TextView(this);
+            t.setText((v.inhoud.gewijzigd > 0 ? Regio.fmt(this, "dd-MM-yyyy HH:mm", v.inhoud.gewijzigd) + " – " : tr("Tot ", "Until "))
+                    + Regio.fmt(this, "dd-MM-yyyy HH:mm", v.tot));
+            t.setTextSize(16); t.setTextColor(ink);
+            TextView o = new TextView(this);
+            o.setText(doorTekst(v.door) + " · " + verschilTekst(v.inhoud, i));
+            o.setTextSize(13); o.setTextColor(muted);
+            r.addView(t); r.addView(o);
+            r.setOnClickListener(x -> versie(id, nr));
+            c.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        }
+    }
+
+    /** Eén eerdere versie: bekijken en terugzetten. */
+    private void versie(String id, int nr) {
+        if (!nogOpen()) { finish(); return; }
+        WachtwoordKluis.Item i = kluis.zoek(id);
+        if (i == null || nr < 0 || nr >= i.versies.size()) { versies(id); return; }
+        WachtwoordKluis.Versie v = i.versies.get(nr);
+        LinearLayout p = pagina();
+        kopBalk(p, tr("Versie van ", "Version of ") + Regio.fmt(this, "dd-MM-yyyy HH:mm", v.tot), () -> versies(id));
+        label(p, doorTekst(v.door) + " · " + verschilTekst(v.inhoud, i), 14, muted);
+        inhoud(p, v.inhoud, i.titel);
+        actie(p, tr("Deze versie terugzetten", "Restore this version"), true, () -> new AlertDialog.Builder(this)
+                .setTitle(tr("Deze versie terugzetten?", "Restore this version?"))
+                .setMessage(tr("Wat er nu staat wordt zelf een eerdere versie, dus je kunt altijd terug.", "What is there now becomes an earlier version itself, so you can always go back.")
+                        + (i.bron.isEmpty() ? "" : " " + tr("Het item telt daarna als hier aangepast; een wijziging in ", "Afterwards the item counts as edited here; a change in ")
+                        + bronNaam(i.bron) + tr(" zie je dan als verschil.", " then shows as a difference.")))
+                .setNegativeButton(tr("Annuleren", "Cancel"), null)
+                .setPositiveButton(tr("Terugzetten", "Restore"), (d, w) -> {
+                    if (!nogOpen()) { finish(); return; }
+                    if (kluis.herstelVersie(id, nr, System.currentTimeMillis())) {
+                        opslaan();
+                        App.log(getApplicationContext(), "WACHTWOORDEN", "versie teruggezet");
+                    }
+                    detail(id);
+                }).show());
+    }
+
+    /** Een keuzelijst voor één instelling. */
+    private void keuze(LinearLayout c, String naam, int[] keuzes, int nu, java.util.function.IntFunction<String> tekst, String sleutel, Runnable daarna) {
+        TextView w = veld(c, naam, tekst.apply(nu), 16);
+        View r = (View) w.getParent().getParent();
+        r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
+        r.setContentDescription(naam + ": " + tekst.apply(nu));
+        r.setOnClickListener(x -> {
+            String[] namen = new String[keuzes.length];
+            int gekozen = 0;
+            for (int k = 0; k < keuzes.length; k++) { namen[k] = tekst.apply(keuzes[k]); if (keuzes[k] == nu) gekozen = k; }
+            new AlertDialog.Builder(this).setTitle(naam).setSingleChoiceItems(namen, gekozen, (d, k) -> {
+                d.dismiss();
+                if (!nogOpen()) { finish(); return; }
+                WachtwoordInstellingen.zet(getApplicationContext(), sleutel, keuzes[k]);
+                daarna.run();
+            }).setNegativeButton(tr("Annuleren", "Cancel"), null).show();
+        });
+    }
+
+    /** Instellingen van de wachtwoordmanager. */
+    private void instellingen() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = pagina();
+        kopBalk(p, tr("Instellingen", "Settings"), () -> lijst(""));
+        Context app = getApplicationContext();
+
+        LinearLayout c = kaart(p, tr("Weergave", "View"));
+        TextView w = veld(c, tr("Weergave van mappen", "Folder view"), boom ? tr("Boom: mappen in- en uitklappen in één lijst", "Tree: expand and collapse folders in one list")
+                : tr("Verkenner: map voor map, met een pad bovenaan", "Explorer: folder by folder, with a path at the top"), 16);
+        View wr = (View) w.getParent().getParent();
+        wr.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
+        wr.setOnClickListener(x -> weergaveKiezen(this::instellingen));
+
+        c = kaart(p, tr("Verwijderen en versies", "Deleting and versions"));
+        keuze(c, tr("Dagen in de prullenbak", "Days in the bin"), WachtwoordInstellingen.DAGEN, WachtwoordInstellingen.dagen(app),
+                this::dagenTekst, "prullenbakDagen", () -> { kluis.dagen = WachtwoordInstellingen.dagen(app); instellingen(); });
+        keuze(c, tr("Eerdere versies per item", "Earlier versions per item"), WachtwoordInstellingen.VERSIES, WachtwoordInstellingen.versies(app),
+                n -> n == 0 ? tr("Geen", "None") : String.valueOf(n), "versies", () -> {
+                    kluis.maxVersies = WachtwoordInstellingen.versies(app);
+                    kluis.opruimen(System.currentTimeMillis());
+                    if (kluis.ingekort) { kluis.ingekort = false; opslaan(); }
+                    instellingen();
+                });
+        label(p, tr("Verwijderde items blijven minstens zo lang in de prullenbak en gaan daarna vanzelf definitief weg. Kies je minder versies, dan gaan de oudste meteen weg.",
+                "Deleted items stay in the bin at least this long and are then removed for good by themselves. If you choose fewer versions, the oldest go right away."), 13, muted);
+
+        c = kaart(p, tr("Veiligheid", "Security"));
+        keuze(c, tr("Op slot na niets doen", "Lock after inactivity"), WachtwoordInstellingen.SLOT_MIN, WachtwoordInstellingen.slotMin(app),
+                n -> n == 1 ? tr("1 minuut", "1 minute") : n + tr(" minuten", " minutes"), "slotMin", () -> { wacht(); instellingen(); });
+        keuze(c, tr("Klembord leegmaken na", "Clear clipboard after"), WachtwoordInstellingen.KLEMBORD_SEC, WachtwoordInstellingen.klembordSec(app),
+                n -> n + tr(" seconden", " seconds"), "klembordSec", this::instellingen);
+        keuze(c, tr("Wachtwoord tonen", "Show password for"), WachtwoordInstellingen.TOON_SEC, WachtwoordInstellingen.toonSec(app),
+                n -> n + tr(" seconden", " seconds"), "toonSec", this::instellingen);
+
+        c = kaart(p, tr("Back-up", "Backup"));
+        TextView b = new TextView(this);
+        b.setText(tr("Je wachtwoorden gaan mee in de versleutelde back-up Alle appgegevens (Alles back-uppen, onderdeel Alle appgegevens), met de prullenbak en de eerdere versies. Niet in de gewone Android-back-up: de sleutel blijft op deze telefoon.",
+                "Your passwords are included in the encrypted All app data backup (Back up everything, part All app data), with the bin and earlier versions. Not in the regular Android backup: the key stays on this phone."));
+        b.setTextSize(14); b.setTextColor(ink); b.setPadding(0, dp(10), dp(10), dp(10));
+        c.addView(b);
     }
 
     // ---------- bewerken ----------
