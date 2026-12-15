@@ -1990,6 +1990,11 @@ geëxporteerd). Niet in de Play-versie.
   **Volledig scherm** (`dlVol`, `body.dl-vol`): alleen het document met een knop ✕ (`#dl-volweg`), de balken van Android weg
   via `ereaderWindow` (`{"full":true}`, terug met `{}`); terug (`dlVolTerug` in `goBack`), verlaten of een leeg document gaat
   eruit. Knop `#dl-volknop` in de kop; tegel Meteen volledig scherm (store `dlVolMeteen`) opent elk nieuw document zo.
+  **Leestools** (wens van Rene, 15-12-2026: ook op volledig scherm zoomen en zoeken): zoomen = CSS `zoom` op `#dl-doc`
+  (`dlZoomZet`, `dlZoomStap`, stappen `DL_ZOOM`, 50–300%, store `dlZoom`, geldt ook voor het volgende document), met de knoppen,
+  Tekst groter/kleiner in ⋯ of twee vingers (alleen op het document). Op volledig scherm de balk `#dl-volbalk` onderin (kleiner,
+  percentage = terug naar 100%, groter, zoeken, voorlezen, naar boven), het lijntje `#dl-voortgang` (`dlVoortgang`) en de
+  zoekbalk vast bovenin; terug sluit eerst de zoekbalk; een tik op het document (`dl-rust`) verbergt of toont de knoppen.
   **Openen lukt niet** (wens van Rene, 15-12-2026: geen korte pop-up): `dlFout` toont een melding om weg te klikken; bij
   een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
   bijlage (`dl.item`) blijft de zip open.
