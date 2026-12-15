@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.378",
-  "versionCode": 379,
-  "nativeLevel": 316,
+  "versionName": "1.379",
+  "versionCode": 380,
+  "nativeLevel": 317,
   "web": "index.html",
-  "webSha256": "1c67d1c71ca99a6744d1e53d9c277167d43fe7ac83d6ef73b17e68a90e60914d",
+  "webSha256": "deffa772b26ea10d87c9271b75b91dc50cf04e376760c1ac9e73a7d3add36614",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "656385d4ecb133270ef8d9c2b2d442cecd06b558a1d9fe36f60c5295d57b4a64",
-  "apkBytes": 33923223,
+  "apkSha256": "fb1cfa41777e70dc486136325cf79fb660f1f65356f4fd1db86334c9fb54e42c",
+  "apkBytes": 33935511,
   "changelog": [
+    {
+      "version": "1.379",
+      "date": "2026-12-15",
+      "changes": [
+        "Wachtwoorden: wat je verwijdert gaat eerst naar de prullenbak (⋯ → Prullenbak) en blijft daar minstens het ingestelde aantal dagen (standaard 30), met terugzetten.",
+        "Wachtwoorden: elk item bewaart eerdere versies van wijzigingen (ook door KeePass of Bitwarden), om te bekijken en terug te zetten.",
+        "Wachtwoorden: nieuw scherm ⋯ → Instellingen: weergave van mappen, dagen in de prullenbak, aantal versies, op slot na, klembord leegmaken en hoe lang een wachtwoord te zien is."
+      ]
+    },
     {
       "version": "1.378",
       "date": "2026-12-15",
@@ -153,15 +162,8 @@
         "Wachtwoordkluis: KeePass leest nu ook bestanden van KeePass 1 (.kdb), met wachtwoord, sleutelbestand of allebei.",
         "Wachtwoordkluis: met het oogje naast een wachtwoordveld (KeePass en Bitwarden) zie je wat je typt."
       ]
-    },
-    {
-      "version": "1.359",
-      "date": "2026-12-14",
-      "changes": [
-        "KeePass: Tools opent nu ook oudere kluizen (KDBX 3.1), kluizen met een sleutelbestand en zware beveiligingsinstellingen van KeePassXC; een mislukte poging zegt waarom en staat in het foutlogboek."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-379-656385d4ecb1.apk",
-  "webSig2": "pJ+3Mc6LK++YTI4NpHzazPBFsN1EB5DAzixGM6gQkvNhXLYelpBGvb02LqFEW7Xm2E1mzZGgf7AzDGZO5HLVFueo5C89Xwqqcm5pwogDiwHXyOv6tkHJf2LnS96TNp2PGuKBor252RPrixA1ddCFH1G8FFZCoNG+9K7R0pHaO1OcdQVXPB3UNFbyCG1UeOE3EoqNIbiFnk51vTkQNaMNfnXIX8nu2B8b6MVcMn/8IYw4+kFbsQGoooz9W6STgW/RA0dU8c/6CSGWWTdIq4BTZwVLI4wrmHf6z/eaIOZbOi1iUVtw68QklXxOHIAAOt6S2Y7ZW2mJlk+DpWVfWDEpjv9Pj/yk5bQcAXSnJRHW4bM1pIaVBbEaQrYtCUc9Xtgm8Rx2Fia2KoCwDcUfLInqDVxv1/z4vHmQSBJfWO9eBLN5PKD6ufqKQiUFIOd/I4AJvMf85AdXzCk2+qsE9tPGSTDC1/TNqdz5zPvxF6BtE5ziP1VTpuZuhyQGNLt/7zwq"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-380-fb1cfa41777e.apk",
+  "webSig2": "I53snjG6Xh4tuHeO1sR8l8IpxdbwGRq8SBpMdRcIj03ah1+uQM2DMbDu3fyrprVEE/MLjYrlHTw+oEh2JLclv5ZQlPqymkqIFKChMGImJNN37/eZTyTJcRqmp6cI2gUm1tL2s2q3vEDz7LOqx+HabgHy4vu7IUChCnOUfd1i1jCthcS9GYWJ1Vmx8Vhw9n+y474BzSx+O2IM7N3jt1HU0250QxHg7ZgGjKqytiAu8URX2N9a1Wfzc0UI2+uJwa8/inuBDV04mQIXj+jupum3xiaB9/b6j7IGLiuQ3iyi7O7t+IFbEXI7DUNjKxZBbH+KAPYsdByA0/5cq9EVqBkpGhFk7fk4q14isWhSMofXqWt1ezp2tExJbemyIzG9VO0zo4OEbgs9eTjWr55MoconSE3tAKr6bN45P5fhC+3rz/pFSqKIFbjoAQX1+cgMACbAXJKF4ZA4BuuKwa9ndRhNOyIv2FPlzxaD++OJudvBdr2GwmmM+/APFWwnUEWdLyjH"
 }
