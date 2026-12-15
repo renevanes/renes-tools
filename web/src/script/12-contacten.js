@@ -41,7 +41,7 @@ function ctRenderDetail(){
   $('#ctd-title').textContent = d.n || t('Contact');
   const f = d.f || {};
   $('#ctd-fields').innerHTML = Object.keys(f).filter(k => k !== 'Naam').map(k =>
-    '<dt>' + esc(t(k)) + '</dt><dd translate="no">' + esc(f[k]).replace(/\n/g, '<br>') + '</dd>').join('') +
+    '<dt>' + esc(t(k)) + '</dt><dd translate="no">' + esc(ctWaarde(k, f[k], true)).replace(/\n/g, '<br>') + '</dd>').join('') +
     (d.u ? '<dt>Laatst gewijzigd</dt><dd>' + esc(fmtFull(d.u)) + '</dd>' : '');
   ctRenderCalls(d);
   const h = d.history || [];
@@ -67,10 +67,13 @@ function ctRenderCalls(d){
     '<button class="big ghost" style="margin-top:10px" onclick="callsForPerson(ctDetail.n || \'Contact\', ctCallNums)">' + t('Alle {n} oproepen bekijken', { n: r.count }) + '</button>';
 }
 function fmtFull(tt){ return fmtDT(tt, {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}); }
+/** Een veld zoals Rene het leest: een verjaardag in de notatie van Regio en taal (Android bewaart hem als tekst). */
+const CT_DATUM = new Set(['Verjaardag']);
+function ctWaarde(k, v, leeftijd){ return CT_DATUM.has(k) && v ? String(v).split('\n').map(x => fmtDatumVrij(x, leeftijd)).join('\n') : v; }
 function ctChanges(d){
-  return '<ul class=chg>' + (d || []).map(c => '<li><span>' + esc(c[0]) + '</span>' +
-    (c[1] ? '<del translate="no">' + esc(c[1]).replace(/\n/g, '<br>') + '</del>' : '') +
-    (c[2] ? '<ins translate="no">' + esc(c[2]).replace(/\n/g, '<br>') + '</ins>' : '') + '</li>').join('') + '</ul>';
+  return '<ul class=chg>' + (d || []).map(c => '<li><span>' + esc(t(c[0])) + '</span>' +
+    (c[1] ? '<del translate="no">' + esc(ctWaarde(c[0], c[1])).replace(/\n/g, '<br>') + '</del>' : '') +
+    (c[2] ? '<ins translate="no">' + esc(ctWaarde(c[0], c[2])).replace(/\n/g, '<br>') + '</ins>' : '') + '</li>').join('') + '</ul>';
 }
 function ctEdit(){ if (ctDetail) Android.contactsEdit(ctCur, String(ctDetail.id)); }
 function enterVersions(){

@@ -417,7 +417,15 @@ function plVoorbeeld(ep, pod){
   else plOpen();
   const ab = $('#pl-about');
   if (ab && plVb && plIsOpen && !ab.open) { ab.open = true; plAboutDoorVb = true; } // de details en de beschrijving meteen te lezen
+  // Zacht beginnen en de avondmodus (wens van Rene, 15-12-2026): het volume al bij het klaarzetten zacht, niet pas bij ▶
+  if (plVb && !plCast.active && typeof Android.podZachtVooraf === 'function') Android.podZachtVooraf();
 }
+/** Antwoord van podZachtVooraf: het volume is zacht gezet. De schuif meteen bijwerken. */
+window.onPodZachtVooraf = function(zacht){
+  if (!zacht) return;
+  if (plIsOpen) plRender();
+  toast(t('Volume zacht gezet. Harder kan met de volumeknoppen.'));
+};
 let plAboutDoorVb = false;
 function plVbModel(){
   const e = plVb.ep, p = plVb.pod, dur = +e.pd || (+e.dur || 0) * 1000, echt = plEcht() || {};

@@ -342,11 +342,11 @@ if (!window.Android) window.Android = (function(){
     callsStatus(){ return JSON.stringify(this._calls.st); },
     _notes:'[{"id":"a1","title":"Boodschappen","text":"","updated":1759480000000,"items":[{"id":"i1","text":"Melk","done":false},{"id":"i2","text":"Brood","done":true},{"id":"i3","text":"Kaas","done":false}]}]',
     _ct:{perm:false,write:false,v:0,list:[
-      {k:'k1',n:'Moeder',id:1,u:Date.now()-864e5,f:{Naam:'Moeder',Telefoon:'06 11122233 (mobiel)',Favoriet:'ja'}},
+      {k:'k1',n:'Moeder',id:1,u:Date.now()-864e5,f:{Naam:'Moeder',Telefoon:'06 11122233 (mobiel)',Verjaardag:'1956-03-02',Favoriet:'ja'}},
       {k:'k2',n:'Jos de Vries',id:2,u:Date.now()-5*864e5,f:{Naam:'Jos de Vries',Telefoon:'010 999 8888 (werk)','E-mail':'jos@example.nl',Bedrijf:'Voorbeeld BV',Functie:'Ontwikkelaar'}},
       {k:'k3',n:'Huisarts',id:3,u:Date.now()-40*864e5,f:{Naam:'Huisarts',Telefoon:'010 123 4567',Adres:'Coolsingel 1, Rotterdam'}}],
       versions:[{v:2,t:Date.now()-864e5,count:3,added:0,removed:1,changed:1,first:false,full:true,changes:[
-        {kind:'~',k:'k1',n:'Moeder',d:[['Telefoon','06 11122200 (mobiel)','06 11122233 (mobiel)']]},
+        {kind:'~',k:'k1',n:'Moeder',d:[['Telefoon','06 11122200 (mobiel)','06 11122233 (mobiel)'],['Verjaardag','--03-02','1956-03-02']]},
         {kind:'-',k:'k9',n:'Oude buurman',d:[['Naam','Oude buurman',''],['Telefoon','0612000000 (mobiel)','']]}]},
         {v:1,t:Date.now()-30*864e5,count:3,added:3,removed:0,changed:0,first:true,full:true,changes:[]}]},
     contactsInfo(){ const c=this._ct; return JSON.stringify({perm:c.perm,write:c.write,dest:this._wa.info.dest,lastCheck:Date.now()}); },
@@ -1715,7 +1715,8 @@ if (!window.Android) window.Android = (function(){
     sleepFadeKeuzes(){ return JSON.stringify({ keuzes: [0, 15, 20, 30, 60, 120, 180], standaard: 20 }); },
     sleepFadeSet(s){ if (![0, 15, 20, 30, 60, 120, 180].includes(+s)) return false; this._fade = +s; return true; },
     _fv: { aan: true, fijn: 3 },
-    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.5, 2, 3, 4], stappen: 15 }); },
+    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.5, 2, 3, 4], stappen: 15, perDruk: this._fvDruk || 'klein', drukken: ['klein', 'gemiddeld', 'groot'] }); },
+    fijnVolumeDruk(w){ this._fvDruk = ['gemiddeld', 'groot'].includes(w) ? w : 'klein'; },
     _tv: 30,
     telefoonVolume(){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
     telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
@@ -1737,6 +1738,7 @@ if (!window.Android) window.Android = (function(){
     podEerder(){ const P = this._pc, cur = P.st.ep ? P.st.ep.key : ''; return JSON.stringify(P.recent.filter(r => r.ep.key !== cur).slice(0, 15).map(r => Object.assign({}, r, { done: !!(P.prog[r.ep.key] && P.prog[r.ep.key].done) }))); },
     /* Zacht beginnen (zoals PodcastZacht) */
     podZacht(){ const P = this._pc; P.zacht = P.zacht || { wijze: 'avond', van: 1200, tot: 420, pct: 7, luidspreker: false, opnieuw: 'beurt', pauze: 30 }; return JSON.stringify(Object.assign({ min: 1, max: 40, pauzes: [0, 5, 15, 30, 60, 120, 240], nuPct: P.nuPct == null ? 20 : P.nuPct }, P.zacht)); },
+    podZachtVooraf(){ const P = this._pc; P.vooraf = (P.vooraf || 0) + 1; const z = !!P.zachtVooraf && !(P.voorafT > Date.now() - 900000); if (z) { this._tv = 1; P.voorafT = Date.now(); } setTimeout(() => window.onPodZachtVooraf && window.onPodZachtVooraf(z), 0); },
     podZachtZet(j){ const o = JSON.parse(j), z = JSON.parse(this.podZacht()), ok = (v, std, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : std;
       this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker,
         opnieuw: ['eigen', 'avond', 'beurt'].includes(o.opnieuw) ? o.opnieuw : 'beurt', pauze: [0, 5, 15, 30, 60, 120, 240].includes(o.pauze) ? o.pauze : 30 }; },
@@ -1963,6 +1965,7 @@ if (!window.Android) window.Android = (function(){
     facturenDossierControleer(){ const f = this._fa; f.calls.push(['controleer']); setTimeout(() => { let n = 0; Object.values(f.dos || {}).forEach(s => { if (s.leverancier === 'bonnetjes') return; const m = s.meta || {}, z = m.zelf || (m.bron === 'zelf' ? ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].filter(k => m[k]) : []), p = s._pdf || {}, nw = { ...m, versie: 5 }; let ander = false; ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].forEach(k => { if (z.includes(k)) return; if ((p[k] || '') !== (m[k] || '')) ander = true; if (p[k]) nw[k] = p[k]; else delete nw[k]; }); if (ander) n++; s.meta = nw; }); onFacturenHerkend({ aantal: n, pdfTekst: true, alles: true }); }, 150); },
     facturenDossierMeta(sha, json){ const s = (this._fa.dos || {})[sha], m = JSON.parse(json); if (!s) return 'Factuur niet gevonden in het dossier';
       if ([m.datum, m.vervaldatum, m.betaald].some(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return 'Datum als JJJJ-MM-DD, bijv. 2026-10-05'; if (m.bedrag && !/^-?\d+([.,]\d{1,2})?$/.test(m.bedrag.replace(/\./g, ''))) return 'Bedrag als 123,45';
+      ['bedrag', 'btw', 'btw21', 'btw9'].forEach(k => { if (m[k]) { const v = fdGetal(m[k]); if (v !== '') m[k] = v.toFixed(2).replace('.', ','); } }); // zoals FacturenDossier.bedrag: als 1234,56 bewaren
       if (m.leverancierNaam) s.leverancierNaam = m.leverancierNaam; delete m.leverancierNaam;
       const o = s.meta || {}, oz = o.zelf || (o.bron === 'zelf' ? ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].filter(k => o[k]) : []), V = ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'];
       const zelf = V.filter(k => s.leverancier === 'bonnetjes' || oz.includes(k) || (o[k] || '') !== (m[k] || '')), herk = V.some(k => m[k] && !zelf.includes(k));

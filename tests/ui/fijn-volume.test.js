@@ -35,10 +35,18 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok((await txt('#ps-fvu')) === 'De volumeknoppen hebben 23 kleinere stappen in plaats van 15. Vasthouden of snel drukken gaat met hele stappen.', 'uitleg bij 1,5 (' + await txt('#ps-fvu') + ')');
     await pg.selectOption('#ps-fvstap', '4'); await pg.waitForTimeout(80);
 
+    // Eén druk op de knop (wens van Rene, 15-12-2026): standaard klein, ook gemiddeld of groot
+    ok(await pg.isVisible('#ps-fvdruk') && await pg.inputValue('#ps-fvdruk') === 'klein', 'één druk: standaard klein');
+    await pg.selectOption('#ps-fvdruk', 'groot'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => Android._fvDruk === 'groot') && (await txt('#ps-fvu')).includes('twee hele stappen'), 'groot bewaard, uitleg (' + await txt('#ps-fvu') + ')');
+    await pg.selectOption('#ps-fvdruk', 'gemiddeld'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => Android._fvDruk === 'gemiddeld') && (await txt('#ps-fvu')).includes('een hele stap'), 'gemiddeld bewaard');
+    await pg.selectOption('#ps-fvdruk', 'klein'); await pg.waitForTimeout(80);
+
     // Uit: keuze niet te veranderen, uitleg zegt het
     await pg.click('#ps-fv'); await pg.waitForTimeout(80);
     ok(await pg.evaluate(() => Android._fv.aan === false && Android._fv.fijn === 4), 'uit bewaard, keuze blijft');
-    ok(await pg.isDisabled('#ps-fvstap') && (await txt('#ps-fvu')).startsWith('Uit'), 'uit: keuze grijs, uitleg');
+    ok(await pg.isDisabled('#ps-fvstap') && await pg.isDisabled('#ps-fvdruk') && (await txt('#ps-fvu')).startsWith('Uit'), 'uit: keuzes grijs, uitleg');
 
     // Spraak toont dezelfde instelling
     await pg.evaluate(() => show('spraak')); await pg.waitForTimeout(200);

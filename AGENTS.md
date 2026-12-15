@@ -190,6 +190,11 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   tijdzonedatabase die los bijgewerkt wordt: een zone telt alleen als beide hem kennen (`rgTzOk` vraagt `regioTzOk`), en
   de interface geeft Java en de skin de zone die hij echt gebruikt (`rgTzState().sel`). Invoervelden: vooraf invullen met `rgLocalIn`/`rgHm`, lezen met
   `rgFromLocalIn`/`rgFromLocal`. Datum-alleen-waarden ('2026-11-03') verschuiven nooit: `fmtDate('2026-11-03')`.
+  Een datum die als tekst uit gegevens komt (de verjaardag uit Contacten: "1980-05-17", "--05-17", "19800517"):
+  `fmtDatumVrij(s, leeftijd)` (`rgVrijeDatum`), nooit de ruwe tekst tonen. Een bedrag in een invoerveld van Facturen of
+  Bonnetjes: tonen met `fdIn`, naar Java met `fdUit` (Java bewaart het als 1234,56). `tests/ui/regio-velden.test.js` loopt
+  alle schermen langs met een andere keuze (ISO, 12-uurs klok, punt, mijl, °F) en faalt op een vaste Nederlandse notatie
+  die dan nog op een scherm staat (uitzonderingen met de reden in `MAG`).
   Bewust telefoontijd: bestandsnamen en logboek, de nachtelijke taken (backups, uitschrijven), schermtijd (Gebruik) en wat
   buiten de app gebeurt (Klok-app, agenda-app: hetzelfde moment). Een andere zone zet alle wekkers opnieuw (`regioSet`).
   `regio-guard.test.js` bewaakt ook dit (met een lijst uitzonderingen per regel en de reden).
@@ -1853,7 +1858,7 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   nieuwe beurt), `eigen` (niet als het volume op dezelfde avond en uitgang harder staat dan Tools het liet: `zachtAvond`,
   `zachtGezet` met `zachtSchaal` (fijn of Android, `omrekenen`), `zachtLs` in `KEY_SKIP`) of `avond` (één keer per avond; de nacht hoort bij de avond ervoor, `avondMoment`);
   `zachtPauze` = na hoeveel minuten niets een nieuwe beurt begint (`PAUZES`, 0 = direct; vanzelf de volgende aflevering
-  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet).
+  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet). **Al bij klaarzetten** (wens van Rene, 15-12-2026: het volume stond nog hard tot ▶): `plVoorbeeld` roept `podZachtVooraf` aan (niet bij casten) → `PodcastZacht.vooraf` (niet als er iets speelt, ook een andere app: `isMusicActive`) doet het begin van de beurt al, met `zachtVooraf` (tijd); Afspelen binnen `VOORAF_MS` zet dan niet nog eens zacht (`alVooraf`), wat Rene intussen zelf koos blijft. Antwoord `onPodZachtVooraf` werkt de schuif bij en meldt het. Test: `tests/ui/podcast-zacht-klaarzetten.test.js`. **Eén druk op de volumeknop** (wens van Rene, 15-12-2026, keuze in de kaart Fijner volume: `#ps-fvdruk`/`#sv-fvdruk`, register `podcast.fijndruk`): `FijnVolume.perDruk` klein (een fijne stap), gemiddeld (een hele stap van Android) of groot (twee), instelling `volDruk` in de prefs van de speler (mee in het onderdeel Instellingen); snel drukken is minstens een hele stap, vasthouden blijft een hele stap per herhaling (`hele`). Brug `fijnVolumeDruk`. Tests: `FijnVolumeTest`, `tests/ui/fijn-volume.test.js`.
 - **Terug naar wat er speelde** (`PodcastTerug`, zuiver; `Player.stap`): ⏮ gaat meteen naar wat hiervoor speelde (niet
   eerst naar het begin: de plek in de aflevering van nu blijft bewaard) en elke keer een stap verder terug; ⏭ gaat
   dezelfde weg weer vooruit, en loopt een aflevering af waar Rene naar terugging, dan gaat de speler eerst die weg

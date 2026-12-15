@@ -27,8 +27,6 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.text.DateFormat;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import org.json.JSONObject;
@@ -325,7 +323,7 @@ public final class BitwardenTestActivity extends Activity {
             if (updated > 0) {
                 label((found == 1 ? tr("1 login", "1 login") : found + tr(" logins", " logins"))
                         + tr(" in de versleutelde kopie", " in the encrypted copy"), false);
-                label(tr("Laatst bijgewerkt: ", "Last updated: ") + DateFormat.getDateTimeInstance().format(new Date(updated)), false);
+                label(tr("Laatst bijgewerkt: ", "Last updated: ") + Regio.fmt(this, "d-M-yyyy HH:mm", updated), false);
                 if (skipped > 0) label(skipped + tr(" logins in een onbekend formaat overgeslagen.", " logins in an unknown format skipped."), false);
             } else label(tr("Nog geen kopie. Synchroniseer om je kluis op te halen.", "No copy yet. Sync to retrieve your vault."), false);
             String fout = status.optString("fout");

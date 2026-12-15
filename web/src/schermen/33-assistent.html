@@ -165,7 +165,7 @@
     <div class="card">
       <h2><span class="ui-icon" data-icon="headphones" aria-hidden="true"></span>Gesprek (handsfree)</h2>
       <p class="hint">Hij luistert, leest het antwoord voor en luistert dan weer. Zeg "stop" of "klaar" om te stoppen.</p>
-      <div class="aicfg"><b id="aic-talkSilence-l">Stilte voordat hij antwoordt</b><div class="chips sm" id="aic-talkSilence" role="radiogroup" aria-labelledby="aic-talkSilence-l"><button role="radio" aria-checked="false" data-v="1000" onclick="aicSet('talkSilence', '1000')">1 s</button><button role="radio" aria-checked="false" data-v="1300" onclick="aicSet('talkSilence', '1300')">1,3 s</button><button role="radio" aria-checked="false" data-v="1600" onclick="aicSet('talkSilence', '1600')">1,6 s</button><button role="radio" aria-checked="false" data-v="2200" onclick="aicSet('talkSilence', '2200')">2,2 s</button></div><small class="note" id="aic-talkSilence-n"></small></div>
+      <div class="aicfg"><b id="aic-talkSilence-l">Stilte voordat hij antwoordt</b><div class="chips sm" id="aic-talkSilence" translate="no" role="radiogroup" aria-labelledby="aic-talkSilence-l"><button role="radio" aria-checked="false" data-v="1000" onclick="aicSet('talkSilence', '1000')">1 s</button><button role="radio" aria-checked="false" data-v="1300" onclick="aicSet('talkSilence', '1300')">1,3 s</button><button role="radio" aria-checked="false" data-v="1600" onclick="aicSet('talkSilence', '1600')">1,6 s</button><button role="radio" aria-checked="false" data-v="2200" onclick="aicSet('talkSilence', '2200')">2,2 s</button></div><small class="note" id="aic-talkSilence-n"></small></div>
       <div class="sw"><span>Antwoorden voorlezen<small>Uit: je leest het antwoord op het scherm.</small></span><button class="tg" id="ais-tspeak" role="switch" aria-checked="true" aria-label="Antwoorden voorlezen in een gesprek" onclick="aisTalk('talkSpeak')"></button></div>
       <div class="sw"><span>Daarna vanzelf weer luisteren<small>Uit: na elk antwoord tik je op Praten.</small></span><button class="tg" id="ais-tauto" role="switch" aria-checked="true" aria-label="Na een antwoord vanzelf weer luisteren" onclick="aisTalk('talkAuto')"></button></div>
       <div class="sw"><span>Onderbreken door te praten<small id="ais-tbarge-n">Begin je te praten terwijl hij voorleest, dan stopt hij. Werkt het best met oortjes.</small></span><button class="tg" id="ais-tbarge" role="switch" aria-checked="true" aria-label="Onderbreken door te praten" aria-describedby="ais-tbarge-n" onclick="aisTalk('talkBarge')"></button></div>
@@ -278,7 +278,7 @@
     </div>
     <div class="card">
       <h2><span class="ui-icon" data-icon="download" aria-hidden="true"></span>Downloaden</h2>
-      <div class="sw"><span>Alleen via wifi<small>De modellen zijn groot (0,6 tot 2,5 GB)</small></span><button class="tg" id="ais-wifi" role="switch" aria-checked="true" aria-label="Alleen via wifi" onclick="aisWifi()"></button></div>
+      <div class="sw"><span>Alleen via wifi<small>De modellen zijn groot (tot 3 GB)</small></span><button class="tg" id="ais-wifi" role="switch" aria-checked="true" aria-label="Alleen via wifi" onclick="aisWifi()"></button></div>
     </div>
   </main>
 </section>

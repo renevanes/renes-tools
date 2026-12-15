@@ -189,6 +189,7 @@ function aeRender(){
   $('#ae-useplace-row').style.display = isBt ? 'flex' : 'none';
   $('#ae-useplace').classList.toggle('on', !!r.usePlace);
   const showPlace = aeNeedsPlace();
+  document.querySelectorAll('#ae-radius button').forEach(b => { b.textContent = aeStraal(+b.dataset.r); });
   $('#ae-placebox').style.display = showPlace ? 'block' : 'none';
   if (showPlace) {
     const p = aePlace();
@@ -252,6 +253,8 @@ document.querySelectorAll('#ae-mode button').forEach(b => b.addEventListener('cl
   if (aeRule.mode !== 'notify' && !aeRule.app) { const park = aeLoadApps().find(a => a.park); if (park) aeRule.app = { p: park.p, n: park.n }; }
   aeRender();
 }));
+/** De straal in de eenheid van Regio en taal (meter/kilometer of voet/mijl) */
+function aeStraal(r){ return r >= 1000 ? fmtDist(r, distUnit() === 'mi' ? 1 : 0) : fmtMeters(r); }
 document.querySelectorAll('#ae-radius button').forEach(b => b.addEventListener('click', () => { aePlace().r = +b.dataset.r; aeRender(); aeMapDraw(); }));
 document.querySelectorAll('#ae-days button').forEach(b => b.addEventListener('click', () => { aeRule.days = (aeRule.days || 0) ^ (1 << +b.dataset.d); aeRender(); }));
 

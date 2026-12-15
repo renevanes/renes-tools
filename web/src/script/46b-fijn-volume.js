@@ -9,6 +9,8 @@ function fvInfo(){
 /** Uitleg bij de stand. Zuiver. */
 function fvUitleg(i){
   if (!i.aan) return t('Uit: de gewone stappen van Android.');
+  if (i.perDruk === 'gemiddeld') return t('Elke druk op de volumeknop is een hele stap van Android; met de schuif in de speler kan het fijner.');
+  if (i.perDruk === 'groot') return t('Elke druk op de volumeknop is twee hele stappen van Android; met de schuif in de speler kan het fijner.');
   return t('De volumeknoppen hebben {m} kleinere stappen in plaats van {s}. Vasthouden of snel drukken gaat met hele stappen.', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen) });
 }
 /** Hoeveel drukken van stil naar het hoogste (bij 1,5 keer zo fijn naar boven afgerond, zoals FijnVolume.doel). Zuiver. */
@@ -23,11 +25,15 @@ function fvRender(pre){
     sel.replaceChildren(...i.keuzes.map(n => { const o = document.createElement('option'); o.value = String(n); o.textContent = t('{n} keer zo fijn ({m} stappen)', { n: fmtNum(n), m: fmtNum(fvAantal(n, i.stappen)) }); return o; }));
   }
   sel.value = String(i.fijn); sel.disabled = !i.aan;
+  // Hoe groot één druk is (wens van Rene, 15-12-2026: 's nachts ging harder en zachter te langzaam); een oudere app kent het niet
+  const dw = $('#' + pre + '-fvdrukw'), dr = $('#' + pre + '-fvdruk');
+  if (dw && dr) { dw.hidden = !i.perDruk; if (i.perDruk) { dr.value = i.perDruk; dr.disabled = !i.aan; } }
   $('#' + pre + '-fvu').textContent = fvUitleg(i);
 }
 function fvZet(pre, wat, v){
   const i = fvInfo(); if (!i) return;
   if (wat === 'aan') Android.fijnVolumeSet(!i.aan, i.fijn);
+  else if (wat === 'druk') { if (typeof Android.fijnVolumeDruk === 'function') Android.fijnVolumeDruk(String(v)); }
   else Android.fijnVolumeSet(i.aan, +v);
   fvRender(pre);
 }

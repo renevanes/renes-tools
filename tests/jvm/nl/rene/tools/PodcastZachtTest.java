@@ -33,6 +33,10 @@ public class PodcastZachtTest {
         check(PodcastZacht.omrekenen(11, 150, 15) == 1 && PodcastZacht.omrekenen(3, 15, 150) == 30 && PodcastZacht.omrekenen(4, 15, 15) == 4, "volume omrekenen tussen fijn en de stappen van Android");
         check(PodcastZacht.omrekenen(-1, 15, 15) == -1 && PodcastZacht.omrekenen(4, 0, 15) == -1, "onbekend volume of schaal: -1");
         check(!PodcastZacht.magOpnieuw("eigen", true, true, PodcastZacht.omrekenen(11, 150, 15), 5), "eigen: zelf harder op een andere schaal blijft staan");
+        // Klaargezet (wens van Rene, 15-12-2026): al zacht bij het klaarzetten, dan bij Afspelen niet nog eens
+        long t = 1_000_000_000L;
+        check(PodcastZacht.alVooraf(t, t + 60_000) && PodcastZacht.alVooraf(t, t + PodcastZacht.VOORAF_MS - 1), "kort na klaarzetten: al gedaan");
+        check(!PodcastZacht.alVooraf(t, t + PodcastZacht.VOORAF_MS) && !PodcastZacht.alVooraf(0, t) && !PodcastZacht.alVooraf(t + 5, t), "te lang geleden, nooit of klok terug: gewoon zacht beginnen");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }
