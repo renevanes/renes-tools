@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.375",
+    "date": "2026-12-15",
+    "changes": [
+      "Contacten: de verjaardag staat nu in de datumnotatie van Regio en taal, met de leeftijd erbij (ook zonder jaar en in de wijzigingen).",
+      "Facturen en Bonnetjes: bedragen in de invulvelden volgen het decimaalteken van Regio en taal; zo ingetypt komt het ook goed aan.",
+      "Regio en taal ook bij de stilte-knoppen van de assistent, de straal van een plek in Automatiseringen (meter of voet/mijl), de laatste synchronisatie van Bitwarden en de vrije ruimte in de zelftest."
+    ]
+  },
+  {
     "version": "1.374",
     "date": "2026-12-15",
     "changes": [
