@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.369",
+    "date": "2026-12-15",
+    "changes": [
+      "Documentlezer: de knop \"Naar de kluis\" heet nu Opslaan (het bestand gaat nog steeds versleuteld de documentenkluis in)."
+    ]
+  },
+  {
     "version": "1.368",
     "date": "2026-12-14",
     "changes": [
