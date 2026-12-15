@@ -864,7 +864,7 @@ public final class WachtwoordenActivity extends Activity {
             nm.setMinHeight(dp(48)); nm.setGravity(Gravity.CENTER_VERTICAL);
             nm.setPadding(dp(8), 0, dp(8), 0);
             nm.setContentDescription(hier.isEmpty() ? tr("Nieuwe map", "New folder") : tr("Nieuwe map in ", "New folder in ") + WachtwoordKluis.mapNaam(hier));
-            nm.setOnClickListener(v -> nieuweMap(hier, m -> lijst(tr("Map ", "Folder ") + WachtwoordKluis.mapNaam(m) + tr(" gemaakt.", " created."))));
+            nm.setOnClickListener(v -> nieuweMap(hier, m -> lijst(mapGemaakt(m)), false));
             regel.addView(nm);
         }
         TextView sorteer = new TextView(this);
@@ -1234,6 +1234,18 @@ public final class WachtwoordenActivity extends Activity {
 
     /** Vraagt de naam van een nieuwe map in {@code ouder} ("" = bovenaan) en maakt hem. */
     private void nieuweMap(String ouder, java.util.function.Consumer<String> klaar) {
+        nieuweMap(ouder, klaar, true);
+    }
+
+    /** Het bericht na een nieuwe map, of dat hij al bestond. */
+    private String mapGemaakt(String m) {
+        return tr("Map ", "Folder ") + WachtwoordKluis.mapNaam(m) + (mapWasEr ? tr(" bestond al.", " already existed.") : tr(" gemaakt.", " created."));
+    }
+
+    /** Bestond de map bij de laatste nieuweMap al? */
+    private boolean mapWasEr;
+
+    private void nieuweMap(String ouder, java.util.function.Consumer<String> klaar, boolean melden) {
         if (!nogOpen()) { finish(); return; }
         naamVraag(tr("Nieuwe map", "New folder"), ouder.isEmpty() ? tr("Bovenaan, niet in een andere map.", "At the top, not inside another folder.")
                 : tr("In de map ", "Inside the folder ") + ouder.replace("/", " › ") + ".", "", tr("Maken", "Create"), naam -> {
@@ -1242,7 +1254,9 @@ public final class WachtwoordenActivity extends Activity {
             boolean al = bevat(kluis.mappen(), pad);
             String m = kluis.maakMap(pad);
             if (m.isEmpty()) { toast(tr("Er zijn te veel mappen.", "There are too many folders.")); return; }
-            if (al) { toast(tr("Die map bestaat al.", "That folder already exists.")); klaar.accept(m); return; }
+            mapWasEr = al;
+            if (al && melden) toast(tr("Die map bestaat al.", "That folder already exists."));
+            if (al) { klaar.accept(m); return; }
             opslaan();
             App.log(getApplicationContext(), "WACHTWOORDEN", "map gemaakt");
             klaar.accept(m);
@@ -1319,7 +1333,7 @@ public final class WachtwoordenActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("📁 " + naam).setItems(namen, (d, w) -> {
             if (!nogOpen()) { finish(); return; }
             if (w == 0) { hier = m; lijstPositie = 0; lijst(""); }
-            else if (w == 1) nieuweMap(m, n -> { hier = m; lijstPositie = 0; lijst(tr("Map ", "Folder ") + WachtwoordKluis.mapNaam(n) + tr(" gemaakt.", " created.")); });
+            else if (w == 1) nieuweMap(m, n -> { hier = m; lijstPositie = 0; lijst(mapGemaakt(n)); }, false);
             else if (w == 2) naamVraag(tr("Map hernoemen", "Rename folder"), tr("Alles in de map gaat mee.", "Everything in the folder comes along."),
                     naam, tr("Hernoemen", "Rename"), nieuw -> mapNaar(m, WachtwoordKluis.mapOuder(m).isEmpty() ? nieuw : WachtwoordKluis.mapOuder(m) + "/" + nieuw));
             else if (w == 3) mapKiezer(tr("Map ", "Move folder ") + naam + tr(" verplaatsen naar", " to"), WachtwoordKluis.mapOuder(m), m,
@@ -1438,7 +1452,7 @@ public final class WachtwoordenActivity extends Activity {
         List<String> namen = new ArrayList<>();
         List<Runnable> doe = new ArrayList<>();
         namen.add(tr("Nieuwe map", "New folder"));
-        doe.add(() -> nieuweMap(hier, m -> lijst(tr("Map ", "Folder ") + WachtwoordKluis.mapNaam(m) + tr(" gemaakt.", " created."))));
+        doe.add(() -> nieuweMap(hier, m -> lijst(mapGemaakt(m)), false));
         if (boom && !kluis.mappen().isEmpty()) {
             namen.add(tr("Alle mappen openklappen", "Expand all folders"));
             doe.add(() -> { boomOpen.addAll(kleineLetters(kluis.mappen())); lijst(""); });

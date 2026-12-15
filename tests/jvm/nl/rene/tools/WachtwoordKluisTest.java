@@ -420,6 +420,38 @@ public class WachtwoordKluisTest {
         WachtwoordLijst.Item e = bron("e", "E", "u", "p5"); e.map = "Internet/Winkels"; kp.add(e);
         k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 5);
         check(vind(k, "E").map.equals("Online"), "na verwijderen: " + vind(k, "E").map);
+        // Een oude bronnaam opnieuw gebruikt: Internet→Web, dan Bank→Internet (eigen keuze) en een nieuw Bank-item.
+        WachtwoordKluis q = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> qb = new java.util.ArrayList<>();
+        WachtwoordLijst.Item q1 = bron("1", "Q1", "u", "p"); q1.map = "Internet"; qb.add(q1);
+        WachtwoordLijst.Item q2 = bron("2", "Q2", "u", "p"); q2.map = "Bank"; qb.add(q2);
+        q.samenvoegen(WachtwoordKluis.KEEPASS, qb, 1);
+        check(q.hernoemMap("Internet", "Web") == null && q.hernoemMap("Bank", "Internet") == null, "twee hernoemingen");
+        WachtwoordLijst.Item q3 = bron("3", "Q3", "u", "p"); q3.map = "Bank"; qb.add(q3);
+        WachtwoordLijst.Item q4 = bron("4", "Q4", "u", "p"); q4.map = "Internet"; qb.add(q4);
+        q.samenvoegen(WachtwoordKluis.KEEPASS, qb, 2);
+        check(vind(q, "Q3").map.equals("Internet") && vind(q, "Q4").map.equals("Web"), "niet doorgeschoven: " + vind(q, "Q3").map + " " + vind(q, "Q4").map);
+        // Een eigen map met een oude bronnaam hernoemen verandert de regel voor die bron niet.
+        WachtwoordKluis r = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> rb = new java.util.ArrayList<>();
+        WachtwoordLijst.Item r1 = bron("1", "R1", "u", "p"); r1.map = "Internet"; rb.add(r1);
+        r.samenvoegen(WachtwoordKluis.KEEPASS, rb, 1);
+        r.hernoemMap("Internet", "Web");
+        r.maakMap("Internet");
+        check(r.hernoemMap("Internet", "Prive") == null, "eigen map hernoemd");
+        WachtwoordLijst.Item r2 = bron("2", "R2", "u", "p"); r2.map = "Internet"; rb.add(r2);
+        r.samenvoegen(WachtwoordKluis.KEEPASS, rb, 2);
+        check(vind(r, "R2").map.equals("Web"), "bron blijft naar Web: " + vind(r, "R2").map);
+        // Een submap van een map die naar bovenaan ging, hernoemen.
+        WachtwoordKluis t = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> tb = new java.util.ArrayList<>();
+        WachtwoordLijst.Item t1 = bron("1", "T1", "u", "p"); t1.map = "Internet/Winkels"; tb.add(t1);
+        t.samenvoegen(WachtwoordKluis.KEEPASS, tb, 1);
+        t.verwijderMap("Internet");
+        check(vind(t, "T1").map.equals("Winkels") && t.hernoemMap("Winkels", "Shop") == null, "omhoog en hernoemd");
+        WachtwoordLijst.Item t2 = bron("2", "T2", "u", "p"); t2.map = "Internet/Winkels"; tb.add(t2);
+        t.samenvoegen(WachtwoordKluis.KEEPASS, tb, 2);
+        check(vind(t, "T2").map.equals("Shop"), "via bovenaan: " + vind(t, "T2").map);
         // Zelf verplaatst = volgt niet meer.
         k.verplaats(java.util.Collections.singletonList(vind(k, "E").id), "Eigen");
         e.map = "Internet/Nieuw";

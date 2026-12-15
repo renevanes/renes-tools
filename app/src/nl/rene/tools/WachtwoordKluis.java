@@ -258,25 +258,34 @@ final class WachtwoordKluis {
     }
 
     /** Map {@code o} heet voortaan {@code n}: ook eerdere hernoemingen naar (iets in) {@code o} gaan mee. */
-    private void onthoud(String o, String n) {
-        for (Map.Entry<String, String> e : hernoemd.entrySet())
-            if (inMap(e.getValue(), o, true)) e.setValue(verhang(e.getValue(), o, n));
-        if (hernoemd.size() < MAX_EIGEN_MAPPEN || hernoemd.containsKey(o.toLowerCase(Locale.ROOT))) hernoemd.put(o.toLowerCase(Locale.ROOT), n);
+    private void onthoud(String o, String n, boolean bronHier) {
+        Map<String, String> erbij = new HashMap<>();
+        for (Map.Entry<String, String> e : hernoemd.entrySet()) {
+            String v = e.getValue();
+            if (inMap(v, o, true)) e.setValue(verhang(v, o, n)); // een eerdere hernoeming wees hierheen: gaat mee
+            else if (v.isEmpty()) erbij.put(e.getKey() + "/" + o.toLowerCase(Locale.ROOT), n); // de oude map ging naar bovenaan
+            else if (inMap(o, v, true)) erbij.put(e.getKey() + o.substring(v.length()).toLowerCase(Locale.ROOT), n); // een deel ervan
+        }
+        // Zo is de tabel gesloten: naarEigen hoeft maar één keer te zoeken.
+        for (Map.Entry<String, String> e : erbij.entrySet())
+            if (hernoemd.size() < MAX_EIGEN_MAPPEN || hernoemd.containsKey(e.getKey())) hernoemd.put(e.getKey(), e.getValue());
+        // Alleen als hier echt een map van een bron stond (niet een eigen map die toevallig een oude bronnaam heeft).
+        String k = o.toLowerCase(Locale.ROOT);
+        if (bronHier && (hernoemd.size() < MAX_EIGEN_MAPPEN || hernoemd.containsKey(k))) hernoemd.put(k, n);
+    }
+
+    /** Staat in map {@code o} nu een item uit een bron dat zijn map van die bron hier heeft? */
+    private boolean bronHier(String o) {
+        for (Item i : items) if (!i.bron.isEmpty() && inMap(i.bronMap, o, true) && inMap(i.map, o, true)) return true;
+        return false;
     }
 
     /** Waar een map uit een bron nu staat (na hernoemen of verplaatsen door Rene); het langste passende oude pad telt. */
     String naarEigen(String bronPad) {
-        String p = bronPad;
-        // Herhalen: een map kan na een hernoeming nog eens verplaatst of weggehaald zijn (begrensd, ook bij een kringetje).
-        for (int stap = 0; stap < MAX_DIEPTE * 2 && !p.isEmpty() && !hernoemd.isEmpty(); stap++) {
-            String best = null;
-            for (String k : hernoemd.keySet()) if (inMap(p, k, true) && (best == null || k.length() > best.length())) best = k;
-            if (best == null) break;
-            String nu = schoneMap(verhang(p, best, hernoemd.get(best)));
-            if (nu.equals(p)) break;
-            p = nu;
-        }
-        return p;
+        if (bronPad.isEmpty() || hernoemd.isEmpty()) return bronPad;
+        String best = null;
+        for (String k : hernoemd.keySet()) if (inMap(bronPad, k, true) && (best == null || k.length() > best.length())) best = k;
+        return best == null ? bronPad : schoneMap(verhang(bronPad, best, hernoemd.get(best)));
     }
 
     /** Een map blijft bestaan als hij leeg raakt doordat Rene iets verplaatst (zoals in elke andere verkenner). */
@@ -315,8 +324,9 @@ final class WachtwoordKluis {
         }
         // Past alles er nog in (lengte en diepte)?
         for (String m : mappen()) if (inMap(m, o, true) && !schoneMap(verhang(m, o, n)).equalsIgnoreCase(verhang(m, o, n))) return "te lang";
+        boolean bron = bronHier(o);
         for (Item i : items) if (inMap(i.map, o, true)) i.map = verhang(i.map, o, n);
-        onthoud(o, n);
+        onthoud(o, n, bron);
         houdMap(mapOuder(o));
         List<String> em = new ArrayList<>(eigenMappen);
         eigenMappen.clear();
@@ -333,8 +343,9 @@ final class WachtwoordKluis {
         if (o.isEmpty()) return 0;
         String ouder = mapOuder(o);
         int n = 0;
+        boolean bron = bronHier(o);
         for (Item i : items) if (inMap(i.map, o, true)) { i.map = verhang(i.map, o, ouder); n++; }
-        onthoud(o, ouder);
+        onthoud(o, ouder, bron);
         List<String> em = new ArrayList<>(eigenMappen);
         eigenMappen.clear();
         houdMap(ouder);
