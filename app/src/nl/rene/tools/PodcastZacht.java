@@ -111,9 +111,14 @@ final class PodcastZacht {
         return new int[]{ minuut(p.getInt("zachtVan", VAN), VAN), minuut(p.getInt("zachtTot", TOT), TOT) };
     }
 
+    /** Alleen bewaren (wie Helderheid zelf al laat kijken, zoals helderheidZet). */
+    static void bewaarAvond(Context c, int van, int tot) {
+        Podcasts.prefs(c).edit().putInt("zachtVan", minuut(van, VAN)).putInt("zachtTot", minuut(tot, TOT)).commit();
+    }
+
     /** Andere avondtijden: bewaren en het scherm meteen opnieuw laten kijken (een eigen draad). */
     static void zetAvond(Context c, int van, int tot) {
-        Podcasts.prefs(c).edit().putInt("zachtVan", minuut(van, VAN)).putInt("zachtTot", minuut(tot, TOT)).commit();
+        bewaarAvond(c, van, tot);
         Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         new Thread(App.veilig(() -> Helderheid.pas(app)), "helderheid").start();
     }

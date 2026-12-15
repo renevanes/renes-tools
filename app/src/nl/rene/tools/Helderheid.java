@@ -48,11 +48,8 @@ final class Helderheid {
 
     // ---------- zuiver ----------
 
-    /** Is het nu avond? van–tot (minuten na middernacht, over middernacht heen); van = tot: nooit. */
-    static boolean avond(int van, int tot, int nu) {
-        if (van == tot) return false;
-        return van < tot ? nu >= van && nu < tot : nu >= van || nu < tot;
-    }
+    /** Is het nu avond? van–tot (minuten na middernacht, over middernacht heen); zoals PodcastZacht.nu (van = tot: altijd). */
+    static boolean avond(int van, int tot, int nu) { return PodcastZacht.nu(PodcastZacht.AVOND, van, tot, nu); }
 
     /** Wat er moet gebeuren: één keer zetten bij het begin van de avond, terug (of alleen vergeten) als het geen avond meer is. */
     static int stap(boolean aan, boolean avond, boolean toegepast) {
@@ -144,7 +141,7 @@ final class Helderheid {
         // De avondtijden zijn die van Zacht beginnen: één avond voor volume en scherm
         int[] av = PodcastZacht.avond(c);
         int van = o.has("van") ? minuut(o.optString("van"), av[0]) : av[0], tot = o.has("tot") ? minuut(o.optString("tot"), av[1]) : av[1];
-        if (van != av[0] || tot != av[1]) PodcastZacht.zetAvond(c, van, tot);
+        if (van != av[0] || tot != av[1]) PodcastZacht.bewaarAvond(c, van, tot); // pas volgt via de brug
         e.remove("wanneer").remove("van").remove("tot").remove("zagDag"); // oud: een eigen avond of het thema
         if (o.has("pct")) e.putInt("pct", Math.max(MIN_PCT, Math.min(MAX_PCT, o.optInt("pct", STANDAARD_PCT))));
         if (o.has("terug")) e.putBoolean("terug", o.optBoolean("terug"));

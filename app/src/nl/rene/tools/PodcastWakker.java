@@ -20,7 +20,7 @@ import org.json.JSONObject;
 final class PodcastWakker {
     private PodcastWakker() { }
 
-    /** Zo lang telt een teken van wakker zijn tijdens een lange beurt 's nachts. */
+    /** Zo lang telt een teken van wakker zijn tijdens een lange beurt in de avond. */
     static final long WAKKER_MS = 30 * 60_000L;
     static final int DREMPEL = 120;
     static final int[] DREMPELS = {60, 90, 120, 180, 240};
@@ -36,7 +36,7 @@ final class PodcastWakker {
     static boolean gemist(boolean aan, boolean auto, long nu, int minuutVanDag, int van, int tot, long beurt, long wakker, int drempelMin) {
         if (!aan || auto || beurt <= 0 || beurt > nu) return false;
         if (!PodcastZacht.nu(PodcastZacht.AVOND, van, tot, minuutVanDag)) return false;
-        // Alleen 's nachts telt: een beurt die eerder op de avond begon, telt vanaf het begin van de nacht
+        // Alleen in de avond telt: een beurt die eerder begon, telt vanaf het begin van de avond
         long nacht = nu - (long) (((minuutVanDag - van) % 1440 + 1440) % 1440) * 60_000L;
         if (nu - Math.max(beurt, nacht) < drempel(drempelMin) * 60_000L) return false;
         return wakker <= 0 || wakker > nu || nu - wakker > WAKKER_MS;

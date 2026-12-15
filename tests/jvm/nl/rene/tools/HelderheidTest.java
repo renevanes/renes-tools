@@ -14,7 +14,7 @@ public class HelderheidTest {
         check(avond(1200, 420, 1439) && avond(1200, 420, 0) && avond(1200, 420, 419), "nacht tot 06:59: avond");
         check(!avond(1200, 420, 420) && !avond(1200, 420, 1199), "07:00 tot 19:59: dag");
         check(avond(60, 300, 120) && !avond(60, 300, 400), "zonder middernacht: 01:00–05:00");
-        check(!avond(600, 600, 600), "van = tot: nooit");
+        check(avond(600, 600, 600) && avond(600, 600, 100), "van = tot: altijd (zoals Zacht beginnen)");
 
         // Opnieuw zacht na een pauze: het scherm een half uur uit tijdens de avond (wens van Rene, 09-12-2026)
         long m = 60_000L, t0 = 1_000_000_000L;
