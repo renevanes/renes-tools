@@ -69,7 +69,7 @@ final class WachtwoordKluis {
     /** Waarom iets in de prullenbak staat: zelf weggehaald, uit de bron verdwenen, een bron opnieuw begonnen, de kluis leeggemaakt. */
     static final String REDEN_ZELF = "zelf", REDEN_BRON = "bron", REDEN_BRONLEEG = "bronleeg", REDEN_LEEG = "leeg";
 
-    /** Een eerdere versie van een item: de inhoud zoals hij was (inhoud.gewijzigd = sinds wanneer), tot wanneer, en wie hem verving. */
+    /** Een eerdere versie van een item (wordt na het maken nooit meer veranderd: kopie() deelt hem): de inhoud zoals hij was (inhoud.gewijzigd = sinds wanneer), tot wanneer, en wie hem verving. */
     static final class Versie {
         Item inhoud;
         long tot;
@@ -552,7 +552,7 @@ final class WachtwoordKluis {
     private void naarPrullenbak(Item i, long nu, String reden) {
         i.verwijderd = nu; i.reden = reden; i.conflict = null;
         prullenbak.add(0, i);
-        // Hooguit MAX_ITEMS: dan gaat de oudste eruit.
+        // Hooguit MAX_ITEMS (20.000): dan gaat de oudste eruit, ook als die er nog geen 'dagen' in stond.
         while (prullenbak.size() > MAX_ITEMS) prullenbak.remove(prullenbak.size() - 1);
     }
 
@@ -598,12 +598,16 @@ final class WachtwoordKluis {
         Item i = inPrullenbak(id);
         if (i == null || items.size() >= MAX_ITEMS) return null;
         prullenbak.remove(i);
+        String reden = i.reden;
         i.verwijderd = 0; i.reden = "";
         if (zoek(i.id) != null) i.id = nieuwId();
         if (!i.bron.isEmpty()) {
-            boolean wasWeg = weg.remove(i.bron + ":" + i.bronId), dubbel = false;
+            weg.remove(i.bron + ":" + i.bronId);
+            boolean dubbel = false;
             for (Item x : items) if (x.bron.equals(i.bron) && x.bronId.equals(i.bronId)) { dubbel = true; break; }
-            if (!wasWeg || dubbel) { i.bron = ""; i.bronId = ""; i.vinger = ""; i.eigen = false; i.bronMap = ""; }
+            // Volgt de bron weer, tenzij de bron het niet meer heeft (reden bron, ook gezet als het later uit de bron
+            // verdween) of er intussen al een item is dat die bron volgt.
+            if (REDEN_BRON.equals(reden) || dubbel) { i.bron = ""; i.bronId = ""; i.vinger = ""; i.eigen = false; i.bronMap = ""; }
         }
         items.add(i);
         return i;
@@ -640,7 +644,9 @@ final class WachtwoordKluis {
         int n = 0;
         for (java.util.Iterator<Item> it = prullenbak.iterator(); it.hasNext(); ) {
             Item i = it.next();
-            if (i.verwijderd > 0 && i.verwijderd <= nu && nu - i.verwijderd >= dagen * DAG) { it.remove(); n++; }
+            // Zonder tijd of ver in de toekomst (een verkeerde klok): vanaf nu tellen, anders blijft het altijd staan.
+            if (i.verwijderd <= 0 || i.verwijderd > nu + DAG) { i.verwijderd = nu; ingekort = true; continue; }
+            if (i.verwijderd <= nu && nu - i.verwijderd >= dagen * DAG) { it.remove(); n++; }
         }
         boolean minder = false;
         int max = Math.max(0, maxVersies);
@@ -835,6 +841,8 @@ final class WachtwoordKluis {
             // Wat Rene weghaalde en ook uit de bron verdween, hoeft niet meer onthouden te worden.
             List<String> nogNodig = new ArrayList<>();
             for (String w : weg) if (!w.startsWith(bron + ":") || gezien.contains(w.substring(bron.length() + 1))) nogNodig.add(w);
+            // Wat in de prullenbak staat en nu ook uit de bron verdween: na terugzetten los van de bron.
+            for (Item i : prullenbak) if (bron.equals(i.bron) && !gezien.contains(i.bronId)) i.reden = REDEN_BRON;
             weg.clear(); weg.addAll(nogNodig);
         }
         return u;

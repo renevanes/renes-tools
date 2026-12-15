@@ -540,8 +540,14 @@ public class WachtwoordKluisTest {
         // Een bron opnieuw beginnen of de kluis leegmaken: alles naar de prullenbak.
         int n = k.items.size();
         check(k.leeg() == n && k.items.isEmpty() && k.prullenbak.size() == n + 1, "leeg");
-        // Alles terug: bronitems staan dan los (wat weggehaald was is vergeten).
+        // Alles terug na leegmaken: bronitems volgen de bron weer, dus bijwerken maakt niets dubbel.
         check(k.allesTerug() == n + 1 && k.prullenbak.isEmpty() && k.items.size() == n + 1);
+        u = k.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2")), 101 * D);
+        check(u.nieuw == 0, "niet dubbel na leeg");
+        // Zonder tijd of ver in de toekomst: vanaf nu tellen.
+        k.verwijder(vind(k, "A").id, 101 * D);
+        k.prullenbak.get(0).verwijderd = 0;
+        check(k.opruimen(102 * D) == 0 && k.prullenbak.get(0).verwijderd == 102 * D);
         // Een bronitem dat al weer uit de bron kwam: terugzetten maakt geen tweede die de bron volgt.
         WachtwoordKluis k3 = new WachtwoordKluis();
         k3.samenvoegen(WachtwoordKluis.KEEPASS, l, 1);
@@ -554,6 +560,14 @@ public class WachtwoordKluisTest {
         check(t3.bron.isEmpty() && k3.items.size() == 4 && volgen == 1, "geen dubbele bron");
         // Definitief en legen.
         check(k3.definitief(k3.prullenbak.get(0).id) && k3.prullenbak.size() == 1 && k3.leegPrullenbak() == 1 && k3.prullenbak.isEmpty());
+        // Zelf verwijderd en daarna ook uit de bron verdwenen: terugzetten = los (anders ging het meteen weer weg).
+        WachtwoordKluis k5 = new WachtwoordKluis();
+        k5.samenvoegen(WachtwoordKluis.KEEPASS, l, 1);
+        k5.verwijder(vind(k5, "C").id, 2);
+        k5.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2")), 3);
+        WachtwoordKluis.Item t5 = k5.terugzetten(k5.prullenbak.get(0).id);
+        check(t5.bron.isEmpty() && k5.samenvoegen(WachtwoordKluis.KEEPASS, Arrays.asList(bron("u1", "A", "a", "1"), bron("u2", "B", "b", "2")), 4).weg == 0
+                && vind(k5, "C") != null, "los na verdwijnen");
         // Een id dat intussen weer gebruikt wordt, krijgt een nieuw id bij terugzetten.
         WachtwoordKluis k4 = new WachtwoordKluis();
         WachtwoordKluis.Item x = new WachtwoordKluis.Item(); x.titel = "X"; k4.bewaar(x, 1);

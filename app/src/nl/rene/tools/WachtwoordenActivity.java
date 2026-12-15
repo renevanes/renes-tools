@@ -506,8 +506,10 @@ public final class WachtwoordenActivity extends Activity {
         Thread t = new Thread(App.veilig(() -> {
             try { WachtwoordKluis.schrijf(app, json, nr); }
             catch (Exception e) {
-                App.log(app, "WACHTWOORDEN", "bewaren: niet gelukt (" + e.getClass().getSimpleName() + ")");
-                h.post(() -> { if (!isFinishing()) toast(tr("Bewaren is niet gelukt.", "Saving failed.")); });
+                boolean groot = "te groot".equals(e.getMessage());
+                App.log(app, "WACHTWOORDEN", "bewaren: niet gelukt (" + (groot ? "te groot" : e.getClass().getSimpleName()) + ")");
+                h.post(() -> { if (!isFinishing()) toast(groot ? tr("Bewaren is niet gelukt: je kluis is te groot. Leeg de prullenbak of kies minder eerdere versies (⋯ → Instellingen).",
+                        "Saving failed: your vault is too large. Empty the bin or keep fewer earlier versions (⋯ → Settings).") : tr("Bewaren is niet gelukt.", "Saving failed.")); });
             } finally { klaar.run(); }
         }), "wachtwoorden-bewaar");
         try { t.start(); }

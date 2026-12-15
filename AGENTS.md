@@ -2242,8 +2242,10 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   naar `prullenbak` (veld `prullenbak` in de kluis, met `verwijderd` en `reden` zelf/bron/bronleeg/leeg; hooguit `MAX_ITEMS`).
   `opruimen` haalt pas weg als `nu - verwijderd >= dagen`; een klok die terugging haalt niets weg. `laad(c)` zet `dagen` en
   `maxVersies` uit `WachtwoordInstellingen` en ruimt op (`opgeruimd`, `opruimenBewaren`: het venster en `bijwerken` bewaren
-  dan). `terugzetten`: zelf weggehaald en de bron heeft het nog = volgt de bron weer (uit `weg`), anders los (herkomst blijft;
-  nooit een tweede item dat dezelfde bron volgt); een id dat intussen bezet is krijgt een nieuw. `allesTerug`, `definitief`,
+  dan). `terugzetten`: volgt de bron weer (uit `weg`), behalve bij reden bron (`samenvoegen` zet die ook op een item in de
+  prullenbak dat later uit de bron verdween) of als er al een item is dat die bron volgt: dan los (herkomst blijft); een id
+  dat intussen bezet is krijgt een nieuw. Zonder tijd of ver in de toekomst telt `verwijderd` vanaf nu; bij `MAX_ITEMS` gaat
+  de oudste eerder weg. Is de kluis te groot (`MAX_BYTES`), dan wijst de melding naar de prullenbak en minder versies. `allesTerug`, `definitief`,
   `leegPrullenbak`. **Versies** (`Item.versies`, nieuwste eerst, veld `versies`: inhoud, `van`, `tot`, `door` zelf/terug/
   keepass/bitwarden): `versieVan` vóór elke inhoudswijziging in `bewaar`, bij bijwerken uit een bron en bij `neemOver` (niet
   bij map of favoriet); `herstelVersie` gaat via `bewaar` (door terug, item telt als aangepast). Hooguit `maxVersies`, lezen
