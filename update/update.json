@@ -1,15 +1,30 @@
 {
   "app": "Tools",
-  "versionName": "1.372",
-  "versionCode": 373,
-  "nativeLevel": 311,
+  "versionName": "1.374",
+  "versionCode": 375,
+  "nativeLevel": 312,
   "web": "index.html",
-  "webSha256": "6d59bd235cece94550f50c1b167acbb687c91349b256713c6ec795427cac56b6",
+  "webSha256": "3426584678993eccd755dcdb39b25fbc5b99312096639b746d803589b3292c66",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "2d1adeff87fdc4b31b58638cfebb03de74ecf8835a6c49f6c477bda111d38b31",
-  "apkBytes": 33902671,
+  "apkSha256": "70d319b9fbbbb4d5a04ae0966c68a85aa603b93710231557e673e6fb3ff40359",
+  "apkBytes": 33910863,
   "changelog": [
+    {
+      "version": "1.374",
+      "date": "2026-12-15",
+      "changes": [
+        "Podcasts, radio en voorlezen: nieuwe keuze hoe groot één druk op de volumeknop is: klein (een fijn stapje, zoals het was), gemiddeld (een hele stap) of groot (twee stappen). Bij Instellingen van Podcasts → Geluid, onder Fijner volume.",
+        "Podcasts: zet je 's avonds of in de avondmodus een aflevering klaar, dan staat het volume meteen zacht (niet pas bij Afspelen). Wat je daarna zelf aan het volume doet, blijft."
+      ]
+    },
+    {
+      "version": "1.373",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+      ]
+    },
     {
       "version": "1.372",
       "date": "2026-12-15",
@@ -151,24 +166,8 @@
         "Podcasts: de knop Herhalen staat er nu altijd, ook vóór het afspelen, en geeft een keuzemenu: deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3 afleveringen in een lus.",
         "Nieuw: Avondmodus op afroep. Zet volume en scherm meteen zacht, ook overdag, met de knop Avond in de speler, bij Podcasts → Instellingen → Avond en slapen of met de tegel Avondmodus in de snelle instellingen. Uitzetten zet alles terug. Je kunt er een eigen herhaalkeuze bij kiezen."
       ]
-    },
-    {
-      "version": "1.354",
-      "date": "2026-12-14",
-      "changes": [
-        "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
-        "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
-      ]
-    },
-    {
-      "version": "1.353",
-      "date": "2026-12-13",
-      "changes": [
-        "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
-        "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-373-2d1adeff87fd.apk",
-  "webSig2": "V/2HBR2EP8GX5ewTkts/l1T3qwAEMeNRUzMMq0cCkpv1w2TplXQchWv4REMSXZuizitClhj6+I7YD/hQ7l7gHdOIaPEBymbAFkpUvaLKPINHVeWpVhSYcDKa7N6yYsEGP9hta8jz2TwijHVEuflFJlpkJQjn2QqikzYKURrJNUEhRZNxHCrH9UrIiueCg0lHXQOsnmEMBF90tN4bx90jzABy2pwc1fMiFZXXfGhoJT8iafMaWi0iIay0HfSWhvV1ODolmMB1zD6ux///HUN8KIqZkbVAmkyyGCb9TNydfA5nrUZSl9kPdBI4IjBjNAhLwIOmn0pETO59ddzf3yGk+LV20iq3H5sN+YWe68LoDyPhD4y96UB8FuBTtOrSTf7WKKt6AFGUYLptuUM/O3triKG9QvnkN4xT4NkAY41YPIIECi10YkfWcIp95a/9oO3R/ETAHyNM8Wo+zWFeG0Wt5QxpH/xn+qiWkGYtLxTWXf6D/h6/oFdxdSxAK9NteWKQ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-375-70d319b9fbbb.apk",
+  "webSig2": "Riwous+nLCs4+vtXFGBtPpmNseFigr4jh34HcMNZFRWYlYdRzGolbcgqVzOVSN4BjrI7uJHdNpbqWaCtPaygOiMpYW8sLN7W66HvwnSvWTCoNwHmsqSsd0ZFwRAKAqsQyCWuknuuLjbS8BeP7fB63B6uLNf196e7JjZUkfww8vP9BubRDzbKJ+vtAwl/3B+XpLiEMu9OxvDwzySsWkIujSE7Sxa+cD5M1QTdR5BSGzpP/klaftPTTbMNjNilPhUO5jwRhfA9dUbGeAEsa92+tp2/n1Cr05QI8dbBEv/FvibI+22iq+6upT/yKl8N+/UYspX0TJ/TQKaI0lPw1Qwmb8qpGbsj/ikWpcXm/SYf92rw8bAUZctvAHnZP4Ig4nyPXof4mePnUYAZ3mKKz/fomkrXKN2vhrOdyxVkuAfgTpNA5Ljt18kNVjf8IZ7xrL9HVaY5YO5F+9IkNoK7V2CmwkXJz4uaSUxkTcr2NzoCk4oSrhvmVzBfiXnJIPNPee78"
 }

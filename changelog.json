@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.374",
+    "date": "2026-12-15",
+    "changes": [
+      "Podcasts, radio en voorlezen: nieuwe keuze hoe groot één druk op de volumeknop is: klein (een fijn stapje, zoals het was), gemiddeld (een hele stap) of groot (twee stappen). Bij Instellingen van Podcasts → Geluid, onder Fijner volume.",
+      "Podcasts: zet je 's avonds of in de avondmodus een aflevering klaar, dan staat het volume meteen zacht (niet pas bij Afspelen). Wat je daarna zelf aan het volume doet, blijft."
+    ]
+  },
+  {
+    "version": "1.373",
+    "date": "2026-12-15",
+    "changes": [
+      "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+    ]
+  },
+  {
     "version": "1.372",
     "date": "2026-12-15",
     "changes": [

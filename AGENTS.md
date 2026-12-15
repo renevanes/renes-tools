@@ -2217,10 +2217,21 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   hooguit `MAX_DIEPTE` diep, `MAX_NAAM` per map, `MAX_MAP` samen). KeePass geeft zijn groepen mee (`WachtwoordLijst.Item.map`;
   KDBX zonder de bovenste groep, KeePass 1 via het niveau, `KeePassInvoer.pad`; een `/` in een groepsnaam wordt `-`). De map volgt
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
-  map is geen wijziging van het item (geen verschil, niet `eigen`). De lijst toont bovenaan de mappen op het hoogste niveau; in een
-  map terug, de map zelf en de mappen erin (`submappen`), met alles in die map en eronder (`inMap`). Bitwarden-mappen nog niet.
+  map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen nog niet.
+  **Weergave** (wens van Rene, 15-12-2026: "echt een hiërarchische structuur", boom en verkenner via configuratie): instelling
+  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in backups),
+  te kiezen bij ⋯ → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
+  `submappen` (`mapRij`) en dan de items precies daar. Boom: `boomVul` met `boomOpen` (alleen in het geheugen), inspringen per
+  niveau (`inspring`, begrensd). Met zoeken of een filter een platte lijst van de open map en eronder. **Mappen beheren**:
+  `eigenMappen` (veld `mappen` in de kluis; ook lege mappen, hooguit `MAX_EIGEN_MAPPEN`), `maakMap`, `verplaats` (geen
+  aanpassing van het item), `hernoemMap` (hernoemen en verplaatsen met alles erin; weigert in zichzelf, een bestaande naam,
+  te diep of lang), `verwijderMap` (inhoud een map omhoog, geen items weg), `aantalIn`; een map die leeg raakt door Rene blijft
+  (`houdMap`; ook na `leegBron`, tot Rene ze weghaalt). Hernoemt, verplaatst of verwijdert Rene een map, dan onthoudt `hernoemd`
+  (oud pad → nieuw, veld `hernoemd`) dat: `samenvoegen` zet wat een bron in de oude map heeft via `naarEigen` in de nieuwe, en
+  items blijven hun bron volgen. Kiezen in de interface met `mapKiezer` (ook bij bewerken: geen tekstveld meer). Test: `WachtwoordKluisTest.mappenBeheren`.
 - **Opschonen** (wens van Rene, 15-12-2026: massaal verwijderen, en de mappen ook voor zijn oude KeePass-import): menu ⋯ in
-  de kop (`meerMenu`: Importeren, Meerdere items kiezen, Opschonen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
+  de kop (`meerMenu`: Nieuwe map, in de boom Alle mappen open-/dichtklappen, Weergave van mappen, Meerdere items kiezen,
+  Importeren, Opschonen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
   in het geheugen, weg bij `dicht`): vinkjes in de lijst, Alles hier kiezen/Niets, Verwijderen = `verwijderAlle` (zoals
   `verwijder`: uit een bron in `weg`). Scherm `opschonen`: `leegBron` (alles uit die bron weg, ook `eigen`, en zijn `weg`
   vergeten: bijwerken brengt alles terug) en `leeg` (alles, typ LEEG; bronnen blijven gekoppeld). `kpMappen` in de kluis:
