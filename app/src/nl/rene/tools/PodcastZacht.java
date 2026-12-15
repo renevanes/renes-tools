@@ -102,10 +102,28 @@ final class PodcastZacht {
         return o;
     }
 
+    /**
+     * De avond (wens van Rene, 15-12-2026: één avond voor het volume en het scherm): van en tot in minuten na middernacht,
+     * wandklok in de app-zone. Zacht beginnen en Scherm 's avonds zacht (Helderheid) gebruiken dezelfde tijden.
+     */
+    static int[] avond(Context c) {
+        SharedPreferences p = Podcasts.prefs(c);
+        return new int[]{ minuut(p.getInt("zachtVan", VAN), VAN), minuut(p.getInt("zachtTot", TOT), TOT) };
+    }
+
+    /** Andere avondtijden: bewaren en het scherm meteen opnieuw laten kijken (een eigen draad). */
+    static void zetAvond(Context c, int van, int tot) {
+        Podcasts.prefs(c).edit().putInt("zachtVan", minuut(van, VAN)).putInt("zachtTot", minuut(tot, TOT)).commit();
+        Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+        new Thread(App.veilig(() -> Helderheid.pas(app)), "helderheid").start();
+    }
+
     static void zet(Context c, JSONObject o) {
         JSONObject nu = staat(c);
+        int[] av = avond(c);
+        int van = minuut(o.optInt("van", av[0]), VAN), tot = minuut(o.optInt("tot", av[1]), TOT);
+        if (van != av[0] || tot != av[1]) zetAvond(c, van, tot);
         Podcasts.prefs(c).edit().putString("zacht", wijze(o.optString("wijze", nu.optString("wijze"))))
-                .putInt("zachtVan", minuut(o.optInt("van", nu.optInt("van")), VAN)).putInt("zachtTot", minuut(o.optInt("tot", nu.optInt("tot")), TOT))
                 .putInt("zachtPct", pct(o.optInt("pct", nu.optInt("pct")))).putBoolean("zachtLuidspreker", o.optBoolean("luidspreker", nu.optBoolean("luidspreker")))
                 .putString("zachtOpnieuw", opnieuw(o.optString("opnieuw", nu.optString("opnieuw")))).putInt("zachtPauze", pauze(o.optInt("pauze", nu.optInt("pauze")))).apply();
     }

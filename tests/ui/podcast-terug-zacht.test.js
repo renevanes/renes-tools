@@ -39,12 +39,12 @@ const path=require('path');
   await p.evaluate(()=>{plClose();});
   // Zacht beginnen: de kaart op Instellingen van Podcasts → Avond en slapen
   await p.evaluate(()=>show('podsetavond'));await p.waitForSelector('#ps-zk:not([hidden])');
-  assert.equal(await p.inputValue('#ps-zacht'),'avond');assert.equal(await p.inputValue('#ps-zacht-van'),'20:00');assert.equal(await p.inputValue('#ps-zacht-tot'),'07:00');
+  assert.equal(await p.inputValue('#ps-zacht'),'avond');assert.equal(await p.inputValue('#ps-avond-van'),'20:00');assert.equal(await p.inputValue('#ps-avond-tot'),'07:00');assert.equal(await p.$('#ps-zacht-van'),null,'de tijden staan op de kaart De avond');
   assert.match(await p.textContent('#ps-zacht-u'),/tussen 20:00 en 07:00.*begint het zacht/);assert.match(await p.textContent('#ps-zacht-pt'),/7% van het hoogste volume/);
-  await p.fill('#ps-zacht-van','21:30');await p.dispatchEvent('#ps-zacht-van','change');assert.equal(await p.evaluate(()=>Android._pc.zacht.van),1290);
+  await p.fill('#ps-avond-van','21:30');await p.dispatchEvent('#ps-avond-van','change');assert.equal(await p.evaluate(()=>Android._pc.zacht.van),1290);assert.match(await p.textContent('#ps-zacht-u'),/tussen 21:30 en 07:00/);assert.equal(await p.evaluate(()=>JSON.parse(Android.helderheid()).van),'21:30','het scherm volgt dezelfde avond');
   await p.click('#ps-zacht-nu');assert.equal(await p.evaluate(()=>Android._pc.zacht.pct),20,'het volume van nu overgenomen');assert.equal(await p.isHidden('#ps-zacht-nu'),true);
   await p.click('#ps-zacht-ls');assert.equal(await p.getAttribute('#ps-zacht-ls','aria-checked'),'true');assert.match(await p.textContent('#ps-zacht-u'),/Alleen op de luidspreker/);
-  await p.selectOption('#ps-zacht','altijd');assert.equal(await p.isHidden('#ps-zacht-tijd'),true);assert.match(await p.textContent('#ps-zacht-u'),/Elke keer dat je begint/);
+  await p.selectOption('#ps-zacht','altijd');assert.match(await p.textContent('#ps-zacht-u'),/Elke keer dat je begint/);
   // Opnieuw zacht na een pauze en de lengte van de pauze (wens van Rene, 12-12-2026)
   assert.equal(await p.inputValue('#ps-zacht-opn'),'beurt');assert.equal(await p.inputValue('#ps-zacht-pauze'),'30');
   await p.selectOption('#ps-zacht-opn','eigen');assert.equal(await p.evaluate(()=>Android._pc.zacht.opnieuw),'eigen');assert.match(await p.textContent('#ps-zacht-u'),/zelf harder/);

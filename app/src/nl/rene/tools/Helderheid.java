@@ -14,14 +14,15 @@ import org.json.JSONObject;
 import java.util.TimeZone;
 
 /**
- * Scherm 's avonds zacht (wens van Rene, 01-12-2026), zoals Zacht beginnen bij het volume: zodra het avond wordt (als
- * Tools donker wordt, of op vaste tijden) zet Tools de helderheid van de hele telefoon één keer op een lage stand. Daarna
+ * Scherm 's avonds zacht (wens van Rene, 01-12-2026), zoals Zacht beginnen bij het volume: zodra het avond wordt zet Tools de helderheid van de hele telefoon één keer op een lage stand. Daarna
  * is de helderheid van Rene: zet hij hem hoger, dan blijft dat zo. Android kan de automatische helderheid niet begrenzen;
  * daarom gaat die 's avonds uit (vaste lage stand) en 's ochtends, als Rene dat wil, weer aan, met de oude stand terug.
  * Alleen omlaag: staat het scherm al lager, dan verandert er niets. Vraagt de toestemming "Systeeminstellingen wijzigen"
  * (WRITE_SETTINGS, door Rene zelf te geven); zonder die toestemming gebeurt er niets. Niet in de Play-versie.
  * Instellingen in het instellingenbestand "helderheid" (gaan mee in backups); wat er deze avond gebeurde staat in
  * dezelfde prefs maar gaat niet mee (AppData.KEY_SKIP). Zuiver deel getest in HelderheidTest.
+ * Wanneer het avond is: dezelfde tijden als Zacht beginnen (wens van Rene, 15-12-2026: één avond voor volume en scherm,
+ * PodcastZacht.avond); niet meer met het thema mee.
  */
 final class Helderheid {
 
@@ -29,12 +30,8 @@ final class Helderheid {
 
     static final String ACTION = "nl.rene.tools.HELDERHEID";
     private static final int REQ = 4932;
-    static final String WANNEER_THEMA = "thema", WANNEER_TIJDEN = "tijden";
     /** Stand van het scherm in procent van de schuif (1–100) en de standaard. */
     static final int MIN_PCT = 1, MAX_PCT = 60, STANDAARD_PCT = 5;
-    /** Zonder vaste grens (Tools volgt de telefoon): zo vaak kijken of het donker werd. */
-    static final long KIJK_MS = 30 * 60_000L;
-
     static final int NIETS = 0, ZET = 1, TERUG = 2;
 
     /**
@@ -51,27 +48,11 @@ final class Helderheid {
 
     // ---------- zuiver ----------
 
-    /** Is het nu avond? thema: als Tools donker is; tijden: van–tot (minuten na middernacht, over middernacht heen). */
-    static boolean avond(String wanneer, boolean themaDonker, int van, int tot, int nu) {
-        if (!WANNEER_TIJDEN.equals(wanneer)) return themaDonker;
+    /** Is het nu avond? van–tot (minuten na middernacht, over middernacht heen); van = tot: nooit. */
+    static boolean avond(int van, int tot, int nu) {
         if (van == tot) return false;
         return van < tot ? nu >= van && nu < tot : nu >= van || nu < tot;
     }
-
-    /**
-     * Avond volgens het thema van Tools, zonder "tijdelijk andersom" (de maan in Nieuws is geen avond):
-     * 1 = avond, 0 = dag, -1 = het thema wisselt nooit vanzelf (vast Licht of Donker): dan niets doen.
-     * Bij Systeem telt donker pas na een keer licht gezien (zagDag): een telefoon die altijd donker staat is geen avond.
-     * Een avond die al toegepast is, loopt door tot het echt licht is (toegepast).
-     */
-    static int themaAvond(String modus, boolean donkerZonderTmp, boolean zagDag, boolean toegepast) {
-        if ("light".equals(modus) || "dark".equals(modus)) return -1;
-        if ("time".equals(modus) || "sun".equals(modus)) return donkerZonderTmp ? 1 : 0;
-        return donkerZonderTmp && (zagDag || toegepast) ? 1 : 0;
-    }
-
-    /** Na een keer kijken: nog steeds licht gezien? Alleen echt licht telt (bij Systeem kan "geen avond" ook donker zijn). */
-    static boolean zagDagNa(boolean zagDag, boolean donkerZonderTmp) { return zagDag || !donkerZonderTmp; }
 
     /** Wat er moet gebeuren: één keer zetten bij het begin van de avond, terug (of alleen vergeten) als het geen avond meer is. */
     static int stap(boolean aan, boolean avond, boolean toegepast) {
@@ -150,8 +131,7 @@ final class Helderheid {
         SharedPreferences p = prefs(c);
         try {
             return new JSONObject().put("aan", p.getBoolean("aan", false))
-                    .put("wanneer", WANNEER_TIJDEN.equals(p.getString("wanneer", WANNEER_THEMA)) ? WANNEER_TIJDEN : WANNEER_THEMA)
-                    .put("van", p.getString("van", "20:00")).put("tot", p.getString("tot", "07:00"))
+                    .put("van", hm(PodcastZacht.avond(c)[0])).put("tot", hm(PodcastZacht.avond(c)[1])).put("gedeeld", true)
                     .put("pct", Math.max(MIN_PCT, Math.min(MAX_PCT, p.getInt("pct", STANDAARD_PCT))))
                     .put("terug", p.getBoolean("terug", true));
         } catch (Exception e) { return new JSONObject(); }
@@ -161,12 +141,13 @@ final class Helderheid {
     static void bewaar(Context c, JSONObject o) {
         SharedPreferences.Editor e = prefs(c).edit();
         if (o.has("aan")) e.putBoolean("aan", o.optBoolean("aan"));
-        if (o.has("wanneer")) e.putString("wanneer", WANNEER_TIJDEN.equals(o.optString("wanneer")) ? WANNEER_TIJDEN : WANNEER_THEMA);
-        if (o.has("van") && minuut(o.optString("van"), -1) >= 0) e.putString("van", o.optString("van").trim());
-        if (o.has("tot") && minuut(o.optString("tot"), -1) >= 0) e.putString("tot", o.optString("tot").trim());
+        // De avondtijden zijn die van Zacht beginnen: één avond voor volume en scherm
+        int[] av = PodcastZacht.avond(c);
+        int van = o.has("van") ? minuut(o.optString("van"), av[0]) : av[0], tot = o.has("tot") ? minuut(o.optString("tot"), av[1]) : av[1];
+        if (van != av[0] || tot != av[1]) PodcastZacht.zetAvond(c, van, tot);
+        e.remove("wanneer").remove("van").remove("tot").remove("zagDag"); // oud: een eigen avond of het thema
         if (o.has("pct")) e.putInt("pct", Math.max(MIN_PCT, Math.min(MAX_PCT, o.optInt("pct", STANDAARD_PCT))));
         if (o.has("terug")) e.putBoolean("terug", o.optBoolean("terug"));
-        if (o.has("aan") && o.optBoolean("aan")) e.putBoolean("zagDag", false); // Systeem: pas na een keer licht
         e.commit();
     }
 
@@ -180,31 +161,20 @@ final class Helderheid {
         JSONObject o = keuze(c);
         try {
             o.put("kan", !Updater.viaPlay(c)).put("mag", mag(c)).put("toegepast", prefs(c).getBoolean("toegepast", false))
-                    .put("gezet", prefs(c).getInt("gezet", -1) >= 0).put("avond", nuAvond(c) == 1).put("nooit", nuAvond(c) < 0).put("volgende", volgende(c, System.currentTimeMillis()));
+                    .put("gezet", prefs(c).getInt("gezet", -1) >= 0).put("avond", nuAvond(c)).put("volgende", volgende(c, System.currentTimeMillis()));
         } catch (Exception ignored) { }
         return o;
     }
 
-    /** 1 = avond, 0 = dag, -1 = wordt nooit vanzelf avond (thema vast Licht of Donker). Bij het thema: ook zagDag bijwerken. */
-    private static int nuAvond(Context c) {
-        SharedPreferences p = prefs(c);
-        long now = System.currentTimeMillis();
-        java.util.Calendar k = Regio.cal(c, now);
-        int nu = k.get(java.util.Calendar.HOUR_OF_DAY) * 60 + k.get(java.util.Calendar.MINUTE);
-        if (WANNEER_TIJDEN.equals(p.getString("wanneer", WANNEER_THEMA)))
-            return avond(WANNEER_TIJDEN, false, minuut(p.getString("van", "20:00"), 1200), minuut(p.getString("tot", "07:00"), 420), nu) ? 1 : 0;
-        String json = zonderTmp(Thema.get(c));
-        boolean donker = Thema.dark(json, now, nu, HomeActivity.night(c));
-        boolean zag = p.getBoolean("zagDag", false);
-        if (zagDagNa(zag, donker) != zag) { p.edit().putBoolean("zagDag", true).commit(); zag = true; }
-        return themaAvond(ThemaNacht.modus(json), donker, zag, p.getBoolean("toegepast", false));
+    /** Is het nu avond (de avondtijden van Zacht beginnen, in de app-zone)? */
+    private static boolean nuAvond(Context c) {
+        java.util.Calendar k = Regio.cal(c, System.currentTimeMillis());
+        int[] av = PodcastZacht.avond(c);
+        return avond(av[0], av[1], k.get(java.util.Calendar.HOUR_OF_DAY) * 60 + k.get(java.util.Calendar.MINUTE));
     }
 
-    /** Het thema zonder "tijdelijk andersom". */
-    static String zonderTmp(String json) {
-        if (json == null || json.isEmpty()) return json;
-        try { JSONObject o = new JSONObject(json); o.remove("tmp"); return o.toString(); } catch (Exception e) { return json; }
-    }
+    /** Minuten na middernacht als "20:00". */
+    static String hm(int m) { return String.format(java.util.Locale.ROOT, "%02d:%02d", m / 60, m % 60); }
 
     // ---------- toepassen ----------
 
@@ -220,14 +190,14 @@ final class Helderheid {
             Avondmodus.verlopen(c); // hooguit DUUR_MS aan
             boolean avm = Avondmodus.aan(c); // de avondmodus op afroep: nu avond, ook als Scherm 's avonds zacht uit staat
             boolean aan = (p.getBoolean("aan", false) || avm) && !Updater.viaPlay(c);
-            int avond = avm ? 1 : nuAvond(c);
+            boolean avond = avm || nuAvond(c);
             if (!proefBezig) { // tijdens een proef niets: die zet zelf alles terug en kijkt daarna opnieuw
                 boolean toegepast = p.getBoolean("toegepast", false);
-                int wat = stap(aan, avond == 1, toegepast);
+                int wat = stap(aan, avond, toegepast);
                 if (wat != TERUG && !avm && p.getBoolean("terugNu", false)) p.edit().remove("terugNu").apply(); // nog avond: gewoon de ochtend volgens de instelling
                 if (wat == ZET && mag(c)) zetLaag(c, p);
                 else if (wat == TERUG) zetTerug(c, p);
-                else if (aan && avond == 1 && toegepast) nachtKijk(c, p, vanWekker);
+                else if (aan && avond && toegepast) nachtKijk(c, p, vanWekker);
             }
         } catch (Throwable e) {
             App.log(c, "HELDERHEID", "toepassen mislukt: " + e.getClass().getSimpleName());
@@ -249,7 +219,7 @@ final class Helderheid {
         int nu = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128);
         int doel = waarde(p.getInt("pct", STANDAARD_PCT), max());
         boolean auto = modus == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
-        SharedPreferences.Editor e = p.edit().putBoolean("toegepast", true).putBoolean("zagDag", false).putInt("oudModus", modus).putInt("oudWaarde", nu);
+        SharedPreferences.Editor e = p.edit().putBoolean("toegepast", true).putInt("oudModus", modus).putInt("oudWaarde", nu);
         if (!auto && nu <= doel) { e.putInt("gezet", -1).commit(); return; } // al zo laag: alleen omlaag
         e.putInt("gezet", doel).commit(); // eerst vastleggen: stopt de app hierna, dan weet de ochtend nog wat terug moet
         if (auto) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
@@ -376,20 +346,13 @@ final class Helderheid {
         SharedPreferences p = prefs(c);
         if (!p.getBoolean("aan", false)) return 0;
         TimeZone tz = Regio.zone(c);
-        if (WANNEER_TIJDEN.equals(p.getString("wanneer", WANNEER_THEMA))) {
-            long best = Long.MAX_VALUE;
-            for (int g : new int[]{minuut(p.getString("van", "20:00"), 1200), minuut(p.getString("tot", "07:00"), 420)}) {
-                long t = Regio.nextAt(tz, g / 60, g % 60, 0, now);
-                if (t > 0) best = Math.min(best, t);
-            }
-            return best == Long.MAX_VALUE ? 0 : best;
+        int[] av = PodcastZacht.avond(c);
+        long best = Long.MAX_VALUE;
+        for (int g : av) {
+            long t = Regio.nextAt(tz, g / 60, g % 60, 0, now);
+            if (t > 0) best = Math.min(best, t);
         }
-        String json = zonderTmp(Thema.get(c));
-        long t = ThemaNacht.volgende(json, now, tz);
-        if (t > 0) return t;
-        String m = ThemaNacht.modus(json);
-        // Licht of Donker wisselen niet vanzelf; Systeem volgt de telefoon (geen moment bekend): af en toe kijken
-        return "light".equals(m) || "dark".equals(m) ? 0 : now + KIJK_MS;
+        return best == Long.MAX_VALUE ? 0 : best;
     }
 
     private static void plan(Context c, boolean aan, boolean vanWekker) {
