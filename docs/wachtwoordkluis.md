@@ -49,8 +49,10 @@ alles in de open map en eronder, met de map in de rij. **Zelf mappen maken**: "+
 map (in de map die open is). Lang drukken op een map: openen, een nieuwe map erin, hernoemen, verplaatsen of verwijderen
 (de items erin gaan dan een map omhoog, er gaat niets weg). Een item verplaatsen: lang drukken → Verplaatsen naar map, of
 meerdere tegelijk bij Meerdere items kiezen → Verplaatsen; bij bewerken kies je de map uit de lijst. Een map die leeg raakt
-blijft staan tot je hem verwijdert. Verplaats je een item of map zelf, dan blijft het daar, ook als het in KeePass later
-verhuist; anders volgt het KeePass. Mappen uit Bitwarden komen (nog) niet mee. Importeerde je KeePass vóór versie 1.367,
+blijft staan tot je hem verwijdert. Verplaats je een item zelf, dan blijft het daar, ook als het in KeePass later
+verhuist; anders volgt het KeePass. Hernoem of verplaats je een map uit KeePass, dan onthoudt Tools dat: wat KeePass later
+in die map zet, komt in jouw map. In de verkenner staan bovenaan alleen de items zonder map; al je favorieten bij elkaar
+zie je met het filter Favorieten. Mappen uit Bitwarden komen (nog) niet mee. Importeerde je KeePass vóór versie 1.367,
 dan staat bovenaan de lijst een regel: werk één keer bij uit KeePass, dan krijgen ook die items hun map (behalve items die
 je zelf in een map zette).
 

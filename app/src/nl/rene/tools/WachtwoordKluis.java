@@ -50,6 +50,11 @@ final class WachtwoordKluis {
     /** Mappen die Rene zelf maakte (ook als er nog niets in staat), als pad met /. */
     final Set<String> eigenMappen = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     static final int MAX_EIGEN_MAPPEN = 1000;
+    /**
+     * Mappen die Rene hernoemde, verplaatste of weghaalde (oud pad, kleine letters → nieuw pad, "" = bovenaan): een map uit
+     * een bron blijft zo zijn bron volgen, en wat de bron later in de oude map zet, komt in de nieuwe.
+     */
+    final Map<String, String> hernoemd = new java.util.TreeMap<>();
 
     /** Eén item in de kluis. */
     static final class Item {
@@ -147,7 +152,7 @@ final class WachtwoordKluis {
                 a.put(o);
             }
             return new JSONObject().put("format", FORMAT).put("items", a).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen)
-                    .put("mappen", new JSONArray(new ArrayList<>(eigenMappen))).toString();
+                    .put("mappen", new JSONArray(new ArrayList<>(eigenMappen))).put("hernoemd", new JSONObject(hernoemd)).toString();
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
@@ -187,6 +192,11 @@ final class WachtwoordKluis {
         for (int n = 0; em != null && n < em.length() && k.eigenMappen.size() < MAX_EIGEN_MAPPEN; n++) {
             String m = schoneMap(em.optString(n, ""));
             if (!m.isEmpty()) k.eigenMappen.add(m);
+        }
+        JSONObject hn = root.optJSONObject("hernoemd");
+        if (hn != null) for (java.util.Iterator<String> it = hn.keys(); it.hasNext() && k.hernoemd.size() < MAX_EIGEN_MAPPEN; ) {
+            String sleutel = it.next(), van = schoneMap(sleutel), naar = schoneMap(hn.optString(sleutel, ""));
+            if (!van.isEmpty()) k.hernoemd.put(van.toLowerCase(Locale.ROOT), naar);
         }
         JSONArray w = root.optJSONArray("weg");
         for (int n = 0; w != null && n < w.length() && n < MAX_ITEMS; n++) {
@@ -247,6 +257,28 @@ final class WachtwoordKluis {
         return n;
     }
 
+    /** Map {@code o} heet voortaan {@code n}: ook eerdere hernoemingen naar (iets in) {@code o} gaan mee. */
+    private void onthoud(String o, String n) {
+        for (Map.Entry<String, String> e : hernoemd.entrySet())
+            if (inMap(e.getValue(), o, true)) e.setValue(verhang(e.getValue(), o, n));
+        if (hernoemd.size() < MAX_EIGEN_MAPPEN || hernoemd.containsKey(o.toLowerCase(Locale.ROOT))) hernoemd.put(o.toLowerCase(Locale.ROOT), n);
+    }
+
+    /** Waar een map uit een bron nu staat (na hernoemen of verplaatsen door Rene); het langste passende oude pad telt. */
+    String naarEigen(String bronPad) {
+        String p = bronPad;
+        // Herhalen: een map kan na een hernoeming nog eens verplaatst of weggehaald zijn (begrensd, ook bij een kringetje).
+        for (int stap = 0; stap < MAX_DIEPTE * 2 && !p.isEmpty() && !hernoemd.isEmpty(); stap++) {
+            String best = null;
+            for (String k : hernoemd.keySet()) if (inMap(p, k, true) && (best == null || k.length() > best.length())) best = k;
+            if (best == null) break;
+            String nu = schoneMap(verhang(p, best, hernoemd.get(best)));
+            if (nu.equals(p)) break;
+            p = nu;
+        }
+        return p;
+    }
+
     /** Een map blijft bestaan als hij leeg raakt doordat Rene iets verplaatst (zoals in elke andere verkenner). */
     private void houdMap(String m) {
         if (!m.isEmpty() && eigenMappen.size() < MAX_EIGEN_MAPPEN) eigenMappen.add(m);
@@ -284,6 +316,7 @@ final class WachtwoordKluis {
         // Past alles er nog in (lengte en diepte)?
         for (String m : mappen()) if (inMap(m, o, true) && !schoneMap(verhang(m, o, n)).equalsIgnoreCase(verhang(m, o, n))) return "te lang";
         for (Item i : items) if (inMap(i.map, o, true)) i.map = verhang(i.map, o, n);
+        onthoud(o, n);
         houdMap(mapOuder(o));
         List<String> em = new ArrayList<>(eigenMappen);
         eigenMappen.clear();
@@ -301,6 +334,7 @@ final class WachtwoordKluis {
         String ouder = mapOuder(o);
         int n = 0;
         for (Item i : items) if (inMap(i.map, o, true)) { i.map = verhang(i.map, o, ouder); n++; }
+        onthoud(o, ouder);
         List<String> em = new ArrayList<>(eigenMappen);
         eigenMappen.clear();
         houdMap(ouder);
@@ -466,6 +500,7 @@ final class WachtwoordKluis {
         items.clear();
         weg.clear();
         eigenMappen.clear();
+        hernoemd.clear();
         kpMappen = false;
         return n;
     }
@@ -558,9 +593,13 @@ final class WachtwoordKluis {
             if (weg.contains(bron + ":" + id)) continue;
             Item nieuw = uitBron(s);
             Item oud = hier.get(id);
+            // De map uit de bron, zoals Rene die map hernoemde of verplaatste.
+            nieuw.map = naarEigen(nieuw.bronMap);
             if (oud != null && !oud.bronMap.equals(nieuw.bronMap)) {
                 // De map volgt de bron, tenzij Rene het item zelf in een andere map zette.
-                if (oud.map.equalsIgnoreCase(oud.bronMap) && !oud.map.equals(nieuw.map)) { oud.map = nieuw.map; u.verplaatst++; }
+                if ((oud.map.equalsIgnoreCase(oud.bronMap) || oud.map.equalsIgnoreCase(naarEigen(oud.bronMap))) && !oud.map.equals(nieuw.map)) {
+                    oud.map = nieuw.map; u.verplaatst++;
+                }
                 oud.bronMap = nieuw.bronMap;
             }
             if (oud == null) {
