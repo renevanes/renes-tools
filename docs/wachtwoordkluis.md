@@ -41,12 +41,20 @@ een map en favoriet, en de generator maakt een wachtwoord van 8 tot 64 tekens, m
 die al meer dan een jaar hetzelfde zijn. Dat kijkt Tools alleen op de telefoon na; er gaat niets naar buiten. Niet:
 invullen in andere apps en kaarten of identiteiten (keuze van Rene).
 
-**Mappen** werken zoals in KeePass: de groepen uit je KeePass-bestand komen mee als mappen, ook mappen in mappen. Bovenaan
-de lijst staan de mappen op het hoogste niveau; tik je er een aan, dan zie je alles in die map (en eronder), met de mappen
-erin en een knop terug. Zelf een map kiezen kan bij bewerken, een map in een map schrijf je met een schuine streep
-(Werk/Klanten). Verplaats je een item zelf, dan blijft het daar, ook als het in KeePass later verhuist; anders volgt het
-KeePass. Mappen uit Bitwarden komen (nog) niet mee. Importeerde je KeePass vóór versie 1.367, dan staat bovenaan de
-lijst een regel: werk één keer bij uit KeePass, dan krijgen ook die items hun map (behalve items die je zelf in een map zette).
+**Mappen** werken zoals in KeePass: de groepen uit je KeePass-bestand komen mee als mappen, ook mappen in mappen. Je
+kiest zelf hoe je ze ziet (⋯ → Weergave van mappen): als **verkenner** (standaard; bovenaan de mappen als rijen, een tik
+opent de map, met het pad erboven en terug een map omhoog) of als **boom** (één lijst, mappen in- en uitklappen met een
+tik, de inhoud ingesprongen; ⋯ heeft dan ook Alle mappen open- of dichtklappen). Zoek je of kies je een filter, dan zie je
+alles in de open map en eronder, met de map in de rij. **Zelf mappen maken**: "+ Nieuwe map" boven de lijst of ⋯ → Nieuwe
+map (in de map die open is). Lang drukken op een map: openen, een nieuwe map erin, hernoemen, verplaatsen of verwijderen
+(de items erin gaan dan een map omhoog, er gaat niets weg). Een item verplaatsen: lang drukken → Verplaatsen naar map, of
+meerdere tegelijk bij Meerdere items kiezen → Verplaatsen; bij bewerken kies je de map uit de lijst. Een map die leeg raakt
+blijft staan tot je hem verwijdert. Verplaats je een item zelf, dan blijft het daar, ook als het in KeePass later
+verhuist; anders volgt het KeePass. Hernoem of verplaats je een map uit KeePass, dan onthoudt Tools dat: wat KeePass later
+in die map zet, komt in jouw map. In de verkenner staan bovenaan alleen de items zonder map; al je favorieten bij elkaar
+zie je met het filter Favorieten. Mappen uit Bitwarden komen (nog) niet mee. Importeerde je KeePass vóór versie 1.367,
+dan staat bovenaan de lijst een regel: werk één keer bij uit KeePass, dan krijgen ook die items hun map (behalve items die
+je zelf in een map zette).
 
 **Waar komt het vandaan?** Bij elk item staat de bron: KeePass, Bitwarden of Zelf gemaakt (in de lijst als je meer dan
 één bron hebt, met een filter per bron; in het item uitgebreider, met de datum van importeren). Een item dat je aanpaste en

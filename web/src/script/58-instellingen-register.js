@@ -580,7 +580,7 @@ const SET_REG = [
     get: () => setAiCfg('power'), set: v => { aicSet('power', v); return ''; } },
   { id: 'ai.idle', scr: 'aisetperf', ctl: '#aic-idle', type: 'keuze', vals: [['1', '1 minuut'], ['4', '4 minuten'], ['15', '15 minuten']], label: 'Geheugen vrijgeven na', desc: 'Na hoeveel minuten niets doen het taalmodel uit het geheugen gaat.', syn: 'geheugen vrijgeven ram minuten model',
     get: () => setAiCfg('idle'), set: v => { aicSet('idle', v); return ''; } },
-  { id: 'ai.wifi', scr: 'aisetperf', ctl: '#ais-wifi, #md-wifi', label: 'Modellen alleen via wifi downloaden', desc: 'De modellen zijn groot (0,6 tot 3 GB).', syn: 'wifi downloaden modellen mobiel internet data',
+  { id: 'ai.wifi', scr: 'aisetperf', ctl: '#ais-wifi, #md-wifi', label: 'Modellen alleen via wifi downloaden', desc: 'De modellen zijn groot (tot 3 GB).', syn: 'wifi downloaden modellen mobiel internet data',
     get: () => setB(!!setAi().wifiOnly), set: v => { if (!!setAi().wifiOnly !== setOnV(v)) aisWifi(); setIf('models', () => { mdSt.wifiOnly = setOnV(v); mdRender(); }); return ''; } },
   /* ---------- Gebruik ---------- */
   { id: 'gebruik.aan', scr: 'gebruikset', ctl: '#gb-collect', label: 'Gebruik bijhouden', desc: 'Welke functies en apps gebruikt worden en wanneer, bijhouden op je telefoon.', syn: 'gebruik schermtijd bijhouden usage statistieken',

@@ -190,6 +190,11 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   tijdzonedatabase die los bijgewerkt wordt: een zone telt alleen als beide hem kennen (`rgTzOk` vraagt `regioTzOk`), en
   de interface geeft Java en de skin de zone die hij echt gebruikt (`rgTzState().sel`). Invoervelden: vooraf invullen met `rgLocalIn`/`rgHm`, lezen met
   `rgFromLocalIn`/`rgFromLocal`. Datum-alleen-waarden ('2026-11-03') verschuiven nooit: `fmtDate('2026-11-03')`.
+  Een datum die als tekst uit gegevens komt (de verjaardag uit Contacten: "1980-05-17", "--05-17", "19800517"):
+  `fmtDatumVrij(s, leeftijd)` (`rgVrijeDatum`), nooit de ruwe tekst tonen. Een bedrag in een invoerveld van Facturen of
+  Bonnetjes: tonen met `fdIn`, naar Java met `fdUit` (Java bewaart het als 1234,56). `tests/ui/regio-velden.test.js` loopt
+  alle schermen langs met een andere keuze (ISO, 12-uurs klok, punt, mijl, °F) en faalt op een vaste Nederlandse notatie
+  die dan nog op een scherm staat (uitzonderingen met de reden in `MAG`).
   Bewust telefoontijd: bestandsnamen en logboek, de nachtelijke taken (backups, uitschrijven), schermtijd (Gebruik) en wat
   buiten de app gebeurt (Klok-app, agenda-app: hetzelfde moment). Een andere zone zet alle wekkers opnieuw (`regioSet`).
   `regio-guard.test.js` bewaakt ook dit (met een lijst uitzonderingen per regel en de reden).
@@ -2009,7 +2014,8 @@ geëxporteerd). Niet in de Play-versie.
   zoekbalk vast bovenin; terug sluit eerst de zoekbalk; een tik op het document (`dl-rust`) verbergt of toont de knoppen.
   **Openen lukt niet** (wens van Rene, 15-12-2026: geen korte pop-up): `dlFout` toont een melding om weg te klikken; bij
   een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
-  bijlage (`dl.item`) blijft de zip open.
+  bijlage (`dl.item`) blijft de zip open. Lukt openen via Openen met niet (`DocOpenActivity`, `DocLezerBridge.foutUit`), dan opent Tools niet: de melding staat
+  (om weg te klikken) boven de app waar Rene was, en daarna is hij weer in die app (wens van Rene, 15-12-2026).
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen
@@ -2211,10 +2217,21 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   hooguit `MAX_DIEPTE` diep, `MAX_NAAM` per map, `MAX_MAP` samen). KeePass geeft zijn groepen mee (`WachtwoordLijst.Item.map`;
   KDBX zonder de bovenste groep, KeePass 1 via het niveau, `KeePassInvoer.pad`; een `/` in een groepsnaam wordt `-`). De map volgt
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
-  map is geen wijziging van het item (geen verschil, niet `eigen`). De lijst toont bovenaan de mappen op het hoogste niveau; in een
-  map terug, de map zelf en de mappen erin (`submappen`), met alles in die map en eronder (`inMap`). Bitwarden-mappen nog niet.
+  map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen nog niet.
+  **Weergave** (wens van Rene, 15-12-2026: "echt een hiërarchische structuur", boom en verkenner via configuratie): instelling
+  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in backups),
+  te kiezen bij ⋯ → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
+  `submappen` (`mapRij`) en dan de items precies daar. Boom: `boomVul` met `boomOpen` (alleen in het geheugen), inspringen per
+  niveau (`inspring`, begrensd). Met zoeken of een filter een platte lijst van de open map en eronder. **Mappen beheren**:
+  `eigenMappen` (veld `mappen` in de kluis; ook lege mappen, hooguit `MAX_EIGEN_MAPPEN`), `maakMap`, `verplaats` (geen
+  aanpassing van het item), `hernoemMap` (hernoemen en verplaatsen met alles erin; weigert in zichzelf, een bestaande naam,
+  te diep of lang), `verwijderMap` (inhoud een map omhoog, geen items weg), `aantalIn`; een map die leeg raakt door Rene blijft
+  (`houdMap`; ook na `leegBron`, tot Rene ze weghaalt). Hernoemt, verplaatst of verwijdert Rene een map, dan onthoudt `hernoemd`
+  (oud pad → nieuw, veld `hernoemd`) dat: `samenvoegen` zet wat een bron in de oude map heeft via `naarEigen` in de nieuwe, en
+  items blijven hun bron volgen. Kiezen in de interface met `mapKiezer` (ook bij bewerken: geen tekstveld meer). Test: `WachtwoordKluisTest.mappenBeheren`.
 - **Opschonen** (wens van Rene, 15-12-2026: massaal verwijderen, en de mappen ook voor zijn oude KeePass-import): menu ⋯ in
-  de kop (`meerMenu`: Importeren, Meerdere items kiezen, Opschonen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
+  de kop (`meerMenu`: Nieuwe map, in de boom Alle mappen open-/dichtklappen, Weergave van mappen, Meerdere items kiezen,
+  Importeren, Opschonen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
   in het geheugen, weg bij `dicht`): vinkjes in de lijst, Alles hier kiezen/Niets, Verwijderen = `verwijderAlle` (zoals
   `verwijder`: uit een bron in `weg`). Scherm `opschonen`: `leegBron` (alles uit die bron weg, ook `eigen`, en zijn `weg`
   vergeten: bijwerken brengt alles terug) en `leeg` (alles, typ LEEG; bronnen blijven gekoppeld). `kpMappen` in de kluis:

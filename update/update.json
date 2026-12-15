@@ -1,15 +1,46 @@
 {
   "app": "Tools",
-  "versionName": "1.371",
-  "versionCode": 372,
-  "nativeLevel": 310,
+  "versionName": "1.375",
+  "versionCode": 376,
+  "nativeLevel": 313,
   "web": "index.html",
-  "webSha256": "04243eccbe942c56ac1c8cc6d911c4997cc4c603e2c116b1e6fa6a8e8b28f0ce",
+  "webSha256": "d9b1dc68efe8d8df0d34e6adf100bcec18665aad00f0d1fbf6266f62add8d4ac",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f5f0cbf3448b7c006860cf825608c78b782e51497041af801ce98c8fdd29263c",
-  "apkBytes": 33898575,
+  "apkSha256": "c3b67bf9ea155f1e990bd13be8cd0c85f1089469e5eb8189c047d0dd73e223e1",
+  "apkBytes": 33910863,
   "changelog": [
+    {
+      "version": "1.375",
+      "date": "2026-12-15",
+      "changes": [
+        "Contacten: de verjaardag staat nu in de datumnotatie van Regio en taal, met de leeftijd erbij (ook zonder jaar en in de wijzigingen).",
+        "Facturen en Bonnetjes: bedragen in de invulvelden volgen het decimaalteken van Regio en taal; zo ingetypt komt het ook goed aan.",
+        "Regio en taal ook bij de stilte-knoppen van de assistent, de straal van een plek in Automatiseringen (meter of voet/mijl), de laatste synchronisatie van Bitwarden en de vrije ruimte in de zelftest."
+      ]
+    },
+    {
+      "version": "1.374",
+      "date": "2026-12-15",
+      "changes": [
+        "Podcasts, radio en voorlezen: nieuwe keuze hoe groot één druk op de volumeknop is: klein (een fijn stapje, zoals het was), gemiddeld (een hele stap) of groot (twee stappen). Bij Instellingen van Podcasts → Geluid, onder Fijner volume.",
+        "Podcasts: zet je 's avonds of in de avondmodus een aflevering klaar, dan staat het volume meteen zacht (niet pas bij Afspelen). Wat je daarna zelf aan het volume doet, blijft."
+      ]
+    },
+    {
+      "version": "1.373",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+      ]
+    },
+    {
+      "version": "1.372",
+      "date": "2026-12-15",
+      "changes": [
+        "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
+      ]
+    },
     {
       "version": "1.371",
       "date": "2026-12-15",
@@ -136,39 +167,8 @@
         "Wachtwoordkluis: KeePass kan nu zoeken en kopiëren; het klembord wordt na 45 seconden vanzelf leeggemaakt",
         "Wachtwoordkluis: een mislukte Bitwarden-synchronisatie zegt nu waarom, op het scherm en in het foutlogboek"
       ]
-    },
-    {
-      "version": "1.355",
-      "date": "2026-12-14",
-      "changes": [
-        "Podcasts: de knop Herhalen staat er nu altijd, ook vóór het afspelen, en geeft een keuzemenu: deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3 afleveringen in een lus.",
-        "Nieuw: Avondmodus op afroep. Zet volume en scherm meteen zacht, ook overdag, met de knop Avond in de speler, bij Podcasts → Instellingen → Avond en slapen of met de tegel Avondmodus in de snelle instellingen. Uitzetten zet alles terug. Je kunt er een eigen herhaalkeuze bij kiezen."
-      ]
-    },
-    {
-      "version": "1.354",
-      "date": "2026-12-14",
-      "changes": [
-        "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
-        "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
-      ]
-    },
-    {
-      "version": "1.353",
-      "date": "2026-12-13",
-      "changes": [
-        "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
-        "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
-      ]
-    },
-    {
-      "version": "1.352",
-      "date": "2026-12-12",
-      "changes": [
-        "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-372-f5f0cbf3448b.apk",
-  "webSig2": "FGNqVr+TgTM88POtL7Gk1anzJhLuCcurlMeBrGEO7ZGjwODMfqsMiiS78IN1jh0MlXd+kpfR5JcPLQuAJItwePRqfoT+wqipz+uLJ45JSuJANcjw5p4PELeOVA//hKNAqG8YTURCfGBGF9R0UtWYbI9MxWdXLBMqYtswtBagel9GRDO5FEuH8sdbAhkYMVC7Qfyt/TgpNjfthE6Vg8joZriBs0XpktyT+Fva9yQLAXhzUUKmX5Q64/xfcMbyKaqjO0jH9iiTtMQ52WSztFV/6hx8f2nmofeLK051PQaPP5Wo9C7tx8Zrohez4jjJwTWK9lT27/tcENeGgJK9R6rqsBpObfYa/+iWe8GFA62wn/JbFWZ6ItXRsHyas6S/L0XR7uDs/jgTntaL8hJ2AK5aAEeD3E1PDcJMhR1kiXuUegdYKYrxP1csT2k6nxwn8eTY/KvTQvJtsjGVWUTrbP4YVdmVcnBlXwurNgF364sXRSIgSvnLFjQRC69qKzOVub9q"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-376-c3b67bf9ea15.apk",
+  "webSig2": "VEdIA1f4z0tGESaq92zU4m3pIXchnarwwYXJF0iwEEU0AFONA2JXj/QNrYlxzxzw5fSnGA6MSfAfuEYw8FDzMc0P3aQ3lsjAAc4clDycNyOS85+G9+Zhl6/KwMQZt+TriRrXwtMbfdPusl+zjjQkRaG4Hs9+vuHFG+cEc4A11YGkGE376d6Va0jz/NfmhhrQwhxWJv3kFsos9Xg77UgW2uGNlH/DwFag6pOrMIVYAVodPJIqb0rehxQYqQhLL40EZYVEN9zILuGl2yD29qAiiBZszB1VMyLxdJ0zFJJDtnkM5wmbtDecac7+EedBjA8VbhKqszGawVBQh62hv0hqZLV5xnwpl2/GFwor4+Ve3OOFgHOtdHoa7SHtkLCB5xC6/DOeO8gAsYHTChHmGu8BuVwcJJJvyelm9wrKILhFMUQvzgLhP2T8y9Jx0KHxNFNa/0uhUYFWapbPu2BJSDtX/PJhKFtGXFvyBrC+h/wEQwAEbigj3zx1op78cY3O44Re"
 }

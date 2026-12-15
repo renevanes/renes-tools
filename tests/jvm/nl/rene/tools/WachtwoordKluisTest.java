@@ -36,6 +36,8 @@ public class WachtwoordKluisTest {
         mappen();
         opschonen();
         herkomst();
+        mappenBeheren();
+        bronMapHernoemd();
         backup();
         System.out.println("WachtwoordKluisTest OK");
     }
@@ -326,6 +328,146 @@ public class WachtwoordKluisTest {
         boolean fout = false;
         try { o.leegBron(""); } catch (IllegalArgumentException e) { fout = true; }
         check(fout, "alleen bekende bronnen");
+    }
+
+    static void mappenBeheren() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> kp = new java.util.ArrayList<>();
+        WachtwoordLijst.Item a = bron("a", "A", "u", "p1"); a.map = "Internet"; kp.add(a);
+        WachtwoordLijst.Item b = bron("b", "B", "u", "p2"); b.map = "Internet/Winkels"; kp.add(b);
+        WachtwoordLijst.Item c = bron("c", "C", "u", "p3"); kp.add(c);
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 1);
+        // Een lege map blijft bestaan en gaat mee in het bestand.
+        check(k.maakMap("Werk/Klanten").equals("Werk/Klanten"), "map gemaakt");
+        check(k.maakMap("werk/klanten").equals("Werk/Klanten"), "bestaat al (hoofdletters tellen niet)");
+        check(k.maakMap(" / ").isEmpty(), "lege naam kan niet");
+        check(k.mappen().equals(java.util.Arrays.asList("Internet", "Internet/Winkels", "Werk", "Werk/Klanten")), "mappen: " + k.mappen());
+        WachtwoordKluis terug = WachtwoordKluis.lees(k.json());
+        check(terug.mappen().contains("Werk/Klanten"), "lege map na lezen");
+        check(WachtwoordKluis.submappen(k.mappen(), "").equals(java.util.Arrays.asList("Internet", "Werk")), "bovenste mappen");
+        check(k.aantalIn("Internet") == 2 && k.aantalIn("Werk") == 0, "aantal in een map, ook dieper");
+        // Verplaatsen: telt niet als aanpassing, en de map volgt de bron daarna niet meer.
+        check(k.verplaats(java.util.Collections.singletonList(vind(k, "C").id), "Werk/Klanten") == 1, "verplaatst");
+        check(!vind(k, "C").eigen && vind(k, "C").map.equals("Werk/Klanten"), "in de map, niet aangepast");
+        check(k.verplaats(java.util.Collections.singletonList(vind(k, "C").id), "Werk/Klanten") == 0, "al daar");
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 2);
+        check(vind(k, "C").map.equals("Werk/Klanten"), "bijwerken laat de eigen map staan");
+        // Hernoemen: alles erin gaat mee, ook lege mappen en items dieper.
+        check(k.hernoemMap("Internet", "Web") == null, "hernoemd");
+        check(vind(k, "A").map.equals("Web") && vind(k, "B").map.equals("Web/Winkels"), "items mee: " + vind(k, "B").map);
+        check(!k.mappen().contains("Internet"), "oude naam weg");
+        check("in zichzelf".equals(k.hernoemMap("Web", "Web/Winkels/Web")), "niet in zichzelf");
+        check("bestaat".equals(k.hernoemMap("Web", "Werk")), "niet over een andere map");
+        check("naam".equals(k.hernoemMap("Web", "")), "lege naam");
+        check(k.hernoemMap("Werk", "werk") == null && k.mappen().contains("werk") && vind(k, "C").map.equals("werk/Klanten"), "alleen hoofdletters");
+        // Verplaatsen van een map = hernoemen naar een ander pad.
+        check(k.hernoemMap("werk", "Web/werk") == null && vind(k, "C").map.equals("Web/werk/Klanten"), "map in een map gezet");
+        check(k.mappen().contains("Web/werk/Klanten") && !k.mappen().contains("werk"), "lege map mee: " + k.mappen());
+        // Te diep kan niet (en verandert niets).
+        String diep = "a/b/c/d/e/f/g";
+        check(!k.maakMap(diep).isEmpty(), "zeven diep kan");
+        check("te lang".equals(k.hernoemMap("a", "Web/werk/a")), "dan te diep");
+        check(k.mappen().contains(diep) && vind(k, "A").map.equals("Web"), "niets veranderd");
+        check("naam".equals(k.hernoemMap("Bestaat/Niet", "Iets")), "een map die er niet is");
+        // Map verwijderen: items en mappen erin gaan een map omhoog, er gaat niets weg.
+        int n = k.items.size();
+        check(k.verwijderMap("Web") == 3, "drie items omhoog");
+        check(k.items.size() == n && vind(k, "A").map.isEmpty() && vind(k, "B").map.equals("Winkels") && vind(k, "C").map.equals("werk/Klanten"), "omhoog");
+        check(k.mappen().contains("werk/Klanten") && !k.mappen().contains("Web"), "mappen omhoog: " + k.mappen());
+        check(k.verwijderMap("a/b/c/d/e/f/g") == 0 && !k.mappen().contains(diep) && k.mappen().contains("a/b/c/d/e/f"), "lege map weg");
+        // Een map die leeg raakt door verplaatsen blijft staan.
+        k.verplaats(java.util.Collections.singletonList(vind(k, "B").id), "");
+        check(vind(k, "B").map.isEmpty() && k.mappen().contains("Winkels"), "leeg geraakte map blijft");
+        // Een map omhoog die samenvalt met een map die er al is (hoofdletters verschillen).
+        WachtwoordKluis z = new WachtwoordKluis();
+        z.maakMap("A/c"); z.maakMap("A/B/C");
+        check(z.verwijderMap("A/B") == 0 && z.mappen().size() == 2 && z.mappen().get(1).equalsIgnoreCase("A/c"), "samengevallen: " + z.mappen());
+        // Leeg maakt ook de mappen leeg.
+        k.leeg();
+        check(k.mappen().isEmpty(), "leeg: geen mappen");
+        // Een kluis zonder het veld (ouder) leest gewoon.
+        org.json.JSONObject o = new org.json.JSONObject(new WachtwoordKluis().json());
+        o.remove("mappen");
+        check(WachtwoordKluis.lees(o.toString()).eigenMappen.isEmpty(), "oudere kluis");
+    }
+
+    static void bronMapHernoemd() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> kp = new java.util.ArrayList<>();
+        WachtwoordLijst.Item a = bron("a", "A", "u", "p1"); a.map = "Internet"; kp.add(a);
+        WachtwoordLijst.Item b = bron("b", "B", "u", "p2"); b.map = "Internet/Winkels"; kp.add(b);
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 1);
+        check(k.hernoemMap("Internet", "Web") == null, "hernoemd");
+        // KeePass zet later iets in de oude groep, of in een nieuwe groep eronder: dat komt in de nieuwe map.
+        WachtwoordLijst.Item c = bron("c", "C", "u", "p3"); c.map = "Internet"; kp.add(c);
+        WachtwoordLijst.Item d = bron("d", "D", "u", "p4"); d.map = "Internet/Nieuw"; kp.add(d);
+        k = WachtwoordKluis.lees(k.json()); // ook na opslaan
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 2);
+        check(vind(k, "C").map.equals("Web") && vind(k, "D").map.equals("Web/Nieuw"), "nieuw in de nieuwe map: " + vind(k, "C").map);
+        check(vind(k, "A").map.equals("Web") && vind(k, "B").map.equals("Web/Winkels"), "bestaande blijven");
+        check(!k.mappen().contains("Internet"), "geen dubbele structuur: " + k.mappen());
+        // Verhuist een item in KeePass, dan volgt het nog steeds (de map was alleen hernoemd).
+        a.map = "Internet/Winkels";
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 3);
+        check(vind(k, "A").map.equals("Web/Winkels"), "volgt de bron: " + vind(k, "A").map);
+        // Nog een keer hernoemen: de eerste hernoeming gaat mee.
+        check(k.hernoemMap("Web", "Online") == null, "opnieuw");
+        c.map = "Internet/Winkels";
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 4);
+        check(vind(k, "C").map.equals("Online/Winkels"), "twee keer hernoemd: " + vind(k, "C").map);
+        // Map weg: wat KeePass daar zet, komt een map hoger.
+        check(k.verwijderMap("Online/Winkels") == 3, "weg");
+        WachtwoordLijst.Item e = bron("e", "E", "u", "p5"); e.map = "Internet/Winkels"; kp.add(e);
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 5);
+        check(vind(k, "E").map.equals("Online"), "na verwijderen: " + vind(k, "E").map);
+        // Een oude bronnaam opnieuw gebruikt: Internet→Web, dan Bank→Internet (eigen keuze) en een nieuw Bank-item.
+        WachtwoordKluis q = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> qb = new java.util.ArrayList<>();
+        WachtwoordLijst.Item q1 = bron("1", "Q1", "u", "p"); q1.map = "Internet"; qb.add(q1);
+        WachtwoordLijst.Item q2 = bron("2", "Q2", "u", "p"); q2.map = "Bank"; qb.add(q2);
+        q.samenvoegen(WachtwoordKluis.KEEPASS, qb, 1);
+        check(q.hernoemMap("Internet", "Web") == null && q.hernoemMap("Bank", "Internet") == null, "twee hernoemingen");
+        WachtwoordLijst.Item q3 = bron("3", "Q3", "u", "p"); q3.map = "Bank"; qb.add(q3);
+        WachtwoordLijst.Item q4 = bron("4", "Q4", "u", "p"); q4.map = "Internet"; qb.add(q4);
+        q.samenvoegen(WachtwoordKluis.KEEPASS, qb, 2);
+        check(vind(q, "Q3").map.equals("Internet") && vind(q, "Q4").map.equals("Web"), "niet doorgeschoven: " + vind(q, "Q3").map + " " + vind(q, "Q4").map);
+        // Een eigen map met een oude bronnaam hernoemen verandert de regel voor die bron niet.
+        WachtwoordKluis r = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> rb = new java.util.ArrayList<>();
+        WachtwoordLijst.Item r1 = bron("1", "R1", "u", "p"); r1.map = "Internet"; rb.add(r1);
+        r.samenvoegen(WachtwoordKluis.KEEPASS, rb, 1);
+        r.hernoemMap("Internet", "Web");
+        r.maakMap("Internet");
+        check(r.hernoemMap("Internet", "Prive") == null, "eigen map hernoemd");
+        WachtwoordLijst.Item r2 = bron("2", "R2", "u", "p"); r2.map = "Internet"; rb.add(r2);
+        r.samenvoegen(WachtwoordKluis.KEEPASS, rb, 2);
+        check(vind(r, "R2").map.equals("Web"), "bron blijft naar Web: " + vind(r, "R2").map);
+        // Een submap van een map die naar bovenaan ging, hernoemen.
+        WachtwoordKluis t = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> tb = new java.util.ArrayList<>();
+        WachtwoordLijst.Item t1 = bron("1", "T1", "u", "p"); t1.map = "Internet/Winkels"; tb.add(t1);
+        t.samenvoegen(WachtwoordKluis.KEEPASS, tb, 1);
+        t.verwijderMap("Internet");
+        check(vind(t, "T1").map.equals("Winkels") && t.hernoemMap("Winkels", "Shop") == null, "omhoog en hernoemd");
+        WachtwoordLijst.Item t2 = bron("2", "T2", "u", "p"); t2.map = "Internet/Winkels"; tb.add(t2);
+        t.samenvoegen(WachtwoordKluis.KEEPASS, tb, 2);
+        check(vind(t, "T2").map.equals("Shop"), "via bovenaan: " + vind(t, "T2").map);
+        // Een preciezere regel blijft staan als een minder precieze erbij komt.
+        WachtwoordKluis u = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> ub = new java.util.ArrayList<>();
+        WachtwoordLijst.Item u1 = bron("1", "U1", "u", "p"); u1.map = "Internet/Mail"; ub.add(u1);
+        WachtwoordLijst.Item u2 = bron("2", "U2", "u", "p"); u2.map = "Internet/Other"; ub.add(u2);
+        u.samenvoegen(WachtwoordKluis.KEEPASS, ub, 1);
+        u.maakMap("Mail");
+        check(u.hernoemMap("Internet/Mail", "Mail/Sub") == null && u.verwijderMap("Internet") == 1 && u.hernoemMap("Mail", "Post") == null, "stappen");
+        WachtwoordLijst.Item u3 = bron("3", "U3", "u", "p"); u3.map = "Internet/Mail"; ub.add(u3);
+        u.samenvoegen(WachtwoordKluis.KEEPASS, ub, 2);
+        check(vind(u, "U1").map.equals("Post/Sub") && vind(u, "U3").map.equals("Post/Sub"), "preciezer: " + vind(u, "U3").map);
+        // Zelf verplaatst = volgt niet meer.
+        k.verplaats(java.util.Collections.singletonList(vind(k, "E").id), "Eigen");
+        e.map = "Internet/Nieuw";
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 6);
+        check(vind(k, "E").map.equals("Eigen"), "eigen keuze blijft");
     }
 
     static void herkomst() throws Exception {

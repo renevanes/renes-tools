@@ -121,8 +121,28 @@ public class DocLezerBridge extends VeiligOpenenBridge {
         if (iets) wis(c);
     }
 
+    /** De foutmelding uit een antwoord van open/zet ({"error":…}), of null als het gelukt is. Een lege melding = de algemene. */
+    static String foutUit(String antwoord) {
+        if (antwoord == null) return null;
+        try {
+            JSONObject o = new JSONObject(antwoord);
+            if (!o.has("error")) return null;
+            return o.optString("error", "");
+        } catch (Exception e) { return null; }
+    }
+
     /** Uit "Openen met" (DocOpenActivity): klaarzetten voor als de interface er is. */
-    static String zet(Context c, String naam, byte[] data) { wis(c); return open(c, naam, data, false); }
+    static String zet(Context c, String naam, byte[] data) {
+        // Pas na een gelukt openen het oude weg: lukt het niet, dan blijft wat er in de lezer stond (Tools opent dan niet).
+        minderGeheugen(c, false); // de JSON van het oude kan weg (wordt zo nodig opnieuw gemaakt): ruimte voor het nieuwe
+        String r = open(c, naam, data, false);
+        if (foutUit(r) == null) {
+            File[] fs = werkMap(c).listFiles();
+            if (fs != null) for (File f : fs) f.delete();
+            media = null;
+        }
+        return r;
+    }
 
     // ---------- brug ----------
 
