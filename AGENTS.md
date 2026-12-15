@@ -1985,6 +1985,9 @@ geëxporteerd). Niet in de Play-versie.
   **Volledig scherm** (`dlVol`, `body.dl-vol`): alleen het document met een knop ✕ (`#dl-volweg`), de balken van Android weg
   via `ereaderWindow` (`{"full":true}`, terug met `{}`); terug (`dlVolTerug` in `goBack`), verlaten of een leeg document gaat
   eruit. Knop `#dl-volknop` in de kop; tegel Meteen volledig scherm (store `dlVolMeteen`) opent elk nieuw document zo.
+  **Openen lukt niet** (wens van Rene, 15-12-2026: geen korte pop-up): `dlFout` toont een melding om weg te klikken; bij
+  een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
+  bijlage (`dl.item`) blijft de zip open.
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen

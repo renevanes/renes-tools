@@ -29,12 +29,27 @@ function dlEnter(name, prev){
 function dlLaad(){
   if (!dlKan()) { dl.r = null; dlRender(); return; }
   const w = typeof Android.docLezerWacht === 'function' ? rdJson(Android.docLezerWacht() || '{}', {}) : {};
-  if (w.error) toast(t(w.error));
   const s = Android.docLezer() || '';
   const r = s ? rdJson(s, null) : null;
-  if (r && r.error) { toast(t(r.error)); dl.r = null; }
-  else dl.r = r && r.model ? r : null;
+  if (r && r.error) { dl.r = null; dlRender(); dlFout(r.error, true); return; }
+  dl.r = r && r.model ? r : null;
   dlRender();
+  if (w.error) dlFout(w.error, true);
+}
+/**
+ * Openen lukte niet (wens van Rene, 15-12-2026: een melding die je ziet en wegklikt, geen korte pop-up). Met sluiten gaat
+ * de Documentlezer daarna dicht: wat er nog open stond weg en terug naar waar Rene vandaan kwam. Een bestand uit een zip of
+ * bijlage dat niet lukt, laat de zip zelf open (sluiten false).
+ */
+function dlFout(melding, sluiten){
+  const klaar = () => {
+    if (!sluiten) return;
+    dlSluit();
+    if (current === 'doclezer') goBack();
+  };
+  openModal(t('Kan dit bestand niet openen'), melding ? t(melding) : t('Dit bestand kan niet worden geopend'), null, sluiten ? t('Sluiten') : 'OK', klaar);
+  const c = $('#modal-cancel'); c.style.display = 'none';
+  dialogFocus.sync($('#modal-ok'));
 }
 function dlRender(){
   const kan = dlKan(), r = dl.r;
@@ -215,20 +230,25 @@ function dlPlat(){
 /* ---------- kiezen en openen ---------- */
 function dlKies(){
   if (dl.bezig || !dlKan()) return;
-  bronKies({ titel: t('Bestand openen'), soort: 'alles', kiezer: 'doclezer', zonder: ['kluis'], bestand: () => { dl.bezig = true; if (dl.r) dl.r.houden = false; dl.diepte = 0; dlRender(); Android.docLezerKies(); } });
+  bronKies({ titel: t('Bestand openen'), soort: 'alles', kiezer: 'doclezer', zonder: ['kluis'], bestand: () => { dl.bezig = true; dl.item = false; if (dl.r) dl.r.houden = false; dl.diepte = 0; dlRender(); Android.docLezerKies(); } });
 }
 window.onDocLezer = function(r){
   dl.bezig = false;
+  const item = dl.item; dl.item = false;
   // Niets nieuws open (geannuleerd, een fout): de stand opnieuw uit Java (ook Open houden van wat er al stond)
   if (!r || r.cancelled || r.media) { if (current === 'doclezer') dlLaad(); else dlRender(); return; }
-  if (r.error) { toast(t(r.error)); if (current === 'doclezer') dlLaad(); else dlRender(); return; }
+  if (r.error) {
+    dlRender();
+    if (current === 'doclezer') dlFout(r.error, !item);
+    return;
+  }
   // Klaar terwijl Rene de lezer al verliet: meteen weer dicht (tenzij Open houden of even weg)
   if (current !== 'doclezer' && current !== 'melden' && !dl.blijf && !(dl.r && dl.r.houden)) { dlSluit(); return; }
   if (current === 'doclezer') { dlLaad(); window.scrollTo(0, 0); }
 };
 function dlItem(i){
   if (dl.bezig) return;
-  dl.bezig = true; uiBezig(t('Openen…'), 'onDocLezer'); Android.docLezerItem(i);
+  dl.bezig = true; dl.item = true; uiBezig(t('Openen…'), 'onDocLezer'); Android.docLezerItem(i);
 }
 /** Terug naar het bestand eronder (zip of e-mail). true = gedaan. */
 function dlTerug(){
