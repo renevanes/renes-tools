@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.369",
-  "versionCode": 370,
-  "nativeLevel": 309,
+  "versionName": "1.370",
+  "versionCode": 371,
+  "nativeLevel": 310,
   "web": "index.html",
-  "webSha256": "e1b8ca1e92679380557d5d3f8e9ddd97b76aac6eb4f7a00a8a7ae7621f8c5a50",
+  "webSha256": "54c3805df095541aae00ae8d2cf1813659a34fdead75f69dff6b27392139e267",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "2637a5676c49abf608a328febe9347c937ce4e33b33040211fcc2f74dde58541",
-  "apkBytes": 33890383,
+  "apkSha256": "c674241b1f6b2a8f02cf80223785a8f47f18f5e91d07df335496ac15c246737f",
+  "apkBytes": 33894479,
   "changelog": [
+    {
+      "version": "1.370",
+      "date": "2026-12-15",
+      "changes": [
+        "Wachtwoorden: meerdere items tegelijk kiezen en verwijderen, alles uit KeePass of Bitwarden weghalen om opnieuw te importeren, en de hele kluis leegmaken (menu ⋯ → Opschonen). Importeren staat nu ook in dat menu.",
+        "Wachtwoorden: KeePass-items van vóór de mappen krijgen hun map als je één keer bijwerkt uit KeePass; de lijst wijst je erop.",
+        "Wachtwoorden: bij elk item staat waar het vandaan komt (KeePass, Bitwarden of zelf gemaakt), met een filter per bron."
+      ]
+    },
     {
       "version": "1.369",
       "date": "2026-12-15",
@@ -160,15 +169,8 @@
         "Zoeken rangschikt op relevantie: een naam of titel die past gaat voor een bericht waarin het woord ergens staat.",
         "Zoeken met meer woorden vindt alles waarin alle woorden staan, in elke volgorde (\"manager wachtwoord\" vindt ook de Wachtwoordkluis). Dat geldt ook voor zoeken in Sms, WhatsApp, Oproepen, Contacten, Gesprekken en Meldingsgeschiedenis."
       ]
-    },
-    {
-      "version": "1.350",
-      "date": "2026-12-12",
-      "changes": [
-        "Bitwarden Cloud staat in René Tools onder een eigen tegel Wachtwoordkluis; je bestaande koppeling blijft behouden."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-370-2637a5676c49.apk",
-  "webSig2": "VlbMhaVCVkudAmFzOfy7d5rmf+TmB+ngfSQ2MYlSlvTPk2uxngti2Q2vEGk6fFOuNTiAAloneGYcVb8/8ACElki5hnPxOnG6KecT1zSbhIbDr9eAovlPaCCDSWYV6JXG941VPf3m9nF6RaShrJmOC650ste22aB85PF65DztaIXkQeDxXRzefrpJOs6ANoSyYzRVD4CgXPfzju70rZm1haC8jZ+j8mVNhpgPB36KBqI3pp/p+q+iTcL0jV/hLyG2z3lCKFASVbrn8kRjT2Zu1X+BcyvAFiQAXjYhD1+dIJlfQsX9hd4Irx3YK/yO/TRTAmhVkZ2X3r7RvN7zzWJdUKYrPj5W6mV3rSA3py/YiUD6szUeKM83dXlxy35B6L/Xbsd32fgjmW3ilg6DvHh8aMANo+V+Q4Sk2lMFc9Ogw/sr3d1FlIV0ppocE3nnXOwA0alVt5WJi3fgxuLyondXCLXQInL09Q5aHp6OI+emycxEgkTHPvis6jBUQcduiXG1"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-371-c674241b1f6b.apk",
+  "webSig2": "di7JkIgDVdSaIDyfxW2KD3iAQXy4fspmuicHKryV8/5NXzdd5hnEgTS+wbU1BQN9S76AAq59dkpk3lu+FAAavSw/h7m8JBQa2RJaUgiHndKW4EiZbOWtZUdjT1LN3wZS2oM7W8KFux4/kL+O9HwPK9N+sMmNa8mswFWuIfG6rA6apDK44SH2Jb+KiQinyWsUUdiN8Jud7WbShecBkb86y20yKYhCXzL5pn9xGUTPUgrkM64T1BySIitQ6XjpDt5btPT1Vr61DxAAQ7i1POQKjsqCLSAAOjX2W8jrbr+rQ5Cnlr0bge7hsejtRrIwNe6JJY54FRi6Ms8u9YiYPe3K2j6pbDgVGVMXKClTdKtt5S1zx4h1uSgsiszIHBMx3PM7zlHFKJyr/yDG8+GVav/zJO08+eDlxQhqKjnia9w9wmh+oU8qGI3fagb91/6gT8bvBZAsPWVlCRR50xAIDNt7j5/6BSNcD/+9nxhBUXHr2jpJRRg70AvngUujNu8BNbey"
 }
