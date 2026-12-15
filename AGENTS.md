@@ -1990,7 +1990,7 @@ geëxporteerd). Niet in de Play-versie.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen
   als `data:image/…` (Java verkleint tot 1600 px; niets van internet), links alleen http(s) via `Android.openUrl`. Zoeken
   markeert in de tekst (`dlZoek`, hooguit `DL_MAX_HITS`).
-- **Acties**: Voorlezen (`spText` met de platte tekst), Naar de kluis (het bestand zelf, `Kluis.addStream`, herkomst `lezer`),
+- **Acties**: Voorlezen (`spText` met de platte tekst), Opslaan (de knop; het bestand zelf in de kluis, `Kluis.addStream`, herkomst `lezer`),
   Omzetten naar PDF (`DocPdf`, A4 met opmaak, onder Gemaakt en dan vanzelf de kluis in via `kcNaMaken`). Alleen op Renes tik.
 - **Nieuw formaat** = herkenning in `DocLezer.soort`, een lezer die een `DocModel` vult, een naam in `DL_SOORT`, het MIME-type
   in het manifest en `tests/manifest/lijst.json`, en een voorbeeld in `DocLezerTest`. Logsoort `LEZER` alleen met het soort
