@@ -485,12 +485,13 @@
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
       <div class="sw"><span>Fijner volume<small>Kleinere stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="sv-fv" role="switch" aria-checked="false" onclick="fvZet('sv', 'aan')" aria-label="Fijner volume"></button></div>
       <label class="f" for="sv-fvstap">Hoe fijn</label>
-      <select class="sel" id="sv-fvstap" onchange="fvZet('sv', 'fijn', this.value)"></select>
+      <input type="range" id="sv-fvstap" min="0" max="6" step="1" value="4" oninput="fvStapTxt('sv')" onchange="fvZet('sv', 'fijn', this.value)" aria-describedby="sv-fvst" style="width:100%">
+      <p class="hint" id="sv-fvst"></p>
       <div id="sv-fvdrukw" hidden><label class="f" for="sv-fvdruk">Eén druk op de knop</label>
       <select class="sel" id="sv-fvdruk" onchange="fvZet('sv', 'druk', this.value)">
         <option value="klein">Klein: een fijn stapje</option>
-        <option value="gemiddeld">Gemiddeld: een hele stap</option>
-        <option value="groot">Groot: twee hele stappen</option>
+        <option value="gemiddeld">Gemiddeld: zo'n 7% per druk</option>
+        <option value="groot">Groot: zo'n 13% per druk</option>
       </select></div>
       <p class="hint" id="sv-fvu" role="status"></p>
     </div>
@@ -498,7 +499,7 @@
     <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Voorlezen gebruikt één stem voor de e-reader, notities, de assistent en andere tools. Kies je een stem in een andere taal, dan onthoudt Tools die per taal: een Engels boek krijgt je Engelse stem.</p>
       <p>De stemmen met Beste kwaliteit zijn ±67 MB. De compacte stemmen zijn ±21 MB en klinken iets minder zuiver. Stemmen en spraakmodellen staan buiten back-ups en kun je later opnieuw downloaden; downloaden volgt Alleen via wifi bij Modellen.</p>
-      <p>Fijner volume: zolang Tools speelt, hebben de volumeknoppen 1,5 tot 4 keer zo veel (kleinere) stappen. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Tijdens het spelen toont het volumevenster van Android dan een eigen schuif van Tools, en werkt de knop in de mediabediening om te kiezen waar het geluid speelt misschien niet: kies dat dan via de instellingen van de telefoon of zet Fijner volume even uit. Niet bij de radio als wekker en niet in de auto.</p>
+      <p>Fijner volume: zolang Tools speelt, hebben de volumeknoppen 1,25 tot 4 keer zo veel (kleinere) stappen. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Tijdens het spelen toont het volumevenster van Android dan een eigen schuif van Tools, en werkt de knop in de mediabediening om te kiezen waar het geluid speelt misschien niet: kies dat dan via de instellingen van de telefoon of zet Fijner volume even uit. Niet bij de radio als wekker en niet in de auto.</p>
       <p id="sv-help-stt">Spraak naar tekst (Whisper) schrijft gesprekken, spraaknotities, Slaappraat en ingesproken vragen aan de assistent uit.</p>
     </div></details>
   </main>

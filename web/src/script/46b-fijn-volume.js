@@ -4,27 +4,37 @@ function fvInfo(){
   const d = { aan: true, fijn: 3, keuzes: [2, 3, 4], stappen: 15 };
   if (typeof Android.fijnVolume !== 'function') return null; // oudere app: geen fijn volume
   const o = rdJson(Android.fijnVolume(), {});
-  return Object.assign(d, o, { stappen: o.stappen > 0 ? o.stappen : 15 });
+  const i = Object.assign(d, o, { stappen: o.stappen > 0 ? o.stappen : 15 });
+  if (!(i.groot > 0)) i.groot = 1; // oudere app: een grote stap is één stap van Android
+  return i;
 }
+/** Een grote stap (gemiddeld, vasthouden, snel drukken) in procenten van het hele volume. Zuiver. */
+function fvGrootPct(i, n){ return Math.max(1, Math.round(i.groot * (n || 1) / i.stappen * 100)); }
 /** Uitleg bij de stand. Zuiver. */
 function fvUitleg(i){
-  if (!i.aan) return t('Uit: de gewone stappen van Android.');
-  if (i.perDruk === 'gemiddeld') return t('Elke druk op de volumeknop is een hele stap van Android; met de schuif in de speler kan het fijner.');
-  if (i.perDruk === 'groot') return t('Elke druk op de volumeknop is twee hele stappen van Android; met de schuif in de speler kan het fijner.');
-  return t('De volumeknoppen hebben {m} kleinere stappen in plaats van {s}. Vasthouden of snel drukken gaat met hele stappen.', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen) });
+  if (!i.aan) return t('Uit: de gewone stappen van Android ({s}).', { s: fmtNum(i.stappen) });
+  if (i.perDruk === 'gemiddeld') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 1)) });
+  if (i.perDruk === 'groot') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 2)) });
+  return t('De volumeknoppen hebben {m} kleinere stappen in plaats van {s}. Vasthouden of snel drukken gaat met stappen van zo\'n {p}%.', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), p: fmtNum(fvGrootPct(i, 1)) });
 }
-/** Hoeveel drukken van stil naar het hoogste (bij 1,5 keer zo fijn naar boven afgerond, zoals FijnVolume.doel). Zuiver. */
+/** Hoeveel drukken van stil naar het hoogste (bij 1,25, 1,5 of 1,75 keer zo fijn naar boven afgerond, zoals FijnVolume.doel). Zuiver. */
 function fvAantal(fijn, stappen){ return Math.ceil(fijn * stappen - 1e-9); }
+/** De plek op de schuif voor een keuze (de dichtstbijzijnde). Zuiver. */
+function fvPlek(i, fijn){ let b = 0; i.keuzes.forEach((x, n) => { if (Math.abs(x - fijn) < Math.abs(i.keuzes[b] - fijn)) b = n; }); return b; }
+/** Tekst onder de schuif (wens van Rene, 15-12-2026: een schuif met tussenstapjes in plaats van een keuzelijst). */
+function fvStapTxt(pre){
+  const i = fvInfo(), r = $('#' + pre + '-fvstap'), uit = $('#' + pre + '-fvst'); if (!i || !r || !uit) return;
+  const n = i.keuzes[Math.max(0, Math.min(i.keuzes.length - 1, +r.value))];
+  const tx = t('{m} stappen ({n} keer zo fijn); gewoon is {s}', { m: fmtNum(fvAantal(n, i.stappen)), n: fmtNum(n), s: fmtNum(i.stappen) });
+  uit.textContent = tx; r.setAttribute('aria-valuetext', tx);
+}
 function fvRender(pre){
   const kaart = $('#' + pre + '-fvk'); if (!kaart) return;
   const i = fvInfo(); kaart.hidden = !i; if (!i) return;
   const b = $('#' + pre + '-fv'); b.classList.toggle('on', !!i.aan); b.setAttribute('aria-checked', i.aan ? 'true' : 'false');
-  const sel = $('#' + pre + '-fvstap'), sig = i.keuzes.join() + '|' + i.stappen + '|' + rgLang().id;
-  if (sel.dataset.sig !== sig){
-    sel.dataset.sig = sig;
-    sel.replaceChildren(...i.keuzes.map(n => { const o = document.createElement('option'); o.value = String(n); o.textContent = t('{n} keer zo fijn ({m} stappen)', { n: fmtNum(n), m: fmtNum(fvAantal(n, i.stappen)) }); return o; }));
-  }
-  sel.value = String(i.fijn); sel.disabled = !i.aan;
+  const r = $('#' + pre + '-fvstap');
+  r.max = String(i.keuzes.length - 1); r.value = String(fvPlek(i, i.fijn)); r.disabled = !i.aan;
+  fvStapTxt(pre);
   // Hoe groot één druk is (wens van Rene, 15-12-2026: 's nachts ging harder en zachter te langzaam); een oudere app kent het niet
   const dw = $('#' + pre + '-fvdrukw'), dr = $('#' + pre + '-fvdruk');
   if (dw && dr) { dw.hidden = !i.perDruk; if (i.perDruk) { dr.value = i.perDruk; dr.disabled = !i.aan; } }
@@ -34,7 +44,7 @@ function fvZet(pre, wat, v){
   const i = fvInfo(); if (!i) return;
   if (wat === 'aan') Android.fijnVolumeSet(!i.aan, i.fijn);
   else if (wat === 'druk') { if (typeof Android.fijnVolumeDruk === 'function') Android.fijnVolumeDruk(String(v)); }
-  else Android.fijnVolumeSet(i.aan, +v);
+  else { const n = i.keuzes[+v]; if (n != null) Android.fijnVolumeSet(i.aan, n); } // v = plek op de schuif
   fvRender(pre);
 }
 /** Een volumeknop terwijl Tools in beeld is en speelt (Java: MainActivity.dispatchKeyEvent). */

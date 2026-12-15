@@ -74,6 +74,20 @@ public class FijnVolumeTest {
         check(FijnVolume.doel(2, 3, 1, -1, 2) == 0, "twee hele stappen omlaag: niet onder 0");
         v = 45; n = 0; while (v > 3) { v = FijnVolume.doel(v, 3, 1, -1, FijnVolume.hele("groot", false)); n++; }
         check(n == 7, "groot: 7 losse drukken van stap 15 naar stap 1 (" + n + ")");
+        // Tussenstapjes voor de schuif (wens van Rene, 15-12-2026) en een grote stap op telefoons met veel stappen
+        check(FijnVolume.norm(1.25) == 1.25 && FijnVolume.norm(1.75) == 1.75 && FijnVolume.norm(2.5) == 2.5, "tussenstapjes zijn geldig");
+        check(FijnVolume.raster(1.25) == 5 && FijnVolume.druk(1.25) == 4 && FijnVolume.raster(1.75) == 7 && FijnVolume.druk(1.75) == 4
+                && FijnVolume.raster(2.5) == 5 && FijnVolume.druk(2.5) == 2, "raster en druk van de tussenstapjes");
+        double eerder = 1;
+        for (double x : FijnVolume.KEUZES) { check(x > eerder, "keuzes oplopend"); eerder = x; }
+        check(FijnVolume.groteStap(15) == 1 && FijnVolume.groteStap(25) == 2 && FijnVolume.groteStap(160) == 11 && FijnVolume.groteStap(0) == 1 && FijnVolume.groteStap(7) == 1, "grote stap: zo'n vijftiende");
+        // 160 stappen (OPPO), 1,5 keer zo fijn: raster 3, 480 eenheden; groot = 22 stappen van Android per druk
+        int r16 = FijnVolume.raster(1.5), d16 = FijnVolume.druk(1.5), g = FijnVolume.groteStap(160);
+        v = 160 * r16; n = 0; while (v > 0) { v = FijnVolume.doel(v, r16, d16, -1, FijnVolume.hele("groot", false) * g); n++; }
+        check(n == 8, "160 stappen, groot: 8 drukken van vol naar stil (" + n + ")");
+        v = 160 * r16; n = 0; while (v > 0) { v = FijnVolume.doel(v, r16, d16, -1, FijnVolume.hele("gemiddeld", false) * g); n++; }
+        check(n == 15, "160 stappen, gemiddeld: 15 drukken van vol naar stil (" + n + ")");
+        check(FijnVolume.doel(0, r16, d16, 1, FijnVolume.hele("klein", false) * g) == d16, "klein blijft een fijn stapje");
 
         if (fails > 0) { System.out.println(fails + " fout(en)"); System.exit(1); }
         System.out.println("alles goed");
