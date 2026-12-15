@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.372",
+    "date": "2026-12-15",
+    "changes": [
+      "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
+    ]
+  },
+  {
     "version": "1.371",
     "date": "2026-12-15",
     "changes": [

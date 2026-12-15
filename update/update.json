@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.371",
-  "versionCode": 372,
-  "nativeLevel": 310,
+  "versionName": "1.372",
+  "versionCode": 373,
+  "nativeLevel": 311,
   "web": "index.html",
-  "webSha256": "04243eccbe942c56ac1c8cc6d911c4997cc4c603e2c116b1e6fa6a8e8b28f0ce",
+  "webSha256": "6d59bd235cece94550f50c1b167acbb687c91349b256713c6ec795427cac56b6",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f5f0cbf3448b7c006860cf825608c78b782e51497041af801ce98c8fdd29263c",
-  "apkBytes": 33898575,
+  "apkSha256": "2d1adeff87fdc4b31b58638cfebb03de74ecf8835a6c49f6c477bda111d38b31",
+  "apkBytes": 33902671,
   "changelog": [
+    {
+      "version": "1.372",
+      "date": "2026-12-15",
+      "changes": [
+        "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
+      ]
+    },
     {
       "version": "1.371",
       "date": "2026-12-15",
@@ -160,15 +167,8 @@
         "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
         "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
       ]
-    },
-    {
-      "version": "1.352",
-      "date": "2026-12-12",
-      "changes": [
-        "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-372-f5f0cbf3448b.apk",
-  "webSig2": "FGNqVr+TgTM88POtL7Gk1anzJhLuCcurlMeBrGEO7ZGjwODMfqsMiiS78IN1jh0MlXd+kpfR5JcPLQuAJItwePRqfoT+wqipz+uLJ45JSuJANcjw5p4PELeOVA//hKNAqG8YTURCfGBGF9R0UtWYbI9MxWdXLBMqYtswtBagel9GRDO5FEuH8sdbAhkYMVC7Qfyt/TgpNjfthE6Vg8joZriBs0XpktyT+Fva9yQLAXhzUUKmX5Q64/xfcMbyKaqjO0jH9iiTtMQ52WSztFV/6hx8f2nmofeLK051PQaPP5Wo9C7tx8Zrohez4jjJwTWK9lT27/tcENeGgJK9R6rqsBpObfYa/+iWe8GFA62wn/JbFWZ6ItXRsHyas6S/L0XR7uDs/jgTntaL8hJ2AK5aAEeD3E1PDcJMhR1kiXuUegdYKYrxP1csT2k6nxwn8eTY/KvTQvJtsjGVWUTrbP4YVdmVcnBlXwurNgF364sXRSIgSvnLFjQRC69qKzOVub9q"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-373-2d1adeff87fd.apk",
+  "webSig2": "V/2HBR2EP8GX5ewTkts/l1T3qwAEMeNRUzMMq0cCkpv1w2TplXQchWv4REMSXZuizitClhj6+I7YD/hQ7l7gHdOIaPEBymbAFkpUvaLKPINHVeWpVhSYcDKa7N6yYsEGP9hta8jz2TwijHVEuflFJlpkJQjn2QqikzYKURrJNUEhRZNxHCrH9UrIiueCg0lHXQOsnmEMBF90tN4bx90jzABy2pwc1fMiFZXXfGhoJT8iafMaWi0iIay0HfSWhvV1ODolmMB1zD6ux///HUN8KIqZkbVAmkyyGCb9TNydfA5nrUZSl9kPdBI4IjBjNAhLwIOmn0pETO59ddzf3yGk+LV20iq3H5sN+YWe68LoDyPhD4y96UB8FuBTtOrSTf7WKKt6AFGUYLptuUM/O3triKG9QvnkN4xT4NkAY41YPIIECi10YkfWcIp95a/9oO3R/ETAHyNM8Wo+zWFeG0Wt5QxpH/xn+qiWkGYtLxTWXf6D/h6/oFdxdSxAK9NteWKQ"
 }
