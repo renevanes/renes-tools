@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.376",
+    "date": "2026-12-15",
+    "changes": [
+      "Wachtwoorden: de mappen zijn nu een echte mappenstructuur, als verkenner (map voor map) of als boom met in- en uitklappen; kies bij ⋯ → Weergave van mappen.",
+      "Wachtwoorden: zelf mappen maken, hernoemen, verplaatsen en verwijderen, en items naar een map verplaatsen (ook meerdere tegelijk)."
+    ]
+  },
+  {
     "version": "1.375",
     "date": "2026-12-15",
     "changes": [

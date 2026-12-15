@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.375",
-  "versionCode": 376,
-  "nativeLevel": 313,
+  "versionName": "1.376",
+  "versionCode": 377,
+  "nativeLevel": 314,
   "web": "index.html",
-  "webSha256": "d9b1dc68efe8d8df0d34e6adf100bcec18665aad00f0d1fbf6266f62add8d4ac",
+  "webSha256": "e2c5587321a093096f8a6f4ba6dda70315e10ea0f00ae552a685bd5e61a77b57",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "c3b67bf9ea155f1e990bd13be8cd0c85f1089469e5eb8189c047d0dd73e223e1",
-  "apkBytes": 33910863,
+  "apkSha256": "36c6334570597ac1d3b9868e1b4ee8e2da4df9165154ec2a464f41f195054de1",
+  "apkBytes": 33923223,
   "changelog": [
+    {
+      "version": "1.376",
+      "date": "2026-12-15",
+      "changes": [
+        "Wachtwoorden: de mappen zijn nu een echte mappenstructuur, als verkenner (map voor map) of als boom met in- en uitklappen; kies bij ⋯ → Weergave van mappen.",
+        "Wachtwoorden: zelf mappen maken, hernoemen, verplaatsen en verwijderen, en items naar een map verplaatsen (ook meerdere tegelijk)."
+      ]
+    },
     {
       "version": "1.375",
       "date": "2026-12-15",
@@ -157,18 +165,8 @@
         "Bonnetjes: de keuze Soort scan staat alleen nog bij een foto, niet bij een PDF",
         "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
       ]
-    },
-    {
-      "version": "1.356",
-      "date": "2026-12-14",
-      "changes": [
-        "Podcasts en radio: het menu ⋯ van de grote speler is opgeknapt, met pictogrammen bij elke keuze en bovenaan tegels om Avondmodus, Doorspelen bij bellen en Zwevende speler aan of uit te zetten. De knop Avond staat niet meer op de voorkant van de speler.",
-        "Wachtwoordkluis: Bitwarden haalt nu je hele kluis op (de synchronisatie mislukte altijd) en je opent hem in Tools met je hoofdwachtwoord: zoeken, bekijken en kopiëren",
-        "Wachtwoordkluis: KeePass kan nu zoeken en kopiëren; het klembord wordt na 45 seconden vanzelf leeggemaakt",
-        "Wachtwoordkluis: een mislukte Bitwarden-synchronisatie zegt nu waarom, op het scherm en in het foutlogboek"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-376-c3b67bf9ea15.apk",
-  "webSig2": "VEdIA1f4z0tGESaq92zU4m3pIXchnarwwYXJF0iwEEU0AFONA2JXj/QNrYlxzxzw5fSnGA6MSfAfuEYw8FDzMc0P3aQ3lsjAAc4clDycNyOS85+G9+Zhl6/KwMQZt+TriRrXwtMbfdPusl+zjjQkRaG4Hs9+vuHFG+cEc4A11YGkGE376d6Va0jz/NfmhhrQwhxWJv3kFsos9Xg77UgW2uGNlH/DwFag6pOrMIVYAVodPJIqb0rehxQYqQhLL40EZYVEN9zILuGl2yD29qAiiBZszB1VMyLxdJ0zFJJDtnkM5wmbtDecac7+EedBjA8VbhKqszGawVBQh62hv0hqZLV5xnwpl2/GFwor4+Ve3OOFgHOtdHoa7SHtkLCB5xC6/DOeO8gAsYHTChHmGu8BuVwcJJJvyelm9wrKILhFMUQvzgLhP2T8y9Jx0KHxNFNa/0uhUYFWapbPu2BJSDtX/PJhKFtGXFvyBrC+h/wEQwAEbigj3zx1op78cY3O44Re"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-377-36c633457059.apk",
+  "webSig2": "sELDzZvJcV6m2tg9drxw6rJNpwczlWz8GPOkP16m/ACPaZvXJn7VfbwKXIclD/YMqTEzk5bHVzRQvD5Z/25vstq6kjVR2Sb0KkUeHRpASwPuwLRJ+XF7+wbGzTNKy3IBdy5L3Wxzu/c32puwWMY99+OXOc9cvikVgWnqBmllMqDC2HGhuI/IHD8X3sv/6UTm/N5NpxF28GPSb9CD2+054tmUljQ03W+wgOXMnQTVWIpLXt7U6jd05cbyZ3hj5oDAD9vix327Fy4XJM3oNGrACP6oRPADbTRjVMIdKwP435kMXHZOTKR1BKyfaniAlS8VqC4z/ARNCA2yGPPxTluI5Gljvq4JZQQUBtJucnPbqZkkNxW95yS1U13s/yjoGsCu+ryoyFXjEncdLy2XxjirZjPke4q0YXJw/nkEGDoQqchxM5Euf8zC8u2GBH6mwsG6LFxLcGvfq1KSYMMsBCgTcSNQqPBXCpmSPYBt/UVgT7LMMK4QpeTr3cyN8M4ykNef"
 }
