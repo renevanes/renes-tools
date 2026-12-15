@@ -882,7 +882,8 @@ if (!window.Android) window.Android = (function(){
     _agInit(){
       if (this._ag) return this._ag;
       const nu = typeof rgToday === 'function' ? rgToday() : '2026-11-11', plus = n => typeof rgDayAdd === 'function' ? rgDayAdd(nu, n) : nu;
-      this._ag = { view: 'week', standaard: '', uit: [], perm: false, schrijf: false, _n: 2,
+      // jarig: verjaardagen uit Contacten (Birthdays), standaard leeg; een test zet ze met _agJarig
+      this._ag = { view: 'week', standaard: '', uit: [], perm: false, schrijf: false, _n: 2, jarigAan: true, contactPerm: true, jarig: [],
         kalenders: [
           { id: '1', naam: 'Agenda', account: 'rene@gmail.com', google: true, schrijf: true, kleur: '#1A73E8' },
           { id: '2', naam: 'Werk', account: 'Werk', google: false, schrijf: true, kleur: '#0B8043' },
@@ -895,9 +896,12 @@ if (!window.Android) window.Android = (function(){
         extern: [{ id: 'x50_' + plus(1), titel: 'Stand-up', plek: '', notitie: '', dag: plus(1), eind: plus(1), van: '09:00', tot: '09:15', heleDag: false, herhaal: '', totDag: '', kalender: '1', naam: 'Agenda', kleur: '#1A73E8', ext: 50 }] };
       return this._ag;
     },
+    _agJarig(lijst){ const st = this._agInit(), nu = rgToday();
+      st.jarig = (lijst || []).map(j => { const d = rgDayAdd(nu, j.over || 0); return { naam: j.naam, lookup: j.lookup || '', jaar: j.jaar || 0, maand: +d.slice(5, 7), dag: +d.slice(8, 10) }; }); },
     agendaStaat(){ const st = this._agInit(), uit = new Set(st.uit || []);
       return JSON.stringify({ perm: !!st.perm, schrijf: !!st.schrijf, view: st.view || 'week', standaard: st.standaard || '', ai: !!(this._ai.src && this._ai.src.agenda), aantal: (st.items || []).length,
-        kalenders: st.perm ? st.kalenders.map(k => Object.assign({}, k, { aan: !uit.has(String(k.id)) })) : [], sync: this._agsKort() }); },
+        kalenders: st.perm ? st.kalenders.map(k => Object.assign({}, k, { aan: !uit.has(String(k.id)) })) : [], sync: this._agsKort(),
+        jarig: { aan: st.jarigAan !== false, perm: !!st.contactPerm, kleur: '#D81B60' } }); },
     // ----- Agenda synchroniseren: zoals AgendaSync, eenvoudig nagebootst -----
     _agsInit(){ const st = this._agInit();
       if (!st.sync) st.sync = { cfg: { richting: 'uit', kal: '', kalAccHash: '', kalNaam: '', elke: 60, open: true, laden: false, googleNu: true, terug: 30, vooruit: -1, wissen: 'naar', conflict: 'vragen', rem: 10, meld: 'fouten' },
@@ -966,6 +970,9 @@ if (!window.Android) window.Android = (function(){
     agendaToon(view, anker, weekStart){ const st = this._agInit(); return JSON.stringify(agSpiegelToon(Object.assign({}, st, { extern: st.perm ? st.extern : [] }), view, anker, weekStart)); },
     agendaZoek(q, van, tot){ const st = this._agInit(); return JSON.stringify(agSpiegelZoek(Object.assign({}, st, { extern: st.perm ? st.extern : [] }), q, van, tot)); },
     agendaHaal(id){ const st = this._agInit(), s = String(id || '');
+      if (s.charAt(0) === 'v') { const m = /_(\d{4})(\d{2})(\d{2})$/.exec(s), d = m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+        const j = d ? agSpiegelJarig(st, d, d, []).find(x => x.id === s) : null;
+        return j ? JSON.stringify({ ok: true, item: j }) : JSON.stringify({ ok: false, fout: 'Die afspraak staat er niet.' }); }
       const it = s.charAt(0) === 'x' ? (st.extern || []).find(x => x.id === s) : (st.items || []).find(x => x.id === s);
       return it ? JSON.stringify({ ok: true, item: it }) : JSON.stringify({ ok: false, fout: 'Die afspraak staat er niet.' }); },
     agendaBewaar(j){ return JSON.stringify(agSpiegelBewaar(this._agInit(), JSON.parse(j || '{}'))); },
@@ -980,6 +987,7 @@ if (!window.Android) window.Android = (function(){
     agendaZet(j){ const st = this._agInit(), inn = JSON.parse(j || '{}');
       if (inn.view) st.view = ['dag', 'week', 'maand', 'lijst'].includes(inn.view) ? inn.view : 'week';
       if ('standaard' in inn) st.standaard = /^[1-9]\d{0,17}$/.test(String(inn.standaard || '')) ? String(inn.standaard) : '';
+      if ('verjaardagen' in inn) st.jarigAan = inn.verjaardagen !== false;
       if (inn.uit) st.uit = (inn.uit || []).map(String).filter(id => /^[1-9]\d{0,17}$/.test(id)).slice(0, 40);
       return this.agendaStaat(); },
     agendaSync(){ const st = this._agInit();
@@ -1011,19 +1019,21 @@ if (!window.Android) window.Android = (function(){
     },
     signalenStaat(){ const st = this._snInit(), nu = Date.now();
       return JSON.stringify({ bronnen: st.bronnen.map(b => Object.assign({}, b, b.aan !== false ? { volgende: Math.max(nu, (b.lastOk || 0) + b.elke * 3600000) } : {})), inst: st.inst, items: st.items, onleesbaar: false, bezig: st.bezig, perm: st.perm, gedempt: st.gedempt,
-        sjablonen: [{ sjabloon: 'aseal', naam: 'A Seal: vrijlatingen', url: 'https://www.aseal.nl/nieuws', woorden: ['vrijlating', 'vrijgelaten'], alleen: 'https://www.aseal.nl/nieuws/' }], elke: [1, 3, 6, 12, 24, 168] }); },
+        sjablonen: [{ sjabloon: 'aseal', naam: 'A Seal: vrijlatingen', url: 'https://www.aseal.nl/nieuws', woorden: ['vrijlating', 'vrijgelaten'], alleen: 'https://www.aseal.nl/nieuws/' }], elke: [1, 3, 6, 12, 24, 168],
+        soorten: ['web', 'agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging', 'pakketten', 'verjaardagen'] }); },
     signalenKort(){ const nu = Date.now(), open = this._snInit().items.filter(x => x.status !== 'klaar' && !(x.later > nu));
       return JSON.stringify({ nieuw: open.filter(x => (x.status || 'nieuw') === 'nieuw').length, open: open.length }); },
-    signalenBron(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), soort = ['agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging'].includes(b.soort) ? b.soort : 'web', web = soort === 'web';
+    signalenBron(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), soort = ['agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging', 'verjaardagen'].includes(b.soort) ? b.soort : 'web', web = soort === 'web';
       let url = web ? String(b.url || '').trim() : ''; if (url && !url.includes('://')) url = 'https://' + url;
       if (web && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(url)) return JSON.stringify({ ok: false, fout: t('Vul een https-adres van een website in.') });
       const woorden = web || soort === 'nieuws' ? (b.woorden || []).slice(0, 20) : [];
       if (soort === 'nieuws' && !woorden.length) return JSON.stringify({ ok: false, fout: t('Vul minstens één trefwoord in: anders komt al het nieuws in Signalen.') });
-      const std = { agenda: 1, nieuws: 3, notities: 24 }[soort] || 6, namen = { agenda: 'Agenda', nieuws: 'Nieuws', facturen: 'Facturen', notities: 'Notities', taken: 'Taken van Tools', beveiliging: 'Beveiligingscheck' };
+      const std = { agenda: 1, verjaardagen: 1, nieuws: 3, notities: 24 }[soort] || 6, namen = { verjaardagen: 'Verjaardagen', agenda: 'Agenda', nieuws: 'Nieuws', facturen: 'Facturen', notities: 'Notities', taken: 'Taken van Tools', beveiliging: 'Beveiligingscheck' };
       const net = { id: b.id || '', soort, naam: String(b.naam || '').trim() || (web ? url.replace(/^https:\/\/(www\.)?/, '').split('/')[0] : namen[soort]), url, woorden, alleen: web ? b.alleen || '' : '',
         elke: [1, 3, 6, 12, 24, 168].includes(b.elke) ? b.elke : std, wifi: (web || soort === 'nieuws') && b.wifi !== false, melden: ['overzicht', 'inbox'].includes(b.melden) ? b.melden : 'direct', belangrijk: !!b.belangrijk, aan: b.aan !== false };
       if (soort === 'agenda') net.vooraf = [1, 3, 12, 24, 48].includes(b.vooraf) ? b.vooraf : 24;
       if (soort === 'notities') net.dagen = [3, 7, 14, 30].includes(b.dagen) ? b.dagen : 7;
+      if (soort === 'verjaardagen') { net.elke = 1; net.dagenVooraf = [0, 1, 3, 7].includes(b.dagenVooraf) ? b.dagenVooraf : 1; }
       const i = st.bronnen.findIndex(x => x.id && x.id === net.id);
       if (i < 0) {
         if (!web && st.bronnen.some(x => x.soort === soort)) return JSON.stringify({ ok: false, fout: t('Die bron staat er al. Je kunt hem aanpassen.') });
@@ -1045,7 +1055,7 @@ if (!window.Android) window.Android = (function(){
       return true; },
     signalenProef(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), vouw = s => String(s || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
       setTimeout(() => { if (typeof window.onSignalenProef !== 'function') return;
-        if (b.soort && b.soort !== 'web') { const g = b.soort === 'agenda' ? [{ titel: 'Overleg', link: '', dag: rgDayAdd(rgToday(), 1) }] : []; window.onSignalenProef({ ok: true, links: g.length, gevonden: g, intern: true }); return; }
+        if (b.soort && b.soort !== 'web') { const g = b.soort === 'agenda' ? [{ titel: 'Overleg', link: '', dag: rgDayAdd(rgToday(), 1) }] : b.soort === 'verjaardagen' ? [{ titel: 'Vandaag jarig: Kees', link: '', dag: rgToday() }] : []; window.onSignalenProef({ ok: true, links: g.length, gevonden: g, intern: true }); return; }
         if (/kapot/.test(b.url || '')) { window.onSignalenProef({ ok: false, fout: t('De website antwoordt met {code}', { code: 404 }) }); return; }
         const g = st.pagina.filter(l => !(b.woorden || []).length || b.woorden.some(w => vouw(l[1] + ' ' + l[0]).includes(vouw(w)))).map(l => ({ titel: l[1], link: l[0], dag: /14 november 2026/.test(l[1]) ? '2026-11-14' : '' }));
         window.onSignalenProef({ ok: true, links: st.pagina.length, gevonden: g }); }, st.traag); },

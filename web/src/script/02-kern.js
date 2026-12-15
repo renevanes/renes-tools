@@ -464,7 +464,7 @@ window.openTool = function(n){
   if (n === 'pakketten') { show('pakketten'); if (typeof paDeel === 'function') tsDaarna('pakketten', () => paDeel()); return; } // Delen → Pakket volgen
   if (n === 'veiligdns') { show('veilig'); tsDaarna('veilig', () => show('veiligdns')); return; } // melding van de Servercontrole
   if (n === 'veiligopenen') { show('veiligopenen'); if (typeof voDeel === 'function') tsDaarna('veiligopenen', () => voDeel()); return; } // Delen → Veilig openen
-  if (n === 'doclezer') { show('doclezer'); if (typeof dlLaad === 'function') dlLaad(); return; } // Openen met → Documentlezer
+  if (n === 'doclezer') { show('doclezer'); if (typeof dlLaad === 'function') tsDaarna('doclezer', () => dlLaad()); return; } // Openen met → Documentlezer
   // E-reader (ook de voorleesmelding) terwijl er een boek wordt voorgelezen: naar dat boek
   if (n === 'ereader' && typeof spSync === 'function') spSync(); // koude start vanuit de melding: eerst de lopende sessie kennen
   if (n === 'ereader' && typeof erSpeakNow === 'function' && erSpeakNow()) { erSpeakOpen(); return; }

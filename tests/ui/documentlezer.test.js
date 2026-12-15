@@ -85,9 +85,25 @@ const { chromium } = require('playwright');
     // Een e-mail met kopregels en bijlage
     await pg.evaluate(() => { Android._dlz.kies = 'Brief.eml'; Android._dlz.stapel = []; onDocLezer({ ok: true }); Android._dlOpen('Brief.eml', false); dlLaad(); }); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => [...$('#dl-doc').querySelectorAll('.dl-meta dt')].map(e => e.textContent).join('|') === 'Van|Onderwerp' && $('#dl-doc').querySelectorAll('.dl-bestand').length === 1), 'e-mail: kopregels en bijlage');
-    // Openen met: een fout uit Java komt als melding
-    await pg.evaluate(() => { Android._dlz.wacht = JSON.stringify({ error: 'Dit document is beveiligd met een wachtwoord' }); openTool('doclezer'); }); await pg.waitForTimeout(100);
-    ok(/wachtwoord/.test(await pg.textContent('#toast')), 'Openen met: foutmelding van Java');
+    // Openen met: een fout uit Java is een melding om weg te klikken, daarna gaat de lezer dicht (wens van Rene, 15-12-2026)
+    await pg.evaluate(() => { Android._dlz.calls = []; Android._dlz.wacht = JSON.stringify({ error: 'Dit document is beveiligd met een wachtwoord' }); openTool('doclezer'); }); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /wachtwoord/.test($('#modal-text').textContent) && /niet openen/.test($('#modal-title').textContent) && getComputedStyle($('#modal-cancel')).display === 'none' && current === 'doclezer'), 'Openen met: foutmelding blijft staan tot je hem wegklikt');
+    await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !$('#modal').classList.contains('on') && current !== 'doclezer' && !dl.r && Android._dlz.stapel.length === 0 && Android._dlz.calls.some(c => c[0] === 'sluit')), 'na wegklikken: de Documentlezer is dicht');
+    // Zelf kiezen dat niet lukt: ook een melding en daarna dicht; terug sluit de melding net zo
+    await pg.evaluate(() => { show('doclezer'); Android._dlz.antwoord = { error: 'Dit soort bestand kan de Documentlezer niet openen' }; dlKies(); }); await pg.waitForTimeout(100);
+    if (await pg.isVisible('#sheet.on')) await pg.evaluate(() => [...$('#sheet-acts').children].find(x => /telefoon/.test(x.textContent)).click());
+    await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /niet openen/.test($('#modal-text').textContent)), 'kiezen mislukt: melding');
+    await pg.evaluate(() => { Android._dlz.antwoord = null; goBack(); }); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !$('#modal').classList.contains('on') && current !== 'doclezer'), 'terug klikt de melding weg en sluit de lezer');
+    // Een bestand uit een zip dat niet lukt: melding, maar de zip blijft open
+    await pg.evaluate(() => { show('doclezer'); Android._dlz.stapel = []; Android._dlOpen('Map.zip', false); dlLaad(); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => dlItem(99)); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /archief/.test($('#modal-text').textContent)), 'zip-item mislukt: melding');
+    await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'doclezer' && dl.r && dl.r.naam === 'Map.zip'), 'zip-item mislukt: de zip blijft open');
+    await pg.evaluate(() => { Android._dlz.stapel = []; Android._dlOpen('Brief.eml', false); dlLaad(); }); await pg.waitForTimeout(100);
     // Menu en sluiten
     await pg.evaluate(() => dlMenu()); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => [...$('#sheet-acts').children].map(b => b.textContent).join('|').includes('Sluiten')), 'menu met Sluiten');

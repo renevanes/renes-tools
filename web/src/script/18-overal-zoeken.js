@@ -120,7 +120,7 @@ function gsInput(){
 function gsAgenda(q){
   if (typeof Android.agendaZoek !== 'function') return null;
   let d; try { d = JSON.parse(Android.agendaZoek(q, '', '')); } catch (e) { return null; }
-  const all = d && d.items || [];
+  const all = typeof agZonderJarig === 'function' ? agZonderJarig(d && d.items) : (d && d.items || []); // verjaardagen: niet als Contacten op slot staat
   return { items: all.slice(0, GS_MAX).map(it => ({ id: it.id, title: it.titel, dag: it.dag, van: it.van, heleDag: it.heleDag, plek: it.plek })), total: all.length };
 }
 function gsNotes(q){

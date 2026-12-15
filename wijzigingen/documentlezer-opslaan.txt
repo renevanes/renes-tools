@@ -1,1 +1,0 @@
-Documentlezer: de knop "Naar de kluis" heet nu Opslaan (het bestand gaat nog steeds versleuteld de documentenkluis in).
