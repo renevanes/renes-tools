@@ -44,7 +44,8 @@ const { chromium } = require('playwright');
     // Voorlezen
     await pg.evaluate(() => { window._lees = null; window._spT = spText; spText = (s, src) => { window._lees = s; }; dlVoorlezen(); spText = window._spT; });
     ok(await pg.evaluate(() => /Jaarverslag/.test(window._lees) && /Leden, 42/.test(window._lees) && !/<img/.test('') ), 'voorlezen: de platte tekst, ook de tabel');
-    // Naar de kluis
+    // Opslaan (in de kluis)
+    ok((await pg.textContent("#dl-kluisknop")).trim() === "Opslaan", "knop heet Opslaan");
     await pg.evaluate(() => { Android._kl.open = true; dlNaarKluis(); }); await pg.waitForTimeout(250);
     ok(await pg.evaluate(() => Android._dlz.calls.some(c => c[0] === 'kluis' && c[1] === 'Verslag.docx')), 'naar de kluis (na ontgrendelen)');
     ok(/documentenkluis/.test(await pg.textContent('#toast')), 'melding bewaard');

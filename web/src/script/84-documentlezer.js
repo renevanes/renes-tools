@@ -4,7 +4,7 @@
  * de interface zet dat met de DOM neer (alleen textContent, nooit HTML uit het bestand; plaatjes alleen als data:image,
  * links alleen http(s) via Android.openUrl). Een zip of e-mail toont de bestanden: tikken opent dat bestand erbovenop
  * (Terug gaat er weer uit). PDF's en foto's gaan naar de eigen viewer, e-boeken naar de e-reader, audio en video naar de
- * speler. Zoeken (markeren), Voorlezen, Naar de kluis (het bestand zelf) en Omzetten naar PDF (wat je ziet).
+ * speler. Zoeken (markeren), Voorlezen, Opslaan in de kluis (het bestand zelf) en Omzetten naar PDF (wat je ziet).
  * Wens van Rene (14-12-2026): het document gaat dicht zodra je de Documentlezer verlaat, tenzij je Open houden koos (⋯);
  * Java sluit het ook na afsluiten van de app (DocLezerBridge.naAfsluiten). Volledig scherm (dlVol): alleen het document. */
 const dl = { r: null, sleutel: '', bezig: false, vol: false, blijf: false, diepte: 0, zoek: { q: '', hits: [], i: -1, t: 0 } };
@@ -317,7 +317,7 @@ function dlMenu(){
     acts.unshift({ tegels, opnieuw: () => { if (current === 'doclezer' && !dl.vol) dlMenu(); } });
     if (dl.r.model.blokken.length) acts.push([t('Volledig scherm'), () => dlVol(true), 'fullscreen']);
     if (dlHeeftTekst()) acts.push([t('Zoeken in de tekst'), () => dlZoekOpen(), 'search'], [t('Voorlezen'), () => dlVoorlezen(), 'volume']);
-    if (!isPlay()) acts.push([t('Bewaren in de documentenkluis'), () => dlNaarKluis(), 'lock']);
+    if (!isPlay()) acts.push([t('Opslaan in de documentenkluis'), () => dlNaarKluis(), 'save']);
     if (dlHeeftTekst() || dl.r.model.soort === 'beeld') acts.push([t('Omzetten naar PDF'), () => dlPdf(), 'document']);
     acts.push([t('Sluiten'), () => dlSluit(), 'close']);
   }
