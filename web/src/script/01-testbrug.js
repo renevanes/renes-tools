@@ -1718,8 +1718,9 @@ if (!window.Android) window.Android = (function(){
     fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.25, 1.5, 1.75, 2, 2.5, 3, 4], stappen: this._fvStappen || 15, groot: Math.max(1, Math.round((this._fvStappen || 15) / 15)), perDruk: this._fvDruk || 'klein', drukken: ['klein', 'gemiddeld', 'groot'] }); },
     fijnVolumeDruk(w){ this._fvDruk = ['gemiddeld', 'groot'].includes(w) ? w : 'klein'; },
     _tv: 30,
-    telefoonVolume(){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
-    telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
+    _fvRaster(f){ for (let d = 1; d <= 4; d++) { const r = f * d; if (Math.abs(r - Math.round(r)) < 1e-6) return Math.round(r); } return 3; }, // zoals FijnVolume.raster
+    telefoonVolume(){ const max = this._fv.aan ? 15 * this._fvRaster(this._fv.fijn) : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
+    telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * this._fvRaster(this._fv.fijn) : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
     fijnVolumeSet(aan, fijn){ this._fv = { aan: !!aan, fijn: [1.25, 1.5, 1.75, 2, 2.5, 3, 4].includes(+fijn) ? +fijn : 3 }; },
     playerNext(src){ return this._step(1, src); }, playerPrev(src){ return this._step(-1, src); },
     _step(d, src){

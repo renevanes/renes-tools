@@ -37,7 +37,16 @@ function fvRender(pre){
   fvStapTxt(pre);
   // Hoe groot één druk is (wens van Rene, 15-12-2026: 's nachts ging harder en zachter te langzaam); een oudere app kent het niet
   const dw = $('#' + pre + '-fvdrukw'), dr = $('#' + pre + '-fvdruk');
-  if (dw && dr) { dw.hidden = !i.perDruk; if (i.perDruk) { dr.value = i.perDruk; dr.disabled = !i.aan; } }
+  if (dw && dr) {
+    dw.hidden = !i.perDruk;
+    if (i.perDruk) {
+      // De procenten van deze telefoon (een grote stap = i.groot stappen van Android; zonder nieuwe app is dat 1)
+      const o = dr.querySelector('option[value="gemiddeld"]'), g = dr.querySelector('option[value="groot"]');
+      if (o) o.textContent = t('Gemiddeld: zo\'n {p}% per druk', { p: fmtNum(fvGrootPct(i, 1)) });
+      if (g) g.textContent = t('Groot: zo\'n {p}% per druk', { p: fmtNum(fvGrootPct(i, 2)) });
+      dr.value = i.perDruk; dr.disabled = !i.aan;
+    }
+  }
   $('#' + pre + '-fvu').textContent = fvUitleg(i);
 }
 function fvZet(pre, wat, v){

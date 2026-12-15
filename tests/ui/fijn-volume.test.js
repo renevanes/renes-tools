@@ -53,9 +53,13 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok((await txt('#ps-fvu')).includes("zo'n 7% van het volume") && (await txt('#ps-fvst')) === '640 stappen (4 keer zo fijn); gewoon is 160', '160 stappen (' + await txt('#ps-fvu') + ' | ' + await txt('#ps-fvst') + ')');
     await pg.selectOption('#ps-fvdruk', 'groot'); await pg.waitForTimeout(80);
     ok((await txt('#ps-fvu')).includes("zo'n 14% van het volume"), '160 stappen, groot (' + await txt('#ps-fvu') + ')');
+    ok(await pg.$eval('#ps-fvdruk option[value="groot"]', o => o.textContent) === "Groot: zo'n 14% per druk", 'keuze zegt dezelfde procenten');
     await schuif('#ps-fvstap', 0);
     ok((await txt('#ps-fvst')) === '200 stappen (1,25 keer zo fijn); gewoon is 160', '160 stappen: tussen gewoon en 240 kan nu 200');
-    await pg.evaluate(() => { Android._fvStappen = 0; }); await schuif('#ps-fvstap', 6);
+    // Nieuwe interface met de oude app (zonder groot): een grote stap is dan één stap van Android, en dat zegt de keuze ook
+    await pg.evaluate(() => { const echt = Android.fijnVolume; Android.fijnVolume = () => { const o = JSON.parse(echt.call(Android)); delete o.groot; return JSON.stringify(o); }; fvRender('ps'); Android._fvOud = echt; });
+    ok(await pg.$eval('#ps-fvdruk option[value="groot"]', o => o.textContent) === "Groot: zo'n 1% per druk" && (await txt('#ps-fvu')).includes("zo'n 1% van het volume"), 'oude app op 160 stappen: eerlijk 1%');
+    await pg.evaluate(() => { Android.fijnVolume = Android._fvOud; Android._fvStappen = 0; }); await schuif('#ps-fvstap', 6);
     await pg.selectOption('#ps-fvdruk', 'gemiddeld'); await pg.waitForTimeout(80);
     await pg.selectOption('#ps-fvdruk', 'klein'); await pg.waitForTimeout(80);
 
