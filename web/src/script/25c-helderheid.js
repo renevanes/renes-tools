@@ -19,11 +19,9 @@ function hhKaart(p, kan){
   tg.classList.toggle('on', aan); tg.setAttribute('aria-checked', aan ? 'true' : 'false');
   el('meer').hidden = !aan;
   el('mag').hidden = !aan || !!hh.mag;
-  el('wanneer').value = hh.wanneer === 'tijden' ? 'tijden' : 'thema';
-  el('nooit').hidden = !(hh.nooit && hh.wanneer !== 'tijden');
-  el('tijd').style.display = hh.wanneer === 'tijden' ? 'flex' : 'none'; // .row zet display zelf: hidden helpt niet
-  if (document.activeElement !== el('van')) el('van').value = hh.van || '20:00';
-  if (document.activeElement !== el('tot')) el('tot').value = hh.tot || '07:00';
+  // De avond (wens van Rene, 15-12-2026: één avond voor volume en scherm): op Weergave hier, bij Podcasts op de kaart De avond
+  if (el('van') && document.activeElement !== el('van')) el('van').value = hh.van || '20:00';
+  if (el('tot') && document.activeElement !== el('tot')) el('tot').value = hh.tot || '07:00';
   if (document.activeElement !== el('pct')) el('pct').value = String(hh.pct || 5);
   hhPctTxt(p);
   const tr = el('terug'), terug = hh.terug !== false;
@@ -34,9 +32,8 @@ function hhStand(){
   if (!hh.aan) return t('Uit');
   if (!hh.mag) return t('Toestemming nodig');
   if (hh.toegepast && hh.gezet) return t('Vanavond al zacht gezet');
-  if (hh.nooit && hh.wanneer !== 'tijden') return t('Thema wisselt niet vanzelf');
   if (hh.avond) return t('Aan');
-  return hh.wanneer === 'tijden' ? t('Aan, vanaf {tijd}', { tijd: hh.van || '20:00' }) : t('Aan, zodra Tools donker wordt');
+  return t('Aan, vanaf {tijd}', { tijd: fmtHm(hh.van || '20:00') });
 }
 function hhPctTxt(p){
   p = p || 'st';
@@ -47,7 +44,7 @@ function hhPctTxt(p){
 function hhZet(patch){
   Android.helderheidZet(JSON.stringify(patch));
   Object.assign(hh, patch);
-  setTimeout(() => setIf(HH_SCHERM, hhRender), 300); // Java bewaart meteen en past het toe op een eigen draad
+  setTimeout(() => { setIf(HH_SCHERM, hhRender); if (('van' in patch || 'tot' in patch) && typeof psAvondRender === 'function') psAvondRender(); }, 300); // Java bewaart meteen en past het toe op een eigen draad
 }
 function hhAan(){
   const aan = !hh.aan;

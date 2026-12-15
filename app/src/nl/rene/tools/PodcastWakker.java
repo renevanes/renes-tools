@@ -7,22 +7,22 @@ import org.json.JSONObject;
 
 /**
  * Podcasts: misschien gemist bij lang doorspelen 's nachts (wens van Rene, 03-12-2026). Ook zonder slaaptimer val je in
- * slaap terwijl de speler de ene aflevering na de andere afspeelt. Loopt een luisterbeurt 's avonds of 's nachts (standaard
- * 22:00–08:00, app-zone; gerekend vanaf het begin van de nacht) al minstens de drempel (standaard 2 uur), dan telt een teken van wakker zijn maar kort
+ * slaap terwijl de speler de ene aflevering na de andere afspeelt. Loopt een luisterbeurt in de avond (de avondtijden van
+ * Zacht beginnen, PodcastZacht.avond; wens van Rene 15-12-2026: één avond; app-zone; gerekend vanaf het begin van de avond) al minstens de drempel (standaard 2 uur), dan telt een teken van wakker zijn maar kort
  * (WAKKER_MS): de speler bedienen (afspelen, pauze, spoelen, vorige/volgende, volume, de slaaptimer), de telefoon
  * ontgrendelen of Tools openen. Een aflevering die daarna afloopt komt op de lijst van PodcastSlaap ("Misschien gemist",
  * soort LANG), met de plek waar je laatst wakker was. In de auto telt het altijd als gehoord.
  *
  * Een luisterbeurt begint als er PodcastZacht.PAUZE_MS niets speelde; de prefs van Podcasts houden langBeurt (begin) en
  * langWakker (laatste teken) bij, zodat dat ook na het herstarten van de app klopt. Instellingen: lang (aan/uit),
- * langDrempel (minuten), langVan/langTot (minuten na middernacht). Het zuivere deel is getest in PodcastSlaapTest.
+ * langDrempel (minuten). Het zuivere deel is getest in PodcastSlaapTest.
  */
 final class PodcastWakker {
     private PodcastWakker() { }
 
-    /** Zo lang telt een teken van wakker zijn tijdens een lange beurt 's nachts. */
+    /** Zo lang telt een teken van wakker zijn tijdens een lange beurt in de avond. */
     static final long WAKKER_MS = 30 * 60_000L;
-    static final int DREMPEL = 120, VAN = 22 * 60, TOT = 8 * 60;
+    static final int DREMPEL = 120;
     static final int[] DREMPELS = {60, 90, 120, 180, 240};
 
     // ---------- zuiver ----------
@@ -36,7 +36,7 @@ final class PodcastWakker {
     static boolean gemist(boolean aan, boolean auto, long nu, int minuutVanDag, int van, int tot, long beurt, long wakker, int drempelMin) {
         if (!aan || auto || beurt <= 0 || beurt > nu) return false;
         if (!PodcastZacht.nu(PodcastZacht.AVOND, van, tot, minuutVanDag)) return false;
-        // Alleen 's nachts telt: een beurt die eerder op de avond begon, telt vanaf het begin van de nacht
+        // Alleen in de avond telt: een beurt die eerder begon, telt vanaf het begin van de avond
         long nacht = nu - (long) (((minuutVanDag - van) % 1440 + 1440) % 1440) * 60_000L;
         if (nu - Math.max(beurt, nacht) < drempel(drempelMin) * 60_000L) return false;
         return wakker <= 0 || wakker > nu || nu - wakker > WAKKER_MS;
@@ -48,8 +48,9 @@ final class PodcastWakker {
         SharedPreferences p = Podcasts.prefs(c);
         JSONObject o = new JSONObject();
         try {
+            int[] av = PodcastZacht.avond(c); // dezelfde avond als het volume en het scherm
             o.put("aan", p.getBoolean("lang", true)).put("drempel", drempel(p.getInt("langDrempel", DREMPEL)))
-                    .put("van", PodcastZacht.minuut(p.getInt("langVan", VAN), VAN)).put("tot", PodcastZacht.minuut(p.getInt("langTot", TOT), TOT));
+                    .put("van", av[0]).put("tot", av[1]).put("gedeeld", true);
         } catch (Exception ignored) { }
         return o;
     }
@@ -57,9 +58,7 @@ final class PodcastWakker {
     static void zet(Context c, JSONObject o) {
         JSONObject nu = staat(c);
         Podcasts.prefs(c).edit().putBoolean("lang", o.optBoolean("aan", nu.optBoolean("aan")))
-                .putInt("langDrempel", drempel(o.optInt("drempel", nu.optInt("drempel"))))
-                .putInt("langVan", PodcastZacht.minuut(o.optInt("van", nu.optInt("van")), VAN))
-                .putInt("langTot", PodcastZacht.minuut(o.optInt("tot", nu.optInt("tot")), TOT)).apply();
+                .putInt("langDrempel", drempel(o.optInt("drempel", nu.optInt("drempel")))).remove("langVan").remove("langTot").apply();
     }
 
     // ---------- bijhouden (hoofdthread van de speler) ----------
