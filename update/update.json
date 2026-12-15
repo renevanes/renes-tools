@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.368",
-  "versionCode": 369,
+  "versionName": "1.369",
+  "versionCode": 370,
   "nativeLevel": 309,
   "web": "index.html",
-  "webSha256": "1634c1f2fbcc74186ce96b60ada03b92f4e5f0d36bf5c7fad14b39fed44bd64b",
+  "webSha256": "e1b8ca1e92679380557d5d3f8e9ddd97b76aac6eb4f7a00a8a7ae7621f8c5a50",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "325c4916cb431f18d55ef5b3229a78e253325f153eb2f47a8e83a2422e5b75d2",
+  "apkSha256": "2637a5676c49abf608a328febe9347c937ce4e33b33040211fcc2f74dde58541",
   "apkBytes": 33890383,
   "changelog": [
+    {
+      "version": "1.369",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: de knop \"Naar de kluis\" heet nu Opslaan (het bestand gaat nog steeds versleuteld de documentenkluis in)."
+      ]
+    },
     {
       "version": "1.368",
       "date": "2026-12-14",
@@ -160,15 +167,8 @@
       "changes": [
         "Bitwarden Cloud staat in René Tools onder een eigen tegel Wachtwoordkluis; je bestaande koppeling blijft behouden."
       ]
-    },
-    {
-      "version": "1.349",
-      "date": "2026-12-12",
-      "changes": [
-        "Podcasts → Avond en slapen → Zacht beginnen: kies of het na een pauze elke keer opnieuw zacht begint, niet als je het zelf harder zette, of één keer per avond, en na hoe lange pauze (direct tot 4 uur)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-369-325c4916cb43.apk",
-  "webSig2": "ldhsP53riUgeT8kScsxerUP4FKeKPIaUJPpxIe5myRlWtJHUeWhR8lEZYAVPP6jMWYM8+UKbg/++wjZSaMKXf/pUKT3j6DTk6sg+R+Cs4hdV0JZfEChQGaqPHyopHgLUQLsk2obHUybwnLowOZZW7PR5BRBM/VjDDTbau16WHganae4IBfLodEpo6qwqZXtDsvQ36XB4StnduujhhhQQLXKRRgcOn7h8uQwhUDSVNcDkhV4oHD7jOVuInJfrEOtes/0hVWQ6BASWfhRpv7D7dRP0nffH294pvDQoFzSQpjdAp8eCgnF7haVq5ibW/bw8TINaWcHJfv2UgYSEEoW8H7uqzPF1t4TwEutEvXOTdnWAhxEpPzQUSxCG6IjRhXujt+xSZAnRoLVN86md/Bh4o1fumo68Wh8NTSLifuj3FeoMYJPBGF6jHMOGfiSWrx6z3lZHbpMjQVKTW6svAnsgS+OC74RKCz2YmKO2eC93nSZJNOapwBgnr/gtAEcQn16y"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-370-2637a5676c49.apk",
+  "webSig2": "VlbMhaVCVkudAmFzOfy7d5rmf+TmB+ngfSQ2MYlSlvTPk2uxngti2Q2vEGk6fFOuNTiAAloneGYcVb8/8ACElki5hnPxOnG6KecT1zSbhIbDr9eAovlPaCCDSWYV6JXG941VPf3m9nF6RaShrJmOC650ste22aB85PF65DztaIXkQeDxXRzefrpJOs6ANoSyYzRVD4CgXPfzju70rZm1haC8jZ+j8mVNhpgPB36KBqI3pp/p+q+iTcL0jV/hLyG2z3lCKFASVbrn8kRjT2Zu1X+BcyvAFiQAXjYhD1+dIJlfQsX9hd4Irx3YK/yO/TRTAmhVkZ2X3r7RvN7zzWJdUKYrPj5W6mV3rSA3py/YiUD6szUeKM83dXlxy35B6L/Xbsd32fgjmW3ilg6DvHh8aMANo+V+Q4Sk2lMFc9Ogw/sr3d1FlIV0ppocE3nnXOwA0alVt5WJi3fgxuLyondXCLXQInL09Q5aHp6OI+emycxEgkTHPvis6jBUQcduiXG1"
 }
