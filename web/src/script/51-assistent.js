@@ -828,7 +828,9 @@ const AIC_NOTE = {
   power: { zuinig: '2 processorkernen: trager, maar koeler en zuiniger met de accu.', normaal: 'Tot 4 kernen: een goede balans.', max: 'Tot 6 kernen: het snelst, maar warmer en meer accugebruik.' },
   learn: { vragen: 'Na een antwoord stelt de assistent voor wat hij zou willen onthouden; jij kiest Onthouden of Nee.', vanzelf: 'Hij onthoudt het meteen, en laat bij het antwoord zien wat (met Ongedaan maken).', uit: 'Hij leert niets uit je gesprekken. "Onthoud dat …" werkt wel.' },
   idle: { '1': 'Het model gaat na 1 minuut uit het geheugen: zuinig, maar de volgende vraag laadt opnieuw.', '4': 'Na 4 minuten niets doen.', '15': 'Na 15 minuten: vervolgvragen gaan sneller, maar het geheugen blijft langer bezet.' },
-  talkSilence: { '1000': 'Snel: hij antwoordt na 1 seconde stilte (soms valt hij je in de rede).', '1300': 'Na 1,3 seconde stilte: een goede balans.', '1600': 'Na 1,6 seconde stilte: tijd om even na te denken.', '2200': 'Na 2,2 seconden stilte: rustig, voor lange zinnen met pauzes.' }
+  // Met getallen in de notatie van Regio en taal (decimaalteken)
+  talkSilence: v => ({ '1000': t('Snel: hij antwoordt na 1 seconde stilte (soms valt hij je in de rede).'), '1300': t('Na {s} seconde stilte: een goede balans.', { s: fmtNum(1.3) }),
+    '1600': t('Na {s} seconde stilte: tijd om even na te denken.', { s: fmtNum(1.6) }), '2200': t('Na {s} seconden stilte: rustig, voor lange zinnen met pauzes.', { s: fmtNum(2.2) }) })[v] || ''
 };
 const AIC_LABEL = { style: { kort: 'Kort', normaal: 'Normaal', uitgebreid: 'Uitgebreid' }, creative: { precies: 'Precies', normaal: 'Gebalanceerd', creatief: 'Creatief' },
   lang: { app: 'Volg de app-taal', nl: 'Nederlands', en: 'Engels', auto: 'Zelfde taal als de vraag' }, power: { zuinig: 'Zuinig', normaal: 'Normaal', max: 'Maximaal' } };
@@ -838,7 +840,8 @@ function aicRender(){
   ['style', 'creative', 'lang', 'history', 'power', 'idle', 'learn', 'talkSilence'].forEach(k => {
     const box = $('#aic-' + k); if (!box) return;
     box.querySelectorAll('button').forEach(b => { const on = b.dataset.v === String(c[k]); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
-    const n = $('#aic-' + k + '-n'); if (n) n.textContent = (AIC_NOTE[k] || {})[c[k]] || '';
+    if (k === 'talkSilence') box.querySelectorAll('button').forEach(b => { b.textContent = fmtNum(+b.dataset.v / 1000) + ' s'; });
+    const n = $('#aic-' + k + '-n'), nt = AIC_NOTE[k]; if (n) n.textContent = typeof nt === 'function' ? nt(c[k]) : (nt || {})[c[k]] || '';
   });
   // Tekstvelden niet overschrijven terwijl je typt
   const a = $('#aic-about'), i = $('#aic-instr');

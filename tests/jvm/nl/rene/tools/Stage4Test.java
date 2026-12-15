@@ -23,6 +23,16 @@ public class Stage4Test {
         check(p != null && p[0] == 1980 && p[2] == 29, "1980-02-29");
         check(Birthdays.parse("19750102")[1] == 1, "19750102");
         check(Birthdays.parse("onzin") == null, "onzin → null");
+        // Zelfde vormen als rgVrijeDatum (scherm Contacten), tests/ui/regio-velden.test.js
+        p = Birthdays.parse("--0517"); check(p != null && p[0] == 0 && p[1] == 5 && p[2] == 17, "--0517 (vCard 4)");
+        p = Birthdays.parse("17-05-1980"); check(p != null && p[0] == 1980 && p[1] == 5 && p[2] == 17, "17-05-1980");
+        p = Birthdays.parse("2.3.1956"); check(p != null && p[0] == 1956 && p[1] == 3 && p[2] == 2, "2.3.1956");
+        p = Birthdays.parse("1956-03-02T00:00:00Z"); check(p != null && p[0] == 1956 && p[2] == 2, "met tijd erachter");
+        p = Birthdays.parse("0000-03-02"); check(p != null && p[0] == 0, "jaar 0000 = onbekend");
+        check(Birthdays.parse("1980-02-31") == null, "31 februari bestaat niet");
+        check(Birthdays.parse("1981-02-29") == null, "29 februari in een gewoon jaar bestaat niet");
+        check(Birthdays.parse("--02-29") != null, "29 februari zonder jaar mag");
+        check(Birthdays.parse("1980-13-01") == null, "maand 13");
         Calendar today = Calendar.getInstance(); today.clear(); today.set(2026, 9, 7, 10, 0);
         check(Birthdays.daysUntil(10, 7, today) == 0, "vandaag jarig = 0 dagen");
         check(Birthdays.daysUntil(10, 9, today) == 2, "over 2 dagen");

@@ -12,12 +12,13 @@ const BON_CATS = () => [t('Zakelijk diner'), t('Lunch en koffie'), t('Kantoorart
 const BON_VELDEN = ['winkel', 'datum', 'totaal', 'btw21', 'btw9', 'betaal', 'cat'];
 const bon = { rij: [], nr: 0, huidig: null, camNr: 0, stream: null, extra: false, bezig: false, gedaan: 0 };
 
-function bonStart(){ faNaar('facbon'); bonTeken(); }
+function bonStart(){ faNaar('facbon'); bonTeken(); fdVoorbeelden(); }
 /** Het formulier pas bij het eerste openen in het scherm zetten (minder elementen bij het starten van de app). */
 function bonMaak(){
   const tpl = $('#bon-tpl'); if (!tpl) return;
   tpl.replaceWith(tpl.content);
   for (const id of ['totaal', 'btw21', 'btw9']) $('#bon-' + id).addEventListener('input', bonBtwHint);
+  fdVoorbeelden(); // voorbeeldbedragen in de notatie van Regio en taal
 }
 function bonOpen(){ return current === 'facbon'; }
 function bonModusNu(){ const m = store.get('bonModus', 'scan'); return ['scan', 'kleur', 'foto'].includes(m) ? m : 'scan'; }
@@ -61,7 +62,7 @@ function bonNaarTekst(){
   el.innerHTML = html;
 }
 function bonBtwHint(){
-  const tot = fdGetal($('#bon-totaal').value), b21 = fdGetal($('#bon-btw21').value) || 0, b9 = fdGetal($('#bon-btw9').value) || 0;
+  const tot = fdInvoer($('#bon-totaal').value), b21 = fdInvoer($('#bon-btw21').value) || 0, b9 = fdInvoer($('#bon-btw9').value) || 0;
   $('#bon-btwhint').textContent = tot !== '' && (b21 || b9) ? t('Zonder btw: {bedrag}', { bedrag: FD_EUR(Math.round((tot - b21 - b9) * 100) / 100) }) : '';
 }
 function bonModus(v){
@@ -167,7 +168,7 @@ window.onFacturenBonGelezen = function(r){
   const h = bon.huidig; if (!h || !r || r.nr !== h.leesNr) return;
   if (r.error) { $('#bon-lees').textContent = r.error; return; }
   const zet = (id, v) => { const el = $('#bon-' + id); if (v == null || v === '') return; if (el.value === '' || el.value === el.dataset.auto) { el.value = v; el.dataset.auto = v; } };
-  zet('winkel', r.winkel); zet('datum', r.datum); zet('totaal', r.totaal); zet('btw21', r.btw21); zet('btw9', r.btw9); zet('betaal', r.betaalwijze); zet('cat', r.categorie);
+  zet('winkel', r.winkel); zet('datum', r.datum); zet('totaal', r.totaal && fdIn(r.totaal)); zet('btw21', r.btw21 && fdIn(r.btw21)); zet('btw9', r.btw9 && fdIn(r.btw9)); zet('betaal', r.betaalwijze); zet('cat', r.categorie);
   const n = ['winkel', 'datum', 'totaal', 'btw21', 'btw9', 'betaalwijze'].filter(k => r[k]).length;
   $('#bon-lees').textContent = !r.tekst ? t('Er is geen tekst gevonden. Vul de gegevens zelf in, of maak een scherpere foto.')
     : n ? t('Ingevuld wat Tools herkende. Controleer het en vul aan waar nodig.') : t('Tools herkende niets. Vul de gegevens zelf in.');
@@ -217,15 +218,16 @@ window.onFacturenBonBeeld = function(r){
 
 /* ---------- bewaren ---------- */
 function bonGegevens(){
-  return { winkel: $('#bon-winkel').value.trim(), datum: $('#bon-datum').value, totaal: $('#bon-totaal').value.trim(), btw21: $('#bon-btw21').value.trim(),
-    btw9: $('#bon-btw9').value.trim(), betaalwijze: $('#bon-betaal').value, categorie: $('#bon-cat').value.trim(), notitie: $('#bon-notitie').value.trim() };
+  return { winkel: $('#bon-winkel').value.trim(), datum: $('#bon-datum').value, totaal: fdUit($('#bon-totaal').value), btw21: fdUit($('#bon-btw21').value),
+    btw9: fdUit($('#bon-btw9').value), betaalwijze: $('#bon-betaal').value, categorie: $('#bon-cat').value.trim(), notitie: $('#bon-notitie').value.trim() };
 }
 function bonBewaar(){
   const h = bon.huidig; if (!h || h.laden || bon.bezig) return;
   const g = bonGegevens(), m = $('#bon-msg');
   if (!g.winkel) { m.textContent = t('Vul de winkel of het restaurant in'); $('#bon-winkel').focus(); return; }
   if (!g.datum) { m.textContent = t('Vul de datum van het bonnetje in'); $('#bon-datum').focus(); return; }
-  if (fdGetal(g.totaal) === '') { m.textContent = t('Vul het totaalbedrag in, bijv. 12,50'); $('#bon-totaal').focus(); return; }
+  if (fdGetal(g.totaal) === '') { m.textContent = t('Vul het totaalbedrag in, bijv. {bedrag}', { bedrag: fmtNumIn(12.5, 2) }); $('#bon-totaal').focus(); return; }
+  { const f = fdBedragFout($('#bon-totaal').value) || fdBedragFout($('#bon-btw21').value, true) || fdBedragFout($('#bon-btw9').value, true); if (f) { m.textContent = f; return; } }
   if (h.soort === 'foto' && !h.fotos.length) { m.textContent = t('Maak eerst een foto van het bonnetje'); return; }
   const doe = () => {
     bon.bezig = true; $('#bon-bewaar').disabled = true; m.classList.remove('bad'); uiWachtTekst(m, t('Bewaren…'));

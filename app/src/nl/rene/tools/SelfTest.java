@@ -254,7 +254,7 @@ final class SelfTest {
         try {
             StatFs s = new StatFs(c.getFilesDir().getPath());
             long free = s.getAvailableBytes();
-            String gb = String.format(java.util.Locale.US, "%.1f GB", free / 1e9);
+            String gb = Regio.size(c, free, 1, 1); // in de notatie van Regio en taal
             return free > 1_000_000_000L ? item("storage", "Opslag", "ok", gb + " vrij.", null)
                     : item("storage", "Opslag", "warn", "Nog maar " + gb + " vrij; het spraakmodel en backups hebben ruimte nodig.", null);
         } catch (Exception e) { return item("storage", "Opslag", "warn", "Onbekend.", null); }

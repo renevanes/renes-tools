@@ -342,11 +342,11 @@ if (!window.Android) window.Android = (function(){
     callsStatus(){ return JSON.stringify(this._calls.st); },
     _notes:'[{"id":"a1","title":"Boodschappen","text":"","updated":1759480000000,"items":[{"id":"i1","text":"Melk","done":false},{"id":"i2","text":"Brood","done":true},{"id":"i3","text":"Kaas","done":false}]}]',
     _ct:{perm:false,write:false,v:0,list:[
-      {k:'k1',n:'Moeder',id:1,u:Date.now()-864e5,f:{Naam:'Moeder',Telefoon:'06 11122233 (mobiel)',Favoriet:'ja'}},
+      {k:'k1',n:'Moeder',id:1,u:Date.now()-864e5,f:{Naam:'Moeder',Telefoon:'06 11122233 (mobiel)',Verjaardag:'1956-03-02',Favoriet:'ja'}},
       {k:'k2',n:'Jos de Vries',id:2,u:Date.now()-5*864e5,f:{Naam:'Jos de Vries',Telefoon:'010 999 8888 (werk)','E-mail':'jos@example.nl',Bedrijf:'Voorbeeld BV',Functie:'Ontwikkelaar'}},
       {k:'k3',n:'Huisarts',id:3,u:Date.now()-40*864e5,f:{Naam:'Huisarts',Telefoon:'010 123 4567',Adres:'Coolsingel 1, Rotterdam'}}],
       versions:[{v:2,t:Date.now()-864e5,count:3,added:0,removed:1,changed:1,first:false,full:true,changes:[
-        {kind:'~',k:'k1',n:'Moeder',d:[['Telefoon','06 11122200 (mobiel)','06 11122233 (mobiel)']]},
+        {kind:'~',k:'k1',n:'Moeder',d:[['Telefoon','06 11122200 (mobiel)','06 11122233 (mobiel)'],['Verjaardag','--03-02','1956-03-02']]},
         {kind:'-',k:'k9',n:'Oude buurman',d:[['Naam','Oude buurman',''],['Telefoon','0612000000 (mobiel)','']]}]},
         {v:1,t:Date.now()-30*864e5,count:3,added:3,removed:0,changed:0,first:true,full:true,changes:[]}]},
     contactsInfo(){ const c=this._ct; return JSON.stringify({perm:c.perm,write:c.write,dest:this._wa.info.dest,lastCheck:Date.now()}); },
@@ -1953,6 +1953,7 @@ if (!window.Android) window.Android = (function(){
     facturenDossierControleer(){ const f = this._fa; f.calls.push(['controleer']); setTimeout(() => { let n = 0; Object.values(f.dos || {}).forEach(s => { if (s.leverancier === 'bonnetjes') return; const m = s.meta || {}, z = m.zelf || (m.bron === 'zelf' ? ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].filter(k => m[k]) : []), p = s._pdf || {}, nw = { ...m, versie: 5 }; let ander = false; ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].forEach(k => { if (z.includes(k)) return; if ((p[k] || '') !== (m[k] || '')) ander = true; if (p[k]) nw[k] = p[k]; else delete nw[k]; }); if (ander) n++; s.meta = nw; }); onFacturenHerkend({ aantal: n, pdfTekst: true, alles: true }); }, 150); },
     facturenDossierMeta(sha, json){ const s = (this._fa.dos || {})[sha], m = JSON.parse(json); if (!s) return 'Factuur niet gevonden in het dossier';
       if ([m.datum, m.vervaldatum, m.betaald].some(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return 'Datum als JJJJ-MM-DD, bijv. 2026-10-05'; if (m.bedrag && !/^-?\d+([.,]\d{1,2})?$/.test(m.bedrag.replace(/\./g, ''))) return 'Bedrag als 123,45';
+      ['bedrag', 'btw', 'btw21', 'btw9'].forEach(k => { if (m[k]) { const v = fdGetal(m[k]); if (v !== '') m[k] = v.toFixed(2).replace('.', ','); } }); // zoals FacturenDossier.bedrag: als 1234,56 bewaren
       if (m.leverancierNaam) s.leverancierNaam = m.leverancierNaam; delete m.leverancierNaam;
       const o = s.meta || {}, oz = o.zelf || (o.bron === 'zelf' ? ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].filter(k => o[k]) : []), V = ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'];
       const zelf = V.filter(k => s.leverancier === 'bonnetjes' || oz.includes(k) || (o[k] || '') !== (m[k] || '')), herk = V.some(k => m[k] && !zelf.includes(k));

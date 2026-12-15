@@ -55,19 +55,29 @@ final class Birthdays {
         return cache;
     }
 
-    /** "1980-05-17", "--05-17", "19800517" → {jaar (0 = onbekend), maand, dag}. */
+    private static final java.util.regex.Pattern ZONDER_JAAR = java.util.regex.Pattern.compile("^--(\\d{2})-?(\\d{2})$"),
+            JMD = java.util.regex.Pattern.compile("^(\\d{4})-?(\\d{2})-?(\\d{2})(?:[T ].*)?$"),
+            DMJ = java.util.regex.Pattern.compile("^(\\d{1,2})[-./](\\d{1,2})[-./](\\d{4})$");
+
+    /**
+     * "1980-05-17", "--05-17", "--0517", "19800517", "17-05-1980", "17.05.1980" → {jaar (0 = onbekend), maand, dag}, of null.
+     * Precies zoals rgVrijeDatum in de interface (02-regio.js): wat het scherm Contacten als datum toont, telt hier ook mee.
+     */
     static int[] parse(String s) {
         if (s == null) return null;
         s = s.trim();
-        try {
-            if (s.startsWith("--")) { String[] p = s.substring(2).split("-"); return new int[]{0, Integer.parseInt(p[0]), Integer.parseInt(p[1].substring(0, 2))}; }
-            if (s.matches("\\d{8}")) return new int[]{Integer.parseInt(s.substring(0, 4)), Integer.parseInt(s.substring(4, 6)), Integer.parseInt(s.substring(6, 8))};
-            String[] p = s.split("[-T ]");
-            int y = Integer.parseInt(p[0]), m = Integer.parseInt(p[1]), d = Integer.parseInt(p[2]);
-            if (m < 1 || m > 12 || d < 1 || d > 31) return null;
-            return new int[]{y < 1800 ? 0 : y, m, d};
-        } catch (Exception e) { return null; }
+        int y, m, d;
+        java.util.regex.Matcher x;
+        if ((x = ZONDER_JAAR.matcher(s)).matches()) { y = 0; m = Integer.parseInt(x.group(1)); d = Integer.parseInt(x.group(2)); }
+        else if ((x = JMD.matcher(s)).matches()) { y = Integer.parseInt(x.group(1)); m = Integer.parseInt(x.group(2)); d = Integer.parseInt(x.group(3)); }
+        else if ((x = DMJ.matcher(s)).matches()) { y = Integer.parseInt(x.group(3)); m = Integer.parseInt(x.group(2)); d = Integer.parseInt(x.group(1)); }
+        else return null;
+        if (y < 1800) y = 0;
+        if (m < 1 || m > 12 || d < 1 || d > MAX_DAG[m - 1] || (m == 2 && d == 29 && y > 0 && !(y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)))) return null;
+        return new int[]{y, m, d};
     }
+
+    private static final int[] MAX_DAG = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
     static boolean passedThisYear(int m, int d, Calendar now) {
         int cm = now.get(Calendar.MONTH) + 1, cd = now.get(Calendar.DAY_OF_MONTH);
