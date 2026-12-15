@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.378",
+    "date": "2026-12-15",
+    "changes": [
+      "Contacten: een contact of versie die open stond, toont de tijd meteen in de klok en datumnotatie die je bij Regio en taal kiest.",
+      "Podcasts, radio en voorlezen: Hoe fijn de volumeknoppen zijn kies je nu met een schuif, met tussenstapjes (vanaf 1,25 keer zo fijn). Gemiddeld en groot per druk zijn nu zo'n 7% en 13% van het volume, ook op telefoons die van zichzelf veel stappen hebben."
+    ]
+  },
+  {
     "version": "1.377",
     "date": "2026-12-15",
     "changes": [
