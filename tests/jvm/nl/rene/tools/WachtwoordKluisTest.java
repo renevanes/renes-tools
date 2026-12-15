@@ -36,6 +36,7 @@ public class WachtwoordKluisTest {
         mappen();
         opschonen();
         herkomst();
+        mappenBeheren();
         backup();
         System.out.println("WachtwoordKluisTest OK");
     }
@@ -326,6 +327,63 @@ public class WachtwoordKluisTest {
         boolean fout = false;
         try { o.leegBron(""); } catch (IllegalArgumentException e) { fout = true; }
         check(fout, "alleen bekende bronnen");
+    }
+
+    static void mappenBeheren() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> kp = new java.util.ArrayList<>();
+        WachtwoordLijst.Item a = bron("a", "A", "u", "p1"); a.map = "Internet"; kp.add(a);
+        WachtwoordLijst.Item b = bron("b", "B", "u", "p2"); b.map = "Internet/Winkels"; kp.add(b);
+        WachtwoordLijst.Item c = bron("c", "C", "u", "p3"); kp.add(c);
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 1);
+        // Een lege map blijft bestaan en gaat mee in het bestand.
+        check(k.maakMap("Werk/Klanten").equals("Werk/Klanten"), "map gemaakt");
+        check(k.maakMap("werk/klanten").equals("Werk/Klanten"), "bestaat al (hoofdletters tellen niet)");
+        check(k.maakMap(" / ").isEmpty(), "lege naam kan niet");
+        check(k.mappen().equals(java.util.Arrays.asList("Internet", "Internet/Winkels", "Werk", "Werk/Klanten")), "mappen: " + k.mappen());
+        WachtwoordKluis terug = WachtwoordKluis.lees(k.json());
+        check(terug.mappen().contains("Werk/Klanten"), "lege map na lezen");
+        check(WachtwoordKluis.submappen(k.mappen(), "").equals(java.util.Arrays.asList("Internet", "Werk")), "bovenste mappen");
+        check(k.aantalIn("Internet") == 2 && k.aantalIn("Werk") == 0, "aantal in een map, ook dieper");
+        // Verplaatsen: telt niet als aanpassing, en de map volgt de bron daarna niet meer.
+        check(k.verplaats(java.util.Collections.singletonList(vind(k, "C").id), "Werk/Klanten") == 1, "verplaatst");
+        check(!vind(k, "C").eigen && vind(k, "C").map.equals("Werk/Klanten"), "in de map, niet aangepast");
+        check(k.verplaats(java.util.Collections.singletonList(vind(k, "C").id), "Werk/Klanten") == 0, "al daar");
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 2);
+        check(vind(k, "C").map.equals("Werk/Klanten"), "bijwerken laat de eigen map staan");
+        // Hernoemen: alles erin gaat mee, ook lege mappen en items dieper.
+        check(k.hernoemMap("Internet", "Web") == null, "hernoemd");
+        check(vind(k, "A").map.equals("Web") && vind(k, "B").map.equals("Web/Winkels"), "items mee: " + vind(k, "B").map);
+        check(!k.mappen().contains("Internet"), "oude naam weg");
+        check("in zichzelf".equals(k.hernoemMap("Web", "Web/Winkels/Web")), "niet in zichzelf");
+        check("bestaat".equals(k.hernoemMap("Web", "Werk")), "niet over een andere map");
+        check("naam".equals(k.hernoemMap("Web", "")), "lege naam");
+        check(k.hernoemMap("Werk", "werk") == null && k.mappen().contains("werk") && vind(k, "C").map.equals("werk/Klanten"), "alleen hoofdletters");
+        // Verplaatsen van een map = hernoemen naar een ander pad.
+        check(k.hernoemMap("werk", "Web/werk") == null && vind(k, "C").map.equals("Web/werk/Klanten"), "map in een map gezet");
+        check(k.mappen().contains("Web/werk/Klanten") && !k.mappen().contains("werk"), "lege map mee: " + k.mappen());
+        // Te diep kan niet (en verandert niets).
+        String diep = "a/b/c/d/e/f/g";
+        check(!k.maakMap(diep).isEmpty(), "zeven diep kan");
+        check("te lang".equals(k.hernoemMap("a", "Web/werk/a")), "dan te diep");
+        check(k.mappen().contains(diep) && vind(k, "A").map.equals("Web"), "niets veranderd");
+        check("naam".equals(k.hernoemMap("Bestaat/Niet", "Iets")), "een map die er niet is");
+        // Map verwijderen: items en mappen erin gaan een map omhoog, er gaat niets weg.
+        int n = k.items.size();
+        check(k.verwijderMap("Web") == 3, "drie items omhoog");
+        check(k.items.size() == n && vind(k, "A").map.isEmpty() && vind(k, "B").map.equals("Winkels") && vind(k, "C").map.equals("werk/Klanten"), "omhoog");
+        check(k.mappen().contains("werk/Klanten") && !k.mappen().contains("Web"), "mappen omhoog: " + k.mappen());
+        check(k.verwijderMap("a/b/c/d/e/f/g") == 0 && !k.mappen().contains(diep) && k.mappen().contains("a/b/c/d/e/f"), "lege map weg");
+        // Een map die leeg raakt door verplaatsen blijft staan.
+        k.verplaats(java.util.Collections.singletonList(vind(k, "B").id), "");
+        check(vind(k, "B").map.isEmpty() && k.mappen().contains("Winkels"), "leeg geraakte map blijft");
+        // Leeg maakt ook de mappen leeg.
+        k.leeg();
+        check(k.mappen().isEmpty(), "leeg: geen mappen");
+        // Een kluis zonder het veld (ouder) leest gewoon.
+        org.json.JSONObject o = new org.json.JSONObject(new WachtwoordKluis().json());
+        o.remove("mappen");
+        check(WachtwoordKluis.lees(o.toString()).eigenMappen.isEmpty(), "oudere kluis");
     }
 
     static void herkomst() throws Exception {

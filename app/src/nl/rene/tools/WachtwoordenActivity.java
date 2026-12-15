@@ -672,8 +672,17 @@ public final class WachtwoordenActivity extends Activity {
 
     // ---------- lijst ----------
 
-    /** Welke items de lijst toont: alles, fav, login, notitie, 2fa, letop, verschil of map:<naam>. */
+    /** Welke items de lijst toont: alles, fav, login, notitie, 2fa, letop, verschil of bron:<herkomst>. */
     private String filter = "alles";
+    /** De map die open is ("" = bovenaan), als pad met /. */
+    private String hier = "";
+    /** Weergave van de mappen: als boom (in- en uitklappen) of als verkenner (map voor map). Instelling {@code weergave}. */
+    private boolean boom;
+    /** In de boom: welke mappen open zijn (kleine letters). Alleen in het geheugen. */
+    private final java.util.Set<String> boomOpen = new java.util.HashSet<>();
+    /** Bouwt de rijen van de lijst opnieuw op zonder het scherm opnieuw te maken (gezet door lijst()). */
+    private Runnable herVul;
+    static final String PREFS = "wachtwoorden";
     /** naam of gewijzigd. */
     private String sortering = "naam";
     private java.util.Set<String> letOp = new java.util.HashSet<>();
@@ -690,8 +699,7 @@ public final class WachtwoordenActivity extends Activity {
             case "letop": return letOp.contains(i.id);
             case "verschil": return i.conflict != null;
             default:
-                if (filter.startsWith("bron:")) return filter.substring(5).equals(i.vandaan());
-                return !filter.startsWith("map:") || WachtwoordKluis.inMap(i.map, filter.substring(4), true);
+                return !filter.startsWith("bron:") || filter.substring(5).equals(i.vandaan());
         }
     }
 
@@ -711,13 +719,29 @@ public final class WachtwoordenActivity extends Activity {
         kop.setOrientation(LinearLayout.HORIZONTAL);
         kop.setGravity(Gravity.CENTER_VERTICAL);
         final boolean kiezen = kies != null;
+        List<String> mappen = kluis.mappen();
+        // De open map bestaat niet meer (hernoemd, weg): de dichtstbijzijnde map erboven.
+        while (!hier.isEmpty() && !bevat(mappen, hier)) hier = WachtwoordKluis.mapOuder(hier);
+        for (String m : mappen) if (m.equalsIgnoreCase(hier)) hier = m;
+        boom = "boom".equals(getSharedPreferences(PREFS, MODE_PRIVATE).getString("weergave", "verkenner"));
+        if (boom && !hier.isEmpty()) {
+            // Van verkenner naar boom: de map die open was, staat open in de boom.
+            for (String m = hier; !m.isEmpty(); m = WachtwoordKluis.mapOuder(m)) boomOpen.add(m.toLowerCase(Locale.ROOT));
+            hier = "";
+        }
+        final String ouder = WachtwoordKluis.mapOuder(hier);
+        Runnable omhoog = () -> { hier = ouder; lijstPositie = 0; lijst(""); };
         if (kiezen) {
             kies.retainAll(ids());
             terug = () -> { kies = null; lijst(""); };
             kop.addView(icoon(R.drawable.ic_close, tr("Stoppen met kiezen", "Stop selecting"), () -> { kies = null; lijst(""); }));
+        } else if (!hier.isEmpty()) {
+            terug = omhoog;
+            kop.addView(icoon(R.drawable.ic_back, ouder.isEmpty() ? tr("Terug naar alle wachtwoorden", "Back to all passwords")
+                    : tr("Terug naar map ", "Back to folder ") + WachtwoordKluis.mapNaam(ouder), omhoog));
         }
         TextView titel = new TextView(this);
-        titel.setText(kiezen ? gekozenTekst() : tr("Wachtwoorden", "Passwords"));
+        titel.setText(kiezen ? gekozenTekst() : hier.isEmpty() ? tr("Wachtwoorden", "Passwords") : WachtwoordKluis.mapNaam(hier));
         titel.setTextSize(kiezen ? 22 : 26); titel.setTextColor(ink); titel.setTypeface(Typeface.DEFAULT_BOLD);
         titel.setSingleLine(true); titel.setEllipsize(TextUtils.TruncateAt.END);
         titel.setAccessibilityLiveRegion(kiezen ? View.ACCESSIBILITY_LIVE_REGION_POLITE : View.ACCESSIBILITY_LIVE_REGION_NONE);
@@ -748,9 +772,40 @@ public final class WachtwoordenActivity extends Activity {
             letOpVan = kluis; letOpVersie = versie;
         }
         int verschil = kluis.conflicten();
-        List<String> mappen = kluis.mappen();
-        if (("verschil".equals(filter) && verschil == 0) || ("letop".equals(filter) && letOp.isEmpty())
-                || (filter.startsWith("map:") && !bevat(mappen, filter.substring(4)))) filter = "alles";
+        if (("verschil".equals(filter) && verschil == 0) || ("letop".equals(filter) && letOp.isEmpty())) filter = "alles";
+
+        // Het pad van de open map: elke map erin is aan te tikken.
+        if (!hier.isEmpty()) {
+            HorizontalScrollView ps = new HorizontalScrollView(this);
+            ps.setHorizontalScrollBarEnabled(false);
+            LinearLayout pad = new LinearLayout(this);
+            pad.setOrientation(LinearLayout.HORIZONTAL);
+            pad.setGravity(Gravity.CENTER_VERTICAL);
+            ps.addView(pad);
+            List<String> stappen = new ArrayList<>();
+            stappen.add("");
+            for (String m = hier; !m.isEmpty(); m = WachtwoordKluis.mapOuder(m)) stappen.add(1, m);
+            for (int n = 0; n < stappen.size(); n++) {
+                String m = stappen.get(n);
+                boolean laatste = n == stappen.size() - 1;
+                if (n > 0) { TextView sep = new TextView(this); sep.setText(" › "); sep.setTextColor(muted); sep.setTextSize(14);
+                    sep.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); pad.addView(sep); }
+                TextView st = new TextView(this);
+                st.setText(m.isEmpty() ? tr("Wachtwoorden", "Passwords") : WachtwoordKluis.mapNaam(m));
+                st.setTextSize(14);
+                st.setTextColor(laatste ? ink : primary);
+                if (laatste) st.setTypeface(Typeface.DEFAULT_BOLD);
+                st.setMinHeight(dp(40)); st.setGravity(Gravity.CENTER_VERTICAL);
+                st.setPadding(dp(2), 0, dp(2), 0);
+                if (!laatste) {
+                    st.setContentDescription(tr("Naar ", "Go to ") + (m.isEmpty() ? tr("alle wachtwoorden", "all passwords") : tr("map ", "folder ") + WachtwoordKluis.mapNaam(m)));
+                    st.setOnClickListener(v -> { hier = m; lijstPositie = 0; lijst(""); });
+                }
+                pad.addView(st);
+            }
+            p.addView(ps, new LinearLayout.LayoutParams(-1, -2));
+            ps.post(() -> ps.fullScroll(View.FOCUS_RIGHT));
+        }
 
         EditText veld = new EditText(this);
         veld.setHint(tr("Zoek in je kluis", "Search your vault"));
@@ -795,23 +850,6 @@ public final class WachtwoordenActivity extends Activity {
             TextView c = chip(chips, herk[n][1] + " (" + perHerk[n] + ")", f.equals(filter), () -> { filter = f; lijstPositie = 0; lijst(""); });
             c.setContentDescription(tr("Alleen ", "Only ") + herk[n][1].toLowerCase(Locale.ROOT) + ", " + perHerk[n]);
         }
-        // Mappen zoals in KeePass: bovenaan de mappen op het hoogste niveau; in een map terug naar boven, de map zelf en de mappen erin.
-        String inMap = filter.startsWith("map:") ? filter.substring(4) : "";
-        if (!inMap.isEmpty()) {
-            chips.removeAllViews();
-            String ouder = WachtwoordKluis.mapOuder(inMap);
-            TextView op = chip(chips, "‹ " + (ouder.isEmpty() ? tr("Alles", "All") : WachtwoordKluis.mapNaam(ouder)), false,
-                    () -> { filter = ouder.isEmpty() ? "alles" : "map:" + ouder; lijstPositie = 0; lijst(""); });
-            op.setContentDescription(tr("Terug naar ", "Back to ") + (ouder.isEmpty() ? tr("alles", "all") : ouder));
-            TextView hier = chip(chips, "📂 " + WachtwoordKluis.mapNaam(inMap), true, () -> { });
-            hier.setClickable(false);
-            hier.setContentDescription(tr("Map ", "Folder ") + inMap);
-        }
-        for (String m : WachtwoordKluis.submappen(mappen, inMap)) {
-            TextView c = chip(chips, "▸ " + WachtwoordKluis.mapNaam(m), false, () -> { filter = "map:" + m; lijstPositie = 0; lijst(""); });
-            c.setContentDescription(tr("Map ", "Folder ") + m);
-        }
-
         LinearLayout regel = new LinearLayout(this);
         regel.setOrientation(LinearLayout.HORIZONTAL);
         regel.setGravity(Gravity.CENTER_VERTICAL);
@@ -819,6 +857,16 @@ public final class WachtwoordenActivity extends Activity {
         telling.setTextSize(13); telling.setTextColor(muted);
         telling.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         regel.addView(telling, new LinearLayout.LayoutParams(0, -2, 1));
+        if (!kiezen) {
+            TextView nm = new TextView(this);
+            nm.setText(tr("+ Nieuwe map", "+ New folder"));
+            nm.setTextSize(13); nm.setTextColor(primary);
+            nm.setMinHeight(dp(40)); nm.setGravity(Gravity.CENTER_VERTICAL);
+            nm.setPadding(dp(8), 0, dp(8), 0);
+            nm.setContentDescription(hier.isEmpty() ? tr("Nieuwe map", "New folder") : tr("Nieuwe map in ", "New folder in ") + WachtwoordKluis.mapNaam(hier));
+            nm.setOnClickListener(v -> nieuweMap(hier, m -> lijst(tr("Map ", "Folder ") + WachtwoordKluis.mapNaam(m) + tr(" gemaakt.", " created."))));
+            regel.addView(nm);
+        }
         TextView sorteer = new TextView(this);
         sorteer.setText("naam".equals(sortering) ? tr("Op naam", "By name") : tr("Laatst gewijzigd", "Recently changed"));
         sorteer.setTextSize(13); sorteer.setTextColor(primary);
@@ -833,20 +881,41 @@ public final class WachtwoordenActivity extends Activity {
         lijst.setDivider(null);
         lijst.setClipToPadding(false);
         lijst.setPadding(0, 0, 0, dp(88));
+        // Rijen: eerst de mappen (String), dan de items.
+        final List<Object> rijen = new ArrayList<>();
         final List<WachtwoordKluis.Item> zichtbaar = new ArrayList<>();
-        Rijen adapter = new Rijen(this, zichtbaar);
+        final java.util.Map<String, Integer> perMap = new java.util.HashMap<>();
+        final java.util.Map<Object, Integer> diepte = new java.util.IdentityHashMap<>();
+        Rijen adapter = new Rijen(this, rijen, perMap, diepte);
         lijst.setAdapter(adapter);
         lijst.setOnItemClickListener((parent, view, pos, id) -> {
+            if (pos < 0 || pos >= rijen.size()) return;
+            Object o = rijen.get(pos);
+            if (o instanceof String && diepte.containsKey(o)) {
+                // Boom: in- of uitklappen, de lijst blijft staan.
+                String k = ((String) o).toLowerCase(Locale.ROOT);
+                if (!boomOpen.remove(k)) boomOpen.add(k);
+                if (herVul != null) herVul.run();
+                return;
+            }
+            if (o instanceof String) { hier = (String) o; lijstPositie = 0; lijst(""); return; }
             lijstPositie = lijst.getFirstVisiblePosition();
-            if (pos < 0 || pos >= zichtbaar.size()) return;
-            if (kies != null) wisselKeuze(zichtbaar.get(pos).id);
-            else detail(zichtbaar.get(pos).id);
+            WachtwoordKluis.Item i = (WachtwoordKluis.Item) o;
+            if (kies != null) wisselKeuze(i.id);
+            else detail(i.id);
         });
         lijst.setOnItemLongClickListener((parent, view, pos, id) -> {
-            if (pos < 0 || pos >= zichtbaar.size()) return false;
+            if (pos < 0 || pos >= rijen.size()) return false;
             lijstPositie = lijst.getFirstVisiblePosition();
-            if (kies != null) wisselKeuze(zichtbaar.get(pos).id);
-            else snelMenu(zichtbaar.get(pos));
+            Object o = rijen.get(pos);
+            if (o instanceof String) {
+                if (kies == null) mapMenu((String) o);
+                else if (!diepte.containsKey(o)) { hier = (String) o; lijstPositie = 0; lijst(""); }
+                return true;
+            }
+            WachtwoordKluis.Item i = (WachtwoordKluis.Item) o;
+            if (kies != null) wisselKeuze(i.id);
+            else snelMenu(i);
             return true;
         });
         p.addView(lijst, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -862,17 +931,17 @@ public final class WachtwoordenActivity extends Activity {
             onder.setOrientation(LinearLayout.VERTICAL);
             onder.setPadding(0, dp(6), 0, dp(10));
             rij(onder, alles, niets);
-            Button weg = actie(onder, "", true, this::verwijderGekozen);
+            Button naar = knop(tr("Verplaatsen", "Move"), false, this::verplaatsGekozen);
+            Button weg = knop("", true, this::verwijderGekozen);
+            rij(onder, naar, weg);
             p.addView(onder, new LinearLayout.LayoutParams(-1, -2));
             lijst.setPadding(0, 0, 0, dp(8));
             // Een tik werkt alleen de titel, de knop en de vinkjes bij: de lijst blijft staan waar hij stond.
             kiesBij = () -> {
                 if (kies == null) return;
                 titel.setText(gekozenTekst());
-                weg.setText(kies.isEmpty() ? tr("Kies wat je wilt verwijderen", "Choose what to delete")
-                        : tr("Verwijderen (", "Delete (") + kies.size() + ")");
-                weg.setEnabled(!kies.isEmpty());
-                weg.setAlpha(kies.isEmpty() ? 0.5f : 1f);
+                weg.setText(kies.isEmpty() ? tr("Verwijderen", "Delete") : tr("Verwijderen (", "Delete (") + kies.size() + ")");
+                for (Button k : new Button[]{weg, naar}) { k.setEnabled(!kies.isEmpty()); k.setAlpha(kies.isEmpty() ? 0.5f : 1f); }
                 adapter.notifyDataSetChanged();
             };
             kiesBij.run();
@@ -896,27 +965,88 @@ public final class WachtwoordenActivity extends Activity {
             if (kluis == null) return;
             toonHerkomst = soortenHerkomst() > 1;
             zichtbaar.clear();
+            rijen.clear();
+            diepte.clear();
             boolean zoeken = !zoek.trim().isEmpty();
-            for (WachtwoordKluis.Item i : kluis.items) if (pastFilter(i) && WachtwoordKluis.past(i, zoek)) zichtbaar.add(i);
+            // Zonder zoeken of filter: als een verkenner (mappen, dan wat precies in deze map staat). Anders alles in deze
+            // map en de mappen eronder, met het pad in de rij.
+            verkenner = !zoeken && "alles".equals(filter);
+            List<String> sub = verkenner && !boom ? WachtwoordKluis.submappen(kluis.mappen(), hier) : new ArrayList<>();
+            perMap.clear();
+            for (WachtwoordKluis.Item i : kluis.items) {
+                for (String m = i.map; !m.isEmpty(); m = WachtwoordKluis.mapOuder(m)) {
+                    String k = m.toLowerCase(Locale.ROOT);
+                    Integer t = perMap.get(k);
+                    perMap.put(k, t == null ? 1 : t + 1);
+                }
+                if (!pastFilter(i) || !WachtwoordKluis.past(i, zoek)) continue;
+                if (verkenner && !boom ? i.map.equalsIgnoreCase(hier) : hier.isEmpty() || WachtwoordKluis.inMap(i.map, hier, true)) zichtbaar.add(i);
+            }
             if ("gewijzigd".equals(sortering)) java.util.Collections.sort(zichtbaar, (x, y) -> Long.compare(y.gewijzigd, x.gewijzigd));
-            else if (!zoeken && "alles".equals(filter)) {
+            else if (verkenner) {
                 // Favorieten bovenaan, de rest op naam (de kluis is al op naam).
                 List<WachtwoordKluis.Item> fav = new ArrayList<>();
                 for (WachtwoordKluis.Item i : zichtbaar) if (i.favoriet) fav.add(i);
                 zichtbaar.removeAll(fav);
                 zichtbaar.addAll(0, fav);
             }
+            if (verkenner && boom) {
+                // De boom: per map de mappen erin (open of dicht), dan de items, ingesprongen.
+                java.util.Map<String, List<WachtwoordKluis.Item>> perPad = new java.util.HashMap<>();
+                for (WachtwoordKluis.Item i : zichtbaar) {
+                    String k = i.map.toLowerCase(Locale.ROOT);
+                    List<WachtwoordKluis.Item> l = perPad.get(k);
+                    if (l == null) { l = new ArrayList<>(); perPad.put(k, l); }
+                    l.add(i);
+                }
+                List<String> alle = kluis.mappen();
+                boomOpen.retainAll(kleineLetters(alle));
+                zichtbaar.clear();
+                boomVul("", 0, alle, perPad, rijen, diepte, zichtbaar);
+                sub = alle;
+            } else {
+                rijen.addAll(sub);
+                rijen.addAll(zichtbaar);
+            }
             adapter.notifyDataSetChanged();
             int n = kluis.items.size();
-            telling.setText(n == 0 ? tr("Nog niets. Tik op + voor een nieuw item, of haal je wachtwoorden binnen bij ⋯ → Importeren.",
+            List<String> tel = new ArrayList<>();
+            if (!sub.isEmpty()) tel.add(sub.size() == 1 ? tr("1 map", "1 folder") : sub.size() + tr(" mappen", " folders"));
+            if (!zichtbaar.isEmpty()) tel.add(zichtbaar.size() == 1 ? tr("1 item", "1 item") : zichtbaar.size() + tr(" items", " items"));
+            telling.setText(n == 0 && sub.isEmpty() && hier.isEmpty() ? tr("Nog niets. Tik op + voor een nieuw item, of haal je wachtwoorden binnen bij ⋯ → Importeren.",
                     "Nothing yet. Tap + for a new item, or bring in your passwords under ⋯ → Import.")
-                    : !zoeken && "alles".equals(filter) ? (n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"))
-                    : zichtbaar.isEmpty() ? (filter.startsWith("map:") ? tr("Deze map is leeg", "This folder is empty") : tr("Niets gevonden", "Nothing found"))
-                    : zichtbaar.size() + tr(" gevonden", " found"));
+                    : verkenner && boom ? (n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"))
+                            + (sub.isEmpty() ? "" : " · " + (sub.size() == 1 ? tr("1 map", "1 folder") : sub.size() + tr(" mappen", " folders")))
+                    : verkenner ? (rijen.isEmpty() ? tr("Deze map is leeg. Zet er items in: lang drukken op een item → Verplaatsen naar map.",
+                            "This folder is empty. Put items in it: long-press an item → Move to folder.") : TextUtils.join(" · ", tel))
+                    : zichtbaar.isEmpty() ? tr("Niets gevonden", "Nothing found")
+                    : zichtbaar.size() + tr(" gevonden", " found") + (hier.isEmpty() ? "" : tr(" in deze map", " in this folder")));
         };
         veld.addTextChangedListener(new Zoeker(this, vul));
+        herVul = vul;
         vul.run();
-        lijst.setSelection(Math.min(lijstPositie, Math.max(0, zichtbaar.size() - 1)));
+        lijst.setSelection(Math.min(lijstPositie, Math.max(0, rijen.size() - 1)));
+    }
+
+    /** Toont de lijst nu de mappen (geen zoekvraag of filter)? Dan als verkenner of als boom ({@link #boom}). */
+    private boolean verkenner = true;
+
+    private static java.util.Set<String> kleineLetters(List<String> l) {
+        java.util.Set<String> s = new java.util.HashSet<>();
+        for (String x : l) s.add(x.toLowerCase(Locale.ROOT));
+        return s;
+    }
+
+    /** Eén niveau van de boom: de mappen onder {@code ouder} (met wat erin staat als ze open zijn), dan de items daar. */
+    private void boomVul(String ouder, int diep, List<String> alle, java.util.Map<String, List<WachtwoordKluis.Item>> perPad,
+                         List<Object> rijen, java.util.Map<Object, Integer> diepte, List<WachtwoordKluis.Item> zichtbaar) {
+        for (String m : WachtwoordKluis.submappen(alle, ouder)) {
+            rijen.add(m);
+            diepte.put(m, diep);
+            if (boomOpen.contains(m.toLowerCase(Locale.ROOT))) boomVul(m, diep + 1, alle, perPad, rijen, diepte, zichtbaar);
+        }
+        List<WachtwoordKluis.Item> hierIn = perPad.get(ouder.toLowerCase(Locale.ROOT));
+        if (hierIn != null) for (WachtwoordKluis.Item i : hierIn) { rijen.add(i); diepte.put(i, diep); zichtbaar.add(i); }
     }
 
     /** In de rij tonen waar een item vandaan komt (als er meer dan één herkomst in de kluis is). */
@@ -969,8 +1099,11 @@ public final class WachtwoordenActivity extends Activity {
         if (!i.gebruiker.isEmpty()) onder.add(WachtwoordLijst.kort(i.gebruiker, 160));
         else if (WachtwoordKluis.NOTITIE.equals(i.soort)) onder.add(tr("Notitie", "Note"));
         if (!i.totp.isEmpty()) onder.add("2FA");
-        if (filter.startsWith("map:") && i.map.length() > filter.length() - 4)
-            onder.add("▸ " + i.map.substring(filter.length() - 3).replace("/", " ▸ "));
+        if (!verkenner && !i.map.equalsIgnoreCase(hier)) {
+            // In de resultaten: waar het staat, gezien vanaf de open map.
+            String rel = hier.isEmpty() ? i.map : i.map.substring(Math.min(i.map.length(), hier.length() + 1));
+            if (!rel.isEmpty()) onder.add("📁 " + rel.replace("/", " ▸ "));
+        }
         if (toonHerkomst && !filter.startsWith("bron:")) onder.add(herkomstNaam(i));
         if (i.conflict != null) onder.add(tr("verschil met ", "differs from ") + bronNaam(i.bron));
         else if (letOp.contains(i.id)) onder.add(tr("let op", "attention"));
@@ -1011,15 +1144,232 @@ public final class WachtwoordenActivity extends Activity {
         }
     }
 
-    /** De lijst zelf: maakt een rij pas als hij in beeld komt. */
+    /** De lijst zelf: maakt een rij pas als hij in beeld komt. Een String is een map, de rest items. */
     static final class Rijen extends BaseAdapter {
         private final WachtwoordenActivity a;
-        private final List<WachtwoordKluis.Item> items;
-        Rijen(WachtwoordenActivity a, List<WachtwoordKluis.Item> items) { this.a = a; this.items = items; }
-        @Override public int getCount() { return items.size(); }
-        @Override public Object getItem(int p) { return items.get(p); }
+        private final List<Object> rijen;
+        private final java.util.Map<String, Integer> perMap;
+        private final java.util.Map<Object, Integer> diepte;
+        Rijen(WachtwoordenActivity a, List<Object> rijen, java.util.Map<String, Integer> perMap, java.util.Map<Object, Integer> diepte) {
+            this.a = a; this.rijen = rijen; this.perMap = perMap; this.diepte = diepte;
+        }
+        @Override public int getCount() { return rijen.size(); }
+        @Override public Object getItem(int p) { return rijen.get(p); }
         @Override public long getItemId(int p) { return p; }
-        @Override public View getView(int p, View oud, ViewGroup ouder) { return a.rij(items.get(p)); }
+        @Override public View getView(int p, View oud, ViewGroup ouder) {
+            Object o = rijen.get(p);
+            if (o instanceof String) {
+                Integer n = perMap.get(((String) o).toLowerCase(Locale.ROOT));
+                Integer d = diepte.get(o);
+                return a.mapRij((String) o, n == null ? 0 : n, d == null ? -1 : d);
+            }
+            View r = a.rij((WachtwoordKluis.Item) o);
+            Integer d = diepte.get(o);
+            if (d != null && d > 0) r.setPadding(a.inspring(d), r.getPaddingTop(), r.getPaddingRight(), r.getPaddingBottom());
+            return r;
+        }
+    }
+
+    /** Hoe ver een rij in de boom inspringt (begrensd, zodat diepe mappen op het scherm passen). */
+    int inspring(int diep) { return dp(Math.min(diep, 6) * 20); }
+
+    /** Een map in de lijst: pictogram, naam, hoeveel erin staat en een pijl. {@code diep} &ge; 0 = in de boom. */
+    private View mapRij(String m, int aantal, int diep) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(64));
+        r.setPadding(diep > 0 ? inspring(diep) : 0, dp(6), 0, dp(6));
+        boolean open = diep >= 0 && boomOpen.contains(m.toLowerCase(Locale.ROOT));
+        if (diep >= 0) {
+            TextView klap = new TextView(this);
+            klap.setText(open ? "▾" : "▸");
+            klap.setTextSize(18); klap.setTextColor(muted); klap.setGravity(Gravity.CENTER);
+            r.addView(klap, new LinearLayout.LayoutParams(dp(24), dp(40)));
+        }
+        FrameLayout vak = new FrameLayout(this);
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(dp(12));
+        d.setColor((primary & 0x00FFFFFF) | 0x2E000000);
+        vak.setBackground(d);
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(R.drawable.ic_ww_map);
+        ic.setColorFilter(primary);
+        vak.addView(ic, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(40), dp(40));
+        al.rightMargin = dp(14);
+        r.addView(vak, al);
+        LinearLayout kol = new LinearLayout(this);
+        kol.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        String naam = WachtwoordKluis.mapNaam(m);
+        t.setText(naam); t.setTextSize(16); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
+        TextView o = new TextView(this);
+        String hoeveel = aantal == 0 ? tr("Leeg", "Empty") : aantal == 1 ? tr("1 item", "1 item") : aantal + tr(" items", " items");
+        o.setText(hoeveel); o.setTextSize(13); o.setTextColor(muted);
+        kol.addView(t); kol.addView(o);
+        r.addView(kol, new LinearLayout.LayoutParams(0, -2, 1));
+        if (diep < 0) {
+            TextView pijl = new TextView(this);
+            pijl.setText("›"); pijl.setTextSize(24); pijl.setTextColor(muted);
+            pijl.setGravity(Gravity.CENTER);
+            r.addView(pijl, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
+        r.setContentDescription(tr("Map ", "Folder ") + naam + ", " + hoeveel
+                + (diep < 0 ? "" : open ? tr(", uitgeklapt", ", expanded") : tr(", ingeklapt", ", collapsed")));
+        for (int c = 0; c < r.getChildCount(); c++) r.getChildAt(c).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return r;
+    }
+
+    // ---------- mappen ----------
+
+    /** Vraagt de naam van een nieuwe map in {@code ouder} ("" = bovenaan) en maakt hem. */
+    private void nieuweMap(String ouder, java.util.function.Consumer<String> klaar) {
+        if (!nogOpen()) { finish(); return; }
+        naamVraag(tr("Nieuwe map", "New folder"), ouder.isEmpty() ? tr("Bovenaan, niet in een andere map.", "At the top, not inside another folder.")
+                : tr("In de map ", "Inside the folder ") + ouder.replace("/", " › ") + ".", "", tr("Maken", "Create"), naam -> {
+            String pad = ouder.isEmpty() ? naam : ouder + "/" + naam;
+            if (!WachtwoordKluis.schoneMap(pad).equalsIgnoreCase(pad)) { toast(tr("Zo diep of lang kan een map niet zijn.", "A folder cannot be that deep or long.")); return; }
+            String m = kluis.maakMap(pad);
+            if (m.isEmpty()) { toast(tr("Er zijn te veel mappen.", "There are too many folders.")); return; }
+            opslaan();
+            App.log(getApplicationContext(), "WACHTWOORDEN", "map gemaakt");
+            klaar.accept(m);
+        });
+    }
+
+    /** Een venster met één naamveld; de naam komt zonder schuine streep terug (die scheidt mappen). */
+    private void naamVraag(String titel, String uitleg, String begin, String knop, java.util.function.Consumer<String> klaar) {
+        EditText veld = new EditText(this);
+        veld.setHint(tr("Naam van de map", "Folder name"));
+        veld.setSingleLine(true);
+        veld.setText(begin);
+        veld.setSelection(veld.getText().length());
+        veld.setFilters(new InputFilter[]{new InputFilter.LengthFilter(WachtwoordKluis.MAX_NAAM)});
+        veld.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        veld.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        veld.setImeOptions(PRIVE_IME);
+        LinearLayout v = new LinearLayout(this);
+        v.setPadding(dp(20), dp(4), dp(20), 0);
+        v.addView(veld, new LinearLayout.LayoutParams(-1, -2));
+        AlertDialog dlg = new AlertDialog.Builder(this).setTitle(titel).setMessage(uitleg).setView(v)
+                .setNegativeButton(tr("Annuleren", "Cancel"), null)
+                .setPositiveButton(knop, (d, w) -> {
+                    if (!nogOpen()) { finish(); return; }
+                    String naam = veld.getText().toString().replace('/', '-').trim();
+                    if (!naam.isEmpty()) klaar.accept(naam);
+                }).create();
+        dlg.show();
+        Button ja = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (ja != null) {
+            ja.setEnabled(!begin.trim().isEmpty());
+            veld.addTextChangedListener(new NaTypen(() -> ja.setEnabled(!veld.getText().toString().trim().isEmpty())));
+        }
+        veld.requestFocus();
+        if (dlg.getWindow() != null) dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+    }
+
+    /**
+     * Een map kiezen: bovenaan, een bestaande map (ingesprongen zoals de boom) of een nieuwe. {@code niet}: deze map en
+     * alles erin doen niet mee (een map verplaatsen naar zichzelf kan niet).
+     */
+    private void mapKiezer(String titel, String nu, String niet, java.util.function.Consumer<String> klaar) {
+        if (!nogOpen()) { finish(); return; }
+        List<String> paden = new ArrayList<>();
+        List<String> namen = new ArrayList<>();
+        paden.add(""); namen.add((nu.isEmpty() ? "✓ " : "") + tr("Bovenaan (geen map)", "Top (no folder)"));
+        for (String m : kluis.mappen()) {
+            if (niet != null && WachtwoordKluis.inMap(m, niet, true)) continue;
+            int diep = m.split("/", -1).length - 1;
+            StringBuilder b = new StringBuilder();
+            for (int n = 0; n < diep; n++) b.append("    ");
+            b.append(m.equalsIgnoreCase(nu) ? "✓ " : "").append("📁 ").append(WachtwoordKluis.mapNaam(m));
+            paden.add(m); namen.add(b.toString());
+        }
+        paden.add(null); namen.add(tr("+ Nieuwe map…", "+ New folder…"));
+        new AlertDialog.Builder(this).setTitle(titel)
+                .setItems(namen.toArray(new String[0]), (d, w) -> {
+                    if (!nogOpen()) { finish(); return; }
+                    String m = paden.get(w);
+                    if (m != null) { klaar.accept(m); return; }
+                    // Een nieuwe map: in de map die open is (of bovenaan).
+                    String in = niet != null && WachtwoordKluis.inMap(hier, niet, true) ? "" : hier;
+                    nieuweMap(in, klaar);
+                })
+                .setNegativeButton(tr("Annuleren", "Cancel"), null).show();
+    }
+
+    /** Lang drukken op een map. */
+    private void mapMenu(String m) {
+        if (!nogOpen()) { finish(); return; }
+        String naam = WachtwoordKluis.mapNaam(m);
+        String[] namen = {tr("Openen", "Open"), tr("Nieuwe map hierin", "New folder inside"), tr("Hernoemen", "Rename"),
+                tr("Verplaatsen naar…", "Move to…"), tr("Map verwijderen", "Delete folder")};
+        new AlertDialog.Builder(this).setTitle("📁 " + naam).setItems(namen, (d, w) -> {
+            if (!nogOpen()) { finish(); return; }
+            if (w == 0) { hier = m; lijstPositie = 0; lijst(""); }
+            else if (w == 1) nieuweMap(m, n -> { hier = m; lijstPositie = 0; lijst(tr("Map ", "Folder ") + WachtwoordKluis.mapNaam(n) + tr(" gemaakt.", " created.")); });
+            else if (w == 2) naamVraag(tr("Map hernoemen", "Rename folder"), tr("Alles in de map gaat mee.", "Everything in the folder comes along."),
+                    naam, tr("Hernoemen", "Rename"), nieuw -> mapNaar(m, WachtwoordKluis.mapOuder(m).isEmpty() ? nieuw : WachtwoordKluis.mapOuder(m) + "/" + nieuw));
+            else if (w == 3) mapKiezer(tr("Map ", "Move folder ") + naam + tr(" verplaatsen naar", " to"), WachtwoordKluis.mapOuder(m), m,
+                    doel -> mapNaar(m, doel.isEmpty() ? naam : doel + "/" + naam));
+            else mapWegVraag(m);
+        }).show();
+    }
+
+    /** Een map hernoemen of verplaatsen, met alles erin. */
+    private void mapNaar(String oud, String nieuw) {
+        if (!nogOpen()) { finish(); return; }
+        String fout = kluis.hernoemMap(oud, nieuw);
+        if (fout != null) {
+            toast("bestaat".equals(fout) ? tr("Er is al een map met die naam.", "There is already a folder with that name.")
+                    : "in zichzelf".equals(fout) ? tr("Een map kan niet in zichzelf.", "A folder cannot go inside itself.")
+                    : tr("Zo diep of lang kan een map niet zijn.", "A folder cannot be that deep or long."));
+            return;
+        }
+        opslaan();
+        App.log(getApplicationContext(), "WACHTWOORDEN", "map hernoemd of verplaatst");
+        if (WachtwoordKluis.inMap(hier, oud, true)) hier = WachtwoordKluis.schoneMap(nieuw) + hier.substring(oud.length());
+        lijst("");
+    }
+
+    private void mapWegVraag(String m) {
+        int n = kluis.aantalIn(m);
+        String ouder = WachtwoordKluis.mapOuder(m);
+        String waar = ouder.isEmpty() ? tr("bovenaan", "the top") : tr("de map ", "the folder ") + WachtwoordKluis.mapNaam(ouder);
+        new AlertDialog.Builder(this)
+                .setTitle(tr("Map ", "Delete folder ") + WachtwoordKluis.mapNaam(m) + tr(" verwijderen?", "?"))
+                .setMessage(n == 0 ? tr("De map is leeg.", "The folder is empty.")
+                        : (n == 1 ? tr("Het item erin gaat naar ", "The item in it moves to ") : n + tr(" items erin gaan naar ", " items in it move to "))
+                        + waar + tr(", met de mappen erin. Er gaan geen items weg.", ", with the folders inside. No items are deleted."))
+                .setNegativeButton(tr("Annuleren", "Cancel"), null)
+                .setPositiveButton(tr("Map verwijderen", "Delete folder"), (d, w) -> {
+                    if (!nogOpen()) { finish(); return; }
+                    int weg = kluis.verwijderMap(m);
+                    opslaan();
+                    App.log(getApplicationContext(), "WACHTWOORDEN", "map verwijderd, " + weg + " items een map omhoog");
+                    if (WachtwoordKluis.inMap(hier, m, true)) hier = ouder;
+                    lijst(tr("Map verwijderd.", "Folder deleted."));
+                }).show();
+    }
+
+    /** Items naar een map (los of de gekozen items). */
+    private void verplaatsNaar(java.util.Collection<String> ids, String nu, Runnable daarna) {
+        int n = ids.size();
+        mapKiezer(n == 1 ? tr("Verplaatsen naar", "Move to") : tr(n + " items verplaatsen naar", "Move " + n + " items to"), nu, null, doel -> {
+            int k = kluis.verplaats(ids, doel);
+            if (k > 0) opslaan();
+            App.log(getApplicationContext(), "WACHTWOORDEN", "verplaatst: " + k + " items");
+            daarna.run();
+            toast(doel.isEmpty() ? tr("Verplaatst naar bovenaan.", "Moved to the top.")
+                    : tr("Verplaatst naar ", "Moved to ") + doel.replace("/", " › ") + ".");
+        });
+    }
+
+    private void verplaatsGekozen() {
+        if (kies == null || kies.isEmpty() || kluis == null) return;
+        verplaatsNaar(new ArrayList<>(kies), hier, () -> { kies = null; lijst(""); });
     }
 
     /** Lang drukken op een rij: alles meteen bij de hand. */
@@ -1035,6 +1385,8 @@ public final class WachtwoordenActivity extends Activity {
         namen.add(i.favoriet ? tr("Uit favorieten", "Remove from favourites") : tr("Favoriet maken", "Add to favourites"));
         doe.add(() -> { if (kluis != null && kluis.zetFavoriet(i.id, !i.favoriet)) opslaan(); lijst(""); });
         namen.add(tr("Bewerken", "Edit")); doe.add(() -> bewerk(i.id));
+        namen.add(tr("Verplaatsen naar map", "Move to folder"));
+        doe.add(() -> verplaatsNaar(java.util.Collections.singletonList(i.id), i.map, () -> lijst("")));
         namen.add(tr("Meer items kiezen", "Select more items")); doe.add(() -> { kies = new java.util.LinkedHashSet<>(); kies.add(i.id); lijst(""); });
         new AlertDialog.Builder(this).setTitle(i.titel.isEmpty() ? tr("Zonder titel", "Untitled") : WachtwoordLijst.kort(i.titel, 80))
                 .setItems(namen.toArray(new String[0]), (d, w) -> { if (nogOpen()) doe.get(w).run(); else finish(); }).show();
@@ -1067,13 +1419,41 @@ public final class WachtwoordenActivity extends Activity {
     /** Het menu ⋯ in de kop. */
     private void meerMenu() {
         if (!nogOpen()) { finish(); return; }
-        String[] namen = {tr("Importeren", "Import"), tr("Meerdere items kiezen", "Select items"), tr("Opschonen", "Clean up")};
-        new AlertDialog.Builder(this).setItems(namen, (d, w) -> {
+        List<String> namen = new ArrayList<>();
+        List<Runnable> doe = new ArrayList<>();
+        namen.add(tr("Nieuwe map", "New folder"));
+        doe.add(() -> nieuweMap(hier, m -> lijst(tr("Map ", "Folder ") + WachtwoordKluis.mapNaam(m) + tr(" gemaakt.", " created."))));
+        if (boom && !kluis.mappen().isEmpty()) {
+            namen.add(tr("Alle mappen openklappen", "Expand all folders"));
+            doe.add(() -> { boomOpen.addAll(kleineLetters(kluis.mappen())); lijst(""); });
+            namen.add(tr("Alle mappen dichtklappen", "Collapse all folders"));
+            doe.add(() -> { boomOpen.clear(); lijstPositie = 0; lijst(""); });
+        }
+        namen.add(tr("Weergave van mappen: ", "Folder view: ") + (boom ? tr("boom", "tree") : tr("verkenner", "explorer")));
+        doe.add(this::weergaveKiezen);
+        namen.add(tr("Meerdere items kiezen", "Select items"));
+        doe.add(() -> { kies = new java.util.LinkedHashSet<>(); lijstPositie = 0; lijst(""); });
+        namen.add(tr("Importeren", "Import")); doe.add(this::bronnen);
+        namen.add(tr("Opschonen", "Clean up")); doe.add(() -> opschonen(""));
+        new AlertDialog.Builder(this).setItems(namen.toArray(new String[0]), (d, w) -> {
             if (!nogOpen()) { finish(); return; }
-            if (w == 0) bronnen();
-            else if (w == 1) { kies = new java.util.LinkedHashSet<>(); lijstPositie = 0; lijst(""); }
-            else opschonen("");
+            doe.get(w).run();
         }).show();
+    }
+
+    /** Verkenner of boom (instelling, gaat mee in backups). */
+    private void weergaveKiezen() {
+        String[] namen = {tr("Verkenner: map voor map, met een pad bovenaan", "Explorer: folder by folder, with a path at the top"),
+                tr("Boom: mappen in- en uitklappen in één lijst", "Tree: expand and collapse folders in one list")};
+        new AlertDialog.Builder(this).setTitle(tr("Weergave van mappen", "Folder view"))
+                .setSingleChoiceItems(namen, boom ? 1 : 0, (d, w) -> {
+                    d.dismiss();
+                    if (!nogOpen()) { finish(); return; }
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("weergave", w == 1 ? "boom" : "verkenner").apply();
+                    lijstPositie = 0;
+                    lijst("");
+                })
+                .setNegativeButton(tr("Annuleren", "Cancel"), null).show();
     }
 
     private void verwijderGekozen() {
@@ -1187,7 +1567,7 @@ public final class WachtwoordenActivity extends Activity {
                     int weg = kluis.leeg();
                     opslaan();
                     App.log(getApplicationContext(), "WACHTWOORDEN", "opschonen: kluis leeg, " + weg + " items");
-                    filter = "alles"; lijstPositie = 0;
+                    filter = "alles"; hier = ""; lijstPositie = 0;
                     lijst(tr("Je kluis is leeg. Haal je wachtwoorden opnieuw binnen bij ⋯ → Importeren.", "Your vault is empty. Bring your passwords in again under ⋯ → Import."));
                 }).create();
         dlg.show();
@@ -1463,7 +1843,7 @@ public final class WachtwoordenActivity extends Activity {
         final WachtwoordKluis.Item oud = id == null ? null : kluis.zoek(id);
         if (id != null && oud == null) { lijst(""); return; }
         final WachtwoordKluis.Item begin = oud == null ? new WachtwoordKluis.Item() : oud.kopie();
-        if (oud == null && filter.startsWith("map:")) begin.map = filter.substring(4); // nieuw in de map die open is
+        if (oud == null) begin.map = hier; // nieuw in de map die open is
         LinearLayout p = pagina();
         bewerken = true;
         label(p, oud == null ? tr("Nieuw item", "New item") : tr("Bewerken", "Edit"), 26, ink);
@@ -1527,20 +1907,19 @@ public final class WachtwoordenActivity extends Activity {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, false, WachtwoordKluis.MAX_NOTITIE);
         notitieVeld.setMinLines(3);
         notitieVeld.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
-        TextView ml2 = label(p, tr("Map (leeg = geen; een map in een map met /, zoals Werk/Klanten)", "Folder (empty = none; a folder inside a folder with /, like Work/Clients)"), 14, muted);
-        AutoCompleteTextView map = new AutoCompleteTextView(this);
-        map.setId(View.generateViewId());
-        ml2.setLabelFor(map.getId());
-        map.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        map.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        map.setSaveEnabled(false);
-        map.setImeOptions(PRIVE_IME);
-        map.setFilters(new InputFilter[]{new InputFilter.LengthFilter(WachtwoordKluis.MAX_MAP)});
-        map.setTextColor(ink); map.setMinHeight(dp(48)); map.setSingleLine(true);
-        map.setThreshold(0);
-        map.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, kluis.mappen()));
-        map.setText(begin.map);
-        p.addView(map, new LinearLayout.LayoutParams(-1, -2));
+        // De map: kiezen uit de mappen (of een nieuwe maken), niet typen.
+        label(p, tr("Map", "Folder"), 14, muted);
+        final String[] map = {begin.map};
+        Button mapKnop = knop("", false, () -> { });
+        mapKnop.setAllCaps(false);
+        mapKnop.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        Runnable mapTekst = () -> {
+            mapKnop.setText(map[0].isEmpty() ? tr("Geen map (bovenaan)", "No folder (top)") : "📁 " + map[0].replace("/", " › "));
+            mapKnop.setContentDescription(tr("Map: ", "Folder: ") + (map[0].isEmpty() ? tr("geen", "none") : map[0]) + tr(". Tik om te kiezen.", ". Tap to choose."));
+        };
+        mapTekst.run();
+        mapKnop.setOnClickListener(v -> mapKiezer(tr("In welke map?", "Which folder?"), map[0], null, m -> { map[0] = m; mapTekst.run(); }));
+        p.addView(mapKnop, new LinearLayout.LayoutParams(-1, -2));
         CheckBox fav = new CheckBox(this);
         fav.setText(tr("Favoriet", "Favourite"));
         fav.setTextColor(ink); fav.setMinHeight(dp(48)); fav.setChecked(begin.favoriet);
@@ -1559,7 +1938,7 @@ public final class WachtwoordenActivity extends Activity {
             n.wachtwoord = wachtwoord.getText().toString();
             n.totp = totp.getText().toString().trim();
             n.notitie = notitieVeld.getText().toString();
-            n.map = WachtwoordKluis.schoneMap(map.getText().toString());
+            n.map = WachtwoordKluis.schoneMap(map[0]);
             n.favoriet = fav.isChecked();
             List<String> w = new ArrayList<>();
             for (String r : sites.getText().toString().split("\n")) {

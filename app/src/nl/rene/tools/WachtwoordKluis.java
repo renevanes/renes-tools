@@ -47,6 +47,9 @@ final class WachtwoordKluis {
     final Set<String> weg = new LinkedHashSet<>();
     /** KeePass is bijgewerkt met mappen (sinds de mappen er zijn); anders hebben oudere KeePass-items misschien nog geen map. */
     boolean kpMappen;
+    /** Mappen die Rene zelf maakte (ook als er nog niets in staat), als pad met /. */
+    final Set<String> eigenMappen = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    static final int MAX_EIGEN_MAPPEN = 1000;
 
     /** Eén item in de kluis. */
     static final class Item {
@@ -143,7 +146,8 @@ final class WachtwoordKluis {
                 if (i.conflict != null) o.put("conflict", velden(i.conflict).put("v", i.conflict.vinger));
                 a.put(o);
             }
-            return new JSONObject().put("format", FORMAT).put("items", a).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen).toString();
+            return new JSONObject().put("format", FORMAT).put("items", a).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen)
+                    .put("mappen", new JSONArray(new ArrayList<>(eigenMappen))).toString();
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
@@ -179,6 +183,11 @@ final class WachtwoordKluis {
             k.items.add(i);
         }
         k.kpMappen = root.optBoolean("kpMappen");
+        JSONArray em = root.optJSONArray("mappen");
+        for (int n = 0; em != null && n < em.length() && k.eigenMappen.size() < MAX_EIGEN_MAPPEN; n++) {
+            String m = schoneMap(em.optString(n, ""));
+            if (!m.isEmpty()) k.eigenMappen.add(m);
+        }
         JSONArray w = root.optJSONArray("weg");
         for (int n = 0; w != null && n < w.length() && n < MAX_ITEMS; n++) {
             String s = w.optString(n, "");
@@ -211,11 +220,96 @@ final class WachtwoordKluis {
     /** Alle mappen in gebruik, ook de mappen erboven, op naam. */
     List<String> mappen() {
         java.util.TreeSet<String> s = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        for (Item i : items) {
-            String m = i.map;
-            while (!m.isEmpty()) { s.add(m); int k = m.lastIndexOf('/'); m = k < 0 ? "" : m.substring(0, k); }
+        List<String> alle = new ArrayList<>(eigenMappen);
+        for (Item i : items) alle.add(i.map);
+        for (String m : alle) {
+            while (!m.isEmpty() && s.add(m)) { int k = m.lastIndexOf('/'); m = k < 0 ? "" : m.substring(0, k); }
         }
         return new ArrayList<>(s);
+    }
+
+    /** Een nieuwe map (ook in een map: pad met /). Geeft het pad, of "" als de naam niet kan of het er te veel zijn. */
+    String maakMap(String pad) {
+        String m = schoneMap(pad);
+        if (m.isEmpty()) return "";
+        for (String b : mappen()) if (b.equalsIgnoreCase(m)) return b; // bestaat al
+        if (eigenMappen.size() >= MAX_EIGEN_MAPPEN) return "";
+        eigenMappen.add(m);
+        return m;
+    }
+
+    /** Items naar een map ("" = bovenaan); geeft hoeveel er echt verhuisden. Telt niet als aanpassing van het item. */
+    int verplaats(java.util.Collection<String> ids, String map) {
+        String m = schoneMap(map);
+        Set<String> kies = new HashSet<>(ids);
+        int n = 0;
+        for (Item i : items) if (kies.contains(i.id) && !i.map.equals(m)) { houdMap(i.map); i.map = m; n++; }
+        return n;
+    }
+
+    /** Een map blijft bestaan als hij leeg raakt doordat Rene iets verplaatst (zoals in elke andere verkenner). */
+    private void houdMap(String m) {
+        if (!m.isEmpty() && eigenMappen.size() < MAX_EIGEN_MAPPEN) eigenMappen.add(m);
+    }
+
+    /** Hoeveel items in deze map staan, ook in de mappen eronder. */
+    int aantalIn(String map) {
+        int n = 0;
+        for (Item i : items) if (inMap(i.map, map, true)) n++;
+        return n;
+    }
+
+    /** Het pad als {@code oud} (of een map erin) wordt hernoemd of verhuist naar {@code nieuw}. */
+    private static String verhang(String m, String oud, String nieuw) {
+        if (m.equalsIgnoreCase(oud)) return nieuw;
+        return nieuw.isEmpty() ? m.substring(oud.length() + 1) : nieuw + m.substring(oud.length());
+    }
+
+    /**
+     * Een map hernoemen of verplaatsen (met alles erin). Geeft null als het goed ging, anders een reden:
+     * "naam" (leeg of ongeldig), "in zichzelf" (naar een map erin), "bestaat" (er is al een andere map met die naam), "te lang".
+     */
+    String hernoemMap(String oud, String nieuwPad) {
+        String o = schoneMap(oud), n = schoneMap(nieuwPad);
+        if (o.isEmpty() || n.isEmpty()) return "naam";
+        boolean er = false;
+        for (String b : mappen()) if (b.equalsIgnoreCase(o)) er = true;
+        if (!er) return "naam";
+        if (n.equalsIgnoreCase(o)) {
+            if (n.equals(o)) return null;
+        } else {
+            if (inMap(n, o, true)) return "in zichzelf";
+            for (String b : mappen()) if (b.equalsIgnoreCase(n)) return "bestaat";
+        }
+        // Past alles er nog in (lengte en diepte)?
+        for (String m : mappen()) if (inMap(m, o, true) && !schoneMap(verhang(m, o, n)).equalsIgnoreCase(verhang(m, o, n))) return "te lang";
+        for (Item i : items) if (inMap(i.map, o, true)) i.map = verhang(i.map, o, n);
+        houdMap(mapOuder(o));
+        List<String> em = new ArrayList<>(eigenMappen);
+        eigenMappen.clear();
+        for (String m : em) eigenMappen.add(inMap(m, o, true) ? verhang(m, o, n) : m);
+        return null;
+    }
+
+    /**
+     * Een map weghalen zonder items weg te gooien: wat erin staat (ook de mappen erin) gaat een map omhoog.
+     * Geeft hoeveel items verhuisden.
+     */
+    int verwijderMap(String map) {
+        String o = schoneMap(map);
+        if (o.isEmpty()) return 0;
+        String ouder = mapOuder(o);
+        int n = 0;
+        for (Item i : items) if (inMap(i.map, o, true)) { i.map = verhang(i.map, o, ouder); n++; }
+        List<String> em = new ArrayList<>(eigenMappen);
+        eigenMappen.clear();
+        houdMap(ouder);
+        for (String m : em) {
+            if (m.equalsIgnoreCase(o)) continue;
+            String v = inMap(m, o, true) ? verhang(m, o, ouder) : m;
+            if (!v.isEmpty()) eigenMappen.add(v);
+        }
+        return n;
     }
 
     /** De mappen direct onder {@code ouder} ("" = bovenaan), uit {@link #mappen()}. */
@@ -371,6 +465,7 @@ final class WachtwoordKluis {
         int n = items.size();
         items.clear();
         weg.clear();
+        eigenMappen.clear();
         kpMappen = false;
         return n;
     }
