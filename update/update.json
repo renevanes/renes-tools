@@ -1,15 +1,37 @@
 {
   "app": "Tools",
-  "versionName": "1.371",
-  "versionCode": 372,
-  "nativeLevel": 310,
+  "versionName": "1.374",
+  "versionCode": 375,
+  "nativeLevel": 312,
   "web": "index.html",
-  "webSha256": "04243eccbe942c56ac1c8cc6d911c4997cc4c603e2c116b1e6fa6a8e8b28f0ce",
+  "webSha256": "3426584678993eccd755dcdb39b25fbc5b99312096639b746d803589b3292c66",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f5f0cbf3448b7c006860cf825608c78b782e51497041af801ce98c8fdd29263c",
-  "apkBytes": 33898575,
+  "apkSha256": "70d319b9fbbbb4d5a04ae0966c68a85aa603b93710231557e673e6fb3ff40359",
+  "apkBytes": 33910863,
   "changelog": [
+    {
+      "version": "1.374",
+      "date": "2026-12-15",
+      "changes": [
+        "Podcasts, radio en voorlezen: nieuwe keuze hoe groot één druk op de volumeknop is: klein (een fijn stapje, zoals het was), gemiddeld (een hele stap) of groot (twee stappen). Bij Instellingen van Podcasts → Geluid, onder Fijner volume.",
+        "Podcasts: zet je 's avonds of in de avondmodus een aflevering klaar, dan staat het volume meteen zacht (niet pas bij Afspelen). Wat je daarna zelf aan het volume doet, blijft."
+      ]
+    },
+    {
+      "version": "1.373",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+      ]
+    },
+    {
+      "version": "1.372",
+      "date": "2026-12-15",
+      "changes": [
+        "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
+      ]
+    },
     {
       "version": "1.371",
       "date": "2026-12-15",
@@ -144,31 +166,8 @@
         "Podcasts: de knop Herhalen staat er nu altijd, ook vóór het afspelen, en geeft een keuzemenu: deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3 afleveringen in een lus.",
         "Nieuw: Avondmodus op afroep. Zet volume en scherm meteen zacht, ook overdag, met de knop Avond in de speler, bij Podcasts → Instellingen → Avond en slapen of met de tegel Avondmodus in de snelle instellingen. Uitzetten zet alles terug. Je kunt er een eigen herhaalkeuze bij kiezen."
       ]
-    },
-    {
-      "version": "1.354",
-      "date": "2026-12-14",
-      "changes": [
-        "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
-        "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
-      ]
-    },
-    {
-      "version": "1.353",
-      "date": "2026-12-13",
-      "changes": [
-        "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
-        "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
-      ]
-    },
-    {
-      "version": "1.352",
-      "date": "2026-12-12",
-      "changes": [
-        "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-372-f5f0cbf3448b.apk",
-  "webSig2": "FGNqVr+TgTM88POtL7Gk1anzJhLuCcurlMeBrGEO7ZGjwODMfqsMiiS78IN1jh0MlXd+kpfR5JcPLQuAJItwePRqfoT+wqipz+uLJ45JSuJANcjw5p4PELeOVA//hKNAqG8YTURCfGBGF9R0UtWYbI9MxWdXLBMqYtswtBagel9GRDO5FEuH8sdbAhkYMVC7Qfyt/TgpNjfthE6Vg8joZriBs0XpktyT+Fva9yQLAXhzUUKmX5Q64/xfcMbyKaqjO0jH9iiTtMQ52WSztFV/6hx8f2nmofeLK051PQaPP5Wo9C7tx8Zrohez4jjJwTWK9lT27/tcENeGgJK9R6rqsBpObfYa/+iWe8GFA62wn/JbFWZ6ItXRsHyas6S/L0XR7uDs/jgTntaL8hJ2AK5aAEeD3E1PDcJMhR1kiXuUegdYKYrxP1csT2k6nxwn8eTY/KvTQvJtsjGVWUTrbP4YVdmVcnBlXwurNgF364sXRSIgSvnLFjQRC69qKzOVub9q"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-375-70d319b9fbbb.apk",
+  "webSig2": "Riwous+nLCs4+vtXFGBtPpmNseFigr4jh34HcMNZFRWYlYdRzGolbcgqVzOVSN4BjrI7uJHdNpbqWaCtPaygOiMpYW8sLN7W66HvwnSvWTCoNwHmsqSsd0ZFwRAKAqsQyCWuknuuLjbS8BeP7fB63B6uLNf196e7JjZUkfww8vP9BubRDzbKJ+vtAwl/3B+XpLiEMu9OxvDwzySsWkIujSE7Sxa+cD5M1QTdR5BSGzpP/klaftPTTbMNjNilPhUO5jwRhfA9dUbGeAEsa92+tp2/n1Cr05QI8dbBEv/FvibI+22iq+6upT/yKl8N+/UYspX0TJ/TQKaI0lPw1Qwmb8qpGbsj/ikWpcXm/SYf92rw8bAUZctvAHnZP4Ig4nyPXof4mePnUYAZ3mKKz/fomkrXKN2vhrOdyxVkuAfgTpNA5Ljt18kNVjf8IZ7xrL9HVaY5YO5F+9IkNoK7V2CmwkXJz4uaSUxkTcr2NzoCk4oSrhvmVzBfiXnJIPNPee78"
 }
