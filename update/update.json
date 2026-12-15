@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.379",
-  "versionCode": 380,
-  "nativeLevel": 317,
+  "versionName": "1.380",
+  "versionCode": 381,
+  "nativeLevel": 318,
   "web": "index.html",
-  "webSha256": "deffa772b26ea10d87c9271b75b91dc50cf04e376760c1ac9e73a7d3add36614",
+  "webSha256": "1fdf8fa4b1a73eb5cc089cba74e78113fb7cbe4ba728295eb6d3e067b57055a9",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "fb1cfa41777e70dc486136325cf79fb660f1f65356f4fd1db86334c9fb54e42c",
+  "apkSha256": "98f3f4ec86f847d78fecc412523a8087c88cd2afb6e4ff172771a947980af2a1",
   "apkBytes": 33935511,
   "changelog": [
+    {
+      "version": "1.380",
+      "date": "2026-12-15",
+      "changes": [
+        "Eén avond voor volume en scherm: Zacht beginnen, Scherm 's avonds zacht en Misschien gemist gebruiken dezelfde avondtijden, in te stellen op één plek (Podcasts → Instellingen → Avond en slapen, bovenaan)."
+      ]
+    },
     {
       "version": "1.379",
       "date": "2026-12-15",
@@ -154,16 +161,8 @@
       "changes": [
         "Wachtwoordkluis: nieuw scherm Alle wachtwoorden. Ontgrendel KeePass en Bitwarden samen en zoek in één lijst; bij elk item staat uit welke kluis het komt."
       ]
-    },
-    {
-      "version": "1.360",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoordkluis: KeePass leest nu ook bestanden van KeePass 1 (.kdb), met wachtwoord, sleutelbestand of allebei.",
-        "Wachtwoordkluis: met het oogje naast een wachtwoordveld (KeePass en Bitwarden) zie je wat je typt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-380-fb1cfa41777e.apk",
-  "webSig2": "I53snjG6Xh4tuHeO1sR8l8IpxdbwGRq8SBpMdRcIj03ah1+uQM2DMbDu3fyrprVEE/MLjYrlHTw+oEh2JLclv5ZQlPqymkqIFKChMGImJNN37/eZTyTJcRqmp6cI2gUm1tL2s2q3vEDz7LOqx+HabgHy4vu7IUChCnOUfd1i1jCthcS9GYWJ1Vmx8Vhw9n+y474BzSx+O2IM7N3jt1HU0250QxHg7ZgGjKqytiAu8URX2N9a1Wfzc0UI2+uJwa8/inuBDV04mQIXj+jupum3xiaB9/b6j7IGLiuQ3iyi7O7t+IFbEXI7DUNjKxZBbH+KAPYsdByA0/5cq9EVqBkpGhFk7fk4q14isWhSMofXqWt1ezp2tExJbemyIzG9VO0zo4OEbgs9eTjWr55MoconSE3tAKr6bN45P5fhC+3rz/pFSqKIFbjoAQX1+cgMACbAXJKF4ZA4BuuKwa9ndRhNOyIv2FPlzxaD++OJudvBdr2GwmmM+/APFWwnUEWdLyjH"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-381-98f3f4ec86f8.apk",
+  "webSig2": "FZaIXdZWXWWa4QNENyLLXMC3jjI15zAlC0G3dWIKnD2AvC4BvoVl2iZrJ51JAQtxPWHhtWUFsAo0soYt7pARhDCMw54UGQVWxzMifEc6pzGmolD4HOI1MZmfWQvNtApGp76xOU093wCKzvm0oOCpD/pXpVNk/UbNLb6lGV91WFQkgPPQzxKFwC7hJXbhKKpFgsXJL3u+qaNE671Bf2mCnOJJmj4HLDmVrStK0D/MvHAbArlDyH/c/lCvw/9yQI0IHHwuqYj42QjqoytyuZMy0G2IU4/LzwZTwNPmb0NoldfNyrkjTE30ZJo492bB18vpw5iurTxh8Vv44/a6aO6zroDMG6w1QtPwurfMvY0A5e3WqUpWSEP3zuXyYFZ4zFK1qBaMzeJxDVpIMeZsgpXp+P0nFTTflgDrn9c6geu+/svL/dSAG1ChfUJsbYlCLISF+r+7ATlf8gik9yGda172W8AddpaoL/1/ynnzylkbMYd8e6UhdDDPJCpZ2OIz/rOt"
 }

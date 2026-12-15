@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.380",
+    "date": "2026-12-15",
+    "changes": [
+      "Eén avond voor volume en scherm: Zacht beginnen, Scherm 's avonds zacht en Misschien gemist gebruiken dezelfde avondtijden, in te stellen op één plek (Podcasts → Instellingen → Avond en slapen, bovenaan)."
+    ]
+  },
+  {
     "version": "1.379",
     "date": "2026-12-15",
     "changes": [
