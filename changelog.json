@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.379",
+    "date": "2026-12-15",
+    "changes": [
+      "Wachtwoorden: wat je verwijdert gaat eerst naar de prullenbak (⋯ → Prullenbak) en blijft daar minstens het ingestelde aantal dagen (standaard 30), met terugzetten.",
+      "Wachtwoorden: elk item bewaart eerdere versies van wijzigingen (ook door KeePass of Bitwarden), om te bekijken en terug te zetten.",
+      "Wachtwoorden: nieuw scherm ⋯ → Instellingen: weergave van mappen, dagen in de prullenbak, aantal versies, op slot na, klembord leegmaken en hoe lang een wachtwoord te zien is."
+    ]
+  },
+  {
     "version": "1.378",
     "date": "2026-12-15",
     "changes": [
