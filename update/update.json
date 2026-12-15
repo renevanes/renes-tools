@@ -1,15 +1,31 @@
 {
   "app": "Tools",
-  "versionName": "1.368",
-  "versionCode": 369,
-  "nativeLevel": 309,
+  "versionName": "1.370",
+  "versionCode": 371,
+  "nativeLevel": 310,
   "web": "index.html",
-  "webSha256": "1634c1f2fbcc74186ce96b60ada03b92f4e5f0d36bf5c7fad14b39fed44bd64b",
+  "webSha256": "54c3805df095541aae00ae8d2cf1813659a34fdead75f69dff6b27392139e267",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "325c4916cb431f18d55ef5b3229a78e253325f153eb2f47a8e83a2422e5b75d2",
-  "apkBytes": 33890383,
+  "apkSha256": "c674241b1f6b2a8f02cf80223785a8f47f18f5e91d07df335496ac15c246737f",
+  "apkBytes": 33894479,
   "changelog": [
+    {
+      "version": "1.370",
+      "date": "2026-12-15",
+      "changes": [
+        "Wachtwoorden: meerdere items tegelijk kiezen en verwijderen, alles uit KeePass of Bitwarden weghalen om opnieuw te importeren, en de hele kluis leegmaken (menu ⋯ → Opschonen). Importeren staat nu ook in dat menu.",
+        "Wachtwoorden: KeePass-items van vóór de mappen krijgen hun map als je één keer bijwerkt uit KeePass; de lijst wijst je erop.",
+        "Wachtwoorden: bij elk item staat waar het vandaan komt (KeePass, Bitwarden of zelf gemaakt), met een filter per bron."
+      ]
+    },
+    {
+      "version": "1.369",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: de knop \"Naar de kluis\" heet nu Opslaan (het bestand gaat nog steeds versleuteld de documentenkluis in)."
+      ]
+    },
     {
       "version": "1.368",
       "date": "2026-12-14",
@@ -153,22 +169,8 @@
         "Zoeken rangschikt op relevantie: een naam of titel die past gaat voor een bericht waarin het woord ergens staat.",
         "Zoeken met meer woorden vindt alles waarin alle woorden staan, in elke volgorde (\"manager wachtwoord\" vindt ook de Wachtwoordkluis). Dat geldt ook voor zoeken in Sms, WhatsApp, Oproepen, Contacten, Gesprekken en Meldingsgeschiedenis."
       ]
-    },
-    {
-      "version": "1.350",
-      "date": "2026-12-12",
-      "changes": [
-        "Bitwarden Cloud staat in René Tools onder een eigen tegel Wachtwoordkluis; je bestaande koppeling blijft behouden."
-      ]
-    },
-    {
-      "version": "1.349",
-      "date": "2026-12-12",
-      "changes": [
-        "Podcasts → Avond en slapen → Zacht beginnen: kies of het na een pauze elke keer opnieuw zacht begint, niet als je het zelf harder zette, of één keer per avond, en na hoe lange pauze (direct tot 4 uur)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-369-325c4916cb43.apk",
-  "webSig2": "ldhsP53riUgeT8kScsxerUP4FKeKPIaUJPpxIe5myRlWtJHUeWhR8lEZYAVPP6jMWYM8+UKbg/++wjZSaMKXf/pUKT3j6DTk6sg+R+Cs4hdV0JZfEChQGaqPHyopHgLUQLsk2obHUybwnLowOZZW7PR5BRBM/VjDDTbau16WHganae4IBfLodEpo6qwqZXtDsvQ36XB4StnduujhhhQQLXKRRgcOn7h8uQwhUDSVNcDkhV4oHD7jOVuInJfrEOtes/0hVWQ6BASWfhRpv7D7dRP0nffH294pvDQoFzSQpjdAp8eCgnF7haVq5ibW/bw8TINaWcHJfv2UgYSEEoW8H7uqzPF1t4TwEutEvXOTdnWAhxEpPzQUSxCG6IjRhXujt+xSZAnRoLVN86md/Bh4o1fumo68Wh8NTSLifuj3FeoMYJPBGF6jHMOGfiSWrx6z3lZHbpMjQVKTW6svAnsgS+OC74RKCz2YmKO2eC93nSZJNOapwBgnr/gtAEcQn16y"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-371-c674241b1f6b.apk",
+  "webSig2": "di7JkIgDVdSaIDyfxW2KD3iAQXy4fspmuicHKryV8/5NXzdd5hnEgTS+wbU1BQN9S76AAq59dkpk3lu+FAAavSw/h7m8JBQa2RJaUgiHndKW4EiZbOWtZUdjT1LN3wZS2oM7W8KFux4/kL+O9HwPK9N+sMmNa8mswFWuIfG6rA6apDK44SH2Jb+KiQinyWsUUdiN8Jud7WbShecBkb86y20yKYhCXzL5pn9xGUTPUgrkM64T1BySIitQ6XjpDt5btPT1Vr61DxAAQ7i1POQKjsqCLSAAOjX2W8jrbr+rQ5Cnlr0bge7hsejtRrIwNe6JJY54FRi6Ms8u9YiYPe3K2j6pbDgVGVMXKClTdKtt5S1zx4h1uSgsiszIHBMx3PM7zlHFKJyr/yDG8+GVav/zJO08+eDlxQhqKjnia9w9wmh+oU8qGI3fagb91/6gT8bvBZAsPWVlCRR50xAIDNt7j5/6BSNcD/+9nxhBUXHr2jpJRRg70AvngUujNu8BNbey"
 }
