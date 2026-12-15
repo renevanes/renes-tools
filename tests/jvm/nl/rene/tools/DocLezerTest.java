@@ -357,6 +357,12 @@ public class DocLezerTest {
         try { DocLezer.lees("kring.doc", kring); } catch (DocXml.Fout e) { /* goed */ }
         check(System.currentTimeMillis() - t0 < 3000, "CFB: een kring in de FAT loopt niet eindeloos");
 
+        // ---------- Openen met: lukt het niet, dan een melding en terug naar de andere app (DocLezerBridge.foutUit) ----------
+        check(DocLezerBridge.foutUit("{\"ok\":true}") == null, "openen met: gelukt = geen fout (de lezer opent)");
+        check("Te groot".equals(DocLezerBridge.foutUit("{\"error\":\"Te groot\"}")), "openen met: de foutmelding komt mee");
+        check("".equals(DocLezerBridge.foutUit("{\"error\":\"\"}")), "openen met: een lege melding is nog steeds een fout");
+        check(DocLezerBridge.foutUit(null) == null && DocLezerBridge.foutUit("") == null, "openen met: niets = geen fout");
+
         // ---------- De stapel in het geheugen (DocLezerBridge.erop) ----------
         java.util.Deque<DocLezerBridge.Niveau> st = new java.util.ArrayDeque<>();
         DocLezerBridge.Niveau n1 = niveau("a.txt", 10), n2 = niveau("b.txt", 10);

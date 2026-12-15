@@ -1,6 +1,7 @@
 package nl.rene.tools;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,6 +12,7 @@ import android.widget.Toast;
  * zip, e-boeken) en audio/video. Leest het bestand meteen in het geheugen (het leesrecht van de andere app geldt alleen voor
  * deze activiteit), zet het klaar in de Documentlezer en opent die. Audio en video gaan zonder kopie naar de speler.
  * Alleen een bestand dat de andere app zelf mocht doorgeven (met leesrecht); niets wordt opgeslagen of verstuurd.
+ * Lukt openen niet, dan opent Tools niet: een melding om weg te klikken (melding) en daarna terug in de andere app.
  */
 public class DocOpenActivity extends Activity {
     @Override
@@ -41,6 +43,10 @@ public class DocOpenActivity extends Activity {
             }
             final String res = r;
             runOnUiThread(() -> {
+                // Lukt het niet, dan blijft Tools dicht: de melding hier, en na wegklikken terug naar de app waar Rene was
+                // (wens van Rene, 15-12-2026). Alleen als het gelukt is opent de Documentlezer.
+                String f = DocLezerBridge.foutUit(res);
+                if (f != null) { melding(f.isEmpty() ? Taal.tx(app, "Dit bestand kan niet worden geopend") : f); return; }
                 DocLezerBridge.wacht = res;
                 startActivity(new Intent(this, MainActivity.class).putExtra("open", "doclezer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
                 finish();
@@ -58,5 +64,31 @@ public class DocOpenActivity extends Activity {
         catch (Exception e) { return true; }
     }
 
-    private void fout(String m) { Toast.makeText(this, Taal.tx(this, m), Toast.LENGTH_LONG).show(); finish(); }
+    private void fout(String m) { melding(Taal.tx(this, m)); }
+
+    private AlertDialog venster;
+
+    @Override
+    protected void onDestroy() {
+        if (venster != null && venster.isShowing()) { try { venster.dismiss(); } catch (Throwable ignored) { } }
+        super.onDestroy();
+    }
+
+    /**
+     * Een melding die Rene zelf wegklikt (geen korte toast), boven de app waar hij was. Daarna gaat dit venster dicht en
+     * staat hij weer in die app; Tools opent niet. Is het venster al weg (Rene ging intussen ergens anders heen), dan niets.
+     */
+    private void melding(String tekst) {
+        if (isFinishing() || isDestroyed()) return;
+        boolean donker = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        try {
+            venster = new AlertDialog.Builder(this, donker ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                    .setTitle(Taal.tx(this, "Kan dit bestand niet openen"))
+                    .setMessage(tekst)
+                    .setPositiveButton(Taal.tx(this, "Sluiten"), (d, w) -> d.dismiss())
+                    .setOnDismissListener(d -> finish())
+                    .show();
+        } catch (Throwable t) { finish(); }
+    }
 }

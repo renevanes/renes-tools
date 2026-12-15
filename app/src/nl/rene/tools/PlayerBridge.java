@@ -25,15 +25,15 @@ public class PlayerBridge extends PodcastBridge {
     /** Alleen een van de vaste keuzes (0, 15, 20, 30, 60, 120, 180 s); geeft false bij iets anders. */
     @JavascriptInterface public boolean sleepFadeSet(int sec) { return SleepFade.kies(ctx, sec); }
 
-    /** Fijner volume met de volumeknoppen (podcasts, radio, voorlezen): {"aan":bool,"fijn":n,"keuzes":[1.5,2,3,4],"stappen":15}
-     *  (stappen = de stappen van Android voor media op deze telefoon). */
+    /** Fijner volume met de volumeknoppen (podcasts, radio, voorlezen): {"aan":bool,"fijn":n,"keuzes":[1.25,…,4],"stappen":15,"groot":1}
+     *  (stappen = de stappen van Android voor media op deze telefoon; groot = zoveel daarvan zijn één grote stap). */
     @JavascriptInterface public String fijnVolume() {
         try {
             org.json.JSONArray k = new org.json.JSONArray();
             for (double x : FijnVolume.KEUZES) k.put(x);
             int m = 15;
             try { m = ((android.media.AudioManager) ctx.getSystemService(android.content.Context.AUDIO_SERVICE)).getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC); } catch (Throwable ignored) { }
-            return new JSONObject().put("aan", FijnVolume.aan(ctx)).put("fijn", FijnVolume.fijn(ctx)).put("keuzes", k).put("stappen", m)
+            return new JSONObject().put("aan", FijnVolume.aan(ctx)).put("fijn", FijnVolume.fijn(ctx)).put("keuzes", k).put("stappen", m).put("groot", FijnVolume.groteStap(m))
                     .put("perDruk", FijnVolume.perDruk(ctx)).put("drukken", new org.json.JSONArray(java.util.Arrays.asList(FijnVolume.DRUKKEN))).toString();
         } catch (Exception e) { return "{}"; }
     }

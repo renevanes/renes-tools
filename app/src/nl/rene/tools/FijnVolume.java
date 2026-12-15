@@ -31,8 +31,9 @@ import java.util.List;
  */
 final class FijnVolume {
 
-    /** Zoveel keer zo veel stappen als Android. 1,5: elke druk is tweederde stap van Android (raster 3, druk 2). */
-    static final double[] KEUZES = {1.5, 2, 3, 4};
+    /** Zoveel keer zo veel stappen als Android. 1,5: elke druk is tweederde stap van Android (raster 3, druk 2); 1,25 en 1,75:
+     *  raster 5 en 7, druk 4 (wens van Rene, 15-12-2026: tussenstapjes met een schuif). */
+    static final double[] KEUZES = {1.25, 1.5, 1.75, 2, 2.5, 3, 4};
     static final double STANDAARD = 3;
     /** Aangenomen grootte van één stap van Android als het toestel het niet zegt (dB). */
     static final double STAP_DB = 2.5;
@@ -150,7 +151,9 @@ final class FijnVolume {
     static final int SNEL_NA = 2;
 
     /** Hoe groot één druk is (wens van Rene, 15-12-2026: 's nachts ging harder en zachter te langzaam): klein = een fijne
-     *  stap (zoals altijd), gemiddeld = een hele stap van Android, groot = twee (ook snel achter elkaar). Vasthouden blijft een hele stap per herhaling. */
+     *  stap (zoals altijd), gemiddeld = een grote stap, groot = twee (ook snel achter elkaar). Vasthouden blijft een grote stap
+     *  per herhaling. Een grote stap is zo'n vijftiende van het hele volume (groteStap): op de meeste telefoons één stap van
+     *  Android, op een telefoon met veel stappen (Rene's OPPO: 160) meer. */
     static final String KLEIN = "klein", GEMIDDELD = "gemiddeld", GROOT = "groot";
     static final String[] DRUKKEN = { KLEIN, GEMIDDELD, GROOT };
     static String perDruk(String w) { return GEMIDDELD.equals(w) || GROOT.equals(w) ? w : KLEIN; }
@@ -166,7 +169,11 @@ final class FijnVolume {
         return Math.max(basis, snel ? 1 : 0);
     }
 
-    /** Als doel(), met een aantal hele stappen (0 = een fijne druk). Zuiver. */
+    /** Zoveel stappen van Android zijn samen één grote stap: zo'n vijftiende van het hele volume (15 stappen: 1, 160: 11). Zuiver. */
+    static final int GROTE_STAPPEN = 15;
+    static int groteStap(int max) { return Math.max(1, Math.round(max / (float) GROTE_STAPPEN)); }
+
+    /** Als doel(), met een aantal hele stappen van Android (0 = een fijne druk). Zuiver. */
     static int doel(int niveau, int k, int druk, int richting, int hele) {
         if (hele <= 0) return doel(niveau, k, druk, richting, false);
         int v = niveau;
@@ -368,7 +375,7 @@ final class FijnVolume {
         vorigeDruk = nu; vorigeRichting = r;
         if (snelle == 0 && !mag()) { vernieuw(); return; } // intussen in de auto (niet bij elke druk van een reeks nakijken)
         volg();
-        naarNu(doel(niveau, k, druk, r, vast ? 1 : hele(perDruk, snelle >= SNEL_NA))); // vasthouden: zoals altijd een hele stap per herhaling
+        naarNu(doel(niveau, k, druk, r, (vast ? 1 : hele(perDruk, snelle >= SNEL_NA)) * groteStap(max))); // vasthouden: een grote stap per herhaling
     }
 
     void naar(int v) {
