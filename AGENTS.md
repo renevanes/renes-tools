@@ -2009,7 +2009,8 @@ geëxporteerd). Niet in de Play-versie.
   zoekbalk vast bovenin; terug sluit eerst de zoekbalk; een tik op het document (`dl-rust`) verbergt of toont de knoppen.
   **Openen lukt niet** (wens van Rene, 15-12-2026: geen korte pop-up): `dlFout` toont een melding om weg te klikken; bij
   een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
-  bijlage (`dl.item`) blijft de zip open.
+  bijlage (`dl.item`) blijft de zip open. Lukt openen via Openen met niet (`DocOpenActivity`, `DocLezerBridge.foutUit`), dan opent Tools niet: de melding staat
+  (om weg te klikken) boven de app waar Rene was, en daarna is hij weer in die app (wens van Rene, 15-12-2026).
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen

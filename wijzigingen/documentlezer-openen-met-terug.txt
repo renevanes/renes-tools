@@ -1,0 +1,1 @@
+Documentlezer: lukt het openen van een bestand uit een andere app (Openen met) niet, dan zie je een melding om weg te klikken en ben je daarna weer in die app; Tools opent dan niet.
