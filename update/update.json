@@ -1,15 +1,39 @@
 {
   "app": "Tools",
-  "versionName": "1.374",
-  "versionCode": 375,
-  "nativeLevel": 312,
+  "versionName": "1.377",
+  "versionCode": 378,
+  "nativeLevel": 315,
   "web": "index.html",
-  "webSha256": "3426584678993eccd755dcdb39b25fbc5b99312096639b746d803589b3292c66",
+  "webSha256": "8be89486b602679131b1d8fd25ab84a2d741c4577ad911d04db3e3f0a5afc477",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "70d319b9fbbbb4d5a04ae0966c68a85aa603b93710231557e673e6fb3ff40359",
-  "apkBytes": 33910863,
+  "apkSha256": "6645320a6c59864438644cc8c0e18b9ce85a689aae02d2225594b84ddc01ca59",
+  "apkBytes": 33923223,
   "changelog": [
+    {
+      "version": "1.377",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: lukt het openen van een bestand uit een andere app (Openen met) niet, dan zie je een melding om weg te klikken en ben je daarna weer in die app; Tools opent dan niet."
+      ]
+    },
+    {
+      "version": "1.376",
+      "date": "2026-12-15",
+      "changes": [
+        "Wachtwoorden: de mappen zijn nu een echte mappenstructuur, als verkenner (map voor map) of als boom met in- en uitklappen; kies bij ⋯ → Weergave van mappen.",
+        "Wachtwoorden: zelf mappen maken, hernoemen, verplaatsen en verwijderen, en items naar een map verplaatsen (ook meerdere tegelijk)."
+      ]
+    },
+    {
+      "version": "1.375",
+      "date": "2026-12-15",
+      "changes": [
+        "Contacten: de verjaardag staat nu in de datumnotatie van Regio en taal, met de leeftijd erbij (ook zonder jaar en in de wijzigingen).",
+        "Facturen en Bonnetjes: bedragen in de invulvelden volgen het decimaalteken van Regio en taal; zo ingetypt komt het ook goed aan.",
+        "Regio en taal ook bij de stilte-knoppen van de assistent, de straal van een plek in Automatiseringen (meter of voet/mijl), de laatste synchronisatie van Bitwarden en de vrije ruimte in de zelftest."
+      ]
+    },
     {
       "version": "1.374",
       "date": "2026-12-15",
@@ -136,38 +160,8 @@
         "KeePass-bibliotheken: korter opnieuw proberen als er nog een spiegel volgt, jarnaam in de melding (bevindingen review)",
         "KeePass-bibliotheken: ook via spiegels van Maven Central ophalen (zelfde SHA-256), zoals de voorleesbibliotheken"
       ]
-    },
-    {
-      "version": "1.357",
-      "date": "2026-12-14",
-      "changes": [
-        "Menu's ⋯ in de hele app in de nieuwe stijl van de speler: pictogrammen bij elke keuze, en aan/uit-standen als tegels bovenaan die gevuld zijn als ze aan staan (het menu blijft dan open). Zo bij het menu van een tool op het startscherm (Favoriet, Onderbalk, Extra ontgrendelen), afleveringen van podcasts (Beluisterd, Gedownload), kluisdocumenten en boeken (Favoriet, Uitgelezen), Check-in (Meldingen), VPN (Verbonden), ritten (Zakelijk) en rekeningen in Bankzaken (privé of zakelijk).",
-        "Onderhoud: Facturen herkent velden in lange regels uit een PDF of mailkop nu altijd snel",
-        "Wachtwoordkluis: strengere grenzen bij ontgrendelen en sleutels worden na gebruik gewist",
-        "Servercontrole: het doorsturen van opzoekvragen leunt minder op de rest van de app",
-        "Bonnetjes: de keuze Soort scan staat alleen nog bij een foto, niet bij een PDF",
-        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
-      ]
-    },
-    {
-      "version": "1.356",
-      "date": "2026-12-14",
-      "changes": [
-        "Podcasts en radio: het menu ⋯ van de grote speler is opgeknapt, met pictogrammen bij elke keuze en bovenaan tegels om Avondmodus, Doorspelen bij bellen en Zwevende speler aan of uit te zetten. De knop Avond staat niet meer op de voorkant van de speler.",
-        "Wachtwoordkluis: Bitwarden haalt nu je hele kluis op (de synchronisatie mislukte altijd) en je opent hem in Tools met je hoofdwachtwoord: zoeken, bekijken en kopiëren",
-        "Wachtwoordkluis: KeePass kan nu zoeken en kopiëren; het klembord wordt na 45 seconden vanzelf leeggemaakt",
-        "Wachtwoordkluis: een mislukte Bitwarden-synchronisatie zegt nu waarom, op het scherm en in het foutlogboek"
-      ]
-    },
-    {
-      "version": "1.355",
-      "date": "2026-12-14",
-      "changes": [
-        "Podcasts: de knop Herhalen staat er nu altijd, ook vóór het afspelen, en geeft een keuzemenu: deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3 afleveringen in een lus.",
-        "Nieuw: Avondmodus op afroep. Zet volume en scherm meteen zacht, ook overdag, met de knop Avond in de speler, bij Podcasts → Instellingen → Avond en slapen of met de tegel Avondmodus in de snelle instellingen. Uitzetten zet alles terug. Je kunt er een eigen herhaalkeuze bij kiezen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-375-70d319b9fbbb.apk",
-  "webSig2": "Riwous+nLCs4+vtXFGBtPpmNseFigr4jh34HcMNZFRWYlYdRzGolbcgqVzOVSN4BjrI7uJHdNpbqWaCtPaygOiMpYW8sLN7W66HvwnSvWTCoNwHmsqSsd0ZFwRAKAqsQyCWuknuuLjbS8BeP7fB63B6uLNf196e7JjZUkfww8vP9BubRDzbKJ+vtAwl/3B+XpLiEMu9OxvDwzySsWkIujSE7Sxa+cD5M1QTdR5BSGzpP/klaftPTTbMNjNilPhUO5jwRhfA9dUbGeAEsa92+tp2/n1Cr05QI8dbBEv/FvibI+22iq+6upT/yKl8N+/UYspX0TJ/TQKaI0lPw1Qwmb8qpGbsj/ikWpcXm/SYf92rw8bAUZctvAHnZP4Ig4nyPXof4mePnUYAZ3mKKz/fomkrXKN2vhrOdyxVkuAfgTpNA5Ljt18kNVjf8IZ7xrL9HVaY5YO5F+9IkNoK7V2CmwkXJz4uaSUxkTcr2NzoCk4oSrhvmVzBfiXnJIPNPee78"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-378-6645320a6c59.apk",
+  "webSig2": "kHaIZFni0b2tBZXB3WEvvKnORc2pnPpdw/wZlZIscGO9Q9yLdlv9dzs3Unk/PfJ+/G8JGQK1WASGIQMZCl48fjotmCh0cqlLxDRWn4IPO5wSGWOFoIiqhgGUTz+5RC4H2yxrXwtZV0RR62fWh1MZEJ2+PID2iHFLUfgd3NwYf7xHvWbrVY6eoS6qFXyepdDfTEkXEMGFldR4HIZ2HuX46Ilta3U2CvFycPY4O7lqzZ0jiFyKfKDdQJbnWgkUAGWI0WhU+9SVKeNCaJA3u85Fh1MXg+AkaWKZiy7QUWoT5rUzP2IyfOlrV/WyctH8kgWlRnEhhXuErqVDn/0zyCRQPHHfqVnSH96P3jiJqdyOd5XR4qtTScsLzRiAYFmebZ2/IKIwgCIsdJw3ir8L3vuY57diW1UlZOdGopQrtGAKcOR0EhY9s4YVdzlIrTu++pnEpTHd6tjEMcx6nvh3+ZbGM8K0R4/hUFu2JFkdJ+wkVK5TZ0vb+H0DL/chQLwMJzRP"
 }
