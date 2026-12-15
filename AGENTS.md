@@ -1977,6 +1977,14 @@ geëxporteerd). Niet in de Play-versie.
   Alleen de bovenste twee niveaus houden hun JSON (`erop`; de grens `MAX_SAMEN` telt bestanden én JSON); uit beeld of bij
   geheugennood (`onTrimMemory`) gaat de JSON weg (`minderGeheugen`, `docLezer()` maakt hem opnieuw), bij `TRIM_MEMORY_COMPLETE`
   (tot Android 13) de hele stapel.
+  **Weg na afsluiten** (wens van Rene, 14-12-2026): verlaat Rene de Documentlezer (`dlEnter`; niet naar Melden, en niet
+  naar de e-reader als de lezer er zelf een e-boek heen stuurde: `dl.blijf`, `DL_ER`), dan `docLezerSluit`; start de app
+  opnieuw (`onCreate` zonder bewaarde toestand, niet voor Openen met) of gaat het venster echt dicht (`onDestroy` met
+  `isFinishing`), dan `DocLezerBridge.naAfsluiten` (niet voor een losse app van een andere tool). Tenzij Open houden (tegel in
+  ⋯, `docLezerHouden`, `houden` in de JSON; alleen in het geheugen, uit bij een nieuw bestand of Sluiten).
+  **Volledig scherm** (`dlVol`, `body.dl-vol`): alleen het document met een knop ✕ (`#dl-volweg`), de balken van Android weg
+  via `ereaderWindow` (`{"full":true}`, terug met `{}`); terug (`dlVolTerug` in `goBack`), verlaten of een leeg document gaat
+  eruit. Knop `#dl-volknop` in de kop; tegel Meteen volledig scherm (store `dlVolMeteen`) opent elk nieuw document zo.
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen

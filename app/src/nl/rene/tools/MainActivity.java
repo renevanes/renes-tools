@@ -217,6 +217,14 @@ public class MainActivity extends Activity {
 
     final String speechOwner=java.util.UUID.randomUUID().toString();
     boolean isSolo() { return this instanceof SoloActivity; }
+    /** Documentlezer: staat er nog een ander venster (de app of de losse app Documentlezer) dat hetzelfde document kan tonen?
+     *  Dan niet wissen (ook niet als dit venster pas laat dicht gaat terwijl er al een nieuw bestand open is). */
+    private boolean andereLezer() {
+        synchronized (ALL) {
+            for (MainActivity x : ALL) if (x != this && !x.isFinishing() && (!x.isSolo() || "doclezer".equals(x.solo))) return true;
+        }
+        return false;
+    }
 
     /** Losse app die intussen is uitgezet: naar de gewone app (met app-slot) en dit venster sluiten. */
     boolean soloRevoked() {
@@ -286,6 +294,7 @@ public class MainActivity extends Activity {
         final int bg0 = Thema.bg(this);
         final String bgHex = Thema.hex(bg0);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bg0));
+        if (!isSolo() && b == null && !andereLezer()) DocLezerBridge.naAfsluiten(this, null, getIntent() == null ? null : getIntent().getStringExtra("open")); // Documentlezer: niets van een vorige keer
         if (isSolo()) {
             String t = getIntent() == null ? null : getIntent().getStringExtra("solo");
             if (!Solo.allowed(this, t)) {
@@ -298,6 +307,7 @@ public class MainActivity extends Activity {
                 return;
             }
             solo = t;
+            if (b == null && !andereLezer()) DocLezerBridge.naAfsluiten(this, t, getIntent().getStringExtra("open")); // Documentlezer: niets van een vorige keer
             if ("kluis".equals(t)) Kluis.close(this); // de kluis opnieuw laten openen met vingerafdruk, ook als hij in de app nog open stond
             String label = getIntent().getStringExtra("label"), color = getIntent().getStringExtra("color"), glyph = getIntent().getStringExtra("glyph");
             if (label == null || label.isEmpty() || label.length() > 40) label = "Tools";
@@ -700,6 +710,7 @@ public class MainActivity extends Activity {
         if (live == this) live = null;
         synchronized (ALL) { ALL.remove(this); }
         if (isFinishing() && !isSolo()) Bridge.stopRecordingPlayback(this); // een opname niet zonder app laten doorspelen
+        if (isFinishing() && DocLezerBridge.wacht == null && !andereLezer()) DocLezerBridge.naAfsluiten(this, isSolo() ? (solo == null ? "" : solo) : null, null); // Documentlezer: weg na afsluiten
         bankAuth.cancel();toolSlotVergeet();
         masterSession.close();masterAfterAuth=null;masterAuthSerial.incrementAndGet();h.removeCallbacks(masterExpiry);
         masterPhotos.cancel("venster dicht"); // een herkende foto die op ontgrendelen wachtte: weg met het venster
