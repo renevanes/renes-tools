@@ -327,8 +327,15 @@ final class WachtwoordKluis {
 
     /** Meerdere items weghalen (zoals {@link #verwijder}); geeft hoeveel er weg zijn. */
     int verwijderAlle(java.util.Collection<String> ids) {
+        Set<String> kies = new HashSet<>(ids);
         int n = 0;
-        for (String id : new ArrayList<>(ids)) if (verwijder(id)) n++;
+        for (java.util.Iterator<Item> it = items.iterator(); it.hasNext(); ) {
+            Item i = it.next();
+            if (!kies.contains(i.id)) continue;
+            it.remove();
+            n++;
+            if (!i.bron.isEmpty()) weg.add(i.bron + ":" + i.bronId);
+        }
         return n;
     }
 

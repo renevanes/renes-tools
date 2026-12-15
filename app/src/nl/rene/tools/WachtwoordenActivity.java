@@ -655,7 +655,7 @@ public final class WachtwoordenActivity extends Activity {
         c.setTextSize(14);
         c.setTextColor(aan ? onPrimary : ink);
         c.setGravity(Gravity.CENTER);
-        c.setMinHeight(dp(40));
+        c.setMinHeight(dp(48));
         c.setPadding(dp(14), 0, dp(14), 0);
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(20));
@@ -717,8 +717,7 @@ public final class WachtwoordenActivity extends Activity {
             kop.addView(icoon(R.drawable.ic_close, tr("Stoppen met kiezen", "Stop selecting"), () -> { kies = null; lijst(""); }));
         }
         TextView titel = new TextView(this);
-        titel.setText(kiezen ? (kies.size() == 1 ? tr("1 gekozen", "1 selected") : kies.size() + tr(" gekozen", " selected"))
-                : tr("Wachtwoorden", "Passwords"));
+        titel.setText(kiezen ? gekozenTekst() : tr("Wachtwoorden", "Passwords"));
         titel.setTextSize(kiezen ? 22 : 26); titel.setTextColor(ink); titel.setTypeface(Typeface.DEFAULT_BOLD);
         titel.setSingleLine(true); titel.setEllipsize(TextUtils.TruncateAt.END);
         titel.setAccessibilityLiveRegion(kiezen ? View.ACCESSIBILITY_LIVE_REGION_POLITE : View.ACCESSIBILITY_LIVE_REGION_NONE);
@@ -855,22 +854,29 @@ public final class WachtwoordenActivity extends Activity {
         if (kiezen) {
             // Onderin: alles kiezen wat je ziet, niets, en verwijderen.
             Button alles = knop(tr("Alles hier kiezen", "Select all shown"), false, () -> {
-                lijstPositie = lijst.getFirstVisiblePosition();
                 for (WachtwoordKluis.Item i : zichtbaar) kies.add(i.id);
-                lijst("");
+                if (kiesBij != null) kiesBij.run();
             });
-            Button niets = knop(tr("Niets", "None"), false, () -> { lijstPositie = lijst.getFirstVisiblePosition(); kies.clear(); lijst(""); });
+            Button niets = knop(tr("Niets", "None"), false, () -> { kies.clear(); if (kiesBij != null) kiesBij.run(); });
             LinearLayout onder = new LinearLayout(this);
             onder.setOrientation(LinearLayout.VERTICAL);
             onder.setPadding(0, dp(6), 0, dp(10));
             rij(onder, alles, niets);
-            Button weg = actie(onder, kies.isEmpty() ? tr("Kies wat je wilt verwijderen", "Choose what to delete")
-                    : tr("Verwijderen (", "Delete (") + kies.size() + ")", true, this::verwijderGekozen);
-            weg.setEnabled(!kies.isEmpty());
-            weg.setAlpha(kies.isEmpty() ? 0.5f : 1f);
+            Button weg = actie(onder, "", true, this::verwijderGekozen);
             p.addView(onder, new LinearLayout.LayoutParams(-1, -2));
             lijst.setPadding(0, 0, 0, dp(8));
-        }
+            // Een tik werkt alleen de titel, de knop en de vinkjes bij: de lijst blijft staan waar hij stond.
+            kiesBij = () -> {
+                if (kies == null) return;
+                titel.setText(gekozenTekst());
+                weg.setText(kies.isEmpty() ? tr("Kies wat je wilt verwijderen", "Choose what to delete")
+                        : tr("Verwijderen (", "Delete (") + kies.size() + ")");
+                weg.setEnabled(!kies.isEmpty());
+                weg.setAlpha(kies.isEmpty() ? 0.5f : 1f);
+                adapter.notifyDataSetChanged();
+            };
+            kiesBij.run();
+        } else kiesBij = null;
 
         ImageButton nieuw = new ImageButton(this);
         nieuw.setImageResource(R.drawable.ic_ww_plus);
@@ -951,7 +957,8 @@ public final class WachtwoordenActivity extends Activity {
             v.setBackground(d);
             v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             r.addView(v, al);
-            r.setContentDescription((aan ? tr("Gekozen: ", "Selected: ") : tr("Niet gekozen: ", "Not selected: ")) + naam);
+            r.setContentDescription(naam);
+            r.setAccessibilityDelegate(new Vinkje(aan));
         } else r.addView(avatar(naam, maat), al);
         LinearLayout kol = new LinearLayout(this);
         kol.setOrientation(LinearLayout.VERTICAL);
@@ -980,7 +987,10 @@ public final class WachtwoordenActivity extends Activity {
             s.setContentDescription(tr("Favoriet", "Favourite"));
             r.addView(s, new LinearLayout.LayoutParams(dp(20), dp(20)));
         }
-        if (kies != null) r.addView(new View(this), new LinearLayout.LayoutParams(dp(8), dp(48)));
+        if (kies != null) {
+            r.addView(new View(this), new LinearLayout.LayoutParams(dp(8), dp(48)));
+            for (int c = 0; c < r.getChildCount(); c++) r.getChildAt(c).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
         else if (!i.wachtwoord.isEmpty()) {
             ImageButton k = icoon(R.drawable.ic_ww_kopie, tr("Wachtwoord van ", "Copy password of ") + naam + tr(" kopiëren", ""),
                     () -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true));
@@ -988,6 +998,17 @@ public final class WachtwoordenActivity extends Activity {
             r.addView(k);
         } else r.addView(new View(this), new LinearLayout.LayoutParams(dp(48), dp(48)));
         return r;
+    }
+
+    /** Een rij in kiezen leest TalkBack voor als vinkvak (gekozen of niet). */
+    static final class Vinkje extends View.AccessibilityDelegate {
+        private final boolean aan;
+        Vinkje(boolean aan) { this.aan = aan; }
+        @Override public void onInitializeAccessibilityNodeInfo(View v, android.view.accessibility.AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(v, info);
+            info.setCheckable(true);
+            info.setChecked(aan);
+        }
     }
 
     /** De lijst zelf: maakt een rij pas als hij in beeld komt. */
@@ -1030,10 +1051,17 @@ public final class WachtwoordenActivity extends Activity {
         return s;
     }
 
+    /** Werkt de keuze bij zonder de lijst opnieuw op te bouwen (gezet door lijst() in kiezen). */
+    private Runnable kiesBij;
+
+    private String gekozenTekst() {
+        return kies.size() == 1 ? tr("1 gekozen", "1 selected") : kies.size() + tr(" gekozen", " selected");
+    }
+
     private void wisselKeuze(String id) {
         if (kies == null) return;
         if (!kies.remove(id)) kies.add(id);
-        lijst("");
+        if (kiesBij != null) kiesBij.run(); else lijst("");
     }
 
     /** Het menu ⋯ in de kop. */
@@ -1051,7 +1079,7 @@ public final class WachtwoordenActivity extends Activity {
     private void verwijderGekozen() {
         if (kies == null || kies.isEmpty() || kluis == null) return;
         int uitBron = 0;
-        for (String id : kies) { WachtwoordKluis.Item i = kluis.zoek(id); if (i != null && !i.bron.isEmpty()) uitBron++; }
+        for (WachtwoordKluis.Item i : kluis.items) if (!i.bron.isEmpty() && kies.contains(i.id)) uitBron++;
         int n = kies.size();
         String vraag = tr("Dit kun je niet ongedaan maken.", "This cannot be undone.");
         if (uitBron > 0) vraag += " " + (uitBron == 1 ? tr("1 item komt uit KeePass of Bitwarden", "1 item comes from KeePass or Bitwarden")
@@ -1064,6 +1092,7 @@ public final class WachtwoordenActivity extends Activity {
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Verwijderen", "Delete"), (d, w) -> {
                     if (!nogOpen()) { finish(); return; }
+                    if (kies == null) return;
                     int weg = kluis.verwijderAlle(kies);
                     if (weg > 0) opslaan();
                     App.log(getApplicationContext(), "WACHTWOORDEN", "verwijderd: " + weg + " gekozen items");
@@ -1105,12 +1134,16 @@ public final class WachtwoordenActivity extends Activity {
                     () -> leegBronVraag(WachtwoordKluis.KEEPASS, kp));
             if (bw > 0) actie(p, tr("Alles uit Bitwarden weghalen (", "Remove everything from Bitwarden (") + bw + ")", false,
                     () -> leegBronVraag(WachtwoordKluis.BITWARDEN, bw));
+            int los = kluis.aantalHerkomst(WachtwoordKluis.KEEPASS) - kp + kluis.aantalHerkomst(WachtwoordKluis.BITWARDEN) - bw;
+            if (los > 0) label(p, (los == 1 ? tr("1 item", "1 item") : los + tr(" items", " items"))
+                    + tr(" kwam uit KeePass of Bitwarden maar staat daar niet meer (je had het hier aangepast). Dat blijft staan; verwijder het met Items kiezen.",
+                    " came from KeePass or Bitwarden but is no longer there (you had edited it here). It stays; delete it with Select items."), 13, muted);
         }
 
         if (alle > 0) {
             kop(p, tr("Hele kluis leegmaken", "Empty the whole vault"));
-            label(p, tr("Alle items gaan weg, ook wat je zelf maakte. KeePass en Bitwarden blijven gekoppeld: werk je bij, dan komen hun items terug. Werkt Bitwarden vanzelf bij, dan gebeurt dat binnen een uur.",
-                    "All items are removed, including what you made yourself. KeePass and Bitwarden stay connected: when you update, their items come back. If Bitwarden updates by itself, that happens within an hour."), 14, muted);
+            label(p, tr("Alle items gaan weg, ook wat je zelf maakte. KeePass en Bitwarden blijven gekoppeld: werk je bij, dan komen hun items terug. Werkt Bitwarden vanzelf bij, dan komen zijn items vanzelf terug (bij de volgende sync of de volgende keer openen).",
+                    "All items are removed, including what you made yourself. KeePass and Bitwarden stay connected: when you update, their items come back. If Bitwarden updates by itself, its items come back by themselves (at the next sync or the next time you open this)."), 14, muted);
             actie(p, tr("Hele kluis leegmaken", "Empty the whole vault"), false, () -> leegVraag(alle));
         }
     }
@@ -1150,7 +1183,7 @@ public final class WachtwoordenActivity extends Activity {
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Leegmaken", "Empty"), (d, w) -> {
                     if (!nogOpen()) { finish(); return; }
-                    if (!woord.equalsIgnoreCase(veld.getText().toString().trim())) { opschonen(tr("Niet leeggemaakt: het woord klopte niet.", "Not emptied: the word did not match.")); return; }
+                    if (!woord.equalsIgnoreCase(veld.getText().toString().trim())) return;
                     int weg = kluis.leeg();
                     opslaan();
                     App.log(getApplicationContext(), "WACHTWOORDEN", "opschonen: kluis leeg, " + weg + " items");
@@ -1158,6 +1191,12 @@ public final class WachtwoordenActivity extends Activity {
                     lijst(tr("Je kluis is leeg. Haal je wachtwoorden opnieuw binnen bij ⋯ → Importeren.", "Your vault is empty. Bring your passwords in again under ⋯ → Import."));
                 }).create();
         dlg.show();
+        Button ja = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (ja != null) {
+            // Pas te kiezen als het woord klopt.
+            ja.setEnabled(false);
+            veld.addTextChangedListener(new NaTypen(() -> ja.setEnabled(woord.equalsIgnoreCase(veld.getText().toString().trim()))));
+        }
     }
 
     private void openWeb(Uri u) {

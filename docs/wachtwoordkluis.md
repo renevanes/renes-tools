@@ -50,7 +50,8 @@ lijst een regel: werk één keer bij uit KeePass, dan krijgen ook die items hun 
 
 **Waar komt het vandaan?** Bij elk item staat de bron: KeePass, Bitwarden of Zelf gemaakt (in de lijst als je meer dan
 één bron hebt, met een filter per bron; in het item uitgebreider, met de datum van importeren). Een item dat je aanpaste en
-daarna uit de bron verdween, houdt zijn herkomst ("staat daar niet meer").
+daarna uit de bron verdween, houdt zijn herkomst ("staat daar niet meer"). Alleen items die al vóór deze versie los van hun
+bron raakten, staan als Zelf gemaakt: dat valt niet meer na te gaan.
 
 **Opschonen** (⋯ → Opschonen, of lang drukken op een item → Meer items kiezen): kies items in de lijst (zoeken en filters
 werken gewoon, Alles hier kiezen kiest wat je ziet) en verwijder ze in één keer; uit KeePass of Bitwarden komen ze daarna

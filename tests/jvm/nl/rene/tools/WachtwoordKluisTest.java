@@ -313,6 +313,16 @@ public class WachtwoordKluisTest {
         check(WachtwoordKluis.lees(o.json()).kpZonderMappen(), "oude import: melding");
         o.samenvoegen(WachtwoordKluis.KEEPASS, kp, 5);
         check(!WachtwoordKluis.lees(o.json()).kpZonderMappen(), "na bijwerken geen melding");
+        // Veel tegelijk: één doorloop, snel.
+        WachtwoordKluis g = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> veel = new java.util.ArrayList<>();
+        for (int n = 0; n < 20000; n++) veel.add(bron("v" + n, "T" + n, "u", "p"));
+        g.samenvoegen(WachtwoordKluis.BITWARDEN, veel, 1);
+        java.util.List<String> alleIds = new java.util.ArrayList<>();
+        for (WachtwoordKluis.Item i : g.items) alleIds.add(i.id);
+        long t0 = System.nanoTime();
+        check(g.verwijderAlle(alleIds) == 20000 && g.items.isEmpty() && g.weg.size() == 20000, "veel verwijderd");
+        check(System.nanoTime() - t0 < 2_000_000_000L, "veel verwijderen is snel");
         boolean fout = false;
         try { o.leegBron(""); } catch (IllegalArgumentException e) { fout = true; }
         check(fout, "alleen bekende bronnen");
