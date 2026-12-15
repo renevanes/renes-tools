@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.372",
-  "versionCode": 373,
+  "versionName": "1.373",
+  "versionCode": 374,
   "nativeLevel": 311,
   "web": "index.html",
-  "webSha256": "6d59bd235cece94550f50c1b167acbb687c91349b256713c6ec795427cac56b6",
+  "webSha256": "2f724e47dbda1bcccf4f7d9d2dce1d6ec0041fd6a7db1e75b25db135bbd84930",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "2d1adeff87fdc4b31b58638cfebb03de74ecf8835a6c49f6c477bda111d38b31",
-  "apkBytes": 33902671,
+  "apkSha256": "793b742fb836952d9ff45c062502da63f8178c53d62edfd0f4916a58e429440f",
+  "apkBytes": 33906767,
   "changelog": [
+    {
+      "version": "1.373",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+      ]
+    },
     {
       "version": "1.372",
       "date": "2026-12-15",
@@ -159,16 +166,8 @@
         "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
         "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
       ]
-    },
-    {
-      "version": "1.353",
-      "date": "2026-12-13",
-      "changes": [
-        "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
-        "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-373-2d1adeff87fd.apk",
-  "webSig2": "V/2HBR2EP8GX5ewTkts/l1T3qwAEMeNRUzMMq0cCkpv1w2TplXQchWv4REMSXZuizitClhj6+I7YD/hQ7l7gHdOIaPEBymbAFkpUvaLKPINHVeWpVhSYcDKa7N6yYsEGP9hta8jz2TwijHVEuflFJlpkJQjn2QqikzYKURrJNUEhRZNxHCrH9UrIiueCg0lHXQOsnmEMBF90tN4bx90jzABy2pwc1fMiFZXXfGhoJT8iafMaWi0iIay0HfSWhvV1ODolmMB1zD6ux///HUN8KIqZkbVAmkyyGCb9TNydfA5nrUZSl9kPdBI4IjBjNAhLwIOmn0pETO59ddzf3yGk+LV20iq3H5sN+YWe68LoDyPhD4y96UB8FuBTtOrSTf7WKKt6AFGUYLptuUM/O3triKG9QvnkN4xT4NkAY41YPIIECi10YkfWcIp95a/9oO3R/ETAHyNM8Wo+zWFeG0Wt5QxpH/xn+qiWkGYtLxTWXf6D/h6/oFdxdSxAK9NteWKQ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-374-793b742fb836.apk",
+  "webSig2": "lEHbEEyvFAzhr8dBlOci+n3GOr5e9z2gNLpVdzo0dkq68BqoooHvc/AzWKXuZRq4NRcC99aHcFW/8UFLVGqKxrI5VMnma0ir1Cpr+akOO2XuplTgKAtPSECicImN2JlSa6xc5/XxlONlCXVEv3J3IbL+C3JjOk3qTxSAXRMvxiyP5BfW72xlkhfvia/3e22RpNmUH4OWRKLaYn/dC4X7LmUm1UhrdzuxHA4HR36tOxaqqFEEEqt2OUH4dTZZ2o+p9ektoC4jbNgwpmGpQUf7oHhC6gTODxkPG+SnHrwZsiCZZteppDdVIf2RdVsJCPR5nV8DHN6sSyLh/3UwlxzpZsy/IfH2baGTsXhlEtO3EaxJ2X8Pe5alI6WPOrx46H0d7jj7wcJ06GtNc8JjiZu/a8XKn7KSQ9opz998jNIajzQ664JtE9HORtcp1ZhvWAM4DoWntkHRA98K/4wm12ymNYg8ary++x5EPPET6D/2rMxPxiybu3BM4NYb3egHuUOk"
 }
