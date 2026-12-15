@@ -1,15 +1,29 @@
 {
   "app": "Tools",
-  "versionName": "1.371",
-  "versionCode": 372,
-  "nativeLevel": 310,
+  "versionName": "1.373",
+  "versionCode": 374,
+  "nativeLevel": 311,
   "web": "index.html",
-  "webSha256": "04243eccbe942c56ac1c8cc6d911c4997cc4c603e2c116b1e6fa6a8e8b28f0ce",
+  "webSha256": "2f724e47dbda1bcccf4f7d9d2dce1d6ec0041fd6a7db1e75b25db135bbd84930",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f5f0cbf3448b7c006860cf825608c78b782e51497041af801ce98c8fdd29263c",
-  "apkBytes": 33898575,
+  "apkSha256": "793b742fb836952d9ff45c062502da63f8178c53d62edfd0f4916a58e429440f",
+  "apkBytes": 33906767,
   "changelog": [
+    {
+      "version": "1.373",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+      ]
+    },
+    {
+      "version": "1.372",
+      "date": "2026-12-15",
+      "changes": [
+        "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
+      ]
+    },
     {
       "version": "1.371",
       "date": "2026-12-15",
@@ -152,23 +166,8 @@
         "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
         "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
       ]
-    },
-    {
-      "version": "1.353",
-      "date": "2026-12-13",
-      "changes": [
-        "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
-        "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
-      ]
-    },
-    {
-      "version": "1.352",
-      "date": "2026-12-12",
-      "changes": [
-        "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-372-f5f0cbf3448b.apk",
-  "webSig2": "FGNqVr+TgTM88POtL7Gk1anzJhLuCcurlMeBrGEO7ZGjwODMfqsMiiS78IN1jh0MlXd+kpfR5JcPLQuAJItwePRqfoT+wqipz+uLJ45JSuJANcjw5p4PELeOVA//hKNAqG8YTURCfGBGF9R0UtWYbI9MxWdXLBMqYtswtBagel9GRDO5FEuH8sdbAhkYMVC7Qfyt/TgpNjfthE6Vg8joZriBs0XpktyT+Fva9yQLAXhzUUKmX5Q64/xfcMbyKaqjO0jH9iiTtMQ52WSztFV/6hx8f2nmofeLK051PQaPP5Wo9C7tx8Zrohez4jjJwTWK9lT27/tcENeGgJK9R6rqsBpObfYa/+iWe8GFA62wn/JbFWZ6ItXRsHyas6S/L0XR7uDs/jgTntaL8hJ2AK5aAEeD3E1PDcJMhR1kiXuUegdYKYrxP1csT2k6nxwn8eTY/KvTQvJtsjGVWUTrbP4YVdmVcnBlXwurNgF364sXRSIgSvnLFjQRC69qKzOVub9q"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-374-793b742fb836.apk",
+  "webSig2": "lEHbEEyvFAzhr8dBlOci+n3GOr5e9z2gNLpVdzo0dkq68BqoooHvc/AzWKXuZRq4NRcC99aHcFW/8UFLVGqKxrI5VMnma0ir1Cpr+akOO2XuplTgKAtPSECicImN2JlSa6xc5/XxlONlCXVEv3J3IbL+C3JjOk3qTxSAXRMvxiyP5BfW72xlkhfvia/3e22RpNmUH4OWRKLaYn/dC4X7LmUm1UhrdzuxHA4HR36tOxaqqFEEEqt2OUH4dTZZ2o+p9ektoC4jbNgwpmGpQUf7oHhC6gTODxkPG+SnHrwZsiCZZteppDdVIf2RdVsJCPR5nV8DHN6sSyLh/3UwlxzpZsy/IfH2baGTsXhlEtO3EaxJ2X8Pe5alI6WPOrx46H0d7jj7wcJ06GtNc8JjiZu/a8XKn7KSQ9opz998jNIajzQ664JtE9HORtcp1ZhvWAM4DoWntkHRA98K/4wm12ymNYg8ary++x5EPPET6D/2rMxPxiybu3BM4NYb3egHuUOk"
 }
