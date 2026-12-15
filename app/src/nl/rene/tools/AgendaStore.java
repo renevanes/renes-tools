@@ -53,6 +53,11 @@ final class AgendaStore {
         return s == null ? Collections.<String>emptySet() : new HashSet<>(s);
     }
 
+    /** De agenda Verjaardagen (uit Contacten) tonen? Standaard aan. */
+    static boolean verjaardagen(Context c) { return prefs(c).getBoolean("verjaardagen", true); }
+
+    static void verjaardagen(Context c, boolean aan) { prefs(c).edit().putBoolean("verjaardagen", aan).apply(); }
+
     static String view(Context c) {
         String v = prefs(c).getString("view", "week");
         return "dag".equals(v) || "maand".equals(v) || "lijst".equals(v) || "week".equals(v) ? v : "week";

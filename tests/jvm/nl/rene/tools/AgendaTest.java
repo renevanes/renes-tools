@@ -120,6 +120,40 @@ public class AgendaTest {
         List<Agenda.Item> dubbel = Agenda.lijst(new JSONArray().put(kopie), new JSONArray().put(serie), "2026-11-09", "2026-11-15", "2026-11-11", new String[0]);
         check(dubbel.size() == 1, "dezelfde reeks in Tools en op de telefoon telt één keer (" + dubbel.size() + ")");
 
+        // Verjaardagen (de agenda Verjaardagen uit Contacten)
+        check("2027-02-28".equals(Birthdays.opDag(2, 29, 2027)) && "2028-02-29".equals(Birthdays.opDag(2, 29, 2028)), "29 februari: in een gewoon jaar 28 februari");
+        java.util.List<Birthdays.Jarig> jr = new java.util.ArrayList<>();
+        jr.add(new Birthdays.Jarig("Oma Jansen", "oma1", 1938, 11, 12));
+        jr.add(new Birthdays.Jarig("Kees", "kees1", 0, 11, 30));
+        jr.add(new Birthdays.Jarig("Baby", "baby1", 2027, 11, 12));
+        JSONArray jwk = Birthdays.inAgenda(null, jr, "2026-11-09", "2026-11-15", "2026-11-11", new JSONArray(), null);
+        check(jwk.length() == 1 && "2026-11-12".equals(jwk.optJSONObject(0).optString("dag")) && "Oma Jansen wordt 88".equals(jwk.optJSONObject(0).optString("titel"))
+                && jwk.optJSONObject(0).optBoolean("heleDag") && "verjaardagen".equals(jwk.optJSONObject(0).optString("kalender")) && jwk.optJSONObject(0).optString("id").startsWith("v"),
+                "week: Oma wordt 88, hele dag, agenda Verjaardagen; niemand vóór de geboorte");
+        JSONArray kees = Birthdays.inAgenda(null, jr, "2026-11-30", "2026-11-30", "2026-11-11", null, null);
+        check(kees.length() == 1 && "Kees jarig".equals(kees.optJSONObject(0).optString("titel")) && kees.optJSONObject(0).optInt("leeftijd") == 0, "zonder geboortejaar: \"Kees jarig\", geen leeftijd");
+        JSONArray jaren = Birthdays.inAgenda(null, jr, "2026-12-01", "2028-12-31", "2026-12-15", null, null);
+        boolean volgende = false;
+        for (int i = 0; i < jaren.length(); i++) if ("Oma Jansen".equals(jaren.optJSONObject(i).optString("persoon"))) volgende = "2027-11-12".equals(jaren.optJSONObject(i).optString("dag"));
+        check(volgende && jaren.length() == 3, "zoeken over jaren: per persoon alleen de eerstvolgende keer (" + jaren.length() + ")");
+        JSONArray gzoek = Birthdays.inAgenda(null, jr, "2026-01-01", "2027-12-31", "2026-12-15", null, Agenda.woorden("oma"));
+        check(gzoek.length() == 1, "zoeken op een naam vindt de verjaardag");
+        JSONArray google = new JSONArray().put(new JSONObject().put("titel", "Verjaardag van Oma Jansen").put("dag", "2026-11-12").put("heleDag", true).put("kalender", "7"));
+        check(Birthdays.inAgenda(null, jr, "2026-11-09", "2026-11-15", "2026-11-11", google, null).length() == 0, "staat de verjaardag al in een agenda op de telefoon (Google), dan niet twee keer");
+        JSONArray uitje = new JSONArray().put(new JSONObject().put("titel", "Januari-borrel en bedrijfsuitje").put("dag", "2026-11-12").put("heleDag", true).put("kalender", "7"));
+        java.util.List<Birthdays.Jarig> kort = new java.util.ArrayList<>();
+        kort.add(new Birthdays.Jarig("Ed", "ed1", 0, 11, 12)); kort.add(new Birthdays.Jarig("Jan", "jan1", 0, 11, 12));
+        check(Birthdays.inAgenda(null, kort, "2026-11-12", "2026-11-12", "2026-11-11", uitje, null).length() == 2, "een naam die toevallig in een woord van een andere afspraak staat, blijft gewoon staan");
+        JSONArray later = Birthdays.inAgenda(null, jr, "2028-01-01", "2028-12-31", "2026-12-15", null, null);
+        boolean in2028 = later.length() > 0;
+        for (int i = 0; i < later.length(); i++) in2028 &= later.optJSONObject(i).optString("dag").startsWith("2028-");
+        check(in2028 && later.length() == 3, "een lang bereik helemaal na vandaag: de verjaardagen in dat bereik (" + later.length() + ")");
+        String vid = jwk.optJSONObject(0).optString("id");
+        JSONObject gevonden = Birthdays.vind(null, jr, vid);
+        check(gevonden != null && "oma1".equals(gevonden.optString("lookup")) && Birthdays.vind(null, jr, "v0_20261112") == null && Birthdays.vind(null, jr, "x1") == null, "een verjaardag terugvinden aan zijn id");
+        List<Agenda.Item> metJarig = Agenda.lijst(new JSONArray(), jwk, "2026-11-09", "2026-11-15", "2026-11-11", new String[0]);
+        check(metJarig.size() == 1 && metJarig.get(0).heleDag, "Agenda toont de verjaardag als afspraak van een hele dag");
+
         // Backup: agenda/ gaat mee in Alle appgegevens, niet in de Android-backup (Google) of bij overzetten
         check(AppData.FILE_KNOWN.contains("agenda") && !AppData.FILE_SKIP.containsKey("agenda"), "Alle appgegevens: agenda/ gaat mee");
         String br = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/res/xml/backup_rules.xml")), java.nio.charset.StandardCharsets.UTF_8);

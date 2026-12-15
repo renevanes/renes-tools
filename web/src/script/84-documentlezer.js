@@ -71,7 +71,7 @@ function dlRender(){
   $('#dl-kluisknop').hidden = isPlay();
   const sleutel = r.naam + '|' + r.diepte + '|' + r.grootte + '|' + m.blokken.length;
   const nieuw = sleutel !== dl.sleutel;
-  if (nieuw) { dl.sleutel = sleutel; dlZoekSluit(true); dlTeken(m); }
+  if (nieuw) { dl.sleutel = sleutel; dlZoekSluit(true); dlTeken(m); dlZoomZet(dlZoomNu(), false, false); }
   $('#dl-doc').hidden = !m.blokken.length;
   if (!m.blokken.length) dlVol(false);
   // Meteen volledig scherm: alleen bij een nieuw bestand (niet terug uit een bestand in een zip of e-mail)
@@ -210,7 +210,8 @@ function dlTeken(m){
       default: break;
     }
   }
-  doc.appendChild(f);
+  // Een eigen laag voor de inhoud: daarop staat de zoom, zodat marges en hoogte van het document zelf niet meeschalen
+  const inhoud = dlMaak('div', 'dl-inhoud'); inhoud.appendChild(f); doc.appendChild(inhoud);
 }
 function dlTekst(runs){ return (runs || []).map(r => typeof r === 'string' ? r : (r && r.x) || '').join(''); }
 /** De platte tekst van het document (voor voorlezen). */
@@ -306,11 +307,13 @@ function dlVol(aan){
   aan = !!aan && !!dl.r && dl.r.model.blokken.length > 0 && current === 'doclezer';
   if (aan === dl.vol) return;
   dl.vol = aan;
-  if (aan) dlZoekSluit(true);
   document.body.classList.toggle('dl-vol', aan);
-  $('#dl-volweg').hidden = !aan;
+  document.body.classList.remove('dl-rust');
+  $('#dl-volweg').hidden = !aan; $('#dl-volbalk').hidden = !aan; $('#dl-voortgang').hidden = !aan;
   dlVenster(aan);
-  if (aan) window.scrollTo(0, 0);
+  if (aan && dl.zoek.i < 0) window.scrollTo(0, 0);
+  else if (aan) { const m = dl.zoek.hits[dl.zoek.i]; if (m) m.scrollIntoView({ block: 'center' }); }
+  dlVoortgang();
 }
 /** De balken van Android weg of terug (zoals de e-reader); sessionStorage onthoudt het voor als de pagina opnieuw laadt. */
 function dlVenster(aan){
@@ -322,7 +325,70 @@ try { if (sessionStorage.getItem('rt.dlVol')) dlVenster(false); } catch (e) { }
 // Terug in de app: de balken opnieuw weg (Android 10 en ouder laat ze na een ander venster soms weer zien)
 { const vorige = window.onResumeApp; window.onResumeApp = function(){ if (typeof vorige === 'function') vorige(); if (dl.vol && current === 'doclezer') dlVenster(true); }; }
 /** Terug (goBack): eerst uit volledig scherm. true = gedaan. */
-function dlVolTerug(){ if (!dl.vol) return false; dlVol(false); return true; }
+function dlVolTerug(){
+  if (!dl.vol) return false;
+  if (!$('#dl-zoek').hidden) dlZoekSluit(); else dlVol(false);
+  return true;
+}
+/* ---------- leestools (wens van Rene, 15-12-2026: ook op volledig scherm zoomen, zoeken en wat gebruikelijk is) ----------
+ * Zoomen = de tekst groter of kleiner (CSS zoom op het document: de regels lopen opnieuw af, zoals zoomen in een browser),
+ * met de knoppen, ⋯ of twee vingers; bewaard in store dlZoom. Op volledig scherm een balk onderin (kleiner, grootte,
+ * groter, zoeken, voorlezen, naar boven) en bovenin een lijntje hoe ver je bent; een tik op het document verbergt of
+ * toont de knoppen. */
+const DL_ZOOM = [50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300], DL_ZOOM_MIN = 50, DL_ZOOM_MAX = 300;
+function dlZoomNu(){ const z = Number(store.get('dlZoom')); return Number.isFinite(z) && z >= DL_ZOOM_MIN && z <= DL_ZOOM_MAX ? Math.round(z) : 100; }
+/** De zoom op de inhoud van het document zetten; de plek in het document (als deel ervan) blijft, behalve met blijf false (een nieuw document). */
+function dlZoomZet(z, bewaar, blijf){
+  z = Math.round(Math.max(DL_ZOOM_MIN, Math.min(DL_ZOOM_MAX, Number(z) || 100)));
+  const doc = $('#dl-doc'), inhoud = doc && doc.querySelector('.dl-inhoud');
+  const deel = () => doc && doc.offsetHeight > 0 ? (window.scrollY - doc.offsetTop) / doc.offsetHeight : 0;
+  const was = deel();
+  if (bewaar !== false) store.set('dlZoom', z);
+  if (inhoud) inhoud.style.zoom = z === 100 ? '' : String(z / 100);
+  const pct = $('#dl-zoompct');
+  if (pct) { pct.textContent = t('{n}%', { n: fmtNum(z) }); pct.setAttribute('aria-label', t('Tekstgrootte {n} procent: tik voor de gewone grootte', { n: fmtNum(z) })); }
+  if (blijf !== false && doc && !doc.hidden && was > 0) window.scrollTo(0, doc.offsetTop + was * doc.offsetHeight);
+  dlVoortgang();
+  return z;
+}
+function dlZoomStap(d){
+  const z = dlZoomNu();
+  const volgende = d > 0 ? DL_ZOOM.find(x => x > z) : DL_ZOOM.slice().reverse().find(x => x < z);
+  const n = dlZoomZet(volgende == null ? z : volgende);
+  if (n === z) toast(d > 0 ? t('Groter kan niet') : t('Kleiner kan niet'));
+}
+/** Zoomen met twee vingers op het document (niet-passief alleen op het document zelf, alleen bij twee vingers). */
+(function(){
+  let begin = 0, van = 100, nu = 100;
+  const afstand = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  const doc = document.getElementById('dl-doc'); if (!doc) return;
+  doc.addEventListener('touchstart', e => { if (e.touches.length === 2) { begin = afstand(e); van = nu = dlZoomNu(); } }, { passive: true });
+  doc.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !begin) return;
+    if (e.cancelable) e.preventDefault();
+    const z = Math.round(van * afstand(e) / begin / 5) * 5;
+    if (z !== nu) nu = dlZoomZet(z, false);
+  }, { passive: false });
+  const klaar = e => { if (begin && e.touches.length < 2) { begin = 0; dlZoomZet(nu); } };
+  doc.addEventListener('touchend', klaar, { passive: true });
+  doc.addEventListener('touchcancel', klaar, { passive: true });
+  // Een tik op het document (niet op een link, knop of geselecteerde tekst) verbergt of toont de knoppen op volledig scherm
+  doc.addEventListener('click', e => {
+    if (!dl.vol || e.target.closest('a,button,[role="button"],.dl-link')) return;
+    const sel = window.getSelection && window.getSelection(); if (sel && String(sel).length) return;
+    document.body.classList.toggle('dl-rust');
+  });
+})();
+/** Hoe ver je bent (lijntje bovenin op volledig scherm). */
+function dlVoortgang(){
+  const v = $('#dl-voortgang'); if (!v || !dl.vol) return;
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const deel = h > 0 ? Math.max(0, Math.min(1, window.scrollY / h)) : 1;
+  v.firstElementChild.style.width = (deel * 100).toFixed(1) + '%';
+}
+window.addEventListener('resize', () => { if (dl.vol) dlVoortgang(); });
+{ let wacht = false; window.addEventListener('scroll', () => { if (!dl.vol || wacht) return; wacht = true; requestAnimationFrame(() => { wacht = false; dlVoortgang(); }); }, { passive: true }); }
+function dlNaarBoven(){ window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function dlHouden(aan){
   if (!dl.r || typeof Android.docLezerHouden !== 'function') return;
   dl.r.houden = !!Android.docLezerHouden(!!aan);
@@ -335,7 +401,11 @@ function dlMenu(){
     if (typeof Android.docLezerHouden === 'function') tegels.push(sheetSchakel(t('Open houden'), dl.r.houden, () => dlHouden(!dl.r.houden), 'pin'));
     tegels.push(sheetSchakel(t('Meteen volledig scherm'), store.get('dlVolMeteen') === true, () => store.set('dlVolMeteen', store.get('dlVolMeteen') !== true), 'fullscreen'));
     acts.unshift({ tegels, opnieuw: () => { if (current === 'doclezer' && !dl.vol) dlMenu(); } });
-    if (dl.r.model.blokken.length) acts.push([t('Volledig scherm'), () => dlVol(true), 'fullscreen']);
+    if (dl.r.model.blokken.length) {
+      const z = t('{n}%', { n: fmtNum(dlZoomNu()) });
+      acts.push([t('Volledig scherm'), () => dlVol(true), 'fullscreen'],
+        [t('Tekst groter'), () => { dlZoomStap(1); dlMenu(); }, 'plus', { stand: z }], [t('Tekst kleiner'), () => { dlZoomStap(-1); dlMenu(); }, 'minus', { stand: z }]);
+    }
     if (dlHeeftTekst()) acts.push([t('Zoeken in de tekst'), () => dlZoekOpen(), 'search'], [t('Voorlezen'), () => dlVoorlezen(), 'volume']);
     if (!isPlay()) acts.push([t('Opslaan in de documentenkluis'), () => dlNaarKluis(), 'save']);
     if (dlHeeftTekst() || dl.r.model.soort === 'beeld') acts.push([t('Omzetten naar PDF'), () => dlPdf(), 'document']);

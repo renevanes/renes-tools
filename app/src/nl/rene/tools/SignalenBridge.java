@@ -41,7 +41,7 @@ public class SignalenBridge extends BetalenBridge {
             JSONArray items = Signalen.items(ctx);
             JSONObject o = new JSONObject().put("bronnen", uit).put("inst", Signalen.instellingen(ctx)).put("items", items == null ? new JSONArray() : items)
                     .put("onleesbaar", items == null || Signalen.bronBestand(ctx) == null).put("bezig", SignalenScan.BEZIG.get())
-                    .put("sjablonen", Signalen.sjablonen()).put("perm", NotifCenter.permissionOk(ctx)).put("gedempt", NotifCenter.muted(ctx));
+                    .put("sjablonen", Signalen.sjablonen()).put("soorten", new JSONArray(java.util.Arrays.asList(Signalen.SOORTEN))).put("perm", NotifCenter.permissionOk(ctx)).put("gedempt", NotifCenter.muted(ctx));
             JSONArray elke = new JSONArray();
             for (int e : Signalen.ELKE) elke.put(e);
             return o.put("elke", elke).toString();
