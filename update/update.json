@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.370",
-  "versionCode": 371,
+  "versionName": "1.371",
+  "versionCode": 372,
   "nativeLevel": 310,
   "web": "index.html",
-  "webSha256": "54c3805df095541aae00ae8d2cf1813659a34fdead75f69dff6b27392139e267",
+  "webSha256": "04243eccbe942c56ac1c8cc6d911c4997cc4c603e2c116b1e6fa6a8e8b28f0ce",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "c674241b1f6b2a8f02cf80223785a8f47f18f5e91d07df335496ac15c246737f",
-  "apkBytes": 33894479,
+  "apkSha256": "f5f0cbf3448b7c006860cf825608c78b782e51497041af801ce98c8fdd29263c",
+  "apkBytes": 33898575,
   "changelog": [
+    {
+      "version": "1.371",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: lukt het openen van een bestand niet, dan zie je nu een melding die je zelf wegklikt; daarna gaat de Documentlezer dicht."
+      ]
+    },
     {
       "version": "1.370",
       "date": "2026-12-15",
@@ -160,17 +167,8 @@
       "changes": [
         "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
       ]
-    },
-    {
-      "version": "1.351",
-      "date": "2026-12-12",
-      "changes": [
-        "Zoeken toont de treffers nu overzichtelijk: een tabblad Alles met per categorie de beste drie (de best passende categorie bovenaan), en een tabblad per categorie met alle treffers, 25 per pagina met paginanummers.",
-        "Zoeken rangschikt op relevantie: een naam of titel die past gaat voor een bericht waarin het woord ergens staat.",
-        "Zoeken met meer woorden vindt alles waarin alle woorden staan, in elke volgorde (\"manager wachtwoord\" vindt ook de Wachtwoordkluis). Dat geldt ook voor zoeken in Sms, WhatsApp, Oproepen, Contacten, Gesprekken en Meldingsgeschiedenis."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-371-c674241b1f6b.apk",
-  "webSig2": "di7JkIgDVdSaIDyfxW2KD3iAQXy4fspmuicHKryV8/5NXzdd5hnEgTS+wbU1BQN9S76AAq59dkpk3lu+FAAavSw/h7m8JBQa2RJaUgiHndKW4EiZbOWtZUdjT1LN3wZS2oM7W8KFux4/kL+O9HwPK9N+sMmNa8mswFWuIfG6rA6apDK44SH2Jb+KiQinyWsUUdiN8Jud7WbShecBkb86y20yKYhCXzL5pn9xGUTPUgrkM64T1BySIitQ6XjpDt5btPT1Vr61DxAAQ7i1POQKjsqCLSAAOjX2W8jrbr+rQ5Cnlr0bge7hsejtRrIwNe6JJY54FRi6Ms8u9YiYPe3K2j6pbDgVGVMXKClTdKtt5S1zx4h1uSgsiszIHBMx3PM7zlHFKJyr/yDG8+GVav/zJO08+eDlxQhqKjnia9w9wmh+oU8qGI3fagb91/6gT8bvBZAsPWVlCRR50xAIDNt7j5/6BSNcD/+9nxhBUXHr2jpJRRg70AvngUujNu8BNbey"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-372-f5f0cbf3448b.apk",
+  "webSig2": "FGNqVr+TgTM88POtL7Gk1anzJhLuCcurlMeBrGEO7ZGjwODMfqsMiiS78IN1jh0MlXd+kpfR5JcPLQuAJItwePRqfoT+wqipz+uLJ45JSuJANcjw5p4PELeOVA//hKNAqG8YTURCfGBGF9R0UtWYbI9MxWdXLBMqYtswtBagel9GRDO5FEuH8sdbAhkYMVC7Qfyt/TgpNjfthE6Vg8joZriBs0XpktyT+Fva9yQLAXhzUUKmX5Q64/xfcMbyKaqjO0jH9iiTtMQ52WSztFV/6hx8f2nmofeLK051PQaPP5Wo9C7tx8Zrohez4jjJwTWK9lT27/tcENeGgJK9R6rqsBpObfYa/+iWe8GFA62wn/JbFWZ6ItXRsHyas6S/L0XR7uDs/jgTntaL8hJ2AK5aAEeD3E1PDcJMhR1kiXuUegdYKYrxP1csT2k6nxwn8eTY/KvTQvJtsjGVWUTrbP4YVdmVcnBlXwurNgF364sXRSIgSvnLFjQRC69qKzOVub9q"
 }
