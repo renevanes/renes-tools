@@ -34,6 +34,8 @@ public class WachtwoordKluisTest {
         bitwarden();
         generator();
         mappen();
+        opschonen();
+        herkomst();
         backup();
         System.out.println("WachtwoordKluisTest OK");
     }
@@ -276,5 +278,67 @@ public class WachtwoordKluisTest {
         WachtwoordLijst.Item d = bron("u9", "Oud", "rene", "pw"); k3.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(d), 1);
         d.map = "Werk"; k3.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(d), 2);
         check(vind(k3, "Oud").map.equals("Werk"), "oude import krijgt de map");
+    }
+
+    static void opschonen() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> kp = new java.util.ArrayList<>();
+        kp.add(bron("a", "A", "u", "p1")); kp.add(bron("b", "B", "u", "p2")); kp.add(bron("c", "C", "u", "p3"));
+        check(!k.kpZonderMappen(), "lege kluis: geen melding");
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 1);
+        check(k.kpMappen && !k.kpZonderMappen(), "bijgewerkt met mappen");
+        WachtwoordKluis.Item eigen = new WachtwoordKluis.Item(); eigen.titel = "Zelf"; eigen.id = "0123456789abcdef";
+        k.items.add(eigen);
+        check(k.aantalUit(WachtwoordKluis.KEEPASS) == 3 && k.aantalUit("") == 1, "aantallen per bron");
+        // Meerdere kiezen: items uit een bron komen niet terug.
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        ids.add(vind(k, "A").id); ids.add(vind(k, "B").id); ids.add("bestaatniet");
+        check(k.verwijderAlle(ids) == 2, "twee verwijderd");
+        check(k.weg.size() == 2, "onthouden als weggehaald");
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 2);
+        check(k.aantalUit(WachtwoordKluis.KEEPASS) == 1, "gekozen items komen niet terug");
+        // Opnieuw beginnen met de bron: alles weg, en bij bijwerken alles terug.
+        vind(k, "C").map = "Eigen"; vind(k, "C").eigen = true;
+        check(k.leegBron(WachtwoordKluis.KEEPASS) == 1, "bron leeg");
+        check(k.weg.isEmpty() && k.aantalUit("") == 1 && !k.kpMappen, "weggehaald vergeten, eigen item blijft");
+        kp.get(0).map = "Werk";
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 3);
+        check(k.aantalUit(WachtwoordKluis.KEEPASS) == 3 && vind(k, "A").map.equals("Werk"), "alles terug met map");
+        // Hele kluis leeg.
+        check(k.leeg() == 4 && k.items.isEmpty() && k.weg.isEmpty(), "kluis leeg");
+        // Oude kluis (zonder kpMappen) met KeePass-items: melding; bewaren en lezen houdt de vlag.
+        WachtwoordKluis o = new WachtwoordKluis();
+        o.samenvoegen(WachtwoordKluis.KEEPASS, kp, 4);
+        o.kpMappen = false;
+        check(WachtwoordKluis.lees(o.json()).kpZonderMappen(), "oude import: melding");
+        o.samenvoegen(WachtwoordKluis.KEEPASS, kp, 5);
+        check(!WachtwoordKluis.lees(o.json()).kpZonderMappen(), "na bijwerken geen melding");
+        boolean fout = false;
+        try { o.leegBron(""); } catch (IllegalArgumentException e) { fout = true; }
+        check(fout, "alleen bekende bronnen");
+    }
+
+    static void herkomst() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> kp = new java.util.ArrayList<>();
+        kp.add(bron("a", "A", "u", "p1")); kp.add(bron("b", "B", "u", "p2"));
+        k.samenvoegen(WachtwoordKluis.KEEPASS, kp, 1);
+        k.samenvoegen(WachtwoordKluis.BITWARDEN, Collections.singletonList(bron("x", "X", "u", "p3")), 1);
+        WachtwoordKluis.Item zelf = new WachtwoordKluis.Item(); zelf.titel = "Zelf"; zelf.herkomst = WachtwoordKluis.KEEPASS;
+        k.bewaar(zelf, 2);
+        check(vind(k, "A").herkomst.equals(WachtwoordKluis.KEEPASS) && vind(k, "X").herkomst.equals(WachtwoordKluis.BITWARDEN), "herkomst uit de bron");
+        check(vind(k, "Zelf").vandaan().isEmpty(), "zelf gemaakt");
+        // Aangepast en daarna uit de bron verdwenen: los, maar de herkomst blijft.
+        WachtwoordKluis.Item b = vind(k, "B").kopie(); b.notitie = "eigen"; k.bewaar(b, 3);
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(kp.get(0)), 4);
+        WachtwoordKluis.Item los = vind(k, "B");
+        check(los.bron.isEmpty() && los.vandaan().equals(WachtwoordKluis.KEEPASS), "losgemaakt houdt herkomst");
+        check(k.aantalHerkomst(WachtwoordKluis.KEEPASS) == 2 && k.aantalHerkomst(WachtwoordKluis.BITWARDEN) == 1 && k.aantalHerkomst("") == 1, "tellen per herkomst");
+        WachtwoordKluis r = WachtwoordKluis.lees(k.json());
+        check(vind(r, "B").vandaan().equals(WachtwoordKluis.KEEPASS) && vind(r, "Zelf").vandaan().isEmpty(), "bewaard en gelezen");
+        // Oudere kluis zonder herkomst: uit de bron van nu.
+        String oud = k.json().replace("\"herkomst\":\"keepass\",", "").replace(",\"herkomst\":\"keepass\"", "");
+        check(!oud.contains("herkomst\":\"keepass"), "testopzet");
+        check(WachtwoordKluis.lees(oud).aantalHerkomst(WachtwoordKluis.KEEPASS) == 1, "oude kluis: herkomst uit de bron");
     }
 }

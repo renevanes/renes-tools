@@ -1,0 +1,3 @@
+Wachtwoorden: meerdere items tegelijk kiezen en verwijderen, alles uit KeePass of Bitwarden weghalen om opnieuw te importeren, en de hele kluis leegmaken (menu ⋯ → Opschonen). Importeren staat nu ook in dat menu.
+Wachtwoorden: KeePass-items van vóór de mappen krijgen hun map als je één keer bijwerkt uit KeePass; de lijst wijst je erop.
+Wachtwoorden: bij elk item staat waar het vandaan komt (KeePass, Bitwarden of zelf gemaakt), met een filter per bron.

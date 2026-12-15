@@ -3,7 +3,7 @@
 Alles alleen lezen; Tools verandert niets in Bitwarden of in je KeePass-bestand.
 
 ## Bitwarden Cloud
-1. **Start → Wachtwoordkluis → Importeren → Bitwarden Cloud koppelen** (geen tweede keer ontgrendelen).
+1. **Start → Wachtwoordkluis → ⋯ → Importeren → Bitwarden Cloud koppelen** (geen tweede keer ontgrendelen).
 2. Kies de regio (EU of VS) en vul je persoonlijke API-sleutel in (webkluis: **Instellingen → Beveiliging → Sleutels →
    API-sleutel bekijken**; `client_id` begint met `user.`). Het hoofdwachtwoord vraagt Tools hier niet.
 3. **Koppel en haal de kluis op** haalt alle persoonlijke logins en die van je organisaties op, versleuteld zoals Bitwarden
@@ -45,9 +45,20 @@ invullen in andere apps en kaarten of identiteiten (keuze van Rene).
 de lijst staan de mappen op het hoogste niveau; tik je er een aan, dan zie je alles in die map (en eronder), met de mappen
 erin en een knop terug. Zelf een map kiezen kan bij bewerken, een map in een map schrijf je met een schuine streep
 (Werk/Klanten). Verplaats je een item zelf, dan blijft het daar, ook als het in KeePass later verhuist; anders volgt het
-KeePass. Mappen uit Bitwarden komen (nog) niet mee.
+KeePass. Mappen uit Bitwarden komen (nog) niet mee. Importeerde je KeePass vóór versie 1.367, dan staat bovenaan de
+lijst een regel: werk één keer bij uit KeePass, dan krijgen ook die items hun map (behalve items die je zelf in een map zette).
 
-**Importeren** (knop bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
+**Waar komt het vandaan?** Bij elk item staat de bron: KeePass, Bitwarden of Zelf gemaakt (in de lijst als je meer dan
+één bron hebt, met een filter per bron; in het item uitgebreider, met de datum van importeren). Een item dat je aanpaste en
+daarna uit de bron verdween, houdt zijn herkomst ("staat daar niet meer").
+
+**Opschonen** (⋯ → Opschonen, of lang drukken op een item → Meer items kiezen): kies items in de lijst (zoeken en filters
+werken gewoon, Alles hier kiezen kiest wat je ziet) en verwijder ze in één keer; uit KeePass of Bitwarden komen ze daarna
+niet terug. **Alles uit KeePass (of Bitwarden) weghalen** begint opnieuw met die bron: alles uit die bron gaat weg, ook wat
+je aanpaste, en bij de volgende keer bijwerken komt alles terug zoals het nu in de bron staat, met de mappen. **Hele kluis
+leegmaken** (typ LEEG om te bevestigen) haalt alles weg; KeePass en Bitwarden blijven gekoppeld.
+
+**Importeren** (menu ⋯ bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
 KeePass (met je hoofdwachtwoord) en Bitwarden. Die vensters openen vanuit de kluis zonder opnieuw te ontgrendelen. Na het
 kiezen van een bestand vraagt KeePass wel nog één keer je vingerafdruk of schermslot (je was even in de bestandskiezer). Ga
 je tussendoor naar een andere app, dan gaat de kluis op slot. Bij Bitwarden kun je kiezen voor

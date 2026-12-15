@@ -2180,6 +2180,17 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
   map is geen wijziging van het item (geen verschil, niet `eigen`). De lijst toont bovenaan de mappen op het hoogste niveau; in een
   map terug, de map zelf en de mappen erin (`submappen`), met alles in die map en eronder (`inMap`). Bitwarden-mappen nog niet.
+- **Opschonen** (wens van Rene, 15-12-2026: massaal verwijderen, en de mappen ook voor zijn oude KeePass-import): menu ⋯ in
+  de kop (`meerMenu`: Importeren, Meerdere items kiezen, Opschonen; Importeren is geen eigen knop meer). Kiezen (`kies`, alleen
+  in het geheugen, weg bij `dicht`): vinkjes in de lijst, Alles hier kiezen/Niets, Verwijderen = `verwijderAlle` (zoals
+  `verwijder`: uit een bron in `weg`). Scherm `opschonen`: `leegBron` (alles uit die bron weg, ook `eigen`, en zijn `weg`
+  vergeten: bijwerken brengt alles terug) en `leeg` (alles, typ LEEG; bronnen blijven gekoppeld). `kpMappen` in de kluis:
+  gezet bij een KeePass-samenvoeging met items; zonder (`kpZonderMappen`) toont de lijst een regel naar Importeren.
+  Logsoort `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.opschonen`.
+- **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
+  "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een
+  oudere kluis zonder het veld leest de bron). Lijst: de herkomst in de rij en een filter `bron:<herkomst>` als er meer dan
+  één is (`soortenHerkomst`); detail: `herkomstLang` en "Geïmporteerd uit". Test: `WachtwoordKluisTest.herkomst`.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
