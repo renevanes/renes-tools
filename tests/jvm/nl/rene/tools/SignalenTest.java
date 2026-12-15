@@ -245,6 +245,28 @@ public class SignalenTest {
         }
         check(logOk && regels >= 4, "logsoort SIGNAAL: alleen vaste woorden, aantallen en het soort fout, nooit adressen, titels of trefwoorden (" + regels + " regels)");
 
+        // ----- Verjaardagen
+        JSONObject vb = Signalen.normaal(new JSONObject().put("soort", "verjaardagen").put("dagenVooraf", 3).put("elke", 24));
+        check("verjaardagen".equals(vb.optString("soort")) && vb.optInt("dagenVooraf") == 3 && vb.optInt("elke") == 1 && !vb.optBoolean("wifi") && "Verjaardagen".equals(vb.optString("naam")),
+                "bron Verjaardagen: dagen vooraf, elk uur, zonder internet");
+        check(Signalen.normaal(new JSONObject().put("soort", "verjaardagen").put("dagenVooraf", 5)).optInt("dagenVooraf") == 1 && Signalen.lokaal("verjaardagen") && !Signalen.eersteStil("verjaardagen")
+                && "contacts".equals(Signalen.tool("verjaardagen")), "onbekend aantal dagen = 1; lokaal; ook de eerste keer melden; hoort bij Contacten");
+        TimeZone ams = TimeZone.getTimeZone("Europe/Amsterdam");
+        java.util.List<Birthdays.Jarig> jg = new java.util.ArrayList<>();
+        jg.add(new Birthdays.Jarig("Oma Jansen", "oma1", 1938, 12, 15));
+        jg.add(new Birthdays.Jarig("Kees", "kees1", 0, 12, 18));
+        jg.add(new Birthdays.Jarig("Piet", "", 1990, 6, 1));
+        long jOchtend = Regio.toMillis(ams, "2026-12-15", "08:00"), jNacht = Regio.toMillis(ams, "2026-12-15", "03:00");
+        check(SignalenIntern.verjaardagen(null, jg, vb, jNacht, ams).isEmpty(), "midden in de nacht nog geen bericht");
+        List<JSONObject> vj = SignalenIntern.verjaardagen(null, jg, vb, jOchtend, ams);
+        check(vj.size() == 2 && "Vandaag jarig: Oma Jansen".equals(vj.get(0).optString("titel")) && vj.get(0).optString("tekst").contains("88")
+                && "contact:oma1".equals(vj.get(0).optString("open")) && "Kees is over 3 dagen jarig".equals(vj.get(1).optString("titel")) && "2026-12-18".equals(vj.get(1).optString("dag")),
+                "vandaag jarig (met leeftijd) en 3 dagen van tevoren");
+        List<JSONObject> vj2 = SignalenIntern.verjaardagen(null, jg, vb, jOchtend + 3_600_000L, ams);
+        check(vj2.get(0).optString("id").equals(vj.get(0).optString("id")), "hetzelfde bericht een uur later: zelfde id (één melding)");
+        List<JSONObject> alleenDag = SignalenIntern.verjaardagen(null, jg, Signalen.normaal(new JSONObject().put("soort", "verjaardagen").put("dagenVooraf", 0)), jOchtend, ams);
+        check(alleenDag.size() == 1, "0 dagen vooraf: alleen op de dag zelf");
+
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }

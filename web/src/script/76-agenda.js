@@ -48,6 +48,7 @@ function agLaad(){
   if (typeof Android.agendaToon !== 'function') return;
   agMax = AG_STAP;
   agData = rdJson(Android.agendaToon(agView, agAnker, weekStart()), {}) || {};
+  agData.items = agZonderJarig(agData.items);
   if (agData.anker) agAnker = agData.anker;
   agTeken();
 }
@@ -56,6 +57,7 @@ function agZoekNu(){
   const q = ($('#ag-zoek') && $('#ag-zoek').value || '').trim();
   if (!q) { agLaad(); return; }
   const r = rdJson(Android.agendaZoek(q, '', ''), { items: [] }) || { items: [] };
+  r.items = agZonderJarig(r.items);
   agData = { view: 'zoek', items: r.items || [] }; agMax = AG_STAP;
   const n = (r.items || []).length;
   $('#ag-nav').hidden = true;
@@ -151,7 +153,32 @@ function agMaand(r, items){
 }
 function agNaarDag(dag){ agAnker = dag; agZicht('dag'); }
 
+/* Verjaardagen komen uit Contacten: verborgen zolang Contacten op slot staat (Extra ontgrendelen), en in een losse app
+ * die niet bij Contacten mag (een losse app toont geen gegevens van een andere tool). */
+function agJarigDicht(){ return (typeof tsVerborgen === 'function' && tsVerborgen('contacts')) || (typeof SOLO !== 'undefined' && SOLO && typeof soloOk === 'function' && !soloOk('contacts')); }
+function agZonderJarig(items){ return agJarigDicht() ? (items || []).filter(it => it.kalender !== 'verjaardagen' && String(it.id || '').charAt(0) !== 'v') : (items || []); }
+/* Verjaardagen (uit Contacten, alleen weergave): een tik opent het contact, geen bewerkscherm. */
+function agJarig(it){
+  const wie = it.persoon || it.titel || '';
+  const acts = [];
+  if (it.lookup && agContactMag()) acts.push([t('Open in Contacten'), () => agNaarContact(it.lookup), 'user']);
+  acts.push([t('Verjaardagen in Agenda instellen'), () => show('agaset'), 'settings']);
+  openSheet(wie, [it.leeftijd ? t('Wordt {n}', { n: it.leeftijd }) : t('Jarig'), fmtDate(it.dag, 'lang')].join(' · '), acts);
+  const sub = $('#sheet-title'); if (sub) sub.setAttribute('translate', 'no');
+}
+function agContactMag(){ return !!(TOOLS.contacts && document.getElementById('s-contact')) && (typeof soloOk !== 'function' || soloOk('contacts')); }
+function agNaarContact(k){ openTool('contacts'); tsDaarna('contacts', () => ctOpen(k, '')); } // eigen hulpfunctie: als losse app niet naar een andere tool
+function agJarigAan(){
+  const b = $('#ag-jarig'), aan = b.getAttribute('aria-checked') !== 'true';
+  agStaat = rdJson(Android.agendaZet(JSON.stringify({ verjaardagen: aan })), agStaat);
+  agSetRender();
+}
 function agOpen(id){
+  if (String(id || '').charAt(0) === 'v') {
+    const r = typeof Android.agendaHaal === 'function' ? rdJson(Android.agendaHaal(id), null) : null;
+    if (r && r.ok && r.item) agJarig(r.item); else toast(t('Die afspraak staat er niet.'));
+    return;
+  }
   let it = (agData && agData.items || []).find(x => x.id === id);
   if (typeof Android.agendaHaal === 'function') {
     const r = rdJson(Android.agendaHaal(id), null);
@@ -274,6 +301,12 @@ function agSetRender(){
   const st = agStaat && agStaat.standaard || '';
   sel.value = [...sel.options].some(o => o.value === st) ? st : '';
   const som = $('#ag-sum-sync'); if (som && typeof agsSamen === 'function') { som.textContent = agsSamen(agStaat && agStaat.sync); $('#ag-syncrij').hidden = typeof Android.agendaSyncStaat !== 'function'; }
+  const jr = agStaat && agStaat.jarig, jb = $('#ag-jarig');
+  $('#ag-jarig-rij').hidden = !jr;
+  if (jr) {
+    jb.classList.toggle('on', !!jr.aan); jb.setAttribute('aria-checked', jr.aan ? 'true' : 'false');
+    $('#ag-jarig-t').textContent = jr.perm ? t('Uit je contacten. Alleen om te bekijken: ze gaan niet naar Google.') : t('Tools mag je contacten niet lezen. Geef toegang bij Contacten.');
+  }
   const ai = $('#ag-ai'), aan = !!(agStaat && agStaat.ai);
   ai.classList.toggle('on', aan); ai.setAttribute('aria-checked', aan ? 'true' : 'false');
 }
@@ -378,8 +411,29 @@ function agZichtbaar(st){
   (st.extern || []).forEach(it => { if (it.kalender && uit.has(String(it.kalender))) return; extern.push(it); });
   return { lokaal, extern };
 }
+/* Verjaardagen (op de telefoon Birthdays.inAgenda): per jaar in het bereik, bij een lang bereik de eerstvolgende. */
+function agSpiegelJarig(st, van, tot, extern){
+  if (!st.jarigAan || !st.contactPerm) return [];
+  const lang = rgDayDiff(van, tot) > 45, nu = rgToday(), uit = [];
+  const opDag = (j, y) => { const max = new Date(Date.UTC(y, j.maand, 0)).getUTCDate(); return rgKey(y, j.maand, Math.min(j.dag, max)); };
+  (st.jarig || []).forEach(j => {
+    let dagen = [];
+    if (lang) { let d = opDag(j, +nu.slice(0, 4)); if (d < nu) d = opDag(j, +nu.slice(0, 4) + 1); if (d >= van && d <= tot) dagen = [d]; }
+    else for (let y = +van.slice(0, 4); y <= +tot.slice(0, 4); y++) { const d = opDag(j, y); if (d >= van && d <= tot) dagen.push(d); }
+    dagen.forEach(d => {
+      const y = +d.slice(0, 4), lt = j.jaar > 0 && y - j.jaar > 0 && y - j.jaar < 130 ? y - j.jaar : 0;
+      if (j.jaar > y) return;
+      const w = s => ' ' + agVouw(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ', n = w(j.naam);
+      if (n.trim().length >= 3 && extern.some(e => e.heleDag && e.dag === d && w(e.titel).includes(n))) return;
+      uit.push({ id: 'v' + j.lookup + '_' + d.replace(/-/g, ''), titel: lt ? t('{naam} wordt {n}', { naam: j.naam, n: lt }) : t('{naam} jarig', { naam: j.naam }), plek: '', notitie: '', dag: d, eind: d, van: '', tot: '',
+        heleDag: true, herhaal: '', totDag: '', kalender: 'verjaardagen', ext: 0, naam: t('Verjaardagen'), kleur: '#D81B60', verjaardag: true, lookup: j.lookup, persoon: j.naam, leeftijd: lt });
+    });
+  });
+  return uit;
+}
 function agSpiegelLijst(st, van, tot, woorden){
   const z = agZichtbaar(st), uit = [];
+  z.extern = z.extern.concat(agSpiegelJarig(st, van, tot, z.extern));
   z.lokaal.forEach(it => { if (!it.titel || !agPast(it, woorden)) return; uit.push(...agMomenten(it, van, tot)); });
   const heeft = new Set(uit.filter(it => it.ext > 0).map(it => it.ext + '|' + it.dag));
   z.extern.forEach(it => {

@@ -1400,6 +1400,14 @@ Zoeken kijkt in alle afspraken, ook van jaren geleden.
   als verdwenen. `AgendaCal.schrijf`/`wis` raken alleen een afspraak in de eigen agenda aan. `agendaBewaar` werkt `sync` bij als hij zelf naar de gekozen
   agenda schrijft (anders ziet de volgende ronde een conflict); `agendaWis` volgt `wissen`. Hele ronde onder het slot van
   `AgendaStore`. Logsoort `AGENDA` alleen met aantallen en vaste woorden. Tests: `tests/ui/agenda-sync.test.js`.
+- **Verjaardagen** (issue #72; `Birthdays`, zuiver deel `inAgenda`/`opDag`/`dubbel`/`vind`): een eigen agenda Verjaardagen
+  uit Contacten (READ_CONTACTS, die Tools al heeft), alleen weergave: niet in `agenda.json` en niet naar Google. `agendaToon`
+  en `agendaZoek` voegen ze als afspraken van een hele dag toe (id `v<hash>_<JJJJMMDD>`, kalender `verjaardagen`; bij een
+  lang bereik per persoon alleen de eerstvolgende), 29 februari in een gewoon jaar op 28 februari, niet vóór het
+  geboortejaar. Staat dezelfde verjaardag al in een agenda op de telefoon (hele dag, die dag, naam in de titel, zoals de
+  verjaardagsagenda van Google), dan niet twee keer. Aan/uit: `agenda` → `verjaardagen` (standaard aan, `#ag-jarig`,
+  `agendaZet({verjaardagen})`, `agendaStaat().jarig`). Een tik opent geen bewerkscherm maar een menu met Open in Contacten
+  (`agJarig`, `agNaarContact`). Test: `tests/ui/verjaardagen.test.js`, `AgendaTest`.
 - **Assistent**: bron `agenda` staat standaard uit (`srcDefault`). Aan zetten kan bij Agenda → Instellingen of bij
   Assistent → Gegevens; de assistent zet hem niet zelf aan. Een afspraak van de assistent ("zet … in mijn agenda",
   "maak een afspraak …") gaat na Rene's tik rechtstreeks in de Agenda van Tools via `agendaBewaar` (`aiAgBewaar` in
@@ -1427,7 +1435,7 @@ Wens van Rene (26-11-2026): via één centrale functie opdrachten geven, zoals e
 ## Signalen (bronnen volgen, één inbox, melden per bron)
 Signalen (schermen `s-signalen`, `s-snitem`, `s-snset`, `s-snbron`; `web/src/script/79-signalen.js`, `Signalen*.java`) loopt
 bronnen na op iets nieuws en zet dat in één inbox. Soorten (`Signalen.SOORTEN`): een webpagina met trefwoorden (`web`,
-sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`; van elk hooguit één).
+sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`, `pakketten`, `verjaardagen`; van elk hooguit één).
 Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen nog (issue "Signalen: vervolg").
 - **Ophalen alleen in Java**, via `Nieuws.haal` (alleen https naar openbare sites, begrensd in tijd en grootte, ook bij
   doorverwijzingen); geen dienst ertussen. `SignalenScan` haalt de pagina van de bron, `Signalen.links` haalt er de links
@@ -1465,6 +1473,10 @@ Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen n
   Alleen `web` en `nieuws` hebben internet nodig (`Signalen.lokaal`): de andere lopen mee in de taak zonder internet.
   De eerste keer melden Agenda en taken wel, de rest niet (`Signalen.eersteStil`). `gezien` bevat bij deze soorten de
   id's van de berichten.
+- **Verjaardagen** (soort `verjaardagen`, `SignalenIntern.verjaardagen`, uit `Birthdays.alle`): op de dag zelf "Vandaag
+  jarig" en met `dagenVooraf` (0, 1, 3 of 7, standaard 1) een bericht van tevoren; pas vanaf `JARIG_UUR` (7 uur, app-zone),
+  elk uur, zonder internet, ook de eerste keer gemeld. `open` = `contact:<lookup>` (`snDoel`/`snNaarTool` openen dan het
+  contact). De interface biedt de soort alleen aan als de app hem kent (`signalenStaat().soorten`).
 - **Publiceren en tests** (soort `github`): runs op main die de afgelopen 3 dagen mislukten (`SignalenIntern.github`, uit
   `GithubStatus.overzicht`), met een link naar de run; internet nodig, standaard elk uur, ook via mobiele data als Rene dat kiest.
 - **Een tool op slot** (Extra ontgrendelen): een bericht heeft `tool` (`Signalen.tool`). Staat die tool of Signalen zelf
