@@ -1134,12 +1134,12 @@ public final class WachtwoordenActivity extends Activity {
                     () -> leegBronVraag(WachtwoordKluis.KEEPASS, kp));
             if (bw > 0) actie(p, tr("Alles uit Bitwarden weghalen (", "Remove everything from Bitwarden (") + bw + ")", false,
                     () -> leegBronVraag(WachtwoordKluis.BITWARDEN, bw));
-            int los = kluis.aantalHerkomst(WachtwoordKluis.KEEPASS) - kp + kluis.aantalHerkomst(WachtwoordKluis.BITWARDEN) - bw;
-            if (los > 0) label(p, (los == 1 ? tr("1 item", "1 item") : los + tr(" items", " items"))
-                    + tr(" kwam uit KeePass of Bitwarden maar staat daar niet meer (je had het hier aangepast). Dat blijft staan; verwijder het met Items kiezen.",
-                    " came from KeePass or Bitwarden but is no longer there (you had edited it here). It stays; delete it with Select items."), 13, muted);
         }
 
+        int los = kluis.aantalHerkomst(WachtwoordKluis.KEEPASS) - kp + kluis.aantalHerkomst(WachtwoordKluis.BITWARDEN) - bw;
+        if (los > 0) label(p, (los == 1 ? tr("1 item", "1 item") : los + tr(" items", " items"))
+                + tr(" kwam uit KeePass of Bitwarden maar staat daar niet meer (je had het hier aangepast). Dat blijft staan; verwijder het met Items kiezen.",
+                " came from KeePass or Bitwarden but is no longer there (you had edited it here). It stays; delete it with Select items."), 13, muted);
         if (alle > 0) {
             kop(p, tr("Hele kluis leegmaken", "Empty the whole vault"));
             label(p, tr("Alle items gaan weg, ook wat je zelf maakte. KeePass en Bitwarden blijven gekoppeld: werk je bij, dan komen hun items terug. Werkt Bitwarden vanzelf bij, dan komen zijn items vanzelf terug (bij de volgende sync of de volgende keer openen).",
