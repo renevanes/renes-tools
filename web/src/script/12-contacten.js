@@ -33,7 +33,8 @@ function ctLoad(){
   if (list.length > 600) el.innerHTML += '<p class=note style="padding:10px 2px 4px">' + t('Nog {n} contacten; zoek om ze te vinden.', { n: list.length - 600 }) + '</p>';
 }
 let ctDetail = null;
-function ctOpen(k, id){ ctCur = k; ctCurId = id || ''; show('contact'); ctRenderDetail(); }
+const ctRegioOud = new Set(); // schermen die opnieuw getekend moeten na een andere klok of datumnotatie (ctRegioNa)
+function ctOpen(k, id){ ctCur = k; ctCurId = id || ''; ctRegioOud.delete('contact'); show('contact'); ctRenderDetail(); }
 function ctRenderDetail(){
   const d = ctJson(Android.contactsDetail(ctCur, String(ctCurId)));
   if (d.error) { toast(d.error); show('contacts'); return; }
@@ -68,7 +69,6 @@ function ctRenderCalls(d){
 }
 /* Een andere klok of datumnotatie (Regio en taal): een contact of versie die al getekend was, opnieuw tekenen.
  * Open = meteen, anders bij de volgende keer tonen (ctRegioNa vanuit show). */
-const ctRegioOud = new Set();
 addEventListener('regiochange', () => { ctRegioOud.add('contact'); ctRegioOud.add('cversion'); if (typeof current !== 'undefined') ctRegioNa(current); });
 function ctRegioNa(name){
   if (!ctRegioOud.delete(name)) return;
@@ -95,7 +95,7 @@ function enterVersions(){
       [v.added ? t('+{n} nieuw', { n: v.added }) : '', v.changed ? t('~{n} gewijzigd', { n: v.changed }) : '', v.removed ? t('−{n} verwijderd', { n: v.removed }) : ''].filter(Boolean).join(' · ')) +
     '</span></button>').join('') || '<p class=note style="padding:14px">Nog geen versies.</p>';
 }
-function cvOpen(v){ cvCur = v; show('cversion'); cvRender(); }
+function cvOpen(v){ cvCur = v; ctRegioOud.delete('cversion'); show('cversion'); cvRender(); }
 function cvRender(){
   const d = ctJson(Android.contactsVersion(String(cvCur)));
   if (d.error) { toast(d.error); return; }

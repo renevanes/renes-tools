@@ -243,7 +243,7 @@ function show(name){
   if (name==='music') enterMusic(); else stopMuPoll();
   if (current_prev==='txd' && name!=='txd') leaveTrd();
   if (name==='cversions') enterVersions();
-  if ((name==='contact' || name==='cversion') && typeof ctRegioNa === 'function') ctRegioNa(name); // na een andere klok of datumnotatie
+  if ((name==='contact' || name==='cversion') && typeof ctRegioNa === 'function') setTimeout(() => { if (current === name) ctRegioNa(name); }, 0); // na een andere klok of datumnotatie
   if (name==='info') { if (current_prev !== 'info') infoAllOn = false; if (current_prev !== 'github' && current_prev !== 'info') uiTab('#i-tabs', 'upd'); renderInfo(); }
   if (name==='github' && typeof ghEnter === 'function') ghEnter();
   if (name==='bezig' && typeof enterBezig === 'function') enterBezig(); // melding "Tools maakt iets af" (88-bezig.js)
