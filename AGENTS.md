@@ -902,8 +902,13 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
 
 **Werkwijze voor geplande taken** (bovenop de rest van dit bestand):
 1. **Eerst rondkijken.** Staat er een branch van een vorige run van deze taak (`<taak>/*`) die niet op main kwam (een
-   sessie kan stoppen door een gebruikslimiet)? Maak die af of ruim hem op, en zeg dat. Kijk welke branches van andere
-   agents (`claude/*`, `codex/*`, `cursor/*`) de afgelopen dagen veranderden (`git branch -r --sort=-committerdate`) en
+   sessie kan stoppen door een gebruikslimiet)? Maak die af of ruim hem op, en zeg dat. Een branch van deze taak die
+   bewust niet op main kwam (zoals een meetbranch): noem hem in je logboek met de reden dat hij blijft (weghalen alleen
+   zoals stap 9 van Onderhoud toestaat). Een kloon in een cloudsessie kent vaak alleen main: zoek branches daarom op
+   GitHub zelf (`git ls-remote --heads origin '<taak>/*'`), niet met alleen `git branch -r`. Kijk welke branches van
+   andere agents de afgelopen dagen veranderden: zoek ze met `git ls-remote --heads origin 'claude/*' 'codex/*' 'cursor/*'`
+   en lees de datum van de laatste commit met `gh api repos/renevanes/renes-tools/branches/<branch> --jq
+   .commit.commit.committer.date` (of `git fetch --depth=1 origin <branch>` en `git log -1 --format=%cs FETCH_HEAD`), en
    welke pull requests open staan (`gh api "repos/renevanes/renes-tools/pulls?state=open"`), en doe dat werk niet
    dubbel. Voeg zo'n pull request niet zelf samen; noem hem in je bericht als hij jouw onderwerp raakt.
 2. **Eigen branch `<taak>/JJJJ-MM-DD`:** `onderhoud/`, `opruimen/`, `werklijst/`, `prestaties/`, `betrouwbaarheid/`,
