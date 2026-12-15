@@ -452,6 +452,17 @@ public class WachtwoordKluisTest {
         WachtwoordLijst.Item t2 = bron("2", "T2", "u", "p"); t2.map = "Internet/Winkels"; tb.add(t2);
         t.samenvoegen(WachtwoordKluis.KEEPASS, tb, 2);
         check(vind(t, "T2").map.equals("Shop"), "via bovenaan: " + vind(t, "T2").map);
+        // Een preciezere regel blijft staan als een minder precieze erbij komt.
+        WachtwoordKluis u = new WachtwoordKluis();
+        java.util.List<WachtwoordLijst.Item> ub = new java.util.ArrayList<>();
+        WachtwoordLijst.Item u1 = bron("1", "U1", "u", "p"); u1.map = "Internet/Mail"; ub.add(u1);
+        WachtwoordLijst.Item u2 = bron("2", "U2", "u", "p"); u2.map = "Internet/Other"; ub.add(u2);
+        u.samenvoegen(WachtwoordKluis.KEEPASS, ub, 1);
+        u.maakMap("Mail");
+        check(u.hernoemMap("Internet/Mail", "Mail/Sub") == null && u.verwijderMap("Internet") == 1 && u.hernoemMap("Mail", "Post") == null, "stappen");
+        WachtwoordLijst.Item u3 = bron("3", "U3", "u", "p"); u3.map = "Internet/Mail"; ub.add(u3);
+        u.samenvoegen(WachtwoordKluis.KEEPASS, ub, 2);
+        check(vind(u, "U1").map.equals("Post/Sub") && vind(u, "U3").map.equals("Post/Sub"), "preciezer: " + vind(u, "U3").map);
         // Zelf verplaatst = volgt niet meer.
         k.verplaats(java.util.Collections.singletonList(vind(k, "E").id), "Eigen");
         e.map = "Internet/Nieuw";

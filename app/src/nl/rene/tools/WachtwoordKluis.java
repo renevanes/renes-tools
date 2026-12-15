@@ -266,12 +266,17 @@ final class WachtwoordKluis {
             else if (v.isEmpty()) erbij.put(e.getKey() + "/" + o.toLowerCase(Locale.ROOT), n); // de oude map ging naar bovenaan
             else if (inMap(o, v, true)) erbij.put(e.getKey() + o.substring(v.length()).toLowerCase(Locale.ROOT), n); // een deel ervan
         }
-        // Zo is de tabel gesloten: naarEigen hoeft maar één keer te zoeken.
-        for (Map.Entry<String, String> e : erbij.entrySet())
-            if (hernoemd.size() < MAX_EIGEN_MAPPEN || hernoemd.containsKey(e.getKey())) hernoemd.put(e.getKey(), e.getValue());
         // Alleen als hier echt een map van een bron stond (niet een eigen map die toevallig een oude bronnaam heeft).
         String k = o.toLowerCase(Locale.ROOT);
         if (bronHier && (hernoemd.size() < MAX_EIGEN_MAPPEN || hernoemd.containsKey(k))) hernoemd.put(k, n);
+        // Zo is de tabel gesloten: naarEigen hoeft maar één keer te zoeken. Een regel die er al is, is preciezer en
+        // blijft; een afgeleide regel alleen als een bron daar nu echt een map heeft.
+        for (Map.Entry<String, String> e : erbij.entrySet()) {
+            if (hernoemd.containsKey(e.getKey()) || hernoemd.size() >= MAX_EIGEN_MAPPEN) continue;
+            boolean gebruikt = false;
+            for (Item i : items) if (!i.bron.isEmpty() && inMap(i.bronMap, e.getKey(), true)) { gebruikt = true; break; }
+            if (gebruikt) hernoemd.put(e.getKey(), e.getValue());
+        }
     }
 
     /** Staat in map {@code o} nu een item uit een bron dat zijn map van die bron hier heeft? */
