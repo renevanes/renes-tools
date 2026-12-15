@@ -33,7 +33,8 @@ function ctLoad(){
   if (list.length > 600) el.innerHTML += '<p class=note style="padding:10px 2px 4px">' + t('Nog {n} contacten; zoek om ze te vinden.', { n: list.length - 600 }) + '</p>';
 }
 let ctDetail = null;
-function ctOpen(k, id){ ctCur = k; ctCurId = id || ''; show('contact'); } // show tekent hem (ook bij terugkomen: de notatie kan veranderd zijn)
+const ctRegioOud = new Set(); // schermen die opnieuw getekend moeten na een andere klok of datumnotatie (ctRegioNa)
+function ctOpen(k, id){ ctCur = k; ctCurId = id || ''; ctRegioOud.delete('contact'); show('contact'); ctRenderDetail(); }
 function ctRenderDetail(){
   const d = ctJson(Android.contactsDetail(ctCur, String(ctCurId)));
   if (d.error) { toast(d.error); show('contacts'); return; }
@@ -66,6 +67,14 @@ function ctRenderCalls(d){
       '<span class=r2>' + (c.number ? esc(c.number) : '') + (c.duration ? ' · ' + fmtCallDur(c.duration) : '') + '</span></div>').join('') + '</div>' +
     '<button class="big ghost" style="margin-top:10px" onclick="callsForPerson(ctDetail.n || \'Contact\', ctCallNums)">' + t('Alle {n} oproepen bekijken', { n: r.count }) + '</button>';
 }
+/* Een andere klok of datumnotatie (Regio en taal): een contact of versie die al getekend was, opnieuw tekenen.
+ * Open = meteen, anders bij de volgende keer tonen (ctRegioNa vanuit show). */
+addEventListener('regiochange', () => { ctRegioOud.add('contact'); ctRegioOud.add('cversion'); if (typeof current !== 'undefined') ctRegioNa(current); });
+function ctRegioNa(name){
+  if (!ctRegioOud.delete(name)) return;
+  if (name === 'contact' && ctDetail) ctRenderDetail();
+  if (name === 'cversion' && cvCur) cvRender();
+}
 function fmtFull(tt){ return fmtDT(tt, {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}); }
 /** Een veld zoals Rene het leest: een verjaardag in de notatie van Regio en taal (Android bewaart hem als tekst). */
 const CT_DATUM = new Set(['Verjaardag']);
@@ -86,7 +95,7 @@ function enterVersions(){
       [v.added ? t('+{n} nieuw', { n: v.added }) : '', v.changed ? t('~{n} gewijzigd', { n: v.changed }) : '', v.removed ? t('−{n} verwijderd', { n: v.removed }) : ''].filter(Boolean).join(' · ')) +
     '</span></button>').join('') || '<p class=note style="padding:14px">Nog geen versies.</p>';
 }
-function cvOpen(v){ cvCur = v; show('cversion'); } // show tekent hem
+function cvOpen(v){ cvCur = v; ctRegioOud.delete('cversion'); show('cversion'); cvRender(); }
 function cvRender(){
   const d = ctJson(Android.contactsVersion(String(cvCur)));
   if (d.error) { toast(d.error); return; }
