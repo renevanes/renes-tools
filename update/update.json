@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.376",
-  "versionCode": 377,
-  "nativeLevel": 314,
+  "versionName": "1.377",
+  "versionCode": 378,
+  "nativeLevel": 315,
   "web": "index.html",
-  "webSha256": "e2c5587321a093096f8a6f4ba6dda70315e10ea0f00ae552a685bd5e61a77b57",
+  "webSha256": "8be89486b602679131b1d8fd25ab84a2d741c4577ad911d04db3e3f0a5afc477",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "36c6334570597ac1d3b9868e1b4ee8e2da4df9165154ec2a464f41f195054de1",
+  "apkSha256": "6645320a6c59864438644cc8c0e18b9ce85a689aae02d2225594b84ddc01ca59",
   "apkBytes": 33923223,
   "changelog": [
+    {
+      "version": "1.377",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: lukt het openen van een bestand uit een andere app (Openen met) niet, dan zie je een melding om weg te klikken en ben je daarna weer in die app; Tools opent dan niet."
+      ]
+    },
     {
       "version": "1.376",
       "date": "2026-12-15",
@@ -153,20 +160,8 @@
         "KeePass-bibliotheken: korter opnieuw proberen als er nog een spiegel volgt, jarnaam in de melding (bevindingen review)",
         "KeePass-bibliotheken: ook via spiegels van Maven Central ophalen (zelfde SHA-256), zoals de voorleesbibliotheken"
       ]
-    },
-    {
-      "version": "1.357",
-      "date": "2026-12-14",
-      "changes": [
-        "Menu's ⋯ in de hele app in de nieuwe stijl van de speler: pictogrammen bij elke keuze, en aan/uit-standen als tegels bovenaan die gevuld zijn als ze aan staan (het menu blijft dan open). Zo bij het menu van een tool op het startscherm (Favoriet, Onderbalk, Extra ontgrendelen), afleveringen van podcasts (Beluisterd, Gedownload), kluisdocumenten en boeken (Favoriet, Uitgelezen), Check-in (Meldingen), VPN (Verbonden), ritten (Zakelijk) en rekeningen in Bankzaken (privé of zakelijk).",
-        "Onderhoud: Facturen herkent velden in lange regels uit een PDF of mailkop nu altijd snel",
-        "Wachtwoordkluis: strengere grenzen bij ontgrendelen en sleutels worden na gebruik gewist",
-        "Servercontrole: het doorsturen van opzoekvragen leunt minder op de rest van de app",
-        "Bonnetjes: de keuze Soort scan staat alleen nog bij een foto, niet bij een PDF",
-        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-377-36c633457059.apk",
-  "webSig2": "sELDzZvJcV6m2tg9drxw6rJNpwczlWz8GPOkP16m/ACPaZvXJn7VfbwKXIclD/YMqTEzk5bHVzRQvD5Z/25vstq6kjVR2Sb0KkUeHRpASwPuwLRJ+XF7+wbGzTNKy3IBdy5L3Wxzu/c32puwWMY99+OXOc9cvikVgWnqBmllMqDC2HGhuI/IHD8X3sv/6UTm/N5NpxF28GPSb9CD2+054tmUljQ03W+wgOXMnQTVWIpLXt7U6jd05cbyZ3hj5oDAD9vix327Fy4XJM3oNGrACP6oRPADbTRjVMIdKwP435kMXHZOTKR1BKyfaniAlS8VqC4z/ARNCA2yGPPxTluI5Gljvq4JZQQUBtJucnPbqZkkNxW95yS1U13s/yjoGsCu+ryoyFXjEncdLy2XxjirZjPke4q0YXJw/nkEGDoQqchxM5Euf8zC8u2GBH6mwsG6LFxLcGvfq1KSYMMsBCgTcSNQqPBXCpmSPYBt/UVgT7LMMK4QpeTr3cyN8M4ykNef"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-378-6645320a6c59.apk",
+  "webSig2": "kHaIZFni0b2tBZXB3WEvvKnORc2pnPpdw/wZlZIscGO9Q9yLdlv9dzs3Unk/PfJ+/G8JGQK1WASGIQMZCl48fjotmCh0cqlLxDRWn4IPO5wSGWOFoIiqhgGUTz+5RC4H2yxrXwtZV0RR62fWh1MZEJ2+PID2iHFLUfgd3NwYf7xHvWbrVY6eoS6qFXyepdDfTEkXEMGFldR4HIZ2HuX46Ilta3U2CvFycPY4O7lqzZ0jiFyKfKDdQJbnWgkUAGWI0WhU+9SVKeNCaJA3u85Fh1MXg+AkaWKZiy7QUWoT5rUzP2IyfOlrV/WyctH8kgWlRnEhhXuErqVDn/0zyCRQPHHfqVnSH96P3jiJqdyOd5XR4qtTScsLzRiAYFmebZ2/IKIwgCIsdJw3ir8L3vuY57diW1UlZOdGopQrtGAKcOR0EhY9s4YVdzlIrTu++pnEpTHd6tjEMcx6nvh3+ZbGM8K0R4/hUFu2JFkdJ+wkVK5TZ0vb+H0DL/chQLwMJzRP"
 }
