@@ -45,6 +45,8 @@ final class WachtwoordKluis {
 
     final List<Item> items = new ArrayList<>();
     final Set<String> weg = new LinkedHashSet<>();
+    /** KeePass is bijgewerkt met mappen (sinds de mappen er zijn); anders hebben oudere KeePass-items misschien nog geen map. */
+    boolean kpMappen;
 
     /** Eén item in de kluis. */
     static final class Item {
@@ -64,13 +66,18 @@ final class WachtwoordKluis {
         String bronMap = "";
         /** Sinds wanneer dit wachtwoord zo is (0 = onbekend); voor de gezondheidscheck. */
         long wwSinds;
+        /** Waar het item vandaan kwam (keepass/bitwarden, of leeg = hier zelf gemaakt); blijft ook als het los van de bron raakt. */
+        String herkomst = "";
+
+        /** Waar het vandaan kwam: de bron van nu, anders de bewaarde herkomst ("" = hier zelf gemaakt). */
+        String vandaan() { return !bron.isEmpty() ? bron : herkomst; }
 
         Item kopie() {
             Item k = new Item();
             k.id = id; k.soort = soort; k.titel = titel; k.gebruiker = gebruiker; k.wachtwoord = wachtwoord; k.notitie = notitie; k.totp = totp;
             k.websites = new ArrayList<>(websites); k.gemaakt = gemaakt; k.gewijzigd = gewijzigd;
             k.bron = bron; k.bronId = bronId; k.vinger = vinger; k.eigen = eigen; k.conflict = conflict == null ? null : conflict.kopie();
-            k.favoriet = favoriet; k.map = map; k.bronMap = bronMap; k.wwSinds = wwSinds;
+            k.favoriet = favoriet; k.map = map; k.bronMap = bronMap; k.wwSinds = wwSinds; k.herkomst = herkomst;
             return k;
         }
     }
@@ -132,10 +139,11 @@ final class WachtwoordKluis {
                 if (i.favoriet) o.put("favoriet", true);
                 if (!i.map.isEmpty()) o.put("map", i.map);
                 if (i.wwSinds > 0) o.put("wwSinds", i.wwSinds);
+                if (!i.herkomst.isEmpty()) o.put("herkomst", i.herkomst);
                 if (i.conflict != null) o.put("conflict", velden(i.conflict).put("v", i.conflict.vinger));
                 a.put(o);
             }
-            return new JSONObject().put("format", FORMAT).put("items", a).put("weg", new JSONArray(weg)).toString();
+            return new JSONObject().put("format", FORMAT).put("items", a).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen).toString();
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
@@ -166,8 +174,11 @@ final class WachtwoordKluis {
                 JSONObject c = o.optJSONObject("conflict");
                 if (c != null) { i.conflict = new Item(); velden(c, i.conflict); i.conflict.vinger = kap(c.optString("v", ""), 128); }
             }
+            String h = o.optString("herkomst", "");
+            i.herkomst = KEEPASS.equals(h) || BITWARDEN.equals(h) ? h : i.bron; // oudere kluis: uit de bron van nu
             k.items.add(i);
         }
+        k.kpMappen = root.optBoolean("kpMappen");
         JSONArray w = root.optJSONArray("weg");
         for (int n = 0; w != null && n < w.length() && n < MAX_ITEMS; n++) {
             String s = w.optString(n, "");
@@ -282,7 +293,7 @@ final class WachtwoordKluis {
             if (items.size() >= MAX_ITEMS) throw new IllegalStateException("vol");
             if (nieuw.id.isEmpty()) nieuw.id = nieuwId();
             nieuw.gemaakt = nu;
-            nieuw.bron = ""; nieuw.bronId = ""; nieuw.vinger = ""; nieuw.eigen = false; nieuw.conflict = null;
+            nieuw.bron = ""; nieuw.bronId = ""; nieuw.vinger = ""; nieuw.eigen = false; nieuw.conflict = null; nieuw.herkomst = "";
             nieuw.map = schoneMap(nieuw.map);
             nieuw.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
             items.add(nieuw);
@@ -313,6 +324,59 @@ final class WachtwoordKluis {
         if (!i.bron.isEmpty()) weg.add(i.bron + ":" + i.bronId);
         return true;
     }
+
+    /** Meerdere items weghalen (zoals {@link #verwijder}); geeft hoeveel er weg zijn. */
+    int verwijderAlle(java.util.Collection<String> ids) {
+        Set<String> kies = new HashSet<>(ids);
+        int n = 0;
+        for (java.util.Iterator<Item> it = items.iterator(); it.hasNext(); ) {
+            Item i = it.next();
+            if (!kies.contains(i.id)) continue;
+            it.remove();
+            n++;
+            if (!i.bron.isEmpty()) weg.add(i.bron + ":" + i.bronId);
+        }
+        return n;
+    }
+
+    /** Hoeveel items oorspronkelijk uit deze bron kwamen ("" = hier zelf gemaakt). */
+    int aantalHerkomst(String herkomst) {
+        int n = 0;
+        for (Item i : items) if (herkomst.equals(i.vandaan())) n++;
+        return n;
+    }
+
+    /** Hoeveel items uit deze bron komen ("" = zelf gemaakt of losgemaakt). */
+    int aantalUit(String bron) {
+        int n = 0;
+        for (Item i : items) if (bron.equals(i.bron)) n++;
+        return n;
+    }
+
+    /**
+     * Alles uit een bron weghalen, ook wat Rene aanpaste, en vergeten wat hij eerder weghaalde: bij de volgende keer
+     * bijwerken komt alles uit die bron terug, als nieuw (met de mappen van nu).
+     */
+    int leegBron(String bron) {
+        if (!KEEPASS.equals(bron) && !BITWARDEN.equals(bron)) throw new IllegalArgumentException("bron");
+        int n = 0;
+        for (java.util.Iterator<Item> it = items.iterator(); it.hasNext(); ) if (bron.equals(it.next().bron)) { it.remove(); n++; }
+        for (java.util.Iterator<String> it = weg.iterator(); it.hasNext(); ) if (it.next().startsWith(bron + ":")) it.remove();
+        if (KEEPASS.equals(bron)) kpMappen = false;
+        return n;
+    }
+
+    /** De hele kluis leeg: alle items en wat weggehaald was. De bronnen blijven gekoppeld. */
+    int leeg() {
+        int n = items.size();
+        items.clear();
+        weg.clear();
+        kpMappen = false;
+        return n;
+    }
+
+    /** Zijn er KeePass-items die van vóór de mappen kunnen zijn? (dan één keer bijwerken uit KeePass) */
+    boolean kpZonderMappen() { return !kpMappen && aantalUit(KEEPASS) > 0; }
 
     /** Verschil met de bron: de versie van de bron overnemen (het item volgt de bron daarna weer). */
     boolean neemOver(String id, long nu) {
@@ -389,6 +453,7 @@ final class WachtwoordKluis {
     Uitkomst samenvoegen(String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig, long nu) {
         if (!KEEPASS.equals(bron) && !BITWARDEN.equals(bron)) throw new IllegalArgumentException("bron");
         Uitkomst u = new Uitkomst();
+        if (KEEPASS.equals(bron) && !lijst.isEmpty()) kpMappen = true;
         Map<String, Item> hier = new HashMap<>();
         for (Item i : items) if (bron.equals(i.bron)) hier.put(i.bronId, i);
         Set<String> gezien = new HashSet<>();
@@ -405,7 +470,7 @@ final class WachtwoordKluis {
             }
             if (oud == null) {
                 if (items.size() >= MAX_ITEMS) { u.overgeslagen++; continue; }
-                nieuw.id = nieuwId(); nieuw.bron = bron; nieuw.bronId = id; nieuw.gemaakt = nu; nieuw.gewijzigd = nu;
+                nieuw.id = nieuwId(); nieuw.bron = bron; nieuw.herkomst = bron; nieuw.bronId = id; nieuw.gemaakt = nu; nieuw.gewijzigd = nu;
                 nieuw.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
                 items.add(nieuw);
                 u.nieuw++;
