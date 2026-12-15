@@ -65,6 +65,15 @@ public class FijnVolumeTest {
         check(FijnVolume.doel(45, 3, 1, 1, true) == 48 && FijnVolume.stap(48, 3, 0, 15) == 15, "boven het hoogste: de stap blijft het hoogste (naar() kapt af)");
         check(FijnVolume.stap(FijnVolume.doel(3, 3, 1, -1, true), 3, 1, 15) == 1, "laagste stap van het toestel 1: blijft 1");
         check(FijnVolume.reeks(3, 900, true) == 0 && FijnVolume.reeks(3, 100, false) == 0 && FijnVolume.reeks(3, -1, true) == 0, "te laat, andere richting of eerste druk: opnieuw");
+        // Eén druk op de knop (wens van Rene, 15-12-2026): klein, gemiddeld of groot; snel drukken blijft zoals het was
+        check(FijnVolume.perDruk("groot").equals("groot") && FijnVolume.perDruk("raar").equals("klein") && FijnVolume.perDruk((String) null).equals("klein"), "onbekende keuze: klein");
+        check(FijnVolume.hele("klein", false) == 0 && FijnVolume.hele("klein", true) == 1, "klein: een fijne stap, snel een hele");
+        check(FijnVolume.hele("gemiddeld", false) == 1 && FijnVolume.hele("gemiddeld", true) == 1, "gemiddeld: altijd een hele stap");
+        check(FijnVolume.hele("groot", false) == 2 && FijnVolume.hele("groot", true) == 2, "groot: twee hele stappen, ook snel");
+        check(FijnVolume.doel(9, 3, 1, 1, 0) == 10 && FijnVolume.doel(10, 3, 1, 1, 1) == 12 && FijnVolume.doel(10, 3, 1, 1, 2) == 15 && FijnVolume.doel(10, 3, 1, -1, 2) == 6, "hele stappen vanaf een fijn niveau: eerst naar de hele stap");
+        check(FijnVolume.doel(2, 3, 1, -1, 2) == 0, "twee hele stappen omlaag: niet onder 0");
+        v = 45; n = 0; while (v > 3) { v = FijnVolume.doel(v, 3, 1, -1, FijnVolume.hele("groot", false)); n++; }
+        check(n == 7, "groot: 7 losse drukken van stap 15 naar stap 1 (" + n + ")");
 
         if (fails > 0) { System.out.println(fails + " fout(en)"); System.exit(1); }
         System.out.println("alles goed");

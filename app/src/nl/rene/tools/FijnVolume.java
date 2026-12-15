@@ -149,6 +149,31 @@ final class FijnVolume {
     /** Vanaf de zoveelste snelle druk gaat het met hele stappen van Android. */
     static final int SNEL_NA = 2;
 
+    /** Hoe groot één druk is (wens van Rene, 15-12-2026: 's nachts ging harder en zachter te langzaam): klein = een fijne
+     *  stap (zoals altijd), gemiddeld = een hele stap van Android, groot = twee (ook snel achter elkaar). Vasthouden blijft een hele stap per herhaling. */
+    static final String KLEIN = "klein", GEMIDDELD = "gemiddeld", GROOT = "groot";
+    static final String[] DRUKKEN = { KLEIN, GEMIDDELD, GROOT };
+    static String perDruk(String w) { return GEMIDDELD.equals(w) || GROOT.equals(w) ? w : KLEIN; }
+    static String perDruk(Context c) { return perDruk(Player.prefs(c).getString("volDruk", KLEIN)); }
+    static void perDrukZet(Context c, String w) {
+        Player.prefs(c).edit().putString("volDruk", perDruk(w)).apply();
+        new Handler(Looper.getMainLooper()).post(() -> { for (FijnVolume f : levend()) f.perDruk = perDruk(w); });
+    }
+
+    /** Hoeveel hele stappen van Android deze druk gaat: 0 = een fijne stap. Zuiver. */
+    static int hele(String perDruk, boolean snel) {
+        int basis = GROOT.equals(perDruk) ? 2 : GEMIDDELD.equals(perDruk) ? 1 : 0;
+        return Math.max(basis, snel ? 1 : 0);
+    }
+
+    /** Als doel(), met een aantal hele stappen (0 = een fijne druk). Zuiver. */
+    static int doel(int niveau, int k, int druk, int richting, int hele) {
+        if (hele <= 0) return doel(niveau, k, druk, richting, false);
+        int v = niveau;
+        for (int i = 0; i < hele; i++) v = doel(v, k, druk, richting, true);
+        return v;
+    }
+
     /**
      * Waar een druk heen gaat: `druk` fijne eenheden, of (snel) naar de volgende hele stap van Android in die richting. Zo
      * is één keer drukken fijn, en gaat vasthouden of snel drukken net zo vlot als zonder fijn volume.
@@ -201,6 +226,7 @@ final class FijnVolume {
     private int min, gezet = -1;
     private volatile int k = (int) STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
     private int druk = 1;
+    private String perDruk = KLEIN;
     private volatile float gain = 1f;
     private long vorigeDruk = -1;
     private int vorigeRichting, snelle;
@@ -275,6 +301,7 @@ final class FijnVolume {
         double f = fijn(app);
         int nk = raster(f);
         druk = druk(f);
+        perDruk = perDruk(app);
         int nmax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         int nmin = Build.VERSION.SDK_INT >= 28 ? am.getStreamMinVolume(AudioManager.STREAM_MUSIC) : 0;
         if (nmax <= 0) { stop(); return; }
@@ -341,7 +368,7 @@ final class FijnVolume {
         vorigeDruk = nu; vorigeRichting = r;
         if (snelle == 0 && !mag()) { vernieuw(); return; } // intussen in de auto (niet bij elke druk van een reeks nakijken)
         volg();
-        naarNu(doel(niveau, k, druk, r, vast || snelle >= SNEL_NA));
+        naarNu(doel(niveau, k, druk, r, vast ? 1 : hele(perDruk, snelle >= SNEL_NA))); // vasthouden: zoals altijd een hele stap per herhaling
     }
 
     void naar(int v) {

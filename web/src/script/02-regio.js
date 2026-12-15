@@ -253,6 +253,39 @@ function fmtDate(t, style){ return rgFmt(t, typeof style === 'string' ? RG_DSTYL
 function fmtTime(t, o){ return rgFmt(t, o && typeof o === 'object' ? o : o ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' }); }
 /* Datum met tijd; zonder opties zoals toLocaleString (3-11-2026, 14:05:07) */
 function fmtDT(t, o){ return rgFmt(t, o || { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+/* Een datum als tekst uit gegevens van buiten (een verjaardag uit Contacten: "1980-05-17", "--05-17", "19800517",
+ * "17-05-1980", "17.05.1980") → { y (0 = geen jaar), m, d }, of null. Zoals Birthdays.parse in Java. */
+function rgVrijeDatum(s){
+  const v = String(s == null ? '' : s).trim(); let m, y, mo, d;
+  if ((m = /^--(\d{2})-?(\d{2})$/.exec(v))) { y = 0; mo = +m[1]; d = +m[2]; }
+  else if ((m = /^(\d{4})-?(\d{2})-?(\d{2})(?:[T ].*)?$/.exec(v))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = /^(\d{1,2})[-./](\d{1,2})[-./](\d{4})$/.exec(v))) { y = +m[3]; mo = +m[2]; d = +m[1]; }
+  else return null;
+  if (y < 1800) y = 0;
+  const k = new Date(Date.UTC(y || 2000, mo - 1, d)); // 2000: een schrikkeljaar, dus 29 februari zonder jaar mag
+  if (mo < 1 || mo > 12 || k.getUTCMonth() !== mo - 1 || k.getUTCDate() !== d) return null; // geen 31 februari
+  return { y, m: mo, d };
+}
+/* Zo'n datum in de gekozen notatie; zonder jaar alleen dag en maand. Niet te lezen = de tekst zoals hij was.
+ * leeftijd = met "(46 jaar)" erachter als het jaar bekend is. */
+function fmtDatumVrij(s, leeftijd){
+  const p = rgVrijeDatum(s); if (!p) return String(s == null ? '' : s);
+  if (!p.y) {
+    if (rgCfg().date === 'iso') return '--' + rgP2(p.m) + '-' + rgP2(p.d); // ISO 8601 voor maand en dag
+    return rgFmt(rgKey(2000, p.m, p.d), rgCfg().date === 'dmon' ? RG_DSTYLE.dm : { day: 'numeric', month: 'numeric' });
+  }
+  const datum = fmtDate(rgKey(p.y, p.m, p.d));
+  if (!leeftijd) return datum;
+  const n = rgVrijeLeeftijd(p);
+  return n >= 0 && n < 130 ? tn(n, '{datum} (1 jaar)', '{datum} ({n} jaar)', { datum, n: fmtNum(n) }) : datum;
+}
+/* Leeftijd vandaag (in de app-zone) bij een datum uit rgVrijeDatum, of -1 */
+function rgVrijeLeeftijd(p){
+  if (!p || !p.y) return -1;
+  const v = rgToday(), y = +v.slice(0, 4), mo = +v.slice(5, 7), d = +v.slice(8, 10);
+  const pd = p.m === 2 && p.d === 29 && new Date(Date.UTC(y, 1, 29)).getUTCDate() !== 29 ? 28 : p.d; // 29 februari: in een gewoon jaar op 28 februari (zoals Birthdays.java)
+  return y - p.y - (mo < p.m || (mo === p.m && d < pd) ? 1 : 0);
+}
 /* "a.m." / "p.m." in de taal van de app (zonder datum of tijdzone) */
 function rgDayPeriod(h){
   try { const p = rgDtf({ hour: 'numeric', hour12: true, timeZone: 'UTC' }).formatToParts(Date.UTC(2000, 0, 1, h)).find(x => x.type === 'dayPeriod'); if (p) return p.value; } catch (e) { }

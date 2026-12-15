@@ -85,9 +85,25 @@ const { chromium } = require('playwright');
     // Een e-mail met kopregels en bijlage
     await pg.evaluate(() => { Android._dlz.kies = 'Brief.eml'; Android._dlz.stapel = []; onDocLezer({ ok: true }); Android._dlOpen('Brief.eml', false); dlLaad(); }); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => [...$('#dl-doc').querySelectorAll('.dl-meta dt')].map(e => e.textContent).join('|') === 'Van|Onderwerp' && $('#dl-doc').querySelectorAll('.dl-bestand').length === 1), 'e-mail: kopregels en bijlage');
-    // Openen met: een fout uit Java komt als melding
-    await pg.evaluate(() => { Android._dlz.wacht = JSON.stringify({ error: 'Dit document is beveiligd met een wachtwoord' }); openTool('doclezer'); }); await pg.waitForTimeout(100);
-    ok(/wachtwoord/.test(await pg.textContent('#toast')), 'Openen met: foutmelding van Java');
+    // Openen met: een fout uit Java is een melding om weg te klikken, daarna gaat de lezer dicht (wens van Rene, 15-12-2026)
+    await pg.evaluate(() => { Android._dlz.calls = []; Android._dlz.wacht = JSON.stringify({ error: 'Dit document is beveiligd met een wachtwoord' }); openTool('doclezer'); }); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /wachtwoord/.test($('#modal-text').textContent) && /niet openen/.test($('#modal-title').textContent) && getComputedStyle($('#modal-cancel')).display === 'none' && current === 'doclezer'), 'Openen met: foutmelding blijft staan tot je hem wegklikt');
+    await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !$('#modal').classList.contains('on') && current !== 'doclezer' && !dl.r && Android._dlz.stapel.length === 0 && Android._dlz.calls.some(c => c[0] === 'sluit')), 'na wegklikken: de Documentlezer is dicht');
+    // Zelf kiezen dat niet lukt: ook een melding en daarna dicht; terug sluit de melding net zo
+    await pg.evaluate(() => { show('doclezer'); Android._dlz.antwoord = { error: 'Dit soort bestand kan de Documentlezer niet openen' }; dlKies(); }); await pg.waitForTimeout(100);
+    if (await pg.isVisible('#sheet.on')) await pg.evaluate(() => [...$('#sheet-acts').children].find(x => /telefoon/.test(x.textContent)).click());
+    await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /niet openen/.test($('#modal-text').textContent)), 'kiezen mislukt: melding');
+    await pg.evaluate(() => { Android._dlz.antwoord = null; goBack(); }); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !$('#modal').classList.contains('on') && current !== 'doclezer'), 'terug klikt de melding weg en sluit de lezer');
+    // Een bestand uit een zip dat niet lukt: melding, maar de zip blijft open
+    await pg.evaluate(() => { show('doclezer'); Android._dlz.stapel = []; Android._dlOpen('Map.zip', false); dlLaad(); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => dlItem(99)); await pg.waitForTimeout(250);
+    ok(await pg.evaluate(() => $('#modal').classList.contains('on') && /archief/.test($('#modal-text').textContent)), 'zip-item mislukt: melding');
+    await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'doclezer' && dl.r && dl.r.naam === 'Map.zip'), 'zip-item mislukt: de zip blijft open');
+    await pg.evaluate(() => { Android._dlz.stapel = []; Android._dlOpen('Brief.eml', false); dlLaad(); }); await pg.waitForTimeout(100);
     // Menu en sluiten
     await pg.evaluate(() => dlMenu()); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => [...$('#sheet-acts').children].map(b => b.textContent).join('|').includes('Sluiten')), 'menu met Sluiten');
@@ -124,6 +140,37 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => goBack() === true && current === 'doclezer' && !document.body.classList.contains('dl-vol') && !Android._erWin.full), 'terug: eerst uit volledig scherm');
     await pg.click('#dl-volknop'); await pg.click('#dl-volweg'); await pg.waitForTimeout(50);
     ok(await pg.evaluate(() => !dl.vol) && await pg.isVisible('#dl-kop') && !(await pg.isVisible('#dl-volweg')), 'de knop rechtsboven gaat eruit (en verdwijnt)');
+    // Leestools op volledig scherm (wens van Rene, 15-12-2026): zoomen, zoeken, voorlezen, naar boven
+    await pg.evaluate(() => store.set('dlZoom', 100));
+    await pg.click('#dl-volknop'); await pg.waitForTimeout(60);
+    ok(await pg.isVisible('#dl-volbalk') && await pg.isVisible('#dl-voortgang'), 'volledig scherm: de balk met leestools en het lijntje bovenin');
+    const zoomVan = () => pg.evaluate(() => [document.querySelector('#dl-doc .dl-inhoud').style.zoom, store.get('dlZoom'), document.getElementById('dl-zoompct').textContent]);
+    await pg.click('#dl-volbalk [aria-label="Tekst groter"]'); await pg.waitForTimeout(30);
+    let zv = await zoomVan(); ok(zv[0] === '1.1' && zv[1] === 110 && zv[2] === '110%', 'groter: 110% en bewaard ' + zv);
+    await pg.click('#dl-volbalk [aria-label="Tekst groter"]'); await pg.click('#dl-volbalk [aria-label="Tekst kleiner"]'); await pg.click('#dl-volbalk [aria-label="Tekst kleiner"]'); await pg.click('#dl-volbalk [aria-label="Tekst kleiner"]'); await pg.waitForTimeout(30);
+    zv = await zoomVan(); ok(zv[0] === '0.9' && zv[1] === 90, 'kleiner: 90% ' + zv);
+    await pg.click('#dl-zoompct'); zv = await zoomVan(); ok(zv[0] === '' && zv[1] === 100 && zv[2] === '100%', 'tik op het percentage: gewone grootte ' + zv);
+    await pg.evaluate(() => store.set('dlZoom', 300)); await pg.evaluate(() => dlZoomZet(dlZoomNu()));
+    await pg.click('#dl-volbalk [aria-label="Tekst groter"]'); zv = await zoomVan(); ok(zv[1] === 300 && zv[0] === '3', 'niet groter dan 300% ' + zv);
+    await pg.click('#dl-volbalk [aria-label="Zoeken in de tekst"]'); await pg.waitForTimeout(30);
+    ok(await pg.isVisible('#dl-zoek') && await pg.evaluate(() => getComputedStyle(document.getElementById('dl-zoek')).position === 'fixed'), 'zoeken op volledig scherm: de zoekbalk bovenin');
+    await pg.fill('#dl-zoekin', 'jaarverslag'); await pg.waitForTimeout(450);
+    ok(/1 van/.test(await pg.textContent('#dl-zoekn')) && await pg.evaluate(() => dl.vol), 'zoeken werkt en blijft op volledig scherm');
+    ok(await pg.evaluate(() => goBack() === true && dl.vol && document.getElementById('dl-zoek').hidden), 'terug: eerst de zoekbalk dicht, nog op volledig scherm');
+    await pg.click('#dl-volbalk [aria-label="Voorlezen"]'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => !!sp.active), 'voorlezen vanuit de balk');
+    await pg.click('#dl-volbalk [aria-label="Naar boven"]');
+    await pg.click('#dl-doc', { position: { x: 40, y: 200 } }); await pg.waitForTimeout(30);
+    ok(await pg.evaluate(() => document.body.classList.contains('dl-rust')) && !(await pg.isVisible('#dl-volbalk')) && !(await pg.isVisible('#dl-volweg')), 'tik op het document: de knoppen weg');
+    await pg.click('#dl-doc', { position: { x: 40, y: 200 } }); await pg.waitForTimeout(30);
+    ok(await pg.isVisible('#dl-volbalk') && await pg.isVisible('#dl-volweg'), 'nog een tik: de knoppen terug');
+    await pg.evaluate(() => { if (typeof spStop === 'function') spStop(); dlZoomZet(100); dlVol(false); });
+    ok(!(await pg.isVisible('#dl-volbalk')), 'uit volledig scherm: geen balk');
+    await pg.evaluate(() => dlZoomZet(150)); await openDoc('Brief.eml');
+    ok(await pg.evaluate(() => document.querySelector('#dl-doc .dl-inhoud').style.zoom === '1.5'), 'de grootte geldt ook voor het volgende document');
+    const zm = await pg.evaluate(() => { dlVol(true); dlZoomZet(300); const d = document.getElementById('dl-doc'), a = [dl.vol && d.style.zoom === '' && d.querySelector('.dl-inhoud').style.zoom === '3', Math.round(d.getBoundingClientRect().height), innerHeight]; dlZoomZet(50); const laatste = d.querySelector('.dl-inhoud').getBoundingClientRect().bottom, onder = d.getBoundingClientRect().bottom; a.push(onder - laatste); dlVol(false); return a; });
+    ok(zm[0] && zm[3] >= 90, 'zoom schaalt de marges en hoogte van het document niet mee ' + zm);
+    await pg.evaluate(() => dlZoomZet(100)); await openDoc('Verslag.docx');
     await pg.evaluate(() => store.set('dlVolMeteen', true)); await openDoc('Brief.eml');
     ok(await pg.evaluate(() => dl.vol), 'Meteen volledig scherm: een nieuw document opent zo');
     await pg.evaluate(() => show('home')); await pg.waitForTimeout(80);

@@ -33,11 +33,14 @@ public class PlayerBridge extends PodcastBridge {
             for (double x : FijnVolume.KEUZES) k.put(x);
             int m = 15;
             try { m = ((android.media.AudioManager) ctx.getSystemService(android.content.Context.AUDIO_SERVICE)).getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC); } catch (Throwable ignored) { }
-            return new JSONObject().put("aan", FijnVolume.aan(ctx)).put("fijn", FijnVolume.fijn(ctx)).put("keuzes", k).put("stappen", m).toString();
+            return new JSONObject().put("aan", FijnVolume.aan(ctx)).put("fijn", FijnVolume.fijn(ctx)).put("keuzes", k).put("stappen", m)
+                    .put("perDruk", FijnVolume.perDruk(ctx)).put("drukken", new org.json.JSONArray(java.util.Arrays.asList(FijnVolume.DRUKKEN))).toString();
         } catch (Exception e) { return "{}"; }
     }
     /** Aan of uit en hoe fijn (alleen een van de keuzes; anders de standaard). Geldt meteen, ook voor wat nu speelt. */
     @JavascriptInterface public void fijnVolumeSet(boolean aan, double fijn) { FijnVolume.zet(ctx, aan, fijn); }
+    /** Hoe groot één druk op de volumeknop is: klein, gemiddeld of groot (FijnVolume.DRUKKEN). */
+    @JavascriptInterface public void fijnVolumeDruk(String w) { try { FijnVolume.perDrukZet(ctx, w); } catch (Throwable ignored) { } }
 
     /** Volume van de telefoon voor de schuif in de speler: {"n":niveau,"max":hoogste,"fijn":bool} (met Fijner volume in
      *  fijne stappen, anders de stappen van Android voor media). */

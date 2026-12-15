@@ -342,11 +342,11 @@ if (!window.Android) window.Android = (function(){
     callsStatus(){ return JSON.stringify(this._calls.st); },
     _notes:'[{"id":"a1","title":"Boodschappen","text":"","updated":1759480000000,"items":[{"id":"i1","text":"Melk","done":false},{"id":"i2","text":"Brood","done":true},{"id":"i3","text":"Kaas","done":false}]}]',
     _ct:{perm:false,write:false,v:0,list:[
-      {k:'k1',n:'Moeder',id:1,u:Date.now()-864e5,f:{Naam:'Moeder',Telefoon:'06 11122233 (mobiel)',Favoriet:'ja'}},
+      {k:'k1',n:'Moeder',id:1,u:Date.now()-864e5,f:{Naam:'Moeder',Telefoon:'06 11122233 (mobiel)',Verjaardag:'1956-03-02',Favoriet:'ja'}},
       {k:'k2',n:'Jos de Vries',id:2,u:Date.now()-5*864e5,f:{Naam:'Jos de Vries',Telefoon:'010 999 8888 (werk)','E-mail':'jos@example.nl',Bedrijf:'Voorbeeld BV',Functie:'Ontwikkelaar'}},
       {k:'k3',n:'Huisarts',id:3,u:Date.now()-40*864e5,f:{Naam:'Huisarts',Telefoon:'010 123 4567',Adres:'Coolsingel 1, Rotterdam'}}],
       versions:[{v:2,t:Date.now()-864e5,count:3,added:0,removed:1,changed:1,first:false,full:true,changes:[
-        {kind:'~',k:'k1',n:'Moeder',d:[['Telefoon','06 11122200 (mobiel)','06 11122233 (mobiel)']]},
+        {kind:'~',k:'k1',n:'Moeder',d:[['Telefoon','06 11122200 (mobiel)','06 11122233 (mobiel)'],['Verjaardag','--03-02','1956-03-02']]},
         {kind:'-',k:'k9',n:'Oude buurman',d:[['Naam','Oude buurman',''],['Telefoon','0612000000 (mobiel)','']]}]},
         {v:1,t:Date.now()-30*864e5,count:3,added:3,removed:0,changed:0,first:true,full:true,changes:[]}]},
     contactsInfo(){ const c=this._ct; return JSON.stringify({perm:c.perm,write:c.write,dest:this._wa.info.dest,lastCheck:Date.now()}); },
@@ -882,7 +882,8 @@ if (!window.Android) window.Android = (function(){
     _agInit(){
       if (this._ag) return this._ag;
       const nu = typeof rgToday === 'function' ? rgToday() : '2026-11-11', plus = n => typeof rgDayAdd === 'function' ? rgDayAdd(nu, n) : nu;
-      this._ag = { view: 'week', standaard: '', uit: [], perm: false, schrijf: false, _n: 2,
+      // jarig: verjaardagen uit Contacten (Birthdays), standaard leeg; een test zet ze met _agJarig
+      this._ag = { view: 'week', standaard: '', uit: [], perm: false, schrijf: false, _n: 2, jarigAan: true, contactPerm: true, jarig: [],
         kalenders: [
           { id: '1', naam: 'Agenda', account: 'rene@gmail.com', google: true, schrijf: true, kleur: '#1A73E8' },
           { id: '2', naam: 'Werk', account: 'Werk', google: false, schrijf: true, kleur: '#0B8043' },
@@ -895,9 +896,12 @@ if (!window.Android) window.Android = (function(){
         extern: [{ id: 'x50_' + plus(1), titel: 'Stand-up', plek: '', notitie: '', dag: plus(1), eind: plus(1), van: '09:00', tot: '09:15', heleDag: false, herhaal: '', totDag: '', kalender: '1', naam: 'Agenda', kleur: '#1A73E8', ext: 50 }] };
       return this._ag;
     },
+    _agJarig(lijst){ const st = this._agInit(), nu = rgToday();
+      st.jarig = (lijst || []).map(j => { const d = rgDayAdd(nu, j.over || 0); return { naam: j.naam, lookup: j.lookup || '', jaar: j.jaar || 0, maand: +d.slice(5, 7), dag: +d.slice(8, 10) }; }); },
     agendaStaat(){ const st = this._agInit(), uit = new Set(st.uit || []);
       return JSON.stringify({ perm: !!st.perm, schrijf: !!st.schrijf, view: st.view || 'week', standaard: st.standaard || '', ai: !!(this._ai.src && this._ai.src.agenda), aantal: (st.items || []).length,
-        kalenders: st.perm ? st.kalenders.map(k => Object.assign({}, k, { aan: !uit.has(String(k.id)) })) : [], sync: this._agsKort() }); },
+        kalenders: st.perm ? st.kalenders.map(k => Object.assign({}, k, { aan: !uit.has(String(k.id)) })) : [], sync: this._agsKort(),
+        jarig: { aan: st.jarigAan !== false, perm: !!st.contactPerm, kleur: '#D81B60' } }); },
     // ----- Agenda synchroniseren: zoals AgendaSync, eenvoudig nagebootst -----
     _agsInit(){ const st = this._agInit();
       if (!st.sync) st.sync = { cfg: { richting: 'uit', kal: '', kalAccHash: '', kalNaam: '', elke: 60, open: true, laden: false, googleNu: true, terug: 30, vooruit: -1, wissen: 'naar', conflict: 'vragen', rem: 10, meld: 'fouten' },
@@ -966,6 +970,9 @@ if (!window.Android) window.Android = (function(){
     agendaToon(view, anker, weekStart){ const st = this._agInit(); return JSON.stringify(agSpiegelToon(Object.assign({}, st, { extern: st.perm ? st.extern : [] }), view, anker, weekStart)); },
     agendaZoek(q, van, tot){ const st = this._agInit(); return JSON.stringify(agSpiegelZoek(Object.assign({}, st, { extern: st.perm ? st.extern : [] }), q, van, tot)); },
     agendaHaal(id){ const st = this._agInit(), s = String(id || '');
+      if (s.charAt(0) === 'v') { const m = /_(\d{4})(\d{2})(\d{2})$/.exec(s), d = m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+        const j = d ? agSpiegelJarig(st, d, d, []).find(x => x.id === s) : null;
+        return j ? JSON.stringify({ ok: true, item: j }) : JSON.stringify({ ok: false, fout: 'Die afspraak staat er niet.' }); }
       const it = s.charAt(0) === 'x' ? (st.extern || []).find(x => x.id === s) : (st.items || []).find(x => x.id === s);
       return it ? JSON.stringify({ ok: true, item: it }) : JSON.stringify({ ok: false, fout: 'Die afspraak staat er niet.' }); },
     agendaBewaar(j){ return JSON.stringify(agSpiegelBewaar(this._agInit(), JSON.parse(j || '{}'))); },
@@ -980,6 +987,7 @@ if (!window.Android) window.Android = (function(){
     agendaZet(j){ const st = this._agInit(), inn = JSON.parse(j || '{}');
       if (inn.view) st.view = ['dag', 'week', 'maand', 'lijst'].includes(inn.view) ? inn.view : 'week';
       if ('standaard' in inn) st.standaard = /^[1-9]\d{0,17}$/.test(String(inn.standaard || '')) ? String(inn.standaard) : '';
+      if ('verjaardagen' in inn) st.jarigAan = inn.verjaardagen !== false;
       if (inn.uit) st.uit = (inn.uit || []).map(String).filter(id => /^[1-9]\d{0,17}$/.test(id)).slice(0, 40);
       return this.agendaStaat(); },
     agendaSync(){ const st = this._agInit();
@@ -1011,19 +1019,21 @@ if (!window.Android) window.Android = (function(){
     },
     signalenStaat(){ const st = this._snInit(), nu = Date.now();
       return JSON.stringify({ bronnen: st.bronnen.map(b => Object.assign({}, b, b.aan !== false ? { volgende: Math.max(nu, (b.lastOk || 0) + b.elke * 3600000) } : {})), inst: st.inst, items: st.items, onleesbaar: false, bezig: st.bezig, perm: st.perm, gedempt: st.gedempt,
-        sjablonen: [{ sjabloon: 'aseal', naam: 'A Seal: vrijlatingen', url: 'https://www.aseal.nl/nieuws', woorden: ['vrijlating', 'vrijgelaten'], alleen: 'https://www.aseal.nl/nieuws/' }], elke: [1, 3, 6, 12, 24, 168] }); },
+        sjablonen: [{ sjabloon: 'aseal', naam: 'A Seal: vrijlatingen', url: 'https://www.aseal.nl/nieuws', woorden: ['vrijlating', 'vrijgelaten'], alleen: 'https://www.aseal.nl/nieuws/' }], elke: [1, 3, 6, 12, 24, 168],
+        soorten: ['web', 'agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging', 'pakketten', 'verjaardagen'] }); },
     signalenKort(){ const nu = Date.now(), open = this._snInit().items.filter(x => x.status !== 'klaar' && !(x.later > nu));
       return JSON.stringify({ nieuw: open.filter(x => (x.status || 'nieuw') === 'nieuw').length, open: open.length }); },
-    signalenBron(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), soort = ['agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging'].includes(b.soort) ? b.soort : 'web', web = soort === 'web';
+    signalenBron(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), soort = ['agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging', 'verjaardagen'].includes(b.soort) ? b.soort : 'web', web = soort === 'web';
       let url = web ? String(b.url || '').trim() : ''; if (url && !url.includes('://')) url = 'https://' + url;
       if (web && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(url)) return JSON.stringify({ ok: false, fout: t('Vul een https-adres van een website in.') });
       const woorden = web || soort === 'nieuws' ? (b.woorden || []).slice(0, 20) : [];
       if (soort === 'nieuws' && !woorden.length) return JSON.stringify({ ok: false, fout: t('Vul minstens één trefwoord in: anders komt al het nieuws in Signalen.') });
-      const std = { agenda: 1, nieuws: 3, notities: 24 }[soort] || 6, namen = { agenda: 'Agenda', nieuws: 'Nieuws', facturen: 'Facturen', notities: 'Notities', taken: 'Taken van Tools', beveiliging: 'Beveiligingscheck' };
+      const std = { agenda: 1, verjaardagen: 1, nieuws: 3, notities: 24 }[soort] || 6, namen = { verjaardagen: 'Verjaardagen', agenda: 'Agenda', nieuws: 'Nieuws', facturen: 'Facturen', notities: 'Notities', taken: 'Taken van Tools', beveiliging: 'Beveiligingscheck' };
       const net = { id: b.id || '', soort, naam: String(b.naam || '').trim() || (web ? url.replace(/^https:\/\/(www\.)?/, '').split('/')[0] : namen[soort]), url, woorden, alleen: web ? b.alleen || '' : '',
         elke: [1, 3, 6, 12, 24, 168].includes(b.elke) ? b.elke : std, wifi: (web || soort === 'nieuws') && b.wifi !== false, melden: ['overzicht', 'inbox'].includes(b.melden) ? b.melden : 'direct', belangrijk: !!b.belangrijk, aan: b.aan !== false };
       if (soort === 'agenda') net.vooraf = [1, 3, 12, 24, 48].includes(b.vooraf) ? b.vooraf : 24;
       if (soort === 'notities') net.dagen = [3, 7, 14, 30].includes(b.dagen) ? b.dagen : 7;
+      if (soort === 'verjaardagen') { net.elke = 1; net.dagenVooraf = [0, 1, 3, 7].includes(b.dagenVooraf) ? b.dagenVooraf : 1; }
       const i = st.bronnen.findIndex(x => x.id && x.id === net.id);
       if (i < 0) {
         if (!web && st.bronnen.some(x => x.soort === soort)) return JSON.stringify({ ok: false, fout: t('Die bron staat er al. Je kunt hem aanpassen.') });
@@ -1045,7 +1055,7 @@ if (!window.Android) window.Android = (function(){
       return true; },
     signalenProef(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), vouw = s => String(s || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
       setTimeout(() => { if (typeof window.onSignalenProef !== 'function') return;
-        if (b.soort && b.soort !== 'web') { const g = b.soort === 'agenda' ? [{ titel: 'Overleg', link: '', dag: rgDayAdd(rgToday(), 1) }] : []; window.onSignalenProef({ ok: true, links: g.length, gevonden: g, intern: true }); return; }
+        if (b.soort && b.soort !== 'web') { const g = b.soort === 'agenda' ? [{ titel: 'Overleg', link: '', dag: rgDayAdd(rgToday(), 1) }] : b.soort === 'verjaardagen' ? [{ titel: 'Vandaag jarig: Kees', link: '', dag: rgToday() }] : []; window.onSignalenProef({ ok: true, links: g.length, gevonden: g, intern: true }); return; }
         if (/kapot/.test(b.url || '')) { window.onSignalenProef({ ok: false, fout: t('De website antwoordt met {code}', { code: 404 }) }); return; }
         const g = st.pagina.filter(l => !(b.woorden || []).length || b.woorden.some(w => vouw(l[1] + ' ' + l[0]).includes(vouw(w)))).map(l => ({ titel: l[1], link: l[0], dag: /14 november 2026/.test(l[1]) ? '2026-11-14' : '' }));
         window.onSignalenProef({ ok: true, links: st.pagina.length, gevonden: g }); }, st.traag); },
@@ -1705,7 +1715,8 @@ if (!window.Android) window.Android = (function(){
     sleepFadeKeuzes(){ return JSON.stringify({ keuzes: [0, 15, 20, 30, 60, 120, 180], standaard: 20 }); },
     sleepFadeSet(s){ if (![0, 15, 20, 30, 60, 120, 180].includes(+s)) return false; this._fade = +s; return true; },
     _fv: { aan: true, fijn: 3 },
-    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.5, 2, 3, 4], stappen: 15 }); },
+    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.5, 2, 3, 4], stappen: 15, perDruk: this._fvDruk || 'klein', drukken: ['klein', 'gemiddeld', 'groot'] }); },
+    fijnVolumeDruk(w){ this._fvDruk = ['gemiddeld', 'groot'].includes(w) ? w : 'klein'; },
     _tv: 30,
     telefoonVolume(){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
     telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
@@ -1727,6 +1738,7 @@ if (!window.Android) window.Android = (function(){
     podEerder(){ const P = this._pc, cur = P.st.ep ? P.st.ep.key : ''; return JSON.stringify(P.recent.filter(r => r.ep.key !== cur).slice(0, 15).map(r => Object.assign({}, r, { done: !!(P.prog[r.ep.key] && P.prog[r.ep.key].done) }))); },
     /* Zacht beginnen (zoals PodcastZacht) */
     podZacht(){ const P = this._pc; P.zacht = P.zacht || { wijze: 'avond', van: 1200, tot: 420, pct: 7, luidspreker: false, opnieuw: 'beurt', pauze: 30 }; return JSON.stringify(Object.assign({ min: 1, max: 40, pauzes: [0, 5, 15, 30, 60, 120, 240], nuPct: P.nuPct == null ? 20 : P.nuPct }, P.zacht)); },
+    podZachtVooraf(){ const P = this._pc; P.vooraf = (P.vooraf || 0) + 1; const z = !!P.zachtVooraf && !(P.voorafT > Date.now() - 900000); if (z) { this._tv = 1; P.voorafT = Date.now(); } setTimeout(() => window.onPodZachtVooraf && window.onPodZachtVooraf(z), 0); },
     podZachtZet(j){ const o = JSON.parse(j), z = JSON.parse(this.podZacht()), ok = (v, std, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : std;
       this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker,
         opnieuw: ['eigen', 'avond', 'beurt'].includes(o.opnieuw) ? o.opnieuw : 'beurt', pauze: [0, 5, 15, 30, 60, 120, 240].includes(o.pauze) ? o.pauze : 30 }; },
@@ -1953,6 +1965,7 @@ if (!window.Android) window.Android = (function(){
     facturenDossierControleer(){ const f = this._fa; f.calls.push(['controleer']); setTimeout(() => { let n = 0; Object.values(f.dos || {}).forEach(s => { if (s.leverancier === 'bonnetjes') return; const m = s.meta || {}, z = m.zelf || (m.bron === 'zelf' ? ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].filter(k => m[k]) : []), p = s._pdf || {}, nw = { ...m, versie: 5 }; let ander = false; ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].forEach(k => { if (z.includes(k)) return; if ((p[k] || '') !== (m[k] || '')) ander = true; if (p[k]) nw[k] = p[k]; else delete nw[k]; }); if (ander) n++; s.meta = nw; }); onFacturenHerkend({ aantal: n, pdfTekst: true, alles: true }); }, 150); },
     facturenDossierMeta(sha, json){ const s = (this._fa.dos || {})[sha], m = JSON.parse(json); if (!s) return 'Factuur niet gevonden in het dossier';
       if ([m.datum, m.vervaldatum, m.betaald].some(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return 'Datum als JJJJ-MM-DD, bijv. 2026-10-05'; if (m.bedrag && !/^-?\d+([.,]\d{1,2})?$/.test(m.bedrag.replace(/\./g, ''))) return 'Bedrag als 123,45';
+      ['bedrag', 'btw', 'btw21', 'btw9'].forEach(k => { if (m[k]) { const v = fdGetal(m[k]); if (v !== '') m[k] = v.toFixed(2).replace('.', ','); } }); // zoals FacturenDossier.bedrag: als 1234,56 bewaren
       if (m.leverancierNaam) s.leverancierNaam = m.leverancierNaam; delete m.leverancierNaam;
       const o = s.meta || {}, oz = o.zelf || (o.bron === 'zelf' ? ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'].filter(k => o[k]) : []), V = ['nummer', 'datum', 'bedrag', 'btw', 'vervaldatum'];
       const zelf = V.filter(k => s.leverancier === 'bonnetjes' || oz.includes(k) || (o[k] || '') !== (m[k] || '')), herk = V.some(k => m[k] && !zelf.includes(k));

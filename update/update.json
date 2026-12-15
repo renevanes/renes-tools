@@ -1,15 +1,52 @@
 {
   "app": "Tools",
-  "versionName": "1.368",
-  "versionCode": 369,
-  "nativeLevel": 309,
+  "versionName": "1.373",
+  "versionCode": 374,
+  "nativeLevel": 311,
   "web": "index.html",
-  "webSha256": "1634c1f2fbcc74186ce96b60ada03b92f4e5f0d36bf5c7fad14b39fed44bd64b",
+  "webSha256": "2f724e47dbda1bcccf4f7d9d2dce1d6ec0041fd6a7db1e75b25db135bbd84930",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "325c4916cb431f18d55ef5b3229a78e253325f153eb2f47a8e83a2422e5b75d2",
-  "apkBytes": 33890383,
+  "apkSha256": "793b742fb836952d9ff45c062502da63f8178c53d62edfd0f4916a58e429440f",
+  "apkBytes": 33906767,
   "changelog": [
+    {
+      "version": "1.373",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+      ]
+    },
+    {
+      "version": "1.372",
+      "date": "2026-12-15",
+      "changes": [
+        "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
+      ]
+    },
+    {
+      "version": "1.371",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: lukt het openen van een bestand niet, dan zie je nu een melding die je zelf wegklikt; daarna gaat de Documentlezer dicht."
+      ]
+    },
+    {
+      "version": "1.370",
+      "date": "2026-12-15",
+      "changes": [
+        "Wachtwoorden: meerdere items tegelijk kiezen en verwijderen, alles uit KeePass of Bitwarden weghalen om opnieuw te importeren, en de hele kluis leegmaken (menu ⋯ → Opschonen). Importeren staat nu ook in dat menu.",
+        "Wachtwoorden: KeePass-items van vóór de mappen krijgen hun map als je één keer bijwerkt uit KeePass; de lijst wijst je erop.",
+        "Wachtwoorden: bij elk item staat waar het vandaan komt (KeePass, Bitwarden of zelf gemaakt), met een filter per bron."
+      ]
+    },
+    {
+      "version": "1.369",
+      "date": "2026-12-15",
+      "changes": [
+        "Documentlezer: de knop \"Naar de kluis\" heet nu Opslaan (het bestand gaat nog steeds versleuteld de documentenkluis in)."
+      ]
+    },
     {
       "version": "1.368",
       "date": "2026-12-14",
@@ -129,46 +166,8 @@
         "Podcasts: nieuwe knop Herhalen in de speler (naast Snelheid en Slaaptimer): is de aflevering af, dan begint hij opnieuw. Geldt alleen voor deze aflevering; bij een andere aflevering of Stop staat hij weer uit.",
         "Slaaptimer: nieuwe keuze Aflevering herhalen: is de aflevering af terwijl de timer loopt, dan begint hij opnieuw in plaats van de volgende, tot de timer afloopt."
       ]
-    },
-    {
-      "version": "1.353",
-      "date": "2026-12-13",
-      "changes": [
-        "De Bitwarden-koppeling en versleutelde kopie gaan mee in Alle appgegevens. Achtergrondsync staat na terugzetten uit tot je die zelf aanzet.",
-        "Open en importeer lokaal een versleutelde KeePass-kluis (.kdbx) vanuit Wachtwoordkluis. De lokale kopie gaat mee in de versleutelde back-up."
-      ]
-    },
-    {
-      "version": "1.352",
-      "date": "2026-12-12",
-      "changes": [
-        "De Wachtwoordkluis gebruikt de herkenbare Tools-stijl. Bij Bitwarden staat nu stap voor stap waar je de persoonlijke API-sleutel en het item-ID van je testlogin vindt."
-      ]
-    },
-    {
-      "version": "1.351",
-      "date": "2026-12-12",
-      "changes": [
-        "Zoeken toont de treffers nu overzichtelijk: een tabblad Alles met per categorie de beste drie (de best passende categorie bovenaan), en een tabblad per categorie met alle treffers, 25 per pagina met paginanummers.",
-        "Zoeken rangschikt op relevantie: een naam of titel die past gaat voor een bericht waarin het woord ergens staat.",
-        "Zoeken met meer woorden vindt alles waarin alle woorden staan, in elke volgorde (\"manager wachtwoord\" vindt ook de Wachtwoordkluis). Dat geldt ook voor zoeken in Sms, WhatsApp, Oproepen, Contacten, Gesprekken en Meldingsgeschiedenis."
-      ]
-    },
-    {
-      "version": "1.350",
-      "date": "2026-12-12",
-      "changes": [
-        "Bitwarden Cloud staat in René Tools onder een eigen tegel Wachtwoordkluis; je bestaande koppeling blijft behouden."
-      ]
-    },
-    {
-      "version": "1.349",
-      "date": "2026-12-12",
-      "changes": [
-        "Podcasts → Avond en slapen → Zacht beginnen: kies of het na een pauze elke keer opnieuw zacht begint, niet als je het zelf harder zette, of één keer per avond, en na hoe lange pauze (direct tot 4 uur)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-369-325c4916cb43.apk",
-  "webSig2": "ldhsP53riUgeT8kScsxerUP4FKeKPIaUJPpxIe5myRlWtJHUeWhR8lEZYAVPP6jMWYM8+UKbg/++wjZSaMKXf/pUKT3j6DTk6sg+R+Cs4hdV0JZfEChQGaqPHyopHgLUQLsk2obHUybwnLowOZZW7PR5BRBM/VjDDTbau16WHganae4IBfLodEpo6qwqZXtDsvQ36XB4StnduujhhhQQLXKRRgcOn7h8uQwhUDSVNcDkhV4oHD7jOVuInJfrEOtes/0hVWQ6BASWfhRpv7D7dRP0nffH294pvDQoFzSQpjdAp8eCgnF7haVq5ibW/bw8TINaWcHJfv2UgYSEEoW8H7uqzPF1t4TwEutEvXOTdnWAhxEpPzQUSxCG6IjRhXujt+xSZAnRoLVN86md/Bh4o1fumo68Wh8NTSLifuj3FeoMYJPBGF6jHMOGfiSWrx6z3lZHbpMjQVKTW6svAnsgS+OC74RKCz2YmKO2eC93nSZJNOapwBgnr/gtAEcQn16y"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-374-793b742fb836.apk",
+  "webSig2": "lEHbEEyvFAzhr8dBlOci+n3GOr5e9z2gNLpVdzo0dkq68BqoooHvc/AzWKXuZRq4NRcC99aHcFW/8UFLVGqKxrI5VMnma0ir1Cpr+akOO2XuplTgKAtPSECicImN2JlSa6xc5/XxlONlCXVEv3J3IbL+C3JjOk3qTxSAXRMvxiyP5BfW72xlkhfvia/3e22RpNmUH4OWRKLaYn/dC4X7LmUm1UhrdzuxHA4HR36tOxaqqFEEEqt2OUH4dTZZ2o+p9ektoC4jbNgwpmGpQUf7oHhC6gTODxkPG+SnHrwZsiCZZteppDdVIf2RdVsJCPR5nV8DHN6sSyLh/3UwlxzpZsy/IfH2baGTsXhlEtO3EaxJ2X8Pe5alI6WPOrx46H0d7jj7wcJ06GtNc8JjiZu/a8XKn7KSQ9opz998jNIajzQ664JtE9HORtcp1ZhvWAM4DoWntkHRA98K/4wm12ymNYg8ary++x5EPPET6D/2rMxPxiybu3BM4NYb3egHuUOk"
 }

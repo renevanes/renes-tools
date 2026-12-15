@@ -190,6 +190,11 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   tijdzonedatabase die los bijgewerkt wordt: een zone telt alleen als beide hem kennen (`rgTzOk` vraagt `regioTzOk`), en
   de interface geeft Java en de skin de zone die hij echt gebruikt (`rgTzState().sel`). Invoervelden: vooraf invullen met `rgLocalIn`/`rgHm`, lezen met
   `rgFromLocalIn`/`rgFromLocal`. Datum-alleen-waarden ('2026-11-03') verschuiven nooit: `fmtDate('2026-11-03')`.
+  Een datum die als tekst uit gegevens komt (de verjaardag uit Contacten: "1980-05-17", "--05-17", "19800517"):
+  `fmtDatumVrij(s, leeftijd)` (`rgVrijeDatum`), nooit de ruwe tekst tonen. Een bedrag in een invoerveld van Facturen of
+  Bonnetjes: tonen met `fdIn`, naar Java met `fdUit` (Java bewaart het als 1234,56). `tests/ui/regio-velden.test.js` loopt
+  alle schermen langs met een andere keuze (ISO, 12-uurs klok, punt, mijl, °F) en faalt op een vaste Nederlandse notatie
+  die dan nog op een scherm staat (uitzonderingen met de reden in `MAG`).
   Bewust telefoontijd: bestandsnamen en logboek, de nachtelijke taken (backups, uitschrijven), schermtijd (Gebruik) en wat
   buiten de app gebeurt (Klok-app, agenda-app: hetzelfde moment). Een andere zone zet alle wekkers opnieuw (`regioSet`).
   `regio-guard.test.js` bewaakt ook dit (met een lijst uitzonderingen per regel en de reden).
@@ -902,8 +907,13 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
 
 **Werkwijze voor geplande taken** (bovenop de rest van dit bestand):
 1. **Eerst rondkijken.** Staat er een branch van een vorige run van deze taak (`<taak>/*`) die niet op main kwam (een
-   sessie kan stoppen door een gebruikslimiet)? Maak die af of ruim hem op, en zeg dat. Kijk welke branches van andere
-   agents (`claude/*`, `codex/*`, `cursor/*`) de afgelopen dagen veranderden (`git branch -r --sort=-committerdate`) en
+   sessie kan stoppen door een gebruikslimiet)? Maak die af of ruim hem op, en zeg dat. Een branch van deze taak die
+   bewust niet op main kwam (zoals een meetbranch): noem hem in je logboek met de reden dat hij blijft (weghalen alleen
+   zoals stap 9 van Onderhoud toestaat). Een kloon in een cloudsessie kent vaak alleen main: zoek branches daarom op
+   GitHub zelf (`git ls-remote --heads origin '<taak>/*'`), niet met alleen `git branch -r`. Kijk welke branches van
+   andere agents de afgelopen dagen veranderden: zoek ze met `git ls-remote --heads origin 'claude/*' 'codex/*' 'cursor/*'`
+   en lees de datum van de laatste commit met `gh api repos/renevanes/renes-tools/branches/<branch> --jq
+   .commit.commit.committer.date` (of `git fetch --depth=1 origin <branch>` en `git log -1 --format=%cs FETCH_HEAD`), en
    welke pull requests open staan (`gh api "repos/renevanes/renes-tools/pulls?state=open"`), en doe dat werk niet
    dubbel. Voeg zo'n pull request niet zelf samen; noem hem in je bericht als hij jouw onderwerp raakt.
 2. **Eigen branch `<taak>/JJJJ-MM-DD`:** `onderhoud/`, `opruimen/`, `werklijst/`, `prestaties/`, `betrouwbaarheid/`,
@@ -1395,6 +1405,14 @@ Zoeken kijkt in alle afspraken, ook van jaren geleden.
   als verdwenen. `AgendaCal.schrijf`/`wis` raken alleen een afspraak in de eigen agenda aan. `agendaBewaar` werkt `sync` bij als hij zelf naar de gekozen
   agenda schrijft (anders ziet de volgende ronde een conflict); `agendaWis` volgt `wissen`. Hele ronde onder het slot van
   `AgendaStore`. Logsoort `AGENDA` alleen met aantallen en vaste woorden. Tests: `tests/ui/agenda-sync.test.js`.
+- **Verjaardagen** (issue #72; `Birthdays`, zuiver deel `inAgenda`/`opDag`/`dubbel`/`vind`): een eigen agenda Verjaardagen
+  uit Contacten (READ_CONTACTS, die Tools al heeft), alleen weergave: niet in `agenda.json` en niet naar Google. `agendaToon`
+  en `agendaZoek` voegen ze als afspraken van een hele dag toe (id `v<hash>_<JJJJMMDD>`, kalender `verjaardagen`; bij een
+  lang bereik per persoon alleen de eerstvolgende), 29 februari in een gewoon jaar op 28 februari, niet vóór het
+  geboortejaar. Staat dezelfde verjaardag al in een agenda op de telefoon (hele dag, die dag, naam in de titel, zoals de
+  verjaardagsagenda van Google), dan niet twee keer. Aan/uit: `agenda` → `verjaardagen` (standaard aan, `#ag-jarig`,
+  `agendaZet({verjaardagen})`, `agendaStaat().jarig`). Een tik opent geen bewerkscherm maar een menu met Open in Contacten
+  (`agJarig`, `agNaarContact`). Test: `tests/ui/verjaardagen.test.js`, `AgendaTest`.
 - **Assistent**: bron `agenda` staat standaard uit (`srcDefault`). Aan zetten kan bij Agenda → Instellingen of bij
   Assistent → Gegevens; de assistent zet hem niet zelf aan. Een afspraak van de assistent ("zet … in mijn agenda",
   "maak een afspraak …") gaat na Rene's tik rechtstreeks in de Agenda van Tools via `agendaBewaar` (`aiAgBewaar` in
@@ -1422,7 +1440,7 @@ Wens van Rene (26-11-2026): via één centrale functie opdrachten geven, zoals e
 ## Signalen (bronnen volgen, één inbox, melden per bron)
 Signalen (schermen `s-signalen`, `s-snitem`, `s-snset`, `s-snbron`; `web/src/script/79-signalen.js`, `Signalen*.java`) loopt
 bronnen na op iets nieuws en zet dat in één inbox. Soorten (`Signalen.SOORTEN`): een webpagina met trefwoorden (`web`,
-sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`; van elk hooguit één).
+sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`, `pakketten`, `verjaardagen`; van elk hooguit één).
 Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen nog (issue "Signalen: vervolg").
 - **Ophalen alleen in Java**, via `Nieuws.haal` (alleen https naar openbare sites, begrensd in tijd en grootte, ook bij
   doorverwijzingen); geen dienst ertussen. `SignalenScan` haalt de pagina van de bron, `Signalen.links` haalt er de links
@@ -1460,6 +1478,10 @@ Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen n
   Alleen `web` en `nieuws` hebben internet nodig (`Signalen.lokaal`): de andere lopen mee in de taak zonder internet.
   De eerste keer melden Agenda en taken wel, de rest niet (`Signalen.eersteStil`). `gezien` bevat bij deze soorten de
   id's van de berichten.
+- **Verjaardagen** (soort `verjaardagen`, `SignalenIntern.verjaardagen`, uit `Birthdays.alle`): op de dag zelf "Vandaag
+  jarig" en met `dagenVooraf` (0, 1, 3 of 7, standaard 1) een bericht van tevoren; pas vanaf `JARIG_UUR` (7 uur, app-zone),
+  elk uur, zonder internet, ook de eerste keer gemeld. `open` = `contact:<lookup>` (`snDoel`/`snNaarTool` openen dan het
+  contact). De interface biedt de soort alleen aan als de app hem kent (`signalenStaat().soorten`).
 - **Publiceren en tests** (soort `github`): runs op main die de afgelopen 3 dagen mislukten (`SignalenIntern.github`, uit
   `GithubStatus.overzicht`), met een link naar de run; internet nodig, standaard elk uur, ook via mobiele data als Rene dat kiest.
 - **Een tool op slot** (Extra ontgrendelen): een bericht heeft `tool` (`Signalen.tool`). Staat die tool of Signalen zelf
@@ -1836,7 +1858,7 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   nieuwe beurt), `eigen` (niet als het volume op dezelfde avond en uitgang harder staat dan Tools het liet: `zachtAvond`,
   `zachtGezet` met `zachtSchaal` (fijn of Android, `omrekenen`), `zachtLs` in `KEY_SKIP`) of `avond` (één keer per avond; de nacht hoort bij de avond ervoor, `avondMoment`);
   `zachtPauze` = na hoeveel minuten niets een nieuwe beurt begint (`PAUZES`, 0 = direct; vanzelf de volgende aflevering
-  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet).
+  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet). **Al bij klaarzetten** (wens van Rene, 15-12-2026: het volume stond nog hard tot ▶): `plVoorbeeld` roept `podZachtVooraf` aan (niet bij casten) → `PodcastZacht.vooraf` (niet als er iets speelt, ook een andere app: `isMusicActive`) doet het begin van de beurt al, met `zachtVooraf` (tijd); Afspelen binnen `VOORAF_MS` zet dan niet nog eens zacht (`alVooraf`), wat Rene intussen zelf koos blijft. Antwoord `onPodZachtVooraf` werkt de schuif bij en meldt het. Test: `tests/ui/podcast-zacht-klaarzetten.test.js`. **Eén druk op de volumeknop** (wens van Rene, 15-12-2026, keuze in de kaart Fijner volume: `#ps-fvdruk`/`#sv-fvdruk`, register `podcast.fijndruk`): `FijnVolume.perDruk` klein (een fijne stap), gemiddeld (een hele stap van Android) of groot (twee), instelling `volDruk` in de prefs van de speler (mee in het onderdeel Instellingen); snel drukken is minstens een hele stap, vasthouden blijft een hele stap per herhaling (`hele`). Brug `fijnVolumeDruk`. Tests: `FijnVolumeTest`, `tests/ui/fijn-volume.test.js`.
 - **Terug naar wat er speelde** (`PodcastTerug`, zuiver; `Player.stap`): ⏮ gaat meteen naar wat hiervoor speelde (niet
   eerst naar het begin: de plek in de aflevering van nu blijft bewaard) en elke keer een stap verder terug; ⏭ gaat
   dezelfde weg weer vooruit, en loopt een aflevering af waar Rene naar terugging, dan gaat de speler eerst die weg
@@ -1985,6 +2007,14 @@ geëxporteerd). Niet in de Play-versie.
   **Volledig scherm** (`dlVol`, `body.dl-vol`): alleen het document met een knop ✕ (`#dl-volweg`), de balken van Android weg
   via `ereaderWindow` (`{"full":true}`, terug met `{}`); terug (`dlVolTerug` in `goBack`), verlaten of een leeg document gaat
   eruit. Knop `#dl-volknop` in de kop; tegel Meteen volledig scherm (store `dlVolMeteen`) opent elk nieuw document zo.
+  **Leestools** (wens van Rene, 15-12-2026: ook op volledig scherm zoomen en zoeken): zoomen = CSS `zoom` op `#dl-doc`
+  (`dlZoomZet`, `dlZoomStap`, stappen `DL_ZOOM`, 50–300%, store `dlZoom`, geldt ook voor het volgende document), met de knoppen,
+  Tekst groter/kleiner in ⋯ of twee vingers (alleen op het document). Op volledig scherm de balk `#dl-volbalk` onderin (kleiner,
+  percentage = terug naar 100%, groter, zoeken, voorlezen, naar boven), het lijntje `#dl-voortgang` (`dlVoortgang`) en de
+  zoekbalk vast bovenin; terug sluit eerst de zoekbalk; een tik op het document (`dl-rust`) verbergt of toont de knoppen.
+  **Openen lukt niet** (wens van Rene, 15-12-2026: geen korte pop-up): `dlFout` toont een melding om weg te klikken; bij
+  een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
+  bijlage (`dl.item`) blijft de zip open.
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen

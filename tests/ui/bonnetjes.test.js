@@ -61,7 +61,7 @@ const W = +process.env.UI_WACHT || 1;
     await page.click('#bon-bewaar');
     ok(await tot(() => Object.values(Android._fa.dos || {}).some(s => s.leverancier === 'bonnetjes' && s.leverancierNaam === 'Restaurant Testlust')), 'bewaard in het dossier');
     const g = await page.evaluate(() => Android._bon.bewaar[0][1]);
-    ok(g.winkel === 'Restaurant Testlust' && g.totaal === '84,50' && g.btw21 === '3,12' && g.btw9 === '5,94' && g.betaalwijze === 'pin' && g.notitie === 'Etentje met klant', 'alle velden gaan mee naar Java');
+    ok(g.winkel === 'Restaurant Testlust' && g.totaal === '84.50' && g.btw21 === '3.12' && g.btw9 === '5.94' && g.betaalwijze === 'pin' && g.notitie === 'Etentje met klant', 'alle velden gaan mee naar Java');
     ok(await page.evaluate(() => Object.values(Android._fa.dos).find(s => s.leverancier === 'bonnetjes').verzonden.o1.ok), 'meteen verstuurd aan de ontvanger met bonnetjes direct');
     ok(await tot(() => !bon.huidig && !$('#bon-begin').hidden), 'daarna weer klaar voor het volgende bonnetje');
 

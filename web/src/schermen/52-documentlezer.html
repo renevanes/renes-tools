@@ -33,13 +33,24 @@
       </div>
     </div>
     <article class="card dl-doc" id="dl-doc" translate="no" hidden></article>
+    <div class="dl-voortgang" id="dl-voortgang" aria-hidden="true" hidden><span></span></div>
+    <div class="dl-volbalk" id="dl-volbalk" role="group" aria-label="Leestools" hidden>
+      <button class="icon-btn" type="button" onclick="dlZoomStap(-1)" aria-label="Tekst kleiner"><span class="ui-icon" data-icon="minus" aria-hidden="true"></span></button>
+      <button class="dl-zoompct" id="dl-zoompct" type="button" onclick="dlZoomZet(100)" translate="no">100%</button>
+      <button class="icon-btn" type="button" onclick="dlZoomStap(1)" aria-label="Tekst groter"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+      <span class="dl-volscheid" aria-hidden="true"></span>
+      <button class="icon-btn" type="button" onclick="dlZoekOpen()" aria-label="Zoeken in de tekst"><span class="ui-icon" data-icon="search" aria-hidden="true"></span></button>
+      <button class="icon-btn" type="button" onclick="dlVoorlezen()" aria-label="Voorlezen"><span class="ui-icon" data-icon="volume" aria-hidden="true"></span></button>
+      <button class="icon-btn" type="button" onclick="dlNaarBoven()" aria-label="Naar boven"><span class="ui-icon" data-icon="up" aria-hidden="true"></span></button>
+    </div>
     <button class="icon-btn dl-volweg" id="dl-volweg" type="button" onclick="dlVol(false)" aria-label="Volledig scherm sluiten" hidden><span class="ui-icon" data-icon="fullscreen-exit" aria-hidden="true"></span></button>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Open Word, Excel, PowerPoint (ook de oude .doc, .xls en .ppt), OpenDocument, RTF, tekst, Markdown, CSV, JSON, XML, HTML, e-mail (.eml en .msg), zip-bestanden, e-boeken, PDF's, foto's, audio en video. Kies een bestand hier, of tik in een andere app op een bestand en kies <b>Tools</b> bij Openen met.</p>
       <p>Tools leest het bestand op je telefoon en toont de tekst, tabellen en plaatjes goed leesbaar. Een zip of een e-mail toont wat erin zit: tik op een bestand of bijlage om het te openen. PDF's en foto's openen in de viewer van Tools, e-boeken in de e-reader, audio en video in de speler.</p>
       <p>Het bestand staat alleen in het geheugen en gaat dicht zodra je de Documentlezer verlaat of de app afsluit. Wil je er later naar terug, kies dan in ⋯ <b>Open houden</b>. Er gaat niets van de telefoon af. Plaatjes en links van internet laadt de lezer niet; een link opent pas als je erop tikt, in je browser. Macro's en formules worden niet uitgevoerd: je ziet de laatst bewaarde waarden.</p>
       <p>Met Opslaan gaat het bestand zoals het is versleuteld de documentenkluis in. Omzetten naar PDF (via ⋯) maakt een PDF van wat je ziet.</p>
-      <p>Met de knop Volledig scherm bovenaan zie je alleen het document; terug of de knop rechtsboven gaat er weer uit. In ⋯ kun je kiezen dat een document meteen op volledig scherm opent.</p>
+      <p>Met de knop Volledig scherm bovenaan zie je alleen het document; terug of de knop rechtsboven gaat er weer uit. Onderin staan dan de leestools: tekst kleiner of groter (tik op het percentage voor de gewone grootte), zoeken, voorlezen en naar boven. Een tik op het document verbergt of toont de knoppen; het lijntje bovenin laat zien hoe ver je bent. In ⋯ kun je kiezen dat een document meteen op volledig scherm opent.</p>
+      <p>Zoomen kan ook met twee vingers, of in ⋯ met Tekst groter en Tekst kleiner. De lezer onthoudt de grootte voor het volgende document.</p>
     </div></details>
   </main>
 </section>

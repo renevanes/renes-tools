@@ -1,5 +1,42 @@
 [
   {
+    "version": "1.373",
+    "date": "2026-12-15",
+    "changes": [
+      "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
+    ]
+  },
+  {
+    "version": "1.372",
+    "date": "2026-12-15",
+    "changes": [
+      "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
+    ]
+  },
+  {
+    "version": "1.371",
+    "date": "2026-12-15",
+    "changes": [
+      "Documentlezer: lukt het openen van een bestand niet, dan zie je nu een melding die je zelf wegklikt; daarna gaat de Documentlezer dicht."
+    ]
+  },
+  {
+    "version": "1.370",
+    "date": "2026-12-15",
+    "changes": [
+      "Wachtwoorden: meerdere items tegelijk kiezen en verwijderen, alles uit KeePass of Bitwarden weghalen om opnieuw te importeren, en de hele kluis leegmaken (menu ⋯ → Opschonen). Importeren staat nu ook in dat menu.",
+      "Wachtwoorden: KeePass-items van vóór de mappen krijgen hun map als je één keer bijwerkt uit KeePass; de lijst wijst je erop.",
+      "Wachtwoorden: bij elk item staat waar het vandaan komt (KeePass, Bitwarden of zelf gemaakt), met een filter per bron."
+    ]
+  },
+  {
+    "version": "1.369",
+    "date": "2026-12-15",
+    "changes": [
+      "Documentlezer: de knop \"Naar de kluis\" heet nu Opslaan (het bestand gaat nog steeds versleuteld de documentenkluis in)."
+    ]
+  },
+  {
     "version": "1.368",
     "date": "2026-12-14",
     "changes": [

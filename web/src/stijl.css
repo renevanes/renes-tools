@@ -1549,7 +1549,7 @@ body.er-reading .speech-player,body.solo .speech-player{bottom:calc(12px + env(s
 #dl-terug{margin:0 0 8px}
 .dl-zoek{position:sticky;top:64px;z-index:3}.dl-zoekrij{align-items:center;gap:4px;margin-top:6px}.dl-zoekrij .note{flex:1;margin:0}
 .dl-doc{font-size:16px;line-height:1.55;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
-.dl-doc>:first-child{margin-top:0}.dl-p{margin:0 0 .8em}.dl-h{margin:1.1em 0 .5em;line-height:1.3}
+.dl-doc>:first-child,.dl-inhoud>:first-child{margin-top:0}.dl-doc{touch-action:pan-x pan-y}.dl-p{margin:0 0 .8em}.dl-h{margin:1.1em 0 .5em;line-height:1.3}
 .dl-titel{margin:0 0 .6em;font-size:22px;line-height:1.3}.dl-sectie{margin:1.4em 0 .6em;padding-top:.6em;border-top:1px solid var(--line);font-size:19px}
 .dl-li{margin:0 0 .35em;padding-left:calc(1.6em + var(--dl-n,0) * 1.2em);text-indent:-1.3em}.dl-teken{display:inline-block;min-width:1.3em;text-indent:0;color:var(--muted)}
 .dl-pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background:var(--hi);border-radius:8px;padding:10px;margin:0 0 .8em;overflow-x:auto}
@@ -1567,9 +1567,14 @@ body.er-reading .speech-player,body.solo .speech-player{bottom:calc(12px + env(s
 .dl-pagina .dl-link{color:#0563C1}.dl-pagina .dl-teken{color:inherit}.dl-pagina .dl-beeld{border-radius:0;margin-top:.2em;margin-bottom:.2em}
 .dl-pagina .dl-tabel td,.dl-pagina .dl-tabel th{border-color:#bbb}.dl-pagina .dl-tabel th{background:#f2f2f2}.dl-pagina .dl-tabel table{font-size:1em}.dl-doc.dl-pagina mark.dl-hit{background:#FFD54F;color:#000}.dl-doc.dl-pagina mark.dl-hit.cur{background:#FF9800}
 /* Documentlezer op volledig scherm (wens van Rene, 14-12-2026): alleen het document, ✕ rechtsboven */
-body.dl-vol #s-doclezer .hdr,body.dl-vol #dl-kop,body.dl-vol #dl-zoek,body.dl-vol #s-doclezer details.help,body.dl-vol #tabs,body.dl-vol .nav-meld{display:none!important}
-body.dl-vol #s-doclezer main{max-width:none;padding:0}body.dl-vol .speech-player{bottom:calc(12px + env(safe-area-inset-bottom))}
-body.dl-vol #dl-doc{margin:0;border-radius:0;border:0;box-shadow:none;min-height:100vh;min-height:100dvh;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+body.dl-vol #s-doclezer .hdr,body.dl-vol #dl-kop,body.dl-vol #s-doclezer details.help,body.dl-vol #tabs,body.dl-vol .nav-meld{display:none!important}
+body.dl-vol #s-doclezer main{max-width:none;padding:0}body.dl-vol .speech-player{bottom:calc(76px + env(safe-area-inset-bottom))}body.dl-vol.dl-rust .speech-player{bottom:calc(12px + env(safe-area-inset-bottom))}body.dl-vol.speech-visible #dl-doc{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+body.dl-vol #dl-doc{margin:0;border-radius:0;border:0;box-shadow:none;min-height:100vh;min-height:100dvh;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.dl-vol #dl-zoek:not([hidden]){position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:60px;z-index:41;margin:0;box-shadow:0 2px 12px #0004}
+.dl-volbalk{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:2px;padding:4px 6px;border-radius:28px;max-width:calc(100vw - 16px);overflow-x:auto;background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--ink);box-shadow:0 2px 12px #0004}.dl-volbalk[hidden]{display:none}
+.dl-volbalk .icon-btn{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none;color:var(--ink)}.dl-zoompct{min-width:48px;flex:none;height:44px;border:0;border-radius:22px;background:none;color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.dl-volscheid{width:1px;height:24px;background:var(--line);margin:0 4px}
+.dl-voortgang{position:fixed;top:env(safe-area-inset-top);left:0;right:0;height:3px;z-index:41;pointer-events:none}.dl-voortgang[hidden]{display:none}.dl-voortgang>span{display:block;height:100%;width:0;background:var(--primary)}
+body.dl-vol.dl-rust .dl-volbalk,body.dl-vol.dl-rust .dl-volweg{display:none}
 .dl-volweg{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:40;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--ink);box-shadow:0 2px 8px #0003}
 .dl-doc mark.dl-hit{background:color-mix(in srgb,#FFD54F 70%,var(--card));color:inherit;border-radius:3px}.dl-doc mark.dl-hit.cur{background:#FF9800;color:#000}
 .clist .tx-meer .r1 b{color:var(--primary);text-align:center}

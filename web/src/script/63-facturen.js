@@ -646,6 +646,16 @@ const FD_DAG = d => d ? fmtDate(d + 'T12:00', { day: 'numeric', month: 'short', 
 const FD_EUR = v => v === '' || v == null || isNaN(v) ? '' : fmtMoney(Number(v), 'EUR', { minusIn: true }); // facturen zijn in euro; negatief zoals altijd: "€ -12,50"
 /** "1.234,56", "1234,56", "12.50", "1,234.56" → getal (zelfde regels als FacturenDossier.bedrag). */
 const fdGetal = x => { let s = String(x || '').replace(/[€\s]|eur/gi, ''); if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, ''); else if (/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) s = s.replace(/,/g, ''); const v = parseFloat(s.replace(',', '.')); return isNaN(v) ? '' : v; };
+/** Een bewaard bedrag ("1234,56") in een invoerveld: met het decimaalteken van Regio en taal. */
+const fdIn = x => { const v = fdGetal(x); return v === '' ? String(x || '') : fmtNumIn(v, 2); };
+/** Wat Rene in een bedragveld typte (in zijn eigen notatie) naar Java: "1234.56"; niet te lezen = zoals het was (Java meldt dan de fout). */
+const fdUit = x => { const r = String(x || '').trim(), v = r ? parseNum(r) : null; return v == null || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? r : v.toFixed(2); }; // meer dan twee decimalen: niet stil afronden, Java meldt het
+/** Een bedrag uit een invoerveld als getal (in de notatie van Regio en taal), of '' */
+const fdInvoer = x => { const v = parseNum(x); return v == null ? '' : v; };
+/** Een bedragveld dat niet te lezen is: de melding (met een voorbeeld in de gekozen notatie), anders '' */
+const fdBedragFout = (x, btw) => { const r = String(x || '').trim(), v = r ? parseNum(r) : 0; return v == null || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? t(btw ? 'Btw als {voorbeeld}' : 'Bedrag als {voorbeeld}', { voorbeeld: fmtNumIn(btw ? 21.43 : 123.45, 2) }) : ''; };
+/** Voorbeeldbedragen in de invoervelden (placeholder) in de gekozen notatie. */
+function fdVoorbeelden(){ [['#fs-bedrag', 123.45], ['#fs-btw', 21.43], ['#bon-totaal', 12.5], ['#bon-btw21', 0], ['#bon-btw9', 0]].forEach(([s, v]) => { const el = $(s); if (el) el.placeholder = fmtNumIn(v, 2); }); }
 const fdVandaag = () => rgToday();
 /** De datum om te ordenen: de factuurdatum, of (onbekend) de datum van de mail, anders de dag van ophalen. JJJJ-MM-DD. Getoond als factuurdatum wordt alleen de echte. */
 const fdDatum = s => (s.meta || {}).datum || ((s.bron || {}).maildatum ? rgDayKey(s.bron.maildatum) : s.opgehaald ? rgDayKey(s.opgehaald) : '');
@@ -943,13 +953,13 @@ function fsToon(sha){
     $('#fs-levsel').value = s.leverancier; $('#fs-onthoud').checked = false;
     fsLevKeuze();
   }
-  $('#fs-nummer').value = m.nummer || ''; $('#fs-datum').value = m.datum || ''; $('#fs-bedrag').value = m.bedrag || ''; $('#fs-btw').value = m.btw || ''; $('#fs-verval').value = m.vervaldatum || ''; $('#fs-betaald').value = m.betaald || '';
+  $('#fs-nummer').value = m.nummer || ''; $('#fs-datum').value = m.datum || ''; $('#fs-bedrag').value = fdIn(m.bedrag); $('#fs-btw').value = fdIn(m.btw); $('#fs-verval').value = m.vervaldatum || ''; $('#fs-betaald').value = m.betaald || '';
   $('#fs-cat').value = m.categorie || ''; $('#fs-notitie').value = m.notitie || ''; $('#fs-msg').textContent = '';
   // Een bonnetje: btw per tarief en de betaalwijze; geen factuurnummer of betaaldatum
   const isBon = s.leverancier === 'bonnetjes';
   $('#fs-bonrij').hidden = !isBon; $('#fs-btw').closest('div').parentElement.hidden = isBon; $('#fs-verval').closest('div').parentElement.hidden = isBon;
   $('#fs-nummer').hidden = isBon; $('label[for="fs-nummer"]').closest('.flabel').hidden = isBon;
-  $('#fs-btw21').value = m.btw21 || ''; $('#fs-btw9').value = m.btw9 || ''; $('#fs-betaalw').value = m.betaalwijze || '';
+  $('#fs-btw21').value = fdIn(m.btw21); $('#fs-btw9').value = fdIn(m.btw9); fdVoorbeelden(); $('#fs-betaalw').value = m.betaalwijze || '';
   $('#fs-h').textContent = isBon ? t('Bonnetje {winkel}', { winkel: s.leverancierNaam || '' }) : s.leverancierNaam || 'Factuur';
   $('#fs-cats').innerHTML = [...new Set((faDos.items || []).map(x => (x.meta || {}).categorie).filter(Boolean))].map(c => '<option value="' + esc(c) + '">').join('');
   $('#fs-plekken').innerHTML = Object.entries(s.plekken || {}).map(([k, x]) => {
@@ -1080,7 +1090,9 @@ function fsBewaar(){
   const s = ((faDos || {}).items || []).find(x => x.sha === fsSha), uitMail = !!(s && s.via);
   let verplaatst = '';
   // Eerst de gegevens (die worden gecontroleerd), dan pas naar een andere leverancier: bij een fout blijft alles staan
-  const e = Android.facturenDossierMeta(fsSha, JSON.stringify({ leverancierNaam: uitMail ? '' : $('#fs-lev').value.trim(), nummer: $('#fs-nummer').value.trim(), datum: $('#fs-datum').value, bedrag: $('#fs-bedrag').value.trim(), btw: $('#fs-btw').value.trim(), vervaldatum: $('#fs-verval').value, betaald: $('#fs-betaald').value, categorie: $('#fs-cat').value.trim(), notitie: $('#fs-notitie').value.trim(), ...(s && s.leverancier === 'bonnetjes' ? { btw21: $('#fs-btw21').value.trim(), btw9: $('#fs-btw9').value.trim(), btw: '', btw0: (s.meta || {}).btw0 || '', betaalwijze: $('#fs-betaalw').value } : {}) }));
+  const bf = fdBedragFout($('#fs-bedrag').value) || ['#fs-btw', '#fs-btw21', '#fs-btw9'].map(id => fdBedragFout($(id).value, true)).find(Boolean);
+  if (bf) { $('#fs-msg').textContent = bf; return; }
+  const e = Android.facturenDossierMeta(fsSha, JSON.stringify({ leverancierNaam: uitMail ? '' : $('#fs-lev').value.trim(), nummer: $('#fs-nummer').value.trim(), datum: $('#fs-datum').value, bedrag: fdUit($('#fs-bedrag').value), btw: fdUit($('#fs-btw').value), vervaldatum: $('#fs-verval').value, betaald: $('#fs-betaald').value, categorie: $('#fs-cat').value.trim(), notitie: $('#fs-notitie').value.trim(), ...(s && s.leverancier === 'bonnetjes' ? { btw21: fdUit($('#fs-btw21').value), btw9: fdUit($('#fs-btw9').value), btw: '', btw0: (s.meta || {}).btw0 || '', betaalwijze: $('#fs-betaalw').value } : {}) }));
   $('#fs-msg').textContent = e || '';
   if (e) return;
   if (uitMail) {

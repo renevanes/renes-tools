@@ -56,6 +56,7 @@ public class AgendaBridge extends SignalenBridge {
                 net.put(k);
             }
             o.put("kalenders", net);
+            o.put("jarig", new JSONObject().put("aan", AgendaStore.verjaardagen(ctx)).put("perm", Birthdays.mag(ctx)).put("kleur", Birthdays.KLEUR));
             JSONArray items = AgendaStore.items(ctx);
             o.put("aantal", items == null ? -1 : items.length());
             JSONObject sk = syncKort();
@@ -77,6 +78,7 @@ public class AgendaBridge extends SignalenBridge {
             if (kapot) lokaal = new JSONArray();
             String[] r = Agenda.bereik(view, Agenda.dagOk(anker) ? anker : vandaag(), weekStart);
             JSONArray extern = r == null ? new JSONArray() : AgendaCal.instanties(ctx, r[0], r[1], AgendaStore.uit(ctx), null, 800);
+            if (r != null) jarig(extern, r[0], r[1], null);
             JSONObject o = Agenda.toon(lokaal, extern, view, anker, weekStart, vandaag());
             if (kapot) o.put("onleesbaar", true);
             return o.toString();
@@ -97,6 +99,7 @@ public class AgendaBridge extends SignalenBridge {
             JSONArray lokaal = AgendaStore.zichtbaar(ctx);
             if (lokaal == null) lokaal = new JSONArray();
             JSONArray extern = AgendaCal.zoek(ctx, vanD, totD, AgendaStore.uit(ctx), w, 400);
+            jarig(extern, vanD, totD, w);
             JSONArray items = new JSONArray();
             for (Agenda.Item it : Agenda.lijst(lokaal, extern, vanD, totD, nu, w)) items.put(Agenda.json(it));
             return new JSONObject().put("items", items).put("van", vanD).put("tot", totD).toString();
@@ -106,9 +109,21 @@ public class AgendaBridge extends SignalenBridge {
         }
     }
 
-    /** Eén afspraak. Een id dat met x begint komt uit de agenda van de telefoon. */
+    /** De agenda Verjaardagen (uit Contacten) erbij, als die aan staat. Niet opgeslagen en niet naar Google. */
+    private void jarig(JSONArray extern, String van, String tot, String[] woorden) {
+        if (!AgendaStore.verjaardagen(ctx) || !Birthdays.mag(ctx)) return;
+        JSONArray b = Birthdays.inAgenda(ctx, Birthdays.alle(ctx), van, tot, vandaag(), extern, woorden);
+        for (int i = 0; i < b.length(); i++) extern.put(b.opt(i));
+    }
+
+    /** Eén afspraak. Een id dat met x begint komt uit de agenda van de telefoon, met v uit Verjaardagen. */
     @JavascriptInterface public String agendaHaal(String id) {
         try {
+            if (id != null && id.startsWith("v")) {
+                JSONObject b = Birthdays.mag(ctx) ? Birthdays.vind(ctx, Birthdays.alle(ctx), id) : null;
+                if (b == null) return fout("weg");
+                return new JSONObject().put("ok", true).put("item", b).toString();
+            }
             if (id != null && id.startsWith("x")) {
                 int p = id.indexOf('_');
                 String num = p > 1 ? id.substring(1, p) : id.substring(1);
@@ -134,6 +149,7 @@ public class AgendaBridge extends SignalenBridge {
             JSONArray nu = AgendaStore.items(ctx);
             if (nu == null) return fout("onleesbaar");
             String id = in.optString("id");
+            if (id.startsWith("v")) return fout("lezen"); // een verjaardag uit Contacten: alleen weergave
             JSONObject vorig = id.startsWith("x") ? null : AgendaStore.vind(ctx, id);
             boolean nieuw = vorig == null || id.startsWith("x");
             if (id.startsWith("x")) in.remove("id");
@@ -228,6 +244,7 @@ public class AgendaBridge extends SignalenBridge {
                     if (id.matches("[1-9]\\d{0,17}")) uit.add(id);
                 }
             }
+            if (in.has("verjaardagen")) AgendaStore.verjaardagen(ctx, in.optBoolean("verjaardagen", true));
             AgendaStore.zet(ctx, in.has("view") ? in.optString("view") : null, in.has("standaard") ? in.optString("standaard") : null, uit);
             return agendaStaat();
         } catch (Throwable t) {

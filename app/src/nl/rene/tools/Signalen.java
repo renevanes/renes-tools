@@ -56,7 +56,9 @@ final class Signalen {
     static boolean hm(String s) { return s != null && s.matches("([01]\\d|2[0-3]):[0-5]\\d"); }
 
     /** Soorten bronnen: een webpagina, of iets uit Tools zelf. Van elke soort uit Tools is er hooguit één. */
-    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github", "beveiliging", "pakketten"};
+    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github", "beveiliging", "pakketten", "verjaardagen"};
+    /** Verjaardagen: zoveel dagen van tevoren een bericht (0 = alleen op de dag zelf). */
+    static final int[] JARIG_VOORAF = {0, 1, 3, 7};
     static final int[] VOORAF = {1, 3, 12, 24, 48}, DAGEN = {3, 7, 14, 30};
 
     static String soort(String s) {
@@ -68,7 +70,7 @@ final class Signalen {
     static boolean lokaal(String soort) { return !"web".equals(soort) && !"nieuws".equals(soort) && !"github".equals(soort); }
 
     /** Bij deze soorten is wat er de eerste keer al staat oud nieuws (geen melding); een afspraak of een mislukte taak is dat niet. */
-    static boolean eersteStil(String soort) { return !"agenda".equals(soort) && !"taken".equals(soort); }
+    static boolean eersteStil(String soort) { return !"agenda".equals(soort) && !"taken".equals(soort) && !"verjaardagen".equals(soort); }
 
     /** De tool waar een bericht van deze soort uit komt (voor het slot van die tool en "Open in …"); leeg bij een website. */
     static String tool(String soort) {
@@ -79,6 +81,7 @@ final class Signalen {
             case "notities": return "notes";
             case "beveiliging": return "veilig";
             case "pakketten": return "pakketten";
+            case "verjaardagen": return "contacts";
             default: return "";
         }
     }
@@ -93,6 +96,7 @@ final class Signalen {
             case "github": return Taal.T("Publiceren en tests");
             case "beveiliging": return Taal.T("Beveiligingscheck");
             case "pakketten": return Taal.T("Pakketten");
+            case "verjaardagen": return Taal.T("Verjaardagen");
             default: return "";
         }
     }
@@ -130,11 +134,12 @@ final class Signalen {
         if (!alleen.isEmpty() && (!NieuwsFeed.httpsOpenbaar(alleen) || !host(alleen).equals(host(url))))
             throw new Fout(Taal.T("\"Alleen links die beginnen met\" moet een https-adres op dezelfde site zijn."));
         b.put("alleen", alleen);
-        int standaard = "agenda".equals(soort) || "github".equals(soort) || "pakketten".equals(soort) ? 1 : "nieuws".equals(soort) ? 3 : "notities".equals(soort) ? 24 : 6;
+        int standaard = "agenda".equals(soort) || "verjaardagen".equals(soort) || "github".equals(soort) || "pakketten".equals(soort) ? 1 : "nieuws".equals(soort) ? 3 : "notities".equals(soort) ? 24 : 6;
         // Agenda kijkt altijd elk uur: anders valt een afspraak tussen twee rondes door
-        b.put("elke", "agenda".equals(soort) ? 1 : uit(ELKE, in.optInt("elke", standaard), standaard));
+        b.put("elke", "agenda".equals(soort) || "verjaardagen".equals(soort) ? 1 : uit(ELKE, in.optInt("elke", standaard), standaard));
         b.put("wifi", !lokaal(soort) && in.optBoolean("wifi", true));
         if ("agenda".equals(soort)) b.put("vooraf", uit(VOORAF, in.optInt("vooraf", 24), 24));
+        if ("verjaardagen".equals(soort)) b.put("dagenVooraf", uit(JARIG_VOORAF, in.optInt("dagenVooraf", 1), 1));
         if ("notities".equals(soort)) b.put("dagen", uit(DAGEN, in.optInt("dagen", 7), 7));
         String m = in.optString("melden", "direct");
         b.put("melden", "overzicht".equals(m) || "inbox".equals(m) ? m : "direct");
