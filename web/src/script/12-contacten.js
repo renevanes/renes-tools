@@ -66,6 +66,15 @@ function ctRenderCalls(d){
       '<span class=r2>' + (c.number ? esc(c.number) : '') + (c.duration ? ' · ' + fmtCallDur(c.duration) : '') + '</span></div>').join('') + '</div>' +
     '<button class="big ghost" style="margin-top:10px" onclick="callsForPerson(ctDetail.n || \'Contact\', ctCallNums)">' + t('Alle {n} oproepen bekijken', { n: r.count }) + '</button>';
 }
+/* Een andere klok of datumnotatie (Regio en taal): een contact of versie die al getekend was, opnieuw tekenen.
+ * Open = meteen, anders bij de volgende keer tonen (ctRegioNa vanuit show). */
+const ctRegioOud = new Set();
+addEventListener('regiochange', () => { ctRegioOud.add('contact'); ctRegioOud.add('cversion'); if (typeof current !== 'undefined') ctRegioNa(current); });
+function ctRegioNa(name){
+  if (!ctRegioOud.delete(name)) return;
+  if (name === 'contact' && ctDetail) ctRenderDetail();
+  if (name === 'cversion' && cvCur) cvRender();
+}
 function fmtFull(tt){ return fmtDT(tt, {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}); }
 /** Een veld zoals Rene het leest: een verjaardag in de notatie van Regio en taal (Android bewaart hem als tekst). */
 const CT_DATUM = new Set(['Verjaardag']);
