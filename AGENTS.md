@@ -2245,7 +2245,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   `maxVersies` uit `WachtwoordInstellingen` en ruimt op (`opgeruimd`, `opruimenBewaren`: het venster en `bijwerken` bewaren
   dan). `terugzetten`: volgt de bron weer (uit `weg`), behalve bij reden bron (`samenvoegen` zet die ook op een item in de
   prullenbak dat later uit de bron verdween) of als er al een item is dat die bron volgt: dan los (herkomst blijft); een id
-  dat intussen bezet is krijgt een nieuw. Zonder tijd of ver in de toekomst telt `verwijderd` vanaf nu; bij `MAX_ITEMS` gaat
+  dat intussen bezet is krijgt een nieuw. Zonder tijd of meer dan een jaar in de toekomst telt `verwijderd` vanaf nu (`tijdGezet`); bij `MAX_ITEMS` gaat
   de oudste eerder weg. Is de kluis te groot (`MAX_BYTES`), dan wijst de melding naar de prullenbak en minder versies. `allesTerug`, `definitief`,
   `leegPrullenbak`. **Versies** (`Item.versies`, nieuwste eerst, veld `versies`: inhoud, `van`, `tot`, `door` zelf/terug/
   keepass/bitwarden): `versieVan` vóór elke inhoudswijziging in `bewaar`, bij bijwerken uit een bron en bij `neemOver` (niet

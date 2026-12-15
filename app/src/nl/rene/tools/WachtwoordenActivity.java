@@ -467,7 +467,7 @@ public final class WachtwoordenActivity extends Activity {
                     WachtwoordKluis.schrijf(app, k.json(), WachtwoordKluis.volgende());
                     if (k.opgeruimd > 0) App.log(app, "WACHTWOORDEN", "prullenbak: " + k.opgeruimd + " definitief weg");
                 } catch (Throwable e) { App.log(app, "WACHTWOORDEN", "opruimen: niet gelukt (" + e.getClass().getSimpleName() + ")"); }
-                k.ingekort = false;
+                k.ingekort = false; k.tijdGezet = false;
             }
             App.log(app, "WACHTWOORDEN", "geopend: " + k.items.size() + " items");
             final String m = melding;

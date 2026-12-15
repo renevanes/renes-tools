@@ -536,7 +536,7 @@ public class WachtwoordKluisTest {
         check(k.opruimen(20 * D + 30 * D) == 1 && k.prullenbak.isEmpty(), "na 30 dagen");
         // Een klok die terug ging haalt niets weg.
         k.verwijder(vind(k, "B").id, 100 * D);
-        check(k.opruimen(50 * D) == 0 && k.prullenbak.size() == 1);
+        check(k.opruimen(50 * D) == 0 && k.prullenbak.size() == 1 && k.prullenbak.get(0).verwijderd == 100 * D && !k.tijdGezet, "klok terug");
         // Een bron opnieuw beginnen of de kluis leegmaken: alles naar de prullenbak.
         int n = k.items.size();
         check(k.leeg() == n && k.items.isEmpty() && k.prullenbak.size() == n + 1, "leeg");
@@ -548,6 +548,8 @@ public class WachtwoordKluisTest {
         k.verwijder(vind(k, "A").id, 101 * D);
         k.prullenbak.get(0).verwijderd = 0;
         check(k.opruimen(102 * D) == 0 && k.prullenbak.get(0).verwijderd == 102 * D);
+        k.prullenbak.get(0).verwijderd = 102 * D + 400 * D;
+        check(k.opruimen(103 * D) == 0 && k.prullenbak.get(0).verwijderd == 103 * D && k.tijdGezet, "ver in de toekomst");
         // Een bronitem dat al weer uit de bron kwam: terugzetten maakt geen tweede die de bron volgt.
         WachtwoordKluis k3 = new WachtwoordKluis();
         k3.samenvoegen(WachtwoordKluis.KEEPASS, l, 1);

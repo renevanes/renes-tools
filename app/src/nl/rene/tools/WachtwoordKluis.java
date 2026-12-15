@@ -638,14 +638,15 @@ final class WachtwoordKluis {
 
     /**
      * Wat langer dan {@link #dagen} in de prullenbak staat definitief weg, en eerdere versies tot {@link #maxVersies}.
-     * Geeft hoeveel er uit de prullenbak weg gingen; {@link #ingekort} zegt of er versies afvielen (dan ook bewaren).
+     * Geeft hoeveel er uit de prullenbak weg gingen; {@link #opruimenBewaren} zegt of er daarna bewaard moet worden.
      */
     int opruimen(long nu) {
         int n = 0;
         for (java.util.Iterator<Item> it = prullenbak.iterator(); it.hasNext(); ) {
             Item i = it.next();
-            // Zonder tijd of ver in de toekomst (een verkeerde klok): vanaf nu tellen, anders blijft het altijd staan.
-            if (i.verwijderd <= 0 || i.verwijderd > nu + DAG) { i.verwijderd = nu; ingekort = true; continue; }
+            // Zonder tijd of meer dan een jaar in de toekomst (beschadigd): vanaf nu tellen, anders blijft het altijd staan.
+            // Een klok die terugging (verwijderd iets na nu) laat het staan: dan nooit te vroeg weg.
+            if (i.verwijderd <= 0 || i.verwijderd > nu + 365 * DAG) { i.verwijderd = nu; tijdGezet = true; continue; }
             if (i.verwijderd <= nu && nu - i.verwijderd >= dagen * DAG) { it.remove(); n++; }
         }
         boolean minder = false;
@@ -658,9 +659,11 @@ final class WachtwoordKluis {
 
     /** Er vielen bij opruimen eerdere versies af (de instelling werd lager). */
     boolean ingekort;
+    /** Opruimen gaf een item in de prullenbak zonder bruikbare tijd de tijd van nu. */
+    boolean tijdGezet;
 
     /** Moet de kluis na laden bewaard worden omdat opruimen iets veranderde? */
-    boolean opruimenBewaren() { return opgeruimd > 0 || ingekort; }
+    boolean opruimenBewaren() { return opgeruimd > 0 || ingekort || tijdGezet; }
 
     /** Hoeveel items oorspronkelijk uit deze bron kwamen ("" = hier zelf gemaakt). */
     int aantalHerkomst(String herkomst) {
