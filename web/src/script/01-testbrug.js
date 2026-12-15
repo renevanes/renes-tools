@@ -1715,7 +1715,8 @@ if (!window.Android) window.Android = (function(){
     sleepFadeKeuzes(){ return JSON.stringify({ keuzes: [0, 15, 20, 30, 60, 120, 180], standaard: 20 }); },
     sleepFadeSet(s){ if (![0, 15, 20, 30, 60, 120, 180].includes(+s)) return false; this._fade = +s; return true; },
     _fv: { aan: true, fijn: 3 },
-    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.5, 2, 3, 4], stappen: 15 }); },
+    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.5, 2, 3, 4], stappen: 15, perDruk: this._fvDruk || 'klein', drukken: ['klein', 'gemiddeld', 'groot'] }); },
+    fijnVolumeDruk(w){ this._fvDruk = ['gemiddeld', 'groot'].includes(w) ? w : 'klein'; },
     _tv: 30,
     telefoonVolume(){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
     telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * (this._fv.fijn === 1.5 ? 3 : this._fv.fijn) : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
@@ -1737,6 +1738,7 @@ if (!window.Android) window.Android = (function(){
     podEerder(){ const P = this._pc, cur = P.st.ep ? P.st.ep.key : ''; return JSON.stringify(P.recent.filter(r => r.ep.key !== cur).slice(0, 15).map(r => Object.assign({}, r, { done: !!(P.prog[r.ep.key] && P.prog[r.ep.key].done) }))); },
     /* Zacht beginnen (zoals PodcastZacht) */
     podZacht(){ const P = this._pc; P.zacht = P.zacht || { wijze: 'avond', van: 1200, tot: 420, pct: 7, luidspreker: false, opnieuw: 'beurt', pauze: 30 }; return JSON.stringify(Object.assign({ min: 1, max: 40, pauzes: [0, 5, 15, 30, 60, 120, 240], nuPct: P.nuPct == null ? 20 : P.nuPct }, P.zacht)); },
+    podZachtVooraf(){ const P = this._pc; P.vooraf = (P.vooraf || 0) + 1; const z = !!P.zachtVooraf && !(P.voorafT > Date.now() - 900000); if (z) { this._tv = 1; P.voorafT = Date.now(); } setTimeout(() => window.onPodZachtVooraf && window.onPodZachtVooraf(z), 0); },
     podZachtZet(j){ const o = JSON.parse(j), z = JSON.parse(this.podZacht()), ok = (v, std, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : std;
       this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker,
         opnieuw: ['eigen', 'avond', 'beurt'].includes(o.opnieuw) ? o.opnieuw : 'beurt', pauze: [0, 5, 15, 30, 60, 120, 240].includes(o.pauze) ? o.pauze : 30 }; },

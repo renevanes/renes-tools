@@ -113,14 +113,43 @@ final class PodcastZacht {
     /** De speler speelt (of hield net op): vanaf hier telt de pauze. */
     static void speelde(Context c) { Podcasts.prefs(c).edit().putLong("speeldeTot", System.currentTimeMillis()).apply(); }
 
+    /** Zo lang na het klaarzetten telt dat als het begin van de beurt: dan bij Afspelen niet nog eens zacht. */
+    static final long VOORAF_MS = 15 * 60_000L;
+
+    /** Zuiver: zette het klaarzetten het volume al voor deze beurt (hooguit VOORAF_MS geleden)? */
+    static boolean alVooraf(long vooraf, long nu) { return vooraf > 0 && vooraf <= nu && nu - vooraf < VOORAF_MS; }
+
     /**
      * Aan het begin van een luisterbeurt aanroepen (hoofdthread, vóór het starten). Geeft true als het volume zacht gezet is.
      */
-    static boolean begin(Context c) {
+    static boolean begin(Context c) { return begin(c, false); }
+
+    /**
+     * Een aflevering is klaargezet in de speler (wens van Rene, 15-12-2026: het volume stond dan nog niet zacht): het begin
+     * van de beurt al nu, zodat de schuif en het volume meteen kloppen. Niet als er iets speelt (ook een andere app). Wat
+     * Rene daarna zelf aan het volume doet blijft: Afspelen zet het binnen VOORAF_MS niet nog eens zacht. Hoofdthread.
+     */
+    static boolean vooraf(Context c) {
+        try {
+            AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null || am.isMusicActive() || FijnVolume.speler() != null || Cast.active()) return false;
+            String ps = PodcastService.status, rs = RadioService.status;
+            if ("playing".equals(ps) || "connecting".equals(ps) || "playing".equals(rs) || "connecting".equals(rs)) return false;
+            // Net al een keer klaargezet (een andere aflevering aangetikt): dezelfde beurt, het volume is nu van Rene
+            if (alVooraf(Podcasts.prefs(c).getLong("zachtVooraf", 0), System.currentTimeMillis())) return false;
+            return begin(c, true);
+        } catch (Throwable e) { return false; }
+    }
+
+    private static boolean begin(Context c, boolean vooraf) {
         try {
             SharedPreferences p = Podcasts.prefs(c);
             long nu = System.currentTimeMillis();
             if (!nieuweBeurt(nu, p.getLong("speeldeTot", 0), pauze(p.getInt("zachtPauze", PAUZE)) * 60_000L)) return false;
+            if (!vooraf && alVooraf(p.getLong("zachtVooraf", 0), nu)) {
+                p.edit().remove("zachtVooraf").apply();
+                App.log(c, "PODCAST", "zacht beginnen: al bij klaarzetten"); return false;
+            }
             String w = wijze(p.getString("zacht", AVOND));
             int van = minuut(p.getInt("zachtVan", VAN), VAN), tot = minuut(p.getInt("zachtTot", TOT), TOT);
             java.util.TimeZone tz = Regio.zone(c);
@@ -141,10 +170,13 @@ final class PodcastZacht {
                 App.log(c, "PODCAST", "zacht beginnen: niet, eigen volume van deze avond"); return false;
             }
             int doel = doel(s[0], s[1], p.getInt("zachtPct", PCT));
-            p.edit().putString("zachtAvond", avond).putBoolean("zachtLs", ls).putInt("zachtGezet", doel < 0 ? s[0] : doel).putInt("zachtSchaal", s[1]).apply();
-            if (doel < 0) { App.log(c, "PODCAST", "zacht beginnen: al zacht genoeg"); return false; }
+            SharedPreferences.Editor ed = p.edit().putString("zachtAvond", avond).putBoolean("zachtLs", ls).putInt("zachtGezet", doel < 0 ? s[0] : doel).putInt("zachtSchaal", s[1]);
+            if (vooraf) ed.putLong("zachtVooraf", nu); else ed.remove("zachtVooraf");
+            ed.apply();
+            String bij = vooraf ? " (klaargezet)" : "";
+            if (doel < 0) { App.log(c, "PODCAST", "zacht beginnen: al zacht genoeg" + bij); return false; }
             FijnVolume.schuifNaar(c, doel, s[1], false);
-            App.log(c, "PODCAST", "zacht beginnen: volume zacht");
+            App.log(c, "PODCAST", "zacht beginnen: volume zacht" + bij);
             return true;
         } catch (Throwable e) { App.log(c, "PODCAST", "zacht beginnen mislukt: " + e.getClass().getSimpleName()); return false; }
     }

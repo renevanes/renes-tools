@@ -359,6 +359,12 @@
       <div class="sw"><span>Fijner volume<small>Kleinere stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="ps-fv" role="switch" aria-checked="false" onclick="fvZet('ps', 'aan')" aria-label="Fijner volume"></button></div>
       <label class="f" for="ps-fvstap">Hoe fijn</label>
       <select class="sel" id="ps-fvstap" onchange="fvZet('ps', 'fijn', this.value)"></select>
+      <div id="ps-fvdrukw" hidden><label class="f" for="ps-fvdruk">Eén druk op de knop</label>
+      <select class="sel" id="ps-fvdruk" onchange="fvZet('ps', 'druk', this.value)">
+        <option value="klein">Klein: een fijn stapje</option>
+        <option value="gemiddeld">Gemiddeld: een hele stap</option>
+        <option value="groot">Groot: twee hele stappen</option>
+      </select></div>
       <p class="hint" id="ps-fvu" role="status"></p>
     </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">

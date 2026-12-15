@@ -1858,7 +1858,7 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   nieuwe beurt), `eigen` (niet als het volume op dezelfde avond en uitgang harder staat dan Tools het liet: `zachtAvond`,
   `zachtGezet` met `zachtSchaal` (fijn of Android, `omrekenen`), `zachtLs` in `KEY_SKIP`) of `avond` (één keer per avond; de nacht hoort bij de avond ervoor, `avondMoment`);
   `zachtPauze` = na hoeveel minuten niets een nieuwe beurt begint (`PAUZES`, 0 = direct; vanzelf de volgende aflevering
-  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet).
+  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet). **Al bij klaarzetten** (wens van Rene, 15-12-2026: het volume stond nog hard tot ▶): `plVoorbeeld` roept `podZachtVooraf` aan (niet bij casten) → `PodcastZacht.vooraf` (niet als er iets speelt, ook een andere app: `isMusicActive`) doet het begin van de beurt al, met `zachtVooraf` (tijd); Afspelen binnen `VOORAF_MS` zet dan niet nog eens zacht (`alVooraf`), wat Rene intussen zelf koos blijft. Antwoord `onPodZachtVooraf` werkt de schuif bij en meldt het. Test: `tests/ui/podcast-zacht-klaarzetten.test.js`. **Eén druk op de volumeknop** (wens van Rene, 15-12-2026, keuze in de kaart Fijner volume: `#ps-fvdruk`/`#sv-fvdruk`, register `podcast.fijndruk`): `FijnVolume.perDruk` klein (een fijne stap), gemiddeld (een hele stap van Android) of groot (twee), instelling `volDruk` in de prefs van de speler (mee in het onderdeel Instellingen); snel drukken is minstens een hele stap, vasthouden blijft een hele stap per herhaling (`hele`). Brug `fijnVolumeDruk`. Tests: `FijnVolumeTest`, `tests/ui/fijn-volume.test.js`.
 - **Terug naar wat er speelde** (`PodcastTerug`, zuiver; `Player.stap`): ⏮ gaat meteen naar wat hiervoor speelde (niet
   eerst naar het begin: de plek in de aflevering van nu blijft bewaard) en elke keer een stap verder terug; ⏭ gaat
   dezelfde weg weer vooruit, en loopt een aflevering af waar Rene naar terugging, dan gaat de speler eerst die weg
@@ -2007,6 +2007,11 @@ geëxporteerd). Niet in de Play-versie.
   **Volledig scherm** (`dlVol`, `body.dl-vol`): alleen het document met een knop ✕ (`#dl-volweg`), de balken van Android weg
   via `ereaderWindow` (`{"full":true}`, terug met `{}`); terug (`dlVolTerug` in `goBack`), verlaten of een leeg document gaat
   eruit. Knop `#dl-volknop` in de kop; tegel Meteen volledig scherm (store `dlVolMeteen`) opent elk nieuw document zo.
+  **Leestools** (wens van Rene, 15-12-2026: ook op volledig scherm zoomen en zoeken): zoomen = CSS `zoom` op `#dl-doc`
+  (`dlZoomZet`, `dlZoomStap`, stappen `DL_ZOOM`, 50–300%, store `dlZoom`, geldt ook voor het volgende document), met de knoppen,
+  Tekst groter/kleiner in ⋯ of twee vingers (alleen op het document). Op volledig scherm de balk `#dl-volbalk` onderin (kleiner,
+  percentage = terug naar 100%, groter, zoeken, voorlezen, naar boven), het lijntje `#dl-voortgang` (`dlVoortgang`) en de
+  zoekbalk vast bovenin; terug sluit eerst de zoekbalk; een tik op het document (`dl-rust`) verbergt of toont de knoppen.
   **Openen lukt niet** (wens van Rene, 15-12-2026: geen korte pop-up): `dlFout` toont een melding om weg te klikken; bij
   een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
   bijlage (`dl.item`) blijft de zip open.

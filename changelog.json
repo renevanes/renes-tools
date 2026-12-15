@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.371",
+    "date": "2026-12-15",
+    "changes": [
+      "Documentlezer: lukt het openen van een bestand niet, dan zie je nu een melding die je zelf wegklikt; daarna gaat de Documentlezer dicht."
+    ]
+  },
+  {
     "version": "1.370",
     "date": "2026-12-15",
     "changes": [
