@@ -74,7 +74,7 @@ final class FacturenDrive {
     static JSONObject gmailConcept(Context c, byte[] body, String type) throws Exception {
         if (!heeftRecht(c, "gmailconcept")) throw new Exception("Geef Tools het recht om concepten in Gmail te maken (Facturen → Instellingen → Koppelingen → Google)");
         JSONObject r = stuur(c, "POST", "https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=multipart", body, type);
-        if (r.optString("id", "").isEmpty()) throw new Exception("Gmail: geen concept gemaakt");
+        if (r.optString("id", "").isEmpty()) throw new Exception(Taal.T("Gmail: geen concept gemaakt"));
         return r;
     }
 

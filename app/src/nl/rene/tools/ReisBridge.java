@@ -63,10 +63,10 @@ public class ReisBridge extends FeatureBridge {
         }), "reis-voorbeeld").start();
     }
 
-    /** De ondertekende PDF maken; met gegevens uit Stamgegevens via MasterExport (zoals een formulier). */
-    @JavascriptInterface public void reisMaak(String lagen, String naam, String vraag) {
+    /** De ondertekende PDF maken; met gegevens uit Stamgegevens (stam) via MasterExport, zoals een formulier. */
+    @JavascriptInterface public void reisMaak(String lagen, String naam, boolean stam, String vraag) {
         if (!mag()) return;
-        final boolean masterBound = a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        final boolean masterBound = stam && a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
         new Thread(Doorwerken.door("reis-maken", () -> {
             JSONObject r = new JSONObject();
             try {
@@ -76,6 +76,7 @@ public class ReisBridge extends FeatureBridge {
                     File staged = ReisVerzoek.maak(ctx, lagen, naam, true);
                     f = MasterExport.publish(ctx, a.masterSession, masterToken, "formulieren", staged, PdfTools.base(naam));
                 } else f = ReisVerzoek.maak(ctx, lagen, naam, false);
+                ReisVerzoek.gemaakt(f.getName());
                 r.put("ok", true).put("name", f.getName());
                 App.log(ctx, "REISVERZOEK", "ondertekend");
             } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "ondertekenen mislukt: " + e.getClass().getSimpleName()); r = fout(e); }

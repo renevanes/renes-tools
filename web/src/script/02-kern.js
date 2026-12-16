@@ -185,7 +185,7 @@ function show(name){
   if (name!=='gebruik' && name!=='gebruikset' && name!=='gebruikontgr' && typeof gbLeave === 'function') gbLeave();
   if (typeof pdfScr === 'function' && pdfScr(name)) enterPdf(); // het PDF-overzicht en zijn taakschermen
   if (name==='formulieren') enterFormulieren();
-  if (current_prev==='reisteken' && name!=='reisteken' && typeof rvLeave==='function') rvLeave(name);
+  if (name!=='reisteken' && typeof rvLeave==='function' && (current_prev==='reisteken' || RV_ONDERWEG.includes(current_prev))) rvLeave(name); // ook via ID-kopie of Stamgegevens weg
   if (name==='reisteken' && typeof enterReisteken==='function') enterReisteken(current_prev);
   if (typeof CM_SCR !== 'undefined' && CM_SCR.includes(name)) enterMasterdata(name, current_prev); // Stamgegevens: één zone van schermen
   if (name==='spotify') enterSpotify();

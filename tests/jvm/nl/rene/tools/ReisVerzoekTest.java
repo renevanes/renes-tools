@@ -32,6 +32,7 @@ public class ReisVerzoekTest {
         check("x@example.nl".equals(ReisVerzoek.adres(" x@example.nl ")), "kaal adres");
         check("".equals(ReisVerzoek.adres("Ouder Twee")) && "".equals(ReisVerzoek.adres("a@b.nl\r\nBcc: c@d.nl")) && "".equals(ReisVerzoek.adres(null)), "geen adres = leeg");
         check("a@b.nl".equals(ReisVerzoek.adres("x <a@b.nl>\r\nBcc: c@d.nl")), "alleen het adres tussen < >, niets erachter");
+        check("b@y.nl".equals(ReisVerzoek.adres("Ouder <geen>, b@y.nl")), "Reply-To met meer adressen: het eerste geldige");
         check("<abc@mail.example.com>".equals(ReisVerzoek.messageId(" <abc@mail.example.com> ")), "Message-ID");
         check("".equals(ReisVerzoek.messageId("geen id")), "geen Message-ID");
         check("<1@x> <2@x>".equals(ReisVerzoek.referenties("<1@x>", "<2@x>")), "References: bestaand plus deze mail");
@@ -47,7 +48,7 @@ public class ReisVerzoekTest {
         b.van = "ik@example.nl"; b.aan.add("ouder.twee@example.com"); b.onderwerp = "Re: Toestemming reis"; b.tekst = "Hallo,\n\nHierbij.";
         b.bijlagen.add(new FacturenEmail.Bijlage("toestemming.pdf", "application/pdf", "%PDF-1.4 test".getBytes(StandardCharsets.US_ASCII)));
         String m = new String(ReisVerzoek.mime(b, "<abc@mail.example.com>", "<0@x> <abc@mail.example.com>", 1_700_000_000_000L), StandardCharsets.US_ASCII);
-        check(m.startsWith("In-Reply-To: <abc@mail.example.com>\r\nReferences: <0@x> <abc@mail.example.com>\r\nFrom: <ik@example.nl>\r\n"), "antwoordkoppen vooraan");
+        check(m.startsWith("In-Reply-To: <abc@mail.example.com>\r\nReferences: <0@x>\r\n <abc@mail.example.com>\r\nFrom: <ik@example.nl>\r\n"), "antwoordkoppen vooraan, References gevouwen");
         check(m.contains("To: ouder.twee@example.com\r\n") && m.contains("filename=\"toestemming.pdf\""), "aan de afzender, met bijlage");
         check(new String(ReisVerzoek.mime(b, "", "", 1L), StandardCharsets.US_ASCII).startsWith("From: "), "zonder Message-ID: een gewone mail");
         boolean geweigerd = false;
@@ -59,6 +60,14 @@ public class ReisVerzoekTest {
         check(body.contains("Content-Type: message/rfc822\r\n\r\nMAIL\r\n--GRENS--\r\n"), "de mail als tweede deel");
         body = new String(ReisVerzoek.conceptBody("G", "../x", new byte[0]), StandardCharsets.UTF_8);
         check(body.contains("{\"message\":{}}"), "een vreemde draad gaat niet mee");
+
+        // Het recht gmail.compose kan ook versturen: Tools gebruikt het alleen voor concepten
+        StringBuilder alles = new StringBuilder();
+        java.io.File[] bron = new java.io.File("app/src/nl/rene/tools").listFiles();
+        for (java.io.File f : bron == null ? new java.io.File[0] : bron)
+            if (f.getName().endsWith(".java")) alles.append(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+        check(alles.length() > 0 && !alles.toString().contains("drafts/send") && !alles.toString().contains("/drafts/") , "geen concept versturen vanuit Tools");
+        check(alles.toString().contains("users/me/drafts?uploadType=multipart"), "alleen concepten maken");
 
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }

@@ -498,11 +498,11 @@ if (!window.Android) window.Android = (function(){
       setTimeout(() => onReisZoek(r.fout.zoek ? { ok: false, fout: r.fout.zoek, vraag } : { ok: true, vraag, mails: r.mails.map(m => ({ id: m.id, van: m.van, onderwerp: m.onderwerp, datum: m.datum, bijlagen: m.bijlagen })) }), 40); },
     reisLaad(id, index, vraag){ const r = this._reisInit(); r.calls.push(['laad', id, index]); const m = r.mails.find(x => x.id === id);
       setTimeout(() => { if (r.fout.laad || !m) { onReisLaad({ ok: false, fout: r.fout.laad || 'Deze mail is niet te lezen', vraag }); return; } r.open = true; r.mail = m;
-        onReisLaad({ ok: true, vraag, id, van: m.van, aan: m.aan, onderwerp: m.onderwerp, naam: m.bijlagen[index].naam, paginas: r.paginas.map(([width, height]) => ({ width, height })) }); }, 40); },
+        onReisLaad({ ok: true, vraag, id, van: m.van, aan: m.aan, antwoordAnders: !!m.anders, onderwerp: m.onderwerp, naam: m.bijlagen[index].naam, paginas: r.paginas.map(([width, height]) => ({ width, height })) }); }, 40); },
     reisVoorbeeld(pagina, vraag){ const r = this._reisInit(); r.calls.push(['voorbeeld', pagina]); const c = document.createElement('canvas'); c.width = 300; c.height = 424;
       const x = c.getContext('2d'); x.fillStyle = 'white'; x.fillRect(0, 0, 300, 424); x.fillStyle = 'black'; x.font = '14px sans-serif'; x.fillText('Toestemming · pagina ' + (pagina + 1), 20, 30);
       setTimeout(() => onReisVoorbeeld(r.open ? { ok: true, pagina, vraag, preview: c.toDataURL('image/jpeg'), width: 600, height: 848 } : { ok: false, pagina, vraag, fout: 'Kies eerst het formulier uit je mail' }), 30); },
-    reisMaak(lagen, naam, vraag){ const r = this._reisInit(); const l = JSON.parse(lagen); r.calls.push(['maak', l.map(x => x.page), naam]); r.lagen = l;
+    reisMaak(lagen, naam, stam, vraag){ const r = this._reisInit(); const l = JSON.parse(lagen); r.calls.push(['maak', l.map(x => x.page), naam, stam]); r.lagen = l;
       setTimeout(() => { if (r.fout.maak) { onReisGemaakt({ ok: false, fout: r.fout.maak, vraag }); return; } const name = naam + '.pdf';
         this._pdf.outs = this._pdf.outs.filter(o => o.name !== name); this._pdf.outs.unshift({ name, size: 150000 }); onReisGemaakt({ ok: true, name, vraag }); }, 40); },
     reisConcept(json, vraag){ const r = this._reisInit(); const j = JSON.parse(json); r.calls.push(['concept', j]);

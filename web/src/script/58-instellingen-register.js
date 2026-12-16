@@ -733,6 +733,7 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
+  ['#rv-dagen, #rv-wie, #rv-sig', 'Keuzes voor één ontvangen reisverzoek (hoe ver terug zoeken, welke toestemminggever je bent, je handtekening plaatsen); die kies je op het scherm Reisverzoek ondertekenen'],
   ['#pm-soort, #pm-over, #pm-geg, #pm-log', 'Keuzes voor één melding bij Melden of voorstellen (soort, waarover, wat mee gaat), geen instellingen'],
   ['#ags-kal, #ags-open, #ags-laden, #ags-googlenu, #ags-terug, #ags-vooruit, #ags-rem-k, #ags-meld', 'Fijnere keuzes van Agenda synchroniseren (welke agenda, bereik, rem, meldingen); die stel je op het scherm Synchroniseren in. Welke kant op, hoe vaak, verwijderen en conflicten staan wel in het register'],
   ['#st-hh-van, #st-hh-tot, #st-hh-pct, #st-hh-terug', "Fijnafstelling van Scherm 's avonds zacht (hoe zacht, 's ochtends terug); de avondtijden zijn podcast.zachtvan en podcast.zachttot, aan of uit staat in het register (weergave.helderheid)"],
@@ -750,7 +751,7 @@ const SET_EXCLUDE = [
   ['#wa-cats', 'De selectie van WhatsApp-mappen kies je op het scherm'],
   ['#bk-wa', 'Keuze voor één keer, bij Nu alles back-uppen'],
   ['#fa-lev-bron', 'Facturen: filter op bron in de lijst met leveranciers, geen instelling'],
-  ['#fa-gd-r-gmail, #fa-gd-r-drive, #fa-gd-r-send', 'Rechten voor de Google-koppeling van Facturen; die kies je bij het koppelen'],
+  ['#fa-gd-r-gmail, #fa-gd-r-drive, #fa-gd-r-send, #fa-gd-r-concept', 'Rechten voor de Google-koppeling van Facturen; die kies je bij het koppelen'],
   ['#s-facontv select, #s-facontv input', 'Hoort bij één ontvanger (boekhouder) van Facturen; je stelt het in en bewaart het op het scherm van die ontvanger'],
   ['#s-facbon select, #s-facbon input, #fs-btw21, #fs-btw9, #fs-betaalw', 'Gegevens van één bonnetje (Facturen → Bonnetje toevoegen, of in het dossier); bewaard met Bewaren'],
   ['#s-facdos select, #s-facdos input, #fm-bev', 'Filters in het dossier van Facturen en de beveiliging van de eigen mailserver (bewaard met Bewaren)'],

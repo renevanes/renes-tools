@@ -53,6 +53,7 @@ public class App extends Application {
         try { KluisTekst.ruimWerk(c); } catch (Throwable e) { /* cache; ook als alleen een dienst het proces start */ }
         BetalenBridge.ruimWerk(c); // een rekening die net gelezen werd toen de app stopte
         try { Bonnetjes.ruimOp(c); } catch (Throwable e) { /* cache: geïmporteerde bonnetjes die nog niet bewaard waren */ }
+        try { ReisVerzoek.ruimOp(c); } catch (Throwable e) { /* cache: tijdelijke kopie van een reisverzoek */ }
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try {
                 StringWriter sw = new StringWriter();

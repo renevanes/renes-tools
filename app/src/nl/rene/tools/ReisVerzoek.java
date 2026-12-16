@@ -24,12 +24,16 @@ final class ReisVerzoek {
 
     static final String API = FacturenGmail.API;
     static final int MAX_MAILS = 20, MAX_DAGEN = 365, STANDAARD_DAGEN = 7;
-    static final long MAX_BIJLAGEN = 24L * 1024 * 1024; // Gmail staat 25 MB per mail toe
+    static final long MAX_BIJLAGEN = 17L * 1024 * 1024; // Gmail staat 25 MB per mail toe, na base64 (×4/3)
     static final String STANDAARD_WOORDEN = "toestemming, reistoestemming, reizen met minderjarige, minderjarige";
 
     /** Het formulier dat nu open is (alleen in het geheugen; weg bij sluiten of als de app stopt). */
     private static byte[] pdf;
     private static JSONObject mail;
+    /** Wat dit scherm maakte en als bijlage mag (de ondertekende PDF); verder alleen een ID-kopie. */
+    private static final java.util.Set<String> GEMAAKT = new java.util.HashSet<>();
+    /** Hoger bij elk sluiten: een download die daarna klaar is, bewaart niets meer. */
+    private static long generatie;
     private static final Object LOCK = new Object();
 
     // ---------- zuiver ----------
@@ -80,6 +84,10 @@ final class ReisVerzoek {
     /** Het adres uit "Naam <adres@x.nl>" of een kaal adres; "" als het geen adres is. */
     static String adres(String kop) {
         if (kop == null) return "";
+        if (kop.indexOf(',') >= 0) { // een lijst: het eerste geldige adres
+            for (String d : kop.split(",")) { String a = adres(d); if (!a.isEmpty()) return a; }
+            return "";
+        }
         String s = kop;
         int lt = s.lastIndexOf('<'), gt = s.lastIndexOf('>');
         if (lt >= 0 && gt > lt) s = s.substring(lt + 1, gt);
@@ -108,7 +116,7 @@ final class ReisVerzoek {
     static byte[] mime(FacturenEmail.Bericht b, String inReplyTo, String references, long nu) {
         byte[] m = FacturenEmail.mime(b, FacturenEmail.messageId("", b.van), nu, false);
         String extra = (inReplyTo.isEmpty() ? "" : "In-Reply-To: " + FacturenEmail.geenRegels(inReplyTo) + "\r\n")
-                + (references.isEmpty() ? "" : "References: " + FacturenEmail.geenRegels(references) + "\r\n");
+                + (references.isEmpty() ? "" : "References: " + FacturenEmail.geenRegels(references).replace(" ", "\r\n ") + "\r\n"); // gevouwen: één id per regel
         if (extra.isEmpty()) return m;
         byte[] e = extra.getBytes(StandardCharsets.US_ASCII), uit = new byte[e.length + m.length];
         System.arraycopy(e, 0, uit, 0, e.length);
@@ -163,6 +171,8 @@ final class ReisVerzoek {
     /** Eén bijlage ophalen en in het geheugen houden. Geeft {pagina's, naam, van, onderwerp, antwoordAan}. */
     static JSONObject laad(Context c, String id, int index) throws Exception {
         klaar(c);
+        long gen;
+        synchronized (LOCK) { gen = generatie; }
         if (!gmailId(id)) throw new Exception(Taal.T("Deze mail is niet te lezen"));
         JSONObject m = FacturenDrive.api(c, "GET", API + "/messages/" + id + "?format=full", null);
         JSONObject payload = m.optJSONObject("payload");
@@ -185,14 +195,18 @@ final class ReisVerzoek {
             maten.put(new JSONObject().put("width", box.width()).put("height", box.height()));
         }
         String van = FacturenGmail.kop(payload, "From"), antw = FacturenGmail.kop(payload, "Reply-To");
+        boolean anders = !adres(antw).isEmpty() && !adres(antw).equalsIgnoreCase(adres(van));
         JSONObject meta = new JSONObject().put("id", id).put("draad", m.optString("threadId")).put("van", van)
                 .put("aan", adres(antw.isEmpty() ? van : antw)).put("onderwerp", FacturenGmail.kop(payload, "Subject"))
                 .put("messageId", messageId(FacturenGmail.kop(payload, "Message-ID").isEmpty() ? FacturenGmail.kop(payload, "Message-Id") : FacturenGmail.kop(payload, "Message-ID")))
                 .put("references", FacturenGmail.kop(payload, "References")).put("bijlage", b.optString("naam"));
-        synchronized (LOCK) { pdf = data; mail = meta; }
+        synchronized (LOCK) {
+            if (gen != generatie) throw new Exception(Taal.T("Kies eerst het formulier uit je mail")); // intussen gesloten
+            pdf = data; mail = meta; GEMAAKT.clear();
+        }
         App.log(c, "REISVERZOEK", "formulier geladen: " + paginas + " pagina's");
         return new JSONObject().put("paginas", maten).put("naam", b.optString("naam")).put("van", van).put("aan", meta.optString("aan"))
-                .put("onderwerp", meta.optString("onderwerp")).put("id", id);
+                .put("onderwerp", meta.optString("onderwerp")).put("id", id).put("antwoordAnders", anders);
     }
 
     private static File tijdelijk(Context c) throws Exception {
@@ -247,7 +261,11 @@ final class ReisVerzoek {
         JSONArray namen = j.optJSONArray("bijlagen");
         long samen = 0;
         for (int i = 0; namen != null && i < namen.length() && i < 5; i++) {
-            File f = PdfTools.output(c, namen.getString(i));
+            String naam = namen.getString(i);
+            boolean mag;
+            synchronized (LOCK) { mag = GEMAAKT.contains(naam); }
+            if (!mag && !naam.startsWith("ID-kopie")) throw new Exception(Taal.T("Deze bijlage hoort niet bij dit verzoek"));
+            File f = PdfTools.output(c, naam);
             samen += f.length();
             if (samen > MAX_BIJLAGEN) throw new Exception(Taal.T("De bijlagen zijn samen te groot voor een mail"));
             b.bijlagen.add(new FacturenEmail.Bijlage(f.getName(), PdfTools.mime(f.getName()), PdfTools.readAll(f, MAX_BIJLAGEN)));
@@ -260,7 +278,16 @@ final class ReisVerzoek {
         return r.optString("id", "");
     }
 
-    static void sluit() { synchronized (LOCK) { pdf = null; mail = null; } }
+    static void sluit() { synchronized (LOCK) { pdf = null; mail = null; GEMAAKT.clear(); generatie++; } }
+
+    /** De ondertekende PDF mag als bijlage mee. */
+    static void gemaakt(String naam) { synchronized (LOCK) { if (mail != null) GEMAAKT.add(naam); } }
+
+    /** Bij het starten: tijdelijke bestanden van een vorige keer (de app stopte tijdens het werk). */
+    static void ruimOp(Context c) {
+        File[] l = c.getCacheDir().listFiles();
+        if (l != null) for (File f : l) if (f.getName().startsWith("reisverzoek-")) f.delete();
+    }
 
     static boolean open() { synchronized (LOCK) { return pdf != null; } }
 }

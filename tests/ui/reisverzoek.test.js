@@ -43,7 +43,7 @@ for(const colorScheme of ['light','dark']){
   await p.click('#rv-lijst .strow');await p.waitForFunction(()=>!rv.busy&&rv.meta&&!$('#rv-papier').hidden);
   assert.equal(await p.isVisible('#rv-werk'),true);assert.equal(await p.isVisible('#rv-ander'),false,'officieel formulier: geen waarschuwing');
   assert.equal(await p.textContent('#rv-pagina-nr'),'Pagina 2 van 2');
-  assert.equal(await p.textContent('#rv-aan'),'Aan: ouder.twee@example.com');
+  assert.equal(await p.textContent('#rv-aan'),'Aan: ouder.twee@example.com');assert.equal(await p.isVisible('#rv-aan-anders'),false);
   assert.match(await p.textContent('#rv-sig-stand'),/bewaarde handtekening komt op beide lijnen/);
   assert.equal(await p.evaluate(()=>{const c=$('#rv-laag'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n>50;}),true,'handtekening getekend op pagina 2');
   await p.fill('#rv-plaats','Rotterdam');assert.equal(await p.evaluate(()=>store.get('reisPlaats')),'Rotterdam','plaats onthouden');
@@ -71,7 +71,7 @@ for(const colorScheme of ['light','dark']){
   // Ondertekenen zonder recht voor concepten: de PDF wel, het concept wacht
   await p.click('#rv-klaar');await p.waitForFunction(()=>!rv.busy&&rv.bestand);
   const maak=await p.evaluate(()=>Android._reis.calls.find(c=>c[0]==='maak'));
-  assert.deepEqual(maak[1],[0,1],'je naam op pagina 1, handtekening, datum en plaats op pagina 2');assert.match(maak[2],/^Toestemming reizen ondertekend \d{4}-\d\d-\d\d$/);
+  assert.equal(maak[3],false,'geen gegevens uit Stamgegevens: niet via MasterExport');assert.deepEqual(maak[1],[0,1],'je naam op pagina 1, handtekening, datum en plaats op pagina 2');assert.match(maak[2],/^Toestemming reizen ondertekend \d{4}-\d\d-\d\d$/);
   assert.match(await p.textContent('#rv-klaar-stand'),/Geef Tools het recht om concepten/);
   // Recht gegeven: nog een keer = alleen het concept (niet opnieuw ondertekenen)
   await p.evaluate(()=>{Android._fa.drive.rechtGmailConcept=true;});
@@ -102,12 +102,20 @@ for(const colorScheme of ['light','dark']){
   await p.evaluate(()=>{Android._fa.drive={gekoppeld:true,rechtGmail:true,rechtGmailConcept:true};Android._reisInit().mails=[];rvRender();});
   await p.click('#rv-zoek');await p.waitForFunction(()=>!rv.busy);
   assert.match(await p.textContent('#rv-zoek-stand'),/Geen reisverzoek gevonden in de mail van de laatste 7 dagen/);
-  await p.evaluate(()=>{const r=Android._reisInit();r.mails=[{id:'abc',van:'x@example.com',aan:'x@example.com',onderwerp:'Formulier',datum:Date.now(),bijlagen:[{i:0,naam:'ander.pdf'}]}];r.paginas=[[612,792]];});
+  await p.evaluate(()=>{const r=Android._reisInit();r.mails=[{id:'abc',van:'x@example.com',aan:'y@example.org',anders:true,onderwerp:'Formulier',datum:Date.now(),bijlagen:[{i:0,naam:'ander.pdf'}]}];r.paginas=[[612,792]];});
   await p.click('#rv-zoek');await p.waitForFunction(()=>!rv.busy&&rv.mails.length);await p.click('#rv-lijst .strow');
   await p.waitForFunction(()=>!rv.busy&&rv.meta);
   assert.equal(await p.isVisible('#rv-ander'),true,'een ander formulier: waarschuwing');
+  assert.equal(await p.isVisible('#rv-aan-anders'),true,'ander antwoordadres dan de afzender: waarschuwing');
   // Zonder kopie: eerst een vraag
   await p.click('#rv-klaar');await p.waitForSelector('#modal-title:visible');assert.match(await p.textContent('#modal-title'),/Zonder paspoortkopie/);
+  // Toch zonder, geen recht voor het concept meer: het ondertekende formulier blijft bewaard om de kluis in te gaan
+  await p.evaluate(()=>{Android._fa.drive.rechtGmailConcept=false;Android._signature={version:1,ratio:.5,color:'#1a237e',paths:[[[0,0],[1,1]]]};});
+  await p.click('#modal-ok');await p.waitForFunction(()=>!rv.busy&&rv.bestand);
+  assert.deepEqual(await p.evaluate(()=>store.get('reisKluis').map(i=>i.name)),[await p.evaluate(()=>rv.bestand)],'onthouden (ook als de app stopt)');
+  // Weg (via ID-kopie: ook dan opgeruimd) zonder concept: alsnog de kluis in
+  await p.evaluate(()=>{Android._kl.open=true;Android._kl.docs=[];show('idcopy');});await p.evaluate(()=>show('home'));
+  await p.waitForFunction(()=>Android._kl.docs.length===1);assert.equal(await p.evaluate(()=>!rv.meta&&!Android._reis.open&&store.get('reisKluis').length===0),true);
   await p.close();
 }
 await b.close();console.log('errors',errors);if(errors.length)process.exit(1);})();
