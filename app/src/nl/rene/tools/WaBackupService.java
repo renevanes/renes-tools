@@ -115,7 +115,7 @@ public class WaBackupService extends Service {
         stopForeground(true);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
-        String title = restore ? "Terugzetten" : "readable".equals(st.mode) ? "Leesbare chats" : "WhatsApp backup";
+        String title = restore ? "Terugzetten" : "readable".equals(st.mode) ? "Leesbare chats" : "WhatsApp-backup";
         title += "ok".equals(st.result) ? " klaar" : "partial".equals(st.result) ? " klaar met fouten" :
                 "cancelled".equals(st.result) ? " gestopt" : " mislukt";
         if (!NotifCenter.muted(this)) nm.notify(DONE_ID, Taal.n(this, b.setSmallIcon(R.drawable.ic_backup).setContentTitle(title)
@@ -136,7 +136,7 @@ public class WaBackupService extends Service {
     private Notification build(String text, int max, int prog, boolean ind, boolean restore) {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_backup)
-                .setContentTitle(restore ? "WhatsApp terugzetten" : "WhatsApp backup")
+                .setContentTitle(restore ? "WhatsApp terugzetten" : "WhatsApp-backup")
                 .setContentText(text)
                 .setProgress(max, prog, ind)
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
@@ -155,7 +155,7 @@ public class WaBackupService extends Service {
 
     static void createChannel(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "WhatsApp backup"), NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "WhatsApp-backup"), NotificationManager.IMPORTANCE_LOW);
         ch.setDescription("Voortgang en resultaat van de WhatsApp-backup");
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
     }

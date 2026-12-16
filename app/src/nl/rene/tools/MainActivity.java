@@ -190,6 +190,11 @@ public class MainActivity extends Activity {
     private long slotNetOp;
     private Runnable slotAntwoord;
     static final long SLOT_NET_MS = 60_000L;
+    /**
+     * Diagnose (Foutrapport en statistieken): het stuk van een tool met extra ontgrendelen dat Rene net op het slotscherm
+     * vrijgaf (Diagnose.dicht). Weg zodra de app uit beeld gaat.
+     */
+    volatile String diagVrij = "";
     void toolSlotNet(String tool) { synchronized (slotNetLock) { slotNet = tool; slotNetOp = android.os.SystemClock.elapsedRealtime(); } }
     /** Het moment van die ontgrendeling als hij voor deze tool was (één keer te gebruiken), anders -1. */
     long toolSlotNeem(String tool) {
@@ -657,6 +662,7 @@ public class MainActivity extends Activity {
         boolean slot = slotCover;
         if (ToolSlot.teLang(wegIntern, wegOp, android.os.SystemClock.elapsedRealtime())) {
             js("onToolSlotWeg", "");
+            diagVrij = ""; // te lang weg (ook via een eigen scherm): een vrijgegeven diagnose weer op slot
             if (toolScreen) { coverOn(); slot = true; }
         }
         wegIntern = false; eigenScherm = false; slotCover = false;
@@ -690,6 +696,7 @@ public class MainActivity extends Activity {
             Runnable meld = () -> { try { if (c == cmp) js("onCmp", c.info().put("kluisWeg", true).toString()); } catch (Exception ignored) { } };
             if (c.dropKluis(meld)) meld.run();
             idMasterClear();
+            diagVrij = ""; // een vrijgegeven diagnose gaat weer op slot
             bronWacht = null; Bron.vergeetKluis(); // klaargezette kluisdocumenten niet meer te lezen
             if (!PdfTools.inKluis.isEmpty()) { // een kluisdocument in de PDF-bewerker: de leesbare kopie ook weg
                 Context app = getApplicationContext();
@@ -2176,7 +2183,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String trackExportBackup(String id) {
             File f = Tracks.byId(ctx, id);
             if (f == null) return "Route niet gevonden";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (bij WhatsApp backup)";
+            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
             try { return Tracks.exportToBackup(ctx, f) ? "" : "Export mislukt"; }
             catch (Exception e) { return "Export mislukt: " + e.getMessage(); }
         }
@@ -2241,7 +2248,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String smsExport() {
             if (smsBusy) return "Er loopt al een export";
             if (!smsHasPermission()) return "Geef eerst toegang tot sms";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (bij WhatsApp backup)";
+            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
             smsBusy = true;
             Sms.prefs(ctx).edit().putString("status", "{\"running\":true,\"done\":0,\"total\":0}").apply();
             new Thread(Doorwerken.door("sms-export", () -> {
@@ -2299,7 +2306,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String callsExport(String filterJson) {
             if (callsBusy) return "Er loopt al een export";
             if (!callsHasPermission()) return "Geef eerst toegang tot de oproepgeschiedenis";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (bij WhatsApp backup)";
+            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
             callsBusy = true;
             Calls.prefs(ctx).edit().putString("status", "{\"running\":true,\"done\":0,\"total\":0}").apply();
             new Thread(Doorwerken.door("calls-export", () -> {
@@ -2795,7 +2802,7 @@ public class MainActivity extends Activity {
                 p.put(perm("camera", Taal.T("Camera"), Taal.T("QR-code scannen (VPN), foto van een rekening (Betalen), foto bij ontgrendelen (Gebruik)"), has(Manifest.permission.CAMERA)));
                 p.put(perm("nearby", Taal.T("Apparaten in de buurt"), Taal.T("Apparaten (Bluetooth en wifi)"), ApparatenScan.btPerm(ctx)));
                 if (Build.VERSION.SDK_INT >= 33) p.put(perm("notif", Taal.T("Meldingen"), Taal.T("Voortgang en bediening"), has(Manifest.permission.POST_NOTIFICATIONS)));
-                p.put(perm("files", Taal.T("Alle bestanden"), Taal.T("WhatsApp backup, Gesprekken"), hasFilesAccess(ctx)));
+                p.put(perm("files", Taal.T("Alle bestanden"), Taal.T("WhatsApp-backup, Gesprekken"), hasFilesAccess(ctx)));
                 if (Build.VERSION.SDK_INT >= 26 && !Updater.viaPlay(ctx)) p.put(perm("install", Taal.T("Updates installeren"), Taal.T("Nieuwe app-versies"), ctx.getPackageManager().canRequestPackageInstalls()));
                 if (Updater.viaPlay(ctx)) {
                     JSONArray filtered = new JSONArray();
@@ -2877,7 +2884,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String statState() { return Statistiek.state(ctx).toString(); }
         @JavascriptInterface public void statOn(boolean on) { if (!a.isSolo()) Statistiek.setOn(ctx, on); } // losse app: zonder app-slot
         /** "" bij succes, anders de reden. Een lege sleutel laat de bewaarde staan; beide leeg = bestemming weg. */
-        @JavascriptInterface public String statDest(String repo, String token) { return a.isSolo() ? "Kan alleen vanuit de gewone app" : Statistiek.setDest(ctx, repo, token); }
+        @JavascriptInterface public String statDest(String repo, String token) { return Taal.tx(ctx, a.isSolo() ? "Kan alleen vanuit de gewone app" : Statistiek.setDest(ctx, repo, token)); }
         /** Precies wat er verstuurd zou worden (om te bekijken). */
         @JavascriptInterface public String statPreview() {
             try { return Statistiek.preview(ctx); } catch (Exception e) { return ""; }
@@ -2888,7 +2895,7 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 String r;
                 try { r = Statistiek.send(ctx); } catch (Throwable t) { r = "Versturen lukte niet"; }
-                a.js("onStatSent", JSONObject.quote(r));
+                a.js("onStatSent", JSONObject.quote(Taal.tx(ctx, r))); // redenen met een code (HTTP 500) vertaalt alleen Java
             }, "statistiek").start();
         }
 
@@ -2901,14 +2908,48 @@ public class MainActivity extends Activity {
         /** Verbinding testen: repository bestaat, is privé en de sleutel mag schrijven. Uitkomst via onStatTest("" of de reden). */
         @JavascriptInterface public void statTest() {
             if (a.isSolo()) { a.js("onStatTest", JSONObject.quote("Kan alleen vanuit de gewone app")); return; }
-            new Thread(App.veilig(() -> a.js("onStatTest", JSONObject.quote(Statistiek.test(ctx))), () -> a.js("onStatTest", JSONObject.quote("Versturen lukte niet"))), "statistiek-test").start();
+            new Thread(App.veilig(() -> a.js("onStatTest", JSONObject.quote(Taal.tx(ctx, Statistiek.test(ctx)))), () -> a.js("onStatTest", JSONObject.quote("Versturen lukte niet"))), "statistiek-test").start();
         }
 
         // ----- Diagnose: wat een tool vastlegde om een probleem na te zoeken; alleen in het geheugen, versturen op Rene's keuze -----
 
-        @JavascriptInterface public String diagnoseStaat() { return Diagnose.staat(ctx).toString(); }
+        /** De stand; per stuk ook "dicht" als zijn tool op slot staat (Diagnose.dicht): dan geeft Java de inhoud niet. */
+        @JavascriptInterface public String diagnoseStaat() {
+            JSONObject s = Diagnose.staat(ctx);
+            JSONArray items = s.optJSONArray("items");
+            if (items != null) {
+                java.util.Set<String> slot = diagSlot();
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject it = items.optJSONObject(i);
+                    if (it != null) try { it.put("dicht", Diagnose.dicht(it.optString("tool"), slot, a.diagVrij, it.optString("id"))); } catch (Exception ignored) { }
+                }
+            }
+            return s.toString();
+        }
+        /** De tools die in dit venster op slot staan (Extra ontgrendelen; zonder schermvergrendeling werkt dat niet). */
+        private java.util.Set<String> diagSlot() {
+            if (!Lock.deviceSecure(ctx)) return java.util.Collections.emptySet();
+            return ToolSlot.voorVenster(ToolSlot.aan(ctx), a.isSolo() ? a.solo : null, Lock.active(ctx));
+        }
+        /** Staat de tool van dit stuk op slot (en is het niet net vrijgegeven)? Een onbekend stuk heeft geen inhoud. */
+        private boolean diagDicht(String id) {
+            Diagnose.Item i = Diagnose.item(id);
+            return i != null && Diagnose.dicht(i.tool, diagSlot(), a.diagVrij, i.id);
+        }
+        /**
+         * Na het slotscherm van de tool (tsVraag): dit ene stuk mag getoond, gekopieerd en verstuurd worden tot de app uit
+         * beeld gaat. Alleen als die tool echt net ontgrendeld is (MainActivity.toolSlotNeem), of niet op slot staat.
+         */
+        @JavascriptInterface public boolean diagnoseVrij(String id) {
+            if (a.isSolo()) return false;
+            Diagnose.Item i = Diagnose.item(id == null ? "" : id);
+            if (i == null) return false;
+            if (diagSlot().contains(i.tool) && a.toolSlotNeem(i.tool) < 0) return false;
+            a.diagVrij = i.id;
+            return true;
+        }
         /** Precies wat er gekopieerd of verstuurd zou worden. */
-        @JavascriptInterface public String diagnoseTekst(String id) { return a.isSolo() ? "" : Diagnose.tekst(id); } // losse app: zonder app-slot, dus geen inhoud
+        @JavascriptInterface public String diagnoseTekst(String id) { return a.isSolo() || diagDicht(id) ? "" : Diagnose.tekst(id); } // losse app: zonder app-slot, dus geen inhoud
         /** Scherm Bezig (een tik op de melding "Tools maakt iets af"): wat nu loopt en wat net klaar is, alleen vaste soorten en tijden. */
         @JavascriptInterface public String doorwerken() { return Doorwerken.json(); }
         /** De interface legt iets vast (bijv. hoeveel QR-codes er gevonden zijn); alleen in het geheugen. */
@@ -2917,7 +2958,7 @@ public class MainActivity extends Activity {
         /** Vanzelf sturen aan of uit (standaard uit). Niet vanuit een losse app: die slaat het app-slot over. */
         @JavascriptInterface public void diagnoseAuto(boolean on) { if (!a.isSolo()) Diagnose.setAuto(ctx, on); }
         @JavascriptInterface public void diagnoseKopieer(String id) {
-            final String tekst = a.isSolo() ? "" : Diagnose.tekst(id);
+            final String tekst = a.isSolo() || diagDicht(id) ? "" : Diagnose.tekst(id);
             if (tekst.isEmpty()) return;
             a.h.post(() -> {
                 try {
@@ -2931,8 +2972,9 @@ public class MainActivity extends Activity {
         }
         /** Eén stuk nu versturen; de uitkomst komt via onDiagnose("" of de reden). */
         @JavascriptInterface public void diagnoseStuur(String id) {
-            if (a.isSolo()) { a.js("onDiagnose", JSONObject.quote("Kan alleen vanuit de gewone app")); return; }
-            new Thread(App.veilig(() -> a.js("onDiagnose", JSONObject.quote(Diagnose.stuur(ctx, id))), () -> a.js("onDiagnose", JSONObject.quote("Versturen lukte niet"))), "diagnose").start();
+            if (a.isSolo()) { a.js("onDiagnose", JSONObject.quote(Taal.tx(ctx, "Kan alleen vanuit de gewone app"))); return; }
+            if (diagDicht(id)) { a.js("onDiagnose", JSONObject.quote(Taal.tx(ctx, "Ontgrendel eerst de tool van deze diagnose"))); return; }
+            new Thread(App.veilig(() -> a.js("onDiagnose", JSONObject.quote(Taal.tx(ctx, Diagnose.stuur(ctx, id)))), () -> a.js("onDiagnose", JSONObject.quote(Taal.tx(ctx, "Versturen lukte niet")))), "diagnose").start();
         }
 
         // ----- Probleem melden (Melding): alleen kenmerken, eerst bekijken, dan pas versturen naar de privé repository -----
@@ -2956,7 +2998,7 @@ public class MainActivity extends Activity {
             new Thread(App.veilig(() -> {
                 JSONObject uit = new JSONObject();
                 String r = Melding.stuur(ctx, code, tool, kort, uit);
-                try { a.js("onMeldingVerstuurd", uit.put("code", code).put("fout", r).toString()); } catch (Exception ignored) { }
+                try { a.js("onMeldingVerstuurd", uit.put("code", code).put("fout", Taal.tx(ctx, r)).toString()); } catch (Exception ignored) { }
             }, () -> a.js("onMeldingVerstuurd", "{\"fout\":\"Versturen lukte niet\"}")), "melding").start();
         }
         /** De stand van de verstuurde meldingen (de issues in de privé repository); antwoord via onMeldingStand. */

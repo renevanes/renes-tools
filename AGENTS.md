@@ -164,7 +164,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   backup). De telefoon verlaat het alleen als Rene een stuk kopieert of na een vraag verstuurt, of als hij Vanzelf sturen
   aanzette (standaard uit, aanzetten vraagt eerst); versturen gaat via `Statistiek.zet` naar de map `diagnose/` van
   dezelfde privé repository, en het scherm toont wat er wegging (tijd, tool, omvang). Een stuk van een tool op slot is
-  pas na dat slotscherm te bekijken (`dgDicht`). Geen geheimen vastleggen (wachtwoorden, sleutels, een betaallink).
+  pas na dat slotscherm te bekijken: Java geeft per stuk `dicht` (`Diagnose.dicht`) en weigert dan tekst, kopiëren en
+  versturen; na het slotscherm geeft `diagnoseVrij` (met `toolSlotNeem`) alleen dat ene stuk vrij, tot de app uit beeld gaat (`diagVrij`). Geen geheimen vastleggen (wachtwoorden, sleutels, een betaallink).
   Een agent leest de mappen `diagnose/` en `logboek/` alleen als die repository aan de sessie gekoppeld is, en neemt er niets uit over
   in de openbare repository (geen echte brieven in tests, issues of commits).
   VPN-sleutels en wachtwoorden blijven versleuteld (`Secure.deviceKey`, AES-GCM) en buiten Android-backups.

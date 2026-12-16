@@ -27,6 +27,7 @@ public class WachtwoordKluisTest {
         formaat();
         bewerken();
         samenvoegen();
+        importVoorbeeld();
         verschil();
         weggehaald();
         verdwenen();
@@ -43,6 +44,30 @@ public class WachtwoordKluisTest {
         versies();
         instellingen();
         System.out.println("WachtwoordKluisTest OK");
+    }
+
+    static void importVoorbeeld() {
+        for (String bron : Arrays.asList(WachtwoordKluis.KEEPASS, WachtwoordKluis.BITWARDEN)) {
+            WachtwoordKluis k = new WachtwoordKluis();
+            k.samenvoegen(bron, Arrays.asList(bron("a", "Mail", "oud", "oud-geheim"),
+                    bron("b", "Weg", "oud", "oud-geheim"), bron("c", "Conflict", "oud", "oud-geheim")), 1);
+            WachtwoordKluis.Item zelf = vind(k, "Conflict").kopie();
+            zelf.wachtwoord = "lokaal-geheim"; k.bewaar(zelf, 2);
+            String eerst = k.json();
+            WachtwoordKluis kandidaat = k.kopieVoorImport();
+            List<String> regels = new ArrayList<>();
+            WachtwoordKluis.Uitkomst u = kandidaat.samenvoegen(bron,
+                    Arrays.asList(bron("a", "Mail", "nieuw", "bron-geheim"),
+                            bron("c", "Conflict", "nieuw", "bron-geheim"), bron("d", "Nieuw", "", "")),
+                    null, 3, regels, false);
+            check(k.json().equals(eerst), "het voorbeeld mag de huidige kluis niet wijzigen");
+            check(u.nieuw == 1 && u.bijgewerkt == 1 && u.weg == 1 && u.conflict == 1);
+            check(regels.size() == 2 && regels.get(0).contains("gebruikersnaam") && regels.get(1).contains("wachtwoord"));
+            check(!regels.toString().contains("-geheim"));
+            check(vind(kandidaat, "Weg") == null && kandidaat.prullenbak.size() == 1);
+            check(vind(kandidaat, "Mail").wachtwoord.equals("bron-geheim"));
+            check(vind(kandidaat, "Conflict").wachtwoord.equals("lokaal-geheim"));
+        }
     }
 
     static void formaat() throws Exception {

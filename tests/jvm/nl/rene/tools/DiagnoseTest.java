@@ -25,6 +25,18 @@ public class DiagnoseTest {
         check(pad.matches("diagnose/2027-01-15T080000Z-ab12cd34-betalen-d7\\.txt") && pad.matches("diagnose/[A-Za-z0-9T_-]{1,120}\\.txt"), "bestandsnaam: map diagnose, tijd, installatie, tool en volgnummer (" + pad + ")");
         check(Diagnose.pad(1L, "x", "../../statistiek/a", "d1/../x").matches("diagnose/[A-Za-z0-9T_-]{1,120}\\.txt"), "een vreemde toolnaam of id komt nooit buiten de map diagnose");
 
+        // Extra ontgrendelen: de inhoud van een stuk van een tool op slot alleen na het slotscherm, en alleen voor dat stuk
+        java.util.Set<String> slot = new java.util.HashSet<>(java.util.Arrays.asList("betalen", "kluis"));
+        check(Diagnose.dicht("betalen", slot, "", "d3") && Diagnose.dicht("betalen", slot, "d2", "d3") && Diagnose.dicht("betalen", slot, null, "d3"), "tool op slot: dicht, ook als een ander stuk vrijgegeven is");
+        check(!Diagnose.dicht("betalen", slot, "d3", "d3"), "net vrijgegeven op het slotscherm: dit ene stuk is open");
+        check(!Diagnose.dicht("nieuws", slot, "", "d3") && !Diagnose.dicht("logboek", slot, "", "d3") && !Diagnose.dicht("betalen", java.util.Collections.emptySet(), "", "d3"), "tool niet op slot (of geen schermvergrendeling): open");
+        check(Diagnose.dicht("betalen", slot, null, null), "zonder id: dicht");
+
+        // Statistiek.zet schrijft alleen eigen bestanden in de vaste mappen (getest vóór er een Context nodig is)
+        check(Statistiek.padOk(pad) && Statistiek.padOk("logboek/2027-01-15T080000Z-ab12cd34.txt") && Statistiek.padOk("beveiligingscheck/a-1.json"), "geldige paden in diagnose/, logboek/ en beveiligingscheck/");
+        for (String fout : new String[]{null, "", "statistiek/2027-01-15.json", "diagnose/../statistiek/x.txt", "diagnose/a/b.txt", "../diagnose/a.txt", "diagnose/a.json", "diagnose/.txt", "Diagnose/a.txt", "diagnose/a.txt\n"})
+            check(!Statistiek.padOk(fout) && "Versturen lukte niet".equals(Statistiek.zet(null, fout, "x", "x")), "Statistiek.zet weigert " + fout);
+
         check(Statistiek.prive("{\"full_name\":\"a/b\",\"private\":true}") && !Statistiek.prive("{\"private\":false}")
                 && !Statistiek.prive("{\"private\":\"true\"}") && !Statistiek.prive("{}") && !Statistiek.prive("") && !Statistiek.prive(null)
                 && !Statistiek.prive("geen json"), "versturen alleen als GitHub de repository precies als privé meldt");

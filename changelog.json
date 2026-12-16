@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.381",
+    "date": "2026-12-16",
+    "changes": [
+      "Diagnose: een stuk van een tool met Extra ontgrendelen geeft de app zelf pas vrij na het slotscherm van die tool, en alleen dat ene stuk tot je de app verlaat.",
+      "Foutrapport en statistieken: meldingen over de bestemming en mislukt versturen (met de foutcode) staan nu ook in het Engels.",
+      "Eén schrijfwijze: WhatsApp-backup (zoals SMS-backup en Spotify-backup) en overal \"backup\" als zelfstandig naamwoord; \"Kies eerst een backup-map\" wijst nu naar Instellingen."
+    ]
+  },
+  {
     "version": "1.380",
     "date": "2026-12-15",
     "changes": [

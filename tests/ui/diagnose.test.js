@@ -59,6 +59,18 @@ const { chromium } = require('playwright');
     await pg.click('#fc-leg'); await pg.waitForTimeout(80);
     await pg.selectOption('#fc-bewaar', '15'); await pg.waitForTimeout(60);
     ok((await pg.evaluate(() => Android._fout.diagLeg && Android._fout.diagBewaar === 15)), 'weer aan, en de bewaartijd is te kiezen');
+    // Een tool met Extra ontgrendelen: Java geeft de inhoud pas na het slotscherm van die tool, en alleen voor dat ene stuk
+    await pg.evaluate(() => { Android.diagnoseWis(); Android._tslot.aan.push('betalen'); tsLaad(); Android.diagnoseLeg('betalen', 'Rekening gelezen', 'Jansen B.V.'); Android.diagnoseLeg('betalen', 'QR-codes gezocht', 'Gevonden: 1'); dgRender(); });
+    const dicht = await pg.evaluate(() => { const s = JSON.parse(Android.diagnoseStaat()), id = s.items[0].id; Android._diag.gekopieerd = ''; Android.diagnoseKopieer(id); return { dicht: s.items.length === 2 && s.items.every(i => i.dicht), tekst: Android.diagnoseTekst(id), vrij: Android.diagnoseVrij(id), kopie: Android._diag.gekopieerd }; });
+    ok(dicht.dicht && dicht.tekst === '' && !dicht.vrij && dicht.kopie === '' && !(await pg.textContent('#st-diag-lijst')).includes('Jansen'), 'tool op slot: de brug geeft geen inhoud, kopieert niet en geeft niets vrij zonder ontgrendelen');
+    const voor = await pg.evaluate(() => { Android._stat.repo = 'renevanes/renes-tools-statistiek'; Android._stat.token = true; const n = Android._diag.sent.length; Android.diagnoseStuur(JSON.parse(Android.diagnoseStaat()).items[0].id); return n; }); await pg.waitForTimeout(120);
+    ok((await pg.evaluate(() => Android._diag.sent.length)) === voor, 'tool op slot: versturen via de brug weigert');
+    await pg.click('#st-diag-lijst .dg-item:first-child button:has-text("Ontgrendelen om te bekijken")'); await pg.waitForTimeout(120);
+    ok(await pg.evaluate(() => tsZichtbaar()), 'ontgrendelen: het slotscherm van de tool');
+    await pg.click('#ts-open'); await pg.waitForTimeout(400);
+    const na = await pg.evaluate(() => { const s = JSON.parse(Android.diagnoseStaat()); return { eerste: s.items[0].dicht, tweede: s.items[1].dicht, tekst: !!document.querySelector('.dg-tekst') && document.querySelector('.dg-tekst').textContent }; });
+    ok(!na.eerste && na.tweede && String(na.tekst).includes('QR-codes gezocht'), 'na het slotscherm: alleen dat ene stuk is te zien (' + JSON.stringify(na) + ')');
+    ok(!(await pg.evaluate(() => Android.diagnoseVrij(JSON.parse(Android.diagnoseStaat()).items[1].id))), 'een ander stuk vrijgeven kan niet met dezelfde ontgrendeling');
     await pg.close();
   }
   await b.close();

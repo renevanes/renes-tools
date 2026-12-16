@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.380",
-  "versionCode": 381,
-  "nativeLevel": 318,
+  "versionName": "1.381",
+  "versionCode": 382,
+  "nativeLevel": 319,
   "web": "index.html",
-  "webSha256": "1fdf8fa4b1a73eb5cc089cba74e78113fb7cbe4ba728295eb6d3e067b57055a9",
+  "webSha256": "390fa7a5e25739380311dcb40c95038e7446e68f8b04daa68b95fa49dc7f2bdc",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "98f3f4ec86f847d78fecc412523a8087c88cd2afb6e4ff172771a947980af2a1",
+  "apkSha256": "daa6142a20030dce317b5474c9d035dc7e3c241e9f57e3bdb8d4c88493677106",
   "apkBytes": 33935511,
   "changelog": [
+    {
+      "version": "1.381",
+      "date": "2026-12-16",
+      "changes": [
+        "Diagnose: een stuk van een tool met Extra ontgrendelen geeft de app zelf pas vrij na het slotscherm van die tool, en alleen dat ene stuk tot je de app verlaat.",
+        "Foutrapport en statistieken: meldingen over de bestemming en mislukt versturen (met de foutcode) staan nu ook in het Engels.",
+        "Eén schrijfwijze: WhatsApp-backup (zoals SMS-backup en Spotify-backup) en overal \"backup\" als zelfstandig naamwoord; \"Kies eerst een backup-map\" wijst nu naar Instellingen."
+      ]
+    },
     {
       "version": "1.380",
       "date": "2026-12-15",
@@ -154,15 +163,8 @@
         "Wachtwoordkluis is nu een echte wachtwoordmanager: met Wachtwoorden openen (vingerafdruk of schermslot) zoek, bekijk, kopieer, voeg toe, bewerk en verwijder je logins en notities, met een generator voor sterke wachtwoorden en 2FA-codes. De kluis staat versleuteld in Tools en gaat mee in de versleutelde back-up van alle appgegevens.",
         "KeePass en Bitwarden vullen je wachtwoorden aan (Wachtwoorden → Bronnen); Bitwarden kan dat ook vanzelf na elke sync. Wat je zelf aanpast blijft staan; verandert het ook in de bron, dan kies je zelf welke versie. 2FA-sleutels uit KeePass en Bitwarden komen mee."
       ]
-    },
-    {
-      "version": "1.361",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoordkluis: nieuw scherm Alle wachtwoorden. Ontgrendel KeePass en Bitwarden samen en zoek in één lijst; bij elk item staat uit welke kluis het komt."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-381-98f3f4ec86f8.apk",
-  "webSig2": "FZaIXdZWXWWa4QNENyLLXMC3jjI15zAlC0G3dWIKnD2AvC4BvoVl2iZrJ51JAQtxPWHhtWUFsAo0soYt7pARhDCMw54UGQVWxzMifEc6pzGmolD4HOI1MZmfWQvNtApGp76xOU093wCKzvm0oOCpD/pXpVNk/UbNLb6lGV91WFQkgPPQzxKFwC7hJXbhKKpFgsXJL3u+qaNE671Bf2mCnOJJmj4HLDmVrStK0D/MvHAbArlDyH/c/lCvw/9yQI0IHHwuqYj42QjqoytyuZMy0G2IU4/LzwZTwNPmb0NoldfNyrkjTE30ZJo492bB18vpw5iurTxh8Vv44/a6aO6zroDMG6w1QtPwurfMvY0A5e3WqUpWSEP3zuXyYFZ4zFK1qBaMzeJxDVpIMeZsgpXp+P0nFTTflgDrn9c6geu+/svL/dSAG1ChfUJsbYlCLISF+r+7ATlf8gik9yGda172W8AddpaoL/1/ynnzylkbMYd8e6UhdDDPJCpZ2OIz/rOt"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-382-daa6142a2003.apk",
+  "webSig2": "MTGz83PkEN40cfELEHN+D0YWzmltx4XrMRZIJ6MeqOUlB2V+9nY2s4QyVkG6uFbRxuk9blpuX477Dsjg/i1zzSPPEF6VGyvPRSdWahAF7IXbhZf4nxUvjJwuwffdpMghS19KxKYTT2mZnfRmPhQUBD2dL7uF4DzfNZ74zCMj9b+nN6UbrGFMx4O7s1cg0QbEPhSXrEL8ygA+5cFz/yLQe48YZcOfpiv9DOFNJ+LZAEYvUX7lqfpa6TS24gkll7Ii+drA7oPbS79v9ET18yJdVS2gM+CHtSKn90D5PSM8077D+ypT08lRv27tZnIQy4QOasTUwhx0mFj1ofHBVKX7UF7+Q7pB2dyfovMTeQnlw/qbPRo2qJ3ScyX6wpr3LwoU+xUnA+WnMLwzHiPAQF76C9K/tY1iFMT0jLtBzu90lmS1J7uxd9ZM3oDGbePbNEyZjQAvMdUYWoXUGH7bJtf6haAyYgUhSlmJHou1t192eGCiJFTltEROMYnxxeBz55M8"
 }
