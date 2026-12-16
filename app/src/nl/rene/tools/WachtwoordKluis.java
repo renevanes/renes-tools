@@ -116,6 +116,29 @@ final class WachtwoordKluis {
         }
     }
 
+    WachtwoordKluis kopieVoorImport() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        for (Item i : items) k.items.add(i.kopie());
+        for (Item i : prullenbak) k.prullenbak.add(i.kopie());
+        k.weg.addAll(weg); k.kpMappen = kpMappen; k.eigenMappen.addAll(eigenMappen);
+        k.hernoemd.putAll(hernoemd); k.dagen = dagen; k.maxVersies = maxVersies; k.opgeruimd = opgeruimd;
+        return k;
+    }
+
+    /** Alleen labels en veldnamen: nooit de waarden die verschillen. */
+    static List<String> wijzigSoorten(Item oud, Item nieuw, boolean en) {
+        List<String> uit = new ArrayList<>();
+        if (!oud.soort.equals(nieuw.soort)) uit.add(en ? "type" : "type");
+        if (!oud.titel.equals(nieuw.titel)) uit.add(en ? "title" : "naam");
+        if (!oud.gebruiker.equals(nieuw.gebruiker)) uit.add(en ? "username" : "gebruikersnaam");
+        if (!oud.wachtwoord.equals(nieuw.wachtwoord)) uit.add(en ? "password" : "wachtwoord");
+        if (!oud.notitie.equals(nieuw.notitie)) uit.add(en ? "note" : "notitie");
+        if (!oud.websites.equals(nieuw.websites)) uit.add(en ? "websites" : "websites");
+        if (!oud.totp.equals(nieuw.totp)) uit.add("2FA");
+        if (!oud.map.equals(nieuw.map)) uit.add(en ? "folder" : "map");
+        return uit;
+    }
+
     /** Uitkomst van samenvoegen: alleen aantallen. */
     static final class Uitkomst {
         int nieuw, bijgewerkt, conflict, weg, losgemaakt, overgeslagen, verplaatst;
@@ -788,6 +811,11 @@ final class WachtwoordKluis {
      * {@code ookAanwezig}: id's die wel in de bron staan maar niet te lezen waren; die gaan niet weg.
      */
     Uitkomst samenvoegen(String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig, long nu) {
+        return samenvoegen(bron, lijst, ookAanwezig, nu, null, false);
+    }
+
+    Uitkomst samenvoegen(String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig, long nu,
+            List<String> verschillen, boolean en) {
         if (!KEEPASS.equals(bron) && !BITWARDEN.equals(bron)) throw new IllegalArgumentException("bron");
         Uitkomst u = new Uitkomst();
         if (KEEPASS.equals(bron) && !lijst.isEmpty()) kpMappen = true;
@@ -818,6 +846,7 @@ final class WachtwoordKluis {
             } else if (oud.vinger.equals(nieuw.vinger)) {
                 oud.conflict = null; // de bron zegt weer wat hij eerder zei: geen verschil meer om te melden
             } else if (!oud.eigen) {
+                meldVerschil(verschillen, oud, nieuw, en ? "Updated" : "Bijgewerkt", en);
                 if (!velden(oud, nieuw)) versieVan(oud, nu, bron);
                 if (!oud.wachtwoord.equals(nieuw.wachtwoord)) oud.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
                 oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
@@ -828,6 +857,7 @@ final class WachtwoordKluis {
                 // Rene paste het zo aan als de bron het nu zegt: weer gelijk, het volgt de bron weer.
                 oud.vinger = nieuw.vinger; oud.eigen = false; oud.conflict = null;
             } else if (oud.conflict == null || !oud.conflict.vinger.equals(nieuw.vinger)) {
+                meldVerschil(verschillen, oud, nieuw, en ? "Conflict" : "Conflict", en);
                 oud.conflict = nieuw;
                 u.conflict++;
             }
@@ -849,6 +879,14 @@ final class WachtwoordKluis {
             weg.clear(); weg.addAll(nogNodig);
         }
         return u;
+    }
+
+    private static void meldVerschil(List<String> regels, Item oud, Item nieuw, String soort, boolean en) {
+        if (regels == null || regels.size() >= 30) return;
+        List<String> velden = wijzigSoorten(oud, nieuw, en);
+        StringBuilder regel = new StringBuilder(soort).append(" · ").append(kap(oud.titel, 80));
+        for (int n = 0; n < velden.size(); n++) regel.append(n == 0 ? ": " : ", ").append(velden.get(n));
+        regels.add(regel.toString());
     }
 
     /** Bitwarden-regels als items voor {@link #samenvoegen}. */
@@ -932,9 +970,9 @@ final class WachtwoordKluis {
     }
 
     /** Bewaart een momentopname; een oudere momentopname dan de laatst geschreven wordt overgeslagen. */
-    static void schrijf(Context c, String json, long volgnummer) throws Exception {
+    static boolean schrijf(Context c, String json, long volgnummer) throws Exception {
         synchronized (LOCK) {
-            if (volgnummer > 0 && volgnummer <= geschreven) return;
+            if (volgnummer > 0 && volgnummer <= geschreven) return false;
             byte[] b = json.getBytes(StandardCharsets.UTF_8);
             try {
                 if (b.length > MAX_BYTES) throw new Exception("te groot");
@@ -942,6 +980,7 @@ final class WachtwoordKluis {
                 if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("map");
                 Kluis.writeEncrypted(f, b);
                 if (volgnummer > 0) geschreven = volgnummer;
+                return true;
             } finally { java.util.Arrays.fill(b, (byte) 0); }
         }
     }
