@@ -1,0 +1,1 @@
+Ontvangen verzoek ondertekenen: een formulier dat de andere ouder in een PDF-lezer invulde (met formuliervelden of annotaties) opent nu gewoon. Tools zet wat erop staat vanzelf vast in de pagina, zodat je kunt ondertekenen zonder eerst zelf een vlakke kopie te maken.

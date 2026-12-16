@@ -186,6 +186,10 @@ final class ReisVerzoek {
             data = FacturenGmail.base64url(FacturenDrive.apiGroot(c, API + "/messages/" + id + "/attachments/" + b.optString("id")).optString("data"));
         else throw new Exception(Taal.T("Deze bijlage is niet te lezen"));
         if (!Facturen.isPdf(data)) throw new Exception(Taal.T("De bijlage is geen PDF"));
+        // Ingevuld in een PDF-lezer = formuliervelden of annotaties: vanzelf plat maken (wat erop staat blijft zichtbaar).
+        PdfPlat.Uitkomst plat = PdfPlat.plat(data);
+        if (plat.veranderd()) App.log(c, "REISVERZOEK", "plat gemaakt: " + plat.getekend + " getekend, " + plat.weg + " weggelaten");
+        data = plat.pdf;
         PdfSplit split = new PdfSplit(data);
         int paginas = split.pageCount();
         if (paginas < 1 || paginas > 30) throw new Exception(Taal.T("Deze PDF kan niet worden ondertekend"));

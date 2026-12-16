@@ -1234,6 +1234,12 @@ reistoestemming); Java `ReisVerzoek` (zuiver deel in `ReisVerzoekTest`), `ReisBr
 - **Zoeken** via de Google-koppeling van Facturen (recht `gmail`, alleen lezen): `ReisVerzoek.zoekvraag` (PDF-bijlage,
   `newer_than`, zoekwoorden ook als bestandsnaam, eventueel `from:`), hooguit `MAX_MAILS`. Instellingen in store `reisZoek`
   (`dagen` uit `RV_DAGEN`, standaard 7; `woorden`; `afzenders`), de plaats in `reisPlaats`, een eigen tekst in `reisTekst`.
+- **Plat maken** (`PdfPlat`, zuiver, `PdfPlatTest`; wens van Rene 16-12-2026: een in een PDF-lezer ingevuld formulier gaf
+  "Deze pagina bevat annotaties of formuliervelden"): `laad` maakt een PDF met annotaties vanzelf plat in een nieuw bestand
+  (`PdfSplit.Writer`): het uiterlijk van elk zichtbaar veld of elke annotatie (`/AP /N`, bij een vinkje de stand uit `/AS`)
+  wordt een formulier-XObject bovenop de pagina-inhoud; een tekst- of keuzeveld zonder uiterlijk krijgt er een in Helvetica
+  uit `/V` en `/DA`; verborgen annotaties en popups vallen weg, net als `/AcroForm`. Hooguit `MAX_PAGINAS`/`MAX_ANNOTATIES`.
+  Logregel alleen aantallen.
 - **Het formulier** (`laad`) staat alleen in het geheugen van Java (`pdf`, `mail`), weg bij `reisSluit` (verlaten, behalve
   naar `RV_ONDERWEG`) of als de app stopt. Voorbeeld via een tijdelijk bestand in de cache dat meteen weg gaat.
 - **Ondertekenen**: `rvLaag` tekent alleen het blok van de gekozen toestemminggever (`FM_REIS_POS`, zonder BSN), datum,
