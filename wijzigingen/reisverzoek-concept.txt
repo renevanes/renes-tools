@@ -1,1 +1,0 @@
-Ontvangen reisverzoek: apart van een nieuwe reis maken, wordt bewaard als concept (later verder), ingevulde velden zijn te verbeteren, vergelijken met je vaste gegevens, plaats van ondertekening standaard je woonplaats, en de ID-kopie (paspoort, ID-kaart of rijbewijs) mee of niet, met een passende mailtekst.
