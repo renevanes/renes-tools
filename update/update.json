@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.384",
-  "versionCode": 385,
-  "nativeLevel": 322,
+  "versionName": "1.385",
+  "versionCode": 386,
+  "nativeLevel": 323,
   "web": "index.html",
-  "webSha256": "ee0b5f1f583d6017a409be92007df847e452309d612424d40a1b617ee5520498",
+  "webSha256": "ebe9a13eb58b40361c81565e49c1e84d04be9a254d70335d540b136a9b26dd43",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "c74e5de578074edae4c2efd94b7f8e37a488c9189c1ca1c171c42c074210019d",
-  "apkBytes": 33972375,
+  "apkSha256": "dace5e2a83c54f7adb21d0b59e7dfecd9de10bafa2e8c20c97669aaf705397f0",
+  "apkBytes": 33980567,
   "changelog": [
+    {
+      "version": "1.385",
+      "date": "2026-12-16",
+      "changes": [
+        "Ontvangen verzoek ondertekenen: een formulier dat de andere ouder in een PDF-lezer invulde (met formuliervelden of annotaties) opent nu gewoon. Tools zet wat erop staat vanzelf vast in de pagina, zodat je kunt ondertekenen zonder eerst zelf een vlakke kopie te maken."
+      ]
+    },
     {
       "version": "1.384",
       "date": "2026-12-16",
@@ -158,16 +165,8 @@
       "changes": [
         "Documentlezer: een Word-document staat er nu met zijn opmaak, als een witte pagina: lettergrootte, kleuren, markeringen, uitlijning, inspringen, witregels, plaatjes op hun breedte en gekleurde tabelcellen."
       ]
-    },
-    {
-      "version": "1.365",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoorden ziet er nu uit zoals bekende wachtwoordmanagers: een letter per item, het wachtwoord kopiëren met één tik, lang drukken voor meer, filters (favorieten, logins, notities, 2FA, mappen) en sorteren. Een item toont zijn gegevens in overzichtelijke kaarten met een sterktemeter.",
-        "Nieuw in Wachtwoorden: favorieten en mappen, een generator met een schuif voor de lengte, en een gezondheidscheck (schildje bovenaan) voor zwakke, dubbele en oude wachtwoorden, alleen op de telefoon."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-385-c74e5de57807.apk",
-  "webSig2": "PbQVh+ZLjKqLewlV+SlqIDQ9ybDnZ5hMkomALH3tkP9zpP5K42Va2PoAbNbj4UWIpiArXCdUADN3GnBl8Y6/Z79pYhCivdq407QVtmOsEts21NdpsORRPJujtTrviBUuzW03hWwRO8Q3zXEqK4WS0xGML+i1E3ULLvUuOaVYeSb5R92lKQZs3n4n0tre21p40EsaVk8/1rr+8jgHGLI4Xrux2GnOhz19DqB5J/k8vk+429RldBabxt3kFK2l4WYk31pijjWoTmyBew1PmDrNyLXmU3OYLd6GdBB1pgEhbUsTr/4cWM4YhSanQBZkebEfba4a/IP3wOHmCGUAVrAOpEeemGfPLIaXeh5kB1Pm7c9aDROcveNpBGy/7H5idHXBCvq5oYsHmh3uPhlxHkPoetzYDKMIR04DAiLaZ2jcknPiedqRXk12sk7zU8aiwP3wiC1C8by86vxmdAzVEItGkJEBfF2Fx2feshj8fjVzxdywgnMiY0uDQXjYhP63VWwT"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-386-dace5e2a83c5.apk",
+  "webSig2": "idE/QaPYOIBN3aXfBbFu6iN+M2C0tqVeD7QsOotn4pIXwJi6ULPEBdP0mARQ8CsErhqWnJDK+3LTSRvt6fZLUfREaQQVR1U01wd1LhoZqVR9cTUktZLc24FlB4oLcbB81IF/wVAJohAA2wkrp8S3s9TAhl3hKJcZ+ou+mxa+R73ToUMVFUndSvJfKqOhQ8hderuM8tdfSgPypsDqXah2/fb9l68+GFCyBMnXj7mC5SVyIxZMxj26hpYNTJf8Qz9VX0aL1P6iMnx6Q2qRkOMoFwzPB0EWCCnRKz4Q9AO/0LVWJsRX//Thb1J2xnAqBvmvFzg/JJXdBHrZfpCchhIb+kbJpRNydZ6u8K+jTlDdK9S0do3DE/mfAJQmO9JlcDKFR5c5QfO6UBWgLtO1nkdfJL9YcpGgbCOeAE/ojtOZoPadEBad4FJ+BG/ZMK0/4as+GpPKh5dzJjoivtidNdOuR4ikUHnZRvfz2owPIoSlmr4sRDj7r5IebjI1Hz2ywI66"
 }
