@@ -164,7 +164,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   backup). De telefoon verlaat het alleen als Rene een stuk kopieert of na een vraag verstuurt, of als hij Vanzelf sturen
   aanzette (standaard uit, aanzetten vraagt eerst); versturen gaat via `Statistiek.zet` naar de map `diagnose/` van
   dezelfde privé repository, en het scherm toont wat er wegging (tijd, tool, omvang). Een stuk van een tool op slot is
-  pas na dat slotscherm te bekijken (`dgDicht`). Geen geheimen vastleggen (wachtwoorden, sleutels, een betaallink).
+  pas na dat slotscherm te bekijken: Java geeft per stuk `dicht` (`Diagnose.dicht`) en weigert dan tekst, kopiëren en
+  versturen; na het slotscherm geeft `diagnoseVrij` (met `toolSlotNeem`) alleen dat ene stuk vrij, tot de app uit beeld gaat (`diagVrij`). Geen geheimen vastleggen (wachtwoorden, sleutels, een betaallink).
   Een agent leest de mappen `diagnose/` en `logboek/` alleen als die repository aan de sessie gekoppeld is, en neemt er niets uit over
   in de openbare repository (geen echte brieven in tests, issues of commits).
   VPN-sleutels en wachtwoorden blijven versleuteld (`Secure.deviceKey`, AES-GCM) en buiten Android-backups.
@@ -1785,11 +1786,11 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   volgende vanzelf: `doorVanzelf`), hervatten, zelf pauzeren (niet een losgekoppelde koptelefoon: `vanzelf`), spoelen,
   terug/vooruit, slaaptimer, de volumeknoppen (`FijnVolume.tel`, dus alleen met Fijner volume), de telefoon ontgrendelen (`ACTION_USER_PRESENT`, alleen
   zolang de speler loopt) en Tools openen (`MainActivity.onResume`). Loopt zonder slaaptimer een aflevering af en duurt de
-  beurt al `langDrempel` minuten (standaard 120; 60–240; geteld vanaf het begin van het nachtvenster), binnen het nachtvenster `langVan`–`langTot` (wandklok in de
-  app-zone, standaard 22:00–08:00) en is het laatste teken langer dan `WAKKER_MS` (een half uur) geleden, dan komt hij in
+  beurt al `langDrempel` minuten (standaard 120; 60–240; geteld vanaf het begin van de avond), binnen de avond (`PodcastZacht.avond`, zie
+  "De avond" hieronder) en is het laatste teken langer dan `WAKKER_MS` (een half uur) geleden, dan komt hij in
   dezelfde lijst met `soort: "lang"` en sessie = het begin van de beurt (een kort moment wakker 's nachts keurt dus niet de
   rest van de nacht goed). In de auto (`UI_MODE_TYPE_CAR`) telt het altijd als gehoord. Bij `vanzelf` zet zelf pauzeren,
-  stoppen, het einde van de rij, de Chromecast of een andere app die het geluid overneemt die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`, `langVan`, `langTot`;
+  stoppen, het einde van de rij, de Chromecast of een andere app die het geluid overneemt die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`;
   brug `podSlaap().lang`/`podLangZet`), kaart `#ps-lang` op Instellingen van Podcasts → Avond en slapen (`psLangRender`), alleen als
   `slaapTerug` niet uit staat. De lijst noemt de reden (`slpWaarom`). Niets over ontgrendelen of tijden komt in het logboek.
 
@@ -1848,9 +1849,14 @@ scherm `s-podep`, test `tests/ui/podcast-lezen.test.js`.
 
 ## Podcasts: zacht beginnen, terug naar wat er speelde, starttijd
 Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `tests/ui/podcast-terug-zacht.test.js`.
+- **De avond** (wens van Rene, 15-12-2026: één avond in plaats van losse tijden): Zacht beginnen, Scherm 's avonds zacht
+  (`Helderheid`) en Misschien gemist (`PodcastWakker`) gebruiken dezelfde tijden: `PodcastZacht.avond` (`zachtVan`/`zachtTot`
+  in de prefs van Podcasts, standaard 20:00–07:00, wandklok in de app-zone). Andere tijden = `PodcastZacht.zetAvond` (ook vanuit
+  `helderheidZet` met van/tot), die Helderheid meteen opnieuw laat kijken. Kaart `#ps-avond` bovenaan Avond en slapen
+  (`psAvondRender`/`psAvond`), en de tijden op de kaart `#st-hh` bij Weergave; register `podcast.zachtvan`/`podcast.zachttot`.
 - **Zacht beginnen** (`PodcastZacht`, kaart `#ps-zk` op Instellingen van Podcasts → Avond en slapen, `46b-fijn-volume.js`; brug `podZacht`/`podZachtZet`):
   begint een luisterbeurt (Afspelen of een aflevering kiezen terwijl er `PAUZE_MS` of langer niets speelde; `speeldeTot`) in
-  de avond (standaard 20:00–07:00, app-zone; of altijd, of uit), dan gaat het mediavolume eerst naar een zacht niveau
+  de avond (zie "De avond"; of altijd, of uit), dan gaat het mediavolume eerst naar een zacht niveau
   (`zachtPct`, standaard 7% = de onderste stap van Android). Alleen omlaag, of van stil naar dat niveau; daarna is het
   volume van Rene, ook als de speler vanzelf doorgaat. Niet in de auto (`UI_MODE_TYPE_CAR`), niet bij een vast volume en,
   als Rene dat kiest, alleen op de luidspreker van de telefoon. Het gaat via `FijnVolume.schuifNaar`. De interface meldt
@@ -1928,16 +1934,14 @@ alsnog wat de speler altijd doet. Niets over de oproep wordt bewaard of gelogd. 
 Wens van Rene (01-12-2026), zoals Zacht beginnen bij het volume. Instellingen → Weergave, kaart `#st-hh`
 (`25c-helderheid.js`, prefix `hh`; brug `helderheid`/`helderheidZet`/`helderheidToestemming`/`helderheidProef`; register
 `weergave.helderheid`); Java `Helderheid` (zuiver deel `avond`/`stap`/`waarde`/`minuut`, `HelderheidTest`). Wordt het avond
-(als Tools donker wordt, `themaAvond`: het thema zonder "tijdelijk andersom" (`zonderTmp`); bij Systeem pas na een keer
-echt licht gezien (`zagDag`, `zagDagNa`), en een toegepaste avond loopt door tot het licht is; een vast thema Licht of Donker nooit, dat staat zichtbaar op de kaart; of op vaste tijden van–tot in
-de app-zone), dan zet Tools de helderheid van de telefoon één keer laag (`pct`, 1–60% van `max()`: meestal 255, bij sommige
+(de tijden van "De avond" bij Podcasts, `PodcastZacht.avond`; niet meer met het thema mee), dan zet Tools de helderheid van de telefoon één keer laag (`pct`, 1–60% van `max()`: meestal 255, bij sommige
 merken meer); Android kan de automatische helderheid niet begrenzen, dus die gaat dan uit. Alleen omlaag; daarna is de
 helderheid van Rene (`toegepast` tot de ochtend). 's Ochtends (keuze `terug`, standaard aan, `ochtend`) komt de oude stand
 terug als die er nog staat zoals Tools hem zette, en de automatische helderheid die Tools uitzette altijd (tenzij Rene die
 zelf al weer aanzette). **Opnieuw zacht na een pauze** (wens van Rene, 09-12-2026: om bedtijd stond het scherm weer hoger): zolang het avond is en al zacht gezet, kijkt een wekker zonder wekken elke `NACHT_KIJK_MS`; stond het scherm `UIT_MS` (een half uur) uit (`uitSinds`, elke keer kijken uit gezien en geen keer gemist: `vorigeKijk`; of de wekker de processor sliep zo lang sinds de vorige keer kijken: `slaapBij`, elapsedRealtime min uptimeMillis, alleen bij de eigen wekker: `pas(c, true)`), dan nog een keer zacht (`nacht`, zuiver; `zetOpnieuw`, alleen omlaag, één keer per pauze, nooit midden in gebruik; in een gesprek telt het scherm als aan; een wekker die er al staat blijft staan als de app start, `plan(c, aan, vanWekker)`). Wat terug moet staat vóór het schrijven in de prefs (`commit`), ook bij Even laten zien (`proef`:
 stopt de app tijdens de proef, dan zet `pas` het terug); zonder toestemming blijft het bewaard tot het weer mag. Plannen met
-een wekker zonder wekken via `AlarmReceiver` (`Helderheid.ACTION`, ook bij een wissel van het thema, `themeSet`, het starten
-van de app en na een herstart); volgt Tools de telefoon (Systeem), dan kijkt hij elke `KIJK_MS`. Vraagt de toestemming
+een wekker zonder wekken via `AlarmReceiver` (`Helderheid.ACTION`, op het begin en einde van de avond, ook bij andere avondtijden, het starten
+van de app en na een herstart). Vraagt de toestemming
 "Systeeminstellingen wijzigen" (`WRITE_SETTINGS`, `Settings.System.canWrite`; Rene geeft die zelf), niet in de Play-versie.
 Instellingen in `helderheid` (gaan mee in backups), de toestand van deze avond in `KEY_SKIP`. Logsoort `HELDERHEID` alleen
 vaste woorden. Test: `tests/ui/helderheid.test.js`.
@@ -2168,7 +2172,8 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   de gewone export) of met het account versleuteld (de gebruikerssleutel: bewaard, of uit het hoofdwachtwoord en de
   cloudkopie; items van een organisatie overgeslagen). CSV weigert hij (geen id's). Logins en notities met map, 2FA,
   websites en favoriet (alleen voor een nieuw item); `bronId` = de id van Bitwarden, dus de cloudsync vindt dezelfde items.
-  Importeren voegt alleen aan (`samenvoegen(…, alleenAanvullen)`). Bestand kiezen met `ACTION_OPEN_DOCUMENT` vanuit de
+  Importeren gaat via Bekijk wijzigingen (`bekijkImport(…, alleenAanvullen)`) en voegt alleen aan; de Bitwarden-sync daar met
+  `bitwardenAanwezig` en `nieuweKopie`. Bestand kiezen met `ACTION_OPEN_DOCUMENT` vanuit de
   manager (`EXPORT`; zolang verborgen zoals bij een bronvenster; langer dan `EXPORT_KORT_MS` in de kiezer = eerst opnieuw de
   schermvergrendeling, ook met een gekozen bestand: `exportWacht`); een cloudkopie ouder dan een geïmporteerd item
   (`updated` < `gemaakt`) haalt dat item niet weg; gearchiveerde items slaat de export over zoals de cloudkopie; de bytes alleen in het geheugen, de versleutelde export (`exportRoot`) weg bij sluiten.

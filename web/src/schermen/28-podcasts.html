@@ -391,6 +391,14 @@
       <p class="note" id="ps-avm-scherm" hidden>Het scherm kan pas zacht als Tools systeeminstellingen mag wijzigen: zie Scherm 's avonds zacht op het tabblad Zacht hieronder.</p>
       <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Aan- en uitzetten kan hier, met de knop Avond in de speler en met de tegel Avondmodus in de snelle instellingen van Android (veeg twee keer omlaag, tik op het potlood en sleep de tegel erbij). Het volume en het scherm gaan naar de lage standen van Zacht beginnen en Scherm 's avonds zacht. Ze gaan alleen omlaag. Heb je ze intussen zelf veranderd, dan blijven ze bij het uitzetten zoals jij ze zette.</p></div></details>
     </div>
+    <div class="card" id="ps-avond" hidden>
+      <h2><span class="ui-icon" data-icon="clock" aria-hidden="true"></span>De avond</h2>
+      <div class="row" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap">
+        <label class="aetime">Van <input type="time" id="ps-avond-van" onchange="psAvond()"></label>
+        <label class="aetime">tot <input type="time" id="ps-avond-tot" onchange="psAvond()"></label>
+      </div>
+      <p class="hint">Geldt voor Zacht beginnen, Scherm 's avonds zacht en Misschien gemist.</p>
+    </div>
     <div class="card" id="ps-zk" hidden data-tab="Zacht">
       <h2><span class="ui-icon" data-icon="volume" aria-hidden="true"></span>Zacht beginnen</h2>
       <p class="hint">Begin je met luisteren, dan zet de speler het volume eerst zacht: zacht, maar nog net hoorbaar. Daarna zet je het zelf harder of zachter; zolang je luistert blijft het zoals jij het zet.</p>
@@ -401,10 +409,6 @@
         <option value="uit">Uit</option>
       </select>
       <div id="ps-zacht-meer">
-        <div class="row" id="ps-zacht-tijd" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap">
-          <label class="aetime">Van <input type="time" id="ps-zacht-van" onchange="psZacht()"></label>
-          <label class="aetime">tot <input type="time" id="ps-zacht-tot" onchange="psZacht()"></label>
-        </div>
         <label class="f" for="ps-zacht-pct">Hoe zacht</label>
         <input type="range" id="ps-zacht-pct" min="1" max="40" step="1" oninput="psZachtTxt()" onchange="psZacht()" style="width:100%">
         <p class="hint" id="ps-zacht-pt" role="status"></p>
@@ -432,22 +436,12 @@
           <p class="hint">Tools mag de helderheid nog niet wijzigen. Zet bij Android "Systeeminstellingen wijzigen" aan voor Tools.</p>
           <button class="big tonal" onclick="Android.helderheidToestemming()">Toestemming geven</button>
         </div>
-        <label class="f" for="ps-hh-wanneer">Wanneer</label>
-        <select class="sel" id="ps-hh-wanneer" onchange="hhZet({ wanneer: this.value })">
-          <option value="thema">Als Tools donker wordt</option>
-          <option value="tijden">Op vaste tijden</option>
-        </select>
-        <p class="note warn" id="ps-hh-nooit" hidden>Het thema van Tools staat vast op licht of donker en wisselt dus niet vanzelf. Kies Op vaste tijden, of zet het thema op automatisch.</p>
-        <div class="row" id="ps-hh-tijd" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap;display:none">
-          <label class="aetime">Van <input type="time" id="ps-hh-van" onchange="hhZet({ van: this.value })"></label>
-          <label class="aetime">tot <input type="time" id="ps-hh-tot" onchange="hhZet({ tot: this.value })"></label>
-        </div>
         <label class="f" for="ps-hh-pct">Hoe zacht</label>
         <input type="range" id="ps-hh-pct" min="1" max="60" step="1" oninput="hhPctTxt('ps')" onchange="hhZet({ pct: +this.value })" style="width:100%">
         <p class="hint" id="ps-hh-pt"></p>
         <button class="big ghost" onclick="hhProef()">Even laten zien</button>
         <div class="sw"><span>'s Ochtends terugzetten<small>De automatische helderheid en de stand van daarvoor weer terug, als je hem 's avonds niet zelf veranderde</small></span><button class="tg" id="ps-hh-terug" role="switch" aria-checked="true" onclick="hhZet({ terug: !(hh.terug !== false) })" aria-label="'s Ochtends terugzetten"></button></div>
-        <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Android kan de automatische helderheid niet begrenzen. Daarom zet Tools hem 's avonds uit en het scherm op deze lage stand, aan het begin van de avond en opnieuw als het scherm een half uur uit stond. Staat het scherm al lager, dan verandert er niets. Als Tools donker wordt volgt het thema van Tools (Instellingen → Weergave), zonder de maan of zon die je in een tool even kiest; volgt het thema de telefoon, dan telt pas de overgang van licht naar donker. Op vaste tijden geldt van en tot. Het percentage is de stand die Android krijgt; de schuif van Android toont dezelfde stand vaak verder naar rechts.</p></div></details>
+        <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Android kan de automatische helderheid niet begrenzen. Daarom zet Tools hem 's avonds uit en het scherm op deze lage stand, aan het begin van de avond en opnieuw als het scherm een half uur uit stond. Staat het scherm al lager, dan verandert er niets. De avond zijn de tijden bovenaan dit scherm. Het percentage is de stand die Android krijgt; de schuif van Android toont dezelfde stand vaak verder naar rechts.</p></div></details>
       </div>
     </div>
     <div class="card" id="ps-slt" data-tab="Slaaptimer">
@@ -496,10 +490,6 @@
             <option value="180">3 uur</option>
             <option value="240">4 uur</option>
           </select>
-          <div class="row" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap">
-            <label class="aetime">'s Nachts van <input type="time" id="ps-lang-van" onchange="psLang()"></label>
-            <label class="aetime">tot <input type="time" id="ps-lang-tot" onchange="psLang()"></label>
-          </div>
           <p class="hint" id="ps-lang-u" role="status"></p>
         </div>
       </div>

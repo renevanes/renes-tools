@@ -89,15 +89,17 @@ public final class WachtwoordenActivity extends Activity {
     private JSONObject exportRoot;
     /** Gekozen export die wacht op de schermvergrendeling (de kiezer stond te lang open). */
     private Uri exportWacht;
+    /** De meldingsregel van Importeren (voor het lezen van een export). */
+    private TextView bronM;
     private String bronSoort;
     private long kpVoor;
-    private TextView bronM;
     private boolean en, confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
     private int schrijvers;
-    private View inhoud;
+    private LinearLayout inhoud;
     private WachtwoordKluis kluis;
     private String zoek = "";
-    private int lijstPositie;
+    private int lijstPositie, lijstOffset;
+    private AlertDialog wijzigingsVraag;
     /** Wat terug doet op dit scherm (null = sluiten). */
     private Runnable terug;
     private TextView getoond;
@@ -199,8 +201,41 @@ public final class WachtwoordenActivity extends Activity {
         else finish();
     }
 
+    private AlertDialog importVenster;
+    private byte[] importSleutel;
+    private boolean importDicht;
+    private long importSessie;
+
+    private synchronized void wisImportSleutel() {
+        if (importSleutel != null) Arrays.fill(importSleutel, (byte) 0);
+        importSleutel = null;
+    }
+
+    private synchronized long importSessie() { return importSessie; }
+
+    private synchronized void houdImportSleutel(byte[] sleutel, long sessie) {
+        if (importDicht || importSessie != sessie) return;
+        wisImportSleutel();
+        importSleutel = sleutel.clone();
+    }
+
+    private synchronized void vervalImportSessie() {
+        importSessie++;
+        wisImportSleutel();
+    }
+
+    private void sluitImportVenster() {
+        AlertDialog venster = importVenster;
+        importVenster = null;
+        if (venster != null) venster.dismiss();
+        wisImportSleutel();
+    }
+
     @Override protected void onStop() {
         super.onStop();
+        sluitWijzigingsVraag();
+        vervalImportSessie();
+        sluitImportVenster();
         if (!confirmed || vraagt) return;
         if (inBron && kluis != null && !isFinishing()) {
             // Een bronvenster van dit venster ligt erover: verborgen laten staan tot het terugkomt.
@@ -250,7 +285,21 @@ public final class WachtwoordenActivity extends Activity {
         super.onDestroy();
     }
 
+    private void sluitWijzigingsVraag() {
+        if (wijzigingsVraag != null) {
+            wijzigingsVraag.dismiss();
+            wijzigingsVraag = null;
+        }
+    }
+
     private void dicht() {
+        sluitWijzigingsVraag();
+        gelijkeTitels.clear();
+        zoek = ""; filter = "alles"; hier = ""; boomOpen.clear();
+        resetLijstPositie();
+        synchronized (this) { importDicht = true; }
+        vervalImportSessie();
+        sluitImportVenster();
         h.removeCallbacksAndMessages(null);
         verberg();
         kluis = null;
@@ -338,7 +387,7 @@ public final class WachtwoordenActivity extends Activity {
         p.setOrientation(LinearLayout.VERTICAL);
         p.setPadding(dp(16), dp(12), dp(16), dp(24));
         scroll.addView(p);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         return p;
     }
 
@@ -742,6 +791,14 @@ public final class WachtwoordenActivity extends Activity {
         }
     }
 
+    private void resetLijstPositie() { lijstPositie = 0; lijstOffset = 0; }
+
+    private void onthoudLijstPositie(ListView lijst) {
+        lijstPositie = lijst.getFirstVisiblePosition();
+        View eerste = lijst.getChildAt(0);
+        lijstOffset = eerste == null ? 0 : eerste.getTop() - lijst.getPaddingTop();
+    }
+
     private void lijst(String melding) {
         if (!nogOpen()) { finish(); return; }
         terug = null;
@@ -769,7 +826,7 @@ public final class WachtwoordenActivity extends Activity {
             hier = "";
         }
         final String ouder = WachtwoordKluis.mapOuder(hier);
-        Runnable omhoog = () -> { hier = ouder; lijstPositie = 0; lijst(""); };
+        Runnable omhoog = () -> { hier = ouder; resetLijstPositie(); lijst(""); };
         if (kiezen) {
             kies.retainAll(ids());
             terug = () -> { kies = null; lijst(""); };
@@ -838,7 +895,7 @@ public final class WachtwoordenActivity extends Activity {
                 st.setPadding(dp(8), 0, dp(8), 0);
                 if (!laatste) {
                     st.setContentDescription(tr("Naar ", "Go to ") + (m.isEmpty() ? tr("alle wachtwoorden", "all passwords") : tr("map ", "folder ") + WachtwoordKluis.mapNaam(m)));
-                    st.setOnClickListener(v -> { hier = m; lijstPositie = 0; lijst(""); });
+                    st.setOnClickListener(v -> { hier = m; resetLijstPositie(); lijst(""); });
                 }
                 pad.addView(st);
             }
@@ -875,18 +932,18 @@ public final class WachtwoordenActivity extends Activity {
         p.addView(schuif, new LinearLayout.LayoutParams(-1, -2));
         String[][] soorten = {{"alles", tr("Alles", "All")}, {"fav", tr("Favorieten", "Favourites")}, {"login", tr("Logins", "Logins")},
                 {"notitie", tr("Notities", "Notes")}, {"2fa", tr("2FA", "2FA")}};
-        for (String[] s : soorten) chip(chips, s[1], s[0].equals(filter), () -> { filter = s[0]; lijstPositie = 0; lijst(""); });
-        if (!letOp.isEmpty()) chip(chips, tr("Let op (", "Attention (") + letOp.size() + ")", "letop".equals(filter), () -> { filter = "letop"; lijstPositie = 0; lijst(""); });
-        if (verschil > 0) chip(chips, tr("Verschil (", "Difference (") + verschil + ")", "verschil".equals(filter), () -> { filter = "verschil"; lijstPositie = 0; lijst(""); });
+        for (String[] s : soorten) chip(chips, s[1], s[0].equals(filter), () -> { filter = s[0]; resetLijstPositie(); lijst(""); });
+        if (!letOp.isEmpty()) chip(chips, tr("Let op (", "Attention (") + letOp.size() + ")", "letop".equals(filter), () -> { filter = "letop"; resetLijstPositie(); lijst(""); });
+        if (verschil > 0) chip(chips, tr("Verschil (", "Difference (") + verschil + ")", "verschil".equals(filter), () -> { filter = "verschil"; resetLijstPositie(); lijst(""); });
         // Waar items vandaan komen (alleen als er meer dan één herkomst is).
         String[][] herk = {{WachtwoordKluis.KEEPASS, "KeePass"}, {WachtwoordKluis.BITWARDEN, "Bitwarden"}, {"", tr("Zelf gemaakt", "Made here")}};
         int soortenHerk = 0;
         int[] perHerk = new int[herk.length];
         for (int n = 0; n < herk.length; n++) { perHerk[n] = kluis.aantalHerkomst(herk[n][0]); if (perHerk[n] > 0) soortenHerk++; }
-        if (filter.startsWith("bron:") && (soortenHerk < 2 || kluis.aantalHerkomst(filter.substring(5)) == 0)) filter = "alles";
-        if (soortenHerk > 1) for (int n = 0; n < herk.length; n++) if (perHerk[n] > 0) {
+        for (int n = 0; n < herk.length; n++) {
             String f = "bron:" + herk[n][0];
-            TextView c = chip(chips, herk[n][1] + " (" + perHerk[n] + ")", f.equals(filter), () -> { filter = f; lijstPositie = 0; lijst(""); });
+            if (!(soortenHerk > 1 && perHerk[n] > 0) && !f.equals(filter)) continue;
+            TextView c = chip(chips, herk[n][1] + " (" + perHerk[n] + ")", f.equals(filter), () -> { filter = f; resetLijstPositie(); lijst(""); });
             c.setContentDescription(tr("Alleen ", "Only ") + herk[n][1].toLowerCase(Locale.ROOT) + ", " + perHerk[n]);
         }
         LinearLayout regel = new LinearLayout(this);
@@ -912,7 +969,7 @@ public final class WachtwoordenActivity extends Activity {
         sorteer.setMinHeight(dp(40)); sorteer.setGravity(Gravity.CENTER_VERTICAL);
         sorteer.setPadding(dp(8), 0, dp(4), 0);
         sorteer.setContentDescription(tr("Sorteren: ", "Sort: ") + sorteer.getText());
-        sorteer.setOnClickListener(v -> { sortering = "naam".equals(sortering) ? "gewijzigd" : "naam"; lijstPositie = 0; lijst(""); });
+        sorteer.setOnClickListener(v -> { sortering = "naam".equals(sortering) ? "gewijzigd" : "naam"; resetLijstPositie(); lijst(""); });
         regel.addView(sorteer);
         p.addView(regel, new LinearLayout.LayoutParams(-1, -2));
 
@@ -937,19 +994,19 @@ public final class WachtwoordenActivity extends Activity {
                 if (herVul != null) herVul.run();
                 return;
             }
-            if (o instanceof String) { hier = (String) o; lijstPositie = 0; lijst(""); return; }
-            lijstPositie = lijst.getFirstVisiblePosition();
+            if (o instanceof String) { hier = (String) o; resetLijstPositie(); lijst(""); return; }
+            onthoudLijstPositie(lijst);
             WachtwoordKluis.Item i = (WachtwoordKluis.Item) o;
             if (kies != null) wisselKeuze(i.id);
             else detail(i.id);
         });
         lijst.setOnItemLongClickListener((parent, view, pos, id) -> {
             if (pos < 0 || pos >= rijen.size()) return false;
-            lijstPositie = lijst.getFirstVisiblePosition();
+            onthoudLijstPositie(lijst);
             Object o = rijen.get(pos);
             if (o instanceof String) {
                 if (kies == null) mapMenu((String) o);
-                else if (!diepte.containsKey(o)) { hier = (String) o; lijstPositie = 0; lijst(""); }
+                else if (!diepte.containsKey(o)) { hier = (String) o; resetLijstPositie(); lijst(""); }
                 return true;
             }
             WachtwoordKluis.Item i = (WachtwoordKluis.Item) o;
@@ -1000,6 +1057,11 @@ public final class WachtwoordenActivity extends Activity {
         fl.setMargins(0, 0, dp(20), dp(20));
         if (!kiezen) laag.addView(nieuw, fl);
 
+        Button breder = actie(p, tr("Zoek in alle bronnen", "Search all sources"), false, () -> {
+            filter = "alles"; hier = ""; resetLijstPositie(); lijst("");
+        });
+        p.removeView(breder);
+        p.addView(breder, p.indexOfChild(lijst));
         Runnable vul = () -> {
             if (kluis == null) return;
             toonHerkomst = soortenHerkomst() > 1;
@@ -1012,8 +1074,12 @@ public final class WachtwoordenActivity extends Activity {
             verkenner = !zoeken && "alles".equals(filter);
             List<String> sub = verkenner && !boom ? WachtwoordKluis.submappen(kluis.mappen(), hier) : new ArrayList<>();
             perMap.clear();
+            gelijkeTitels.clear();
             mappenNu = kluis.mappen();
             for (WachtwoordKluis.Item i : kluis.items) {
+                String sleutel = titelSleutel(i);
+                Integer aantal = gelijkeTitels.get(sleutel);
+                gelijkeTitels.put(sleutel, aantal == null ? 1 : aantal + 1);
                 for (String m = i.map; !m.isEmpty(); m = WachtwoordKluis.mapOuder(m)) {
                     String k = m.toLowerCase(Locale.ROOT);
                     Integer t = perMap.get(k);
@@ -1053,7 +1119,14 @@ public final class WachtwoordenActivity extends Activity {
             List<String> tel = new ArrayList<>();
             if (!sub.isEmpty()) tel.add(sub.size() == 1 ? tr("1 map", "1 folder") : sub.size() + tr(" mappen", " folders"));
             if (!zichtbaar.isEmpty()) tel.add(zichtbaar.size() == 1 ? tr("1 item", "1 item") : zichtbaar.size() + tr(" items", " items"));
-            telling.setText(n == 0 && sub.isEmpty() && hier.isEmpty() ? tr("Nog niets. Tik op + voor een nieuw item, of haal je wachtwoorden binnen bij ⋯ → Importeren.",
+            boolean beperk = zoeken && (!hier.isEmpty() || !"alles".equals(filter)) && zichtbaar.isEmpty();
+            breder.setVisibility(beperk ? View.VISIBLE : View.GONE);
+            String bereik = filter.startsWith("bron:") ? (filter.length() == 5 ? tr("Zelf gemaakt", "Made here") : bronNaam(filter.substring(5))) : "";
+            for (String[] s : soorten) if (s[0].equals(filter) && !"alles".equals(filter)) bereik = s[1];
+            if ("letop".equals(filter)) bereik = tr("Let op", "Attention");
+            if ("verschil".equals(filter)) bereik = tr("Verschil", "Difference");
+            if (!hier.isEmpty()) bereik = bereik.isEmpty() ? hier : bereik + " · " + hier;
+            telling.setText(beperk ? tr("Niets gevonden binnen ", "Nothing found in ") + bereik : n == 0 && sub.isEmpty() && hier.isEmpty() ? tr("Nog niets. Tik op + voor een nieuw item, of haal je wachtwoorden binnen bij ⋯ → Importeren.",
                     "Nothing yet. Tap + for a new item, or bring in your passwords under ⋯ → Import.")
                     : verkenner && boom ? (n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"))
                             + (sub.isEmpty() ? "" : " · " + (sub.size() == 1 ? tr("1 map", "1 folder") : sub.size() + tr(" mappen", " folders")))
@@ -1065,11 +1138,16 @@ public final class WachtwoordenActivity extends Activity {
         veld.addTextChangedListener(new Zoeker(this, vul));
         herVul = vul;
         vul.run();
-        lijst.setSelection(Math.min(lijstPositie, Math.max(0, rijen.size() - 1)));
+        lijst.setSelectionFromTop(Math.min(lijstPositie, Math.max(0, rijen.size() - 1)), lijstOffset);
     }
 
     /** De mappen bij de laatste keer vullen van de lijst (voor de tellingen in de maprijen). */
     private List<String> mappenNu = new ArrayList<>();
+    private final java.util.Map<String, Integer> gelijkeTitels = new java.util.HashMap<>();
+
+    private static String titelSleutel(WachtwoordKluis.Item i) {
+        return i.titel.trim().toLowerCase(Locale.ROOT);
+    }
 
     /** Toont de lijst nu de mappen (geen zoekvraag of filter)? Dan als verkenner of als boom ({@link #boom}). */
     private boolean verkenner = true;
@@ -1142,7 +1220,9 @@ public final class WachtwoordenActivity extends Activity {
         if (!i.gebruiker.isEmpty()) onder.add(WachtwoordLijst.kort(i.gebruiker, 160));
         else if (WachtwoordKluis.NOTITIE.equals(i.soort)) onder.add(tr("Notitie", "Note"));
         if (!i.totp.isEmpty()) onder.add("2FA");
-        if (!verkenner && !i.map.equalsIgnoreCase(hier)) {
+        Integer aantalZelfde = gelijkeTitels.get(titelSleutel(i));
+        boolean zelfdeNaam = aantalZelfde != null && aantalZelfde > 1;
+        if (!zelfdeNaam && !verkenner && !i.map.equalsIgnoreCase(hier)) {
             // In de resultaten: waar het staat, gezien vanaf de open map.
             String rel = hier.isEmpty() ? i.map : i.map.substring(Math.min(i.map.length(), hier.length() + 1));
             if (!rel.isEmpty()) onder.add("📁 " + rel.replace("/", " ▸ "));
@@ -1155,6 +1235,12 @@ public final class WachtwoordenActivity extends Activity {
         o.setEllipsize(TextUtils.TruncateAt.END);
         kol.addView(t);
         if (!onder.isEmpty()) kol.addView(o);
+        if (zelfdeNaam) {
+            String map = i.map.isEmpty() ? tr("Geen map", "No folder") : i.map.replace("/", " ▸ ");
+            TextView pad = label(kol, tr("Map: ", "Folder: ") + map, 13, muted);
+            pad.setSingleLine(true); pad.setEllipsize(TextUtils.TruncateAt.START);
+            if (kies != null) r.setContentDescription(naam + " · " + TextUtils.join(" · ", onder) + " · " + pad.getText());
+        }
         r.addView(kol, new LinearLayout.LayoutParams(0, -2, 1));
         if (i.favoriet) {
             ImageView s = new ImageView(this);
@@ -1371,8 +1457,8 @@ public final class WachtwoordenActivity extends Activity {
                 tr("Verplaatsen naar…", "Move to…"), tr("Map verwijderen", "Delete folder")};
         new AlertDialog.Builder(this).setTitle("📁 " + naam).setItems(namen, (d, w) -> {
             if (!nogOpen()) { finish(); return; }
-            if (w == 0) { hier = m; lijstPositie = 0; lijst(""); }
-            else if (w == 1) nieuweMap(m, n -> { hier = m; lijstPositie = 0; lijst(mapGemaakt(n)); }, false);
+            if (w == 0) { hier = m; resetLijstPositie(); lijst(""); }
+            else if (w == 1) nieuweMap(m, n -> { hier = m; resetLijstPositie(); lijst(mapGemaakt(n)); }, false);
             else if (w == 2) naamVraag(tr("Map hernoemen", "Rename folder"), tr("Alles in de map gaat mee.", "Everything in the folder comes along."),
                     naam, tr("Hernoemen", "Rename"), nieuw -> mapNaar(m, WachtwoordKluis.mapOuder(m).isEmpty() ? nieuw : WachtwoordKluis.mapOuder(m) + "/" + nieuw));
             else if (w == 3) mapKiezer(tr("Map ", "Move folder ") + naam + tr(" verplaatsen naar", " to"), WachtwoordKluis.mapOuder(m), m,
@@ -1496,10 +1582,10 @@ public final class WachtwoordenActivity extends Activity {
             namen.add(tr("Alle mappen openklappen", "Expand all folders"));
             doe.add(() -> { boomOpen.addAll(kleineLetters(kluis.mappen())); lijst(""); });
             namen.add(tr("Alle mappen dichtklappen", "Collapse all folders"));
-            doe.add(() -> { boomOpen.clear(); lijstPositie = 0; lijst(""); });
+            doe.add(() -> { boomOpen.clear(); resetLijstPositie(); lijst(""); });
         }
         namen.add(tr("Meerdere items kiezen", "Select items"));
-        doe.add(() -> { kies = new java.util.LinkedHashSet<>(); lijstPositie = 0; lijst(""); });
+        doe.add(() -> { kies = new java.util.LinkedHashSet<>(); resetLijstPositie(); lijst(""); });
         namen.add(tr("Importeren", "Import")); doe.add(this::bronnen);
         namen.add(tr("Opschonen", "Clean up")); doe.add(() -> opschonen(""));
         namen.add(tr("Prullenbak", "Bin") + (kluis.prullenbak.isEmpty() ? "" : " (" + kluis.prullenbak.size() + ")"));
@@ -1521,7 +1607,7 @@ public final class WachtwoordenActivity extends Activity {
                     if (!nogOpen()) { finish(); return; }
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("weergave", w == 1 ? "boom" : "verkenner").apply();
                     boom = w == 1;
-                    lijstPositie = 0;
+                    resetLijstPositie();
                     daarna.run();
                 })
                 .setNegativeButton(tr("Annuleren", "Cancel"), null).show();
@@ -1575,7 +1661,7 @@ public final class WachtwoordenActivity extends Activity {
         kop(p, tr("Meerdere items", "Several items"));
         label(p, tr("Kies items in de lijst (zoeken en filters werken gewoon) en verwijder ze in één keer.",
                 "Select items in the list (search and filters still work) and delete them at once."), 14, muted);
-        actie(p, tr("Items kiezen", "Select items"), false, () -> { kies = new java.util.LinkedHashSet<>(); lijstPositie = 0; lijst(""); });
+        actie(p, tr("Items kiezen", "Select items"), false, () -> { kies = new java.util.LinkedHashSet<>(); resetLijstPositie(); lijst(""); });
 
         if (kp > 0 || bw > 0) {
             kop(p, tr("Opnieuw beginnen met een bron", "Start over with a source"));
@@ -1639,7 +1725,7 @@ public final class WachtwoordenActivity extends Activity {
                     int weg = kluis.leeg();
                     opslaan();
                     App.log(getApplicationContext(), "WACHTWOORDEN", "opschonen: kluis leeg, " + weg + " items");
-                    filter = "alles"; hier = ""; lijstPositie = 0;
+                    filter = "alles"; hier = ""; resetLijstPositie();
                     lijst(tr("Je kluis is leeg. Haal je wachtwoorden opnieuw binnen bij ⋯ → Importeren.", "Your vault is empty. Bring your passwords in again under ⋯ → Import."));
                 }).create();
         dlg.show();
@@ -1836,6 +1922,19 @@ public final class WachtwoordenActivity extends Activity {
                 : i.versies.size() + tr(" eerdere versies", " earlier versions")), false, () -> versies(i.id));
         Button v = actie(p, tr("Naar de prullenbak", "Move to bin"), false, () -> verwijder(i.id));
         v.setTextColor(sterkteKleur(0));
+        Totp.Sleutel snelCode = Totp.lees(i.totp);
+        if (!i.wachtwoord.isEmpty() || snelCode != null) {
+            LinearLayout snel = new LinearLayout(this);
+            snel.setOrientation(LinearLayout.HORIZONTAL);
+            snel.setPadding(dp(8), 0, dp(8), dp(4));
+            if (!i.wachtwoord.isEmpty()) snel.addView(knop(tr("Kopieer wachtwoord", "Copy password"), true, () -> {
+                if (nogOpen()) WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true);
+            }), new LinearLayout.LayoutParams(0, -2, 1));
+            if (snelCode != null) snel.addView(knop(tr("Kopieer 2FA-code", "Copy 2FA code"), false, () -> {
+                if (nogOpen()) WachtwoordLijst.kopieer(this, stijl(), Totp.code(snelCode, System.currentTimeMillis()), true);
+            }), new LinearLayout.LayoutParams(0, -2, 1));
+            inhoud.addView(snel, new LinearLayout.LayoutParams(-1, -2));
+        }
     }
 
     /** De 2FA-code van nu, elke seconde bijgewerkt zolang dit scherm open is. */
@@ -2360,14 +2459,8 @@ public final class WachtwoordenActivity extends Activity {
         Runnable naarVorige = () -> { if (oud == null) lijst(""); else detail(oud.id); };
         lees.run();
         final WachtwoordKluis.Item basis = nu[0];
-        terug = () -> {
-            lees.run();
-            if (WachtwoordKluis.gelijk(nu[0], basis) && nu[0].map.equals(basis.map) && nu[0].favoriet == basis.favoriet) { naarVorige.run(); return; }
-            new AlertDialog.Builder(this).setMessage(tr("Je wijzigingen weggooien?", "Discard your changes?"))
-                    .setNegativeButton(tr("Verder bewerken", "Keep editing"), null)
-                    .setPositiveButton(tr("Weggooien", "Discard"), (d, x) -> naarVorige.run()).show();
-        };
-        actie(p, tr("Bewaren", "Save"), true, () -> {
+        Runnable bewaar = () -> {
+            if (gepauzeerd || vraagt) return;
             if (!nogOpen()) { finish(); return; }
             lees.run();
             WachtwoordKluis.Item n = nu[0];
@@ -2383,7 +2476,22 @@ public final class WachtwoordenActivity extends Activity {
             catch (IllegalStateException vol) { fout.setText(tr("De kluis is vol.", "The vault is full.")); return; }
             opslaan();
             detail(n.id);
-        });
+        };
+        terug = () -> {
+            if (gepauzeerd || vraagt) return;
+            if (!nogOpen()) { finish(); return; }
+            lees.run();
+            if (WachtwoordKluis.gelijk(nu[0], basis) && nu[0].map.equals(basis.map) && nu[0].favoriet == basis.favoriet) { naarVorige.run(); return; }
+            sluitWijzigingsVraag();
+            wijzigingsVraag = new AlertDialog.Builder(this).setMessage(tr("Wat wil je doen met je wijzigingen?", "What would you like to do with your changes?"))
+                    .setPositiveButton(tr("Opslaan", "Save"), (d, x) -> bewaar.run())
+                    .setNegativeButton(tr("Verder bewerken", "Keep editing"), null)
+                    .setNeutralButton(tr("Verwerpen", "Discard"), (d, x) -> {
+                        if (gepauzeerd || vraagt) return;
+                        if (nogOpen()) naarVorige.run(); else finish();
+                    }).show();
+        };
+        actie(p, tr("Bewaren", "Save"), true, bewaar);
         actie(p, tr("Annuleren", "Cancel"), false, () -> terug.run());
     }
 
@@ -2427,7 +2535,7 @@ public final class WachtwoordenActivity extends Activity {
             EditText pw = wachtwoordVeld(p, sleutel ? tr("Hoofdwachtwoord van KeePass (leeg als je alleen het sleutelbestand gebruikt)",
                     "KeePass master password (empty if you only use the key file)") : tr("Hoofdwachtwoord van KeePass", "KeePass master password"));
             final CheckBox ms = metSleutel;
-            actie(p, tr("Bijwerken uit KeePass", "Update from KeePass"), false, () -> keepass(pw, ms != null && ms.isChecked(), m));
+            actie(p, tr("Bekijk wijzigingen uit KeePass", "Review KeePass changes"), false, () -> keepass(pw, ms != null && ms.isChecked(), m));
             actie(p, tr("Ander KeePass-bestand kiezen", "Choose another KeePass file"), false, () -> naarBron(WachtwoordKluis.KEEPASS));
             label(p, tr("Kies je een ander bestand, werk daarna hier bij. Dan verdwijnen de KeePass-items die je hier niet aanpaste en niet in dat bestand staan.",
                     "If you choose another file, update here afterwards. KeePass items you did not edit here and that are not in that file then disappear."), 13, muted);
@@ -2471,7 +2579,7 @@ public final class WachtwoordenActivity extends Activity {
         } else if (vanzelf) {
             label(p, tr("Werkt vanzelf bij: elke keer dat Tools je Bitwarden-kluis ophaalt, en als je de wachtwoorden opent.",
                     "Updates by itself: every time Tools fetches your Bitwarden vault, and when you open your passwords."), 14, muted);
-            actie(p, tr("Nu bijwerken uit Bitwarden", "Update from Bitwarden now"), false, () -> bitwarden(null, false, m));
+            actie(p, tr("Bekijk wijzigingen uit Bitwarden", "Review Bitwarden changes"), false, () -> bitwarden(null, false, m));
             actie(p, tr("Niet meer vanzelf bijwerken", "Stop updating by itself"), false, () -> {
                 BitwardenLocal.vergeetSleutel(getApplicationContext());
                 App.log(getApplicationContext(), "WACHTWOORDEN", "bitwarden vanzelf: uitgezet");
@@ -2484,7 +2592,7 @@ public final class WachtwoordenActivity extends Activity {
                     "Update by itself afterwards (Tools keeps your Bitwarden vault key on this phone, encrypted with this phone's key; Tools does not keep your master password)"));
             vz.setTextColor(ink); vz.setChecked(true); vz.setMinHeight(dp(48));
             p.addView(vz);
-            actie(p, tr("Bijwerken uit Bitwarden", "Update from Bitwarden"), true, () -> bitwarden(pw, vz.isChecked(), m));
+            actie(p, tr("Bekijk wijzigingen uit Bitwarden", "Review Bitwarden changes"), true, () -> bitwarden(pw, vz.isChecked(), m));
         }
         actie(p, tr("Hoe vaak en via welk netwerk", "How often and over which network"), false, this::instellingen);
     }
@@ -2639,18 +2747,13 @@ public final class WachtwoordenActivity extends Activity {
         actie(p, tr("Annuleren", "Cancel"), false, weg);
     }
 
-    /** De gelezen export in de kluis: nieuw en bijgewerkt, niets weg (alleen aanvullen). */
+    /** De gelezen export: eerst Bekijk wijzigingen, dan alleen aanvullen (nieuw en bijgewerkt, niets weg). */
     private void exportKlaar(BitwardenExport.Uitkomst e, String soort) {
         exportRoot = null;
-        WachtwoordKluis.Uitkomst u = kluis.samenvoegen(WachtwoordKluis.BITWARDEN, e.items, null, System.currentTimeMillis(), true);
         App.log(getApplicationContext(), "WACHTWOORDEN", "bitwarden-export (" + soort + "): " + e.items.size() + " gelezen, "
-                + e.overgeslagen + " overgeslagen, " + e.mappen + " mappen; " + u.tekst());
-        kluis.sorteer();
-        opslaan();
-        String t = uitkomst(WachtwoordKluis.BITWARDEN, u);
-        if (e.overgeslagen > 0) t += " " + e.overgeslagen + tr(" overgeslagen (kaarten, identiteiten of niet te lezen).", " skipped (cards, identities or unreadable).");
-        if (!heeftBitwarden()) t += " " + tr("Volgende stap: koppel Bitwarden Cloud, dan houdt Tools alles vanzelf bij.", "Next step: connect Bitwarden Cloud, then Tools keeps everything up to date.");
-        bronnen(t);
+                + e.overgeslagen + " overgeslagen, " + e.mappen + " mappen");
+        if (e.overgeslagen > 0) toast(e.overgeslagen + tr(" overgeslagen (kaarten, identiteiten of niet te lezen).", " skipped (cards, identities or unreadable)."));
+        bekijkImport(WachtwoordKluis.BITWARDEN, e.items, null, true, getApplicationContext());
     }
 
     /** Opent het venster van een bron (KeePass-bestand kiezen, Bitwarden Cloud koppelen) met een vrijgave: daar niet nog eens ontgrendelen. */
@@ -2672,13 +2775,12 @@ public final class WachtwoordenActivity extends Activity {
         }
     }
 
-    /** Terug uit een bronvenster: de nieuwe stand tonen, en Bitwarden meteen samenvoegen als dat vanzelf mag. */
+    /** Terug uit een bronvenster: eerst de stand tonen, zonder een handmatige import meteen toe te passen. */
     private void naBron() {
         boolean nieuwKp = WachtwoordKluis.KEEPASS.equals(bronSoort) && kpBestand().isFile() && kpBestand().lastModified() != kpVoor;
-        bronnen(nieuwKp ? tr("Je KeePass-bestand staat klaar. Vul je hoofdwachtwoord in en kies Bijwerken uit KeePass.",
-                "Your KeePass file is ready. Enter your master password and choose Update from KeePass.") : "");
-        if (WachtwoordKluis.BITWARDEN.equals(bronSoort) && heeftBitwarden() && BitwardenLocal.heeftSleutel(this) && bronM != null)
-            bitwarden(null, false, bronM);
+        bronnen(nieuwKp ? tr("Je KeePass-bestand staat klaar. Vul je hoofdwachtwoord in en kies Bekijk wijzigingen uit KeePass.",
+                "Your KeePass file is ready. Enter your master password and choose Review KeePass changes.") : "");
+
     }
 
     private boolean bezig(TextView m) {
@@ -2689,6 +2791,117 @@ public final class WachtwoordenActivity extends Activity {
         return false;
     }
 
+    /** Laat eerst een los berekende samenvoeging zien; bij annuleren blijft de huidige kluis intact. */
+    private void bekijkImport(String bron, List<WachtwoordLijst.Item> items, java.util.Set<String> aanwezig, Context app) {
+        bekijkImport(bron, items, aanwezig, false, app);
+    }
+
+    /** {@code alleenAanvullen}: niets weghalen (een export van Bitwarden, of een oude kopie zonder notities). */
+    private void bekijkImport(String bron, List<WachtwoordLijst.Item> items, java.util.Set<String> aanwezig, boolean alleenAanvullen, Context app) {
+        if (!nogOpen() || gepauzeerd || vraagt) { wisImportSleutel(); return; }
+        WachtwoordKluis kandidaat;
+        WachtwoordKluis.Uitkomst u;
+        List<String> regels = new ArrayList<>();
+        long moment = versie;
+        try {
+            kandidaat = kluis.kopieVoorImport();
+            u = kandidaat.samenvoegen(bron, items, aanwezig, System.currentTimeMillis(), alleenAanvullen, regels, en);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            wisImportSleutel();
+            bronnen(tr("De wijzigingen kunnen niet worden getoond. Er is niets veranderd.",
+                    "The changes could not be previewed. Nothing was changed."));
+            return;
+        }
+        StringBuilder samenvatting = new StringBuilder(bronNaam(bron));
+        samenvatting.append("\n\n").append(tr("Nieuw: ", "New: ")).append(u.nieuw)
+                .append("\n").append(tr("Bijgewerkt: ", "Updated: ")).append(u.bijgewerkt)
+                .append("\n").append(tr("Niet meer in de bron: ", "No longer in the source: ")).append(u.weg + u.losgemaakt)
+                .append("\n").append(tr("Naar prullenbak: ", "Moved to bin: ")).append(u.weg)
+                .append("\n").append(tr("Alleen lokaal behouden: ", "Kept locally: ")).append(u.losgemaakt)
+                .append("\n").append(tr("Conflicten: ", "Conflicts: ")).append(u.conflict)
+                .append("\n").append(tr("Verplaatst naar andere map: ", "Moved to another folder: ")).append(u.verplaatst);
+        if (u.overgeslagen > 0) samenvatting.append("\n").append(tr("Overgeslagen: ", "Skipped: ")).append(u.overgeslagen);
+        for (String regel : regels) samenvatting.append("\n\n").append(regel);
+        if (u.conflict + u.bijgewerkt > regels.size())
+            samenvatting.append("\n\n").append(tr("Er zijn meer wijzigingen dan hier worden getoond.",
+                    "There are more changes than shown here."));
+        samenvatting.append("\n\n").append(tr("Je bron verandert niet.", "Your source is not changed."));
+        busy = true;
+        importVenster = new AlertDialog.Builder(this).setTitle(tr("Bekijk wijzigingen", "Review changes"))
+                .setMessage(samenvatting.toString())
+                .setNegativeButton(tr("Annuleren", "Cancel"), (d, w) -> {})
+                .setPositiveButton(tr("Toepassen", "Apply"), (d, w) -> {
+                    if (!nogOpen() || gepauzeerd || vraagt) return;
+                    if (moment != versie) {
+                        bronnen(tr("De kluis is sinds dit overzicht gewijzigd. Bekijk de import opnieuw.",
+                                "The vault changed after this preview. Review the import again."));
+                        return;
+                    }
+                    pasImportToe(kandidaat, bron, u, app);
+                }).create();
+        importVenster.setOnDismissListener(d -> {
+            boolean terugNaarBron = importVenster != null;
+            importVenster = null; busy = false; wisImportSleutel();
+            if (terugNaarBron && nogOpen() && !gepauzeerd && !vraagt && moment == versie) bronnen("");
+        });
+        importVenster.show();
+    }
+
+    /** Toont pas succes nadat de versleutelde momentopname daadwerkelijk is bewaard. */
+    private void pasImportToe(WachtwoordKluis kandidaat, String bron, WachtwoordKluis.Uitkomst u, Context app) {
+        final byte[] sleutel;
+        synchronized (this) {
+            sleutel = importSleutel;
+            importSleutel = null;
+            schrijvers++;
+        }
+        // Het sluitbericht mag de bevestigde bewerking niet als Annuleren behandelen.
+        importVenster = null;
+        versie++;
+        LinearLayout p = pagina();
+        label(p, tr("Wijzigingen opslaan…", "Saving changes…"), 18, ink);
+        terug = this::finish;
+        Runnable klaar = () -> {
+            if (sleutel != null) Arrays.fill(sleutel, (byte) 0);
+            synchronized (this) {
+                schrijvers--;
+                if (schrijvers == 0 && sluitNa) { sluitNa = false; WachtwoordKluis.geopend(false); }
+            }
+        };
+        long nr = WachtwoordKluis.volgende();
+        Thread draad = new Thread(App.veilig(() -> {
+            boolean opgeslagen = false, automatisch = sleutel == null;
+            try {
+                kandidaat.sorteer();
+                opgeslagen = WachtwoordKluis.schrijf(app, kandidaat.json(), nr);
+                if (opgeslagen) {
+                    if (sleutel != null) automatisch = BitwardenLocal.bewaarSleutel(app, sleutel);
+                    App.log(app, "WACHTWOORDEN", bron + ": " + u.tekst());
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                App.log(app, "WACHTWOORDEN", "import bewaren: niet gelukt (" + e.getClass().getSimpleName() + ")");
+            } finally { klaar.run(); }
+            final boolean bewaard = opgeslagen, vanzelf = automatisch;
+            h.post(() -> {
+                if (!nogOpen() || gepauzeerd || vraagt) return;
+                if (!bewaard) {
+                    bronnen(tr("Opslaan is niet gelukt. Je bestaande wachtwoorden zijn niet gewijzigd.",
+                            "Saving failed. Your existing passwords were not changed."));
+                    return;
+                }
+                kluis = kandidaat;
+                lijst(uitkomst(bron, u));
+                if (!vanzelf) toast(tr("Automatisch bijwerken kon niet worden aangezet.", "Automatic updates could not be enabled."));
+            });
+        }), "wachtwoorden-import-bewaar");
+        try { draad.start(); }
+        catch (Throwable e) {
+            klaar.run();
+            bronnen(tr("Opslaan is niet gelukt. Je bestaande wachtwoorden zijn niet gewijzigd.",
+                    "Saving failed. Your existing passwords were not changed."));
+        }
+    }
+
     /** Ontgrendelt de KeePass-kopie op een eigen draad en voegt hem samen. */
     private void keepass(EditText veld, boolean metSleutel, TextView m) {
         if (bezig(m)) return;
@@ -2696,6 +2909,7 @@ public final class WachtwoordenActivity extends Activity {
         final char[] pw = neem(veld);
         if (pw.length == 0 && sleutel == null) { busy = false; m.setText(tr("Vul het hoofdwachtwoord in.", "Enter the master password.")); return; }
         final Context app = getApplicationContext();
+        final long sessie = importSessie();
         new Thread(App.veilig(() -> {
             byte[] raw = null, key = null;
             KeePassInvoer.Kop kop = new KeePassInvoer.Kop();
@@ -2732,6 +2946,7 @@ public final class WachtwoordenActivity extends Activity {
             final String r = reden;
             final List<WachtwoordLijst.Item> lijst = items;
             h.post(() -> {
+                if (sessie != importSessie()) return;
                 busy = false;
                 if (!nogOpen()) { finish(); return; }
                 if (r != null && bewerken) { toast(tr("KeePass kon niet worden bijgewerkt.", "KeePass could not be updated.")); return; }
@@ -2742,11 +2957,7 @@ public final class WachtwoordenActivity extends Activity {
                             : tr("KeePass kon niet worden geopend.", "KeePass could not be opened."));
                     return;
                 }
-                WachtwoordKluis.Uitkomst u = kluis.samenvoegen(WachtwoordKluis.KEEPASS, lijst, System.currentTimeMillis());
-                App.log(app, "WACHTWOORDEN", "keepass: " + u.tekst());
-                opslaan();
-                if (bewerken) toast(uitkomst(WachtwoordKluis.KEEPASS, u));
-                else lijst(uitkomst(WachtwoordKluis.KEEPASS, u));
+                bekijkImport(WachtwoordKluis.KEEPASS, lijst, null, app);
             });
         }), "wachtwoorden-keepass").start();
     }
@@ -2757,6 +2968,7 @@ public final class WachtwoordenActivity extends Activity {
         final char[] pw = veld == null ? null : neem(veld);
         if (pw != null && pw.length == 0) { busy = false; m.setText(tr("Vul het hoofdwachtwoord in.", "Enter the master password.")); return; }
         final Context app = getApplicationContext();
+        final long sessie = importSessie();
         new Thread(App.veilig(() -> {
             String reden = null;
             List<BitwardenKluis.Regel> regels = null;
@@ -2773,9 +2985,8 @@ public final class WachtwoordenActivity extends Activity {
                         regels = BitwardenKluis.regels(kopie, gebruiker, over);
                         if (regels.isEmpty() && over[0] > 0 && !BitwardenKluis.sleutelPast(kopie, gebruiker)) {
                             reden = pw != null ? "wachtwoord" : "sleutel";
-                            if (pw == null) BitwardenLocal.vergeetSleutel(app);
                         } else {
-                            if (pw != null && onthoud) BitwardenLocal.bewaarSleutel(app, gebruiker);
+                            if (pw != null && onthoud) houdImportSleutel(gebruiker, sessie);
                         }
                     }
                 }
@@ -2791,21 +3002,20 @@ public final class WachtwoordenActivity extends Activity {
             final List<BitwardenKluis.Regel> rg = regels;
             final JSONObject kp = kopie;
             h.post(() -> {
+                if (sessie != importSessie()) return;
                 busy = false;
                 if (!nogOpen()) { finish(); return; }
                 if (r != null && bewerken) { toast(tr("Bitwarden kon niet worden bijgewerkt.", "Bitwarden could not be updated.")); return; }
                 if (r != null) {
                     bronnen("geen".equals(r) ? tr("Haal je kluis eerst op bij Bitwarden Cloud.", "Fetch your vault first under Bitwarden Cloud.")
                             : "wachtwoord".equals(r) ? tr("Dit hoofdwachtwoord klopt niet.", "This master password is wrong.")
-                            : "sleutel".equals(r) ? tr("Vul je hoofdwachtwoord van Bitwarden opnieuw in.", "Enter your Bitwarden master password again.")
+                            : "sleutel".equals(r) ? tr("Kies zo nodig Niet meer vanzelf bijwerken en vul je Bitwarden-hoofdwachtwoord opnieuw in.",
+                                    "If needed, choose Stop updating by itself, then enter your Bitwarden master password again.")
                             : tr("Bitwarden kon niet worden geopend.", "Bitwarden could not be opened."));
                     return;
                 }
-                WachtwoordKluis.Uitkomst u = kluis.bitwardenKopie(rg, kp, System.currentTimeMillis());
-                App.log(app, "WACHTWOORDEN", "bitwarden: " + u.tekst() + (pw != null && onthoud ? ", vanzelf aan" : ""));
-                opslaan();
-                if (bewerken) toast(uitkomst(WachtwoordKluis.BITWARDEN, u));
-                else lijst(uitkomst(WachtwoordKluis.BITWARDEN, u));
+                bekijkImport(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(rg), kluis.bitwardenAanwezig(kp),
+                        !WachtwoordKluis.nieuweKopie(kp), app);
             });
         }), "wachtwoorden-bitwarden").start();
     }

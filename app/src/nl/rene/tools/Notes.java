@@ -309,7 +309,7 @@ final class Notes {
     /** Zet een kopie in de backup-map: notities.json (terug te lezen) en notities.txt (leesbaar). */
     static int export(Context c) throws Exception {
         Uri tree = WaBackup.destUri(c);
-        if (tree == null) throw new Exception("Kies eerst een backup-map (bij WhatsApp backup)");
+        if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         String json = load(c);
         if (json.isEmpty()) throw new Exception("Notities zijn niet te lezen");
         JSONArray arr = new JSONArray(json);

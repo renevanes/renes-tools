@@ -72,10 +72,11 @@ const { chromium } = require('playwright');
     ok(rijen === 3, 'lijst met alle drie: ' + rijen);
     ok((await pg.textContent('#ps-slp-h')) === 'De afgelopen twee weken', 'de lijst heeft een kop');
     // Lang doorspelen 's nachts: de instelling en de reden in de lijst
-    ok(await pg.evaluate(() => !$('#ps-lang').hidden && $('#ps-lang-aan').getAttribute('aria-checked') === 'true' && $('#ps-lang-drempel').value === '120' && $('#ps-lang-van').value === '22:00' && $('#ps-lang-tot').value === '08:00'), 'lang doorspelen: standaard aan, 2 uur, 22:00–08:00');
+    ok(await pg.evaluate(() => !$('#ps-lang').hidden && $('#ps-lang-aan').getAttribute('aria-checked') === 'true' && $('#ps-lang-drempel').value === '120' && !$('#ps-lang-van')), 'lang doorspelen: standaard aan, 2 uur, zonder eigen tijden (de avond)');
     ok(/2 uur achter elkaar/.test(await pg.textContent('#ps-lang-u')), 'uitleg met de drempel: ' + await pg.textContent('#ps-lang-u'));
-    await pg.selectOption('#ps-lang-drempel', '180'); await pg.fill('#ps-lang-van', '23:30'); await pg.dispatchEvent('#ps-lang-van', 'change'); await pg.waitForTimeout(50);
-    ok(await pg.evaluate(() => Android._slp.lang.drempel === 180 && Android._slp.lang.van === 23 * 60 + 30 && Android._slp.lang.tot === 480), 'drempel en tijden bewaard');
+    await pg.selectOption('#ps-lang-drempel', '180'); await pg.waitForTimeout(50);
+    ok(await pg.evaluate(() => Android._slp.lang.drempel === 180), 'drempel bewaard');
+    ok(/tussen 20:00 en 07:00/.test(await pg.textContent('#ps-lang-u')), 'uitleg met de avond: ' + await pg.textContent('#ps-lang-u'));
     await pg.click('#ps-lang-aan'); await pg.waitForTimeout(50);
     ok(await pg.evaluate(() => Android._slp.lang.aan === false && $('#ps-lang-meer').hidden), 'uit: de rest verdwijnt');
     await pg.click('#ps-lang-aan'); await pg.waitForTimeout(50);

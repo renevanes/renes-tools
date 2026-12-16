@@ -1,5 +1,5 @@
-// Scherm 's avonds zacht (wens van Rene, 01-12-2026): Instellingen → Weergave. Aan/uit, toestemming, wanneer (als Tools
-// donker wordt of op vaste tijden), hoe zacht, even laten zien en 's ochtends terugzetten; alles naar Java (Helderheid).
+// Scherm 's avonds zacht (wens van Rene, 01-12-2026): Instellingen → Weergave. Aan/uit, toestemming, de avond (dezelfde
+// tijden als Zacht beginnen, wens van Rene 15-12-2026), hoe zacht, even laten zien en 's ochtends terugzetten; alles naar Java (Helderheid).
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -18,22 +18,19 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._hhVraag === 1), 'Toestemming geven opent de instellingen van Android');
     // Terug uit Android met toestemming
     await pg.evaluate(() => { Android._hh.mag = true; hhRender(); }); await pg.waitForTimeout(100);
-    ok(!(await pg.isVisible('#st-hh-mag')) && /Aan, zodra Tools donker wordt/.test(await pg.textContent('#st-hh-sub')), 'met toestemming: de balk weg, de stand zegt wanneer');
-    ok(!(await pg.isVisible('#st-hh-tijd')), 'als Tools donker wordt: geen tijden');
-    await pg.selectOption('#st-hh-wanneer', 'tijden'); await pg.waitForTimeout(400);
-    ok(await pg.isVisible('#st-hh-tijd') && await pg.evaluate(() => Android._hh.wanneer === 'tijden'), 'op vaste tijden: van en tot');
+    ok(!(await pg.isVisible('#st-hh-mag')) && /Aan, vanaf 20:00/.test(await pg.textContent('#st-hh-sub')), 'met toestemming: de balk weg, de stand zegt vanaf wanneer');
+    ok(await pg.isVisible('#st-hh-tijd') && await pg.inputValue('#st-hh-van') === '20:00' && await pg.inputValue('#st-hh-tot') === '07:00', 'de avond: dezelfde tijden als Zacht beginnen');
+    ok(!(await pg.$('#st-hh-wanneer')), 'geen aparte keuze meer (thema of tijden)');
     await pg.fill('#st-hh-van', '21:30'); await pg.dispatchEvent('#st-hh-van', 'change'); await pg.waitForTimeout(400);
-    ok(await pg.evaluate(() => Android._hh.van === '21:30') && /21:30/.test(await pg.textContent('#st-hh-sub')), 'van bewaard en in de stand');
+    ok(await pg.evaluate(() => Android._pc.zacht.van === 21 * 60 + 30 && JSON.parse(Android.podZacht()).van === 1290) && /21:30/.test(await pg.textContent('#st-hh-sub')), 'van bewaard als de avond van Zacht beginnen en in de stand');
+    ok(await pg.evaluate(() => JSON.parse(Android.podSlaap()).lang.van === 1290), 'Misschien gemist volgt dezelfde avond');
     await pg.evaluate(() => { const r = $('#st-hh-pct'); r.value = '12'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => Android._hh.pct === 12) && /12%/.test(await pg.textContent('#st-hh-pt')), 'hoe zacht: bewaard en getoond');
     await pg.click('text=Even laten zien'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => Android._hhProef === 1), 'even laten zien');
     await pg.click('#st-hh-terug'); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => Android._hh.terug === false) && (await pg.getAttribute('#st-hh-terug', 'aria-checked')) === 'false', '\'s ochtends terugzetten uit');
-    // Thema vast op licht of donker: wordt nooit vanzelf avond, dat staat er
-    await pg.selectOption('#st-hh-wanneer', 'thema'); await pg.evaluate(() => { Android._hh.nooit = true; hhRender(); });
-    ok(await pg.isVisible('#st-hh-nooit') && /wisselt niet vanzelf/.test(await pg.textContent('#st-hh-sub')), 'vast thema: zichtbaar dat het nooit vanzelf gebeurt');
-    await pg.evaluate(() => { Android._hh.nooit = false; Android._hh.toegepast = true; hhRender(); });
+    await pg.evaluate(() => { Android._hh.toegepast = true; hhRender(); });
     ok(!/Vanavond al zacht/.test(await pg.textContent('#st-hh-sub')), 'al laag genoeg (niets gezet): niet "al zacht gezet"');
     await pg.evaluate(() => { Android._hh.gezet = true; hhRender(); });
     ok(/Vanavond al zacht/.test(await pg.textContent('#st-hh-sub')), 'wel gezet: "al zacht gezet"');

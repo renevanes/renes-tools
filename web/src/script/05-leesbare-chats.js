@@ -15,7 +15,7 @@ function renderReadable(){
   let f = '';
   if (r.hasKey) {
     f = r.dbFrom ? t('Chats bijgewerkt uit de backup van {wanneer}.', { wanneer: fmtD(r.dbFrom) }) : '';
-    if (!r.dest) f += (f ? ' ' : '') + t('Kies bij WhatsApp backup een backup-map om ook HTML-bestanden te krijgen.');
+    if (!r.dest) f += (f ? ' ' : '') + t('Kies bij WhatsApp-backup een backup-map om ook HTML-bestanden te krijgen.');
   }
   $('#rd-from').textContent = f;
 }

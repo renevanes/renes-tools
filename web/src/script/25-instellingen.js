@@ -139,13 +139,16 @@ function stStatOn(on){ Android.statOn(on); stStatRender(); fcRender(); toast(on 
 function stStatSave(){
   const tt = $('#st-stat-token'), e = Android.statDest($('#st-stat-repo').value.trim(), tt.value.trim());
   if (e) { toast(e); return; }
-  tt.value = ''; $('#fc-test-uit').textContent = ''; stStatRender(); dgRender(); fcRender(); toast($('#st-stat-repo').value.trim() ? 'Bestemming bewaard' : 'Bestemming verwijderd');
+  tt.value = ''; $('#fc-test-uit').textContent = ''; stStatRender(); dgRender(); fcRender(); toast($('#st-stat-repo').value.trim() ? t('Bestemming bewaard') : t('Bestemming verwijderd'));
 }
 function stStatSend(){ const b = $('#st-stat-send'); b.disabled = true; b.textContent = t('Versturen…'); Android.statSend(); }
 /* Diagnose: wat tools vastlegden om een probleem na te zoeken. Alleen in het geheugen; versturen of kopiëren per stuk. */
 const dg = { open: '', vrij: '', bezig: '' };
 function dgToolNaam(tool){ return tool === 'logboek' ? t('Foutlogboek') : tool === 'verbinding' ? t('Verbindingstest') : tool === 'melding' ? t('Probleem melden') : TOOLS[tool] ? t(TOOLS[tool][0]) : tool; }
-function dgDicht(it){ return dg.vrij !== it.id && typeof tsVerborgen === 'function' && !!TOOLS[it.tool] && tsVerborgen(it.tool); }
+/* Staat de tool van dit stuk op slot? Java beslist (it.dicht) en geeft de inhoud dan ook niet; een oudere app alleen de interface. */
+function dgDicht(it){ if (typeof it.dicht === 'boolean') return it.dicht; return dg.vrij !== it.id && typeof tsVerborgen === 'function' && !!TOOLS[it.tool] && tsVerborgen(it.tool); }
+/* Na het slotscherm van die tool: dit ene stuk vrijgeven (Java houdt dat bij tot de app uit beeld gaat) */
+function dgVrij(it){ dg.vrij = it.id; if (typeof Android.diagnoseVrij === 'function' && !Android.diagnoseVrij(it.id)) { dg.vrij = ''; dg.open = ''; toast(t('Niet ontgrendeld')); } dgRender(); }
 function dgRender(){
   const kaart = $('#st-diag');
   if (typeof Android.diagnoseStaat !== 'function') { kaart.style.display = 'none'; return; }
@@ -163,7 +166,7 @@ function dgRender(){
     const knoppen = document.createElement('div'); knoppen.className = 'row';
     const knop = (tekst, klas, fn) => { const k = document.createElement('button'); k.type = 'button'; k.className = klas; k.style.flex = '1'; k.textContent = tekst; k.addEventListener('click', fn); knoppen.appendChild(k); return k; };
     if (dgDicht(it)) {
-      knop(t('Ontgrendelen om te bekijken'), 'mini', () => { if (!tsVraag(it.tool, () => { dg.vrij = it.id; dg.open = it.id; dgRender(); }, () => {}, t('Ontgrendel om deze diagnose te zien.'))) { dg.vrij = it.id; dgRender(); } });
+      knop(t('Ontgrendelen om te bekijken'), 'mini', () => { if (!tsVraag(it.tool, () => { dg.open = it.id; dgVrij(it); }, () => {}, t('Ontgrendel om deze diagnose te zien.'))) dgVrij(it); });
     } else {
       knop(dg.open === it.id ? t('Verbergen') : t('Bekijken'), 'mini', () => { dg.open = dg.open === it.id ? '' : it.id; dgRender(); });
       knop(t('Kopiëren'), 'mini', () => Android.diagnoseKopieer(it.id));

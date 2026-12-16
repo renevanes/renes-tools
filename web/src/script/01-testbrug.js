@@ -234,7 +234,7 @@ if (!window.Android) window.Android = (function(){
       steps.forEach((s, i) => setTimeout(() => { if (s) { this._updLog.push(s); onUpdateStatus(s); } if (i === steps.length - 1) this._upd = false; }, (this._updMs || 60) * (i + 1)));
     }, permissions:()=>JSON.stringify({call:true,phoneState:true,callLog:true,notifications:true}),
     requestPermissions(){}, openAppSettings(){}, pickContact(){ onContactPicked({number:'010 123 4567', name:'Huisarts'}); },
-    setBars(t, b, l){ this._bars = [t, b, l]; }, themeColors(){ return this._theme ? JSON.stringify(this._theme) : ''; }, themeSet(j){ this._themeCfg = j; }, _hh: { aan: false, wanneer: 'thema', van: '20:00', tot: '07:00', pct: 5, terug: true, kan: true, mag: false, toegepast: false, gezet: false, avond: false, nooit: false, volgende: 0 }, helderheid(){ return JSON.stringify(this._hh); }, helderheidZet(j){ const o = JSON.parse(j); ['aan', 'wanneer', 'van', 'tot', 'pct', 'terug'].forEach(k => { if (k in o) this._hh[k] = o[k]; }); this._hhZet = (this._hhZet || 0) + 1; }, helderheidToestemming(){ this._hhVraag = (this._hhVraag || 0) + 1; }, helderheidProef(){ if (!this._hh.mag) return false; this._hhProef = (this._hhProef || 0) + 1; return true; }, regioSet(j){ this._regioCfg = j; }, regioTzOk(id){ if (this._tzNo && this._tzNo.includes(id)) return false; if (this._tzYes && this._tzYes.includes(id)) return true; try { const r = new Intl.DateTimeFormat('en-US', { timeZone: id }).resolvedOptions().timeZone; return r === id || (r.toLowerCase() !== id.toLowerCase() && /^[A-Z][A-Za-z_-]*(\/[A-Z][A-Za-z_-]*)*$/.test(id)); } catch (e) { return !!(this._tzYes && this._tzYes.includes(id)); } }, /* zoals Regio.tzOk: hoofdletters tellen */ regioSpots(){ return this._regioSpots || '{}'; }, regioSpotsSet(j){ this._regioSpots = j; return true; }, themeLocation(){ return this._themeLoc || ''; }, themeDark(){ return !!this._themeDark; }, vibrate(){}, toast(m){ toast(m); }, pendingOpen:()=>window.__testOpen||'',
+    setBars(t, b, l){ this._bars = [t, b, l]; }, themeColors(){ return this._theme ? JSON.stringify(this._theme) : ''; }, themeSet(j){ this._themeCfg = j; }, _hh: { aan: false, pct: 5, terug: true, kan: true, mag: false, toegepast: false, gezet: false, avond: false, volgende: 0 }, helderheid(){ const z = typeof this.podZacht === 'function' ? JSON.parse(this.podZacht()) : { van: 1200, tot: 420 }, hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); return JSON.stringify(Object.assign({}, this._hh, { van: hm(z.van), tot: hm(z.tot), gedeeld: true })); }, helderheidZet(j){ const o = JSON.parse(j), min = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : -1; }; ['aan', 'pct', 'terug'].forEach(k => { if (k in o) this._hh[k] = o[k]; }); if (typeof this.podZacht === 'function') this.podZacht(); if (this._pc.zacht) ['van', 'tot'].forEach(k => { if (k in o && min(o[k]) >= 0) this._pc.zacht[k] = min(o[k]); }); this._hhZet = (this._hhZet || 0) + 1; }, helderheidToestemming(){ this._hhVraag = (this._hhVraag || 0) + 1; }, helderheidProef(){ if (!this._hh.mag) return false; this._hhProef = (this._hhProef || 0) + 1; return true; }, regioSet(j){ this._regioCfg = j; }, regioTzOk(id){ if (this._tzNo && this._tzNo.includes(id)) return false; if (this._tzYes && this._tzYes.includes(id)) return true; try { const r = new Intl.DateTimeFormat('en-US', { timeZone: id }).resolvedOptions().timeZone; return r === id || (r.toLowerCase() !== id.toLowerCase() && /^[A-Z][A-Za-z_-]*(\/[A-Z][A-Za-z_-]*)*$/.test(id)); } catch (e) { return !!(this._tzYes && this._tzYes.includes(id)); } }, /* zoals Regio.tzOk: hoofdletters tellen */ regioSpots(){ return this._regioSpots || '{}'; }, regioSpotsSet(j){ this._regioSpots = j; return true; }, themeLocation(){ return this._themeLoc || ''; }, themeDark(){ return !!this._themeDark; }, vibrate(){}, toast(m){ toast(m); }, pendingOpen:()=>window.__testOpen||'',
     redialStart(n,name,a,i){ st={running:true,number:n,name,attempt:1,maxAttempts:a,interval:i,phase:'dialing',message:'Bellen…'}; t0=Date.now(); timer=setInterval(tick,300); return ''; },
     redialStart2(n,name,a,i,rmin,rmax){ const r=this.redialStart(n,name,a,rmin?rmin:i); st.randomMin=rmin; st.randomMax=rmax; return r; },
     redialStop(){ clearInterval(timer); st={...st,running:false,phase:'done',result:'stopped',message:'Gestopt'}; },
@@ -320,7 +320,7 @@ if (!window.Android) window.Android = (function(){
     smsConversations(){ const s=this._sms; return JSON.stringify({conversations:s.convs||[],total:31}); },
     smsMessages(th){ return JSON.stringify((this._sms.msgs[th]||[])); },
     smsSearch(q){ const out=[]; const ql=q.toLowerCase(); const s=this._sms; for(const c of s.convs){ for(const m of s.msgs[c.thread]){ if(m.text.toLowerCase().includes(ql)) out.push({...m,name:c.name,thread:c.thread}); } } return JSON.stringify(out.slice(0,200)); },
-    smsExport(){ const s=this._sms; if(!s.perm) return 'Geef eerst toegang tot sms'; if(!this._wa.info.dest) return 'Kies eerst een backup-map (bij WhatsApp backup)';
+    smsExport(){ const s=this._sms; if(!s.perm) return 'Geef eerst toegang tot sms'; if(!this._wa.info.dest) return 'Kies eerst een backup-map (Instellingen)';
       s.st={running:true,done:0,total:31}; let i=0; s.t=setInterval(()=>{ i+=8; s.st={running:true,done:Math.min(i,31),total:31}; if(i>=31){ clearInterval(s.t); s.done=true; s.st={running:false,ok:true,count:31}; } },250); return ''; },
     smsStatus(){ return JSON.stringify(this._sms.st); },
     _calls:{perm:false,contacts:false,st:{running:false},done:false,list:null},
@@ -337,7 +337,7 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({calls:c,total:all.length,count:c.length,people:new Set(c.map(x=>nk(x.number))).size,filtered:active,in:sum('in').length,out:sum('out').length,missed:sum('missed').length,
         secIn:sum('in').reduce((a,x)=>a+x.duration,0),secOut:sum('out').reduce((a,x)=>a+x.duration,0),first:c.length?c[c.length-1].date:0,last:c.length?c[0].date:0,contacts:true}); },
     contactsAddNumber(n){ toast('(contacten-app: nieuw contact met '+n+')'); },
-    callsExport(j){ const s=this._calls; if(!s.perm) return 'Geef eerst toegang tot de oproepgeschiedenis'; if(!this._wa.info.dest) return 'Kies eerst een backup-map (bij WhatsApp backup)';
+    callsExport(j){ const s=this._calls; if(!s.perm) return 'Geef eerst toegang tot de oproepgeschiedenis'; if(!this._wa.info.dest) return 'Kies eerst een backup-map (Instellingen)';
       s.st={running:true,done:0,total:126}; let i=0; s.t=setInterval(()=>{ i+=30; s.st={running:true,done:Math.min(i,126),total:126}; if(i>=126){ clearInterval(s.t); s.done=true; s.st={running:false,ok:true,count:42}; } },250); return ''; },
     callsStatus(){ return JSON.stringify(this._calls.st); },
     _notes:'[{"id":"a1","title":"Boodschappen","text":"","updated":1759480000000,"items":[{"id":"i1","text":"Melk","done":false},{"id":"i2","text":"Brood","done":true},{"id":"i3","text":"Kaas","done":false}]}]',
@@ -358,7 +358,7 @@ if (!window.Android) window.Android = (function(){
     contactsVersions(){ return JSON.stringify({versions:this._ct.versions.map(v=>({v:v.v,t:v.t,count:v.count,added:v.added,removed:v.removed,changed:v.changed,first:v.first,full:v.full}))}); },
     contactsVersion(v){ const x=this._ct.versions.find(y=>y.v==v); return x?JSON.stringify(x):'{"error":"Versie niet gevonden"}'; },
     contactsRestore(v,k){ return 'ok:Oude buurman'; },
-    contactsExport(v){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (bij WhatsApp backup)'; return 'ok:'+this._ct.list.length; },
+    contactsExport(v){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (Instellingen)'; return 'ok:'+this._ct.list.length; },
     contactsEdit(k,id){ toast(k?'(contacten-app: bewerken '+k+')':'(contacten-app: nieuw contact)'); },
     _tx:{files:false,calls:false,model:'',models:{base:false,small:false},st:{running:false},done:{},lang:'nl',playing:false,pos:0},
     txInfo(){ const t=this._tx; return JSON.stringify({supported:true,files:t.files,calls:t.calls,dest:this._wa.info.dest,folder:'',lang:t.lang,model:t.model,busy:t.st.running,
@@ -378,7 +378,7 @@ if (!window.Android) window.Android = (function(){
     txGet(id){ const r=this._txRecs.find(x=>x.id===id); if(!r||!this._tx.done[id]) return '{"error":"Transcript niet gevonden"}';
       return JSON.stringify(Object.assign({},r,{callDate:r.mtime-r.duration,model:'base',segments:[{from:0,to:4000,text:'Hoi mam, ik bel even over zaterdag.'},{from:4000,to:9000,text:'Kom je om twee uur of liever later?'},{from:9000,to:15000,text:'Twee uur is prima, dan neem ik taart mee.'}]})); },
     txSearch(q){ const out=[]; for(const r of this._txRecs) if(this._tx.done[r.id] && 'kom je om twee uur of liever later?'.includes(q.toLowerCase())) out.push({id:r.id,name:r.name,mtime:r.mtime,from:4000,text:'Kom je om twee uur of liever later?'}); return JSON.stringify({results:out}); },
-    txExport(id){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (bij WhatsApp backup)'; return 'ok:'+(id?1:Object.keys(this._tx.done).length); },
+    txExport(id){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (Instellingen)'; return 'ok:'+(id?1:Object.keys(this._tx.done).length); },
     txDelete(id){ delete this._tx.done[id]; },
     txPlay(id,ms){ this._tx.playing=true; this._tx.pos=+ms; return ''; }, txPause(){ this._tx.playing=false; },
     txPlayState(){ const t=this._tx; if(t.playing) t.pos+=400; return JSON.stringify({playing:t.playing,pos:t.pos}); }, txStop(){ this._tx.playing=false; this._tx.pos=0; },
@@ -1690,11 +1690,11 @@ if (!window.Android) window.Android = (function(){
     _afSec(v){ return Math.max(0, Math.min(600, Math.round(+v || 0))); },
     _afPct(v){ v = Math.round(+v || 0); return v >= 100 || v <= 0 ? 100 : Math.max(80, v); },
     // Afgespeeld met de slaaptimer (PodcastSlaap); tests vullen _slp.lijst met {key, ep, pod, van, d, t, sessie, st, auto, gezien}
-    _slp: { wijze: 'vragen', plek: 'wakker', lijst: [], lang: { aan: true, drempel: 120, van: 1320, tot: 480 } },
-    podSlaap(){ return JSON.stringify(this._slp); },
+    _slp: { wijze: 'vragen', plek: 'wakker', lijst: [], lang: { aan: true, drempel: 120 } },
+    podSlaap(){ const z = typeof this.podZacht === 'function' ? JSON.parse(this.podZacht()) : { van: 1200, tot: 420 }; return JSON.stringify(Object.assign({}, this._slp, { lang: Object.assign({}, this._slp.lang, { van: z.van, tot: z.tot, gedeeld: true }) })); }, // de avond van Zacht beginnen
     podLangZet(j){ const o = JSON.parse(j), l = this._slp.lang, ok = [60, 90, 120, 180, 240];
       if ('aan' in o) l.aan = !!o.aan; if ('drempel' in o) l.drempel = ok.includes(+o.drempel) ? +o.drempel : 120;
-      ['van', 'tot'].forEach(k => { if (k in o && +o[k] >= 0 && +o[k] < 1440) l[k] = +o[k]; }); },
+    },
     podSlaapZet(w, p){ this._slp.wijze = ['vanzelf', 'uit'].includes(w) ? w : 'vragen'; this._slp.plek = p === 'begin' ? 'begin' : 'wakker';
       if (this._slp.wijze === 'uit') this.podSlaapOordeel(JSON.stringify(this._slp.lijst.filter(r => r.st === 'open').map(r => r.key)), 'gehoord'); },
     podSlaapOordeel(j, st){ const keys = JSON.parse(j); let n = 0; if (!['terug', 'gehoord', 'gezien'].includes(st)) return 0;
@@ -2124,7 +2124,7 @@ if (!window.Android) window.Android = (function(){
     shortcutPinPodcast(j){ this._pinned='pod|'+JSON.parse(j).feed; return ''; }, shortcutPinPlayer(){ this._pinned='player'; return ''; },
     _st:{lock:false,timeout:60000,crashes:0},
     settingsInfo(){ const t=this._st; return JSON.stringify({dest:this._wa.info.dest,destName:'USB-stick',audd:this._mu.token?'abc…xyz':'',crashes:t.crashes,lock:JSON.parse(this.lockState()),
-      perms:[{id:'phone',name:'Bellen',used:'Auto redial',ok:true},{id:'mic',name:'Microfoon',used:'Muziek herkennen',ok:this._mu.mic},{id:'camera',name:'Camera',used:'QR-code scannen (VPN), foto van een rekening (Betalen), foto bij ontgrendelen (Gebruik)',ok:!this._gb||this._gb.camera!==false},{id:'files',name:'Alle bestanden',used:'WhatsApp backup, Gesprekken',ok:false}]}); },
+      perms:[{id:'phone',name:'Bellen',used:'Auto redial',ok:true},{id:'mic',name:'Microfoon',used:'Muziek herkennen',ok:this._mu.mic},{id:'camera',name:'Camera',used:'QR-code scannen (VPN), foto van een rekening (Betalen), foto bij ontgrendelen (Gebruik)',ok:!this._gb||this._gb.camera!==false},{id:'files',name:'Alle bestanden',used:'WhatsApp-backup, Gesprekken',ok:false}]}); },
     permRequest(id){ if(id==='mic') { this._mu.mic=true; if (this._sl) this._sl.mic = true; } if (id==='notif' && this._sl) this._sl.notif = true; if (id==='notif' && this._ci) this._ci.notifOk = true; if (id==='calendar' && this._ci) this._ci.calOk = true; if (id==='camera' && this._gb) this._gb.camera = true; if (id==='agendasync') { const a = this._agInit(); a.perm = true; a.schrijf = true; } const ap = { contacts: 'contacts', contactsread: 'contacts', calllog: 'calls', sms: 'sms' }; if (ap[id] && this._ai) this._ai.perm[ap[id]] = true; (this._permAsked = this._permAsked || []).push(id); setTimeout(()=>onSettingsChanged(''),100); },
     crashShare(){ toast('(delen foutrapport)'); }, notesVersion(){ return this._nv || 1; }, historyStamp(){ return [this._historyRows.length, this._historyEnabled, this._historyAllowed].join(':'); }, overnight(){ return this._seen ? '{}' : JSON.stringify({since: Date.now() - 8 * 36e5, backup: {t: Date.now() - 4 * 36e5, failed: 0}, missed: [{who: 'Tandarts', t: Date.now() - 2 * 36e5}], auto: [{t: Date.now() - 36e5, name: 'Parkeren', what: 'Gestart vanuit de melding'}]}); }, overnightSeen(){ this._seen = true; },
     backupCheckLast(){ return this._chk || '{}'; }, backupCheckRun(){ this._chk = JSON.stringify({t: Date.now(), ok: true, items: [{what: 'Backup-map', ok: true, msg: 'Backup'}, {what: 'Proef-terugzetten', ok: true, msg: '✓ Notities leesbaar (12).'}], summary: 'ok'}); setTimeout(() => onBackupCheck(JSON.parse(this._chk)), 50); },
@@ -2150,15 +2150,19 @@ if (!window.Android) window.Android = (function(){
     notifOpen(id){ this._notifOpen = id; }, notifAsk(){ this._notifOff = false; this._notifAsk = true; },
     uiReady(){ this._uiReady = true; }, crashCopy(){ this._copied = true; toast('Foutrapport gekopieerd'); }, freshInstall(){ return true; }, crashClear(){ this._st.crashes=0; }, _stat: { on: true, repo: '', token: false, since: Date.now() - 3 * 864e5, lastSent: 0, lastResult: '', tags: { BACKUP: 2, PODCAST: 1 }, sent: 0 },
     _diag: { items: [], auto: false, sent: [], n: 0 },
-    diagnoseStaat(){ const d = this._diag, s = this._stat; return JSON.stringify({ items: d.items.map(i => ({ id: i.id, tool: i.tool, titel: i.titel, tijd: i.tijd, tekens: this.diagnoseTekst(i.id).length, verstuurd: i.verstuurd || 0 })), auto: d.auto, kan: true, repo: s.repo, klaar: !!(s.repo && s.token), verstuurd: d.sent }); },
-    diagnoseTekst(id){ const i = this._diag.items.find(x => x.id === id); return i ? 'Diagnose Tools test\nTool: ' + i.tool + '\nWat: ' + i.titel + '\n\n' + i.tekst : ''; },
+    diagnoseStaat(){ const d = this._diag, s = this._stat; return JSON.stringify({ items: d.items.map(i => ({ id: i.id, tool: i.tool, titel: i.titel, tijd: i.tijd, tekens: this._diagInhoud(i).length, verstuurd: i.verstuurd || 0, dicht: this._diagDicht(i.id) })), auto: d.auto, kan: true, repo: s.repo, klaar: !!(s.repo && s.token), verstuurd: d.sent }); },
+    _diagInhoud(i){ return 'Diagnose Tools test\nTool: ' + i.tool + '\nWat: ' + i.titel + '\n\n' + i.tekst; },
+    /* Zoals Diagnose.dicht: de tool van het stuk staat op slot (Extra ontgrendelen) en het is niet net vrijgegeven */
+    _diagDicht(id){ const i = this._diag.items.find(x => x.id === id); if (!i) return false; const st = JSON.parse(this.toolSlotState()); return st.secure && st.aan.includes(i.tool) && this._diag.vrij !== id; },
+    diagnoseVrij(id){ const i = this._diag.items.find(x => x.id === id); if (!i) return false; const st = JSON.parse(this.toolSlotState()); if (st.secure && st.aan.includes(i.tool) && !this._tsNeem(i.tool)) return false; this._diag.vrij = id; return true; },
+    diagnoseTekst(id){ const i = this._diag.items.find(x => x.id === id); return i && !this._diagDicht(id) ? this._diagInhoud(i) : ''; },
     _bezig: { loopt: [], klaar: [] }, // scherm Bezig: tests zetten hier {soort, sinds[, klaar]}
     doorwerken(){ return JSON.stringify({ nu: Date.now(), loopt: this._bezig.loopt, klaar: this._bezig.klaar }); },
     diagnoseLeg(tool, titel, tekst){ if (!this._fout.diagLeg) return; const d = this._diag, id = 'd' + (++d.n); d.items.unshift({ id, tool: String(tool), titel: String(titel), tekst: String(tekst), tijd: Date.now() }); d.items.length = Math.min(d.items.length, 12); if (d.auto && this._stat.repo && this._stat.token) this._diagWeg(id); },
     _diagWeg(id){ const d = this._diag, i = d.items.find(x => x.id === id); if (!i || i.verstuurd) return; i.verstuurd = Date.now(); d.sent.unshift({ t: i.verstuurd, tool: i.tool, n: this.diagnoseTekst(id).length }); },
     diagnoseWis(){ this._diag.items = []; },
     diagnoseAuto(on){ this._diag.auto = !!on; },
-    diagnoseKopieer(id){ this._diag.gekopieerd = id; },
+    diagnoseKopieer(id){ if (!this._diagDicht(id)) this._diag.gekopieerd = id; },
     _melding: { n: 0, klaar: {}, lijst: [], laatst: null },
     meldingStaat(){ const s = this._stat; return JSON.stringify({ klaar: !!(s.repo && s.token), kan: true, repo: s.repo, lijst: this._melding.lijst }); },
     meldingMaak(json){ const m = this._melding, inn = JSON.parse(json), code = 'M-' + 'ABCDE'.slice(0, 4) + (++m.n); m.laatst = inn;
@@ -2171,7 +2175,7 @@ if (!window.Android) window.Android = (function(){
     meldingKopieer(code){ this._melding.gekopieerd = this._melding.klaar[code] || ''; },
     meldingVergeet(code){ delete this._melding.klaar[code]; },
     meldingKenmerk(soort, id){ return soort === 'leverancier' ? 'L' + ('000000' + (Math.abs([...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 0xffffff).toString(16)).slice(-6) : soort === 'factuur' ? 'Fa1b2c3' : ''; },
-    diagnoseStuur(id){ const s = this._stat; setTimeout(() => { if (!(s.repo && s.token)) { window.onDiagnose('Stel eerst de repository en de sleutel in'); return; } this._diagWeg(id); window.onDiagnose(''); }, 30); },
+    diagnoseStuur(id){ const s = this._stat; setTimeout(() => { if (this._diagDicht(id)) { window.onDiagnose('Ontgrendel eerst de tool van deze diagnose'); return; } if (!(s.repo && s.token)) { window.onDiagnose('Stel eerst de repository en de sleutel in'); return; } this._diagWeg(id); window.onDiagnose(''); }, 30); },
     _log: { aan: true, laatst: 0, resultaat: '', voorbeeld: 'Logboek Tools test\n\n2026-11-24 10:00:00 [JS] vtest (1)\nfout @x.js:1\n\n', verstuurd: 0 },
     logboekStaat(){ const l = this._log, s = this._stat; return JSON.stringify({ aan: l.aan, klaar: !!(s.repo && s.token), kan: true, laatst: l.laatst, resultaat: l.resultaat }); },
     logboekAan(on){ this._log.aan = !!on; },
@@ -2342,7 +2346,7 @@ if (!window.Android) window.Android = (function(){
     shortcutPinNote(id,t){ this._pinned=id+'|'+t; return ''; },
     notesLoad(){ return this._notes; },
     notesSave(j){ this._notes=j; return ''; }, notesSaveIf(j, v){ if ((this._nv || 1) !== v) return JSON.stringify({conflict: true}); this._notes=j; this._nv=(this._nv||1)+1; return JSON.stringify({ok: true, ver: this._nv}); },
-    notesExport(){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (bij WhatsApp backup)'; return 'ok:'+JSON.parse(this._notes).length; },
+    notesExport(){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (Instellingen)'; return 'ok:'+JSON.parse(this._notes).length; },
     trackSave(title){ const t=this._tr; const id=Date.now()+'__'+(title||'Route').replace(/ /g,'_')+'.trk'; t.list.unshift({id,title:title||'Route',t:t.start,stats:t.just.stats,path:'M10 120 L80 40 L160 90 L240 30 L290 70'}); t.just=null; return ''; },
     trackDiscard(){ this._tr.just=null; },
     trackList(){ return JSON.stringify(this._tr.list); },
@@ -2351,7 +2355,7 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({...r,path:'M12 180 L90 50 L180 110 L260 40 L308 90',line,ele:[[0,5],[500,12],[1000,8],[1500,18],[2000,6]]}); },
     trackRename(id,title){ const r=this._tr.list.find(x=>x.id===id); if(r)r.title=title; return ''; },
     trackDelete(id){ this._tr.list=this._tr.list.filter(x=>x.id!==id); return ''; },
-    trackExportBackup(id){ return this._wa.info.dest?'':'Kies eerst een backup-map (bij WhatsApp backup)'; },
+    trackExportBackup(id){ return this._wa.info.dest?'':'Kies eerst een backup-map (Instellingen)'; },
     trackShare(id){ return ''; },
     // Automatiseringen
     _au:{rules:[],log:[],last:{},perms:{a11y:false,a11yRunning:false,loc:false,fine:false,bgloc:false,bt:false,notif:true,battery:false,sdk:34},rec:null,tested:null},

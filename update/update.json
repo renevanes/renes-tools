@@ -1,15 +1,48 @@
 {
   "app": "Tools",
-  "versionName": "1.377",
-  "versionCode": 378,
-  "nativeLevel": 315,
+  "versionName": "1.381",
+  "versionCode": 382,
+  "nativeLevel": 319,
   "web": "index.html",
-  "webSha256": "8be89486b602679131b1d8fd25ab84a2d741c4577ad911d04db3e3f0a5afc477",
+  "webSha256": "390fa7a5e25739380311dcb40c95038e7446e68f8b04daa68b95fa49dc7f2bdc",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "6645320a6c59864438644cc8c0e18b9ce85a689aae02d2225594b84ddc01ca59",
-  "apkBytes": 33923223,
+  "apkSha256": "daa6142a20030dce317b5474c9d035dc7e3c241e9f57e3bdb8d4c88493677106",
+  "apkBytes": 33935511,
   "changelog": [
+    {
+      "version": "1.381",
+      "date": "2026-12-16",
+      "changes": [
+        "Diagnose: een stuk van een tool met Extra ontgrendelen geeft de app zelf pas vrij na het slotscherm van die tool, en alleen dat ene stuk tot je de app verlaat.",
+        "Foutrapport en statistieken: meldingen over de bestemming en mislukt versturen (met de foutcode) staan nu ook in het Engels.",
+        "Eén schrijfwijze: WhatsApp-backup (zoals SMS-backup en Spotify-backup) en overal \"backup\" als zelfstandig naamwoord; \"Kies eerst een backup-map\" wijst nu naar Instellingen."
+      ]
+    },
+    {
+      "version": "1.380",
+      "date": "2026-12-15",
+      "changes": [
+        "Eén avond voor volume en scherm: Zacht beginnen, Scherm 's avonds zacht en Misschien gemist gebruiken dezelfde avondtijden, in te stellen op één plek (Podcasts → Instellingen → Avond en slapen, bovenaan)."
+      ]
+    },
+    {
+      "version": "1.379",
+      "date": "2026-12-15",
+      "changes": [
+        "Wachtwoorden: wat je verwijdert gaat eerst naar de prullenbak (⋯ → Prullenbak) en blijft daar minstens het ingestelde aantal dagen (standaard 30), met terugzetten.",
+        "Wachtwoorden: elk item bewaart eerdere versies van wijzigingen (ook door KeePass of Bitwarden), om te bekijken en terug te zetten.",
+        "Wachtwoorden: nieuw scherm ⋯ → Instellingen: weergave van mappen, dagen in de prullenbak, aantal versies, op slot na, klembord leegmaken en hoe lang een wachtwoord te zien is."
+      ]
+    },
+    {
+      "version": "1.378",
+      "date": "2026-12-15",
+      "changes": [
+        "Contacten: een contact of versie die open stond, toont de tijd meteen in de klok en datumnotatie die je bij Regio en taal kiest.",
+        "Podcasts, radio en voorlezen: Hoe fijn de volumeknoppen zijn kies je nu met een schuif, met tussenstapjes (vanaf 1,25 keer zo fijn). Gemiddeld en groot per druk zijn nu zo'n 7% en 13% van het volume, ook op telefoons die van zichzelf veel stappen hebben."
+      ]
+    },
     {
       "version": "1.377",
       "date": "2026-12-15",
@@ -130,38 +163,8 @@
         "Wachtwoordkluis is nu een echte wachtwoordmanager: met Wachtwoorden openen (vingerafdruk of schermslot) zoek, bekijk, kopieer, voeg toe, bewerk en verwijder je logins en notities, met een generator voor sterke wachtwoorden en 2FA-codes. De kluis staat versleuteld in Tools en gaat mee in de versleutelde back-up van alle appgegevens.",
         "KeePass en Bitwarden vullen je wachtwoorden aan (Wachtwoorden → Bronnen); Bitwarden kan dat ook vanzelf na elke sync. Wat je zelf aanpast blijft staan; verandert het ook in de bron, dan kies je zelf welke versie. 2FA-sleutels uit KeePass en Bitwarden komen mee."
       ]
-    },
-    {
-      "version": "1.361",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoordkluis: nieuw scherm Alle wachtwoorden. Ontgrendel KeePass en Bitwarden samen en zoek in één lijst; bij elk item staat uit welke kluis het komt."
-      ]
-    },
-    {
-      "version": "1.360",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoordkluis: KeePass leest nu ook bestanden van KeePass 1 (.kdb), met wachtwoord, sleutelbestand of allebei.",
-        "Wachtwoordkluis: met het oogje naast een wachtwoordveld (KeePass en Bitwarden) zie je wat je typt."
-      ]
-    },
-    {
-      "version": "1.359",
-      "date": "2026-12-14",
-      "changes": [
-        "KeePass: Tools opent nu ook oudere kluizen (KDBX 3.1), kluizen met een sleutelbestand en zware beveiligingsinstellingen van KeePassXC; een mislukte poging zegt waarom en staat in het foutlogboek."
-      ]
-    },
-    {
-      "version": "1.358",
-      "date": "2026-12-14",
-      "changes": [
-        "KeePass-bibliotheken: korter opnieuw proberen als er nog een spiegel volgt, jarnaam in de melding (bevindingen review)",
-        "KeePass-bibliotheken: ook via spiegels van Maven Central ophalen (zelfde SHA-256), zoals de voorleesbibliotheken"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-378-6645320a6c59.apk",
-  "webSig2": "kHaIZFni0b2tBZXB3WEvvKnORc2pnPpdw/wZlZIscGO9Q9yLdlv9dzs3Unk/PfJ+/G8JGQK1WASGIQMZCl48fjotmCh0cqlLxDRWn4IPO5wSGWOFoIiqhgGUTz+5RC4H2yxrXwtZV0RR62fWh1MZEJ2+PID2iHFLUfgd3NwYf7xHvWbrVY6eoS6qFXyepdDfTEkXEMGFldR4HIZ2HuX46Ilta3U2CvFycPY4O7lqzZ0jiFyKfKDdQJbnWgkUAGWI0WhU+9SVKeNCaJA3u85Fh1MXg+AkaWKZiy7QUWoT5rUzP2IyfOlrV/WyctH8kgWlRnEhhXuErqVDn/0zyCRQPHHfqVnSH96P3jiJqdyOd5XR4qtTScsLzRiAYFmebZ2/IKIwgCIsdJw3ir8L3vuY57diW1UlZOdGopQrtGAKcOR0EhY9s4YVdzlIrTu++pnEpTHd6tjEMcx6nvh3+ZbGM8K0R4/hUFu2JFkdJ+wkVK5TZ0vb+H0DL/chQLwMJzRP"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-382-daa6142a2003.apk",
+  "webSig2": "MTGz83PkEN40cfELEHN+D0YWzmltx4XrMRZIJ6MeqOUlB2V+9nY2s4QyVkG6uFbRxuk9blpuX477Dsjg/i1zzSPPEF6VGyvPRSdWahAF7IXbhZf4nxUvjJwuwffdpMghS19KxKYTT2mZnfRmPhQUBD2dL7uF4DzfNZ74zCMj9b+nN6UbrGFMx4O7s1cg0QbEPhSXrEL8ygA+5cFz/yLQe48YZcOfpiv9DOFNJ+LZAEYvUX7lqfpa6TS24gkll7Ii+drA7oPbS79v9ET18yJdVS2gM+CHtSKn90D5PSM8077D+ypT08lRv27tZnIQy4QOasTUwhx0mFj1ofHBVKX7UF7+Q7pB2dyfovMTeQnlw/qbPRo2qJ3ScyX6wpr3LwoU+xUnA+WnMLwzHiPAQF76C9K/tY1iFMT0jLtBzu90lmS1J7uxd9ZM3oDGbePbNEyZjQAvMdUYWoXUGH7bJtf6haAyYgUhSlmJHou1t192eGCiJFTltEROMYnxxeBz55M8"
 }

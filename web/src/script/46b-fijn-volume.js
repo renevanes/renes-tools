@@ -86,8 +86,7 @@ function psZachtRender(){
   const kaart = $('#ps-zk'); if (!kaart) return;
   const i = psZachtInfo(); kaart.hidden = !i || !i.wijze; if (kaart.hidden) return;
   $('#ps-zacht').value = i.wijze;
-  $('#ps-zacht-meer').hidden = i.wijze === 'uit'; $('#ps-zacht-tijd').style.display = i.wijze === 'avond' ? '' : 'none';
-  $('#ps-zacht-van').value = psZachtHm(i.van); $('#ps-zacht-tot').value = psZachtHm(i.tot);
+  $('#ps-zacht-meer').hidden = i.wijze === 'uit';
   const r = $('#ps-zacht-pct'); r.min = i.min || 1; r.max = i.max || 40; r.value = i.pct; psZachtTxt();
   const nu = $('#ps-zacht-nu'), kan = i.nuPct >= (i.min || 1) && i.nuPct <= (i.max || 40) && i.nuPct !== i.pct;
   nu.style.display = kan ? '' : 'none'; if (kan) nu.textContent = t('Het volume van nu gebruiken ({p}%)', { p: fmtNum(i.nuPct) });
@@ -102,12 +101,28 @@ function psZachtRender(){
   }
   const ls = $('#ps-zacht-ls'); ls.classList.toggle('on', !!i.luidspreker); ls.setAttribute('aria-checked', i.luidspreker ? 'true' : 'false');
   $('#ps-zacht-u').textContent = psZachtUitleg(i);
+  psAvondRender();
 }
 function psZachtZet(o){ const i = psZachtInfo(); if (!i) return; const op = i.opnieuw ? { opnieuw: i.opnieuw, pauze: i.pauze } : {}; Android.podZachtZet(JSON.stringify(Object.assign({ wijze: i.wijze, van: i.van, tot: i.tot, pct: i.pct, luidspreker: !!i.luidspreker }, op, o))); if (PS_SCHERMEN.includes(current)) psZachtRender(); }
 function psZacht(){
   const i = psZachtInfo(); if (!i) return;
   const op = i.opnieuw ? { opnieuw: $('#ps-zacht-opn').value, pauze: $('#ps-zacht-pauze').value === '' ? i.pauze : +$('#ps-zacht-pauze').value } : {};
-  psZachtZet(Object.assign({ wijze: $('#ps-zacht').value, van: psZachtMin($('#ps-zacht-van').value, i.van), tot: psZachtMin($('#ps-zacht-tot').value, i.tot), pct: +$('#ps-zacht-pct').value }, op));
+  psZachtZet(Object.assign({ wijze: $('#ps-zacht').value, pct: +$('#ps-zacht-pct').value }, op));
+}
+/* De avond (wens van Rene, 15-12-2026: één avond): de tijden van Zacht beginnen gelden ook voor Scherm 's avonds zacht en
+   Misschien gemist (Java: PodcastZacht.avond). Kaart bovenaan Avond en slapen; op Weergave via de kaart van het scherm. */
+function psAvondRender(){
+  const kaart = $('#ps-avond'); if (!kaart) return;
+  const i = psZachtInfo(); kaart.hidden = !i || !i.wijze; if (kaart.hidden) return;
+  if (document.activeElement !== $('#ps-avond-van')) $('#ps-avond-van').value = psZachtHm(i.van);
+  if (document.activeElement !== $('#ps-avond-tot')) $('#ps-avond-tot').value = psZachtHm(i.tot);
+}
+function psAvond(){
+  const i = psZachtInfo(); if (!i) return;
+  psZachtZet({ van: psZachtMin($('#ps-avond-van').value, i.van), tot: psZachtMin($('#ps-avond-tot').value, i.tot) });
+  psAvondRender();
+  if (typeof hhRender === 'function') setTimeout(hhRender, 300); // het scherm kijkt opnieuw (Java, eigen draad)
+  if (typeof psLangRender === 'function') psLangRender();
 }
 function psZachtNu(){ const i = psZachtInfo(); if (i && i.nuPct > 0) psZachtZet({ pct: i.nuPct }); }
 function psZachtLs(){ const i = psZachtInfo(); if (i) psZachtZet({ luidspreker: !i.luidspreker }); }

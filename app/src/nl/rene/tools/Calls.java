@@ -277,7 +277,7 @@ final class Calls {
     /** Exporteert de oproepgeschiedenis: XML (herstelbaar), CSV en een leesbare HTML-pagina. */
     static int export(Context c, String filterJson, Sms.Progress p) throws Exception {
         Uri tree = WaBackup.destUri(c);
-        if (tree == null) throw new Exception("Kies eerst een backup-map (bij WhatsApp backup)");
+        if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         Filter flt = Filter.parse(filterJson);
         List<Call> all = new ArrayList<>();
         for (Call k : read(c, 0)) if (!flt.active || flt.matches(c, k, name(c, k), whoFor(c, k))) all.add(k);

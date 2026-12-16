@@ -182,7 +182,8 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
     ok(r.zin2 === 'weergave.donker=aan', '"zet donker thema aan" → ' + r.zin2);
     ok(r.zin3 === 'weergave.thema=light', '"zet het thema op licht" → ' + r.zin3);
     ok(r.zin4 === 'weergave.donker=aan', '"zet nachtmodus aan" → ' + r.zin4);
-    ok(r.syn.every(id => /^weergave\./.test(id || '')), 'zoekwoorden dark mode, avond, zonsondergang → ' + r.syn.join(', '));
+    // "avond" mag ook De avond zelf vinden (de gedeelde avondtijden van volume en scherm)
+    ok(r.syn.every((id, i) => /^weergave\./.test(id || '') || (i === 1 && id === 'podcast.zachtvan')), 'zoekwoorden dark mode, avond, zonsondergang → ' + r.syn.join(', '));
     ok(r.lamp.every(x => !/weergave\./.test(x)), 'een lamp is geen thema: ' + r.lamp.join(' | '));
     ok(r.kleur.join() === 'weergave.donkervanaf=21:00,weergave.lichtvanaf=06:45,weergave.thema=sun,weergave.thema=time', 'thema-zinnen: ' + r.kleur.join(', '));
     ok(r2[0] === 'uit' && /stond op Automatisch op tijd; daarna is het altijd licht/.test(r2[1]), 'Donker thema in Automatisch op tijd (overdag): ' + r2.join(' / '));

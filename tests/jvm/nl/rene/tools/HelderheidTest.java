@@ -7,31 +7,14 @@ public class HelderheidTest {
     static int fails = 0;
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
-    /** Doet wat pas doet bij Systeem, per keer kijken (donker of niet): Z = zacht gezet, T = terug, . = niets. */
-    static String systeemDag(boolean[] donker) { return systeemDagVanaf(false, donker); }
-    static String systeemDagVanaf(boolean zag, boolean[] donker) {
-        StringBuilder r = new StringBuilder(); boolean toegepast = false;
-        for (boolean d : donker) {
-            zag = zagDagNa(zag, d);
-            int wat = stap(true, themaAvond("system", d, zag, toegepast) == 1, toegepast);
-            if (wat == ZET) { toegepast = true; zag = false; r.append('Z'); }
-            else if (wat == TERUG) { toegepast = false; r.append('T'); }
-            else r.append('.');
-        }
-        return r.toString();
-    }
-
     public static void main(String[] a) {
-        // Als Tools donker is
-        check(avond(WANNEER_THEMA, true, 1200, 420, 600), "thema: donker = avond, ook overdag (het thema beslist)");
-        check(!avond(WANNEER_THEMA, false, 1200, 420, 1300), "thema: licht = geen avond, ook om 21:40");
-        check(avond("onbekend", true, 1200, 420, 600), "onbekende keuze telt als thema");
+        // De avondtijden (dezelfde als Zacht beginnen)
         // Vaste tijden, over middernacht heen
-        check(avond(WANNEER_TIJDEN, false, 1200, 420, 1200), "20:00 precies: avond");
-        check(avond(WANNEER_TIJDEN, false, 1200, 420, 1439) && avond(WANNEER_TIJDEN, false, 1200, 420, 0) && avond(WANNEER_TIJDEN, false, 1200, 420, 419), "nacht tot 06:59: avond");
-        check(!avond(WANNEER_TIJDEN, true, 1200, 420, 420) && !avond(WANNEER_TIJDEN, true, 1200, 420, 1199), "07:00 tot 19:59: dag (het thema telt dan niet)");
-        check(avond(WANNEER_TIJDEN, false, 60, 300, 120) && !avond(WANNEER_TIJDEN, false, 60, 300, 400), "zonder middernacht: 01:00–05:00");
-        check(!avond(WANNEER_TIJDEN, false, 600, 600, 600), "van = tot: nooit");
+        check(avond(1200, 420, 1200), "20:00 precies: avond");
+        check(avond(1200, 420, 1439) && avond(1200, 420, 0) && avond(1200, 420, 419), "nacht tot 06:59: avond");
+        check(!avond(1200, 420, 420) && !avond(1200, 420, 1199), "07:00 tot 19:59: dag");
+        check(avond(60, 300, 120) && !avond(60, 300, 400), "zonder middernacht: 01:00–05:00");
+        check(avond(600, 600, 600) && avond(600, 600, 100), "van = tot: altijd (zoals Zacht beginnen)");
 
         // Opnieuw zacht na een pauze: het scherm een half uur uit tijdens de avond (wens van Rene, 09-12-2026)
         long m = 60_000L, t0 = 1_000_000_000L;
@@ -85,18 +68,13 @@ public class HelderheidTest {
         // Andere schaal (sommige merken): zelfde verhouding
         check(waarde(5, 2047) == 102 && waarde(5, 0) == 13, "5% bij 2047: " + waarde(5, 2047));
 
-        // Thema van Tools: tijdelijk andersom telt niet, vast Licht of Donker wordt nooit vanzelf avond
-        check(themaAvond("dark", true, true, false) == -1 && themaAvond("light", false, true, false) == -1, "vast Donker of Licht: nooit (dan vaste tijden kiezen)");
-        check(themaAvond("time", true, false, false) == 1 && themaAvond("sun", false, true, false) == 0, "op tijd of zon: het rooster beslist");
-        check(themaAvond("system", true, false, false) == 0, "Systeem: donker zonder eerst licht gezien = geen avond (telefoon altijd donker)");
-        check(themaAvond("system", true, true, false) == 1 && themaAvond("", true, true, false) == 1, "Systeem: van licht naar donker = avond");
-        check(!zagDagNa(false, true) && zagDagNa(false, false) && zagDagNa(true, true), "licht gezien alleen als het echt licht is");
-        // Een hele dag bij Systeem, zoals pas het elke half uur doet: één keer zacht, de hele avond, 's ochtends terug
-        String log = systeemDag(new boolean[]{false, false, true, true, true, true, false, false, true, true});
-        check("..Z...T.Z.".equals(log), "Systeem: zacht, blijft zacht tot licht, dan terug, volgende avond weer: " + log);
-        check("..........".equals(systeemDagVanaf(false, new boolean[]{true, true, true, true, true, true, true, true, true, true})), "Systeem, telefoon altijd donker: nooit zacht");
-        // (zonderTmp gebruikt verder org.json, dat hier alleen als stub bestaat)
-        check(zonderTmp("").isEmpty() && "x".equals(zonderTmp("x")), "leeg of onleesbaar blijft");
+        // Een hele dag, zoals pas het doet: één keer zacht bij het begin van de avond, de hele avond, 's ochtends terug
+        StringBuilder log = new StringBuilder(); boolean toegepast = false;
+        for (int nu : new int[]{600, 1100, 1200, 1300, 0, 300, 420, 800, 1210}) {
+            int wat = stap(true, avond(1200, 420, nu), toegepast);
+            if (wat == ZET) { toegepast = true; log.append('Z'); } else if (wat == TERUG) { toegepast = false; log.append('T'); } else log.append('.');
+        }
+        check("..Z...T.Z".equals(log.toString()), "zacht om 20:00, blijft tot 07:00, dan terug, volgende avond weer: " + log);
 
         // 's Ochtends: de automatische helderheid die Tools uitzette komt terug; een eigen stand blijft
         check(ochtend(true, 13, 13, 1) == (TERUG_STAND | TERUG_AUTO), "niets veranderd, was automatisch: alles terug");

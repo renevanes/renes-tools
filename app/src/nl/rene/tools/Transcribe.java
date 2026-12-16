@@ -668,7 +668,7 @@ final class Transcribe {
     /** Zet transcripten als tekstbestand in de backup-map (Gesprekken/). id leeg = allemaal. */
     static int export(Context c, String onlyId) throws Exception {
         android.net.Uri tree = WaBackup.destUri(c);
-        if (tree == null) throw new Exception("Kies eerst een backup-map (bij WhatsApp backup)");
+        if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
         WaBackup.DestDir dir = dest.dir(DIR, true);
         java.text.SimpleDateFormat fn = new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US);

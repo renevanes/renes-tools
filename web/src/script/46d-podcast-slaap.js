@@ -112,18 +112,20 @@ function psSlpUitleg(w, plek){
   return w === 'vanzelf' ? t('Na de slaaptimer of als je de speler stopt, staan ze vanzelf weer klaar, {vanaf}.', { vanaf })
     : t('Op het tabblad Gemist? vraagt Podcasts wat je echt hoorde; wat je niet hoorde staat weer klaar, {vanaf}.', { vanaf });
 }
-/* Lang doorspelen 's nachts (PodcastWakker): {aan, drempel, van, tot} */
-function psLangInfo(){ return Object.assign({ aan: true, drempel: 120, van: 22 * 60, tot: 8 * 60 }, slpData().lang || {}); }
+/* Lang doorspelen 's nachts (PodcastWakker): {aan, drempel, van, tot}; van en tot = de avond (kaart De avond, psAvond) */
+function psLangInfo(){
+  const z = typeof psZachtInfo === 'function' ? psZachtInfo() : null;
+  return Object.assign({ aan: true, drempel: 120, van: 20 * 60, tot: 7 * 60 }, slpData().lang || {}, z && z.wijze ? { van: z.van, tot: z.tot } : {});
+}
 function psLangZet(o){
   if (typeof Android.podLangZet !== 'function') return;
   const i = psLangInfo();
-  Android.podLangZet(JSON.stringify(Object.assign({ aan: i.aan !== false, drempel: i.drempel, van: i.van, tot: i.tot }, o)));
+  Android.podLangZet(JSON.stringify(Object.assign({ aan: i.aan !== false, drempel: i.drempel }, o)));
   if ($('#ps-lang')) psLangRender();
 }
 function psLang(){
   const i = psLangInfo();
-  psLangZet({ aan: $('#ps-lang-aan').getAttribute('aria-checked') === 'true', drempel: +$('#ps-lang-drempel').value || i.drempel,
-    van: psZachtMin($('#ps-lang-van').value, i.van), tot: psZachtMin($('#ps-lang-tot').value, i.tot) });
+  psLangZet({ aan: $('#ps-lang-aan').getAttribute('aria-checked') === 'true', drempel: +$('#ps-lang-drempel').value || i.drempel });
 }
 function psLangRender(){
   const box = $('#ps-lang'); if (!box) return;
@@ -133,8 +135,6 @@ function psLangRender(){
   b.classList.toggle('on', aan); b.setAttribute('aria-checked', aan ? 'true' : 'false');
   $('#ps-lang-meer').hidden = !aan;
   $('#ps-lang-drempel').value = String(i.drempel);
-  if (document.activeElement !== $('#ps-lang-van')) $('#ps-lang-van').value = psZachtHm(i.van);
-  if (document.activeElement !== $('#ps-lang-tot')) $('#ps-lang-tot').value = psZachtHm(i.tot);
   const uur = i.drempel % 60 ? fmtNum(i.drempel / 60, 1) : fmtNum(i.drempel / 60);
   $('#ps-lang-u').textContent = tn(i.drempel === 60 ? 1 : 2, 'Speelt het tussen {van} en {tot} al een uur achter elkaar, dan telt alleen wat afloopt binnen een half uur nadat je iets deed als gehoord.',
     'Speelt het tussen {van} en {tot} al {uur} uur achter elkaar, dan telt alleen wat afloopt binnen een half uur nadat je iets deed als gehoord.', { van: fmtHm(psZachtHm(i.van)), tot: fmtHm(psZachtHm(i.tot)), uur });

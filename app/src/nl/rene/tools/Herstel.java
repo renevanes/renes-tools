@@ -366,7 +366,7 @@ final class Herstel {
             {"calendar", "Agenda", "Check-in"},
             {"nearby", "Apparaten in de buurt", "Apparaten (Bluetooth en wifi)"},
             {"notif", "Meldingen", "Herinneringen, voortgang en bediening"},
-            {"files", "Alle bestanden", "WhatsApp backup, Gesprekken uitschrijven"},
+            {"files", "Alle bestanden", "WhatsApp-backup, Gesprekken uitschrijven"},
             {"install", "Updates installeren", "Nieuwe versies van de app"},
             {"battery", "Batterijbeperking uit", "De nachtelijke backup en de radiowekker"},
             {"exact", "Wekkers en herinneringen", "Op tijd afgaan van de radiowekker en herinneringen"},
@@ -394,7 +394,7 @@ final class Herstel {
         if (a.optBoolean("keyLost") || passwordNeeded(c) || !Secure.on(c)) items.put(new JSONObject().put("id", "password").put("name", "Wachtwoord van de backup")
                 .put("used", passwordNeeded(c) ? "Opnieuw instellen (hetzelfde als vroeger mag): tot dan maakt de app geen backups" : "Stel het opnieuw in, dan gaan de nachtelijke backups weer versleuteld")
                 .put("ok", Secure.on(c) && !Secure.broken(c)));
-        if (WaChats.key(c) != null) items.put(new JSONObject().put("id", "wa").put("name", "Leesbare WhatsApp-chats").put("used", "Worden opnieuw gemaakt uit de WhatsApp-backup (WhatsApp backup → Leesbare chats)").put("ok", WaChats.dbFile(c).isFile()).put("info", true));
+        if (WaChats.key(c) != null) items.put(new JSONObject().put("id", "wa").put("name", "Leesbare WhatsApp-chats").put("used", "Worden opnieuw gemaakt uit de WhatsApp-backup (WhatsApp-backup → Leesbare chats)").put("ok", WaChats.dbFile(c).isFile()).put("info", true));
         items.put(new JSONObject().put("id", "widgets").put("name", "Widgets").put("used", "Widgets op het startscherm van de telefoon moet je opnieuw plaatsen").put("ok", true).put("info", true));
         // Modellen
         JSONObject m = a.optJSONObject("models");

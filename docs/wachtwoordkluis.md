@@ -119,3 +119,13 @@ back-uppen, onderdeel Alle appgegevens), met de prullenbak en de eerdere versies
   (opnieuw op te halen). Na terugzetten staat achtergrondsync uit tot je hem aanzet.
 - Het hoofdwachtwoord en wat ontsleuteld is worden nooit bewaard, gelogd of aan de WebView gegeven.
 - Het logboek (soort `BITWARDEN`) bevat alleen vaste woorden en aantallen.
+
+## Gebruik op de telefoon
+
+Terug vanuit een item onthoudt binnen de ontgrendelde sessie de zoekterm, filter, map en scrollpositie. Items
+met dezelfde naam tonen hun account en hun map (of dat ze bovenaan staan). Geeft zoeken binnen een filter
+of map geen resultaat, dan zoekt **Zoek in alle bronnen** met dezelfde zoekterm opnieuw in de hele kluis.
+De kopieerknoppen voor wachtwoord en 2FA blijven onderaan het detailscherm bereikbaar. Terug bij gewijzigde
+invoer laat kiezen tussen opslaan, verder bewerken of verwerpen; de kluisvergrendeling gaat altijd voor.
+
+Bij handmatig bijwerken uit KeePass of Bitwarden verschijnt eerst **Bekijk wijzigingen**. Je ziet aantallen voor nieuwe, gewijzigde en verdwenen items en conflicten. Bij gewijzigde items of conflicten noemt Tools de betrokken velden, niet hun inhoud. Pas bij **Toepassen** verandert de lokale kluis; **Annuleren** laat die intact. Automatisch bijwerken op de achtergrond blijft werken zoals ingesteld.

@@ -88,22 +88,18 @@
           <p class="hint">Tools mag de helderheid nog niet wijzigen. Zet bij Android "Systeeminstellingen wijzigen" aan voor Tools.</p>
           <button class="big tonal" onclick="Android.helderheidToestemming()">Toestemming geven</button>
         </div>
-        <label class="f" for="st-hh-wanneer">Wanneer</label>
-        <select class="sel" id="st-hh-wanneer" onchange="hhZet({ wanneer: this.value })">
-          <option value="thema">Als Tools donker wordt</option>
-          <option value="tijden">Op vaste tijden</option>
-        </select>
-        <p class="note warn" id="st-hh-nooit" hidden>Het thema van Tools staat vast op licht of donker en wisselt dus niet vanzelf. Kies Op vaste tijden, of zet het thema op automatisch.</p>
-        <div class="row" id="st-hh-tijd" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap;display:none">
+        <p class="f" style="margin-bottom:0">De avond</p>
+        <div class="row" id="st-hh-tijd" style="margin:8px 0 4px;gap:12px;flex-wrap:wrap">
           <label class="aetime">Van <input type="time" id="st-hh-van" onchange="hhZet({ van: this.value })"></label>
           <label class="aetime">tot <input type="time" id="st-hh-tot" onchange="hhZet({ tot: this.value })"></label>
         </div>
+        <p class="hint">Dezelfde avond als Zacht beginnen en Misschien gemist bij Podcasts.</p>
         <label class="f" for="st-hh-pct">Hoe zacht</label>
         <input type="range" id="st-hh-pct" min="1" max="60" step="1" oninput="hhPctTxt()" onchange="hhZet({ pct: +this.value })" style="width:100%">
         <p class="hint" id="st-hh-pt"></p>
         <button class="big ghost" onclick="hhProef()">Even laten zien</button>
         <div class="sw"><span>'s Ochtends terugzetten<small>De automatische helderheid en de stand van daarvoor weer terug, als je hem 's avonds niet zelf veranderde</small></span><button class="tg" id="st-hh-terug" role="switch" aria-checked="true" onclick="hhZet({ terug: !(hh.terug !== false) })" aria-label="'s Ochtends terugzetten"></button></div>
-        <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Android kan de automatische helderheid niet begrenzen. Daarom zet Tools hem 's avonds uit en het scherm op deze lage stand, aan het begin van de avond en opnieuw als het scherm een half uur uit stond. Staat het scherm al lager, dan verandert er niets. Als Tools donker wordt volgt het thema van Tools (Licht of donker hierboven), zonder de maan of zon die je in een tool even kiest; volgt het thema de telefoon, dan telt pas de overgang van licht naar donker. Op vaste tijden geldt van en tot. Het percentage is de stand die Android krijgt; de schuif van Android toont dezelfde stand vaak verder naar rechts.</p></div></details>
+        <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Android kan de automatische helderheid niet begrenzen. Daarom zet Tools hem 's avonds uit en het scherm op deze lage stand, aan het begin van de avond en opnieuw als het scherm een half uur uit stond. Staat het scherm al lager, dan verandert er niets. De avond zijn de tijden hierboven, dezelfde als bij Zacht beginnen. Het percentage is de stand die Android krijgt; de schuif van Android toont dezelfde stand vaak verder naar rechts.</p></div></details>
       </div>
     </div>
     <div class="card">
@@ -498,7 +494,7 @@
     <div id="sv-cats" data-tab="Stemmen en modellen"></div>
     <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Voorlezen gebruikt één stem voor de e-reader, notities, de assistent en andere tools. Kies je een stem in een andere taal, dan onthoudt Tools die per taal: een Engels boek krijgt je Engelse stem.</p>
-      <p>De stemmen met Beste kwaliteit zijn ±67 MB. De compacte stemmen zijn ±21 MB en klinken iets minder zuiver. Stemmen en spraakmodellen staan buiten back-ups en kun je later opnieuw downloaden; downloaden volgt Alleen via wifi bij Modellen.</p>
+      <p>De stemmen met Beste kwaliteit zijn ±67 MB. De compacte stemmen zijn ±21 MB en klinken iets minder zuiver. Stemmen en spraakmodellen staan buiten backups en kun je later opnieuw downloaden; downloaden volgt Alleen via wifi bij Modellen.</p>
       <p>Fijner volume: zolang Tools speelt, hebben de volumeknoppen 1,25 tot 4 keer zo veel (kleinere) stappen. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Tijdens het spelen toont het volumevenster van Android dan een eigen schuif van Tools, en werkt de knop in de mediabediening om te kiezen waar het geluid speelt misschien niet: kies dat dan via de instellingen van de telefoon of zet Fijner volume even uit. Niet bij de radio als wekker en niet in de auto.</p>
       <p id="sv-help-stt">Spraak naar tekst (Whisper) schrijft gesprekken, spraaknotities, Slaappraat en ingesproken vragen aan de assistent uit.</p>
     </div></details>

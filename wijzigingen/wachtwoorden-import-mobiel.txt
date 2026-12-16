@@ -1,0 +1,2 @@
+Wachtwoorden: zie vóór het bijwerken uit KeePass of Bitwarden wat er verandert. Kies Toepassen of Annuleren; wachtwoorden en 2FA-sleutels staan niet in het overzicht.
+Wachtwoorden op je telefoon: terug naar dezelfde plek in de lijst, duidelijker zoeken en gelijknamige accounts onderscheiden, kopieerknoppen onderaan en een vraag bij niet-opgeslagen wijzigingen.

@@ -28,7 +28,7 @@ final class NotifCenter {
         {RedialPlan.CHANNEL, Taal.T("Auto redial op tijd"), Taal.T("Als Auto redial op het geplande moment begint"), "4"},
         {Auto.CHANNEL, Taal.T("Automatiseringen"), Taal.T("Vragen en meldingen van je automatiseringen, zoals parkeren starten"), "4"},
         {Care.CHANNEL, Taal.T("Onderhoud (backup-controle, batterij)"), Taal.T("Maandelijkse backup-controle en als Android de app op de achtergrond beperkt"), "3"},
-        {WaBackupService.CHANNEL, Taal.T("WhatsApp backup"), Taal.T("Voortgang en resultaat van de WhatsApp-backup, en als een nachtelijke backup mislukt"), "2"},
+        {WaBackupService.CHANNEL, Taal.T("WhatsApp-backup"), Taal.T("Voortgang en resultaat van de WhatsApp-backup, en als een nachtelijke backup mislukt"), "2"},
         {RedialService.CHANNEL, Taal.T("Auto redial"), Taal.T("Voortgang van Auto redial"), "2"},
         {RadioService.CHANNEL, Taal.T("Radio"), Taal.T("Bediening van de radio (afspelen, pauzeren, stoppen)"), "2"},
         {CastService.CHANNEL, Taal.T("Casten"), Taal.T("Bediening als er iets op een Chromecast speelt"), "2"},

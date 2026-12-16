@@ -31,7 +31,7 @@
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Alles back-uppen zet in één keer een kopie van je sms'jes, oproepen, contacten, notities, instellingen en meer in je backup-map. Met versleutelen wordt dat één versleuteld bestand; zonder versleutelen zijn het gewone, leesbare bestanden.</p>
       <p><b>Compleet voor herinstallatie</b> betekent: een backup-map, versleutelen aan, Alle appgegevens mee, elke nacht vanzelf en minstens één complete backup. Dan kun je na opnieuw installeren alles terugzetten, ook je wachtwoorden, VPN en kluis.</p>
-      <p>WhatsApp heeft een eigen backup (WhatsApp backup); vink hierboven Ook WhatsApp aan om die meteen mee te laten lopen.</p>
+      <p>WhatsApp heeft een eigen backup (WhatsApp-backup); vink hierboven Ook WhatsApp aan om die meteen mee te laten lopen.</p>
     </div></details>
   </main>
 </section>
@@ -85,7 +85,7 @@
       <label class="sw"><span>Elke nacht alles back-uppen<small>Na 03:30</small></span><input type="checkbox" class="switch" role="switch" id="bk-auto" onchange="bkSaveAuto()"></label>
       <label class="sw"><span>Alleen als de telefoon oplaadt</span><input type="checkbox" class="switch" role="switch" id="bk-charging" onchange="bkSaveAuto()"></label>
       <p class="note" id="bk-next"></p>
-      <p class="hint">Je krijgt alleen een melding als er iets misging. WhatsApp heeft een eigen nachtelijke backup (zie WhatsApp backup).</p>
+      <p class="hint">Je krijgt alleen een melding als er iets misging. WhatsApp heeft een eigen nachtelijke backup (zie WhatsApp-backup).</p>
     </div>
     <div class="card">
       <h2>Controle</h2>
@@ -102,7 +102,7 @@
     <div class="card">
       <h2>Versleutelen</h2>
       <p class="note" style="margin-top:0" id="bk-enc-state"></p>
-      <p class="note warn" id="bk-enc-warn"><b>Wachtwoord vergeten = backup kwijt</b>; niemand kan hem dan nog openen. WhatsApp backup wordt niet versleuteld.</p>
+      <p class="note warn" id="bk-enc-warn"><b>Wachtwoord vergeten = backup kwijt</b>; niemand kan hem dan nog openen. WhatsApp-backup wordt niet versleuteld.</p>
       <button class="big tonal" id="bk-enc-btn" onclick="bkEncSet()">Wachtwoord instellen</button>
       <button class="big ghost" id="bk-enc-off" style="margin-top:8px;display:none" onclick="bkEncOff()">Versleutelen uitzetten</button>
       <details class="help in"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
@@ -169,7 +169,7 @@
     <details class="help"><summary data-icon="info">Welk bestand kies ik?</summary><div class="help-body">
       <p>Je kiest het bestand in de backup-map, bijv. Contacten backup/…vcf, Notities/notities.json, Instellingen/instellingen.json, Gesprekken/transcripties.json, Muziek/herkende-nummers.json, Assistent/assistent.json, Slaappraat/slaappraat.json, Check-in/checkin.json of een route in Routes/. Het geluid van Slaappraat komt dan uit de map Slaappraat in je backup-map.</p>
       <p>Het startscherm terugzetten vervangt de indeling van de skin (de huidige wordt eerst bewaard). Widgets en vastgezette snelkoppelingen kunnen niet mee terug.</p>
-      <p>Sms'jes en oproepen zet je terug met de app "SMS Backup &amp; Restore"; WhatsApp via WhatsApp backup → Terugzetten.</p>
+      <p>Sms'jes en oproepen zet je terug met de app "SMS Backup &amp; Restore"; WhatsApp via WhatsApp-backup → Terugzetten.</p>
     </div></details>
   </main>
 </section>

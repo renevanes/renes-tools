@@ -369,7 +369,7 @@ final class Sms {
     /** Exporteert alle sms naar de backup-map: één XML (herstelbaar) en per gesprek een HTML-pagina. */
     static int export(Context c, Progress p) throws Exception {
         Uri tree = WaBackup.destUri(c);
-        if (tree == null) throw new Exception("Kies eerst een backup-map (bij WhatsApp backup)");
+        if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         List<Msg> all = read(c);
         if (all.isEmpty()) throw new Exception("Geen sms-berichten gevonden op deze telefoon");
         WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
