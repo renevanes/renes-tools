@@ -90,8 +90,16 @@ final class BitwardenLocal {
 
     /** Alleen AppBackup roept dit aan, met een al geopend versleuteld archief. Snapshot onder hetzelfde slot als sync. */
     static synchronized JSONObject backupSnapshot(Context c) throws Exception {
-        // Alleen de koppeling: de opgehaalde kopie gaat niet mee (opnieuw op te halen), dus die hoeft hier niet gelezen te worden.
-        return BitwardenBackup.snapshot(read(c, CONFIG), null);
+        // De koppeling en de bewaarde sleutel; de opgehaalde kopie gaat niet mee (opnieuw op te halen).
+        JSONObject cfg = read(c, CONFIG);
+        String k = null;
+        if (cfg != null) {
+            try {
+                JSONObject s = read(c, SLEUTEL);
+                if (s != null && cfg.getString("device").equals(s.optString("device"))) k = s.optString("k", null);
+            } catch (Exception e) { k = null; /* niet te lezen: dan na terugzetten één keer het hoofdwachtwoord */ }
+        }
+        return BitwardenBackup.snapshot(cfg, k);
     }
 
     /** Schrijft de gevalideerde back-up met de Android-sleutel van deze installatie versleuteld naar de herstelmap. */
@@ -100,8 +108,15 @@ final class BitwardenLocal {
         if (!dir.mkdir()) throw new java.io.IOException("Bitwarden terugzetten lukt niet");
         if (!ready.getBoolean("linked")) return;
         File stagedConfig = new File(dir, CONFIG);
-        put(new AtomicFile(stagedConfig), CONFIG, ready.getJSONObject("config"));
+        JSONObject cfg = ready.getJSONObject("config");
+        put(new AtomicFile(stagedConfig), CONFIG, cfg);
         if (!stagedConfig.isFile()) throw new java.io.IOException("Bitwarden terugzetten lukt niet");
+        String k = ready.optString("sleutel", "");
+        if (k.matches("[0-9a-f]{128}")) {
+            File stagedKey = new File(dir, SLEUTEL);
+            put(new AtomicFile(stagedKey), SLEUTEL, new JSONObject().put("device", cfg.getString("device")).put("k", k));
+            if (!stagedKey.isFile()) throw new java.io.IOException("Bitwarden terugzetten lukt niet");
+        }
         JSONObject copy = ready.optJSONObject("copy");
         if (copy != null) {
             File stagedCopy = new File(dir, COPY);
@@ -117,14 +132,14 @@ final class BitwardenLocal {
         generation++;
         BitwardenSyncJob.schedule(c, false);
         c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit().clear().apply();
-        file(c, SLEUTEL).delete(); // hoort bij de vorige koppeling: na terugzetten opnieuw het hoofdwachtwoord
+        // De sleutel van de vorige koppeling gaat mee weg; die uit de back-up (als die er was) komt ervoor in de plaats.
         moveRestore(c.getNoBackupFilesDir(), dir, new File(old, STAGE), journal);
     }
 
     /** De verplaatsingen met terugdraaien zijn ook zonder Android te testen. Bestanden zijn al versleuteld. */
     static void moveRestore(File currentDir, File staged, File previous, File journal) throws java.io.IOException {
         if (!staged.isDirectory()) return;
-        for (String name : new String[]{CONFIG, COPY}) {
+        for (String name : new String[]{CONFIG, COPY, SLEUTEL}) {
             File current = new File(currentDir, PREFIX + name);
             for (String suffix : new String[]{"", ".bak", ".new"}) {
                 File before = new File(current.getPath() + suffix);
@@ -176,7 +191,7 @@ final class BitwardenLocal {
                 int n = copy == null ? 0 : copy.optJSONArray("items") == null ? 0 : copy.getJSONArray("items").length();
                 int over = copy == null ? 0 : copy.optInt("skipped");
                 e.remove("fout");
-                App.log(c, "BITWARDEN", wat + ": gelukt, " + n + " logins" + (over > 0 ? ", " + over + " overgeslagen (onbekend formaat)" : ""));
+                App.log(c, "BITWARDEN", wat + ": gelukt, " + n + " items" + (over > 0 ? ", " + over + " overgeslagen (onbekend formaat)" : ""));
             } else {
                 String reden = BitwardenReplica.reden(fout);
                 e.putString("fout", reden);
@@ -317,8 +332,7 @@ final class BitwardenLocal {
                 App.log(c, "WACHTWOORDEN", "bitwarden vanzelf: sleutel klopt niet meer, vergeten");
                 return;
             }
-            WachtwoordKluis.Uitkomst u = WachtwoordKluis.bijwerken(c, WachtwoordKluis.BITWARDEN,
-                    WachtwoordKluis.uitBitwarden(regels), WachtwoordKluis.bitwardenIds(copy));
+            WachtwoordKluis.Uitkomst u = WachtwoordKluis.bijwerken(c, regels, copy);
             App.log(c, "WACHTWOORDEN", u == null ? "bitwarden vanzelf: later (kluis open)" : "bitwarden vanzelf: " + u.tekst());
         } catch (Throwable e) {
             App.log(c, "WACHTWOORDEN", "bitwarden vanzelf: niet gelukt (" + e.getClass().getSimpleName() + ")");

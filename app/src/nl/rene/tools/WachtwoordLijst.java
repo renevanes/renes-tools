@@ -58,8 +58,12 @@ final class WachtwoordLijst {
         String bronId = "";
         /** 2FA-sleutel (otpauth-adres of geheime sleutel), of leeg. */
         String totp = "";
-        /** Map in de bron (groepen van KeePass, met / ertussen), of leeg. */
+        /** Map in de bron (groepen van KeePass, mappen van Bitwarden, met / ertussen), of leeg. */
         String map = "";
+        /** Weet de bron de map? Een oudere Bitwarden-kopie niet: dan blijft de map zoals hij is. */
+        boolean mapBekend = true;
+        /** Favoriet in de bron (alleen voor een nieuw item). */
+        boolean favoriet;
         Item(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites) {
             this.titel = titel == null ? "" : titel; this.gebruiker = gebruiker == null ? "" : gebruiker;
             this.wachtwoord = wachtwoord == null ? "" : wachtwoord; this.notitie = notitie == null ? "" : notitie;

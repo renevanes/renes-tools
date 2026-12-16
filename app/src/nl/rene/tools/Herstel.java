@@ -268,6 +268,7 @@ final class Herstel {
         try { ContactsJob.ensureScheduled(c); } catch (Throwable ignored) { }
         try { SpotifyJob.schedule(c); } catch (Throwable ignored) { }
         try { PodcastDownloadJob.schedule(c); } catch (Throwable ignored) { }
+        try { BitwardenSyncJob.naHerstart(c); } catch (Throwable ignored) { }
         try { TranscribeJob.ensureScheduled(c); } catch (Throwable ignored) { }
         try { RadioWidget.refresh(c); } catch (Throwable ignored) { }
         try { HomeWidgets.refresh(c, HomeWidgets.Overview.class); } catch (Throwable ignored) { }

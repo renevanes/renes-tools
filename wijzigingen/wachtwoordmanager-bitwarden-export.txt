@@ -1,0 +1,4 @@
+Wachtwoorden: een export van Bitwarden (.json, ook versleuteld) eenmalig importeren via ⋯ → Importeren, met mappen, notities, 2FA-codes en favorieten.
+Wachtwoorden: daarna houdt Tools alles bij vanuit Bitwarden Cloud, zonder dubbele items; Bitwarden-mappen en -notities komen nu ook mee.
+Wachtwoorden: bij ⋯ → Instellingen kies je hoe vaak Bitwarden opgehaald wordt en of dat alleen via wifi mag.
+Wachtwoorden: de Bitwarden-koppeling en -sleutel gaan mee in de back-up; na terugzetten werkt het meteen weer vanzelf.

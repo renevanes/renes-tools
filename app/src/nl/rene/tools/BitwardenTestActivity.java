@@ -321,10 +321,10 @@ public final class BitwardenTestActivity extends Activity {
             long updated = status.optLong("updated");
             card(tr("Gekoppeld", "Connected") + " · " + status.optString("cloud"));
             if (updated > 0) {
-                label((found == 1 ? tr("1 login", "1 login") : found + tr(" logins", " logins"))
+                label((found == 1 ? tr("1 item", "1 item") : found + tr(" items", " items"))
                         + tr(" in de versleutelde kopie", " in the encrypted copy"), false);
                 label(tr("Laatst bijgewerkt: ", "Last updated: ") + Regio.fmt(this, "d-M-yyyy HH:mm", updated), false);
-                if (skipped > 0) label(skipped + tr(" logins in een onbekend formaat overgeslagen.", " logins in an unknown format skipped."), false);
+                if (skipped > 0) label(skipped + tr(" items in een onbekend formaat overgeslagen.", " items in an unknown format skipped."), false);
             } else label(tr("Nog geen kopie. Synchroniseer om je kluis op te halen.", "No copy yet. Sync to retrieve your vault."), false);
             String fout = status.optString("fout");
             if (!fout.isEmpty()) label(tr("Laatste poging niet gelukt: ", "Last attempt failed: ") + reden(fout), false);
@@ -341,7 +341,13 @@ public final class BitwardenTestActivity extends Activity {
             card(tr("Achtergrondsync", "Background sync"));
             boolean auto = status.optBoolean("auto");
             if (auto && !BitwardenSyncJob.schedule(this, true)) setMessage(tr("De achtergrondtaak kon niet worden gepland.", "Could not schedule the background task."));
-            label(auto ? tr("Staat aan: Tools haalt je kluis ongeveer elk uur op. Android bepaalt wanneer precies.", "On: Tools retrieves your vault about every hour. Android chooses the exact time.")
+            int min = WachtwoordInstellingen.bwMin(this);
+            String elke = min < 60 ? tr("elke ", "every ") + min + tr(" minuten", " minutes") : min == 60 ? tr("elk uur", "every hour")
+                    : min < 1440 ? tr("elke ", "every ") + (min / 60) + tr(" uur", " hours") : tr("elke dag", "every day");
+            label(auto ? tr("Staat aan: Tools haalt je kluis ongeveer ", "On: Tools retrieves your vault about ") + elke
+                         + (WachtwoordInstellingen.bwWifi(this) ? tr(", alleen via wifi", ", Wi-Fi only") : "")
+                         + tr(". Android bepaalt wanneer precies. Hoe vaak kies je in de wachtwoorden bij ⋯ → Instellingen.",
+                              ". Android chooses the exact time. Choose how often in your passwords under ⋯ → Settings.")
                        : tr("Achtergrondsync staat uit.", "Background sync is off."), false);
             button(auto ? tr("Achtergrondsync uitzetten", "Turn off background sync") : tr("Achtergrondsync aanzetten", "Turn on background sync"), false, () ->
                 run(() -> {

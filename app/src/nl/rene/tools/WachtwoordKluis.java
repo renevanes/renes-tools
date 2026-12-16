@@ -777,7 +777,8 @@ final class WachtwoordKluis {
         i.websites = w;
         i.soort = i.wachtwoord.isEmpty() && i.gebruiker.isEmpty() && w.isEmpty() && i.totp.isEmpty() && !i.notitie.isEmpty() ? NOTITIE : LOGIN;
         i.vinger = vinger(i.titel, i.gebruiker, i.wachtwoord, i.notitie, i.websites, i.totp);
-        i.map = schoneMap(s.map); i.bronMap = i.map;
+        i.map = schoneMap(s.map == null ? "" : s.map); i.bronMap = i.map;
+        i.favoriet = s.favoriet;
         return i;
     }
 
@@ -788,6 +789,14 @@ final class WachtwoordKluis {
      * {@code ookAanwezig}: id's die wel in de bron staan maar niet te lezen waren; die gaan niet weg.
      */
     Uitkomst samenvoegen(String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig, long nu) {
+        return samenvoegen(bron, lijst, ookAanwezig, nu, false);
+    }
+
+    /**
+     * {@code alleenAanvullen}: nieuw en bijgewerkt wel, maar niets weghalen (een export van Bitwarden, of een oudere kopie
+     * die nog geen notities kent).
+     */
+    Uitkomst samenvoegen(String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig, long nu, boolean alleenAanvullen) {
         if (!KEEPASS.equals(bron) && !BITWARDEN.equals(bron)) throw new IllegalArgumentException("bron");
         Uitkomst u = new Uitkomst();
         if (KEEPASS.equals(bron) && !lijst.isEmpty()) kpMappen = true;
@@ -800,6 +809,7 @@ final class WachtwoordKluis {
             if (weg.contains(bron + ":" + id)) continue;
             Item nieuw = uitBron(s);
             Item oud = hier.get(id);
+            if (!s.mapBekend) { nieuw.bronMap = oud != null ? oud.bronMap : ""; }
             // De map uit de bron, zoals Rene die map hernoemde of verplaatste.
             nieuw.map = naarEigen(nieuw.bronMap);
             if (oud != null && !oud.bronMap.equals(nieuw.bronMap)) {
@@ -832,7 +842,7 @@ final class WachtwoordKluis {
                 u.conflict++;
             }
         }
-        if (!gezien.isEmpty()) {
+        if (!gezien.isEmpty() && !alleenAanvullen) {
             if (ookAanwezig != null) gezien.addAll(ookAanwezig);
             List<Item> houd = new ArrayList<>();
             for (Item i : items) {
@@ -858,10 +868,23 @@ final class WachtwoordKluis {
             WachtwoordLijst.Item i = new WachtwoordLijst.Item(r.titel, r.gebruiker, r.wachtwoord, r.notitie, r.websites);
             i.bronId = r.id == null ? "" : r.id;
             i.totp = r.totp == null ? "" : r.totp;
+            i.mapBekend = r.map != null;
+            i.map = r.map == null ? "" : r.map;
+            i.favoriet = r.favoriet;
             uit.add(i);
         }
         return uit;
     }
+
+    /**
+     * Een Bitwarden-kopie samenvoegen. Een kopie van vóór mappen en notities (zonder "folders") haalt niets weg en laat
+     * de mappen staan; die komt bij de volgende sync vanzelf in de nieuwe vorm.
+     */
+    Uitkomst bitwardenKopie(List<BitwardenKluis.Regel> regels, JSONObject kopie, long nu) {
+        return samenvoegen(BITWARDEN, uitBitwarden(regels), bitwardenIds(kopie), nu, !nieuweKopie(kopie));
+    }
+
+    static boolean nieuweKopie(JSONObject kopie) { return kopie != null && kopie.optJSONObject("folders") != null; }
 
     /** Alle id's in de Bitwarden-kopie (ook van items die niet te lezen zijn). */
     static Set<String> bitwardenIds(JSONObject kopie) {
@@ -959,11 +982,11 @@ final class WachtwoordKluis {
      * Op de achtergrond (Bitwarden-sync): laden, samenvoegen en bewaren. Niet als het venster de kluis open heeft; dat
      * voegt bij openen zelf samen. null = niets gedaan.
      */
-    static Uitkomst bijwerken(Context c, String bron, List<WachtwoordLijst.Item> lijst, Set<String> ookAanwezig) throws Exception {
+    static Uitkomst bijwerken(Context c, List<BitwardenKluis.Regel> regels, JSONObject kopie) throws Exception {
         synchronized (LOCK) {
             if (isOpen()) return null;
             WachtwoordKluis k = laad(c);
-            Uitkomst u = k.samenvoegen(bron, lijst, ookAanwezig, System.currentTimeMillis());
+            Uitkomst u = k.bitwardenKopie(regels, kopie, System.currentTimeMillis());
             if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst == 0 && !k.opruimenBewaren()) return u;
             if (k.opgeruimd > 0) App.log(c, "WACHTWOORDEN", "prullenbak: " + k.opgeruimd + " definitief weg");
             k.sorteer();

@@ -2151,12 +2151,28 @@ Rene, 14-12-2026: geen tussenscherm). Daarin opent Importeren twee native venste
 en `KeePassActivity`. Niets ervan in de WebView. Het scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.html`) is alleen nog
 terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `02-kern.js`) en de losse app (ligt onder de manager).
 - **Bitwarden** (`BitwardenReplica`, `BitwardenLocal`, `BitwardenSyncJob` job 7317): persoonlijke API-sleutel
-  (client_credentials), `GET /sync`, alle logins (type 1, niet verwijderd of gearchiveerd; ook van organisaties, `org`)
-  met alleen naam, notitie, itemsleutel, gebruikersnaam, wachtwoord en websites, nog versleuteld (EncString type 2), plus
+  (client_credentials), `GET /sync`, alle logins en notities (type 1 en 2, niet verwijderd of gearchiveerd; ook van
+  organisaties, `org`) met alleen naam, notitie, itemsleutel, gebruikersnaam, wachtwoord, 2FA en websites, nog versleuteld
+  (EncString type 2), de map (`folder`, id) en `fav`; de mappen (`folders`: id → versleutelde naam, gebruikerssleutel) en
   `unlock` (KDF, zout, versleutelde gebruikerssleutel uit `userDecryption.masterPasswordUnlock`), `privateKey` en `orgs`.
   Het veld `data` dat de server bij elk item meestuurt (ook TOTP) gaat bewust niet mee. Een item in een onbekend formaat
   wordt overgeslagen en geteld (`skipped`); een ander account of dubbele id's weigeren de hele kopie. De kopie staat
-  versleuteld met de Keystore-sleutel in `getNoBackupFilesDir()`; de vorige blijft staan als ophalen mislukt.
+  versleuteld met de Keystore-sleutel in `getNoBackupFilesDir()`; de vorige blijft staan als ophalen mislukt. Hoe vaak
+  (`bwMin`, 15 min tot een dag, standaard een uur; uit = `auto` in de koppeling) en alleen via wifi (`bwWifi`) staan in
+  `WachtwoordInstellingen` (⋯ → Instellingen van de manager, `bwPlannen`); `BitwardenSyncJob.schedule` plant opnieuw als
+  die veranderen. Een kopie zonder `folders` (van vóór de notities) voegt alleen aan en laat de mappen (`nieuweKopie`,
+  `mapBekend`): anders zouden geïmporteerde notities weggaan tot de volgende sync.
+- **Export van Bitwarden** (wens van Rene, 16-12-2026: eenmalig importeren, daarna eenrichtingsreplicatie; `BitwardenExport`,
+  zuiver, `BitwardenExportTest`): JSON gewoon, met een eigen wachtwoord (`passwordProtected`: KDF zoals het account, het
+  zout zoals het er staat, `BitwardenKluis.afleiden`, dan `oprekken`; `encKeyValidation_DO_NOT_EDIT` controleert, `data` is
+  de gewone export) of met het account versleuteld (de gebruikerssleutel: bewaard, of uit het hoofdwachtwoord en de
+  cloudkopie; items van een organisatie overgeslagen). CSV weigert hij (geen id's). Logins en notities met map, 2FA,
+  websites en favoriet (alleen voor een nieuw item); `bronId` = de id van Bitwarden, dus de cloudsync vindt dezelfde items.
+  Importeren voegt alleen aan (`samenvoegen(…, alleenAanvullen)`). Bestand kiezen met `ACTION_OPEN_DOCUMENT` vanuit de
+  manager (`EXPORT`; zolang verborgen zoals bij een bronvenster; Annuleren na meer dan `EXPORT_KORT_MS` = opnieuw de
+  schermvergrendeling); de bytes alleen in het geheugen, de versleutelde export (`exportRoot`) weg bij sluiten.
+  Importeren toont het als stappen: 1 export, 2 koppelen, 3 vanzelf bijwerken. Logsoort `WACHTWOORDEN` alleen aantallen
+  en vaste redenen.
 - **Ontgrendelen** (`BitwardenKluis`, zuiver, `BitwardenKluisTest` met vaste waarden uit de Bitwarden-SDK): hoofdsleutel
   (PBKDF2-SHA256 eigen implementatie, of Argon2id uit Kotpass; zout = e-mail trim+kleine letters, bij Argon2 SHA-256 ervan),
   HKDF-uitbreiding enc/mac, gebruikerssleutel, itemsleutel, organisaties via RSA-OAEP. Grenzen in `MAX_*` en een
@@ -2166,8 +2182,11 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   `webadres`).
 - **Fouten** hebben een vaste reden (`BitwardenReplica.Fout`/`reden`, `BitwardenKluis.Fout`): op het scherm en in het
   logboek (soort `BITWARDEN`, alleen vaste woorden en aantallen); de laatste staat in `bitwarden_stand` (`PREFS_SKIP`).
-- **Back-up**: alleen de koppeling (versie 2) in de versleutelde Alle appgegevens (`BitwardenBackup`), de kopie niet
-  (opnieuw op te halen); na terugzetten staat achtergrondsync uit. KeePass: alleen `keepass/kluis.kdbx`.
+- **Back-up** (keuze van Rene, 16-12-2026: alles meteen weer aan): de koppeling met `auto` en de bewaarde
+  gebruikerssleutel (`sleutel`, versie 3) in de versleutelde Alle appgegevens (`BitwardenBackup`), de kopie niet (opnieuw
+  op te halen). Terugzetten zet de sleutel met de nieuwe installatie-id terug (`stageRestore`, `moveRestore` met
+  `SLEUTEL`) en `Herstel.afterRestart` → `BitwardenSyncJob.naHerstart` plant opnieuw en haalt meteen op. Een back-up van
+  versie 1/2: zonder sleutel en met ophalen uit. KeePass: alleen `keepass/kluis.kdbx`.
 - **KeePass** (`KeePassInvoer`, Kotpass; Rene, 14-12-2026: zijn bestand ging niet): KDBX 3.1, 4 en 4.1 (`header`/`header3`;
   KDBX 3 is in één stuk versleuteld, `checkV3` controleert na ontsleutelen de startbytes en de gzip-grens), met wachtwoord,
   sleutelbestand of allebei (`sleutel`, `sleutelData`: 64 bytes die geen hex zijn = SHA-256, zoals KeePass; Kotpass doet
@@ -2217,7 +2236,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   hooguit `MAX_DIEPTE` diep, `MAX_NAAM` per map, `MAX_MAP` samen). KeePass geeft zijn groepen mee (`WachtwoordLijst.Item.map`;
   KDBX zonder de bovenste groep, KeePass 1 via het niveau, `KeePassInvoer.pad`; een `/` in een groepsnaam wordt `-`). De map volgt
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
-  map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen nog niet.
+  map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen ook (uit de export of de cloudkopie).
   **Weergave** (wens van Rene, 15-12-2026: "echt een hiërarchische structuur", boom en verkenner via configuratie): instelling
   `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in backups),
   te kiezen bij ⋯ → Instellingen → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =

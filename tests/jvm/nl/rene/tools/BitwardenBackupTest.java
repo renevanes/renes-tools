@@ -57,7 +57,8 @@ public final class BitwardenBackupTest {
     }
 
     public static void main(String[] args) throws Exception {
-        JSONObject snapshot = BitwardenBackup.snapshot(config(), copy());
+        String sleutel = new String(new char[128]).replace('\0', 'a');
+        JSONObject snapshot = BitwardenBackup.snapshot(config(), sleutel);
         check(snapshot.getJSONObject("config").getBoolean("auto"));
         Vault.Key key = Vault.create("fictieve back-upcode voor deze test".toCharArray());
         ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
@@ -86,10 +87,21 @@ public final class BitwardenBackupTest {
         check(ready.length() == 1 && !AppData.keepPrefsFile(BitwardenBackup.READY));
         JSONObject portable = ready.getJSONObject(BitwardenBackup.READY);
         JSONObject cfg = portable.getJSONObject("config");
-        // De kopie van de kluis gaat niet mee (opnieuw op te halen); de koppeling wel, zonder achtergrondsync.
-        check(!portable.has("copy") && portable.getInt("version") == 2);
+        // De kopie van de kluis gaat niet mee (opnieuw op te halen); de koppeling en de sleutel wel, vanzelf ophalen blijft aan.
+        check(!portable.has("copy") && portable.getInt("version") == 3);
         check(cfg.getString("secret").equals(API_SECRET) && cfg.getString("cloud").equals("EU"));
-        check(!cfg.has("selected") && !cfg.getBoolean("auto"));
+        check(!cfg.has("selected") && cfg.getBoolean("auto"));
+        check(sleutel.equals(portable.getString("sleutel")));
+        check(!new String(archive, StandardCharsets.ISO_8859_1).contains(sleutel));
+        // Een versie-2-back-up: zonder sleutel en (zoals toen) vanzelf ophalen uit.
+        JSONObject v2 = new JSONObject(snapshot.toString()).put("version", 2);
+        JSONObject v2Klaar = BitwardenBackup.clean(v2, UUID.randomUUID());
+        check(!v2Klaar.has("sleutel") && !v2Klaar.getJSONObject("config").getBoolean("auto"));
+        // Een sleutel in een ander formaat weigert de hele koppeling.
+        JSONObject rareSleutel = new JSONObject(snapshot.toString()).put("sleutel", "XYZ");
+        refuses(rareSleutel);
+        // Zonder koppeling geen sleutel.
+        check(!BitwardenBackup.snapshot(null, sleutel).has("sleutel"));
         check(!cfg.getString("device").equals(DEVICE));
         UUID.fromString(cfg.getString("device"));
         // Een oudere back-up (versie 1, met gekozen items en een kopie) levert alleen de koppeling.
@@ -108,7 +120,7 @@ public final class BitwardenBackupTest {
         bad = new JSONObject(snapshot.toString());
         bad.getJSONObject("config").put("client", "organization." + OTHER);
         refuses(bad);
-        bad = new JSONObject(snapshot.toString()).put("version", 3);
+        bad = new JSONObject(snapshot.toString()).put("version", 4);
         refuses(bad);
         moveAndUndo();
     }

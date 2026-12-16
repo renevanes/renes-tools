@@ -15,11 +15,11 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Haalt de hele persoonlijke Bitwarden Cloud-kluis op, alleen lezen. De sync krijgt nooit een ontsleutelsleutel: de
+ * Haalt de hele persoonlijke Bitwarden Cloud-kluis op (logins, notities en mappen), alleen lezen. De sync krijgt nooit een ontsleutelsleutel: de
  * kopie blijft versleuteld zoals Bitwarden hem geeft; ontgrendelen doet alleen BitwardenKluis met het hoofdwachtwoord.
  */
 final class BitwardenReplica {
-    private static final int MAX_BYTES = 16 * 1024 * 1024, MAX_ITEMS = 5000, MAX_FIELD = 256 * 1024;
+    private static final int MAX_BYTES = 16 * 1024 * 1024, MAX_ITEMS = 5000, MAX_FIELD = 256 * 1024, MAX_FOLDERS = 2000;
     /** EncString type 2: AES-256-CBC met HMAC-SHA256 (iv | data | mac). */
     static final String ENC = "2\\.[A-Za-z0-9+/]{22}==\\|[A-Za-z0-9+/]+={0,2}\\|[A-Za-z0-9+/]{43}=";
 
@@ -160,7 +160,8 @@ final class BitwardenReplica {
                 JSONObject cipher = ciphers.getJSONObject(i);
                 UUID itemId = id(cipher.getString("id"));
                 if (!seen.add(itemId)) throw new Fout("formaat");
-                if (cipher.optInt("type") != 1 || (cipher.has("deletedDate") && !cipher.isNull("deletedDate"))
+                int type = cipher.optInt("type");
+                if ((type != 1 && type != 2) || (cipher.has("deletedDate") && !cipher.isNull("deletedDate"))
                         || (cipher.has("archivedDate") && !cipher.isNull("archivedDate"))) continue;
                 if (items.length() >= MAX_ITEMS) { skipped++; continue; }
                 // De server stuurt naast de losse velden ook "data" (dezelfde velden als één JSON-tekst). Die nemen
@@ -169,7 +170,19 @@ final class BitwardenReplica {
                 if (item == null) { skipped++; continue; }
                 items.put(item);
             }
-            return out.put("items", items).put("skipped", skipped);
+            // Mappen (namen versleuteld met de gebruikerssleutel). Met "folders" weet samenvoegen dat deze kopie mappen
+            // en notities kent; een oudere kopie zonder laat die zoals ze zijn.
+            JSONObject folders = new JSONObject();
+            JSONArray f = reply.optJSONArray("folders");
+            for (int i = 0; f != null && i < f.length() && folders.length() < MAX_FOLDERS; i++) {
+                JSONObject folder = f.optJSONObject(i);
+                if (folder == null) continue;
+                try {
+                    String name = folder.optString("name", "");
+                    if (name.length() <= MAX_FIELD && name.matches(ENC)) folders.put(id(folder.getString("id")).toString(), name);
+                } catch (IllegalArgumentException | JSONException ignored) { /* deze map overslaan */ }
+            }
+            return out.put("items", items).put("skipped", skipped).put("folders", folders);
         } catch (JSONException | IllegalArgumentException ignored) {
             // Geef het antwoord of eventuele persoonsgegevens nooit door in de fouttekst.
             throw new Fout("formaat");
@@ -198,13 +211,21 @@ final class BitwardenReplica {
     private static JSONObject item(JSONObject cipher, UUID itemId) {
         try {
             JSONObject login = cipher.optJSONObject("login");
-            if (login == null) return null;
+            boolean notitie = cipher.optInt("type") == 2;
+            if (login == null && !notitie) return null;
             JSONObject item = new JSONObject().put("id", itemId.toString());
+            if (notitie) item.put("type", 2);
+            Object folder = cipher.opt("folderId");
+            if (folder instanceof String) {
+                try { item.put("folder", id((String) folder).toString()); } catch (IllegalArgumentException ignored) { /* zonder map */ }
+            }
+            if (cipher.optBoolean("favorite")) item.put("fav", true);
             if (cipher.has("organizationId") && !cipher.isNull("organizationId"))
                 item.put("org", id(cipher.getString("organizationId")).toString());
             encryptedField(cipher, item, "name");
             encryptedField(cipher, item, "key");
             encryptedField(cipher, item, "notes");
+            if (notitie) return item;
             JSONObject copy = new JSONObject();
             encryptedField(login, copy, "username");
             encryptedField(login, copy, "password");

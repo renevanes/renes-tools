@@ -58,7 +58,23 @@ public final class BitwardenReplicaTest {
         JSONObject snapshot = sync(response(rows, ACCOUNT));
         JSONArray items = snapshot.getJSONArray("items");
         // Het veld "data" dat de server altijd meestuurt, laat de sync niet meer mislukken (en gaat niet mee).
-        check(items.length() == 2 && ITEM.toString().equals(items.getJSONObject(0).getString("id")));
+        // Logins en notities (type 2, zonder loginvelden) gaan mee.
+        check(items.length() == 3 && ITEM.toString().equals(items.getJSONObject(0).getString("id")));
+        JSONObject notitie = items.getJSONObject(2);
+        check(NOTE.toString().equals(notitie.getString("id")) && notitie.getInt("type") == 2 && !notitie.has("login")
+                && ENCRYPTED.equals(notitie.getString("notes")));
+        // Mappen: alleen versleutelde namen met een geldige id; "folders" zegt dat deze kopie mappen en notities kent.
+        check(snapshot.getJSONObject("folders").length() == 0);
+        JSONObject metMap = row(ITEM).put("folderId", OTHER.toString()).put("favorite", true);
+        JSONObject r2 = response(new JSONArray().put(metMap), ACCOUNT).put("folders", new JSONArray()
+                .put(new JSONObject().put("id", OTHER.toString()).put("name", ENCRYPTED))
+                .put(new JSONObject().put("id", "geen-id").put("name", ENCRYPTED))
+                .put(new JSONObject().put("id", ARCHIVED.toString()).put("name", "weglaten")));
+        JSONObject s2 = sync(r2);
+        check(s2.getJSONObject("folders").length() == 1 && ENCRYPTED.equals(s2.getJSONObject("folders").getString(OTHER.toString())));
+        JSONObject i2 = s2.getJSONArray("items").getJSONObject(0);
+        check(OTHER.toString().equals(i2.getString("folder")) && i2.getBoolean("fav"));
+        check(!s2.toString().contains("weglaten") && !s2.toString().contains("geen-id"));
         check(ORG.toString().equals(items.getJSONObject(1).getString("org")) && !items.getJSONObject(0).has("org"));
         check(ENCRYPTED.equals(items.getJSONObject(0).getJSONObject("login").getString("password")));
         check(snapshot.getInt("skipped") == 2);
