@@ -2169,8 +2169,9 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   cloudkopie; items van een organisatie overgeslagen). CSV weigert hij (geen id's). Logins en notities met map, 2FA,
   websites en favoriet (alleen voor een nieuw item); `bronId` = de id van Bitwarden, dus de cloudsync vindt dezelfde items.
   Importeren voegt alleen aan (`samenvoegen(…, alleenAanvullen)`). Bestand kiezen met `ACTION_OPEN_DOCUMENT` vanuit de
-  manager (`EXPORT`; zolang verborgen zoals bij een bronvenster; Annuleren na meer dan `EXPORT_KORT_MS` = opnieuw de
-  schermvergrendeling); de bytes alleen in het geheugen, de versleutelde export (`exportRoot`) weg bij sluiten.
+  manager (`EXPORT`; zolang verborgen zoals bij een bronvenster; langer dan `EXPORT_KORT_MS` in de kiezer = eerst opnieuw de
+  schermvergrendeling, ook met een gekozen bestand: `exportWacht`); een cloudkopie ouder dan een geïmporteerd item
+  (`updated` < `gemaakt`) haalt dat item niet weg; gearchiveerde items slaat de export over zoals de cloudkopie; de bytes alleen in het geheugen, de versleutelde export (`exportRoot`) weg bij sluiten.
   Importeren toont het als stappen: 1 export, 2 koppelen, 3 vanzelf bijwerken. Logsoort `WACHTWOORDEN` alleen aantallen
   en vaste redenen.
 - **Ontgrendelen** (`BitwardenKluis`, zuiver, `BitwardenKluisTest` met vaste waarden uit de Bitwarden-SDK): hoofdsleutel

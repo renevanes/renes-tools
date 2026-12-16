@@ -19,7 +19,7 @@ import org.json.JSONObject;
  * kopie blijft versleuteld zoals Bitwarden hem geeft; ontgrendelen doet alleen BitwardenKluis met het hoofdwachtwoord.
  */
 final class BitwardenReplica {
-    private static final int MAX_BYTES = 16 * 1024 * 1024, MAX_ITEMS = 5000, MAX_FIELD = 256 * 1024, MAX_FOLDERS = 2000;
+    private static final int MAX_BYTES = 16 * 1024 * 1024, MAX_ITEMS = 20_000, MAX_FIELD = 256 * 1024, MAX_FOLDERS = 2000;
     /** EncString type 2: AES-256-CBC met HMAC-SHA256 (iv | data | mac). */
     static final String ENC = "2\\.[A-Za-z0-9+/]{22}==\\|[A-Za-z0-9+/]+={0,2}\\|[A-Za-z0-9+/]{43}=";
 

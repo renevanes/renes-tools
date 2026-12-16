@@ -244,7 +244,7 @@ final class BitwardenKluis {
 
     /**
      * Namen van de mappen (id → naam, submappen met /), versleuteld met de gebruikerssleutel. null = een kopie van vóór de
-     * mappen (dan laat samenvoegen de mappen zoals ze zijn). Een naam die niet te openen is = geen map.
+     * mappen (dan laat samenvoegen de mappen zoals ze zijn). Een naam die niet te openen is = null: die items houden hun map.
      */
     static Map<String, String> mappen(JSONObject kopie, byte[] gebruiker) {
         JSONObject f = kopie.optJSONObject("folders");
@@ -252,7 +252,7 @@ final class BitwardenKluis {
         Map<String, String> uit = new HashMap<>();
         for (java.util.Iterator<String> it = f.keys(); it.hasNext();) {
             String id = it.next();
-            try { uit.put(id, tekst(f.optString(id, ""), gebruiker)); } catch (Exception e) { uit.put(id, ""); }
+            try { uit.put(id, tekst(f.optString(id, ""), gebruiker)); } catch (Exception e) { uit.put(id, null); /* map laten zoals hij is */ }
         }
         return uit;
     }

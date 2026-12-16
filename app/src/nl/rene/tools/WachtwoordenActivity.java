@@ -83,10 +83,12 @@ public final class WachtwoordenActivity extends Activity {
     /** Een export van Bitwarden kiezen (de bestandskiezer van Android). */
     private static final int EXPORT = 154;
     /** Zo kort weg in de bestandskiezer en dan Annuleren: geen nieuwe schermvergrendeling nodig. */
-    private static final long EXPORT_KORT_MS = 60_000;
+    private static final long EXPORT_KORT_MS = 2 * 60_000;
     private long exportSinds;
     /** De gekozen export (nog versleuteld) terwijl Rene het wachtwoord invult; weg bij sluiten. */
     private JSONObject exportRoot;
+    /** Gekozen export die wacht op de schermvergrendeling (de kiezer stond te lang open). */
+    private Uri exportWacht;
     private String bronSoort;
     private long kpVoor;
     private TextView bronM;
@@ -129,12 +131,14 @@ public final class WachtwoordenActivity extends Activity {
             inBron = false;
             Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
             boolean kort = SystemClock.elapsedRealtime() - exportSinds < EXPORT_KORT_MS;
-            if (kluis != null && nogOpen() && (uri != null || kort)) {
+            if (kluis != null && nogOpen() && kort) {
                 h.removeCallbacks(slot);
                 if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
                 wacht();
                 if (uri != null) exportLezen(uri); else bronnen();
             } else {
+                // Lang weg in de kiezer: eerst weer de schermvergrendeling, dan pas het bestand lezen.
+                exportWacht = uri;
                 gepauzeerd = true;
                 opnieuwVragen();
             }
@@ -163,6 +167,9 @@ public final class WachtwoordenActivity extends Activity {
             h.removeCallbacks(slot);
             if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
             wacht();
+            Uri wachtend = exportWacht;
+            exportWacht = null;
+            if (wachtend != null) exportLezen(wachtend);
             return;
         }
         if (requestCode != CONFIRM) return;
@@ -248,6 +255,7 @@ public final class WachtwoordenActivity extends Activity {
         verberg();
         kluis = null;
         exportRoot = null;
+        exportWacht = null;
         letOpVan = null; letOp = new java.util.HashSet<>();
         kies = null;
         if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);

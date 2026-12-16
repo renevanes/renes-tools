@@ -20,7 +20,7 @@ import org.json.JSONObject;
  * dus de latere sync vindt dezelfde items terug. Kaarten, identiteiten en SSH-sleutels tellen als overgeslagen.
  */
 final class BitwardenExport {
-    static final int MAX_BYTES = 64 * 1024 * 1024, MAX_ITEMS = 20_000, MAX_MAPPEN = 2000, MAX_SITES = 20;
+    static final int MAX_BYTES = 16 * 1024 * 1024, MAX_ITEMS = 20_000, MAX_MAPPEN = 2000, MAX_SITES = 20;
     static final String GEWOON = "gewoon", WACHTWOORD = "wachtwoord", ACCOUNT = "account";
     private static final String CONTROLE = "encKeyValidation_DO_NOT_EDIT";
 
@@ -161,7 +161,10 @@ final class BitwardenExport {
             String id = it == null ? null : id(it.opt("id"));
             int type = it == null ? 0 : it.optInt("type");
             if (id == null || (type != 1 && type != 2) || u.items.size() >= MAX_ITEMS || !gezien.add(id)) { u.overgeslagen++; continue; }
-            if (it.has("deletedDate") && !it.isNull("deletedDate")) { u.overgeslagen++; continue; }
+            // Zoals de cloudkopie: geen verwijderde of gearchiveerde items (anders gaan ze bij de sync heen en weer).
+            if ((it.has("deletedDate") && !it.isNull("deletedDate")) || (it.has("archivedDate") && !it.isNull("archivedDate"))) {
+                u.overgeslagen++; continue;
+            }
             byte[] eigen = null;
             try {
                 byte[] s = sleutel;

@@ -881,7 +881,11 @@ final class WachtwoordKluis {
      * de mappen staan; die komt bij de volgende sync vanzelf in de nieuwe vorm.
      */
     Uitkomst bitwardenKopie(List<BitwardenKluis.Regel> regels, JSONObject kopie, long nu) {
-        return samenvoegen(BITWARDEN, uitBitwarden(regels), bitwardenIds(kopie), nu, !nieuweKopie(kopie));
+        Set<String> aanwezig = bitwardenIds(kopie);
+        // Wat hier later binnenkwam dan deze kopie (een export van na de laatste sync) haalt een oude kopie niet weg.
+        long opgehaald = kopie == null ? 0 : kopie.optLong("updated");
+        if (opgehaald > 0) for (Item i : items) if (BITWARDEN.equals(i.bron) && i.gemaakt > opgehaald) aanwezig.add(i.bronId);
+        return samenvoegen(BITWARDEN, uitBitwarden(regels), aanwezig, nu, !nieuweKopie(kopie));
     }
 
     static boolean nieuweKopie(JSONObject kopie) { return kopie != null && kopie.optJSONObject("folders") != null; }

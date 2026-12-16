@@ -42,7 +42,9 @@ public final class BitwardenExportTest {
                 .put(new JSONObject().put("id", LOS).put("folderId", JSONObject.NULL).put("type", 1).put("name", "Bibliotheek")
                         .put("login", new JSONObject().put("username", "boekenwurm").put("password", "pw")))
                 .put(new JSONObject().put("id", "geen-id").put("type", 1).put("name", "Kapot"))
-                .put(new JSONObject().put("id", LOS).put("type", 1).put("name", "Dubbel"));
+                .put(new JSONObject().put("id", LOS).put("type", 1).put("name", "Dubbel"))
+                .put(new JSONObject().put("id", "33333333-0000-4000-8000-000000000001").put("type", 1).put("name", "Oud")
+                        .put("archivedDate", "2026-01-01T00:00:00Z"));
         return new JSONObject().put("encrypted", false).put("folders", folders).put("items", items);
     }
 
@@ -57,7 +59,7 @@ public final class BitwardenExportTest {
         JSONObject root = BitwardenExport.ontleed(raw);
         check(BitwardenExport.GEWOON.equals(BitwardenExport.soort(root)), "soort gewoon");
         BitwardenExport.Uitkomst u = BitwardenExport.lees(root, null, null);
-        check(u.items.size() == 3 && u.overgeslagen == 3 && u.mappen == 2, "aantallen " + u.items.size() + "/" + u.overgeslagen);
+        check(u.items.size() == 3 && u.overgeslagen == 4 && u.mappen == 2, "aantallen " + u.items.size() + "/" + u.overgeslagen);
         WachtwoordLijst.Item l = vind(u.items, LOGIN);
         check(l.titel.equals("Fietsclub") && l.gebruiker.equals("lid@voorbeeld.nl") && l.wachtwoord.equals("geheim-één")
                 && l.totp.equals("JBSWY3DPEHPK3PXP") && l.websites.size() == 1 && l.map.equals("Werk/Klanten") && l.favoriet, "login");
@@ -123,11 +125,20 @@ public final class BitwardenExportTest {
         // Nog eens dezelfde export: niets nieuws.
         check(k.samenvoegen(WachtwoordKluis.BITWARDEN, export.items, null, 1500, true).nieuw == 0 && k.items.size() == 3, "tweede keer");
 
+        // Een nieuwe kopie die ouder is dan de export (opgehaald vóór het importeren): haalt de geïmporteerde items niet weg.
+        JSONObject vroeg = kopie(gebruiker, true).put("updated", 500);
+        WachtwoordKluis.Uitkomst v = k.bitwardenKopie(BitwardenKluis.regels(vroeg, gebruiker, new int[1]), vroeg, 1800);
+        check(v.weg == 0 && k.items.size() == 3, "kopie van vóór de export: " + v.tekst());
+        // Een map waarvan de naam niet te openen is: het item houdt zijn map.
+        JSONObject kapot = kopie(gebruiker, true).put("updated", 500);
+        kapot.getJSONObject("folders").put(SUB, BitwardenKluisTest.enc("x", BitwardenKluisTest.sleutel()));
+        k.bitwardenKopie(BitwardenKluis.regels(kapot, gebruiker, new int[1]), kapot, 1900);
+        check(fiets.map.equals("Werk/Klanten"), "onleesbare mapnaam");
         // Een oude cloudkopie (zonder "folders", alleen logins): niets weg, mappen blijven.
         JSONObject oud = kopie(gebruiker, false);
         List<BitwardenKluis.Regel> rOud = BitwardenKluis.regels(oud, gebruiker, new int[1]);
         WachtwoordKluis.Uitkomst o = k.bitwardenKopie(rOud, oud, 2000);
-        check(o.weg == 0 && o.nieuw == 0 && k.items.size() == 3 && fiets.map.equals("Werk/Klanten"), "oude kopie: " + o.tekst());
+        check(o.weg == 0 && o.nieuw == 0 && k.items.size() == 3 && fiets.map.equals("Werk/Klanten"), "oude kopie: " + o.tekst() + " " + k.items.size() + " " + fiets.map + " " + fiets.bron);
 
         // De nieuwe cloudkopie met mappen en notities: alles gelijk, dus niets veranderd; de bibliotheek is uit de cloud.
         JSONObject nieuw = kopie(gebruiker, true);
