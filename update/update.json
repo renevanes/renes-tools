@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.383",
-  "versionCode": 384,
-  "nativeLevel": 321,
+  "versionName": "1.384",
+  "versionCode": 385,
+  "nativeLevel": 322,
   "web": "index.html",
-  "webSha256": "8632da04bf3c757e775743ff5e28a3a0ae4c9499ee6759925e537066dbaf9278",
+  "webSha256": "ee0b5f1f583d6017a409be92007df847e452309d612424d40a1b617ee5520498",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "c92981137f0b587f1404269b208422175aa4a2869c2478a619875f587bbebe41",
-  "apkBytes": 33951895,
+  "apkSha256": "c74e5de578074edae4c2efd94b7f8e37a488c9189c1ca1c171c42c074210019d",
+  "apkBytes": 33972375,
   "changelog": [
+    {
+      "version": "1.384",
+      "date": "2026-12-16",
+      "changes": [
+        "Formulieren: nieuw \"Ontvangen verzoek ondertekenen\". Tools zoekt een reistoestemming die de andere ouder mailde in Gmail (standaard de laatste 7 dagen, instelbaar), zet je gegevens, datum, plaats en handtekening als toestemminggever erop, maakt een paspoortkopie met BSN, strook en QR afgeschermd en zet een conceptantwoord met beide bijlagen in Gmail klaar. Versturen doe je zelf. Geef daarvoor bij Facturen → Instellingen → Koppelingen → Google ook het recht \"concepten klaarzetten\"."
+      ]
+    },
     {
       "version": "1.383",
       "date": "2026-12-16",
@@ -159,15 +166,8 @@
         "Wachtwoorden ziet er nu uit zoals bekende wachtwoordmanagers: een letter per item, het wachtwoord kopiëren met één tik, lang drukken voor meer, filters (favorieten, logins, notities, 2FA, mappen) en sorteren. Een item toont zijn gegevens in overzichtelijke kaarten met een sterktemeter.",
         "Nieuw in Wachtwoorden: favorieten en mappen, een generator met een schuif voor de lengte, en een gezondheidscheck (schildje bovenaan) voor zwakke, dubbele en oude wachtwoorden, alleen op de telefoon."
       ]
-    },
-    {
-      "version": "1.364",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoordkluis: de tegel opent nu meteen je wachtwoorden, zonder tussenscherm. KeePass-bestand kiezen en Bitwarden Cloud koppelen staan onder Importeren in de kluis, zonder dat je nog een keer hoeft te ontgrendelen (alleen na het kiezen van een bestand vraagt KeePass het nog één keer)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-384-c92981137f0b.apk",
-  "webSig2": "O1BQHy9x0O4QsNndwRfyWlMXPy9ywvhcM9Xoxx0yhwTecsvq8X4ucNBZcxeHucvWIwzbSYUNM8hH/E0HduhaUybnv3g3xXCl1YwxHhuKcd0ZypGeBgHl7oFkbui56wNaGpM5zMsXhZIwMTKrhmaWoQBLIhLYtjeEE7s1VoTVVEBbfAj+p7RYjNLwYFRs1wl470NjgvL9kVUqELG7DTMvzaY8uae0lcZr8ZhysiomurVfSGhiFXgAfALobC6L0GAgeTEW5KyEuUmZ9fuW09laKWQ0hZ9GYwPE87lfzHX0bQ5oUEXIdT/Tt1Q80n+jjIsuL2zRaG67rEazDsECd5lRXjUeIQ9Pbks3HZnpA++EQLlM3F4BR7mFctd26N+Gg3dwbd4/3kiNbWZjVlilseqLXxyRPQBp1dRSz+5KOQn7EV34uQxLi63EwSzkfWy0VrLVqbKJThJIBumGSamjn9McwRTARg/1TKaJakDirtKliNMvIQWCdI40jVHbAhGH0eGC"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-385-c74e5de57807.apk",
+  "webSig2": "PbQVh+ZLjKqLewlV+SlqIDQ9ybDnZ5hMkomALH3tkP9zpP5K42Va2PoAbNbj4UWIpiArXCdUADN3GnBl8Y6/Z79pYhCivdq407QVtmOsEts21NdpsORRPJujtTrviBUuzW03hWwRO8Q3zXEqK4WS0xGML+i1E3ULLvUuOaVYeSb5R92lKQZs3n4n0tre21p40EsaVk8/1rr+8jgHGLI4Xrux2GnOhz19DqB5J/k8vk+429RldBabxt3kFK2l4WYk31pijjWoTmyBew1PmDrNyLXmU3OYLd6GdBB1pgEhbUsTr/4cWM4YhSanQBZkebEfba4a/IP3wOHmCGUAVrAOpEeemGfPLIaXeh5kB1Pm7c9aDROcveNpBGy/7H5idHXBCvq5oYsHmh3uPhlxHkPoetzYDKMIR04DAiLaZ2jcknPiedqRXk12sk7zU8aiwP3wiC1C8by86vxmdAzVEItGkJEBfF2Fx2feshj8fjVzxdywgnMiY0uDQXjYhP63VWwT"
 }
