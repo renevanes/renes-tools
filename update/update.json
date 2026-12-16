@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.381",
-  "versionCode": 382,
-  "nativeLevel": 319,
+  "versionName": "1.382",
+  "versionCode": 383,
+  "nativeLevel": 320,
   "web": "index.html",
-  "webSha256": "390fa7a5e25739380311dcb40c95038e7446e68f8b04daa68b95fa49dc7f2bdc",
+  "webSha256": "2ada8cb3e8c24d084b4693b7df66ec60be8cb89c65242e371dc4fe248f89618d",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "daa6142a20030dce317b5474c9d035dc7e3c241e9f57e3bdb8d4c88493677106",
-  "apkBytes": 33935511,
+  "apkSha256": "ceb1b2b561d7be4a1b4af57a5727300d632209aeab16963dd801c5c3f8c33004",
+  "apkBytes": 33939607,
   "changelog": [
+    {
+      "version": "1.382",
+      "date": "2026-12-16",
+      "changes": [
+        "Wachtwoorden: zie vóór het bijwerken uit KeePass of Bitwarden wat er verandert. Kies Toepassen of Annuleren; wachtwoorden en 2FA-sleutels staan niet in het overzicht.",
+        "Wachtwoorden op je telefoon: terug naar dezelfde plek in de lijst, duidelijker zoeken en gelijknamige accounts onderscheiden, kopieerknoppen onderaan en een vraag bij niet-opgeslagen wijzigingen."
+      ]
+    },
     {
       "version": "1.381",
       "date": "2026-12-16",
@@ -155,16 +163,8 @@
       "changes": [
         "Documentlezer: bij een Word-document (en andere documenten die de Documentlezer zelf toont) staat geen knop Openen meer die naar een leeg PDF-scherm ging."
       ]
-    },
-    {
-      "version": "1.362",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoordkluis is nu een echte wachtwoordmanager: met Wachtwoorden openen (vingerafdruk of schermslot) zoek, bekijk, kopieer, voeg toe, bewerk en verwijder je logins en notities, met een generator voor sterke wachtwoorden en 2FA-codes. De kluis staat versleuteld in Tools en gaat mee in de versleutelde back-up van alle appgegevens.",
-        "KeePass en Bitwarden vullen je wachtwoorden aan (Wachtwoorden → Bronnen); Bitwarden kan dat ook vanzelf na elke sync. Wat je zelf aanpast blijft staan; verandert het ook in de bron, dan kies je zelf welke versie. 2FA-sleutels uit KeePass en Bitwarden komen mee."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-382-daa6142a2003.apk",
-  "webSig2": "MTGz83PkEN40cfELEHN+D0YWzmltx4XrMRZIJ6MeqOUlB2V+9nY2s4QyVkG6uFbRxuk9blpuX477Dsjg/i1zzSPPEF6VGyvPRSdWahAF7IXbhZf4nxUvjJwuwffdpMghS19KxKYTT2mZnfRmPhQUBD2dL7uF4DzfNZ74zCMj9b+nN6UbrGFMx4O7s1cg0QbEPhSXrEL8ygA+5cFz/yLQe48YZcOfpiv9DOFNJ+LZAEYvUX7lqfpa6TS24gkll7Ii+drA7oPbS79v9ET18yJdVS2gM+CHtSKn90D5PSM8077D+ypT08lRv27tZnIQy4QOasTUwhx0mFj1ofHBVKX7UF7+Q7pB2dyfovMTeQnlw/qbPRo2qJ3ScyX6wpr3LwoU+xUnA+WnMLwzHiPAQF76C9K/tY1iFMT0jLtBzu90lmS1J7uxd9ZM3oDGbePbNEyZjQAvMdUYWoXUGH7bJtf6haAyYgUhSlmJHou1t192eGCiJFTltEROMYnxxeBz55M8"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-383-ceb1b2b561d7.apk",
+  "webSig2": "c8U/VMyr6vw0D03JhnIV5U0ncbNXwK/EcWKwIeObeGSOipi4DYeY6hohTkvdWIoabZSQdm5tdg8kfRCBi4hvC6VEg/9mZ7SW6UZxdQODBFJSnXKdIwdcDqznleHXaCv2br/Q3ZHJsglTAz1F3QxTBqTLXR8GHTeS8UTt9+FLkRyi90P9NZL33/QHOiGYy9F/8yLCqmN9TbGJkvU5+ic6A5KOK0He/pRDvKGY12svSAGpKN7UsX7vwh8Ygbd6bWYhtrSgsDUmMx3MWg46G44Ol3MNVoZT00rtEEtNc+7wow6HhxvD9HVlxR/CUHXdaPKtjHgmPEHyOUjh7WL61b7WH5pqxsIPJL09plDkW+I/HkJUpIrL9htW3MbkkjYd/VEpbL7GHaSpaZzdcn0tmfS1L0TWpcXu3OJ+NvaBVfuCTdQKeMbUHFSisy9dMdEfWz/ISA6VoC7Km7hj/J4Y4BScmBXgvCfctVLct/xrDzqKjRFF3XDw4mRgBrwz9yq0nHfd"
 }
