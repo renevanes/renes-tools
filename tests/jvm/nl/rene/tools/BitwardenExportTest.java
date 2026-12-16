@@ -141,7 +141,8 @@ public final class BitwardenExportTest {
         check(o.weg == 0 && o.nieuw == 0 && k.items.size() == 3 && fiets.map.equals("Werk/Klanten"), "oude kopie: " + o.tekst() + " " + k.items.size() + " " + fiets.map + " " + fiets.bron);
 
         // De nieuwe cloudkopie met mappen en notities: alles gelijk, dus niets veranderd; de bibliotheek is uit de cloud.
-        JSONObject nieuw = kopie(gebruiker, true);
+        // Opgehaald na het importeren (updated 1200 > gemaakt 1000): wat niet in de cloud staat, gaat wel weg.
+        JSONObject nieuw = kopie(gebruiker, true).put("updated", 1200);
         List<BitwardenKluis.Regel> rNieuw = BitwardenKluis.regels(nieuw, gebruiker, new int[1]);
         WachtwoordKluis.Uitkomst c = k.bitwardenKopie(rNieuw, nieuw, 3000);
         check(c.nieuw == 0 && c.bijgewerkt == 0 && c.weg == 1 && k.items.size() == 2, "nieuwe kopie: " + c.tekst());
