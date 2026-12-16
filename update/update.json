@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.386",
-  "versionCode": 387,
+  "versionName": "1.387",
+  "versionCode": 388,
   "nativeLevel": 324,
   "web": "index.html",
-  "webSha256": "c42a930df853e781b1188ea82c19f118d2d486a470817fc60442a00f0488d31e",
+  "webSha256": "f133663727e6f48fa0972aca0cd87d31d104ed0a8b2355821ff3a6cbbe3b5e8b",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "2239b1a2e875274fdb87b12dc675165da441fffb56dcecbafad25bd0873481f7",
-  "apkBytes": 33992855,
+  "apkSha256": "b7c96ddcfa30486f58dd0769819ea3b1b34c494a45b63ed37254cf2bd5810c2b",
+  "apkBytes": 33996951,
   "changelog": [
+    {
+      "version": "1.387",
+      "date": "2026-12-16",
+      "changes": [
+        "ID-kopie afschermen werkt nu in drie stappen (Afschermen, Velden, Kopie maken), met ongedaan maken en opnieuw. Standaard verschuif je: tik op een zwart vlak en sleep het naar de goede plek of maak het groter; tekenen kies je zelf. De hele pagina past in beeld, en de geschatte vlakken komen op het document zelf te liggen."
+      ]
+    },
     {
       "version": "1.386",
       "date": "2026-12-16",
@@ -158,15 +165,8 @@
         "Documentlezer: een document gaat dicht zodra je de lezer verlaat of de app afsluit, tenzij je in ⋯ Open houden kiest.",
         "Documentlezer: een document op volledig scherm lezen (knop bovenaan; in ⋯ kun je kiezen dat het meteen zo opent)."
       ]
-    },
-    {
-      "version": "1.367",
-      "date": "2026-12-14",
-      "changes": [
-        "Wachtwoorden: de mappen (groepen) uit KeePass komen mee, ook mappen in mappen. Tik op een map om erin te kijken; je kunt een item ook zelf in een map zetten, zoals Werk/Klanten. (Nieuwe app nodig)"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-387-2239b1a2e875.apk",
-  "webSig2": "SoVHmp1R0LXqYOgKB3Vp5qrfMhNwUOWS9EXS28OHLzxGHlxk2MfqDLnkmVL86yzOWK6g3e1wwPGStGQS5Y37B3N02roYbrB1xVemvm83p/CeUgaGvNhZZ3pzj17vRM/A7uPUUIlqdAo0aA1jw3lB8u+wf4Lqh44CtV/Fi0icss4Ok0tEfIjLz1GVP2OjDuYKL2eGWtfoLv4YtfZ7GeUc6+siOWzpIj8ZAfsUVLMeB/pp6XryH5j95wPGMy37nlSajUlfpVJV+VBm6Ik/ZISmjXc/MdBjrpB95UL0Y9MtpU6Wx7+d+7iCRrpBgodoBLF55Sf1Ha6b+bSi65h5Wux+1SRgAkFYvt5nbFMtrsIf1KJ0mtePMzKGaqWZqmqgMl7QffAgUY4iWy05e9nWjpuESBeZdn8KgmeiNEWP/iBI+2cl3yQQ3wVf7zMbNjD8jP2I5Jka1nYc7phD0Q13lTsf6ies0xIRMDGHTNEKS07Klenku5dwCkSkFBrV98fK4iB3"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-388-b7c96ddcfa30.apk",
+  "webSig2": "i0HIA7n+UVrNwkqWwMkZfzRnc7uOQ/IE6nsj9yuEB6AY1B1jlDH7A/UWI1GjDvESzzXDllso3hV81cZvui3egR2mjUhBspiFRoUB1hMmaHZ2snkUYZe/gGeFC322fFJN2S21NEYp98sIZJzKVZjsSjg38cMIV8pdBa3PFsQHu9CQVdRfvYAqHSDIpC4tRlhR1vYTpq7Ht67ELpb1Z4oeI5pcNCinT8znTKgDrf8r6+yr0GeuJOH1zPrt+QQeKaO916nwQM35qC7oVRgW6x7uP13f8d5HoQ+J9roj2K5LRQO0MOFXFECWfeX+wOFONJ4Yu9J3O2o9p9mvacZnleDKFjEOuUMpT4jfVQkLqRvPJwVH3FvdE3fGGqpagN9GR83gcL2siRbwNvjH4+sUmLMczPD3UcWbF2f717s36n55juFBf97ICjxfk8ousBZIz9jT/VivbqewtpIsBghao5/NszpIHpqNAJC/1Aya7uwFRMObPzxHk9WGaMG9fYd2VAIE"
 }

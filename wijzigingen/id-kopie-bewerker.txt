@@ -1,1 +1,0 @@
-ID-kopie afschermen werkt nu in drie stappen (Afschermen, Velden, Kopie maken), met ongedaan maken en opnieuw. Standaard verschuif je: tik op een zwart vlak en sleep het naar de goede plek of maak het groter; tekenen kies je zelf. De hele pagina past in beeld, en de geschatte vlakken komen op het document zelf te liggen.
