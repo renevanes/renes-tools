@@ -30,7 +30,10 @@ function enterReisteken(vorige){
   if(!RV_ONDERWEG.includes(vorige)&&vorige!=='reisteken'&&!rv.meta){$('#rv-zoek-stand').textContent='';rvKluisNu();}
   rvRender();
 }
-function rvLeave(naar){ if(RV_ONDERWEG.includes(naar)||!rv.meta&&!rvKluisItems().length)return; rvKluisOnthoud(); rvWis(); rvKluisNu(); }
+/* Onderweg in de stappen van het verzoek (ook de schermen van Stamgegevens): het verzoek blijft open. */
+function rvOnderweg(s){ return RV_ONDERWEG.includes(s)||typeof CM_SCR!=='undefined'&&CM_SCR.includes(s); }
+function rvLeave(naar,vorige){ if(rvOnderweg(naar)||!rv.meta&&vorige!=='reisteken')return; // wat nog over is van een vorige keer: bij het volgende openen
+  rvKluisOnthoud(); rvWis(); rvKluisNu(); }
 /* Wat al gemaakt is en nog onder Gemaakt staat (geen concept): net als elke PDF-tool daarna vanzelf de documentenkluis in. */
 function rvKluisItems(){
   const items=(store.get('reisKluis',[])||[]).filter(i=>i&&typeof i.name==='string'&&i.name!==rv.bestand&&(!rv.kopie||i.name!==rv.kopie.name)).slice(0,4);

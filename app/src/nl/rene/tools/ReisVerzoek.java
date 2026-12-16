@@ -30,7 +30,7 @@ final class ReisVerzoek {
     /** Het formulier dat nu open is (alleen in het geheugen; weg bij sluiten of als de app stopt). */
     private static byte[] pdf;
     private static JSONObject mail;
-    /** Wat dit scherm maakte en als bijlage mag (de ondertekende PDF); verder alleen een ID-kopie. */
+    /** Wat bij dit verzoek gemaakt is en als bijlage mag: de ondertekende PDF en de ID-kopie (alleen die, gemaakt terwijl het open was). */
     private static final java.util.Set<String> GEMAAKT = new java.util.HashSet<>();
     /** Hoger bij elk sluiten: een download die daarna klaar is, bewaart niets meer. */
     private static long generatie;
@@ -116,7 +116,7 @@ final class ReisVerzoek {
     static byte[] mime(FacturenEmail.Bericht b, String inReplyTo, String references, long nu) {
         byte[] m = FacturenEmail.mime(b, FacturenEmail.messageId("", b.van), nu, false);
         String extra = (inReplyTo.isEmpty() ? "" : "In-Reply-To: " + FacturenEmail.geenRegels(inReplyTo) + "\r\n")
-                + (references.isEmpty() ? "" : "References: " + FacturenEmail.geenRegels(references).replace(" ", "\r\n ") + "\r\n"); // gevouwen: één id per regel
+                + (references.isEmpty() ? "" : "References: " + String.join("\r\n ", FacturenEmail.geenRegels(references).trim().split("\\s+")) + "\r\n"); // gevouwen: één id per regel
         if (extra.isEmpty()) return m;
         byte[] e = extra.getBytes(StandardCharsets.US_ASCII), uit = new byte[e.length + m.length];
         System.arraycopy(e, 0, uit, 0, e.length);
@@ -264,7 +264,7 @@ final class ReisVerzoek {
             String naam = namen.getString(i);
             boolean mag;
             synchronized (LOCK) { mag = GEMAAKT.contains(naam); }
-            if (!mag && !naam.startsWith("ID-kopie")) throw new Exception(Taal.T("Deze bijlage hoort niet bij dit verzoek"));
+            if (!mag) throw new Exception(Taal.T("Deze bijlage hoort niet bij dit verzoek"));
             File f = PdfTools.output(c, naam);
             samen += f.length();
             if (samen > MAX_BIJLAGEN) throw new Exception(Taal.T("De bijlagen zijn samen te groot voor een mail"));
@@ -281,7 +281,9 @@ final class ReisVerzoek {
     static void sluit() { synchronized (LOCK) { pdf = null; mail = null; GEMAAKT.clear(); generatie++; } }
 
     /** De ondertekende PDF mag als bijlage mee. */
-    static void gemaakt(String naam) { synchronized (LOCK) { if (mail != null) GEMAAKT.add(naam); } }
+    static void gemaakt(String naam, long gen) { synchronized (LOCK) { if (mail != null && gen == generatie && naam.indexOf('/') < 0 && naam.indexOf('\\') < 0) GEMAAKT.add(naam); } }
+
+    static long generatie() { synchronized (LOCK) { return generatie; } }
 
     /** Bij het starten: tijdelijke bestanden van een vorige keer (de app stopte tijdens het werk). */
     static void ruimOp(Context c) {

@@ -218,9 +218,10 @@ public class FeatureBridge {
         final IdCopy store = a.idCopy; final String session = a.idSession;
         final boolean masterBound=a.masterIdBound;final String masterToken=a.masterSession.consumerToken();final boolean masterFg=a.masterForeground;
         if (!a.idScreen) return;
+        final long reisGen = ReisVerzoek.generatie(); // een kopie voor een open reisverzoek mag daar als bijlage mee
         new Thread(Doorwerken.door("id-copy-save", () -> {
             String result;
-            try { File f; if(masterBound){masterVoor(masterFg);MasterExport.attempt(ctx,a.masterSession,masterToken,"idcopy");File staged=store.save(ctx,revision,plan,true);f=MasterExport.publish(ctx,a.masterSession,masterToken,"idcopy",staged,"ID-kopie afgeschermd");}else f=store.save(ctx,revision,plan); result = new JSONObject().put("revision", revision).put("name", f.getName()).toString(); }
+            try { File f; if(masterBound){masterVoor(masterFg);MasterExport.attempt(ctx,a.masterSession,masterToken,"idcopy");File staged=store.save(ctx,revision,plan,true);f=MasterExport.publish(ctx,a.masterSession,masterToken,"idcopy",staged,"ID-kopie afgeschermd");}else f=store.save(ctx,revision,plan); ReisVerzoek.gemaakt(f.getName(), reisGen); result = new JSONObject().put("revision", revision).put("name", f.getName()).toString(); }
             catch (Throwable e) { result = PdfTools.err(e); }
             if (store == a.idCopy && a.idScreen) a.js("onIdCopySaved", idAnswer(result, session, revision));
         }), "id-copy-save").start();
