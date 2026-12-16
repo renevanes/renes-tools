@@ -2,8 +2,8 @@
 
 Open **PDF → ID-kopie afschermen**. Kies een foto of PDF via Android, eventueel meerdere foto's van voor- en achterkant (maximaal vier pagina's). Er is geen camera-, microfoon- of brede bestandsmachtiging nodig.
 
-1. Sleep rechthoeken over gegevens die de ontvanger niet nodig heeft. Met Vergroten kun je kleine tekst bekijken; zet Voorbeeld verschuiven aan om een vergrote pagina te verplaatsen. Een vlak kan ook met percentages worden ingevoerd.
-2. Controleer alle pagina's, waaronder achterkant en machineleesbare strook. Denk aan BSN, documentnummer, handtekening of pasfoto afhankelijk van het doel. De app herkent velden niet automatisch en bepaalt niet welke gegevens een ontvanger mag vragen.
+1. De bewerker heeft drie stappen als tabbladen: **Afschermen**, **Velden** en **Kopie maken**. Op 1× past de hele pagina in beeld; vergroten kan tot 8× (knoppen of twee vingers). Eén vinger is standaard **Verschuiven**: tik op een zwart vlak om het te kiezen, sleep het naar de goede plek of maak het groter met het hoekje rechtsonder; buiten een vlak schuift de vergrote foto. Kies **Vlak tekenen** om een nieuw vlak te slepen. **Ongedaan maken** (↶) en **Opnieuw doen** (↷) werken per pagina. Een vlak kan ook met percentages worden ingevoerd.
+2. Controleer alle pagina's, waaronder achterkant en machineleesbare strook. Denk aan BSN, documentnummer, handtekening of pasfoto afhankelijk van het doel. De app stelt herkende en geschatte velden voor (tabblad Velden), maar bepaalt niet welke gegevens een ontvanger mag vragen.
 3. Vul ontvanger, doel en datum voor het watermerk in. Bevestig iedere pagina. Een wijziging in afscherming, draaiing of watermerk trekt de betreffende bevestigingen in.
 4. Maak de afgeschermde kopie. Bekijk haar vóór Opslaan als of Delen. De kopie staat ook bij PDF → Gemaakt. Zichtbare gegevens blijven zichtbaar: een watermerk op zichzelf anonimiseert niets.
 

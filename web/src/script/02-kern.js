@@ -374,6 +374,7 @@ window.goBack = function(){
     askChoice('Wijzigingen opslaan?', 'Je hebt deze automatisering aangepast.', 'Opslaan', 'Weggooien', () => aeSave(), () => { aeRule = null; aeSnap = null; store.set('autoDraft', null); show('auto'); });
     return true;
   }
+  if (current === 'idcopy' && typeof idCopyStapTerug === 'function' && idCopyStapTerug()) return true; // ID-kopie: eerst een stap terug (Velden, Kopie maken → Afschermen)
   if (current === 'doclezer' && typeof dlVolTerug === 'function' && dlVolTerug()) return true; // Documentlezer: eerst uit volledig scherm
   if (current === 'doclezer' && typeof dlTerug === 'function' && dlTerug()) return true; // Documentlezer: eerst uit een bestand uit een zip of e-mail
   if (current === 'cmedit' && typeof cmEditBack === 'function' && cmEditBack()) return true; // eerst vragen bij niet-bewaarde wijzigingen

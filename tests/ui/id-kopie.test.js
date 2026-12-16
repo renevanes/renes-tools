@@ -20,8 +20,30 @@ const path=require('path');
   assert.match(await p.textContent('#id-velden-status'),/2 velden herkend en afgeschermd/);assert.match(await p.textContent('#id-velden .idveld small'),/Herkend\. Afschermen, tenzij/);
   assert.match(await p.textContent('#s-idcopy'),/Moet weg.*burgerservicenummer.*Kan weg.*pasfoto/s);
   assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);assert.match(await p.textContent('#id-masks'),/2 afschermvlakken/);
+  // Stappen: Afschermen, Velden, Kopie maken; terug gaat eerst een stap terug
+  assert.equal(await p.evaluate(()=>uiTabNu('#id-stappen')),'maken','het watermerk staat bij Kopie maken');
+  await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>current+'/'+uiTabNu('#id-stappen')),'idcopy/scherm','terug: naar Afschermen, niet weg');
+  assert.equal(await p.evaluate(()=>$('#s-idcopy .id-intro').offsetParent),null,'uitleg weg tijdens het werk (meer ruimte voor de foto)');
+  await p.click('#id-tab-velden');
   await p.locator('#id-velden input[data-veld=strook]').uncheck();assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'veld uitgezet: niet meer afgeschermd');
   await p.locator('#id-velden input[data-veld=strook]').check();
+  // Ongedaan maken en opnieuw
+  await p.click('#id-tab-scherm');assert.equal(await p.locator('#id-undo').isDisabled(),false);
+  await p.click('#id-undo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'ongedaan: de strook weer uit');
+  await p.click('#id-undo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);assert.equal(await p.locator('#id-undo').isDisabled(),true);
+  await p.click('#id-redo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'opnieuw');await p.click('#id-redo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);
+  // Verschuiven (standaard): een zwart vlak oppakken en naar de goede plek slepen, geen nieuw vlak
+  assert.equal(await p.getAttribute('#id-modus-schuif','aria-checked'),'true');
+  await p.locator('#id-layer').scrollIntoViewIfNeeded();
+  const vb=await p.locator('#id-layer').boundingBox(),bsn=await p.evaluate(()=>idc.pages[0].velden.find(v=>v.veld==='bsn').rect.slice());
+  const cx=vb.x+(bsn[0]+bsn[2]/2)*vb.width,cy=vb.y+(bsn[1]+bsn[3]/2)*vb.height;
+  await p.mouse.click(cx,cy);assert.equal(await p.evaluate(()=>idc.pages[0].velden.find(v=>v.veld==='bsn').rect.join()),bsn.join(),'eerst tikken = kiezen, niets verschoven');
+  await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx-vb.width*.05,cy+vb.height*.05,{steps:5});await p.mouse.up();
+  const na=await p.evaluate(()=>idc.pages[0].velden.find(v=>v.veld==='bsn').rect);
+  assert.ok(Math.abs(na[0]-(bsn[0]-.05))<.01&&Math.abs(na[1]-(bsn[1]+.05))<.01&&Math.abs(na[2]-bsn[2])<1e-9,'vlak verschoven, even groot');
+  assert.equal(await p.evaluate(()=>idc.pages[0].rects.length),0,'verschuiven tekent niets');assert.match(await p.textContent('#id-keuze'),/Burgerservicenummer/);
+  await p.click('#id-undo');assert.deepEqual(await p.evaluate(()=>idc.pages[0].velden.find(v=>v.veld==='bsn').rect),bsn,'verschuiven is ongedaan te maken');
+  await p.click('#id-modus-teken');
   // De vaste set bij een foto: vergroten met de knoppen (de schuif is weg)
   await p.click('#id-zoom-plus');assert.equal(await p.evaluate(()=>$('#id-scroll').classList.contains('zoom')&&$('#id-scroll').scrollWidth>$('#id-scroll').clientWidth+20),true,'voorbeeld vergroot');
   await p.click('#id-zoom-n');assert.equal(await p.evaluate(()=>$('#id-scroll').classList.contains('zoom')),false);

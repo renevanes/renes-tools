@@ -1079,6 +1079,15 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   in plaats van op de hele foto, en bij een opengeklapt paspoort (pagina begint onder `ID_OPEN`) komt de bovenste pagina
   erbij als veld `anderepagina` (kan weg, staat aan). Nieuw veld = `ID_VELD`, `IdVelden` (met een voorbeeld met verzonnen gegevens in de test),
   de testbrug (`idCopyHerken`) en `tests/ui/id-kopie.test.js`.
+- **ID-kopie: de bewerker** (wens van Rene, 16-12-2026: op de telefoon goed te doen): drie stappen als tabbladen
+  (`#id-stappen`, panelen `kt-paneel`: Afschermen, Velden, Kopie maken; `idCopyStap`, terug = eerst naar Afschermen,
+  `idCopyStapTerug` in `goBack`). Eén vinger op de foto is standaard Verschuiven (`idc.modus`): tik = een vlak kiezen
+  (`idCopyRaak`, `idc.sel`, balk `#id-keuze` met Niet afschermen/Verwijderen), een gekozen vlak slepen of met het hoekje
+  rechtsonder groter maken (`idc.sleep`; een verschoven veld krijgt `zelf` en blijft bij opnieuw schatten); anders schuift de
+  vergrote foto (`bz.schuif`). Vlak tekenen alleen na de keuze. Ongedaan maken en opnieuw per pagina (`idCopyOnthoud` vóór
+  elke wijziging, `p.terug`/`p.weer`, hooguit `ID_STAPPEN_MAX`; leeg na draaien en herkennen). Op 1× past de hele pagina
+  (`idCopyFit`, `--id-fit`), vergroten tot 8×. Zonder strook liggen de geschatte vlakken op de rand van het document
+  (`idCopyDoc` met `fbDocHoeken`; een staand paspoort = opengeklapt, de onderste helft). Test: `tests/ui/id-kopie.test.js`.
 - **Brief scannen** (`web/src/script/49c-brief-scannen.js`, `KluisScan`; kaart `#kl-scan` in plaats van de lijst, camera
   `#kl-cam` in `TS_LAGEN`): foto's met de camera in de interface (`kluisScanCamera`, zoals Betalen; `camFoto` is gedeeld),
   hoeken zoeken (`ksHoekenUit`: Otsu, grootste lichte vlak, omhullende, vier hoeken; met de hand bij te stellen, ook met
