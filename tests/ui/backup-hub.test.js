@@ -160,7 +160,7 @@ const FOLD = 844;
     }
     // Zoeken: twee schermen met dezelfde naam zijn te onderscheiden; de losse onderdelen van Terugzetten zijn te vinden
     const subs = await pg.evaluate(() => { gsIndex = null; return gsApp('terugzetten').items.filter(x => !gsIndex[x.i].el).map(x => gsIndex[x.i].scr + ':' + x.sub); });
-    ok(subs.includes('bkrestore:Alles back-uppen') && subs.includes('warestore:WhatsApp backup'), tag + ': zoeken "terugzetten": met de tool eronder (' + subs.join(', ') + ')');
+    ok(subs.includes('bkrestore:Alles back-uppen') && subs.includes('warestore:WhatsApp-backup'), tag + ': zoeken "terugzetten": met de tool eronder (' + subs.join(', ') + ')');
     ok((await zoek('herkende muziek terugzetten')).includes('bkrestore') && (await zoek('check-in terugzetten')).includes('bkrestore'), tag + ': zoeken vindt de losse onderdelen bij Terugzetten');
 
     // ---------- De lichte stand (backupState(false)) heeft geen map, nachtelijk of onderdelen: niets mag daarop vertrouwen ----------

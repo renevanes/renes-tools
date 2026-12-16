@@ -126,7 +126,7 @@ function tsToon(){
     $('#ts-ic').innerHTML = uiToolIcon(tool) + '<span class="ts-slot">' + uiIcon('lock') + '</span>';
     // Standaard waarom, tot een tool een eigen reden zet (tsVraag, ná deze functie). Bij Stamgegevens stond dit
     // vroeger op het eigen slotscherm: versleuteld, en zonder dit toestel niet terug te halen.
-    $('#ts-msg').textContent = tool === 'masterdata' ? t('Versleuteld op dit toestel en niet in back-ups: zonder dit toestel zijn je stamgegevens niet te herstellen.') : '';
+    $('#ts-msg').textContent = tool === 'masterdata' ? t('Versleuteld op dit toestel en niet in backups: zonder dit toestel zijn je stamgegevens niet te herstellen.') : '';
     $('#ts-open').disabled = false; // een vraag voor een andere tool telt hier niet
   }
   if (tool !== ts.getoond) ts.daarna = null; // wat wachtte, hoort bij het slotscherm van een andere tool

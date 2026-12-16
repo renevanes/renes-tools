@@ -259,7 +259,7 @@ final class Statistiek {
                     }
                     result = "";
                 } else result = code == 401 || code == 403 ? "De sleutel werkt niet (meer), of mag niet in deze repository schrijven"
-                        : code == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : "Versturen lukte niet (HTTP " + code + ")";
+                        : code == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : Taal.fill(Taal.T("Versturen lukte niet (HTTP {code})"), "code", code);
             } catch (Exception e) {
                 result = "Versturen lukte niet (geen verbinding?)";
             }
@@ -278,10 +278,15 @@ final class Statistiek {
         return zet(c, path, tekst, bericht, null, false);
     }
 
+    /** Alleen een eigen bestand in een van de vaste mappen: nooit iets in statistiek/ of daarbuiten (geen .. of submap). */
+    static boolean padOk(String path) {
+        return path != null && (path.matches("beveiligingscheck/[A-Za-z0-9T_-]{1,120}\\.json") || path.matches("(?:diagnose|logboek|verbinding|melding)/[A-Za-z0-9T_-]{1,120}\\.txt"));
+    }
+
     static String zet(Context c, String path, String tekst, String bericht, String verwachteRepo, boolean automatischScanrapport) {
+        if (!padOk(path)) return "Versturen lukte niet";
         if (!PlayPolicy.allows(c, "statistiek")) return PlayPolicy.unavailable(c);
-        boolean scan = path != null && path.matches("beveiligingscheck/[A-Za-z0-9T_-]{1,120}\\.json");
-        if (path == null || (!scan && !path.matches("(?:diagnose|logboek|verbinding|melding)/[A-Za-z0-9T_-]{1,120}\\.txt"))) return "Versturen lukte niet";
+        boolean scan = path.startsWith("beveiligingscheck/");
         SharedPreferences p = prefs(c);
         String repo = p.getString("repo", ""), sealed = p.getString("token", "");
         if (!validRepo(repo) || sealed.isEmpty() || (verwachteRepo != null && !repo.equals(verwachteRepo)))
@@ -293,14 +298,14 @@ final class Statistiek {
             int status = Integer.parseInt(antwoord[0]);
             if (status == 301) return "Repository hernoemd of verplaatst? Vul de nieuwe naam in";
             if (status != 200) return status == 401 || status == 403 ? "De sleutel werkt niet (meer), of mag niet in deze repository schrijven"
-                    : status == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : "Versturen lukte niet (HTTP " + status + ")";
+                    : status == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : Taal.fill(Taal.T("Versturen lukte niet (HTTP {code})"), "code", status);
             if (!prive(antwoord[1])) return "Alleen naar een privé repository: GitHub meldt deze niet als privé";
             if (scan && (!repo.equals(p.getString("repo", "")) || !sealed.equals(p.getString("token", ""))
                     || (automatischScanrapport && !repo.equals(p.getString("bvAutoRepo", ""))))) return Taal.T("De bestemming of je keuze is gewijzigd");
             int code = put(repo, token, path, tekst, bericht);
             if (scan && (code == 409 || code == 422) && zelfdeBestand(repo, token, path, tekst)) return "";
             return code == 200 || code == 201 ? "" : code == 401 || code == 403 ? "De sleutel werkt niet (meer), of mag niet in deze repository schrijven"
-                    : code == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : "Versturen lukte niet (HTTP " + code + ")";
+                    : code == 404 ? "Repository niet gevonden (of de sleutel mag er niet bij)" : Taal.fill(Taal.T("Versturen lukte niet (HTTP {code})"), "code", code);
         } catch (Exception e) { return "Versturen lukte niet (geen verbinding?)"; }
     }
 
@@ -353,7 +358,7 @@ final class Statistiek {
             if (code >= 400) {
                 try (InputStream in = h.getErrorStream()) { drain(in); } catch (Exception ignored) { }
                 return new String[]{String.valueOf(code), null, code == 401 || code == 403 ? "De sleutel mag geen issues maken in deze repository"
-                        : code == 410 ? "Issues staan uit in deze repository" : "Versturen lukte niet (HTTP " + code + ")"};
+                        : code == 410 ? "Issues staan uit in deze repository" : Taal.fill(Taal.T("Versturen lukte niet (HTTP {code})"), "code", code)};
             }
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             try (InputStream in = h.getInputStream()) {

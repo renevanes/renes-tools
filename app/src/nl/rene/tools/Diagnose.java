@@ -107,6 +107,15 @@ final class Diagnose {
         for (int i = ITEMS.size() - 1; i >= 0; i--) if (nu - ITEMS.get(i).tijd > h || ITEMS.get(i).tijd - nu > h) ITEMS.remove(i);
     }
 
+    /**
+     * Extra ontgrendelen: de inhoud van een stuk van een tool die op slot staat (opSlot) geeft de brug niet, tenzij Rene
+     * precies dit stuk net op het slotscherm van die tool vrijgaf (vrij = zijn id). Vanzelf sturen (als Rene dat aanzette)
+     * valt hier niet onder.
+     */
+    static boolean dicht(String tool, java.util.Set<String> opSlot, String vrij, String id) {
+        return tool != null && opSlot != null && opSlot.contains(tool) && (id == null || !id.equals(vrij));
+    }
+
     static String tekst(String id) { Item i = item(id); return i == null ? "" : inhoud(i); }
 
     static void wis() { synchronized (LOCK) { ITEMS.clear(); } }
