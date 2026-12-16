@@ -733,7 +733,7 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
-  ['#rv-dagen, #rv-wie, #rv-sig', 'Keuzes voor één ontvangen reisverzoek (hoe ver terug zoeken, welke toestemminggever je bent, je handtekening plaatsen); die kies je op het scherm Reisverzoek ondertekenen'],
+  ['#rv-dagen, #rv-wie, #rv-sig, #rv-mee, #rv-bewaar', 'Keuzes voor één ontvangen reisverzoek (hoe ver terug zoeken, welke toestemminggever je bent, je handtekening plaatsen, de ID-kopie meesturen, hoe lang concepten blijven); die kies je op het scherm Ontvangen reisverzoek'],
   ['#pm-soort, #pm-over, #pm-geg, #pm-log', 'Keuzes voor één melding bij Melden of voorstellen (soort, waarover, wat mee gaat), geen instellingen'],
   ['#ags-kal, #ags-open, #ags-laden, #ags-googlenu, #ags-terug, #ags-vooruit, #ags-rem-k, #ags-meld', 'Fijnere keuzes van Agenda synchroniseren (welke agenda, bereik, rem, meldingen); die stel je op het scherm Synchroniseren in. Welke kant op, hoe vaak, verwijderen en conflicten staan wel in het register'],
   ['#st-hh-van, #st-hh-tot, #st-hh-pct, #st-hh-terug', "Fijnafstelling van Scherm 's avonds zacht (hoe zacht, 's ochtends terug); de avondtijden zijn podcast.zachtvan en podcast.zachttot, aan of uit staat in het register (weergave.helderheid)"],

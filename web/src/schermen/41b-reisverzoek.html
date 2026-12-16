@@ -1,11 +1,11 @@
 <section class="screen" id="s-reisteken">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1 tabindex="-1">Reisverzoek ondertekenen</h1>
+    <h1 tabindex="-1">Ontvangen reisverzoek</h1>
   </div>
-  <main>
+  <main><template class="ui-later">
     <div class="card">
-      <p class="hint">Een toestemmingsformulier dat iemand anders invulde: ondertekenen als toestemminggever, met een afgeschermde kopie van je paspoort en een conceptantwoord in Gmail.</p>
+      <p class="hint">Een toestemmingsformulier dat de andere ouder al invulde en mailde: nakijken, verbeteren, ondertekenen als toestemminggever, met een afgeschermde ID-kopie en een conceptantwoord in Gmail. Zelf een reis aanvragen doe je bij Formulieren invullen.</p>
       <p class="note" id="rv-koppeling" hidden></p>
       <button class="big tonal" id="rv-koppel" onclick="rvKoppelen()" hidden>Google koppelen</button>
       <button class="big tonal" id="rv-zoek" onclick="rvZoek()">Zoeken in Gmail</button>
@@ -18,15 +18,27 @@
         <input class="search" id="rv-afzenders" autocomplete="off" translate="no" placeholder="naam@voorbeeld.nl" onchange="rvInstBewaar()">
         <label class="f" for="rv-woorden">Zoekwoorden (onderwerp, tekst of bestandsnaam)</label>
         <input class="search" id="rv-woorden" autocomplete="off" translate="no" onchange="rvInstBewaar()">
+        <label class="f" for="rv-plaats-std">Plaats ondertekening (standaard)</label>
+        <input class="search" id="rv-plaats-std" autocomplete="off" translate="no" maxlength="80" onchange="rvInstBewaar()">
+        <p class="hint" id="rv-plaats-uitleg">Leeg = je woonplaats op het formulier of uit Stamgegevens.</p>
+        <label class="f" for="rv-bewaar">Concepten bewaren</label>
+        <select class="sel" id="rv-bewaar" onchange="rvInstBewaar()"></select>
         <button class="mini" onclick="rvInstStandaard()">Standaard</button>
       </details>
       <div id="rv-lijst"></div>
+    </div>
+
+    <div class="card" id="rv-concepten-kaart" hidden>
+      <h2>Concepten</h2>
+      <p class="hint" id="rv-concepten-uitleg"></p>
+      <div class="stlist" id="rv-concepten"></div>
     </div>
 
     <div id="rv-werk" hidden>
       <div class="card">
         <h2>Formulier</h2>
         <p class="note" id="rv-bron" translate="no"></p>
+        <p class="note" id="rv-concept-stand" role="status" aria-live="polite"></p>
         <p class="note rv-let" id="rv-ander" hidden>Dit lijkt niet het officiële formulier van de Rijksoverheid. Kijk in het voorbeeld goed of alles op de goede plek staat.</p>
         <div class="row pff-navigatie">
           <button class="mini" id="rv-vorige" onclick="rvPagina(-1)" aria-label="Vorige pagina">‹</button>
@@ -50,32 +62,37 @@
         <label class="f" for="rv-datum">Datum ondertekening</label>
         <input class="search" type="date" id="rv-datum" onchange="rvWijzig()">
         <label class="f" for="rv-plaats">Plaats ondertekening</label>
-        <input class="search" id="rv-plaats" autocomplete="off" translate="no" oninput="rvWijzig()">
+        <input class="search" id="rv-plaats" autocomplete="off" translate="no" maxlength="80" oninput="rvWijzig('plaats')">
         <label class="chk"><input type="checkbox" class="switch" role="switch" id="rv-sig" checked onchange="rvWijzig()"> Je bewaarde handtekening plaatsen</label>
         <p class="note" id="rv-sig-stand"></p>
         <button class="mini" id="rv-sig-teken" onclick="rvSigTeken()" hidden>Handtekening tekenen</button>
       </div>
 
       <div class="card">
-        <h2>Je gegevens als toestemminggever</h2>
-        <p class="hint">Alleen wat je hier invult komt op het formulier. Laat leeg wat er al goed staat.</p>
-        <button class="big ghost" id="rv-stam" onclick="rvUitStam()">Overnemen uit Stamgegevens</button>
-        <details class="rv-velden" id="rv-velden-blok"><summary id="rv-velden-kop">Velden</summary><div id="rv-velden"></div></details>
+        <h2>Gegevens op het formulier</h2>
+        <p class="hint">Wat er al stond, staat hieronder ingevuld. Pas aan wat niet klopt: het oude wordt op die plek wit gemaakt en het nieuwe komt erop. Wat je niet aanraakt, blijft zoals het is.</p>
+        <p class="note rv-let" id="rv-niet-gelezen" hidden>De ingevulde tekst kon niet uit de PDF gelezen worden (bijvoorbeeld een scan). Wat je invult komt over het oude heen.</p>
+        <div class="row"><button class="big ghost" id="rv-vast" onclick="rvUitVast()">Vergelijken met vaste gegevens</button><button class="big ghost" id="rv-stam" onclick="rvUitStam()">Jouw gegevens uit Stamgegevens</button></div>
+        <p class="note" id="rv-vast-stand" role="status" aria-live="polite"></p>
+        <div id="rv-secties"></div>
       </div>
 
       <div class="card">
-        <h2>Kopie van je paspoort</h2>
-        <p class="hint">Uit Stamgegevens, afgeschermd zoals bij ID-kopie. Je controleert elke pagina voordat de kopie gemaakt wordt.</p>
+        <h2>Kopie van je identiteitsbewijs</h2>
+        <p class="hint">Je paspoort, identiteitskaart of rijbewijs uit Stamgegevens, afgeschermd zoals bij ID-kopie. Je controleert elke pagina voordat de kopie gemaakt wordt.</p>
         <p class="note" id="rv-kopie-stand" translate="no"></p>
-        <button class="big ghost" id="rv-kopie" onclick="rvKopie()">Paspoortkopie maken</button>
+        <button class="big ghost" id="rv-kopie" onclick="rvKopie()">ID-kopie maken</button>
+        <label class="chk" id="rv-mee-rij" hidden><input type="checkbox" class="switch" role="switch" id="rv-mee" checked onchange="rvMee()"> ID-kopie meesturen</label>
       </div>
 
       <div class="card">
         <h2>Antwoord</h2>
         <p class="note" id="rv-aan" translate="no"></p>
         <p class="note rv-let" id="rv-aan-anders" hidden>Let op: dit antwoordadres is anders dan de afzender van de mail. Kijk of je het kent.</p>
-        <label class="f" for="rv-tekst">Tekst</label>
+        <label class="f" for="rv-tekst" id="rv-tekst-kop">Tekst</label>
         <textarea class="search" id="rv-tekst" rows="6" maxlength="5000" translate="no" onchange="rvTekstBewaar()"></textarea>
+        <p class="hint" id="rv-tekst-uitleg">Er zijn twee teksten: met en zonder ID-kopie. Wat je hier verandert, wordt de tekst voor de volgende keer.</p>
+        <button class="mini" onclick="rvTekstStandaardZet()">Standaardtekst</button>
         <p class="note" id="rv-bijlagen"></p>
         <p class="hint">Tools verstuurt niets: het antwoord komt als concept in Gmail, in dezelfde draad. Versturen doe je zelf.</p>
         <button class="big" id="rv-klaar" onclick="rvKlaarzetten()">Ondertekenen en concept klaarzetten</button>
@@ -83,5 +100,5 @@
         <button class="big tonal" id="rv-gmail" onclick="Android.openUrl('https://mail.google.com/mail/u/0/#drafts')" hidden>Concepten in Gmail openen</button>
       </div>
     </div>
-  </main>
+  </template></main>
 </section>

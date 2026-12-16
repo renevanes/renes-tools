@@ -103,7 +103,7 @@ function cmLockedUI(){
   cm.token='';cm.openT0=0;cmClearCentral();for(const [id,p] of cm.pending)if(!p.publicRequest)cm.pending.delete(id);
   if(cm.picker){cm.picker.record=null;cm.picker.fields={};}
   if(fm.masterSensitive){fm.busy=false;if(typeof fmConceptVanzelf==='function')fmConceptVanzelf();cmClearFormDOM();fm.exportToken='';fm.masterSensitive=false;fmInit(fm.id);if(typeof fmConceptLaad==='function')fmConceptLaad();if(current==='formulieren')fmRender();} // eigen invoer blijft als concept; gegevens uit Stamgegevens niet
-  if(typeof rv!=='undefined'&&rv.masterSensitive){rv.masterSensitive=false;rv.waarden={};rv.bestand='';if(current==='reisteken'){rvVeldenRender();rvWijzig();}}
+  if(typeof rv!=='undefined'&&rv.masterSensitive){rv.masterSensitive=false;for(const id of rv.stam)delete rv.waarden[id];rv.stam=new Set();rv.vast={};rv.bestand='';if(rv.plaatsStam){rv.plaatsStam=false;$('#rv-plaats').value='';}if(current==='reisteken'&&rv.meta){rvSectiesRender();rvWijzig(false);}} // eigen invoer blijft (concept); gegevens uit Stamgegevens niet
   if(idc.masterSensitive){idc.masterSensitive=false;idc.busy=false;idc.loading=false;idCopyReset(current==='idcopy');idCopyControls();}
   if(cmZone(current)&&$('#modal').classList.contains('on'))closeModal(null);
   if(cmZone(current)&&sigOpen())sigClose();
@@ -371,15 +371,16 @@ function cmResetReady(){$('#cm-reset').disabled=$('#cm-reset-word').value!==t('W
 function cmReset(){if($('#cm-reset-word').value!==t('WISSEN')||cm.resetting)return;cm.resetting=true;cmNote(t('Bevestig het wissen op je telefoon.'));cmRequest('masterReset',['WISSEN'],()=>{cm.resetting=false;cmLockedUI();if(current==='cmwis')show('masterdata');cmNote(t('Stamgegevens en activiteiten zijn gewist.'));},true);}
 function cmPick(source,role,mapping,apply){
   if(cm.picker)return;cm.picker={source,role,mapping,apply,record:null,fields:{},origin:current,focus:document.activeElement};
-  $('#cm-picker').hidden=false;$('#cm-pick-target').textContent=t('Onderdeel: {naam}',{naam:source==='formulieren'?(current==='reisteken'?t('Reisverzoek ondertekenen'):t('Formulieren invullen')):t('ID-kopie anonimiseren')});
+  $('#cm-pick-title').textContent=t('Stamgegevens overnemen');$('#cm-picker').hidden=false;$('#cm-pick-target').textContent=t('Onderdeel: {naam}',{naam:source==='formulieren'?(current==='reisteken'?t('Ontvangen reisverzoek'):t('Formulieren invullen')):t('ID-kopie anonimiseren')});
   $('#cm-pick-search').value='';$('#cm-pick-list').replaceChildren();$('#cm-pick-fields').replaceChildren();$('#cm-sensitive-row').hidden=true;$('#cm-apply').disabled=true;
   dialogFocus.base($('#s-'+current),true);cmPrivacy(true);$('#cm-pick-title').focus();
 }
 function cmPickerLoad(){if(!cm.picker||!cmOpen())return;const pick=cm.picker;cmRequest('masterList',[pick.source,pick.role],r=>{if(cm.picker!==pick)return;cm.records=r.records;cmRenderPicker();});}
 function cmRenderPicker(){
   const box=$('#cm-pick-list');box.replaceChildren();if(!cmOpen()||!cm.picker)return;const q=$('#cm-pick-search').value.toLowerCase();
-  cm.records.filter(r=>r.label.toLowerCase().includes(q)).forEach(r=>{const person=r.person&&cm.records.find(p=>p.id===r.person);const title=person?t('{document} · gekoppeld aan {persoon}',{document:r.label,persoon:person.label}):r.label;const b=cmData(cmEl('button',title,'big ghost'));b.onclick=()=>cmPickRead(r.id);box.append(b);});
-  if(!box.children.length)box.append(cmEl('p',t('Nog geen passende stamgegevens. Voeg ze toe onder Stamgegevens.'),'note'));
+  const vast=!!cm.picker.vast;
+  cm.records.filter(r=>(!vast||r.type==='formulier')&&r.label.toLowerCase().includes(q)).forEach(r=>{const person=r.person&&cm.records.find(p=>p.id===r.person);const title=person?t('{document} · gekoppeld aan {persoon}',{document:r.label,persoon:person.label}):r.label;const b=cmData(cmEl('button',title,'big ghost'));b.onclick=()=>vast?cmPickVastKies(r):cmPickRead(r.id);box.append(b);});
+  if(!box.children.length)box.append(cmEl('p',vast?t('Nog geen vaste gegevens. Stel ze in bij Formulieren invullen → Vaste gegevens.'):t('Nog geen passende stamgegevens. Voeg ze toe onder Stamgegevens.'),'note'));
 }
 function cmPickRead(id){
   const pick=cm.picker;if(!pick||pick.applying)return;const epoch=(pick.readEpoch||0)+1;pick.readEpoch=epoch;pick.record=null;pick.fields={};
@@ -396,9 +397,10 @@ function cmPickerFields(){
   }cmConsentReady();
 }
 function cmChosen(){return [...document.querySelectorAll('#cm-pick-fields input:checked')].map(e=>e.dataset.field);}
-function cmConsentReady(){const fields=cmChosen(),secret=fields.some(k=>CM_SECRET.has(k));$('#cm-sensitive-row').hidden=!secret;$('#cm-apply').disabled=!cmOpen()||!!(cm.picker&&cm.picker.applying)||!fields.length||(secret&&!$('#cm-sensitive').checked);}
+function cmConsentReady(){if(cm.picker&&cm.picker.vast){$('#cm-sensitive-row').hidden=!cm.picker.record;$('#cm-apply').disabled=!cmOpen()||!!cm.picker.applying||!cm.picker.record;return;}const fields=cmChosen(),secret=fields.some(k=>CM_SECRET.has(k));$('#cm-sensitive-row').hidden=!secret;$('#cm-apply').disabled=!cmOpen()||!!(cm.picker&&cm.picker.applying)||!fields.length||(secret&&!$('#cm-sensitive').checked);}
 function cmApply(){
   const pick=cm.picker;if(!pick||!pick.record||!cmOpen()||$('#cm-apply').disabled)return;
+  if(pick.vast)return cmPickVastToepassen(pick);
   const record=pick.record;pick.applying=true;$('#cm-apply').disabled=true;cmRequest('masterUse',[record.id,record.revision,pick.source,pick.role,JSON.stringify(cmChosen()),$('#cm-sensitive').checked],r=>{
     if(cm.picker!==pick||current!==pick.origin||!Android.masterApplied(cm.token,r.grant))return;
     pick.apply(r.fields);cmClosePicker();
@@ -414,6 +416,21 @@ function cmFormPick(){
   const role=first?first.id.split('-')[0]:s.fields.some(f=>f.id==='van')?'reis':s.fields.some(f=>f.id==='accommodatie')?'bestemming':'';if(!role)return;
   const mapping={};for(const f of s.fields){let key=f.id.startsWith(role+'-')?f.id.slice(role.length+1):f.id;if((role==='bestemming'||role==='reis')&&key.startsWith('bestemming-'))key=key.slice(11);mapping[key]={id:f.id,current:()=>fm.values[f.id]};}
   cmPick('formulieren',role,mapping,fields=>{for(const [key,value] of Object.entries(fields))if(mapping[key]){fm.values[mapping[key].id]=value;fm.stam.add(mapping[key].id);}fm.masterSensitive=true;fm.meer={};fmWijzig();fmRender();});
+}
+/* Vaste formuliergegevens kiezen (Ontvangen reisverzoek, 72b-reisverzoek.js): de hele reis zoals Formulieren invullen hem
+ * opbouwt (masterFormProfile); documentnummers, geldigheid en BSN alleen als je het vinkje zet. */
+function cmPickVast(apply){ if(cm.picker)return;cmPick('formulieren','vast',{},apply);if(cm.picker){cm.picker.vast=true;$('#cm-pick-title').textContent=t('Vaste gegevens kiezen');}}
+function cmPickVastKies(r){
+  const pick=cm.picker;if(!pick||pick.applying)return;pick.record=r;const box=$('#cm-pick-fields');box.replaceChildren();
+  box.append(cmData(cmEl('h3',r.label)),cmEl('p',t('De app vergelijkt het formulier met deze vaste gegevens en vult jouw gegevens als toestemminggever in. Vink hieronder aan als ook documentnummers en geldigheid mee mogen.'),'note'));
+  $('#cm-sensitive').checked=false;cmConsentReady();
+}
+function cmPickVastToepassen(pick){
+  const record=pick.record;pick.applying=true;$('#cm-apply').disabled=true;
+  cmRequest('masterFormProfile',[record.id,record.revision,$('#cm-sensitive').checked],r=>{
+    if(cm.picker!==pick||current!==pick.origin||!Android.masterApplied(cm.token,r.grant))return;
+    pick.apply(r.values||{},r.relations||{});cmClosePicker();
+  },false,()=>{if(cm.picker===pick){pick.applying=false;cmConsentReady();}});
 }
 function cmIdPick(){if(idc.busy||idc.loading)return;cmPick('idcopy','ontvanger',{ontvanger:{current:()=>$('#id-recipient').value}},fields=>{idc.masterSensitive=true;$('#id-recipient').value=fields.ontvanger;idCopyWatermarkChanged();});}
 function cmNavigation(name){if(cm.picker)cmClosePicker();if(cmZone(current)&&!cmZone(name))cmLeave();else if(name!==current&&!(cmZone(current)&&cmZone(name)))cmPrivacy(name==='formulieren'&&!!fm.masterSensitive||name==='idcopy'&&!!idc.masterSensitive||name==='reisteken'&&typeof rv!=='undefined'&&!!rv.masterSensitive);}

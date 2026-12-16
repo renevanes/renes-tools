@@ -1251,6 +1251,22 @@ reistoestemming); Java `ReisVerzoek` (zuiver deel in `ReisVerzoekTest`), `ReisBr
   in dezelfde draad (`threadId`, In-Reply-To, References), altijd aan het adres uit de mail (Reply-To, anders From; de
   interface kan het niet kiezen), bijlagen alleen uit Gemaakt (`PdfTools.output`, hooguit 5, samen `MAX_BIJLAGEN`). Tools
   verstuurt niets. Daarna (en bij verlaten zonder concept) gaan formulier en kopie via `kcNaMaken` de kluis in.
+- **Apart van zelf een reis maken** (wens van Rene, 16-12-2026): op Formulieren een eigen kaart `#fm-ontvangen` (met het aantal
+  concepten) en de kop `#fm-zelf-kop` boven de snelle start; de h1 heet Ontvangen reisverzoek.
+- **Concepten** (`ReisConcept`, `ReisConceptTest`): kiezen = meteen bewaren, daarna na elke wijziging (`rvConceptLater`) en bij
+  verlaten (`rvConceptNu`). `filesDir/reisverzoek/<gmailId>-<bijlage>.concept` (platte PDF, mail-meta en de staat: alleen de
+  velden van `ReisConcept.staat`) en een klein `.info` voor de lijst, beide met `AppData.seal(Secure.deviceKey())`; `FILE_SKIP`
+  (niet in backups, zoals Formulieren). Hooguit `MAX`; weg na `bewaar` dagen zonder wijziging (store `reisZoek.bewaar`,
+  `RV_BEWAAR`, standaard 30; `ReisConcept.verlopen`). De brug neemt het open formulier (`ReisVerzoek.huidig`) en het
+  volgnummer (`volgende`) vast vóór de draad: een oudere vraag overschrijft nooit een nieuwere. Waarden uit Stamgegevens
+  (`rv.stam`) gaan niet in het concept en weg bij op slot gaan (`cmLockedUI`).
+- **Verbeteren**: `PdfPlat` geeft de ingevulde tekst met zijn plek mee (`Uitkomst.teksten`, `waarde`: geen wachtwoordvelden),
+  `ReisVerzoek.teksten` zet die om naar punten vanaf linksboven en `rvHerken` koppelt ze aan de velden van `FM_REIS_POS`
+  (officieel formulier). `rvLaag` maakt bij een gewijzigd veld het vak en de oude tekst wit en zet de nieuwe erop.
+  Vaste gegevens: `cmPickVast` (Stamgegevens, soort `formulier`) → `masterFormProfile`; eigen blok invullen, de rest als
+  verschil met Overnemen (`rv.vast`). Plaats: `rvPlaatsStandaard` (instelling `reisZoek.plaats`, de woonplaats op het
+  formulier, `appIdentity.self.plaats`).
+- **ID-kopie mee of niet** (`#rv-mee`, `rvMetKopie`) en twee mailteksten (store `reisTekst2` `{met, zonder}`).
 - Tekst uit de mail (onderwerp, afzender, bestandsnaam) alleen met `textContent` en `translate="no"`. Logsoort `REISVERZOEK`
   alleen aantallen en vaste woorden. Tests: `tests/ui/reisverzoek.test.js`, `ReisVerzoekTest`.
 

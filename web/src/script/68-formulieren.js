@@ -58,7 +58,10 @@ function fmStartRender(def,sections){
   if(!fm.bestand&&dirty&&fm.opgeslagen&&!fmNietBewaard())$('#pff-zelf-stand').textContent=t('{stand} · concept opgeslagen {wanneer}',{stand:$('#pff-zelf-stand').textContent,wanneer:fmtDT(fm.opgeslagen,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})});
   $('#pff-start-knop').textContent=dirty?t('Verder met invullen'):t('Formulier invullen');
   $('#pff-keuze').disabled=fm.busy;
-  const rvr=$('#fm-reisteken');if(rvr)rvr.hidden=!(fm.id==='reistoestemming'&&typeof rvKan==='function'&&rvKan());
+  // Ontvangen reisverzoek (72b-reisverzoek.js) apart van zelf een reis aanvragen, met de bewaarde concepten
+  const rvKaart=$('#fm-ontvangen'),ontv=fm.id==='reistoestemming'&&typeof rvKan==='function'&&rvKan();
+  if(rvKaart){rvKaart.hidden=!ontv;$('#fm-zelf-kop').hidden=!ontv;const n=ontv&&typeof rvConceptenLijst==='function'?rvConceptenLijst().length:0;
+    $('#fm-ontvangen-stand').textContent=n?tn(n,'Eén bewaard concept','{n} bewaarde concepten'):'';}
 }
 function fmInvoer(f){
   const label=document.createElement('label');label.className='f';label.htmlFor='pff-v-'+f.id;label.textContent=f.label+(f.required?' *':'');

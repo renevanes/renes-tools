@@ -30,6 +30,7 @@
         <exclude domain="file" path="bank/" />
         <exclude domain="file" path="masterdata/" />
         <exclude domain="file" path="formulieren/" />
+        <exclude domain="file" path="reisverzoek/" />
         <exclude domain="file" path="transcripts/" />
         <exclude domain="file" path="tracks/" />
         <exclude domain="file" path="toiletten/" />
@@ -104,6 +105,7 @@
         <exclude domain="file" path="bank/" />
         <exclude domain="file" path="masterdata/" />
         <exclude domain="file" path="formulieren/" />
+        <exclude domain="file" path="reisverzoek/" />
         <exclude domain="file" path="transcripts/" />
         <exclude domain="file" path="tracks/" />
         <exclude domain="file" path="toiletten/" />

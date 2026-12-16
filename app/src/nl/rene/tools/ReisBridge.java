@@ -100,4 +100,37 @@ public class ReisBridge extends FeatureBridge {
     }
 
     @JavascriptInterface public void reisSluit() { ReisVerzoek.sluit(); }
+
+    /** Het open verzoek als concept bewaren (staat = wat Rene invulde, zonder gegevens uit Stamgegevens). */
+    @JavascriptInterface public void reisConceptBewaar(String staat, String vraag) {
+        if (!mag()) return;
+        final Object[] h = ReisVerzoek.huidig(); // nu: vlak hierna kan de interface het formulier al sluiten (weggaan)
+        final long nr = ReisConcept.volgende();
+        new Thread(App.veilig(() -> {
+            JSONObject r;
+            try { r = new JSONObject().put("ok", true).put("id", ReisConcept.bewaar(ctx, staat, h, nr)); }
+            catch (Throwable e) { App.log(ctx, "REISVERZOEK", "concept bewaren mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
+            try { r.put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisConceptBewaard", r.toString());
+        }), "reis-concept-bewaar").start();
+    }
+
+    /** De bewaarde concepten (verlopen gaan weg): [{id, van, onderwerp, bijlage, t, klaar, kopie}]. */
+    @JavascriptInterface public String reisConcepten(int dagen) {
+        if (!mag()) return "[]";
+        try { return ReisConcept.lijst(ctx, dagen).toString(); } catch (Throwable e) { return "[]"; }
+    }
+
+    @JavascriptInterface public void reisConceptOpen(String id, String vraag) {
+        if (!mag()) return;
+        new Thread(Doorwerken.door("reis-laden", () -> {
+            JSONObject r;
+            try { r = ReisConcept.open(ctx, id).put("ok", true); }
+            catch (Throwable e) { App.log(ctx, "REISVERZOEK", "concept openen mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
+            try { r.put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisLaad", r.toString());
+        }), "reis-concept-open").start();
+    }
+
+    @JavascriptInterface public void reisConceptWeg(String id) { if (mag()) ReisConcept.weg(ctx, id); }
 }

@@ -14,6 +14,7 @@
         <h2 id="pff-form-titel"></h2>
         <p class="hint" id="pff-uitleg"></p>
         <p class="hint">Tussentijds opslaan kan altijd; het concept staat versleuteld op je telefoon.</p>
+        <h3 class="fm-soort" id="fm-zelf-kop" hidden>Zelf een nieuwe reis en reisverzoek maken</h3>
         <button class="big" id="fmq-start" onclick="fmqOpen()" hidden>Nieuwe reis invullen</button>
         <button class="big" id="pff-start-knop" onclick="fmStart()">Formulier invullen</button>
         <details class="help in"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
@@ -31,8 +32,13 @@
       <div class="card stlist" id="pff-start-rijen" hidden>
         <button class="strow" id="fmq-instellen" onclick="fmVast('vast')"><span class="stic"><span class="ui-icon" data-icon="user" aria-hidden="true"></span></span><span class="sttxt"><b>Vaste gegevens</b><small>Wie reist, wie meegaat en wie toestemming geeft</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
         <button class="strow" id="fm-reizen" onclick="fmVast('reizen')"><span class="stic"><span class="ui-icon" data-icon="route" aria-hidden="true"></span></span><span class="sttxt"><b>Reizen</b><small>Bewaarde reizen voor de invulhulp</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
-        <button class="strow" id="fm-reisteken" onclick="rvOpen()" hidden><span class="stic"><span class="ui-icon" data-icon="mail" aria-hidden="true"></span></span><span class="sttxt"><b>Ontvangen verzoek ondertekenen</b><small>Uit je mail: tekenen, paspoortkopie en conceptantwoord</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
         <button class="strow" id="pff-zelf" onclick="fmStart()"><span class="stic"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></span><span class="sttxt"><b>Zelf invullen</b><small id="pff-zelf-stand" translate="no"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      </div>
+      <div class="card" id="fm-ontvangen" hidden>
+        <h3 class="fm-soort">Ontvangen reisverzoek</h3>
+        <p class="hint">De andere ouder vulde het formulier al in en mailde het: nakijken, verbeteren, ondertekenen en een ID-kopie meesturen.</p>
+        <button class="big tonal" id="fm-reisteken" onclick="rvOpen()">Ontvangen verzoek ondertekenen</button>
+        <p class="note" id="fm-ontvangen-stand"></p>
       </div>
     </div>
     <div id="pff-werk" hidden>

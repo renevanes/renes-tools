@@ -23,10 +23,20 @@ final class PdfPlat {
 
     static final int MAX_PAGINAS = 30, MAX_ANNOTATIES = 2000;
 
+    static final int MAX_TEKSTEN = 300, MAX_TEKST = 200;
+
     static final class Uitkomst {
         final byte[] pdf; final int getekend, weg;
-        Uitkomst(byte[] pdf, int getekend, int weg) { this.pdf = pdf; this.getekend = getekend; this.weg = weg; }
+        /** De tekst die in velden en tekstannotaties stond (waar en wat), om het formulier te kunnen nakijken en verbeteren. */
+        final List<Tekst> teksten;
+        Uitkomst(byte[] pdf, int getekend, int weg, List<Tekst> teksten) { this.pdf = pdf; this.getekend = getekend; this.weg = weg; this.teksten = teksten; }
         boolean veranderd() { return getekend + weg > 0; }
+    }
+
+    /** Tekst van één getekend veld of één tekstannotatie: pagina, Rect (PDF-punten, oorsprong linksonder) en de tekst. */
+    static final class Tekst {
+        final int pagina; final double[] rect; final String tekst;
+        Tekst(int pagina, double[] rect, String tekst) { this.pagina = pagina; this.rect = rect; this.tekst = tekst; }
     }
 
     /** Heeft een pagina annotaties of formuliervelden (dan weigert PdfOverlay.editableBox hem)? */
@@ -42,7 +52,7 @@ final class PdfPlat {
     /** Zonder annotaties: dezelfde bytes. Anders een nieuwe, platte PDF met dezelfde pagina's. */
     static Uitkomst plat(byte[] data) throws IOException {
         PdfSplit src = new PdfSplit(data);
-        if (!heeftAnnotaties(src)) return new Uitkomst(data, 0, 0);
+        if (!heeftAnnotaties(src)) return new Uitkomst(data, 0, 0, new ArrayList<>());
         int n = src.pageCount();
         if (n < 1 || n > MAX_PAGINAS) throw new IOException(Taal.T("Deze PDF heeft te veel pagina's"));
         Map<Integer, Integer> pageNum = new HashMap<>();
@@ -65,6 +75,7 @@ final class PdfPlat {
         }
         Object drKopie = null;
         int getekend = 0, weg = 0, totaal = 0;
+        List<Tekst> teksten = new ArrayList<>();
         for (int k = 0; k < n; k++) {
             PdfSplit.Dict s = src.pages.get(k), page = new PdfSplit.Dict();
             for (Map.Entry<String, Object> e : s.m.entrySet()) {
@@ -131,6 +142,8 @@ final class PdfPlat {
                 for (double v : cm) na.append(String.format(Locale.ROOT, "%.6f ", v));
                 na.append("cm /").append(name).append(" Do Q\n");
                 teken++; getekend++;
+                String waarde = waarde(src, annot, sub);
+                if (waarde != null && teksten.size() < MAX_TEKSTEN) teksten.add(new Tekst(k, rect, waarde));
             }
             if (!xo.m.isEmpty()) res.m.put("XObject", xo);
             if (gs != null) res.m.put("ExtGState", gs);
@@ -160,7 +173,7 @@ final class PdfPlat {
         w.set(catalog, cat);
         ByteArrayOutputStream out = new ByteArrayOutputStream(data.length + 4096);
         w.write(out, catalog, src.header());
-        return new Uitkomst(out.toByteArray(), getekend, weg);
+        return new Uitkomst(out.toByteArray(), getekend, weg, teksten);
     }
 
     /** Het normale uiterlijk (/AP /N, bij een keuzevakje de stand uit /AS) als verwijzing naar een stream, of null. */
@@ -199,6 +212,22 @@ final class PdfPlat {
     private static final String GETAL = "(?:\\d{1,6}(?:\\.\\d{0,6})?|\\.\\d{1,6})", W = "[ \\t\\r\\n\\f]";
     private static final Pattern GROOTTE = Pattern.compile("/[^ \\t\\r\\n\\f/]{1,64}" + W + "+(" + GETAL + ")" + W + "+Tf");
     private static final Pattern KLEUR = Pattern.compile("(?:^|" + W + ")(" + GETAL + W + "+(?:" + GETAL + W + "+" + GETAL + W + "+rg|g|" + GETAL + W + "+" + GETAL + W + "+" + GETAL + W + "+k))(?=" + W + "|$)");
+
+    /** De zichtbare tekst van een tekstveld, keuzeveld of tekstannotatie (FreeText), of null. Nooit van een wachtwoordveld. */
+    static String waarde(PdfSplit pdf, PdfSplit.Dict annot, PdfSplit.Name sub) throws IOException {
+        Object v;
+        if (sub != null && "FreeText".equals(sub.n)) v = pdf.resolve(annot.get("Contents"));
+        else {
+            PdfSplit.Name ft = naam(pdf, erf(pdf, annot, "FT"));
+            if (ft == null || !("Tx".equals(ft.n) || "Ch".equals(ft.n)) || (pdf.num(erf(pdf, annot, "Ff")) & 8192) != 0) return null;
+            v = pdf.resolve(erf(pdf, annot, "V"));
+            if (v instanceof List && !((List<?>) v).isEmpty()) v = pdf.resolve(((List<?>) v).get(0));
+        }
+        if (!(v instanceof PdfSplit.Str)) return null;
+        String t = tekst(((PdfSplit.Str) v).b).replaceAll("[\\r\\n\\t]+", " ").replaceAll("\\p{Cntrl}", "").trim();
+        if (t.isEmpty()) return null;
+        return t.length() > MAX_TEKST ? t.substring(0, MAX_TEKST) : t;
+    }
 
     /** Een eenvoudig uiterlijk (Helvetica) voor een ingevuld tekst- of keuzeveld zonder eigen uiterlijk; anders null. */
     static PdfSplit.Stream tekstVeld(PdfSplit pdf, PdfSplit.Dict annot, double w, double h) throws IOException {

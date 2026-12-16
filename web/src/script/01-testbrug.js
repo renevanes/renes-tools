@@ -492,13 +492,31 @@ if (!window.Android) window.Android = (function(){
      * Gmail vindt, _reis.paginas = maten van de bijlage (standaard het officiële formulier), _reis.calls = aanroepen. */
     _reisInit(){ return this._reis || (this._reis = { calls: [], open: false, fout: {}, paginas: [[595.276, 841.89], [595.276, 841.89]],
       mails: [{ id: '18c0a1b2c3d4e5f6', van: 'Ouder Twee <ouder.twee@example.com>', aan: 'ouder.twee@example.com', onderwerp: 'Toestemming reis <b>zomer</b>', datum: Date.now() - 86400000,
-        bijlagen: [{ i: 0, naam: 'toestemming-reizen.pdf', grootte: 180000 }] }] }); },
+        bijlagen: [{ i: 0, naam: 'toestemming-reizen.pdf', grootte: 180000 }],
+        // wat de andere ouder in de PDF invulde (PdfPlat): punten vanaf linksboven
+        teksten: [{ p: 0, x: 208, y: 178.5, w: 200, h: 11, t: 'Jansen' }, { p: 0, x: 208, y: 192.5, w: 200, h: 11, t: 'Sanne' },
+          { p: 0, x: 208, y: 206.5, w: 55, h: 11, t: '12-03-2016' }, { p: 0, x: 208, y: 537.5, w: 150, h: 11, t: 'Ouder' },
+          { p: 0, x: 208, y: 687.5, w: 150, h: 11, t: 'Rotterdam' }, { p: 0, x: 378, y: 537.5, w: 150, h: 11, t: 'Twee' }] }], concepten: {} }); },
     reisStand(){ const r = this._reisInit(), d = (this._fa || {}).drive || {}; return JSON.stringify({ kan: true, gekoppeld: !!d.gekoppeld, gmail: !!d.rechtGmail, concept: !!d.rechtGmailConcept, open: r.open }); },
     reisZoek(dagen, woorden, afzenders, vraag){ const r = this._reisInit(); r.calls.push(['zoek', dagen, woorden, afzenders]);
       setTimeout(() => onReisZoek(r.fout.zoek ? { ok: false, fout: r.fout.zoek, vraag } : { ok: true, vraag, mails: r.mails.map(m => ({ id: m.id, van: m.van, onderwerp: m.onderwerp, datum: m.datum, bijlagen: m.bijlagen })) }), 40); },
     reisLaad(id, index, vraag){ const r = this._reisInit(); r.calls.push(['laad', id, index]); const m = r.mails.find(x => x.id === id);
+      if (r.concepten[id + '-' + index]) { this.reisConceptOpen(id + '-' + index, vraag); return; } // zoals Java: een bewaard concept gaat voor
       setTimeout(() => { if (r.fout.laad || !m) { onReisLaad({ ok: false, fout: r.fout.laad || 'Deze mail is niet te lezen', vraag }); return; } r.open = true; r.mail = m;
-        onReisLaad({ ok: true, vraag, id, van: m.van, aan: m.aan, antwoordAnders: !!m.anders, onderwerp: m.onderwerp, naam: m.bijlagen[index].naam, paginas: r.paginas.map(([width, height]) => ({ width, height })) }); }, 40); },
+        r.conceptId = id + '-' + index;
+        onReisLaad({ ok: true, vraag, id, van: m.van, aan: m.aan, antwoordAnders: !!m.anders, onderwerp: m.onderwerp, naam: m.bijlagen[index].naam, concept: r.conceptId,
+          teksten: m.teksten || [], paginas: r.paginas.map(([width, height]) => ({ width, height })) }); }, 40); },
+    reisConceptBewaar(staat, vraag){ const r = this._reisInit(); r.calls.push(['conceptBewaar']); const st = JSON.parse(staat), mail = r.open && r.mail, id = r.conceptId; // zoals Java: het open formulier van nu
+      setTimeout(() => { if (!mail) { onReisConceptBewaard({ ok: false, fout: 'Kies eerst het formulier uit je mail', vraag }); return; }
+        if (!r.concepten[id] && Object.keys(r.concepten).length >= 10) { onReisConceptBewaard({ ok: false, fout: 'Er staan al 10 concepten. Verwijder er eerst een.', vraag }); return; }
+        r.concepten[id] = { mail, staat: st, t: Date.now() }; onReisConceptBewaard({ ok: true, id, vraag }); }, 20); },
+    reisConcepten(dagen){ const r = this._reisInit(); r.calls.push(['concepten', dagen]); return JSON.stringify(Object.entries(r.concepten).sort((a, b) => b[1].t - a[1].t)
+      .map(([id, c]) => ({ id, van: c.mail.van, onderwerp: c.mail.onderwerp, bijlage: (c.mail.bijlagen[+id.split('-').pop()] || c.mail.bijlagen[0]).naam, t: c.t, klaar: !!c.staat.klaar, kopie: c.staat.kopieNaam || '' }))); },
+    reisConceptOpen(id, vraag){ const r = this._reisInit(); r.calls.push(['conceptOpen', id]); const c = r.concepten[id];
+      setTimeout(() => { if (!c) { onReisLaad({ ok: false, fout: 'Dit concept bestaat niet meer', vraag }); return; } r.open = true; r.mail = c.mail; r.conceptId = id;
+        onReisLaad({ ok: true, vraag, id: c.mail.id, van: c.mail.van, aan: c.mail.aan, onderwerp: c.mail.onderwerp, naam: (c.mail.bijlagen[+id.split('-').pop()] || c.mail.bijlagen[0]).naam, concept: id, teksten: c.mail.teksten || [],
+          staat: c.staat, bewaard: c.t, paginas: r.paginas.map(([width, height]) => ({ width, height })) }); }, 30); },
+    reisConceptWeg(id){ const r = this._reisInit(); r.calls.push(['conceptWeg', id]); delete r.concepten[id]; },
     reisVoorbeeld(pagina, vraag){ const r = this._reisInit(); r.calls.push(['voorbeeld', pagina]); const c = document.createElement('canvas'); c.width = 300; c.height = 424;
       const x = c.getContext('2d'); x.fillStyle = 'white'; x.fillRect(0, 0, 300, 424); x.fillStyle = 'black'; x.font = '14px sans-serif'; x.fillText('Toestemming · pagina ' + (pagina + 1), 20, 30);
       setTimeout(() => onReisVoorbeeld(r.open ? { ok: true, pagina, vraag, preview: c.toDataURL('image/jpeg'), width: 600, height: 848 } : { ok: false, pagina, vraag, fout: 'Kies eerst het formulier uit je mail' }), 30); },

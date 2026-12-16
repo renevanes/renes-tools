@@ -70,6 +70,8 @@ public final class PdfPlatTest {
 
         PdfPlat.Uitkomst u = PdfPlat.plat(form);
         check(u.veranderd() && u.getekend == 3 && u.weg == 3, "drie getekend (tekstvak, veld, vinkje), drie weggelaten (verborgen, leeg, wachtwoord): " + u.getekend + "/" + u.weg);
+        check(u.teksten.size() == 1 && "Joël".equals(u.teksten.get(0).tekst) && u.teksten.get(0).pagina == 0
+                && u.teksten.get(0).rect[0] == 100 && u.teksten.get(0).rect[3] == 620, "ingevulde tekst met zijn plek (voor verbeteren); geen wachtwoord, geen vinkje");
         PdfSplit plat = new PdfSplit(u.pdf);
         check(plat.pageCount() == 1 && !PdfPlat.heeftAnnotaties(plat), "platte PDF: zelfde pagina, geen annotaties meer");
         PdfSplit.Dict cat = (PdfSplit.Dict) plat.resolve(plat.trailer.get("Root"));

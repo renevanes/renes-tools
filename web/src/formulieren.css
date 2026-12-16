@@ -28,3 +28,15 @@
 #pff-verloop{white-space:pre-line}
 .rv-let{color:var(--primary)}
 #rv-lijst .strow small{white-space:normal}
+.fm-soort{margin:18px 0 6px;font-size:1rem;color:var(--muted)}
+#fm-ontvangen{margin-top:16px}
+.rv-sectie{border-top:1px solid var(--line);padding:2px 0}
+.rv-sectie>summary{min-height:48px;display:flex;flex-direction:column;justify-content:center;gap:2px;cursor:pointer;padding:6px 0}
+.rv-sectie-stand{color:var(--primary);font-size:.85rem}
+.rv-sectie-stand:empty{display:none}
+.rv-veld{margin:6px 0 10px}
+.rv-veld-stand .note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+.rv-veld-stand .note span{flex:1 1 12em;overflow-wrap:anywhere}
+.rv-anders input{border-color:var(--primary)}
+.rv-crij{display:flex;align-items:center;gap:4px}
+.rv-crij .strow{flex:1;min-width:0}

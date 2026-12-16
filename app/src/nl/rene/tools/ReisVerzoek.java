@@ -174,6 +174,13 @@ final class ReisVerzoek {
         long gen;
         synchronized (LOCK) { gen = generatie; }
         if (!gmailId(id)) throw new Exception(Taal.T("Deze mail is niet te lezen"));
+        // Staat er al een concept van deze bijlage, dan dat openen: anders zou het lege formulier het concept overschrijven.
+        String cid = id + "-" + index;
+        if (index >= 0 && ReisConcept.geldig(cid) && ReisConcept.bestand(c, cid).isFile()) {
+            try { return ReisConcept.open(c, cid); }
+            catch (ReisConcept.Kapot e) { ReisConcept.weg(c, cid); } // beschadigd: weg, en het verzoek opnieuw uit de mail
+            catch (Exception e) { if (ReisConcept.bestand(c, cid).isFile()) throw e; } // verlopen (net weggehaald): opnieuw uit de mail
+        }
         JSONObject m = FacturenDrive.api(c, "GET", API + "/messages/" + id + "?format=full", null);
         JSONObject payload = m.optJSONObject("payload");
         List<JSONObject> bij = FacturenGmail.bijlagen(payload, null);
@@ -189,7 +196,35 @@ final class ReisVerzoek {
         // Ingevuld in een PDF-lezer = formuliervelden of annotaties: vanzelf plat maken (wat erop staat blijft zichtbaar).
         PdfPlat.Uitkomst plat = PdfPlat.plat(data);
         if (plat.veranderd()) App.log(c, "REISVERZOEK", "plat gemaakt: " + plat.getekend + " getekend, " + plat.weg + " weggelaten");
-        data = plat.pdf;
+        String van = FacturenGmail.kop(payload, "From"), antw = FacturenGmail.kop(payload, "Reply-To");
+        JSONObject meta = new JSONObject().put("id", id).put("index", index).put("draad", m.optString("threadId")).put("van", van)
+                .put("aan", adres(antw.isEmpty() ? van : antw)).put("antwoordAnders", !adres(antw).isEmpty() && !adres(antw).equalsIgnoreCase(adres(van)))
+                .put("onderwerp", FacturenGmail.kop(payload, "Subject"))
+                .put("messageId", messageId(FacturenGmail.kop(payload, "Message-ID").isEmpty() ? FacturenGmail.kop(payload, "Message-Id") : FacturenGmail.kop(payload, "Message-ID")))
+                .put("references", FacturenGmail.kop(payload, "References")).put("bijlage", b.optString("naam"))
+                .put("datum", m.optLong("internalDate"));
+        PdfSplit split = new PdfSplit(plat.pdf);
+        meta.put("teksten", teksten(split, plat.teksten));
+        return openen(c, plat.pdf, meta, gen);
+    }
+
+    /** De tekst uit velden en annotaties in de maat van de interface: punten vanaf linksboven van de pagina (alleen rechtop staande pagina's). */
+    static JSONArray teksten(PdfSplit split, List<PdfPlat.Tekst> l) throws Exception {
+        JSONArray uit = new JSONArray();
+        for (PdfPlat.Tekst t : l) {
+            if (t.pagina < 0 || t.pagina >= split.pageCount()) continue;
+            PdfOverlay.Box b = PdfOverlay.box(split, t.pagina);
+            if (b.rotation != 0) continue;
+            double x = (t.rect[0] - b.x) * b.unit, y = (b.y + b.h - t.rect[3]) * b.unit, w = (t.rect[2] - t.rect[0]) * b.unit, h = (t.rect[3] - t.rect[1]) * b.unit;
+            uit.put(new JSONObject().put("p", t.pagina).put("x", rond(x)).put("y", rond(y)).put("w", rond(w)).put("h", rond(h)).put("t", t.tekst));
+        }
+        return uit;
+    }
+
+    private static double rond(double v) { return Math.round(v * 100) / 100.0; }
+
+    /** Een (platte) PDF als het open formulier nemen: na laden uit de mail en bij een bewaard concept. */
+    static JSONObject openen(Context c, byte[] data, JSONObject meta, long gen) throws Exception {
         PdfSplit split = new PdfSplit(data);
         int paginas = split.pageCount();
         if (paginas < 1 || paginas > 30) throw new Exception(Taal.T("Deze PDF kan niet worden ondertekend"));
@@ -198,20 +233,18 @@ final class ReisVerzoek {
             PdfOverlay.Box box = PdfOverlay.editableBox(split, p);
             maten.put(new JSONObject().put("width", box.width()).put("height", box.height()));
         }
-        String van = FacturenGmail.kop(payload, "From"), antw = FacturenGmail.kop(payload, "Reply-To");
-        boolean anders = !adres(antw).isEmpty() && !adres(antw).equalsIgnoreCase(adres(van));
-        JSONObject meta = new JSONObject().put("id", id).put("draad", m.optString("threadId")).put("van", van)
-                .put("aan", adres(antw.isEmpty() ? van : antw)).put("onderwerp", FacturenGmail.kop(payload, "Subject"))
-                .put("messageId", messageId(FacturenGmail.kop(payload, "Message-ID").isEmpty() ? FacturenGmail.kop(payload, "Message-Id") : FacturenGmail.kop(payload, "Message-ID")))
-                .put("references", FacturenGmail.kop(payload, "References")).put("bijlage", b.optString("naam"));
         synchronized (LOCK) {
             if (gen != generatie) throw new Exception(Taal.T("Kies eerst het formulier uit je mail")); // intussen gesloten
             pdf = data; mail = meta; GEMAAKT.clear();
         }
         App.log(c, "REISVERZOEK", "formulier geladen: " + paginas + " pagina's");
-        return new JSONObject().put("paginas", maten).put("naam", b.optString("naam")).put("van", van).put("aan", meta.optString("aan"))
-                .put("onderwerp", meta.optString("onderwerp")).put("id", id).put("antwoordAnders", anders);
+        return new JSONObject().put("paginas", maten).put("naam", meta.optString("bijlage")).put("van", meta.optString("van")).put("aan", meta.optString("aan"))
+                .put("onderwerp", meta.optString("onderwerp")).put("id", meta.optString("id")).put("antwoordAnders", meta.optBoolean("antwoordAnders"))
+                .put("teksten", meta.optJSONArray("teksten") == null ? new JSONArray() : meta.getJSONArray("teksten")).put("concept", ReisConcept.id(meta));
     }
+
+    /** Het open formulier en de mail (voor het concept). */
+    static Object[] huidig() { synchronized (LOCK) { return pdf == null ? null : new Object[]{pdf, mail}; } }
 
     private static File tijdelijk(Context c) throws Exception {
         byte[] d;
@@ -289,10 +322,16 @@ final class ReisVerzoek {
 
     static long generatie() { synchronized (LOCK) { return generatie; } }
 
+    /** Een ID-kopie uit een bewaard concept mag weer mee, als hij nog onder Gemaakt staat. */
+    static void kopieTerug(Context c, String naam, long gen) {
+        try { if (naam != null && !naam.isEmpty() && PdfTools.output(c, naam).isFile()) gemaakt(naam, gen); } catch (Exception ignored) { }
+    }
+
     /** Bij het starten: tijdelijke bestanden van een vorige keer (de app stopte tijdens het werk). */
     static void ruimOp(Context c) {
         File[] l = c.getCacheDir().listFiles();
         if (l != null) for (File f : l) if (f.getName().startsWith("reisverzoek-")) f.delete();
+        App.plannen(() -> { try { ReisConcept.lijst(c, ReisConcept.termijn(c)); } catch (Throwable ignored) { } }); // verlopen concepten, ook als Rene het scherm niet opent (niet op de hoofddraad)
     }
 
     static boolean open() { synchronized (LOCK) { return pdf != null; } }
