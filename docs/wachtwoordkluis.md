@@ -2,18 +2,39 @@
 
 Alles alleen lezen; Tools verandert niets in Bitwarden of in je KeePass-bestand.
 
-## Bitwarden Cloud
-1. **Start → Wachtwoordkluis → ⋯ → Importeren → Bitwarden Cloud koppelen** (geen tweede keer ontgrendelen).
-2. Kies de regio (EU of VS) en vul je persoonlijke API-sleutel in (webkluis: **Instellingen → Beveiliging → Sleutels →
-   API-sleutel bekijken**; `client_id` begint met `user.`). Het hoofdwachtwoord vraagt Tools hier niet.
-3. **Koppel en haal de kluis op** haalt alle persoonlijke logins en die van je organisaties op, versleuteld zoals Bitwarden
-   ze bewaart (`/sync`). Achtergrondsync staat daarna aan (ongeveer elk uur, Android kiest het moment).
-4. **Kluis openen** met je hoofdwachtwoord: Tools leidt de sleutel af (PBKDF2-SHA256 of Argon2id, zoals je account
-   ingesteld is) en ontsleutelt alleen in het geheugen van het venster, hooguit 5 minuten en zolang het in beeld is.
-   Zoeken, bekijken, kopiëren (het klembord wordt na 45 seconden leeggemaakt) en een website openen.
+## Bitwarden: eenmalig importeren, daarna bijhouden
+Alles gaat één kant op, van Bitwarden naar Tools. In **Start → Wachtwoordkluis → ⋯ → Importeren** staat het als drie stappen:
 
-Niet ondersteund: accounts zonder hoofdwachtwoord (SSO, key connector), TOTP-codes, bijlagen en andere soorten items dan
-logins. Een login in een onbekend formaat wordt overgeslagen en geteld; de rest gaat door.
+1. **Export importeren** (eenmalig). Maak in Bitwarden een export: **Instellingen (of Gereedschap) → Kluis exporteren**,
+   bestandsformaat **.json**, of **.json (versleuteld)** met een eigen wachtwoord. Kies het bestand met **Export van
+   Bitwarden kiezen**; bij een versleutelde export vraagt Tools het wachtwoord van de export (of, bij "versleuteld met je
+   account", je hoofdwachtwoord van Bitwarden; dat kan pas na stap 2). Logins en notities gaan mee, met mappen (ook
+   submappen), 2FA-sleutels, websites en favorieten; kaarten, identiteiten, SSH-sleutels, eigen velden en bijlagen niet.
+   Importeren vult alleen aan: er verdwijnt niets, en nog eens importeren werkt bij wat er al staat. Een CSV-export weigert
+   Tools: die heeft geen vaste nummers, dus de items zijn later niet aan Bitwarden Cloud te koppelen. Gooi het exportbestand
+   daarna weg (er staan je wachtwoorden leesbaar in).
+2. **Bitwarden Cloud koppelen**: kies de regio (EU of VS) en vul je persoonlijke API-sleutel in (webkluis: **Instellingen →
+   Beveiliging → Sleutels → API-sleutel bekijken**; `client_id` begint met `user.`). Tools haalt je logins, notities en
+   mappen op, versleuteld zoals Bitwarden ze bewaart (`/sync`).
+3. **Vanzelf bijwerken**: vul één keer je hoofdwachtwoord in met "Daarna vanzelf bijwerken" aan. Tools onthoudt de sleutel
+   van je Bitwarden-kluis (versleuteld met de sleutel van deze telefoon) en voegt na elke keer ophalen samen. De items uit
+   je export zijn dezelfde als in de cloud (Bitwarden gebruikt dezelfde nummers): er komt niets dubbel. Wat je in
+   Bitwarden weghaalt, gaat in Tools naar de prullenbak; wat je in Tools zelf aanpast blijft staan.
+
+**Instellingen** (⋯ → Instellingen → Bitwarden Cloud): hoe vaak Tools de kluis ophaalt (uit, elke 15 of 30 minuten, elk
+uur (standaard), elke 3, 6 of 12 uur, elke dag; Android kiest het precieze moment) en of dat alleen via wifi mag. In het
+venster Bitwarden Cloud (stap 2) kun je ook met de hand synchroniseren of ontkoppelen.
+
+**Back-up**: de koppeling, deze instellingen en de bewaarde sleutel gaan mee in de versleutelde back-up Alle appgegevens
+(ook de nachtelijke Alles back-uppen), net als je wachtwoorden zelf. Na terugzetten haalt Tools meteen op en werkt het
+vanzelf verder bij; een oudere back-up (van vóór deze functie) vraagt nog één keer je hoofdwachtwoord. De opgehaalde kopie zelf gaat
+niet mee (die haalt Tools opnieuw op).
+
+**Kluis openen** in het venster Bitwarden Cloud met je hoofdwachtwoord: Tools leidt de sleutel af (PBKDF2-SHA256 of
+Argon2id) en toont de lijst alleen in het geheugen, hooguit 5 minuten en zolang het in beeld is.
+
+Niet ondersteund: accounts zonder hoofdwachtwoord (SSO, key connector), bijlagen en andere soorten items dan logins en
+notities. Een item in een onbekend formaat wordt overgeslagen en geteld; de rest gaat door.
 
 ## KeePass
 Een kopie van een KeePass-bestand (KeePass 2: `.kdbx` 3.1, 4 of 4.1; KeePass 1: `.kdb`, AES of Twofish; tot 8 MB) blijft versleuteld op de telefoon. Openen met het
@@ -52,7 +73,7 @@ meerdere tegelijk bij Meerdere items kiezen → Verplaatsen; bij bewerken kies j
 blijft staan tot je hem verwijdert. Verplaats je een item zelf, dan blijft het daar, ook als het in KeePass later
 verhuist; anders volgt het KeePass. Hernoem of verplaats je een map uit KeePass, dan onthoudt Tools dat: wat KeePass later
 in die map zet, komt in jouw map. In de verkenner staan bovenaan alleen de items zonder map; al je favorieten bij elkaar
-zie je met het filter Favorieten. Mappen uit Bitwarden komen (nog) niet mee. Importeerde je KeePass vóór versie 1.367,
+zie je met het filter Favorieten. Mappen uit Bitwarden komen ook mee (en volgen Bitwarden zoals bij KeePass). Importeerde je KeePass vóór versie 1.367,
 dan staat bovenaan de lijst een regel: werk één keer bij uit KeePass, dan krijgen ook die items hun map (behalve items die
 je zelf in een map zette).
 

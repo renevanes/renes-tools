@@ -27,6 +27,13 @@ final class WachtwoordInstellingen {
     static final int[] TOON_SEC = {5, 10, 15, 30, 60};
     static final int TOON_STD = 15;
 
+    /** Bitwarden Cloud ophalen elke zoveel minuten (0 = uit, alleen in de keuzelijst; Android kent minstens 15). */
+    static final int[] BW_KEUZES = {0, 15, 30, 60, 180, 360, 720, 1440};
+    static final int[] BW_MIN = {15, 30, 60, 180, 360, 720, 1440};
+    static final int BW_STD = 60;
+    /** Bitwarden alleen via wifi (of een ander netwerk zonder datalimiet): 1 = ja. */
+    static final int[] JA_NEE = {0, 1};
+
     /** De waarde als hij een van de keuzes is, anders de standaard. */
     static int kies(int waarde, int[] keuzes, int std) {
         for (int k : keuzes) if (k == waarde) return waarde;
@@ -40,6 +47,9 @@ final class WachtwoordInstellingen {
     static int slotMin(Context c) { return kies(prefs(c).getInt("slotMin", SLOT_STD), SLOT_MIN, SLOT_STD); }
     static int klembordSec(Context c) { return kies(prefs(c).getInt("klembordSec", KLEMBORD_STD), KLEMBORD_SEC, KLEMBORD_STD); }
     static int toonSec(Context c) { return kies(prefs(c).getInt("toonSec", TOON_STD), TOON_SEC, TOON_STD); }
+
+    static int bwMin(Context c) { return kies(prefs(c).getInt("bwMin", BW_STD), BW_MIN, BW_STD); }
+    static boolean bwWifi(Context c) { return prefs(c).getInt("bwWifi", 0) == 1; }
 
     static void zet(Context c, String sleutel, int waarde) { prefs(c).edit().putInt(sleutel, waarde).apply(); }
 }

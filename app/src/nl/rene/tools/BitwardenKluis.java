@@ -48,6 +48,10 @@ final class BitwardenKluis {
         String id = "";
         /** 2FA-sleutel (otpauth-adres of geheime sleutel), of leeg. */
         String totp = "";
+        /** Map in Bitwarden (submappen met /), of leeg; null = deze kopie kent nog geen mappen. */
+        String map = "";
+        /** Favoriet in Bitwarden (alleen voor een nieuw item). */
+        boolean favoriet;
         Regel(String titel, String gebruiker, String wachtwoord, String notitie, List<String> websites) {
             this.titel = titel; this.gebruiker = gebruiker; this.wachtwoord = wachtwoord; this.notitie = notitie;
             this.websites = websites;
@@ -57,7 +61,13 @@ final class BitwardenKluis {
     /** Hoofdsleutel volgens de instellingen van het account. */
     static byte[] hoofdsleutel(char[] wachtwoord, String salt, JSONObject kdf) throws Fout {
         if (salt == null || salt.trim().isEmpty() || kdf == null) throw new Fout("formaat");
-        salt = salt.trim().toLowerCase(Locale.ROOT); // zoals Bitwarden: het e-mailadres zonder spaties, in kleine letters
+        // zoals Bitwarden: het e-mailadres zonder spaties, in kleine letters
+        return afleiden(wachtwoord, salt.trim().toLowerCase(Locale.ROOT), kdf);
+    }
+
+    /** Sleutel uit een wachtwoord met het zout zoals het er staat (ook een export met een wachtwoord). */
+    static byte[] afleiden(char[] wachtwoord, String salt, JSONObject kdf) throws Fout {
+        if (salt == null || salt.isEmpty() || kdf == null) throw new Fout("formaat");
         byte[] pw = utf8(wachtwoord);
         try {
             int type = kdf.optInt("type", -1), iter = kdf.optInt("iterations", 0);
@@ -190,6 +200,7 @@ final class BitwardenKluis {
         JSONArray items = kopie.optJSONArray("items");
         if (items == null) throw new Fout("formaat");
         Map<String, byte[]> orgs = organisaties(kopie, gebruiker);
+        Map<String, String> mappen = mappen(kopie, gebruiker);
         List<Regel> uit = new ArrayList<>();
         try {
             for (int i = 0; i < items.length(); i++) {
@@ -218,6 +229,8 @@ final class BitwardenKluis {
                             tekst(login.optString("password", ""), sleutel), tekst(it.optString("notes", ""), sleutel),
                             Collections.unmodifiableList(sites));
                     r.id = it.optString("id", "");
+                    r.map = mappen == null ? null : mappen.containsKey(it.optString("folder", "")) ? mappen.get(it.optString("folder", "")) : "";
+                    r.favoriet = it.optBoolean("fav");
                     try { r.totp = tekst(login.optString("totp", ""), sleutel); } catch (Exception e) { r.totp = ""; }
                     uit.add(r);
                 } catch (Exception e) {
@@ -226,6 +239,21 @@ final class BitwardenKluis {
             }
         } finally { for (byte[] k : orgs.values()) Arrays.fill(k, (byte) 0); }
         Collections.sort(uit, (a, b) -> a.titel.toLowerCase(Locale.ROOT).compareTo(b.titel.toLowerCase(Locale.ROOT)));
+        return uit;
+    }
+
+    /**
+     * Namen van de mappen (id → naam, submappen met /), versleuteld met de gebruikerssleutel. null = een kopie van vóór de
+     * mappen (dan laat samenvoegen de mappen zoals ze zijn). Een naam die niet te openen is = null: die items houden hun map.
+     */
+    static Map<String, String> mappen(JSONObject kopie, byte[] gebruiker) {
+        JSONObject f = kopie.optJSONObject("folders");
+        if (f == null) return null;
+        Map<String, String> uit = new HashMap<>();
+        for (java.util.Iterator<String> it = f.keys(); it.hasNext();) {
+            String id = it.next();
+            try { uit.put(id, tekst(f.optString(id, ""), gebruiker)); } catch (Exception e) { uit.put(id, null); /* map laten zoals hij is */ }
+        }
         return uit;
     }
 

@@ -80,6 +80,17 @@ public final class WachtwoordenActivity extends Activity {
     /** Sluit dit venster als Rene een bronvenster verlaat (WachtwoordVrijgave.verlaten). */
     private final Runnable bronWeg = () -> h.post(() -> { if (this.inBron) finish(); });
     private boolean inBron;
+    /** Een export van Bitwarden kiezen (de bestandskiezer van Android). */
+    private static final int EXPORT = 154;
+    /** Zo kort weg in de bestandskiezer en dan Annuleren: geen nieuwe schermvergrendeling nodig. */
+    private static final long EXPORT_KORT_MS = 2 * 60_000;
+    private long exportSinds;
+    /** De gekozen export (nog versleuteld) terwijl Rene het wachtwoord invult; weg bij sluiten. */
+    private JSONObject exportRoot;
+    /** Gekozen export die wacht op de schermvergrendeling (de kiezer stond te lang open). */
+    private Uri exportWacht;
+    /** De meldingsregel van Importeren (voor het lezen van een export). */
+    private TextView bronM;
     private String bronSoort;
     private long kpVoor;
     private boolean en, confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
@@ -118,6 +129,23 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == EXPORT) {
+            inBron = false;
+            Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            boolean kort = SystemClock.elapsedRealtime() - exportSinds < EXPORT_KORT_MS;
+            if (kluis != null && nogOpen() && kort) {
+                h.removeCallbacks(slot);
+                if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
+                wacht();
+                if (uri != null) exportLezen(uri); else bronnen();
+            } else {
+                // Lang weg in de kiezer: eerst weer de schermvergrendeling, dan pas het bestand lezen.
+                exportWacht = uri;
+                gepauzeerd = true;
+                opnieuwVragen();
+            }
+            return;
+        }
         if (requestCode == BRON) {
             inBron = false;
             WachtwoordVrijgave.bijVerlaten(null);
@@ -141,6 +169,9 @@ public final class WachtwoordenActivity extends Activity {
             h.removeCallbacks(slot);
             if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
             wacht();
+            Uri wachtend = exportWacht;
+            exportWacht = null;
+            if (wachtend != null) exportLezen(wachtend);
             return;
         }
         if (requestCode != CONFIRM) return;
@@ -272,6 +303,8 @@ public final class WachtwoordenActivity extends Activity {
         h.removeCallbacksAndMessages(null);
         verberg();
         kluis = null;
+        exportRoot = null;
+        exportWacht = null;
         letOpVan = null; letOp = new java.util.HashSet<>();
         kies = null;
         if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
@@ -495,8 +528,7 @@ public final class WachtwoordenActivity extends Activity {
                         melding = tr("Bitwarden werkt niet meer vanzelf bij: vul je hoofdwachtwoord opnieuw in bij ⋯ → Importeren.",
                                 "Bitwarden no longer updates by itself: enter your master password again under ⋯ → Import.");
                     } else {
-                        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(regels),
-                                WachtwoordKluis.bitwardenIds(kopie), System.currentTimeMillis());
+                        WachtwoordKluis.Uitkomst u = k.bitwardenKopie(regels, kopie, System.currentTimeMillis());
                         if (u.nieuw + u.bijgewerkt + u.conflict + u.weg + u.losgemaakt + u.verplaatst > 0) {
                             k.sorteer();
                             WachtwoordKluis.schrijf(app, k.json(), WachtwoordKluis.volgende());
@@ -2228,6 +2260,28 @@ public final class WachtwoordenActivity extends Activity {
         });
     }
 
+    /** Na een andere keuze bij Bitwarden: de koppeling aan of uit en de achtergrondtaak opnieuw plannen. */
+    private void bwPlannen(boolean aanUit) {
+        final Context app = getApplicationContext();
+        final int min = WachtwoordInstellingen.prefs(app).getInt("bwMin", WachtwoordInstellingen.BW_STD);
+        new Thread(App.veilig(() -> {
+            boolean ok;
+            try {
+                boolean aan = aanUit ? min > 0 : BitwardenLocal.status(app).optBoolean("auto");
+                if (aanUit) BitwardenLocal.setAuto(app, aan);
+                ok = BitwardenSyncJob.schedule(app, aan);
+                App.log(app, "BITWARDEN", "instelling: " + (aan ? "ophalen elke " + WachtwoordInstellingen.bwMin(app) + " min"
+                        + (WachtwoordInstellingen.bwWifi(app) ? ", alleen wifi" : "") : "ophalen uit"));
+            } catch (Exception e) { ok = false; }
+            final boolean gelukt = ok;
+            h.post(() -> {
+                if (!nogOpen()) return;
+                if (!gelukt) toast(tr("De achtergrondtaak kon niet worden gepland.", "Could not schedule the background task."));
+                instellingen();
+            });
+        }), "wachtwoorden-bitwarden-plan").start();
+    }
+
     /** Instellingen van de wachtwoordmanager. */
     private void instellingen() {
         if (!nogOpen()) { finish(); return; }
@@ -2263,10 +2317,28 @@ public final class WachtwoordenActivity extends Activity {
         keuze(c, tr("Wachtwoord tonen", "Show password for"), WachtwoordInstellingen.TOON_SEC, WachtwoordInstellingen.toonSec(app),
                 n -> n + tr(" seconden", " seconds"), "toonSec", this::instellingen);
 
+        c = kaart(p, "Bitwarden Cloud");
+        JSONObject st;
+        try { st = BitwardenLocal.status(app); } catch (Exception e) { st = new JSONObject(); }
+        if (!st.optBoolean("linked")) {
+            TextView n = new TextView(this);
+            n.setText(tr("Nog niet gekoppeld. Dat doe je bij ⋯ → Importeren.", "Not connected yet. You do that under ⋯ → Import."));
+            n.setTextSize(14); n.setTextColor(ink); n.setPadding(0, dp(10), dp(10), dp(10));
+            c.addView(n);
+        } else {
+            boolean auto = st.optBoolean("auto");
+            keuze(c, tr("Kluis ophalen", "Fetch vault"), WachtwoordInstellingen.BW_KEUZES, auto ? WachtwoordInstellingen.bwMin(app) : 0,
+                    n -> n == 0 ? tr("Uit (alleen met de hand)", "Off (only by hand)") : bwTekst(n), "bwMin", () -> bwPlannen(true));
+            keuze(c, tr("Alleen via wifi", "Wi-Fi only"), WachtwoordInstellingen.JA_NEE, WachtwoordInstellingen.bwWifi(app) ? 1 : 0,
+                    n -> n == 1 ? tr("Ja, niet via mobiele data", "Yes, not over mobile data") : tr("Nee, elk netwerk", "No, any network"), "bwWifi", () -> bwPlannen(false));
+        }
+        label(p, tr("Android kiest het precieze moment; vaker dan elke 15 minuten kan niet. Vanzelf bijwerken (de wachtwoorden zelf) zet je aan bij ⋯ → Importeren.",
+                "Android picks the exact moment; more often than every 15 minutes is not possible. Updating by itself (the passwords themselves) is turned on under ⋯ → Import."), 13, muted);
+
         c = kaart(p, tr("Back-up", "Backup"));
         TextView b = new TextView(this);
-        b.setText(tr("Je wachtwoorden gaan mee in de versleutelde back-up Alle appgegevens (Alles back-uppen, onderdeel Alle appgegevens), met de prullenbak en de eerdere versies. Niet in de gewone Android-back-up: de sleutel blijft op deze telefoon.",
-                "Your passwords are included in the encrypted All app data backup (Back up everything, part All app data), with the bin and earlier versions. Not in the regular Android backup: the key stays on this phone."));
+        b.setText(tr("Je wachtwoorden gaan mee in de versleutelde back-up Alle appgegevens (Alles back-uppen, onderdeel Alle appgegevens, ook de nachtelijke), met de prullenbak, de eerdere versies, deze instellingen en de koppeling met Bitwarden. Na terugzetten werkt Bitwarden meteen weer vanzelf bij. Niet in de gewone Android-back-up: de sleutel blijft op deze telefoon.",
+                "Your passwords are included in the encrypted All app data backup (Back up everything, part All app data, also the nightly one), with the bin, earlier versions, these settings and the Bitwarden connection. After restoring, Bitwarden updates by itself again right away. Not in the regular Android backup: the key stays on this phone."));
         b.setTextSize(14); b.setTextColor(ink); b.setPadding(0, dp(10), dp(10), dp(10));
         c.addView(b);
     }
@@ -2448,6 +2520,7 @@ public final class WachtwoordenActivity extends Activity {
                 "Tools adds what is in KeePass and Bitwarden to your passwords. What you edit here stays; if it also changes in the source, the item shows it and you choose. Nothing goes back to KeePass or Bitwarden."), 14, muted);
         TextView m = label(p, melding, 15, ink);
         m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        bronM = m;
 
         kop(p, "KeePass");
         if (kpBestand().isFile()) {
@@ -2473,13 +2546,39 @@ public final class WachtwoordenActivity extends Activity {
         }
 
         kop(p, "Bitwarden");
-        if (!heeftBitwarden()) {
+        JSONObject st;
+        try { st = BitwardenLocal.status(this); } catch (Exception e) { st = new JSONObject(); }
+        boolean gekoppeld = heeftBitwarden(), vanzelf = gekoppeld && BitwardenLocal.heeftSleutel(this);
+        int uitBw = kluis.aantalHerkomst(WachtwoordKluis.BITWARDEN);
+        label(p, tr("Zo zet je Bitwarden over: één keer je export importeren, daarna houdt Tools alles bij vanuit Bitwarden Cloud. Alles gaat één kant op: van Bitwarden naar Tools.",
+                "This is how you move Bitwarden over: import your export once, then Tools keeps everything up to date from Bitwarden Cloud. Everything goes one way: from Bitwarden to Tools."), 14, muted);
+
+        label(p, tr("1 · Export importeren", "1 · Import an export") + (uitBw > 0 ? " ✓" : ""), 17, ink);
+        label(p, uitBw > 0 ? (uitBw == 1 ? tr("1 item komt uit Bitwarden.", "1 item comes from Bitwarden.") : uitBw + tr(" items komen uit Bitwarden.", " items come from Bitwarden."))
+                        + tr(" Opnieuw importeren mag: wat er al staat wordt bijgewerkt.", " Importing again is fine: what is already here gets updated.")
+                : tr("Maak in Bitwarden een export: Instellingen (of Gereedschap) → Kluis exporteren, bestandsformaat .json, of .json (versleuteld) met een eigen wachtwoord. Kies dat bestand hier.",
+                     "Make an export in Bitwarden: Settings (or Tools) → Export vault, file format .json, or .json (encrypted) with a password of your own. Choose that file here."), 14, muted);
+        actie(p, tr("Export van Bitwarden kiezen", "Choose Bitwarden export"), !gekoppeld && uitBw == 0, this::exportKiezen);
+        label(p, tr("Logins en notities gaan mee, met mappen, 2FA-codes, websites en favorieten; kaarten en identiteiten niet. Er verdwijnt niets. Gooi het exportbestand daarna weg: er staan je wachtwoorden in.",
+                "Logins and notes come along, with folders, 2FA codes, websites and favourites; cards and identities do not. Nothing is removed. Delete the export file afterwards: it contains your passwords."), 13, muted);
+
+        label(p, tr("2 · Bitwarden Cloud koppelen", "2 · Connect Bitwarden Cloud") + (gekoppeld ? " ✓" : ""), 17, ink);
+        if (!gekoppeld) {
             label(p, tr("Koppel Bitwarden Cloud met de API-sleutel van je account. Tools haalt je kluis versleuteld op; er gaat niets terug naar Bitwarden.",
                     "Connect Bitwarden Cloud with your account's API key. Tools fetches your vault encrypted; nothing goes back to Bitwarden."), 14, muted);
-            actie(p, tr("Bitwarden Cloud koppelen", "Connect Bitwarden Cloud"), false, () -> naarBron(WachtwoordKluis.BITWARDEN));
-        } else if (BitwardenLocal.heeftSleutel(this)) {
-            label(p, tr("Werkt vanzelf bij: elke keer dat Tools je Bitwarden-kluis ophaalt (vanzelf elk uur, of met Synchroniseren) en als je hier opent.",
-                    "Updates by itself: every time Tools fetches your Bitwarden vault (every hour, or with Sync) and when you open this."), 14, muted);
+            actie(p, tr("Bitwarden Cloud koppelen", "Connect Bitwarden Cloud"), uitBw > 0, () -> naarBron(WachtwoordKluis.BITWARDEN));
+        } else {
+            label(p, tr("Gekoppeld. Ophalen: ", "Connected. Fetching: ") + bwTekst(st.optBoolean("auto") ? WachtwoordInstellingen.bwMin(this) : 0)
+                    + (st.optBoolean("auto") && WachtwoordInstellingen.bwWifi(this) ? tr(", alleen via wifi", ", Wi-Fi only") : "") + ".", 14, muted);
+            actie(p, tr("Koppeling en synchroniseren", "Connection and sync"), false, () -> naarBron(WachtwoordKluis.BITWARDEN));
+        }
+
+        label(p, tr("3 · Vanzelf bijwerken", "3 · Update by itself") + (vanzelf ? " ✓" : ""), 17, ink);
+        if (!gekoppeld) {
+            label(p, tr("Kan na stap 2.", "Possible after step 2."), 14, muted);
+        } else if (vanzelf) {
+            label(p, tr("Werkt vanzelf bij: elke keer dat Tools je Bitwarden-kluis ophaalt, en als je de wachtwoorden opent.",
+                    "Updates by itself: every time Tools fetches your Bitwarden vault, and when you open your passwords."), 14, muted);
             actie(p, tr("Bekijk wijzigingen uit Bitwarden", "Review Bitwarden changes"), false, () -> bitwarden(null, false, m));
             actie(p, tr("Niet meer vanzelf bijwerken", "Stop updating by itself"), false, () -> {
                 BitwardenLocal.vergeetSleutel(getApplicationContext());
@@ -2488,15 +2587,173 @@ public final class WachtwoordenActivity extends Activity {
             });
         } else {
             EditText pw = wachtwoordVeld(p, tr("Hoofdwachtwoord van Bitwarden", "Bitwarden master password"));
-            CheckBox vanzelf = new CheckBox(this);
-            vanzelf.setText(tr("Daarna vanzelf bijwerken (Tools bewaart de sleutel van je Bitwarden-kluis op deze telefoon, versleuteld met de sleutel van deze telefoon; je hoofdwachtwoord bewaart Tools niet)",
+            CheckBox vz = new CheckBox(this);
+            vz.setText(tr("Daarna vanzelf bijwerken (Tools bewaart de sleutel van je Bitwarden-kluis op deze telefoon, versleuteld met de sleutel van deze telefoon; je hoofdwachtwoord bewaart Tools niet)",
                     "Update by itself afterwards (Tools keeps your Bitwarden vault key on this phone, encrypted with this phone's key; Tools does not keep your master password)"));
-            vanzelf.setTextColor(ink); vanzelf.setChecked(true); vanzelf.setMinHeight(dp(48));
-            p.addView(vanzelf);
-            actie(p, tr("Bekijk wijzigingen uit Bitwarden", "Review Bitwarden changes"), false, () -> bitwarden(pw, vanzelf.isChecked(), m));
+            vz.setTextColor(ink); vz.setChecked(true); vz.setMinHeight(dp(48));
+            p.addView(vz);
+            actie(p, tr("Bekijk wijzigingen uit Bitwarden", "Review Bitwarden changes"), true, () -> bitwarden(pw, vz.isChecked(), m));
         }
-        if (heeftBitwarden()) actie(p, tr("Bitwarden Cloud: koppeling en synchroniseren", "Bitwarden Cloud: connection and sync"), false,
-                () -> naarBron(WachtwoordKluis.BITWARDEN));
+        actie(p, tr("Hoe vaak en via welk netwerk", "How often and over which network"), false, this::instellingen);
+    }
+
+    /** Hoe vaak Bitwarden opgehaald wordt, als tekst (0 = uit). */
+    private String bwTekst(int min) {
+        if (min <= 0) return tr("uit", "off");
+        if (min < 60) return tr("elke ", "every ") + min + tr(" minuten", " minutes");
+        if (min == 60) return tr("elk uur", "every hour");
+        if (min < 1440) return tr("elke ", "every ") + (min / 60) + tr(" uur", " hours");
+        return tr("elke dag", "every day");
+    }
+
+    // ---------- export van Bitwarden ----------
+
+    private void exportKiezen() {
+        if (busy || inBron || !nogOpen()) return;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        inBron = true;
+        exportSinds = SystemClock.elapsedRealtime();
+        try { startActivityForResult(i, EXPORT); }
+        catch (Exception e) { inBron = false; toast(tr("De bestandskiezer kan niet worden geopend.", "The file picker could not be opened.")); }
+    }
+
+    /** Leest het gekozen bestand op een eigen draad; daarna meteen importeren of eerst om een wachtwoord vragen. */
+    private void exportLezen(Uri uri) {
+        bronnen("");
+        if (bronM == null || bezig(bronM)) return;
+        final Context app = getApplicationContext();
+        new Thread(App.veilig(() -> {
+            String reden = null, soort = null;
+            JSONObject root = null;
+            BitwardenExport.Uitkomst e = null;
+            byte[] raw = null, sleutel = null;
+            try {
+                try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new BitwardenExport.Fout("bestand");
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[65536];
+                    for (int n; (n = in.read(buf)) != -1;) {
+                        if (b.size() + n > BitwardenExport.MAX_BYTES) throw new BitwardenExport.Fout("te-groot");
+                        b.write(buf, 0, n);
+                    }
+                    raw = b.toByteArray();
+                    Arrays.fill(buf, (byte) 0);
+                }
+                root = BitwardenExport.ontleed(raw);
+                soort = BitwardenExport.soort(root);
+                if (BitwardenExport.GEWOON.equals(soort)) e = BitwardenExport.lees(root, null, null);
+                else if (BitwardenExport.ACCOUNT.equals(soort)) {
+                    sleutel = BitwardenLocal.sleutel(app);
+                    if (sleutel != null) {
+                        try { e = BitwardenExport.lees(root, null, sleutel); }
+                        catch (BitwardenExport.Fout f) { if (!"sleutel".equals(f.reden)) throw f; }
+                    }
+                }
+            } catch (BitwardenExport.Fout f) { reden = f.reden; }
+            catch (OutOfMemoryError f) { reden = "geheugen"; }
+            catch (Throwable f) { reden = "bestand"; }
+            finally {
+                if (raw != null) Arrays.fill(raw, (byte) 0);
+                if (sleutel != null) Arrays.fill(sleutel, (byte) 0);
+            }
+            if (reden != null) App.log(app, "WACHTWOORDEN", "bitwarden-export: niet gelukt (" + reden + ")");
+            final String r = reden, so = soort;
+            final JSONObject ro = root;
+            final BitwardenExport.Uitkomst klaar = e;
+            h.post(() -> {
+                busy = false;
+                if (!nogOpen()) { finish(); return; }
+                if (r != null) { bronnen(exportFout(r)); return; }
+                if (klaar != null) { exportKlaar(klaar, so); return; }
+                exportRoot = ro;
+                exportVraag(so, "");
+            });
+        }), "wachtwoorden-export").start();
+    }
+
+    private String exportFout(String r) {
+        switch (r) {
+            case "csv": return tr("Dit is een CSV-export. Die heeft geen vaste nummers, dus Tools kan de items later niet aan Bitwarden Cloud koppelen. Maak de export opnieuw als .json.",
+                    "This is a CSV export. It has no fixed IDs, so Tools cannot link the items to Bitwarden Cloud later. Make the export again as .json.");
+            case "te-groot": return tr("Dit bestand is te groot.", "This file is too large.");
+            case "wachtwoord": return tr("Dit wachtwoord klopt niet.", "This password is wrong.");
+            case "sleutel": return tr("Deze export is versleuteld met een ander Bitwarden-account, of je hoofdwachtwoord klopt niet.",
+                    "This export is encrypted with another Bitwarden account, or your master password is wrong.");
+            case "instelling": return tr("Deze export gebruikt instellingen die Tools niet kent.", "This export uses settings Tools does not know.");
+            case "geheugen": return tr("Daar heeft de telefoon niet genoeg geheugen voor.", "The phone does not have enough memory for that.");
+            case "bestand": return tr("Het bestand kon niet worden gelezen.", "The file could not be read.");
+            default: return tr("Dit is geen export van Bitwarden in .json.", "This is not a Bitwarden export in .json.");
+        }
+    }
+
+    /** Een versleutelde export: het wachtwoord van de export, of (versleuteld met het account) het hoofdwachtwoord. */
+    private void exportVraag(String soort, String melding) {
+        if (!nogOpen() || exportRoot == null) { bronnen(); return; }
+        LinearLayout p = pagina();
+        Runnable weg = () -> { exportRoot = null; bronnen(); };
+        kopBalk(p, tr("Export van Bitwarden", "Bitwarden export"), weg);
+        boolean account = BitwardenExport.ACCOUNT.equals(soort);
+        JSONObject kopie;
+        try { kopie = account ? BitwardenLocal.kopie(this) : null; } catch (Exception e) { kopie = null; }
+        if (account && kopie == null) {
+            label(p, tr("Deze export is versleuteld met je Bitwarden-account. Die kan Tools pas openen als Bitwarden Cloud gekoppeld is (stap 2). Of maak de export opnieuw als .json, of als .json (versleuteld) met een eigen wachtwoord.",
+                    "This export is encrypted with your Bitwarden account. Tools can only open it once Bitwarden Cloud is connected (step 2). Or make the export again as .json, or as .json (encrypted) with a password of your own."), 15, ink);
+            actie(p, tr("Terug naar Importeren", "Back to Import"), true, weg);
+            return;
+        }
+        label(p, account ? tr("Deze export is versleuteld met je Bitwarden-account. Vul je hoofdwachtwoord van Bitwarden in.",
+                        "This export is encrypted with your Bitwarden account. Enter your Bitwarden master password.")
+                : tr("Deze export heeft een eigen wachtwoord. Vul het wachtwoord in dat je bij het exporteren koos.",
+                        "This export has its own password. Enter the password you chose when exporting."), 15, ink);
+        TextView m = label(p, melding, 15, ink);
+        m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        EditText pw = wachtwoordVeld(p, account ? tr("Hoofdwachtwoord van Bitwarden", "Bitwarden master password") : tr("Wachtwoord van de export", "Export password"));
+        final JSONObject kp = kopie;
+        actie(p, tr("Importeren", "Import"), true, () -> {
+            if (bezig(m)) return;
+            final char[] w = neem(pw);
+            if (w.length == 0) { busy = false; m.setText(tr("Vul het wachtwoord in.", "Enter the password.")); return; }
+            final JSONObject root = exportRoot;
+            final Context app = getApplicationContext();
+            new Thread(App.veilig(() -> {
+                String reden = null;
+                BitwardenExport.Uitkomst e = null;
+                byte[] gebruiker = null;
+                try {
+                    if (account) {
+                        try { gebruiker = BitwardenKluis.gebruikerssleutel(kp.optJSONObject("unlock"), w); }
+                        catch (BitwardenKluis.Fout f) { throw new BitwardenExport.Fout("wachtwoord".equals(f.reden) ? "wachtwoord" : f.reden); }
+                        e = BitwardenExport.lees(root, null, gebruiker);
+                    } else e = BitwardenExport.lees(root, w, null);
+                } catch (BitwardenExport.Fout f) { reden = f.reden; }
+                catch (OutOfMemoryError f) { reden = "geheugen"; }
+                catch (Throwable f) { reden = "formaat"; }
+                finally {
+                    Arrays.fill(w, '\0');
+                    if (gebruiker != null) Arrays.fill(gebruiker, (byte) 0);
+                }
+                if (reden != null && !"wachtwoord".equals(reden)) App.log(app, "WACHTWOORDEN", "bitwarden-export: niet gelukt (" + reden + ")");
+                final String r = reden;
+                final BitwardenExport.Uitkomst klaar = e;
+                h.post(() -> {
+                    busy = false;
+                    if (!nogOpen()) { finish(); return; }
+                    if (r == null) { exportKlaar(klaar, soort); return; }
+                    if ("wachtwoord".equals(r) || "sleutel".equals(r)) exportVraag(soort, exportFout(r));
+                    else { exportRoot = null; bronnen(exportFout(r)); }
+                });
+            }), "wachtwoorden-export").start();
+        });
+        actie(p, tr("Annuleren", "Cancel"), false, weg);
+    }
+
+    /** De gelezen export: eerst Bekijk wijzigingen, dan alleen aanvullen (nieuw en bijgewerkt, niets weg). */
+    private void exportKlaar(BitwardenExport.Uitkomst e, String soort) {
+        exportRoot = null;
+        App.log(getApplicationContext(), "WACHTWOORDEN", "bitwarden-export (" + soort + "): " + e.items.size() + " gelezen, "
+                + e.overgeslagen + " overgeslagen, " + e.mappen + " mappen");
+        if (e.overgeslagen > 0) toast(e.overgeslagen + tr(" overgeslagen (kaarten, identiteiten of niet te lezen).", " skipped (cards, identities or unreadable)."));
+        bekijkImport(WachtwoordKluis.BITWARDEN, e.items, null, true, getApplicationContext());
     }
 
     /** Opent het venster van een bron (KeePass-bestand kiezen, Bitwarden Cloud koppelen) met een vrijgave: daar niet nog eens ontgrendelen. */
@@ -2536,6 +2793,11 @@ public final class WachtwoordenActivity extends Activity {
 
     /** Laat eerst een los berekende samenvoeging zien; bij annuleren blijft de huidige kluis intact. */
     private void bekijkImport(String bron, List<WachtwoordLijst.Item> items, java.util.Set<String> aanwezig, Context app) {
+        bekijkImport(bron, items, aanwezig, false, app);
+    }
+
+    /** {@code alleenAanvullen}: niets weghalen (een export van Bitwarden, of een oude kopie zonder notities). */
+    private void bekijkImport(String bron, List<WachtwoordLijst.Item> items, java.util.Set<String> aanwezig, boolean alleenAanvullen, Context app) {
         if (!nogOpen() || gepauzeerd || vraagt) { wisImportSleutel(); return; }
         WachtwoordKluis kandidaat;
         WachtwoordKluis.Uitkomst u;
@@ -2543,7 +2805,7 @@ public final class WachtwoordenActivity extends Activity {
         long moment = versie;
         try {
             kandidaat = kluis.kopieVoorImport();
-            u = kandidaat.samenvoegen(bron, items, aanwezig, System.currentTimeMillis(), regels, en);
+            u = kandidaat.samenvoegen(bron, items, aanwezig, System.currentTimeMillis(), alleenAanvullen, regels, en);
         } catch (RuntimeException | OutOfMemoryError e) {
             wisImportSleutel();
             bronnen(tr("De wijzigingen kunnen niet worden getoond. Er is niets veranderd.",
@@ -2710,10 +2972,10 @@ public final class WachtwoordenActivity extends Activity {
         new Thread(App.veilig(() -> {
             String reden = null;
             List<BitwardenKluis.Regel> regels = null;
-            java.util.Set<String> ids = null;
+            JSONObject kopie = null;
             byte[] gebruiker = null;
             try {
-                JSONObject kopie = BitwardenLocal.kopie(app);
+                kopie = BitwardenLocal.kopie(app);
                 if (kopie == null) reden = "geen";
                 else {
                     gebruiker = pw != null ? BitwardenKluis.gebruikerssleutel(kopie.optJSONObject("unlock"), pw) : BitwardenLocal.sleutel(app);
@@ -2724,7 +2986,6 @@ public final class WachtwoordenActivity extends Activity {
                         if (regels.isEmpty() && over[0] > 0 && !BitwardenKluis.sleutelPast(kopie, gebruiker)) {
                             reden = pw != null ? "wachtwoord" : "sleutel";
                         } else {
-                            ids = WachtwoordKluis.bitwardenIds(kopie);
                             if (pw != null && onthoud) houdImportSleutel(gebruiker, sessie);
                         }
                     }
@@ -2739,7 +3000,7 @@ public final class WachtwoordenActivity extends Activity {
             if (reden != null && !"wachtwoord".equals(reden)) App.log(app, "WACHTWOORDEN", "bitwarden: niet gelukt (" + reden + ")");
             final String r = reden;
             final List<BitwardenKluis.Regel> rg = regels;
-            final java.util.Set<String> aanwezig = ids;
+            final JSONObject kp = kopie;
             h.post(() -> {
                 if (sessie != importSessie()) return;
                 busy = false;
@@ -2753,7 +3014,8 @@ public final class WachtwoordenActivity extends Activity {
                             : tr("Bitwarden kon niet worden geopend.", "Bitwarden could not be opened."));
                     return;
                 }
-                bekijkImport(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(rg), aanwezig, app);
+                bekijkImport(WachtwoordKluis.BITWARDEN, WachtwoordKluis.uitBitwarden(rg), kluis.bitwardenAanwezig(kp),
+                        !WachtwoordKluis.nieuweKopie(kp), app);
             });
         }), "wachtwoorden-bitwarden").start();
     }
