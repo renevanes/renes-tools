@@ -662,6 +662,7 @@ public class MainActivity extends Activity {
         boolean slot = slotCover;
         if (ToolSlot.teLang(wegIntern, wegOp, android.os.SystemClock.elapsedRealtime())) {
             js("onToolSlotWeg", "");
+            diagVrij = ""; // te lang weg (ook via een eigen scherm): een vrijgegeven diagnose weer op slot
             if (toolScreen) { coverOn(); slot = true; }
         }
         wegIntern = false; eigenScherm = false; slotCover = false;

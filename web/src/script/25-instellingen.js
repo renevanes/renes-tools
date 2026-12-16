@@ -139,7 +139,7 @@ function stStatOn(on){ Android.statOn(on); stStatRender(); fcRender(); toast(on 
 function stStatSave(){
   const tt = $('#st-stat-token'), e = Android.statDest($('#st-stat-repo').value.trim(), tt.value.trim());
   if (e) { toast(e); return; }
-  tt.value = ''; $('#fc-test-uit').textContent = ''; stStatRender(); dgRender(); fcRender(); toast($('#st-stat-repo').value.trim() ? 'Bestemming bewaard' : 'Bestemming verwijderd');
+  tt.value = ''; $('#fc-test-uit').textContent = ''; stStatRender(); dgRender(); fcRender(); toast($('#st-stat-repo').value.trim() ? t('Bestemming bewaard') : t('Bestemming verwijderd'));
 }
 function stStatSend(){ const b = $('#st-stat-send'); b.disabled = true; b.textContent = t('Versturen…'); Android.statSend(); }
 /* Diagnose: wat tools vastlegden om een probleem na te zoeken. Alleen in het geheugen; versturen of kopiëren per stuk. */
