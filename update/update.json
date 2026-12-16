@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.382",
-  "versionCode": 383,
-  "nativeLevel": 320,
+  "versionName": "1.383",
+  "versionCode": 384,
+  "nativeLevel": 321,
   "web": "index.html",
-  "webSha256": "2ada8cb3e8c24d084b4693b7df66ec60be8cb89c65242e371dc4fe248f89618d",
+  "webSha256": "8632da04bf3c757e775743ff5e28a3a0ae4c9499ee6759925e537066dbaf9278",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "ceb1b2b561d7be4a1b4af57a5727300d632209aeab16963dd801c5c3f8c33004",
-  "apkBytes": 33939607,
+  "apkSha256": "c92981137f0b587f1404269b208422175aa4a2869c2478a619875f587bbebe41",
+  "apkBytes": 33951895,
   "changelog": [
+    {
+      "version": "1.383",
+      "date": "2026-12-16",
+      "changes": [
+        "Wachtwoorden: een export van Bitwarden (.json, ook versleuteld) eenmalig importeren via ⋯ → Importeren, met mappen, notities, 2FA-codes en favorieten.",
+        "Wachtwoorden: daarna houdt Tools alles bij vanuit Bitwarden Cloud, zonder dubbele items; Bitwarden-mappen en -notities komen nu ook mee.",
+        "Wachtwoorden: bij ⋯ → Instellingen kies je hoe vaak Bitwarden opgehaald wordt en of dat alleen via wifi mag.",
+        "Wachtwoorden: de Bitwarden-koppeling en -sleutel gaan mee in de back-up; na terugzetten werkt het meteen weer vanzelf."
+      ]
+    },
     {
       "version": "1.382",
       "date": "2026-12-16",
@@ -156,15 +166,8 @@
       "changes": [
         "Wachtwoordkluis: de tegel opent nu meteen je wachtwoorden, zonder tussenscherm. KeePass-bestand kiezen en Bitwarden Cloud koppelen staan onder Importeren in de kluis, zonder dat je nog een keer hoeft te ontgrendelen (alleen na het kiezen van een bestand vraagt KeePass het nog één keer)."
       ]
-    },
-    {
-      "version": "1.363",
-      "date": "2026-12-14",
-      "changes": [
-        "Documentlezer: bij een Word-document (en andere documenten die de Documentlezer zelf toont) staat geen knop Openen meer die naar een leeg PDF-scherm ging."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-383-ceb1b2b561d7.apk",
-  "webSig2": "c8U/VMyr6vw0D03JhnIV5U0ncbNXwK/EcWKwIeObeGSOipi4DYeY6hohTkvdWIoabZSQdm5tdg8kfRCBi4hvC6VEg/9mZ7SW6UZxdQODBFJSnXKdIwdcDqznleHXaCv2br/Q3ZHJsglTAz1F3QxTBqTLXR8GHTeS8UTt9+FLkRyi90P9NZL33/QHOiGYy9F/8yLCqmN9TbGJkvU5+ic6A5KOK0He/pRDvKGY12svSAGpKN7UsX7vwh8Ygbd6bWYhtrSgsDUmMx3MWg46G44Ol3MNVoZT00rtEEtNc+7wow6HhxvD9HVlxR/CUHXdaPKtjHgmPEHyOUjh7WL61b7WH5pqxsIPJL09plDkW+I/HkJUpIrL9htW3MbkkjYd/VEpbL7GHaSpaZzdcn0tmfS1L0TWpcXu3OJ+NvaBVfuCTdQKeMbUHFSisy9dMdEfWz/ISA6VoC7Km7hj/J4Y4BScmBXgvCfctVLct/xrDzqKjRFF3XDw4mRgBrwz9yq0nHfd"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-384-c92981137f0b.apk",
+  "webSig2": "O1BQHy9x0O4QsNndwRfyWlMXPy9ywvhcM9Xoxx0yhwTecsvq8X4ucNBZcxeHucvWIwzbSYUNM8hH/E0HduhaUybnv3g3xXCl1YwxHhuKcd0ZypGeBgHl7oFkbui56wNaGpM5zMsXhZIwMTKrhmaWoQBLIhLYtjeEE7s1VoTVVEBbfAj+p7RYjNLwYFRs1wl470NjgvL9kVUqELG7DTMvzaY8uae0lcZr8ZhysiomurVfSGhiFXgAfALobC6L0GAgeTEW5KyEuUmZ9fuW09laKWQ0hZ9GYwPE87lfzHX0bQ5oUEXIdT/Tt1Q80n+jjIsuL2zRaG67rEazDsECd5lRXjUeIQ9Pbks3HZnpA++EQLlM3F4BR7mFctd26N+Gg3dwbd4/3kiNbWZjVlilseqLXxyRPQBp1dRSz+5KOQn7EV34uQxLi63EwSzkfWy0VrLVqbKJThJIBumGSamjn9McwRTARg/1TKaJakDirtKliNMvIQWCdI40jVHbAhGH0eGC"
 }
