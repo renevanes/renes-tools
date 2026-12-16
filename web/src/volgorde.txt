@@ -64,6 +64,7 @@ schermen/38-gebruik.html
 schermen/39-facturen.html
 schermen/40-bankzaken.html
 schermen/41-formulieren.html
+schermen/41b-reisverzoek.html
 schermen/42-stamgegevens.html
 schermen/43-toiletten.html
 schermen/44-ereader.html
@@ -153,6 +154,7 @@ script/71-stamgegevens-ik.js
 script/71-stamgegevens-kaart.js
 script/71-stamgegevens-assistent.js
 script/72-formulier-vast.js
+script/72b-reisverzoek.js
 script/49-documenten-ordenen.js
 script/49b-kluis-centraal.js
 script/49c-brief-scannen.js

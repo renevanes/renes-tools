@@ -488,6 +488,26 @@ if (!window.Android) window.Android = (function(){
     cmpText(){setTimeout(()=>{if(!this._cmp.slots[0]||!this._cmp.slots[1]){onCmpText({error:'Kies eerst twee documenten'});return;}onCmpText(this._cmp.text||{ops:[[0,'Huurovereenkomst\nDe huur bedraagt '],[-1,'800 '],[1,'850 '],[0,'euro per maand.\n'],[0,'Regel 1\nRegel 2\nRegel 3\nRegel 4\nRegel 5\nRegel 6\nRegel 7\nRegel 8\n'],[1,'Nieuw: <b>huisdieren</b> toegestaan.\n']],weg:1,erbij:4,same:20,ocr:false,pagesA:2,pagesB:2,limited:false});},60);},
     cmpScan(){setTimeout(()=>{if(!this._cmp.slots[0]||!this._cmp.slots[1]){onCmpScan({error:'Kies eerst twee documenten'});return;}const a=this._cmp.slots[0].pages,b=this._cmp.slots[1].pages;onCmpScan({pages:Array.from({length:Math.min(a,b)},(_,i)=>({i,score:i===1?37:0})),a,b});},60);},
     cmpPage(i,mode){const c=document.createElement('canvas');c.width=500;c.height=700;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,500,700);x.fillStyle=mode==='verschil'?'#d32f2f':'#222';x.fillRect(40,40,200,30);this._cmp.page={i,mode};setTimeout(()=>onCmpPage({i,mode,w:500,h:700,score:mode==='verschil'?37:undefined,image:c.toDataURL('image/jpeg')}),30);},
+    /* Reisverzoek ondertekenen (ReisBridge): Gmail via de Google-koppeling van Facturen (this._fa.drive). _reis.mails = wat
+     * Gmail vindt, _reis.paginas = maten van de bijlage (standaard het officiële formulier), _reis.calls = aanroepen. */
+    _reisInit(){ return this._reis || (this._reis = { calls: [], open: false, fout: {}, paginas: [[595.276, 841.89], [595.276, 841.89]],
+      mails: [{ id: '18c0a1b2c3d4e5f6', van: 'Ouder Twee <ouder.twee@example.com>', aan: 'ouder.twee@example.com', onderwerp: 'Toestemming reis <b>zomer</b>', datum: Date.now() - 86400000,
+        bijlagen: [{ i: 0, naam: 'toestemming-reizen.pdf', grootte: 180000 }] }] }); },
+    reisStand(){ const r = this._reisInit(), d = (this._fa || {}).drive || {}; return JSON.stringify({ kan: true, gekoppeld: !!d.gekoppeld, gmail: !!d.rechtGmail, concept: !!d.rechtGmailConcept, open: r.open }); },
+    reisZoek(dagen, woorden, afzenders, vraag){ const r = this._reisInit(); r.calls.push(['zoek', dagen, woorden, afzenders]);
+      setTimeout(() => onReisZoek(r.fout.zoek ? { ok: false, fout: r.fout.zoek, vraag } : { ok: true, vraag, mails: r.mails.map(m => ({ id: m.id, van: m.van, onderwerp: m.onderwerp, datum: m.datum, bijlagen: m.bijlagen })) }), 40); },
+    reisLaad(id, index, vraag){ const r = this._reisInit(); r.calls.push(['laad', id, index]); const m = r.mails.find(x => x.id === id);
+      setTimeout(() => { if (r.fout.laad || !m) { onReisLaad({ ok: false, fout: r.fout.laad || 'Deze mail is niet te lezen', vraag }); return; } r.open = true; r.mail = m;
+        onReisLaad({ ok: true, vraag, id, van: m.van, aan: m.aan, onderwerp: m.onderwerp, naam: m.bijlagen[index].naam, paginas: r.paginas.map(([width, height]) => ({ width, height })) }); }, 40); },
+    reisVoorbeeld(pagina, vraag){ const r = this._reisInit(); r.calls.push(['voorbeeld', pagina]); const c = document.createElement('canvas'); c.width = 300; c.height = 424;
+      const x = c.getContext('2d'); x.fillStyle = 'white'; x.fillRect(0, 0, 300, 424); x.fillStyle = 'black'; x.font = '14px sans-serif'; x.fillText('Toestemming · pagina ' + (pagina + 1), 20, 30);
+      setTimeout(() => onReisVoorbeeld(r.open ? { ok: true, pagina, vraag, preview: c.toDataURL('image/jpeg'), width: 600, height: 848 } : { ok: false, pagina, vraag, fout: 'Kies eerst het formulier uit je mail' }), 30); },
+    reisMaak(lagen, naam, vraag){ const r = this._reisInit(); const l = JSON.parse(lagen); r.calls.push(['maak', l.map(x => x.page), naam]); r.lagen = l;
+      setTimeout(() => { if (r.fout.maak) { onReisGemaakt({ ok: false, fout: r.fout.maak, vraag }); return; } const name = naam + '.pdf';
+        this._pdf.outs = this._pdf.outs.filter(o => o.name !== name); this._pdf.outs.unshift({ name, size: 150000 }); onReisGemaakt({ ok: true, name, vraag }); }, 40); },
+    reisConcept(json, vraag){ const r = this._reisInit(); const j = JSON.parse(json); r.calls.push(['concept', j]);
+      setTimeout(() => onReisConcept(r.fout.concept ? { ok: false, fout: r.fout.concept, vraag } : { ok: true, id: 'r-123', vraag }), 40); },
+    reisSluit(){ const r = this._reisInit(); r.calls.push(['sluit']); r.open = false; r.mail = null; },
     pdfOutputs(){ return JSON.stringify(this._pdf.outs); }, pdfPending(){ const p = this._pdf.pending; this._pdf.pending = ''; return p; },
     // Bron (Bron.java): klaarzetten voor de volgende bestandskiezer; de tests lezen _bron (wat er klaargezet werd)
     bronVolgende(json, kiezer){ if (!json) { this._bronLeeg = (this._bronLeeg || 0) + 1; return ''; } let it; try { it = JSON.parse(json); } catch(e){ return 'Onbekend bestand'; } if (!Array.isArray(it) || !it.length) return 'Kies een bestand'; if (!['pdfbeeld','pdf','pdfdoc','pdfview','idkopie','vergelijken','kluis','factuur','boek','betalen','stamgegevens','handtekening'].includes(kiezer)) return 'Onbekend bestand'; if (it.some(x => x.bron === 'kluis') && !(this._kl && this._kl.open)) return 'De kluis is op slot'; (this._bron = this._bron || []).push(it); this._bronKiezer = kiezer; return ''; },
@@ -1934,9 +1954,9 @@ if (!window.Android) window.Android = (function(){
     facturenKiesMap(){ this._fa.calls.push(['kiesmap']); setTimeout(() => { this._fa.lokaal = 'Documents/Facturen'; onFacturenMap(''); }, 150); },
     facturenMapLos(){ this._fa.lokaal = ''; },
     facturenDriveKoppel(id, geheim, rechten){ const f = this._fa; f.calls.push(['drive', id, geheim, rechten]); if (!rechten) return 'Kies waarvoor Tools Google mag gebruiken (Drive en/of Gmail)'; if (!/googleusercontent\.com$/.test(id)) return 'Dat lijkt geen Client ID van Google (eindigt op .apps.googleusercontent.com)';
-      setTimeout(() => { f.drive = { gekoppeld: true, gebruiker: 'rene@gmail.com', clientId: id, heeftGeheim: true, rechtDrive: rechten.includes('drive'), rechtGmail: /\bgmail\b/.test(rechten), rechtGmailSend: rechten.includes('gmailsend') }; onFacturenDrive({ naam: 'rene@gmail.com' }); }, 200); return ''; },
+      setTimeout(() => { f.drive = { gekoppeld: true, gebruiker: 'rene@gmail.com', clientId: id, heeftGeheim: true, rechtDrive: rechten.includes('drive'), rechtGmail: /\bgmail\b/.test(rechten), rechtGmailSend: rechten.includes('gmailsend'), rechtGmailConcept: rechten.includes('gmailconcept') }; onFacturenDrive({ naam: 'rene@gmail.com' }); }, 200); return ''; },
     facturenGoogleToestel(rechten){ const f = this._fa; f.calls.push(['toestel', rechten]); if (!rechten) return 'Kies waarvoor Tools Google mag gebruiken (Drive en/of Gmail)';
-      setTimeout(() => { f.drive = { gekoppeld: true, viaToestel: true, gebruiker: 'rene@gmail.com', clientId: '', heeftGeheim: false, rechtDrive: rechten.includes('drive'), rechtGmail: /\bgmail\b/.test(rechten), rechtGmailSend: rechten.includes('gmailsend') }; onFacturenDrive({ naam: 'rene@gmail.com' }); }, 200); return ''; },
+      setTimeout(() => { f.drive = { gekoppeld: true, viaToestel: true, gebruiker: 'rene@gmail.com', clientId: '', heeftGeheim: false, rechtDrive: rechten.includes('drive'), rechtGmail: /\bgmail\b/.test(rechten), rechtGmailSend: rechten.includes('gmailsend'), rechtGmailConcept: rechten.includes('gmailconcept') }; onFacturenDrive({ naam: 'rene@gmail.com' }); }, 200); return ''; },
     facturenAppSleutel(){ return JSON.stringify({ pakket: 'nl.rene.tools', sha1: 'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01' }); },
     facturenDriveLos(){ const f = this._fa; f.drive = { ...(f.drive || {}), gekoppeld: false, gebruiker: '', rechtDrive: false, rechtGmail: false }; },
     facturenLijst(id){ return JSON.stringify(this._fa.pdf[id] || []); },

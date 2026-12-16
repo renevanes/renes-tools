@@ -1,0 +1,102 @@
+package nl.rene.tools;
+
+import android.webkit.JavascriptInterface;
+
+import org.json.JSONObject;
+
+import java.io.File;
+
+/**
+ * Brug voor Reisverzoek ondertekenen (Android.reis…): zoeken in Gmail, het gekozen formulier (alleen in het geheugen),
+ * voorbeeld, de ondertekende PDF en het conceptantwoord. Alles alleen na een handeling van Rene; er wordt niets
+ * verstuurd (alleen een concept in zijn eigen Gmail). Niet in de Play-versie.
+ */
+public class ReisBridge extends FeatureBridge {
+    ReisBridge(MainActivity act) { super(act); }
+
+    private boolean mag() { return PlayPolicy.allows(ctx, "reisverzoek"); }
+
+    private JSONObject fout(Throwable e) {
+        String m = e.getMessage();
+        try { return new JSONObject().put("ok", false).put("fout", m == null || m.isEmpty() ? Taal.t(ctx, "Dat is niet gelukt. Probeer het nog eens.") : Taal.tx(ctx, m)); }
+        catch (Exception x) { return new JSONObject(); }
+    }
+
+    /** Wat er klaarstaat: Google gekoppeld, lezen in Gmail, concepten maken, en of er een formulier open is. */
+    @JavascriptInterface public String reisStand() {
+        try {
+            return new JSONObject().put("kan", mag()).put("gekoppeld", FacturenDrive.gekoppeld(ctx)).put("gmail", FacturenDrive.heeftRecht(ctx, "gmail"))
+                    .put("concept", FacturenDrive.heeftRecht(ctx, "gmailconcept")).put("open", ReisVerzoek.open()).toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    @JavascriptInterface public void reisZoek(int dagen, String woorden, String afzenders, String vraag) {
+        if (!mag()) return;
+        new Thread(App.veilig(() -> {
+            JSONObject r;
+            try { r = new JSONObject().put("ok", true).put("mails", ReisVerzoek.zoek(ctx, dagen, woorden, afzenders)); }
+            catch (Throwable e) { App.log(ctx, "REISVERZOEK", "zoeken mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
+            try { r.put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisZoek", r.toString());
+        }), "reis-zoek").start();
+    }
+
+    @JavascriptInterface public void reisLaad(String id, int index, String vraag) {
+        if (!mag()) return;
+        new Thread(Doorwerken.door("reis-laden", () -> {
+            JSONObject r;
+            try { r = ReisVerzoek.laad(ctx, id, index).put("ok", true); }
+            catch (Throwable e) { App.log(ctx, "REISVERZOEK", "laden mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
+            try { r.put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisLaad", r.toString());
+        }), "reis-laden").start();
+    }
+
+    @JavascriptInterface public void reisVoorbeeld(int pagina, String vraag) {
+        if (!mag()) return;
+        new Thread(App.veilig(() -> {
+            JSONObject r;
+            try { r = ReisVerzoek.voorbeeld(ctx, pagina).put("ok", true); }
+            catch (Throwable e) { r = fout(e); }
+            try { r.put("pagina", pagina).put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisVoorbeeld", r.toString());
+        }), "reis-voorbeeld").start();
+    }
+
+    /** De ondertekende PDF maken; met gegevens uit Stamgegevens via MasterExport (zoals een formulier). */
+    @JavascriptInterface public void reisMaak(String lagen, String naam, String vraag) {
+        if (!mag()) return;
+        final boolean masterBound = a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        new Thread(Doorwerken.door("reis-maken", () -> {
+            JSONObject r = new JSONObject();
+            try {
+                File f;
+                if (masterBound) {
+                    masterVoor(masterFg); MasterExport.attempt(ctx, a.masterSession, masterToken, "formulieren");
+                    File staged = ReisVerzoek.maak(ctx, lagen, naam, true);
+                    f = MasterExport.publish(ctx, a.masterSession, masterToken, "formulieren", staged, PdfTools.base(naam));
+                } else f = ReisVerzoek.maak(ctx, lagen, naam, false);
+                r.put("ok", true).put("name", f.getName());
+                App.log(ctx, "REISVERZOEK", "ondertekend");
+            } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "ondertekenen mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
+            try { r.put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisGemaakt", r.toString());
+        }), "reis-maken").start();
+    }
+
+    /** Conceptantwoord in Gmail aan de afzender van het verzoek: {tekst, bijlagen:[naam in Gemaakt]}. */
+    @JavascriptInterface public void reisConcept(String json, String vraag) {
+        if (!mag()) return;
+        new Thread(Doorwerken.door("reis-concept", () -> {
+            JSONObject r;
+            try {
+                if (json == null || json.length() > 40_000) throw new Exception(Taal.T("De tekst is te lang"));
+                r = new JSONObject().put("ok", true).put("id", ReisVerzoek.concept(ctx, new JSONObject(json)));
+            } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "concept mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
+            try { r.put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisConcept", r.toString());
+        }), "reis-concept").start();
+    }
+
+    @JavascriptInterface public void reisSluit() { ReisVerzoek.sluit(); }
+}

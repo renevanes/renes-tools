@@ -12,6 +12,7 @@ function idCopyReset(secure=true){
   document.querySelectorAll('#s-idcopy [data-ui-edited]').forEach(e=>delete e.dataset.uiEdited);
 }
 function idCopyLeave(){
+  idc.voorReis=null;
   idc.bron=null;idc.stamKlaar=null;$('#id-bron').hidden=true;
   idc.session='';idCopyReset(false); Android.idCopySecure(false,''); idc.busy=false; idc.loading=false; idc.result='';
   ['id-recipient','id-purpose','id-date'].forEach(id=>$('#'+id).value=''); $('#id-result').hidden=true; $('#id-status').textContent='';
@@ -111,6 +112,11 @@ window.onIdCopySaved=function(r){
   if(r.error){$('#id-status').textContent=t(r.error);idCopyControls();return;}
   if(r.revision!==idc.revision)return;
   const bron=idc.bron,w=idc.laatste||{};
+  if(idc.voorReis&&typeof rvKopieKlaar==='function'){ // voor een ontvangen reisverzoek: de kopie gaat mee als bijlage, daarna pas de kluis in
+    idc.voorReis=null;idCopyReset();idc.bron=null;$('#id-bron').hidden=true;
+    const titel=t('ID-kopie voor {ontvanger} {datum}',{ontvanger:w.ontvanger||'…',datum:w.datum||''}).trim()+'.pdf';
+    rvKopieKlaar({name:r.name,title:titel,link:bron?{kind:'id',ref:bron.doc,soort:bron.soort||'',ontvanger:w.ontvanger||'',doel:w.doel||'',datum:w.datum||''}:undefined});return;
+  }
   idCopyReset();idc.result=r.name;$('#id-result-name').textContent=r.name;$('#id-result').hidden=false;
   $('#id-status').textContent=t('Kopie gemaakt. Bekijk de afscherming voordat je deelt.');idCopyControls();
   // Vanzelf in de documentenkluis (49b-kluis-centraal.js), met wie hem kreeg; uit Stamgegevens ook gekoppeld aan dat ID-document
@@ -156,6 +162,7 @@ function idCopyStamHalen(){
   if(idc.pages.length){idCopyReset();}
   idc.bron=bron;idc.busy=true;uiWachtTekst($('#id-status'),t('Foto\'s uit Stamgegevens laden…'));
   $('#id-bron').hidden=false;$('#id-bron-naam').textContent=bron.label||t('Identiteitsdocument');
+  if(idc.voorReis){$('#id-recipient').value=idc.voorReis.ontvanger||'';$('#id-purpose').value=idc.voorReis.doel||'';if(!$('#id-date').value)$('#id-date').value=rgToday();}
   idCopyControls();Android.idCopyTakeMaster();
 }
 /* ---------- Velden: wat moet of kan er weg, herkennen en afschermen ----------
@@ -175,6 +182,10 @@ const ID_VOORSTEL={
 };
 function idCopySoort(s){s=String(s||'').toLowerCase();return /paspoort/.test(s)?'paspoort':/rijbewijs/.test(s)?'rijbewijs':/identiteitskaart|id-kaart|idkaart/.test(s)?'idkaart':'';}
 /** Alle zwarte vlakken van een pagina: de velden die aan staan en wat Rene zelf tekende. */
+/* Voor een ontvangen reisverzoek (72b-reisverzoek.js, keuze van Rene 16-12-2026) staat standaard alleen aan wat moet weg
+ * (BSN, strook, QR) en de andere pagina van een paspoort: pasfoto, documentnummer en handtekening blijven zichtbaar, zodat
+ * de kopie met het formulier te controleren is. Anders staat alles aan. Rene kan per veld nog alles aan- of uitzetten. */
+function idCopyAanStandaard(veld){if(!idc.voorReis)return true;const v=ID_VELD()[veld];return veld==='anderepagina'||!v||!!v.moet;}
 function idCopyVlakken(p){return p?(p.velden||[]).filter(v=>v.aan).map(v=>v.rect).concat(p.rects):[];}
 function idCopyKanHerkennen(){return typeof Android.idCopyHerken==='function';}
 /** Uit Stamgegevens weet de app al welk document en welke kant het is. */
@@ -215,7 +226,7 @@ function idCopyHerkend(p,r){
   const kan=ID_VELD();
   // waar de pagina met de gegevens ligt (uit de strook): de foto kan meer tonen, zoals een opengeklapt paspoort
   const pg=r.pagina,pr=pg&&[+pg.x,+pg.y,+pg.w,+pg.h];p.pagina=pr&&idCopyRechtOk(pr)?{rect:pr,soort:idCopySoort(pg.soort)}:null;
-  for(const v of (r.velden||[]).slice(0,20)){const rect=[+v.x,+v.y,+v.w,+v.h];if(Object.prototype.hasOwnProperty.call(kan,v.veld)&&idCopyRechtOk(rect))p.velden.push({veld:v.veld,rect,bron:'herkend',aan:true});}
+  for(const v of (r.velden||[]).slice(0,20)){const rect=[+v.x,+v.y,+v.w,+v.h];if(Object.prototype.hasOwnProperty.call(kan,v.veld)&&idCopyRechtOk(rect))p.velden.push({veld:v.veld,rect,bron:'herkend',aan:idCopyAanStandaard(v.veld)});}
   if(!p.soort)p.soort=idCopySoort(r.soort);
   p.herken=r.fout?'fout':'klaar';idCopyGeschat(p);p.checked=false;
   if(p===idc.pages[idc.page]){idCopyVeldenToon();idCopyPaint();idCopyControls();}
@@ -231,9 +242,9 @@ function idCopyGeschat(p){
   // de vaste indeling geldt voor de pagina met de gegevens; ligt die ergens in de foto, dan de vlakken daarheen
   const pg=p.pagina&&p.pagina.soort===p.soort&&(ID_VOORSTEL[p.soort]||{})[zijde]&&ID_VOORSTEL[p.soort][zijde].some(x=>x[0]==='strook')?p.pagina.rect:null;
   const naar=r=>{if(!pg)return r.slice();const x=Math.min(1,pg[0]+r[0]*pg[2]),y=Math.min(1,pg[1]+r[1]*pg[3]);return [x,y,Math.min(1-x,r[2]*pg[2]),Math.min(1-y,r[3]*pg[3])];};
-  for(const [veld,rect] of (ID_VOORSTEL[p.soort]||{})[zijde]||[]){const g=naar(rect);if(idCopyRechtOk(g)&&!gedekt(veld,g))p.velden.push({veld,rect:g,bron:'geschat',aan:true});}
+  for(const [veld,rect] of (ID_VOORSTEL[p.soort]||{})[zijde]||[]){const g=naar(rect);if(idCopyRechtOk(g)&&!gedekt(veld,g))p.velden.push({veld,rect:g,bron:'geschat',aan:idCopyAanStandaard(veld)});}
   // een opengeklapt paspoort: boven de pagina met de gegevens ligt nog een pagina; de ontvanger heeft die zelden nodig
-  if(pg&&p.soort==='paspoort'&&pg[1]>=ID_OPEN*pg[3])p.velden.push({veld:'anderepagina',rect:[0,0,1,pg[1]],bron:'geschat',aan:true});
+  if(pg&&p.soort==='paspoort'&&pg[1]>=ID_OPEN*pg[3])p.velden.push({veld:'anderepagina',rect:[0,0,1,pg[1]],bron:'geschat',aan:idCopyAanStandaard('anderepagina')});
 }
 /** Is er boven de pagina met de gegevens ruimte voor dit deel van nog zo'n pagina, dan telt een paspoort als opengeklapt. */
 const ID_OPEN=.75;

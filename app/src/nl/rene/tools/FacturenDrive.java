@@ -44,7 +44,7 @@ final class FacturenDrive {
         if (!gekoppeld(c)) return false;
         String s = prefs(c).getString("gdScopes", null);
         if (s == null) return "drive".equals(recht); // oudere koppeling: alleen Drive
-        return s.contains("drive".equals(recht) ? SCOPE : "gmailsend".equals(recht) ? GMAIL_SEND : FacturenGmail.SCOPE);
+        return s.contains("drive".equals(recht) ? SCOPE : "gmailsend".equals(recht) ? GMAIL_SEND : "gmailconcept".equals(recht) ? GMAIL_CONCEPT : FacturenGmail.SCOPE);
     }
 
     /** Rechten (bijv. "drive,gmail") → de scopes voor Google. */
@@ -53,6 +53,7 @@ final class FacturenDrive {
         if (rechten == null || rechten.contains("drive")) b.append(SCOPE);
         if (rechten != null && rechten.matches(".*\\bgmail\\b.*")) b.append(b.length() > 0 ? " " : "").append(FacturenGmail.SCOPE);
         if (rechten != null && rechten.contains("gmailsend")) b.append(b.length() > 0 ? " " : "").append(GMAIL_SEND);
+        if (rechten != null && rechten.contains("gmailconcept")) b.append(b.length() > 0 ? " " : "").append(GMAIL_CONCEPT);
         return b.length() == 0 ? SCOPE : b.toString();
     }
 
@@ -64,6 +65,17 @@ final class FacturenDrive {
         if (!heeftRecht(c, "gmailsend")) throw new Exception("Geef Tools het recht om met Gmail te versturen (Facturen → Koppelingen → Google)");
         JSONObject r = stuur(c, "POST", "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media", mime, "message/rfc822");
         if (r.optString("id", "").isEmpty()) throw new Exception("Gmail: niet verstuurd");
+    }
+
+    /** Concepten klaarzetten in Gmail (een ontvangen reistoestemming beantwoorden); versturen doet Rene zelf in Gmail. */
+    static final String GMAIL_CONCEPT = "https://www.googleapis.com/auth/gmail.compose";
+
+    /** Een concept maken (drafts.create, multipart/related met de draad en de mail). Geeft {id, message}. */
+    static JSONObject gmailConcept(Context c, byte[] body, String type) throws Exception {
+        if (!heeftRecht(c, "gmailconcept")) throw new Exception("Geef Tools het recht om concepten in Gmail te maken (Facturen → Instellingen → Koppelingen → Google)");
+        JSONObject r = stuur(c, "POST", "https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=multipart", body, type);
+        if (r.optString("id", "").isEmpty()) throw new Exception("Gmail: geen concept gemaakt");
+        return r;
     }
 
     private static final Object TOKEN_LOCK = new Object();

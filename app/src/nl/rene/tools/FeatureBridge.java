@@ -211,7 +211,7 @@ public class FeatureBridge {
      * Een ID-kopie of formulier met gegevens uit Stamgegevens alleen maken terwijl de app in beeld is (bij de aanroep en nu):
      * tijdens het kiezen van een kaartfoto is de sessie nog even open, maar dan mag er niets met die gegevens gebeuren.
      */
-    private void masterVoor(boolean bijAanroep) throws MasterError {
+    void masterVoor(boolean bijAanroep) throws MasterError {
         if (!bijAanroep || !a.masterForeground) throw new MasterError(Taal.T("Ontgrendel de stamgegevens opnieuw"));
     }
     @JavascriptInterface public void idCopySave(String revision, String plan) {

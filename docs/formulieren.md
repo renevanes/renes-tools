@@ -9,6 +9,15 @@ Maak daarna de PDF. Via **Bekijken en afdrukken**, **Opslaan als…** en **Delen
 
 De invoer blijft uitsluitend in het geheugen. Er is geen netwerkverkeer voor invullen, voorbeeld of export. Alleen **Officiële bron openen** opent de website in de browser. Concepten gaan niet naar localStorage, backups, zoekindexen of statistieken. Een automatische interface-update wacht zolang er formulierinvoer is. **Formulier leegmaken** wist het concept; eerder gemaakte PDF’s blijven beschikbaar.
 
+## Een ontvangen verzoek ondertekenen
+
+Heeft de andere ouder het formulier al ingevuld en gemaild, dan gebruik je **PDF → Formulieren invullen → Ontvangen verzoek ondertekenen** (alleen in de GitHub-versie). Tools zoekt met de Google-koppeling van Facturen (Gmail, alleen lezen) in je mail van de laatste 7 dagen naar een PDF die op een reistoestemming lijkt; hoe ver terug, de zoekwoorden en eventueel vaste afzenders stel je in bij **Waar zoeken**. Je kiest de bijlage en ziet het formulier.
+
+- **Ondertekenen**: kies of je toestemminggever 1 of 2 bent; Tools zet datum, plaats en (als je dat aan laat) je eigen bewaarde handtekening op beide handtekeninglijnen van die toestemminggever (pagina 1 en 2). Zelf iets aanvullen of verbeteren kan per veld of met **Overnemen uit Stamgegevens**; alleen wat je invult komt erop, de BSN nooit. Is het niet het officiële formulier (andere maten), dan zegt het scherm dat je in het voorbeeld moet kijken of alles goed staat.
+- **Paspoortkopie**: via Stamgegevens naar ID-kopie afschermen, met ontvanger en doel ingevuld. Standaard staan alleen BSN, strook en QR-code aan (zwart); pasfoto, documentnummer en handtekening kun je zelf aanzetten. Je controleert elke pagina zoals altijd.
+- **Antwoord**: Tools zet een concept in je eigen Gmail, als antwoord in dezelfde draad, aan de afzender van het verzoek (of het Reply-To-adres), met het ondertekende formulier en de kopie als bijlage. Tools verstuurt niets. Daarvoor is het recht **Gmail: concepten klaarzetten** nodig (Facturen → Instellingen → Koppelingen → Google; scope `gmail.compose`). Daarna gaan beide PDF's vanzelf de documentenkluis in, net als wat je verlaat zonder concept.
+- Het ontvangen formulier staat alleen in het geheugen en is weg zodra je het scherm verlaat (behalve naar Stamgegevens, ID-kopie of de Google-koppeling).
+
 ## Snel invullen met vaste gegevens
 
 Voor de reistoestemming stel je één keer **vaste gegevens** in: wie er reist, wie meegaat en wie toestemming geeft. Daarna is het per reis: **PDF → Formulieren invullen → Nieuwe reis invullen** (hoofdknop op de start), ontgrendelen, de eerste en laatste reisdag en het land (eventueel plaats en meer) invullen en **Formulier invullen**. Je komt direct op de controlestap met het voorbeeld.

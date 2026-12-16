@@ -58,6 +58,7 @@ function fmStartRender(def,sections){
   if(!fm.bestand&&dirty&&fm.opgeslagen&&!fmNietBewaard())$('#pff-zelf-stand').textContent=t('{stand} · concept opgeslagen {wanneer}',{stand:$('#pff-zelf-stand').textContent,wanneer:fmtDT(fm.opgeslagen,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})});
   $('#pff-start-knop').textContent=dirty?t('Verder met invullen'):t('Formulier invullen');
   $('#pff-keuze').disabled=fm.busy;
+  const rvr=$('#fm-reisteken');if(rvr)rvr.hidden=!(fm.id==='reistoestemming'&&typeof rvKan==='function'&&rvKan());
 }
 function fmInvoer(f){
   const label=document.createElement('label');label.className='f';label.htmlFor='pff-v-'+f.id;label.textContent=f.label+(f.required?' *':'');

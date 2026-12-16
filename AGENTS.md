@@ -39,7 +39,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).
 - `web/src/script/01-testbrug.js` — de nagebootste Android-brug voor de tests (in de app zelf weggelaten).
-- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
+- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends ReisBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
 - `web/start.html` — de Telefoon-skin (eigen startscherm); `tests/` — Java- en interfacetests; `tools/` — hulpscripts.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
@@ -1225,6 +1225,27 @@ achtergrond (`FacturenJob`, onzichtbare WebView) of terwijl Rene meekijkt (`Fact
   Google-project (koppelen met het Google-account op de telefoon via `FacturenGoogleToestel`/AccountManager en een Android-client met pakketnaam en SHA-1, of via de browser met een desktop-client), alleen de rechten `drive.file`; Gmail `gmail.readonly` en, als Rene het aanvinkt, `gmail.send`) en zijn eigen Eigen Cloud (`/api/mail/send` naar zichzelf).
   Aanleveren gaat alleen naar de ontvangers die Rene zelf instelt (zijn accountant of boekhouder). Geen andere
   bestemmingen toevoegen zonder Rene. Nieuwe bestemming = ook in `Facturen.aflever` (met opnieuw proberen bij een fout).
+
+## Reisverzoek ondertekenen (een ontvangen reistoestemming)
+Wens van Rene (16-12-2026; keuzes: concept in Gmail, paspoortkopie standaard alleen BSN, strook en QR zwart). Scherm
+`s-reisteken` (`41b-reisverzoek.html`, `72b-reisverzoek.js`, prefix `rv`; rij `#fm-reisteken` op Formulieren bij de
+reistoestemming); Java `ReisVerzoek` (zuiver deel in `ReisVerzoekTest`), `ReisBridge`. Niet in de Play-versie.
+- **Zoeken** via de Google-koppeling van Facturen (recht `gmail`, alleen lezen): `ReisVerzoek.zoekvraag` (PDF-bijlage,
+  `newer_than`, zoekwoorden ook als bestandsnaam, eventueel `from:`), hooguit `MAX_MAILS`. Instellingen in store `reisZoek`
+  (`dagen` uit `RV_DAGEN`, standaard 7; `woorden`; `afzenders`), de plaats in `reisPlaats`, een eigen tekst in `reisTekst`.
+- **Het formulier** (`laad`) staat alleen in het geheugen van Java (`pdf`, `mail`), weg bij `reisSluit` (verlaten, behalve
+  naar `RV_ONDERWEG`) of als de app stopt. Voorbeeld via een tijdelijk bestand in de cache dat meteen weg gaat.
+- **Ondertekenen**: `rvLaag` tekent alleen het blok van de gekozen toestemminggever (`FM_REIS_POS`, zonder BSN), datum,
+  plaats en Renes eigen handtekening op beide lijnen (`RV_SIG`); `ReisVerzoek.maak` met `PdfEditor.layers`/`PdfOverlay.write`.
+  Met gegevens uit Stamgegevens (`cmPick`) via `MasterExport` zoals een formulier (`masterFormBound`).
+- **Paspoortkopie**: `idc.voorReis` (ontvanger, doel) en `idCopyUitStam`; `idCopyAanStandaard` zet dan alleen de velden die
+  weg moeten aan. `onIdCopySaved` geeft de kopie aan `rvKopieKlaar` in plaats van `kcNaMaken`.
+- **Concept** (`ReisVerzoek.concept`, recht `gmailconcept` = `gmail.compose`, `FacturenDrive.gmailConcept`): drafts.create
+  in dezelfde draad (`threadId`, In-Reply-To, References), altijd aan het adres uit de mail (Reply-To, anders From; de
+  interface kan het niet kiezen), bijlagen alleen uit Gemaakt (`PdfTools.output`, hooguit 5, samen `MAX_BIJLAGEN`). Tools
+  verstuurt niets. Daarna (en bij verlaten zonder concept) gaan formulier en kopie via `kcNaMaken` de kluis in.
+- Tekst uit de mail (onderwerp, afzender, bestandsnaam) alleen met `textContent` en `translate="no"`. Logsoort `REISVERZOEK`
+  alleen aantallen en vaste woorden. Tests: `tests/ui/reisverzoek.test.js`, `ReisVerzoekTest`.
 
 ## Bonnetjes (losse kassabonnen in het facturendossier)
 Wens van Rene (08-12-2026: diners en losse aankopen fotograferen, in het dossier, en naar de boekhouder). Knop Bonnetje

@@ -5,7 +5,7 @@ const bz = { t: 0, sleutel: '' };
 
 /* Bij welke tool een soort hoort (het begin van de soort) en wat er gebeurt (een woord in de soort). */
 const BZ_TOOL = [
-  ['kluis', 'kluis'], ['vergelijken', 'pdf'], ['id-copy', 'pdf'], ['idkopie', 'pdf'], ['pdf', 'pdf'], ['sig-image', 'pdf'], ['handtekening', 'pdf'], ['rotate', 'pdf'],
+  ['kluis', 'kluis'], ['vergelijken', 'pdf'], ['id-copy', 'pdf'], ['idkopie', 'pdf'], ['pdf', 'pdf'], ['sig-image', 'pdf'], ['handtekening', 'pdf'], ['rotate', 'pdf'], ['reis', 'pdf'],
   ['facturen', 'facturen'], ['factuur', 'facturen'], ['bonnetje', 'facturen'], ['bonnetjes', 'facturen'], ['bank', 'bank'], ['betalen', 'betalen'], ['master', 'masterdata'], ['kaartfoto', 'masterdata'],
   ['herstel', 'herstel'], ['restore', 'backup'], ['archive', 'backup'], ['allbackup', 'backup'], ['backupmap', 'backup'], ['oude-backups', 'backup'], ['terugzetten', 'backup'],
   ['spotify', 'spotify'], ['nieuws', 'nieuws'], ['signalen', 'signalen'], ['pakketten', 'pakketten'], ['toiletten', 'wc'], ['agenda', 'agenda'],
@@ -26,6 +26,9 @@ function bzWat(soort){
   if (s === 'bonnetje-bewaren') return t('Bonnetje bewaren');
   if (s === 'bonnetje-openen') return t('Bonnetje openen…');
   if (s === 'kluis-scan') return t('Brief scannen');
+  if (s === 'reis-laden') return t('Formulier ophalen…');
+  if (s === 'reis-maken') return t('Ondertekend formulier maken…');
+  if (s === 'reis-concept') return t('Concept in Gmail klaarzetten…');
   if (s === 'doclezer') return t('Bestand verwerken');
   if (s === 'doclezer-pdf') return t('Omzetten naar PDF');
   if (s === 'opml' || s === 'opml-maak') return t('Abonnementen overzetten');

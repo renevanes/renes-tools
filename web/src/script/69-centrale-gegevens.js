@@ -103,6 +103,7 @@ function cmLockedUI(){
   cm.token='';cm.openT0=0;cmClearCentral();for(const [id,p] of cm.pending)if(!p.publicRequest)cm.pending.delete(id);
   if(cm.picker){cm.picker.record=null;cm.picker.fields={};}
   if(fm.masterSensitive){fm.busy=false;if(typeof fmConceptVanzelf==='function')fmConceptVanzelf();cmClearFormDOM();fm.exportToken='';fm.masterSensitive=false;fmInit(fm.id);if(typeof fmConceptLaad==='function')fmConceptLaad();if(current==='formulieren')fmRender();} // eigen invoer blijft als concept; gegevens uit Stamgegevens niet
+  if(typeof rv!=='undefined'&&rv.masterSensitive){rv.masterSensitive=false;rv.waarden={};rv.bestand='';if(current==='reisteken'){rvVeldenRender();rvWijzig();}}
   if(idc.masterSensitive){idc.masterSensitive=false;idc.busy=false;idc.loading=false;idCopyReset(current==='idcopy');idCopyControls();}
   if(cmZone(current)&&$('#modal').classList.contains('on'))closeModal(null);
   if(cmZone(current)&&sigOpen())sigClose();
@@ -370,7 +371,7 @@ function cmResetReady(){$('#cm-reset').disabled=$('#cm-reset-word').value!==t('W
 function cmReset(){if($('#cm-reset-word').value!==t('WISSEN')||cm.resetting)return;cm.resetting=true;cmNote(t('Bevestig het wissen op je telefoon.'));cmRequest('masterReset',['WISSEN'],()=>{cm.resetting=false;cmLockedUI();if(current==='cmwis')show('masterdata');cmNote(t('Stamgegevens en activiteiten zijn gewist.'));},true);}
 function cmPick(source,role,mapping,apply){
   if(cm.picker)return;cm.picker={source,role,mapping,apply,record:null,fields:{},origin:current,focus:document.activeElement};
-  $('#cm-picker').hidden=false;$('#cm-pick-target').textContent=t('Onderdeel: {naam}',{naam:source==='formulieren'?t('Formulieren invullen'):t('ID-kopie anonimiseren')});
+  $('#cm-picker').hidden=false;$('#cm-pick-target').textContent=t('Onderdeel: {naam}',{naam:source==='formulieren'?(current==='reisteken'?t('Reisverzoek ondertekenen'):t('Formulieren invullen')):t('ID-kopie anonimiseren')});
   $('#cm-pick-search').value='';$('#cm-pick-list').replaceChildren();$('#cm-pick-fields').replaceChildren();$('#cm-sensitive-row').hidden=true;$('#cm-apply').disabled=true;
   dialogFocus.base($('#s-'+current),true);cmPrivacy(true);$('#cm-pick-title').focus();
 }
@@ -405,7 +406,7 @@ function cmApply(){
 }
 function cmClosePicker(){
   const pick=cm.picker;if(!pick)return;cm.picker=null;$('#cm-picker').hidden=true;dialogFocus.base($('#s-'+pick.origin),false);
-  cm.records=[];$('#cm-pick-list').replaceChildren();$('#cm-pick-fields').replaceChildren();$('#cm-pick-search').value='';$('#cm-sensitive').checked=false;cmPrivacy(current==='formulieren'&&!!fm.masterSensitive||current==='idcopy'&&!!idc.masterSensitive);
+  cm.records=[];$('#cm-pick-list').replaceChildren();$('#cm-pick-fields').replaceChildren();$('#cm-pick-search').value='';$('#cm-sensitive').checked=false;cmPrivacy(current==='formulieren'&&!!fm.masterSensitive||current==='idcopy'&&!!idc.masterSensitive||current==='reisteken'&&typeof rv!=='undefined'&&!!rv.masterSensitive);
   if(pick.focus&&pick.focus.isConnected)pick.focus.focus();
 }
 function cmFormPick(){
@@ -415,7 +416,7 @@ function cmFormPick(){
   cmPick('formulieren',role,mapping,fields=>{for(const [key,value] of Object.entries(fields))if(mapping[key]){fm.values[mapping[key].id]=value;fm.stam.add(mapping[key].id);}fm.masterSensitive=true;fm.meer={};fmWijzig();fmRender();});
 }
 function cmIdPick(){if(idc.busy||idc.loading)return;cmPick('idcopy','ontvanger',{ontvanger:{current:()=>$('#id-recipient').value}},fields=>{idc.masterSensitive=true;$('#id-recipient').value=fields.ontvanger;idCopyWatermarkChanged();});}
-function cmNavigation(name){if(cm.picker)cmClosePicker();if(cmZone(current)&&!cmZone(name))cmLeave();else if(name!==current&&!(cmZone(current)&&cmZone(name)))cmPrivacy(name==='formulieren'&&!!fm.masterSensitive||name==='idcopy'&&!!idc.masterSensitive);}
+function cmNavigation(name){if(cm.picker)cmClosePicker();if(cmZone(current)&&!cmZone(name))cmLeave();else if(name!==current&&!(cmZone(current)&&cmZone(name)))cmPrivacy(name==='formulieren'&&!!fm.masterSensitive||name==='idcopy'&&!!idc.masterSensitive||name==='reisteken'&&typeof rv!=='undefined'&&!!rv.masterSensitive);}
 const cmFmInit=fmInit;fmInit=function(id){cmFmInit(id);fm.masterSensitive=false;Android.masterReleaseForm();};
 const cmIdReset=idCopyReset;idCopyReset=function(secure=true){idc.masterSensitive=false;cmIdReset(secure);};
 const cmFmRender=fmRender;fmRender=function(){if(fm.masterSensitive&&!cmState().open){cmLockedUI();return;}cmFmRender();const s=fmSecties()[fm.step];$('#cm-form-pick').hidden=!s||!s.fields.some(f=>/^(kind|begeleider[12]|gever[12])-/.test(f.id)||f.id==='accommodatie');$('#cm-form-pick').disabled=fm.busy;};

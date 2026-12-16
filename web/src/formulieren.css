@@ -26,3 +26,5 @@
 .pff-meer[open]>summary::before,.pff-alles[open]>summary::before{transform:rotate(180deg)}
 .pff-alles{border-top:1px solid var(--line);margin-top:16px}
 #pff-verloop{white-space:pre-line}
+.rv-let{color:var(--primary)}
+#rv-lijst .strow small{white-space:normal}

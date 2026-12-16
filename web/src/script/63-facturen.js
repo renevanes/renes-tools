@@ -169,8 +169,8 @@ function faRender(geenLaad){
   $('#fa-gd-stand').classList.toggle('bad', !!gd.accountWeg);
   if (!$('#fa-gd-sha1').textContent) { const k = rdJson(Android.facturenAppSleutel(), {}); $('#fa-gd-pakket').textContent = k.pakket || 'nl.rene.tools'; $('#fa-gd-sha1').textContent = k.sha1 || t('(niet te lezen)'); }
   $('#fa-gd-rechten').textContent = gd.gekoppeld ? 'Gmail: ' + // taal-vast: "Gmail:" en "Drive:" zijn namen van diensten; de rest staat in t()
-     t(gd.rechtGmail ? '✓ facturen zoeken (alleen lezen)' : '– geen toegang') + ' · Drive: ' + t(gd.rechtDrive ? '✓ bewaren in de map Facturen' : '– geen toegang') + ' · ' + t('Versturen:') + ' ' + t(gd.rechtGmailSend ? '✓ aan je boekhouder' : '– nee') + '. ' + t('Tools ziet in Drive alleen zijn eigen mappen.') : '';
-  if (gd.gekoppeld) { $('#fa-gd-r-gmail').checked = !!gd.rechtGmail || $('#fa-gd-r-gmail').checked; $('#fa-gd-r-drive').checked = !!gd.rechtDrive; $('#fa-gd-r-send').checked = !!gd.rechtGmailSend || $('#fa-gd-r-send').checked; }
+     t(gd.rechtGmail ? '✓ facturen zoeken (alleen lezen)' : '– geen toegang') + ' · Drive: ' + t(gd.rechtDrive ? '✓ bewaren in de map Facturen' : '– geen toegang') + ' · ' + t('Versturen:') + ' ' + t(gd.rechtGmailSend ? '✓ aan je boekhouder' : '– nee') + (gd.rechtGmailConcept ? ' · ' + t('Concepten: ✓ klaarzetten') : '') + '. ' + t('Tools ziet in Drive alleen zijn eigen mappen.') : '';
+  if (gd.gekoppeld) { $('#fa-gd-r-gmail').checked = !!gd.rechtGmail || $('#fa-gd-r-gmail').checked; $('#fa-gd-r-drive').checked = !!gd.rechtDrive; $('#fa-gd-r-send').checked = !!gd.rechtGmailSend || $('#fa-gd-r-send').checked; $('#fa-gd-r-concept').checked = !!gd.rechtGmailConcept || $('#fa-gd-r-concept').checked; }
   $('#fa-gd-knop').textContent = gd.gekoppeld ? 'Opnieuw koppelen met deze rechten' : 'Koppelen met Google';
   $('#fa-gd-toestel').textContent = gd.gekoppeld && gd.viaToestel ? 'Opnieuw toestemming geven met deze rechten' : 'Google-account kiezen';
   if (!gd.gekoppeld && gd.clientId && !$('#fa-gd-id').value) $('#fa-gd-id').value = gd.clientId;
@@ -203,7 +203,7 @@ function faSamenvatting(){
   zet('fa-sum-geen', geen ? tn(geen, '{n} bijlage', '{n} bijlagen') : t('Nog niets overgeslagen'));
   zet('fa-sum-dos', faSt.dossier ? tn(faSt.dossier, '{n} factuur met alle gegevens', '{n} facturen met alle gegevens') : t('Nog leeg'));
   zet('fa-sum-aanl', faSt.ontvangers ? tn(faSt.ontvangers, '{n} ontvanger', '{n} ontvangers') : t('Nog geen ontvanger (bijv. je boekhouder)'));
-  zet('fa-sum-google', gd.gekoppeld ? [gd.rechtGmail ? 'Gmail' : '', gd.rechtDrive ? 'Drive' : '', gd.rechtGmailSend ? 'versturen' : ''].filter(Boolean).join(', ') + (gd.gebruiker ? ' · ' + gd.gebruiker : '') : 'Niet gekoppeld');
+  zet('fa-sum-google', gd.gekoppeld ? [gd.rechtGmail ? 'Gmail' : '', gd.rechtDrive ? 'Drive' : '', gd.rechtGmailSend ? 'versturen' : '', gd.rechtGmailConcept ? 'concepten' : ''].filter(Boolean).join(', ') + (gd.gebruiker ? ' · ' + gd.gebruiker : '') : 'Niet gekoppeld');
 }
 /* Overzicht: deze maand per leverancier, en per maand wat er binnenkwam */
 function faMaandRender(){
@@ -577,7 +577,7 @@ window.onFacturenMap = function(fout){
 };
 /** De aangevinkte rechten ("gmail,drive,gmailsend"), of '' met een melding. */
 function faGdRechten(){
-  const rechten = [$('#fa-gd-r-gmail').checked ? 'gmail' : '', $('#fa-gd-r-drive').checked ? 'drive' : '', $('#fa-gd-r-send').checked ? 'gmailsend' : ''].filter(Boolean).join(',');
+  const rechten = [$('#fa-gd-r-gmail').checked ? 'gmail' : '', $('#fa-gd-r-drive').checked ? 'drive' : '', $('#fa-gd-r-send').checked ? 'gmailsend' : '', $('#fa-gd-r-concept').checked ? 'gmailconcept' : ''].filter(Boolean).join(',');
   if (!rechten) $('#fa-gd-msg').textContent = 'Vink aan waarvoor Tools Google mag gebruiken (Gmail en/of Drive).';
   return rechten;
 }
@@ -594,9 +594,9 @@ function faGdKoppel(){
   if (!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id)) { $('#fa-gd-msg').textContent = 'Een Client ID van Google eindigt op .apps.googleusercontent.com. Kopieer hem uit je Google-project.'; return; }
   const gd = faSt.drive || {};
   if (!geheim && (!gd.heeftGeheim || id !== gd.clientId)) { $('#fa-gd-msg').textContent = t(gd.heeftGeheim ? 'Vul ook het Client secret in (nieuwe Client ID = ook een nieuw secret).' : 'Vul ook het Client secret in.'); return; }
-  const rechten = [$('#fa-gd-r-gmail').checked ? 'gmail' : '', $('#fa-gd-r-drive').checked ? 'drive' : '', $('#fa-gd-r-send').checked ? 'gmailsend' : ''].filter(Boolean).join(',');
+  const rechten = [$('#fa-gd-r-gmail').checked ? 'gmail' : '', $('#fa-gd-r-drive').checked ? 'drive' : '', $('#fa-gd-r-send').checked ? 'gmailsend' : '', $('#fa-gd-r-concept').checked ? 'gmailconcept' : ''].filter(Boolean).join(',');
   if (!rechten) { $('#fa-gd-msg').textContent = 'Vink aan waarvoor Tools Google mag gebruiken (Gmail en/of Drive).'; return; }
-  const zonder = [!rechten.includes('drive') && faSt.leveranciers.some(l => l.drive) ? 'Drive (leveranciers bewaren daar)' : '', !/\bgmail\b/.test(rechten) && faSt.leveranciers.some(l => l.soort === 'mail') ? 'Gmail (leveranciers zoeken daar)' : '', !rechten.includes('gmailsend') && (faSt.drive || {}).rechtGmailSend ? 'Versturen met Gmail (aan je boekhouder)' : ''].filter(Boolean);
+  const zonder = [!rechten.includes('drive') && faSt.leveranciers.some(l => l.drive) ? 'Drive (leveranciers bewaren daar)' : '', !/\bgmail\b/.test(rechten) && faSt.leveranciers.some(l => l.soort === 'mail') ? 'Gmail (leveranciers zoeken daar)' : '', !rechten.includes('gmailsend') && (faSt.drive || {}).rechtGmailSend ? 'Versturen met Gmail (aan je boekhouder)' : '', !rechten.includes('gmailconcept') && (faSt.drive || {}).rechtGmailConcept ? 'Concepten in Gmail (reisverzoek beantwoorden)' : ''].filter(Boolean);
   if (zonder.length && !faGdKoppel._ok) { askConfirm(t('Minder rechten?'), t('Zonder {wat} werken die leveranciers niet meer tot je het weer aanzet.', { wat: zonder.map(x => t(x)).join(t(' en ')) }), t('Toch koppelen'), () => { faGdKoppel._ok = true; try { faGdKoppel(); } finally { faGdKoppel._ok = false; } }); return; }
   const e = Android.facturenDriveKoppel(id, geheim, rechten);
   $('#fa-gd-geheim').value = '';

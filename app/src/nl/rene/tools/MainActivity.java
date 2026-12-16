@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
         try { startActivityForResult(i, REQ_FACT_PDF); }
         catch (ActivityNotFoundException e) { js("onFacturenToegevoegd", "{\"error\":\"Bestanden kiezen lukt niet op deze telefoon\"}"); }
     }
-    /** Welke rechten (gmail, drive, gmailsend) bij het kiezen van het Google-account op de telefoon. */
+    /** Welke rechten (gmail, drive, gmailsend, gmailconcept) bij het kiezen van het Google-account op de telefoon. */
     String googleRechten = "";
 
     /** Google koppelen met een account op de telefoon: eerst kiezen, dan vraagt Android toestemming. */
