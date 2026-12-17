@@ -25,6 +25,11 @@ const path=require('path');
   await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>current+'/'+uiTabNu('#id-stappen')),'idcopy/watermerk','terug: een stap terug');
   await p.click('#id-tab-controleren');
   assert.match(await p.textContent('#id-stap-controleren .id-stapuitleg'),/Zo wordt de kopie/);
+  // Bij Controleren verandert de foto niet, ook niet als Vlak tekenen nog aan stond
+  await p.evaluate(()=>idCopyModus('teken'));const vlakVoor=await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length);
+  {await p.locator('#id-layer').scrollIntoViewIfNeeded();const b=await p.locator('#id-layer').boundingBox();await p.mouse.move(b.x+b.width*.1,b.y+b.height*.1);await p.mouse.down();await p.mouse.move(b.x+b.width*.5,b.y+b.height*.4,{steps:4});await p.mouse.up();}
+  assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),vlakVoor,'bij Controleren niets getekend');await p.evaluate(()=>idCopyModus('schuif'));
+  assert.match(await p.textContent('#id-nog'),/Vul bij Watermerk de ontvanger/,'zegt waarom de knop grijs is');
   // Schakelaars tonen hun stand (fout in 1.398: aan zag eruit als uit)
   const tgOk=()=>p.evaluate(()=>[...document.querySelectorAll('#s-idcopy .tg')].every(b=>b.classList.contains('on')===(b.getAttribute('aria-checked')==='true')));
   assert.equal(await tgOk(),true,'de kleur van elke schakelaar klopt met zijn stand');

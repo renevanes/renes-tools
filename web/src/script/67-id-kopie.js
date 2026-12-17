@@ -60,7 +60,7 @@ function idCopyWatermarkChanged(){idc.pages.forEach(p=>p.checked=false);idCopyPa
  * dan bij de pagina's, de schakelaar voor schermafbeeldingen onder Afschermen (weggaan wist het werk, dus hij moet hier blijven). */
 function idCopyKop(bezig){
   $('#s-idcopy').classList.toggle('id-bezig',!!bezig);const rij=$('#id-sa-rij');if(!rij)return;
-  if(bezig)$('#id-stap-afschermen').append(rij);else $('#id-status').after(rij);
+  if(bezig)$('#id-stap-afschermen').insertBefore(rij,$('#id-naar-merk'));else $('#id-status').after(rij);
 }
 /** Een schakelaar (.tg) aan of uit: de kleur volgt de klasse on, schermlezers aria-checked. */
 function idTg(el,aan){el.classList.toggle('on',!!aan);el.setAttribute('aria-checked',aan?'true':'false');}
@@ -180,7 +180,11 @@ function idCopyVerder(){if(idc.busy||idc.loading)return;const i=idCopyOpenPagina
 /** Wat er nog moet voor de kopie gemaakt kan worden (op Controleren). */
 function idCopyNog(){
   const el=$('#id-nog');if(!el)return;const niet=idc.pages.map((q,i)=>q.checked?0:i+1).filter(Boolean);
-  el.textContent=!idc.pages.length?'':niet.length?(idc.pages.length===1?t('Vink de pagina af als hij klopt.'):tn(niet.length,'Pagina {lijst} is nog niet gecontroleerd.','Pagina\'s {lijst} zijn nog niet gecontroleerd.',{lijst:niet.join(', ')})):'';
+  const zinnen=[];if(idc.pages.length&&niet.length)zinnen.push(idc.pages.length===1?t('Vink de pagina af als hij klopt.'):tn(niet.length,'Pagina {lijst} is nog niet gecontroleerd.','Pagina\'s {lijst} zijn nog niet gecontroleerd.',{lijst:niet.join(', ')}));
+  // de velden van het watermerk staan bij een andere stap: zeg waarom de knop grijs is
+  if(idc.pages.length&&idCopyMerk().aan&&['id-recipient','id-purpose','id-date'].some(id=>!$('#'+id).value.trim()))zinnen.push(t('Vul bij Watermerk de ontvanger, het doel en de datum in.'));
+  if(idc.pages.length&&!idc.pages.some(q=>idCopyVlakken(q).length))zinnen.push(t('Er is nog niets afgeschermd (stap Afschermen).'));
+  el.textContent=zinnen.join(' ');
 }
 /* De hele pagina in beeld zonder vergroten (wens van Rene: verder uitzoomen, op de telefoon was niet alles te zien). */
 function idCopyFit(){
@@ -235,8 +239,8 @@ idc.bz=beeldZoom($('#id-scroll'),{inhoud:$('#id-paper'),balk:$('#id-zoom'),id:'i
 function idCopyPoint(e){const b=$('#id-layer').getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))];}
 $('#id-layer').addEventListener('pointerdown',e=>{
   if(idc.busy||idc.loading||!idc.meta||idc.bz.bezig())return;
-  // Bij Kopie maken is de foto alleen het voorbeeld: schuiven door een vergrote foto kan, vlakken veranderen niet
-  if($('#id-work').dataset.stap==='maken'){idc.bz.schuif(e);return;}
+  // Bij Watermerk en Controleren is de foto alleen het voorbeeld: schuiven door een vergrote foto kan, vlakken veranderen niet
+  if($('#id-work').dataset.stap!=='afschermen'){idc.bz.schuif(e);return;}
   const q=idCopyPoint(e);
   if(idc.modus==='teken'){idc.point=q;e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();return;}
   // Eerst tikken = kiezen; alleen een gekozen vlak sleep je (anders schuift de vergrote foto, ook over een groot vlak heen)
