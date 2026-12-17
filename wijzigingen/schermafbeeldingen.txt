@@ -1,2 +1,0 @@
-Schermafbeeldingen toestaan bij ID-kopie afschermen, Stamgegevens en Bankzaken: per onderdeel aan te zetten bij Instellingen → Schermafbeeldingen (en bij ID-kopie op het scherm zelf); standaard afgeschermd, vanaf Android 13.
-ID-kopie afschermen: het voorbeeld wordt niet meer heel klein (ook niet na het toetsenbord of met een staande foto).
