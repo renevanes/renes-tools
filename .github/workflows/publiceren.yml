@@ -106,6 +106,7 @@ jobs:
       TOOLS: ${{ github.workspace }}/../toolchain
       TESTED_SOURCE_SHA: ${{ github.sha }}
       UI_GETEST: ${{ needs.interface.outputs.getest }}
+      UI_GETEST_BRON: ${{ needs.interface.outputs.getest_bron }}
     steps:
       - name: Is het geheim er?
         id: gate

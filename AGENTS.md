@@ -590,7 +590,12 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    ./publish.sh`: dezelfde merge, versie en wijzigingslog, zonder sleutel of push; daarna bouwen met een testsleutel,
    Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over vier machines, met de
    vingerafdruk pas terug als elk deel slaagde). De taak publiceren slaat de interfacetests alleen
-   over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is, anders draait hij ze zelf; de
+   over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is. Is alleen de bron gelijk (een andere
+   run publiceerde intussen een versie, dus alleen versienummer en wijzigingslog anders: `UI_GETEST_BRON`, het bestand
+   `voorbereid.txt.bron`), dan draait hij alleen de tests die die gegevens lezen (`run-ui.sh` met `UI_ALLEEN=versie`: wie
+   `CHANGELOG`, `VERSION_NAME`/`VERSION_CODE`, `seenVersion`, Wat is er nieuw e.d. noemt, plus `prestaties`; keuze van
+   Rene, 17-12-2026: dat deed eerst 10 minuten alles opnieuw binnen het slot, en bij drukte liep de wachtrij op tot een
+   half uur). Leest een nieuwe test versie of wijzigingslog, noem dan een van die namen erin. Anders draait hij alles; de
    Java-tests draait hij altijd (`WebSigTest` controleert de echte handtekening). `tests/publicatie-voorbereiden.sh` bewaakt dat.
    Een interfacetest die iets van de Java-tests nodig heeft (archieven in `herstel`, `sec`) slaat lokaal over als dat
    ontbreekt, maar faalt in CI (`process.env.CI`): daar draaien de Java-tests altijd eerst.
@@ -909,7 +914,7 @@ een onafhankelijke review, en melden kort in hun eigen sessie wat er gepubliceer
 | Werklijst | woensdag 10:37 | de belangrijkste `doen`- en `openstaand`-punten bouwen |
 | Prestaties en stabiliteit | donderdag 11:17 | vastlopers, haperingen, opstarttijd, geheugen, accu en trage schermen meten en het grootste probleem oplossen; logboek in het issue "Prestaties en stabiliteit: logboek" |
 | Beveiliging | vrijdag 09:47 | elke week één gebied (of deel) uit "Beveiliging" grondig nalopen en oplossen met tests; vangnetten bouwen (kwaadaardige tekst op elk scherm, lijst van toestemmingen en geëxporteerde onderdelen, vaste adressen via https); logboek in het issue "Beveiliging: logboek" |
-| Betrouwbaarheid en schermcheck | vrijdag 13:23 | wankele tests, CI en telefoontest; één scherm kritisch nalopen (logboek in het issue "Schermcheck: logboek") |
+| Betrouwbaarheid en schermcheck | vrijdag 13:23 | wankele tests, CI en telefoontest; doorlooptijden van bouwen, testen en publiceren meten en de grootste wachttijd verkorten zonder minder te testen (logboek in het issue "Doorlooptijden: logboek"); één scherm kritisch nalopen (logboek in het issue "Schermcheck: logboek") |
 
 De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck houdt deze tabel en de taken gelijk.
 
