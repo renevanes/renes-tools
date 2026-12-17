@@ -749,6 +749,7 @@ const SET_EXCLUDE = [
   ['#he-ov-list, #he-nacht-list, #he-ov-bk, #he-ov-bkdagen, #he-recentn', 'Regels, volgorde en keuzes van het overzicht en de onderdelen op het startscherm (één voor één aan te passen bij Startscherm aanpassen)'],
   ['#er-font, #er-line, #er-margin, #er-align, #er-theme, #er-mode, #er-filters, #er-sort, #er-tabs', 'Navigatie en leesweergave in de boeklezer, geen algemene appinstellingen'],
   ['#s-masterdata input, #s-masterdata select, #s-cmedit input, #s-cmedit select, #s-cmedit textarea, #s-cmlog input, #s-cmwis input, #cm-picker input, #s-cmkaart button, #s-cmkaart input, #s-cmai button', 'Centrale persoonsgegevens en expliciete vrijgave; geen toegang via de assistent (ook wat de assistent mag weten kies je zelf, in de kluis)'],
+  ['#s-idcopy select, #id-toon-vlakken, #id-toon-merk, #id-merk-aan', 'ID-kopie: voorbeeld vergelijken en het watermerk (aan of uit voor deze kopie, opmaak) kiest Rene zelf bij het maken; nooit de assistent'],
   ['#s-idcopy input, #s-idcopy .id-modus', 'Tijdelijke ID-afscherming, verschuiven of tekenen en controle per pagina; deze keuzes maakt de gebruiker zelf, nooit de assistent'],
   ['#rp-time, #rp-days', 'Auto redial op een tijdstip hoort bij een nummer; dat plan je op het scherm (zie redial.planning)'],
   ['#wa-cats', 'De selectie van WhatsApp-mappen kies je op het scherm'],
