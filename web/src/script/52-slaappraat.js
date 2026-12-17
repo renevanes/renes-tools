@@ -129,7 +129,7 @@ function slProbe(){
 function slRemToggle(){
   const on = !!(slSt.set || {}).remindAt;
   if (!on && slSt.notifOk === false) { Android.permRequest('notif'); toast('Sta meldingen toe en tik dan opnieuw'); return; }
-  slSet('remindAt', on ? '' : ($('#sl-rem').value || '22:30'));
+  slSet('remindAt', on ? '' : (($('#sl-rem') || {}).value || '22:30')); // het scherm is misschien nog niet geopend (ui-later)
   if (!on) toast(t('Elke avond een herinnering om {tijd}', { tijd: fmtHm((slSt.set || {}).remindAt || '22:30') }));
 }
 function slSetRem(){ const v = $('#sl-rem').value; if (v) slSet('remindAt', v); }
@@ -146,7 +146,7 @@ function slToggle(){
 function slSet(name, v){ const e = Android.sleepSet(name, String(v)); if (e) { toast(e); return; } slLoad(); if (current === 'sleepset') slsRender(); else slRender(); }
 function slSwitch(name){ const set = slSt.set || {}; const now = name === 'transcribe' || name === 'quiet' || name === 'direct' || name === 'keepNoise' ? set[name] !== false : !!set[name]; slSet(name, !now ? 'true' : 'false'); }
 function slSetStop(){ const v = $('#sl-stop').value; if (v) slSet('stopAt', v); }
-function slStopToggle(){ const on = !!(slSt.set || {}).stopAt; slSet('stopAt', on ? '' : ($('#sl-stop').value || '07:30')); }
+function slStopToggle(){ const on = !!(slSt.set || {}).stopAt; slSet('stopAt', on ? '' : (($('#sl-stop') || {}).value || '07:30')); }
 
 /* ---------- één nacht ---------- */
 function slOpen(i){ const n = (slSt.nights || [])[i]; if (!n) return; slNightId = n.id; show('sleepnight'); }

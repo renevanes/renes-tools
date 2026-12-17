@@ -31,6 +31,7 @@ function agsElkeTekst(m){
 
 function agsRender(){
   const d = agsLaad();
+  if (!$('#ags-stand-t')) return; // het scherm is nog niet geopend (ui-later)
   if (!agsKan()) { uiHtml($('#ags-stand-t'), esc(t('Installeer de nieuwste versie van Tools om te synchroniseren.'))); return; }
   const cfg = d.cfg || {}, kort = d.kort || {};
   $('#ags-toestem').hidden = !!(d.perm && (d.schrijf || cfg.richting === 'van'));
