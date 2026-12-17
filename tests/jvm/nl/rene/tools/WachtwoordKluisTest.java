@@ -25,6 +25,7 @@ public class WachtwoordKluisTest {
 
     public static void main(String[] a) throws Exception {
         formaat();
+        momentopname();
         bewerken();
         samenvoegen();
         importVoorbeeld();
@@ -68,6 +69,28 @@ public class WachtwoordKluisTest {
             check(vind(kandidaat, "Mail").wachtwoord.equals("bron-geheim"));
             check(vind(kandidaat, "Conflict").wachtwoord.equals("lokaal-geheim"));
         }
+    }
+
+    /** Bewaren zet de kluis op een eigen draad om naar JSON: de momentopname moet alles bevatten en los staan van de kluis. */
+    static void momentopname() throws Exception {
+        WachtwoordKluis k = new WachtwoordKluis();
+        WachtwoordKluis.Item i = new WachtwoordKluis.Item();
+        i.titel = "Fietsclub"; i.gebruiker = "lid@voorbeeld.nl"; i.wachtwoord = "eerste"; i.map = "Hobby/Sport";
+        k.bewaar(i, 1000);
+        WachtwoordKluis.Item j = k.zoek(i.id).kopie(); j.wachtwoord = "tweede"; j.favoriet = true;
+        k.bewaar(j, 2000);
+        k.samenvoegen(WachtwoordKluis.KEEPASS, Collections.singletonList(bron("u1", "Bibliotheek", "boekenwurm", "pw1")), 3000);
+        k.verwijder(vind(k, "Bibliotheek").id, 4000);
+        k.hernoemMap("Hobby", "Vrije tijd");
+        k.sorteer();
+        String eerst = k.json();
+        WachtwoordKluis vast = k.kopieVoorImport();
+        check(vast.json().equals(eerst), "momentopname gelijk aan de kluis");
+        check(!vast.items.get(0).versies.isEmpty() && !vast.prullenbak.isEmpty(), "versies en prullenbak in de momentopname");
+        WachtwoordKluis.Item later = k.zoek(i.id).kopie(); later.wachtwoord = "derde"; later.titel = "Anders";
+        k.bewaar(later, 5000);
+        k.verwijder(i.id, 6000);
+        check(vast.json().equals(eerst), "momentopname verandert niet mee");
     }
 
     static void formaat() throws Exception {

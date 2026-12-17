@@ -23,6 +23,8 @@ import org.json.JSONObject;
 final class BitwardenLocal {
     private static final String ALIAS = "rt-bitwarden-test-v1";
     private static final String CONFIG = "koppeling", COPY = "kopie", SLEUTEL = "sleutel";
+    /** Een kleine samenvatting van de kopie (aantallen en vingerafdruk), zodat het scherm niet de hele kopie hoeft te ontsleutelen. */
+    static final String INFO = "kopie-info";
     private static final String PREFIX = "rt-bitwarden-";
     static final String STAGE = "bitwarden-klaar";
     private static boolean busy;
@@ -132,6 +134,7 @@ final class BitwardenLocal {
         generation++;
         BitwardenSyncJob.schedule(c, false);
         c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit().clear().apply();
+        file(c, INFO).delete();
         // De sleutel van de vorige koppeling gaat mee weg; die uit de back-up (als die er was) komt ervoor in de plaats.
         moveRestore(c.getNoBackupFilesDir(), dir, new File(old, STAGE), journal);
     }
@@ -175,6 +178,7 @@ final class BitwardenLocal {
             put(c, CONFIG, cfg);
             generation++;
             put(c, COPY, copy);
+            bewaarInfo(c, samenvatting(copy));
         }
         uitkomst(c, "koppelen", null, copy);
         return true;
@@ -230,6 +234,7 @@ final class BitwardenLocal {
             synchronized (BitwardenLocal.class) {
                 if (start != generation || !enabled.getAsBoolean() || !deviceSecure(c)) return false;
                 put(c, COPY, copy);
+                bewaarInfo(c, samenvatting(copy));
             }
             uitkomst(c, wat, null, copy);
             naarEigenKluis(c, copy);
@@ -268,16 +273,57 @@ final class BitwardenLocal {
         return copy != null && cfg.getString("device").equals(copy.optString("device")) && copy.has("unlock") ? copy : null;
     }
 
+    /**
+     * De stand van de koppeling. Het scherm roept dit op de hoofddraad aan: de kopie zelf (bij duizenden items megabytes,
+     * ontsleuteld via de Keystore) wordt alleen gelezen als de samenvatting ontbreekt of niet meer bij de kopie past.
+     */
     static synchronized JSONObject status(Context c) throws Exception {
         JSONObject cfg = read(c, CONFIG);
         if (cfg == null) return new JSONObject().put("linked", false);
-        JSONObject copy = read(c, COPY);
-        boolean good = copy != null && cfg.getString("device").equals(copy.optString("device"));
+        String device = cfg.getString("device");
+        JSONObject sam = samenvatting(c, device);
+        boolean good = sam != null && device.equals(sam.optString("device"));
         return new JSONObject().put("linked", true).put("auto", cfg.optBoolean("auto")).put("fout", laatsteFout(c))
-                .put("skipped", good ? copy.optInt("skipped") : 0)
-                .put("cloud", cfg.getString("cloud")).put("count", good ? copy.getJSONArray("items").length() : 0)
-                .put("unlock", good && copy.has("unlock")).put("updated", good ? copy.optLong("updated") : 0)
-                .put("fingerprint", good ? fingerprint(copy.getJSONArray("items")) : "");
+                .put("skipped", good ? sam.optInt("skipped") : 0)
+                .put("cloud", cfg.getString("cloud")).put("count", good ? sam.optInt("count") : 0)
+                .put("unlock", good && sam.optBoolean("unlock")).put("updated", good ? sam.optLong("updated") : 0)
+                .put("fingerprint", good ? sam.optString("fingerprint") : "");
+    }
+
+    /** Wat het scherm van een kopie nodig heeft (zuiver). */
+    static JSONObject samenvatting(JSONObject copy) throws Exception {
+        JSONArray items = copy.optJSONArray("items");
+        if (items == null) items = new JSONArray();
+        return new JSONObject().put("device", copy.optString("device")).put("skipped", copy.optInt("skipped"))
+                .put("count", items.length()).put("unlock", copy.has("unlock")).put("updated", copy.optLong("updated"))
+                .put("fingerprint", fingerprint(items));
+    }
+
+    /** Hoort een bewaarde samenvatting nog bij het bestand van de kopie zoals het nu op schijf staat (zuiver)? */
+    static boolean infoPast(JSONObject info, long lengte, long gewijzigd) {
+        return info != null && lengte > 0 && info.optLong("len", -1) == lengte && info.optLong("mtime", -1) == gewijzigd;
+    }
+
+    /** De samenvatting van de kopie, of null zonder kopie. Uit het kleine bestand als dat nog past, anders opnieuw. */
+    private static JSONObject samenvatting(Context c, String device) throws Exception {
+        File base = file(c, COPY).getBaseFile();
+        long len = base.length(), mtime = base.lastModified();
+        JSONObject info = null;
+        try { info = read(c, INFO); } catch (Exception e) { file(c, INFO).delete(); }
+        if (infoPast(info, len, mtime) && device.equals(info.optString("device"))) return info;
+        JSONObject copy = read(c, COPY);
+        if (copy == null) { file(c, INFO).delete(); return null; }
+        JSONObject sam = samenvatting(copy);
+        bewaarInfo(c, sam);
+        return sam;
+    }
+
+    /** Na het schrijven van de kopie: de samenvatting erbij (lukt het niet, dan maakt status() hem later opnieuw). */
+    private static void bewaarInfo(Context c, JSONObject sam) {
+        try {
+            File base = file(c, COPY).getBaseFile();
+            put(c, INFO, new JSONObject(sam.toString()).put("len", base.length()).put("mtime", base.lastModified()));
+        } catch (Exception e) { file(c, INFO).delete(); }
     }
 
     // ---------- de eigen wachtwoordkluis vanzelf bijwerken ----------
@@ -345,6 +391,7 @@ final class BitwardenLocal {
         c.getSharedPreferences(STAND, Context.MODE_PRIVATE).edit().clear().apply();
         file(c, CONFIG).delete();
         file(c, COPY).delete();
+        file(c, INFO).delete();
         keyStore().deleteEntry(ALIAS);
     }
 }

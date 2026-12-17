@@ -572,7 +572,9 @@ public final class WachtwoordenActivity extends Activity {
     private void opslaan() {
         versie++;
         kluis.sorteer();
-        final String json = kluis.json();
+        // Alleen een momentopname op de hoofddraad (de versies worden gedeeld, die veranderen nooit);
+        // het omzetten naar JSON (alle items, de prullenbak en de versies: soms megabytes) op de eigen draad.
+        final WachtwoordKluis vast = kluis.kopieVoorImport();
         final long nr = WachtwoordKluis.volgende();
         final Context app = getApplicationContext();
         synchronized (this) { schrijvers++; }
@@ -583,7 +585,7 @@ public final class WachtwoordenActivity extends Activity {
             }
         };
         Thread t = new Thread(App.veilig(() -> {
-            try { WachtwoordKluis.schrijf(app, json, nr); }
+            try { WachtwoordKluis.schrijf(app, vast.json(), nr); }
             catch (Exception e) {
                 boolean groot = "te groot".equals(e.getMessage());
                 App.log(app, "WACHTWOORDEN", "bewaren: niet gelukt (" + (groot ? "te groot" : e.getClass().getSimpleName()) + ")");
@@ -844,7 +846,7 @@ public final class WachtwoordenActivity extends Activity {
         kopje(titel);
         kop.addView(titel, new LinearLayout.LayoutParams(0, -2, 1));
         if (!kiezen) {
-            kop.addView(icoon(R.drawable.ic_ww_gezond, tr("Gezondheid van je wachtwoorden", "Password health"), this::gezondheid));
+            kop.addView(icoon(R.drawable.ic_ww_gezond, tr("Gezondheid van je wachtwoorden", "Password health"), () -> { gzToon.clear(); gezondheid(); }));
             kop.addView(icoon(R.drawable.ic_ww_slot, tr("Vergrendelen", "Lock"), this::finish));
             kop.addView(icoon(R.drawable.ic_ww_meer, tr("Meer: importeren en opschonen", "More: import and clean up"), this::meerMenu));
         }
@@ -1781,14 +1783,25 @@ public final class WachtwoordenActivity extends Activity {
             TextView uitleg = new TextView(this);
             uitleg.setText(s[2]); uitleg.setTextSize(13); uitleg.setTextColor(muted); uitleg.setPadding(0, dp(6), dp(10), dp(4));
             c.addView(uitleg);
+            // Een oude import kan honderden zwakke of dubbele wachtwoorden hebben: niet alles tegelijk tekenen.
+            final String soort = s[0];
+            int max = toonGezond(soort), k = 0;
             for (WachtwoordKluis.Item i : l) {
+                if (k++ >= max) break;
                 View r = rij(i);
                 r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
                 r.setOnClickListener(v -> { vanuitGezond = true; detail(i.id); });
                 c.addView(r);
             }
+            if (l.size() > max) actie(c, tr("Meer tonen (", "Show more (") + (l.size() - max) + ")", false,
+                    () -> { gzToon.put(soort, max + GZ_MEER); gezondheid(); });
         }
     }
+
+    /** Hoeveel rijen per soort de gezondheidscheck toont (eerst {@link #GZ_EERST}, Meer tonen geeft er {@link #GZ_MEER} bij). */
+    static final int GZ_EERST = 20, GZ_MEER = 100;
+    private final java.util.Map<String, Integer> gzToon = new java.util.HashMap<>();
+    private int toonGezond(String soort) { Integer n = gzToon.get(soort); return n == null ? GZ_EERST : n; }
 
     static final class Zoeker implements TextWatcher {
         private final WachtwoordenActivity a;
@@ -2693,9 +2706,10 @@ public final class WachtwoordenActivity extends Activity {
         Runnable weg = () -> { exportRoot = null; bronnen(); };
         kopBalk(p, tr("Export van Bitwarden", "Bitwarden export"), weg);
         boolean account = BitwardenExport.ACCOUNT.equals(soort);
-        JSONObject kopie;
-        try { kopie = account ? BitwardenLocal.kopie(this) : null; } catch (Exception e) { kopie = null; }
-        if (account && kopie == null) {
+        // Alleen de stand (klein); de kopie zelf (bij veel items megabytes) leest de draad hieronder pas bij Importeren.
+        boolean kanAccount;
+        try { kanAccount = account && BitwardenLocal.status(this).optBoolean("unlock"); } catch (Exception e) { kanAccount = false; }
+        if (account && !kanAccount) {
             label(p, tr("Deze export is versleuteld met je Bitwarden-account. Die kan Tools pas openen als Bitwarden Cloud gekoppeld is (stap 2). Of maak de export opnieuw als .json, of als .json (versleuteld) met een eigen wachtwoord.",
                     "This export is encrypted with your Bitwarden account. Tools can only open it once Bitwarden Cloud is connected (step 2). Or make the export again as .json, or as .json (encrypted) with a password of your own."), 15, ink);
             actie(p, tr("Terug naar Importeren", "Back to Import"), true, weg);
@@ -2708,7 +2722,6 @@ public final class WachtwoordenActivity extends Activity {
         TextView m = label(p, melding, 15, ink);
         m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         EditText pw = wachtwoordVeld(p, account ? tr("Hoofdwachtwoord van Bitwarden", "Bitwarden master password") : tr("Wachtwoord van de export", "Export password"));
-        final JSONObject kp = kopie;
         actie(p, tr("Importeren", "Import"), true, () -> {
             if (bezig(m)) return;
             final char[] w = neem(pw);
@@ -2721,6 +2734,8 @@ public final class WachtwoordenActivity extends Activity {
                 byte[] gebruiker = null;
                 try {
                     if (account) {
+                        JSONObject kp = BitwardenLocal.kopie(app);
+                        if (kp == null) throw new BitwardenExport.Fout("sleutel");
                         try { gebruiker = BitwardenKluis.gebruikerssleutel(kp.optJSONObject("unlock"), w); }
                         catch (BitwardenKluis.Fout f) { throw new BitwardenExport.Fout("wachtwoord".equals(f.reden) ? "wachtwoord" : f.reden); }
                         e = BitwardenExport.lees(root, null, gebruiker);
