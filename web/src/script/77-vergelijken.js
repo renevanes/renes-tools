@@ -140,6 +140,8 @@ function cmpPagina(i){
 }
 function cmpModus(m){ if (!cmp.paginas) return; cmp.modus = m; cmpPagina(cmp.pagina); }
 function cmpStap(d){ cmpPagina(cmp.pagina + d); }
+// De pagina vergroten met de vaste set (docZoom, 02-beeldzoom.js); een andere pagina of weergave houdt de vergroting
+cmp.bz = docZoom($('#cmp-img'), { id: 'cmp-zoom' }); $('#cmp-img').addEventListener('load', () => cmp.bz.herzien());
 window.onCmpPage = function(r){
   if (!r || r.i !== cmp.pagina || r.mode !== cmp.modus) return;
   if (r.error) { $('#cmp-pagina-stand').textContent = t(r.error); $('#cmp-img').hidden = true; return; }

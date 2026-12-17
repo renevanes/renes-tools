@@ -19,6 +19,8 @@ function bonMaak(){
   tpl.replaceWith(tpl.content);
   for (const id of ['totaal', 'btw21', 'btw9']) $('#bon-' + id).addEventListener('input', bonBtwHint);
   fdVoorbeelden(); // voorbeeldbedragen in de notatie van Regio en taal
+  // Het bonnetje vergroten met de vaste set (docZoom, 02-beeldzoom.js): kleine bedragen en btw goed nalezen
+  bon.bz = docZoom($('#bon-img').parentElement, { id: 'bon-zoom' }); $('#bon-img').addEventListener('load', () => bon.bz.herzien());
 }
 function bonOpen(){ return current === 'facbon'; }
 function bonModusNu(){ const m = store.get('bonModus', 'scan'); return ['scan', 'kleur', 'foto'].includes(m) ? m : 'scan'; }

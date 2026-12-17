@@ -355,6 +355,16 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   `PdfDoc.soort`) openen in de eigen viewer (`PdfViewActivity`, met `PdfDoc`; via `PdfProvider`, geen kopie buiten de app).
   Een kluisdocument via `kluisOpen` (Java kiest aan de inhoud), een bestand onder Gemaakt via `pdfOpen`. Alleen wat de viewer niet
   kan tonen (bijv. Word) gaat naar een andere app. Nieuwe plek die een document toont = deze viewer, geen eigen weergave.
+- **Documentpagina's: dezelfde vaste set** (wens van Rene, 17-12-2026: "zoomen, zoeken en andere functies in de hele app"):
+  een pagina die in de interface staat (de PDF-bewerker `#pdf-edit-paper`, het voorbeeld van Formulieren `#pff-papier`,
+  Vergelijken `#cmp-img`, Bonnetjes) krijgt `docZoom(el, {id, …})` (`02-beeldzoom.js`): een kader (`<id>-kader`) met de balk
+  − / 1× / + eronder, knijpen, vergroot schuiven, dubbeltikken (2,5× of terug), tot 8×; staat el op `hidden`, dan zijn kader
+  en balk weg. Een nieuwe pagina: `bz.herzien()` (na `load` van het beeld). Een gastheer die één vinger zelf gebruikt (de
+  bewerker sleept toevoegingen) zet `eenVinger: false` en roept `bz.schuif(e)` aan als de vinger niets raakt. Alleen bekijken
+  = de viewer van de app (`PdfViewActivity`): knijpen, dubbeltikken, naar pagina en zoeken. Zoeken werkt daar ook in een scan,
+  een foto en op Android ouder dan 15: een pagina zonder eigen tekst (`PdfDoc.heeftTekst`) leest de tekstherkenning op de
+  telefoon (`PdfDoc.woorden`, één keer per pagina, alleen in het geheugen) en `PdfZoek` (zuiver, `PdfZoekTest`) zoekt erin
+  zonder hoofdletters, accenten en leestekens; Tekst kopiëren doet hetzelfde. Test: `tests/ui/document-zoom.test.js`.
 - **Foto's: één vaste set om te vergroten en te bewerken** (wens van Rene, 27-11-2026): `beeldZoom(kijk, {…})` in
   `web/src/script/02-beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `ontwerp.css`): de balk − / 1× / + (met eigen knoppen
   erbij, zoals Bewerken), knijpen met twee vingers en, vergroot, schuiven. De gastheer houdt één vinger zelf

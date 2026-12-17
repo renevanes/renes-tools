@@ -262,6 +262,8 @@ function fmPreview(){
   if(typeof Android.pdfFormPreview!=='function'){$('#pff-preview-status').textContent=t('Installeer de nieuwste APK om formulieren in te vullen.');return;}
   Android.pdfFormPreview(fm.id,fm.page,fm.previewToken);
 }
+// Het voorbeeld vergroten met de vaste set (docZoom, 02-beeldzoom.js); een andere pagina houdt de vergroting
+fm.bz=docZoom($('#pff-papier'),{id:'pff-zoom'});$('#pff-voorbeeld').addEventListener('load',()=>fm.bz.herzien());
 window.onPdfFormPreview=function(r){
   if(!r||r.request!==fm.previewToken||r.id!==fm.id||r.page!==fm.page)return;
   if(r.error||!/^data:image\/jpeg;base64,/.test(r.preview||'')){

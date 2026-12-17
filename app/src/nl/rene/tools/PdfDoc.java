@@ -200,9 +200,52 @@ final class PdfDoc implements AutoCloseable {
         return b.toString().trim();
     }
 
+    /** Gelezen woorden per pagina (tekstherkenning), alleen in het geheugen zolang het document open is; in punten. */
+    private final java.util.Map<Integer, List<OcrIndeling.Woord>> gelezen = new java.util.HashMap<>();
+    /** Grootste zijde van het beeld dat de tekstherkenning leest. */
+    static final int OCR_ZIJDE = 2200;
+
+    /** Heeft pagina i eigen tekst (Android 15 en nieuwer, geen scan)? Anders zoekt de viewer met de tekstherkenning. */
+    boolean heeftTekst(int i) { return canText() && beeld == null && !text(i).isEmpty(); }
+
+    /**
+     * De woorden van pagina i volgens de tekstherkenning op de telefoon, in punten; één keer per pagina (daarna uit het
+     * geheugen). Leeg als het niet lukt of als active onwaar wordt (dan wordt niets bewaard, de volgende keer opnieuw).
+     */
+    List<OcrIndeling.Woord> woorden(android.content.Context c, int i, java.util.function.BooleanSupplier active) {
+        synchronized (this) { if (closed || i < 0 || i >= count) return new ArrayList<>(); List<OcrIndeling.Woord> al = gelezen.get(i); if (al != null) return al; }
+        float s = OCR_ZIJDE / Math.max(w[i], h[i]);
+        int bw = Math.max(1, Math.round(w[i] * s)), bh = Math.max(1, Math.round(h[i] * s));
+        Matrix m = new Matrix(); m.setScale(s, s);
+        Bitmap b = render(i, bw, bh, m);
+        if (b == null) return new ArrayList<>();
+        List<OcrIndeling.Woord> uit = new ArrayList<>();
+        try {
+            int[] maat = new int[2];
+            List<OcrIndeling.Woord> ws = RijbewijsOcr.pageWoorden(c, b, active, maat);
+            if (!active.getAsBoolean() || maat[0] <= 0 || maat[1] <= 0) return uit;
+            float fx = w[i] / maat[0], fy = h[i] / maat[1];
+            for (OcrIndeling.Woord x : ws) uit.add(new OcrIndeling.Woord(x.tekst, Math.round(x.x0 * fx), Math.round(x.y0 * fy), Math.round(x.x1 * fx), Math.round(x.y1 * fy), x.regel));
+        } finally { b.recycle(); }
+        synchronized (this) { if (!closed) gelezen.put(i, uit); }
+        return uit;
+    }
+
+    /** Zoeken op pagina i met de tekstherkenning (PdfZoek): voor een scan, een foto of Android ouder dan 15. */
+    List<Match> searchOcr(android.content.Context c, int i, String q, java.util.function.BooleanSupplier active) {
+        List<Match> out = new ArrayList<>();
+        for (PdfZoek.Treffer t : PdfZoek.zoek(woorden(c, i, active), q)) {
+            List<RectF> bs = new ArrayList<>();
+            for (int[] v : t.vlakken) bs.add(new RectF(v[0], v[1], v[2], v[3]));
+            out.add(new Match(i, bs));
+        }
+        return out;
+    }
+
     @Override public synchronized void close() {
         if (closed) return;
         closed = true;
+        gelezen.clear();
         try { if (r != null) r.close(); } catch (Exception ignored) { }
         closeQuietly(pfd);
         if (beeld != null) { beeld.recycle(); beeld = null; }

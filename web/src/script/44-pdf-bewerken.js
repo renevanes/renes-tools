@@ -32,7 +32,7 @@ function pdfEditPickUi(){
 function pdfEditOpen(){
   if (pdfBusy || !pdfIn.revision) return;
   if (pdfIn.lossless === false) { toast('Deze PDF kan niet veilig bewerkt worden. Bewaar hem eerst opnieuw als PDF.'); return; }
-  if (!pdfEd.revision) { pdfEd.revision = pdfIn.revision; pdfEd.page = 0; $('#pdf-edit-name').value = t('{naam} bewerkt', { naam: pdfIn.name }); }
+  if (!pdfEd.revision) { pdfEd.revision = pdfIn.revision; pdfEd.page = 0; if (pdfEd.bz) pdfEd.bz.leeg(); $('#pdf-edit-name').value = t('{naam} bewerkt', { naam: pdfIn.name }); }
   $('#pdf-edit-work').style.display = '';
   pdfEditPickUi();
   $('#pdf-edit-document').textContent = pdfIn.name;
@@ -56,6 +56,7 @@ window.onPdfEditPreview = function(r){
   $('#pdf-edit-preview').src = r.preview;
   $('#pdf-edit-paper').style.aspectRatio = r.width + '/' + r.height;
   $('#pdf-edit-paper').style.visibility = '';
+  pdfEd.bz.herzien(); // een andere pagina kan een andere vorm hebben: de vergroting blijft, de maat wordt opnieuw gemeten
   $('#pdf-edit-status').textContent = t('Pagina {n}. Voeg tekst of een handtekening toe.', { n: r.page + 1 });
   pdfEditDraw(); pdfEditControls();
 };
@@ -164,11 +165,15 @@ function pdfEditRemove(){ if(pdfBusy||pdfEd.selected<0)return;pdfEditRemember();
 function pdfEditUndo(){ if(pdfBusy||!pdfEd.undo.length)return;pdfEd.items=JSON.parse(pdfEd.undo.pop());pdfEditSelect(-1); }
 function pdfEditDiscard(){ if(!pdfEd.items.length)return;askConfirm('Toevoegingen wissen?','Verwijdert alle toevoegingen op alle pagina’s van deze werkkopie.','Wissen',()=>{pdfEditRemember();pdfEd.items=[];pdfEditSelect(-1);}); }
 function pdfEditPoint(event,canvas){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))];}
+// Vergroten met de vaste set (docZoom, 02-beeldzoom.js): één vinger is van dit scherm (een toevoeging slepen); raakt hij
+// geen toevoeging, dan schuift de vergrote pagina (bz.schuif). Een tweede vinger knijpt en breekt het slepen af.
+pdfEd.bz=docZoom($('#pdf-edit-paper'),{id:'pdf-edit-zoom',eenVinger:false,
+  gebaar:()=>{const d=pdfEd.drag;if(d&&d.moved){pdfEd.items=JSON.parse(d.snapshot);pdfEditSelect(pdfEd.selected);}pdfEd.drag=null;}});
 $('#pdf-edit-layer').addEventListener('pointerdown',e=>{
-  if(pdfBusy||pdfEd.loading)return;
+  if(pdfBusy||pdfEd.loading||pdfEd.bz.bezig())return;
   const p=pdfEditPoint(e,e.currentTarget);let index=-1;
   pdfEd.items.forEach((o,i)=>{if(o.page===pdfEd.page&&p[0]>=o.x&&p[0]<=o.x+o.w&&p[1]>=o.y&&p[1]<=o.y+o.h)index=i;});
-  pdfEditSelect(index);if(index<0)return;
+  pdfEditSelect(index);if(index<0){pdfEd.bz.schuif(e);return;}
   const o=pdfEd.items[index];pdfEd.drag={point:p,x:o.x,y:o.y,snapshot:JSON.stringify(pdfEd.items),moved:false};e.currentTarget.setPointerCapture(e.pointerId);$('#pdf-edit-paper').focus();e.preventDefault();
 });
 $('#pdf-edit-layer').addEventListener('pointermove',e=>{
