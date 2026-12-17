@@ -56,7 +56,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Slaappraat-instellingen</h1>
   </div>
-  <main data-kaarttabs>
+  <main data-kaarttabs><template class="ui-later">
     <div class="card" data-tab="Opnemen">
       <h2><span class="ui-icon" data-icon="clock" aria-hidden="true"></span>Wanneer</h2>
       <div class="sw"><span>Herinnering op bedtijd<small id="sl-rem-n">Een melding om Slaappraat aan te zetten</small></span><button class="tg" id="sl-rem-on" role="switch" aria-checked="false" aria-label="Herinnering op bedtijd" aria-describedby="sl-rem-n" onclick="slRemToggle()"></button></div>
@@ -119,5 +119,5 @@
 
       <button class="big ghost" id="sls-reset" onclick="slsReset()">Geavanceerd terug naar standaard</button>
     </details>
-  </main>
+  </template></main>
 </section>

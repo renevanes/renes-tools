@@ -11,7 +11,9 @@
 #                                   sleutel, slot of push; alleen in een wegwerp-checkout: de werkmap blijft
 #                                   samengevoegd en met de nieuwe versie achter); in het bestand komt de vingerafdruk (of "geen"). Zo draait
 #                                   Publiceren de interfacetests naast de telefoontest; UI_GETEST=<vingerafdruk> slaat
-#                                   ze daarna over, alleen als bron, versie en wijzigingslog precies gelijk zijn
+#                                   ze daarna over, alleen als bron, versie en wijzigingslog precies gelijk zijn; in
+#                                   bestand.bron de vingerafdruk van alleen de bron: UI_GETEST_BRON=<die> draait bij een
+#                                   gelijke bron (alleen versie of wijzigingslog anders) alleen de versietests (UI_ALLEEN)
 #
 # Wat het doet:
 #  1. je werk vastleggen in een gewone commit (alles behalve VERSION, changelog.json en update/)
@@ -97,7 +99,13 @@ trap cleanup EXIT
 [ -n "$VOORBEREIDEN" ] || slot_take
 # Wat de interfacetests zien: de bron (HEAD, schone werkmap) plus de nieuwe VERSION en changelog.json
 vingerafdruk(){ { git rev-parse 'HEAD^{tree}'; sha256sum < VERSION; sha256sum < changelog.json; } | sha256sum | cut -c1-64; }
-voorbereid(){ echo "$1" > "$VOORBEREIDEN"; DIRTY=""; echo "Voorbereid: $1"; exit 0; }
+# Alleen de bron (HEAD zonder VERSION, changelog.json, update/ en wijzigingen/, zoals SOURCE_PATHS): gelijk als alleen het
+# versienummer en het wijzigingslog anders zijn (een andere run publiceerde intussen een versie)
+bronafdruk(){ git -c core.quotePath=false ls-tree -r HEAD | awk -F'\t' '$2 != "VERSION" && $2 != "changelog.json" && $2 !~ /^(update|wijzigingen)\//' | sha256sum | cut -c1-64; }
+voorbereid(){
+  echo "$1" > "$VOORBEREIDEN"; rm -f "$VOORBEREIDEN.bron"
+  [ "$1" = geen ] || bronafdruk > "$VOORBEREIDEN.bron"
+  DIRTY=""; echo "Voorbereid: $1"; exit 0; }
 
 for try in 1 2 3 4 5; do
   slot_refresh
@@ -196,9 +204,15 @@ json.dump(log, open('changelog.json', 'w'), ensure_ascii=False, indent=2)"
     if [ -n "${UI_GETEST:-}" ] && [ "$UI_GETEST" = "$AFDRUK" ] && [ "$AFDRUK" = "$(vingerafdruk)" ] && [ -z "$ANDERS" ]; then
       echo "Interfacetests: al geslaagd op precies deze bron, versie en wijzigingslog ($UI_GETEST)"
     else
+      # Zelfde bron, alleen een ander versienummer en wijzigingslog (een andere run publiceerde intussen; elke regel
+      # daarin is in zijn eigen run getest): dan alleen de interfacetests die die gegevens gebruiken (UI_ALLEEN=versie)
+      ALLEEN=""
       if [ -n "$ANDERS" ]; then echo "Werkmap anders dan de geteste bron ($(echo "$ANDERS" | head -3 | tr '\n' ' ')): hier opnieuw"
+      elif [ -n "${UI_GETEST:-}" ] && [[ ${UI_GETEST_BRON:-} =~ ^[0-9a-f]{64}$ ]] && [ "$UI_GETEST_BRON" = "$(bronafdruk)" ]; then
+        ALLEEN=versie
+        echo "Alleen de versietests: zelfde bron als bij de interfacetests ernaast, alleen versie of wijzigingslog anders"
       elif [ -n "${UI_GETEST:-}" ]; then echo "Bron, versie of wijzigingslog anders dan bij de interfacetests ernaast ($UI_GETEST, hier $AFDRUK): hier opnieuw"; fi
-      ./tests/run-ui.sh > build/publish-ui.log 2>&1 || { grep -Ev "^(✓|· |    eerste poging:)" build/publish-ui.log | tail -30; echo "Interfacetests mislukt: niet gepubliceerd"; exit 1; }
+      UI_ALLEEN="$ALLEEN" ./tests/run-ui.sh > build/publish-ui.log 2>&1 || { grep -Ev "^(✓|· |    eerste poging:)" build/publish-ui.log | tail -30; echo "Interfacetests mislukt: niet gepubliceerd"; exit 1; }
       grep -E '^(↻|    eerste poging:|Interfacetests:)' build/publish-ui.log || true # wankele tests (pas bij de tweede poging) zichtbaar in het logboek
     fi
   fi

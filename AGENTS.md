@@ -411,7 +411,9 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   formulier), dan begint die functie met `uiLaterScherm('<scherm>')`. Geen code op het hoogste niveau van een script (bij het
   laden) die elementen van zo'n scherm zoekt. Nu bij Zelf nakijken (`s-veiligzelf`), het Dossier (`s-facdos`), een leverancier
   (`s-faclev`, `flOpen`), een factuur (`s-facstuk`, `fsToon`) en een ontvanger (`s-facontv`, `foForm`) van Facturen, een bron
-  van Toiletten (`s-wcbron`, `wcBronOpen`/`wcBronNieuw`) en een vraag van Check-in (`s-checkined`).
+  van Toiletten (`s-wcbron`, `wcBronOpen`/`wcBronNieuw`) en een vraag van Check-in (`s-checkined`), Slaappraat-instellingen (`s-sleepset`) en
+  Agenda → Synchroniseren (`s-agsync`; ook met `data-kaarttabs`: de template is dan het enige kind van die `<main>`). Code die
+  zo'n scherm bijwerkt zonder dat het open is (de assistent zet een instelling), kijkt eerst of het element er is (`slsRender`, `agsRender`).
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
 - **Eenmalig instellen**: een kaart `class="card setup"` die weg gaat als het klaar is (`<div … hidden>`), of inklapt als er
   ook later nog iets in staat (`<details class="card setup"><summary><span class="setup-h" role="heading" aria-level="2">Eenmalig instellen</span><small id="…">stand</small></summary>…</details>`;
@@ -485,7 +487,7 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
-10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
+10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
 Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken en E-reader 60 boeken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de
@@ -600,7 +602,12 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    ./publish.sh`: dezelfde merge, versie en wijzigingslog, zonder sleutel of push; daarna bouwen met een testsleutel,
    Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over vier machines, met de
    vingerafdruk pas terug als elk deel slaagde). De taak publiceren slaat de interfacetests alleen
-   over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is, anders draait hij ze zelf; de
+   over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is. Is alleen de bron gelijk (een andere
+   run publiceerde intussen een versie, dus alleen versienummer en wijzigingslog anders: `UI_GETEST_BRON`, het bestand
+   `voorbereid.txt.bron`), dan draait hij alleen de tests die die gegevens lezen (`run-ui.sh` met `UI_ALLEEN=versie`: wie
+   `CHANGELOG`, `VERSION_NAME`/`VERSION_CODE`, `seenVersion`, Wat is er nieuw, `show(.info.)` e.d. noemt, plus `prestaties`; keuze van
+   Rene, 17-12-2026: dat deed eerst 10 minuten alles opnieuw binnen het slot, en bij drukte liep de wachtrij op tot een
+   half uur). Leest een nieuwe test versie of wijzigingslog, noem dan een van die namen erin. Anders draait hij alles; de
    Java-tests draait hij altijd (`WebSigTest` controleert de echte handtekening). `tests/publicatie-voorbereiden.sh` bewaakt dat.
    Een interfacetest die iets van de Java-tests nodig heeft (archieven in `herstel`, `sec`) slaat lokaal over als dat
    ontbreekt, maar faalt in CI (`process.env.CI`): daar draaien de Java-tests altijd eerst.
@@ -919,7 +926,7 @@ een onafhankelijke review, en melden kort in hun eigen sessie wat er gepubliceer
 | Werklijst | woensdag 10:37 | de belangrijkste `doen`- en `openstaand`-punten bouwen |
 | Prestaties en stabiliteit | donderdag 11:17 | vastlopers, haperingen, opstarttijd, geheugen, accu en trage schermen meten en het grootste probleem oplossen; logboek in het issue "Prestaties en stabiliteit: logboek" |
 | Beveiliging | vrijdag 09:47 | elke week één gebied (of deel) uit "Beveiliging" grondig nalopen en oplossen met tests; vangnetten bouwen (kwaadaardige tekst op elk scherm, lijst van toestemmingen en geëxporteerde onderdelen, vaste adressen via https); logboek in het issue "Beveiliging: logboek" |
-| Betrouwbaarheid en schermcheck | vrijdag 13:23 | wankele tests, CI en telefoontest; één scherm kritisch nalopen (logboek in het issue "Schermcheck: logboek") |
+| Betrouwbaarheid en schermcheck | vrijdag 13:23 | wankele tests, CI en telefoontest; doorlooptijden van bouwen, testen en publiceren meten en de grootste wachttijd verkorten zonder minder te testen (logboek in het issue "Doorlooptijden: logboek"); één scherm kritisch nalopen (logboek in het issue "Schermcheck: logboek") |
 
 De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck houdt deze tabel en de taken gelijk.
 
@@ -2252,6 +2259,10 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   (`updated` < `gemaakt`) haalt dat item niet weg; gearchiveerde items slaat de export over zoals de cloudkopie; de bytes alleen in het geheugen, de versleutelde export (`exportRoot`) weg bij sluiten.
   Importeren toont het als stappen: 1 export, 2 koppelen, 3 vanzelf bijwerken. Logsoort `WACHTWOORDEN` alleen aantallen
   en vaste redenen.
+- **Stand op het scherm** (Prestaties, 17-12-2026): `BitwardenLocal.status` draait op de hoofddraad en leest daarom niet de
+  hele kopie (bij duizenden items megabytes, ontsleuteld via de Keystore) maar een kleine samenvatting `kopie-info`
+  (`samenvatting`: aantallen, tijd, vingerafdruk), geschreven samen met de kopie; past hij niet meer bij het bestand
+  (`infoPast`: lengte en tijd), dan maakt `status` hem opnieuw. De kopie zelf (`kopie`) alleen op een draad. Test: `BitwardenStandTest`.
 - **Ontgrendelen** (`BitwardenKluis`, zuiver, `BitwardenKluisTest` met vaste waarden uit de Bitwarden-SDK): hoofdsleutel
   (PBKDF2-SHA256 eigen implementatie, of Argon2id uit Kotpass; zout = e-mail trim+kleine letters, bij Argon2 SHA-256 ervan),
   HKDF-uitbreiding enc/mac, gebruikerssleutel, itemsleutel, organisaties via RSA-OAEP. Grenzen in `MAX_*` en een
@@ -2291,7 +2302,8 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   (`WachtwoordKluis.genereer`, zonder tekens die op elkaar lijken) en verwijderen; op slot na 5 minuten niets doen
   (`onUserInteraction`) of uit beeld. Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
   bewaard, terug = eerst opnieuw de schermvergrendeling (`OPNIEUW`); een import die klaar is vervangt dan het formulier niet. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
-  overschrijft nooit een nieuwere. **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
+  overschrijft nooit een nieuwere. Op de hoofddraad alleen de momentopname (`kopieVoorImport`, deelt de versies); `json()`
+  op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont per soort eerst `GZ_EERST` rijen met Meer tonen. **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
   (`eigen`); verandert de bron daarna, dan `conflict` met Versie van de bron nemen / Mijn versie houden; weggehaald =
   `weg` (komt niet terug); uit de bron verdwenen = weg, behalve aangepast (dan los); een lege bron haalt niets weg; Bitwarden-
   items die niet te lezen waren gaan niet weg (`bitwardenIds`). KeePass: hoofdwachtwoord in Bronnen (id = UUID; KDB1 veld 1;

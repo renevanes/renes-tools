@@ -15,6 +15,7 @@
 #  - UI_DEEL=2/4 draait alleen deel 2 van 4 (in CI elk deel op een eigen machine, tegelijk). De verdeling is vast en
 #    eerlijk naar duur (tests/ui/duur.txt; langste eerst naar het deel met de minste tijd); de controles vooraf
 #    (brug, manifest, adressen, logboek) draait alleen deel 1. Samen zijn alle delen precies alle tests.
+#  - UI_ALLEEN=versie draait alleen de tests die versienummer en wijzigingslog gebruiken (zie hieronder; publish.sh).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 DEEL=${UI_DEEL:-1/1}
@@ -76,6 +77,18 @@ mapfile -t TESTS < <(printf '%s\n' tests/ui/*.test.js \
   | sort -k1,1nr -k2,2 \
   | awk -v k="$DEEL_K" -v n="$DEEL_N" '{ b = 1; for (i = 2; i <= n; i++) if (s[i] < s[b]) b = i; s[b] += $1; if (b == k) print $2 }')
 if [ "$DEEL_N" -gt 1 ]; then echo "Deel $DEEL_K van $DEEL_N: ${#TESTS[@]} interfacetests"; fi
+# UI_ALLEEN=versie: alleen de tests die het versienummer of het wijzigingslog gebruiken (Wat is er nieuw, Versie en
+# updates, de taal- en patroontests) plus prestaties (grootte van de pagina). publish.sh doet dat alleen als de bron
+# precies gelijk is aan wat de interfacetests ernaast al helemaal testten. Te weinig gevonden = gewoon alles.
+case ${UI_ALLEEN:-} in
+  '') ;;
+  versie)
+    mapfile -t VT < <(for t in "${TESTS[@]}"; do
+      { [ "$(basename "$t")" = prestaties.test.js ] || grep -qE 'CHANGELOG|VERSION_(NAME|CODE)|seenVersion|whatsnew|Wat is er nieuw|infoLog|changelog|show\(.info.\)' "$t"; } && echo "$t"; done)
+    if [ "${#VT[@]}" -ge 4 ]; then TESTS=("${VT[@]}"); echo "Alleen de versietests: ${#TESTS[@]} interfacetests"
+    else echo "Te weinig versietests gevonden (${#VT[@]}): alle interfacetests"; fi ;;
+  *) echo "UI_ALLEEN kent alleen 'versie', niet '$UI_ALLEEN'"; exit 1 ;;
+esac
 printf '%s\0' "${TESTS[@]}" | xargs -0 -P "$JOBS" -n1 bash -c 'een "$1"' _ >/dev/null
 
 fail=0; flaky=0; ok=0; nfail=0
@@ -88,7 +101,7 @@ done
 echo "Interfacetests: $ok geslaagd, $flaky pas bij de tweede poging, $nfail mislukt ($JOBS tegelijk)"
 traag=$(for f in "$RES"/*.duur; do [ -f "$f" ] && echo "$(cat "$f") $(basename "$f" .duur)"; done | sort -k1,1nr -k2,2)
 [ -n "$traag" ] && echo "Traagste: $(head -5 <<<"$traag" | awk '{ printf "%s%s (%s s)", (NR == 1 ? "" : ", "), $2, $1 }')"
-if [ "${UI_DUUR_BIJWERKEN:-}" = 1 ] && [ $fail = 0 ] && [ "$DEEL_N" = 1 ]; then
+if [ "${UI_DUUR_BIJWERKEN:-}" = 1 ] && [ $fail = 0 ] && [ "$DEEL_N" = 1 ] && [ -z "${UI_ALLEEN:-}" ]; then
   { echo "# Duur per interfacetest in seconden ($JOBS tegelijk op $CPUS kernen). run-ui.sh start de langste eerst; bijwerken: UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh"
     echo "$traag"; } > "$DUUR"
   echo "Bijgewerkt: $DUUR"
