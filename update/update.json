@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.395",
-  "versionCode": 396,
-  "nativeLevel": 330,
+  "versionName": "1.396",
+  "versionCode": 397,
+  "nativeLevel": 331,
   "web": "index.html",
-  "webSha256": "189adf830d96303211613bf4893ca97a2a9f3378ebe241fd32db8db443b4161a",
+  "webSha256": "4af8288354d4558d713a26dae3f5adebf5eff08436ff72b61615d7c5206dcac2",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "a89443e918ea1fdb3cf2f49dffdad007b6e614d0815199a659ffdd6ca76126b5",
-  "apkBytes": 34017431,
+  "apkSha256": "078e6349114a87d6b2394141ee7d152806d5220e1d7799394aaed29d3c7c48ce",
+  "apkBytes": 34021527,
   "changelog": [
+    {
+      "version": "1.396",
+      "date": "2026-12-17",
+      "changes": [
+        "ID-kopie herkent een paspoort of ID-kaart nu eerst aan de strook onderaan: zo zet hij een gedraaide foto beter rechtop, vindt hij de pagina met de gegevens (ook bij een opengeklapt paspoort) en ligt het vlak over de strook precies goed. Wat de app per stap vond, komt zonder gegevens in het foutlogboek en in een melding."
+      ]
+    },
     {
       "version": "1.395",
       "date": "2026-12-17",
@@ -154,16 +161,8 @@
       "changes": [
         "Documentlezer: lukt het openen van een bestand uit een andere app (Openen met) niet, dan zie je een melding om weg te klikken en ben je daarna weer in die app; Tools opent dan niet."
       ]
-    },
-    {
-      "version": "1.376",
-      "date": "2026-12-15",
-      "changes": [
-        "Wachtwoorden: de mappen zijn nu een echte mappenstructuur, als verkenner (map voor map) of als boom met in- en uitklappen; kies bij ⋯ → Weergave van mappen.",
-        "Wachtwoorden: zelf mappen maken, hernoemen, verplaatsen en verwijderen, en items naar een map verplaatsen (ook meerdere tegelijk)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-396-a89443e918ea.apk",
-  "webSig2": "enk5npE1ekDqmqZdySzJyORtFJCMlcVSJYLZ1+QLl4AnEOA2/0aZeEl52yhoMyCzIYmIPJ4INpfzAyoRz2aFjpNEjQznjDRxkI5mbyFrMLR/CGfp8u6jIe0pJCjKgtn8mwCXR//aUXvegPWtGqE6jdYKAolhl/WYDGbTpMPHj87CJ52kBJtktltst7LLp/MLp/whceRQrhwAmfq4vdqacmvW3XhM6q9kOK7DBFMGoVdmLWBld7EU9z3Z6wLSl/IJTWFaRjjO7X2mGodYY0wCvuUMG0xlJccNyV0NggdFvzZHGoD3zsav4tfPrwcVWyz4GYX/s7lSuTEOlTqGbLLnaqgiryVAueX2afcXBG8QMR5paHWbsfdhvwXeLPoaVaaj8dWhdS/al2j304TMBsMRxw7ueVS1A5cXUJ/VAcclOae54lwTufHKiOi5caWDl/wK6Rwhrn3vXMXzZz/0/QJBaDLCcbq8GOGXG+MuyiS33n7k6WIN8MN9JrzT2cXTFNdE"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-397-078e6349114a.apk",
+  "webSig2": "rlp630uVfPqnObVE2wRS43MJAnKaQsibMsXz2VGu4YY3oq+O8vQIP8hvqOQklPEPz1uaXoXk81HM9hySdga4hhp0piU5leJWddKi47pLITURp9tOE3PLykd8pCrALE71ThQLg4iXd2RiG+5ymGiBlphw+VVfuL4hBkcHII0ss+hWhbY+SFQfU7ldv3ZzbTjBlxo+k8OELwY6wbdPSu2Y3M3wapGp1FbhNihrNeZB44W7PX9Mal4m7AcOuwjVmFiVqzed+juuL81xS8T1GzlX7ycB8wMRs5rdQ0ZvpXOiy09tOgzOYACyER44skN6uT+M/d8vW4dlRl9dLN88lf5vKTQb2hVJmWJxBgaba8oQuy/BL3soCDQOsX9HgkoqjYOD37etNyKtXAAVqAYp5wIQGuuyfYefcXb0OvwvebSamOB/xw3j1YnN9WjVy3rE6sbeAZfAp3DswMpLb6Kh8zTIV5QyzeV77WrAHeFTmN0putwNr7dDA6FIU9r9KOKY384+"
 }
