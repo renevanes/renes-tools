@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.394",
+    "date": "2026-12-17",
+    "changes": [
+      "PDF bewerken, het voorbeeld bij Formulieren, Vergelijken en Bonnetjes: vergroten met − / + , twee vingers of dubbeltikken, en vergroot schuiven.",
+      "De PDF-viewer zoekt nu ook in scans en foto's en op elke Android-versie (de tekstherkenning op je telefoon leest de pagina); Tekst kopiëren werkt daar ook."
+    ]
+  },
+  {
     "version": "1.393",
     "date": "2026-12-17",
     "changes": [

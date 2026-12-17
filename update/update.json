@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.393",
-  "versionCode": 394,
-  "nativeLevel": 328,
+  "versionName": "1.394",
+  "versionCode": 395,
+  "nativeLevel": 329,
   "web": "index.html",
-  "webSha256": "78b353587710f8031f4dff05f6e36f29e133f3b1ee3103efb29fbe69b9215ede",
+  "webSha256": "51bfac29f630eb21254150e3843b52eb56e3ca3d68bab2a8c72e6b57daca3f7d",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "1228baca731e99fa68edd115ad928c9a95c0e6b1fafecc14303d50a4ae921f6f",
-  "apkBytes": 34009239,
+  "apkSha256": "bd6597a17d516b0b9ed3387a5df19b34b9f677b5ef3cd7b49d0d94d9d97d536b",
+  "apkBytes": 34013335,
   "changelog": [
+    {
+      "version": "1.394",
+      "date": "2026-12-17",
+      "changes": [
+        "PDF bewerken, het voorbeeld bij Formulieren, Vergelijken en Bonnetjes: vergroten met − / + , twee vingers of dubbeltikken, en vergroot schuiven.",
+        "De PDF-viewer zoekt nu ook in scans en foto's en op elke Android-versie (de tekstherkenning op je telefoon leest de pagina); Tekst kopiëren werkt daar ook."
+      ]
+    },
     {
       "version": "1.393",
       "date": "2026-12-17",
@@ -155,16 +163,8 @@
         "Facturen en Bonnetjes: bedragen in de invulvelden volgen het decimaalteken van Regio en taal; zo ingetypt komt het ook goed aan.",
         "Regio en taal ook bij de stilte-knoppen van de assistent, de straal van een plek in Automatiseringen (meter of voet/mijl), de laatste synchronisatie van Bitwarden en de vrije ruimte in de zelftest."
       ]
-    },
-    {
-      "version": "1.374",
-      "date": "2026-12-15",
-      "changes": [
-        "Podcasts, radio en voorlezen: nieuwe keuze hoe groot één druk op de volumeknop is: klein (een fijn stapje, zoals het was), gemiddeld (een hele stap) of groot (twee stappen). Bij Instellingen van Podcasts → Geluid, onder Fijner volume.",
-        "Podcasts: zet je 's avonds of in de avondmodus een aflevering klaar, dan staat het volume meteen zacht (niet pas bij Afspelen). Wat je daarna zelf aan het volume doet, blijft."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-394-1228baca731e.apk",
-  "webSig2": "YNDh4GqltaFwpQq9DU4oj8n5CUty/OQ+ChzSuQ/6oe8sW417VLl+IJjFA0E7oPDrU6m+NIQG10RmRLu8CJ/0LcgUepuSIiUpgF8st5+J43nI61JLfzDzo8+Qr0OYMxVBV5Q23VrjsHR/THqzZbFhh2iMtdpOHoo6Lb02vu4gtL/zR1oG9yjDpt9Wl5/oDUbCjz8OL9NcAXWuZhFi9oTSAJ3naajIoWcOa5JvHwFG155qOXs5kO0DSPVELcEinFlYXKpXqy+JMqQMgahsFeqcnNOE77Z/EJJ5C/HHPH1lcVIHDlD0KZmXL3RqJhu/jMiGbx5a2wU9bORQaxDLxgPBjlLezljs+0lBz46EeMM4voN1PYLP+hiotA33zPksJ+jvzmiQpAzdOoH+koyvFodUHUz5GATgnxVS7BVAKxUxQJSyZAbFhlh9PJjQWX4iZQrA/3ZHSf0H6aGHRmHW6w4BERS/vYMor1/SDda1dSOHiS/TwWrBkcr/wBTIZpr+tKj2"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-395-bd6597a17d51.apk",
+  "webSig2": "WSzTgm57ZfNzghAT6VXRwTrWPUppSIA7HO0cL2RGTZkhi1ceRg2EzfATZeyyMgBrk8CUpyXKFD+bKq8sUh6CkRqow7kLMaxpinHUV5e6f2SNVR+2c93LW9KLcLT5+TaxIsOLar39SRWMOrOaghOrSfEa155bENlo16Z2XIwaq81mwjJmSashniDHgxzdGwwC6bEjBebEFImzj5hyq1ZHHlTOiNybXfbN0xB/lG62Vixf5HMW8pt0udA7Wb49elxWbVFcr3zvVwpnAC2JlNrOzw4w5IoNjOSRLsU/U9JMuGacP27ZWLa3u8GE/7UaewFic7Yyn5BatW2z1Vq/DVwYqu24gZmjG3Ivtui9It1kFU0qAKd+Tt9PRt+jlXLfQtIJqEM4aHoKH8kH4JWLGYvAWG/csSR5ZNGv4D6pMTL/c3wvQX3yfpoP1E8wlLaiT3CR5KmPWrHwH3F04fcCAVBg8cfqtakQzPDOmg3KvXP9lwuFS/X6YeYX0co9EJzF/L4q"
 }
