@@ -358,7 +358,7 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
 - **Documentpagina's: dezelfde vaste set** (wens van Rene, 17-12-2026: "zoomen, zoeken en andere functies in de hele app"):
   een pagina die in de interface staat (de PDF-bewerker `#pdf-edit-paper`, het voorbeeld van Formulieren `#pff-papier`,
   Vergelijken `#cmp-img`, Bonnetjes) krijgt `docZoom(el, {id, …})` (`02-beeldzoom.js`): een kader (`<id>-kader`) met de balk
-  − / 1× / + eronder, knijpen, vergroot schuiven, dubbeltikken (2,5× of terug), tot 8×; staat el op `hidden`, dan zijn kader
+  − / 1× / + eronder, knijpen, vergroot schuiven, dubbeltikken (2,5× of terug; `dubbel` om dat even niet te doen), tot 4×; staat el op `hidden`, dan zijn kader
   en balk weg. Een nieuwe pagina: `bz.herzien()` (na `load` van het beeld). Een gastheer die één vinger zelf gebruikt (de
   bewerker sleept toevoegingen) zet `eenVinger: false` en roept `bz.schuif(e)` aan als de vinger niets raakt. Alleen bekijken
   = de viewer van de app (`PdfViewActivity`): knijpen, dubbeltikken, naar pagina en zoeken. Zoeken werkt daar ook in een scan,

@@ -109,15 +109,16 @@ function beeldZoom(kijk, o = {}){
 /* Een documentpagina (PDF-pagina, formulier, scan, vergelijking) met dezelfde vaste set (wens van Rene, 17-12-2026:
  * "zoomen en zoeken in de hele app"): el gaat in een kader, de balk − / 1× / + eronder, knijpen met twee vingers,
  * vergroot schuiven met één vinger en dubbeltikken om in of uit te zoomen. Staat el op hidden, dan zijn kader en balk weg.
- * Een nieuwe pagina in hetzelfde kader: bz.herzien() (na het laden van het beeld). Keuzes zoals beeldZoom; standaard tot 8×.
+ * Een nieuwe pagina in hetzelfde kader: bz.herzien() (na het laden van het beeld). Keuzes zoals beeldZoom (standaard tot 4×: de voorbeelden zijn zo'n 1000 px breed),
+ * plus dubbel: () => boolean, mag een dubbeltik nu zoomen (de bewerker: niet op een toevoeging).
  * PDF's en foto's die je alleen bekijkt, openen in de viewer van de app (PdfViewActivity: zoomen en zoeken, ook in een scan). */
 function docZoom(el, o = {}){
   const kijk = document.createElement('div'); kijk.className = 'doc-kijk';
   if (o.id) kijk.id = o.id + '-kader';
   el.before(kijk); kijk.append(el);
-  const bz = beeldZoom(kijk, Object.assign({ inhoud: el, max: 8 }, o));
+  const bz = beeldZoom(kijk, Object.assign({ inhoud: el, max: 4 }, o));
   kijk.addEventListener('dblclick', e => {
-    if (o.aan && !o.aan()) return;
+    if ((o.aan && !o.aan()) || (o.dubbel && !o.dubbel())) return;
     e.preventDefault(); bz.zet(bz.zoom > 1.001 ? 1 : 2.5, e.clientX, e.clientY);
   });
   return bz;

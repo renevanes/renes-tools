@@ -167,7 +167,7 @@ function pdfEditDiscard(){ if(!pdfEd.items.length)return;askConfirm('Toevoeginge
 function pdfEditPoint(event,canvas){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))];}
 // Vergroten met de vaste set (docZoom, 02-beeldzoom.js): één vinger is van dit scherm (een toevoeging slepen); raakt hij
 // geen toevoeging, dan schuift de vergrote pagina (bz.schuif). Een tweede vinger knijpt en breekt het slepen af.
-pdfEd.bz=docZoom($('#pdf-edit-paper'),{id:'pdf-edit-zoom',eenVinger:false,
+pdfEd.bz=docZoom($('#pdf-edit-paper'),{id:'pdf-edit-zoom',eenVinger:false,dubbel:()=>pdfEd.selected<0,
   gebaar:()=>{const d=pdfEd.drag;if(d&&d.moved){pdfEd.items=JSON.parse(d.snapshot);pdfEditSelect(pdfEd.selected);}pdfEd.drag=null;}});
 $('#pdf-edit-layer').addEventListener('pointerdown',e=>{
   if(pdfBusy||pdfEd.loading||pdfEd.bz.bezig())return;

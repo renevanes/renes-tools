@@ -5,6 +5,7 @@ const cmp = { a: null, b: null, tab: 'tekst', tekst: null, paginas: null, pagina
 function enterPdfCmp(){ cmpInfo(); }
 function cmpLeave(){ Android.cmpClear(); cmp.a = cmp.b = null; cmpReset(); }
 function cmpReset(){
+  if (cmp.bz) cmp.bz.leeg();
   cmp.tekst = null; cmp.paginas = null; cmp.pagina = -1; cmp.bezig = false;
   $('#cmp-tekst').replaceChildren(); $('#cmp-tekst-stand').textContent = ''; $('#cmp-tekst-legenda').hidden = true; $('#cmp-alles-wrap').hidden = true;
   $('#cmp-paginas').replaceChildren(); $('#cmp-beeld-stand').textContent = ''; $('#cmp-pagina-kaart').hidden = true; $('#cmp-img').hidden = true; $('#cmp-img').removeAttribute('src');

@@ -161,7 +161,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         tl.setOnClickListener(v -> askPage());
         bar.addView(tl, new LinearLayout.LayoutParams(0, -2, 1f));
         searchBtn = iconButton(R.drawable.ic_pv_search, "Zoeken", v -> openSearch());
-                bar.addView(searchBtn);
+        bar.addView(searchBtn);
         bar.addView(iconButton(R.drawable.ic_pv_share, "Delen", v -> share()));
         final ImageButton more = iconButton(R.drawable.ic_pv_more, "Meer", null);
         more.setOnClickListener(v -> menu(more));
@@ -564,7 +564,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
                 else {
                     final int nu = i + 1;
                     if (d.count > 1) ui.post(() -> { if (g == searchGen) qCount.setText(matches.isEmpty() ? Taal.t(this, "Lezen {n}/{van}", "n", nu, "van", d.count) : (cur + 1) + " / " + matches.size() + " …"); });
-                    m = d.searchOcr(this, i, s, () -> g == searchGen);
+                    m = d.searchOcr(getApplicationContext(), i, s, () -> g == searchGen);
                 }
                 if (g != searchGen) return;
                 if (m.isEmpty()) continue;
@@ -696,11 +696,14 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         new Thread(Doorwerken.door("pdf-text", App.veilig(() -> {
             String eigen = d.heeftTekst(p) ? d.text(p) : "";
             // Geen eigen tekst (een scan, een foto, ouder Android): de tekstherkenning op de telefoon leest de pagina
-            final String t = !eigen.isEmpty() ? eigen : OcrIndeling.tekst(d.woorden(this, p, () -> !isDestroyed())).trim();
+            final String t = !eigen.isEmpty() ? eigen : OcrIndeling.tekst(d.woorden(getApplicationContext(), p, () -> !isDestroyed())).trim();
             ui.post(() -> {
                 if (t.isEmpty()) { Toast.makeText(this, Taal.tx(this, "Op deze pagina is geen tekst gevonden"), Toast.LENGTH_SHORT).show(); return; }
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("PDF pagina " + (p + 1), t));
+                ClipData clip = ClipData.newPlainText("PDF pagina " + (p + 1), t);
+                // Een document (ook uit de kluis) kan gevoelig zijn: niet als voorbeeld van het klembord tonen
+                if (Build.VERSION.SDK_INT >= 33) { android.os.PersistableBundle ex = new android.os.PersistableBundle(); ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true); clip.getDescription().setExtras(ex); }
+                if (cm != null) cm.setPrimaryClip(clip);
                 if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, Taal.tx(this, "Tekst van pagina " + (p + 1) + " gekopieerd"), Toast.LENGTH_SHORT).show();
             });
         })), "pdf-text").start();
