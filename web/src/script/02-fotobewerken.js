@@ -4,7 +4,7 @@
  * Java past die toe op de foto zelf (tool Foto bewerken, de kaartfoto's in Stamgegevens, een pagina van ID-kopie), zodat
  * de volle resolutie blijft. fbVoorstel zoekt zelf een verbetering (het document in de foto, rechtop, beter belicht);
  * fbRender rekent het voorbeeld uit, op dezelfde manier als Java. Alles in het geheugen.
- * Gebruik: fotoBewerk({ src, titel, knop, soort: 'idkaart'|'paspoort'|'rijbewijs'|'doc'|'', zijde, ops, voorstel, afdekken })
+ * Gebruik: fotoBewerk({ src, titel, knop, soort: 'idkaart'|'paspoort'|'rijbewijs'|'doc'|'', zijde, ops, voorstel, afdekken, pas })  (pas: zeker een pas of paspoort, ook bij soort doc)
  *   → Promise met { ops, gewijzigd } of null (geannuleerd). Ook in de testbrug te gebruiken (tests/ui/foto-bewerken.test.js). */
 const FB_MAX_TOON = 1000; // zo groot tekent de bewerker de foto op het scherm
 /** Verhoudingen (breedte/hoogte) van documenten: ID-1 (pas, rijbewijs) en ID-3 (fotopagina van een paspoort). */
@@ -139,6 +139,15 @@ function fbDocHoeken(px, w, h){
   const q = fbVierHoeken(ksOmhullende(pt));
   return q && ksBol(q) && ksOppervlak(q) >= n * 0.12 ? q : null;
 }
+/** Past de vorm van het gevonden vlak bij het soort document? Een pas of paspoort is (ook opengeklapt) ongeveer 1,4 tot
+ *  1,6 keer zo breed als hoog; een smalle strook of een bijna vierkant vlak is een stuk van het document (bijv. als de foto
+ *  al alleen de pas is), en dan zou bijsnijden er een platte, scheve strook van maken. pas: het is zeker een pas of
+ *  paspoort, ook als het soort onbekend is (ID-kopie). Bij een brief of bonnetje (geen pas) altijd. */
+function fbVormPast(qn, w, h, soort, pas){
+  const docs = FB_DOC[soort] ? [FB_DOC[soort]] : pas ? [FB_DOC.idkaart, FB_DOC.paspoort] : null; if (!docs) return true;
+  const [W, H] = fbMaat(qn, w, h, 0, 1e9), r = Math.max(W, H) / Math.max(1, Math.min(W, H));
+  return docs.some(d => r >= d * 0.8 && r <= d * 1.3); // speling voor een schuin genomen foto
+}
 /** Waar staan de twee regels tekens (de machineleesbare strook van een paspoort of ID-kaart): 'onder', 'boven' of ''.
  *  Zo'n strook is druk én loopt over bijna de hele breedte; gewone tekst (een kop, een naam) niet. */
 function fbStrook(c){
@@ -164,7 +173,7 @@ function fbNiveau(c){
  * bij een paspoort of de achterkant van een ID-kaart staan de tekenregels onderaan) en de belichting. soort: idkaart,
  * paspoort, rijbewijs, doc (brief) of '' (gewone foto: alleen de belichting). Antwoord {ops, redenen} of null.
  */
-async function fbVoorstel(foto, soort, zijde){
+async function fbVoorstel(foto, soort, zijde, pas){
   soort = soort || ''; const o = fbLeeg(), redenen = [];
   const k = ksVerklein(foto, 360), px = k.getContext('2d').getImageData(0, 0, k.width, k.height).data;
   if (soort) {
@@ -172,7 +181,7 @@ async function fbVoorstel(foto, soort, zijde){
     if (q) {
       const qn = q.map(([x, y]) => [Math.min(1, Math.max(0, (x + 0.5) / k.width)), Math.min(1, Math.max(0, (y + 0.5) / k.height))]);
       const heel = [[0, 0], [1, 0], [1, 1], [0, 1]].every((p, i) => Math.abs(p[0] - qn[i][0]) < 0.03 && Math.abs(p[1] - qn[i][1]) < 0.03);
-      if (!heel) { o.q = qn; redenen.push('bijsnijden'); }
+      if (!heel && fbVormPast(qn, foto.width, foto.height, soort, pas)) { o.q = qn; redenen.push('bijsnijden'); }
     }
   }
   const doc = FB_DOC[soort];
@@ -291,7 +300,7 @@ function fbOrigineel(){ if (!fbIets(fb.ops)) return; fbBewaarStap(); fb.ops = fb
 async function fbAuto(start){
   if (!fb.open) return;
   const nr = ++fb.zoek, foto = fb.foto, voor = JSON.stringify(fb.ops); fbStatus(t('Verbetering zoeken…'), true); fbKnoppen(true);
-  let v = null; try { v = await fbVoorstel(foto, fb.opts.soort, fb.opts.zijde); } catch (e) { v = null; }
+  let v = null; try { v = await fbVoorstel(foto, fb.opts.soort, fb.opts.zijde, fb.opts.pas); } catch (e) { v = null; }
   if (!fb.open || nr !== fb.zoek || fb.foto !== foto) return;
   if (JSON.stringify(fb.ops) !== voor) { fbKnoppen(); fbStatus(t('Voorstel niet toegepast: je paste intussen zelf iets aan.')); return; }
   let weg = false;

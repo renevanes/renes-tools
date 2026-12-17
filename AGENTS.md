@@ -2072,10 +2072,10 @@ verbeteren. Onder de foto staat steeds het voorbeeld "Zo wordt hij" (`fbStraks`,
 contrast, niveau, grijs, vlakken); Java past die toe op de foto zelf (`FotoBewerk`: `Matrix.setPolyToPoly`, `ColorMatrix`),
 zodat de volle resolutie blijft en een kaartfoto niet als pixels door de interface terug hoeft. `fbRender` rekent het
 voorbeeld op dezelfde manier (zelfde `fbMaat`/`fbKleurAB` als `FotoOps.maat`/`kleur`; `FotoOpsTest`).
-**Voorstel** (`fbVoorstel(foto, soort, zijde)`): het document zoeken (`fbDocHoeken`: alles wat duidelijk anders is dan de
+**Voorstel** (`fbVoorstel(foto, soort, zijde, pas)`): het document zoeken (`fbDocHoeken`: alles wat duidelijk anders is dan de
 rand, grootste vlak, vier hoeken; bij een brief ook `ksHoekenUit`), rechtop (een pas of paspoort is liggend; de
 machineleesbare strook hoort onderaan: `fbStrook`, alleen als die duidelijk te zien is), de verhouding van het document
-(binnen 15%) en de belichting. Instelling `fotoVoorstel` (store, standaard aan) en `fotoSoort` op het scherm van de tool.
+(binnen 15%) en de belichting. Bijsnijden alleen als de vorm van het gevonden vlak bij het document past (`fbVormPast`, lange/korte kant tussen 0,8 en 1,3 keer die van het document; in ID-kopie met een onbekend soort: pas of paspoort): anders is het een stuk van de pas (een foto die al alleen de pas is) en werd het een platte, scheve strook. Instelling `fotoVoorstel` (store, standaard aan) en `fotoSoort` op het scherm van de tool.
 **De tool** (`s-foto`, `82-foto-bewerken.js`, prefix `fob`; `FotoBridge`): kiezen via `bronKies` (kiezer `foto`), de foto
 alleen in het geheugen (nooit leesbaar op schijf; weg bij verlaten of een nieuwe keuze), bewaren als JPG
 onder Gemaakt en vanzelf de kluis in (`kcNaMaken`, herkomst `foto`). Niet in de Play-versie.

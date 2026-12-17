@@ -35,12 +35,18 @@ const { chromium } = require('playwright'); const path = require('path');
       const dof = document.createElement('canvas'); dof.width = 200; dof.height = 150; const z = dof.getContext('2d');
       const gr = z.createLinearGradient(0, 0, 200, 0); gr.addColorStop(0, '#202020'); gr.addColorStop(1, '#707070'); z.fillStyle = gr; z.fillRect(0, 0, 200, 150);
       const vg = await fbVoorstel(dof, '', '');
-      return { rond: same(p, o), heen: same(p2, o), kwart: een.draai === 90 && Math.abs(een.verhouding - 1 / 1.5) < 1e-9,
+      // Een foto die al alleen de pas is, met een donkere band erover: geen platte strook als voorstel
+      const pas = document.createElement('canvas'); pas.width = 600; pas.height = 380; const pz = pas.getContext('2d');
+      pz.fillStyle = '#f4d9d6'; pz.fillRect(0, 0, 600, 380); pz.fillStyle = '#1f3f9f'; pz.translate(300, 175); pz.rotate(0.08); pz.fillRect(-260, -55, 520, 110);
+      const vs = await fbVoorstel(pas, 'rijbewijs', 'front'), vd = await fbVoorstel(pas, 'doc', '', true), vb = await fbVoorstel(pas, 'doc', ''), strookVorm = fbVormPast([[0, 0.29], [1, 0.29], [1, 0.6], [0, 0.6]], 600, 380, 'rijbewijs');
+      return { sRedenen: vs ? vs.redenen.join() : '', dRedenen: vd ? vd.redenen.join() : '', bRedenen: vb ? vb.redenen.join() : '', strookVorm, vierkant: fbVormPast([[0.3, 0.1], [0.7, 0.1], [0.7, 0.73], [0.3, 0.73]], 600, 380, 'paspoort'), pasVorm: fbVormPast([[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], 600, 380, 'rijbewijs'), rond: same(p, o), heen: same(p2, o), kwart: een.draai === 90 && Math.abs(een.verhouding - 1 / 1.5) < 1e-9,
         maat: fbMaat(fbLeeg().q, 800, 600, 0, 400).join('x'), verh: (m => m[0] / m[1])(fbMaat(fbLeeg().q, 800, 600, 85.6 / 54, 2000)),
         redenen: v ? v.redenen.join() : '', fout, uitVerh: uit ? uit.width / uit.height : 0, midden: uit ? px(uit, uit.width / 2 | 0, uit.height / 4 | 0) : 0, rand: uit ? px(uit, 4, uit.height - 5) : 0,
         pRedenen: vp ? vp.redenen.join() : '', strook: recht ? fbStrook(recht) : '', liggend: recht ? recht.width > recht.height : false,
         gRedenen: vg ? vg.redenen.join() : '', niveau: vg ? vg.ops.niveau.join() : '' };
     });
+    ok(!/bijsnijden/.test(r.sRedenen) && !/bijsnijden/.test(r.dRedenen) && !r.strookVorm && !r.vierkant && r.pasVorm, 'een smalle strook of vierkant stuk van de pas is geen voorstel om bij te snijden (ook met soort onbekend): ' + r.sRedenen + ' / ' + r.dRedenen);
+    ok(/bijsnijden/.test(r.bRedenen), 'bij een brief of bonnetje (geen pas) wel: ' + r.bRedenen);
     ok(r.rond && r.heen && r.kwart, 'vier kwartslagen = weer hetzelfde; heen en terug ook; de verhouding draait mee');
     ok(r.maat === '400x300' && Math.abs(r.verh - 85.6 / 54) < 0.01, 'maat van de uitkomst: hooguit de langste kant, met de gekozen verhouding');
     ok(r.redenen.includes('bijsnijden') && r.fout < 0.03, 'scheve pas gevonden, hoeken op de pas (fout ' + r.fout.toFixed(3) + ', ' + r.redenen + ')');

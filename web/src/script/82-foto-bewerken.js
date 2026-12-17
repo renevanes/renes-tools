@@ -225,7 +225,7 @@ window.onIdCopyPreview = function(r){
 };
 async function idfVoorstel0(p, src){
   const rev = idc.revision, page = idc.page, turn = p.turn, vlakken = JSON.stringify(p.rects), c = await fbCanvas(src); if (!c) return false;
-  let v = null; try { v = await fbVoorstel(c, idfSoort(), ''); } catch (e) { v = null; }
+  let v = null; try { v = await fbVoorstel(c, idfSoort(), '', true); } catch (e) { v = null; } // zeker een pas of paspoort
   if (!fbVormVoorstel(v) || current !== 'idcopy' || idc.revision !== rev || idc.page !== page || p.turn !== turn || p.ops || idc.busy || idc.loading || JSON.stringify(p.rects) !== vlakken) return false;
   p.autoBezig = false; p.ops = fbSchoon(v.ops); p.opsTurn = p.turn; p.auto = true; p.checked = false;
   idc.melding = t('Voorstel toegepast: {wat}. Niet goed? Tik op Bijsnijden en rechtzetten.', { wat: fbRedenTekst(v.redenen) });
@@ -243,7 +243,7 @@ async function idCopyBewerk(){
   idc.busy = true; idCopyControls(); uiWachtTekst($('#id-status'), t('Pagina laden…'));
   const src = await idfBron(p); idc.busy = false; idCopyControls(); $('#id-status').textContent = '';
   if (!src || idc.revision !== rev || idc.page !== page) return;
-  const res = await fotoBewerk({ src, bron: 'id', titel: t('Pagina bewerken'), knop: t('Gebruiken'), soort: idfSoort(), ops: p.ops || undefined, afdekken: false,
+  const res = await fotoBewerk({ src, bron: 'id', titel: t('Pagina bewerken'), knop: t('Gebruiken'), soort: idfSoort(), ops: p.ops || undefined, afdekken: false, pas: true,
     voorstel: !p.ops && fobVoorstelAan(), uitleg: t('Zwart maken doe je daarna met de afschermvlakken.') });
   if (!res || idc.revision !== rev || idc.page !== page || current !== 'idcopy') return;
   p.ops = res.gewijzigd ? res.ops : null; p.opsTurn = p.turn; p.auto = true; p.checked = false; if (res.gewijzigd) p.rechtop = 'zelf'; // zelf bewerkt: niet meer vanzelf draaien
