@@ -20,6 +20,7 @@
       <button class="strow" id="st-privacy" onclick="openPrivacy()"><span class="stic"><span class="ui-icon" data-icon="shield" aria-hidden="true"></span></span><span class="sttxt"><b>Privacybeleid</b><small>Gegevens, diensten en verwijderen</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setlock')"><span class="stic"><span class="ui-icon" data-icon="lock" aria-hidden="true"></span></span><span class="sttxt"><b>App-slot</b><small id="st-sum-lock"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setslot')"><span class="stic"><span class="ui-icon" data-icon="lock" aria-hidden="true"></span></span><span class="sttxt"><b>Extra ontgrendelen</b><small id="st-sum-slot"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="st-scherm" onclick="show('setscherm')"><span class="stic"><span class="ui-icon" data-icon="eye" aria-hidden="true"></span></span><span class="sttxt"><b>Schermafbeeldingen</b><small id="st-sum-scherm"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setsolo')"><span class="stic"><span class="ui-icon" data-icon="grid" aria-hidden="true"></span></span><span class="sttxt"><b>Losse apps</b><small id="st-sum-solo"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setperm')"><span class="stic"><span class="ui-icon" data-icon="shield" aria-hidden="true"></span></span><span class="sttxt"><b>Toestemmingen</b><small id="st-sum-perm"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
@@ -256,6 +257,25 @@
         <button class="big ghost" style="margin-top:8px" onclick="stCodeClear()">App-code verwijderen</button>
       </div>
       <p class="note" id="st-code-note">Met een eigen app-code (4 tot 12 cijfers) ontgrendel je met die code in plaats van de pincode van de telefoon. Na 5 keer fout telt een tijdje geen enkele code.</p>
+    </div>
+  </main>
+</section>
+
+<section class="screen" id="s-setscherm">
+  <div class="hdr sm">
+    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 tabindex="-1">Schermafbeeldingen</h1>
+  </div>
+  <main>
+    <div class="card">
+      <h2>Schermafbeeldingen toestaan</h2>
+      <p class="note" style="margin-top:0">Op deze schermen staat Tools standaard geen schermafbeeldingen of schermopnames toe. Zet het per onderdeel aan als je er een wilt maken.</p>
+      <p class="hint">Toegestaan geldt ook voor apps die je scherm opnemen of delen. In "recente apps" blijven deze schermen altijd afgeschermd.</p>
+      <div class="sw"><span>ID-kopie afschermen<small id="sa-idkopie-st"></small></span><button class="tg" role="switch" aria-checked="false" id="sa-idkopie" aria-label="Schermafbeeldingen bij ID-kopie afschermen" onclick="saZet('idkopie', this)"></button></div>
+      <div class="sw"><span>Stamgegevens<small id="sa-stamgegevens-st"></small></span><button class="tg" role="switch" aria-checked="false" id="sa-stamgegevens" aria-label="Schermafbeeldingen bij Stamgegevens" onclick="saZet('stamgegevens', this)"></button></div>
+      <div class="sw"><span>Bankzaken<small id="sa-bank-st"></small></span><button class="tg" role="switch" aria-checked="false" id="sa-bank" aria-label="Schermafbeeldingen bij Bankzaken" onclick="saZet('bank', this)"></button></div>
+      <p class="note warn" id="sa-android" hidden>Dit kan pas vanaf Android 13. Op oudere versies zou toestaan deze schermen ook in "recente apps" laten zien.</p>
+      <p class="note warn" id="sa-oud" hidden>Deze versie van de app kan dit nog niet. Installeer eerst de nieuwe app.</p>
     </div>
   </main>
 </section>

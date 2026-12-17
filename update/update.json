@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.394",
-  "versionCode": 395,
-  "nativeLevel": 329,
+  "versionName": "1.395",
+  "versionCode": 396,
+  "nativeLevel": 330,
   "web": "index.html",
-  "webSha256": "51bfac29f630eb21254150e3843b52eb56e3ca3d68bab2a8c72e6b57daca3f7d",
+  "webSha256": "189adf830d96303211613bf4893ca97a2a9f3378ebe241fd32db8db443b4161a",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "bd6597a17d516b0b9ed3387a5df19b34b9f677b5ef3cd7b49d0d94d9d97d536b",
-  "apkBytes": 34013335,
+  "apkSha256": "a89443e918ea1fdb3cf2f49dffdad007b6e614d0815199a659ffdd6ca76126b5",
+  "apkBytes": 34017431,
   "changelog": [
+    {
+      "version": "1.395",
+      "date": "2026-12-17",
+      "changes": [
+        "Schermafbeeldingen toestaan bij ID-kopie afschermen, Stamgegevens en Bankzaken: per onderdeel aan te zetten bij Instellingen → Schermafbeeldingen (en bij ID-kopie op het scherm zelf); standaard afgeschermd, vanaf Android 13.",
+        "ID-kopie afschermen: het voorbeeld wordt niet meer heel klein (ook niet na het toetsenbord of met een staande foto)."
+      ]
+    },
     {
       "version": "1.394",
       "date": "2026-12-17",
@@ -154,17 +162,8 @@
         "Wachtwoorden: de mappen zijn nu een echte mappenstructuur, als verkenner (map voor map) of als boom met in- en uitklappen; kies bij ⋯ → Weergave van mappen.",
         "Wachtwoorden: zelf mappen maken, hernoemen, verplaatsen en verwijderen, en items naar een map verplaatsen (ook meerdere tegelijk)."
       ]
-    },
-    {
-      "version": "1.375",
-      "date": "2026-12-15",
-      "changes": [
-        "Contacten: de verjaardag staat nu in de datumnotatie van Regio en taal, met de leeftijd erbij (ook zonder jaar en in de wijzigingen).",
-        "Facturen en Bonnetjes: bedragen in de invulvelden volgen het decimaalteken van Regio en taal; zo ingetypt komt het ook goed aan.",
-        "Regio en taal ook bij de stilte-knoppen van de assistent, de straal van een plek in Automatiseringen (meter of voet/mijl), de laatste synchronisatie van Bitwarden en de vrije ruimte in de zelftest."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-395-bd6597a17d51.apk",
-  "webSig2": "WSzTgm57ZfNzghAT6VXRwTrWPUppSIA7HO0cL2RGTZkhi1ceRg2EzfATZeyyMgBrk8CUpyXKFD+bKq8sUh6CkRqow7kLMaxpinHUV5e6f2SNVR+2c93LW9KLcLT5+TaxIsOLar39SRWMOrOaghOrSfEa155bENlo16Z2XIwaq81mwjJmSashniDHgxzdGwwC6bEjBebEFImzj5hyq1ZHHlTOiNybXfbN0xB/lG62Vixf5HMW8pt0udA7Wb49elxWbVFcr3zvVwpnAC2JlNrOzw4w5IoNjOSRLsU/U9JMuGacP27ZWLa3u8GE/7UaewFic7Yyn5BatW2z1Vq/DVwYqu24gZmjG3Ivtui9It1kFU0qAKd+Tt9PRt+jlXLfQtIJqEM4aHoKH8kH4JWLGYvAWG/csSR5ZNGv4D6pMTL/c3wvQX3yfpoP1E8wlLaiT3CR5KmPWrHwH3F04fcCAVBg8cfqtakQzPDOmg3KvXP9lwuFS/X6YeYX0co9EJzF/L4q"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-396-a89443e918ea.apk",
+  "webSig2": "enk5npE1ekDqmqZdySzJyORtFJCMlcVSJYLZ1+QLl4AnEOA2/0aZeEl52yhoMyCzIYmIPJ4INpfzAyoRz2aFjpNEjQznjDRxkI5mbyFrMLR/CGfp8u6jIe0pJCjKgtn8mwCXR//aUXvegPWtGqE6jdYKAolhl/WYDGbTpMPHj87CJ52kBJtktltst7LLp/MLp/whceRQrhwAmfq4vdqacmvW3XhM6q9kOK7DBFMGoVdmLWBld7EU9z3Z6wLSl/IJTWFaRjjO7X2mGodYY0wCvuUMG0xlJccNyV0NggdFvzZHGoD3zsav4tfPrwcVWyz4GYX/s7lSuTEOlTqGbLLnaqgiryVAueX2afcXBG8QMR5paHWbsfdhvwXeLPoaVaaj8dWhdS/al2j304TMBsMRxw7ueVS1A5cXUJ/VAcclOae54lwTufHKiOi5caWDl/wK6Rwhrn3vXMXzZz/0/QJBaDLCcbq8GOGXG+MuyiS33n7k6WIN8MN9JrzT2cXTFNdE"
 }

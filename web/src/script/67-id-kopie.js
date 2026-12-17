@@ -1,7 +1,7 @@
 /* ID-kopie: tijdelijke bron en vlakken alleen in het geheugen; export door de native pixelbewerker. */
 let idCopyCounter=0;
 const idc = {volg:0, session:'',revision:'', pages:[], page:0, busy:false, loading:false, point:null, draft:null, result:'', meta:null, modus:'schuif', sel:null, sleep:null};
-function idCopyEnter(){ if(!idc.session)idc.session=Date.now()+'-'+(++idCopyCounter)+'-'+Math.random().toString(36).slice(2); Android.idCopySecure(true,idc.session); if (!$('#id-date').value) $('#id-date').value = rgToday(); idCopyControls(); idCopyStamHalen(); }
+function idCopyEnter(){ idc.hoogMax=0; if(!idc.session)idc.session=Date.now()+'-'+(++idCopyCounter)+'-'+Math.random().toString(36).slice(2); Android.idCopySecure(true,idc.session); if (!$('#id-date').value) $('#id-date').value = rgToday(); idCopyControls(); idCopyStamHalen(); }
 function idCopyReset(secure=true){
   if(secure){idc.session=Date.now()+'-'+(++idCopyCounter)+'-'+Math.random().toString(36).slice(2);Android.idCopySecure(true,idc.session);}
   Android.idCopyClear(); idc.revision=''; idc.pages=[]; idc.page=0; idc.point=null; idc.draft=null; idc.meta=null; idCopyVeldenToon();
@@ -123,12 +123,22 @@ function idCopyNog(){
 }
 /* De hele pagina in beeld zonder vergroten (wens van Rene: verder uitzoomen, op de telefoon was niet alles te zien). */
 function idCopyFit(){
-  const sc=$('#id-scroll'),img=$('#id-image');if(!sc||!idc.meta||!img.width||!img.height||!sc.clientWidth)return;
+  const sc=$('#id-scroll');if(!sc||!idc.meta)return;
+  const w=idc.meta.w||$('#id-image').naturalWidth,h=idc.meta.h||$('#id-image').naturalHeight;if(!w||!h)return;
+  // Nog niet opgemaakt (net van een ander scherm, zoals Stamgegevens): straks nog eens
+  if(!sc.clientWidth){if((idc.fitPoging=(idc.fitPoging||0)+1)<=20)requestAnimationFrame(idCopyFit);return;}
+  idc.fitPoging=0;
+  // De hoogte van het venster zonder toetsenbord (dat maakt het venster even lager) of een kort kleiner venster
+  if(idc.breedVan!==window.innerWidth){idc.breedVan=window.innerWidth;idc.hoogMax=0;} // gedraaid: opnieuw meten
+  idc.hoogMax=Math.max(idc.hoogMax||0,window.innerHeight,document.documentElement.clientHeight||0);
   const stap=uiTabNu('#id-stappen'),deel=stap==='maken'?.35:stap==='velden'?.42:.6;
-  const breed=Math.max(120,sc.clientWidth-10),hoog=Math.max(180,Math.round(window.innerHeight*deel));
-  sc.style.setProperty('--id-fit',Math.round(Math.min(breed,hoog*img.width/img.height))+'px');idc.bz.herzien();
+  const breed=Math.max(120,sc.clientWidth-10),hoog=Math.max(180,Math.round(idc.hoogMax*deel));
+  // Nooit smaller dan 60% van de breedte (een staande foto bleef anders heel klein; vergroten en schuiven kan altijd)
+  const fit=Math.min(breed,Math.max(Math.round(breed*.6),Math.round(hoog*w/h)));
+  sc.style.setProperty('--id-fit',fit+'px');idc.bz.herzien();
 }
 window.addEventListener('resize',()=>{if(current==='idcopy'&&idc.meta)idCopyFit();});
+(function(){const sc=document.getElementById('id-scroll');if(sc&&typeof ResizeObserver==='function'){let b=0,wacht=0;new ResizeObserver(()=>{const nu=sc.clientWidth;if(!nu){b=0;return;}if(Math.abs(nu-b)<20||wacht||current!=='idcopy'||!idc.meta)return;b=nu;wacht=requestAnimationFrame(()=>{wacht=0;idCopyFit();});}).observe(sc);}})(); // breder of smaller (niet een paar pixels: een schuifbalk), hooguit één keer per beeld
 (function(){const l=document.getElementById('id-stappen');if(l)l.addEventListener('uitab',idCopyStapNu);})();
 /* Het vlak onder de vinger (het kleinste; velden die aan staan en eigen vlakken), met wat ruimte voor een vinger. */
 function idCopyItems(p){return (p.velden||[]).map((v,i)=>v.aan?{soort:'veld',i,rect:v.rect}:null).filter(Boolean).concat(p.rects.map((r,i)=>({soort:'eigen',i,rect:r})));}

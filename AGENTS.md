@@ -1130,6 +1130,13 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   elke wijziging, `p.terug`/`p.weer`, hooguit `ID_STAPPEN_MAX`; leeg na draaien en herkennen). Op 1× past de hele pagina
   (`idCopyFit`, `--id-fit`), vergroten tot 8×. Zonder strook liggen de geschatte vlakken op de rand van het document
   (`idCopyDoc` met `fbDocHoeken`; een staand paspoort = opengeklapt, de onderste helft). Test: `tests/ui/id-kopie.test.js`.
+- **Schermafbeeldingen toestaan** (wens van Rene, 17-12-2026: "sta screenshot maken toe, configureerbaar"; `Schermafdruk`,
+  `26c-schermafbeeldingen.js`, prefix `sa`, scherm `s-setscherm`, schakelaar `#id-sa` op ID-kopie zelf want weggaan wist het werk):
+  per onderdeel (idkopie, stamgegevens, bank; instellingenbestand `schermafdruk`, gaat mee in backups) laat `MainActivity.applySecure`
+  via `Schermafdruk.blokkeer` FLAG_SECURE weg. Alleen vanaf Android 13 (`kan`): daarvoor zou recente apps ook leesbaar worden;
+  recente apps blijft altijd afgeschermd. Toestaan vraagt eerst (`askConfirm`). `leegMagKijken` blijft op die schermen weg.
+  Het voorbeeld (`idCopyFit`) rekent met `idc.meta`, de grootste vensterhoogte (`hoogMax`: het toetsenbord maakt het niet
+  kleiner), minstens 60% van de breedte, en opnieuw via een ResizeObserver. Tests: `SchermafdrukTest`, `tests/ui/schermafbeeldingen.test.js`.
 - **Brief scannen** (`web/src/script/49c-brief-scannen.js`, `KluisScan`; kaart `#kl-scan` in plaats van de lijst, camera
   `#kl-cam` in `TS_LAGEN`): foto's met de camera in de interface (`kluisScanCamera`, zoals Betalen; `camFoto` is gedeeld),
   hoeken zoeken (`ksHoekenUit`: Otsu, grootste lichte vlak, omhullende, vier hoeken; met de hand bij te stellen, ook met

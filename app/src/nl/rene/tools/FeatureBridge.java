@@ -134,6 +134,13 @@ public class FeatureBridge {
             if (store == a.idCopy && a.idScreen) a.js("onIdCopyPicked", result);
         }), "id-copy-master").start();
     }
+    /** Schermafbeeldingen per gevoelig onderdeel (Schermafdruk): {idkopie, stamgegevens, bank}. */
+    @JavascriptInterface public String schermafdruk() { return Schermafdruk.json(ctx); }
+    @JavascriptInterface public boolean schermafdrukZet(String soort, boolean aan) {
+        if (!Schermafdruk.zet(ctx, soort, aan)) return false;
+        a.h.post(() -> { if (!a.isDestroyed()) a.applySecure(); });
+        return true;
+    }
     @JavascriptInterface public void idCopySecure(boolean on, String session) {
         final long generation;
         synchronized (a.idSecurityGeneration) {
