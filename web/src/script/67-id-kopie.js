@@ -14,7 +14,7 @@ function idCopyReset(secure=true){
 function idCopyLeave(){
   idc.voorReis=null;
   idc.bron=null;idc.stamKlaar=null;$('#id-bron').hidden=true;
-  idc.session='';idCopyReset(false); Android.idCopySecure(false,''); idc.busy=false; idc.loading=false; idc.result='';
+  idc.session='';idc.merkLaag=null;idCopyReset(false); Android.idCopySecure(false,''); idc.busy=false; idc.loading=false; idc.result='';
   ['id-recipient','id-purpose','id-date'].forEach(id=>$('#'+id).value=''); $('#id-result').hidden=true; $('#id-status').textContent='';
 }
 function idCopyChoose(){ if(idc.busy||idc.loading)return; bronKies({ titel: t('Foto of PDF kiezen'), soort: 'pdfbeeld', kiezer: 'idkopie', bestand: idCopyKiezer,
@@ -125,11 +125,15 @@ function idCopyMerkTeken(ctx,w,h,lines,m){
   const gewicht=m.dikte<=1?'300 ':m.dikte>=4?'bold ':'',basis=Math.min(w,h)*.045*m.grootte/100,hoek=ID_MERK_HOEK[m.richting],herh=m.plek==='herhaald',rand=m.dikte<=5?0:(m.dikte-5)*.02;
   ctx.font=gewicht+basis+'px sans-serif';const langste=Math.max(1,...lines.map(s=>ctx.measureText(s).width));
   const lengte=(Math.abs(hoek)>45?h:w)*(herh?.8:.9),size=Math.min(basis,basis*lengte/langste),blokB=langste*size/basis,blokH=lines.length*size*1.35;
-  // eerst ondoorzichtig op een eigen laag, dan met de dekking erop: de rand (dikte 6-10) over de letters wordt zo niet donkerder, zoals FILL_AND_STROKE in IdCopy.stamp
-  const c=ID_MERK_RGB[m.kleur],laag=document.createElement('canvas');laag.width=w;laag.height=h;const x2=laag.getContext('2d');
+  // met een rand (dikte 6-10) eerst ondoorzichtig op één eigen laag (bewaard, niet bij elke beweging nieuw), dan met de dekking erop:
+  // overlappende randen worden zo niet donkerder, zoals de laag in IdCopy.stamp; zonder rand meteen met de dekking (hetzelfde)
+  const c=ID_MERK_RGB[m.kleur],alfa=Math.round(m.dekking*2.55)/255;let x2=ctx;
+  if(rand){const laag=idc.merkLaag||(idc.merkLaag=document.createElement('canvas'));if(laag.width!==w||laag.height!==h){laag.width=w;laag.height=h;}x2=laag.getContext('2d');x2.clearRect(0,0,w,h);}
+  x2.save();if(!rand)x2.globalAlpha=alfa;
   x2.fillStyle=x2.strokeStyle='rgb('+c.join(',')+')';x2.font=gewicht+size+'px sans-serif';x2.textAlign='center';x2.textBaseline='alphabetic';x2.lineJoin='round';x2.lineWidth=size*rand;
   for(const [x,y] of idCopyMerkPlekken(m,w,h,blokB,blokH)){x2.save();x2.translate(x,y);x2.rotate(hoek*Math.PI/180);lines.forEach((line,i)=>{const yy=(i-(lines.length-1)/2)*size*1.35+size*.35;x2.fillText(line,0,yy);if(rand)x2.strokeText(line,0,yy);});x2.restore();}
-  ctx.save();ctx.globalAlpha=Math.round(m.dekking*2.55)/255;ctx.drawImage(laag,0,0);ctx.restore();
+  x2.restore();
+  if(rand){ctx.save();ctx.globalAlpha=alfa;ctx.drawImage(idc.merkLaag,0,0);ctx.restore();}
 }
 /** Zoals IdMerk.plekken: het midden van elk tekstblok (hooguit IdMerk.MAX_HERHAALD). */
 const ID_MERK_MAX=200;
@@ -185,13 +189,15 @@ function idCopyWeg(i){
 }
 /** Uit Stamgegevens kwamen voor- en achterkant: kies wat mee moet. Sluiten zonder keuze = beide houden. */
 function idCopyKantKiezen(vanaf){
+  const sessie=idc.session,n=idc.pages.length;
   openSheet(t('Welke kant gaat mee?'),t('Vaak is alleen de voorkant nodig. Je kunt later nog een pagina weghalen of toevoegen.'),[
-    [t('Alleen de voorkant'),()=>idCopyKantHou(vanaf,0),'document'],[t('Alleen de achterkant'),()=>idCopyKantHou(vanaf,1),'document'],[t('Beide kanten'),()=>{},'copy']]);
+    [t('Alleen de voorkant'),()=>idCopyKantHou(vanaf,0,sessie,n),'document'],[t('Alleen de achterkant'),()=>idCopyKantHou(vanaf,1,sessie,n),'document'],[t('Beide kanten'),()=>{},'copy']]);
 }
-function idCopyKantHou(vanaf,kant){
-  if(idc.pages.length<vanaf+2)return;
+/** Alleen voor hetzelfde werk: nog dezelfde sessie en evenveel pagina's als bij de vraag. */
+function idCopyKantHou(vanaf,kant,sessie,n){
+  if(idc.session!==sessie||idc.pages.length!==n||n<vanaf+2)return;
   // wacht tot de eerste pagina geladen is (Java en de interface tegelijk)
-  if(idc.busy||idc.loading){setTimeout(()=>idCopyKantHou(vanaf,kant),150);return;}
+  if(idc.busy||idc.loading){setTimeout(()=>idCopyKantHou(vanaf,kant,sessie,n),150);return;}
   idCopyWeg(vanaf+(kant?0:1));
 }
 function idCopyPage(delta){if(idc.busy||idc.loading)return;idc.page=Math.max(0,Math.min(idc.pages.length-1,idc.page+delta));idCopyLoad();}
@@ -411,6 +417,8 @@ function idCopyStamVoorstel(vanaf){
   for(let k=vanaf;k<idc.pages.length;k++){idc.pages[k].soort=soort;idc.pages[k].zijde=sides[k-vanaf]||'front';}
 }
 function idCopyVeldKey(p){return idc.revision+'|'+p.turn+'|'+JSON.stringify(p.ops||null);}
+/** Nog dezelfde stand van deze pagina? Zonder de revisie: na Pagina weghalen loopt zoeken op de andere pagina's gewoon door. */
+function idCopyZelfdeStand(a,b){const z=k=>String(k||'').slice(String(k||'').indexOf('|'));return !!a&&!!b&&z(a)===z(b);}
 /** Na het laden van een pagina: velden zoeken (één keer per stand van de pagina). */
 function idCopyHerkenStart(){
   const p=idc.pages[idc.page];if(current!=='idcopy'||!p||!idc.meta||idc.loading||p.autoBezig)return;
@@ -491,7 +499,7 @@ const ID_OPEN=.75;
 function idCopyDoc(p,key,src){
   p.doc=null;if(typeof fbDocHoeken!=='function')return;
   const img=new Image();img.onload=()=>{
-    if(p.veldKey!==key)return;const sc=Math.min(1,240/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(8,Math.round(img.naturalWidth*sc)),h=Math.max(8,Math.round(img.naturalHeight*sc));
+    if(!idCopyZelfdeStand(p.veldKey,key))return;const sc=Math.min(1,240/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(8,Math.round(img.naturalWidth*sc)),h=Math.max(8,Math.round(img.naturalHeight*sc));
     const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
     let q=null;try{q=fbDocHoeken(x.getImageData(0,0,w,h).data,w,h);}catch(e){q=null;}c.width=1;c.height=1;if(!q)return;
     const xs=q.map(a=>a[0]/w),ys=q.map(a=>a[1]/h),x0=Math.max(0,Math.min(...xs)),y0=Math.max(0,Math.min(...ys)),rect=[x0,y0,Math.min(1,Math.max(...xs))-x0,Math.min(1,Math.max(...ys))-y0];
@@ -503,7 +511,7 @@ function idCopyDoc(p,key,src){
 /** QR-code op de pagina (op een nieuwe identiteitskaart staat het burgerservicenummer erin). */
 function idCopyQr(p,key,src){
   const zoek=()=>{const img=new Image();img.onload=()=>{
-    if(p.veldKey!==key||!window.jsQR)return;
+    if(!idCopyZelfdeStand(p.veldKey,key)||!window.jsQR)return;
     const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);
     let code=null;try{code=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);}catch(e){code=null;}
     c.width=1;c.height=1;if(!code||!code.location)return;

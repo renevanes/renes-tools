@@ -145,6 +145,7 @@ final class IdCopy {
         Source s = pages.remove(index);
         boolean gedeeld = false; for (Source o : pages) if (o.file.equals(s.file)) gedeeld = true;
         if (!gedeeld && !s.file.delete() && s.file.exists()) synchronized (PENDING) { PENDING.add(s.file); }
+        draaiGemeld.clear(); // de nummers van de pagina's schuiven op
         revision = java.util.UUID.randomUUID().toString();
         return new JSONObject().put("revision", revision).put("pages", pages.size());
     }
@@ -363,12 +364,16 @@ final class IdCopy {
         float longest = 1; for (String line : lines) longest = Math.max(longest, paint.measureText(line));
         size = merk.pas(size, longest, w, h); paint.setTextSize(size); paint.setTextAlign(Paint.Align.CENTER);
         // dikker dan vet: een rand in dezelfde kleur om de letters (zoals strokeText in het voorbeeld)
-        if (merk.rand() > 0) { paint.setStyle(Paint.Style.FILL_AND_STROKE); paint.setStrokeWidth(size * merk.rand()); paint.setStrokeJoin(Paint.Join.ROUND); }
+        // met een eigen laag: overlappende randen van letters worden zo niet donkerder (zoals de laag in het voorbeeld)
+        boolean laag = merk.rand() > 0;
+        if (laag) { paint.setStyle(Paint.Style.FILL_AND_STROKE); paint.setStrokeWidth(size * merk.rand()); paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(merk.argb() | 0xFF000000); canvas.saveLayerAlpha(0, 0, w, h, merk.argb() >>> 24); }
         float blokB = longest * size / merk.basis(w, h), blokH = lines.length * size * 1.35f;
         for (float[] m : merk.plekken(w, h, blokB, blokH)) {
             canvas.save(); canvas.rotate(merk.hoek(), m[0], m[1]);
             for (int i = 0; i < lines.length; i++) canvas.drawText(lines[i], m[0], m[1] + (i - (lines.length - 1) / 2f) * size * 1.35f + size * .35f, paint);
             canvas.restore();
         }
+        if (laag) canvas.restore();
     }
 }
