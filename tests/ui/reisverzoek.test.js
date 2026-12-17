@@ -30,7 +30,7 @@ for(const colorScheme of ['light','dark']){
   await p.click('#fm-t-ontvangen');assert.equal(await p.isVisible('#fm-ontvangen'),true);assert.equal(await p.isVisible('#fmq-start'),false);
   assert.equal(await p.isVisible('#fm-ontv-vast'),true,'vaste gegevens ook bij ontvangen');
   assert.equal(await p.textContent('#fm-ontvangen-stand'),'Nog geen bewaarde concepten','nog geen concepten');
-  await p.click('#fm-reisteken');await p.waitForFunction(()=>current==='reisteken');
+  await p.click('#fm-ontv-concepten');await p.waitForFunction(()=>current==='reisteken');
   assert.equal(await p.textContent('#s-reisteken h1'),'Ontvangen reisverzoek');assert.equal(await p.isVisible('#rv-concepten-kaart'),false);
 
   // Nog geen recht voor concepten: een melding met een knop; zoeken kan wel
@@ -163,7 +163,6 @@ for(const colorScheme of ['light','dark']){
   // Terug in een open verzoek: concept bewaard, terug naar de lijst (de gevonden mail staat er nog); nog eens terug = weg
   await p.evaluate(()=>goBack());await p.waitForFunction(()=>!rv.meta);
   assert.equal(await p.evaluate(()=>current),'reisteken');assert.equal(await p.isVisible('#rv-zoek'),true);assert.equal(await p.locator('#rv-lijst .strow').count(),1);
-  assert.match(await p.textContent('#rv-zoek-stand'),/Concept bewaard/);
   await p.click('#rv-lijst .strow');await p.waitForFunction(()=>!rv.busy&&rv.meta);assert.equal(await p.isVisible('#rv-p-formulier'),true);
   // Zonder kopie: eerst een vraag
   assert.equal(await p.isVisible('#rv-niet-gelezen'),false,'bij een ander formulier zegt de waarschuwing het al (niet ook nog "niet gelezen")');

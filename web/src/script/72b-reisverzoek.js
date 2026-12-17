@@ -18,7 +18,7 @@ const RV_ONDERWEG = ['masterdata','idcopy','facgoogle','fackopp'];
 
 function rvKan(){ return typeof Android.reisStand==='function'&&!isPlay(); }
 function rvStand(){ try{ return JSON.parse(Android.reisStand()||'{}'); }catch(e){ return {}; } }
-function rvOpen(){ if(rvKan())show('reisteken'); }
+function rvOpen(zoek){ if(!rvKan())return; show('reisteken'); if(zoek&&!rv.meta&&!rv.busy&&!$('#rv-zoek').disabled)rvZoek(); }
 function rvInst(){ const s=store.get('reisZoek',{})||{}; return {dagen:RV_DAGEN.includes(+s.dagen)?+s.dagen:7, woorden:typeof s.woorden==='string'?s.woorden.slice(0,400):'', afzenders:typeof s.afzenders==='string'?s.afzenders.slice(0,400):'',
   plaats:typeof s.plaats==='string'?s.plaats.slice(0,80):'', bewaar:RV_BEWAAR.includes(+s.bewaar)?+s.bewaar:30}; }
 function rvStandaardWoorden(){ return 'toestemming, reistoestemming, reizen met minderjarige, minderjarige'; } // taal-vast: zoekwoorden in Nederlandse mail
@@ -161,8 +161,9 @@ function rvStap(naam){ uiTab('#rv-stappen',naam);const m=document.querySelector(
 /* Terug in een open verzoek: het concept bewaren en terug naar de lijst (met de gevonden mails). */
 function rvTerug(){
   if(current!=='reisteken'||!rv.meta)return false;
+  if(rv.busy){toast(t('Even wachten tot dit klaar is.'));return true;} // ondertekenen of het concept in Gmail loopt nog
   const mails=rv.mails;rvConceptNu();rvKluisOnthoud();rvWis();rvKluisNu();rv.mails=mails;
-  $('#rv-zoek-stand').textContent=rvConceptKan()?t('Concept bewaard. Je kunt later verder.'):'';rvLijst();rvRender();rvConceptenRender();return true;
+  $('#rv-zoek-stand').textContent='';rvLijst();rvRender();rvConceptenRender();return true;
 }
 function rvKies(id,i){
   if(rv.busy)return;if(rv.meta)rvConceptNu(); // wat je net veranderde eerst bewaren
