@@ -1293,7 +1293,8 @@ reistoestemming); Java `ReisVerzoek` (zuiver deel in `ReisVerzoekTest`), `ReisBr
 - **Voorbeeld vergroten** (wens van Rene, 17-12-2026: zoomen en zoeken): het voorbeeld (`#rv-kijk` met `#rv-papier`) gebruikt
   `beeldZoom` (`rv.bz`, pas aangemaakt bij het eerste beeld: het scherm is `ui-later`), met de knop Volledig scherm (`#rv-vol`,
   `rvBekijk`): `reisBekijk` → `ReisVerzoek.bekijk` schrijft het formulier met de lagen naar `pdf-view/reis-…` en opent
-  `PdfViewActivity` (zoomen, zoeken, bladeren). Alleen de laatste kopie blijft; weg bij `reisSluit` en bij opstarten
+  `PdfViewActivity` met `EXTRA_ALLEEN_KIJKEN` (zoomen, zoeken, bladeren; geen delen, opslaan, afdrukken of doorgeven, FLAG_SECURE,
+  het bestand weg als de viewer sluit). Alleen de laatste kopie blijft; weg bij `reisSluit`, een ander formulier (`generatie`) en bij opstarten
   (`ruimOp`). Met gegevens uit Stamgegevens: zoals `reisMaak` (`masterFormBound`, regel in Activiteiten via `MasterExport.attempt`).
 - Tekst uit de mail (onderwerp, afzender, bestandsnaam) alleen met `textContent` en `translate="no"`. Logsoort `REISVERZOEK`
   alleen aantallen en vaste woorden. Tests: `tests/ui/reisverzoek.test.js`, `ReisVerzoekTest`.

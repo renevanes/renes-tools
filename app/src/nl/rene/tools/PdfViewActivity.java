@@ -92,6 +92,11 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
     /** Geopend vanuit de documentenkluis (id van het document), alleen als de app hem zelf opende; anders leeg. */
     private String kluisId = "";
     static final String EXTRA_KLUIS = "nl.rene.tools.kluis";
+    /** Alleen bekijken (een tijdelijk voorbeeld, zoals Volledig scherm bij Reisverzoek): geen delen, opslaan, afdrukken of
+     *  doorgeven, geen schermafbeeldingen, en het bestand gaat weg als de viewer sluit. Een beperking, dus van elke afzender goed. */
+    static final String EXTRA_ALLEEN_KIJKEN = "nl.rene.tools.alleenKijken";
+    private boolean alleenKijken;
+    private ImageButton shareBtn;
 
     private final List<PdfDoc.Match> matches = new ArrayList<>();
     private int cur = -1;
@@ -163,7 +168,8 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         searchBtn = iconButton(R.drawable.ic_pv_search, "Zoeken", v -> openSearch());
         searchBtn.setVisibility(PdfDoc.canText() ? View.VISIBLE : View.GONE);
         bar.addView(searchBtn);
-        bar.addView(iconButton(R.drawable.ic_pv_share, "Delen", v -> share()));
+        shareBtn = iconButton(R.drawable.ic_pv_share, "Delen", v -> share());
+        bar.addView(shareBtn);
         final ImageButton more = iconButton(R.drawable.ic_pv_more, "Meer", null);
         more.setOnClickListener(v -> menu(more));
         bar.addView(more);
@@ -269,6 +275,12 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         boolean bronPad = PdfProvider.AUTH.equals(u.getAuthority()) && !u.getPathSegments().isEmpty() && "b".equals(u.getPathSegments().get(0));
         if ((kluisPad || bronPad) && bijApp() != 1) { fail("Deze PDF kan niet geopend worden"); return; }
         source = u;
+        alleenKijken = alleenKijken || i.getBooleanExtra(EXTRA_ALLEEN_KIJKEN, false); // blijft gelden, ook na een nieuwe intent
+        if (alleenKijken) {
+            shareBtn.setVisibility(View.GONE);
+            if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        }
         String k = i.getStringExtra(EXTRA_KLUIS);
         kluisId = k != null && kluisPad && k.matches("[a-z0-9]{6,24}") ? k : "";
         if (kluisPad) { // niet in "recente apps" en geen schermafbeeldingen van een kluisdocument
@@ -419,7 +431,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         try { String[] p = v.split(","); return new float[]{Integer.parseInt(p[0]), Float.parseFloat(p[1])}; } catch (Exception e) { return new float[]{0, 0}; }
     }
 
-    private void savePos() {
+    private void savePos() { if (alleenKijken) return;
         if (doc == null || posKey == null) return;
         SharedPreferences sp = getSharedPreferences("pdfview", MODE_PRIVATE);
         int p = view.topPage();
@@ -493,7 +505,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         super.onDestroy();
         searchGen++;
         view.release();
-        final PdfDoc d = doc; final File f = file; final boolean own = ownCopy;
+        final PdfDoc d = doc; final File f = file; final boolean own = ownCopy || alleenKijken;
         doc = null;
         bg.post(() -> { if (d != null) d.close(); if (own && f != null) deleteCopy(f); });
         th.quitSafely();
@@ -593,7 +605,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         PopupMenu pm = new PopupMenu(this, anchor);
         Menu m = pm.getMenu();
         boolean has = doc != null;
-        if (has && doc.isBeeld()) { // een afbeelding: alleen bewaren en met een andere app openen
+        if (has && doc.isBeeld() && !alleenKijken) { // een afbeelding: alleen bewaren en met een andere app openen
             m.add(0, 4, 0, Taal.t(this, "Opslaan als…"));
             m.add(0, 7, 0, Taal.t(this, "Openen met andere app"));
             pm.setOnMenuItemClickListener(it -> { if (it.getItemId() == 4) saveAs(); else if (it.getItemId() == 7) openWith(); return true; });
@@ -601,6 +613,16 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
             return;
         }
         m.add(0, 1, 0, "Naar pagina…").setEnabled(has);
+        if (alleenKijken) { // een tijdelijk voorbeeld: alleen bladeren en lezen
+            m.add(0, 3, 0, "Donker lezen").setCheckable(true).setChecked(view.isDark());
+            pm.setOnMenuItemClickListener(it -> {
+                if (it.getItemId() == 1) askPage();
+                else if (it.getItemId() == 3) { view.setDark(!view.isDark()); getSharedPreferences("pdfview", MODE_PRIVATE).edit().putBoolean("dark", view.isDark()).apply(); }
+                return true;
+            });
+            pm.show();
+            return;
+        }
         if (PdfDoc.canText()) m.add(0, 2, 0, "Tekst van deze pagina kopiëren").setEnabled(has);
         m.add(0, 3, 0, "Donker lezen").setCheckable(true).setChecked(view.isDark());
         m.add(0, 4, 0, "Opslaan als…").setEnabled(has);
@@ -708,7 +730,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         return PdfProvider.uri(file);
     }
 
-    private void share() {
+    private void share() { if (alleenKijken) return;
         Uri u = shareUri();
         if (u == null) return;
         Intent s = new Intent(Intent.ACTION_SEND).setType(PdfDoc.mime(file)).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -716,7 +738,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         try { startActivity(Intent.createChooser(s, "PDF delen")); } catch (Exception e) { Toast.makeText(this, Taal.tx(this, "Delen lukt niet"), Toast.LENGTH_SHORT).show(); }
     }
 
-    private void openWith() {
+    private void openWith() { if (alleenKijken) return;
         Uri u = shareUri();
         if (u == null) return;
         Intent v = new Intent(Intent.ACTION_VIEW).setDataAndType(u, PdfDoc.mime(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -726,7 +748,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         try { startActivity(ch); } catch (Exception e) { Toast.makeText(this, Taal.tx(this, "Geen andere app voor PDF's"), Toast.LENGTH_SHORT).show(); }
     }
 
-    private void saveAs() {
+    private void saveAs() { if (alleenKijken) return;
         if (file == null) return;
         String ext = file.getName().replaceAll("^.*\\.", "").toLowerCase(java.util.Locale.ROOT);
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(PdfDoc.mime(file)).putExtra(Intent.EXTRA_TITLE, name + "." + (ext.matches("[a-z]{3,4}") ? ext : "pdf"));
@@ -750,7 +772,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         })), "pdf-save").start();
     }
 
-    private void print() {
+    private void print() { if (alleenKijken) return;
         if (file == null || doc == null) return;
         PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
         if (pm == null) return;
@@ -785,7 +807,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
     }
 
     /** Naar het PDF-scherm: pagina's eruit halen of splitsen, of (edit) tekst en een handtekening toevoegen. */
-    private void toTools(boolean edit) {
+    private void toTools(boolean edit) { if (alleenKijken) return;
         if (file == null) return;
         final File f = file; final String nm = name; final String kluis = edit ? kluisId : "";
         final Context app = getApplicationContext();

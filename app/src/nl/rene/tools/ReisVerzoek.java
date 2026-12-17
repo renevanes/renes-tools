@@ -285,8 +285,8 @@ final class ReisVerzoek {
     /** Het formulier zoals het wordt (met de lagen) als tijdelijke kopie voor de viewer van Tools. Alleen de laatste blijft. */
     static File bekijk(Context c, String lagen, String naam) throws Exception {
         if (lagen == null || lagen.length() > 12_000_000) throw new Exception(Taal.T("Te veel toevoegingen om tegelijk op te slaan"));
-        byte[] d;
-        synchronized (LOCK) { d = pdf; }
+        byte[] d; long gen;
+        synchronized (LOCK) { d = pdf; gen = generatie; }
         if (d == null) throw new Exception(Taal.T("Kies eerst het formulier uit je mail"));
         PdfSplit split = new PdfSplit(d);
         java.util.Map<Integer, PdfOverlay.Image> images = PdfEditor.layers(split, new JSONArray(lagen));
@@ -298,7 +298,7 @@ final class ReisVerzoek {
         catch (Throwable e) { PdfTools.clear(map); map.delete(); throw e; }
         File oud;
         synchronized (LOCK) {
-            if (pdf == null) { PdfTools.clear(map); map.delete(); throw new Exception(Taal.T("Kies eerst het formulier uit je mail")); } // intussen gesloten
+            if (pdf == null || gen != generatie) { PdfTools.clear(map); map.delete(); throw new Exception(Taal.T("Kies eerst het formulier uit je mail")); } // intussen gesloten of een ander formulier
             oud = kijk; kijk = map;
         }
         weg(oud);

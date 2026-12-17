@@ -51,7 +51,7 @@ function rvKluisNu(){ const items=rvKluisItems();store.set('reisKluis',[]);if(!i
 function rvWis(){
   rv.vraag++;rv.zoekVraag=rv.laadVraag=rv.maakVraag=rv.conceptVraag=rv.voorbeeldVraag=rv.bewaarVraag='';clearTimeout(rv.bewaarTimer);
   rv.mails=[];rv.meta=null;rv.paginas=[];rv.page=0;rv.previews={};rv.oorspr={};rv.oorsprRects={};rv.waarden={};rv.stam=new Set();rv.vast={};
-  rv.bestand='';rv.kopie=null;rv.mee=true;rv.tekstMet=null;rv.busy=false;rv.masterSensitive=false;rv.conceptId='';rv.klaar=false;rv.plaatsZelf=false;rv.plaatsStam=false;rv.gelezen=false;
+  rv.bestand='';rv.kopie=null;rv.mee=true;rv.tekstMet=null;rv.busy=false;rv.bekijkVraag='';rv.masterSensitive=false;rv.conceptId='';rv.klaar=false;rv.plaatsZelf=false;rv.plaatsStam=false;rv.gelezen=false;
   if(typeof Android.reisSluit==='function')Android.reisSluit();
   if(rv.stamGebonden&&typeof Android.masterReleaseForm==='function')Android.masterReleaseForm();rv.stamGebonden=false;
   $('#rv-lijst').replaceChildren();$('#rv-werk').hidden=true;$('#rv-klaar-stand').textContent='';$('#rv-gmail').hidden=true;$('#rv-tekst').value='';$('#rv-concept-stand').textContent='';$('#rv-vast-stand').textContent='';

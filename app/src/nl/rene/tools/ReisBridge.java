@@ -91,21 +91,24 @@ public class ReisBridge extends FeatureBridge {
         if (!mag()) return;
         final boolean masterBound = stam && a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
         new Thread(Doorwerken.door("reis-bekijken", () -> {
-            JSONObject r = new JSONObject();
             try {
                 if (masterBound) { masterVoor(masterFg); MasterExport.attempt(ctx, a.masterSession, masterToken, "formulieren"); }
                 File f = ReisVerzoek.bekijk(ctx, lagen, naam);
-                android.content.Intent v = new android.content.Intent(ctx, PdfViewActivity.class).setData(PdfProvider.uri(f));
+                // alleen bekijken: geen delen of opslaan, geen schermafbeeldingen, weg als de viewer sluit
+                android.content.Intent v = new android.content.Intent(ctx, PdfViewActivity.class).setData(PdfProvider.uri(f)).putExtra(PdfViewActivity.EXTRA_ALLEEN_KIJKEN, true);
                 a.h.post(() -> {
-                    try { a.startActivity(v); }
-                    catch (Throwable e) { JSONObject x = fout(new Exception(Taal.T("Openen lukt niet"))); try { x.put("vraag", vraag); } catch (Exception ignored) { } a.js("onReisBekijk", x.toString()); }
+                    JSONObject r;
+                    try { a.startActivity(v); r = new JSONObject().put("ok", true); App.log(ctx, "REISVERZOEK", "volledig scherm"); }
+                    catch (Throwable e) { f.delete(); r = fout(new Exception(Taal.T("Openen lukt niet"))); }
+                    bekijkAntwoord(r, vraag);
                 });
-                r.put("ok", true);
-                App.log(ctx, "REISVERZOEK", "volledig scherm");
-            } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "volledig scherm mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
-            try { r.put("vraag", vraag); } catch (Exception ignored) { }
-            a.js("onReisBekijk", r.toString());
+            } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "volledig scherm mislukt: " + e.getClass().getSimpleName()); bekijkAntwoord(fout(e), vraag); }
         }), "reis-bekijken").start();
+    }
+
+    private void bekijkAntwoord(JSONObject r, String vraag) {
+        try { r.put("vraag", vraag); } catch (Exception ignored) { }
+        a.js("onReisBekijk", r.toString());
     }
 
     /** Conceptantwoord in Gmail aan de afzender van het verzoek: {tekst, bijlagen:[naam in Gemaakt]}. */
