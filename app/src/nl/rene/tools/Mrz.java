@@ -91,6 +91,17 @@ final class Mrz {
             boolean e=true;for(Check c:format.extra)e&=ok(text,c);extraOk=e;
         }
         int valid(){return (docOk?1:0)+(birthOk?1:0)+(expiryOk?1:0)+(compositeOk?1:0);}
+        /**
+         * Waar de strook stond (MrzOcr.read; ID-kopie gebruikt het als houvast): kwart = hoeveel kwartslagen met de klok mee
+         * het beeld moet draaien om de strook rechtop te zien (-1 = onbekend), vlak = links, boven, rechts, onder als deel van
+         * het beeld zoals het binnenkwam. Geen tekens: alleen de plek.
+         */
+        int kwart=-1;double[] vlak;
+        /**
+         * Genoeg om op te vertrouwen voor de plek en de stand (niet voor de gegevens): bruikbaar, of minstens twee controlecijfers
+         * die kloppen zonder verbetering en tekens die op OCR-B lijken (onzin uit een verkeerde richting zit rond 20).
+         */
+        boolean anker(){return usable()||valid()>=2&&mean<LIMIT&&repaired.isEmpty();}
         /** Gemiddelde afwijking per teken waarboven een lezing te onzeker is (gemeten op de testbeelden: goed 2–6, onzin 15+). */
         static final double LIMIT=10;
         /**

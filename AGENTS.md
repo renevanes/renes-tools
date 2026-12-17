@@ -1111,6 +1111,16 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   in plaats van op de hele foto, en bij een opengeklapt paspoort (pagina begint onder `ID_OPEN`) komt de bovenste pagina
   erbij als veld `anderepagina` (kan weg, staat aan). Nieuw veld = `ID_VELD`, `IdVelden` (met een voorbeeld met verzonnen gegevens in de test),
   de testbrug (`idCopyHerken`) en `tests/ui/id-kopie.test.js`.
+- **ID-kopie: herkennen in stappen** (wens van Rene, 17-12-2026: gedraaid, opengeklapt, en meekijken zonder vertrouwelijke
+  gegevens; `IdStappen`, zuiver, `IdStappenTest`): `IdCopy.herken` zoekt eerst houvast: de strook met `MrzOcr` (alle vier de
+  richtingen, controlecijfers; `Mrz.Result.kwart`/`vlak`, `anker()` = bruikbaar of minstens twee controlecijfers; `MrzOcr.terug`
+  zet het vlak terug naar het beeld zoals het binnenkwam) en het gezicht. Stand: de strook gaat voor het gezicht (`draai`).
+  Daarna soort (strook gaat voor de tekst), pagina uit de plek van de strook (`IdStappen.pagina` → `IdVelden.pagina(x0, x1, y1, …)`),
+  vorm (kaart, pagina, opengeklapt), zijde (`zijde` in het antwoord → `p.zijdeApp`; wat Rene of Stamgegevens zegt gaat voor) en
+  de velden (het strookveld uit de strooklezer vervangt dat uit de tekst: `zetStrook`). Elke ronde geeft een `verslag`
+  (alleen vaste woorden en begrensde getallen) dat `IdStappen.regel` opnieuw opbouwt: een regel in het foutlogboek (soort
+  `IDKOPIE`, `herkennen draaien|klaar: …`) en in Melden (`stappen:`, via `p.meld.verslag`). Nooit tekens uit de strook,
+  gelezen tekst of de foto. Nieuwe stap = een veld in `verslag`, een lijst in `IdStappen` en de test.
 - **ID-kopie: de bewerker** (wens van Rene, 16-12-2026: op de telefoon goed te doen): drie stappen als tabbladen
   (`#id-stappen`, panelen `kt-paneel`: Afschermen, Velden, Kopie maken; `idCopyStap`, terug = eerst naar Afschermen,
   `idCopyStapTerug` in `goBack`). Eén vinger op de foto is standaard Verschuiven (`idc.modus`): tik = een vlak kiezen

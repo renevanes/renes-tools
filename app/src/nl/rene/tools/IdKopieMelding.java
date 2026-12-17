@@ -79,8 +79,10 @@ final class IdKopieMelding {
                     .append(", bewerkt ").append(p.optBoolean("bewerkt") ? "ja" : "nee")
                     .append(", aangevinkt ").append(p.optBoolean("checked") ? "ja" : "nee").append('\n');
             b.append("  gelezen: ").append(p.optBoolean("gelezen") ? "ja" : "nee").append(p.optBoolean("fout") ? " (fout)" : "")
-                    .append(", soort volgens tekst ").append(kies(SOORTEN, p.optString("gelezenSoort")))
+                    .append(", soort volgens de app ").append(kies(SOORTEN, p.optString("gelezenSoort")))
                     .append(", draaivoorstel ").append(Math.floorMod(p.optInt("draai"), 4)).append('\n');
+            String stappen = IdStappen.regel(p.optJSONObject("verslag"));
+            if (!stappen.isEmpty()) b.append("  stappen: ").append(stappen).append('\n');
             JSONObject tel = p.optJSONObject("tel");
             if (tel != null) {
                 StringBuilder t = new StringBuilder();

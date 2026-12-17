@@ -304,7 +304,7 @@ function idCopyMeldGegevens(){
   return {open:idc.page,voorReis:!!idc.voorReis,uitStam:!!idc.bron,paginas:idc.pages.slice(0,10).map(p=>{const m=p.meld||{};return {
     turn:p.turn,rechtop:p.rechtop||'',soort:p.soort||'',zijde:p.zijde||'',herken:p.herken||'',checked:!!p.checked,bewerkt:!!p.ops,
     doc:r3(p.doc),pagina:p.pagina?{rect:r3(p.pagina.rect),soort:p.pagina.soort||''}:null,tel:m.tel||null,gelezenSoort:m.gelezenSoort||'',
-    gelezen:!!m.gelezen,fout:!!m.fout,draai:m.draai||0,herkend:(m.herkend||[]).slice(0,20).map(([veld,rect])=>({veld,rect:r3(rect)})),
+    gelezen:!!m.gelezen,fout:!!m.fout,draai:m.draai||0,verslag:m.verslag||null,herkend:(m.herkend||[]).slice(0,20).map(([veld,rect])=>({veld,rect:r3(rect)})),
     velden:(p.velden||[]).slice(0,30).map(v=>({veld:v.veld,bron:v.bron,aan:!!v.aan,zelf:!!v.zelf,rect:r3(v.rect)})),eigen:(p.rects||[]).slice(0,30).map(r3)};})};
 }
 function idCopyRechtOk(r){return Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[0]>=0&&r[1]>=0&&r[2]>0&&r[3]>0&&r[0]+r[2]<=1.0000001&&r[1]+r[3]<=1.0000001;}
@@ -326,8 +326,10 @@ function idCopyHerkend(p,r){
   const pg=r.pagina,pr=pg&&[+pg.x,+pg.y,+pg.w,+pg.h];p.pagina=pr&&idCopyRechtOk(pr)?{rect:pr,soort:idCopySoort(pg.soort)}:null;
   for(const v of (r.velden||[]).slice(0,20)){const rect=[+v.x,+v.y,+v.w,+v.h];if(Object.prototype.hasOwnProperty.call(kan,v.veld)&&idCopyRechtOk(rect))p.velden.push({veld:v.veld,rect,bron:'herkend',aan:idCopyAanStandaard(v.veld)});}
   if(!p.soort)p.soort=idCopySoort(r.soort);
+  // welke kant volgens de app (een kaart met strook is de achterkant); wat Rene of Stamgegevens zegt gaat voor
+  p.zijdeApp=(r.zijde==='back'||r.zijde==='front')&&idCopySoort(r.soort)===p.soort&&(ID_VOORSTEL[p.soort]||{})[r.zijde]?r.zijde:'';
   // voor Melden (idCopyMeldGegevens): wat de app vond, vóór Rene iets verschoof; alleen plekken, vaste namen en tellingen
-  p.meld={tel:r.tel&&typeof r.tel==='object'?r.tel:null,gelezenSoort:idCopySoort(r.soort),gelezen:!!r.gelezen,fout:!!r.fout,draai:k||0,herkend:p.velden.filter(v=>v.bron==='herkend').map(v=>[v.veld,v.rect.slice()])};
+  p.meld={verslag:r.verslag&&typeof r.verslag==='object'?r.verslag:null,tel:r.tel&&typeof r.tel==='object'?r.tel:null,gelezenSoort:idCopySoort(r.soort),gelezen:!!r.gelezen,fout:!!r.fout,draai:k||0,herkend:p.velden.filter(v=>v.bron==='herkend').map(v=>[v.veld,v.rect.slice()])};
   p.herken=r.fout?'fout':'klaar';p.terug=[];p.weer=[];idCopyGeschat(p);p.checked=false;
   if(p===idc.pages[idc.page]){idc.sel=null;idc.sleep=null;idCopyVeldenToon();idCopyPaint();idCopyControls();}
 }
@@ -338,7 +340,7 @@ function idCopyGeschat(p){
   // een herkend veld vervangt het geschatte vlak alleen als het er grotendeels in ligt: anders blijft het geschatte staan (liever te veel zwart)
   const gedekt=(veld,g)=>p.velden.some(x=>{if(x.veld!==veld||x.bron!=='herkend')return false;const r=x.rect,bx=Math.max(0,Math.min(r[0]+r[2],g[0]+g[2])-Math.max(r[0],g[0])),by=Math.max(0,Math.min(r[1]+r[3],g[1]+g[3])-Math.max(r[1],g[1]));return bx*by>=r[2]*r[3]*.5;});
   // welke kant: uit Stamgegevens bekend, anders een achterkant als er een strook of QR-code staat en geen pasfoto
-  const zijde=p.zijde||(p.soort==='idkaart'&&(heeft('strook')||heeft('qr'))&&!heeft('pasfoto')?'back':'front');
+  const zijde=p.zijde||p.zijdeApp||(p.soort==='idkaart'&&(heeft('strook')||heeft('qr'))&&!heeft('pasfoto')?'back':'front');
   // de vaste indeling geldt voor de pagina met de gegevens; ligt die ergens in de foto, dan de vlakken daarheen
   let pg=p.pagina&&p.pagina.soort===p.soort&&(ID_VOORSTEL[p.soort]||{})[zijde]&&ID_VOORSTEL[p.soort][zijde].some(x=>x[0]==='strook')?p.pagina.rect:null;
   // Geen strook gevonden: dan de rand van het document op de foto (wens van Rene, 16-12-2026: de vlakken lagen naast de velden).

@@ -101,11 +101,20 @@ final class IdVelden {
     static Pagina pagina(List<Woord> woorden, double verhouding) {
         Strook s = strook(regels(woorden)); if (s == null || verhouding <= 0) return null;
         double tekst = s.x1 - s.x0; if (tekst < 0.25) return null; // te weinig van de strook gelezen om de breedte te schatten
-        String soort = s.soort(); boolean pas = soort.equals("paspoort"); double vorm = pas ? 125.0 / 88.0 : 85.6 / 54.0;
+        String soort = s.soort(); boolean pas = soort.equals("paspoort");
         // de strook vult 0,9 van de breedte als hij helemaal gelezen is; een duidelijk te korte regel = geen schatting
         double deel = Math.min(1, s.tekens / (pas ? 44.0 : 30.0)); if (deel < 0.8) return null;
-        double w = Math.min(1, tekst / (0.9 * deel)), midden = (s.x0 + s.x1) / 2, x0 = Math.max(0, midden - w / 2), x1 = Math.min(1, midden + w / 2);
-        w = x1 - x0; double h = w * verhouding / vorm, onder = Math.min(1, s.y1 + h * 0.05), boven = Math.max(0, onder - h);
+        return pagina(s.x0, s.x1, s.y1, deel, soort, verhouding);
+    }
+    /**
+     * De pagina uit de plek van de strook: links en rechts van de tekens (sx0, sx1), de onderkant (sy1), welk deel van de
+     * strook gelezen is (deel) en het soort document. Ook voor de strooklezer (IdStappen).
+     */
+    static Pagina pagina(double sx0, double sx1, double sy1, double deel, String soort, double verhouding) {
+        double tekst = sx1 - sx0; if (tekst < 0.25 || verhouding <= 0 || deel <= 0) return null;
+        boolean pas = "paspoort".equals(soort); double vorm = pas ? 125.0 / 88.0 : 85.6 / 54.0;
+        double w = Math.min(1, tekst / (0.9 * deel)), midden = (sx0 + sx1) / 2, x0 = Math.max(0, midden - w / 2), x1 = Math.min(1, midden + w / 2);
+        w = x1 - x0; double h = w * verhouding / vorm, onder = Math.min(1, sy1 + h * 0.05), boven = Math.max(0, onder - h);
         return new Pagina(x0, boven, w, onder - boven, soort);
     }
 

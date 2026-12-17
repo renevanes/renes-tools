@@ -106,7 +106,7 @@ public class MeldingTest {
                 && idt.contains("document gevonden: 0.021 0.100 0.900 0.700") && idt.contains("pagina uit de strook: 0.000 0.500 1.000 0.500 (idkaart)")
                 && idt.contains("eigen vlak: 0.100 0.200 0.300 0.400") && idt.contains("tellingen: woorden 24, strookregels 2") && idt.contains("voor een reisverzoek: ja"), "ID-kopie: plekken, vaste namen en tellingen (" + idt + ")");
         check(!idt.contains("Jan") && !idt.contains("123456782") && !idt.contains("script") && !idt.contains("NL91") && !idt.contains("geheim") && !idt.contains("1800")
-                && idt.contains("veld - (-, uit): -") && idt.contains("soort volgens tekst -") && idt.contains("eigen vlak: -") && idt.contains("veld pasfoto (geschat, aan): 2.000 -1.000 0.500 0.300"),
+                && idt.contains("veld - (-, uit): -") && idt.contains("soort volgens de app -") && idt.contains("eigen vlak: -") && idt.contains("veld pasfoto (geschat, aan): 2.000 -1.000 0.500 0.300"),
                 "ID-kopie: onbekende namen, tekst en vreemde getallen vallen weg");
         check(Melding.gegevens(null, new JSONObject().put("scherm", "pdf").put("tool", "pdf").put("schermGegevens", idk)).isEmpty()
                 && IdKopieMelding.voor(null).isEmpty() && IdKopieMelding.voor(new JSONObject()).isEmpty(), "ID-kopie alleen vanaf het scherm ID-kopie, en leeg zonder pagina's");

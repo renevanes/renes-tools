@@ -266,13 +266,33 @@ final class MrzOcr {
                 int[][] shifts=shifts(group,f.length);
                 for(int[] sh:shifts){
                     Mrz.Pos[][] p=new Mrz.Pos[f.lines][];for(int l=0;l<f.lines;l++)p[l]=read(pg,group.get(l),f.length,sh[l]);
-                    Mrz.Result r=Mrz.decode(f,p);if(r!=null&&better(r,best))best=r;
+                    Mrz.Result r=Mrz.decode(f,p);if(r!=null)r.vlak=vlak(group,g.w,g.h);if(r!=null&&better(r,best))best=r;
                     if(sp!=null)sp.neem(r);
                 }
             }
         }
         return best;
     }
+    /** Het vlak om de regels van de strook (links, boven, rechts, onder), als deel van het beeld waarin ze gevonden zijn. */
+    static double[] vlak(List<Line> group,int w,int h){
+        double x0=1,y0=1,x1=0,y1=0;
+        for(Line l:group)for(Box b:l.boxes){x0=Math.min(x0,b.x0/(double)w);y0=Math.min(y0,b.y0/(double)h);x1=Math.max(x1,(b.x1+1)/(double)w);y1=Math.max(y1,(b.y1+1)/(double)h);}
+        return x1>x0&&y1>y0?new double[]{x0,y0,x1,y1}:null;
+    }
+    /**
+     * Een vlak uit een beeld dat q kwartslagen met de klok mee gedraaid is ({@link Gray#rotate}) terug naar het beeld zoals
+     * het binnenkwam. Zuiver (IdStappenTest).
+     */
+    static double[] terug(double[] v,int q){
+        if(v==null)return null;q=Math.floorMod(q,4);if(q==0)return v.clone();
+        double[][] hoeken={{v[0],v[1]},{v[2],v[1]},{v[0],v[3]},{v[2],v[3]}};double x0=1,y0=1,x1=0,y1=0;
+        for(double[] c:hoeken){double u=c[0],t=c[1],x,y;
+            if(q==1){x=t;y=1-u;}else if(q==2){x=1-u;y=1-t;}else{x=1-t;y=u;}
+            x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+        return new double[]{x0,y0,x1,y1};
+    }
+    /** Draairichting en plek bij een lezing zetten (de plek terug naar het beeld zoals het binnenkwam). */
+    private static Mrz.Result plaats(Mrz.Result r,int q){if(r!=null&&r.kwart<0){r.kwart=q;r.vlak=terug(r.vlak,q);}return r;}
     static int[][] shifts(List<Line> group,int length){
         List<int[]> out=new ArrayList<>();out.add(new int[group.size()]);
         for(int l=0;l<group.size();l++)if(group.get(l).length==length-1){List<int[]> more=new ArrayList<>();for(int[] s:out){int[] a=s.clone();a[l]=1;more.add(a);}out.addAll(more);}
@@ -300,7 +320,7 @@ final class MrzOcr {
         Spoor sp=SPOOR.get();if(sp!=null)sp.beelden++;
         boolean[][] kandidaat=new boolean[4][1];
         for(int q=0;q<4;q++){
-            Mrz.Result r=find(g.rotate(q),85,kandidaat[q]);if(r!=null&&better(r,best))best=r;
+            Mrz.Result r=plaats(find(g.rotate(q),85,kandidaat[q]),q);if(r!=null&&better(r,best))best=r;
             // Alleen eerder stoppen bij een overtuigende lezing (onzin uit een verkeerde draairichting zit rond 20).
             if(best!=null&&best.sure()&&best.mean<Mrz.Result.LIMIT*0.6)return best;
         }
@@ -313,7 +333,7 @@ final class MrzOcr {
                 for(int q=0;q<4;q++){
                     if(!kandidaat[q][0]&&!kandidaat[(q+2)%4][0])continue; // rechtop en ondersteboven: dezelfde strook
                     if(sp!=null)sp.mild++;
-                    Mrz.Result r=find(g.rotate(q),MILD,null);if(r!=null&&better(r,best))best=r;
+                    Mrz.Result r=plaats(find(g.rotate(q),MILD,null),q);if(r!=null&&better(r,best))best=r;
                     if(best!=null&&best.sure()&&best.mean<Mrz.Result.LIMIT*0.6)break;
                 }
             }finally{if(sp!=null)sp.bijMild=false;}

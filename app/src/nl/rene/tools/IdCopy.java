@@ -177,30 +177,68 @@ final class IdCopy {
         final int volg = ++herkenVolg; final long eind = android.os.SystemClock.elapsedRealtime() + HERKEN_MAX_MS;
         Bitmap b; synchronized (this) { check(token); b = bewerkt(render(page, turn, 1800), ops, 1800); }
         try {
-            int w = b.getWidth(), h = b.getHeight();
-            // Staat de foto op zijn kant of op zijn kop? Het gezicht op de pasfoto zegt het: dan eerst rechtop, daarna pas lezen.
+            int w = b.getWidth(), h = b.getHeight(); double verhouding = (double) w / h;
+            // Stap 1, houvast: de strook (MrzOcr: alle vier de richtingen, met de controlecijfers) en het gezicht op de pasfoto.
+            long t0 = android.os.SystemClock.elapsedRealtime();
+            IdStappen.Strook strook = IdStappen.van(strook(b));
+            long t1 = android.os.SystemClock.elapsedRealtime();
             int[] draai = new int[1]; double[][] gezichten = gezichten(b, draai);
+            long t2 = android.os.SystemClock.elapsedRealtime();
+            // Stap 2, stand: de strook gaat voor het gezicht. Staat de foto op zijn kant of op zijn kop, dan eerst rechtop, daarna pas lezen.
+            if (volg != herkenVolg || closed) throw new Exception(Taal.T("Kies de ID-kopie opnieuw"));
+            int kwart = IdStappen.draai(strook, draai[0], gezichten.length);
             // Eén keer per pagina: draait de interface niet (Rene draaide zelf, of tekende al vlakken), dan vraagt ze opnieuw en wordt er gewoon gelezen.
-            boolean eerst; synchronized (this) { check(token); eerst = draaiGemeld.add(page); }
-            if (draai[0] != 0 && eerst) return new JSONObject().put("revision", token).put("page", page).put("turn", turn).put("draai", draai[0]).put("velden", new JSONArray()).put("soort", "").put("gelezen", false);
+            boolean eerst; synchronized (this) { check(token); if (volg != herkenVolg) throw new Exception(Taal.T("Kies de ID-kopie opnieuw")); eerst = draaiGemeld.add(page); }
+            if (kwart != 0 && eerst) {
+                JSONObject vs = IdStappen.verslag(strook, gezichten.length, draai[0], strook == null ? "" : strook.soort, strook != null && !strook.soort.isEmpty() ? "strook" : "geen", "onbekend", "", t1 - t0, t2 - t1, 0);
+                log(c, "draaien", vs);
+                return new JSONObject().put("revision", token).put("page", page).put("turn", turn).put("draai", kwart).put("velden", new JSONArray()).put("soort", "").put("gelezen", false).put("verslag", vs);
+            }
+            // Stap 3, de tekst lezen (de lokale tekstherkenning)
             int[] maat = new int[2];
             List<OcrIndeling.Woord> gelezen = RijbewijsOcr.pageWoorden(c, b, () -> !closed && volg == herkenVolg && android.os.SystemClock.elapsedRealtime() < eind, maat);
             if (volg != herkenVolg) throw new Exception(Taal.T("Kies de ID-kopie opnieuw"));
+            long t3 = android.os.SystemClock.elapsedRealtime();
             List<IdVelden.Woord> woorden = new ArrayList<>();
             if (maat[0] > 0 && maat[1] > 0) for (OcrIndeling.Woord x : gelezen) woorden.add(new IdVelden.Woord(x.tekst, (double) x.x0 / maat[0], (double) x.y0 / maat[1], (double) x.x1 / maat[0], (double) x.y1 / maat[1], x.regel));
             synchronized (this) { check(token); }
+            // Stap 4, soort, vorm en zijde: wat de strook zegt gaat voor de tekst (die kan een opschrift verkeerd lezen)
+            IdStappen.Strook recht = strook != null && strook.kwart == 0 ? strook : null; // een strook die nog gedraaid moet, zegt niets over deze stand
+            String soortTekst = IdVelden.soort(woorden);
+            String soort = recht != null && !recht.soort.isEmpty() ? recht.soort : soortTekst;
+            String soortBron = recht != null && !recht.soort.isEmpty() ? "strook" : soortTekst.isEmpty() ? "geen" : "tekst";
+            IdVelden.Pagina pg = IdStappen.pagina(recht, verhouding);
+            if (pg == null) pg = IdVelden.pagina(woorden, verhouding);
+            // Stap 5, de velden: uit de tekst en het gezicht; de strook uit de strooklezer vervangt die uit de tekst
+            List<IdVelden.Veld> lijst = IdVelden.uit(woorden, gezichten, verhouding);
+            IdStappen.zetStrook(lijst, IdStappen.strookVeld(recht));
+            boolean metStrook = false; for (IdVelden.Veld v : lijst) if (IdVelden.STROOK.equals(v.veld)) metStrook = true;
+            String vorm = IdStappen.vorm(pg, soort), zijde = IdStappen.zijde(soort, metStrook, gezichten.length);
             JSONArray velden = new JSONArray();
-            for (IdVelden.Veld v : IdVelden.uit(woorden, gezichten, (double) w / h)) velden.put(new JSONObject().put("veld", v.veld).put("x", v.x).put("y", v.y).put("w", v.w).put("h", v.h));
-            JSONObject uit = new JSONObject().put("revision", token).put("page", page).put("turn", turn).put("velden", velden).put("soort", IdVelden.soort(woorden)).put("gelezen", !woorden.isEmpty());
-            IdVelden.Pagina pg = IdVelden.pagina(woorden, (double) w / h);
+            for (IdVelden.Veld v : lijst) velden.put(new JSONObject().put("veld", v.veld).put("x", v.x).put("y", v.y).put("w", v.w).put("h", v.h));
+            JSONObject uit = new JSONObject().put("revision", token).put("page", page).put("turn", turn).put("velden", velden).put("soort", soort).put("zijde", zijde).put("gelezen", !woorden.isEmpty());
             if (pg != null) uit.put("pagina", new JSONObject().put("x", pg.x).put("y", pg.y).put("w", pg.w).put("h", pg.h).put("soort", pg.soort));
             // alleen tellingen (voor Melden, IdKopieMelding): hoeveel er gelezen is, nooit de tekst
             int[] tel = IdVelden.tel(woorden);
             uit.put("tel", new JSONObject().put("woorden", tel[0]).put("regels", tel[1]).put("strookregels", tel[2]).put("strooktekens", tel[3])
                     .put("opschrift", tel[4]).put("cijferwoorden", tel[5]).put("woordhoogte", tel[6]).put("gezichten", gezichten.length)
                     .put("ms", Math.max(0, HERKEN_MAX_MS - (eind - android.os.SystemClock.elapsedRealtime()))).put("breed", w).put("hoog", h));
+            JSONObject vs = IdStappen.verslag(strook, gezichten.length, draai[0], soort, soortBron, vorm, zijde, t1 - t0, t2 - t1, t3 - t2);
+            uit.put("verslag", vs); log(c, "klaar", vs);
             return uit;
         } finally { b.recycle(); }
+    }
+    /** De strook lezen met MrzOcr (alle vier de richtingen); null als er geen strook is of het lezen misgaat. */
+    private static Mrz.Result strook(Bitmap b) {
+        try {
+            int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h]; b.getPixels(px, 0, w, 0, 0, w, h);
+            for (int i = 0; i < px.length; i++) { int c = px[i]; px[i] = ((c >> 16 & 255) * 30 + (c >> 8 & 255) * 59 + (c & 255) * 11) / 100; }
+            return MrzOcr.read(px, w, h);
+        } catch (Throwable e) { return null; }
+    }
+    /** Eén regel in het foutlogboek (soort IDKOPIE): alleen vaste woorden en getallen (IdStappen.regel), nooit tekst of de foto. */
+    private static void log(Context c, String wat, JSONObject verslag) {
+        try { App.log(c, "IDKOPIE", "herkennen " + wat + ": " + IdStappen.regel(verslag)); } catch (Throwable ignored) { }
     }
     /**
      * Gezichten (midden tussen de ogen en de afstand tussen de ogen, als deel van breedte en hoogte); leeg als het niet lukt.

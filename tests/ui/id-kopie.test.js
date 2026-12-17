@@ -120,6 +120,7 @@ const path=require('path');
   assert.equal(mp.turn,2);assert.ok(mp.velden.length&&mp.velden.every(v=>typeof v.veld==='string'&&v.rect.every(Number.isFinite)),'velden met getallen');
   assert.ok(mp.velden[0].zelf,'verschoven velden zijn te zien');assert.deepEqual(mp.eigen,[[.1,.2,.3,.4]],'eigen vlakken');
   assert.equal(mp.tel.strookregels,2,'tellingen van de tekstherkenning');assert.ok(mp.herkend.some(h=>h.veld==='strook'),'wat de app zelf vond');
+  assert.equal(mp.verslag&&mp.verslag.strook.formaat,'TD3','het stappenverslag gaat mee');
   assert.ok(!/data:|base64|image|Jansen/.test(JSON.stringify(mi.schermGegevens)),'geen foto of tekst');
   // Uitvinken: niets van ID-kopie mee
   await p.evaluate(()=>pmAanpassen());await p.uncheck('#pm-geg');await p.click('#pm-maak');
