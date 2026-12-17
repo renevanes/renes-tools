@@ -110,5 +110,10 @@ public class MeldingTest {
                 "ID-kopie: onbekende namen, tekst en vreemde getallen vallen weg");
         check(Melding.gegevens(null, new JSONObject().put("scherm", "pdf").put("tool", "pdf").put("schermGegevens", idk)).isEmpty()
                 && IdKopieMelding.voor(null).isEmpty() && IdKopieMelding.voor(new JSONObject()).isEmpty(), "ID-kopie alleen vanaf het scherm ID-kopie, en leeg zonder pagina's");
+        java.util.List<IdVelden.Woord> ww = new java.util.ArrayList<>();
+        ww.add(new IdVelden.Woord("Burgerservicenummer", .1, .5, .4, .52, 1)); ww.add(new IdVelden.Woord("123456782", .45, .5, .6, .52, 1));
+        ww.add(new IdVelden.Woord("P<NLDJANSEN<<JAN<<<<<<<<<<<<<<<<<<<<<<<<<<<", 0, .85, 1, .88, 2));
+        int[] tl = IdVelden.tel(ww);
+        check(tl.length == 7 && tl[0] == 3 && tl[1] == 2 && tl[2] == 1 && tl[3] == 43 && tl[4] == 1 && tl[5] == 1 && tl[6] == 20, "IdVelden.tel geeft alleen tellingen " + java.util.Arrays.toString(tl));
     }
 }

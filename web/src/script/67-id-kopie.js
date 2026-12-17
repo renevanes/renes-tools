@@ -283,7 +283,7 @@ function idCopyVeldKey(p){return idc.revision+'|'+p.turn+'|'+JSON.stringify(p.op
 function idCopyHerkenStart(){
   const p=idc.pages[idc.page];if(current!=='idcopy'||!p||!idc.meta||idc.loading||p.autoBezig)return;
   const key=idCopyVeldKey(p);if(p.veldKey===key){idCopyVeldenToon();return;}
-  p.veldKey=key;p.velden=[];p.pagina=null;p.checked=false;p.herken='bezig';p.hvolg=idc.hvolg=(idc.hvolg||0)+1;idCopyVeldenToon();idCopyPaint();idCopyControls();
+  p.veldKey=key;p.velden=[];p.pagina=null;p.meld=null;p.checked=false;p.herken='bezig';p.hvolg=idc.hvolg=(idc.hvolg||0)+1;idCopyVeldenToon();idCopyPaint();idCopyControls();
   idCopyQr(p,key,idc.meta.image);idCopyDoc(p,key,idc.meta.image);
   const volg=p.hvolg;setTimeout(()=>{if(p.hvolg===volg&&p.herken==='bezig'&&idc.pages.includes(p))idCopyHerkend(p,{velden:[],soort:'',fout:true});},90000); // geen antwoord: verder zonder
   if(idCopyKanHerkennen())Android.idCopyHerken(idc.revision,idc.page,p.turn,p.ops?JSON.stringify(p.ops):'',p.hvolg);

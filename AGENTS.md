@@ -859,7 +859,8 @@ Scherm `s-melden` (`57-melden.html`, `89-melden.js`, prefix `pm`; Java `Melding`
   je het verlaat) en stuurt het als `schermGegevens`; `Melding.gegevens` geeft het voor scherm `idcopy` aan
   `IdKopieMelding` (zuiver), die alles opnieuw opbouwt uit getallen (afgerond, begrensd) en vaste woorden: per pagina de
   stand, de vlakken en velden (`idCopyMeldGegevens`), wat de app zelf vond (`p.meld`) en de tellingen van de
-  tekstherkenning (`IdVelden.tel`, `tel` in het antwoord van `IdCopy.herken`). Nooit de foto of gelezen tekst.
+  tekstherkenning (`IdVelden.tel`, `tel` in het antwoord van `IdCopy.herken`). Nooit de foto of gelezen tekst. Na Versturen is het vastgelegde weg: een volgende melding
+  over ID-kopie begint weer vanaf dat scherm.
 - **Nieuwe tool die gegevens meegeeft**: een eigen klasse die alleen kenmerken, soorten en aantallen geeft (zoals
   `FacturenMelding`), een regel in `Melding.tool`, de naam in `PM_TOOLS`, eventueel `PM_ITEM` voor zijn detailscherm, en
   een test die nakijkt dat er niets leesbaars in staat. Tests: `MeldingTest`, `tests/ui/melden.test.js`.

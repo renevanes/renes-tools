@@ -65,7 +65,7 @@ final class IdKopieMelding {
         if (paginas == null || paginas.length() == 0) return "";
         StringBuilder b = new StringBuilder();
         b.append("ID-kopie: plekken als deel van breedte en hoogte (x y breedte hoogte), geen foto en geen tekst\n");
-        b.append("Pagina's: ").append(Math.min(paginas.length(), MAX_PAGINAS)).append(", open: ").append(Math.max(0, Math.min(MAX_PAGINAS, in.optInt("open"))) + 1)
+        b.append("Pagina's: ").append(Math.min(paginas.length(), MAX_PAGINAS)).append(", open: ").append(Math.max(0, Math.min(MAX_PAGINAS - 1, in.optInt("open"))) + 1)
                 .append(", voor een reisverzoek: ").append(in.optBoolean("voorReis") ? "ja" : "nee")
                 .append(", uit Stamgegevens: ").append(in.optBoolean("uitStam") ? "ja" : "nee").append('\n');
         for (int i = 0; i < paginas.length() && i < MAX_PAGINAS; i++) {
