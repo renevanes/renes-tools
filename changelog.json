@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.390",
+    "date": "2026-12-17",
+    "changes": [
+      "Formulieren: bij de reistoestemming kies je eerst Zelf aanvragen of Ontvangen. Een ontvangen reisverzoek staat in vier stappen als tabbladen (Formulier, Gegevens, Tekenen, Versturen) in plaats van één lange pagina; terug bewaart het concept en brengt je naar de lijst."
+    ]
+  },
+  {
     "version": "1.389",
     "date": "2026-12-17",
     "changes": [
