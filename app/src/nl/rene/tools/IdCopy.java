@@ -145,7 +145,9 @@ final class IdCopy {
         Source s = pages.remove(index);
         boolean gedeeld = false; for (Source o : pages) if (o.file.equals(s.file)) gedeeld = true;
         if (!gedeeld && !s.file.delete() && s.file.exists()) synchronized (PENDING) { PENDING.add(s.file); }
-        draaiGemeld.clear(); // de nummers van de pagina's schuiven op
+        // de nummers van de pagina's erna schuiven één op (de interface onthoudt per pagina dat de stand al gemeld is)
+        java.util.Set<Integer> was = new java.util.HashSet<>(draaiGemeld); draaiGemeld.clear();
+        for (int i : was) if (i < index) draaiGemeld.add(i); else if (i > index) draaiGemeld.add(i - 1);
         revision = java.util.UUID.randomUUID().toString();
         return new JSONObject().put("revision", revision).put("pages", pages.size());
     }

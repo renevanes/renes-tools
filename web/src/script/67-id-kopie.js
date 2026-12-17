@@ -189,13 +189,13 @@ function idCopyWeg(i){
 }
 /** Uit Stamgegevens kwamen voor- en achterkant: kies wat mee moet. Sluiten zonder keuze = beide houden. */
 function idCopyKantKiezen(vanaf){
-  const sessie=idc.session,n=idc.pages.length;
+  const sessie=idc.session+'|'+idc.revision,n=idc.pages.length;
   openSheet(t('Welke kant gaat mee?'),t('Vaak is alleen de voorkant nodig. Je kunt later nog een pagina weghalen of toevoegen.'),[
     [t('Alleen de voorkant'),()=>idCopyKantHou(vanaf,0,sessie,n),'document'],[t('Alleen de achterkant'),()=>idCopyKantHou(vanaf,1,sessie,n),'document'],[t('Beide kanten'),()=>{},'copy']]);
 }
 /** Alleen voor hetzelfde werk: nog dezelfde sessie en evenveel pagina's als bij de vraag. */
 function idCopyKantHou(vanaf,kant,sessie,n){
-  if(idc.session!==sessie||idc.pages.length!==n||n<vanaf+2)return;
+  if(idc.session+'|'+idc.revision!==sessie||idc.pages.length!==n||n<vanaf+2)return;
   // wacht tot de eerste pagina geladen is (Java en de interface tegelijk)
   if(idc.busy||idc.loading){setTimeout(()=>idCopyKantHou(vanaf,kant,sessie,n),150);return;}
   idCopyWeg(vanaf+(kant?0:1));
