@@ -19,6 +19,8 @@ function bonMaak(){
   tpl.replaceWith(tpl.content);
   for (const id of ['totaal', 'btw21', 'btw9']) $('#bon-' + id).addEventListener('input', bonBtwHint);
   fdVoorbeelden(); // voorbeeldbedragen in de notatie van Regio en taal
+  // Het bonnetje vergroten met de vaste set (docZoom, 02-beeldzoom.js): kleine bedragen en btw goed nalezen
+  bon.bz = docZoom($('#bon-img').parentElement, { id: 'bon-zoom' }); $('#bon-img').addEventListener('load', () => bon.bz.herzien());
 }
 function bonOpen(){ return current === 'facbon'; }
 function bonModusNu(){ const m = store.get('bonModus', 'scan'); return ['scan', 'kleur', 'foto'].includes(m) ? m : 'scan'; }
@@ -33,7 +35,7 @@ function bonTeken(){
   rij.hidden = !(h && (h.uitRij || over));
   if (!rij.hidden) rij.textContent = t('Bonnetje {nr} van {n}', { nr: fmtNum(bon.gedaan + 1), n: fmtNum(bon.gedaan + 1 + over) });
   $('#bon-modus').value = bonModusNu();
-  if (!h) { $('#bon-img').removeAttribute('src'); bonNaarTekst(); return; }
+  if (!h) { if (bon.bz) bon.bz.leeg(); $('#bon-img').removeAttribute('src'); bonNaarTekst(); return; }
   const foto = h.soort === 'foto';
   $('#bon-fotoacts').hidden = !foto || !!h.laden; // geen tweede foto bij een bestand dat nog geladen wordt
   $('#bon-modus').hidden = !foto; $('label[for="bon-modus"]').hidden = !foto; // soort scan alleen bij een foto

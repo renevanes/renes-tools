@@ -166,7 +166,6 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         tl.setOnClickListener(v -> askPage());
         bar.addView(tl, new LinearLayout.LayoutParams(0, -2, 1f));
         searchBtn = iconButton(R.drawable.ic_pv_search, "Zoeken", v -> openSearch());
-        searchBtn.setVisibility(PdfDoc.canText() ? View.VISIBLE : View.GONE);
         bar.addView(searchBtn);
         shareBtn = iconButton(R.drawable.ic_pv_share, "Delen", v -> share());
         bar.addView(shareBtn);
@@ -341,7 +340,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
                 view.setDoc(dd, bg, (int) pos[0], pos[1]);
                 spin.setVisibility(View.GONE); msg.setVisibility(View.GONE);
                 title.setText(nn);
-                searchBtn.setVisibility(PdfDoc.canText() && !dd.isBeeld() ? View.VISIBLE : View.GONE); // in een afbeelding valt niets te zoeken
+                searchBtn.setVisibility(View.VISIBLE); // ook in een scan of foto: dan zoekt de tekstherkenning op de telefoon
                 updateSub(view.currentPage());
                 if (old != null && old != dd) { bg.post(old::close); if (oldOwn && oldFile != null && !oldFile.equals(ff)) deleteCopy(oldFile); }
                 if (!dd.isBeeld()) maybeHintDefault();
@@ -538,7 +537,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
     // ---------- zoeken ----------
 
     private void openSearch() {
-        if (doc == null || !PdfDoc.canText()) return;
+        if (doc == null) return;
         searchOn = true;
         if (!barsOn) setBars(true);
         bar.setVisibility(View.INVISIBLE);
@@ -577,7 +576,15 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         new Thread(App.veilig(() -> {
             for (int i = 0; i < d.count; i++) {
                 if (g != searchGen) return; // onDestroy verhoogt searchGen vóór het sluiten; search() geeft dan ook niets
-                final List<PdfDoc.Match> m = d.search(i, s);
+                // Eigen tekst van de PDF (Android 15+), anders de tekstherkenning op de telefoon (een scan, een foto, ouder Android)
+                final List<PdfDoc.Match> m;
+                if (d.heeftTekst(i)) m = d.search(i, s);
+                else {
+                    final int nu = i + 1;
+                    if (d.count > 1) ui.post(() -> { if (g == searchGen) qCount.setText(matches.isEmpty() ? Taal.t(this, "Lezen {n}/{van}", "n", nu, "van", d.count) : (cur + 1) + " / " + matches.size() + " …"); });
+                    m = d.searchOcr(getApplicationContext(), i, s, () -> g == searchGen);
+                }
+                if (g != searchGen) return;
                 if (m.isEmpty()) continue;
                 ui.post(() -> {
                     if (g != searchGen) return;
@@ -589,7 +596,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
             }
             ui.post(() -> {
                 if (g != searchGen) return;
-                if (matches.isEmpty()) { qCount.setText("0"); Toast.makeText(this, Taal.tx(this, "Niet gevonden (een gescande PDF heeft geen tekst)"), Toast.LENGTH_SHORT).show(); return; }
+                if (matches.isEmpty()) { qCount.setText("0"); Toast.makeText(this, Taal.tx(this, "Niet gevonden"), Toast.LENGTH_SHORT).show(); return; }
                 if (cur < 0) { cur = 0; view.showMatch(0); view.setMatches(matches, 0); }
                 qCount.setText((cur + 1) + " / " + matches.size());
             });
@@ -612,9 +619,10 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         Menu m = pm.getMenu();
         boolean has = doc != null;
         if (has && doc.isBeeld() && !alleenKijken) { // een afbeelding: alleen bewaren en met een andere app openen
+            m.add(0, 2, 0, Taal.t(this, "Tekst kopiëren"));
             m.add(0, 4, 0, Taal.t(this, "Opslaan als…"));
             m.add(0, 7, 0, Taal.t(this, "Openen met andere app"));
-            pm.setOnMenuItemClickListener(it -> { if (it.getItemId() == 4) saveAs(); else if (it.getItemId() == 7) openWith(); return true; });
+            pm.setOnMenuItemClickListener(it -> { if (it.getItemId() == 2) copyText(); else if (it.getItemId() == 4) saveAs(); else if (it.getItemId() == 7) openWith(); return true; });
             pm.show();
             return;
         }
@@ -629,7 +637,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
             pm.show();
             return;
         }
-        if (PdfDoc.canText()) m.add(0, 2, 0, "Tekst van deze pagina kopiëren").setEnabled(has);
+        m.add(0, 2, 0, "Tekst van deze pagina kopiëren").setEnabled(has);
         m.add(0, 3, 0, "Donker lezen").setCheckable(true).setChecked(view.isDark());
         m.add(0, 4, 0, "Opslaan als…").setEnabled(has);
         m.add(0, 5, 0, "Afdrukken").setEnabled(has);
@@ -714,11 +722,16 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         if (d == null) return;
         final int p = view.currentPage();
         new Thread(Doorwerken.door("pdf-text", App.veilig(() -> {
-            final String t = d.text(p);
+            String eigen = d.heeftTekst(p) ? d.text(p) : "";
+            // Geen eigen tekst (een scan, een foto, ouder Android): de tekstherkenning op de telefoon leest de pagina
+            final String t = !eigen.isEmpty() ? eigen : OcrIndeling.tekst(d.woorden(getApplicationContext(), p, () -> !isDestroyed())).trim();
             ui.post(() -> {
-                if (t.isEmpty()) { Toast.makeText(this, Taal.tx(this, "Op deze pagina staat geen tekst (misschien een scan)"), Toast.LENGTH_SHORT).show(); return; }
+                if (t.isEmpty()) { Toast.makeText(this, Taal.tx(this, "Op deze pagina is geen tekst gevonden"), Toast.LENGTH_SHORT).show(); return; }
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("PDF pagina " + (p + 1), t));
+                ClipData clip = ClipData.newPlainText("PDF pagina " + (p + 1), t);
+                // Een document (ook uit de kluis) kan gevoelig zijn: niet als voorbeeld van het klembord tonen
+                if (Build.VERSION.SDK_INT >= 33) { android.os.PersistableBundle ex = new android.os.PersistableBundle(); ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true); clip.getDescription().setExtras(ex); }
+                if (cm != null) cm.setPrimaryClip(clip);
                 if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, Taal.tx(this, "Tekst van pagina " + (p + 1) + " gekopieerd"), Toast.LENGTH_SHORT).show();
             });
         })), "pdf-text").start();

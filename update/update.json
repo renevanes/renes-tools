@@ -1,15 +1,38 @@
 {
   "app": "Tools",
-  "versionName": "1.391",
-  "versionCode": 392,
-  "nativeLevel": 326,
+  "versionName": "1.394",
+  "versionCode": 395,
+  "nativeLevel": 329,
   "web": "index.html",
-  "webSha256": "fa62897fb6520d6585e1c6f3f8751e1d11f637ee64d434d7d1a780d09079718a",
+  "webSha256": "51bfac29f630eb21254150e3843b52eb56e3ca3d68bab2a8c72e6b57daca3f7d",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "0ce5375abd4a57e92ef270f9397d79cb61ba82c92f00d2e1d8b3cc5e74d6c213",
-  "apkBytes": 34005143,
+  "apkSha256": "bd6597a17d516b0b9ed3387a5df19b34b9f677b5ef3cd7b49d0d94d9d97d536b",
+  "apkBytes": 34013335,
   "changelog": [
+    {
+      "version": "1.394",
+      "date": "2026-12-17",
+      "changes": [
+        "PDF bewerken, het voorbeeld bij Formulieren, Vergelijken en Bonnetjes: vergroten met − / + , twee vingers of dubbeltikken, en vergroot schuiven.",
+        "De PDF-viewer zoekt nu ook in scans en foto's en op elke Android-versie (de tekstherkenning op je telefoon leest de pagina); Tekst kopiëren werkt daar ook."
+      ]
+    },
+    {
+      "version": "1.393",
+      "date": "2026-12-17",
+      "changes": [
+        "Reisverzoek: de mailtekst wisselt nu vanzelf mee met ID-kopie meesturen, ook als je de kopie nog moet maken.",
+        "Reisverzoek: het voorbeeld van het formulier kun je vergroten (knijpen of − en +), en Volledig scherm opent het in de viewer van Tools, waar je ook kunt zoeken in de tekst."
+      ]
+    },
+    {
+      "version": "1.392",
+      "date": "2026-12-17",
+      "changes": [
+        "Laadanimaties: bij het opstarten draait een rondje als het even duurt, en overal waar Tools iets laadt of bezig is (\"Laden…\", \"Bezig met …\", \"Zoeken…\") loopt nu vanzelf een balk; een knop die bezig is toont een draaiend rondje."
+      ]
+    },
     {
       "version": "1.391",
       "date": "2026-12-17",
@@ -140,30 +163,8 @@
         "Facturen en Bonnetjes: bedragen in de invulvelden volgen het decimaalteken van Regio en taal; zo ingetypt komt het ook goed aan.",
         "Regio en taal ook bij de stilte-knoppen van de assistent, de straal van een plek in Automatiseringen (meter of voet/mijl), de laatste synchronisatie van Bitwarden en de vrije ruimte in de zelftest."
       ]
-    },
-    {
-      "version": "1.374",
-      "date": "2026-12-15",
-      "changes": [
-        "Podcasts, radio en voorlezen: nieuwe keuze hoe groot één druk op de volumeknop is: klein (een fijn stapje, zoals het was), gemiddeld (een hele stap) of groot (twee stappen). Bij Instellingen van Podcasts → Geluid, onder Fijner volume.",
-        "Podcasts: zet je 's avonds of in de avondmodus een aflevering klaar, dan staat het volume meteen zacht (niet pas bij Afspelen). Wat je daarna zelf aan het volume doet, blijft."
-      ]
-    },
-    {
-      "version": "1.373",
-      "date": "2026-12-15",
-      "changes": [
-        "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
-      ]
-    },
-    {
-      "version": "1.372",
-      "date": "2026-12-15",
-      "changes": [
-        "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-392-0ce5375abd4a.apk",
-  "webSig2": "TTrzH0jTlZvnIS953E2SKkl/BVgZ2AAYTyJfUt4mX2OyYejICVSJ4JfEuBtULJSD+2M7S3APrx70bwXWJ86AozNrLSLJM08ybKKQlY4GIfdGnHujTVNblCkxvVF/A3VVMrLJLt0+/JzIrh3cRzXDWOdCm7SczRaaS7D/e9lGAcTWJWfm5QnUMYte1+loNc4WZsm7+V9oxEWB9syUZO10tpCKfYjpwHjfj9mC4J3zpCZiIN8j2HGrP30LEd/ocj6kMIsUVSqLRwvMeQQbiz20H49M6a0xZ2zUQMd8O+4NhxSz++q+Znp4z2X6GEbCeAPhZM0F40+MzhEYnVhDQ9U8/QWH0utZhxwweUxRyvTatA2Kt+FvwruPOtpCVg3wbJ7sWXTzdjr6dA+HqG94ZkmhuasAOV20e/KHKDqVputBWFHFtGhmKCbSWTDKBw65x0ftH2r+zG7NNDtnbtOL3SBkmpSbQ4/PcLm4xx52tWlqUeQXHr49oH9j8JgOlNJMFXP9"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-395-bd6597a17d51.apk",
+  "webSig2": "WSzTgm57ZfNzghAT6VXRwTrWPUppSIA7HO0cL2RGTZkhi1ceRg2EzfATZeyyMgBrk8CUpyXKFD+bKq8sUh6CkRqow7kLMaxpinHUV5e6f2SNVR+2c93LW9KLcLT5+TaxIsOLar39SRWMOrOaghOrSfEa155bENlo16Z2XIwaq81mwjJmSashniDHgxzdGwwC6bEjBebEFImzj5hyq1ZHHlTOiNybXfbN0xB/lG62Vixf5HMW8pt0udA7Wb49elxWbVFcr3zvVwpnAC2JlNrOzw4w5IoNjOSRLsU/U9JMuGacP27ZWLa3u8GE/7UaewFic7Yyn5BatW2z1Vq/DVwYqu24gZmjG3Ivtui9It1kFU0qAKd+Tt9PRt+jlXLfQtIJqEM4aHoKH8kH4JWLGYvAWG/csSR5ZNGv4D6pMTL/c3wvQX3yfpoP1E8wlLaiT3CR5KmPWrHwH3F04fcCAVBg8cfqtakQzPDOmg3KvXP9lwuFS/X6YeYX0co9EJzF/L4q"
 }

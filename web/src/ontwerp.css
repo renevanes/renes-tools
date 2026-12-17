@@ -286,3 +286,8 @@ details.tg-groep>summary::after{content:"";width:20px;height:20px;flex:none;back
 details.tg-groep[open]>summary::after{transform:rotate(180deg)}
 details.tg-groep>summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:8px}
 .pm-code{font-size:32px;font-weight:700;letter-spacing:2px;text-align:center;margin:12px 0;user-select:all}.pm-rij{margin:8px 0}.pm-rij small{display:block;color:var(--muted)}.hdr h1{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.hdr .nav-meld{color:var(--muted)}.hdr .nav-meld[hidden]{display:none}.pm-stand{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:12px;font-size:13px;background:var(--chip);color:var(--on-chip)}.pm-st-klaar,.pm-st-vraag{background:var(--tonal);color:var(--ink)}.pm-rij .mini{margin-top:4px}
+/* Documentpagina met de vaste zoomset (docZoom in 02-beeldzoom.js) */
+.doc-kijk{margin:12px 0}.doc-kijk>.bz-inhoud{margin:0}
+.doc-kijk.zoom{border:1px solid var(--outline)}
+.doc-kijk.zoom .bz-inhoud>canvas{height:100%}
+.doc-kijk:has(>[hidden]),.doc-kijk:has(>[hidden])+.bz-balk{display:none}

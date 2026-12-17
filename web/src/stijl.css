@@ -1535,7 +1535,7 @@ body.er-reading .speech-player,body.solo .speech-player{bottom:calc(12px + env(s
 .cmp-pag.extra{border-style:dashed}
 .cmp-pag[aria-current=true]{outline:2px solid var(--primary);outline-offset:1px}
 .cmp-modi button:disabled{opacity:.45}
-.cmp-beeld{margin:10px 0;border-radius:10px;overflow:auto;max-height:70vh;background:var(--hi)}
+.cmp-beeld{margin:10px 0;border-radius:10px;background:var(--hi)}
 .cmp-beeld img{display:block;width:100%;height:auto}
 /* Gemaakt: schakelaar Vanzelf in de documentenkluis */
 .kc-row{align-items:center;gap:12px}
