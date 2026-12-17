@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.391",
-  "versionCode": 392,
-  "nativeLevel": 326,
+  "versionName": "1.392",
+  "versionCode": 393,
+  "nativeLevel": 327,
   "web": "index.html",
-  "webSha256": "fa62897fb6520d6585e1c6f3f8751e1d11f637ee64d434d7d1a780d09079718a",
+  "webSha256": "9b5128de3642413896721f598d9f0af9bb74ae6f4126f5dcdef23c11186e9f94",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "0ce5375abd4a57e92ef270f9397d79cb61ba82c92f00d2e1d8b3cc5e74d6c213",
+  "apkSha256": "cdb047f97f3c1d4a07d53da998b2a93149789facb707cb9a259315f9f9d1f26e",
   "apkBytes": 34005143,
   "changelog": [
+    {
+      "version": "1.392",
+      "date": "2026-12-17",
+      "changes": [
+        "Laadanimaties: bij het opstarten draait een rondje als het even duurt, en overal waar Tools iets laadt of bezig is (\"Laden…\", \"Bezig met …\", \"Zoeken…\") loopt nu vanzelf een balk; een knop die bezig is toont een draaiend rondje."
+      ]
+    },
     {
       "version": "1.391",
       "date": "2026-12-17",
@@ -155,15 +162,8 @@
       "changes": [
         "Documentlezer: op volledig scherm staan onderin de leestools: tekst kleiner of groter, zoeken, voorlezen en naar boven, met bovenin een lijntje hoe ver je bent. Zoomen kan ook met twee vingers of via ⋯, en de grootte blijft bewaard."
       ]
-    },
-    {
-      "version": "1.372",
-      "date": "2026-12-15",
-      "changes": [
-        "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-392-0ce5375abd4a.apk",
-  "webSig2": "TTrzH0jTlZvnIS953E2SKkl/BVgZ2AAYTyJfUt4mX2OyYejICVSJ4JfEuBtULJSD+2M7S3APrx70bwXWJ86AozNrLSLJM08ybKKQlY4GIfdGnHujTVNblCkxvVF/A3VVMrLJLt0+/JzIrh3cRzXDWOdCm7SczRaaS7D/e9lGAcTWJWfm5QnUMYte1+loNc4WZsm7+V9oxEWB9syUZO10tpCKfYjpwHjfj9mC4J3zpCZiIN8j2HGrP30LEd/ocj6kMIsUVSqLRwvMeQQbiz20H49M6a0xZ2zUQMd8O+4NhxSz++q+Znp4z2X6GEbCeAPhZM0F40+MzhEYnVhDQ9U8/QWH0utZhxwweUxRyvTatA2Kt+FvwruPOtpCVg3wbJ7sWXTzdjr6dA+HqG94ZkmhuasAOV20e/KHKDqVputBWFHFtGhmKCbSWTDKBw65x0ftH2r+zG7NNDtnbtOL3SBkmpSbQ4/PcLm4xx52tWlqUeQXHr49oH9j8JgOlNJMFXP9"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-393-cdb047f97f3c.apk",
+  "webSig2": "NBJqAddM1F/iK8mw5BrgdlZQa5SFXgKxzuQehidBGUGDPP4/Yt4GS5v3uQbqHPKVGaApgZfoOj/rretkdy8LcYL9rDUsFx0CG5fmVlFCaZgTkecC2qj8lVIHkpzNRlJ52UogCdP/Gvh2OLhx87gIZs5w0lvf9gAARvfP+OGQ23unrpEOvNpwWBogNgdZ9QZqKOv8F9+4BhFtL9HkyUj8nhvpcrG/y08mhaqJCaZGUk22RBBXEsvUL3vd+1r+6P0ouq2JeTYOwzG+gWx23Qk9SmsOJaGOOIWDgZejpCpDB3kje/8ldCZTQ/BHqwlc/gwp8V04SbWc4Bm1I3GRaTGWmxMeLcsYAmg/LHq1AgUDRIyrFHSSF+bVjegVRP2vMfucws0BxRdHCieGKcaGmH74b/t5nKzptt29HQfHWD9cgIOT9s/iWynBB82I3nDCFCvRn5AnHxaTqj9pEtqfnJuYza1gwNSCBUZiak23Emml/NJcQ6aDreCjCYXHi8CvNmRy"
 }
