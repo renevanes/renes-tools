@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.396",
-  "versionCode": 397,
+  "versionName": "1.397",
+  "versionCode": 398,
   "nativeLevel": 331,
   "web": "index.html",
-  "webSha256": "4af8288354d4558d713a26dae3f5adebf5eff08436ff72b61615d7c5206dcac2",
+  "webSha256": "9de5be888302a5afaacc348c6ef66344a2b962ab945648e9c999850863f286f8",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "078e6349114a87d6b2394141ee7d152806d5220e1d7799394aaed29d3c7c48ce",
+  "apkSha256": "feb5f2e8c9305a9ad681c8a8d8f050d950c54afe01d45e89cc91d816bef17108",
   "apkBytes": 34021527,
   "changelog": [
+    {
+      "version": "1.397",
+      "date": "2026-12-17",
+      "changes": [
+        "ID-kopie en Stamgegevens: het voorstel om bij te snijden maakt van een pas niet meer een platte, scheve strook (bijv. als de foto al alleen de pas is); dan blijft de foto heel."
+      ]
+    },
     {
       "version": "1.396",
       "date": "2026-12-17",
@@ -154,15 +161,8 @@
         "Contacten: een contact of versie die open stond, toont de tijd meteen in de klok en datumnotatie die je bij Regio en taal kiest.",
         "Podcasts, radio en voorlezen: Hoe fijn de volumeknoppen zijn kies je nu met een schuif, met tussenstapjes (vanaf 1,25 keer zo fijn). Gemiddeld en groot per druk zijn nu zo'n 7% en 13% van het volume, ook op telefoons die van zichzelf veel stappen hebben."
       ]
-    },
-    {
-      "version": "1.377",
-      "date": "2026-12-15",
-      "changes": [
-        "Documentlezer: lukt het openen van een bestand uit een andere app (Openen met) niet, dan zie je een melding om weg te klikken en ben je daarna weer in die app; Tools opent dan niet."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-397-078e6349114a.apk",
-  "webSig2": "rlp630uVfPqnObVE2wRS43MJAnKaQsibMsXz2VGu4YY3oq+O8vQIP8hvqOQklPEPz1uaXoXk81HM9hySdga4hhp0piU5leJWddKi47pLITURp9tOE3PLykd8pCrALE71ThQLg4iXd2RiG+5ymGiBlphw+VVfuL4hBkcHII0ss+hWhbY+SFQfU7ldv3ZzbTjBlxo+k8OELwY6wbdPSu2Y3M3wapGp1FbhNihrNeZB44W7PX9Mal4m7AcOuwjVmFiVqzed+juuL81xS8T1GzlX7ycB8wMRs5rdQ0ZvpXOiy09tOgzOYACyER44skN6uT+M/d8vW4dlRl9dLN88lf5vKTQb2hVJmWJxBgaba8oQuy/BL3soCDQOsX9HgkoqjYOD37etNyKtXAAVqAYp5wIQGuuyfYefcXb0OvwvebSamOB/xw3j1YnN9WjVy3rE6sbeAZfAp3DswMpLb6Kh8zTIV5QyzeV77WrAHeFTmN0putwNr7dDA6FIU9r9KOKY384+"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-398-feb5f2e8c930.apk",
+  "webSig2": "W3o/7xb7IqNisiUMgstkoo9mgjRzIpM0UOSDj0jct81sBCaaOmG57shPkdVQgH8xCztPYXYO/bsbkzMHN5hm8gU0YnWHVo0DTGdwYICdEMpfUgEku05URh0vq9vEBEDNOnMcn2BcA9B1Mrd0wrOjWSnaZB1qvLxTvigcAfED7x9ykFLYVfoqWrVoorX8h5xGYid/MB4JWuTSSi1d/csNpfDPQ9hNCL5O/BtfLSguYfCDbJPHS0MbVq7ukSfgnjnn5FE8snnCDLU3twu08hEVF7qQu/PjYl3I297kW70+dJzDMQPHaj10x2gI1DK/WCM9mVMSAwhH/hOyTGgNeQ8GzwB/FcwThaqoDXqo8cMpyPSpwHQpM+GOlKFhNgWYPwZLL1Kd/5TN0gVMkg+ne2xGWWei7zsQr5gw0PJAwirSf2faPZ1HqZ+UW/K2wpA3Pg6gLUBXHDwxc6IGfSboM701B/c3bBb5msZ05Lc9mf5CIKeZeChSEdhbOn/iEO0kfG4e"
 }
