@@ -14,21 +14,23 @@
         <button type="button" role="tab" id="id-tab-velden" data-tab="velden" aria-controls="id-stap-velden" aria-selected="false" tabindex="-1">2. Velden</button>
         <button type="button" role="tab" id="id-tab-maken" data-tab="maken" aria-controls="id-stap-maken" aria-selected="false" tabindex="-1">3. Kopie maken</button>
       </div>
-      <div class="card kt-paneel" id="id-stap-scherm" role="tabpanel" aria-labelledby="id-tab-scherm">
-        <div class="row id-pagbalk"><button class="mini" id="id-prev" onclick="idCopyPage(-1)" aria-label="Vorige pagina" data-icon="chevron-left"></button><span id="id-page"></span><button class="mini" id="id-next" onclick="idCopyPage(1)" aria-label="Volgende pagina" data-icon="play"></button><button class="mini" id="id-turn" onclick="idCopyTurn()">Draaien</button><button class="mini" id="id-bewerk" onclick="idCopyBewerk()" data-icon="crop" hidden>Bijsnijden en rechtzetten</button></div>
-        <div class="id-gereedschap">
-          <div class="id-modus" role="radiogroup" aria-label="Wat doet één vinger op de foto?">
-            <button type="button" class="mini" id="id-modus-schuif" role="radio" aria-checked="true" onclick="idCopyModus('schuif')">Verschuiven</button>
-            <button type="button" class="mini" id="id-modus-teken" role="radio" aria-checked="false" onclick="idCopyModus('teken')">Vlak tekenen</button>
+      <div class="card id-foto" id="id-foto">
+          <div class="row id-pagbalk"><button class="mini" id="id-prev" onclick="idCopyPage(-1)" aria-label="Vorige pagina" data-icon="chevron-left"></button><span id="id-page"></span><button class="mini" id="id-next" onclick="idCopyPage(1)" aria-label="Volgende pagina" data-icon="play"></button><button class="mini" id="id-turn" onclick="idCopyTurn()">Draaien</button><button class="mini" id="id-bewerk" onclick="idCopyBewerk()" data-icon="crop" hidden>Bijsnijden en rechtzetten</button></div>
+          <div class="id-gereedschap">
+            <div class="id-modus" role="radiogroup" aria-label="Wat doet één vinger op de foto?">
+              <button type="button" class="mini" id="id-modus-schuif" role="radio" aria-checked="true" onclick="idCopyModus('schuif')">Verschuiven</button>
+              <button type="button" class="mini" id="id-modus-teken" role="radio" aria-checked="false" onclick="idCopyModus('teken')">Vlak tekenen</button>
+            </div>
+            <button type="button" class="icon-btn" id="id-undo" onclick="idCopyUndo()" aria-label="Ongedaan maken" title="Ongedaan maken">↶</button>
+            <button type="button" class="icon-btn" id="id-redo" onclick="idCopyRedo()" aria-label="Opnieuw doen" title="Opnieuw doen">↷</button>
           </div>
-          <button type="button" class="icon-btn" id="id-undo" onclick="idCopyUndo()" aria-label="Ongedaan maken" title="Ongedaan maken">↶</button>
-          <button type="button" class="icon-btn" id="id-redo" onclick="idCopyRedo()" aria-label="Opnieuw doen" title="Opnieuw doen">↷</button>
-        </div>
-        <p class="hint" id="id-modus-uitleg"></p>
-        <div id="id-zoom"></div>
-        <div id="id-scroll" class="idcopyscroll"><div id="id-paper" class="idcopypaper"><img id="id-image" alt="Gekozen pagina van je ID-kopie" draggable="false"><canvas id="id-layer" aria-label="Foto met de zwarte vlakken. Verschuiven: tik op een vlak en sleep het naar de goede plek. Vlak tekenen: sleep over wat weg moet."></canvas></div></div>
-        <div class="id-keuze" id="id-keuze" hidden><span id="id-keuze-naam"></span><button type="button" class="mini" id="id-keuze-weg" onclick="idCopyKeuzeWeg()">Verwijderen</button></div>
-        <p class="note" id="id-masks" aria-live="polite"></p>
+          <p class="hint" id="id-modus-uitleg"></p>
+          <div id="id-zoom"></div>
+          <div id="id-scroll" class="idcopyscroll"><div id="id-paper" class="idcopypaper"><img id="id-image" alt="Gekozen pagina van je ID-kopie" draggable="false"><canvas id="id-layer" aria-label="Foto met de zwarte vlakken. Verschuiven: tik op een vlak en sleep het naar de goede plek. Vlak tekenen: sleep over wat weg moet."></canvas></div></div>
+          <div class="id-keuze" id="id-keuze" hidden><span id="id-keuze-naam" role="status" aria-live="polite"></span><button type="button" class="mini" id="id-keuze-weg" aria-describedby="id-keuze-naam" onclick="idCopyKeuzeWeg()">Verwijderen</button></div>
+          <p class="note" id="id-masks" aria-live="polite"></p>
+      </div>
+      <div class="card kt-paneel" id="id-stap-scherm" role="tabpanel" aria-labelledby="id-tab-scherm">
         <label class="chk"><input type="checkbox" id="id-checked" onchange="idCopyChecked(this.checked)">Deze pagina is gecontroleerd, ook de randen en de machineleesbare strook</label>
         <button class="big tonal" id="id-verder" onclick="idCopyVerder()">Volgende</button>
       </div>
@@ -37,13 +39,13 @@
         <p class="note"><b>Moet weg</b>, tenzij de ontvanger het wettelijk nodig heeft (zoals je werkgever, de bank of de overheid): je burgerservicenummer, ook in de strook met tekens onderaan en in de QR-code.<br><b>Kan weg</b> als de ontvanger het niet nodig heeft: pasfoto, handtekening en documentnummer.</p>
         <p class="note" id="id-velden-status" role="status" aria-live="polite"></p>
         <div id="id-velden"></div>
-        <p class="hint">Staat een zwart vlak niet goed? Ga terug naar Afschermen en sleep het vlak naar de goede plek, of maak het groter met het hoekje rechtsonder.</p>
+        <p class="hint">Staat een zwart vlak niet goed? Tik op Aanwijzen: het vlak wordt op de foto hierboven gekozen. Sleep het naar de goede plek, of maak het groter met het hoekje rechtsonder.</p>
         <div class="row"><button class="mini" id="id-voorstel" onclick="idCopyVoorstelKiezen()">Soort document kiezen</button></div>
         <details><summary>Vlak invoeren zonder te tekenen</summary><div class="row" style="flex-wrap:wrap">
           <label>Links (%)<input class="search" id="id-x" inputmode="decimal" value="10"></label><label>Boven (%)<input class="search" id="id-y" inputmode="decimal" value="10"></label>
           <label>Breedte (%)<input class="search" id="id-w" inputmode="decimal" value="40"></label><label>Hoogte (%)<input class="search" id="id-h" inputmode="decimal" value="10"></label>
         </div><button class="mini" id="id-add" onclick="idCopyManual()">Afschermvlak toevoegen</button></details>
-        <button class="big tonal" id="id-terug-scherm" onclick="idCopyStap('scherm')">Terug naar de foto</button>
+        <button class="big tonal" id="id-terug-scherm" onclick="idCopyStap('scherm')">Terug naar Afschermen</button>
       </div>
       <div class="card kt-paneel" id="id-stap-maken" role="tabpanel" aria-labelledby="id-tab-maken" hidden>
         <h2>Watermerk</h2>

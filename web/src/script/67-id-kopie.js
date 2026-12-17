@@ -111,7 +111,9 @@ function idCopyModus(m){
   if(idc.meta)idCopyPaint();
 }
 /* Stappen (wens van Rene, 16-12-2026: over meerdere schermen, goed te doen op de telefoon): Afschermen, Velden, Kopie maken. */
-function idCopyStap(naam){uiTab('#id-stappen',naam);if(naam==='scherm'&&idc.meta)setTimeout(idCopyFit,0);}
+function idCopyStap(naam){uiTab('#id-stappen',naam);}
+/* De foto staat boven alle stappen (wens van Rene, 17-12-2026: per stap het voorbeeld zien); bij Velden en Kopie maken wat kleiner. */
+function idCopyStapNu(){const w=$('#id-work');if(w)w.dataset.stap=uiTabNu('#id-stappen')||'scherm';if(w&&w.dataset.stap==='maken')idc.sel=null;if(idc.meta){idCopyFit();idCopyPaint();idCopyControls();}}
 function idCopyStapTerug(){if($('#id-work').hidden||uiTabNu('#id-stappen')==='scherm')return false;idCopyStap('scherm');return true;}
 function idCopyVerder(){if(idc.busy||idc.loading)return;if(idc.page<idc.pages.length-1)idCopyPage(1);else idCopyStap('maken');window.scrollTo&&$('#id-stappen').scrollIntoView({block:'start'});}
 /** Wat er nog moet voor de kopie gemaakt kan worden (op Kopie maken). */
@@ -122,11 +124,12 @@ function idCopyNog(){
 /* De hele pagina in beeld zonder vergroten (wens van Rene: verder uitzoomen, op de telefoon was niet alles te zien). */
 function idCopyFit(){
   const sc=$('#id-scroll'),img=$('#id-image');if(!sc||!idc.meta||!img.width||!img.height||!sc.clientWidth)return;
-  const breed=Math.max(120,sc.clientWidth-10),hoog=Math.max(220,Math.round(window.innerHeight*.6));
+  const stap=uiTabNu('#id-stappen'),deel=stap==='maken'?.35:stap==='velden'?.42:.6;
+  const breed=Math.max(120,sc.clientWidth-10),hoog=Math.max(180,Math.round(window.innerHeight*deel));
   sc.style.setProperty('--id-fit',Math.round(Math.min(breed,hoog*img.width/img.height))+'px');idc.bz.herzien();
 }
 window.addEventListener('resize',()=>{if(current==='idcopy'&&idc.meta)idCopyFit();});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#id-stappen [role=tab]');if(b&&b.dataset.tab==='scherm'&&idc.meta)setTimeout(idCopyFit,0);});
+(function(){const l=document.getElementById('id-stappen');if(l)l.addEventListener('uitab',idCopyStapNu);})();
 /* Het vlak onder de vinger (het kleinste; velden die aan staan en eigen vlakken), met wat ruimte voor een vinger. */
 function idCopyItems(p){return (p.velden||[]).map((v,i)=>v.aan?{soort:'veld',i,rect:v.rect}:null).filter(Boolean).concat(p.rects.map((r,i)=>({soort:'eigen',i,rect:r})));}
 function idCopyRaak(q){
@@ -161,6 +164,8 @@ idc.bz=beeldZoom($('#id-scroll'),{inhoud:$('#id-paper'),balk:$('#id-zoom'),id:'i
 function idCopyPoint(e){const b=$('#id-layer').getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))];}
 $('#id-layer').addEventListener('pointerdown',e=>{
   if(idc.busy||idc.loading||!idc.meta||idc.bz.bezig())return;
+  // Bij Kopie maken is de foto alleen het voorbeeld: schuiven door een vergrote foto kan, vlakken veranderen niet
+  if($('#id-work').dataset.stap==='maken'){idc.bz.schuif(e);return;}
   const q=idCopyPoint(e);
   if(idc.modus==='teken'){idc.point=q;e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();return;}
   // Eerst tikken = kiezen; alleen een gekozen vlak sleep je (anders schuift de vergrote foto, ook over een groot vlak heen)
@@ -386,9 +391,12 @@ function idCopyVeldenToon(){
   const kan=ID_VELD(),blok=idc.busy||idc.loading;
   p.velden.forEach((v,i)=>{
     const rij=document.createElement('label');rij.className='chk idveld';
-    const sw=document.createElement('input');sw.type='checkbox';sw.className='switch';sw.setAttribute('role','switch');sw.checked=!!v.aan;sw.disabled=blok;sw.dataset.veld=v.veld;sw.onchange=()=>idCopyVeld(i,sw.checked);
+    const sw=document.createElement('input');sw.type='checkbox';sw.className='switch';sw.setAttribute('role','switch');sw.checked=!!v.aan;sw.disabled=blok;sw.dataset.veld=v.veld;sw.onchange=()=>{idCopyVeld(i,sw.checked);wijs.disabled=!sw.checked||idc.busy||idc.loading;};
     const tekst=document.createElement('span'),b=document.createElement('b'),k=document.createElement('small');b.textContent=kan[v.veld].naam;k.textContent=idCopyVeldTekst(v,kan[v.veld].moet);
-    tekst.append(b,k);rij.append(sw,tekst);el.append(rij);
+    tekst.append(b,k);rij.append(sw,tekst);
+    const wijs=document.createElement('button');wijs.type='button';wijs.className='mini idveld-wijs';wijs.textContent=t('Aanwijzen');wijs.disabled=blok||!v.aan;
+    wijs.setAttribute('aria-label',t('{veld} aanwijzen op de foto',{veld:kan[v.veld].naam}));wijs.onclick=e=>{e.preventDefault();idCopyWijs(i);};
+    const regel=document.createElement('div');regel.className='idveld-regel';regel.append(rij,wijs);el.append(regel);
   });
   // wat weg moet en hier niet gevonden is: zeg het, zodat Rene zelf kijkt
   const mist=[['bsn',t('Burgerservicenummer: niet gevonden op deze pagina. Staat het er wel, sleep er dan zelf een vlak over.')],['strook',t('Machineleesbare strook: niet gevonden op deze pagina. Staat hij er wel (onderaan), sleep er dan zelf een vlak over.')]];
@@ -399,6 +407,14 @@ function idCopyVeldenToon(){
   st.textContent=!p.velden.length?(idCopyKanHerkennen()?t('Geen velden herkend. Kies het soort document voor een voorstel, of sleep zelf vlakken over wat weg moet.'):t('Kies het soort document voor een voorstel, of sleep zelf vlakken over wat weg moet.'))
     :geschat?t('{n} herkend, {m} met een geschatte plek. Controleer vooral de geschatte vlakken.',{n:herkend,m:geschat})
     :tn(herkend,'Eén veld herkend en afgeschermd. Controleer de pagina.','{n} velden herkend en afgeschermd. Controleer de pagina.');
+}
+/** Een veld uit de lijst op de foto kiezen, zodat Rene het meteen kan verschuiven. */
+function idCopyWijs(i){
+  const p=idc.pages[idc.page];if(!p||!p.velden[i]||!p.velden[i].aan||idc.busy||idc.loading)return;
+  idCopyModus('schuif');idc.sel={soort:'veld',i};idCopyPaint();idCopyKeuzeToon();idCopyControls();const f=$('#id-foto');if(f&&f.scrollIntoView)f.scrollIntoView({block:'start',behavior:'smooth'});
+  // vergroot: het vlak in beeld schuiven
+  const sc=$('#id-scroll'),pa=$('#id-paper'),r=p.velden[i].rect;if(sc&&pa&&idc.bz.zoom>1.001){sc.scrollLeft=Math.max(0,(r[0]+r[2]/2)*pa.offsetWidth-sc.clientWidth/2);sc.scrollTop=Math.max(0,(r[1]+r[3]/2)*pa.offsetHeight-sc.clientHeight/2);}
+  const weg=$('#id-keuze-weg');if(weg)weg.focus({preventScroll:true});
 }
 function idCopyVeld(i,aan){
   const p=idc.pages[idc.page];if(!p||!p.velden[i]||idc.busy||idc.loading){idCopyVeldenToon();return;}

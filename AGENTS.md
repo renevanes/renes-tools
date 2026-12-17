@@ -1084,7 +1084,7 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   `idCopyStapTerug` in `goBack`). Eén vinger op de foto is standaard Verschuiven (`idc.modus`): tik = een vlak kiezen
   (`idCopyRaak`, `idc.sel`, balk `#id-keuze` met Niet afschermen/Verwijderen), een gekozen vlak slepen of met het hoekje
   rechtsonder groter maken (`idc.sleep`; een verschoven veld krijgt `zelf` en blijft bij opnieuw schatten); anders schuift de
-  vergrote foto (`bz.schuif`). Vlak tekenen alleen na de keuze. Ongedaan maken en opnieuw per pagina (`idCopyOnthoud` vóór
+  vergrote foto (`bz.schuif`). Vlak tekenen alleen na de keuze. De foto (`#id-foto`) staat boven alle drie de stappen (wens van Rene, 17-12-2026: per stap het voorbeeld zien; kleiner bij Velden en Kopie maken via `idCopyFit`, `data-stap` op `#id-work` via het `uitab`-event); bij Kopie maken alleen kijken en schuiven. Aanwijzen bij een veld (`idCopyWijs`) kiest het vlak op de foto. Ongedaan maken en opnieuw per pagina (`idCopyOnthoud` vóór
   elke wijziging, `p.terug`/`p.weer`, hooguit `ID_STAPPEN_MAX`; leeg na draaien en herkennen). Op 1× past de hele pagina
   (`idCopyFit`, `--id-fit`), vergroten tot 8×. Zonder strook liggen de geschatte vlakken op de rand van het document
   (`idCopyDoc` met `fbDocHoeken`; een staand paspoort = opengeklapt, de onderste helft). Test: `tests/ui/id-kopie.test.js`.

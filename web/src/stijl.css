@@ -1389,6 +1389,11 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .idcopyscroll.zoom { display:block; }
 .idcopyscroll.zoom .idcopypaper { max-width:none; }
 .id-stappen { margin:12px 0 4px; }
+#id-work[data-stap=maken] .id-gereedschap, #id-work[data-stap=maken] #id-modus-uitleg, #id-work[data-stap=maken] .id-keuze, #id-work[data-stap=maken] #id-turn, #id-work[data-stap=maken] #id-bewerk { display:none; }
+.idveld-regel { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); }
+.idveld-regel > .idveld { border-top:0; }
+.idveld-regel > .idveld { flex:1; min-width:0; }
+.idveld-wijs { flex:none; min-height:44px; }
 .id-pagbalk { flex-wrap:wrap; align-items:center; gap:6px; }
 .id-gereedschap { display:flex; align-items:center; gap:6px; margin-top:6px; }
 .id-modus { display:flex; flex:1; gap:0; border:1px solid var(--outline); border-radius:22px; overflow:hidden; }

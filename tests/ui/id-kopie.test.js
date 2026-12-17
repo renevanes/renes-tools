@@ -25,8 +25,17 @@ const path=require('path');
   await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>current+'/'+uiTabNu('#id-stappen')),'idcopy/scherm','terug: naar Afschermen, niet weg');
   assert.equal(await p.evaluate(()=>$('#s-idcopy .id-intro').offsetParent),null,'uitleg weg tijdens het werk (meer ruimte voor de foto)');
   await p.click('#id-tab-velden');
-  await p.locator('#id-velden input[data-veld=strook]').uncheck();assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'veld uitgezet: niet meer afgeschermd');
+  // De foto staat bij elke stap (wens van Rene): ook bij Velden en Kopie maken, kleiner; Aanwijzen kiest het vlak op de foto
+  assert.equal(await p.isVisible('#id-layer'),true,'foto ook bij Velden');
+  await p.click('#id-velden .idveld-regel:has(input[data-veld=bsn]) .idveld-wijs');
+  assert.deepEqual(await p.evaluate(()=>[idc.sel&&idc.pages[0].velden[idc.sel.i].veld,$('#id-keuze').hidden]),['bsn',false],'Aanwijzen: het vlak is gekozen');
+  await p.click('#id-tab-maken');assert.equal(await p.isVisible('#id-layer'),true,'foto ook bij Kopie maken');
+  assert.deepEqual(await p.evaluate(()=>[$('.id-gereedschap').offsetParent,$('#id-turn').offsetParent,idc.sel]),[null,null,null],'bij Kopie maken geen gereedschap');
+  await p.click('#id-tab-velden');
+  await p.locator('#id-velden input[data-veld=strook]').uncheck();
+  assert.equal(await p.locator('#id-velden .idveld-regel:has(input[data-veld=strook]) .idveld-wijs').isDisabled(),true,'uit: niets aan te wijzen');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'veld uitgezet: niet meer afgeschermd');
   await p.locator('#id-velden input[data-veld=strook]').check();
+  assert.equal(await p.locator('#id-velden .idveld-regel:has(input[data-veld=strook]) .idveld-wijs').isDisabled(),false,'weer aan: aan te wijzen');
   // Ongedaan maken en opnieuw
   await p.click('#id-tab-scherm');assert.equal(await p.locator('#id-undo').isDisabled(),false);
   await p.click('#id-undo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'ongedaan: de strook weer uit');
