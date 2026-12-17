@@ -101,7 +101,7 @@ trap cleanup EXIT
 vingerafdruk(){ { git rev-parse 'HEAD^{tree}'; sha256sum < VERSION; sha256sum < changelog.json; } | sha256sum | cut -c1-64; }
 # Alleen de bron (HEAD zonder VERSION, changelog.json, update/ en wijzigingen/, zoals SOURCE_PATHS): gelijk als alleen het
 # versienummer en het wijzigingslog anders zijn (een andere run publiceerde intussen een versie)
-bronafdruk(){ git ls-tree -r HEAD | awk -F'\t' '$2 != "VERSION" && $2 != "changelog.json" && $2 !~ /^(update|wijzigingen)\//' | sha256sum | cut -c1-64; }
+bronafdruk(){ git -c core.quotePath=false ls-tree -r HEAD | awk -F'\t' '$2 != "VERSION" && $2 != "changelog.json" && $2 !~ /^(update|wijzigingen)\//' | sha256sum | cut -c1-64; }
 voorbereid(){
   echo "$1" > "$VOORBEREIDEN"; rm -f "$VOORBEREIDEN.bron"
   [ "$1" = geen ] || bronafdruk > "$VOORBEREIDEN.bron"

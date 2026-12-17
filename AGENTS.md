@@ -593,7 +593,7 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is. Is alleen de bron gelijk (een andere
    run publiceerde intussen een versie, dus alleen versienummer en wijzigingslog anders: `UI_GETEST_BRON`, het bestand
    `voorbereid.txt.bron`), dan draait hij alleen de tests die die gegevens lezen (`run-ui.sh` met `UI_ALLEEN=versie`: wie
-   `CHANGELOG`, `VERSION_NAME`/`VERSION_CODE`, `seenVersion`, Wat is er nieuw e.d. noemt, plus `prestaties`; keuze van
+   `CHANGELOG`, `VERSION_NAME`/`VERSION_CODE`, `seenVersion`, Wat is er nieuw, `show(.info.)` e.d. noemt, plus `prestaties`; keuze van
    Rene, 17-12-2026: dat deed eerst 10 minuten alles opnieuw binnen het slot, en bij drukte liep de wachtrij op tot een
    half uur). Leest een nieuwe test versie of wijzigingslog, noem dan een van die namen erin. Anders draait hij alles; de
    Java-tests draait hij altijd (`WebSigTest` controleert de echte handtekening). `tests/publicatie-voorbereiden.sh` bewaakt dat.

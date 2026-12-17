@@ -84,7 +84,7 @@ case ${UI_ALLEEN:-} in
   '') ;;
   versie)
     mapfile -t VT < <(for t in "${TESTS[@]}"; do
-      { [ "$(basename "$t")" = prestaties.test.js ] || grep -qE 'CHANGELOG|VERSION_(NAME|CODE)|seenVersion|whatsnew|Wat is er nieuw|infoLog|changelog' "$t"; } && echo "$t"; done)
+      { [ "$(basename "$t")" = prestaties.test.js ] || grep -qE 'CHANGELOG|VERSION_(NAME|CODE)|seenVersion|whatsnew|Wat is er nieuw|infoLog|changelog|show\(.info.\)' "$t"; } && echo "$t"; done)
     if [ "${#VT[@]}" -ge 4 ]; then TESTS=("${VT[@]}"); echo "Alleen de versietests: ${#TESTS[@]} interfacetests"
     else echo "Te weinig versietests gevonden (${#VT[@]}): alle interfacetests"; fi ;;
   *) echo "UI_ALLEEN kent alleen 'versie', niet '$UI_ALLEEN'"; exit 1 ;;
