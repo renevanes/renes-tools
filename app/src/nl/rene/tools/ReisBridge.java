@@ -85,6 +85,32 @@ public class ReisBridge extends FeatureBridge {
         }), "reis-maken").start();
     }
 
+    /** Volledig scherm: het formulier zoals het wordt in de viewer van Tools (zoomen, zoeken, bladeren). Met gegevens uit
+     *  Stamgegevens alleen zolang die ontgrendeld zijn, met een regel in Activiteiten zoals bij een formulier. */
+    @JavascriptInterface public void reisBekijk(String lagen, String naam, boolean stam, String vraag) {
+        if (!mag()) return;
+        final boolean masterBound = stam && a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        new Thread(Doorwerken.door("reis-bekijken", () -> {
+            try {
+                if (masterBound) { masterVoor(masterFg); MasterExport.attempt(ctx, a.masterSession, masterToken, "formulieren"); }
+                File f = ReisVerzoek.bekijk(ctx, lagen, naam);
+                // alleen bekijken: geen delen of opslaan, geen schermafbeeldingen, weg als de viewer sluit
+                android.content.Intent v = new android.content.Intent(ctx, PdfViewActivity.class).setData(PdfProvider.uri(f)).putExtra(PdfViewActivity.EXTRA_ALLEEN_KIJKEN, true);
+                a.h.post(() -> {
+                    JSONObject r;
+                    try { a.startActivity(v); r = new JSONObject().put("ok", true); App.log(ctx, "REISVERZOEK", "volledig scherm"); }
+                    catch (Throwable e) { f.delete(); File d = f.getParentFile(); if (d != null) d.delete(); r = fout(new Exception(Taal.T("Openen lukt niet"))); }
+                    bekijkAntwoord(r, vraag);
+                });
+            } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "volledig scherm mislukt: " + e.getClass().getSimpleName()); bekijkAntwoord(fout(e), vraag); }
+        }), "reis-bekijken").start();
+    }
+
+    private void bekijkAntwoord(JSONObject r, String vraag) {
+        try { r.put("vraag", vraag); } catch (Exception ignored) { }
+        a.js("onReisBekijk", r.toString());
+    }
+
     /** Conceptantwoord in Gmail aan de afzender van het verzoek: {tekst, bijlagen:[naam in Gemaakt]}. */
     @JavascriptInterface public void reisConcept(String json, String vraag) {
         if (!mag()) return;

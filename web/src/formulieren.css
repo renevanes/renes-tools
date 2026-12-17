@@ -38,3 +38,7 @@
 .rv-anders input{border-color:var(--primary)}
 .rv-crij{display:flex;align-items:center;gap:4px}
 .rv-crij .strow{flex:1;min-width:0}
+/* Reisverzoek: het voorbeeld vergroten (beeldZoom); de laag met handtekening blijft precies over de pagina liggen */
+#rv-kijk .pff-papier{margin:12px 0 4px}
+#rv-kijk.zoom .pff-papier{margin:0}
+#rv-kijk.zoom #rv-laag{height:100%}

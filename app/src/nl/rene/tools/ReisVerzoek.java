@@ -278,6 +278,35 @@ final class ReisVerzoek {
         } finally { if (part != null) part.delete(); }
     }
 
+    /** Map van de laatste kopie voor Volledig scherm (pdf-view/reis-…); weg bij een volgende, bij sluiten en bij opstarten. */
+    private static File kijk;
+    static final String KIJK = "reis-";
+
+    /** Het formulier zoals het wordt (met de lagen) als tijdelijke kopie voor de viewer van Tools. Alleen de laatste blijft. */
+    static File bekijk(Context c, String lagen, String naam) throws Exception {
+        if (lagen == null || lagen.length() > 12_000_000) throw new Exception(Taal.T("Te veel toevoegingen om tegelijk op te slaan"));
+        byte[] d; long gen;
+        synchronized (LOCK) { d = pdf; gen = generatie; }
+        if (d == null) throw new Exception(Taal.T("Kies eerst het formulier uit je mail"));
+        PdfSplit split = new PdfSplit(d);
+        java.util.Map<Integer, PdfOverlay.Image> images = PdfEditor.layers(split, new JSONArray(lagen));
+        File map = new File(PdfTools.dir(c, PdfViewActivity.DIR), KIJK + Long.toHexString(System.nanoTime()));
+        if (!map.mkdirs()) throw new Exception(Taal.T("Geen ruimte om het bestand te openen"));
+        String basis = PdfTools.base(naam);
+        File f = new File(map, (basis.isEmpty() ? "formulier" : basis) + ".pdf");
+        try (java.io.OutputStream s = new java.io.BufferedOutputStream(new FileOutputStream(f))) { PdfOverlay.write(split, images, s); }
+        catch (Throwable e) { PdfTools.clear(map); map.delete(); throw e; }
+        File oud;
+        synchronized (LOCK) {
+            if (pdf == null || gen != generatie) { PdfTools.clear(map); map.delete(); throw new Exception(Taal.T("Kies eerst het formulier uit je mail")); } // intussen gesloten of een ander formulier
+            oud = kijk; kijk = map;
+        }
+        weg(oud);
+        return f;
+    }
+
+    private static void weg(File map) { if (map != null) { PdfTools.clear(map); map.delete(); } }
+
     /** Conceptantwoord in Gmail met de bijlagen uit Gemaakt, aan de afzender van het verzoek. j = {tekst, bijlagen:[naam]}. Geeft het id van het concept. */
     static String concept(Context c, JSONObject j) throws Exception {
         klaar(c);
@@ -315,7 +344,7 @@ final class ReisVerzoek {
         return r.optString("id", "");
     }
 
-    static void sluit() { synchronized (LOCK) { pdf = null; mail = null; GEMAAKT.clear(); generatie++; } }
+    static void sluit() { File oud; synchronized (LOCK) { pdf = null; mail = null; GEMAAKT.clear(); generatie++; oud = kijk; kijk = null; } weg(oud); }
 
     /** De ondertekende PDF mag als bijlage mee. */
     static void gemaakt(String naam, long gen) { synchronized (LOCK) { if (mail != null && gen == generatie && naam.indexOf('/') < 0 && naam.indexOf('\\') < 0) GEMAAKT.add(naam); } }
@@ -331,6 +360,7 @@ final class ReisVerzoek {
     static void ruimOp(Context c) {
         File[] l = c.getCacheDir().listFiles();
         if (l != null) for (File f : l) if (f.getName().startsWith("reisverzoek-")) f.delete();
+        try { File[] v = PdfTools.dir(c, PdfViewActivity.DIR).listFiles(); if (v != null) for (File d : v) if (d.getName().startsWith(KIJK)) weg(d); } catch (Throwable ignored) { }
         App.plannen(() -> { try { ReisConcept.lijst(c, ReisConcept.termijn(c)); } catch (Throwable ignored) { } }); // verlopen concepten, ook als Rene het scherm niet opent (niet op de hoofddraad)
     }
 

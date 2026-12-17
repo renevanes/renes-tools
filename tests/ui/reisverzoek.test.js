@@ -60,6 +60,14 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.isVisible('#rv-p-formulier'),true,'begint bij het formulier');assert.equal(await p.isVisible('#rv-p-versturen'),false,'stappen als tabbladen');
   assert.deepEqual(await p.evaluate(()=>({...rv.oorspr})),{'kind-naam':'Jansen','kind-voornamen':'Sanne','kind-geboortedatum':'12-03-2016','gever1-naam':'Ouder','gever1-plaats':'Rotterdam','gever2-naam':'Twee'});
   assert.equal(await p.isVisible('#rv-niet-gelezen'),false);
+  // Het voorbeeld vergroten (beeldZoom) en Volledig scherm in de viewer van Tools
+  assert.equal(await p.isVisible('#rv-zoom-plus'),true);await p.click('#rv-zoom-plus');
+  assert.equal(await p.evaluate(()=>rv.bz.zoom>1&&$('#rv-kijk').classList.contains('zoom')),true);
+  assert.equal(await p.evaluate(()=>{const a=$('#rv-voorbeeld').getBoundingClientRect(),b=$('#rv-laag').getBoundingClientRect();return Math.abs(a.width-b.width)<2&&Math.abs(a.height-b.height)<2;}),true,'de laag ligt precies over de pagina');
+  await p.click('#rv-zoom-n');assert.equal(await p.evaluate(()=>rv.bz.zoom),1);
+  await p.click('#rv-vol');await p.waitForFunction(()=>Android._reis.calls.some(c=>c[0]==='bekijk')&&!rv.bekijkVraag);
+  assert.deepEqual(await p.evaluate(()=>Android._reis.calls.find(c=>c[0]==='bekijk').slice(2)),['Toestemming reizen',false]);
+  assert.equal(await p.textContent('#rv-voorbeeld-stand'),'');
   await p.click('#rv-t-gegevens');  await p.click('#rv-secties details[data-k="kind"] summary');
   assert.equal(await p.inputValue('[id="rv-v-kind-naam"]'),'Jansen');assert.equal(await p.inputValue('[id="rv-v-kind-geboortedatum"]'),'2016-03-12','datum als datumveld');
   assert.equal(await p.getAttribute('[id="rv-v-kind-naam"]','translate'),'no');
@@ -99,7 +107,17 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.evaluate(()=>rv.waarden['kind-voornamen']),'Sanne Eva','opnieuw kiezen houdt de verbetering');
   assert.equal(await p.evaluate(()=>Android._reis.concepten[rv.conceptId].staat.waarden['kind-voornamen']),'Sanne Eva');
   // De tekst van het antwoord: zonder ID-kopie
-  assert.match(await p.textContent('#rv-tekst-kop'),/zonder ID-kopie/);assert.doesNotMatch(await p.inputValue('#rv-tekst'),/identiteitsbewijs/);
+  // De tekst van het antwoord volgt ID-kopie meesturen, ook als de kopie er nog niet is (standaard aan)
+  assert.equal(await p.opScherm('#rv-mee'),true,'de keuze staat er al vóór de kopie');
+  assert.match(await p.textContent('#rv-tekst-kop'),/met ID-kopie/);assert.match(await p.inputValue('#rv-tekst'),/identiteitsbewijs/);
+  assert.match(await p.textContent('#rv-mee-stand'),/Maak eerst de ID-kopie/);assert.doesNotMatch(await p.textContent('#rv-bijlagen'),/ID-kopie/,'zonder kopie geen bijlage');
+  await p.click('#rv-mee');assert.match(await p.textContent('#rv-tekst-kop'),/zonder ID-kopie/);assert.doesNotMatch(await p.inputValue('#rv-tekst'),/identiteitsbewijs/);
+  assert.match(await p.textContent('#rv-mee-stand'),/zonder ID-kopie/);
+  // Een eigen tekst blijft bij zijn keuze; wisselen zet de andere neer
+  await p.fill('#rv-tekst','Hoi, alleen het formulier.');await p.click('#rv-mee');assert.match(await p.inputValue('#rv-tekst'),/identiteitsbewijs/);
+  await p.click('#rv-mee');assert.equal(await p.inputValue('#rv-tekst'),'Hoi, alleen het formulier.');
+  assert.equal(await p.evaluate(()=>store.get('reisTekst2').zonder),'Hoi, alleen het formulier.');
+  await p.click('#rv-mee');assert.equal(await p.evaluate(()=>rv.mee),true);
 
   // Paspoortkopie: via Stamgegevens naar ID-kopie, met ontvanger en doel ingevuld en alleen BSN, strook en QR aan
   await p.click('#rv-kopie');

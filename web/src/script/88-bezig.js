@@ -28,6 +28,7 @@ function bzWat(soort){
   if (s === 'kluis-scan') return t('Brief scannen');
   if (s === 'reis-laden') return t('Formulier ophalen…');
   if (s === 'reis-maken') return t('Ondertekend formulier maken…');
+  if (s === 'reis-bekijken') return t('Volledig scherm openen…');
   if (s === 'reis-concept') return t('Concept in Gmail klaarzetten…');
   if (s === 'doclezer') return t('Bestand verwerken');
   if (s === 'doclezer-pdf') return t('Omzetten naar PDF');

@@ -57,9 +57,13 @@
           <button class="mini" id="rv-volgende" onclick="rvPagina(1)" aria-label="Volgende pagina">›</button>
         </div>
         <p class="note" id="rv-voorbeeld-stand" role="status" aria-live="polite"></p>
-        <div class="pff-papier" id="rv-papier" hidden>
-          <img id="rv-voorbeeld" alt="Voorbeeld van het ondertekende formulier">
-          <canvas id="rv-laag" aria-hidden="true"></canvas>
+        <div id="rv-beeld" hidden>
+          <div id="rv-kijk"><div class="pff-papier" id="rv-papier" hidden>
+            <img id="rv-voorbeeld" alt="Voorbeeld van het ondertekende formulier">
+            <canvas id="rv-laag" aria-hidden="true"></canvas>
+          </div></div>
+          <div id="rv-zoom"></div>
+          <p class="hint">Knijp met twee vingers om te vergroten. Volledig scherm opent het formulier zoals het wordt, in de viewer van Tools: daar kun je ook zoeken in de tekst.</p>
         </div>
         <button class="big ghost rv-verder" onclick="rvStap('gegevens')">Verder: gegevens nakijken</button>
       </div>
@@ -100,9 +104,10 @@
       <div class="card">
         <h2>Kopie van je identiteitsbewijs</h2>
         <p class="hint">Je paspoort, identiteitskaart of rijbewijs uit Stamgegevens, afgeschermd zoals bij ID-kopie. Je controleert elke pagina voordat de kopie gemaakt wordt.</p>
+        <label class="chk" id="rv-mee-rij"><input type="checkbox" class="switch" role="switch" id="rv-mee" checked onchange="rvMee()"> ID-kopie meesturen</label>
+        <p class="note" id="rv-mee-stand" role="status" aria-live="polite"></p>
         <p class="note" id="rv-kopie-stand" translate="no"></p>
         <button class="big ghost" id="rv-kopie" onclick="rvKopie()">ID-kopie maken</button>
-        <label class="chk" id="rv-mee-rij" hidden><input type="checkbox" class="switch" role="switch" id="rv-mee" checked onchange="rvMee()"> ID-kopie meesturen</label>
       </div>
 
       <div class="card">
@@ -111,7 +116,7 @@
         <p class="note rv-let" id="rv-aan-anders" hidden>Let op: dit antwoordadres is anders dan de afzender van de mail. Kijk of je het kent.</p>
         <label class="f" for="rv-tekst" id="rv-tekst-kop">Tekst</label>
         <textarea class="search" id="rv-tekst" rows="6" maxlength="5000" translate="no" onchange="rvTekstBewaar()"></textarea>
-        <p class="hint" id="rv-tekst-uitleg">Er zijn twee teksten: met en zonder ID-kopie. Wat je hier verandert, wordt de tekst voor de volgende keer.</p>
+        <p class="hint" id="rv-tekst-uitleg">De tekst wisselt vanzelf mee met ID-kopie meesturen. Wat je in een tekst verandert, onthoudt Tools voor de volgende keer.</p>
         <button class="mini" onclick="rvTekstStandaardZet()">Standaardtekst</button>
         <p class="note" id="rv-bijlagen"></p>
         <p class="hint">Tools verstuurt niets: het antwoord komt als concept in Gmail, in dezelfde draad. Versturen doe je zelf.</p>
