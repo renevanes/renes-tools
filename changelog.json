@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.393",
+    "date": "2026-12-17",
+    "changes": [
+      "Reisverzoek: de mailtekst wisselt nu vanzelf mee met ID-kopie meesturen, ook als je de kopie nog moet maken.",
+      "Reisverzoek: het voorbeeld van het formulier kun je vergroten (knijpen of − en +), en Volledig scherm opent het in de viewer van Tools, waar je ook kunt zoeken in de tekst."
+    ]
+  },
+  {
     "version": "1.392",
     "date": "2026-12-17",
     "changes": [
