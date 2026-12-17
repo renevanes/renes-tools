@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.389",
+    "date": "2026-12-17",
+    "changes": [
+      "Melden vanaf ID-kopie stuurt nu (als je het aan laat) mee waar de vlakken en velden liggen en hoeveel tekst de app las, als getallen: geen foto en geen tekst. Zo is na te zoeken waarom velden niet goed herkend worden."
+    ]
+  },
+  {
     "version": "1.388",
     "date": "2026-12-17",
     "changes": [
