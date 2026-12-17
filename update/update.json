@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.390",
-  "versionCode": 391,
-  "nativeLevel": 325,
+  "versionName": "1.391",
+  "versionCode": 392,
+  "nativeLevel": 326,
   "web": "index.html",
-  "webSha256": "d602cd7be074afe3af960fecec1783db37ca12ada76acd64b67e340b42064a9a",
+  "webSha256": "fa62897fb6520d6585e1c6f3f8751e1d11f637ee64d434d7d1a780d09079718a",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "1c43e84668045aa2acdda887e1404013432abb27b804caa641fbb6d8cbe7b2c3",
-  "apkBytes": 34001047,
+  "apkSha256": "0ce5375abd4a57e92ef270f9397d79cb61ba82c92f00d2e1d8b3cc5e74d6c213",
+  "apkBytes": 34005143,
   "changelog": [
+    {
+      "version": "1.391",
+      "date": "2026-12-17",
+      "changes": [
+        "Wachtwoorden en Bitwarden: openen van Importeren, Instellingen en de gezondheidscheck en bewaren haperen niet meer bij een grote kluis; het startscherm laadt iets minder in één keer."
+      ]
+    },
     {
       "version": "1.390",
       "date": "2026-12-17",
@@ -155,15 +162,8 @@
       "changes": [
         "Verjaardagen uit je contacten staan nu in de Agenda (eigen agenda Verjaardagen, uit te zetten bij Agenda → Instellingen) en zijn een bron in Signalen: een bericht op de dag zelf en, als je wilt, een paar dagen van tevoren."
       ]
-    },
-    {
-      "version": "1.371",
-      "date": "2026-12-15",
-      "changes": [
-        "Documentlezer: lukt het openen van een bestand niet, dan zie je nu een melding die je zelf wegklikt; daarna gaat de Documentlezer dicht."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-391-1c43e8466804.apk",
-  "webSig2": "g3m4KSjHVfgP6s1UU3pSKXE2Hp7U5Z7t9DjDNzE27c63VVfQe+kc2dTwLYKFWIiFyCnA0aIHnUSARWpILrx3aV80jTu5xlaqAb6D1FctjyitM/VclKYj/jDD1cyHE+VN41ii7Y5HyvEnrRnp96ppuFmsrtMOR+WEGmldf/SURQwIx2goB/AxVuCgjVa3FKarIi0EdPheWLlIFvb8nSYl/fNSm3aPpdgg31PCpqSxvEqXc+GfHrZBxwN5FVghnLTttbGbS3ksOW7gTPW4Kd3f8F9bXFh2eJrE9v7YJc3tiFx83UMBkDzk5FUDWih6W2QX0dHfNvJsD2bfDDormJ0p8R7x/4M0W1VP2+c1HYbtjQ1wuWHMyHSnGQQvniubZSOguIS5zMkneKVTLWtunkg/trAF4DZPMMJHBCyf3qaAvgnD9/MDWS/K/sCNfHa6kBB/zOs8FdxpJK9kn66E2fC7K4fopD+U5n18FO+DtwzYCFBBqffqSWsWNeCokxayPz/X"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-392-0ce5375abd4a.apk",
+  "webSig2": "TTrzH0jTlZvnIS953E2SKkl/BVgZ2AAYTyJfUt4mX2OyYejICVSJ4JfEuBtULJSD+2M7S3APrx70bwXWJ86AozNrLSLJM08ybKKQlY4GIfdGnHujTVNblCkxvVF/A3VVMrLJLt0+/JzIrh3cRzXDWOdCm7SczRaaS7D/e9lGAcTWJWfm5QnUMYte1+loNc4WZsm7+V9oxEWB9syUZO10tpCKfYjpwHjfj9mC4J3zpCZiIN8j2HGrP30LEd/ocj6kMIsUVSqLRwvMeQQbiz20H49M6a0xZ2zUQMd8O+4NhxSz++q+Znp4z2X6GEbCeAPhZM0F40+MzhEYnVhDQ9U8/QWH0utZhxwweUxRyvTatA2Kt+FvwruPOtpCVg3wbJ7sWXTzdjr6dA+HqG94ZkmhuasAOV20e/KHKDqVputBWFHFtGhmKCbSWTDKBw65x0ftH2r+zG7NNDtnbtOL3SBkmpSbQ4/PcLm4xx52tWlqUeQXHr49oH9j8JgOlNJMFXP9"
 }
