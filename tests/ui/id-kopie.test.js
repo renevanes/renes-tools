@@ -62,7 +62,7 @@ const path=require('path');
   await p.check('#id-checked');assert.equal(await p.locator('#id-save').isDisabled(),true,'achterkant moet ook worden bekeken');
   await p.click('#id-next');await p.waitForFunction(()=>idc.page===1&&!idc.loading);
   await p.click('#id-turn');await p.waitForFunction(()=>idc.pages[1].turn===1&&!idc.loading);
-  await p.locator('#s-idcopy details').evaluate(e=>e.open=true);await p.fill('#id-x','20');await p.fill('#id-y','25');await p.fill('#id-w','30');await p.fill('#id-h','20');await p.click('#id-add');
+  await p.locator('#id-stap-velden details').evaluate(e=>e.open=true);await p.fill('#id-x','20');await p.fill('#id-y','25');await p.fill('#id-w','30');await p.fill('#id-h','20');await p.click('#id-add');
   assert.deepEqual(await p.evaluate(()=>idc.pages[1].rects[0]),[.2,.25,.3,.2]);
   await p.check('#id-checked');assert.equal(await p.locator('#id-save').isDisabled(),false);
   await p.fill('#id-purpose','Nieuwe bestemming');assert.equal(await p.locator('#id-checked').isChecked(),false);assert.equal(await p.evaluate(()=>idc.pages[0].checked),false,'watermerk wijzigen trekt alle bevestigingen in');

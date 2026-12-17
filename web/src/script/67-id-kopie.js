@@ -1,14 +1,14 @@
 /* ID-kopie: tijdelijke bron en vlakken alleen in het geheugen; export door de native pixelbewerker. */
 let idCopyCounter=0;
 const idc = {volg:0, session:'',revision:'', pages:[], page:0, busy:false, loading:false, point:null, draft:null, result:'', meta:null, modus:'schuif', sel:null, sleep:null};
-function idCopyEnter(){ idc.hoogMax=0; if(!idc.session)idc.session=Date.now()+'-'+(++idCopyCounter)+'-'+Math.random().toString(36).slice(2); Android.idCopySecure(true,idc.session); if (!$('#id-date').value) $('#id-date').value = rgToday(); idCopyControls(); idCopyStamHalen(); }
+function idCopyEnter(){ idc.hoogMax=0; if(!idc.session)idc.session=Date.now()+'-'+(++idCopyCounter)+'-'+Math.random().toString(36).slice(2); Android.idCopySecure(true,idc.session); if (!$('#id-date').value) $('#id-date').value = rgToday(); idCopyMerkToon(); idCopyControls(); idCopyStamHalen(); }
 function idCopyReset(secure=true){
   if(secure){idc.session=Date.now()+'-'+(++idCopyCounter)+'-'+Math.random().toString(36).slice(2);Android.idCopySecure(true,idc.session);}
   Android.idCopyClear(); idc.revision=''; idc.pages=[]; idc.page=0; idc.point=null; idc.draft=null; idc.meta=null; idCopyVeldenToon();
   $('#id-image').removeAttribute('src'); const c=$('#id-layer'); c.getContext('2d').clearRect(0,0,c.width,c.height); $('#id-work').hidden=true;
   ['id-recipient','id-purpose','id-date'].forEach(id=>$('#'+id).value='');
   ['id-x','id-y','id-w','id-h'].forEach((id,i)=>$('#'+id).value=fmtNumIn([10,10,40,10][i]));
-  idc.bz.leeg();idc.sel=null;idc.sleep=null;idCopyModus('schuif');idCopyStap('scherm');$('#s-idcopy').classList.remove('id-bezig');$('#id-pick').classList.remove('tonal');
+  idc.bz.leeg();idc.sel=null;idc.sleep=null;idCopyModus('schuif');idCopyStap('scherm');idCopyKop(false);idc.toon=null;idc.merkUit=false;idCopyMerkToon();$('#id-pick').classList.remove('tonal');
   document.querySelectorAll('#s-idcopy [data-ui-edited]').forEach(e=>delete e.dataset.uiEdited);
 }
 function idCopyLeave(){
@@ -30,7 +30,7 @@ window.onIdCopyPicked=function(r){
   idc.pages.forEach(q=>{q.veldKey='';q.herken='';q.velden=[];q.meld=null;}); // nieuwe werkbestanden: per pagina opnieuw zoeken zodra hij in beeld komt
   if(r.master&&idc.bron)idCopyStamVoorstel(previous);
   idc.pages.forEach(p=>p.checked=false); idc.page=Math.min(previous,r.pages-1); idc.result=''; $('#id-result').hidden=true; $('#id-work').hidden=false;
-  $('#s-idcopy').classList.add('id-bezig');$('#id-pick').classList.add('tonal');idCopyStap('scherm');
+  idCopyKop(true);$('#id-pick').classList.add('tonal');idCopyStap('scherm');
   idCopyLoad();
 };
 function idCopyLoad(){
@@ -56,29 +56,81 @@ function idCopyWatermark(){
   return t('ID-KOPIE VOOR {ontvanger}',{ontvanger:who||'…'})+'\n'+(why||'…')+'\n'+(date?fmtDate(date):'…');
 }
 function idCopyWatermarkChanged(){idc.pages.forEach(p=>p.checked=false);idCopyPaint();idCopyControls();}
+/* Bovenaan (wens van Rene, 17-12-2026): na het kiezen van een document blijft alleen de statusregel; Pagina toevoegen staat
+ * dan bij de pagina's, de schakelaar voor schermafbeeldingen bij Voorbeeld (weggaan wist het werk, dus hij moet hier blijven). */
+function idCopyKop(bezig){
+  $('#s-idcopy').classList.toggle('id-bezig',!!bezig);const rij=$('#id-sa-rij');if(!rij)return;
+  if(bezig)$('#id-stap-scherm').append(rij);else $('#id-status').after(rij);
+}
+/* Vergelijken met het origineel (wens van Rene, 17-12-2026): bij Voorbeeld de zwarte vlakken en het watermerk even weg. Alleen het voorbeeld. */
+function idCopyToon(wat){idc.toon=idc.toon||{vlakken:true,merk:true};idc.toon[wat]=!idc.toon[wat];idCopyToonKnoppen();idCopyPaint();idCopyControls();}
+function idCopyToonKnoppen(){const tn_=idc.toon||{vlakken:true,merk:true},aan=idCopyMerk().aan;$('#id-toon-vlakken').setAttribute('aria-checked',tn_.vlakken?'true':'false');$('#id-toon-merk').setAttribute('aria-checked',tn_.merk?'true':'false');$('#id-toon-merk-rij').hidden=!aan;$('#id-toon-uit').hidden=aan;
+  $('#id-toon-uitleg').textContent=idCopyVerborgen()?t('Zet ze weer aan om de pagina te controleren.'):t('Zet ze uit om het origineel te zien. Dit verandert alleen het voorbeeld, niet de kopie.');}
+/** Verbergt het voorbeeld nu iets wat op de kopie komt? Dan kan de pagina niet als gecontroleerd worden afgevinkt. */
+function idCopyVerborgen(){const tn_=idc.toon;return !!tn_&&(tn_.vlakken===false||(tn_.merk===false&&idCopyMerk().aan));}
+function idCopyToontNu(wat){return $('#id-work').dataset.stap!=='scherm'||!idc.toon||idc.toon[wat]!==false;}
+/* Het watermerk: aan of uit en de opmaak (wens van Rene, 17-12-2026). De keuzes zoals IdMerk.java; bewaard in store idMerk.
+ * Een app zonder idCopyMerkKan zet altijd het standaard watermerk: dan geen keuzes. Uit geldt alleen voor dit document (idc.merkUit). */
+const ID_MERK={kleur:['rood','zwart','grijs','blauw','wit'],dekking:[30,50,80],grootte:['klein','normaal','groot'],dikte:['dun','normaal','vet'],plek:['midden','boven','onder','herhaald'],richting:['omhoog','horizontaal','omlaag','verticaal']};
+const ID_MERK_STD={aan:true,kleur:'rood',dekking:80,grootte:'normaal',dikte:'vet',plek:'midden',richting:'omhoog'};
+const ID_MERK_RGB={rood:[160,25,25],zwart:[0,0,0],grijs:[110,110,110],blauw:[25,60,170],wit:[255,255,255]},ID_MERK_FACTOR={klein:.7,normaal:1,groot:1.4},ID_MERK_HOEK={omhoog:-25,horizontaal:0,omlaag:25,verticaal:-90};
+function idCopyMerkKan(){return typeof Android.idCopyMerkKan==='function';}
+function idCopyMerk(){
+  if(!idCopyMerkKan())return Object.assign({},ID_MERK_STD);
+  const o=store.get('idMerk',{})||{},m=Object.assign({},ID_MERK_STD);m.aan=!idc.merkUit;
+  for(const k of Object.keys(ID_MERK)){const v=k==='dekking'?+o[k]:o[k];if(ID_MERK[k].includes(v))m[k]=v;}
+  return m;
+}
+// een ander watermerk = alle pagina's opnieuw bekijken (zoals idCopyWatermarkChanged)
+function idCopyMerkBewaar(m){const o=Object.assign({},m);delete o.aan;store.set('idMerk',o);idc.pages.forEach(p=>p.checked=false);idCopyMerkToon();idCopyPaint();idCopyControls();}
+function idCopyMerkAan(){idc.merkUit=!idc.merkUit;idCopyMerkBewaar(idCopyMerk());}
+function idCopyMerkZet(){const m=idCopyMerk();for(const k of Object.keys(ID_MERK)){const el=$('#id-merk-'+k),v=k==='dekking'?+el.value:el.value;if(ID_MERK[k].includes(v))m[k]=v;}idCopyMerkBewaar(m);}
+function idCopyMerkStandaard(){idCopyMerkBewaar(Object.assign({},ID_MERK_STD,{aan:idCopyMerk().aan}));}
+function idCopyMerkToon(){
+  const kan=idCopyMerkKan(),m=idCopyMerk();$('#id-merk-rij').hidden=!kan;$('#id-merk-opmaak').hidden=!kan||!m.aan;$('#id-merk-uit').hidden=m.aan;
+  $('#id-merk-aan').setAttribute('aria-checked',m.aan?'true':'false');$('#id-merk-st').textContent=m.aan?t('Ontvanger, doel en datum over de kopie'):t('Uit: de kopie krijgt geen watermerk');
+  for(const k of Object.keys(ID_MERK))$('#id-merk-'+k).value=String(m[k]);
+  ['id-recipient','id-purpose','id-date'].forEach(id=>$('#'+id).required=m.aan);idCopyToonKnoppen();
+}
+/** Het watermerk tekenen zoals IdCopy.stamp (zelfde grootte, plekken en richting; IdMerk.java). */
+function idCopyMerkTeken(ctx,w,h,lines,m){
+  const gewicht=m.dikte==='dun'?'300 ':m.dikte==='vet'?'bold ':'',basis=Math.min(w,h)*.045*ID_MERK_FACTOR[m.grootte],hoek=ID_MERK_HOEK[m.richting],herh=m.plek==='herhaald';
+  ctx.font=gewicht+basis+'px sans-serif';const langste=Math.max(1,...lines.map(s=>ctx.measureText(s).width));
+  const lengte=(Math.abs(hoek)>45?h:w)*(herh?.8:.9),size=Math.min(basis,basis*lengte/langste),blokB=langste*size/basis,blokH=lines.length*size*1.35;
+  const c=ID_MERK_RGB[m.kleur];ctx.save();ctx.fillStyle='rgba('+c.join(',')+','+(Math.round(m.dekking*2.55)/255)+')';ctx.font=gewicht+size+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  for(const [x,y] of idCopyMerkPlekken(m,w,h,blokB,blokH)){ctx.save();ctx.translate(x,y);ctx.rotate(hoek*Math.PI/180);lines.forEach((line,i)=>ctx.fillText(line,0,(i-(lines.length-1)/2)*size*1.35+size*.35));ctx.restore();}
+  ctx.restore();
+}
+/** Zoals IdMerk.plekken: het midden van elk tekstblok (hooguit IdMerk.MAX_HERHAALD). */
+const ID_MERK_MAX=200;
+function idCopyMerkPlekken(m,w,h,blokB,blokH){
+  if(m.plek==='boven')return [[w/2,h*.2]];if(m.plek==='onder')return [[w/2,h*.8]];if(m.plek!=='herhaald')return [[w/2,h/2]];
+  const a=ID_MERK_HOEK[m.richting]*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a),su=Math.max(1,blokB*1.25),sv=Math.max(1,blokH*2.2),d=Math.hypot(w,h)/2+Math.max(blokB,blokH);
+  const nu=Math.ceil(d/su),nv=Math.ceil(d/sv),uit=[];
+  for(let j=-nv;j<=nv&&uit.length<ID_MERK_MAX;j++){const schuif=(j&1)===0?0:su/2;for(let i=-nu-1;i<=nu&&uit.length<ID_MERK_MAX;i++){const u=i*su+schuif,v=j*sv,x=w/2+u*cos-v*sin,y=h/2+u*sin+v*cos;if(x>=-blokB/2&&x<=w+blokB/2&&y>=-blokB/2&&y<=h+blokB/2)uit.push([x,y]);}}
+  return uit;
+}
 function idCopyPaint(){
   const c=$('#id-layer'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!idc.meta)return;
   ctx.fillStyle='#000000';ctx.globalAlpha=1;
-  const p=idc.pages[idc.page];for(const r of idCopyVlakken(p).concat(idc.draft?[idc.draft]:[]))ctx.fillRect(Math.floor(r[0]*c.width),Math.floor(r[1]*c.height),Math.ceil(r[2]*c.width)+1,Math.ceil(r[3]*c.height)+1);
-  idCopyPaintNamen(ctx,c,p);idCopyPaintKeuze(ctx,c);ctx.fillStyle='#000000';
-  const lines=idCopyWatermark().split('\n');let size=Math.min(c.width,c.height)*.045;ctx.font='bold '+size+'px sans-serif';
-  const longest=Math.max(1,...lines.map(s=>ctx.measureText(s).width));size=Math.min(size,size*c.width*.9/longest);
-  ctx.save();ctx.translate(c.width/2,c.height/2);ctx.rotate(-25*Math.PI/180);ctx.fillStyle='rgba(160,25,25,.8)';ctx.font='bold '+size+'px sans-serif';ctx.textAlign='center';
-  lines.forEach((line,i)=>ctx.fillText(line,0,(i-(lines.length-1)/2)*size*1.35));ctx.restore();
+  const p=idc.pages[idc.page];
+  if(idCopyToontNu('vlakken')){for(const r of idCopyVlakken(p).concat(idc.draft?[idc.draft]:[]))ctx.fillRect(Math.floor(r[0]*c.width),Math.floor(r[1]*c.height),Math.ceil(r[2]*c.width)+1,Math.ceil(r[3]*c.height)+1);idCopyPaintNamen(ctx,c,p);}
+  idCopyPaintKeuze(ctx,c);ctx.fillStyle='#000000';
+  const m=idCopyMerk();if(m.aan&&idCopyToontNu('merk'))idCopyMerkTeken(ctx,c.width,c.height,idCopyWatermark().split('\n'),m);
 }
 function idCopyControls(){
   const p=idc.pages[idc.page],blocked=idc.busy||idc.loading;
-  $('#id-pick').disabled=blocked||idc.pages.length>=4;
+  $('#id-pick').disabled=blocked||idc.pages.length>=4;$('#id-meer').disabled=blocked||idc.pages.length>=4;
   $('#id-prev').disabled=blocked||idc.page<=0;$('#id-next').disabled=blocked||idc.page>=idc.pages.length-1;
   $('#id-page').textContent=p?t('Pagina {n} van {totaal}',{n:idc.page+1,totaal:idc.pages.length}):'';
   $('#id-masks').textContent=p?tn(idCopyVlakken(p).length,'Eén afschermvlak','{n} afschermvlakken'):'';
   const zoekt=!!p&&p.herken==='bezig'; // eerst weten wat er zwart wordt, dan pas controleren
-  ['id-turn','id-add','id-voorstel'].forEach(id=>$('#'+id).disabled=blocked||!idc.meta);$('#id-checked').disabled=blocked||!idc.meta||zoekt;
+  ['id-turn','id-add','id-voorstel'].forEach(id=>$('#'+id).disabled=blocked||!idc.meta);$('#id-checked').disabled=blocked||!idc.meta||zoekt||idCopyVerborgen();
   $('#id-undo').disabled=blocked||!p||!(p.terug||[]).length;$('#id-redo').disabled=blocked||!p||!(p.weer||[]).length;$('#id-checked').checked=!!(p&&p.checked);
   $('#id-verder').textContent=idc.page<idc.pages.length-1?t('Volgende pagina'):t('Verder: kopie maken');$('#id-verder').disabled=blocked;
   idCopyKeuzeToon();idCopyNog();
   const fields=['id-recipient','id-purpose','id-date'];fields.forEach(id=>$('#'+id).disabled=idc.busy);
-  $('#id-save').disabled=blocked||idc.pages.some(q=>q.herken==='bezig')||!idc.pages.length||!idc.pages.every(q=>q.checked)||!idc.pages.some(q=>idCopyVlakken(q).length)||fields.some(id=>!$('#'+id).value.trim());
+  $('#id-save').disabled=blocked||idc.pages.some(q=>q.herken==='bezig')||!idc.pages.length||!idc.pages.every(q=>q.checked)||!idc.pages.some(q=>idCopyVlakken(q).length)||(idCopyMerk().aan&&fields.some(id=>!$('#'+id).value.trim()));
 }
 function idCopyPage(delta){if(idc.busy||idc.loading)return;idc.page=Math.max(0,Math.min(idc.pages.length-1,idc.page+delta));idCopyLoad();}
 function idCopyTurn(){
@@ -110,7 +162,7 @@ function idCopyModus(m){
   $('#id-modus-uitleg').textContent=idc.modus==='teken'?t('Sleep over wat weg moet: dat wordt een zwart vlak.'):t('Tik op een zwart vlak en sleep het naar de goede plek; het hoekje rechtsonder maakt het groter of kleiner. Vergroot met + of twee vingers.');
   if(idc.meta)idCopyPaint();
 }
-/* Stappen (wens van Rene, 16-12-2026: over meerdere schermen, goed te doen op de telefoon): Afschermen, Velden, Kopie maken. */
+/* Stappen (wens van Rene, 16-12-2026: over meerdere schermen, goed te doen op de telefoon): Voorbeeld (eerst Afschermen), Velden, Kopie maken. */
 function idCopyStap(naam){uiTab('#id-stappen',naam);}
 /* De foto staat boven alle stappen (wens van Rene, 17-12-2026: per stap het voorbeeld zien); bij Velden en Kopie maken wat kleiner. */
 function idCopyStapNu(){const w=$('#id-work');if(w)w.dataset.stap=uiTabNu('#id-stappen')||'scherm';if(w&&w.dataset.stap==='maken')idc.sel=null;if(idc.meta){idCopyFit();idCopyPaint();idCopyControls();}}
@@ -119,7 +171,7 @@ function idCopyVerder(){if(idc.busy||idc.loading)return;if(idc.page<idc.pages.le
 /** Wat er nog moet voor de kopie gemaakt kan worden (op Kopie maken). */
 function idCopyNog(){
   const el=$('#id-nog');if(!el)return;const niet=idc.pages.map((q,i)=>q.checked?0:i+1).filter(Boolean);
-  el.textContent=!idc.pages.length?'':niet.length?tn(niet.length,'Pagina {lijst} is nog niet gecontroleerd (stap Afschermen).','Pagina\'s {lijst} zijn nog niet gecontroleerd (stap Afschermen).',{lijst:niet.join(', ')}):'';
+  el.textContent=!idc.pages.length?'':niet.length?tn(niet.length,'Pagina {lijst} is nog niet gecontroleerd (stap Voorbeeld).','Pagina\'s {lijst} zijn nog niet gecontroleerd (stap Voorbeeld).',{lijst:niet.join(', ')}):'';
 }
 /* De hele pagina in beeld zonder vergroten (wens van Rene: verder uitzoomen, op de telefoon was niet alles te zien). */
 function idCopyFit(){
@@ -159,7 +211,7 @@ function idCopyPaintKeuze(ctx,c){
 }
 function idCopyKeuzeToon(){
   const el=$('#id-keuze');if(!el)return;const p=idc.pages[idc.page],s=idc.sel,r=idCopyKeuzeRect();el.hidden=!r;if(!r)return;
-  $('#id-keuze-naam').textContent=s.soort==='veld'?ID_VELD()[p.velden[s.i].veld].naam:t('Eigen vlak');
+  $('#id-keuze-naam').textContent=s.soort==='veld'?idCopyVeldNaam(p,s.i):t('Eigen vlak');
   $('#id-keuze-weg').textContent=s.soort==='veld'?t('Niet afschermen'):t('Verwijderen');$('#id-keuze-weg').disabled=idc.busy||idc.loading;
 }
 function idCopyKeuzeWeg(){
@@ -201,7 +253,7 @@ $('#id-layer').addEventListener('pointerup',()=>{
   const r=idc.draft;idc.point=null;idc.draft=null;if(r&&r[2]>.002&&r[3]>.002)idCopyAdd(r);else idCopyPaint();
 });
 $('#id-layer').addEventListener('pointercancel',()=>{idc.point=null;idc.draft=null;if(idc.sleep){const d=idc.sleep,p=idc.pages[idc.page];idc.sleep=null;if(d.bewogen&&p&&p.terug&&p.terug.length)idCopyZetStand(p,p.terug.pop());}idCopyPaint();});
-function idCopySave(){if($('#id-save').disabled)return;idc.laatste={ontvanger:$('#id-recipient').value.trim(),doel:$('#id-purpose').value.trim(),datum:$('#id-date').value};idc.busy=true;uiWachtTekst($('#id-status'),t('Afgeschermde kopie maken…'));idCopyControls();Android.idCopySave(idc.revision,JSON.stringify({pages:idc.pages.map(p=>({turn:p.turn,checked:!!p.checked,rects:idCopyVlakken(p),ops:p.ops||undefined})),watermark:idCopyWatermark()}));}
+function idCopySave(){if($('#id-save').disabled)return;idc.laatste={ontvanger:$('#id-recipient').value.trim(),doel:$('#id-purpose').value.trim(),datum:$('#id-date').value};idc.busy=true;uiWachtTekst($('#id-status'),t('Afgeschermde kopie maken…'));idCopyControls();Android.idCopySave(idc.revision,JSON.stringify({pages:idc.pages.map(p=>({turn:p.turn,checked:!!p.checked,rects:idCopyVlakken(p),ops:p.ops||undefined})),watermark:idCopyMerk().aan?idCopyWatermark():'',merk:idCopyMerkKan()?idCopyMerk():undefined}));}
 window.onIdCopySaved=function(r){
   if(current!=='idcopy'||r.session!==idc.session||r.revision!==idc.revision)return;idc.busy=false;
   if(r.error){$('#id-status').textContent=t(r.error);idCopyControls();return;}
@@ -395,11 +447,19 @@ function idCopyQr(p,key,src){
   };img.src=src;};
   if(window.jsQR)zoek();else{const s=document.createElement('script');s.src='vendor/jsQR.js';s.onload=zoek;s.onerror=()=>{};document.head.appendChild(s);}
 }
+/** Elk veld een eigen naam (wens van Rene, 17-12-2026: twee keer Pasfoto). Twee pasfoto's: de grootste is de pasfoto, de
+ * kleinere de kleine pasfoto (een rijbewijs of ID-kaart heeft er twee); verder een nummer erachter. */
+function idCopyVeldNaam(p,i){
+  const kan=ID_VELD(),v=p&&p.velden[i];if(!v)return '';const zelfde=p.velden.filter(x=>x.veld===v.veld);if(zelfde.length<2)return kan[v.veld].naam;
+  const op=zelfde.slice().sort((a,b)=>b.rect[2]*b.rect[3]-a.rect[2]*a.rect[3]||a.rect[1]-b.rect[1]||a.rect[0]-b.rect[0]),n=op.indexOf(v)+1;
+  if(v.veld==='pasfoto')return n===1?kan.pasfoto.naam:zelfde.length===2?t('Kleine pasfoto'):t('Kleine pasfoto {n}',{n:n-1});
+  return t('{veld} {n}',{veld:kan[v.veld].naam,n});
+}
 /** De naam van het veld in het zwarte vlak (alleen in het voorbeeld). */
 function idCopyPaintNamen(ctx,c,p){
   const kan=ID_VELD();ctx.save();ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const v of (p.velden||[]).filter(v=>v.aan)){
-    const w=v.rect[2]*c.width,h=v.rect[3]*c.height,naam=kan[v.veld].naam;let size=Math.min(h*.5,c.width*.035);ctx.font='bold '+size+'px sans-serif';
+    const w=v.rect[2]*c.width,h=v.rect[3]*c.height,naam=idCopyVeldNaam(p,p.velden.indexOf(v));let size=Math.min(h*.5,c.width*.035);ctx.font='bold '+size+'px sans-serif';
     const breed=ctx.measureText(naam).width;if(breed>w*.92)size*=w*.92/breed;if(size<7)continue;
     ctx.font='bold '+size+'px sans-serif';ctx.fillText(naam,v.rect[0]*c.width+w/2,v.rect[1]*c.height+h/2);
   }
@@ -419,10 +479,10 @@ function idCopyVeldenToon(){
   p.velden.forEach((v,i)=>{
     const rij=document.createElement('label');rij.className='chk idveld';
     const sw=document.createElement('input');sw.type='checkbox';sw.className='switch';sw.setAttribute('role','switch');sw.checked=!!v.aan;sw.disabled=blok;sw.dataset.veld=v.veld;sw.onchange=()=>{idCopyVeld(i,sw.checked);wijs.disabled=!sw.checked||idc.busy||idc.loading;};
-    const tekst=document.createElement('span'),b=document.createElement('b'),k=document.createElement('small');b.textContent=kan[v.veld].naam;k.textContent=idCopyVeldTekst(v,kan[v.veld].moet);
+    const tekst=document.createElement('span'),b=document.createElement('b'),k=document.createElement('small');b.textContent=idCopyVeldNaam(p,i);k.textContent=idCopyVeldTekst(v,kan[v.veld].moet);
     tekst.append(b,k);rij.append(sw,tekst);
     const wijs=document.createElement('button');wijs.type='button';wijs.className='mini idveld-wijs';wijs.textContent=t('Aanwijzen');wijs.disabled=blok||!v.aan;
-    wijs.setAttribute('aria-label',t('{veld} aanwijzen op de foto',{veld:kan[v.veld].naam}));wijs.onclick=e=>{e.preventDefault();idCopyWijs(i);};
+    wijs.setAttribute('aria-label',t('{veld} aanwijzen op de foto',{veld:idCopyVeldNaam(p,i)}));wijs.onclick=e=>{e.preventDefault();idCopyWijs(i);};
     const regel=document.createElement('div');regel.className='idveld-regel';regel.append(rij,wijs);el.append(regel);
   });
   // wat weg moet en hier niet gevonden is: zeg het, zodat Rene zelf kijkt

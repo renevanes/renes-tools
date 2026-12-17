@@ -39,7 +39,7 @@ for(const colorScheme of ['light','dark']){
   await p.waitForFunction(()=>idc.pages[0].herken==='klaar');
   assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),5,'voorstel voor een paspoort');
   // Er staat al een pagina: dan niet aangeboden (dat zou het werk wissen)
-  await p.click('#id-pick');assert.equal(await p.isVisible('#sheet-acts >> text=Uit Stamgegevens'),false);await p.evaluate(()=>closeSheet());
+  await p.click('#id-meer');assert.equal(await p.isVisible('#sheet-acts >> text=Uit Stamgegevens'),false);await p.evaluate(()=>closeSheet());
   await p.close();
 }
 // Zonder Extra ontgrendelen voor Stamgegevens, in het Engels, en zonder document met foto: een melding en terug

@@ -288,8 +288,10 @@ final class IdCopy {
         check(token);
         if (json == null || json.length() > 40000) throw new Exception(Taal.T("Ongeldige afscherming"));
         JSONObject plan = new JSONObject(json); JSONArray entries = plan.getJSONArray("pages");
-        String watermark = plan.optString("watermark").trim();
-        if (entries.length() != pages.size() || watermark.length() < 12 || watermark.length() > 300 || watermark.split("\n", -1).length > 4)
+        String watermark = plan.optString("watermark").trim(); IdMerk merk = IdMerk.lees(plan.optJSONObject("merk"));
+        if (entries.length() != pages.size()) throw new Exception(Taal.T("Ongeldige afscherming"));
+        // zonder watermerk (Rene zette het uit) geen tekst nodig; anders ontvanger, doel en datum
+        if (merk.aan && (watermark.length() < 12 || watermark.length() > 300 || watermark.split("\n", -1).length > 4))
             throw new Exception(Taal.T("Vul ontvanger, doel en datum in"));
         int masks = 0; FotoOps[] ops = new FotoOps[entries.length()];
         for (int i = 0; i < entries.length(); i++) {
@@ -311,7 +313,7 @@ final class IdCopy {
                 JSONArray rects = p.getJSONArray("rects");
                 for (int n = 0; n < rects.length(); n++) { JSONArray r = rects.getJSONArray(n); IdCopyPixels.blacken(pixels, w, h, r.getDouble(0), r.getDouble(1), r.getDouble(2), r.getDouble(3)); }
                 b.setPixels(pixels, 0, w, 0, 0, w, h); java.util.Arrays.fill(pixels, 0);
-                stamp(b, watermark);
+                if (merk.aan) stamp(b, watermark, merk);
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 94, bytes);
                 output.add(PdfWriter.layout(bytes.toByteArray(), w, h, false, false, 0));
             } finally { b.recycle(); }
@@ -338,14 +340,21 @@ final class IdCopy {
         try { return FotoBewerk.toepassen(b, ops, edge); } finally { b.recycle(); }
     }
 
-    private static void stamp(Bitmap b, String text) {
+    /** Het watermerk in de pixels (IdMerk rekent; het voorbeeld in de interface rekent hetzelfde: idCopyMerkTeken). */
+    private static void stamp(Bitmap b, String text, IdMerk merk) {
+        int w = b.getWidth(), h = b.getHeight();
         Canvas canvas = new Canvas(b); Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(Color.argb(205, 160, 25, 25)); paint.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
-        String[] lines = text.split("\n"); float size = Math.min(b.getWidth(), b.getHeight()) * .045f; paint.setTextSize(size);
+        paint.setColor(merk.argb());
+        paint.setTypeface(merk.dikte == 0 ? android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+                : android.graphics.Typeface.create("sans-serif", merk.dikte == 2 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
+        String[] lines = text.split("\n"); float size = merk.basis(w, h); paint.setTextSize(size);
         float longest = 1; for (String line : lines) longest = Math.max(longest, paint.measureText(line));
-        paint.setTextSize(Math.min(size, size * b.getWidth() * .9f / longest)); paint.setTextAlign(Paint.Align.CENTER);
-        canvas.save(); canvas.rotate(-25, b.getWidth() / 2f, b.getHeight() / 2f);
-        for (int i = 0; i < lines.length; i++) canvas.drawText(lines[i], b.getWidth() / 2f, b.getHeight() / 2f + (i - (lines.length - 1) / 2f) * paint.getTextSize() * 1.35f, paint);
-        canvas.restore();
+        size = merk.pas(size, longest, w, h); paint.setTextSize(size); paint.setTextAlign(Paint.Align.CENTER);
+        float blokB = longest * size / merk.basis(w, h), blokH = lines.length * size * 1.35f;
+        for (float[] m : merk.plekken(w, h, blokB, blokH)) {
+            canvas.save(); canvas.rotate(merk.hoek(), m[0], m[1]);
+            for (int i = 0; i < lines.length; i++) canvas.drawText(lines[i], m[0], m[1] + (i - (lines.length - 1) / 2f) * size * 1.35f + size * .35f, paint);
+            canvas.restore();
+        }
     }
 }

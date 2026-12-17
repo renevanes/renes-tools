@@ -1122,7 +1122,7 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   `IDKOPIE`, `herkennen draaien|klaar: …`) en in Melden (`stappen:`, via `p.meld.verslag`). Nooit tekens uit de strook,
   gelezen tekst of de foto. Nieuwe stap = een veld in `verslag`, een lijst in `IdStappen` en de test.
 - **ID-kopie: de bewerker** (wens van Rene, 16-12-2026: op de telefoon goed te doen): drie stappen als tabbladen
-  (`#id-stappen`, panelen `kt-paneel`: Afschermen, Velden, Kopie maken; `idCopyStap`, terug = eerst naar Afschermen,
+  (`#id-stappen`, panelen `kt-paneel`: Voorbeeld (eerst Afschermen), Velden, Kopie maken; `idCopyStap`, terug = eerst naar Voorbeeld,
   `idCopyStapTerug` in `goBack`). Eén vinger op de foto is standaard Verschuiven (`idc.modus`): tik = een vlak kiezen
   (`idCopyRaak`, `idc.sel`, balk `#id-keuze` met Niet afschermen/Verwijderen), een gekozen vlak slepen of met het hoekje
   rechtsonder groter maken (`idc.sleep`; een verschoven veld krijgt `zelf` en blijft bij opnieuw schatten); anders schuift de
@@ -1130,6 +1130,18 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   elke wijziging, `p.terug`/`p.weer`, hooguit `ID_STAPPEN_MAX`; leeg na draaien en herkennen). Op 1× past de hele pagina
   (`idCopyFit`, `--id-fit`), vergroten tot 8×. Zonder strook liggen de geschatte vlakken op de rand van het document
   (`idCopyDoc` met `fbDocHoeken`; een staand paspoort = opengeklapt, de onderste helft). Test: `tests/ui/id-kopie.test.js`.
+- **ID-kopie: indeling, vergelijken en watermerk** (wens van Rene, 17-12-2026): na het kiezen van een document
+  (`idCopyKop`, klasse `id-bezig`) blijven bovenaan alleen de statusregel en `#id-bron`; Pagina toevoegen is `#id-meer` in
+  de paginabalk en de schakelaar voor schermafbeeldingen (`#id-sa-rij`) staat dan bij stap 1. Stap 1 heet Voorbeeld: twee
+  schakelaars (`idCopyToon`, `idc.toon`) verbergen alleen in dat voorbeeld de zwarte vlakken en het watermerk
+  (`idCopyToontNu`), de kopie verandert niet; zolang iets verborgen is kan de pagina niet afgevinkt worden (`idCopyVerborgen`),
+  en een ander watermerk trekt de bevestigingen in. Elk veld een eigen naam (`idCopyVeldNaam`: twee pasfoto's = Pasfoto en Kleine
+  pasfoto, de grootste eerst; verder een nummer). **Watermerk** (`IdMerk`, zuiver, `IdMerkTest`; interface `ID_MERK`,
+  `idCopyMerk`, store `idMerk`): aan of uit (`idc.merkUit`, alleen voor dit document; uit = geen ontvanger, doel en datum nodig, `watermark` leeg,
+  met een zichtbare waarschuwing, ook bij Voorbeeld), kleur, dekking, grootte, dikte, plek (midden/boven/onder/herhaald, hooguit `MAX_HERHAALD`) en richting,
+  als `merk` in het plan van `idCopySave`; Java weigert elke andere waarde. `IdCopy.stamp` en `idCopyMerkTeken` rekenen
+  hetzelfde (`basis`, `pas`, `plekken`). Een app zonder `idCopyMerkKan` krijgt geen keuzes en het standaard watermerk.
+  Test: `tests/ui/id-kopie-watermerk.test.js`.
 - **Schermafbeeldingen toestaan** (wens van Rene, 17-12-2026: "sta screenshot maken toe, configureerbaar"; `Schermafdruk`,
   `26c-schermafbeeldingen.js`, prefix `sa`, scherm `s-setscherm`, schakelaar `#id-sa` op ID-kopie zelf want weggaan wist het werk):
   per onderdeel (idkopie, stamgegevens, bank; instellingenbestand `schermafdruk`, gaat mee in backups) laat `MainActivity.applySecure`

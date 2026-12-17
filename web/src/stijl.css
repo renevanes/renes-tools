@@ -1403,6 +1403,18 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .id-keuze { display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:10px; background:var(--hi); }
 .id-keuze span { flex:1; min-width:0; overflow-wrap:break-word; }
 #s-idcopy.id-bezig .id-intro { display:none; }
+/* Na het kiezen van een document (wens van Rene, 17-12-2026): van het bovenste deel blijven alleen de statusregel en (uit Stamgegevens) van welk document. */
+#s-idcopy.id-bezig .id-kop > :not(#id-status):not(#id-bron) { display:none; }
+#s-idcopy.id-bezig .id-kop { background:none; border:0; box-shadow:none; padding:0 4px; margin:4px 0; }
+#s-idcopy.id-bezig #id-status:empty { display:none; }
+#s-idcopy:not(.id-bezig) #id-meer { display:none; }
+.id-stapuitleg { margin:0 0 8px; }
+.id-toon { border-bottom:1px solid var(--line); margin-bottom:8px; padding-bottom:4px; }
+#s-idcopy .id-merk-opmaak { margin:10px 0; }
+#s-idcopy .id-merk-opmaak summary { min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
+#s-idcopy .id-merk-velden label.f { width:auto; display:block; }
+#s-idcopy .id-merk-velden .sel { width:100%; }
+#id-merk-rij small { display:block; color:var(--muted); font-size:13px; font-weight:400; }
 .idcopypaper img { display:block; width:100%; height:auto; user-select:none; }
 .idcopypaper canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
 .idcopypaper canvas.teken { cursor:crosshair; }

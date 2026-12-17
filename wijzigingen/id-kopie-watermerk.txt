@@ -1,0 +1,4 @@
+ID-kopie: na het kiezen van een document verdwijnt het bovenste deel; Pagina toevoegen staat nu bij de pagina's.
+ID-kopie: stap 1 heet Voorbeeld en kan de zwarte vlakken en het watermerk even verbergen, zodat je het origineel ziet.
+ID-kopie: het watermerk kan uit, en je kiest kleur, hoe goed te zien, grootte, dikte, plek (ook herhaald over de pagina) en richting (nieuwe app nodig).
+ID-kopie: elk veld heeft een eigen naam, zoals Pasfoto en Kleine pasfoto.

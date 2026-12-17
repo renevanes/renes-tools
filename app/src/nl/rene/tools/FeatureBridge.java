@@ -221,6 +221,8 @@ public class FeatureBridge {
     void masterVoor(boolean bijAanroep) throws MasterError {
         if (!bijAanroep || !a.masterForeground) throw new MasterError(Taal.T("Ontgrendel de stamgegevens opnieuw"));
     }
+    /** Kent deze app de keuzes voor het watermerk van een ID-kopie (aan of uit, opmaak: IdMerk)? */
+    @JavascriptInterface public boolean idCopyMerkKan() { return true; }
     @JavascriptInterface public void idCopySave(String revision, String plan) {
         final IdCopy store = a.idCopy; final String session = a.idSession;
         final boolean masterBound=a.masterIdBound;final String masterToken=a.masterSession.consumerToken();final boolean masterFg=a.masterForeground;
