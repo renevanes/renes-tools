@@ -24,8 +24,12 @@ for(const colorScheme of ['light','dark']){
   // Op Formulieren, bij de reistoestemming: de rij naar het ontvangen verzoek
   await p.evaluate(()=>{fm.id='';show('pdf');});await p.getByRole('button',{name:'Formulieren invullen',exact:true}).click();
   await p.waitForFunction(()=>current==='formulieren'&&fm.id==='reistoestemming');
-  assert.equal(await p.isVisible('#fm-ontvangen'),true,'eigen kaart Ontvangen reisverzoek');assert.equal(await p.isVisible('#fm-zelf-kop'),true,'kop Zelf een nieuwe reis');
-  assert.equal(await p.textContent('#fm-ontvangen-stand'),'','nog geen concepten');
+  // Eerst kiezen: zelf aanvragen of ontvangen (tabbladen); zelf aanvragen heeft vaste gegevens, je reizen en zelf invullen
+  assert.equal(await p.isVisible('#fm-richting'),true,'keuze zelf aanvragen of ontvangen');assert.equal(await p.isVisible('#fmq-start'),true);
+  assert.equal(await p.isVisible('#fm-ontvangen'),false,'ontvangen staat op een eigen tabblad');assert.equal(await p.isVisible('#pff-zelf'),true,'zelf invullen hoort bij aanvragen');
+  await p.click('#fm-t-ontvangen');assert.equal(await p.isVisible('#fm-ontvangen'),true);assert.equal(await p.isVisible('#fmq-start'),false);
+  assert.equal(await p.isVisible('#fm-ontv-vast'),true,'vaste gegevens ook bij ontvangen');
+  assert.equal(await p.textContent('#fm-ontvangen-stand'),'Nog geen bewaarde concepten','nog geen concepten');
   await p.click('#fm-reisteken');await p.waitForFunction(()=>current==='reisteken');
   assert.equal(await p.textContent('#s-reisteken h1'),'Ontvangen reisverzoek');assert.equal(await p.isVisible('#rv-concepten-kaart'),false);
 
@@ -52,10 +56,11 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.textContent('#rv-pagina-nr'),'Pagina 1 van 2');
   assert.equal(await p.textContent('#rv-aan'),'Aan: ouder.twee@example.com');assert.equal(await p.isVisible('#rv-aan-anders'),false);
   assert.equal(await p.evaluate(()=>Object.keys(Android._reis.concepten).length),1,'vastgehouden als concept');assert.match(await p.textContent('#rv-concept-stand'),/Bewaard als concept/);
-  assert.equal(await p.isVisible('#rv-concepten-kaart'),true);assert.equal(await p.locator('#rv-concepten .strow').count(),1);
+  assert.equal(await p.isVisible('#rv-concepten-kaart'),false,'een open verzoek: alleen de stappen');assert.equal(await p.isVisible('#rv-zoek'),false);assert.equal(await p.locator('#rv-concepten .strow').count(),1);
+  assert.equal(await p.isVisible('#rv-p-formulier'),true,'begint bij het formulier');assert.equal(await p.isVisible('#rv-p-versturen'),false,'stappen als tabbladen');
   assert.deepEqual(await p.evaluate(()=>({...rv.oorspr})),{'kind-naam':'Jansen','kind-voornamen':'Sanne','kind-geboortedatum':'12-03-2016','gever1-naam':'Ouder','gever1-plaats':'Rotterdam','gever2-naam':'Twee'});
   assert.equal(await p.isVisible('#rv-niet-gelezen'),false);
-  await p.click('#rv-secties details[data-k="kind"] summary');
+  await p.click('#rv-t-gegevens');  await p.click('#rv-secties details[data-k="kind"] summary');
   assert.equal(await p.inputValue('[id="rv-v-kind-naam"]'),'Jansen');assert.equal(await p.inputValue('[id="rv-v-kind-geboortedatum"]'),'2016-03-12','datum als datumveld');
   assert.equal(await p.getAttribute('[id="rv-v-kind-naam"]','translate'),'no');
   // Plaats ondertekening: standaard je woonplaats (zoals op het formulier bij jou staat)
@@ -154,7 +159,12 @@ for(const colorScheme of ['light','dark']){
   await p.click('#rv-zoek');await p.waitForFunction(()=>!rv.busy&&rv.mails.length);await p.click('#rv-lijst .strow');
   await p.waitForFunction(()=>!rv.busy&&rv.meta);
   assert.equal(await p.isVisible('#rv-ander'),true,'een ander formulier: waarschuwing');
-  assert.equal(await p.isVisible('#rv-aan-anders'),true,'ander antwoordadres dan de afzender: waarschuwing');
+  assert.equal(await p.opScherm('#rv-aan-anders'),true,'ander antwoordadres dan de afzender: waarschuwing');
+  // Terug in een open verzoek: concept bewaard, terug naar de lijst (de gevonden mail staat er nog); nog eens terug = weg
+  await p.evaluate(()=>goBack());await p.waitForFunction(()=>!rv.meta);
+  assert.equal(await p.evaluate(()=>current),'reisteken');assert.equal(await p.isVisible('#rv-zoek'),true);assert.equal(await p.locator('#rv-lijst .strow').count(),1);
+  assert.match(await p.textContent('#rv-zoek-stand'),/Concept bewaard/);
+  await p.click('#rv-lijst .strow');await p.waitForFunction(()=>!rv.busy&&rv.meta);assert.equal(await p.isVisible('#rv-p-formulier'),true);
   // Zonder kopie: eerst een vraag
   assert.equal(await p.isVisible('#rv-niet-gelezen'),false,'bij een ander formulier zegt de waarschuwing het al (niet ook nog "niet gelezen")');
   await p.click('#rv-klaar');await p.waitForSelector('#modal-title:visible');assert.match(await p.textContent('#modal-title'),/Zonder ID-kopie/);

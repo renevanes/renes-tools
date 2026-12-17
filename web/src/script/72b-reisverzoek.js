@@ -65,7 +65,7 @@ function rvRender(){
   $('#rv-koppel').textContent=s.gekoppeld?t('Rechten van Google aanpassen'):t('Google koppelen');
   $('#rv-zoek').disabled=rv.busy||!s.gekoppeld||!s.gmail;
   $('#rv-inst-stand').textContent=[tn(i.dagen,'de laatste dag','de laatste {n} dagen'),i.afzenders?t('alleen van gekozen afzenders'):t('van iedereen')].join(' · ');
-  $('#rv-werk').hidden=!rv.meta;
+  $('#rv-werk').hidden=!rv.meta;$('#rv-start').hidden=!!rv.meta; // een open verzoek: alleen de stappen, geen lange pagina
   if(rv.meta)rvWerkRender();
 }
 function rvKoppelen(){ if(typeof soloOk==='function'&&!soloOk('facturen')){toast(t('Koppel Google in Tools zelf: Facturen → Instellingen → Koppelingen.'));return;} if(typeof faNaar==='function'){ faNaar('facgoogle'); const c=$('#fa-gd-r-concept'),g=$('#fa-gd-r-gmail'); if(c)c.checked=true; if(g)g.checked=true; const st=$('#fa-gd-setup'); if(st)st.style.display='block'; } }
@@ -156,6 +156,14 @@ function rvLijst(){
   }
   box.append(kaart);
 }
+/* De stappen van een open verzoek (tabbladen, wens van Rene 17-12-2026: geen lange pagina). */
+function rvStap(naam){ uiTab('#rv-stappen',naam);const m=document.querySelector('#s-reisteken main');if(m)m.scrollTop=0;window.scrollTo(0,0); }
+/* Terug in een open verzoek: het concept bewaren en terug naar de lijst (met de gevonden mails). */
+function rvTerug(){
+  if(current!=='reisteken'||!rv.meta)return false;
+  const mails=rv.mails;rvConceptNu();rvKluisOnthoud();rvWis();rvKluisNu();rv.mails=mails;
+  $('#rv-zoek-stand').textContent=rvConceptKan()?t('Concept bewaard. Je kunt later verder.'):'';rvLijst();rvRender();rvConceptenRender();return true;
+}
 function rvKies(id,i){
   if(rv.busy)return;if(rv.meta)rvConceptNu(); // wat je net veranderde eerst bewaren
   rv.busy=true;const vraag=String(++rv.vraag);rv.laadVraag=vraag;
@@ -180,7 +188,7 @@ window.onReisLaad=function(r){
   $('#rv-zoek-stand').textContent=r.staat?t('Concept geopend. Je kunt verder waar je was.'):t('Formulier geladen en bewaard als concept. Controleer het hieronder.');
   $('#rv-klaar-stand').textContent='';$('#rv-gmail').hidden=true;$('#rv-concept-stand').textContent=r.bewaard?t('Bewaard als concept ({tijd}). Je kunt later verder.',{tijd:fmtDT(r.bewaard)}):'';
   $('#rv-lijst').replaceChildren();rvTekstZet();
-  rvRender();rvVoorbeeld();if(!r.staat)rvConceptNu();rvConceptenRender();$('#rv-werk').scrollIntoView({block:'start'});
+  rvRender();rvVoorbeeld();if(!r.staat)rvConceptNu();rvConceptenRender();rvStap('formulier');
 };
 /* Het officiële formulier (twee pagina's A4, zoals ons sjabloon)? Alleen dan staan de vakken zeker op hun plek. */
 function rvOfficieel(){ const def=fmReistoestemming().pages; return rv.paginas.length===def.length&&rv.paginas.every((p,i)=>Math.abs(p.width/def[i].width-1)<.01&&Math.abs(p.height/def[i].height-1)<.01); }

@@ -60,8 +60,10 @@ function fmStartRender(def,sections){
   $('#pff-keuze').disabled=fm.busy;
   // Ontvangen reisverzoek (72b-reisverzoek.js) apart van zelf een reis aanvragen, met de bewaarde concepten
   const rvKaart=$('#fm-ontvangen'),ontv=fm.id==='reistoestemming'&&typeof rvKan==='function'&&rvKan();
-  if(rvKaart){rvKaart.hidden=!ontv;$('#fm-zelf-kop').hidden=!ontv;const n=ontv&&typeof rvConceptenLijst==='function'?rvConceptenLijst().length:0;
-    $('#fm-ontvangen-stand').textContent=n?tn(n,'Eén bewaard concept','{n} bewaarde concepten'):'';}
+  if(rvKaart){$('#fm-richting-wrap').hidden=!ontv;if(!ontv)uiTab('#fm-richting','vragen');
+    const n=ontv&&typeof rvConceptenLijst==='function'?rvConceptenLijst().length:0;
+    $('#fm-ontvangen-stand').textContent=n?tn(n,'Eén bewaard concept','{n} bewaarde concepten'):t('Nog geen bewaarde concepten');
+    $('#fm-ontv-vast').hidden=!(typeof Android.masterFormProfile==='function');$('#fm-ontv-vast').disabled=fm.busy;}
 }
 function fmInvoer(f){
   const label=document.createElement('label');label.className='f';label.htmlFor='pff-v-'+f.id;label.textContent=f.label+(f.required?' *':'');

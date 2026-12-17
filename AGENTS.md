@@ -1267,8 +1267,12 @@ reistoestemming); Java `ReisVerzoek` (zuiver deel in `ReisVerzoekTest`), `ReisBr
   in dezelfde draad (`threadId`, In-Reply-To, References), altijd aan het adres uit de mail (Reply-To, anders From; de
   interface kan het niet kiezen), bijlagen alleen uit Gemaakt (`PdfTools.output`, hooguit 5, samen `MAX_BIJLAGEN`). Tools
   verstuurt niets. Daarna (en bij verlaten zonder concept) gaan formulier en kopie via `kcNaMaken` de kluis in.
-- **Apart van zelf een reis maken** (wens van Rene, 16-12-2026): op Formulieren een eigen kaart `#fm-ontvangen` (met het aantal
-  concepten) en de kop `#fm-zelf-kop` boven de snelle start; de h1 heet Ontvangen reisverzoek.
+- **Apart van zelf een reis maken** (wens van Rene, 16-12-2026; 17-12-2026: eerst kiezen, geen lange schermen): op Formulieren
+  bij de reistoestemming twee tabbladen (`#fm-richting`, `kt-paneel`): Zelf aanvragen (nieuwe reis, vaste gegevens, je reizen,
+  het formulier zelf invullen) en Ontvangen (`#fm-ontvangen`: zoeken in Gmail, de ontvangen verzoeken met het aantal
+  concepten, vaste gegevens). Op `s-reisteken` staat een open verzoek in stappen als tabbladen (`#rv-stappen`: Formulier,
+  Gegevens, Tekenen, Versturen; `rvStap`, met Verder-knoppen) en de lijst (`#rv-start`: concepten, zoeken) is dan weg.
+  Terug in een open verzoek (`rvTerug` in `goBack`) bewaart het concept en gaat naar de lijst (de gevonden mails blijven).
 - **Concepten** (`ReisConcept`, `ReisConceptTest`): kiezen = meteen bewaren, daarna na elke wijziging (`rvConceptLater`) en bij
   verlaten (`rvConceptNu`). `filesDir/reisverzoek/<gmailId>-<bijlage>.concept` (platte PDF, mail-meta en de staat: alleen de
   velden van `ReisConcept.staat`) en een klein `.info` voor de lijst, beide met `AppData.seal(Secure.deviceKey())`; `FILE_SKIP`

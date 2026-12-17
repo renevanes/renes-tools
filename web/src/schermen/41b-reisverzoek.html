@@ -4,6 +4,13 @@
     <h1 tabindex="-1">Ontvangen reisverzoek</h1>
   </div>
   <main><template class="ui-later">
+    <div id="rv-start">
+    <div class="card" id="rv-concepten-kaart" hidden>
+      <h2>Verder met een concept</h2>
+      <p class="hint" id="rv-concepten-uitleg"></p>
+      <div class="stlist" id="rv-concepten"></div>
+    </div>
+
     <div class="card">
       <p class="hint">Een toestemmingsformulier dat de andere ouder al invulde en mailde: nakijken, verbeteren, ondertekenen als toestemminggever, met een afgeschermde ID-kopie en een conceptantwoord in Gmail. Zelf een reis aanvragen doe je bij Formulieren invullen.</p>
       <p class="note" id="rv-koppeling" hidden></p>
@@ -28,13 +35,17 @@
       <div id="rv-lijst"></div>
     </div>
 
-    <div class="card" id="rv-concepten-kaart" hidden>
-      <h2>Concepten</h2>
-      <p class="hint" id="rv-concepten-uitleg"></p>
-      <div class="stlist" id="rv-concepten"></div>
     </div>
 
     <div id="rv-werk" hidden>
+      <!-- Stappen als tabbladen, geen lange pagina (wens van Rene, 17-12-2026) -->
+      <div class="pctabs-wrap"><div class="pctabs pc4" id="rv-stappen" role="tablist" aria-label="Stappen" data-uitab>
+        <button role="tab" data-tab="formulier" id="rv-t-formulier" aria-controls="rv-p-formulier" aria-selected="true">Formulier</button>
+        <button role="tab" data-tab="gegevens" id="rv-t-gegevens" aria-controls="rv-p-gegevens" aria-selected="false" tabindex="-1">Gegevens</button>
+        <button role="tab" data-tab="tekenen" id="rv-t-tekenen" aria-controls="rv-p-tekenen" aria-selected="false" tabindex="-1">Tekenen</button>
+        <button role="tab" data-tab="versturen" id="rv-t-versturen" aria-controls="rv-p-versturen" aria-selected="false" tabindex="-1">Versturen</button>
+      </div></div>
+      <div id="rv-p-formulier" class="kt-paneel" role="tabpanel" aria-labelledby="rv-t-formulier">
       <div class="card">
         <h2>Formulier</h2>
         <p class="note" id="rv-bron" translate="no"></p>
@@ -50,8 +61,23 @@
           <img id="rv-voorbeeld" alt="Voorbeeld van het ondertekende formulier">
           <canvas id="rv-laag" aria-hidden="true"></canvas>
         </div>
+        <button class="big ghost rv-verder" onclick="rvStap('gegevens')">Verder: gegevens nakijken</button>
+      </div>
       </div>
 
+      <div id="rv-p-gegevens" class="kt-paneel" role="tabpanel" aria-labelledby="rv-t-gegevens" hidden>
+      <div class="card">
+        <h2>Gegevens op het formulier</h2>
+        <p class="hint">Wat er al stond, staat hieronder ingevuld. Pas aan wat niet klopt: het oude wordt op die plek wit gemaakt en het nieuwe komt erop. Wat je niet aanraakt, blijft zoals het is.</p>
+        <p class="note rv-let" id="rv-niet-gelezen" hidden>De ingevulde tekst kon niet uit de PDF gelezen worden (bijvoorbeeld een scan). Wat je invult komt over het oude heen.</p>
+        <div class="row"><button class="big ghost" id="rv-vast" onclick="rvUitVast()">Vergelijken met vaste gegevens</button><button class="big ghost" id="rv-stam" onclick="rvUitStam()">Jouw gegevens uit Stamgegevens</button></div>
+        <p class="note" id="rv-vast-stand" role="status" aria-live="polite"></p>
+        <div id="rv-secties"></div>
+        <button class="big ghost rv-verder" onclick="rvStap('tekenen')">Verder: ondertekenen</button>
+      </div>
+      </div>
+
+      <div id="rv-p-tekenen" class="kt-paneel" role="tabpanel" aria-labelledby="rv-t-tekenen" hidden>
       <div class="card">
         <h2>Ondertekenen</h2>
         <label class="f" for="rv-wie">Jij bent</label>
@@ -66,17 +92,11 @@
         <label class="chk"><input type="checkbox" class="switch" role="switch" id="rv-sig" checked onchange="rvWijzig()"> Je bewaarde handtekening plaatsen</label>
         <p class="note" id="rv-sig-stand"></p>
         <button class="mini" id="rv-sig-teken" onclick="rvSigTeken()" hidden>Handtekening tekenen</button>
+        <button class="big ghost rv-verder" onclick="rvStap('versturen')">Verder: versturen</button>
+      </div>
       </div>
 
-      <div class="card">
-        <h2>Gegevens op het formulier</h2>
-        <p class="hint">Wat er al stond, staat hieronder ingevuld. Pas aan wat niet klopt: het oude wordt op die plek wit gemaakt en het nieuwe komt erop. Wat je niet aanraakt, blijft zoals het is.</p>
-        <p class="note rv-let" id="rv-niet-gelezen" hidden>De ingevulde tekst kon niet uit de PDF gelezen worden (bijvoorbeeld een scan). Wat je invult komt over het oude heen.</p>
-        <div class="row"><button class="big ghost" id="rv-vast" onclick="rvUitVast()">Vergelijken met vaste gegevens</button><button class="big ghost" id="rv-stam" onclick="rvUitStam()">Jouw gegevens uit Stamgegevens</button></div>
-        <p class="note" id="rv-vast-stand" role="status" aria-live="polite"></p>
-        <div id="rv-secties"></div>
-      </div>
-
+      <div id="rv-p-versturen" class="kt-paneel" role="tabpanel" aria-labelledby="rv-t-versturen" hidden>
       <div class="card">
         <h2>Kopie van je identiteitsbewijs</h2>
         <p class="hint">Je paspoort, identiteitskaart of rijbewijs uit Stamgegevens, afgeschermd zoals bij ID-kopie. Je controleert elke pagina voordat de kopie gemaakt wordt.</p>
@@ -98,6 +118,7 @@
         <button class="big" id="rv-klaar" onclick="rvKlaarzetten()">Ondertekenen en concept klaarzetten</button>
         <p class="note" id="rv-klaar-stand" role="status" aria-live="polite"></p>
         <button class="big tonal" id="rv-gmail" onclick="Android.openUrl('https://mail.google.com/mail/u/0/#drafts')" hidden>Concepten in Gmail openen</button>
+      </div>
       </div>
     </div>
   </template></main>

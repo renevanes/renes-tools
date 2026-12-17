@@ -28,8 +28,6 @@
 #pff-verloop{white-space:pre-line}
 .rv-let{color:var(--primary)}
 #rv-lijst .strow small{white-space:normal}
-.fm-soort{margin:18px 0 6px;font-size:1rem;color:var(--muted)}
-#fm-ontvangen{margin-top:16px}
 .rv-sectie{border-top:1px solid var(--line);padding:2px 0}
 .rv-sectie>summary{min-height:48px;display:flex;flex-direction:column;justify-content:center;gap:2px;cursor:pointer;padding:6px 0}
 .rv-sectie-stand{color:var(--primary);font-size:.85rem}
