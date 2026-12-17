@@ -881,8 +881,10 @@ public class MainActivity extends Activity {
     void applySecure() {
         // losse app: zonder slot, dus ook zichtbaar in "recente apps"; behalve de losse kluis (documentnamen)
         boolean on = (isSolo() ? isSoloKluis() : Lock.enabled(this)) || toolScreen;
-        // Bankzaken in beeld: ook geen schermafdrukken of schermopnames (FLAG_SECURE), op elke Android-versie
-        boolean block = bankScreen || idScreen || masterScreen || (Build.VERSION.SDK_INT < 33 && on);
+        // Bankzaken, ID-kopie, Stamgegevens in beeld: geen schermafdrukken of schermopnames (FLAG_SECURE), tenzij Rene het daar toestaat (vanaf Android 13)
+        // Schermafbeeldingen per onderdeel toe te staan (Instellingen → Schermafbeeldingen, Schermafdruk; vanaf Android 13); recente apps blijft afgeschermd
+        boolean block = Schermafdruk.blokkeer(Build.VERSION.SDK_INT, on, bankScreen, Schermafdruk.mag(this, "bank"), idScreen, Schermafdruk.mag(this, "idkopie"),
+                masterScreen, Schermafdruk.mag(this, "stamgegevens"));
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on && !bankScreen && !idScreen && !masterScreen);
         if (block) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
@@ -985,6 +987,7 @@ public class MainActivity extends Activity {
     private boolean leegMagKijken() {
         if (web == null || isFinishing() || !uiReady || masterCover || !hasWindowFocus()) return false;
         if ((getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) return false; // Bankzaken e.d.: niet aankomen
+        if (bankScreen || idScreen || masterScreen) return false; // ook als schermafbeeldingen daar mogen (Schermafdruk): niet aankomen
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
         return pm == null || pm.isInteractive();
     }

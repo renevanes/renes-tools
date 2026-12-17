@@ -132,6 +132,7 @@ script/25-instellingen.js
 script/25c-helderheid.js
 script/26-app-slot.js
 script/26b-extra-ontgrendelen.js
+script/26c-schermafbeeldingen.js
 script/27-wat-is-er-nieuw-foutmelding-na-vastlopen.js
 script/28-versie-updates.js
 script/28c-publiceren-en-tests.js

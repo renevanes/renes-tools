@@ -150,6 +150,8 @@ const SET_REG = [
     why: 'Een losse app opent zonder app-slot; dat kies je zelf.' },
   { id: 'extra.ontgrendelen', scr: 'setslot', ctl: '#st-slot-list .tg', type: 'openen', safe: 'beveiliging', label: 'Extra ontgrendelen', desc: 'Per tool: bij het openen eerst je vingerafdruk, gezicht of pincode, net als bij Stamgegevens.', syn: 'extra ontgrendelen vergrendelen slot tool beveiligen vingerafdruk pincode gezicht beveiliging per tool',
     why: 'Welke tools op slot gaan, kies je zelf; uitzetten vraagt je schermvergrendeling.' },
+  { id: 'schermafbeeldingen', scr: 'setscherm', ctl: '#sa-idkopie', type: 'openen', safe: 'beveiliging', label: 'Schermafbeeldingen', desc: 'Per onderdeel (ID-kopie afschermen, Stamgegevens, Bankzaken) schermafbeeldingen en schermopnames toestaan; standaard afgeschermd.', syn: 'schermafbeelding schermafdruk screenshot schermopname opnemen afgeschermd id-kopie stamgegevens bankzaken', synEn: 'screenshot screen recording capture secure',
+    avail: () => saKan() ? '' : 'Dat kan in deze versie niet', why: 'Of gevoelige schermen vast te leggen zijn, kies je zelf.' },
   { id: 'statistieken', scr: 'setcrashstat', ctl: '#st-stat-on', type: 'openen', safe: 'beveiliging', label: 'Statistieken voor verbeteringen', desc: 'Elke week tellingen en fouten (geen inhoud) naar een privé GitHub-repository die je zelf instelt.', syn: 'statistiek statistieken telemetrie logboek fouten verbeteren versturen github',
     why: 'Wat de app verstuurt en waarheen, stel je zelf in.' },
   { id: 'foutlogboek-vanzelf', scr: 'setcrashlog', ctl: '#st-log-aan', type: 'openen', safe: 'beveiliging', label: 'Foutlogboek vanzelf naar je repository', desc: 'Nieuwe foutmeldingen opgeschoond naar je privé GitHub-repository, zodat Claude kan meezoeken. Staat aan zodra repository en sleutel er zijn.', syn: 'foutlogboek logboek logging logs fouten crash versturen troubleshooten claude github',
@@ -733,6 +735,7 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
+  ['#sa-stamgegevens, #sa-bank, #id-sa', 'Schermafbeeldingen per onderdeel: dezelfde soort keuze als #sa-idkopie (schermafbeeldingen, type openen); afschermen uitzetten kiest Rene zelf'],
   ['#rv-dagen, #rv-wie, #rv-sig, #rv-mee, #rv-bewaar', 'Keuzes voor één ontvangen reisverzoek (hoe ver terug zoeken, welke toestemminggever je bent, je handtekening plaatsen, de ID-kopie meesturen, hoe lang concepten blijven); die kies je op het scherm Ontvangen reisverzoek'],
   ['#pm-soort, #pm-over, #pm-geg, #pm-log', 'Keuzes voor één melding bij Melden of voorstellen (soort, waarover, wat mee gaat), geen instellingen'],
   ['#ags-kal, #ags-open, #ags-laden, #ags-googlenu, #ags-terug, #ags-vooruit, #ags-rem-k, #ags-meld', 'Fijnere keuzes van Agenda synchroniseren (welke agenda, bereik, rem, meldingen); die stel je op het scherm Synchroniseren in. Welke kant op, hoe vaak, verwijderen en conflicten staan wel in het register'],

@@ -1,6 +1,6 @@
 /* ---------- Instellingen ----------
  * Een overzicht in groepen (met per onderwerp een korte stand van zaken) en per onderwerp een eigen scherm. */
-const ST_SUBS = ['setnotif', 'setlook', 'setregio', 'setskin', 'setlock', 'setslot', 'setsolo', 'setperm', 'setmusic', 'setcrash', 'setcrashdoel', 'setcrashlog', 'setcrashstat', 'setcrashdiag', 'setcrashrap', 'setcrashweg', 'spraak', 'setkopp'];
+const ST_SUBS = ['setnotif', 'setlook', 'setregio', 'setskin', 'setlock', 'setslot', 'setscherm', 'setsolo', 'setperm', 'setmusic', 'setcrash', 'setcrashdoel', 'setcrashlog', 'setcrashstat', 'setcrashdiag', 'setcrashrap', 'setcrashweg', 'spraak', 'setkopp'];
 const stOn = () => current === 'settings' || ST_SUBS.includes(current);
 function stJson(s){ try { return JSON.parse(s); } catch(e){ return {}; } }
 function stSum(id, tt){ const e = $('#st-sum-' + id); if (e) e.textContent = tt; }
@@ -16,6 +16,7 @@ function stSummaries(i){
   const so = typeof soloAllowedList === 'function' ? soloAllowedList().length : 0;
   stSum('solo', so ? tn(so, '{n} tool als losse app', '{n} tools als losse app') : t('Geen'));
   if (typeof tsStand === 'function') stSum('slot', tsStand());
+  if (typeof saSamenvatting === 'function') stSum('scherm', saSamenvatting());
   const ps = i.perms || [], miss = ps.filter(p => !p.ok).length;
   stSum('perm', !ps.length ? '' : miss ? t('{n} van {totaal} nog niet toegestaan', { n: miss, totaal: ps.length }) : '✓ Alles toegestaan');
   stSum('backup', bkSetSumText(bkState(true))); // Backup: map, nachtelijk en versleutelen staan bij Alles back-uppen → Automatisch en versleutelen

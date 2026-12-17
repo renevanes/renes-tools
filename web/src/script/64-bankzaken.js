@@ -706,7 +706,7 @@ function bkBeheer(){
     st.ontgrendeling ? 'De telefoon zelf geeft de sleutel alleen vrij tot 15 minuten na je vingerafdruk of pincode.' : tsEigenUit('bank') ? 'Deze telefoon koppelt de sleutel niet aan de ontgrendeling zelf.' : 'Openen alleen na je vingerafdruk of pincode (deze telefoon koppelt de sleutel niet aan de ontgrendeling zelf).',
     ...(tsEigenUit('bank') ? [st.ontgrendeling ? 'Extra ontgrendelen staat uit: tot 10 minuten na het ontgrendelen van je telefoon opent Bankzaken zonder vraag, daarna vraagt hij het toch.' : 'Extra ontgrendelen staat uit: Bankzaken opent zonder vraag.'] : []),
     'Gaat op slot na 5 minuten niets doen en zodra je de app verlaat; dan is alles ook uit het geheugen.',
-    'Geen schermafdrukken of schermopnames, en niet zichtbaar in "recente apps".',
+    typeof saLees === 'function' && saLees().bank ? 'Schermafbeeldingen zijn toegestaan (Instellingen → Schermafbeeldingen); niet zichtbaar in "recente apps".' : 'Geen schermafdrukken of schermopnames, en niet zichtbaar in "recente apps".',
     'Gaat niet mee in de Android-backup, Alles back-uppen, zoeken, de assistent of de statistieken.',
     'De lokale AI draait op deze telefoon, onthoudt niets en bewaart geen gesprekken.',
     'Automatisch ophalen praat alleen met de website van je bank (https); je logt zelf in met de app van je bank en na afloop wordt de sessie gewist.',
