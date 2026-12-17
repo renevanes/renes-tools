@@ -27,7 +27,7 @@ window.onIdCopyPicked=function(r){
   if(r.cancelled){$('#id-status').textContent='';idCopyControls();return;}
   const previous=idc.pages.length; idc.revision=r.revision;
   while(idc.pages.length<r.pages)idc.pages.push({turn:0,rects:[],velden:[],checked:false});
-  idc.pages.forEach(q=>{q.veldKey='';q.herken='';q.velden=[];}); // nieuwe werkbestanden: per pagina opnieuw zoeken zodra hij in beeld komt
+  idc.pages.forEach(q=>{q.veldKey='';q.herken='';q.velden=[];q.meld=null;}); // nieuwe werkbestanden: per pagina opnieuw zoeken zodra hij in beeld komt
   if(r.master&&idc.bron)idCopyStamVoorstel(previous);
   idc.pages.forEach(p=>p.checked=false); idc.page=Math.min(previous,r.pages-1); idc.result=''; $('#id-result').hidden=true; $('#id-work').hidden=false;
   $('#s-idcopy').classList.add('id-bezig');$('#id-pick').classList.add('tonal');idCopyStap('scherm');
@@ -83,7 +83,7 @@ function idCopyControls(){
 function idCopyPage(delta){if(idc.busy||idc.loading)return;idc.page=Math.max(0,Math.min(idc.pages.length-1,idc.page+delta));idCopyLoad();}
 function idCopyTurn(){
   if(idc.busy||idc.loading||!idc.meta)return;
-  const turn=()=>{const p=idc.pages[idc.page];p.turn=(p.turn+1)%4;p.rechtop='zelf';p.terug=[];p.weer=[];p.rects=[];p.velden=[];p.veldKey='';p.herken='';p.checked=false;idCopyLoad();};
+  const turn=()=>{const p=idc.pages[idc.page];p.turn=(p.turn+1)%4;p.rechtop='zelf';p.terug=[];p.weer=[];p.rects=[];p.velden=[];p.meld=null;p.veldKey='';p.herken='';p.checked=false;idCopyLoad();};
   if(idc.pages[idc.page].rects.length)askConfirm('Pagina draaien?','De afschermvlakken van deze pagina worden gewist. Plaats ze opnieuw na het draaien.','Draaien',turn);else turn();
 }
 function idCopyAdd(rect){
@@ -316,7 +316,7 @@ function idCopyHerkend(p,r){
     if(hier&&!p.rechtop&&!p.rects.length){
       // een bewerking kan zelf al een kwartslag bevatten: de app keek naar de bewerkte pagina
       const eigen=p.ops&&p.opsTurn===p.turn?Math.round((+p.ops.draai||0)/90):0;
-      p.rechtop='vanzelf';p.turn=(p.turn+k+eigen)%4;p.ops=null;p.auto=undefined;p.velden=[];p.veldKey='';p.herken='';p.checked=false;idCopyLoad();return;
+      p.rechtop='vanzelf';p.turn=(p.turn+k+eigen)%4;p.ops=null;p.auto=undefined;p.velden=[];p.meld=null;p.veldKey='';p.herken='';p.checked=false;idCopyLoad();return;
     }
     // niet draaien (zelf gedraaid of bewerkt, eigen vlakken, pagina niet in beeld): opnieuw zoeken, dan leest de app gewoon. Eén keer.
     if(!p.draaiOver){p.draaiOver=true;p.veldKey='';p.herken='';p.velden=[];if(p===idc.pages[idc.page])idCopyHerkenStart();return;}
