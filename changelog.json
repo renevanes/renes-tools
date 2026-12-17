@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.399",
+    "date": "2026-12-17",
+    "changes": [
+      "ID-kopie afschermen is eenvoudiger: de stappen gaan nu in de volgorde waarin je werkt (Afschermen, Watermerk, Controleren), met één smalle balk boven een grotere foto en veel minder tekst.",
+      "ID-kopie: na het afvinken van een pagina brengt een knop je naar de pagina die nog nagekeken moet worden.",
+      "ID-kopie: de schakelaars voor het watermerk en het voorbeeld tonen weer of ze aan of uit staan."
+    ]
+  },
+  {
     "version": "1.398",
     "date": "2026-12-17",
     "changes": [

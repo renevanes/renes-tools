@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.398",
-  "versionCode": 399,
+  "versionName": "1.399",
+  "versionCode": 400,
   "nativeLevel": 332,
   "web": "index.html",
-  "webSha256": "98fd0c6afc30b114180bb905907a6ec51a8969e889928ea7ae11fd445aef6563",
+  "webSha256": "f28e8ebffe8875497aebf4af737e769fa0686ddfedc3a8cda014d99e07b221ed",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "d0ea4e946ca61d0c64cb9c9188f9c994ec77e415cfc05f198ba167e81ac1cb21",
+  "apkSha256": "3234af9c73c77b61531cdf7cf206505424126815324849bdd7fb745e37cabbcf",
   "apkBytes": 34029719,
   "changelog": [
+    {
+      "version": "1.399",
+      "date": "2026-12-17",
+      "changes": [
+        "ID-kopie afschermen is eenvoudiger: de stappen gaan nu in de volgorde waarin je werkt (Afschermen, Watermerk, Controleren), met één smalle balk boven een grotere foto en veel minder tekst.",
+        "ID-kopie: na het afvinken van een pagina brengt een knop je naar de pagina die nog nagekeken moet worden.",
+        "ID-kopie: de schakelaars voor het watermerk en het voorbeeld tonen weer of ze aan of uit staan."
+      ]
+    },
     {
       "version": "1.398",
       "date": "2026-12-17",
@@ -154,17 +163,8 @@
       "changes": [
         "Eén avond voor volume en scherm: Zacht beginnen, Scherm 's avonds zacht en Misschien gemist gebruiken dezelfde avondtijden, in te stellen op één plek (Podcasts → Instellingen → Avond en slapen, bovenaan)."
       ]
-    },
-    {
-      "version": "1.379",
-      "date": "2026-12-15",
-      "changes": [
-        "Wachtwoorden: wat je verwijdert gaat eerst naar de prullenbak (⋯ → Prullenbak) en blijft daar minstens het ingestelde aantal dagen (standaard 30), met terugzetten.",
-        "Wachtwoorden: elk item bewaart eerdere versies van wijzigingen (ook door KeePass of Bitwarden), om te bekijken en terug te zetten.",
-        "Wachtwoorden: nieuw scherm ⋯ → Instellingen: weergave van mappen, dagen in de prullenbak, aantal versies, op slot na, klembord leegmaken en hoe lang een wachtwoord te zien is."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-399-d0ea4e946ca6.apk",
-  "webSig2": "aEV/0MVkjsNikoa+tKSplsaQBDDYh02GoztxJ0MC0jtLAliw6RZFivYW5wGQxJK+b8Ey+KzOaR+9BMQqqiJ3pgmBLAF5aLU7ENByKqyW5qec20laNa+P4zdDLpt2E+kbAq5rYwok6P80EkMNElN38YvENHVlpgTCXvYak3wAiU/R5++vW6obCSwGaP8xdIeF3pLg/3ZbzmMh6qYF78D0Iex/o0TUUTrtIxSnONDKZwY76qnYJn3a3wN9cD1/yVw6KMoKJO084bRpYyq/t4vazk34oG8pRHmZ2qbufUJNi+iJeM2xyYHpNPOKGsM5vNJZdPg0BaoCPVPH8V96Z0IbHrmTEoeKYbjpI/XkBmEVSf0/lFDFk/8miH+sMWypb1yVxArGCBbGttf2G3oNwSv47ThMPgET1LCIQrkJpUDLlZeR9so2tXodGdRUkeXX4LUYIYx2l2PdG1Fw27cv2WuSFeFlvCrYmIti2l5snaFDvJHNYFs8/7Cy1dtJuW4eedtY"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-400-3234af9c73c7.apk",
+  "webSig2": "o1tPiIiJ/o7JrtqAmUgFa5UZ9vONreiAkGs3GmT/VvrFHphJa8lGklPTE2J4DNe/Eox8o9wIEIt3soAMjGm/HANpqZ7eEjPdsg52SW8mkirb0RCPaPeIsv6f0ckAW4V7TdvIAiHsVtGf3xj2QUDKxpdORbeTLiHmLwMEbcINYz3dwOCSG5+N5G+FUVSDJzK7FQDgUN0cXxDMXqk6A2hy1EFENgUHGqotlF2qMWMriy4+sLteHLjJ034G+5qKIgnGAwSRGE/9Xj1nrGx2qMmegMumtccP5C0cDAdDimdflbl6YX1aPYs5uQ1UKIvw9z/wNr4c6ULsYOM2hhZUvsOQyT3su3WIAUh2O8RD00yIuVrl5HE6d6IxwwduGeKBGKt1rkXfexw/BqD5+1tMIZfTHEeWhxlK1DfiFmcq0MhFUq0CBZ5PU2yQ1fiy6lh1Dbiz4Tch6CVhOeAV78Q0KJgZQsylzGI59OQgVuguDuWoq6/MHonTzWc07Kd5QcLdu65m"
 }
