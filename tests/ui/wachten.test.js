@@ -73,7 +73,41 @@ for(const colorScheme of ['light','dark']){
   await p.evaluate(()=>pdfSetBusy(''));
   await p.evaluate(()=>{uiBezig(t('Bezig met openen…'),'onProefKlaar');});await p.waitForSelector('#vg',{state:'visible'});
   assert.equal(await p.textContent('#vg-wat'),'Opening…');await p.evaluate(()=>onProefKlaar());
-  await p.evaluate(()=>rgSave({lang:'nl'}));
+  await p.evaluate(()=>{rgSave({lang:'nl'});taalApply();});
+  await p.waitForFunction(()=>!TAAL.on);
+
+  // 5. Vanzelf: een regel die alleen zegt dat de app bezig is, krijgt de balk; een uitgeschakelde knop een rondje.
+  await p.evaluate(()=>{const d=document.createElement('div');d.id='auto';d.innerHTML='<p id="a1"></p><p id="a2">Opslaan…</p><button id="a3">Opslaan…</button><button id="a4" disabled>Bezig met zoeken…</button><p id="a5">Eerst dit, en dan…</p><input id="a6" value="Laden…"><ul id="a7"><li>Laden…</li></ul>';document.querySelector('#s-home').append(d);$('#a1').textContent='Laden…';});
+  await p.waitForFunction(()=>$('#a1').classList.contains('wacht'));
+  const auto=await p.evaluate(()=>['a1','a2','a3','a4','a5','a6'].map(i=>$('#'+i).classList.contains('wacht'))
+    .concat([$('#a7').classList.contains('wacht'),$('#a7 li').classList.contains('wacht')]));
+  assert.deepEqual(auto,[true,true,false,true,false,false,false,true],'alleen wachtregels, uitgeschakelde knoppen en de li zelf');
+  const knop=await p.evaluate(()=>{const s=getComputedStyle($('#a4'),'::before');return [s.animationName,getComputedStyle($('#a4'),'::after').animationName,parseFloat(getComputedStyle($('#a4')).paddingBottom)];});
+  assert.equal(knop[0],'wachtDraai');assert.notEqual(knop[1],'wachtLoop','geen balk op een knop');
+  // Het antwoord komt: weg; weer bezig: terug. Een knop die weer aan gaat: weg.
+  // Gegevens (translate="no") nooit; een knop die alleen uit staat ("Opslaan als…") niet; een knop met pictogram en de
+  // tekst in een span wel (het rondje vervangt het pictogram); een span midden in een zin blijft op zijn regel.
+  await p.evaluate(()=>{$('#auto').insertAdjacentHTML('beforeend','<p id="b1" translate="no">Opslaan…</p><button id="b2" disabled>Opslaan als…</button><button id="b3" data-icon="search" disabled><span>Zoeken…</span></button><p>Stand: <span id="b4">Laden…</span></p>');});
+  await p.waitForFunction(()=>$('#b3').classList.contains('wacht')&&$('#b4').classList.contains('wacht'));
+  assert.deepEqual(await p.evaluate(()=>[$('#b1').classList.contains('wacht'),$('#b2').classList.contains('wacht'),getComputedStyle($('#b3'),'::before').maskImage||getComputedStyle($('#b3'),'::before').webkitMaskImage,getComputedStyle($('#b4')).display]),[false,false,'none','inline-block']);
+  // Na uiWachtTekst een nieuwe wachttekst: de automatische balk neemt het over.
+  await p.evaluate(()=>{uiWachtTekst($('#a5'),'Even kijken');});await p.waitForTimeout(30);
+  await p.evaluate(()=>{$('#a5').textContent='Laden…';});
+  await p.waitForFunction(()=>$('#a5').hasAttribute('data-wachtauto'));
+  await p.evaluate(()=>{$('#a1').textContent='12 gevonden';$('#a4').disabled=false;});
+  await p.waitForFunction(()=>!$('#a1').classList.contains('wacht')&&!$('#a4').classList.contains('wacht'));
+  await p.evaluate(()=>{$('#a1').textContent=t('Bezig met nakijken…');});
+  await p.waitForFunction(()=>$('#a1').classList.contains('wacht'));
+  // In het Engels ook.
+  await p.evaluate(()=>{rgSave({lang:'en'});taalApply();});await p.waitForFunction(()=>TAAL.on);
+  await p.evaluate(()=>{$('#a1').textContent='Done';});await p.waitForFunction(()=>!$('#a1').classList.contains('wacht'));
+  await p.evaluate(()=>{$('#a1').textContent=t('Laden…');});await p.waitForFunction(()=>$('#a1').classList.contains('wacht'));
+  assert.equal(await p.textContent('#a1'),'Loading…');
+  await p.evaluate(()=>{rgSave({lang:'nl'});taalApply();});await p.waitForFunction(()=>!TAAL.on);
+  // uiWachtTekst neemt het over: zijn eigen regel blijft gelden.
+  await p.evaluate(()=>uiWachtTekst($('#a1'),'Even kijken'));await p.waitForTimeout(30);
+  assert.deepEqual(await p.evaluate(()=>[$('#a1').classList.contains('wacht'),$('#a1').hasAttribute('data-wachtauto')]),[true,false]);
+  await p.evaluate(()=>$('#auto').remove());
   await p.close();
 }
 console.log('errors',errors);await b.close();assert.deepEqual(errors,[]);})().catch(e=>{console.error(e);process.exit(1);});

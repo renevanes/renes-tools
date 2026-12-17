@@ -345,6 +345,14 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   weg zodra die terugroepfunctie komt); een brugfunctie die de interface vasthoudt (exporteren) →
   `uiBezigNu(t('…'), () => Android.…()).then(r => …)`; een venster met eigen voortgang → `uiWacht(el, tekst, deel)` (zoals
   de handtekening uit een foto). Lang rekenen in JavaScript in stukjes doen (`await`), anders staat alles stil.
+  **Vanzelf** (wens van Rene, 17-12-2026: "overal waar je moet wachten een laadanimatie"; `uiWachtAuto`, gestart in
+  `29-start.js`): een element waarvan de hele tekst een wachtregel is (`UI_WACHT_WOORD`: "Laden…", "Bezig met …", "Zoeken…",
+  ook Engels; eindigt op "…") krijgt vanzelf de klasse `wacht` (`data-wachtauto`) en verliest hem als de tekst verandert;
+  een uitgeschakelde `button` met een tekst uit de strengere lijst `UI_WACHT_KNOP` (geen "Opslaan…"/"Exporteren…": die
+  openen iets) krijgt een draaiend rondje (`button.wacht::before`). Nooit gegevens (`translate="no"`), invoervelden of
+  andere klikbare elementen. Een nieuwe wachtregel hoeft dus niets te doen; past de tekst niet in de lijst, gebruik dan
+  `uiWachtTekst`. **Opstarten**: `MainActivity.laadRondjeStraks` toont na `LAAD_RONDJE_MS` een ProgressBar boven de WebView
+  (een losse app onder zijn pictogram) tot `showUi`. Test: `tests/ui/wachten.test.js`.
 - **Handtekening**: er is één handtekening voor de hele app (Stamgegevens, PDF, Formulieren). Gebruik altijd
  `web/src/script/02-handtekening.js`: `sigTeken({plaatsen, bewaard})` (het gedeelde tekenvenster), `sigLoad`/`sigHuidig`,
  `sigSave`, `sigVraagWeg`, `sigPaint`/`sigPreview`/`sigCanvas` en `sigWatch`; uit een foto of bestand: `sigFoto` (Java
