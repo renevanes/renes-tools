@@ -163,6 +163,24 @@ final class IdVelden {
         }
         return uit;
     }
+    /**
+     * Alleen tellingen over wat er gelezen is, voor een melding (IdKopieMelding): woorden, regels, regels van de strook,
+     * tekens van de langste strookregel, opschriften van het burgerservicenummer, woorden met veel cijfers en de middelste
+     * hoogte van een woord in promille van de pagina. Nooit de tekst zelf.
+     */
+    static int[] tel(List<Woord> woorden) {
+        List<List<Woord>> regels = regels(woorden); Strook st = strook(regels);
+        int opschrift = 0, cijfers = 0; List<Double> hoog = new ArrayList<>();
+        for (Woord w : woorden) {
+            String s = w.t.toLowerCase(Locale.ROOT);
+            if (s.contains("burgerservice") || s.startsWith("bsn") || s.contains("persoonsnummer")) opschrift++;
+            if (veelCijfers(w.t)) cijfers++;
+            hoog.add(w.y1 - w.y0);
+        }
+        java.util.Collections.sort(hoog);
+        int midden = hoog.isEmpty() ? 0 : (int) Math.round(hoog.get(hoog.size() / 2) * 1000);
+        return new int[] { woorden.size(), regels.size(), st == null ? 0 : st.regels, st == null ? 0 : st.tekens, opschrift, cijfers, midden };
+    }
     private static boolean veelCijfers(String t) { int n = 0; String s = kaal(t); for (int i = 0; i < s.length(); i++) if (Character.isDigit(s.charAt(i))) n++; return n >= 7 && n >= s.length() - 2; }
     /** Een vlak ruim om een woord: een derde van de hoogte erbij, zodat ook de randen van de cijfers weg zijn. */
     private static Veld om(String veld, double x0, double y0, double x1, double y1) { double m = (y1 - y0) * 0.35; return new Veld(veld, x0 - m, y0 - m, x1 + m, y1 + m); }

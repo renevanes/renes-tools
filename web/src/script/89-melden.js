@@ -48,6 +48,8 @@ function pmOpen(over){
   pm.scherm = scherm;
   pm.item = over && over.item !== undefined ? over.item : (PM_ITEM[scherm] ? PM_ITEM[scherm]() : null);
   pm.eerst = scherm;
+  const sg = pmSchermGeg(scherm);
+  try { pm.schermGeg = sg ? sg.geef() : null; } catch (e) { pm.schermGeg = null; }
   pm.klaar = null; pm.wacht = 0; pm.bezig = false;
   if (current !== 'melden') jumpTo('melden'); else pmRender();
 }
@@ -64,7 +66,15 @@ function pmToolVan(scherm){
   for (let n = scherm, i = 0; n && i < 12; n = PM_BACK[n], i++) if (Object.prototype.hasOwnProperty.call(TOOLS, n) && document.getElementById('s-' + n)) return n;
   return scherm === 'home' ? 'home' : '';
 }
+/* Schermen die zelf iets meegeven (los van hun tool), met de uitleg onder het vinkje; Java: Melding.maak (IdKopieMelding). */
+const PM_SCHERM_GEG = {
+  idcopy: { geef: () => typeof idCopyMeldGegevens === 'function' && idc.pages.length ? idCopyMeldGegevens() : null, uitleg: () => t('Waar de vlakken en velden liggen, als getallen: geen foto en geen tekst') }
+};
+function pmSchermGeg(scherm){ return Object.prototype.hasOwnProperty.call(PM_SCHERM_GEG, scherm) ? PM_SCHERM_GEG[scherm] : null; }
 function pmGegevensKan(tool){ return PM_TOOLS.includes(tool) && !(typeof tsVerborgen === 'function' && tsVerborgen(tool)); }
+/* Gegevens van het scherm zelf: vastgelegd bij het openen (dat scherm kan bij het verlaten alles vergeten, zoals ID-kopie). */
+function pmSchermGegNu(){ return pm.scherm === pm.eerst && pmSchermGeg(pm.scherm) && pm.schermGeg ? pm.schermGeg : null; }
+function pmGegKan(tool){ return pmSchermGegNu() ? !(typeof tsVerborgen === 'function' && tsVerborgen(tool)) : pmGegevensKan(tool); }
 
 function pmRender(){
   if (!document.getElementById('s-melden')) return;
@@ -86,9 +96,9 @@ function pmRender(){
     const k = typeof Android.meldingKenmerk === 'function' ? Android.meldingKenmerk(pm.item.soort, pm.item.id) : '';
     $('#pm-item').textContent = (pm.item.soort === 'factuur' ? t('Over deze factuur') : t('Over deze leverancier')) + (k ? ' (' + t('kenmerk {k}', { k }) + ')' : '');
   }
-  const kan = pmGegevensKan(tool);
+  const kan = pmGegKan(tool), sgNu = pmSchermGegNu();
   $('#pm-geg-rij').hidden = !kan;
-  $('#pm-geg-sub').textContent = kan ? t('Hoe de gegevens in elkaar zitten, als kenmerken: geen namen, adressen, nummers of bedragen') : '';
+  $('#pm-geg-sub').textContent = !kan ? '' : sgNu ? pmSchermGeg(pm.scherm).uitleg() : t('Hoe de gegevens in elkaar zitten, als kenmerken: geen namen, adressen, nummers of bedragen');
   const s = pmStaat();
   $('#pm-invul').hidden = !!pm.klaar;
   $('#pm-voorbeeld').hidden = !pm.klaar || !!pm.klaar.verstuurd;
@@ -156,10 +166,10 @@ function pmMaak(){
   const tekst = $('#pm-tekst').value.trim();
   if (tekst.length < 3) { toast(t('Schrijf eerst op wat je wilt doorgeven')); $('#pm-tekst').focus(); return; }
   const tool = pmToolVan(pm.scherm), spoor = pm.spoor.slice(-8);
-  const geg = pmGegevensKan(tool) && $('#pm-geg').checked;
+  const geg = pmGegKan(tool) && $('#pm-geg').checked, sgNu = geg ? pmSchermGegNu() : null;
   pm.bezig = true; pm.wacht = ++pm.nr; pmRender();
   uiBezig(t('Melding maken…'), 'onMeldingKlaar');
-  Android.meldingMaak(JSON.stringify({ vraag: pm.wacht, soort: pm.soort, tekst, tool, scherm: pm.scherm, spoor, tabs: pmTabs(pm.scherm), item: geg ? pm.item : null, gegevens: geg, logboek: $('#pm-log').checked }));
+  Android.meldingMaak(JSON.stringify({ vraag: pm.wacht, soort: pm.soort, tekst, tool, scherm: pm.scherm, spoor, tabs: pmTabs(pm.scherm), item: geg ? pm.item : null, gegevens: geg, schermGegevens: sgNu, logboek: $('#pm-log').checked }));
 }
 window.onMeldingKlaar = function(r){
   r = typeof r === 'string' ? stJson(r) : r || {};
@@ -179,7 +189,7 @@ window.onMeldingVerstuurd = function(r){
   pm.bezig = false;
   r = typeof r === 'string' ? stJson(r) : r || {};
   if (r.fout) { toast(t(r.fout)); pmRender(); return; }
-  if (pm.klaar && r.code === pm.klaar.code) { pm.klaar.verstuurd = true; pm.klaar.issue = r.issue || 0; pm.klaar.issueFout = r.issueFout || ''; $('#pm-tekst').value = ''; }
+  if (pm.klaar && r.code === pm.klaar.code) { pm.klaar.verstuurd = true; pm.klaar.issue = r.issue || 0; pm.klaar.issueFout = r.issueFout || ''; pm.schermGeg = null; $('#pm-tekst').value = ''; }
   pmRender();
   toast(r.issueFout ? t('Verstuurd, maar geen issue gemaakt') : t('Verstuurd ✓'));
   pmStandHaal();

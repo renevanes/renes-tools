@@ -105,6 +105,26 @@ const path=require('path');
   await p.waitForFunction(()=>idc.pages[0].herken==='klaar'&&!idc.loading&&idc.pages[0].rechtop==='vanzelf');
   assert.equal(await p.evaluate(()=>idc.pages[0].turn),2,'kwartslag van de bewerking plus die van de herkenning');
   await p.evaluate(()=>{delete Android._idc.draai;delete Android._idc.pagina;});
+  // Melden vanaf de foto: de plekken van de vlakken gaan mee (alleen getallen en vaste namen, geen foto of tekst),
+  // ook al vergeet ID-kopie alles zodra het scherm Melden opent
+  await p.evaluate(()=>{const q=idc.pages[0];q.rects=[[.1,.2,.3,.4]];q.velden[0].zelf=true;});
+  if(!play){ // Melden zit niet in de Play-versie
+  await p.click('#s-idcopy .nav-meld');
+  await p.waitForFunction(()=>current==='melden');
+  assert.equal(await p.evaluate(()=>idc.pages.length),0,'ID-kopie is na het verlaten alles kwijt');
+  assert.ok(await p.isVisible('#pm-geg-rij'),'vinkje voor de gegevens van ID-kopie');assert.match(await p.textContent('#pm-geg-sub'),/geen foto en geen tekst/);
+  await p.fill('#pm-tekst','Velden worden niet goed herkend');await p.click('#pm-maak');await p.waitForFunction(()=>Android._melding.laatst&&Android._melding.laatst.tekst==='Velden worden niet goed herkend');
+  const mi=await p.evaluate(()=>Android._melding.laatst);
+  assert.ok(mi.gegevens&&mi.scherm==='idcopy'&&mi.schermGegevens,'de plekken gaan mee');
+  const mp=mi.schermGegevens.paginas[0];
+  assert.equal(mp.turn,2);assert.ok(mp.velden.length&&mp.velden.every(v=>typeof v.veld==='string'&&v.rect.every(Number.isFinite)),'velden met getallen');
+  assert.ok(mp.velden[0].zelf,'verschoven velden zijn te zien');assert.deepEqual(mp.eigen,[[.1,.2,.3,.4]],'eigen vlakken');
+  assert.equal(mp.tel.strookregels,2,'tellingen van de tekstherkenning');assert.ok(mp.herkend.some(h=>h.veld==='strook'),'wat de app zelf vond');
+  assert.ok(!/data:|base64|image|Jansen/.test(JSON.stringify(mi.schermGegevens)),'geen foto of tekst');
+  // Uitvinken: niets van ID-kopie mee
+  await p.evaluate(()=>pmAanpassen());await p.uncheck('#pm-geg');await p.click('#pm-maak');
+  await p.waitForFunction(()=>Android._melding.laatst&&!Android._melding.laatst.gegevens);assert.equal(await p.evaluate(()=>Android._melding.laatst.schermGegevens),null);
+  }
   await p.evaluate(()=>show('pdf'));
   await p.close();
  }

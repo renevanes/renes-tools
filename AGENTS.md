@@ -854,6 +854,12 @@ Scherm `s-melden` (`57-melden.html`, `89-melden.js`, prefix `pm`; Java `Melding`
   lees `melding/*-<code>.txt`, en zo nodig `logboek/` rond die tijd (zelfde kenmerken). Leg de oorzaak in de
   code vast met een test met verzonnen gegevens; noem in de openbare repository (commit, issue, test, wijzigingsregel)
   niets uit de melding, ook geen kenmerken. In het antwoord aan Rene mag een kenmerk wel: hij zoekt het op in de app.
+- **Een scherm dat zelf iets meegeeft** (ID-kopie, keuze van Rene 17-12-2026: "velden worden niet goed herkend, kijk zelf"):
+  `PM_SCHERM_GEG` in `89-melden.js` legt het vast bij het openen van Melden (`pm.schermGeg`; ID-kopie vergeet alles zodra
+  je het verlaat) en stuurt het als `schermGegevens`; `Melding.gegevens` geeft het voor scherm `idcopy` aan
+  `IdKopieMelding` (zuiver), die alles opnieuw opbouwt uit getallen (afgerond, begrensd) en vaste woorden: per pagina de
+  stand, de vlakken en velden (`idCopyMeldGegevens`), wat de app zelf vond (`p.meld`) en de tellingen van de
+  tekstherkenning (`IdVelden.tel`, `tel` in het antwoord van `IdCopy.herken`). Nooit de foto of gelezen tekst.
 - **Nieuwe tool die gegevens meegeeft**: een eigen klasse die alleen kenmerken, soorten en aantallen geeft (zoals
   `FacturenMelding`), een regel in `Melding.tool`, de naam in `PM_TOOLS`, eventueel `PM_ITEM` voor zijn detailscherm, en
   een test die nakijkt dat er niets leesbaars in staat. Tests: `MeldingTest`, `tests/ui/melden.test.js`.

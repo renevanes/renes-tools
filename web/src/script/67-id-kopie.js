@@ -294,6 +294,19 @@ window.onIdCopyHerkend=function(r){
   const p=idc.pages[r.page];if(!p||p.hvolg!==r.volg||p.herken!=='bezig'||(r.turn!=null&&r.turn!==p.turn))return;
   idCopyHerkend(p,r.error?{velden:[],soort:'',fout:true}:r);
 };
+/**
+ * Voor Melden (89-melden.js → IdKopieMelding.java; keuze van Rene 17-12-2026: "kijk zelf"): per pagina waar de vlakken en
+ * velden liggen (delen van de pagina, afgerond), vaste veldnamen, de stand (draai, soort, zijde, herkennen) en de tellingen
+ * van de tekstherkenning. Geen foto, geen gelezen tekst, geen gegevens uit Stamgegevens of het reisverzoek.
+ */
+function idCopyMeldGegevens(){
+  const r3=a=>Array.isArray(a)?a.slice(0,4).map(x=>Math.round((+x||0)*1000)/1000):null;
+  return {open:idc.page,voorReis:!!idc.voorReis,uitStam:!!idc.bron,paginas:idc.pages.slice(0,10).map(p=>{const m=p.meld||{};return {
+    turn:p.turn,rechtop:p.rechtop||'',soort:p.soort||'',zijde:p.zijde||'',herken:p.herken||'',checked:!!p.checked,bewerkt:!!p.ops,
+    doc:r3(p.doc),pagina:p.pagina?{rect:r3(p.pagina.rect),soort:p.pagina.soort||''}:null,tel:m.tel||null,gelezenSoort:m.gelezenSoort||'',
+    gelezen:!!m.gelezen,fout:!!m.fout,draai:m.draai||0,herkend:(m.herkend||[]).slice(0,20).map(([veld,rect])=>({veld,rect:r3(rect)})),
+    velden:(p.velden||[]).slice(0,30).map(v=>({veld:v.veld,bron:v.bron,aan:!!v.aan,zelf:!!v.zelf,rect:r3(v.rect)})),eigen:(p.rects||[]).slice(0,30).map(r3)};})};
+}
 function idCopyRechtOk(r){return Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[0]>=0&&r[1]>=0&&r[2]>0&&r[3]>0&&r[0]+r[2]<=1.0000001&&r[1]+r[3]<=1.0000001;}
 function idCopyHerkend(p,r){
   // De foto staat op zijn kant of op zijn kop (de pasfoto zegt het): eerst rechtop zetten en dan opnieuw zoeken. Eén keer per pagina.
@@ -313,6 +326,8 @@ function idCopyHerkend(p,r){
   const pg=r.pagina,pr=pg&&[+pg.x,+pg.y,+pg.w,+pg.h];p.pagina=pr&&idCopyRechtOk(pr)?{rect:pr,soort:idCopySoort(pg.soort)}:null;
   for(const v of (r.velden||[]).slice(0,20)){const rect=[+v.x,+v.y,+v.w,+v.h];if(Object.prototype.hasOwnProperty.call(kan,v.veld)&&idCopyRechtOk(rect))p.velden.push({veld:v.veld,rect,bron:'herkend',aan:idCopyAanStandaard(v.veld)});}
   if(!p.soort)p.soort=idCopySoort(r.soort);
+  // voor Melden (idCopyMeldGegevens): wat de app vond, vóór Rene iets verschoof; alleen plekken, vaste namen en tellingen
+  p.meld={tel:r.tel&&typeof r.tel==='object'?r.tel:null,gelezenSoort:idCopySoort(r.soort),gelezen:!!r.gelezen,fout:!!r.fout,draai:k||0,herkend:p.velden.filter(v=>v.bron==='herkend').map(v=>[v.veld,v.rect.slice()])};
   p.herken=r.fout?'fout':'klaar';p.terug=[];p.weer=[];idCopyGeschat(p);p.checked=false;
   if(p===idc.pages[idc.page]){idc.sel=null;idc.sleep=null;idCopyVeldenToon();idCopyPaint();idCopyControls();}
 }

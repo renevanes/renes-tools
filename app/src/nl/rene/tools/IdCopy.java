@@ -194,6 +194,11 @@ final class IdCopy {
             JSONObject uit = new JSONObject().put("revision", token).put("page", page).put("turn", turn).put("velden", velden).put("soort", IdVelden.soort(woorden)).put("gelezen", !woorden.isEmpty());
             IdVelden.Pagina pg = IdVelden.pagina(woorden, (double) w / h);
             if (pg != null) uit.put("pagina", new JSONObject().put("x", pg.x).put("y", pg.y).put("w", pg.w).put("h", pg.h).put("soort", pg.soort));
+            // alleen tellingen (voor Melden, IdKopieMelding): hoeveel er gelezen is, nooit de tekst
+            int[] tel = IdVelden.tel(woorden);
+            uit.put("tel", new JSONObject().put("woorden", tel[0]).put("regels", tel[1]).put("strookregels", tel[2]).put("strooktekens", tel[3])
+                    .put("opschrift", tel[4]).put("cijferwoorden", tel[5]).put("woordhoogte", tel[6]).put("gezichten", gezichten.length)
+                    .put("ms", Math.max(0, HERKEN_MAX_MS - (eind - android.os.SystemClock.elapsedRealtime()))).put("breed", w).put("hoog", h));
             return uit;
         } finally { b.recycle(); }
     }

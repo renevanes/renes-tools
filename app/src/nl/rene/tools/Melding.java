@@ -143,6 +143,13 @@ final class Melding {
         }
     }
 
+    /** Wat er meegaat als Rene het aanvinkt: eerst wat het scherm zelf geeft (ID-kopie: IdKopieMelding), anders de tool. */
+    static String gegevens(Context c, JSONObject in) {
+        JSONObject scherm = in.optJSONObject("schermGegevens");
+        if (scherm != null && id(in.optString("scherm")).equals("idcopy")) return IdKopieMelding.voor(scherm);
+        return tool(c, in.optString("tool"), in.optJSONObject("item"));
+    }
+
     /** Maakt de melding klaar (niet op de hoofdthread: leest het dossier). {code, tekst}. */
     static JSONObject maak(Context c, JSONObject in) {
         String code = nieuweCode();
@@ -155,7 +162,7 @@ final class Melding {
                 log = logVanaf(hele, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(nu - LOG_UREN * 3_600_000L)));
             } catch (Throwable e) { log = "(lezen lukte niet)\n"; }
         }
-        String toolTekst = in.optBoolean("gegevens", false) ? tool(c, in.optString("tool"), in.optJSONObject("item")) : "";
+        String toolTekst = in.optBoolean("gegevens", false) ? gegevens(c, in) : "";
         String toestel = Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")";
         String tekst = tekst(code, in, nu, toestel, log, toolTekst);
         synchronized (KLAAR) {

@@ -86,5 +86,29 @@ public class MeldingTest {
         check(mailRegels == 1, "dezelfde opvallende regel één keer (" + mailRegels + ")");
         check(FacturenDossier.afzenderDomein("KPN Zakelijk <NoReply@KPN.nl>").equals("kpn.nl") && FacturenDossier.afzenderDomein("factuur@x.nl").equals("x.nl") && FacturenDossier.afzenderDomein("K").equals("k"), "domein van de afzender");
         check(FacturenMelding.bouw(null, null, null, zout, "leverancier", "weg").contains("(bestaat niet meer)"), "leeg dossier en een verdwenen leverancier geven geen fout");
+
+        // ---- ID-kopie: alleen plekken, vaste namen en tellingen (IdKopieMelding) ----
+        JSONObject pg = new JSONObject().put("turn", 5).put("rechtop", "vanzelf").put("soort", "paspoort").put("zijde", "front").put("herken", "klaar").put("checked", false)
+                .put("gelezen", true).put("gelezenSoort", "Jan Jansen").put("draai", 1)
+                .put("tel", new JSONObject().put("woorden", 24).put("strookregels", 2).put("geheim", "NL91ABNA0417164300").put("ms", "1800"))
+                .put("doc", new JSONArray().put(0.0213456).put(0.1).put(0.9).put(0.7))
+                .put("pagina", new JSONObject().put("rect", new JSONArray().put(0).put(0.5).put(1).put(0.5)).put("soort", "idkaart"))
+                .put("herkend", new JSONArray().put(new JSONObject().put("veld", "bsn").put("rect", new JSONArray().put(0.4).put(0.6).put(0.2).put(0.06))))
+                .put("velden", new JSONArray()
+                        .put(new JSONObject().put("veld", "strook").put("bron", "herkend").put("aan", true).put("zelf", true).put("rect", new JSONArray().put(0).put(0.8).put(1).put(0.2)))
+                        .put(new JSONObject().put("veld", "123456782").put("bron", "<script>").put("aan", false).put("rect", new JSONArray().put("Jan").put(0).put(1).put(1)))
+                        .put(new JSONObject().put("veld", "pasfoto").put("bron", "geschat").put("aan", true).put("rect", new JSONArray().put(1e9).put(-5).put(0.5).put(0.3))))
+                .put("eigen", new JSONArray().put(new JSONArray().put(0.1).put(0.2).put(0.3).put(0.4)).put("Jan Jansen"));
+        JSONObject idk = new JSONObject().put("open", 0).put("voorReis", true).put("uitStam", false).put("paginas", new JSONArray().put(pg));
+        String idt = Melding.gegevens(null, new JSONObject().put("scherm", "idcopy").put("tool", "pdf").put("schermGegevens", idk));
+        check(idt.startsWith("ID-kopie: plekken") && idt.contains("Pagina 1: gedraaid 1 kwartslag, rechtop vanzelf, soort paspoort, zijde front, herkennen klaar")
+                && idt.contains("veld strook (herkend, aan, verschoven): 0.000 0.800 1.000 0.200") && idt.contains("herkend door de app: bsn 0.400 0.600 0.200 0.060")
+                && idt.contains("document gevonden: 0.021 0.100 0.900 0.700") && idt.contains("pagina uit de strook: 0.000 0.500 1.000 0.500 (idkaart)")
+                && idt.contains("eigen vlak: 0.100 0.200 0.300 0.400") && idt.contains("tellingen: woorden 24, strookregels 2") && idt.contains("voor een reisverzoek: ja"), "ID-kopie: plekken, vaste namen en tellingen (" + idt + ")");
+        check(!idt.contains("Jan") && !idt.contains("123456782") && !idt.contains("script") && !idt.contains("NL91") && !idt.contains("geheim") && !idt.contains("1800")
+                && idt.contains("veld - (-, uit): -") && idt.contains("soort volgens tekst -") && idt.contains("eigen vlak: -") && idt.contains("veld pasfoto (geschat, aan): 2.000 -1.000 0.500 0.300"),
+                "ID-kopie: onbekende namen, tekst en vreemde getallen vallen weg");
+        check(Melding.gegevens(null, new JSONObject().put("scherm", "pdf").put("tool", "pdf").put("schermGegevens", idk)).isEmpty()
+                && IdKopieMelding.voor(null).isEmpty() && IdKopieMelding.voor(new JSONObject()).isEmpty(), "ID-kopie alleen vanaf het scherm ID-kopie, en leeg zonder pagina's");
     }
 }
