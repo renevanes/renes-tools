@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.397",
-  "versionCode": 398,
-  "nativeLevel": 331,
+  "versionName": "1.398",
+  "versionCode": 399,
+  "nativeLevel": 332,
   "web": "index.html",
-  "webSha256": "9de5be888302a5afaacc348c6ef66344a2b962ab945648e9c999850863f286f8",
+  "webSha256": "98fd0c6afc30b114180bb905907a6ec51a8969e889928ea7ae11fd445aef6563",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "feb5f2e8c9305a9ad681c8a8d8f050d950c54afe01d45e89cc91d816bef17108",
-  "apkBytes": 34021527,
+  "apkSha256": "d0ea4e946ca61d0c64cb9c9188f9c994ec77e415cfc05f198ba167e81ac1cb21",
+  "apkBytes": 34029719,
   "changelog": [
+    {
+      "version": "1.398",
+      "date": "2026-12-17",
+      "changes": [
+        "ID-kopie: na het kiezen van een document verdwijnt het bovenste deel; Pagina toevoegen staat nu bij de pagina's.",
+        "ID-kopie: stap 1 heet Voorbeeld en kan de zwarte vlakken en het watermerk even verbergen, zodat je het origineel ziet.",
+        "ID-kopie: het watermerk kan uit, en je kiest kleur, hoe goed te zien, grootte, dikte, plek (ook herhaald over de pagina) en richting (nieuwe app nodig).",
+        "ID-kopie: elk veld heeft een eigen naam, zoals Pasfoto en Kleine pasfoto."
+      ]
+    },
     {
       "version": "1.397",
       "date": "2026-12-17",
@@ -153,16 +163,8 @@
         "Wachtwoorden: elk item bewaart eerdere versies van wijzigingen (ook door KeePass of Bitwarden), om te bekijken en terug te zetten.",
         "Wachtwoorden: nieuw scherm ⋯ → Instellingen: weergave van mappen, dagen in de prullenbak, aantal versies, op slot na, klembord leegmaken en hoe lang een wachtwoord te zien is."
       ]
-    },
-    {
-      "version": "1.378",
-      "date": "2026-12-15",
-      "changes": [
-        "Contacten: een contact of versie die open stond, toont de tijd meteen in de klok en datumnotatie die je bij Regio en taal kiest.",
-        "Podcasts, radio en voorlezen: Hoe fijn de volumeknoppen zijn kies je nu met een schuif, met tussenstapjes (vanaf 1,25 keer zo fijn). Gemiddeld en groot per druk zijn nu zo'n 7% en 13% van het volume, ook op telefoons die van zichzelf veel stappen hebben."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-398-feb5f2e8c930.apk",
-  "webSig2": "W3o/7xb7IqNisiUMgstkoo9mgjRzIpM0UOSDj0jct81sBCaaOmG57shPkdVQgH8xCztPYXYO/bsbkzMHN5hm8gU0YnWHVo0DTGdwYICdEMpfUgEku05URh0vq9vEBEDNOnMcn2BcA9B1Mrd0wrOjWSnaZB1qvLxTvigcAfED7x9ykFLYVfoqWrVoorX8h5xGYid/MB4JWuTSSi1d/csNpfDPQ9hNCL5O/BtfLSguYfCDbJPHS0MbVq7ukSfgnjnn5FE8snnCDLU3twu08hEVF7qQu/PjYl3I297kW70+dJzDMQPHaj10x2gI1DK/WCM9mVMSAwhH/hOyTGgNeQ8GzwB/FcwThaqoDXqo8cMpyPSpwHQpM+GOlKFhNgWYPwZLL1Kd/5TN0gVMkg+ne2xGWWei7zsQr5gw0PJAwirSf2faPZ1HqZ+UW/K2wpA3Pg6gLUBXHDwxc6IGfSboM701B/c3bBb5msZ05Lc9mf5CIKeZeChSEdhbOn/iEO0kfG4e"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-399-d0ea4e946ca6.apk",
+  "webSig2": "aEV/0MVkjsNikoa+tKSplsaQBDDYh02GoztxJ0MC0jtLAliw6RZFivYW5wGQxJK+b8Ey+KzOaR+9BMQqqiJ3pgmBLAF5aLU7ENByKqyW5qec20laNa+P4zdDLpt2E+kbAq5rYwok6P80EkMNElN38YvENHVlpgTCXvYak3wAiU/R5++vW6obCSwGaP8xdIeF3pLg/3ZbzmMh6qYF78D0Iex/o0TUUTrtIxSnONDKZwY76qnYJn3a3wN9cD1/yVw6KMoKJO084bRpYyq/t4vazk34oG8pRHmZ2qbufUJNi+iJeM2xyYHpNPOKGsM5vNJZdPg0BaoCPVPH8V96Z0IbHrmTEoeKYbjpI/XkBmEVSf0/lFDFk/8miH+sMWypb1yVxArGCBbGttf2G3oNwSv47ThMPgET1LCIQrkJpUDLlZeR9so2tXodGdRUkeXX4LUYIYx2l2PdG1Fw27cv2WuSFeFlvCrYmIti2l5snaFDvJHNYFs8/7Cy1dtJuW4eedtY"
 }
