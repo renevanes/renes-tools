@@ -377,6 +377,7 @@ public class MainActivity extends Activity {
         cover.setClickable(true); // aanrakingen niet doorlaten naar de inhoud eronder
         cover.setVisibility(View.GONE);
         holder.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        laadRondje = maakLaadRondje(holder);
         root.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(bottomBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
         setContentView(root);
@@ -432,6 +433,7 @@ public class MainActivity extends Activity {
         }
         opstart.stap("overig");
         loadUi();
+        laadRondjeStraks();
         Opstart.log(opstart.regel("onCreate") + (eersteScherm ? " proces=" + voorAf : " warm"));
     }
 
@@ -480,6 +482,7 @@ public class MainActivity extends Activity {
     /** Pagina klaar (slotscherm al getekend als de app op slot is): nu pas tonen. */
     void showUi() {
         uiReady = true;
+        if (laadRondje != null) laadRondje.setVisibility(View.GONE);
         if (soloIcoon != null) { soloIcoon = null; coverKleur(Thema.bg(this)); } // daarna weer een gewone afdeklaag
         if (web == null) return;
         coverOff(!isSolo() && Lock.locked(this));
@@ -519,6 +522,7 @@ public class MainActivity extends Activity {
         coverOn(); uiReady = false;
         h.postDelayed(() -> { if (!uiReady) showUi(); }, 4000);
         loadUi();
+        laadRondjeStraks();
     }
 
     private String readAsset(String name) {
@@ -1258,6 +1262,39 @@ public class MainActivity extends Activity {
         try { themeChanged(); } catch (Throwable ignored) { }
     }
 
+    /**
+     * Laadanimatie bij het opstarten en opnieuw laden (wens van Rene, 17-12-2026): een draaiend rondje in de kleur van het
+     * thema boven de WebView, pas na LAAD_RONDJE_MS (een snelle start toont niets) en weg zodra de pagina klaar is (showUi).
+     * Bij een losse app onder zijn pictogram. Vangt geen aanrakingen.
+     */
+    static final long LAAD_RONDJE_MS = 400;
+    private android.widget.ProgressBar laadRondje;
+
+    private android.widget.ProgressBar maakLaadRondje(android.widget.FrameLayout holder) {
+        android.widget.ProgressBar p = new android.widget.ProgressBar(this);
+        p.setIndeterminate(true);
+        p.setClickable(false); p.setFocusable(false);
+        p.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        p.setContentDescription(Taal.t(this, "Laden…"));
+        p.setVisibility(View.GONE);
+        int maat = Math.round(44 * getResources().getDisplayMetrics().density);
+        holder.addView(p, new android.widget.FrameLayout.LayoutParams(maat, maat, android.view.Gravity.CENTER));
+        return p;
+    }
+
+    /** Het rondje tonen als de pagina er na LAAD_RONDJE_MS nog niet is. */
+    void laadRondjeStraks() {
+        if (laadRondje == null) return;
+        h.postDelayed(() -> {
+            if (uiReady || laadRondje == null || isFinishing()) return;
+            try { laadRondje.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Thema.dark(this) ? 0xFF8CD6C3 : 0xFF185D52)); } catch (Throwable ignored) { }
+            android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) laadRondje.getLayoutParams();
+            lp.topMargin = soloIcoon != null ? Math.round(100 * getResources().getDisplayMetrics().density) : 0; // onder het pictogram
+            laadRondje.setLayoutParams(lp);
+            laadRondje.setVisibility(View.VISIBLE);
+        }, LAAD_RONDJE_MS);
+    }
+
     /** Pictogram van de losse app bij het opstarten (Solo.taskIcon), tot de tool getekend is; daarna null. */
     private android.graphics.Bitmap soloIcoon;
 
@@ -1816,6 +1853,7 @@ public class MainActivity extends Activity {
                     if (!"true".equals(ready) || a.web == null) return;
                     a.coverOn(); a.uiReady = false; a.loadUi();
                     a.h.postDelayed(() -> { if (!a.uiReady) a.showUi(); }, 4000); // vangnet als de pagina het niet meldt
+                    a.laadRondjeStraks();
                 });
             });
         }

@@ -1,0 +1,1 @@
+Laadanimaties: bij het opstarten draait een rondje als het even duurt, en overal waar Tools iets laadt of bezig is ("Laden…", "Bezig met …", "Zoeken…") loopt nu vanzelf een balk; een knop die bezig is toont een draaiend rondje.

@@ -453,7 +453,7 @@ function sheetSchakel(label, aan, fn, icon, stand){
   const o = { aan: !!aan }; if (stand !== false) o.stand = stand || (aan ? t('Aan') : t('Uit'));
   return [label, fn, icon, o];
 }
-function closeSheet(){ const s = document.getElementById('sheet'); if (s) s.classList.remove('on'); const sub = document.getElementById('sheet-sub'); if (sub && sub.dataset.wacht !== undefined) uiWachtUit(sub); if (typeof dialogFocus !== 'undefined') dialogFocus.sync(); const d = sheetDismiss; sheetDismiss = null; if (d) d(); }
+function closeSheet(){ const s = document.getElementById('sheet'); if (s) s.classList.remove('on'); const sub = document.getElementById('sheet-sub'); if (sub && sub.dataset.wacht !== undefined) uiWachtUit(sub, true); if (typeof dialogFocus !== 'undefined') dialogFocus.sync(); const d = sheetDismiss; sheetDismiss = null; if (d) d(); }
 
 window.openTool = function(n){
   if (n === 'share') { noteFromShare(); return; }

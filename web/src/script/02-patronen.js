@@ -195,17 +195,74 @@ let uiWachtObs = null;
 function uiWachtTekst(el, tekst){
   if (!el) return;
   el.textContent = tekst || '';
-  if (!tekst) { uiWachtUit(el); return; }
-  el.dataset.wacht = el.textContent; el.classList.add('wacht');
+  if (!tekst) { uiWachtUit(el, true); return; }
+  el.dataset.wacht = el.textContent; el.classList.add('wacht'); el.removeAttribute('data-wachtauto'); el.removeAttribute('data-wachtuit');
   if (!uiWachtObs) {
     uiWachtObs = new MutationObserver(() => {
-      for (const e of document.querySelectorAll('.wacht[data-wacht]')) if (e.textContent !== e.dataset.wacht && e.textContent !== t(e.dataset.wacht)) uiWachtUit(e);
+      for (const e of document.querySelectorAll('.wacht[data-wacht]')) if (e.textContent !== e.dataset.wacht && e.textContent !== t(e.dataset.wacht)) { uiWachtUit(e); if (uiWachtAutoObs) uiWachtAutoKijk(e); }
       if (!document.querySelector('.wacht[data-wacht]')) { uiWachtObs.disconnect(); uiWachtObs = null; }
     });
     uiWachtObs.observe(document.body, { subtree: true, childList: true, characterData: true });
   }
 }
-function uiWachtUit(el){ el.classList.remove('wacht'); delete el.dataset.wacht; }
+function uiWachtUit(el, hand){
+  el.classList.remove('wacht'); delete el.dataset.wacht; el.removeAttribute('data-wachtauto');
+  // Met de hand weggehaald (uiWachtTekst(el, ''), een menu dat dichtgaat): de automatische animatie komt niet terug zolang de tekst zo blijft.
+  if (hand && UI_WACHT_WOORD.test((el.textContent || '').trim())) el.setAttribute('data-wachtuit', el.textContent);
+}
+/* Vanzelf (wens van Rene, 17-12-2026: "overal waar je moet wachten een laadanimatie"): een regel die alleen zegt dat de app
+   bezig is ("Laden…", "Bezig met nakijken…", "Zoeken…", ook in het Engels) krijgt vanzelf de lopende balk, en een
+   uitgeschakelde knop met zo'n tekst een draaiend rondje. Wordt de tekst iets anders, dan gaat het weer weg. Alleen
+   korte teksten die met "…" eindigen en met een van deze woorden beginnen; een knop alleen als hij uit staat en met een
+   woord dat echt bezig betekent (UI_WACHT_KNOP: "Opslaan…" of "Exporteren…" op een knop opent nog iets). Gegevens
+   (translate="no") nooit. uiWachtTekst blijft de manier voor een regel die dit niet zegt. */
+const UI_WACHT_WOORD = /^(bezig|laden|zoeken|ophalen|bijwerken|openen|verbinden|lezen|inlezen|controleren|nakijken|herkennen|opzoeken|scannen|exporteren|importeren|bewaren|opslaan|maken|downloaden|versturen|verwerken|starten|ontsleutelen|versleutelen|uitpakken|uitschrijven|terugzetten|wachten|even geduld|een moment|locatie bepalen|busy|loading|searching|fetching|updating|opening|connecting|reading|checking|recogni[sz]ing|looking up|scanning|exporting|importing|saving|making|creating|downloading|sending|processing|starting|decrypting|encrypting|unpacking|transcribing|restoring|waiting|please wait|one moment|just a moment|determining location|finding location)\b[^…]{0,70}…$/i;
+const UI_WACHT_KNOP = /^(bezig|laden|zoeken|ophalen|bijwerken|verbinden|inlezen|nakijken|herkennen|opzoeken|scannen|downloaden|versturen|verwerken|ontsleutelen|versleutelen|uitpakken|terugzetten|wachten|even geduld|een moment|locatie bepalen|busy|loading|searching|fetching|updating|connecting|checking|recogni[sz]ing|looking up|scanning|downloading|sending|processing|decrypting|encrypting|unpacking|restoring|waiting|please wait|one moment|just a moment|determining location|finding location)\b[^…]{0,70}…$/i;
+const UI_WACHT_KLIK = 'button,a,summary,label,[role="button"],[role="menuitem"],[role="tab"],[role="option"],[role="switch"],[role="link"],[onclick],[data-to]';
+function uiWachtAutoKijk(el){
+  if (!el || el.nodeType !== 1 || (el.classList.contains('wacht') && !el.hasAttribute('data-wachtauto'))) return;
+  if (el.closest('#vg,.ui-wacht,input,select,textarea,option,[contenteditable="true"],[translate="no"]')) return uiWachtAutoZet(el, false);
+  const knop = el.closest(UI_WACHT_KLIK);
+  if (knop && knop !== el) { if (knop.matches('button')) uiWachtAutoKijk(knop); return; } // een stukje tekst in een knop: de knop zelf
+  const tekst = (el.textContent || '').trim();
+  if (el.hasAttribute('data-wachtuit')) { if (el.getAttribute('data-wachtuit') === el.textContent) return; el.removeAttribute('data-wachtuit'); }
+  let ja;
+  if (knop) ja = el.matches('button') && !!(el.disabled || el.getAttribute('aria-disabled') === 'true') && UI_WACHT_KNOP.test(tekst);
+  // Alleen een element dat zelf de hele tekst is (geen lijst of kaart met daarin toevallig een wachtregel).
+  else ja = !el.childElementCount && UI_WACHT_WOORD.test(tekst);
+  uiWachtAutoZet(el, ja);
+}
+function uiWachtAutoZet(el, ja){
+  if (ja && !el.classList.contains('wacht')) { el.classList.add('wacht'); el.setAttribute('data-wachtauto', ''); }
+  else if (!ja && el.hasAttribute('data-wachtauto')) { el.classList.remove('wacht'); el.removeAttribute('data-wachtauto'); }
+}
+function uiWachtAutoIn(root){
+  if (!root) return;
+  if (root.nodeType === 3) { uiWachtAutoKijk(root.parentElement); return; }
+  if (root.nodeType !== 1) return;
+  uiWachtAutoKijk(root);
+  // Snel: alleen tekst die op "…" eindigt bekijken.
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /…\s*$/.test(n.nodeValue) ? 1 : 3 });
+  for (let n = w.nextNode(); n; n = w.nextNode()) uiWachtAutoKijk(n.parentElement);
+}
+let uiWachtAutoObs = null;
+function uiWachtAuto(){
+  if (uiWachtAutoObs || !document.body) return;
+  uiWachtAutoObs = new MutationObserver(lijst => {
+    let toegevoegd = false;
+    for (const m of lijst) {
+      if (m.type === 'characterData') { uiWachtAutoKijk(m.target.parentElement); continue; }
+      if (m.type === 'attributes') { uiWachtAutoKijk(m.target); continue; }
+      uiWachtAutoKijk(m.target);
+      for (const n of m.addedNodes) { uiWachtAutoIn(n); toegevoegd = true; }
+    }
+    // Wat al gemarkeerd was (een knop waarin een stukje tekst veranderde): één keer per ronde nalopen.
+    if (toegevoegd) for (const e of document.querySelectorAll('[data-wachtauto]')) uiWachtAutoKijk(e);
+  });
+  uiWachtAutoObs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled'] });
+  // Wat er bij het laden al stond (een plaatshouder "Laden…" in de HTML): na het starten, zodat het starten niet wacht.
+  setTimeout(() => uiWachtAutoIn(document.body), 300);
+}
 /* Wachten op iets wat je zelf startte (inlezen, herkennen, zoeken, ophalen) op de plek waar je het startte: één regel waarom,
    met een balk die heen en weer loopt, of met deel (0–1) hoe ver het is. el: een lege <div class="ui-wacht" hidden>;
    uiWacht(el, false) haalt hem weg. Duurt het ergens anders (Java, een bestand), gebruik dan ook Voortgang. */
