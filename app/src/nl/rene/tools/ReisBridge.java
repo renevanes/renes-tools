@@ -99,7 +99,7 @@ public class ReisBridge extends FeatureBridge {
                 a.h.post(() -> {
                     JSONObject r;
                     try { a.startActivity(v); r = new JSONObject().put("ok", true); App.log(ctx, "REISVERZOEK", "volledig scherm"); }
-                    catch (Throwable e) { f.delete(); r = fout(new Exception(Taal.T("Openen lukt niet"))); }
+                    catch (Throwable e) { f.delete(); File d = f.getParentFile(); if (d != null) d.delete(); r = fout(new Exception(Taal.T("Openen lukt niet"))); }
                     bekijkAntwoord(r, vraag);
                 });
             } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "volledig scherm mislukt: " + e.getClass().getSimpleName()); bekijkAntwoord(fout(e), vraag); }

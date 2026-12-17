@@ -369,6 +369,12 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         return beeld;
     }
 
+    /** Alleen een tijdelijk voorbeeld van de app zelf (pdf-view/reis-…/) mag bij alleen bekijken weg, nooit een ander bestand. */
+    static boolean tijdelijkVoorbeeld(File f) {
+        File d = f == null ? null : f.getParentFile();
+        return d != null && d.getName().startsWith(ReisVerzoek.KIJK) && d.getParentFile() != null && DIR.equals(d.getParentFile().getName());
+    }
+
     private static void deleteCopy(File f) {
         File d = f.getParentFile();
         f.delete();
@@ -505,7 +511,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         super.onDestroy();
         searchGen++;
         view.release();
-        final PdfDoc d = doc; final File f = file; final boolean own = ownCopy || alleenKijken;
+        final PdfDoc d = doc; final File f = file; final boolean own = ownCopy || (alleenKijken && bijApp() == 1 && tijdelijkVoorbeeld(file));
         doc = null;
         bg.post(() -> { if (d != null) d.close(); if (own && f != null) deleteCopy(f); });
         th.quitSafely();
