@@ -523,6 +523,8 @@ if (!window.Android) window.Android = (function(){
     reisMaak(lagen, naam, stam, vraag){ const r = this._reisInit(); const l = JSON.parse(lagen); r.calls.push(['maak', l.map(x => x.page), naam, stam]); r.lagen = l;
       setTimeout(() => { if (r.fout.maak) { onReisGemaakt({ ok: false, fout: r.fout.maak, vraag }); return; } const name = naam + '.pdf';
         this._pdf.outs = this._pdf.outs.filter(o => o.name !== name); this._pdf.outs.unshift({ name, size: 150000 }); onReisGemaakt({ ok: true, name, vraag }); }, 40); },
+    reisBekijk(lagen, naam, stam, vraag){ const r = this._reisInit(); const l = JSON.parse(lagen); r.calls.push(['bekijk', l.map(x => x.page), naam, stam]);
+      setTimeout(() => onReisBekijk(r.fout.bekijk ? { ok: false, fout: r.fout.bekijk, vraag } : r.open ? { ok: true, vraag } : { ok: false, fout: 'Kies eerst het formulier uit je mail', vraag }), 30); },
     reisConcept(json, vraag){ const r = this._reisInit(); const j = JSON.parse(json); r.calls.push(['concept', j]);
       setTimeout(() => onReisConcept(r.fout.concept ? { ok: false, fout: r.fout.concept, vraag } : { ok: true, id: 'r-123', vraag }), 40); },
     reisSluit(){ const r = this._reisInit(); r.calls.push(['sluit']); r.open = false; r.mail = null; },

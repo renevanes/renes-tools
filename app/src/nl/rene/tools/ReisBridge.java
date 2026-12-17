@@ -85,6 +85,29 @@ public class ReisBridge extends FeatureBridge {
         }), "reis-maken").start();
     }
 
+    /** Volledig scherm: het formulier zoals het wordt in de viewer van Tools (zoomen, zoeken, bladeren). Met gegevens uit
+     *  Stamgegevens alleen zolang die ontgrendeld zijn, met een regel in Activiteiten zoals bij een formulier. */
+    @JavascriptInterface public void reisBekijk(String lagen, String naam, boolean stam, String vraag) {
+        if (!mag()) return;
+        final boolean masterBound = stam && a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        new Thread(Doorwerken.door("reis-bekijken", () -> {
+            JSONObject r = new JSONObject();
+            try {
+                if (masterBound) { masterVoor(masterFg); MasterExport.attempt(ctx, a.masterSession, masterToken, "formulieren"); }
+                File f = ReisVerzoek.bekijk(ctx, lagen, naam);
+                android.content.Intent v = new android.content.Intent(ctx, PdfViewActivity.class).setData(PdfProvider.uri(f));
+                a.h.post(() -> {
+                    try { a.startActivity(v); }
+                    catch (Throwable e) { JSONObject x = fout(new Exception(Taal.T("Openen lukt niet"))); try { x.put("vraag", vraag); } catch (Exception ignored) { } a.js("onReisBekijk", x.toString()); }
+                });
+                r.put("ok", true);
+                App.log(ctx, "REISVERZOEK", "volledig scherm");
+            } catch (Throwable e) { App.log(ctx, "REISVERZOEK", "volledig scherm mislukt: " + e.getClass().getSimpleName()); r = fout(e); }
+            try { r.put("vraag", vraag); } catch (Exception ignored) { }
+            a.js("onReisBekijk", r.toString());
+        }), "reis-bekijken").start();
+    }
+
     /** Conceptantwoord in Gmail aan de afzender van het verzoek: {tekst, bijlagen:[naam in Gemaakt]}. */
     @JavascriptInterface public void reisConcept(String json, String vraag) {
         if (!mag()) return;

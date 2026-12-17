@@ -1286,7 +1286,15 @@ reistoestemming); Java `ReisVerzoek` (zuiver deel in `ReisVerzoekTest`), `ReisBr
   Vaste gegevens: `cmPickVast` (Stamgegevens, soort `formulier`) → `masterFormProfile`; eigen blok invullen, de rest als
   verschil met Overnemen (`rv.vast`). Plaats: `rvPlaatsStandaard` (instelling `reisZoek.plaats`, de woonplaats op het
   formulier, `appIdentity.self.plaats`).
-- **ID-kopie mee of niet** (`#rv-mee`, `rvMetKopie`) en twee mailteksten (store `reisTekst2` `{met, zonder}`).
+- **ID-kopie mee of niet** (`#rv-mee`, altijd zichtbaar, ook vóór de kopie) en twee mailteksten (store `reisTekst2` `{met, zonder}`;
+  wens van Rene, 17-12-2026: de tekst wisselt mee met de schakelaar). De tekst volgt `rv.mee`, de bijlage `rvMetKopie` (kopie én
+  mee); `rv.tekstMet` = welke tekst er staat, zodat `rvTekstBewaar` vóór het wisselen onder de goede keuze bewaart. Aan zonder
+  kopie = bij Ondertekenen de vraag; Toch zonder zet de schakelaar uit (en de tekst zonder).
+- **Voorbeeld vergroten** (wens van Rene, 17-12-2026: zoomen en zoeken): het voorbeeld (`#rv-kijk` met `#rv-papier`) gebruikt
+  `beeldZoom` (`rv.bz`, pas aangemaakt bij het eerste beeld: het scherm is `ui-later`), met de knop Volledig scherm (`#rv-vol`,
+  `rvBekijk`): `reisBekijk` → `ReisVerzoek.bekijk` schrijft het formulier met de lagen naar `pdf-view/reis-…` en opent
+  `PdfViewActivity` (zoomen, zoeken, bladeren). Alleen de laatste kopie blijft; weg bij `reisSluit` en bij opstarten
+  (`ruimOp`). Met gegevens uit Stamgegevens: zoals `reisMaak` (`masterFormBound`, regel in Activiteiten via `MasterExport.attempt`).
 - Tekst uit de mail (onderwerp, afzender, bestandsnaam) alleen met `textContent` en `translate="no"`. Logsoort `REISVERZOEK`
   alleen aantallen en vaste woorden. Tests: `tests/ui/reisverzoek.test.js`, `ReisVerzoekTest`.
 
