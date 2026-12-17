@@ -8,15 +8,22 @@ import java.util.List;
 /**
  * Het watermerk van een ID-kopie (wens van Rene, 17-12-2026: aan of uit, en kleur, dikte, grootte, plek en richting).
  * Zuiver: alleen de keuzes en de meetkunde; IdCopy tekent het, de interface (idCopyMerkTeken in 67-id-kopie.js) rekent
- * het voorbeeld op dezelfde manier. Alleen vaste keuzes; een onbekende waarde weigert de hele kopie. Test: IdMerkTest.
+ * het voorbeeld op dezelfde manier. Kleur, plek en richting zijn vaste keuzes; dekking, grootte en dikte een getal binnen
+ * vaste grenzen (wens van Rene, 17-12-2026: "nog dikker, nog groter, met een redelijk maximum"). Een waarde daarbuiten
+ * weigert de hele kopie. Test: IdMerkTest.
  */
 final class IdMerk {
     static final String[] KLEUREN = { "rood", "zwart", "grijs", "blauw", "wit" };
     static final int[][] RGB = { { 160, 25, 25 }, { 0, 0, 0 }, { 110, 110, 110 }, { 25, 60, 170 }, { 255, 255, 255 } };
-    static final int[] DEKKINGEN = { 30, 50, 80 };
-    static final String[] GROOTTES = { "klein", "normaal", "groot" };
-    static final float[] FACTOR = { .7f, 1f, 1.4f };
-    static final String[] DIKTES = { "dun", "normaal", "vet" };
+    /** Dekking in procenten. */
+    static final int MIN_DEKKING = 10, MAX_DEKKING = 100;
+    /** Grootte in procenten van de gewone grootte (4,5% van de korte kant). */
+    static final int MIN_GROOTTE = 50, MAX_GROOTTE = 300;
+    /** Dikte 1 (dun) tot 10: 1 dun, 2-3 gewoon, 4-5 vet, daarboven vet met een rand eromheen. */
+    static final int MIN_DIKTE = 1, MAX_DIKTE = 10;
+    /** De oude keuzes (een interface van 1.398) als getal. */
+    static final String[] GROOTTES = { "klein", "normaal", "groot" }; static final int[] GROOTTE_PCT = { 70, 100, 140 };
+    static final String[] DIKTES = { "dun", "normaal", "vet" }; static final int[] DIKTE_NR = { 1, 3, 5 };
     static final String[] PLEKKEN = { "midden", "boven", "onder", "herhaald" };
     static final String[] RICHTINGEN = { "omhoog", "horizontaal", "omlaag", "verticaal" };
     static final float[] HOEK = { -25, 0, 25, -90 };
@@ -30,16 +37,27 @@ final class IdMerk {
     }
 
     /** Zoals het watermerk altijd was: rood, 80%, normaal, vet, in het midden, schuin omhoog. */
-    static IdMerk standaard() { return new IdMerk(true, 0, 80, 1, 2, 0, 0); }
+    static IdMerk standaard() { return new IdMerk(true, 0, 80, 100, 5, 0, 0); }
 
     /** Uit het plan van de interface; zonder (een oudere interface) de standaard. */
     static IdMerk lees(JSONObject o) throws Exception {
         if (o == null) return standaard();
         boolean aan = o.optBoolean("aan", true);
-        int dekking = o.optInt("dekking", 80); boolean ok = false; for (int d : DEKKINGEN) ok |= d == dekking;
-        if (!ok) throw new Exception(Taal.T("Ongeldig watermerk"));
-        return new IdMerk(aan, index(KLEUREN, o.optString("kleur", "rood")), dekking, index(GROOTTES, o.optString("grootte", "normaal")),
-                index(DIKTES, o.optString("dikte", "vet")), index(PLEKKEN, o.optString("plek", "midden")), index(RICHTINGEN, o.optString("richting", "omhoog")));
+        int dekking = getal(o, "dekking", 80, MIN_DEKKING, MAX_DEKKING, null, null);
+        int grootte = getal(o, "grootte", 100, MIN_GROOTTE, MAX_GROOTTE, GROOTTES, GROOTTE_PCT);
+        int dikte = getal(o, "dikte", 5, MIN_DIKTE, MAX_DIKTE, DIKTES, DIKTE_NR);
+        return new IdMerk(aan, index(KLEUREN, o.optString("kleur", "rood")), dekking, grootte, dikte,
+                index(PLEKKEN, o.optString("plek", "midden")), index(RICHTINGEN, o.optString("richting", "omhoog")));
+    }
+
+    /** Een heel getal binnen de grenzen, of een van de oude woorden; anders geweigerd. */
+    private static int getal(JSONObject o, String k, int std, int min, int max, String[] woorden, int[] waarden) throws Exception {
+        Object v = o.opt(k); if (v == null) return std;
+        if (v instanceof String && woorden != null) return waarden[index(woorden, (String) v)];
+        if (!(v instanceof Number)) throw new Exception(Taal.T("Ongeldig watermerk"));
+        double d = ((Number) v).doubleValue();
+        if (d != Math.rint(d) || d < min || d > max) throw new Exception(Taal.T("Ongeldig watermerk"));
+        return (int) d;
     }
 
     private static int index(String[] lijst, String s) throws Exception {
@@ -52,7 +70,11 @@ final class IdMerk {
     boolean herhaald() { return plek == 3; }
 
     /** De lettergrootte vóór het passen op de pagina. */
-    float basis(int w, int h) { return Math.min(w, h) * .045f * FACTOR[grootte]; }
+    float basis(int w, int h) { return Math.min(w, h) * .045f * grootte / 100f; }
+    /** 0 dun, 1 gewoon, 2 vet (het lettertype). */
+    int gewicht() { return dikte <= 1 ? 0 : dikte <= 3 ? 1 : 2; }
+    /** De rand om de letters bij dikte 6 tot 10, als deel van de lettergrootte (0 = geen rand). */
+    float rand() { return dikte <= 5 ? 0f : (dikte - 5) * .02f; }
 
     /** Kleiner als de langste regel (gemeten op grootte size) niet past in de richting van de tekst. */
     float pas(float size, float langste, int w, int h) {

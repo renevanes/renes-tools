@@ -32,6 +32,8 @@ window.onIdCopyPicked=function(r){
   idc.pages.forEach(p=>p.checked=false); idc.page=Math.min(previous,r.pages-1); idc.result=''; $('#id-result').hidden=true; $('#id-work').hidden=false;
   idCopyKop(true);$('#id-pick').classList.add('tonal');idCopyStap('afschermen');
   idCopyLoad();
+  // Voor- en achterkant uit Stamgegevens: vaak is één kant genoeg (wens van Rene, 17-12-2026)
+  if(r.master&&idc.bron&&r.pages-previous===2&&idCopyWegKan())idCopyKantKiezen(previous);
 };
 function idCopyLoad(){
   if(!idc.revision||!idc.pages[idc.page])return;
@@ -60,48 +62,74 @@ function idCopyWatermarkChanged(){idc.pages.forEach(p=>p.checked=false);idCopyPa
  * dan bij de pagina's, de schakelaar voor schermafbeeldingen onder Afschermen (weggaan wist het werk, dus hij moet hier blijven). */
 function idCopyKop(bezig){
   $('#s-idcopy').classList.toggle('id-bezig',!!bezig);const rij=$('#id-sa-rij');if(!rij)return;
-  if(bezig)$('#id-stap-afschermen').insertBefore(rij,$('#id-naar-merk'));else $('#id-status').after(rij);
+  if(bezig)$('#id-meer-body').appendChild(rij);else $('#id-status').after(rij);
 }
 /** Een schakelaar (.tg) aan of uit: de kleur volgt de klasse on, schermlezers aria-checked. */
 function idTg(el,aan){el.classList.toggle('on',!!aan);el.setAttribute('aria-checked',aan?'true':'false');}
 /* Vergelijken met het origineel (wens van Rene, 17-12-2026): bij Controleren de zwarte vlakken en het watermerk even weg. Alleen het voorbeeld. */
-function idCopyToon(wat){idc.toon=idc.toon||{vlakken:true,merk:true};idc.toon[wat]=!idc.toon[wat];idCopyToonKnoppen();idCopyPaint();idCopyControls();}
-function idCopyToonKnoppen(){const tn_=idc.toon||{vlakken:true,merk:true},aan=idCopyMerk().aan;idTg($('#id-toon-vlakken'),tn_.vlakken);idTg($('#id-toon-merk'),tn_.merk);$('#id-toon-merk-rij').hidden=!aan;$('#id-toon-uit').hidden=aan;
-  $('#id-toon-uitleg').textContent=idCopyVerborgen()?t('Zet ze weer aan om de pagina te controleren.'):t('Zet ze uit om het origineel te zien. Dit verandert alleen het voorbeeld, niet de kopie.');}
-/** Verbergt het voorbeeld nu iets wat op de kopie komt? Dan kan de pagina niet als gecontroleerd worden afgevinkt. */
+// Wat zie je op de foto (wens van Rene, 17-12-2026: het origineel, alleen het watermerk of alleen de vlakken, bij elke stap). Alleen het voorbeeld, nooit de kopie.
+const ID_TOON={kopie:{vlakken:true,merk:true},origineel:{vlakken:false,merk:false},merk:{vlakken:false,merk:true},vlakken:{vlakken:true,merk:false}};
+function idCopyToonKies(k){idc.toon=k==='kopie'||!ID_TOON[k]?null:Object.assign({},ID_TOON[k]);idCopyToonKnoppen();idCopyPaint();idCopyControls();}
+function idCopyToonNu(){const tn_=idc.toon||ID_TOON.kopie,aan=idCopyMerk().aan,v=tn_.vlakken!==false,m=!aan||tn_.merk!==false;return v&&m?'kopie':v?'vlakken':m&&aan?'merk':'origineel';}
+function idCopyToonKnoppen(){const aan=idCopyMerk().aan,nu=idCopyToonNu();
+  document.querySelectorAll('#id-toon [data-toon]').forEach(b=>{const k=b.dataset.toon;b.hidden=!aan&&(k==='merk'||k==='vlakken');b.setAttribute('aria-checked',String(k===nu));});
+  $('#id-toon-uit').hidden=aan;$('#id-toon-uitleg').hidden=!idCopyVerborgen();}
 function idCopyVerborgen(){const tn_=idc.toon;return !!tn_&&(tn_.vlakken===false||(tn_.merk===false&&idCopyMerk().aan));}
-function idCopyToontNu(wat){return $('#id-work').dataset.stap!=='controleren'||!idc.toon||idc.toon[wat]!==false;}
+function idCopyToontNu(wat){return !idc.toon||idc.toon[wat]!==false;}
 /* Het watermerk: aan of uit en de opmaak (wens van Rene, 17-12-2026). De keuzes zoals IdMerk.java; bewaard in store idMerk.
  * Een app zonder idCopyMerkKan zet altijd het standaard watermerk: dan geen keuzes. Uit geldt alleen voor dit document (idc.merkUit). */
-const ID_MERK={kleur:['rood','zwart','grijs','blauw','wit'],dekking:[30,50,80],grootte:['klein','normaal','groot'],dikte:['dun','normaal','vet'],plek:['midden','boven','onder','herhaald'],richting:['omhoog','horizontaal','omlaag','verticaal']};
-const ID_MERK_STD={aan:true,kleur:'rood',dekking:80,grootte:'normaal',dikte:'vet',plek:'midden',richting:'omhoog'};
-const ID_MERK_RGB={rood:[160,25,25],zwart:[0,0,0],grijs:[110,110,110],blauw:[25,60,170],wit:[255,255,255]},ID_MERK_FACTOR={klein:.7,normaal:1,groot:1.4},ID_MERK_HOEK={omhoog:-25,horizontaal:0,omlaag:25,verticaal:-90};
+const ID_MERK={kleur:['rood','zwart','grijs','blauw','wit'],plek:['midden','boven','onder','herhaald'],richting:['omhoog','horizontaal','omlaag','verticaal']};
+/* Dekking (%), grootte (% van gewoon) en dikte (1 dun … 10) als getal met grenzen, zoals IdMerk.java (wens van Rene,
+ * 17-12-2026: "nog dikker, nog groter, met een redelijk maximum"). Een app van 1.398 kent alleen de oude stappen: dan
+ * rondt idCopyMerk af naar de dichtstbijzijnde (ID_MERK_OUD), zodat voorbeeld en kopie gelijk blijven. */
+const ID_MERK_GETAL={dekking:[10,100,5],grootte:[50,300,10],dikte:[1,10,1]};
+const ID_MERK_OUD={dekking:[30,50,80],grootte:{klein:70,normaal:100,groot:140},dikte:{dun:1,normaal:3,vet:5}};
+const ID_MERK_STD={aan:true,kleur:'rood',dekking:80,grootte:100,dikte:5,plek:'midden',richting:'omhoog'};
+const ID_MERK_RGB={rood:[160,25,25],zwart:[0,0,0],grijs:[110,110,110],blauw:[25,60,170],wit:[255,255,255]},ID_MERK_HOEK={omhoog:-25,horizontaal:0,omlaag:25,verticaal:-90};
 function idCopyMerkKan(){return typeof Android.idCopyMerkKan==='function';}
+function idCopyMerkVrij(){return typeof Android.idCopyMerkVrij==='function';}
+function idCopyMerkGetal(k,v){
+  const [min,max]=ID_MERK_GETAL[k],oud=ID_MERK_OUD[k];if(typeof v==='string'&&!Array.isArray(oud)&&v in oud)v=oud[v];
+  v=Math.round(+v);if(!Number.isFinite(v))return ID_MERK_STD[k];v=Math.max(min,Math.min(max,v));
+  if(!idCopyMerkVrij()){const lijst=Array.isArray(oud)?oud:Object.values(oud);v=lijst.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);}
+  return v;
+}
 function idCopyMerk(){
   if(!idCopyMerkKan())return Object.assign({},ID_MERK_STD);
   const o=store.get('idMerk',{})||{},m=Object.assign({},ID_MERK_STD);m.aan=!idc.merkUit;
-  for(const k of Object.keys(ID_MERK)){const v=k==='dekking'?+o[k]:o[k];if(ID_MERK[k].includes(v))m[k]=v;}
+  for(const k of Object.keys(ID_MERK))if(ID_MERK[k].includes(o[k]))m[k]=o[k];
+  for(const k of Object.keys(ID_MERK_GETAL))m[k]=idCopyMerkGetal(k,k in o?o[k]:ID_MERK_STD[k]);
   return m;
 }
+/** Het watermerk voor Java: een app van 1.398 krijgt de oude woorden. */
+function idCopyMerkPlan(){
+  const m=idCopyMerk();if(idCopyMerkVrij())return m;
+  const woord=(k)=>{const o=ID_MERK_OUD[k];return Object.keys(o).find(w=>o[w]===m[k])||Object.keys(o)[1];};
+  return Object.assign({},m,{grootte:woord('grootte'),dikte:woord('dikte')});
+}
+function idCopyMerkTekst(k,v){return k==='dikte'?(v<=1?t('dun'):v<=3?t('gewoon'):v<=5?t('vet'):t('extra vet ({n})',{n:v})):fmtNum(v)+'%';}
 // een ander watermerk = alle pagina's opnieuw bekijken (zoals idCopyWatermarkChanged)
 function idCopyMerkBewaar(m){const o=Object.assign({},m);delete o.aan;store.set('idMerk',o);idc.pages.forEach(p=>p.checked=false);idCopyMerkToon();idCopyPaint();idCopyControls();}
 function idCopyMerkAan(){idc.merkUit=!idc.merkUit;idCopyMerkBewaar(idCopyMerk());}
-function idCopyMerkZet(){const m=idCopyMerk();for(const k of Object.keys(ID_MERK)){const el=$('#id-merk-'+k),v=k==='dekking'?+el.value:el.value;if(ID_MERK[k].includes(v))m[k]=v;}idCopyMerkBewaar(m);}
+function idCopyMerkZet(){const m=idCopyMerk();for(const k of Object.keys(ID_MERK)){const v=$('#id-merk-'+k).value;if(ID_MERK[k].includes(v))m[k]=v;}for(const k of Object.keys(ID_MERK_GETAL))m[k]=idCopyMerkGetal(k,$('#id-merk-'+k).value);idCopyMerkBewaar(m);}
 function idCopyMerkStandaard(){idCopyMerkBewaar(Object.assign({},ID_MERK_STD,{aan:idCopyMerk().aan}));}
 function idCopyMerkToon(){
   const kan=idCopyMerkKan(),m=idCopyMerk();$('#id-merk-rij').hidden=!kan;$('#id-merk-opmaak').hidden=!kan||!m.aan;$('#id-merk-uit').hidden=m.aan;
   idTg($('#id-merk-aan'),m.aan);$('#id-merk-st').textContent=m.aan?t('Ontvanger, doel en datum over de kopie'):t('Uit: de kopie krijgt geen watermerk');
   for(const k of Object.keys(ID_MERK))$('#id-merk-'+k).value=String(m[k]);
+  for(const k of Object.keys(ID_MERK_GETAL)){const el=$('#id-merk-'+k),[min,max,stap]=ID_MERK_GETAL[k];el.min=min;el.max=max;el.step=idCopyMerkVrij()?stap:1;el.value=String(m[k]);const tk=idCopyMerkTekst(k,m[k]);$('#id-merk-'+k+'-n').textContent=tk;el.setAttribute('aria-valuetext',tk);}
   ['id-recipient','id-purpose','id-date'].forEach(id=>$('#'+id).required=m.aan);idCopyToonKnoppen();
 }
 /** Het watermerk tekenen zoals IdCopy.stamp (zelfde grootte, plekken en richting; IdMerk.java). */
 function idCopyMerkTeken(ctx,w,h,lines,m){
-  const gewicht=m.dikte==='dun'?'300 ':m.dikte==='vet'?'bold ':'',basis=Math.min(w,h)*.045*ID_MERK_FACTOR[m.grootte],hoek=ID_MERK_HOEK[m.richting],herh=m.plek==='herhaald';
+  const gewicht=m.dikte<=1?'300 ':m.dikte>=4?'bold ':'',basis=Math.min(w,h)*.045*m.grootte/100,hoek=ID_MERK_HOEK[m.richting],herh=m.plek==='herhaald',rand=m.dikte<=5?0:(m.dikte-5)*.02;
   ctx.font=gewicht+basis+'px sans-serif';const langste=Math.max(1,...lines.map(s=>ctx.measureText(s).width));
   const lengte=(Math.abs(hoek)>45?h:w)*(herh?.8:.9),size=Math.min(basis,basis*lengte/langste),blokB=langste*size/basis,blokH=lines.length*size*1.35;
-  const c=ID_MERK_RGB[m.kleur];ctx.save();ctx.fillStyle='rgba('+c.join(',')+','+(Math.round(m.dekking*2.55)/255)+')';ctx.font=gewicht+size+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  for(const [x,y] of idCopyMerkPlekken(m,w,h,blokB,blokH)){ctx.save();ctx.translate(x,y);ctx.rotate(hoek*Math.PI/180);lines.forEach((line,i)=>ctx.fillText(line,0,(i-(lines.length-1)/2)*size*1.35+size*.35));ctx.restore();}
-  ctx.restore();
+  // eerst ondoorzichtig op een eigen laag, dan met de dekking erop: de rand (dikte 6-10) over de letters wordt zo niet donkerder, zoals FILL_AND_STROKE in IdCopy.stamp
+  const c=ID_MERK_RGB[m.kleur],laag=document.createElement('canvas');laag.width=w;laag.height=h;const x2=laag.getContext('2d');
+  x2.fillStyle=x2.strokeStyle='rgb('+c.join(',')+')';x2.font=gewicht+size+'px sans-serif';x2.textAlign='center';x2.textBaseline='alphabetic';x2.lineJoin='round';x2.lineWidth=size*rand;
+  for(const [x,y] of idCopyMerkPlekken(m,w,h,blokB,blokH)){x2.save();x2.translate(x,y);x2.rotate(hoek*Math.PI/180);lines.forEach((line,i)=>{const yy=(i-(lines.length-1)/2)*size*1.35+size*.35;x2.fillText(line,0,yy);if(rand)x2.strokeText(line,0,yy);});x2.restore();}
+  ctx.save();ctx.globalAlpha=Math.round(m.dekking*2.55)/255;ctx.drawImage(laag,0,0);ctx.restore();
 }
 /** Zoals IdMerk.plekken: het midden van elk tekstblok (hooguit IdMerk.MAX_HERHAALD). */
 const ID_MERK_MAX=200;
@@ -116,15 +144,16 @@ function idCopyPaint(){
   const c=$('#id-layer'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!idc.meta)return;
   ctx.fillStyle='#000000';ctx.globalAlpha=1;
   const p=idc.pages[idc.page];
-  if(idCopyToontNu('vlakken')){for(const r of idCopyVlakken(p).concat(idc.draft?[idc.draft]:[]))ctx.fillRect(Math.floor(r[0]*c.width),Math.floor(r[1]*c.height),Math.ceil(r[2]*c.width)+1,Math.ceil(r[3]*c.height)+1);idCopyPaintNamen(ctx,c,p);}
+  {const vl=idCopyToontNu('vlakken');for(const r of (vl?idCopyVlakken(p):[]).concat(idc.draft?[idc.draft]:[]))ctx.fillRect(Math.floor(r[0]*c.width),Math.floor(r[1]*c.height),Math.ceil(r[2]*c.width)+1,Math.ceil(r[3]*c.height)+1);if(vl)idCopyPaintNamen(ctx,c,p);}
   idCopyPaintKeuze(ctx,c);ctx.fillStyle='#000000';
   const m=idCopyMerk();if(m.aan&&idCopyToontNu('merk'))idCopyMerkTeken(ctx,c.width,c.height,idCopyWatermark().split('\n'),m);
 }
 function idCopyControls(){
   const p=idc.pages[idc.page],blocked=idc.busy||idc.loading;
   $('#id-pick').disabled=blocked||idc.pages.length>=4;$('#id-meer').disabled=blocked||idc.pages.length>=4;
+  $('#id-weg').hidden=!idCopyWegKan()||idc.pages.length<2;$('#id-weg').disabled=blocked;
   $('#id-prev').disabled=blocked||idc.page<=0;$('#id-next').disabled=blocked||idc.page>=idc.pages.length-1;
-  $('#id-page').textContent=p?t('Pagina {n} van {totaal}',{n:idc.page+1,totaal:idc.pages.length}):'';
+  {const pg=$('#id-page');pg.textContent=p?(idc.page+1)+'/'+idc.pages.length:'';if(p)pg.setAttribute('aria-label',t('Pagina {n} van {totaal}',{n:idc.page+1,totaal:idc.pages.length}));else pg.removeAttribute('aria-label');}
   $('#id-masks').textContent=p?tn(idCopyVlakken(p).length,'Eén afschermvlak','{n} afschermvlakken'):'';
   const zoekt=!!p&&p.herken==='bezig'; // eerst weten wat er zwart wordt, dan pas controleren
   ['id-turn','id-add','id-voorstel'].forEach(id=>$('#'+id).disabled=blocked||!idc.meta);$('#id-checked').disabled=blocked||!idc.meta||zoekt||idCopyVerborgen();
@@ -136,6 +165,34 @@ function idCopyControls(){
   idCopyKeuzeToon();idCopyNog();
   const fields=['id-recipient','id-purpose','id-date'];fields.forEach(id=>$('#'+id).disabled=idc.busy);
   $('#id-save').disabled=blocked||idc.pages.some(q=>q.herken==='bezig')||!idc.pages.length||!idc.pages.every(q=>q.checked)||!idc.pages.some(q=>idCopyVlakken(q).length)||(idCopyMerk().aan&&fields.some(id=>!$('#'+id).value.trim()));
+}
+/* Een pagina weghalen (wens van Rene, 17-12-2026: "alleen de voorzijde, niet standaard beide zijdes"). Java haalt het
+ * werkbestand weg en geeft een nieuwe revisie; de andere pagina's houden hun vlakken, velden en vinkje. */
+function idCopyWegKan(){return typeof Android.idCopyWeg==='function';}
+function idCopyWegVraag(){
+  if(idc.busy||idc.loading||idc.pages.length<2)return;const i=idc.page;
+  askConfirm(t('Pagina {n} weghalen?',{n:i+1}),t('Deze pagina gaat dan niet mee in de kopie. Je oorspronkelijke bestand blijft zoals het is.'),t('Weghalen'),()=>idCopyWeg(i));
+}
+function idCopyWeg(i){
+  if(idc.busy||idc.loading||idc.pages.length<2||!idc.pages[i]||!idCopyWegKan())return false;
+  let r;try{r=JSON.parse(Android.idCopyWeg(idc.revision,i));}catch(e){r={error:'Ongeldige pagina'};}
+  if(r.error||!r.revision){toast(t(r.error||'Ongeldige pagina'));return false;}
+  const oud=idc.revision;idc.revision=r.revision;idc.pages.splice(i,1);
+  // de herkenning hoort bij de revisie: zet de sleutel om, zodat herkende velden blijven; een lopende zoektocht begint opnieuw
+  idc.pages.forEach(q=>{if(q.herken==='bezig'){q.herken='';q.veldKey='';}else if(q.veldKey&&q.veldKey.startsWith(oud+'|'))q.veldKey=r.revision+q.veldKey.slice(oud.length);});
+  if(idc.pages.length!==r.pages){idc.pages.length=Math.min(idc.pages.length,r.pages);}
+  idc.page=Math.min(i,idc.pages.length-1);idc.melding=t('Pagina weggehaald.');idCopyLoad();return true;
+}
+/** Uit Stamgegevens kwamen voor- en achterkant: kies wat mee moet. Sluiten zonder keuze = beide houden. */
+function idCopyKantKiezen(vanaf){
+  openSheet(t('Welke kant gaat mee?'),t('Vaak is alleen de voorkant nodig. Je kunt later nog een pagina weghalen of toevoegen.'),[
+    [t('Alleen de voorkant'),()=>idCopyKantHou(vanaf,0),'document'],[t('Alleen de achterkant'),()=>idCopyKantHou(vanaf,1),'document'],[t('Beide kanten'),()=>{},'copy']]);
+}
+function idCopyKantHou(vanaf,kant){
+  if(idc.pages.length<vanaf+2)return;
+  // wacht tot de eerste pagina geladen is (Java en de interface tegelijk)
+  if(idc.busy||idc.loading){setTimeout(()=>idCopyKantHou(vanaf,kant),150);return;}
+  idCopyWeg(vanaf+(kant?0:1));
 }
 function idCopyPage(delta){if(idc.busy||idc.loading)return;idc.page=Math.max(0,Math.min(idc.pages.length-1,idc.page+delta));idCopyLoad();}
 function idCopyTurn(){
@@ -162,10 +219,10 @@ function idCopyChecked(on){if(idc.pages[idc.page])idc.pages[idc.page].checked=on
  * Vlak tekenen alleen als Rene dat kiest (wens van Rene, 16-12-2026: niet meteen een zwarte balk). */
 function idCopyModus(m){
   idc.modus=m==='teken'?'teken':'schuif';idc.point=null;idc.draft=null;idc.sleep=null;
-  for(const [id,aan] of [['id-modus-schuif',idc.modus==='schuif'],['id-modus-teken',idc.modus==='teken']])$('#'+id).setAttribute('aria-checked',aan?'true':'false');
+  $('#id-modus-teken').setAttribute('aria-pressed',idc.modus==='teken'?'true':'false');
   $('#id-layer').classList.toggle('teken',idc.modus==='teken');
-  $('#id-modus-uitleg').textContent=idc.modus==='teken'?t('Sleep over wat weg moet: dat wordt een zwart vlak.'):t('Tik op een vlak om het te verschuiven; het hoekje rechtsonder maakt het groter.');
-  if(idc.meta)idCopyPaint();
+  $('#id-modus-uitleg').textContent=idc.modus==='teken'?t('Sleep over wat weg moet: dat wordt een zwart vlak. Tik nog eens op het potlood om te stoppen.'):'';
+  if(idc.modus==='teken'&&!idCopyToontNu('vlakken'))idCopyToonKies('kopie');else if(idc.meta)idCopyPaint();
 }
 /* Stappen in de volgorde waarin je werkt (wens van Rene, 17-12-2026: "veel gebruiksvriendelijker"): Afschermen (velden en
  * vlakken), Watermerk, Controleren (het voorbeeld van de kopie, per pagina afvinken, maken). Terug = een stap terug. */
@@ -208,7 +265,7 @@ window.addEventListener('resize',()=>{if(current==='idcopy'&&idc.meta)idCopyFit(
 /* Het vlak onder de vinger (het kleinste; velden die aan staan en eigen vlakken), met wat ruimte voor een vinger. */
 function idCopyItems(p){return (p.velden||[]).map((v,i)=>v.aan?{soort:'veld',i,rect:v.rect}:null).filter(Boolean).concat(p.rects.map((r,i)=>({soort:'eigen',i,rect:r})));}
 function idCopyRaak(q){
-  const p=idc.pages[idc.page];if(!p)return null;const b=$('#id-layer').getBoundingClientRect(),tx=14/Math.max(1,b.width),ty=14/Math.max(1,b.height);
+  const p=idc.pages[idc.page];if(!p||!idCopyToontNu('vlakken'))return null;const b=$('#id-layer').getBoundingClientRect(),tx=14/Math.max(1,b.width),ty=14/Math.max(1,b.height);
   const in_=r=>q[0]>=r[0]-tx&&q[0]<=r[0]+r[2]+tx&&q[1]>=r[1]-ty&&q[1]<=r[1]+r[3]+ty;
   return idCopyItems(p).filter(x=>in_(x.rect)).sort((a,c)=>a.rect[2]*a.rect[3]-c.rect[2]*c.rect[3])[0]||null;
 }
@@ -266,7 +323,7 @@ $('#id-layer').addEventListener('pointerup',()=>{
   const r=idc.draft;idc.point=null;idc.draft=null;if(r&&r[2]>.002&&r[3]>.002)idCopyAdd(r);else idCopyPaint();
 });
 $('#id-layer').addEventListener('pointercancel',()=>{idc.point=null;idc.draft=null;if(idc.sleep){const d=idc.sleep,p=idc.pages[idc.page];idc.sleep=null;if(d.bewogen&&p&&p.terug&&p.terug.length)idCopyZetStand(p,p.terug.pop());}idCopyPaint();});
-function idCopySave(){if($('#id-save').disabled)return;idc.laatste={ontvanger:$('#id-recipient').value.trim(),doel:$('#id-purpose').value.trim(),datum:$('#id-date').value};idc.busy=true;uiWachtTekst($('#id-status'),t('Afgeschermde kopie maken…'));idCopyControls();Android.idCopySave(idc.revision,JSON.stringify({pages:idc.pages.map(p=>({turn:p.turn,checked:!!p.checked,rects:idCopyVlakken(p),ops:p.ops||undefined})),watermark:idCopyMerk().aan?idCopyWatermark():'',merk:idCopyMerkKan()?idCopyMerk():undefined}));}
+function idCopySave(){if($('#id-save').disabled)return;idc.laatste={ontvanger:$('#id-recipient').value.trim(),doel:$('#id-purpose').value.trim(),datum:$('#id-date').value};idc.busy=true;uiWachtTekst($('#id-status'),t('Afgeschermde kopie maken…'));idCopyControls();Android.idCopySave(idc.revision,JSON.stringify({pages:idc.pages.map(p=>({turn:p.turn,checked:!!p.checked,rects:idCopyVlakken(p),ops:p.ops||undefined})),watermark:idCopyMerk().aan?idCopyWatermark():'',merk:idCopyMerkKan()?idCopyMerkPlan():undefined}));}
 window.onIdCopySaved=function(r){
   if(current!=='idcopy'||r.session!==idc.session||r.revision!==idc.revision)return;idc.busy=false;
   if(r.error){$('#id-status').textContent=t(r.error);idCopyControls();return;}
@@ -512,7 +569,7 @@ function idCopyVeldenToon(){
 /** Een veld uit de lijst op de foto kiezen, zodat Rene het meteen kan verschuiven. */
 function idCopyWijs(i){
   const p=idc.pages[idc.page];if(!p||!p.velden[i]||!p.velden[i].aan||idc.busy||idc.loading)return;
-  idCopyModus('schuif');idc.sel={soort:'veld',i};idCopyPaint();idCopyKeuzeToon();idCopyControls();const f=$('#id-foto');if(f&&f.scrollIntoView)f.scrollIntoView({block:'start',behavior:'smooth'});
+  idCopyModus('schuif');if(!idCopyToontNu('vlakken'))idc.toon=null,idCopyToonKnoppen();idc.sel={soort:'veld',i};idCopyPaint();idCopyKeuzeToon();idCopyControls();const f=$('#id-foto');if(f&&f.scrollIntoView)f.scrollIntoView({block:'start',behavior:'smooth'});
   // vergroot: het vlak in beeld schuiven
   const sc=$('#id-scroll'),pa=$('#id-paper'),r=p.velden[i].rect;if(sc&&pa&&idc.bz.zoom>1.001){sc.scrollLeft=Math.max(0,(r[0]+r[2]/2)*pa.offsetWidth-sc.clientWidth/2);sc.scrollTop=Math.max(0,(r[1]+r[3]/2)*pa.offsetHeight-sc.clientHeight/2);}
   const weg=$('#id-keuze-weg');if(weg)weg.focus({preventScroll:true});

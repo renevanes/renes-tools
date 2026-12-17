@@ -137,6 +137,18 @@ final class IdCopy {
         try (FileInputStream in = new FileInputStream(f)) { return in.read(header) == 5 && "%PDF-".equals(new String(header, java.nio.charset.StandardCharsets.US_ASCII)); }
     }
 
+    /** Eén pagina weghalen (wens van Rene, 17-12-2026: vaak is alleen de voorzijde nodig). Het werkbestand gaat weg als
+     *  geen andere pagina het nog gebruikt (een PDF geeft meer pagina's uit één bestand). Daarna een nieuwe revisie. */
+    synchronized JSONObject weg(String token, int index) throws Exception {
+        check(token);
+        if (index < 0 || index >= pages.size() || pages.size() < 2) throw new Exception(Taal.T("Ongeldige pagina"));
+        Source s = pages.remove(index);
+        boolean gedeeld = false; for (Source o : pages) if (o.file.equals(s.file)) gedeeld = true;
+        if (!gedeeld && !s.file.delete() && s.file.exists()) synchronized (PENDING) { PENDING.add(s.file); }
+        revision = java.util.UUID.randomUUID().toString();
+        return new JSONObject().put("revision", revision).put("pages", pages.size());
+    }
+
     private void check(String token) throws Exception {
         if (closed || revision.isEmpty() || !revision.equals(token) || pages.isEmpty()) throw new Exception(Taal.T("Kies de ID-kopie opnieuw"));
     }
@@ -345,11 +357,13 @@ final class IdCopy {
         int w = b.getWidth(), h = b.getHeight();
         Canvas canvas = new Canvas(b); Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(merk.argb());
-        paint.setTypeface(merk.dikte == 0 ? android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
-                : android.graphics.Typeface.create("sans-serif", merk.dikte == 2 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
+        paint.setTypeface(merk.gewicht() == 0 ? android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+                : android.graphics.Typeface.create("sans-serif", merk.gewicht() == 2 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
         String[] lines = text.split("\n"); float size = merk.basis(w, h); paint.setTextSize(size);
         float longest = 1; for (String line : lines) longest = Math.max(longest, paint.measureText(line));
         size = merk.pas(size, longest, w, h); paint.setTextSize(size); paint.setTextAlign(Paint.Align.CENTER);
+        // dikker dan vet: een rand in dezelfde kleur om de letters (zoals strokeText in het voorbeeld)
+        if (merk.rand() > 0) { paint.setStyle(Paint.Style.FILL_AND_STROKE); paint.setStrokeWidth(size * merk.rand()); paint.setStrokeJoin(Paint.Join.ROUND); }
         float blokB = longest * size / merk.basis(w, h), blokH = lines.length * size * 1.35f;
         for (float[] m : merk.plekken(w, h, blokB, blokH)) {
             canvas.save(); canvas.rotate(merk.hoek(), m[0], m[1]);

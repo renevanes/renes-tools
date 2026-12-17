@@ -223,6 +223,13 @@ public class FeatureBridge {
     }
     /** Kent deze app de keuzes voor het watermerk van een ID-kopie (aan of uit, opmaak: IdMerk)? */
     @JavascriptInterface public boolean idCopyMerkKan() { return true; }
+    /** Dekking, grootte en dikte als getal (IdMerk.MIN_…/MAX_…); een app zonder kent alleen de oude stappen. */
+    @JavascriptInterface public boolean idCopyMerkVrij() { return true; }
+    /** Eén pagina uit het werk weghalen (alleen de voorzijde mee); antwoord {revision, pages} of {error}. */
+    @JavascriptInterface public String idCopyWeg(String revision, int page) {
+        try { if (!a.idScreen) throw new Exception(Taal.T("Kies de ID-kopie opnieuw")); return a.idCopy.weg(revision, page).toString(); }
+        catch (Throwable e) { return PdfTools.err(e); }
+    }
     @JavascriptInterface public void idCopySave(String revision, String plan) {
         final IdCopy store = a.idCopy; final String session = a.idSession;
         final boolean masterBound=a.masterIdBound;final String masterToken=a.masterSession.consumerToken();final boolean masterFg=a.masterForeground;

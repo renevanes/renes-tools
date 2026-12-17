@@ -28,7 +28,7 @@ const path=require('path');
   await p.click('#id-velden .idveld-regel:has(input[data-veld=bsn]) .idveld-wijs');
   assert.deepEqual(await p.evaluate(()=>[idc.sel&&idc.pages[0].velden[idc.sel.i].veld,$('#id-keuze').hidden]),['bsn',false],'Aanwijzen: het vlak is gekozen');
   await p.click('#id-tab-controleren');assert.equal(await p.isVisible('#id-layer'),true,'foto ook bij Controleren');
-  assert.deepEqual(await p.evaluate(()=>[$('.id-gereedschap').offsetParent,$('#id-turn').offsetParent,idc.sel]),[null,null,null],'bij Controleren geen gereedschap');
+  assert.deepEqual(await p.evaluate(()=>[$('#id-modus-teken').offsetParent,$('#id-turn').offsetParent,idc.sel]),[null,null,null],'bij Controleren geen gereedschap');
   await p.click('#id-tab-afschermen');
   await p.locator('#id-velden input[data-veld=strook]').uncheck();
   assert.equal(await p.locator('#id-velden .idveld-regel:has(input[data-veld=strook]) .idveld-wijs').isDisabled(),true,'uit: niets aan te wijzen');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'veld uitgezet: niet meer afgeschermd');
@@ -40,7 +40,7 @@ const path=require('path');
   await p.click('#id-undo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);assert.equal(await p.locator('#id-undo').isDisabled(),true);
   await p.click('#id-redo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'opnieuw');await p.click('#id-redo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);
   // Verschuiven (standaard): een zwart vlak oppakken en naar de goede plek slepen, geen nieuw vlak
-  assert.equal(await p.getAttribute('#id-modus-schuif','aria-checked'),'true');
+  assert.equal(await p.getAttribute('#id-modus-teken','aria-pressed'),'false');
   await p.locator('#id-layer').scrollIntoViewIfNeeded();
   const vb=await p.locator('#id-layer').boundingBox(),bsn=await p.evaluate(()=>idc.pages[0].velden.find(v=>v.veld==='bsn').rect.slice());
   const cx=vb.x+(bsn[0]+bsn[2]/2)*vb.width,cy=vb.y+(bsn[1]+bsn[3]/2)*vb.height;

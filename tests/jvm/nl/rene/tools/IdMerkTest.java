@@ -15,13 +15,19 @@ public class IdMerkTest {
         check(Math.abs(std.basis(1000, 600) - 27f) < 1e-3, "lettergrootte zoals altijd (4,5% van de korte kant)");
         IdMerk m = IdMerk.lees(new JSONObject("{\"aan\":false,\"kleur\":\"blauw\",\"dekking\":30,\"grootte\":\"groot\",\"dikte\":\"dun\",\"plek\":\"onder\",\"richting\":\"verticaal\"}"));
         check(!m.aan, "uit gezet");
-        check(m.hoek() == -90 && m.dikte == 0, "verticaal en dun");
+        check(m.hoek() == -90 && m.dikte == 1 && m.gewicht() == 0 && m.rand() == 0, "verticaal en dun (het oude woord)");
         check((m.argb() >>> 24) == 77 && (m.argb() & 0xffffff) == ((25 << 16) | (60 << 8) | 170), "blauw met 30% dekking");
         check(Math.abs(m.basis(1000, 600) - 27f * 1.4f) < 1e-3, "groot = 1,4 keer");
         float[][] onder = m.plekken(1000, 600, 300, 60);
         check(onder.length == 1 && onder[0][0] == 500 && Math.abs(onder[0][1] - 480) < 1e-3, "onder: midden onderaan");
         check(weigert("{\"kleur\":\"paars\"}"), "onbekende kleur geweigerd");
-        check(weigert("{\"dekking\":100}"), "onbekende dekking geweigerd");
+        check(weigert("{\"dekking\":5}") && weigert("{\"dekking\":101}") && weigert("{\"dekking\":50.5}") && weigert("{\"dekking\":\"80\"}"), "dekking buiten 10-100 of geen heel getal geweigerd");
+        // getallen (wens van Rene: nog dikker en groter, met een redelijk maximum)
+        IdMerk g = IdMerk.lees(new JSONObject("{\"dekking\":100,\"grootte\":300,\"dikte\":10}"));
+        check((g.argb() >>> 24) == 255 && Math.abs(g.basis(1000, 600) - 27f * 3f) < 1e-3, "100% dekking en 3 keer zo groot");
+        check(g.gewicht() == 2 && Math.abs(g.rand() - .1f) < 1e-6, "dikte 10: vet met een rand van 10% van de letter");
+        check(IdMerk.lees(new JSONObject("{\"dikte\":5}")).rand() == 0 && IdMerk.lees(new JSONObject("{\"dikte\":3}")).gewicht() == 1, "dikte 5 vet zonder rand, 3 gewoon");
+        check(weigert("{\"grootte\":310}") && weigert("{\"grootte\":40}") && weigert("{\"dikte\":11}") && weigert("{\"dikte\":0}") && weigert("{\"dikte\":\"extra\"}"), "grootte en dikte buiten de grenzen geweigerd");
         check(weigert("{\"plek\":\"links\"}"), "onbekende plek geweigerd");
         check(weigert("{\"richting\":\"<script>\"}"), "onbekende richting geweigerd");
         // verticaal: de tekst moet in de hoogte passen, niet in de breedte

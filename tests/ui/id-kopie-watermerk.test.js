@@ -15,7 +15,7 @@ const path=require('path');
   // Bovenaan alleen nog de statusregel; Pagina toevoegen staat bij de pagina's, de schakelaar voor schermafbeeldingen bij Afschermen
   for(const sel of ['#id-pick','.id-intro'])assert.equal(await p.isVisible(sel),false,sel+' weg na het kiezen');
   assert.equal(await p.isVisible('#id-meer'),true,'Pagina toevoegen bij de pagina\'s');
-  assert.equal(await p.evaluate(()=>$('#id-sa-rij').parentElement.id),'id-stap-afschermen');
+  assert.equal(await p.evaluate(()=>$('#id-sa-rij').parentElement.id),'id-meer-body','schermafbeeldingen onder Meer bij Afschermen');
   // De stappen in de volgorde waarin je werkt: Afschermen, Watermerk, Controleren; terug = een stap terug
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#id-stappen [role=tab]')].map(b=>b.textContent)),['1. Afschermen','2. Watermerk','3. Controleren']);
   assert.equal(await p.evaluate(()=>uiTabNu('#id-stappen')),'afschermen','begint bij Afschermen');
@@ -33,16 +33,19 @@ const path=require('path');
   // Schakelaars tonen hun stand (fout in 1.398: aan zag eruit als uit)
   const tgOk=()=>p.evaluate(()=>[...document.querySelectorAll('#s-idcopy .tg')].every(b=>b.classList.contains('on')===(b.getAttribute('aria-checked')==='true')));
   assert.equal(await tgOk(),true,'de kleur van elke schakelaar klopt met zijn stand');
-  // Vergelijken: zonder zwarte vlakken en watermerk is het voorbeeld het origineel (alleen bij Controleren)
+  // Vergelijken (wens van Rene, 17-12-2026): boven de foto Kopie, Origineel, alleen het watermerk of alleen de vlakken, bij elke stap
   const inkt=()=>p.evaluate(()=>{const c=$('#id-layer'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n;});
-  const alles=await inkt();assert.ok(alles>0);
-  await p.click('#id-toon-vlakken');assert.equal(await p.getAttribute('#id-toon-vlakken','aria-checked'),'false');assert.equal(await tgOk(),true);
-  const alleenMerk=await inkt();assert.ok(alleenMerk>0&&alleenMerk<alles,'zonder vlakken: alleen het watermerk');
-  assert.equal(await p.locator('#id-checked').isDisabled(),true,'niet afvinken als het voorbeeld iets verbergt');
-  await p.click('#id-toon-merk');assert.equal(await inkt(),0,'zonder vlakken en watermerk: het origineel');
+  const toon=k=>p.click('#id-toon [data-toon='+k+']'),gekozen=()=>p.evaluate(()=>document.querySelector('#id-toon [aria-checked=true]').dataset.toon);
+  const alles=await inkt();assert.ok(alles>0);assert.equal(await gekozen(),'kopie');
+  await toon('merk');assert.equal(await gekozen(),'merk');
+  const alleenMerk=await inkt();assert.ok(alleenMerk>0&&alleenMerk<alles,'alleen het watermerk');
+  assert.equal(await p.locator('#id-checked').isDisabled(),true,'niet afvinken als het voorbeeld iets verbergt');assert.equal(await p.isVisible('#id-toon-uitleg'),true,'zegt hoe het weer kan');
+  await toon('vlakken');const alleenVlak=await inkt();assert.ok(alleenVlak>0&&alleenVlak<alles,'alleen de vlakken');assert.notEqual(alleenVlak,alleenMerk);
+  await toon('origineel');assert.equal(await inkt(),0,'het origineel');
   assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2,'alleen het voorbeeld verandert, de vlakken blijven');
-  await p.click('#id-tab-afschermen');assert.ok(await inkt()>0,'bij Afschermen staan de vlakken er altijd');
-  await p.click('#id-tab-controleren');await p.click('#id-toon-vlakken');await p.click('#id-toon-merk');assert.equal(await inkt(),alles);assert.equal(await p.locator('#id-checked').isDisabled(),false);
+  await p.click('#id-tab-afschermen');assert.equal(await inkt(),0,'ook bij Afschermen het origineel');assert.equal(await gekozen(),'origineel');
+  await p.click('#id-modus-teken');assert.equal(await gekozen(),'kopie','tekenen toont de vlakken weer');assert.ok(await inkt()>0);await p.click('#id-modus-teken');
+  await p.click('#id-tab-controleren');await toon('kopie');assert.equal(await inkt(),alles);assert.equal(await p.locator('#id-checked').isDisabled(),false);assert.equal(await p.isVisible('#id-toon-uitleg'),false);
   // Unieke namen: twee pasfoto's = Pasfoto en Kleine pasfoto
   await p.evaluate(()=>{const q=idc.pages[0];q.velden.push({veld:'pasfoto',rect:[.7,.5,.1,.15],bron:'herkend',aan:true},{veld:'pasfoto',rect:[.05,.2,.3,.6],bron:'herkend',aan:true});idCopyVeldenToon();});
   const namen=await p.evaluate(()=>[...document.querySelectorAll('#id-velden .idveld b')].map(e=>e.textContent));
@@ -55,18 +58,23 @@ const path=require('path');
   await p.evaluate(()=>{idc.pages.forEach(q=>q.checked=true);idCopyControls();});
   await p.click('#id-tab-watermerk');assert.equal(await p.getAttribute('#id-merk-aan','aria-checked'),'true');assert.equal(await p.isVisible('#id-merk-opmaak'),true);
   await p.evaluate(()=>$('#id-merk-opmaak').open=true);
-  await p.selectOption('#id-merk-kleur','blauw');await p.selectOption('#id-merk-plek','herhaald');await p.selectOption('#id-merk-richting','horizontaal');await p.selectOption('#id-merk-dekking','30');
-  assert.deepEqual(await p.evaluate(()=>store.get('idMerk')),{kleur:'blauw',dekking:30,grootte:'normaal',dikte:'vet',plek:'herhaald',richting:'horizontaal'});
+  await p.selectOption('#id-merk-kleur','blauw');await p.selectOption('#id-merk-plek','herhaald');await p.selectOption('#id-merk-richting','horizontaal');await p.fill('#id-merk-dekking','30');
+  await p.fill('#id-merk-grootte','250');await p.fill('#id-merk-dikte','9');
+  assert.deepEqual(await p.evaluate(()=>store.get('idMerk')),{kleur:'blauw',dekking:30,grootte:250,dikte:9,plek:'herhaald',richting:'horizontaal'});
+  assert.deepEqual(await p.evaluate(()=>[$('#id-merk-grootte-n').textContent,$('#id-merk-dikte-n').textContent]),['250%','extra vet (9)'],'de waarde staat erbij');
+  // een oude opslag (woorden) wordt een getal; een app van 1.398 krijgt de oude stappen en woorden
+  assert.equal(await p.evaluate(()=>{const o=store.get('idMerk');store.set('idMerk',Object.assign({},o,{grootte:'groot',dikte:'dun'}));const m=idCopyMerk();store.set('idMerk',o);return m.grootte+'/'+m.dikte;}),'140/1');
+  assert.deepEqual(await p.evaluate(()=>{const f=Android.idCopyMerkVrij;Android.idCopyMerkVrij=undefined;const m=idCopyMerkPlan();Android.idCopyMerkVrij=f;return [m.grootte,m.dikte,m.dekking];}),['groot','vet',30]);
   assert.equal(await p.evaluate(()=>idc.pages.some(q=>q.checked)),false,'ander watermerk: opnieuw controleren');
   // Uit: geen ontvanger of doel nodig, een waarschuwing, en het plan zonder tekst
   await p.click('#id-merk-aan');assert.equal(await p.getAttribute('#id-merk-aan','aria-checked'),'false');assert.equal(await tgOk(),true);
   assert.equal(await p.isVisible('#id-merk-uit'),true);assert.equal(await p.isVisible('#id-merk-opmaak'),false);
-  await p.click('#id-tab-controleren');assert.equal(await p.isVisible('#id-toon-merk-rij'),false,'niets om te tonen');assert.equal(await p.isVisible('#id-toon-uit'),true,'bij Controleren staat dat het uit is');
+  await p.click('#id-tab-controleren');assert.equal(await p.isVisible('#id-toon [data-toon=merk]'),false,'niets om te tonen');assert.equal(await p.isVisible('#id-toon [data-toon=origineel]'),true);assert.equal(await p.isVisible('#id-toon-uit'),true,'bij Controleren staat dat het uit is');
   for(let i=0;i<2;i++){await p.evaluate(i=>{idc.page=i;idc.pages[i].checked=true;},i);}await p.evaluate(()=>{idc.page=0;idCopyLoad();});await p.waitForFunction(()=>!idc.loading);
   await p.evaluate(()=>{if(!idCopyVlakken(idc.pages[1]).length)idc.pages[1].rects.push([.1,.1,.2,.2]);idc.pages.forEach(q=>q.checked=true);idCopyControls();});
   assert.equal(await p.inputValue('#id-recipient'),'');assert.equal(await p.locator('#id-save').isDisabled(),false,'zonder watermerk geen ontvanger nodig');
   await p.click('#id-save');await p.waitForFunction(()=>!!idc.result);
-  const plan=await p.evaluate(()=>Android._idc.saved);assert.equal(plan.watermark,'');assert.equal(plan.merk.aan,false);assert.equal(plan.merk.kleur,'blauw');
+  const plan=await p.evaluate(()=>Android._idc.saved);assert.equal(plan.watermark,'');assert.equal(plan.merk.aan,false);assert.equal(plan.merk.kleur,'blauw');assert.equal(plan.merk.grootte,250);assert.equal(plan.merk.dikte,9);
   // Na de kopie: bovenaan weer kiezen; het watermerk weer aan voor de volgende test
   assert.equal(await p.isVisible('#id-pick'),true);assert.equal(await p.evaluate(()=>$('#id-sa-rij').parentElement.id),'id-kop');
   assert.deepEqual(await p.evaluate(()=>[idCopyMerk().aan,idc.toon,store.get('idMerk').kleur]),[true,null,'blauw'],'volgende kopie: watermerk weer aan, de opmaak blijft');
