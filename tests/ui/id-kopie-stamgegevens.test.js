@@ -31,7 +31,7 @@ for(const colorScheme of ['light','dark']){
   assert.deepEqual(await p.evaluate(()=>idc.pages[0].velden.map(v=>v.veld+':'+v.bron).sort()),['bsn:herkend','documentnummer:geschat','handtekening:geschat','pasfoto:geschat','strook:herkend']);
   assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),5,'vijf vlakken voor een paspoort');
   assert.equal(await p.evaluate(()=>idc.pages[0].checked),false,'voorstel is niet gecontroleerd');
-  assert.match(await p.textContent('#id-velden-status'),/2 herkend, 3 met een geschatte plek/);assert.match(await p.textContent('#id-velden'),/Niet herkend: plek geschat/);
+  assert.match(await p.textContent('#id-velden-status'),/2 herkend, 3 geschat/);assert.match(await p.textContent('#id-velden'),/plek geschat, controleer/);
   assert.equal(await p.evaluate(()=>cmOpen()),false,'stamgegevens weer op slot na het verlaten');
   const log=await p.evaluate(()=>Android._cm.events.filter(e=>e.action==='photo_view').map(e=>e.source));assert.equal(log.filter(x=>x==='idcopy').length,1,'in Activiteiten: één keer door ID-kopie (het kaartje toont de foto zelf ook)');
   // Het soort document zelf kiezen

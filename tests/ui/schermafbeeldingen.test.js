@@ -32,7 +32,7 @@ for(const colorScheme of ['light','dark']){
   await p.click('#id-pick');if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');
   await p.waitForFunction(()=>idc.pages.length===2&&!idc.loading);
   const fit=()=>p.evaluate(()=>parseInt($('#id-scroll').style.getPropertyValue('--id-fit')));
-  await p.evaluate(()=>uiTab('#id-stappen','maken'));await p.waitForTimeout(100);const voor=await fit();
+  await p.evaluate(()=>uiTab('#id-stappen','watermerk'));await p.waitForTimeout(100);const voor=await fit();
   await p.setViewportSize({width:390,height:420});await p.waitForTimeout(200);
   assert.equal(await fit(),voor,'toetsenbord open: het voorbeeld blijft even groot');
   await p.setViewportSize({width:390,height:844});

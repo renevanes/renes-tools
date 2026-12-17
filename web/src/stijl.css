@@ -1389,13 +1389,25 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .idcopyscroll.zoom { display:block; }
 .idcopyscroll.zoom .idcopypaper { max-width:none; }
 .id-stappen { margin:12px 0 4px; }
-#id-work[data-stap=maken] .id-gereedschap, #id-work[data-stap=maken] #id-modus-uitleg, #id-work[data-stap=maken] .id-keuze, #id-work[data-stap=maken] #id-turn, #id-work[data-stap=maken] #id-bewerk { display:none; }
+#id-work:not([data-stap=afschermen]) .id-gereedschap, #id-work:not([data-stap=afschermen]) #id-modus-uitleg, #id-work:not([data-stap=afschermen]) .id-keuze, #id-work:not([data-stap=afschermen]) #id-turn, #id-work:not([data-stap=afschermen]) #id-bewerk, #id-work:not([data-stap=afschermen]) #id-meer { display:none; }
 .idveld-regel { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); }
 .idveld-regel > .idveld { border-top:0; }
 .idveld-regel > .idveld { flex:1; min-width:0; }
 .idveld-wijs { flex:none; min-height:44px; }
-.id-pagbalk { flex-wrap:wrap; align-items:center; gap:6px; }
-.id-gereedschap { display:flex; align-items:center; gap:6px; margin-top:6px; }
+.id-pagbalk { display:flex; align-items:center; gap:2px; }
+.id-pagbalk #id-page { font-weight:600; white-space:nowrap; padding:0 2px; }
+.id-pagbalk .id-vul { flex:1; }
+.id-pagbalk .icon-btn { min-width:44px; min-height:44px; }
+.id-pagbalk .icon-btn:disabled { opacity:.38; }
+.id-gereedschap { display:flex; align-items:center; gap:6px; margin-top:4px; }
+#id-modus-uitleg { margin:4px 2px 0; }
+.id-meer-opties { margin:8px 0; }
+.id-ontv-kop { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.id-ontv-kop label.f { margin:0; }
+.id-klopt { align-items:flex-start; gap:12px; padding:8px 0; }
+.id-klopt span { display:block; }
+.id-klopt small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+#id-stap-afschermen > .big, #id-stap-watermerk > .big { margin-top:10px; }
 .id-modus { display:flex; flex:1; gap:0; border:1px solid var(--outline); border-radius:22px; overflow:hidden; }
 .id-modus .mini { flex:1; margin:0; border-radius:0; min-height:44px; background:transparent; color:var(--ink); border:0; }
 .id-modus .mini[aria-checked=true] { background:var(--tonal); color:var(--on-tonal); font-weight:600; }
@@ -1411,7 +1423,6 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .id-stapuitleg { margin:0 0 8px; }
 .id-toon { border-bottom:1px solid var(--line); margin-bottom:8px; padding-bottom:4px; }
 #s-idcopy .id-merk-opmaak { margin:10px 0; }
-#s-idcopy .id-merk-opmaak summary { min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
 #s-idcopy .id-merk-velden label.f { width:auto; display:block; }
 #s-idcopy .id-merk-velden .sel { width:100%; }
 #id-merk-rij small { display:block; color:var(--muted); font-size:13px; font-weight:400; }

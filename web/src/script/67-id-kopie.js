@@ -8,7 +8,7 @@ function idCopyReset(secure=true){
   $('#id-image').removeAttribute('src'); const c=$('#id-layer'); c.getContext('2d').clearRect(0,0,c.width,c.height); $('#id-work').hidden=true;
   ['id-recipient','id-purpose','id-date'].forEach(id=>$('#'+id).value='');
   ['id-x','id-y','id-w','id-h'].forEach((id,i)=>$('#'+id).value=fmtNumIn([10,10,40,10][i]));
-  idc.bz.leeg();idc.sel=null;idc.sleep=null;idCopyModus('schuif');idCopyStap('scherm');idCopyKop(false);idc.toon=null;idc.merkUit=false;idCopyMerkToon();$('#id-pick').classList.remove('tonal');
+  idc.bz.leeg();idc.sel=null;idc.sleep=null;idCopyModus('schuif');idCopyStap('afschermen');idCopyKop(false);idc.toon=null;idc.merkUit=false;idCopyMerkToon();$('#id-pick').classList.remove('tonal');
   document.querySelectorAll('#s-idcopy [data-ui-edited]').forEach(e=>delete e.dataset.uiEdited);
 }
 function idCopyLeave(){
@@ -30,7 +30,7 @@ window.onIdCopyPicked=function(r){
   idc.pages.forEach(q=>{q.veldKey='';q.herken='';q.velden=[];q.meld=null;}); // nieuwe werkbestanden: per pagina opnieuw zoeken zodra hij in beeld komt
   if(r.master&&idc.bron)idCopyStamVoorstel(previous);
   idc.pages.forEach(p=>p.checked=false); idc.page=Math.min(previous,r.pages-1); idc.result=''; $('#id-result').hidden=true; $('#id-work').hidden=false;
-  idCopyKop(true);$('#id-pick').classList.add('tonal');idCopyStap('scherm');
+  idCopyKop(true);$('#id-pick').classList.add('tonal');idCopyStap('afschermen');
   idCopyLoad();
 };
 function idCopyLoad(){
@@ -57,18 +57,20 @@ function idCopyWatermark(){
 }
 function idCopyWatermarkChanged(){idc.pages.forEach(p=>p.checked=false);idCopyPaint();idCopyControls();}
 /* Bovenaan (wens van Rene, 17-12-2026): na het kiezen van een document blijft alleen de statusregel; Pagina toevoegen staat
- * dan bij de pagina's, de schakelaar voor schermafbeeldingen bij Voorbeeld (weggaan wist het werk, dus hij moet hier blijven). */
+ * dan bij de pagina's, de schakelaar voor schermafbeeldingen onder Afschermen (weggaan wist het werk, dus hij moet hier blijven). */
 function idCopyKop(bezig){
   $('#s-idcopy').classList.toggle('id-bezig',!!bezig);const rij=$('#id-sa-rij');if(!rij)return;
-  if(bezig)$('#id-stap-scherm').append(rij);else $('#id-status').after(rij);
+  if(bezig)$('#id-stap-afschermen').append(rij);else $('#id-status').after(rij);
 }
-/* Vergelijken met het origineel (wens van Rene, 17-12-2026): bij Voorbeeld de zwarte vlakken en het watermerk even weg. Alleen het voorbeeld. */
+/** Een schakelaar (.tg) aan of uit: de kleur volgt de klasse on, schermlezers aria-checked. */
+function idTg(el,aan){el.classList.toggle('on',!!aan);el.setAttribute('aria-checked',aan?'true':'false');}
+/* Vergelijken met het origineel (wens van Rene, 17-12-2026): bij Controleren de zwarte vlakken en het watermerk even weg. Alleen het voorbeeld. */
 function idCopyToon(wat){idc.toon=idc.toon||{vlakken:true,merk:true};idc.toon[wat]=!idc.toon[wat];idCopyToonKnoppen();idCopyPaint();idCopyControls();}
-function idCopyToonKnoppen(){const tn_=idc.toon||{vlakken:true,merk:true},aan=idCopyMerk().aan;$('#id-toon-vlakken').setAttribute('aria-checked',tn_.vlakken?'true':'false');$('#id-toon-merk').setAttribute('aria-checked',tn_.merk?'true':'false');$('#id-toon-merk-rij').hidden=!aan;$('#id-toon-uit').hidden=aan;
+function idCopyToonKnoppen(){const tn_=idc.toon||{vlakken:true,merk:true},aan=idCopyMerk().aan;idTg($('#id-toon-vlakken'),tn_.vlakken);idTg($('#id-toon-merk'),tn_.merk);$('#id-toon-merk-rij').hidden=!aan;$('#id-toon-uit').hidden=aan;
   $('#id-toon-uitleg').textContent=idCopyVerborgen()?t('Zet ze weer aan om de pagina te controleren.'):t('Zet ze uit om het origineel te zien. Dit verandert alleen het voorbeeld, niet de kopie.');}
 /** Verbergt het voorbeeld nu iets wat op de kopie komt? Dan kan de pagina niet als gecontroleerd worden afgevinkt. */
 function idCopyVerborgen(){const tn_=idc.toon;return !!tn_&&(tn_.vlakken===false||(tn_.merk===false&&idCopyMerk().aan));}
-function idCopyToontNu(wat){return $('#id-work').dataset.stap!=='scherm'||!idc.toon||idc.toon[wat]!==false;}
+function idCopyToontNu(wat){return $('#id-work').dataset.stap!=='controleren'||!idc.toon||idc.toon[wat]!==false;}
 /* Het watermerk: aan of uit en de opmaak (wens van Rene, 17-12-2026). De keuzes zoals IdMerk.java; bewaard in store idMerk.
  * Een app zonder idCopyMerkKan zet altijd het standaard watermerk: dan geen keuzes. Uit geldt alleen voor dit document (idc.merkUit). */
 const ID_MERK={kleur:['rood','zwart','grijs','blauw','wit'],dekking:[30,50,80],grootte:['klein','normaal','groot'],dikte:['dun','normaal','vet'],plek:['midden','boven','onder','herhaald'],richting:['omhoog','horizontaal','omlaag','verticaal']};
@@ -88,7 +90,7 @@ function idCopyMerkZet(){const m=idCopyMerk();for(const k of Object.keys(ID_MERK
 function idCopyMerkStandaard(){idCopyMerkBewaar(Object.assign({},ID_MERK_STD,{aan:idCopyMerk().aan}));}
 function idCopyMerkToon(){
   const kan=idCopyMerkKan(),m=idCopyMerk();$('#id-merk-rij').hidden=!kan;$('#id-merk-opmaak').hidden=!kan||!m.aan;$('#id-merk-uit').hidden=m.aan;
-  $('#id-merk-aan').setAttribute('aria-checked',m.aan?'true':'false');$('#id-merk-st').textContent=m.aan?t('Ontvanger, doel en datum over de kopie'):t('Uit: de kopie krijgt geen watermerk');
+  idTg($('#id-merk-aan'),m.aan);$('#id-merk-st').textContent=m.aan?t('Ontvanger, doel en datum over de kopie'):t('Uit: de kopie krijgt geen watermerk');
   for(const k of Object.keys(ID_MERK))$('#id-merk-'+k).value=String(m[k]);
   ['id-recipient','id-purpose','id-date'].forEach(id=>$('#'+id).required=m.aan);idCopyToonKnoppen();
 }
@@ -127,7 +129,10 @@ function idCopyControls(){
   const zoekt=!!p&&p.herken==='bezig'; // eerst weten wat er zwart wordt, dan pas controleren
   ['id-turn','id-add','id-voorstel'].forEach(id=>$('#'+id).disabled=blocked||!idc.meta);$('#id-checked').disabled=blocked||!idc.meta||zoekt||idCopyVerborgen();
   $('#id-undo').disabled=blocked||!p||!(p.terug||[]).length;$('#id-redo').disabled=blocked||!p||!(p.weer||[]).length;$('#id-checked').checked=!!(p&&p.checked);
-  $('#id-verder').textContent=idc.page<idc.pages.length-1?t('Volgende pagina'):t('Verder: kopie maken');$('#id-verder').disabled=blocked;
+  $('#id-klopt-naam').textContent=idc.pages.length>1?t('Pagina {n} klopt',{n:idc.page+1}):t('Deze pagina klopt');
+  // gecontroleerd en er staat nog een pagina open: daarheen
+  const open=idCopyOpenPagina();$('#id-verder').hidden=!p||!p.checked||open<0;$('#id-verder').disabled=blocked;
+  if(open>=0)$('#id-verder').textContent=t('Naar pagina {n}',{n:open+1});
   idCopyKeuzeToon();idCopyNog();
   const fields=['id-recipient','id-purpose','id-date'];fields.forEach(id=>$('#'+id).disabled=idc.busy);
   $('#id-save').disabled=blocked||idc.pages.some(q=>q.herken==='bezig')||!idc.pages.length||!idc.pages.every(q=>q.checked)||!idc.pages.some(q=>idCopyVlakken(q).length)||(idCopyMerk().aan&&fields.some(id=>!$('#'+id).value.trim()));
@@ -159,19 +164,23 @@ function idCopyModus(m){
   idc.modus=m==='teken'?'teken':'schuif';idc.point=null;idc.draft=null;idc.sleep=null;
   for(const [id,aan] of [['id-modus-schuif',idc.modus==='schuif'],['id-modus-teken',idc.modus==='teken']])$('#'+id).setAttribute('aria-checked',aan?'true':'false');
   $('#id-layer').classList.toggle('teken',idc.modus==='teken');
-  $('#id-modus-uitleg').textContent=idc.modus==='teken'?t('Sleep over wat weg moet: dat wordt een zwart vlak.'):t('Tik op een zwart vlak en sleep het naar de goede plek; het hoekje rechtsonder maakt het groter of kleiner. Vergroot met + of twee vingers.');
+  $('#id-modus-uitleg').textContent=idc.modus==='teken'?t('Sleep over wat weg moet: dat wordt een zwart vlak.'):t('Tik op een vlak om het te verschuiven; het hoekje rechtsonder maakt het groter.');
   if(idc.meta)idCopyPaint();
 }
-/* Stappen (wens van Rene, 16-12-2026: over meerdere schermen, goed te doen op de telefoon): Voorbeeld (eerst Afschermen), Velden, Kopie maken. */
+/* Stappen in de volgorde waarin je werkt (wens van Rene, 17-12-2026: "veel gebruiksvriendelijker"): Afschermen (velden en
+ * vlakken), Watermerk, Controleren (het voorbeeld van de kopie, per pagina afvinken, maken). Terug = een stap terug. */
+const ID_STAP=['afschermen','watermerk','controleren'];
 function idCopyStap(naam){uiTab('#id-stappen',naam);}
-/* De foto staat boven alle stappen (wens van Rene, 17-12-2026: per stap het voorbeeld zien); bij Velden en Kopie maken wat kleiner. */
-function idCopyStapNu(){const w=$('#id-work');if(w)w.dataset.stap=uiTabNu('#id-stappen')||'scherm';if(w&&w.dataset.stap==='maken')idc.sel=null;if(idc.meta){idCopyFit();idCopyPaint();idCopyControls();}}
-function idCopyStapTerug(){if($('#id-work').hidden||uiTabNu('#id-stappen')==='scherm')return false;idCopyStap('scherm');return true;}
-function idCopyVerder(){if(idc.busy||idc.loading)return;if(idc.page<idc.pages.length-1)idCopyPage(1);else idCopyStap('maken');window.scrollTo&&$('#id-stappen').scrollIntoView({block:'start'});}
-/** Wat er nog moet voor de kopie gemaakt kan worden (op Kopie maken). */
+/* De foto staat boven alle stappen (wens van Rene, 17-12-2026: per stap het voorbeeld zien); bij Watermerk kleiner. */
+function idCopyStapNu(){const w=$('#id-work');if(w)w.dataset.stap=uiTabNu('#id-stappen')||'afschermen';if(w&&w.dataset.stap!=='afschermen')idc.sel=null;if(idc.meta){idCopyFit();idCopyPaint();idCopyControls();}}
+function idCopyStapTerug(){const i=ID_STAP.indexOf(uiTabNu('#id-stappen'));if($('#id-work').hidden||i<=0)return false;idCopyStap(ID_STAP[i-1]);return true;}
+/** De eerste pagina die nog niet gecontroleerd is (na deze, dan ervoor), anders -1. */
+function idCopyOpenPagina(){const n=idc.pages.length;for(let k=1;k<n;k++){const i=(idc.page+k)%n;if(!idc.pages[i].checked)return i;}return -1;}
+function idCopyVerder(){if(idc.busy||idc.loading)return;const i=idCopyOpenPagina();if(i<0)return;idc.page=i;idCopyLoad();const f=$('#id-foto');if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'});}
+/** Wat er nog moet voor de kopie gemaakt kan worden (op Controleren). */
 function idCopyNog(){
   const el=$('#id-nog');if(!el)return;const niet=idc.pages.map((q,i)=>q.checked?0:i+1).filter(Boolean);
-  el.textContent=!idc.pages.length?'':niet.length?tn(niet.length,'Pagina {lijst} is nog niet gecontroleerd (stap Voorbeeld).','Pagina\'s {lijst} zijn nog niet gecontroleerd (stap Voorbeeld).',{lijst:niet.join(', ')}):'';
+  el.textContent=!idc.pages.length?'':niet.length?(idc.pages.length===1?t('Vink de pagina af als hij klopt.'):tn(niet.length,'Pagina {lijst} is nog niet gecontroleerd.','Pagina\'s {lijst} zijn nog niet gecontroleerd.',{lijst:niet.join(', ')})):'';
 }
 /* De hele pagina in beeld zonder vergroten (wens van Rene: verder uitzoomen, op de telefoon was niet alles te zien). */
 function idCopyFit(){
@@ -183,7 +192,7 @@ function idCopyFit(){
   // De hoogte van het venster zonder toetsenbord (dat maakt het venster even lager) of een kort kleiner venster
   if(idc.breedVan!==window.innerWidth){idc.breedVan=window.innerWidth;idc.hoogMax=0;} // gedraaid: opnieuw meten
   idc.hoogMax=Math.max(idc.hoogMax||0,window.innerHeight,document.documentElement.clientHeight||0);
-  const stap=uiTabNu('#id-stappen'),deel=stap==='maken'?.35:stap==='velden'?.42:.6;
+  const stap=uiTabNu('#id-stappen'),deel=stap==='watermerk'?.3:stap==='afschermen'?.5:.6;
   const breed=Math.max(120,sc.clientWidth-10),hoog=Math.max(180,Math.round(idc.hoogMax*deel));
   // Nooit smaller dan 60% van de breedte (een staande foto bleef anders heel klein; vergroten en schuiven kan altijd)
   const fit=Math.min(breed,Math.max(Math.round(breed*.6),Math.round(hoog*w/h)));
@@ -465,9 +474,10 @@ function idCopyPaintNamen(ctx,c,p){
   }
   ctx.restore();
 }
+/* Kort (wens van Rene, 17-12-2026: gebruiksvriendelijker); de uitleg van moet en kan weg staat in "Wat moet weg?". */
 function idCopyVeldTekst(v,moet){
-  if(v.bron==='herkend')return moet?t('Herkend. Afschermen, tenzij de ontvanger het wettelijk nodig heeft.'):t('Herkend. Afschermen als de ontvanger het niet nodig heeft.');
-  return moet?t('Niet herkend: plek geschat, controleer het vlak. Afschermen, tenzij de ontvanger het wettelijk nodig heeft.'):t('Niet herkend: plek geschat, controleer het vlak. Afschermen als de ontvanger het niet nodig heeft.');
+  if(v.bron==='herkend')return moet?t('Moet weg · herkend'):t('Kan weg · herkend');
+  return moet?t('Moet weg · plek geschat, controleer'):t('Kan weg · plek geschat, controleer');
 }
 /** De lijst velden van deze pagina, met per veld een schakelaar. */
 function idCopyVeldenToon(){
@@ -486,14 +496,14 @@ function idCopyVeldenToon(){
     const regel=document.createElement('div');regel.className='idveld-regel';regel.append(rij,wijs);el.append(regel);
   });
   // wat weg moet en hier niet gevonden is: zeg het, zodat Rene zelf kijkt
-  const mist=[['bsn',t('Burgerservicenummer: niet gevonden op deze pagina. Staat het er wel, sleep er dan zelf een vlak over.')],['strook',t('Machineleesbare strook: niet gevonden op deze pagina. Staat hij er wel (onderaan), sleep er dan zelf een vlak over.')]];
+  const mist=[['bsn',t('Burgerservicenummer niet gevonden. Staat het er wel, kies dan Vlak tekenen en sleep erover.')],['strook',t('Machineleesbare strook niet gevonden. Staat hij er wel (onderaan), kies dan Vlak tekenen en sleep erover.')]];
   for(const [veld,zin] of mist)if(!p.velden.some(v=>v.veld===veld)){const n=document.createElement('p');n.className='note idveld-mist';n.dataset.veld=veld;n.textContent=zin;el.append(n);}
   if(p.rechtop==='vanzelf'){const n=document.createElement('p');n.className='note idveld-recht';n.textContent=t('De pagina is vanzelf rechtop gezet. Klopt dat niet, tik dan op Draaien.');el.prepend(n);}
   if(p.velden.some(v=>v.veld==='anderepagina')){const n=document.createElement('p');n.className='note idveld-open';n.textContent=t('Dit lijkt een opengeklapt paspoort: twee pagina\'s. De bovenste pagina is afgeschermd; zet dat uit als de ontvanger hem nodig heeft.');el.prepend(n);}
   const herkend=p.velden.filter(v=>v.bron==='herkend').length,geschat=p.velden.length-herkend;
   st.textContent=!p.velden.length?(idCopyKanHerkennen()?t('Geen velden herkend. Kies het soort document voor een voorstel, of sleep zelf vlakken over wat weg moet.'):t('Kies het soort document voor een voorstel, of sleep zelf vlakken over wat weg moet.'))
-    :geschat?t('{n} herkend, {m} met een geschatte plek. Controleer vooral de geschatte vlakken.',{n:herkend,m:geschat})
-    :tn(herkend,'Eén veld herkend en afgeschermd. Controleer de pagina.','{n} velden herkend en afgeschermd. Controleer de pagina.');
+    :geschat?t('{n} herkend, {m} geschat: controleer vooral de geschatte vlakken.',{n:herkend,m:geschat})
+    :tn(herkend,'Eén veld herkend en zwart gemaakt.','{n} velden herkend en zwart gemaakt.');
 }
 /** Een veld uit de lijst op de foto kiezen, zodat Rene het meteen kan verschuiven. */
 function idCopyWijs(i){

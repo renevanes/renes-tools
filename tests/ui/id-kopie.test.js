@@ -17,27 +17,25 @@ const path=require('path');
   // Velden herkend (testbrug: burgerservicenummer en strook): benoemd in de lijst, zwart in het voorbeeld, uit te zetten
   await p.waitForFunction(()=>idc.pages[0].herken==='klaar');
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#id-velden .idveld b')].map(e=>e.textContent)),['Burgerservicenummer','Machineleesbare strook']);
-  assert.match(await p.textContent('#id-velden-status'),/2 velden herkend en afgeschermd/);assert.match(await p.textContent('#id-velden .idveld small'),/Herkend\. Afschermen, tenzij/);
+  assert.match(await p.textContent('#id-velden-status'),/2 velden herkend en zwart gemaakt/);assert.match(await p.textContent('#id-velden .idveld small'),/Moet weg · herkend/);
   assert.match(await p.textContent('#s-idcopy'),/Moet weg.*burgerservicenummer.*Kan weg.*pasfoto/s);
   assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);assert.match(await p.textContent('#id-masks'),/2 afschermvlakken/);
-  // Stappen: Afschermen, Velden, Kopie maken; terug gaat eerst een stap terug
-  assert.equal(await p.evaluate(()=>uiTabNu('#id-stappen')),'maken','het watermerk staat bij Kopie maken');
-  await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>current+'/'+uiTabNu('#id-stappen')),'idcopy/scherm','terug: naar Afschermen, niet weg');
+  // Stappen: Afschermen, Watermerk, Controleren; terug gaat eerst een stap terug
+  assert.equal(await p.evaluate(()=>uiTabNu('#id-stappen')),'watermerk','het watermerk heeft een eigen stap');
+  await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>current+'/'+uiTabNu('#id-stappen')),'idcopy/afschermen','terug: naar Afschermen, niet weg');
   assert.equal(await p.evaluate(()=>$('#s-idcopy .id-intro').offsetParent),null,'uitleg weg tijdens het werk (meer ruimte voor de foto)');
-  await p.click('#id-tab-velden');
-  // De foto staat bij elke stap (wens van Rene): ook bij Velden en Kopie maken, kleiner; Aanwijzen kiest het vlak op de foto
-  assert.equal(await p.isVisible('#id-layer'),true,'foto ook bij Velden');
+  // De foto staat bij elke stap (wens van Rene); Aanwijzen kiest het vlak op de foto
   await p.click('#id-velden .idveld-regel:has(input[data-veld=bsn]) .idveld-wijs');
   assert.deepEqual(await p.evaluate(()=>[idc.sel&&idc.pages[0].velden[idc.sel.i].veld,$('#id-keuze').hidden]),['bsn',false],'Aanwijzen: het vlak is gekozen');
-  await p.click('#id-tab-maken');assert.equal(await p.isVisible('#id-layer'),true,'foto ook bij Kopie maken');
-  assert.deepEqual(await p.evaluate(()=>[$('.id-gereedschap').offsetParent,$('#id-turn').offsetParent,idc.sel]),[null,null,null],'bij Kopie maken geen gereedschap');
-  await p.click('#id-tab-velden');
+  await p.click('#id-tab-controleren');assert.equal(await p.isVisible('#id-layer'),true,'foto ook bij Controleren');
+  assert.deepEqual(await p.evaluate(()=>[$('.id-gereedschap').offsetParent,$('#id-turn').offsetParent,idc.sel]),[null,null,null],'bij Controleren geen gereedschap');
+  await p.click('#id-tab-afschermen');
   await p.locator('#id-velden input[data-veld=strook]').uncheck();
   assert.equal(await p.locator('#id-velden .idveld-regel:has(input[data-veld=strook]) .idveld-wijs').isDisabled(),true,'uit: niets aan te wijzen');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'veld uitgezet: niet meer afgeschermd');
   await p.locator('#id-velden input[data-veld=strook]').check();
   assert.equal(await p.locator('#id-velden .idveld-regel:has(input[data-veld=strook]) .idveld-wijs').isDisabled(),false,'weer aan: aan te wijzen');
   // Ongedaan maken en opnieuw
-  await p.click('#id-tab-scherm');assert.equal(await p.locator('#id-undo').isDisabled(),false);
+  assert.equal(await p.locator('#id-undo').isDisabled(),false);
   await p.click('#id-undo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'ongedaan: de strook weer uit');
   await p.click('#id-undo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);assert.equal(await p.locator('#id-undo').isDisabled(),true);
   await p.click('#id-redo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),1,'opnieuw');await p.click('#id-redo');assert.equal(await p.evaluate(()=>idCopyVlakken(idc.pages[0]).length),2);
@@ -60,9 +58,11 @@ const path=require('path');
   const box=await p.locator('#id-layer').boundingBox();await p.mouse.move(box.x+box.width*.1,box.y+box.height*.2);await p.mouse.down();await p.mouse.move(box.x+box.width*.6,box.y+box.height*.4,{steps:4});await p.mouse.up();
   assert.equal(await p.evaluate(()=>idc.pages[0].rects.length),1);
   await p.check('#id-checked');assert.equal(await p.locator('#id-save').isDisabled(),true,'achterkant moet ook worden bekeken');
+  assert.equal(await p.textContent('#id-verder'),'Naar pagina 2','na afvinken: naar de pagina die nog open staat');assert.match(await p.textContent('#id-nog'),/Pagina 2 is nog niet gecontroleerd/);
+  await p.click('#id-verder');await p.waitForFunction(()=>idc.page===1&&!idc.loading);await p.click('#id-prev');await p.waitForFunction(()=>idc.page===0&&!idc.loading);
   await p.click('#id-next');await p.waitForFunction(()=>idc.page===1&&!idc.loading);
-  await p.click('#id-turn');await p.waitForFunction(()=>idc.pages[1].turn===1&&!idc.loading);
-  await p.locator('#id-stap-velden details').evaluate(e=>e.open=true);await p.fill('#id-x','20');await p.fill('#id-y','25');await p.fill('#id-w','30');await p.fill('#id-h','20');await p.click('#id-add');
+  await p.click('#id-tab-afschermen');await p.click('#id-turn');await p.waitForFunction(()=>idc.pages[1].turn===1&&!idc.loading);
+  await p.locator('#id-stap-afschermen details.id-meer-opties').evaluate(e=>e.open=true);await p.fill('#id-x','20');await p.fill('#id-y','25');await p.fill('#id-w','30');await p.fill('#id-h','20');await p.click('#id-add');
   assert.deepEqual(await p.evaluate(()=>idc.pages[1].rects[0]),[.2,.25,.3,.2]);
   await p.check('#id-checked');assert.equal(await p.locator('#id-save').isDisabled(),false);
   await p.fill('#id-purpose','Nieuwe bestemming');assert.equal(await p.locator('#id-checked').isChecked(),false);assert.equal(await p.evaluate(()=>idc.pages[0].checked),false,'watermerk wijzigen trekt alle bevestigingen in');
