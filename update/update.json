@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.389",
-  "versionCode": 390,
+  "versionName": "1.390",
+  "versionCode": 391,
   "nativeLevel": 325,
   "web": "index.html",
-  "webSha256": "027b67b78729133cbc4739fc070ce4b1df1065465ac8a7ad880c0307d1be3d1f",
+  "webSha256": "d602cd7be074afe3af960fecec1783db37ca12ada76acd64b67e340b42064a9a",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "c320c3c62ab0e2d2b7eb609e7bdac5f30a4f9cbe310ea4146d8a7e5d128f3bfa",
+  "apkSha256": "1c43e84668045aa2acdda887e1404013432abb27b804caa641fbb6d8cbe7b2c3",
   "apkBytes": 34001047,
   "changelog": [
+    {
+      "version": "1.390",
+      "date": "2026-12-17",
+      "changes": [
+        "Formulieren: bij de reistoestemming kies je eerst Zelf aanvragen of Ontvangen. Een ontvangen reisverzoek staat in vier stappen als tabbladen (Formulier, Gegevens, Tekenen, Versturen) in plaats van één lange pagina; terug bewaart het concept en brengt je naar de lijst."
+      ]
+    },
     {
       "version": "1.389",
       "date": "2026-12-17",
@@ -155,17 +162,8 @@
       "changes": [
         "Documentlezer: lukt het openen van een bestand niet, dan zie je nu een melding die je zelf wegklikt; daarna gaat de Documentlezer dicht."
       ]
-    },
-    {
-      "version": "1.370",
-      "date": "2026-12-15",
-      "changes": [
-        "Wachtwoorden: meerdere items tegelijk kiezen en verwijderen, alles uit KeePass of Bitwarden weghalen om opnieuw te importeren, en de hele kluis leegmaken (menu ⋯ → Opschonen). Importeren staat nu ook in dat menu.",
-        "Wachtwoorden: KeePass-items van vóór de mappen krijgen hun map als je één keer bijwerkt uit KeePass; de lijst wijst je erop.",
-        "Wachtwoorden: bij elk item staat waar het vandaan komt (KeePass, Bitwarden of zelf gemaakt), met een filter per bron."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-390-c320c3c62ab0.apk",
-  "webSig2": "Ms3Vo1wQrBHGVHDtRsUmSUsDNdKW6bCfqGsfW3kyFtFsa4BkUwCheNRj1DxBSzdS086/lCJn8h6id+hD/dNOJThtZeZm/1ReGs+TgxrB3dohCd/JKbMIT2BwMNpA48jtX5PDSGqOhnuDQvSk1Kny+TfsYRg8ZIfTj9MV5qikk5F1jHkHDMFGpfyc/Ar1eAqIXrdoce4uP8ROOHC+8rfgl3UciesPWwYVzTtujuVCkxh1O6aR6rUBk+f5z/uf2D8eEdEUUbpSBixSR1H/E1IYy6swEfCR3iNsHG4YVmAxbmAG5ti5HJkbERD31klXYBUvxHXCUSWm1WUN0k672cElvHixDGwPV5/ROzVV7JyxQm0+7t8XQPiUkRBu3v8bSMtbd7WMygGSTO4yKqK3lGv7BIMi1h0k/4tHhrtfSYFEZwBneeh5S6R2RSF3K11WNhRPWZwDryz5dzempIZad1fQzSefqSveL1eqQ12jJKeTQvALfrA0iCtVf435SxO6rOrv"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-391-1c43e8466804.apk",
+  "webSig2": "g3m4KSjHVfgP6s1UU3pSKXE2Hp7U5Z7t9DjDNzE27c63VVfQe+kc2dTwLYKFWIiFyCnA0aIHnUSARWpILrx3aV80jTu5xlaqAb6D1FctjyitM/VclKYj/jDD1cyHE+VN41ii7Y5HyvEnrRnp96ppuFmsrtMOR+WEGmldf/SURQwIx2goB/AxVuCgjVa3FKarIi0EdPheWLlIFvb8nSYl/fNSm3aPpdgg31PCpqSxvEqXc+GfHrZBxwN5FVghnLTttbGbS3ksOW7gTPW4Kd3f8F9bXFh2eJrE9v7YJc3tiFx83UMBkDzk5FUDWih6W2QX0dHfNvJsD2bfDDormJ0p8R7x/4M0W1VP2+c1HYbtjQ1wuWHMyHSnGQQvniubZSOguIS5zMkneKVTLWtunkg/trAF4DZPMMJHBCyf3qaAvgnD9/MDWS/K/sCNfHa6kBB/zOs8FdxpJK9kn66E2fC7K4fopD+U5n18FO+DtwzYCFBBqffqSWsWNeCokxayPz/X"
 }

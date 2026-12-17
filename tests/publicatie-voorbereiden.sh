@@ -48,12 +48,16 @@ python3 -c "import json,sys; e=json.load(open(sys.argv[1]))[0]; assert e['versio
 
 b=$(voorbereiden "$tmp/b")
 [ "$a" = "$b" ] || fout "twee keer voorbereiden gaf een andere vingerafdruk ($a / $b)"
+ab=$(cat "$tmp/a/build/voorbereid.txt.bron")
+[[ $ab =~ ^[0-9a-f]{64}$ ]] || fout "geen vingerafdruk van de bron: $ab"
 
 echo "Nieuw: iets anders" > wijzigingen/iets.txt
 git commit -qam "Andere regel" && git push -q origin HEAD:main
 bron=$(git rev-parse HEAD)
 c=$(voorbereiden "$tmp/c")
 [ "$a" != "$c" ] || fout "een andere wijzigingsregel gaf dezelfde vingerafdruk"
+# Alleen een andere wijzigingsregel (dus ander wijzigingslog): de bron zelf is gelijk (dan draait publiceren alleen de versietests)
+[ "$(cat "$tmp/c/build/voorbereid.txt.bron")" = "$ab" ] || fout "een andere wijzigingsregel gaf een andere vingerafdruk van de bron"
 m=$(voorbereiden "$tmp/m" MAJOR=1)
 grep -q '^VERSION_NAME=2.0$' "$tmp/m/VERSION" || fout "MAJOR=1 zette geen hoofdversie klaar"
 [ "$m" != "$c" ] || fout "MAJOR=1 gaf dezelfde vingerafdruk"
@@ -67,12 +71,18 @@ grep -q "alleen de geteste bron" "$tmp/verder.log" || { cat "$tmp/verder.log"; f
 ! grep -q drie "$tmp/verder/app/bron.txt" || fout "ongeteste bron meegenomen"
 [ ! -e "$tmp/verder/wijzigingen/later.txt" ] && python3 -c "import json,sys; e=json.load(open(sys.argv[1]))[0]; assert e['changes']==['Nieuw: iets anders'], e" "$tmp/verder/changelog.json" || fout "wijzigingsregel van later werk meegenomen"
 [ "$(cat "$tmp/verder/build/voorbereid.txt")" = "$c" ] || fout "alleen de geteste bron gaf een andere vingerafdruk"
+[ "$(cat "$tmp/verder/build/voorbereid.txt.bron")" = "$ab" ] || fout "alleen de geteste bron gaf een andere vingerafdruk van de bron"
 
 echo "uitleg" > LEESMIJ.txt
 git add -A && git commit -qm "Versie 1.11" && git push -q origin HEAD:main  # alsof er net gepubliceerd is: update/ onveranderd,
 echo '{"v":2}' > update/update.json && git commit -qam "update" && git push -q origin HEAD:main  # LASTREL = deze commit
 bron=$(git rev-parse HEAD)
 [ "$(voorbereiden "$tmp/d")" = geen ] || fout "zonder wijziging aan de app moet voorbereiden 'geen' geven"
+[ ! -e "$tmp/d/build/voorbereid.txt.bron" ] || fout "bij 'geen' hoort geen vingerafdruk van de bron"
+echo "verschil" >> app/bron.txt && git commit -qam "Andere bron" && git push -q origin HEAD:main
+bron=$(git rev-parse HEAD)
+voorbereiden "$tmp/e" > /dev/null
+[ "$(cat "$tmp/e/build/voorbereid.txt.bron")" != "$ab" ] || fout "een andere bron gaf dezelfde vingerafdruk van de bron"
 
 if (cd "$tmp/d" && echo vuil >> app/bron.txt && VOORBEREIDEN=build/v2.txt TESTED_SOURCE_SHA="$bron" ./publish.sh > "$tmp/vuil.log" 2>&1); then
   fout "voorbereiden met een vuile werkmap ten onrechte gelukt"
