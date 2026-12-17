@@ -586,8 +586,8 @@ public final class WachtwoordenActivity extends Activity {
         };
         Thread t = new Thread(App.veilig(() -> {
             try { WachtwoordKluis.schrijf(app, vast.json(), nr); }
-            catch (Exception e) {
-                boolean groot = "te groot".equals(e.getMessage());
+            catch (Exception | OutOfMemoryError e) {
+                boolean groot = "te groot".equals(e.getMessage()) || e instanceof OutOfMemoryError;
                 App.log(app, "WACHTWOORDEN", "bewaren: niet gelukt (" + (groot ? "te groot" : e.getClass().getSimpleName()) + ")");
                 h.post(() -> { if (!isFinishing()) toast(groot ? tr("Bewaren is niet gelukt: je kluis is te groot. Leeg de prullenbak of kies minder eerdere versies (⋯ → Instellingen).",
                         "Saving failed: your vault is too large. Empty the bin or keep fewer earlier versions (⋯ → Settings).") : tr("Bewaren is niet gelukt.", "Saving failed.")); });
@@ -2734,7 +2734,8 @@ public final class WachtwoordenActivity extends Activity {
                 byte[] gebruiker = null;
                 try {
                     if (account) {
-                        JSONObject kp = BitwardenLocal.kopie(app);
+                        JSONObject kp;
+                        try { kp = BitwardenLocal.kopie(app); } catch (Exception x) { kp = null; }
                         if (kp == null) throw new BitwardenExport.Fout("sleutel");
                         try { gebruiker = BitwardenKluis.gebruikerssleutel(kp.optJSONObject("unlock"), w); }
                         catch (BitwardenKluis.Fout f) { throw new BitwardenExport.Fout("wachtwoord".equals(f.reden) ? "wachtwoord" : f.reden); }

@@ -178,7 +178,7 @@ final class BitwardenLocal {
             put(c, CONFIG, cfg);
             generation++;
             put(c, COPY, copy);
-            bewaarInfo(c, samenvatting(copy));
+            bewaarInfo(c, copy);
         }
         uitkomst(c, "koppelen", null, copy);
         return true;
@@ -234,7 +234,7 @@ final class BitwardenLocal {
             synchronized (BitwardenLocal.class) {
                 if (start != generation || !enabled.getAsBoolean() || !deviceSecure(c)) return false;
                 put(c, COPY, copy);
-                bewaarInfo(c, samenvatting(copy));
+                bewaarInfo(c, copy);
             }
             uitkomst(c, wat, null, copy);
             naarEigenKluis(c, copy);
@@ -314,13 +314,16 @@ final class BitwardenLocal {
         JSONObject copy = read(c, COPY);
         if (copy == null) { file(c, INFO).delete(); return null; }
         JSONObject sam = samenvatting(copy);
-        bewaarInfo(c, sam);
+        bewaarInfo(c, copy, sam);
         return sam;
     }
 
     /** Na het schrijven van de kopie: de samenvatting erbij (lukt het niet, dan maakt status() hem later opnieuw). */
-    private static void bewaarInfo(Context c, JSONObject sam) {
+    private static void bewaarInfo(Context c, JSONObject copy) { bewaarInfo(c, copy, null); }
+
+    private static void bewaarInfo(Context c, JSONObject copy, JSONObject sam) {
         try {
+            if (sam == null) sam = samenvatting(copy);
             File base = file(c, COPY).getBaseFile();
             put(c, INFO, new JSONObject(sam.toString()).put("len", base.length()).put("mtime", base.lastModified()));
         } catch (Exception e) { file(c, INFO).delete(); }
