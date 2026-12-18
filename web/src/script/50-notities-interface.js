@@ -51,7 +51,7 @@ function noteUiSummaries(){
   $('#note-repeat-summary').textContent=r&&r.every?(option?option.textContent:'Herhalen staat aan'):'Niet herhalen';
   const count=$('#note-rem-list').children.length;
   $('#note-rem-summary').textContent=count?tn(count,'{n} herinnering ingesteld','{n} herinneringen ingesteld'):t('Nog geen herinneringen');
-  $('#note-pin-summary').textContent=$('#note-pin-app').checked?'Vastgezet op het app-startscherm':'Snel openen vanaf je startscherm';
+  $('#note-pin-summary').textContent=$('#note-pin-app').checked?t('Vastgezet op het app-startscherm'):t('Snel openen vanaf je startscherm');
 }
 function notesFilter(scope){
   if(!['all','main','children','notes','lists'].includes(scope))return;notesScope=scope;renderNotes();

@@ -130,6 +130,9 @@ input[type=tel],textarea.key,.ntext{border-radius:8px;border-color:var(--outline
 .note-option-group{border-radius:9px}.note-option-group>summary{min-height:70px;padding:14px 16px}.note-option-group>summary strong{font-size:15px}.note-option-group>summary small{font-size:12px}
 .note-option-group>summary::after{font-size:20px}.note-option-body{padding:12px 16px 16px}
 .note-identity .ntitle{font-size:20px;font-weight:650;letter-spacing:-.3px}
+/* Schermcheck 18-12-2026: compacte kop en tabbladen, zodat op 360×640 de items en het invoerveld in beeld staan */
+.note-identity.card{padding:10px 16px 12px;margin-bottom:4px}.note-identity .note-list-location{margin-bottom:0}.note-identity .ntitle{min-height:44px;padding:4px 0}.note-identity .note-progress{margin:0}
+.note-section-tabs{padding:4px 0;margin-bottom:10px}
 .note-workspace .additem input{border-radius:7px;border:1px solid var(--line);background:var(--bg);padding:11px 12px}
 .note-workspace .additem button{border-radius:7px;min-width:44px;min-height:44px;padding:0 12px;font-size:18px}
 .additem button[data-icon]::before{margin:0}

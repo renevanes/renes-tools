@@ -20,8 +20,7 @@ function noteListLocation(){
     const naam=noteLabel(parent)||t('Zonder titel');
     const b=document.createElement('button');b.textContent='↰ '+naam;b.onclick=()=>{if(notesSaveNow())openNote(parent.id);};
     b.setAttribute('aria-label',t('Bovenliggende lijst: {titel}', { titel: naam }));location.appendChild(b);
-  }else if(noteKind(n)==='note'){location.hidden=true;location.textContent='';}
-  else{location.hidden=false;location.textContent='Losse lijst';}
+  }else{location.hidden=true;location.textContent='';} // een losse lijst of notitie: geen regel (schermcheck 18-12-2026: zei niets en kostte ruimte)
   $('#note-list-swap').hidden=!parent;
   const children=noteListTree(notesGet()).filter(r=>r.parent===n.id);
   $('#note-child-list').replaceChildren();
