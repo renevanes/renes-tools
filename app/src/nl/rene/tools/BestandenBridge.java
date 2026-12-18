@@ -192,7 +192,7 @@ public class BestandenBridge extends FeatureBridge {
             if (Build.VERSION.SDK_INT >= 24) ch.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)});
             a.startActivity(ch); // altijd de kiezer zonder Tools zelf (Openen met van Tools zou hier weer terugkomen)
         } catch (Throwable e) {
-            try { a.startActivity(Intent.createChooser(i, Taal.t(ctx, "Openen met"))); }
+            try { a.startActivity(Intent.createChooser(i, Taal.t(ctx, "Openen met")).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)})); }
             catch (Throwable x) { a.js("onBestandenOpen", fout(new Bestanden.Fout(Taal.T("Geen app gevonden om dit bestand te openen")))); }
         }
     }
@@ -405,7 +405,7 @@ public class BestandenBridge extends FeatureBridge {
             String r;
             try {
                 int n = 0;
-                if ("alles".equals(json)) { for (Plek p : plekken(ctx)) n += Bestanden.definitief(p.map.getCanonicalFile(), null); }
+                if ("alles".equals(json)) { for (Plek p : plekken(ctx)) n += Bestanden.definitief(root(p.id), null); }
                 else {
                     JSONArray l = new JSONArray(json);
                     java.util.Map<String, Set<String>> per = new java.util.HashMap<>();

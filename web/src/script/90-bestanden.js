@@ -27,7 +27,7 @@ function bsIcoon(it){
   return 'document';
 }
 /** Stukjes tekst met een puntje ertussen (vertaald als geheel, niet aan elkaar geplakt). */
-function bsSamen(...delen){ return delen.filter(Boolean).reduce((a, b) => t('{a} · {b}', { a, b })); }
+function bsSamen(...delen){ const l = delen.filter(Boolean); return l.length ? l.reduce((a, b) => t('{a} · {b}', { a, b })) : ''; }
 function bsPadVan(naam){ return bs.pad ? bs.pad + '/' + naam : naam; }
 
 function bsEnter(name, prev){
