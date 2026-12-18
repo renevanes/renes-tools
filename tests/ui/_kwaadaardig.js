@@ -158,11 +158,16 @@ async function kwaadZelftest(pg) {
 /**
  * Alle schermen van de app (tests/ui/ui/index.html) in één taal, met kwaadaardige tekst; per scherm ook de eerste
  * paar rijen aangetikt. Geeft { ids, mis, gezien, alerts, info (paginafouten), zelftest, rijen, schermenMetRijen, bezocht }.
- * deel 'k/n': alleen elk n-de scherm vanaf nummer k (in de volgorde van de pagina), zodat de schermen over n testbestanden
- * verdeeld zijn die tegelijk draaien; samen zijn dat precies alle schermen.
+ * deel 'k/n': alleen het k-de aaneengesloten blok van n (in de volgorde van de pagina), zodat de schermen over n
+ * testbestanden verdeeld zijn die tegelijk draaien; samen zijn dat precies alle schermen. Aaneengesloten, niet om en om:
+ * een detailscherm volgt in de pagina op zijn lijst, en de tik op een rij daar zet het item klaar dat het detailscherm toont.
  */
+function kwaadBlok(ids, deel) {
+  const [dk, dn] = deel.split('/').map(Number), per = Math.ceil(ids.length / dn);
+  return ids.slice((dk - 1) * per, dk * per);
+}
+
 async function kwaadSchermen(b, taal, deel = '1/1') {
-  const [dk, dn] = deel.split('/').map(Number);
   const path = require('path');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Amsterdam' });
   // Kluis, Bankzaken en Stamgegevens zonder slotscherm, zodat hun schermen met gegevens te zien zijn
@@ -209,7 +214,7 @@ async function kwaadSchermen(b, taal, deel = '1/1') {
   }, [id, RIJEN]);
   const naar = id => { pg.__scherm = id; return pg.evaluate(id => { window.__xssScherm = id; try { show(id); } catch (e) { } }, id); };
   r.mis.push(...await kwaadControle(pg, taal + '/start'));
-  const lijst = r.ids.filter((_, i) => i % dn === dk - 1);
+  const lijst = kwaadBlok(r.ids, deel);
   r.bezocht = lijst.length;
   for (const id of lijst) {
     await naar(id); await pg.waitForTimeout(90);
@@ -251,9 +256,9 @@ async function kwaadTest(taal, deel) {
     'zelftest: brugantwoorden, een net gezette terugroepfunctie en adressen worden kwaadaardig');
   ok(zh.length === 1 && /als code in onclick/.test(zh[0]), 'zelftest: esc() in een onclick wordt gezien, jsq() en esc() in tekst niet' + (zh.length === 1 ? '' : ': ' + zh.join(' | ')));
   ok(r.ids.length > 150, TAAL + ': ' + r.ids.length + ' schermen');
-  const [dk, dn] = deel.split('/').map(Number);
-  ok(r.bezocht === r.ids.filter((_, i) => i % dn === dk - 1).length && r.bezocht > 150 / dn, TAAL + ' deel ' + deel + ': ' + r.bezocht + ' schermen nagelopen');
-  ok(r.gezien > 50, TAAL + ': de kwaadaardige tekst staat als gewone tekst op de schermen (' + r.gezien + '×)');
+  const dn = Number(deel.split('/')[1]);
+  ok(r.bezocht === kwaadBlok(r.ids, deel).length && r.bezocht > 150 / dn, TAAL + ' deel ' + deel + ': ' + r.bezocht + ' schermen nagelopen');
+  ok(r.gezien > 400 / dn, TAAL + ': de kwaadaardige tekst staat als gewone tekst op de schermen (' + r.gezien + '×)');
   const mis = [...new Set(r.mis)];
   ok(!mis.length, TAAL + ': niets uitgevoerd of als HTML neergezet' + (mis.length ? ':\n  ' + mis.slice(0, 40).join('\n  ') : ''));
   ok(!r.alerts.length, TAAL + ': geen alert of ander venster van de pagina' + (r.alerts.length ? ': ' + r.alerts.slice(0, 5).join(' | ') : ''));
