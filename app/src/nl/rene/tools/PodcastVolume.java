@@ -113,9 +113,15 @@ final class PodcastVolume {
             if (s[1] <= 0) return;
             SharedPreferences p = Podcasts.prefs(c);
             JSONObject k = in(kaart(p), id, avond(c), Math.round(s[0] * 1000f / s[1]), System.currentTimeMillis());
-            p.edit().putString("podVol", k.toString()).apply();
+            p.edit().putString("podVol", k.toString()).putString("podVolVan", sleutel(id, avond(c))).apply();
         } catch (Throwable ignored) { }
     }
+
+    /** De podcast waarvan het volume het laatst bewaard of gezet is: alleen een andere podcast krijgt zijn eigen volume,
+     *  zodat wat Rene tijdens een pauze of bij klaarzetten aan het volume deed blijft (ook bij een andere aflevering). */
+    static boolean zelfde(Context c, String id) { return sleutel(id, avond(c)).equals(Podcasts.prefs(c).getString("podVolVan", "")); }
+    /** Podcast en dagdeel samen: overdag en 's avonds tellen apart (van de avond naar de ochtend = weer het eigen volume). Zuiver. */
+    static String sleutel(String id, boolean avond) { return (id == null ? "" : id) + (avond ? "|a" : "|d"); }
 
     /** Deze podcast begint te spelen: zijn eigen volume terug (hoofdthread). zacht = zacht beginnen zette het net zacht
      *  (dan alleen zachter, net als met de avondmodus). Geeft true als het volume gezet is. */
@@ -126,6 +132,7 @@ final class PodcastVolume {
             int[] s = FijnVolume.schuif(c);
             int nu = s[1] > 0 ? Math.round(s[0] * 1000f / s[1]) : -1;
             int d = doel(uit(kaart(Podcasts.prefs(c)), id, av), grens(c), nu, zacht || Avondmodus.aan(c));
+            Podcasts.prefs(c).edit().putString("podVolVan", sleutel(id, av)).apply();
             if (d < 0 || d == nu) return false;
             FijnVolume.schuifNaar(c, d, 1000, false);
             App.log(c, "PODCAST", "volume van deze podcast: " + (av ? "avond" : "overdag"));

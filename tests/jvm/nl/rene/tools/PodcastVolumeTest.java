@@ -28,6 +28,7 @@ public class PodcastVolumeTest {
 
         check(PodcastVolume.doel(500, 0, 70, true) == -1 && PodcastVolume.doel(50, 0, 70, true) == 50, "na zacht beginnen alleen zachter");
         check(PodcastVolume.doel(500, 0, 70, false) == 500 && PodcastVolume.doel(500, 0, -1, true) == -1, "anders gewoon; onbekend volume na zacht: niets");
+        check(PodcastVolume.sleutel("abc", true).equals("abc|a") && !PodcastVolume.sleutel("abc", true).equals(PodcastVolume.sleutel("abc", false)), "overdag en 's avonds tellen apart");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }

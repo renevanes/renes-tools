@@ -338,10 +338,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     blijftBeluisterd = (o.has("at") || o.optBoolean("nav")) && saved != null && saved.optBoolean("done");
                     if (!o.optBoolean("nav")) Podcasts.prefs(this).edit().remove("terugRij").apply(); // zelf gekozen of vanzelf verder: ⏮ begint opnieuw
                     if (nietsOverslaan) meldKort("terug");
-                    boolean zacht = false;
-                    if (!nietsOverslaan && !o.optBoolean("doorVanzelf") && (zacht = zachtBeginnen())) meldKort("zacht"); // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
+                    boolean zacht = PodcastZacht.alVooraf(Podcasts.prefs(this).getLong("zachtVooraf", 0), System.currentTimeMillis()); // al zacht bij klaarzetten
+                    if (!nietsOverslaan && !o.optBoolean("doorVanzelf") && zachtBeginnen()) { zacht = true; meldKort("zacht"); } // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
                     // Het eigen volume van deze podcast, binnen de grens van de avond; na zacht beginnen alleen zachter
-                    if (!nietsOverslaan && (!speelde || !oudPod.equals(nieuwPod)) && PodcastVolume.zet(this, nieuwPod, zacht)) meldKort("podvol");
+                    if (!nietsOverslaan && !PodcastVolume.zelfde(this, nieuwPod) && PodcastVolume.zet(this, nieuwPod, zacht)) meldKort("podvol");
                     wakker = start;
                     if (!o.optBoolean("doorVanzelf")) PodcastWakker.teken(this); // zelf gekozen (ook ⏮/⏭): wakker
                     retries = 0; stall.reconnects = 0; endRetried = false; // een nieuwe aflevering: opnieuw alle kansen
