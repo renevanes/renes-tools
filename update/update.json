@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.410",
-  "versionCode": 411,
-  "nativeLevel": 339,
+  "versionName": "1.411",
+  "versionCode": 412,
+  "nativeLevel": 340,
   "web": "index.html",
-  "webSha256": "3767936070f701a1af2796d50bd3f9b63e4a3b1bb69e2d653013607bea467dd3",
+  "webSha256": "3746a8ff53250052ab099985ee3f14f0f654de014bd0fb761db7cc227157909a",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f63d19f27e956094c6f4b4b0de5aaceb9c5f5274043b04b3f299d725eb51f199",
-  "apkBytes": 34099503,
+  "apkSha256": "f12abce5cc791a4c068801ee5d31d524e041ed2dd9c521c7857d0f34177941c5",
+  "apkBytes": 34136519,
   "changelog": [
+    {
+      "version": "1.411",
+      "date": "2026-12-18",
+      "changes": [
+        "Nieuw: Klembord delen. Wissel tekst en wachtwoorden uit met een browser op je computer: open de pagina, scan de QR-code met Tools en alles gaat eind-tot-eind versleuteld heen en weer, via internet (ntfy.sh) of rechtstreeks op hetzelfde netwerk. Er wordt niets bewaard."
+      ]
+    },
     {
       "version": "1.410",
       "date": "2026-12-18",
@@ -164,15 +171,8 @@
       "changes": [
         "Laadanimaties: bij het opstarten draait een rondje als het even duurt, en overal waar Tools iets laadt of bezig is (\"Laden…\", \"Bezig met …\", \"Zoeken…\") loopt nu vanzelf een balk; een knop die bezig is toont een draaiend rondje."
       ]
-    },
-    {
-      "version": "1.391",
-      "date": "2026-12-17",
-      "changes": [
-        "Wachtwoorden en Bitwarden: openen van Importeren, Instellingen en de gezondheidscheck en bewaren haperen niet meer bij een grote kluis; het startscherm laadt iets minder in één keer."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-411-f63d19f27e95.apk",
-  "webSig2": "FCZ/gdTvEjYUfRN0gp8gq3GCdzANJ7ubisVDTY/G3JkyTQS3zanJ0Ff3CKZ/8fgZF3UPqcu2qe55FhtZRiJwqnzahS+8Va9lW3kkzhOxLKuQXS+o+o/i5gmWi8jtG6cVf0qUqIBRuV1YhVJiTMtsYvXwgDUg5JUQMzIk5RFwwtw3noyIOebLipvmqS1tVep1460l+jpPS4jFdPNXBfBmnUL/hTuTClLxY8aAqhEyRryjTYCnJQ6aDcxhrP2WdhTd1mjVA9rt+P+6m+fm1Vfiw0o9duFHBqpliWRoxA33TUJZll8ZGCWW4L5hVh9WvmvXVTUtOGLthO4krdNGlCZv4hp350Vf2xajWpRhJi805w3JRmSZWG/0wsdoyTWBDjHKDjtET1YWcFOqB/QsxIDEKQ1zap3Nqilos3urBsViY+uX+H7ewCCdG7ibomEIKVZ8G7X7cdXtRc4ohvXNS6bIOFMdtg+RoXv7x+WypVx7AglXhWQFh7druqUiFvZcDKOp"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-412-f12abce5cc79.apk",
+  "webSig2": "N+IpLEwmwna5ls6Rh2WAJ98uQxM+CkaQ/zM6/9Cz2lzwx/BKHYj8Bvx8BLt0PZOQ0HRYqmvq0Gv037Ecw5i2D1//mmCox0ZbVvp5namZTwoQG8M7TGukbeJeJMDz+nYC2J92FmTgKgnStkAAMBg66vW+nHL6cxjGnJqPNwLBMnqmK9+4JbpR2uXDpOPJu3LPcBjdnIIXLXWD+UCpaKUDiIQkyQum/ukN4ZzOb0seMIfs42bBKzQfEken8rRlXN/35Ip9Ez7pFfSp6scj136LfOu8UHZNq06Y0uVyxigGE5u+7HQDHWyGi+52K8PxYqIQ7+M+g6DWqguk3lB54WP/xUoMgeNV6bIa19f017cfkNIQmX8pEfhPm5fArtKjnvkffqne6+5R+kmQWxUI4Ta4to9o4FA04ysUhtTS6A03gsyVXCMVP+4dhNt0RlEKV/MP2fwgKvyufdZGDpTjZVJFEYH08Xlvm4bV1QNGSdCd0/ti0HEmC9tPuEndctERXQuo"
 }

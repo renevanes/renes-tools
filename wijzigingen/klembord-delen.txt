@@ -1,1 +1,0 @@
-Nieuw: Klembord delen. Wissel tekst en wachtwoorden uit met een browser op je computer: open de pagina, scan de QR-code met Tools en alles gaat eind-tot-eind versleuteld heen en weer, via internet (ntfy.sh) of rechtstreeks op hetzelfde netwerk. Er wordt niets bewaard.
