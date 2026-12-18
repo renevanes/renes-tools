@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.399",
-  "versionCode": 400,
-  "nativeLevel": 332,
+  "versionName": "1.400",
+  "versionCode": 401,
+  "nativeLevel": 333,
   "web": "index.html",
-  "webSha256": "f28e8ebffe8875497aebf4af737e769fa0686ddfedc3a8cda014d99e07b221ed",
+  "webSha256": "2c89a334ec99d0c4625e37a8a8de67481a48d2cf8b7940d89c43387bd69546bf",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "3234af9c73c77b61531cdf7cf206505424126815324849bdd7fb745e37cabbcf",
-  "apkBytes": 34029719,
+  "apkSha256": "bfa399261678e01318ba5131c6703872b02e0ee0acd11b2d4a792388c2c236d2",
+  "apkBytes": 34033815,
   "changelog": [
+    {
+      "version": "1.400",
+      "date": "2026-12-17",
+      "changes": [
+        "ID-kopie: kies je een document met voor- en achterkant uit Stamgegevens, dan vraagt de app welke kant meegaat (vaak alleen de voorkant); een pagina weghalen kan ook later met de prullenbak bij de pagina's (nieuwe app nodig).",
+        "ID-kopie: grootte, dikte en zichtbaarheid van het watermerk stel je nu in met een schuif, tot drie keer zo groot en veel dikker (nieuwe app nodig).",
+        "ID-kopie: boven de foto kies je bij elke stap wat je ziet: de kopie, het origineel, alleen het watermerk of alleen de zwarte vlakken.",
+        "ID-kopie: compacter, met minder scrollen: vergroten, tekenen en ongedaan maken op één regel, en zeldzame opties onder Meer."
+      ]
+    },
     {
       "version": "1.399",
       "date": "2026-12-17",
@@ -156,15 +166,8 @@
         "Foutrapport en statistieken: meldingen over de bestemming en mislukt versturen (met de foutcode) staan nu ook in het Engels.",
         "Eén schrijfwijze: WhatsApp-backup (zoals SMS-backup en Spotify-backup) en overal \"backup\" als zelfstandig naamwoord; \"Kies eerst een backup-map\" wijst nu naar Instellingen."
       ]
-    },
-    {
-      "version": "1.380",
-      "date": "2026-12-15",
-      "changes": [
-        "Eén avond voor volume en scherm: Zacht beginnen, Scherm 's avonds zacht en Misschien gemist gebruiken dezelfde avondtijden, in te stellen op één plek (Podcasts → Instellingen → Avond en slapen, bovenaan)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-400-3234af9c73c7.apk",
-  "webSig2": "o1tPiIiJ/o7JrtqAmUgFa5UZ9vONreiAkGs3GmT/VvrFHphJa8lGklPTE2J4DNe/Eox8o9wIEIt3soAMjGm/HANpqZ7eEjPdsg52SW8mkirb0RCPaPeIsv6f0ckAW4V7TdvIAiHsVtGf3xj2QUDKxpdORbeTLiHmLwMEbcINYz3dwOCSG5+N5G+FUVSDJzK7FQDgUN0cXxDMXqk6A2hy1EFENgUHGqotlF2qMWMriy4+sLteHLjJ034G+5qKIgnGAwSRGE/9Xj1nrGx2qMmegMumtccP5C0cDAdDimdflbl6YX1aPYs5uQ1UKIvw9z/wNr4c6ULsYOM2hhZUvsOQyT3su3WIAUh2O8RD00yIuVrl5HE6d6IxwwduGeKBGKt1rkXfexw/BqD5+1tMIZfTHEeWhxlK1DfiFmcq0MhFUq0CBZ5PU2yQ1fiy6lh1Dbiz4Tch6CVhOeAV78Q0KJgZQsylzGI59OQgVuguDuWoq6/MHonTzWc07Kd5QcLdu65m"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-401-bfa399261678.apk",
+  "webSig2": "goDecsPTqmnGPTYRX5AEaVv4DQcHaaPBVG1d428l0zUNyzAg8n3SXejPYzSpq6f0Q8DXFnkm1hresz0yEyPzpRDsCftufFsGI03px4FI9gLdVX3o9o4/bLZ8Ffod7uV6D7P4woxd2UcATscw3XmhGeJMOu/oL/wVrzylrGaEzwyKvQT2F0ZG66h//yPutU0WxEJTvl7ES10iobGMIY8xtn/lgCrtM/UxipQIWRst/rm9nKaBCNyNYTEDs9zaS1eQJdU9m+Mr1cMx+CFwTBc7rtX/ORHFVQyyvG8ahHnCHgI1usrJ8gSxJtXpRUpk7oEr9/8U5q9N8Ebm+kzTnO4ko6NKsufnSpQqzp2jWQ0sqCWtykAHmPoQpjkI4SZb6PbgjCu7/mLI1g4jOp7o/ILRV7BZtAU/C1e/gbj+BpEpFNy2Q6J630MyexZntRkwq/BTuEfR3pwSE2Nxea+CMqxH00zWVXFAe9AhtOr7k07jqN+LJe01p4deF/+y/rjICNRq"
 }

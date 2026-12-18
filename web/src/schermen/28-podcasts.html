@@ -333,13 +333,69 @@
   </main>
 </section>
 
-<!-- Geluid: gelijk houden en de volumeknoppen (zacht beginnen staat bij Avond en slapen) -->
+<!-- Geluid: volume in de speler, volumeknoppen en stapjes, en volume gelijk houden (zacht beginnen staat bij Avond en slapen) -->
 <section class="screen" id="s-podsetvolume">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Geluid</h1>
   </div>
   <main>
+    <div class="card" id="ps-plvol">
+      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume in de speler</h2>
+      <p class="hint" id="ps-plvol-nu" role="status"></p>
+      <label class="f" for="ps-plvol-toon">Volumeniveau naast de schuif</label>
+      <select class="sel" id="ps-plvol-toon" onchange="psPlVolZet('toon', this.value)">
+        <option value="pct">Procenten</option>
+        <option value="stap">Stappen</option>
+        <option value="beide">Procenten en stappen</option>
+        <option value="uit">Niet tonen</option>
+      </select>
+      <div class="sw"><span>Stapknoppen naast de schuif<small>Tik op de volumepictogrammen links en rechts van de schuif om in stapjes te regelen</small></span><button class="tg" id="ps-plvol-knop" role="switch" aria-checked="true" onclick="psPlVolZet('knop')" aria-label="Stapknoppen naast de schuif"></button></div>
+      <div id="ps-plvol-stapw" hidden>
+        <label class="f" for="ps-plvol-sp">Stap van de knoppen in de speler</label>
+        <select class="sel" id="ps-plvol-sp" onchange="psPlVolSpWijze(this.value)">
+          <option value="zelfde">Zelfde als de volumeknop</option>
+          <option value="fijn">Eén fijn stapje</option>
+          <option value="eigen">Eigen percentage</option>
+        </select>
+        <div id="ps-plvol-speigen" hidden>
+          <input type="range" id="ps-plvol-sppct" min="1" max="25" step="1" value="5" oninput="psPlVolSpTxt()" onchange="psPlVolSpPct(this.value)" aria-label="Stap van de knoppen in de speler in procenten" aria-describedby="ps-plvol-spt" style="width:100%">
+          <p class="hint" id="ps-plvol-spt"></p>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="ps-fvk">
+      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
+      <div class="sw"><span>Fijner volume<small>Eigen stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="ps-fv" role="switch" aria-checked="false" onclick="fvZet('ps', 'aan')" aria-label="Fijner volume"></button></div>
+      <label class="f" for="ps-fvstap">Hoe fijn</label>
+      <input type="range" id="ps-fvstap" min="0" max="6" step="1" value="5" oninput="fvStapTxt('ps')" onchange="fvZet('ps', 'fijn', this.value)" aria-describedby="ps-fvst" style="width:100%">
+      <p class="hint" id="ps-fvst"></p>
+      <div id="ps-fvopties" hidden>
+        <label class="f" for="ps-fvstappct">Stap per druk</label>
+        <input type="range" id="ps-fvstappct" min="0" max="25" step="1" value="0" oninput="fvOptieTxt('ps')" onchange="fvOptieZet('ps', 'stapPct', this.value)" aria-describedby="ps-fvstappct-t" style="width:100%">
+        <p class="hint" id="ps-fvstappct-t"></p>
+        <label class="f" for="ps-fvsnelpct">Vasthouden en snel drukken</label>
+        <input type="range" id="ps-fvsnelpct" min="0" max="25" step="1" value="7" oninput="fvOptieTxt('ps')" onchange="fvOptieZet('ps', 'snelPct', this.value)" aria-describedby="ps-fvsnelpct-t" style="width:100%">
+        <p class="hint" id="ps-fvsnelpct-t"></p>
+        <label class="f" for="ps-fvsnelna">Snel drukken gaat in na</label>
+        <select class="sel" id="ps-fvsnelna" onchange="fvOptieZet('ps', 'snelNa', this.value)">
+          <option value="0">Alleen bij vasthouden</option>
+          <option value="1">Vanaf de 2e druk</option>
+          <option value="2">Vanaf de 3e druk</option>
+          <option value="3">Vanaf de 4e druk</option>
+        </select>
+        <label class="f" for="ps-fvmax">Maximumvolume</label>
+        <input type="range" id="ps-fvmax" min="20" max="100" step="5" value="100" oninput="fvOptieTxt('ps')" onchange="fvOptieZet('ps', 'maxPct', this.value)" aria-describedby="ps-fvmax-t" style="width:100%">
+        <p class="hint" id="ps-fvmax-t"></p>
+      </div>
+      <div id="ps-fvdrukw" hidden><label class="f" for="ps-fvdruk">Eén druk op de knop</label>
+      <select class="sel" id="ps-fvdruk" onchange="fvZet('ps', 'druk', this.value)">
+        <option value="klein">Klein: een fijn stapje</option>
+        <option value="gemiddeld">Gemiddeld</option>
+        <option value="groot">Groot</option>
+      </select></div>
+      <p class="hint" id="ps-fvu" role="status"></p>
+    </div>
     <div class="card" id="ps-gelijk" hidden>
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
       <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe: een harde reclame wordt zachter, een stem die wegvalt harder. Werkt op deze telefoon (oordopjes, luidspreker, Bluetooth), niet op een Chromecast.</p>
@@ -354,22 +410,8 @@
       <p class="hint" id="ps-gelijk-u" role="status"></p>
       <button class="big ghost" id="ps-gelijk-meer" onclick="show('podgelijk')">Alle instellingen</button>
     </div>
-    <div class="card" id="ps-fvk">
-      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
-      <div class="sw"><span>Fijner volume<small>Kleinere stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="ps-fv" role="switch" aria-checked="false" onclick="fvZet('ps', 'aan')" aria-label="Fijner volume"></button></div>
-      <label class="f" for="ps-fvstap">Hoe fijn</label>
-      <input type="range" id="ps-fvstap" min="0" max="6" step="1" value="5" oninput="fvStapTxt('ps')" onchange="fvZet('ps', 'fijn', this.value)" aria-describedby="ps-fvst" style="width:100%">
-      <p class="hint" id="ps-fvst"></p>
-      <div id="ps-fvdrukw" hidden><label class="f" for="ps-fvdruk">Eén druk op de knop</label>
-      <select class="sel" id="ps-fvdruk" onchange="fvZet('ps', 'druk', this.value)">
-        <option value="klein">Klein: een fijn stapje</option>
-        <option value="gemiddeld">Gemiddeld: zo'n 7% per druk</option>
-        <option value="groot">Groot: zo'n 13% per druk</option>
-      </select></div>
-      <p class="hint" id="ps-fvu" role="status"></p>
-    </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
-      <p>Fijner volume: zolang Tools speelt, hebben de volumeknoppen 1,25 tot 4 keer zo veel (kleinere) stappen. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Tijdens het spelen toont het volumevenster van Android dan een eigen schuif van Tools, en werkt de knop in de mediabediening om te kiezen waar het geluid speelt misschien niet: kies dat dan via de instellingen van de telefoon of zet Fijner volume even uit. Niet bij de radio als wekker en niet in de auto.</p>
+      <p>Fijner volume: zolang Tools speelt (en als de grote speler open staat), bepalen je instellingen hierboven hoe groot elke stap van de volumeknoppen is. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Op een telefoon met veel eigen stappen gebruikt Tools bij procentstappen rechtstreeks die stappen van Android, zodat het volume direct reageert. Niet bij de radio als wekker en niet in de auto.</p>
     </div></details>
   </main>
 </section>

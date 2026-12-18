@@ -1072,7 +1072,7 @@ public class MainActivity extends Activity {
         // Een bestand uit de kluis kiezen: alleen het scherm van Android om te ontgrendelen (pincode, patroon) mag Stamgegevens
         // open laten; de vingerafdrukvraag laat de app niet uit beeld gaan, dus elke andere onPause is de app verlaten.
         if("kluis".equals(masterPickKind)&&masterPicking()){if(bevestigOpen&&Lock.busy())masterPickReturned=true;else{masterPickUntil=0;masterPickKind="";masterPickReturned=false;}}
-        visible = false; masterForeground=false; if(!masterPicking())suspendMaster(false);
+        visible = false; zichtbaar = false; volAfgevangen = false; masterForeground=false; if(!masterPicking())suspendMaster(false);
         // Bankzaken gaat op slot zodra de app uit beeld gaat (niet tijdens bestanden kiezen of de vraag om te ontgrendelen)
         synchronized (bankAuth) {
             bankAuth.pause(Lock.authBusy);
@@ -1090,7 +1090,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         try { PodcastService.wakkerTeken(); } catch (Throwable ignored) { } // Tools geopend: een teken dat Rene wakker is (misschien gemist)
-        visible = true; masterForeground=true; eigenScherm = false; // een doorzichtig eigen scherm (zonder onStop) telt daarna niet meer
+        visible = true; zichtbaar = true; masterForeground=true; eigenScherm = false; // een doorzichtig eigen scherm (zonder onStop) telt daarna niet meer
         if(masterPickUntil!=0){
             String kind=masterPickKind;
             // Terug uit de kiezer, of van de vraag om de kluis te ontgrendelen (onPause tijdens Lock.authBusy)
@@ -1153,6 +1153,15 @@ public class MainActivity extends Activity {
     /** Uitkomst van een update naar de app zoals hij nu draait. */
     static void updateStatus(String json) { MainActivity m = live; if (m != null) m.js("onUpdateStatus", json); }
 
+    /** Volume veranderd (buiten dispatchKeyEvent, bijv. koptelefoon, Android-schuif of VolumeProvider): meteen naar elke zichtbare interface (ook losse apps). */
+    static void volumeStatus(int n, int max) {
+        if (max <= 0) return;
+        String arg = n + "," + max + ",1";
+        synchronized (ALL) {
+            for (MainActivity m : ALL) if (m.zichtbaar && !m.isFinishing()) m.js("onFijnVolume", arg);
+        }
+    }
+
     private static String jsonErr(String m) {
         return "{\"state\":\"error\",\"error\":" + JSONObject.quote(m) + "}";
     }
@@ -1171,6 +1180,11 @@ public class MainActivity extends Activity {
 
     /** E-reader: volumeknoppen bladeren (alleen terwijl een boek open is; tijdens voorlezen zet de interface dit uit: dan zijn ze voor het volume). */
     volatile boolean ereaderKeys;
+    /** Grote speler open: zo werken ingestelde volumestappen en directe weergave ook gepauzeerd of klaargezet. */
+    volatile boolean spelerOpen;
+    /** Dit specifieke venster (gewone app of losse app) is nu zichtbaar. */
+    private volatile boolean zichtbaar;
+    private boolean volAfgevangen;
 
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent e) {
@@ -1181,14 +1195,30 @@ public class MainActivity extends Activity {
         }
         // Fijner volume terwijl Tools in beeld is (buiten Tools via de mediasessie, zie FijnVolume)
         if (visible && (k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || k == android.view.KeyEvent.KEYCODE_VOLUME_UP)) {
+            int dir = k == android.view.KeyEvent.KEYCODE_VOLUME_UP ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER;
             FijnVolume f = FijnVolume.speler();
             if (f != null) {
                 if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-                    f.stapje(k == android.view.KeyEvent.KEYCODE_VOLUME_UP ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER, e.getRepeatCount() > 0); // vasthouden: hele stappen
+                    f.stapje(dir, e.getRepeatCount() > 0); // vasthouden: snelle stap
                     js("onFijnVolume", f.niveau() + "," + f.hoogste());
                 }
                 return true;
             }
+            if (spelerOpen && !Cast.active() && FijnVolume.aan(this)) {
+                if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                    int[] v = FijnVolume.stapLos(this, dir, e.getRepeatCount() > 0);
+                    volAfgevangen = v != null && v[1] > 0;
+                    if (volAfgevangen) { js("onFijnVolume", v[0] + "," + v[1]); return true; }
+                } else if (volAfgevangen) {
+                    if (e.getAction() == android.view.KeyEvent.ACTION_UP) volAfgevangen = false;
+                    return true;
+                }
+            }
+            boolean r = super.dispatchKeyEvent(e);
+            if (spelerOpen && !Cast.active() && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                h.post(() -> { int[] v = FijnVolume.schuif(this); if (v[1] > 0) js("onFijnVolume", v[0] + "," + v[1] + ",1"); });
+            }
+            return r;
         }
         return super.dispatchKeyEvent(e);
     }

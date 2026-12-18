@@ -1,0 +1,3 @@
+Podcastspeler: toont nu het huidige volumeniveau naast de schuif (procenten, stappen of beide) met klikbare stapknoppen en een snel volumemenu (dempen, stapgrootte, instellingen).
+Geluid en volumeknoppen: stap per druk (fijn stapje of 1–25%), stap bij vasthouden en snel drukken, wanneer snel drukken ingaat, stap van de spelerknoppen en een optioneel maximumvolume zijn allemaal vrij instelbaar.
+Volumeknoppen reageren directer en zonder vertraging, ook wanneer de speler gepauzeerd of klaargezet open staat.

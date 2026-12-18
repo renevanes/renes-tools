@@ -89,6 +89,38 @@ public class FijnVolumeTest {
         check(n == 15, "160 stappen, gemiddeld: 15 drukken van vol naar stil (" + n + ")");
         check(FijnVolume.doel(0, r16, d16, 1, FijnVolume.hele("klein", false) * g) == d16, "klein blijft een fijn stapje");
 
+        // Configureerbare stapgroottes (%), vasthouden/snel drukken, spelerstap en maximumvolume (wens van Rene, 18-12-2026)
+        check(FijnVolume.stapPct(-3) == 0 && FijnVolume.stapPct(5) == 5 && FijnVolume.stapPct(99) == FijnVolume.STAP_MAX, "stapPct begrensd");
+        check(FijnVolume.snelPct(-1) == 0 && FijnVolume.snelPct(10) == 10 && FijnVolume.snelPct(50) == FijnVolume.STAP_MAX, "snelPct begrensd");
+        check(FijnVolume.snelNa(-1) == 0 && FijnVolume.snelNa(2) == 2 && FijnVolume.snelNa(9) == FijnVolume.SNEL_NA_MAX, "snelNa begrensd");
+        check(FijnVolume.spelerPct(-1) == -1 && FijnVolume.spelerPct(0) == 0 && FijnVolume.spelerPct(-5) == 0 && FijnVolume.spelerPct(8) == 8 && FijnVolume.spelerPct(99) == FijnVolume.STAP_MAX, "spelerPct genormaliseerd");
+        check(FijnVolume.maxPct(0) == 100 && FijnVolume.maxPct(100) == 100 && FijnVolume.maxPct(150) == 100 && FijnVolume.maxPct(5) == FijnVolume.MAX_MIN && FijnVolume.maxPct(75) == 75, "maxPct begrensd");
+        check(FijnVolume.bovengrens(45, 100) == 45 && FijnVolume.bovengrens(45, 60) == 27 && FijnVolume.bovengrens(160, 50) == 80, "bovengrens op schaal");
+        check(FijnVolume.stapPctVanDruk("klein") == 0 && FijnVolume.stapPctVanDruk("gemiddeld") == 7 && FijnVolume.stapPctVanDruk("groot") == 13, "legacy druk naar procent");
+        check(FijnVolume.drukVanStapPct(0).equals("klein") && FijnVolume.drukVanStapPct(5).equals("gemiddeld") && FijnVolume.drukVanStapPct(12).equals("groot"), "procent naar legacy druk");
+
+        // Hele Android-stappen: op 160-staps telefoon (OPPO) pakt elk heel percentage (1..25) hele Android-stappen (geen gain-vertraging)
+        boolean alleHeel160 = true;
+        for (int p = 1; p <= 25; p++) if (FijnVolume.heleAndroidStap(160, p) <= 0) alleHeel160 = false;
+        check(alleHeel160 && FijnVolume.heleAndroidStap(160, 5) == 8 && FijnVolume.heleAndroidStap(160, 10) == 16, "160 stappen: 1..25% altijd hele Android-stappen");
+        check(FijnVolume.heleAndroidStap(15, 2) == 0 && FijnVolume.heleAndroidStap(15, 5) == 0 && FijnVolume.heleAndroidStap(15, 7) == 1 && FijnVolume.heleAndroidStap(15, 13) == 2 && FijnVolume.heleAndroidStap(15, 20) == 3, "15 stappen: 2%/5% fijn, 7%/13%/20% heel");
+
+        // kiesPct en spelerKiesPct
+        check(FijnVolume.kiesPct(0, 7, 2, 0, false) == 0 && FijnVolume.kiesPct(0, 7, 2, 1, false) == 0 && FijnVolume.kiesPct(0, 7, 2, 2, false) == 7 && FijnVolume.kiesPct(0, 7, 2, 0, true) == 7, "standaard kiesPct");
+        check(FijnVolume.kiesPct(3, 10, 1, 0, false) == 3 && FijnVolume.kiesPct(3, 10, 1, 1, false) == 10, "snel vanaf 2e druk");
+        check(FijnVolume.kiesPct(3, 10, 0, 5, false) == 3 && FijnVolume.kiesPct(3, 10, 0, 0, true) == 10, "snelNa 0: alleen bij vasthouden");
+        check(FijnVolume.kiesPct(4, 0, 1, 5, true) == 4, "snelPct 0: altijd dezelfde stap");
+        check(FijnVolume.spelerKiesPct(0, 5) == 5 && FijnVolume.spelerKiesPct(-1, 5) == 0 && FijnVolume.spelerKiesPct(2, 5) == 2, "spelerKiesPct");
+
+        // doelStap: fijn, procentueel op 15 en 160 stappen, en maximumvolume
+        check(FijnVolume.doelStap(9, 15, 3, 1, 1, 0, 100) == 10 && FijnVolume.doelStap(9, 15, 3, 1, -1, 0, 100) == 8, "doelStap fijn");
+        check(FijnVolume.doelStap(15, 15, 3, 1, 1, 5, 100) == 17, "doelStap 15 stappen, 5% = 2 fijne eenheden");
+        check(FijnVolume.doelStap(15, 15, 3, 1, 1, 7, 100) == 18, "doelStap 15 stappen, 7% = 1 hele stap (gain 1)");
+        check(FijnVolume.doelStap(90, 160, 3, 1, 1, 5, 100) == 114 && FijnVolume.doelStap(90, 160, 3, 1, -1, 5, 100) == 66, "doelStap 160 stappen, 5% = 8 Android-stappen (24 eenheden, gain 1)");
+        check(FijnVolume.doelStap(25, 15, 3, 1, 1, 10, 60) == 27, "maximumvolume 60% (27 van 45) kapt harder af");
+        check(FijnVolume.doelStap(36, 15, 3, 1, 1, 10, 60) == 36, "al boven maximumvolume: harder verandert niets");
+        check(FijnVolume.doelStap(36, 15, 3, 1, -1, 10, 60) == 31, "al boven maximumvolume: zachter werkt gewoon");
+
         if (fails > 0) { System.out.println(fails + " fout(en)"); System.exit(1); }
         System.out.println("alles goed");
     }

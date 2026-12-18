@@ -499,15 +499,33 @@
     </div>
     <div class="card" id="sv-fvk">
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
-      <div class="sw"><span>Fijner volume<small>Kleinere stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="sv-fv" role="switch" aria-checked="false" onclick="fvZet('sv', 'aan')" aria-label="Fijner volume"></button></div>
+      <div class="sw"><span>Fijner volume<small>Eigen stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="sv-fv" role="switch" aria-checked="false" onclick="fvZet('sv', 'aan')" aria-label="Fijner volume"></button></div>
       <label class="f" for="sv-fvstap">Hoe fijn</label>
       <input type="range" id="sv-fvstap" min="0" max="6" step="1" value="5" oninput="fvStapTxt('sv')" onchange="fvZet('sv', 'fijn', this.value)" aria-describedby="sv-fvst" style="width:100%">
       <p class="hint" id="sv-fvst"></p>
+      <div id="sv-fvopties" hidden>
+        <label class="f" for="sv-fvstappct">Stap per druk</label>
+        <input type="range" id="sv-fvstappct" min="0" max="25" step="1" value="0" oninput="fvOptieTxt('sv')" onchange="fvOptieZet('sv', 'stapPct', this.value)" aria-describedby="sv-fvstappct-t" style="width:100%">
+        <p class="hint" id="sv-fvstappct-t"></p>
+        <label class="f" for="sv-fvsnelpct">Vasthouden en snel drukken</label>
+        <input type="range" id="sv-fvsnelpct" min="0" max="25" step="1" value="7" oninput="fvOptieTxt('sv')" onchange="fvOptieZet('sv', 'snelPct', this.value)" aria-describedby="sv-fvsnelpct-t" style="width:100%">
+        <p class="hint" id="sv-fvsnelpct-t"></p>
+        <label class="f" for="sv-fvsnelna">Snel drukken gaat in na</label>
+        <select class="sel" id="sv-fvsnelna" onchange="fvOptieZet('sv', 'snelNa', this.value)">
+          <option value="0">Alleen bij vasthouden</option>
+          <option value="1">Vanaf de 2e druk</option>
+          <option value="2">Vanaf de 3e druk</option>
+          <option value="3">Vanaf de 4e druk</option>
+        </select>
+        <label class="f" for="sv-fvmax">Maximumvolume</label>
+        <input type="range" id="sv-fvmax" min="20" max="100" step="5" value="100" oninput="fvOptieTxt('sv')" onchange="fvOptieZet('sv', 'maxPct', this.value)" aria-describedby="sv-fvmax-t" style="width:100%">
+        <p class="hint" id="sv-fvmax-t"></p>
+      </div>
       <div id="sv-fvdrukw" hidden><label class="f" for="sv-fvdruk">Eén druk op de knop</label>
       <select class="sel" id="sv-fvdruk" onchange="fvZet('sv', 'druk', this.value)">
         <option value="klein">Klein: een fijn stapje</option>
-        <option value="gemiddeld">Gemiddeld: zo'n 7% per druk</option>
-        <option value="groot">Groot: zo'n 13% per druk</option>
+        <option value="gemiddeld">Gemiddeld</option>
+        <option value="groot">Groot</option>
       </select></div>
       <p class="hint" id="sv-fvu" role="status"></p>
     </div>

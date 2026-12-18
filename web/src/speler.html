@@ -53,7 +53,7 @@
       <button class="pl-opt" id="pl-stop" onclick="plStop()" data-icon="stop"><span class="pl-optl">Stop</span></button>
       <button class="pl-opt" id="pl-sleep" onclick="plSleep()" data-icon="moon"><span class="pl-optl" id="pl-sleep-l" translate="no">Slaaptimer</span></button>
     </div>
-    <div class="pl-vol" id="pl-volwrap" style="display:none"><span class="ui-icon" data-icon="volume" aria-hidden="true"></span><input type="range" class="plseek" id="pl-vol" min="0" max="20" step="1" value="10" aria-label="Volume" oninput="plVol(false)" onchange="plVol(true)"><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span></div>
+    <div class="pl-vol" id="pl-volwrap" style="display:none"><button class="pl-vbtn" id="pl-vdown" onclick="plVolStap(-1)" aria-label="Volume zachter"><span class="ui-icon" data-icon="volume" aria-hidden="true"></span></button><input type="range" class="plseek" id="pl-vol" min="0" max="20" step="1" value="10" aria-label="Volume" oninput="plVol(false)" onchange="plVol(true)"><button class="pl-vbtn" id="pl-vup" onclick="plVolStap(1)" aria-label="Volume harder"><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span></button><button class="pl-vval" id="pl-vval" onclick="plVolMenu()" aria-label="Volume" translate="no"></button></div>
     </div>
 
     <!-- Alleen bij de radio: het nummer, herkennen, en meer over de zender -->

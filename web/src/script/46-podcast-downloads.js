@@ -143,6 +143,7 @@ function psRender(){
   tg('#ps-naslaap', n.naSlaap !== false); tg('#ps-wifi', !!pr.wifiOnly); tg('#ps-autodel', !!pr.autoDelete);
   $('#ps-next').textContent = psNextTxt(n);
   fvRender('ps');
+  if (typeof psPlVolRender === 'function') psPlVolRender();
   if (typeof psZachtRender === 'function') psZachtRender();
   psOvRender();
   psPeriodeRender(pr);
@@ -188,8 +189,9 @@ function psHubRender(n, pr){
     vol.push(t('Volume gelijk houden: {stand}', { stand: PG_STERKTE()[st] || st }));
   }
   const fv = verborgen('#ps-fvk') ? null : fvInfo();
-  if (fv && fv.aan) vol.push(t('Fijner volume'));
-  $('#ps-r-volume').hidden = verborgen('#ps-gelijk') && verborgen('#ps-fvk');
+  if (fv && fv.aan) vol.push(fv.stapPct > 0 ? t('Stap {p}%', { p: fmtNum(fv.stapPct) }) : t('Fijner volume'));
+  if (fv && fv.maxPct && fv.maxPct < 100) vol.push(t('Max {p}%', { p: fmtNum(fv.maxPct) }));
+  $('#ps-r-volume').hidden = verborgen('#ps-gelijk') && verborgen('#ps-fvk') && verborgen('#ps-plvol');
   zet('#ps-sum-volume', vol.length ? vol.join(' · ') : t('Uit'));
   zet('#ps-sum-avond', psAvondSamen());
 
