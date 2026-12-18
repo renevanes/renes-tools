@@ -3,6 +3,6 @@
 # NATIVE_LEVEL gaat alleen omhoog als app/ (Java-code of manifest) verandert (ook vanzelf);
 # dan moet de telefoon een nieuwe APK installeren. Anders is het een stille
 # update van alleen de interface (web/index.html).
-VERSION_NAME=1.402
-VERSION_CODE=403
-NATIVE_LEVEL=335
+VERSION_NAME=1.403
+VERSION_CODE=404
+NATIVE_LEVEL=336

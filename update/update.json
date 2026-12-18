@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.402",
-  "versionCode": 403,
-  "nativeLevel": 335,
+  "versionName": "1.403",
+  "versionCode": 404,
+  "nativeLevel": 336,
   "web": "index.html",
-  "webSha256": "ec94b3573481d80bac81b7b85c1ca3c17d6acb6832200575d99a89d08ffa427e",
+  "webSha256": "05e6b4120f7ff99cb080815d5d3f116d17594f26f8458df2c351b4b79d6549ff",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "0a5c2fb21e77a9ec8dbb7c3b02123afaa12fd72bb958b3db4c78204e86fc5e2f",
-  "apkBytes": 34046103,
+  "apkSha256": "4634c3ae5097df1ba6241363543e6fe27833fff6b8f5a795b312d7b8b2abba5c",
+  "apkBytes": 34050199,
   "changelog": [
+    {
+      "version": "1.403",
+      "date": "2026-12-18",
+      "changes": [
+        "Podcasts: een hoogste volume voor de avond; de volumeknoppen en de schuif gaan daar 's avonds niet voorbij (Instellingen van Podcasts → Avond en slapen)",
+        "Podcasts: elke podcast kan zijn eigen volume onthouden, apart voor overdag en de avond (Instellingen van Podcasts → Geluid, standaard uit)"
+      ]
+    },
     {
       "version": "1.402",
       "date": "2026-12-18",
@@ -159,18 +167,8 @@
       "changes": [
         "Formulieren: nieuw \"Ontvangen verzoek ondertekenen\". Tools zoekt een reistoestemming die de andere ouder mailde in Gmail (standaard de laatste 7 dagen, instelbaar), zet je gegevens, datum, plaats en handtekening als toestemminggever erop, maakt een paspoortkopie met BSN, strook en QR afgeschermd en zet een conceptantwoord met beide bijlagen in Gmail klaar. Versturen doe je zelf. Geef daarvoor bij Facturen → Instellingen → Koppelingen → Google ook het recht \"concepten klaarzetten\"."
       ]
-    },
-    {
-      "version": "1.383",
-      "date": "2026-12-16",
-      "changes": [
-        "Wachtwoorden: een export van Bitwarden (.json, ook versleuteld) eenmalig importeren via ⋯ → Importeren, met mappen, notities, 2FA-codes en favorieten.",
-        "Wachtwoorden: daarna houdt Tools alles bij vanuit Bitwarden Cloud, zonder dubbele items; Bitwarden-mappen en -notities komen nu ook mee.",
-        "Wachtwoorden: bij ⋯ → Instellingen kies je hoe vaak Bitwarden opgehaald wordt en of dat alleen via wifi mag.",
-        "Wachtwoorden: de Bitwarden-koppeling en -sleutel gaan mee in de back-up; na terugzetten werkt het meteen weer vanzelf."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-403-0a5c2fb21e77.apk",
-  "webSig2": "jqwP6l4Pu1IyZg+uUdF7dYrTF9nfAh2ZikB9n94SF9GYoKc1MkBsSUg1az+CuHRH1S6rzB+rwiCdkY98OGWEq/BzDElvxhoXv8xm0lPuVKMULK3ZHrE3qG2okkok37Tc5Nz7kNIbbv1PAw7kJXIlivPo20QlTf0LQShk1pOFhLexB2S9Zb4jf7pnZudn07wapEF1zQVA2IR+AB/bqR1xAGaNGEa7SFXrzAfAQbEQC/P7LCLno4FWzwRsNb9gPbBrG1P0kl0ou62LayLvhLgjEFs41YQoCMuYMF5nKNKzWVhW+g97abOAFMKJ0+0i+njhHj0YfC8FR8eVVpSXiXTaOeWaRQlSZKIwd5tIB5H8qh1bEGWSGYd62Q7jwPGYl5/Kxfhv//RnYj+LGDEdy9KA3kVu+o1L3DXqUGCTUrzT7HprVtEJaBfDJquCMDvIKZliUrukKArdvmYmuFxliRITvXaqn/LwZUfBhweU0wFc2MaNHC8JtPpHIMcfLaPCME+S"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-404-4634c3ae5097.apk",
+  "webSig2": "Z9FmgORyDaqT75CPWr6lHEEm2OzPfe3siKLvWjHP/D5UQ0I+a9d00F2yGZbr3+dblHJ59WSR2YXBTIZjpsSKpyL2Xekq9RsFvXPomiafF/wMGRcvp15Mx+JRAFaqI7DKYETxVkbjpgux15jgvdHMrLMZfCxeobRG6Cq0l+TbZ+hQiMj4Z05pzcHJv+RwD5kSTTz962dvLXc7gA5EyaCuLb/Mo9c+sEqQT9p62TNGEEDxmyiD5cLy2hY+1wCYP45QXTX3SZmfqJ79gK1Xq1B/hR30qS9wsUEQ3cWsunzfymCyTJpTnSA/gDxVPyekZLmC5ZmiWze3qV8r7QIFQ039Hu1/dmM2oPRYm22GhRAPMLCOuH7gX8AVPUOZJHe1h+nWzbSLMP6YwKnIVIu+IMbEmHlFMj5wujMi9WF1VnZLxiVAEouMz0+nRn8iZLovc0XoX6+bfiv9Cqxg+oUj0f8rKhQ4ytdScIST4Bc8G74erFGl+AxWwV1ajtSV3pRjm2Oc"
 }
