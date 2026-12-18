@@ -479,7 +479,7 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   (`UI_WACHT`, via `tests/ui/_traag.js`); slaagt hij dan wel, dan staat er `↻ naam` in de uitvoer, met daaronder wat
   er bij de eerste poging misging (wankel: graag repareren, de publicatie gaat wel door). `✗ naam` = echt mislukt.
   `UI_DEEL=2/4` draait alleen deel 2 van 4 (vaste verdeling naar `duur.txt`; de controles vooraf alleen in deel 1). Op
-  GitHub draaien de interfacetests zo over vier machines tegelijk: één taak bouwt en draait de Java-tests en geeft de
+  GitHub draaien de interfacetests zo over vier machines tegelijk (bij Publiceren acht; keuze van Rene, 18-12-2026): één taak bouwt en draait de Java-tests en geeft de
   werkmap door (`.github/scripts/ui-werkmap.sh`, ook de archieven uit `/tmp` die `herstel` en `sec` nodig hebben).
 - `./tests/ui-een.sh calls spotify2` — één of enkele interfacetests (naam zonder `.test.js`).
 - `python3 tools/check-bridge.py` — brug en testbrug kloppen met elkaar.
@@ -618,7 +618,7 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    run meer verloren als agents vlak na elkaar pushen, en staat een wijziging meestal binnen ±20 minuten live.
    Op GitHub draaien de interfacetests naast de telefoontest (`interfacetests.yml`, met `VOORBEREIDEN=…
    ./publish.sh`: dezelfde merge, versie en wijzigingslog, zonder sleutel of push; daarna bouwen met een testsleutel,
-   Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over vier machines, met de
+   Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over acht machines, met de
    vingerafdruk pas terug als elk deel slaagde). De taak publiceren slaat de interfacetests alleen
    over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is. Is alleen de bron gelijk (een andere
    run publiceerde intussen een versie, dus alleen versienummer en wijzigingslog anders: `UI_GETEST_BRON`, het bestand

@@ -1,15 +1,18 @@
-# Duur per interfacetest in seconden, gemeten op GitHub (run 50324834869, 12 tegelijk op 4 kernen per deel). run-ui.sh start de langste eerst; bijwerken: tools/ui-duur-uit-ci.sh <run-id> (of lokaal UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh)
-226 ui-patronen.test.js
-219 solo-alle-tools.test.js
-211 ui-patronen-donker.test.js
+# Duur per interfacetest in seconden, gemeten op GitHub (run 50324834869, 12 tegelijk op 4 kernen per deel). run-ui.sh start de langste eerst; bijwerken: tools/ui-duur-uit-ci.sh <run-id> (of lokaal UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh) Geschat na het splitsen van ui-patronen en solo-alle-tools (18-12-2026).
 136 ai-opdrachten.test.js
 135 kwaadaardig-en.test.js
 133 ai-app-instellingen.test.js
 128 kwaadaardig-nl.test.js
 123 home-groepen.test.js
+120 ui-patronen.test.js
+110 solo-alle-tools-donker.test.js
+110 solo-alle-tools.test.js
+110 ui-patronen-donker.test.js
+110 ui-patronen-toestemmingen.test.js
 108 backup-hub.test.js
 107 herstel.test.js
 105 slaappraat.test.js
+105 ui-patronen-donker-toestemmingen.test.js
 100 extra-ontgrendelen.test.js
 99 facturen-dossier.test.js
 97 speler-sluiten.test.js
