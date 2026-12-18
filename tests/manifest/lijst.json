@@ -49,7 +49,7 @@
       "reden": "De app werkt zichzelf bij: de ondertekende APK uit update/ installeren (Rene bevestigt in het installatiescherm van Android)"
     },
     "android.permission.MANAGE_EXTERNAL_STORAGE": {
-      "reden": "WhatsApp backup en terugzetten, gespreksopnames vinden en de backup-map: bestanden buiten de eigen map (bijzondere toegang die Rene zelf geeft)"
+      "reden": "WhatsApp backup en terugzetten, gespreksopnames vinden, de backup-map en Bestanden (bladeren en beheren): bestanden buiten de eigen map (bijzondere toegang die Rene zelf geeft)"
     },
     "android.permission.READ_EXTERNAL_STORAGE": {
       "maxSdk": "32",

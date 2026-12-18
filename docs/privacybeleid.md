@@ -48,7 +48,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Telefoon (status, bellen) | Bellen vanuit de app en herkennen of er een gesprek is (ook voor Doorspelen als er gebeld wordt: alleen of het overgaat of is opgenomen; er wordt niets over de oproep bewaard). In de GitHub-versie leest de Beveiligingscheck ook of je provider meldt dat oproepen worden doorgeschakeld, en een afgeleide code van je SIM en provider (geen nummer) om te zien of die sinds je vorige eigen scan veranderde; die code blijft op de telefoon en gaat in geen backup mee |
 | Apparaten in de buurt (Bluetooth, wifi) | Het overzicht van apparaten in de buurt |
 | Meldingen lezen (meldingstoegang) | Meldingsgeschiedenis: een overzicht van meldingen op je telefoon, dus ook berichten van anderen. Alleen voor jezelf, op de telefoon |
-| Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven |
+| Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven; Bestanden: bladeren, openen en beheren op je telefoon (alles blijft op de telefoon, niets gaat naar buiten) |
 | Gebruikstoegang | Schermtijd en gebruik bij de tool Gebruik; in de GitHub-versie ook het dataverbruik per app in de Beveiligingscheck |
 | Boven andere apps | De zwevende speler |
 | Toegankelijkheid | Automatiseringen die in andere apps tikken, en herkennen hoe je ontgrendelt (Gebruik) |

@@ -53,7 +53,7 @@ public class MediaKijkActivity extends Activity {
         video.setVideoURI(u);
     }
 
-    /** Alleen een bestand van een andere app (content, met doorgegeven leesrecht) of uit de eigen werkmap van de lezer. */
+    /** Alleen een bestand van een andere app (content, met doorgegeven leesrecht), uit de eigen werkmap van de lezer of van Bestanden. */
     private boolean toegestaan(Uri u) {
         if ("file".equals(u.getScheme())) {
             try {
@@ -61,7 +61,11 @@ public class MediaKijkActivity extends Activity {
                 return d.equals(f.getParentFile()) && f.isFile();
             } catch (Exception e) { return false; }
         }
-        if (!"content".equals(u.getScheme()) || PdfProvider.AUTH.equals(u.getAuthority())) return false;
+        if ("content".equals(u.getScheme()) && PdfProvider.AUTH.equals(u.getAuthority())) { // een bestand dat Bestanden zelf klaarzette
+            Bron.Bestand b = PdfProvider.bronVan(u);
+            return b != null && "bestand".equals(b.bron) && b.bestand != null && b.bestand.isFile();
+        }
+        if (!"content".equals(u.getScheme())) return false;
         try { PdfTools.checkUri(this, u); return true; } catch (Exception e) { return false; }
     }
 

@@ -11,7 +11,7 @@ import java.io.File;
  * voorbeeld, de ondertekende PDF en het conceptantwoord. Alles alleen na een handeling van Rene; er wordt niets
  * verstuurd (alleen een concept in zijn eigen Gmail). Niet in de Play-versie.
  */
-public class ReisBridge extends FeatureBridge {
+public class ReisBridge extends BestandenBridge {
     ReisBridge(MainActivity act) { super(act); }
 
     private boolean mag() { return PlayPolicy.allows(ctx, "reisverzoek"); }

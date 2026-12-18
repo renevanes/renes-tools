@@ -39,7 +39,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).
 - `web/src/script/01-testbrug.js` — de nagebootste Android-brug voor de tests (in de app zelf weggelaten).
-- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends ReisBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
+- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends ReisBridge extends BestandenBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
 - `web/start.html` — de Telefoon-skin (eigen startscherm); `tests/` — Java- en interfacetests; `tools/` — hulpscripts.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
@@ -2173,6 +2173,37 @@ geëxporteerd). Niet in de Play-versie.
 - **Nieuw formaat** = herkenning in `DocLezer.soort`, een lezer die een `DocModel` vult, een naam in `DL_SOORT`, het MIME-type
   in het manifest en `tests/manifest/lijst.json`, en een voorbeeld in `DocLezerTest`. Logsoort `LEZER` alleen met het soort
   bestand, nooit namen of inhoud. Tests: `DocLezerTest`, `tests/ui/documentlezer.test.js`.
+
+## Bestanden (bestandsbrowser)
+Wens van Rene (18-12-2026: "Voeg een bestand browser toe"; keuzes met kaarten: bladeren, openen én beheren, en verwijderen
+eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestanden`, `s-bestandenprul`, `s-bestandenset`
+(`58-bestanden.html`, `90-bestanden.js`, prefix `bs`/`bsp`/`bss`, `bestanden.css`); Java `Bestanden` (zuiver,
+`BestandenTest`) en `BestandenBridge`. Niet in de Play-versie (`PlayPolicy` `bestanden`); vraagt Toegang tot alle bestanden
+(`MANAGE_EXTERNAL_STORAGE`, die de app al had; `bestandenToegang`).
+- **Plekken** (`BestandenBridge.plekken`): "0" = de interne opslag, daarna een SD-kaart of USB-stick (uit
+  `getExternalFilesDirs`, naam van Android). Elk pad uit de interface is relatief aan de plek en gaat door `Bestanden.binnen`
+  (canoniek, ook na symbolische links: binnen de plek en nooit in de prullenbak); namen door `Bestanden.naam` (geen `/`, `..`,
+  stuurtekens of de naam van de prullenbak). Een lijst geeft hooguit `MAX_LIJST` items; de interface toont 100 met Meer tonen.
+- **Openen** (`bestandenOpen`, `Bestanden.openMet`): PDF en foto's in `PdfViewActivity`, documenten in de Documentlezer
+  (`DocLezerBridge.opGekozen`; de interface gaat met `jumpTo('doclezer')`, terug = dezelfde map), audio en video in
+  `MediaKijkActivity`, de rest met een andere app. Het bestand gaat via `Bron.bestand` (bron "bestand", 30 minuten) en een
+  `PdfProvider` b/-adres: geen kopie. In een losse app gaat een document naar een andere app (`BS_LEZER`).
+- **Beheren**: nieuwe map, hernoemen (meteen), kopiëren, verplaatsen en verwijderen (`bestandenWerk`, eigen draad met
+  `Doorwerken`, `Voortgang` soort `bestanden`, één tegelijk: `BEZIG`; antwoord `onBestanden`). Kopiëren schrijft eerst
+  `.<naam>.part`; een bestaande naam wordt "naam (2)". Meer tegelijk: lang drukken kiest (hooguit `MAX_KEUZE`), dan de balk
+  onderin; kopiëren/verplaatsen = klaarzetten (`bs.plak`) en in de doelmap Hier plakken. Delen en Naar de documentenkluis
+  (`bestandenNaarKluis`, `Kluis.addStream`, map Documenten, herkomst `bestanden`; alleen met de kluis open: `klMetKluis`).
+- **Prullenbak** per plek in de verborgen map `.Tools-prullenbak` (met `.nomedia` en `index.json`, format 1: id, naam, pad,
+  tijd), dus verwijderen is hernoemen op dezelfde opslag. Niet in de lijst (`lijst`) en niet bereikbaar via een pad.
+  Terugzetten zet het op zijn oude plek (de map erboven komt terug; bezet = "naam (2)"). `Care.daily` →
+  `BestandenBridge.opruimen` haalt weg wat langer dan `dagen` ligt (een klok die terugging niets); leegmaken ruimt ook wat
+  zonder regel in de map staat. Uit (instelling `prullenbak`) = na de vraag meteen voorgoed weg.
+- **Instellingen**: `prullenbak` en `dagen` (alleen `Bestanden.DAGEN`) in het instellingenbestand `bestanden` (gaat mee in
+  backups); sorteren, mappen bovenaan en verborgen bestanden in store `bestanden`. De prullenbak zelf staat op de opslag van
+  de telefoon en gaat niet mee in een backup.
+- Namen van bestanden en mappen zijn gegevens: DOM met `textContent` en `translate="no"`. Logsoort `BESTANDEN` alleen
+  aantallen en vaste woorden, nooit namen of paden.
+- Tests: `tests/ui/bestanden.test.js`; Java: `BestandenTest`.
 
 ## Pakketten (zendingen volgen)
 Wens van Rene (02-12-2026). Schermen `s-pakketten`, `s-pakket`, `s-pakketset` (`85-pakketten.js`, prefix `pa`/`pak`/`pas`;

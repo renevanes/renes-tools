@@ -33,7 +33,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     // ---------- de nieuwe standaardgroepen ----------
     let g = await home(pg);
     ok(g.map(x => x.split(':')[0]).join('|') === NIEUW.join('|'), 'nieuwe groepen: ' + g.map(x => x.split(':')[0]).join(', '));
-    ok(g.includes('Documenten & geld:pdf,ereader,kluis,wachtwoordkluis,facturen,bank,betalen,masterdata,foto,doclezer') && g.includes('Dag & gezondheid:checkin,sleep,cpap,gebruik,nieuws,agenda,signalen') &&
+    ok(g.includes('Documenten & geld:pdf,ereader,kluis,wachtwoordkluis,facturen,bank,betalen,masterdata,foto,doclezer,bestanden') && g.includes('Dag & gezondheid:checkin,sleep,cpap,gebruik,nieuws,agenda,signalen') &&
       g.includes('Onderweg:tracks,car,wc,loc,vpn,pakketten') && g.includes('Slim:ai,notes,auto,apparaten,veilig,veiligopenen,skin'), 'Handig verdeeld, skin in Slim');
     ok(await pg.evaluate(() => { const all = [].concat(...HOME_DEFAULT.groups.map(x => x.tools)); return Object.values(TILE_TOOL).every(tk => all.filter(x => x === tk).length === 1) && all.length === Object.keys(TILE_TOOL).length; }), 'elke tool staat precies één keer in de standaardindeling');
 
@@ -53,7 +53,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
       r.half = lay(homeMigrate(half, K)) === nieuw;
       // Zelf aangepast: blijft precies zo
       // Tools die er na indeling 2 bij kwamen, zet homeMigrate er vanzelf bij; de rest blijft precies zo
-      const LATER = ['wc', 'ereader', 'nieuws', 'agenda', 'signalen', 'betalen', 'cpap', 'foto', 'veilig', 'doclezer', 'pakketten', 'veiligopenen', 'wachtwoordkluis'], zonder = c => ({ groups: c.groups.map(x => ({ name: x.name, tools: x.tools.filter(tk => !LATER.includes(tk)) })) });
+      const LATER = ['wc', 'ereader', 'nieuws', 'agenda', 'signalen', 'betalen', 'cpap', 'foto', 'veilig', 'doclezer', 'pakketten', 'veiligopenen', 'wachtwoordkluis', 'bestanden'], zonder = c => ({ groups: c.groups.map(x => ({ name: x.name, tools: x.tools.filter(tk => !LATER.includes(tk)) })) });
       const keep = c => { const x = homeMigrate(cp(c), K); return lay(zonder(x)) === lay(c) && names(x) === names(c) && LATER.every(tk => [].concat(...x.groups.map(g => g.tools)).includes(tk)); };
       const swap = cp(OUD); swap.groups[1].tools = ['calls', 'redial', 'contacts', 'recorder', 'transcripts'];
       const hid = cp(OUD); hid.hidden = ['sms'];

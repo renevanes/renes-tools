@@ -1,0 +1,1 @@
+Nieuwe tool Bestanden: blader door de opslag van je telefoon (en een SD-kaart), open bestanden in de viewers van Tools, en kopieer, verplaats, hernoem, deel of verwijder ze, ook meer tegelijk. Verwijderen gaat eerst naar een prullenbak (standaard 30 dagen, instelbaar).
