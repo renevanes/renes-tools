@@ -160,7 +160,7 @@ function idCopyControls(){
   {const pg=$('#id-page');pg.textContent=p?(idc.page+1)+'/'+idc.pages.length:'';if(p)pg.setAttribute('aria-label',t('Pagina {n} van {totaal}',{n:idc.page+1,totaal:idc.pages.length}));else pg.removeAttribute('aria-label');}
   $('#id-masks').textContent=p?tn(idCopyVlakken(p).length,'Eén afschermvlak','{n} afschermvlakken'):'';
   const zoekt=!!p&&p.herken==='bezig'; // eerst weten wat er zwart wordt, dan pas controleren
-  ['id-turn','id-add','id-voorstel'].forEach(id=>$('#'+id).disabled=blocked||!idc.meta);$('#id-checked').disabled=blocked||!idc.meta||zoekt||idCopyVerborgen();
+  ['id-turn','id-turn-l','id-add','id-voorstel'].forEach(id=>$('#'+id).disabled=blocked||!idc.meta);$('#id-checked').disabled=blocked||!idc.meta||zoekt||idCopyVerborgen();
   $('#id-undo').disabled=blocked||!p||!(p.terug||[]).length;$('#id-redo').disabled=blocked||!p||!(p.weer||[]).length;$('#id-checked').checked=!!(p&&p.checked);
   $('#id-klopt-naam').textContent=idc.pages.length>1?t('Pagina {n} klopt',{n:idc.page+1}):t('Deze pagina klopt');
   // gecontroleerd en er staat nog een pagina open: daarheen
@@ -201,10 +201,16 @@ function idCopyKantHou(vanaf,kant,sessie,n){
   idCopyWeg(vanaf+(kant?0:1));
 }
 function idCopyPage(delta){if(idc.busy||idc.loading)return;idc.page=Math.max(0,Math.min(idc.pages.length-1,idc.page+delta));idCopyLoad();}
-function idCopyTurn(){
-  if(idc.busy||idc.loading||!idc.meta)return;
-  const turn=()=>{const p=idc.pages[idc.page];p.turn=(p.turn+1)%4;p.rechtop='zelf';p.terug=[];p.weer=[];p.rects=[];p.velden=[];p.meld=null;p.veldKey='';p.herken='';p.checked=false;idCopyLoad();};
-  if(idc.pages[idc.page].rects.length)askConfirm('Pagina draaien?','De afschermvlakken van deze pagina worden gewist. Plaats ze opnieuw na het draaien.','Draaien',turn);else turn();
+/** Een vlak (links, boven, breedte, hoogte) een kwartslag mee draaien: stap 1 = met de klok mee, -1 = tegen de klok in. */
+function idCopyDraaiVlak([x,y,w,h],stap){return stap>0?[1-y-h,x,h,w]:[y,1-x-w,h,w];}
+/** Een kwartslag draaien (wens van Rene, 17-12-2026: naar links en rechts). Eigen vlakken en verschoven velden draaien mee;
+ * de rest zoekt de app opnieuw. Is de pagina bijgesneden of rechtgezet, dan draait die bewerking mee (de uitsnede blijft). */
+function idCopyTurn(stap){
+  stap=stap<0?-1:1;const p=idc.pages[idc.page];if(idc.busy||idc.loading||!idc.meta||!p)return;
+  p.rects=p.rects.map(r=>idCopyDraaiVlak(r,stap));p.velden=(p.velden||[]).filter(v=>v.zelf).map(v=>Object.assign({},v,{rect:idCopyDraaiVlak(v.rect,stap)}));
+  if(p.ops&&typeof fbDraaiOps==='function'){p.ops=fbSchoon(fbDraaiOps(fbKopie(p.ops),stap));p.opsTurn=p.turn;}else p.turn=(p.turn+(stap>0?1:3))%4;
+  p.rechtop='zelf';if(p.auto===undefined)p.auto=false; // geen voorstel om bij te snijden onder vlakken die al liggen
+  p.terug=[];p.weer=[];p.meld=null;p.veldKey='';p.herken='';p.doc=null;p.pagina=null;p.checked=false;idc.sel=null;idCopyLoad();
 }
 function idCopyAdd(rect){
   const p=idc.pages[idc.page];if(!p||!idc.meta||idc.busy||idc.loading)return;
@@ -259,7 +265,7 @@ function idCopyFit(){
   // De hoogte van het venster zonder toetsenbord (dat maakt het venster even lager) of een kort kleiner venster
   if(idc.breedVan!==window.innerWidth){idc.breedVan=window.innerWidth;idc.hoogMax=0;} // gedraaid: opnieuw meten
   idc.hoogMax=Math.max(idc.hoogMax||0,window.innerHeight,document.documentElement.clientHeight||0);
-  const stap=uiTabNu('#id-stappen'),deel=stap==='watermerk'?.3:stap==='afschermen'?.5:.6;
+  const stap=uiTabNu('#id-stappen'),deel=stap==='watermerk'?.28:stap==='afschermen'?.34:.6; // bij Afschermen en Watermerk blijft de foto staan (sticky): klein genoeg voor de lijst eronder
   const breed=Math.max(120,sc.clientWidth-10),hoog=Math.max(180,Math.round(idc.hoogMax*deel));
   // Nooit smaller dan 60% van de breedte (een staande foto bleef anders heel klein; vergroten en schuiven kan altijd)
   const fit=Math.min(breed,Math.max(Math.round(breed*.6),Math.round(hoog*w/h)));
@@ -414,7 +420,8 @@ function idCopyKanHerkennen(){return typeof Android.idCopyHerken==='function';}
 /** Uit Stamgegevens weet de app al welk document en welke kant het is. */
 function idCopyStamVoorstel(vanaf){
   const soort=idCopySoort(idc.bron&&idc.bron.soort),sides=String(idc.bron&&idc.bron.sides||'').split(',');
-  for(let k=vanaf;k<idc.pages.length;k++){idc.pages[k].soort=soort;idc.pages[k].zijde=sides[k-vanaf]||'front';}
+  // zoals de foto in Stamgegevens staat (daar al bijgesneden en gedraaid): niet vanzelf draaien of bijsnijden (wens van Rene, 17-12-2026)
+  for(let k=vanaf;k<idc.pages.length;k++){const q=idc.pages[k];q.soort=soort;q.zijde=sides[k-vanaf]||'front';q.rechtop='stam';q.auto=false;}
 }
 function idCopyVeldKey(p){return idc.revision+'|'+p.turn+'|'+JSON.stringify(p.ops||null);}
 /** Nog dezelfde stand van deze pagina? Zonder de revisie: na Pagina weghalen loopt zoeken op de andere pagina's gewoon door. */
@@ -423,7 +430,7 @@ function idCopyZelfdeStand(a,b){const z=k=>String(k||'').slice(String(k||'').ind
 function idCopyHerkenStart(){
   const p=idc.pages[idc.page];if(current!=='idcopy'||!p||!idc.meta||idc.loading||p.autoBezig)return;
   const key=idCopyVeldKey(p);if(p.veldKey===key){idCopyVeldenToon();return;}
-  p.veldKey=key;p.velden=[];p.pagina=null;p.meld=null;p.checked=false;p.herken='bezig';p.hvolg=idc.hvolg=(idc.hvolg||0)+1;idCopyVeldenToon();idCopyPaint();idCopyControls();
+  p.veldKey=key;p.velden=(p.velden||[]).filter(v=>v.zelf);p.pagina=null;p.meld=null;p.checked=false;p.herken='bezig';p.hvolg=idc.hvolg=(idc.hvolg||0)+1;idCopyVeldenToon();idCopyPaint();idCopyControls();
   idCopyQr(p,key,idc.meta.image);idCopyDoc(p,key,idc.meta.image);
   const volg=p.hvolg;setTimeout(()=>{if(p.hvolg===volg&&p.herken==='bezig'&&idc.pages.includes(p))idCopyHerkend(p,{velden:[],soort:'',fout:true});},90000); // geen antwoord: verder zonder
   if(idCopyKanHerkennen())Android.idCopyHerken(idc.revision,idc.page,p.turn,p.ops?JSON.stringify(p.ops):'',p.hvolg);
@@ -453,18 +460,19 @@ function idCopyHerkend(p,r){
   const k=+r.draai;
   if(k===1||k===2||k===3){
     const hier=p===idc.pages[idc.page]&&!idc.busy&&!idc.loading&&!(typeof fbAan==='function'&&fbAan());
-    if(hier&&!p.rechtop&&!p.rects.length){
+    if(hier&&!p.rechtop&&!p.rects.length&&!p.velden.some(v=>v.zelf)){
       // een bewerking kan zelf al een kwartslag bevatten: de app keek naar de bewerkte pagina
       const eigen=p.ops&&p.opsTurn===p.turn?Math.round((+p.ops.draai||0)/90):0;
       p.rechtop='vanzelf';p.turn=(p.turn+k+eigen)%4;p.ops=null;p.auto=undefined;p.velden=[];p.meld=null;p.veldKey='';p.herken='';p.checked=false;idCopyLoad();return;
     }
     // niet draaien (zelf gedraaid of bewerkt, eigen vlakken, pagina niet in beeld): opnieuw zoeken, dan leest de app gewoon. Eén keer.
-    if(!p.draaiOver){p.draaiOver=true;p.veldKey='';p.herken='';p.velden=[];if(p===idc.pages[idc.page])idCopyHerkenStart();return;}
+    if(!p.draaiOver){p.draaiOver=true;p.veldKey='';p.herken='';p.velden=p.velden.filter(v=>v.zelf);if(p===idc.pages[idc.page])idCopyHerkenStart();return;}
   }
   const kan=ID_VELD();
   // waar de pagina met de gegevens ligt (uit de strook): de foto kan meer tonen, zoals een opengeklapt paspoort
   const pg=r.pagina,pr=pg&&[+pg.x,+pg.y,+pg.w,+pg.h];p.pagina=pr&&idCopyRechtOk(pr)?{rect:pr,soort:idCopySoort(pg.soort)}:null;
-  for(const v of (r.velden||[]).slice(0,20)){const rect=[+v.x,+v.y,+v.w,+v.h];if(Object.prototype.hasOwnProperty.call(kan,v.veld)&&idCopyRechtOk(rect))p.velden.push({veld:v.veld,rect,bron:'herkend',aan:idCopyAanStandaard(v.veld)});}
+  const zelfVeld=new Set(p.velden.filter(v=>v.zelf).map(v=>v.veld)); // een veld dat Rene zelf verschoof gaat voor wat de app vindt
+  for(const v of (r.velden||[]).slice(0,20)){const rect=[+v.x,+v.y,+v.w,+v.h];if(Object.prototype.hasOwnProperty.call(kan,v.veld)&&idCopyRechtOk(rect)&&!zelfVeld.has(v.veld))p.velden.push({veld:v.veld,rect,bron:'herkend',aan:idCopyAanStandaard(v.veld)});}
   if(!p.soort)p.soort=idCopySoort(r.soort);
   // welke kant volgens de app (een kaart met strook is de achterkant); wat Rene of Stamgegevens zegt gaat voor
   p.zijdeApp=(r.zijde==='back'||r.zijde==='front')&&idCopySoort(r.soort)===p.soort&&(ID_VOORSTEL[p.soort]||{})[r.zijde]?r.zijde:'';
@@ -489,7 +497,16 @@ function idCopyGeschat(p){
   if(!pg&&p.doc){const d=p.doc,staand=d[3]*p.docH>d[2]*p.docW*1.05;if(p.soort==='paspoort'&&staand){pg=[d[0],d[1]+d[3]/2,d[2],d[3]/2];open=true;}else pg=d.slice();}
   const al=v=>p.velden.some(x=>x.veld===v&&x.zelf);
   const naar=r=>{if(!pg)return r.slice();const x=Math.min(1,pg[0]+r[0]*pg[2]),y=Math.min(1,pg[1]+r[1]*pg[3]);return [x,y,Math.min(1-x,r[2]*pg[2]),Math.min(1-y,r[3]*pg[3])];};
-  for(const [veld,rect] of (ID_VOORSTEL[p.soort]||{})[zijde]||[]){const g=naar(rect);if(idCopyRechtOk(g)&&!gedekt(veld,g)&&!al(veld))p.velden.push({veld,rect:g,bron:'geschat',aan:idCopyAanStandaard(veld)});}
+  // Raakt de gevonden pasfoto het geschatte vlak, dan is het één pasfoto: het gevonden vlak groeit tot beide (wens van Rene,
+  // 17-12-2026: een rijbewijs kreeg ook een "Kleine pasfoto"). rect0 = wat de app vond, zodat opnieuw schatten niet blijft groeien.
+  const raakt=(a,b)=>Math.min(a[0]+a[2],b[0]+b[2])>Math.max(a[0],b[0])&&Math.min(a[1]+a[3],b[1]+b[3])>Math.max(a[1],b[1]);
+  for(const v of p.velden)if(v.rect0&&!v.zelf){v.rect=v.rect0;delete v.rect0;}
+  for(const [veld,rect] of (ID_VOORSTEL[p.soort]||{})[zijde]||[]){
+    const g=naar(rect);if(!idCopyRechtOk(g)||gedekt(veld,g)||al(veld))continue;
+    const h=veld==='pasfoto'&&p.velden.find(x=>x.veld==='pasfoto'&&x.bron==='herkend'&&!x.zelf&&raakt(x.rect,g));
+    if(h){const r=h.rect,x0=Math.min(r[0],g[0]),y0=Math.min(r[1],g[1]);if(!h.rect0)h.rect0=r;h.rect=[x0,y0,Math.max(r[0]+r[2],g[0]+g[2])-x0,Math.max(r[1]+r[3],g[1]+g[3])-y0];continue;}
+    p.velden.push({veld,rect:g,bron:'geschat',aan:idCopyAanStandaard(veld)});
+  }
   // een opengeklapt paspoort: boven de pagina met de gegevens ligt nog een pagina; de ontvanger heeft die zelden nodig
   if(pg&&p.soort==='paspoort'&&(open?pg[1]>.02:pg[1]>=ID_OPEN*pg[3])&&!al('anderepagina'))p.velden.push({veld:'anderepagina',rect:[0,0,1,pg[1]],bron:'geschat',aan:idCopyAanStandaard('anderepagina')});
 }
@@ -530,7 +547,9 @@ function idCopyQr(p,key,src){
 function idCopyVeldNaam(p,i){
   const kan=ID_VELD(),v=p&&p.velden[i];if(!v)return '';const zelfde=p.velden.filter(x=>x.veld===v.veld);if(zelfde.length<2)return kan[v.veld].naam;
   const op=zelfde.slice().sort((a,b)=>b.rect[2]*b.rect[3]-a.rect[2]*a.rect[3]||a.rect[1]-b.rect[1]||a.rect[0]-b.rect[0]),n=op.indexOf(v)+1;
-  if(v.veld==='pasfoto')return n===1?kan.pasfoto.naam:zelfde.length===2?t('Kleine pasfoto'):t('Kleine pasfoto {n}',{n:n-1});
+  // alleen een identiteitskaart en een paspoort hebben een kleine tweede pasfoto; bij een ander document gewoon een nummer
+  if(v.veld==='pasfoto'&&n===1)return kan.pasfoto.naam;
+  if(v.veld==='pasfoto'&&(p.soort==='idkaart'||p.soort==='paspoort'))return zelfde.length===2?t('Kleine pasfoto'):t('Kleine pasfoto {n}',{n:n-1});
   return t('{veld} {n}',{veld:kan[v.veld].naam,n});
 }
 /** De naam van het veld in het zwarte vlak (alleen in het voorbeeld). */

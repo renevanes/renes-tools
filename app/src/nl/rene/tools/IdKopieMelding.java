@@ -23,7 +23,7 @@ final class IdKopieMelding {
     static final Set<String> ZIJDEN = new HashSet<>(Arrays.asList("front", "back"));
     static final Set<String> BRONNEN = new HashSet<>(Arrays.asList("herkend", "geschat"));
     static final Set<String> HERKEN = new HashSet<>(Arrays.asList("bezig", "klaar", "fout"));
-    static final Set<String> RECHTOP = new HashSet<>(Arrays.asList("vanzelf", "zelf"));
+    static final Set<String> RECHTOP = new HashSet<>(Arrays.asList("vanzelf", "zelf", "stam"));
     static final String[] TEL = { "woorden", "regels", "strookregels", "strooktekens", "opschrift", "cijferwoorden", "woordhoogte", "gezichten", "ms", "breed", "hoog" };
 
     static String kies(Set<String> lijst, String s) {
