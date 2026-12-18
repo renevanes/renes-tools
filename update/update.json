@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.407",
-  "versionCode": 408,
-  "nativeLevel": 337,
+  "versionName": "1.408",
+  "versionCode": 409,
+  "nativeLevel": 338,
   "web": "index.html",
-  "webSha256": "5fadf66c22e05ebecd976e0a95ed89ab45ac94f6efbec825098b3b2390d9ea45",
+  "webSha256": "fca72ace5e54e7e49aa85f15486800ecca84509eb898f51f0d50bdd8d562f2e8",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "2e92bb08cbbce28eb8c0d55495990ef5bdaa5ce766eae3a15fa4dbdf9ad23a3d",
-  "apkBytes": 34078871,
+  "apkSha256": "9b49ed7781f2b820dee6052b33585bb3da7d85d8d6edc7ef3a6ed737ece8a4a8",
+  "apkBytes": 34091311,
   "changelog": [
+    {
+      "version": "1.408",
+      "date": "2026-12-18",
+      "changes": [
+        "Bestanden: duidelijke pictogrammen per soort bestand (PDF, Word, Excel, foto's, muziek, apps en meer), elk met een eigen kleur.",
+        "Bestanden: zoeken over alle mappen heen, in een map met of zonder de mappen eronder, of overal (ook op de SD-kaart).",
+        "Bestanden: foto's in een map openen met vorige en volgende (pijlen of vegen) in de viewer."
+      ]
+    },
     {
       "version": "1.407",
       "date": "2026-12-18",
@@ -161,15 +170,8 @@
       "changes": [
         "Melden vanaf ID-kopie stuurt nu (als je het aan laat) mee waar de vlakken en velden liggen en hoeveel tekst de app las, als getallen: geen foto en geen tekst. Zo is na te zoeken waarom velden niet goed herkend worden."
       ]
-    },
-    {
-      "version": "1.388",
-      "date": "2026-12-17",
-      "changes": [
-        "ID-kopie: de foto staat nu bij elke stap (ook bij Velden en Kopie maken), en met Aanwijzen kies je een veld meteen op de foto."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-408-2e92bb08cbbc.apk",
-  "webSig2": "OSfbUadULmMCDJuXYlEGmWPdR+cHKQmPbZWFKr6giY2CLNsivOJnzb9yt/4HMnh5EQ+QhE2Ltf1738bmjQeWozk4w+s3oqwrFDfJZBp9rPuJOHSkVUStimhR6+GRvsIx8/HqIXb3OUIz/mwAbmBmNDJADw6yeLG/4ycUMWEleJ4Zo6KMULBR419gOIF0oe5w78kqBfE2VCIpIBAuov03KToa7MGDxPNsp8JZ0N0ZbDt9Ke3IanHoxvljIgZZndlH3a9lnZHuIdLiq54UAlrtZJaSGVRq9hH4mUVOj+RU4XKl20B7F08h5VYvU8eKTWUefUHZ4ikoeXq2U5PbptFb5o/dBxoIzpowtYLx4X6vG+oTmWTCMNMjiy7/rXnCi1kofCG2290VeF7mck/b34LTHamCrFWxBTG6uCz7tN6vwf6z90MOmVwT9fFPGL5aEJ+dziGp43iSqFd/KnuZzJNQVlXszyy84xcqx28HwwrWyIaUC4cUxNvUtc2N4g64O2X4"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-409-9b49ed7781f2.apk",
+  "webSig2": "Z5CjbykVdcv8sycGRDo2BCWXZh4U1VFM4ywyLdkupI2+CQdzpfAuGxlfR+mxIGYpH9b1onxUzpOFP6Y4kldiz3Q9lsNzBbTBpODl53w8YYDAXUXKITw5j0xe/mqVBHb9h0JuswRnCqt5DeBrckNny4aGdx9NKX9pSFT2YmqGkmKEPJBBstEt6IJIeiS37BSwj29ryfpvWxiqyg9XHvRsSSlLngr/JNBZc62Ifyhc6WVPSpfZstHA8XNPMzs3dD8B5+JzqFafp5gsAc4WN7Jfxcw7Nhnb/XJqYTC6S1b7sytcyZobOJ3JY9uMEja3RIKQVFsfEGf1JtpMSQmGr35kYwUrjlsuUDCjyFnNGmEYmuEiTn/aSE5RJWTjYKsarMye5K7Yfxam9M8XNNCZIZ4AvXDEOON0PO1wFI8b0bLDpWrSVwNguaJRReoER/g1gV3vkLnbNMn+a8tiR9M6C0TG240DKy2wjEkFg8ooCTKUAg6RPvZ6mz/OuYXW7o0I+5dR"
 }
