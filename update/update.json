@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.400",
-  "versionCode": 401,
-  "nativeLevel": 333,
+  "versionName": "1.401",
+  "versionCode": 402,
+  "nativeLevel": 334,
   "web": "index.html",
-  "webSha256": "2c89a334ec99d0c4625e37a8a8de67481a48d2cf8b7940d89c43387bd69546bf",
+  "webSha256": "aff3dfe31614ebaf6c633017bff0a906fbc17dc45b41a7f393048b13558d15ab",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "bfa399261678e01318ba5131c6703872b02e0ee0acd11b2d4a792388c2c236d2",
-  "apkBytes": 34033815,
+  "apkSha256": "11c7e4dff4d97ac2d17a8181eaacbde91c930456657f462ec691af1d8b251826",
+  "apkBytes": 34046103,
   "changelog": [
+    {
+      "version": "1.401",
+      "date": "2026-12-18",
+      "changes": [
+        "Podcastspeler: toont nu het huidige volumeniveau naast de schuif (procenten, stappen of beide) met klikbare stapknoppen en een snel volumemenu (dempen, stapgrootte, instellingen).",
+        "Geluid en volumeknoppen: stap per druk (fijn stapje of 1–25%), stap bij vasthouden en snel drukken, wanneer snel drukken ingaat, stap van de spelerknoppen en een optioneel maximumvolume zijn allemaal vrij instelbaar.",
+        "Volumeknoppen reageren directer en zonder vertraging, ook wanneer de speler gepauzeerd of klaargezet open staat."
+      ]
+    },
     {
       "version": "1.400",
       "date": "2026-12-17",
@@ -157,17 +166,8 @@
         "Wachtwoorden: zie vóór het bijwerken uit KeePass of Bitwarden wat er verandert. Kies Toepassen of Annuleren; wachtwoorden en 2FA-sleutels staan niet in het overzicht.",
         "Wachtwoorden op je telefoon: terug naar dezelfde plek in de lijst, duidelijker zoeken en gelijknamige accounts onderscheiden, kopieerknoppen onderaan en een vraag bij niet-opgeslagen wijzigingen."
       ]
-    },
-    {
-      "version": "1.381",
-      "date": "2026-12-16",
-      "changes": [
-        "Diagnose: een stuk van een tool met Extra ontgrendelen geeft de app zelf pas vrij na het slotscherm van die tool, en alleen dat ene stuk tot je de app verlaat.",
-        "Foutrapport en statistieken: meldingen over de bestemming en mislukt versturen (met de foutcode) staan nu ook in het Engels.",
-        "Eén schrijfwijze: WhatsApp-backup (zoals SMS-backup en Spotify-backup) en overal \"backup\" als zelfstandig naamwoord; \"Kies eerst een backup-map\" wijst nu naar Instellingen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-401-bfa399261678.apk",
-  "webSig2": "goDecsPTqmnGPTYRX5AEaVv4DQcHaaPBVG1d428l0zUNyzAg8n3SXejPYzSpq6f0Q8DXFnkm1hresz0yEyPzpRDsCftufFsGI03px4FI9gLdVX3o9o4/bLZ8Ffod7uV6D7P4woxd2UcATscw3XmhGeJMOu/oL/wVrzylrGaEzwyKvQT2F0ZG66h//yPutU0WxEJTvl7ES10iobGMIY8xtn/lgCrtM/UxipQIWRst/rm9nKaBCNyNYTEDs9zaS1eQJdU9m+Mr1cMx+CFwTBc7rtX/ORHFVQyyvG8ahHnCHgI1usrJ8gSxJtXpRUpk7oEr9/8U5q9N8Ebm+kzTnO4ko6NKsufnSpQqzp2jWQ0sqCWtykAHmPoQpjkI4SZb6PbgjCu7/mLI1g4jOp7o/ILRV7BZtAU/C1e/gbj+BpEpFNy2Q6J630MyexZntRkwq/BTuEfR3pwSE2Nxea+CMqxH00zWVXFAe9AhtOr7k07jqN+LJe01p4deF/+y/rjICNRq"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-402-11c7e4dff4d9.apk",
+  "webSig2": "YT+BDcvhlojgRHgyQKyNZbQJjGBKPGVtNNo8l6VLA98hnO9bHp4jQGRyXx1mWtWM25KPQTQPGXeDr8ZoYbS7QLBjGpgTqoE4GIxcENJvPdZaCCJN02I6OZlqmtPWlHnCb68oQ2bCzF8pgGX9Qy2VrhjzLu1v9i+qkTKumNdqB9MaIrN8AKlodfuNl9z1/qKnPT21NpSlO1rdrS1EIeYOT0y1JuyqL/v5HJWkl7ZS01y44rUs1KvNLMFcsjWgPdgi6IibmRM9m7fFezTzCuV0QKBKn38/sKQ14/TJaoWwetMs/mnz4Ruh1a/pgePdaFx+Ojff8rXXINr0qHoDqfvYzdPkT1lPvvgajoR7lRkR5mm1xGTCx/5gxiXQiIYQD99AGpfLOKd3Vm2kXAp7pJ+P+o6QC76ZDTRh+9RNQvfAYJFt7ZAefp8wiD06m/NA1RR3qT+Oml6cxfw/O3WWwq4vBBJJBzYkDe2NxuOlDNDokqiI9T5rlbjqDCiPV87rFxN/"
 }
