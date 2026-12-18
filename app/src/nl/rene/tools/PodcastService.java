@@ -321,6 +321,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     if (ander && !o.optBoolean("doorVanzelf")) Avondmodus.herhaalBijStart(this, e, o.optJSONObject("pod"));
                     String wisVorige = saveNow(ander, true); // de vorige aflevering (iets anders gekozen: de drempel telt, de download mag weg)
                     afKey = null;
+                    // Volume per podcast: speelde er een andere podcast, dan eerst zijn volume onthouden (PodcastVolume)
+                    String oudPod = podIdNu(), nieuwPod = PodcastOverslaan.podId(o.optJSONObject("pod") == null ? new JSONObject() : o.getJSONObject("pod"));
+                    boolean speelde = "playing".equals(status) || "connecting".equals(status);
+                    if (speelde && !oudPod.equals(nieuwPod)) PodcastVolume.bewaar(this, oudPod);
                     ep = e.toString(); pod = o.optJSONObject("pod") == null ? "{}" : o.getJSONObject("pod").toString();
                     if (wisVorige != null) Podcasts.wisDownload(this, wisVorige); // pas nu: de vorige speelt niet meer
                     // Vanaf de bewaarde plek (die is actueler dan wat het scherm nog weet), tenzij al beluisterd of "vanaf het begin"
@@ -334,7 +338,10 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     blijftBeluisterd = (o.has("at") || o.optBoolean("nav")) && saved != null && saved.optBoolean("done");
                     if (!o.optBoolean("nav")) Podcasts.prefs(this).edit().remove("terugRij").apply(); // zelf gekozen of vanzelf verder: ⏮ begint opnieuw
                     if (nietsOverslaan) meldKort("terug");
-                    else if (!o.optBoolean("doorVanzelf") && zachtBeginnen()) meldKort("zacht"); // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
+                    boolean zacht = PodcastZacht.alVooraf(Podcasts.prefs(this).getLong("zachtVooraf", 0), System.currentTimeMillis()); // al zacht bij klaarzetten
+                    if (!nietsOverslaan && !o.optBoolean("doorVanzelf") && zachtBeginnen()) { zacht = true; meldKort("zacht"); } // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
+                    // Het eigen volume van deze podcast, binnen de grens van de avond; na zacht beginnen alleen zachter
+                    if (!nietsOverslaan && !PodcastVolume.zelfde(this, nieuwPod) && PodcastVolume.zet(this, nieuwPod, zacht)) meldKort("podvol");
                     wakker = start;
                     if (!o.optBoolean("doorVanzelf")) PodcastWakker.teken(this); // zelf gekozen (ook ⏮/⏭): wakker
                     retries = 0; stall.reconnects = 0; endRetried = false; // een nieuwe aflevering: opnieuw alle kansen
@@ -392,6 +399,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             case STOP:
             case LOS: {
                 langKlaar();
+                if ("playing".equals(status)) PodcastVolume.bewaar(this, podIdNu());
                 String wisNa = saveNow(true, true);
                 ep = null; pod = null; // in Verder luisteren staat hij nog
                 // LOS: "last" blijft, dus de app toont hem gepauzeerd en Afspelen gaat verder (PodcastBridge.podState)
@@ -714,7 +722,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** byFocus = door een gesprek of ander geluid (dan straks vanzelf verder). */
     private void pause(boolean byFocus) {
         MediaPlayer p = player;
-        if ("playing".equals(status)) PodcastZacht.speelde(this); // vanaf hier telt de pauze (zacht beginnen)
+        if ("playing".equals(status)) { PodcastZacht.speelde(this); PodcastVolume.bewaar(this, podIdNu()); } // vanaf hier telt de pauze (zacht beginnen); het volume van deze podcast
         String knoppen = FijnVolume.telling(); // alleen aantallen: zo is na te gaan of de knoppen op dit toestel aankomen
         if (knoppen != null) App.log(this, "PODCAST", knoppen);
         if (p != null && prepared && "playing".equals(status)) { try { p.pause(); } catch (Exception ignored) { } }
@@ -831,6 +839,11 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (nietsOverslaan) { stukken = new java.util.ArrayList<>(); outroVan = -1; } // Rene ging zelf terug naar het einde
     }
 
+    /** Het id van de podcast die nu geladen is ("" = geen). */
+    private String podIdNu() {
+        try { return PodcastOverslaan.podId(new JSONObject(pod == null ? "{}" : pod)); } catch (Exception e) { return ""; }
+    }
+
     /** Begint hier een nieuwe luisterbeurt in de avond (PodcastZacht)? Dan eerst het volume zacht. */
     private boolean zachtBeginnen() {
         if ("playing".equals(status) || "connecting".equals(status)) return false; // er speelt al iets: geen nieuwe beurt
@@ -866,6 +879,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     }
 
     private void onEnded() {
+        PodcastVolume.bewaar(this, podIdNu()); // vóór de volgende aflevering (misschien van een andere podcast)
         pos = 0;
         release(); prepared = false;
         status = "ended"; // eerst: dan telt hij niet meer als "speelt nog" en kan een download weg

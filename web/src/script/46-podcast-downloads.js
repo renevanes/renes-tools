@@ -145,6 +145,7 @@ function psRender(){
   fvRender('ps');
   if (typeof psPlVolRender === 'function') psPlVolRender();
   if (typeof psZachtRender === 'function') psZachtRender();
+  if (typeof psVolRender === 'function') psVolRender();
   psOvRender();
   psPeriodeRender(pr);
   psSlpRender();

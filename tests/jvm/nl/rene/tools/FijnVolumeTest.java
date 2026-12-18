@@ -95,6 +95,8 @@ public class FijnVolumeTest {
         check(FijnVolume.snelNa(-1) == 0 && FijnVolume.snelNa(2) == 2 && FijnVolume.snelNa(9) == FijnVolume.SNEL_NA_MAX, "snelNa begrensd");
         check(FijnVolume.spelerPct(-1) == -1 && FijnVolume.spelerPct(0) == 0 && FijnVolume.spelerPct(-5) == 0 && FijnVolume.spelerPct(8) == 8 && FijnVolume.spelerPct(99) == FijnVolume.STAP_MAX, "spelerPct genormaliseerd");
         check(FijnVolume.maxPct(0) == 100 && FijnVolume.maxPct(100) == 100 && FijnVolume.maxPct(150) == 100 && FijnVolume.maxPct(5) == FijnVolume.MAX_MIN && FijnVolume.maxPct(75) == 75, "maxPct begrensd");
+        check(FijnVolume.laagste(100, 0) == 100 && FijnVolume.laagste(60, 30) == 30 && FijnVolume.laagste(40, 70) == 40 && FijnVolume.laagste(100, 10) == 10, "avondgrens: de laagste geldt");
+        check(FijnVolume.bovengrens(100, 10) == 10, "avondgrens mag onder het minimum van het maximumvolume");
         check(FijnVolume.bovengrens(45, 100) == 45 && FijnVolume.bovengrens(45, 60) == 27 && FijnVolume.bovengrens(160, 50) == 80, "bovengrens op schaal");
         check(FijnVolume.stapPctVanDruk("klein") == 0 && FijnVolume.stapPctVanDruk("gemiddeld") == 7 && FijnVolume.stapPctVanDruk("groot") == 13, "legacy druk naar procent");
         check(FijnVolume.drukVanStapPct(0).equals("klein") && FijnVolume.drukVanStapPct(5).equals("gemiddeld") && FijnVolume.drukVanStapPct(12).equals("groot"), "procent naar legacy druk");
