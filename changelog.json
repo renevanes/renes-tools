@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.405",
+    "date": "2026-12-18",
+    "changes": [
+      "Notities: een lijst opent compacter, zodat je op een klein scherm meteen je items en het veld voor een nieuw item ziet; de dubbele knop Lijstopties is weg (die staan onder Extra) en Op het startscherm van Tools is nu een schakelaar."
+    ]
+  },
+  {
     "version": "1.404",
     "date": "2026-12-18",
     "changes": [

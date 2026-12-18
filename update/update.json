@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.404",
-  "versionCode": 405,
+  "versionName": "1.405",
+  "versionCode": 406,
   "nativeLevel": 336,
   "web": "index.html",
-  "webSha256": "9d7652f9cc53726fc43a23c5a4f0eb77feb0fd2659afcb3e34dd51f0b3866a23",
+  "webSha256": "d7ed040ceff0276634dd169a484de4d5798f91f17cdcb08b9c70ab872dbd64c4",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "5f4be4394fda0f20ef1e2e937eb2002405f99a9ea43551f68e6846cd9ab937e3",
+  "apkSha256": "6cdb3b9167040680b9934697ca46d0270badc70e8503b1deae0dc3d2d4cd1227",
   "apkBytes": 34054295,
   "changelog": [
+    {
+      "version": "1.405",
+      "date": "2026-12-18",
+      "changes": [
+        "Notities: een lijst opent compacter, zodat je op een klein scherm meteen je items en het veld voor een nieuw item ziet; de dubbele knop Lijstopties is weg (die staan onder Extra) en Op het startscherm van Tools is nu een schakelaar."
+      ]
+    },
     {
       "version": "1.404",
       "date": "2026-12-18",
@@ -160,15 +167,8 @@
       "changes": [
         "Ontvangen reisverzoek: apart van een nieuwe reis maken, wordt bewaard als concept (later verder), ingevulde velden zijn te verbeteren, vergelijken met je vaste gegevens, plaats van ondertekening standaard je woonplaats, en de ID-kopie (paspoort, ID-kaart of rijbewijs) mee of niet, met een passende mailtekst."
       ]
-    },
-    {
-      "version": "1.385",
-      "date": "2026-12-16",
-      "changes": [
-        "Ontvangen verzoek ondertekenen: een formulier dat de andere ouder in een PDF-lezer invulde (met formuliervelden of annotaties) opent nu gewoon. Tools zet wat erop staat vanzelf vast in de pagina, zodat je kunt ondertekenen zonder eerst zelf een vlakke kopie te maken."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-405-5f4be4394fda.apk",
-  "webSig2": "HGBCDh2jy4lscbhFEI5hF/qkpuoy+YmEpxM9XL1QQsQzral24K1BLP8k+iKVwkrY6Ax+HtkYZoWhhzE0RVCGKNC66+g/NEzHVhMnfTlPURYYW2+NXB/MudyUBUtZnz1FIf2wcsd87SCHJtN1OTXvULvjEq5hnu5ADIDCcaxIFCOw7W7MPh200g0mzlxs99PhhN3j3pfUXlqlCbHs8HHhf1356xPnNRKH0k/X43CuLF+SetCI/OJc4BFUpA5r/Abgknyjqq5UqZKL6n+J0I2D6izPp/4XzZewe+A1BeSxUrpmTQqkmmCTQcFXCcU7SwX4ewo//aXmS7qHk/+l3z72ySWjF9w0+bKw5GPveOMhpPSYqy+9Rz4Z1iW8LlYiwdya1YoaebfZQKA0y/hz+qrf+2Y+q7U3Mx9BA1sPuUMdRYWZKodF8XmuRApWSIO3tCXIcBjYp41spaaDfUJS4xVDee7Nue4THPK3IS8/1z+DokJtS1oGJNUEHGelyKFkkbTK"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-406-6cdb3b916704.apk",
+  "webSig2": "ZLK7APqiEjsk7sCh4MpJt5SKCUNakJRh2WlWuUDXcU5196ErNJjBwak0W/TZVZYEEpQsk63S5o1XhtE2dduqDDhor1/ODg4s70VN2QojbVVHrNn5Man8c/JP0PEGY7cUX5hDarY7iSUOHoZnwSn1ljtbzTGrUEHYLFvLHAaxhBm9pPR+h8pen5gI8WzsQYB/uecfbspgFF94EWVVmhysw1PsmNFjEa85Qf+D2ZVbMax6LkjXKGl5EmbfdMqfdMCptDGtwY03bExSvtFVNkEPglYLyzs+yqaaIRo8zPhHHK64rEzN+gQyWiI1RVLR/QUObAJ+shBK5g3N+TVBRn0sL0X+GsfDHax0bem3s1zZuihzkFtCeVYIw1zSrX1tlAqHYLkYIRkeIja7XdnWiIpypUCf6msRbktEJIhyHabG+ru5LMoiuOFgmOaKFUBsFxvQCTOGkmx0+ljTSkWJUUj8bflSyUVpbbO1yaS4iMjYerLdOele+f5rdrCLsfN9eKN9"
 }

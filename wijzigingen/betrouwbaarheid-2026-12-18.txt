@@ -1,1 +1,0 @@
-Notities: een lijst opent compacter, zodat je op een klein scherm meteen je items en het veld voor een nieuw item ziet; de dubbele knop Lijstopties is weg (die staan onder Extra) en Op het startscherm van Tools is nu een schakelaar.
