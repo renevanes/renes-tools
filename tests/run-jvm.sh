@@ -47,6 +47,7 @@ een_jvm() {
   local out code
   out=$(timeout 180 java -cp "$CP" "$1" 2>&1); code=$?
   { echo "$code"; echo "$out" | grep -v "^Picked up"; } > "$UIT/$1"
+  echo "· $([ "$code" = 0 ] && echo ✓ || echo ✗) ${1##*.}" >&2  # voortgang (stderr): zo staat er ook iets bij een tijdslimiet
 }
 export -f een_jvm
 [ "$gedraaid" -gt 0 ] && printf '%s\0' "${klassen[@]}" | xargs -0 -P "$JOBS" -n1 bash -c 'een_jvm "$1"' _

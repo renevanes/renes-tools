@@ -12,7 +12,7 @@ gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" \
   --jq '.jobs[] | select(.name | test("Interfacetests")) | select(.conclusion == "success") | .id' > "$TMP/taken"
 [ -s "$TMP/taken" ] || { echo "Geen geslaagde interfacetests in run $RUN"; exit 1; }
 while read -r taak; do
-  gh api "repos/$REPO/actions/jobs/$taak/logs" | sed -nE 's/^[^ ]+ ui-duur: ([0-9]+) ([A-Za-z0-9._-]+\.test\.js)$/\1 \2/p'
+  gh api "repos/$REPO/actions/jobs/$taak/logs" | sed -nE 's/^[^ ]+ ui-duur: ([0-9]+) ([A-Za-z0-9._-]+\.test\.js)\r?$/\1 \2/p'
 done < "$TMP/taken" | sort -k2,2 -u | sort -k1,1nr -k2,2 > "$TMP/duur"
 verwacht=$(find tests/ui -maxdepth 1 -name '*.test.js' | wc -l)
 gevonden=$(wc -l < "$TMP/duur")

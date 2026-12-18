@@ -206,7 +206,7 @@ json.dump(log, open('changelog.json', 'w'), ensure_ascii=False, indent=2)"
     # die geen vingerafdruk). Hier dan alleen wat de echte sleutel nodig heeft (keuze van Rene, 18-12-2026).
     JVM=""
     if [ -n "$GELIJK" ]; then JVM=WebSigTest; echo "Java-tests: alle al geslaagd op precies deze bron, versie en wijzigingslog; hier alleen $JVM (echte sleutel)"; fi
-    JVM_ALLEEN="$JVM" ./tests/run-jvm.sh > build/publish-jvm.log 2>&1 || { grep -v "^✓" build/publish-jvm.log | tail -20; echo "Java-tests mislukt: niet gepubliceerd"; exit 1; }
+    JVM_ALLEEN="$JVM" ./tests/run-jvm.sh > build/publish-jvm.log 2>&1 || { grep -Ev "^(✓|· )" build/publish-jvm.log | tail -20; echo "Java-tests mislukt: niet gepubliceerd"; exit 1; }
     if [ -n "$GELIJK" ]; then
       echo "Interfacetests: al geslaagd op precies deze bron, versie en wijzigingslog ($UI_GETEST)"
     else
