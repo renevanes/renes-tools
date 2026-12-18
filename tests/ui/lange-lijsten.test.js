@@ -74,8 +74,8 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
     ok(await pg.$eval('#aiz-lijst details.tg-groep:nth-child(2)', d => d.open), tag + 'Opdracht geven: wat je openklapte blijft open');
 
     // ----- Lijsten met gegevens: pagina's van 15 (wens van Rene, 18-12-2026: ook 100 met Meer tonen was te lang) -----
-    const meer = async (naam, vul, rij) => {
-      const balk = rij.split(' ')[0] + ' .ui-pager';
+    const meer = async (naam, vul, rij, eigenBalk) => {
+      const balk = eigenBalk || rij.split(' ')[0] + ' .ui-pager';
       await pg.evaluate(vul); await pg.waitForTimeout(150);
       const n1 = await pg.$$eval(rij, x => x.length);
       ok(n1 === 15 && await pg.isVisible(balk), tag + naam + ': één pagina van 15 rijen met paginanummers (' + n1 + ')');
@@ -83,16 +83,16 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
       const n2 = await pg.$$eval(rij, x => x.length);
       ok(n2 === 15 && (await pg.textContent(balk)).includes('16–30') && await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-current') === 'page'), tag + naam + ': volgende pagina, de focus op het paginanummer (' + n2 + ')');
     };
-    await meer('Signalen', () => { show('signalen'); sn.staat = Object.assign({}, sn.staat || {}, { items: Array.from({ length: 250 }, (_, i) => ({ id: 'x' + i, titel: 'Bericht ' + i, status: 'nieuw', t: Date.now() - i * 1000, bron: 'b' })) }); sn.maxF = null; snRender(); }, '#sn-lijst .sn-item', '#sn-meer');
-    await meer('Betalen', () => { show('betalen'); bt.staat = Object.assign({}, bt.staat || {}, { betalingen: Array.from({ length: 250 }, (_, i) => ({ id: 'b' + i, naam: 'Rekening ' + i, status: 'open', bedrag: '10', gemaakt: i })) }); bt.maxF = null; btRender(); }, '#bt-lijst .sn-item', '#bt-meer');
-    await meer('Pakketten', () => { show('pakketten'); pa.d = Object.assign({}, pa.d || {}, { zendingen: Array.from({ length: 250 }, (_, i) => ({ id: 'p' + i, code: 'CODE' + i, vervoerder: 'dhl', toegevoegd: i })) }); pa.maxF = null; paRender(); }, '#pa-lijst .pa-item', '#pa-meer');
-    await meer('Agenda zoeken', () => { show('agenda'); Android.agendaZoek = () => JSON.stringify({ items: Array.from({ length: 250 }, (_, i) => ({ id: 'a' + i, titel: 'Afspraak ' + i, dag: '2026-12-' + String(1 + i % 28).padStart(2, '0'), van: '10:00' })) }); $('#ag-zoek').value = 'Afspraak'; agZoekNu(); }, '#ag-lijst .ag-item', '#ag-meer');
+    await meer('Signalen', () => { show('signalen'); sn.staat = Object.assign({}, sn.staat || {}, { items: Array.from({ length: 250 }, (_, i) => ({ id: 'x' + i, titel: 'Bericht ' + i, status: 'nieuw', t: Date.now() - i * 1000, bron: 'b' })) }); sn.maxF = null; snRender(); }, '#sn-lijst .sn-item');
+    await meer('Betalen', () => { show('betalen'); bt.staat = Object.assign({}, bt.staat || {}, { betalingen: Array.from({ length: 250 }, (_, i) => ({ id: 'b' + i, naam: 'Rekening ' + i, status: 'open', bedrag: '10', gemaakt: i })) }); bt.maxF = null; btRender(); }, '#bt-lijst .sn-item');
+    await meer('Pakketten', () => { show('pakketten'); pa.d = Object.assign({}, pa.d || {}, { zendingen: Array.from({ length: 250 }, (_, i) => ({ id: 'p' + i, code: 'CODE' + i, vervoerder: 'dhl', toegevoegd: i })) }); pa.maxF = null; paRender(); }, '#pa-lijst .pa-item');
+    await meer('Agenda zoeken', () => { show('agenda'); Android.agendaZoek = () => JSON.stringify({ items: Array.from({ length: 250 }, (_, i) => ({ id: 'a' + i, titel: 'Afspraak ' + i, dag: '2026-12-' + String(1 + i % 28).padStart(2, '0'), van: '10:00' })) }); $('#ag-zoek').value = 'Afspraak'; agZoekNu(); }, '#ag-lijst .ag-item');
     await pg.evaluate(() => { Android._kl.docs = Array.from({ length: 250 }, (_, i) => ({ id: 'k' + i, name: 'Document ' + i, category: '', t: i, size: 10, mime: 'application/pdf' })); show('kluis'); });
     await pg.click('#ts-open'); await pg.waitForFunction(() => $('#kl-open').style.display === 'block');
-    await meer('Kluis', () => { klMap = 'all'; klRender(); }, '#kl-list .kl-rij > button.trip', '#kl-meer');
+    await meer('Kluis', () => { klMap = 'all'; klRender(); }, '#kl-list .kl-rij > button.trip');
     const nk = await pg.evaluate(async () => { $('#kl-search').value = 'Document 1'; klRender(); await new Promise(r => setTimeout(r, 50)); const n = document.querySelectorAll('#kl-list .kl-rij').length; $('#kl-search').value = ''; klRender(); return [n, document.querySelectorAll('#kl-list .kl-rij').length]; });
     ok(nk[0] <= 15 && nk[1] === 15, tag + 'Kluis: een andere zoekvraag begint weer op pagina 1 (' + nk + ')');
-    await meer('Gesprekken uitschrijven', () => { show('transcripts'); Android.txList = () => JSON.stringify({ recordings: Array.from({ length: 250 }, (_, i) => ({ id: 'r' + i, name: 'Opname ' + i, mtime: Date.now() - i, duration: 1000, done: true })) }); txLoad(); $('#tx-home').style.display = 'block'; }, '#tx-list > button[onclick^="txOpenIdx"]', '#tx-meer');
+    await meer('Gesprekken uitschrijven', () => { show('transcripts'); Android.txList = () => JSON.stringify({ recordings: Array.from({ length: 250 }, (_, i) => ({ id: 'r' + i, name: 'Opname ' + i, mtime: Date.now() - i, duration: 1000, done: true })) }); txLoad(); $('#tx-home').style.display = 'block'; }, '#tx-list > button[onclick^="txOpenIdx"]', '#tx-pag .ui-pager');
     await pg.close();
   }
   await b.close();

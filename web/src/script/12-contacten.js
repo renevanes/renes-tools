@@ -35,7 +35,8 @@ function ctTeken(){
   el.innerHTML = (pag.rijen.map(c =>
     '<button data-k="' + esc(c.k) + '" data-id="' + esc(c.id) + '" onclick="ctOpen(this.dataset.k, this.dataset.id)"><span class=r1><b translate="no">' + (c.fav ? '★ ' : '') + (c.n ? esc(c.n) : t('(zonder naam)')) + '</b>' +
     (c.u ? '<time>' + esc(fmtD(c.u)) + '</time>' : '') + '</span><span class=r2 translate="no">' + esc(c.sub || '') + '</span></button>').join('')
-    || '<p class=note style="padding:14px">Geen contacten gevonden.</p>') + pag.html;
+    || '<p class=note style="padding:14px">Geen contacten gevonden.</p>');
+  uiPagZet('#ct-pag', pag.html); // buiten de lijst: de knoppen van de lijst zijn rijen
 }
 let ctDetail = null;
 const ctRegioOud = new Set(); // schermen die opnieuw getekend moeten na een andere klok of datumnotatie (ctRegioNa)

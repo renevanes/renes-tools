@@ -884,11 +884,14 @@ function fdRender(laad){
   const regels = [];
   delen.forEach((g, i) => {
     const open = !inst.groep || alles || (fdOpen ? fdOpen.has(g.k) : i === 0);
-    if (inst.groep) regels.push(() => '<tr class="fd-groep"><td colspan="' + kol.length + '"><button class="fd-gknop" data-g="' + esc(g.k) + '" aria-expanded="' + open + '"' + (alles ? ' disabled' : '') + '><span class="fd-pijl" aria-hidden="true">' + (open ? '▾' : '▸') + '</span> <span translate="no">' + esc(g.naam) + '</span> · ' + esc(tn(g.l.length, '{n} factuur', '{n} facturen') + (som(g.l) ? ' · ' + FD_EUR(som(g.l)) : '')) + '</button></td></tr>');
-    if (open) g.l.forEach(x => regels.push(() => rij(x)));
+    const kopF = () => '<tr class="fd-groep"><td colspan="' + kol.length + '"><button class="fd-gknop" data-g="' + esc(g.k) + '" aria-expanded="' + open + '"' + (alles ? ' disabled' : '') + '><span class="fd-pijl" aria-hidden="true">' + (open ? '▾' : '▸') + '</span> <span translate="no">' + esc(g.naam) + '</span> · ' + esc(tn(g.l.length, '{n} factuur', '{n} facturen') + (som(g.l) ? ' · ' + FD_EUR(som(g.l)) : '')) + '</button></td></tr>';
+    if (inst.groep) regels.push({ f: kopF, kop: true });
+    if (open) g.l.forEach(x => regels.push({ f: () => rij(x), kopF: inst.groep ? kopF : null }));
   });
   const pag = uiPagDeel('fd', regels, fdRender);
-  body = pag.rijen.map(f => f()).join('');
+  // Loopt een groep over de grens van een pagina, dan staat zijn kop ook bovenaan de volgende pagina
+  const eerste = pag.rijen[0];
+  body = (eerste && !eerste.kop && eerste.kopF ? eerste.kopF() : '') + pag.rijen.map(r => r.f()).join('');
   const meer = pag.html;
   $('#fd-lijst').innerHTML = '<table class="fa-tab fd-tab">' + kop + '<tbody>' + body + '</tbody>' + (kol.some(v => v.id === 'bedrag' || v.id === 'btw') && lijst.some(s => fdGetal((s.meta || {}).bedrag) !== '') ? '<tfoot>' + somRij(lijst) + '</tfoot>' : '') + '</table>' + meer;
   $('#fd-lijst').querySelectorAll('.fd-gknop').forEach(b => { b.onclick = () => fdGroepKlik(b.dataset.g); });

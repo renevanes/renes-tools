@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   const ok = (c, m) => { if (!c) errs.push('mislukt: ' + m); else console.log('✓ ' + m); };
   await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
-  const groups = () => pg.$$eval('#home-groups .hgroup', x => x.map(g => (g.querySelector('h3') || {}).textContent + ':' + [...g.querySelectorAll('.tile')].map(e => e.id.replace('tile-', '')).join('/')));
+  const groups = () => pg.$$eval('#home-groups .hgroup', x => x.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent) + ':' + [...g.querySelectorAll('.tile')].map(e => e.id.replace('tile-', '')).join('/')));
   const g = await groups();
   ok(!g.some(x => x.startsWith('Telefoon:')), 'geen losse groep Telefoon meer');
   ok(g.some(x => x.startsWith('Slim:') && x.endsWith('/skin')), 'skin achteraan in Slim (' + g.find(x => x.startsWith('Slim:')) + ')');

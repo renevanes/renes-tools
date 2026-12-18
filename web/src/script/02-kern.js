@@ -123,7 +123,7 @@ function show(name){
     if (name === 'betalen' && typeof bt !== 'undefined') bt.maxF = null;
     if (name === 'pakketten' && typeof pa !== 'undefined') pa.maxF = null;
     if (name === 'kluis' && typeof klTeken === 'function') klTeken.sleutel = null;
-    (UI_PAG_SCHERM[name] || []).forEach(uiPagNul); // pagina's van lijsten weer bij 1 (uiPagDeel)
+    if (current !== 'melden' && !(UI_PAG_HOUD[name] || []).includes(current)) (UI_PAG_SCHERM[name] || []).forEach(uiPagNul); // pagina's van lijsten weer bij 1 (uiPagDeel); terug uit Melden of een item houdt de pagina
   }
   if (typeof tsVoor === 'function' && tsVoor(name)) return; // extra ontgrendelen: eerst het slotscherm van die tool
   if (name === 'wachtwoordkluis' && current !== 'wachtwoordkluis' && wkManager()) return; // de tegel opent meteen de wachtwoordmanager

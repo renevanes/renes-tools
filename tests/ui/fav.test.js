@@ -7,7 +7,7 @@ const assert = (ok, what) => { if (!ok) throw new Error('mislukt: ' + what); con
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    const groups = () => pg.$$eval('#home-groups .hgroup', gs => gs.map(g => ((g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > *')].map(t => t.id).join(',')));
+    const groups = () => pg.$$eval('#home-groups .hgroup', gs => gs.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > *')].map(t => t.id).join(',')));
     // Lang indrukken (rechtsklik) → Favoriet
     await pg.click('#tile-notes', { button: 'right' }); await pg.waitForTimeout(150);
     await pg.click('#sheet-acts .sheet-tegel:has-text("Favoriet")'); await pg.waitForTimeout(150);

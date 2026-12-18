@@ -27,6 +27,7 @@ const { chromium } = require('playwright');
       } else {
         if (mode === 'normaal') {
           // De tegel opent meteen de wachtwoordmanager (eigen venster); het scherm in de interface komt niet.
+          await pg.evaluate(() => { const p = document.getElementById('tile-wachtwoordkluis').closest('.hgroup[hidden]'); if (p) homeTab(+p.id.replace('home-g-', '')); });
           await pg.locator('#tile-wachtwoordkluis:visible').click();
           await pg.waitForFunction(() => window.__wachtwoordenOpened === 'nl');
           assert.equal(await screen.isVisible(), false, 'geen tussenscherm');

@@ -310,11 +310,13 @@ function uiToolGroepen(box, tools, rij, aan, openStd){
   const rest = new Set(tools), delen = [];
   groepen.forEach(g => { const l = g.tools.filter(k => rest.has(k)); l.forEach(k => rest.delete(k)); if (l.length) delen.push([g.name, l]); });
   if (rest.size) delen.push(['Overig', tools.filter(k => rest.has(k))]);
+  if (eerst && openStd) delen.forEach(([naam, l]) => { if (l.some(openStd)) open.add(naam); }); // bijv. wat nodig is voor een veilige keuze: meteen zichtbaar
+  // name: één groep tegelijk open (wens van Rene, 18-12-2026: geen lange pagina's); staat er bewust meer open (openStd over
+  // meer groepen), dan niet: anders sluit de browser alle op één na
+  const naamAttr = open.size <= 1 ? ' name="tg-' + esc(box.id || 'lijst') + '"' : '';
   box.innerHTML = delen.map(([naam, l]) => {
     const n = l.filter(aan).length;
-    if (eerst && openStd && l.some(openStd)) open.add(naam); // bijv. wat nodig is voor een veilige keuze: meteen zichtbaar
-    // name: één groep tegelijk open (wens van Rene, 18-12-2026: geen lange pagina's)
-    return '<details class="tg-groep" name="tg-' + esc(box.id || 'lijst') + '" data-k="' + esc(naam) + '"' + (open.has(naam) ? ' open' : '') + '><summary><b translate="no">' + esc(t(naam)) + '</b><small>' +
+    return '<details class="tg-groep"' + naamAttr + ' data-k="' + esc(naam) + '"' + (open.has(naam) ? ' open' : '') + '><summary><b translate="no">' + esc(t(naam)) + '</b><small>' +
       esc(n ? tn(n, '{n} staat aan', '{n} staan aan') : tn(l.length, '{n} tool', '{n} tools')) + '</small></summary>' + l.map(rij).join('') + '</details>';
   }).join('');
 }
@@ -370,6 +372,8 @@ const uiPag = {}, uiPagTeken = {};
 const UI_PAG_SCHERM = { transcripts: ['tx'], contacts: ['ct'], notes: ['notes'], sms: ['sms', 'smsz'], ereader: ['er', 'erzoek'], history: ['hi'],
   nieuws: ['nw'], radio: ['rd'], signalen: ['sn'], betalen: ['bt'], pakketten: ['pa'], agenda: ['ag'], bank: ['bk'], github: ['gh'], kluis: ['kl'],
   bestanden: ['bs'], bestandenprul: ['bsp'], veiligapps: ['bva'], veiligdns: ['bvd'], veiligdnsapp: ['bvda'] };
+/* Terug uit een scherm dat niet via BACK onder de lijst hangt (een item, een andere tool): de pagina blijft */
+const UI_PAG_HOUD = { veiligapps: ['veiligitem'], bestanden: ['doclezer'] };
 function uiPagGrootte(){ const n = +store.get('lijstPagina', 15); return UI_PAG_KEUZE.includes(n) ? n : 15; }
 function uiPagNul(k){ uiPag[k] = 0; }
 function uiPagDeel(k, lijst, teken){
@@ -406,7 +410,9 @@ function uiPagNaar(k, p){
   const nu = nav.querySelector('[aria-current=page]'); if (nu) nu.focus({ preventScroll: true });
   // Het begin van de lijst in beeld, als dat boven het scherm uit staat: de lijst waar de balk in staat, of bij een eigen
   // plek voor de balk (uiPagZet) het element ervoor
-  const h = nav.parentElement, lijst = h && h.hasAttribute('data-pag') ? h.previousElementSibling : h;
+  const h = nav.parentElement;
+  let lijst = h && h.hasAttribute('data-pag') ? h.previousElementSibling : h;
+  while (lijst && lijst !== h && lijst.hidden) lijst = lijst.previousElementSibling; // een verborgen element ervoor telt niet
   if (lijst && lijst.getBoundingClientRect().top < 0) lijst.scrollIntoView({ block: 'start' });
 }
 document.addEventListener('click', e => {

@@ -41,8 +41,9 @@ function txLoad(){
     '<button onclick="txOpenIdx(' + (pag.van + i) + ')"><span class=r1><b translate="no">' + esc(r.name || r.file) + '</b><time>' + esc(fmtD(r.mtime)) + '</time></span>' +
     '<span class=r2>' + (r.kind ? esc(TXKIND[r.kind] || '') + ' · ' : '') + (r.duration ? fmtMs(r.duration) + ' · ' : '') +
     (r.done ? (r.gone ? 'opname verwijderd · ' : '') + '<b class=ok>uitgeschreven</b>' + (r.preview ? ' — ' + esc(r.preview) : '') : 'nog niet uitgeschreven') +
-    '</span></button>').join('') + pag.html ||
+    '</span></button>').join('') ||
     '<p class=note style="padding:14px">Geen gespreksopnames gevonden. Zie hieronder hoe je opnemen aanzet.</p>';
+  uiPagZet('#tx-pag', pag.html); // buiten de lijst: de knoppen van de lijst zijn rijen
 }
 function txOpenIdx(i){
   const r = txRecs[i]; if (!r) return;
