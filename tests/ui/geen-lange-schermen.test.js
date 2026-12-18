@@ -26,6 +26,12 @@ const UIT = {
     if (/Meer tonen/.test(r) && !/^\s*(\/\/|\/\*|\*)/.test(r)) meer.push(path.basename(f) + ':' + (i + 1));
   });
   ok(!meer.length, 'geen "Meer tonen" in de interface (gebruik pagina\'s: uiPagDeel) ' + meer.join(' '));
+  // Ook niet in de vensters van Java (de wachtwoordmanager e.d.): daar LijstPagina
+  const java = path.join(__dirname, '..', '..', 'app', 'src', 'nl', 'rene', 'tools'), meerJava = [];
+  for (const f of fs.readdirSync(java).filter(f => f.endsWith('.java'))) fs.readFileSync(path.join(java, f), 'utf8').split('\n').forEach((r, i) => {
+    if (/"(Meer tonen|Show more)/.test(r) && !/^\s*(\/\/|\/\*|\*)/.test(r)) meerJava.push(f + ':' + (i + 1));
+  });
+  ok(!meerJava.length, 'geen "Meer tonen" in Java (gebruik LijstPagina) ' + meerJava.join(' '));
 
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 390, height: HOOG } });

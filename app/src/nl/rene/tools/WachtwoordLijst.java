@@ -91,6 +91,8 @@ final class WachtwoordLijst {
     private String zoek = "";
     private TextView getoond;
     private int lijstPositie;
+    /** De pagina (wens van Rene, 18-12-2026: geen lange lijsten; {@link LijstPagina}). */
+    private int pag;
 
     WachtwoordLijst(Activity a, Stijl s, String kop, List<Item> items, Runnable vergrendel) {
         this.a = a; this.s = s; this.kop = kop; this.items = items; this.vergrendel = vergrendel;
@@ -166,17 +168,26 @@ final class WachtwoordLijst {
         telling.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ListView lijst = new ListView(a);
         Titels adapter = new Titels(a, new ArrayList<>(), s.ink);
+        LinearLayout voet = new LinearLayout(a);
+        voet.setOrientation(LinearLayout.VERTICAL);
+        lijst.addFooterView(voet, null, false);
         lijst.setAdapter(adapter);
+        final List<Item> opPagina = new ArrayList<>();
+        final Runnable[] opnieuw = new Runnable[1];
         lijst.setOnItemClickListener((parent, view, pos, id) -> {
             lijstPositie = lijst.getFirstVisiblePosition();
-            if (pos >= 0 && pos < zichtbaar.size()) detail(zichtbaar.get(pos));
+            if (pos >= 0 && pos < opPagina.size()) detail(opPagina.get(pos));
         });
         p.addView(lijst, new LinearLayout.LayoutParams(-1, 0, 1));
+        final int g = LijstPagina.grootte(a);
         Runnable vul = () -> {
             zichtbaar.clear();
             for (Item i : items) if (past(i, zoek)) zichtbaar.add(i);
+            pag = LijstPagina.klem(pag, zichtbaar.size(), g);
+            opPagina.clear();
+            opPagina.addAll(LijstPagina.deel(zichtbaar, pag, g));
             List<String> titels = new ArrayList<>();
-            for (Item i : zichtbaar) {
+            for (Item i : opPagina) {
                 String t = kort(i.titel, 160);
                 if (t.isEmpty()) t = s.tr("Zonder titel", "Untitled");
                 String onder = kort(i.gebruiker, 160);
@@ -184,14 +195,22 @@ final class WachtwoordLijst {
                 titels.add(onder.isEmpty() ? t : t + "\n" + onder);
             }
             adapter.clear(); adapter.addAll(titels);
+            voet.removeAllViews();
+            View pb = LijstPagina.balk(a, pag, zichtbaar.size(), g, s.ink, s.muted, s.primary, s.onPrimary, s.en, nr -> {
+                pag = nr; lijstPositie = 0;
+                if (opnieuw[0] != null) opnieuw[0].run();
+                lijst.setSelection(0);
+            });
+            if (pb != null) voet.addView(pb, new LinearLayout.LayoutParams(-1, -2));
             telling.setText(items.isEmpty() ? s.tr("Geen logins.", "No logins.")
                     : zoek.trim().isEmpty() ? (items.size() == 1 ? s.tr("1 login · alleen lezen", "1 login · read only")
                             : items.size() + s.tr(" logins · alleen lezen", " logins · read only"))
                     : zichtbaar.size() + s.tr(" gevonden", " found"));
         };
+        opnieuw[0] = vul;
         veld.addTextChangedListener(new Zoeker(this, vul));
         vul.run();
-        lijst.setSelection(Math.min(lijstPositie, Math.max(0, zichtbaar.size() - 1)));
+        lijst.setSelection(Math.min(lijstPositie, Math.max(0, opPagina.size() - 1)));
     }
 
     static final class Zoeker implements TextWatcher {
@@ -200,7 +219,7 @@ final class WachtwoordLijst {
         Zoeker(WachtwoordLijst l, Runnable vul) { this.l = l; this.vul = vul; }
         @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
         @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
-        @Override public void afterTextChanged(Editable e) { l.zoek = e.toString(); vul.run(); }
+        @Override public void afterTextChanged(Editable e) { l.zoek = e.toString(); l.pag = 0; l.lijstPositie = 0; vul.run(); }
     }
 
     static final class Titels extends ArrayAdapter<String> {
