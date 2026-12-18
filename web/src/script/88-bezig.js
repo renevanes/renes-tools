@@ -8,7 +8,7 @@ const BZ_TOOL = [
   ['kluis', 'kluis'], ['vergelijken', 'pdf'], ['id-copy', 'pdf'], ['idkopie', 'pdf'], ['pdf', 'pdf'], ['sig-image', 'pdf'], ['handtekening', 'pdf'], ['rotate', 'pdf'], ['reis', 'pdf'],
   ['facturen', 'facturen'], ['factuur', 'facturen'], ['bonnetje', 'facturen'], ['bonnetjes', 'facturen'], ['bank', 'bank'], ['betalen', 'betalen'], ['master', 'masterdata'], ['kaartfoto', 'masterdata'],
   ['herstel', 'herstel'], ['restore', 'backup'], ['archive', 'backup'], ['allbackup', 'backup'], ['backupmap', 'backup'], ['oude-backups', 'backup'], ['terugzetten', 'backup'],
-  ['spotify', 'spotify'], ['nieuws', 'nieuws'], ['signalen', 'signalen'], ['pakketten', 'pakketten'], ['toiletten', 'wc'], ['agenda', 'agenda'],
+  ['spotify', 'spotify'], ['nieuws', 'nieuws'], ['signalen', 'signalen'], ['pakketten', 'pakketten'], ['bestanden', 'bestanden'], ['toiletten', 'wc'], ['agenda', 'agenda'],
   ['beveiliging', 'veilig'], ['doclezer', 'doclezer'], ['lezer', 'doclezer'], ['foto', 'foto'], ['ereader', 'ereader'], ['vpn', 'vpn'], ['sms', 'sms'],
   ['calls', 'calls'], ['history', 'history'], ['recording', 'recorder'], ['car', 'car'], ['checkin', 'checkin'], ['myair', 'cpap'], ['update', 'info']
 ];
@@ -21,7 +21,8 @@ function bzWat(soort){
   const s = String(soort || '');
   // De soorten van Voortgang (bestand toevoegen) hebben al een naam: dezelfde als de balk onderin
   if (['ereader', 'kluis', 'factuur', 'bank', 'betalen', 'pdf', 'idkopie', 'handtekening', 'kaartfoto', 'foto', 'lezer', 'terugzetten', 'vergelijken'].includes(s) && typeof uiVgWat === 'function') return uiVgWat(s);
-  if (s === 'bonnetje' || s === 'bonnetjes') return uiVgWat(s);
+  if (s === 'bonnetje' || s === 'bonnetjes' || s === 'bestanden') return uiVgWat(s);
+  if (s === 'bestanden-kluis') return t('Document maken of bewaren');
   if (s === 'bonnetje-lezen') return t('Bonnetje lezen');
   if (s === 'bonnetje-bewaren') return t('Bonnetje bewaren');
   if (s === 'bonnetje-openen') return t('Bonnetje openen…');

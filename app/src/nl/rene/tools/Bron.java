@@ -139,6 +139,19 @@ final class Bron {
         return b;
     }
 
+    /**
+     * Een bestand op de opslag van de telefoon (Bestanden: openen in de viewer, de Documentlezer, een andere app of delen).
+     * Geldt geldigMs: een andere app opent het soms pas later opnieuw.
+     */
+    static Bestand bestand(File f, long nu, long geldigMs) { return bestand(f, null, nu, geldigMs); }
+    /** Zoals hierboven, met een eigen type (Bestanden: het type van Android voor de extensie, zodat een andere app het herkent). */
+    static Bestand bestand(File f, String type, long nu, long geldigMs) {
+        String naam = naam(f.getName());
+        Bestand b = new Bestand(token(), "bestand", "", 0, naam, type == null || type.isEmpty() ? mime(naam) : type, f.length(), f, nu + geldigMs);
+        synchronized (REG) { opruimen(nu); REG.put(b.token, b); }
+        return b;
+    }
+
     /** Het bestand achter een token (en precies die naam), zolang het geldt. */
     static Bestand zoek(String token, String naam, long nu) {
         synchronized (REG) {

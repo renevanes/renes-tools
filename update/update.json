@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.405",
-  "versionCode": 406,
-  "nativeLevel": 336,
+  "versionName": "1.406",
+  "versionCode": 407,
+  "nativeLevel": 337,
   "web": "index.html",
-  "webSha256": "d7ed040ceff0276634dd169a484de4d5798f91f17cdcb08b9c70ab872dbd64c4",
+  "webSha256": "7507f83ae5e11567bc9bbb6bd11e173061c94bcd6258a12e8440cf9f60619995",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "6cdb3b9167040680b9934697ca46d0270badc70e8503b1deae0dc3d2d4cd1227",
-  "apkBytes": 34054295,
+  "apkSha256": "e34b78c6bbddc4e45e39c42893a7dcaee4f88ca1f1258593d5468df360ab8d3c",
+  "apkBytes": 34078871,
   "changelog": [
+    {
+      "version": "1.406",
+      "date": "2026-12-18",
+      "changes": [
+        "Nieuwe tool Bestanden: blader door de opslag van je telefoon (en een SD-kaart), open bestanden in de viewers van Tools, en kopieer, verplaats, hernoem, deel of verwijder ze, ook meer tegelijk. Verwijderen gaat eerst naar een prullenbak (standaard 30 dagen, instelbaar)."
+      ]
+    },
     {
       "version": "1.405",
       "date": "2026-12-18",
@@ -160,15 +167,8 @@
       "changes": [
         "ID-kopie afschermen werkt nu in drie stappen (Afschermen, Velden, Kopie maken), met ongedaan maken en opnieuw. Standaard verschuif je: tik op een zwart vlak en sleep het naar de goede plek of maak het groter; tekenen kies je zelf. De hele pagina past in beeld, en de geschatte vlakken komen op het document zelf te liggen."
       ]
-    },
-    {
-      "version": "1.386",
-      "date": "2026-12-16",
-      "changes": [
-        "Ontvangen reisverzoek: apart van een nieuwe reis maken, wordt bewaard als concept (later verder), ingevulde velden zijn te verbeteren, vergelijken met je vaste gegevens, plaats van ondertekening standaard je woonplaats, en de ID-kopie (paspoort, ID-kaart of rijbewijs) mee of niet, met een passende mailtekst."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-406-6cdb3b916704.apk",
-  "webSig2": "ZLK7APqiEjsk7sCh4MpJt5SKCUNakJRh2WlWuUDXcU5196ErNJjBwak0W/TZVZYEEpQsk63S5o1XhtE2dduqDDhor1/ODg4s70VN2QojbVVHrNn5Man8c/JP0PEGY7cUX5hDarY7iSUOHoZnwSn1ljtbzTGrUEHYLFvLHAaxhBm9pPR+h8pen5gI8WzsQYB/uecfbspgFF94EWVVmhysw1PsmNFjEa85Qf+D2ZVbMax6LkjXKGl5EmbfdMqfdMCptDGtwY03bExSvtFVNkEPglYLyzs+yqaaIRo8zPhHHK64rEzN+gQyWiI1RVLR/QUObAJ+shBK5g3N+TVBRn0sL0X+GsfDHax0bem3s1zZuihzkFtCeVYIw1zSrX1tlAqHYLkYIRkeIja7XdnWiIpypUCf6msRbktEJIhyHabG+ru5LMoiuOFgmOaKFUBsFxvQCTOGkmx0+ljTSkWJUUj8bflSyUVpbbO1yaS4iMjYerLdOele+f5rdrCLsfN9eKN9"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-407-e34b78c6bbdd.apk",
+  "webSig2": "XjYMm4Xk5fR2AsxAg9Ws/r+n3lbF1rnsb0IxvJsOAIaknLeR1sp5FU7IBj3ZY2r8LX+dzp3PMZBWACF7nRAJYMzZI3qGXW099DMRiK5YspRem0CZtRjOIh9694VmSMRH92jBMJ/x9K/zwMtxTJD1VQiW0aiSFsV2hH4ay947yAHnJBVS1IuS6zQ4uNiHf+O+jfG+90QF3aTCjOVWZM59jYlki7L633P8TyvLMW13cbf0Jgscc1lwWNF7cInluYHzx5LVLzlc36ekv8sHEEKg+K6lu5kpt6IXHQAsNeOhdqXSl6DLtO3Zx/EEbiaSEy10p2UWaIi8ai/aNBkjgOOy+5R3QGIyAmrIJ3O50LsG+sRm2k/gOYg2l+jRGgMlGMxHH1YBoKGyvfjolt6Uwx+ZLfTJ/K4k4J0Kx8SojzsHXiJg1XmktPUV50nEC8e3YQb87+1IMQ+3Y84Mug96+mbGNP/BRCzaslN0Lc+1Wjd2XqkRD84q4WgLEbRJbxBRS9m+"
 }

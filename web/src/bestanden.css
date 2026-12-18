@@ -1,0 +1,25 @@
+/* Bestanden: plekken, het pad, de lijst met mappen en bestanden en de balk onderin. Alleen kleurrollen. */
+#s-bestanden [hidden], #s-bestandenprul [hidden], #s-bestandenset [hidden]{display:none!important}
+.bs-kop{font-size:15px;margin:16px 0 8px}
+.bs-pad{display:flex;align-items:center;gap:2px;overflow-x:auto;white-space:nowrap;margin:0 0 8px;scrollbar-width:none}
+.bs-pad::-webkit-scrollbar{display:none}
+.bs-stuk{min-height:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--primary);font:inherit;font-weight:600;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.bs-stuk[aria-current]{color:var(--ink)}
+.bs-sep{color:var(--muted)}
+.bs-balk{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+.bs-balk .search{flex:1;min-width:0}
+.bs-lijst{padding:4px}
+.bs-rij{display:flex;align-items:center;gap:4px;border-radius:8px}
+.bs-rij.gekozen{background:var(--tonal)}
+.bs-hoofd{flex:1;min-width:0;display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 8px;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;border-radius:8px;-webkit-user-select:none;user-select:none}
+.bs-ic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--chip);color:var(--on-chip)}
+.bs-rij.gekozen .bs-ic{background:var(--primary);color:var(--on-primary)}
+.bs-tx{flex:1;min-width:0}
+.bs-tx b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.bs-tx small{display:block;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.bs-menu{flex:none;min-width:44px;min-height:44px}
+.bs-onder{position:sticky;bottom:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:10px 0;border-radius:14px;background:var(--card);border:1px solid var(--outline);box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.bs-ondertxt{flex:1 1 100%;font-weight:600}
+.bs-onderknoppen{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bs-onderknoppen .mini{min-height:44px}
+.bs-na::before{content:" · "}

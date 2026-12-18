@@ -1247,6 +1247,77 @@ if (!window.Android) window.Android = (function(){
     docLezerNaarKluis(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['kluis',n&&n.naam]); setTimeout(()=>onDocLezerKluis(this._dlz.kluisFout?{error:this._dlz.kluisFout}:{id:'kdl0000001'}),this._dlz.traag); },
     docLezerPdf(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['pdf',n&&n.naam]); setTimeout(()=>onDocLezerPdf({name:'Jaarverslag.pdf'}),this._dlz.traag); },
     // ----- Pakketten -----
+    // Bestanden: een kleine opslag in het geheugen (plek '0' intern, '1' SD-kaart), met prullenbak
+    _bs:{calls:[],traag:30,toegang:true,prul:true,dagen:30,bak:[],fs:null,nr:0,kluisFout:''},
+    _bsInit(){
+      if (this._bs.fs) return this._bs.fs;
+      const nu = Date.now(), dag = 86400000;
+      const f = (s, t) => ({ d: false, s, t: t || nu - dag }), m = (kids, t) => ({ d: true, t: t || nu - 2 * dag, kids: kids || {} });
+      this._bs.fs = {
+        '0': m({ Download: m({ 'Factuur.pdf': f(120000), 'Verslag.docx': f(48000, nu - 3 * dag), 'foto.jpg': f(2400000), 'liedje.mp3': f(5100000), 'setup.apk': f(9000000), '<img src=x onerror=alert(1)>.txt': f(12) }),
+          Documents: m({ 'Notities.txt': f(300) }), DCIM: m({ Camera: m({ 'IMG_0001.jpg': f(3000000) }) }), Pictures: m(), Music: m(), Movies: m(), '.verborgen': m({ 'geheim.txt': f(5) }) }),
+        '1': m({ Muziek: m({ 'nummer.flac': f(30000000) }) })
+      };
+      return this._bs.fs;
+    },
+    _bsNode(plek, pad){
+      const fs = this._bsInit(), r = fs[plek]; if (!r) throw new Error('Deze plek bestaat niet meer');
+      const delen = String(pad || '').split('/').filter(Boolean);
+      if (delen.some(x => x === '..' || x === '.')) throw new Error('Onbekend bestand');
+      let n = r; for (const x of delen) { if (!n.d || !n.kids[x]) return null; n = n.kids[x]; }
+      return n;
+    },
+    _bsOuder(plek, pad){ const d = String(pad || '').split('/').filter(Boolean), naam = d.pop(); return { map: this._bsNode(plek, d.join('/')), naam }; },
+    _bsFout(e){ return JSON.stringify({ ok: false, fout: (e && e.message) || 'Dat lukte niet' }); },
+    _bsGrootte(n){ return n.d ? Object.values(n.kids).reduce((a, k) => a + this._bsGrootte(k), 0) : n.s; },
+    _bsVrij(map, naam){ if (!map.kids[naam]) return naam; const i = naam.lastIndexOf('.'), b = i > 0 ? naam.slice(0, i) : naam, e = i > 0 ? naam.slice(i) : ''; for (let k = 2; ; k++) if (!map.kids[b + ' (' + k + ')' + e]) return b + ' (' + k + ')' + e; },
+    _bsNaam(n){ const s = String(n || '').trim(); if (!s) throw new Error('Vul een naam in'); if (s === '.' || s === '..' || /[\/\\\x00-\x1f]/.test(s) || s.toLowerCase() === '.tools-prullenbak') throw new Error('Deze naam kan niet'); return s; },
+    _bsMet(n){ const e = (String(n).split('.').pop() || '').toLowerCase(); return e === 'pdf' ? 'pdf' : ['jpg','jpeg','png','webp','gif','heic'].includes(e) ? 'beeld' : ['docx','doc','txt','xlsx','zip','eml','csv','json','html','epub','md'].includes(e) ? 'lezer' : ['mp3','flac','mp4','m4a','ogg','wav','webm','mkv'].includes(e) ? 'media' : 'elders'; },
+    bestanden(){ this._bsInit(); this._bs.calls.push(['overzicht']);
+      return JSON.stringify({ ok: true, toegang: this._bs.toegang, plekken: [{ id: '0', naam: 'Interne opslag', soort: 'intern', vrij: 21e9, totaal: 128e9 }, { id: '1', naam: 'SD-kaart', soort: 'extern', vrij: 3e9, totaal: 32e9 }],
+        snel: this._bs.toegang ? [['Download', 'download'], ['Documents', 'document'], ['DCIM', 'camera'], ['Pictures', 'image'], ['Music', 'music'], ['Movies', 'play']].map(([pad, icoon]) => ({ plek: '0', pad, icoon })) : [],
+        prullenbak: this._bs.toegang ? this._bs.bak.length : 0, inst: { prullenbak: this._bs.prul, dagen: this._bs.dagen } }); },
+    bestandenLijst(plek, pad){ try { if (!this._bs.toegang) throw new Error('Tools heeft nog geen toegang tot je bestanden'); const n = this._bsNode(plek, pad); if (!n || !n.d) throw new Error('Deze map bestaat niet meer');
+      return JSON.stringify({ ok: true, plek, pad: String(pad || '').split('/').filter(Boolean).join('/'), meer: false, items: Object.keys(n.kids).map(k => { const x = n.kids[k]; return x.d ? { n: k, d: true, t: x.t } : { n: k, d: false, s: x.s, t: x.t }; }) }); } catch (e) { return this._bsFout(e); } },
+    bestandenInfo(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n) throw new Error('Dit bestand bestaat niet meer'); const tel = x => x.d ? Object.values(x.kids).reduce((a, k) => a + tel(k), 0) : 1;
+      return JSON.stringify({ ok: true, d: n.d, s: this._bsGrootte(n), n: tel(n), afgekapt: false, t: n.t }); } catch (e) { return this._bsFout(e); } },
+    bestandenToegang(){ this._bs.calls.push(['toegang']); },
+    bestandenOpen(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n || n.d) throw new Error('Dit bestand bestaat niet meer'); const met = this._bsMet(pad); this._bs.calls.push(['open', pad, met]);
+      if (met === 'lezer') { const naam = String(pad).split('/').pop(); setTimeout(() => onDocLezer(this._dlOpen(naam, false)), this._bs.traag); }
+      return JSON.stringify({ ok: true, met }); } catch (e) { return this._bsFout(e); } },
+    bestandenElders(plek, pad){ try { if (!this._bsNode(plek, pad)) throw new Error('Dit bestand bestaat niet meer'); this._bs.calls.push(['elders', pad]); return '{"ok":true}'; } catch (e) { return this._bsFout(e); } },
+    bestandenDeel(plek, paden){ try { const l = JSON.parse(paden); l.forEach(p => { const n = this._bsNode(plek, p); if (!n || n.d) throw new Error('Dit bestand bestaat niet meer'); }); this._bs.calls.push(['deel', l]); return '{"ok":true}'; } catch (e) { return this._bsFout(e); } },
+    bestandenNaarKluis(plek, pad){ this._bs.calls.push(['kluis', pad]); setTimeout(() => onBestandenKluis(this._bs.kluisFout ? { ok: false, fout: this._bs.kluisFout } : { ok: true, id: 'kbs0000001' }), this._bs.traag); },
+    bestandenNieuweMap(plek, pad, naam){ try { const m = this._bsNode(plek, pad), n = this._bsNaam(naam); if (!m || !m.d) throw new Error('Deze map bestaat niet meer'); if (m.kids[n]) throw new Error('Er staat hier al iets met deze naam');
+      m.kids[n] = { d: true, t: Date.now(), kids: {} }; this._bs.calls.push(['map', pad, n]); return JSON.stringify({ ok: true, pad: (pad ? pad + '/' : '') + n }); } catch (e) { return this._bsFout(e); } },
+    bestandenHernoem(plek, pad, naam){ try { const o = this._bsOuder(plek, pad), n = this._bsNaam(naam); if (!o.map || !o.map.kids[o.naam]) throw new Error('Dit bestand bestaat niet meer'); if (n !== o.naam && o.map.kids[n]) throw new Error('Er staat hier al iets met deze naam');
+      const x = o.map.kids[o.naam]; delete o.map.kids[o.naam]; o.map.kids[n] = x; this._bs.calls.push(['hernoem', pad, n]); return JSON.stringify({ ok: true, pad: n }); } catch (e) { return this._bsFout(e); } },
+    bestandenWerk(json){ let w; try { w = JSON.parse(json); if (!['kopieer', 'verplaats', 'weg'].includes(w.actie)) throw new Error('Dat lukte niet'); } catch (e) { return this._bsFout(e); }
+      if (this._bs.bezig) return this._bsFout(new Error('Er loopt al iets; wacht even'));
+      this._bs.bezig = true; this._bs.calls.push(['werk', w]);
+      setTimeout(() => { this._bs.bezig = false; let n = 0, mis = 0, fout = '';
+        try {
+          const doel = w.actie === 'weg' ? null : this._bsNode(w.naarPlek, w.naar);
+          for (const p of w.paden || []) {
+            const o = this._bsOuder(w.plek, p); if (!o.map || !o.map.kids[o.naam]) continue; const x = o.map.kids[o.naam];
+            if (w.actie === 'weg') { delete o.map.kids[o.naam]; if (this._bs.prul) this._bs.bak.push({ plek: w.plek, plekNaam: w.plek === '0' ? 'Interne opslag' : 'SD-kaart', id: 'b' + (++this._bs.nr), naam: o.naam, pad: p, t: Date.now(), d: x.d, s: this._bsGrootte(x), weg: Date.now() + this._bs.dagen * 864e5, x }); n++; continue; }
+            if (w.actie === 'verplaats' && (w.naar + '/').startsWith(p + '/') && w.plek === w.naarPlek) { mis++; fout = 'Een map kan niet in zichzelf'; continue; }
+            if (w.actie === 'verplaats' && o.map === doel) { n++; continue; }
+            const naam = this._bsVrij(doel, o.naam); doel.kids[naam] = w.actie === 'kopieer' ? JSON.parse(JSON.stringify(x)) : x; if (w.actie === 'verplaats') delete o.map.kids[o.naam]; n++;
+          }
+        } catch (e) { mis++; fout = e.message; }
+        onBestanden({ ok: mis === 0, actie: w.actie, n, mis, fout: mis ? fout || 'Niet alles is gelukt' : '', prullenbak: w.actie === 'weg' && this._bs.prul });
+      }, this._bs.traag);
+      return ''; },
+    bestandenPrullenbak(){ return JSON.stringify({ ok: true, dagen: this._bs.dagen, items: this._bs.toegang ? this._bs.bak.map(b => { const o = Object.assign({}, b); delete o.x; o.weg = b.t + this._bs.dagen * 864e5; return o; }) : [] }); },
+    bestandenTerug(json){ let n = 0, mis = 0; JSON.parse(json).forEach(k => { const i = this._bs.bak.findIndex(b => b.plek === k.plek && b.id === k.id); if (i < 0) { mis++; return; }
+      const b = this._bs.bak.splice(i, 1)[0], o = this._bsOuder(b.plek, b.pad); if (!o.map) { mis++; return; } o.map.kids[this._bsVrij(o.map, o.naam)] = b.x; n++; });
+      this._bs.calls.push(['terug', n]); return JSON.stringify({ ok: mis === 0, n, mis }); },
+    bestandenDefinitief(json){ if (this._bs.bezig) return this._bsFout(new Error('Er loopt al iets; wacht even')); this._bs.bezig = true;
+      setTimeout(() => { this._bs.bezig = false; let n;
+        if (json === 'alles') { n = this._bs.bak.length; this._bs.bak = []; } else { const l = JSON.parse(json), voor = this._bs.bak.length; this._bs.bak = this._bs.bak.filter(b => !l.some(k => k.plek === b.plek && k.id === b.id)); n = voor - this._bs.bak.length; }
+        this._bs.calls.push(['definitief', n]); onBestanden({ ok: true, actie: 'definitief', n }); }, this._bs.traag); return ''; },
+    bestandenInst(json){ const o = JSON.parse(json); if ('prullenbak' in o) this._bs.prul = !!o.prullenbak; if ('dagen' in o) this._bs.dagen = [1, 7, 14, 30, 60, 90].includes(+o.dagen) ? +o.dagen : 30; this._bs.calls.push(['inst', o]); return JSON.stringify({ ok: true, prullenbak: this._bs.prul, dagen: this._bs.dagen }); },
     _pa:{calls:[],traag:30,deel:'',gmail:true,fout:''},
     _paInit(){
       if (this._pa.d) return this._pa.d;

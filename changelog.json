@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.406",
+    "date": "2026-12-18",
+    "changes": [
+      "Nieuwe tool Bestanden: blader door de opslag van je telefoon (en een SD-kaart), open bestanden in de viewers van Tools, en kopieer, verplaats, hernoem, deel of verwijder ze, ook meer tegelijk. Verwijderen gaat eerst naar een prullenbak (standaard 30 dagen, instelbaar)."
+    ]
+  },
+  {
     "version": "1.405",
     "date": "2026-12-18",
     "changes": [

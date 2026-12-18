@@ -306,7 +306,7 @@ WACHT=$WACHT_ACT stap 4-delen-pdf ja -n "$PKG/${LAUNCHER%.*}.PdfShareActivity" -
 WACHT_SCHERM=${WACHT_SCHERM:-3}
 ALLE_SCHERMEN="gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
     ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
-    checkin betalen cpap loc music notes redial calls contacts auto player pakketten foto doclezer selftest models \
+    checkin betalen cpap loc music notes redial calls contacts auto player pakketten bestanden foto doclezer selftest models \
     veiligopenen veiligdns bezig agenda-sync bkmap wachtwoordkluis"
 n=5
 # shellcheck disable=SC2086 # bewust op spaties splitsen

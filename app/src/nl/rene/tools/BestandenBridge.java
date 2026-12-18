@@ -1,0 +1,441 @@
+package nl.rene.tools;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
+import android.webkit.JavascriptInterface;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Brug voor Bestanden (de bestandsbrowser, Android.bestanden…). Een pad uit de interface is altijd een plek (het nummer
+ * uit {@link #plekken}) plus een pad daarbinnen, dat Bestanden.binnen controleert. Bladeren, een nieuwe map en hernoemen
+ * gaan meteen; kopiëren, verplaatsen en verwijderen lopen op een eigen draad (Doorwerken, één tegelijk) en melden zich met
+ * onBestanden. Openen geeft het bestand via de provider (Bron, alleen lezen) aan de viewer, de Documentlezer, de speler of
+ * een andere app; er komt geen kopie buiten de app. Niet in de Play-versie. Logsoort BESTANDEN alleen aantallen.
+ */
+public class BestandenBridge extends FeatureBridge {
+    BestandenBridge(MainActivity act) { super(act); }
+
+    static final long OPEN_MS = 30 * 60_000L;
+    static final int MAX_KEUZE = 500;
+    static final AtomicBoolean BEZIG = new AtomicBoolean();
+
+    private boolean mag() { return PlayPolicy.allows(ctx, "bestanden"); }
+
+    static final class Plek {
+        final String id, naam, soort; final File map;
+        Plek(String id, String naam, String soort, File map) { this.id = id; this.naam = naam; this.soort = soort; this.map = map; }
+    }
+
+    /** De opslag van de telefoon: eerst de interne opslag, daarna SD-kaarten en USB-sticks die erin zitten. */
+    static List<Plek> plekken(Context c) {
+        List<Plek> l = new ArrayList<>();
+        File intern = Environment.getExternalStorageDirectory();
+        if (intern != null) l.add(new Plek("0", Taal.t(c, "Interne opslag"), "intern", intern));
+        try {
+            File[] fs = c.getExternalFilesDirs(null);
+            android.os.storage.StorageManager sm = (android.os.storage.StorageManager) c.getSystemService(Context.STORAGE_SERVICE);
+            int n = 1;
+            if (fs != null) for (int i = 1; i < fs.length; i++) {
+                File f = fs[i];
+                if (f == null) continue;
+                String p = f.getAbsolutePath();
+                int k = p.indexOf("/Android/data/");
+                if (k <= 0) continue;
+                File root = new File(p.substring(0, k));
+                String naam = Taal.t(c, "SD-kaart");
+                try { android.os.storage.StorageVolume v = sm == null ? null : sm.getStorageVolume(root); if (v != null) naam = v.getDescription(c); } catch (Throwable ignored) { }
+                l.add(new Plek(String.valueOf(n++), naam, "extern", root));
+            }
+        } catch (Throwable ignored) { }
+        return l;
+    }
+
+    static Plek plek(Context c, String id) throws Bestanden.Fout {
+        for (Plek p : plekken(c)) if (p.id.equals(id)) return p;
+        throw new Bestanden.Fout(Taal.T("Deze plek bestaat niet meer"));
+    }
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(Bestanden.PREFS, Context.MODE_PRIVATE); }
+    static boolean prulAan(Context c) { return prefs(c).getBoolean("prullenbak", true); }
+    static int dagen(Context c) { return Bestanden.dagen(prefs(c).getInt("dagen", Bestanden.STANDAARD_DAGEN)); }
+
+    /** Elke dag (Care.daily) en bij openen: wat lang genoeg in de prullenbak lag voorgoed weg. */
+    static void opruimen(Context c) {
+        if (!MainActivity.hasFilesAccess(c)) return;
+        int n = 0;
+        for (Plek p : plekken(c)) { try { n += Bestanden.opruimen(p.map, dagen(c), System.currentTimeMillis()); } catch (Throwable ignored) { } }
+        if (n > 0) App.log(c, "BESTANDEN", "prullenbak opgeruimd: " + n);
+    }
+
+    private String fout(Throwable e) {
+        String m = e instanceof Bestanden.Fout && e.getMessage() != null ? e.getMessage() : Taal.T("Dat lukte niet");
+        try { return new JSONObject().put("ok", false).put("fout", Taal.tx(ctx, m)).toString(); } catch (Exception x) { return "{\"ok\":false}"; }
+    }
+
+    // ---------- overzicht en bladeren ----------
+
+    /** De plekken (met vrije ruimte), snelle mappen, of er toegang is, de instellingen en wat er in de prullenbak ligt. */
+    @JavascriptInterface public String bestanden() {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            boolean toegang = MainActivity.hasFilesAccess(ctx);
+            JSONArray pl = new JSONArray(), snel = new JSONArray();
+            int prul = 0;
+            for (Plek p : plekken(ctx)) {
+                JSONObject o = new JSONObject().put("id", p.id).put("naam", p.naam).put("soort", p.soort);
+                try { StatFs s = new StatFs(p.map.getPath()); o.put("vrij", s.getAvailableBytes()).put("totaal", s.getTotalBytes()); } catch (Throwable ignored) { }
+                pl.put(o);
+                if (toegang) prul += Bestanden.prulLees(p.map).length();
+            }
+            File intern = Environment.getExternalStorageDirectory();
+            if (intern != null) for (String[] m : new String[][]{{"Download", "download"}, {"Documents", "document"}, {"DCIM", "camera"}, {"Pictures", "image"}, {"Music", "music"}, {"Movies", "play"}}) {
+                if (new File(intern, m[0]).isDirectory()) snel.put(new JSONObject().put("plek", "0").put("pad", m[0]).put("icoon", m[1]));
+            }
+            return new JSONObject().put("ok", true).put("toegang", toegang).put("plekken", pl).put("snel", snel).put("prullenbak", prul)
+                    .put("inst", new JSONObject().put("prullenbak", prulAan(ctx)).put("dagen", dagen(ctx))).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** De inhoud van een map: {ok, pad, items:[{n, d, s, t}], meer}. */
+    @JavascriptInterface public String bestandenLijst(String plek, String pad) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            if (!MainActivity.hasFilesAccess(ctx)) throw new Bestanden.Fout(Taal.T("Tools heeft nog geen toegang tot je bestanden"));
+            Plek p = plek(ctx, plek);
+            File root = p.map.getCanonicalFile();
+            return Bestanden.lijst(root, Bestanden.binnen(root, pad)).put("ok", true).put("plek", p.id).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** Grootte, aantal bestanden en datum (een map: alles erin, begrensd). */
+    @JavascriptInterface public String bestandenInfo(String plek, String pad) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            File root = root(plek), f = Bestanden.binnen(root, pad);
+            if (!f.exists()) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
+            long[] om = Bestanden.omvang(f, 50_000, System.currentTimeMillis() + 3000);
+            return new JSONObject().put("ok", true).put("d", f.isDirectory()).put("s", om[0]).put("n", om[1]).put("afgekapt", om[2] != 0).put("t", f.lastModified()).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** De instellingen van Android om Tools toegang tot alle bestanden te geven. */
+    @JavascriptInterface public void bestandenToegang() { if (mag()) a.h.post(a::requestFilesAccess); }
+
+    // ---------- openen en delen ----------
+
+    /** De plek als map, alleen met Toegang tot alle bestanden (anders een duidelijke melding). */
+    private File root(String plek) throws Exception {
+        if (!MainActivity.hasFilesAccess(ctx)) throw new Bestanden.Fout(Taal.T("Tools heeft nog geen toegang tot je bestanden"));
+        return plek(ctx, plek).map.getCanonicalFile();
+    }
+
+    private File bestand(String plek, String pad) throws Exception {
+        File root = root(plek), f = Bestanden.binnen(root, pad);
+        if (!f.isFile()) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
+        return f;
+    }
+
+    /** Openen in de app zelf (viewer, Documentlezer, speler); anders met een andere app. Antwoord {ok, met} of {fout}; de Documentlezer meldt zich met onDocLezer. */
+    @JavascriptInterface public String bestandenOpen(String plek, String pad) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            File f = bestand(plek, pad);
+            String met = Bestanden.openMet(f.getName());
+            Bron.Bestand b = Bron.bestand(f, DocLezerBridge.mime(f.getName()), android.os.SystemClock.elapsedRealtime(), OPEN_MS);
+            Uri u = PdfProvider.bronUri(b);
+            if ("lezer".equals(met) && f.length() > DocLezer.MAX_BESTAND) met = "elders";
+            final String m = met;
+            a.h.post(() -> {
+                try {
+                    if ("pdf".equals(m) || "beeld".equals(m))
+                        a.startActivity(new Intent(a, PdfViewActivity.class).setData(u).putExtra(PdfViewActivity.EXTRA_IN_APP, PdfViewActivity.TOKEN).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    else if ("media".equals(m)) MediaKijkActivity.start(a, u, b.naam, true);
+                    else if ("lezer".equals(m)) DocLezerBridge.opGekozen(a, u);
+                    else elders(u, b.mime);
+                } catch (Throwable e) { a.js("onBestandenOpen", fout(new Bestanden.Fout(Taal.T("Dit bestand kan niet worden geopend")))); }
+            });
+            App.log(ctx, "BESTANDEN", "openen: " + m);
+            return new JSONObject().put("ok", true).put("met", m).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** Openen met een andere app (de keuze van Android). */
+    @JavascriptInterface public String bestandenElders(String plek, String pad) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            File f = bestand(plek, pad);
+            Bron.Bestand b = Bron.bestand(f, DocLezerBridge.mime(f.getName()), android.os.SystemClock.elapsedRealtime(), OPEN_MS);
+            String mime = DocLezerBridge.mime(f.getName());
+            a.h.post(() -> elders(PdfProvider.bronUri(b), mime));
+            return "{\"ok\":true}";
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    private void elders(Uri u, String mime) {
+        Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, mime == null || mime.isEmpty() ? "*/*" : mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            Intent ch = Intent.createChooser(i, Taal.t(ctx, "Openen met"));
+            if (Build.VERSION.SDK_INT >= 24) ch.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)});
+            a.startActivity(ch); // altijd de kiezer zonder Tools zelf (Openen met van Tools zou hier weer terugkomen)
+        } catch (Throwable e) {
+            try { a.startActivity(Intent.createChooser(i, Taal.t(ctx, "Openen met")).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)})); }
+            catch (Throwable x) { a.js("onBestandenOpen", fout(new Bestanden.Fout(Taal.T("Geen app gevonden om dit bestand te openen")))); }
+        }
+    }
+
+    /** Delen (alleen bestanden, geen mappen) met een app die Rene kiest. */
+    @JavascriptInterface public String bestandenDeel(String plek, String paden) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            ArrayList<Uri> us = new ArrayList<>();
+            Set<String> mimes = new HashSet<>();
+            for (String p : Bestanden.paden(paden, 50)) {
+                File f = bestand(plek, p);
+                Bron.Bestand b = Bron.bestand(f, DocLezerBridge.mime(f.getName()), android.os.SystemClock.elapsedRealtime(), OPEN_MS);
+                us.add(PdfProvider.bronUri(b)); mimes.add(DocLezerBridge.mime(f.getName()));
+            }
+            String mime = mimes.size() == 1 ? mimes.iterator().next() : "*/*";
+            Intent i = us.size() == 1 ? new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, us.get(0))
+                    : new Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, us);
+            i.setType(mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            android.content.ClipData clip = android.content.ClipData.newRawUri("", us.get(0));
+            for (int k = 1; k < us.size(); k++) clip.addItem(new android.content.ClipData.Item(us.get(k)));
+            i.setClipData(clip);
+            a.h.post(() -> {
+                try { a.startActivity(Intent.createChooser(i, Taal.t(ctx, "Delen"))); }
+                catch (Throwable e) { a.js("onBestandenOpen", fout(new Bestanden.Fout(Taal.T("Delen lukte niet")))); }
+            });
+            return "{\"ok\":true}";
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** Het bestand zoals het is versleuteld in de documentenkluis (alleen met de kluis open). Antwoord onBestandenKluis. */
+    @JavascriptInterface public void bestandenNaarKluis(String plek, String pad) {
+        if (!mag()) return;
+        new Thread(Doorwerken.door("bestanden-kluis", App.veilig(() -> {
+            String r;
+            try {
+                File f = bestand(plek, pad);
+                if (!a.kluisOk()) throw new Bestanden.Fout(Taal.T("De kluis is op slot"));
+                String naam = DocumentMeta.text(f.getName(), 120, false, "Naam");
+                JSONObject d;
+                try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                    d = Kluis.addStream(ctx, in, naam, DocLezerBridge.mime(naam), Taal.t(ctx, "Documenten"), new JSONObject().put("source", "bestanden"));
+                }
+                r = new JSONObject().put("ok", true).put("id", d.optString("id")).toString();
+            } catch (Throwable t) { r = fout(t instanceof Bestanden.Fout ? t : new Bestanden.Fout(Taal.T("Bewaren in de kluis lukte niet."))); }
+            a.js("onBestandenKluis", r);
+        }, () -> a.js("onBestandenKluis", fout(new Exception())))), "bestanden-kluis").start();
+    }
+
+    // ---------- beheren ----------
+
+    /** Een nieuwe map in pad. Antwoord {ok, pad} of {fout}. */
+    @JavascriptInterface public String bestandenNieuweMap(String plek, String pad, String naam) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            File root = root(plek), map = Bestanden.binnen(root, pad);
+            File f = new File(map, Bestanden.naam(naam));
+            Bestanden.binnen(root, Bestanden.rel(root, f));
+            if (f.exists()) throw new Bestanden.Fout(Taal.T("Er staat hier al iets met deze naam"));
+            if (!f.mkdir()) throw new Bestanden.Fout(Taal.T("Een map maken lukte niet"));
+            return new JSONObject().put("ok", true).put("pad", Bestanden.rel(root, f)).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** Hernoemen (in dezelfde map). Antwoord {ok, pad} of {fout}. */
+    @JavascriptInterface public String bestandenHernoem(String plek, String pad, String naam) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            File root = root(plek), f = Bestanden.binnen(root, pad);
+            if (f.equals(root)) throw new Bestanden.Fout(Taal.T("Deze map kan niet"));
+            if (!f.exists()) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
+            String n = Bestanden.naam(naam);
+            if (n.equals(f.getName())) return new JSONObject().put("ok", true).put("pad", pad).toString();
+            File naar = new File(f.getParentFile(), n);
+            boolean alleenHoofdletters = n.equalsIgnoreCase(f.getName());
+            if (naar.exists() && !alleenHoofdletters) throw new Bestanden.Fout(Taal.T("Er staat hier al iets met deze naam"));
+            if (!f.renameTo(naar)) throw new Bestanden.Fout(Taal.T("Hernoemen lukte niet"));
+            return new JSONObject().put("ok", true).put("pad", Bestanden.rel(root, naar)).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /**
+     * Kopiëren, verplaatsen of verwijderen, op een eigen draad: {actie: kopieer|verplaats|weg, plek, paden:[…], naarPlek, naar}.
+     * Verwijderen gaat naar de prullenbak als die aan staat. Antwoord onBestanden {ok, actie, n, mis, fout}; meteen "" als het
+     * loopt, anders een fout.
+     */
+    @JavascriptInterface public String bestandenWerk(String json) {
+        if (!mag()) return "{\"ok\":false}";
+        final JSONObject w;
+        final List<String> paden;
+        try {
+            w = new JSONObject(json);
+            paden = Bestanden.paden(w.optJSONArray("paden") == null ? "[]" : w.getJSONArray("paden").toString(), MAX_KEUZE);
+            String act = w.optString("actie");
+            if (!act.equals("kopieer") && !act.equals("verplaats") && !act.equals("weg")) throw new Bestanden.Fout(Taal.T("Dat lukte niet"));
+        } catch (Throwable e) { return fout(e); }
+        if (!BEZIG.compareAndSet(false, true)) return fout(new Bestanden.Fout(Taal.T("Er loopt al iets; wacht even")));
+        new Thread(Doorwerken.door("bestanden", () -> {
+            String r;
+            try { r = werk(w, paden); }
+            catch (Throwable t) { r = fout(t); }
+            finally { BEZIG.set(false); }
+            a.js("onBestanden", r);
+        }), "bestanden").start();
+        return "";
+    }
+
+    private String werk(JSONObject w, List<String> paden) throws Exception {
+        String actie = w.optString("actie");
+        File root = root(w.optString("plek"));
+        List<File> van = new ArrayList<>();
+        for (String p : paden) {
+            File f = Bestanden.binnen(root, p);
+            if (f.equals(root)) throw new Bestanden.Fout(Taal.T("Deze map kan niet"));
+            if (f.exists()) van.add(f);
+        }
+        int n = 0, mis = 0;
+        boolean prul = "weg".equals(actie) && prulAan(ctx);
+        String waarom = "";
+        if ("weg".equals(actie)) {
+            for (File f : van) {
+                try { if (prul) { Bestanden.naarPrul(root, f, System.currentTimeMillis()); n++; } else if (Bestanden.wis(f)) n++; else mis++; }
+                catch (Bestanden.Fout e) { mis++; waarom = e.getMessage(); }
+                catch (Throwable t) { mis++; }
+            }
+            App.log(ctx, "BESTANDEN", (prul ? "naar de prullenbak: " : "verwijderd: ") + n + (mis > 0 ? ", niet gelukt: " + mis : ""));
+            return new JSONObject().put("ok", mis == 0).put("actie", actie).put("prullenbak", prul).put("n", n).put("mis", mis)
+                    .put("fout", mis > 0 ? Taal.tx(ctx, waarom == null || waarom.isEmpty() ? Taal.T("Niet alles kon weg") : waarom) : "").toString();
+        }
+        File doelRoot = root(w.optString("naarPlek")), doel = Bestanden.binnen(doelRoot, w.optString("naar"));
+        if (!doel.isDirectory()) throw new Bestanden.Fout(Taal.T("Deze map bestaat niet meer"));
+        long totaal = 0;
+        long tel = System.currentTimeMillis() + 3000; // samen hooguit een paar tellen; daarna loopt de balk zonder totaal
+        for (File f : van) totaal += Bestanden.omvang(f, 100_000, tel)[0];
+        final long tot = totaal;
+        try (Voortgang v = Voortgang.van(a, "bestanden", 1)) {
+            final long[] gedaan = {0};
+            Bestanden.Stap s = new Teller(v, gedaan, tot);
+            String fout = "";
+            for (File f : van) {
+                try {
+                    if (Bestanden.onder(f, doel)) throw new Bestanden.Fout(Taal.T("Een map kan niet in zichzelf"));
+                    boolean zelfdeMap = doel.equals(f.getParentFile());
+                    if ("verplaats".equals(actie) && zelfdeMap) { n++; continue; }
+                    File naar = Bestanden.vrij(doel, f.getName());
+                    if ("kopieer".equals(actie)) Bestanden.kopieer(f, naar, s); else Bestanden.verplaats(f, naar, s);
+                    n++;
+                } catch (Bestanden.Fout e) { mis++; fout = e.getMessage(); }
+                catch (Throwable t) { mis++; }
+            }
+            App.log(ctx, "BESTANDEN", ("kopieer".equals(actie) ? "gekopieerd: " : "verplaatst: ") + n + (mis > 0 ? ", niet gelukt: " + mis : ""));
+            return new JSONObject().put("ok", mis == 0).put("actie", actie).put("n", n).put("mis", mis)
+                    .put("fout", mis > 0 ? Taal.tx(ctx, fout.isEmpty() ? Taal.T("Niet alles is gelukt") : fout) : "").toString();
+        }
+    }
+
+    /** Telt de gekopieerde bytes voor de balk onderin. */
+    static final class Teller implements Bestanden.Stap {
+        private final Voortgang v; private final long[] gedaan; private final long tot;
+        Teller(Voortgang v, long[] gedaan, long tot) { this.v = v; this.gedaan = gedaan; this.tot = tot; }
+        public void gedaan(long b) { gedaan[0] += b; v.stap("bezig", gedaan[0], tot); }
+        public boolean stop() { return false; }
+    }
+
+    // ---------- prullenbak ----------
+
+    /** Alles in de prullenbak van alle plekken: [{plek, plekNaam, id, naam, pad, t, d, s, weg}]. */
+    @JavascriptInterface public String bestandenPrullenbak() {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            JSONArray uit = new JSONArray();
+            int dagen = dagen(ctx);
+            String onleesbaar = "";
+            if (MainActivity.hasFilesAccess(ctx)) for (Plek p : plekken(ctx)) {
+                JSONArray a;
+                try { a = Bestanden.prulLeesStreng(p.map.getCanonicalFile()); }
+                catch (Bestanden.Fout e) { onleesbaar = Taal.tx(ctx, Taal.T("De prullenbak kan niet gelezen worden; leegmaken kan nog wel")); continue; }
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject o = a.getJSONObject(i);
+                    uit.put(new JSONObject().put("plek", p.id).put("plekNaam", p.naam).put("id", o.optString("id")).put("naam", o.optString("naam"))
+                            .put("pad", o.optString("pad")).put("t", o.optLong("t")).put("d", o.optBoolean("d")).put("s", o.optLong("s"))
+                            .put("weg", o.optLong("t") + dagen * Bestanden.DAG));
+                }
+            }
+            return new JSONObject().put("ok", true).put("items", uit).put("dagen", dagen).put("fout", onleesbaar).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** Terugzetten: [{plek, id}]. Antwoord {ok, n, mis}. */
+    @JavascriptInterface public String bestandenTerug(String json) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            JSONArray l = new JSONArray(json);
+            int n = 0, mis = 0;
+            for (int i = 0; i < l.length() && i < MAX_KEUZE; i++) {
+                JSONObject o = l.getJSONObject(i);
+                try { Bestanden.terug(root(o.optString("plek")), o.optString("id"), System.currentTimeMillis()); n++; }
+                catch (Throwable t) { mis++; }
+            }
+            App.log(ctx, "BESTANDEN", "teruggezet: " + n + (mis > 0 ? ", niet gelukt: " + mis : ""));
+            return new JSONObject().put("ok", mis == 0).put("n", n).put("mis", mis).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** Voorgoed verwijderen: [{plek, id}], of "alles" = de prullenbak leegmaken. Op een eigen draad, antwoord onBestanden {actie: definitief}. */
+    @JavascriptInterface public String bestandenDefinitief(String json) {
+        if (!mag()) return "{\"ok\":false}";
+        if (!BEZIG.compareAndSet(false, true)) return fout(new Bestanden.Fout(Taal.T("Er loopt al iets; wacht even")));
+        new Thread(Doorwerken.door("bestanden", () -> {
+            String r;
+            try {
+                int n = 0;
+                if ("alles".equals(json)) { for (Plek p : plekken(ctx)) n += Bestanden.definitief(root(p.id), null); }
+                else {
+                    JSONArray l = new JSONArray(json);
+                    java.util.Map<String, Set<String>> per = new java.util.HashMap<>();
+                    for (int i = 0; i < l.length() && i < MAX_KEUZE; i++) {
+                        JSONObject o = l.getJSONObject(i);
+                        Set<String> s = per.get(o.optString("plek"));
+                        if (s == null) { s = new HashSet<>(); per.put(o.optString("plek"), s); }
+                        s.add(o.optString("id"));
+                    }
+                    for (java.util.Map.Entry<String, Set<String>> e : per.entrySet()) n += Bestanden.definitief(root(e.getKey()), e.getValue());
+                }
+                App.log(ctx, "BESTANDEN", "voorgoed verwijderd: " + n);
+                r = new JSONObject().put("ok", true).put("actie", "definitief").put("n", n).toString();
+            } catch (Throwable t) { r = fout(t); }
+            finally { BEZIG.set(false); }
+            a.js("onBestanden", r);
+        }), "bestanden").start();
+        return "";
+    }
+
+    /** Instellingen: {prullenbak: bool, dagen: int}. Geeft de nieuwe stand. */
+    @JavascriptInterface public String bestandenInst(String json) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            JSONObject o = new JSONObject(json);
+            SharedPreferences.Editor e = prefs(ctx).edit();
+            if (o.has("prullenbak")) e.putBoolean("prullenbak", o.optBoolean("prullenbak", true));
+            if (o.has("dagen")) e.putInt("dagen", Bestanden.dagen(o.optInt("dagen")));
+            e.apply();
+            return new JSONObject().put("ok", true).put("prullenbak", prulAan(ctx)).put("dagen", dagen(ctx)).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+}

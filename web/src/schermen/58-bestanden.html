@@ -1,0 +1,95 @@
+<!-- ============ BESTANDEN ============ -->
+<section class="screen" id="s-bestanden">
+  <div class="hdr"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Bestanden</h1>
+    <button class="icon-btn hset" id="bs-set" data-to="bestandenset" aria-label="Instellingen van Bestanden"></button>
+  </div>
+  <main>
+    <p class="note" id="bs-oud" hidden>Installeer de nieuwste versie van Tools om Bestanden te gebruiken.</p>
+    <div class="card" id="bs-toegang" hidden>
+      <p>Tools heeft nog geen toegang tot je bestanden. Zet in Android <b>Toegang tot alle bestanden</b> aan voor Tools; daarna kun je hier bladeren.</p>
+      <button class="big tonal" type="button" onclick="bsToegang()">Toegang geven</button>
+    </div>
+    <div id="bs-start" hidden>
+      <div class="card stlist" id="bs-plekken"></div>
+      <h2 class="bs-kop" id="bs-snelkop">Snel naar</h2>
+      <div class="card stlist" id="bs-snel"></div>
+      <div class="card stlist">
+        <button class="strow" id="bs-prulrij" type="button" onclick="show('bestandenprul')"><span class="stic"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></span><span class="sttxt"><b>Prullenbak</b><small id="bs-prulstand"></small></span><span class="ui-icon stchev" data-icon="chevron-right"></span></button>
+      </div>
+    </div>
+    <div id="bs-map" hidden>
+      <nav class="bs-pad" id="bs-pad" aria-label="Waar je bent"></nav>
+      <div class="bs-balk">
+        <input class="search" id="bs-zoek" type="search" placeholder="Zoeken in deze map" aria-label="Zoeken in deze map" autocomplete="off" oninput="bsZoek()">
+        <button class="icon-btn" id="bs-sorteer" type="button" onclick="bsSorteerMenu()" aria-label="Sorteren"><span class="ui-icon" data-icon="sort" aria-hidden="true"></span></button>
+        <button class="icon-btn" id="bs-nieuw" type="button" onclick="bsNieuweMap()" aria-label="Nieuwe map"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+      </div>
+      <p class="note" id="bs-stand" role="status" aria-live="polite"></p>
+      <div class="card bs-lijst" id="bs-lijst" role="list" aria-label="Inhoud van de map"></div>
+      <button class="big ghost" id="bs-meer" type="button" onclick="bsMeer()" hidden>Meer tonen</button>
+    </div>
+    <div class="bs-onder" id="bs-keuze" role="toolbar" aria-label="Gekozen bestanden" hidden>
+      <span class="bs-ondertxt" id="bs-keuzen" role="status" aria-live="polite"></span>
+      <div class="bs-onderknoppen">
+        <button class="mini" type="button" onclick="bsKlaarZetten('kopieer')" data-icon="copy">Kopiëren</button>
+        <button class="mini" type="button" onclick="bsKlaarZetten('verplaats')" data-icon="right">Verplaatsen</button>
+        <button class="mini" id="bs-keuzedeel" type="button" onclick="bsDeelKeuze()" data-icon="share">Delen</button>
+        <button class="mini" type="button" onclick="bsWegKeuze()" data-icon="trash">Verwijderen</button>
+        <button class="mini" type="button" onclick="bsAllesKiezen()" data-icon="check">Alles</button>
+        <button class="icon-btn" type="button" onclick="bsKeuzeWeg()" aria-label="Niets meer kiezen"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="bs-onder" id="bs-plak" role="toolbar" aria-label="Plakken" hidden>
+      <span class="bs-ondertxt" id="bs-plaktxt" role="status" aria-live="polite"></span>
+      <div class="bs-onderknoppen">
+        <button class="mini on fill" id="bs-plakknop" type="button" onclick="bsPlak()" data-icon="check">Hier plakken</button>
+        <button class="mini" type="button" onclick="bsPlakWeg()" data-icon="close">Annuleren</button>
+      </div>
+    </div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Blader door de opslag van je telefoon (en een SD-kaart of USB-stick als die erin zit). Tik op een map om erin te gaan; terug gaat een map omhoog.</p>
+      <p>Tik op een bestand om het te openen: PDF's en foto's in de viewer van Tools, Word, Excel, tekst, e-mail en zip in de Documentlezer, audio en video in de speler. Andere bestanden openen met een app die je kiest. Er komt geen kopie buiten Tools.</p>
+      <p>Met ⋯ bij een bestand of map kun je openen met een andere app, delen, hernoemen, kopiëren, verplaatsen, naar de documentenkluis sturen en verwijderen. Lang drukken kiest een bestand; daarna tik je er meer aan en doe je alles tegelijk. Kopiëren en verplaatsen: ga naar de map waar het heen moet en tik op <b>Hier plakken</b>.</p>
+      <p>Verwijderen gaat eerst naar de prullenbak (een verborgen map op dezelfde opslag) en is daar terug te zetten. Na het aantal dagen dat je bij de instellingen kiest, is het voorgoed weg.</p>
+    </div></details>
+  </main>
+</section>
+<section class="screen" id="s-bestandenprul">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Prullenbak</h1></div>
+  <main>
+    <p class="hint" id="bsp-uitleg"></p>
+    <div class="card bs-lijst" id="bsp-lijst" role="list" aria-label="In de prullenbak"></div>
+    <button class="big ghost" id="bsp-meer" type="button" onclick="bspMeer()" hidden>Meer tonen</button>
+    <button class="big ghost" id="bsp-leeg" type="button" onclick="bspLeeg()" data-icon="trash" hidden>Prullenbak leegmaken</button>
+  </main>
+</section>
+<section class="screen" id="s-bestandenset">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Bestanden instellen</h1></div>
+  <main>
+    <h2>Verwijderen</h2>
+    <div class="card">
+      <div class="sw"><span>Eerst naar de prullenbak<small>Wat je verwijdert is dan nog terug te zetten. Uit: na bevestigen meteen voorgoed weg.</small></span><button class="tg" id="bss-prul" role="switch" aria-checked="true" aria-label="Eerst naar de prullenbak" onclick="togUi(this);bssBewaar('prullenbak')"></button></div>
+      <label class="f" for="bss-dagen">Bewaren in de prullenbak</label>
+      <select class="sel" id="bss-dagen" onchange="bssBewaar('dagen')">
+        <option value="1">Een dag</option>
+        <option value="7">Een week</option>
+        <option value="14">Twee weken</option>
+        <option value="30">30 dagen</option>
+        <option value="60">60 dagen</option>
+        <option value="90">90 dagen</option>
+      </select>
+    </div>
+    <h2>Weergave</h2>
+    <div class="card">
+      <label class="f" for="bss-sort">Sorteren op</label>
+      <select class="sel" id="bss-sort" onchange="bssBewaar('sort')">
+        <option value="naam">Naam</option>
+        <option value="datum">Datum (nieuwste eerst)</option>
+        <option value="grootte">Grootte (grootste eerst)</option>
+        <option value="soort">Soort</option>
+      </select>
+      <div class="sw"><span>Mappen bovenaan</span><button class="tg" id="bss-mappen" role="switch" aria-checked="true" aria-label="Mappen bovenaan" onclick="togUi(this);bssBewaar('mappenEerst')"></button></div>
+      <div class="sw"><span>Verborgen bestanden tonen<small>Bestanden en mappen waarvan de naam met een punt begint</small></span><button class="tg" id="bss-verborgen" role="switch" aria-checked="false" aria-label="Verborgen bestanden tonen" onclick="togUi(this);bssBewaar('verborgen')"></button></div>
+    </div>
+  </main>
+</section>
