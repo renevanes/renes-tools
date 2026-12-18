@@ -1,1 +1,0 @@
-Wachtwoordmanager: de lijst, de gezondheidscheck, de prullenbak en eerdere versies tonen pagina's in plaats van één lange lijst of Meer tonen (Rijen per pagina zoals bij Instellingen → Weergave); de gezondheidscheck toont zwak, dubbel en oud elk apart.
