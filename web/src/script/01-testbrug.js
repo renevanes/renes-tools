@@ -1809,6 +1809,9 @@ if (!window.Android) window.Android = (function(){
     /* Zacht beginnen (zoals PodcastZacht) */
     podZacht(){ const P = this._pc; P.zacht = P.zacht || { wijze: 'avond', van: 1200, tot: 420, pct: 7, luidspreker: false, opnieuw: 'beurt', pauze: 30 }; return JSON.stringify(Object.assign({ min: 1, max: 40, pauzes: [0, 5, 15, 30, 60, 120, 240], nuPct: P.nuPct == null ? 20 : P.nuPct }, P.zacht)); },
     podZachtVooraf(){ const P = this._pc; P.vooraf = (P.vooraf || 0) + 1; const z = !!P.zachtVooraf && !(P.voorafT > Date.now() - 900000); if (z) { this._tv = 1; P.voorafT = Date.now(); } setTimeout(() => window.onPodZachtVooraf && window.onPodZachtVooraf(z), 0); },
+    _pv: { aan: false, avondMax: 0, aantal: 0, nuAvond: false },
+    podVolume(){ const P = this._pv; return JSON.stringify(Object.assign({ min: 5, max: 100, stap: 5, grensNu: P.nuAvond && P.avondMax > 0 && P.avondMax < 100 ? P.avondMax : 0 }, P)); },
+    podVolumeZet(j){ const o = JSON.parse(j), P = this._pv; if ('aan' in o) P.aan = !!o.aan; if ('avondMax' in o) { const v = +o.avondMax; P.avondMax = v >= 5 && v <= 100 ? Math.floor(v / 5) * 5 : 0; } if (o.vergeet) P.aantal = 0; },
     podZachtZet(j){ const o = JSON.parse(j), z = JSON.parse(this.podZacht()), ok = (v, std, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : std;
       this._pc.zacht = { wijze: ['avond', 'altijd', 'uit'].includes(o.wijze) ? o.wijze : 'avond', van: ok(o.van, z.van, 0, 1439), tot: ok(o.tot, z.tot, 0, 1439), pct: ok(o.pct, z.pct, 1, 40), luidspreker: !!o.luidspreker,
         opnieuw: ['eigen', 'avond', 'beurt'].includes(o.opnieuw) ? o.opnieuw : 'beurt', pauze: [0, 5, 15, 30, 60, 120, 240].includes(o.pauze) ? o.pauze : 30 }; },

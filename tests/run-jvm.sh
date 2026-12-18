@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Draait alle Java-logicatests (tests/jvm/**/*Test.java) tegen de laatst gebouwde classes (eerst ./build.sh).
 # Nieuwe tests worden vanzelf meegenomen. Stopt met foutcode 1 als er één mislukt.
+# JVM_ALLEEN="WebSigTest …": alleen deze tests draaien (publish.sh, als dezelfde bron net al alle Java-tests haalde).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 T=${TOOLS:-/home/claude/toolchain}
@@ -28,10 +29,18 @@ if ! javac -nowarn -encoding UTF-8 -source 8 -target 8 -cp "$CP" -d build/test $
 fi
 [ -n "$(find build/test -name '*Test.class' | head -1)" ] || { echo "✗ tests compileren mislukt"; exit 1; }
 fail=0
+gedraaid=0
 for f in $(cd tests/jvm && find . -name '*Test.java' "${NIET[@]}" | sort); do
   cls=$(echo "${f#./}" | sed 's|\.java$||; s|/|.|g')
+  if [ -n "${JVM_ALLEEN:-}" ] && [[ " $JVM_ALLEEN " != *" ${cls##*.} "* ]]; then continue; fi
+  gedraaid=$((gedraaid + 1))
   out=$(timeout 180 java -cp "$CP" "$cls" 2>&1); code=$?
   out=$(echo "$out" | grep -v "^Picked up")
   if [ "$code" = 0 ]; then echo "✓ ${cls##*.}"; else echo "✗ ${cls##*.}"; echo "$out" | tail -15; fail=1; fi
 done
+# Een naam in JVM_ALLEEN die niet bestaat, mag niet stil niets testen
+if [ -n "${JVM_ALLEEN:-}" ]; then
+  n=$(echo "$JVM_ALLEEN" | wc -w)
+  [ "$gedraaid" = "$n" ] || { echo "✗ JVM_ALLEEN ($JVM_ALLEEN): $gedraaid van $n tests gevonden"; fail=1; }
+fi
 exit $fail

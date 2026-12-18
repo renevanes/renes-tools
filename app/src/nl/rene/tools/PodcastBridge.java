@@ -150,6 +150,9 @@ public class PodcastBridge extends AiBridge {
     /** Zacht beginnen (PodcastZacht): de instelling, met het volume van nu als percentage. */
     @JavascriptInterface public String podZacht() { try { return PodcastZacht.staat(ctx).toString(); } catch (Throwable e) { return "{}"; } }
     @JavascriptInterface public void podZachtZet(String json) { try { PodcastZacht.zet(ctx, new JSONObject(json)); } catch (Throwable ignored) { } }
+    /** Volume per podcast en het hoogste volume voor de avond (PodcastVolume). */
+    @JavascriptInterface public String podVolume() { try { return PodcastVolume.staat(ctx).toString(); } catch (Throwable e) { return "{}"; } }
+    @JavascriptInterface public void podVolumeZet(String json) { try { PodcastVolume.zetten(ctx, new JSONObject(json)); } catch (Throwable ignored) { } }
     /** Een aflevering is klaargezet: het begin van de beurt al nu (zacht beginnen, avondmodus). Antwoord: onPodZachtVooraf(true|false). */
     @JavascriptInterface public void podZachtVooraf() {
         a.h.post(() -> { boolean z = false; try { z = PodcastZacht.vooraf(ctx); } catch (Throwable ignored) { } a.js("onPodZachtVooraf", z ? "true" : "false"); });

@@ -236,6 +236,27 @@ function psZacht(){
 }
 /* De avond (wens van Rene, 15-12-2026: één avond): de tijden van Zacht beginnen gelden ook voor Scherm 's avonds zacht en
    Misschien gemist (Java: PodcastZacht.avond). Kaart bovenaan Avond en slapen; op Weergave via de kaart van het scherm. */
+/* Volume per podcast en het hoogste volume 's avonds (wens van Rene, 17-12-2026; Java: PodcastVolume). Een oudere app: kaarten weg. */
+function psVolInfo(){ return typeof Android.podVolume === 'function' ? rdJson(Android.podVolume(), null) : null; }
+function psVolZet(o){ if (typeof Android.podVolumeZet === 'function') Android.podVolumeZet(JSON.stringify(o)); psVolRender(); }
+/** Tekst bij het hoogste volume 's avonds (0 = geen grens). Zuiver. */
+function psAvMaxTekst(pct){ return pct > 0 && pct < 100 ? t('Niet harder dan {p}% van het hoogste volume', { p: fmtNum(pct) }) : t('Geen grens'); }
+function psAvMaxTxt(){ const r = $('#ps-avmax-pct'); if (!r) return; const tx = psAvMaxTekst(+r.value * 5); $('#ps-avmax-t').textContent = tx; r.setAttribute('aria-valuetext', tx); }
+function psAvMax(){ psVolZet({ avondMax: +$('#ps-avmax-pct').value * 5 }); }
+function psPv(){ const i = psVolInfo(); if (i) psVolZet({ aan: !i.aan }); }
+function psPvVergeet(){ askConfirm(t('Alle bewaarde volumes vergeten?'), t('Elke podcast begint dan weer op het volume dat er op dat moment staat.'), t('Vergeten'), () => psVolZet({ vergeet: true })); }
+function psVolRender(){
+  const i = psVolInfo(), k = $('#ps-avmax'), p = $('#ps-pvk');
+  if (k) { k.hidden = !i; if (i) { const r = $('#ps-avmax-pct'); if (document.activeElement !== r) r.value = String(Math.round((i.avondMax || 0) / 5)); psAvMaxTxt(); } }
+  if (p) {
+    p.hidden = !i; if (!i) return;
+    const b = $('#ps-pv'); b.classList.toggle('on', !!i.aan); b.setAttribute('aria-checked', i.aan ? 'true' : 'false');
+    $('#ps-pv-u').textContent = !i.aan ? t('Uit: het volume blijft zoals het staat als je een andere podcast kiest.')
+      : (t('Pauzeer je of kies je een andere podcast, dan onthoudt Tools het volume van deze podcast. Begint hij weer, dan staat het volume daar weer op (\'s avonds niet harder dan het hoogste volume, en na zacht beginnen alleen zachter).')
+        + ' ' + (i.aantal ? tn(i.aantal, 'Eén podcast heeft een eigen volume.', '{n} podcasts hebben een eigen volume.') : t('Nog geen podcast heeft een eigen volume.')));
+    $('#ps-pv-weg').style.display = i.aan && i.aantal ? '' : 'none'; // .big toont zich ook met hidden
+  }
+}
 function psAvondRender(){
   const kaart = $('#ps-avond'); if (!kaart) return;
   const i = psZachtInfo(); kaart.hidden = !i || !i.wijze; if (kaart.hidden) return;
@@ -258,5 +279,6 @@ function pcMeldKort(st){
   const eerste = !pcMeldT; pcMeldT = m.t;
   if (eerste && Date.now() - m.t > 15000) return; // van voor het openen van de app
   if (m.wat === 'zacht') toast(t('Zacht begonnen. Harder kan met de volumeknoppen.'));
+  else if (m.wat === 'podvol') toast(t('Het volume van deze podcast'));
   else if (m.wat === 'terug') toast(t('Terug in de vorige aflevering. Met ⏭ ga je weer verder.'));
 }

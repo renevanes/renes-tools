@@ -68,10 +68,10 @@ jobs:
             -storepass testsleutel-alleen-voor-ci -keypass testsleutel-alleen-voor-ci \
             -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI-test"
 
-      - name: App bouwen
-        run: |
-          ./build.sh
-          ls -l Renes-Tools-v*.apk
+      # Bouwen loopt op de achtergrond terwijl de emulator downloadt en opstart; de test wacht erop
+      # (tests/telefoon/achtergrond.sh) en faalt als bouwen mislukte. Er wordt niets minder getest.
+      - name: App bouwen op de achtergrond
+        run: bash tests/telefoon/achtergrond.sh start ./build.sh
 
       # De emulator draait alleen snel genoeg met KVM
       - name: KVM aanzetten
@@ -93,7 +93,7 @@ jobs:
           disk-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash tests/telefoon/rooktest.sh "$(ls Renes-Tools-v*.apk | head -1)" build/telefoon/api-${{ matrix.api }}
+          script: bash tests/telefoon/achtergrond.sh wacht && ls -l Renes-Tools-v*.apk && bash tests/telefoon/rooktest.sh "$(ls Renes-Tools-v*.apk | head -1)" build/telefoon/api-${{ matrix.api }}
 
       # Herkansing alleen als de emulator nooit opstartte (bijv. "Premature EOF" bij het downloaden): dan is
       # rooktest.sh niet begonnen en bestaat de uitvoermap niet. Is de app wel getest en faalde die, dan geen herkansing.
@@ -103,6 +103,10 @@ jobs:
         env:
           UIT: build/telefoon/api-${{ matrix.api }}
         run: |
+          if bash tests/telefoon/achtergrond.sh mislukt; then
+            echo "::error title=Telefoontest::Bouwen mislukte; geen herkansing."
+            exit 1
+          fi
           if [ -d "$UIT" ]; then
             echo "::error title=Telefoontest::De app is in de emulator getest en faalde; geen herkansing."
             exit 1
@@ -123,7 +127,7 @@ jobs:
           disk-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash tests/telefoon/rooktest.sh "$(ls Renes-Tools-v*.apk | head -1)" build/telefoon/api-${{ matrix.api }}
+          script: bash tests/telefoon/achtergrond.sh wacht && ls -l Renes-Tools-v*.apk && bash tests/telefoon/rooktest.sh "$(ls Renes-Tools-v*.apk | head -1)" build/telefoon/api-${{ matrix.api }}
 
       - name: Logcat en schermafdrukken bewaren
         if: always()
