@@ -77,6 +77,11 @@ final class SettingsBackup {
         JSONObject o = new JSONObject().put("src", Player.src(c));
         if (Player.prefs(c).contains(SleepFade.KEY)) o.put("sleepFade", (int) (SleepFade.gekozen(c) / 1000)); // slaaptimer: hoe lang zachter worden
         if (Player.prefs(c).contains("volDruk")) o.put("volDruk", FijnVolume.perDruk(c)); // hoe groot één druk is
+        if (Player.prefs(c).contains("volStapPct")) o.put("volStapPct", FijnVolume.stapPct(c));
+        if (Player.prefs(c).contains("volSnelPct")) o.put("volSnelPct", FijnVolume.snelPct(c));
+        if (Player.prefs(c).contains("volSnelNa")) o.put("volSnelNa", FijnVolume.snelNa(c));
+        if (Player.prefs(c).contains("volSpelerPct")) o.put("volSpelerPct", FijnVolume.spelerPct(c));
+        if (Player.prefs(c).contains("volMaxPct")) o.put("volMaxPct", FijnVolume.maxPct(c));
         if (Player.prefs(c).contains("fijnVolume")) o.put("fijnVolume", FijnVolume.aan(c)).put("fijnKeuze", FijnVolume.fijn(c)).put("fijnStappen", (int) Math.round(FijnVolume.fijn(c))); // volumeknoppen; fijnStappen voor een oudere app
         String last = Radio.prefs(c).getString("last", null);
         if (last != null) try { o.put("last", Radio.slimFav(new JSONObject(last))); } catch (Exception ignored) { }
@@ -98,7 +103,16 @@ final class SettingsBackup {
             // Slaaptimer: hoe lang zachter worden; alleen als het hier nog niet gekozen is, en alleen een vaste keuze
             if (o.has("sleepFade") && !Player.prefs(c).contains(SleepFade.KEY) && SleepFade.kies(c, o.optInt("sleepFade", -1))) n++;
             // Fijner volume met de volumeknoppen; alleen als het hier nog niet gekozen is
-            if (o.has("volDruk") && !Player.prefs(c).contains("volDruk")) { FijnVolume.perDrukZet(c, o.optString("volDruk")); n++; }
+            if (!o.has("volStapPct") && o.has("volDruk") && !Player.prefs(c).contains("volDruk") && !Player.prefs(c).contains("volStapPct")) {
+                FijnVolume.perDrukZet(c, o.optString("volDruk")); n++;
+            }
+            JSONObject vo = new JSONObject();
+            if (o.has("volStapPct") && !Player.prefs(c).contains("volStapPct")) vo.put("stapPct", o.optInt("volStapPct", 0));
+            if (o.has("volSnelPct") && !Player.prefs(c).contains("volSnelPct")) vo.put("snelPct", o.optInt("volSnelPct", FijnVolume.SNEL_PCT_STANDAARD));
+            if (o.has("volSnelNa") && !Player.prefs(c).contains("volSnelNa")) vo.put("snelNa", o.optInt("volSnelNa", FijnVolume.SNEL_NA));
+            if (o.has("volSpelerPct") && !Player.prefs(c).contains("volSpelerPct")) vo.put("spelerPct", o.optInt("volSpelerPct", FijnVolume.SPELER_ZELFDE));
+            if (o.has("volMaxPct") && !Player.prefs(c).contains("volMaxPct")) vo.put("maxPct", o.optInt("volMaxPct", FijnVolume.MAX_STANDAARD));
+            if (vo.length() > 0) { FijnVolume.zetOpties(c, vo); n++; }
             if (o.has("fijnVolume") && !Player.prefs(c).contains("fijnVolume")) { FijnVolume.zet(c, o.optBoolean("fijnVolume", true), o.has("fijnKeuze") ? o.optDouble("fijnKeuze", FijnVolume.STANDAARD) : o.optInt("fijnStappen", (int) FijnVolume.STANDAARD)); n++; }
             String src = o.optString("src", "");
             if ((Player.RADIO.equals(src) || Player.PODCAST.equals(src)) && Player.src(c).isEmpty()) Player.prefs(c).edit().putString("src", src).apply();

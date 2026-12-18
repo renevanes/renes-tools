@@ -25,8 +25,7 @@ public class PlayerBridge extends PodcastBridge {
     /** Alleen een van de vaste keuzes (0, 15, 20, 30, 60, 120, 180 s); geeft false bij iets anders. */
     @JavascriptInterface public boolean sleepFadeSet(int sec) { return SleepFade.kies(ctx, sec); }
 
-    /** Fijner volume met de volumeknoppen (podcasts, radio, voorlezen): {"aan":bool,"fijn":n,"keuzes":[1.25,…,4],"stappen":15,"groot":1}
-     *  (stappen = de stappen van Android voor media op deze telefoon; groot = zoveel daarvan zijn één grote stap). */
+    /** Fijner volume met de volumeknoppen (podcasts, radio, voorlezen): {"aan":bool,"fijn":n,"keuzes":[1.25,…,4],"stappen":15,"groot":1,"stapPct":0,"snelPct":7,"snelNa":2,"spelerPct":0,"maxPct":100}. */
     @JavascriptInterface public String fijnVolume() {
         try {
             org.json.JSONArray k = new org.json.JSONArray();
@@ -34,20 +33,36 @@ public class PlayerBridge extends PodcastBridge {
             int m = 15;
             try { m = ((android.media.AudioManager) ctx.getSystemService(android.content.Context.AUDIO_SERVICE)).getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC); } catch (Throwable ignored) { }
             return new JSONObject().put("aan", FijnVolume.aan(ctx)).put("fijn", FijnVolume.fijn(ctx)).put("keuzes", k).put("stappen", m).put("groot", FijnVolume.groteStap(m))
-                    .put("perDruk", FijnVolume.perDruk(ctx)).put("drukken", new org.json.JSONArray(java.util.Arrays.asList(FijnVolume.DRUKKEN))).toString();
+                    .put("perDruk", FijnVolume.perDruk(ctx)).put("drukken", new org.json.JSONArray(java.util.Arrays.asList(FijnVolume.DRUKKEN)))
+                    .put("stapPct", FijnVolume.stapPct(ctx)).put("snelPct", FijnVolume.snelPct(ctx)).put("snelNa", FijnVolume.snelNa(ctx))
+                    .put("spelerPct", FijnVolume.spelerPct(ctx)).put("maxPct", FijnVolume.maxPct(ctx)).toString();
         } catch (Exception e) { return "{}"; }
     }
     /** Aan of uit en hoe fijn (alleen een van de keuzes; anders de standaard). Geldt meteen, ook voor wat nu speelt. */
     @JavascriptInterface public void fijnVolumeSet(boolean aan, double fijn) { FijnVolume.zet(ctx, aan, fijn); }
     /** Hoe groot één druk op de volumeknop is: klein, gemiddeld of groot (FijnVolume.DRUKKEN). */
     @JavascriptInterface public void fijnVolumeDruk(String w) { try { FijnVolume.perDrukZet(ctx, w); } catch (Throwable ignored) { } }
+    /** Eigen volume-opties: {stapPct, snelPct, snelNa, spelerPct, maxPct}. Geldt meteen. */
+    @JavascriptInterface public void fijnVolumeOpties(String json) {
+        try { FijnVolume.zetOpties(ctx, new JSONObject(json)); } catch (Throwable ignored) { }
+    }
 
-    /** Volume van de telefoon voor de schuif in de speler: {"n":niveau,"max":hoogste,"fijn":bool} (met Fijner volume in
-     *  fijne stappen, anders de stappen van Android voor media). */
+    /** Volume van de telefoon voor de schuif in de speler: {"n":niveau,"max":hoogste,"fijn":bool,"maxPct":100}. */
     @JavascriptInterface public String telefoonVolume() {
-        try { int[] v = FijnVolume.schuif(ctx); return new JSONObject().put("n", v[0]).put("max", v[1]).put("fijn", v[2] == 1).toString(); }
+        try { int[] v = FijnVolume.schuif(ctx); return new JSONObject().put("n", v[0]).put("max", v[1]).put("fijn", v[2] == 1).put("maxPct", FijnVolume.maxPct(ctx)).toString(); }
         catch (Exception e) { return "{}"; }
     }
+    /** Eén ingestelde stap zachter (-1) of harder (+1) vanuit de spelerknoppen; werkt meteen en stuurt de nieuwe stand terug. */
+    @JavascriptInterface public void telefoonVolumeStap(int dir) {
+        a.h.post(() -> {
+            try {
+                int[] v = FijnVolume.knopStap(ctx, dir);
+                if (v[1] > 0) a.js("onFijnVolume", v[0] + "," + v[1] + ",1");
+            } catch (Throwable ignored) { }
+        });
+    }
+    /** Grote speler open of dicht: zo werken volumeknoppen en directe terugkoppeling ook gepauzeerd of klaargezet. */
+    @JavascriptInterface public void spelerOpenZet(boolean open) { a.spelerOpen = open; }
     /** Schuif verschoven: alleen het mediavolume. n op de schaal 0..max die de schuif toonde (Java rekent om als die
      *  intussen anders is); klaar = losgelaten. Tijdens schuiven telt alleen de laatste stand (één taak tegelijk). */
     @JavascriptInterface public void telefoonVolumeZet(int n, int max, boolean klaar) {

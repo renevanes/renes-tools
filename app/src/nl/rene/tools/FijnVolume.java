@@ -37,6 +37,11 @@ final class FijnVolume {
     static final double STANDAARD = 3;
     /** Aangenomen grootte van één stap van Android als het toestel het niet zegt (dB). */
     static final double STAP_DB = 2.5;
+    /** Grenzen voor eigen stapgroottes (%) en maximumvolume (%). */
+    static final int STAP_MIN = 0, STAP_MAX = 25, SNEL_PCT_STANDAARD = 7;
+    static final int SNEL_NA_MIN = 0, SNEL_NA_MAX = 3;
+    static final int SPELER_ZELFDE = 0, SPELER_FIJN = -1;
+    static final int MAX_MIN = 20, MAX_MAX = 100, MAX_STANDAARD = 100;
 
     interface Gain { void gain(float g); }
     interface Speelt { boolean nu(); }
@@ -99,22 +104,100 @@ final class FijnVolume {
      * is de schaal intussen anders, bijv. Fijner volume net uit, dan omrekenen: nooit ineens veel harder). klaar = losgelaten.
      */
     static void schuifNaar(Context c, int n, int schaal, boolean klaar) {
+        int mp = maxPct(c);
         FijnVolume f = speler();
         List<FijnVolume> l = new ArrayList<>();
         if (f != null) l.add(f); else for (FijnVolume x : levend()) if (x.bezig) l.add(x); // niets speelt: alle gepauzeerde gelijk houden
         if (!l.isEmpty()) {
-            for (FijnVolume x : l) { int nu = x.max * x.k; x.naar(schaal > 0 && schaal != nu ? Math.round((float) n * nu / schaal) : n); }
+            for (FijnVolume x : l) {
+                int nu = x.max * x.k;
+                int doel = schaal > 0 && schaal != nu ? Math.round((float) n * nu / schaal) : n;
+                int cap = bovengrens(nu, mp);
+                if (doel > cap && doel > x.niveau) doel = Math.max(x.niveau, cap);
+                x.naar(doel);
+            }
             return;
         }
         try {
             AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             if (a.isVolumeFixed()) return;
             int max = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int oud = a.getStreamVolume(AudioManager.STREAM_MUSIC);
             int doel = Math.max(0, Math.min(max, schaal > 0 && schaal != max ? Math.round((float) n * max / schaal) : n));
+            int cap = bovengrens(max, mp);
+            if (doel > cap && doel > oud) doel = Math.max(oud, cap);
             a.setStreamVolume(AudioManager.STREAM_MUSIC, doel, 0);
             // Geweigerd (waarschuwing voor hard volume op een koptelefoon): bij loslaten de waarschuwing laten zien
-            if (klaar && a.getStreamVolume(AudioManager.STREAM_MUSIC) != doel) a.setStreamVolume(AudioManager.STREAM_MUSIC, doel, AudioManager.FLAG_SHOW_UI);
+            if (klaar && doel > oud && doel * 2 > max && a.getStreamVolume(AudioManager.STREAM_MUSIC) != doel) {
+                a.setStreamVolume(AudioManager.STREAM_MUSIC, doel, AudioManager.FLAG_SHOW_UI);
+            }
         } catch (Throwable ignored) { }
+    }
+
+    /** Stapje vanuit de spelerknoppen (− / +) op de hoofdthread: geeft [niveau, hoogste, fijn 1/0]. */
+    static int[] knopStap(Context c, int richting) {
+        int r = richting > 0 ? 1 : richting < 0 ? -1 : 0;
+        if (r == 0) return schuif(c);
+        int pct = spelerKiesPct(spelerPct(c), stapPct(c));
+        int mp = maxPct(c);
+        FijnVolume f = huidig();
+        if (f != null && f.bezig && f.max > 0) {
+            f.stapMetPct(r, pct, mp);
+            return new int[]{f.niveau, f.max * f.k, 1};
+        }
+        int[] v = stapZonderSpeler(c, r, pct, mp);
+        return v != null ? new int[]{v[0], v[1], 0} : schuif(c);
+    }
+
+    /** Hardware-volumeknop terwijl de grote speler open is maar er niets speelt (gepauzeerd of klaargezet). Hoofdthread. */
+    private static long losVorigeDruk = -1;
+    private static int losVorigeRichting, losSnelle;
+    static int[] stapLos(Context c, int richting, boolean vast) {
+        if (!magOp(c)) return null;
+        FijnVolume f = huidig();
+        if (f != null && f.bezig && f.max > 0) {
+            f.stapje(richting, vast);
+            return new int[]{f.niveau, f.max * f.k};
+        }
+        int r = richting == AudioManager.ADJUST_RAISE ? 1 : richting == AudioManager.ADJUST_LOWER ? -1 : 0;
+        if (r == 0) return null;
+        long nu = android.os.SystemClock.uptimeMillis();
+        losSnelle = reeks(losSnelle, losVorigeDruk < 0 ? -1 : nu - losVorigeDruk, r == losVorigeRichting);
+        losVorigeDruk = nu; losVorigeRichting = r;
+        int pct = kiesPct(stapPct(c), snelPct(c), snelNa(c), losSnelle, vast);
+        return stapZonderSpeler(c, r, pct, maxPct(c));
+    }
+
+    private static int[] stapZonderSpeler(Context c, int r, int pct, int mp) {
+        try {
+            AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            if (a == null || a.isVolumeFixed()) return null;
+            int max = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int min = Build.VERSION.SDK_INT >= 28 ? Math.max(0, a.getStreamMinVolume(AudioManager.STREAM_MUSIC)) : 0;
+            if (max <= 0) return null;
+            int oud = a.getStreamVolume(AudioManager.STREAM_MUSIC);
+            int doel = Math.max(min, Math.min(max, doelStap(oud, max, 1, 1, r, pct, mp)));
+            if (doel != oud) {
+                a.setStreamVolume(AudioManager.STREAM_MUSIC, doel, 0);
+                if (doel > oud && doel * 2 > max) {
+                    int echt = a.getStreamVolume(AudioManager.STREAM_MUSIC);
+                    if (echt != doel) {
+                        a.setStreamVolume(AudioManager.STREAM_MUSIC, doel, AudioManager.FLAG_SHOW_UI);
+                        doel = a.getStreamVolume(AudioManager.STREAM_MUSIC);
+                    }
+                }
+            }
+            return new int[]{doel, max};
+        } catch (Throwable e) { return null; }
+    }
+
+    private static boolean magOp(Context c) {
+        try {
+            AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            if (a == null || a.isVolumeFixed() || a.getMode() != AudioManager.MODE_NORMAL) return false;
+            android.app.UiModeManager ui = (android.app.UiModeManager) c.getSystemService(Context.UI_MODE_SERVICE);
+            return ui == null || ui.getCurrentModeType() != android.content.res.Configuration.UI_MODE_TYPE_CAR;
+        } catch (Throwable e) { return false; }
     }
 
     private static synchronized List<FijnVolume> levend() {
@@ -147,20 +230,70 @@ final class FijnVolume {
 
     /** Binnen zoveel ms na de vorige druk in dezelfde richting telt een druk als "snel achter elkaar" (of vasthouden). */
     static final long SNEL_MS = 600; // de eerste herhaling bij vasthouden komt pas na ±400–500 ms
-    /** Vanaf de zoveelste snelle druk gaat het met hele stappen van Android. */
+    /** Vanaf de zoveelste snelle druk gaat het met de snelle stap (standaard vanaf de 3e druk). */
     static final int SNEL_NA = 2;
 
-    /** Hoe groot één druk is (wens van Rene, 15-12-2026: 's nachts ging harder en zachter te langzaam): klein = een fijne
-     *  stap (zoals altijd), gemiddeld = een grote stap, groot = twee (ook snel achter elkaar). Vasthouden blijft een grote stap
-     *  per herhaling. Een grote stap is zo'n vijftiende van het hele volume (groteStap): op de meeste telefoons één stap van
-     *  Android, op een telefoon met veel stappen (Rene's OPPO: 160) meer. */
+    /** Hoe groot één druk is (legacy klein/gemiddeld/groot en vrij instelbaar percentage stapPct 0..25). */
     static final String KLEIN = "klein", GEMIDDELD = "gemiddeld", GROOT = "groot";
     static final String[] DRUKKEN = { KLEIN, GEMIDDELD, GROOT };
     static String perDruk(String w) { return GEMIDDELD.equals(w) || GROOT.equals(w) ? w : KLEIN; }
     static String perDruk(Context c) { return perDruk(Player.prefs(c).getString("volDruk", KLEIN)); }
+    static int stapPctVanDruk(String w) { return GROOT.equals(w) ? 13 : GEMIDDELD.equals(w) ? 7 : 0; }
+    static String drukVanStapPct(int p) { return p <= 0 ? KLEIN : p <= 9 ? GEMIDDELD : GROOT; }
+
+    static int stapPct(int p) { return Math.max(STAP_MIN, Math.min(STAP_MAX, p)); }
+    static int snelPct(int p) { return Math.max(STAP_MIN, Math.min(STAP_MAX, p)); }
+    static int snelNa(int n) { return Math.max(SNEL_NA_MIN, Math.min(SNEL_NA_MAX, n)); }
+    static int spelerPct(int p) { return p == SPELER_FIJN ? SPELER_FIJN : p <= 0 ? SPELER_ZELFDE : Math.min(STAP_MAX, p); }
+    static int maxPct(int p) { return p <= 0 || p >= MAX_MAX ? MAX_MAX : Math.max(MAX_MIN, p); }
+    static int bovengrens(int totaal, int maxPct) {
+        int m = maxPct(maxPct);
+        return m >= MAX_MAX || totaal <= 0 ? totaal : Math.max(1, Math.min(totaal, Math.round(totaal * m / 100f)));
+    }
+
+    static int stapPct(Context c) {
+        android.content.SharedPreferences p = Player.prefs(c);
+        return p.contains("volStapPct") ? stapPct(p.getInt("volStapPct", 0)) : stapPctVanDruk(perDruk(c));
+    }
+    static int snelPct(Context c) {
+        android.content.SharedPreferences p = Player.prefs(c);
+        if (p.contains("volSnelPct")) return snelPct(p.getInt("volSnelPct", SNEL_PCT_STANDAARD));
+        return GROOT.equals(perDruk(c)) ? 13 : SNEL_PCT_STANDAARD;
+    }
+    static int snelNa(Context c) { return snelNa(Player.prefs(c).getInt("volSnelNa", SNEL_NA)); }
+    static int spelerPct(Context c) { return spelerPct(Player.prefs(c).getInt("volSpelerPct", SPELER_ZELFDE)); }
+    static int maxPct(Context c) { return maxPct(Player.prefs(c).getInt("volMaxPct", MAX_STANDAARD)); }
+
     static void perDrukZet(Context c, String w) {
-        Player.prefs(c).edit().putString("volDruk", perDruk(w)).apply();
-        new Handler(Looper.getMainLooper()).post(() -> { for (FijnVolume f : levend()) f.perDruk = perDruk(w); });
+        String d = perDruk(w);
+        int sp = stapPctVanDruk(d);
+        android.content.SharedPreferences.Editor ed = Player.prefs(c).edit().putString("volDruk", d).putInt("volStapPct", sp);
+        if (GROOT.equals(d)) ed.putInt("volSnelPct", 13);
+        ed.apply();
+        verversOpties(c);
+    }
+
+    /** Eigen instellingen voor stapgroottes, snel drukken en maximumvolume bewaren en meteen toepassen. */
+    static void zetOpties(Context c, org.json.JSONObject o) {
+        if (o == null) return;
+        android.content.SharedPreferences.Editor ed = Player.prefs(c).edit();
+        if (o.has("stapPct")) { int p = stapPct(o.optInt("stapPct", 0)); ed.putInt("volStapPct", p).putString("volDruk", drukVanStapPct(p)); }
+        if (o.has("snelPct")) ed.putInt("volSnelPct", snelPct(o.optInt("snelPct", SNEL_PCT_STANDAARD)));
+        if (o.has("snelNa")) ed.putInt("volSnelNa", snelNa(o.optInt("snelNa", SNEL_NA)));
+        if (o.has("spelerPct")) ed.putInt("volSpelerPct", spelerPct(o.optInt("spelerPct", SPELER_ZELFDE)));
+        if (o.has("maxPct")) ed.putInt("volMaxPct", maxPct(o.optInt("maxPct", MAX_STANDAARD)));
+        ed.apply();
+        verversOpties(c);
+    }
+
+    private static void verversOpties(Context c) {
+        final Context app = c.getApplicationContext();
+        new Handler(Looper.getMainLooper()).post(() -> {
+            int sp = stapPct(app), sn = snelPct(app), sna = snelNa(app), mp = maxPct(app);
+            for (FijnVolume f : levend()) {
+                f.stapPct = sp; f.snelPct = sn; f.snelNa = sna; f.maxPct = mp;
+            }
+        });
     }
 
     /** Hoeveel hele stappen van Android deze druk gaat: 0 = een fijne stap. Zuiver. */
@@ -172,6 +305,56 @@ final class FijnVolume {
     /** Zoveel stappen van Android zijn samen één grote stap: zo'n vijftiende van het hele volume (15 stappen: 1, 160: 11). Zuiver. */
     static final int GROTE_STAPPEN = 15;
     static int groteStap(int max) { return Math.max(1, Math.round(max / (float) GROTE_STAPPEN)); }
+
+    /**
+     * Hoeveel hele stappen van Android nauwkeurig overeenkomen met `pct`%, of 0 als fijne eenheden nauwkeuriger zijn.
+     * Op telefoons met veel stappen (zoals 160) blijven alle percentages op hele stappen van Android: geen extra
+     * versterking in MediaPlayer, dus directe reactie zonder buffervertraging of compressor-effect. Zuiver.
+     */
+    static int heleAndroidStap(int max, int pct) {
+        if (max <= 0 || pct <= 0) return 0;
+        int h = Math.round(max * pct / 100f);
+        if (h < 1) return 0;
+        double echt = h * 100.0 / max;
+        return Math.abs(echt - pct) <= Math.max(0.5, pct * 0.08) ? h : 0;
+    }
+
+    /** Welke stap (%) geldt voor deze druk op de volumeknop: 0 = één fijn stapje. Zuiver. */
+    static int kiesPct(int stapPct, int snelPct, int snelNa, int snelle, boolean vast) {
+        boolean isSnel = vast || (snelNa > 0 && snelle >= snelNa);
+        if (isSnel && snelPct > 0) return snelPct;
+        return stapPct(stapPct);
+    }
+
+    /** Welke stap (%) geldt voor de knoppen in de speler: 0 = één fijn stapje. Zuiver. */
+    static int spelerKiesPct(int spelerPct, int stapPct) {
+        if (spelerPct == SPELER_FIJN) return 0;
+        return spelerPct > 0 ? stapPct(spelerPct) : stapPct(stapPct);
+    }
+
+    /** Waar een stap van `pct`% (0 = één fijn stapje) heen gaat, met optionele bovengrens `maxPct`. Zuiver. */
+    static int doelStap(int niveau, int max, int k, int druk, int richting, int pct, int maxPct) {
+        if (richting == 0 || max <= 0 || k <= 0) return niveau;
+        int totaal = max * k;
+        int v;
+        if (pct <= 0) {
+            v = niveau + (richting > 0 ? druk : -druk);
+        } else {
+            int hele = heleAndroidStap(max, pct);
+            if (hele > 0) {
+                v = doel(niveau, k, druk, richting, hele);
+            } else {
+                int eenheden = Math.max(druk, Math.round(totaal * pct / 100f));
+                v = niveau + (richting > 0 ? eenheden : -eenheden);
+            }
+        }
+        v = Math.max(0, Math.min(totaal, v));
+        if (richting > 0) {
+            int cap = bovengrens(totaal, maxPct);
+            if (v > cap) v = Math.max(niveau, cap);
+        }
+        return v;
+    }
 
     /** Als doel(), met een aantal hele stappen van Android (0 = een fijne druk). Zuiver. */
     static int doel(int niveau, int k, int druk, int richting, int hele) {
@@ -233,9 +416,10 @@ final class FijnVolume {
     private int min, gezet = -1;
     private volatile int k = (int) STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
     private int druk = 1;
-    private String perDruk = KLEIN;
+    private int stapPct, snelPct = SNEL_PCT_STANDAARD, snelNa = SNEL_NA, maxPct = MAX_STANDAARD;
     private volatile float gain = 1f;
-    private long vorigeDruk = -1;
+    private long vorigeDruk = -1, laatsteZet = -1, magT = -1;
+    private boolean magCache = true;
     private int vorigeRichting, snelle;
     /** dB per stap van Android voor de uitgang van nu; leeg na een ander apparaat of opnieuw starten. */
     private double[] dbs;
@@ -277,6 +461,7 @@ final class FijnVolume {
     void los() { stop(); session = null; gekoppeld = false; eraf(this); }
 
     void vernieuw() {
+        magT = -1;
         if (!(gekoppeld && actief && aan(app) && mag())) { stop(); return; }
         start();
         if (!bezig) return;
@@ -297,18 +482,21 @@ final class FijnVolume {
     }
 
     private boolean mag() {
-        try {
-            if (am == null || am.isVolumeFixed()) return false;
-            android.app.UiModeManager ui = (android.app.UiModeManager) app.getSystemService(Context.UI_MODE_SERVICE);
-            return ui == null || ui.getCurrentModeType() != android.content.res.Configuration.UI_MODE_TYPE_CAR;
-        } catch (Throwable e) { return false; }
+        long nu = android.os.SystemClock.uptimeMillis();
+        if (magT >= 0 && nu - magT < 5000) return magCache;
+        magCache = magOp(app);
+        magT = nu;
+        return magCache;
     }
 
     private void start() {
         double f = fijn(app);
         int nk = raster(f);
         druk = druk(f);
-        perDruk = perDruk(app);
+        stapPct = stapPct(app);
+        snelPct = snelPct(app);
+        snelNa = snelNa(app);
+        maxPct = maxPct(app);
         int nmax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         int nmin = Build.VERSION.SDK_INT >= 28 ? am.getStreamMinVolume(AudioManager.STREAM_MUSIC) : 0;
         if (nmax <= 0) { stop(); return; }
@@ -353,18 +541,22 @@ final class FijnVolume {
         if (!bezig) return;
         int idx = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (idx == gezet) return;
-        gezet = idx; niveau = idx * k; zetGain(1f); onthoud();
-        if (!wissel && speeltNu()) telAndroid++;
+        gezet = idx; niveau = idx * k; zetGain(1f);
         dbs = null; // Android wisselt ook van stap bij een ander apparaat (uitvoerkeuze): dB opnieuw opvragen
         if (provider != null) try { provider.setCurrentVolume(niveau); } catch (Throwable ignored) { }
+        if (this == huidig()) {
+            onthoud();
+            if (!wissel && speeltNu()) telAndroid++;
+            try { MainActivity.volumeStatus(niveau, max * k); } catch (Throwable ignored) { }
+        }
     }
 
     /** Een ander apparaat (koptelefoon, Bluetooth): Android wisselt dan zelf van stap; even later nakijken. */
-    void uitgangVeranderd() { dbs = null; h.removeCallbacks(volgLater); h.postDelayed(volgLater, 600); }
+    void uitgangVeranderd() { dbs = null; magT = -1; h.removeCallbacks(volgLater); h.postDelayed(volgLater, 600); }
 
     void stapje(int richting) { stapje(richting, false); }
 
-    /** vast = de knop wordt vastgehouden (herhaalde druk): meteen hele stappen. */
+    /** vast = de knop wordt vastgehouden (herhaalde druk): meteen de snelle stap. */
     void stapje(int richting, boolean vast) {
         if (!bezig) return;
         if (richting == AudioManager.ADJUST_MUTE) { naar(0); return; }
@@ -373,25 +565,39 @@ final class FijnVolume {
         long nu = android.os.SystemClock.uptimeMillis();
         snelle = reeks(snelle, vorigeDruk < 0 ? -1 : nu - vorigeDruk, r == vorigeRichting);
         vorigeDruk = nu; vorigeRichting = r;
-        if (snelle == 0 && !mag()) { vernieuw(); return; } // intussen in de auto (niet bij elke druk van een reeks nakijken)
-        volg();
-        naarNu(doel(niveau, k, druk, r, (vast ? 1 : hele(perDruk, snelle >= SNEL_NA)) * groteStap(max))); // vasthouden: een grote stap per herhaling
+        if (snelle == 0 && !mag()) { vernieuw(); return; } // gecachet (5 s): geen Binder-vertraging bij elke druk
+        if (snelle == 0 && (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400)) volg(); // alleen nakijken als er geen recente eigen druk was
+        int pct = kiesPct(stapPct, snelPct, snelNa, snelle, vast);
+        naarNu(doelStap(niveau, max, k, druk, r, pct, maxPct), false);
     }
 
-    void naar(int v) {
+    /** Een losse stap (vanuit de knoppen in de speler) met een opgegeven percentage (0 = één fijn stapje). */
+    void stapMetPct(int r, int pct, int mp) {
+        if (!bezig || r == 0) return;
+        long nu = android.os.SystemClock.uptimeMillis();
+        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volg();
+        naarNu(doelStap(niveau, max, k, druk, r, pct, mp), false);
+    }
+
+    void naar(int v) { naar(v, false); }
+    void naar(int v, boolean meld) {
         if (!bezig) return;
-        volg();
-        naarNu(v);
+        long nu = android.os.SystemClock.uptimeMillis();
+        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volg();
+        naarNu(v, meld);
     }
 
-    private void naarNu(int v) {
+    private void naarNu(int v, boolean meld) {
+        int vorig = niveau;
+        int oudStap = gezet;
         v = Math.max(min * k, Math.min(max * k, v));
         int s = stap(v, k, min, max);
         float g = gain(v, k, s, db(s - 1), db(s));
         // Eerst wat zachter maakt, dan wat harder maakt: geen tik te hard tussendoor
         boolean gezetNu;
-        if (s > gezet) { zetGain(g); gezetNu = zetStap(s, 0); } else { gezetNu = zetStap(s, 0); zetGain(g); }
-        int echt = gezetNu ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : s; // alleen nakijken als de stap van Android veranderde
+        if (s > oudStap) { zetGain(g); gezetNu = zetStap(s, 0); } else { gezetNu = zetStap(s, 0); zetGain(g); }
+        // Alleen bij harder boven halverwege nakijken of Android het tegenhield (koptelefoon-waarschuwing): scheelt een Binder-aanroep bij elke druk
+        int echt = (gezetNu && s > oudStap && s * 2 > max) ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : s;
         if (echt != s) {
             // Geweigerd, meestal de waarschuwing voor hard volume op een koptelefoon: die laten zien (het volumevenster
             // van Android), anders gebeurt er voor Rene niets zichtbaars. De reeks stopt: vasthouden probeert het niet elke 50 ms opnieuw.
@@ -400,8 +606,17 @@ final class FijnVolume {
             niveau = echt * k; zetGain(1f);
             snelle = 0; vorigeDruk = -1;
         } else niveau = v;
+        laatsteZet = android.os.SystemClock.uptimeMillis();
         onthoud();
-        if (provider != null) try { provider.setCurrentVolume(niveau); } catch (Throwable ignored) { }
+        // Andere gepauzeerde instanties (bijv. Radio naast Podcasts) synchroon houden zodat hun ContentObserver niet terugspringt
+        for (FijnVolume x : levend()) {
+            if (x != this && x.bezig) {
+                x.gezet = gezet;
+                if (x.k == k && x.max == max) { x.niveau = niveau; x.zetGain(gain); }
+            }
+        }
+        if (provider != null && niveau != vorig) try { provider.setCurrentVolume(niveau); } catch (Throwable ignored) { }
+        if (meld) try { MainActivity.volumeStatus(niveau, max * k); } catch (Throwable ignored) { }
     }
 
     /** Geeft true als Android echt gevraagd is een andere stap te zetten. */
@@ -454,8 +669,15 @@ final class FijnVolume {
     static final class Knoppen extends VolumeProvider {
         private final java.lang.ref.WeakReference<FijnVolume> f;
         Knoppen(FijnVolume f, int max, int nu) { super(VOLUME_CONTROL_ABSOLUTE, max, nu); this.f = new java.lang.ref.WeakReference<>(f); }
-        @Override public void onAdjustVolume(int richting) { FijnVolume v = f.get(); if (v != null) try { if (richting != 0) v.tel(); v.stapje(richting); } catch (Throwable ignored) { } }
-        @Override public void onSetVolumeTo(int niveau) { FijnVolume v = f.get(); if (v != null) try { v.naar(niveau); } catch (Throwable ignored) { } }
+        @Override public void onAdjustVolume(int richting) {
+            FijnVolume v = f.get();
+            if (v != null) try {
+                if (richting != 0) v.tel();
+                v.stapje(richting);
+                if (richting != 0) MainActivity.volumeStatus(v.niveau(), v.hoogste());
+            } catch (Throwable ignored) { }
+        }
+        @Override public void onSetVolumeTo(int niveau) { FijnVolume v = f.get(); if (v != null) try { v.naar(niveau, true); } catch (Throwable ignored) { } }
     }
 
     /** Ziet veranderingen van het mediavolume buiten Tools om. */

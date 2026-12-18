@@ -145,32 +145,143 @@ function plSetArt(el, m){
 }
 
 /** Volumeschuif in de grote speler: van de Chromecast tijdens casten, anders van de telefoon (met Fijner volume in de
- *  fijne stappen, zoals de knoppen). */
-let plVolBezig = 0;
-function plVolTxt(r){ r.setAttribute('aria-valuetext', t('Volume {p}%', { p: fmtNum(Math.round(+r.value / (+r.max || 1) * 100)) })); }
+ *  fijne stappen, zoals de knoppen). Toont het niveau live en laat stapjes en instellingen direct regelen. */
+let plVolBezig = 0, plVolVoorDemp = 0, plVolMaxCap = 100;
+function plVolToonGet(){ const v = store.get('plVolToon', 'pct'); return ['pct', 'stap', 'beide', 'uit'].includes(v) ? v : 'pct'; }
+function plVolKnopGet(){ return store.get('plVolKnop', '1') !== '0'; }
+function plVolToonNaam(w){
+  return w === 'stap' ? t('Stappen') : w === 'beide' ? t('Procenten en stappen') : w === 'uit' ? t('Niet tonen') : t('Procenten');
+}
+function plVolTekst(n, max, wijze, isCast){
+  if (wijze === 'uit') return '';
+  const pct = Math.round(n / (max || 1) * 100);
+  if (isCast || wijze === 'pct') return fmtNum(pct) + '%';
+  if (wijze === 'stap') return fmtNum(n) + '/' + fmtNum(max);
+  return fmtNum(pct) + '% · ' + fmtNum(n) + '/' + fmtNum(max);
+}
+function plVolTxt(r, m){
+  const n = +r.value, max = +r.max || 1, pct = Math.round(n / max * 100);
+  r.setAttribute('aria-valuetext', t('Volume {p}%', { p: fmtNum(pct) }));
+  const v = $('#pl-vval'); if (!v) return;
+  const wijze = plVolToonGet();
+  v.hidden = wijze === 'uit';
+  if (!v.hidden) {
+    const txt = plVolTekst(n, max, wijze, !!(m && m.cast));
+    if (v.textContent !== txt) v.textContent = txt;
+    v.setAttribute('aria-label', t('Volume {p}%. Tik voor volume-instellingen', { p: fmtNum(pct) }));
+  }
+}
 function plVolRender(m){
   const w = $('#pl-volwrap'), r = $('#pl-vol');
+  const knop = plVolKnopGet();
+  const dn = $('#pl-vdown'), up = $('#pl-vup');
+  if (dn) dn.disabled = !knop;
+  if (up) up.disabled = !knop;
   if (m && m.cast) {
     w.style.display = m.volume >= 0 ? '' : 'none';
     r.max = 20; r.setAttribute('aria-label', t('Volume van de Chromecast'));
     if (m.volume >= 0 && document.activeElement !== r) r.value = Math.round(m.volume * 20);
-    plVolTxt(r);
+    plVolTxt(r, m);
     return;
   }
   const v = typeof Android.telefoonVolume === 'function' ? rdJson(Android.telefoonVolume(), {}) : {};
   w.style.display = v.max > 0 ? '' : 'none';
   if (!(v.max > 0)) return;
+  plVolMaxCap = v.maxPct > 0 ? v.maxPct : 100;
   r.setAttribute('aria-label', t('Volume'));
   if (Date.now() - plVolBezig > 1200) { r.max = v.max; r.value = v.n; } // niet terugspringen terwijl je schuift
-  plVolTxt(r);
+  plVolTxt(r, m);
 }
 function plVol(klaar){
   const r = $('#pl-vol'), m = plModel();
-  plVolTxt(r);
+  if (!(m && m.cast) && plVolMaxCap < 100) {
+    const cap = Math.max(1, Math.round((+r.max || 1) * plVolMaxCap / 100));
+    if (+r.value > cap) r.value = cap;
+  }
+  plVolTxt(r, m);
   if (m && m.cast) { if (klaar) Android.castVolume(r.value / 20); return; }
   plVolBezig = Date.now();
   // Met de schaal erbij: is die intussen anders (Fijner volume net uit), dan rekent Java om in plaats van ineens harder
   if (typeof Android.telefoonVolumeZet === 'function') Android.telefoonVolumeZet(+r.value, +r.max, !!klaar); // meteen: je hoort het tijdens het schuiven
+}
+function plVolStap(dir){
+  if (!plVolKnopGet()) return;
+  const r = $('#pl-vol'), m = plModel();
+  const d = dir > 0 ? 1 : -1;
+  if (m && m.cast) {
+    const nx = Math.max(0, Math.min(20, (+r.value | 0) + d));
+    r.value = nx; plVolTxt(r, m); Android.castVolume(nx / 20); return;
+  }
+  if (typeof Android.telefoonVolumeStap === 'function') {
+    plVolBezig = 0;
+    Android.telefoonVolumeStap(d);
+    return;
+  }
+  const max = +r.max || 1;
+  r.value = Math.max(0, Math.min(max, (+r.value | 0) + d));
+  plVol(true);
+}
+function plVolHerstelDoel(max, isCast){
+  const fractie = plVolVoorDemp > 0 ? plVolVoorDemp : 0.25;
+  let doel = Math.max(1, Math.min(max, Math.round(fractie * max)));
+  if (!isCast && plVolMaxCap < 100) doel = Math.min(doel, Math.max(1, Math.round(max * plVolMaxCap / 100)));
+  return doel;
+}
+function plVolDemp(demp){
+  const r = $('#pl-vol'), m = plModel();
+  const max = +r.max || 1, cur = +r.value | 0;
+  if (demp) {
+    if (cur > 0) plVolVoorDemp = Math.min(1, cur / max);
+    r.value = 0;
+  } else {
+    r.value = plVolHerstelDoel(max, !!(m && m.cast));
+  }
+  plVol(true);
+  if (m && m.cast) plRender();
+}
+function plNaarPodVolume(){ plClose(); jumpTo('podsetvolume'); }
+function plPodVolAct(){
+  if (typeof soloOk === 'function' && !soloOk('podsetvolume')) return null;
+  return [t('Alle volume-instellingen'), () => plNaarPodVolume(), 'settings'];
+}
+function plVolMenu(){
+  const r = $('#pl-vol'), m = plModel(); if (!r) return;
+  const cur = +r.value | 0, max = +r.max || 1, pct = Math.round(cur / max * 100), isCast = !!(m && m.cast);
+  const sub = isCast ? t('Nu {p}% op {apparaat}', { p: fmtNum(pct), apparaat: m.cast })
+    : t('Nu {p}% ({n} van {max})', { p: fmtNum(pct), n: fmtNum(cur), max: fmtNum(max) });
+  const acts = [];
+  if (cur > 0) acts.push([t('Dempen (stil)'), () => plVolDemp(true), 'volume']);
+  else acts.push([t('Geluid weer aan ({p}%)', { p: fmtNum(Math.round(plVolHerstelDoel(max, isCast) / max * 100)) }), () => plVolDemp(false), 'volume-high']);
+  if (!isCast && typeof fvInfo === 'function') {
+    const i = fvInfo();
+    if (i && i.aan && typeof Android.fijnVolumeOpties === 'function') {
+      acts.push([t('Stap per druk'), () => setTimeout(plVolStapKies, 0), 'volume-high', { stand: fvStapKort(i.stapPct) }]);
+    }
+    acts.push([t('Weergave van niveau'), () => setTimeout(plVolToonKies, 0), 'eye', { stand: plVolToonNaam(plVolToonGet()) }]);
+    const inst = plPodVolAct(); if (inst) acts.push(inst);
+  }
+  openSheet(t('Volume'), sub, acts);
+}
+function plVolStapKies(){
+  const i = typeof fvInfo === 'function' ? fvInfo() : null; if (!i) return;
+  const nu = i.stapPct == null ? 0 : i.stapPct;
+  const keuzes = [0, 1, 2, 3, 5, 7, 10, 15, 20];
+  const acts = keuzes.map(p => [(nu === p ? '✓ ' : '') + (p === 0 ? t('Eén fijn stapje') : t('{p}% per druk', { p: fmtNum(p) })), () => {
+    Android.fijnVolumeOpties(JSON.stringify({ stapPct: p }));
+    if (typeof fvRender === 'function') { fvRender('ps'); fvRender('sv'); }
+    toast(p === 0 ? t('Stap per druk: één fijn stapje') : t('Stap per druk: {p}%', { p: fmtNum(p) }));
+  }]);
+  openSheet(t('Stap per druk'), t('Hoeveel het volume verandert bij één druk op de volumeknop'), acts);
+}
+function plVolToonKies(){
+  const nu = plVolToonGet();
+  const keuzes = [['pct', t('Procenten')], ['stap', t('Stappen')], ['beide', t('Procenten en stappen')], ['uit', t('Niet tonen')]];
+  const acts = keuzes.map(([k, l]) => [(nu === k ? '✓ ' : '') + l, () => {
+    store.set('plVolToon', k);
+    plVolTxt($('#pl-vol'), plModel());
+    if (typeof psPlVolRender === 'function') psPlVolRender();
+  }]);
+  openSheet(t('Volumeniveau in de speler'), t('Hoe het volume naast de schuif staat'), acts);
 }
 
 function plRender(){
@@ -665,6 +776,7 @@ function plOpen(){
     return;
   }
   plIsOpen = true; plQueueSig = '';
+  if (typeof Android.spelerOpenZet === 'function') Android.spelerOpenZet(true);
   rdFavs = rdJson(Android.radioFavorites(), []); // ook als het radioscherm nog niet open was (bijv. gestart vanaf de widget)
   const p = $('#player');
   p.classList.add('on'); p.setAttribute('aria-hidden', 'false');
@@ -678,6 +790,7 @@ function plOpen(){
 function plClose(){
   if (!plIsOpen) return;
   plIsOpen = false; plVb = null; plQueueSig = ''; plDescSig = null;
+  if (typeof Android.spelerOpenZet === 'function') Android.spelerOpenZet(false);
   if (plAboutDoorVb) { plAboutDoorVb = false; const ab = $('#pl-about'); if (ab) ab.open = false; } // alleen voor het klaarzetten opengeklapt
   const p = $('#player');
   p.classList.remove('on'); p.setAttribute('aria-hidden', 'true');

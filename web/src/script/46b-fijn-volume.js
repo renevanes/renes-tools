@@ -10,9 +10,30 @@ function fvInfo(){
 }
 /** Een grote stap (gemiddeld, vasthouden, snel drukken) in procenten van het hele volume. Zuiver. */
 function fvGrootPct(i, n){ return Math.max(1, Math.round(i.groot * (n || 1) / i.stappen * 100)); }
+/** Hoeveel hele stappen van Android overeenkomen met pct% (zoals FijnVolume.heleAndroidStap). Zuiver. */
+function fvHeleStap(stappen, pct){
+  if (!(stappen > 0) || !(pct > 0)) return 0;
+  const h = Math.round(stappen * pct / 100);
+  if (h < 1) return 0;
+  return Math.abs(h * 100 / stappen - pct) <= Math.max(0.5, pct * 0.08) ? h : 0;
+}
+function fvStapKort(pct){ return pct > 0 ? fmtNum(pct) + '%' : t('Fijn stapje'); }
+/** Omschrijving van een percentage-stap op deze telefoon (hele stappen van Android of fijne stappen). Zuiver. */
+function fvPctUitleg(i, pct){
+  const h = fvHeleStap(i.stappen, pct);
+  if (h > 0) return t('{p}% ({n})', { p: fmtNum(pct), n: tn(h, '1 stap van Android', '{n} stappen van Android') });
+  const tot = fvAantal(i.fijn, i.stappen), n = Math.max(1, Math.round(tot * pct / 100));
+  return t('{p}% ({n})', { p: fmtNum(pct), n: tn(n, '1 fijn stapje', '{n} fijne stapjes') });
+}
 /** Uitleg bij de stand. Zuiver. */
 function fvUitleg(i){
   if (!i.aan) return t('Uit: de gewone stappen van Android ({s}).', { s: fmtNum(i.stappen) });
+  if (i.stapPct != null && typeof Android.fijnVolumeOpties === 'function') {
+    const cap = i.maxPct && i.maxPct < 100 ? ' ' + t('Maximum: {p}%.', { p: fmtNum(i.maxPct) }) : '';
+    const snel = i.snelPct > 0 ? t('Vasthouden of snel drukken: {p}%.', { p: fmtNum(i.snelPct) }) : t('Vasthouden en snel drukken gebruiken dezelfde stap.');
+    if (i.stapPct > 0) return t('Elke druk verandert het volume met {stap}. {snel}', { stap: fvPctUitleg(i, i.stapPct), snel }) + cap;
+    return t('Elke druk is één fijn stapje ({m} stappen in plaats van {s}). {snel}', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), snel }) + cap;
+  }
   if (i.perDruk === 'gemiddeld') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 1)) });
   if (i.perDruk === 'groot') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 2)) });
   return t('De volumeknoppen hebben {m} kleinere stappen in plaats van {s}. Vasthouden of snel drukken gaat met stappen van zo\'n {p}%.', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), p: fmtNum(fvGrootPct(i, 1)) });
@@ -28,6 +49,36 @@ function fvStapTxt(pre){
   const tx = t('{m} stappen ({n} keer zo fijn); gewoon is {s}', { m: fmtNum(fvAantal(n, i.stappen)), n: fmtNum(n), s: fmtNum(i.stappen) });
   uit.textContent = tx; r.setAttribute('aria-valuetext', tx);
 }
+function fvOptieTxt(pre){
+  const i = fvInfo(); if (!i) return;
+  const sp = $('#' + pre + '-fvstappct'), spt = $('#' + pre + '-fvstappct-t');
+  if (sp && spt) {
+    const p = +sp.value | 0;
+    const tot = fvAantal(i.fijn, i.stappen), fijnPct = Math.round(1000 / tot) / 10;
+    const tx = p <= 0 ? t('Eén fijn stapje (zo\'n {p}% · 1 van {m})', { p: fmtNum(fijnPct), m: fmtNum(tot) }) : fvPctUitleg(i, p);
+    spt.textContent = tx; sp.setAttribute('aria-valuetext', tx);
+  }
+  const sn = $('#' + pre + '-fvsnelpct'), snt = $('#' + pre + '-fvsnelpct-t');
+  if (sn && snt) {
+    const p = +sn.value | 0;
+    const tx = p <= 0 ? t('Zelfde stap als één druk') : fvPctUitleg(i, p);
+    snt.textContent = tx; sn.setAttribute('aria-valuetext', tx);
+  }
+  const mx = $('#' + pre + '-fvmax'), mxt = $('#' + pre + '-fvmax-t');
+  if (mx && mxt) {
+    const p = +mx.value | 0;
+    const tx = p >= 100 ? t('Geen grens (tot 100%)') : t('Hooguit {p}% van het hoogste volume', { p: fmtNum(p) });
+    mxt.textContent = tx; mx.setAttribute('aria-valuetext', tx);
+  }
+}
+function fvOptieZet(pre, veld, v){
+  if (typeof Android.fijnVolumeOpties !== 'function') return;
+  const o = {}; o[veld] = +v | 0;
+  Android.fijnVolumeOpties(JSON.stringify(o));
+  fvRender('ps'); fvRender('sv');
+  if (typeof psPlVolRender === 'function') psPlVolRender();
+  if (typeof plIsOpen !== 'undefined' && plIsOpen && typeof plVolRender === 'function') plVolRender(typeof plModel === 'function' ? plModel() : null);
+}
 function fvRender(pre){
   const kaart = $('#' + pre + '-fvk'); if (!kaart) return;
   const i = fvInfo(); kaart.hidden = !i; if (!i) return;
@@ -35,12 +86,22 @@ function fvRender(pre){
   const r = $('#' + pre + '-fvstap');
   r.max = String(i.keuzes.length - 1); r.value = String(fvPlek(i, i.fijn)); r.disabled = !i.aan;
   fvStapTxt(pre);
-  // Hoe groot één druk is (wens van Rene, 15-12-2026: 's nachts ging harder en zachter te langzaam); een oudere app kent het niet
-  const dw = $('#' + pre + '-fvdrukw'), dr = $('#' + pre + '-fvdruk');
+  const opt = $('#' + pre + '-fvopties'), dw = $('#' + pre + '-fvdrukw'), dr = $('#' + pre + '-fvdruk');
+  const nieuw = i.stapPct != null && typeof Android.fijnVolumeOpties === 'function';
+  if (opt) {
+    opt.hidden = !nieuw;
+    if (nieuw) {
+      const sp = $('#' + pre + '-fvstappct'), sn = $('#' + pre + '-fvsnelpct'), sna = $('#' + pre + '-fvsnelna'), mx = $('#' + pre + '-fvmax');
+      if (sp) { sp.value = String(i.stapPct || 0); sp.disabled = !i.aan; }
+      if (sn) { sn.value = String(i.snelPct == null ? 7 : i.snelPct); sn.disabled = !i.aan; }
+      if (sna) { sna.value = String(i.snelNa == null ? 2 : i.snelNa); sna.disabled = !i.aan || !(+sn.value); }
+      if (mx) { mx.value = String(i.maxPct || 100); mx.disabled = false; } // maximumvolume geldt ook voor de schuif in de speler
+      fvOptieTxt(pre);
+    }
+  }
   if (dw && dr) {
-    dw.hidden = !i.perDruk;
-    if (i.perDruk) {
-      // De procenten van deze telefoon (een grote stap = i.groot stappen van Android; zonder nieuwe app is dat 1)
+    dw.hidden = nieuw || !i.perDruk;
+    if (!dw.hidden) {
       const o = dr.querySelector('option[value="gemiddeld"]'), g = dr.querySelector('option[value="groot"]');
       if (o) o.textContent = t('Gemiddeld: zo\'n {p}% per druk', { p: fmtNum(fvGrootPct(i, 1)) });
       if (g) g.textContent = t('Groot: zo\'n {p}% per druk', { p: fmtNum(fvGrootPct(i, 2)) });
@@ -54,14 +115,78 @@ function fvZet(pre, wat, v){
   if (wat === 'aan') Android.fijnVolumeSet(!i.aan, i.fijn);
   else if (wat === 'druk') { if (typeof Android.fijnVolumeDruk === 'function') Android.fijnVolumeDruk(String(v)); }
   else { const n = i.keuzes[+v]; if (n != null) Android.fijnVolumeSet(i.aan, n); } // v = plek op de schuif
-  fvRender(pre);
+  fvRender('ps'); fvRender('sv');
+  if (typeof psPlVolRender === 'function') psPlVolRender();
 }
-/** Een volumeknop terwijl Tools in beeld is en speelt (Java: MainActivity.dispatchKeyEvent). */
-window.onFijnVolume = function(n, max){
+
+/* Volume in de speler (Instellingen van Podcasts → Geluid, kaart #ps-plvol). */
+function psPlVolStand(n, max){
+  const el = $('#ps-plvol-nu'); if (!el) return;
+  if (!(max > 0)) { el.textContent = ''; el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = t('Nu: {p}% ({n} van {max})', { p: fmtNum(Math.round(n / max * 100)), n: fmtNum(n), max: fmtNum(max) });
+}
+function psPlVolRender(){
+  const kaart = $('#ps-plvol'); if (!kaart) return;
+  const heeftVol = typeof Android.telefoonVolume === 'function' && typeof Android.fijnVolume === 'function';
+  kaart.hidden = !heeftVol; if (!heeftVol) return;
+  const v = rdJson(Android.telefoonVolume(), {});
+  psPlVolStand(v.n, v.max);
+  const toon = typeof plVolToonGet === 'function' ? plVolToonGet() : 'pct';
+  const knop = typeof plVolKnopGet === 'function' ? plVolKnopGet() : true;
+  $('#ps-plvol-toon').value = toon;
+  const b = $('#ps-plvol-knop'); b.classList.toggle('on', knop); b.setAttribute('aria-checked', knop ? 'true' : 'false');
+  const i = fvInfo(), sw = $('#ps-plvol-stapw');
+  const kanStap = !!(i && typeof Android.fijnVolumeOpties === 'function');
+  if (sw) {
+    sw.hidden = !kanStap || !knop;
+    if (!sw.hidden) {
+      const sp = i.spelerPct || 0;
+      const wijze = sp === -1 ? 'fijn' : sp > 0 ? 'eigen' : 'zelfde';
+      $('#ps-plvol-sp').value = wijze;
+      $('#ps-plvol-speigen').hidden = wijze !== 'eigen';
+      if (wijze === 'eigen') { $('#ps-plvol-sppct').value = String(sp); psPlVolSpTxt(); }
+    }
+  }
+}
+function psPlVolZet(wat, v){
+  if (wat === 'toon') store.set('plVolToon', ['pct', 'stap', 'beide', 'uit'].includes(v) ? v : 'pct');
+  else if (wat === 'knop') store.set('plVolKnop', (typeof plVolKnopGet === 'function' && plVolKnopGet()) ? '0' : '1');
+  psPlVolRender();
+  if (typeof plIsOpen !== 'undefined' && plIsOpen && typeof plVolRender === 'function') plVolRender(typeof plModel === 'function' ? plModel() : null);
+}
+function psPlVolSpWijze(w){
+  if (typeof Android.fijnVolumeOpties !== 'function') return;
+  const val = w === 'fijn' ? -1 : w === 'eigen' ? Math.max(1, +$('#ps-plvol-sppct').value || 5) : 0;
+  Android.fijnVolumeOpties(JSON.stringify({ spelerPct: val }));
+  psPlVolRender();
+}
+function psPlVolSpTxt(){
+  const i = fvInfo(), r = $('#ps-plvol-sppct'), out = $('#ps-plvol-spt'); if (!i || !r || !out) return;
+  const tx = fvPctUitleg(i, +r.value | 0);
+  out.textContent = tx; r.setAttribute('aria-valuetext', tx);
+}
+function psPlVolSpPct(v){
+  if (typeof Android.fijnVolumeOpties !== 'function') return;
+  Android.fijnVolumeOpties(JSON.stringify({ spelerPct: Math.max(1, Math.min(25, +v | 0)) }));
+  psPlVolRender();
+}
+
+/** Een volumeknop of volumeverandering terwijl Tools in beeld is (Java: MainActivity.dispatchKeyEvent / FijnVolume). */
+window.onFijnVolume = function(n, max, stil){
   if (!(max > 0)) return;
-  // Grote speler open: de schuif laat het zien (geen melding erover)
-  if (typeof plIsOpen !== 'undefined' && plIsOpen && $('#pl-volwrap').style.display !== 'none') { const r = $('#pl-vol'); r.max = max; r.value = n; if (typeof plVolTxt === 'function') plVolTxt(r); return; }
-  toast(t('Volume {p}%', { p: fmtNum(Math.round(n / max * 100)) }));
+  const m = typeof plModel === 'function' ? plModel() : null;
+  // Grote speler open op deze telefoon (niet op een Chromecast): de schuif en het niveau laten het meteen zien
+  if (typeof plIsOpen !== 'undefined' && plIsOpen && !(m && m.cast) && $('#pl-volwrap').style.display !== 'none') {
+    const bezig = typeof plVolBezig !== 'undefined' && Date.now() - plVolBezig < 1200;
+    if (stil && bezig) return; // niet onder de vinger terugspringen terwijl Rene aan de schuif sleept
+    const r = $('#pl-vol'); r.max = max; r.value = n;
+    if (!stil && typeof plVolBezig !== 'undefined') plVolBezig = Date.now();
+    if (typeof plVolTxt === 'function') plVolTxt(r, m);
+    return;
+  }
+  if (typeof current !== 'undefined' && current === 'podsetvolume') psPlVolStand(n, max);
+  if (!stil) toast(t('Volume {p}%', { p: fmtNum(Math.round(n / max * 100)) }));
 };
 
 /* Zacht beginnen (Java: PodcastZacht): een luisterbeurt in de avond begint op een zacht volume. Kaart op Instellingen van Podcasts. */

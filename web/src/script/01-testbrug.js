@@ -1754,14 +1754,43 @@ if (!window.Android) window.Android = (function(){
     sleepFade(){ return this._fade == null ? 20 : this._fade; },
     sleepFadeKeuzes(){ return JSON.stringify({ keuzes: [0, 15, 20, 30, 60, 120, 180], standaard: 20 }); },
     sleepFadeSet(s){ if (![0, 15, 20, 30, 60, 120, 180].includes(+s)) return false; this._fade = +s; return true; },
-    _fv: { aan: true, fijn: 3 },
-    fijnVolume(){ return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.25, 1.5, 1.75, 2, 2.5, 3, 4], stappen: this._fvStappen || 15, groot: Math.max(1, Math.round((this._fvStappen || 15) / 15)), perDruk: this._fvDruk || 'klein', drukken: ['klein', 'gemiddeld', 'groot'] }); },
-    fijnVolumeDruk(w){ this._fvDruk = ['gemiddeld', 'groot'].includes(w) ? w : 'klein'; },
+    _fv: { aan: true, fijn: 3, stapPct: 0, snelPct: 7, snelNa: 2, spelerPct: 0, maxPct: 100 },
+    fijnVolume(){ const st = this._fvStappen || 15; return JSON.stringify({ aan: this._fv.aan, fijn: this._fv.fijn, keuzes: [1.25, 1.5, 1.75, 2, 2.5, 3, 4], stappen: st, groot: Math.max(1, Math.round(st / 15)), perDruk: this._fvDruk || 'klein', drukken: ['klein', 'gemiddeld', 'groot'], stapPct: this._fv.stapPct || 0, snelPct: this._fv.snelPct == null ? 7 : this._fv.snelPct, snelNa: this._fv.snelNa == null ? 2 : this._fv.snelNa, spelerPct: this._fv.spelerPct || 0, maxPct: this._fv.maxPct || 100 }); },
+    fijnVolumeDruk(w){ this._fvDruk = ['gemiddeld', 'groot'].includes(w) ? w : 'klein'; this._fv.stapPct = this._fvDruk === 'groot' ? 13 : this._fvDruk === 'gemiddeld' ? 7 : 0; if (this._fvDruk === 'groot') this._fv.snelPct = 13; },
+    fijnVolumeOpties(json){
+      const o = JSON.parse(json || '{}');
+      if (o.stapPct != null) { const p = Math.max(0, Math.min(25, +o.stapPct | 0)); this._fv.stapPct = p; this._fvDruk = p <= 0 ? 'klein' : p <= 9 ? 'gemiddeld' : 'groot'; }
+      if (o.snelPct != null) this._fv.snelPct = Math.max(0, Math.min(25, +o.snelPct | 0));
+      if (o.snelNa != null) this._fv.snelNa = Math.max(0, Math.min(3, +o.snelNa | 0));
+      if (o.spelerPct != null) this._fv.spelerPct = +o.spelerPct === -1 ? -1 : +o.spelerPct <= 0 ? 0 : Math.min(25, +o.spelerPct | 0);
+      if (o.maxPct != null) this._fv.maxPct = +o.maxPct <= 0 || +o.maxPct >= 100 ? 100 : Math.max(20, +o.maxPct | 0);
+    },
     _tv: 30,
     _fvRaster(f){ for (let d = 1; d <= 4; d++) { const r = f * d; if (Math.abs(r - Math.round(r)) < 1e-6) return Math.round(r); } return 3; }, // zoals FijnVolume.raster
-    telefoonVolume(){ const max = this._fv.aan ? 15 * this._fvRaster(this._fv.fijn) : 15; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan }); },
-    telefoonVolumeZet(n, schaal, klaar){ const max = this._fv.aan ? 15 * this._fvRaster(this._fv.fijn) : 15; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
-    fijnVolumeSet(aan, fijn){ this._fv = { aan: !!aan, fijn: [1.25, 1.5, 1.75, 2, 2.5, 3, 4].includes(+fijn) ? +fijn : 3 }; },
+    _fvDrukEenh(f){ for (let d = 1; d <= 4; d++) { const r = f * d; if (Math.abs(r - Math.round(r)) < 1e-6) return d; } return 1; },
+    telefoonVolume(){ const st = this._fvStappen || 15, max = this._fv.aan ? st * this._fvRaster(this._fv.fijn) : st; return JSON.stringify({ n: Math.min(this._tv, max), max, fijn: this._fv.aan, maxPct: this._fv.maxPct || 100 }); },
+    telefoonVolumeZet(n, schaal, klaar){ const st = this._fvStappen || 15, max = this._fv.aan ? st * this._fvRaster(this._fv.fijn) : st; n = +n | 0; if (schaal > 0 && schaal !== max) n = Math.round(n * max / schaal); const cap = (this._fv.maxPct || 100) < 100 ? Math.max(1, Math.round(max * this._fv.maxPct / 100)) : max; if (n > cap && n > this._tv) n = Math.max(this._tv, cap); this._tv = Math.max(0, Math.min(max, n)); this._tvKlaar = !!klaar; },
+    telefoonVolumeStap(dir){
+      const d = dir > 0 ? 1 : dir < 0 ? -1 : 0; if (!d) return;
+      const st = this._fvStappen || 15, k = this._fv.aan ? this._fvRaster(this._fv.fijn) : 1, dr = this._fv.aan ? this._fvDrukEenh(this._fv.fijn) : 1, max = st * k;
+      const pct = this._fv.spelerPct === -1 ? 0 : this._fv.spelerPct > 0 ? this._fv.spelerPct : (this._fv.stapPct || 0);
+      let v;
+      if (pct <= 0) v = this._tv + d * dr;
+      else {
+        const h = Math.round(st * pct / 100), echt = h * 100 / st;
+        if (h >= 1 && Math.abs(echt - pct) <= Math.max(0.5, pct * 0.08)) {
+          v = this._tv;
+          for (let i = 0; i < h; i++) v = d > 0 ? (k > 1 ? (Math.floor(v / k) + 1) * k : v + 1) : (k > 1 ? Math.max(0, Math.floor((v - 1) / k) * k) : v - 1);
+        } else { const e = Math.max(dr, Math.round(max * pct / 100)); v = this._tv + d * e; }
+      }
+      v = Math.max(0, Math.min(max, v));
+      const cap = (this._fv.maxPct || 100) < 100 ? Math.max(1, Math.round(max * this._fv.maxPct / 100)) : max;
+      if (d > 0 && v > cap) v = Math.max(this._tv, cap);
+      this._tv = v;
+      if (typeof onFijnVolume === 'function') onFijnVolume(this._tv, max, 1);
+    },
+    spelerOpenZet(open){ this._spelerOpen = !!open; },
+    fijnVolumeSet(aan, fijn){ this._fv = Object.assign({}, this._fv, { aan: !!aan, fijn: [1.25, 1.5, 1.75, 2, 2.5, 3, 4].includes(+fijn) ? +fijn : 3 }); },
     playerNext(src){ return this._step(1, src); }, playerPrev(src){ return this._step(-1, src); },
     _step(d, src){
       if ((src || this._src) === 'radio') { const f = this._rd.favs; if (!f.length) return 'Zet zenders bij je favorieten (☆) om te wisselen';
