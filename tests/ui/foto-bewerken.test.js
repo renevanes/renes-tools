@@ -201,13 +201,13 @@ const { chromium } = require('playwright'); const path = require('path');
     await pg.evaluate(() => { Android._idc.scene = () => Android._foBeeld(); window.__testIdPages = 1; show('idcopy'); });
     await pg.evaluate(() => idCopyKiezer());
     ok(await until(() => idc.pages.length === 1 && idc.pages[0].auto === true && !idc.loading), 'ID-kopie: voorstel meteen toegepast');
-    ok(/Voorstel toegepast/.test(await pg.textContent('#id-status')) && await pg.isVisible('#id-bewerk'), 'status zegt het, met Bijsnijden en rechtzetten');
+    ok(/Voorstel toegepast/.test(await pg.textContent('#id-status')) && await pg.evaluate(() => !$('#id-bewerk').hidden), 'status zegt het, met Bijsnijden en rechtzetten');
     const opsVoor = await pg.evaluate(() => JSON.stringify(idc.pages[0].ops));
-    await pg.click('#id-bewerk'); ok(await until(() => fbAan() && fb.ops.q[0][0] > 0.05), 'bewerker opent met het toegepaste voorstel (op de pagina zonder bewerking)');
+    await (async(q,x)=>{await q.click('#id-pagmeer');await q.click('#sheet-acts >> text='+x);})(pg,'Bijsnijden en rechtzetten'); ok(await until(() => fbAan() && fb.ops.q[0][0] > 0.05), 'bewerker opent met het toegepaste voorstel (op de pagina zonder bewerking)');
     ok(await pg.evaluate(() => Android._idc.bewerkt.some(x => x.bron)), 'de pagina zonder bewerking opgehaald');
     await pg.click('#fb-orig'); await pg.click('#fb-ok');
     ok(await until(() => idc.pages[0].ops === null && !idc.loading), 'Origineel: geen bewerking meer');
-    await pg.click('#id-bewerk'); await until(() => fbAan()); await pg.click('#fb-auto'); await until(() => /Voorstel:/.test($('#fb-status').textContent)); await pg.click('#fb-ok');
+    await (async(q,x)=>{await q.click('#id-pagmeer');await q.click('#sheet-acts >> text='+x);})(pg,'Bijsnijden en rechtzetten'); await until(() => fbAan()); await pg.click('#fb-auto'); await until(() => /Voorstel:/.test($('#fb-status').textContent)); await pg.click('#fb-ok');
     ok(await until(() => idc.pages[0].ops && !idc.loading), 'opnieuw het voorstel: ' + (opsVoor ? 'ok' : ''));
     // Lukt de bewerking niet (meer), dan gaat de pagina zonder bewerking verder in plaats van vast te lopen
     await pg.evaluate(() => { Android._idc.fout = 'Ongeldige bewerking'; idCopyLoad(); });

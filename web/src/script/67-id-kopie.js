@@ -156,6 +156,7 @@ function idCopyControls(){
   const p=idc.pages[idc.page],blocked=idc.busy||idc.loading;
   $('#id-pick').disabled=blocked||idc.pages.length>=4;$('#id-meer').disabled=blocked||idc.pages.length>=4;
   $('#id-weg').hidden=!idCopyWegKan()||idc.pages.length<2;$('#id-weg').disabled=blocked;
+  $('#id-pagmeer').disabled=blocked;$('.id-balken').classList.toggle('een',idc.pages.length<2);
   $('#id-prev').disabled=blocked||idc.page<=0;$('#id-next').disabled=blocked||idc.page>=idc.pages.length-1;
   {const pg=$('#id-page');pg.textContent=p?(idc.page+1)+'/'+idc.pages.length:'';if(p)pg.setAttribute('aria-label',t('Pagina {n} van {totaal}',{n:idc.page+1,totaal:idc.pages.length}));else pg.removeAttribute('aria-label');}
   $('#id-masks').textContent=p?tn(idCopyVlakken(p).length,'Eén afschermvlak','{n} afschermvlakken'):'';
@@ -240,6 +241,14 @@ function idCopyModus(m){
  * vlakken), Watermerk, Controleren (het voorbeeld van de kopie, per pagina afvinken, maken). Terug = een stap terug. */
 const ID_STAP=['afschermen','watermerk','controleren'];
 function idCopyStap(naam){uiTab('#id-stappen',naam);}
+/* Wat je zelden nodig hebt (draaien, bijsnijden, opnieuw doen, een pagina toevoegen of weghalen) staat onder ⋯ (wens van Rene,
+ * 18-12-2026: één rustige rij boven de foto). De knoppen in #id-pagacties blijven de bron: verborgen, uitgeschakeld of weg in
+ * een losse app (soloHide) volgen vanzelf. */
+function idCopyPagMenu(){
+  if(idc.busy||idc.loading)return;
+  const acts=[...document.querySelectorAll('#id-pagacties button')].filter(b=>!b.hidden&&!b.disabled&&!b.dataset.soloHidden).map(b=>[b.textContent,()=>{if(!b.disabled&&!b.hidden)b.click();},b.dataset.icon]);
+  openSheet(t('Deze pagina'),'',acts);
+}
 /* De foto staat boven alle stappen (wens van Rene, 17-12-2026: per stap het voorbeeld zien); bij Watermerk kleiner. */
 function idCopyStapNu(){const w=$('#id-work');if(w)w.dataset.stap=uiTabNu('#id-stappen')||'afschermen';if(w&&w.dataset.stap!=='afschermen')idc.sel=null;if(idc.meta){idCopyFit();idCopyPaint();idCopyControls();}}
 function idCopyStapTerug(){const i=ID_STAP.indexOf(uiTabNu('#id-stappen'));if($('#id-work').hidden||i<=0)return false;idCopyStap(ID_STAP[i-1]);return true;}

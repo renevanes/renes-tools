@@ -17,13 +17,12 @@
       </div>
       <div class="card id-foto" id="id-foto">
           <div class="id-balken">
-          <div class="id-pagbalk"><button class="icon-btn" id="id-prev" onclick="idCopyPage(-1)" aria-label="Vorige pagina" data-icon="chevron-left"></button><span id="id-page"></span><button class="icon-btn" id="id-next" onclick="idCopyPage(1)" aria-label="Volgende pagina" data-icon="chevron-right"></button><span class="id-vul"></span><button class="icon-btn" id="id-turn-l" onclick="idCopyTurn(-1)" data-icon="rotate-left" aria-label="Naar links draaien" title="Naar links draaien"></button><button class="icon-btn" id="id-turn" onclick="idCopyTurn(1)" data-icon="rotate-right" aria-label="Naar rechts draaien" title="Naar rechts draaien"></button><button class="icon-btn" id="id-bewerk" onclick="idCopyBewerk()" data-icon="crop" aria-label="Bijsnijden en rechtzetten" title="Bijsnijden en rechtzetten" hidden></button><button class="icon-btn" id="id-meer" onclick="idCopyChoose()" data-icon="plus" aria-label="Pagina toevoegen" title="Pagina toevoegen"></button><button class="icon-btn" id="id-weg" onclick="idCopyWegVraag()" data-icon="trash" aria-label="Pagina weghalen" title="Pagina weghalen" hidden></button></div>
-          <div class="id-gereedschap">
-            <div id="id-zoom"></div>
+            <div class="id-pagbalk"><button class="icon-btn" id="id-prev" onclick="idCopyPage(-1)" aria-label="Vorige pagina" data-icon="chevron-left"></button><span id="id-page"></span><button class="icon-btn" id="id-next" onclick="idCopyPage(1)" aria-label="Volgende pagina" data-icon="chevron-right"></button></div>
+            <span class="id-vul"></span>
             <button type="button" class="icon-btn id-modus" id="id-modus-teken" aria-pressed="false" data-icon="edit" aria-label="Vlak tekenen" title="Vlak tekenen" onclick="idCopyModus(idc.modus==='teken'?'schuif':'teken')"></button>
             <button type="button" class="icon-btn" id="id-undo" onclick="idCopyUndo()" aria-label="Ongedaan maken" title="Ongedaan maken">↶</button>
-            <button type="button" class="icon-btn" id="id-redo" onclick="idCopyRedo()" aria-label="Opnieuw doen" title="Opnieuw doen">↷</button>
-          </div>
+            <button type="button" class="icon-btn" id="id-pagmeer" onclick="idCopyPagMenu()" data-icon="more" aria-label="Meer voor deze pagina" title="Meer voor deze pagina" aria-haspopup="dialog"></button>
+            <div id="id-pagacties" hidden><button type="button" id="id-turn-l" onclick="idCopyTurn(-1)" data-icon="rotate-left">Naar links draaien</button><button type="button" id="id-turn" onclick="idCopyTurn(1)" data-icon="rotate-right">Naar rechts draaien</button><button type="button" id="id-bewerk" onclick="idCopyBewerk()" data-icon="crop" hidden>Bijsnijden en rechtzetten</button><button type="button" id="id-redo" onclick="idCopyRedo()" data-icon="repeat">Opnieuw doen</button><button type="button" id="id-meer" onclick="idCopyChoose()" data-icon="plus">Pagina toevoegen</button><button type="button" id="id-weg" onclick="idCopyWegVraag()" data-icon="trash" hidden>Pagina weghalen</button></div>
           </div>
           <div class="id-toon" id="id-toon" role="radiogroup" aria-label="Wat zie je op de foto? Alleen het voorbeeld, niet de kopie">
             <button type="button" class="mini" data-toon="kopie" role="radio" aria-checked="true" onclick="idCopyToonKies('kopie')" title="Zo wordt de kopie: vlakken en watermerk">Kopie</button>
@@ -34,7 +33,7 @@
           <p class="hint" id="id-modus-uitleg"></p>
           <div id="id-scroll" class="idcopyscroll"><div id="id-paper" class="idcopypaper"><img id="id-image" alt="Gekozen pagina van je ID-kopie" draggable="false"><canvas id="id-layer" aria-label="Foto met de zwarte vlakken. Verschuiven: tik op een vlak en sleep het naar de goede plek. Vlak tekenen: sleep over wat weg moet."></canvas></div></div>
           <div class="id-keuze" id="id-keuze" hidden><span id="id-keuze-naam" role="status" aria-live="polite"></span><button type="button" class="mini" id="id-keuze-weg" aria-describedby="id-keuze-naam" onclick="idCopyKeuzeWeg()">Verwijderen</button></div>
-          <p class="note" id="id-masks" aria-live="polite"></p>
+          <div class="id-onder"><p class="note" id="id-masks" aria-live="polite"></p><div id="id-zoom"></div></div>
       </div>
       <div class="card kt-paneel" id="id-stap-afschermen" role="tabpanel" aria-labelledby="id-tab-afschermen">
         <p class="note" id="id-velden-status" role="status" aria-live="polite"></p>

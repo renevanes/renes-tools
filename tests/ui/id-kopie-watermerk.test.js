@@ -9,18 +9,20 @@ const path=require('path');
   const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
   await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
   await p.evaluate(()=>show('idcopy'));
-  assert.equal(await p.isVisible('#id-pick'),true,'eerst kiezen');assert.equal(await p.isVisible('#id-meer'),false);
+  assert.equal(await p.isVisible('#id-pick'),true,'eerst kiezen');assert.equal(await p.isVisible('#id-pagmeer'),false);
   await p.click('#id-pick');await (async()=>{if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');})();
   await p.waitForFunction(()=>idc.pages.length===2&&!idc.loading&&idc.pages[0].herken==='klaar');
   // Bovenaan alleen nog de statusregel; Pagina toevoegen staat bij de pagina's, de schakelaar voor schermafbeeldingen bij Afschermen
   for(const sel of ['#id-pick','.id-intro'])assert.equal(await p.isVisible(sel),false,sel+' weg na het kiezen');
-  assert.equal(await p.isVisible('#id-meer'),true,'Pagina toevoegen bij de pagina\'s');
+  // Eén rij boven de foto (wens van Rene, 18-12-2026): Pagina toevoegen, draaien en bijsnijden onder ⋯
+  {const r=await p.evaluate(()=>{const b=$('.id-balken').getBoundingClientRect();return [b.height,[...document.querySelectorAll('.id-balken > *')].filter(e=>e.offsetParent).every(e=>{const q=e.getBoundingClientRect();return q.top>=b.top-1&&q.bottom<=b.bottom+1;})];});assert.ok(r[0]<=52&&r[1],'één rij: '+r);}
+  await p.click('#id-pagmeer');assert.equal(await p.isVisible('#sheet-acts >> text=Pagina toevoegen'),true,'Pagina toevoegen onder ⋯');assert.equal(await p.isVisible('#sheet-acts >> text=Naar links draaien'),true);await p.evaluate(()=>closeSheet());
   assert.equal(await p.evaluate(()=>$('#id-sa-rij').parentElement.id),'id-meer-body','schermafbeeldingen onder Meer bij Afschermen');
   // De stappen in de volgorde waarin je werkt: Afschermen, Watermerk, Controleren; terug = een stap terug
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#id-stappen [role=tab]')].map(b=>b.textContent)),['1. Afschermen','2. Watermerk','3. Controleren']);
   assert.equal(await p.evaluate(()=>uiTabNu('#id-stappen')),'afschermen','begint bij Afschermen');
   await p.click('#id-naar-merk');assert.equal(await p.evaluate(()=>uiTabNu('#id-stappen')),'watermerk');
-  assert.equal(await p.isVisible('#id-meer'),false,'Pagina toevoegen alleen bij Afschermen');
+  assert.equal(await p.isVisible('#id-pagmeer'),false,'Pagina toevoegen alleen bij Afschermen');
   await p.click('#id-naar-controle');assert.equal(await p.evaluate(()=>uiTabNu('#id-stappen')),'controleren');
   await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>current+'/'+uiTabNu('#id-stappen')),'idcopy/watermerk','terug: een stap terug');
   await p.click('#id-tab-controleren');
