@@ -13,6 +13,9 @@
 # buitenaf en WACHT_SCHERM (3 s) na elk toolscherm; "am start -W" wacht zelf al tot het eerste beeld er is. Een crash
 # die later komt, staat in de logcat van de volgende stap en valt daar op; de laatste stap wacht weer WACHT.
 # ROOK_SCHERMEN="a b c" kiest de toolschermen (standaard alle; de Play-controle neemt een korte lijst).
+# ROOK_DEEL=k/n (keuze van Rene, 18-12-2026: sneller, niets minder getest): alleen deel k van de toolschermen, in
+# aaneengesloten blokken; elk deel installeert en start de app en gaat tot slot terug naar het startscherm. Deel 1 doet
+# ook Home, PDF en Delen, het laatste deel de speler. Alle delen samen = precies de hele test (--delen controleert dat).
 set -uo pipefail
 ZELF=$(readlink -f "$0")
 MANIFEST=${MANIFEST:-$(dirname "$ZELF")/../../app/AndroidManifest.xml}
@@ -191,7 +194,43 @@ EOF
   return $fout
 }
 
+# deel_schermen <k/n> <schermen…>: de schermen van deel k (aaneengesloten blokken, de eerste delen hooguit één meer)
+deel_schermen() {
+  local deel=$1; shift
+  local k=${deel%/*} n=${deel#*/} tot=$# i=0 s
+  [[ "$k" =~ ^[0-9]+$ && "$n" =~ ^[0-9]+$ && $k -ge 1 && $k -le $n ]] || { echo "ROOK_DEEL ongeldig: $deel" >&2; return 1; }
+  local van=$(( (k - 1) * tot / n )) tot_en_met=$(( k * tot / n ))
+  for s in "$@"; do
+    if [ $i -ge $van ] && [ $i -lt $tot_en_met ]; then echo "$s"; fi
+    i=$((i + 1))
+  done
+}
+# Controle: de delen samen zijn precies alle schermen, elk één keer, in dezelfde volgorde
+delen_controle() {
+  local n fout=0 alle samen
+  # shellcheck disable=SC2086 # bewust op spaties splitsen
+  alle=$(printf '%s\n' $ALLE_SCHERMEN)
+  for n in 1 2 3 4; do
+    samen=$(for k in $(seq 1 $n); do
+      # shellcheck disable=SC2086
+      deel_schermen "$k/$n" $ALLE_SCHERMEN; done)
+    [ "$samen" = "$alle" ] || { echo "delen: $n delen samen zijn niet precies alle schermen"; fout=1; }
+  done
+  deel_schermen 3/2 a b >/dev/null 2>&1 && { echo "delen: 3/2 had geweigerd moeten worden"; fout=1; }
+  [ $fout = 0 ] && echo "delen: goed ($(wc -w <<<"$ALLE_SCHERMEN") schermen)"
+  return $fout
+}
+ALLE_SCHERMEN="gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
+    ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
+    checkin betalen cpap loc music notes redial calls contacts auto player pakketten bestanden foto doclezer selftest models \
+    veiligopenen veiligdns bezig agenda-sync bkmap wachtwoordkluis"
+DEEL=${ROOK_DEEL:-1/1}
+EERSTE=ja; LAATSTE=ja
+[ "${DEEL%/*}" = 1 ] || EERSTE=nee
+[ "${DEEL%/*}" = "${DEEL#*/}" ] || LAATSTE=nee
+
 case "${1:-}" in
+  --delen) delen_controle; exit $? ;;
   --manifest) manifest_info; exit $? ;;
   --log) crashregels "$2" "${3:-$(manifest_info | sed -n 1p)}"; exit 0 ;;
   --zelftest) zelftest; exit $? ;;
@@ -206,7 +245,10 @@ mkdir -p "$UIT"
 mapfile -t INFO < <(manifest_info)
 PKG=${INFO[0]:-}; LAUNCHER=${INFO[1]:-}; HOME_ACT=${INFO[2]:-}
 [ -n "$PKG" ] && [ -n "$LAUNCHER" ] || { echo "::error title=Telefoontest::Manifest niet te lezen"; exit 1; }
-echo "Pakket $PKG, startscherm $LAUNCHER, Home ${HOME_ACT:-(geen)}"
+echo "Pakket $PKG, startscherm $LAUNCHER, Home ${HOME_ACT:-(geen)}, deel $DEEL"
+deel_schermen "$DEEL" >/dev/null || { echo "::error title=Telefoontest::ROOK_DEEL ongeldig: $DEEL"; exit 1; }
+# shellcheck disable=SC2086 # bewust op spaties splitsen
+mapfile -t SCHERMEN < <(deel_schermen "$DEEL" ${ROOK_SCHERMEN:-$ALLE_SCHERMEN})
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "Android API $SDK"
 FOUTEN=0
@@ -224,7 +266,7 @@ meet_app() {
 meld() {
   local titel=$1 tekst=$2
   tekst=${tekst//'%'/'%25'}; tekst=${tekst//$'\r'/}; tekst=${tekst//$'\n'/'%0A'}
-  echo "::error title=Telefoontest $titel (API $SDK)::$tekst"
+  echo "::error title=Telefoontest $titel (API $SDK, deel $DEEL)::$tekst"
 }
 
 # De emulator is soms even "offline" voor adb (dan zegt elke adb-opdracht niets). Wacht dan tot hij terug is, zodat een
@@ -296,22 +338,22 @@ adb logcat -c 2>/dev/null || true
 stap 1-start ja -n "$PKG/$LAUNCHER" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
 meet_app na-start
 WACHT_ACT=${WACHT_ACT:-6}
-[ -n "$HOME_ACT" ] && WACHT=$WACHT_ACT stap 2-home ja -n "$PKG/$HOME_ACT"
-# Een paar andere schermen die van buitenaf te openen zijn
-WACHT=$WACHT_ACT stap 3-pdf-zonder-bestand ja -n "$PKG/${LAUNCHER%.*}.PdfViewActivity" -a android.intent.action.VIEW
-WACHT=$WACHT_ACT stap 4-delen-pdf ja -n "$PKG/${LAUNCHER%.*}.PdfShareActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Rooktest"
+if [ "$EERSTE" = ja ]; then
+  [ -n "$HOME_ACT" ] && WACHT=$WACHT_ACT stap 2-home ja -n "$PKG/$HOME_ACT"
+  # Een paar andere schermen die van buitenaf te openen zijn
+  WACHT=$WACHT_ACT stap 3-pdf-zonder-bestand ja -n "$PKG/${LAUNCHER%.*}.PdfViewActivity" -a android.intent.action.VIEW
+  WACHT=$WACHT_ACT stap 4-delen-pdf ja -n "$PKG/${LAUNCHER%.*}.PdfShareActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Rooktest"
+fi
 # Schermen van de tools zelf, via de extra "open" (zoals een snelkoppeling of melding): nieuwere schermen met veel
 # Java achter de brug, en daarna de overige tools (media, opslag, berichten; een tool op slot toont het slotscherm),
-# zodat een startcrash daar hier al opvalt. Korter wachten: de app draait al.
+# zodat een startcrash daar hier al opvalt. Korter wachten: de app draait al. Het nummer volgt de hele lijst.
 WACHT_SCHERM=${WACHT_SCHERM:-3}
-ALLE_SCHERMEN="gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
-    ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
-    checkin betalen cpap loc music notes redial calls contacts auto player pakketten bestanden foto doclezer selftest models \
-    veiligopenen veiligdns bezig agenda-sync bkmap wachtwoordkluis"
 n=5
 # shellcheck disable=SC2086 # bewust op spaties splitsen
 for scherm in ${ROOK_SCHERMEN:-$ALLE_SCHERMEN}; do
-  WACHT=$WACHT_SCHERM stap "$n-$scherm" ja -n "$PKG/$LAUNCHER" --es open "$scherm"
+  if [[ " ${SCHERMEN[*]} " == *" $scherm "* ]]; then
+    WACHT=$WACHT_SCHERM stap "$n-$scherm" ja -n "$PKG/$LAUNCHER" --es open "$scherm"
+  fi
   n=$((n + 1))
 done
 meet_app na-schermen
@@ -320,17 +362,19 @@ stap "$n-terug" ja -n "$PKG/$LAUNCHER" -a android.intent.action.MAIN -c android.
 
 # De speler: starttijd van een aflevering en de volumeknoppen met het scherm uit en op slot. Alleen vastleggen, als
 # laatste (het vergrendelt de emulator): een fout hier laat de test niet falen.
-echo "== speler"
-timeout 300 bash "$(dirname "$ZELF")/speler.sh" "$PKG" "$UIT" "$METINGEN" || echo "speler: niet afgemaakt" >> "$METINGEN"
+if [ "$LAATSTE" = ja ]; then
+  echo "== speler"
+  timeout 300 bash "$(dirname "$ZELF")/speler.sh" "$PKG" "$UIT" "$METINGEN" || echo "speler: niet afgemaakt" >> "$METINGEN"
+fi
 
 # Metingen tonen (logboek Prestaties en stabiliteit); in Actions ook in de samenvatting van de run
-echo "== Metingen (API $SDK)"; cat "$METINGEN"
+echo "== Metingen (API $SDK, deel $DEEL)"; cat "$METINGEN"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  { echo "### Metingen telefoontest (API $SDK)"; echo '```'; cat "$METINGEN"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+  { echo "### Metingen telefoontest (API $SDK, deel $DEEL)"; echo '```'; cat "$METINGEN"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 fi
 
 if [ "$FOUTEN" -gt 0 ]; then
-  echo "Telefoontest (API $SDK): $FOUTEN stap(pen) mislukt; logcat en schermafdrukken staan in het artifact."
+  echo "Telefoontest (API $SDK, deel $DEEL): $FOUTEN stap(pen) mislukt; logcat en schermafdrukken staan in het artifact."
   exit 1
 fi
-echo "Telefoontest (API $SDK): geslaagd"
+echo "Telefoontest (API $SDK, deel $DEEL): geslaagd"

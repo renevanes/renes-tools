@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   telefoon:
-    name: Telefoontest (API ${{ matrix.api }})
+    name: Telefoontest (API ${{ matrix.api }}, deel ${{ matrix.deel }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 70   # ruimte voor één herkansing van de emulator
     strategy:
@@ -34,8 +34,12 @@ jobs:
       matrix:
         # minSdk, Android 15 en het huidige targetSdk: nieuwe systeemregels vóór publicatie controleren.
         api: [24, 35, 36]
+        # De toolschermen in twee helften, elk op een eigen machine (keuze van Rene, 18-12-2026: ±1,5 min sneller,
+        # niets minder getest; tests/telefoon/rooktest.sh, ROOK_DEEL). Deel 1 doet ook Home en PDF, deel 2 de speler.
+        deel: [1, 2]
     env:
       TOOLS: ${{ github.workspace }}/../toolchain
+      ROOK_DEEL: ${{ matrix.deel }}/2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +50,7 @@ jobs:
         run: |
           bash tests/telefoon/rooktest.sh --zelftest
           bash tests/telefoon/rooktest.sh --manifest
+          bash tests/telefoon/rooktest.sh --delen
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -133,7 +138,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: telefoontest-api-${{ matrix.api }}
+          name: telefoontest-api-${{ matrix.api }}-deel-${{ matrix.deel }}
           path: build/telefoon/
           if-no-files-found: ignore
           retention-days: 14
