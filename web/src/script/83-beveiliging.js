@@ -3,8 +3,7 @@
 // buiten: altijd esc() of textContent, nooit als HTML. De brug verandert niets aan de telefoon: weghalen of uitzetten doet
 // Rene zelf in de instellingen van Android, die de app alleen opent.
 const BV_SCHERMEN = ['veilig', 'veiligitem', 'veiligapps', 'veilignet', 'veiligzelf', 'veiligset', 'veiligdns', 'veiligdnsapp', 'veiliggebruik'];
-const BV_TOON = 100;
-let bv = { staat: null, item: '', filter: 'toegang', toon: BV_TOON, net: null, eerste: false };
+let bv = { staat: null, item: '', filter: 'toegang', net: null, eerste: false };
 function bvOud(){ return typeof Android.bvStaat !== 'function'; }
 function bvLaad(){ bv.staat = bvOud() ? {} : (rdJson(Android.bvStaat(), {}) || {}); return bv.staat; }
 function bvUitkomst(){ return (bv.staat && bv.staat.scan) || {}; }
@@ -20,11 +19,11 @@ function bvEnter(name, prev){
     if (!bvOud() && !bv.eerste && !bvUitkomst().t && !bv.staat.bezig && !bv.staat.onleesbaar) { bv.eerste = true; bvScan(); }
   }
   else if (name === 'veiligitem') bviRender();
-  else if (name === 'veiligapps') { if (prev !== 'veiligapps') bv.toon = BV_TOON; bvaRender(); }
+  else if (name === 'veiligapps') { if (prev !== 'veiligapps' && prev !== 'veiligitem') uiPagNul('bva'); bvaRender(); }
   else if (name === 'veilignet') bvnLaad();
   else if (name === 'veiligzelf') bvZelfRender();
   else if (name === 'veiligset') { bvLaad(); bvsRender(); }
-  else if (name === 'veiligdns') { if (prev !== 'veiligdnsapp') bvd.toon = BVD_TOON; bvdRender(); }
+  else if (name === 'veiligdns') { if (prev !== 'veiligdnsapp') uiPagNul('bvd'); bvdRender(); }
   else if (name === 'veiligdnsapp') bvdaRender();
   else if (name === 'veiliggebruik') bvgRender();
 }
@@ -277,9 +276,8 @@ function bviVertrouw(keuze){
 }
 
 /* ---- apps en wat ze mogen ---- */
-function bvaFilter(f){ bv.filter = f; bv.toon = BV_TOON; bvaRender(); }
-function bvaZoek(){ bv.toon = BV_TOON; bvaRender(); }
-function bvaMeer(){ bv.toon += BV_TOON; bvaRender(); }
+function bvaFilter(f){ bv.filter = f; uiPagNul('bva'); bvaRender(); }
+function bvaZoek(){ uiPagNul('bva'); bvaRender(); }
 function bvaRender(){
   document.querySelectorAll('#bva-filter button').forEach(b => { const on = b.dataset.f === bv.filter; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   const u = bvUitkomst(), f = bv.filter;
@@ -298,7 +296,8 @@ function bvaRender(){
   })
     .sort((x, y) => (bvToegang(y).length - bvToegang(x).length) || String(x.naam || '').localeCompare(String(y.naam || '')));
   $('#bva-stand').textContent = !u.t ? t('Scan eerst, dan staan je apps hier.') : tn(apps.length, 'Eén app', '{n} apps');
-  $('#bva-lijst').innerHTML = !u.t ? '' : !apps.length ? uiEmpty('check', t('Geen apps in deze lijst.')) : apps.slice(0, bv.toon).map(a => {
+  const pag = uiPagDeel('bva', apps, bvaRender); // één pagina tegelijk (wens van Rene, 18-12-2026)
+  $('#bva-lijst').innerHTML = !u.t ? '' : !apps.length ? uiEmpty('check', t('Geen apps in deze lijst.')) : pag.rijen.map(a => {
     const toeg = bvToegang(a), bij = [];
     if (!a.installer) bij.push(t('Herkomst onbekend'));
     else if (a.buiten) bij.push(t('niet uit een winkel'));
@@ -306,7 +305,7 @@ function bvaRender(){
     return '<button type="button" class="bv-app" data-pkg="' + esc(a.pkg) + '"><b translate="no">' + esc(a.naam || a.pkg) + '</b>'
       + '<small>' + esc(toeg.length ? toeg.join(', ') : t('Geen gevoelige toegang')) + '</small>' + (bij.length ? '<small class="bv-bij">' + esc(bij.join(' · ')) + '</small>' : '') + '</button>';
   }).join('');
-  $('#bva-meer').hidden = !u.t || apps.length <= bv.toon;
+  uiPagZet('#bva-meer', u.t ? pag.html : '');
   document.querySelectorAll('#bva-lijst .bv-app').forEach(b => b.addEventListener('click', () => bvOpen('app', b.dataset.pkg)));
 }
 

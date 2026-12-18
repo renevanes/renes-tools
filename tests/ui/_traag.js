@@ -1,7 +1,7 @@
 // Wordt vóór elke interfacetest geladen (node -r). UI_WACHT > 1 maakt alle vaste wachttijden in de tests
 // (page.waitForTimeout) zoveel keer langer: voor een trage machine, of bij de tweede poging van een test.
 // Daarnaast: een handeling (click, fill, selectOption …) op iets in een verborgen tabblad van een lang scherm
-// (data-kaarttabs, paneel .kt-paneel) kiest eerst dat tabblad, zoals Rene doet. Alleen voor die tabbladen: wat een test
+// (data-kaarttabs, paneel .kt-paneel) kiest eerst dat tabblad, en in een ingeklapt blok (data-inklap) klapt het dat open, zoals Rene doet. Alleen voor die tabbladen: wat een test
 // met isVisible nakijkt, blijft eerlijk.
 const f = parseFloat(process.env.UI_WACHT || '1');
 {
@@ -12,7 +12,7 @@ const f = parseFloat(process.env.UI_WACHT || '1');
     if (opties && typeof opties === 'object' && (opties.state === 'hidden' || opties.state === 'detached')) return;
     try {
       const h = await p.$(sel); if (!h) return;
-      const ging = await h.evaluate(el => { if (el.closest && el.closest('.kt-paneel[hidden]') && typeof uiOpenTo === 'function') { uiOpenTo(el); return true; } return false; });
+      const ging = await h.evaluate(el => { if (el.closest && el.closest('.kt-paneel[hidden], [data-inklap][hidden]') && typeof uiOpenTo === 'function') { uiOpenTo(el); return true; } return false; });
       if (ging && process.env.UI_TABLOG) console.log('↪ tabblad gekozen voor ' + sel);
       await h.dispose();
     } catch (e) { /* een selector die (nog) niets vindt: gewoon door */ }

@@ -35,17 +35,15 @@ function txLoad(){
   const todo = txRecs.filter(r => !r.done && !r.gone);
   $('#tx-all').textContent = todo.length ? t('Alles uitschrijven ({n})', { n: todo.length }) : t('Alles uitgeschreven');
   $('#tx-all').disabled = !todo.length;
-  // Lange lijst: eerst TX_STAP opnames, Meer tonen telkens evenveel erbij
-  const nog = txRecs.length - txMax;
-  el.innerHTML = txRecs.slice(0, txMax).map((r, i) =>
-    '<button onclick="txOpenIdx(' + i + ')"><span class=r1><b translate="no">' + esc(r.name || r.file) + '</b><time>' + esc(fmtD(r.mtime)) + '</time></span>' +
+  // Geen lange lijst (wens van Rene, 18-12-2026): één pagina opnames tegelijk (uiPagDeel)
+  const pag = uiPagDeel('tx', txRecs, txLoad);
+  el.innerHTML = pag.rijen.map((r, i) =>
+    '<button onclick="txOpenIdx(' + (pag.van + i) + ')"><span class=r1><b translate="no">' + esc(r.name || r.file) + '</b><time>' + esc(fmtD(r.mtime)) + '</time></span>' +
     '<span class=r2>' + (r.kind ? esc(TXKIND[r.kind] || '') + ' · ' : '') + (r.duration ? fmtMs(r.duration) + ' · ' : '') +
     (r.done ? (r.gone ? 'opname verwijderd · ' : '') + '<b class=ok>uitgeschreven</b>' + (r.preview ? ' — ' + esc(r.preview) : '') : 'nog niet uitgeschreven') +
-    '</span></button>').join('') + (nog > 0 ? '<button class="tx-meer" id="tx-meer" onclick="txMeer()"><span class=r1><b>' + esc(t('Meer tonen ({n} nog)', { n: nog })) + '</b></span></button>' : '') ||
+    '</span></button>').join('') + pag.html ||
     '<p class=note style="padding:14px">Geen gespreksopnames gevonden. Zie hieronder hoe je opnemen aanzet.</p>';
 }
-const TX_STAP = 100; let txMax = TX_STAP;
-function txMeer(){ const n = txMax; txMax += TX_STAP; txLoad(); const r = document.querySelectorAll('#tx-list > button[onclick^="txOpenIdx"]')[n]; if (r) r.focus({ preventScroll: true }); }
 function txOpenIdx(i){
   const r = txRecs[i]; if (!r) return;
   if (r.done) { txOpen(r.id); return; }

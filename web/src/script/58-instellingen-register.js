@@ -12,7 +12,7 @@ const setOnV = v => v === 'aan';
 /* Het scherm opnieuw tekenen als het open is */
 function setIf(scr, fn){ if (current === scr || (Array.isArray(scr) && scr.includes(current))) { try { fn(); } catch (e) { } } }
 const SET_ZOOM = [['0', 'Zoals de telefoon'], ['90', 'Kleiner'], ['100', 'Normaal'], ['115', 'Groot'], ['130', 'Groter'], ['150', 'Extra groot'], ['175', 'Maximaal']];
-const SET_PWTOON = [['regel', 'Eén regel die de hele lijst opent'], ['3', '3 tegelijk, daarna Meer tonen'], ['5', '5 tegelijk, daarna Meer tonen'], ['10', '10 tegelijk, daarna Meer tonen'], ['20', '20 tegelijk, daarna Meer tonen'], ['30', '30 tegelijk, daarna Meer tonen']];
+const SET_PWTOON = [['regel', 'Eén regel die de hele lijst opent'], ['3', '3 tegelijk, daarna Alles tonen'], ['5', '5 tegelijk, daarna Alles tonen'], ['10', '10 tegelijk, daarna Alles tonen'], ['20', '20 tegelijk, daarna Alles tonen'], ['30', '30 tegelijk, daarna Alles tonen']];
 const SET_LOCKT = [['0', 'Meteen'], ['30000', '30 seconden'], ['60000', '1 minuut'], ['300000', '5 minuten'], ['900000', '15 minuten'], ['3600000', '1 uur']];
 const SET_RANGE = () => RANGE.map(v => [String(v), v < 60 ? t('{n} seconden', { n: v }) : v === 60 ? t('1 minuut') : t('{n} minuten', { n: fmtNum(v / 60, { maximumFractionDigits: 2 }) })]);
 /* Korte, vaste id uit een willekeurige tekst (een id van een automatisering kan van alles bevatten) */
@@ -62,6 +62,8 @@ const SET_REG = [
     warn: v => setOnV(v) && !hhLees().mag ? t('Geef Tools daarna nog toestemming om de helderheid te wijzigen (Instellingen → Weergave).') : '' },
   { id: 'weergave.tekstgrootte', scr: 'setlook', ctl: '#st-zoom', type: 'keuze', vals: SET_ZOOM, label: 'Tekstgrootte', desc: 'Hoe groot de tekst in de app is.', syn: 'tekst letters lettergrootte groot groter kleiner zoom lezen slechtziend',
     get: () => String(Android.textZoomGet()), set: v => { const z = $('#st-zoom'); z.value = v; stZoom(v); return ''; } },
+  { id: 'weergave.pagina', scr: 'setlook', ctl: '#st-pag', type: 'keuze', vals: [['10', '10 rijen'], ['15', '15 rijen'], ['20', '20 rijen'], ['25', '25 rijen']], label: 'Rijen per pagina', desc: 'Hoeveel rijen een lange lijst per pagina toont.', syn: 'pagina paginas rijen lijst lange lijsten bladeren scrollen',
+    get: () => String(uiPagGrootte()), set: v => { const z = $('#st-pag'); if (z) z.value = v; stPag(v); return ''; } },
   // "zet het licht uit" (een lamp) is geen thema: zonder een themawoord telt de instelling minder zwaar
   { id: 'weergave.thema', scr: 'setlook', ctl: '#st-theme', type: 'keuze', vals: TH_MODES, need: /\b(thema|modus|mode|donker\w*|nacht(modus)?|avond|automatisch|zon|zonsondergang|zonsopkomst|systeem|weergave)\b/,
     alias: { zon: 'sun', zonsondergang: 'sun', zonsopkomst: 'sun', 'met de zon': 'sun', tijd: 'time', 'op tijd': 'time', systeem: 'system', telefoon: 'system', system: 'system', automatic: 'time', 'automatic by time': 'time', sunset: 'sun', dark: 'dark', light: 'light', 'the phone': 'system', phone: 'system' }, needEn: /\b(theme|mode|dark|light|automatic|system|sunset|sunrise|appearance)\b/, label: 'Thema: licht of donker', desc: 'Systeem volgt je telefoon. Licht of Donker: altijd zo. Of automatisch donker: op een vaste tijd, of van zonsondergang tot zonsopkomst.',
@@ -269,11 +271,11 @@ const SET_REG = [
     syn: 'podcast mijn podcasts abonnementen gevolgd luisteren tonen verbergen weergave', synEn: 'podcast my podcasts subscriptions listen show hide layout',
     get: () => setB(!pwCfg().uit.includes('mijn')), set: v => { pwAan('mijn', setOnV(v)); return ''; } },
   { id: 'podcast.weergave.nieuwtoon', scr: 'podsetweergave', ctl: '#pw-nieuw', type: 'keuze', vals: SET_PWTOON,
-    label: 'Podcasts: nieuwe afleveringen als regel of lijst', desc: 'Nieuwe afleveringen op Luisteren als één regel die de hele lijst opent, of als lijst met 3 tot 30 tegelijk; Meer tonen voegt er telkens zoveel aan toe.',
+    label: 'Podcasts: nieuwe afleveringen als regel of lijst', desc: 'Nieuwe afleveringen op Luisteren als één regel die de hele lijst opent, of als lijst met 3 tot 30 tegelijk; Alles tonen opent de hele lijst.',
     syn: 'podcast nieuwe afleveringen aantal hoeveel meer tonen regel lijst weergave', synEn: 'podcast new episodes how many show more row list layout',
     get: () => pwToonWaarde('nieuw'), set: v => { pwToon('nieuw', v); return ''; } },
   { id: 'podcast.weergave.verdertoon', scr: 'podsetweergave', ctl: '#pw-verder', type: 'keuze', vals: SET_PWTOON,
-    label: 'Podcasts: verder luisteren als regel of lijst', desc: 'Verder luisteren op Luisteren als één regel die de hele lijst opent, of als lijst met 3 tot 30 tegelijk; Meer tonen voegt er telkens zoveel aan toe.',
+    label: 'Podcasts: verder luisteren als regel of lijst', desc: 'Verder luisteren op Luisteren als één regel die de hele lijst opent, of als lijst met 3 tot 30 tegelijk; Alles tonen opent de hele lijst.',
     syn: 'podcast verder luisteren aantal hoeveel meer tonen regel lijst weergave bezig', synEn: 'podcast continue listening how many show more row list layout',
     get: () => pwToonWaarde('verder'), set: v => { pwToon('verder', v); return ''; } },
   { id: 'podcast.weergave.mijnals', scr: 'podsetweergave', ctl: '#pw-mijn', type: 'keuze', vals: [['rij', 'Eén rij om opzij te vegen'], ['raster', 'Alle podcasts als raster']],

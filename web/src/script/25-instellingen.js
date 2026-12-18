@@ -56,6 +56,7 @@ function enterSettings(){
   stSoloRender();
   if (typeof tsRender === 'function') tsRender();
   $('#st-zoom').value = String(Android.textZoomGet());
+  { const pg = $('#st-pag'); if (pg) pg.value = String(uiPagGrootte()); }
   { const can = typeof Android.themeColors === 'function' && !!Android.themeColors(), on = can && store.get('dynColor', false);
     $('#st-dyn').classList.toggle('on', on); $('#st-dyn').setAttribute('aria-checked', on ? 'true' : 'false'); $('#st-dyn').disabled = !can;
     $('#st-dyn-sub').textContent = can ? 'Net als Android: de app neemt de kleuren van je achtergrond over' : 'Kan vanaf Android 12; nu vaste kleuren'; }

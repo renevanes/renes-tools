@@ -2,7 +2,7 @@
    Alles wat van GitHub komt (namen, titels, takken, labels) is tekst van buiten: altijd esc() en translate="no".
    Een tik opent de run of het punt in de browser; het adres komt uit de opgehaalde gegevens (Java laat alleen adressen
    van deze repository door), nooit uit het scherm. */
-const gh = { data: null, meer: false, laden: false };
+const gh = { data: null, laden: false };
 const GH_SOORT = {
   bezig: ['⏳', 'ghwarn'], gelukt: ['✓', 'good'], mislukt: ['✗', 'bad'], gestopt: ['■', ''], overgeslagen: ['–', ''], wacht: ['⏸', 'ghwarn']
 };
@@ -53,17 +53,17 @@ function ghRender(){
       esc(ghSoortTekst(st.soort)) + ' · ' + esc(ghWanneer(st.eind || st.start)) + ' · <span translate="no">' + esc(st.tak || '') + '</span>' + later + '</small></span>' +
       '<span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>';
   }).join('');
-  // Recente runs (eerst 12, met Meer tonen)
-  const runs = d.runs || [], toon = gh.meer ? runs : runs.slice(0, 12);
+  // Recente runs: één pagina tegelijk (wens van Rene, 18-12-2026)
+  const runs = d.runs || [], pag = uiPagDeel('gh', runs, ghRender), toon = pag.rijen;
   $('#gh-runs-kaart').hidden = !runs.length;
   // Welke periode de runs beslaan (de nieuwste 100): een taak die zelden draait staat bij Per taak met zijn laatste run
   $('#gh-sinds').textContent = d.sinds ? t('De nieuwste runs, sinds {wanneer}', { wanneer: ghWanneer(d.sinds) }) : '';
   $('#gh-runs').innerHTML = toon.map((x, i) => {
     const [teken, cls] = GH_SOORT[x.soort] || ['?', ''];
-    return '<button class="ghrun" data-gh-run="' + i + '"><span class="ghteken ' + cls + '" aria-hidden="true">' + teken + '</span><span class="ghtxt"><b translate="no">' + esc(x.naam) + ' #' + esc(String(x.nr || '')) + '</b>' +
+    return '<button class="ghrun" data-gh-run="' + (pag.van + i) + '"><span class="ghteken ' + cls + '" aria-hidden="true">' + teken + '</span><span class="ghtxt"><b translate="no">' + esc(x.naam) + ' #' + esc(String(x.nr || '')) + '</b>' +
       '<small><span class="sr-only">' + esc(ghSoortTekst(x.soort)) + ' · </span><span translate="no">' + esc(x.titel || '') + '</span></small><small>' + esc(ghWanneer(x.start)) + ' · <span translate="no">' + esc(x.tak || '') + '</span></small></span></button>';
   }).join('');
-  $('#gh-runs-meer-w').hidden = gh.meer || runs.length <= 12;
+  uiPagZet('#gh-runs-meer-w', pag.html);
   // Open punten (issues) met hun labels
   const punten = d.punten || [];
   $('#gh-punten-kaart').hidden = !punten.length && !d.prs;
@@ -84,7 +84,6 @@ function ghOpen(url){
   if (typeof url !== 'string' || !url.startsWith(repo)) { toast(t('Dit is niet te openen')); return; }
   Android.openUrl(url);
 }
-function ghMeer(){ gh.meer = true; ghRender(); }
 
 /* Melding als iets mislukt: via Signalen (bron "Publiceren en tests"), met de keuzes van Signalen (direct, overzicht, stille uren) */
 function ghMeldingBron(){

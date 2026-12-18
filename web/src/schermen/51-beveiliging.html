@@ -3,7 +3,7 @@
   <div class="hdr"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Beveiligingscheck</h1>
     <button class="icon-btn hset" id="bv-set" data-to="veiligset" aria-label="Instellingen van de Beveiligingscheck"></button>
   </div>
-  <main>
+  <main data-kaarttabs>
     <p class="hint" id="bv-priv">Tools kijkt op je telefoon zelf welke apps en instellingen iemand kunnen laten meekijken. De scan blijft op je telefoon. Een scanrapport bevat alleen categorieën en aantallen en wordt pas verstuurd als je daarvoor kiest. Zo'n scan vindt bekende sporen; hij kan niet bewijzen dat je telefoon schoon is.</p>
     <p class="note" id="bv-oud" hidden>Installeer de nieuwste versie van Tools om de Beveiligingscheck te gebruiken.</p>
     <div class="card bv-kaart" id="bv-kaart">
@@ -16,7 +16,7 @@
       <summary data-icon="check">Dekking van de scan</summary>
       <div class="help-body"><dl class="bv-dl" id="bv-controlelijst"></dl></div>
     </details>
-    <div class="card" id="bv-veranderd" hidden>
+    <div class="card" id="bv-veranderd" hidden data-tab="Bevindingen">
       <h2 style="margin-top:0">Sinds je vorige eigen scan</h2>
       <p id="bv-erbij" class="bv-regel" translate="no" hidden></p>
       <p id="bv-weg" class="bv-regel" translate="no" hidden></p>
@@ -31,7 +31,7 @@
       <div id="bv-lijst"></div>
       <details class="help" id="bv-inorde" hidden><summary data-icon="check" id="bv-inorde-kop">In orde gemarkeerd</summary><div class="help-body" id="bv-inorde-lijst"></div></details>
     </div>
-    <h2>Zelf verder kijken</h2>
+    <h2 data-tab="Verder kijken">Zelf verder kijken</h2>
     <div class="card stlist">
       <button class="strow" id="bv-r-apps" type="button" onclick="show('veiligapps')"><span class="stic"><span class="ui-icon" data-icon="grid" aria-hidden="true"></span></span><span class="sttxt"><b>Apps en wat ze mogen</b><small id="bv-r-apps-s">Nog niet gescand</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="bv-r-dns" type="button" onclick="show('veiligdns')" hidden><span class="stic"><span class="ui-icon" data-icon="globe" aria-hidden="true"></span></span><span class="sttxt"><b>Servercontrole</b><small id="bv-r-dns-s">Uit</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -40,7 +40,7 @@
       <button class="strow" id="bv-r-zelf" type="button" onclick="show('veiligzelf')"><span class="stic"><span class="ui-icon" data-icon="phone" aria-hidden="true"></span></span><span class="sttxt"><b>Zelf nakijken</b><small>Doorschakelen, accounts en gekoppelde apparaten</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="bv-r-link" type="button" onclick="jumpTo('veiligopenen')"><span class="stic"><span class="ui-icon" data-icon="globe" aria-hidden="true"></span></span><span class="sttxt"><b>Een link nakijken</b><small>Veilig openen: is hij wat hij lijkt, en waar gaat hij heen?</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+    <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>De eerste keer dat je de Beveiligingscheck opent, scant Tools meteen. De scan loopt alle apps op je telefoon na, ook apps zonder pictogram. Hij kijkt welke apps kunnen meekijken (toegankelijkheid, meldingen lezen, apparaatbeheer, toetsenbord), welke niet uit een app-winkel komen en of een app op de openbare lijst van bekende stalkerware staat.</p>
       <p>Daarnaast kijkt hij naar instellingen waarmee iemand kan meelezen of iets kan installeren: eigen certificaten, een proxy, een VPN van een andere app, foutopsporing, sporen van root-toegang, de schermvergrendeling en hoe oud de beveiligingsupdate is.</p>
       <p>Een bevinding is een aanwijzing, geen bewijs. Veel gewone apps hebben terecht bijzondere toegang. Herken je iets en klopt het, markeer het dan als in orde: het telt dan niet meer mee.</p>
@@ -89,7 +89,7 @@
     </div>
     <p class="note" id="bva-stand" role="status"></p>
     <div id="bva-lijst"></div>
-    <button class="big ghost" id="bva-meer" type="button" onclick="bvaMeer()" hidden>Meer tonen</button>
+    <div id="bva-meer" hidden></div>
   </main>
 </section>
 <section class="screen" id="s-veilignet">
@@ -124,7 +124,7 @@
     <h2>Per app</h2>
     <p class="note" id="bvd-leeg"></p>
     <div id="bvd-apps"></div>
-    <button class="big ghost" id="bvd-meer" type="button" onclick="bvdMeer()" hidden>Meer tonen</button>
+    <div id="bvd-meer" hidden></div>
     <button class="big ghost" id="bvd-wis" type="button" onclick="bvdWis()" hidden>Bijgehouden servers wissen</button>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Elke app vraagt eerst op waar een server staat (DNS). Die vragen lopen door een VPN die alleen op je telefoon bestaat. Android zegt bij welke app een vraag hoort; Tools noteert de naam van de server en stuurt de vraag daarna ongewijzigd door naar de DNS van je eigen netwerk.</p>

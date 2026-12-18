@@ -294,3 +294,6 @@ details.tg-groep>summary:focus-visible{outline:2px solid var(--primary);outline-
 .doc-kijk.zoom{border:1px solid var(--outline)}
 .doc-kijk.zoom .bz-inhoud>canvas{height:100%}
 .doc-kijk:has(>[hidden]),.doc-kijk:has(>[hidden])+.bz-balk{display:none}
+/* Pagina's onder een lijst (uiPagDeel, 02-patronen.js) */
+.ui-pager .ui-pag-tel{flex-basis:100%;text-align:center;color:var(--muted);font-size:13px;margin-top:2px}
+.ui-pager[hidden]{display:none}

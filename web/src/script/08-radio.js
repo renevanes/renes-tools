@@ -74,7 +74,7 @@ const RD_GENRES = [
   ['Pop', /pop|hits|top ?40|charts/], ['Nieuws en praat', /news|talk|nieuws/], ['Nederlandstalig', /nederlandstalig|levenslied|hollands/],
   ['Dance', /dance|edm|house|techno|trance|hardstyle/], ['Rock', /rock|metal|alternative|indie/], ['Jaren 60–90', /60s|70s|80s|90s|oldies|classic hits|gold/],
   ['Klassiek', /classical|klassiek|opera/], ['Jazz en soul', /jazz|soul|blues|funk|r&b|rnb/], ['Regionaal', /regional|regio|local|lokaal/]];
-let rdGenre = '', rdShown = [], rdListN = 20;
+let rdGenre = '', rdShown = []; // rdShown = de zenders op de pagina van nu (uiPagDeel 'rd')
 function rdGenreOf(name){ const g = RD_GENRES.find(x => x[0] === name); return g ? g[1] : null; }
 function rdRenderGenres(){
   const box = $('#rd-genres'); if (!box) return;
@@ -96,8 +96,7 @@ document.querySelector('#rd-genres').addEventListener('keydown', e => {
   const i = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : Math.max(0, Math.min(bs.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1)));
   rdPickGenre(bs[i].dataset.g); const nb = $('#rd-genres').querySelectorAll('button')[i]; if (nb) nb.focus();
 });
-function rdPickGenre(g){ rdGenre = g; rdListN = 20; rdTabUser = true; rdRender(); }
-function rdListMore(){ rdListN += 20; rdRender(); }
+function rdPickGenre(g){ rdGenre = g; uiPagNul('rd'); rdTabUser = true; rdRender(); }
 function enterRadio(){
   rdFavs = rdJson(Android.radioFavorites(), []);
   if (!rdStations.length) rdStations = rdJson(Android.radioCache(), []);
@@ -114,7 +113,7 @@ window.onRadioStations = function(d){
   // Fout: altijd laten zien (anders blijft "Zoeken…" staan), met de vorige resultaten eronder
   if (d.error) { rdRender(); $('#rd-list').insertAdjacentHTML('afterbegin', '<p class=note style="padding:14px">' + esc(d.error) + '. <a href="#" onclick="Android.radioLoad($(\'#rd-search\').value.trim());return false">Opnieuw</a></p>'); return; }
   rdStations = d.stations || [];
-  rdListN = 20;
+  uiPagNul('rd');
   rdRender();
 };
 function rdRender(){
@@ -127,11 +126,11 @@ function rdRender(){
   rdRenderGenres();
   const re = rdGenreOf(rdGenre);
   const all = re ? rdStations.filter(s => re.test(String(s.tags || '').toLowerCase())) : rdStations;
-  rdShown = all.slice(0, rdListN);
-  $('#rd-list-label').textContent = t(q ? 'Zoekresultaten' : 'Populair in Nederland') + (rdGenre ? ' · ' + rdGenre : '') + (all.length > rdShown.length ? ' (' + all.length + ')' : '');
+  const pag = uiPagDeel('rd', all, rdRender); rdShown = pag.rijen;
+  $('#rd-list-label').textContent = t(q ? 'Zoekresultaten' : 'Populair in Nederland') + (rdGenre ? ' · ' + rdGenre : '') + (pag.n > 1 ? ' (' + all.length + ')' : '');
   $('#rd-list').innerHTML = rdShown.map((s, i) => rdRow(s, 's', i)).join('') ||
     (q || rdStations.length ? '<p class=note style="padding:14px">' + (q ? 'Geen zender gevonden.' : 'Geen zenders in dit genre.') + '</p>' : '<p class="note wacht" style="padding:14px">Zenders laden…</p>');
-  $('#rd-list-more').hidden = all.length <= rdShown.length;
+  uiPagZet('#rd-list-more', pag.html);
 }
 function rdSearchDo(){
   rdTabUser = true; // je zoekt: bij terugkomen blijf je bij Zenders

@@ -26,7 +26,7 @@
       </div>
       <p class="note" id="bs-stand" role="status" aria-live="polite"></p>
       <div class="card bs-lijst" id="bs-lijst" role="list" aria-label="Inhoud van de map"></div>
-      <button class="big ghost" id="bs-meer" type="button" onclick="bsMeer()" hidden>Meer tonen</button>
+      <div id="bs-pag" hidden></div>
     </div>
     <div class="bs-onder" id="bs-keuze" role="toolbar" aria-label="Gekozen bestanden" hidden>
       <span class="bs-ondertxt" id="bs-keuzen" role="status" aria-live="polite"></span>
@@ -59,7 +59,7 @@
   <main>
     <p class="hint" id="bsp-uitleg"></p>
     <div class="card bs-lijst" id="bsp-lijst" role="list" aria-label="In de prullenbak"></div>
-    <button class="big ghost" id="bsp-meer" type="button" onclick="bspMeer()" hidden>Meer tonen</button>
+    <div id="bsp-pag" hidden></div>
     <button class="big ghost" id="bsp-leeg" type="button" onclick="bspLeeg()" data-icon="trash" hidden>Prullenbak leegmaken</button>
   </main>
 </section>

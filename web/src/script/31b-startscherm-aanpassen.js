@@ -63,7 +63,7 @@ function heTab(tab){
   if (typeof heDragCancel === 'function' && heTabNu !== 'tools') heDragCancel();
 }
 /** Vanaf een ander scherm: altijd op Tools beginnen. */
-function heOpen(){ heTab('tools'); enterHomeEdit(); }
+function heOpen(){ heTab('tools'); if (typeof heGrOpen !== 'undefined') heGrOpen.clear(); enterHomeEdit(); }
 (function(){ const l = document.querySelector('#s-homeedit .pctabs'); if (!l) return;
   l.addEventListener('keydown', e => { // pijltjes tussen de tabbladen
     const tabs = [...l.querySelectorAll('[role=tab]')], i = tabs.findIndex(b => b.dataset.tab === heTabNu);

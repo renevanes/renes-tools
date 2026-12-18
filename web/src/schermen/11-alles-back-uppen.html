@@ -146,8 +146,8 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Terugzetten</h1>
   </div>
-  <main>
-    <div class="card" id="bklos">
+  <main data-kaarttabs>
+    <div class="card" id="bklos" data-tab="Alles">
       <h2>Alles uit je backup-map</h2>
       <p class="hint" style="margin-top:0">Zoekt in je backup-map alle gewone onderdelen (instellingen met zenders en podcasts, notities, contacten, routes …) en zet ze in één keer terug. Alleen wat ontbreekt wordt toegevoegd.</p>
       <div id="bklos-res"></div>
@@ -160,13 +160,13 @@
       <p class="note warn" style="margin-top:0">Vervangt alles in Tools door wat in een versleutelde backup met Alle appgegevens staat (met je wachtwoorden, VPN en kluis). Daarna start de app opnieuw.</p>
       <button class="big tonal" id="bk-herstel-btn" onclick="herstelStart()">Alle appgegevens terugzetten</button>
     </div>
-    <div class="flabel stgl" role="heading" aria-level="2">Losse onderdelen</div>
+    <div class="flabel stgl" role="heading" aria-level="2" data-tab="Losse onderdelen">Losse onderdelen</div>
     <p class="hint">Er wordt alleen toegevoegd wat er nog niet is; er wordt niets overschreven of verwijderd, behalve bij het startscherm (de huidige indeling wordt eerst bewaard).</p>
     <div class="card stlist" id="bk-restore-list"></div>
     <div class="card stlist">
       <button class="strow" id="bk-arc-btn" onclick="Android.archivePick()"><span class="stic"><span class="ui-icon" data-icon="lock" aria-hidden="true"></span></span><span class="sttxt"><b>Versleutelde backup openen</b><small class="bk-sumwrap">Kies een onderdeel uit het archief, of pak het uit</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
-    <details class="help"><summary data-icon="info">Welk bestand kies ik?</summary><div class="help-body">
+    <details class="help" data-tabvast><summary data-icon="info">Welk bestand kies ik?</summary><div class="help-body">
       <p>Je kiest het bestand in de backup-map, bijv. Contacten backup/…vcf, Notities/notities.json, Instellingen/instellingen.json, Gesprekken/transcripties.json, Muziek/herkende-nummers.json, Assistent/assistent.json, Slaappraat/slaappraat.json, Check-in/checkin.json of een route in Routes/. Het geluid van Slaappraat komt dan uit de map Slaappraat in je backup-map.</p>
       <p>Het startscherm terugzetten vervangt de indeling van de skin (de huidige wordt eerst bewaard). Widgets en vastgezette snelkoppelingen kunnen niet mee terug.</p>
       <p>Sms'jes en oproepen zet je terug met de app "SMS Backup &amp; Restore"; WhatsApp via WhatsApp-backup → Terugzetten.</p>

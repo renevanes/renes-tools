@@ -302,10 +302,20 @@ function enterHomeEdit(){
       '<div class=heghead><h2 class="hegname-h"><button class="hegname" data-g="' + gi + '" onclick="heRename(+this.dataset.g)" aria-label="' + esc(t(g.name) + ', ' + tn(g.tools.length, '{n} tool', '{n} tools') + ', ' + t('hernoemen')) + '">' + esc(g.name) + '<small>' + tn(g.tools.length, '{n} tool', '{n} tools') + ' · ✎</small></button></h2>' +
       '<button class="mv" data-g="' + gi + '" onclick="heGroupMove(+this.dataset.g,-1)"' + (gi === 0 ? ' disabled' : '') + ' aria-label="' + t('Groep {naam} omhoog', { naam: esc(t(g.name)) }) + '">↑</button>' +
       '<button class="mv" data-g="' + gi + '" onclick="heGroupMove(+this.dataset.g,1)"' + (gi === n - 1 ? ' disabled' : '') + ' aria-label="' + t('Groep {naam} omlaag', { naam: esc(t(g.name)) }) + '">↓</button>' +
-      '<button class="mv more" data-g="' + gi + '" onclick="heGroupMenu(+this.dataset.g)" aria-label="' + t('Groep {naam}: meer', { naam: esc(t(g.name)) }) + '">⋯</button></div>' +
-      '<div class="helist" data-g="' + gi + '" role="list" aria-label="' + esc(g.name) + '">' + g.tools.map(tk => heRow(c, tk, false)).join('') +
+      '<button class="mv more" data-g="' + gi + '" onclick="heGroupMenu(+this.dataset.g)" aria-label="' + t('Groep {naam}: meer', { naam: esc(t(g.name)) }) + '">⋯</button>' +
+      '<button class="mv heopen" data-g="' + gi + '" onclick="heGroupOpen(+this.dataset.g)" aria-expanded="' + heGrOpen.has(gi) + '" aria-controls="he-body-' + gi + '" aria-label="' + esc(t('Tools van {naam}', { naam: t(g.name) })) + '">' + uiIcon(heGrOpen.has(gi) ? 'up' : 'chevron-down') + '</button></div>' +
+      '<div class="hebody" data-inklap id="he-body-' + gi + '"' + (heGrOpen.has(gi) ? '' : ' hidden') + '><div class="helist" data-g="' + gi + '" role="list" aria-label="' + esc(g.name) + '">' + g.tools.map(tk => heRow(c, tk, false)).join('') +
       (g.tools.length ? '' : '<div class="hedrop" role="listitem">Leeg: sleep hier een tool naartoe, of tik op Tool toevoegen.</div>') + '</div>' +
-      '<button class="linkish headd" data-g="' + gi + '" onclick="heAddTo(+this.dataset.g)">+ Tool toevoegen</button></div>').join('');
+      '<button class="linkish headd" data-g="' + gi + '" onclick="heAddTo(+this.dataset.g)">+ Tool toevoegen</button></div></div>').join('');
+}
+/* Geen lange pagina (wens van Rene, 18-12-2026): de groepen staan dicht, met het aantal tools in de kop; open klappen met
+   het pijltje. Wat open staat alleen in het geheugen, weer dicht bij binnenkomen van buiten (heOpen). Een tool die naar
+   een groep gaat, klapt die groep open. */
+const heGrOpen = new Set();
+function heGroupOpen(gi){
+  if (heGrOpen.has(gi)) heGrOpen.delete(gi); else heGrOpen.add(gi);
+  enterHomeEdit();
+  const b = document.querySelector('#he-groups .heopen[data-g="' + gi + '"]'); if (b) b.focus({ preventScroll: true });
 }
 /** Bewaren en opnieuw tonen; focus = waar de focus daarna heen moet (de knop van de tool of groep), voor een schermlezer. */
 function heSaveEdit(c, msg, focus){
@@ -372,7 +382,7 @@ function homeTegelZet(tk, doel, na){
   undoToast(fav && !nuFav ? t('{naam} verplaatst en uit favorieten', { naam: heName(tk) }) : !fav && nuFav ? t('★ {naam} staat nu bij de favorieten', { naam: heName(tk) }) : t('{naam} verplaatst', { naam: heName(tk) }),
     () => homeSave(was));
 }
-function heMoveTo(tk, gi){ const c = homeCfg(); if (heMoveToIn(c, tk, gi)) heSaveEdit(c, t('{naam} staat nu in {groep}', { naam: heName(tk), groep: t(c.groups[gi].name) }), '#he-groups [data-t="' + tk + '"] button.more'); }
+function heMoveTo(tk, gi){ const c = homeCfg(); heGrOpen.add(gi); if (heMoveToIn(c, tk, gi)) heSaveEdit(c, t('{naam} staat nu in {groep}', { naam: heName(tk), groep: t(c.groups[gi].name) }), '#he-groups [data-t="' + tk + '"] button.more'); }
 /** Menu bij een tool (ook vanaf een tegel op het startscherm). */
 function heToolMenu(tk, fav){
   const c = homeCfg(), gi = heGroupOf(c, tk), off = c.hidden.includes(tk);

@@ -68,7 +68,7 @@ const BK_ZMAP = { 'Uit eten & drinken': 'Representatie', 'Vervoer': 'Reis- en au
   'Boodschappen': 'Overige zakelijke kosten', 'Zorg': 'Overige zakelijke kosten', 'Kleding': 'Overige zakelijke kosten', 'Persoonlijke verzorging': 'Overige zakelijke kosten',
   'Vrije tijd & sport': 'Overige zakelijke kosten', 'Kinderen & onderwijs': 'Overige zakelijke kosten', 'Huisdieren': 'Overige zakelijke kosten', 'Overig': 'Overige zakelijke kosten' };
 
-let bk = { geimporteerd: new Set(), st: null, store: null, tab: 'overzicht', lijstN: 100, catCache: new Map(), eigen: new Set(), aiBezig: false, aiDoel: '', aiTekst: '', voorstellen: null, aanraak: 0, tmr: null };
+let bk = { geimporteerd: new Set(), st: null, store: null, tab: 'overzicht', catCache: new Map(), eigen: new Set(), aiBezig: false, aiDoel: '', aiTekst: '', voorstellen: null, aanraak: 0, tmr: null };
 
 const bkVandaag = () => window.BK_VANDAAG || rgToday(); // vandaag in de app-zone (Regio en taal)
 function bkEuro(c, teken){
@@ -325,7 +325,7 @@ function bkLaad(){
 }
 /** Alles uit het geheugen en van het scherm. */
 function bkVergeet(){
-  bk.store = null; bk.catCache.clear(); bk.eigen = new Set(); bk.voorstellen = null; bk.aiTekst = ''; bk.lijstN = 100;
+  bk.store = null; bk.catCache.clear(); bk.eigen = new Set(); bk.voorstellen = null; bk.aiTekst = ''; uiPagNul('bk');
   for (const id of ['#bk-overzicht', '#bk-lijst', '#bk-regels', '#bk-budgetten', '#bk-rekeningen', '#bk-imports', '#bk-ai-cat-uit', '#bk-ai-uit']) { const e = $(id); if (e) e.replaceChildren(); }
   for (const id of ['#bk-rek', '#bk-cat']) { const e = $(id); if (e) e.replaceChildren(); }
   for (const id of ['#bk-lijst-telling', '#bk-periode-txt', '#bk-ai-status', '#bk-zonder', '#bk-tijd', '#bk-uitleg']) { const e = $(id); if (e) e.textContent = ''; }
@@ -384,7 +384,7 @@ function bkTab(tt){
   $('#bk-filters').hidden = tt === 'beheer';
   bkRender();
 }
-function bkPeriode(){ $('#bk-eigen').hidden = $('#bk-periode').value !== 'eigen'; bk.lijstN = 100; bkRender(); }
+function bkPeriode(){ $('#bk-eigen').hidden = $('#bk-periode').value !== 'eigen'; uiPagNul('bk'); bkRender(); }
 function bkRekeningen(){
   const s = $('#bk-rek'), was = s.value, acc = [...new Set(bk.store.tx.map(tt => tt.acc))].sort();
   s.replaceChildren();
@@ -544,7 +544,7 @@ function bkLijnGrafiek(reeks){
     + '<path d="' + d + '" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>'
     + '<text x="' + P + '" y="' + (H - 2) + '">' + esc(bkEuroKort(lo)) + '</text><text x="' + (W - P) + '" y="' + (H - 2) + '" text-anchor="end">' + esc(t('hoogst {bedrag}', { bedrag: bkEuroKort(hi) })) + '</text></svg>';
 }
-function bkNaarCat(c){ bkTab('boekingen'); bkCatSelect(); $('#bk-cat').value = c; bkLijstRender(); }
+function bkNaarCat(c){ bkTab('boekingen'); bkCatSelect(); $('#bk-cat').value = c; uiPagNul('bk'); bkLijstRender(); }
 
 // ---------- boekingen ----------
 function bkCatSelect(){
@@ -572,7 +572,7 @@ function bkGefilterd(){
 }
 function bkLijstRender(){
   if (!bk.store) return;
-  const l = bkGefilterd(), toon = l.slice(0, bk.lijstN);
+  const l = bkGefilterd(), pag = uiPagDeel('bk', l, bkLijstRender), toon = pag.rijen; // één pagina tegelijk (wens van Rene, 18-12-2026)
   let som = 0; for (const tt of l) som += tt.a;
   $('#bk-lijst-telling').textContent = tn(l.length, '{n} boeking', '{n} boekingen') + ' · ' + t('samen {bedrag}', { bedrag: bkEuro(som, true) });
   let h = '', dag = '';
@@ -582,9 +582,8 @@ function bkLijstRender(){
     h += '<button class="bk-tx" onclick="bkTx(' + jsq(tt.id) + ')"><span class="bk-naam"><b translate="no">' + esc(tt.cp || tt.ci || t('Onbekend')) + '</b><small>' + esc(t(bkCat(tt))) + (opDag ? '' : ' · ' + esc(bkDatum(tt.d))) + (tt.n ? ' · ' + esc(tt.n) : tt.ds ? ' · ' + esc(tt.ds) : '') + '</small></span><span class="bk-bedrag ' + (tt.a > 0 ? 'bk-plus' : '') + '">' + esc(bkEuro(tt.a, true)) + '</span></button>';
   }
   $('#bk-lijst').innerHTML = h || '<p class="note" style="margin:8px 0">Geen boekingen gevonden.</p>';
-  $('#bk-meer').hidden = l.length <= bk.lijstN;
+  uiPagZet('#bk-meer', pag.html);
 }
-function bkMeer(){ bk.lijstN += 200; bkLijstRender(); }
 function bkVind(id){ return bk.store && bk.store.tx.find(tt => tt.id === id); }
 function bkTx(id){
   const tt = bkVind(id); if (!tt) return;
@@ -599,7 +598,7 @@ function bkTx(id){
     ['Categorie wijzigen', () => bkKiesCat(id, false), 'edit'],
     [t('Altijd zo indelen: {naam}', { naam: bkSleutel(tt).slice(0, 30) || t('deze naam') }), () => bkKiesCat(id, true), 'repeat'],
     [tt.n ? 'Notitie wijzigen' : 'Notitie toevoegen', () => askInput('Notitie', 'Alleen voor jezelf, versleuteld bewaard.', tt.n || '', 'Bewaren', v => { tt.n = String(v || '').slice(0, 200); if (!tt.n) delete tt.n; bkSave(); bkRender(); }), 'notes'],
-    ['Andere boekingen van deze naam', () => { bkTab('boekingen'); $('#bk-cat').value = ''; $('#bk-zoek').value = (tt.cp || tt.ci || '').slice(0, 40); bkLijstRender(); }, 'search']
+    ['Andere boekingen van deze naam', () => { bkTab('boekingen'); $('#bk-cat').value = ''; $('#bk-zoek').value = (tt.cp || tt.ci || '').slice(0, 40); uiPagNul('bk'); bkLijstRender(); }, 'search']
   ]);
 }
 function bkKiesCat(id, regel){
@@ -749,7 +748,7 @@ function bkEigenNieuw(){
 }
 function bkEigenWeg(i){ bk.store.eigen.splice(i, 1); bkHerbereken(); bkRekeningen(); bkSave(); bkRender(); }
 /** Vanuit het overzicht naar alleen privé of alleen zakelijk. */
-function bkZicht(soort){ const s = $('#bk-rek'); if ([...s.options].some(o => o.value === soort)) { s.value = soort; bk.lijstN = 100; bkRender(); scrollTo(0, 0); } }
+function bkZicht(soort){ const s = $('#bk-rek'); if ([...s.options].some(o => o.value === soort)) { s.value = soort; uiPagNul('bk'); bkRender(); scrollTo(0, 0); } }
 function bkWis(){
   askConfirm('Alle bankgegevens wissen?', 'Alle afschriften, regels, budgetten en de sleutel worden van deze telefoon verwijderd. Dit kan niet ongedaan worden gemaakt.', 'Wissen', () => {
     if (!bk.st || !bk.st.open) { toast('Ontgrendel eerst; daarna kun je wissen'); return; }

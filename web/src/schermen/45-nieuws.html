@@ -15,8 +15,8 @@
       <button role="radio" aria-checked="false" data-v="bewaard" onclick="nwFilter('bewaard')">Bewaard</button>
     </div>
     <div class="nw-zoek">
-      <select class="sel" id="nw-bron" aria-label="Bron" onchange="nwRender()"></select>
-      <input class="search" id="nw-zoek" type="search" placeholder="Zoek in het nieuws" aria-label="Zoek in het nieuws" oninput="nwRender()">
+      <select class="sel" id="nw-bron" aria-label="Bron" onchange="uiPagNul('nw'); nwRender()"></select>
+      <input class="search" id="nw-zoek" type="search" placeholder="Zoek in het nieuws" aria-label="Zoek in het nieuws" oninput="uiPagNul('nw'); nwRender()">
     </div>
     <div id="nw-lijst"></div>
     <div id="nw-mcp" class="nw-mcp" hidden></div>
