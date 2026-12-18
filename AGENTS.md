@@ -486,6 +486,8 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   maar oplossen: meestal een startcrash door build-tools, targetSdk of Java-code. Na elk toolscherm wacht hij 3 s
   (`WACHT_SCHERM`; `am start -W` wacht al op het eerste beeld): een latere crash valt op in de volgende stap. De
   Play-controle loopt alleen een korte lijst toolschermen langs (`ROOK_SCHERMEN`); alle schermen doet de Telefoontest.
+  Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
+  Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
   **Bouwen en testen** draait op elke branch behalve main (daar test Publiceren hetzelfde en meer), en bij een pull
   request alleen de snelle controles (het bouwen en testen gebeurt al bij de push van de branch; een fork wel helemaal).
   Publiceren slaat de emulators over als er sinds de laatste versie niets aan de app veranderde (taak `wijziging`).
@@ -616,7 +618,7 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    `CHANGELOG`, `VERSION_NAME`/`VERSION_CODE`, `seenVersion`, Wat is er nieuw, `show(.info.)` e.d. noemt, plus `prestaties`; keuze van
    Rene, 17-12-2026: dat deed eerst 10 minuten alles opnieuw binnen het slot, en bij drukte liep de wachtrij op tot een
    half uur). Leest een nieuwe test versie of wijzigingslog, noem dan een van die namen erin. Anders draait hij alles; de
-   Java-tests draait hij altijd (`WebSigTest` controleert de echte handtekening). `tests/publicatie-voorbereiden.sh` bewaakt dat.
+   Java-tests draait hij altijd; bij precies dezelfde vingerafdruk alleen `WebSigTest` (de echte handtekening; de andere slaagden al bij het voorbereiden, anders is er geen vingerafdruk; `JVM_ALLEEN` in `run-jvm.sh`, keuze van Rene 18-12-2026). `tests/publicatie-voorbereiden.sh` bewaakt dat.
    Een interfacetest die iets van de Java-tests nodig heeft (archieven in `herstel`, `sec`) slaat lokaal over als dat
    ontbreekt, maar faalt in CI (`process.env.CI`): daar draaien de Java-tests altijd eerst.
 5. **Kun je zelf niet pushen** (bijv. Codex in de cloud, of weigert je sessie de push naar main; zie stap 10 van
