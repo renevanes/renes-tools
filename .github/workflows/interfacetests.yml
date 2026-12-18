@@ -56,6 +56,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ inputs.source_sha }}
+          filter: blob:none
           persist-credentials: false   # npm-pakketten draaien later; geen token achterlaten
 
       - name: Samenvoegen, versie en wijzigingslog zoals bij publiceren
