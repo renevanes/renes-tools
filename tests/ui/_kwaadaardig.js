@@ -184,6 +184,18 @@ async function kwaadSchermen(b, taal) {
     try { A._cm.open = true; A._cm.records = [{ id: 'r1', type: 'persoon', label: 'Zoë Jansen', revision: 1, fields: { naam: 'Jansen', voornamen: 'Zoë' } }]; } catch (e) { }
     // Toiletten: opgehaalde plekken (namen en openingstijden uit een bron van buiten) en een plek om te zoeken
     try { A._wc.ingesteld = true; A._wc.cache = JSON.parse(JSON.stringify(A._wc.data)); wcPunt = { lat: 51.9231, lon: 4.487, bron: 'kaart' }; } catch (e) { }
+    // Leesbare WhatsApp-chats (namen en berichten van anderen)
+    try { A._wr.hasKey = true; A._wr.contacts = true; A._mkDemo(); } catch (e) { }
+    // Facturen: een leverancier met een website en een uit de mail (naam, adres en herkenning van buiten)
+    try {
+      A._fa.lev.push({ id: 'kw1', sjabloon: 'kpn-zakelijk', naam: 'Leverancier Website', soort: 'website', startUrl: 'https://leverancier.example', schema: 'uit' },
+        { id: 'kw2', sjabloon: 'uitmail', naam: 'Leverancier Mail', soort: 'uitmail', nieuw: true, bronnen: ['gmail'], schema: 'uit', herken: { domeinen: ['leverancier.example'], afzenders: ['factuur@leverancier.example'] } });
+    } catch (e) { }
+    // E-reader: een boek (titel, schrijver, hoofdstukken en tekst uit het bestand)
+    try {
+      A._erBooks.push({ id: 'kwboek', title: 'Boek van buiten', author: 'Schrijver van buiten', language: 'nl', chapters: ['Hoofdstuk één', 'Hoofdstuk twee'], toc: [{ title: 'Inhoud één', chapter: 0 }], format: 'EPUB', chapter: 0, offset: 0, last: Date.now() });
+      A._erTexts.kwboek = ['Tekst van het eerste hoofdstuk.', 'Tekst van het tweede hoofdstuk.'];
+    } catch (e) { }
   });
   r.zelftest = await kwaadZelftest(pg);
   r.ids = await pg.evaluate(() => [...document.querySelectorAll('section.screen')].map(s => s.id.slice(2)));
