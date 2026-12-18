@@ -20,9 +20,9 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
     ok(t0.length >= 2 && t0[0].endsWith('*'), tag + 'Avond en slapen: tabbladen, het eerste gekozen (' + t0 + ')');
     ok(await pg.evaluate(() => { const p = document.getElementById('s-podsetavond-kt-p-0'); return p.getAttribute('role') === 'tabpanel' && !!p.querySelector('#ps-zk'); }), tag + 'de kaarten staan in hun paneel, met hun eigen id');
     // Een kaart die verborgen wordt: zijn tabblad verdwijnt; weer zichtbaar = weer terug
-    const zk = await pg.evaluate(async () => { const z = $('#ps-zk'), h = $('#ps-hh'), was = [z.hidden, h.hidden]; z.hidden = h.hidden = true; await new Promise(r => setTimeout(r, 30));
+    const zk = await pg.evaluate(async () => { const z = $('#ps-zk'), h = $('#ps-hh'), m = $('#ps-avmax'), was = [z.hidden, h.hidden, m.hidden]; z.hidden = h.hidden = m.hidden = true; await new Promise(r => setTimeout(r, 30));
       const weg = document.getElementById('s-podsetavond-kt-tab-0').hidden, nu = document.querySelector('#s-podsetavond-kt-tabs [aria-selected=true]').id;
-      z.hidden = was[0]; h.hidden = was[1]; await new Promise(r => setTimeout(r, 30)); return [weg, nu, document.getElementById('s-podsetavond-kt-tab-0').hidden === (was[0] && was[1])]; });
+      z.hidden = was[0]; h.hidden = was[1]; m.hidden = was[2]; await new Promise(r => setTimeout(r, 30)); return [weg, nu, document.getElementById('s-podsetavond-kt-tab-0').hidden === (was[0] && was[1] && was[2])]; });
     ok(zk[0] && zk[1] !== 's-podsetavond-kt-tab-0' && zk[2], tag + 'alles in een tabblad verborgen: geen tabblad, een ander gekozen');
     await pg.click('#s-podsetavond-kt-tab-2'); await pg.waitForTimeout(80);
     ok(await pg.isVisible('#ps-slp') && !(await pg.isVisible('#ps-slt')), tag + 'tikken op een tabblad toont alleen dat paneel');

@@ -396,6 +396,12 @@
       </select></div>
       <p class="hint" id="ps-fvu" role="status"></p>
     </div>
+    <div class="card" id="ps-pvk" hidden>
+      <h2><span class="ui-icon" data-icon="headphones" aria-hidden="true"></span>Volume per podcast</h2>
+      <div class="sw"><span>Elke podcast zijn eigen volume<small>Apart voor overdag en de avond</small></span><button class="tg" id="ps-pv" role="switch" aria-checked="false" onclick="psPv()" aria-label="Elke podcast zijn eigen volume"></button></div>
+      <p class="hint" id="ps-pv-u" role="status"></p>
+      <button class="big ghost" id="ps-pv-weg" onclick="psPvVergeet()" style="display:none">Alle bewaarde volumes vergeten</button>
+    </div>
     <div class="card" id="ps-gelijk" hidden>
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
       <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe: een harde reclame wordt zachter, een stem die wegvalt harder. Werkt op deze telefoon (oordopjes, luidspreker, Bluetooth), niet op een Chromecast.</p>
@@ -468,6 +474,13 @@
         <div class="sw"><span>Alleen op de luidspreker van de telefoon<small>Niet met een koptelefoon of via Bluetooth, zoals in de auto</small></span><button class="tg" id="ps-zacht-ls" role="switch" aria-checked="false" onclick="psZachtLs()" aria-label="Zacht beginnen alleen op de luidspreker van de telefoon"></button></div>
       </div>
       <p class="hint" id="ps-zacht-u" role="status"></p>
+    </div>
+    <div class="card" id="ps-avmax" hidden>
+      <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Hoogste volume 's avonds</h2>
+      <p class="hint">In de avond (en met de avondmodus aan) gaan de volumeknoppen en de schuif in de speler niet harder dan dit, ook bij de radio en voorlezen; het maximumvolume bij Geluid geldt altijd. Zachter kan altijd.</p>
+      <label class="f" for="ps-avmax-pct">Niet harder dan</label>
+      <input type="range" id="ps-avmax-pct" min="0" max="20" step="1" value="0" oninput="psAvMaxTxt()" onchange="psAvMax()" aria-describedby="ps-avmax-t" style="width:100%">
+      <p class="hint" id="ps-avmax-t" role="status"></p>
     </div>
     <div class="card" id="ps-hh" hidden>
       <h2><span class="ui-icon" data-icon="eye" aria-hidden="true"></span>Scherm 's avonds zacht</h2>

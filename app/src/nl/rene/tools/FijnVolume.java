@@ -104,7 +104,7 @@ final class FijnVolume {
      * is de schaal intussen anders, bijv. Fijner volume net uit, dan omrekenen: nooit ineens veel harder). klaar = losgelaten.
      */
     static void schuifNaar(Context c, int n, int schaal, boolean klaar) {
-        int mp = maxPct(c);
+        int mp = grensNu(c);
         FijnVolume f = speler();
         List<FijnVolume> l = new ArrayList<>();
         if (f != null) l.add(f); else for (FijnVolume x : levend()) if (x.bezig) l.add(x); // niets speelt: alle gepauzeerde gelijk houden
@@ -139,7 +139,7 @@ final class FijnVolume {
         int r = richting > 0 ? 1 : richting < 0 ? -1 : 0;
         if (r == 0) return schuif(c);
         int pct = spelerKiesPct(spelerPct(c), stapPct(c));
-        int mp = maxPct(c);
+        int mp = grensNu(c);
         FijnVolume f = huidig();
         if (f != null && f.bezig && f.max > 0) {
             f.stapMetPct(r, pct, mp);
@@ -165,7 +165,7 @@ final class FijnVolume {
         losSnelle = reeks(losSnelle, losVorigeDruk < 0 ? -1 : nu - losVorigeDruk, r == losVorigeRichting);
         losVorigeDruk = nu; losVorigeRichting = r;
         int pct = kiesPct(stapPct(c), snelPct(c), snelNa(c), losSnelle, vast);
-        return stapZonderSpeler(c, r, pct, maxPct(c));
+        return stapZonderSpeler(c, r, pct, grensNu(c));
     }
 
     private static int[] stapZonderSpeler(Context c, int r, int pct, int mp) {
@@ -247,7 +247,7 @@ final class FijnVolume {
     static int spelerPct(int p) { return p == SPELER_FIJN ? SPELER_FIJN : p <= 0 ? SPELER_ZELFDE : Math.min(STAP_MAX, p); }
     static int maxPct(int p) { return p <= 0 || p >= MAX_MAX ? MAX_MAX : Math.max(MAX_MIN, p); }
     static int bovengrens(int totaal, int maxPct) {
-        int m = maxPct(maxPct);
+        int m = maxPct <= 0 || maxPct >= MAX_MAX ? MAX_MAX : maxPct; // geen ondergrens: de avondgrens kan lager zijn dan MAX_MIN
         return m >= MAX_MAX || totaal <= 0 ? totaal : Math.max(1, Math.min(totaal, Math.round(totaal * m / 100f)));
     }
 
@@ -263,6 +263,11 @@ final class FijnVolume {
     static int snelNa(Context c) { return snelNa(Player.prefs(c).getInt("volSnelNa", SNEL_NA)); }
     static int spelerPct(Context c) { return spelerPct(Player.prefs(c).getInt("volSpelerPct", SPELER_ZELFDE)); }
     static int maxPct(Context c) { return maxPct(Player.prefs(c).getInt("volMaxPct", MAX_STANDAARD)); }
+    /** De bovengrens die nu geldt: het maximumvolume, en in de avond (of met de avondmodus) ook het hoogste volume 's avonds
+     *  (PodcastVolume, wens van Rene 17-12-2026). Dat kan lager zijn dan MAX_MIN. */
+    static int grensNu(Context c) { return laagste(maxPct(c), PodcastVolume.grens(c)); }
+    /** De laagste van het maximumvolume en de avondgrens (0 = geen avondgrens). Zuiver. */
+    static int laagste(int maxPct, int avondPct) { int m = maxPct(maxPct); return avondPct > 0 && avondPct < m ? avondPct : m; }
 
     static void perDrukZet(Context c, String w) {
         String d = perDruk(w);
@@ -568,7 +573,7 @@ final class FijnVolume {
         if (snelle == 0 && !mag()) { vernieuw(); return; } // gecachet (5 s): geen Binder-vertraging bij elke druk
         if (snelle == 0 && (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400)) volg(); // alleen nakijken als er geen recente eigen druk was
         int pct = kiesPct(stapPct, snelPct, snelNa, snelle, vast);
-        naarNu(doelStap(niveau, max, k, druk, r, pct, maxPct), false);
+        naarNu(doelStap(niveau, max, k, druk, r, pct, laagste(maxPct, PodcastVolume.grens(app))), false); // ook het hoogste volume 's avonds
     }
 
     /** Een losse stap (vanuit de knoppen in de speler) met een opgegeven percentage (0 = één fijn stapje). */
