@@ -147,5 +147,56 @@ public class BestandenTest {
         boolean teVeel = false;
         try { Bestanden.paden("[\"a\",\"b\"]", 1); } catch (Bestanden.Fout e) { teVeel = true; }
         check(teVeel && Bestanden.paden("[\"a\"]", 1).size() == 1, "paden: begrensd");
+
+        // ---------- zoeken in alle mappen ----------
+        File zk = new File(root, "Zoek"); zk.mkdirs();
+        schrijf(new File(zk, "Jaarverslag 2026.pdf"), "j");
+        schrijf(new File(zk, "diep/dieper/verslag jaar.docx"), "v");
+        schrijf(new File(zk, ".verborgen/verslag.txt"), "h");
+        schrijf(new File(zk, "anders.txt"), "a");
+        new File(zk, "Verslagen").mkdirs();
+        Bestanden.naarPrul(root, new File(zk, "anders.txt"), nu); // in de prullenbak: niet vinden
+        Bestanden.Treffers t = Bestanden.zoek(root, zk, "verslag JAAR", false, 100, System.currentTimeMillis() + 5000, null);
+        java.util.Set<String> namen = new java.util.HashSet<>();
+        for (int i = 0; i < t.items.length(); i++) namen.add(t.items.getJSONObject(i).getString("p") + "|" + t.items.getJSONObject(i).getString("n"));
+        check(namen.contains("Zoek|Jaarverslag 2026.pdf") && namen.contains("Zoek/diep/dieper|verslag jaar.docx") && namen.size() == 2 && !t.afgekapt,
+                "zoeken: alle woorden, elke volgorde, ook in diepe mappen (" + namen + ")");
+        Bestanden.Treffers t2 = Bestanden.zoek(root, zk, "verslag", true, 100, System.currentTimeMillis() + 5000, null);
+        boolean verb = false, map = false;
+        for (int i = 0; i < t2.items.length(); i++) { JSONObject o = t2.items.getJSONObject(i); if (o.getString("p").endsWith(".verborgen")) verb = true; if (o.getBoolean("d") && "Verslagen".equals(o.getString("n"))) map = true; }
+        check(verb && map, "zoeken: verborgen alleen als dat aan staat, mappen tellen ook");
+        Bestanden.Treffers t3 = Bestanden.zoek(root, root, "verslag", true, 2, System.currentTimeMillis() + 5000, null);
+        check(t3.items.length() == 2 && t3.afgekapt, "zoeken: begrensd in aantal");
+        Bestanden.Treffers t4 = Bestanden.zoek(root, root, "verslag", true, 100, System.currentTimeMillis() + 5000, () -> true);
+        check(t4.items.length() == 0 && t4.afgekapt, "zoeken: stopt als een nieuwere vraag komt");
+        check(Bestanden.zoek(root, root, "   ", true, 100, System.currentTimeMillis() + 5000, null).items.length() == 0, "zoeken: lege vraag vindt niets");
+        boolean prulGevonden = false;
+        Bestanden.Treffers t5 = Bestanden.zoek(root, root, "anders", true, 100, System.currentTimeMillis() + 5000, null);
+        for (int i = 0; i < t5.items.length(); i++) if (t5.items.getJSONObject(i).getString("p").toLowerCase(java.util.Locale.ROOT).contains("prullenbak")) prulGevonden = true;
+        check(!prulGevonden, "zoeken: niet in de prullenbak");
+        try {
+            Files.createSymbolicLink(new File(zk, "rondje").toPath(), zk.toPath());
+            Bestanden.Treffers t6 = Bestanden.zoek(root, zk, "jaarverslag", false, 100, System.currentTimeMillis() + 5000, null);
+            check(t6.items.length() == 1, "zoeken: niet door een symbolische link (geen rondjes)");
+        } catch (UnsupportedOperationException | IOException e) { System.out.println("· symbolische links kunnen hier niet"); }
+
+        // ---------- een reeks foto's (vorige en volgende) ----------
+        check(Bestanden.beeldNamen(java.util.Arrays.asList("a.jpg", "b.pdf", "c.PNG", "../d.jpg", "a.jpg", "e.heic"), 10).equals(java.util.Arrays.asList("a.jpg", "c.PNG", "e.heic")),
+                "reeks: alleen foto's met een geldige naam, zonder dubbele");
+        File f1 = new File(zk, "1.jpg"), f2 = new File(zk, "2.jpg"), f3 = new File(zk, "3.jpg");
+        schrijf(f1, "1"); schrijf(f2, "2"); schrijf(f3, "3");
+        long k = 1_000_000;
+        String tok = BeeldReeks.maak(java.util.Arrays.asList(f1, f2, f3), 0, k);
+        check(tok != null && tok.matches("[0-9a-f]{2,40}"), "reeks: een token");
+        check(!BeeldReeks.kan(tok, -1, k) && BeeldReeks.kan(tok, 1, k), "reeks: aan het begin geen vorige");
+        f2.delete();
+        check(BeeldReeks.stap(tok, 1, k) == 2, "reeks: een weggehaalde foto slaat hij over");
+        check(BeeldReeks.stap(tok, 1, k) == -1 && BeeldReeks.neem(tok, k).at == 2, "reeks: aan het eind blijft hij staan");
+        check(BeeldReeks.stap(tok, -1, k) == 0, "reeks: terug");
+        check(BeeldReeks.neem(tok, k + BeeldReeks.GELDIG_MS + 1) == null && BeeldReeks.stap(tok, 1, k + BeeldReeks.GELDIG_MS + 1) == -1, "reeks: vervalt");
+        check(BeeldReeks.maak(new java.util.ArrayList<>(), 0, k) == null && BeeldReeks.neem("onbekend", k) == null, "reeks: leeg of onbekend");
+        String[] veel = new String[BeeldReeks.MAX + 1];
+        for (int i = 0; i < veel.length; i++) veel[i] = BeeldReeks.maak(java.util.Arrays.asList(f1), 0, k);
+        check(BeeldReeks.neem(veel[0], k) == null && BeeldReeks.neem(veel[veel.length - 1], k) != null, "reeks: hooguit MAX tegelijk");
     }
 }

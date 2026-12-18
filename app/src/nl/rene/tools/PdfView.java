@@ -40,6 +40,8 @@ public final class PdfView extends View implements GestureDetector.OnGestureList
         void onTap();
         void onLink(PdfDoc.Link l);
         void onScrolled(int page);
+        /** Vegen naar links (+1) of rechts (-1) op een niet vergrote pagina, alleen als setVeeg aan staat. */
+        void onSwipe(int d);
     }
 
     /** Een scherp getekend stuk van een pagina bij inzoomen (plek in documentcoördinaten bij zoom 1). */
@@ -408,8 +410,16 @@ public final class PdfView extends View implements GestureDetector.OnGestureList
         return true;
     }
 
+    private boolean veeg;
+    /** Vegen naar de vorige of volgende foto (een reeks uit Bestanden). */
+    void setVeeg(boolean aan) { veeg = aan; }
+
     @Override public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
         if (scaling) return false;
+        if (veeg && host != null && z <= zMin * 1.05f && Math.abs(vx) > 2 * Math.abs(vy) && Math.abs(vx) > 600 * dp) {
+            host.onSwipe(vx < 0 ? 1 : -1);
+            return true;
+        }
         scroller.fling(Math.round(sx), Math.round(sy), Math.round(-vx), Math.round(-vy), Math.round(minX()), Math.round(maxX()), Math.round(minY()), Math.round(maxY()));
         postInvalidateOnAnimation();
         return true;

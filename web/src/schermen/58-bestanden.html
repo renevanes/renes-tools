@@ -10,6 +10,10 @@
       <button class="big tonal" type="button" onclick="bsToegang()">Toegang geven</button>
     </div>
     <div id="bs-start" hidden>
+      <form class="bs-balk" id="bs-zoekallesform" onsubmit="event.preventDefault();bsZoekAlles()" hidden>
+        <input class="search" id="bs-zoekalles" type="search" placeholder="Zoeken in alle bestanden" aria-label="Zoeken in alle bestanden" autocomplete="off" enterkeyhint="search">
+        <button class="icon-btn" type="submit" aria-label="Zoeken"><span class="ui-icon" data-icon="search" aria-hidden="true"></span></button>
+      </form>
       <div class="card stlist" id="bs-plekken"></div>
       <h2 class="bs-kop" id="bs-snelkop">Snel naar</h2>
       <div class="card stlist" id="bs-snel"></div>
@@ -20,9 +24,14 @@
     <div id="bs-map" hidden>
       <nav class="bs-pad" id="bs-pad" aria-label="Waar je bent"></nav>
       <div class="bs-balk">
-        <input class="search" id="bs-zoek" type="search" placeholder="Zoeken in deze map" aria-label="Zoeken in deze map" autocomplete="off" oninput="bsZoek()">
+        <input class="search" id="bs-zoek" type="search" placeholder="Zoeken" aria-label="Zoeken" autocomplete="off" oninput="bsZoek()">
         <button class="icon-btn" id="bs-sorteer" type="button" onclick="bsSorteerMenu()" aria-label="Sorteren"><span class="ui-icon" data-icon="sort" aria-hidden="true"></span></button>
         <button class="icon-btn" id="bs-nieuw" type="button" onclick="bsNieuweMap()" aria-label="Nieuwe map"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button>
+      </div>
+      <div class="chips sm bs-bereik" id="bs-bereik" role="group" aria-label="Waar zoeken" hidden>
+        <button type="button" data-bereik="map" aria-pressed="false" onclick="bsBereikKies('map')">Deze map</button>
+        <button type="button" data-bereik="sub" aria-pressed="false" onclick="bsBereikKies('sub')">Met mappen eronder</button>
+        <button type="button" data-bereik="overal" aria-pressed="false" onclick="bsBereikKies('overal')">Overal</button>
       </div>
       <p class="note" id="bs-stand" role="status" aria-live="polite"></p>
       <div class="card bs-lijst" id="bs-lijst" role="list" aria-label="Inhoud van de map"></div>
@@ -48,7 +57,8 @@
     </div>
     <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Blader door de opslag van je telefoon (en een SD-kaart of USB-stick als die erin zit). Tik op een map om erin te gaan; terug gaat een map omhoog.</p>
-      <p>Tik op een bestand om het te openen: PDF's en foto's in de viewer van Tools, Word, Excel, tekst, e-mail en zip in de Documentlezer, audio en video in de speler. Andere bestanden openen met een app die je kiest. Er komt geen kopie buiten Tools.</p>
+      <p>Zoeken: bovenaan het begin zoek je in alle bestanden; in een map kies je onder het zoekveld of je alleen in die map zoekt, ook in de mappen eronder of overal. Zoeken kijkt naar de naam, met alle woorden in elke volgorde.</p>
+      <p>Tik op een bestand om het te openen: PDF's en foto's in de viewer van Tools (bij foto's in een map met vorige en volgende: de pijlen of vegen), Word, Excel, tekst, e-mail en zip in de Documentlezer, audio en video in de speler. Andere bestanden openen met een app die je kiest. Er komt geen kopie buiten Tools.</p>
       <p>Met ⋯ bij een bestand of map kun je openen met een andere app, delen, hernoemen, kopiëren, verplaatsen, naar de documentenkluis sturen en verwijderen. Lang drukken kiest een bestand; daarna tik je er meer aan en doe je alles tegelijk. Kopiëren en verplaatsen: ga naar de map waar het heen moet en tik op <b>Hier plakken</b>.</p>
       <p>Verwijderen gaat eerst naar de prullenbak (een verborgen map op dezelfde opslag) en is daar terug te zetten. Na het aantal dagen dat je bij de instellingen kiest, is het voorgoed weg.</p>
     </div></details>
@@ -88,6 +98,14 @@
         <option value="grootte">Grootte (grootste eerst)</option>
         <option value="soort">Soort</option>
       </select>
+      <div class="bss-zoek">
+        <label class="f" for="bss-bereik">Zoeken in een map</label>
+        <select class="sel" id="bss-bereik" onchange="bssBewaar('bereik')">
+          <option value="map">Alleen in die map</option>
+          <option value="sub">Ook in de mappen eronder</option>
+          <option value="overal">Overal</option>
+        </select>
+      </div>
       <div class="sw"><span>Mappen bovenaan</span><button class="tg" id="bss-mappen" role="switch" aria-checked="true" aria-label="Mappen bovenaan" onclick="togUi(this);bssBewaar('mappenEerst')"></button></div>
       <div class="sw"><span>Verborgen bestanden tonen<small>Bestanden en mappen waarvan de naam met een punt begint</small></span><button class="tg" id="bss-verborgen" role="switch" aria-checked="false" aria-label="Verborgen bestanden tonen" onclick="togUi(this);bssBewaar('verborgen')"></button></div>
     </div>

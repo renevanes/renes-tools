@@ -14,6 +14,17 @@
 .bs-hoofd{flex:1;min-width:0;display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 8px;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;border-radius:8px;-webkit-user-select:none;user-select:none}
 .bs-ic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--chip);color:var(--on-chip)}
 .bs-rij.gekozen .bs-ic{background:var(--primary);color:var(--on-primary)}
+/* Soort bestand: een eigen kleur per soort (kleurrollen van Check-in plus drie eigen, met een tint voor donker) */
+:root{--bs-amber:#8A5A00;--bs-teal:#00696E;--bs-pink:#A4386E}
+@media (prefers-color-scheme: dark){:root{--bs-amber:#F4BE48;--bs-teal:#80D4D9;--bs-pink:#FFB0CD}}
+.bs-ic[data-c]{--bc:var(--qc);position:relative;background:color-mix(in srgb,var(--bc) 15%,var(--card));color:var(--bc)}
+@media (prefers-color-scheme: dark){.bs-ic[data-c]{background:color-mix(in srgb,var(--bc) 24%,var(--card))}}
+.bs-ic[data-c="amber"]{--bc:var(--bs-amber)}.bs-ic[data-c="teal"]{--bc:var(--bs-teal)}.bs-ic[data-c="pink"]{--bc:var(--bs-pink)}
+.bs-ic .ui-icon{width:22px;height:22px}
+.bs-ic.met-label{flex-direction:column;gap:0}
+.bs-ic.met-label .ui-icon{width:18px;height:18px;margin-top:2px}
+.bs-label{font-size:9.5px;font-weight:800;letter-spacing:.02em;line-height:1.1;margin-top:1px}
+.bs-bereik{margin:0 0 6px}
 .bs-tx{flex:1;min-width:0}
 .bs-tx b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .bs-tx small{display:block;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}

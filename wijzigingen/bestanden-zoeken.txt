@@ -1,0 +1,3 @@
+Bestanden: duidelijke pictogrammen per soort bestand (PDF, Word, Excel, foto's, muziek, apps en meer), elk met een eigen kleur.
+Bestanden: zoeken over alle mappen heen, in een map met of zonder de mappen eronder, of overal (ook op de SD-kaart).
+Bestanden: foto's in een map openen met vorige en volgende (pijlen of vegen) in de viewer.
