@@ -43,7 +43,9 @@ case "${1:-}" in
     [ "$code" = 0 ] || { echo "Bouwen op de achtergrond mislukt (code $code)"; exit 1; }
     ;;
   mislukt)
-    [ -f "$KLAAR" ] && [ "$(cat "$KLAAR")" != 0 ]
+    [ -f "$KLAAR" ] && [ "$(cat "$KLAAR")" != 0 ] || exit 1
+    echo "== Bouwen op de achtergrond mislukt (code $(cat "$KLAAR")); laatste uitvoer:"
+    tail -n 80 "$LOG" || true
     ;;
   *)
     echo 'Gebruik: achtergrond.sh start <commando…> | wacht | mislukt'; exit 2
