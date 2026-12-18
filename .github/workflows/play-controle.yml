@@ -69,6 +69,14 @@ jobs:
           echo 'testsleutel-alleen-voor-ci' > keys/keystore.pass
           keytool -genkeypair -keystore keys/release.p12 -storetype PKCS12 -alias release -storepass:file keys/keystore.pass -keypass:file keys/keystore.pass -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=CI-test'
           bash tests/telefoon/achtergrond.sh start ${{ matrix.bouwen }}
+      # Het systeembeeld van de emulator (±1,5 GB) uit de cache van GitHub: downloaden bij Google duurt ±1,5 minuut,
+      # de cache ±20 s. Zelfde beeld als sdkmanager zou halen; ontbreekt het, dan haalt de emulator-runner het zelf.
+      - name: Systeembeeld van de emulator uit de cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-${{ matrix.api }}/google_apis/x86_64
+          key: systeembeeld-${{ matrix.api }}-google_apis-x86_64-v1
+
       - name: KVM aanzetten
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

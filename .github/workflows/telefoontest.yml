@@ -79,6 +79,14 @@ jobs:
       - name: App bouwen op de achtergrond
         run: bash tests/telefoon/achtergrond.sh start ./build.sh
 
+      # Het systeembeeld van de emulator (±1,5 GB) uit de cache van GitHub: downloaden bij Google duurt ±1,5 minuut,
+      # de cache ±20 s. Zelfde beeld als sdkmanager zou halen; ontbreekt het, dan haalt de emulator-runner het zelf.
+      - name: Systeembeeld van de emulator uit de cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-${{ matrix.api }}/google_apis/x86_64
+          key: systeembeeld-${{ matrix.api }}-google_apis-x86_64-v1
+
       # De emulator draait alleen snel genoeg met KVM
       - name: KVM aanzetten
         run: |
