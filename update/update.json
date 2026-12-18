@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.403",
-  "versionCode": 404,
+  "versionName": "1.404",
+  "versionCode": 405,
   "nativeLevel": 336,
   "web": "index.html",
-  "webSha256": "05e6b4120f7ff99cb080815d5d3f116d17594f26f8458df2c351b4b79d6549ff",
+  "webSha256": "9d7652f9cc53726fc43a23c5a4f0eb77feb0fd2659afcb3e34dd51f0b3866a23",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "4634c3ae5097df1ba6241363543e6fe27833fff6b8f5a795b312d7b8b2abba5c",
-  "apkBytes": 34050199,
+  "apkSha256": "5f4be4394fda0f20ef1e2e937eb2002405f99a9ea43551f68e6846cd9ab937e3",
+  "apkBytes": 34054295,
   "changelog": [
+    {
+      "version": "1.404",
+      "date": "2026-12-18",
+      "changes": [
+        "ID-kopie: de knoppen boven de foto staan nu in één rij. Draaien, bijsnijden, opnieuw doen en een pagina toevoegen of weghalen vind je onder ⋯; vergroten staat onder de foto. Zo blijft er meer ruimte over voor de lijst met velden."
+      ]
+    },
     {
       "version": "1.403",
       "date": "2026-12-18",
@@ -160,15 +167,8 @@
       "changes": [
         "Ontvangen verzoek ondertekenen: een formulier dat de andere ouder in een PDF-lezer invulde (met formuliervelden of annotaties) opent nu gewoon. Tools zet wat erop staat vanzelf vast in de pagina, zodat je kunt ondertekenen zonder eerst zelf een vlakke kopie te maken."
       ]
-    },
-    {
-      "version": "1.384",
-      "date": "2026-12-16",
-      "changes": [
-        "Formulieren: nieuw \"Ontvangen verzoek ondertekenen\". Tools zoekt een reistoestemming die de andere ouder mailde in Gmail (standaard de laatste 7 dagen, instelbaar), zet je gegevens, datum, plaats en handtekening als toestemminggever erop, maakt een paspoortkopie met BSN, strook en QR afgeschermd en zet een conceptantwoord met beide bijlagen in Gmail klaar. Versturen doe je zelf. Geef daarvoor bij Facturen → Instellingen → Koppelingen → Google ook het recht \"concepten klaarzetten\"."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-404-4634c3ae5097.apk",
-  "webSig2": "Z9FmgORyDaqT75CPWr6lHEEm2OzPfe3siKLvWjHP/D5UQ0I+a9d00F2yGZbr3+dblHJ59WSR2YXBTIZjpsSKpyL2Xekq9RsFvXPomiafF/wMGRcvp15Mx+JRAFaqI7DKYETxVkbjpgux15jgvdHMrLMZfCxeobRG6Cq0l+TbZ+hQiMj4Z05pzcHJv+RwD5kSTTz962dvLXc7gA5EyaCuLb/Mo9c+sEqQT9p62TNGEEDxmyiD5cLy2hY+1wCYP45QXTX3SZmfqJ79gK1Xq1B/hR30qS9wsUEQ3cWsunzfymCyTJpTnSA/gDxVPyekZLmC5ZmiWze3qV8r7QIFQ039Hu1/dmM2oPRYm22GhRAPMLCOuH7gX8AVPUOZJHe1h+nWzbSLMP6YwKnIVIu+IMbEmHlFMj5wujMi9WF1VnZLxiVAEouMz0+nRn8iZLovc0XoX6+bfiv9Cqxg+oUj0f8rKhQ4ytdScIST4Bc8G74erFGl+AxWwV1ajtSV3pRjm2Oc"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-405-5f4be4394fda.apk",
+  "webSig2": "HGBCDh2jy4lscbhFEI5hF/qkpuoy+YmEpxM9XL1QQsQzral24K1BLP8k+iKVwkrY6Ax+HtkYZoWhhzE0RVCGKNC66+g/NEzHVhMnfTlPURYYW2+NXB/MudyUBUtZnz1FIf2wcsd87SCHJtN1OTXvULvjEq5hnu5ADIDCcaxIFCOw7W7MPh200g0mzlxs99PhhN3j3pfUXlqlCbHs8HHhf1356xPnNRKH0k/X43CuLF+SetCI/OJc4BFUpA5r/Abgknyjqq5UqZKL6n+J0I2D6izPp/4XzZewe+A1BeSxUrpmTQqkmmCTQcFXCcU7SwX4ewo//aXmS7qHk/+l3z72ySWjF9w0+bKw5GPveOMhpPSYqy+9Rz4Z1iW8LlYiwdya1YoaebfZQKA0y/hz+qrf+2Y+q7U3Mx9BA1sPuUMdRYWZKodF8XmuRApWSIO3tCXIcBjYp41spaaDfUJS4xVDee7Nue4THPK3IS8/1z+DokJtS1oGJNUEHGelyKFkkbTK"
 }

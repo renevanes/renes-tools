@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.404",
+    "date": "2026-12-18",
+    "changes": [
+      "ID-kopie: de knoppen boven de foto staan nu in één rij. Draaien, bijsnijden, opnieuw doen en een pagina toevoegen of weghalen vind je onder ⋯; vergroten staat onder de foto. Zo blijft er meer ruimte over voor de lijst met velden."
+    ]
+  },
+  {
     "version": "1.403",
     "date": "2026-12-18",
     "changes": [
