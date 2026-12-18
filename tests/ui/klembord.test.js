@@ -251,8 +251,9 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     ok(await wacht(async () => (await web.textContent('#in')).includes('terug!')), 'rechtstreeks: telefoon → browser');
     ok(verkeer.length === 0, 'rechtstreeks: niets langs ntfy.sh');
     ok(await web.evaluate(() => kbPagina.leesAntwoord('1a~abc~def~xx~h,1.2.3.4,1') === null && kbPagina.leesAntwoord('1a~abcd~defg~' + 'A'.repeat(43) + '~h,<b>,1') === null), 'pagina: een vreemd antwoord telt niet');
-    await app.click('#kb-stop');
+    await app.evaluate(() => { show('klembordset'); show('home'); }); // weg via de instellingen: één keer stoppen, het afscheid gaat nog mee
     ok(await wacht(async () => (await web.isVisible('#klaar')) && /Tools heeft de sessie gestopt/.test(await web.textContent('#klaar-tekst'))), 'rechtstreeks: Tools stopt, het afscheid komt nog aan');
+    ok(await app.evaluate(() => Android._kb.s === null), 'rechtstreeks: sessie in Tools weg');
   }
   // Meedoen via een link (#1n~sleutel): de pagina neemt de sleutel over en haalt hem uit het adres
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push('pagina 2: ' + e.message));

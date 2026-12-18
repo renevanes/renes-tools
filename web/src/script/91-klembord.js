@@ -119,9 +119,9 @@ function kbPlak(){
 function kbAdresKopieer(){ if (typeof Android.klembordAdresKopieer === 'function') { Android.klembordAdresKopieer(); toast(t('Adres gekopieerd')); } }
 function kbStop(){
   const pc = kb.pc, dc = kb.dc;
-  kb.afscheid = dc; // het afscheid van Java komt pas daarna (onKlembordUit)
+  if (dc) kb.afscheid = dc; // het afscheid van Java komt pas daarna (onKlembordUit)
   if (!kbOud()) Android.klembordStop();
-  kb.pc = null; kb.dc = null; kb.qr = '';
+  kb.pc = null; kb.dc = null; kb.qr = ''; kb.st = null; // gestopt: ook vanaf een ander scherm niet nog eens
   if (pc) setTimeout(() => { if (kb.afscheid === dc) kb.afscheid = null; try { pc.close(); } catch (e) { } }, 600); // eerst nog het afscheid naar de pagina
   kb.getoond.clear();
   if (current === 'klembord') kbRender();
