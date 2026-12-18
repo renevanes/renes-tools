@@ -26,6 +26,8 @@ function bsIcoon(it){
   if (e === 'apk') return 'download';
   return 'document';
 }
+/** Stukjes tekst met een puntje ertussen (vertaald als geheel, niet aan elkaar geplakt). */
+function bsSamen(...delen){ return delen.filter(Boolean).reduce((a, b) => t('{a} · {b}', { a, b })); }
 function bsPadVan(naam){ return bs.pad ? bs.pad + '/' + naam : naam; }
 
 function bsEnter(name, prev){
@@ -68,7 +70,7 @@ function bsStart(){
   (d.snel || []).forEach(s => sn.appendChild(bsStRij(s.icoon || 'folder', namen[s.pad] || s.pad, s.pad, () => bsGa(s.plek, s.pad), false)));
   $('#bs-snel').hidden = $('#bs-snelkop').hidden = !(d.snel || []).length;
   const n = d.prullenbak || 0;
-  $('#bs-prulstand').textContent = (n ? tn(n, 'Eén item', '{n} items') : t('Leeg')) + ' · ' + (d.inst && d.inst.prullenbak === false
+  $('#bs-prulstand').textContent = bsSamen(n ? tn(n, 'Eén item', '{n} items') : t('Leeg'), d.inst && d.inst.prullenbak === false
     ? t('uit: verwijderen is meteen voorgoed') : tn((d.inst && d.inst.dagen) || 30, 'Eén dag bewaard', '{n} dagen bewaard'));
 }
 /* Een rij zoals in een overzicht (.strow). gegevens = de naam komt van de telefoon (niet vertalen). */
@@ -122,8 +124,7 @@ function bsMap(){
   if (bs.fout) { stand.textContent = bs.fout; $('#bs-meer').hidden = true; return; }
   const l = bsGesorteerd(), zoek = ($('#bs-zoek').value || '').trim();
   const mappen = l.filter(i => i.d).length;
-  stand.textContent = !bs.items.length ? '' : t('{mappen} · {bestanden}', { mappen: tn(mappen, 'Eén map', '{n} mappen'), bestanden: tn(l.length - mappen, 'één bestand', '{n} bestanden') })
-    + (bs.meer ? ' · ' + t('niet alles getoond') : '');
+  stand.textContent = !bs.items.length ? '' : bsSamen(tn(mappen, 'Eén map', '{n} mappen'), tn(l.length - mappen, 'één bestand', '{n} bestanden'), bs.meer && t('niet alles getoond'));
   if (!l.length) {
     box.innerHTML = zoek ? uiEmpty('search', t('Niets gevonden in deze map.')) : uiEmpty('folder', t('Deze map is leeg.'));
     $('#bs-meer').hidden = true; return;
@@ -133,11 +134,11 @@ function bsMap(){
 }
 function bsInfoTekst(it){
   const wanneer = it.t ? fmtDT(it.t, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-  return it.d ? (wanneer ? t('Map · {wanneer}', { wanneer }) : t('Map')) : [fmtSize(it.s || 0), wanneer].filter(Boolean).join(' · ');
+  return it.d ? (wanneer ? t('Map · {wanneer}', { wanneer }) : t('Map')) : bsSamen(fmtSize(it.s || 0), wanneer);
 }
 function bsRij(it){
   const kies = bs.keuze.size > 0, gekozen = bs.keuze.has(it.n);
-  const rij = document.createElement('div'); rij.className = 'bs-rij' + (gekozen ? ' gekozen' : ''); rij.setAttribute('role', 'listitem');
+  const rij = document.createElement('div'); rij.className = 'bs-rij'; rij.classList.toggle('gekozen', gekozen); rij.setAttribute('role', 'listitem');
   const b = document.createElement('button'); b.type = 'button'; b.className = 'bs-hoofd';
   if (kies) b.setAttribute('aria-pressed', String(gekozen));
   const ic = document.createElement('span'); ic.className = 'bs-ic'; ic.innerHTML = uiIcon(gekozen ? 'check' : bsIcoon(it));
@@ -236,9 +237,9 @@ function bsInfo(it){
   if (!r.ok) { toast(r.fout || t('Dat lukte niet')); return; }
   const regels = [t('Waar: {plek}', { plek: bsPlekNaam(bs.plek) + '/' + bsPadVan(it.n) }),
     t('Grootte: {grootte}', { grootte: fmtSize(r.s || 0) + (r.afgekapt ? '+' : '') })];
-  if (r.d) regels.push(tn(r.n || 0, 'Eén bestand erin', '{n} bestanden erin') + (r.afgekapt ? ' ' + t('(of meer)') : ''));
+  if (r.d) regels.push(r.afgekapt ? t('{n} of meer bestanden erin', { n: fmtNum(r.n || 0) }) : tn(r.n || 0, 'Eén bestand erin', '{n} bestanden erin'));
   if (r.t) regels.push(t('Gewijzigd: {wanneer}', { wanneer: fmtDT(r.t) }));
-  openSheet(it.n, regels.join(' · '), [[t('Sluiten'), () => {}, 'close']]);
+  openSheet(it.n, bsSamen(...regels), [[t('Sluiten'), () => {}, 'close']]);
   ['#sheet-title', '#sheet-sub'].forEach(s => { const e = $(s); if (e) e.setAttribute('translate', 'no'); });
 }
 
@@ -328,8 +329,8 @@ function bspRender(){
   $('#bsp-uitleg').textContent = r.fout ? r.fout : uit ? t('De prullenbak staat uit: wat je nu verwijdert, is meteen voorgoed weg.')
     : tn(r.dagen || 30, 'Wat hier ligt, is na één dag voorgoed weg.', 'Wat hier ligt, is na {n} dagen voorgoed weg.');
   box.textContent = '';
-  $('#bsp-leeg').hidden = !items.length;
-  if (!items.length) { box.innerHTML = uiEmpty('trash', t('De prullenbak is leeg.')); $('#bsp-meer').hidden = true; return; }
+  $('#bsp-leeg').hidden = !items.length && !r.fout;
+  if (!items.length) { if (r.fout) { $('#bsp-meer').hidden = true; return; } box.innerHTML = uiEmpty('trash', t('De prullenbak is leeg.')); $('#bsp-meer').hidden = true; return; }
   const meer = ((bs.d && bs.d.plekken) || []).length > 1;
   items.slice(0, bs.pmax).forEach(it => {
     const rij = document.createElement('div'); rij.className = 'bs-rij'; rij.setAttribute('role', 'listitem');
@@ -340,8 +341,9 @@ function bspRender(){
     const sm = document.createElement('small');
     const waar = document.createElement('span'); waar.setAttribute('translate', 'no'); waar.textContent = (meer ? it.plekNaam + '/' : '') + (it.pad || '');
     const wanneer = document.createElement('span');
-    wanneer.textContent = ' · ' + t('verwijderd {wanneer}', { wanneer: fmtDT(it.t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
-      + (uit ? '' : ' · ' + t('weg op {dag}', { dag: fmtDate(it.weg) }));
+    wanneer.className = 'bs-na'; // het puntje ervoor zet de opmaak (::before)
+    wanneer.textContent = (bsSamen(t('verwijderd {wanneer}', { wanneer: fmtDT(it.t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }),
+      !uit && t('weg op {dag}', { dag: fmtDate(it.weg) })));
     sm.append(waar, wanneer);
     tx.append(n, sm); b.append(ic, tx);
     b.onclick = () => bspMenu(it);

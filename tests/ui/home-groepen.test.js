@@ -65,7 +65,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
       r.eigen = { swap: keep(swap), verborgen: keep(hid) && homeMigrate(cp(hid), K).hidden.join() === 'sms', hernoemd: keep(ren), verplaatst: keep(mov), groepvolgorde: keep(ord), staart: keep(tail), al2: keep(v2) };
       // Nieuwe tools in een eigen indeling: naar hun standaardgroep (zelfde naam, anders waar de meeste uit die groep staan, anders een nieuwe groep)
       const e = homeMigrate(cp(EIGEN), K), grp = n => (e.groups.find(x => x.name === n) || { tools: [] }).tools;
-      r.nieuweTools = grp('Handig').slice(-15).join() === 'ereader,wachtwoordkluis,bank,betalen,foto,doclezer,cpap,gebruik,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen' && e.groups.length === 4 && e.hidden.join() === 'music' &&
+      r.nieuweTools = grp('Handig').slice(-16).join() === 'ereader,wachtwoordkluis,bank,betalen,foto,doclezer,bestanden,cpap,gebruik,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen' && e.groups.length === 4 && e.hidden.join() === 'music' &&
         grp('Bellen & contacten').join() === 'calls,redial,contacts,recorder,transcripts' && grp('Mijn muziek').join() === 'radio,podcasts,spotify,music,skin';
       const metNaam = homeMigrate({ groups: [{ name: 'Alles', tools: K.filter(x => x !== 'bank' && x !== 'kluis') }, { name: 'Documenten & geld', tools: ['kluis'] }, { name: 'Laatste', tools: [] }] }, K);
       r.zelfdeNaam = metNaam.groups[1].tools.join() === 'kluis,bank' && !metNaam.groups[2].tools.length;
@@ -146,7 +146,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     await pg.evaluate(() => homeV1Restore()); await pg.waitForTimeout(150);
     await pg.reload(); await pg.waitForTimeout(300);
     g = await home(pg);
-    ok(g.map(x => x.split(':')[0]).join('|') === '★ Favorieten|Telefoon|Bellen & contacten|Berichten & backup|Muziek & radio|Handig' && g[5].endsWith('masterdata,gebruik,ereader,wachtwoordkluis,betalen,foto,doclezer,cpap,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen') && !(await pg.isVisible('#home-new')),
+    ok(g.map(x => x.split(':')[0]).join('|') === '★ Favorieten|Telefoon|Bellen & contacten|Berichten & backup|Muziek & radio|Handig' && g[5].endsWith('masterdata,gebruik,ereader,wachtwoordkluis,betalen,foto,doclezer,bestanden,cpap,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen') && !(await pg.isVisible('#home-new')),
       'vorige indeling terug en blijft zo na herladen; kaart weg (' + g.map(x => x.split(':')[0]) + ') ' + g[5]);
     ok(await pg.evaluate(() => homeCfg().compact === true && homeCfg().fav.join() === 'notes'), 'favorieten en compact blijven bij terugzetten');
     // En via Startscherm aanpassen weer naar de nieuwe (Standaard herstellen) en terug (Vorige indeling terugzetten)
@@ -175,7 +175,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     await pg.evaluate(o => { localStorage.setItem('rt.home', JSON.stringify(o)); }, EIGEN); await pg.reload(); await pg.waitForTimeout(300);
     g = await home(pg);
     ok(g.map(x => x.split(':')[0]).join('|') === 'Handig|Mijn muziek|Bellen & contacten|Berichten & backup', 'eigen indeling bewaard → na starten precies zo (' + g.map(x => x.split(':')[0]) + ')');
-    ok(g[0].endsWith('facturen,masterdata,ereader,wachtwoordkluis,bank,betalen,foto,doclezer,cpap,gebruik,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen') && g[1] === 'Mijn muziek:radio,podcasts,spotify,skin' && g[2].startsWith('Bellen & contacten:calls,redial'), 'nieuwe tools erbij in hun groep, verborgen blijft verborgen');
+    ok(g[0].endsWith('facturen,masterdata,ereader,wachtwoordkluis,bank,betalen,foto,doclezer,bestanden,cpap,gebruik,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen') && g[1] === 'Mijn muziek:radio,podcasts,spotify,skin' && g[2].startsWith('Bellen & contacten:calls,redial'), 'nieuwe tools erbij in hun groep, verborgen blijft verborgen');
     // Opslaan na een wijziging bewaart indeling 2: later niet opnieuw omgezet
     await pg.evaluate(() => heSet('compact', true)); await pg.reload(); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => store.get('home').v === 2 && homeCfg().groups[0].name === 'Handig'), 'bewaard als indeling 2, eigen groepen blijven');

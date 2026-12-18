@@ -19,11 +19,12 @@ public class BestandenTest {
     static File binnen(File root, String p) { try { return Bestanden.binnen(root, p); } catch (Bestanden.Fout e) { throw new RuntimeException(e); } }
     static String naam(String n) { try { return Bestanden.naam(n); } catch (Bestanden.Fout e) { throw new RuntimeException(e); } }
     static void schrijf(File f, String s) throws IOException { f.getParentFile().mkdirs(); try (FileOutputStream o = new FileOutputStream(f)) { o.write(s.getBytes(StandardCharsets.UTF_8)); } }
+    static File buitenMap(File root) { return new File(root.getParentFile(), root.getName() + "-buiten"); }
     static String lees(File f) throws IOException { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); }
 
     public static void main(String[] a) throws Exception {
         File root = Files.createTempDirectory("bestanden").toFile().getCanonicalFile();
-        try { tests(root); } finally { Bestanden.wis(root); }
+        try { tests(root); } finally { Bestanden.wis(root); Bestanden.wis(buitenMap(root)); }
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 
@@ -107,9 +108,37 @@ public class BestandenTest {
         String[] over = Bestanden.prulMap(root).list();
         boolean schoon = true; if (over != null) for (String s : over) if (!s.equals(Bestanden.INDEX) && !s.equals(".nomedia")) schoon = false;
         check(schoon, "leegmaken ruimt ook wezen op");
-        // een kapotte index: leest leeg, niets stuk
+        // een kapotte index: leest leeg om te tonen, maar weggooien overschrijft hem niet (dan raken items zoek)
         schrijf(new File(Bestanden.prulMap(root), Bestanden.INDEX), "{kapot");
-        check(Bestanden.prulLees(root).length() == 0, "kapotte index: leeg");
+        check(Bestanden.prulLees(root).length() == 0, "kapotte index: leeg om te tonen");
+        schrijf(new File(root, "Download/c.txt"), "c");
+        boolean kapot = false;
+        try { Bestanden.naarPrul(root, new File(root, "Download/c.txt"), nu); } catch (Bestanden.Fout e) { kapot = true; }
+        check(kapot && new File(root, "Download/c.txt").exists() && "{kapot".equals(lees(new File(Bestanden.prulMap(root), Bestanden.INDEX))), "kapotte index: weggooien weigert en laat alles staan");
+        check(Bestanden.definitief(root, null) == 0 && Bestanden.prulLees(root).length() == 0, "kapotte index: leegmaken kan nog");
+
+        // index.json op gedeelde opslag kan door een andere app veranderd zijn: terugzetten blijft binnen de plek
+        File id = new File(Bestanden.prulMap(root), "abcdef0123456789abcd");
+        schrijf(id, "x");
+        for (String slecht : new String[]{"", "/", ".", "Download/.."}) {
+            schrijf(new File(Bestanden.prulMap(root), Bestanden.INDEX), new JSONObject().put("format", 1).put("items", new JSONArray().put(new JSONObject().put("id", id.getName()).put("naam", "x").put("pad", slecht).put("t", nu))).toString());
+            boolean geweigerd2 = false;
+            try { Bestanden.terug(root, id.getName(), nu); } catch (Bestanden.Fout e) { geweigerd2 = true; }
+            check(geweigerd2 && id.exists(), "terugzetten naar de plek zelf (\"" + slecht + "\"): geweigerd");
+        }
+        Bestanden.definitief(root, null);
+
+        // de prullenbak met andere hoofdletters (gedeelde opslag kent dat verschil niet)
+        check(fout(() -> binnen(root, Bestanden.PRUL.toUpperCase())) && fout(() -> binnen(root, Bestanden.PRUL.toLowerCase() + "/" + Bestanden.INDEX)), "prullenbak met andere hoofdletters: geweigerd");
+
+        // symbolische links gaan niet mee bij kopiëren (ze kunnen buiten de plek wijzen)
+        try {
+            File map = new File(root, "Met link"); map.mkdirs();
+            schrijf(new File(map, "echt.txt"), "e");
+            Files.createSymbolicLink(new File(map, "naar-buiten").toPath(), new File(buitenMap(root), "geheim.txt").toPath());
+            Bestanden.kopieer(map, new File(root, "Kopie"), Bestanden.GEEN);
+            check(new File(root, "Kopie/echt.txt").exists() && !new File(root, "Kopie/naar-buiten").exists(), "kopiëren slaat een symbolische link over");
+        } catch (UnsupportedOperationException | IOException e) { System.out.println("· symbolische links kunnen hier niet"); }
 
         // ---------- instellingen en soort ----------
         check(Bestanden.dagen(30) == 30 && Bestanden.dagen(7) == 7 && Bestanden.dagen(5) == Bestanden.STANDAARD_DAGEN && Bestanden.dagen(-1) == Bestanden.STANDAARD_DAGEN, "dagen: alleen vaste keuzes");

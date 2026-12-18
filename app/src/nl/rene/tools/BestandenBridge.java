@@ -125,7 +125,7 @@ public class BestandenBridge extends FeatureBridge {
     @JavascriptInterface public String bestandenInfo(String plek, String pad) {
         if (!mag()) return "{\"ok\":false}";
         try {
-            File root = plek(ctx, plek).map.getCanonicalFile(), f = Bestanden.binnen(root, pad);
+            File root = root(plek), f = Bestanden.binnen(root, pad);
             if (!f.exists()) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
             long[] om = Bestanden.omvang(f, 50_000, System.currentTimeMillis() + 3000);
             return new JSONObject().put("ok", true).put("d", f.isDirectory()).put("s", om[0]).put("n", om[1]).put("afgekapt", om[2] != 0).put("t", f.lastModified()).toString();
@@ -137,8 +137,14 @@ public class BestandenBridge extends FeatureBridge {
 
     // ---------- openen en delen ----------
 
+    /** De plek als map, alleen met Toegang tot alle bestanden (anders een duidelijke melding). */
+    private File root(String plek) throws Exception {
+        if (!MainActivity.hasFilesAccess(ctx)) throw new Bestanden.Fout(Taal.T("Tools heeft nog geen toegang tot je bestanden"));
+        return plek(ctx, plek).map.getCanonicalFile();
+    }
+
     private File bestand(String plek, String pad) throws Exception {
-        File root = plek(ctx, plek).map.getCanonicalFile(), f = Bestanden.binnen(root, pad);
+        File root = root(plek), f = Bestanden.binnen(root, pad);
         if (!f.isFile()) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
         return f;
     }
@@ -149,7 +155,7 @@ public class BestandenBridge extends FeatureBridge {
         try {
             File f = bestand(plek, pad);
             String met = Bestanden.openMet(f.getName());
-            Bron.Bestand b = Bron.bestand(f, android.os.SystemClock.elapsedRealtime(), OPEN_MS);
+            Bron.Bestand b = Bron.bestand(f, DocLezerBridge.mime(f.getName()), android.os.SystemClock.elapsedRealtime(), OPEN_MS);
             Uri u = PdfProvider.bronUri(b);
             if ("lezer".equals(met) && f.length() > DocLezer.MAX_BESTAND) met = "elders";
             final String m = met;
@@ -159,7 +165,7 @@ public class BestandenBridge extends FeatureBridge {
                         a.startActivity(new Intent(a, PdfViewActivity.class).setData(u).putExtra(PdfViewActivity.EXTRA_IN_APP, PdfViewActivity.TOKEN).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
                     else if ("media".equals(m)) MediaKijkActivity.start(a, u, b.naam, true);
                     else if ("lezer".equals(m)) DocLezerBridge.opGekozen(a, u);
-                    else elders(u, b.mime, false);
+                    else elders(u, b.mime);
                 } catch (Throwable e) { a.js("onBestandenOpen", fout(new Bestanden.Fout(Taal.T("Dit bestand kan niet worden geopend")))); }
             });
             App.log(ctx, "BESTANDEN", "openen: " + m);
@@ -172,19 +178,19 @@ public class BestandenBridge extends FeatureBridge {
         if (!mag()) return "{\"ok\":false}";
         try {
             File f = bestand(plek, pad);
-            Bron.Bestand b = Bron.bestand(f, android.os.SystemClock.elapsedRealtime(), OPEN_MS);
+            Bron.Bestand b = Bron.bestand(f, DocLezerBridge.mime(f.getName()), android.os.SystemClock.elapsedRealtime(), OPEN_MS);
             String mime = DocLezerBridge.mime(f.getName());
-            a.h.post(() -> elders(PdfProvider.bronUri(b), mime, true));
+            a.h.post(() -> elders(PdfProvider.bronUri(b), mime));
             return "{\"ok\":true}";
         } catch (Throwable e) { return fout(e); }
     }
 
-    private void elders(Uri u, String mime, boolean kiezen) {
+    private void elders(Uri u, String mime) {
         Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, mime == null || mime.isEmpty() ? "*/*" : mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             Intent ch = Intent.createChooser(i, Taal.t(ctx, "Openen met"));
             if (Build.VERSION.SDK_INT >= 24) ch.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)});
-            a.startActivity(kiezen ? ch : i);
+            a.startActivity(ch); // altijd de kiezer zonder Tools zelf (Openen met van Tools zou hier weer terugkomen)
         } catch (Throwable e) {
             try { a.startActivity(Intent.createChooser(i, Taal.t(ctx, "Openen met"))); }
             catch (Throwable x) { a.js("onBestandenOpen", fout(new Bestanden.Fout(Taal.T("Geen app gevonden om dit bestand te openen")))); }
@@ -199,7 +205,7 @@ public class BestandenBridge extends FeatureBridge {
             Set<String> mimes = new HashSet<>();
             for (String p : Bestanden.paden(paden, 50)) {
                 File f = bestand(plek, p);
-                Bron.Bestand b = Bron.bestand(f, android.os.SystemClock.elapsedRealtime(), OPEN_MS);
+                Bron.Bestand b = Bron.bestand(f, DocLezerBridge.mime(f.getName()), android.os.SystemClock.elapsedRealtime(), OPEN_MS);
                 us.add(PdfProvider.bronUri(b)); mimes.add(DocLezerBridge.mime(f.getName()));
             }
             String mime = mimes.size() == 1 ? mimes.iterator().next() : "*/*";
@@ -242,7 +248,7 @@ public class BestandenBridge extends FeatureBridge {
     @JavascriptInterface public String bestandenNieuweMap(String plek, String pad, String naam) {
         if (!mag()) return "{\"ok\":false}";
         try {
-            File root = plek(ctx, plek).map.getCanonicalFile(), map = Bestanden.binnen(root, pad);
+            File root = root(plek), map = Bestanden.binnen(root, pad);
             File f = new File(map, Bestanden.naam(naam));
             Bestanden.binnen(root, Bestanden.rel(root, f));
             if (f.exists()) throw new Bestanden.Fout(Taal.T("Er staat hier al iets met deze naam"));
@@ -255,7 +261,7 @@ public class BestandenBridge extends FeatureBridge {
     @JavascriptInterface public String bestandenHernoem(String plek, String pad, String naam) {
         if (!mag()) return "{\"ok\":false}";
         try {
-            File root = plek(ctx, plek).map.getCanonicalFile(), f = Bestanden.binnen(root, pad);
+            File root = root(plek), f = Bestanden.binnen(root, pad);
             if (f.equals(root)) throw new Bestanden.Fout(Taal.T("Deze map kan niet"));
             if (!f.exists()) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
             String n = Bestanden.naam(naam);
@@ -296,7 +302,7 @@ public class BestandenBridge extends FeatureBridge {
 
     private String werk(JSONObject w, List<String> paden) throws Exception {
         String actie = w.optString("actie");
-        File root = plek(ctx, w.optString("plek")).map.getCanonicalFile();
+        File root = root(w.optString("plek"));
         List<File> van = new ArrayList<>();
         for (String p : paden) {
             File f = Bestanden.binnen(root, p);
@@ -305,19 +311,22 @@ public class BestandenBridge extends FeatureBridge {
         }
         int n = 0, mis = 0;
         boolean prul = "weg".equals(actie) && prulAan(ctx);
+        String waarom = "";
         if ("weg".equals(actie)) {
             for (File f : van) {
                 try { if (prul) { Bestanden.naarPrul(root, f, System.currentTimeMillis()); n++; } else if (Bestanden.wis(f)) n++; else mis++; }
+                catch (Bestanden.Fout e) { mis++; waarom = e.getMessage(); }
                 catch (Throwable t) { mis++; }
             }
             App.log(ctx, "BESTANDEN", (prul ? "naar de prullenbak: " : "verwijderd: ") + n + (mis > 0 ? ", niet gelukt: " + mis : ""));
             return new JSONObject().put("ok", mis == 0).put("actie", actie).put("prullenbak", prul).put("n", n).put("mis", mis)
-                    .put("fout", mis > 0 ? Taal.tx(ctx, Taal.T("Niet alles kon weg")) : "").toString();
+                    .put("fout", mis > 0 ? Taal.tx(ctx, waarom == null || waarom.isEmpty() ? Taal.T("Niet alles kon weg") : waarom) : "").toString();
         }
-        File doelRoot = plek(ctx, w.optString("naarPlek")).map.getCanonicalFile(), doel = Bestanden.binnen(doelRoot, w.optString("naar"));
+        File doelRoot = root(w.optString("naarPlek")), doel = Bestanden.binnen(doelRoot, w.optString("naar"));
         if (!doel.isDirectory()) throw new Bestanden.Fout(Taal.T("Deze map bestaat niet meer"));
         long totaal = 0;
-        for (File f : van) totaal += Bestanden.omvang(f, 100_000, System.currentTimeMillis() + 2000)[0];
+        long tel = System.currentTimeMillis() + 3000; // samen hooguit een paar tellen; daarna loopt de balk zonder totaal
+        for (File f : van) totaal += Bestanden.omvang(f, 100_000, tel)[0];
         final long tot = totaal;
         try (Voortgang v = Voortgang.van(a, "bestanden", 1)) {
             final long[] gedaan = {0};
@@ -356,8 +365,11 @@ public class BestandenBridge extends FeatureBridge {
         try {
             JSONArray uit = new JSONArray();
             int dagen = dagen(ctx);
+            String onleesbaar = "";
             if (MainActivity.hasFilesAccess(ctx)) for (Plek p : plekken(ctx)) {
-                JSONArray a = Bestanden.prulLees(p.map.getCanonicalFile());
+                JSONArray a;
+                try { a = Bestanden.prulLeesStreng(p.map.getCanonicalFile()); }
+                catch (Bestanden.Fout e) { onleesbaar = Taal.tx(ctx, Taal.T("De prullenbak kan niet gelezen worden; leegmaken kan nog wel")); continue; }
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject o = a.getJSONObject(i);
                     uit.put(new JSONObject().put("plek", p.id).put("plekNaam", p.naam).put("id", o.optString("id")).put("naam", o.optString("naam"))
@@ -365,7 +377,7 @@ public class BestandenBridge extends FeatureBridge {
                             .put("weg", o.optLong("t") + dagen * Bestanden.DAG));
                 }
             }
-            return new JSONObject().put("ok", true).put("items", uit).put("dagen", dagen).toString();
+            return new JSONObject().put("ok", true).put("items", uit).put("dagen", dagen).put("fout", onleesbaar).toString();
         } catch (Throwable e) { return fout(e); }
     }
 
@@ -377,7 +389,7 @@ public class BestandenBridge extends FeatureBridge {
             int n = 0, mis = 0;
             for (int i = 0; i < l.length() && i < MAX_KEUZE; i++) {
                 JSONObject o = l.getJSONObject(i);
-                try { Bestanden.terug(plek(ctx, o.optString("plek")).map.getCanonicalFile(), o.optString("id"), System.currentTimeMillis()); n++; }
+                try { Bestanden.terug(root(o.optString("plek")), o.optString("id"), System.currentTimeMillis()); n++; }
                 catch (Throwable t) { mis++; }
             }
             App.log(ctx, "BESTANDEN", "teruggezet: " + n + (mis > 0 ? ", niet gelukt: " + mis : ""));
@@ -403,7 +415,7 @@ public class BestandenBridge extends FeatureBridge {
                         if (s == null) { s = new HashSet<>(); per.put(o.optString("plek"), s); }
                         s.add(o.optString("id"));
                     }
-                    for (java.util.Map.Entry<String, Set<String>> e : per.entrySet()) n += Bestanden.definitief(plek(ctx, e.getKey()).map.getCanonicalFile(), e.getValue());
+                    for (java.util.Map.Entry<String, Set<String>> e : per.entrySet()) n += Bestanden.definitief(root(e.getKey()), e.getValue());
                 }
                 App.log(ctx, "BESTANDEN", "voorgoed verwijderd: " + n);
                 r = new JSONObject().put("ok", true).put("actie", "definitief").put("n", n).toString();

@@ -22,3 +22,4 @@
 .bs-ondertxt{flex:1 1 100%;font-weight:600}
 .bs-onderknoppen{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bs-onderknoppen .mini{min-height:44px}
+.bs-na::before{content:" · "}

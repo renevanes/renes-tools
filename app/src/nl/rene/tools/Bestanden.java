@@ -55,7 +55,8 @@ final class Bestanden {
 
     static boolean inPrul(File root, File f) {
         File pr = new File(root, PRUL);
-        String a = f.getPath(), b = pr.getPath();
+        // Gedeelde opslag en SD-kaarten kennen geen verschil tussen hoofd- en kleine letters
+        String a = f.getPath().toLowerCase(Locale.ROOT), b = pr.getPath().toLowerCase(Locale.ROOT);
         return a.equals(b) || a.startsWith(b + File.separator);
     }
 
@@ -143,11 +144,18 @@ final class Bestanden {
     /** Kopieert van (bestand of map, met alles erin) naar naar (bestaat nog niet). */
     static void kopieer(File van, File naar, Stap s) throws IOException, Fout {
         if (onder(van, naar)) throw new Fout(Taal.T("Een map kan niet in zichzelf"));
-        kopieerIn(van, naar, s);
+        kopieerHeel(van, naar, s);
+    }
+    /** Kopiëren; mislukt het, dan gaat wat er al gekopieerd was weer weg (geen halve map onder de echte naam). */
+    private static void kopieerHeel(File van, File naar, Stap s) throws IOException {
+        boolean was = naar.exists();
+        try { kopieerIn(van, naar, s); }
+        catch (IOException | RuntimeException e) { if (!was) wis(naar); throw e; }
     }
     private static void kopieerIn(File van, File naar, Stap s) throws IOException {
         if (s.stop()) throw new IOException("gestopt");
-        if (van.isDirectory() && !isLink(van)) {
+        if (isLink(van)) return; // een symbolische link (kan naar buiten de plek wijzen): niet meenemen
+        if (van.isDirectory()) {
             if (!naar.mkdirs() && !naar.isDirectory()) throw new IOException("map");
             File[] fs = van.listFiles();
             if (fs != null) for (File f : fs) kopieerIn(f, new File(naar, f.getName()), s);
@@ -173,7 +181,7 @@ final class Bestanden {
     static void verplaats(File van, File naar, Stap s) throws IOException, Fout {
         if (onder(van, naar)) throw new Fout(Taal.T("Een map kan niet in zichzelf"));
         if (van.renameTo(naar)) { s.gedaan(van.isDirectory() ? 0 : naar.length()); return; }
-        kopieerIn(van, naar, s);
+        kopieerHeel(van, naar, s);
         if (!wis(van)) throw new IOException("wissen");
     }
 
@@ -192,11 +200,16 @@ final class Bestanden {
 
     /** De regels van de prullenbak van een plek (nieuwste eerst). */
     static JSONArray prulLees(File root) {
+        try { return prulLeesStreng(root); } catch (Fout e) { return new JSONArray(); }
+    }
+
+    /** Zoals prulLees, maar een index die er is en niet te lezen is geeft een fout: dan nooit overschrijven (anders raken items zoek). */
+    static JSONArray prulLeesStreng(File root) throws Fout {
         File i = new File(prulMap(root), INDEX);
-        if (!i.isFile()) return new JSONArray();
+        if (!i.exists()) return new JSONArray();
         try (InputStream in = new FileInputStream(i)) {
             byte[] b = DocXml.lees(in, 4 * 1024 * 1024);
-            if (b == null) return new JSONArray();
+            if (b == null) throw new Fout(Taal.T("De prullenbak kan niet gelezen worden"));
             JSONObject o = new JSONObject(new String(b, StandardCharsets.UTF_8));
             JSONArray a = o.optJSONArray("items");
             JSONArray uit = new JSONArray();
@@ -205,7 +218,8 @@ final class Bestanden {
                 if (r != null && r.optString("id").matches("[0-9a-f]{8,40}") && new File(prulMap(root), r.optString("id")).exists()) uit.put(r);
             }
             return uit;
-        } catch (Exception e) { return new JSONArray(); }
+        } catch (Fout e) { throw e; }
+        catch (Exception e) { throw new Fout(Taal.T("De prullenbak kan niet gelezen worden")); }
     }
 
     static void prulSchrijf(File root, JSONArray items) throws IOException {
@@ -226,18 +240,20 @@ final class Bestanden {
     /** Gooit f weg in de prullenbak van zijn plek; geeft de nieuwe regel. Gooit een fout als dat niet kan (bijv. een andere opslag). */
     static JSONObject naarPrul(File root, File f, long nu) throws Exception {
         synchronized (Bestanden.class) {
-            JSONArray items = prulLees(root);
+            JSONArray items = prulLeesStreng(root);
             if (items.length() >= MAX_PRUL) throw new Fout(Taal.T("De prullenbak is vol; maak hem eerst leeg"));
             String id = id();
             File m = prulMap(root);
             if (!m.isDirectory() && !m.mkdirs()) throw new Fout(Taal.T("De prullenbak kan hier niet"));
             boolean d = f.isDirectory();
-            long[] om = omvang(f, 20_000, System.currentTimeMillis() + 2000);
-            if (!f.renameTo(new File(m, id))) throw new Fout(Taal.T("Naar de prullenbak lukte niet"));
+            long[] om = omvang(f, 20_000, System.currentTimeMillis() + 300); // alleen om te tonen: kort, het slot is vast
+            File in = new File(m, id);
+            if (!f.renameTo(in)) throw new Fout(Taal.T("Naar de prullenbak lukte niet"));
             JSONObject r = new JSONObject().put("id", id).put("naam", f.getName()).put("pad", rel(root, f)).put("t", nu).put("d", d).put("s", om[0]);
             JSONArray nieuw = new JSONArray().put(r);
             for (int k = 0; k < items.length(); k++) nieuw.put(items.get(k));
-            prulSchrijf(root, nieuw);
+            try { prulSchrijf(root, nieuw); }
+            catch (IOException e) { in.renameTo(f); throw new Fout(Taal.T("Naar de prullenbak lukte niet")); } // terug waar het stond: niets zonder regel
             return r;
         }
     }
@@ -245,11 +261,14 @@ final class Bestanden {
     /** Zet een regel terug op zijn oude plek (bestaat daar al iets met die naam: "naam (2)"). Geeft het nieuwe pad. */
     static String terug(File root, String id, long nu) throws Exception {
         synchronized (Bestanden.class) {
-            JSONArray items = prulLees(root), rest = new JSONArray();
+            JSONArray items = prulLeesStreng(root), rest = new JSONArray();
             JSONObject r = null;
             for (int k = 0; k < items.length(); k++) { JSONObject o = items.getJSONObject(k); if (id.equals(o.optString("id")) && r == null) r = o; else rest.put(o); }
             if (r == null) throw new Fout(Taal.T("Niet meer in de prullenbak"));
+            // index.json staat op gedeelde opslag (andere apps kunnen hem veranderen): het pad moet een naam binnen de plek zijn
             File doel = binnen(root, r.optString("pad"));
+            if (doel.equals(root.getCanonicalFile())) throw new Fout(Taal.T("Terugzetten lukte niet"));
+            naam(doel.getName());
             File map = doel.getParentFile();
             if (map == null || (!map.isDirectory() && !map.mkdirs())) throw new Fout(Taal.T("Terugzetten lukte niet"));
             File naar = vrij(map, doel.getName());
@@ -262,7 +281,7 @@ final class Bestanden {
     /** Verwijdert regels voorgoed: alle (ids == null), of de gekozen. Geeft het aantal. */
     static int definitief(File root, java.util.Set<String> ids) throws Exception {
         synchronized (Bestanden.class) {
-            JSONArray items = prulLees(root), rest = new JSONArray();
+            JSONArray items = (ids == null ? prulLees(root) : prulLeesStreng(root)), rest = new JSONArray();
             int n = 0;
             for (int k = 0; k < items.length(); k++) {
                 JSONObject o = items.getJSONObject(k);
@@ -279,7 +298,7 @@ final class Bestanden {
     static int opruimen(File root, int dagen, long nu) throws Exception {
         if (!prulMap(root).isDirectory()) return 0;
         synchronized (Bestanden.class) {
-            JSONArray items = prulLees(root), rest = new JSONArray();
+            JSONArray items = prulLeesStreng(root), rest = new JSONArray();
             int n = 0;
             for (int k = 0; k < items.length(); k++) {
                 JSONObject o = items.getJSONObject(k);
