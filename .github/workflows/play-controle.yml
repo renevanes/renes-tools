@@ -19,13 +19,26 @@ concurrency:
 
 jobs:
   play:
-    name: Play naast volledige app (API ${{ matrix.api }})
+    name: ${{ matrix.naam }} (API ${{ matrix.api }})
     runs-on: ubuntu-latest
     timeout-minutes: 70  # ruimte voor één herkansing van de emulator
     strategy:
       fail-fast: false
+      # Twee taken per API-niveau, tegelijk: de Play-versie naast de volledige app (rooktest, herstel, toesteltests van
+      # Play) en de toesteltests van de volledige app (ID-kopie, Stamgegevens, lokale stem). Samen precies wat eerst
+      # achter elkaar in één emulator liep.
       matrix:
         api: [24, 36]
+        deel: [play, volledig]
+        include:
+          - deel: play
+            naam: Play naast volledige app
+            bouwen: bash tests/telefoon/play-bouwen.sh
+            test: tests/telefoon/playtest.sh
+          - deel: volledig
+            naam: Volledige app op het toestel
+            bouwen: ./build.sh
+            test: tests/telefoon/volledig-toestel.sh
     env:
       TOOLS: ${{ github.workspace }}/../toolchain
       # De emulator is x86_64: de lokale stem daarvoor ook meebouwen (de gepubliceerde APK heeft alleen arm64-v8a).
@@ -43,6 +56,7 @@ jobs:
         with:
           node-version: '26'
       - name: Releasecontroles testen
+        if: matrix.deel == 'play'
         run: python3 -m unittest discover -s play -p 'test_*.py'
       - name: Bouwgereedschap
         run: ./setup-tools.sh
@@ -50,18 +64,18 @@ jobs:
           CI: 'true'
       # Bouwen loopt op de achtergrond terwijl de emulator downloadt en opstart (±1,5 min winst); de test zelf wacht
       # erop (tests/telefoon/achtergrond.sh) en faalt als bouwen mislukte. Er wordt niets minder getest.
-      - name: Tijdelijke testsleutel; beide apps bouwen op de achtergrond
+      - name: Tijdelijke testsleutel; bouwen op de achtergrond
         run: |
           echo 'testsleutel-alleen-voor-ci' > keys/keystore.pass
           keytool -genkeypair -keystore keys/release.p12 -storetype PKCS12 -alias release -storepass:file keys/keystore.pass -keypass:file keys/keystore.pass -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=CI-test'
-          bash tests/telefoon/achtergrond.sh start bash tests/telefoon/play-bouwen.sh
+          bash tests/telefoon/achtergrond.sh start ${{ matrix.bouwen }}
       - name: KVM aanzetten
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       # De action voert elke regel van "script" apart uit met sh; daarom één regel. De map "gestart" zegt dat de test begon.
-      - name: Naast elkaar installeren en Play starten
+      - name: Toesteltests in de emulator
         id: emulator
         continue-on-error: true   # zie de herkansing hieronder
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -73,7 +87,7 @@ jobs:
           disk-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash tests/telefoon/achtergrond.sh wacht && mkdir -p build-play/gestart && bash tests/telefoon/playtest.sh
+          script: bash tests/telefoon/achtergrond.sh wacht && mkdir -p build-play/gestart && bash ${{ matrix.test }}
 
       # Herkansing alleen als de emulator nooit opstartte (bijv. "Premature EOF" bij het downloaden): dan is de test niet
       # begonnen en bestaat de map "gestart" niet. Is de app wel getest en faalde die, dan geen herkansing. (Zoals de Telefoontest.)
@@ -94,7 +108,7 @@ jobs:
           pkill -f qemu-system || true   # een half opgestarte emulator mag de poort niet bezet houden
           sleep 30
 
-      - name: Naast elkaar installeren en Play starten (herkansing)
+      - name: Toesteltests in de emulator (herkansing)
         if: steps.herkansing.outputs.nodig == '1'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -105,12 +119,12 @@ jobs:
           disk-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash tests/telefoon/achtergrond.sh wacht && mkdir -p build-play/gestart && bash tests/telefoon/playtest.sh
+          script: bash tests/telefoon/achtergrond.sh wacht && mkdir -p build-play/gestart && bash ${{ matrix.test }}
       - name: Testbundel en telefoonresultaten bewaren
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: play-test-api-${{ matrix.api }}
+          name: play-test-api-${{ matrix.api }}-${{ matrix.deel }}
           path: |
             build-play/*.aab
             build-play/telefoon/

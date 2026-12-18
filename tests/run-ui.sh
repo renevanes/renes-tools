@@ -101,6 +101,13 @@ done
 echo "Interfacetests: $ok geslaagd, $flaky pas bij de tweede poging, $nfail mislukt ($JOBS tegelijk)"
 traag=$(for f in "$RES"/*.duur; do [ -f "$f" ] && echo "$(cat "$f") $(basename "$f" .duur)"; done | sort -k1,1nr -k2,2)
 [ -n "$traag" ] && echo "Traagste: $(head -5 <<<"$traag" | awk '{ printf "%s%s (%s s)", (NR == 1 ? "" : ", "), $2, $1 }')"
+# Op GitHub (in delen) alle tijden in het log (ingeklapt): tools/ui-duur-uit-ci.sh maakt daar duur.txt van, met de tijden zoals ze
+# op de machines van GitHub zijn (die wijken af van een lokale meting, en de verdeling over de delen hangt ervan af).
+if [ -n "${GITHUB_ACTIONS:-}" ] && [ "$DEEL_N" -gt 1 ] && [ -z "${UI_ALLEEN:-}" ] && [ -n "$traag" ]; then
+  echo "::group::Duur per interfacetest (deel $DEEL_K van $DEEL_N)"
+  sed 's/^/ui-duur: /' <<<"$traag"
+  echo "::endgroup::"
+fi
 if [ "${UI_DUUR_BIJWERKEN:-}" = 1 ] && [ $fail = 0 ] && [ "$DEEL_N" = 1 ] && [ -z "${UI_ALLEEN:-}" ]; then
   { echo "# Duur per interfacetest in seconden ($JOBS tegelijk op $CPUS kernen). run-ui.sh start de langste eerst; bijwerken: UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh"
     echo "$traag"; } > "$DUUR"
