@@ -27,7 +27,7 @@ for poging in 1 2 3 4; do
 done
 root_ok || { echo 'adb root lukte niet'; exit 1; }
 PLAY_PREFS=/data/user/0/nl.rene.tools.play/shared_prefs
-PLAY_UID=$(adb shell stat -c %u /data/user/0/nl.rene.tools.play | tr -d '\r')
+PLAY_UID=$(timeout 30 adb shell stat -c %u /data/user/0/nl.rene.tools.play | tr -d '\r')
 [[ $PLAY_UID =~ ^[0-9]+$ ]] || { echo 'Play-appgebruiker niet gevonden'; exit 1; }
 PLAY_SEED=$(mktemp -d)
 trap 'rm -rf "$PLAY_SEED"' EXIT
@@ -50,15 +50,15 @@ adb shell "chown '$PLAY_UID:$PLAY_UID' '$PLAY_PREFS'; chmod 700 '$PLAY_PREFS'; r
 # lijst toolschermen die in de Play-versie zitten.
 ROOK_SCHERMEN="settings notes podcasts radio agenda pdf ereader backup" \
   MANIFEST=build-play/test-manifest.xml bash tests/telefoon/rooktest.sh build-play/play-test.apk build-play/telefoon
-adb shell cat "$PLAY_PREFS/auto.xml" | grep -F 'name="rules">[]</string>'
+timeout 30 adb shell cat "$PLAY_PREFS/auto.xml" | grep -F 'name="rules">[]</string>'
 for pref in call_recordings gebruik; do
   # grep -q niet achter een pijp: met pipefail telt een SIGPIPE van adb dan soms als fout (SC2337)
-  if grep -q 'name=' <<<"$(adb shell cat "$PLAY_PREFS/$pref.xml")"; then
+  if grep -q 'name=' <<<"$(timeout 30 adb shell cat "$PLAY_PREFS/$pref.xml")"; then
     echo "Uitgesloten voorkeur na herstel nog actief: $pref"; exit 1
   fi
 done
-grep -q package: <<<"$(adb shell pm path nl.rene.tools)"
-grep -q package: <<<"$(adb shell pm path nl.rene.tools.play)"
+grep -q package: <<<"$(timeout 30 adb shell pm path nl.rene.tools)"
+grep -q package: <<<"$(timeout 30 adb shell pm path nl.rene.tools.play)"
 echo 'Play-herstelcontrole: geslaagd'
 
 bash tests/telefoon/idcopy-test.sh nl.rene.tools.play

@@ -11,7 +11,7 @@ const W = +process.env.UI_WACHT || 1;
 // in CI 4,5 minuten (vlak onder de tijdslimiet van run-ui.sh, en 18-12 er twee keer overheen) en het was de langste test
 // van zijn deel. Zo lopen de drie naast elkaar.
 const VARIANT = process.env.UIP_VARIANT || '';
-const ALLEEN_EN = VARIANT !== ''; // alleen de lijst met schermen; de kop- en skincontroles draaien in dit bestand
+const ALLEEN_LIJST = VARIANT !== ''; // alleen de lijst met schermen; de kop- en skincontroles draaien in dit bestand
 const VARIANTEN = VARIANT === 'donker' ? [['dark', false]] : VARIANT === 'engels' ? [['light', true]] : [['light', false]];
 const FOLD = 844;
 const BACK_D = 'M15 18l-6-6 6-6'; // de SVG-chevron van de terugknop
@@ -206,7 +206,7 @@ const MEER_PRIMAIR = {
   }
 
   // Knoppen rechts in de kop: overal dezelfde volgorde (licht en donker, eigen acties, instellingen, menu ⋯ als laatste)
-  if (!ALLEEN_EN) {
+  if (!ALLEEN_LIJST) {
     const pg = await (await b.newContext({ viewport: { width: 390, height: FOLD } })).newPage();
     pg.on('pageerror', e => errs.push('kop: ' + e.message));
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400 * W);
@@ -232,7 +232,7 @@ const MEER_PRIMAIR = {
   }
 
   // Telefoon-skin: rij met tools vervaagt aan de rand, statusregels 44 px
-  for (const scheme of ALLEEN_EN ? [] : ['light', 'dark']) {
+  for (const scheme of ALLEEN_LIJST ? [] : ['light', 'dark']) {
     const pg = await (await b.newContext({ viewport: { width: 390, height: FOLD }, colorScheme: scheme })).newPage();
     pg.on('pageerror', e => errs.push('skin: ' + e.message));
     await pg.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await pg.waitForTimeout(600 * W);

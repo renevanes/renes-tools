@@ -13,6 +13,7 @@
 66 sleep-hub.test.js
 65 herstel.test.js
 65 ui-patronen.test.js
+15 notitie-scherm.test.js
 64 backup-hub.test.js
 63 betalen.test.js
 61 facturen-dossier.test.js
