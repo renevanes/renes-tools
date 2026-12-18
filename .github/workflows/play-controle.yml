@@ -24,9 +24,9 @@ jobs:
     timeout-minutes: 70  # ruimte voor één herkansing van de emulator
     strategy:
       fail-fast: false
-      # Twee taken per API-niveau, tegelijk: de Play-versie naast de volledige app (rooktest, herstel, toesteltests van
-      # Play) en de toesteltests van de volledige app (ID-kopie, Stamgegevens, lokale stem). Samen precies wat eerst
-      # achter elkaar in één emulator liep.
+      # Twee taken per API-niveau, tegelijk: de Play-versie naast de volledige app (rooktest en herstelcontrole) en de
+      # toesteltests (ID-kopie, Stamgegevens, lokale stem) van beide apps. Samen precies wat eerst achter elkaar in één
+      # emulator liep. De toesteltests stonden eerst in de Play-taak; verdeeld zo duren beide ±5 minuten.
       matrix:
         api: [24, 36]
         deel: [play, volledig]
@@ -36,8 +36,8 @@ jobs:
             bouwen: bash tests/telefoon/play-bouwen.sh
             test: tests/telefoon/playtest.sh
           - deel: volledig
-            naam: Volledige app op het toestel
-            bouwen: ./build.sh
+            naam: Toesteltests volledige app en Play
+            bouwen: bash tests/telefoon/play-bouwen.sh
             test: tests/telefoon/volledig-toestel.sh
     env:
       TOOLS: ${{ github.workspace }}/../toolchain
