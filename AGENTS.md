@@ -507,7 +507,7 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   blokken; keuze van Rene, 18-12-2026): beide installeren en starten de app, deel 1 doet ook Home, PDF en Delen, deel 2
   de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`.
   De Play-controle heeft per API-niveau twee taken tegelijk: de Play-versie naast de volledige app (`playtest.sh`) en
-  de toesteltests van de volledige app (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`).
+  de toesteltests van beide apps (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`; 18-12-2026 uit de Play-taak gehaald, zodat beide ±5 min duren).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
   Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
   **Bouwen en testen** draait op elke branch behalve main (daar test Publiceren hetzelfde en meer), en bij een pull
