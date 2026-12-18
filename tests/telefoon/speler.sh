@@ -67,7 +67,7 @@ speel() {  # speel <sleutel>: start de aflevering en wacht tot hij speelt; drukt
 # Een druk op een echte volumeknop (via de emulator: "input keyevent" telt met het scherm uit niet als een echte knop,
 # Android geeft zo'n nagebootste toets dan niet aan de mediasessie). Lukt dat niet: toch input keyevent, en dat zeggen.
 # Het invoerapparaat van de emulator met de volumeknoppen (KEY_VOLUMEDOWN 114 = 0072, KEY_VOLUMEUP 115 = 0073)
-TOETSEN=$(for d in $(sh_ ls /dev/input/ | grep '^event'); do sh_ getevent -p "/dev/input/$d" | tr '\n' ' ' | grep -q -E 'KEY \(0001\):[^A-Z]* 0073' && { echo "/dev/input/$d"; break; }; done)
+TOETSEN=$(for d in $(sh_ ls /dev/input/ | grep '^event'); do grep -q -E 'KEY \(0001\):[^A-Z]* 0073' <<<"$(sh_ getevent -p "/dev/input/$d" | tr '\n' ' ')" && { echo "/dev/input/$d"; break; }; done)
 ECHT=ja
 knop() {
   local code=115; [ "$1" = 25 ] && code=114

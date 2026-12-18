@@ -11,12 +11,19 @@ adb shell am force-stop nl.rene.tools.play
 # zoals na toesteloverdracht. Geen toegang tot een gebruikersapparaat of echte gegevens.
 # adb root start adbd opnieuw; dat meldt soms "unable to connect for root: closed" terwijl het wel lukte. Kijk dus
 # zelf of de shell root is, en probeer het anders nog eens.
-root_ok() { [ "$(adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; }
-for poging in 1 2 3; do
-  adb root || echo "adb root meldde een fout (poging $poging); nakijken"
+# Elke adb-aanroep hier heeft een tijdslimiet: na het herstarten van adbd bleef `adb root` of `adb shell` op API 24 soms
+# eeuwig hangen (14-12 en 15-12: de taak liep tegen de limiet van 70 minuten). Lukt het niet, dan de verbinding opnieuw
+# opbouwen (adb reconnect, en bij de laatste pogingen de adb-server zelf).
+root_ok() { [ "$(timeout 20 adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; }
+for poging in 1 2 3 4; do
+  timeout 30 adb root || echo "adb root meldde een fout of hing (poging $poging); nakijken"
   timeout 60 adb wait-for-device || true
   sleep 2
   root_ok && break
+  echo "Nog geen root-shell (poging $poging); verbinding opnieuw opbouwen"
+  if [ "$poging" -ge 2 ]; then timeout 20 adb kill-server || true; timeout 20 adb start-server || true
+  else timeout 20 adb reconnect || true; fi
+  timeout 60 adb wait-for-device || true
 done
 root_ok || { echo 'adb root lukte niet'; exit 1; }
 PLAY_PREFS=/data/user/0/nl.rene.tools.play/shared_prefs
@@ -45,12 +52,13 @@ ROOK_SCHERMEN="settings notes podcasts radio agenda pdf ereader backup" \
   MANIFEST=build-play/test-manifest.xml bash tests/telefoon/rooktest.sh build-play/play-test.apk build-play/telefoon
 adb shell cat "$PLAY_PREFS/auto.xml" | grep -F 'name="rules">[]</string>'
 for pref in call_recordings gebruik; do
-  if adb shell cat "$PLAY_PREFS/$pref.xml" | grep -q 'name='; then
+  # grep -q niet achter een pijp: met pipefail telt een SIGPIPE van adb dan soms als fout (SC2337)
+  if grep -q 'name=' <<<"$(adb shell cat "$PLAY_PREFS/$pref.xml")"; then
     echo "Uitgesloten voorkeur na herstel nog actief: $pref"; exit 1
   fi
 done
-adb shell pm path nl.rene.tools | grep -q package:
-adb shell pm path nl.rene.tools.play | grep -q package:
+grep -q package: <<<"$(adb shell pm path nl.rene.tools)"
+grep -q package: <<<"$(adb shell pm path nl.rene.tools.play)"
 echo 'Play-herstelcontrole: geslaagd'
 
 bash tests/telefoon/idcopy-test.sh nl.rene.tools.play

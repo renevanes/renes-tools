@@ -36,9 +36,15 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._ai.last.messages.length === 1 && Android._ai.last.messages[0].content === 'Wie ben jij?' && !Android._ai.last.notes), 'de vraag gaat naar de assistent');
     // Stoppen halverwege (een langer antwoord: anders is het soms al klaar voordat de stopknop stil staat om op te tikken)
     const kort = await pg.evaluate(() => { const r = Android._ai.reply; Android._ai.reply = r + ' ' + 'en nog wat meer tekst '.repeat(12); return r; });
-    await pg.fill('#ai-in', 'Nog een vraag'); await pg.evaluate(() => aiGrow()); await pg.click('#ai-send'); await pg.waitForTimeout(300);
-    await pg.click('#ai-send'); await pg.waitForTimeout(200);
-    await pg.evaluate(r => { Android._ai.reply = r; }, kort);
+    // Wachten op de toestand, niet op een vaste tijd: de knop is na versturen 350 ms uit (tegen dubbel tikken); een tik
+    // daarin telt niet, en dan was het antwoord onder belasting soms al klaar
+    await pg.evaluate(() => { Android._ai.tokMs = 250; });
+    await pg.fill('#ai-in', 'Nog een vraag'); await pg.evaluate(() => aiGrow()); await pg.click('#ai-send');
+    await pg.waitForFunction(() => $('#ai-send').getAttribute('aria-label') === 'Stoppen' && !$('#ai-send').disabled, null, { timeout: 5000 }).catch(() => {});
+    await pg.waitForTimeout(400);
+    await pg.click('#ai-send');
+    await pg.waitForFunction(() => ($('#ai-msgs .aimsg:last-child') || {}).textContent.includes('Gestopt'), null, { timeout: 5000 }).catch(() => {});
+    await pg.evaluate(r => { Android._ai.reply = r; delete Android._ai.tokMs; }, kort);
     ok((await pg.textContent('#ai-msgs .aimsg:last-child')).includes('Gestopt'), 'stoppen: het antwoord tot dan blijft, met "Gestopt"');
     ok(await pg.evaluate(() => Android._ai.last.messages.length === 3), 'vervolgvraag: het gesprek gaat mee');
     // Antwoord bewaren als notitie, kopiëren
