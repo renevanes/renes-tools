@@ -9,7 +9,7 @@ const path = require('path');
 const W = +process.env.UI_WACHT || 1;
 // Donker en Engels (licht) draaien apart in ui-patronen-donker.test.js en ui-patronen-engels.test.js: samen duurde het
 // in CI 4,5 minuten (vlak onder de tijdslimiet van run-ui.sh, en 18-12 er twee keer overheen) en het was de langste test
-// van zijn deel. Zo lopen de drie naast elkaar.
+// van zijn deel. Zo lopen ze naast elkaar (met de twee toestemmingen-bestanden nu vijf).
 const VARIANT = process.env.UIP_VARIANT || '';
 // De controle "hooguit één gevulde hoofdknop" loopt elk scherm twee keer langs (zoals bij de start en met alle
 // toestemmingen); dat tweede rondje draait apart (UIP_FASE=toestemmingen, ui-patronen-toestemmingen.test.js en
