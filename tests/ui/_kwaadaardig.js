@@ -157,9 +157,17 @@ async function kwaadZelftest(pg) {
 
 /**
  * Alle schermen van de app (tests/ui/ui/index.html) in één taal, met kwaadaardige tekst; per scherm ook de eerste
- * paar rijen aangetikt. Geeft { ids, mis, gezien, alerts, info (paginafouten), zelftest, rijen, schermenMetRijen }.
+ * paar rijen aangetikt. Geeft { ids, mis, gezien, alerts, info (paginafouten), zelftest, rijen, schermenMetRijen, bezocht }.
+ * deel 'k/n': alleen het k-de aaneengesloten blok van n (in de volgorde van de pagina), zodat de schermen over n
+ * testbestanden verdeeld zijn die tegelijk draaien; samen zijn dat precies alle schermen. Aaneengesloten, niet om en om:
+ * een detailscherm volgt in de pagina op zijn lijst, en de tik op een rij daar zet het item klaar dat het detailscherm toont.
  */
-async function kwaadSchermen(b, taal) {
+function kwaadBlok(ids, deel) {
+  const [dk, dn] = deel.split('/').map(Number), per = Math.ceil(ids.length / dn);
+  return ids.slice((dk - 1) * per, dk * per);
+}
+
+async function kwaadSchermen(b, taal, deel = '1/1') {
   const path = require('path');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Amsterdam' });
   // Kluis, Bankzaken en Stamgegevens zonder slotscherm, zodat hun schermen met gegevens te zien zijn
@@ -206,7 +214,9 @@ async function kwaadSchermen(b, taal) {
   }, [id, RIJEN]);
   const naar = id => { pg.__scherm = id; return pg.evaluate(id => { window.__xssScherm = id; try { show(id); } catch (e) { } }, id); };
   r.mis.push(...await kwaadControle(pg, taal + '/start'));
-  for (const id of r.ids) {
+  const lijst = kwaadBlok(r.ids, deel);
+  r.bezocht = lijst.length;
+  for (const id of lijst) {
     await naar(id); await pg.waitForTimeout(90);
     r.mis.push(...await kwaadControle(pg, taal + '/' + id));
     const n = Math.min(await kandidaten(id), 3);
@@ -228,4 +238,35 @@ async function kwaadSchermen(b, taal) {
   return r;
 }
 
-module.exports = { kwaadInit, kwaadControle, kwaadZelftest, kwaadSchermen };
+/** De test zelf (kwaadaardig-nl/-en en hun tweede helft): alle schermen in één taal, of een deel ervan ('k/n'). */
+async function kwaadTest(taal, deel) {
+  const { chromium } = require('playwright');
+  const TAAL = taal;
+  const b = await chromium.launch();
+  const errs = [];
+  const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
+  const r = await kwaadSchermen(b, TAAL, deel);
+  ok(r.brug, TAAL + ': testbrug met kwaadaardige tekst (window.__testKwaadaardig)');
+  ok(r.lang === TAAL, TAAL + ': de app staat in de goede taal (' + r.lang + ')');
+  const zt = r.zelftest.filter(m => /^zelftest: /.test(m)), zh = r.zelftest.filter(m => /^handler: /.test(m));
+  ok(zt.some(m => /uitgevoerd/.test(m)) && zt.some(m => /als element/.test(m)) && zt.some(m => /javascript/.test(m)),
+    'zelftest: tekst als HTML neergezet wordt gezien (uitgevoerd, element, javascript:-adres): ' + zt.length);
+  ok(r.zelftest.some(m => /^handler2: .*als code in onclick/.test(m)), 'zelftest: esc() tussen dubbele aanhalingstekens in een onclick wordt ook gezien');
+  ok(['brugantwoord', 'terugroepfunctie meteen', 'adressen om en om'].every(w => r.zelftest.includes('omwikkeling: ' + w + (w === 'brugantwoord' ? ' kwaadaardig' : w === 'terugroepfunctie meteen' ? ' kwaadaardig' : ''))),
+    'zelftest: brugantwoorden, een net gezette terugroepfunctie en adressen worden kwaadaardig');
+  ok(zh.length === 1 && /als code in onclick/.test(zh[0]), 'zelftest: esc() in een onclick wordt gezien, jsq() en esc() in tekst niet' + (zh.length === 1 ? '' : ': ' + zh.join(' | ')));
+  ok(r.ids.length > 150, TAAL + ': ' + r.ids.length + ' schermen');
+  const dn = Number(deel.split('/')[1]);
+  ok(r.bezocht === kwaadBlok(r.ids, deel).length && r.bezocht > 150 / dn, TAAL + ' deel ' + deel + ': ' + r.bezocht + ' schermen nagelopen');
+  ok(r.gezien > 400 / dn, TAAL + ': de kwaadaardige tekst staat als gewone tekst op de schermen (' + r.gezien + '×)');
+  const mis = [...new Set(r.mis)];
+  ok(!mis.length, TAAL + ': niets uitgevoerd of als HTML neergezet' + (mis.length ? ':\n  ' + mis.slice(0, 40).join('\n  ') : ''));
+  ok(!r.alerts.length, TAAL + ': geen alert of ander venster van de pagina' + (r.alerts.length ? ': ' + r.alerts.slice(0, 5).join(' | ') : ''));
+  console.log('dekking: ' + r.bezocht + ' van ' + r.ids.length + ' schermen (deel ' + deel + '), ' + r.rijen + ' rijen aangetikt op ' + r.schermenMetRijen + ' schermen');
+  // Een fout in de pagina laat een scherm leeg (en dus ongetest): dat telt ook
+  ok(!r.info.length, TAAL + ': geen fouten in de pagina door de vreemde gegevens' + (r.info.length ? ': ' + [...new Set(r.info)].slice(0, 8).join(' | ') : ''));
+  await b.close();
+  console.log('errors', errs);
+}
+
+module.exports = { kwaadInit, kwaadControle, kwaadZelftest, kwaadSchermen, kwaadTest };

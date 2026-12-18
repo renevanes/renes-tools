@@ -115,6 +115,62 @@ final class Bestanden {
         return new JSONObject().put("pad", rel(root, map)).put("items", a).put("meer", fs.length - (map.equals(root) && new File(root, PRUL).exists() ? 1 : 0) > MAX_LIJST);
     }
 
+    // ---------- zoeken ----------
+
+    /** Hooguit zoveel treffers en zoveel mappen per zoekopdracht. */
+    static final int MAX_ZOEK = 500, MAX_ZOEK_MAPPEN = 20_000;
+
+    /** Wat zoeken vond: [{n, p (de map, relatief aan de plek), d, s, t}] en of het afgekapt is (te veel, te lang of gestopt). */
+    static final class Treffers {
+        final JSONArray items = new JSONArray();
+        boolean afgekapt;
+        int mappen;
+    }
+
+    /**
+     * Zoeken op naam in start en alle mappen eronder (wens van Rene, 18-12-2026): alle woorden van de vraag, in elke volgorde
+     * (ZoekWoorden). Niet in de prullenbak, niet door symbolische links (geen rondjes), verborgen bestanden alleen als
+     * verborgen. Stopt bij max treffers, MAX_ZOEK_MAPPEN mappen, na totMs (wandklok) of als stop zegt dat het niet meer hoeft.
+     */
+    static Treffers zoek(File root, File start, String vraag, boolean verborgen, int max, long totMs, java.util.function.BooleanSupplier stop) throws Exception {
+        Treffers r = new Treffers();
+        if (ZoekWoorden.woorden(vraag).length == 0) return r;
+        java.util.ArrayDeque<File> rij = new java.util.ArrayDeque<>();
+        rij.add(start);
+        while (!rij.isEmpty()) {
+            if (r.items.length() >= max || r.mappen >= MAX_ZOEK_MAPPEN || System.currentTimeMillis() > totMs || (stop != null && stop.getAsBoolean())) { r.afgekapt = true; break; }
+            File map = rij.poll();
+            r.mappen++;
+            File[] fs = map.listFiles();
+            if (fs == null) continue;
+            String waar = rel(root, map);
+            for (File f : fs) {
+                String n = f.getName();
+                if (!verborgen && n.startsWith(".")) continue;
+                if (inPrul(root, f)) continue;
+                boolean d = f.isDirectory();
+                if (ZoekWoorden.past(n, vraag)) {
+                    if (r.items.length() >= max) { r.afgekapt = true; break; }
+                    JSONObject o = new JSONObject().put("n", n).put("p", waar).put("d", d).put("t", f.lastModified());
+                    if (!d) o.put("s", f.length());
+                    r.items.put(o);
+                }
+                if (d && !isLink(f)) rij.add(f);
+            }
+        }
+        return r;
+    }
+
+    /** Een reeks foto's uit één map (vorige en volgende in de viewer): alleen namen die openMet "beeld" geven, hooguit max. */
+    static List<String> beeldNamen(List<String> namen, int max) {
+        List<String> l = new ArrayList<>();
+        for (String n : namen) {
+            if (l.size() >= max) break;
+            try { if ("beeld".equals(openMet(naam(n))) && !l.contains(n)) l.add(n); } catch (Fout ignored) { }
+        }
+        return l;
+    }
+
     /** Grootte en aantal bestanden (een map: alles erin, begrensd in aantal en tijd). */
     static long[] omvang(File f, int max, long totMs) {
         long[] r = {0, 0, 0}; // bytes, bestanden, afgekapt

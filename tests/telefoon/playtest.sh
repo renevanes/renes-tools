@@ -61,10 +61,8 @@ grep -q package: <<<"$(timeout 30 adb shell pm path nl.rene.tools)"
 grep -q package: <<<"$(timeout 30 adb shell pm path nl.rene.tools.play)"
 echo 'Play-herstelcontrole: geslaagd'
 
+# Dezelfde toesteltests voor de volledige app (nl.rene.tools) draaien tegelijk in een eigen taak van de Play-controle
+# (tests/telefoon/volledig-toestel.sh), op dezelfde API-niveaus: zo wacht de ene niet op de andere.
 bash tests/telefoon/idcopy-test.sh nl.rene.tools.play
-bash tests/telefoon/idcopy-test.sh nl.rene.tools
 bash tests/telefoon/masterdata-test.sh nl.rene.tools.play
-bash tests/telefoon/masterdata-test.sh nl.rene.tools
-
 bash tests/telefoon/voorlezen-test.sh nl.rene.tools.play
-bash tests/telefoon/voorlezen-test.sh nl.rene.tools

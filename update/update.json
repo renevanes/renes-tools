@@ -1,15 +1,32 @@
 {
   "app": "Tools",
-  "versionName": "1.406",
-  "versionCode": 407,
-  "nativeLevel": 337,
+  "versionName": "1.408",
+  "versionCode": 409,
+  "nativeLevel": 338,
   "web": "index.html",
-  "webSha256": "7507f83ae5e11567bc9bbb6bd11e173061c94bcd6258a12e8440cf9f60619995",
+  "webSha256": "fca72ace5e54e7e49aa85f15486800ecca84509eb898f51f0d50bdd8d562f2e8",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "e34b78c6bbddc4e45e39c42893a7dcaee4f88ca1f1258593d5468df360ab8d3c",
-  "apkBytes": 34078871,
+  "apkSha256": "9b49ed7781f2b820dee6052b33585bb3da7d85d8d6edc7ef3a6ed737ece8a4a8",
+  "apkBytes": 34091311,
   "changelog": [
+    {
+      "version": "1.408",
+      "date": "2026-12-18",
+      "changes": [
+        "Bestanden: duidelijke pictogrammen per soort bestand (PDF, Word, Excel, foto's, muziek, apps en meer), elk met een eigen kleur.",
+        "Bestanden: zoeken over alle mappen heen, in een map met of zonder de mappen eronder, of overal (ook op de SD-kaart).",
+        "Bestanden: foto's in een map openen met vorige en volgende (pijlen of vegen) in de viewer."
+      ]
+    },
+    {
+      "version": "1.407",
+      "date": "2026-12-18",
+      "changes": [
+        "Testen sneller: kwaadaardige-teksttest in twee helften, ruimere tijdgrenzen, voortgang Java-tests",
+        "Testen sneller: Java-tests naast elkaar, interfacetests eerlijker verdeeld, Play-controle in twee taken"
+      ]
+    },
     {
       "version": "1.406",
       "date": "2026-12-18",
@@ -153,22 +170,8 @@
       "changes": [
         "Melden vanaf ID-kopie stuurt nu (als je het aan laat) mee waar de vlakken en velden liggen en hoeveel tekst de app las, als getallen: geen foto en geen tekst. Zo is na te zoeken waarom velden niet goed herkend worden."
       ]
-    },
-    {
-      "version": "1.388",
-      "date": "2026-12-17",
-      "changes": [
-        "ID-kopie: de foto staat nu bij elke stap (ook bij Velden en Kopie maken), en met Aanwijzen kies je een veld meteen op de foto."
-      ]
-    },
-    {
-      "version": "1.387",
-      "date": "2026-12-16",
-      "changes": [
-        "ID-kopie afschermen werkt nu in drie stappen (Afschermen, Velden, Kopie maken), met ongedaan maken en opnieuw. Standaard verschuif je: tik op een zwart vlak en sleep het naar de goede plek of maak het groter; tekenen kies je zelf. De hele pagina past in beeld, en de geschatte vlakken komen op het document zelf te liggen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-407-e34b78c6bbdd.apk",
-  "webSig2": "XjYMm4Xk5fR2AsxAg9Ws/r+n3lbF1rnsb0IxvJsOAIaknLeR1sp5FU7IBj3ZY2r8LX+dzp3PMZBWACF7nRAJYMzZI3qGXW099DMRiK5YspRem0CZtRjOIh9694VmSMRH92jBMJ/x9K/zwMtxTJD1VQiW0aiSFsV2hH4ay947yAHnJBVS1IuS6zQ4uNiHf+O+jfG+90QF3aTCjOVWZM59jYlki7L633P8TyvLMW13cbf0Jgscc1lwWNF7cInluYHzx5LVLzlc36ekv8sHEEKg+K6lu5kpt6IXHQAsNeOhdqXSl6DLtO3Zx/EEbiaSEy10p2UWaIi8ai/aNBkjgOOy+5R3QGIyAmrIJ3O50LsG+sRm2k/gOYg2l+jRGgMlGMxHH1YBoKGyvfjolt6Uwx+ZLfTJ/K4k4J0Kx8SojzsHXiJg1XmktPUV50nEC8e3YQb87+1IMQ+3Y84Mug96+mbGNP/BRCzaslN0Lc+1Wjd2XqkRD84q4WgLEbRJbxBRS9m+"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-409-9b49ed7781f2.apk",
+  "webSig2": "Z5CjbykVdcv8sycGRDo2BCWXZh4U1VFM4ywyLdkupI2+CQdzpfAuGxlfR+mxIGYpH9b1onxUzpOFP6Y4kldiz3Q9lsNzBbTBpODl53w8YYDAXUXKITw5j0xe/mqVBHb9h0JuswRnCqt5DeBrckNny4aGdx9NKX9pSFT2YmqGkmKEPJBBstEt6IJIeiS37BSwj29ryfpvWxiqyg9XHvRsSSlLngr/JNBZc62Ifyhc6WVPSpfZstHA8XNPMzs3dD8B5+JzqFafp5gsAc4WN7Jfxcw7Nhnb/XJqYTC6S1b7sytcyZobOJ3JY9uMEja3RIKQVFsfEGf1JtpMSQmGr35kYwUrjlsuUDCjyFnNGmEYmuEiTn/aSE5RJWTjYKsarMye5K7Yfxam9M8XNNCZIZ4AvXDEOON0PO1wFI8b0bLDpWrSVwNguaJRReoER/g1gV3vkLnbNMn+a8tiR9M6C0TG240DKy2wjEkFg8ooCTKUAg6RPvZ6mz/OuYXW7o0I+5dR"
 }

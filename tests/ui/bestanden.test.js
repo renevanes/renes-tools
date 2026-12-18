@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { bsCfgZet('sort', 'grootte'); bsMap(); });
     ok((await naam('#bs-lijst'))[0] === 'setup.apk', 'sorteren op grootte');
     await pg.evaluate(() => { bsCfgZet('sort', 'naam'); bsMap(); });
-    await pg.fill('#bs-zoek', 'verslag'); await pg.waitForTimeout(50);
+    await pg.fill('#bs-zoek', 'verslag'); await pg.evaluate(() => bsBereikKies('map')); await pg.waitForTimeout(50);
     ok((await naam('#bs-lijst')).join() === 'Verslag.docx', 'zoeken in de map');
     await pg.fill('#bs-zoek', 'xyz'); await pg.dispatchEvent('#bs-zoek', 'input'); await pg.waitForTimeout(50);
     ok(/Niets gevonden/.test(await pg.textContent('#bs-lijst')), 'niets gevonden');

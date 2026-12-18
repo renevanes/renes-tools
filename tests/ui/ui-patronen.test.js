@@ -9,9 +9,13 @@ const path = require('path');
 const W = +process.env.UI_WACHT || 1;
 // Donker en Engels (licht) draaien apart in ui-patronen-donker.test.js en ui-patronen-engels.test.js: samen duurde het
 // in CI 4,5 minuten (vlak onder de tijdslimiet van run-ui.sh, en 18-12 er twee keer overheen) en het was de langste test
-// van zijn deel. Zo lopen de drie naast elkaar.
+// van zijn deel. Zo lopen ze naast elkaar (met de twee toestemmingen-bestanden nu vijf).
 const VARIANT = process.env.UIP_VARIANT || '';
-const ALLEEN_LIJST = VARIANT !== ''; // alleen de lijst met schermen; de kop- en skincontroles draaien in dit bestand
+// De controle "hooguit één gevulde hoofdknop" loopt elk scherm twee keer langs (zoals bij de start en met alle
+// toestemmingen); dat tweede rondje draait apart (UIP_FASE=toestemmingen, ui-patronen-toestemmingen.test.js en
+// ui-patronen-donker-toestemmingen.test.js), zodat het langste deel van de interfacetests korter wordt (18-12-2026).
+const FASE = process.env.UIP_FASE || 'start';
+const ALLEEN_LIJST = VARIANT !== '' || FASE === 'toestemmingen'; // alleen de lijst met schermen; de kop- en skincontroles draaien in dit bestand
 const VARIANTEN = VARIANT === 'donker' ? [['dark', false]] : VARIANT === 'engels' ? [['light', true]] : [['light', false]];
 const FOLD = 844;
 const BACK_D = 'M15 18l-6-6 6-6'; // de SVG-chevron van de terugknop
@@ -40,10 +44,36 @@ const MEER_PRIMAIR = {
   };
   const naar = async (pg, id) => { await pg.evaluate(id => { try { show(id); } catch (e) { window._showErr = e.message; } }, id); await pg.waitForTimeout(140 * W); };
 
+  // Hooguit één gevulde hoofdknop per scherm, per fase: zoals bij de start, of met alle toestemmingen
+  const hoofdknop = async (pg, tag, ids, fasen) => {
+      const tel = () => pg.evaluate(() => {
+        const s = document.querySelector('.screen.on'), probe = document.createElement('div');
+        probe.style.background = 'var(--primary)'; document.body.append(probe); const prim = getComputedStyle(probe).backgroundColor; probe.remove();
+        return [...s.querySelectorAll('button, [role=button]')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' &&
+          getComputedStyle(e).backgroundColor === prim && !e.matches('[role=switch],[role=tab],[role=radio],[role=checkbox],[aria-pressed],[aria-selected],.tg') &&
+          e.textContent.trim().length > 1).map(e => e.textContent.trim().slice(0, 30));
+      });
+      const teveel = [];
+      for (const fase of fasen) {
+        if (fase !== 'start') await pg.evaluate(() => { const A = Android, tr = f => { try { f(); } catch (e) { } };
+          tr(() => A.smsRequestPermission()); tr(() => A.callsRequestPermission()); tr(() => A.contactsRequestPermission()); tr(() => A.historyRequestPermission());
+          tr(() => A.trackRequestPermission()); tr(() => A.recorderRequestPermissions()); tr(() => ['nearby', 'bgloc', 'notif'].forEach(k => A.apPerm(k)));
+          tr(() => ['loc', 'bgloc', 'bt', 'notif'].forEach(k => A.autoPerm(k))); tr(() => ['mic', 'notif'].forEach(k => A.permRequest(k))); });
+        for (const id of ids) {
+          if (MEER_PRIMAIR[id]) continue;
+          await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.waitForTimeout(90 * W);
+          const p = await tel();
+          if (p.length > 1) teveel.push(fase + ': ' + id + ' (' + p.join(' | ') + ')');
+        }
+      }
+      ok(!teveel.length, tag + ': hooguit één gevulde hoofdknop per scherm' + (teveel.length ? ': ' + teveel.join('; ') : ''));
+  };
+
   for (const [scheme, en] of VARIANTEN) {
     const tag = scheme + (en ? ' (Engels)' : '');
     const { ctx, pg } = await open(scheme, en);
     const ids = await pg.evaluate(() => [...document.querySelectorAll('section.screen')].map(s => s.id.slice(2)));
+    if (FASE === 'toestemmingen') { await hoofdknop(pg, tag, ids, ['met toestemmingen']); await pg.close(); continue; }
 
     // ---------- 6. Terugknop: overal dezelfde, met een titel; detailschermen met kleine kop ----------
     const kop = await pg.evaluate(D => [...document.querySelectorAll('section.screen')].map(s => {
@@ -138,27 +168,7 @@ const MEER_PRIMAIR = {
 
     // ---------- 8. Hooguit één gevulde hoofdknop per scherm (eerst zoals bij de start, dan met alle toestemmingen) ----------
     if (!en) {
-      const tel = () => pg.evaluate(() => {
-        const s = document.querySelector('.screen.on'), probe = document.createElement('div');
-        probe.style.background = 'var(--primary)'; document.body.append(probe); const prim = getComputedStyle(probe).backgroundColor; probe.remove();
-        return [...s.querySelectorAll('button, [role=button]')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' &&
-          getComputedStyle(e).backgroundColor === prim && !e.matches('[role=switch],[role=tab],[role=radio],[role=checkbox],[aria-pressed],[aria-selected],.tg') &&
-          e.textContent.trim().length > 1).map(e => e.textContent.trim().slice(0, 30));
-      });
-      const teveel = [];
-      for (const fase of ['start', 'met toestemmingen']) {
-        if (fase !== 'start') await pg.evaluate(() => { const A = Android, tr = f => { try { f(); } catch (e) { } };
-          tr(() => A.smsRequestPermission()); tr(() => A.callsRequestPermission()); tr(() => A.contactsRequestPermission()); tr(() => A.historyRequestPermission());
-          tr(() => A.trackRequestPermission()); tr(() => A.recorderRequestPermissions()); tr(() => ['nearby', 'bgloc', 'notif'].forEach(k => A.apPerm(k)));
-          tr(() => ['loc', 'bgloc', 'bt', 'notif'].forEach(k => A.autoPerm(k))); tr(() => ['mic', 'notif'].forEach(k => A.permRequest(k))); });
-        for (const id of ids) {
-          if (MEER_PRIMAIR[id]) continue;
-          await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.waitForTimeout(90 * W);
-          const p = await tel();
-          if (p.length > 1) teveel.push(fase + ': ' + id + ' (' + p.join(' | ') + ')');
-        }
-      }
-      ok(!teveel.length, tag + ': hooguit één gevulde hoofdknop per scherm' + (teveel.length ? ': ' + teveel.join('; ') : ''));
+      await hoofdknop(pg, tag, ids, ['start']);
       // Modellen: alleen het aanbevolen model gevuld
       await naar(pg, 'models');
       ok(await pg.evaluate(() => document.querySelectorAll('#md-cats .mini.fill').length === 1 && /Klein en snel|Small and fast/.test(document.querySelector('#md-cats .mini.fill').closest('.md-linebox').textContent)), tag + ': Modellen: alleen het aanbevolen model heeft een gevulde knop');

@@ -30,6 +30,8 @@ public class BestandenBridge extends FeatureBridge {
     BestandenBridge(MainActivity act) { super(act); }
 
     static final long OPEN_MS = 30 * 60_000L;
+    /** Een stap in een reeks foto's: de viewer leest hem meteen; korter geldig (bladeren door honderden foto's). */
+    static final long STAP_MS = 10 * 60_000L;
     static final int MAX_KEUZE = 500;
     static final AtomicBoolean BEZIG = new AtomicBoolean();
 
@@ -172,6 +174,103 @@ public class BestandenBridge extends FeatureBridge {
             return new JSONObject().put("ok", true).put("met", m).toString();
         } catch (Throwable e) { return fout(e); }
     }
+
+    /**
+     * Een foto openen met vorige en volgende (de andere foto's van de map, in de volgorde van de lijst): namen = JSON met de
+     * namen van de foto's in die map, at = welke nu opengaat. Alleen bestanden binnen de plek die de viewer kan tonen.
+     */
+    @JavascriptInterface public String bestandenOpenReeks(String plek, String map, String namen, int at) {
+        if (!mag()) return "{\"ok\":false}";
+        try {
+            File root = root(plek), dir = Bestanden.binnen(root, map);
+            if (!dir.isDirectory()) throw new Bestanden.Fout(Taal.T("Deze map bestaat niet meer"));
+            List<String> alle = Bestanden.paden(namen, BeeldReeks.MAX_BEELDEN);
+            if (at < 0 || at >= alle.size()) throw new Bestanden.Fout(Taal.T("Onbekend bestand"));
+            String gekozen = alle.get(at);
+            String rel = Bestanden.rel(root, dir);
+            // Alleen de gekozen foto nu helemaal nakijken (de andere pas bij hun stap, reeksUri: snel, ook in een grote map)
+            File eerst = Bestanden.binnen(root, rel.isEmpty() ? gekozen : rel + "/" + gekozen);
+            if (!eerst.isFile() || !dir.equals(eerst.getParentFile())) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
+            List<File> beelden = new ArrayList<>();
+            int nu = -1;
+            for (String n : Bestanden.beeldNamen(alle, BeeldReeks.MAX_BEELDEN)) { // naam() is al nagekeken: geen / of ..
+                if (n.equals(gekozen)) nu = beelden.size();
+                beelden.add(new File(dir, n));
+            }
+            if (nu < 0) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
+            long t = android.os.SystemClock.elapsedRealtime();
+            String token = BeeldReeks.maak(beelden, dir, nu, t);
+            Bron.Bestand b = Bron.bestand(beelden.get(nu), null, t, OPEN_MS);
+            Uri u = PdfProvider.bronUri(b);
+            a.h.post(() -> {
+                try {
+                    a.startActivity(new Intent(a, PdfViewActivity.class).setData(u).putExtra(PdfViewActivity.EXTRA_IN_APP, PdfViewActivity.TOKEN)
+                            .putExtra(PdfViewActivity.EXTRA_REEKS, token).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                } catch (Throwable e) { a.js("onBestandenOpen", fout(new Bestanden.Fout(Taal.T("Dit bestand kan niet worden geopend")))); }
+            });
+            App.log(ctx, "BESTANDEN", "openen: reeks van " + beelden.size());
+            return new JSONObject().put("ok", true).put("met", "beeld").put("n", beelden.size()).toString();
+        } catch (Throwable e) { return fout(e); }
+    }
+
+    /** Het bestand van een stap in een reeks foto's (de viewer): een adres van de provider, of null. */
+    static Uri reeksUri(String token, int i) {
+        long t = android.os.SystemClock.elapsedRealtime();
+        BeeldReeks.Reeks r = BeeldReeks.neem(token, t);
+        if (r == null || i < 0 || i >= r.beelden.size()) return null;
+        try {
+            // Zoals Bestanden.binnen: na het oplossen van links precies in de map van de reeks, en een gewoon bestand
+            File f = r.beelden.get(i).getCanonicalFile();
+            if (!f.isFile() || !r.map.equals(f.getParentFile())) return null;
+            return PdfProvider.bronUri(Bron.bestand(f, null, t, STAP_MS));
+        } catch (Exception e) { return null; }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger ZOEK = new java.util.concurrent.atomic.AtomicInteger();
+    static final long ZOEK_MS = 20_000;
+
+    /**
+     * Zoeken op naam (wens van Rene, 18-12-2026: over alle mappen heen). overal = alle plekken vanaf het begin, anders pad en
+     * alle mappen eronder. Op een eigen draad; antwoord onBestandenZoek({nr, ok, items:[{plek, n, p, d, s, t}], afgekapt}).
+     * Een nieuwe zoekopdracht (of bestandenZoekStop) stopt de vorige.
+     */
+    @JavascriptInterface public void bestandenZoek(String plek, String pad, String vraag, boolean overal, boolean verborgen, int nr) {
+        if (!mag()) return;
+        final int mijn = ZOEK.incrementAndGet();
+        new Thread(App.veilig(() -> {
+            JSONObject uit;
+            try {
+                if (!MainActivity.hasFilesAccess(ctx)) throw new Bestanden.Fout(Taal.T("Tools heeft nog geen toegang tot je bestanden"));
+                String q = vraag == null ? "" : vraag.trim();
+                if (q.length() > 200) q = q.substring(0, 200);
+                List<Plek> waar = new ArrayList<>();
+                if (overal) waar.addAll(plekken(ctx)); else waar.add(plek(ctx, plek));
+                JSONArray items = new JSONArray();
+                boolean afgekapt = false;
+                long tot = System.currentTimeMillis() + ZOEK_MS;
+                for (Plek p : waar) {
+                    if (ZOEK.get() != mijn) { afgekapt = true; break; }
+                    File root = p.map.getCanonicalFile();
+                    File start = overal ? root : Bestanden.binnen(root, pad);
+                    if (!start.isDirectory()) continue;
+                    Bestanden.Treffers t = Bestanden.zoek(root, start, q, verborgen, Bestanden.MAX_ZOEK - items.length(), tot, () -> ZOEK.get() != mijn);
+                    for (int i = 0; i < t.items.length(); i++) items.put(t.items.getJSONObject(i).put("plek", p.id));
+                    if (t.afgekapt) { afgekapt = true; break; }
+                }
+                if (ZOEK.get() != mijn) return; // een nieuwere zoekopdracht geeft het antwoord
+                uit = new JSONObject().put("ok", true).put("items", items).put("afgekapt", afgekapt);
+                App.log(ctx, "BESTANDEN", "zoeken: " + items.length() + (afgekapt ? " (afgekapt)" : ""));
+            } catch (Throwable e) {
+                if (ZOEK.get() != mijn) return;
+                try { uit = new JSONObject(fout(e)); } catch (Exception x) { uit = new JSONObject(); }
+            }
+            try { uit.put("nr", nr); } catch (Exception ignored) { }
+            a.js("onBestandenZoek", uit.toString());
+        }), "bestanden-zoek").start();
+    }
+
+    /** Een lopende zoekopdracht stoppen (Bestanden verlaten of de vraag leeg). */
+    @JavascriptInterface public void bestandenZoekStop() { ZOEK.incrementAndGet(); }
 
     /** Openen met een andere app (de keuze van Android). */
     @JavascriptInterface public String bestandenElders(String plek, String pad) {

@@ -1255,7 +1255,7 @@ if (!window.Android) window.Android = (function(){
       const f = (s, t) => ({ d: false, s, t: t || nu - dag }), m = (kids, t) => ({ d: true, t: t || nu - 2 * dag, kids: kids || {} });
       this._bs.fs = {
         '0': m({ Download: m({ 'Factuur.pdf': f(120000), 'Verslag.docx': f(48000, nu - 3 * dag), 'foto.jpg': f(2400000), 'liedje.mp3': f(5100000), 'setup.apk': f(9000000), '<img src=x onerror=alert(1)>.txt': f(12) }),
-          Documents: m({ 'Notities.txt': f(300) }), DCIM: m({ Camera: m({ 'IMG_0001.jpg': f(3000000) }) }), Pictures: m(), Music: m(), Movies: m(), '.verborgen': m({ 'geheim.txt': f(5) }) }),
+          Documents: m({ 'Notities.txt': f(300) }), DCIM: m({ Camera: m({ 'IMG_0001.jpg': f(3000000), 'IMG_0002.jpg': f(3100000, nu - 2 * dag), 'IMG_0003.png': f(900000, nu - 3 * dag), 'video.mp4': f(9e6) }) }), Pictures: m(), Music: m(), Movies: m(), '.verborgen': m({ 'geheim.txt': f(5) }) }),
         '1': m({ Muziek: m({ 'nummer.flac': f(30000000) }) })
       };
       return this._bs.fs;
@@ -1285,6 +1285,18 @@ if (!window.Android) window.Android = (function(){
     bestandenOpen(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n || n.d) throw new Error('Dit bestand bestaat niet meer'); const met = this._bsMet(pad); this._bs.calls.push(['open', pad, met]);
       if (met === 'lezer') { const naam = String(pad).split('/').pop(); setTimeout(() => onDocLezer(this._dlOpen(naam, false)), this._bs.traag); }
       return JSON.stringify({ ok: true, met }); } catch (e) { return this._bsFout(e); } },
+    bestandenOpenReeks(plek, map, namen, at){ try { const l = JSON.parse(namen); if (!l[at]) throw new Error('Onbekend bestand'); const pad = (map ? map + '/' : '') + l[at];
+      const n = this._bsNode(plek, pad); if (!n || n.d) throw new Error('Dit bestand bestaat niet meer'); this._bs.calls.push(['reeks', map, l, at]); return JSON.stringify({ ok: true, met: 'beeld', n: l.length }); } catch (e) { return this._bsFout(e); } },
+    bestandenZoek(plek, pad, vraag, overal, verborgen, nr){ this._bs.calls.push(['zoek', plek, pad, vraag, !!overal, nr]);
+      const woorden = String(vraag || '').toLowerCase().split(/\s+/).filter(Boolean), uit = [];
+      const loop = (pl, node, waar) => { Object.keys(node.kids).forEach(k => { const x = node.kids[k]; if (!verborgen && k.startsWith('.')) return;
+        if (woorden.length && woorden.every(w => k.toLowerCase().includes(w))) uit.push(Object.assign({ plek: pl, n: k, p: waar, d: x.d, t: x.t }, x.d ? {} : { s: x.s }));
+        if (x.d) loop(pl, x, waar ? waar + '/' + k : k); }); };
+      try { const fs = this._bsInit(); if (!this._bs.toegang) throw new Error('Tools heeft nog geen toegang tot je bestanden');
+        if (overal) Object.keys(fs).forEach(pl => loop(pl, fs[pl], '')); else { const n = this._bsNode(plek, pad); if (n && n.d) loop(plek, n, String(pad || '')); }
+        setTimeout(() => onBestandenZoek({ nr, ok: true, items: uit, afgekapt: false }), this._bs.traag);
+      } catch (e) { setTimeout(() => onBestandenZoek(Object.assign(JSON.parse(this._bsFout(e)), { nr })), this._bs.traag); } },
+    bestandenZoekStop(){ this._bs.calls.push(['zoekstop']); },
     bestandenElders(plek, pad){ try { if (!this._bsNode(plek, pad)) throw new Error('Dit bestand bestaat niet meer'); this._bs.calls.push(['elders', pad]); return '{"ok":true}'; } catch (e) { return this._bsFout(e); } },
     bestandenDeel(plek, paden){ try { const l = JSON.parse(paden); l.forEach(p => { const n = this._bsNode(plek, p); if (!n || n.d) throw new Error('Dit bestand bestaat niet meer'); }); this._bs.calls.push(['deel', l]); return '{"ok":true}'; } catch (e) { return this._bsFout(e); } },
     bestandenNaarKluis(plek, pad){ this._bs.calls.push(['kluis', pad]); setTimeout(() => onBestandenKluis(this._bs.kluisFout ? { ok: false, fout: this._bs.kluisFout } : { ok: true, id: 'kbs0000001' }), this._bs.traag); },

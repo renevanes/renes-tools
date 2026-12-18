@@ -96,6 +96,10 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
      *  doorgeven, geen schermafbeeldingen, en het bestand gaat weg als de viewer sluit. Een beperking, dus van elke afzender goed. */
     static final String EXTRA_ALLEEN_KIJKEN = "nl.rene.tools.alleenKijken";
     private boolean alleenKijken;
+    /** Een reeks foto's uit één map (Bestanden): vorige en volgende. Alleen als de app de viewer zelf opende. */
+    static final String EXTRA_REEKS = "nl.rene.tools.reeks";
+    private String reeks;
+    private ImageButton vorigeBtn, volgendeBtn;
     private ImageButton shareBtn;
 
     private final List<PdfDoc.Match> matches = new ArrayList<>();
@@ -218,6 +222,12 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         pill.setContentDescription("Naar pagina");
         root.addView(pill, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
+        // vorige en volgende foto (een reeks uit Bestanden)
+        vorigeBtn = rondeKnop(R.drawable.ic_pv_vorige, Taal.t(this, "Vorige foto"), v -> reeksStap(-1));
+        volgendeBtn = rondeKnop(R.drawable.ic_pv_volgende, Taal.t(this, "Volgende foto"), v -> reeksStap(1));
+        root.addView(vorigeBtn, new FrameLayout.LayoutParams(px(48), px(48), Gravity.START | Gravity.CENTER_VERTICAL));
+        root.addView(volgendeBtn, new FrameLayout.LayoutParams(px(48), px(48), Gravity.END | Gravity.CENTER_VERTICAL));
+
         // laden / foutmelding
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
@@ -237,6 +247,17 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         setContentView(root);
     }
 
+    private ImageButton rondeKnop(int res, String label, View.OnClickListener l) {
+        ImageButton ib = iconButton(res, label, l);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0x99202124);
+        ib.setBackground(bg);
+        ib.setElevation(px(2));
+        ib.setVisibility(View.GONE);
+        return ib;
+    }
+
     private void applyInsets(WindowInsets ins) {
         int l, r;
         if (Build.VERSION.SDK_INT >= 30) {
@@ -253,6 +274,12 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         lp.bottomMargin = insetBottom + px(20);
         pill.setLayoutParams(lp);
         view.setPadding(l, insetTop + px(56), r, insetBottom);
+        for (ImageButton k : new ImageButton[]{vorigeBtn, volgendeBtn}) {
+            FrameLayout.LayoutParams kp = (FrameLayout.LayoutParams) k.getLayoutParams();
+            kp.setMarginStart(px(8) + (getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? r : l));
+            kp.setMarginEnd(px(8) + (getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? l : r));
+            k.setLayoutParams(kp);
+        }
     }
 
     // ---------- openen ----------
@@ -280,6 +307,10 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
             if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         }
+        String rk = i.getStringExtra(EXTRA_REEKS);
+        reeks = rk != null && bronPad && rk.matches("[0-9a-f]{2,40}") ? rk : null;
+        view.setVeeg(reeks != null);
+        reeksKnoppen();
         String k = i.getStringExtra(EXTRA_KLUIS);
         kluisId = k != null && kluisPad && k.matches("[a-z0-9]{6,24}") ? k : "";
         if (kluisPad) { // niet in "recente apps" en geen schermafbeeldingen van een kluisdocument
@@ -436,7 +467,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         try { String[] p = v.split(","); return new float[]{Integer.parseInt(p[0]), Float.parseFloat(p[1])}; } catch (Exception e) { return new float[]{0, 0}; }
     }
 
-    private void savePos() { if (alleenKijken) return;
+    private void savePos() { if (alleenKijken || (doc != null && doc.isBeeld())) return; // een foto heeft geen plek om te onthouden
         if (doc == null || posKey == null) return;
         SharedPreferences sp = getSharedPreferences("pdfview", MODE_PRIVATE);
         int p = view.topPage();
@@ -480,12 +511,47 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
     }
 
     private void updateSub(int page) {
+        if (doc != null && doc.isBeeld() && reeks != null) {
+            BeeldReeks.Reeks r = BeeldReeks.neem(reeks, android.os.SystemClock.elapsedRealtime());
+            sub.setText(r == null ? "" : Taal.t(this, "Foto {n} van {totaal}", "n", r.at + 1, "totaal", r.beelden.size()));
+            return;
+        }
         if (doc == null || doc.isBeeld()) { sub.setText(""); return; }
         sub.setText("Pagina " + (page + 1) + " van " + doc.count);
     }
 
+    /** Vorige en volgende alleen bij een reeks, als er in die richting nog iets is en de balken te zien zijn. */
+    private void reeksKnoppen() {
+        long t = android.os.SystemClock.elapsedRealtime();
+        boolean v = reeks != null && barsOn && BeeldReeks.kan(reeks, -1, t), n = reeks != null && barsOn && BeeldReeks.kan(reeks, 1, t);
+        vorigeBtn.setVisibility(v ? View.VISIBLE : View.GONE);
+        volgendeBtn.setVisibility(n ? View.VISIBLE : View.GONE);
+    }
+
+    /** Naar de vorige (-1) of volgende (+1) foto van de reeks. */
+    private void reeksStap(int d) {
+        if (reeks == null) return;
+        BeeldReeks.Reeks r = BeeldReeks.neem(reeks, android.os.SystemClock.elapsedRealtime());
+        int van = r == null ? -1 : r.at;
+        Uri u = null;
+        // Een foto die niet (meer) mag of kan (een link naar een andere map): de volgende in dezelfde richting
+        for (int k = 0; k < 50 && u == null; k++) {
+            int i = BeeldReeks.stap(reeks, d, android.os.SystemClock.elapsedRealtime());
+            if (i < 0) break;
+            u = BestandenBridge.reeksUri(reeks, i);
+        }
+        if (u == null) { if (r != null && van >= 0) r.at = van; reeksKnoppen(); updateSub(0); return; }
+        Intent n = new Intent(getIntent()).setData(u);
+        setIntent(n);
+        savePos();
+        load(n, null);
+    }
+
+    @Override public void onSwipe(int d) { reeksStap(d); }
+
     private void setBars(boolean on) {
         barsOn = on;
+        reeksKnoppen();
         View top = searchOn ? searchBar : bar;
         top.animate().translationY(on ? 0 : -top.getHeight()).setDuration(180).start();
         if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
