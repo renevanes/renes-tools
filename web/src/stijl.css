@@ -1394,7 +1394,7 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .idcopyscroll.zoom { display:block; }
 .idcopyscroll.zoom .idcopypaper { max-width:none; }
 .id-stappen { margin:12px 0 4px; }
-#id-work:not([data-stap=afschermen]) #id-modus-teken, #id-work:not([data-stap=afschermen]) #id-undo, #id-work:not([data-stap=afschermen]) #id-redo, #id-work:not([data-stap=afschermen]) #id-modus-uitleg, #id-work:not([data-stap=afschermen]) .id-keuze, #id-work:not([data-stap=afschermen]) #id-turn, #id-work:not([data-stap=afschermen]) #id-bewerk, #id-work:not([data-stap=afschermen]) #id-meer, #id-work:not([data-stap=afschermen]) #id-weg, #id-work:not([data-stap=afschermen]) #id-masks { display:none; }
+#id-work:not([data-stap=afschermen]) #id-modus-teken, #id-work:not([data-stap=afschermen]) #id-undo, #id-work:not([data-stap=afschermen]) #id-redo, #id-work:not([data-stap=afschermen]) #id-modus-uitleg, #id-work:not([data-stap=afschermen]) .id-keuze, #id-work:not([data-stap=afschermen]) #id-turn, #id-work:not([data-stap=afschermen]) #id-turn-l, #id-work:not([data-stap=afschermen]) #id-bewerk, #id-work:not([data-stap=afschermen]) #id-meer, #id-work:not([data-stap=afschermen]) #id-weg, #id-work:not([data-stap=afschermen]) #id-masks { display:none; }
 .idveld-regel { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); }
 .idveld-regel > .idveld { border-top:0; }
 .idveld-regel > .idveld { flex:1; min-width:0; }
@@ -1435,6 +1435,12 @@ body.talk-on #s-ai main{padding-bottom:200px}
 #s-idcopy .id-datum label.f { margin:0; flex:1; }
 #s-idcopy .id-datum input { width:auto; flex:none; }
 #s-idcopy .id-foto .id-pagbalk { margin:-4px 0 0; }
+/* Bewerken en zien tegelijk (wens van Rene, 17-12-2026: velden uitzetten en dan weer omhoog scrollen naar het voorbeeld):
+ * bij Afschermen en Watermerk blijft de foto bovenaan staan terwijl de lijst eronder schuift. Alleen als het venster hoog genoeg is. */
+/* Vanaf 640 px hoog: met het toetsenbord open is het venster lager en schuift de foto gewoon mee (anders bedekt hij het invoerveld). */
+@media (min-height:640px) {
+  #id-work[data-stap=afschermen] #id-foto, #id-work[data-stap=watermerk] #id-foto { position:sticky; top:64px; z-index:12; padding-top:8px; padding-bottom:10px; box-shadow:0 6px 12px -8px color-mix(in srgb,var(--ink) 35%,transparent); }
+}
 .id-toon { display:flex; gap:0; margin-top:4px; border:1px solid var(--outline); border-radius:22px; overflow:hidden; }
 .id-toon .mini { flex:1 1 0; min-width:0; margin:0; border-radius:0; min-height:44px; padding:0 4px; background:transparent; color:var(--ink); border:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .id-toon .mini[aria-checked=true] { background:var(--tonal); color:var(--on-tonal); font-weight:600; }

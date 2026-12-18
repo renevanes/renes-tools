@@ -195,7 +195,9 @@ final class IdCopy {
             int w = b.getWidth(), h = b.getHeight(); double verhouding = (double) w / h;
             // Stap 1, houvast: de strook (MrzOcr: alle vier de richtingen, met de controlecijfers) en het gezicht op de pasfoto.
             long t0 = android.os.SystemClock.elapsedRealtime();
-            IdStappen.Strook strook = IdStappen.van(strook(b));
+            // het spoor van de strooklezer (alleen aantallen en ja/nee) komt in het logboek als er geen strook gevonden is
+            MrzOcr.Spoor spoor = new MrzOcr.Spoor(); MrzOcr.volg(spoor); IdStappen.Strook strook;
+            try { strook = IdStappen.van(strook(b, () -> !closed && volg == herkenVolg && android.os.SystemClock.elapsedRealtime() < eind)); } finally { MrzOcr.volg(null); }
             long t1 = android.os.SystemClock.elapsedRealtime();
             int[] draai = new int[1]; double[][] gezichten = gezichten(b, draai);
             long t2 = android.os.SystemClock.elapsedRealtime();
@@ -240,16 +242,38 @@ final class IdCopy {
                     .put("ms", Math.max(0, HERKEN_MAX_MS - (eind - android.os.SystemClock.elapsedRealtime()))).put("breed", w).put("hoog", h));
             JSONObject vs = IdStappen.verslag(strook, gezichten.length, draai[0], soort, soortBron, vorm, zijde, t1 - t0, t2 - t1, t3 - t2);
             uit.put("verslag", vs); log(c, "klaar", vs);
+            if (strook == null && !"rijbewijs".equals(soort)) try { App.log(c, "IDKOPIE", "herkennen " + spoor.tekst() + "; woorden " + tel[0] + ", regels " + tel[1] + ", strookregels " + tel[2]); } catch (Throwable ignored) { }
             return uit;
         } finally { b.recycle(); }
     }
-    /** De strook lezen met MrzOcr (alle vier de richtingen); null als er geen strook is of het lezen misgaat. */
-    private static Mrz.Result strook(Bitmap b) {
+    /**
+     * De strook lezen met MrzOcr (alle vier de richtingen); null als er geen strook is of het lezen misgaat. Lukt het op de hele
+     * foto niet (een opengeklapt paspoort: veel patroon, de tekens vallen weg of het is "te druk"), dan op de helften waar een
+     * strook kan liggen (IdStappen.delen), met de plek terug naar de hele foto.
+     */
+    private static Mrz.Result strook(Bitmap b, java.util.function.BooleanSupplier door) {
+        Mrz.Result best = null;
         try {
             int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h]; b.getPixels(px, 0, w, 0, 0, w, h);
             for (int i = 0; i < px.length; i++) { int c = px[i]; px[i] = ((c >> 16 & 255) * 30 + (c >> 8 & 255) * 59 + (c & 255) * 11) / 100; }
-            return MrzOcr.read(px, w, h);
-        } catch (Throwable e) { return null; }
+            best = MrzOcr.read(px, w, h);
+            if (best != null && best.anker()) return best;
+            // alleen als er iets van een strook te zien was (of het beeld te druk was): een rijbewijs of voorkant kost zo geen extra tijd
+            MrzOcr.Spoor sp = MrzOcr.spoor();
+            if (best == null && sp != null && sp.regels.isEmpty() && sp.mildRegels.isEmpty() && sp.teDruk == 0 && sp.mildTeDruk == 0) return null;
+            for (double[] d : IdStappen.delen(w, h)) {
+                if (!door.getAsBoolean()) break;
+                int x0 = (int) Math.round(d[0] * w), y0 = (int) Math.round(d[1] * h), dw = Math.min(w - x0, (int) Math.round(d[2] * w)), dh = Math.min(h - y0, (int) Math.round(d[3] * h));
+                if (dw < 32 || dh < 32) continue;
+                int[] deel = new int[dw * dh]; for (int y = 0; y < dh; y++) System.arraycopy(px, (y0 + y) * w + x0, deel, y * dw, dw);
+                Mrz.Result r = MrzOcr.read(deel, dw, dh);
+                if (r == null || r.vlak == null) continue;
+                r.vlak = IdStappen.uitDeel(r.vlak, (double) x0 / w, (double) y0 / h, (double) dw / w, (double) dh / h);
+                if (r.anker()) return r;
+                if (best == null) best = r;
+            }
+            return best;
+        } catch (Throwable e) { return best; }
     }
     /** Eén regel in het foutlogboek (soort IDKOPIE): alleen vaste woorden en getallen (IdStappen.regel), nooit tekst of de foto. */
     private static void log(Context c, String wat, JSONObject verslag) {

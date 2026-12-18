@@ -47,7 +47,10 @@ const path=require('path');
   await p.click('#id-modus-teken');assert.equal(await gekozen(),'kopie','tekenen toont de vlakken weer');assert.ok(await inkt()>0);await p.click('#id-modus-teken');
   await p.click('#id-tab-controleren');await toon('kopie');assert.equal(await inkt(),alles);assert.equal(await p.locator('#id-checked').isDisabled(),false);assert.equal(await p.isVisible('#id-toon-uitleg'),false);
   // Unieke namen: twee pasfoto's = Pasfoto en Kleine pasfoto
-  await p.evaluate(()=>{const q=idc.pages[0];q.velden.push({veld:'pasfoto',rect:[.7,.5,.1,.15],bron:'herkend',aan:true},{veld:'pasfoto',rect:[.05,.2,.3,.6],bron:'herkend',aan:true});idCopyVeldenToon();});
+  await p.evaluate(()=>{const q=idc.pages[0];q.soort='rijbewijs';q.velden.push({veld:'pasfoto',rect:[.7,.5,.1,.15],bron:'herkend',aan:true},{veld:'pasfoto',rect:[.05,.2,.3,.6],bron:'herkend',aan:true});idCopyVeldenToon();});
+  const rij=await p.evaluate(()=>[...document.querySelectorAll('#id-velden .idveld b')].map(e=>e.textContent));
+  assert.ok(rij.includes('Pasfoto')&&rij.includes('Pasfoto 2')&&!rij.some(n=>/Kleine/.test(n)),'een rijbewijs heeft geen kleine pasfoto: '+rij.join());
+  await p.evaluate(()=>{idc.pages[0].soort='idkaart';idCopyVeldenToon();});
   const namen=await p.evaluate(()=>[...document.querySelectorAll('#id-velden .idveld b')].map(e=>e.textContent));
   assert.ok(namen.includes('Pasfoto')&&namen.includes('Kleine pasfoto'),namen.join());assert.equal(new Set(namen).size,namen.length,'elke naam één keer');
   assert.equal(await p.evaluate(()=>idCopyVeldNaam(idc.pages[0],idc.pages[0].velden.length-1)),'Pasfoto','de grootste is de pasfoto');

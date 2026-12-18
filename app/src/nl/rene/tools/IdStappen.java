@@ -33,6 +33,21 @@ final class IdStappen {
         char code = r.text.length > 0 && r.text[0].length > 0 ? r.text[0][0] : '?';
         return new Strook(r.format.name, r.valid(), r.kwart, r.usable(), soortVan(r.format.name, code), r.vlak.clone());
     }
+    /**
+     * Waar de strook nog kan liggen als hij op de hele foto niet te lezen is (links, boven, breedte, hoogte als deel van de
+     * foto), de kansrijkste eerst: bij een staande foto (een opengeklapt paspoort) de onderste en de bovenste helft, bij een
+     * liggende de rechter- en de linkerhelft (op zijn kant), anders niets. Ruim, met overlap: de strook mag niet op de rand vallen.
+     */
+    static double[][] delen(int w, int h) {
+        if (w <= 0 || h <= 0) return new double[0][];
+        if (h > w * 1.15) return new double[][] { { 0, .4, 1, .6 }, { 0, 0, 1, .6 } };
+        if (w > h * 1.15) return new double[][] { { .4, 0, .6, 1 }, { 0, 0, .6, 1 } };
+        return new double[0][];
+    }
+    /** Een vlak (links, boven, rechts, onder) uit een deel van de foto terug naar de hele foto. */
+    static double[] uitDeel(double[] v, double ox, double oy, double fw, double fh) {
+        return new double[] { ox + v[0] * fw, oy + v[1] * fh, ox + v[2] * fw, oy + v[3] * fh };
+    }
     /** TD3 = paspoort; TD1 = identiteitskaart (ook een verblijfsdocument heeft die vorm); TD2 zegt te weinig. */
     static String soortVan(String formaat, char code) {
         if ("TD3".equals(formaat)) return code == 'P' ? "paspoort" : "";

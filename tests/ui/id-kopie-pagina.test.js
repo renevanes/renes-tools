@@ -23,6 +23,28 @@ for(const colorScheme of ['light','dark']){
   assert.deepEqual(await p.evaluate(()=>Android._idc.weg),[1],'de achterkant is weggehaald');
   assert.equal(await p.isVisible('#id-weg'),false,'één pagina: niets meer weg te halen');
   assert.equal(await p.textContent('#id-page'),'1/1');
+  // Uit Stamgegevens: de foto blijft staan zoals daar (niet vanzelf draaien of bijsnijden)
+  assert.deepEqual(await p.evaluate(()=>{const q=idc.pages[0];return [q.rechtop,q.auto,q.ops||null,q.turn];}),['stam',false,null,0]);
+  // Draaien naar links en rechts: eigen vlakken draaien mee
+  await p.evaluate(()=>{idc.pages[0].rects=[[.1,.2,.3,.1]];idCopyPaint();});
+  await p.click('#id-turn-l');await p.waitForFunction(()=>idc.pages[0].turn===3&&!idc.loading);
+  assert.deepEqual(await p.evaluate(()=>idc.pages[0].rects[0].map(n=>Math.round(n*100)/100)),[.2,.6,.1,.3],'het vlak draait mee naar links');
+  await p.click('#id-turn');await p.waitForFunction(()=>idc.pages[0].turn===0&&!idc.loading);
+  assert.deepEqual(await p.evaluate(()=>idc.pages[0].rects[0].map(n=>Math.round(n*100)/100)),[.1,.2,.3,.1],'en weer terug');
+  await p.evaluate(()=>{idc.pages[0].rects=[];idCopyPaint();});
+  // Bewerken en zien tegelijk: bij Afschermen blijft de foto bovenaan staan
+  assert.equal(await p.evaluate(()=>getComputedStyle($('#id-foto')).position),'sticky');
+  await p.setViewportSize({width:390,height:480});assert.equal(await p.evaluate(()=>getComputedStyle($('#id-foto')).position),'static','toetsenbord open (lager venster): niet bovenaan vast');await p.setViewportSize({width:390,height:844});
+  // Een veld dat Rene zelf verschoof draait mee en blijft na opnieuw zoeken
+  await p.evaluate(()=>{const q=idc.pages[0];q.velden=[{veld:'bsn',rect:[.1,.2,.3,.1],bron:'herkend',aan:true,zelf:true}];idCopyVeldenToon();idCopyPaint();});
+  await p.click('#id-turn');await p.waitForFunction(()=>idc.pages[0].turn===1&&!idc.loading&&idc.pages[0].herken==='klaar');
+  assert.deepEqual(await p.evaluate(()=>idc.pages[0].velden.filter(v=>v.veld==='bsn').map(v=>[v.zelf,v.rect.map(n=>Math.round(n*100)/100)])),[[true,[.7,.1,.1,.3]]],'zelf verschoven veld draait mee, geen tweede BSN');
+  await p.click('#id-turn-l');await p.waitForFunction(()=>idc.pages[0].turn===0&&!idc.loading&&idc.pages[0].herken==='klaar');
+  await p.evaluate(()=>{const q=idc.pages[0];q.velden=q.velden.filter(v=>!v.zelf);idCopyVeldenToon();idCopyPaint();});
+  // Een rijbewijs: de gevonden pasfoto en het geschatte vlak samen één pasfoto (geen "Kleine pasfoto")
+  const pasfotos=await p.evaluate(()=>{const q={soort:'rijbewijs',zijde:'front',velden:[{veld:'pasfoto',rect:[.25,.3,.2,.3],bron:'herkend',aan:true}],rects:[]};
+    idCopyGeschat(q);idCopyGeschat(q);return q.velden.filter(v=>v.veld==='pasfoto').map(v=>v.rect.map(n=>Math.round(n*100)/100));});
+  assert.deepEqual(pasfotos,[[.02,.18,.43,.7]],'één pasfoto, ook na opnieuw schatten');
   // Een tweede pagina erbij en weer weg met de prullenbak
   await p.click('#id-meer');if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');
   await p.waitForFunction(()=>idc.pages.length>1&&!idc.loading&&!idc.busy);
@@ -35,7 +57,7 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.evaluate(()=>idc.pages[0].checked),true,'de andere pagina blijft nagekeken');
   assert.equal(await p.evaluate(()=>idc.revision===Android._idc.revision),true,'nieuwe versie van het werk');
   // Alleen bij Afschermen
-  await p.click('#id-tab-watermerk');assert.equal(await p.isVisible('#id-weg'),false);
+  await p.click('#id-tab-watermerk');assert.equal(await p.isVisible('#id-weg'),false);assert.equal(await p.isVisible('#id-turn-l'),false);
   await p.close();
 }
 await b.close();console.log('errors',errors);if(errors.length)process.exit(1);})().catch(e=>{console.error(e);process.exit(1);});
