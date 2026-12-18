@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.403",
+    "date": "2026-12-18",
+    "changes": [
+      "Podcasts: een hoogste volume voor de avond; de volumeknoppen en de schuif gaan daar 's avonds niet voorbij (Instellingen van Podcasts → Avond en slapen)",
+      "Podcasts: elke podcast kan zijn eigen volume onthouden, apart voor overdag en de avond (Instellingen van Podcasts → Geluid, standaard uit)"
+    ]
+  },
+  {
     "version": "1.402",
     "date": "2026-12-18",
     "changes": [
