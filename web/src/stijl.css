@@ -1388,27 +1388,32 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .fl-paneel{display:none}.fl-paneel.on{display:block}
 
 /* Tijdelijke ID-kopie: verplaatsen en afschermen werken ook bij een vergroot voorbeeld. */
-.idcopyscroll { overflow:auto; border:1px solid var(--outline); border-radius:12px; padding:4px; margin:8px 0; display:flex; justify-content:center; }
+.idcopyscroll { overflow:auto; border:1px solid var(--outline); border-radius:12px; padding:4px; margin:6px 0 4px; display:flex; justify-content:center; }
 .idveld-kop{font-size:16px;margin:14px 0 2px}.idveld{align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.idveld span{display:block;min-width:0}.idveld small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.idveld-mist{margin:8px 0 0}
 .idcopypaper { position:relative; width:var(--id-fit,100%); max-width:100%; line-height:0; background:var(--card); }
 .idcopyscroll.zoom { display:block; }
 .idcopyscroll.zoom .idcopypaper { max-width:none; }
 .id-stappen { margin:12px 0 4px; }
-#id-work:not([data-stap=afschermen]) #id-modus-teken, #id-work:not([data-stap=afschermen]) #id-undo, #id-work:not([data-stap=afschermen]) #id-redo, #id-work:not([data-stap=afschermen]) #id-modus-uitleg, #id-work:not([data-stap=afschermen]) .id-keuze, #id-work:not([data-stap=afschermen]) #id-turn, #id-work:not([data-stap=afschermen]) #id-turn-l, #id-work:not([data-stap=afschermen]) #id-bewerk, #id-work:not([data-stap=afschermen]) #id-meer, #id-work:not([data-stap=afschermen]) #id-weg, #id-work:not([data-stap=afschermen]) #id-masks { display:none; }
+#id-work:not([data-stap=afschermen]) #id-modus-teken, #id-work:not([data-stap=afschermen]) #id-undo, #id-work:not([data-stap=afschermen]) #id-pagmeer, #id-work:not([data-stap=afschermen]) #id-modus-uitleg, #id-work:not([data-stap=afschermen]) .id-keuze, #id-work:not([data-stap=afschermen]) #id-masks { display:none; }
 .idveld-regel { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); }
 .idveld-regel > .idveld { border-top:0; }
 .idveld-regel > .idveld { flex:1; min-width:0; }
 .idveld-wijs { flex:none; min-height:44px; }
-.id-pagbalk { display:flex; align-items:center; gap:2px; }
+/* Eén rij boven de foto (wens van Rene, 18-12-2026: "layout kan beter"): pagina's links, potlood, ongedaan maken en ⋯ rechts;
+ * de zoombalk onder de foto naast het aantal vlakken. Eén pagina = geen pijltjes; bij Watermerk en Controleren dan geen rij. */
+.id-balken { display:flex; align-items:center; gap:2px; min-height:44px; }
+.id-balken .id-vul { flex:1; }
+.id-balken .icon-btn { min-width:44px; min-height:44px; padding:0; }
+.id-balken .icon-btn:disabled { opacity:.38; }
+.id-balken #id-undo { font-size:1.3rem; }
+.id-balken .icon-btn.id-modus[aria-pressed=true] { background:var(--tonal); color:var(--on-tonal); border-radius:22px; }
+.id-pagbalk { display:flex; align-items:center; flex:none; }
 .id-pagbalk #id-page { font-weight:600; white-space:nowrap; padding:0 2px; }
-.id-pagbalk .id-vul { flex:1; }
-.id-pagbalk .icon-btn { min-width:44px; min-height:44px; padding:0; }
-.id-pagbalk .icon-btn:disabled { opacity:.38; }
-.id-balken { display:flex; flex-wrap:wrap; align-items:center; }
-.id-balken .id-pagbalk { flex:1 1 100%; }
-#id-work:not([data-stap=afschermen]) .id-balken .id-pagbalk { flex:0 0 auto; }
-#id-work:not([data-stap=afschermen]) .id-pagbalk .id-vul { display:none; }
-.id-gereedschap { display:flex; flex:1; align-items:center; gap:6px; }
+.id-balken.een .id-pagbalk { display:none; }
+#id-work:not([data-stap=afschermen]) .id-balken.een { display:none; }
+.id-onder { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.id-onder #id-masks { flex:1; margin:0; min-width:0; }
+.id-onder #id-zoom { margin:0 0 0 auto; flex:none; flex-wrap:nowrap; gap:2px; }
 #id-modus-uitleg { margin:4px 2px 0; }
 .id-meer-opties { margin:8px 0; }
 .id-ontv-kop { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
@@ -1417,10 +1422,6 @@ body.talk-on #s-ai main{padding-bottom:200px}
 .id-klopt span { display:block; }
 .id-klopt small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
 #id-stap-afschermen > .big, #id-stap-watermerk > .big { margin-top:10px; }
-.id-gereedschap #id-zoom { flex:1; margin:0; justify-content:flex-start; }
-#id-work:not([data-stap=afschermen]) .id-gereedschap #id-zoom { justify-content:flex-end; }
-.id-gereedschap .icon-btn.id-modus[aria-pressed=true] { background:var(--tonal); color:var(--on-tonal); border-radius:22px; }
-.id-gereedschap .icon-btn { font-size:1.3rem; min-width:44px; min-height:44px; }
 .id-keuze { display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:10px; background:var(--hi); }
 .id-keuze span { flex:1; min-width:0; overflow-wrap:break-word; }
 #s-idcopy.id-bezig .id-intro { display:none; }
@@ -1428,13 +1429,12 @@ body.talk-on #s-ai main{padding-bottom:200px}
 #s-idcopy.id-bezig .id-kop > :not(#id-status):not(#id-bron) { display:none; }
 #s-idcopy.id-bezig .id-kop { background:none; border:0; box-shadow:none; padding:0 4px; margin:4px 0; }
 #s-idcopy.id-bezig #id-status:empty { display:none; }
-#s-idcopy:not(.id-bezig) #id-meer { display:none; }
 .id-stapuitleg { margin:0 0 8px; }
+#s-idcopy .id-foto .id-balken { margin:-6px 0 0; }
 #s-idcopy .id-merk-tekst label.f { margin:8px 0 4px; }
 #s-idcopy .id-datum { display:flex; align-items:center; gap:8px; margin-top:8px; }
 #s-idcopy .id-datum label.f { margin:0; flex:1; }
 #s-idcopy .id-datum input { width:auto; flex:none; }
-#s-idcopy .id-foto .id-pagbalk { margin:-4px 0 0; }
 /* Bewerken en zien tegelijk (wens van Rene, 17-12-2026: velden uitzetten en dan weer omhoog scrollen naar het voorbeeld):
  * bij Afschermen en Watermerk blijft de foto bovenaan staan terwijl de lijst eronder schuift. Alleen als het venster hoog genoeg is. */
 /* Vanaf 640 px hoog: met het toetsenbord open is het venster lager en schuift de foto gewoon mee (anders bedekt hij het invoerveld). */

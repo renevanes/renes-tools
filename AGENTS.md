@@ -1127,10 +1127,12 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   drie stappen als tabbladen in de volgorde waarin je werkt (`#id-stappen`, `ID_STAP`, panelen `kt-paneel`): Afschermen (de
   velden, Soort document kiezen en ingeklapt onder Meer een vlak invoeren en de schermafbeeldingen, `#id-meer-body`), Watermerk en Controleren (het voorbeeld,
   per pagina afvinken met Naar pagina N: `idCopyOpenPagina`, en Maken); `idCopyStap`, terug = een stap terug
-  (`idCopyStapTerug` in `goBack`). Boven de foto (`.id-balken`, compact: wens van Rene, 17-12-2026 "te veel scrollen") de paginabalk (`.id-pagbalk`: `1/2` met een
-  aria-label, Draaien, Bijsnijden, Pagina toevoegen, Pagina weghalen; alleen bij Afschermen) en één regel gereedschap (`.id-gereedschap`:
-  de zoombalk, het potlood `#id-modus-teken` met `aria-pressed`, ongedaan maken en opnieuw; bij de andere stappen alleen de zoombalk,
-  naast de paginanummers). Korte teksten in de lijst (`idCopyVeldTekst`: moet/kan
+  (`idCopyStapTerug` in `goBack`). Boven de foto één rij (`.id-balken`; wens van Rene, 18-12-2026: "layout kan beter", alleen de knoppen en meer ruimte):
+  links de pagina's (`.id-pagbalk`: `1/2` met een aria-label; bij één pagina weg, klasse `een`, en bij Watermerk en Controleren dan
+  de hele rij), rechts het potlood `#id-modus-teken` (`aria-pressed`), ongedaan maken en ⋯ (`#id-pagmeer`, `idCopyPagMenu`:
+  `openSheet` gebouwd uit de verborgen knoppen in `#id-pagacties`: Naar links/rechts draaien, Bijsnijden en rechtzetten, Opnieuw doen,
+  Pagina toevoegen, Pagina weghalen; wat verborgen, uitgeschakeld of in een losse app weg is, valt vanzelf weg). Potlood, ongedaan
+  maken en ⋯ alleen bij Afschermen. De zoombalk staat onder de foto naast het aantal vlakken (`.id-onder`). Korte teksten in de lijst (`idCopyVeldTekst`: moet/kan
   weg en herkend/geschat), de uitleg ingeklapt in Wat moet weg?. Schakelaars altijd met `idTg` (klasse `on` én `aria-checked`). Eén vinger op de foto is standaard verschuiven (`idc.modus`): tik = een vlak kiezen
   (`idCopyRaak`, `idc.sel`, balk `#id-keuze` met Niet afschermen/Verwijderen), een gekozen vlak slepen of met het hoekje
   rechtsonder groter maken (`idc.sleep`; een verschoven veld krijgt `zelf` en blijft bij opnieuw schatten); anders schuift de
