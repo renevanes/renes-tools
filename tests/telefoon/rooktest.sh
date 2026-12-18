@@ -198,7 +198,7 @@ EOF
 deel_schermen() {
   local deel=$1; shift
   local k=${deel%/*} n=${deel#*/} tot=$# i=0 s
-  [[ "$k" =~ ^[0-9]+$ && "$n" =~ ^[0-9]+$ && $k -ge 1 && $k -le $n ]] || { echo "ROOK_DEEL ongeldig: $deel" >&2; return 1; }
+  [[ "$deel" == */* && "$k" =~ ^[1-9][0-9]?$ && "$n" =~ ^[1-9][0-9]?$ ]] && [ "$k" -le "$n" ] || { echo "ROOK_DEEL ongeldig: $deel" >&2; return 1; }
   local van=$(( (k - 1) * tot / n )) tot_en_met=$(( k * tot / n ))
   for s in "$@"; do
     if [ $i -ge $van ] && [ $i -lt $tot_en_met ]; then echo "$s"; fi
@@ -216,7 +216,9 @@ delen_controle() {
       deel_schermen "$k/$n" $ALLE_SCHERMEN; done)
     [ "$samen" = "$alle" ] || { echo "delen: $n delen samen zijn niet precies alle schermen"; fout=1; }
   done
-  deel_schermen 3/2 a b >/dev/null 2>&1 && { echo "delen: 3/2 had geweigerd moeten worden"; fout=1; }
+  for n in 3/2 0/2 2 08/10 a/b; do
+    deel_schermen "$n" a b >/dev/null 2>&1 && { echo "delen: $n had geweigerd moeten worden"; fout=1; }
+  done
   [ $fout = 0 ] && echo "delen: goed ($(wc -w <<<"$ALLE_SCHERMEN") schermen)"
   return $fout
 }
@@ -228,6 +230,7 @@ DEEL=${ROOK_DEEL:-1/1}
 EERSTE=ja; LAATSTE=ja
 [ "${DEEL%/*}" = 1 ] || EERSTE=nee
 [ "${DEEL%/*}" = "${DEEL#*/}" ] || LAATSTE=nee
+DEELTXT=""; [ "$DEEL" = 1/1 ] || DEELTXT=", deel $DEEL"
 
 case "${1:-}" in
   --delen) delen_controle; exit $? ;;
@@ -240,13 +243,13 @@ esac
 APK=$1
 UIT=${2:-build/telefoon}
 [ -f "$APK" ] || { echo "::error title=Telefoontest::APK niet gevonden: $APK"; exit 1; }
+deel_schermen "$DEEL" >/dev/null || { echo "::error title=Telefoontest::ROOK_DEEL ongeldig: $DEEL"; exit 1; }
 command -v adb >/dev/null || PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/platform-tools:$PATH"
 mkdir -p "$UIT"
 mapfile -t INFO < <(manifest_info)
 PKG=${INFO[0]:-}; LAUNCHER=${INFO[1]:-}; HOME_ACT=${INFO[2]:-}
 [ -n "$PKG" ] && [ -n "$LAUNCHER" ] || { echo "::error title=Telefoontest::Manifest niet te lezen"; exit 1; }
-echo "Pakket $PKG, startscherm $LAUNCHER, Home ${HOME_ACT:-(geen)}, deel $DEEL"
-deel_schermen "$DEEL" >/dev/null || { echo "::error title=Telefoontest::ROOK_DEEL ongeldig: $DEEL"; exit 1; }
+echo "Pakket $PKG, startscherm $LAUNCHER, Home ${HOME_ACT:-(geen)}$DEELTXT"
 # shellcheck disable=SC2086 # bewust op spaties splitsen
 mapfile -t SCHERMEN < <(deel_schermen "$DEEL" ${ROOK_SCHERMEN:-$ALLE_SCHERMEN})
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
@@ -266,7 +269,7 @@ meet_app() {
 meld() {
   local titel=$1 tekst=$2
   tekst=${tekst//'%'/'%25'}; tekst=${tekst//$'\r'/}; tekst=${tekst//$'\n'/'%0A'}
-  echo "::error title=Telefoontest $titel (API $SDK, deel $DEEL)::$tekst"
+  echo "::error title=Telefoontest $titel (API $SDK$DEELTXT)::$tekst"
 }
 
 # De emulator is soms even "offline" voor adb (dan zegt elke adb-opdracht niets). Wacht dan tot hij terug is, zodat een
@@ -368,13 +371,13 @@ if [ "$LAATSTE" = ja ]; then
 fi
 
 # Metingen tonen (logboek Prestaties en stabiliteit); in Actions ook in de samenvatting van de run
-echo "== Metingen (API $SDK, deel $DEEL)"; cat "$METINGEN"
+echo "== Metingen (API $SDK$DEELTXT)"; cat "$METINGEN"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  { echo "### Metingen telefoontest (API $SDK, deel $DEEL)"; echo '```'; cat "$METINGEN"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+  { echo "### Metingen telefoontest (API $SDK$DEELTXT)"; echo '```'; cat "$METINGEN"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 fi
 
 if [ "$FOUTEN" -gt 0 ]; then
-  echo "Telefoontest (API $SDK, deel $DEEL): $FOUTEN stap(pen) mislukt; logcat en schermafdrukken staan in het artifact."
+  echo "Telefoontest (API $SDK$DEELTXT): $FOUTEN stap(pen) mislukt; logcat en schermafdrukken staan in het artifact."
   exit 1
 fi
-echo "Telefoontest (API $SDK, deel $DEEL): geslaagd"
+echo "Telefoontest (API $SDK$DEELTXT): geslaagd"

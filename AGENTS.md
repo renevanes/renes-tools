@@ -490,8 +490,8 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   (`WACHT_SCHERM`; `am start -W` wacht al op het eerste beeld): een latere crash valt op in de volgende stap. De
   Play-controle loopt alleen een korte lijst toolschermen langs (`ROOK_SCHERMEN`); alle schermen doet de Telefoontest.
   De Telefoontest verdeelt de toolschermen per API-niveau over twee taken (`ROOK_DEEL=1/2` en `2/2`, aaneengesloten
-  blokken; keuze van Rene, 18-12-2026): beide installeren en starten de app, deel 1 doet ook Home en PDF, deel 2 de
-  speler. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`.
+  blokken; keuze van Rene, 18-12-2026): beide installeren en starten de app, deel 1 doet ook Home, PDF en Delen, deel 2
+  de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`.
   De Play-controle heeft per API-niveau twee taken tegelijk: de Play-versie naast de volledige app (`playtest.sh`) en
   de toesteltests van de volledige app (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
