@@ -193,7 +193,7 @@ async function kwaadSchermen(b, taal) {
     } catch (e) { }
     // E-reader: een boek (titel, schrijver, hoofdstukken en tekst uit het bestand)
     try {
-      A._erBooks.push({ id: 'kwboek', title: 'Boek van buiten', author: 'Schrijver van buiten', language: 'nl', chapters: ['Hoofdstuk één', 'Hoofdstuk twee'], toc: [{ title: 'Inhoud één', chapter: 0 }], format: 'EPUB', chapter: 0, offset: 0, last: Date.now() });
+      A._erBooks.push({ id: 'kwboek', title: 'Boek van buiten', author: 'Schrijver van buiten', language: 'nl', chapters: ['Hoofdstuk één', 'Hoofdstuk twee'], toc: [{ label: 'Inhoud één', chapter: 0, depth: 0 }], format: 'EPUB', chapter: 0, offset: 0, last: Date.now() });
       A._erTexts.kwboek = ['Tekst van het eerste hoofdstuk.', 'Tekst van het tweede hoofdstuk.'];
     } catch (e) { }
   });
