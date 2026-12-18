@@ -469,14 +469,17 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   dan compileert `./tests/cloudsessie/java-bouwen.sh` alleen de Java-code (geen APK). Zie `tests/cloudsessie/LEESMIJ.md`.
 - `./tests/run-jvm.sh` — Java-logicatests (na `./build.sh` of `java-bouwen.sh`). Zonder `ant-codecs.jar` (cloudsessie) slaat
   hij `VoiceArchiveTest` en `WebSigTest` over en zegt dat; in CI draaien ze altijd. `WebSigTest` heeft een volledige
-  `./build.sh` nodig (die ondertekent `update/update.json` met je testsleutel).
+  `./build.sh` nodig (die ondertekent `update/update.json` met je testsleutel). De tests draaien naast elkaar (`JVM_JOBS`,
+  standaard het aantal kernen; elke test een eigen JVM): een nieuwe test schrijft dus alleen eigen bestanden (eigen naam
+  in `build/`) en houdt tijdgrenzen ruim (seconden).
 - `./tests/run-ui.sh` — alle interfacetests (Playwright, licht en donker), veel tegelijk (`UI_JOBS`, standaard 3 per
   processorkern, max 12: de tests wachten vooral; ±4 min op 4 kernen), de langste eerst (`tests/ui/duur.txt`; na een
-  flinke verandering bijwerken met `UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh`). Een mislukte test krijgt één herkansing met twee keer zo lange wachttijden
+  flinke verandering bijwerken met `tools/ui-duur-uit-ci.sh <run-id>`: de tijden van een volledige run op GitHub, die elk deel
+  ingeklapt in het log zet (`ui-duur:`); een lokale meting met `UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh` verdeelt minder eerlijk). Een mislukte test krijgt één herkansing met twee keer zo lange wachttijden
   (`UI_WACHT`, via `tests/ui/_traag.js`); slaagt hij dan wel, dan staat er `↻ naam` in de uitvoer, met daaronder wat
   er bij de eerste poging misging (wankel: graag repareren, de publicatie gaat wel door). `✗ naam` = echt mislukt.
   `UI_DEEL=2/4` draait alleen deel 2 van 4 (vaste verdeling naar `duur.txt`; de controles vooraf alleen in deel 1). Op
-  GitHub draaien de interfacetests zo over vier machines tegelijk: één taak bouwt en draait de Java-tests en geeft de
+  GitHub draaien de interfacetests zo over vier machines tegelijk (bij Publiceren acht; keuze van Rene, 18-12-2026): één taak bouwt en draait de Java-tests en geeft de
   werkmap door (`.github/scripts/ui-werkmap.sh`, ook de archieven uit `/tmp` die `herstel` en `sec` nodig hebben).
 - `./tests/ui-een.sh calls spotify2` — één of enkele interfacetests (naam zonder `.test.js`).
 - `python3 tools/check-bridge.py` — brug en testbrug kloppen met elkaar.
@@ -486,6 +489,11 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   maar oplossen: meestal een startcrash door build-tools, targetSdk of Java-code. Na elk toolscherm wacht hij 3 s
   (`WACHT_SCHERM`; `am start -W` wacht al op het eerste beeld): een latere crash valt op in de volgende stap. De
   Play-controle loopt alleen een korte lijst toolschermen langs (`ROOK_SCHERMEN`); alle schermen doet de Telefoontest.
+  De Telefoontest verdeelt de toolschermen per API-niveau over twee taken (`ROOK_DEEL=1/2` en `2/2`, aaneengesloten
+  blokken; keuze van Rene, 18-12-2026): beide installeren en starten de app, deel 1 doet ook Home, PDF en Delen, deel 2
+  de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`.
+  De Play-controle heeft per API-niveau twee taken tegelijk: de Play-versie naast de volledige app (`playtest.sh`) en
+  de toesteltests van de volledige app (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
   Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
   **Bouwen en testen** draait op elke branch behalve main (daar test Publiceren hetzelfde en meer), en bij een pull
@@ -610,7 +618,7 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    run meer verloren als agents vlak na elkaar pushen, en staat een wijziging meestal binnen ±20 minuten live.
    Op GitHub draaien de interfacetests naast de telefoontest (`interfacetests.yml`, met `VOORBEREIDEN=…
    ./publish.sh`: dezelfde merge, versie en wijzigingslog, zonder sleutel of push; daarna bouwen met een testsleutel,
-   Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over vier machines, met de
+   Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over acht machines, met de
    vingerafdruk pas terug als elk deel slaagde). De taak publiceren slaat de interfacetests alleen
    over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is. Is alleen de bron gelijk (een andere
    run publiceerde intussen een versie, dus alleen versienummer en wijzigingslog anders: `UI_GETEST_BRON`, het bestand

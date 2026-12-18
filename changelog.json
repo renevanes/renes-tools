@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.407",
+    "date": "2026-12-18",
+    "changes": [
+      "Testen sneller: kwaadaardige-teksttest in twee helften, ruimere tijdgrenzen, voortgang Java-tests",
+      "Testen sneller: Java-tests naast elkaar, interfacetests eerlijker verdeeld, Play-controle in twee taken"
+    ]
+  },
+  {
     "version": "1.406",
     "date": "2026-12-18",
     "changes": [

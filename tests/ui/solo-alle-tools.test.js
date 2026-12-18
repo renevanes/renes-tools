@@ -1,4 +1,5 @@
 // Elke geregistreerde tool kan los starten, inclusief nieuwe tools, eigen instellingen en beveiligde tools.
+// Licht hier, donker in solo-alle-tools-donker.test.js (SOLO_SCHEMA): zo lopen ze naast elkaar (18-12-2026).
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +13,7 @@ const W = +process.env.UI_WACHT || 1;
   assert(register.javaSource(future).includes('"nieuwtool"'), 'nieuwe tool komt ook in het native register');
   const browser = await chromium.launch(), errors = [];
   const url = 'file://' + path.join(__dirname, 'ui/index.html');
-  for (const scheme of ['light', 'dark']) {
+  for (const scheme of [process.env.SOLO_SCHEMA || 'light']) {
     for (const id of register.soloTools(register.readTools())) {
       const pg = await browser.newPage({viewport:{width:390,height:844},colorScheme:scheme});
       pg.on('pageerror', err => errors.push(id + ': ' + err.message));

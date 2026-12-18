@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   telefoon:
-    name: Telefoontest (API ${{ matrix.api }})
+    name: Telefoontest (API ${{ matrix.api }}, deel ${{ matrix.deel }}/${{ matrix.delen }})
     runs-on: ubuntu-latest
     timeout-minutes: 70   # ruimte voor één herkansing van de emulator
     strategy:
@@ -34,8 +34,13 @@ jobs:
       matrix:
         # minSdk, Android 15 en het huidige targetSdk: nieuwe systeemregels vóór publicatie controleren.
         api: [24, 35, 36]
+        # De toolschermen in twee helften, elk op een eigen machine (keuze van Rene, 18-12-2026: ±1,5 min sneller,
+        # niets minder getest; tests/telefoon/rooktest.sh, ROOK_DEEL). Deel 1 doet ook Home, PDF en Delen, deel 2 de speler.
+        delen: [2]       # het aantal delen; deel hieronder moet dan precies 1 t/m dat aantal zijn
+        deel: [1, 2]
     env:
       TOOLS: ${{ github.workspace }}/../toolchain
+      ROOK_DEEL: ${{ matrix.deel }}/${{ matrix.delen }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +51,7 @@ jobs:
         run: |
           bash tests/telefoon/rooktest.sh --zelftest
           bash tests/telefoon/rooktest.sh --manifest
+          bash tests/telefoon/rooktest.sh --delen
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -72,6 +78,14 @@ jobs:
       # (tests/telefoon/achtergrond.sh) en faalt als bouwen mislukte. Er wordt niets minder getest.
       - name: App bouwen op de achtergrond
         run: bash tests/telefoon/achtergrond.sh start ./build.sh
+
+      # Het systeembeeld van de emulator (±1,5 GB) uit de cache van GitHub: downloaden bij Google duurt ±1,5 minuut,
+      # de cache ±20 s. Zelfde beeld als sdkmanager zou halen; ontbreekt het, dan haalt de emulator-runner het zelf.
+      - name: Systeembeeld van de emulator uit de cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-${{ matrix.api }}/google_apis/x86_64
+          key: systeembeeld-${{ matrix.api }}-google_apis-x86_64-v1
 
       # De emulator draait alleen snel genoeg met KVM
       - name: KVM aanzetten
@@ -133,7 +147,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: telefoontest-api-${{ matrix.api }}
+          name: telefoontest-api-${{ matrix.api }}-deel-${{ matrix.deel }}
           path: build/telefoon/
           if-no-files-found: ignore
           retention-days: 14
