@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.408",
-  "versionCode": 409,
+  "versionName": "1.409",
+  "versionCode": 410,
   "nativeLevel": 338,
   "web": "index.html",
-  "webSha256": "fca72ace5e54e7e49aa85f15486800ecca84509eb898f51f0d50bdd8d562f2e8",
+  "webSha256": "e44c8879b133865f8af7da0a12c8799af1abff8d5d9c42aba65d4f42f846bce3",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "9b49ed7781f2b820dee6052b33585bb3da7d85d8d6edc7ef3a6ed737ece8a4a8",
-  "apkBytes": 34091311,
+  "apkSha256": "8f8a3ebbe5b86e1072137e5cbe074c510fddc4ef7854c3368f70b3d0ae83eb50",
+  "apkBytes": 34095407,
   "changelog": [
+    {
+      "version": "1.409",
+      "date": "2026-12-18",
+      "changes": [
+        "Geen lange pagina's meer: lijsten (Bestanden, Kluis, Notities, Contacten, Nieuws, Agenda, Meldingen en meer) tonen pagina's met nummers in plaats van \"Meer tonen\"; hoeveel rijen per pagina kies je bij Instellingen → Weergave (standaard 15).",
+        "Het startscherm toont de groepen als tabbladen; Instellingen, Startscherm aanpassen, Beveiligingscheck, Publiceren en tests en een reeks andere lange schermen zijn opgedeeld in tabbladen."
+      ]
+    },
     {
       "version": "1.408",
       "date": "2026-12-18",
@@ -163,15 +171,8 @@
       "changes": [
         "Formulieren: bij de reistoestemming kies je eerst Zelf aanvragen of Ontvangen. Een ontvangen reisverzoek staat in vier stappen als tabbladen (Formulier, Gegevens, Tekenen, Versturen) in plaats van één lange pagina; terug bewaart het concept en brengt je naar de lijst."
       ]
-    },
-    {
-      "version": "1.389",
-      "date": "2026-12-17",
-      "changes": [
-        "Melden vanaf ID-kopie stuurt nu (als je het aan laat) mee waar de vlakken en velden liggen en hoeveel tekst de app las, als getallen: geen foto en geen tekst. Zo is na te zoeken waarom velden niet goed herkend worden."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-409-9b49ed7781f2.apk",
-  "webSig2": "Z5CjbykVdcv8sycGRDo2BCWXZh4U1VFM4ywyLdkupI2+CQdzpfAuGxlfR+mxIGYpH9b1onxUzpOFP6Y4kldiz3Q9lsNzBbTBpODl53w8YYDAXUXKITw5j0xe/mqVBHb9h0JuswRnCqt5DeBrckNny4aGdx9NKX9pSFT2YmqGkmKEPJBBstEt6IJIeiS37BSwj29ryfpvWxiqyg9XHvRsSSlLngr/JNBZc62Ifyhc6WVPSpfZstHA8XNPMzs3dD8B5+JzqFafp5gsAc4WN7Jfxcw7Nhnb/XJqYTC6S1b7sytcyZobOJ3JY9uMEja3RIKQVFsfEGf1JtpMSQmGr35kYwUrjlsuUDCjyFnNGmEYmuEiTn/aSE5RJWTjYKsarMye5K7Yfxam9M8XNNCZIZ4AvXDEOON0PO1wFI8b0bLDpWrSVwNguaJRReoER/g1gV3vkLnbNMn+a8tiR9M6C0TG240DKy2wjEkFg8ooCTKUAg6RPvZ6mz/OuYXW7o0I+5dR"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-410-8f8a3ebbe5b8.apk",
+  "webSig2": "bYQkrblDCirshRaCp7ZDbfRko6LyEuTsdRjJDaBQB3g44mCXopd7Ggiasp/dyseqAhceLZttm4UWkHhJMUVf5mAd0klFpGizPm8OaP2BU5hoIizV9Lyq0rzawKkKENTUS97CrdrajD9qwyq+Kz7rQ2gZC7h3EUTR/8Cxbxzba3zow2VXHU6TjV24ttERBYz/gMC17VSkBDsge+0UROOD/9LWk4Xir4inS3YcK931s/MSF/atwQ58P6LyOHKSp4oBB86hb+1bscaah4ffuPAknM/I9Qrmzqd3EhUVUINndbviuG/WgizUMVsgVaI5Z+5xGFKcQ4sKsyGih3/AbEmLtvSCNQ17QX2Ov7jzihlu+eXWuo/U/NjergA/YZMuLTAHuocgJVXKzkvHChf84GJqKBQgRvoGg0XJTBh5uSyNnFjoZdgcVBO4EBVyRE5p/wDvgIwYY/PocjcPnwgPHbCk3rHF7SmYYh+t09UDdpTtrtcm/nLVNDqWdW0KGoXDY6+X"
 }
