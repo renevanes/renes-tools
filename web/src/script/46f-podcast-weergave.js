@@ -1,8 +1,8 @@
 /* ---------- Podcasts: weergave van Luisteren (wens van Rene, 05-12-2026) ----------
-   Standaard staan de nieuwe afleveringen voorop (een lijst met Meer tonen), daaronder één regel Verder luisteren die de hele
+   Standaard staan de nieuwe afleveringen voorop (een lijst met Alles tonen), daaronder één regel Verder luisteren die de hele
    lijst opent en onderaan Mijn podcasts als rij. Op Instellingen van Podcasts → Weergave (s-podsetweergave) kies je de
    volgorde en wat er staat; voor Nieuwe afleveringen en Verder luisteren dezelfde keuzes (één regel die de hele lijst opent,
-   of een lijst met 3 tot 30 en Meer tonen: pwToon); Mijn podcasts als rij of raster en in welke volgorde, en op welk
+   of een lijst met 3 tot 30 en Alles tonen: pwToon); Mijn podcasts als rij of raster en in welke volgorde, en op welk
    tabblad Podcasts opent. Bewaard in store podWeergave (gaat mee in backups). */
 function PW_BLOK(){ return [['nieuw', t('Nieuwe afleveringen'), t('De nieuwste die je nog niet hoorde'), 'bell'],
   ['verder', t('Verder luisteren'), t('Waar je in bezig was'), 'play'], ['mijn', t('Mijn podcasts'), t('Wat je volgt'), 'headphones']]; }

@@ -106,13 +106,12 @@ const { chromium } = require('playwright');
     ok((await pg.$$eval('#pc-new .pcep.isnew', x => x.length)) >= 2 && /Nieuws van Vandaag/.test(await pg.textContent('#pc-new .pcep:first-child small')), 'nieuw gemarkeerd, met de naam van de podcast');
     ok(await pg.evaluate(() => Android._pc.calls.some(c => c[0] === 'latest')), 'uit de bewaarde feeds (podLatest)');
     await pg.click('#pc-new-more'); await pg.waitForTimeout(150);
-    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 20 && await pg.isVisible('#pc-new-more'), 'Meer tonen: 10 erbij op Luisteren (er zijn er meer)');
-    const weg = await pg.evaluate(() => ({ key: pcNew[12].ep.key }));
-    await pg.click('#pc-new .pcep:nth-child(13) .pcmore'); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => current === 'podlijst' && document.querySelectorAll('#pcx-new .pcep').length === Math.min(15, pcNew.length) && !!document.querySelector('#pcx-pag .ui-pager')), 'Alles tonen: de hele lijst op een eigen scherm, in pagina\'s');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
+    const weg = await pg.evaluate(() => ({ key: pcNew[2].ep.key }));
+    await pg.click('#pc-new .pcep:nth-child(3) .pcmore'); await pg.waitForTimeout(100);
     await pg.click('#sheet-acts button:has-text("Uit deze lijst halen")'); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(h => !pcNew.some(r => r.ep.key === h.key) && document.querySelectorAll('#pc-new .pcep').length === 20, weg), 'uit de lijst halen: de lijst werkt meteen bij (er blijven er 20 getoond)');
-    await pg.evaluate(() => { for (let i = 0; i < 6 && !$('#pc-new-more').hidden; i++) pcNewMeer(); });
-    ok(await pg.evaluate(() => $('#pc-new-more').hidden && document.querySelectorAll('#pc-new .pcep').length === pcNew.length), 'alles getoond: geen Meer tonen meer');
+    ok(await pg.evaluate(h => !pcNew.some(r => r.ep.key === h.key) && document.querySelectorAll('#pc-new .pcep').length === 10, weg), 'uit de lijst halen: de lijst werkt meteen bij (er blijven er 10 getoond)');
     await pg.evaluate(() => scrollTo(0, 0));
     // Afspelen: de juiste aflevering, en daarna niet meer in de lijst
     const want = await pg.evaluate(() => pcNew[1].ep.key);

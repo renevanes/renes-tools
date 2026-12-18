@@ -1,4 +1,5 @@
 # Duur per interfacetest in seconden, gemeten op GitHub (run 50324834869, 12 tegelijk op 4 kernen per deel). run-ui.sh start de langste eerst; bijwerken: tools/ui-duur-uit-ci.sh <run-id> (of lokaal UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh) Geschat na het splitsen van ui-patronen en solo-alle-tools (18-12-2026).
+90 geen-lange-schermen.test.js
 136 ai-opdrachten.test.js
 135 kwaadaardig-en.test.js
 133 ai-app-instellingen.test.js
@@ -232,7 +233,7 @@
 16 id-kopie-stamgegevens.test.js
 16 notes2.test.js
 15 facturen-log.test.js
-15 home-inklappen.test.js
+15 home-tabbladen.test.js
 15 leeg-scherm.test.js
 15 redial-recent.test.js
 15 sf.test.js

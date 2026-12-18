@@ -112,9 +112,6 @@ function klRij(x,metMap,stuk){
   return '<div class="kl-rij" translate="no"><button class="trip" data-id="'+esc(x.id)+'" onclick="klKaart(this.dataset.id)"><span class="stic">'+uiIcon(soort)+'</span><span class="kl-tekst"><b>'+esc(x.name)+'</b><small>'+esc(sub.filter(Boolean).join(' · '))+'</small>'+verloop+labels+(x.note?'<small class="kl-doc-note">'+esc(x.note)+'</small>':'')+(stuk?'<small class="kl-doc-note kl-stuk">'+esc(stuk)+'</small>':'')+'</span></button>'
     +'<button class="kl-ster" data-id="'+esc(x.id)+'" aria-pressed="'+(x.favorite?'true':'false')+'" aria-label="'+esc(t('Favoriet: {naam}',{naam:x.name}))+'" onclick="klFavorite(this.dataset.id)">'+uiIcon('star')+'</button></div>';
 }
-const KL_STAP=100; let klMax=KL_STAP;
-/** Meer tonen: de volgende KL_STAP, en de focus op de eerste nieuwe rij. */
-function klMeer(){ const n=klMax; klMax+=KL_STAP; klRender(); const r=document.querySelectorAll('#kl-list .kl-rij button:first-child')[n]; if(r) r.focus({preventScroll:true}); }
 /** De inhoud van deze plek: documenten (en facturen); zoeken kijkt ook in de mappen eronder. */
 function klTeken(docs){
   const fac=klTeken.fac=klFacturen(), mappen=klTekenMappen(docs,fac);
@@ -138,11 +135,12 @@ function klTeken(docs){
   $('.kl-balk').hidden=!docs.length&&!fac.length; $('#kl-sort').hidden=inFac;
   $('#kl-fachint').hidden=!inFac;
   const kop=tekst=>'<h3 class="kl-kop">'+esc(tekst)+'</h3>';
-  // Lange lijst (wens van Rene, 09-12-2026): eerst KL_STAP rijen, Meer tonen telkens evenveel erbij; opnieuw bij een andere plek of zoekvraag
-  const sleutel=klMap+'|'+q+'|'+sort; if(sleutel!==klTeken.sleutel){klTeken.sleutel=sleutel;klMax=KL_STAP;}
-  const nDocs=Math.min(shown.length,klMax), nFac=Math.min(facHier.length,Math.max(0,klMax-nDocs)), nog=shown.length+facHier.length-nDocs-nFac;
-  $('#kl-list').innerHTML=shown.slice(0,nDocs).map(x=>klRij(x,!!q||klMap==='fav'||klMap==='exp',inTekst(x))).join('')+(nFac&&!inFac?kop(t('Facturen')):'')+facHier.slice(0,nFac).map(s=>klFacRij(s,!klMap.startsWith('fac:'))).join('')
-    +(nog>0?'<button class="big ghost kl-meer" id="kl-meer" onclick="klMeer()">'+esc(t('Meer tonen ({n} nog)',{n:nog}))+'</button>':'');
+  // Geen lange lijst (wens van Rene, 18-12-2026): één pagina tegelijk (uiPagDeel); opnieuw bij een andere plek of zoekvraag
+  const sleutel=klMap+'|'+q+'|'+sort; if(sleutel!==klTeken.sleutel){klTeken.sleutel=sleutel;uiPagNul('kl');}
+  const alles=shown.map(x=>({d:x})).concat(facHier.map(x=>({f:x}))), pag=uiPagDeel('kl',alles,klRender);
+  const docsHier=pag.rijen.filter(x=>x.d).map(x=>x.d), facPag=pag.rijen.filter(x=>x.f).map(x=>x.f);
+  $('#kl-list').innerHTML=docsHier.map(x=>klRij(x,!!q||klMap==='fav'||klMap==='exp',inTekst(x))).join('')+(facPag.length&&!inFac?kop(t('Facturen')):'')+facPag.map(s=>klFacRij(s,!klMap.startsWith('fac:'))).join('')
+    +pag.html;
   klKaartKop();
 }
 /* Een nieuw document komt in de map waar je staat (toevoegen vanuit een map) */

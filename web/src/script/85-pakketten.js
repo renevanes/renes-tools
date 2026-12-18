@@ -78,21 +78,19 @@ function paRender(){
       : uiEmpty('package', t('Nog niets bezorgd.'));
     return;
   }
-  // Lange lijst (bewaren kan voor altijd): eerst PA_STAP, Meer tonen telkens evenveel erbij; opnieuw bij een ander filter
-  if (pa.maxF !== pa.filter) { pa.maxF = pa.filter; pa.max = PA_STAP; }
-  const nog = lijst.length - pa.max;
-  box.innerHTML = lijst.slice(0, pa.max).map(z => {
+  // Geen lange lijst (wens van Rene, 18-12-2026): één pagina tegelijk (uiPagDeel); opnieuw bij een ander filter
+  if (pa.maxF !== pa.filter) { pa.maxF = pa.filter; uiPagNul('pa'); }
+  const pag = uiPagDeel('pa', lijst, paRender);
+  box.innerHTML = pag.rijen.map(z => {
     const fase = (z.stand && z.stand.fase) || '', fout = z.fout && z.stand ? ' · ' + t('nakijken lukte niet') : '';
     return '<button type="button" class="pa-item' + (fase ? ' pa-' + esc(fase) : '') + '" data-id="' + esc(z.id) + '">'
       + '<span class="pa-ic ui-icon" data-icon="package" aria-hidden="true"></span><span class="pa-tx">'
       + '<b translate="no">' + esc(paNaam(z)) + '</b>'
       + '<small>' + esc(paRegel(z) + fout) + '</small>'
       + '<small class="pa-code" translate="no">' + esc((PA_V[z.vervoerder] || z.vervoerder) + ' · ' + z.code) + '</small></span></button>';
-  }).join('') + (nog > 0 ? '<button class="big ghost" id="pa-meer" onclick="paMeer()">' + esc(t('Meer tonen ({n} nog)', { n: nog })) + '</button>' : '');
+  }).join('') + pag.html;
   box.querySelectorAll('.pa-item').forEach(b => b.addEventListener('click', () => paOpen(b.dataset.id)));
 }
-const PA_STAP = 100;
-function paMeer(){ const n = pa.max; pa.max += PA_STAP; paRender(); const r = document.querySelectorAll('#pa-lijst .pa-item')[n]; if (r) r.focus({ preventScroll: true }); }
 function paFilter(f){ pa.filter = f; paRender(); }
 function paOpen(id){ if (!paZending(id)) { toast(t('Dit pakket staat er niet meer.')); return; } pa.id = id; show('pakket'); }
 

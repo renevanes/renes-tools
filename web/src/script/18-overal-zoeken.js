@@ -11,7 +11,7 @@ const GS = {
   checkin:  ['🙂', 'Check-in', 'checkin', '', () => {}],
   gebruik:  ['📊', 'Gebruik', 'gebruik', '', () => {}],
   music:    ['🎵', 'Muziek', 'music', 'mu-search', () => muRenderHistory()],
-  history:  ['🔔', 'Meldingsgeschiedenis', 'history', 'history-search', () => { historyLimit = 200; loadHistory(); }],
+  history:  ['🔔', 'Meldingsgeschiedenis', 'history', 'history-search', () => { uiPagNul('hi'); historyData = {}; loadHistory(); }],
   agenda:   ['📅', 'Agenda', 'agenda', 'ag-zoek', () => { if (typeof agZoekNu === 'function') agZoekNu(); }]
 };
 /* ---------- zoeken in de app zelf: schermen, kaarten en instellingen ---------- */

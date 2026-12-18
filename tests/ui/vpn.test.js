@@ -9,7 +9,7 @@ const assert = (ok, what) => { if (!ok) throw new Error('mislukt: ' + what); con
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
     const scr = () => pg.evaluate(() => document.querySelector('.screen.on').id);
     const vis = sel => pg.evaluate(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; }, sel);
-    assert(await pg.isVisible('#tile-vpn'), 'tegel VPN op het startscherm');
+    assert(await pg.opScherm('#tile-vpn'), 'tegel VPN op het startscherm');
     await pg.click('#tile-vpn'); await pg.waitForTimeout(250);
     assert(await scr() === 's-vpn' && await vis('#vp-intro') && !(await vis('#vp-main')), 'zonder tunnel: uitleg en toevoegen');
     await pg.screenshot({ path: __dirname + '/shots/vpn-intro-' + scheme + '.png' });

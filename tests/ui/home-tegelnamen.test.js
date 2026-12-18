@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const errs = [];
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
   // Per naam: in hoeveel stukken het langste woord over de regels valt, en de lettergrootte
-  const meet = pg => pg.evaluate(() => [...document.querySelectorAll('#home-groups .tile > b')].filter(e => e.getClientRects().length).map(e => {
+  const meet1 = pg => pg.evaluate(() => [...document.querySelectorAll('#home-groups .tile > b')].filter(e => e.getClientRects().length).map(e => {
     let gebroken = [];
     for (const n of e.childNodes) {
       if (n.nodeType !== 3) continue;
@@ -18,6 +18,12 @@ const { chromium } = require('playwright');
     }
     return { naam: e.textContent.trim(), fs: parseFloat(getComputedStyle(e).fontSize), gebroken };
   }));
+  // De groepen staan als tabbladen: elk tabblad apart meten (een verborgen tegel past zich aan zodra hij in beeld komt)
+  const meet = async pg => {
+    const n = await pg.evaluate(() => document.querySelectorAll('#home-gtabs [role=tab]').length || 1); let alles = [];
+    for (let i = 0; i < n; i++) { await pg.evaluate(i => { if (document.querySelector('#home-gtabs')) homeTab(i); }, i); await pg.waitForTimeout(80); alles = alles.concat(await meet1(pg)); }
+    return alles;
+  };
   for (const scheme of ['light', 'dark']) {
     for (const breed of [320, 360, 390]) {
       // Past een woord ook op 10 px niet (heel smal scherm, of een breed lettertype zoals in CI), dan mag het als laatste redmiddel breken

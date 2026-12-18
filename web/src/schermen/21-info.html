@@ -56,7 +56,7 @@
     <h1 tabindex="-1">Publiceren en tests</h1>
     <button class="icon-btn" id="gh-ververs" onclick="ghLaad(true)" aria-label="Verversen"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button>
   </div>
-  <main>
+  <main data-kaarttabs>
     <div class="card bkst" id="gh-st">
       <div class="bkst-top">
         <span class="stic"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></span>
@@ -64,25 +64,25 @@
       </div>
       <p class="note" id="gh-fout" hidden></p>
     </div>
-    <div class="card stlist" id="gh-taken-kaart" hidden>
+    <div class="card stlist" id="gh-taken-kaart" data-tab="Taken" hidden>
       <h2>Per taak</h2>
       <div id="gh-taken"></div>
-    </div>
-    <div class="card" id="gh-runs-kaart" hidden>
-      <h2>Recente runs</h2>
-      <p class="hint" id="gh-sinds"></p>
-      <div id="gh-runs"></div>
-      <div id="gh-runs-meer-w" hidden><button class="big ghost" id="gh-runs-meer" onclick="ghMeer()">Meer tonen</button></div>
-    </div>
-    <div class="card" id="gh-punten-kaart" hidden>
-      <h2>Open punten</h2>
-      <div id="gh-punten"></div>
     </div>
     <div class="card" id="gh-melding-kaart">
       <h2>Melding als iets mislukt</h2>
       <p class="note" id="gh-melding-txt" style="margin-top:0"></p>
       <button class="big tonal" id="gh-melding" onclick="ghMelding()">Melding aanzetten</button>
     </div>
-    <p class="hint">Tools haalt de stand op bij GitHub als je dit scherm opent: alleen openbare gegevens van de repository, er gaat niets van jou naartoe. Een tik opent de run of het punt op GitHub, met de logs.</p>
+    <div class="card" id="gh-runs-kaart" data-tab="Runs" hidden>
+      <h2>Recente runs</h2>
+      <p class="hint" id="gh-sinds"></p>
+      <div id="gh-runs"></div>
+      <div id="gh-runs-meer-w" hidden></div>
+    </div>
+    <div class="card" id="gh-punten-kaart" data-tab="Open punten" hidden>
+      <h2>Open punten</h2>
+      <div id="gh-punten"></div>
+    </div>
+    <p class="hint" data-tabvast>Tools haalt de stand op bij GitHub als je dit scherm opent: alleen openbare gegevens van de repository, er gaat niets van jou naartoe. Een tik opent de run of het punt op GitHub, met de logs.</p>
   </main>
 </section>

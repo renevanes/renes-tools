@@ -62,18 +62,18 @@
 
       <div role="tabpanel" id="bk-p-boekingen" aria-labelledby="bk-tab-boekingen" hidden>
         <div class="card">
-          <input class="search" id="bk-zoek" type="search" aria-label="Zoek in boekingen" placeholder="Zoek op naam, omschrijving of bedrag…" oninput="bkLijstRender()" autocomplete="off" spellcheck="false">
+          <input class="search" id="bk-zoek" type="search" aria-label="Zoek in boekingen" placeholder="Zoek op naam, omschrijving of bedrag…" oninput="uiPagNul('bk'); bkLijstRender()" autocomplete="off" spellcheck="false">
           <div class="row bk-filterrij">
-            <label class="f" for="bk-cat">Categorie</label><select class="sel" id="bk-cat" onchange="bkLijstRender()"></select>
+            <label class="f" for="bk-cat">Categorie</label><select class="sel" id="bk-cat" onchange="uiPagNul('bk'); bkLijstRender()"></select>
           </div>
           <div class="row bk-filterrij">
             <label class="f" for="bk-sort">Sorteren</label>
-            <select class="sel" id="bk-sort" onchange="bkLijstRender()"><option value="nieuw">Nieuwste eerst</option><option value="oud">Oudste eerst</option><option value="hoog">Grootste uitgave eerst</option><option value="bij">Grootste bijschrijving eerst</option></select>
+            <select class="sel" id="bk-sort" onchange="uiPagNul('bk'); bkLijstRender()"><option value="nieuw">Nieuwste eerst</option><option value="oud">Oudste eerst</option><option value="hoog">Grootste uitgave eerst</option><option value="bij">Grootste bijschrijving eerst</option></select>
           </div>
           <p class="note" id="bk-lijst-telling" role="status"></p>
         </div>
         <div class="card bk-lijst" id="bk-lijst"></div>
-        <button class="big ghost" id="bk-meer" onclick="bkMeer()" hidden>Meer tonen</button>
+        <div id="bk-meer" hidden></div>
       </div>
 
       <div role="tabpanel" id="bk-p-ai" aria-labelledby="bk-tab-ai" hidden>

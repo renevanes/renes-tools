@@ -159,6 +159,25 @@ function homeKlap(name){
 (function(){ const box = document.getElementById('home-groups'); if (!box) return;
   box.addEventListener('click', e => { const k = e.target.closest && e.target.closest('.hgroup .hgkop'), h = k && k.closest('h3[data-g]'); if (h) homeKlap(h.dataset.g); });
 })();
+/** Een groep kiezen in de tabbladen van het startscherm (zonder opnieuw tekenen: de tegels blijven dezelfde knoppen). */
+function homeTab(i, focus){
+  const lijst = $('#home-gtabs'); if (!lijst) return;
+  const tabs = [...lijst.querySelectorAll('[role=tab]')], b = tabs[i]; if (!b) return;
+  tabs.forEach(x => { const aan = x === b; x.setAttribute('aria-selected', aan ? 'true' : 'false'); x.tabIndex = aan ? 0 : -1;
+    const p = document.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !aan; });
+  store.set('homeTab', b.dataset.g);
+  if (focus) b.focus({ preventScroll: true });
+  b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  homeTegelPasStraks();
+}
+(function(){ const box = document.getElementById('home-groups'); if (!box) return;
+  box.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#home-gtabs [role=tab]'); if (b) homeTab([...b.parentNode.children].indexOf(b)); });
+  box.addEventListener('keydown', e => {
+    const b = e.target.closest && e.target.closest('#home-gtabs [role=tab]'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault(); const n = b.parentNode.children.length, at = [...b.parentNode.children].indexOf(b);
+    homeTab(e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + n) % n, true);
+  });
+})();
 /** De kop van een groep: naam, en ingeklapt ook hoeveel tools erin staan. */
 function homeKop(name, n, dicht){
   const h = document.createElement('h3'); h.dataset.g = name;
@@ -173,21 +192,43 @@ function renderHome(){
   Object.values(TOOL_TILE).forEach(id => { const tk = document.getElementById(id); if (tk) pool.appendChild(tk); });
   box.innerHTML = '';
   box.classList.toggle('compact', !!c.compact);
+  const delen = [];
   const mk = (name, tools) => {
-    const vis = tools.filter(tk => !c.hidden.includes(tk) && !playWeg(tk)); if (!vis.length) return;
-    const g = document.createElement('div'); g.className = 'hgroup';
-    // Een groep met een naam klap je in en uit met een tik op de kop (onthouden per groep, homeGroepenDicht)
-    const dicht = !!name && homeGroepenDicht().includes(name);
-    if (name) g.appendChild(homeKop(name, vis.length, dicht));
-    if (dicht) g.classList.add('dicht');
-    const grid = document.createElement('div'); grid.className = 'tiles'+(vis.length===1?' single':vis.length%2?' oneven':''); // oneven: de laatste tegel over de volle breedte, geen gat
-    vis.forEach(tk => { const el = document.getElementById(TOOL_TILE[tk]); if (el) grid.appendChild(el); });
-    g.appendChild(grid); box.appendChild(g);
+    const vis = tools.filter(tk => !c.hidden.includes(tk) && !playWeg(tk)); if (vis.length) delen.push([name, vis]);
   };
   // Favorieten eerst, in de volgorde die je koos; ze staan dan niet nog eens in hun eigen groep
   const fav = c.fav.filter(tk => !c.hidden.includes(tk)), notFav = tk => !fav.includes(tk);
   if (c.grouped) { if (fav.length) mk('★ Favorieten', fav); c.groups.forEach(g => mk(g.name, g.tools.filter(notFav))); }
   else mk('', fav.concat([].concat(...c.groups.map(g => g.tools)).filter(notFav)));
+  // Groepen als tabbladen (wens van Rene, 18-12-2026: geen lange pagina's): één groep tegelijk, de keuze onthouden (homeTab)
+  const tabs = c.grouped && delen.length > 1;
+  let kies = tabs ? delen.findIndex(d => d[0] === store.get('homeTab', '')) : -1; if (tabs && kies < 0) kies = 0;
+  if (tabs) {
+    const wrap = document.createElement('div'); wrap.className = 'gs-tabwrap hgtabwrap';
+    const lijst = document.createElement('div'); lijst.className = 'gs-tabs hgtabs'; lijst.id = 'home-gtabs';
+    lijst.setAttribute('role', 'tablist'); lijst.setAttribute('aria-label', t('Groepen'));
+    delen.forEach(([name], i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'home-gtab-' + i;
+      b.dataset.g = name; b.setAttribute('aria-controls', 'home-g-' + i); b.setAttribute('aria-selected', i === kies ? 'true' : 'false');
+      b.tabIndex = i === kies ? 0 : -1; b.textContent = name; // vertaalt de observer (02-taal.js), ook na een andere taal
+      lijst.appendChild(b);
+    });
+    wrap.appendChild(lijst); box.appendChild(wrap);
+  }
+  delen.forEach(([name, vis], i) => {
+    const g = document.createElement('div'); g.className = 'hgroup';
+    if (tabs) {
+      g.id = 'home-g-' + i; g.setAttribute('role', 'tabpanel'); g.setAttribute('aria-labelledby', 'home-gtab-' + i); g.dataset.g = name; g.hidden = i !== kies; // de naam staat op het tabblad (geen extra kop: telt mee in prestaties)
+    } else {
+      // Een groep met een naam klap je in en uit met een tik op de kop (onthouden per groep, homeGroepenDicht)
+      const dicht = !!name && homeGroepenDicht().includes(name);
+      if (name) g.appendChild(homeKop(name, vis.length, dicht));
+      if (dicht) g.classList.add('dicht');
+    }
+    const grid = document.createElement('div'); grid.className = 'tiles'+(vis.length===1?' single':vis.length%2?' oneven':''); // oneven: de laatste tegel over de volle breedte, geen gat
+    vis.forEach(tk => { const el = document.getElementById(TOOL_TILE[tk]); if (el) grid.appendChild(el); });
+    g.appendChild(grid); box.appendChild(g);
+  });
   pool.style.display = 'none';
   renderHomeRecent();
   renderHomeNew();
@@ -302,10 +343,23 @@ function enterHomeEdit(){
       '<div class=heghead><h2 class="hegname-h"><button class="hegname" data-g="' + gi + '" onclick="heRename(+this.dataset.g)" aria-label="' + esc(t(g.name) + ', ' + tn(g.tools.length, '{n} tool', '{n} tools') + ', ' + t('hernoemen')) + '">' + esc(g.name) + '<small>' + tn(g.tools.length, '{n} tool', '{n} tools') + ' · ✎</small></button></h2>' +
       '<button class="mv" data-g="' + gi + '" onclick="heGroupMove(+this.dataset.g,-1)"' + (gi === 0 ? ' disabled' : '') + ' aria-label="' + t('Groep {naam} omhoog', { naam: esc(t(g.name)) }) + '">↑</button>' +
       '<button class="mv" data-g="' + gi + '" onclick="heGroupMove(+this.dataset.g,1)"' + (gi === n - 1 ? ' disabled' : '') + ' aria-label="' + t('Groep {naam} omlaag', { naam: esc(t(g.name)) }) + '">↓</button>' +
-      '<button class="mv more" data-g="' + gi + '" onclick="heGroupMenu(+this.dataset.g)" aria-label="' + t('Groep {naam}: meer', { naam: esc(t(g.name)) }) + '">⋯</button></div>' +
-      '<div class="helist" data-g="' + gi + '" role="list" aria-label="' + esc(g.name) + '">' + g.tools.map(tk => heRow(c, tk, false)).join('') +
+      '<button class="mv more" data-g="' + gi + '" onclick="heGroupMenu(+this.dataset.g)" aria-label="' + t('Groep {naam}: meer', { naam: esc(t(g.name)) }) + '">⋯</button>' +
+      '<button class="mv heopen" data-g="' + gi + '" onclick="heGroupOpen(+this.dataset.g)" aria-expanded="' + heGrOpen.has(g.name) + '" aria-controls="he-body-' + gi + '" aria-label="' + esc(t('Tools van {naam}', { naam: t(g.name) })) + '">' + uiIcon(heGrOpen.has(g.name) ? 'up' : 'chevron-down') + '</button></div>' +
+      '<div class="hebody" data-inklap id="he-body-' + gi + '"' + (heGrOpen.has(g.name) ? '' : ' hidden') + '><div class="helist" data-g="' + gi + '" role="list" aria-label="' + esc(g.name) + '">' + g.tools.map(tk => heRow(c, tk, false)).join('') +
       (g.tools.length ? '' : '<div class="hedrop" role="listitem">Leeg: sleep hier een tool naartoe, of tik op Tool toevoegen.</div>') + '</div>' +
-      '<button class="linkish headd" data-g="' + gi + '" onclick="heAddTo(+this.dataset.g)">+ Tool toevoegen</button></div>').join('');
+      '<button class="linkish headd" data-g="' + gi + '" onclick="heAddTo(+this.dataset.g)">+ Tool toevoegen</button></div></div>').join('');
+}
+/* Geen lange pagina (wens van Rene, 18-12-2026): de groepen staan dicht, met het aantal tools in de kop; open klappen met
+   het pijltje. Wat open staat (op naam, ook na ↑/↓) alleen in het geheugen, weer dicht bij binnenkomen van buiten (heOpen). Een tool die naar
+   een groep gaat, klapt die groep open. */
+const heGrOpen = new Set();
+function heGroupOpen(gi){
+  const g = homeCfg().groups[gi]; if (!g) return;
+  const open = !heGrOpen.has(g.name); if (open) heGrOpen.add(g.name); else heGrOpen.delete(g.name);
+  // alleen omzetten, niet opnieuw tekenen: wie een rij erin vasthoudt (uiOpenTo, zoeken), houdt hem in beeld
+  const body = document.getElementById('he-body-' + gi), b = document.querySelector('#he-groups .heopen[data-g="' + gi + '"]');
+  if (!body || !b) { enterHomeEdit(); return; }
+  body.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.innerHTML = uiIcon(open ? 'up' : 'chevron-down');
 }
 /** Bewaren en opnieuw tonen; focus = waar de focus daarna heen moet (de knop van de tool of groep), voor een schermlezer. */
 function heSaveEdit(c, msg, focus){
@@ -372,7 +426,7 @@ function homeTegelZet(tk, doel, na){
   undoToast(fav && !nuFav ? t('{naam} verplaatst en uit favorieten', { naam: heName(tk) }) : !fav && nuFav ? t('★ {naam} staat nu bij de favorieten', { naam: heName(tk) }) : t('{naam} verplaatst', { naam: heName(tk) }),
     () => homeSave(was));
 }
-function heMoveTo(tk, gi){ const c = homeCfg(); if (heMoveToIn(c, tk, gi)) heSaveEdit(c, t('{naam} staat nu in {groep}', { naam: heName(tk), groep: t(c.groups[gi].name) }), '#he-groups [data-t="' + tk + '"] button.more'); }
+function heMoveTo(tk, gi){ const c = homeCfg(); if (c.groups[gi]) heGrOpen.add(c.groups[gi].name); if (heMoveToIn(c, tk, gi)) heSaveEdit(c, t('{naam} staat nu in {groep}', { naam: heName(tk), groep: t(c.groups[gi].name) }), '#he-groups [data-t="' + tk + '"] button.more'); }
 /** Menu bij een tool (ook vanaf een tegel op het startscherm). */
 function heToolMenu(tk, fav){
   const c = homeCfg(), gi = heGroupOf(c, tk), off = c.hidden.includes(tk);
@@ -420,7 +474,7 @@ function heGroupMenu(gi){
   if (c.groups.length > 1) acts.push(['Groep weghalen', () => heDelGroup(gi), 'trash']);
   openSheet(g.name, g.tools.length + (g.tools.length === 1 ? ' tool' : ' tools'), acts);
 }
-function heRename(gi){ const c = homeCfg(); askInput('Groep hernoemen', '', c.groups[gi].name, 'Opslaan', v => { v = v.trim(); if (!v) return; c.groups[gi].name = v.slice(0, 40); heSaveEdit(c); }); }
+function heRename(gi){ const c = homeCfg(); askInput('Groep hernoemen', '', c.groups[gi].name, 'Opslaan', v => { v = v.trim(); if (!v) return; const oud = c.groups[gi].name; c.groups[gi].name = v.slice(0, 40); if (heGrOpen.delete(oud)) heGrOpen.add(c.groups[gi].name); heSaveEdit(c); }); }
 function heAddGroup(){ askInput('Nieuwe groep', 'Naam van de groep', '', 'Toevoegen', v => { v = v.trim(); if (!v) return; const c = homeCfg(); c.groups.push({ name: v.slice(0, 40), tools: [] }); heSaveEdit(c); setTimeout(() => { if (current === 'homeedit' && !$('#sheet').classList.contains('on')) heAddTo(c.groups.length - 1); }, 250); }); }
 /** Groep weg; de tools erin gaan naar de groep erboven (of eronder als het de eerste is). */
 function heDelGroup(gi){

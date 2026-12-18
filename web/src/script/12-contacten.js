@@ -18,19 +18,25 @@ function ctAskPerm(){
   if (store.get('ctAsked', false) && !ctInfo().perm) { Android.openAppSettings(); return; }
   store.set('ctAsked', true); Android.contactsRequestPermission();
 }
-function ctSearchDo(){ clearTimeout(ctTmr); ctTmr = setTimeout(ctLoad, 250); }
+function ctSearchDo(){ clearTimeout(ctTmr); ctTmr = setTimeout(() => { uiPagNul('ct'); ctLoad(); }, 250); }
 function ctLoad(){
   const d = ctJson(Android.contactsList($('#ct-search').value.trim()));
   const el = $('#ct-list');
   if (d.error) { el.innerHTML = '<p class=note style="padding:14px">' + esc(d.error) + '</p>'; return; }
   $('#ct-ver').textContent = t('{n} contacten', { n: fmtNum(d.total || 0) }) +
     (d.version ? ' · ' + t('versie {n} van {wanneer}', { n: d.version, wanneer: fmtD(d.versionT) }) : '');
-  const list = d.contacts || [];
-  el.innerHTML = list.slice(0, 600).map(c =>
+  ctLijst = d.contacts || [];
+  ctTeken();
+}
+/* Geen lange lijst (wens van Rene, 18-12-2026): één pagina contacten tegelijk (uiPagDeel) */
+let ctLijst = [];
+function ctTeken(){
+  const el = $('#ct-list'), pag = uiPagDeel('ct', ctLijst, ctTeken);
+  el.innerHTML = (pag.rijen.map(c =>
     '<button data-k="' + esc(c.k) + '" data-id="' + esc(c.id) + '" onclick="ctOpen(this.dataset.k, this.dataset.id)"><span class=r1><b translate="no">' + (c.fav ? '★ ' : '') + (c.n ? esc(c.n) : t('(zonder naam)')) + '</b>' +
     (c.u ? '<time>' + esc(fmtD(c.u)) + '</time>' : '') + '</span><span class=r2 translate="no">' + esc(c.sub || '') + '</span></button>').join('')
-    || '<p class=note style="padding:14px">Geen contacten gevonden.</p>';
-  if (list.length > 600) el.innerHTML += '<p class=note style="padding:10px 2px 4px">' + t('Nog {n} contacten; zoek om ze te vinden.', { n: list.length - 600 }) + '</p>';
+    || '<p class=note style="padding:14px">Geen contacten gevonden.</p>');
+  uiPagZet('#ct-pag', pag.html); // buiten de lijst: de knoppen van de lijst zijn rijen
 }
 let ctDetail = null;
 const ctRegioOud = new Set(); // schermen die opnieuw getekend moeten na een andere klok of datumnotatie (ctRegioNa)

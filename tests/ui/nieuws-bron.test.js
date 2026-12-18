@@ -120,6 +120,7 @@ const path = require('path');
     // Een eigen bron: dezelfde instellingen, en verwijderen
     await page.evaluate(() => show('nieuwsset'));
     await page.fill('#nws-url', 'https://blog.example.org/rss'); await page.click('#nws-add'); await page.waitForTimeout(300);
+    await page.evaluate(() => uiOpenTo($('#nws-bronnen'))); await page.waitForTimeout(60); // de bronnen staan op een eigen tabblad
     await page.locator('#nws-bronnen .srow:has-text("blog.example.org") .nws-open').click(); await page.waitForTimeout(100);
     ok(await tekst('#nwb-titel') === 'blog.example.org' && await page.locator('#nwb-weg').isVisible() && await page.inputValue('#nwb-start') === 'https://blog.example.org/', 'eigen bron: dezelfde instellingen, verwijderen kan');
     await page.screenshot({ path: path.join(__dirname, 'shots', 'nieuws-bron-' + colorScheme + '.png'), fullPage: true });

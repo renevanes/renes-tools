@@ -50,20 +50,18 @@ function snRender(){
       : uiEmpty('bell', sn.filter === 'open' ? t('Niets nieuws.') : sn.filter === 'later' ? t('Niets voor later.') : t('Nog niets afgehandeld.'));
     return;
   }
-  // Lange lijst: eerst SN_STAP berichten, Meer tonen telkens evenveel erbij (opnieuw bij een ander filter)
-  if (sn.maxF !== sn.filter) { sn.maxF = sn.filter; sn.max = SN_STAP; }
-  const nog = lijst.length - sn.max;
-  box.innerHTML = lijst.slice(0, sn.max).map(it => {
+  // Geen lange lijst (wens van Rene, 18-12-2026): één pagina tegelijk (uiPagDeel); opnieuw bij een ander filter
+  if (sn.maxF !== sn.filter) { sn.maxF = sn.filter; uiPagNul('sn'); }
+  const pag = uiPagDeel('sn', lijst, snRender);
+  box.innerHTML = pag.rijen.map(it => {
     const w = it.later > nu ? t('Herinnering: {wanneer}', { wanneer: fmtDT(it.later, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : snWanneer(it);
     if (snDicht(it)) return '<button type="button" class="' + (it.status === 'nieuw' ? 'sn-item nieuw' : 'sn-item') + '" data-id="' + esc(it.id) + '"><b>' + esc(t('{tool} is op slot', { tool: snToolNaam(it.tool) })) + '</b>'
       + '<small>' + esc(t('Tik om te ontgrendelen en het bericht te zien.')) + '</small></button>';
     return '<button type="button" class="' + (it.status === 'nieuw' ? 'sn-item nieuw' : 'sn-item') + '" data-id="' + esc(it.id) + '"><b translate="no">' + esc(it.titel || it.link) + '</b>'
       + '<small translate="no">' + esc([w, it.bronNaam].filter(Boolean).join(' · ')) + '</small></button>';
-  }).join('') + (nog > 0 ? '<button class="big ghost" id="sn-meer" onclick="snMeer()">' + esc(t('Meer tonen ({n} nog)', { n: nog })) + '</button>' : '');
+  }).join('') + pag.html;
   box.querySelectorAll('.sn-item').forEach(b => b.addEventListener('click', () => snOpen(b.dataset.id)));
 }
-const SN_STAP = 100;
-function snMeer(){ const n = sn.max; sn.max += SN_STAP; snRender(); const r = document.querySelectorAll('#sn-lijst .sn-item')[n]; if (r) r.focus({ preventScroll: true }); }
 /* Een bericht van een tool op slot: het slotscherm van die tool vragen en daarna alleen dit ene bericht tonen (tot je het
    bericht verlaat). Je blijft in Signalen, dus dit werkt ook als losse app. */
 function snOntgrendel(it){

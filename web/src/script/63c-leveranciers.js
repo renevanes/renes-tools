@@ -13,13 +13,13 @@ function faHerkTekst(l){
 }
 
 /* Alle leveranciers onder één tabblad (wens van Rene, 09-12-2026: "Uit je mail is gewoon een bron"): websites, leveranciers
-   uit de mail en zelf toegevoegde in één lijst, met de bron in de rij. Bovenaan Te beoordelen (de eerste FA_BEOOR_STAP, dan
-   Meer tonen); zodra er meer dan FA_UIT_KORT zijn een zoekveld en een keuze voor de bron. Een lange lijst staat in ingeklapte
+   uit de mail en zelf toegevoegde in één lijst, met de bron in de rij. Bovenaan Te beoordelen (in pagina's,
+   uiPagDeel); zodra er meer dan FA_UIT_KORT zijn een zoekveld en een keuze voor de bron. Een lange lijst staat in ingeklapte
    groepen: eerst wat niet lukt (open), dan naar de maand van de nieuwste factuur (factuurdatum, `maanden`; niet het moment
    van ophalen); alleen de bovenste open, wat Rene open- of dichtklapte blijft zo (faUitOpen) tot hij Facturen verlaat.
    Zoeken of een bron kiezen toont alles plat. De mailbronnen zelf staan eronder bij Bronnen. */
-const FA_UIT_KORT = 8, FA_BEOOR_STAP = 5;
-let faBeoorMax = FA_BEOOR_STAP, faUitOpen = null;
+const FA_UIT_KORT = 8;
+let faUitOpen = null;
 const FA_MAILBRON = { gmail: 'Gmail', outlook: 'Outlook' };
 /** De naam van een mailbron zoals Rene hem kent (Gmail), anders zijn eigen naam. */
 function faMailbronNaam(b){ return b ? FA_MAILBRON[(b.mail || {}).bron] || b.naam : ''; }
@@ -51,11 +51,7 @@ function faUitPast(l, q){
 const FA_KENMERK = {};
 function faKenmerk(id){ return FA_KENMERK[id] || (FA_KENMERK[id] = Android.meldingKenmerk('leverancier', id) || ''); }
 /** Van buiten Facturen: zoeken en bron leeg, Te beoordelen weer kort en de groepen weer zoals bij het begin. */
-function faUitOpnieuw(){ uiTab('#fa-lt', 'alle'); faBeoorMax = FA_BEOOR_STAP; faUitOpen = null; const z = $('#fa-lev-zoek'), b = $('#fa-lev-bron'); if (z) z.value = ''; if (b) b.value = ''; }
-function faBeoorMeer(){
-  const n = faBeoorMax; faBeoorMax += FA_BEOOR_STAP * 4; faLevRender();
-  const r = document.querySelectorAll('#fa-beoor .srow .sbtn')[n]; if (r) r.focus({ preventScroll: true });
-}
+function faUitOpnieuw(){ uiTab('#fa-lt', 'alle'); uiPagNul('fabeoor'); uiPagNul('falev'); faUitOpen = null; const z = $('#fa-lev-zoek'), b = $('#fa-lev-bron'); if (z) z.value = ''; if (b) b.value = ''; }
 /** Vanaf het overzicht naar Te beoordelen. */
 function faNaarBeoor(){ faNaarLev('beoor'); }
 /** Naar een subtab van Leveranciers (alle, beoor, neg, bron). */
@@ -110,7 +106,8 @@ function faLevRender(){
   if (q || f || totaal <= FA_UIT_KORT) {
     // kort of gefilterd: plat; wat niet lukt eerst, dan de websites zoals Rene ze zette, dan de rest
     const web = lijst.filter(l => !faUit(l)), uit = lijst.filter(faUit).sort(volg);
-    box.innerHTML = web.filter(faLevFout).concat(web.filter(l => !faLevFout(l)), uit).map(rij).join('');
+    const pag = uiPagDeel('falev', web.filter(faLevFout).concat(web.filter(l => !faLevFout(l)), uit), faLevRender);
+    box.innerHTML = pag.rijen.map(rij).join('') + pag.html;
     return;
   }
   const delen = FA_UIT_GROEPEN().map(([k, naam]) => [k, naam, lijst.filter(l => faUitGroep(l, nu) === k).sort(volg)]).filter(g => g[2].length);
@@ -128,10 +125,10 @@ function faBeoorRender(lijst){
   $('#fa-lt-beoor').setAttribute('aria-label', lijst.length ? tn(lijst.length, 'Te beoordelen, 1', 'Te beoordelen, {n}') : t('Te beoordelen'));
   $('#fa-beoor-leeg').innerHTML = lijst.length ? '' : uiEmpty('check', t('Niets te beoordelen. Nieuwe leveranciers uit je mail komen hier eerst.'));
   const meer = $('#fa-beoor-meer');
-  if (!lijst.length) { $('#fa-beoor').innerHTML = ''; if (meer) meer.hidden = true; return; }
+  if (!lijst.length) { $('#fa-beoor').innerHTML = ''; uiPagZet(meer, ''); return; }
   lijst = lijst.slice().sort((a, b) => (b.laatste || 0) - (a.laatste || 0) || faNaam(a).localeCompare(faNaam(b)));
-  const toon = lijst.slice(0, faBeoorMax);
-  if (meer) { meer.hidden = toon.length >= lijst.length; meer.textContent = t('Meer tonen ({n} nog)', { n: lijst.length - toon.length }); }
+  const pag = uiPagDeel('fabeoor', lijst, faLevRender), toon = pag.rijen; // één pagina tegelijk (wens van Rene, 18-12-2026)
+  uiPagZet(meer, pag.html);
   $('#fa-beoor').innerHTML = toon.map(l => {
     const v = faVoorstel(l), id = esc(l.id), naam = esc(faNaam(l));
     return '<div class="srow"><button class="sbtn" data-id="' + id + '" onclick="faOpen(this.dataset.id)"><span class="vpic" aria-hidden="true">' + uiIcon('mail') + '</span>' +

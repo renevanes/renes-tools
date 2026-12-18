@@ -2,11 +2,10 @@
 // Java (BestandenBridge) leest en verandert alleen binnen de opslag van de telefoon (Bestanden.binnen: geen ..,
 // niet in de prullenbak). Namen van bestanden en mappen zijn gegevens: textContent/esc en translate="no".
 const BS_SCHERMEN = ['bestanden', 'bestandenprul', 'bestandenset'];
-const BS_STAP = 100;
 // Wat de Documentlezer opent (zoals Bestanden.openMet): in een losse app gaat dat naar een andere app.
 const BS_LEZER = new Set(['docx', 'docm', 'doc', 'xlsx', 'xlsm', 'xls', 'pptx', 'ppt', 'odt', 'ods', 'odp', 'rtf', 'txt', 'md', 'markdown',
   'csv', 'tsv', 'json', 'xml', 'htm', 'html', 'log', 'eml', 'msg', 'zip', 'epub']);
-let bs = { zoek: null, d: null, plek: '0', pad: null, items: [], meer: false, keuze: new Set(), plak: null, max: BS_STAP, fout: '', lang: 0, pmax: BS_STAP, prul: null };
+let bs = { zoek: null, d: null, plek: '0', pad: null, items: [], meer: false, keuze: new Set(), plak: null, fout: '', lang: 0, prul: null };
 
 function bsOud(){ return typeof Android.bestanden !== 'function'; }
 function bsCfg(){
@@ -123,7 +122,7 @@ function bsStRij(icoon, titel, sub, fn, gegevens){
   return b;
 }
 function bsGa(plek, pad){
-  bs.plek = plek; bs.pad = pad || ''; bs.max = BS_STAP; bs.keuze.clear(); bs.fout = '';
+  bs.plek = plek; bs.pad = pad || ''; uiPagNul('bs'); bs.keuze.clear(); bs.fout = '';
   const z = $('#bs-zoek'); if (z) z.value = '';
   if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop();
   bs.zoek = null; bs.bereik = null;
@@ -163,21 +162,21 @@ function bsMap(){
   box.textContent = '';
   bsBereikToon();
   if (bsZoekBreed()) { bsZoekToon(); return; }
-  if (bs.fout) { stand.textContent = bs.fout; $('#bs-meer').hidden = true; return; }
+  if (bs.fout) { stand.textContent = bs.fout; uiPagZet('#bs-pag', ''); return; }
   const l = bsGesorteerd(), zoek = ($('#bs-zoek').value || '').trim();
   const mappen = l.filter(i => i.d).length;
   stand.textContent = !bs.items.length ? '' : bsSamen(tn(mappen, 'Eén map', '{n} mappen'), tn(l.length - mappen, 'één bestand', '{n} bestanden'), bs.meer && t('niet alles getoond'));
   if (!l.length) {
     box.innerHTML = zoek ? uiEmpty('search', t('Niets gevonden in deze map.')) : uiEmpty('folder', t('Deze map is leeg.'));
-    $('#bs-meer').hidden = true; return;
+    uiPagZet('#bs-pag', ''); return;
   }
   bsToonRijen(l, bsRij);
 }
-/** De rijen van de lijst (een map of de zoekresultaten): eerst bs.max, daarna Meer tonen. */
+/** De rijen van de lijst (een map of de zoekresultaten): één pagina tegelijk (wens van Rene, 18-12-2026: geen lange lijst). */
 function bsToonRijen(l, rij){
-  const box = $('#bs-lijst');
-  l.slice(0, bs.max).forEach(it => box.appendChild(rij(it)));
-  $('#bs-meer').hidden = l.length <= bs.max;
+  const box = $('#bs-lijst'), d = uiPagDeel('bs', l, bsMap);
+  d.rijen.forEach(it => box.appendChild(rij(it)));
+  uiPagZet('#bs-pag', d.html);
 }
 function bsInfoTekst(it){
   const wanneer = it.t ? fmtDT(it.t, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -201,8 +200,7 @@ function bsRij(it){
   rij.append(b, m);
   return rij;
 }
-function bsMeer(){ bs.max += BS_STAP; bsMap(); const r = document.querySelectorAll('#bs-lijst .bs-hoofd')[bs.max - BS_STAP]; if (r) r.focus(); }
-function bsZoek(){ bs.max = BS_STAP; bsZoekStart(); bsMap(); }
+function bsZoek(){ uiPagNul('bs'); bsZoekStart(); bsMap(); }
 
 /* ---------- zoeken in alle mappen (wens van Rene, 18-12-2026) ----------
    In deze map filtert meteen in de lijst; met submappen en overal zoekt Java (een eigen draad, begrensd) en geeft
@@ -221,7 +219,7 @@ function bsBereikToon(){
   r.hidden = !bsZoekKan() || bsVraag().length < 2;
   r.querySelectorAll('button').forEach(b => { const aan = b.dataset.bereik === bsBereik(); b.classList.toggle('on', aan); b.setAttribute('aria-pressed', String(aan)); });
 }
-function bsBereikKies(w){ if (!BS_BEREIK.includes(w)) return; bs.bereik = w; bs.max = BS_STAP; bsZoekStart(true); bsMap(); }
+function bsBereikKies(w){ if (!BS_BEREIK.includes(w)) return; bs.bereik = w; uiPagNul('bs'); bsZoekStart(true); bsMap(); }
 function bsZoekStart(meteen){
   clearTimeout(bsZoekTimer);
   if (!bsZoekBreed()) { if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop(); bs.zoek = null; return; }
@@ -248,11 +246,11 @@ function bsZoekToon(){
   const c0 = bsCfg();
   if (!bs.zoek || bs.zoek.vraag !== bsVraag() || bs.zoek.overal !== (bsBereik() === 'overal') || bs.zoek.verborgen !== c0.verborgen) bsZoekStart(true);
   const z = bs.zoek, stand = $('#bs-stand'), box = $('#bs-lijst');
-  if (!z || z.bezig) { uiWachtTekst(stand, t('Zoeken…')); $('#bs-meer').hidden = true; return; }
-  if (z.fout) { stand.textContent = z.fout; $('#bs-meer').hidden = true; return; }
+  if (!z || z.bezig) { uiWachtTekst(stand, t('Zoeken…')); uiPagZet('#bs-pag', ''); return; }
+  if (z.fout) { stand.textContent = z.fout; uiPagZet('#bs-pag', ''); return; }
   const c = bsCfg(), l = bsZoekVolgorde(z.items.filter(i => c.verborgen || !i.n.startsWith('.')), z.vraag);
   stand.textContent = bsSamen(tn(l.length, 'Eén gevonden', '{n} gevonden'), z.overal ? t('overal') : t('in deze map en de mappen eronder'), z.afgekapt && t('niet alles doorzocht'));
-  if (!l.length) { box.innerHTML = uiEmpty('search', t('Niets gevonden.')); $('#bs-meer').hidden = true; return; }
+  if (!l.length) { box.innerHTML = uiEmpty('search', t('Niets gevonden.')); uiPagZet('#bs-pag', ''); return; }
   bsToonRijen(l, bsZoekRij);
 }
 /** Waar een treffer staat: de plek (als er meer zijn) en de map. */
@@ -337,7 +335,7 @@ function bsKeuzeWeg(){ bs.keuze.clear(); bsMap(); bsOnder(); }
 function bsTerug(){
   if (bs.pad === null) return false;
   if (bs.keuze.size) { bsKeuzeWeg(); return true; }
-  if (bsVraag()) { bsZoekWeg(); bs.max = BS_STAP; bsMap(); return true; }
+  if (bsVraag()) { bsZoekWeg(); uiPagNul('bs'); bsMap(); return true; }
   if (bs.pad) { bsGa(bs.plek, bs.pad.split('/').slice(0, -1).join('/')); return true; }
   bs.pad = null; bsLaad(); bsRender(); return true;
 }
@@ -481,7 +479,7 @@ function bsSorteerMenu(){
 function bspLaad(){
   const r = bsOud() ? null : rdJson(Android.bestandenPrullenbak(), null);
   bs.prul = r && r.ok ? r : { items: [], dagen: 30, fout: r && r.fout };
-  bs.pmax = BS_STAP; bspRender();
+  uiPagNul('bsp'); bspRender();
 }
 function bspRender(){
   uiLaterScherm('bestandenprul');
@@ -491,9 +489,10 @@ function bspRender(){
     : tn(r.dagen || 30, 'Wat hier ligt, is na één dag voorgoed weg.', 'Wat hier ligt, is na {n} dagen voorgoed weg.');
   box.textContent = '';
   $('#bsp-leeg').hidden = !items.length && !r.fout;
-  if (!items.length) { if (r.fout) { $('#bsp-meer').hidden = true; return; } box.innerHTML = uiEmpty('trash', t('De prullenbak is leeg.')); $('#bsp-meer').hidden = true; return; }
+  if (!items.length) { uiPagZet('#bsp-pag', ''); if (r.fout) return; box.innerHTML = uiEmpty('trash', t('De prullenbak is leeg.')); return; }
   const meer = ((bs.d && bs.d.plekken) || []).length > 1;
-  items.slice(0, bs.pmax).forEach(it => {
+  const d = uiPagDeel('bsp', items, bspRender);
+  d.rijen.forEach(it => {
     const rij = document.createElement('div'); rij.className = 'bs-rij'; rij.setAttribute('role', 'listitem');
     const b = document.createElement('button'); b.type = 'button'; b.className = 'bs-hoofd';
     const ic = document.createElement('span'); bsIcVul(ic, { n: it.naam, d: it.d }, false);
@@ -511,9 +510,8 @@ function bspRender(){
     rij.append(b);
     box.appendChild(rij);
   });
-  $('#bsp-meer').hidden = items.length <= bs.pmax;
+  uiPagZet('#bsp-pag', d.html);
 }
-function bspMeer(){ bs.pmax += BS_STAP; bspRender(); }
 function bspMenu(it){
   openSheet(it.naam, it.pad || '', [
     [t('Terugzetten'), () => {

@@ -21,15 +21,30 @@ const path = require('path');
       if (tussen) await tussen();
       await pg.mouse.up(); await pg.waitForTimeout(150 * W);
     };
+    // De groepen staan als tabbladen: de groep van een tegel openen, en slepen via het tabblad van een andere groep
+    const toon = tk => pg.evaluate(tk => { const p = document.getElementById(TOOL_TILE[tk]).closest('.hgroup[hidden]'); if (p) homeTab(+p.id.replace('home-g-', '')); }, tk);
+    const groepNaam = tk => pg.evaluate(tk => { const c = homeCfg(); return c.fav.includes(tk) ? '★ Favorieten' : c.groups[heGroupOf(c, tk)].name; }, tk);
+    const sleepVia = async (van, naam, doel) => {
+      const [x0, y0] = await midden(van);
+      await pg.mouse.move(x0, y0); await pg.mouse.down();
+      await pg.waitForTimeout(650 * W);
+      const [tx, ty] = await midden('#home-gtabs [role=tab][data-g="' + naam + '"]');
+      const n = 8; for (let k = 1; k <= n; k++) { await pg.mouse.move(x0 + (tx - x0) * k / n, y0 + (ty - y0) * k / n); await pg.waitForTimeout(16); }
+      await pg.waitForTimeout(700 * W);
+      const [x, y] = await doel();
+      for (let k = 1; k <= n; k++) { await pg.mouse.move(tx + (x - tx) * k / n, ty + (y - ty) * k / n); await pg.waitForTimeout(16); }
+      await pg.mouse.up(); await pg.waitForTimeout(150 * W);
+    };
     // Rechte volgorde zoals hij op het scherm staat
-    const volgorde = () => pg.$$eval('#home-groups .tile', x => x.map(el => TILE_TOOL[el.id]));
+    const volgorde = () => pg.$$eval('#home-groups .tile', x => x.map(el => TILE_TOOL[el.id])); // alle groepen, ook de verborgen tabbladen
     const cfg = () => pg.evaluate(() => homeCfg());
 
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html'));
     await pg.evaluate(() => { store.set('home', null); store.set('homeGroepenDicht', []); renderHome(); show('home'); });
     await pg.waitForTimeout(150 * W);
 
-    ok(await pg.evaluate(() => [...document.querySelectorAll('#home-groups .tile')].every(el => el.getBoundingClientRect().bottom < document.getElementById('tabs').getBoundingClientRect().top - 30)), 'alle tegels tegelijk in beeld (boven de balk)');
+    await toon('notes');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#home-groups .hgroup:not([hidden]) .tile')].every(el => el.getBoundingClientRect().bottom < document.getElementById('tabs').getBoundingClientRect().top - 30)), 'alle tegels tegelijk in beeld (boven de balk)');
 
     // Zuiver: homeTegelZetIn
     ok(await pg.evaluate(() => {
@@ -63,10 +78,11 @@ const path = require('path');
     await pg.reload(); await pg.evaluate(() => show('home')); await pg.waitForTimeout(150 * W);
     ok((await volgorde()).join() === na.join(), 'volgorde bewaard na herladen');
 
-    // Naar een andere groep: Radio na de laatste tegel van de groep van Notities
+    // Naar een andere groep: Radio oppakken, even op het tabblad van de groep van Notities houden (die gaat open) en
+    // na de laatste tegel van die groep loslaten
     const laatste = (await groepVan('notes')).filter(x => x !== 'radio').pop();
-    [ex, ey, er] = await midden('#' + await pg.evaluate(tk => TOOL_TILE[tk], laatste));
-    await sleep('#tile-radio', er.right - 8, ey);
+    await toon('radio');
+    await sleepVia('#tile-radio', await groepNaam('notes'), async () => { const [, y, r] = await midden('#' + await pg.evaluate(tk => TOOL_TILE[tk], laatste)); return [r.right - 8, y]; });
     g = await groepVan('notes');
     ok(g.includes('radio') && g.indexOf('radio') === g.indexOf(laatste) + 1, 'Radio naar een andere groep, na ' + laatste);
 
@@ -79,22 +95,23 @@ const path = require('path');
     // Favorieten: naar de favorieten slepen en er weer uit
     await pg.evaluate(() => { const c = homeCfg(); c.fav = ['ai']; c.grouped = true; store.set('home', c); renderHome(); scrollTo(0, 0); });
     await pg.waitForTimeout(100 * W);
-    [ex, ey, er] = await midden('#tile-ai');
-    await sleep('#tile-notes', er.right - 8, ey);
+    await toon('notes');
+    await sleepVia('#tile-notes', '★ Favorieten', async () => { const [, y, r] = await midden('#tile-ai'); return [r.right - 8, y]; });
     ok((await cfg()).fav.join() === 'ai,notes', 'naar de favorieten gesleept: favoriet, na de Assistent');
-    [ex, ey, er] = await midden('#tile-radio');
-    await sleep('#tile-notes', er.x + 8, ey);
+    await toon('notes');
+    await sleepVia('#tile-notes', await groepNaam('radio'), async () => { const [, y, r] = await midden('#tile-radio'); return [r.x + 8, y]; });
     const c2 = await cfg();
     ok(c2.fav.join() === 'ai' && c2.groups[await pg.evaluate(() => heGroupOf(homeCfg(), 'radio'))].tools.includes('notes'), 'uit de favorieten gesleept: weer in een groep');
 
     // Op de eigen plek of ver van een tegel loslaten: niets verandert
     const voor = (await volgorde()).join();
+    await toon('notes');
     [ex, ey] = await midden('#tile-notes');
     await sleep('#tile-notes', ex + 3, ey + 14);
     ok((await volgorde()).join() === voor, 'op de eigen plek losgelaten: niets veranderd');
 
     // De tegel van de Telefoon-skin (kan niet in de balk) is ook te verplaatsen
-    if (await pg.evaluate(() => !!document.getElementById('tile-skin') && document.getElementById('tile-skin').getClientRects().length > 0)) {
+    if (await pg.evaluate(() => !!document.getElementById('tile-skin') && !document.getElementById('tile-skin').closest('.play-weg') && homeCfg().groups[heGroupOf(homeCfg(), 'skin')].name === homeCfg().groups[heGroupOf(homeCfg(), 'notes')].name)) {
       [ex, ey, er] = await midden('#tile-notes');
       await sleep('#tile-skin', er.x + 8, ey);
       const v = await volgorde();
@@ -102,9 +119,11 @@ const path = require('path');
     }
 
     // Een gewone tik opent nog steeds de tool, vasthouden zonder schuiven geeft het menu
+    await toon('radio');
     await pg.click('#tile-radio'); await pg.waitForTimeout(150 * W);
     ok(await pg.evaluate(() => current === 'radio'), 'gewone tik opent de tool');
     await pg.evaluate(() => show('home')); await pg.waitForTimeout(100 * W);
+    await toon('radio');
     [ex, ey] = await midden('#tile-radio');
     await pg.mouse.move(ex, ey); await pg.mouse.down(); await pg.waitForTimeout(650 * W); await pg.mouse.up(); await pg.waitForTimeout(150 * W);
     ok(await pg.evaluate(() => document.getElementById('sheet').classList.contains('on')), 'vasthouden zonder schuiven: het menu');
@@ -112,7 +131,8 @@ const path = require('path');
 
     // Vlak boven de balk even stil houden: het startscherm schuift mee (op een gewoon scherm)
     await pg.setViewportSize({ width: 390, height: 844 });
-    await pg.evaluate(() => { store.set('home', null); renderHome(); show('home'); document.getElementById('tile-radio').scrollIntoView({ block: 'center' }); });
+    // zonder groepen (alles onder elkaar) is het startscherm lang genoeg om te schuiven
+    await pg.evaluate(() => { store.set('home', null); const c = homeCfg(); c.grouped = false; store.set('home', c); renderHome(); show('home'); document.getElementById('tile-radio').scrollIntoView({ block: 'center' }); });
     await pg.waitForTimeout(100 * W);
     const rr = await pg.locator('#tile-radio').boundingBox(), boven = await pg.evaluate(() => document.getElementById('tabs').getBoundingClientRect().top);
     const y0 = await pg.evaluate(() => scrollY);

@@ -116,7 +116,7 @@ const { chromium } = require('playwright');
     // De assistent: bron Check-in staat standaard uit, aan te zetten bij Lokale AI → Gegevens
     await pg.evaluate(() => { Android._ai.st.klein = { state: 'ready' }; Android._ai.st.zoek = { state: 'ready' }; show('aisetdata'); }); await pg.waitForTimeout(200);
     const sw = '#aid-list .tg[aria-label="Check-in"]';
-    ok(await pg.isVisible(sw) && (await pg.getAttribute(sw, 'aria-checked')) === 'false', 'assistent: Check-in staat standaard uit');
+    ok(await pg.opScherm(sw) && (await pg.getAttribute(sw, 'aria-checked')) === 'false', 'assistent: Check-in staat standaard uit');
     await pg.click(sw); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => Android._ai.src.checkin === true) && (await pg.textContent('#toast')).includes('Check-in doet mee'), 'aangezet');
     await pg.evaluate(() => { const g = aiHitGs({ kind: 'checkin', id: 'voel|' + ciDayKey(new Date()).slice(0, 7) }); const el = document.createElement('button'); el.dataset.k = g[0]; el.dataset.x = JSON.stringify(g[1]); gsOpen(el); });

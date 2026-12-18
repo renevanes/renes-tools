@@ -14,7 +14,7 @@ const W = +process.env.UI_WACHT || 1;
     await pg.evaluate(() => { window._open = []; Android.openUrl = u => window._open.push(u); });
 
     // ---------- de tegel en eenmalig instellen ----------
-    ok(await vis('#tile-wc') && (await pg.textContent('#tile-wc')).includes('Toiletten en douches'), 'tegel op het startscherm');
+    ok(await pg.opScherm('#tile-wc') && (await pg.textContent('#tile-wc')).includes('Toiletten en douches'), 'tegel op het startscherm');
     ok(await pg.evaluate(() => HOME_DEFAULT.groups.find(g => g.name === 'Onderweg').tools.includes('wc') && TILE_TOOL['tile-wc'] === 'wc' && !!TOOLS.wc && UI_TOOL_ICONS.wc === 'toilet'), 'aangemeld: Onderweg, TOOLS, pictogram');
     await pg.click('#tile-wc'); await pg.waitForTimeout(250 * W);
     ok(await pg.evaluate(() => current === 'wc'), 'scherm Toiletten en douches open');

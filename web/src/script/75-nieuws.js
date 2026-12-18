@@ -1,6 +1,6 @@
 /* Nieuws: artikelen uit de nieuwsfeeds die Java ophaalt (Nieuws.java). Alles uit een feed is gegevens: altijd als tekst
  * (esc of textContent), nooit als HTML van de site. */
-const nw = { data: null, filter: 'alles', open: null, toon: 60, scroll: 0, bezig: false, nogEens: false, toevoegen: false, gelezen: new Set(),
+const nw = { data: null, filter: 'alles', open: null, scroll: 0, bezig: false, nogEens: false, toevoegen: false, gelezen: new Set(),
   ouder: [], ouderOp: false, ouderBezig: false, ouderBron: '' }; // ouder = oudere artikelen uit het archief (Nieuws.ouder)
 function nwData(raw){ try { return JSON.parse(raw); } catch(e){ return { error: t('Nieuws lezen lukt niet') }; } }
 function nwKlaar(){ return typeof Android.nieuwsLijst === 'function'; }
@@ -40,7 +40,7 @@ function nwWanneer(ms){
 /* ---------- overzicht ---------- */
 function enterNieuws(prev){
   if (!nwKlaar()) { nwStand(t('Installeer de nieuwste APK om Nieuws te gebruiken')); $('#nw-lijst').innerHTML = ''; return; }
-  if (prev !== 'nieuwsart') { nw.toon = 60; nwOuderWeg(); }
+  if (prev !== 'nieuwsart') { uiPagNul('nw'); nwOuderWeg(); }
   if (!nwLaad()) return;
   nwRender();
   if (prev === 'nieuwsart') window.scrollTo(0, nw.scroll || 0);
@@ -56,7 +56,7 @@ function nwStandBij(){
   nwStand([laatst ? t('Bijgewerkt {wanneer}', { wanneer: nwWanneer(laatst) }) : '', mis ? tn(mis, 'Eén bron lukte niet', '{n} bronnen lukten niet') : ''].filter(Boolean).join(' · '));
 }
 function nwFilter(v){
-  nw.filter = v; nw.toon = 60; nwOuderWeg();
+  nw.filter = v; uiPagNul('nw'); nwOuderWeg();
   document.querySelectorAll('#nw-filter button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   nwRender();
 }
@@ -108,12 +108,13 @@ function nwRender(){
     return;
   }
   const namen = nwNamen(), beelden = nwBeeldenAan();
-  const meer = lijst.length > nw.toon ? '<button class="big ghost nw-verder" onclick="nwVerder()">' + esc(t('Meer tonen')) + '</button>' : nwOuderKnop();
+  // Geen lange lijst (wens van Rene, 18-12-2026): één pagina tegelijk; op de laatste pagina Oudere berichten laden
+  if (nw.naarOud) { const i = lijst.findIndex(a => a.id === nw.naarOud); nw.naarOud = null; if (i >= 0) uiPag.nw = Math.floor(i / uiPagGrootte()); }
+  const pag = uiPagDeel('nw', lijst, nwRender), meer = pag.html + (pag.pag === pag.n - 1 || nw.ouderBezig ? nwOuderKnop() : '');
   const open = lijst.filter(a => !nw.gelezen.has(a.id)).length;
   const kop = open ? '<div class="flabel pcfl nw-kop"><span>' + esc(tn(open, 'Eén ongelezen', '{n} ongelezen')) + '</span><button class="linkish" id="nw-allesgelezen" onclick="nwAllesGelezen()">' + esc(t('Alles als gelezen markeren')) + '</button></div>' : '';
-  uiHtml(el, kop + '<div class="card nw-lijst">' + lijst.slice(0, nw.toon).map(a => nwRij(a, namen, beelden)).join('') + '</div>' + meer);
+  uiHtml(el, kop + '<div class="card nw-lijst">' + pag.rijen.map(a => nwRij(a, namen, beelden)).join('') + '</div>' + meer);
 }
-function nwVerder(){ nw.toon += 60; nwRender(); }
 
 /* ---------- oudere berichten (het archief in Java, en bij een sitemap verder terug op de site) ---------- */
 function nwOuderWeg(){ nw.ouder = []; nw.ouderOp = false; }
@@ -137,7 +138,7 @@ function nwOuder(halen){
   if (r.error) { toast(r.error); return; }
   const nieuw = (r.artikelen || []).filter(a => !nw.ouder.some(o => o.id === a.id));
   nw.ouder = nw.ouder.concat(nieuw);
-  if (nieuw.length) nw.toon += 60;
+  if (nieuw.length) nw.naarOud = nieuw[0].id; // naar de pagina met het eerste oudere bericht
   // niets (meer) in het archief: een bron met een sitemap kan verder terug op de site zelf
   if (nieuw.length < 60 && r.halen && halen !== false && typeof Android.nieuwsOuderHalen === 'function') {
     nw.ouderBezig = true; nwRender();

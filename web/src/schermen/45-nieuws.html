@@ -15,8 +15,8 @@
       <button role="radio" aria-checked="false" data-v="bewaard" onclick="nwFilter('bewaard')">Bewaard</button>
     </div>
     <div class="nw-zoek">
-      <select class="sel" id="nw-bron" aria-label="Bron" onchange="nwRender()"></select>
-      <input class="search" id="nw-zoek" type="search" placeholder="Zoek in het nieuws" aria-label="Zoek in het nieuws" oninput="nwRender()">
+      <select class="sel" id="nw-bron" aria-label="Bron" onchange="uiPagNul('nw'); nwRender()"></select>
+      <input class="search" id="nw-zoek" type="search" placeholder="Zoek in het nieuws" aria-label="Zoek in het nieuws" oninput="uiPagNul('nw'); nwRender()">
     </div>
     <div id="nw-lijst"></div>
     <div id="nw-mcp" class="nw-mcp" hidden></div>
@@ -41,8 +41,9 @@
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Nieuws: instellingen</h1></div>
   <main>
     <p class="hint">Tools haalt de nieuwsfeeds rechtstreeks bij de nieuwssites op, zonder tussendienst. Wat je leest en bewaart blijft op je telefoon. Tik op een bron voor al zijn instellingen, ook inloggen.</p>
-    <div class="pctabs-wrap"><div class="pctabs" id="nws-tabs" role="tablist" aria-label="Nieuws: instellingen" data-uitab>
+    <div class="pctabs-wrap"><div class="pctabs pc4" id="nws-tabs" role="tablist" aria-label="Nieuws: instellingen" data-uitab>
       <button role="tab" id="nws-tab-bron" data-tab="bron" aria-controls="nws-p-bron" aria-selected="true" tabindex="0">Bronnen</button>
+      <button role="tab" id="nws-tab-erbij" data-tab="erbij" aria-controls="nws-p-erbij" aria-selected="false" tabindex="-1">Toevoegen</button>
       <button role="tab" id="nws-tab-over" data-tab="over" aria-controls="nws-p-over" aria-selected="false" tabindex="-1">Overzetten</button>
       <button role="tab" id="nws-tab-weer" data-tab="weer" aria-controls="nws-p-weer" aria-selected="false" tabindex="-1">Weergave</button>
     </div></div>
@@ -56,6 +57,8 @@
       <p class="hint" id="nws-cookie-privacy" translate="no"></p>
       <button class="big tonal" id="nws-cookie-knop" onclick="nwCookies()">Cookiekeuze maken</button>
     </details>
+    </div>
+    <div id="nws-p-erbij" role="tabpanel" aria-labelledby="nws-tab-erbij" hidden>
     <div class="card">
       <h2>Bron toevoegen</h2>
       <label class="f" for="nws-url">Adres van een nieuwssite of feed</label>

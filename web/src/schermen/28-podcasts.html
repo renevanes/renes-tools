@@ -14,13 +14,13 @@
       <button role="tab" id="pc-tab-slaap" data-tab="slaap" aria-controls="pc-p-slaap" aria-selected="false" tabindex="-1" onclick="pcSetTab('slaap', true)">Gemist?<span class="pctabn" id="pc-tab-slaap-n"></span></button>
     </div></div>
 
-    <!-- Luisteren (wens van Rene, 05-12-2026): Nieuwe afleveringen bovenaan als lijst (met Meer tonen), Verder luisteren
+    <!-- Luisteren (wens van Rene, 05-12-2026): Nieuwe afleveringen bovenaan als lijst (met Alles tonen), Verder luisteren
          als één regel die de hele lijst opent, Mijn podcasts als rij onderaan. Volgorde, aan/uit en hoe elk onderdeel eruitziet
          stel je in op Instellingen van Podcasts → Weergave (46f-podcast-weergave.js); pwPas zet de blokken op volgorde. -->
     <div role="tabpanel" id="pc-p-listen" aria-labelledby="pc-tab-listen">
       <button class="pcslp-meld" id="pc-slaap-meld" onclick="pcSetTab('slaap', true)" aria-label="Afgespeeld met de slaaptimer" hidden><span class="ui-icon" data-icon="moon" aria-hidden="true"></span><span id="pc-slaap-meld-t"></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <div id="pc-blokken">
-        <!-- Nieuwe afleveringen en Verder luisteren hebben dezelfde keuzes (Weergave): een lijst met Meer tonen, of één
+        <!-- Nieuwe afleveringen en Verder luisteren hebben dezelfde keuzes (Weergave): een lijst met Alles tonen, of één
              regel die de hele lijst opent -->
         <div id="pc-new-wrap" data-blok="nieuw" style="display:none">
           <div class="card stlist pcregel" id="pc-new-regel" hidden>
@@ -30,7 +30,7 @@
           <div id="pc-new-lijst">
             <div class="flabel pcfl"><span id="pc-new-h">Nieuwe afleveringen</span><span class="pcfla" id="pc-new-fla"></span></div>
             <div class="card pclist" id="pc-new" role="list" aria-labelledby="pc-new-h"></div>
-            <button class="big ghost" id="pc-new-more" onclick="pcNewMeer()" hidden>Meer tonen</button>
+            <button class="big ghost" id="pc-new-more" onclick="pcNewMeer()" hidden>Alles tonen</button>
           </div>
         </div>
         <div id="pc-cont-wrap" data-blok="verder" style="display:none">
@@ -40,7 +40,7 @@
           <div id="pc-cont-lijst" hidden>
             <div class="flabel pcfl"><span id="pc-cont-h">Verder luisteren</span></div>
             <div class="card pclist" id="pc-cont" aria-labelledby="pc-cont-h"></div>
-            <button class="big ghost" id="pc-cont-more" onclick="pcContMeer()" hidden>Meer tonen</button>
+            <button class="big ghost" id="pc-cont-more" onclick="pcContMeer()" hidden>Alles tonen</button>
           </div>
         </div>
         <!-- Mijn podcasts: een rij om opzij te vegen (Alle opent ze als raster) of meteen als raster -->
@@ -70,7 +70,7 @@
       <input class="search" id="pc-q" type="search" placeholder="Zoek een podcast…" oninput="pcSearchSoon()" aria-label="Zoek een podcast">
       <div class="flabel" style="margin:4px 2px 8px" id="pc-list-label">Populair in Nederland</div>
       <div class="card stations" id="pc-list"><p class="note" style="padding:14px">Laden…</p></div>
-      <button class="big ghost" id="pc-list-more" onclick="pcListMore()" hidden>Meer tonen</button>
+      <div id="pc-list-more" hidden></div>
       <p class="note" style="margin-top:14px">Zoeken gaat via de openbare zoekdienst van Apple Podcasts (zonder account); de afleveringen komen rechtstreeks van de makers. Wat je volgt en waar je was, blijft op je telefoon (en gaat mee in Alles back-uppen).</p>
     </div>
 
@@ -165,11 +165,11 @@
       <label class="f" for="pw-nieuw">Op Luisteren tonen</label>
       <select class="sel" id="pw-nieuw" onchange="pwToon('nieuw', this.value)">
         <option value="regel">Eén regel die de hele lijst opent</option>
-        <option value="3">3 tegelijk, daarna Meer tonen</option>
-        <option value="5">5 tegelijk, daarna Meer tonen</option>
-        <option value="10">10 tegelijk, daarna Meer tonen</option>
-        <option value="20">20 tegelijk, daarna Meer tonen</option>
-        <option value="30">30 tegelijk, daarna Meer tonen</option>
+        <option value="3">3 tegelijk, daarna Alles tonen</option>
+        <option value="5">5 tegelijk, daarna Alles tonen</option>
+        <option value="10">10 tegelijk, daarna Alles tonen</option>
+        <option value="20">20 tegelijk, daarna Alles tonen</option>
+        <option value="30">30 tegelijk, daarna Alles tonen</option>
       </select>
     </div>
     <div class="card" id="pw-verder-k">
@@ -177,11 +177,11 @@
       <label class="f" for="pw-verder">Op Luisteren tonen</label>
       <select class="sel" id="pw-verder" onchange="pwToon('verder', this.value)">
         <option value="regel">Eén regel die de hele lijst opent</option>
-        <option value="3">3 tegelijk, daarna Meer tonen</option>
-        <option value="5">5 tegelijk, daarna Meer tonen</option>
-        <option value="10">10 tegelijk, daarna Meer tonen</option>
-        <option value="20">20 tegelijk, daarna Meer tonen</option>
-        <option value="30">30 tegelijk, daarna Meer tonen</option>
+        <option value="3">3 tegelijk, daarna Alles tonen</option>
+        <option value="5">5 tegelijk, daarna Alles tonen</option>
+        <option value="10">10 tegelijk, daarna Alles tonen</option>
+        <option value="20">20 tegelijk, daarna Alles tonen</option>
+        <option value="30">30 tegelijk, daarna Alles tonen</option>
       </select>
     </div>
     <div class="card" id="pw-mijn-k">
@@ -339,8 +339,8 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Geluid</h1>
   </div>
-  <main>
-    <div class="card" id="ps-plvol">
+  <main data-kaarttabs>
+    <div class="card" id="ps-plvol" data-tab="Speler">
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume in de speler</h2>
       <p class="hint" id="ps-plvol-nu" role="status"></p>
       <label class="f" for="ps-plvol-toon">Volumeniveau naast de schuif</label>
@@ -364,7 +364,7 @@
         </div>
       </div>
     </div>
-    <div class="card" id="ps-fvk">
+    <div class="card" id="ps-fvk" data-tab="Knoppen">
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
       <div class="sw"><span>Fijner volume<small>Eigen stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="ps-fv" role="switch" aria-checked="false" onclick="fvZet('ps', 'aan')" aria-label="Fijner volume"></button></div>
       <label class="f" for="ps-fvstap">Hoe fijn</label>
@@ -396,13 +396,13 @@
       </select></div>
       <p class="hint" id="ps-fvu" role="status"></p>
     </div>
-    <div class="card" id="ps-pvk" hidden>
+    <div class="card" id="ps-pvk" hidden data-tab="Per podcast">
       <h2><span class="ui-icon" data-icon="headphones" aria-hidden="true"></span>Volume per podcast</h2>
       <div class="sw"><span>Elke podcast zijn eigen volume<small>Apart voor overdag en de avond</small></span><button class="tg" id="ps-pv" role="switch" aria-checked="false" onclick="psPv()" aria-label="Elke podcast zijn eigen volume"></button></div>
       <p class="hint" id="ps-pv-u" role="status"></p>
       <button class="big ghost" id="ps-pv-weg" onclick="psPvVergeet()" style="display:none">Alle bewaarde volumes vergeten</button>
     </div>
-    <div class="card" id="ps-gelijk" hidden>
+    <div class="card" id="ps-gelijk" hidden data-tab="Gelijk houden">
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volume gelijk houden</h2>
       <p class="hint">Trekt hard en zacht binnen een aflevering naar elkaar toe: een harde reclame wordt zachter, een stem die wegvalt harder. Werkt op deze telefoon (oordopjes, luidspreker, Bluetooth), niet op een Chromecast.</p>
       <label class="f" for="ps-gelijk-st">Sterkte</label>
@@ -416,7 +416,7 @@
       <p class="hint" id="ps-gelijk-u" role="status"></p>
       <button class="big ghost" id="ps-gelijk-meer" onclick="show('podgelijk')">Alle instellingen</button>
     </div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+    <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Fijner volume: zolang Tools speelt (en als de grote speler open staat), bepalen je instellingen hierboven hoe groot elke stap van de volumeknoppen is. Met Tools in beeld werkt dat op elke telefoon (in de e-reader alleen als de knoppen niet bladeren). Met het scherm uit of in een andere app alleen als je telefoon dat toelaat; anders gelden daar de gewone stappen. Op een telefoon met veel eigen stappen gebruikt Tools bij procentstappen rechtstreeks die stappen van Android, zodat het volume direct reageert. Niet bij de radio als wekker en niet in de auto.</p>
     </div></details>
   </main>
@@ -429,7 +429,7 @@
     <h1 tabindex="-1">Avond en slapen</h1>
   </div>
   <main data-kaarttabs>
-    <div class="card" id="ps-avm" hidden>
+    <div class="card" id="ps-avm" hidden data-tab="Avond">
       <h2><span class="ui-icon" data-icon="bed" aria-hidden="true"></span>Avondmodus</h2>
       <p class="hint">Meteen avond, ook overdag: volume en scherm zacht, en elke keer dat je begint met luisteren weer zacht. Uitzetten zet volume en scherm terug zoals ze waren. Na 12 uur gaat hij vanzelf uit.</p>
       <div class="sw"><span>Nu aan<small id="ps-avm-sub"></small></span><button class="tg" id="ps-avm-aan" role="switch" aria-checked="false" onclick="psAvmAan()" aria-label="Avondmodus nu aan"></button></div>
@@ -644,6 +644,7 @@
   <main>
     <div class="card pclist" id="pcx-new" role="list" aria-labelledby="pcx-h1" hidden></div>
     <div class="pcgrid" id="pcx-subs" role="list" aria-labelledby="pcx-h1" hidden></div>
+    <div id="pcx-pag" hidden></div>
   </main>
 </section>
 

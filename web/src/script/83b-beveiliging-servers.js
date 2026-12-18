@@ -5,8 +5,7 @@
  * Standaard uit; uitzetten kan altijd met één tik (schakelaar, melding, tegel, Android). Alles blijft op de telefoon.
  * Namen van apps en servers zijn tekst van buiten: altijd esc()/textContent en translate="no".
  */
-const bvd = { toon: 20, app: '', stand: null };
-const BVD_TOON = 20;
+const bvd = { app: '', stand: null };
 
 function bvdKan(){ return typeof Android.bvDns === 'function'; }
 function bvdStand(){ bvd.stand = bvdKan() ? (rdJson(Android.bvDns(), {}) || {}) : {}; return bvd.stand; }
@@ -38,7 +37,7 @@ function bvdRender(){
   const st = bvdStand(), oud = !st.kan, knop = $('#bvd-aan');
   $('#bvd-oud').hidden = !oud;
   $('#bvd-kaart').hidden = oud;
-  if (oud) { $('#bvd-apps').innerHTML = ''; $('#bvd-leeg').textContent = ''; $('#bvd-wis').hidden = $('#bvd-meer').hidden = true; return; }
+  if (oud) { $('#bvd-apps').innerHTML = ''; $('#bvd-leeg').textContent = ''; $('#bvd-wis').hidden = true; uiPagZet('#bvd-meer', ''); return; }
   knop.setAttribute('aria-checked', st.aan ? 'true' : 'false'); knop.classList.toggle('on', !!st.aan);
   $('#bvd-stand').textContent = st.draait ? (st.status === 'connected' ? t('Aan. Je internet gaat er gewoon buitenom.') : t('Aanzetten…'))
     : st.aan && st.tunnel ? t('Wacht tot de tunnel van de VPN-tool uit gaat; daarna gaat hij vanzelf weer aan.')
@@ -50,15 +49,14 @@ function bvdRender(){
   if (st.privedns) $('#bvd-prive-s').textContent = t('Privé-DNS staat op {naam}. Dan ziet de Servercontrole niets. Zet Privé-DNS op Automatisch of Uit. Tik om de netwerkinstellingen te openen.', { naam: st.privedns });
   const apps = rdJson(Android.bvDnsApps(), []) || [];
   $('#bvd-leeg').textContent = apps.length ? '' : st.draait ? t('Nog niets gezien. Gebruik je telefoon even gewoon; daarna staan hier de apps.') : t('Zet de Servercontrole aan om te zien welke servers apps opzoeken.');
-  const toon = apps.slice(0, bvd.toon);
+  const pag = uiPagDeel('bvd', apps, bvdRender), toon = pag.rijen;
   $('#bvd-apps').innerHTML = toon.map((a, i) => '<button type="button" class="' + (a.treffer ? 'bv-app bv-item hoog' : 'bv-app') + '" data-i="' + i + '">'
     + (a.treffer ? '<span class="bv-label">' + esc(t('Op een lijst')) + '</span>' : '')
     + '<b translate="no">' + esc(a.naam || a.pkg) + '</b><small>' + esc(tn(a.namen || 0, 'Eén server', '{n} servers') + ' · ' + t('laatst {wanneer}', { wanneer: fmtDT(a.laatst) })) + '</small></button>').join('');
   document.querySelectorAll('#bvd-apps .bv-app').forEach(b => b.addEventListener('click', () => { const a = toon[+b.dataset.i]; if (a) { bvd.app = a.pkg; show('veiligdnsapp'); } }));
-  $('#bvd-meer').hidden = apps.length <= bvd.toon;
+  uiPagZet('#bvd-meer', pag.html);
   $('#bvd-wis').hidden = !apps.length;
 }
-function bvdMeer(){ bvd.toon += BVD_TOON; bvdRender(); }
 
 function bvdZet(knop){
   const aan = knop.getAttribute('aria-checked') !== 'true';
@@ -87,10 +85,14 @@ function bvdaRender(){
   $('#bvda-titel').textContent = r.naam || r.pkg;
   const namen = r.namen || [];
   $('#bvda-stand').textContent = tn(namen.length, 'Eén server.', '{n} servers.');
-  $('#bvda-lijst').innerHTML = namen.slice(0, 400).map(n => '<li' + (n.bron ? ' class="hoog"' : '') + '><b>' + esc(n.n) + '</b><small>'
+  if (bvdaRender.app !== r.pkg) { bvdaRender.app = r.pkg; uiPagNul('bvda'); }
+  const pag = uiPagDeel('bvda', namen.slice(0, 400), bvdaRender); // één pagina tegelijk (wens van Rene, 18-12-2026)
+  uiPagZet(bvdaPag(), pag.html);
+  $('#bvda-lijst').innerHTML = pag.rijen.map(n => '<li' + (n.bron ? ' class="hoog"' : '') + '><b>' + esc(n.n) + '</b><small>'
     + esc((n.bron ? (n.soort === 'website' ? t('Website van een maker van stalkerware: {bron}', { bron: n.bron }) : t('Server van bekende spyware: {bron}', { bron: n.bron })) + ' · ' : '')
       + tn(n.aantal || 0, 'Eén keer', '{n} keer') + ' · ' + t('laatst {wanneer}', { wanneer: fmtDT(n.laatst) })) + '</small></li>').join('');
 }
+function bvdaPag(){ let el = $('#bvda-pag'); if (!el) { el = document.createElement('div'); el.id = 'bvda-pag'; $('#bvda-lijst').after(el); } return el; }
 
 /* ---- microfoon en camera ---- */
 function bvgRender(){

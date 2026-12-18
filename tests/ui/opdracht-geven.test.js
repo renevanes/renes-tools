@@ -71,7 +71,7 @@ const path = require('path');
     ok(await pg.evaluate(() => current === 'aizeggen'), 'scherm geopend');
     ok((await pg.textContent('#aiz-lijst')).includes('Maak een afspraak morgen om 10 uur met Jos') && await pg.$$eval('#aiz-lijst details.tg-groep', x => x.length) === 7, 'voorbeelden per onderwerp');
     ok((await pg.textContent('#aiz-assist-st')).includes('Niet gekozen'), 'digitale assistent: niet gekozen');
-    const klein = await pg.$$eval('#s-aizeggen .strow, #aiz-lijst .chip', x => x.filter(e => { const r = e.getBoundingClientRect(); return r.height < 44; }).length);
+    const klein = await pg.$$eval('#s-aizeggen .strow, #aiz-lijst .chip', x => x.filter(e => { const r = e.getBoundingClientRect(); return e.getClientRects().length && r.height < 44; }).length);
     ok(klein === 0, 'tikvlakken minstens 44 px');
     await pg.screenshot({ path: __dirname + '/shots/opdracht-geven-' + colorScheme + '.png', fullPage: true });
     await pg.click('#aiz-pin'); await pg.waitForTimeout(80);

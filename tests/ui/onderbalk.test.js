@@ -12,7 +12,7 @@ const path = require('path');
     const errors = []; pg.on('pageerror', e => errors.push(e.message));
     const ok = (c, m) => { if (!c) errors.push('mislukt: ' + m); else console.log('✓ ' + m); };
     const balk = () => pg.$$eval('#tabs button', x => x.map(b => b.dataset.t).join());
-    const midden = async sel => { const l = pg.locator(sel).first(); if (!sel.startsWith('#tabs')) { await l.evaluate(e => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(50); } const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const midden = async sel => { const l = pg.locator(sel).first(); if (!sel.startsWith('#tabs')) { await l.evaluate(e => { const p = e.closest('.hgroup[role=tabpanel][hidden]'); if (p) homeTab(+p.id.replace('home-g-', '')); }); await l.evaluate(e => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(50); } const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
     // Ingedrukt houden (muis) en slepen naar (x, y)
     const sleep = async (van, x, y) => {
       const [x0, y0] = await midden(van);

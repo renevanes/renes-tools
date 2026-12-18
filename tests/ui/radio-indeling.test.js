@@ -11,17 +11,17 @@ const { chromium } = require('playwright');
       const tags = ['pop,hits', 'news,talk', 'dance,edm', 'rock', 'classical', 'jazz,soul'];
       Android._rd.list = Array.from({ length: 60 }, (_, i) => ({ id: 's' + i, name: 'Zender ' + i, url: 'https://example.org/s' + i, logo: '', tags: tags[i % 6], codec: 'MP3', bitrate: 128 }));
     });
-    // Geen favorieten: meteen Zenders, 20 tegelijk
+    // Geen favorieten: meteen Zenders, in pagina's
     await pg.evaluate(() => show('radio')); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => rdTab === 'all') && await pg.isVisible('#rd-search'), 'geen favorieten: begint bij Zenders');
-    ok((await pg.$$eval('#rd-list .srow', x => x.length)) === 20 && await pg.isVisible('#rd-list-more'), '20 zenders, met Meer tonen');
-    await pg.click('#rd-list-more'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#rd-list .srow', x => x.length)) === 40, 'meer tonen: 40');
+    ok((await pg.$$eval('#rd-list .srow', x => x.length)) === 15 && await pg.isVisible('#rd-list-more .ui-pager'), '15 zenders, met paginanummers');
+    await pg.click('#rd-list-more [aria-label="Volgende pagina"]'); await pg.waitForTimeout(100);
+    ok((await pg.$$eval('#rd-list .srow', x => x.length)) === 15 && (await pg.textContent('#rd-list .srow:nth-child(1)')).includes('Zender 15'), 'volgende pagina: zender 16–30');
     // Genre kiezen: alleen die zenders, en afspelen/favoriet kiest de juiste
     const genres = await pg.$$eval('#rd-genres button', x => x.map(e => e.textContent));
     ok(genres[0] === 'Alles' && genres.includes('Dance') && genres.includes('Klassiek'), 'genres uit de tags');
     await pg.click('#rd-genres button:has-text("Dance")'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#rd-list .srow', x => x.length)) === 10 && !(await pg.isVisible('#rd-list-more')), 'Dance: 10 zenders, geen Meer tonen');
+    ok((await pg.$$eval('#rd-list .srow', x => x.length)) === 10 && !(await pg.isVisible('#rd-list-more .ui-pager')), 'Dance: 10 zenders, op één pagina');
     ok((await pg.getAttribute('#rd-genres button.on', 'aria-checked')) === 'true', 'gekozen genre aangeduid');
     await pg.click('#rd-list .srow:nth-child(2) .sbtn'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => Android._rd.st.station.name === 'Zender 8'), 'afspelen in een genre: de juiste zender');

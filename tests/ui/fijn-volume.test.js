@@ -31,7 +31,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     await pg.selectOption('#ps-plvol-sp', 'zelfde'); await pg.waitForTimeout(60);
     await pg.selectOption('#ps-plvol-toon', 'pct'); await pg.waitForTimeout(60);
 
-    ok(await pg.isVisible('#ps-fvk'), 'kaart Volumeknoppen bij Podcasts');
+    ok(await pg.opScherm('#ps-fvk'), 'kaart Volumeknoppen bij Podcasts');
     ok(await pg.getAttribute('#ps-fv', 'aria-checked') === 'true', 'standaard aan');
     ok(await pg.inputValue('#ps-fvstap') === '5' && await pg.getAttribute('#ps-fvstap', 'max') === '6', 'standaard 3 keer zo fijn (plek 5 van 0..6)');
     ok((await txt('#ps-fvst')) === '45 stappen (3 keer zo fijn); gewoon is 15', 'tekst onder de schuif (' + await txt('#ps-fvst') + ')');
@@ -54,7 +54,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     await schuif('#ps-fvstap', 6);
 
     // Vrij instelbare stapgroottes, snel drukken en maximumvolume
-    ok(await pg.isVisible('#ps-fvopties') && await pg.inputValue('#ps-fvstappct') === '0', 'stap per druk: standaard 0 (fijn stapje)');
+    ok(await pg.opScherm('#ps-fvopties') && await pg.inputValue('#ps-fvstappct') === '0', 'stap per druk: standaard 0 (fijn stapje)');
     await schuif('#ps-fvstappct', 5);
     ok(await pg.evaluate(() => Android._fv.stapPct === 5) && (await txt('#ps-fvstappct-t')) === '5% (3 fijne stapjes)', 'stap 5% op 15 stappen (' + await txt('#ps-fvstappct-t') + ')');
     await schuif('#ps-fvsnelpct', 12);
@@ -84,7 +84,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
 
     // Spraak toont dezelfde instelling
     await pg.evaluate(() => show('spraak')); await pg.waitForTimeout(200);
-    ok(await pg.isVisible('#sv-fvk') && await pg.getAttribute('#sv-fv', 'aria-checked') === 'false' && await pg.inputValue('#sv-fvstap') === '6' && await pg.isVisible('#sv-fvopties'), 'Spraak: dezelfde stand');
+    ok(await pg.opScherm('#sv-fvk') && await pg.getAttribute('#sv-fv', 'aria-checked') === 'false' && await pg.inputValue('#sv-fvstap') === '6' && await pg.isVisible('#sv-fvopties'), 'Spraak: dezelfde stand');
     await pg.click('#sv-fv'); await pg.waitForTimeout(80);
     ok(await pg.evaluate(() => Android._fv.aan === true) && !(await pg.isDisabled('#sv-fvstap')), 'Spraak: weer aan');
 

@@ -160,12 +160,10 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#fa-uit-geen') && await pg.isHidden('#fa-lijst'), 'niets gevonden');
     ok(await pg.evaluate(() => getComputedStyle(document.querySelector('#fa-lt').parentElement).position) === 'static', 'de subtabbalk ligt niet vast over de bovenste tabbalk');
     await pg.fill('#fa-lev-zoek', ''); await pg.waitForTimeout(80);
-    // Veel te beoordelen: de eerste 5, de rest met Meer tonen
+    // Te beoordelen: pagina's (hier past alles op één)
     await pg.evaluate(() => { for (let i = 1; i <= 7; i++) Android._fa.lev.push({ id: 'n' + i, naam: 'Nieuw ' + i, soort: 'uitmail', sjabloon: 'uitmail', bronnen: ['gmail'], schema: 'uit', nieuw: true, herken: { domeinen: ['nieuw' + i + '.nl'] } }); faRender(); });
     await pg.waitForTimeout(100);
-    ok((await pg.$$('#fa-beoor .srow')).length === 5 && (await tekst('#fa-beoor-meer')).includes('2'), 'te beoordelen: eerst 5');
-    await klik('#fa-beoor-meer'); await pg.waitForTimeout(80);
-    ok((await pg.$$('#fa-beoor .srow')).length === 7 && await pg.isHidden('#fa-beoor-meer'), 'meer tonen: alles');
+    ok((await pg.$$('#fa-beoor .srow')).length === 7 && await pg.isHidden('#fa-beoor-meer'), 'te beoordelen: zeven passen op één pagina, geen paginabalk');
     await pg.evaluate(() => { Android._fa.lev = Android._fa.lev.filter(l => !/^n\d$/.test(l.id)); faRender(); }); await pg.waitForTimeout(80);
     // Engels: de groep en het label vertaald, de namen niet
     if (scheme === 'light') {

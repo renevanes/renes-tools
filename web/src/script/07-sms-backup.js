@@ -23,27 +23,22 @@ function smsAskPerm(){
   if (store.get('smsAsked', false) && !Android.smsHasPermission()) { Android.openAppSettings(); return; }
   store.set('smsAsked', true); Android.smsRequestPermission();
 }
-// Lange lijst in delen (Prestaties: duizenden gesprekken niet allemaal tegelijk tekenen); zoeken kijkt in alle berichten
-const SMS_TOON = 200;
-let smsConvs = [], smsToon = SMS_TOON;
+// Geen lange lijst (wens van Rene, 18-12-2026): één pagina gesprekken tegelijk (uiPagDeel); zoeken kijkt in alle berichten
+let smsConvs = [];
 function loadSmsList(){
   let d; try { d = JSON.parse(Android.smsConversations()); } catch(e){ return; }
-  if (d.error) { smsConvs = []; $('#sms-list').innerHTML = '<p class=note style="padding:14px">' + esc(d.error) + '</p>'; $('#sms-meer').innerHTML = ''; return; }
+  if (d.error) { smsConvs = []; $('#sms-list').innerHTML = '<p class=note style="padding:14px">' + esc(d.error) + '</p>'; uiPagZet('#sms-meer', ''); return; }
   smsConvs = d.conversations || [];
   smsRenderList();
 }
 function smsRenderList(){
-  const el = $('#sms-list');
-  el.innerHTML = smsConvs.slice(0, smsToon).map(cv =>
+  const el = $('#sms-list'), pag = uiPagDeel('sms', smsConvs, smsRenderList);
+  el.innerHTML = pag.rijen.map(cv =>
     '<button onclick="openSms(' + Number(cv.thread) + ',' + jsq(cv.name) + ')">' +
     '<span class=r1><b translate="no">' + esc(cv.name) + '</b><time>' + esc(fmtD(cv.last)) + '</time></span>' +
     '<span class=r2 translate="no">' + esc(cv.lastText || '') + ' · ' + cv.count + '</span></button>').join('');
   if (!smsConvs.length) el.innerHTML = '<p class=note style="padding:14px">Geen sms-berichten gevonden.</p>';
-  $('#sms-meer').innerHTML = smsConvs.length > smsToon ? '<button class="big ghost sms-verder" onclick="smsVerder()">' + esc(t('Meer tonen')) + '</button>' : '';
-}
-function smsVerder(){
-  const voor = smsToon; smsToon += SMS_TOON; smsRenderList();
-  const r = document.querySelectorAll('#sms-list > button')[voor]; if (r) r.focus({ preventScroll: true }); // de knop is weg: focus op de eerste nieuwe rij
+  uiPagZet('#sms-meer', pag.html);
 }
 let smsChatCur = null;
 function openSms(thread, name){ smsChatCur = thread; $('#sms-title').textContent = name; show('smschat'); loadSmsMsgs(); }
@@ -74,11 +69,17 @@ function smsSearchDo(q){
     cl.style.display = 'none'; meer.style.display = 'none';
     if (msgs.error) { sr.innerHTML = '<p class=note>' + esc(msgs.error) + '</p>'; return; }
     if (!msgs.length) { sr.innerHTML = '<p class=note style="text-align:center">Niets gevonden</p>'; return; }
-    sr.innerHTML = '<p class=note>' + tn(msgs.length, '{n} resultaat', '{n} resultaten') + '</p><div class="msgs">' + msgs.map(m =>
-      '<div translate="no" class="bub' + (m.me ? ' me' : '') + '" onclick="openSms(' + m.thread + ',' + jsq(m.name||'') + ')">' +
-      '<span class=snd>' + esc(m.name || '') + '</span>' + esc(m.text || '') +
-      '<span class=tm>' + fmtD(m.t) + '</span></div>').join('') + '</div>';
+    smsZoekUit = msgs; uiPagNul('smsz'); smsZoekTeken();
   }, 250);
+}
+/* De treffers van zoeken: één pagina tegelijk (uiPagDeel) */
+let smsZoekUit = [];
+function smsZoekTeken(){
+  const msgs = smsZoekUit, pag = uiPagDeel('smsz', msgs, smsZoekTeken);
+  $('#sms-results').innerHTML = '<p class=note>' + tn(msgs.length, '{n} resultaat', '{n} resultaten') + '</p><div class="msgs">' + pag.rijen.map(m =>
+    '<div translate="no" class="bub' + (m.me ? ' me' : '') + '" onclick="openSms(' + m.thread + ',' + jsq(m.name||'') + ')">' +
+    '<span class=snd>' + esc(m.name || '') + '</span>' + esc(m.text || '') +
+    '<span class=tm>' + fmtD(m.t) + '</span></div>').join('') + '</div>' + pag.html;
 }
 function smsExport(){
   if (!plainOk('De sms-backup', smsExport)) return;

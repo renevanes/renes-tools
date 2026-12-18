@@ -118,12 +118,12 @@ function bars(){
 function show(name){
   uiLater(document.getElementById('s-' + name)); // inhoud die pas bij het eerste openen in het scherm komt
   uiKaartTabsBegin(name, current); // een lang scherm met tabbladen: van buiten op het eerste
-  if (name !== current && !(typeof BACK !== 'undefined' && BACK[current] === name)) { // van buiten: lange lijsten weer bij de eerste 100
+  if (name !== current && !(typeof BACK !== 'undefined' && BACK[current] === name)) { // van buiten: lange lijsten weer op de eerste pagina
     if (name === 'signalen' && typeof sn !== 'undefined') sn.maxF = null;
     if (name === 'betalen' && typeof bt !== 'undefined') bt.maxF = null;
     if (name === 'pakketten' && typeof pa !== 'undefined') pa.maxF = null;
     if (name === 'kluis' && typeof klTeken === 'function') klTeken.sleutel = null;
-    if (name === 'transcripts' && typeof TX_STAP !== 'undefined') txMax = TX_STAP;
+    if (current !== 'melden' && !(UI_PAG_HOUD[name] || []).includes(current)) (UI_PAG_SCHERM[name] || []).forEach(uiPagNul); // pagina's van lijsten weer bij 1 (uiPagDeel); terug uit Melden of een item houdt de pagina
   }
   if (typeof kbWeg === 'function') kbWeg(name); // Klembord delen: weg van het scherm (ook naar een slotscherm) = sessie stoppen
   if (typeof tsVoor === 'function' && tsVoor(name)) return; // extra ontgrendelen: eerst het slotscherm van die tool
@@ -174,7 +174,7 @@ function show(name){
   if (WA_SCR.includes(name)) enterWa(name); else stopWaPoll();
   if (name==='chats') enterChats();
   if (name==='tracks') enterTracks(); else stopTrackPoll();
-  if (name==='sms') { if (current_prev !== 'smschat' && current_prev !== 'sms') smsToon = SMS_TOON; enterSms(); } else stopSmsPoll(); // terug uit een gesprek houdt Meer tonen
+  if (name==='sms') { if (current_prev !== 'smschat' && current_prev !== 'sms') uiPagNul('sms'); enterSms(); } else stopSmsPoll(); // terug uit een gesprek houdt de pagina
   if (name==='recorder') enterRecorder(); else stopRecorderPoll();
   if (name==='sleep') enterSleep(); else if (name==='sleepnight') enterSleepNight(); else if (typeof stopSleepPoll === 'function') stopSleepPoll();
   if (name==='sleepset') enterSleepSet();

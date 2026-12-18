@@ -3,8 +3,8 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Gesprekken opnemen</h1>
   </div>
-  <main>
-    <div class="card" id="recorder-main">
+  <main data-kaarttabs>
+    <div class="card" id="recorder-main" data-tab="Opnemen">
       <h2>Microfoonopname</h2>
       <p id="recorder-state"></p>
       <label id="recorder-meter" style="display:none">Geluidsniveau <meter id="recorder-level" min="0" max="32767" value="0" style="width:100%"></meter></label>
@@ -29,7 +29,7 @@
       <p class="hint">Staat standaard uit. WhatsApp en andere internetgesprekken worden niet gevolgd.</p>
       <p id="recorder-auto-state" class="note" role="status" aria-live="polite"></p>
     </details>
-    <div class="card">
+    <div class="card" data-tab="Opnames">
       <h2>Opnames</h2>
       <p class="note" id="recorder-count"></p>
       <div id="recorder-list"></div>
@@ -38,7 +38,7 @@
       <button class="big ghost" style="margin-top:8px" onclick="Android.recorderStopPlayback()">Afspelen stoppen</button>
       <button class="big ghost" style="margin-top:8px" onclick="jumpTo('transcripts')">Gesprekken uitschrijven</button>
     </div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+    <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Deze tool neemt geluid via de microfoon op. Voor een telefoongesprek: zet zelf de luidspreker aan en test of beide stemmen hoorbaar zijn. Android kan tijdens bellen de microfoon blokkeren of dempen. Opname van beide kanten is daarom niet gegarandeerd, ook niet via een headset. Gebruik de opnamefunctie van je telefoon-app als deze methode niet werkt.</p>
       <p>Je kiest zelf Start of schakelt automatisch starten expliciet in. De opname blijft op deze telefoon tot je hem deelt of exporteert.</p>
       <p>Tijdens opnemen staat er een blijvende melding met een stopknop. De opname gaat door met het scherm uit, maximaal 2 uur. Een onderbroken of te korte opname kan verloren gaan.</p>

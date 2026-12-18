@@ -1,15 +1,30 @@
 {
   "app": "Tools",
-  "versionName": "1.408",
-  "versionCode": 409,
-  "nativeLevel": 338,
+  "versionName": "1.410",
+  "versionCode": 411,
+  "nativeLevel": 339,
   "web": "index.html",
-  "webSha256": "fca72ace5e54e7e49aa85f15486800ecca84509eb898f51f0d50bdd8d562f2e8",
+  "webSha256": "3767936070f701a1af2796d50bd3f9b63e4a3b1bb69e2d653013607bea467dd3",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "9b49ed7781f2b820dee6052b33585bb3da7d85d8d6edc7ef3a6ed737ece8a4a8",
-  "apkBytes": 34091311,
+  "apkSha256": "f63d19f27e956094c6f4b4b0de5aaceb9c5f5274043b04b3f299d725eb51f199",
+  "apkBytes": 34099503,
   "changelog": [
+    {
+      "version": "1.410",
+      "date": "2026-12-18",
+      "changes": [
+        "Wachtwoordmanager: de lijst, de gezondheidscheck, de prullenbak en eerdere versies tonen pagina's in plaats van één lange lijst of Meer tonen (Rijen per pagina zoals bij Instellingen → Weergave); de gezondheidscheck toont zwak, dubbel en oud elk apart."
+      ]
+    },
+    {
+      "version": "1.409",
+      "date": "2026-12-18",
+      "changes": [
+        "Geen lange pagina's meer: lijsten (Bestanden, Kluis, Notities, Contacten, Nieuws, Agenda, Meldingen en meer) tonen pagina's met nummers in plaats van \"Meer tonen\"; hoeveel rijen per pagina kies je bij Instellingen → Weergave (standaard 15).",
+        "Het startscherm toont de groepen als tabbladen; Instellingen, Startscherm aanpassen, Beveiligingscheck, Publiceren en tests en een reeks andere lange schermen zijn opgedeeld in tabbladen."
+      ]
+    },
     {
       "version": "1.408",
       "date": "2026-12-18",
@@ -156,22 +171,8 @@
       "changes": [
         "Wachtwoorden en Bitwarden: openen van Importeren, Instellingen en de gezondheidscheck en bewaren haperen niet meer bij een grote kluis; het startscherm laadt iets minder in één keer."
       ]
-    },
-    {
-      "version": "1.390",
-      "date": "2026-12-17",
-      "changes": [
-        "Formulieren: bij de reistoestemming kies je eerst Zelf aanvragen of Ontvangen. Een ontvangen reisverzoek staat in vier stappen als tabbladen (Formulier, Gegevens, Tekenen, Versturen) in plaats van één lange pagina; terug bewaart het concept en brengt je naar de lijst."
-      ]
-    },
-    {
-      "version": "1.389",
-      "date": "2026-12-17",
-      "changes": [
-        "Melden vanaf ID-kopie stuurt nu (als je het aan laat) mee waar de vlakken en velden liggen en hoeveel tekst de app las, als getallen: geen foto en geen tekst. Zo is na te zoeken waarom velden niet goed herkend worden."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-409-9b49ed7781f2.apk",
-  "webSig2": "Z5CjbykVdcv8sycGRDo2BCWXZh4U1VFM4ywyLdkupI2+CQdzpfAuGxlfR+mxIGYpH9b1onxUzpOFP6Y4kldiz3Q9lsNzBbTBpODl53w8YYDAXUXKITw5j0xe/mqVBHb9h0JuswRnCqt5DeBrckNny4aGdx9NKX9pSFT2YmqGkmKEPJBBstEt6IJIeiS37BSwj29ryfpvWxiqyg9XHvRsSSlLngr/JNBZc62Ifyhc6WVPSpfZstHA8XNPMzs3dD8B5+JzqFafp5gsAc4WN7Jfxcw7Nhnb/XJqYTC6S1b7sytcyZobOJ3JY9uMEja3RIKQVFsfEGf1JtpMSQmGr35kYwUrjlsuUDCjyFnNGmEYmuEiTn/aSE5RJWTjYKsarMye5K7Yfxam9M8XNNCZIZ4AvXDEOON0PO1wFI8b0bLDpWrSVwNguaJRReoER/g1gV3vkLnbNMn+a8tiR9M6C0TG240DKy2wjEkFg8ooCTKUAg6RPvZ6mz/OuYXW7o0I+5dR"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-411-f63d19f27e95.apk",
+  "webSig2": "FCZ/gdTvEjYUfRN0gp8gq3GCdzANJ7ubisVDTY/G3JkyTQS3zanJ0Ff3CKZ/8fgZF3UPqcu2qe55FhtZRiJwqnzahS+8Va9lW3kkzhOxLKuQXS+o+o/i5gmWi8jtG6cVf0qUqIBRuV1YhVJiTMtsYvXwgDUg5JUQMzIk5RFwwtw3noyIOebLipvmqS1tVep1460l+jpPS4jFdPNXBfBmnUL/hTuTClLxY8aAqhEyRryjTYCnJQ6aDcxhrP2WdhTd1mjVA9rt+P+6m+fm1Vfiw0o9duFHBqpliWRoxA33TUJZll8ZGCWW4L5hVh9WvmvXVTUtOGLthO4krdNGlCZv4hp350Vf2xajWpRhJi805w3JRmSZWG/0wsdoyTWBDjHKDjtET1YWcFOqB/QsxIDEKQ1zap3Nqilos3urBsViY+uX+H7ewCCdG7ibomEIKVZ8G7X7cdXtRc4ohvXNS6bIOFMdtg+RoXv7x+WypVx7AglXhWQFh7druqUiFvZcDKOp"
 }

@@ -18,16 +18,16 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
     const tabs = () => pg.$$eval('#s-podsetavond-kt-tabs [role=tab]', x => x.filter(e => !e.hidden).map(e => e.textContent + (e.getAttribute('aria-selected') === 'true' ? '*' : '')));
     const t0 = await tabs();
     ok(t0.length >= 2 && t0[0].endsWith('*'), tag + 'Avond en slapen: tabbladen, het eerste gekozen (' + t0 + ')');
-    ok(await pg.evaluate(() => { const p = document.getElementById('s-podsetavond-kt-p-0'); return p.getAttribute('role') === 'tabpanel' && !!p.querySelector('#ps-zk'); }), tag + 'de kaarten staan in hun paneel, met hun eigen id');
+    ok(await pg.evaluate(() => { const p = document.getElementById('s-podsetavond-kt-p-1'); return p.getAttribute('role') === 'tabpanel' && !!p.querySelector('#ps-zk'); }), tag + 'de kaarten staan in hun paneel, met hun eigen id');
     // Een kaart die verborgen wordt: zijn tabblad verdwijnt; weer zichtbaar = weer terug
     const zk = await pg.evaluate(async () => { const z = $('#ps-zk'), h = $('#ps-hh'), m = $('#ps-avmax'), was = [z.hidden, h.hidden, m.hidden]; z.hidden = h.hidden = m.hidden = true; await new Promise(r => setTimeout(r, 30));
-      const weg = document.getElementById('s-podsetavond-kt-tab-0').hidden, nu = document.querySelector('#s-podsetavond-kt-tabs [aria-selected=true]').id;
-      z.hidden = was[0]; h.hidden = was[1]; m.hidden = was[2]; await new Promise(r => setTimeout(r, 30)); return [weg, nu, document.getElementById('s-podsetavond-kt-tab-0').hidden === (was[0] && was[1] && was[2])]; });
-    ok(zk[0] && zk[1] !== 's-podsetavond-kt-tab-0' && zk[2], tag + 'alles in een tabblad verborgen: geen tabblad, een ander gekozen');
-    await pg.click('#s-podsetavond-kt-tab-2'); await pg.waitForTimeout(80);
+      const weg = document.getElementById('s-podsetavond-kt-tab-1').hidden, nu = document.querySelector('#s-podsetavond-kt-tabs [aria-selected=true]').id;
+      z.hidden = was[0]; h.hidden = was[1]; m.hidden = was[2]; await new Promise(r => setTimeout(r, 30)); return [weg, nu, document.getElementById('s-podsetavond-kt-tab-1').hidden === (was[0] && was[1] && was[2])]; });
+    ok(zk[0] && zk[1] !== 's-podsetavond-kt-tab-1' && zk[2], tag + 'alles in een tabblad verborgen: geen tabblad, een ander gekozen');
+    await pg.click('#s-podsetavond-kt-tab-3'); await pg.waitForTimeout(80);
     ok(await pg.isVisible('#ps-slp') && !(await pg.isVisible('#ps-slt')), tag + 'tikken op een tabblad toont alleen dat paneel');
-    await pg.focus('#s-podsetavond-kt-tab-2'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(50);
-    ok(await pg.evaluate(() => document.activeElement.id === 's-podsetavond-kt-tab-1' && !$('#s-podsetavond-kt-p-1').hidden), tag + 'pijltjestoetsen wisselen van tabblad');
+    await pg.focus('#s-podsetavond-kt-tab-3'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(50);
+    ok(await pg.evaluate(() => document.activeElement.id === 's-podsetavond-kt-tab-2' && !$('#s-podsetavond-kt-p-2').hidden), tag + 'pijltjestoetsen wisselen van tabblad');
     await pg.evaluate(() => { show('podset'); }); await pg.waitForTimeout(80);
     await pg.evaluate(() => { show('podsetavond'); }); await pg.waitForTimeout(80);
     ok((await tabs())[0].endsWith('*'), tag + 'van buiten het scherm: weer het eerste tabblad');
@@ -73,25 +73,26 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
     await pg.click('#aiz-lijst details.tg-groep:nth-child(2) > summary'); await pg.evaluate(() => aizRender()); await pg.waitForTimeout(50);
     ok(await pg.$eval('#aiz-lijst details.tg-groep:nth-child(2)', d => d.open), tag + 'Opdracht geven: wat je openklapte blijft open');
 
-    // ----- Lijsten met gegevens: eerst 100, Meer tonen -----
-    const meer = async (naam, vul, rij, knop) => {
+    // ----- Lijsten met gegevens: pagina's van 15 (wens van Rene, 18-12-2026: ook 100 met Meer tonen was te lang) -----
+    const meer = async (naam, vul, rij, eigenBalk) => {
+      const balk = eigenBalk || rij.split(' ')[0] + ' .ui-pager';
       await pg.evaluate(vul); await pg.waitForTimeout(150);
       const n1 = await pg.$$eval(rij, x => x.length);
-      ok(n1 === 100 && await pg.isVisible(knop), tag + naam + ': eerst 100 rijen met Meer tonen (' + n1 + ')');
-      await pg.click(knop); await pg.waitForTimeout(150);
+      ok(n1 === 15 && await pg.isVisible(balk), tag + naam + ': één pagina van 15 rijen met paginanummers (' + n1 + ')');
+      await pg.click(balk + ' [aria-label="Volgende pagina"]'); await pg.waitForTimeout(150);
       const n2 = await pg.$$eval(rij, x => x.length);
-      ok(n2 === 200 && await pg.evaluate(r => document.activeElement === document.querySelectorAll(r)[100], rij), tag + naam + ': Meer tonen: 100 erbij, de focus op de eerste nieuwe (' + n2 + ')');
+      ok(n2 === 15 && (await pg.textContent(balk)).includes('16–30') && await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-current') === 'page'), tag + naam + ': volgende pagina, de focus op het paginanummer (' + n2 + ')');
     };
-    await meer('Signalen', () => { show('signalen'); sn.staat = Object.assign({}, sn.staat || {}, { items: Array.from({ length: 250 }, (_, i) => ({ id: 'x' + i, titel: 'Bericht ' + i, status: 'nieuw', t: Date.now() - i * 1000, bron: 'b' })) }); sn.maxF = null; snRender(); }, '#sn-lijst .sn-item', '#sn-meer');
-    await meer('Betalen', () => { show('betalen'); bt.staat = Object.assign({}, bt.staat || {}, { betalingen: Array.from({ length: 250 }, (_, i) => ({ id: 'b' + i, naam: 'Rekening ' + i, status: 'open', bedrag: '10', gemaakt: i })) }); bt.maxF = null; btRender(); }, '#bt-lijst .sn-item', '#bt-meer');
-    await meer('Pakketten', () => { show('pakketten'); pa.d = Object.assign({}, pa.d || {}, { zendingen: Array.from({ length: 250 }, (_, i) => ({ id: 'p' + i, code: 'CODE' + i, vervoerder: 'dhl', toegevoegd: i })) }); pa.maxF = null; paRender(); }, '#pa-lijst .pa-item', '#pa-meer');
-    await meer('Agenda zoeken', () => { show('agenda'); Android.agendaZoek = () => JSON.stringify({ items: Array.from({ length: 250 }, (_, i) => ({ id: 'a' + i, titel: 'Afspraak ' + i, dag: '2026-12-' + String(1 + i % 28).padStart(2, '0'), van: '10:00' })) }); $('#ag-zoek').value = 'Afspraak'; agZoekNu(); }, '#ag-lijst .ag-item', '#ag-meer');
+    await meer('Signalen', () => { show('signalen'); sn.staat = Object.assign({}, sn.staat || {}, { items: Array.from({ length: 250 }, (_, i) => ({ id: 'x' + i, titel: 'Bericht ' + i, status: 'nieuw', t: Date.now() - i * 1000, bron: 'b' })) }); sn.maxF = null; snRender(); }, '#sn-lijst .sn-item');
+    await meer('Betalen', () => { show('betalen'); bt.staat = Object.assign({}, bt.staat || {}, { betalingen: Array.from({ length: 250 }, (_, i) => ({ id: 'b' + i, naam: 'Rekening ' + i, status: 'open', bedrag: '10', gemaakt: i })) }); bt.maxF = null; btRender(); }, '#bt-lijst .sn-item');
+    await meer('Pakketten', () => { show('pakketten'); pa.d = Object.assign({}, pa.d || {}, { zendingen: Array.from({ length: 250 }, (_, i) => ({ id: 'p' + i, code: 'CODE' + i, vervoerder: 'dhl', toegevoegd: i })) }); pa.maxF = null; paRender(); }, '#pa-lijst .pa-item');
+    await meer('Agenda zoeken', () => { show('agenda'); Android.agendaZoek = () => JSON.stringify({ items: Array.from({ length: 250 }, (_, i) => ({ id: 'a' + i, titel: 'Afspraak ' + i, dag: '2026-12-' + String(1 + i % 28).padStart(2, '0'), van: '10:00' })) }); $('#ag-zoek').value = 'Afspraak'; agZoekNu(); }, '#ag-lijst .ag-item');
     await pg.evaluate(() => { Android._kl.docs = Array.from({ length: 250 }, (_, i) => ({ id: 'k' + i, name: 'Document ' + i, category: '', t: i, size: 10, mime: 'application/pdf' })); show('kluis'); });
     await pg.click('#ts-open'); await pg.waitForFunction(() => $('#kl-open').style.display === 'block');
-    await meer('Kluis', () => { klMap = 'all'; klRender(); }, '#kl-list .kl-rij > button.trip', '#kl-meer');
+    await meer('Kluis', () => { klMap = 'all'; klRender(); }, '#kl-list .kl-rij > button.trip');
     const nk = await pg.evaluate(async () => { $('#kl-search').value = 'Document 1'; klRender(); await new Promise(r => setTimeout(r, 50)); const n = document.querySelectorAll('#kl-list .kl-rij').length; $('#kl-search').value = ''; klRender(); return [n, document.querySelectorAll('#kl-list .kl-rij').length]; });
-    ok(nk[0] <= 100 && nk[1] === 100, tag + 'Kluis: een andere zoekvraag begint weer bij 100 (' + nk + ')');
-    await meer('Gesprekken uitschrijven', () => { show('transcripts'); Android.txList = () => JSON.stringify({ recordings: Array.from({ length: 250 }, (_, i) => ({ id: 'r' + i, name: 'Opname ' + i, mtime: Date.now() - i, duration: 1000, done: true })) }); txLoad(); $('#tx-home').style.display = 'block'; }, '#tx-list > button[onclick^="txOpenIdx"]', '#tx-meer');
+    ok(nk[0] <= 15 && nk[1] === 15, tag + 'Kluis: een andere zoekvraag begint weer op pagina 1 (' + nk + ')');
+    await meer('Gesprekken uitschrijven', () => { show('transcripts'); Android.txList = () => JSON.stringify({ recordings: Array.from({ length: 250 }, (_, i) => ({ id: 'r' + i, name: 'Opname ' + i, mtime: Date.now() - i, duration: 1000, done: true })) }); txLoad(); $('#tx-home').style.display = 'block'; }, '#tx-list > button[onclick^="txOpenIdx"]', '#tx-pag .ui-pager');
     await pg.close();
   }
   await b.close();

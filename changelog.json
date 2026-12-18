@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.410",
+    "date": "2026-12-18",
+    "changes": [
+      "Wachtwoordmanager: de lijst, de gezondheidscheck, de prullenbak en eerdere versies tonen pagina's in plaats van één lange lijst of Meer tonen (Rijen per pagina zoals bij Instellingen → Weergave); de gezondheidscheck toont zwak, dubbel en oud elk apart."
+    ]
+  },
+  {
+    "version": "1.409",
+    "date": "2026-12-18",
+    "changes": [
+      "Geen lange pagina's meer: lijsten (Bestanden, Kluis, Notities, Contacten, Nieuws, Agenda, Meldingen en meer) tonen pagina's met nummers in plaats van \"Meer tonen\"; hoeveel rijen per pagina kies je bij Instellingen → Weergave (standaard 15).",
+      "Het startscherm toont de groepen als tabbladen; Instellingen, Startscherm aanpassen, Beveiligingscheck, Publiceren en tests en een reeks andere lange schermen zijn opgedeeld in tabbladen."
+    ]
+  },
+  {
     "version": "1.408",
     "date": "2026-12-18",
     "changes": [

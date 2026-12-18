@@ -130,15 +130,10 @@ function hl(text, q){
   const i = low.indexOf(q); if (i < 0) return tt;
   return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
 }
-function enterNotes(prev){ if (prev !== 'note') notesToon = NOTES_TOON; loadRems(); renderNotes(); refreshNotesTile(); }
-/* Lange lijst: eerst NOTES_TOON rijen, met Meer tonen telkens evenveel erbij (zoals Nieuws en Contacten). Duizenden rijen
-   tegelijk tekenen laat de telefoon seconden haperen. Terug uit een notitie houdt wat er al stond. */
-const NOTES_TOON = 100;
-let notesToon = NOTES_TOON, notesToonKey = '';
-function notesVerder(){
-  const voor = notesToon; notesToon += NOTES_TOON; renderNotes();
-  const r = document.querySelectorAll('#notes-list .nrow')[voor]; if (r) r.focus({ preventScroll: true }); // de knop is weg: focus op de eerste nieuwe rij
-}
+function enterNotes(prev){ if (prev !== 'note') uiPagNul('notes'); loadRems(); renderNotes(); refreshNotesTile(); }
+/* Geen lange lijst (wens van Rene, 18-12-2026): één pagina notities tegelijk (uiPagDeel); alleen de rijen van die pagina
+   worden opgebouwd. Terug uit een notitie houdt de pagina. */
+let notesToonKey = '';
 /* kind 'note' of 'list'. Ontbreekt het, dan is het een lijst zodra er items, een bovenliggende lijst of een herhaling is. */
 function noteKind(n){
   if (!n) return 'note';
@@ -180,7 +175,7 @@ function saveQuickNote(){
 }
 function renderNotes(){
   const q = $('#notes-search').value.trim().toLowerCase();
-  const toonKey = q + '|' + notesScope; if (toonKey !== notesToonKey) { notesToonKey = toonKey; notesToon = NOTES_TOON; }
+  const toonKey = q + '|' + notesScope; if (toonKey !== notesToonKey) { notesToonKey = toonKey; uiPagNul('notes'); }
   const compose = $('#note-compose'); if (compose) compose.hidden = q.length > 0;
   const all = notesGet();
   const list = noteListTree(all);
@@ -189,9 +184,8 @@ function renderNotes(){
   // Eén regel boven de lijst (geen grote tegels: dan stonden je notities op een klein scherm pas na scrollen)
   const tel=$('#notes-tel'); if(tel) tel.textContent=notesTelTekst(all,list);
   document.querySelectorAll('.notes-scopes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===notesScope)));
-  const rows = [];
+  const treffers = [];
   for (const r of list) {
-    if (rows.length > notesToon) break; // genoeg om te tonen en om te weten dat er meer is (Prestaties: niet alle rijen opbouwen)
     const n=r.n;
     if(notesScope==='main'&&r.parent!==null||notesScope==='children'&&r.parent===null)continue;
     if(notesScope==='notes'&&noteKind(n)!=='note')continue;
@@ -201,16 +195,21 @@ function renderNotes(){
       while(ancestor!==null){if(!notesExpanded.has(ancestor)){hidden=true;break;}const a=byId.get(ancestor);ancestor=a?a.parent:null;}
       if(hidden)continue;
     }
-    const parent=r.parent!==null?(byId.get(r.parent)||{}).n||null:null;
-    const items = n.items || [], open = items.filter(i => !i.done).length;
-    const shown = noteLabel(n) || t('Zonder titel'), flat = (n.text||'').replace(/\s+/g, ' ');
+    const items = n.items || [];
+    if (q) { // alleen filteren; de onderregel maken we pas voor de rijen van de pagina (prestaties)
+      const titleLow = (n.title || '').toLowerCase(), labelLow = (noteLabel(n) || '').toLowerCase();
+      const inTitle = titleLow.includes(q) || (!titleLow.trim() && labelLow.includes(q));
+      if (!inTitle && !(n.text || '').toLowerCase().replace(/\s+/g, ' ').includes(q) && !items.some(i => (i.text || '').toLowerCase().includes(q))) continue;
+    }
+    treffers.push(r);
+  }
+  // De onderregel van één rij: bij zoeken de treffers, anders open punten of het begin van de tekst
+  const subVan = n => {
+    const items = n.items || [], flat = (n.text||'').replace(/\s+/g, ' ');
     let sub = '';
     if (q) {
       const hits = items.filter(i => (i.text || '').toLowerCase().includes(q));
-      const titleLow = (n.title || '').toLowerCase(), labelLow = (noteLabel(n) || '').toLowerCase();
-      const inTitle = titleLow.includes(q) || (!titleLow.trim() && labelLow.includes(q));
       const inText = flat.toLowerCase().includes(q);
-      if (!inTitle && !inText && !hits.length) continue;
       if (hits.length) sub = hits.slice(0, 4).map(i => (i.done ? '✓ ' : '') + hl(i.text, q)).join(' · ');
       else if ((n.title || '').trim() && inText) sub = hl(flat.slice(Math.max(0, flat.toLowerCase().indexOf(q) - 20)), q);
       else if (!(n.title || '').trim() && inText) {
@@ -223,6 +222,13 @@ function renderNotes(){
       const prev = notePreview(n);
       sub = prev ? esc(prev.slice(0, 80)) : (noteKind(n) === 'list' ? esc(t('Nog geen items')) : '');
     }
+    return sub;
+  };
+  const pag = uiPagDeel('notes', treffers, renderNotes), rows = [];
+  for (const r of pag.rijen) {
+    const sub = subVan(r.n), n = r.n, items = n.items || [], open = items.filter(i => !i.done).length;
+    const shown = noteLabel(n) || t('Zonder titel');
+    const parent=r.parent!==null?(byId.get(r.parent)||{}).n||null:null;
     const rem = noteRems[n.id];
     const count=childCounts.get(n.id)||0,expanded=notesExpanded.has(n.id),depth=q||notesScope==='children'?0:Math.min(r.depth,3);
     const meta = noteKind(n)==='list' && items.length ? (items.length - open) + '/' + items.length + ' ✓' : esc(fmtD(n.updated||0));
@@ -237,9 +243,8 @@ function renderNotes(){
     : notesScope==='notes' ? t('Nog geen losse notities. Schrijf er hierboven een.')
     : notesScope==='lists' ? t('Nog geen lijsten. Tik op Nieuwe lijst.')
     : t('Nog geen notities. Schrijf er hierboven een, of tik op Nieuwe lijst.');
-  $('#notes-list').innerHTML = rows.slice(0, notesToon).join('') || '<p class=note style="padding:14px">' + esc(empty) + '</p>';
-  const meer = $('#notes-meer');
-  if (meer) meer.innerHTML = rows.length > notesToon ? '<button class="big ghost notes-verder" onclick="notesVerder()">' + esc(t('Meer tonen')) + '</button>' : '';
+  $('#notes-list').innerHTML = rows.join('') || '<p class=note style="padding:14px">' + esc(empty) + '</p>';
+  uiPagZet('#notes-meer', pag.html);
 }
 function noteById(id){ return notesGet().find(n => n.id === id); }
 function newNote(){

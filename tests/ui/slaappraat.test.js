@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    ok(await pg.isVisible('#tile-sleep'), 'tegel op het startscherm');
+    ok(await pg.opScherm('#tile-sleep'), 'tegel op het startscherm');
     await pg.click('#tile-sleep'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'sleep') && (await pg.textContent('#sl-btn')) === 'Begin met luisteren', 'scherm: begin met luisteren');
     ok((await pg.textContent('#sl-nights')).includes('Nog geen nachten'), 'nog geen nachten');

@@ -7,10 +7,10 @@ function erData(raw){try{return JSON.parse(raw);}catch(e){return{error:t('Boek o
 function erStyle(){const s=Object.assign({},ER_STYLE,store.get('erStyle',{}));if(!store.get('erStyle',null)){s.size=store.get('erSize',22);s.font=store.get('erFont','serif');}Object.keys(ER_VALUES).forEach(k=>{if(!ER_VALUES[k].includes(s[k]))s[k]=ER_STYLE[k];});return s;}
 function erStatus(text){const e=$('#er-status');e.textContent=text||'';e.hidden=!text;}
 // Lange boekenkast in delen (Prestaties: 5000 boeken tekenden ±70.000 elementen); terug uit een boek houdt wat er stond
-const ER_TOON=60;let erToon=ER_TOON,erToonKey='';
-function erVerder(){const voor=erToon;erToon+=ER_TOON;erRender();const r=document.querySelectorAll('#er-list .er-book-open')[voor];if(r)r.focus({preventScroll:true});}
+// Geen lange lijst (wens van Rene, 18-12-2026): één pagina boeken tegelijk (uiPagDeel)
+let erToonKey='';
 function enterEreader(prev){
-  if(!['erbook','ercontents','erset'].includes(prev))erToon=ER_TOON;
+  if(!['erbook','ercontents','erset'].includes(prev))uiPagNul('er');
   const ready=typeof Android.ereaderList==='function';$('#er-add').disabled=erBusy||!ready;
   if(!ready){erStatus(t('Installeer de nieuwste APK om de e-reader te gebruiken'));return;}
   const r=erData(Android.ereaderList());if(r.error){erStatus(r.error);return;}
@@ -52,10 +52,10 @@ function erRender(){
   const list=erBooks.filter(b=>[b.title,b.author].join(' ').toLowerCase().includes(q)&&(filter==='all'||filter==='favorite'&&b.favorite||filter==='finished'&&b.finished||filter==='reading'&&!b.finished&&(b.anchor>0||b.offset>0||b.chapter>0)));
   const coll=(a,b)=>String(a||'').localeCompare(String(b||''),regioLocale(),{sensitivity:'base'});
   list.sort(sort==='title'?(a,b)=>coll(a.title,b.title):sort==='author'?(a,b)=>coll(a.author,b.author)||coll(a.title,b.title):(a,b)=>(b.last||0)-(a.last||0));
-  const toonKey=q+'|'+filter+'|'+sort;if(toonKey!==erToonKey){erToonKey=toonKey;erToon=ER_TOON;}
-  const meer=$('#er-meer');if(meer)meer.innerHTML=list.length>erToon?'<button class="big ghost er-verder" onclick="erVerder()">'+esc(t('Meer tonen'))+'</button>':'';
+  const toonKey=q+'|'+filter+'|'+sort;if(toonKey!==erToonKey){erToonKey=toonKey;uiPagNul('er');}
+  const pag=uiPagDeel('er',list,erRender);uiPagZet('#er-meer',pag.html);
   if(!list.length){$('#er-list').innerHTML='<div class="er-empty">'+uiIcon('document')+'<h3>'+esc(t(erBooks.length?'Geen boeken bij deze keuze':'Je volgende verhaal begint hier'))+'</h3><p>'+esc(t(erBooks.length?'Probeer een andere zoekopdracht of een ander filter.':'Nog geen boeken. Voeg je eerste boek toe.'))+'</p></div>';erLoadCovers();return;}
-  $('#er-list').innerHTML='<div class="er-shelf">'+list.slice(0,erToon).map(b=>'<article class="er-card"><button class="strow er-book-open" onclick="erOpen('+jsq(b.id)+')">'+erCover(b)+'<span class="er-book-info"><b translate="no">'+esc(b.title)+'</b><small translate="no">'+esc(b.author||t('Onbekende auteur'))+'</small>'+erMeter(erPercent(b))+'<span class="er-book-state">'+esc(b.finished?t('Uitgelezen'):erPercent(b)>0?t('{n}% gelezen',{n:fmtNum(erPercent(b))}):t('Nog te lezen'))+(b.format?' · '+esc(b.format):'')+'</span></span></button><button class="er-favorite" data-icon="star" aria-label="'+esc(t(b.favorite?'Uit favorieten halen':'Als favoriet markeren'))+'" aria-pressed="'+!!b.favorite+'" onclick="erFavorite('+jsq(b.id)+')"></button></article>').join('')+'</div>';$('#er-list .er-shelf').classList.toggle('er-list',listMode);erLoadCovers();
+  $('#er-list').innerHTML='<div class="er-shelf">'+pag.rijen.map(b=>'<article class="er-card"><button class="strow er-book-open" onclick="erOpen('+jsq(b.id)+')">'+erCover(b)+'<span class="er-book-info"><b translate="no">'+esc(b.title)+'</b><small translate="no">'+esc(b.author||t('Onbekende auteur'))+'</small>'+erMeter(erPercent(b))+'<span class="er-book-state">'+esc(b.finished?t('Uitgelezen'):erPercent(b)>0?t('{n}% gelezen',{n:fmtNum(erPercent(b))}):t('Nog te lezen'))+(b.format?' · '+esc(b.format):'')+'</span></span></button><button class="er-favorite" data-icon="star" aria-label="'+esc(t(b.favorite?'Uit favorieten halen':'Als favoriet markeren'))+'" aria-pressed="'+!!b.favorite+'" onclick="erFavorite('+jsq(b.id)+')"></button></article>').join('')+'</div>';$('#er-list .er-shelf').classList.toggle('er-list',listMode);erLoadCovers();
 }
 function erFilter(value){store.set('erFilter',value);erRender();}
 function erSort(value){store.set('erSort',value);erRender();}
@@ -217,8 +217,10 @@ window.onEreaderSearch=function(r){
   if(!erBook||r.id!==erBook.id||r.request!==erRequest||current!=='ercontents'||erTab!=='search')return;
   if(r.error){$('#er-find-status').textContent=r.error;return;}
   const hits=(r.hits||[]).slice(0,100);$('#er-find-status').textContent=(r.hits||[]).length>100?t('De eerste 100 resultaten. Verfijn je zoekopdracht voor meer.'):tn(hits.length,'{n} resultaat','{n} resultaten',{n:fmtNum(hits.length)});
-  erFind.hits=hits;$('#er-browse-list').innerHTML=hits.map((h,i)=>'<button class="er-note-row" onclick="erOpenHit('+i+')"><small translate="no">'+esc(erChapterName(erBook,h.chapter))+'</small><p translate="no">'+esc(h.excerpt)+'</p></button>').join('');
+  erFind.hits=hits;uiPagNul('erzoek');erZoekTeken();
 };
+/* De treffers: één pagina tegelijk (uiPagDeel; wens van Rene, 18-12-2026) */
+function erZoekTeken(){const hits=erFind.hits||[],pag=uiPagDeel('erzoek',hits,erZoekTeken);$('#er-browse-list').innerHTML=pag.rijen.map((h,i)=>'<button class="er-note-row" onclick="erOpenHit('+(pag.van+i)+')"><small translate="no">'+esc(erChapterName(erBook,h.chapter))+'</small><p translate="no">'+esc(h.excerpt)+'</p></button>').join('')+pag.html;}
 function erOpenHit(index){const hit=(erFind.hits||[])[index];if(hit){erHit=hit;erChapter(hit.chapter,hit.start);}}
 function erFinish(){if(erBook&&erUpdate(erBook.id,{finished:!erBook.finished})){erProgress();toast(t(erBook.finished?'Boek gemarkeerd als uitgelezen':'Boek teruggezet bij nog te lezen'));}}
 function erMenu(){

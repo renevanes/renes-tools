@@ -38,10 +38,15 @@ function uiHelpSync(d){ const s = d && d.querySelector(':scope > summary'); if (
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.tagName === 'DETAILS' && d.matches('.help, .setup')) uiHelpSync(d); }, true);
 /** Ingeklapte blokken (<details>, bijv. Geavanceerd) rond el openklappen, zodat zoeken en de assistent het kunnen aanwijzen. */
 function uiOpenTo(el){
-  for (let d = el && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open) { d.open = true; uiHelpSync(d); }
+  // (staat el in de summary van een details, dan niet die details zelf: dat doet de tik op de summary)
+  let d0 = el && el.closest('details'); const sm = el && el.closest('summary'); if (d0 && sm && sm.parentElement === d0) d0 = d0.parentElement && d0.parentElement.closest('details');
+  for (let d = d0; d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open) { d.open = true; uiHelpSync(d); }
   // In een verborgen tabblad: eerst dat tabblad kiezen (zijn knop wijst er met aria-controls naar)
   const p = el && el.closest('[role=tabpanel]'), tb = p && p.hidden && p.id && document.querySelector('[role=tab][aria-controls="' + p.id + '"]');
   if (tb) tb.click();
+  // In een ingeklapt blok (data-inklap, zoals een groep bij Startscherm aanpassen): de knop die het openklapt
+  const k = el && el.closest('[data-inklap][hidden]'), kb = k && k.id && document.querySelector('[aria-controls="' + k.id + '"][aria-expanded="false"]');
+  if (kb) kb.click();
 }
 /** Knoppen in de kop: schuifjes (instellingen van de tool) krijgen hun pictogram en openen hun scherm. */
 function uiPatterns(root){
@@ -305,17 +310,20 @@ function uiToolGroepen(box, tools, rij, aan, openStd){
   const rest = new Set(tools), delen = [];
   groepen.forEach(g => { const l = g.tools.filter(k => rest.has(k)); l.forEach(k => rest.delete(k)); if (l.length) delen.push([g.name, l]); });
   if (rest.size) delen.push(['Overig', tools.filter(k => rest.has(k))]);
+  if (eerst && openStd) delen.forEach(([naam, l]) => { if (l.some(openStd)) open.add(naam); }); // bijv. wat nodig is voor een veilige keuze: meteen zichtbaar
+  // name: één groep tegelijk open (wens van Rene, 18-12-2026: geen lange pagina's); staat er bewust meer open (openStd over
+  // meer groepen), dan niet: anders sluit de browser alle op één na
+  const naamAttr = open.size <= 1 ? ' name="tg-' + esc(box.id || 'lijst') + '"' : '';
   box.innerHTML = delen.map(([naam, l]) => {
     const n = l.filter(aan).length;
-    if (eerst && openStd && l.some(openStd)) open.add(naam); // bijv. wat nodig is voor een veilige keuze: meteen zichtbaar
-    return '<details class="tg-groep" data-k="' + esc(naam) + '"' + (open.has(naam) ? ' open' : '') + '><summary><b translate="no">' + esc(t(naam)) + '</b><small>' +
+    return '<details class="tg-groep"' + naamAttr + ' data-k="' + esc(naam) + '"' + (open.has(naam) ? ' open' : '') + '><summary><b translate="no">' + esc(t(naam)) + '</b><small>' +
       esc(n ? tn(n, '{n} staat aan', '{n} staan aan') : tn(l.length, '{n} tool', '{n} tools')) + '</small></summary>' + l.map(rij).join('') + '</details>';
   }).join('');
 }
 
 /* Tabbladen: <div class="pctabs" role="tablist" data-uitab> met <button role="tab" data-tab="x" aria-controls="paneel">.
    uiTab(lijst, tab, doorRene) zet het tabblad en toont alleen zijn paneel; tikken en de pijltjestoetsen gaan vanzelf.
-   Een verborgen tabblad telt niet mee. Na het wisselen: het event 'uitab' op de lijst (detail = het tabblad). */
+   Een verborgen tabblad telt niet mee. Na het wisselen: het event 'uitab' op de lijst (detail = het tabblad; het borrelt op). */
 function uiTab(lijst, tab, doorRene){
   if (typeof lijst === 'string') lijst = $(lijst);
   if (!lijst) return '';
@@ -330,7 +338,7 @@ function uiTab(lijst, tab, doorRene){
   const a = document.activeElement;
   if (a && a.closest && a.closest('[role=tabpanel][hidden]')) b.focus({ preventScroll: true });
   if (anders && doorRene && scrollY > 0) scrollTo(0, 0);
-  lijst.dispatchEvent(new CustomEvent('uitab', { detail: b.dataset.tab }));
+  lijst.dispatchEvent(new CustomEvent('uitab', { detail: b.dataset.tab, bubbles: true }));
   return b.dataset.tab;
 }
 function uiTabNu(lijst){
@@ -349,4 +357,65 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
   uiTab(lijst, tabs[i].dataset.tab, true); tabs[i].focus({ preventScroll: true });
+});
+
+/* Pagina's in plaats van lange lijsten (wens van Rene, 18-12-2026: "geen lange pagina's", ook 100 rijen met Meer tonen
+   is nog scrollen). Een lijst met gegevens die kan groeien toont één pagina van uiPagGrootte() rijen (Instellingen →
+   Weergave → Rijen per pagina, store lijstPagina, standaard 15) met eronder de balk ‹ 1 2 … 9 › en "16–30 van 340".
+     const d = uiPagDeel('sleutel', lijst, tekenOpnieuw);   // d.rijen = deze pagina, d.html = de balk ('' bij één pagina)
+     uiPagNul('sleutel');                                    // terug naar pagina 1 (ander filter, andere zoekvraag, andere map)
+   De pagina staat alleen in het geheugen. Een tik op de balk zet de pagina, tekent opnieuw (tekenOpnieuw) en zet de
+   focus op de nieuwe pagina en het begin van de lijst in beeld. Test: tests/ui/lange-lijsten.test.js, tests/ui/geen-lange-schermen.test.js. */
+const UI_PAG_KEUZE = [10, 15, 20, 25];
+const uiPag = {}, uiPagTeken = {};
+// Van buiten een scherm openen (show) zet de lijsten van dat scherm weer op pagina 1; terug uit een detailscherm niet
+const UI_PAG_SCHERM = { transcripts: ['tx'], contacts: ['ct'], notes: ['notes'], sms: ['sms', 'smsz'], ereader: ['er', 'erzoek'], history: ['hi'],
+  nieuws: ['nw'], radio: ['rd'], signalen: ['sn'], betalen: ['bt'], pakketten: ['pa'], agenda: ['ag'], bank: ['bk'], github: ['gh'], kluis: ['kl'],
+  bestanden: ['bs'], bestandenprul: ['bsp'], veiligapps: ['bva'], veiligdns: ['bvd'], veiligdnsapp: ['bvda'] };
+/* Terug uit een scherm dat niet via BACK onder de lijst hangt (een item, een andere tool): de pagina blijft */
+const UI_PAG_HOUD = { veiligapps: ['veiligitem'], bestanden: ['doclezer'] };
+function uiPagGrootte(){ const n = +store.get('lijstPagina', 15); return UI_PAG_KEUZE.includes(n) ? n : 15; }
+function uiPagNul(k){ uiPag[k] = 0; }
+function uiPagDeel(k, lijst, teken){
+  const g = uiPagGrootte(), n = Math.max(1, Math.ceil(lijst.length / g)), p = Math.min(Math.max(0, uiPag[k] || 0), n - 1);
+  uiPag[k] = p; if (teken) uiPagTeken[k] = teken;
+  return { rijen: lijst.slice(p * g, p * g + g), van: p * g, pag: p, n, html: uiPagBalk(k, p, n, lijst.length, g) };
+}
+function uiPagBalk(k, p, n, tot, g){
+  if (n <= 1) return '';
+  const nrs = [];
+  for (let i = 0; i < n; i++) if (i === 0 || i === n - 1 || Math.abs(i - p) <= 1) nrs.push(i); else if (nrs[nrs.length - 1] !== -1) nrs.push(-1);
+  const b = (i, inhoud, label, extra) => '<button type="button" class="gs-pg ui-pg' + (extra || '') + '" data-k="' + esc(k) + '" data-p="' + i + '"' +
+    (label ? ' aria-label="' + esc(label) + '"' : '') + (i === p && !extra ? ' aria-current="page"' : '') + '>' + inhoud + '</button>';
+  return '<nav class="gs-pager ui-pager" data-k="' + esc(k) + '" aria-label="' + esc(t('Pagina\'s')) + '">' +
+    (p > 0 ? b(p - 1, '‹', t('Vorige pagina'), ' gs-pv') : '<span class="gs-pg gs-pv" aria-hidden="true"></span>') +
+    nrs.map(i => i < 0 ? '<span class="gs-pg gs-puit" aria-hidden="true">…</span>' : b(i, String(i + 1), t('Pagina {n} van {m}', { n: i + 1, m: n }))).join('') +
+    (p < n - 1 ? b(p + 1, '›', t('Volgende pagina'), ' gs-pv') : '<span class="gs-pg gs-pv" aria-hidden="true"></span>') +
+    '<small class="ui-pag-tel">' + esc(t('{van}–{tot} van {n}', { van: fmtNum(p * g + 1), tot: fmtNum(Math.min(tot, p * g + g)), n: fmtNum(tot) })) + '</small></nav>';
+}
+/* Hetzelfde voor een lijst die per pagina uit Java komt: alleen het totaal is bekend (tot). Geeft de pagina (pag), de
+   eerste rij (van), de grootte (g) en de balk. */
+function uiPagTot(k, tot, teken){
+  const g = uiPagGrootte(), n = Math.max(1, Math.ceil((tot || 0) / g)), p = Math.min(Math.max(0, uiPag[k] || 0), n - 1);
+  uiPag[k] = p; if (teken) uiPagTeken[k] = teken;
+  return { pag: p, van: p * g, g, n, html: uiPagBalk(k, p, n, tot || 0, g) };
+}
+/* Een balk in een vaste plek zetten (een lijst die met de DOM gebouwd wordt) */
+function uiPagZet(el, html){ if (typeof el === 'string') el = $(el); if (!el) return; el.setAttribute('data-pag', ''); el.innerHTML = html; el.hidden = !html; }
+function uiPagNaar(k, p){
+  uiPag[k] = p; const f = uiPagTeken[k]; if (!f) return;
+  f();
+  const nav = document.querySelector('.ui-pager[data-k="' + CSS.escape(k) + '"]');
+  if (!nav) return;
+  const nu = nav.querySelector('[aria-current=page]'); if (nu) nu.focus({ preventScroll: true });
+  // Het begin van de lijst in beeld, als dat boven het scherm uit staat: de lijst waar de balk in staat, of bij een eigen
+  // plek voor de balk (uiPagZet) het element ervoor
+  const h = nav.parentElement;
+  let lijst = h && h.hasAttribute('data-pag') ? h.previousElementSibling : h;
+  while (lijst && lijst !== h && lijst.hidden) lijst = lijst.previousElementSibling; // een verborgen element ervoor telt niet
+  if (lijst && lijst.getBoundingClientRect().top < 0) lijst.scrollIntoView({ block: 'start' });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button.ui-pg[data-k]');
+  if (b) uiPagNaar(b.dataset.k, +b.dataset.p);
 });

@@ -44,6 +44,7 @@ jobs:
         with:
           fetch-depth: 200
           ref: ${{ github.sha }}
+          filter: blob:none
           persist-credentials: false
       - name: Verandert de app?
         id: kijk
@@ -131,6 +132,9 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
+          # Hele geschiedenis (versietags, merge-base), maar bestanden pas als git ze nodig heeft: de oude APK's in de
+          # geschiedenis (±660 MB) komen niet mee. Zelfde commits en uitkomsten, ±15 s sneller.
+          filter: blob:none
 
       # Een run die pas aan de beurt komt als een nieuwere versie deze bron al bevat: meteen klaar, zonder gereedschap of
       # sleutel (publish.sh controleert hetzelfde nog eens onder het slot).

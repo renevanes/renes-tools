@@ -294,3 +294,11 @@ details.tg-groep>summary:focus-visible{outline:2px solid var(--primary);outline-
 .doc-kijk.zoom{border:1px solid var(--outline)}
 .doc-kijk.zoom .bz-inhoud>canvas{height:100%}
 .doc-kijk:has(>[hidden]),.doc-kijk:has(>[hidden])+.bz-balk{display:none}
+/* Pagina's onder een lijst (uiPagDeel, 02-patronen.js) */
+.ui-pager .ui-pag-tel{flex-basis:100%;text-align:center;color:var(--muted);font-size:13px;margin-top:2px}
+.ui-pager[hidden]{display:none}
+.kt-paneel > .flabel.stgl:first-child{display:none}
+.hgtabwrap{margin:0 -4px 12px}
+#home-gtabs [role=tab].ob-hier{outline:2px solid var(--primary);outline-offset:-2px}
+/* De paginabalk ziet er overal hetzelfde uit, ook als hij in een lijst staat waarvan de knoppen rijen zijn (.clist e.d.) */
+nav.ui-pager button.gs-pg{display:inline-flex;width:auto;min-width:44px;min-height:44px;height:auto;margin:0;padding:0 6px;border:0;box-shadow:none;text-align:center}

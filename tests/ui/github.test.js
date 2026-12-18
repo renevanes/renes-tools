@@ -18,12 +18,13 @@ const { chromium } = require('playwright');
     const taken = await pg.$$eval('#gh-taken .strow', x => x.map(e => e.innerText.replace(/\s+/g, ' ')));
     ok(taken.length === 3 && /^✗ Publiceren mislukt/.test(taken[0]), 'per taak, Publiceren bovenaan en mislukt ' + JSON.stringify(taken));
     ok(taken.some(x => /Bouwen en testen gelukt .* nu op claude\/iets: bezig/.test(x)), 'de stand op main, met wat er nu op een andere tak loopt');
-    ok((await pg.$$('#gh-runs .ghrun')).length === 12 && await pg.isVisible('#gh-runs-meer'), 'eerst 12 runs, met Meer tonen');
+    ok((await pg.$$('#gh-runs .ghrun')).length === 15 && await pg.opScherm('#gh-runs-meer-w .ui-pager'), 'eerst 15 runs, met paginanummers');
     ok(/De nieuwste runs, sinds /.test(await pg.textContent('#gh-sinds')), 'zegt welke periode de runs beslaan');
     ok(await pg.$eval('#gh-runs', el => !el.querySelector('.wacht')), 'een run die bezig is krijgt geen wachtbalk');
-    await pg.click('#gh-runs-meer'); await pg.waitForTimeout(100);
-    ok((await pg.$$('#gh-runs .ghrun')).length === 19 && !(await pg.isVisible('#gh-runs-meer')), 'Meer tonen: alle runs');
+    await pg.click('#gh-runs-meer-w [aria-label="Volgende pagina"]'); await pg.waitForTimeout(100);
+    ok((await pg.$$('#gh-runs .ghrun')).length === 4 && (await pg.textContent('#gh-runs-meer-w')).includes('16–19'), 'volgende pagina: de rest van de runs');
     // Doorklikken: een run en een taak openen op GitHub
+    await pg.click('#gh-runs-meer-w [aria-label="Vorige pagina"]'); await pg.waitForTimeout(100);
     await pg.click('#gh-runs .ghrun >> nth=1'); await pg.click('#gh-taken .strow >> nth=0'); await pg.waitForTimeout(100);
     const urls = await pg.evaluate(() => Android._urls || []);
     ok(urls.length === 2 && urls.every(u => u.startsWith('https://github.com/renevanes/renes-tools/actions/runs/9104')), 'doorklikken naar de run op GitHub ' + JSON.stringify(urls));

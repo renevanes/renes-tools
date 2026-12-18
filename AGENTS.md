@@ -32,6 +32,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - **Onderweg gevonden:** een kleine, verwante fout of verbetering in hetzelfde onderdeel neem je mee en noem je in het
   bericht. Een groter idee wordt een voorstel (issue `voorstel`), niet stilletjes gebouwd.
 - **Veel tegelijk:** alles loopt naast elkaar; een fout die Rene nu hindert gaat voor een nieuwe functie.
+- **Geen lange pagina's of lange lijsten** (18-12-2026, geldt voor alles): lijsten in pagina's, lange schermen in
+  tabbladen of eigen schermen; zie "Geen lange pagina's" bij Interface-patronen. Controleer elke nieuwe functie hierop.
 - **Bericht als het klaar is:** zie "Berichten aan Rene" onderaan.
 
 ## Indeling
@@ -388,15 +390,30 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   tabblad met een eigen hulpje (`bkSetNaar`). Zo bij Versie en updates (`#i-tabs`), Automatisch en versleutelen (`#bk-tabs`),
   Instellingen van Nieuws (`#nws-tabs`) en een ontvanger van Aanleveren (`#fo-tabs`); andere tabbladen (Facturen, Radio, Podcasts,
   Bankzaken, …) hebben (nog) een eigen versie. Een lijst stappen om na te lopen (Zelf nakijken) zijn ingeklapte `details.card.setup` met de stand in de kop.
-- **Lange lijsten** (wens van Rene, 09-12-2026: "nog steeds een lange lijst"): een lijst die zonder zoeken tientallen rijen
-  toont, deelt die op in ingeklapte groepen met een telling in de kop (`details.tg-groep`, opmaak in `ontwerp.css`; voor een
-  lijst van tools `uiToolGroepen(box, tools, rij, aan)`: per groep van het startscherm, open blijft open bij opnieuw tekenen),
-  of toont de eerste stap met Meer tonen. Zoeken of filteren toont alles plat. Zo bij het Dossier van Facturen (per maand,
-  alleen de bovenste open: `fdOpen`; zonder groeperen 100 met Meer tonen: `fdMax`), Tijdzone (per werelddeel, `RG_TZ_DELEN`),
-  Extra ontgrendelen, Losse apps en de voorbeeldzinnen van Opdracht geven (`aizRender`). Een lijst met gegevens die kan
-  blijven groeien toont eerst 100 rijen met Meer tonen (telkens 100 erbij, de focus op de eerste nieuwe rij; opnieuw bij een
-  ander filter of andere zoekvraag): Kluis (`klMax`), Agenda zoeken en de lijst (`agMax`), Signalen (`sn.max`), Betalen
-  (`bt.max`), Pakketten (`pa.max`) en Gesprekken uitschrijven (`txMax`). Test: `tests/ui/lange-lijsten.test.js`.
+- **Geen lange pagina's** (wens van Rene, 18-12-2026, nadrukkelijk voor alles, ook nieuwe tools: "geen lange pagina's of
+  lange lijsten die scrollen vereisen"; ook 100 rijen met Meer tonen was te lang). Elk scherm past op ongeveer één
+  schermhoogte; controleer dat bij elke nieuwe functie vóór publiceren. `tests/ui/geen-lange-schermen.test.js` loopt elk
+  scherm met de testbrug langs en faalt boven anderhalve schermhoogte (390×844) en op "Meer tonen" in de interface; een
+  uitzondering staat daar in `UIT` met de hoogte en de reden en mag niet groeien. Wat te doen:
+  - **Lijst met gegevens die kan groeien** (bestanden, documenten, notities, berichten, afspraken, runs …): pagina's met
+    `uiPagDeel(k, lijst, teken)` (geeft `{rijen, van, html}`; `van` = de plek van de eerste rij in de hele lijst) of, als Java
+    pagineert, `uiPagTot(k, totaal, teken)`; de balk ‹ 1 2 … 9 › met "16–30 van 340" via `uiPagZet(el, html)` onder de lijst.
+    `teken` tekent de lijst opnieuw; de balk zet de focus en schuift naar boven. Een ander filter of andere zoekvraag:
+    `uiPagNul(k)`; van buiten het scherm opnieuw op pagina 1: de sleutel in `UI_PAG_SCHERM` (terug uit Melden, of uit een
+    scherm in `UI_PAG_HOUD` zoals een item dat niet via `BACK` onder de lijst hangt, houdt de pagina). Zet de balk in een
+    eigen element (`uiPagZet('#x-pag', …)`) als de knoppen van de lijst rijen zijn (`.clist`). Rijen per pagina kiest Rene
+    (Instellingen → Weergave, store `lijstPagina`: 10/15/20/25, standaard 15; `uiPagGrootte()`). Nooit Meer tonen.
+    In een venster van Java (de wachtwoordmanager, de lijst van KeePass en Bitwarden) hetzelfde met `LijstPagina`
+    (`grootte` leest dezelfde keuze uit `webstore`, `deel`, `balk`; bij een `ListView` de balk als footer). De test
+    faalt ook op "Meer tonen"/"Show more" in Java.
+  - **Lijst van tools of keuzes** (vast, tientallen rijen): ingeklapte groepen met een telling in de kop (`details.tg-groep`;
+    `uiToolGroepen(box, tools, rij, aan)`: één groep tegelijk open via `name`), of tabbladen. Zoeken of filteren toont
+    alles plat (met pagina's). Zo Tijdzone (`RG_TZ_DELEN`), Extra ontgrendelen, Losse apps en Opdracht geven (`aizRender`).
+  - **Blok dat dicht kan** (een groep bij Startscherm aanpassen): `data-inklap` met `hidden` en een knop met
+    `aria-controls`/`aria-expanded`; `uiOpenTo` en de tests (`_traag.js`) klappen het vanzelf open.
+  - **Lang scherm**: tabbladen (`data-kaarttabs`, hieronder), stappen of eigen schermen. Het startscherm toont de groepen
+    als tabbladen (`#home-gtabs`, `homeTab`, store `homeTab`; slepen gaat binnen de groep die open is).
+  Test ook: `tests/ui/lange-lijsten.test.js`.
 - **Lange schermen in tabbladen** (`uiKaartTabs` in `02-patronen.js`): een instellingenscherm met veel kaarten krijgt
   `<main data-kaarttabs>` (of een ander blok met dat attribuut); een kind met `data-tab="Naam"` begint een tabblad, wat erna
   komt hoort erbij tot het volgende; wat ervóór staat (een stand, een voorbeeld) blijft boven de tabbladen, `data-tabvast`
@@ -495,7 +512,7 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   blokken; keuze van Rene, 18-12-2026): beide installeren en starten de app, deel 1 doet ook Home, PDF en Delen, deel 2
   de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`.
   De Play-controle heeft per API-niveau twee taken tegelijk: de Play-versie naast de volledige app (`playtest.sh`) en
-  de toesteltests van de volledige app (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`).
+  de toesteltests van beide apps (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`; 18-12-2026 uit de Play-taak gehaald, zodat beide ±5 min duren).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
   Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
   **Bouwen en testen** draait op elke branch behalve main (daar test Publiceren hetzelfde en meer), en bij een pull
@@ -507,8 +524,8 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
-10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities 100 rijen met Meer tonen, Contacten 600,
-Meldingsgeschiedenis 200, Nieuws 60, SMS-backup 200 gesprekken en E-reader 60 boeken met Meer tonen (gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
+10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
+Meldingsgeschiedenis, Nieuws, SMS-backup en E-reader één pagina (`uiPagDeel`, gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de
 telefoontest. Raakt een telgrens op: kijk eerst wat er groeide en of het lichter kan; verhoog hem alleen bewust, met de
@@ -1856,11 +1873,11 @@ artikelen uit RSS-, Atom- en RDF-feeds.
 - **Indeling van Podcasts** (wens van Rene, 29-11-2026): vier tabbladen (`.pctabs.pc4`): Luisteren, Ontdekken, Downloads en
   Gemist? (de id's heten nog `slaap`). **Luisteren** (wens van Rene, 05-12-2026: de nieuwe afleveringen prominent, geen
   lange lijst) bestaat uit drie blokken in `#pc-blokken` (`data-blok`): standaard eerst **Nieuwe afleveringen** als lijst
-  (`nieuwN` tegelijk, daarna Meer tonen: `pcNewMeer`, `pcNewToon`; weer kort na het verlaten van Podcasts, in `show()`), dan
+  (`nieuwN` tegelijk, daarna Alles tonen: `pcNewMeer` opent de lijst `pcxOpen('nieuw')` met pagina's, `pcNewToon`; weer kort na het verlaten van Podcasts, in `show()`), dan
   **Verder luisteren** als één regel "Verder luisteren · N" (`#pc-cont-rij` → `pcxOpen('cont')`, het scherm `podlijst`) en
   onderaan **Mijn podcasts** als rij tegels (of als raster). Nieuwe afleveringen en Verder luisteren hebben dezelfde keuzes
   (wens van Rene, 05-12-2026; `pwToon`, `pwToonWaarde`, `PW_N`): één regel die de hele lijst opent (`#pc-new-rij` →
-  `pcxOpen('nieuw')`) of een lijst met 3 tot 30 tegelijk en Meer tonen (`pcContMeer`, `pcContToon`). ↻ (alle podcasts
+  `pcxOpen('nieuw')`) of een lijst met 3 tot 30 tegelijk en Alles tonen (`pcContMeer`, `pcContToon`). ↻ (alle podcasts
   bijwerken) staat bij Nieuwe afleveringen (als regel in die regel, `#pc-new-rfla`), of bij Mijn podcasts als Nieuwe
   afleveringen uit staat of Mijn podcasts erboven staat (`pwPas`).
   **Weergave** (`s-podsetweergave`, `46f-podcast-weergave.js`, prefix `pw`, rij `#ps-r-weergave` op Instellingen van
@@ -2196,7 +2213,7 @@ eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestande
 - **Plekken** (`BestandenBridge.plekken`): "0" = de interne opslag, daarna een SD-kaart of USB-stick (uit
   `getExternalFilesDirs`, naam van Android). Elk pad uit de interface is relatief aan de plek en gaat door `Bestanden.binnen`
   (canoniek, ook na symbolische links: binnen de plek en nooit in de prullenbak); namen door `Bestanden.naam` (geen `/`, `..`,
-  stuurtekens of de naam van de prullenbak). Een lijst geeft hooguit `MAX_LIJST` items; de interface toont 100 met Meer tonen.
+  stuurtekens of de naam van de prullenbak). Een lijst geeft hooguit `MAX_LIJST` items; de interface toont ze in pagina's (`uiPagDeel`, sleutels `bs` en `bsp`).
 - **Openen** (`bestandenOpen`, `Bestanden.openMet`): PDF en foto's in `PdfViewActivity`, documenten in de Documentlezer
   (`DocLezerBridge.opGekozen`; de interface gaat met `jumpTo('doclezer')`, terug = dezelfde map), audio en video in
   `MediaKijkActivity`, de rest met een andere app. Het bestand gaat via `Bron.bestand` (bron "bestand", 30 minuten) en een
@@ -2460,7 +2477,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   (`onUserInteraction`) of uit beeld. Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
   bewaard, terug = eerst opnieuw de schermvergrendeling (`OPNIEUW`); een import die klaar is vervangt dan het formulier niet. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
   overschrijft nooit een nieuwere. Op de hoofddraad alleen de momentopname (`kopieVoorImport`, deelt de versies); `json()`
-  op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont per soort eerst `GZ_EERST` rijen met Meer tonen. **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
+  op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont één soort tegelijk (zwak, dubbel, oud als filterknoppen; `gzSoort`) in pagina's (`gzPag`, `LijstPagina`). **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
   (`eigen`); verandert de bron daarna, dan `conflict` met Versie van de bron nemen / Mijn versie houden; weggehaald =
   `weg` (komt niet terug); uit de bron verdwenen = weg, behalve aangepast (dan los); een lege bron haalt niets weg; Bitwarden-
   items die niet te lezen waren gaan niet weg (`bitwardenIds`). KeePass: hoofdwachtwoord in Bronnen (id = UUID; KDB1 veld 1;
@@ -2520,7 +2537,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   hooguit `MAX_VERSIES`; versies gaan mee de prullenbak in. **Instellingen** (`WachtwoordInstellingen`, prefs `wachtwoorden`,
   gaan mee in backups; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
   (`WachtwoordLijst.kopieer`, ook in KeePass en Bitwarden), `toonSec`; scherm ⋯ → Instellingen (`instellingen`, `keuze`).
-  Schermen `prullenbak`/`pbItem` (eerst 100, Meer tonen) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
+  Schermen `prullenbak`/`pbItem` (in pagina's, `pbPag`) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
   `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.prullenbak`/`versies`/`instellingen`.
 - **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
   "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een

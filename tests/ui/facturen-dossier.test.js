@@ -118,12 +118,12 @@ const { chromium } = require('playwright');
     await pg.click('#fs-tekst-d summary'); await pg.waitForTimeout(80);
     ok((await tekst('#fs-tekst')).includes('Factuurnummer 7001'), 'tekst uit de PDF te bekijken');
     await pg.evaluate(() => { goBack(); const f = Android._fa; delete f.dos.oud1; delete f.dos.oud2; delete f.dos.spec; fdRender(true); }); await pg.waitForTimeout(60);
-    // Zonder groeperen: de eerste 100, dan Meer tonen
+    // Zonder groeperen: pagina's van 15
     await pg.evaluate(() => { const f = Android._fa; for (let i = 0; i < 130; i++) f.dos['veel' + i] = { sha: 'veel' + i, naam: 'v' + i + '.pdf', leverancier: 'kpn-zakelijk', leverancierNaam: 'KPN Zakelijk', opgehaald: new Date('2026-06-01T10:00').getTime() - i * 86400000, grootte: 1, bron: { soort: 'website' }, plekken: {}, verzonden: {}, meta: { bron: 'herkend', versie: 3, nummer: 'V' + i, datum: '2026-06-01' } }; fdRender(true); });
     await pg.waitForTimeout(80);
-    ok((await pg.$$('#fd-lijst tr.fd-rij')).length === 100 && (await tekst('#fd-meer')).includes('32'), 'lange lijst: 100 en Meer tonen');
-    await pg.click('#fd-meer'); await pg.waitForTimeout(80);
-    ok((await pg.$$('#fd-lijst tr.fd-rij')).length === 132 && !(await pg.$('#fd-meer')), 'Meer tonen: de rest');
+    ok((await pg.$$('#fd-lijst tr.fd-rij')).length === 15 && (await tekst('#fd-lijst .ui-pager')).includes('van 132'), 'lange lijst: één pagina van 15, met paginanummers');
+    await pg.click('#fd-lijst .ui-pager [aria-label="Pagina 9 van 9"]'); await pg.waitForTimeout(80);
+    ok((await pg.$$('#fd-lijst tr.fd-rij')).length === 12 && (await tekst('#fd-lijst .ui-pager')).includes('121–132'), 'de laatste pagina: de rest');
     await pg.evaluate(() => { const f = Android._fa; for (let i = 0; i < 130; i++) delete f.dos['veel' + i]; fdRender(true); });
     await pg.click('#fd-tab-meer'); await pg.click('#fd-csv'); await pg.waitForTimeout(250);
     ok((await tekst('#fd-csv-msg')).includes('Kies eerst'), 'CSV zonder map: zegt wat te doen');
