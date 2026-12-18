@@ -1,15 +1,26 @@
 {
   "app": "Tools",
-  "versionName": "1.401",
-  "versionCode": 402,
-  "nativeLevel": 334,
+  "versionName": "1.402",
+  "versionCode": 403,
+  "nativeLevel": 335,
   "web": "index.html",
-  "webSha256": "aff3dfe31614ebaf6c633017bff0a906fbc17dc45b41a7f393048b13558d15ab",
+  "webSha256": "ec94b3573481d80bac81b7b85c1ca3c17d6acb6832200575d99a89d08ffa427e",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "11c7e4dff4d97ac2d17a8181eaacbde91c930456657f462ec691af1d8b251826",
+  "apkSha256": "0a5c2fb21e77a9ec8dbb7c3b02123afaa12fd72bb958b3db4c78204e86fc5e2f",
   "apkBytes": 34046103,
   "changelog": [
+    {
+      "version": "1.402",
+      "date": "2026-12-18",
+      "changes": [
+        "ID-kopie: de foto blijft bovenaan staan bij Afschermen en Watermerk, zodat je velden aan- en uitzet en meteen ziet wat er gebeurt.",
+        "ID-kopie: draaien naar links en naar rechts; je eigen vlakken draaien mee in plaats van te verdwijnen.",
+        "ID-kopie: een foto uit Stamgegevens blijft staan zoals hij daar staat (niet meer vanzelf gedraaid of bijgesneden).",
+        "ID-kopie: een rijbewijs krijgt geen \"Kleine pasfoto\" meer; de gevonden en geschatte pasfoto worden één vlak.",
+        "ID-kopie: de strook van een paspoort wordt ook per helft van de foto gezocht (opengeklapt paspoort), en het logboek zegt waarom het niet lukte. Hiervoor is een nieuwe app nodig."
+      ]
+    },
     {
       "version": "1.401",
       "date": "2026-12-18",
@@ -158,16 +169,8 @@
         "Wachtwoorden: bij ⋯ → Instellingen kies je hoe vaak Bitwarden opgehaald wordt en of dat alleen via wifi mag.",
         "Wachtwoorden: de Bitwarden-koppeling en -sleutel gaan mee in de back-up; na terugzetten werkt het meteen weer vanzelf."
       ]
-    },
-    {
-      "version": "1.382",
-      "date": "2026-12-16",
-      "changes": [
-        "Wachtwoorden: zie vóór het bijwerken uit KeePass of Bitwarden wat er verandert. Kies Toepassen of Annuleren; wachtwoorden en 2FA-sleutels staan niet in het overzicht.",
-        "Wachtwoorden op je telefoon: terug naar dezelfde plek in de lijst, duidelijker zoeken en gelijknamige accounts onderscheiden, kopieerknoppen onderaan en een vraag bij niet-opgeslagen wijzigingen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-402-11c7e4dff4d9.apk",
-  "webSig2": "YT+BDcvhlojgRHgyQKyNZbQJjGBKPGVtNNo8l6VLA98hnO9bHp4jQGRyXx1mWtWM25KPQTQPGXeDr8ZoYbS7QLBjGpgTqoE4GIxcENJvPdZaCCJN02I6OZlqmtPWlHnCb68oQ2bCzF8pgGX9Qy2VrhjzLu1v9i+qkTKumNdqB9MaIrN8AKlodfuNl9z1/qKnPT21NpSlO1rdrS1EIeYOT0y1JuyqL/v5HJWkl7ZS01y44rUs1KvNLMFcsjWgPdgi6IibmRM9m7fFezTzCuV0QKBKn38/sKQ14/TJaoWwetMs/mnz4Ruh1a/pgePdaFx+Ojff8rXXINr0qHoDqfvYzdPkT1lPvvgajoR7lRkR5mm1xGTCx/5gxiXQiIYQD99AGpfLOKd3Vm2kXAp7pJ+P+o6QC76ZDTRh+9RNQvfAYJFt7ZAefp8wiD06m/NA1RR3qT+Oml6cxfw/O3WWwq4vBBJJBzYkDe2NxuOlDNDokqiI9T5rlbjqDCiPV87rFxN/"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-403-0a5c2fb21e77.apk",
+  "webSig2": "jqwP6l4Pu1IyZg+uUdF7dYrTF9nfAh2ZikB9n94SF9GYoKc1MkBsSUg1az+CuHRH1S6rzB+rwiCdkY98OGWEq/BzDElvxhoXv8xm0lPuVKMULK3ZHrE3qG2okkok37Tc5Nz7kNIbbv1PAw7kJXIlivPo20QlTf0LQShk1pOFhLexB2S9Zb4jf7pnZudn07wapEF1zQVA2IR+AB/bqR1xAGaNGEa7SFXrzAfAQbEQC/P7LCLno4FWzwRsNb9gPbBrG1P0kl0ou62LayLvhLgjEFs41YQoCMuYMF5nKNKzWVhW+g97abOAFMKJ0+0i+njhHj0YfC8FR8eVVpSXiXTaOeWaRQlSZKIwd5tIB5H8qh1bEGWSGYd62Q7jwPGYl5/Kxfhv//RnYj+LGDEdy9KA3kVu+o1L3DXqUGCTUrzT7HprVtEJaBfDJquCMDvIKZliUrukKArdvmYmuFxliRITvXaqn/LwZUfBhweU0wFc2MaNHC8JtPpHIMcfLaPCME+S"
 }

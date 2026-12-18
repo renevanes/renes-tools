@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.402",
+    "date": "2026-12-18",
+    "changes": [
+      "ID-kopie: de foto blijft bovenaan staan bij Afschermen en Watermerk, zodat je velden aan- en uitzet en meteen ziet wat er gebeurt.",
+      "ID-kopie: draaien naar links en naar rechts; je eigen vlakken draaien mee in plaats van te verdwijnen.",
+      "ID-kopie: een foto uit Stamgegevens blijft staan zoals hij daar staat (niet meer vanzelf gedraaid of bijgesneden).",
+      "ID-kopie: een rijbewijs krijgt geen \"Kleine pasfoto\" meer; de gevonden en geschatte pasfoto worden één vlak.",
+      "ID-kopie: de strook van een paspoort wordt ook per helft van de foto gezocht (opengeklapt paspoort), en het logboek zegt waarom het niet lukte. Hiervoor is een nieuwe app nodig."
+    ]
+  },
+  {
     "version": "1.401",
     "date": "2026-12-18",
     "changes": [
