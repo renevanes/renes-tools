@@ -403,6 +403,9 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
     scherm in `UI_PAG_HOUD` zoals een item dat niet via `BACK` onder de lijst hangt, houdt de pagina). Zet de balk in een
     eigen element (`uiPagZet('#x-pag', …)`) als de knoppen van de lijst rijen zijn (`.clist`). Rijen per pagina kiest Rene
     (Instellingen → Weergave, store `lijstPagina`: 10/15/20/25, standaard 15; `uiPagGrootte()`). Nooit Meer tonen.
+    In een venster van Java (de wachtwoordmanager, de lijst van KeePass en Bitwarden) hetzelfde met `LijstPagina`
+    (`grootte` leest dezelfde keuze uit `webstore`, `deel`, `balk`; bij een `ListView` de balk als footer). De test
+    faalt ook op "Meer tonen"/"Show more" in Java.
   - **Lijst van tools of keuzes** (vast, tientallen rijen): ingeklapte groepen met een telling in de kop (`details.tg-groep`;
     `uiToolGroepen(box, tools, rij, aan)`: één groep tegelijk open via `name`), of tabbladen. Zoeken of filteren toont
     alles plat (met pagina's). Zo Tijdzone (`RG_TZ_DELEN`), Extra ontgrendelen, Losse apps en Opdracht geven (`aizRender`).
@@ -2434,7 +2437,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   (`onUserInteraction`) of uit beeld. Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
   bewaard, terug = eerst opnieuw de schermvergrendeling (`OPNIEUW`); een import die klaar is vervangt dan het formulier niet. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
   overschrijft nooit een nieuwere. Op de hoofddraad alleen de momentopname (`kopieVoorImport`, deelt de versies); `json()`
-  op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont per soort eerst `GZ_EERST` rijen met Meer tonen. **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
+  op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont één soort tegelijk (zwak, dubbel, oud als filterknoppen; `gzSoort`) in pagina's (`gzPag`, `LijstPagina`). **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
   (`eigen`); verandert de bron daarna, dan `conflict` met Versie van de bron nemen / Mijn versie houden; weggehaald =
   `weg` (komt niet terug); uit de bron verdwenen = weg, behalve aangepast (dan los); een lege bron haalt niets weg; Bitwarden-
   items die niet te lezen waren gaan niet weg (`bitwardenIds`). KeePass: hoofdwachtwoord in Bronnen (id = UUID; KDB1 veld 1;
@@ -2494,7 +2497,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   hooguit `MAX_VERSIES`; versies gaan mee de prullenbak in. **Instellingen** (`WachtwoordInstellingen`, prefs `wachtwoorden`,
   gaan mee in backups; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
   (`WachtwoordLijst.kopieer`, ook in KeePass en Bitwarden), `toonSec`; scherm ⋯ → Instellingen (`instellingen`, `keuze`).
-  Schermen `prullenbak`/`pbItem` (eerst 100, Meer tonen) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
+  Schermen `prullenbak`/`pbItem` (in pagina's, `pbPag`) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
   `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.prullenbak`/`versies`/`instellingen`.
 - **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
   "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een

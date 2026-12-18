@@ -793,7 +793,10 @@ public final class WachtwoordenActivity extends Activity {
         }
     }
 
-    private void resetLijstPositie() { lijstPositie = 0; lijstOffset = 0; }
+    private void resetLijstPositie() { lijstPositie = 0; lijstOffset = 0; lijstPag = 0; }
+
+    /** De pagina van de lijst (wens van Rene, 18-12-2026: geen lange lijsten; {@link LijstPagina}). */
+    private int lijstPag;
 
     private void onthoudLijstPositie(ListView lijst) {
         lijstPositie = lijst.getFirstVisiblePosition();
@@ -846,7 +849,7 @@ public final class WachtwoordenActivity extends Activity {
         kopje(titel);
         kop.addView(titel, new LinearLayout.LayoutParams(0, -2, 1));
         if (!kiezen) {
-            kop.addView(icoon(R.drawable.ic_ww_gezond, tr("Gezondheid van je wachtwoorden", "Password health"), () -> { gzToon.clear(); gezondheid(); }));
+            kop.addView(icoon(R.drawable.ic_ww_gezond, tr("Gezondheid van je wachtwoorden", "Password health"), () -> { gzSoort = null; gzPag = 0; gezondheid(); }));
             kop.addView(icoon(R.drawable.ic_ww_slot, tr("Vergrendelen", "Lock"), this::finish));
             kop.addView(icoon(R.drawable.ic_ww_meer, tr("Meer: importeren en opschonen", "More: import and clean up"), this::meerMenu));
         }
@@ -979,12 +982,17 @@ public final class WachtwoordenActivity extends Activity {
         lijst.setDivider(null);
         lijst.setClipToPadding(false);
         lijst.setPadding(0, 0, 0, dp(88));
-        // Rijen: eerst de mappen (String), dan de items.
+        // Rijen: eerst de mappen (String), dan de items; alle, en die van deze pagina (rijen).
+        final List<Object> alleRijen = new ArrayList<>();
         final List<Object> rijen = new ArrayList<>();
         final List<WachtwoordKluis.Item> zichtbaar = new ArrayList<>();
         final java.util.Map<String, Integer> perMap = new java.util.HashMap<>();
         final java.util.Map<Object, Integer> diepte = new java.util.IdentityHashMap<>();
         Rijen adapter = new Rijen(this, rijen, perMap, diepte);
+        // De paginabalk onder de rijen van deze pagina (scrolt mee, boven de knop +).
+        LinearLayout voet = new LinearLayout(this);
+        voet.setOrientation(LinearLayout.VERTICAL);
+        lijst.addFooterView(voet, null, false);
         lijst.setAdapter(adapter);
         lijst.setOnItemClickListener((parent, view, pos, id) -> {
             if (pos < 0 || pos >= rijen.size()) return;
@@ -1020,7 +1028,7 @@ public final class WachtwoordenActivity extends Activity {
 
         if (kiezen) {
             // Onderin: alles kiezen wat je ziet, niets, en verwijderen.
-            Button alles = knop(tr("Alles hier kiezen", "Select all shown"), false, () -> {
+            Button alles = knop(tr("Alles kiezen", "Select all"), false, () -> {
                 for (WachtwoordKluis.Item i : zichtbaar) kies.add(i.id);
                 if (kiesBij != null) kiesBij.run();
             });
@@ -1069,6 +1077,7 @@ public final class WachtwoordenActivity extends Activity {
             toonHerkomst = soortenHerkomst() > 1;
             zichtbaar.clear();
             rijen.clear();
+            alleRijen.clear();
             diepte.clear();
             boolean zoeken = !zoek.trim().isEmpty();
             // Zonder zoeken of filter: als een verkenner (mappen, dan wat precies in deze map staat). Anders alles in deze
@@ -1110,13 +1119,25 @@ public final class WachtwoordenActivity extends Activity {
                 List<String> alle = kluis.mappen();
                 boomOpen.retainAll(kleineLetters(alle));
                 zichtbaar.clear();
-                boomVul("", 0, alle, perPad, rijen, diepte, zichtbaar);
+                boomVul("", 0, alle, perPad, alleRijen, diepte, zichtbaar);
                 sub = alle;
             } else {
-                rijen.addAll(sub);
-                rijen.addAll(zichtbaar);
+                alleRijen.addAll(sub);
+                alleRijen.addAll(zichtbaar);
             }
+            int g = LijstPagina.grootte(this), totaal = alleRijen.size();
+            lijstPag = LijstPagina.klem(lijstPag, totaal, g);
+            rijen.clear();
+            rijen.addAll(LijstPagina.deel(alleRijen, lijstPag, g));
+            alleRijen.clear();
             adapter.notifyDataSetChanged();
+            voet.removeAllViews();
+            View pb = LijstPagina.balk(this, lijstPag, totaal, g, ink, muted, primary, onPrimary, en, nr -> {
+                lijstPag = nr; lijstPositie = 0; lijstOffset = 0;
+                if (herVul != null) herVul.run();
+                lijst.setSelection(0);
+            });
+            if (pb != null) voet.addView(pb, new LinearLayout.LayoutParams(-1, -2));
             int n = kluis.items.size();
             List<String> tel = new ArrayList<>();
             if (!sub.isEmpty()) tel.add(sub.size() == 1 ? tr("1 map", "1 folder") : sub.size() + tr(" mappen", " folders"));
@@ -1591,7 +1612,7 @@ public final class WachtwoordenActivity extends Activity {
         namen.add(tr("Importeren", "Import")); doe.add(this::bronnen);
         namen.add(tr("Opschonen", "Clean up")); doe.add(() -> opschonen(""));
         namen.add(tr("Prullenbak", "Bin") + (kluis.prullenbak.isEmpty() ? "" : " (" + kluis.prullenbak.size() + ")"));
-        doe.add(() -> { pbMax = 100; prullenbak(""); });
+        doe.add(() -> { pbPag = 0; prullenbak(""); });
         namen.add(tr("Instellingen", "Settings")); doe.add(this::instellingen);
         new AlertDialog.Builder(this).setItems(namen.toArray(new String[0]), (d, w) -> {
             if (!nogOpen()) { finish(); return; }
@@ -1776,32 +1797,50 @@ public final class WachtwoordenActivity extends Activity {
                 {WachtwoordGezondheid.ZWAK, tr("Zwakke wachtwoorden", "Weak passwords"), tr("Makkelijk te raden. Maak bij Bewerken een sterk wachtwoord en pas het ook aan op de website.", "Easy to guess. Generate a strong one under Edit and change it on the website too.")},
                 {WachtwoordGezondheid.DUBBEL, tr("Hetzelfde wachtwoord bij meer items", "Reused passwords"), tr("Lekt één site, dan zijn de andere ook in gevaar. Geef elk item een eigen wachtwoord.", "If one site leaks, the others are at risk too. Give each item its own password.")},
                 {WachtwoordGezondheid.OUD, tr("Al meer dan een jaar hetzelfde", "Unchanged for over a year"), tr("Tools weet dit pas vanaf het moment dat het wachtwoord hier kwam of veranderde.", "Tools only knows this from when the password arrived here or changed.")}};
-        for (String[] s : soorten) {
-            List<WachtwoordKluis.Item> l = gz.get(s[0]);
-            if (l.isEmpty()) continue;
-            LinearLayout c = kaart(p, s[1] + " (" + l.size() + ")");
-            TextView uitleg = new TextView(this);
-            uitleg.setText(s[2]); uitleg.setTextSize(13); uitleg.setTextColor(muted); uitleg.setPadding(0, dp(6), dp(10), dp(4));
-            c.addView(uitleg);
-            // Een oude import kan honderden zwakke of dubbele wachtwoorden hebben: niet alles tegelijk tekenen.
-            final String soort = s[0];
-            int max = toonGezond(soort), k = 0;
-            for (WachtwoordKluis.Item i : l) {
-                if (k++ >= max) break;
-                View r = rij(i);
-                r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
-                r.setOnClickListener(v -> { vanuitGezond = true; detail(i.id); });
-                c.addView(r);
+        // Eén soort tegelijk (wens van Rene, 18-12-2026: geen lange pagina's), in pagina's: een oude import kan honderden
+        // zwakke of dubbele wachtwoorden hebben.
+        List<String[]> met = new ArrayList<>();
+        for (String[] s : soorten) if (!gz.get(s[0]).isEmpty()) met.add(s);
+        if (met.isEmpty()) return;
+        String[] gekozen = met.get(0);
+        for (String[] s : met) if (s[0].equals(gzSoort)) gekozen = s;
+        if (!gekozen[0].equals(gzSoort)) { gzSoort = gekozen[0]; gzPag = 0; }
+        if (met.size() > 1) {
+            HorizontalScrollView schuif = new HorizontalScrollView(this);
+            schuif.setHorizontalScrollBarEnabled(false);
+            LinearLayout chips = new LinearLayout(this);
+            chips.setOrientation(LinearLayout.HORIZONTAL);
+            schuif.addView(chips);
+            p.addView(schuif, new LinearLayout.LayoutParams(-1, -2));
+            String[] kortNaam = {tr("Zwak", "Weak"), tr("Dubbel", "Reused"), tr("Oud", "Old")};
+            for (String[] s : met) {
+                int nr = 0;
+                for (int k = 0; k < soorten.length; k++) if (soorten[k][0].equals(s[0])) nr = k;
+                TextView c = chip(chips, kortNaam[nr] + " (" + gz.get(s[0]).size() + ")", s[0].equals(gzSoort),
+                        () -> { gzSoort = s[0]; gzPag = 0; gezondheid(); });
+                c.setContentDescription(s[1] + ", " + gz.get(s[0]).size());
             }
-            if (l.size() > max) actie(c, tr("Meer tonen (", "Show more (") + (l.size() - max) + ")", false,
-                    () -> { gzToon.put(soort, max + GZ_MEER); gezondheid(); });
         }
+        List<WachtwoordKluis.Item> l = gz.get(gekozen[0]);
+        LinearLayout c = kaart(p, gekozen[1] + " (" + l.size() + ")");
+        TextView uitleg = new TextView(this);
+        uitleg.setText(gekozen[2]); uitleg.setTextSize(13); uitleg.setTextColor(muted); uitleg.setPadding(0, dp(6), dp(10), dp(4));
+        c.addView(uitleg);
+        int g = LijstPagina.grootte(this);
+        gzPag = LijstPagina.klem(gzPag, l.size(), g);
+        for (WachtwoordKluis.Item i : LijstPagina.deel(l, gzPag, g)) {
+            View r = rij(i);
+            r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
+            r.setOnClickListener(v -> { vanuitGezond = true; detail(i.id); });
+            c.addView(r);
+        }
+        View pb = LijstPagina.balk(this, gzPag, l.size(), g, ink, muted, primary, onPrimary, en, nr -> { gzPag = nr; gezondheid(); });
+        if (pb != null) c.addView(pb, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** Hoeveel rijen per soort de gezondheidscheck toont (eerst {@link #GZ_EERST}, Meer tonen geeft er {@link #GZ_MEER} bij). */
-    static final int GZ_EERST = 20, GZ_MEER = 100;
-    private final java.util.Map<String, Integer> gzToon = new java.util.HashMap<>();
-    private int toonGezond(String soort) { Integer n = gzToon.get(soort); return n == null ? GZ_EERST : n; }
+    /** Welke soort de gezondheidscheck toont en op welke pagina (alleen in het geheugen). */
+    private String gzSoort;
+    private int gzPag;
 
     static final class Zoeker implements TextWatcher {
         private final WachtwoordenActivity a;
@@ -1809,7 +1848,7 @@ public final class WachtwoordenActivity extends Activity {
         Zoeker(WachtwoordenActivity a, Runnable vul) { this.a = a; this.vul = vul; }
         @Override public void beforeTextChanged(CharSequence c, int x, int y, int z) { }
         @Override public void onTextChanged(CharSequence c, int x, int y, int z) { }
-        @Override public void afterTextChanged(Editable e) { a.zoek = e.toString(); vul.run(); }
+        @Override public void afterTextChanged(Editable e) { a.zoek = e.toString(); a.resetLijstPositie(); vul.run(); }
     }
 
     /** Roept iets aan na elke letter (de sterktemeter). */
@@ -2057,13 +2096,14 @@ public final class WachtwoordenActivity extends Activity {
         }
     }
 
-    private int pbMax = 100;
+    /** De pagina van de prullenbak (alleen in het geheugen). */
+    private int pbPag;
 
     /** De prullenbak: wat weggehaald is, met wanneer het vanzelf definitief weggaat. */
     private void prullenbak(String melding) {
         if (!nogOpen()) { finish(); return; }
         LinearLayout p = pagina();
-        kopBalk(p, tr("Prullenbak", "Bin"), () -> { pbMax = 100; lijst(""); });
+        kopBalk(p, tr("Prullenbak", "Bin"), () -> { pbPag = 0; lijst(""); });
         TextView m = label(p, melding, 15, ink);
         m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         int n = kluis.prullenbak.size();
@@ -2072,9 +2112,9 @@ public final class WachtwoordenActivity extends Activity {
                 ", then it is removed for good by itself. Set how long under ⋯ → Settings."), 14, muted);
         if (n == 0) { label(p, tr("De prullenbak is leeg.", "The bin is empty."), 16, ink); return; }
         LinearLayout c = kaart(p, n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"));
-        int k = 0;
-        for (WachtwoordKluis.Item i : kluis.prullenbak) {
-            if (k++ >= pbMax) break;
+        int g = LijstPagina.grootte(this);
+        pbPag = LijstPagina.klem(pbPag, n, g);
+        for (WachtwoordKluis.Item i : LijstPagina.deel(kluis.prullenbak, pbPag, g)) {
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.VERTICAL);
             r.setMinimumHeight(dp(56));
@@ -2091,7 +2131,8 @@ public final class WachtwoordenActivity extends Activity {
             r.setOnClickListener(v -> pbItem(i.id));
             c.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
-        if (n > pbMax) actie(p, tr("Meer tonen", "Show more"), false, () -> { pbMax += 100; prullenbak(""); });
+        View pb = LijstPagina.balk(this, pbPag, n, g, ink, muted, primary, onPrimary, en, nr -> { pbPag = nr; prullenbak(""); });
+        if (pb != null) c.addView(pb, new LinearLayout.LayoutParams(-1, -2));
         rij(p, knop(tr("Alles terugzetten", "Restore all"), false, () -> new AlertDialog.Builder(this)
                         .setTitle(tr("Alles terugzetten?", "Restore all?"))
                         .setMessage(n + tr(" items komen terug in je kluis.", " items come back into your vault."))
@@ -2207,7 +2248,11 @@ public final class WachtwoordenActivity extends Activity {
                 " versions per item (set under ⋯ → Settings). Tap a version to view or restore it."), 14, muted);
         if (i.versies.isEmpty()) { label(p, tr("Nog geen eerdere versies.", "No earlier versions yet."), 16, ink); return; }
         LinearLayout c = kaart(p, null);
-        for (int n = 0; n < i.versies.size(); n++) {
+        if (!id.equals(versiesVan)) { versiesVan = id; versiesPag = 0; }
+        int g = LijstPagina.grootte(this);
+        versiesPag = LijstPagina.klem(versiesPag, i.versies.size(), g);
+        int van = versiesPag * g, tot = Math.min(i.versies.size(), van + g);
+        for (int n = van; n < tot; n++) {
             WachtwoordKluis.Versie v = i.versies.get(n);
             final int nr = n;
             LinearLayout r = new LinearLayout(this);
@@ -2226,7 +2271,14 @@ public final class WachtwoordenActivity extends Activity {
             r.setOnClickListener(x -> versie(id, nr));
             c.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
+        View pb = LijstPagina.balk(this, versiesPag, i.versies.size(), g, ink, muted, primary, onPrimary, en,
+                pag -> { versiesPag = pag; versies(id); });
+        if (pb != null) c.addView(pb, new LinearLayout.LayoutParams(-1, -2));
     }
+
+    /** Van welk item de versies open zijn en op welke pagina (alleen in het geheugen). */
+    private String versiesVan;
+    private int versiesPag;
 
     /** Eén eerdere versie: bekijken en terugzetten. */
     private void versie(String id, int nr) {
