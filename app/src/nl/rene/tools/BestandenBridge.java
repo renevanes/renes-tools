@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * onBestanden. Openen geeft het bestand via de provider (Bron, alleen lezen) aan de viewer, de Documentlezer, de speler of
  * een andere app; er komt geen kopie buiten de app. Niet in de Play-versie. Logsoort BESTANDEN alleen aantallen.
  */
-public class BestandenBridge extends FeatureBridge {
+public class BestandenBridge extends KlembordBridge {
     BestandenBridge(MainActivity act) { super(act); }
 
     static final long OPEN_MS = 30 * 60_000L;

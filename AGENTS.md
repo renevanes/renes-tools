@@ -39,7 +39,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).
 - `web/src/script/01-testbrug.js` — de nagebootste Android-brug voor de tests (in de app zelf weggelaten).
-- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends ReisBridge extends BestandenBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
+- `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends ReisBridge extends BestandenBridge extends KlembordBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
 - `web/start.html` — de Telefoon-skin (eigen startscherm); `tests/` — Java- en interfacetests; `tools/` — hulpscripts.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
@@ -420,7 +420,9 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   laden) die elementen van zo'n scherm zoekt. Nu bij Zelf nakijken (`s-veiligzelf`), het Dossier (`s-facdos`), een leverancier
   (`s-faclev`, `flOpen`), een factuur (`s-facstuk`, `fsToon`) en een ontvanger (`s-facontv`, `foForm`) van Facturen, een bron
   van Toiletten (`s-wcbron`, `wcBronOpen`/`wcBronNieuw`) en een vraag van Check-in (`s-checkined`), Slaappraat-instellingen (`s-sleepset`) en
-  Agenda → Synchroniseren (`s-agsync`; ook met `data-kaarttabs`: de template is dan het enige kind van die `<main>`). Code die
+  Agenda → Synchroniseren (`s-agsync`; ook met `data-kaarttabs`: de template is dan het enige kind van die `<main>`),
+  Vergelijken (`s-pdfcmp`: `cmpLater` vult het scherm en maakt de zoom pas bij het eerste gebruik) en Klembord delen
+  (`s-klembord`, `s-klembordset`; `kbRender`/`kbsRender` beginnen met `uiLaterScherm`). Code die
   zo'n scherm bijwerkt zonder dat het open is (de assistent zet een instelling), kijkt eerst of het element er is (`slsRender`, `agsRender`).
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
 - **Eenmalig instellen**: een kaart `class="card setup"` die weg gaat als het klaar is (`<div … hidden>`), of inklapt als er
@@ -691,7 +693,10 @@ kijkt per gebied naar de hele app, ook naar code die al lang bestaat.
 - **Sleutels, wachtwoorden en persoonlijke gegevens**: versleuteld (zie "Privacy" bij "Regels voor de code"), niet in
   logs, niet in Android-backups, niet in de repository. Een backup terugzetten mag nooit `web/` of code vervangen.
 - **Updates en publiceren**: de updatecontrole (`Updater`, `WebUpdateStore`), `publish.sh`, `tools/publicatie-*.sh`,
-  `tools/check-publish-source.sh`, `keys/` en de workflows worden niet zwakker.
+  `tools/check-publish-source.sh`, `keys/` en de workflows worden niet zwakker. Ook de pagina `docs/klembord/` (via GitHub
+  Pages vanaf main; zij maakt en gebruikt de sleutels van Klembord delen): geen scripts van buiten (`script-src 'self'`),
+  `connect-src` alleen ntfy.sh, de sleutel alleen in het fragment van het adres (weg met `replaceState`), de kopieën van
+  `web/vendor` gelijk.
 
 **Gebieden voor de wekelijkse ronde.** Om de week een deel van gebied 1 of 2 (om en om; het logboek zegt waar het gebleven
 is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken is:
@@ -719,7 +724,7 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
    triggers en acties van `Auto`.
 9. Updates en publiceren: `Updater` en `WebUpdateStore` (handtekeningen), `publish.sh`, `tools/publicatie-*.sh`,
    `tools/check-publish-source.sh`, alle workflows (rechten, `pull_request_target`, omgeving `publiceren`, vastgezette
-   Actions).
+   Actions), en de pagina `docs/klembord/` van Klembord delen (zie de beveiligingslijst).
 10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen; hoe de app
     bestanden aan `tools/llm/llm.cpp`, whisper en de OCR (Tesseract, Leptonica, libpng, libjpeg) doorgeeft.
 
@@ -759,7 +764,7 @@ alles kunnen lezen, dat controleert Bouwen en testen):
 | Onderdeel | Waar vastgelegd | Gecontroleerd door | Bijwerken |
 |---|---|---|---|
 | GitHub Actions | `.github/workflows/*.yml`, vastgezet op commit-SHA met de versie als opmerking (`@<sha> # v1.2.3`; Bouwen en testen controleert dat) | Dependabot (wekelijks PR; werkt SHA en opmerking bij) | agent voegt samen na review |
-| Leaflet, jsQR (in de app) | `web/vendor/` (kopregel) | Onderhoud: npm + OSV | agent, bij elke nieuwe versie |
+| Leaflet, jsQR, qrcode-generator (in de app; jsQR en qrcode-generator ook in `docs/klembord/`) | `web/vendor/` (kopregel) | Onderhoud: npm + OSV | agent, bij elke nieuwe versie |
 | whisper.cpp (transcriberen) | `app/lib/arm64-v8a/README.txt` + `Transcribe.ENGINE` (EngineVersionTest) | Onderhoud: GitHub-release + OSV | agent: `tools/whisper-build.sh`, bij elke nieuwe release |
 | llama.cpp (lokale AI) | `tools/llm-build.sh` (TAG/COMMIT) + README + `LocalAi.ENGINE` (EngineVersionTest) | Onderhoud: GitHub-release + OSV | agent: bij kwetsbaarheid of >1500 commits achter (dagelijkse releases) |
 | Tesseract4Android en C-onderdelen (Tesseract, Leptonica, libpng, libjpeg) | `app/ocr/metadata.json`, binaries in `app/ocr/` en `app/lib/*/` | Onderhoud: GitHub-release + OSV; iedere bouw: `tools/ocr-verify.py` | agent: `app/ocr/README.md`; alle vier ABI's, hashes, licenties en Android-OCR-test |
@@ -2227,6 +2232,41 @@ eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestande
 - Namen van bestanden en mappen zijn gegevens: DOM met `textContent` en `translate="no"`. Logsoort `BESTANDEN` alleen
   aantallen en vaste woorden, nooit namen of paden.
 - Tests: `tests/ui/bestanden.test.js`, `tests/ui/bestanden-zoeken.test.js`; Java: `BestandenTest`.
+
+## Klembord delen (tekst en wachtwoorden met een browser)
+Wens van Rene (18-12-2026: "tijdelijk een klembord uitwisselen tussen de app en een browser, zonder centrale infrastructuur",
+ook wachtwoorden en sleutels; keuzes met kaarten: via ntfy.sh, en ook rechtstreeks). Scherm `s-klembord`, `s-klembordset`
+(`59-klembord.html`, `91-klembord.js`, prefix `kb`/`kbs`, `klembord.css`; camera `#kb-cam` in `TS_LAGEN`); Java `Klembord`
+(zuiver, `KlembordTest`) en `KlembordBridge`. De pagina staat in `docs/klembord/` (GitHub Pages vanaf main `/docs`,
+`docs/.nojekyll`; `Klembord.PAGINA`); `qrcode.js` en `jsQR.js` daar zijn kopieën van `web/vendor` (de test vergelijkt ze).
+Niet in de Play-versie (`PlayPolicy` `klembord`).
+- **Koppelen**: de pagina maakt een sleutel (32 bytes) en toont `<pagina>#1n~<sleutel>` (via internet) of
+  `#1d~<sleutel>~<ufrag>~<pwd>~<vingerafdruk>~<kandidaat>…` (rechtstreeks, het WebRTC-aanbod in een korte vorm: `kbCompact`/
+  `kbSdp`, zelfde code op de pagina). Tools scant met jsQR (`kbKoppel` → `klembordStart`, `Klembord.lees` controleert alles).
+  Rechtstreeks maakt de interface het antwoord (`1a~…`) en toont het als QR-code (`kbQrToon`, vendor `qrcode.js`); de pagina
+  leest het met de webcam (`kbPagina.antwoord`). Een gescande link opent de pagina met dezelfde sleutel (`#1n~` neemt hij over
+  en haalt hij uit het adres). Tools neemt alleen een code aan die precies met `Klembord.PAGINA#` begint (anders
+  `andere-pagina`): geen andere site of server. Beide kanten tonen een controlecode van 4 cijfers (`Klembord.controle`,
+  SHA-256 van "rt-klembord-controle:"+sleutel): een gewone controle dat het dezelfde sessie is, geen sterke beveiliging.
+- **Versleutelen** alleen in Java en op de pagina: AES-256-GCM, nonce 12 bytes, extra gegevens `rt-klembord-1`; stukken
+  `rk1.<id>.<i>.<n>.<data>` (hooguit `STUK` tekens, `MAX_STUKKEN`, `MAX_TEKST` 20.000; `Samensteller`); de inhoud
+  `{v:1, van, soort: hallo|tekst|ontvangen|weg, id, tekst, gevoelig, ref, antwoord, t, pid}`; eigen berichten (echo bij ntfy)
+  tellen niet (`van`). Het `id` in de inhoud moet gelijk zijn aan dat van de stukken (`Klembord.stukId`): een oud bericht
+  onder een nieuw id telt niet. Elke pagina stuurt een eigen `pid` mee (zonder telt een bericht niet); een tweede `pid`
+  geeft het event `tweede` en de waarschuwing `#kb-tweede` (hooguit 8 pagina's per sessie). Onderwerp bij ntfy = de eerste 18 bytes van SHA-256("rt-klembord:"+sleutel). Een vast testvoorbeeld uit
+  WebCrypto staat in `KlembordTest`: verander je iets aan het formaat, dan aan beide kanten en in de test.
+- **Via internet** (alleen `ntfy.sh`, vast): Java leest `https://ntfy.sh/<onderwerp>/json`
+  en post met `cache=no&firebase=no`; de pagina luistert met een WebSocket. **Rechtstreeks**: de WebRTC-verbinding loopt in
+  de WebView, die alleen versleutelde stukken doorgeeft (`klembordIn`, `onKlembordUit`); STUN (Google) alleen als Rene het
+  aanzet (`kbCfg().stun`, op de pagina een vinkje).
+- **Niets bewaren**: de sessie (sleutel, ontvangen, verstuurd: hooguit 20) staat alleen in het geheugen van Java; weg bij
+  Stoppen, na de ingestelde tijd (`MINUTEN`), als de pagina stopt (`weg`) of als je het scherm verlaat (`kbEnter`; naar de
+  instellingen of Melden niet; ook als een slotscherm het openen van een ander scherm onderschept: `kbWeg`). Bij Stoppen
+  rechtstreeks blijft het kanaal even (`kb.afscheid`) voor het afscheid (`weg`) dat Java daarna geeft. Verstuurd toont alleen soort en lengte. Gevoelig: verborgen tot Tonen (15 s), kopiëren met
+  `IS_SENSITIVE` en het klembord leeg na `wis` seconden. Instellingen in store `klembord` (`min`, `wis`, `vanzelf`, `stun`).
+- Ontvangen tekst is tekst van buiten: `textContent`, `translate="no"`. Logsoort `KLEMBORD` alleen vaste woorden.
+- Tests: `tests/ui/klembord.test.js` (het scherm, de pagina en beide samen: ntfy nagebootst met `routeWebSocket`/`route`,
+  rechtstreeks echt over WebRTC, QR-codes echt gelezen); Java: `KlembordTest`.
 
 ## Pakketten (zendingen volgen)
 Wens van Rene (02-12-2026). Schermen `s-pakketten`, `s-pakket`, `s-pakketset` (`85-pakketten.js`, prefix `pa`/`pak`/`pas`;

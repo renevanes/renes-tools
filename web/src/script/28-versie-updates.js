@@ -183,6 +183,7 @@ function infoLicenses(){
     ['Tools — GNU GPL versie 3', () => Android.openUrl(G + 'LICENSE' /* taal-vast: bestandsnaam */)],
     ['Leaflet (kaarten) — BSD-2', () => Android.openUrl(G + 'web/vendor/LEAFLET-LICENSE')],
     ['jsQR (QR-codes lezen) — Apache-2.0', () => Android.openUrl(G + 'web/vendor/JSQR-LICENSE')],
+    ['qrcode-generator (QR-codes maken) — MIT', () => Android.openUrl(G + 'web/vendor/QRCODE-LICENSE')],
     ['whisper.cpp (spraak naar tekst) — MIT', () => Android.openUrl(G + 'app/lib/arm64-v8a/LICENSE-whisper.cpp.txt')],
     ['llama.cpp (lokale AI) — MIT', () => Android.openUrl(G + 'app/lib/arm64-v8a/LICENSE-llama.cpp.txt')],
     ['musl (in whisper.cpp en llama.cpp) — MIT', () => Android.openUrl(G + 'app/lib/arm64-v8a/LICENSE-musl.txt')],

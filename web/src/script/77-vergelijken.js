@@ -1,10 +1,12 @@
 /* ---------- Documenten vergelijken (scherm pdfcmp) ----------
  * Twee documenten A en B (bestand, documentenkluis of Gemaakt) en dan de tekst (per woord) of de pagina's (in beeld).
+ * De inhoud staat pas na het eerste gebruik in het scherm (ui-later): elke functie die hem tekent roept uiLaterScherm aan.
  * Java (PdfCompare) houdt de bestanden in de cache en wist ze bij het verlaten van dit scherm (cmpLeave in 02-kern.js). */
 const cmp = { a: null, b: null, tab: 'tekst', tekst: null, paginas: null, pagina: -1, modus: 'verschil', bezig: false };
 function enterPdfCmp(){ cmpInfo(); }
 function cmpLeave(){ Android.cmpClear(); cmp.a = cmp.b = null; cmpReset(); }
 function cmpReset(){
+  cmpLater();
   if (cmp.bz) cmp.bz.leeg();
   cmp.tekst = null; cmp.paginas = null; cmp.pagina = -1; cmp.bezig = false;
   $('#cmp-tekst').replaceChildren(); $('#cmp-tekst-stand').textContent = ''; $('#cmp-tekst-legenda').hidden = true; $('#cmp-alles-wrap').hidden = true;
@@ -13,6 +15,7 @@ function cmpReset(){
 }
 function cmpInfo(){ const r = rdJson(Android.cmpInfo(), {}); cmp.a = r.a || null; cmp.b = r.b || null; cmpTeken(); }
 function cmpTeken(){
+  cmpLater();
   [['a', 0], ['b', 1]].forEach(([k, i]) => {
     const d = cmp[k];
     $(`#cmp-${k}-naam`).textContent = d ? d.name : (i ? t('Document B kiezen') : t('Document A kiezen'));
@@ -38,7 +41,7 @@ function cmpVanKluis(slot, id, version){ cmpWacht(t('Document uit de kluis opene
 function cmpVanGemaakt(slot, name){ cmpWacht(t('Document openen…')); Android.cmpMade(slot, name); }
 /** Een oudere versie (A) met de huidige (B) van hetzelfde kluisdocument */
 function cmpVersies(id, n){ cmpWacht(t('Document uit de kluis openen…')); klMetKluis(() => { Android.cmpKluis(0, id, n); Android.cmpKluis(1, id, 0); setTimeout(klDichtBuiten, 0); }); }
-function cmpWacht(tekst){ document.querySelectorAll('#s-pdfcmp .pdfbusy').forEach(e => uiWachtTekst(e, tekst)); }
+function cmpWacht(tekst){ cmpLater(); document.querySelectorAll('#s-pdfcmp .pdfbusy').forEach(e => uiWachtTekst(e, tekst)); }
 /* Een klaargezet bestand dat niet past: de kiezer keert terug zonder bestand, dan ook de wachtbalk weg */
 const cmpOnBron = window.onBron; window.onBron = function(r){ document.querySelectorAll('#s-pdfcmp .pdfbusy').forEach(e => { e.textContent = ''; }); cmpOnBron(r); };
 window.onCmp = function(r){
@@ -50,6 +53,7 @@ window.onCmp = function(r){
 };
 function cmpWissel(){ if (cmp.bezig) return; Android.cmpSwap(); cmpInfo(); cmpReset(); cmpTab(cmp.tab); }
 function cmpTab(tab){
+  cmpLater();
   cmp.tab = tab === 'beeld' ? 'beeld' : 'tekst';
   document.querySelectorAll('#s-pdfcmp .pctabs [role=tab]').forEach(b => { const on = b.dataset.tab === cmp.tab; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   $('#cmp-p-tekst').hidden = cmp.tab !== 'tekst'; $('#cmp-p-beeld').hidden = cmp.tab !== 'beeld';
@@ -142,7 +146,11 @@ function cmpPagina(i){
 function cmpModus(m){ if (!cmp.paginas) return; cmp.modus = m; cmpPagina(cmp.pagina); }
 function cmpStap(d){ cmpPagina(cmp.pagina + d); }
 // De pagina vergroten met de vaste set (docZoom, 02-beeldzoom.js); een andere pagina of weergave houdt de vergroting
-cmp.bz = docZoom($('#cmp-img'), { id: 'cmp-zoom' }); $('#cmp-img').addEventListener('load', () => cmp.bz.herzien());
+function cmpLater(){
+  uiLaterScherm('pdfcmp');
+  if (cmp.bz || !$('#cmp-img')) return;
+  cmp.bz = docZoom($('#cmp-img'), { id: 'cmp-zoom' }); $('#cmp-img').addEventListener('load', () => cmp.bz.herzien());
+}
 window.onCmpPage = function(r){
   if (!r || r.i !== cmp.pagina || r.mode !== cmp.modus) return;
   if (r.error) { $('#cmp-pagina-stand').textContent = t(r.error); $('#cmp-img').hidden = true; return; }

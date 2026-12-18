@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src https://ntfy.sh wss://ntfy.sh; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Klembord delen · Tools</title>
+<link rel="stylesheet" href="klembord.css">
+</head>
+<body>
+<main>
+  <h1>Klembord delen</h1>
+  <p class="sub">Tekst en wachtwoorden uitwisselen met <b>Tools</b> op je telefoon, eind-tot-eind versleuteld. Deze pagina bewaart niets.</p>
+
+  <section id="start">
+    <div class="tabs" role="tablist" aria-label="Manier van verbinden">
+      <button role="tab" id="tab-n" aria-selected="true" aria-controls="paneel-n">Via internet</button>
+      <button role="tab" id="tab-d" aria-selected="false" aria-controls="paneel-d">Rechtstreeks</button>
+    </div>
+    <div class="kaart" id="paneel-n" role="tabpanel" aria-labelledby="tab-n">
+      <p>Open op je telefoon <b>Tools → Klembord delen</b>, tik op <b>QR-code scannen</b> en richt de camera hierop.</p>
+      <div class="qr" id="qr-n" role="img" aria-label="QR-code voor Tools"></div>
+      <p class="stand" id="stand-n" role="status" aria-live="polite"></p>
+      <p class="klein" id="code-n"></p>
+      <p class="klein">De versleutelde stukken gaan langs <span id="dienst-naam">ntfy.sh</span>, een gratis doorgeefdienst. Die bewaart ze niet en kan ze niet lezen, maar ziet wel je IP-adres.</p>
+    </div>
+    <div class="kaart" id="paneel-d" role="tabpanel" aria-labelledby="tab-d" hidden>
+      <p>Zonder dienst ertussen. <b>1.</b> Scan deze QR-code met Tools. <b>2.</b> Tools toont dan zelf een QR-code: tik hier op <b>Antwoord scannen</b> en houd de telefoon voor je webcam.</p>
+      <div class="qr" id="qr-d" role="img" aria-label="QR-code voor Tools"></div>
+      <p class="stand" id="stand-d" role="status" aria-live="polite"></p>
+      <p class="klein" id="code-d"></p>
+      <button class="knop hoofd" id="antwoord" type="button">Antwoord scannen</button>
+      <label class="vink"><input type="checkbox" id="stun"> Ook via een ander netwerk (STUN-server van Google; die ziet je IP-adres)</label>
+      <p class="klein">Werkt het niet? Kies Via internet; een netwerk op het werk of mobiele data laat een directe verbinding niet altijd toe.</p>
+    </div>
+    <div class="kaart klein">
+      <label for="minuten">Sessie stopt vanzelf na</label>
+      <select id="minuten">
+        <option value="5">5 minuten</option>
+        <option value="10" selected>10 minuten</option>
+        <option value="15">15 minuten</option>
+        <option value="30">30 minuten</option>
+        <option value="60">een uur</option>
+      </select>
+      <button class="knop" id="nieuw" type="button">Nieuwe code</button>
+    </div>
+  </section>
+
+  <section id="sessie" hidden>
+    <div class="kaart rij">
+      <p class="stand" id="stand" role="status" aria-live="polite"></p>
+      <p class="klein" id="code"></p>
+      <button class="knop" id="stop" type="button">Stoppen</button>
+    </div>
+    <div class="kaart">
+      <label for="tekst">Naar de telefoon</label>
+      <textarea id="tekst" rows="4" maxlength="20000" autocomplete="off" spellcheck="false" placeholder="Typ of plak wat je wilt delen"></textarea>
+      <label class="vink"><input type="checkbox" id="gevoelig"> Gevoelig (een wachtwoord of sleutel: op de telefoon verborgen, klembord zonder voorbeeld)</label>
+      <div class="knoppen">
+        <button class="knop" id="plak" type="button">Plakken</button>
+        <button class="knop hoofd" id="stuur" type="button">Versturen</button>
+      </div>
+      <div id="uit" class="lijst" aria-label="Verstuurd"></div>
+    </div>
+    <div class="kaart">
+      <h2>Van de telefoon</h2>
+      <div id="in" class="lijst" aria-label="Ontvangen"><p class="klein">Nog niets ontvangen.</p></div>
+      <label for="wis">Klembord leegmaken na een gevoelige tekst</label>
+      <select id="wis">
+        <option value="30">na 30 seconden</option>
+        <option value="60" selected>na een minuut</option>
+        <option value="120">na 2 minuten</option>
+        <option value="0">niet leegmaken</option>
+      </select>
+      <p class="klein">Leegmaken lukt alleen als deze pagina dan nog voorin staat.</p>
+    </div>
+  </section>
+
+  <section id="klaar" hidden>
+    <div class="kaart">
+      <p class="stand" id="klaar-tekst"></p>
+      <button class="knop hoofd" id="opnieuw" type="button">Nieuwe sessie</button>
+    </div>
+  </section>
+
+  <p class="melding" id="melding" role="alert" hidden></p>
+  <details class="kaart klein"><summary>Hoe werkt dit?</summary>
+    <p>Deze pagina maakt een geheime sleutel en zet hem in de QR-code. Tools scant hem; daarna versleutelen beide kanten alles met die sleutel (AES-256-GCM). De sleutel komt nooit bij een server en is weg zodra je stopt, de tijd om is of je deze pagina sluit.</p>
+    <p>Via internet gaan de versleutelde stukken langs ntfy.sh. Rechtstreeks maken de twee apparaten een directe verbinding (WebRTC), zonder dienst ertussen.</p>
+    <p>De code van deze pagina staat openbaar in de repository van Tools (docs/klembord).</p>
+  </details>
+</main>
+<div class="cam" id="cam" role="dialog" aria-modal="true" aria-label="Antwoord scannen" hidden>
+  <video id="video" playsinline muted></video>
+  <p id="cam-tekst" role="status" aria-live="polite">Webcam starten…</p>
+  <button class="knop" id="cam-dicht" type="button">Annuleren</button>
+</div>
+<script src="qrcode.js"></script>
+<script src="jsQR.js"></script>
+<script src="klembord.js"></script>
+</body>
+</html>

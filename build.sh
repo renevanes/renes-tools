@@ -42,7 +42,7 @@ PY
 
 # 1b. Kaartbibliotheek (Leaflet) meekopieren naar de assets
 mkdir -p $B/assets/vendor
-cp web/vendor/leaflet.js web/vendor/leaflet.css web/vendor/jsQR.js $B/assets/vendor/
+cp web/vendor/leaflet.js web/vendor/leaflet.css web/vendor/jsQR.js web/vendor/qrcode.js $B/assets/vendor/
 cp web/ontsleutelen.html $B/assets/
 cp web/start.html $B/assets/
 cp web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/beveiliging-stalkerware.yaml web/veilig-openen.json $B/assets/
@@ -61,6 +61,7 @@ mkdir -p $B/assets/licenties/keepass
 cp app/keepass/*.txt $B/assets/licenties/keepass/
 cp web/vendor/LEAFLET-LICENSE $B/assets/licenties/leaflet.txt
 cp web/vendor/JSQR-LICENSE $B/assets/licenties/jsqr.txt
+cp web/vendor/QRCODE-LICENSE $B/assets/licenties/qrcode-generator.txt
 cp app/lib/arm64-v8a/LICENSE-whisper.cpp.txt $B/assets/licenties/whisper.cpp.txt
 cp app/lib/arm64-v8a/LICENSE-llama.cpp.txt $B/assets/licenties/llama.cpp.txt
 cp app/lib/arm64-v8a/LICENSE-musl.txt $B/assets/licenties/musl.txt

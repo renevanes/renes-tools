@@ -19,6 +19,7 @@ pakketten.css
 bestanden.css
 veilig-openen.css
 mcp.css
+klembord.css
 body-begin.html
 schermen/01-home.html
 schermen/02-auto-redial.html
@@ -84,6 +85,7 @@ schermen/55-mcp.html
 schermen/56-bezig.html
 schermen/57-melden.html
 schermen/58-bestanden.html
+schermen/59-klembord.html
 speler.html
 vensters.html
 taal/en.json
@@ -226,5 +228,6 @@ script/87-mcp.js
 script/88-bezig.js
 script/89-melden.js
 script/90-bestanden.js
+script/91-klembord.js
 script/29-start.js
 einde.html

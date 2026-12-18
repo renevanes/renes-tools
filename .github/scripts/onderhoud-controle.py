@@ -2,7 +2,7 @@
 """Controleert de meegeleverde bibliotheken en vastgezette versies op nieuwere versies en bekende kwetsbaarheden.
 
 Dependabot kent deze niet (geen package.json of Gradle), dus dit script doet het:
-  - web/vendor/leaflet.js en web/vendor/jsQR.js   → npm-register + OSV (kwetsbaarheden)
+  - web/vendor/leaflet.js, jsQR.js en qrcode.js  → npm-register + OSV (kwetsbaarheden); kopieën in docs/klembord/
   - app/lib/*/libwhisper*.so (whisper.cpp-commit)  → nieuwste release + OSV
   - app/lib/*/libllm.so (llama.cpp-commit)          → nieuwste release + OSV
   - Playwright-versie in publiceren.yml            → npm-register
@@ -82,6 +82,7 @@ def osv(query):
 # schrijfwijze in een README meteen opvalt en niet pas bij de maandagcontrole.
 LEAFLET = ("web/vendor/leaflet.js", r"Leaflet (\d+\.\d+\.\d+)")
 JSQR = ("web/vendor/jsQR.js", r"jsQR (\d+\.\d+\.\d+)")
+QRCODE = ("web/vendor/qrcode.js", r"qrcode-generator (\d+\.\d+\.\d+)")
 PLAYWRIGHT = ("package.json", r'"playwright"\s*:\s*"(\d+\.\d+\.\d+)"')
 WHISPER = ("app/lib/arm64-v8a/README.txt", r"whisper\.cpp (?:v[\d.]+, )?commit ([0-9a-f]{40})")
 LLAMA = ("app/lib/arm64-v8a/README.txt", r"llama\.cpp (?:b\d+, )?commit ([0-9a-f]{40})")
@@ -101,7 +102,7 @@ STALKERWARE_DATUM = ("web/beveiliging-stalkerware.yaml", r"opgehaald op (\d{4}-\
 STALKERWARE_MAX_DAGEN = 90
 OCR = ("app/ocr/metadata.json", r'"version": "([0-9.]+)"')
 OCR_MODEL = ("app/ocr/metadata.json", r'"modelCommit": "([0-9a-f]{40})"')
-ALLE = {"Tesseract4Android": OCR, "OCR-model": OCR_MODEL, "Leaflet": LEAFLET, "jsQR": JSQR, "Playwright": PLAYWRIGHT, "whisper.cpp": WHISPER,
+ALLE = {"Tesseract4Android": OCR, "OCR-model": OCR_MODEL, "Leaflet": LEAFLET, "jsQR": JSQR, "qrcode-generator": QRCODE, "Playwright": PLAYWRIGHT, "whisper.cpp": WHISPER,
         "llama.cpp": LLAMA, "build-tools": BUILDTOOLS, "aapt2": AAPT2, "android-platform": PLATFORM,
         "targetSdk": TARGET, "zig": ZIG, "zig (llm)": ("tools/llm-build.sh", ZIG[1]), "toiletten-momentopname": TOILETTEN,
         "stalkerware-lijst": STALKERWARE, "stalkerware-lijst (datum)": STALKERWARE_DATUM}
@@ -240,6 +241,7 @@ def main():
     for naam, npm, pad, patroon in [
         ("Leaflet", "leaflet", *LEAFLET),
         ("jsQR", "jsqr", *JSQR),
+        ("qrcode-generator", "qrcode-generator", *QRCODE),
     ]:
         huidig = lees(pad, patroon)
         item(naam, pad, huidig, npm_nieuwste(npm),

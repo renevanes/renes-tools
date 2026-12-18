@@ -1,0 +1,20 @@
+/* Klembord delen (91-klembord.js): koppelen met een QR-code, berichten heen en weer */
+#s-klembord [hidden],#s-klembordset [hidden]{display:none!important}
+.kb-stap{margin:0 0 10px;line-height:1.45}
+.kb-adres{display:block;font-family:monospace;font-size:13px;overflow-wrap:anywhere;padding:8px 10px;border-radius:10px;background:var(--hi);color:var(--ink);margin:6px 0 10px}
+.kb-qrkaart{text-align:center}
+.kb-qr{display:block;margin:8px auto;max-width:min(100%,320px);height:auto;background:#fff;padding:10px;border-radius:12px;image-rendering:pixelated}
+.kb-standkaart .kb-stand{margin:0;font-weight:600}
+.kb-tekst{width:100%;min-height:96px;resize:vertical}
+.kb-knoppen{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kb-knoppen .big{flex:1 1 140px}
+.kb-lijst{padding:0;overflow:hidden}
+.kb-rij{padding:10px 14px;border-bottom:1px solid var(--line)}
+.kb-rij:last-child{border-bottom:0}
+.kb-tekstje{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.4;max-height:7.2em;overflow:hidden}
+.kb-dicht{letter-spacing:2px;color:var(--muted)}
+.kb-rijknoppen{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.kb-rij small{color:var(--muted)}
+.kb-ok small{color:var(--ok)}
+.kb-mis small{color:var(--bad)}
+.kb-tweede{border:2px solid var(--bad);color:var(--ink);font-weight:600;margin:0 0 12px}

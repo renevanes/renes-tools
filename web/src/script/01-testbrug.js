@@ -1491,6 +1491,93 @@ if (!window.Android) window.Android = (function(){
     veiligDeelWacht(){ const t = this._vo.deel; this._vo.deel = ''; return t ? JSON.stringify({ tekst: t.slice(0, 20000) }) : ''; },
     betalenOpenLink(id){ const st = this._btInit(), b = st.lijst.find(x => x.id === id); if (!b || !b.link) return 'Deze betaling heeft geen betaallink'; st.calls.push(['link', b.link]); return ''; },
     signalenAiStop(){ const st = this._snInit(); if (st.ai) { clearTimeout(st.ai); st.ai = null; st.aiGestopt = true; } },
+    // ----- Klembord delen (de echte versleuteling met WebCrypto, zoals Java en de pagina) -----
+    _kb: null,
+    _kbInit(){ if (!this._kb) this._kb = { s: null, cam: true, klembord: '', posts: [], calls: [] }; return this._kb; },
+    _kbB64(b){ let x = ''; new Uint8Array(b).forEach(c => { x += String.fromCharCode(c); }); return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+    _kbUnB64(t){ if (!/^[A-Za-z0-9_-]*$/.test(t)) return null; const x = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)); return Uint8Array.from(x, c => c.charCodeAt(0)); },
+    klembordStaat(){
+      const s = this._kbInit().s, r = { ok: true, pagina: 'https://renevanes.github.io/renes-tools/klembord/', dienst: 'ntfy.sh' };
+      if (!s) return JSON.stringify(Object.assign(r, { actief: false }));
+      return JSON.stringify(Object.assign(r, { actief: true, modus: s.modus, dienst: s.dienst, verbonden: s.verbonden, dienstOk: s.dienstOk, over: Math.max(0, s.tot - Date.now()), controle: s.controle, wis: s.wis, paginas: s.paginas.size, ontvangen: s.ontvangen, verstuurd: s.verstuurd }));
+    },
+    klembordStart(tekst, opties){
+      const k = this._kbInit(); k.calls.push(['start', tekst, opties]);
+      const t0 = String(tekst || '').trim(), h = t0.indexOf('#'), f = h >= 0 ? t0.slice(h + 1) : '';
+      if (!/^\d+[nd]~/.test(f)) return JSON.stringify({ ok: false, fout: 'geen-code' });
+      if (t0.slice(0, h) !== 'https://renevanes.github.io/renes-tools/klembord/') return JSON.stringify({ ok: false, fout: 'andere-pagina' });
+      if (!/^1[nd]~/.test(f)) return JSON.stringify({ ok: false, fout: 'versie' });
+      const d = f.split('~'), rauw = this._kbUnB64(d[1] || '');
+      if (!rauw || rauw.length !== 32) return JSON.stringify({ ok: false, fout: 'ongeldig' });
+      if (d[0] === '1n' && d.length !== 2) return JSON.stringify({ ok: false, fout: 'ongeldig' });
+      const o = JSON.parse(opties || '{}'), min = [5, 10, 15, 30, 60].includes(o.min) ? o.min : 10;
+      if (d[0] === '1d' && d.length < 6) return JSON.stringify({ ok: false, fout: 'ongeldig' });
+      this.klembordStop(false);
+      const s = { modus: d[0].slice(1), rauw, dienst: 'ntfy.sh', tot: Date.now() + min * 60000, wis: [0, 30, 60, 120, 300].includes(o.wis) ? o.wis : 60, verbonden: false, dienstOk: false,
+        ontvangen: [], verstuurd: [], open: new Map(), klaar: new Set(), paginas: new Set(), controle: '' };
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode('rt-klembord-controle:' + this._kbB64(rauw))).then(x => { const b = new Uint8Array(x); s.controle = String(((b[0] << 8) | b[1]) % 10000).padStart(4, '0'); });
+      s.sleutel = crypto.subtle.importKey('raw', rauw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+      s.onderwerp = crypto.subtle.digest('SHA-256', new TextEncoder().encode('rt-klembord:' + this._kbB64(rauw))).then(x => this._kbB64(new Uint8Array(x).slice(0, 18)));
+      k.s = s;
+      if (s.modus === 'n') {
+        setTimeout(() => { if (k.s === s) { s.dienstOk = true; window.onKlembord && window.onKlembord({ soort: 'staat' }); this._kbEnv(s, 'hallo'); } }, 20);
+        return JSON.stringify({ ok: true, modus: 'n' });
+      }
+      if (d.length < 6) return JSON.stringify({ ok: false, fout: 'ongeldig' });
+      const kandidaten = d.slice(5).map(c => { const x = c.split(','); return { t: x[0], a: x[1], p: +x[2] }; });
+      return JSON.stringify({ ok: true, modus: 'd', aanbod: { ufrag: d[2], pwd: d[3], fp: d[4], kandidaten } });
+    },
+    async _kbVerstuur(s, env){
+      const iv = crypto.getRandomValues(new Uint8Array(12)), key = await s.sleutel;
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('rt-klembord-1') }, key, new TextEncoder().encode(JSON.stringify(env))));
+      const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+      const data = this._kbB64(all), n = Math.max(1, Math.ceil(data.length / 3000)), st = [];
+      if (n > 40) return -1;
+      for (let i = 0; i < n; i++) st.push('rk1.' + env.id + '.' + i + '.' + n + '.' + data.slice(i * 3000, (i + 1) * 3000));
+      if (s.modus === 'd') { window.onKlembordUit && window.onKlembordUit({ stukken: st }); return; }
+      const ow = await s.onderwerp;
+      for (const x of st) { this._kbInit().posts.push(x); if (window.__kbPost) await window.__kbPost(ow, x); }
+    },
+    _kbEnv(s, soort, extra){ const env = Object.assign({ v: 1, van: 'tools', soort, id: this._kbB64(crypto.getRandomValues(new Uint8Array(9))), t: Date.now() }, extra || {}); this._kbVerstuur(s, env); return env; },
+    async _kbIn(stuk){
+      const k = this._kbInit(), s = k.s; if (!s) return;
+      const d = String(stuk).split('.');
+      if (d.length !== 5 || d[0] !== 'rk1') return;
+      const i = +d[2], n = +d[3]; if (s.klaar.has(d[1])) return;
+      let o = s.open.get(d[1]); if (!o) { o = { delen: new Array(n), binnen: 0 }; s.open.set(d[1], o); }
+      if (o.delen[i] != null) return; o.delen[i] = d[4]; if (++o.binnen < n) return;
+      s.open.delete(d[1]); s.klaar.add(d[1]);
+      const b = this._kbUnB64(o.delen.join('')); let plat;
+      try { plat = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode('rt-klembord-1') }, await s.sleutel, b.slice(12))); } catch (e) { k.fout = (k.fout || 0) + 1; return; }
+      if (k.s !== s) return;
+      const env = JSON.parse(plat); if (env.v !== 1 || env.van === 'tools') return;
+      if (env.id !== d[1]) { k.herhaald = (k.herhaald || 0) + 1; return; }
+      if (typeof env.pid !== 'string' || !env.pid || env.pid.length > 24) { k.zonderPid = (k.zonderPid || 0) + 1; return; }
+      if (!s.paginas.has(env.pid)) { if (s.paginas.size >= 8) return; s.paginas.add(env.pid); if (s.paginas.size === 2) window.onKlembord && window.onKlembord({ soort: 'tweede' }); }
+      const meld = e => { window.onKlembord && window.onKlembord(e); };
+      if (env.soort === 'hallo') { const eerst = !s.verbonden; s.verbonden = true; if (!env.antwoord) this._kbEnv(s, 'hallo', { antwoord: true }); if (eerst) meld({ soort: 'verbonden' }); }
+      else if (env.soort === 'tekst') { s.ontvangen.unshift({ id: env.id, tekst: env.tekst, gevoelig: !!env.gevoelig, t: Date.now() }); s.verbonden = true; this._kbEnv(s, 'ontvangen', { ref: env.id }); meld({ soort: 'nieuw', id: env.id, gevoelig: !!env.gevoelig }); }
+      else if (env.soort === 'ontvangen') { s.verstuurd.forEach(v => { if (v.id === env.ref) v.status = 'afgeleverd'; }); meld({ soort: 'staat' }); }
+      else if (env.soort === 'weg') { this.klembordStop(false); meld({ soort: 'weg' }); }
+    },
+    klembordIn(stuk){ const s = this._kbInit().s; if (s && s.modus === 'd') this._kbIn(stuk); },
+    klembordVerbonden(open){ const s = this._kbInit().s; if (!s || s.modus !== 'd') return; if (open) this._kbEnv(s, 'hallo'); else if (s.verbonden) { s.verbonden = false; window.onKlembord && window.onKlembord({ soort: 'verbroken' }); } },
+    klembordStuur(tekst, gevoelig){
+      const s = this._kbInit().s;
+      if (!s) return JSON.stringify({ ok: false, fout: 'geen-sessie' });
+      if (!tekst) return JSON.stringify({ ok: false, fout: 'leeg' });
+      if (tekst.length > 20000 || Math.ceil((JSON.stringify({ tekst }).length + 200) * 4 / 3 / 3000) > 40) return JSON.stringify({ ok: false, fout: 'te-lang' });
+      const env = this._kbEnv(s, 'tekst', { tekst, gevoelig: !!gevoelig });
+      s.verstuurd.unshift({ id: env.id, gevoelig: !!gevoelig, lengte: tekst.length, status: 'onderweg', t: Date.now() });
+      return JSON.stringify({ ok: true, id: env.id });
+    },
+    klembordKopieer(id){ const s = this._kbInit().s; const it = s && s.ontvangen.find(x => x.id === id); if (!it) return false; this._copied = it.tekst; this._kbInit().gevoeligGekopieerd = it.gevoelig; return true; },
+    klembordPlak(){ return this._kbInit().klembord || ''; },
+    klembordStop(zeg){ const k = this._kbInit(), s = k.s; if (!s) return; if (zeg !== false) this._kbEnv(s, 'weg'); k.s = null; },
+    klembordCamera(){ const k = this._kbInit(); k.calls.push(['camera']); setTimeout(() => window.onKlembordCamera && window.onKlembordCamera(k.cam), 10); },
+    klembordCameraDone(){ this._kbInit().calls.push(['cameraDone']); },
+    klembordAdresKopieer(){ this._copied = 'https://renevanes.github.io/renes-tools/klembord/'; },
+
     // ----- Beveiligingscheck -----
     _bvInit(){
       if (this._bv) return this._bv;

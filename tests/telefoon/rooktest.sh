@@ -224,7 +224,7 @@ delen_controle() {
 }
 ALLE_SCHERMEN="gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
     ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
-    checkin betalen cpap loc music notes redial calls contacts auto player pakketten bestanden foto doclezer selftest models \
+    checkin betalen cpap loc music notes redial calls contacts auto player pakketten bestanden klembord foto doclezer selftest models \
     veiligopenen veiligdns bezig agenda-sync bkmap wachtwoordkluis"
 DEEL=${ROOK_DEEL:-1/1}
 EERSTE=ja; LAATSTE=ja

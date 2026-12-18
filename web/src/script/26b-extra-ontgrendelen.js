@@ -87,6 +87,7 @@ const TS_LAGEN = [
   ['bt-cam', () => typeof btCamOpen === 'function' && btCamOpen(), () => btCamDicht()],
   ['kl-cam', () => typeof ksCamOpen === 'function' && ksCamOpen(), () => ksCamDicht()],
   ['bon-cam', () => typeof bonCamOpen === 'function' && bonCamOpen(), () => bonCamDicht()],
+  ['kb-cam', () => typeof kbCamOpen === 'function' && kbCamOpen(), () => kbCamDicht()],
   ['vp-scan', () => !!$('#vp-scan') && $('#vp-scan').classList.contains('on'), () => vpScanClose()],
   ['sheet', () => $('#sheet').classList.contains('on'), () => closeSheet()],
   ['er-image', () => $('#er-image').classList.contains('on'), () => erImageClose()],

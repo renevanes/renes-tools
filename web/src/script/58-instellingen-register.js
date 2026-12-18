@@ -774,6 +774,7 @@ const SET_NEED = [['wa.leesbaar', /whatsapp|whats app|leesba|chats/], ['wa.', /w
 
 /* Schakelaars en keuzes die bewust niet in het register staan, met de reden */
 const SET_EXCLUDE = [
+  ['#kb-gev, #kbs-min, #kbs-vanzelf, #kbs-wis, #kbs-stun', 'Klembord delen: gevoelig voor één bericht, en hoe lang een sessie met sleutels loopt, het klembord leegmaken en STUN; die kiest Rene op het scherm zelf, niet via de assistent'],
   ['#sa-stamgegevens, #sa-bank, #id-sa', 'Schermafbeeldingen per onderdeel: dezelfde soort keuze als #sa-idkopie (schermafbeeldingen, type openen); afschermen uitzetten kiest Rene zelf'],
   ['#rv-dagen, #rv-wie, #rv-sig, #rv-mee, #rv-bewaar', 'Keuzes voor één ontvangen reisverzoek (hoe ver terug zoeken, welke toestemminggever je bent, je handtekening plaatsen, de ID-kopie meesturen, hoe lang concepten blijven); die kies je op het scherm Ontvangen reisverzoek'],
   ['#pm-soort, #pm-over, #pm-geg, #pm-log', 'Keuzes voor één melding bij Melden of voorstellen (soort, waarover, wat mee gaat), geen instellingen'],

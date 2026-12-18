@@ -1,0 +1,94 @@
+<!-- ============ KLEMBORD DELEN ============ -->
+<section class="screen" id="s-klembord">
+  <div class="hdr"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Klembord delen</h1>
+    <button class="icon-btn hset" id="kb-set" data-to="klembordset" aria-label="Instellingen van Klembord delen"></button>
+  </div>
+  <main><template class="ui-later">
+    <p class="note" id="kb-oud" hidden>Installeer de nieuwste versie van Tools om Klembord delen te gebruiken.</p>
+    <div id="kb-start" hidden>
+      <div class="card">
+        <p class="kb-stap">Open op je computer of een ander apparaat:</p>
+        <p class="kb-adres" id="kb-adres" translate="no"></p>
+        <button class="mini" type="button" onclick="kbAdresKopieer()" data-icon="copy">Adres kopiëren</button>
+        <p class="hint">Kies daar <b>Via internet</b> of <b>Rechtstreeks</b> en scan de QR-code die de pagina toont.</p>
+        <button class="big" id="kb-scan" type="button" onclick="kbScan()" data-icon="camera">QR-code scannen</button>
+      </div>
+      <p class="hint" id="kb-net">Via internet gaat alleen versleutelde tekst langs ntfy.sh: die ziet je IP-adres, niet wat je deelt. Rechtstreeks gaat zonder dienst ertussen.</p>
+    </div>
+    <div id="kb-antwoord" hidden>
+      <div class="card kb-qrkaart">
+        <p class="kb-stap">Tik op de pagina op <b>Antwoord scannen</b> en houd deze QR-code voor de webcam.</p>
+        <div class="kb-qr" id="kb-qr" role="img" aria-label="QR-code voor de pagina"></div>
+        <p class="note" id="kb-dstand" role="status" aria-live="polite"></p>
+        <p class="hint" id="kb-dcode" hidden></p>
+      </div>
+      <button class="big ghost" type="button" onclick="kbStop()">Annuleren</button>
+    </div>
+    <div id="kb-sessie" hidden>
+      <div class="card kb-standkaart">
+        <p class="kb-stand" id="kb-stand" role="status" aria-live="polite"></p>
+        <p class="hint" id="kb-code" hidden></p>
+        <button class="mini" id="kb-stop" type="button" onclick="kbStop()" data-icon="close">Stoppen</button>
+      </div>
+      <p class="card kb-tweede" id="kb-tweede" role="alert" hidden>Let op: nog een apparaat doet mee met deze sessie. Weet je niet welk, stop dan en begin opnieuw.</p>
+      <div class="pctabs-wrap"><div class="pctabs two" id="kb-tabs" role="tablist" aria-label="Klembord delen" data-uitab>
+        <button role="tab" id="kb-tab-uit" data-tab="uit" aria-controls="kb-p-uit" aria-selected="true" tabindex="0">Versturen</button>
+        <button role="tab" id="kb-tab-in" data-tab="in" aria-controls="kb-p-in" aria-selected="false" tabindex="-1">Ontvangen</button>
+      </div></div>
+      <div id="kb-p-uit" role="tabpanel" aria-labelledby="kb-tab-uit">
+        <div class="card">
+          <label class="f" for="kb-tekst">Tekst</label>
+          <textarea class="aein kb-tekst" id="kb-tekst" rows="4" maxlength="20000" autocomplete="off" spellcheck="false" placeholder="Typ of plak wat je wilt delen"></textarea>
+          <div class="sw"><span>Gevoelig<small>Een wachtwoord of sleutel: aan de andere kant verborgen tot je hem toont</small></span><button class="tg" id="kb-gev" role="switch" aria-checked="false" aria-label="Gevoelig" onclick="togUi(this)"></button></div>
+          <div class="kb-knoppen">
+            <button class="mini" type="button" onclick="kbPlak()" data-icon="clipboard">Plakken</button>
+            <button class="mini on fill" id="kb-stuur" type="button" onclick="kbStuur()" data-icon="upload">Versturen</button>
+          </div>
+        </div>
+        <div class="card kb-lijst" id="kb-uit" role="list" aria-label="Verstuurd" hidden></div>
+      </div>
+      <div id="kb-p-in" role="tabpanel" aria-labelledby="kb-tab-in" hidden>
+        <div class="card kb-lijst" id="kb-in" role="list" aria-label="Ontvangen"></div>
+      </div>
+    </div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Open de pagina op je computer, tablet of een andere telefoon. Die maakt een geheime sleutel en toont hem als QR-code. Scan je die met Tools, dan delen jullie die sleutel; alles wat je deelt is ermee versleuteld. De sleutel staat alleen in het geheugen en is weg zodra je stopt, de tijd om is of je dit scherm verlaat.</p>
+      <p><b>Via internet</b>: de versleutelde stukken gaan langs ntfy.sh, een gratis doorgeefdienst. Die bewaart ze niet en kan ze niet lezen, maar ziet wel je IP-adres en wanneer er iets gaat. Werkt op elk netwerk.</p>
+      <p><b>Rechtstreeks</b>: een directe verbinding tussen de twee apparaten, zonder dienst ertussen. De pagina toont een QR-code voor Tools en daarna toont Tools er een voor de webcam van de computer. Standaard alleen op hetzelfde netwerk; bij de instellingen kun je een STUN-server toestaan voor andere netwerken.</p>
+      <p>Zet <b>Gevoelig</b> aan voor een wachtwoord of sleutel: aan de andere kant staat het dan verborgen, het klembord van de telefoon toont geen voorbeeld en wordt na de ingestelde tijd weer leeggemaakt (ook als je intussen iets anders kopieerde). Zie je op beide schermen dezelfde controlecode, dan delen jullie dezelfde sleutel.</p>
+    </div></details>
+  </template></main>
+</section>
+<section class="screen" id="s-klembordset">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Klembord delen instellen</h1></div>
+  <main><template class="ui-later">
+    <div class="card">
+      <label class="f" for="kbs-min">Een sessie stopt vanzelf na</label>
+      <select class="sel" id="kbs-min" onchange="kbsBewaar()">
+        <option value="5">5 minuten</option>
+        <option value="10">10 minuten</option>
+        <option value="15">15 minuten</option>
+        <option value="30">30 minuten</option>
+        <option value="60">Een uur</option>
+      </select>
+      <div class="sw"><span>Ontvangen tekst meteen op het klembord<small>Als dit scherm open is; anders tik je op Kopiëren</small></span><button class="tg" id="kbs-vanzelf" role="switch" aria-checked="true" aria-label="Ontvangen tekst meteen op het klembord" onclick="togUi(this);kbsBewaar()"></button></div>
+      <label class="f" for="kbs-wis">Klembord leegmaken na een gevoelige tekst</label>
+      <select class="sel" id="kbs-wis" onchange="kbsBewaar()">
+        <option value="30">Na 30 seconden</option>
+        <option value="60">Na een minuut</option>
+        <option value="120">Na 2 minuten</option>
+        <option value="300">Na 5 minuten</option>
+        <option value="0">Niet leegmaken</option>
+      </select>
+    </div>
+    <div class="card">
+      <h2>Rechtstreeks</h2>
+      <div class="sw"><span>Ook via een ander netwerk<small>Gebruikt de STUN-server van Google om je adres op internet te vinden; Google ziet dan je IP-adres, niet wat je deelt. Uit: alleen op hetzelfde netwerk.</small></span><button class="tg" id="kbs-stun" role="switch" aria-checked="false" aria-label="Rechtstreeks ook via een ander netwerk" onclick="togUi(this);kbsBewaar()"></button></div>
+    </div>
+  </template></main>
+</section>
+<div class="vpscan" id="kb-cam" role="dialog" aria-modal="true" aria-label="QR-code scannen">
+  <video id="kb-video" playsinline muted aria-hidden="true" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+  <p id="kb-cammsg" role="status" aria-live="polite">Camera starten…</p>
+  <button class="big ghost" type="button" onclick="kbCamDicht()">Annuleren</button>
+</div>

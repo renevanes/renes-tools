@@ -1432,6 +1432,10 @@ public class MainActivity extends Activity {
             camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
             js("onVpnCamera", camAllowed ? "true" : "false");
         }
+        if (req == KlembordBridge.REQ_CAM) {
+            camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            js("onKlembordCamera", camAllowed ? "true" : "false");
+        }
     }
 
     /** WebView: alleen camera (voor de QR-code van de VPN) en alleen als de app daar net zelf om vroeg. */
