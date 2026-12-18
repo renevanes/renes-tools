@@ -17,7 +17,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
 
     // Volume per podcast op Geluid: standaard uit
     await pg.evaluate(() => show('podsetvolume')); await pg.waitForTimeout(200);
-    ok(await pg.isVisible('#ps-pvk') && await pg.getAttribute('#ps-pv', 'aria-checked') === 'false', 'volume per podcast: kaart, standaard uit');
+    ok(await pg.opScherm('#ps-pvk') && await pg.getAttribute('#ps-pv', 'aria-checked') === 'false', 'volume per podcast: kaart, standaard uit');
     ok((await txt('#ps-pv-u')).startsWith('Uit'), 'uit: uitleg');
     await pg.click('#ps-pv'); await pg.waitForTimeout(80);
     ok(await pg.evaluate(() => Android._pv.aan === true) && await pg.getAttribute('#ps-pv', 'aria-checked') === 'true', 'aanzetten bewaard');

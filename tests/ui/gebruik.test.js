@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
       await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(250);
       const tag = scheme + ' ' + width + 'px';
 
-      ok(await pg.isVisible('#tile-gebruik'), tag + ': tegel Gebruik op het startscherm');
+      ok(await pg.opScherm('#tile-gebruik'), tag + ': tegel Gebruik op het startscherm');
       await pg.click('#tile-gebruik'); await pg.waitForTimeout(150);
       ok(await pg.evaluate(() => current === 'gebruik'), tag + ': scherm Gebruik opent');
 

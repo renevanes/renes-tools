@@ -107,10 +107,10 @@
 </section>
 <section class="screen" id="s-veiligdns">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Servercontrole</h1></div>
-  <main>
+  <main data-kaarttabs>
     <p class="hint">Een VPN op je telefoon zelf ziet welke servers apps opzoeken, en Tools vergelijkt die met lijsten van bekende spyware en stalkerware. Er hoort geen server bij: je internetverkeer gaat er gewoon buitenom en alles blijft op je telefoon.</p>
     <p class="note" id="bvd-oud" hidden>De Servercontrole werkt vanaf Android 10, met de nieuwste versie van Tools.</p>
-    <div class="card" id="bvd-kaart">
+    <div class="card" id="bvd-kaart" data-tab="Servercontrole">
       <div class="sw"><span>Servercontrole<small id="bvd-stand"></small></span><button class="tg" id="bvd-aan" role="switch" aria-checked="false" aria-label="Servercontrole" onclick="bvdZet(this)"></button></div>
       <p class="note" id="bvd-cijfers" role="status"></p>
       <p class="hint" id="bvd-grens">Een extra signaal, geen garantie: niet alles is te zien (zie Hoe werkt dit?). Een andere VPN kan niet tegelijk aan, en een enkele app (zoals een bank- of streamingapp) werkt niet met een VPN aan: zet hem dan even uit.</p>
@@ -121,12 +121,12 @@
       <p>Met de schakelaar hierboven, met Uitzetten in de melding van de Servercontrole, met de tegel VPN in de snelle instellingen, of bij VPN in de instellingen van Android. Lukt het opzoeken van servers een tijd niet, dan zet Tools hem zelf uit, zodat je internet gewoon blijft werken.</p>
       <button class="big ghost" id="bvd-vpn" type="button" onclick="bvOpen('vpn')">VPN-instellingen van Android</button>
     </div>
-    <h2>Per app</h2>
+    <h2 data-tab="Per app">Per app</h2>
     <p class="note" id="bvd-leeg"></p>
     <div id="bvd-apps"></div>
     <div id="bvd-meer" hidden></div>
     <button class="big ghost" id="bvd-wis" type="button" onclick="bvdWis()" hidden>Bijgehouden servers wissen</button>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+    <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Elke app vraagt eerst op waar een server staat (DNS). Die vragen lopen door een VPN die alleen op je telefoon bestaat. Android zegt bij welke app een vraag hoort; Tools noteert de naam van de server en stuurt de vraag daarna ongewijzigd door naar de DNS van je eigen netwerk.</p>
       <p>Bij een scan vergelijkt Tools de servers met de lijst van Echap (stalkerware) en de lijsten van onderzoekers zoals Amnesty International (spyware). Staat een server op zo'n lijst, dan zie je dat bij de bevindingen. De lijsten haalt Tools in hun geheel op; er gaat niets over jouw apps mee.</p>
       <p>Wat de controle niet ziet: een naam die kort ervoor al door een andere app werd opgezocht (Android onthoudt het antwoord even), apps die zelf versleuteld of bij een eigen DNS-server opzoeken, verbindingen rechtstreeks naar een IP-adres zonder naam, apps in een werkprofiel, en alles zolang Privé-DNS vast op een aanbieder staat of een andere VPN aan staat. Het is dus een extra signaal, geen garantie.</p>

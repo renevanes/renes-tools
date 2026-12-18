@@ -297,3 +297,6 @@ details.tg-groep>summary:focus-visible{outline:2px solid var(--primary);outline-
 /* Pagina's onder een lijst (uiPagDeel, 02-patronen.js) */
 .ui-pager .ui-pag-tel{flex-basis:100%;text-align:center;color:var(--muted);font-size:13px;margin-top:2px}
 .ui-pager[hidden]{display:none}
+.kt-paneel > .flabel.stgl:first-child{display:none}
+.hgtabwrap{margin:0 -4px 12px}
+#home-gtabs [role=tab].ob-hier{outline:2px solid var(--primary);outline-offset:-2px}

@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   const g = await groups();
   ok(!g.some(x => x.startsWith('Telefoon:')), 'geen losse groep Telefoon meer');
   ok(g.some(x => x.startsWith('Slim:') && x.endsWith('/skin')), 'skin achteraan in Slim (' + g.find(x => x.startsWith('Slim:')) + ')');
-  ok(await pg.isVisible('#tile-skin') && (await pg.textContent('#tile-skin-sub')).length > 0, 'tegel zichtbaar met uitleg');
+  ok(await pg.opScherm('#tile-skin') && (await pg.textContent('#tile-skin-sub')).length > 0, 'tegel zichtbaar met uitleg');
   await pg.click('#tile-skin'); ok(await pg.evaluate(() => Android._ho === true), 'tegel opent de skin');
   await pg.evaluate(() => { Android._ho = false; openTool('skin'); }); ok(await pg.evaluate(() => Android._ho === true), 'snelkoppeling opent de skin');
   // Eigen indeling zonder skin: komt bij de groep met de meeste tools uit Slim, niet in een nieuwe groep bovenaan

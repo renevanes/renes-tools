@@ -12,19 +12,21 @@ const { chromium } = require('playwright');
       const A = Android._pc;
       A.top = Array.from({ length: 25 }, (_, i) => ({ id: 'p' + i, feed: 'https://feeds.example.org/f' + i, title: 'Podcast ' + i, author: 'Maker ' + i, image: '', genre: 'Nieuws' }));
     });
-    // Nog niets gevolgd: meteen Ontdekken, met 10 populaire en "Meer tonen"
+    // Nog niets gevolgd: meteen Ontdekken, met populaire in pagina's (geen lange lijst)
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => pcTab === 'discover') && await pg.isVisible('#pc-q'), 'leeg: begint bij Ontdekken');
     ok(!(await pg.isVisible('#pc-from-spotify')), 'Spotify niet meer bovenaan');
-    ok((await pg.$$eval('#pc-list .srow', x => x.length)) === 10 && await pg.isVisible('#pc-list-more'), '10 populaire, met Meer tonen');
-    await pg.click('#pc-list-more'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#pc-list .srow', x => x.length)) === 20, 'meer tonen: 20');
+    ok((await pg.$$eval('#pc-list .srow', x => x.length)) === 15 && await pg.isVisible('#pc-list-more .ui-pager'), '15 populaire, met paginanummers');
     await pg.click('#pc-list .srow:nth-child(15) .sbtn'); await pg.waitForTimeout(300);
-    ok(await pg.evaluate(() => current === 'podcast' && pdPod.feed === 'https://feeds.example.org/f14'), 'de juiste podcast geopend (ook na Meer tonen)');
+    ok(await pg.evaluate(() => current === 'podcast' && pdPod.feed === 'https://feeds.example.org/f14'), 'de juiste podcast geopend');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
+    await pg.click('#pc-list-more [aria-label="Volgende pagina"]'); await pg.waitForTimeout(100);
+    await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => current === 'podcast' && pdPod.feed === 'https://feeds.example.org/f15'), 'volgende pagina: de juiste podcast geopend');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
     // Zoeken: weinig resultaten = geen Meer tonen; na volgen en terug blijf je bij je zoekresultaten
     await pg.fill('#pc-q', 'Podcast 3'); await pg.waitForTimeout(800);
-    ok((await pg.$$eval('#pc-list .srow', x => x.length)) >= 1 && !(await pg.isVisible('#pc-list-more')), 'weinig zoekresultaten: geen Meer tonen');
+    ok((await pg.$$eval('#pc-list .srow', x => x.length)) >= 1 && !(await pg.isVisible('#pc-list-more .ui-pager')), 'weinig zoekresultaten: geen paginanummers');
     await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(300);
     await pg.click('#pd-sub'); await pg.waitForTimeout(100);
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
@@ -56,14 +58,16 @@ const { chromium } = require('playwright');
     ok(top[0] < top[1] && top[1] < top[2], 'volgorde: Nieuwe afleveringen, Verder luisteren, Mijn podcasts');
     const nw = await pg.evaluate(() => { const c = $('#pc-new'), r = [...c.querySelectorAll('.pcep')].map(x => x.getBoundingClientRect()); return { n: r.length, onder: r.every((x, i) => !i || x.top >= r[i - 1].bottom - 1), wide: document.documentElement.scrollWidth, boven: r.length && r[0].top < 400 }; });
     ok(nw.n === 10 && nw.onder && nw.boven && nw.wide <= 390, 'nieuwe afleveringen: een lijst met 10 onder elkaar, meteen in beeld');
-    ok(await pg.isVisible('#pc-new-more') && (await pg.textContent('#pc-new-more')).trim() === 'Meer tonen', 'met Meer tonen');
-    await pg.click('#pc-new-more'); await pg.waitForTimeout(150);
-    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 20 && await pg.evaluate(() => document.activeElement === document.querySelectorAll('#pc-new .pcepb')[10]), 'Meer tonen: 20, de focus op de eerste nieuwe');
+    ok(await pg.isVisible('#pc-new-more') && (await pg.textContent('#pc-new-more')).trim() === 'Alles tonen', 'met Alles tonen');
     // De speler tekent Luisteren opnieuw als er iets anders gaat spelen (pcPoll): de focus blijft op dezelfde rij
-    ok(await pg.evaluate(() => { pcRenderListen(); return document.activeElement === document.querySelectorAll('#pc-new .pcepb')[10]; }), 'opnieuw tekenen: de focus blijft op die rij');
+    await pg.focus('#pc-new .pcep:nth-child(4) .pcepb');
+    ok(await pg.evaluate(() => { pcRenderListen(); return document.activeElement === document.querySelectorAll('#pc-new .pcepb')[3]; }), 'opnieuw tekenen: de focus blijft op die rij');
     // Schuift de lijst (de bovenste verdwijnt), dan blijft de focus op dezelfde aflevering, niet op dezelfde plek
     ok(await pg.evaluate(() => { const k = document.activeElement.closest('.pcep').dataset.key, eerste = document.querySelector('#pc-new .pcep').dataset.key;
       Android.podLatestHide(eerste); pcRenderNew(); const nu = document.activeElement.closest('.pcep'); return !!k && nu && nu.dataset.key === k; }), 'lijst schuift: de focus blijft op dezelfde aflevering');
+    await pg.click('#pc-new-more'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'podlijst' && document.querySelectorAll('#pcx-new .pcep').length === Math.min(15, pcNew.length)), 'Alles tonen: de hele lijst in pagina\'s op een eigen scherm');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => !!document.querySelector('#pc-new-fla #pc-refresh')) && await pg.isVisible('#pc-refresh'), 'bijwerken (↻) bij Nieuwe afleveringen');
     ok(await pg.isVisible('#pc-cont-rij') && !(await pg.isVisible('#pc-cont')) && (await pg.textContent('#pc-cont-rij-t')) === 'Verder luisteren · 5', 'verder luisteren: één regel met het aantal');
     ok((await pg.textContent('#pc-cont-rij-s')).includes('Aflevering 0'), 'de regel noemt waar je het laatst in bezig was');

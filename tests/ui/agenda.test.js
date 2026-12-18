@@ -11,7 +11,7 @@ const path = require('path');
     await page.waitForTimeout(250);
 
     ok(await page.evaluate(() => HOME_DEFAULT.groups.find(g => g.name === 'Dag & gezondheid').tools.includes('agenda') && TILE_TOOL['tile-agenda'] === 'agenda' && !!TOOLS.agenda && UI_TOOL_ICONS.agenda === 'calendar'), 'aangemeld: Dag & gezondheid, TOOLS, pictogram');
-    ok(await page.isVisible('#tile-agenda') && (await page.textContent('#tile-agenda')).includes('Agenda'), 'tegel op het startscherm');
+    ok(await page.opScherm('#tile-agenda') && (await page.textContent('#tile-agenda')).includes('Agenda'), 'tegel op het startscherm');
     await page.click('#tile-agenda');
     await page.waitForTimeout(150);
     ok(await page.evaluate(() => current === 'agenda'), 'tegel opent Agenda');

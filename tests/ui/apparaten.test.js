@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
     const tag = ' (' + scheme + ')';
-    ok(await pg.isVisible('#tile-apparaten') && (await pg.textContent('#tile-apparaten')).includes('Apparaten'), 'tegel op het startscherm' + tag);
+    ok(await pg.opScherm('#tile-apparaten') && (await pg.textContent('#tile-apparaten')).includes('Apparaten'), 'tegel op het startscherm' + tag);
     ok(await pg.evaluate(() => homeCfg().groups.find(g => g.name === 'Slim').tools.includes('apparaten') && TOOLS.apparaten[0] === 'Apparaten'), 'in de groep Slim en als snelkoppeling');
 
     // ---------- toestemming in context ----------

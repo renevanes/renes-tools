@@ -1,6 +1,6 @@
 // Weergave van Luisteren (wens van Rene, 05-12-2026: de nieuwe afleveringen voorop, en zoveel mogelijk zelf in te stellen):
 // Instellingen van Podcasts → Weergave. Volgorde en aan/uit van de blokken; Nieuwe afleveringen en Verder luisteren met
-// dezelfde keuzes (één regel of een lijst met 3 tot 30 en Meer tonen), Mijn podcasts als rij of raster en de volgorde
+// dezelfde keuzes (één regel of een lijst met 3 tot 30 en Alles tonen), Mijn podcasts als rij of raster en de volgorde
 // daarvan, het tabblad waarop Podcasts opent, Standaardweergave.
 const { chromium } = require('playwright');
 (async () => {
@@ -55,11 +55,11 @@ const { chromium } = require('playwright');
     ok(!(await pg.evaluate(() => $('#pc-subs').classList.contains('pcrow'))) && (await pg.$$eval('#pc-subs .pcsub', x => x.length)) === 9 && !(await pg.isVisible('#pc-subs-more')), s + 'raster: alle 9, geen Alle-knop');
     ok((await pg.$$eval('#pc-subs .pcsubw .t', x => x.map(e => e.textContent))).join(',') === 'Ananas,appel,banaan,Citroen,Druif,Kiwi,Mango,peer,Zebra', s + 'op naam (zonder op hoofdletters te letten)');
     ok(!(await pg.isVisible('#pc-cont-rij')) && (await pg.$$eval('#pc-cont .pcep', x => x.length)) === 5 && !(await pg.isVisible('#pc-cont-more')), s + 'Verder luisteren als lijst met 5');
-    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 5 && await pg.isVisible('#pc-new-more'), s + '5 nieuwe afleveringen, met Meer tonen');
-    await pg.click('#pc-new-more'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 10, s + 'Meer tonen: 5 erbij');
-    await pg.evaluate(() => { show('home'); show('podcasts'); }); await pg.waitForTimeout(200);
-    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 5, s + 'weg uit Podcasts en terug: weer kort');
+    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 5 && await pg.isVisible('#pc-new-more'), s + '5 nieuwe afleveringen, met Alles tonen');
+    await pg.click('#pc-new-more'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'podlijst' && document.querySelectorAll('#pcx-new .pcep').length === Math.min(15, pcNew.length)), s + 'Alles tonen: de hele lijst in pagina\'s');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
+    ok((await pg.$$eval('#pc-new .pcep', x => x.length)) === 5, s + 'terug: Luisteren blijft kort');
     // Andere volgorde van Mijn podcasts
     await pg.evaluate(() => pwZet('mijnVolg', 'recent'));
     ok((await pg.textContent('#pc-subs .pcsubw:first-child .t')) === 'banaan', s + 'nieuwste aflevering eerst');
@@ -68,24 +68,23 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => pwZet('mijnVolg', 'gevolgd'));
     ok((await pg.textContent('#pc-subs .pcsubw:first-child .t')) === 'Zebra', s + 'in de volgorde waarin je ze ging volgen');
 
-    // Nieuwe afleveringen als één regel (met ↻ erin) die de hele lijst opent; Verder luisteren met 3 en Meer tonen
+    // Nieuwe afleveringen als één regel (met ↻ erin) die de hele lijst opent; Verder luisteren met 3 en Alles tonen
     await pg.evaluate(() => { pwMove('mijn', 1); pwMove('mijn', 1); pwToon('nieuw', 'regel'); pwToon('verder', '3'); }); await pg.waitForTimeout(100);
     ok((await blokken()) === 'nieuw,verder,mijn' && (await ververs()) === 'pc-new-rfla', s + 'Nieuwe afleveringen als regel: ↻ in die regel');
-    ok(await pg.isVisible('#pc-new-rij') && !(await pg.isVisible('#pc-new')) && !(await pg.isVisible('#pc-new-more')), s + 'als regel: geen lijst en geen Meer tonen');
+    ok(await pg.isVisible('#pc-new-rij') && !(await pg.isVisible('#pc-new')) && !(await pg.isVisible('#pc-new-more')), s + 'als regel: geen lijst en geen Alles tonen');
     const eerste = await pg.evaluate(() => ({ n: pcNew.length, s: pcNew[0].ep.title + ' · ' + pcNew[0].pod.title }));
     ok(eerste.n > 5 && (await txt('#pc-new-rij-t')) === 'Nieuwe afleveringen · ' + eerste.n && (await txt('#pc-new-rij-s')) === eerste.s, s + 'de regel: het aantal en de nieuwste (' + await txt('#pc-new-rij-s') + ')');
     const rb = await pg.$eval('#pc-refresh', e => e.getBoundingClientRect()), rr = await pg.$eval('#pc-new-rij', e => e.getBoundingClientRect());
     ok(rb.width >= 44 && rb.height >= 44 && rb.left >= rr.right - 1 && rb.top >= rr.top - 1 && rb.bottom <= rr.bottom + 1, s + '↻ naast de regel, groot genoeg');
     await pg.click('#pc-new-rij'); await pg.waitForTimeout(200);
-    ok(await pg.evaluate(() => current === 'podlijst') && (await txt('#pcx-h1')) === 'Nieuwe afleveringen' && (await pg.$$eval('#pcx-new .pcep', x => x.length)) === eerste.n, s + 'de regel opent de hele lijst');
+    ok(await pg.evaluate(() => current === 'podlijst') && (await txt('#pcx-h1')) === 'Nieuwe afleveringen' && (await pg.$$eval('#pcx-new .pcep', x => x.length)) === Math.min(15, eerste.n), s + 'de regel opent de hele lijst (in pagina\'s)');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podcasts'), s + 'terug op Luisteren');
-    ok(!(await pg.isVisible('#pc-cont-rij')) && (await pg.$$eval('#pc-cont .pcep', x => x.length)) === 3 && await pg.isVisible('#pc-cont-more'), s + 'Verder luisteren: 3, met Meer tonen');
-    await pg.click('#pc-cont-more'); await pg.waitForTimeout(100);
-    ok((await pg.$$eval('#pc-cont .pcep', x => x.length)) === 5 && !(await pg.isVisible('#pc-cont-more')), s + 'Meer tonen: de rest erbij');
-    ok(await pg.evaluate(() => document.activeElement === document.querySelectorAll('#pc-cont .pcepb')[3]), s + 'de focus op de eerste nieuwe rij');
-    await pg.evaluate(() => { show('home'); show('podcasts'); }); await pg.waitForTimeout(200);
-    ok((await pg.$$eval('#pc-cont .pcep', x => x.length)) === 3, s + 'weg uit Podcasts en terug: Verder luisteren weer kort');
+    ok(!(await pg.isVisible('#pc-cont-rij')) && (await pg.$$eval('#pc-cont .pcep', x => x.length)) === 3 && await pg.isVisible('#pc-cont-more'), s + 'Verder luisteren: 3, met Alles tonen');
+    await pg.click('#pc-cont-more'); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => current === 'podlijst' && $('#pcx-h1').textContent === 'Verder luisteren' && document.querySelectorAll('#pcx-new .pcep').length === 5), s + 'Alles tonen: de hele lijst op een eigen scherm');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
+    ok((await pg.$$eval('#pc-cont .pcep', x => x.length)) === 3, s + 'terug: Verder luisteren blijft kort');
     await pg.evaluate(() => show('podset')); await pg.waitForTimeout(150);
     ok((await txt('#ps-sum-weergave')) === 'Nieuwe afleveringen bovenaan · Nieuwe afleveringen als één regel', s + 'stand: ' + await txt('#ps-sum-weergave'));
     await pg.evaluate(() => { pwToon('verder', 'regel'); });

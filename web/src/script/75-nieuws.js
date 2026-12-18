@@ -109,7 +109,8 @@ function nwRender(){
   }
   const namen = nwNamen(), beelden = nwBeeldenAan();
   // Geen lange lijst (wens van Rene, 18-12-2026): één pagina tegelijk; op de laatste pagina Oudere berichten laden
-  const pag = uiPagDeel('nw', lijst, nwRender), meer = pag.html + (pag.pag === pag.n - 1 ? nwOuderKnop() : '');
+  if (nw.naarOud) { const i = lijst.findIndex(a => a.id === nw.naarOud); nw.naarOud = null; if (i >= 0) uiPag.nw = Math.floor(i / uiPagGrootte()); }
+  const pag = uiPagDeel('nw', lijst, nwRender), meer = pag.html + (pag.pag === pag.n - 1 || nw.ouderBezig ? nwOuderKnop() : '');
   const open = lijst.filter(a => !nw.gelezen.has(a.id)).length;
   const kop = open ? '<div class="flabel pcfl nw-kop"><span>' + esc(tn(open, 'Eén ongelezen', '{n} ongelezen')) + '</span><button class="linkish" id="nw-allesgelezen" onclick="nwAllesGelezen()">' + esc(t('Alles als gelezen markeren')) + '</button></div>' : '';
   uiHtml(el, kop + '<div class="card nw-lijst">' + pag.rijen.map(a => nwRij(a, namen, beelden)).join('') + '</div>' + meer);
@@ -137,7 +138,7 @@ function nwOuder(halen){
   if (r.error) { toast(r.error); return; }
   const nieuw = (r.artikelen || []).filter(a => !nw.ouder.some(o => o.id === a.id));
   nw.ouder = nw.ouder.concat(nieuw);
-  if (nieuw.length) uiPag.nw = (uiPag.nw || 0) + 1; // de oudere staan op de volgende pagina
+  if (nieuw.length) nw.naarOud = nieuw[0].id; // naar de pagina met het eerste oudere bericht
   // niets (meer) in het archief: een bron met een sitemap kan verder terug op de site zelf
   if (nieuw.length < 60 && r.halen && halen !== false && typeof Android.nieuwsOuderHalen === 'function') {
     nw.ouderBezig = true; nwRender();

@@ -613,14 +613,18 @@ function aiRenderData(){
   const list = $('#aid-list'); if (!list) return;
   const perm = aiSt.perm || {}, zoek = aiReady('zoek');
     $('#aid-need').innerHTML = zoek ? '' : '<p class="note">' + esc(t('Voor zoeken in notities, gesprekken en berichten is het model voor slim zoeken nodig ({staat}).', { staat: t(((aiSt.models || []).find(m => m.id === 'zoek') || {}).state === 'running' ? 'wordt gedownload' : 'nog niet gedownload') })) + ' <button class="linkish" style="display:inline;padding:0" onclick="jumpTo(\'aisetsearch\')">Naar Slim zoeken</button> ' + esc(t('Vragen over Gebruik, Apparaten, Agenda, wat je vannacht zei en je Check-in werken ook zonder.')) + '</p>';
-  list.innerHTML = AI_SRC.map(s => {
+  // Twee tabbladen (wens van Rene, 18-12-2026: geen lange pagina's): berichten en notities, en je dag
+  const rij = s => {
     const k = s[0], on = aiSrcOn(k), ok = perm[k] !== false;
     const need = !ok ? (k === 'wa' ? '<button class="linkish" style="display:inline;padding:0" onclick="jumpTo(\'chats\')">Maak eerst je chats leesbaar</button>'
       : k === 'gebruik' ? '<button class="linkish" style="display:inline;padding:0" onclick="jumpTo(\'gebruik\')">Zet eerst Gebruik bijhouden aan</button>'
       : '<button class="linkish" style="display:inline;padding:0" onclick="Android.permRequest(\'' + AI_PERM[k] + '\')">Toegang geven</button>') : '';
     return '<div class="sw"><span>' + uiIcon(s[2]) + ' ' + esc(s[1]) + '<small id="aid-d-' + k + '">' + esc(t(s[4] || s[3]) + (on && !ok ? ' ' + t('Staat aan, maar de app mag er nog niet bij.') : '')) + '</small>' + (on && !ok ? '<small>' + need + '</small>' : '') + '</span>' +
       '<button class="tg' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(s[1]) + '" aria-describedby="aid-d-' + k + '" onclick="aiSrcToggle(\'' + k + '\')"></button></div>';
-  }).join('');
+  };
+  const DAG = ['sleep', 'checkin', 'gebruik', 'apparaten', 'agenda'];
+  $('#aid-l1').innerHTML = AI_SRC.filter(s => !DAG.includes(s[0])).map(rij).join('');
+  $('#aid-l2').innerHTML = AI_SRC.filter(s => DAG.includes(s[0])).map(rij).join('');
   $('#aid-index').innerHTML = zoek && aiSt.index ? aiIndexHtml('aid-ix-sub') : '';
   // Precies wat er per bron gelezen wordt (de korte regel staat bij de schakelaar): onder Wat precies?
   uiHtml($('#aid-more'), AI_SRC.map(x => '<li><b>' + esc(x[1]) + '</b><div class="aid-d" translate="no">' + esc(t(x[3])) + '</div></li>').join(''));

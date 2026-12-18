@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     const tekst = async s => (await pg.textContent(s)) || '';
 
     // Tegel en op slot: het centrale slotscherm (Bankzaken heeft geen eigen slotscherm of ontgrendelknop)
-    ok(await pg.isVisible('#tile-bank'), 'tegel Bankzaken zichtbaar');
+    ok(await pg.opScherm('#tile-bank'), 'tegel Bankzaken zichtbaar');
     await pg.click('#tile-bank'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => tsZichtbaar() && ts.tool === 'bank' && current !== 'bank'), 'begint op slot: eerst het slotscherm');
     ok(await pg.locator('#s-bank button', { hasText: 'Ontgrendelen' }).count() === 0, 'geen eigen ontgrendelknop');

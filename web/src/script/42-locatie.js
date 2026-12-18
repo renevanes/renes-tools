@@ -22,9 +22,9 @@ function lcRender(){
   const row = (p, kind, i) => '<div class="srow"><button class="sbtn" onclick="lcPickSaved(\'' + kind + '\',' + i + ')"><span class="vpic" aria-hidden="true">' + uiIcon(kind === 'p' ? 'star' : 'clock') + '</span><span class="stxt"><b>' + esc(p.name || lcFmt(p.lat, p.lng)) + '</b><small>' + esc(lcFmt(p.lat, p.lng)) + '</small></span></button>' +
     (kind === 'p' ? '<button class="mini" style="float:none;margin-right:6px" onclick="lcDelPlace(' + i + ')" aria-label="' + t('{naam} verwijderen', { naam: esc(p.name) }) + '">✕</button>' : '') + '</div>';
   const pl = st.places || [], rc = st.recent || [];
-  $('#lc-placeswrap').style.display = pl.length ? 'block' : 'none';
+  $('#lc-placeswrap').hidden = !pl.length;
   $('#lc-places').innerHTML = pl.map((p, i) => row(p, 'p', i)).join('');
-  $('#lc-recentwrap').style.display = rc.length ? 'block' : 'none';
+  $('#lc-recentwrap').hidden = !rc.length;
   $('#lc-recent').innerHTML = rc.map((p, i) => row(p, 'r', i)).join('');
   if (!lcPt && st.lat != null) lcSet(st.lat, st.lng, st.name || '', false);
 }
@@ -129,3 +129,5 @@ function refreshLocTile(){
   const st = rdJson(Android.locState(), {});
   el.textContent = st.on ? String(st.name || lcFmt(st.lat, st.lng)) : t('Zelf je locatie bepalen');
 }
+/* De kaart staat op een eigen tabblad (geen lang scherm): zichtbaar geworden = opnieuw meten, anders blijft hij grijs */
+document.addEventListener('uitab', () => { if (current === 'loc' && lcMap) setTimeout(() => { lcMap.invalidateSize(); lcDraw(); }, 0); });

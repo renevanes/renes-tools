@@ -4,9 +4,9 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Locatie kiezen</h1>
   </div>
-  <main>
+  <main data-kaarttabs>
     <!-- Eenmalig instellen -->
-    <div class="card setup" id="lc-setup" hidden>
+    <div class="card setup" id="lc-setup" data-tab="Instellen" hidden>
       <h2>Eenmalig instellen</h2>
       <p class="note" style="margin-top:0">Android laat alleen een app die je zelf aanwijst de locatie doorgeven. Dat gaat via de ontwikkelaarsopties:</p>
       <ol class="spsteps">
@@ -18,7 +18,7 @@
       <p class="note" id="lc-setup-state" role="status" aria-live="polite"></p>
     </div>
 
-    <div class="card" id="lc-status">
+    <div class="card" id="lc-status" data-tab="Plek kiezen">
       <div class="row" style="align-items:center;gap:14px">
         <span class="vpdot" id="lc-dot" aria-hidden="true"></span>
         <div style="flex:1;min-width:0"><b id="lc-title">Echte locatie</b><small class="note" style="display:block;margin:0" id="lc-sub" role="status" aria-live="polite"></small></div>
@@ -42,14 +42,14 @@
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="lc-jitter" onchange="Android.locJitter(this.checked)"> Een paar meter bewegen (natuurlijker)</label>
     </div>
 
-    <div id="lc-placeswrap" style="display:none">
+    <div id="lc-placeswrap" data-tab="Bewaard" hidden>
       <div class="flabel" style="margin:4px 2px 8px">Bewaarde plekken</div>
       <div class="card stations" id="lc-places"></div>
     </div>
-    <div id="lc-recentwrap" style="display:none">
+    <div id="lc-recentwrap" data-tab="Recent" hidden>
       <div class="flabel" style="margin:4px 2px 8px">Laatst gebruikt</div>
       <div class="card stations" id="lc-recent"></div>
     </div>
-    <p class="note" style="margin:4px 4px 16px">Alle apps zien dan deze plek, ook Tools zelf (routes, automatiseringen, wifi-herkenning van de VPN). Sommige apps (bank, spellen) merken dat de locatie zelf gekozen is. Je echte locatie komt terug zodra je stopt.</p>
+    <p class="note" data-tabvast style="margin:4px 4px 16px">Alle apps zien dan deze plek, ook Tools zelf (routes, automatiseringen, wifi-herkenning van de VPN). Sommige apps (bank, spellen) merken dat de locatie zelf gekozen is. Je echte locatie komt terug zodra je stopt.</p>
   </main>
 </section>

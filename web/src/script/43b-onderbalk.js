@@ -210,6 +210,18 @@ function obTegelDoel(s){
   if (buur && TILE_TOOL[buur.id] === s.id) return null;
   return { soort: 'tegel', el: best.el, doel: tk, na };
 }
+/* Even stil boven het tabblad van een andere groep (startscherm met groepen als tabbladen): die groep gaat open, zodat je
+   de tegel daar tussen de andere kunt loslaten */
+const OB_TAB_MS = 450;
+function obGroepTab(s){
+  const tabs = s.van === 'tegel' && s.bron.classList.contains('tile') && typeof current !== 'undefined' && current === 'home' ? [...document.querySelectorAll('#home-gtabs [role=tab]')] : [];
+  const b = tabs.find(x => { const r = x.getBoundingClientRect(); return r.width && s.x >= r.left && s.x <= r.right && s.y >= r.top && s.y <= r.bottom; });
+  tabs.forEach(x => x.classList.toggle('ob-hier', x === b && x.getAttribute('aria-selected') !== 'true'));
+  if (!b || b.getAttribute('aria-selected') === 'true') { clearTimeout(s.tabTimer); s.tabOp = null; return; }
+  if (s.tabOp === b.id) return;
+  clearTimeout(s.tabTimer); s.tabOp = b.id;
+  s.tabTimer = setTimeout(() => { if (obSleep !== s) return; homeTab(+b.id.replace('home-gtab-', '')); b.classList.remove('ob-hier'); s.tabOp = null; }, OB_TAB_MS);
+}
 /* Waar laat je los? In (of vlak boven) de balk: die plek; is hij vol, dan de plek die hij vervangt.
    Vanuit de balk ver genoeg omhoog: weghalen. */
 function obDoel(s){
@@ -223,6 +235,7 @@ function obDoel(s){
   s.doel = null;
   if (!nav.getClientRects().length || !obMag(s.id) || s.y < r.top - 24) {
     if (s.van === 'balk' && s.y < r.top - 56) { s.doel = { soort: 'weg' }; document.body.classList.add('ob-weg'); return; }
+    obGroepTab(s);
     const d = obTegelDoel(s);
     if (d) { d.el.classList.add(d.na ? 'ob-na' : 'ob-voor'); s.doel = d; }
     return;
@@ -254,8 +267,9 @@ function obLaat(e){
 function obLos(){
   const s = obSleep; obSleep = null;
   if (!s) return;
-  clearTimeout(s.timer); cancelAnimationFrame(s.raf);
+  clearTimeout(s.timer); clearTimeout(s.tabTimer); cancelAnimationFrame(s.raf);
   if (s.bron) s.bron.classList.remove('ob-op', 'ob-leeg');
+  document.querySelectorAll('#home-gtabs .ob-hier').forEach(el => el.classList.remove('ob-hier'));
   document.querySelectorAll('#home-groups .tile.ob-voor, #home-groups .tile.ob-na').forEach(el => el.classList.remove('ob-voor', 'ob-na'));
   if (s.geest) s.geest.remove();
   document.body.classList.remove('ob-klaar', 'ob-sleept', 'ob-weg');

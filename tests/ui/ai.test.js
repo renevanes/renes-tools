@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    ok(await pg.isVisible('#tile-ai') && (await pg.textContent('#tile-ai b')) === 'Assistent', 'tegel Assistent op het startscherm');
+    ok(await pg.opScherm('#tile-ai') && (await pg.textContent('#tile-ai b')) === 'Assistent', 'tegel Assistent op het startscherm');
     await pg.click('#tile-ai'); await pg.waitForTimeout(300);
     // Nog geen model: kiezen en downloaden
     ok(await pg.isVisible('#ai-setup') && (await pg.getAttribute('#ai-in', 'placeholder')).includes('instellingen'), 'zonder model: uitleg en modelkeuze (vragen over de instellingen kan wel)');

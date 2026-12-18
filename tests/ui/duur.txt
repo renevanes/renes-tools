@@ -1,4 +1,5 @@
 # Duur per interfacetest in seconden (12 tegelijk op 4 kernen). run-ui.sh start de langste eerst; bijwerken: UI_DUUR_BIJWERKEN=1 ./tests/run-ui.sh
+90 geen-lange-schermen.test.js
 119 solo-alle-tools.test.js
 111 ai-opdrachten.test.js
 109 kwaadaardig-en.test.js
@@ -203,7 +204,7 @@
 11 auto.test.js
 11 facturen-opnieuw-controleren.test.js
 11 formulier-concept.test.js
-11 home-inklappen.test.js
+11 home-tabbladen.test.js
 11 koppelingen.test.js
 11 stamgegevens-herkennen-hulp.test.js
 10 auto2.test.js

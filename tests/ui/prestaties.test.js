@@ -12,7 +12,7 @@ const GRENS = {
   domStart: 10000,       // elementen na het starten: 7.782 (10-12-2026: 9.330)
   brugStart: 100,        // brugaanroepen tot en met uiReady + 1,5 s: 51
   startMs: 5000,         // tot uiReady: ±300 ms op een ontwikkelmachine
-  notesMs: 3000,         // Notities openen met 5000 notities: ±80 ms (was ±630 ms vóór de grens van 100 rijen)
+  notesMs: 3000,         // Notities openen met 5000 notities: ±80 ms (was ±630 ms vóór de grens van 100 rijen; nu pagina's van 15)
 };
 const N = 5000;
 const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
@@ -70,26 +70,25 @@ const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
     const ms = await open('notes');
     await page.waitForTimeout(300);
     const rijen = () => page.evaluate(() => document.querySelectorAll('#notes-list .nrow').length);
-    ok(await rijen() === 100, colorScheme + ': Notities met ' + N + ' notities tekent 100 rijen (' + await rijen() + ')');
+    ok(await rijen() === 15, colorScheme + ': Notities met ' + N + ' notities tekent één pagina van 15 rijen (' + await rijen() + ')');
     ok(ms <= GRENS.notesMs * WACHT, colorScheme + ': Notities openen ' + ms + ' ms (grens ' + GRENS.notesMs + ')');
-    ok(await page.isVisible('#notes-meer .notes-verder'), colorScheme + ': knop Meer tonen');
-    await page.click('#notes-meer .notes-verder'); await page.waitForTimeout(100);
-    ok(await rijen() === 200, colorScheme + ': Meer tonen: 100 rijen erbij (' + await rijen() + ')');
-    ok(await page.evaluate(() => document.activeElement === document.querySelectorAll('#notes-list .nrow')[100]), colorScheme + ': focus op de eerste nieuwe rij');
-    // Terug uit een notitie houdt wat er stond; opnieuw openen vanaf het startscherm begint weer bij 100
-    await page.evaluate(() => openNote('p150')); await page.waitForTimeout(150);
-    ok(await page.evaluate(() => current) === 'note', colorScheme + ': notitie 150 te openen');
+    ok(await page.isVisible('#notes-meer .ui-pager'), colorScheme + ': paginanummers onder de lijst');
+    await page.click('#notes-meer [aria-label="Volgende pagina"]'); await page.waitForTimeout(100);
+    ok(await rijen() === 15 && (await page.textContent('#notes-meer')).includes('16–30'), colorScheme + ': volgende pagina: rij 16–30');
+    // Terug uit een notitie houdt de pagina; opnieuw openen vanaf het startscherm begint weer bij pagina 1
+    await page.evaluate(() => openNote('p20')); await page.waitForTimeout(150);
+    ok(await page.evaluate(() => current) === 'note', colorScheme + ': notitie 20 te openen');
     await page.evaluate(() => goBack()); await page.waitForTimeout(200);
-    ok(await page.evaluate(() => current) === 'notes' && await rijen() === 200, colorScheme + ': terug uit de notitie: nog 200 rijen (' + await rijen() + ')');
+    ok(await page.evaluate(() => current) === 'notes' && (await page.textContent('#notes-meer')).includes('16–30'), colorScheme + ': terug uit de notitie: nog op pagina 2');
     await open('notes'); await page.waitForTimeout(100);
-    ok(await rijen() === 100, colorScheme + ': opnieuw openen: weer 100 rijen');
+    ok((await page.textContent('#notes-meer')).includes('1–15'), colorScheme + ': opnieuw openen: weer pagina 1');
     // Zoeken vindt ook wat (nog) niet getekend was
     await page.fill('#notes-search', 'Proef 4999'); await page.evaluate(() => renderNotes()); await page.waitForTimeout(100);
-    ok(await rijen() === 1 && !(await page.isVisible('#notes-meer .notes-verder')), colorScheme + ': zoeken vindt notitie 4999, zonder Meer tonen');
+    ok(await rijen() === 1 && !(await page.isVisible('#notes-meer .ui-pager')), colorScheme + ': zoeken vindt notitie 4999, zonder paginanummers');
     await page.fill('#notes-search', ''); await page.evaluate(() => renderNotes());
     // Weinig notities: geen knop
     await page.evaluate(() => notesFilter('lists')); await page.waitForTimeout(50);
-    ok(await rijen() <= 100, colorScheme + ': filter Lijsten begrensd (' + await rijen() + ')');
+    ok(await rijen() <= 15, colorScheme + ': filter Lijsten begrensd (' + await rijen() + ')');
     await page.evaluate(() => notesFilter('all'));
 
     await open('contacts'); await page.waitForTimeout(400);
@@ -100,8 +99,8 @@ const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
     ok(hi > 0 && hi <= 200, colorScheme + ': Meldingsgeschiedenis tekent hooguit 200 meldingen (' + hi + ')');
     await open('nieuws'); await page.waitForTimeout(600);
     const nwr = await page.evaluate(() => document.querySelectorAll('#nw-lijst .nw-rij').length);
-    ok(nwr > 0 && nwr <= 60, colorScheme + ': Nieuws met ' + N + ' artikelen tekent hooguit 60 rijen (' + nwr + ')');
-    // SMS-backup: duizenden gesprekken in delen van 200, met Meer tonen
+    ok(nwr > 0 && nwr <= 25, colorScheme + ': Nieuws met ' + N + ' artikelen tekent hooguit 25 rijen (' + nwr + ')');
+    // SMS-backup: duizenden gesprekken in pagina's
     await page.evaluate((N) => {
       const A = Android; A._sms.perm = true; A._smsDemo();
       const c = A._sms.convs, cs = [];
@@ -110,25 +109,24 @@ const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
     }, N);
     await open('sms'); await page.waitForTimeout(300);
     const smsRijen = () => page.evaluate(() => document.querySelectorAll('#sms-list > button').length);
-    ok(await smsRijen() === 200, colorScheme + ': SMS-backup met ' + N + ' gesprekken tekent 200 rijen (' + await smsRijen() + ')');
-    await page.click('#sms-meer .sms-verder'); await page.waitForTimeout(100);
-    ok(await smsRijen() === 400, colorScheme + ': SMS-backup Meer tonen: 200 rijen erbij (' + await smsRijen() + ')');
-    ok(await page.evaluate(() => document.activeElement === document.querySelectorAll('#sms-list > button')[200]), colorScheme + ': SMS-backup: focus op de eerste nieuwe rij');
+    ok(await smsRijen() === 15, colorScheme + ': SMS-backup met ' + N + ' gesprekken tekent één pagina (' + await smsRijen() + ')');
+    await page.click('#sms-meer [aria-label="Volgende pagina"]'); await page.waitForTimeout(100);
+    ok(await smsRijen() === 15 && (await page.textContent('#sms-meer')).includes('16–30'), colorScheme + ': SMS-backup: volgende pagina');
     await page.evaluate(() => onSmsChanged()); await page.waitForTimeout(100);
-    ok(await smsRijen() === 400, colorScheme + ': SMS-backup: opnieuw laden in het scherm houdt Meer tonen (' + await smsRijen() + ')');
+    ok((await page.textContent('#sms-meer')).includes('16–30'), colorScheme + ': SMS-backup: opnieuw laden in het scherm houdt de pagina');
     await page.evaluate(() => { show('smschat'); goBack(); }); await page.waitForTimeout(150);
-    ok(await smsRijen() === 400, colorScheme + ': SMS-backup: terug uit een gesprek houdt Meer tonen (' + await smsRijen() + ')');
+    ok((await page.textContent('#sms-meer')).includes('16–30'), colorScheme + ': SMS-backup: terug uit een gesprek houdt de pagina');
     await page.fill('#sms-search', 'zz'); await page.evaluate(() => smsSearchDo('zz')); await page.waitForTimeout(400);
-    ok(!(await page.isVisible('#sms-meer .sms-verder')), colorScheme + ': SMS-backup: tijdens zoeken geen Meer tonen');
+    ok(!(await page.isVisible('#sms-meer .ui-pager')), colorScheme + ': SMS-backup: tijdens zoeken niet de pagina\'s van de gesprekken');
     await page.fill('#sms-search', ''); await page.evaluate(() => smsSearchDo(''));
     await open('sms'); await page.waitForTimeout(200);
-    ok(await smsRijen() === 200, colorScheme + ': SMS-backup: opnieuw openen begint weer bij 200 (' + await smsRijen() + ')');
+    ok((await page.textContent('#sms-meer')).includes('1–15'), colorScheme + ': SMS-backup: opnieuw openen begint weer bij pagina 1');
     await open('cpap');
     await page.selectOption('#cp-periode', 'all');
     const cpap = await page.evaluate(() => ({nachten: document.querySelectorAll('#cp-nachten button').length,
       maskers: document.querySelectorAll('#cp-maskers article').length}));
     ok(cpap.nachten === 30 && cpap.maskers === 12, colorScheme + ': CPAP tekent eerst 30 nachten en 12 maskers');
-    // E-reader: een grote boekenkast in delen van 60, met Meer tonen
+    // E-reader: een grote boekenkast in pagina's
     await page.evaluate((N) => {
       const A = Android, b0 = (A._erBooks && A._erBooks[0]) || { id: 'b', title: 'Boek', author: 'Auteur', chapters: ['1'], lengths: [1] };
       A._erBooks = Array.from({ length: N }, (_, i) => Object.assign({}, b0, { id: 'boek' + i, title: 'Boek ' + i, author: 'Auteur ' + (i % 50), last: Date.now() - i * 6e4, cover: false }));
@@ -136,17 +134,16 @@ const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
     await page.evaluate(() => { const e = document.getElementById('er-search'); if (e) e.value = ''; store.set('erFilter', 'all'); });
     const erMs = await open('ereader'); await page.waitForTimeout(200);
     const erRijen = () => page.evaluate(() => document.querySelectorAll('#er-list .er-book-open').length);
-    ok(await erRijen() === 60, colorScheme + ': E-reader met ' + N + ' boeken tekent 60 boeken (' + await erRijen() + ', ' + erMs + ' ms)');
-    await page.click('#er-meer .er-verder'); await page.waitForTimeout(100);
-    ok(await erRijen() === 120, colorScheme + ': E-reader Meer tonen: 60 boeken erbij (' + await erRijen() + ')');
-    ok(await page.evaluate(() => document.activeElement === document.querySelectorAll('#er-list .er-book-open')[60]), colorScheme + ': E-reader: focus op het eerste nieuwe boek');
+    ok(await erRijen() === 15, colorScheme + ': E-reader met ' + N + ' boeken tekent één pagina (' + await erRijen() + ', ' + erMs + ' ms)');
+    await page.click('#er-meer [aria-label="Volgende pagina"]'); await page.waitForTimeout(100);
+    ok(await erRijen() === 15 && (await page.textContent('#er-meer')).includes('16–30'), colorScheme + ': E-reader: volgende pagina');
     await page.evaluate(() => { show('erbook'); goBack(); }); await page.waitForTimeout(150);
-    ok(await erRijen() === 120, colorScheme + ': E-reader: terug uit een boek houdt Meer tonen (' + await erRijen() + ')');
+    ok((await page.textContent('#er-meer')).includes('16–30'), colorScheme + ': E-reader: terug uit een boek houdt de pagina');
     await page.fill('#er-search', 'Boek 4999'); await page.waitForTimeout(150);
-    ok(await erRijen() === 1 && !(await page.isVisible('#er-meer .er-verder')), colorScheme + ': E-reader: zoeken vindt boek 4999, zonder Meer tonen');
+    ok(await erRijen() === 1 && !(await page.isVisible('#er-meer .ui-pager')), colorScheme + ': E-reader: zoeken vindt boek 4999, zonder paginanummers');
     await page.fill('#er-search', '');
     await open('ereader'); await page.waitForTimeout(150);
-    ok(await erRijen() === 60, colorScheme + ': E-reader: opnieuw openen begint weer bij 60 (' + await erRijen() + ')');
+    ok((await page.textContent('#er-meer')).includes('1–15'), colorScheme + ': E-reader: opnieuw openen begint weer bij pagina 1');
     await ctx.close();
   }
   await browser.close();

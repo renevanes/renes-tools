@@ -6,8 +6,8 @@
     <h1 tabindex="-1">Instellingen</h1>
     <button class="icon-btn" id="st-th-quick" onclick="thQuick()" aria-label="Donker thema"><span class="ui-icon" data-icon="moon" aria-hidden="true"></span></button>
   </div>
-  <main>
-    <div class="flabel stgl" role="heading" aria-level="2">Algemeen</div>
+  <main data-kaarttabs>
+    <div class="flabel stgl" role="heading" aria-level="2" data-tab="Algemeen">Algemeen</div>
     <div class="card stlist">
       <button class="strow" onclick="show('spraak')"><span class="stic"><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span></span><span class="sttxt"><b>Spraak</b><small id="st-sum-spraak"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setnotif')"><span class="stic"><span class="ui-icon" data-icon="bell" aria-hidden="true"></span></span><span class="sttxt"><b>Meldingen</b><small id="st-sum-notif"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -15,7 +15,7 @@
       <button class="strow" onclick="show('setregio')"><span class="stic"><span class="ui-icon" data-icon="globe" aria-hidden="true"></span></span><span class="sttxt"><b>Regio en taal</b><small id="st-sum-regio"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setskin')"><span class="stic"><span class="ui-icon" data-icon="smartphone" aria-hidden="true"></span></span><span class="sttxt"><b>Telefoon-skin</b><small id="st-sum-skin"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
-    <div class="flabel stgl" role="heading" aria-level="2">Beveiliging en privacy</div>
+    <div class="flabel stgl" role="heading" aria-level="2" data-tab="Privacy">Beveiliging en privacy</div>
     <div class="card stlist">
       <button class="strow" id="st-privacy" onclick="openPrivacy()"><span class="stic"><span class="ui-icon" data-icon="shield" aria-hidden="true"></span></span><span class="sttxt"><b>Privacybeleid</b><small>Gegevens, diensten en verwijderen</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setlock')"><span class="stic"><span class="ui-icon" data-icon="lock" aria-hidden="true"></span></span><span class="sttxt"><b>App-slot</b><small id="st-sum-lock"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -24,14 +24,14 @@
       <button class="strow" onclick="show('setsolo')"><span class="stic"><span class="ui-icon" data-icon="grid" aria-hidden="true"></span></span><span class="sttxt"><b>Losse apps</b><small id="st-sum-solo"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setperm')"><span class="stic"><span class="ui-icon" data-icon="shield" aria-hidden="true"></span></span><span class="sttxt"><b>Toestemmingen</b><small id="st-sum-perm"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
-    <div class="flabel stgl" role="heading" aria-level="2">Gegevens en diensten</div>
+    <div class="flabel stgl" role="heading" aria-level="2" data-tab="Gegevens">Gegevens en diensten</div>
     <div class="card stlist">
       <button class="strow" id="st-backup" onclick="jumpTo('bkset')"><span class="stic"><span class="ui-icon" data-icon="folder" aria-hidden="true"></span></span><span class="sttxt"><b>Backup-map</b><small class="bk-sumwrap" id="st-sum-backup"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="jumpTo('aiset')"><span class="stic"><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span></span><span class="sttxt"><b>Lokale AI</b><small id="st-sum-ai"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setkopp')"><span class="stic"><span class="ui-icon" data-icon="plug" aria-hidden="true"></span></span><span class="sttxt"><b>Koppelingen</b><small id="st-sum-kopp"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('setmusic')"><span class="stic"><span class="ui-icon" data-icon="music" aria-hidden="true"></span></span><span class="sttxt"><b>Muziek herkennen</b><small id="st-sum-music"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
     </div>
-    <div class="flabel stgl" role="heading" aria-level="2">Over de app</div>
+    <div class="flabel stgl" role="heading" aria-level="2" data-tab="Over de app">Over de app</div>
     <div class="card stlist">
       <button class="strow" onclick="show('setcrash')"><span class="stic"><span class="ui-icon" data-icon="alert" aria-hidden="true"></span></span><span class="sttxt"><b>Foutrapport en statistieken</b><small id="st-sum-crash"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" onclick="show('selftest')"><span class="stic"><span class="ui-icon" data-icon="check" aria-hidden="true"></span></span><span class="sttxt"><b>Zelftest</b><small id="st-sum-self"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -502,7 +502,7 @@
       <div class="sw"><span>Boeken blijven voorlezen<small>Ook met het scherm uit of buiten Tools. De melding heeft pauzeren en stoppen. De assistent en notities stoppen wanneer je Tools verlaat.</small></span><button class="tg" id="sv-background" role="switch" aria-checked="false" onclick="spBackground()" aria-label="Boeken blijven voorlezen"></button></div>
       <button class="big tonal" id="sv-preview" onclick="spPreview()">Stem proberen</button>
     </div>
-    <div class="card" id="sv-fvk">
+    <div class="card" id="sv-fvk" data-tab="Volume">
       <h2><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span>Volumeknoppen</h2>
       <div class="sw"><span>Fijner volume<small>Eigen stappen met de volumeknoppen van je telefoon, bij podcasts, radio en voorlezen</small></span><button class="tg" id="sv-fv" role="switch" aria-checked="false" onclick="fvZet('sv', 'aan')" aria-label="Fijner volume"></button></div>
       <label class="f" for="sv-fvstap">Hoe fijn</label>

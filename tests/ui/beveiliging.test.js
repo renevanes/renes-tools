@@ -105,9 +105,9 @@ const W = +process.env.UI_WACHT || 1;
     await page.click('#bva-lijst .bv-app[data-pkg="com.voorbeeld.spel"]');
     ok(JSON.stringify((await calls()).slice(-1)[0]) === '["open","app","com.voorbeeld.spel"]', 'een tik opent de app in de instellingen');
     await page.evaluate(() => { const st = Android._bvInit(); for (let i = 0; i < 250; i++) st.apps.push(Object.assign({}, st.apps[0], { pkg: 'com.veel.app' + i, naam: 'App ' + i })); bvLaad(); bvaFilter('alle'); });
-    ok((await apps()).length === 100 && await page.isVisible('#bva-meer'), 'een lange lijst: eerst honderd, met Meer tonen');
-    await page.click('#bva-meer');
-    ok((await apps()).length === 200, 'Meer tonen: de volgende honderd');
+    ok((await apps()).length === 15 && await page.isVisible('#bva-meer .ui-pager'), 'een lange lijst: één pagina van 15, met paginanummers');
+    await page.click('#bva-meer [aria-label="Volgende pagina"]');
+    ok((await apps()).length === 15 && (await tekst('#bva-meer')).includes('16–30'), 'volgende pagina: de volgende 15');
     await page.evaluate(() => { const st = Android._bvInit(); st.apps = st.apps.slice(0, 6); bvLaad(); });
 
     // Dataverbruik per app

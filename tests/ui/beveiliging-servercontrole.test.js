@@ -34,6 +34,7 @@ const W = +process.env.UI_WACHT || 1;
     ok((await tekst('#bvd-cijfers')).includes('12 vragen'), 'cijfers: hoeveel vragen gezien');
 
     // De apps en hun servers; een treffer staat bovenaan; namen als tekst
+    await page.evaluate(() => uiOpenTo($('#bvd-apps'))); // tabblad Per app
     const apps = await page.evaluate(() => [...document.querySelectorAll('#bvd-apps .bv-app')].map(b => ({ t: b.querySelector('b').textContent, hoog: b.classList.contains('hoog'), h: b.getBoundingClientRect().height })));
     ok(apps.length === 3 && apps[0].hoog && apps[0].t.includes('<img') && apps.every(a => a.h >= 44), 'drie apps, de app met een server op een lijst bovenaan, tikvlak 44 px');
     ok(await page.evaluate(() => !window.__bvXss && !document.querySelector('#s-veiligdns img')), 'een naam met HTML staat er als tekst');
@@ -45,7 +46,7 @@ const W = +process.env.UI_WACHT || 1;
 
     // Privé-DNS vast ingesteld: een waarschuwing die naar de netwerkinstellingen gaat
     await page.evaluate(() => { Android._bvdInit().privedns = 'dns.voorbeeld.example'; bvdRender(); });
-    ok(await page.isVisible('#bvd-prive') && (await tekst('#bvd-prive-s')).includes('dns.voorbeeld.example'), 'Privé-DNS vast: een waarschuwing met de naam');
+    ok(await page.opScherm('#bvd-prive') && (await tekst('#bvd-prive-s')).includes('dns.voorbeeld.example'), 'Privé-DNS vast: een waarschuwing met de naam');
     await page.click('#bvd-prive');
     ok(JSON.stringify(await page.evaluate(() => Android._bvInit().calls.slice(-1)[0])) === '["open","netwerk",""]', 'de waarschuwing opent de netwerkinstellingen');
     await page.click('#bvd-vpn');

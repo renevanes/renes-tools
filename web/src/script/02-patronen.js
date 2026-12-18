@@ -38,7 +38,9 @@ function uiHelpSync(d){ const s = d && d.querySelector(':scope > summary'); if (
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.tagName === 'DETAILS' && d.matches('.help, .setup')) uiHelpSync(d); }, true);
 /** Ingeklapte blokken (<details>, bijv. Geavanceerd) rond el openklappen, zodat zoeken en de assistent het kunnen aanwijzen. */
 function uiOpenTo(el){
-  for (let d = el && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open) { d.open = true; uiHelpSync(d); }
+  // (staat el in de summary van een details, dan niet die details zelf: dat doet de tik op de summary)
+  let d0 = el && el.closest('details'); const sm = el && el.closest('summary'); if (d0 && sm && sm.parentElement === d0) d0 = d0.parentElement && d0.parentElement.closest('details');
+  for (let d = d0; d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open) { d.open = true; uiHelpSync(d); }
   // In een verborgen tabblad: eerst dat tabblad kiezen (zijn knop wijst er met aria-controls naar)
   const p = el && el.closest('[role=tabpanel]'), tb = p && p.hidden && p.id && document.querySelector('[role=tab][aria-controls="' + p.id + '"]');
   if (tb) tb.click();
@@ -311,14 +313,15 @@ function uiToolGroepen(box, tools, rij, aan, openStd){
   box.innerHTML = delen.map(([naam, l]) => {
     const n = l.filter(aan).length;
     if (eerst && openStd && l.some(openStd)) open.add(naam); // bijv. wat nodig is voor een veilige keuze: meteen zichtbaar
-    return '<details class="tg-groep" data-k="' + esc(naam) + '"' + (open.has(naam) ? ' open' : '') + '><summary><b translate="no">' + esc(t(naam)) + '</b><small>' +
+    // name: één groep tegelijk open (wens van Rene, 18-12-2026: geen lange pagina's)
+    return '<details class="tg-groep" name="tg-' + esc(box.id || 'lijst') + '" data-k="' + esc(naam) + '"' + (open.has(naam) ? ' open' : '') + '><summary><b translate="no">' + esc(t(naam)) + '</b><small>' +
       esc(n ? tn(n, '{n} staat aan', '{n} staan aan') : tn(l.length, '{n} tool', '{n} tools')) + '</small></summary>' + l.map(rij).join('') + '</details>';
   }).join('');
 }
 
 /* Tabbladen: <div class="pctabs" role="tablist" data-uitab> met <button role="tab" data-tab="x" aria-controls="paneel">.
    uiTab(lijst, tab, doorRene) zet het tabblad en toont alleen zijn paneel; tikken en de pijltjestoetsen gaan vanzelf.
-   Een verborgen tabblad telt niet mee. Na het wisselen: het event 'uitab' op de lijst (detail = het tabblad). */
+   Een verborgen tabblad telt niet mee. Na het wisselen: het event 'uitab' op de lijst (detail = het tabblad; het borrelt op). */
 function uiTab(lijst, tab, doorRene){
   if (typeof lijst === 'string') lijst = $(lijst);
   if (!lijst) return '';
@@ -333,7 +336,7 @@ function uiTab(lijst, tab, doorRene){
   const a = document.activeElement;
   if (a && a.closest && a.closest('[role=tabpanel][hidden]')) b.focus({ preventScroll: true });
   if (anders && doorRene && scrollY > 0) scrollTo(0, 0);
-  lijst.dispatchEvent(new CustomEvent('uitab', { detail: b.dataset.tab }));
+  lijst.dispatchEvent(new CustomEvent('uitab', { detail: b.dataset.tab, bubbles: true }));
   return b.dataset.tab;
 }
 function uiTabNu(lijst){
@@ -364,7 +367,9 @@ document.addEventListener('keydown', e => {
 const UI_PAG_KEUZE = [10, 15, 20, 25];
 const uiPag = {}, uiPagTeken = {};
 // Van buiten een scherm openen (show) zet de lijsten van dat scherm weer op pagina 1; terug uit een detailscherm niet
-const UI_PAG_SCHERM = { transcripts: ['tx'], contacts: ['ct'] };
+const UI_PAG_SCHERM = { transcripts: ['tx'], contacts: ['ct'], notes: ['notes'], sms: ['sms', 'smsz'], ereader: ['er', 'erzoek'], history: ['hi'],
+  nieuws: ['nw'], radio: ['rd'], signalen: ['sn'], betalen: ['bt'], pakketten: ['pa'], agenda: ['ag'], bank: ['bk'], github: ['gh'], kluis: ['kl'],
+  bestanden: ['bs'], bestandenprul: ['bsp'], veiligapps: ['bva'], veiligdns: ['bvd'], veiligdnsapp: ['bvda'] };
 function uiPagGrootte(){ const n = +store.get('lijstPagina', 15); return UI_PAG_KEUZE.includes(n) ? n : 15; }
 function uiPagNul(k){ uiPag[k] = 0; }
 function uiPagDeel(k, lijst, teken){

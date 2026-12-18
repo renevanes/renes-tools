@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     const ok = (c, m) => { if (!c) errs.push('mislukt: ' + m); };
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    const home = () => pg.$$eval('#home-groups .hgroup', gs => gs.map(g => ((g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > *')].map(t => t.id.replace('tile-', '')).join(',')));
+    const home = () => pg.$$eval('#home-groups .hgroup', gs => gs.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > *')].map(t => t.id.replace('tile-', '')).join(',')));
     const cfg = () => pg.evaluate(() => homeCfg());
     const grp = async name => ((await cfg()).groups.find(g => g.name === name) || {}).tools || [];
     await pg.evaluate(() => show('homeedit')); await pg.waitForTimeout(200);
@@ -41,6 +41,8 @@ const { chromium } = require('playwright');
 
     // Slepen naar een andere groep: Radio (Muziek & radio) naar boven de eerste tool van Bellen & contacten
     // Midden in beeld (niet onder de kop): Muziek & radio staat bovenaan, Bellen & contacten twee groepen lager
+    // De groepen zijn ingeklapt (geen lange lijst): de twee groepen en die ertussen openklappen
+    await pg.evaluate(() => { homeCfg().groups.forEach((g, i) => heGrOpen.add(i)); enterHomeEdit(); });
     await pg.evaluate(() => document.querySelector('#he-groups .herow[data-t="radio"]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(100);
     const h = await pg.$('#he-groups .herow[data-t="radio"] .hedrag');
     const hb = await h.boundingBox();
@@ -98,6 +100,7 @@ const { chromium } = require('playwright');
     // Alleen aantikken (geen beweging): niets bewaard; geen schaduw blijft achter
     await pg.evaluate(() => { show('homeedit'); window._saves = 0; const o = store.set; store.set = function(k, v){ if (k === 'home') window._saves++; return o.apply(this, arguments); }; });
     await pg.waitForTimeout(100);
+    await pg.evaluate(() => { homeCfg().groups.forEach((g, i) => heGrOpen.add(i)); enterHomeEdit(); });
     await pg.evaluate(() => document.querySelector('#he-groups .herow[data-t="notes"]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(100);
     const nb = await (await pg.$('#he-groups .herow[data-t="notes"] .hedrag')).boundingBox();
     await pg.mouse.move(nb.x + 10, nb.y + 10); await pg.mouse.down(); await pg.waitForTimeout(80); await pg.mouse.up(); await pg.waitForTimeout(100);
@@ -106,7 +109,7 @@ const { chromium } = require('playwright');
     await pg.mouse.move(nb.x + 10, nb.y + 10); await pg.mouse.down({ button: 'right' }); await pg.mouse.move(nb.x + 10, nb.y + 80); await pg.mouse.up({ button: 'right' }); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => window._saves === 0 && !document.querySelector('.heghost')), 'rechtermuisknop: geen sleep');
     // Slepen naar een lege groep
-    await pg.evaluate(() => { const c = homeCfg(); c.groups.push({ name: 'Leeg', tools: [] }); homeSave(c); enterHomeEdit(); document.querySelector('#he-groups .hegroup:last-child').scrollIntoView({ block: 'end' }); });
+    await pg.evaluate(() => { const c = homeCfg(); c.groups.push({ name: 'Leeg', tools: [] }); homeSave(c); c.groups.forEach((g, i) => heGrOpen.add(i)); enterHomeEdit(); document.querySelector('#he-groups .hegroup:last-child').scrollIntoView({ block: 'end' }); });
     await pg.waitForTimeout(150);
     const last = await pg.evaluate(() => { const rows = [...document.querySelectorAll('#he-groups .herow')]; const r = rows[rows.length - 1]; return r.dataset.t; });
     const lb = await (await pg.$('#he-groups .herow[data-t="' + last + '"] .hedrag')).boundingBox(), db = await (await pg.$('#he-groups .hedrop')).boundingBox();

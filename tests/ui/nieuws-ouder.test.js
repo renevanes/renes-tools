@@ -20,6 +20,10 @@ const path = require('path');
     });
     const calls = () => page.evaluate(() => Android._nw.calls.map(c => c.join(':')));
     const rijen = () => page.locator('#nw-lijst .nw-rij').count();
+    // geen lange lijst: pagina's; het totaal staat in de balk ("16–30 van 69"), anders zijn het de rijen
+    const totaal = () => page.evaluate(() => { const t = document.querySelector('#nw-lijst .ui-pag-tel'); return t ? +t.textContent.replace(/\D+$/, '').split(/\D+/).pop() : document.querySelectorAll('#nw-lijst .nw-rij').length; });
+    const laatste = () => page.evaluate(() => { uiPag.nw = 9999; nwRender(); });
+    const alleTitels = () => page.evaluate(() => nwZichtbaar().map(a => a.titel));
 
     await page.evaluate(() => show('nieuws'));
     await page.waitForTimeout(300);
@@ -28,9 +32,11 @@ const path = require('path');
 
     await page.click('#nw-lijst .nw-ouder');
     await page.waitForTimeout(200);
-    ok(await rijen() === eerst + 60 && (await calls()).some(c => c.startsWith('ouder::')), 'het volgende stuk uit het archief erachter');
+    ok(await totaal() === eerst + 60 && await rijen() <= 15 && (await calls()).some(c => c.startsWith('ouder::')), 'het volgende stuk uit het archief erachter, in pagina\'s');
     const titels = await page.evaluate(() => [...document.querySelectorAll('#nw-lijst .nw-rij b')].map(b => b.textContent));
-    ok(titels[eerst] === 'Oud bericht 1' && new Set(titels).size === titels.length, 'nieuwste eerst, niets dubbel');
+    ok(titels[eerst] === 'Oud bericht 1' && new Set(titels).size === titels.length, 'nieuwste eerst, niets dubbel, op de pagina met het eerste oudere bericht');
+    ok(!(await page.locator('#nw-lijst .nw-ouder').count()), 'Oudere berichten laden alleen op de laatste pagina');
+    await laatste();
 
     // het archief raakt op: de sitemap van AI Report verder terug
     await page.evaluate(() => { Android._nw.wacht = 1500; }); // lang genoeg om het wachten te zien, ook op een trage machine
@@ -39,17 +45,21 @@ const path = require('path');
     await page.evaluate(() => { Android._nw.wacht = 100; });
     await page.waitForFunction(() => !nw.ouderBezig, null, { timeout: 10000 });
     await page.waitForTimeout(100);
-    ok(await rijen() === eerst + 70 + 20, 'wat de site gaf staat erbij (' + await rijen() + ')');
+    ok(await totaal() === eerst + 70 + 20, 'wat de site gaf staat erbij (' + await totaal() + ')');
+    const alle = await alleTitels();
+    ok(alle.length === eerst + 90 && new Set(alle).size === alle.length, 'niets dubbel');
 
     // openen werkt ook voor een oud bericht, en terug houdt de lijst
+    await page.evaluate(() => { const l = nwZichtbaar(), i = l.findIndex(a => a.titel === 'Oud bericht 3'); uiPag.nw = Math.floor(i / uiPagGrootte()); nwRender(); });
     await page.locator('#nw-lijst .nw-rij b', { hasText: 'Oud bericht 3' }).first().click();
     await page.waitForTimeout(200);
     ok(await page.evaluate(() => current === 'nieuwsart') && (await page.locator('#s-nieuwsart').innerText()).includes('Tekst van oud bericht 3'), 'een oud bericht openen');
     await page.evaluate(() => goBack()); await page.waitForTimeout(300);
-    ok(await rijen() === eerst + 90, 'terug: de oudere berichten staan er nog');
+    ok(await totaal() === eerst + 90, 'terug: de oudere berichten staan er nog');
 
     // alles op
-    for (let i = 0; i < 3; i++) { if (await page.locator('#nw-lijst .nw-ouder').count()) { await page.click('#nw-lijst .nw-ouder'); await page.waitForTimeout(400); } }
+    for (let i = 0; i < 3; i++) { await laatste(); if (await page.locator('#nw-lijst .nw-ouder').count()) { await page.click('#nw-lijst .nw-ouder'); await page.waitForTimeout(400); } }
+    await laatste();
     ok(await page.locator('#nw-lijst .nw-ouder-st').isVisible() && (await page.locator('#nw-lijst .nw-ouder-st').innerText()).includes('Geen oudere berichten'), 'niets meer: dat staat er');
 
     // een andere bron: opnieuw beginnen

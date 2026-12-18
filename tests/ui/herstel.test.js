@@ -155,7 +155,7 @@ const { chromium } = require('playwright');
     await pg.click('#hs-pick'); await pg.waitForTimeout(300);
     ok(await vis(pg, '#hs-none') && await vis(pg, '#hs-plain') && !(await vis(pg, '#hs-next')), 'geen versleutelde backup: losse onderdelen aangeboden');
     await pg.click('#hs-plain-btn'); await pg.waitForTimeout(200);
-    ok(await cur(pg) === 'bkrestore' && await vis(pg, '#bk-restore-list [data-k="notes"]'), 'naar Terugzetten bij Alles back-uppen (één plek voor losse onderdelen)');
+    ok(await cur(pg) === 'bkrestore' && await pg.opScherm('#bk-restore-list [data-k="notes"]'), 'naar Terugzetten bij Alles back-uppen (één plek voor losse onderdelen)');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok(await cur(pg) === 'herstel', 'terug: weer bij Gegevens terugzetten');
     await pg.close();

@@ -36,9 +36,10 @@ function ratio(a, b){ const x = lum(a), y = lum(b); return (Math.max(x, y) + .05
     const bt = await pg.evaluate(() => [...document.querySelectorAll('.screen.on .big')].slice(0, 6).map(e => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.color, e.textContent.trim().slice(0, 20)]; }));
     for (const [bg, fg, t] of bt) if (ratio(bg, fg) < 4.5) fails.push(tag + ' knop "' + t + '": ' + ratio(bg, fg).toFixed(1));
     // kop schuift: grote titel weg, kleine titel zichtbaar
-    await pg.evaluate(() => show('settings')); await pg.evaluate(() => scrollTo(0, 400)); await pg.waitForTimeout(250);
+    await pg.evaluate(() => show('settings')); await pg.evaluate(() => { document.querySelector('#s-settings main').insertAdjacentHTML('beforeend', '<div id="__hoog" style="height:1500px"></div>'); scrollTo(0, 400); }); await pg.waitForTimeout(250); // Instellingen is kort (tabbladen): even hoger maken om te schuiven
     const k = await pg.evaluate(() => { const h = document.querySelector('.screen.on .hdr'), r = h.querySelector('.hrow').getBoundingClientRect(); return { compact: h.classList.contains('compact'), hs: h.querySelector('.hs').textContent, top: r.top, h1: h.querySelector('h1').getBoundingClientRect().bottom, bars: Android._bars }; });
     if (!k.compact || k.hs !== 'Instellingen' || k.top !== 0 || k.h1 > 0) fails.push(tag + ' kop schuift niet: ' + JSON.stringify(k));
+    await pg.evaluate(() => { const x = document.getElementById('__hoog'); if (x) x.remove(); });
     await pg.screenshot({ path: __dirname + '/shots/look-scrolled-' + tag + '.png' });
     // tab wisselen
     await pg.evaluate(() => scrollTo(0, 0)); await pg.click('#tabs button[data-t=search]'); await pg.waitForTimeout(150);

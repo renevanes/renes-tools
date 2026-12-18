@@ -269,7 +269,7 @@ function pgSpelerKies(pod){
   };
   const acts = [[t('Zoals bij alle podcasts ({wat})', { wat: namen[std] || std }), () => zet('')]]
     .concat(['uit', 'licht', 'gemiddeld', 'sterk', 'eigen'].map(x => [namen[x], () => zet(x)]))
-    .concat([[t('Alle instellingen'), () => { plClose(); jumpTo('podsetvolume'); }]]);
+    .concat([[t('Alle instellingen'), () => { plClose(); jumpTo('podsetvolume'); uiOpenTo($('#ps-gelijk')); }]]);
   openSheet(t('Volume gelijk houden'), pod.title || '', acts);
 }
 

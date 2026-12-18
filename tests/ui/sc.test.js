@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
   await pg.click('#sheet-acts button:has-text("Snelkoppeling op startscherm")'); await pg.waitForTimeout(150);
   console.log('toast', await pg.textContent('#toast'));
   // simulated long press with touch
+  await pg.evaluate(() => { const p = document.getElementById('tile-notes').closest('.hgroup[role=tabpanel][hidden]'); if (p) homeTab(+p.id.replace('home-g-', '')); });
   const box = await pg.locator('#tile-notes').boundingBox();
   const cdp = await pg.context().newCDPSession(pg);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 20, y: box.y + 20 }] });

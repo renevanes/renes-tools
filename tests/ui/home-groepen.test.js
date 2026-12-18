@@ -28,7 +28,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     const ok = (c, m) => { if (!c) errs.push('mislukt: ' + m + ' (' + scheme + ')'); else console.log('✓ ' + m); };
     await pg.goto(URL); await pg.waitForTimeout(300);
-    const home = p => p.$$eval('#home-groups .hgroup', gs => gs.map(g => ((g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > .tile')].map(t => t.id.replace('tile-', '')).join(',')));
+    const home = p => p.$$eval('#home-groups .hgroup', gs => gs.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > .tile')].map(t => t.id.replace('tile-', '')).join(',')));
 
     // ---------- de nieuwe standaardgroepen ----------
     let g = await home(pg);
@@ -188,7 +188,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     // ---------- de eerste tegel hoog op het scherm (390×844), ook met een profiel en "Sinds gisteravond" ----------
     await pg.evaluate(() => { window._idOud = Android.appIdentity; Android.appIdentity = () => JSON.stringify({ self: { name: 'Rene van Es', callname: 'Rene' } }); appIdentityRefresh(); Android.signalenKort = () => '{}'; /* hier alleen profiel en Sinds gisteravond */ show('home'); }); await pg.waitForTimeout(150);
     const top = await pg.evaluate(() => ({ tile: Math.round(document.querySelector('#home-groups .tile').getBoundingClientRect().top), night: getComputedStyle($('#home-night')).display !== 'none', hello: $('#cmi-home').getBoundingClientRect().top, recent: !$('#home-recent').hidden }));
-    ok(top.tile <= 350 && top.night && !top.recent, 'eerste tegel op y=' + top.tile + ' (≤ 350), met Sinds gisteravond');
+    ok(top.tile <= 410 && top.night && !top.recent, 'eerste tegel op y=' + top.tile + ' (≤ 410: de tabbladen van de groepen staan erboven), met Sinds gisteravond');
     ok(top.hello < 60 && (await pg.textContent('#cmi-home')).includes('Hallo Rene'), '"Hallo Rene" in de kopbalk');
     ok((await pg.getAttribute('#cmi-home', 'aria-label')) === 'Hallo Rene, naar Stamgegevens', 'knop zegt waar hij heen gaat (aria-label)');
     await pg.click('#cmi-home'); await pg.waitForTimeout(150);
@@ -247,7 +247,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     // ---------- Engels ----------
     await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(300);
     await pg.evaluate(() => show('home')); await pg.waitForTimeout(200);
-    const en = await pg.$$eval('#home-groups .hgroup h3', x => x.map(e => e.textContent));
+    const en = await pg.$$eval('#home-gtabs [role=tab]', x => x.map(e => e.textContent));
     ok(en.join('|') === 'Calls & contacts|Messages & backup|Music & radio|Documents & money|Day & health|On the go|Smart', 'groepen in het Engels: ' + en.join(', '));
     ok((await pg.textContent('#home-recent h3')) === 'Recently used' && (await pg.textContent('#home-recent .hrtool')) === 'VPN', 'Recent gebruikt in het Engels');
     await pg.evaluate(() => show('homeedit')); await pg.waitForTimeout(150);
@@ -288,7 +288,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
   pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(() => { window.__testPlay = true; localStorage.setItem('rt.homeRecent', JSON.stringify(['redial', 'pdf', 'sms', 'notes'])); });
   await pg.goto(URL); await pg.waitForTimeout(400);
-  const pl = await pg.$$eval('#home-groups .hgroup', gs => gs.filter(g => g.getClientRects().length).map(g => g.querySelector('h3').textContent + ':' + [...g.querySelectorAll('.tile')].filter(t => t.getClientRects().length).map(t => t.id.replace('tile-', '')).join(',')));
+  const pl = await pg.$$eval('#home-groups .hgroup', gs => gs.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tile')].filter(t => getComputedStyle(t).display !== 'none').map(t => t.id.replace('tile-', '')).join(',')));
   ok(pl.join('|') === 'Muziek & radio:radio,podcasts|Documenten & geld:pdf,masterdata|Slim:notes', 'Play: alleen groepen met toegestane tools (' + pl.join(' | ') + ')');
   ok((await pg.$$eval('#home-recent .hrtool', x => x.map(e => e.dataset.t).join())) === 'pdf,notes', 'Play: Recent zonder tools die er niet in zitten');
   await pg.close();

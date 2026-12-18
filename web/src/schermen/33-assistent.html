@@ -201,9 +201,9 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Opdracht geven</h1>
   </div>
-  <main>
+  <main data-kaarttabs>
     <p class="hint">Zeg of typ een opdracht. Tools zet het klaar; pas na jouw tik gebeurt het. Dit werkt ook zonder taalmodel.</p>
-    <div id="aiz-snel">
+    <div id="aiz-snel" data-tab="Snel openen">
       <div class="flabel">Snel opdracht geven</div>
       <div class="card stlist">
         <button class="strow" id="aiz-pin" onclick="aizPin()"><span class="stic"><span class="ui-icon" data-icon="smartphone" aria-hidden="true"></span></span><span class="sttxt"><b>Snelkoppeling op je startscherm</b><small>Ook via lang drukken op Tools</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -216,7 +216,7 @@
         <p>Kies je Tools als digitale assistent van Android (als je telefoon dat aanbiedt; dat verschilt per merk), dan opent Tools met de microfoon aan als je de aan/uit-knop of de thuisknop lang indrukt. Terugzetten doe je op dezelfde plek in de instellingen van Android.</p>
       </div></details>
     </div>
-    <div class="flabel">Wat kan ik zeggen?</div>
+    <div class="flabel" data-tab="Voorbeelden">Wat kan ik zeggen?</div>
     <p class="note">Tik op een voorbeeld om het in te vullen; pas het daarna aan.</p>
     <div id="aiz-lijst"></div>
   </main>
@@ -255,7 +255,7 @@
       <h2><span class="ui-icon" data-icon="shield" aria-hidden="true"></span>Waar de AI in mag kijken</h2>
       <p class="hint">De AI gebruikt alleen wat je hier aanzet. Alles wordt op je telefoon doorzocht en gaat nergens heen.</p>
       <div id="aid-need"></div>
-      <div id="aid-list"></div>
+      <div id="aid-list" data-kaarttabs><div id="aid-l1" data-tab="Berichten en notities"></div><div id="aid-l2" data-tab="Je dag"></div></div>
       <div id="aid-index"></div>
       <details class="help in"><summary data-icon="info">Wat precies?</summary><div class="help-body">
         <p>Slim zoeken en de assistent (met <b>Met mijn gegevens</b>) gebruiken alleen wat je hier aanzet. Zet je iets uit, dan gaat het ook uit de zoekindex.</p>

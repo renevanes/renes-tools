@@ -185,15 +185,15 @@
       <button class="big" onclick="$('#fa-gd-setup').style.display='block';$('#fa-gd-setup').scrollIntoView({behavior:'smooth'})">Rechten aanpassen</button>
       <button class="big ghost" style="margin-top:8px" onclick="askConfirm('Google ontkoppelen?', 'Facturen die al in Drive staan, blijven daar staan. Leveranciers die Gmail gebruiken, stoppen tot je weer koppelt.', 'Ontkoppelen', () => { Android.facturenDriveLos(); faRender(); })">Ontkoppelen</button>
     </div>
-    <div id="fa-gd-setup">
-    <div class="card">
+    <div id="fa-gd-setup" data-kaarttabs>
+    <div class="card" data-tab="Rechten">
       <h2>Waarvoor mag Tools Google gebruiken?</h2>
       <label class="chk"><input type="checkbox" id="fa-gd-r-gmail" checked> Gmail: facturen zoeken (alleen lezen)</label>
       <label class="chk"><input type="checkbox" id="fa-gd-r-drive" checked> Drive: facturen bewaren (alleen eigen mappen)</label>
       <label class="chk"><input type="checkbox" id="fa-gd-r-send"> Gmail: facturen versturen aan je boekhouder (geen lezen)</label>
       <label class="chk"><input type="checkbox" id="fa-gd-r-concept"> Gmail: concepten klaarzetten (een reisverzoek beantwoorden). Google noemt dit recht ook versturen; Tools maakt alleen concepten, versturen doe je zelf</label>
     </div>
-    <div class="card">
+    <div class="card" data-tab="Op de telefoon">
       <h2>Met het Google-account op deze telefoon</h2>
       <p class="note" style="margin-top:0">Aanbevolen: geen browser en geen geheime sleutel; Android geeft Tools toegang met het account dat al op je telefoon staat. Eenmalig in een eigen (gratis) Google-project:</p>
       <ol class="spsteps">
@@ -208,7 +208,7 @@
       <button class="big" style="margin-top:8px" id="fa-gd-toestel" onclick="faGdToestel()">Google-account kiezen</button>
       <p class="note">Android vraagt daarna één keer of Tools de aangevinkte rechten mag gebruiken. Zegt Google dat de app niet geverifieerd is: het is je eigen app, tik op <b>Doorgaan</b>.</p>
     </div>
-    <details class="card rinfo" id="fa-gd-browser">
+    <details class="card rinfo" id="fa-gd-browser" data-tab="Via de browser">
       <summary><b>Of: inloggen via de browser</b> (met Client ID en Client secret)</summary>
       <ol class="spsteps">
         <li>Doe stap 1 tot en met 3 hierboven.</li>
@@ -502,7 +502,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1" id="fs-h">Factuur</h1>
   </div>
-  <main><template class="ui-later">
+  <main data-kaarttabs><template class="ui-later">
     <div class="card"><div id="fs-info"></div>
       <div id="fs-docs" hidden><h2 id="fs-docs-h" style="margin-top:12px">Documenten van deze factuur</h2><div id="fs-docs-l"></div></div>
       <button class="big tonal" style="margin-top:8px" id="fs-open" onclick="fsOpen()">Openen</button>
@@ -510,7 +510,7 @@
         <pre id="fs-tekst" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:320px;overflow:auto;margin:8px 0"></pre>
         <button class="big ghost" onclick="Android.aiCopy($('#fs-tekst').textContent);toast('Gekopieerd')">Kopiëren</button>
       </details></div>
-    <div class="card">
+    <div class="card" data-tab="Gegevens">
       <h2>Factuurgegevens</h2>
       <p class="note" style="margin-top:0" id="fs-bron"></p>
       <div id="fs-levnaam">
@@ -547,9 +547,9 @@
       <button class="big" onclick="fsBewaar()">Bewaren</button>
       <button class="big ghost bad" style="margin-top:8px" id="fs-weg" onclick="fsWeg()">Verwijderen…</button>
     </div>
-    <div class="card"><h2>Waar hij staat</h2><div id="fs-plekken"></div></div>
+    <div class="card" data-tab="Waar en aan wie"><h2>Waar hij staat</h2><div id="fs-plekken"></div></div>
     <div class="card"><h2>Aangeleverd</h2><div id="fs-aan"></div></div>
-    <button class="big ghost" id="fs-melden" onclick="pmOpen({ soort: 'probleem' })" data-icon="alert">Probleem melden over deze factuur</button>
+    <button class="big ghost" data-tabvast id="fs-melden" onclick="pmOpen({ soort: 'probleem' })" data-icon="alert">Probleem melden over deze factuur</button>
   </template></main>
 </section>
 
@@ -575,8 +575,9 @@
     <h1 tabindex="-1" id="fo-h">Ontvanger</h1>
   </div>
   <main><template class="ui-later">
-    <div class="pctabs-wrap"><div class="pctabs" id="fo-tabs" role="tablist" aria-label="Ontvanger" data-uitab>
+    <div class="pctabs-wrap"><div class="pctabs pc4" id="fo-tabs" role="tablist" aria-label="Ontvanger" data-uitab>
       <button role="tab" id="fo-tab-ont" data-tab="ont" aria-controls="fo-p-ont" aria-selected="true" tabindex="0">Ontvanger</button>
+      <button role="tab" id="fo-tab-bericht" data-tab="bericht" aria-controls="fo-p-bericht" aria-selected="false" tabindex="-1">Bericht</button>
       <button role="tab" id="fo-tab-wat" data-tab="wat" aria-controls="fo-p-wat" aria-selected="false" tabindex="-1">Wat</button>
       <button role="tab" id="fo-tab-wanneer" data-tab="wanneer" aria-controls="fo-p-wanneer" aria-selected="false" tabindex="-1">Wanneer</button>
     </div></div>
@@ -598,7 +599,12 @@
       <label class="chk"><input type="checkbox" id="fo-mij"> Een kopie (bcc) naar mezelf</label>
       <div class="row setrow"><label for="fo-bundel" style="flex:1">Bijlagen</label><select class="sel" id="fo-bundel"><option value="samen">Samen in één mail</option><option value="los">Eén mail per factuur</option></select></div>
       <div class="row setrow"><label for="fo-mb" style="flex:1">Mail hooguit</label><select class="sel" id="fo-mb"><option value="5">5 MB</option><option value="10">10 MB</option><option value="15">15 MB</option><option value="20">20 MB</option></select></div>
-      <div class="flabel" style="margin-top:8px"><label for="fo-ond">Onderwerp</label></div>
+    </div>
+    </div>
+    <div id="fo-p-bericht" role="tabpanel" aria-labelledby="fo-tab-bericht" hidden>
+    <div class="card fo-k" data-kanaal="email">
+      <h2>Bericht</h2>
+      <div class="flabel"><label for="fo-ond">Onderwerp</label></div>
       <input class="aein" id="fo-ond" maxlength="200" autocomplete="off">
       <div class="flabel" style="margin-top:8px"><label for="fo-tekst">Tekst</label></div>
       <textarea class="aein" id="fo-tekst" rows="7" maxlength="5000" style="resize:vertical"></textarea>
