@@ -174,6 +174,11 @@ for try in 1 2 3 4 5; do
   # 4. Gepubliceerde nummers blijven verbruikt, ook als iemand VERSION terugzet.
   git fetch -q --no-tags --no-write-fetch-head origin \
     'refs/tags/versie-*:refs/tags/versie-*' 'refs/tags/versiecode-*:refs/tags/versiecode-*'
+  # Een kloon zonder bestanden (filter blob:none, op GitHub) haalt elke oude VERSION anders los op (±2 min): in één keer.
+  if [ "$(git config --get remote.origin.promisor || true)" = true ]; then
+    git log --raw --no-abbrev --format= "$BASE" -- VERSION | awk '$4 !~ /^0+$/ {print $4}' | sort -u \
+      | xargs -r git fetch -q --no-tags --no-write-fetch-head origin
+  fi
   NEXT=$(python3 tools/publicatie-versie.py volgende "$BASE" "${MAJOR:-0}")
   read -r NAME CODE NAT <<< "$NEXT"
   git diff --quiet "$LASTREL" HEAD -- "${APK_PATHS[@]}" || NAT=$((NAT+1))
