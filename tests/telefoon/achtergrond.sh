@@ -8,7 +8,8 @@
 set -euo pipefail
 ZELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/../.."
-MAP=build/achtergrond
+# Buiten build/: ./build.sh begint met een lege build-map.
+MAP=${ACHTERGROND_MAP:-/tmp/rt-achtergrond}   # vast: niet elke stap krijgt dezelfde omgeving
 LOG=$MAP/uitvoer.log
 KLAAR=$MAP/afloop
 MAX_WACHT=${ACHTERGROND_MAX_WACHT:-1800}
