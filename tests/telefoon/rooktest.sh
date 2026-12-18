@@ -165,8 +165,8 @@ EOF
     [ -n "$n" ] || { echo "zelftest: crash in $f.txt niet herkend"; fout=1; }
   done
   n=$(crashregels "$d/java.txt" nl.rene.tools)
-  echo "$n" | grep -q 'MainActivity.java:42' || { echo "zelftest: stapelregel ontbreekt"; fout=1; }
-  echo "$n" | grep -q 'iets anders' && { echo "zelftest: regel van een ander proces meegenomen"; fout=1; }
+  grep -q 'MainActivity.java:42' <<<"$n" || { echo "zelftest: stapelregel ontbreekt"; fout=1; }
+  grep -q 'iets anders' <<<"$n" && { echo "zelftest: regel van een ander proces meegenomen"; fout=1; }
   # Metingen
   cat > "$d/frames.txt" <<'EOF'
 10-24 10:00:01.000  4321  4321 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
@@ -307,7 +307,7 @@ WACHT_SCHERM=${WACHT_SCHERM:-3}
 ALLE_SCHERMEN="gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
     ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
     checkin betalen cpap loc music notes redial calls contacts auto player pakketten bestanden foto doclezer selftest models \
-    veiligopenen veiligdns bezig agenda-sync"
+    veiligopenen veiligdns bezig agenda-sync bkmap wachtwoordkluis"
 n=5
 # shellcheck disable=SC2086 # bewust op spaties splitsen
 for scherm in ${ROOK_SCHERMEN:-$ALLE_SCHERMEN}; do

@@ -48,7 +48,7 @@ const {noteList,noteChildren,noteExtra}=require('./note-navigation');
       assert.deepEqual(await p.locator('.note-section-tabs [role=tab]').evaluateAll(t=>t.map(e=>[e.getAttribute('aria-selected'),e.tabIndex])),[['false',-1],['false',-1],['true',0]]);
       // Concepten blijven staan als je naar de sublijsten of opties gaat.
       await noteList(p);await p.fill('#note-title','Weekend weg');await p.fill('#note-text','Deze vrije tekst bewaren');await p.fill('#note-add','Nog niet toegevoegd');
-      await p.getByRole('button',{name:'Lijstopties',exact:true}).click();
+      await p.evaluate(()=>noteUiExtra('edit')); // zoals na Lijst splitsen (de knop Lijstopties is weg: het tabblad Extra staat er al)
       assert.equal(await p.evaluate(()=>document.activeElement.parentElement.id),'note-extra-edit','programmatic wissel focust zichtbare groep');
       assert.equal(await p.locator('#note-extra-edit').evaluate(e=>e.open),true);
       await p.click('#note-split-open');await p.selectOption('#note-split-source','paste');await p.fill('#note-split-text','Melk; Brood');await p.selectOption('#note-split-separator','semicolon');

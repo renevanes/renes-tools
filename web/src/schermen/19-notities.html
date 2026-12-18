@@ -54,7 +54,7 @@
       <button type="button" class="big ghost" id="note-make-list" hidden onclick="noteMakeList()">Lijstje toevoegen</button>
     </div>
       <div class="card note-content-card">
-        <div class="note-section-heading"><h2>Items</h2><button onclick="noteUiExtra('edit')">Lijstopties</button></div>
+        <div class="note-section-heading"><h2>Items</h2></div>
       <p class="note" id="note-empty">Voeg hieronder je eerste item toe. Via <b>Items indelen</b> zet je bestaande items onder elkaar.</p>
       <ul class="items" id="note-open"></ul>
       <div id="note-add-target" class="note-add-target" hidden><span id="note-add-target-text"></span><button onclick="noteAddReset()">Hoofdlijst</button></div>
@@ -114,7 +114,7 @@
       </div></details>
       <details class="note-option-group" id="note-extra-reminders"><summary><span><strong>Herinneringen</strong><small id="note-rem-summary">Nog geen herinneringen</small></span></summary><div class="note-option-body">
       <div id="note-rem-list"></div>
-      <input type="datetime-local" id="note-rem" aria-label="Datum en tijd van de herinnering" class="altime" style="font-size:18px;text-align:left">
+      <input type="datetime-local" id="note-rem" aria-label="Datum en tijd van de herinnering" class="altime" style="font-size:18px;text-align:left;min-height:44px">
       <select id="note-rem-rep" aria-label="Herhalen" style="margin-top:8px">
         <option value="">Eén keer</option><option value="day">Elke dag</option><option value="weekdays">Werkdagen</option>
         <option value="week">Elke week</option><option value="month">Elke maand</option>
@@ -126,7 +126,7 @@
       <p class="note" id="note-rem-info">In de melding kun je uitstellen (10 min of 1 uur) of op Klaar tikken.</p>
       </div></details>
       <details class="note-option-group" id="note-extra-pins"><summary><span><strong>Snelkoppelingen</strong><small id="note-pin-summary">Snel openen vanaf je startscherm</small></span></summary><div class="note-option-body">
-      <label class="chk"><input type="checkbox" id="note-pin-app" onchange="notePinApp(this.checked)"> Op het startscherm van Tools</label>
+      <label class="sw"><span>Op het startscherm van Tools</span><input type="checkbox" class="switch" role="switch" id="note-pin-app" onchange="notePinApp(this.checked)"></label>
       <button class="big ghost" style="margin-top:8px" id="note-pin-phone" onclick="notePinPhone()">Op het startscherm van je telefoon</button>
       <p class="note" id="note-pin-info">Zo open je deze notitie of dit lijstje met één tik.</p>
       </div></details>
