@@ -1072,6 +1072,7 @@ public final class WachtwoordenActivity extends Activity {
         });
         p.removeView(breder);
         p.addView(breder, p.indexOfChild(lijst));
+        final int g = LijstPagina.grootte(this);
         Runnable vul = () -> {
             if (kluis == null) return;
             toonHerkomst = soortenHerkomst() > 1;
@@ -1125,7 +1126,7 @@ public final class WachtwoordenActivity extends Activity {
                 alleRijen.addAll(sub);
                 alleRijen.addAll(zichtbaar);
             }
-            int g = LijstPagina.grootte(this), totaal = alleRijen.size();
+            int totaal = alleRijen.size();
             lijstPag = LijstPagina.klem(lijstPag, totaal, g);
             rijen.clear();
             rijen.addAll(LijstPagina.deel(alleRijen, lijstPag, g));

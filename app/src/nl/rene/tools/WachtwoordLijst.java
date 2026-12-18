@@ -179,10 +179,10 @@ final class WachtwoordLijst {
             if (pos >= 0 && pos < opPagina.size()) detail(opPagina.get(pos));
         });
         p.addView(lijst, new LinearLayout.LayoutParams(-1, 0, 1));
+        final int g = LijstPagina.grootte(a);
         Runnable vul = () -> {
             zichtbaar.clear();
             for (Item i : items) if (past(i, zoek)) zichtbaar.add(i);
-            int g = LijstPagina.grootte(a);
             pag = LijstPagina.klem(pag, zichtbaar.size(), g);
             opPagina.clear();
             opPagina.addAll(LijstPagina.deel(zichtbaar, pag, g));

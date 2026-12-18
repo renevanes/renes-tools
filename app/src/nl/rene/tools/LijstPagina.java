@@ -52,11 +52,14 @@ final class LijstPagina {
         return new ArrayList<>(l.subList(van, tot));
     }
 
-    /** Zuiver: welke paginaknoppen er staan (0-gebaseerd); -1 = "…". De eerste, de laatste en die naast de huidige. */
-    static List<Integer> knoppen(int p, int n) {
+    /** Zuiver: welke paginaknoppen er staan (0-gebaseerd); -1 = "…". De eerste, de laatste, de huidige en {@code buren}
+     *  ernaast (op een smal scherm 0: anders past de balk niet). */
+    static List<Integer> knoppen(int p, int n) { return knoppen(p, n, 1); }
+
+    static List<Integer> knoppen(int p, int n, int buren) {
         List<Integer> r = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            if (i == 0 || i == n - 1 || Math.abs(i - p) <= 1) r.add(i);
+            if (i == 0 || i == n - 1 || Math.abs(i - p) <= buren) r.add(i);
             else if (r.get(r.size() - 1) != -1) r.add(-1);
         }
         return r;
@@ -78,7 +81,9 @@ final class LijstPagina {
         v.addView(rij, new LinearLayout.LayoutParams(-1, -2));
         rij.addView(knop(c, d, "‹", en ? "Previous page" : "Vorige pagina", p > 0, false, ink, primary, onPrimary,
                 () -> naar.accept(p - 1)));
-        for (int i : knoppen(p, n)) {
+        // Elke knop is minstens 48dp breed (44 + marge): met de buren erbij zijn het er tot 9, dat past alleen op een breed scherm
+        float breed = c.getResources().getDisplayMetrics().widthPixels / d;
+        for (int i : knoppen(p, n, breed >= 480 ? 1 : 0)) {
             if (i < 0) { rij.addView(knop(c, d, "…", null, false, false, muted, primary, onPrimary, null)); continue; }
             String label = (en ? "Page " : "Pagina ") + (i + 1) + (en ? " of " : " van ") + n
                     + (i == p ? (en ? ", current page" : ", huidige pagina") : "");
@@ -103,8 +108,10 @@ final class LijstPagina {
         b.setText(tekst);
         b.setTextSize(16);
         b.setGravity(Gravity.CENTER);
-        b.setMinWidth(Math.round(44 * d)); b.setMinHeight(Math.round(44 * d));
-        b.setPadding(Math.round(6 * d), 0, Math.round(6 * d), 0);
+        boolean puntjes = label == null;
+        b.setMinWidth(Math.round((puntjes ? 16 : 44) * d)); b.setMinHeight(Math.round(44 * d));
+        b.setPadding(puntjes ? 0 : Math.round(6 * d), 0, puntjes ? 0 : Math.round(6 * d), 0);
+        b.setSelected(huidig);
         b.setTextColor(huidig ? onPrimary : ink);
         if (huidig) {
             b.setTypeface(Typeface.DEFAULT_BOLD);

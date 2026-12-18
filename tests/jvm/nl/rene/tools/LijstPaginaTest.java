@@ -32,6 +32,9 @@ public class LijstPaginaTest {
         check(LijstPagina.knoppen(0, 9).equals(Arrays.asList(0, 1, -1, 8)), "begin");
         check(LijstPagina.knoppen(4, 9).equals(Arrays.asList(0, -1, 3, 4, 5, -1, 8)), "midden");
         check(LijstPagina.knoppen(8, 9).equals(Arrays.asList(0, -1, 7, 8)), "eind");
+        check(LijstPagina.knoppen(4, 9, 0).equals(Arrays.asList(0, -1, 4, -1, 8)), "smal: alleen de huidige");
+        check(LijstPagina.knoppen(0, 120, 0).equals(Arrays.asList(0, -1, 119)), "smal, veel pagina's");
+        check(LijstPagina.knoppen(60, 120).size() == 7, "breed: hooguit 7 knoppen, ook bij 120 pagina's");
         System.out.println("✓ LijstPaginaTest");
     }
 }
