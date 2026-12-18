@@ -276,7 +276,8 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         view.setPadding(l, insetTop + px(56), r, insetBottom);
         for (ImageButton k : new ImageButton[]{vorigeBtn, volgendeBtn}) {
             FrameLayout.LayoutParams kp = (FrameLayout.LayoutParams) k.getLayoutParams();
-            kp.leftMargin = l + px(8); kp.rightMargin = r + px(8);
+            kp.setMarginStart(px(8) + (getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? r : l));
+            kp.setMarginEnd(px(8) + (getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? l : r));
             k.setLayoutParams(kp);
         }
     }
@@ -466,7 +467,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         try { String[] p = v.split(","); return new float[]{Integer.parseInt(p[0]), Float.parseFloat(p[1])}; } catch (Exception e) { return new float[]{0, 0}; }
     }
 
-    private void savePos() { if (alleenKijken) return;
+    private void savePos() { if (alleenKijken || (doc != null && doc.isBeeld())) return; // een foto heeft geen plek om te onthouden
         if (doc == null || posKey == null) return;
         SharedPreferences sp = getSharedPreferences("pdfview", MODE_PRIVATE);
         int p = view.topPage();
@@ -530,9 +531,16 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
     /** Naar de vorige (-1) of volgende (+1) foto van de reeks. */
     private void reeksStap(int d) {
         if (reeks == null) return;
-        int i = BeeldReeks.stap(reeks, d, android.os.SystemClock.elapsedRealtime());
-        Uri u = i < 0 ? null : BestandenBridge.reeksUri(reeks, i);
-        if (u == null) { reeksKnoppen(); return; }
+        BeeldReeks.Reeks r = BeeldReeks.neem(reeks, android.os.SystemClock.elapsedRealtime());
+        int van = r == null ? -1 : r.at;
+        Uri u = null;
+        // Een foto die niet (meer) mag of kan (een link naar een andere map): de volgende in dezelfde richting
+        for (int k = 0; k < 50 && u == null; k++) {
+            int i = BeeldReeks.stap(reeks, d, android.os.SystemClock.elapsedRealtime());
+            if (i < 0) break;
+            u = BestandenBridge.reeksUri(reeks, i);
+        }
+        if (u == null) { if (r != null && van >= 0) r.at = van; reeksKnoppen(); updateSub(0); return; }
         Intent n = new Intent(getIntent()).setData(u);
         setIntent(n);
         savePos();

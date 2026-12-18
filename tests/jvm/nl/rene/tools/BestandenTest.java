@@ -186,7 +186,7 @@ public class BestandenTest {
         File f1 = new File(zk, "1.jpg"), f2 = new File(zk, "2.jpg"), f3 = new File(zk, "3.jpg");
         schrijf(f1, "1"); schrijf(f2, "2"); schrijf(f3, "3");
         long k = 1_000_000;
-        String tok = BeeldReeks.maak(java.util.Arrays.asList(f1, f2, f3), 0, k);
+        String tok = BeeldReeks.maak(java.util.Arrays.asList(f1, f2, f3), zk, 0, k);
         check(tok != null && tok.matches("[0-9a-f]{2,40}"), "reeks: een token");
         check(!BeeldReeks.kan(tok, -1, k) && BeeldReeks.kan(tok, 1, k), "reeks: aan het begin geen vorige");
         f2.delete();
@@ -194,9 +194,9 @@ public class BestandenTest {
         check(BeeldReeks.stap(tok, 1, k) == -1 && BeeldReeks.neem(tok, k).at == 2, "reeks: aan het eind blijft hij staan");
         check(BeeldReeks.stap(tok, -1, k) == 0, "reeks: terug");
         check(BeeldReeks.neem(tok, k + BeeldReeks.GELDIG_MS + 1) == null && BeeldReeks.stap(tok, 1, k + BeeldReeks.GELDIG_MS + 1) == -1, "reeks: vervalt");
-        check(BeeldReeks.maak(new java.util.ArrayList<>(), 0, k) == null && BeeldReeks.neem("onbekend", k) == null, "reeks: leeg of onbekend");
+        check(BeeldReeks.maak(new java.util.ArrayList<>(), zk, 0, k) == null && BeeldReeks.neem("onbekend", k) == null, "reeks: leeg of onbekend");
         String[] veel = new String[BeeldReeks.MAX + 1];
-        for (int i = 0; i < veel.length; i++) veel[i] = BeeldReeks.maak(java.util.Arrays.asList(f1), 0, k);
+        for (int i = 0; i < veel.length; i++) veel[i] = BeeldReeks.maak(java.util.Arrays.asList(f1), zk, 0, k);
         check(BeeldReeks.neem(veel[0], k) == null && BeeldReeks.neem(veel[veel.length - 1], k) != null, "reeks: hooguit MAX tegelijk");
     }
 }

@@ -66,16 +66,16 @@
 </section>
 <section class="screen" id="s-bestandenprul">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Prullenbak</h1></div>
-  <main>
+  <main><template class="ui-later">
     <p class="hint" id="bsp-uitleg"></p>
     <div class="card bs-lijst" id="bsp-lijst" role="list" aria-label="In de prullenbak"></div>
     <button class="big ghost" id="bsp-meer" type="button" onclick="bspMeer()" hidden>Meer tonen</button>
     <button class="big ghost" id="bsp-leeg" type="button" onclick="bspLeeg()" data-icon="trash" hidden>Prullenbak leegmaken</button>
-  </main>
+  </template></main>
 </section>
 <section class="screen" id="s-bestandenset">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Bestanden instellen</h1></div>
-  <main>
+  <main><template class="ui-later">
     <h2>Verwijderen</h2>
     <div class="card">
       <div class="sw"><span>Eerst naar de prullenbak<small>Wat je verwijdert is dan nog terug te zetten. Uit: na bevestigen meteen voorgoed weg.</small></span><button class="tg" id="bss-prul" role="switch" aria-checked="true" aria-label="Eerst naar de prullenbak" onclick="togUi(this);bssBewaar('prullenbak')"></button></div>
@@ -109,5 +109,5 @@
       <div class="sw"><span>Mappen bovenaan</span><button class="tg" id="bss-mappen" role="switch" aria-checked="true" aria-label="Mappen bovenaan" onclick="togUi(this);bssBewaar('mappenEerst')"></button></div>
       <div class="sw"><span>Verborgen bestanden tonen<small>Bestanden en mappen waarvan de naam met een punt begint</small></span><button class="tg" id="bss-verborgen" role="switch" aria-checked="false" aria-label="Verborgen bestanden tonen" onclick="togUi(this);bssBewaar('verborgen')"></button></div>
     </div>
-  </main>
+  </template></main>
 </section>

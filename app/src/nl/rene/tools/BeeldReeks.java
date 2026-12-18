@@ -20,8 +20,8 @@ final class BeeldReeks {
     private static final SecureRandom RND = new SecureRandom();
 
     static final class Reeks {
-        final List<File> beelden; int at; long tot;
-        Reeks(List<File> beelden, int at, long tot) { this.beelden = beelden; this.at = at; this.tot = tot; }
+        final List<File> beelden; final File map; int at; long tot;
+        Reeks(List<File> beelden, File map, int at, long tot) { this.beelden = beelden; this.map = map; this.at = at; this.tot = tot; }
     }
 
     private static final Map<String, Reeks> REG = new LinkedHashMap<>();
@@ -29,14 +29,14 @@ final class BeeldReeks {
     private BeeldReeks() { }
 
     /** Een nieuwe reeks (at = het beeld dat nu opengaat). Geeft het token, of null zonder beelden. */
-    static String maak(List<File> beelden, int at, long nu) {
+    static String maak(List<File> beelden, File map, int at, long nu) {
         if (beelden == null || beelden.isEmpty()) return null;
         List<File> l = new ArrayList<>(beelden.subList(0, Math.min(beelden.size(), MAX_BEELDEN)));
         String token = Long.toHexString(RND.nextLong()) + Long.toHexString(RND.nextLong());
         synchronized (REG) {
             opruimen(nu);
             while (REG.size() >= MAX) { Iterator<String> i = REG.keySet().iterator(); i.next(); i.remove(); }
-            REG.put(token, new Reeks(l, Math.max(0, Math.min(at, l.size() - 1)), nu + GELDIG_MS));
+            REG.put(token, new Reeks(l, map, Math.max(0, Math.min(at, l.size() - 1)), nu + GELDIG_MS));
         }
         return token;
     }

@@ -138,7 +138,8 @@ function bsLijstLaad(){
 }
 function bsGesorteerd(){
   const c = bsCfg(), zoek = (($('#bs-zoek') || {}).value || '').trim().toLowerCase();
-  let l = bs.items.filter(i => (c.verborgen || !i.n.startsWith('.')) && (!zoek || i.n.toLowerCase().includes(zoek)));
+  const woorden = zoek.split(/\s+/).filter(Boolean); // alle woorden, in elke volgorde (zoals ZoekWoorden)
+  let l = bs.items.filter(i => (c.verborgen || !i.n.startsWith('.')) && woorden.every(w => i.n.toLowerCase().includes(w)));
   const naam = (a, b) => a.n.localeCompare(b.n, undefined, { numeric: true, sensitivity: 'base' });
   const per = { naam, datum: (a, b) => (b.t || 0) - (a.t || 0) || naam(a, b), grootte: (a, b) => (b.s || 0) - (a.s || 0) || naam(a, b),
     soort: (a, b) => bsExt(a.n).localeCompare(bsExt(b.n)) || naam(a, b) }[c.sort];
@@ -207,7 +208,9 @@ function bsZoek(){ bs.max = BS_STAP; bsZoekStart(); bsMap(); }
    In deze map filtert meteen in de lijst; met submappen en overal zoekt Java (een eigen draad, begrensd) en geeft
    onBestandenZoek. Een nieuwe vraag stopt de vorige (nr). */
 const BS_BEREIK = ['map', 'sub', 'overal'];
-let bsZoekTimer = 0;
+let bsZoekTimer = 0, bsZoekNr = 0;
+/** Wat de viewer kan tonen (zoals Bestanden.openMet "beeld"): alleen die gaan in een reeks met vorige en volgende. */
+const BS_BEELD = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic']);
 function bsZoekKan(){ return typeof Android.bestandenZoek === 'function'; }
 function bsVraag(){ return (($('#bs-zoek') || {}).value || '').trim(); }
 function bsBereik(){ return bs.bereik || bsCfg().bereik; }
@@ -215,16 +218,16 @@ function bsBereik(){ return bs.bereik || bsCfg().bereik; }
 function bsZoekBreed(){ return bsZoekKan() && bsBereik() !== 'map' && bsVraag().length >= 2; }
 function bsBereikToon(){
   const r = $('#bs-bereik'); if (!r) return;
-  r.hidden = !bsZoekKan() || !bsVraag();
+  r.hidden = !bsZoekKan() || bsVraag().length < 2;
   r.querySelectorAll('button').forEach(b => { const aan = b.dataset.bereik === bsBereik(); b.classList.toggle('on', aan); b.setAttribute('aria-pressed', String(aan)); });
 }
 function bsBereikKies(w){ if (!BS_BEREIK.includes(w)) return; bs.bereik = w; bs.max = BS_STAP; bsZoekStart(true); bsMap(); }
 function bsZoekStart(meteen){
   clearTimeout(bsZoekTimer);
   if (!bsZoekBreed()) { if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop(); bs.zoek = null; return; }
-  const vraag = bsVraag(), overal = bsBereik() === 'overal', nr = ((bs.zoek && bs.zoek.nr) || 0) + 1;
-  bs.zoek = { nr, vraag, overal, bezig: true, items: [], afgekapt: false, fout: '' };
-  bsZoekTimer = setTimeout(() => { if (bs.zoek && bs.zoek.nr === nr) Android.bestandenZoek(bs.plek, bs.pad || '', vraag, overal, bsCfg().verborgen, nr); }, meteen ? 0 : 350);
+  const vraag = bsVraag(), overal = bsBereik() === 'overal', nr = ++bsZoekNr, verborgen = bsCfg().verborgen;
+  bs.zoek = { nr, vraag, overal, verborgen, bezig: true, items: [], afgekapt: false, fout: '' };
+  bsZoekTimer = setTimeout(() => { if (bs.zoek && bs.zoek.nr === nr) Android.bestandenZoek(bs.plek, bs.pad || '', vraag, overal, verborgen, nr); }, meteen ? 0 : 350);
 }
 window.onBestandenZoek = function(r){
   r = r || {};
@@ -241,6 +244,9 @@ function bsZoekVolgorde(l, vraag){
   return l.slice().sort((a, b) => cijfer(a) - cijfer(b) || (b.t || 0) - (a.t || 0) || a.n.localeCompare(b.n, undefined, { numeric: true, sensitivity: 'base' }));
 }
 function bsZoekToon(){
+  // Geen of een verouderde zoekopdracht (een andere instelling sinds): opnieuw zoeken
+  const c0 = bsCfg();
+  if (!bs.zoek || bs.zoek.vraag !== bsVraag() || bs.zoek.overal !== (bsBereik() === 'overal') || bs.zoek.verborgen !== c0.verborgen) bsZoekStart(true);
   const z = bs.zoek, stand = $('#bs-stand'), box = $('#bs-lijst');
   if (!z || z.bezig) { uiWachtTekst(stand, t('Zoeken…')); $('#bs-meer').hidden = true; return; }
   if (z.fout) { stand.textContent = z.fout; $('#bs-meer').hidden = true; return; }
@@ -340,11 +346,11 @@ function bsTerug(){
 function bsOpen(it){
   const pad = bsPadVan(it.n);
   // Een foto in een map: met vorige en volgende (de foto's van deze map, in de volgorde van de lijst)
-  if (bsSoort(it).soort === 'foto' && typeof Android.bestandenOpenReeks === 'function') {
-    const namen = bsGesorteerd().filter(i => !i.d && bsSoort(i).soort === 'foto').map(i => i.n);
+  if (BS_BEELD.has(bsExt(it.n)) && typeof Android.bestandenOpenReeks === 'function') {
+    const namen = bsGesorteerd().filter(i => !i.d && BS_BEELD.has(bsExt(i.n))).map(i => i.n);
     const at = namen.indexOf(it.n);
     if (at >= 0 && namen.length > 1) {
-      const r = rdJson(Android.bestandenOpenReeks(bs.plek, bs.pad || '', JSON.stringify(namen.slice(Math.max(0, at - 1500), at + 1500)), Math.min(at, 1500)), {}) || {};
+      const r = rdJson(Android.bestandenOpenReeks(bs.plek, bs.pad || '', JSON.stringify(namen.slice(Math.max(0, at - 1000), at + 1000)), Math.min(at, 1000)), {}) || {};
       if (r.ok) return;
     }
   }
@@ -478,6 +484,7 @@ function bspLaad(){
   bs.pmax = BS_STAP; bspRender();
 }
 function bspRender(){
+  uiLaterScherm('bestandenprul');
   const r = bs.prul || { items: [] }, box = $('#bsp-lijst'), uit = bs.d && bs.d.inst && bs.d.inst.prullenbak === false;
   const items = (r.items || []).slice().sort((a, b) => (b.t || 0) - (a.t || 0));
   $('#bsp-uitleg').textContent = r.fout ? r.fout : uit ? t('De prullenbak staat uit: wat je nu verwijdert, is meteen voorgoed weg.')
@@ -533,6 +540,7 @@ function bspLeeg(){
 
 /* ---------- instellingen ---------- */
 function bssRender(){
+  uiLaterScherm('bestandenset');
   const i = (bs.d && bs.d.inst) || {}, c = bsCfg();
   const zet = (sel, aan) => { const b = $(sel); b.classList.toggle('on', !!aan); b.setAttribute('aria-checked', aan ? 'true' : 'false'); };
   zet('#bss-prul', i.prullenbak !== false);

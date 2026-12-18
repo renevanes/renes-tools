@@ -30,6 +30,8 @@ public class BestandenBridge extends FeatureBridge {
     BestandenBridge(MainActivity act) { super(act); }
 
     static final long OPEN_MS = 30 * 60_000L;
+    /** Een stap in een reeks foto's: de viewer leest hem meteen; korter geldig (bladeren door honderden foto's). */
+    static final long STAP_MS = 10 * 60_000L;
     static final int MAX_KEUZE = 500;
     static final AtomicBoolean BEZIG = new AtomicBoolean();
 
@@ -186,17 +188,18 @@ public class BestandenBridge extends FeatureBridge {
             if (at < 0 || at >= alle.size()) throw new Bestanden.Fout(Taal.T("Onbekend bestand"));
             String gekozen = alle.get(at);
             String rel = Bestanden.rel(root, dir);
+            // Alleen de gekozen foto nu helemaal nakijken (de andere pas bij hun stap, reeksUri: snel, ook in een grote map)
+            File eerst = Bestanden.binnen(root, rel.isEmpty() ? gekozen : rel + "/" + gekozen);
+            if (!eerst.isFile() || !dir.equals(eerst.getParentFile())) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
             List<File> beelden = new ArrayList<>();
             int nu = -1;
-            for (String n : Bestanden.beeldNamen(alle, BeeldReeks.MAX_BEELDEN)) {
-                File f = Bestanden.binnen(root, rel.isEmpty() ? n : rel + "/" + n);
-                if (!f.isFile() || !dir.equals(f.getParentFile())) continue; // geen link naar een andere map
+            for (String n : Bestanden.beeldNamen(alle, BeeldReeks.MAX_BEELDEN)) { // naam() is al nagekeken: geen / of ..
                 if (n.equals(gekozen)) nu = beelden.size();
-                beelden.add(f);
+                beelden.add(new File(dir, n));
             }
             if (nu < 0) throw new Bestanden.Fout(Taal.T("Dit bestand bestaat niet meer"));
             long t = android.os.SystemClock.elapsedRealtime();
-            String token = BeeldReeks.maak(beelden, nu, t);
+            String token = BeeldReeks.maak(beelden, dir, nu, t);
             Bron.Bestand b = Bron.bestand(beelden.get(nu), null, t, OPEN_MS);
             Uri u = PdfProvider.bronUri(b);
             a.h.post(() -> {
@@ -215,9 +218,12 @@ public class BestandenBridge extends FeatureBridge {
         long t = android.os.SystemClock.elapsedRealtime();
         BeeldReeks.Reeks r = BeeldReeks.neem(token, t);
         if (r == null || i < 0 || i >= r.beelden.size()) return null;
-        File f = r.beelden.get(i);
-        if (!f.isFile()) return null;
-        return PdfProvider.bronUri(Bron.bestand(f, null, t, OPEN_MS));
+        try {
+            // Zoals Bestanden.binnen: na het oplossen van links precies in de map van de reeks, en een gewoon bestand
+            File f = r.beelden.get(i).getCanonicalFile();
+            if (!f.isFile() || !r.map.equals(f.getParentFile())) return null;
+            return PdfProvider.bronUri(Bron.bestand(f, null, t, STAP_MS));
+        } catch (Exception e) { return null; }
     }
 
     private static final java.util.concurrent.atomic.AtomicInteger ZOEK = new java.util.concurrent.atomic.AtomicInteger();
