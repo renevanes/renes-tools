@@ -47,8 +47,14 @@ const { chromium } = require('playwright');
     ok((await pg.$$eval('#gd-r-terug button', x => x.map(e => e.dataset.min).join())) === '5,15,30', 'keuzes die in de opname passen');
     ok((await pg.textContent('#gd-r-stand')).includes('40 min') && !(await pg.isVisible('#gd-r-knop')), 'stand: tot 40 minuten terug, live');
     await pg.click('#gd-r-terug button[data-min="15"]'); await pg.waitForTimeout(400);
-    ok(await pg.evaluate(() => Android._shiftTo === 900), '15 minuten terug');
-    await pg.evaluate(() => gdOpname());
+    ok(await pg.evaluate(() => Android._shiftTo === 906), '15 minuten terug vanaf live (6 s achter)');
+    await pg.evaluate(() => { Android._rd.st.shift = { behind: 900, back: 1500, clip: 2400 }; rdPollOnce(); gdOpname(); });
+    ok((await pg.$$eval('#gd-r-terug button', x => x.map(e => e.dataset.min).join())) === '5,15', 'vanaf 15 min achter live: alleen wat nog past');
+    await pg.click('#gd-r-terug button[data-min="5"]'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => Android._shiftTo === 1200), 'nog 5 minuten verder terug (20 min achter live)');
+    // Speelt zonder opname: na een tijdje zegt het dat terug niet kan
+    const st = await pg.evaluate(() => { const sh = Android._rd.st.shift; Android._rd.st.shift = null; rdPollOnce(); gdOpname(); gd.zonder = Date.now() - 20e3; gdOpname(); const t = $('#gd-r-stand').textContent; Android._rd.st.shift = sh; rdPollOnce(); gdOpname(); return t; });
+    ok(st.includes('niet op'), 'zonder opname: terug kan niet');
     ok(await pg.isVisible('#gd-r-knop') && (await pg.textContent('#gd-r-knop')) === 'Terug naar live', 'achter live: Terug naar live');
     await pg.click('#gd-r-knop'); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => Android._rd.st.shift.behind === 6), 'weer live');

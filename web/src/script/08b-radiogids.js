@@ -2,7 +2,7 @@
    Bij BNR de uitzendingen die BNR zelf op Omny zet (radioGidsOmny → onRadioGidsOmny) en bij elke zender terug in de
    eigen opname (Timeshift, radioShiftTo). Geen weekschema (keuze van Rene, 19-12-2026: zelf invullen wilde hij niet,
    en de site van BNR lezen staan hun voorwaarden niet toe). Namen en titels van Omny zijn tekst van buiten: esc/textContent. */
-const gd = { station: null, info: null, omny: null, prog: '', clips: null, vraag: 0, fout: '' };
+const gd = { zonder: 0, station: null, info: null, omny: null, prog: '', clips: null, vraag: 0, fout: '' };
 /* Hoe ver terug in de opname (minuten) als snelle keuzes */
 const GD_TERUG = [5, 15, 30, 60, 120, 180];
 
@@ -37,40 +37,49 @@ function gdKlok(){
   clearInterval(gdTik);
   gdTik = setInterval(() => { if (current !== 'radiogids') { clearInterval(gdTik); gdTik = null; return; } if (!document.querySelector('#sheet.on')) gdOpname(); }, 5e3);
 }
-/* Hoeveel seconden terug kan, als deze zender nu speelt met een opname; anders -1 (speelt niet) */
+/* Hoeveel seconden achter live de opname reikt, als deze zender nu speelt met een opname; 0 = (nog) geen opname,
+   -1 = de zender speelt niet */
 function gdTerugMax(){
-  if (!gd.station || !rdIsCur(gd.station)) return -1;
-  const sh = rdState.shift; if (!sh) return 0;
+  if (!gd.station || !rdIsCur(gd.station)) { gd.zonder = 0; return -1; }
+  const sh = rdState.shift; if (!sh) { if (!gd.zonder) gd.zonder = Date.now(); return 0; }
+  gd.zonder = 0;
   return Math.max(0, (+sh.back || 0) + (+sh.behind || 0));
 }
 function gdOpname(){
   const stand = $('#gd-r-stand'), box = $('#gd-r-terug'), knop = $('#gd-r-knop'); if (!stand) return;
   const max = gdTerugMax(), achter = (rdState.shift && +rdState.shift.behind) || 0;
+  let keuzes = [];
   if (max < 0) {
     stand.textContent = t('Luister live naar deze zender; Tools neemt hem dan op, zodat je later een stuk terug kunt.');
-    box.hidden = true; box.innerHTML = '';
     knop.hidden = false; knop.textContent = t('Live luisteren'); knop.onclick = gdLive;
-    return;
+  } else {
+    // Terug gaat vanaf waar je nu luistert: alleen wat nog in de opname past
+    keuzes = GD_TERUG.filter(m => achter + m * 60 <= max);
+    stand.textContent = !max ? (gd.zonder && Date.now() - gd.zonder > 15e3 ? t('Bij deze zender neemt Tools nu niet op, dus terug kan niet. Staat terugspoelen bij Radio aan?') : t('De opname begint net; zo meteen kun je terug.'))
+      : achter > 8 ? t('Je luistert {tijd} achter live. In de opname kun je tot {max} terug.', { tijd: fmtBehind(achter), max: gdDuur(max) })
+      : t('Je luistert live. In de opname kun je tot {max} terug.', { max: gdDuur(max) });
+    knop.hidden = achter <= 8;
+    knop.textContent = t('Terug naar live');
+    knop.onclick = () => { Android.radioShift('live'); setTimeout(() => { rdPollOnce(); gdOpname(); }, 300); toast(t('Weer live')); };
   }
-  const keuzes = GD_TERUG.filter(m => m * 60 <= max);
-  stand.textContent = !max ? t('De opname begint net; zo meteen kun je terug.')
-    : achter > 8 ? t('Je luistert {tijd} achter live. In de opname kun je tot {max} terug.', { tijd: fmtBehind(achter), max: gdDuur(max) })
-    : t('Je luistert live. In de opname kun je tot {max} terug.', { max: gdDuur(max) });
+  // Alleen opnieuw opbouwen als de keuzes veranderen (anders verspringt de focus elke paar seconden)
+  const sleutel = keuzes.join();
+  if (box.dataset.k !== sleutel) {
+    box.dataset.k = sleutel;
+    box.innerHTML = keuzes.map(m => '<button data-min="' + m + '">' + esc(m >= 60 ? tn(m / 60, '1 uur terug', '{n} uur terug') : t('{n} min terug', { n: m })) + '</button>').join('');
+  }
   box.hidden = !keuzes.length;
-  box.innerHTML = keuzes.map(m => '<button data-min="' + m + '">' + esc(m >= 60 ? tn(m / 60, '1 uur terug', '{n} uur terug') : t('{n} min terug', { n: m })) + '</button>').join('');
-  knop.hidden = achter <= 8;
-  knop.textContent = t('Terug naar live');
-  knop.onclick = () => { Android.radioShift('live'); setTimeout(() => { rdPollOnce(); gdOpname(); }, 300); toast(t('Weer live')); };
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('#gd-r-terug [data-min]');
-  if (b) gdNaar(+b.dataset.min * 60);
+  if (b) gdTerug(+b.dataset.min * 60);
 });
 function gdLive(){ if (!gd.station) return; Android.radioPlay(JSON.stringify(gd.station)); rdState = { status: 'connecting', station: gd.station, title: '' }; plHintSrc('radio'); rdShowNow(); plRender(); setTimeout(gdOpname, 400); }
-function gdNaar(sec){
+/* sec seconden verder terug dan waar je nu luistert (radioShiftTo = seconden achter live) */
+function gdTerug(sec){
   const max = gdTerugMax(); if (max <= 0) return;
-  sec = Math.min(sec, max);
-  Android.radioShiftTo(sec); setTimeout(() => { rdPollOnce(); gdOpname(); }, 300); toast(t('Terug: {tijd}', { tijd: fmtBehind(sec) }));
+  const doel = Math.min(((rdState.shift && +rdState.shift.behind) || 0) + sec, max);
+  Android.radioShiftTo(doel); setTimeout(() => { rdPollOnce(); gdOpname(); }, 300); toast(t('Terug: {tijd}', { tijd: fmtBehind(doel) }));
 }
 
 /* Opnamebuffer: hoe ver terug (minuten, Java kiest uit de vaste keuzes) */
