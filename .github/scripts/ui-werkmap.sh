@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Werkmap voor de interfacetests, verdeeld over meer machines (interfacetests.yml, bouwen-en-testen.yml).
+# Werkmap voor de interfacetests, verdeeld over meer machines (bouwen-en-testen.yml).
 #   ui-werkmap.sh inpakken <bestand.tgz>   na bouwen en Java-tests: de werkmap zonder .git, sleutels, node_modules en
 #                                         bouwresten, plus wat de Java-tests in /tmp zetten voor herstel en sec
 #   ui-werkmap.sh terugzetten             na uitpakken: die archieven terug naar /tmp

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bewijst dat ./publish.sh met VOORBEREIDEN alleen klaarzet (versie, wijzigingslog, vingerafdruk) en nooit pusht, dat
 # twee keer voorbereiden dezelfde vingerafdruk geeft, en dat een andere wijzigingsregel een andere vingerafdruk geeft.
-# Zo slaat Publiceren de interfacetests alleen over als ze op precies dezelfde bron, versie en wijzigingslog draaiden.
+# Zo slaat publish.sh apart gedraaide interfacetests (UI_GETEST) alleen over als ze op precies dezelfde bron, versie en wijzigingslog draaiden.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)

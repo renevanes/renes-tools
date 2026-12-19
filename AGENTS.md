@@ -29,6 +29,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - **Een nieuwe APK is altijd goed.** Niet bundelen en niet omzeilen door het in de interface op te lossen; wel altijd
   zeggen dat hij nodig is.
 - **Kwaliteit gaat voor snelheid:** alle tests en een onafhankelijke review bij elke wijziging (zie het stappenplan).
+  Alle tests draaien op je branch (Bouwen en testen); bij het publiceren alleen bouwen, Java-tests en een vangnet, en de
+  emulators en de rest 2x per dag in Volledige controle (keuze van Rene, 19-12-2026).
 - **Onderweg gevonden:** een kleine, verwante fout of verbetering in hetzelfde onderdeel neem je mee en noem je in het
   bericht. Een groter idee wordt een voorstel (issue `voorstel`), niet stilletjes gebouwd.
 - **Veel tegelijk:** alles loopt naast elkaar; een fout die Rene nu hindert gaat voor een nieuwe functie.
@@ -498,7 +500,7 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   (`UI_WACHT`, via `tests/ui/_traag.js`); slaagt hij dan wel, dan staat er `↻ naam` in de uitvoer, met daaronder wat
   er bij de eerste poging misging (wankel: graag repareren, de publicatie gaat wel door). `✗ naam` = echt mislukt.
   `UI_DEEL=2/4` draait alleen deel 2 van 4 (vaste verdeling naar `duur.txt`; de controles vooraf alleen in deel 1). Op
-  GitHub draaien de interfacetests zo over vier machines tegelijk (bij Publiceren acht; keuze van Rene, 18-12-2026): één taak bouwt en draait de Java-tests en geeft de
+  GitHub draaien de interfacetests zo over vier machines tegelijk (Bouwen en testen, ook in Volledige controle): één taak bouwt en draait de Java-tests en geeft de
   werkmap door (`.github/scripts/ui-werkmap.sh`, ook de archieven uit `/tmp` die `herstel` en `sec` nodig hebben).
 - `./tests/ui-een.sh calls spotify2` — één of enkele interfacetests (naam zonder `.test.js`).
 - `python3 tools/check-bridge.py` — brug en testbrug kloppen met elkaar.
@@ -515,9 +517,16 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   de toesteltests van beide apps (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`; 18-12-2026 uit de Play-taak gehaald, zodat beide ±5 min duren).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
   Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
-  **Bouwen en testen** draait op elke branch behalve main (daar test Publiceren hetzelfde en meer), en bij een pull
-  request alleen de snelle controles (het bouwen en testen gebeurt al bij de push van de branch; een fork wel helemaal).
-  Publiceren slaat de emulators over als er sinds de laatste versie niets aan de app veranderde (taak `wijziging`).
+  **Bouwen en testen** draait op elke branch behalve main, en bij een pull request alleen de snelle controles (het
+  bouwen en testen gebeurt al bij de push van de branch; een fork wel helemaal).
+  **Volledige controle** (`volledige-controle.yml`, 2x per dag op main, ±06:20 en ±17:20 Amsterdam, of met de hand; keuze
+  van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige gebruiker", wijzigingen sneller live): Bouwen en
+  testen (alle Java- en interfacetests), Telefoontest, Play-controle en Beveiligingsscan op de nieuwste main, alleen als main sinds de laatste geslaagde
+  controle veranderde (wens van Rene; met de hand altijd). Publiceren
+  draait die niet meer bij elke push (zie "Tegelijk werken met andere agents"). Faalt er iets, dan komt het in het issue
+  "Volledige controle: mislukt" (label `openstaand`) en meldt Signalen het; weer groen = het issue gaat dicht. Zo'n issue
+  is werk voor de eerstvolgende agent: oorzaak zoeken, oplossen, publiceren (een hangende emulator: opnieuw starten).
+  Een nieuwe APK: zeg Rene dat hij die het best installeert als de volgende Volledige controle groen is.
 Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Een UI-test slaagt als hij `errors []` afdrukt.
 
 **Prestaties: grenzen** (taak Prestaties en stabiliteit; logboek in het issue "Prestaties en stabiliteit: logboek").
@@ -563,9 +572,9 @@ ruime tijdslimiet; lees daarna het logbestand na in plaats van te gokken.
    samenvoegen) (`git -c push.negotiate=true push -u origin <branch>`) tot `Bouwen en testen` voor precies die
    samenvoegcommit groen is (`gh api "repos/renevanes/renes-tools/actions/runs?branch=<branch>&per_page=10" --jq
    '.workflow_runs[]|[.name,.head_sha[0:7],.status,.conclusion]|@tsv'`, vergelijk met `git rev-parse --short HEAD`).
-   Die bouwt de APK (met een testsleutel) en draait de Java- en interfacetests; de emulators draaien bij Publiceren.
+   Die bouwt de APK (met een testsleutel) en draait de Java- en interfacetests; de emulators draaien 2x per dag in Volledige controle.
 10. **Naar main:** `git push origin HEAD:main`. Geweigerd omdat main verder is: opnieuw samenvoegen, de tests van je
-    eigen onderwerp, en weer pushen (zonder nieuwe wachtronde: Publiceren test de samengevoegde bron helemaal). **Geweigerd door de sessie
+    eigen onderwerp, en weer pushen (zonder nieuwe wachtronde: Publiceren bouwt en test de samengevoegde bron opnieuw, Volledige controle helemaal). **Geweigerd door de sessie
     zelf** (een toestemming of controle van de omgeving van de agent, niet door GitHub): niet omzeilen. Open dan een pull
     request via de REST-API (`gh api -X POST repos/renevanes/renes-tools/pulls -f title=… -f head=<branch> -f base=main -f
     body=…`), zet in de beschrijving dat de push naar main geweigerd werd en welke controles groen zijn, en vraag Rene in
@@ -579,9 +588,13 @@ ruime tijdslimiet; lees daarna het logbestand na in plaats van te gokken.
 ## Tegelijk werken met andere agents
 **Hoe agents elkaar niet in de weg zitten (de publicatiewachtrij, sinds 26-11-2026).** Je zet je werk zelf op main; het
 publiceren (testen, bouwen, ondertekenen) doet GitHub, één tegelijk. Meerdere agents mogen dus vlak na elkaar pushen:
-- **Elke push naar main start meteen zijn eigen tests** (telefoontest, Play-controle, interfacetests), ook als er nog een
-  publicatie loopt (behalve als alleen `VERSION`, `changelog.json`, `update/` of `wijzigingen/` veranderden: dan geen run). Er wacht dus geen test op een andere agent.
-- **Alleen de stap publiceren gaat één tegelijk**, in de wachtrij van GitHub Actions (`concurrency: publiceren`,
+- **Elke push naar main start een run Publiceren** (behalve als alleen `VERSION`, `changelog.json`, `update/` of
+  `wijzigingen/` veranderden: dan geen run). Sinds 19-12-2026 (keuze van Rene) draait die geen emulators en niet meer
+  alle interfacetests: in de taak publiceren bouwt `publish.sh`, draait alle Java-tests en een vangnet van
+  interfacetests (`PUBLICEREN_UI=vangnet` → `run-ui.sh` met `UI_ALLEEN=vangnet`: de app en de skin starten, versie en
+  updates werken, zodat een fout vanzelf weer weg te publiceren is), en publiceert. Alles draaide al op je branch
+  (Bouwen en testen); de emulators, Play en CodeQL draaien 2x per dag in Volledige controle. ±4 minuten.
+- **De taak publiceren gaat één tegelijk**, in de wachtrij van GitHub Actions (`concurrency: publiceren`,
   `queue: max`, tot 100 wachtenden; geen wachtende wordt afgebroken). Daarbinnen bewaakt het publicatieslot (branch
   `publiceren-slot`, `tools/publicatie-slot.sh`) dat er nooit twee tegelijk naar main pushen.
 - **Alleen de geteste bron gaat live:** ging main tijdens jouw tests verder, dan publiceert jouw run precies wat getest is
@@ -635,10 +648,9 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    (niets van main teruggedraaid). De volgende run ziet het nieuwere werk als nieuw; een oudere run die pas later klaar
    is, publiceert niets meer ("al in een nieuwere versie"). Test: `tests/publicatie-geteste-bron.sh`. Zo gaat er geen
    run meer verloren als agents vlak na elkaar pushen, en staat een wijziging meestal binnen ±20 minuten live.
-   Op GitHub draaien de interfacetests naast de telefoontest (`interfacetests.yml`, met `VOORBEREIDEN=…
-   ./publish.sh`: dezelfde merge, versie en wijzigingslog, zonder sleutel of push; daarna bouwen met een testsleutel,
-   Java-tests en interfacetests, in dezelfde volgorde als `publish.sh`; de interfacetests over acht machines, met de
-   vingerafdruk pas terug als elk deel slaagde). De taak publiceren slaat de interfacetests alleen
+   Op GitHub draait de taak publiceren alleen het vangnet van interfacetests (`PUBLICEREN_UI=vangnet`, zie hierboven).
+   `VOORBEREIDEN=… ./publish.sh` (dezelfde merge, versie en wijzigingslog, zonder sleutel of push) en `UI_GETEST` werken
+   nog voor wie de interfacetests weer apart wil draaien (tot 19-12-2026 `interfacetests.yml`). `publish.sh` slaat de interfacetests alleen
    over als de vingerafdruk (bron, `VERSION`, `changelog.json`) precies gelijk is. Is alleen de bron gelijk (een andere
    run publiceerde intussen een versie, dus alleen versienummer en wijzigingslog anders: `UI_GETEST_BRON`, het bestand
    `voorbereid.txt.bron`), dan draait hij alleen de tests die die gegevens lezen (`run-ui.sh` met `UI_ALLEEN=versie`: wie
@@ -764,8 +776,8 @@ Dit gaat grotendeels vanzelf; een agent doet wekelijks (maandagochtend) het deel
 **Vanzelf (GitHub):**
 - **Dependabot** (`.github/dependabot.yml`) opent elke maandag één pull request met updates van de GitHub Actions.
   Die worden niet vanzelf samengevoegd: dezelfde Actions draaien in `publiceren.yml` naast de ondertekeningssleutel.
-- **Beveiligingsscan** (`beveiligingsscan.yml`): CodeQL op Java, JavaScript en C++ (`tools/llm/llm.cpp`) bij pushes naar main en
-  pull requests die `app/`, `web/` of `tools/llm/` veranderen, en wekelijks. Bouwen en testen draait ook shellcheck op alle scripts. Meldingen staan onder Security → Code scanning. (GitHub's
+- **Beveiligingsscan** (`beveiligingsscan.yml`): CodeQL op Java, JavaScript en C++ (`tools/llm/llm.cpp`) 2x per dag op main (in
+  Volledige controle), bij pull requests die `app/`, `web/` of `tools/llm/` veranderen, en wekelijks. Bouwen en testen draait ook shellcheck op alle scripts. Meldingen staan onder Security → Code scanning. (GitHub's
   "default setup" van CodeQL moet uit staan, anders botst die met deze workflow.)
 - **Onderhoud** (`onderhoud.yml`, maandag): `.github/scripts/onderhoud-controle.py` vergelijkt de meegeleverde
   bibliotheken (Leaflet, jsQR, whisper.cpp, llama.cpp), de AI-modellen (Hugging Face: nieuwere modellen van dezelfde maker in
@@ -966,7 +978,7 @@ een onafhankelijke review, en melden kort in hun eigen sessie wat er gepubliceer
 | Werklijst | woensdag 10:37 | de belangrijkste `doen`- en `openstaand`-punten bouwen |
 | Prestaties en stabiliteit | donderdag 11:17 | vastlopers, haperingen, opstarttijd, geheugen, accu en trage schermen meten en het grootste probleem oplossen; logboek in het issue "Prestaties en stabiliteit: logboek" |
 | Beveiliging | vrijdag 09:47 | elke week één gebied (of deel) uit "Beveiliging" grondig nalopen en oplossen met tests; vangnetten bouwen (kwaadaardige tekst op elk scherm, lijst van toestemmingen en geëxporteerde onderdelen, vaste adressen via https); logboek in het issue "Beveiliging: logboek" |
-| Betrouwbaarheid en schermcheck | vrijdag 13:23 | wankele tests, CI en telefoontest; doorlooptijden van bouwen, testen en publiceren meten en de grootste wachttijd verkorten zonder minder te testen (logboek in het issue "Doorlooptijden: logboek"); één scherm kritisch nalopen (logboek in het issue "Schermcheck: logboek") |
+| Betrouwbaarheid en schermcheck | vrijdag 13:23 | wankele tests, CI en telefoontest (ook de runs van Volledige controle); doorlooptijden van bouwen, testen en publiceren meten en de grootste wachttijd verkorten zonder minder te testen (logboek in het issue "Doorlooptijden: logboek"); één scherm kritisch nalopen (logboek in het issue "Schermcheck: logboek") |
 
 De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck houdt deze tabel en de taken gelijk.
 
@@ -1010,8 +1022,8 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
    ook niet (bij "alleen de geteste bron" kan die versie ouder werk bevatten dan het jouwe). Gepubliceerd = je commit
    zit in de laatste versie: `git fetch origin && git merge-base --is-ancestor <jouw commit> "$(git log -1 --format=%H origin/main -- update/update.json)"`. Dat geldt
    voor werk aan de app (`app/`, `web/`, `tools/`, `build.sh`); alleen documentatie, tests of workflows komt zonder nieuwe versie op main.
-   Elke push start de hele reeks tests (emulators, Play-controle, interfacetests); vlak na elkaar pushen kost dus veel
-   runners en kan Bouwen en testen even laten wachten. Mislukte hij buiten je wijziging om, start hem dan zelf
+   De emulators en alle interfacetests draaien niet bij elke push maar 2x per dag (Volledige controle); kijk na je
+   publicatie of daar een issue "Volledige controle: mislukt" over jouw onderwerp open staat. Mislukte hij buiten je wijziging om, start hem dan zelf
    opnieuw ("Altijd zelf publiceren") en wacht tot er een versie is. Groeit de APK meer dan 10%, dan
    weigert Publiceren: nooit omzeilen, maar Rene vragen Publiceren met de hand te starten met `allow_grow`, met de reden
    van de groei. Dan staan ook de publicaties van anderen stil: zet dat bovenaan je bericht.
