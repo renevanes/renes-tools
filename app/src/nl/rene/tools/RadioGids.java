@@ -254,4 +254,91 @@ final class RadioGids {
         s = s.replaceAll("<[^>]{0,200}>", " ").replaceAll("[\\p{Cntrl}&&[^\\n]]", " ").replaceAll("[ \\t]+", " ").trim();
         return s.length() > max ? s.substring(0, max - 1).trim() + "…" : s;
     }
+
+    /* ---------- Oorboekje (oorboekje.nl: programmering van alle Nederlandse zenders, door vrijwilligers bijgehouden) ---------- */
+
+    static final String OOR = "https://www.oorboekje.nl";
+    static final int MAX_ZENDERS = 200;
+
+    /** De zenders van Oorboekje uit de startpagina: [{slug, naam}]. */
+    static JSONArray oorZenders(String html) throws Exception {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "href=\"/([A-Za-z0-9-]{1,60})\"[^>]{0,300}class=\"pnZender[^\"]*\"[^>]{0,300}>\\s*<H3 class=\"kopZendernaam\">([^<]{1,80})</H3>",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html == null ? "" : html);
+        JSONArray out = new JSONArray();
+        java.util.Set<String> gezien = new java.util.HashSet<>();
+        while (m.find() && out.length() < MAX_ZENDERS) {
+            String naam = kort(ontsnap(m.group(2)), MAX_TITEL);
+            if (naam.isEmpty() || !gezien.add(m.group(1))) continue;
+            out.put(new JSONObject().put("slug", m.group(1)).put("naam", naam));
+        }
+        if (out.length() == 0) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        return out;
+    }
+
+    static String normaal(String s) { return s == null ? "" : ontsnap(s).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""); }
+
+    /**
+     * Welke zender van Oorboekje bij een zender hoort: dezelfde naam (zonder hoofdletters, spaties en tekens), of een naam die
+     * ermee begint zonder dat er een cijfer volgt (NPO Radio 1 (AAC) = NPO Radio 1, Radio 10 is geen Radio 1); de langste
+     * past het best. "" = geen.
+     */
+    static String oorKies(JSONArray zenders, String naam) {
+        String n = normaal(naam), best = "";
+        int lang = 0;
+        for (int i = 0; zenders != null && i < zenders.length(); i++) {
+            JSONObject z = zenders.optJSONObject(i);
+            String o = z == null ? "" : normaal(z.optString("naam"));
+            if (o.length() < 3 || !n.startsWith(o)) continue;
+            if (n.length() > o.length() && Character.isDigit(n.charAt(o.length())) && Character.isDigit(o.charAt(o.length() - 1))) continue;
+            if (n.length() > o.length() && Character.isDigit(n.charAt(o.length())) && !Character.isDigit(o.charAt(o.length() - 1)) && n.length() - o.length() <= 3) continue;
+            if (o.length() > lang) { lang = o.length(); best = z.optString("slug"); }
+        }
+        return best;
+    }
+
+    /** De programma's op de pagina van een zender: van, tot (ms), naam, tekst, herhaling; op volgorde. */
+    static JSONArray oorDag(String html) throws Exception {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "<DIV class=\"pgProgramma\"[^>]{0,200}data-begin=\"(\\d{9,11})\" data-eind=\"(\\d{9,11})\"[^>]{0,50}>\\s*<H4[^>]{0,80}>(.{0,600}?)</H4>(\\s*<P[^>]{0,80}>(.{0,1500}?)</P>)?",
+                java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.DOTALL).matcher(html == null ? "" : html);
+        java.util.List<JSONObject> l = new java.util.ArrayList<>();
+        java.util.Set<Long> gezien = new java.util.HashSet<>();
+        while (m.find() && l.size() < MAX_DAG * 2) {
+            long van = Long.parseLong(m.group(1)) * 1000, tot = Long.parseLong(m.group(2)) * 1000;
+            if (tot <= van || tot - van > 24 * 3600_000L || !gezien.add(van)) continue;
+            String kop = m.group(3);
+            boolean herhaling = kop.toLowerCase(Locale.ROOT).contains("alt=\"herhaling\"");
+            String naam = kort(ontsnap(kop.replaceAll("<[^>]{0,300}>", " ")), MAX_TITEL).replace('\n', ' ')
+                    .replaceFirst("^\\d{1,2}:\\d{2}(\\s*-\\s*\\d{1,2}:\\d{2})?\\s+", "").trim();
+            if (naam.isEmpty()) continue;
+            JSONObject o = new JSONObject().put("van", van).put("tot", tot).put("naam", naam);
+            String tekst = m.group(5) == null ? "" : kort(ontsnap(m.group(5).replaceAll("<[^>]{0,300}>", " ")), MAX_TEKST);
+            if (!tekst.isEmpty()) o.put("tekst", tekst);
+            if (herhaling) o.put("herhaling", true);
+            l.add(o);
+        }
+        if (l.isEmpty()) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        java.util.Collections.sort(l, (x, y) -> Long.compare(x.optLong("van"), y.optLong("van")));
+        JSONArray out = new JSONArray();
+        for (JSONObject o : l) out.put(o);
+        return out;
+    }
+
+    /** De gangbare HTML-tekens (&amp;nbsp; &amp;amp; &amp;#39; …) als tekst. */
+    static String ontsnap(String s) {
+        if (s == null || s.indexOf('&') < 0) return s == null ? "" : s;
+        StringBuilder b = new StringBuilder();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("&(#\\d{1,6}|#x[0-9a-fA-F]{1,5}|nbsp|amp|lt|gt|quot|apos);").matcher(s);
+        int i = 0;
+        while (m.find()) {
+            b.append(s, i, m.start());
+            String e = m.group(1);
+            int c = e.startsWith("#x") ? Integer.parseInt(e.substring(2), 16) : e.startsWith("#") ? Integer.parseInt(e.substring(1))
+                    : e.equals("nbsp") ? ' ' : e.equals("amp") ? '&' : e.equals("lt") ? '<' : e.equals("gt") ? '>' : e.equals("quot") ? '"' : '\'';
+            if (c > 0 && c < 0x110000 && !Character.isISOControl(c)) b.appendCodePoint(c == 0xa0 ? ' ' : c);
+            i = m.end();
+        }
+        return b.append(s.substring(i)).toString();
+    }
 }

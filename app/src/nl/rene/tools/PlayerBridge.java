@@ -238,7 +238,7 @@ public class PlayerBridge extends PodcastBridge {
 
     /* ---------- Radiogids (RadioGids): opnamebuffer en uitzendingen van Omny ---------- */
 
-    /** De gids van een zender: {soort, naam, omny, gids, buffer, keuzes}. */
+    /** De gids van een zender: {soort, naam, omny, gids (radioGidsDag kan), buffer, keuzes}. */
     @JavascriptInterface public String radioGids(String naam, String url, String id) {
         try {
             String soort = RadioGids.bronVoor(naam, url);
@@ -247,7 +247,7 @@ public class PlayerBridge extends PodcastBridge {
             JSONArray keuzes = new JSONArray();
             for (int m : RadioGids.BUFFER_MIN) keuzes.put(m);
             return new JSONObject().put("soort", soort).put("naam", RadioGids.naamVan(soort))
-                    .put("omny", !RadioGids.omnyOrg(soort).isEmpty()).put("gids", !RadioGids.npoSite(soort).isEmpty())
+                    .put("omny", !RadioGids.omnyOrg(soort).isEmpty()).put("gids", true)
                     .put("buffer", RadioGids.bufferMin(p.getInt("bufferMin", RadioGids.BUFFER_STANDAARD))).put("keuzes", keuzes).toString();
         } catch (Throwable e) { return "{}"; }
     }
@@ -294,34 +294,58 @@ public class PlayerBridge extends PodcastBridge {
     }
 
     /**
-     * Wat er vandaag op een zender is (alleen soorten met een gids van de NPO, alleen die site via https). Antwoord via
-     * onRadioGidsDag({vraag, soort, items: [{van, tot, naam, wie, beeld, pad}]} of {vraag, soort, error}); een kopie blijft
-     * 10 minuten in de cache.
+     * Wat er vandaag op een zender is. NPO Radio 1: de gids van nporadio1.nl (met hele uitzendingen, 10 minuten in de
+     * cache); andere zenders: Oorboekje (keuze van Rene, 19-12-2026), hooguit eens per dag per zender, tenzij de vorige
+     * gids al voorbij is. Antwoord via onRadioGidsDag({vraag, bron, items: [{van, tot, naam, wie, tekst, beeld, pad}]},
+     * {vraag, geen: true} als de zender er niet in staat, of {vraag, error}).
      */
-    @JavascriptInterface public void radioGidsDag(String soort, int vraag) {
+    @JavascriptInterface public void radioGidsDag(String naam, String url, int vraag) {
         new Thread(App.veilig(() -> {
-            String r, s = soort == null ? "" : soort;
+            String r;
             try {
-                String site = RadioGids.npoSite(s);
-                if (site.isEmpty()) throw new Nieuws.Fout(Taal.T("Voor deze zender is geen gids"));
                 java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
-                java.io.File f = new java.io.File(dir, s + "-dag.json");
-                JSONArray lijst = null;
-                if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 10 * 60_000L)
-                    try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { lijst = new JSONArray(new String(SelfTest.readAll(in), "UTF-8")); } catch (Exception ignored) { }
-                if (lijst == null) {
-                    Nieuws.Antwoord an = Nieuws.haal(site + "/gids", System.currentTimeMillis() + 15_000);
-                    lijst = RadioGids.npoGids(new String(an.data, "UTF-8"));
-                    if (dir.isDirectory() || dir.mkdirs()) try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) { out.write(lijst.toString().getBytes("UTF-8")); }
+                String soort = RadioGids.bronVoor(naam, url), site = RadioGids.npoSite(soort);
+                JSONObject uit = new JSONObject().put("vraag", vraag);
+                if (!site.isEmpty()) {
+                    JSONArray lijst = gidsCache(new java.io.File(dir, soort + "-dag.json"), 10 * 60_000L);
+                    if (lijst == null) lijst = gidsBewaar(dir, soort + "-dag.json", RadioGids.npoGids(haalTekst(site + "/gids")));
+                    r = uit.put("bron", "npo").put("soort", soort).put("items", lijst).toString();
+                } else {
+                    JSONArray zenders = gidsCache(new java.io.File(dir, "oor-zenders.json"), 24 * 3600_000L);
+                    if (zenders == null) zenders = gidsBewaar(dir, "oor-zenders.json", RadioGids.oorZenders(haalTekst(RadioGids.OOR + "/")));
+                    String slug = RadioGids.oorKies(zenders, naam);
+                    if (slug.isEmpty()) r = uit.put("geen", true).toString();
+                    else {
+                        java.io.File f = new java.io.File(dir, "oor-" + slug + ".json");
+                        JSONArray lijst = gidsCache(f, 24 * 3600_000L);
+                        long nu = System.currentTimeMillis();
+                        if (lijst != null && (lijst.length() == 0 || lijst.getJSONObject(lijst.length() - 1).optLong("tot") < nu + 3600_000L)) lijst = null;
+                        if (lijst == null) lijst = gidsBewaar(dir, f.getName(), RadioGids.oorDag(haalTekst(RadioGids.OOR + "/" + slug)));
+                        r = uit.put("bron", "oorboekje").put("slug", slug).put("items", lijst).toString();
+                    }
                 }
-                r = new JSONObject().put("vraag", vraag).put("soort", s).put("items", lijst).toString();
             } catch (Throwable e) {
                 String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De gids ophalen lukt niet");
                 App.log(ctx, "RADIO", "gids: dag ophalen mislukt (" + e.getClass().getSimpleName() + ")");
-                try { r = new JSONObject().put("vraag", vraag).put("soort", s).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
+                try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
             }
             a.js("onRadioGidsDag", r);
         }), "radiogids-dag").start();
+    }
+
+    private static String haalTekst(String adres) throws Exception {
+        return new String(Nieuws.haal(adres, System.currentTimeMillis() + 15_000).data, "UTF-8");
+    }
+
+    /** Een lijst uit de cache als hij jonger is dan ms; null = er niet of te oud. */
+    private static JSONArray gidsCache(java.io.File f, long ms) {
+        if (!f.isFile() || Math.abs(System.currentTimeMillis() - f.lastModified()) >= ms) return null;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { return new JSONArray(new String(SelfTest.readAll(in), "UTF-8")); } catch (Exception e) { return null; }
+    }
+
+    private static JSONArray gidsBewaar(java.io.File dir, String naam, JSONArray lijst) {
+        if (dir.isDirectory() || dir.mkdirs()) try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, naam))) { out.write(lijst.toString().getBytes("UTF-8")); } catch (Exception ignored) { }
+        return lijst;
     }
 
     /**

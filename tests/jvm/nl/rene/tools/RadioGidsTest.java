@@ -13,6 +13,7 @@ public final class RadioGidsTest {
         buffer();
         omny();
         npo();
+        oorboekje();
         System.out.println("RadioGidsTest: " + checks + " controles in orde");
     }
 
@@ -111,5 +112,33 @@ public final class RadioGidsTest {
         speler.put("parameters", new JSONArray().put(new JSONObject().put("name", "progressive").put("value", "http://audio.voorbeeld.nl/a.mp3")));
         rb.put("showAssets", new JSONArray().put(new JSONObject().put("player", speler)));
         check(RadioGids.npoUitzending(pagina(new JSONObject().put("props", new JSONObject().put("pageProps", new JSONObject().put("radioBroadcast", rb))).toString())) == null, "alleen https");
+    }
+
+    static void oorboekje() throws Exception {
+        String home = "<A href=\"/NPO-Radio-1\" title=\"x\" class=\"pnZender pnZendernaamLogoEnNaam\" style=\"a\">\n\t<H3 class=\"kopZendernaam\">NPO Radio 1</H3></A>"
+                + "<A href=\"/Radio-10\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Radio 10</H3></A>"
+                + "<A href=\"/BNR-Nieuwsradio\" class=\"pnZender\"><H3 class=\"kopZendernaam\">BNR Nieuwsradio</H3></A>"
+                + "<A href=\"/Qmusic\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Qmusic</H3></A>"
+                + "<A href=\"/Qmusic-Limburg\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Qmusic Limburg</H3></A>"
+                + "<A href=\"/javascript:x\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Kapot &amp; raar</H3></A>";
+        JSONArray z = RadioGids.oorZenders(home);
+        check(z.length() == 5, "vijf zenders (geen adres met een dubbele punt): " + z);
+        check(RadioGids.oorKies(z, "BNR Nieuwsradio").equals("BNR-Nieuwsradio") && RadioGids.oorKies(z, "bnr nieuwsradio").equals("BNR-Nieuwsradio"), "BNR gevonden");
+        check(RadioGids.oorKies(z, "NPO Radio 1 (AAC)").equals("NPO-Radio-1") && RadioGids.oorKies(z, "Radio 10").equals("Radio-10"), "Radio 1 en Radio 10 apart");
+        check(RadioGids.oorKies(z, "NPO Radio 10").isEmpty() && RadioGids.oorKies(z, "Sky Radio").isEmpty(), "geen verkeerde zender");
+        check(RadioGids.oorKies(z, "Qmusic Limburg").equals("Qmusic-Limburg") && RadioGids.oorKies(z, "Qmusic Non-stop").equals("Qmusic"), "langste naam past het best");
+        String dag = "<DIV class=\"pgProgramma\" id=\"BNR-za-06:00\" data-begin=\"1797656400\" data-eind=\"1797658200\">\n<H4 class=\"pgProgTijdEnTitel\">\n06:00 Wereld &amp; Zaken&nbsp;<IMG src=\"/herhaling.gif\" alt=\"Herhaling\" class=\"kenmerken\">\n</H4>\n<P class=\"pgProgOmschrijving\">\nIemand Verzonnen praat <b>met</b> gasten.\n</P>\n</DIV>"
+                + "<DIV class=\"pgProgramma\" id=\"BNR-za-05:30\" data-begin=\"1797654600\" data-eind=\"1797656400\">\n<H4 class=\"pgProgTijdEnTitel\">05:30 - 06:00 Nacht</H4></DIV>"
+                + "<DIV class=\"pgProgramma\" id=\"x\" data-begin=\"1797658200\" data-eind=\"1797658200\"><H4>leeg</H4></DIV>";
+        JSONArray d = RadioGids.oorDag(dag);
+        check(d.length() == 2, "twee programma's (geen zonder duur): " + d);
+        JSONObject a = d.getJSONObject(0), b = d.getJSONObject(1);
+        check(a.getString("naam").equals("Nacht") && a.getLong("van") == 1797654600000L && !a.has("tekst"), "op volgorde, tijd weg uit de naam");
+        check(b.getString("naam").equals("Wereld & Zaken") && b.getString("tekst").equals("Iemand Verzonnen praat met gasten.") && b.getBoolean("herhaling")
+                && b.getLong("tot") - b.getLong("van") == 1800_000L, "naam, tekst zonder opmaak, herhaling, duur");
+        boolean fout = false;
+        try { RadioGids.oorDag("<html></html>"); } catch (Nieuws.Fout e) { fout = true; }
+        check(fout, "geen programma's: fout");
+        check(RadioGids.ontsnap("a&#39;b&#x26;c&nbsp;d&#0;").equals("a'b&c d"), "HTML-tekens");
     }
 }
