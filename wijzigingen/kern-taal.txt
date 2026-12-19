@@ -1,1 +1,0 @@
-Onder de motorkap: het vertalen in de app hoort nu bij de gedeelde basis (kern 1.1.0); je merkt er niets van.

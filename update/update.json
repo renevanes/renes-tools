@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.419",
-  "versionCode": 420,
-  "nativeLevel": 348,
+  "versionName": "1.420",
+  "versionCode": 421,
+  "nativeLevel": 349,
   "web": "index.html",
-  "webSha256": "f4ab843cad7a3ca18d4b2c5ed85a0cd2f88fd83a815ae230a9d5936990f8a987",
+  "webSha256": "0035b8f3e5f0d799b07bf6c0e8090d9109991e556d67e8172e8757a989669ca6",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "85853ede6f667f668ca13b1c4e07adb6fef956f939d923e98e9578dadd2358f3",
+  "apkSha256": "6a8e76b52836432948d21060c5aae3fe40169cc10b0dcbb01da8621e99151c80",
   "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.420",
+      "date": "2026-12-19",
+      "changes": [
+        "Onder de motorkap: het vertalen in de app hoort nu bij de gedeelde basis (kern 1.1.0); je merkt er niets van."
+      ]
+    },
     {
       "version": "1.419",
       "date": "2026-12-19",
@@ -156,18 +163,8 @@
         "Geluid en volumeknoppen: stap per druk (fijn stapje of 1–25%), stap bij vasthouden en snel drukken, wanneer snel drukken ingaat, stap van de spelerknoppen en een optioneel maximumvolume zijn allemaal vrij instelbaar.",
         "Volumeknoppen reageren directer en zonder vertraging, ook wanneer de speler gepauzeerd of klaargezet open staat."
       ]
-    },
-    {
-      "version": "1.400",
-      "date": "2026-12-17",
-      "changes": [
-        "ID-kopie: kies je een document met voor- en achterkant uit Stamgegevens, dan vraagt de app welke kant meegaat (vaak alleen de voorkant); een pagina weghalen kan ook later met de prullenbak bij de pagina's (nieuwe app nodig).",
-        "ID-kopie: grootte, dikte en zichtbaarheid van het watermerk stel je nu in met een schuif, tot drie keer zo groot en veel dikker (nieuwe app nodig).",
-        "ID-kopie: boven de foto kies je bij elke stap wat je ziet: de kopie, het origineel, alleen het watermerk of alleen de zwarte vlakken.",
-        "ID-kopie: compacter, met minder scrollen: vergroten, tekenen en ongedaan maken op één regel, en zeldzame opties onder Meer."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-420-85853ede6f66.apk",
-  "webSig2": "PCM+uPDafIRFJ7TGfeRqvFZ+CT7wAR6ZszlEULzpgGcMbmwItDXiOm04CCWlpzJKdeC8k/ji9nPcfZRiyc9VZCzLL2X2+2KS8OjSwZLyKsc+vQbgJzW9gFTszAhsmOaOZd+YGZWQzE0qIuoDRRK/rRoPFZXIPklbbKUB+kf8fAFx6/DvHNfpEtiW4SVoQaaU7901xYe06rifQ82lOKal6ofy/ti9WXktfICWieM18uP5WXll0QN0lk9+YaGI1lP7saT/MgezzSLtzJ1zV5SAyUqpP1g/w8FocZpopJhX/8KylRr43Tif1FPdX91nVsjxUy26aiH+IFqzvDExI9+7x9BTeQ0jtvjxvqzxFZZ/IhYQtFgZiodreO5Ih52Mtd9KhiLjl9uVe72EArQPoVNIj25DKBsn4OGikO0IqZLfYaoviX8RYlYPGo/dBT7aitDc3jJSD0ipMRDa5c8cbMF+gsgAAdt1p+WXli27Su7ZsQ3j5ZlDlzLBGGvFhCs01WjB"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-421-6a8e76b52836.apk",
+  "webSig2": "XoHIg/RM9Ul4Rnp4Fa+Jek3/U7W/ImYf9LUhq4enV2CjRIGm82qXuNa6/tzEXDnA209FXvDP0EyHy4iRh3knTtDGMzoSOVIUKNrF+iTyhQTkDbh0WJHCoYw1D4Fw0mB5nTodu7q1/vWGZj9sRL/MEWdND/POAcyVIn9NmlkVSbemopvby6X5xBDxRqCE7lsWn15Nn4FfTwzjegAvHftuppmTxOFcevHmsm3V4p8WKvB02lgs/wd9L0zTzOhqcaNCHZCad/driAgajy9ESWM5lxNDeJqbnnMjQkYeewMCCo61eMqoVFywqqOy1DUseNJf05lq0cP3aPRvWX2jGnCtIX02vN/+IoOEnShovGfRA4rVZt+3222d+W5gonSYYrQD17NZ9TeMWaxG9RcINggpHErhjjIEU44WLF1GYuv9TmeYvITaxWddtBZFO9kY5oVI/iyfpZjF9YUgHXsA5bQQwgmhgtnthVY0/iAPbSPIJK0vkCdIbGMv86lYbyS9gF5k"
 }

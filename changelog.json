@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.420",
+    "date": "2026-12-19",
+    "changes": [
+      "Onder de motorkap: het vertalen in de app hoort nu bij de gedeelde basis (kern 1.1.0); je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.419",
     "date": "2026-12-19",
     "changes": [
