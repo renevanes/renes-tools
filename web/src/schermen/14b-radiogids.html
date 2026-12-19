@@ -1,17 +1,28 @@
-<!-- ============ RADIOGIDS (uitzendingen van Omny, terug in de opname) ============ -->
+<!-- ============ RADIOGIDS: één zender (live, eerder/nu/hierna, uitzendingen, terug in de opname) ============ -->
 <section class="screen" id="s-radiogids">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Radiogids</h1>
   </div>
   <main><template class="ui-later">
-    <p class="gd-zender" id="gd-zender" translate="no"></p>
-    <div class="pctabs-wrap" id="gd-tabs-wrap"><div class="pctabs two" role="tablist" aria-label="Radiogids" id="gd-tabs" data-uitab>
-      <button role="tab" data-tab="uitz" aria-controls="gd-p-uitz" aria-selected="true" tabindex="0">Uitzendingen</button>
+    <div class="card gd-live">
+      <div class="gd-live-kop"><span id="gd-logo"></span><span class="gd-live-txt"><b id="gd-zender" translate="no"></b><small id="gd-nu"></small></span></div>
+      <p class="hint" id="gd-straks"></p>
+      <button class="big" id="gd-live-knop"></button>
+    </div>
+    <div class="pctabs-wrap" id="gd-tabs-wrap"><div class="pctabs drie" role="tablist" aria-label="Radiogids" id="gd-tabs" data-uitab>
+      <button role="tab" data-tab="dag" aria-controls="gd-p-dag" aria-selected="true" tabindex="0">Programma's</button>
+      <button role="tab" data-tab="uitz" aria-controls="gd-p-uitz" aria-selected="false" tabindex="-1">Uitzendingen</button>
       <button role="tab" data-tab="opname" aria-controls="gd-p-opname" aria-selected="false" tabindex="-1">Opname</button>
     </div></div>
 
-    <div role="tabpanel" id="gd-p-uitz">
+    <div role="tabpanel" id="gd-p-dag">
+      <div class="card stations" id="gd-d-lijst"></div>
+      <div id="gd-d-pag" hidden></div>
+      <p class="hint" id="gd-d-bron"></p>
+    </div>
+
+    <div role="tabpanel" id="gd-p-uitz" hidden>
       <div id="gd-o-kop" class="gd-o-kop"></div>
       <div class="card stations" id="gd-o-lijst"></div>
       <div id="gd-o-pag" hidden></div>
@@ -22,7 +33,6 @@
       <div class="card gd-opname">
         <p id="gd-r-stand"></p>
         <div class="chips sm" id="gd-r-terug"></div>
-        <button class="big tonal" id="gd-r-knop"></button>
       </div>
       <div class="card gd-buffer">
         <label class="flabel" for="gd-buffer">Hoe ver terug in de opname</label>
@@ -31,7 +41,6 @@
       </div>
       <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
         <p>Terwijl je naar een zender luistert, neemt Tools hem op. Zo kun je een stuk terug, bijvoorbeeld naar het begin van een programma dat je half miste. Hoe ver terug kies je hierboven; meer tijd kost meer opslag zolang de radio speelt.</p>
-        <p id="gd-help-omny">Een weekschema van BNR toont Tools niet: de site van BNR lezen staan hun voorwaarden niet toe. De uitzendingen die BNR zelf op Omny zet, staan onder Uitzendingen.</p>
       </div></details>
     </div>
   </template></main>

@@ -2101,27 +2101,34 @@ Avondmodus in het menu ⋯ van de speler (`plAvondAct`/`avondZet`; wens van Rene
 (`psAvmRender`) en de tegel `AvondTile` in de snelle instellingen. Niet in de Play-versie. Logsoort `AVOND` alleen vaste woorden.
 Tests: `PodcastHerhaalTest`, `tests/ui/avondmodus.test.js`.
 
-## Radiogids (uitzendingen van Omny, terug in de opname)
-Wens van Rene (19-12-2026: de programmering zien en wisselen tussen live en eerdere uitzendingen). Een eigen weekschema
-dat Rene invult wilde hij niet (keuze met een kaart, 19-12-2026: "geen schema, alleen uitzendingen"). Scherm `s-radiogids`
-(`14b-radiogids.html`, `08b-radiogids.js`, prefix `gd`, `radiogids.css`); Java `RadioGids` (zuiver, `RadioGidsTest`) en
-`radioGids*` in `PlayerBridge`. Het scherm staat in `ui-later` (`uiLaterScherm` in `gdEnter`); niet in de Play-versie
-(`gdKan`). Openen met `gdOpen(zender)`: ⋯ bij een favoriet, het menu van Radio en het menu ⋯ van de speler.
-- **Geen gids van de omroep zelf**: bnr.nl houdt automatische verzoeken tegen (Cloudflare) en de voorwaarden van BNR verbieden
-  scrapen (robots.txt sluit ook Claude uit). Lees bnr.nl dus niet, ook niet als agent. De oude instelling `gids` (het
-  weekschema) haalt `radioGids` weg.
-- **Tabbladen** Uitzendingen (alleen soorten met een bron in `SOORTEN`, nu BNR; anders geen tabbladen) en Opname.
+## Radiogids (eerder, nu en hierna per zender; uitzendingen; terug in de opname)
+Wens van Rene (19-12-2026: bij Radio de programmering zien, per favoriet wat er nu is, hierna komt en eerder was, en daarheen
+kunnen wisselen). Zelf een weekschema invullen wilde hij niet. Op Radio het tabblad **Gids** (`#rd-p-gids`, `gdLijst`: je
+favorieten met "Nu: … · daarna …", in pagina's); een tik opent de zenderpagina `s-radiogids` (`14b-radiogids.html`,
+`08b-radiogids.js`, prefix `gd`, `radiogids.css`; `ui-later`, `uiLaterScherm` in `gdEnter`). Ook via ⋯ bij een favoriet,
+het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `RadioGids` (zuiver, `RadioGidsTest`) en
+`radioGids*` in `PlayerBridge`. Niet in de Play-versie (`gdKan`; dan ook geen tabblad Gids).
+- **Zenderpagina**: een kaart met de zender, wat er nu is en hierna komt, en Live luisteren of Terug naar live
+  (`gdLiveKaart`); tabbladen Programma's (als er een gids is), Uitzendingen (bij een soort met Omny) en Opname.
+- **Programma's** (`radioGidsDag(naam, url, vraag)` → `onRadioGidsDag`, `gdDagRender`, in pagina's vanaf het programma van
+  nu): eerder, nu (gemarkeerd) en straks (niet aan te tikken). Een eerder programma: vanaf het begin in de opname (als dat
+  erin past), de hele uitzending (NPO) of de uitzendingen van Omny met dezelfde naam (`gdOmnyBij`); één mogelijkheid = meteen,
+  meer = een menu (`gdProg`). De bron staat eronder.
+- **Bronnen**: NPO Radio 1 (`SOORTEN`, kolom site): `npoGids` leest `__NEXT_DATA__` van nporadio1.nl/gids (alleen vandaag,
+  10 minuten in de cache) en `npoUitzending` de mp3 van een uitzending (`radioGidsUitzending` → `onRadioGidsUitzending`, speelt
+  in de speler van Podcasts). Alle andere zenders: **Oorboekje** (oorboekje.nl, door vrijwilligers bijgehouden; keuze van Rene,
+  19-12-2026, met een mail aan de maker om toestemming; zegt de maker nee, dan gaat het eruit): `oorZenders` (de startpagina,
+  een dag in de cache), `oorKies` (naam van de zender, langste passende naam, geen cijfer erachter) en `oorDag` (de pagina van
+  de zender, `data-begin`/`data-eind` in seconden; hooguit eens per dag, of eerder als de gids op raakt). Zender niet gevonden =
+  `geen`. Nooit bnr.nl lezen (Cloudflare, en de voorwaarden van BNR verbieden het; robots.txt sluit ook Claude uit).
 - **Opname**: speelt de zender met de buffer (`rdState.shift`), dan snelle keuzes `GD_TERUG` (5 min tot 3 uur, alleen wat in
-  de opname past, `gdTerugMax`) via `radioShiftTo(seconden)` en Terug naar live; speelt hij niet, dan Live luisteren. Hoe
-  groot de buffer is kiest Rene daar (`bufferMin` in `radio`, `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`,
-  16–400 MB, onbekende bitrate = 192 kbps, hooguit de helft van de vrije ruimte via `bufferPast`, in `RadioService.bufferGrootte`).
-- **Omny** (soorten met een organisatie in `SOORTEN`): `radioGidsOmny` haalt via `Nieuws.haal` (https, openbaar)
-  de programma's van het netwerk "Live opgenomen" of de uitzendingen van één programma, opgeschoond (`omnyProgrammas`,
-  `omnyClips`) en 20 minuten in `cache/radiogids/`; antwoord `onRadioGidsOmny` met `vraag`. Een uitzending speelt in de speler
-  van Podcasts (`pcPlayEp`, zonder te volgen). Titels en tekst van Omny zijn tekst van buiten (`esc`, `translate="no"`).
-  Logsoort `RADIO` alleen aantallen en de soort fout. Nieuwe soort zender = een regel in `SOORTEN` (en eventueel een bron).
-- Mogelijke bronnen voor een echte gids (onderzoek 19-12-2026): de gids van nporadio1.nl (gegevens in de pagina, met links
-  naar hele uitzendingen) en DAB+-SPI via RadioDNS; nog niet gebouwd, Rene beslist.
+  de opname past, `gdTerugMax`) via `radioShiftTo(seconden)`. Hoe groot de buffer is kiest Rene daar (`bufferMin` in `radio`,
+  `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`, 16–400 MB, onbekende bitrate = 192 kbps, hooguit de helft van de
+  vrije ruimte via `bufferPast`, in `RadioService.bufferGrootte`).
+- **Omny** (BNR): `radioGidsOmny` haalt via `Nieuws.haal` de programma's van het netwerk "Live opgenomen" of de uitzendingen
+  van één programma (`omnyProgrammas`, `omnyClips`, 20 minuten in `cache/radiogids/`).
+- Alles van buiten (namen, teksten) is tekst van buiten (`esc`, `translate="no"`). Logsoort `RADIO` alleen de soort fout.
+  Nieuwe soort zender met een eigen bron = een regel in `SOORTEN`.
 - Tests: `tests/ui/radiogids.test.js`; Java: `RadioGidsTest`.
 
 ## Doorspelen als er gebeld wordt (podcasts en radio)

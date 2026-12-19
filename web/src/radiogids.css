@@ -8,4 +8,20 @@
 .gd-o-kop{display:flex;align-items:center;gap:10px;margin:0 2px 10px;min-height:44px}
 .gd-o-kop b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gd-o-kop .mini{min-height:44px}
-#gd-tabs-wrap[hidden],#gd-r-knop[hidden],#gd-r-terug[hidden]{display:none}
+#gd-tabs-wrap[hidden],#gd-r-terug[hidden]{display:none}
+.pctabs.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
+#rd-tab-gids[hidden],#gd-tabs [role=tab][hidden],#gd-live-knop[hidden],#gd-straks[hidden]{display:none}
+.gd-live-kop{display:flex;align-items:center;gap:12px;min-width:0}
+.gd-live-txt{display:flex;flex-direction:column;min-width:0}
+.gd-live-txt b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-live-txt small{color:var(--muted)}
+.gd-live #gd-straks{margin:8px 0 0}
+.gd-live .big{margin-top:12px}
+.gd-tijd{flex:none;min-width:46px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted)}
+.gd-nu .sbtn{background:var(--tonal)}
+.gd-nu .gd-tijd{color:var(--primary)}
+.gd-nu-tag{flex:none;padding:2px 8px;border-radius:10px;background:var(--primary);color:var(--on-primary);font-size:12px;font-weight:700}
+.gd-straks .sbtn{opacity:.7;cursor:default}
+.gd-eerder .stxt b{font-weight:500}
+#gd-d-bron .linkish{min-height:44px}
+.gd-o-kop:empty{display:none}
