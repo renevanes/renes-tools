@@ -87,6 +87,9 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => gdOpen(Android._rd.favs[1])); await pg.waitForTimeout(400);
     ok(!(await pg.isVisible('#gd-tabs')) && await pg.isVisible('#gd-p-opname') && (await pg.textContent('#gd-zender')) === 'Sky Radio', 'andere zender: alleen de opname');
     ok((await pg.textContent('#gd-live-knop')) === 'Live luisteren' && (await pg.textContent('#gd-nu')) === 'Live', 'andere zender speelt niet: Live luisteren');
+    // Daarna een zender met een gids: begint weer bij Programma's (niet bij het tabblad van de vorige zender)
+    await pg.evaluate(() => { goBack(); gdOpen(Android._rd.favs[0]); }); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => $('#gd-tabs [aria-selected=true]').dataset.tab === 'dag'), 'volgende zender: weer Programma\'s');
     await pg.close();
   }
   await b.close();

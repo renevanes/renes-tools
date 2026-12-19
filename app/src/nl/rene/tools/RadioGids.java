@@ -23,7 +23,7 @@ final class RadioGids {
     static final String[][] SOORTEN = {
             {"bnr", "BNR Nieuwsradio", "^bnr(nieuwsradio)?$|^bnrnieuws", "(^|[./])bnr\\.|/bnr[-_]?(nieuwsradio)?[-_./]|bnrnieuwsradio",
                     "8257a063-6be9-42fa-b892-acd4013b1255", ""},
-            {"npo1", "NPO Radio 1", "^(npo)?radio1(?![0-9])", "(omroep\\.nl|npo[a-z0-9.-]*)/(.*/)?radio1(?![0-9])", "", "https://www.nporadio1.nl"},
+            {"npo1", "NPO Radio 1", "^nporadio1(?![0-9])", "(omroep\\.nl|npo[a-z0-9.-]*)/(.*/)?radio1(?![0-9])", "", "https://www.nporadio1.nl"},
     };
 
     static final int MAX_TITEL = 120, MAX_TEKST = 600, MAX_CLIPS = 100, MAX_PROGRAMMAS = 200;
@@ -278,20 +278,23 @@ final class RadioGids {
 
     static String normaal(String s) { return s == null ? "" : ontsnap(s).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""); }
 
+    /** Wat er achter een zendernaam mag staan zonder dat het een andere zender is: het formaat of de bitrate. */
+    static final String NAAM_ACHTER = "(aac|mp3|hd|hq|fm|nl|live|stream|\\d{2,3}(kbps|k)?)+";
+
     /**
-     * Welke zender van Oorboekje bij een zender hoort: dezelfde naam (zonder hoofdletters, spaties en tekens), of een naam die
-     * ermee begint zonder dat er een cijfer volgt (NPO Radio 1 (AAC) = NPO Radio 1, Radio 10 is geen Radio 1); de langste
-     * past het best. "" = geen.
+     * Welke zender van Oorboekje bij een zender hoort: dezelfde naam (zonder hoofdletters, spaties, tekens en wat tussen
+     * haakjes staat), eventueel met alleen het formaat of de bitrate erachter (NPO Radio 1 AAC = NPO Radio 1). Een
+     * themakanaal (Qmusic Non-stop, Sky Radio Lovesongs) is een andere zender. "" = geen.
      */
     static String oorKies(JSONArray zenders, String naam) {
-        String n = normaal(naam), best = "";
+        String n = normaal(naam == null ? "" : naam.replaceAll("\\([^)]{0,60}\\)|\\[[^\\]]{0,60}\\]", " ")), best = "";
         int lang = 0;
         for (int i = 0; zenders != null && i < zenders.length(); i++) {
             JSONObject z = zenders.optJSONObject(i);
             String o = z == null ? "" : normaal(z.optString("naam"));
             if (o.length() < 3 || !n.startsWith(o)) continue;
-            if (n.length() > o.length() && Character.isDigit(n.charAt(o.length())) && Character.isDigit(o.charAt(o.length() - 1))) continue;
-            if (n.length() > o.length() && Character.isDigit(n.charAt(o.length())) && !Character.isDigit(o.charAt(o.length() - 1)) && n.length() - o.length() <= 3) continue;
+            String rest = n.substring(o.length());
+            if (!rest.isEmpty() && (!rest.matches(NAAM_ACHTER) || (Character.isDigit(rest.charAt(0)) && Character.isDigit(o.charAt(o.length() - 1))))) continue;
             if (o.length() > lang) { lang = o.length(); best = z.optString("slug"); }
         }
         return best;

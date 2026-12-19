@@ -27,6 +27,7 @@ public final class RadioGidsTest {
         check(RadioGids.omnyOrg("bnr").matches(RadioGids.UUID) && RadioGids.omnyOrg("").isEmpty(), "Omny-organisatie alleen voor BNR");
         check(RadioGids.bronVoor("NPO Radio 1", "").equals("npo1") && RadioGids.bronVoor("NPO Radio 1 (AAC)", "").equals("npo1"), "naam NPO Radio 1");
         check(RadioGids.bronVoor("Radio1", "https://icecast.omroep.nl/radio1-bb-mp3").equals("npo1"), "stream-adres NPO Radio 1");
+        check(RadioGids.bronVoor("Radio 1", "https://stream.voorbeeld.be/radio1").isEmpty(), "een andere Radio 1 is geen NPO Radio 1");
         check(RadioGids.bronVoor("Radio 10", "https://stream.voorbeeld.nl/radio10").isEmpty() && RadioGids.bronVoor("NPO Radio 2", "https://icecast.omroep.nl/radio2-bb-mp3").isEmpty(), "Radio 10 en Radio 2 zijn geen Radio 1");
         check(RadioGids.npoSite("npo1").startsWith("https://") && RadioGids.npoSite("bnr").isEmpty(), "gids van de NPO alleen voor NPO Radio 1");
     }
@@ -126,7 +127,8 @@ public final class RadioGidsTest {
         check(RadioGids.oorKies(z, "BNR Nieuwsradio").equals("BNR-Nieuwsradio") && RadioGids.oorKies(z, "bnr nieuwsradio").equals("BNR-Nieuwsradio"), "BNR gevonden");
         check(RadioGids.oorKies(z, "NPO Radio 1 (AAC)").equals("NPO-Radio-1") && RadioGids.oorKies(z, "Radio 10").equals("Radio-10"), "Radio 1 en Radio 10 apart");
         check(RadioGids.oorKies(z, "NPO Radio 10").isEmpty() && RadioGids.oorKies(z, "Sky Radio").isEmpty(), "geen verkeerde zender");
-        check(RadioGids.oorKies(z, "Qmusic Limburg").equals("Qmusic-Limburg") && RadioGids.oorKies(z, "Qmusic Non-stop").equals("Qmusic"), "langste naam past het best");
+        check(RadioGids.oorKies(z, "Qmusic Limburg").equals("Qmusic-Limburg") && RadioGids.oorKies(z, "Qmusic Non-stop").isEmpty(), "langste naam; een themakanaal is een andere zender");
+        check(RadioGids.oorKies(z, "Qmusic AAC 128").equals("Qmusic") && RadioGids.oorKies(z, "Radio 10 [mp3]").equals("Radio-10"), "formaat en bitrate achter de naam");
         String dag = "<DIV class=\"pgProgramma\" id=\"BNR-za-06:00\" data-begin=\"1797656400\" data-eind=\"1797658200\">\n<H4 class=\"pgProgTijdEnTitel\">\n06:00 Wereld &amp; Zaken&nbsp;<IMG src=\"/herhaling.gif\" alt=\"Herhaling\" class=\"kenmerken\">\n</H4>\n<P class=\"pgProgOmschrijving\">\nIemand Verzonnen praat <b>met</b> gasten.\n</P>\n</DIV>"
                 + "<DIV class=\"pgProgramma\" id=\"BNR-za-05:30\" data-begin=\"1797654600\" data-eind=\"1797656400\">\n<H4 class=\"pgProgTijdEnTitel\">05:30 - 06:00 Nacht</H4></DIV>"
                 + "<DIV class=\"pgProgramma\" id=\"x\" data-begin=\"1797658200\" data-eind=\"1797658200\"><H4>leeg</H4></DIV>";

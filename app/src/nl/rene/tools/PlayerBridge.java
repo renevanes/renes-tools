@@ -306,22 +306,28 @@ public class PlayerBridge extends PodcastBridge {
                 java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
                 String soort = RadioGids.bronVoor(naam, url), site = RadioGids.npoSite(soort);
                 JSONObject uit = new JSONObject().put("vraag", vraag);
-                if (!site.isEmpty()) {
-                    JSONArray lijst = gidsCache(new java.io.File(dir, soort + "-dag.json"), 10 * 60_000L);
-                    if (lijst == null) lijst = gidsBewaar(dir, soort + "-dag.json", RadioGids.npoGids(haalTekst(site + "/gids")));
-                    r = uit.put("bron", "npo").put("soort", soort).put("items", lijst).toString();
-                } else {
-                    JSONArray zenders = gidsCache(new java.io.File(dir, "oor-zenders.json"), 24 * 3600_000L);
-                    if (zenders == null) zenders = gidsBewaar(dir, "oor-zenders.json", RadioGids.oorZenders(haalTekst(RadioGids.OOR + "/")));
-                    String slug = RadioGids.oorKies(zenders, naam);
-                    if (slug.isEmpty()) r = uit.put("geen", true).toString();
-                    else {
-                        java.io.File f = new java.io.File(dir, "oor-" + slug + ".json");
-                        JSONArray lijst = gidsCache(f, 24 * 3600_000L);
-                        long nu = System.currentTimeMillis();
-                        if (lijst != null && (lijst.length() == 0 || lijst.getJSONObject(lijst.length() - 1).optLong("tot") < nu + 3600_000L)) lijst = null;
-                        if (lijst == null) lijst = gidsBewaar(dir, f.getName(), RadioGids.oorDag(haalTekst(RadioGids.OOR + "/" + slug)));
-                        r = uit.put("bron", "oorboekje").put("slug", slug).put("items", lijst).toString();
+                // Eén tegelijk (veel favorieten tegelijk = anders veel vragen aan de site), en de cache opnieuw lezen binnen het slot
+                synchronized (GIDS_SLOT) {
+                    if (!site.isEmpty()) {
+                        JSONArray lijst = gidsCache(new java.io.File(dir, soort + "-dag.json"), 10 * 60_000L);
+                        if (lijst == null) lijst = gidsBewaar(dir, soort + "-dag.json", RadioGids.npoGids(haalTekst(site + "/gids")));
+                        r = uit.put("bron", "npo").put("soort", soort).put("items", lijst).toString();
+                    } else {
+                        JSONArray zenders = gidsCache(new java.io.File(dir, "oor-zenders.json"), 24 * 3600_000L);
+                        if (zenders == null) zenders = gidsBewaar(dir, "oor-zenders.json", RadioGids.oorZenders(haalTekst(RadioGids.OOR + "/")));
+                        String slug = RadioGids.oorKies(zenders, naam);
+                        if (slug.isEmpty() && !soort.isEmpty()) slug = RadioGids.oorKies(zenders, RadioGids.naamVan(soort)); // BNR = BNR Nieuwsradio
+                        if (slug.isEmpty()) r = uit.put("geen", true).toString();
+                        else {
+                            java.io.File f = new java.io.File(dir, "oor-" + slug + ".json");
+                            JSONArray lijst = gidsCache(f, 24 * 3600_000L);
+                            long nu = System.currentTimeMillis();
+                            // Hooguit eens per dag, tenzij de gids op raakt; en dan nog niet vaker dan eens per uur
+                            if (lijst != null && Math.abs(nu - f.lastModified()) > 3600_000L
+                                    && (lijst.length() == 0 || lijst.getJSONObject(lijst.length() - 1).optLong("tot") < nu + 3600_000L)) lijst = null;
+                            if (lijst == null) lijst = gidsBewaar(dir, f.getName(), RadioGids.oorDag(haalTekst(RadioGids.OOR + "/" + slug)));
+                            r = uit.put("bron", "oorboekje").put("slug", slug).put("items", lijst).toString();
+                        }
                     }
                 }
             } catch (Throwable e) {
@@ -333,6 +339,8 @@ public class PlayerBridge extends PodcastBridge {
         }), "radiogids-dag").start();
     }
 
+    private static final Object GIDS_SLOT = new Object();
+
     private static String haalTekst(String adres) throws Exception {
         return new String(Nieuws.haal(adres, System.currentTimeMillis() + 15_000).data, "UTF-8");
     }
@@ -343,8 +351,12 @@ public class PlayerBridge extends PodcastBridge {
         try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { return new JSONArray(new String(SelfTest.readAll(in), "UTF-8")); } catch (Exception e) { return null; }
     }
 
+    /** Eerst naar een .tmp-bestand en dan hernoemen: wie tegelijk leest, ziet nooit een half bestand. */
     private static JSONArray gidsBewaar(java.io.File dir, String naam, JSONArray lijst) {
-        if (dir.isDirectory() || dir.mkdirs()) try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, naam))) { out.write(lijst.toString().getBytes("UTF-8")); } catch (Exception ignored) { }
+        if (!dir.isDirectory() && !dir.mkdirs()) return lijst;
+        java.io.File tmp = new java.io.File(dir, naam + ".tmp"), f = new java.io.File(dir, naam);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) { out.write(lijst.toString().getBytes("UTF-8")); } catch (Exception e) { tmp.delete(); return lijst; }
+        if (!tmp.renameTo(f)) tmp.delete();
         return lijst;
     }
 

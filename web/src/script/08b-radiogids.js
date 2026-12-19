@@ -44,12 +44,12 @@ function gdTabs(){
   const n = 1 + dag + omny;
   $('#gd-tabs-wrap').hidden = n < 2;
   tabs.classList.toggle('drie', n === 3); tabs.classList.toggle('two', n === 2);
-  const nu = (tabs.querySelector('[aria-selected=true]') || {}).dataset;
-  let kies = gd.tab || (nu && nu.tab);
+  // Wat Rene bij deze zender koos; anders Programma's, Uitzendingen of Opname (niet het tabblad van de vorige zender)
+  let kies = gd.tab;
   if (!kies || tabs.querySelector('[data-tab=' + kies + ']').hidden) kies = dag ? 'dag' : omny ? 'uitz' : 'opname';
-  uiTab('#gd-tabs', kies);
+  gd.vanzelf = true; uiTab('#gd-tabs', kies); gd.vanzelf = false;
 }
-document.addEventListener('uitab', e => { if (e.target && e.target.id === 'gd-tabs' && typeof e.detail === 'string') gd.tab = e.detail; });
+document.addEventListener('uitab', e => { if (!gd.vanzelf && e.target && e.target.id === 'gd-tabs' && typeof e.detail === 'string') gd.tab = e.detail; });
 
 /* Zolang de gids open is: elke vijf seconden de opname en wat er nu is bijwerken */
 let gdTik = null;
@@ -69,10 +69,11 @@ function gdKlok(){
 function gdDagVraag(s, opnieuw){
   if (!s || !gdDagKan()) return;
   const k = gdSleutel(s), d = gd.dag[k];
-  if (d && (d.bezig || (!opnieuw && Date.now() - d.t < (d.error ? 60e3 : GD_VERS_MS)))) return;
+  // Een vraag zonder antwoord (het venster werd intussen opnieuw opgebouwd) telt na een minuut niet meer
+  if (d && ((d.bezig && Date.now() - d.gevraagd < 60e3) || (!d.bezig && !opnieuw && Date.now() - d.t < (d.error ? 60e3 : GD_VERS_MS)))) return;
   const vraag = ++gd.vraag;
   gd.vragen[vraag] = k;
-  gd.dag[k] = Object.assign({}, d || {}, { bezig: true, t: d ? d.t : 0 });
+  gd.dag[k] = Object.assign({}, d || {}, { bezig: true, gevraagd: Date.now(), t: d ? d.t : 0 });
   Android.radioGidsDag(s.name || '', s.url || '', vraag);
 }
 window.onRadioGidsDag = function(r){
@@ -118,7 +119,7 @@ function gdDagRender(){
   // De eerste keer de pagina waarop het programma van nu staat (met twee eerdere erboven)
   if (gd.dagPag !== gdSleutel(s)) {
     gd.dagPag = gdSleutel(s);
-    const i = Math.max(0, lijst.findIndex(p => p.tot > n) - 2);
+    const nu = lijst.findIndex(p => p.tot > n), i = nu < 0 ? lijst.length - 1 : Math.max(0, nu - 2);
     uiPag.gdd = Math.floor(i / uiPagGrootte());
   }
   const pag = uiPagDeel('gdd', lijst, gdDagRender);
@@ -173,9 +174,14 @@ window.onRadioGidsUitzending = function(r){
     { id: 'gids-' + gdSleutel(u.station), title: (u.station && u.station.name) || '', image: r.beeld || u.p.beeld || '' });
 };
 
-/* ---------- Op Radio: het tabblad Gids met je favorieten ---------- */
+/* ---------- Op Radio: het tabblad Gids met je favorieten (elke minuut bijgewerkt zolang het open is) ---------- */
+let gdLijstTik = null;
 function gdLijst(){
   const el = $('#rd-gids'); if (!el) return;
+  if (!gdLijstTik) gdLijstTik = setInterval(() => {
+    if (current !== 'radio' || rdTab !== 'gids') { clearInterval(gdLijstTik); gdLijstTik = null; return; }
+    if (!document.querySelector('#sheet.on')) gdLijst();
+  }, 60e3);
   if (!rdFavs.length) { el.innerHTML = uiEmpty('radio', t('Nog geen favorieten. Tik bij een zender op ☆.'), t('Zenders bekijken'), "rdSetTab('all', true)"); uiPagZet('#rd-gids-pag', ''); return; }
   const pag = uiPagDeel('rdg', rdFavs, gdLijst);
   pag.rijen.forEach(s => gdDagVraag(s));

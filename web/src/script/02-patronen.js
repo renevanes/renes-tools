@@ -370,7 +370,7 @@ const UI_PAG_KEUZE = [10, 15, 20, 25];
 const uiPag = {}, uiPagTeken = {};
 // Van buiten een scherm openen (show) zet de lijsten van dat scherm weer op pagina 1; terug uit een detailscherm niet
 const UI_PAG_SCHERM = { transcripts: ['tx'], contacts: ['ct'], notes: ['notes'], sms: ['sms', 'smsz'], ereader: ['er', 'erzoek'], history: ['hi'],
-  nieuws: ['nw'], radio: ['rd'], signalen: ['sn'], betalen: ['bt'], pakketten: ['pa'], agenda: ['ag'], bank: ['bk'], github: ['gh'], kluis: ['kl'],
+  nieuws: ['nw'], radio: ['rd', 'rdg'], signalen: ['sn'], betalen: ['bt'], pakketten: ['pa'], agenda: ['ag'], bank: ['bk'], github: ['gh'], kluis: ['kl'],
   bestanden: ['bs'], bestandenprul: ['bsp'], veiligapps: ['bva'], veiligdns: ['bvd'], veiligdnsapp: ['bvda'] };
 /* Terug uit een scherm dat niet via BACK onder de lijst hangt (een item, een andere tool): de pagina blijft */
 const UI_PAG_HOUD = { veiligapps: ['veiligitem'], bestanden: ['doclezer'] };
