@@ -79,7 +79,8 @@ for b in $ARCHIEF; do
     fout+=("$b (bestaat niet)"); continue
   fi
   if [ "$PROEF" != "1" ]; then
-    bestaand=$(gh api "repos/$REPO/git/ref/tags/archief/$b" --jq .object.sha 2>/dev/null || true)
+    # Let op: bij een fout (404 = nog geen tag) zet gh de foutmelding op stdout, dus alleen een gelukte vraag telt.
+    bestaand=$(gh api "repos/$REPO/git/ref/tags/archief/$b" --jq .object.sha 2>/dev/null) || bestaand=""
     if [ -z "$bestaand" ]; then
       gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/archief/$b" -f sha="$sha" >/dev/null \
         || { fout+=("$b (tag maken lukte niet)"); continue; }
@@ -107,6 +108,8 @@ done
     echo; echo "Niet gelukt: ${#fout[@]}"
     for b in "${fout[@]}"; do echo "- \`$b\`"; done
   fi
-} >> "$SAMENVATTING"
+} > "$prlijst.uit"
+cat "$prlijst.uit"                            # ook in het log, zodat een agent het kan lezen
+[ "$SAMENVATTING" = /dev/stdout ] || cat "$prlijst.uit" >> "$SAMENVATTING"
 
 [ "${#fout[@]}" -eq 0 ]
