@@ -25,9 +25,9 @@ BESTAND = re.compile(r"^(\d{4}-\d\d-\d\dT\d{6}Z)-([A-Za-z0-9_-]{1,40})\.txt$")
 # Zelfde woorden als Logboek.MIS (Java): een melding over iets wat misging
 MIS = re.compile(r"(?i)mislukt|niet gelukt|lukt(?:e)? niet|niet herkend|niet te (?:openen|lezen)|niet op te halen"
                  r"|(?<!\b0 )fout|exception|error|vastgelopen|liep vast|kapot|geweigerd|weigert|onleesbaar|beschadigd|ontbreekt|verlopen|teruggedraaid")
-STAPEL = re.compile(r"^\s*at (nl\.rene\.tools\.[\w$.]+)\(([\w$]+\.java):(\d+)\)", re.M)
+STAPEL = re.compile(r"^\s*at (nl\.rene\.(?:tools|kern)\.[\w$.]+)\(([\w$]+\.java):(\d+)\)", re.M)
 SOORT_OK = re.compile(r"^[A-Z][A-Z0-9_]{0,23}$")
-PLEK_OK = re.compile(r"^\w{1,80} @ nl\.rene\.tools\.[\w$.]{1,160}\(\w{1,80}\.java\)$")
+PLEK_OK = re.compile(r"^\w{1,80} @ nl\.rene\.(?:tools|kern)\.[\w$.]{1,160}\(\w{1,80}\.java\)$")
 VERSIE_OK = re.compile(r"^\d{1,4}(?:\.\d{1,5}){0,3}$")
 SINDS_OK = re.compile(r"^\d{4}-\d\d-\d\d(T\d{6}Z)?$")
 UITZONDERING = re.compile(r"\b((?:[a-z]\w*\.)+[A-Z]\w*(?:Exception|Error)|[A-Z]\w*(?:Exception|Error))\b")

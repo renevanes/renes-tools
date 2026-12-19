@@ -41,7 +41,7 @@ final class Statistiek {
     /** Alleen een fine-grained sleutel (github_pat_…): die kan beperkt worden tot één repository. */
     private static final Pattern TOKEN = Pattern.compile("github_pat_[A-Za-z0-9_]{20,250}");
     private static final Pattern TAG = Pattern.compile("[A-Z][A-Z0-9_ -]{0,23}");
-    private static final String OWN = "nl.rene.tools.";
+    private static final String OWN = "nl.rene.tools.", KERN = "nl.rene.kern."; // eigen code: de app en de kern (klassennamen zijn uniek)
     /** Eén slot voor de tellingen. Nooit vasthouden tijdens het versturen: App.log wacht erop. */
     private static final Object LOCK = new Object();
     private static final java.util.concurrent.atomic.AtomicBoolean SENDING = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -98,8 +98,8 @@ final class Statistiek {
         for (int i = chain.size() - 1; i >= 0 && "buiten de app".equals(plek); i--) {
             for (StackTraceElement el : chain.get(i).getStackTrace()) {
                 String cls = el.getClassName();
-                if (cls == null || !cls.startsWith(OWN) || el.getLineNumber() < 0) continue;
-                String naam = cls.substring(OWN.length());
+                if (cls == null || !(cls.startsWith(OWN) || cls.startsWith(KERN)) || el.getLineNumber() < 0) continue;
+                String naam = cls.substring(cls.startsWith(OWN) ? OWN.length() : KERN.length());
                 int d = naam.indexOf('$');
                 if (d > 0) naam = naam.substring(0, d);
                 plek = naam + "." + el.getMethodName() + ":" + el.getLineNumber();

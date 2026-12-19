@@ -25,6 +25,9 @@ public class StatistiekTest {
         noOwn.getCause().setStackTrace(new StackTraceElement[0]);
         check(Statistiek.crashKey(noOwn).equals("java.lang.RuntimeException | Outer.run:5"), "oorzaak zonder eigen code: plek van hoger; geneste class: buitenste naam");
         check(Statistiek.crashKey(null).equals("onbekend | buiten de app"), "leeg");
+        Throwable inKern = new IllegalArgumentException("x");
+        inKern.setStackTrace(new StackTraceElement[]{ new StackTraceElement("java.util.HashMap", "get", "HashMap.java", 1), new StackTraceElement("nl.rene.kern.Taal", "dict", "Taal.java", 9) });
+        check(Statistiek.crashKey(inKern).equals("java.lang.IllegalArgumentException | Taal.dict:9"), "fout in de kern (nl.rene.kern) telt als eigen code");
 
         check(Statistiek.tag("BACKUP").equals("BACKUP") && Statistiek.tag("Jan belde").equals("ANDERS") && Statistiek.tag(null).equals("ANDERS")
                 && Statistiek.tag("0612345678").equals("ANDERS"), "alleen vaste namen als soort logregel");

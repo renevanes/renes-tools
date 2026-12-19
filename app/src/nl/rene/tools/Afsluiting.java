@@ -114,7 +114,7 @@ final class Afsluiting {
             if (!f.find()) continue;
             String plek = "  at " + f.group(1) + "(" + f.group(2) + (f.group(3) != null ? ":" + f.group(3) : "") + ")";
             if (boven.size() < 3) boven.add(plek);
-            if (f.group(1).startsWith("nl.rene.tools.") && eigen.size() < 3 && !boven.contains(plek)) eigen.add(plek);
+            if ((f.group(1).startsWith("nl.rene.tools.") || f.group(1).startsWith("nl.rene.kern.")) && eigen.size() < 3 && !boven.contains(plek)) eigen.add(plek);
         }
         StringBuilder b = new StringBuilder("hoofddraad" + (stand.isEmpty() ? "" : " (" + stand + ")") + ":");
         for (String s : eigen) b.append('\n').append(s); // eerst de eigen code: daarop groepeert het nalopen

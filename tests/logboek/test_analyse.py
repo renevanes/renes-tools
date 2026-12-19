@@ -63,6 +63,8 @@ class AnalyseTest(unittest.TestCase):
         draad = self.groep(r, "DRAAD")[0]
         self.assertEqual(draad["melding"], "IllegalStateException @ nl.rene.tools.Voorbeeld.doe(Voorbeeld.java)")
         self.assertEqual(draad["stand"], "nieuw")
+        self.assertTrue(analyse.STAPEL.search("\tat nl.rene.kern.Taal.dict(Taal.java:9)"), "de kern telt als eigen code")
+        self.assertTrue(analyse.PLEK_OK.match("IllegalStateException @ nl.rene.kern.Taal.dict(Taal.java)"))
         self.assertFalse(self.groep(r, "BACKUP")[0]["probleem"], "0 fouten is geen probleem")
         # Problemen eerst, nieuw voor aanhoudend
         self.assertTrue(r["groepen"][0]["probleem"])

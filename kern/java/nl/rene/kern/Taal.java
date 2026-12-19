@@ -132,7 +132,7 @@ public final class Taal {
                 byte[] b = new byte[65536];
                 for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
                 m = parse(new String(o.toByteArray(), StandardCharsets.UTF_8));
-            } catch (Throwable t) { Kern.log(c, "TAAL", String.valueOf(t)); }
+            } catch (Throwable t) { Kern.log(c, "TAAL", "fout: " + t.getClass().getSimpleName()); }
             en = m;
             return m;
         }
@@ -176,7 +176,7 @@ public final class Taal {
                 if (ch.getGroup() != null) n.setGroup(ch.getGroup());
                 nm.createNotificationChannel(n);
             }
-        } catch (Throwable t) { Kern.log(c, "TAAL", String.valueOf(t)); }
+        } catch (Throwable t) { Kern.log(c, "TAAL", "fout: " + t.getClass().getSimpleName()); }
     }
 
     // ---------------------------------------------------------------- tekst die al in elkaar gezet is
@@ -273,7 +273,7 @@ public final class Taal {
             if (n.tickerText != null && vast.isEmpty()) n.tickerText = tx(c, n.tickerText);
             if (n.actions != null && !vast.contains("actions")) for (android.app.Notification.Action a : n.actions) if (a != null && a.title != null) a.title = tx(c, a.title);
             if (n.publicVersion != null && n.publicVersion != n) n(c, n.publicVersion);
-        } catch (Throwable t) { Kern.log(c, "TAAL", String.valueOf(t)); }
+        } catch (Throwable t) { Kern.log(c, "TAAL", "fout: " + t.getClass().getSimpleName()); }
         return n;
     }
 
