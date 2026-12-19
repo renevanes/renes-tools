@@ -393,11 +393,17 @@ if (!window.Android) window.Android = (function(){
     radioFavorites(){ return JSON.stringify(this._rd.favs); },
     _gd: { buffer: 60, vragen: [] },
     radioGids(naam){ const soort = /^bnr(nieuwsradio)?$/i.test(String(naam || '').replace(/[^a-z0-9]/gi, '')) ? 'bnr' : '';
-      return JSON.stringify({ soort, naam: soort ? 'BNR Nieuwsradio' : '', omny: !!soort, buffer: this._gd.buffer, keuzes: [30, 60, 120, 180] }); },
+      return JSON.stringify({ soort, naam: soort ? 'BNR Nieuwsradio' : '', omny: !!soort, gids: true, buffer: this._gd.buffer, keuzes: [30, 60, 120, 180] }); },
     radioBufferZet(m){ if (![30, 60, 120, 180].includes(m)) return false; this._gd.buffer = m; return true; },
     radioGidsOmny(soort, prog, vraag){ this._gd.vragen.push(prog || ''); setTimeout(() => onRadioGidsOmny(soort !== 'bnr' ? { vraag, error: 'Voor deze zender zijn geen uitzendingen' } : !prog ? { vraag, programma: '', programmas: [
         { id: '55089e94-39d9-4a6f-89ce-ace6008225d3', naam: "BNR's Big Five" }, { id: 'd3634df2-278d-4663-895a-acdb00ef5b3d', naam: 'The Friday Move' }, { id: '5545a5c7-1fba-4b30-83b6-ace500d94314', naam: 'Zakendoen' }] }
       : { vraag, programma: prog, items: Array.from({ length: 18 }, (_, i) => ({ id: 'c' + i, titel: 'Uitzending ' + (i + 1), start: Date.now() - (i + 1) * 864e5, dur: 3300 + i, audio: 'https://traffic.omny.fm/d/clips/voorbeeld/' + i + '.mp3' })) }), 120); },
+    radioGidsDag(naam, url, vraag){ this._gd.dag = (this._gd.dag || 0) + 1; const n = String(naam || '').toLowerCase().replace(/[^a-z0-9]/g, ''), uur = 3600e3, h = Math.floor(Date.now() / uur) * uur;
+      const blok = (namen, pad) => namen.map((x, i) => Object.assign({ van: h + (i - 4) * uur, tot: h + (i - 3) * uur, naam: x, tekst: 'Over ' + x }, pad ? { pad: '/uitzendingen/p/019d6710-1818-737e-8c77-ea290b6cd79' + i + '/dag', wie: 'Iemand' } : {}));
+      const r = n.startsWith('bnr') ? { vraag, bron: 'oorboekje', slug: 'BNR-Nieuwsradio', items: blok(['Ochtend', 'Zakendoen', 'Beurs', 'Big Five', 'Het Nu', 'Straks een', 'Straks twee']) }
+        : n.startsWith('nporadio1') ? { vraag, bron: 'npo', soort: 'npo1', items: blok(['Nacht', 'Vroeg', 'Ochtend', 'Middag', 'Nu op 1', 'Later'], true) } : { vraag, geen: true };
+      setTimeout(() => onRadioGidsDag(r), 60); },
+    radioGidsUitzending(soort, pad, vraag){ this._gd.uitz = pad; setTimeout(() => onRadioGidsUitzending(soort === 'npo1' ? { vraag, titel: 'Uitzending', audio: 'https://audio.voorbeeld.nl/' + pad.split('/')[3] + '.mp3', start: Date.now() - 4 * 3600e3, dur: 3600 } : { vraag, error: 'Deze uitzending is niet terug te luisteren' }), 60); },
     radioToggleFav(j){ const s=JSON.parse(j); const i=this._rd.favs.findIndex(f=>f.id===s.id); if(i>=0){ this._rd.favs.splice(i,1); return false; } this._rd.favs.push(s); return true; },
     _car: {addr: '', trips: false, defType: 'prive', log: [{t: Date.now() - 7200e3, lat: 51.92, lon: 4.48, acc: 12}], tripList: [{id: 't1', start: TB_TRIP[0], end: TB_TRIP[0] + 1800e3, m: 23400, type: 'zakelijk', note: 'Klant', route: '1__Rit.trk'}, {id: 't2', start: TB_TRIP[1], end: TB_TRIP[1] + 900e3, m: 8100, type: 'prive', note: '', route: ''}], locOk: true, bgLoc: false, btOk: true, battery: false, dest: true},
     carState(){ return JSON.stringify(this._car); }, carSet(a, n, t, d){ Object.assign(this._car, {addr: a, name: n, trips: t, defType: d}); },

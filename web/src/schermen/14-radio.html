@@ -7,8 +7,9 @@
     <button class="icon-btn" id="rd-menu" onclick="rdMenu()" aria-label="Meer"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
   <main>
-    <div class="pctabs-wrap"><div class="pctabs two" role="tablist" aria-label="Radio">
+    <div class="pctabs-wrap"><div class="pctabs drie" role="tablist" aria-label="Radio" id="rd-tabs">
       <button role="tab" id="rd-tab-favs" data-tab="favs" aria-controls="rd-p-favs" aria-selected="true" tabindex="0" onclick="rdSetTab('favs', true)">Favorieten<span class="pctabn" id="rd-tab-favs-n"></span></button>
+      <button role="tab" id="rd-tab-gids" data-tab="gids" aria-controls="rd-p-gids" aria-selected="false" tabindex="-1" onclick="rdSetTab('gids', true)">Gids</button>
       <button role="tab" id="rd-tab-all" data-tab="all" aria-controls="rd-p-all" aria-selected="false" tabindex="-1" onclick="rdSetTab('all', true)">Zenders</button>
     </div></div>
 
@@ -24,6 +25,13 @@
         <button class="big" onclick="rdSetTab('all', true)">Zenders bekijken</button>
       </div>
       <button class="card rdalarm" id="rd-alarm-btn" onclick="show('ralarm')"><span class="ui-icon" data-icon="clock" aria-hidden="true"></span><span class="stxt"><b>Radiowekker</b><small id="rd-alarm-sub">Uit</small></span><span class="ui-icon" data-icon="chevron-right" aria-hidden="true"></span></button>
+    </div>
+
+    <!-- Gids: per favoriet wat er nu is; tik = de zenderpagina (08b-radiogids.js) -->
+    <div role="tabpanel" id="rd-p-gids" aria-labelledby="rd-tab-gids" hidden>
+      <div class="card stations" id="rd-gids"></div>
+      <div id="rd-gids-pag" hidden></div>
+      <p class="hint">Tik op een zender voor wat er eerder was, nu is en hierna komt. Programmering van Oorboekje.nl; NPO Radio 1 van de NPO.</p>
     </div>
 
     <!-- Zenders: zoeken, per genre, 20 tegelijk -->

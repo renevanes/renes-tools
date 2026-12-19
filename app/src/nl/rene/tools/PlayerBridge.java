@@ -240,7 +240,7 @@ public class PlayerBridge extends PodcastBridge {
 
     /* ---------- Radiogids (RadioGids): opnamebuffer en uitzendingen van Omny ---------- */
 
-    /** De gids van een zender: {soort, naam, omny, buffer, keuzes}. */
+    /** De gids van een zender: {soort, naam, omny, gids (radioGidsDag kan), buffer, keuzes}. */
     @JavascriptInterface public String radioGids(String naam, String url, String id) {
         try {
             String soort = RadioGids.bronVoor(naam, url);
@@ -249,7 +249,7 @@ public class PlayerBridge extends PodcastBridge {
             JSONArray keuzes = new JSONArray();
             for (int m : RadioGids.BUFFER_MIN) keuzes.put(m);
             return new JSONObject().put("soort", soort).put("naam", RadioGids.naamVan(soort))
-                    .put("omny", !RadioGids.omnyOrg(soort).isEmpty())
+                    .put("omny", !RadioGids.omnyOrg(soort).isEmpty()).put("gids", true)
                     .put("buffer", RadioGids.bufferMin(p.getInt("bufferMin", RadioGids.BUFFER_STANDAARD))).put("keuzes", keuzes).toString();
         } catch (Throwable e) { return "{}"; }
     }
@@ -293,5 +293,112 @@ public class PlayerBridge extends PodcastBridge {
             }
             a.js("onRadioGidsOmny", r);
         }), "radiogids-omny").start();
+    }
+
+    /**
+     * Wat er vandaag op een zender is. NPO Radio 1: de gids van nporadio1.nl (met hele uitzendingen, 10 minuten in de
+     * cache); andere zenders: Oorboekje (keuze van Rene, 19-12-2026), hooguit eens per dag per zender, tenzij de vorige
+     * gids al voorbij is. Antwoord via onRadioGidsDag({vraag, bron, items: [{van, tot, naam, wie, tekst, beeld, pad}]},
+     * {vraag, geen: true} als de zender er niet in staat, of {vraag, error}).
+     */
+    @JavascriptInterface public void radioGidsDag(String naam, String url, int vraag) {
+        new Thread(App.veilig(() -> {
+            String r;
+            try {
+                java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
+                String soort = RadioGids.bronVoor(naam, url), site = RadioGids.npoSite(soort);
+                JSONObject uit = new JSONObject().put("vraag", vraag);
+                // Per site één tegelijk (veel favorieten tegelijk = anders veel vragen aan de site), de cache opnieuw lezen
+                // binnen het slot; vraagt deze zender al, of mislukte de site net, dan meteen terug (geen wachtrij van draden)
+                String sleutel = (naam == null ? "" : naam) + "|" + (url == null ? "" : url);
+                if (!GIDS_WACHT.add(sleutel)) return;
+                try {
+                if (System.currentTimeMillis() < (site.isEmpty() ? oorFoutTot : npoFoutTot)) throw new Nieuws.Fout(Taal.T("De gids ophalen lukt niet"));
+                synchronized (site.isEmpty() ? OOR_SLOT : NPO_SLOT) {
+                    if (!site.isEmpty()) {
+                        JSONArray lijst = gidsCache(new java.io.File(dir, soort + "-dag.json"), 10 * 60_000L);
+                        if (lijst == null) lijst = gidsBewaar(dir, soort + "-dag.json", RadioGids.npoGids(haalTekst(site + "/gids")));
+                        r = uit.put("bron", "npo").put("soort", soort).put("items", lijst).toString();
+                    } else {
+                        JSONArray zenders = gidsCache(new java.io.File(dir, "oor-zenders.json"), 24 * 3600_000L);
+                        if (zenders == null) zenders = gidsBewaar(dir, "oor-zenders.json", RadioGids.oorZenders(haalTekst(RadioGids.OOR + "/")));
+                        String slug = RadioGids.oorKies(zenders, naam);
+                        if (slug.isEmpty() && !soort.isEmpty()) slug = RadioGids.oorKies(zenders, RadioGids.naamVan(soort)); // BNR = BNR Nieuwsradio
+                        if (slug.isEmpty()) r = uit.put("geen", true).toString();
+                        else {
+                            java.io.File f = new java.io.File(dir, "oor-" + slug + ".json");
+                            JSONArray lijst = gidsCache(f, 24 * 3600_000L);
+                            long nu = System.currentTimeMillis();
+                            // Hooguit eens per dag, tenzij de gids op raakt; en dan nog niet vaker dan eens per uur
+                            if (lijst != null && Math.abs(nu - f.lastModified()) > 3600_000L
+                                    && (lijst.length() == 0 || lijst.getJSONObject(lijst.length() - 1).optLong("tot") < nu + 3600_000L)) lijst = null;
+                            if (lijst == null) lijst = gidsBewaar(dir, f.getName(), RadioGids.oorDag(haalTekst(RadioGids.OOR + "/" + slug)));
+                            r = uit.put("bron", "oorboekje").put("slug", slug).put("items", lijst).toString();
+                        }
+                    }
+                }
+                } catch (Nieuws.Fout e) {
+                    throw e;
+                } catch (Exception e) {
+                    // Onbereikbaar of te traag: deze site een paar minuten niet opnieuw proberen
+                    if (site.isEmpty()) oorFoutTot = System.currentTimeMillis() + GIDS_PAUZE_MS; else npoFoutTot = System.currentTimeMillis() + GIDS_PAUZE_MS;
+                    throw e;
+                } finally {
+                    GIDS_WACHT.remove(sleutel);
+                }
+            } catch (Throwable e) {
+                String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De gids ophalen lukt niet");
+                App.log(ctx, "RADIO", "gids: dag ophalen mislukt (" + e.getClass().getSimpleName() + ")");
+                try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
+            }
+            a.js("onRadioGidsDag", r);
+        }), "radiogids-dag").start();
+    }
+
+    private static final Object OOR_SLOT = new Object(), NPO_SLOT = new Object();
+    private static final java.util.Set<String> GIDS_WACHT = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final long GIDS_PAUZE_MS = 3 * 60_000L;
+    private static volatile long oorFoutTot, npoFoutTot;
+
+    private static String haalTekst(String adres) throws Exception {
+        return new String(Nieuws.haal(adres, System.currentTimeMillis() + 15_000).data, "UTF-8");
+    }
+
+    /** Een lijst uit de cache als hij jonger is dan ms; null = er niet of te oud. */
+    private static JSONArray gidsCache(java.io.File f, long ms) {
+        if (!f.isFile() || Math.abs(System.currentTimeMillis() - f.lastModified()) >= ms) return null;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { return new JSONArray(new String(SelfTest.readAll(in), "UTF-8")); } catch (Exception e) { return null; }
+    }
+
+    /** Eerst naar een .tmp-bestand en dan hernoemen: wie tegelijk leest, ziet nooit een half bestand. */
+    private static JSONArray gidsBewaar(java.io.File dir, String naam, JSONArray lijst) {
+        if (!dir.isDirectory() && !dir.mkdirs()) return lijst;
+        java.io.File tmp = new java.io.File(dir, naam + ".tmp"), f = new java.io.File(dir, naam);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) { out.write(lijst.toString().getBytes("UTF-8")); } catch (Exception e) { tmp.delete(); return lijst; }
+        if (!tmp.renameTo(f)) tmp.delete();
+        return lijst;
+    }
+
+    /**
+     * Een hele uitzending uit de gids van de NPO (pad uit radioGidsDag). Antwoord via onRadioGidsUitzending({vraag,
+     * titel, audio, start, dur, beeld, tekst} of {vraag, error}).
+     */
+    @JavascriptInterface public void radioGidsUitzending(String soort, String pad, int vraag) {
+        new Thread(App.veilig(() -> {
+            String r;
+            try {
+                String site = RadioGids.npoSite(soort == null ? "" : soort);
+                if (site.isEmpty() || !RadioGids.npoPadOk(pad)) throw new Nieuws.Fout(Taal.T("Deze uitzending is niet terug te luisteren"));
+                Nieuws.Antwoord an = Nieuws.haal(site + pad, System.currentTimeMillis() + 15_000);
+                JSONObject o = RadioGids.npoUitzending(new String(an.data, "UTF-8"));
+                if (o == null) throw new Nieuws.Fout(Taal.T("Deze uitzending staat nog niet online"));
+                r = o.put("vraag", vraag).toString();
+            } catch (Throwable e) {
+                String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De uitzending ophalen lukt niet");
+                App.log(ctx, "RADIO", "gids: uitzending ophalen mislukt (" + e.getClass().getSimpleName() + ")");
+                try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
+            }
+            a.js("onRadioGidsUitzending", r);
+        }), "radiogids-uitzending").start();
     }
 }

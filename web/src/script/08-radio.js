@@ -38,21 +38,22 @@ function rdFavTile(s, i){
 }
 function rdIsCur(s){ return !!(rdState.station && (rdState.station.id ? rdState.station.id === s.id : rdState.station.url === s.url) && rdState.status !== 'stopped'); }
 
-/* Twee tabbladen: Favorieten en Zenders */
+/* Drie tabbladen: Favorieten, Gids (niet in de Play-versie of een oudere app) en Zenders */
 let rdTab = 'favs', rdTabUser = false;
 function rdSetTab(tt, byUser){
-  if (tt !== 'favs' && tt !== 'all') tt = 'favs';
+  if (tt !== 'favs' && tt !== 'all' && !(tt === 'gids' && gdKan())) tt = 'favs';
   if (byUser) rdTabUser = true;
   const changed = rdTab !== tt; rdTab = tt;
   document.querySelectorAll('#s-radio .pctabs [role=tab]').forEach(b => { const on = b.dataset.tab === tt; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
-  $('#rd-p-favs').hidden = tt !== 'favs'; $('#rd-p-all').hidden = tt !== 'all';
+  $('#rd-p-favs').hidden = tt !== 'favs'; $('#rd-p-all').hidden = tt !== 'all'; $('#rd-p-gids').hidden = tt !== 'gids';
+  if (tt === 'gids') gdLijst();
   const a = document.activeElement;
   if (a && a.closest && a.closest('#s-radio [role=tabpanel][hidden]')) $('#rd-tab-' + tt).focus({ preventScroll: true });
   if (changed && byUser && scrollY > 0) scrollTo(0, 0);
 }
 document.querySelector('#s-radio .pctabs').addEventListener('keydown', e => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-  const tabs = [...e.currentTarget.querySelectorAll('[role=tab]')], at = tabs.indexOf(document.activeElement); if (at < 0) return;
+  const tabs = [...e.currentTarget.querySelectorAll('[role=tab]:not([hidden])')], at = tabs.indexOf(document.activeElement); if (at < 0) return;
   e.preventDefault();
   const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
   rdSetTab(tabs[i].dataset.tab, true); tabs[i].focus({ preventScroll: true });
@@ -102,6 +103,7 @@ document.querySelector('#rd-genres').addEventListener('keydown', e => {
 function rdPickGenre(g){ rdGenre = g; uiPagNul('rd'); rdTabUser = true; rdRender(); }
 function enterRadio(){
   rdFavs = rdJson(Android.radioFavorites(), []);
+  const gids = gdKan(); $('#rd-tab-gids').hidden = !gids; $('#rd-tabs').classList.toggle('drie', gids); $('#rd-tabs').classList.toggle('two', !gids);
   if (!rdStations.length) rdStations = rdJson(Android.radioCache(), []);
   // De eerste keer: Favorieten als je die hebt, anders alle zenders; daarna blijft het tabblad waar je was
   if (!rdTabUser) rdSetTab(rdFavs.length ? 'favs' : 'all', true); else rdSetTab(rdTab);

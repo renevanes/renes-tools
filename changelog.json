@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.419",
+    "date": "2026-12-19",
+    "changes": [
+      "Radio heeft een tabblad Gids: per favoriete zender zie je wat er nu is en wat hierna komt. Tik op een zender voor de programma's van vandaag (eerder, nu, straks); een eerder programma speel je af vanaf het begin in de opname, als hele uitzending (NPO Radio 1) of via de uitzendingen van BNR. De programmering komt van Oorboekje.nl."
+    ]
+  },
+  {
     "version": "1.418",
     "date": "2026-12-19",
     "changes": [

@@ -12,6 +12,8 @@ public final class RadioGidsTest {
         herkennen();
         buffer();
         omny();
+        npo();
+        oorboekje();
         System.out.println("RadioGidsTest: " + checks + " controles in orde");
     }
 
@@ -23,6 +25,11 @@ public final class RadioGidsTest {
         check(RadioGids.bronVoor("Radio 538", "https://stream.voorbeeld.nl/538").isEmpty(), "onbekende zender");
         check(RadioGids.bronVoor(null, null).isEmpty(), "niets");
         check(RadioGids.omnyOrg("bnr").matches(RadioGids.UUID) && RadioGids.omnyOrg("").isEmpty(), "Omny-organisatie alleen voor BNR");
+        check(RadioGids.bronVoor("NPO Radio 1", "").equals("npo1") && RadioGids.bronVoor("NPO Radio 1 (AAC)", "").equals("npo1"), "naam NPO Radio 1");
+        check(RadioGids.bronVoor("Radio1", "https://icecast.omroep.nl/radio1-bb-mp3").equals("npo1"), "stream-adres NPO Radio 1");
+        check(RadioGids.bronVoor("Radio 1", "https://stream.voorbeeld.be/radio1").isEmpty(), "een andere Radio 1 is geen NPO Radio 1");
+        check(RadioGids.bronVoor("Radio 10", "https://stream.voorbeeld.nl/radio10").isEmpty() && RadioGids.bronVoor("NPO Radio 2", "https://icecast.omroep.nl/radio2-bb-mp3").isEmpty(), "Radio 10 en Radio 2 zijn geen Radio 1");
+        check(RadioGids.npoSite("npo1").startsWith("https://") && RadioGids.npoSite("bnr").isEmpty(), "gids van de NPO alleen voor NPO Radio 1");
     }
 
     static void buffer() {
@@ -65,5 +72,75 @@ public final class RadioGidsTest {
         check(RadioGids.isoMs("2026-12-10T10:00:00Z") == 1796896800000L && RadioGids.isoMs("2026-12-10T10:00:00.1Z") == 1796896800100L, "iso met en zonder ms");
         check(RadioGids.isoMs("x") == 0 && RadioGids.isoMs(null) == 0, "onleesbaar = 0");
         check(RadioGids.omnyClips(new JSONObject()).length() == 0 && RadioGids.omnyProgrammas(null).length() == 0, "leeg antwoord");
+    }
+
+    static String pagina(String json) { return "<html><head></head><body><script id=\"__NEXT_DATA__\" type=\"application/json\">" + json + "</script></body></html>"; }
+
+    static void npo() throws Exception {
+        String uuid = "019d6710-1818-737e-8c77-ea290b6cd79e";
+        JSONArray pr = new JSONArray()
+                .put(new JSONObject().put("fromToTime", "23:00 - 00:00").put("name", "Laat programma").put("url", "/uitzendingen/laat/" + uuid + "/2026-03-29-laat"))
+                .put(new JSONObject().put("fromToTime", "00:00 - 01:00").put("name", "Nacht <b>show</b>").put("presenters", "Iemand Verzonnen")
+                        .put("imageUrl", "https://beeld.voorbeeld.nl/a.jpg").put("url", "/uitzendingen/nacht/" + uuid + "/2026-03-29-nacht"))
+                .put(new JSONObject().put("fromToTime", "02:00 - 04:00").put("name", "Over de zomertijd").put("imageUrl", "http://onveilig.voorbeeld.nl/a.jpg").put("url", "javascript:alert(1)"))
+                .put(new JSONObject().put("fromToTime", "kapot").put("name", "Kapot"));
+        String html = pagina(new JSONObject().put("props", new JSONObject().put("pageProps", new JSONObject().put("todayString", "29-03-2026").put("programmes", pr))).toString());
+        JSONArray g = RadioGids.npoGids(html);
+        check(g.length() == 3, "drie leesbare programma's: " + g);
+        JSONObject a = g.getJSONObject(0), b = g.getJSONObject(1), c = g.getJSONObject(2);
+        check(a.getString("naam").equals("Nacht show") && a.getString("wie").equals("Iemand Verzonnen") && a.getString("beeld").startsWith("https://"), "naam zonder opmaak, wie, beeld");
+        check(a.getString("pad").equals("/uitzendingen/nacht/" + uuid + "/2026-03-29-nacht"), "pad van de uitzending");
+        check(a.getLong("van") == RadioGids.npoTijd("2026-03-29 00:00:00") && a.getLong("tot") - a.getLong("van") == 3600_000L, "middernacht, een uur");
+        // 29 maart 2026: om 02:00 gaat de klok naar 03:00, dus 02:00–04:00 duurt een uur
+        check(b.getString("naam").equals("Over de zomertijd") && !b.has("beeld") && !b.has("pad") && b.getLong("tot") - b.getLong("van") == 3600_000L, "zomertijd, geen http-beeld of ander pad");
+        check(c.getString("naam").equals("Laat programma") && c.getLong("tot") - c.getLong("van") == 3600_000L && c.getLong("tot") == RadioGids.npoTijd("2026-03-30 00:00:00"), "eindigt om middernacht = de volgende dag");
+        check(RadioGids.npoTijd("2026-12-19 01:00:00") == RadioGids.isoMs("2026-12-19T00:00:00Z"), "wintertijd: een uur voor op UTC");
+        boolean fout = false;
+        try { RadioGids.npoGids("<html>geen gids</html>"); } catch (Nieuws.Fout e) { fout = true; }
+        check(fout, "pagina zonder gids: fout");
+        check(!RadioGids.npoPadOk("/uitzendingen/../" + uuid + "/x") && !RadioGids.npoPadOk("https://ander.nl/uitzendingen/a/" + uuid + "/b"), "alleen een eigen pad");
+
+        JSONObject speler = new JSONObject().put("parameters", new JSONArray()
+                .put(new JSONObject().put("name", "hls").put("value", "https://audio.voorbeeld.nl/a.m3u8"))
+                .put(new JSONObject().put("name", "progressive").put("value", "https://audio.voorbeeld.nl/a.mp3")));
+        JSONObject rb = new JSONObject().put("name", "VINK").put("from", "2026-12-19 01:00:00").put("until", "2026-12-19 02:00:00")
+                .put("description", "<p>Over podcasts</p>").put("imageUrl", "https://beeld.voorbeeld.nl/v.jpg")
+                .put("showAssets", new JSONArray().put(new JSONObject().put("player", speler)));
+        JSONObject u = RadioGids.npoUitzending(pagina(new JSONObject().put("props", new JSONObject().put("pageProps", new JSONObject().put("radioBroadcast", rb))).toString()));
+        check(u != null && u.getString("audio").equals("https://audio.voorbeeld.nl/a.mp3") && u.getLong("dur") == 3600 && u.getString("tekst").equals("Over podcasts"), "uitzending: mp3, duur, tekst");
+        rb.put("showAssets", new JSONArray());
+        check(RadioGids.npoUitzending(pagina(new JSONObject().put("props", new JSONObject().put("pageProps", new JSONObject().put("radioBroadcast", rb))).toString())) == null, "nog niet online");
+        speler.put("parameters", new JSONArray().put(new JSONObject().put("name", "progressive").put("value", "http://audio.voorbeeld.nl/a.mp3")));
+        rb.put("showAssets", new JSONArray().put(new JSONObject().put("player", speler)));
+        check(RadioGids.npoUitzending(pagina(new JSONObject().put("props", new JSONObject().put("pageProps", new JSONObject().put("radioBroadcast", rb))).toString())) == null, "alleen https");
+    }
+
+    static void oorboekje() throws Exception {
+        String home = "<A href=\"/NPO-Radio-1\" title=\"x\" class=\"pnZender pnZendernaamLogoEnNaam\" style=\"a\">\n\t<H3 class=\"kopZendernaam\">NPO Radio 1</H3></A>"
+                + "<A href=\"/Radio-10\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Radio 10</H3></A>"
+                + "<A href=\"/BNR-Nieuwsradio\" class=\"pnZender\"><H3 class=\"kopZendernaam\">BNR Nieuwsradio</H3></A>"
+                + "<A href=\"/Qmusic\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Qmusic</H3></A>"
+                + "<A href=\"/Qmusic-Limburg\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Qmusic Limburg</H3></A>"
+                + "<A href=\"/javascript:x\" class=\"pnZender\"><H3 class=\"kopZendernaam\">Kapot &amp; raar</H3></A>";
+        JSONArray z = RadioGids.oorZenders(home);
+        check(z.length() == 5, "vijf zenders (geen adres met een dubbele punt): " + z);
+        check(RadioGids.oorKies(z, "BNR Nieuwsradio").equals("BNR-Nieuwsradio") && RadioGids.oorKies(z, "bnr nieuwsradio").equals("BNR-Nieuwsradio"), "BNR gevonden");
+        check(RadioGids.oorKies(z, "NPO Radio 1 (AAC)").equals("NPO-Radio-1") && RadioGids.oorKies(z, "Radio 10").equals("Radio-10"), "Radio 1 en Radio 10 apart");
+        check(RadioGids.oorKies(z, "NPO Radio 10").isEmpty() && RadioGids.oorKies(z, "Sky Radio").isEmpty(), "geen verkeerde zender");
+        check(RadioGids.oorKies(z, "Qmusic Limburg").equals("Qmusic-Limburg") && RadioGids.oorKies(z, "Qmusic Non-stop").isEmpty(), "langste naam; een themakanaal is een andere zender");
+        check(RadioGids.oorKies(z, "Qmusic AAC 128").equals("Qmusic") && RadioGids.oorKies(z, "Radio 10 [mp3]").equals("Radio-10"), "formaat en bitrate achter de naam");
+        String dag = "<DIV class=\"pgProgramma\" id=\"BNR-za-06:00\" data-begin=\"1797656400\" data-eind=\"1797658200\">\n<H4 class=\"pgProgTijdEnTitel\">\n06:00 Wereld &amp; Zaken&nbsp;<IMG src=\"/herhaling.gif\" alt=\"Herhaling\" class=\"kenmerken\">\n</H4>\n<P class=\"pgProgOmschrijving\">\nIemand Verzonnen praat <b>met</b> gasten.\n</P>\n</DIV>"
+                + "<DIV class=\"pgProgramma\" id=\"BNR-za-05:30\" data-begin=\"1797654600\" data-eind=\"1797656400\">\n<H4 class=\"pgProgTijdEnTitel\">05:30 - 06:00 Nacht</H4></DIV>"
+                + "<DIV class=\"pgProgramma\" id=\"x\" data-begin=\"1797658200\" data-eind=\"1797658200\"><H4>leeg</H4></DIV>";
+        JSONArray d = RadioGids.oorDag(dag);
+        check(d.length() == 2, "twee programma's (geen zonder duur): " + d);
+        JSONObject a = d.getJSONObject(0), b = d.getJSONObject(1);
+        check(a.getString("naam").equals("Nacht") && a.getLong("van") == 1797654600000L && !a.has("tekst"), "op volgorde, tijd weg uit de naam");
+        check(b.getString("naam").equals("Wereld & Zaken") && b.getString("tekst").equals("Iemand Verzonnen praat met gasten.") && b.getBoolean("herhaling")
+                && b.getLong("tot") - b.getLong("van") == 1800_000L, "naam, tekst zonder opmaak, herhaling, duur");
+        boolean fout = false;
+        try { RadioGids.oorDag("<html></html>"); } catch (Nieuws.Fout e) { fout = true; }
+        check(fout, "geen programma's: fout");
+        check(RadioGids.ontsnap("a&#39;b&#x26;c&nbsp;d&#0;").equals("a'b&c d"), "HTML-tekens");
     }
 }

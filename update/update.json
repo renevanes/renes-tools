@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.418",
-  "versionCode": 419,
-  "nativeLevel": 347,
+  "versionName": "1.419",
+  "versionCode": 420,
+  "nativeLevel": 348,
   "web": "index.html",
-  "webSha256": "af906c0fe438953db7a68c9aef911c062000e630786741c1fcf23e48985ccd93",
+  "webSha256": "f4ab843cad7a3ca18d4b2c5ed85a0cd2f88fd83a815ae230a9d5936990f8a987",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "0574adc7d7b4abcb120d38a1275af0b1129cc71edf0e59800e8af7e23e37872b",
-  "apkBytes": 34152903,
+  "apkSha256": "85853ede6f667f668ca13b1c4e07adb6fef956f939d923e98e9578dadd2358f3",
+  "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.419",
+      "date": "2026-12-19",
+      "changes": [
+        "Radio heeft een tabblad Gids: per favoriete zender zie je wat er nu is en wat hierna komt. Tik op een zender voor de programma's van vandaag (eerder, nu, straks); een eerder programma speel je af vanaf het begin in de opname, als hele uitzending (NPO Radio 1) of via de uitzendingen van BNR. De programmering komt van Oorboekje.nl."
+      ]
+    },
     {
       "version": "1.418",
       "date": "2026-12-19",
@@ -159,17 +166,8 @@
         "ID-kopie: boven de foto kies je bij elke stap wat je ziet: de kopie, het origineel, alleen het watermerk of alleen de zwarte vlakken.",
         "ID-kopie: compacter, met minder scrollen: vergroten, tekenen en ongedaan maken op één regel, en zeldzame opties onder Meer."
       ]
-    },
-    {
-      "version": "1.399",
-      "date": "2026-12-17",
-      "changes": [
-        "ID-kopie afschermen is eenvoudiger: de stappen gaan nu in de volgorde waarin je werkt (Afschermen, Watermerk, Controleren), met één smalle balk boven een grotere foto en veel minder tekst.",
-        "ID-kopie: na het afvinken van een pagina brengt een knop je naar de pagina die nog nagekeken moet worden.",
-        "ID-kopie: de schakelaars voor het watermerk en het voorbeeld tonen weer of ze aan of uit staan."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-419-0574adc7d7b4.apk",
-  "webSig2": "WAJgNfNCZxoVnHwNbRZEMsG0J8USI0BLzU6fvg9w73eunAaUsLLd3d2Q+sEc8NZoiNm7CmVdZp3piiY6dCeX7xhpDGNJYzDqI3n++8sUTFtYHk9VJwpthGUrKSxZ9hnGVYhngu61b3zrc3m8/KqNkEyb7KHIvp7rgBjCbSZl9jc1xT4zIrmSoVEiKCBN4M1ayf7Fny/t0XTlTE5Pke2cACjP+vh+c5Cu8dj3lYLvSqt982+9e86R8rmSs+f9QHj3g8mMsTIFL1cjHDKJgacb5H2c0cVXZ69H8tsLhllrKCYN2hbn03gh761C8lzyY+E5d0bqdOsWWTtIwPu1zLy8sKcunNg3McKTPeBBR4PE2XbHb1W1Kzyj9NN40VqOacPMpxas8NzrHTnk5OnK3mSK1ot1bJv5yKrlE333YpFrjAXRk1LRqq3/+gq6ocDZnymzfONQnYGWfP54Yi659ifireM35HqHmmgznsvjAEbeQ/cusIRvh8lAbmicIlJhFxbQ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-420-85853ede6f66.apk",
+  "webSig2": "PCM+uPDafIRFJ7TGfeRqvFZ+CT7wAR6ZszlEULzpgGcMbmwItDXiOm04CCWlpzJKdeC8k/ji9nPcfZRiyc9VZCzLL2X2+2KS8OjSwZLyKsc+vQbgJzW9gFTszAhsmOaOZd+YGZWQzE0qIuoDRRK/rRoPFZXIPklbbKUB+kf8fAFx6/DvHNfpEtiW4SVoQaaU7901xYe06rifQ82lOKal6ofy/ti9WXktfICWieM18uP5WXll0QN0lk9+YaGI1lP7saT/MgezzSLtzJ1zV5SAyUqpP1g/w8FocZpopJhX/8KylRr43Tif1FPdX91nVsjxUy26aiH+IFqzvDExI9+7x9BTeQ0jtvjxvqzxFZZ/IhYQtFgZiodreO5Ih52Mtd9KhiLjl9uVe72EArQPoVNIj25DKBsn4OGikO0IqZLfYaoviX8RYlYPGo/dBT7aitDc3jJSD0ipMRDa5c8cbMF+gsgAAdt1p+WXli27Su7ZsQ3j5ZlDlzLBGGvFhCs01WjB"
 }

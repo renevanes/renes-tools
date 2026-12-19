@@ -65,6 +65,8 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => rdTab === 'all') && (await pg.inputValue('#rd-search')) === 'Zender 5', 'zoeken blijft staan');
     // Pijltjestoetsen en lege favorieten
     await pg.focus('#rd-tab-all'); await pg.keyboard.press('ArrowLeft');
+    ok(await pg.evaluate(() => rdTab === 'gids' && document.activeElement.id === 'rd-tab-gids'), 'pijltje: tabblad Gids');
+    await pg.keyboard.press('ArrowLeft');
     ok(await pg.evaluate(() => rdTab === 'favs' && document.activeElement.id === 'rd-tab-favs'), 'pijltje: ander tabblad');
     await pg.evaluate(() => { Android._rd.favs = []; rdFavs = []; rdRender(); });
     ok(await pg.isVisible('#rd-favs-empty') && (await pg.textContent('#rd-tab-favs-n')) === '', 'geen favorieten: uitleg');
