@@ -6,10 +6,9 @@ import org.json.JSONObject;
 import java.util.Locale;
 
 /**
- * Radiogids (wens van Rene, 19-12-2026): per zender een weekschema dat Rene zelf invult (wat wanneer uitgezonden wordt),
- * terug naar het begin van een programma via de eigen opname ({@link Timeshift}), en bij een soort zender met een
- * officiële bron (BNR: hun podcasts op Omny) de eerdere uitzendingen om terug te luisteren.
- * bnr.nl zelf lezen mag niet (voorwaarden van BNR): de gids komt dus uit het eigen schema.
+ * Radiogids (wens van Rene, 19-12-2026): terug in de eigen opname ({@link Timeshift}) en bij een soort zender met een
+ * officiële bron (BNR: hun podcasts op Omny) de eerdere uitzendingen om terug te luisteren. Een weekschema is er
+ * bewust niet (keuze van Rene, 19-12-2026: zelf invullen wilde hij niet, en bnr.nl lezen verbieden de voorwaarden van BNR).
  * Zuiver deel zonder Android, zodat het op een gewone JVM getest kan worden.
  */
 final class RadioGids {
@@ -22,7 +21,7 @@ final class RadioGids {
                     "8257a063-6be9-42fa-b892-acd4013b1255"},
     };
 
-    static final int MAX_ITEMS = 60, MAX_ZENDERS = 50, MAX_TITEL = 120, MAX_TEKST = 600, MAX_CLIPS = 100, MAX_PROGRAMMAS = 200;
+    static final int MAX_TITEL = 120, MAX_TEKST = 600, MAX_CLIPS = 100, MAX_PROGRAMMAS = 200;
     /** Keuzes voor de opnamebuffer (minuten); standaard een uur. */
     static final int[] BUFFER_MIN = {30, 60, 120, 180};
     static final int BUFFER_STANDAARD = 60;
@@ -39,21 +38,6 @@ final class RadioGids {
         return "";
     }
 
-    /** Waaronder het schema van een zender bewaard wordt: de soort, anders een kenmerk van het adres (of het id). */
-    static String sleutel(String naam, String url, String id) {
-        String s = bronVoor(naam, url);
-        if (!s.isEmpty()) return s;
-        String basis = id != null && !id.trim().isEmpty() ? "id:" + id.trim() : "url:" + (url == null ? "" : url.trim().toLowerCase(Locale.ROOT));
-        try {
-            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(basis.getBytes("UTF-8"));
-            StringBuilder b = new StringBuilder("z");
-            for (int i = 0; i < 6; i++) b.append(String.format(Locale.ROOT, "%02x", d[i] & 255));
-            return b.toString();
-        } catch (Exception e) { return "z0"; }
-    }
-
-    static boolean sleutelOk(String k) { return k != null && (k.matches("z[0-9a-f]{12}") || !naamVan(k).isEmpty()); }
-
     static String naamVan(String soort) {
         for (String[] s : SOORTEN) if (s[0].equals(soort)) return s[1];
         return "";
@@ -62,76 +46,6 @@ final class RadioGids {
     static String omnyOrg(String soort) {
         for (String[] s : SOORTEN) if (s[0].equals(soort)) return s[4];
         return "";
-    }
-
-    static boolean tijdOk(String t) { return t != null && t.matches("([01]\\d|2[0-3]):[0-5]\\d"); }
-
-    /** Eén programma uit het schema netjes: titel, dagen (ISO 1 = maandag), van, tot (tot ≤ van = na middernacht), omny. */
-    static JSONObject item(JSONObject r) throws Exception {
-        if (r == null) return null;
-        String titel = kort(r.optString("titel"), MAX_TITEL).replace('\n', ' ');
-        String van = r.optString("van"), tot = r.optString("tot");
-        if (titel.isEmpty() || !tijdOk(van) || !tijdOk(tot) || van.equals(tot)) return null;
-        StringBuilder d = new StringBuilder();
-        String ruw = r.optString("dagen");
-        for (char c = '1'; c <= '7'; c++) if (ruw.indexOf(c) >= 0) d.append(c);
-        if (d.length() == 0) return null;
-        JSONObject o = new JSONObject().put("titel", titel).put("dagen", d.toString()).put("van", van).put("tot", tot);
-        String id = r.optString("id");
-        o.put("id", id.matches("[a-z0-9]{1,16}") ? id : Integer.toHexString((titel + van + d).hashCode() & 0x7fffffff));
-        String omny = r.optString("omny").toLowerCase(Locale.ROOT);
-        if (omny.matches(UUID)) o.put("omny", omny);
-        return o;
-    }
-
-    /** Het schema van een zender: {naam, items:[…]} op volgorde van begintijd, dubbele id's eruit. */
-    static JSONObject schema(JSONObject r) throws Exception {
-        JSONObject o = new JSONObject();
-        if (r == null) r = new JSONObject();
-        o.put("naam", kort(r.optString("naam"), MAX_TITEL).replace('\n', ' '));
-        java.util.List<JSONObject> l = new java.util.ArrayList<>();
-        java.util.Set<String> ids = new java.util.HashSet<>();
-        JSONArray a = r.optJSONArray("items");
-        for (int i = 0; a != null && i < a.length() && l.size() < MAX_ITEMS; i++) {
-            JSONObject x = item(a.optJSONObject(i));
-            if (x == null) continue;
-            while (!ids.add(x.getString("id"))) x.put("id", Integer.toHexString((x.getString("id") + i).hashCode() & 0x7fffffff));
-            l.add(x);
-        }
-        java.util.Collections.sort(l, (x, y) -> x.optString("van").compareTo(y.optString("van")));
-        JSONArray out = new JSONArray();
-        for (JSONObject x : l) out.put(x);
-        return o.put("items", out);
-    }
-
-    /** Alle schema's (instelling "gids" van de radio): {zenders:{sleutel:schema}}; onbekende sleutels eruit. */
-    static JSONObject alles(String json) {
-        JSONObject z = new JSONObject();
-        try {
-            JSONObject r = new JSONObject(json == null || json.isEmpty() ? "{}" : json).optJSONObject("zenders");
-            if (r != null) {
-                java.util.Iterator<String> it = r.keys();
-                while (it.hasNext() && z.length() < MAX_ZENDERS) {
-                    String k = it.next();
-                    if (!sleutelOk(k)) continue;
-                    JSONObject s = schema(r.optJSONObject(k));
-                    if (s.getJSONArray("items").length() > 0) z.put(k, s);
-                }
-            }
-            return new JSONObject().put("format", 1).put("zenders", z);
-        } catch (Exception e) {
-            try { return new JSONObject().put("format", 1).put("zenders", new JSONObject()); } catch (Exception f) { throw new IllegalStateException(f); }
-        }
-    }
-
-    /** Zet het schema van één zender in het geheel (leeg = weg). Geeft het nieuwe geheel. */
-    static JSONObject zet(String alles, String sleutel, JSONObject schema) throws Exception {
-        if (!sleutelOk(sleutel)) throw new IllegalArgumentException("sleutel");
-        JSONObject a = alles(alles), z = a.getJSONObject("zenders");
-        JSONObject s = schema(schema);
-        if (s.getJSONArray("items").length() == 0) z.remove(sleutel);
-        else if (z.has(sleutel) || z.length() < MAX_ZENDERS) z.put(sleutel, s);
-        return a;
     }
 
     /** Hoe groot de opnamebuffer wordt: minuten × de bitrate (128–512 kbps, onbekend 192), tussen 16 en 400 MB. */

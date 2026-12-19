@@ -3,14 +3,13 @@ package nl.rene.tools;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Radiogids: zenders herkennen, het eigen weekschema, de opnamebuffer en de uitzendingen van Omny. */
+/** Radiogids: zenders herkennen, de opnamebuffer en de uitzendingen van Omny. */
 public final class RadioGidsTest {
     private static int checks;
     private static void check(boolean c, String t) { checks++; if (!c) throw new AssertionError(t); }
 
     public static void main(String[] args) throws Exception {
         herkennen();
-        schema();
         buffer();
         omny();
         System.out.println("RadioGidsTest: " + checks + " controles in orde");
@@ -23,46 +22,7 @@ public final class RadioGidsTest {
         check(RadioGids.bronVoor("BNR Business Beats", "https://stream.voorbeeld.nl/beats").isEmpty(), "andere zender van BNR is geen BNR Nieuwsradio");
         check(RadioGids.bronVoor("Radio 538", "https://stream.voorbeeld.nl/538").isEmpty(), "onbekende zender");
         check(RadioGids.bronVoor(null, null).isEmpty(), "niets");
-        check(RadioGids.sleutel("BNR Nieuwsradio", "", "").equals("bnr"), "BNR bewaart onder zijn soort");
-        String a = RadioGids.sleutel("Radio 538", "https://stream.voorbeeld.nl/538", "abc"), b = RadioGids.sleutel("Radio 538 (andere naam)", "https://ander.nl/x", "abc");
-        check(a.equals(b) && RadioGids.sleutelOk(a), "zelfde id = zelfde schema: " + a);
-        check(!a.equals(RadioGids.sleutel("Radio 538", "https://stream.voorbeeld.nl/538", "")), "zonder id telt het adres");
-        check(!RadioGids.sleutelOk("../x") && !RadioGids.sleutelOk("zzz") && !RadioGids.sleutelOk(null), "rare sleutels weigeren");
         check(RadioGids.omnyOrg("bnr").matches(RadioGids.UUID) && RadioGids.omnyOrg("").isEmpty(), "Omny-organisatie alleen voor BNR");
-    }
-
-    static void schema() throws Exception {
-        JSONObject r = new JSONObject().put("naam", "BNR").put("items", new JSONArray()
-                .put(new JSONObject().put("titel", "Zakendoen").put("dagen", "54321").put("van", "11:00").put("tot", "13:00").put("omny", "5545A5C7-1FBA-4B30-83B6-ACE500D94314"))
-                .put(new JSONObject().put("titel", "De Ochtendspits").put("dagen", "12345").put("van", "06:00").put("tot", "09:00").put("id", "abc"))
-                .put(new JSONObject().put("titel", "Nachtwerk").put("dagen", "7").put("van", "23:00").put("tot", "01:00"))
-                .put(new JSONObject().put("titel", "Fout uur").put("dagen", "1").put("van", "25:00").put("tot", "26:00"))
-                .put(new JSONObject().put("titel", "Geen dag").put("dagen", "89").put("van", "10:00").put("tot", "11:00"))
-                .put(new JSONObject().put("titel", "Even lang").put("dagen", "1").put("van", "10:00").put("tot", "10:00"))
-                .put(new JSONObject().put("titel", "Dubbel id").put("dagen", "6").put("van", "12:00").put("tot", "13:00").put("id", "abc"))
-                .put(new JSONObject().put("titel", "Rare omny").put("dagen", "6").put("van", "14:00").put("tot", "15:00").put("omny", "../../x")));
-        JSONObject s = RadioGids.schema(r);
-        JSONArray it = s.getJSONArray("items");
-        check(it.length() == 5, "drie foute weg: " + it);
-        check(it.getJSONObject(0).getString("titel").equals("De Ochtendspits"), "op volgorde van begintijd");
-        check(it.getJSONObject(1).getString("dagen").equals("12345") && it.getJSONObject(1).getString("omny").equals("5545a5c7-1fba-4b30-83b6-ace500d94314"), "dagen gesorteerd, Omny-id in kleine letters");
-        check(it.getJSONObject(4).getString("van").equals("23:00") && it.getJSONObject(4).getString("tot").equals("01:00"), "over middernacht mag");
-        check(!it.getJSONObject(3).has("omny"), "een vreemd Omny-id valt weg");
-        java.util.Set<String> ids = new java.util.HashSet<>();
-        for (int i = 0; i < it.length(); i++) check(ids.add(it.getJSONObject(i).getString("id")), "id's uniek");
-
-        JSONObject alles = RadioGids.zet("", "bnr", r);
-        check(alles.getJSONObject("zenders").getJSONObject("bnr").getJSONArray("items").length() == 5, "bewaard onder bnr");
-        alles = RadioGids.zet(alles.toString(), "bnr", new JSONObject().put("items", new JSONArray()));
-        check(!alles.getJSONObject("zenders").has("bnr"), "leeg schema = weg");
-        check(RadioGids.alles("{kapot").getJSONObject("zenders").length() == 0, "onleesbaar = leeg");
-        check(RadioGids.alles("{\"zenders\":{\"../x\":{\"items\":[{\"titel\":\"a\",\"dagen\":\"1\",\"van\":\"01:00\",\"tot\":\"02:00\"}]}}}").getJSONObject("zenders").length() == 0, "rare sleutel valt weg");
-        try { RadioGids.zet("", "../x", r); check(false, "rare sleutel bij bewaren"); } catch (IllegalArgumentException ok) { checks++; }
-        JSONArray veel = new JSONArray();
-        for (int i = 0; i < 100; i++) veel.put(new JSONObject().put("titel", "P" + i).put("dagen", "1").put("van", "10:00").put("tot", "11:00"));
-        check(RadioGids.schema(new JSONObject().put("items", veel)).getJSONArray("items").length() == RadioGids.MAX_ITEMS, "hooguit MAX_ITEMS");
-        String lang = new String(new char[500]).replace('\0', 'x');
-        check(RadioGids.item(new JSONObject().put("titel", "<b>" + lang).put("dagen", "1").put("van", "10:00").put("tot", "11:00")).getString("titel").length() <= RadioGids.MAX_TITEL, "titel ingekort, zonder opmaak");
     }
 
     static void buffer() {
