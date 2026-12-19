@@ -24,7 +24,7 @@ function openPrivacy(){ Android.openUrl('https://github.com/renevanes/renes-tool
     return showGewoon.apply(this, arguments);
   };
   // Overal zoeken: geen sms'jes of oproepen
-  Object.keys(GS).forEach(k => { if (k !== 'app' && !PLAY_TOOLS.has(k)) delete GS[k]; });
+  Object.keys(GS).forEach(k => { if (k !== 'tools' && k !== 'inst' && !PLAY_TOOLS.has(k)) delete GS[k]; });
   // Wat pas later in de pagina staat (tegels, instellingen, losse apps): na het laden
   setTimeout(() => {
     Object.keys(TILE_TOOL).forEach(id => { if (playWeg(TILE_TOOL[id])) { const el = document.getElementById(id); if (el) el.classList.add('play-weg'); } });

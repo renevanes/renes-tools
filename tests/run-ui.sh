@@ -15,7 +15,7 @@
 #  - UI_DEEL=2/4 draait alleen deel 2 van 4 (in CI elk deel op een eigen machine, tegelijk). De verdeling is vast en
 #    eerlijk naar duur (tests/ui/duur.txt; langste eerst naar het deel met de minste tijd); de controles vooraf
 #    (brug, manifest, adressen, logboek) draait alleen deel 1. Samen zijn alle delen precies alle tests.
-#  - UI_ALLEEN=versie draait alleen de tests die versienummer en wijzigingslog gebruiken (zie hieronder; publish.sh).
+#  - UI_ALLEEN=vangnet draait alleen een paar starttests (Publiceren); UI_ALLEEN=versie draait alleen de tests die versienummer en wijzigingslog gebruiken (zie hieronder; publish.sh).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 DEEL=${UI_DEEL:-1/1}
@@ -77,9 +77,9 @@ mapfile -t TESTS < <(printf '%s\n' tests/ui/*.test.js \
   | sort -k1,1nr -k2,2 \
   | awk -v k="$DEEL_K" -v n="$DEEL_N" '{ b = 1; for (i = 2; i <= n; i++) if (s[i] < s[b]) b = i; s[b] += $1; if (b == k) print $2 }')
 if [ "$DEEL_N" -gt 1 ]; then echo "Deel $DEEL_K van $DEEL_N: ${#TESTS[@]} interfacetests"; fi
-# UI_ALLEEN=versie: alleen de tests die het versienummer of het wijzigingslog gebruiken (Wat is er nieuw, Versie en
+# UI_ALLEEN=vangnet: alleen een paar starttests (zie hieronder; Publiceren). UI_ALLEEN=versie: alleen de tests die het versienummer of het wijzigingslog gebruiken (Wat is er nieuw, Versie en
 # updates, de taal- en patroontests) plus prestaties (grootte van de pagina). publish.sh doet dat alleen als de bron
-# precies gelijk is aan wat de interfacetests ernaast al helemaal testten. Te weinig gevonden = gewoon alles.
+# precies gelijk is aan wat de interfacetests apart al helemaal testten (UI_GETEST_BRON). Te weinig gevonden = gewoon alles.
 case ${UI_ALLEEN:-} in
   '') ;;
   versie)
@@ -87,7 +87,13 @@ case ${UI_ALLEEN:-} in
       { [ "$(basename "$t")" = prestaties.test.js ] || grep -qE 'CHANGELOG|VERSION_(NAME|CODE)|seenVersion|whatsnew|Wat is er nieuw|infoLog|changelog|show\(.info.\)' "$t"; } && echo "$t"; done)
     if [ "${#VT[@]}" -ge 4 ]; then TESTS=("${VT[@]}"); echo "Alleen de versietests: ${#TESTS[@]} interfacetests"
     else echo "Te weinig versietests gevonden (${#VT[@]}): alle interfacetests"; fi ;;
-  *) echo "UI_ALLEEN kent alleen 'versie', niet '$UI_ALLEEN'"; exit 1 ;;
+  vangnet)
+    # Het vangnet bij elke publicatie (keuze van Rene, 19-12-2026; de rest 2x per dag in Volledige controle): de app
+    # start (prestaties), de skin start, en versie en updates werken (zodat een fout vanzelf weer weg te publiceren is).
+    VN=(prestaties st start updatelijst update-voortgang update-vanzelf licentie)
+    TESTS=(); for n in "${VN[@]}"; do [ -f "tests/ui/$n.test.js" ] || { echo "Vangnettest $n ontbreekt"; exit 1; }; TESTS+=("tests/ui/$n.test.js"); done
+    echo "Alleen het vangnet: ${#TESTS[@]} interfacetests (de rest in Volledige controle)" ;;
+  *) echo "UI_ALLEEN kent alleen 'versie' en 'vangnet', niet '$UI_ALLEEN'"; exit 1 ;;
 esac
 printf '%s\0' "${TESTS[@]}" | xargs -0 -P "$JOBS" -n1 bash -c 'een "$1"' _ >/dev/null
 

@@ -192,12 +192,12 @@ const FOLD = 844;
       // ---------- Zoeken: een instelling onder Geavanceerd ----------
       await pg.evaluate(() => { document.querySelector('#sls-adv').open = false; show('search'); });
       await pg.fill('#gs-q', 'voorloop'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(500 * W);
-      const hit = pg.locator('#gs-res .gi[data-k=app]', { hasText: 'Opnemen' }).first();
+      const hit = pg.locator('#gs-res .gi[data-k=inst]', { hasText: 'Opnemen' }).first();
       ok(await hit.count() === 1 && /Slaappraat-instellingen/.test(await hit.textContent()), tag + ': Zoeken "voorloop": Opnemen bij Slaappraat-instellingen');
       await hit.click(); await pg.waitForTimeout(400 * W);
       ok(await pg.evaluate(() => current === 'sleepset' && document.querySelector('#sls-adv').open) && await pg.isVisible('#sls-pre'), tag + ': de treffer opent de instellingen met Geavanceerd open');
       await pg.evaluate(() => show('search')); await pg.fill('#gs-q', 'gevoeligheid'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(500 * W);
-      ok(await pg.locator('#gs-res .gi[data-k=app]', { hasText: 'Wat er bewaard wordt' }).count() === 1, tag + ': Zoeken "gevoeligheid": Wat er bewaard wordt bij Slaappraat-instellingen');
+      ok(await pg.locator('#gs-res .gi[data-k=inst]', { hasText: 'Wat er bewaard wordt' }).count() === 1, tag + ': Zoeken "gevoeligheid": Wat er bewaard wordt bij Slaappraat-instellingen');
       await pg.fill('#gs-q', 'slaappraat'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(500 * W);
       ok(/Slaappraat-instellingen/.test(await pg.textContent('#gs-res')), tag + ': Zoeken "slaappraat": ook de instellingen');
     }

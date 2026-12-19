@@ -6,11 +6,12 @@
 #   ./publish.sh "regel" "regel"    regels direct meegeven (wordt eerst een bestand in wijzigingen/)
 #   MAJOR=1 ./publish.sh            1.9 wordt 2.0
 #   AGENT=Codex ./publish.sh        wie publiceert (komt in de commit); Claude-sessies geven CLAUDE_SESSION_URL mee
+#   PUBLICEREN_UI=vangnet           alleen een paar starttests van de interface (GitHub; de rest in Volledige controle)
 #   SKIP_TESTS=1 / ALLOW_GROW=1     tests overslaan / een flink grotere APK toestaan (alleen als je weet waarom)
 #   VOORBEREIDEN=bestand            alleen samenvoegen en versie en wijzigingslog klaarzetten zoals bij publiceren (zonder
 #                                   sleutel, slot of push; alleen in een wegwerp-checkout: de werkmap blijft
-#                                   samengevoegd en met de nieuwe versie achter); in het bestand komt de vingerafdruk (of "geen"). Zo draait
-#                                   Publiceren de interfacetests naast de telefoontest; UI_GETEST=<vingerafdruk> slaat
+#                                   samengevoegd en met de nieuwe versie achter); in het bestand komt de vingerafdruk (of "geen"). Zo kunnen
+#                                   de interfacetests apart draaien (tot 19-12-2026 op GitHub); UI_GETEST=<vingerafdruk> slaat
 #                                   ze daarna over, alleen als bron, versie en wijzigingslog precies gelijk zijn; in
 #                                   bestand.bron de vingerafdruk van alleen de bron: UI_GETEST_BRON=<die> draait bij een
 #                                   gelijke bron (alleen versie of wijzigingslog anders) alleen de versietests (UI_ALLEEN)
@@ -223,6 +224,9 @@ json.dump(log, open('changelog.json', 'w'), ensure_ascii=False, indent=2)"
         ALLEEN=versie
         echo "Alleen de versietests: zelfde bron als bij de interfacetests ernaast, alleen versie of wijzigingslog anders"
       elif [ -n "${UI_GETEST:-}" ]; then echo "Bron, versie of wijzigingslog anders dan bij de interfacetests ernaast ($UI_GETEST, hier $AFDRUK): hier opnieuw"; fi
+      # Op GitHub (PUBLICEREN_UI=vangnet, keuze van Rene, 19-12-2026): alleen het vangnet; alle interfacetests draaiden al op
+      # de branch (Bouwen en testen) en draaien 2x per dag op main (Volledige controle)
+      if [ -z "$ALLEEN" ] && [ "${PUBLICEREN_UI:-}" = vangnet ]; then ALLEEN=vangnet; echo "Interfacetests: alleen het vangnet (alle tests 2x per dag in Volledige controle)"; fi
       UI_ALLEEN="$ALLEEN" ./tests/run-ui.sh > build/publish-ui.log 2>&1 || { grep -Ev "^(✓|· |    eerste poging:)" build/publish-ui.log | tail -30; echo "Interfacetests mislukt: niet gepubliceerd"; exit 1; }
       grep -E '^(↻|    eerste poging:|Interfacetests:)' build/publish-ui.log || true # wankele tests (pas bij de tweede poging) zichtbaar in het logboek
     fi

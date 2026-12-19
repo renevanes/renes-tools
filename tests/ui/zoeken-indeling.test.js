@@ -14,11 +14,11 @@ const path = require('path');
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
     await pg.click('#s-home .hsearch');
     await pg.waitForFunction(() => current === 'search');
-    // 1. Lege zoekbalk: de bronnen staan er, met de functies en instellingen als laatste
+    // 1. Lege zoekbalk: de bronnen staan er, met Tools en Instellingen bovenaan
     const bronnen = () => pg.$$eval('#gs-bronnen li', x => x.map(e => e.textContent.trim()));
     let br = await bronnen();
     ok(['Notities', 'Contacten', "Sms'jes", 'WhatsApp', 'Oproepen', 'Uitgeschreven gesprekken', 'Agenda', 'Meldingsgeschiedenis'].every(n => br.includes(n)), scheme + ': lege zoekbalk noemt de bronnen (' + br.join(', ') + ')');
-    ok(br[br.length - 1] === 'Functies en instellingen van de app', scheme + ': functies en instellingen als laatste');
+    ok(br[0] === 'Tools (de tegels van het startscherm)' && br[1] === 'Instellingen', scheme + ': Tools en Instellingen bovenaan (' + br.slice(0, 2).join(', ') + ')');
     ok(await pg.isVisible('#gs-hint') && !(await pg.isVisible('#gs-res')), scheme + ': bronnen zichtbaar, geen treffers');
     const kop = await pg.evaluate(() => { const r = $('#gs-bronnen').getBoundingClientRect(); return r.bottom; });
     ok(kop < 640, scheme + ': de hele lijst past op 360×640 zonder scrollen (' + Math.round(kop) + ')');
@@ -66,7 +66,7 @@ const path = require('path');
     await pg.selectOption('#rg-lang', 'en'); await pg.waitForTimeout(300);
     await pg.evaluate(() => show('search')); await pg.waitForTimeout(150);
     const brEn = await bronnen();
-    ok(brEn.includes('Text messages') && brEn.includes('Transcribed calls') && brEn.includes("The app's features and settings"), scheme + ': bronnen in het Engels (' + brEn.join(', ') + ')');
+    ok(brEn.includes('Text messages') && brEn.includes('Transcribed calls') && brEn.includes('Tools (the tiles on the home screen)') && brEn.includes('Settings'), scheme + ': bronnen in het Engels (' + brEn.join(', ') + ')');
     ok(await pg.textContent('#s-search .gs-kop') === 'Searches all at once in', scheme + ': kop in het Engels');
     await pg.fill('#gs-q', 'piet');
     await pg.waitForFunction(() => !gsData.pending && $('#gs-res .gsg'), null, { timeout: 8000 });

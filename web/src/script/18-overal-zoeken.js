@@ -1,6 +1,7 @@
 /* ---------- Overal zoeken ---------- */
 const GS = {
-  app:      ['⚙️', 'In de app: functies en instellingen', '', '', () => {}],
+  tools:    ['🧰', 'Tools', '', '', () => {}],
+  inst:     ['⚙️', 'Instellingen', '', '', () => {}],
   notes:    ['📝', 'Notities', 'notes', 'notes-search', () => renderNotes()],
   contacts: ['👤', 'Contacten', 'contacts', 'ct-search', () => ctSearchDo()],
   sms:      ['💬', "Sms'jes", 'sms', 'sms-search', v => smsSearchDo(v)],
@@ -72,14 +73,52 @@ function gsBuildIndex(){
   }
 }
 function norm2(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-function gsApp(q){
+function gsApp(q, max){
   if (!gsIndex) gsBuildIndex();
   const words = norm2(q).split(/\s+/).filter(Boolean);
   // Begin van een woord telt zwaarder dan midden in een woord ("stemming" vindt eerst Check-in, dan pas Bestemming)
   const begin = (t, w) => { let i = t.indexOf(w); while (i >= 0) { if (i === 0 || !/[a-z0-9]/.test(t[i - 1])) return true; i = t.indexOf(w, i + 1); } return false; };
   const hits = gsIndex.map((x, i) => { if (!words.every(w => x.key.includes(w))) return {x, i, s: 0}; const ti = norm2(x.title), w = words[0];
     return {x, i, s: begin(ti, w) ? 4 : begin(x.key, w) ? 3 : ti.includes(w) ? 2 : 1}; }).filter(h => h.s).sort((a, b) => b.s - a.s);
-  return {items: hits.slice(0, GS_MAX).map(h => ({i: h.i, title: h.x.title, sub: h.x.sub})), total: hits.length};
+  return {items: hits.slice(0, max || GS_MAX).map(h => ({i: h.i, title: h.x.title, sub: h.x.sub})), total: hits.length};
+}
+/* Tools en Instellingen apart (wens van Rene, 19-12-2026: los zoeken op de tools en los op instellingen).
+   Instellingen = een kaart op een scherm, of een scherm onder Instellingen of een instellingenscherm van een tool
+   (een id met "set"). Tools = de tegels van het startscherm (met hun menu: losse app, favoriet …) en de andere
+   schermen van een tool (zoals ID-kopie of Terugzetten). */
+const GS_LOS = ['notes', 'history', 'agenda', 'tools', 'inst']; // in de interface gezocht, niet via Java
+function gsIsInst(scr){
+  for (let s = scr, n = 0; s && s !== 'home' && n < 10; s = BACK[s], n++) if (s === 'settings' || s.includes('set')) return true;
+  return false;
+}
+/* De tegels van het startscherm: id van de tool → de tegel (ook verborgen tegels: zo vind je ze terug) */
+function gsTegels(){
+  const uit = [];
+  for (const [id, tool] of Object.entries(TILE_TOOL)) {
+    const el = document.getElementById(id), b = el && el.querySelector('b');
+    if (!b || el.classList.contains('play-weg') || (typeof playWeg === 'function' && playWeg(tool))) continue;
+    uit.push({ tool, naam: b.textContent.trim(), sub: TEGEL_UITLEG[id] || '' });
+  }
+  return uit;
+}
+function gsSplits(q){
+  if (!gsIndex) gsBuildIndex();
+  const words = gsWoorden(q), heeft = key => words.every(w => key.includes(w));
+  const tegels = gsTegels(), metTegel = new Set(tegels.map(x => x.tool));
+  const tools = [], inst = [];
+  for (const x of tegels) {
+    const naam = t(x.naam), own = gsIndex.find(i => i.scr === x.tool && !i.el);
+    const syn = Object.keys(GS_SYN).filter(k => norm2(x.naam).includes(k) || norm2(naam).includes(k)).map(k => GS_SYN[k]).join(' ');
+    const key = norm2(naam + ' ' + x.naam + ' ' + x.tool + ' ' + t(x.sub) + ' ' + x.sub + ' ' + syn) + (own ? ' ' + own.key : '');
+    if (heeft(key)) tools.push({ tool: x.tool, title: naam, sub: t(x.sub), key });
+  }
+  gsApp(q, Infinity).items.forEach(h => { // alles: pas na het splitsen afkappen
+    const it = gsIndex[h.i];
+    if (!it.el && metTegel.has(it.scr)) return; // het scherm van een tool zelf: die staat al als tegel
+    const key = it.key + ' ' + norm2(t(it.title));
+    if (it.el || gsIsInst(it.scr)) inst.push({ i: h.i, title: it.title, sub: it.sub, key }); else tools.push({ i: h.i, title: it.title, sub: it.sub, key });
+  });
+  return { tools: { items: tools.slice(0, GS_MAX), total: tools.length }, inst: { items: inst.slice(0, GS_MAX), total: inst.length } };
 }
 function gsHistory(q){
   if (typeof isPlay === 'function' && isPlay()) return null;
@@ -93,12 +132,12 @@ function gsDicht(k){ return !!GS[k] && typeof tsVerborgen === 'function' && tsVe
 /* Waarin gezocht wordt (lege zoekbalk): alleen wat in deze versie bestaat en niet op slot staat */
 function gsBronKeys(){
   const play = typeof isPlay === 'function' && isPlay();
-  return Object.keys(GS).filter(k => k === 'app' || (!gsDicht(k) && !(typeof playWeg === 'function' && playWeg(GS[k][2])) && (!play || k === 'notes' || k === 'agenda')));
+  return Object.keys(GS).filter(k => k === 'tools' || k === 'inst' || (!gsDicht(k) && !(typeof playWeg === 'function' && playWeg(GS[k][2])) && (!play || k === 'notes' || k === 'agenda')));
 }
 function gsBronnen(){
   const ul = $('#gs-bronnen'); if (!ul) return;
-  const keys = gsBronKeys().filter(k => k !== 'app').concat('app');
-  ul.innerHTML = keys.map(k => '<li>' + uiToolIcon(k) + '<span>' + esc(k === 'app' ? t('Functies en instellingen van de app') : t(GS[k][1])) + '</span></li>').join('');
+  const keys = gsBronKeys().filter(k => k !== 'tools' && k !== 'inst');
+  ul.innerHTML = ['tools', 'inst'].concat(keys).map(k => '<li>' + uiToolIcon(k) + '<span>' + esc(k === 'tools' ? t('Tools (de tegels van het startscherm)') : t(GS[k][1])) + '</span></li>').join('');
 }
 let gsTmr = null, gsId = 0, gsQ = '', gsData = {};
 function gsInput(){
@@ -110,8 +149,8 @@ function gsInput(){
   if (!on) { if (gsQ) Android.searchAll(''); gsQ = ''; gsData = {}; gsTab = 'alles'; gsPag = {}; gsStand(''); gsBronnen(); const tl = $('#gs-tabs'), wr = $('#gs-tabwrap'); if (tl) tl.innerHTML = ''; if (wr) wr.hidden = true; return; }
   if (q !== gsQ) gsPag = {}; // een andere zoekvraag: elk tabblad weer op de eerste pagina (het tabblad zelf blijft)
   // Vorige treffers blijven (gedimd) staan tot de nieuwe binnen zijn: geen verspringende pagina.
-  const prev = gsData; gsQ = q; gsData = { app: gsApp(q), notes: gsDicht('notes') ? null : gsNotes(q), history: gsDicht('history') ? null : gsHistory(q), agenda: gsDicht('agenda') ? null : gsAgenda(q), pending: !isPlay(), stale: {} };
-  for (const k of Object.keys(GS)) if (!['notes', 'app', 'history', 'agenda'].includes(k) && prev[k]) gsData.stale[k] = prev[k];
+  const prev = gsData; gsQ = q; gsData = { ...gsSplits(q), notes: gsDicht('notes') ? null : gsNotes(q), history: gsDicht('history') ? null : gsHistory(q), agenda: gsDicht('agenda') ? null : gsAgenda(q), pending: !isPlay(), stale: {} };
+  for (const k of Object.keys(GS)) if (!GS_LOS.includes(k) && prev[k]) gsData.stale[k] = prev[k];
   if (!isPlay() && typeof aiSearchSoon === 'function') aiSearchSoon(q); // op betekenis (als het zoekmodel er is); vóór gsRender: het tabblad Op betekenis weet dan dat er iets komt
   gsRender();
   if (isPlay()) return;
@@ -142,7 +181,7 @@ function gsNotes(q){
 window.onSearchAll = function(r){
   if (!r || r.id !== gsId || r.q !== gsQ) return;
   gsData.stale = gsData.stale || {};
-  for (const k of Object.keys(GS)) if (!['notes', 'app', 'history', 'agenda'].includes(k)) { if (r[k]) gsData[k] = r[k]; if (r.done || r[k]) delete gsData.stale[k]; }
+  for (const k of Object.keys(GS)) if (!GS_LOS.includes(k)) { if (r[k]) gsData[k] = r[k]; if (r.done || r[k]) delete gsData.stale[k]; }
   if (r.done) { gsData.pending = false; gsData.stale = {}; }
   gsRender();
 };
@@ -156,7 +195,7 @@ let gsTab = 'alles', gsPag = {};
 function gsWoorden(q){ return [...new Set(norm2(q).split(/\s+/).filter(Boolean))]; }
 /* Wat de naam en wat de inhoud van een treffer is, per soort; en wanneer hij was (voor gelijke relevantie) */
 const GS_VELD = {
-  app: x => [t(x.title), gsIndex && gsIndex[x.i] ? gsIndex[x.i].key : x.sub],
+  tools: x => [t(x.title), x.key], inst: x => [t(x.title), x.key],
   notes: x => [x.title, x.snip], contacts: x => [x.n, x.sub], sms: x => [x.name || x.address, x.text],
   wa: x => [x.chatName, (x.sender || '') + ' ' + (x.text || x.label || '')], calls: x => [x.name || x.number, x.number],
   tx: x => [x.name, x.text], music: x => [x.title, (x.artist || '') + ' ' + (x.album || '')], sleep: x => ['', x.text],
@@ -190,8 +229,8 @@ function gsRang(k, g){
   if (g._r && g._q === gsQ) return g._r;
   const veld = GS_VELD[k] || (x => ['', '']);
   g._r = g.items.map((x, n) => { const v = veld(x); return { x, n, s: gsScore(v[0] || '', v[1] || '', gsQ), tm: gsTijd(x) }; })
-    // Functies van de app: gsApp rangschikt al (met zoekwoorden en het begin van de titel); die volgorde houden
-    .sort((a, b) => k === 'app' ? a.n - b.n : b.s - a.s || b.tm - a.tm || a.n - b.n);
+    // Instellingen: gsApp rangschikt al (met zoekwoorden en het begin van de titel); bij gelijke score die volgorde houden
+    .sort((a, b) => b.s - a.s || b.tm - a.tm || a.n - b.n);
   g._q = gsQ; g._best = g._r.reduce((m, h) => Math.max(m, h.s), 0);
   return g._r;
 }
@@ -225,7 +264,12 @@ function gsItem(kind, x, ql){
     case 'music': return gi(hl(x.title || '', ql), hl(x.artist || '', ql) + ' · ' + esc(fmtD(x.t)), {t: x.t});
     case 'sleep': return gi(esc(typeof slNightName === 'function' ? slNightName(x.t) : fmtD(x.t)) + ' <small style="display:inline">· ' + esc(fmtTime(x.t, { hour: '2-digit', minute: '2-digit' })) + '</small>', gsSnip(x.text, ql), {night: x.night, clip: x.clip});
     case 'checkin': return gi(esc(x.title) + ' <small style="display:inline">· ' + esc(typeof ciKeyLabel === 'function' ? ciKeyLabel(x.p) : fmtD(x.t)) + '</small>', gsSnip(x.text, ql), {q: x.q, p: x.p});
-    case 'app': return gi(hl(t(x.title), ql), esc(t(x.sub)), {i: x.i}, true);
+    case 'inst': return gi(hl(t(x.title), ql), esc(t(x.sub)), {i: x.i}, true);
+    case 'tools':
+      if (!x.tool) return gi(hl(t(x.title), ql), esc(t(x.sub)), {i: x.i}, true); // een ander scherm van een tool
+      // Een tegel: openen zoals op het startscherm, en ⋯ = het menu van de tegel (losse app, favoriet, snelkoppeling …)
+      return '<div class="gs-tegel">' + gi('<span class="gs-tic" aria-hidden="true">' + uiToolIcon(x.tool) + '</span><span>' + hl(x.title, ql) + '</span>', esc(x.sub), {tool: x.tool}, true) +
+        (TOOLS[x.tool] ? '<button class="icon-btn gs-tmenu" data-tool="' + x.tool + '" onclick="toolMenu(this.dataset.tool)" aria-label="' + esc(t('Meer voor {naam}', { naam: x.title })) + '">' + uiIcon('more') + '</button>' : '') + '</div>';
     case 'history': return gi(esc(x.app) + ' <small style="display:inline">· ' + esc(fmtD(x.t)) + '</small>', (x.title ? esc(x.title) + ': ' : '') + gsSnip(x.text, ql), {});
     case 'agenda': return gi(hl(x.title, ql), esc((x.heleDag ? t('Hele dag') : (x.van ? fmtHm(x.van) : '')) + (x.dag ? ' · ' + fmtDate(x.dag, 'kort') : '') + (x.plek ? ' · ' + x.plek : '')), { id: x.id });
   }
@@ -345,7 +389,8 @@ function gsOpen(el){
   else if (k === 'checkin') ciFromHit(x);
   else if (k === 'history') gsMore('history');
   else if (k === 'agenda' && typeof agOpen === 'function') jumpTo('agafspraak', () => agOpen(x.id));
-  else if (k === 'app') {
+  else if (k === 'tools' && x.tool) { const tg = Object.keys(TILE_TOOL).find(id => TILE_TOOL[id] === x.tool), el = tg && document.getElementById(tg); if (el) el.click(); }
+  else if (k === 'tools' || k === 'inst') {
     const it = gsIndex && gsIndex[x.i]; if (!it) return;
     jumpTo(it.scr);
     if (it.el) setTimeout(() => { uiOpenTo(it.el); it.el.scrollIntoView({block: 'start', behavior: 'smooth'}); it.el.classList.add('gsflash'); setTimeout(() => it.el.classList.remove('gsflash'), 1600); }, 120);

@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.411",
-  "versionCode": 412,
-  "nativeLevel": 340,
+  "versionName": "1.412",
+  "versionCode": 413,
+  "nativeLevel": 341,
   "web": "index.html",
-  "webSha256": "3746a8ff53250052ab099985ee3f14f0f654de014bd0fb761db7cc227157909a",
+  "webSha256": "e0c97569303574b2d35410aedaea14fb70f022ed0824f8287078dc76155111a3",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "f12abce5cc791a4c068801ee5d31d524e041ed2dd9c521c7857d0f34177941c5",
+  "apkSha256": "e28b44cf673114291a0df4e15258591fc2474f2ea2ac176ee960bd3cef43863a",
   "apkBytes": 34136519,
   "changelog": [
+    {
+      "version": "1.412",
+      "date": "2026-12-19",
+      "changes": [
+        "Zoeken: Tools en Instellingen hebben nu elk een eigen tabblad. Bij Tools staan de tegels van het startscherm (ook verborgen tegels), met ⋯ voor het menu van de tegel, zoals Als losse app op startscherm."
+      ]
+    },
     {
       "version": "1.411",
       "date": "2026-12-18",
@@ -164,15 +171,8 @@
         "Reisverzoek: de mailtekst wisselt nu vanzelf mee met ID-kopie meesturen, ook als je de kopie nog moet maken.",
         "Reisverzoek: het voorbeeld van het formulier kun je vergroten (knijpen of − en +), en Volledig scherm opent het in de viewer van Tools, waar je ook kunt zoeken in de tekst."
       ]
-    },
-    {
-      "version": "1.392",
-      "date": "2026-12-17",
-      "changes": [
-        "Laadanimaties: bij het opstarten draait een rondje als het even duurt, en overal waar Tools iets laadt of bezig is (\"Laden…\", \"Bezig met …\", \"Zoeken…\") loopt nu vanzelf een balk; een knop die bezig is toont een draaiend rondje."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-412-f12abce5cc79.apk",
-  "webSig2": "N+IpLEwmwna5ls6Rh2WAJ98uQxM+CkaQ/zM6/9Cz2lzwx/BKHYj8Bvx8BLt0PZOQ0HRYqmvq0Gv037Ecw5i2D1//mmCox0ZbVvp5namZTwoQG8M7TGukbeJeJMDz+nYC2J92FmTgKgnStkAAMBg66vW+nHL6cxjGnJqPNwLBMnqmK9+4JbpR2uXDpOPJu3LPcBjdnIIXLXWD+UCpaKUDiIQkyQum/ukN4ZzOb0seMIfs42bBKzQfEken8rRlXN/35Ip9Ez7pFfSp6scj136LfOu8UHZNq06Y0uVyxigGE5u+7HQDHWyGi+52K8PxYqIQ7+M+g6DWqguk3lB54WP/xUoMgeNV6bIa19f017cfkNIQmX8pEfhPm5fArtKjnvkffqne6+5R+kmQWxUI4Ta4to9o4FA04ysUhtTS6A03gsyVXCMVP+4dhNt0RlEKV/MP2fwgKvyufdZGDpTjZVJFEYH08Xlvm4bV1QNGSdCd0/ti0HEmC9tPuEndctERXQuo"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-413-e28b44cf6731.apk",
+  "webSig2": "KCJ5rTOqUAJ+XS3HtjfV8TbzrqQ6rKTH+WIHNFJJMuJTkIK7Zwg44neKgrVWDiEmvvatxq9bnRy94Q/T6TCAZ9ftd2Wstx0CKLDBkAP0jUqb+QFHVOyY/tODDJ6CRB+MEQXWAhOFKk9vzvm44U3BF5YkHMU/iyCnOmGv4e2FPRwxyd5vUb0ie4h38A6DfHEENuVVPSGOLeb1muKRmA1U87e3oLHhs0jQusVzKgJFBSN7iQ9hK3HsN6Dcwp3d9+/7fuGudMlfhmgeQjV/2IWxd44QgVbhMPtbpoMkJJvQHs88v+kJozQmXnIcX5fu3jV3bcOdZsz4BbDbdmYfwsyRor5VqEqycrsAe/fggfVvpWqsH08N7uTG1RygzIfMdJuH7RELkhTBzho05lXrFpOYF2ycJP0MeMXSQ26myLwQ7C8aOdEJyMAjc/IIME7Dl3oGhpaNeloEU6kU6IpMwzBiM8tSLB1wbV6ZWxhS7Tx/QVishT6Zf5nNICo+Vwwdz5tQ"
 }
