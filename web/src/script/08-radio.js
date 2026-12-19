@@ -22,6 +22,7 @@ function rdFavMenu(i){
   const s = rdFavs[i]; if (!s) return;
   const n = rdFavs.length, mv = to => { Android.radioMoveFavTo(i, to); rdFavs = rdJson(Android.radioFavorites(), []); rdRender(); };
   const acts = [['Afspelen', () => rdPlay('f', i), 'play']];
+  if (gdKan()) acts.push(['Radiogids', () => gdOpen(s), 'calendar']);
   if (i > 0) acts.push(['Bovenaan', () => mv(0), 'up'], ['Eén naar voren', () => mv(i - 1), 'up']);
   if (i < n - 1) acts.push(['Eén naar achteren', () => mv(i + 1), 'down'], ['Achteraan', () => mv(n - 1), 'down']);
   acts.push(['Op startscherm', () => { const e = Android.shortcutPinStation(JSON.stringify(s)); toast(e || t('Bevestig op je startscherm om {naam} toe te voegen', { naam: s.name })); }, 'pin']);
@@ -57,7 +58,9 @@ document.querySelector('#s-radio .pctabs').addEventListener('keydown', e => {
   rdSetTab(tabs[i].dataset.tab, true); tabs[i].focus({ preventScroll: true });
 });
 function rdMenu(){
+  const nu = rdState.station || rdState.last;
   openSheet('Radio', '', [
+    ...(nu && gdKan() ? [[t('Radiogids van {zender}', { zender: nu.name || t('de radio') }), () => gdOpen(nu), 'calendar']] : []),
     ['Radiowekker', () => show('ralarm'), 'clock'],
     ...(!isPlay() ? [['Herkende muziek', () => jumpTo('music'), 'music']] : [])
   ]);

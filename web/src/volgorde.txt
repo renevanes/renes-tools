@@ -20,6 +20,7 @@ bestanden.css
 veilig-openen.css
 mcp.css
 klembord.css
+radiogids.css
 body-begin.html
 schermen/01-home.html
 schermen/02-auto-redial.html
@@ -35,6 +36,7 @@ schermen/11-alles-back-uppen.html
 schermen/12-zelftest.html
 schermen/13-instellingen.html
 schermen/14-radio.html
+schermen/14b-radiogids.html
 schermen/15-radiowekker.html
 schermen/16-muziek-herkennen.html
 schermen/17-gesprekken-uitschrijven.html
@@ -110,6 +112,7 @@ script/05-leesbare-chats.js
 script/06-mijn-routes.js
 script/07-sms-backup.js
 script/08-radio.js
+script/08b-radiogids.js
 script/09-radiowekker.js
 script/10-muziek-herkennen.js
 script/11-gesprekken-uitschrijven.js

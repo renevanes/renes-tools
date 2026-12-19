@@ -2101,6 +2101,28 @@ Avondmodus in het menu ⋯ van de speler (`plAvondAct`/`avondZet`; wens van Rene
 (`psAvmRender`) en de tegel `AvondTile` in de snelle instellingen. Niet in de Play-versie. Logsoort `AVOND` alleen vaste woorden.
 Tests: `PodcastHerhaalTest`, `tests/ui/avondmodus.test.js`.
 
+## Radiogids (weekschema, terug in de opname, uitzendingen van Omny)
+Wens van Rene (19-12-2026: de programmering zien en wisselen tussen live en eerdere uitzendingen; keuze met een kaart: eigen
+weekschema, de opname en Omny). Schermen `s-radiogids`, `s-radiogidsitem` (`14b-radiogids.html`, `08b-radiogids.js`, prefix
+`gd`/`gdi`, `radiogids.css`); Java `RadioGids` (zuiver, `RadioGidsTest`) en `radioGids*` in `PlayerBridge`. Beide schermen staan in `ui-later` (`uiLaterScherm` in `gdEnter`/`gdiEnter`); niet in de Play-versie (`gdKan`). Openen met `gdOpen(zender)`:
+⋯ bij een favoriet, het menu van Radio en het menu ⋯ van de speler.
+- **Geen gids van de omroep zelf**: bnr.nl houdt automatische verzoeken tegen (Cloudflare) en de voorwaarden van BNR verbieden
+  scrapen (robots.txt sluit ook Claude uit). Lees bnr.nl dus niet, ook niet als agent. De gids is Renes eigen weekschema.
+- **Weekschema** per zender in de instelling `gids` van `radio` (gaat mee in backups): `{format, zenders:{sleutel:{naam, items}}}`;
+  sleutel = de soort (`SOORTEN`, nu `bnr`) of `z` + 12 hex van SHA-256 van id of adres (`sleutel`). Item: titel, dagen (ISO,
+  "12345"), van, tot (wandklok in de app-zone; tot ≤ van = over middernacht), id, omny (UUID). `RadioGids.schema`/`zet` schonen op
+  (hooguit `MAX_ITEMS`/`MAX_ZENDERS`). De interface rekent de tijden van een dag uit (`gdVanDag`, `rgFromLocal`).
+- **Terug in de opname**: speelt de zender met de buffer (`rdState.shift`), dan Terug naar het begin of Terugluisteren uit de
+  opname via `radioShiftTo(seconden)` zolang het begin er nog in zit (`gdTerugSec`). Hoe groot de buffer is kiest Rene op de gids
+  (`bufferMin` in `radio`, `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`, 16–400 MB, onbekende bitrate = 192 kbps,
+  hooguit de helft van de vrije ruimte via `bufferPast`, in `RadioService.bufferGrootte`).
+- **Omny** (alleen soorten met een organisatie in `SOORTEN`, nu BNR): `radioGidsOmny` haalt via `Nieuws.haal` (https, openbaar)
+  de programma's van het netwerk "Live opgenomen" of de uitzendingen van één programma, opgeschoond (`omnyProgrammas`,
+  `omnyClips`) en 20 minuten in `cache/radiogids/`; antwoord `onRadioGidsOmny` met `vraag`. Een uitzending speelt in de speler
+  van Podcasts (`pcPlayEp`, zonder te volgen). Titels en tekst van Omny zijn tekst van buiten (`esc`, `translate="no"`).
+  Logsoort `RADIO` alleen aantallen en de soort fout. Nieuwe soort zender = een regel in `SOORTEN` (en eventueel een bron).
+- Tests: `tests/ui/radiogids.test.js`; Java: `RadioGidsTest`.
+
 ## Doorspelen als er gebeld wordt (podcasts en radio)
 Wens van Rene (30-11-2026). Met de hand aan te zetten in het menu ⋯ van de grote speler (`plBellenAct`/`plBellen` in
 `39-speler.js`, ook in `pcNowMenu`; brug `podBellen`/`radioBellen`, toestand `bellen`), alleen terwijl er iets speelt, niet op
@@ -2207,6 +2229,12 @@ geëxporteerd). Niet in de Play-versie.
   een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
   bijlage (`dl.item`) blijft de zip open. Lukt openen via Openen met niet (`DocOpenActivity`, `DocLezerBridge.foutUit`), dan opent Tools niet: de melding staat
   (om weg te klikken) boven de app waar Rene was, en daarna is hij weer in die app (wens van Rene, 15-12-2026).
+  **Openen met = alleen de lezer** (wens van Rene, 19-12-2026: niet eerst de rest van de app of Wat is er nieuw):
+  `DocOpenActivity` start de Documentlezer als losse app (`Solo.lezer`, extra `extern`; `MainActivity.soloExtern`), ook als
+  Rene die losse app niet aanzette (SoloActivity is niet geëxporteerd, dus alleen Tools zelf kan dit). De stapel bevat dan
+  alleen het document van de andere app; een volgend document in hetzelfde venster (`onNewIntent` → `openTool('doclezer')`).
+  Een e-boek gaat vanuit een losse app via `docLezerNaarEreader` naar Tools zelf (`openTool('ereader:<id>')`). Test:
+  `tests/ui/documentlezer-openen-met.test.js`.
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen

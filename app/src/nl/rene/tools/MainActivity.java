@@ -171,6 +171,10 @@ public class MainActivity extends Activity {
     private static final java.util.Set<MainActivity> ALL = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<MainActivity, Boolean>());
     /** Losse app: welke tool (anders null). Dan geen app-slot en alleen de schermen van die tool. */
     String solo;
+    /** Documentlezer geopend via "Openen met" van een andere app (DocOpenActivity): als losse app, ook als Rene die losse
+     *  app niet aanzette (wens van Rene, 19-12-2026: niet eerst de rest van Tools of Wat is er nieuw). Alleen Tools zelf
+     *  kan dit zetten: SoloActivity is niet geëxporteerd. */
+    boolean soloExtern;
     /** Losse kluis: met welke ontgrendeling (Kluis.gen) dit venster de kluis zelf opende; -1 = nog niet. */
     volatile int kluisGen = -1;
     volatile long bankGen = -1;
@@ -233,7 +237,7 @@ public class MainActivity extends Activity {
 
     /** Losse app die intussen is uitgezet: naar de gewone app (met app-slot) en dit venster sluiten. */
     boolean soloRevoked() {
-        if (!isSolo() || (Solo.allowed(this, solo) && !ToolSlot.losGeweigerd(solo, Lock.active(this), Lock.deviceSecure(this)))) return false;
+        if (!isSolo() || soloExtern || (Solo.allowed(this, solo) && !ToolSlot.losGeweigerd(solo, Lock.active(this), Lock.deviceSecure(this)))) return false;
         Intent i = new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (Solo.known(solo)) i.putExtra("open", solo);
@@ -246,7 +250,7 @@ public class MainActivity extends Activity {
     static void closeSolo(String tool) {
         MainActivity[] list;
         synchronized (ALL) { list = ALL.toArray(new MainActivity[0]); }
-        for (MainActivity m : list) if (m != null && m.isSolo() && tool.equals(m.solo)) m.h.post(m::finishAndRemoveTask);
+        for (MainActivity m : list) if (m != null && m.isSolo() && !m.soloExtern && tool.equals(m.solo)) m.h.post(m::finishAndRemoveTask);
     }
 
     /** JavaScript in elk open venster uitvoeren (gewone app en losse apps). */
@@ -302,7 +306,11 @@ public class MainActivity extends Activity {
         if (!isSolo() && b == null && !andereLezer()) DocLezerBridge.naAfsluiten(this, null, getIntent() == null ? null : getIntent().getStringExtra("open")); // Documentlezer: niets van een vorige keer
         if (isSolo()) {
             String t = getIntent() == null ? null : getIntent().getStringExtra("solo");
-            if (!Solo.allowed(this, t)) {
+            soloExtern = Solo.extern(getIntent());
+            // Weer geopend uit recente apps (niet net via Openen met): geen document van een eerdere keer tonen
+            if (soloExtern && b == null && DocLezerBridge.wacht == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)
+                DocLezerBridge.naAfsluiten(this, t, null);
+            if (!soloExtern && !Solo.allowed(this, t)) {
                 // Uitgezet (of onbekend): gewoon de app openen, met app-slot, bij die tool
                 Intent i = new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -536,7 +544,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (isSolo()) { soloRevoked(); return; } // losse app: gewoon verder waar je was (tenzij intussen uitgezet)
+        if (isSolo()) {
+            // Een nieuw document via "Openen met" terwijl de lezer al open stond: dat document tonen
+            if (Solo.extern(i) && "doclezer".equals(solo)) { js("openTool", "\"doclezer\""); return; } // een vastgezette losse app blijft gewoon een losse app
+            soloRevoked(); return; // losse app: gewoon verder waar je was (tenzij intussen uitgezet)
+        }
         if (i == null) return;
         if (ACTION_INSTALL_STATUS.equals(i.getAction())) {
             if (!App.tokenOk(this, i)) return; // niet van onze eigen installatiesessie
@@ -721,7 +733,7 @@ public class MainActivity extends Activity {
         if (live == this) live = null;
         synchronized (ALL) { ALL.remove(this); }
         if (isFinishing() && !isSolo()) Bridge.stopRecordingPlayback(this); // een opname niet zonder app laten doorspelen
-        if (isFinishing() && DocLezerBridge.wacht == null && !andereLezer()) DocLezerBridge.naAfsluiten(this, isSolo() ? (solo == null ? "" : solo) : null, null); // Documentlezer: weg na afsluiten
+        if (isFinishing() && DocLezerBridge.wacht == null && (soloExtern || !andereLezer())) DocLezerBridge.naAfsluiten(this, isSolo() ? (solo == null ? "" : solo) : null, null); // Documentlezer: weg na afsluiten
         bankAuth.cancel();toolSlotVergeet();
         masterSession.close();masterAfterAuth=null;masterAuthSerial.incrementAndGet();h.removeCallbacks(masterExpiry);
         masterPhotos.cancel("venster dicht"); // een herkende foto die op ontgrendelen wachtte: weg met het venster
@@ -880,7 +892,8 @@ public class MainActivity extends Activity {
     /** Met app-slot of een gevoelige pagina: inhoud niet tonen in recente apps of schermafdrukken. */
     void applySecure() {
         // losse app: zonder slot, dus ook zichtbaar in "recente apps"; behalve de losse kluis (documentnamen)
-        boolean on = (isSolo() ? isSoloKluis() : Lock.enabled(this)) || toolScreen;
+        // De lezer via Openen met volgt het app-slot: een document van een andere app niet leesbaar in recente apps
+        boolean on = (isSolo() ? isSoloKluis() || (soloExtern && Lock.enabled(this)) : Lock.enabled(this)) || toolScreen;
         // Bankzaken, ID-kopie, Stamgegevens in beeld: geen schermafdrukken of schermopnames (FLAG_SECURE), tenzij Rene het daar toestaat (vanaf Android 13)
         // Schermafbeeldingen per onderdeel toe te staan (Instellingen → Schermafbeeldingen, Schermafdruk; vanaf Android 13); recente apps blijft afgeschermd
         boolean block = Schermafdruk.blokkeer(Build.VERSION.SDK_INT, on, bankScreen, Schermafdruk.mag(this, "bank"), idScreen, Schermafdruk.mag(this, "idkopie"),
@@ -1170,7 +1183,8 @@ public class MainActivity extends Activity {
         if (web == null) { finish(); return; }
         web.evaluateJavascript("window.goBack?window.goBack():false", v -> {
             if ("true".equals(v)) return;
-            if (isSolo()) moveTaskToBack(true); else finish(); // losse app: blijft in "recente apps" staan
+            if (soloExtern) finishAndRemoveTask(); // lezer via Openen met: klaar = dicht, niet in "recente apps"
+            else if (isSolo()) moveTaskToBack(true); else finish(); // losse app: blijft in "recente apps" staan
         });
     }
 

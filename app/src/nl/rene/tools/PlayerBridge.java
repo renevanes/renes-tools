@@ -235,4 +235,75 @@ public class PlayerBridge extends PodcastBridge {
 
     /** Radio: naar een plek in de buffer (seconden achter live). */
     @JavascriptInterface public void radioShiftTo(int behindSec) { RadioService.send(ctx, RadioService.TO, String.valueOf(Math.max(0, behindSec))); }
+
+    /* ---------- Radiogids (RadioGids): eigen weekschema per zender, opnamebuffer, uitzendingen van Omny ---------- */
+
+    /** De gids van een zender: {sleutel, soort, naam, omny, schema:{naam, items}, buffer, keuzes}. */
+    @JavascriptInterface public String radioGids(String naam, String url, String id) {
+        try {
+            String k = RadioGids.sleutel(naam, url, id), soort = RadioGids.bronVoor(naam, url);
+            JSONObject z = RadioGids.alles(Radio.prefs(ctx).getString("gids", "")).getJSONObject("zenders");
+            JSONObject sch = z.optJSONObject(k);
+            if (sch == null) sch = new JSONObject().put("naam", "").put("items", new JSONArray());
+            JSONArray keuzes = new JSONArray();
+            for (int m : RadioGids.BUFFER_MIN) keuzes.put(m);
+            return new JSONObject().put("sleutel", k).put("soort", soort).put("naam", RadioGids.naamVan(soort))
+                    .put("omny", !RadioGids.omnyOrg(soort).isEmpty()).put("schema", sch)
+                    .put("buffer", RadioGids.bufferMin(Radio.prefs(ctx).getInt("bufferMin", RadioGids.BUFFER_STANDAARD))).put("keuzes", keuzes).toString();
+        } catch (Throwable e) { return "{}"; }
+    }
+
+    /** Bewaart het schema van één zender (leeg = weg); geeft het nette schema terug, of {error}. */
+    @JavascriptInterface public String radioGidsZet(String sleutel, String schema) {
+        try {
+            synchronized (RadioGids.class) {
+                JSONObject a = RadioGids.zet(Radio.prefs(ctx).getString("gids", ""), sleutel, new JSONObject(schema == null ? "{}" : schema));
+                Radio.prefs(ctx).edit().putString("gids", a.toString()).apply();
+                JSONObject s = a.getJSONObject("zenders").optJSONObject(sleutel);
+                App.log(ctx, "RADIO", "gids bewaard: " + (s == null ? 0 : s.getJSONArray("items").length()) + " programma's");
+                return (s == null ? new JSONObject().put("naam", "").put("items", new JSONArray()) : s).toString();
+            }
+        } catch (Throwable e) { try { return new JSONObject().put("error", Taal.t(ctx, "Bewaren lukt niet")).toString(); } catch (Exception f) { return "{}"; } }
+    }
+
+    /** Hoe lang de radio terug kan (minuten): een van RadioGids.BUFFER_MIN; geldt vanaf de volgende zender. */
+    @JavascriptInterface public boolean radioBufferZet(int min) {
+        if (RadioGids.bufferMin(min) != min) return false;
+        Radio.prefs(ctx).edit().putInt("bufferMin", min).apply();
+        return true;
+    }
+
+    /**
+     * Uitzendingen van Omny (alleen soorten met een Omny-organisatie, alleen api.omny.fm via https): zonder programma de
+     * lijst radioprogramma's, met programma de uitzendingen. Antwoord via onRadioGidsOmny({vraag, programmas|items} of
+     * {vraag, error}); een kopie blijft 20 minuten in de cache.
+     */
+    @JavascriptInterface public void radioGidsOmny(String soort, String programma, int vraag) {
+        new Thread(App.veilig(() -> {
+            String r;
+            try {
+                String org = RadioGids.omnyOrg(soort == null ? "" : soort), p = programma == null ? "" : programma.toLowerCase(java.util.Locale.ROOT);
+                if (org.isEmpty() || (!p.isEmpty() && !p.matches(RadioGids.UUID))) throw new Nieuws.Fout(Taal.T("Voor deze zender zijn geen uitzendingen"));
+                String url = p.isEmpty() ? RadioGids.omnyProgrammasUrl(org) : RadioGids.omnyClipsUrl(org, p, 40);
+                java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
+                java.io.File f = new java.io.File(dir, (p.isEmpty() ? org : p) + ".json");
+                JSONArray lijst = null;
+                if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 20 * 60_000L)
+                    try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { lijst = new JSONArray(new String(SelfTest.readAll(in), "UTF-8")); } catch (Exception ignored) { }
+                if (lijst == null) {
+                    Nieuws.Antwoord an = Nieuws.haal(url, System.currentTimeMillis() + 15_000);
+                    JSONObject o = new JSONObject(new String(an.data, "UTF-8"));
+                    lijst = p.isEmpty() ? RadioGids.omnyProgrammas(o) : RadioGids.omnyClips(o);
+                    if (dir.isDirectory() || dir.mkdirs()) try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) { out.write(lijst.toString().getBytes("UTF-8")); }
+                }
+                JSONObject uit = new JSONObject().put("vraag", vraag).put("programma", p).put(p.isEmpty() ? "programmas" : "items", lijst);
+                r = uit.toString();
+            } catch (Throwable e) {
+                String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "Uitzendingen ophalen lukt niet");
+                App.log(ctx, "RADIO", "gids: uitzendingen ophalen mislukt (" + e.getClass().getSimpleName() + ")");
+                try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
+            }
+            a.js("onRadioGidsOmny", r);
+        }), "radiogids-omny").start();
+    }
 }

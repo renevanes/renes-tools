@@ -10,7 +10,7 @@ import android.widget.Toast;
 /**
  * "Openen met → Tools" voor documenten (Word, Excel, PowerPoint, OpenDocument, RTF, tekst, CSV, JSON, XML, HTML, e-mail,
  * zip, e-boeken) en audio/video. Leest het bestand meteen in het geheugen (het leesrecht van de andere app geldt alleen voor
- * deze activiteit), zet het klaar in de Documentlezer en opent die. Audio en video gaan zonder kopie naar de speler.
+ * deze activiteit), zet het klaar in de Documentlezer en opent die als losse app (alleen de lezer, zonder de rest van Tools). Audio en video gaan zonder kopie naar de speler.
  * Alleen een bestand dat de andere app zelf mocht doorgeven (met leesrecht); niets wordt opgeslagen of verstuurd.
  * Lukt openen niet, dan opent Tools niet: een melding om weg te klikken (melding) en daarna terug in de andere app.
  */
@@ -48,7 +48,9 @@ public class DocOpenActivity extends Activity {
                 String f = DocLezerBridge.foutUit(res);
                 if (f != null) { melding(f.isEmpty() ? Taal.tx(app, "Dit bestand kan niet worden geopend") : f); return; }
                 DocLezerBridge.wacht = res;
-                startActivity(new Intent(this, MainActivity.class).putExtra("open", "doclezer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                // Alleen de Documentlezer, als losse app (eigen plek in Recente apps): niet eerst het startscherm, het
+                // app-slot of Wat is er nieuw (wens van Rene, 19-12-2026)
+                startActivity(Solo.lezer(this));
                 finish();
             });
         }), "doclezer-openen").start();

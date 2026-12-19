@@ -1,15 +1,39 @@
 {
   "app": "Tools",
-  "versionName": "1.412",
-  "versionCode": 413,
-  "nativeLevel": 341,
+  "versionName": "1.415",
+  "versionCode": 416,
+  "nativeLevel": 344,
   "web": "index.html",
-  "webSha256": "e0c97569303574b2d35410aedaea14fb70f022ed0824f8287078dc76155111a3",
+  "webSha256": "833d5794c83492b6221552218496b333bbdb5afc9e8fa3b29ca9b41949113992",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "e28b44cf673114291a0df4e15258591fc2474f2ea2ac176ee960bd3cef43863a",
-  "apkBytes": 34136519,
+  "apkSha256": "d1db4d22eecf14d6fe4d35aa6ce4014f7c8f1581caf6a2bc5c0897a01d1d0f21",
+  "apkBytes": 34152903,
   "changelog": [
+    {
+      "version": "1.415",
+      "date": "2026-12-19",
+      "changes": [
+        "Radio: nieuwe Radiogids per zender (⋯ bij een favoriet, het menu van Radio of de speler). Je vult zelf een weekschema in, en tikt op een programma om live te luisteren of terug te gaan naar het begin in de opname.",
+        "Radio: zelf kiezen hoe ver je terug kunt spoelen (30 minuten tot 3 uur, standaard een uur).",
+        "Radio: bij BNR Nieuwsradio de uitzendingen die BNR op Omny zet, om terug te luisteren in de speler."
+      ]
+    },
+    {
+      "version": "1.414",
+      "date": "2026-12-19",
+      "changes": [
+        "Openen met → Tools opent een document nu meteen in de Documentlezer, als losse app: zonder het startscherm, het app-slot of 'Wat is er nieuw'. Een e-boek gaat van daaruit naar de e-reader met dat boek."
+      ]
+    },
+    {
+      "version": "1.413",
+      "date": "2026-12-19",
+      "changes": [
+        "Klembord delen: de pagina is eenvoudiger (standaard één QR-code via internet, de rest onder Meer opties), je kunt er een andere ntfy-server kiezen die Tools overneemt, en Rechtstreeks gebruikt standaard STUN zodat het ook tussen verschillende netwerken werkt.",
+        "Klembord delen: een ontvangen tekst kun je met Naar Notities bewaren (een gevoelige tekst pas na een vraag)."
+      ]
+    },
     {
       "version": "1.412",
       "date": "2026-12-19",
@@ -147,32 +171,8 @@
       "changes": [
         "ID-kopie herkent een paspoort of ID-kaart nu eerst aan de strook onderaan: zo zet hij een gedraaide foto beter rechtop, vindt hij de pagina met de gegevens (ook bij een opengeklapt paspoort) en ligt het vlak over de strook precies goed. Wat de app per stap vond, komt zonder gegevens in het foutlogboek en in een melding."
       ]
-    },
-    {
-      "version": "1.395",
-      "date": "2026-12-17",
-      "changes": [
-        "Schermafbeeldingen toestaan bij ID-kopie afschermen, Stamgegevens en Bankzaken: per onderdeel aan te zetten bij Instellingen → Schermafbeeldingen (en bij ID-kopie op het scherm zelf); standaard afgeschermd, vanaf Android 13.",
-        "ID-kopie afschermen: het voorbeeld wordt niet meer heel klein (ook niet na het toetsenbord of met een staande foto)."
-      ]
-    },
-    {
-      "version": "1.394",
-      "date": "2026-12-17",
-      "changes": [
-        "PDF bewerken, het voorbeeld bij Formulieren, Vergelijken en Bonnetjes: vergroten met − / + , twee vingers of dubbeltikken, en vergroot schuiven.",
-        "De PDF-viewer zoekt nu ook in scans en foto's en op elke Android-versie (de tekstherkenning op je telefoon leest de pagina); Tekst kopiëren werkt daar ook."
-      ]
-    },
-    {
-      "version": "1.393",
-      "date": "2026-12-17",
-      "changes": [
-        "Reisverzoek: de mailtekst wisselt nu vanzelf mee met ID-kopie meesturen, ook als je de kopie nog moet maken.",
-        "Reisverzoek: het voorbeeld van het formulier kun je vergroten (knijpen of − en +), en Volledig scherm opent het in de viewer van Tools, waar je ook kunt zoeken in de tekst."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-413-e28b44cf6731.apk",
-  "webSig2": "KCJ5rTOqUAJ+XS3HtjfV8TbzrqQ6rKTH+WIHNFJJMuJTkIK7Zwg44neKgrVWDiEmvvatxq9bnRy94Q/T6TCAZ9ftd2Wstx0CKLDBkAP0jUqb+QFHVOyY/tODDJ6CRB+MEQXWAhOFKk9vzvm44U3BF5YkHMU/iyCnOmGv4e2FPRwxyd5vUb0ie4h38A6DfHEENuVVPSGOLeb1muKRmA1U87e3oLHhs0jQusVzKgJFBSN7iQ9hK3HsN6Dcwp3d9+/7fuGudMlfhmgeQjV/2IWxd44QgVbhMPtbpoMkJJvQHs88v+kJozQmXnIcX5fu3jV3bcOdZsz4BbDbdmYfwsyRor5VqEqycrsAe/fggfVvpWqsH08N7uTG1RygzIfMdJuH7RELkhTBzho05lXrFpOYF2ycJP0MeMXSQ26myLwQ7C8aOdEJyMAjc/IIME7Dl3oGhpaNeloEU6kU6IpMwzBiM8tSLB1wbV6ZWxhS7Tx/QVishT6Zf5nNICo+Vwwdz5tQ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-416-d1db4d22eecf.apk",
+  "webSig2": "j1NeDgvhUTPMPEtZSu/FQqGH9QVu1m7JoAQnDDtwnEFcvkTMbehmBdu7UViHDKXB3fMe/PWJLhmP18poXhA8eLZogl+1yG/Ow7uBo1piCmj6NKk6ylT7WJylKj6BVZOY3T7N17oDBueKUmsUWMrwLQtq0cYndHtEGah6ZNzQ0e6zPZZ0JUA882WHHm3wjIj+hDylGWRr0Rdufw0QQan3Zki8q1JZmRJKWImYLQUD5ZezPzJgTmZ0zYuW8gqW3PTKJrcYpsdHfTaIz3xYJmHYlrDVW0n6LBFnyg3t0bbXNXEubfkRCwj5LHjWT0+I3nenEFXiDt2gTHNphn/Jl/M9QmxIWOVtjk4+4laIgelWkfVbrM5OXlQJ+GDUHrimqkYrkzsvpA2FcC688lr8lZDoDvYImmqD521InURnlwFv//8UiKWy7ldtyfRBANDkmTSZrqjk7cBOiJB60P5Ohc7VwUlM1qPo9o6v1VpKFjL+mIcK9B6EjMQpeLGwnqk8GCtj"
 }

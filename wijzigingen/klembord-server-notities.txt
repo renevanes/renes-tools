@@ -1,2 +1,0 @@
-Klembord delen: de pagina is eenvoudiger (standaard één QR-code via internet, de rest onder Meer opties), je kunt er een andere ntfy-server kiezen die Tools overneemt, en Rechtstreeks gebruikt standaard STUN zodat het ook tussen verschillende netwerken werkt.
-Klembord delen: een ontvangen tekst kun je met Naar Notities bewaren (een gevoelige tekst pas na een vraag).

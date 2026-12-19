@@ -1,0 +1,17 @@
+/* Radiogids (08b-radiogids.js) */
+.gd-zender{margin:0 2px 8px;color:var(--muted);font-weight:600}
+.gd-dagen{flex-wrap:nowrap;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.gd-dagen::-webkit-scrollbar{display:none}
+.gd-dagen button{flex:none;min-height:44px}
+.gd-tijd{display:flex;flex-direction:column;align-items:flex-start;min-width:52px;font-weight:600;font-variant-numeric:tabular-nums}
+.gd-tijd small{font-weight:400;color:var(--muted)}
+.gd-buffer{margin-top:14px}
+.gd-buffer .sel{width:100%;min-height:44px}
+.gd-o-kop{display:flex;align-items:center;gap:10px;margin:0 2px 10px;min-height:44px}
+.gd-o-kop b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-o-kop .mini{min-height:44px}
+.gd-tijden{margin:12px 0}
+.gd-tijden label{display:flex;align-items:center;gap:8px}
+.gd-tijden input{min-height:44px}
+#s-radiogidsitem .big{margin-top:12px}
+#gdi-weg[hidden],#gd-tab-terug[hidden]{display:none}
