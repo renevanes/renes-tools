@@ -521,7 +521,8 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   bouwen en testen gebeurt al bij de push van de branch; een fork wel helemaal).
   **Volledige controle** (`volledige-controle.yml`, 2x per dag op main, ±06:20 en ±17:20 Amsterdam, of met de hand; keuze
   van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige gebruiker", wijzigingen sneller live): Bouwen en
-  testen (alle Java- en interfacetests), Telefoontest, Play-controle en Beveiligingsscan op de nieuwste main. Publiceren
+  testen (alle Java- en interfacetests), Telefoontest, Play-controle en Beveiligingsscan op de nieuwste main, alleen als main sinds de laatste geslaagde
+  controle veranderde (wens van Rene; met de hand altijd). Publiceren
   draait die niet meer bij elke push (zie "Tegelijk werken met andere agents"). Faalt er iets, dan komt het in het issue
   "Volledige controle: mislukt" (label `openstaand`) en meldt Signalen het; weer groen = het issue gaat dicht. Zo'n issue
   is werk voor de eerstvolgende agent: oorzaak zoeken, oplossen, publiceren (een hangende emulator: opnieuw starten).

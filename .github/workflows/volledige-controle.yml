@@ -1,4 +1,4 @@
-# Volledige controle, 2x per dag op main (keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige
+# Volledige controle, 2x per dag op main als er iets veranderde (keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige
 # gebruiker"; wijzigingen sneller live). Publiceren draait bij elke push alleen bouwen, alle Java-tests en een klein
 # vangnet van interfacetests; hier draait alles wat daar uit ging, op de nieuwste main:
 #  - Bouwen en testen: alle Java-tests en alle interfacetests (en de snelle controles);
@@ -25,12 +25,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Alleen als main sinds de laatste geslaagde Volledige controle veranderde (wens van Rene, 19-12-2026). Met de hand
+  # starten draait altijd. Mislukte de vorige op deze commit, dan nog een keer (bijv. een hangende emulator).
+  nodig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      doen: ${{ steps.kijk.outputs.doen }}
+    steps:
+      - name: Veranderde main sinds de laatste geslaagde controle?
+        id: kijk
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" != schedule ]; then echo "doen=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          vorige=$(gh api "repos/$REPO/actions/workflows/volledige-controle.yml/runs?branch=main&status=success&per_page=1" \
+                     --jq '.workflow_runs[0].head_sha // ""') || vorige=""
+          if [ "$vorige" = "$SHA" ]; then
+            echo "::notice title=Niets veranderd::main (${SHA:0:7}) is sinds de laatste geslaagde controle niet veranderd; overgeslagen."
+            echo "doen=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "doen=true" >> "$GITHUB_OUTPUT"
+          fi
+
   bouwen:
+    needs: nodig
+    if: needs.nodig.outputs.doen == 'true'
     uses: ./.github/workflows/bouwen-en-testen.yml
     permissions:
       contents: read
 
   telefoontest:
+    needs: nodig
+    if: needs.nodig.outputs.doen == 'true'
     uses: ./.github/workflows/telefoontest.yml
     permissions:
       contents: read
@@ -38,6 +71,8 @@ jobs:
       source_sha: ${{ github.sha }}
 
   playcontrole:
+    needs: nodig
+    if: needs.nodig.outputs.doen == 'true'
     uses: ./.github/workflows/play-controle.yml
     permissions:
       contents: read
@@ -45,14 +80,16 @@ jobs:
       source_sha: ${{ github.sha }}
 
   beveiliging:
+    needs: nodig
+    if: needs.nodig.outputs.doen == 'true'
     uses: ./.github/workflows/beveiligingsscan.yml
     permissions:
       contents: read
       security-events: write
 
   melden:
-    needs: [bouwen, telefoontest, playcontrole, beveiliging]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    needs: [nodig, bouwen, telefoontest, playcontrole, beveiliging]
+    if: ${{ !cancelled() && needs.nodig.outputs.doen == 'true' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
