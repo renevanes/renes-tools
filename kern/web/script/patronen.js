@@ -124,7 +124,7 @@ uiPatterns();
 const UI_VG_WAT = {};
 function uiVgWat(soort){
   if (soort === 'bezig') return uiVg.bezig;
-  const f = UI_VG_WAT[soort]; return (typeof f === 'function' && f()) || t('Bestand toevoegen');
+  const f = Object.prototype.hasOwnProperty.call(UI_VG_WAT, soort) ? UI_VG_WAT[soort] : null; return (typeof f === 'function' && f()) || t('Bestand toevoegen');
 }
 const uiVg = { soort: '', toon: 0, wacht: 0, kop: '', bezig: '' };
 function uiVgStand(r){
