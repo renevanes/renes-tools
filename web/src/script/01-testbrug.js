@@ -391,11 +391,9 @@ if (!window.Android) window.Android = (function(){
     radioLoad(q){ const l=this._rd.list.filter(s=>!q||s.name.toLowerCase().includes(q.toLowerCase())); setTimeout(()=>onRadioStations({q:q||'',stations:l}),150); },
     radioCache(){ return '[]'; },
     radioFavorites(){ return JSON.stringify(this._rd.favs); },
-    _gd: { alles: {}, buffer: 60, vragen: [] },
-    radioGids(naam, url, id){ const soort = /^bnr(nieuwsradio)?$/i.test(String(naam || '').replace(/[^a-z0-9]/gi, '')) ? 'bnr' : '', k = soort || ('z' + ('000000000000' + Math.abs([...String(id || url)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(16)).slice(-12));
-      return JSON.stringify({ sleutel: k, soort, naam: soort ? 'BNR Nieuwsradio' : '', omny: !!soort, schema: this._gd.alles[k] || { naam: '', items: [] }, buffer: this._gd.buffer, keuzes: [30, 60, 120, 180] }); },
-    radioGidsZet(k, j){ const s = JSON.parse(j || '{}'), items = (s.items || []).filter(x => x.titel && x.dagen && x.van && x.tot && x.van !== x.tot).map((x, i) => Object.assign({}, x, { id: x.id || ('n' + Date.now().toString(16) + i), omny: x.omny || undefined })).sort((a, b) => a.van.localeCompare(b.van));
-      if (!items.length) { delete this._gd.alles[k]; return JSON.stringify({ naam: '', items: [] }); } this._gd.alles[k] = { naam: s.naam || '', items }; return JSON.stringify(this._gd.alles[k]); },
+    _gd: { buffer: 60, vragen: [] },
+    radioGids(naam){ const soort = /^bnr(nieuwsradio)?$/i.test(String(naam || '').replace(/[^a-z0-9]/gi, '')) ? 'bnr' : '';
+      return JSON.stringify({ soort, naam: soort ? 'BNR Nieuwsradio' : '', omny: !!soort, buffer: this._gd.buffer, keuzes: [30, 60, 120, 180] }); },
     radioBufferZet(m){ if (![30, 60, 120, 180].includes(m)) return false; this._gd.buffer = m; return true; },
     radioGidsOmny(soort, prog, vraag){ this._gd.vragen.push(prog || ''); setTimeout(() => onRadioGidsOmny(soort !== 'bnr' ? { vraag, error: 'Voor deze zender zijn geen uitzendingen' } : !prog ? { vraag, programma: '', programmas: [
         { id: '55089e94-39d9-4a6f-89ce-ace6008225d3', naam: "BNR's Big Five" }, { id: 'd3634df2-278d-4663-895a-acdb00ef5b3d', naam: 'The Friday Move' }, { id: '5545a5c7-1fba-4b30-83b6-ace500d94314', naam: 'Zakendoen' }] }

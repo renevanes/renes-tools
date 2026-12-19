@@ -2109,26 +2109,27 @@ Avondmodus in het menu ⋯ van de speler (`plAvondAct`/`avondZet`; wens van Rene
 (`psAvmRender`) en de tegel `AvondTile` in de snelle instellingen. Niet in de Play-versie. Logsoort `AVOND` alleen vaste woorden.
 Tests: `PodcastHerhaalTest`, `tests/ui/avondmodus.test.js`.
 
-## Radiogids (weekschema, terug in de opname, uitzendingen van Omny)
-Wens van Rene (19-12-2026: de programmering zien en wisselen tussen live en eerdere uitzendingen; keuze met een kaart: eigen
-weekschema, de opname en Omny). Schermen `s-radiogids`, `s-radiogidsitem` (`14b-radiogids.html`, `08b-radiogids.js`, prefix
-`gd`/`gdi`, `radiogids.css`); Java `RadioGids` (zuiver, `RadioGidsTest`) en `radioGids*` in `PlayerBridge`. Beide schermen staan in `ui-later` (`uiLaterScherm` in `gdEnter`/`gdiEnter`); niet in de Play-versie (`gdKan`). Openen met `gdOpen(zender)`:
-⋯ bij een favoriet, het menu van Radio en het menu ⋯ van de speler.
+## Radiogids (uitzendingen van Omny, terug in de opname)
+Wens van Rene (19-12-2026: de programmering zien en wisselen tussen live en eerdere uitzendingen). Een eigen weekschema
+dat Rene invult wilde hij niet (keuze met een kaart, 19-12-2026: "geen schema, alleen uitzendingen"). Scherm `s-radiogids`
+(`14b-radiogids.html`, `08b-radiogids.js`, prefix `gd`, `radiogids.css`); Java `RadioGids` (zuiver, `RadioGidsTest`) en
+`radioGids*` in `PlayerBridge`. Het scherm staat in `ui-later` (`uiLaterScherm` in `gdEnter`); niet in de Play-versie
+(`gdKan`). Openen met `gdOpen(zender)`: ⋯ bij een favoriet, het menu van Radio en het menu ⋯ van de speler.
 - **Geen gids van de omroep zelf**: bnr.nl houdt automatische verzoeken tegen (Cloudflare) en de voorwaarden van BNR verbieden
-  scrapen (robots.txt sluit ook Claude uit). Lees bnr.nl dus niet, ook niet als agent. De gids is Renes eigen weekschema.
-- **Weekschema** per zender in de instelling `gids` van `radio` (gaat mee in backups): `{format, zenders:{sleutel:{naam, items}}}`;
-  sleutel = de soort (`SOORTEN`, nu `bnr`) of `z` + 12 hex van SHA-256 van id of adres (`sleutel`). Item: titel, dagen (ISO,
-  "12345"), van, tot (wandklok in de app-zone; tot ≤ van = over middernacht), id, omny (UUID). `RadioGids.schema`/`zet` schonen op
-  (hooguit `MAX_ITEMS`/`MAX_ZENDERS`). De interface rekent de tijden van een dag uit (`gdVanDag`, `rgFromLocal`).
-- **Terug in de opname**: speelt de zender met de buffer (`rdState.shift`), dan Terug naar het begin of Terugluisteren uit de
-  opname via `radioShiftTo(seconden)` zolang het begin er nog in zit (`gdTerugSec`). Hoe groot de buffer is kiest Rene op de gids
-  (`bufferMin` in `radio`, `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`, 16–400 MB, onbekende bitrate = 192 kbps,
-  hooguit de helft van de vrije ruimte via `bufferPast`, in `RadioService.bufferGrootte`).
-- **Omny** (alleen soorten met een organisatie in `SOORTEN`, nu BNR): `radioGidsOmny` haalt via `Nieuws.haal` (https, openbaar)
+  scrapen (robots.txt sluit ook Claude uit). Lees bnr.nl dus niet, ook niet als agent. De oude instelling `gids` (het
+  weekschema) haalt `radioGids` weg.
+- **Tabbladen** Uitzendingen (alleen soorten met een bron in `SOORTEN`, nu BNR; anders geen tabbladen) en Opname.
+- **Opname**: speelt de zender met de buffer (`rdState.shift`), dan snelle keuzes `GD_TERUG` (5 min tot 3 uur, alleen wat in
+  de opname past, `gdTerugMax`) via `radioShiftTo(seconden)` en Terug naar live; speelt hij niet, dan Live luisteren. Hoe
+  groot de buffer is kiest Rene daar (`bufferMin` in `radio`, `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`,
+  16–400 MB, onbekende bitrate = 192 kbps, hooguit de helft van de vrije ruimte via `bufferPast`, in `RadioService.bufferGrootte`).
+- **Omny** (soorten met een organisatie in `SOORTEN`): `radioGidsOmny` haalt via `Nieuws.haal` (https, openbaar)
   de programma's van het netwerk "Live opgenomen" of de uitzendingen van één programma, opgeschoond (`omnyProgrammas`,
   `omnyClips`) en 20 minuten in `cache/radiogids/`; antwoord `onRadioGidsOmny` met `vraag`. Een uitzending speelt in de speler
   van Podcasts (`pcPlayEp`, zonder te volgen). Titels en tekst van Omny zijn tekst van buiten (`esc`, `translate="no"`).
   Logsoort `RADIO` alleen aantallen en de soort fout. Nieuwe soort zender = een regel in `SOORTEN` (en eventueel een bron).
+- Mogelijke bronnen voor een echte gids (onderzoek 19-12-2026): de gids van nporadio1.nl (gegevens in de pagina, met links
+  naar hele uitzendingen) en DAB+-SPI via RadioDNS; nog niet gebouwd, Rene beslist.
 - Tests: `tests/ui/radiogids.test.js`; Java: `RadioGidsTest`.
 
 ## Doorspelen als er gebeld wordt (podcasts en radio)

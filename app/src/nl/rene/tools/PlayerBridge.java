@@ -236,34 +236,20 @@ public class PlayerBridge extends PodcastBridge {
     /** Radio: naar een plek in de buffer (seconden achter live). */
     @JavascriptInterface public void radioShiftTo(int behindSec) { RadioService.send(ctx, RadioService.TO, String.valueOf(Math.max(0, behindSec))); }
 
-    /* ---------- Radiogids (RadioGids): eigen weekschema per zender, opnamebuffer, uitzendingen van Omny ---------- */
+    /* ---------- Radiogids (RadioGids): opnamebuffer en uitzendingen van Omny ---------- */
 
-    /** De gids van een zender: {sleutel, soort, naam, omny, schema:{naam, items}, buffer, keuzes}. */
+    /** De gids van een zender: {soort, naam, omny, buffer, keuzes}. */
     @JavascriptInterface public String radioGids(String naam, String url, String id) {
         try {
-            String k = RadioGids.sleutel(naam, url, id), soort = RadioGids.bronVoor(naam, url);
-            JSONObject z = RadioGids.alles(Radio.prefs(ctx).getString("gids", "")).getJSONObject("zenders");
-            JSONObject sch = z.optJSONObject(k);
-            if (sch == null) sch = new JSONObject().put("naam", "").put("items", new JSONArray());
+            String soort = RadioGids.bronVoor(naam, url);
+            android.content.SharedPreferences p = Radio.prefs(ctx);
+            if (p.contains("gids")) p.edit().remove("gids").apply(); // het weekschema is weg (keuze van Rene, 19-12-2026)
             JSONArray keuzes = new JSONArray();
             for (int m : RadioGids.BUFFER_MIN) keuzes.put(m);
-            return new JSONObject().put("sleutel", k).put("soort", soort).put("naam", RadioGids.naamVan(soort))
-                    .put("omny", !RadioGids.omnyOrg(soort).isEmpty()).put("schema", sch)
-                    .put("buffer", RadioGids.bufferMin(Radio.prefs(ctx).getInt("bufferMin", RadioGids.BUFFER_STANDAARD))).put("keuzes", keuzes).toString();
+            return new JSONObject().put("soort", soort).put("naam", RadioGids.naamVan(soort))
+                    .put("omny", !RadioGids.omnyOrg(soort).isEmpty())
+                    .put("buffer", RadioGids.bufferMin(p.getInt("bufferMin", RadioGids.BUFFER_STANDAARD))).put("keuzes", keuzes).toString();
         } catch (Throwable e) { return "{}"; }
-    }
-
-    /** Bewaart het schema van één zender (leeg = weg); geeft het nette schema terug, of {error}. */
-    @JavascriptInterface public String radioGidsZet(String sleutel, String schema) {
-        try {
-            synchronized (RadioGids.class) {
-                JSONObject a = RadioGids.zet(Radio.prefs(ctx).getString("gids", ""), sleutel, new JSONObject(schema == null ? "{}" : schema));
-                Radio.prefs(ctx).edit().putString("gids", a.toString()).apply();
-                JSONObject s = a.getJSONObject("zenders").optJSONObject(sleutel);
-                App.log(ctx, "RADIO", "gids bewaard: " + (s == null ? 0 : s.getJSONArray("items").length()) + " programma's");
-                return (s == null ? new JSONObject().put("naam", "").put("items", new JSONArray()) : s).toString();
-            }
-        } catch (Throwable e) { try { return new JSONObject().put("error", Taal.t(ctx, "Bewaren lukt niet")).toString(); } catch (Exception f) { return "{}"; } }
     }
 
     /** Hoe lang de radio terug kan (minuten): een van RadioGids.BUFFER_MIN; geldt vanaf de volgende zender. */
