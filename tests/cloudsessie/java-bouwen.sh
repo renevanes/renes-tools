@@ -42,6 +42,8 @@ python3 play/config.py "$B/gen/PlayFeatures.java"
 "$T/aapt2" compile --dir app/res -o "$B/cloudsessie/res.zip"
 "$T/aapt2" link -I "$ANDROID_JAR" --manifest app/AndroidManifest.xml -A "$B/cloudsessie/assets" \
   --min-sdk-version 24 --target-sdk-version 36 --java "$B/gen" -o "$B/cloudsessie/base.apk" "$B/cloudsessie/res.zip"
+# Oude classes weg: anders lijkt een mislukte javac geslaagd (MainActivity.class van de vorige keer)
+rm -rf "$B/classes"; mkdir -p "$B/classes"
 # shellcheck disable=SC2046
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR:$BT/core-lambda-stubs.jar" \
   -classpath "$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d "$B/classes" $(find app/src kern/java "$B/gen" -name '*.java') 2>&1 | grep -v "^Picked up" || true
