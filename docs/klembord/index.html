@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src https://ntfy.sh wss://ntfy.sh; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src https: wss:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Klembord delen · Tools</title>
@@ -15,27 +15,49 @@
   <p class="sub">Tekst en wachtwoorden uitwisselen met <b>Tools</b> op je telefoon, eind-tot-eind versleuteld. Deze pagina bewaart niets.</p>
 
   <section id="start">
-    <div class="tabs" role="tablist" aria-label="Manier van verbinden">
-      <button role="tab" id="tab-n" aria-selected="true" aria-controls="paneel-n">Via internet</button>
-      <button role="tab" id="tab-d" aria-selected="false" aria-controls="paneel-d">Rechtstreeks</button>
-    </div>
-    <div class="kaart" id="paneel-n" role="tabpanel" aria-labelledby="tab-n">
-      <p>Open op je telefoon <b>Tools → Klembord delen</b>, tik op <b>QR-code scannen</b> en richt de camera hierop.</p>
+    <div class="kaart" id="paneel-n">
+      <h2>Scan deze code met Tools</h2>
+      <p>Open op je telefoon <b>Tools → Klembord delen</b>, tik op <b>QR-code scannen</b> en richt de camera hierop. Daarna kun je meteen tekst heen en weer sturen.</p>
       <div class="qr" id="qr-n" role="img" aria-label="QR-code voor Tools"></div>
       <p class="stand" id="stand-n" role="status" aria-live="polite"></p>
       <p class="klein" id="code-n"></p>
-      <p class="klein">De versleutelde stukken gaan langs <span id="dienst-naam">ntfy.sh</span>, een gratis doorgeefdienst. Die bewaart ze niet en kan ze niet lezen, maar ziet wel je IP-adres.</p>
+      <p class="klein">Alles is versleuteld met een sleutel die alleen in deze QR-code staat. Het gaat via internet langs <span id="dienst-naam">ntfy.sh</span>, een gratis doorgeefdienst die het niet kan lezen en niets bewaart.</p>
     </div>
-    <div class="kaart" id="paneel-d" role="tabpanel" aria-labelledby="tab-d" hidden>
-      <p>Zonder dienst ertussen. <b>1.</b> Scan deze QR-code met Tools. <b>2.</b> Tools toont dan zelf een QR-code: tik hier op <b>Antwoord scannen</b> en houd de telefoon voor je webcam.</p>
+    <div class="kaart" id="paneel-d" hidden>
+      <h2>Rechtstreeks verbinden</h2>
+      <p><b>1.</b> Scan deze QR-code met Tools. <b>2.</b> Tools toont dan zelf een QR-code: tik hier op <b>Antwoord scannen</b> en houd de telefoon voor je webcam.</p>
       <div class="qr" id="qr-d" role="img" aria-label="QR-code voor Tools"></div>
       <p class="stand" id="stand-d" role="status" aria-live="polite"></p>
       <p class="klein" id="code-d"></p>
       <button class="knop hoofd" id="antwoord" type="button">Antwoord scannen</button>
-      <label class="vink"><input type="checkbox" id="stun"> Ook via een ander netwerk (STUN-server van Google; die ziet je IP-adres)</label>
-      <p class="klein">Werkt het niet? Kies Via internet; een netwerk op het werk of mobiele data laat een directe verbinding niet altijd toe.</p>
+      <p class="klein">Werkt het niet? Kies bij Meer opties weer Via internet; een netwerk op het werk of mobiele data laat een directe verbinding niet altijd toe.</p>
     </div>
-    <div class="kaart klein">
+    <details class="kaart" id="meer">
+      <summary>Meer opties</summary>
+      <p class="klein">Voor gevorderden. Standaard hoef je hier niets te kiezen.</p>
+      <p class="kop">Manier van verbinden</p>
+      <div class="tabs" role="tablist" aria-label="Manier van verbinden">
+        <button role="tab" id="tab-n" aria-selected="true" aria-controls="paneel-n">Via internet</button>
+        <button role="tab" id="tab-d" aria-selected="false" aria-controls="paneel-d">Rechtstreeks</button>
+      </div>
+      <div id="opt-n">
+        <p class="klein">Via internet werkt altijd, ook als je apparaten op verschillende netwerken zitten.</p>
+        <label for="dienst-keuze">Doorgeefdienst</label>
+        <select id="dienst-keuze">
+          <option value="ntfy.sh">ntfy.sh (standaard)</option>
+          <option value="eigen">Andere ntfy-server…</option>
+        </select>
+        <div id="dienst-eigen-rij" hidden>
+          <label for="dienst-eigen">Adres van de ntfy-server</label>
+          <input id="dienst-eigen" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="ntfy.voorbeeld.nl">
+          <p class="klein">Bijvoorbeeld je eigen server. Alleen de naam (eventueel met :poort), via https. Tools neemt de server over uit de QR-code; deze browser onthoudt de keuze.</p>
+        </div>
+      </div>
+      <div id="opt-d" hidden>
+        <p class="klein">Zonder doorgeefdienst: de apparaten maken een directe verbinding. Je scant twee QR-codes.</p>
+        <label class="vink"><input type="checkbox" id="stun" checked> Ook via een ander netwerk (STUN-server van Google)</label>
+        <p class="klein">Laat dit aan: meestal zitten telefoon en computer niet op hetzelfde netwerk, en dan moeten ze hun adres op internet kennen. Dat vertelt de STUN-server; die ziet alleen je IP-adres, nooit wat je deelt. Zonder STUN werkt Rechtstreeks alleen als beide op dezelfde wifi zitten.</p>
+      </div>
       <label for="minuten">Sessie stopt vanzelf na</label>
       <select id="minuten">
         <option value="5">5 minuten</option>
@@ -45,7 +67,7 @@
         <option value="60">een uur</option>
       </select>
       <button class="knop" id="nieuw" type="button">Nieuwe code</button>
-    </div>
+    </details>
   </section>
 
   <section id="sessie" hidden>
@@ -88,7 +110,7 @@
   <p class="melding" id="melding" role="alert" hidden></p>
   <details class="kaart klein"><summary>Hoe werkt dit?</summary>
     <p>Deze pagina maakt een geheime sleutel en zet hem in de QR-code. Tools scant hem; daarna versleutelen beide kanten alles met die sleutel (AES-256-GCM). De sleutel komt nooit bij een server en is weg zodra je stopt, de tijd om is of je deze pagina sluit.</p>
-    <p>Via internet gaan de versleutelde stukken langs ntfy.sh. Rechtstreeks maken de twee apparaten een directe verbinding (WebRTC), zonder dienst ertussen.</p>
+    <p>Via internet gaan de versleutelde stukken langs ntfy.sh, of een andere ntfy-server die je kiest. Rechtstreeks maken de twee apparaten een directe verbinding (WebRTC), zonder dienst ertussen.</p>
     <p>De code van deze pagina staat openbaar in de repository van Tools (docs/klembord).</p>
   </details>
 </main>

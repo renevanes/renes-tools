@@ -40,8 +40,8 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     ok(/klopt niet/.test(await pg.textContent('#toast')), 'kapotte sleutel: klopt niet');
     await pg.evaluate(() => kbKoppel('https://renevanes.github.io.evil.example/renes-tools/klembord/#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'));
     ok(/niet van de pagina van Tools/.test(await pg.textContent('#toast')), 'een andere pagina met een sleutel: geweigerd');
-    await pg.evaluate(() => kbKoppel('https://renevanes.github.io/renes-tools/klembord/#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8~evil.example'));
-    ok(/klopt niet/.test(await pg.textContent('#toast')), 'een andere doorgeefdienst in de code: geweigerd');
+    await pg.evaluate(() => kbKoppel('https://renevanes.github.io/renes-tools/klembord/#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8~192.168.1.1'));
+    ok(/klopt niet/.test(await pg.textContent('#toast')), 'een ongeldige server in de code: geweigerd');
     ok(!(await pg.isVisible('#kb-sessie')), 'geen sessie na een verkeerde code');
 
     // Een goede code (via internet, de dienst nagebootst): wat Tools stuurt komt terug als bericht van de pagina
@@ -88,6 +88,15 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await pg.evaluate(() => _webStuur({ v: 1, van: 'web', soort: 'tekst', id: 't2', tekst: 'geheim-wachtwoord', gevoelig: true, t: Date.now() }, 'anders'));
     await pg.evaluate(() => _webStuur({ v: 1, van: 'web', soort: 'tekst', id: 't2', tekst: 'geheim-wachtwoord', gevoelig: true, t: Date.now() })); await pg.waitForTimeout(60);
     ok(await pg.evaluate(() => Android._kb.s.ontvangen.length === 2 && Android._kb.herhaald >= 1), 'herhaald bericht telt niet');
+    // Naar Notities (wens van Rene, 19-12-2026): gewoon meteen, gevoelig na een vraag; daarna In Notities
+    const nVoor = await pg.evaluate(() => notesGet().length);
+    await pg.click('#kb-in .kb-rij:has-text("Hallo") >> text=Naar Notities'); await pg.waitForTimeout(40);
+    ok(await pg.evaluate(n => notesGet().length === n + 1 && notesGet().some(x => x.text === '<img src=x onerror=window._xss=1>Hallo' && x.title === '<img src=x onerror=window._xss=1>Hallo'), nVoor), 'naar Notities: notitie met de tekst');
+    ok(await pg.evaluate(() => { const b = [...document.querySelectorAll('#kb-in .kb-rij:nth-child(2) button')].find(x => /Notities/.test(x.textContent)); return b && b.disabled && /In Notities/.test(b.textContent); }), 'naar Notities: daarna In Notities');
+    await pg.click('#kb-in .kb-rij:first-child >> text=Naar Notities'); await pg.waitForTimeout(40);
+    ok(await pg.isVisible('#modal') && /wachtwoordmanager/.test(await pg.textContent('#modal-text')) && await pg.evaluate(n => notesGet().length === n + 1, nVoor), 'gevoelig naar Notities: eerst een vraag');
+    await pg.click('#modal-ok'); await pg.waitForTimeout(40);
+    ok(await pg.evaluate(n => notesGet().length === n + 2 && notesGet().some(x => x.text === 'geheim-wachtwoord' && x.title === 'Gevoelige tekst van het klembord'), nVoor), 'gevoelig naar Notities: na ja bewaard, zonder de tekst in de titel');
     // Een eigen bericht, een stuk dat niet klopt, een echo van Tools zelf
     await pg.evaluate(() => Android._kbIn('rk1.x.0.1.AAAA')); await pg.evaluate(() => Android._kbIn('onzin')); await pg.waitForTimeout(40);
     ok(await pg.evaluate(() => Android._kb.s.ontvangen.length === 2), 'kapotte stukken tellen niet');
@@ -125,8 +134,10 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await pg.evaluate(() => show('klembordset')); await pg.waitForTimeout(40);
     ok(await pg.evaluate(() => !!Android._kb.s), 'naar de instellingen: sessie loopt door');
     // Instellingen
-    await pg.selectOption('#kbs-min', '30'); await pg.selectOption('#kbs-wis', '0'); await pg.click('#kbs-vanzelf');
+    await pg.selectOption('#kbs-min', '30'); await pg.selectOption('#kbs-wis', '0'); ok(await pg.evaluate(() => kbCfg().stun === true && $('#kbs-stun').getAttribute('aria-checked') === 'true'), 'STUN standaard aan');
+    await pg.click('#kbs-vanzelf'); await pg.click('#kbs-stun');
     ok(await pg.evaluate(() => { const c = kbCfg(); return c.min === 30 && c.wis === 0 && c.vanzelf === false && c.stun === false; }), 'instellingen bewaard');
+    ok(await pg.evaluate(() => { const oud = store.get('klembord'); store.set('klembord', { min: 10, wis: 60, vanzelf: true, stun: false }); const r = kbCfg().stun === true; store.set('klembord', oud); return r; }), 'STUN eenmalig aan, ook als hij vroeger uit stond');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(40);
     ok(await pg.evaluate(() => current === 'klembord' && !!Android._kb.s), 'terug uit de instellingen: sessie loopt nog');
     await pg.click('#kb-stop'); await pg.waitForTimeout(40);
@@ -158,15 +169,16 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     (luisteraars.get(onderwerp) || []).forEach(ws => ws.send(JSON.stringify({ event: 'message', topic: onderwerp, message: stuk })));
     if (app && onderwerp === appOnderwerp) app.evaluate(s => Android._kbIn(s), stuk).catch(() => {});
   };
-  await ctx.routeWebSocket(/^wss:\/\/ntfy\.sh\/.*\/ws$/, ws => {
+  const dienstPosts = [];
+  await ctx.routeWebSocket(/^wss:\/\/(ntfy\.sh|push\.voorbeeld\.nl)\/.*\/ws$/, ws => {
     const onderwerp = new URL(ws.url()).pathname.split('/')[1];
     if (!luisteraars.has(onderwerp)) luisteraars.set(onderwerp, []);
     luisteraars.get(onderwerp).push(ws);
     ws.onClose(() => { const l = luisteraars.get(onderwerp); l.splice(l.indexOf(ws), 1); });
     setTimeout(() => ws.send(JSON.stringify({ event: 'open', topic: onderwerp })), 30);
   });
-  await ctx.route(/^https:\/\/ntfy\.sh\/.*/, r => {
-    const u = new URL(r.request().url());
+  await ctx.route(/^https:\/\/(ntfy\.sh|push\.voorbeeld\.nl)\/.*/, r => {
+    const u = new URL(r.request().url()); dienstPosts.push(u.host);
     ok(r.request().method() === 'POST' && u.searchParams.get('cache') === 'no' && u.searchParams.get('firebase') === 'no', 'de pagina post zonder opslag bij de dienst');
     verdeel(u.pathname.split('/')[1], r.request().postData() || '');
     r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
@@ -176,6 +188,8 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   await web.goto(PAGINA);
   await wacht(() => web.evaluate(() => !!document.querySelector('#qr-n canvas')));
   ok(await wacht(async () => /scan de QR-code met Tools/.test(await web.textContent('#stand-n'))), 'pagina: verbonden met de dienst, klaar om te scannen');
+  ok(await web.evaluate(() => !document.querySelector('#meer').open) && await web.isVisible('#qr-n canvas') && !(await web.isVisible('#tab-d')) && !(await web.isVisible('#dienst-keuze')),
+    'pagina eenvoudig: alleen de QR-code via internet, de rest onder Meer opties');
   // Hoe de pagina zijn QR-code leest: jsQR op het canvas
   const leesQr = (pg, sel) => pg.evaluate(sel => { const c = document.querySelector(sel); return jsQR(c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width, c.height).data; }, sel);
   const code = await leesQr(web, '#qr-n canvas');
@@ -183,7 +197,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
   const appStuur = async (tekst, gevoelig) => { await app.click('#kb-tab-uit'); await app.fill('#kb-tekst', tekst); if (gevoelig) await app.click('#kb-gev'); await app.click('#kb-stuur'); };
   app = await ctx.newPage({ viewport: { width: 390, height: 844 } }); app.on('pageerror', e => errs.push('app: ' + e.message));
-  await app.exposeFunction('__kbPost', (onderwerp, stuk) => { appOnderwerp = onderwerp; verdeel(onderwerp, stuk); });
+  await app.exposeFunction('__kbPost', (onderwerp, stuk, dienst) => { appOnderwerp = onderwerp; dienstPosts.push(dienst); verdeel(onderwerp, stuk); });
   await app.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await app.waitForTimeout(300);
   await app.evaluate(() => show('klembord'));
   await app.evaluate(c => kbKoppel(c), code);
@@ -223,8 +237,37 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   await app.click('#kb-stop');
   ok(await wacht(async () => (await web.isVisible('#klaar')) && /Tools heeft de sessie gestopt/.test(await web.textContent('#klaar-tekst'))), 'Tools stopt: de pagina stopt ook');
 
+  // ---------- een andere ntfy-server ----------
+  await web.click('#opnieuw');
+  await web.click('#meer summary');
+  await web.selectOption('#dienst-keuze', 'eigen');
+  ok(await web.isVisible('#dienst-eigen'), 'andere server: adresveld zichtbaar');
+  await web.fill('#dienst-eigen', 'https://192.168.1.5/'); await web.dispatchEvent('#dienst-eigen', 'change');
+  ok(/geen geldig adres/.test(await web.textContent('#melding')), 'andere server: een IP-adres geweigerd');
+  await web.fill('#dienst-eigen', 'https://Push.Voorbeeld.nl/'); await web.dispatchEvent('#dienst-eigen', 'change');
+  ok(await wacht(async () => /scan de QR-code met Tools/.test(await web.textContent('#stand-n'))), 'andere server: pagina luistert daar');
+  const codeE = await leesQr(web, '#qr-n canvas');
+  ok(/#1n~[A-Za-z0-9_-]{43}~push\.voorbeeld\.nl$/.test(codeE), 'andere server: staat in de QR-code');
+  ok((await web.textContent('#dienst-naam')) === 'push.voorbeeld.nl', 'andere server: genoemd op de pagina');
+  ok(await web.evaluate(() => localStorage.getItem('rt-klembord-dienst')) === 'push.voorbeeld.nl', 'andere server: onthouden');
+  const postsVoor = dienstPosts.length;
+  await app.evaluate(c => kbKoppel(c), codeE);
+  appOnderwerp = await app.evaluate(() => Android._kb.s.onderwerp);
+  ok(await wacht(async () => /^Verbonden · via push\.voorbeeld\.nl/.test(await app.textContent('#kb-stand'))), 'andere server: Tools verbonden via die server');
+  ok(await wacht(() => web.isVisible('#sessie')), 'andere server: pagina verbonden met Tools');
+  await web.fill('#tekst', 'andere server'); await web.click('#stuur');
+  ok(await wacht(() => app.evaluate(() => Android._kb.s && Android._kb.s.ontvangen.some(x => x.tekst === 'andere server'))), 'andere server: browser → telefoon');
+  ok(dienstPosts.slice(postsVoor).length > 0 && dienstPosts.slice(postsVoor).every(d => d === 'push.voorbeeld.nl'), 'andere server: alles via die server');
+  await app.click('#kb-stop');
+  await wacht(() => web.isVisible('#klaar'));
+  await web.click('#opnieuw'); await web.selectOption('#dienst-keuze', 'ntfy.sh');
+  ok(await wacht(async () => /#1n~[A-Za-z0-9_-]{43}$/.test(await leesQr(web, '#qr-n canvas'))) && await web.evaluate(() => localStorage.getItem('rt-klembord-dienst')) === null, 'terug naar ntfy.sh');
+
   // ---------- rechtstreeks ----------
-  await web.click('#opnieuw'); await web.click('#tab-d');
+  if (await web.isVisible('#opnieuw')) await web.click('#opnieuw');
+  if (!(await web.evaluate(() => document.querySelector('#meer').open))) await web.click('#meer summary');
+  await web.click('#tab-d');
+  ok(await web.isVisible('#stun') && await web.isChecked('#stun') && !(await web.isVisible('#dienst-keuze')), 'rechtstreeks: STUN standaard aan, geen keuze voor de dienst');
   const heeftD = await wacht(() => web.evaluate(() => !!document.querySelector('#qr-d canvas')), 8000);
   if (!heeftD) console.log('· rechtstreeks overgeslagen: ' + (await web.textContent('#stand-d')));
   else {

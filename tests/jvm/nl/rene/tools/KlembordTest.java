@@ -34,8 +34,14 @@ public class KlembordTest {
         // De QR-code
         Klembord.Koppel n = Klembord.lees(Klembord.PAGINA + "#1n~" + sleutel);
         check("n".equals(n.modus) && n.dienst.equals("ntfy.sh") && n.sleutel.length == 32, "via de dienst");
-        check(fout("1n~" + sleutel + "~ntfy.voorbeeld.nl").equals("ongeldig") && fout("1n~" + sleutel + "~192.168.1.1").equals("ongeldig")
-                && fout("1n~" + sleutel + "~x~y").equals("ongeldig"), "geen andere dienst uit de QR-code");
+        Klembord.Koppel e = Klembord.lees(Klembord.PAGINA + "#1n~" + sleutel + "~ntfy.voorbeeld.nl");
+        check("ntfy.voorbeeld.nl".equals(e.dienst), "een andere ntfy-server uit de QR-code");
+        check("push.thuis.nl:8443".equals(Klembord.lees(Klembord.PAGINA + "#1n~" + sleutel + "~push.thuis.nl:8443").dienst), "server met poort");
+        check(fout("1n~" + sleutel + "~192.168.1.1").equals("ongeldig") && fout("1n~" + sleutel + "~x~y").equals("ongeldig")
+                && fout("1n~" + sleutel + "~localhost").equals("ongeldig") && fout("1n~" + sleutel + "~Ntfy.SH").equals("ongeldig")
+                && fout("1n~" + sleutel + "~evil.nl/pad").equals("ongeldig") && fout("1n~" + sleutel + "~a@b.nl").equals("ongeldig")
+                && fout("1n~" + sleutel + "~x.nl:0").equals("ongeldig") && fout("1n~" + sleutel + "~x.nl:70000").equals("ongeldig")
+                && fout("1n~" + sleutel + "~").equals("ongeldig") && fout("1n~" + sleutel + "~-x.nl").equals("ongeldig"), "rare server geweigerd");
         check(fout("https://evil.example/#1n~" + sleutel).equals("andere-pagina") && fout("http://renevanes.github.io/renes-tools/klembord/#1n~" + sleutel).equals("andere-pagina")
                 && fout("https://renevanes.github.io/renes-tools/klembord/x#1n~" + sleutel).equals("andere-pagina")
                 && fout("1n~" + sleutel).equals("") && fout("#1n~" + sleutel).equals("andere-pagina"), "alleen de eigen pagina");

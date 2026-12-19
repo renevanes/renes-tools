@@ -23,7 +23,7 @@ import javax.crypto.spec.SecretKeySpec;
  * doorgeefdienst (ntfy.sh) of de rechtstreekse verbinding (WebRTC) gaan en het weer in elkaar zetten.
  *
  * Koppelen: de pagina maakt een sleutel van 32 bytes en zet hem in de QR-code, na het hekje van het adres:
- *   #1n~&lt;sleutel&gt;                                              via de doorgeefdienst ntfy.sh
+ *   #1n~&lt;sleutel&gt;[~&lt;server&gt;]                                   via een ntfy-server (zonder: ntfy.sh)
  *   #1d~&lt;sleutel&gt;~&lt;ufrag&gt;~&lt;pwd&gt;~&lt;vingerafdruk&gt;~&lt;kandidaat&gt;…      rechtstreeks (WebRTC-aanbod)
  * De sleutel staat nergens anders en is weg als de sessie stopt. Het onderwerp bij de dienst volgt uit de sleutel
  * (onderwerp), dus de dienst ziet alleen versleutelde stukken op een onraadbaar onderwerp.
@@ -37,7 +37,7 @@ final class Klembord {
     static final String AAD = "rt-klembord-1";
     /** Hooguit zoveel tekens per bericht (een sleutelpaar past ruim). */
     static final int MAX_TEKST = 20_000;
-    /** Tekens per stuk: ntfy.sh neemt tot 4096 bytes als bericht. */
+    /** Tekens per stuk: ntfy neemt standaard tot 4096 bytes als bericht. */
     static final int STUK = 3000;
     static final int MAX_STUKKEN = 40;
     /** Hooguit zoveel berichten tegelijk half binnen, en zo lang wachten op de rest. */
@@ -47,6 +47,9 @@ final class Klembord {
 
     static final Pattern B64URL = Pattern.compile("[A-Za-z0-9_-]+");
     static final Pattern ICE = Pattern.compile("[A-Za-z0-9+/]{4,256}");
+    /** Een andere ntfy-server die de pagina koos: alleen een naam met eventueel een poort, altijd via https. Gelijk aan
+     *  DIENST_RE op de pagina. Wie de QR-code maakt kent de sleutel al, dus een server kiezen geeft geen extra toegang. */
+    static final Pattern DIENST_RE = Pattern.compile("(?=.{4,100}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:[0-9]{1,5})?");
     static final Pattern ADRES = Pattern.compile("[0-9a-fA-F:.]{2,45}|[0-9a-f-]{8,64}\\.local");
 
     static final class Fout extends Exception { Fout(String r) { super(r); } }
@@ -55,7 +58,7 @@ final class Klembord {
     static final class Koppel {
         String modus;      // n = via de dienst, d = rechtstreeks
         byte[] sleutel;
-        final String dienst = DIENST; // vast: een QR-code kiest geen andere server
+        String dienst = DIENST; // ntfy.sh, of de server uit de QR-code (DIENST_RE)
         JSONObject aanbod; // bij d: {ufrag, pwd, fp, kandidaten: [{t, a, p}]}
     }
 
@@ -79,7 +82,12 @@ final class Klembord {
         k.sleutel = b64(d.length > 1 ? d[1] : "");
         if (k.sleutel == null || k.sleutel.length != 32) throw new Fout("ongeldig");
         if ("n".equals(k.modus)) {
-            if (d.length != 2) throw new Fout("ongeldig");
+            if (d.length == 3) {
+                if (!DIENST_RE.matcher(d[2]).matches()) throw new Fout("ongeldig");
+                int c = d[2].lastIndexOf(':');
+                if (c > 0) { int p = Integer.parseInt(d[2].substring(c + 1)); if (p < 1 || p > 65535) throw new Fout("ongeldig"); }
+                k.dienst = d[2];
+            } else if (d.length != 2) throw new Fout("ongeldig");
             return k;
         }
         if (d.length < 6 || d.length > 5 + MAX_KANDIDATEN) throw new Fout("ongeldig");

@@ -1509,11 +1509,12 @@ if (!window.Android) window.Android = (function(){
       if (!/^1[nd]~/.test(f)) return JSON.stringify({ ok: false, fout: 'versie' });
       const d = f.split('~'), rauw = this._kbUnB64(d[1] || '');
       if (!rauw || rauw.length !== 32) return JSON.stringify({ ok: false, fout: 'ongeldig' });
-      if (d[0] === '1n' && d.length !== 2) return JSON.stringify({ ok: false, fout: 'ongeldig' });
+      const DR = /^(?=.{4,100}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:[0-9]{1,5})?$/;
+      if (d[0] === '1n' && !(d.length === 2 || (d.length === 3 && DR.test(d[2]) && !(/:(\d+)$/.test(d[2]) && (+d[2].split(':')[1] < 1 || +d[2].split(':')[1] > 65535))))) return JSON.stringify({ ok: false, fout: 'ongeldig' });
       const o = JSON.parse(opties || '{}'), min = [5, 10, 15, 30, 60].includes(o.min) ? o.min : 10;
       if (d[0] === '1d' && d.length < 6) return JSON.stringify({ ok: false, fout: 'ongeldig' });
       this.klembordStop(false);
-      const s = { modus: d[0].slice(1), rauw, dienst: 'ntfy.sh', tot: Date.now() + min * 60000, wis: [0, 30, 60, 120, 300].includes(o.wis) ? o.wis : 60, verbonden: false, dienstOk: false,
+      const s = { modus: d[0].slice(1), rauw, dienst: d[0] === '1n' && d[2] ? d[2] : 'ntfy.sh', tot: Date.now() + min * 60000, wis: [0, 30, 60, 120, 300].includes(o.wis) ? o.wis : 60, verbonden: false, dienstOk: false,
         ontvangen: [], verstuurd: [], open: new Map(), klaar: new Set(), paginas: new Set(), controle: '' };
       crypto.subtle.digest('SHA-256', new TextEncoder().encode('rt-klembord-controle:' + this._kbB64(rauw))).then(x => { const b = new Uint8Array(x); s.controle = String(((b[0] << 8) | b[1]) % 10000).padStart(4, '0'); });
       s.sleutel = crypto.subtle.importKey('raw', rauw, 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -1536,7 +1537,7 @@ if (!window.Android) window.Android = (function(){
       for (let i = 0; i < n; i++) st.push('rk1.' + env.id + '.' + i + '.' + n + '.' + data.slice(i * 3000, (i + 1) * 3000));
       if (s.modus === 'd') { window.onKlembordUit && window.onKlembordUit({ stukken: st }); return; }
       const ow = await s.onderwerp;
-      for (const x of st) { this._kbInit().posts.push(x); if (window.__kbPost) await window.__kbPost(ow, x); }
+      for (const x of st) { this._kbInit().posts.push(x); if (window.__kbPost) await window.__kbPost(ow, x, s.dienst); }
     },
     _kbEnv(s, soort, extra){ const env = Object.assign({ v: 1, van: 'tools', soort, id: this._kbB64(crypto.getRandomValues(new Uint8Array(9))), t: Date.now() }, extra || {}); this._kbVerstuur(s, env); return env; },
     async _kbIn(stuk){

@@ -21,7 +21,7 @@ h1{font-size:24px;margin:8px 0 4px}h2{font-size:17px;margin:0 0 10px}
 label{display:block;font-size:14px;color:var(--zacht);margin:6px 0 4px}
 label.vink{display:flex;gap:8px;align-items:flex-start;color:var(--ink);margin:10px 0}
 label.vink input{width:20px;height:20px;margin:2px 0 0;flex:none}
-textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--lijn);border-radius:10px;padding:10px}
+textarea,select,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--lijn);border-radius:10px;padding:10px}
 select{min-height:44px;margin:0 0 10px}
 .lijst .item{border-top:1px solid var(--lijn);padding:10px 0}
 .lijst .item:first-child{border-top:0}
@@ -37,3 +37,7 @@ details summary{cursor:pointer;min-height:32px}
 .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cam p{position:relative;color:#fff;text-shadow:0 1px 3px #000;margin:0 0 12px;text-align:center}
 .cam .knop{position:relative;color:#fff;border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.12)}
+input[type=text]{min-height:44px;margin:0 0 6px;box-sizing:border-box}
+label[for=dienst-keuze],label[for=dienst-eigen]{display:block;margin:10px 0 4px;color:var(--ink)}
+.kop{font-weight:600;margin:10px 0 6px}
+#meer summary{font-weight:600}
