@@ -680,7 +680,7 @@ function plMenu(){
   const m = plModel(); if (!m) return;
   if (m.voorbeeld) { plVbMenu(); return; }
   if (m.src === 'podcast') { pcNowMenu(); return; }
-  const acts = [{ tegels: [plAvondAct(m), plBellenAct(m), plFloatAct()] }, { kop: t('Deze zender') }, ['Naar Radio', () => show('radio'), 'radio'], ['Zender op startscherm', () => rdPinStation(), 'pin']];
+  const acts = [{ tegels: [plAvondAct(m), plBellenAct(m), plFloatAct()] }, { kop: t('Deze zender') }, ['Naar Radio', () => show('radio'), 'radio'], ...(m.station && gdKan() ? [['Radiogids', () => gdOpen(m.station), 'calendar']] : []), ['Zender op startscherm', () => rdPinStation(), 'pin']];
   if (m.shift) acts.push(['Fragment bewaren', () => rdClipMenu(), 'scissors']);
   acts.push(['Stoppen', () => plStop(), 'stop'], { kop: t('Speler') });
   acts.push(plThemaAct(), ['Verder luisteren op startscherm', () => pinTool('player'), 'grid']);

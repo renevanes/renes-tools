@@ -118,6 +118,16 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         }
     }
 
+    /** De gekozen opnamebuffer (Radiogids), begrensd door de vrije ruimte; kleiner dan gekozen = een regel in het logboek. */
+    private int bufferGrootte(int kbps) {
+        int wil = RadioGids.bufferBytes(RadioGids.bufferMin(Radio.prefs(this).getInt("bufferMin", RadioGids.BUFFER_STANDAARD)), kbps);
+        long vrij = 0;
+        try { vrij = getCacheDir().getUsableSpace(); } catch (Throwable ignored) { }
+        int b = RadioGids.bufferPast(wil, vrij);
+        if (b < wil) App.log(this, "RADIO", "opnamebuffer kleiner dan gekozen: weinig ruimte (" + (b >> 20) + " MB)");
+        return b;
+    }
+
     /** Hoeveel seconden er terug te halen zijn (0 = geen buffer). */
     static int clipMax() { RadioService s = inst; Timeshift t = s == null ? null : s.ts; return t == null ? 0 : (int) ((t.live() - t.oldest()) / Math.max(1, t.rate())); }
 
@@ -565,7 +575,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         if (!alarm && !direct0 && Radio.prefs(this).getBoolean("timeshift", true)) {
             int kbps = 0;
             try { kbps = new JSONObject(station).optInt("bitrate"); } catch (Exception ignored) { }
-            final Timeshift t = new Timeshift(new java.io.File(getCacheDir(), "radio-" + System.nanoTime() + ".buf"), url, Radio.UA, kbps, Timeshift.CAP_DEFAULT);
+            final Timeshift t = new Timeshift(new java.io.File(getCacheDir(), "radio-" + System.nanoTime() + ".buf"), url, Radio.UA, kbps, bufferGrootte(kbps));
             final String direct = url;
             ts = t;
             t.begin((ok, why) -> h.post(() -> {
