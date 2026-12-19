@@ -31,14 +31,44 @@ const path = require('path');
     // Accenten: "café" vindt een notitie met café, ook als cafe getypt
     await pg.evaluate(() => notesGet().push({ id: 'cf', title: 'Afspraak in het café', text: '', items: [], updated: Date.now() }));
     for (const q of ['café', 'cafe afspraak']) { await pg.fill('#gs-q', q); await klaar(); ok((await pg.$$eval('#gs-res .gi[data-k="notes"] b', x => x.map(e => e.textContent))).includes('Afspraak in het café'), scheme + ': ' + q + ' vindt de notitie met café'); }
-    // De tool Wachtwoordkluis: "wachtwoord manager" vindt hem, en Functies van de app staat dan bovenaan
+    // De tool Wachtwoordkluis: "wachtwoord manager" vindt hem, en Tools staat dan vóór de sms'jes
     if (await pg.evaluate(() => !!document.querySelector('#s-wachtwoordkluis, [id^="s-wachtwoord"]'))) {
       await pg.fill('#gs-q', 'wachtwoord manager'); await klaar();
-      const apps = await pg.$$eval('#gs-res .gi[data-k="app"] b', x => x.map(e => e.textContent));
+      const apps = await pg.$$eval('#gs-res .gi[data-k="tools"] b', x => x.map(e => e.textContent));
       ok(apps.some(x => /Wachtwoordkluis/.test(x)), scheme + ': wachtwoord manager vindt de Wachtwoordkluis (' + apps.join(', ') + ')');
       const cats = await pg.$$eval('#gs-res .gsg h2 .gsn', x => x.map(e => e.textContent));
-      ok(cats.indexOf('In de app: functies en instellingen') >= 0 && cats.indexOf('In de app: functies en instellingen') < cats.indexOf("Sms'jes"), scheme + ': functies van de app vóór de sms\'jes (' + cats.join(', ') + ')');
+      ok(cats.indexOf('Tools') >= 0 && cats.indexOf('Tools') < cats.indexOf("Sms'jes"), scheme + ': Tools vóór de sms\'jes (' + cats.join(', ') + ')');
     }
+    // 1b. Tools en Instellingen apart (wens van Rene, 19-12-2026): een tool als tegel met zijn menu, instellingen los
+    await pg.fill('#gs-q', 'podcasts'); await klaar();
+    const tabs1b = await pg.$$eval('#gs-tabs [role=tab]', x => x.map(e => e.dataset.tab));
+    ok(tabs1b.includes('tools') && tabs1b.includes('inst') && !tabs1b.includes('app'), scheme + ': eigen tabbladen Tools en Instellingen (' + tabs1b.join(', ') + ')');
+    await pg.evaluate(() => gsTabNaar('tools'));
+    const tl = await pg.$$eval('#gs-res .gi[data-k="tools"] b', x => x.map(e => e.textContent.trim()));
+    ok(tl[0] === 'Podcasts', scheme + ': tabblad Tools: de tegel Podcasts bovenaan (' + tl.join(', ') + ')');
+    ok(!tl.some(x => /Instellingen van Podcasts/.test(x)), scheme + ': geen instellingenscherm onder Tools');
+    const knop = await pg.$('#gs-res .gs-tegel .gs-tmenu[data-tool="podcasts"]');
+    ok(!!knop && (await knop.boundingBox()).height >= 44, scheme + ': ⋯ bij de tegel, 44 px');
+    await knop.click(); await pg.waitForTimeout(200);
+    ok(/Als losse app op startscherm/.test(await pg.textContent('body')), scheme + ': het menu van de tegel biedt Als losse app');
+    await pg.keyboard.press('Escape'); await pg.evaluate(() => { if (typeof closeSheet === 'function') closeSheet(); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => gsTabNaar('inst'));
+    const il = await pg.$$eval('#gs-res .gi[data-k="inst"] b', x => x.map(e => e.textContent.trim()));
+    ok(il.some(x => /Podcasts/.test(x)) && !il.includes('Podcasts'), scheme + ': tabblad Instellingen: wel de instellingen, niet de tool zelf (' + il.slice(0, 4).join(', ') + ')');
+    await pg.evaluate(() => gsTabNaar('tools')); await pg.click('#gs-res .gi[data-k="tools"]:has-text("Podcasts")'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => current === 'podcasts'), scheme + ': een tik op de tegel opent de tool');
+    await pg.evaluate(() => show('search'));
+    // De stand onder een tegel (een plek, een zender) is gegevens: Zoeken toont en doorzoekt alleen de vaste uitleg
+    await pg.evaluate(() => { const el = document.getElementById('tile-loc-sub'); if (el) el.textContent = 'Kade 12 Zonnestad'; });
+    await pg.fill('#gs-q', 'zonnestad'); await pg.waitForTimeout(600);
+    ok(await pg.$$eval('#gs-res .gi[data-k="tools"]', x => x.length) === 0, scheme + ': de stand onder een tegel wordt niet doorzocht');
+    await pg.fill('#gs-q', 'locatie kiezen'); await klaar();
+    const locSub = await pg.$$eval('#gs-res .gi[data-k="tools"]', x => x.map(e => e.textContent));
+    ok(locSub.some(x => /Zelf je locatie bepalen/.test(x)) && !locSub.some(x => /Zonnestad/.test(x)), scheme + ': onder de tegel de vaste uitleg (' + locSub.join(' / ') + ')');
+    // Een verborgen tegel is via Zoeken terug te vinden
+    await pg.evaluate(() => { const c = homeCfg(); c.hidden.push('radio'); homeSave(c); });
+    await pg.fill('#gs-q', 'radio'); await klaar();
+    ok(await pg.$$eval('#gs-res .gi[data-k="tools"] b', x => x.some(e => e.textContent.trim() === 'Radio')), scheme + ': ook een verborgen tegel staat bij Tools');
     // 2. Veel treffers: de samenvatting toont er 3, Alle 60 opent het tabblad
     await pg.fill('#gs-q', 'veel'); await klaar(); await pg.waitForTimeout(800); // ook zoeken op betekenis is dan klaar (tekent opnieuw)
     ok(await pg.$$eval('#gs-res .gi[data-k="sms"]', x => x.length) === 3, scheme + ': samenvatting: 3 sms\'jes');

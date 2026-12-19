@@ -15,4 +15,8 @@ const TOOLS = {
   skin: ['Telefoon-skin', '#6D28D9', '📱'], auto: ['Automatiseringen', '#0E7C86', '⚡'],
   player: ['Verder luisteren', '#6C3483', '▶'] // geen tegel: de speler (radio of podcast) gaat verder waar hij was
 };
+/* De vaste uitleg onder elke tegel, vóór de app er een stand in zet (een plek, een zender, aantallen): Zoeken toont
+   alleen deze vaste tekst, nooit de stand (die kan van een tool op slot zijn, en is gegevens). */
+const TEGEL_UITLEG = {};
+if (typeof document !== 'undefined') document.querySelectorAll('.tiles .tile[id^="tile-"]').forEach(el => { const sm = el.querySelector('small'); if (sm) TEGEL_UITLEG[el.id] = sm.textContent.trim(); });
 const SOLO_TOOLS = Object.keys(TOOLS).filter(k => k !== 'skin'); // de telefoon-skin heeft HomeActivity

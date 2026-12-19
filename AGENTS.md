@@ -1036,12 +1036,14 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
 
 ## Overal zoeken (tabbladen per categorie)
 Wens van Rene (12-12-2026: niet één lange lijst). Scherm `s-search`, `18-overal-zoeken.js`, test `tests/ui/zoeken-tabbladen.test.js`.
-Tabbladen (`#gs-tabs`, eigen rij die zijwaarts schuift, `gsTabNaar`): Alles (per soort de `GS_SAMEN` beste, de soorten op
+Tools en Instellingen zijn twee soorten (wens van Rene, 19-12-2026; `gsSplits`): Tools = de tegels van het startscherm
+(`TILE_TOOL`, ook verborgen; een tik doet wat de tegel doet, ⋯ opent `toolMenu` met o.a. Als losse app) en andere schermen van
+een tool; Instellingen = kaarten en schermen onder Instellingen of met `set` in de id (`gsIsInst`). Tabbladen (`#gs-tabs`, eigen rij die zijwaarts schuift, `gsTabNaar`): Alles (per soort de `GS_SAMEN` beste, de soorten op
 relevantie zodra het zoeken klaar is; tijdens het zoeken de vaste volgorde van `GS`), een tabblad per soort met alle treffers
 (`GS_PAGINA` per pagina, paginator `gsPager`/`gsPagina`, Openen in de tool = `gsMore`) en Op betekenis. Relevantie: `gsScore`
-(naam/titel gaat voor inhoud, dan de nieuwste) met per soort `GS_VELD`; Functies van de app houden de volgorde van `gsApp`.
+(naam/titel gaat voor inhoud, dan de nieuwste) met per soort `GS_VELD`; bij Tools en Instellingen beslist `gsScore`, bij gelijke score de volgorde van `gsApp`.
 Java (`Search.PER`) geeft tot 200 treffers per soort. Meer woorden = alle woorden, in elke volgorde (`ZoekWoorden`, ook in de
-tools zelf). Nieuwe soort = `GS`, `GS_VELD`, `gsItem` en een bron in `Search`.
+tools zelf). Nieuwe soort = `GS`, `GS_VELD`, `gsItem` en een bron in `Search` (of in de interface: `GS_LOS`), en de Play-filter in `66-play-versie.js`. De uitleg onder een tegel komt uit `TEGEL_UITLEG` (de vaste tekst bij het laden), nooit uit de stand die de app erin zet.
 
 ## Startscherm aanpassen (tabbladen Tools, Overzicht, Weergave)
 Scherm `s-homeedit`, `31-startscherm-groepen-volgorde-verbergen.js` (Tools: favorieten en groepen) en
