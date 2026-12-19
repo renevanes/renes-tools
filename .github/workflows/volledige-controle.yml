@@ -52,7 +52,7 @@ jobs:
 
   melden:
     needs: [bouwen, telefoontest, playcontrole, beveiliging]
-    if: always() && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -69,9 +69,10 @@ jobs:
       CODEQL: ${{ needs.beveiliging.result }}
     steps:
       - name: Issue bijwerken
+        shell: bash   # met pipefail: een mislukte zoekvraag mag geen tweede issue maken
         run: |
           stand=$(printf -- '- Bouwen en testen (Java en alle interfacetests): %s\n- Telefoontest (emulators): %s\n- Play-controle: %s\n- Beveiligingsscan (CodeQL): %s' "$BOUWEN" "$TELEFOON" "$PLAY" "$CODEQL")
-          nr=$(gh api "repos/$REPO/issues?state=open&labels=openstaand&per_page=100" \
+          nr=$(gh api "repos/$REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
                  --jq ".[] | select(.title == \"$TITEL\" and .user.login == \"github-actions[bot]\") | .number" | head -1)
           mis=""
           for r in "$BOUWEN" "$TELEFOON" "$PLAY" "$CODEQL"; do [ "$r" = success ] || mis=1; done

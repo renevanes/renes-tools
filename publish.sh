@@ -10,8 +10,8 @@
 #   SKIP_TESTS=1 / ALLOW_GROW=1     tests overslaan / een flink grotere APK toestaan (alleen als je weet waarom)
 #   VOORBEREIDEN=bestand            alleen samenvoegen en versie en wijzigingslog klaarzetten zoals bij publiceren (zonder
 #                                   sleutel, slot of push; alleen in een wegwerp-checkout: de werkmap blijft
-#                                   samengevoegd en met de nieuwe versie achter); in het bestand komt de vingerafdruk (of "geen"). Zo draait
-#                                   Publiceren de interfacetests naast de telefoontest; UI_GETEST=<vingerafdruk> slaat
+#                                   samengevoegd en met de nieuwe versie achter); in het bestand komt de vingerafdruk (of "geen"). Zo kunnen
+#                                   de interfacetests apart draaien (tot 19-12-2026 op GitHub); UI_GETEST=<vingerafdruk> slaat
 #                                   ze daarna over, alleen als bron, versie en wijzigingslog precies gelijk zijn; in
 #                                   bestand.bron de vingerafdruk van alleen de bron: UI_GETEST_BRON=<die> draait bij een
 #                                   gelijke bron (alleen versie of wijzigingslog anders) alleen de versietests (UI_ALLEEN)

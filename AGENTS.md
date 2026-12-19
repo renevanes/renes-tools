@@ -29,6 +29,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - **Een nieuwe APK is altijd goed.** Niet bundelen en niet omzeilen door het in de interface op te lossen; wel altijd
   zeggen dat hij nodig is.
 - **Kwaliteit gaat voor snelheid:** alle tests en een onafhankelijke review bij elke wijziging (zie het stappenplan).
+  Alle tests draaien op je branch (Bouwen en testen); bij het publiceren alleen bouwen, Java-tests en een vangnet, en de
+  emulators en de rest 2x per dag in Volledige controle (keuze van Rene, 19-12-2026).
 - **Onderweg gevonden:** een kleine, verwante fout of verbetering in hetzelfde onderdeel neem je mee en noem je in het
   bericht. Een groter idee wordt een voorstel (issue `voorstel`), niet stilletjes gebouwd.
 - **Veel tegelijk:** alles loopt naast elkaar; een fout die Rene nu hindert gaat voor een nieuwe functie.

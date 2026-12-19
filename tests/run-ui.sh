@@ -79,7 +79,7 @@ mapfile -t TESTS < <(printf '%s\n' tests/ui/*.test.js \
 if [ "$DEEL_N" -gt 1 ]; then echo "Deel $DEEL_K van $DEEL_N: ${#TESTS[@]} interfacetests"; fi
 # UI_ALLEEN=vangnet: alleen een paar starttests (zie hieronder; Publiceren). UI_ALLEEN=versie: alleen de tests die het versienummer of het wijzigingslog gebruiken (Wat is er nieuw, Versie en
 # updates, de taal- en patroontests) plus prestaties (grootte van de pagina). publish.sh doet dat alleen als de bron
-# precies gelijk is aan wat de interfacetests ernaast al helemaal testten. Te weinig gevonden = gewoon alles.
+# precies gelijk is aan wat de interfacetests apart al helemaal testten (UI_GETEST_BRON). Te weinig gevonden = gewoon alles.
 case ${UI_ALLEEN:-} in
   '') ;;
   versie)
