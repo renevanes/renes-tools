@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.416",
+    "date": "2026-12-19",
+    "changes": [
+      "Klembord delen: scan de QR-code van de pagina ook met de gewone camera van je telefoon. Zet eenmalig aan dat Tools die link mag openen (Klembord delen → Instellingen → Gewone camera); Tools vraagt dan of je wilt verbinden."
+    ]
+  },
+  {
     "version": "1.415",
     "date": "2026-12-19",
     "changes": [

@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.415",
-  "versionCode": 416,
-  "nativeLevel": 344,
+  "versionName": "1.416",
+  "versionCode": 417,
+  "nativeLevel": 345,
   "web": "index.html",
-  "webSha256": "833d5794c83492b6221552218496b333bbdb5afc9e8fa3b29ca9b41949113992",
+  "webSha256": "521610143f1f488954435e511b4367fdac7798eb69b599a274221b865737f3ad",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "d1db4d22eecf14d6fe4d35aa6ce4014f7c8f1581caf6a2bc5c0897a01d1d0f21",
-  "apkBytes": 34152903,
+  "apkSha256": "365379cc6033547a4641f40a8d3ebf23d0843937569de98ca39a5f822077a91e",
+  "apkBytes": 34156999,
   "changelog": [
+    {
+      "version": "1.416",
+      "date": "2026-12-19",
+      "changes": [
+        "Klembord delen: scan de QR-code van de pagina ook met de gewone camera van je telefoon. Zet eenmalig aan dat Tools die link mag openen (Klembord delen → Instellingen → Gewone camera); Tools vraagt dan of je wilt verbinden."
+      ]
+    },
     {
       "version": "1.415",
       "date": "2026-12-19",
@@ -164,15 +171,8 @@
       "changes": [
         "ID-kopie en Stamgegevens: het voorstel om bij te snijden maakt van een pas niet meer een platte, scheve strook (bijv. als de foto al alleen de pas is); dan blijft de foto heel."
       ]
-    },
-    {
-      "version": "1.396",
-      "date": "2026-12-17",
-      "changes": [
-        "ID-kopie herkent een paspoort of ID-kaart nu eerst aan de strook onderaan: zo zet hij een gedraaide foto beter rechtop, vindt hij de pagina met de gegevens (ook bij een opengeklapt paspoort) en ligt het vlak over de strook precies goed. Wat de app per stap vond, komt zonder gegevens in het foutlogboek en in een melding."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-416-d1db4d22eecf.apk",
-  "webSig2": "j1NeDgvhUTPMPEtZSu/FQqGH9QVu1m7JoAQnDDtwnEFcvkTMbehmBdu7UViHDKXB3fMe/PWJLhmP18poXhA8eLZogl+1yG/Ow7uBo1piCmj6NKk6ylT7WJylKj6BVZOY3T7N17oDBueKUmsUWMrwLQtq0cYndHtEGah6ZNzQ0e6zPZZ0JUA882WHHm3wjIj+hDylGWRr0Rdufw0QQan3Zki8q1JZmRJKWImYLQUD5ZezPzJgTmZ0zYuW8gqW3PTKJrcYpsdHfTaIz3xYJmHYlrDVW0n6LBFnyg3t0bbXNXEubfkRCwj5LHjWT0+I3nenEFXiDt2gTHNphn/Jl/M9QmxIWOVtjk4+4laIgelWkfVbrM5OXlQJ+GDUHrimqkYrkzsvpA2FcC688lr8lZDoDvYImmqD521InURnlwFv//8UiKWy7ldtyfRBANDkmTSZrqjk7cBOiJB60P5Ohc7VwUlM1qPo9o6v1VpKFjL+mIcK9B6EjMQpeLGwnqk8GCtj"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-417-365379cc6033.apk",
+  "webSig2": "KC5evUqkWtb7Allgw7vmqTD0oMQjV4j/nhQ0vTyYXtRTJKOEFMXN4pC+d+rBZkXX9JmP4Ws7k8hY0E/oCtF62tTED67sU/6s/5Gf57PlDZnw1CY6QdAjZmpDmpqOFXTy/Rn9yM0R4WTTugP6aZKMAKZcBteSplRh2g7ATwTI60avo1GjYNnT0wAM4WDnge+OULc9AA96GgGl71GJRUWsr3a8WA92adIIACsqbYTsWoOSszheA+Y/fsY9DHKaXN8O4VbJcE4cfbPSuHpmY3rcuncH0xFMEY1A2bHZA9OWuncaf74UM8L8QZy/1RsSQVHyy5BwaECaYMxpisP++MQukkipH7hAxYJXFQ5LbE0tX3y1FTq50y5K+IqkppGdwqH6wW/+O2gzK+iviMVaDuM6DMqvop4sEZpcGcEveWbzo0n1ngeMO7/6ZGvsFS8Um8HjAGM3NpXJRgrUOPQ96nCMcHbxzRxj1g6YEpGhx/Sg68Wq/Qv7XXJ6DzZ+SbMxN4q/"
 }
