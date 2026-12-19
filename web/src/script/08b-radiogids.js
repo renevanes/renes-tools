@@ -47,7 +47,7 @@ function gdTabs(){
   // Wat Rene bij deze zender koos; anders Programma's, Uitzendingen of Opname (niet het tabblad van de vorige zender)
   let kies = gd.tab;
   if (!kies || tabs.querySelector('[data-tab=' + kies + ']').hidden) kies = dag ? 'dag' : omny ? 'uitz' : 'opname';
-  gd.vanzelf = true; uiTab('#gd-tabs', kies); gd.vanzelf = false;
+  gd.vanzelf = true; try { uiTab('#gd-tabs', kies); } finally { gd.vanzelf = false; }
 }
 document.addEventListener('uitab', e => { if (!gd.vanzelf && e.target && e.target.id === 'gd-tabs' && typeof e.detail === 'string') gd.tab = e.detail; });
 

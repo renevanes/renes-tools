@@ -294,7 +294,7 @@ final class RadioGids {
             String o = z == null ? "" : normaal(z.optString("naam"));
             if (o.length() < 3 || !n.startsWith(o)) continue;
             String rest = n.substring(o.length());
-            if (!rest.isEmpty() && (!rest.matches(NAAM_ACHTER) || (Character.isDigit(rest.charAt(0)) && Character.isDigit(o.charAt(o.length() - 1))))) continue;
+            if (!rest.isEmpty() && (rest.length() > 20 || !rest.matches(NAAM_ACHTER) || (Character.isDigit(rest.charAt(0)) && Character.isDigit(o.charAt(o.length() - 1))))) continue;
             if (o.length() > lang) { lang = o.length(); best = z.optString("slug"); }
         }
         return best;

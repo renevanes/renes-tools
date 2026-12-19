@@ -306,8 +306,13 @@ public class PlayerBridge extends PodcastBridge {
                 java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
                 String soort = RadioGids.bronVoor(naam, url), site = RadioGids.npoSite(soort);
                 JSONObject uit = new JSONObject().put("vraag", vraag);
-                // Eén tegelijk (veel favorieten tegelijk = anders veel vragen aan de site), en de cache opnieuw lezen binnen het slot
-                synchronized (GIDS_SLOT) {
+                // Per site één tegelijk (veel favorieten tegelijk = anders veel vragen aan de site), de cache opnieuw lezen
+                // binnen het slot; vraagt deze zender al, of mislukte de site net, dan meteen terug (geen wachtrij van draden)
+                String sleutel = (naam == null ? "" : naam) + "|" + (url == null ? "" : url);
+                if (!GIDS_WACHT.add(sleutel)) return;
+                try {
+                if (System.currentTimeMillis() < (site.isEmpty() ? oorFoutTot : npoFoutTot)) throw new Nieuws.Fout(Taal.T("De gids ophalen lukt niet"));
+                synchronized (site.isEmpty() ? OOR_SLOT : NPO_SLOT) {
                     if (!site.isEmpty()) {
                         JSONArray lijst = gidsCache(new java.io.File(dir, soort + "-dag.json"), 10 * 60_000L);
                         if (lijst == null) lijst = gidsBewaar(dir, soort + "-dag.json", RadioGids.npoGids(haalTekst(site + "/gids")));
@@ -330,6 +335,15 @@ public class PlayerBridge extends PodcastBridge {
                         }
                     }
                 }
+                } catch (Nieuws.Fout e) {
+                    throw e;
+                } catch (Exception e) {
+                    // Onbereikbaar of te traag: deze site een paar minuten niet opnieuw proberen
+                    if (site.isEmpty()) oorFoutTot = System.currentTimeMillis() + GIDS_PAUZE_MS; else npoFoutTot = System.currentTimeMillis() + GIDS_PAUZE_MS;
+                    throw e;
+                } finally {
+                    GIDS_WACHT.remove(sleutel);
+                }
             } catch (Throwable e) {
                 String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De gids ophalen lukt niet");
                 App.log(ctx, "RADIO", "gids: dag ophalen mislukt (" + e.getClass().getSimpleName() + ")");
@@ -339,7 +353,10 @@ public class PlayerBridge extends PodcastBridge {
         }), "radiogids-dag").start();
     }
 
-    private static final Object GIDS_SLOT = new Object();
+    private static final Object OOR_SLOT = new Object(), NPO_SLOT = new Object();
+    private static final java.util.Set<String> GIDS_WACHT = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final long GIDS_PAUZE_MS = 3 * 60_000L;
+    private static volatile long oorFoutTot, npoFoutTot;
 
     private static String haalTekst(String adres) throws Exception {
         return new String(Nieuws.haal(adres, System.currentTimeMillis() + 15_000).data, "UTF-8");

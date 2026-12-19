@@ -2119,7 +2119,7 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
   in de speler van Podcasts). Alle andere zenders: **Oorboekje** (oorboekje.nl, door vrijwilligers bijgehouden; keuze van Rene,
   19-12-2026, met een mail aan de maker om toestemming; zegt de maker nee, dan gaat het eruit): `oorZenders` (de startpagina,
   een dag in de cache), `oorKies` (dezelfde naam zonder wat tussen haakjes staat, hooguit met formaat of bitrate erachter, `NAAM_ACHTER`: een themakanaal is een andere zender; anders de naam van de soort, BNR = BNR Nieuwsradio) en `oorDag` (de pagina van
-  de zender, `data-begin`/`data-eind` in seconden; hooguit eens per dag, of eerder als de gids op raakt, maar niet vaker dan eens per uur). Ophalen gaat één tegelijk (`GIDS_SLOT`), de cache via een .tmp-bestand. Zender niet gevonden =
+  de zender, `data-begin`/`data-eind` in seconden; hooguit eens per dag, of eerder als de gids op raakt, maar niet vaker dan eens per uur). Ophalen gaat per site één tegelijk (`OOR_SLOT`, `NPO_SLOT`), een zender die al vraagt wacht niet nog eens (`GIDS_WACHT`), een site die niet antwoordt wordt `GIDS_PAUZE_MS` overgeslagen, en de cache gaat via een .tmp-bestand. Zender niet gevonden =
   `geen`. Nooit bnr.nl lezen (Cloudflare, en de voorwaarden van BNR verbieden het; robots.txt sluit ook Claude uit).
 - **Opname**: speelt de zender met de buffer (`rdState.shift`), dan snelle keuzes `GD_TERUG` (5 min tot 3 uur, alleen wat in
   de opname past, `gdTerugMax`) via `radioShiftTo(seconden)`. Hoe groot de buffer is kiest Rene daar (`bufferMin` in `radio`,
