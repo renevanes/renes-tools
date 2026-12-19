@@ -1,10 +1,11 @@
 /* Klembord delen: de pagina bij Tools → Klembord delen (zie AGENTS.md en app/src/nl/rene/tools/Klembord.java).
  * Deze pagina maakt een sleutel (32 bytes) en zet die in de QR-code; Tools scant hem. Alles wat de twee uitwisselen is
  * versleuteld met AES-256-GCM (extra gegevens "rt-klembord-1"), in stukken "rk1.<id>.<i>.<n>.<data>":
- *  - via internet: langs ntfy.sh (vast: Tools neemt geen andere server aan), op een onderwerp dat uit de sleutel volgt,
+ *  - via internet: langs een ntfy-server (standaard ntfy.sh, of een andere die je hier kiest; die staat dan in de QR-code),
+ *    op een onderwerp dat uit de sleutel volgt,
  *    zonder opslag bij de dienst (cache=no);
  *  - rechtstreeks: over een WebRTC-verbinding; het aanbod staat in de QR-code, het antwoord scant de webcam van Tools.
- * Niets wordt bewaard (geen cookies, geen opslag); de sleutel is weg als de sessie stopt of de pagina sluit.
+ * Niets wordt bewaard (geen cookies; alleen de gekozen server in localStorage); de sleutel is weg als de sessie stopt of de pagina sluit.
  * Tekst van de andere kant is gegevens: altijd textContent. */
 'use strict';
 (function () {
@@ -12,6 +13,9 @@
   const AAD = new TextEncoder().encode('rt-klembord-1');
   const STUK = 3000, MAX_STUKKEN = 40, MAX_TEKST = 20000, STUN = 'stun:stun.l.google.com:19302';
   const $ = id => document.getElementById(id);
+  // Een ntfy-server: alleen een naam (kleine letters, geen IP-adres) met eventueel een poort; altijd via https/wss. Gelijk aan Klembord.DIENST_RE.
+  const DIENST_RE = /^(?=.{4,100}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:[0-9]{1,5})?$/;
+  const STANDAARD = 'ntfy.sh', OPSLAG = 'rt-klembord-dienst';
 
   let s = null;          // de sessie: {modus, rauw, sleutel, onderwerp, tot, verbonden, ws, pc, dc, open, klaar, ontvangen, verstuurd, getoond, nr}
   let nr = 0, klok = null, camStream = null, camTimer = null, wisTimer = null, wegBeacon = '';
@@ -29,6 +33,23 @@
   }
   function melding(t) { const m = $('melding'); m.textContent = t || ''; m.hidden = !t; }
   function tijd(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+  function dienstGoed(d) {
+    d = String(d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    if (!DIENST_RE.test(d)) return '';
+    const p = /:([0-9]+)$/.exec(d);
+    return p && (+p[1] < 1 || +p[1] > 65535) ? '' : d;
+  }
+  function dienstBewaard() { try { return dienstGoed(localStorage.getItem(OPSLAG)) || STANDAARD; } catch (e) { return STANDAARD; } }
+  function dienstBewaar(d) { try { if (d === STANDAARD) localStorage.removeItem(OPSLAG); else localStorage.setItem(OPSLAG, d); } catch (e) { } }
+  /* De server zoals hij in de keuze staat: ntfy.sh, of het eigen adres als dat klopt (anders leeg) */
+  function dienstKeuze() { return $('dienst-keuze').value === 'eigen' ? dienstGoed($('dienst-eigen').value) : STANDAARD; }
+  function dienstToon(d) {
+    const eigen = d !== STANDAARD;
+    $('dienst-keuze').value = eigen ? 'eigen' : STANDAARD;
+    $('dienst-eigen-rij').hidden = !eigen;
+    if (eigen) $('dienst-eigen').value = d;
+  }
 
   async function onderwerp(rauw) {
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rt-klembord:' + b64(rauw))));
@@ -123,12 +144,12 @@
   function modusNu() { return $('tab-d').getAttribute('aria-selected') === 'true' ? 'd' : 'n'; }
   function minuten() { const m = +$('minuten').value; return [5, 10, 15, 30, 60].includes(m) ? m : 10; }
 
-  async function nieuw(modus, rauw) {
+  async function nieuw(modus, rauw, dienst) {
     stop(false);
     const mijn = ++nr;
     melding('');
     s = { modus, rauw: rauw || crypto.getRandomValues(new Uint8Array(32)), tot: Date.now() + minuten() * 60000, verbonden: false,
-      open: new Map(), klaar: new Set(), ontvangen: [], verstuurd: [], getoond: new Set(), nr: mijn, dienst: 'ntfy.sh', pid: id() };
+      open: new Map(), klaar: new Set(), ontvangen: [], verstuurd: [], getoond: new Set(), nr: mijn, dienst: dienst || dienstKeuze() || dienstBewaard(), pid: id() };
     s.sleutel = await crypto.subtle.importKey('raw', s.rauw, 'AES-GCM', false, ['encrypt', 'decrypt']);
     s.onderwerp = await onderwerp(s.rauw);
     s.controle = await controle(s.rauw);
@@ -136,7 +157,7 @@
     toonStart();
     clearInterval(klok); klok = setInterval(tik, 5000);
     if (modus === 'n') {
-      qrTeken($('qr-n'), adres() + '#1n~' + b64(s.rauw));
+      qrTeken($('qr-n'), adres() + '#1n~' + b64(s.rauw) + (s.dienst === STANDAARD ? '' : '~' + s.dienst));
       $('stand-n').textContent = 'Verbinden met ' + s.dienst + '…';
       luister(mijn);
     } else await aanbod(mijn);
@@ -170,6 +191,7 @@
   function toonStart() {
     $('start').hidden = false; $('sessie').hidden = true; $('klaar').hidden = true;
     $('paneel-n').hidden = s.modus !== 'n'; $('paneel-d').hidden = s.modus !== 'd';
+    $('opt-n').hidden = s.modus !== 'n'; $('opt-d').hidden = s.modus !== 'd';
     $('dienst-naam').textContent = s.dienst;
     $('code-n').textContent = $('code-d').textContent = 'Controlecode ' + s.controle + ' (Tools toont na het scannen dezelfde)';
   }
@@ -347,7 +369,7 @@
     s.verstuurd.forEach(it => {
       const rij = document.createElement('div'); rij.className = 'item ' + (it.status === 'afgeleverd' ? 'ok' : it.status === 'mislukt' ? 'mis' : '');
       const p = document.createElement('p'); p.className = 'tekst'; p.textContent = (it.gevoelig ? 'Gevoelige tekst' : 'Tekst') + ' · ' + it.lengte + ' tekens';
-      const m = document.createElement('small'); m.textContent = tijd(it.t) + ' · ' + (it.status === 'afgeleverd' ? 'Aangekomen op de telefoon' : it.status === 'mislukt' ? 'Niet verstuurd: probeer het opnieuw' : 'Onderweg…');
+      const m = document.createElement('small'); m.textContent = tijd(it.t) + ' · ' + (it.status === 'afgeleverd' ? 'Aangekomen op de telefoon' : it.status === 'mislukt' ? 'Niet verstuurd: probeer het opnieuw' + (s && s.modus === 'n' ? ', of kies een andere server' : '') : 'Onderweg…');
       rij.append(p, m); ub.appendChild(rij);
     });
   }
@@ -386,6 +408,20 @@
   $('nieuw').addEventListener('click', () => nieuw(modusNu()));
   $('minuten').addEventListener('change', () => nieuw(modusNu()));
   $('stun').addEventListener('change', () => nieuw('d'));
+  $('dienst-keuze').addEventListener('change', () => {
+    const eigen = $('dienst-keuze').value === 'eigen';
+    $('dienst-eigen-rij').hidden = !eigen;
+    if (eigen) { $('dienst-eigen').focus(); if (!dienstGoed($('dienst-eigen').value)) return; }
+    const d = dienstKeuze(); dienstBewaar(d); nieuw('n', null, d);
+  });
+  $('dienst-eigen').addEventListener('change', () => {
+    if ($('dienst-keuze').value !== 'eigen') return; // de keuze ging al terug naar ntfy.sh
+    const d = dienstKeuze();
+    if (!d) { melding('Dit is geen geldig adres. Vul alleen de naam van de server in, zoals ntfy.voorbeeld.nl.'); return; }
+    melding(''); $('dienst-eigen').value = d;
+    if (s && s.dienst === d) return; // dezelfde server (de browser meldt een wijziging soms nog eens bij het verlaten van het veld)
+    dienstBewaar(d); nieuw('n', null, d);
+  });
   $('opnieuw').addEventListener('click', () => nieuw(modusNu()));
   $('stop').addEventListener('click', () => { stop(true); klaar('Gestopt. De sleutel is weg.'); });
   $('antwoord').addEventListener('click', camStart);
@@ -408,12 +444,17 @@
 
   // Begin: meedoen met een sessie uit een gescande link (#1n~sleutel), anders een nieuwe code via internet
   const h = location.hash.slice(1);
-  if (/^1n~[A-Za-z0-9_-]{43}$/.test(h)) {
+  const mee = /^1n~([A-Za-z0-9_-]{43})(?:~([^~]+))?$/.exec(h);
+  dienstToon(dienstBewaard());
+  if (mee && (!mee[2] || dienstGoed(mee[2]) === mee[2])) {
     history.replaceState(null, '', location.pathname + location.search);
-    let rauw = null; try { rauw = unb64(h.slice(3)); } catch (e) { rauw = null; }
-    nieuw('n', rauw && rauw.length === 32 ? rauw : null);
+    let rauw = null; try { rauw = unb64(mee[1]); } catch (e) { rauw = null; }
+    const d = mee[2] || STANDAARD; // de server van de link (niet bewaard: alleen voor deze sessie)
+    dienstToon(d);
+    nieuw('n', rauw && rauw.length === 32 ? rauw : null, d);
   } else {
     if (h) history.replaceState(null, '', location.pathname + location.search);
-    nieuw('n');
+    nieuw('n'); // wist de melding meteen (vóór het eerste await), dus de melding pas daarna
+    if (mee) melding('De server in deze link klopt niet; er is een nieuwe code gemaakt.');
   }
 })();

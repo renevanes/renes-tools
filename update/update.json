@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.412",
-  "versionCode": 413,
-  "nativeLevel": 341,
+  "versionName": "1.413",
+  "versionCode": 414,
+  "nativeLevel": 342,
   "web": "index.html",
-  "webSha256": "e0c97569303574b2d35410aedaea14fb70f022ed0824f8287078dc76155111a3",
+  "webSha256": "b4b0a033b2cc7b4679a69c8f427fa37f0936660a4658214c75f85b36f1d92f9a",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "e28b44cf673114291a0df4e15258591fc2474f2ea2ac176ee960bd3cef43863a",
+  "apkSha256": "0347e1cb5b5b1d1dc8eb12488365ef8485df5bd2a98951a5894086a98c7bf331",
   "apkBytes": 34136519,
   "changelog": [
+    {
+      "version": "1.413",
+      "date": "2026-12-19",
+      "changes": [
+        "Klembord delen: de pagina is eenvoudiger (standaard één QR-code via internet, de rest onder Meer opties), je kunt er een andere ntfy-server kiezen die Tools overneemt, en Rechtstreeks gebruikt standaard STUN zodat het ook tussen verschillende netwerken werkt.",
+        "Klembord delen: een ontvangen tekst kun je met Naar Notities bewaren (een gevoelige tekst pas na een vraag)."
+      ]
+    },
     {
       "version": "1.412",
       "date": "2026-12-19",
@@ -163,16 +171,8 @@
         "PDF bewerken, het voorbeeld bij Formulieren, Vergelijken en Bonnetjes: vergroten met − / + , twee vingers of dubbeltikken, en vergroot schuiven.",
         "De PDF-viewer zoekt nu ook in scans en foto's en op elke Android-versie (de tekstherkenning op je telefoon leest de pagina); Tekst kopiëren werkt daar ook."
       ]
-    },
-    {
-      "version": "1.393",
-      "date": "2026-12-17",
-      "changes": [
-        "Reisverzoek: de mailtekst wisselt nu vanzelf mee met ID-kopie meesturen, ook als je de kopie nog moet maken.",
-        "Reisverzoek: het voorbeeld van het formulier kun je vergroten (knijpen of − en +), en Volledig scherm opent het in de viewer van Tools, waar je ook kunt zoeken in de tekst."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-413-e28b44cf6731.apk",
-  "webSig2": "KCJ5rTOqUAJ+XS3HtjfV8TbzrqQ6rKTH+WIHNFJJMuJTkIK7Zwg44neKgrVWDiEmvvatxq9bnRy94Q/T6TCAZ9ftd2Wstx0CKLDBkAP0jUqb+QFHVOyY/tODDJ6CRB+MEQXWAhOFKk9vzvm44U3BF5YkHMU/iyCnOmGv4e2FPRwxyd5vUb0ie4h38A6DfHEENuVVPSGOLeb1muKRmA1U87e3oLHhs0jQusVzKgJFBSN7iQ9hK3HsN6Dcwp3d9+/7fuGudMlfhmgeQjV/2IWxd44QgVbhMPtbpoMkJJvQHs88v+kJozQmXnIcX5fu3jV3bcOdZsz4BbDbdmYfwsyRor5VqEqycrsAe/fggfVvpWqsH08N7uTG1RygzIfMdJuH7RELkhTBzho05lXrFpOYF2ycJP0MeMXSQ26myLwQ7C8aOdEJyMAjc/IIME7Dl3oGhpaNeloEU6kU6IpMwzBiM8tSLB1wbV6ZWxhS7Tx/QVishT6Zf5nNICo+Vwwdz5tQ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-414-0347e1cb5b5b.apk",
+  "webSig2": "gwAUZZgEPcPvuDcsx4tSzQkCGIqykcUox4RkTFPsjxJGoZ2bu4V7T7KuCQaFnQDNyv+MYX9QGct2Sv2a9Io/ohWqdjySJS1Y7c3W2t1GpX2VYCNIg6w+hJEE43NSQLwP/zBGBO2rwd3q3o18TaIIK3/10rY140J/Fh37ESzmpRlGrNfPbwJS4vQyaJLjpTFi4qEAeuhRybGrEGOtYanr5FVIN8RyDX1xRNaYx7gjeuICSOk/rieHA40j4lZs9acttl70uIxhH1nRsgiOcqgBH5mod78SWbrbvNgnSayymItYrFNQx902HRCvbP5vDidmtgHJdcMn4GG6vpWk2Sc9NqFRUsYiNukaQ+qV7jajMn+1qJeJSgQvWlWe5cU/FMridogRKil/NdY5qP/oP5tDchL9r2bR8UNuT7P1Av4wlOIhi/Xh87Kh5sVVkBhJIIP8sie8JuZPGuixE+M9e4w/7xj5DCh2iPde4EYGapyr1TrMa5VKdKZJhqnK4rrmbi+t"
 }

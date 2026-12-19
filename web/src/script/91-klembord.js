@@ -3,13 +3,13 @@
 // scant die (jsQR) en Java (KlembordBridge) versleutelt alles met die sleutel. Via internet praat Java zelf met ntfy.sh;
 // rechtstreeks loopt een WebRTC-verbinding hier in de interface, die alleen versleutelde stukken doorgeeft (klembordIn,
 // onKlembordUit). Ontvangen tekst is gegevens: textContent en translate="no". De sessie stopt als je dit scherm verlaat.
-let kb = { st: null, pc: null, dc: null, nr: 0, cam: null, camTimer: null, getoond: new Set(), klok: null, qr: '' };
+let kb = { st: null, pc: null, dc: null, nr: 0, cam: null, camTimer: null, getoond: new Set(), bewaard: new Set(), klok: null, qr: '' };
 const KB_MIN = [5, 10, 15, 30, 60], KB_WIS = [0, 30, 60, 120, 300], KB_STUN = 'stun:stun.l.google.com:19302';
 const KB_SCHERMEN = ['klembord', 'klembordset', 'melden'];
 function kbOud(){ return typeof Android.klembordStaat !== 'function'; }
 function kbCfg(){
   const c = store.get('klembord', {}) || {};
-  return { min: KB_MIN.includes(+c.min) ? +c.min : 10, wis: KB_WIS.includes(+c.wis) ? +c.wis : 60, vanzelf: c.vanzelf !== false, stun: c.stun === true };
+  return { min: KB_MIN.includes(+c.min) ? +c.min : 10, wis: KB_WIS.includes(+c.wis) ? +c.wis : 60, vanzelf: c.vanzelf !== false, stun: c.v === 2 ? c.stun !== false : true }; // v2 (19-12-2026): STUN standaard aan, ook als het eerder uit stond
 }
 function kbEnter(name, prev){
   if (name === 'klembord') { kbRender(); kbKlok(true); }
@@ -36,7 +36,7 @@ function kbRender(){
   $('#kb-start').hidden = actief;
   $('#kb-antwoord').hidden = !wacht;
   $('#kb-sessie').hidden = !actief || wacht;
-  if (!actief) { kb.getoond.clear(); return; }
+  if (!actief) { kb.getoond.clear(); kb.bewaard.clear(); return; }
   kbStand();
   if (wacht) return;
   kbLijsten();
@@ -70,6 +70,13 @@ function kbLijsten(){
     const kop = document.createElement('button'); kop.type = 'button'; kop.className = 'mini'; kop.dataset.icon = 'copy'; kop.textContent = t('Kopiëren');
     kop.addEventListener('click', () => kbKopieer(it.id, it.gevoelig));
     kn.appendChild(kop);
+    if (typeof notesGet === 'function') {
+      const al = kb.bewaard.has(it.id);
+      const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'mini'; nt.dataset.icon = 'notes';
+      nt.textContent = al ? t('In Notities') : t('Naar Notities'); nt.disabled = al;
+      nt.addEventListener('click', () => kbNaarNotitie(it.id));
+      kn.appendChild(nt);
+    }
     if (it.gevoelig) {
       const toon = document.createElement('button'); toon.type = 'button'; toon.className = 'mini'; toon.dataset.icon = 'eye'; toon.textContent = verborgen ? t('Tonen') : t('Verbergen');
       toon.addEventListener('click', () => kbToon(it.id));
@@ -90,6 +97,27 @@ function kbLijsten(){
       rij.append(b, m); ub.appendChild(rij);
     });
   }
+}
+/* Wens van Rene (19-12-2026): een ontvangen tekst bewaren, want de sessie onthoudt niets. Een gewone notitie (Notities is
+ * niet versleuteld als een kluis): bij een gevoelige tekst eerst een vraag, met de wachtwoordmanager als betere plek. */
+function kbNaarNotitie(id){
+  const st = kb.st || {}, it = (Array.isArray(st.ontvangen) ? st.ontvangen : []).find(x => x.id === id);
+  if (!it || typeof notesGet !== 'function' || kb.bewaard.has(id)) return;
+  const doe = () => {
+    const tekst = String(it.tekst || ''), eerste = (tekst.split('\n').find(r => r.trim()) || '').trim();
+    const titel = it.gevoelig ? t('Gevoelige tekst van het klembord') : eerste.slice(0, 80) || t('Van het klembord');
+    const n = { id: uid(), kind: 'note', title: titel, text: tekst, items: [], updated: Date.now() };
+    notesGet().push(n);
+    if (!notesSaveNow()) {
+      const l = notesGet(), i = l.indexOf(n); if (i >= 0) l.splice(i, 1);
+      toast(t('Bewaren in Notities lukte niet')); return;
+    }
+    kb.bewaard.add(id);
+    toast(t('Bewaard in Notities'));
+    if (current === 'klembord') kbLijsten();
+  };
+  if (it.gevoelig) askConfirm(t('Gevoelige tekst bewaren?'), t('Een notitie is niet zo goed beveiligd als de wachtwoordmanager: hij is te vinden met zoeken en leesbaar in de backup Toolgegevens. Voor een wachtwoord of sleutel is de wachtwoordmanager de betere plek. Toch in Notities bewaren?'), t('Toch bewaren'), doe);
+  else doe();
 }
 function kbToon(id){
   if (kb.getoond.has(id)) kb.getoond.delete(id);
@@ -123,7 +151,7 @@ function kbStop(){
   if (!kbOud()) Android.klembordStop();
   kb.pc = null; kb.dc = null; kb.qr = ''; kb.st = null; // gestopt: ook vanaf een ander scherm niet nog eens
   if (pc) setTimeout(() => { if (kb.afscheid === dc) kb.afscheid = null; try { pc.close(); } catch (e) { } }, 600); // eerst nog het afscheid naar de pagina
-  kb.getoond.clear();
+  kb.getoond.clear(); kb.bewaard.clear();
   if (current === 'klembord') kbRender();
 }
 function kbPcDicht(){
@@ -311,7 +339,7 @@ function kbsRender(){
   zet('#kbs-vanzelf', c.vanzelf); zet('#kbs-stun', c.stun);
 }
 function kbsBewaar(){
-  store.set('klembord', { min: parseInt($('#kbs-min').value, 10) || 10, wis: parseInt($('#kbs-wis').value, 10) || 0,
+  store.set('klembord', { v: 2, min: parseInt($('#kbs-min').value, 10) || 10, wis: parseInt($('#kbs-wis').value, 10) || 0,
     vanzelf: $('#kbs-vanzelf').classList.contains('on'), stun: $('#kbs-stun').classList.contains('on') });
   kbsRender();
 }

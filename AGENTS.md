@@ -724,7 +724,7 @@ kijkt per gebied naar de hele app, ook naar code die al lang bestaat.
 - **Updates en publiceren**: de updatecontrole (`Updater`, `WebUpdateStore`), `publish.sh`, `tools/publicatie-*.sh`,
   `tools/check-publish-source.sh`, `keys/` en de workflows worden niet zwakker. Ook de pagina `docs/klembord/` (via GitHub
   Pages vanaf main; zij maakt en gebruikt de sleutels van Klembord delen): geen scripts van buiten (`script-src 'self'`),
-  `connect-src` alleen ntfy.sh, de sleutel alleen in het fragment van het adres (weg met `replaceState`), de kopieën van
+  `connect-src` alleen `https:` en `wss:` (de ntfy-server is te kiezen; het CSP staat dus geen http of andere schema's toe), de sleutel alleen in het fragment van het adres (weg met `replaceState`), de kopieën van
   `web/vendor` gelijk.
 
 **Gebieden voor de wekelijkse ronde.** Om de week een deel van gebied 1 of 2 (om en om; het logboek zegt waar het gebleven
@@ -2277,13 +2277,13 @@ ook wachtwoorden en sleutels; keuzes met kaarten: via ntfy.sh, en ook rechtstree
 (zuiver, `KlembordTest`) en `KlembordBridge`. De pagina staat in `docs/klembord/` (GitHub Pages vanaf main `/docs`,
 `docs/.nojekyll`; `Klembord.PAGINA`); `qrcode.js` en `jsQR.js` daar zijn kopieën van `web/vendor` (de test vergelijkt ze).
 Niet in de Play-versie (`PlayPolicy` `klembord`).
-- **Koppelen**: de pagina maakt een sleutel (32 bytes) en toont `<pagina>#1n~<sleutel>` (via internet) of
+- **Koppelen**: de pagina maakt een sleutel (32 bytes) en toont `<pagina>#1n~<sleutel>[~<server>]` (via internet; zonder server ntfy.sh) of
   `#1d~<sleutel>~<ufrag>~<pwd>~<vingerafdruk>~<kandidaat>…` (rechtstreeks, het WebRTC-aanbod in een korte vorm: `kbCompact`/
   `kbSdp`, zelfde code op de pagina). Tools scant met jsQR (`kbKoppel` → `klembordStart`, `Klembord.lees` controleert alles).
   Rechtstreeks maakt de interface het antwoord (`1a~…`) en toont het als QR-code (`kbQrToon`, vendor `qrcode.js`); de pagina
-  leest het met de webcam (`kbPagina.antwoord`). Een gescande link opent de pagina met dezelfde sleutel (`#1n~` neemt hij over
+  leest het met de webcam (`kbPagina.antwoord`). Een gescande link opent de pagina met dezelfde sleutel (`#1n~`, met de server, neemt hij over
   en haalt hij uit het adres). Tools neemt alleen een code aan die precies met `Klembord.PAGINA#` begint (anders
-  `andere-pagina`): geen andere site of server. Beide kanten tonen een controlecode van 4 cijfers (`Klembord.controle`,
+  `andere-pagina`): geen andere site. Beide kanten tonen een controlecode van 4 cijfers (`Klembord.controle`,
   SHA-256 van "rt-klembord-controle:"+sleutel): een gewone controle dat het dezelfde sessie is, geen sterke beveiliging.
 - **Versleutelen** alleen in Java en op de pagina: AES-256-GCM, nonce 12 bytes, extra gegevens `rt-klembord-1`; stukken
   `rk1.<id>.<i>.<n>.<data>` (hooguit `STUK` tekens, `MAX_STUKKEN`, `MAX_TEKST` 20.000; `Samensteller`); de inhoud
@@ -2292,15 +2292,23 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   onder een nieuw id telt niet. Elke pagina stuurt een eigen `pid` mee (zonder telt een bericht niet); een tweede `pid`
   geeft het event `tweede` en de waarschuwing `#kb-tweede` (hooguit 8 pagina's per sessie). Onderwerp bij ntfy = de eerste 18 bytes van SHA-256("rt-klembord:"+sleutel). Een vast testvoorbeeld uit
   WebCrypto staat in `KlembordTest`: verander je iets aan het formaat, dan aan beide kanten en in de test.
-- **Via internet** (alleen `ntfy.sh`, vast): Java leest `https://ntfy.sh/<onderwerp>/json`
+- **Via internet** (standaard `ntfy.sh`; keuze van Rene 19-12-2026: ntfy.sh blokkeerde versturen vanaf zijn computer, dus de
+  server is op de pagina te kiezen, `#dienst-keuze`/`#dienst-eigen`, onthouden in localStorage `rt-klembord-dienst`, en staat
+  dan in de QR-code; alleen een naam met eventueel een poort, geen IP-adres, altijd https: `Klembord.DIENST_RE` = `DIENST_RE`
+  op de pagina): Java leest `https://<server>/<onderwerp>/json`
   en post met `cache=no&firebase=no`; de pagina luistert met een WebSocket. **Rechtstreeks**: de WebRTC-verbinding loopt in
   de WebView, die alleen versleutelde stukken doorgeeft (`klembordIn`, `onKlembordUit`); STUN (Google) alleen als Rene het
-  aanzet (`kbCfg().stun`, op de pagina een vinkje).
+  niet uitzet (`kbCfg().stun`, standaard aan, keuze van Rene 19-12-2026: zonder werkte het niet tussen twee netwerken; op de pagina een vinkje, standaard aan).
 - **Niets bewaren**: de sessie (sleutel, ontvangen, verstuurd: hooguit 20) staat alleen in het geheugen van Java; weg bij
   Stoppen, na de ingestelde tijd (`MINUTEN`), als de pagina stopt (`weg`) of als je het scherm verlaat (`kbEnter`; naar de
   instellingen of Melden niet; ook als een slotscherm het openen van een ander scherm onderschept: `kbWeg`). Bij Stoppen
   rechtstreeks blijft het kanaal even (`kb.afscheid`) voor het afscheid (`weg`) dat Java daarna geeft. Verstuurd toont alleen soort en lengte. Gevoelig: verborgen tot Tonen (15 s), kopiëren met
   `IS_SENSITIVE` en het klembord leeg na `wis` seconden. Instellingen in store `klembord` (`min`, `wis`, `vanzelf`, `stun`).
+- **Naar Notities** (wens van Rene, 19-12-2026: de sessie onthoudt niets): een ontvangen tekst wordt met `kbNaarNotitie` een
+  gewone notitie (`notesGet`/`notesSaveNow`, eenmaal per item: `kb.bewaard`); een gevoelige alleen na een vraag die de
+  wachtwoordmanager aanraadt, met een vaste titel (nooit het geheim in de titel).
+- **De pagina eenvoudig** (wens van Rene, 19-12-2026): standaard alleen de QR-code via internet; tabbladen, de server, STUN en
+  de sessieduur staan ingeklapt onder Meer opties (`#meer`).
 - Ontvangen tekst is tekst van buiten: `textContent`, `translate="no"`. Logsoort `KLEMBORD` alleen vaste woorden.
 - Tests: `tests/ui/klembord.test.js` (het scherm, de pagina en beide samen: ntfy nagebootst met `routeWebSocket`/`route`,
   rechtstreeks echt over WebRTC, QR-codes echt gelezen); Java: `KlembordTest`.
