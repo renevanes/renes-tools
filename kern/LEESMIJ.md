@@ -3,8 +3,7 @@
 De kern is het deel van Tools dat elke app van Rene nodig heeft: updates ophalen en controleren, regio en taal,
 thema, dialogen en vaste interface-patronen, opslag en lijsten in pagina's. Hij staat nu als map in deze
 repository (keuze van Rene, 19-12-2026: "map in Tools, later los") en is zo opgezet dat hij later een eigen
-repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan overnemen. Plan:
-https://claude.ai/artifact/XtefH5SHQs3CfiLG6oeGTN
+repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan overnemen.
 
 ## Indeling
 - `VERSION`: de versie van de kern (semver, los van de versie van Tools). `Kern.VERSIE` is gelijk.
@@ -28,7 +27,12 @@ https://claude.ai/artifact/XtefH5SHQs3CfiLG6oeGTN
   gaat open), `regio` (regio of taal veranderde).
 - `kernWsSkip(…sleutels)`: sleutels van `store` die niet mee gaan in de backup.
 - `dialogFocus.lagen(…selectors)`: eigen vensters van de app die zich als dialoog gedragen.
-- `UI_PAG_SCHERM`, `UI_PAG_HOUD` (patronen): de app voegt haar lijsten toe met `Object.assign`.
+- `UI_PAG_SCHERM`, `UI_PAG_HOUD`, `UI_VG_WAT` (patronen): de app voegt haar lijsten toe met `Object.assign`.
+- **Elementen die de app levert** (nu in `web/src/vensters.html` van Tools): `#modal` met `#modal-*`, `#sheet` met
+  `#sheet-*`, `#undo`, `#toast`, `#vg` (voortgangsbalk) en `#lockscr`. Een andere app neemt die stukken HTML over.
+- **Nog niet los** (volgende stappen): `ontwerp.css` bevat ook opmaak van schermen van Tools; Java `LijstPagina` leest
+  het instellingenbestand `webstore` en `Opstart` logt onder `ToolsStart`. De bewaker kijkt alleen naar namen in
+  JavaScript en packages in Java, per bestand (een lokale naam in een kernbestand verbergt een gelijknamige van de app).
 - De brug `Android` is de native kant; welke functies de kern gebruikt, staat in de scripts zelf.
 - `KERN_VERSIE`: de versie in de interface.
 

@@ -50,7 +50,7 @@ else:
 
 # JavaScript: namen die de app op het hoogste niveau maakt
 def namen(s):
-    """Namen die een script op het hoogste niveau maakt (function x, const/let/var x = …, y = …)."""
+    """Namen die een script op het hoogste niveau maakt (function x, const/let/var x = …, y = …; geen kale toewijzingen)."""
     uit = set(re.findall(r'^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)', s, re.M))
     for m in re.finditer(r'^(?:const|let|var)\s+([A-Za-z_$][\w$]*)([^\n]*)', s, re.M):
         uit.add(m.group(1))

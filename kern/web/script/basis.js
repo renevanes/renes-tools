@@ -53,7 +53,7 @@ function webStoreRestore(){
     Object.keys(o).forEach(k => { if (k.startsWith('rt.') && typeof o[k] === 'string' && (replace ? !WS_SKIP.test(k.slice(3)) : localStorage.getItem(k) == null)) localStorage.setItem(k, o[k]); });
   } catch(e){}
 }
-webStoreRestore();
+// webStoreRestore() roept de app aan zodra ze haar eigen kernWsSkip-sleutels gaf (anders wist terugzetten die)
 setTimeout(webStoreSync, 3000); // eerste keer na een update meteen bewaren
 
 /* Kort onthouden van dure brugvragen (tellen van alle sms'en, mappen controleren) tijdens het pollen. */

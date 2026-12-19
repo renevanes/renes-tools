@@ -279,7 +279,7 @@ function homeTegelPas(){
 })();
 /* ---------- Recent gebruikt: de laatste tools die Rene opende (hoeveel: homeRecentN, Weergave) ----------
  * Alleen welke tool (bijv. "pdf"), geen tijden of wat erin gebeurde; alleen in deze WebView (localStorage rt.homeRecent).
- * Het is gebruik, geen instelling: niet in de interface-instellingen voor Alles back-uppen (WS_SKIP in 02-kern.js).
+ * Het is gebruik, geen instelling: niet in de interface-instellingen voor Alles back-uppen (kernWsSkip in 02-kern.js).
  * Uit in Startscherm aanpassen = niets meer bijhouden en de lijst wissen. Lang indrukken: hetzelfde menu als een tegel. */
 const HOME_RECENT_MAX = 8; // bewaard; hoeveel er staan kies je bij Weergave (homeRecentN)
 function homeRecentList(){ const r = store.get('homeRecent', []); return Array.isArray(r) ? r.filter((tk, i, a) => TOOL_TILE[tk] && tk !== 'skin' && a.indexOf(tk) === i).slice(0, HOME_RECENT_MAX) : []; }

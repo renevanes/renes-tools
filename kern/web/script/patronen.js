@@ -120,9 +120,11 @@ uiPatterns();
    Java (Voortgang.java) stuurt onVoortgang({soort, stap: lezen|verwerken|opslaan|herkennen, gedaan, totaal, bestand, bestanden})
    en aan het eind {soort, klaar}. Pas na 400 ms zichtbaar, zodat een klein bestand niet flitst. Alleen stappen en
    aantallen, nooit namen. */
+/* Kop van de balk per soort voortgang: de app vult UI_VG_WAT met { soort: () => t('…') } */
+const UI_VG_WAT = {};
 function uiVgWat(soort){
   if (soort === 'bezig') return uiVg.bezig;
-  return ({ ereader: tc('voortgang', 'Boek toevoegen'), kluis: tc('voortgang', 'Document toevoegen'), factuur: tc('voortgang', 'Factuur toevoegen'), bank: t('Afschriften inlezen'), betalen: t('Rekening lezen'), pdf: t('Bestanden toevoegen'), idkopie: t("Pagina's toevoegen"), handtekening: t('Handtekening inlezen'), kaartfoto: t('Kaartfoto verwerken'), foto: t('Foto openen'), lezer: t('Document openen'), terugzetten: t('Backup bekijken'), vergelijken: t('Documenten vergelijken'), bonnetje: t('Bonnetje lezen'), bonnetjes: t('Bonnetjes importeren'), bestanden: t('Kopiëren of verplaatsen') })[soort] || t('Bestand toevoegen');
+  const f = UI_VG_WAT[soort]; return (typeof f === 'function' && f()) || t('Bestand toevoegen');
 }
 const uiVg = { soort: '', toon: 0, wacht: 0, kop: '', bezig: '' };
 function uiVgStand(r){

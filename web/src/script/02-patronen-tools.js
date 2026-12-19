@@ -31,3 +31,23 @@ function uiToolGroepen(box, tools, rij, aan, openStd){
       esc(n ? tn(n, '{n} staat aan', '{n} staan aan') : tn(l.length, '{n} tool', '{n} tools')) + '</small></summary>' + l.map(rij).join('') + '</details>';
   }).join('');
 }
+
+/* Kop van de voortgangsbalk per soort (uiVgWat in de kern) */
+Object.assign(UI_VG_WAT, {
+  ereader: () => tc('voortgang', 'Boek toevoegen'),
+  kluis: () => tc('voortgang', 'Document toevoegen'),
+  factuur: () => tc('voortgang', 'Factuur toevoegen'),
+  bank: () => t('Afschriften inlezen'),
+  betalen: () => t('Rekening lezen'),
+  pdf: () => t('Bestanden toevoegen'),
+  idkopie: () => t("Pagina's toevoegen"),
+  handtekening: () => t('Handtekening inlezen'),
+  kaartfoto: () => t('Kaartfoto verwerken'),
+  foto: () => t('Foto openen'),
+  lezer: () => t('Document openen'),
+  terugzetten: () => t('Backup bekijken'),
+  vergelijken: () => t('Documenten vergelijken'),
+  bonnetje: () => t('Bonnetje lezen'),
+  bonnetjes: () => t('Bonnetjes importeren'),
+  bestanden: () => t('Kopiëren of verplaatsen')
+});

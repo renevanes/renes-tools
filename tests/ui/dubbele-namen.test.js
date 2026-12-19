@@ -8,9 +8,11 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..', '..');
 const errs = [];
-const delen = fs.readFileSync(path.join(root, 'web/src/volgorde.txt'), 'utf8').split('\n').map(x => x.trim()).filter(x => /^script\/.+\.js$/.test(x));
+// ook de kern (kern:script/… in volgorde.txt): een naam van de app mag die van de kern niet stil vervangen
+const delen = require('../../tools/webdelen').scripts(false);
 if (delen.length < 50) errs.push('te weinig scripts gevonden in volgorde.txt: ' + delen.length);
-const bron = delen.map(f => fs.readFileSync(path.join(root, 'web/src', f), 'utf8').replace(/^<script>/, '')).join('\n;\n');
+if (!delen.some(f => f.includes('kern'))) errs.push('de scripts van de kern ontbreken');
+const bron = delen.map(f => fs.readFileSync(f, 'utf8').replace(/^<script>/, '')).join('\n;\n');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-namen-'));
 const bestand = path.join(tmp, 'alles.mjs');
 fs.writeFileSync(bestand, bron);

@@ -47,7 +47,7 @@ javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath
   -classpath "$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d "$B/classes" $(find app/src kern/java "$B/gen" -name '*.java') 2>&1 | grep -v "^Picked up" || true
 [ -f "$B/classes/nl/rene/tools/MainActivity.class" ] || { echo "✗ javac mislukt (zie boven)"; exit 1; }
 anon=0
-for f in "$B"/classes/nl/rene/tools/*.class; do
+for f in "$B"/classes/nl/rene/tools/*.class "$B"/classes/nl/rene/kern/*.class; do
   if javap -v "$f" 2>/dev/null | grep -q "<no name>"; then echo "ANON $f"; anon=1; fi
 done
 [ "$anon" = 0 ] || echo "!! Nakijken: classes zonder naam voor een parameter (anonieme of niet-statische binnenklassen; d8 kan erop vastlopen, zie AGENTS.md). Stonden ze er op main al, dan zijn ze niet van jou."

@@ -7,6 +7,7 @@ window.setInterval = function(fn, ms){ const a = Array.prototype.slice.call(argu
 /* Tools op de kern aansluiten (kern/web/script/basis.js): navigatie en balken, en wat niet mee gaat in backups
    (autoDraft, askedPerms; homeRecent: welke tools je laatst opende). */
 kernWsSkip('autoDraft', 'askedPerms', 'homeRecent');
+webStoreRestore(); // na de eigen uitzonderingen: die blijven bij "Alles terugzetten" staan
 Object.assign(kernApp, {
   scherm: () => current, toon: naam => show(naam), ga: naam => jumpTo(naam), terug: () => goBack(),
   ouder: naam => BACK[naam] || '', balken: () => { bars.last = null; bars(); },
