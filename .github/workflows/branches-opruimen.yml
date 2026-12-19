@@ -1,0 +1,50 @@
+# Branches opruimen (wens van Rene, 19-12-2026): cloudsessies van agents mogen zelf geen branches weghalen, dus doet
+# GitHub het. Elke dag gaan branches weg die helemaal in main zitten en een paar dagen niet veranderden. Met de hand
+# (ook door een agent: gh workflow run / REST) kun je daarnaast afgeronde branches die niet in main zitten eerst als tag
+# archief/<naam> bewaren en dan weghalen. Zie .github/scripts/branches-opruimen.sh en AGENTS.md ("Branches opruimen").
+name: Branches opruimen
+
+on:
+  schedule:
+    - cron: '41 3 * * *'   # elke nacht (04:41 Amsterdam in de winter)
+  workflow_dispatch:
+    inputs:
+      dagen:
+        description: 'Samengevoegde branches pas weg na zoveel dagen zonder wijziging'
+        default: '3'
+        required: false
+      archief:
+        description: 'Branches die niet in main zitten: eerst als tag archief/<naam> bewaren, dan weghalen (namen met spaties ertussen)'
+        default: ''
+        required: false
+      proef:
+        description: 'Alleen tonen wat er zou gebeuren'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write        # branches weghalen en archieftags maken
+  pull-requests: read
+
+concurrency:
+  group: branches-opruimen
+  cancel-in-progress: false
+
+jobs:
+  opruimen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      DAGEN: ${{ inputs.dagen || '3' }}
+      ARCHIEF: ${{ inputs.archief }}
+      PROEF: ${{ inputs.proef && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Opruimen
+        run: bash .github/scripts/branches-opruimen.sh

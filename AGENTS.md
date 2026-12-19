@@ -852,10 +852,15 @@ Playwright, Node of Java van de CI.
    opeens vaak voorkomen: oplossen, of met de reden in het issue zetten. Lees ook `logboek/` (het opgeschoonde foutlogboek
    per installatie) en zoek na wat daar misgaat, zoals "Foutlogboek nalopen" beschrijft (met `tools/logboek/analyse.py`
    en het issue "Logboek-analyse: logboek"). Voor facturen ook `tools/logboek/herkenning.py` (hoe goed de factuurherkenning is). Niet bereikbaar: zeg dat in de reactie.
-9. **Branches opruimen:** verwijder op GitHub branches die al helemaal in main zitten en ouder zijn dan 14 dagen
-   (`git branch -r --merged origin/main`, datum met `git log -1 --format=%cs <branch>`; weghalen met
-   `gh api -X DELETE repos/renevanes/renes-tools/git/refs/heads/<branch>`). Nooit `main`, `publiceren-slot`,
-   `publiceren-bezig`, een branch met een open pull request of een branch die niet in main zit. Zet het aantal in het issue.
+9. **Branches opruimen** gaat vanzelf (wens van Rene, 19-12-2026; cloudsessies mogen zelf geen branches weghalen):
+   de workflow `Branches opruimen` (`branches-opruimen.yml`, `.github/scripts/branches-opruimen.sh`) haalt elke nacht
+   branches weg die helemaal in main zitten en `dagen` (3) dagen niet veranderden; nooit `main`, `publiceren-slot`,
+   `publiceren-bezig` of een branch met een open pull request. Een afgeronde of achterhaalde branch die niet in main zit:
+   start hem met de hand met `archief` (namen met spaties ertussen; `proef` = alleen tonen) via
+   `gh api -X POST repos/renevanes/renes-tools/actions/workflows/branches-opruimen.yml/dispatches -f ref=main -f
+   'inputs[archief]=<branch> …'`; die gaat eerst als tag `archief/<naam>` en dan weg (terug: een branch vanaf die tag).
+   Alleen werk dat echt klaar of achterhaald is, nooit een branch van een agent die er nog mee bezig is. Zet het aantal
+   (uit de samenvatting van de run) in het issue.
 10. **Grootte bewaken:** zet de grootte van de repository (`gh api repos/renevanes/renes-tools --jq .size`, in kB) en
    van de APK (`apkBytes` in `update/update.json`) in het issue. De APK staat niet meer in git (alleen in de release `app`, R1 in issue #38); groeit de
    repository boven 2 GB, meld het Rene. Kijk ook of de release `app` alleen de laatste 5 versies en de vaste kopie `Renes-Tools.apk` heeft.
