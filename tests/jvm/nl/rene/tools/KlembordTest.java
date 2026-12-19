@@ -46,6 +46,9 @@ public class KlembordTest {
                 && fout("https://renevanes.github.io/renes-tools/klembord/x#1n~" + sleutel).equals("andere-pagina")
                 && fout("1n~" + sleutel).equals("") && fout("#1n~" + sleutel).equals("andere-pagina"), "alleen de eigen pagina");
         // De link van de pagina via de gewone camera (KlembordLinkActivity)
+        check(KlembordLinkActivity.geldig(5_000, 1_000) && KlembordLinkActivity.geldig(1_000 + KlembordLinkActivity.GELDIG_MS, 1_000)
+                && !KlembordLinkActivity.geldig(1_001 + KlembordLinkActivity.GELDIG_MS, 1_000) && !KlembordLinkActivity.geldig(5_000_000, 0)
+                && !KlembordLinkActivity.geldig(500, 1_000), "de code geldt twee minuten");
         String P = Klembord.PAGINA;
         check((P + "#1n~" + sleutel).equals(Klembord.linkCode(P + "#1n~" + sleutel)), "link met code");
         check((P + "#1n~" + sleutel).equals(Klembord.linkCode(P.substring(0, P.length() - 1) + "#1n~" + sleutel)), "zonder / aan het eind");

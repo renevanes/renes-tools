@@ -360,8 +360,11 @@ function kbLink(){
   const st = kbLees();
   if (st && st.actief) { toast(t('Er loopt al een sessie. Stop die eerst en scan dan opnieuw.')); return; } // nooit een lopende sessie laten vervangen
   if (r.fout || !/^\d{4}$/.test(r.controle || '')) { kbKoppel(r.code); return; } // een kapotte code: alleen de melding, er gebeurt niets
+  if (kb.linkVraag) { toast(t('Er kwam nog een link binnen; die telt niet. Scan opnieuw als dat nodig is.')); return; } // de vraag die openstaat niet vervangen
+  kb.linkVraag = true;
   askConfirm(t('Verbinden met de pagina?'), t('Er kwam een link van de pagina binnen. Verbind alleen als je net zelf de QR-code scande en de pagina controlecode {code} toont.', { code: r.controle }),
-    t('Verbinden'), () => { const nu = kbLees(); if (nu && nu.actief) { toast(t('Er loopt al een sessie. Stop die eerst en scan dan opnieuw.')); return; } kbKoppel(r.code); });
+    t('Verbinden'), () => { kb.linkVraag = false; const nu = kbLees(); if (nu && nu.actief) { toast(t('Er loopt al een sessie. Stop die eerst en scan dan opnieuw.')); return; } kbKoppel(r.code); },
+    () => { kb.linkVraag = false; });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && current === 'klembordset') kbsLinkRender(); }); // terug uit de instellingen van Android
 

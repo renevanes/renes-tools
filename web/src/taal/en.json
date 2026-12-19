@@ -4427,6 +4427,7 @@
  "Er kunnen niet meer koppelingen bij": "No more connections can be added",
  "Er kwam een link van de pagina binnen. Verbind alleen als je net zelf de QR-code scande en de pagina controlecode {code} toont.": "A link from the page came in. Only connect if you just scanned the QR code yourself and the page shows verification code {code}.",
  "Er kwam geen verbinding.": "No connection could be made.",
+ "Er kwam nog een link binnen; die telt niet. Scan opnieuw als dat nodig is.": "Another link came in; it doesn't count. Scan again if needed.",
  "Er lijkt schittering op de kaart: fotografeer zonder flits en kantel de kaart een beetje.": "There seems to be glare on the card: take the photo without flash and tilt the card slightly.",
  "Er loopt al een ronde.": "A round is already running.",
  "Er loopt al een scan": "A scan is already running",

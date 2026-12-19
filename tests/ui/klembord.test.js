@@ -154,6 +154,9 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     // Geopend via de link: eerst een vraag, pas dan verbinden; een tweede keer niets
     await pg.evaluate(s => { Android._kb.link = 'https://renevanes.github.io/renes-tools/klembord/#1n~' + s; show('home'); openTool('klembord-link'); }, sleutel); await pg.waitForTimeout(60);
     ok(await pg.evaluate(() => current === 'klembord' && !Android._kb.s) && await pg.isVisible('#modal') && /controlecode 1234/.test(await pg.textContent('#modal-text')), 'via de link: eerst de vraag met de controlecode, nog geen sessie');
+    await pg.evaluate(s => { Android._kb.link = 'https://renevanes.github.io/renes-tools/klembord/#1n~' + s.split('').reverse().join(''); Android._kb.linkControle = '9999'; openTool('klembord-link'); }, sleutel); await pg.waitForTimeout(60);
+    ok(/controlecode 1234/.test(await pg.textContent('#modal-text')) && /nog een link binnen/.test(await pg.textContent('#toast')), 'een tweede link vervangt de open vraag niet');
+    await pg.evaluate(() => { Android._kb.linkControle = ''; });
     await pg.click('#modal-cancel'); await pg.waitForTimeout(40);
     ok(await pg.evaluate(() => !Android._kb.s) && await pg.isVisible('#kb-start'), 'via de link: nee = niets');
     await pg.evaluate(s => { Android._kb.link = 'https://renevanes.github.io/renes-tools/klembord/#1n~' + s; openTool('klembord-link'); }, sleutel); await pg.waitForTimeout(60);

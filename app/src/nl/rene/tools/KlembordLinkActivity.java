@@ -36,16 +36,26 @@ public class KlembordLinkActivity extends Activity {
         startActivity(new Intent(this, MainActivity.class).putExtra("open", "klembord-link").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
     }
 
-    static synchronized void zet(String c) { code = c; tijd = SystemClock.elapsedRealtime(); }
+    static synchronized void zet(String c) {
+        code = c;
+        tijd = SystemClock.elapsedRealtime();
+        try { new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(KlembordLinkActivity::vergeet, GELDIG_MS + 1000); } catch (Throwable ignored) { }
+    }
+
+    /** Een code die niemand ophaalde, niet langer in het geheugen houden dan nodig. */
+    static synchronized void vergeet() { if (code != null && !geldig(SystemClock.elapsedRealtime(), tijd)) { code = null; tijd = 0; } }
 
     /** De code één keer: "" als er geen is of als hij te oud is. */
     static synchronized String neemCode() {
         String c = code;
+        long t = tijd;
         code = null;
         tijd = 0;
-        if (c == null || SystemClock.elapsedRealtime() - tijd > GELDIG_MS) return "";
-        return c;
+        return c == null || !geldig(SystemClock.elapsedRealtime(), t) ? "" : c;
     }
+
+    /** Nog geldig: gezet (t > 0) en hooguit {@link #GELDIG_MS} geleden (zuiver, KlembordTest). */
+    static boolean geldig(long nu, long t) { return t > 0 && nu >= t && nu - t <= GELDIG_MS; }
 
     /** Mag Tools de link openen? 1 = ja, 0 = nee (zelf aanzetten), -1 = Android vraagt het zelf (ouder dan 12) of onbekend. */
     static int stand(Context c) {
