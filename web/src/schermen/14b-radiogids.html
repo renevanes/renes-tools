@@ -1,4 +1,4 @@
-<!-- ============ RADIOGIDS (eigen weekschema, terug in de opname, uitzendingen van Omny) ============ -->
+<!-- ============ RADIOGIDS (uitzendingen van Omny, terug in de opname) ============ -->
 <section class="screen" id="s-radiogids">
   <div class="hdr sm">
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -6,63 +6,33 @@
   </div>
   <main><template class="ui-later">
     <p class="gd-zender" id="gd-zender" translate="no"></p>
-    <div class="pctabs-wrap"><div class="pctabs two" role="tablist" aria-label="Radiogids" id="gd-tabs" data-uitab>
-      <button role="tab" data-tab="gids" aria-controls="gd-p-gids" aria-selected="true" tabindex="0">Gids</button>
-      <button role="tab" data-tab="terug" aria-controls="gd-p-terug" aria-selected="false" tabindex="-1" id="gd-tab-terug">Uitzendingen</button>
+    <div class="pctabs-wrap" id="gd-tabs-wrap"><div class="pctabs two" role="tablist" aria-label="Radiogids" id="gd-tabs" data-uitab>
+      <button role="tab" data-tab="uitz" aria-controls="gd-p-uitz" aria-selected="true" tabindex="0">Uitzendingen</button>
+      <button role="tab" data-tab="opname" aria-controls="gd-p-opname" aria-selected="false" tabindex="-1">Opname</button>
     </div></div>
 
-    <div role="tabpanel" id="gd-p-gids">
-      <div class="chips sm gd-dagen" id="gd-dagen" role="radiogroup" aria-label="Dag"></div>
-      <div class="card stations" id="gd-lijst"></div>
-      <div id="gd-pag" hidden></div>
-      <button class="big tonal" id="gd-nieuw" onclick="gdNieuw()">Programma toevoegen</button>
-      <div class="card gd-buffer">
-        <label class="flabel" for="gd-buffer">Terugspoelen in de opname</label>
-        <select class="sel" id="gd-buffer" onchange="gdBuffer(this.value)"></select>
-        <p class="hint" id="gd-buffer-uitleg"></p>
-      </div>
-      <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
-        <p>De gids is je eigen weekschema: je vult zelf in wanneer een programma op deze zender is. Tikken op een programma geeft je de keuzes.</p>
-        <p>Terwijl je luistert, neemt Tools de zender op. Is een programma begonnen terwijl je al luisterde, dan kun je terug naar het begin. Hoe ver terug, kies je hierboven; meer tijd kost meer opslag zolang de radio speelt.</p>
-        <p id="gd-help-omny">Bij BNR haalt Tools de uitzendingen die BNR zelf als podcast op Omny zet. Koppel een programma aan een programma van Omny, dan staan zijn uitzendingen erbij. De site van BNR zelf leest Tools niet: dat staan de voorwaarden van BNR niet toe.</p>
-      </div></details>
-    </div>
-
-    <div role="tabpanel" id="gd-p-terug" hidden>
+    <div role="tabpanel" id="gd-p-uitz">
       <div id="gd-o-kop" class="gd-o-kop"></div>
       <div class="card stations" id="gd-o-lijst"></div>
       <div id="gd-o-pag" hidden></div>
       <p class="hint">Uitzendingen die BNR zelf als podcast op Omny zet. Ophalen gaat via internet naar Omny.</p>
     </div>
-  </template></main>
-</section>
 
-<!-- ============ RADIOGIDS: één programma ============ -->
-<section class="screen" id="s-radiogidsitem">
-  <div class="hdr sm">
-    <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1 tabindex="-1" id="gdi-kop">Programma</h1>
-  </div>
-  <main><template class="ui-later">
-    <div class="card">
-      <label class="flabel" for="gdi-titel">Naam</label>
-      <input id="gdi-titel" class="search" maxlength="120" autocomplete="off" translate="no">
-      <div class="flabel">Dagen</div>
-      <div class="chips sm" id="gdi-dagen">
-        <button data-d="1" aria-pressed="false">ma</button><button data-d="2" aria-pressed="false">di</button><button data-d="3" aria-pressed="false">wo</button><button data-d="4" aria-pressed="false">do</button>
-        <button data-d="5" aria-pressed="false">vr</button><button data-d="6" aria-pressed="false">za</button><button data-d="7" aria-pressed="false">zo</button>
+    <div role="tabpanel" id="gd-p-opname" hidden>
+      <div class="card gd-opname">
+        <p id="gd-r-stand"></p>
+        <div class="chips sm" id="gd-r-terug"></div>
+        <button class="big tonal" id="gd-r-knop"></button>
       </div>
-      <div class="row gd-tijden">
-        <label>Van <input type="time" id="gdi-van" value="07:00"></label>
-        <label>Tot <input type="time" id="gdi-tot" value="09:00"></label>
+      <div class="card gd-buffer">
+        <label class="flabel" for="gd-buffer">Hoe ver terug in de opname</label>
+        <select class="sel" id="gd-buffer" onchange="gdBuffer(this.value)"></select>
+        <p class="hint" id="gd-buffer-uitleg"></p>
       </div>
-      <div id="gdi-omny-blok" hidden>
-        <label class="flabel" for="gdi-omny">Uitzendingen van Omny</label>
-        <select class="sel" id="gdi-omny"><option value="">Geen</option></select>
-      </div>
-      <p class="hint" id="gdi-fout" role="alert"></p>
+      <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+        <p>Terwijl je naar een zender luistert, neemt Tools hem op. Zo kun je een stuk terug, bijvoorbeeld naar het begin van een programma dat je half miste. Hoe ver terug kies je hierboven; meer tijd kost meer opslag zolang de radio speelt.</p>
+        <p id="gd-help-omny">Een weekschema van BNR toont Tools niet: de site van BNR lezen staan hun voorwaarden niet toe. De uitzendingen die BNR zelf op Omny zet, staan onder Uitzendingen.</p>
+      </div></details>
     </div>
-    <button class="big" onclick="gdiBewaar()">Bewaren</button>
-    <button class="big ghost" id="gdi-weg" onclick="gdiWeg()">Verwijderen</button>
   </template></main>
 </section>

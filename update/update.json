@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.416",
-  "versionCode": 417,
-  "nativeLevel": 345,
+  "versionName": "1.417",
+  "versionCode": 418,
+  "nativeLevel": 346,
   "web": "index.html",
-  "webSha256": "521610143f1f488954435e511b4367fdac7798eb69b599a274221b865737f3ad",
+  "webSha256": "e0a19528e1ed977a6470b3d1063111179ef760b25021356b7649fe5ee3f63501",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "365379cc6033547a4641f40a8d3ebf23d0843937569de98ca39a5f822077a91e",
-  "apkBytes": 34156999,
+  "apkSha256": "be86e0dbf69602c669c25c3db0193478285ec45dfaa0b95b10a267451942baad",
+  "apkBytes": 34152903,
   "changelog": [
+    {
+      "version": "1.417",
+      "date": "2026-12-19",
+      "changes": [
+        "Radiogids: het weekschema dat je zelf invulde is weg. De gids toont nu de uitzendingen van BNR (Omny) en onder Opname ga je met één tik 5, 15 of 30 minuten (of langer) terug, of terug naar live."
+      ]
+    },
     {
       "version": "1.416",
       "date": "2026-12-19",
@@ -164,15 +171,8 @@
         "ID-kopie: het watermerk kan uit, en je kiest kleur, hoe goed te zien, grootte, dikte, plek (ook herhaald over de pagina) en richting (nieuwe app nodig).",
         "ID-kopie: elk veld heeft een eigen naam, zoals Pasfoto en Kleine pasfoto."
       ]
-    },
-    {
-      "version": "1.397",
-      "date": "2026-12-17",
-      "changes": [
-        "ID-kopie en Stamgegevens: het voorstel om bij te snijden maakt van een pas niet meer een platte, scheve strook (bijv. als de foto al alleen de pas is); dan blijft de foto heel."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-417-365379cc6033.apk",
-  "webSig2": "KC5evUqkWtb7Allgw7vmqTD0oMQjV4j/nhQ0vTyYXtRTJKOEFMXN4pC+d+rBZkXX9JmP4Ws7k8hY0E/oCtF62tTED67sU/6s/5Gf57PlDZnw1CY6QdAjZmpDmpqOFXTy/Rn9yM0R4WTTugP6aZKMAKZcBteSplRh2g7ATwTI60avo1GjYNnT0wAM4WDnge+OULc9AA96GgGl71GJRUWsr3a8WA92adIIACsqbYTsWoOSszheA+Y/fsY9DHKaXN8O4VbJcE4cfbPSuHpmY3rcuncH0xFMEY1A2bHZA9OWuncaf74UM8L8QZy/1RsSQVHyy5BwaECaYMxpisP++MQukkipH7hAxYJXFQ5LbE0tX3y1FTq50y5K+IqkppGdwqH6wW/+O2gzK+iviMVaDuM6DMqvop4sEZpcGcEveWbzo0n1ngeMO7/6ZGvsFS8Um8HjAGM3NpXJRgrUOPQ96nCMcHbxzRxj1g6YEpGhx/Sg68Wq/Qv7XXJ6DzZ+SbMxN4q/"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-418-be86e0dbf696.apk",
+  "webSig2": "ekQdCJpljAV1YFdtuQevIOHCE9LEs2ttCeQ/hH1TNCvKkgusTPd7MyTAM10TERR7NahIEsTmimJ2bnDLwk1puBk2ft1w3d/ciObjv5F5YckK0saNG5xvd5JHtWWrtZOfSRqlXCo+YuGDnuGtUKuD90387/o+XICj6eBSZzIA3JfBCB5av4s8AdPZ6O9U6FAbJ3/Iy41XlKmp0a+13gOifMKErm8Knhv2bLLkpR8dRw+HDvtj83QlrKxpRSjB7ErvtCR/7tpHaU7IjIKXuQyy6ZWJa2dc+SJSOYhbLhrdaiVqGRT/k7mKv2dFSLCwcwlIB1FRGKLmkIqpBDS7O2VAultjy6xLi+TtmoCpv+FzNqBbjexkysmiipTr4FXBbB+eu7Xp71OfkWHkMO3PZe10+Y9gJ30rVNPGKMhlQgDpqsNp76/eg9gahJO/mP/n/mdzd3UeI8SjB4GHRYdh++W6Q2bLm7Otk/xkV5zKUjzm6bg/JPProHnfc7R+PDlLFxrS"
 }
