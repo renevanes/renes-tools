@@ -1,0 +1,87 @@
+# Volledige controle, 2x per dag op main (keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige
+# gebruiker"; wijzigingen sneller live). Publiceren draait bij elke push alleen bouwen, alle Java-tests en een klein
+# vangnet van interfacetests; hier draait alles wat daar uit ging, op de nieuwste main:
+#  - Bouwen en testen: alle Java-tests en alle interfacetests (en de snelle controles);
+#  - Telefoontest: de app op emulators met API 24, 35 en 36 (startcrashes, alle toolschermen);
+#  - Play-controle: de Play-versie naast de volledige app en de toesteltests;
+#  - Beveiligingsscan (CodeQL).
+# Faalt er iets, dan komt het in het issue "Volledige controle: mislukt" (label openstaand: de Werklijst en elke agent
+# pakken het op) en meldt Signalen (bron Publiceren en tests) het op de telefoon. Weer groen = het issue gaat dicht.
+# Een nieuwe APK installeert Rene zelf: wacht daarmee liever tot deze controle groen is (Instellingen → Versie en
+# updates → Publiceren en tests).
+name: Volledige controle
+
+on:
+  schedule:
+    - cron: '23 5 * * *'    # 06:23 Amsterdam (wintertijd; zomertijd 07:23)
+    - cron: '23 16 * * *'   # 17:23 Amsterdam (wintertijd; zomertijd 18:23)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: volledige-controle
+  cancel-in-progress: false
+
+jobs:
+  bouwen:
+    uses: ./.github/workflows/bouwen-en-testen.yml
+    permissions:
+      contents: read
+
+  telefoontest:
+    uses: ./.github/workflows/telefoontest.yml
+    permissions:
+      contents: read
+    with:
+      source_sha: ${{ github.sha }}
+
+  playcontrole:
+    uses: ./.github/workflows/play-controle.yml
+    permissions:
+      contents: read
+    with:
+      source_sha: ${{ github.sha }}
+
+  beveiliging:
+    uses: ./.github/workflows/beveiligingsscan.yml
+    permissions:
+      contents: read
+      security-events: write
+
+  melden:
+    needs: [bouwen, telefoontest, playcontrole, beveiliging]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      TITEL: 'Volledige controle: mislukt'
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SHA: ${{ github.sha }}
+      BOUWEN: ${{ needs.bouwen.result }}
+      TELEFOON: ${{ needs.telefoontest.result }}
+      PLAY: ${{ needs.playcontrole.result }}
+      CODEQL: ${{ needs.beveiliging.result }}
+    steps:
+      - name: Issue bijwerken
+        run: |
+          stand=$(printf -- '- Bouwen en testen (Java en alle interfacetests): %s\n- Telefoontest (emulators): %s\n- Play-controle: %s\n- Beveiligingsscan (CodeQL): %s' "$BOUWEN" "$TELEFOON" "$PLAY" "$CODEQL")
+          nr=$(gh api "repos/$REPO/issues?state=open&labels=openstaand&per_page=100" \
+                 --jq ".[] | select(.title == \"$TITEL\" and .user.login == \"github-actions[bot]\") | .number" | head -1)
+          mis=""
+          for r in "$BOUWEN" "$TELEFOON" "$PLAY" "$CODEQL"; do [ "$r" = success ] || mis=1; done
+          if [ -n "$mis" ]; then
+            tekst="Volledige controle op main (${SHA:0:7}) niet helemaal geslaagd: $RUN"$'\n\n'"$stand"$'\n\n'"Oplossen zoals AGENTS.md zegt (oorzaak zoeken, test, publiceren). Een emulator of download die bleef hangen: de mislukte taken opnieuw starten."
+            if [ -n "$nr" ]; then gh api "repos/$REPO/issues/$nr/comments" -f body="$tekst" > /dev/null
+            else gh api "repos/$REPO/issues" -f title="$TITEL" -f body="$tekst" -f 'labels[]=openstaand' > /dev/null; fi
+            echo "::error::Volledige controle niet helemaal geslaagd"
+            exit 1
+          elif [ -n "$nr" ]; then
+            gh api "repos/$REPO/issues/$nr/comments" -f body="Weer helemaal geslaagd op main (${SHA:0:7}): $RUN" > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$nr" -f state=closed -f state_reason=completed > /dev/null
+          fi
