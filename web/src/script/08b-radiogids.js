@@ -10,12 +10,13 @@ function gdKan(){ return typeof Android.radioGids === 'function' && !isPlay(); }
 /** De gids van een zender openen (vanuit Radio, een favoriet of de speler). */
 function gdOpen(s){
   if (!s || !gdKan()) return;
-  gd.station = s; gd.omny = null; gd.prog = ''; gd.clips = null; gd.fout = '';
+  gd.station = s; gd.zonder = 0; gd.omny = null; gd.prog = ''; gd.clips = null; gd.fout = '';
   uiPagNul('gdo');
   show('radiogids');
 }
 function gdEnter(){
   uiLaterScherm('radiogids'); // de inhoud staat pas na het eerste openen in het scherm
+  gd.zonder = 0;
   if (!gd.station) { const s = rdState.station || rdState.last || rdFavs[0]; if (!s) { goBack(); return; } gd.station = s; }
   const s = gd.station;
   gd.info = rdJson(Android.radioGids(s.name || '', s.url || '', s.id || ''), {});
@@ -41,7 +42,7 @@ function gdKlok(){
    -1 = de zender speelt niet */
 function gdTerugMax(){
   if (!gd.station || !rdIsCur(gd.station)) { gd.zonder = 0; return -1; }
-  const sh = rdState.shift; if (!sh) { if (!gd.zonder) gd.zonder = Date.now(); return 0; }
+  const sh = rdState.shift; if (!sh) { if (!gd.zonder && rdState.status === 'playing') gd.zonder = Date.now(); return 0; }
   gd.zonder = 0;
   return Math.max(0, (+sh.back || 0) + (+sh.behind || 0));
 }
@@ -56,7 +57,7 @@ function gdOpname(){
     // Terug gaat vanaf waar je nu luistert: alleen wat nog in de opname past
     keuzes = GD_TERUG.filter(m => achter + m * 60 <= max);
     stand.textContent = !max ? (gd.zonder && Date.now() - gd.zonder > 15e3 ? t('Bij deze zender neemt Tools nu niet op, dus terug kan niet. Staat terugspoelen bij Radio aan?') : t('De opname begint net; zo meteen kun je terug.'))
-      : achter > 8 ? t('Je luistert {tijd} achter live. In de opname kun je tot {max} terug.', { tijd: fmtBehind(achter), max: gdDuur(max) })
+      : achter > 8 ? t('Je luistert {tijd} achter live. Je kunt nog {rest} verder terug.', { tijd: fmtBehind(achter), rest: gdDuur(Math.max(0, max - achter)) })
       : t('Je luistert live. In de opname kun je tot {max} terug.', { max: gdDuur(max) });
     knop.hidden = achter <= 8;
     knop.textContent = t('Terug naar live');
@@ -79,7 +80,7 @@ function gdLive(){ if (!gd.station) return; Android.radioPlay(JSON.stringify(gd.
 function gdTerug(sec){
   const max = gdTerugMax(); if (max <= 0) return;
   const doel = Math.min(((rdState.shift && +rdState.shift.behind) || 0) + sec, max);
-  Android.radioShiftTo(doel); setTimeout(() => { rdPollOnce(); gdOpname(); }, 300); toast(t('Terug: {tijd}', { tijd: fmtBehind(doel) }));
+  Android.radioShiftTo(doel); setTimeout(() => { rdPollOnce(); gdOpname(); }, 300); toast(t('Nu {tijd} achter live', { tijd: fmtBehind(doel) }));
 }
 
 /* Opnamebuffer: hoe ver terug (minuten, Java kiest uit de vaste keuzes) */
