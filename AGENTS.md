@@ -2279,6 +2279,13 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   en haalt hij uit het adres). Tools neemt alleen een code aan die precies met `Klembord.PAGINA#` begint (anders
   `andere-pagina`): geen andere site. Beide kanten tonen een controlecode van 4 cijfers (`Klembord.controle`,
   SHA-256 van "rt-klembord-controle:"+sleutel): een gewone controle dat het dezelfde sessie is, geen sterke beveiliging.
+- **Gewone camera** (wens van Rene, 19-12-2026): `KlembordLinkActivity` (geëxporteerd, VIEW https op
+  `renevanes.github.io/renes-tools/klembord`, zonder verificatie: Android 12+ opent hem pas als Rene de link aanzet bij
+  Standaard openen, `klembordLinkInstellen`/`klembordLinkStand`, kaart `#kbs-link-kaart`, tip `#kb-camtip`; ouder vraagt
+  Android welke app). `Klembord.linkCode` neemt alleen het adres van de pagina; de code wacht hooguit `GELDIG_MS` in het
+  geheugen (`klembordLinkWacht`, één keer) en `kbLink` (openTool `klembord-link`) vraagt eerst of Rene wil verbinden: een
+  andere app kan deze link ook openen, met een eigen sleutel. Volledig vanzelf (App Links) kan pas met een
+  `assetlinks.json` op de hoofdsite `renevanes.github.io`.
 - **Versleutelen** alleen in Java en op de pagina: AES-256-GCM, nonce 12 bytes, extra gegevens `rt-klembord-1`; stukken
   `rk1.<id>.<i>.<n>.<data>` (hooguit `STUK` tekens, `MAX_STUKKEN`, `MAX_TEKST` 20.000; `Samensteller`); de inhoud
   `{v:1, van, soort: hallo|tekst|ontvangen|weg, id, tekst, gevoelig, ref, antwoord, t, pid}`; eigen berichten (echo bij ntfy)

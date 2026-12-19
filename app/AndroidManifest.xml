@@ -227,6 +227,23 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Klembord delen: de QR-code van de pagina met de gewone camera (alleen als Rene Tools die link laat openen) -->
+        <activity
+            android:name=".KlembordLinkActivity"
+            android:configChanges="uiMode"
+            android:label="Klembord delen"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter android:label="Klembord delen">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="renevanes.github.io" android:pathPrefix="/renes-tools/klembord" />
+            </intent-filter>
+        </activity>
         <!-- Delen → Link nakijken: gedeelde tekst naar Veilig openen (alleen tekst; er wordt niets geopend) -->
         <activity
             android:name=".VeiligDeelActivity"

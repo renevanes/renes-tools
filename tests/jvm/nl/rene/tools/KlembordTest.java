@@ -45,6 +45,17 @@ public class KlembordTest {
         check(fout("https://evil.example/#1n~" + sleutel).equals("andere-pagina") && fout("http://renevanes.github.io/renes-tools/klembord/#1n~" + sleutel).equals("andere-pagina")
                 && fout("https://renevanes.github.io/renes-tools/klembord/x#1n~" + sleutel).equals("andere-pagina")
                 && fout("1n~" + sleutel).equals("") && fout("#1n~" + sleutel).equals("andere-pagina"), "alleen de eigen pagina");
+        // De link van de pagina via de gewone camera (KlembordLinkActivity)
+        String P = Klembord.PAGINA;
+        check((P + "#1n~" + sleutel).equals(Klembord.linkCode(P + "#1n~" + sleutel)), "link met code");
+        check((P + "#1n~" + sleutel).equals(Klembord.linkCode(P.substring(0, P.length() - 1) + "#1n~" + sleutel)), "zonder / aan het eind");
+        check((P + "#1d~" + sleutel + "~a+b/c~x").equals(Klembord.linkCode(P + "index.html?x=1#1d~" + sleutel + "~a+b/c~x")), "index.html en een vraag");
+        check("".equals(Klembord.linkCode(P)) && "".equals(Klembord.linkCode(P + "#")) && "".equals(Klembord.linkCode(P + "#iets")), "de pagina zonder code: alleen het scherm");
+        check(Klembord.linkCode("https://renevanes.github.io/renes-tools/klembordx/#1n~" + sleutel) == null
+                && Klembord.linkCode("https://evil.example/renes-tools/klembord/#1n~" + sleutel) == null
+                && Klembord.linkCode("http://renevanes.github.io/renes-tools/klembord/#1n~" + sleutel) == null
+                && Klembord.linkCode("https://renevanes.github.io/renes-tools/klembord/x/#1n~" + sleutel) == null
+                && Klembord.linkCode(null) == null, "een ander adres: niet");
         check(Klembord.controle(k).matches("\\d{4}") && !Klembord.controle(k).equals(Klembord.controle(k2)), "controlecode: vier cijfers per sleutel");
         check(Klembord.controle(k).equals("2823"), "controlecode zoals de pagina");
         check("id1".equals(Klembord.stukId("rk1.id1.0.1.AAAA")) && Klembord.stukId("x") == null && Klembord.stukId("rk1.") == null, "id uit een stuk");

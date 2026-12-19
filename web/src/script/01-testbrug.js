@@ -1578,6 +1578,9 @@ if (!window.Android) window.Android = (function(){
     klembordCamera(){ const k = this._kbInit(); k.calls.push(['camera']); setTimeout(() => window.onKlembordCamera && window.onKlembordCamera(k.cam), 10); },
     klembordCameraDone(){ this._kbInit().calls.push(['cameraDone']); },
     klembordAdresKopieer(){ this._copied = 'https://renevanes.github.io/renes-tools/klembord/'; },
+    klembordLinkWacht(){ const k = this._kbInit(), c = k.link; k.link = ''; return c ? JSON.stringify({ code: c }) : ''; },
+    klembordLinkStand(){ const k = this._kbInit(); return JSON.stringify({ stand: k.linkStand === undefined ? 0 : k.linkStand }); },
+    klembordLinkInstellen(){ const k = this._kbInit(); k.calls.push(['linkInstellen']); k.linkStand = 1; },
 
     // ----- Beveiligingscheck -----
     _bvInit(){

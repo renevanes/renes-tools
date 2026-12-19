@@ -289,6 +289,15 @@
       "permissie": "android.permission.BIND_QUICK_SETTINGS_TILE",
       "reden": "Tegel in Snelle instellingen voor de VPN; alleen het systeem kan hem binden"
     },
+    ".KlembordLinkActivity": {
+      "soort": "activity",
+      "filters": [
+        "acties=android.intent.action.VIEW | cat=android.intent.category.BROWSABLE,android.intent.category.DEFAULT | data=[host=renevanes.github.io;pathPrefix=/renes-tools/klembord;scheme=https]"
+      ],
+      "meta": [],
+      "permissie": null,
+      "reden": "Klembord delen: de QR-code van de eigen pagina met de gewone camera. Alleen dat adres; de code wacht kort in het geheugen en Tools verbindt pas na een tik van Rene"
+    },
     ".VeiligDeelActivity": {
       "soort": "activity",
       "filters": [

@@ -474,6 +474,7 @@ window.openTool = function(n){
   if (n === 'pdf-share') { pdfShared(); return; }
   if (n === 'pakketten') { show('pakketten'); if (typeof paDeel === 'function') tsDaarna('pakketten', () => paDeel()); return; } // Delen → Pakket volgen
   if (n === 'veiligdns') { show('veilig'); tsDaarna('veilig', () => show('veiligdns')); return; } // melding van de Servercontrole
+  if (n === 'klembord-link') { show('klembord'); if (typeof kbLink === 'function') tsDaarna('klembord', () => kbLink()); return; } // de QR-code van de pagina met de gewone camera
   if (n === 'veiligopenen') { show('veiligopenen'); if (typeof voDeel === 'function') tsDaarna('veiligopenen', () => voDeel()); return; } // Delen → Veilig openen
   if (n === 'doclezer') { show('doclezer'); if (typeof dlLaad === 'function') tsDaarna('doclezer', () => dlLaad()); return; } // Openen met → Documentlezer
   // E-reader (ook de voorleesmelding) terwijl er een boek wordt voorgelezen: naar dat boek

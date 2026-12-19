@@ -142,6 +142,26 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     ok(await pg.evaluate(() => current === 'klembord' && !!Android._kb.s), 'terug uit de instellingen: sessie loopt nog');
     await pg.click('#kb-stop'); await pg.waitForTimeout(40);
     ok(await pg.evaluate(() => Android._kb.s === null) && await pg.isVisible('#kb-start'), 'Stoppen');
+    // De gewone camera (wens van Rene, 19-12-2026): uit = een tip op het begin, en een kaart in de instellingen
+    ok(await pg.isVisible('#kb-camtip'), 'link nog niet aan: tip over de gewone camera');
+    await pg.click('#kb-camtip'); await pg.waitForTimeout(40);
+    ok(await pg.evaluate(() => current === 'klembordset') && /Uit: de camera opent de pagina/.test(await pg.textContent('#kbs-link-stand')), 'instellingen: de stand van de link');
+    await pg.click('#kbs-link'); await pg.waitForTimeout(40);
+    await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pg.waitForTimeout(20);
+    ok(await pg.evaluate(() => Android._kb.calls.some(c => c[0] === 'linkInstellen')) && /Aan: de camera opent Tools/.test(await pg.textContent('#kbs-link-stand')), 'naar Android en terug: aan');
+    await pg.evaluate(() => goBack()); await pg.waitForTimeout(40);
+    ok(!(await pg.isVisible('#kb-camtip')), 'link aan: geen tip meer');
+    // Geopend via de link: eerst een vraag, pas dan verbinden; een tweede keer niets
+    await pg.evaluate(s => { Android._kb.link = 'https://renevanes.github.io/renes-tools/klembord/#1n~' + s; show('home'); openTool('klembord-link'); }, sleutel); await pg.waitForTimeout(60);
+    ok(await pg.evaluate(() => current === 'klembord' && !Android._kb.s) && await pg.isVisible('#modal') && /controlecode/.test(await pg.textContent('#modal-text')), 'via de link: eerst de vraag, nog geen sessie');
+    await pg.click('#modal-cancel'); await pg.waitForTimeout(40);
+    ok(await pg.evaluate(() => !Android._kb.s) && await pg.isVisible('#kb-start'), 'via de link: nee = niets');
+    await pg.evaluate(s => { Android._kb.link = 'https://renevanes.github.io/renes-tools/klembord/#1n~' + s; openTool('klembord-link'); }, sleutel); await pg.waitForTimeout(60);
+    await pg.click('#modal-ok'); await pg.waitForTimeout(80);
+    ok(await pg.evaluate(() => !!Android._kb.s) && await pg.isVisible('#kb-sessie'), 'via de link: ja = verbonden');
+    await pg.evaluate(() => openTool('klembord-link')); await pg.waitForTimeout(40);
+    ok(!(await pg.isVisible('#modal')), 'de code geldt één keer');
+    await pg.click('#kb-stop'); await pg.waitForTimeout(40);
     // Camera: geen toestemming
     await pg.evaluate(() => { Android._kb.cam = false; }); await pg.click('#kb-scan'); await pg.waitForTimeout(60);
     ok(/Zonder toestemming voor de camera/.test(await pg.textContent('#toast')), 'camera geweigerd: een melding');

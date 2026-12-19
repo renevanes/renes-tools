@@ -12,6 +12,7 @@
         <button class="mini" type="button" onclick="kbAdresKopieer()" data-icon="copy">Adres kopiëren</button>
         <p class="hint">Kies daar <b>Via internet</b> of <b>Rechtstreeks</b> en scan de QR-code die de pagina toont.</p>
         <button class="big" id="kb-scan" type="button" onclick="kbScan()" data-icon="camera">QR-code scannen</button>
+        <button class="mini" id="kb-camtip" type="button" onclick="show('klembordset')" data-icon="info" hidden>Scannen met de gewone camera</button>
       </div>
       <p class="hint" id="kb-net">Via internet gaat alleen versleutelde tekst langs ntfy.sh: die ziet je IP-adres, niet wat je deelt. Rechtstreeks gaat zonder dienst ertussen.</p>
     </div>
@@ -80,6 +81,12 @@
         <option value="300">Na 5 minuten</option>
         <option value="0">Niet leegmaken</option>
       </select>
+    </div>
+    <div class="card" id="kbs-link-kaart">
+      <h2>Gewone camera</h2>
+      <p class="hint">Scan de QR-code van de pagina met de camera van je telefoon; dan opent Tools vanzelf en vraagt of je wilt verbinden. Daarvoor moet Tools de link van de pagina mogen openen.</p>
+      <p class="note" id="kbs-link-stand" role="status" aria-live="polite"></p>
+      <button class="big tonal" id="kbs-link" type="button" onclick="kbsLink()" data-icon="settings">Aanzetten in Android</button>
     </div>
     <div class="card">
       <h2>Rechtstreeks</h2>

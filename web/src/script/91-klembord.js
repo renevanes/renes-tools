@@ -36,7 +36,7 @@ function kbRender(){
   $('#kb-start').hidden = actief;
   $('#kb-antwoord').hidden = !wacht;
   $('#kb-sessie').hidden = !actief || wacht;
-  if (!actief) { kb.getoond.clear(); kb.bewaard.clear(); return; }
+  if (!actief) { kb.getoond.clear(); kb.bewaard.clear(); $('#kb-camtip').hidden = kbLinkStand() !== 0; return; }
   kbStand();
   if (wacht) return;
   kbLijsten();
@@ -337,7 +337,32 @@ function kbsRender(){
   const c = kbCfg(), zet = (sel, aan) => { const b = $(sel); b.classList.toggle('on', !!aan); b.setAttribute('aria-checked', aan ? 'true' : 'false'); };
   $('#kbs-min').value = String(c.min); $('#kbs-wis').value = String(c.wis);
   zet('#kbs-vanzelf', c.vanzelf); zet('#kbs-stun', c.stun);
+  kbsLinkRender();
 }
+/* Scannen met de gewone camera: Tools opent de link van de pagina (KlembordLinkActivity), als Android dat toestaat */
+function kbLinkStand(){ return typeof Android.klembordLinkStand === 'function' ? (rdJson(Android.klembordLinkStand(), {}) || {}).stand : null; }
+function kbsLinkRender(){
+  const kaart = $('#kbs-link-kaart'), st = kbLinkStand();
+  if (!kaart) return;
+  kaart.hidden = st === null || st === undefined;
+  if (kaart.hidden) return;
+  $('#kbs-link-stand').textContent = st === 1 ? t('Aan: de camera opent Tools.')
+    : st === 0 ? t('Uit: de camera opent de pagina in de browser. Kies in Android bij Standaard openen: Link toevoegen, en vink renevanes.github.io aan.')
+    : t('Android vraagt na het scannen met welke app je de link opent: kies Tools.');
+  $('#kbs-link').textContent = st === 1 ? t('Instellingen van Android') : t('Aanzetten in Android');
+}
+function kbsLink(){ if (typeof Android.klembordLinkInstellen === 'function') Android.klembordLinkInstellen(); }
+/* Geopend via de link met een code: eerst vragen (een andere app kan deze link ook openen, met een eigen sleutel) */
+function kbLink(){
+  if (kbOud() || typeof Android.klembordLinkWacht !== 'function') return;
+  const r = rdJson(Android.klembordLinkWacht() || '', null);
+  if (!r || typeof r.code !== 'string' || !r.code) return;
+  const st = kbLees();
+  askConfirm(t('Verbinden met de pagina?'), t('Je scande de QR-code van de pagina met de camera. Verbind alleen als je dat net zelf deed; kijk daarna of de controlecode op beide apparaten gelijk is.')
+    + (st && st.actief ? ' ' + t('De sessie die nu loopt, stopt dan.') : ''), t('Verbinden'), () => kbKoppel(r.code));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && current === 'klembordset') kbsLinkRender(); }); // terug uit de instellingen van Android
+
 function kbsBewaar(){
   store.set('klembord', { v: 2, min: parseInt($('#kbs-min').value, 10) || 10, wis: parseInt($('#kbs-wis').value, 10) || 0,
     vanzelf: $('#kbs-vanzelf').classList.contains('on'), stun: $('#kbs-stun').classList.contains('on') });

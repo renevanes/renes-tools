@@ -62,6 +62,23 @@ final class Klembord {
         JSONObject aanbod; // bij d: {ufrag, pwd, fp, kandidaten: [{t, a, p}]}
     }
 
+    /** De link van de pagina die een andere app (de gewone camera) aan Tools gaf: null = niet de pagina, "" = de pagina
+     *  zonder code (alleen het scherm openen), anders het hele adres met de code (Tools leest het pas na een tik van Rene).
+     *  Ook https zonder www en met of zonder schuine streep aan het eind; nooit een ander adres. */
+    static String linkCode(String adres) {
+        if (adres == null) return null;
+        String s = adres.trim();
+        if (s.length() > 2000) return null;
+        int h = s.indexOf('#');
+        String voor = h < 0 ? s : s.substring(0, h), na = h < 0 ? "" : s.substring(h + 1);
+        int q = voor.indexOf('?');
+        if (q >= 0) voor = voor.substring(0, q);
+        String pagina = PAGINA.substring(0, PAGINA.length() - 1); // zonder de laatste /
+        if (!voor.equals(PAGINA) && !voor.equals(pagina) && !voor.equals(PAGINA + "index.html")) return null;
+        if (!na.matches("\\d+[nd]~\\S*")) return ""; // de rest controleert lees() bij Verbinden
+        return PAGINA + "#" + na;
+    }
+
     /** Leest de tekst van de QR-code: alleen een adres van de eigen pagina ({@link #PAGINA}#…), zodat een nagemaakte pagina
      *  niet als de echte geldt. Fout: geen-code, andere-pagina, versie of ongeldig. */
     static Koppel lees(String tekst) throws Fout {
