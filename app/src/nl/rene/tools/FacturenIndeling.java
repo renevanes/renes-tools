@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;

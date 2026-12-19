@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;

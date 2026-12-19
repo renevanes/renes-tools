@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.webkit.JavascriptInterface;
 import java.lang.ref.WeakReference;
 import org.json.JSONObject;

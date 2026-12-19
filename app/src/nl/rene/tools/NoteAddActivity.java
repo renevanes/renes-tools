@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.app.Activity;
 import android.os.Bundle;
 import android.text.InputType;

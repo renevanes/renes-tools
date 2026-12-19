@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 /** Opaque pixels vervangen, met naar buiten afgeronde randen. Geen transparante PDF-laag. */
 final class IdCopyPixels {
     private IdCopyPixels() { }

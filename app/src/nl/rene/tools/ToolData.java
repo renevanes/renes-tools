@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;

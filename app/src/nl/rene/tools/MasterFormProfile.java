@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;

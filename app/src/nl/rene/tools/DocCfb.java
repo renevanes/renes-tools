@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

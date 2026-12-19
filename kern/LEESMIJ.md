@@ -36,6 +36,11 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
 - De brug `Android` is de native kant; welke functies de kern gebruikt, staat in de scripts zelf.
 - `KERN_VERSIE`: de versie in de interface.
 
+## Contract met de app (Java)
+- `Kern.logboek(l)`: de app geeft bij het starten haar logboek (Tools: `App.log` in `App.onCreate`); zonder logt de kern niets.
+- `Taal.kanalen`: de meldingskanalen van de app `{id, naam, uitleg}` in het Nederlands; het woordenboek `taal/en.json`
+  staat in de assets van de app.
+
 ## Versie bijhouden
 - Patch: een fout opgelost, niets anders voor de app. Minor: iets bij, de app hoeft niets. Hoofd: de app moet iets
   aanpassen (een naam in het contract anders of weg).

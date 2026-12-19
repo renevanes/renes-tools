@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.app.Activity;
 import android.content.pm.LauncherApps;
 import android.content.pm.ShortcutInfo;

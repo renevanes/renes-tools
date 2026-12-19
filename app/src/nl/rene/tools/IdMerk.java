@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;

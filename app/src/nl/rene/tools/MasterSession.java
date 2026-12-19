@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 /** Bevoegdheid per Activity, monotone tijd en een nieuwe capability na iedere ontgrendeling. */
 final class MasterSession {
     interface Clock { long now(); }

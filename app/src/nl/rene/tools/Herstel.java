@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;

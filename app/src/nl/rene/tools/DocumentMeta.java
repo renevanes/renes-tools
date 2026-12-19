@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 /** Grenzen voor mappen en toelichtingen, onafhankelijk van het bestandsformaat (de map heette eerst categorie). */
 final class DocumentMeta {
     private DocumentMeta() { }

@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.app.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;

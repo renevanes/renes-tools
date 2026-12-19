@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import org.json.JSONObject;

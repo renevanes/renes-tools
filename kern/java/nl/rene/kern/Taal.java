@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import nl.rene.kern.Regio;
 
@@ -34,30 +34,32 @@ import java.util.regex.Pattern;
  * De taal volgt de keuze in de interface (Android.regioSet → Regio), nooit de taal van de telefoon.
  * tools/taal.js (tests/ui/taal-dekking.test.js) controleert dat elke Taal.t-tekst een Engelse vertaling heeft.
  */
-final class Taal {
+public final class Taal {
 
     private Taal() { }
 
-    static final String ASSET = "taal/en.json";
+    public static final String ASSET = "taal/en.json";
+    /** Meldingskanalen van de app: {id, naam, uitleg} in het Nederlands (Tools: NotifCenter.KINDS, gezet in App). */
+    public static volatile String[][] kanalen = new String[0][];
     private static volatile Map<String, Object> en;
     private static volatile Map<String, String> back;
     private static final Pattern WS = Pattern.compile("[ \\t\\r\\n]+");
     private static final Pattern PH = Pattern.compile("\\{(\\w+)\\}");
 
     /** Staat de app in het Engels? */
-    static boolean en(Context c) { return c != null && "en".equals(Regio.cfg(c).lang); }
+    public static boolean en(Context c) { return c != null && "en".equals(Regio.cfg(c).lang); }
 
     /** "nl" of "en" */
-    static String lang(Context c) { return en(c) ? "en" : "nl"; }
+    public static String lang(Context c) { return en(c) ? "en" : "nl"; }
 
     /** Markering voor een vaste tekst die later met {@link #t(Context, String)} vertaald wordt. */
-    static String T(String nl) { return nl; }
+    public static String T(String nl) { return nl; }
 
-    static String t(Context c, String nl) { return en(c) ? tr(dict(c), true, nl) : nl; }
+    public static String t(Context c, String nl) { return en(c) ? tr(dict(c), true, nl) : nl; }
 
-    static String t(Context c, String nl, Object... kv) { return tr(en(c) ? dict(c) : null, en(c), nl, kv); }
+    public static String t(Context c, String nl, Object... kv) { return tr(en(c) ? dict(c) : null, en(c), nl, kv); }
 
-    static String tn(Context c, long n, String one, String many, Object... kv) {
+    public static String tn(Context c, long n, String one, String many, Object... kv) {
         Object[] all = new Object[kv.length + 2];
         all[0] = "n"; all[1] = n;
         System.arraycopy(kv, 0, all, 2, kv.length);
@@ -65,7 +67,7 @@ final class Taal {
     }
 
     /** Puur (getest in TaalTest): vertaal s met woordenboek d (als en) en vul de plaatshouders in. */
-    static String tr(Map<String, Object> d, boolean en, String s, Object... kv) {
+    public static String tr(Map<String, Object> d, boolean en, String s, Object... kv) {
         if (s == null) return "";
         String r = s;
         if (en && d != null) {
@@ -88,7 +90,7 @@ final class Taal {
         return false;
     }
 
-    static String fill(String s, Object... kv) {
+    public static String fill(String s, Object... kv) {
         if (s.indexOf('{') < 0) return s;
         Matcher m = PH.matcher(s);
         StringBuffer b = new StringBuffer();
@@ -102,10 +104,10 @@ final class Taal {
     }
 
     /** Zoals de sleutels in en.json: witruimte samengevoegd, zonder zachte afbreekstreepjes, zonder randspaties. */
-    static String norm(String s) { return WS.matcher(s.replace("\u00ad", "")).replaceAll(" ").trim(); }
+    public static String norm(String s) { return WS.matcher(s.replace("\u00ad", "")).replaceAll(" ").trim(); }
 
     /** Het woordenboek uit JSON: tekst → vertaling (String) of {enkelvoud, meervoud} (String[2]). */
-    static Map<String, Object> parse(String json) {
+    public static Map<String, Object> parse(String json) {
         Map<String, Object> m = new java.util.LinkedHashMap<>(); // volgorde van en.json (gesorteerd): terugzoeken is dan altijd hetzelfde
         try {
             JSONObject o = new JSONObject(json);
@@ -119,7 +121,7 @@ final class Taal {
         return m;
     }
 
-    static Map<String, Object> dict(Context c) {
+    public static Map<String, Object> dict(Context c) {
         Map<String, Object> d = en;
         if (d != null) return d;
         synchronized (Taal.class) {
@@ -130,14 +132,14 @@ final class Taal {
                 byte[] b = new byte[65536];
                 for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
                 m = parse(new String(o.toByteArray(), StandardCharsets.UTF_8));
-            } catch (Throwable t) { App.log(c, "TAAL", String.valueOf(t)); }
+            } catch (Throwable t) { Kern.log(c, "TAAL", String.valueOf(t)); }
             en = m;
             return m;
         }
     }
 
     /** Engels → Nederlands (alleen gewone teksten), voor het terugzetten van namen die Android bewaart. */
-    static Map<String, String> reverse(Map<String, Object> d) {
+    public static Map<String, String> reverse(Map<String, Object> d) {
         // Meerdere Nederlandse teksten met dezelfde vertaling: de eerste in de (gesorteerde) volgorde, altijd dezelfde
         Map<String, String> r = new java.util.LinkedHashMap<>();
         for (Map.Entry<String, Object> e : d.entrySet()) if (e.getValue() instanceof String && !r.containsKey(e.getValue())) r.put((String) e.getValue(), e.getKey());
@@ -145,7 +147,7 @@ final class Taal {
     }
 
     /** Een naam die Android bewaart (meldingskanaal) in de taal van nu: van Nederlands naar Engels of terug. */
-    static String switchName(Context c, String name) {
+    public static String switchName(Context c, String name) {
         if (name == null) return null;
         Map<String, Object> d = dict(c);
         if (en(c)) { Object e = d.get(norm(name)); return e instanceof String ? (String) e : name; }
@@ -156,16 +158,16 @@ final class Taal {
     }
 
     /** Na een andere taal: de namen van de meldingskanalen (Instellingen → Meldingen van Android) mee laten gaan. */
-    static void channels(Context c) {
+    public static void channels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             List<NotificationChannel> list = nm.getNotificationChannels();
             for (NotificationChannel ch : list) {
-                // Een bekende soort: naam en uitleg rechtstreeks uit NotifCenter.KINDS (Nederlands) en vertaald; anders terugzoeken
+                // Een bekende soort: naam en uitleg rechtstreeks uit kanalen (Nederlands) en vertaald; anders terugzoeken
                 String[] kind = null;
-                for (String[] k : NotifCenter.KINDS) if (k[0].equals(ch.getId())) kind = k;
+                for (String[] k : kanalen) if (k[0].equals(ch.getId())) kind = k;
                 String was = String.valueOf(ch.getName()), now = kind != null ? t(c, kind[1]) : switchName(c, was);
                 String dWas = ch.getDescription(), dNow = kind != null ? t(c, kind[2]) : dWas == null ? null : switchName(c, dWas);
                 if (now.equals(was) && (dNow == null || dNow.equals(dWas))) continue;
@@ -174,7 +176,7 @@ final class Taal {
                 if (ch.getGroup() != null) n.setGroup(ch.getGroup());
                 nm.createNotificationChannel(n);
             }
-        } catch (Throwable t) { App.log(c, "TAAL", String.valueOf(t)); }
+        } catch (Throwable t) { Kern.log(c, "TAAL", String.valueOf(t)); }
     }
 
     // ---------------------------------------------------------------- tekst die al in elkaar gezet is
@@ -182,7 +184,7 @@ final class Taal {
     private static volatile List<Object[]> pats;
 
     /** Sleutels met plaatshouders als patroon: "Auto redial: {wie}" → ^Auto redial: (.+?)$ (langste vaste tekst eerst). */
-    static List<Object[]> patterns(Map<String, Object> d) {
+    public static List<Object[]> patterns(Map<String, Object> d) {
         List<Object[]> out = new java.util.ArrayList<>();
         for (Map.Entry<String, Object> e : d.entrySet()) {
             String k = e.getKey();
@@ -207,7 +209,7 @@ final class Taal {
     }
 
     /** Vertaal een tekst zoals Rene hem ziet: precies een sleutel, of een sleutel met plaatshouders (puur, getest). */
-    static String tx(Map<String, Object> d, List<Object[]> ps, String s) {
+    public static String tx(Map<String, Object> d, List<Object[]> ps, String s) {
         if (s == null || s.isEmpty()) return s;
         String k = norm(s);
         Object e = d.get(k);
@@ -229,14 +231,14 @@ final class Taal {
 
     /** Uitkomsten van tx onthouden (dezelfde voortgangsmelding komt vaak terug): niet steeds alle patronen proberen. */
     private static final TxCache TX_CACHE = new TxCache();
-    static final class TxCache extends java.util.LinkedHashMap<String, String> {
+    public static final class TxCache extends java.util.LinkedHashMap<String, String> {
         TxCache() { super(64, 0.75f, true); }
         @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 300; }
-        synchronized String hit(String k) { return super.get(k); }
-        synchronized void keep(String k, String v) { super.put(k, v); }
+        public synchronized String hit(String k) { return super.get(k); }
+        public synchronized void keep(String k, String v) { super.put(k, v); }
     }
 
-    static String tx(Context c, CharSequence s) {
+    public static String tx(Context c, CharSequence s) {
         if (s == null || !en(c)) return s == null ? null : s.toString();
         String k = s.toString(), hit = TX_CACHE.hit(k);
         if (hit != null) return hit;
@@ -250,14 +252,14 @@ final class Taal {
 
     /** Extra in een melding: deze velden zijn gegevens van Rene (tekst van een herinnering, bestandsnaam, zender, titel)
      *  en worden niet vertaald. Gebruik: Taal.keep(builder, Notification.EXTRA_TEXT, …) vóór build(). */
-    static final String KEEP = "nl.rene.tools.taal.keep";
-    static android.app.Notification.Builder keep(android.app.Notification.Builder b, String... fields) {
+    public static final String KEEP = "nl.rene.kern.taal.keep";
+    public static android.app.Notification.Builder keep(android.app.Notification.Builder b, String... fields) {
         try { b.getExtras().putStringArray(KEEP, fields); } catch (Throwable ignored) { }
         return b;
     }
 
     /** Een melding in de taal van de app: titel, tekst, lange tekst en knoppen (één plek vlak voor notify). */
-    static android.app.Notification n(Context c, android.app.Notification n) {
+    public static android.app.Notification n(Context c, android.app.Notification n) {
         if (n == null || !en(c)) return n;
         try {
             android.os.Bundle x = n.extras;
@@ -271,26 +273,26 @@ final class Taal {
             if (n.tickerText != null && vast.isEmpty()) n.tickerText = tx(c, n.tickerText);
             if (n.actions != null && !vast.contains("actions")) for (android.app.Notification.Action a : n.actions) if (a != null && a.title != null) a.title = tx(c, a.title);
             if (n.publicVersion != null && n.publicVersion != n) n(c, n.publicVersion);
-        } catch (Throwable t) { App.log(c, "TAAL", String.valueOf(t)); }
+        } catch (Throwable t) { Kern.log(c, "TAAL", String.valueOf(t)); }
         return n;
     }
 
     /** Tekst in een widget in de taal van de app. */
-    static void text(Context c, android.widget.RemoteViews v, int id, CharSequence s) { v.setTextViewText(id, tx(c, s)); }
+    public static void text(Context c, android.widget.RemoteViews v, int id, CharSequence s) { v.setTextViewText(id, tx(c, s)); }
 
     /** Vaste teksten uit een widget-layout (die Android zelf in het Nederlands toont): alleen in het Engels zetten. */
-    static void layout(Context c, android.widget.RemoteViews v, int[] ids, String[] nl) {
+    public static void layout(Context c, android.widget.RemoteViews v, int[] ids, String[] nl) {
         if (!en(c)) return;
         for (int i = 0; i < ids.length && i < nl.length; i++) v.setTextViewText(ids[i], t(c, nl[i]));
     }
 
-    static void describe(Context c, android.widget.RemoteViews v, int[] ids, String[] nl) {
+    public static void describe(Context c, android.widget.RemoteViews v, int[] ids, String[] nl) {
         if (!en(c)) return;
         for (int i = 0; i < ids.length && i < nl.length; i++) v.setContentDescription(ids[i], t(c, nl[i]));
     }
 
     /** Het hele woordenboek als JSON voor de Telefoon-skin (alleen in het Engels; anders ""). */
-    static String json(Context c) {
+    public static String json(Context c) {
         if (!en(c)) return "";
         try (InputStream in = c.getAssets().open(ASSET)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();

@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.drawable.Icon;

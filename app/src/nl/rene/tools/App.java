@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.app.Application;
 import android.content.Context;
 import android.os.Build;
@@ -12,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import nl.rene.kern.Kern;
 
 /**
  * Applicatie: legt fouten vast in een foutlogboek (files/crash.log), ook als ze in een
@@ -42,6 +45,8 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        Kern.logboek(App::log); // de kern (nl.rene.kern) logt via het logboek van Tools
+        Taal.kanalen = NotifCenter.KINDS;
         String proces = procesNaam();
         if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets
         if (proces.endsWith(VeiligOpenenActivity.PROCES)) { VeiligOpenenActivity.procesStart(this); return; } // het afgeschermde venster van Veilig openen: verder niets

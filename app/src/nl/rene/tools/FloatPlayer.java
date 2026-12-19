@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.Intent;
