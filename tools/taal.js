@@ -3,10 +3,10 @@
  * Gebruik:
  *   node tools/taal.js            controle: ontbrekende vertalingen, ongebruikte vertalingen, harde teksten zonder t()
  *   node tools/taal.js --lijst    alle sleutels als JSON (bron → [plekken]); --ontbrekend: alleen die zonder vertaling
- * Ook gebruikt door tests/ui/taal-dekking.test.js. Zie 02-taal.js en Taal.java voor hoe vertalen werkt, en AGENTS.md.
+ * Ook gebruikt door tests/ui/taal-dekking.test.js. Zie kern/web/script/taal.js en Taal.java voor hoe vertalen werkt, en AGENTS.md.
  * Wat telt als tekst:
  *  - vaste HTML (schermen, vensters, speler, start.html): tekst en de attributen placeholder, aria-label, title, alt,
- *    precies zoals 02-taal.js de pagina opdeelt (taalKeys, in een browser);
+ *    precies zoals kern/web/script/taal.js de pagina opdeelt (taalKeys, in een browser);
  *  - in JavaScript: t('…'), tn(n, '…', '…'), en letterlijke teksten in toast, undoToast, askConfirm, askInput,
  *    askChoice, openSheet en in HTML-stukjes ('<p class="note">Zoeken…</p>');
  *  - in Java: Taal.t(ctx, "…") en Taal.tn(ctx, n, "…", "…").
@@ -156,7 +156,7 @@ function htmlBits(s){
   return out;
 }
 function jsFiles(){
-  return fs.readdirSync(path.join(SRC, 'script')).filter(f => f.endsWith('.js') && f !== '01-testbrug.js').map(f => ['web/src/script/' + f, rd(path.join(SRC, 'script', f))]);
+  return require('./webdelen').scripts(true).map(p => [p, rd(path.join(ROOT, p))]); // ook de kern (kern/web/script)
 }
 function startScript(){
   // Alleen de scripts, met de rest als lege regels: dan kloppen de regelnummers met start.html
@@ -306,10 +306,10 @@ function inT(src, at){
 
 /* ---------- Java: Taal.t(ctx, "…") en Taal.tn(ctx, n, "…", "…") ---------- */
 function javaScan(){
-  const keys = new Map(), dir = path.join(ROOT, 'app', 'src', 'nl', 'rene', 'tools');
+  const keys = new Map(), dirs = [path.join(ROOT, 'app', 'src', 'nl', 'rene', 'tools'), path.join(ROOT, 'kern', 'java', 'nl', 'rene', 'kern')];
   const add = (k, w) => { k = norm(k); if (!hasLetters(k)) return; if (!keys.has(k)) keys.set(k, []); keys.get(k).push(w); };
   const jstr = '"((?:[^"\\\\\\n]|\\\\.)*)"';
-  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.java'))) {
+  for (const dir of dirs) for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.java'))) {
     const src = rd(path.join(dir, f));
     let m; const r1 = new RegExp('\\bTaal\\.t\\(\\s*[^,()]*(?:\\([^()]*\\))?[^,()]*,\\s*' + jstr, 'g');
     while ((m = r1.exec(src))) add(JSON.parse('"' + m[1] + '"'), 'Java ' + f + ':' + lineOf(src, m.index));
@@ -322,10 +322,11 @@ function javaScan(){
   return keys;
 }
 
-/* ---------- vaste HTML, in een browser opgedeeld zoals 02-taal.js het doet ---------- */
+/* ---------- vaste HTML, in een browser opgedeeld zoals kern/web/script/taal.js het doet ---------- */
 const HTML_PARTS = () => {
   const order = rd(path.join(SRC, 'volgorde.txt')).split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && l.endsWith('.html'));
-  return order.map(p => ['web/src/' + p, rd(path.join(SRC, p))]).concat([['web/start.html', rd(path.join(ROOT, 'web', 'start.html'))]]);
+  const { pad } = require('./webdelen');
+  return order.map(p => [pad(p), rd(path.join(ROOT, pad(p)))]).concat([['web/start.html', rd(path.join(ROOT, 'web', 'start.html'))]]);
 };
 async function htmlScan(){
   const { chromium } = require('playwright');
@@ -333,7 +334,7 @@ async function htmlScan(){
   try {
     const pg = await b.newPage();
     await pg.setContent('<!doctype html><html><body></body></html>');
-    await pg.addScriptTag({ content: rd(path.join(SRC, 'script', '02-taal.js')).replace(/\nif \(taalId\(\)[\s\S]*$/, '\n') });
+    await pg.addScriptTag({ content: rd(path.join(ROOT, 'kern/web/script/taal.js')).replace(/\nif \(taalId\(\)[\s\S]*$/, '\n') });
     const parts = HTML_PARTS();
     const res = await pg.evaluate(parts => parts.map(([name, html]) => {
       // Alleen de opmaak: scripts eruit (hun teksten telt de JavaScript-scan)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Draait alle Java-logicatests (tests/jvm/**/*Test.java) tegen de laatst gebouwde classes (eerst ./build.sh).
+# Draait alle Java-logicatests (tests/jvm/**/*Test.java en die van de kern, kern/tests/jvm) tegen de laatst gebouwde classes (eerst ./build.sh).
 # Nieuwe tests worden vanzelf meegenomen. Stopt met foutcode 1 als er één mislukt.
 # JVM_ALLEEN="WebSigTest …": alleen deze tests draaien (publish.sh, als dezelfde bron net al alle Java-tests haalde).
 set -uo pipefail
@@ -24,7 +24,7 @@ CP="build/test:build/classes:$T/ap/android-36/android.jar:$T/voorlezen/sherpa.ja
 rm -rf build/test && mkdir -p build/test
 compile_log=$(mktemp) || exit 1
 trap 'rm -f "$compile_log"' EXIT
-if ! javac -nowarn -encoding UTF-8 -source 8 -target 8 -cp "$CP" -d build/test $(find tests/jvm -name '*.java' "${NIET[@]}") > "$compile_log" 2>&1; then
+if ! javac -nowarn -encoding UTF-8 -source 8 -target 8 -cp "$CP" -d build/test $(find tests/jvm kern/tests/jvm -name '*.java' "${NIET[@]}") > "$compile_log" 2>&1; then
   cat "$compile_log"; echo "✗ tests compileren mislukt"; exit 1
 fi
 [ -n "$(find build/test -name '*Test.class' | head -1)" ] || { echo "✗ tests compileren mislukt"; exit 1; }
@@ -37,7 +37,7 @@ UIT=$(mktemp -d) || exit 1
 trap 'rm -f "$compile_log"; rm -rf "$UIT"' EXIT
 export CP UIT
 klassen=()
-for f in $(cd tests/jvm && find . -name '*Test.java' "${NIET[@]}" | sort); do
+for f in $( (cd tests/jvm && find . -name '*Test.java' "${NIET[@]}"; cd ../../kern/tests/jvm && find . -name '*Test.java' "${NIET[@]}") | sort); do
   cls=$(echo "${f#./}" | sed 's|\.java$||; s|/|.|g')
   if [ -n "${JVM_ALLEEN:-}" ] && [[ " $JVM_ALLEEN " != *" ${cls##*.} "* ]]; then continue; fi
   klassen+=("$cls")

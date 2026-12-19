@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;

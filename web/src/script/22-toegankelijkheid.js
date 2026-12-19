@@ -1,6 +1,6 @@
 /* ---------- Toegankelijkheid ---------- */
 function stZoom(v){ Android.textZoomSet(+v); toast(t('Tekstgrootte: {grootte}', { grootte: $('#st-zoom').selectedOptions[0].textContent })); setTimeout(() => { if (typeof tabsFit === 'function') tabsFit(); }, 60); }
-/* Rijen per pagina van lange lijsten (uiPagDeel in 02-patronen.js); de pagina's beginnen weer bij 1 */
+/* Rijen per pagina van lange lijsten (uiPagDeel in kern/web/script/patronen.js); de pagina's beginnen weer bij 1 */
 function stPag(v){ const n = +v; if (!UI_PAG_KEUZE.includes(n)) return; store.set('lijstPagina', n); for (const k in uiPag) uiPag[k] = 0; }
 /* Schakelaars en keuzeknoppen: TalkBack hoort aan/uit (de klasse "on" bepaalt de stand). */
 function a11yMark(el){

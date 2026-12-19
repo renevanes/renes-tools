@@ -1,0 +1,42 @@
+# Kern: het gedeelde basisframework
+
+De kern is het deel van Tools dat elke app van Rene nodig heeft: updates ophalen en controleren, regio en taal,
+thema, dialogen en vaste interface-patronen, opslag en lijsten in pagina's. Hij staat nu als map in deze
+repository (keuze van Rene, 19-12-2026: "map in Tools, later los") en is zo opgezet dat hij later een eigen
+repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan overnemen. Plan:
+https://claude.ai/artifact/XtefH5SHQs3CfiLG6oeGTN
+
+## Indeling
+- `VERSION`: de versie van de kern (semver, los van de versie van Tools). `Kern.VERSIE` is gelijk.
+- `java/nl/rene/kern/`: Java (package `nl.rene.kern`, Java 8, minSdk 24, dezelfde regels als in `AGENTS.md`).
+- `tests/jvm/nl/rene/kern/`: Java-tests van de kern (`tests/run-jvm.sh` draait ze mee).
+- `web/script/*.js`, `web/*.css`: interface. In `web/src/volgorde.txt` van de app staan ze als `kern:script/…`;
+  `tools/web-samenvoegen.py` zet ze op die plek in `web/index.html` en vult `__KERN_VERSIE__` in.
+- `WIJZIGINGEN.md`: wat er per versie van de kern veranderde.
+
+## De regel: de kern kent de app niet
+- Java in de kern gebruikt niets uit `nl.rene.tools` (en geen `R.` van de app). De app gebruikt de kern met
+  `import nl.rene.kern.…`.
+- JavaScript in de kern gebruikt geen namen die alleen een script van de app maakt. Wat de kern van de app nodig
+  heeft, gaat via het contract hieronder.
+- `tests/kern/controle.py` bewaakt beide (vanuit `tests/run-ui.sh`), en dat `Kern.VERSIE` gelijk is aan `VERSION`.
+
+## Contract met de app (interface)
+- `kernApp` (in `basis.js`), door de app ingevuld: `scherm()` (het open scherm), `toon(naam)`, `ga(naam)` (met
+  terug naar waar je was), `terug()`, `ouder(naam)` (het scherm erboven) en `balken()` (systeembalken opnieuw kleuren).
+- `kernHaak(naam, fn)` / `kernMeld(naam, …)`: de kern meldt iets, de app haakt erop in. Nu: `venster` (een venster
+  gaat open), `regio` (regio of taal veranderde).
+- `kernWsSkip(…sleutels)`: sleutels van `store` die niet mee gaan in de backup.
+- `dialogFocus.lagen(…selectors)`: eigen vensters van de app die zich als dialoog gedragen.
+- `UI_PAG_SCHERM`, `UI_PAG_HOUD` (patronen): de app voegt haar lijsten toe met `Object.assign`.
+- De brug `Android` is de native kant; welke functies de kern gebruikt, staat in de scripts zelf.
+- `KERN_VERSIE`: de versie in de interface.
+
+## Versie bijhouden
+- Patch: een fout opgelost, niets anders voor de app. Minor: iets bij, de app hoeft niets. Hoofd: de app moet iets
+  aanpassen (een naam in het contract anders of weg).
+- Een wijziging in `kern/` = `VERSION` en `Kern.VERSIE` samen omhoog en een regel in `WIJZIGINGEN.md`. Tools zelf
+  publiceert zoals altijd (`AGENTS.md`); Java in de kern zit in de APK, dus dan is er een nieuwe APK nodig.
+
+## Licentie
+GPL-3.0-or-later, zoals Tools (keuze van Rene, 19-12-2026; later bekijken of een ruimere licentie beter past).

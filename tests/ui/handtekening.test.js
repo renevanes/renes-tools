@@ -3,7 +3,7 @@
 // bestand gebruikt de opslag (Android.pdfSignature*). Licht en donker, 390 en 320 px, en in het Engels.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const path=require('path');const fs=require('fs');
 const src=path.join(__dirname,'../../web');
-const bronnen=[...fs.readdirSync(path.join(src,'src/script')).map(f=>'src/script/'+f),...fs.readdirSync(path.join(src,'src/schermen')).map(f=>'src/schermen/'+f),'src/vensters.html','start.html'];
+const bronnen=[...require('../../tools/webdelen').scripts(false).map(f=>'../'+f),...fs.readdirSync(path.join(src,'src/schermen')).map(f=>'src/schermen/'+f),'src/vensters.html','start.html'];
 for(const f of bronnen){
   if(/\/(02-handtekening|01-testbrug)\.js$/.test(f))continue;
   assert.doesNotMatch(fs.readFileSync(path.join(src,f),'utf8'),/Android\.pdfSignature(Load|Save|Delete)/,f+': gebruik sigLoad/sigSave/sigVraagWeg uit 02-handtekening.js');

@@ -11,7 +11,7 @@ import org.json.JSONObject;
 
 /**
  * Voortgang van het toevoegen van een bestand (boek, document, factuur, afschrift, foto's) voor de balk onderin de app
- * (interface: onVoortgang in 02-patronen.js). Alleen stappen en aantallen, nooit namen of inhoud.
+ * (interface: onVoortgang in kern/web/script/patronen.js). Alleen stappen en aantallen, nooit namen of inhoud.
  * Stappen: "lezen" (bytes van het bestand), "verwerken" (zonder aantal), "opslaan" (onderdelen, bijv. hoofdstukken),
  * "herkennen" (tekstherkenning; met tijd(): gedaan en totaal in milliseconden, de langste duur).
  * Hooguit één bericht per ELKE_MS, behalve bij een nieuwe stap, een nieuw bestand en het einde (close: klaar).

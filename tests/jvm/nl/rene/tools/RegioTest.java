@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+
 import java.util.Calendar;
 import java.util.TimeZone;
 
@@ -91,7 +93,7 @@ public class RegioTest {
             check(Facturen.gepland(lev, utc("2026-10-24T20:00:00Z"), true, ams) == utc("2026-10-25T00:30:00Z"), "facturen 02:30 op de dag van de wintertijd: de eerste keer");
             check(Facturen.gepland(lev, utc("2027-03-27T20:00:00Z"), true, ams) == utc("2027-03-28T01:30:00Z"), "facturen 02:30 op de dag van de zomertijd: 03:30");
         } catch (Exception e) { check(false, "facturen: " + e); }
-        // Met dezelfde regels als de interface (02-regio.js): overal waar het moment geldig is, geeft heen en terug hetzelfde
+        // Met dezelfde regels als de interface (kern/web/script/regio.js): overal waar het moment geldig is, geeft heen en terug hetzelfde
         String[] zones = {"America/New_York", "Europe/Amsterdam", "Pacific/Kiritimati", "Pacific/Pago_Pago", "Australia/Lord_Howe", "Asia/Kathmandu"};
         int wrong = 0;
         for (String z : zones) {

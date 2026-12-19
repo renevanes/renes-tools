@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -15,7 +17,7 @@ import java.util.regex.Pattern;
 
 /**
  * Thema van de app: Systeem (zoals de telefoon), Licht, Donker, Automatisch op tijd of van zonsondergang tot
- * zonsopkomst. De interface (web/src/script/02-thema.js) rekent alles uit en geeft hier de keuze door, bij "zon" met
+ * zonsopkomst. De interface (kern/web/script/thema.js) rekent alles uit en geeft hier de keuze door, bij "zon" met
  * een rooster van wissels voor de komende weken (op de telefoon berekend, zonder internet). Java gebruikt het alleen
  * waar de interface nog niet draait: de achtergrond bij het opstarten (geen witte flits 's avonds), de Telefoon-skin
  * (HomeActivity.isNight) en de neutrale versie. Widgets en meldingen volgen gewoon de telefoon.

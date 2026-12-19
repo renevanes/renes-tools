@@ -15,7 +15,7 @@ public class PodcastLosTest {
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
     static String lees(String naam) throws Exception {
-        return new String(Files.readAllBytes(new File("app/src/nl/rene/tools/" + naam + ".java").toPath()), StandardCharsets.UTF_8);
+        return new String(Files.readAllBytes(BronCode.van(naam).toPath()), StandardCharsets.UTF_8);
     }
 
     static int tel(String s, String patroon) { Matcher m = Pattern.compile(patroon).matcher(s); int n = 0; while (m.find()) n++; return n; }

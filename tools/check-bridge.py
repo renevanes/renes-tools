@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Controleert dat de interface alleen Android-functies aanroept die echt bestaan.
 
-- web/src (de app): elke Android.xxx moet een @JavascriptInterface in MainActivity.java of een van de *Bridge.java zijn
+- web/src en kern/web (de app): elke Android.xxx moet een @JavascriptInterface in MainActivity.java of een van de *Bridge.java zijn
   en ook in de test-brug (script/01-testbrug.js) staan, anders werken de tests met iets wat de app niet heeft.
 - web/start.html (telefoon-skin): elke Android.xxx moet in HomeActivity.java staan.
 Uitzonderingen: aanroepen die achter `typeof Android.xxx === 'function'` staan (bewust optioneel).
@@ -18,7 +18,7 @@ def optional(text):
     return set(re.findall(r"typeof\s+Android\.(\w+)\s*[!=]==?\s*'function'", text))
 main = bridge('app/src/nl/rene/tools/BeveiligingBridge.java') | bridge('app/src/nl/rene/tools/CpapBridge.java') | bridge('app/src/nl/rene/tools/ReadAloudBridge.java') | bridge('app/src/nl/rene/tools/BetalenBridge.java') | bridge('app/src/nl/rene/tools/FotoBridge.java') | bridge('app/src/nl/rene/tools/DocLezerBridge.java') | bridge('app/src/nl/rene/tools/PakketBridge.java') | bridge('app/src/nl/rene/tools/McpBridge.java') | bridge('app/src/nl/rene/tools/ReisBridge.java') | bridge('app/src/nl/rene/tools/BestandenBridge.java') | bridge('app/src/nl/rene/tools/KlembordBridge.java') | bridge('app/src/nl/rene/tools/VeiligOpenenBridge.java') | bridge('app/src/nl/rene/tools/NieuwsBridge.java') | bridge('app/src/nl/rene/tools/EreaderBridge.java') | bridge('app/src/nl/rene/tools/ToilettenBridge.java') | bridge('app/src/nl/rene/tools/MasterBridge.java') | bridge('app/src/nl/rene/tools/MainActivity.java') | bridge('app/src/nl/rene/tools/FeatureBridge.java') | bridge('app/src/nl/rene/tools/PodcastBridge.java') | bridge('app/src/nl/rene/tools/PlayerBridge.java') | bridge('app/src/nl/rene/tools/SpotifyBridge.java') | bridge('app/src/nl/rene/tools/VpnBridge.java') | bridge('app/src/nl/rene/tools/LocBridge.java') | bridge('app/src/nl/rene/tools/AiBridge.java') | bridge('app/src/nl/rene/tools/SleepBridge.java') | bridge('app/src/nl/rene/tools/CheckinBridge.java') | bridge('app/src/nl/rene/tools/ApparatenBridge.java') | bridge('app/src/nl/rene/tools/AgendaBridge.java') | bridge('app/src/nl/rene/tools/SignalenBridge.java') | bridge('app/src/nl/rene/tools/GebruikBridge.java') | bridge('app/src/nl/rene/tools/FacturenBridge.java') | bridge('app/src/nl/rene/tools/BankBridge.java')
 home = bridge('app/src/nl/rene/tools/HomeActivity.java')
-web = ''.join(read(os.path.relpath(p, root)) for p in sorted(glob.glob(os.path.join(root, 'web/src/script/*.js'))) if not p.endswith('01-testbrug.js'))
+web = ''.join(read(os.path.relpath(p, root)) for p in sorted(glob.glob(os.path.join(root, 'web/src/script/*.js')) + glob.glob(os.path.join(root, 'kern/web/script/*.js'))) if not p.endswith('01-testbrug.js'))  # ook de kern
 web += ''.join(read(os.path.relpath(p, root)) for p in sorted(glob.glob(os.path.join(root, 'web/src/schermen/*.html'))))
 web += read('web/src/vensters.html') + read('web/src/speler.html') + read('web/src/body-begin.html')
 mock_src = read('web/src/script/01-testbrug.js')

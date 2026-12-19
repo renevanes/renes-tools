@@ -1,7 +1,7 @@
 // Geen lange pagina's (wens van Rene, 18-12-2026, voor alles, ook nieuwe tools: "geen lange pagina's of lange lijsten
 // die scrollen vereisen"). Deze bewaker loopt elk scherm langs met de gegevens van de testbrug en faalt als een scherm
 // hoger wordt dan anderhalve schermhoogte (390×844), en op "Meer tonen" in de code: een lijst met gegevens krijgt
-// pagina's (uiPagDeel/uiPagTot in 02-patronen.js), een lang scherm tabbladen (data-kaarttabs) of eigen schermen.
+// pagina's (uiPagDeel/uiPagTot in kern/web/script/patronen.js), een lang scherm tabbladen (data-kaarttabs) of eigen schermen.
 // Een uitzondering staat in UIT met de hoogte van nu en de reden; die mag niet groeien (alleen omlaag bijstellen).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -19,7 +19,8 @@ const UIT = {
 (async () => {
   // 1. Geen "Meer tonen" meer: pagina's in plaats daarvan
   const src = path.join(__dirname, '..', '..', 'web', 'src');
-  const bestanden = [...fs.readdirSync(path.join(src, 'script')).map(f => path.join(src, 'script', f)),
+  const wd = require('../../tools/webdelen');
+  const bestanden = [...wd.scripts(false).map(f => path.join(wd.ROOT, f)),
     ...fs.readdirSync(path.join(src, 'schermen')).map(f => path.join(src, 'schermen', f))];
   const meer = [];
   for (const f of bestanden) fs.readFileSync(f, 'utf8').split('\n').forEach((r, i) => {
@@ -27,7 +28,8 @@ const UIT = {
   });
   ok(!meer.length, 'geen "Meer tonen" in de interface (gebruik pagina\'s: uiPagDeel) ' + meer.join(' '));
   // Ook niet in de vensters van Java (de wachtwoordmanager e.d.): daar LijstPagina
-  const java = path.join(__dirname, '..', '..', 'app', 'src', 'nl', 'rene', 'tools'), meerJava = [];
+  const meerJava = [];
+  for (const java of [path.join(__dirname, '..', '..', 'app', 'src', 'nl', 'rene', 'tools'), path.join(__dirname, '..', '..', 'kern', 'java', 'nl', 'rene', 'kern')])
   for (const f of fs.readdirSync(java).filter(f => f.endsWith('.java'))) fs.readFileSync(path.join(java, f), 'utf8').split('\n').forEach((r, i) => {
     if (/"(Meer tonen|Show more)/.test(r) && !/^\s*(\/\/|\/\*|\*)/.test(r)) meerJava.push(f + ':' + (i + 1));
   });

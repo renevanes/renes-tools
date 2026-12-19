@@ -51,7 +51,7 @@ public class AppDataTest {
         TreeSet<String> prefs = new TreeSet<>(), roots = new TreeSet<>();
         Pattern pp = Pattern.compile("getSharedPreferences\\(\"([A-Za-z0-9_]+)\""), pc = Pattern.compile("static final String PREFS\\s*=\\s*\"([A-Za-z0-9_]+)\"");
         Pattern pf = Pattern.compile("getFilesDir\\(\\),\\s*\"([^\"]+)\"");
-        File[] javas = src.listFiles((d, n) -> n.endsWith(".java"));
+        File[] javas = BronCode.java();
         check(javas != null && javas.length > 100, "broncode gevonden (" + (javas == null ? 0 : javas.length) + " bestanden)");
         for (File f : javas) {
             String t = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);

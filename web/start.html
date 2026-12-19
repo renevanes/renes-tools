@@ -883,7 +883,7 @@ function openDrawer(){ if (MODE === 'today') { Android.openDrawer(); return; } c
 function closeDrawer(){ document.body.classList.remove('drawer-on'); $('#q').value = ''; $('#q').blur(); ovCheck(); }
 $('#hint').onclick = () => openDrawer();
 
-/* ---------- Regio en taal (zoals de app die doorgaf, zie web/src/script/02-regio.js en Regio.java) ----------
+/* ---------- Regio en taal (zoals de app die doorgaf, zie kern/web/script/regio.js en Regio.java) ----------
  * Een klein deel van de functies van de app: tijd, datum en temperatuur. Zonder keuze: zoals altijd (nl-NL, 24 uur, °C); in het Engels en-GB. */
 let skRgC = null, skRgT = 0;
 function skRg(){

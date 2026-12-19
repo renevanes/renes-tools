@@ -92,7 +92,7 @@ $AAPT2 link -I $ANDROID_JAR --manifest app/AndroidManifest.xml -A $B/assets \
 # Fouten stoppen de bouw meteen (de uitvoer wordt alleen gefilterd op de JAVA_TOOL_OPTIONS-melding)
 run() { local log=$B/step.log; "$@" > $log 2>&1; local c=$?; grep -v JAVA_TOOL_OPTIONS $log || true; return $c; }
 run javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath $ANDROID_JAR:$BT/core-lambda-stubs.jar \
-  -classpath "$VOICE_CP:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find app/src $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
+  -classpath "$VOICE_CP:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find app/src kern/java $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
 run java -cp $BT/lib/d8.jar com.android.tools.r8.D8 --release --min-api 24 --lib $ANDROID_JAR \
   --output $B/dex app/ocr/tesseract4android.jar "${VOICE_JARS[@]}" "${KEEPASS_JARS[@]}" $(find $B/classes -name '*.class') || { echo "d8 mislukt"; exit 1; }
 (cd $B/dex && zip -q -j ../base.apk classes*.dex)

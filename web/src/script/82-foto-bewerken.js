@@ -6,7 +6,7 @@
  * rechtop en verbetert de belichting. Ook bij een nieuwe kaartfoto in Stamgegevens (een voorstel op het documentkaartje,
  * met Toepassen) en bij ID-kopie (meteen toegepast; Bijsnijden en rechtzetten om het aan te passen of terug te draaien). */
 const fob = { sessie: '', naam: '', src: '', ops: null, uit: '', bezig: false, nr: 0 };
-// De vaste set bij een foto (02-beeldzoom.js): vergroten en Bewerken
+// De vaste set bij een foto (kern/web/script/beeldzoom.js): vergroten en Bewerken
 fob.bz = beeldZoom($('#fob-kijk'), { balk: $('#fob-zoom'), id: 'fob-zoom', knoppen: [{ id: 'fob-bewerk', tekst: t('Bewerken'), icoon: 'crop', actie: () => fobBewerk() }] });
 function fobVoorstelAan(){ return store.get('fotoVoorstel', true) !== false; }
 function fobSoort(){ const v = store.get('fotoSoort', 'doc'); return ['doc', 'idkaart', 'paspoort', 'foto'].includes(v) ? v : 'doc'; }

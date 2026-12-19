@@ -252,7 +252,7 @@ details.card.setup>summary .setup-h{flex:1;min-width:0;font-size:15px;font-weigh
 .sig-rij{gap:8px;flex-wrap:wrap}.sig-rij .sel{flex:1;min-width:0}
 #sig-fout:empty,#sig-status:empty,#sig-bewaar-rij[hidden],#sig-foto[hidden]{display:none}#sig-status{margin:8px 0 0}
 .sig-stand{margin:8px 0 0}.sig-stand .mini{float:none}.sig-stand .sig-papier{max-width:320px;margin:4px 0 8px}
-/* Wachten op de plek waar je iets startte (uiWacht in 02-patronen.js): één regel waarom, met een balk. */
+/* Wachten op de plek waar je iets startte (uiWacht in kern/web/script/patronen.js): één regel waarom, met een balk. */
 .ui-wacht{margin:10px 0}.ui-wacht[hidden]{display:none}.ui-wacht-t{display:block;font-size:14px;color:var(--muted)}.ui-wacht .upd-prog{margin-top:6px}
 /* Een statusregel waarop je wacht (uiWachtTekst): een balk eronder die heen en weer loopt (transform: loopt ook als de app even rekent). */
 .wacht:not(button){position:relative;overflow:hidden;padding-bottom:12px}span.wacht,small.wacht,b.wacht{display:block}:is(span,small,b,em,i,strong)[data-wachtauto]{display:inline-block;vertical-align:bottom}
@@ -269,7 +269,7 @@ button.wacht[data-icon]::before,#sheet-acts button.wacht::before,.big.wacht[data
 .dg-item{padding:10px 0;border-top:1px solid var(--line)}.dg-kop{margin:0 0 8px}.dg-kop small{display:block;color:var(--muted);margin-top:2px}
 .dg-item .mini{min-height:44px}.dg-tekst{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:50vh;overflow:auto;margin:8px 0 0}
 
-/* Beeld vergroten (script/02-beeldzoom.js): het kader, de inhoud en de balk met − / 1× / + */
+/* Beeld vergroten (kern/web/script/beeldzoom.js): het kader, de inhoud en de balk met − / 1× / + */
 .bz-kijk{max-width:100%;scrollbar-width:none;touch-action:pan-y}.bz-kijk::-webkit-scrollbar{display:none}
 .bz-kijk.zoom{overflow:auto;touch-action:none;border-radius:6px;background:var(--hi)}
 .bz-kijk.zoom .bz-inhoud{max-width:none;flex:none}
@@ -289,12 +289,12 @@ details.tg-groep>summary::after{content:"";width:20px;height:20px;flex:none;back
 details.tg-groep[open]>summary::after{transform:rotate(180deg)}
 details.tg-groep>summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:8px}
 .pm-code{font-size:32px;font-weight:700;letter-spacing:2px;text-align:center;margin:12px 0;user-select:all}.pm-rij{margin:8px 0}.pm-rij small{display:block;color:var(--muted)}.hdr h1{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.hdr .nav-meld{color:var(--muted)}.hdr .nav-meld[hidden]{display:none}.pm-stand{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:12px;font-size:13px;background:var(--chip);color:var(--on-chip)}.pm-st-klaar,.pm-st-vraag{background:var(--tonal);color:var(--ink)}.pm-rij .mini{margin-top:4px}
-/* Documentpagina met de vaste zoomset (docZoom in 02-beeldzoom.js) */
+/* Documentpagina met de vaste zoomset (docZoom in kern/web/script/beeldzoom.js) */
 .doc-kijk{margin:12px 0}.doc-kijk>.bz-inhoud{margin:0}
 .doc-kijk.zoom{border:1px solid var(--outline)}
 .doc-kijk.zoom .bz-inhoud>canvas{height:100%}
 .doc-kijk:has(>[hidden]),.doc-kijk:has(>[hidden])+.bz-balk{display:none}
-/* Pagina's onder een lijst (uiPagDeel, 02-patronen.js) */
+/* Pagina's onder een lijst (uiPagDeel, kern/web/script/patronen.js) */
 .ui-pager .ui-pag-tel{flex-basis:100%;text-align:center;color:var(--muted);font-size:13px;margin-top:2px}
 .ui-pager[hidden]{display:none}
 .kt-paneel > .flabel.stgl:first-child{display:none}

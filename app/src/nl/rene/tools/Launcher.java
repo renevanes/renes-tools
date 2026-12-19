@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+
 import android.Manifest;
 import android.app.AlarmManager;
 import android.content.ComponentName;

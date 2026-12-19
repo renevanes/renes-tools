@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.JsonFileStore;
+import nl.rene.kern.Regio;
+
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;

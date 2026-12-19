@@ -210,7 +210,7 @@ function renderHome(){
     delen.forEach(([name], i) => {
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'home-gtab-' + i;
       b.dataset.g = name; b.setAttribute('aria-controls', 'home-g-' + i); b.setAttribute('aria-selected', i === kies ? 'true' : 'false');
-      b.tabIndex = i === kies ? 0 : -1; b.textContent = name; // vertaalt de observer (02-taal.js), ook na een andere taal
+      b.tabIndex = i === kies ? 0 : -1; b.textContent = name; // vertaalt de observer (kern/web/script/taal.js), ook na een andere taal
       lijst.appendChild(b);
     });
     wrap.appendChild(lijst); box.appendChild(wrap);

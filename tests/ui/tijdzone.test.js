@@ -1,4 +1,4 @@
-// Tijdzone (Instellingen → Regio en taal → Tijdzone, web/src/script/02-regio.js en 43-regio-en-taal.js): de telefoon staat
+// Tijdzone (Instellingen → Regio en taal → Tijdzone, kern/web/script/regio.js en 43-regio-en-taal.js): de telefoon staat
 // op Europe/Amsterdam (Playwright timezoneId, nagebootste klok), de app op een andere zone (America/New_York, en voor de
 // daggrens Pacific/Kiritimati, UTC+14, en Pacific/Pago_Pago, UTC−11). Dan rekent de hele app in die zone: vandaag en
 // gisteren, de radiowekker (veld en "Gaat af"), de slaaptimer, check-in, invoervelden, het thema op tijd en de

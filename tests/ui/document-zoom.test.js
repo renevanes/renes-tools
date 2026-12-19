@@ -1,4 +1,4 @@
-// Documentpagina's vergroten met één vaste set (docZoom, 02-beeldzoom.js; wens van Rene 17-12-2026): de PDF-bewerker,
+// Documentpagina's vergroten met één vaste set (docZoom, kern/web/script/beeldzoom.js; wens van Rene 17-12-2026): de PDF-bewerker,
 // het voorbeeld van Formulieren, Vergelijken en Bonnetjes. Knoppen − / 1× / +, dubbeltikken, schuiven als hij vergroot is,
 // en in de bewerker sleept één vinger op een toevoeging nog steeds de toevoeging.
 const { chromium } = require('playwright');

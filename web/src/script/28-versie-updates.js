@@ -4,6 +4,8 @@ function renderInfo(){
   const v = ver();
   $('#i-ver').textContent = v.webName + ' (' + v.webCode + ')';
   $('#i-app').textContent = v.appName + ' (' + v.appCode + ')';
+  // Versie van de gedeelde kern (kern/VERSION): in de interface, en in de app als die anders is (oude APK)
+  $('#i-kern').textContent = v.kern && v.kern !== KERN_VERSIE ? t('{web}, in de app {app}', { web: KERN_VERSIE, app: v.kern }) : KERN_VERSIE;
   $('#i-android').textContent = v.android;
   // Publiceren en tests: alleen met een app die het kan ophalen, en niet in de Play-versie
   const gk = $('#i-gh-kaart'); if (gk) gk.hidden = isPlay() || typeof Android.githubStatus !== 'function';

@@ -44,7 +44,7 @@ python3 play/config.py "$B/gen/PlayFeatures.java"
   --min-sdk-version 24 --target-sdk-version 36 --java "$B/gen" -o "$B/cloudsessie/base.apk" "$B/cloudsessie/res.zip"
 # shellcheck disable=SC2046
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR:$BT/core-lambda-stubs.jar" \
-  -classpath "$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d "$B/classes" $(find app/src "$B/gen" -name '*.java') 2>&1 | grep -v "^Picked up" || true
+  -classpath "$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d "$B/classes" $(find app/src kern/java "$B/gen" -name '*.java') 2>&1 | grep -v "^Picked up" || true
 [ -f "$B/classes/nl/rene/tools/MainActivity.class" ] || { echo "✗ javac mislukt (zie boven)"; exit 1; }
 anon=0
 for f in "$B"/classes/nl/rene/tools/*.class; do

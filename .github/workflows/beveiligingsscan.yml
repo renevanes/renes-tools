@@ -6,7 +6,7 @@ name: Beveiligingsscan
 on:
   workflow_call:            # Volledige controle (volledige-controle.yml), 2x per dag op main
   pull_request:
-    paths: ['app/**', 'web/**', 'tools/llm/**']
+    paths: ['app/**', 'kern/**', 'web/**', 'tools/llm/**']
   schedule:
     - cron: '17 4 * * 1'   # maandag 04:17 UTC
   workflow_dispatch:

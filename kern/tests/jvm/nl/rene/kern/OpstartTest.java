@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 /** Opstarttijden: alleen vaste stapnamen en milliseconden (de telefoontest leest deze regel uit logcat). */
 public class OpstartTest {

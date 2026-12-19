@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.WebUpdateStore;
+
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

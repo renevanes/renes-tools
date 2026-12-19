@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 /** Zoeken op losse woorden: alle woorden, in elke volgorde, ongeacht hoofdletters. */
 public class ZoekWoordenTest {

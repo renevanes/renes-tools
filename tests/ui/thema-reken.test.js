@@ -1,8 +1,8 @@
-// Thema: het rekenwerk uit 02-thema.js, zonder browser. Zonsopkomst en -ondergang in Rotterdam (binnen 3 minuten van
+// Thema: het rekenwerk uit kern/web/script/thema.js, zonder browser. Zonsopkomst en -ondergang in Rotterdam (binnen 3 minuten van
 // gepubliceerde tijden), de poolstreken, het venster over middernacht en de keuze licht/donker.
 process.env.TZ = 'Europe/Amsterdam';
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '..', '..', 'web', 'src', 'script', '02-thema.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', '..', 'kern', 'web', 'script', 'thema.js'), 'utf8');
 const pure = src.split('/* ---------- in de app ---------- */')[0];
 const T = vm.runInNewContext(pure + ';({ thMin, thSun, thTrans, thDecide, thClean, thDay })', {});
 const errs = [];

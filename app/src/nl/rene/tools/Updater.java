@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.UpdateDownload;
+import nl.rene.kern.WebUpdateStore;
+
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;

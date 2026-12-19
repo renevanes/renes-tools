@@ -50,6 +50,7 @@ python3 play/config.py $B/gen/PlayFeatures.java
 
 # 2. Java-bron (kopie) met de nieuwe providernamen
 cp -r app/src/. $B/src/
+cp -r kern/java/. $B/src/
 while read -r oud nieuw; do
   grep -rl --include='*.java' "\"$oud\"" $B/src | xargs -r sed -i "s/\"${oud//./\\.}\"/\"$nieuw\"/g" || true
 done < $B/authorities.txt

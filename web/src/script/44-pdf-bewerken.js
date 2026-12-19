@@ -165,7 +165,7 @@ function pdfEditRemove(){ if(pdfBusy||pdfEd.selected<0)return;pdfEditRemember();
 function pdfEditUndo(){ if(pdfBusy||!pdfEd.undo.length)return;pdfEd.items=JSON.parse(pdfEd.undo.pop());pdfEditSelect(-1); }
 function pdfEditDiscard(){ if(!pdfEd.items.length)return;askConfirm('Toevoegingen wissen?','Verwijdert alle toevoegingen op alle pagina’s van deze werkkopie.','Wissen',()=>{pdfEditRemember();pdfEd.items=[];pdfEditSelect(-1);}); }
 function pdfEditPoint(event,canvas){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))];}
-// Vergroten met de vaste set (docZoom, 02-beeldzoom.js): één vinger is van dit scherm (een toevoeging slepen); raakt hij
+// Vergroten met de vaste set (docZoom, kern/web/script/beeldzoom.js): één vinger is van dit scherm (een toevoeging slepen); raakt hij
 // geen toevoeging, dan schuift de vergrote pagina (bz.schuif). Een tweede vinger knijpt en breekt het slepen af.
 pdfEd.bz=docZoom($('#pdf-edit-paper'),{id:'pdf-edit-zoom',eenVinger:false,dubbel:()=>pdfEd.selected<0,
   gebaar:()=>{const d=pdfEd.drag;if(d&&d.moved){pdfEd.items=JSON.parse(d.snapshot);pdfEditSelect(pdfEd.selected);}pdfEd.drag=null;}});

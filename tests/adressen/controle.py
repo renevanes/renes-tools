@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Vangnet: vaste adressen in de code van de app gaan via https.
 
-Zoekt in de broncode van de app (app/ en web/, zonder web/vendor/ en het gegenereerde web/index.html) naar elk vast
+Zoekt in de broncode van de app (app/, kern/ en web/, zonder web/vendor/ en het gegenereerde web/index.html) naar elk vast
 adres met een onversleuteld schema (http://, ws://, ftp://) en een vaste naam erachter. Zo'n adres mag alleen als het
 met een reden in tests/adressen/lijst.json staat:
 - "namen": een naam die overal mag (XML-namespaces en parserinstellingen die nooit opgehaald worden, het toestel zelf);
@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LIJST = Path(__file__).resolve().parent / 'lijst.json'
-MAPPEN = ('app', 'web')
+MAPPEN = ('app', 'kern', 'web')
 SOORTEN = {'.java', '.kt', '.js', '.mjs', '.html', '.htm', '.css', '.json', '.xml', '.svg'}
 OVERSLAAN = ('web/vendor/', 'web/index.html')
 # Schema zonder versleuteling (ook http:\/\/ zoals in JSON), gevolgd door het hele adresdeel tot pad, vraag of einde

@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -6,26 +6,26 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /** JSON veilig vervangen, met een vorige leesbare versie; onleesbaar is nooit hetzelfde als leeg. */
-final class JsonFileStore {
+public final class JsonFileStore {
     private JsonFileStore() { }
     private static final long MAX = 30_000_000L;
-    interface Validator { void check(String text) throws Exception; }
+    public interface Validator { void check(String text) throws Exception; }
     private static File backup(File f) { return new File(f.getPath() + ".bak"); }
-    static boolean exists(File file) {
+    public static boolean exists(File file) {
         for (String suffix : new String[]{"", ".bak", ".tmp", ".bak.tmp", ".beschadigd"})
             if (new File(file.getPath() + suffix).exists()) return true;
         return false;
     }
 
     /** Een bewuste wisactie moet ook alle herstel- en tijdelijke kopieën verwijderen. */
-    static void delete(File file) throws IOException {
+    public static void delete(File file) throws IOException {
         for (String suffix : new String[]{".bak", ".bak.tmp", ".tmp", ".beschadigd", ""}) {
             File part = new File(file.getPath() + suffix);
             if (part.exists() && !part.delete()) throw new IOException("Wissen lukt niet: " + part.getName());
         }
     }
 
-    static String read(File file, Validator validator) throws Exception {
+    public static String read(File file, Validator validator) throws Exception {
         File bak = backup(file);
         if (!file.exists() && !bak.exists()) return "{}";
         try { return checked(file, validator); }
@@ -39,7 +39,7 @@ final class JsonFileStore {
         String text = WebUpdateStore.text(file, MAX); validator.check(text); return text;
     }
 
-    static void write(File file, String value, Validator validator) throws Exception {
+    public static void write(File file, String value, Validator validator) throws Exception {
         validator.check(value);
         boolean existed = file.exists() || backup(file).exists();
         String previous = existed ? read(file, validator) : null; // weigert een onleesbaar bestand door een lege verzameling te vervangen
@@ -58,7 +58,7 @@ final class JsonFileStore {
     }
 
     /** Tijdelijke waarnemingen: ook de herstelkopie bevat uitsluitend de huidige, al gesnoeide inhoud. */
-    static void writeCurrent(File file, String value, Validator validator) throws Exception {
+    public static void writeCurrent(File file, String value, Validator validator) throws Exception {
         validator.check(value);
         if (exists(file)) read(file, validator); // onleesbare opslag nooit als leeg behandelen
         File parent = file.getParentFile();

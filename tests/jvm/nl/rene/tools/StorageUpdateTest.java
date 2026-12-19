@@ -1,5 +1,9 @@
 package nl.rene.tools;
 
+import nl.rene.kern.JsonFileStore;
+import nl.rene.kern.UpdateDownload;
+import nl.rene.kern.WebUpdateStore;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;

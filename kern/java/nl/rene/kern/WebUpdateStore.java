@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -11,24 +11,24 @@ import java.util.Properties;
 import java.util.UUID;
 
 /** Complete, onveranderlijke interfaceversies; één atomair vervangen verwijzing kiest de actieve versie. */
-final class WebUpdateStore {
-    static final long MAX_FILE = 30_000_000L;
-    final File root;
+public final class WebUpdateStore {
+    public static final long MAX_FILE = 30_000_000L;
+    public final File root;
     private Snapshot cached;
 
-    static final class Snapshot {
-        final File dir;
-        final int code, nativeLevel;
-        final String name;
-        final String htmlHash, startHash;
+    public static final class Snapshot {
+        public final File dir;
+        public final int code, nativeLevel;
+        public final String name;
+        public final String htmlHash, startHash;
         Snapshot(File dir, int code, String name, int nativeLevel, String htmlHash, String startHash) {
             this.dir = dir; this.code = code; this.name = name; this.nativeLevel = nativeLevel;
             this.htmlHash = htmlHash; this.startHash = startHash;
         }
-        File html() { return new File(dir, "index.html"); }
-        File start() { return new File(dir, "start.html"); }
-        String readHtml() throws Exception { return verified(html(), htmlHash); }
-        String readStart() throws Exception { return startHash.isEmpty() ? null : verified(start(), startHash); }
+        public File html() { return new File(dir, "index.html"); }
+        public File start() { return new File(dir, "start.html"); }
+        public String readHtml() throws Exception { return verified(html(), htmlHash); }
+        public String readStart() throws Exception { return startHash.isEmpty() ? null : verified(start(), startHash); }
         private static String verified(File file, String expected) throws Exception {
             byte[] data = bytes(file, MAX_FILE);
             if (!hash(data).equals(expected)) throw new IOException("De interfaceversie is beschadigd");
@@ -36,9 +36,9 @@ final class WebUpdateStore {
         }
     }
 
-    WebUpdateStore(File root) { this.root = root; }
+    public WebUpdateStore(File root) { this.root = root; }
 
-    synchronized Snapshot current() {
+    public synchronized Snapshot current() {
         if (cached != null) return cached;
         String[] ids = pointers();
         for (String id : ids) {
@@ -47,7 +47,7 @@ final class WebUpdateStore {
         }
         return null; // een onvolledige versie nooit laden; de aanroeper valt terug op de gebundelde interface
     }
-    synchronized Snapshot refresh() { cached = null; alle = null; return current(); }
+    public synchronized Snapshot refresh() { cached = null; alle = null; return current(); }
 
     /** Alle complete versies waar de verwijzing naar wijst (actief eerst), één keer gelezen tot de volgende wissel. */
     private java.util.List<Snapshot> alle;
@@ -61,7 +61,7 @@ final class WebUpdateStore {
     }
 
     /** De actieve versie, maar nooit een versie uit zonder (afgekeurd door de startbewaking): dan de vorige volledige versie, of null. */
-    synchronized Snapshot current(java.util.Set<Integer> zonder) {
+    public synchronized Snapshot current(java.util.Set<Integer> zonder) {
         if (zonder == null || zonder.isEmpty()) return current();
         if (cached != null && !zonder.contains(cached.code)) return cached;
         for (Snapshot s : alle()) if (!zonder.contains(s.code)) return s;
@@ -69,7 +69,7 @@ final class WebUpdateStore {
     }
 
     /** Klaarzetten heeft geen invloed op de actieve versie, ook niet als het proces hierna stopt. */
-    synchronized Snapshot stage(int code, String name, int nativeLevel, byte[] html, byte[] start) throws Exception {
+    public synchronized Snapshot stage(int code, String name, int nativeLevel, byte[] html, byte[] start) throws Exception {
         if (code <= 0 || nativeLevel < 0 || name == null || !name.matches("\\d{1,4}(\\.\\d{1,4}){0,3}"))
             throw new IOException("Ongeldige interfaceversie");
         if (html == null || html.length == 0 || html.length > MAX_FILE || (start != null && start.length > MAX_FILE))
@@ -92,10 +92,10 @@ final class WebUpdateStore {
     }
 
     /** Code, naam en beide bestanden wisselen samen. De vorige volledige versie blijft voor herstel bestaan. */
-    synchronized void activate(Snapshot next) throws Exception { activate(next, null); }
+    public synchronized void activate(Snapshot next) throws Exception { activate(next, null); }
 
     /** Als vorige versie blijft de nieuwste bewaard die niet in zonder staat: een afgekeurde versie is geen herstelkopie. */
-    synchronized void activate(Snapshot next, java.util.Set<Integer> zonder) throws Exception {
+    public synchronized void activate(Snapshot next, java.util.Set<Integer> zonder) throws Exception {
         Snapshot checked = read(next.dir.getName());
         if (checked == null || !next.dir.getCanonicalFile().equals(checked.dir.getCanonicalFile()))
             throw new IOException("De interfaceversie is niet compleet");
@@ -136,7 +136,7 @@ final class WebUpdateStore {
         } catch (Exception e) { return null; }
     }
 
-    static String text(File f, long max) throws IOException { return new String(bytes(f, max), StandardCharsets.UTF_8); }
+    public static String text(File f, long max) throws IOException { return new String(bytes(f, max), StandardCharsets.UTF_8); }
     private static byte[] bytes(File f, long max) throws IOException {
         if (!f.isFile() || f.length() > max) throw new IOException("Bestand ontbreekt of is te groot");
         try (FileInputStream in = new FileInputStream(f); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
