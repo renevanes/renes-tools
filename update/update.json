@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.417",
-  "versionCode": 418,
-  "nativeLevel": 346,
+  "versionName": "1.418",
+  "versionCode": 419,
+  "nativeLevel": 347,
   "web": "index.html",
-  "webSha256": "e0a19528e1ed977a6470b3d1063111179ef760b25021356b7649fe5ee3f63501",
+  "webSha256": "af906c0fe438953db7a68c9aef911c062000e630786741c1fcf23e48985ccd93",
   "start": "start.html",
-  "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "be86e0dbf69602c669c25c3db0193478285ec45dfaa0b95b10a267451942baad",
+  "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
+  "apkSha256": "0574adc7d7b4abcb120d38a1275af0b1129cc71edf0e59800e8af7e23e37872b",
   "apkBytes": 34152903,
   "changelog": [
+    {
+      "version": "1.418",
+      "date": "2026-12-19",
+      "changes": [
+        "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat Spelletjes en Eigen Cloud het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
+      ]
+    },
     {
       "version": "1.417",
       "date": "2026-12-19",
@@ -161,18 +168,8 @@
         "ID-kopie: na het afvinken van een pagina brengt een knop je naar de pagina die nog nagekeken moet worden.",
         "ID-kopie: de schakelaars voor het watermerk en het voorbeeld tonen weer of ze aan of uit staan."
       ]
-    },
-    {
-      "version": "1.398",
-      "date": "2026-12-17",
-      "changes": [
-        "ID-kopie: na het kiezen van een document verdwijnt het bovenste deel; Pagina toevoegen staat nu bij de pagina's.",
-        "ID-kopie: stap 1 heet Voorbeeld en kan de zwarte vlakken en het watermerk even verbergen, zodat je het origineel ziet.",
-        "ID-kopie: het watermerk kan uit, en je kiest kleur, hoe goed te zien, grootte, dikte, plek (ook herhaald over de pagina) en richting (nieuwe app nodig).",
-        "ID-kopie: elk veld heeft een eigen naam, zoals Pasfoto en Kleine pasfoto."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-418-be86e0dbf696.apk",
-  "webSig2": "ekQdCJpljAV1YFdtuQevIOHCE9LEs2ttCeQ/hH1TNCvKkgusTPd7MyTAM10TERR7NahIEsTmimJ2bnDLwk1puBk2ft1w3d/ciObjv5F5YckK0saNG5xvd5JHtWWrtZOfSRqlXCo+YuGDnuGtUKuD90387/o+XICj6eBSZzIA3JfBCB5av4s8AdPZ6O9U6FAbJ3/Iy41XlKmp0a+13gOifMKErm8Knhv2bLLkpR8dRw+HDvtj83QlrKxpRSjB7ErvtCR/7tpHaU7IjIKXuQyy6ZWJa2dc+SJSOYhbLhrdaiVqGRT/k7mKv2dFSLCwcwlIB1FRGKLmkIqpBDS7O2VAultjy6xLi+TtmoCpv+FzNqBbjexkysmiipTr4FXBbB+eu7Xp71OfkWHkMO3PZe10+Y9gJ30rVNPGKMhlQgDpqsNp76/eg9gahJO/mP/n/mdzd3UeI8SjB4GHRYdh++W6Q2bLm7Otk/xkV5zKUjzm6bg/JPProHnfc7R+PDlLFxrS"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-419-0574adc7d7b4.apk",
+  "webSig2": "WAJgNfNCZxoVnHwNbRZEMsG0J8USI0BLzU6fvg9w73eunAaUsLLd3d2Q+sEc8NZoiNm7CmVdZp3piiY6dCeX7xhpDGNJYzDqI3n++8sUTFtYHk9VJwpthGUrKSxZ9hnGVYhngu61b3zrc3m8/KqNkEyb7KHIvp7rgBjCbSZl9jc1xT4zIrmSoVEiKCBN4M1ayf7Fny/t0XTlTE5Pke2cACjP+vh+c5Cu8dj3lYLvSqt982+9e86R8rmSs+f9QHj3g8mMsTIFL1cjHDKJgacb5H2c0cVXZ69H8tsLhllrKCYN2hbn03gh761C8lzyY+E5d0bqdOsWWTtIwPu1zLy8sKcunNg3McKTPeBBR4PE2XbHb1W1Kzyj9NN40VqOacPMpxas8NzrHTnk5OnK3mSK1ot1bJv5yKrlE333YpFrjAXRk1LRqq3/+gq6ocDZnymzfONQnYGWfP54Yi659ifireM35HqHmmgznsvjAEbeQ/cusIRvh8lAbmicIlJhFxbQ"
 }

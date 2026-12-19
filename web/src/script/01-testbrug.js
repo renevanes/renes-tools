@@ -212,7 +212,7 @@ if (!window.Android) window.Android = (function(){
     nieuwsInlogStand(id){ return JSON.stringify({ koekjes: this._nwKoek[id] || 0 }); },
     /* Het venster voor de cookiekeuze: de test zet _nw.cookie zelf en roept onResumeApp aan, zoals na het sluiten. */
     nieuwsCookies(id){ const s = this._nwInit(); s.calls.push(['cookies', id]); return id === 'tweakers' ? '' : 'Bijwerken lukt niet'; },
-    version(){ return JSON.stringify({appName:VERSION_NAME,appCode:VERSION_CODE,nativeLevel:1,webName:VERSION_NAME,webCode:VERSION_CODE,android:'test',sdk:0,play:!!window.__testPlay,playTools:['notes','pdf','radio','podcasts','masterdata'],apkKlaar:this._apkKlaar||''}); },
+    version(){ return JSON.stringify({appName:VERSION_NAME,appCode:VERSION_CODE,nativeLevel:1,webName:VERSION_NAME,webCode:VERSION_CODE,kern:KERN_VERSIE,android:'test',sdk:0,play:!!window.__testPlay,playTools:['notes','pdf','radio','podcasts','masterdata'],apkKlaar:this._apkKlaar||''}); },
     lastManifest:()=>'null',
     _updVz: { aan: true, wifi: true, zet: 0 },
     updVanzelf(){ return JSON.stringify({ aan: this._updVz.aan, wifi: this._updVz.wifi }); },

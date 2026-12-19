@@ -37,7 +37,7 @@ public class PlannenTest {
         // 2. Geen enkele taak meer plannen via de hoofdthread (a.h.post / h.post met schedule)
         Pattern p = Pattern.compile("\\bh\\.post\\(\\s*\\(\\)\\s*->\\s*\\{?\\s*(?:try\\s*\\{\\s*)?(?:(\\w+Job)\\.)?schedule\\(");
         List<String> fout = new ArrayList<>();
-        File[] files = new File("app/src/nl/rene/tools").listFiles((d, n) -> n.endsWith(".java"));
+        File[] files = BronCode.java();
         check(files != null && files.length > 100, "broncode gevonden");
         if (files != null) for (File f : files) {
             String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
@@ -54,7 +54,7 @@ public class PlannenTest {
 
         // 2b. Een taak die in onStartJob zichzelf herplant en false teruggeeft, plant pas daarna (plannenNa)
         for (String f : new String[]{"ToilettenJob"}) {
-            String s = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/" + f + ".java").toPath()), StandardCharsets.UTF_8);
+            String s = new String(Files.readAllBytes(BronCode.van(f).toPath()), StandardCharsets.UTF_8);
             check(!Pattern.compile("App\\.plannen\\([^;]*schedule\\(ctx\\)\\);\\s*return false").matcher(s).find()
                     && s.contains("App.plannenNa("), f + ": herplannen vóór return false gaat via plannenNa");
         }

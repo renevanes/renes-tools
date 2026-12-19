@@ -210,7 +210,7 @@ function renderHome(){
     delen.forEach(([name], i) => {
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'home-gtab-' + i;
       b.dataset.g = name; b.setAttribute('aria-controls', 'home-g-' + i); b.setAttribute('aria-selected', i === kies ? 'true' : 'false');
-      b.tabIndex = i === kies ? 0 : -1; b.textContent = name; // vertaalt de observer (02-taal.js), ook na een andere taal
+      b.tabIndex = i === kies ? 0 : -1; b.textContent = name; // vertaalt de observer (kern/web/script/taal.js), ook na een andere taal
       lijst.appendChild(b);
     });
     wrap.appendChild(lijst); box.appendChild(wrap);
@@ -279,7 +279,7 @@ function homeTegelPas(){
 })();
 /* ---------- Recent gebruikt: de laatste tools die Rene opende (hoeveel: homeRecentN, Weergave) ----------
  * Alleen welke tool (bijv. "pdf"), geen tijden of wat erin gebeurde; alleen in deze WebView (localStorage rt.homeRecent).
- * Het is gebruik, geen instelling: niet in de interface-instellingen voor Alles back-uppen (WS_SKIP in 02-kern.js).
+ * Het is gebruik, geen instelling: niet in de interface-instellingen voor Alles back-uppen (kernWsSkip in 02-kern.js).
  * Uit in Startscherm aanpassen = niets meer bijhouden en de lijst wissen. Lang indrukken: hetzelfde menu als een tegel. */
 const HOME_RECENT_MAX = 8; // bewaard; hoeveel er staan kies je bij Weergave (homeRecentN)
 function homeRecentList(){ const r = store.get('homeRecent', []); return Array.isArray(r) ? r.filter((tk, i, a) => TOOL_TILE[tk] && tk !== 'skin' && a.indexOf(tk) === i).slice(0, HOME_RECENT_MAX) : []; }

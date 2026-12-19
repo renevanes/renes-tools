@@ -1,4 +1,4 @@
-# Beveiligingsscan met CodeQL: Java (app/src) en JavaScript (web/src). 2x per dag op main (via Volledige controle,
+# Beveiligingsscan met CodeQL: Java (app/src, kern/java) en JavaScript (web/src, kern/web). 2x per dag op main (via Volledige controle,
 # keuze van Rene 19-12-2026: niet meer bij elke push), bij pull requests en elke week, zodat nieuwe controles van GitHub ook oude code nalopen. Bevindingen staan onder Security →
 # Code scanning; het wekelijkse onderhoud door een agent lost ze op.
 name: Beveiligingsscan
@@ -6,7 +6,7 @@ name: Beveiligingsscan
 on:
   workflow_call:            # Volledige controle (volledige-controle.yml), 2x per dag op main
   pull_request:
-    paths: ['app/**', 'web/**', 'tools/llm/**']
+    paths: ['app/**', 'kern/**', 'web/**', 'tools/llm/**']
   schedule:
     - cron: '17 4 * * 1'   # maandag 04:17 UTC
   workflow_dispatch:

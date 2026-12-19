@@ -1,4 +1,4 @@
-// Engels als taal (Instellingen → Regio en taal → Taal; web/src/script/02-taal.js, web/src/taal/en.json):
+// Engels als taal (Instellingen → Regio en taal → Taal; kern/web/script/taal.js, web/src/taal/en.json):
 // omschakelen via het scherm, alle schermen in het Engels zonder Nederlandse woorden (behalve gegevens van de testbrug en
 // namen, zie TOEGESTAAN), elke t() met een vertaling, geen tekst die buiten een 360 px breed scherm valt, licht en donker,
 // meldingen en vensters in het Engels, en weer terug naar Nederlands: precies dezelfde tekst als ervoor.

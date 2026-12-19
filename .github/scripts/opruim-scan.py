@@ -76,11 +76,11 @@ def blok_lengte(regels, start):
 
 def main():
     skip = uitzonderingen()
-    js_app = [p for p in bestanden('web/src/script/*.js') if not p.endswith('01-testbrug.js')]
+    js_app = [p for p in bestanden('web/src/script/*.js', 'kern/web/script/*.js') if not p.endswith('01-testbrug.js')]
     html = bestanden('web/src/*.html', 'web/src/schermen/*.html') + ['web/start.html']
-    css = bestanden('web/src/*.css')
-    java = bestanden('app/src/**/*.java')
-    java_tests = bestanden('tests/jvm/**/*.java')
+    css = bestanden('web/src/*.css', 'kern/web/*.css')
+    java = bestanden('app/src/**/*.java', 'kern/java/**/*.java')
+    java_tests = bestanden('tests/jvm/**/*.java', 'kern/tests/jvm/**/*.java')
     ui_tests = bestanden('tests/ui/*.js')
     res = bestanden('app/AndroidManifest.xml', 'app/res/**/*.xml')
 

@@ -451,7 +451,7 @@ async function fbAutoLicht(){
 function fbVlakWeg(alles){ if (!fb.ops.vlakken.length) return; fbBewaarStap(); if (alles) fb.ops.vlakken = []; else fb.ops.vlakken.pop(); fbTeken(); }
 
 /* Slepen: grepen van het vlak, of zwarte vlakken trekken */
-/* ---------- vergroten (02-beeldzoom.js) en kiezen wat je ziet: bewerken of de uitkomst ---------- */
+/* ---------- vergroten (kern/web/script/beeldzoom.js) en kiezen wat je ziet: bewerken of de uitkomst ---------- */
 /** Vergroot tekent de bewerker de foto scherper. */
 function fbToonMax(){ return fb.bz && fb.bz.zoom > 1.2 ? FB_MAX_TOON * 2 : FB_MAX_TOON; }
 /** De maat van de foto zonder zoom: zo breed als past, hooguit 40% van de hoogte van het scherm (het doek wisselt van maat). */

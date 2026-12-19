@@ -39,6 +39,14 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - **Bericht als het klaar is:** zie "Berichten aan Rene" onderaan.
 
 ## Indeling
+- `kern/` — het gedeelde basisframework (keuze van Rene, 19-12-2026: een map in Tools, later eventueel een eigen
+  repository, zodat Spelletjes en Eigen Cloud het kunnen hergebruiken). Eigen versie in `kern/VERSION` (semver, gelijk aan
+  `Kern.VERSIE`; bij elke wijziging in `kern/` omhoog en een regel in `kern/WIJZIGINGEN.md`). Java in
+  `kern/java/nl/rene/kern/` (de app gebruikt het met `import nl.rene.kern.…`), tests in `kern/tests/jvm/`, interface in
+  `kern/web/` (in `volgorde.txt` als `kern:script/…`). **De kern kent de app niet**: geen `nl.rene.tools` en geen namen uit
+  `web/src/script`; wat de kern van de app nodig heeft, gaat via `kernApp`, `kernHaak`/`kernMeld`, `kernWsSkip` en
+  `dialogFocus.lagen` (contract in `kern/LEESMIJ.md`). `tests/kern/controle.py` bewaakt dat (vanuit `run-ui.sh`).
+  Java-bron van de app in een test zoeken: `BronCode.java()` / `BronCode.van(klasse)` (beide mappen).
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).
@@ -80,7 +88,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   (geen `ThreadLocal.withInitial`, `java.util.Base64`, `Long.compareUnsigned`; `registerNetworkCallback` met Handler pas vanaf 26).
 - **Geen anonieme inner classes** en **geneste classes altijd `static`** (ook enums en `LruCache`-subclasses): D8 crasht er
   anders op. Lambda's mogen wel. Controle na het bouwen:
-  `for f in build/classes/nl/rene/tools/*.class; do javap -v "$f" | grep -q "<no name>" && echo ANON $f; done`
+  `for f in build/classes/nl/rene/{tools,kern}/*.class; do javap -v "$f" | grep -q "<no name>" && echo ANON $f; done`
   (een geneste klasse die een generieke interface doet, zoals `DnsWachtTunnel$Antwoord` met `DnsResolver.Callback<byte[]>`,
   geeft hier ook een treffer door de parameters van de overbrugmethode: die is niet anoniem)
 - **Achtergrondthreads vangen `Throwable`**: een ongevangen fout op een thread laat de hele app stoppen. Gebruik
@@ -177,7 +185,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   versleutelde archief (.rtb, wachtwoord van de backup); bij terugzetten worden ze opnieuw versleuteld met de sleutel van
   de nieuwe installatie. Alle gegevens van elke tool gaan **standaard mee** in de backup; zie "Backups: elke tool doet mee".
 - **Regio en taal**: datums, tijden, getallen, bedragen en eenheden die Rene ziet, altijd via de helpers in
-  `web/src/script/02-regio.js` (`fmtDate`, `fmtTime`, `fmtDT`, `fmtHm`, `fmtNum`, `fmtMoney`, `fmtDist`, `fmtTemp`, `fmtSize`, …) of
+  `kern/web/script/regio.js` (`fmtDate`, `fmtTime`, `fmtDT`, `fmtHm`, `fmtNum`, `fmtMoney`, `fmtDist`, `fmtTemp`, `fmtSize`, …) of
   `Regio.java` (`Regio.df`, `Regio.fmt`, `Regio.num`, `Regio.dist`, `Regio.deg`, `Regio.size`), nooit zelf met
   `toLocaleString('nl-NL')`, `toFixed().replace('.', ',')` of `SimpleDateFormat` met Nederlands. Machinale notaties (ISO voor
   opslag, bestandsnamen, parameters, tekst voor het taalmodel) blijven vast. `tests/ui/regio-guard.test.js` bewaakt dat
@@ -207,7 +215,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - **Teksten en vertalingen** (Engels): schrijf elke tekst in het Nederlands en
   - in JavaScript in `t('…')`, met plaatshouders `t('{n} berichten gewist', { n })` en meervoud
     `tn(n, 'Eén bericht', '{n} berichten')`; nooit aan elkaar plakken (`'Klaar: ' + x` → `t('Klaar: {wat}', { wat: x })`),
-    ook niet in HTML-stukjes of aria-labels. Vaste tekst in de schermen (HTML) vertaalt de observer in `02-taal.js` vanzelf;
+    ook niet in HTML-stukjes of aria-labels. Vaste tekst in de schermen (HTML) vertaalt de observer in `kern/web/script/taal.js` vanzelf;
     gegevens van Rene of anderen (notities, berichten, namen, titels, bestandsnamen) in een element met `translate="no"`
     (`engels.test.js` zet daarvoor gegevens die precies een vertaalde tekst zijn, zoals een contact "Instellingen", en
     controleert dat ze Nederlands blijven). Namen die je later weer uit het scherm leest: uit de gegevens halen, niet uit de DOM.
@@ -243,7 +251,7 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
 1. **Gegevens staan op een plek die meegaat:** in een eigen map of eigen bestand in `getFilesDir()` (bijv.
    `getFilesDir()/<tool>/…`), in eigen SharedPreferences met een naam van kleine letters, cijfers en `_` (bijv.
    `"<tool>"`), of in de interface met `store.set('<tool>…', …)` (localStorage-sleutels `rt.…`; uitzonderingen in
-   `WS_SKIP` in `02-kern.js`). Die gaan vanzelf mee in Alle appgegevens en worden vanzelf teruggezet, ook als je niets
+   `kernWsSkip(…)` in `02-kern.js`). Die gaan vanzelf mee in Alle appgegevens en worden vanzelf teruggezet, ook als je niets
    bijwerkt. **Niet** voor gegevens van Rene: `getCacheDir()`, `getNoBackupFilesDir()`, `getExternalFilesDir()`, `getDir()`,
    `databases/` (SQLite via `SQLiteOpenHelper`) of localStorage zonder `store`: die vallen buiten de backup. Een SQLite-
    database in `getFilesDir()` gaat niet goed los mee (`-wal`/`-shm` gaan niet mee): zet die map in `FILE_SKIP` en neem de
@@ -294,7 +302,7 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    De test bewaakt ook aanroepen van `getNoBackupFilesDir()`: voeg geen nieuwe toe zonder reden of eigen geteste export en herstel.
 
 ## Interface-patronen
-Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/script/02-patronen.js`), bewaakt door
+Gedeelde onderdelen (vormgeving in `kern/web/ontwerp.css`, hulpjes in `kern/web/script/patronen.js`), bewaakt door
 `tests/ui/ui-patronen.test.js`. Gebruik ze in plaats van iets nieuws, zodat de app overal hetzelfde werkt.
 - **Terugknop**: altijd de SVG-chevron
   `<button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>`
@@ -324,12 +332,12 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   (pictogram en klik vult `uiPatterns()` in; geen eigen onclick of inhoud). Zo bij Gebruik, Apparaten en Mijn auto. Ontbreekt er iets waardoor de tool niet
   werkt (een toestemming), laat dan op de tool zelf een korte balk zien die naar de instellingen gaat.
 - **Licht en donker in een tool** (media en lezen: Nieuws, Podcasts, Radio): `<button class="icon-btn hthema" id="…" aria-label="Licht en donker"></button>`
-  in de kop (pictogram, naam en klik vult `thKnoppen()` in `02-thema.js`; geen eigen onclick). Het menu (`thMenu`): bij een
+  in de kop (pictogram, naam en klik vult `thKnoppen()` in `kern/web/script/thema.js`; geen eigen onclick). Het menu (`thMenu`): bij een
   automatisch thema tijdelijk donker of licht tot de volgende wissel (`themeTmp`, ook naar Java via `thNative` → `Thema.dark`),
   weer automatisch, en Instellingen voor weergave. Op een vast donker scherm (de grote speler) als keuze in het menu ⋯.
 - **Voortgang bij bestanden toevoegen**: leest of verwerkt de app een gekozen bestand (boek, document, factuur,
   afschriften, foto's), gebruik dan `Voortgang` in Java: `try (Voortgang v = Voortgang.van(a, "soort", aantal)) { … v.open(c, uri) … v.stap("verwerken", 0, 0) … }`.
-  De interface toont dan vanzelf de balk onderin (`uiVoortgang` in `02-patronen.js`; nieuwe soort = een kop in `uiVgWat`).
+  De interface toont dan vanzelf de balk onderin (`uiVoortgang` in `kern/web/script/patronen.js`; nieuwe soort = een kop in `UI_VG_WAT` in `02-patronen-tools.js`).
   Alleen stappen en aantallen, nooit namen. Test: `tests/ui/voortgang.test.js`, `VoortgangTest`.
   Duurt een stap hooguit een bekende tijd (herkennen met een tijdslimiet): `v.tijd("herkennen", ms)`, de balk loopt dan met de klok mee.
 - **Bestand kiezen**: vraagt een tool om een bestand (PDF, foto, boek, document), laat Rene dan eerst kiezen waar het
@@ -342,7 +350,7 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   (ook bij Stamgegevens: kaartfoto's en ID-bewijs uit een document, `cmBron`; en de handtekening. Niet bij Bankzaken of back-ups). Iets eigens voor de kluis
   (een nieuwe versie bewerken, bekijken in de viewer van de kluis): `eigen: { kluis: doc => … }`. Test: `tests/ui/bron.test.js`, `BronTest`.
 - **Wachten: altijd zichtbaar waarom.** Moet Rene langer dan een tel wachten, dan ziet hij wat er gebeurt, niet alleen een
-  melding of een stilstaande tekst. Kies (in `02-patronen.js`, test `tests/ui/wachten.test.js`):
+  melding of een stilstaande tekst. Kies (in `kern/web/script/patronen.js`, test `tests/ui/wachten.test.js`):
   een statusregel die al zegt waarop je wacht → `uiWachtTekst(el, t('Zoeken…'))` (lopende balk eronder, gaat vanzelf weg zodra
   de tekst iets anders wordt) of de klasse `wacht` op een plaatshouder die bij het antwoord vervangen wordt
   (`'<p class="note wacht">Laden…</p>'`); geen eigen plek → `uiBezig(t('Bezig met openen…'), 'onArchive')` (de balk onderin,
@@ -369,7 +377,7 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   kan tonen (bijv. Word) gaat naar een andere app. Nieuwe plek die een document toont = deze viewer, geen eigen weergave.
 - **Documentpagina's: dezelfde vaste set** (wens van Rene, 17-12-2026: "zoomen, zoeken en andere functies in de hele app"):
   een pagina die in de interface staat (de PDF-bewerker `#pdf-edit-paper`, het voorbeeld van Formulieren `#pff-papier`,
-  Vergelijken `#cmp-img`, Bonnetjes) krijgt `docZoom(el, {id, …})` (`02-beeldzoom.js`): een kader (`<id>-kader`) met de balk
+  Vergelijken `#cmp-img`, Bonnetjes) krijgt `docZoom(el, {id, …})` (`kern/web/script/beeldzoom.js`): een kader (`<id>-kader`) met de balk
   − / 1× / + eronder, knijpen, vergroot schuiven, dubbeltikken (2,5× of terug; `dubbel` om dat even niet te doen), tot 4×; staat el op `hidden`, dan zijn kader
   en balk weg. Een nieuwe pagina: `bz.herzien()` (na `load` van het beeld). Een gastheer die één vinger zelf gebruikt (de
   bewerker sleept toevoegingen) zet `eenVinger: false` en roept `bz.schuif(e)` aan als de vinger niets raakt. Alleen bekijken
@@ -378,7 +386,7 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   telefoon (`PdfDoc.woorden`, één keer per pagina, alleen in het geheugen) en `PdfZoek` (zuiver, `PdfZoekTest`) zoekt erin
   zonder hoofdletters, accenten en leestekens; Tekst kopiëren doet hetzelfde. Test: `tests/ui/document-zoom.test.js`.
 - **Foto's: één vaste set om te vergroten en te bewerken** (wens van Rene, 27-11-2026): `beeldZoom(kijk, {…})` in
-  `web/src/script/02-beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `ontwerp.css`): de balk − / 1× / + (met eigen knoppen
+  `kern/web/script/beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `ontwerp.css`): de balk − / 1× / + (met eigen knoppen
   erbij, zoals Bewerken), knijpen met twee vingers en, vergroot, schuiven. De gastheer houdt één vinger zelf
   (`eenVinger: false` en `bz.schuif(e)`) als hij ermee tekent of sleept; `gebaar` breekt dat af zodra een tweede vinger
   knijpt. Nu bij Foto bewerken (de bewerker, voor en na, en de tool) en het voorbeeld van ID-kopie afschermen. Een nieuwe
@@ -387,7 +395,7 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
 - **Tabbladen** (wens van Rene, 08-12-2026: geen lange lijsten): een scherm met een paar losse onderwerpen deelt die op in
   tabbladen: `<div class="pctabs" role="tablist" data-uitab>` met `<button role="tab" data-tab="x" aria-controls="paneel">` en
   panelen `role="tabpanel"` (alleen het eerste zonder `hidden`; `two` = twee kolommen). `uiTab(lijst, tab, doorRene)` en
-  `uiTabNu(lijst)` in `02-patronen.js`; tikken en de pijltjestoetsen gaan vanzelf, `uiOpenTo` kiest het tabblad van een
+  `uiTabNu(lijst)` in `kern/web/script/patronen.js`; tikken en de pijltjestoetsen gaan vanzelf, `uiOpenTo` kiest het tabblad van een
   instelling. Van buiten het scherm begint het op het eerste tabblad (in de `show`-haak van `02-kern.js`); naar een bepaald
   tabblad met een eigen hulpje (`bkSetNaar`). Zo bij Versie en updates (`#i-tabs`), Automatisch en versleutelen (`#bk-tabs`),
   Instellingen van Nieuws (`#nws-tabs`) en een ontvanger van Aanleveren (`#fo-tabs`); andere tabbladen (Facturen, Radio, Podcasts,
@@ -416,7 +424,7 @@ Gedeelde onderdelen (vormgeving in `web/src/ontwerp.css`, hulpjes in `web/src/sc
   - **Lang scherm**: tabbladen (`data-kaarttabs`, hieronder), stappen of eigen schermen. Het startscherm toont de groepen
     als tabbladen (`#home-gtabs`, `homeTab`, store `homeTab`; slepen gaat binnen de groep die open is).
   Test ook: `tests/ui/lange-lijsten.test.js`.
-- **Lange schermen in tabbladen** (`uiKaartTabs` in `02-patronen.js`): een instellingenscherm met veel kaarten krijgt
+- **Lange schermen in tabbladen** (`uiKaartTabs` in `kern/web/script/patronen.js`): een instellingenscherm met veel kaarten krijgt
   `<main data-kaarttabs>` (of een ander blok met dat attribuut); een kind met `data-tab="Naam"` begint een tabblad, wat erna
   komt hoort erbij tot het volgende; wat ervóór staat (een stand, een voorbeeld) blijft boven de tabbladen, `data-tabvast`
   (Bewaren, Hoe werkt dit?) onder alle tabbladen. 2 tot 4 tabbladen met korte namen (in `en.json`). De tabbladen komen er pas
@@ -852,10 +860,15 @@ Playwright, Node of Java van de CI.
    opeens vaak voorkomen: oplossen, of met de reden in het issue zetten. Lees ook `logboek/` (het opgeschoonde foutlogboek
    per installatie) en zoek na wat daar misgaat, zoals "Foutlogboek nalopen" beschrijft (met `tools/logboek/analyse.py`
    en het issue "Logboek-analyse: logboek"). Voor facturen ook `tools/logboek/herkenning.py` (hoe goed de factuurherkenning is). Niet bereikbaar: zeg dat in de reactie.
-9. **Branches opruimen:** verwijder op GitHub branches die al helemaal in main zitten en ouder zijn dan 14 dagen
-   (`git branch -r --merged origin/main`, datum met `git log -1 --format=%cs <branch>`; weghalen met
-   `gh api -X DELETE repos/renevanes/renes-tools/git/refs/heads/<branch>`). Nooit `main`, `publiceren-slot`,
-   `publiceren-bezig`, een branch met een open pull request of een branch die niet in main zit. Zet het aantal in het issue.
+9. **Branches opruimen** gaat vanzelf (wens van Rene, 19-12-2026; cloudsessies mogen zelf geen branches weghalen):
+   de workflow `Branches opruimen` (`branches-opruimen.yml`, `.github/scripts/branches-opruimen.sh`) haalt elke nacht
+   branches weg die helemaal in main zitten en `dagen` (3) dagen niet veranderden; nooit `main`, `publiceren-slot`,
+   `publiceren-bezig` of een branch met een open pull request. Een afgeronde of achterhaalde branch die niet in main zit:
+   start hem met de hand met `archief` (namen met spaties ertussen; `proef` = alleen tonen) via
+   `gh api -X POST repos/renevanes/renes-tools/actions/workflows/branches-opruimen.yml/dispatches -f ref=main -f
+   'inputs[archief]=<branch> …'`; die gaat eerst als tag `archief/<naam>` en dan weg (terug: een branch vanaf die tag).
+   Alleen werk dat echt klaar of achterhaald is, nooit een branch van een agent die er nog mee bezig is. Zet het aantal
+   (uit de samenvatting van de run) in het issue.
 10. **Grootte bewaken:** zet de grootte van de repository (`gh api repos/renevanes/renes-tools --jq .size`, in kB) en
    van de APK (`apkBytes` in `update/update.json`) in het issue. De APK staat niet meer in git (alleen in de release `app`, R1 in issue #38); groeit de
    repository boven 2 GB, meld het Rene. Kijk ook of de release `app` alleen de laatste 5 versies en de vaste kopie `Renes-Tools.apk` heeft.

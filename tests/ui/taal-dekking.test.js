@@ -4,7 +4,7 @@
 // - bewaker: geen aan elkaar geplakte Nederlandse tekst zonder t() (uitzonderingen alleen met reden:
 //   tools/taal-uitzonderingen.txt of "taal-vast: reden" in de bron);
 // - ongebruikte vertalingen zijn alleen een waarschuwing;
-// - het taal-kern-blok staat letterlijk gelijk in 02-taal.js en de Telefoon-skin (start.html).
+// - het taal-kern-blok staat letterlijk gelijk in kern/web/script/taal.js en de Telefoon-skin (start.html).
 const fs = require('fs');
 const path = require('path');
 const taal = require('../../tools/taal.js');
@@ -25,10 +25,10 @@ const taal = require('../../tools/taal.js');
   ok(keys.join('\n') === sorted.join('\n'), 'en.json is gesorteerd (localeCompare nl)');
   ok(raw.split('\n').length === keys.length + 3, 'en.json: één vertaling per regel');
 
-  // De kern in 02-taal.js en start.html is letterlijk gelijk
+  // De kern in kern/web/script/taal.js en start.html is letterlijk gelijk
   const kern = f => { const s = fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'); const m = /\/\* taal-kern: begin[\s\S]*?\/\* taal-kern: eind \*\//.exec(s); return m ? m[0] : ''; };
-  const a = kern('web/src/script/02-taal.js'), b = kern('web/start.html');
-  ok(a.length > 1000 && a === b, 'taal-kern gelijk in 02-taal.js en start.html (' + a.length + ' tekens)');
+  const a = kern('kern/web/script/taal.js'), b = kern('web/start.html');
+  ok(a.length > 1000 && a === b, 'taal-kern gelijk in kern/web/script/taal.js en start.html (' + a.length + ' tekens)');
 
   // De bewaker vangt wat hij moet vangen (op een stukje voorbeeldcode)
   const proef = "function proef(n, x){\n  toast('Klaar: ' + n + ' bestanden gewist');\n  el.innerHTML = '<p>' + n + ' berichten van ' + x + '</p>';\n  el.setAttribute('aria-label', 'Wissen ' + x);\n  toast(t('Klaar: {n} bestanden gewist', { n }));\n  el.innerHTML = '<b>' + esc(x) + '</b><small>' + t('Nog niets') + '</small>';\n  el.textContent = 'Wacht op ' + x; // taal-vast: proef van een uitzondering\n}\n";

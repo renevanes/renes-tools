@@ -53,6 +53,8 @@ function cmhWacht(titel,tekst){
   $('#modal-ok').style.display='none';$('#cmh-keuze').hidden=true;cmh.wacht=true;
   uiWacht($('#cmh-wacht'),tekst);dialogFocus.sync($('#modal-cancel'));
 }
+/* Opent iets anders het gedeelde venster, dan is het wachten van Stamgegevens daar weg (kern: openModal meldt 'venster'). */
+kernHaak('venster', () => { const w = $('#cmh-wacht'); if (w && !w.hidden) uiWacht(w, ''); });
 function cmhWachtWeg(){cmh.wacht=false;uiWacht($('#cmh-wacht'),'');$('#modal-ok').style.display='';}
 // Nam een ander venster het gedeelde venster over (openModal haalt de balk weg), dan dat venster laten staan
 function cmhWachtBij(){return cmh.wacht&&!$('#cmh-wacht').hidden&&$('#modal').classList.contains('on');}

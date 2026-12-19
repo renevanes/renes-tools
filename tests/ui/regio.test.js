@@ -1,4 +1,4 @@
-// Regio en taal (Instellingen → Regio en taal, web/src/script/02-regio.js en 43-regio-en-taal.js): het scherm, elke keuze,
+// Regio en taal (Instellingen → Regio en taal, kern/web/script/regio.js en 43-regio-en-taal.js): het scherm, elke keuze,
 // het voorbeeld, bewaren, dat de standaard precies is wat de app altijd deed, en dat schermen (datum en tijd, bedragen,
 // afstand, temperatuur, eerste dag van de week, de Telefoon-skin) de keuze volgen. Licht en donker. Ook de assistent.
 const { chromium } = require('playwright');

@@ -119,7 +119,7 @@ public class DraadVeiligTest {
 
     public static void main(String[] a) throws Exception {
         File dir = new File("app/src/nl/rene/tools");
-        File[] files = dir.listFiles((d, n) -> n.endsWith(".java"));
+        File[] files = BronCode.java();
         check(files != null && files.length > 100, "broncode gevonden");
         for (File f : files) SRC.put(f.getName().replace(".java", ""), zonderCommentaar(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)));
 

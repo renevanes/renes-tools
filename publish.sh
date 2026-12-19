@@ -34,7 +34,7 @@ LOCK=refs/heads/publiceren-slot
 # Vingerafdruk van het echte ondertekeningscertificaat (openbaar; staat ook in elke APK)
 CERT_SHA256="F7:8F:8F:09:83:20:FB:85:37:2E:4A:35:A4:5E:44:84:29:B3:CF:F3:33:E2:AD:30:E3:A7:1F:2D:75:AC:CC:C7"
 # Wat in de APK zit (en niet in update/): verandert dat, dan moet NATIVE_LEVEL omhoog
-APK_PATHS=(app web/vendor web/neutraal.html web/ontsleutelen.html web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/src/script/00-tools.js tools/tool-register.js build.sh)
+APK_PATHS=(app kern/java web/vendor web/neutraal.html web/ontsleutelen.html web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/src/script/00-tools.js tools/tool-register.js build.sh)
 EMPTY_TREE=$(git hash-object -t tree /dev/null)
 WHO=${AGENT:-$([ -n "${CLAUDE_SESSION_URL:-}" ] && echo Claude || echo "$(git config user.name 2>/dev/null || echo onbekend)")}
 TOKEN="$WHO $$@$(hostname 2>/dev/null || echo host)-$RANDOM"
@@ -67,7 +67,7 @@ if ! git diff --quiet HEAD -- VERSION changelog.json; then
   echo "en schrijf je wijzigingsregels in wijzigingen/<onderwerp>.txt."; exit 1
 fi
 # Alleen bekende plekken; onbekende nieuwe bestanden eerst zelf bekijken
-UNKNOWN=$(git status --porcelain --untracked-files=all | sed -n 's/^?? //p' | grep -vE '^(app/|web/|tests/|tools/|docs/|\.github/|wijzigingen/|package(-lock)?\.json$|README\.md$|AGENTS\.md$|CLAUDE\.md$|CONTRIBUTING\.md$|SECURITY\.md$|LICENSE$|[a-z-]+\.sh$|keys/unlock\.sh$)' || true)
+UNKNOWN=$(git status --porcelain --untracked-files=all | sed -n 's/^?? //p' | grep -vE '^(app/|kern/|web/|tests/|tools/|docs/|\.github/|wijzigingen/|package(-lock)?\.json$|README\.md$|AGENTS\.md$|CLAUDE\.md$|CONTRIBUTING\.md$|SECURITY\.md$|LICENSE$|[a-z-]+\.sh$|keys/unlock\.sh$)' || true)
 [ -z "$UNKNOWN" ] || { echo "Onbekende nieuwe bestanden (niet gepubliceerd):"; echo "$UNKNOWN"; exit 1; }
 
 # Regels uit de argumenten
@@ -154,7 +154,7 @@ for try in 1 2 3 4 5; do
       git rm -q --cached --ignore-unmatch -- "$f" > /dev/null; rm -f "$f"
     done
   fi
-  if git diff --quiet "$LASTREL" HEAD -- app web tools build.sh; then
+  if git diff --quiet "$LASTREL" HEAD -- app kern web tools build.sh; then
     # Alleen documentatie, tests of instellingen: zonder nieuwe versie naar main
     [ -n "$VOORBEREIDEN" ] && voorbereid geen
     if [ -n "$GETEST" ]; then echo "Niets nieuws om te publiceren in de geteste bron (main staat al verder)"; exit 0; fi
@@ -166,7 +166,7 @@ for try in 1 2 3 4 5; do
   fi
   # Op GitHub zonder wijzigingsregels: de onderwerpen van de nieuwe commits gebruiken
   if [ -z "$(notes)" ] && [ -n "${AUTO_NOTES:-}" ]; then
-    git log --no-merges --format=%s "$LASTREL..HEAD" -- app web tools build.sh | grep -vE '^(Werk:|Versie [0-9]|Samenvoegen)' | grep -viE '(^|[^[:alpha:]])n[e]p' | sed 's/ *\[skip ci\]//' | head -8 > wijzigingen/automatisch.txt || true
+    git log --no-merges --format=%s "$LASTREL..HEAD" -- app kern web tools build.sh | grep -vE '^(Werk:|Versie [0-9]|Samenvoegen)' | grep -viE '(^|[^[:alpha:]])n[e]p' | sed 's/ *\[skip ci\]//' | head -8 > wijzigingen/automatisch.txt || true
     [ -s wijzigingen/automatisch.txt ] || echo "Kleine verbeteringen" > wijzigingen/automatisch.txt
     check_nep
   fi

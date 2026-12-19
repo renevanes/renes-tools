@@ -1,11 +1,11 @@
-/* ---------- Scherm Instellingen → Regio en taal (de functies zelf staan in 02-regio.js) ---------- */
+/* ---------- Scherm Instellingen → Regio en taal (de functies zelf staan in kern/web/script/regio.js) ---------- */
 function rgOpts(sel, list){
   const el = $(sel); if (!el) return null;
   const key = list.map(x => x[0] + '=' + x[1]).join('|');
   if (el.dataset.k !== key) { el.innerHTML = list.map(x => '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>').join(''); el.dataset.k = key; }
   return el;
 }
-/* ---------- Tijdzone: kiezen uit een lijst (de rekenhulp staat in 02-regio.js) ---------- */
+/* ---------- Tijdzone: kiezen uit een lijst (de rekenhulp staat in kern/web/script/regio.js) ---------- */
 /* Als de WebView geen lijst kan geven (Intl.supportedValuesOf): veelgebruikte zones */
 const RG_TZ_BASE = ['UTC', 'Europe/Amsterdam', 'Europe/Brussels', 'Europe/London', 'Europe/Dublin', 'Europe/Lisbon', 'Europe/Paris', 'Europe/Berlin', 'Europe/Madrid', 'Europe/Rome',
   'Europe/Zurich', 'Europe/Vienna', 'Europe/Copenhagen', 'Europe/Stockholm', 'Europe/Oslo', 'Europe/Helsinki', 'Europe/Warsaw', 'Europe/Prague', 'Europe/Budapest', 'Europe/Athens',

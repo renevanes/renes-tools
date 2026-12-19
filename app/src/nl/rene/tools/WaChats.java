@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+import nl.rene.kern.ZoekWoorden;
+
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;

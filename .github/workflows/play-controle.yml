@@ -2,7 +2,7 @@ name: Play-controle
 
 on:
   pull_request:
-    paths: ['app/**', 'web/**', 'play/**', 'build*.sh', 'tests/**', '.github/workflows/play-controle.yml']
+    paths: ['app/**', 'kern/**', 'web/**', 'play/**', 'build*.sh', 'tests/**', '.github/workflows/play-controle.yml']
   workflow_dispatch:
   workflow_call:
     inputs:

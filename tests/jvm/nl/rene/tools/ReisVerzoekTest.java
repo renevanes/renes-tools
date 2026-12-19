@@ -63,7 +63,7 @@ public class ReisVerzoekTest {
 
         // Het recht gmail.compose kan ook versturen: Tools gebruikt het alleen voor concepten
         StringBuilder alles = new StringBuilder();
-        java.io.File[] bron = new java.io.File("app/src/nl/rene/tools").listFiles();
+        java.io.File[] bron = BronCode.java();
         for (java.io.File f : bron == null ? new java.io.File[0] : bron)
             if (f.getName().endsWith(".java")) alles.append(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
         check(alles.length() > 0 && !alles.toString().contains("drafts/send") && !alles.toString().contains("/drafts/") , "geen concept versturen vanuit Tools");

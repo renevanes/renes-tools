@@ -31,7 +31,7 @@ function cmiChoices(key){
   if(CMI_LAND.has(key))return cmiLandKeuzes(key);
   return null;
 }
-/* Velden met een keuzelijst van landen (en nationaliteiten); opgeslagen als Nederlandse tekst (02-landen.js). Onderaan
+/* Velden met een keuzelijst van landen (en nationaliteiten); opgeslagen als Nederlandse tekst (kern/web/script/landen.js). Onderaan
  * "Anders…": zelf typen (een oude landnaam op een document, een vreemdelingenpaspoort). */
 const CMI_LAND=new Set(['nationaliteit','land','uitgifteland']),CMI_ANDERS='\u0001anders';
 function cmiLandKeuzes(key){

@@ -1,6 +1,7 @@
 /* Focus en achtergrondbediening voor alle algemene vensters, met het app-slot als hoogste laag. */
 const dialogFocus = (() => {
-  const selector = '#modal, #sigdlg, #fbdlg, #sheet, #voice, #ci-ans, #ci-rem, #sleepdlg, #er-image, #er-quick, #er-tts-panel, #toolslot, #lockscr';
+  // De vensters van de kern; een app voegt zijn eigen toe met dialogFocus.lagen('#id', …)
+  let selector = '#modal, #sheet, #lockscr';
   const opened = new Map(), background = new Map();
   let serial = 0, top = null;
   const controls = root => [...root.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
@@ -42,7 +43,7 @@ const dialogFocus = (() => {
     if (!top) return;
     if (e.key === 'Escape' && top.id !== 'lockscr') {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (top.id === 'modal') closeModal(null); else if (top.id === 'sheet') closeSheet(); else goBack();
+      if (top.id === 'modal') closeModal(null); else if (top.id === 'sheet') closeSheet(); else kernApp.terug();
     } else if (e.key === 'Tab') {
       const list = controls(top), first = list[0], last = list[list.length - 1];
       if (!first) { e.preventDefault(); return; }
@@ -58,5 +59,6 @@ const dialogFocus = (() => {
     if (!el) return;
     if (background.has(el)) background.set(el, !!on); else el.inert = !!on;
   }
-  return { sync, base };
+  function lagen(...sel){ selector += ', ' + sel.join(', '); }
+  return { sync, base, lagen };
 })();

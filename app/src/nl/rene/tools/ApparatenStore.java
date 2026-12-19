@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.JsonFileStore;
+import nl.rene.kern.Regio;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 

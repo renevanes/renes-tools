@@ -1,5 +1,5 @@
 // Regio en taal: de bewaker. Datums, tijden, getallen, bedragen en eenheden die Rene ziet, gaan via de centrale functies
-// (web/src/script/02-regio.js en Regio.java), zodat ze de instellingen bij Instellingen → Regio en taal volgen.
+// (kern/web/script/regio.js en Regio.java), zodat ze de instellingen bij Instellingen → Regio en taal volgen.
 // Deze test faalt op een NIEUWE vaste notatie (toLocaleString, Intl, 'nl-NL', toFixed().replace('.', ','),
 // SimpleDateFormat met Nederlands) buiten de helpers. Machinale notaties (ISO voor opslag, bestandsnamen, parameters,
 // tekst voor het taalmodel) staan hieronder in de lijst met de reden erbij.
@@ -12,7 +12,7 @@ const rd = p => fs.readFileSync(path.join(root, p), 'utf8');
 // ---------- interface ----------
 // Bestanden die zelf de helpers zijn (of de testbrug)
 const JS_FILES_OK = {
-  'web/src/script/02-regio.js': 'de helpers zelf',
+  'kern/web/script/regio.js': 'de helpers zelf',
   'web/src/script/43-regio-en-taal.js': 'het scherm Regio en taal (lijst met tijdzones, tijdzone van de telefoon)',
   'web/src/script/01-testbrug.js': 'testbrug, niet in de app',
   'web/neutraal.html': 'de neutrale versie (na een verkeerde app-code): een losse rekenhulp zonder app-instellingen of brug, bewust vast nl-NL'
@@ -24,7 +24,7 @@ const JS_LINES_OK = [
 ];
 const JS_BAD = [
   [/\.toLocale(String|DateString|TimeString)\s*\(/, 'toLocale…() (gebruik fmtDate, fmtTime, fmtDT of fmtNum)'],
-  [/\bIntl\.(DateTimeFormat|NumberFormat|RelativeTimeFormat)\b/, 'Intl (gebruik de helpers uit 02-regio.js)'],
+  [/\bIntl\.(DateTimeFormat|NumberFormat|RelativeTimeFormat)\b/, 'Intl (gebruik de helpers uit kern/web/script/regio.js)'],
   [/['"]nl-NL['"]/, "'nl-NL' (gebruik regioLocale())"],
   [/\.toFixed\(\d\)\s*\.replace\(\s*['"]\.['"]\s*,\s*['"],['"]\s*\)/, "toFixed().replace('.', ',') (gebruik fmtNum)"],
   [/\.replace\(\s*['"]\.['"]\s*,\s*['"],['"]\s*\)/, "replace('.', ',') voor een getal (gebruik fmtNum)"],
@@ -33,7 +33,7 @@ const JS_BAD = [
   [/\.toFixed\([^)]*\)\s*\+\s*['"]\s*(km|mi|m|kB|MB|GB|km\/u|mph|°C?)['"]/, "toFixed() + eenheid (gebruik fmtDist, fmtSize, fmtSpeed of fmtTemp)"],
   [/\+\s*['"]°[CF]?['"]/, "+ '°' (gebruik fmtTemp)"],
 ];
-const jsFiles = ['web/neutraal.html'].concat(fs.readdirSync(path.join(root, 'web/src/script')).filter(f => f.endsWith('.js')).map(f => 'web/src/script/' + f)
+const jsFiles = ['web/neutraal.html'].concat(require('../../tools/webdelen').scripts(false) /* ook de kern (kern/web/script) */
   .concat(fs.readdirSync(path.join(root, 'web/src/schermen')).filter(f => f.endsWith('.html')).map(f => 'web/src/schermen/' + f), ['web/src/vensters.html', 'web/src/speler.html']));
 const bad = [];
 const strip = l => l.replace(/\/\*.*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/, '$1'); // opmerkingen tellen niet
@@ -84,23 +84,26 @@ const JAVA_BAD = [
   [/Locale\.GERMANY/, 'Locale.GERMANY voor een getal (gebruik Regio.num, Regio.dist of Regio.size)'],
   [/replace\('\.', ','\)/, "replace('.', ',') voor een getal (gebruik Regio.num)"],
 ];
-const jdir = 'app/src/nl/rene/tools', jbad = [];
-for (const f of fs.readdirSync(path.join(root, jdir)).filter(f => f.endsWith('.java'))) {
+// De Java-bron van de tools én de kern (kern/java); f is de bestandsnaam, jpad(f) het pad
+const JDIRS = ['app/src/nl/rene/tools', 'kern/java/nl/rene/kern'], jbad = [], JPAD = {};
+for (const d of JDIRS) for (const f of fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.java'))) JPAD[f] = d + '/' + f;
+const jpad = f => JPAD[f] || JDIRS[0] + '/' + f;
+for (const f of Object.keys(JPAD).sort()) {
   if (JAVA_FILES_OK[f]) continue;
-  rd(jdir + '/' + f).split('\n').forEach((line, i) => { for (const [re, why] of JAVA_BAD) if (re.test(line) && !JAVA_OK.some(([af, part]) => af === f && line.includes(part))) jbad.push(f + ':' + (i + 1) + ' ' + why + ': ' + line.trim().slice(0, 120)); });
+  rd(jpad(f)).split('\n').forEach((line, i) => { for (const [re, why] of JAVA_BAD) if (re.test(line) && !JAVA_OK.some(([af, part]) => af === f && line.includes(part))) jbad.push(f + ':' + (i + 1) + ' ' + why + ': ' + line.trim().slice(0, 120)); });
 }
 ok(!jbad.length, 'Java: geen vaste notaties voor Rene buiten Regio' + (jbad.length ? ':\n  ' + jbad.join('\n  ') : ''));
 // De uitzonderingen moeten nog nodig zijn (anders weghalen)
 for (const [f, part] of JS_LINES_OK) ok(rd(f).includes(part), 'uitzondering nog nodig: ' + f + ' (' + part + ')');
-for (const [f, part] of JAVA_OK) ok(rd(jdir + '/' + f).includes(part), 'uitzondering nog nodig: ' + f + ' (' + part.slice(0, 50) + ')');
+for (const [f, part] of JAVA_OK) ok(rd(jpad(f)).includes(part), 'uitzondering nog nodig: ' + f + ' (' + part.slice(0, 50) + ')');
 
 // ---------- tijdzone: daglogica en tijden via de app-zone ----------
 // "Vandaag", per dag/week/maand, invoervelden en tijden uit de opslag rekenen in de app-zone (Regio en taal → Tijdzone):
-// rgDayKey, rgIsToday, rgFromLocal, rgNextAt … (02-regio.js) en Regio.zone, Regio.cal, Regio.toMillis (Java). Deze test
+// rgDayKey, rgIsToday, rgFromLocal, rgNextAt … (kern/web/script/regio.js) en Regio.zone, Regio.cal, Regio.toMillis (Java). Deze test
 // faalt op een NIEUWE toDateString, new Date(j, m, d …), setHours, getHours/getMinutes (interface) of
 // Calendar.getInstance() / TimeZone.getDefault() (Java) buiten de helpers. Bewust zo: hieronder, per regel met de reden.
 const TZ_JS_OK = [
-  ['web/src/script/02-thema.js', 'return new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10), +hm.slice(0, 2), +hm.slice(3, 5)).getTime();', 'alleen zonder 02-regio.js (de losse rekentest van het thema)'],
+  ['kern/web/script/thema.js', 'return new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10), +hm.slice(0, 2), +hm.slice(3, 5)).getTime();', 'alleen zonder kern/web/script/regio.js (de losse rekentest van het thema)'],
   ['web/src/script/54-checkin.js', 'return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null;', 'ciDate: een kalenderdatum om mee te rekenen (12:00, niet om te tonen)'],
   ['web/src/script/54-checkin.js', 'const j = new Date(+m[1], 0, 4, 12)', 'ciWeekStart: ISO-week, kalenderrekenen'],
   ['web/src/script/56-checkin-terugkijken.js', 'ciqMonthAt = new Date(n.getFullYear(), q.rhythm', 'maand of jaar van vandaag (ciToday, al in de app-zone): kalenderrekenen'],
@@ -116,7 +119,7 @@ const TZ_JS_OK = [
   ['web/src/script/64-bankzaken.js', 'const x = new Date(d.getFullYear(), d.getMonth() - m, 1, 12);', 'maanden terug vanaf een bankdatum: kalenderrekenen'],
 ];
 const TZ_JS_FILES_OK = {
-  'web/src/script/02-regio.js': 'de helpers zelf', 'web/src/script/01-testbrug.js': 'testbrug, niet in de app',
+  'kern/web/script/regio.js': 'de helpers zelf', 'web/src/script/01-testbrug.js': 'testbrug, niet in de app',
   'web/src/script/60-gebruik.js': 'schermtijd: Java telt per dag in telefoontijd (GebruikStore), de grafiek volgt dat',
 };
 // new Date(…) met meer dan één argument (j, m, d …): rekent in telefoontijd
@@ -158,8 +161,8 @@ const TZ_JAVA_OK = [
 ];
 {
   const jb = [], used = new Set();
-  for (const f of fs.readdirSync(path.join(root, jdir)).filter(f => f.endsWith('.java') && f !== 'Regio.java')) {
-    rd(jdir + '/' + f).split('\n').forEach((line, i) => {
+  for (const f of Object.keys(JPAD).sort().filter(f => f !== 'Regio.java')) {
+    rd(jpad(f)).split('\n').forEach((line, i) => {
       if (!/Calendar\.getInstance\(\s*\)|TimeZone\.getDefault\(\)/.test(line.replace(/\/\/.*$/, ''))) return;
       const ok = TZ_JAVA_OK.find(([af, part]) => af === f && line.includes(part));
       if (ok) used.add(ok); else jb.push(f + ':' + (i + 1) + ': ' + line.trim().slice(0, 120));
@@ -172,8 +175,8 @@ const TZ_JAVA_OK = [
 // De helpers zitten vóór de schermen in de volgorde (thema en kern gebruiken ze al bij het laden)
 {
   const v = rd('web/src/volgorde.txt').split('\n').map(x => x.trim());
-  const i = v.indexOf('script/02-regio.js');
-  ok(i > v.indexOf('script/02-kern.js') && i < v.indexOf('script/02-thema.js'), '02-regio.js na de kern en vóór het thema');
+  const i = v.indexOf('kern:script/regio.js');
+  ok(i > v.indexOf('kern:script/basis.js') && i > v.indexOf('script/02-kern.js') && i < v.indexOf('kern:script/thema.js'), 'regio.js na de basis en vóór het thema');
 }
 console.log('errors', errs);
 process.exit(errs.length ? 1 : 0);

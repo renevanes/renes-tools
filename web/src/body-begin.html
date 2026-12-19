@@ -4,7 +4,7 @@
 <script>
 /* Thema (Weergave → Thema): alle opmaak voor donker staat in @media (prefers-color-scheme: dark). Bij Licht of Donker
  * zet thCss die regels in de stylesheets vast op "all" of "not all" (en "light"-regels andersom); bij Systeem weer zoals
- * ze waren. Hier al vóór de eerste weergave, met de laatst berekende stand; 02-thema.js rekent het daarna precies uit. */
+ * ze waren. Hier al vóór de eerste weergave, met de laatst berekende stand; kern/web/script/thema.js rekent het daarna precies uit. */
 const TH_RE = /\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/;
 const thOrig = new Map(); // regel → oorspronkelijke mediaText (null = geen themaregel); houdt de regels vast
 function thMedia(o, dark){

@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -21,7 +23,7 @@ import java.util.regex.Pattern;
 
 /**
  * Taal van de app (Instellingen → Regio en taal → Taal): Nederlands (standaard) of Engels.
- * Nederlands is de brontekst in de code, net als in de interface (web/src/script/02-taal.js):
+ * Nederlands is de brontekst in de code, net als in de interface (kern/web/script/taal.js):
  * <pre>
  *   Taal.t(ctx, "Backup klaar")                         → "Backup finished" als de app Engels is
  *   Taal.t(ctx, "{n} berichten bewaard", "n", 12)       → plaatshouders als naam/waarde-paren

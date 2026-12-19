@@ -310,7 +310,7 @@ function idCopyKeuzeWeg(){
   if(s.soort==='veld'){if(p.velden[s.i])p.velden[s.i].aan=false;}else p.rects.splice(s.i,1);
   idc.sel=null;p.checked=false;idCopyVeldenToon();idCopyPaint();idCopyControls();
 }
-// De vaste set bij een foto (02-beeldzoom.js): vergroten met de knoppen of twee vingers; één vinger is van dit scherm
+// De vaste set bij een foto (kern/web/script/beeldzoom.js): vergroten met de knoppen of twee vingers; één vinger is van dit scherm
 // (verschuiven of tekenen); schuiven door de vergrote foto gaat via bz.schuif als de vinger geen vlak raakt.
 idc.bz=beeldZoom($('#id-scroll'),{inhoud:$('#id-paper'),balk:$('#id-zoom'),id:'id-zoom',rand:4,max:8,eenVinger:false,
   gebaar:()=>{const d=idc.sleep;if(d&&d.bewogen){const p=idc.pages[idc.page];if(p&&p.terug&&p.terug.length)idCopyZetStand(p,p.terug.pop());}idc.point=null;idc.draft=null;idc.sleep=null;idCopyPaint();}});

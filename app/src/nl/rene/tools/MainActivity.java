@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Opstart;
+import nl.rene.kern.Regio;
+
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -1868,6 +1871,7 @@ public class MainActivity extends Activity {
                 o.put("nativeLevel", Version.NATIVE_LEVEL);
                 o.put("webName", Updater.webName(ctx));
                 o.put("webCode", Updater.webCode(ctx));
+                o.put("kern", nl.rene.kern.Kern.VERSIE);
                 o.put("android", Build.VERSION.RELEASE);
                 o.put("sdk", Build.VERSION.SDK_INT);
                 o.put("play", Updater.viaPlay(ctx));

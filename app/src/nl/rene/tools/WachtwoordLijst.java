@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.LijstPagina;
+
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipDescription;

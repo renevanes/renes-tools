@@ -211,6 +211,6 @@ if (taalId() === 'en') { if (document.body) taalApply(); else addEventListener('
 addEventListener('regiochange', () => {
   if (!taalApply()) return;
   // Wat nu in beeld is opnieuw tekenen in de nieuwe taal (andere schermen tekenen zich bij het openen)
-  try { if (typeof current !== 'undefined' && typeof show === 'function' && current !== 'setregio') show(current); } catch (e) { }
+  try { const nu = kernApp.scherm(); if (nu && nu !== 'setregio') kernApp.toon(nu); } catch (e) { }
   try { window.dispatchEvent(new CustomEvent('taalchange', { detail: { lang: appLang() } })); } catch (e) { }
 });

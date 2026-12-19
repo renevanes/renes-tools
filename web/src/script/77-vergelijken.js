@@ -145,7 +145,7 @@ function cmpPagina(i){
 }
 function cmpModus(m){ if (!cmp.paginas) return; cmp.modus = m; cmpPagina(cmp.pagina); }
 function cmpStap(d){ cmpPagina(cmp.pagina + d); }
-// De pagina vergroten met de vaste set (docZoom, 02-beeldzoom.js); een andere pagina of weergave houdt de vergroting
+// De pagina vergroten met de vaste set (docZoom, kern/web/script/beeldzoom.js); een andere pagina of weergave houdt de vergroting
 function cmpLater(){
   uiLaterScherm('pdfcmp');
   if (cmp.bz || !$('#cmp-img')) return;

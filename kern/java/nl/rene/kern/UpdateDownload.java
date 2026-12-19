@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -7,11 +7,11 @@ import java.io.IOException;
 import java.security.MessageDigest;
 
 /** Begrensde download naar een tijdelijk bestand; nooit de hele APK in het geheugen. */
-final class UpdateDownload {
+public final class UpdateDownload {
     private UpdateDownload() { }
-    interface Progress { void step(long done, long total); }
+    public interface Progress { void step(long done, long total); }
 
-    static String copy(InputStream source, File target, long total, long max, Progress progress) throws Exception {
+    public static String copy(InputStream source, File target, long total, long max, Progress progress) throws Exception {
         boolean complete = false;
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

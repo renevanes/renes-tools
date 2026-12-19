@@ -14,7 +14,7 @@
  * waarden ('2026-11-03' of '2026-11-03T12:00') verschuiven nooit: fmtDate toont ze als kalenderdatum.
  * Tekst voor het taalmodel blijft vast nl-NL (zie de bewaker). */
 
-/* Talen: een register (de vertalingen staan in web/src/taal/<id>.json, zie 02-taal.js). Elke taal heet zoals in die taal zelf. */
+/* Talen: een register (de vertalingen staan in web/src/taal/<id>.json, zie kern/web/script/taal.js). Elke taal heet zoals in die taal zelf. */
 const RG_LANGS = [{ id: 'nl', name: 'Nederlands', locale: 'nl-NL' }, { id: 'en', name: 'English', locale: 'en-GB' }];
 const RG_CLOCK = [['24', '24-uurs (14:05)'], ['12', '12-uurs (2:05 p.m.)']];
 const RG_DATE = [['dmy', '31-10-2026'], ['dmon', '31 okt 2026'], ['iso', '2026-10-31']];
@@ -456,5 +456,5 @@ addEventListener('regiochange', () => {
   // Andere tijdzone: het thema "op tijd" of met de zon opnieuw (wissels in de app-zone)
   try { if (typeof thApply === 'function') thApply(); } catch (e) { }
   // Wat nu in beeld is opnieuw tekenen (andere schermen tekenen zich bij het openen)
-  try { if (typeof current !== 'undefined' && current === 'home' && typeof renderDash === 'function') renderDash(); } catch (e) { }
+  kernMeld('regio');
 });

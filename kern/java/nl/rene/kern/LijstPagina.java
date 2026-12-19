@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.content.Context;
 import android.graphics.Typeface;
@@ -21,14 +21,14 @@ import java.util.function.IntConsumer;
  * en eronder de balk ‹ 1 2 … 9 › met "16–30 van 340". De pagina zelf houdt het venster bij (alleen in het geheugen).
  * Test: {@code LijstPaginaTest}.
  */
-final class LijstPagina {
+public final class LijstPagina {
     private LijstPagina() { }
 
-    static final int[] KEUZE = {10, 15, 20, 25};
-    static final int STD = 15;
+    public static final int[] KEUZE = {10, 15, 20, 25};
+    public static final int STD = 15;
 
     /** Zuiver: rijen per pagina uit de bewaarde interface-instellingen (JSON van {@code webstore}/{@code all}). */
-    static int grootteUit(String webstore) {
+    public static int grootteUit(String webstore) {
         try {
             String v = new JSONObject(webstore == null ? "" : webstore).optString("rt.lijstPagina", "");
             int n = Integer.parseInt(v.trim());
@@ -37,26 +37,26 @@ final class LijstPagina {
         return STD;
     }
 
-    static int grootte(Context c) {
+    public static int grootte(Context c) {
         return grootteUit(c.getSharedPreferences("webstore", Context.MODE_PRIVATE).getString("all", ""));
     }
 
-    static int paginas(int totaal, int g) { return Math.max(1, (Math.max(0, totaal) + g - 1) / g); }
+    public static int paginas(int totaal, int g) { return Math.max(1, (Math.max(0, totaal) + g - 1) / g); }
 
     /** De pagina binnen de grenzen (een lijst die korter werd). */
-    static int klem(int p, int totaal, int g) { return Math.min(Math.max(0, p), paginas(totaal, g) - 1); }
+    public static int klem(int p, int totaal, int g) { return Math.min(Math.max(0, p), paginas(totaal, g) - 1); }
 
     /** Zuiver: de rijen van pagina {@code p} (al geklemd). */
-    static <T> List<T> deel(List<T> l, int p, int g) {
+    public static <T> List<T> deel(List<T> l, int p, int g) {
         int van = Math.min(l.size(), p * g), tot = Math.min(l.size(), van + g);
         return new ArrayList<>(l.subList(van, tot));
     }
 
     /** Zuiver: welke paginaknoppen er staan (0-gebaseerd); -1 = "…". De eerste, de laatste, de huidige en {@code buren}
      *  ernaast (op een smal scherm 0: anders past de balk niet). */
-    static List<Integer> knoppen(int p, int n) { return knoppen(p, n, 1); }
+    public static List<Integer> knoppen(int p, int n) { return knoppen(p, n, 1); }
 
-    static List<Integer> knoppen(int p, int n, int buren) {
+    public static List<Integer> knoppen(int p, int n, int buren) {
         List<Integer> r = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             if (i == 0 || i == n - 1 || Math.abs(i - p) <= buren) r.add(i);
@@ -66,7 +66,7 @@ final class LijstPagina {
     }
 
     /** De balk, of null bij één pagina. {@code naar} krijgt de gekozen pagina. */
-    static View balk(Context c, int p, int totaal, int g, int ink, int muted, int primary, int onPrimary, boolean en,
+    public static View balk(Context c, int p, int totaal, int g, int ink, int muted, int primary, int onPrimary, boolean en,
                      IntConsumer naar) {
         int n = paginas(totaal, g);
         if (n <= 1) return null;

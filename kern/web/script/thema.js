@@ -34,7 +34,7 @@ function thSun(y, m, d, lat, lon){
   const base = Date.UTC(y, m, d);
   return { rise: base + (typeof r1 === 'number' ? r1 : r0) * 6e4, set: base + (typeof s1 === 'number' ? s1 : s0) * 6e4 };
 }
-/* Dagen en tijden in de app-zone (rgDayKey, rgDayAdd, rgFromLocal uit 02-regio.js). Zonder 02-regio.js (de rekentest
+/* Dagen en tijden in de app-zone (rgDayKey, rgDayAdd, rgFromLocal uit kern/web/script/regio.js). Zonder kern/web/script/regio.js (de rekentest
  * thema-reken.test.js draait dit deel los): de tijdzone van de telefoon. */
 const thP2 = n => String(n).padStart(2, '0');
 function thKey(t){ if (typeof rgDayKey === 'function') return rgDayKey(t); const d = new Date(t); return d.getFullYear() + '-' + thP2(d.getMonth() + 1) + '-' + thP2(d.getDate()); }
@@ -148,11 +148,11 @@ function thApply(quiet){
   clearTimeout(thApply.t);
   if (r.next) thApply.t = setTimeout(() => thApply(), Math.max(1000, Math.min(r.next - now + 1000, 6 * 36e5)));
   if (changed && prev) {
-    if (typeof bars === 'function') { bars.last = null; bars(); }
+    kernApp.balken();
     try { window.dispatchEvent(new CustomEvent('themechange', { detail: { dark: r.dark } })); } catch (e) { }
   }
   if (changed) thQuickIcon();
-  if (typeof current !== 'undefined' && current === 'setlook') thRender(c);
+  if (kernApp.scherm() === 'setlook') thRender(c);
   return thState;
 }
 /* Na een nieuwe stylesheet (zoals #dyn-theme) de themaregels opnieuw vastzetten */
@@ -238,7 +238,7 @@ function thRender(cfg){
 function thSave(patch){
   // Een andere keuze (modus, tijden, plaats): de tijdelijke stand hoort bij de oude, dus weg
   if (Object.keys(patch || {}).some(k => k !== 'amoled')) store.set('themeTmp', null);
-  store.set('theme', thClean(Object.assign(thCfg(), patch))); thApply(); if (current !== 'setlook') thRender();
+  store.set('theme', thClean(Object.assign(thCfg(), patch))); thApply(); if (kernApp.scherm() !== 'setlook') thRender();
 }
 function thSetMode(v){ thSave({ mode: v }); toast(t('Thema: {thema}', { thema: t(thModeName(thCfg().mode)).replace(/ \(.*\)$/, '').toLowerCase() })); }
 function thSetVal(k, v){
@@ -282,7 +282,7 @@ function thNu(dark){
     store.set('themeTmp', auto.dark === dark ? null : { dark, mode: c.mode, until: thTmpTot(c.mode, auto.next, now, dark), sys: thSys() });
     thApply();
   }
-  if (current === 'setlook') thRender();
+  if (kernApp.scherm() === 'setlook') thRender();
 }
 function thMenu(){
   const s = thState || thApply(true), c = thCfg(), vast = c.mode === 'light' || c.mode === 'dark', acts = [], om = !s.dark;
@@ -292,7 +292,7 @@ function thMenu(){
     const auto = thDecide(c, Date.now(), thSys(), c.mode === 'sun' ? thLoc(c) : null), tot = thTot(thTmpTot(c.mode, auto.next, Date.now(), om));
     acts.push([om ? t('Nu donker ({tot})', { tot }) : t('Nu licht ({tot})', { tot }), () => thNu(om), om ? 'moon' : 'sun']);
   }
-  acts.push([t('Instellingen voor weergave'), () => jumpTo('setlook'), 'settings']);
+  acts.push([t('Instellingen voor weergave'), () => kernApp.ga('setlook'), 'settings']);
   openSheet(t('Licht en donker'), thStatus(), acts);
 }
 document.addEventListener('DOMContentLoaded', () => thKnoppen());

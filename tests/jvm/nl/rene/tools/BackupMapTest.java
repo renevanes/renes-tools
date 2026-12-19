@@ -32,7 +32,7 @@ public class BackupMapTest {
         Pattern call = Pattern.compile("dest\\.dir\\(([^,]+),");
         Pattern lit = Pattern.compile("^\"([^\"/]+)");
         Map<String, String> consts = new HashMap<>();
-        File[] all = src.listFiles();
+        File[] all = BronCode.java();
         for (File f : all) {
             if (!f.getName().endsWith(".java")) continue;
             String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);

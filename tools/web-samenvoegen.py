@@ -7,12 +7,18 @@ De interface is één pagina voor de WebView, maar wordt bewerkt in losse onderd
   web/src/vensters.html        meldingen, keuzemenu, dialogen, vergrendelscherm
   web/src/script/NN-*.js       de code, per tool (00-begin en 29-start horen bij elkaar)
   web/src/taal/en.json         Engelse vertalingen (Nederlands → Engels), als <script type="application/json" id="taal-en">
+  kern:…                       een onderdeel van de kern (kern/web/…, het gedeelde basisframework; zie kern/LEESMIJ.md)
 Gebruik: tools/web-samenvoegen.py [--zonder-testbrug] [uitvoerbestand]   (standaard web/index.html)
   --zonder-testbrug   zonder script/01-testbrug.js (de nagebootste Android-brug is alleen voor tests in de browser)
 """
 import os, sys
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 src = os.path.join(root, 'web', 'src')
+kern = os.path.join(root, 'kern', 'web')
+KERN = 'kern:'
+def pad(p):
+    """Het bestand van een onderdeel uit volgorde.txt: kern:… staat in kern/web/, de rest in web/src/."""
+    return os.path.join(kern, p[len(KERN):]) if p.startswith(KERN) else os.path.join(src, p)
 args = sys.argv[1:]
 no_mock = '--zonder-testbrug' in args
 args = [a for a in args if a != '--zonder-testbrug']
@@ -26,13 +32,19 @@ for d, _, files in os.walk(src):
     for f in files:
         rel = os.path.relpath(os.path.join(d, f), src).replace(os.sep, '/')
         if rel != 'volgorde.txt': on_disk.add(rel)
+for d, _, files in os.walk(kern):
+    for f in files:
+        if f.endswith(('.js', '.css', '.html')): on_disk.add(KERN + os.path.relpath(os.path.join(d, f), kern).replace(os.sep, '/'))
 missing = [p for p in parts if p not in on_disk]
 extra = sorted(on_disk - set(parts))
-if missing: sys.exit('Ontbreekt in web/src: ' + ', '.join(missing))
+if missing: sys.exit('Ontbreekt in web/src of kern/web: ' + ', '.join(missing))
 if extra: sys.exit('Staat niet in web/src/volgorde.txt: ' + ', '.join(extra))
 use = [p for p in parts if not (no_mock and p == 'script/01-testbrug.js')]
 def part(p):
-    t = open(os.path.join(src, p), encoding='utf-8', newline='').read()
+    t = open(pad(p), encoding='utf-8', newline='').read()
+    if p.startswith(KERN):
+        # Het versienummer van de kern (kern/VERSION) staat in de pagina als KERN_VERSIE
+        t = t.replace('__KERN_VERSIE__', open(os.path.join(root, 'kern', 'VERSION'), encoding='utf-8').read().strip())
     if p == 'script/01-testbrug.js':
         # De testbrug gebruikt dezelfde sjablonen als de APK; geen tweede, verouderende lijst.
         import json as _j
@@ -40,7 +52,7 @@ def part(p):
             sjablonen = _j.load(f)['sjablonen']
         t = t.replace('/* TOILETTEN_SJABLONEN */ []', _j.dumps(sjablonen, ensure_ascii=False).replace('<', '\\u003c'))
     if p.endswith('.json'):
-        # Woordenboek (taal/en.json): als gegevens in de pagina, pas gelezen als die taal gekozen is (02-taal.js).
+        # Woordenboek (taal/en.json): als gegevens in de pagina, pas gelezen als die taal gekozen is (kern/web/script/taal.js).
         # Een "<" (bijv. "</script>" of "<!--") mag het script-blok niet afsluiten: in JSON-tekst is "\u003c" hetzelfde.
         import json as _j
         _j.loads(t)  # kapotte JSON = bouwfout, niet pas op de telefoon

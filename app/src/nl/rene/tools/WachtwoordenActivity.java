@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.LijstPagina;
+import nl.rene.kern.Regio;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;

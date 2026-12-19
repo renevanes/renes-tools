@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+
 import android.app.UiModeManager;
 
 import java.util.TimeZone;

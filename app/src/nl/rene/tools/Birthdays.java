@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Regio;
+
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -205,7 +207,7 @@ final class Birthdays {
 
     /**
      * "1980-05-17", "--05-17", "--0517", "19800517", "17-05-1980", "17.05.1980" → {jaar (0 = onbekend), maand, dag}, of null.
-     * Precies zoals rgVrijeDatum in de interface (02-regio.js): wat het scherm Contacten als datum toont, telt hier ook mee.
+     * Precies zoals rgVrijeDatum in de interface (kern/web/script/regio.js): wat het scherm Contacten als datum toont, telt hier ook mee.
      */
     static int[] parse(String s) {
         if (s == null) return null;

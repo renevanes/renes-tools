@@ -22,7 +22,7 @@ const SOLO_FN = { ctOpen: 'contact', openNote: 'note', openSms: 'smschat', openC
 function soloSrcOk(src){
   if (!SOLO) return true;
   src = String(src || '');
-  let m; const re = /\b(?:show|jumpTo|tabGo)\(\s*['"]([a-z]+)['"]/g;
+  let m; const re = /(?:\b(?:show|jumpTo|tabGo)|\bkernApp\.(?:toon|ga))\(\s*['"]([a-z]+)['"]/g; // ook via de kern (kernApp)
   while ((m = re.exec(src))) if (!soloOk(m[1])) return false;
   const re2 = /\b([A-Za-z]+)\(/g;
   while ((m = re2.exec(src))) if (SOLO_FN[m[1]] && !soloOk(SOLO_FN[m[1]])) return false;
