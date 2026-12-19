@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.414",
-  "versionCode": 415,
-  "nativeLevel": 343,
+  "versionName": "1.415",
+  "versionCode": 416,
+  "nativeLevel": 344,
   "web": "index.html",
-  "webSha256": "1ec56712c5f63d5e571201d2fdfde232ecf1c8c6bcc2d6a716634931e52cc2f7",
+  "webSha256": "833d5794c83492b6221552218496b333bbdb5afc9e8fa3b29ca9b41949113992",
   "start": "start.html",
   "startSha256": "748fb0c7f28361d3f7a8704abd3c3296b54abac85ba5d8de9a033a3338198be4",
-  "apkSha256": "7293842ff5d5f4a6db287caa860cadefc565372048c0d9ac8de6668c7af64a29",
-  "apkBytes": 34136519,
+  "apkSha256": "d1db4d22eecf14d6fe4d35aa6ce4014f7c8f1581caf6a2bc5c0897a01d1d0f21",
+  "apkBytes": 34152903,
   "changelog": [
+    {
+      "version": "1.415",
+      "date": "2026-12-19",
+      "changes": [
+        "Radio: nieuwe Radiogids per zender (⋯ bij een favoriet, het menu van Radio of de speler). Je vult zelf een weekschema in, en tikt op een programma om live te luisteren of terug te gaan naar het begin in de opname.",
+        "Radio: zelf kiezen hoe ver je terug kunt spoelen (30 minuten tot 3 uur, standaard een uur).",
+        "Radio: bij BNR Nieuwsradio de uitzendingen die BNR op Omny zet, om terug te luisteren in de speler."
+      ]
+    },
     {
       "version": "1.414",
       "date": "2026-12-19",
@@ -162,16 +171,8 @@
       "changes": [
         "ID-kopie herkent een paspoort of ID-kaart nu eerst aan de strook onderaan: zo zet hij een gedraaide foto beter rechtop, vindt hij de pagina met de gegevens (ook bij een opengeklapt paspoort) en ligt het vlak over de strook precies goed. Wat de app per stap vond, komt zonder gegevens in het foutlogboek en in een melding."
       ]
-    },
-    {
-      "version": "1.395",
-      "date": "2026-12-17",
-      "changes": [
-        "Schermafbeeldingen toestaan bij ID-kopie afschermen, Stamgegevens en Bankzaken: per onderdeel aan te zetten bij Instellingen → Schermafbeeldingen (en bij ID-kopie op het scherm zelf); standaard afgeschermd, vanaf Android 13.",
-        "ID-kopie afschermen: het voorbeeld wordt niet meer heel klein (ook niet na het toetsenbord of met een staande foto)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-415-7293842ff5d5.apk",
-  "webSig2": "owXFd7FzWhK2dA4uaOu4W1s9refhp4IYXKKaP/VdErRbvCMq1yF47swWNsLoV7ZxfxdLBjJbxGhOA+8L2IVz0ymaWYEnI9YDg3AZB40mB6hKUY4BSxIcCeULLLrwvKnhY1WRVqB0kftYQ7yf1v4fT0qW2LSmWWiTU5dM7zhBtQtilYuTLBHfIdVciaTfIpHjnCo2BOsBZ8UCzyawTnbfwsv2D02IGuAUVkzf2S4Lyt3z6oaC6UPDVfY0zhx/81o7g5aDLlywY7BScu/DsoIR/CKyrPp8uD5B7tn7BCJAUcKYfaa0XPgydo8AQmXhDLXEorTu4Y7W+JEP9XkNQRfV9BM1I6jdHw0ufD7mCw3sxB+cI20/w35wnT1LgdH26nOTHxgFJDInVVjjVGIvxuQUhuGgcLhmUZlLpwfOFwcte6JdEuU4bth2DvVG4m/tzILiI5fTnKC7spKzfy0F6xbNj6wufUGxiIGZx6f1ijJuVbwGUmLoBq/LAJZeKtgG67n9"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-416-d1db4d22eecf.apk",
+  "webSig2": "j1NeDgvhUTPMPEtZSu/FQqGH9QVu1m7JoAQnDDtwnEFcvkTMbehmBdu7UViHDKXB3fMe/PWJLhmP18poXhA8eLZogl+1yG/Ow7uBo1piCmj6NKk6ylT7WJylKj6BVZOY3T7N17oDBueKUmsUWMrwLQtq0cYndHtEGah6ZNzQ0e6zPZZ0JUA882WHHm3wjIj+hDylGWRr0Rdufw0QQan3Zki8q1JZmRJKWImYLQUD5ZezPzJgTmZ0zYuW8gqW3PTKJrcYpsdHfTaIz3xYJmHYlrDVW0n6LBFnyg3t0bbXNXEubfkRCwj5LHjWT0+I3nenEFXiDt2gTHNphn/Jl/M9QmxIWOVtjk4+4laIgelWkfVbrM5OXlQJ+GDUHrimqkYrkzsvpA2FcC688lr8lZDoDvYImmqD521InURnlwFv//8UiKWy7ldtyfRBANDkmTSZrqjk7cBOiJB60P5Ohc7VwUlM1qPo9o6v1VpKFjL+mIcK9B6EjMQpeLGwnqk8GCtj"
 }

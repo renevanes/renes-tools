@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.415",
+    "date": "2026-12-19",
+    "changes": [
+      "Radio: nieuwe Radiogids per zender (⋯ bij een favoriet, het menu van Radio of de speler). Je vult zelf een weekschema in, en tikt op een programma om live te luisteren of terug te gaan naar het begin in de opname.",
+      "Radio: zelf kiezen hoe ver je terug kunt spoelen (30 minuten tot 3 uur, standaard een uur).",
+      "Radio: bij BNR Nieuwsradio de uitzendingen die BNR op Omny zet, om terug te luisteren in de speler."
+    ]
+  },
+  {
     "version": "1.414",
     "date": "2026-12-19",
     "changes": [
