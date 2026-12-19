@@ -1,1 +1,0 @@
-Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat Spelletjes en Eigen Cloud het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates.
