@@ -2193,6 +2193,12 @@ geëxporteerd). Niet in de Play-versie.
   een nieuw bestand (Openen met, zelf kiezen) gaat de lezer daarna dicht (`dlSluit` en `goBack`), bij een item uit een zip of
   bijlage (`dl.item`) blijft de zip open. Lukt openen via Openen met niet (`DocOpenActivity`, `DocLezerBridge.foutUit`), dan opent Tools niet: de melding staat
   (om weg te klikken) boven de app waar Rene was, en daarna is hij weer in die app (wens van Rene, 15-12-2026).
+  **Openen met = alleen de lezer** (wens van Rene, 19-12-2026: niet eerst de rest van de app of Wat is er nieuw):
+  `DocOpenActivity` start de Documentlezer als losse app (`Solo.lezer`, extra `extern`; `MainActivity.soloExtern`), ook als
+  Rene die losse app niet aanzette (SoloActivity is niet geëxporteerd, dus alleen Tools zelf kan dit). De stapel bevat dan
+  alleen het document van de andere app; een volgend document in hetzelfde venster (`onNewIntent` → `openTool('doclezer')`).
+  Een e-boek gaat vanuit een losse app via `docLezerNaarEreader` naar Tools zelf (`openTool('ereader:<id>')`). Test:
+  `tests/ui/documentlezer-openen-met.test.js`.
   Alleen audio/video uit een zip of bijlage staat kort in `cache/doclezer`; PDF's en foto's gaan via `pdf-view/` naar de eigen
   viewer, e-boeken met `Ereader.add(…, bytes, …)` naar de e-reader.
 - **Tonen**: `DocModel.json` (eigen escaping) → de interface bouwt alles met de DOM: tekst met `textContent`, plaatjes alleen

@@ -36,6 +36,14 @@ function dlLaad(){
   dlRender();
   if (w.error) dlFout(w.error, true);
 }
+/** Na terugkomen in beeld: staat er nog hetzelfde open? (kan in een ander venster veranderd of gesloten zijn). Goedkoop:
+ *  alleen naam, diepte en grootte; pas bij een verschil het hele document opnieuw (dlLaad). */
+function dlNaTerug(){
+  if (!dlKan() || typeof Android.docLezerBoven !== 'function') return;
+  const b = rdJson(Android.docLezerBoven() || 'null', null), r = dl.r;
+  const zelfde = b ? !!r && r.naam === b.naam && r.diepte === b.diepte && r.grootte === b.grootte : !r;
+  if (!zelfde) dlLaad();
+}
 /**
  * Openen lukte niet (wens van Rene, 15-12-2026: een melding die je ziet en wegklikt, geen korte pop-up). Met sluiten gaat
  * de Documentlezer daarna dicht: wat er nog open stond weg en terug naar waar Rene vandaan kwam. Een bestand uit een zip of
@@ -268,7 +276,11 @@ window.onDocLezerElders = function(r){
   dl.bezig = false;
   if (r && r.error) { toast(t(r.error)); return; }
   if (r && r.ereader) {
-    if (typeof SOLO !== 'undefined' && SOLO && typeof soloOk === 'function' && !soloOk('ereader')) { toast(t('Boek toegevoegd aan de e-reader')); return; }
+    if (typeof SOLO !== 'undefined' && SOLO && typeof soloOk === 'function' && !soloOk('ereader')) {
+      // Losse app (ook via Openen met): Tools zelf opent bij de e-reader met dit boek; een oudere app zegt alleen dat het erin staat
+      if (typeof Android.docLezerNaarEreader === 'function') Android.docLezerNaarEreader(r.ereader); else toast(t('Boek toegevoegd aan de e-reader'));
+      return;
+    }
     dlNaarEreader(r.ereader);
   }
 };

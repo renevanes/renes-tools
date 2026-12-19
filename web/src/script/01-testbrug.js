@@ -1242,6 +1242,8 @@ if (!window.Android) window.Android = (function(){
     docLezerHouden(aan){ this._dlz.houden=!!aan&&this._dlz.stapel.length>0; return this._dlz.houden; },
     docLezerItem(i){ this._dlz.calls.push(['item',i]); const st=this._dlz.stapel, n=st[st.length-1]; setTimeout(()=>onDocLezer(n&&n.items&&n.items[i]?this._dlOpen(n.items[i],true):{error:'Dit bestand staat niet in het archief'}),this._dlz.traag); },
     docLezerTerug(){ if(this._dlz.stapel.length<=1) return false; this._dlz.stapel.pop(); return true; },
+    docLezerBoven(){ const st=this._dlz.stapel, n=st[st.length-1]; return n ? JSON.stringify({naam:n.naam, diepte:st.length, grootte:n.grootte}) : ''; },
+    docLezerNaarEreader(id){ this._dlz.calls.push(['naarEreader',id]); },
     docLezerSluit(){ this._dlz.calls.push(['sluit']); this._dlz.stapel=[]; this._dlz.houden=false; },
     docLezerElders(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['elders',n&&n.soort]); setTimeout(()=>onDocLezerElders(n&&n.soort==='epub'?{ereader:'b1'}:{ok:true}),this._dlz.traag); },
     docLezerNaarKluis(){ const st=this._dlz.stapel, n=st[st.length-1]; this._dlz.calls.push(['kluis',n&&n.naam]); setTimeout(()=>onDocLezerKluis(this._dlz.kluisFout?{error:this._dlz.kluisFout}:{id:'kdl0000001'}),this._dlz.traag); },

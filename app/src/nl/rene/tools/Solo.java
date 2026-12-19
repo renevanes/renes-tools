@@ -68,6 +68,20 @@ final class Solo {
                 .putExtra("solo", tool).putExtra("open", tool).putExtra("label", label).putExtra("color", color).putExtra("glyph", glyph);
     }
 
+    /**
+     * De Documentlezer voor "Openen met" (DocOpenActivity): als losse app, ook als die niet aan staat. Zo opent alleen
+     * het document, zonder het startscherm, het app-slot of Wat is er nieuw (wens van Rene, 19-12-2026). Het document
+     * komt van de andere app en de stapel van de lezer bevat dan alleen dat document.
+     */
+    static Intent lezer(Context c) {
+        return intent(c, "doclezer", Taal.tx(c, "Documentlezer"), "#455A64", "\uD83D\uDCD1").putExtra("extern", true);
+    }
+
+    /** Is dit de Documentlezer voor "Openen met"? (SoloActivity is niet geëxporteerd: alleen Tools zelf zet dit.) */
+    static boolean extern(Intent i) {
+        return i != null && i.getBooleanExtra("extern", false) && "doclezer".equals(i.getStringExtra("solo"));
+    }
+
     /** Losse app op het startscherm zetten. Geeft "" bij succes, anders een melding. */
     static String pin(Context c, String tool, String label, String color, String glyph) {
         if (!allowed(c, tool)) return "Zet deze losse app eerst aan bij Instellingen";

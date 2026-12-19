@@ -182,6 +182,14 @@ public class DocLezerBridge extends VeiligOpenenBridge {
         }), "doclezer").start();
     }
 
+    /** Alleen wat er bovenop staat (naam, diepte, grootte), zonder het model te maken: om na terugkomen goedkoop te kijken of het nog hetzelfde is. */
+    @JavascriptInterface public String docLezerBoven() {
+        synchronized (LOCK) {
+            Niveau n = STAPEL.peek();
+            return n == null ? "" : "{\"naam\":" + JSONObject.quote(n.naam) + ",\"diepte\":" + STAPEL.size() + ",\"grootte\":" + n.data.length + "}";
+        }
+    }
+
     /** Het geopende document als JSON (met plaatjes als data:-adres), of "" als er niets open staat. */
     @JavascriptInterface public String docLezer() {
         Niveau n;
@@ -260,6 +268,18 @@ public class DocLezerBridge extends VeiligOpenenBridge {
             } catch (Throwable t) { r = fout(ctx, t); }
             a.js("onDocLezerElders", r);
         }, () -> a.js("onDocLezerElders", fout(ctx, new Exception())))), "doclezer-elders").start();
+    }
+
+    /**
+     * Losse app Documentlezer (ook via "Openen met"): een e-boek dat net in de e-reader kwam daar lezen. De e-reader hoort
+     * niet bij deze losse app, dus Tools zelf opent bij de e-reader (met het boek; app-slot zoals altijd).
+     */
+    @JavascriptInterface public void docLezerNaarEreader(String id) {
+        if (!a.isSolo() || id == null || !id.matches("[A-Za-z0-9_-]{1,64}")) return;
+        a.h.post(() -> {
+            try { a.startActivity(new Intent(a, MainActivity.class).setAction(Intent.ACTION_VIEW).putExtra("open", "ereader:" + id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); }
+            catch (Exception ignored) { }
+        });
     }
 
     static String extensie(String naam) {
