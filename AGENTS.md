@@ -2283,8 +2283,9 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   `renevanes.github.io/renes-tools/klembord`, zonder verificatie: Android 12+ opent hem pas als Rene de link aanzet bij
   Standaard openen, `klembordLinkInstellen`/`klembordLinkStand`, kaart `#kbs-link-kaart`, tip `#kb-camtip`; ouder vraagt
   Android welke app). `Klembord.linkCode` neemt alleen het adres van de pagina; de code wacht hooguit `GELDIG_MS` in het
-  geheugen (`klembordLinkWacht`, één keer) en `kbLink` (openTool `klembord-link`) vraagt eerst of Rene wil verbinden: een
-  andere app kan deze link ook openen, met een eigen sleutel. Volledig vanzelf (App Links) kan pas met een
+  geheugen (`klembordLinkWacht`, één keer, met de controlecode). Standaard openen beschermt niets (elke app kan het venster
+  starten, met een eigen sleutel): de bescherming is `kbLink` (openTool `klembord-link`), die vooraf vraagt of de pagina die
+  controlecode toont en nooit een lopende sessie laat vervangen. Volledig vanzelf (App Links) kan pas met een
   `assetlinks.json` op de hoofdsite `renevanes.github.io`.
 - **Versleutelen** alleen in Java en op de pagina: AES-256-GCM, nonce 12 bytes, extra gegevens `rt-klembord-1`; stukken
   `rk1.<id>.<i>.<n>.<data>` (hooguit `STUK` tekens, `MAX_STUKKEN`, `MAX_TEKST` 20.000; `Samensteller`); de inhoud

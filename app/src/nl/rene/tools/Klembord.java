@@ -64,13 +64,13 @@ final class Klembord {
 
     /** De link van de pagina die een andere app (de gewone camera) aan Tools gaf: null = niet de pagina, "" = de pagina
      *  zonder code (alleen het scherm openen), anders het hele adres met de code (Tools leest het pas na een tik van Rene).
-     *  Ook https zonder www en met of zonder schuine streep aan het eind; nooit een ander adres. */
+     *  Met of zonder schuine streep aan het eind, of index.html; nooit een ander adres. Een ~ als %7E telt ook. */
     static String linkCode(String adres) {
         if (adres == null) return null;
         String s = adres.trim();
         if (s.length() > 2000) return null;
         int h = s.indexOf('#');
-        String voor = h < 0 ? s : s.substring(0, h), na = h < 0 ? "" : s.substring(h + 1);
+        String voor = h < 0 ? s : s.substring(0, h), na = h < 0 ? "" : s.substring(h + 1).replace("%7E", "~").replace("%7e", "~");
         int q = voor.indexOf('?');
         if (q >= 0) voor = voor.substring(0, q);
         String pagina = PAGINA.substring(0, PAGINA.length() - 1); // zonder de laatste /

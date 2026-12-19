@@ -292,7 +292,7 @@
     ".KlembordLinkActivity": {
       "soort": "activity",
       "filters": [
-        "acties=android.intent.action.VIEW | cat=android.intent.category.BROWSABLE,android.intent.category.DEFAULT | data=[host=renevanes.github.io;pathPrefix=/renes-tools/klembord;scheme=https]"
+        "acties=android.intent.action.VIEW | cat=android.intent.category.BROWSABLE,android.intent.category.DEFAULT | data=[host=renevanes.github.io;scheme=https],[path=/renes-tools/klembord],[path=/renes-tools/klembord/],[path=/renes-tools/klembord/index.html]"
       ],
       "meta": [],
       "permissie": null,

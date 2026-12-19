@@ -241,7 +241,10 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="renevanes.github.io" android:pathPrefix="/renes-tools/klembord" />
+                <data android:scheme="https" android:host="renevanes.github.io" />
+                <data android:path="/renes-tools/klembord" />
+                <data android:path="/renes-tools/klembord/" />
+                <data android:path="/renes-tools/klembord/index.html" />
             </intent-filter>
         </activity>
         <!-- Delen → Link nakijken: gedeelde tekst naar Veilig openen (alleen tekst; er wordt niets geopend) -->

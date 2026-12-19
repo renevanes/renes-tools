@@ -87,11 +87,16 @@ public class KlembordBridge extends FeatureBridge {
     /** Klaar met scannen: de pagina mag de camera niet meer gebruiken. */
     @JavascriptInterface public void klembordCameraDone() { a.camAllowed = false; }
 
-    /** De code van de pagina die de gewone camera aan Tools gaf (KlembordLinkActivity), één keer: {code} of "". */
+    /** De code van de pagina die de gewone camera aan Tools gaf (KlembordLinkActivity), één keer: {code, controle} of "".
+     *  De controlecode komt vooraf mee: de interface vraagt of de pagina die toont (een andere app kan de link ook openen). */
     @JavascriptInterface public String klembordLinkWacht() {
         String c = KlembordLinkActivity.neemCode();
         if (c.isEmpty() || !mag()) return "";
-        try { return new JSONObject().put("code", c).toString(); } catch (Exception e) { return ""; }
+        try {
+            JSONObject r = new JSONObject().put("code", c);
+            try { r.put("controle", Klembord.controle(Klembord.lees(c).sleutel)); } catch (Klembord.Fout f) { r.put("fout", f.getMessage()); }
+            return r.toString();
+        } catch (Exception e) { return ""; }
     }
 
     /** Mag Tools de link van de pagina openen? {stand: 1 ja, 0 nee, -1 onbekend of Android vraagt het zelf}. */

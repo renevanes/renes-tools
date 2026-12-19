@@ -50,6 +50,7 @@ public class KlembordTest {
         check((P + "#1n~" + sleutel).equals(Klembord.linkCode(P + "#1n~" + sleutel)), "link met code");
         check((P + "#1n~" + sleutel).equals(Klembord.linkCode(P.substring(0, P.length() - 1) + "#1n~" + sleutel)), "zonder / aan het eind");
         check((P + "#1d~" + sleutel + "~a+b/c~x").equals(Klembord.linkCode(P + "index.html?x=1#1d~" + sleutel + "~a+b/c~x")), "index.html en een vraag");
+        check((P + "#1n~" + sleutel + "~ntfy.voorbeeld.nl").equals(Klembord.linkCode(P + "#1n%7E" + sleutel + "%7entfy.voorbeeld.nl")), "~ als %7E, met een server");
         check("".equals(Klembord.linkCode(P)) && "".equals(Klembord.linkCode(P + "#")) && "".equals(Klembord.linkCode(P + "#iets")), "de pagina zonder code: alleen het scherm");
         check(Klembord.linkCode("https://renevanes.github.io/renes-tools/klembordx/#1n~" + sleutel) == null
                 && Klembord.linkCode("https://evil.example/renes-tools/klembord/#1n~" + sleutel) == null

@@ -10,8 +10,9 @@ import android.os.SystemClock;
 /**
  * Klembord delen met de gewone camera (wens van Rene, 19-12-2026): de QR-code van de pagina is een link naar
  * {@link Klembord#PAGINA}. Mag Tools die link openen (Android 12+: eenmalig aanzetten in Android, Standaard openen), dan
- * komt hij hier binnen. Tools verbindt niet vanzelf: de code wacht hooguit {@link #GELDIG_MS} in het geheugen en de
- * interface vraagt eerst of Rene wil verbinden (een andere app kan deze link ook openen, met een sleutel van zichzelf).
+ * komt hij hier binnen. Die instelling beschermt niets: elke app op de telefoon kan dit venster starten, met een sleutel van
+ * zichzelf. De bescherming is de vraag in de interface (kbLink): met de controlecode vooraf, en nooit terwijl er al een
+ * sessie loopt. De code wacht hooguit {@link #GELDIG_MS} in het geheugen.
  */
 public class KlembordLinkActivity extends Activity {
     static final long GELDIG_MS = 120_000;
@@ -41,6 +42,7 @@ public class KlembordLinkActivity extends Activity {
     static synchronized String neemCode() {
         String c = code;
         code = null;
+        tijd = 0;
         if (c == null || SystemClock.elapsedRealtime() - tijd > GELDIG_MS) return "";
         return c;
     }
@@ -54,7 +56,7 @@ public class KlembordLinkActivity extends Activity {
             if (u == null) return -1;
             if (!u.isLinkHandlingAllowed()) return 0;
             Integer s = u.getHostToStateMap().get(HOST);
-            if (s == null) return -1;
+            if (s == null) return 0; // Android 12+ opent een link die niet aan staat in de browser
             return s == android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE ? 0 : 1;
         } catch (Throwable t) { return -1; }
     }
