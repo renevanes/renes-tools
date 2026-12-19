@@ -6,19 +6,24 @@ import org.json.JSONObject;
 import java.util.Locale;
 
 /**
- * Radiogids (wens van Rene, 19-12-2026): terug in de eigen opname ({@link Timeshift}) en bij een soort zender met een
- * officiële bron (BNR: hun podcasts op Omny) de eerdere uitzendingen om terug te luisteren. Een weekschema is er
- * bewust niet (keuze van Rene, 19-12-2026: zelf invullen wilde hij niet, en bnr.nl lezen verbieden de voorwaarden van BNR).
+ * Radiogids (wens van Rene, 19-12-2026): per zender wat er vandaag was, nu is en hierna komt, terug in de eigen opname
+ * ({@link Timeshift}) en bij een soort zender met een officiële bron de eerdere uitzendingen om terug te luisteren
+ * (BNR: hun podcasts op Omny; NPO Radio 1: de gids en hele uitzendingen van nporadio1.nl). Zelf een weekschema
+ * invullen wilde Rene niet, en bnr.nl lezen verbieden de voorwaarden van BNR.
  * Zuiver deel zonder Android, zodat het op een gewone JVM getest kan worden.
  */
 final class RadioGids {
 
     private RadioGids() { }
 
-    /** Vaste soorten zenders: id, naam, patroon op de genormaliseerde naam, patroon op het stream-adres, Omny-organisatie. */
+    /**
+     * Vaste soorten zenders: id, naam, patroon op de genormaliseerde naam, patroon op het stream-adres, Omny-organisatie,
+     * site met een gids van de NPO ("" = geen gids van de zender zelf).
+     */
     static final String[][] SOORTEN = {
             {"bnr", "BNR Nieuwsradio", "^bnr(nieuwsradio)?$|^bnrnieuws", "(^|[./])bnr\\.|/bnr[-_]?(nieuwsradio)?[-_./]|bnrnieuwsradio",
-                    "8257a063-6be9-42fa-b892-acd4013b1255"},
+                    "8257a063-6be9-42fa-b892-acd4013b1255", ""},
+            {"npo1", "NPO Radio 1", "^(npo)?radio1(?![0-9])", "(omroep\\.nl|npo[a-z0-9.-]*)/(.*/)?radio1(?![0-9])", "", "https://www.nporadio1.nl"},
     };
 
     static final int MAX_TITEL = 120, MAX_TEKST = 600, MAX_CLIPS = 100, MAX_PROGRAMMAS = 200;
@@ -46,6 +51,115 @@ final class RadioGids {
     static String omnyOrg(String soort) {
         for (String[] s : SOORTEN) if (s[0].equals(soort)) return s[4];
         return "";
+    }
+
+    /** De site met de gids van de NPO voor deze soort ("" = geen). */
+    static String npoSite(String soort) {
+        for (String[] s : SOORTEN) if (s[0].equals(soort)) return s[5];
+        return "";
+    }
+
+    /* ---------- Gids van de NPO (nporadio1.nl: de gegevens staan in de pagina, __NEXT_DATA__) ---------- */
+
+    static final int MAX_DAG = 60;
+    static final java.util.TimeZone NL = java.util.TimeZone.getTimeZone("Europe/Amsterdam");
+    /** Pad van een hele uitzending: /uitzendingen/<programma>/<uuid>/<naam> */
+    static final String NPO_PAD = "/uitzendingen/[a-z0-9-]{1,80}/" + UUID + "/[a-z0-9-]{1,120}";
+
+    static boolean npoPadOk(String pad) { return pad != null && pad.matches(NPO_PAD); }
+
+    /** De JSON in &lt;script id="__NEXT_DATA__"&gt; van een pagina van de NPO; null = niet gevonden. */
+    static JSONObject nextData(String html) {
+        if (html == null) return null;
+        int i = html.indexOf("id=\"__NEXT_DATA__\"");
+        if (i < 0) return null;
+        int b = html.indexOf('>', i), e = b < 0 ? -1 : html.indexOf("</script>", b);
+        if (e < 0) return null;
+        try { return new JSONObject(html.substring(b + 1, e)); } catch (Exception x) { return null; }
+    }
+
+    /** Wandklok in Nederland (d-m-jjjj en uu:mm) naar ms; -1 = onleesbaar. Dag 32 = de eerste van de volgende maand. */
+    static long nlMs(int j, int m, int d, int u, int min) {
+        if (m < 1 || m > 12 || d < 1 || d > 32 || u < 0 || u > 24 || min < 0 || min > 59) return -1;
+        java.util.GregorianCalendar c = new java.util.GregorianCalendar(NL, Locale.ROOT);
+        c.clear();
+        c.set(j, m - 1, d, 0, 0, 0);
+        c.set(java.util.Calendar.HOUR_OF_DAY, u == 24 ? 0 : u);
+        c.set(java.util.Calendar.MINUTE, min);
+        if (u == 24) c.add(java.util.Calendar.DATE, 1);
+        return c.getTimeInMillis();
+    }
+
+    /**
+     * De programma's van vandaag uit de gids van de NPO: van, tot (ms), naam, wie, beeld, pad (de hele uitzending, als die
+     * er is). Op volgorde; een programma dat na middernacht eindigt, eindigt de dag erna.
+     */
+    static JSONArray npoGids(String html) throws Exception {
+        JSONObject d = nextData(html);
+        JSONObject pp = d == null ? null : d.optJSONObject("props");
+        pp = pp == null ? null : pp.optJSONObject("pageProps");
+        JSONArray a = pp == null ? null : pp.optJSONArray("programmes");
+        java.util.regex.Matcher dm = java.util.regex.Pattern.compile("(\\d{1,2})-(\\d{1,2})-(\\d{4})").matcher(pp == null ? "" : pp.optString("todayString"));
+        if (a == null || !dm.matches()) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        int dag = Integer.parseInt(dm.group(1)), maand = Integer.parseInt(dm.group(2)), jaar = Integer.parseInt(dm.group(3));
+        java.util.regex.Pattern tijd = java.util.regex.Pattern.compile("\\s*(\\d{1,2}):(\\d{2})\\s*-\\s*(\\d{1,2}):(\\d{2})\\s*");
+        java.util.List<JSONObject> l = new java.util.ArrayList<>();
+        for (int i = 0; i < a.length() && l.size() < MAX_DAG; i++) {
+            JSONObject p = a.optJSONObject(i);
+            if (p == null) continue;
+            java.util.regex.Matcher m = tijd.matcher(p.optString("fromToTime"));
+            String naam = kort(p.optString("name"), MAX_TITEL).replace('\n', ' ');
+            if (!m.matches() || naam.isEmpty()) continue;
+            long van = nlMs(jaar, maand, dag, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+            long tot = nlMs(jaar, maand, dag, Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)));
+            if (van < 0 || tot < 0) continue;
+            if (tot <= van) tot = nlMs(jaar, maand, dag + 1, Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)));
+            if (tot <= van || tot - van > 24 * 3600_000L) continue;
+            JSONObject o = new JSONObject().put("van", van).put("tot", tot).put("naam", naam);
+            String wie = kort(p.optString("presenters"), MAX_TITEL).replace('\n', ' ');
+            if (!wie.isEmpty()) o.put("wie", wie);
+            if (https(p.optString("imageUrl"))) o.put("beeld", p.optString("imageUrl"));
+            if (npoPadOk(p.optString("url"))) o.put("pad", p.optString("url"));
+            l.add(o);
+        }
+        java.util.Collections.sort(l, (x, y) -> Long.compare(x.optLong("van"), y.optLong("van")));
+        JSONArray out = new JSONArray();
+        for (JSONObject o : l) out.put(o);
+        return out;
+    }
+
+    /** Een hele uitzending van de NPO: titel, audio (https), start (ms), dur (s), beeld, tekst; null = (nog) niet online. */
+    static JSONObject npoUitzending(String html) throws Exception {
+        JSONObject d = nextData(html);
+        JSONObject pp = d == null ? null : d.optJSONObject("props");
+        pp = pp == null ? null : pp.optJSONObject("pageProps");
+        JSONObject rb = pp == null ? null : pp.optJSONObject("radioBroadcast");
+        if (rb == null) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        JSONArray as = rb.optJSONArray("showAssets");
+        String audio = "";
+        for (int i = 0; as != null && i < as.length() && audio.isEmpty(); i++) {
+            JSONObject pl = as.optJSONObject(i) == null ? null : as.optJSONObject(i).optJSONObject("player");
+            JSONArray ps = pl == null ? null : pl.optJSONArray("parameters");
+            for (int k = 0; ps != null && k < ps.length(); k++) {
+                JSONObject kv = ps.optJSONObject(k);
+                if (kv != null && "progressive".equals(kv.optString("name")) && https(kv.optString("value"))) { audio = kv.optString("value"); break; }
+            }
+        }
+        if (audio.isEmpty()) return null;
+        long van = npoTijd(rb.optString("from")), tot = npoTijd(rb.optString("until"));
+        JSONObject o = new JSONObject().put("titel", kort(rb.optString("name"), MAX_TITEL).replace('\n', ' ')).put("audio", audio)
+                .put("start", Math.max(0, van)).put("dur", van > 0 && tot > van ? (tot - van) / 1000 : 0);
+        if (https(rb.optString("imageUrl"))) o.put("beeld", rb.optString("imageUrl"));
+        String tekst = kort(rb.optString("description"), MAX_TEKST);
+        if (!tekst.isEmpty()) o.put("tekst", tekst);
+        return o;
+    }
+
+    /** "2026-12-19 01:00:00" (wandklok in Nederland) naar ms; -1 = onleesbaar. */
+    static long npoTijd(String s) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})(:\\d{2})?").matcher(s == null ? "" : s.trim());
+        if (!m.matches()) return -1;
+        return nlMs(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)), Integer.parseInt(m.group(5)));
     }
 
     /** Hoe groot de opnamebuffer wordt: minuten × de bitrate (128–512 kbps, onbekend 192), tussen 16 en 400 MB. */
