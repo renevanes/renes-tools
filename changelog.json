@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.417",
+    "date": "2026-12-19",
+    "changes": [
+      "Radiogids: het weekschema dat je zelf invulde is weg. De gids toont nu de uitzendingen van BNR (Omny) en onder Opname ga je met één tik 5, 15 of 30 minuten (of langer) terug, of terug naar live."
+    ]
+  },
+  {
     "version": "1.416",
     "date": "2026-12-19",
     "changes": [
