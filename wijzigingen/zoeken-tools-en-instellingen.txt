@@ -1,1 +1,0 @@
-Zoeken: Tools en Instellingen hebben nu elk een eigen tabblad. Bij Tools staan de tegels van het startscherm (ook verborgen tegels), met ⋯ voor het menu van de tegel, zoals Als losse app op startscherm.

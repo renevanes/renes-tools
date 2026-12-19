@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.412",
+    "date": "2026-12-19",
+    "changes": [
+      "Zoeken: Tools en Instellingen hebben nu elk een eigen tabblad. Bij Tools staan de tegels van het startscherm (ook verborgen tegels), met ⋯ voor het menu van de tegel, zoals Als losse app op startscherm."
+    ]
+  },
+  {
     "version": "1.411",
     "date": "2026-12-18",
     "changes": [
