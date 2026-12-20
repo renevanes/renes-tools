@@ -73,7 +73,7 @@ public class AiBridge extends SleepBridge {
         boolean src = false;
         for (String k : LocalAi.SOURCES) if (("src_" + k).equals(name)) src = true;
         if (!src && !"wifiOnly".equals(name) && !"notes".equals(name) && !"voiceSend".equals(name) && !"speakVoice".equals(name)
-                && !"talkSpeak".equals(name) && !"talkAuto".equals(name) && !"talkBarge".equals(name)) return;
+                && !"talkSpeak".equals(name) && !"talkAuto".equals(name) && !"talkBarge".equals(name) && !"delen".equals(name)) return;
         LocalAi.prefs(ctx).edit().putBoolean(name, on).apply();
         // Bron aan: meteen (op de achtergrond) in de zoekindex; uit: eruit (Gebruik en Apparaten zitten niet in de index)
         if (src && LocalAi.indexed(name.substring(4))) LocalAi.sourceChanged(ctx);

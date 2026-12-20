@@ -556,6 +556,8 @@
             android:theme="@style/PdfTheme"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode"
             android:exported="false" />
+        <!-- Het zoekmodel voor Renes andere apps (kern: Embedden). Geëxporteerd; elke vraag controleert naam en certificaat (EmbedVoorApps.APPS) -->
+        <provider android:name="nl.rene.kern.EmbedAanbieder" android:authorities="nl.rene.tools.kern.embedden" android:exported="true" />
         <provider android:name=".PdfProvider" android:authorities="nl.rene.tools.pdf" android:exported="false" android:grantUriPermissions="true" />
 
         <!-- Apps die een snelkoppeling op het startscherm willen zetten (alleen als Tools het startscherm is) -->

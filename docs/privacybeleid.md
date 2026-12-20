@@ -290,3 +290,8 @@ Bitwarden API key, Tools fetches your vault, still encrypted, from Bitwarden (EU
 and, while background sync is on, about hourly (also on mobile data). Your master password never leaves the phone and
 nothing is ever sent back to Bitwarden. A KeePass file you import stays encrypted on the phone. The Bitwarden link and the
 KeePass file are only included in the encrypted backup of all app data, never in Android's Google backup.
+
+## Zoekmodel voor je andere apps / Search model for your other apps
+Het zoekmodel van Slim zoeken (alleen de GitHub-versie) kunnen ook je eigen andere apps gebruiken, zodat het maar één keer op je telefoon staat. Zo'n app geeft Tools een paar teksten en krijgt alleen getallen terug (vectoren om op betekenis te zoeken); Tools geeft daarbij nooit eigen gegevens mee (geen notities, berichten of de zoekindex) en bewaart de teksten niet. Alles gebeurt op de telefoon; er gaat niets naar internet. Alleen apps die Tools bij naam én aan hun ondertekeningssleutel herkent mogen het; elke andere app wordt geweigerd. Uit te zetten bij Assistent → Instellingen → Slim zoeken.
+
+Your own other apps can use the search model of Smart search (GitHub version only), so it is stored on your phone once. Such an app gives Tools some texts and only gets numbers back; Tools never adds its own data and does not keep the texts. Everything stays on the phone. Only apps Tools recognises by name and signing key may use it; it can be turned off under Assistant → Settings → Smart search.

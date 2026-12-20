@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.429",
+    "date": "2026-12-20",
+    "changes": [
+      "Je andere apps kunnen het zoekmodel van Slim zoeken van Tools gebruiken, zodat het maar één keer op je telefoon staat. Uit te zetten bij Assistent → Instellingen → Slim zoeken."
+    ]
+  },
+  {
     "version": "1.428",
     "date": "2026-12-20",
     "changes": [
