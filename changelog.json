@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.422",
+    "date": "2026-12-20",
+    "changes": [
+      "Achter de schermen: de updatecontrole hoort nu bij de gedeelde basis (kern 1.3.0); updates werken precies zoals eerst."
+    ]
+  },
+  {
     "version": "1.421",
     "date": "2026-12-20",
     "changes": [
