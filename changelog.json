@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.427",
+    "date": "2026-12-20",
+    "changes": [
+      "Onder de motorkap: de gedeelde basis is nu stabiel (versie 2.0.0), klaar voor Spelletjes; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.426",
     "date": "2026-12-20",
     "changes": [

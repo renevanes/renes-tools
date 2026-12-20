@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.426",
-  "versionCode": 427,
-  "nativeLevel": 355,
+  "versionName": "1.427",
+  "versionCode": 428,
+  "nativeLevel": 356,
   "web": "index.html",
-  "webSha256": "f85c2f21404420e72eb66c287fa0a7162cce72b00cf07a542ef9b1e10dc037e7",
+  "webSha256": "df313e4d5a0579615dab18f0376ef476d5696f759c688333fbaa6b4f07b19493",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "461de59dd8913a4543b760f5bc015d0be06d42707b97d4961712da24a94e9949",
+  "apkSha256": "ae4b1ab429e85e4a398c2866d54904a56283b840d5a52beb84c7e710c976aa9f",
   "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.427",
+      "date": "2026-12-20",
+      "changes": [
+        "Onder de motorkap: de gedeelde basis is nu stabiel (versie 2.0.0), klaar voor Spelletjes; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.426",
       "date": "2026-12-20",
@@ -148,16 +155,8 @@
         "Bestanden: zoeken over alle mappen heen, in een map met of zonder de mappen eronder, of overal (ook op de SD-kaart).",
         "Bestanden: foto's in een map openen met vorige en volgende (pijlen of vegen) in de viewer."
       ]
-    },
-    {
-      "version": "1.407",
-      "date": "2026-12-18",
-      "changes": [
-        "Testen sneller: kwaadaardige-teksttest in twee helften, ruimere tijdgrenzen, voortgang Java-tests",
-        "Testen sneller: Java-tests naast elkaar, interfacetests eerlijker verdeeld, Play-controle in twee taken"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-427-461de59dd891.apk",
-  "webSig2": "Xr6GaSAWd/R2Ltnh5UukPLNqFBHGdk3A2mDwugWR4hFrdvtA+63TsuQS8pxFUEWQEQQkZ6slAEnLA+VVOfOrnMTu5NFF9LFQwlQ+OtRJ81qAZfJsjvPDMaOCRFLQWnEiYipEdLcdTRMF1ddUK5XGFRGesP2qD1ZEinF1A79Rr6oH+7FwToQECxaWy3qw/qK1sFG3abY+GVvH+CHxkE28V4uWgPZlhJk2Q6ZgWvZzXRwNJuL3TF1u4geOkJHqm7IY0x2XIRTLw3ABtqawEvmJhVmAyNnSE5LQv1dsiec+Kn+71tX0jW8e+b7wokMbHHscRynxUNe6wS2XT2Khk8dHbRjsUQjUbvGvT/83/7WVz7y1169rYKx9dPI9J/Rb2CsadmycGHoW9d01sYfrnpAlIRNqV8lFIZ6H2Le4dLvdlEjJSHxbsAZcs8nM/vqPNZuYlZUFWtNafObQrRdWgyX3azQ0OFMMbmq1wAFqvbu5gRS2g+JoWB83tD++43SH1tHv"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-428-ae4b1ab429e8.apk",
+  "webSig2": "RIp07fksN0+J6gXwT4Pt9CHPztRV5M/LM2BQI6MzReDJx9nIrHz+iEEPhgRTRAuTr+o/MFtSUHz9X9g+/r+LlvlWZuEi6mFEQ3aUmwCSre40eGp8i3O3smf8MwX/PvNq6yiwFftmaBXEDKm8ZIQxm8LSAy8C/A89jrBbyQvNqDSWLQH7i4dEHmHpiigJ+YZXz9zuShr8CqhEJHlM/Cex232QrR1KjE6faEMDs/X39HLtQZetn5GFi5y9xojVplpVqb+rXDX8C8viZmIrvVOXIZWgAlD+vHHLEeP2OyEH9LRnYSyHkFGFofsd8dvETIAtrn/BBF/Ne/sk+wSh/TM7f9I6vKHmc5OHcorkrdXXeowWn0M2CaYb/7IeUyBagRkluvPwKeotpq2wq/uzBCe4TqbfK+hA1LrZrV/0VPhmcXoqdYmwDQ+G3wjyzOmHLCpsP2DdiSXMtNNR0B2yHjEKPm4TRupIsXO0mn+fbQdLUT6EqmuDuIV41zS40OpJNK5X"
 }
