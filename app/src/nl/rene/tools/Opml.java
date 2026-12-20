@@ -89,7 +89,7 @@ final class Opml {
         SAXParser p = f.newSAXParser();
         Lezer h = new Lezer();
         try {
-            p.parse(new org.xml.sax.InputSource(new PodcastFeed.EntityGuard(new InputStreamReader(new ByteArrayInputStream(xml, van, xml.length - van), StandardCharsets.UTF_8))), h);
+            p.parse(new org.xml.sax.InputSource(new XmlVeilig.EntityGuard(new InputStreamReader(new ByteArrayInputStream(xml, van, xml.length - van), StandardCharsets.UTF_8))), h);
         } catch (Genoeg vol) { /* de eerste MAX regels */ }
         catch (org.xml.sax.SAXException | java.io.IOException e) {
             if (h.regels.isEmpty()) throw new Exception("Dit is geen OPML-bestand");

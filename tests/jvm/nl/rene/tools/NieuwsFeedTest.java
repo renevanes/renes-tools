@@ -163,9 +163,9 @@ public class NieuwsFeedTest {
         check(f.artikelen.get(0).beeld.isEmpty(), "geen afbeelding van het thuisnetwerk of het toestel zelf");
         for (String h : new String[]{"localhost", "127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.1", "192.168.1.1", "169.254.1.1", "100.64.0.1", "0.0.0.0",
                 "[::1]", "::1", "printer.local", "nas.lan", "router.home.arpa", "intranet", "", null, "127.1", "0x7f.0.0.1", "0177.0.0.1", "10.1", "1.2.3.999", "8.8.8.08"})
-            check(!NieuwsFeed.openbaar(h), "niet openbaar: " + h);
-        for (String h : new String[]{"nos.nl", "feeds.nos.nl.", "8.8.8.8", "172.32.0.1", "www.rijnmond.nl"}) check(NieuwsFeed.openbaar(h), "openbaar: " + h);
-        check(!NieuwsFeed.httpsOpenbaar("https://user:pw@nos.nl/feed") && !NieuwsFeed.httpsOpenbaar("http://nos.nl/") && NieuwsFeed.httpsOpenbaar("https://nos.nl/feed"),
+            check(!NetAdres.openbaar(h), "niet openbaar: " + h);
+        for (String h : new String[]{"nos.nl", "feeds.nos.nl.", "8.8.8.8", "172.32.0.1", "www.rijnmond.nl"}) check(NetAdres.openbaar(h), "openbaar: " + h);
+        check(!NetAdres.httpsOpenbaar("https://user:pw@nos.nl/feed") && !NetAdres.httpsOpenbaar("http://nos.nl/") && NetAdres.httpsOpenbaar("https://nos.nl/feed"),
                 "https zonder inloggegevens");
 
         // Datums

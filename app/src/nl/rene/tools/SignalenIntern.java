@@ -104,7 +104,7 @@ final class SignalenIntern {
             if (!Signalen.past(a.optString("titel") + " " + a.optString("sam"), woorden)) continue;
             String link = a.optString("link");
             JSONObject it = item(bron, link.isEmpty() ? a.optString("id") : link, a.optString("titel"), a.optString("sam"), nu - uit.size())
-                    .put("link", NieuwsFeed.httpsOpenbaar(link) ? link : "").put("open", "nieuws");
+                    .put("link", NetAdres.httpsOpenbaar(link) ? link : "").put("open", "nieuws");
             if (!link.isEmpty()) it.put("id", Signalen.itemId(link)); // hetzelfde artikel via een website-bron is één bericht
             if (!a.optString("bronnaam").isEmpty()) it.put("bronNaam", bron.optString("naam") + ": " + a.optString("bronnaam"));
             uit.add(it);

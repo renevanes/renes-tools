@@ -127,7 +127,7 @@ final class Spotify {
             try (OutputStream o = h.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
             int code = h.getResponseCode();
             InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-            String s = in == null ? "{}" : new String(SelfTest.readAll(new PodcastFeed.Limited(in, 1_000_000)), StandardCharsets.UTF_8);
+            String s = in == null ? "{}" : new String(SelfTest.readAll(new Begrensd(in, 1_000_000)), StandardCharsets.UTF_8);
             try { return new JSONObject(s); } catch (Exception e) { return new JSONObject().put("error", "HTTP " + code); }
         } finally { h.disconnect(); }
     }
@@ -159,7 +159,7 @@ final class Spotify {
                     continue;
                 }
                 InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-                String s = in == null ? "" : new String(SelfTest.readAll(new PodcastFeed.Limited(in, 20_000_000)), StandardCharsets.UTF_8);
+                String s = in == null ? "" : new String(SelfTest.readAll(new Begrensd(in, 20_000_000)), StandardCharsets.UTF_8);
                 if (code == 403) {
                     String m = "";
                     try { m = new JSONObject(s).optJSONObject("error").optString("message"); } catch (Exception ignored) { }
@@ -677,7 +677,7 @@ final class Spotify {
         String s;
         try (InputStream in = c.getContentResolver().openInputStream(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, ch.docId))) {
             if (in == null) throw new Exception("Backupbestand niet te lezen");
-            s = new String(SelfTest.readAll(new PodcastFeed.Limited(in, 50_000_000)), StandardCharsets.UTF_8);
+            s = new String(SelfTest.readAll(new Begrensd(in, 50_000_000)), StandardCharsets.UTF_8);
         }
         JSONObject root = new JSONObject(s);
         if (!"spotify-backup".equals(root.optString("soort"))) throw new Exception("Dit is geen Spotify-backup van Tools");

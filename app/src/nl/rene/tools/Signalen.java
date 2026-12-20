@@ -120,7 +120,7 @@ final class Signalen {
         String url = web ? in.optString("url").trim() : "";
         if (web) {
             if (!url.isEmpty() && !url.contains("://")) url = "https://" + url;
-            if (!NieuwsFeed.httpsOpenbaar(url)) throw new Fout(Taal.T("Vul een https-adres van een website in."));
+            if (!NetAdres.httpsOpenbaar(url)) throw new Fout(Taal.T("Vul een https-adres van een website in."));
         }
         b.put("url", url);
         String naam = schoon(in.optString("naam"), 80);
@@ -135,7 +135,7 @@ final class Signalen {
         if ("nieuws".equals(soort) && w.length() == 0) throw new Fout(Taal.T("Vul minstens één trefwoord in: anders komt al het nieuws in Signalen."));
         b.put("woorden", w);
         String alleen = web ? in.optString("alleen").trim() : "";
-        if (!alleen.isEmpty() && (!NieuwsFeed.httpsOpenbaar(alleen) || !host(alleen).equals(host(url))))
+        if (!alleen.isEmpty() && (!NetAdres.httpsOpenbaar(alleen) || !host(alleen).equals(host(url))))
             throw new Fout(Taal.T("\"Alleen links die beginnen met\" moet een https-adres op dezelfde site zijn."));
         b.put("alleen", alleen);
         int standaard = "agenda".equals(soort) || "verjaardagen".equals(soort) || "github".equals(soort) || "pakketten".equals(soort) ? 1 : "nieuws".equals(soort) ? 3 : "notities".equals(soort) ? 24 : 6;
@@ -230,7 +230,7 @@ final class Signalen {
             else { b.append(ch); wit = false; }
             i++;
         }
-        String t = NieuwsFeed.ontsnap(b.toString()).replace(' ', ' ').trim();
+        String t = HtmlTekens.ontsnap(b.toString()).replace(' ', ' ').trim();
         return t.length() > max ? t.substring(0, max) : t;
     }
 
@@ -290,11 +290,11 @@ final class Signalen {
             int tot = sluit < 0 ? Math.min(n, e + 1 + 600) : sluit;
             String tekst = tekstVan(html.substring(e + 1, tot), 300);
             i = e + 1;
-            String h = NieuwsFeed.ontsnap(href(tag)).trim();
+            String h = HtmlTekens.ontsnap(href(tag)).trim();
             if (h.isEmpty() || h.startsWith("#") || h.regionMatches(true, 0, "javascript:", 0, 11) || h.regionMatches(true, 0, "mailto:", 0, 7) || h.regionMatches(true, 0, "tel:", 0, 4)) continue;
             String u;
             try { u = zonderAnker(new URL(new URL(basis), h).toString()); } catch (Exception x) { continue; }
-            if (!NieuwsFeed.httpsOpenbaar(u) || !host(u).equals(site) || u.equals(zelf)) continue;
+            if (!NetAdres.httpsOpenbaar(u) || !host(u).equals(site) || u.equals(zelf)) continue;
             String[] al = per.get(u);
             if (al == null) { al = new String[]{u, tekst}; per.put(u, al); uit.add(al); }
             else if (tekst.length() > al[1].length()) al[1] = tekst;

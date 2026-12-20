@@ -21,7 +21,7 @@ import javax.xml.parsers.SAXParserFactory;
 
 /**
  * Hulp voor de Documentlezer: veilig XML lezen (zonder externe entiteiten; een DOCTYPE met eigen declaraties weigert
- * PodcastFeed.EntityGuard al vóór de parser) en een zip begrensd uitpakken in het geheugen (tegen zip-bommen: hooguit
+ * XmlVeilig.EntityGuard al vóór de parser) en een zip begrensd uitpakken in het geheugen (tegen zip-bommen: hooguit
  * MAX_ITEMS bestanden, per bestand en samen een grens, en MAX_DOORLOOP voor alles wat een doorloop uitpakt). Zuiver Java.
  */
 final class DocXml {
@@ -75,7 +75,7 @@ final class DocXml {
         try { f.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true); } catch (Exception ignored) { }
         SAXParser p = f.newSAXParser();
         try (InputStream in = new ByteArrayInputStream(xml)) {
-            p.parse(new org.xml.sax.InputSource(new PodcastFeed.EntityGuard(new InputStreamReader(bomWeg(in, xml), tekenset(xml)))), h);
+            p.parse(new org.xml.sax.InputSource(new XmlVeilig.EntityGuard(new InputStreamReader(bomWeg(in, xml), tekenset(xml)))), h);
         }
     }
 

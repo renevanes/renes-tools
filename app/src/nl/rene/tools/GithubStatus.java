@@ -69,7 +69,7 @@ final class GithubStatus {
                         : Taal.fill(Taal.T("GitHub laat even geen vragen meer toe; probeer het over {n} minuten opnieuw"), "n", String.valueOf(min)));
             }
             if (code != 200) throw new Fout(Taal.fill(Taal.T("GitHub antwoordt met {code}"), "code", String.valueOf(code)));
-            try { return new String(Updater.readAll(new PodcastFeed.Limited(con.getInputStream(), MAX)), StandardCharsets.UTF_8); }
+            try { return new String(Updater.readAll(new Begrensd(con.getInputStream(), MAX)), StandardCharsets.UTF_8); }
             catch (Exception e) { throw new Fout(Taal.T("Het antwoord van GitHub kwam niet helemaal binnen")); }
         } catch (Fout e) { throw e; }
         catch (Exception e) { throw new Fout(Taal.T("GitHub is niet bereikbaar (geen internet?)")); }

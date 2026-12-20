@@ -74,7 +74,7 @@ final class EreaderBook {
         }
         String s = decode(bytes, encoding).replaceFirst("^\uFEFF", "");
         if (s.contains("<!ENTITY") || s.matches("(?s).*<!DOCTYPE[^>]*\\[.*")) throw new Exception(Taal.T("Dit EPUB-bestand kan niet veilig worden gelezen"));
-        s = EreaderEntities.expand(s.replaceAll("(?is)<!DOCTYPE[^>]*>", ""));
+        s = HtmlNamen.expand(s.replaceAll("(?is)<!DOCTYPE[^>]*>", ""));
         javax.xml.parsers.DocumentBuilder builder = f.newDocumentBuilder();
         builder.setEntityResolver((publicId, systemId) -> new InputSource(new StringReader("")));
         return builder.parse(new InputSource(new StringReader(s)));

@@ -2,7 +2,7 @@ package nl.rene.tools;
 
 import java.net.InetAddress;
 
-/** Is een adres openbaar? Een gedeeld hulpje van de basis (Nieuws, Signalen, Pakketten, Veilig openen, …). */
+/** Is een adres openbaar? Een gedeeld hulpje van de basis (Nieuws, Signalen, Pakketten, Veilig openen, WebHaal, …). */
 final class NetAdres {
     private NetAdres() { }
 
@@ -38,5 +38,32 @@ final class NetAdres {
 
     private static boolean intern4(byte[] v4) {
         try { return intern(InetAddress.getByAddress(v4)); } catch (Exception e) { return true; }
+    }
+
+    /** Een adres naar een gewone site op internet: geen eigen apparaat, thuisnetwerk of lokale naam. */
+    static boolean openbaar(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        while (h.endsWith(".")) h = h.substring(0, h.length() - 1);
+        if (h.isEmpty() || !h.contains(".") || h.startsWith("[") || h.contains(":")) return false;
+        if (h.equals("localhost") || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".lan") || h.endsWith(".home.arpa")) return false;
+        java.util.regex.Matcher m = IPV4.matcher(h);
+        if (!m.matches()) {
+            // "127.1", "0x7f.0.0.1": het toestel leest dat als IP-adres; een echte naam eindigt nooit op cijfers
+            String laatste = h.substring(h.lastIndexOf('.') + 1);
+            return !laatste.matches("[0-9]+|0x[0-9a-f]*");
+        }
+        for (int i = 1; i <= 4; i++) { String o = m.group(i); if ((o.length() > 1 && o.charAt(0) == '0') || Integer.parseInt(o) > 255) return false; }
+        int a = Integer.parseInt(m.group(1)), b = Integer.parseInt(m.group(2));
+        return !(a == 0 || a == 10 || a == 127 || a >= 224 || (a == 169 && b == 254) || (a == 172 && b >= 16 && b <= 31)
+                || (a == 192 && b == 168) || (a == 100 && b >= 64 && b <= 127));
+    }
+    private static final java.util.regex.Pattern IPV4 = java.util.regex.Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
+
+    /** Een https-adres naar een openbare site (zonder inloggegevens in het adres). */
+    static boolean httpsOpenbaar(String u) {
+        if (u == null || u.length() > 2000 || !u.regionMatches(true, 0, "https://", 0, 8)) return false;
+        try { java.net.URL x = new java.net.URL(u); return openbaar(x.getHost()) && x.getUserInfo() == null; }
+        catch (Exception e) { return false; }
     }
 }

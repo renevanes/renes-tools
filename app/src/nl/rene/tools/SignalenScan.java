@@ -23,7 +23,7 @@ import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Signalen: de bronnen nalopen en melden. Ophalen gaat via Nieuws.haal (alleen https naar openbare sites, begrensd in
+ * Signalen: de bronnen nalopen en melden. Ophalen gaat via WebHaal.haal (alleen https naar openbare sites, begrensd in
  * tijd en grootte, ook bij doorverwijzingen). Er gaat niets anders naar de site dan het opvragen van de pagina zelf.
  * In het logboek (soort SIGNAAL) staan alleen aantallen en vaste woorden, nooit adressen, titels of trefwoorden.
  */
@@ -33,16 +33,16 @@ final class SignalenScan {
 
     private SignalenScan() { }
 
-    private static String html(Nieuws.Antwoord a) {
+    private static String html(WebHaal.Antwoord a) {
         int n = Math.min(a.data.length, 2 * 1024 * 1024);
-        return new String(a.data, 0, n, PodcastFeed.charset(a.data, n, a.charset));
+        return new String(a.data, 0, n, XmlVeilig.charset(a.data, n, a.charset));
     }
 
     /** De fout als vaste Nederlandse zin (de brug vertaalt hem), zonder adressen. */
     static String fout(Throwable e) {
-        if (e instanceof Nieuws.TeTraag) return Taal.T("De website reageert te traag");
-        if (e instanceof Nieuws.HttpFout) return Taal.fill(Taal.T("De website antwoordt met {code}"), "code", ((Nieuws.HttpFout) e).code);
-        if (e instanceof Signalen.Fout || e instanceof Nieuws.Fout) return e.getMessage();
+        if (e instanceof WebHaal.TeTraag) return Taal.T("De website reageert te traag");
+        if (e instanceof WebHaal.HttpFout) return Taal.fill(Taal.T("De website antwoordt met {code}"), "code", ((WebHaal.HttpFout) e).code);
+        if (e instanceof Signalen.Fout || e instanceof WebHaal.Fout) return e.getMessage();
         if (e instanceof java.net.UnknownHostException) return Taal.T("De website is niet te vinden (of er is geen internet)");
         if (e instanceof java.io.IOException) return Taal.T("Geen verbinding met de website");
         return Taal.T("De pagina kon niet gelezen worden");
@@ -50,7 +50,7 @@ final class SignalenScan {
 
     /** De pagina van een bron ophalen en de links eruit halen. */
     static List<String[]> haalLinks(JSONObject bron, long tot) throws Exception {
-        Nieuws.Antwoord a = Nieuws.haal(bron.optString("url"), tot);
+        WebHaal.Antwoord a = WebHaal.haal(bron.optString("url"), tot);
         List<String[]> links = Signalen.links(html(a), a.url);
         if (links.isEmpty()) throw new Signalen.Fout(Taal.T("Op deze pagina staan geen links naar andere pagina's van de site"));
         return links;
@@ -60,7 +60,7 @@ final class SignalenScan {
     static JSONObject item(JSONObject bron, String[] link, long tot, String vandaag, long nu) throws Exception {
         String titel = link[1], tekst = "", kop = "";
         try {
-            Nieuws.Antwoord a = Nieuws.haal(link[0], Math.min(tot, System.currentTimeMillis() + PER_PAGINA));
+            WebHaal.Antwoord a = WebHaal.haal(link[0], Math.min(tot, System.currentTimeMillis() + PER_PAGINA));
             String h = html(a);
             if (Signalen.host(a.url).equals(Signalen.host(link[0])) && Signalen.lijktHtml(h)) {
                 Nieuws.Kop k = Nieuws.paginaKop(h, a.url);

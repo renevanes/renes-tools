@@ -1657,7 +1657,7 @@ Signalen (schermen `s-signalen`, `s-snitem`, `s-snset`, `s-snbron`; `web/src/scr
 bronnen na op iets nieuws en zet dat in één inbox. Soorten (`Signalen.SOORTEN`): een webpagina met trefwoorden (`web`,
 sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`, `pakketten`, `verjaardagen`; van elk hooguit één).
 Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen nog (issue "Signalen: vervolg").
-- **Ophalen alleen in Java**, via `Nieuws.haal` (alleen https naar openbare sites, begrensd in tijd en grootte, ook bij
+- **Ophalen alleen in Java**, via `WebHaal.haal` (basis) (alleen https naar openbare sites, begrensd in tijd en grootte, ook bij
   doorverwijzingen); geen dienst ertussen. `SignalenScan` haalt de pagina van de bron, `Signalen.links` haalt er de links
   naar dezelfde site uit (één doorloop zonder zoekpatronen, begrensd; niet uit script, style of commentaar) en
   `Signalen.nieuw` kiest wat nog niet gezien is en bij de trefwoorden past (linktekst of het laatste stuk van het adres;
@@ -1805,8 +1805,8 @@ van Android (`bvOpen`, een vaste lijst). Niet in de Play-versie (`QUERY_ALL_PACK
 ## Nieuws (feeds lezen)
 Nieuws (schermen `s-nieuws`, `s-nieuwsart`, `s-nieuwsset`, `s-nieuwsbron`; `web/src/script/75-nieuws.js`, `Nieuws*.java`) toont koppen en
 artikelen uit RSS-, Atom- en RDF-feeds.
-- **Ophalen alleen in Java** (de WebView heeft `connect-src 'none'`): `Nieuws.haal` volgt doorverwijzingen zelf en alleen
-  naar https op openbare adressen (`NieuwsFeed.httpsOpenbaar`, en na het opzoeken van de naam `NetAdres.intern`: niet het
+- **Ophalen alleen in Java** (de WebView heeft `connect-src 'none'`): `Nieuws.haal` (via `WebHaal` in de basis) volgt doorverwijzingen zelf en alleen
+  naar https op openbare adressen (`NetAdres.httpsOpenbaar`, en na het opzoeken van de naam `NetAdres.intern`: niet het
   toestel of het thuisnetwerk), met een vaste eindtijd per feed (een wachter verbreekt de verbinding) en een groottegrens;
   geen tussendienst en geen leesmodus die de webpagina van een artikel ophaalt (cookiemuren). De tekst komt uit de feed;
   "Lees op de website" opent de link in de browser, of bij een bron met inloggen (en Lezen in Tools) in `NieuwsInlogActivity`.
@@ -1822,7 +1822,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   gaat voor) en probeert Tools de pagina later opnieuw (hooguit `ADRES_POGINGEN` keer, eens per `ADRES_WACHT`); 404/410 = weg.
   Het logboek noemt per bron hoeveel pagina's lukten en waarom niet (`paginaLog`, vaste woorden). Zet bij zo'n bron `alleen` op de artikelen (AI Report: `aireport.nl/artikel/`, niet de podcast; tot de nieuwe site van november 2026 was het `/p/`).
 - **Lezen** (`NieuwsFeed`, zuiver, getest in `NieuwsFeedTest`): SAX zonder externe entiteiten; een DOCTYPE met eigen
-  declaraties weigert `PodcastFeed.EntityGuard` al vóór de parser (de parser van Android geeft declaraties niet door).
+  declaraties weigert `XmlVeilig.EntityGuard` al vóór de parser (de parser van Android geeft declaraties niet door).
   Opschoonpatronen moeten lineair blijven (Android kan een zoekopdracht niet afbreken; `NieuwsFeedTest` meet het). HTML uit
   de feed wordt alinea's en tussenkoppen (platte tekst), de interface zet het altijd met `textContent`/`esc` neer, nooit als HTML.
   Afbeeldingen alleen via https, zonder referrer, uit te zetten (Instellingen van Nieuws).
@@ -1883,7 +1883,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
 `PodcastOverslaan` (zuiver deel getest in `PodcastOverslaanTest`), de speler in `PodcastService`, interface
 `46c-podcast-overslaan.js` (scherm `s-podskip` = Instellingen van deze podcast, de schuifjes op een podcast; daar ook vanzelf downloaden, over deze podcast, op startscherm, delen en (ont)volgen; kaart `#ps-ov` op Instellingen van Podcasts → Reclame overslaan).
 - **Reclame** = hoofdstukken uit de feed (`podcast:chapters`, alleen https en JSON; `ch` per aflevering) met een titel als
-  reclame, advertentie, sponsor of "ad" (alleen als hele titel), plus Rene's eigen woorden. Ophalen via `Nieuws.haal`
+  reclame, advertentie, sponsor of "ad" (alleen als hele titel), plus Rene's eigen woorden. Ophalen via `WebHaal.haal`
   (openbare https-adressen, begrensd), bewaard in `cache/podcast-hoofdstukken` (af te leiden, niet in backups); bij
   downloaden meteen mee. Het geluid zelf wordt niet beluisterd.
 - **Begin en einde** per podcast in seconden (hooguit `MAX_SEC`), alleen als de aflevering meer dan twee keer zo lang is.
@@ -2152,7 +2152,7 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
   de opname past, `gdTerugMax`) via `radioShiftTo(seconden)`. Hoe groot de buffer is kiest Rene daar (`bufferMin` in `radio`,
   `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`, 16–400 MB, onbekende bitrate = 192 kbps, hooguit de helft van de
   vrije ruimte via `bufferPast`, in `RadioService.bufferGrootte`).
-- **Omny** (BNR): `radioGidsOmny` haalt via `Nieuws.haal` de programma's van het netwerk "Live opgenomen" of de uitzendingen
+- **Omny** (BNR): `radioGidsOmny` haalt via `WebHaal.haal` de programma's van het netwerk "Live opgenomen" of de uitzendingen
   van één programma (`omnyProgrammas`, `omnyClips`, 20 minuten in `cache/radiogids/`).
 - Alles van buiten (namen, teksten) is tekst van buiten (`esc`, `translate="no"`). Logsoort `RADIO` alleen de soort fout.
   Nieuwe soort zender met een eigen bron = een regel in `SOORTEN`.

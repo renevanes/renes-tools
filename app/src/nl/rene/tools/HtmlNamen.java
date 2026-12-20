@@ -6,8 +6,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** De vaste XHTML/HTML4-entiteiten, zonder een DTD of netwerkverbinding te openen. */
-final class EreaderEntities {
-    private EreaderEntities() { }
+final class HtmlNamen {
+    private HtmlNamen() { }
     private static final Map<String, String> VALUES = new HashMap<>();
     private static final Pattern ENTITY = Pattern.compile("&([A-Za-z][A-Za-z0-9]+);");
     static {

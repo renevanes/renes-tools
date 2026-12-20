@@ -87,7 +87,7 @@ final class Podcasts {
 
     static String getText(String url, int timeout, int max) throws Exception {
         HttpURLConnection h = open(url, timeout);
-        try (InputStream in = new PodcastFeed.Limited(h.getInputStream(), max)) {
+        try (InputStream in = new Begrensd(h.getInputStream(), max)) {
             java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[16384]; int n;
             while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
@@ -162,7 +162,7 @@ final class Podcasts {
         String ct = h.getContentType(), cs = null;
         if (ct != null) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)charset=\\s*\"?([A-Za-z0-9._-]+)").matcher(ct); if (m.find()) cs = m.group(1); }
         // Ruim lezen en daarna de nieuwste houden: sommige feeds staan met de oudste bovenaan
-        try (InputStream in = new PodcastFeed.Limited(h.getInputStream(), FEED_MAX)) { f = PodcastFeed.parse(in, MAX_EPISODES * 4, cs); }
+        try (InputStream in = new Begrensd(h.getInputStream(), FEED_MAX)) { f = PodcastFeed.parse(in, MAX_EPISODES * 4, cs); }
         finally { h.disconnect(); }
         String id = podId(feedUrl);
         JSONObject pod = new JSONObject().put("id", id).put("feed", feedUrl).put("title", f.title.isEmpty() ? "Podcast" : f.title).put("author", f.author)

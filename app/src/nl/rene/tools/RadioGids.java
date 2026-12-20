@@ -102,7 +102,7 @@ final class RadioGids {
         pp = pp == null ? null : pp.optJSONObject("pageProps");
         JSONArray a = pp == null ? null : pp.optJSONArray("programmes");
         java.util.regex.Matcher dm = java.util.regex.Pattern.compile("(\\d{1,2})-(\\d{1,2})-(\\d{4})").matcher(pp == null ? "" : pp.optString("todayString"));
-        if (a == null || !dm.matches()) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        if (a == null || !dm.matches()) throw new WebHaal.Fout(Taal.T("De gids is niet te lezen"));
         int dag = Integer.parseInt(dm.group(1)), maand = Integer.parseInt(dm.group(2)), jaar = Integer.parseInt(dm.group(3));
         java.util.regex.Pattern tijd = java.util.regex.Pattern.compile("\\s*(\\d{1,2}):(\\d{2})\\s*-\\s*(\\d{1,2}):(\\d{2})\\s*");
         java.util.List<JSONObject> l = new java.util.ArrayList<>();
@@ -136,7 +136,7 @@ final class RadioGids {
         JSONObject pp = d == null ? null : d.optJSONObject("props");
         pp = pp == null ? null : pp.optJSONObject("pageProps");
         JSONObject rb = pp == null ? null : pp.optJSONObject("radioBroadcast");
-        if (rb == null) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        if (rb == null) throw new WebHaal.Fout(Taal.T("De gids is niet te lezen"));
         JSONArray as = rb.optJSONArray("showAssets");
         String audio = "";
         for (int i = 0; as != null && i < as.length() && audio.isEmpty(); i++) {
@@ -274,7 +274,7 @@ final class RadioGids {
             if (naam.isEmpty() || !gezien.add(m.group(1))) continue;
             out.put(new JSONObject().put("slug", m.group(1)).put("naam", naam));
         }
-        if (out.length() == 0) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        if (out.length() == 0) throw new WebHaal.Fout(Taal.T("De gids is niet te lezen"));
         return out;
     }
 
@@ -323,7 +323,7 @@ final class RadioGids {
             if (herhaling) o.put("herhaling", true);
             l.add(o);
         }
-        if (l.isEmpty()) throw new Nieuws.Fout(Taal.T("De gids is niet te lezen"));
+        if (l.isEmpty()) throw new WebHaal.Fout(Taal.T("De gids is niet te lezen"));
         java.util.Collections.sort(l, (x, y) -> Long.compare(x.optLong("van"), y.optLong("van")));
         JSONArray out = new JSONArray();
         for (JSONObject o : l) out.put(o);

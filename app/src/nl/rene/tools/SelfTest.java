@@ -209,7 +209,7 @@ final class SelfTest {
         }
     }
 
-    /** Alles lezen (wie een grens wil, geeft een PodcastFeed.Limited mee; anders hooguit 64 MB). */
+    /** Alles lezen (wie een grens wil, geeft een Begrensd mee; anders hooguit 64 MB). */
     static byte[] readAll(InputStream in) throws Exception {
         java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
         byte[] buf = new byte[16384];

@@ -112,7 +112,7 @@
     "DoelMap",
     "DocumentWrite",
     "Tekst",
-    "NetAdres",
+    "NetAdres", "WebHaal", "Begrensd", "HtmlTekens", "XmlVeilig", "HtmlNamen",
     "Modules"
   ],
   "play": true

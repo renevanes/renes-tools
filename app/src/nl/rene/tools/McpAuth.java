@@ -326,7 +326,7 @@ final class McpAuth {
             h.setRequestProperty("User-Agent", Mcp.UA);
             h.setRequestProperty("MCP-Protocol-Version", Mcp.PROTOCOL);
             if (h.getResponseCode() != 200) return null;
-            String s = new String(SelfTest.readAll(new PodcastFeed.Limited(h.getInputStream(), MAX_META)), StandardCharsets.UTF_8).trim();
+            String s = new String(SelfTest.readAll(new Begrensd(h.getInputStream(), MAX_META)), StandardCharsets.UTF_8).trim();
             return s.startsWith("{") ? new JSONObject(s) : null;
         } catch (java.net.UnknownHostException e) {
             throw new Mcp.Fout(Taal.T("Geen verbinding met de server (geen internet of een onbekende naam)"));
@@ -349,7 +349,7 @@ final class McpAuth {
             try (OutputStream o = h.getOutputStream()) { o.write(body); }
             int code = h.getResponseCode();
             InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-            String s = in == null ? "" : new String(SelfTest.readAll(new PodcastFeed.Limited(in, MAX_META)), StandardCharsets.UTF_8).trim();
+            String s = in == null ? "" : new String(SelfTest.readAll(new Begrensd(in, MAX_META)), StandardCharsets.UTF_8).trim();
             try { JSONObject o = new JSONObject(s); if (code >= 400 && !o.has("error")) o.put("error", "http_" + code); return o; }
             catch (Exception e) { return new JSONObject().put("error", "http_" + code); }
         } catch (java.io.IOException e) {

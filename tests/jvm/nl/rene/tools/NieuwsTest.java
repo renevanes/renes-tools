@@ -25,7 +25,7 @@ public class NieuwsTest {
     static JSONObject bron(JSONArray bs, String id) { for (int i = 0; i < bs.length(); i++) if (bs.optJSONObject(i).optString("id").equals(id)) return bs.optJSONObject(i); return null; }
     static JSONObject art(JSONArray as, String titel) { for (int i = 0; i < as.length(); i++) if (as.optJSONObject(i).optString("titel").startsWith(titel)) return as.optJSONObject(i); return null; }
     interface Doe { void doe() throws Exception; }
-    static boolean geeftFout(Doe d) { try { d.doe(); return false; } catch (Nieuws.Fout e) { return true; } catch (Exception e) { return false; } }
+    static boolean geeftFout(Doe d) { try { d.doe(); return false; } catch (WebHaal.Fout e) { return true; } catch (Exception e) { return false; } }
     /** Vier artikelen zoals bij Tweakers: twee gewone, een met een afbeelding in de feed en een met een link naar een andere site. */
     static NieuwsFeed.Feed tweakers() {
         NieuwsFeed.Feed f = new NieuwsFeed.Feed();
@@ -72,7 +72,7 @@ public class NieuwsTest {
         NieuwsFeed.Feed geenNieuws = new NieuwsFeed.Feed();
         NieuwsFeed.Artikel dl = new NieuwsFeed.Artikel(); dl.link = "https://tweakers.net/downloads/9/negen.html"; geenNieuws.artikelen.add(dl);
         String geen = "";
-        try { Nieuws.filter("tweakers", "https://tweakers.net/feeds/mixed.xml", geenNieuws); } catch (Nieuws.Fout e) { geen = e.getMessage(); }
+        try { Nieuws.filter("tweakers", "https://tweakers.net/feeds/mixed.xml", geenNieuws); } catch (WebHaal.Fout e) { geen = e.getMessage(); }
         check("In deze feed staat nu geen nieuws".equals(geen), "Tweakers zonder nieuws: een melding, de vorige artikelen blijven");
         NieuwsFeed.Feed leeg = new NieuwsFeed.Feed();
         Nieuws.filter("tweakers", "https://tweakers.net/feeds/mixed.xml", leeg);
@@ -151,7 +151,7 @@ public class NieuwsTest {
         gehaald.clear();
         NieuwsFeed.Feed weg = tweakers();
         Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", weg, null, System.currentTimeMillis() + 60_000, (url, tot) -> {
-            if (url.contains("/1/")) { gehaald.add(url); throw new Nieuws.HttpFout(404); }
+            if (url.contains("/1/")) { gehaald.add(url); throw new WebHaal.HttpFout(404); }
             return site.haal(url, tot);
         });
         check(gehaald.size() == 2 && !weg.artikelen.get(0).zonderBeeld && "".equals(weg.artikelen.get(0).beeld) && weg.artikelen.get(1).zonderBeeld && "ok".equals(weg.beeldStand),
@@ -159,7 +159,7 @@ public class NieuwsTest {
         gehaald.clear();
         NieuwsFeed.Feed gone = tweakers();
         Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", gone, null, System.currentTimeMillis() + 60_000, (url, tot) -> {
-            if (url.contains("/1/")) { gehaald.add(url); throw new Nieuws.HttpFout(410); }
+            if (url.contains("/1/")) { gehaald.add(url); throw new WebHaal.HttpFout(410); }
             return site.haal(url, tot);
         });
         check(gehaald.size() == 2 && gone.artikelen.get(0).zonderBeeld && "".equals(gone.artikelen.get(0).beeld) && "ok".equals(gone.beeldStand), "410 (blijvend weg): onthouden als zonder afbeelding, en verder");
@@ -242,7 +242,7 @@ public class NieuwsTest {
         NieuwsFeed.Feed tf4 = tweakers();
         Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", tf4, null, System.currentTimeMillis() + 60_000, null);
         check("https://tweakers.net/i/1.jpg".equals(tf3.artikelen.get(0).beeld) && tf4.artikelen.get(0).beeld.isEmpty() && !tf4.artikelen.get(0).zonderBeeld && gehaald.isEmpty(), "afbeeldingen uit: geen pagina's, wel wat de cache al had");
-        Nieuws.Pagina weigert = (url, tot) -> { gehaald.add(url); throw new Nieuws.HttpFout(403); };
+        Nieuws.Pagina weigert = (url, tot) -> { gehaald.add(url); throw new WebHaal.HttpFout(403); };
         NieuwsFeed.Feed tf5 = tweakers();
         Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", tf5, null, System.currentTimeMillis() + 60_000, weigert);
         check(gehaald.size() == 1 && !tf5.artikelen.get(0).zonderBeeld && !tf5.artikelen.get(1).zonderBeeld && "fout".equals(tf5.beeldStand), "de site weigert: na één pagina stoppen, niets als zonder afbeelding onthouden");
@@ -272,9 +272,9 @@ public class NieuwsTest {
         Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", tf9, c5, System.currentTimeMillis() + 60_000, (url, tot) -> { throw new Nieuws.Doorverwezen(); });
         check("cookiekeuze".equals(tf9.beeldStand) && "".equals(tf9.beeldReden), "cookiekeuze: de reden van de fout is weg");
         NieuwsFeed.Feed tfa = tweakers();
-        Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", tfa, c6, System.currentTimeMillis() + 3_000, (url, tot) -> { throw new Nieuws.TeTraag(); });
+        Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", tfa, c6, System.currentTimeMillis() + 3_000, (url, tot) -> { throw new WebHaal.TeTraag(); });
         NieuwsFeed.Feed tfb = tweakers();
-        Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", tfb, null, System.currentTimeMillis() + 60_000, (url, tot) -> { throw new Nieuws.TeTraag(); });
+        Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", tfb, null, System.currentTimeMillis() + 60_000, (url, tot) -> { throw new WebHaal.TeTraag(); });
         check("fout".equals(tfa.beeldStand) && "403".equals(tfa.beeldReden) && "fout".equals(tfb.beeldStand) && "traag".equals(tfb.beeldReden),
                 "te traag: alleen een fout als de pagina zelf te lang duurde, niet als de tijd voor de hele bron op was");
         check(Nieuws.beeldLog("ok", "", false).equals("afbeeldingen van de pagina: ok") && Nieuws.beeldLog("ok", "", true).equals("afbeeldingen van de pagina: ok (als Tools)")
@@ -290,7 +290,7 @@ public class NieuwsTest {
                 && Nieuws.talen("zh-Hant-TW,NL-nl").equals("zh-TW,zh;q=0.9,nl-NL;q=0.8,nl;q=0.7") && Nieuws.talen("es-419").equals("es-419,es;q=0.9")
                 && Nieuws.talen("de-DE,fr-FR,it-IT,es-ES,pt-PT").equals("de-DE,de;q=0.9,fr-FR;q=0.8,fr;q=0.7,it-IT;q=0.6,it;q=0.5,es-ES;q=0.4,es;q=0.3"),
                 "Accept-Language uit de talen van de telefoon, zoals de WebView: alleen geldige taalcodes, hooguit acht");
-        check("traag".equals(Nieuws.reden(new java.net.SocketTimeoutException())) && "traag".equals(Nieuws.reden(new Nieuws.TeTraag()))
+        check("traag".equals(Nieuws.reden(new java.net.SocketTimeoutException())) && "traag".equals(Nieuws.reden(new WebHaal.TeTraag()))
                 && "verbinding".equals(Nieuws.reden(new java.net.UnknownHostException("x"))) && "verbinding".equals(Nieuws.reden(new java.net.ConnectException()))
                 && "beveiliging".equals(Nieuws.reden(new javax.net.ssl.SSLHandshakeException("x"))) && "anders".equals(Nieuws.reden(new RuntimeException("geheim: tweakers.net/nieuws/1"))),
                 "reden: alleen vaste woorden, nooit de fouttekst");
@@ -300,12 +300,12 @@ public class NieuwsTest {
                 && Nieuws.UA.equals(Nieuws.paginaUa("Mozilla\r\nCookie: x=1")) && Nieuws.UA.equals(Nieuws.paginaUa("Mozilla/5.0 (Linux; Android 14; Ünïcode)"))
                 && Nieuws.UA.equals(Nieuws.paginaUa(new String(new char[600]).replace('\0', 'a'))), "User-Agent van de WebView, anders de eigen naam (en nooit iets wat de kopregel breekt)");
         List<String> namen = new ArrayList<>();
-        Nieuws.WebPagina alsTools = new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); if (!Nieuws.UA.equals(ua)) throw new Nieuws.HttpFout(403); Nieuws.Antwoord ant = new Nieuws.Antwoord(); ant.data = "<head></head>".getBytes(StandardCharsets.UTF_8); return ant; }, wvUa);
+        Nieuws.WebPagina alsTools = new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); if (!Nieuws.UA.equals(ua)) throw new WebHaal.HttpFout(403); WebHaal.Antwoord ant = new WebHaal.Antwoord(); ant.data = "<head></head>".getBytes(StandardCharsets.UTF_8); return ant; }, wvUa);
         alsTools.haal("https://tweakers.net/nieuws/1/een.html", nu + 60_000);
         alsTools.haal("https://tweakers.net/nieuws/2/twee.html", nu + 60_000);
         check(namen.equals(Arrays.asList(wvUa, Nieuws.UA, Nieuws.UA)) && alsTools.alsTools(), "weigert de site de WebView-naam: die pagina nog eens als Tools, de rest van de ronde ook: " + namen);
         namen.clear();
-        Nieuws.WebPagina alsWv = new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); Nieuws.Antwoord ant = new Nieuws.Antwoord(); ant.data = "<head></head>".getBytes(StandardCharsets.UTF_8); return ant; }, wvUa);
+        Nieuws.WebPagina alsWv = new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); WebHaal.Antwoord ant = new WebHaal.Antwoord(); ant.data = "<head></head>".getBytes(StandardCharsets.UTF_8); return ant; }, wvUa);
         alsWv.haal("https://tweakers.net/nieuws/1/een.html", nu + 60_000);
         alsWv.haal("https://tweakers.net/nieuws/2/twee.html", nu + 60_000);
         check(namen.equals(Arrays.asList(wvUa, wvUa)) && !alsWv.alsTools(), "lukt het met de WebView-naam: geen tweede poging");
@@ -313,15 +313,15 @@ public class NieuwsTest {
             namen.clear();
             String fout = null;
             try {
-                new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); throw new Nieuws.HttpFout(code); }, code == 403 ? null : wvUa).haal("https://tweakers.net/nieuws/1/een.html", nu + 60_000);
-            } catch (Nieuws.HttpFout e) { fout = String.valueOf(e.code); }
+                new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); throw new WebHaal.HttpFout(code); }, code == 403 ? null : wvUa).haal("https://tweakers.net/nieuws/1/een.html", nu + 60_000);
+            } catch (WebHaal.HttpFout e) { fout = String.valueOf(e.code); }
             check(String.valueOf(code).equals(fout) && namen.size() == 1, code + ": geen tweede poging (403 als het al de eigen naam was), de fout gaat door");
         }
         namen.clear();
         try {
-            new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); throw new Nieuws.HttpFout(403); }, wvUa).haal("https://tweakers.net/nieuws/1/een.html", nu + 60_000);
+            new Nieuws.WebPagina((url, tot, ua) -> { namen.add(ua); throw new WebHaal.HttpFout(403); }, wvUa).haal("https://tweakers.net/nieuws/1/een.html", nu + 60_000);
             check(false, "beide namen geweigerd: een fout");
-        } catch (Nieuws.HttpFout e) { check(e.code == 403 && namen.size() == 2, "beide namen geweigerd: 403, twee pogingen"); }
+        } catch (WebHaal.HttpFout e) { check(e.code == 403 && namen.size() == 2, "beide namen geweigerd: 403, twee pogingen"); }
         gehaald.clear();
         NieuwsFeed.Feed nosf = tweakers();
         Nieuws.beelden("nos", "https://feeds.nos.nl/nosnieuwsalgemeen", nosf, null, System.currentTimeMillis() + 60_000, site);
@@ -333,7 +333,7 @@ public class NieuwsTest {
         NieuwsFeed.Feed traag = tweakers();
         Nieuws.beelden("tweakers", "https://tweakers.net/feeds/mixed.xml", traag, null, System.currentTimeMillis() - 1, (url, tot) -> {
             gehaald.add(url);
-            if (System.currentTimeMillis() >= tot) throw new Nieuws.TeTraag();
+            if (System.currentTimeMillis() >= tot) throw new WebHaal.TeTraag();
             return "";
         });
         check(gehaald.isEmpty() && traag.artikelen.get(0).beeld.isEmpty() && !traag.artikelen.get(0).zonderBeeld, "geen tijd meer: geen pagina's, niets onthouden");
@@ -770,13 +770,13 @@ public class NieuwsTest {
         Nieuws.filterOp("", "https://www.aireport.nl/sitemap.xml", zonder);
         check(zonder.artikelen.size() == NieuwsFeed.MAX_ITEMS, "zonder filter: ook hooguit " + NieuwsFeed.MAX_ITEMS);
         // Het logboek: welke bron en waarom, in vaste woorden (nooit een adres of naam)
-        check("http 403".equals(Nieuws.logReden(new Nieuws.HttpFout(403))) && "te traag".equals(Nieuws.logReden(new Nieuws.TeTraag()))
-                && "geen artikelen na het filter".equals(Nieuws.logReden(new Nieuws.Fout("In deze feed staat nu geen nieuws")))
+        check("http 403".equals(Nieuws.logReden(new WebHaal.HttpFout(403))) && "te traag".equals(Nieuws.logReden(new WebHaal.TeTraag()))
+                && "geen artikelen na het filter".equals(Nieuws.logReden(new WebHaal.Fout("In deze feed staat nu geen nieuws")))
                 && "geen feed".equals(Nieuws.logReden(new NieuwsFeed.GeenFeed())) && "geen verbinding".equals(Nieuws.logReden(new java.net.UnknownHostException("www.aireport.nl"))), "reden voor het logboek");
-        check("fout Fout".equals(Nieuws.logReden(new Nieuws.Fout("Deze feed staat er al als Mijn geheime bron"))) && "fout IllegalStateException".equals(Nieuws.logReden(new IllegalStateException("https://x.example.org/geheim"))), "onbekende tekst: alleen de soort fout");
-        check("artikelpagina's niet te lezen".equals(Nieuws.logReden(new Nieuws.Fout("De artikelpagina's van deze site zijn niet te lezen")))
-                && "doorverwezen naar http".equals(Nieuws.logReden(new Nieuws.Fout("Alleen https-adressen")))
-                && "te veel doorverwijzingen".equals(Nieuws.logReden(new Nieuws.Fout("Te veel doorverwijzingen")))
+        check("fout Fout".equals(Nieuws.logReden(new WebHaal.Fout("Deze feed staat er al als Mijn geheime bron"))) && "fout IllegalStateException".equals(Nieuws.logReden(new IllegalStateException("https://x.example.org/geheim"))), "onbekende tekst: alleen de soort fout");
+        check("artikelpagina's niet te lezen".equals(Nieuws.logReden(new WebHaal.Fout("De artikelpagina's van deze site zijn niet te lezen")))
+                && "doorverwezen naar http".equals(Nieuws.logReden(new WebHaal.Fout("Alleen https-adressen")))
+                && "te veel doorverwijzingen".equals(Nieuws.logReden(new WebHaal.Fout("Te veel doorverwijzingen")))
                 && "te groot".equals(Nieuws.logReden(new java.io.IOException("Feed is te groot")))
                 && "onveilige opbouw".equals(Nieuws.logReden(new NieuwsFeed.Onveilig()))
                 && "fout IOException".equals(Nieuws.logReden(new java.io.IOException("Connection reset by https://x.example.org/"))), "bekende fouten in vaste woorden, ook zonder het soort Fout");
@@ -896,14 +896,14 @@ public class NieuwsTest {
         check(n[0] == Nieuws.MAX_PAGINAS && veel.artikelen.size() == Nieuws.MAX_PAGINAS, "hooguit " + Nieuws.MAX_PAGINAS + " pagina's per ronde");
         NieuwsFeed.Feed muur = Nieuws.uitKaart(k, "https://www.aireport.nl/sitemap.xml");
         muur.artikelen.removeIf(a -> !a.titel.isEmpty());
-        Nieuws.aanvullen("aireport", muur, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new Nieuws.HttpFout(403); });
+        Nieuws.aanvullen("aireport", muur, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new WebHaal.HttpFout(403); });
         boolean allemaalAdres = !muur.artikelen.isEmpty();
         for (NieuwsFeed.Artikel x : muur.artikelen) allemaalAdres &= x.titelUitAdres && !x.titel.isEmpty();
         check(allemaalAdres && muur.paginaLog.startsWith("0 van ") && muur.paginaLog.contains("http 403"), "geen enkele pagina te lezen: toch de artikelen, met de titel uit het adres; het logboek zegt waarom: " + muur.paginaLog);
         NieuwsFeed.Feed cijfers = new NieuwsFeed.Feed();
         cijfers.uitSitemap = true;
         for (int i = 0; i < 3; i++) { NieuwsFeed.Artikel a = new NieuwsFeed.Artikel(); a.link = "https://x.example.org/p/" + i; a.sleutel = a.link; cijfers.artikelen.add(a); }
-        check(geeftFout(() -> Nieuws.aanvullen("e1", cijfers, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new Nieuws.HttpFout(403); })), "geen pagina te lezen en geen bruikbaar adres: een fout bij de bron");
+        check(geeftFout(() -> Nieuws.aanvullen("e1", cijfers, null, System.currentTimeMillis() + 10_000, (u, tot) -> { throw new WebHaal.HttpFout(403); })), "geen pagina te lezen en geen bruikbaar adres: een fout bij de bron");
         // Titel uit het adres
         check("Claude whiteboards getest zo brainstorm je visueel met ai".equals(Nieuws.titelUitAdres("https://www.aireport.nl/artikel/claude-whiteboards-getest-zo-brainstorm-je-visueel-met-ai"))
                 && "Openai lanceert gpt 5".equals(Nieuws.titelUitAdres("https://www.aireport.nl/artikel/openai-lanceert-gpt-5/"))
@@ -918,7 +918,7 @@ public class NieuwsTest {
         NieuwsFeed.Feed weg = new NieuwsFeed.Feed();
         weg.uitSitemap = true;
         for (String l : new String[]{"https://x.example.org/artikel/bestaat-niet-meer", "https://x.example.org/artikel/wel-een-artikel"}) { NieuwsFeed.Artikel a = new NieuwsFeed.Artikel(); a.link = l; a.sleutel = l; weg.artikelen.add(a); }
-        Nieuws.aanvullen("e1", weg, null, System.currentTimeMillis() + 10_000, (u, tot) -> { if (u.contains("niet-meer")) throw new Nieuws.HttpFout(404); return "<head><title>Wel</title></head>"; });
+        Nieuws.aanvullen("e1", weg, null, System.currentTimeMillis() + 10_000, (u, tot) -> { if (u.contains("niet-meer")) throw new WebHaal.HttpFout(404); return "<head><title>Wel</title></head>"; });
         check(weg.artikelen.size() == 1 && "Wel".equals(weg.artikelen.get(0).titel), "404: weg, geen titel uit het adres");
         // Een titel uit de sitemap (news:title) gaat voor de titel uit het adres
         NieuwsFeed.Artikel nt = new NieuwsFeed.Artikel(); nt.link = "https://x.example.org/artikel/kort-adres"; nt.titel = "Echte titel uit de sitemap";

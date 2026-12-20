@@ -264,7 +264,7 @@ final class Mcp {
             if (id < 0) return a;
             InputStream in = h.getInputStream();
             if (in == null) throw new Fout(Taal.T("Geen antwoord van de server"));
-            in = new PodcastFeed.Limited(in, MAX_ANTWOORD);
+            in = new Begrensd(in, MAX_ANTWOORD);
             if (a.soort.startsWith("text/event-stream")) a.bericht = leesStroom(in, id, tot);
             else a.bericht = antwoordIn(new String(SelfTest.readAll(in), StandardCharsets.UTF_8), id);
             if (a.bericht == null) throw new Fout(Taal.T("Geen antwoord van de server"));

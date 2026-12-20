@@ -41,8 +41,11 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
   `volgorde.txt` (`web/start.html`, `web/*.json`, de robots, `app/res`) worden nog niet gecontroleerd.
 - Fase 1 (nu), gedeelde hulpjes naar de basis: `TekstBestand` (was `Contacts.readText`/`writeText`), `DoelMap` (de
   backup-map, was in `WaBackup`), `DocumentWrite`, `Tekst.kap` (was `PodcastFeed.cut`/`NieuwsFeed.cut`) en
-  `NetAdres.intern` (was `Nieuws.intern`). Nog te doen: `Nieuws.haal` (ophalen met cookies en doorverwijzingen),
-  `Facturen.host`/`lees`/`sha`, `Spotify.awaitCode`, de feedlezers, en daarna de haken van basis naar de modules.
+  `NetAdres.intern` (was `Nieuws.intern`), `WebHaal` (ophalen van internet, was `Nieuws.haal`; Nieuws geeft cookies,
+  doorverwijzingen binnen een site en alleen de kop van een pagina mee via `WebHaal.Opties`), `Begrensd` (was
+  `PodcastFeed.Limited`), `NetAdres.openbaar`/`httpsOpenbaar` (was in `NieuwsFeed`), `HtmlTekens` en `HtmlNamen` (was
+  `NieuwsFeed.ontsnap` en `EreaderEntities`) en `XmlVeilig` (was `PodcastFeed.EntityGuard`/`charset`). Nog te doen:
+  `Facturen.host`/`lees`/`sha`, `Spotify.awaitCode`, en daarna de haken van basis naar de modules.
 - Patronen met `*` (`Ai*`, `Pdf*`, `Master*`, `Sleep*`, `Facturen*`, `Podcast*`) nemen nieuwe klassen
   stil mee; voor fase 1 eventueel vervangen door vaste namen.
 - Fase 1, scherm Toepassingen (Instellingen → Toepassingen, `92-toepassingen.js`, Java `Modules`): elke module met

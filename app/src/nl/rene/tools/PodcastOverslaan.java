@@ -264,7 +264,7 @@ final class PodcastOverslaan {
             if (f.isFile() && System.currentTimeMillis() - f.lastModified() < CACHE_MS) return TekstBestand.lees(f, false);
         } catch (Exception ignored) { }
         try {
-            Nieuws.Antwoord a = Nieuws.haal(url, System.currentTimeMillis() + HAAL_MS);
+            WebHaal.Antwoord a = WebHaal.haal(url, System.currentTimeMillis() + HAAL_MS);
             if (a.data.length > MAX_BYTES) return null;
             String s = new String(a.data, java.nio.charset.StandardCharsets.UTF_8);
             new JSONObject(s); // moet JSON zijn

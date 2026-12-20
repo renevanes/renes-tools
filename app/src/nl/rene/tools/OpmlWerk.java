@@ -93,7 +93,7 @@ final class OpmlWerk {
         byte[] xml;
         try (InputStream in = c.getContentResolver().openInputStream(u)) {
             if (in == null) throw new Fout(Taal.T("Het bestand is niet te lezen"));
-            PodcastFeed.Limited lim = new PodcastFeed.Limited(in, Opml.MAX_BYTES + 1L);
+            Begrensd lim = new Begrensd(in, Opml.MAX_BYTES + 1L);
             try { xml = Updater.readAll(lim); }
             catch (java.io.IOException e) { throw new Fout(e.getMessage() != null && e.getMessage().contains("te groot") ? Taal.T("Het bestand is te groot") : Taal.T("Het bestand is niet te lezen")); }
         }

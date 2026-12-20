@@ -182,7 +182,7 @@ final class BeveiligingScan {
         String spion = "";
         try { spion = spionBijwerken(c); } catch (Throwable ignored) { }
         try {
-            Nieuws.Antwoord a = Nieuws.haal(LIJST_URL, System.currentTimeMillis() + 30_000);
+            WebHaal.Antwoord a = WebHaal.haal(LIJST_URL, System.currentTimeMillis() + 30_000);
             Beveiliging.Lijst l = Beveiliging.leesLijst(new String(a.data, StandardCharsets.UTF_8));
             if (!l.bruikbaarNaast(meegeleverd(c))) { App.log(c, "VEILIG", "lijst: niet bruikbaar (" + l.apps + " apps)"); return Taal.T("De opgehaalde lijst is niet bruikbaar. De vorige blijft staan."); }
             File f = lijstBestand(c), tmp = new File(f.getPath() + ".tmp");
@@ -228,14 +228,14 @@ final class BeveiligingScan {
     static String spionBijwerken(Context c) {
         try {
             long tot = System.currentTimeMillis() + 120_000;
-            Nieuws.Antwoord idx = Nieuws.haal(Spionlijst.INDEX_URL, System.currentTimeMillis() + 30_000);
+            WebHaal.Antwoord idx = WebHaal.haal(Spionlijst.INDEX_URL, System.currentTimeMillis() + 30_000);
             java.util.List<Spionlijst.Bestand> bestanden = Spionlijst.leesIndex(new String(idx.data, StandardCharsets.UTF_8));
             Spionlijst.Lijst l = new Spionlijst.Lijst();
             int gelukt = 0, mislukt = 0;
             for (Spionlijst.Bestand b : bestanden) {
                 if (System.currentTimeMillis() > tot) { mislukt++; continue; }
                 try {
-                    Nieuws.Antwoord a = Nieuws.haal(b.url, Math.min(tot, System.currentTimeMillis() + 45_000));
+                    WebHaal.Antwoord a = WebHaal.haal(b.url, Math.min(tot, System.currentTimeMillis() + 45_000));
                     int voor = l.domeinen.size() + l.pakketten.size();
                     Spionlijst.leesStix(new String(a.data, StandardCharsets.UTF_8), b.naam, l);
                     if (l.domeinen.size() + l.pakketten.size() > voor) { l.bronnen.add(b.naam); gelukt++; }

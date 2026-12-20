@@ -88,31 +88,10 @@ final class NieuwsFeed {
     }
 
     /** Een adres naar een gewone site op internet: geen eigen apparaat, thuisnetwerk of lokale naam. */
-    static boolean openbaar(String host) {
-        if (host == null) return false;
-        String h = host.toLowerCase(Locale.ROOT);
-        while (h.endsWith(".")) h = h.substring(0, h.length() - 1);
-        if (h.isEmpty() || !h.contains(".") || h.startsWith("[") || h.contains(":")) return false;
-        if (h.equals("localhost") || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".lan") || h.endsWith(".home.arpa")) return false;
-        Matcher m = IPV4.matcher(h);
-        if (!m.matches()) {
-            // "127.1", "0x7f.0.0.1": het toestel leest dat als IP-adres; een echte naam eindigt nooit op cijfers
-            String laatste = h.substring(h.lastIndexOf('.') + 1);
-            return !laatste.matches("[0-9]+|0x[0-9a-f]*");
-        }
-        for (int i = 1; i <= 4; i++) { String o = m.group(i); if ((o.length() > 1 && o.charAt(0) == '0') || Integer.parseInt(o) > 255) return false; }
-        int a = Integer.parseInt(m.group(1)), b = Integer.parseInt(m.group(2));
-        return !(a == 0 || a == 10 || a == 127 || a >= 224 || (a == 169 && b == 254) || (a == 172 && b >= 16 && b <= 31)
-                || (a == 192 && b == 168) || (a == 100 && b >= 64 && b <= 127));
-    }
-    private static final Pattern IPV4 = Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
+    static boolean openbaar(String host) { return NetAdres.openbaar(host); }
 
-    /** Een https-adres naar een openbare site (zonder inloggegevens in het adres). */
-    static boolean httpsOpenbaar(String u) {
-        if (u == null || u.length() > 2000 || !u.regionMatches(true, 0, "https://", 0, 8)) return false;
-        try { java.net.URL x = new java.net.URL(u); return openbaar(x.getHost()) && x.getUserInfo() == null; }
-        catch (Exception e) { return false; }
-    }
+    /** Een https-adres naar een openbare site (zonder inloggegevens in het adres): zie {@link NetAdres#httpsOpenbaar}. */
+    static boolean httpsOpenbaar(String u) { return NetAdres.httpsOpenbaar(u); }
 
     static Feed parse(InputStream raw, String httpCharset) throws Exception {
         SAXParser p = parser();
@@ -137,11 +116,11 @@ final class NieuwsFeed {
         int n = 0, r;
         while (n < head.length && (r = in.read(head, n, head.length - n)) > 0) n += r;
         in.reset();
-        java.nio.charset.Charset cs = PodcastFeed.charset(head, n, httpCharset);
+        java.nio.charset.Charset cs = XmlVeilig.charset(head, n, httpCharset);
         long bom = n >= 3 && (head[0] & 0xff) == 0xEF && (head[1] & 0xff) == 0xBB && (head[2] & 0xff) == 0xBF ? 3
                 : n >= 2 && (((head[0] & 0xff) == 0xFE && (head[1] & 0xff) == 0xFF) || ((head[0] & 0xff) == 0xFF && (head[1] & 0xff) == 0xFE)) ? 2 : 0;
         while (bom > 0) { long k = in.skip(bom); if (k <= 0) break; bom -= k; }
-        return new PodcastFeed.EntityGuard(new XmlTekens(new java.io.InputStreamReader(in, cs)));
+        return new XmlVeilig.EntityGuard(new XmlTekens(new java.io.InputStreamReader(in, cs)));
     }
 
     /** SAX zonder externe entiteiten of DTD's. */
@@ -489,61 +468,11 @@ final class NieuwsFeed {
         return out;
     }
 
-    private static final Map<String, String> NAMEN = new HashMap<>();
-    static {
-        String[] p = {"nbsp", "\u00a0", "amp", "&", "lt", "<", "gt", ">", "quot", "\"", "apos", "'", "hellip", "…", "mdash", "—", "ndash", "–",
-                "lsquo", "‘", "rsquo", "’", "sbquo", "‚", "ldquo", "“", "rdquo", "”", "bdquo", "„", "laquo", "«", "raquo", "»", "euro", "€",
-                "copy", "©", "reg", "®", "trade", "™", "deg", "°", "middot", "·", "bull", "•", "times", "×", "shy", "", "zwnj", "", "zwj", "",
-                "eacute", "é", "egrave", "è", "ecirc", "ê", "euml", "ë", "aacute", "á", "agrave", "à", "acirc", "â", "auml", "ä", "aring", "å",
-                "iacute", "í", "igrave", "ì", "icirc", "î", "iuml", "ï", "oacute", "ó", "ograve", "ò", "ocirc", "ô", "ouml", "ö", "oslash", "ø",
-                "uacute", "ú", "ugrave", "ù", "ucirc", "û", "uuml", "ü", "ccedil", "ç", "ntilde", "ñ", "szlig", "ß", "Eacute", "É", "Euml", "Ë",
-                "Auml", "Ä", "Ouml", "Ö", "Uuml", "Ü", "Iuml", "Ï", "Ccedil", "Ç", "pound", "£", "sect", "§", "para", "¶", "frac12", "½", "frac14", "¼"};
-        for (int i = 0; i + 1 < p.length; i += 2) NAMEN.put(p[i], p[i + 1]);
-    }
-    private static final Pattern ENT = Pattern.compile("&(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,10});");
+    /** Zie {@link HtmlTekens#ontsnapDiep}. */
+    static String ontsnapDiep(String s) { return HtmlTekens.ontsnapDiep(s); }
 
-    /** Een teken als &amp;eacute; dat na één keer terugzetten nog staat (de feed codeerde het twee of drie keer). */
-    private static final Pattern NOG = Pattern.compile("&(?:amp;)*(?!(?:amp|lt|gt|quot|apos);)(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,10});");
-    /** Een naam zonder ; aan het eind: de feed (of een oude kopie) kapte de tekst midden in een teken af. */
-    private static final Pattern STAART = Pattern.compile("&([A-Za-z][A-Za-z0-9]{1,10})$");
-
-    /**
-     * Zoals ontsnap, maar ook tekens die de feed dubbel of driedubbel codeerde (&amp;amp;eacute; wordt é) en een bekende naam
-     * die aan het eind zonder ; is afgekapt (Oekra&amp;iuml wordt Oekraï). &amp;amp; alleen wordt &amp;, niet nog eens.
-     */
-    static String ontsnapDiep(String s) {
-        String r = ontsnap(s);
-        for (int i = 0; i < 3 && r.indexOf('&') >= 0 && NOG.matcher(r).find(); i++) {
-            String v = ontsnap(r);
-            if (v.equals(r)) break;
-            r = v;
-        }
-        Matcher m = STAART.matcher(r);
-        if (m.find()) {
-            String n = m.group(1), v = NAMEN.get(n); // alleen de gangbare (accenten, aanhalingstekens): "Toen&Nu" blijft
-            if (v != null && n.length() >= 4) r = r.substring(0, m.start()) + v;
-        }
-        return r;
-    }
-
-    /** HTML-tekens terug (&amp;, &#233;, &eacute; …); onbekende namen blijven staan. */
-    static String ontsnap(String s) {
-        if (s.indexOf('&') < 0) return s;
-        Matcher m = ENT.matcher(s);
-        StringBuffer b = new StringBuffer();
-        while (m.find()) {
-            String e = m.group(1), v;
-            if (e.charAt(0) == '#') {
-                int cp;
-                try { cp = e.charAt(1) == 'x' || e.charAt(1) == 'X' ? Integer.parseInt(e.substring(2), 16) : Integer.parseInt(e.substring(1)); } catch (Exception x) { cp = -1; }
-                v = cp > 0 && Character.isValidCodePoint(cp) && (cp >= 0x20 || cp == '\n' || cp == '\t') ? new String(Character.toChars(cp)) : "";
-            } else if (NAMEN.containsKey(e)) v = NAMEN.get(e);
-            else { String t = EreaderEntities.teken(e); v = t != null ? t : m.group(); } // de andere namen uit HTML 4
-            m.appendReplacement(b, Matcher.quoteReplacement(v));
-        }
-        m.appendTail(b);
-        return b.toString();
-    }
+    /** Zie {@link HtmlTekens#ontsnap}. */
+    static String ontsnap(String s) { return HtmlTekens.ontsnap(s); }
 
     private static final Pattern ISO = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})[T ](\\d{2}:\\d{2})(:\\d{2})?(?:[.,]\\d+)?\\s*(Z|[+-]\\d{2}:?\\d{2})?");
 

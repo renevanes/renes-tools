@@ -54,7 +54,7 @@ public class PodcastFeedTest {
             "<!--><a --><!DOCTYPE rss [<!ENTITY a \"x\">]><rss>&a;</rss>", "<!---><a --><!DOCTYPE rss [<!ENTITY a \"x\">]><rss/>", "<?x?><!--><b --><!DOCTYPE rss [<!ENTITY a \"x\">]><rss/>" };
         for (String x : fout) {
             boolean g = false;
-            try (java.io.Reader r = new PodcastFeed.EntityGuard(new java.io.StringReader(x))) { char[] buf = new char[100]; while (r.read(buf, 0, buf.length) > 0) { } }
+            try (java.io.Reader r = new XmlVeilig.EntityGuard(new java.io.StringReader(x))) { char[] buf = new char[100]; while (r.read(buf, 0, buf.length) > 0) { } }
             catch (java.io.IOException io) { g = io.getMessage().contains("onveilig"); }
             check(g, "bewaker weigert: " + x.substring(Math.max(0, x.length() - 40)));
         }
@@ -120,7 +120,7 @@ public class PodcastFeedTest {
         check(f.items.size() == 1 && f.truncated, "na het maximum gestopt");
         // Te groot
         boolean big = false;
-        try (InputStream in = new PodcastFeed.Limited(new FileInputStream("tests/jvm/podcast/feed.xml"), 300)) { PodcastFeed.parse(in, 100); } catch (Exception x) { big = true; }
+        try (InputStream in = new Begrensd(new FileInputStream("tests/jvm/podcast/feed.xml"), 300)) { PodcastFeed.parse(in, 100); } catch (Exception x) { big = true; }
         check(big, "te grote feed geweigerd");
         // Geen feed
         boolean notFeed = false;

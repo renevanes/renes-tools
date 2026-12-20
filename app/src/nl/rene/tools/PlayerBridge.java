@@ -271,7 +271,7 @@ public class PlayerBridge extends PodcastBridge {
             String r;
             try {
                 String org = RadioGids.omnyOrg(soort == null ? "" : soort), p = programma == null ? "" : programma.toLowerCase(java.util.Locale.ROOT);
-                if (org.isEmpty() || (!p.isEmpty() && !p.matches(RadioGids.UUID))) throw new Nieuws.Fout(Taal.T("Voor deze zender zijn geen uitzendingen"));
+                if (org.isEmpty() || (!p.isEmpty() && !p.matches(RadioGids.UUID))) throw new WebHaal.Fout(Taal.T("Voor deze zender zijn geen uitzendingen"));
                 String url = p.isEmpty() ? RadioGids.omnyProgrammasUrl(org) : RadioGids.omnyClipsUrl(org, p, 40);
                 java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
                 java.io.File f = new java.io.File(dir, (p.isEmpty() ? org : p) + ".json");
@@ -279,7 +279,7 @@ public class PlayerBridge extends PodcastBridge {
                 if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 20 * 60_000L)
                     try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { lijst = new JSONArray(new String(SelfTest.readAll(in), "UTF-8")); } catch (Exception ignored) { }
                 if (lijst == null) {
-                    Nieuws.Antwoord an = Nieuws.haal(url, System.currentTimeMillis() + 15_000);
+                    WebHaal.Antwoord an = WebHaal.haal(url, System.currentTimeMillis() + 15_000);
                     JSONObject o = new JSONObject(new String(an.data, "UTF-8"));
                     lijst = p.isEmpty() ? RadioGids.omnyProgrammas(o) : RadioGids.omnyClips(o);
                     if (dir.isDirectory() || dir.mkdirs()) try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) { out.write(lijst.toString().getBytes("UTF-8")); }
@@ -287,7 +287,7 @@ public class PlayerBridge extends PodcastBridge {
                 JSONObject uit = new JSONObject().put("vraag", vraag).put("programma", p).put(p.isEmpty() ? "programmas" : "items", lijst);
                 r = uit.toString();
             } catch (Throwable e) {
-                String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "Uitzendingen ophalen lukt niet");
+                String m = e instanceof WebHaal.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "Uitzendingen ophalen lukt niet");
                 App.log(ctx, "RADIO", "gids: uitzendingen ophalen mislukt (" + e.getClass().getSimpleName() + ")");
                 try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
             }
@@ -313,7 +313,7 @@ public class PlayerBridge extends PodcastBridge {
                 String sleutel = (naam == null ? "" : naam) + "|" + (url == null ? "" : url);
                 if (!GIDS_WACHT.add(sleutel)) return;
                 try {
-                if (System.currentTimeMillis() < (site.isEmpty() ? oorFoutTot : npoFoutTot)) throw new Nieuws.Fout(Taal.T("De gids ophalen lukt niet"));
+                if (System.currentTimeMillis() < (site.isEmpty() ? oorFoutTot : npoFoutTot)) throw new WebHaal.Fout(Taal.T("De gids ophalen lukt niet"));
                 synchronized (site.isEmpty() ? OOR_SLOT : NPO_SLOT) {
                     if (!site.isEmpty()) {
                         JSONArray lijst = gidsCache(new java.io.File(dir, soort + "-dag.json"), 10 * 60_000L);
@@ -337,7 +337,7 @@ public class PlayerBridge extends PodcastBridge {
                         }
                     }
                 }
-                } catch (Nieuws.Fout e) {
+                } catch (WebHaal.Fout e) {
                     throw e;
                 } catch (Exception e) {
                     // Onbereikbaar of te traag: deze site een paar minuten niet opnieuw proberen
@@ -347,7 +347,7 @@ public class PlayerBridge extends PodcastBridge {
                     GIDS_WACHT.remove(sleutel);
                 }
             } catch (Throwable e) {
-                String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De gids ophalen lukt niet");
+                String m = e instanceof WebHaal.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De gids ophalen lukt niet");
                 App.log(ctx, "RADIO", "gids: dag ophalen mislukt (" + e.getClass().getSimpleName() + ")");
                 try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
             }
@@ -361,7 +361,7 @@ public class PlayerBridge extends PodcastBridge {
     private static volatile long oorFoutTot, npoFoutTot;
 
     private static String haalTekst(String adres) throws Exception {
-        return new String(Nieuws.haal(adres, System.currentTimeMillis() + 15_000).data, "UTF-8");
+        return new String(WebHaal.haal(adres, System.currentTimeMillis() + 15_000).data, "UTF-8");
     }
 
     /** Een lijst uit de cache als hij jonger is dan ms; null = er niet of te oud. */
@@ -388,13 +388,13 @@ public class PlayerBridge extends PodcastBridge {
             String r;
             try {
                 String site = RadioGids.npoSite(soort == null ? "" : soort);
-                if (site.isEmpty() || !RadioGids.npoPadOk(pad)) throw new Nieuws.Fout(Taal.T("Deze uitzending is niet terug te luisteren"));
-                Nieuws.Antwoord an = Nieuws.haal(site + pad, System.currentTimeMillis() + 15_000);
+                if (site.isEmpty() || !RadioGids.npoPadOk(pad)) throw new WebHaal.Fout(Taal.T("Deze uitzending is niet terug te luisteren"));
+                WebHaal.Antwoord an = WebHaal.haal(site + pad, System.currentTimeMillis() + 15_000);
                 JSONObject o = RadioGids.npoUitzending(new String(an.data, "UTF-8"));
-                if (o == null) throw new Nieuws.Fout(Taal.T("Deze uitzending staat nog niet online"));
+                if (o == null) throw new WebHaal.Fout(Taal.T("Deze uitzending staat nog niet online"));
                 r = o.put("vraag", vraag).toString();
             } catch (Throwable e) {
-                String m = e instanceof Nieuws.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De uitzending ophalen lukt niet");
+                String m = e instanceof WebHaal.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De uitzending ophalen lukt niet");
                 App.log(ctx, "RADIO", "gids: uitzending ophalen mislukt (" + e.getClass().getSimpleName() + ")");
                 try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
             }

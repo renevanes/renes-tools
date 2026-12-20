@@ -1,6 +1,10 @@
 package nl.rene.tools;
 
 import nl.rene.kern.Taal;
+import nl.rene.tools.WebHaal.Antwoord;
+import nl.rene.tools.WebHaal.Fout;
+import nl.rene.tools.WebHaal.HttpFout;
+import nl.rene.tools.WebHaal.TeTraag;
 
 import android.content.Context;
 
@@ -55,10 +59,10 @@ final class Nieuws {
     /** Het archief per bron: wat uit de feed verdween (of er niet meer bij paste), om verder terug te kunnen lezen. */
     static final int MAX_OUD = 300, MAX_OUD_SITEMAP = 2000;
     static final int MAX_PER_BRON = 60, MAX_EIGEN = 30, MAX_BEWAARD = 300, MAX_GELEZEN = 5000, MAX_LIJST = 800;
-    static final int MAX_FEED = 4 * 1024 * 1024, MAX_HOPS = 6, MAX_TEGELIJK = 6;
+    static final int MAX_FEED = WebHaal.MAX, MAX_TEGELIJK = 6;
     static final long VERS = 15 * 60_000L, OPNIEUW_NA_FOUT = 2 * 60_000L, GELEZEN_BEWAREN = 60L * 86_400_000L, MAX_DUUR = 90_000L, MAX_HAAL = 60_000L;
     /** Geen naam of adres van Rene of de repository: een nieuwssite hoeft niet te weten wie er leest. */
-    static final String UA = "Mozilla/5.0 (Linux; Android) Nieuwslezer/1.0";
+    static final String UA = WebHaal.UA;
 
     /**
      * Bronnen die de app kent: id, naam, adres, standaard aan ("1"), de sites ervan (wie zo'n site intikt, zet de bron aan:
@@ -275,7 +279,7 @@ final class Nieuws {
                 a = h.haal(url, tot, UA);
                 naam.set(UA);
             }
-            return new String(a.data, 0, a.data.length, PodcastFeed.charset(a.data, a.data.length, a.charset));
+            return new String(a.data, 0, a.data.length, XmlVeilig.charset(a.data, a.data.length, a.charset));
         }
     }
 
@@ -449,18 +453,6 @@ final class Nieuws {
     static final AtomicBoolean BEZIG = new AtomicBoolean();
     private static final String BRON_ID_PATROON = "[a-z0-9-]{1,40}";
     private static final Pattern BRON_ID = Pattern.compile(BRON_ID_PATROON), ART_ID = Pattern.compile("n[0-9a-f]{1,16}");
-
-    /** Een fout met een Nederlandse tekst voor Rene (de brug vertaalt hem). */
-    static class Fout extends Exception { Fout(String nl) { super(nl); } }
-
-    /** De site is niet klaar vóór de afgesproken tijd. */
-    static final class TeTraag extends Fout { TeTraag() { super(Taal.T("De nieuwssite reageert te traag")); } }
-
-    /** De site antwoordt met een andere code dan 200. */
-    static final class HttpFout extends Fout {
-        final int code;
-        HttpFout(int code) { super(Taal.fill(Taal.T("De nieuwssite antwoordt met {code}"), "code", code)); this.code = code; }
-    }
 
     /** Een artikelpagina stuurt naar een andere site (een toestemmingspagina): daar gaat Tools niet heen. */
     static final class Doorverwezen extends Exception { Doorverwezen() { super("doorverwezen naar een andere site"); } }
@@ -921,7 +913,7 @@ final class Nieuws {
         catch (Exception e) { return url; }
     }
 
-    static boolean https(String u) { return NieuwsFeed.httpsOpenbaar(u); }
+    static boolean https(String u) { return NetAdres.httpsOpenbaar(u); }
 
     /** Wat Rene intikt ("nos.nl", "http://…", "feed://…") → een https-adres. */
     static String adres(String in) throws Fout {
@@ -1338,46 +1330,17 @@ final class Nieuws {
 
     // ---------------------------------------------------------------- ophalen
 
-    static final class Antwoord {
-        byte[] data = new byte[0];
-        String url = "", charset;
-    }
-
     static final class Gelezen {
         final NieuwsFeed.Feed feed;
         final String url;
         Gelezen(NieuwsFeed.Feed feed, String url) { this.feed = feed; this.url = url; }
     }
 
-    private static final Pattern CHARSET = Pattern.compile("(?i)charset\\s*=\\s*\"?([A-Za-z0-9._:-]{1,40})");
-
-    private static Fout antwoord(int code) { return new HttpFout(code); }
-
-    /** Verbreekt een verbinding die over zijn tijd gaat (ook als hij nog op het antwoord van de server wacht). */
-    private static final ScheduledThreadPoolExecutor WACHTER = wachter();
-
-    private static ScheduledThreadPoolExecutor wachter() {
-        ScheduledThreadPoolExecutor w = new ScheduledThreadPoolExecutor(1, r -> {
-            Thread t = new Thread(App.veilig(r), "nieuws-wachter");
-            t.setDaemon(true);
-            return t;
-        });
-        w.setRemoveOnCancelPolicy(true);
-        return w;
-    }
-
     /** Het toestel zelf, het thuisnetwerk of een ander niet-openbaar adres: zie {@link NetAdres#intern}. */
     static boolean intern(InetAddress a) { return NetAdres.intern(a); }
 
-    /** Hoeveel tijd er nog is tot {@code tot}; voorbij = de site is te traag. */
-    private static int rest(long tot) throws Fout {
-        long r = tot - System.currentTimeMillis();
-        if (r <= 0) throw new TeTraag();
-        return (int) Math.max(1000, Math.min(r, 20_000));
-    }
-
     /** Een adres ophalen: alleen https naar openbare sites, ook bij doorverwijzingen; hooguit MAX_FEED bytes, klaar vóór {@code tot}. */
-    static Antwoord haal(String adres, long tot) throws Exception { return haal(adres, tot, false, null, UA); }
+    static Antwoord haal(String adres, long tot) throws Exception { return WebHaal.haal(adres, tot); }
 
     /** Waar een doorverwijzing ({@code loc}) heen gaat: alleen https, en bij een artikelpagina alleen binnen de eigen site. */
     static String volgende(String adres, String huidig, String loc, boolean pagina) throws Exception {
@@ -1430,78 +1393,35 @@ final class Nieuws {
      * cookies van de site zelf ({@code k}), als {@code ua} en nooit naar een andere site.
      */
     static Antwoord haal(String adres, long tot, boolean pagina, Koekjes k, String ua) throws Exception {
-        String u = adres;
-        int max = pagina ? MAX_PAGINA : MAX_FEED;
-        for (int hop = 0; hop < MAX_HOPS; hop++) {
-            if (!https(u)) throw new Fout(Taal.T("Alleen https-adressen"));
-            for (InetAddress ia : InetAddress.getAllByName(IDN.toASCII(new URL(u).getHost()))) if (intern(ia)) throw new Fout(Taal.T("Dit adres is niet van een site op internet"));
-            HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
-            AtomicBoolean teLaat = new AtomicBoolean();
-            ScheduledFuture<?> wacht = WACHTER.schedule(() -> {
-                teLaat.set(true);
-                try { h.disconnect(); } catch (Throwable ignored) { }
-            }, Math.max(1, tot - System.currentTimeMillis()), TimeUnit.MILLISECONDS);
-            try {
-                h.setInstanceFollowRedirects(false);
-                h.setConnectTimeout(Math.min(15_000, rest(tot)));
-                h.setReadTimeout(rest(tot));
-                h.setUseCaches(false);
-                h.setRequestProperty("User-Agent", ua);
-                if (pagina) h.setRequestProperty("Accept-Language", talen(telefoonTalen()));
-                h.setRequestProperty("Accept", pagina ? "text/html, application/xhtml+xml;q=0.9, */*;q=0.2"
-                        : "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.5, */*;q=0.2");
-                // k beslist per adres (ook na een doorverwijzing) of er cookies meegaan: zie ververs
-                String ck = k != null ? k.voor(u) : null;
-                if (ck != null && !ck.isEmpty()) h.setRequestProperty("Cookie", ck);
-                int code = h.getResponseCode();
-                // gingen er cookies van de inlog mee, dan ook de vernieuwde terug, zoals een browser: anders verloopt de inlog.
-                // Niet bij een fout (een weigering wist anders de inlog) en niet met de eigen naam van Tools (zie WebPagina).
-                if (ck != null && !ck.isEmpty() && code < 400 && !UA.equals(ua) && k.terug(u)) koekjesTerug(u, h.getHeaderFields());
-                if (code >= 300 && code < 400) {
-                    String loc = h.getHeaderField("Location");
-                    if (loc == null || loc.trim().isEmpty()) throw antwoord(code);
-                    u = volgende(adres, u, loc, pagina);
-                    continue;
-                }
-                if (code != 200) throw antwoord(code);
-                if (pagina && weg(adres, u)) throw new HttpFout(404);
-                if (pagina && !zelfdeArtikel(adres, u)) {
-                    String p = new URL(u).getPath().toLowerCase(Locale.ROOT);
-                    if (p.startsWith("/privacy-gate") || p.startsWith("/privacygate")) throw new Doorverwezen();
-                    throw new Elders();
-                }
-                long lengte = h.getContentLengthLong();
-                if (!pagina && lengte > MAX_FEED) throw new Fout(Taal.T("Feed is te groot"));
-                Antwoord a = new Antwoord();
-                a.url = u;
-                String ct = h.getContentType();
-                Matcher m = CHARSET.matcher(ct == null ? "" : ct);
-                if (m.find()) a.charset = m.group(1);
-                ByteArrayOutputStream out = new ByteArrayOutputStream(lengte > 0 ? (int) Math.min(lengte, max) : 65536);
-                try (InputStream in = new PodcastFeed.Limited(h.getInputStream(), max)) {
-                    byte[] buf = new byte[16384], staart = new byte[0];
-                    int n;
-                    while ((!pagina || out.size() < max) && (n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        rest(tot);
-                        // van een artikelpagina is alleen de kop nodig: klaar zodra die er helemaal is
-                        if (pagina) {
-                            byte[] z = new byte[staart.length + n];
-                            System.arraycopy(staart, 0, z, 0, staart.length);
-                            System.arraycopy(buf, 0, z, staart.length, n);
-                            if (kopKlaar(z, z.length)) break;
-                            staart = Arrays.copyOfRange(z, Math.max(0, z.length - 6), z.length); // een "</head" over twee stukken
-                        }
-                    }
-                }
-                a.data = out.toByteArray();
-                return a;
-            } catch (IOException e) {
-                if (teLaat.get() || System.currentTimeMillis() >= tot) throw new TeTraag();
-                throw e;
-            } finally { wacht.cancel(false); h.disconnect(); }
+        WebHaal.Opties o = new WebHaal.Opties();
+        o.max = pagina ? MAX_PAGINA : MAX_FEED;
+        o.begin = pagina;
+        o.ua = ua;
+        if (pagina) o.taal = talen(telefoonTalen());
+        o.accept = pagina ? "text/html, application/xhtml+xml;q=0.9, */*;q=0.2"
+                : "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.5, */*;q=0.2";
+        if (k != null) {
+            o.koek = k::voor; // k beslist per adres (ook na een doorverwijzing) of er cookies meegaan: zie ververs
+            // gingen er cookies van de inlog mee, dan ook de vernieuwde terug, zoals een browser: anders verloopt de inlog.
+            // Niet bij een fout (een weigering wist anders de inlog) en niet met de eigen naam van Tools (zie WebPagina).
+            o.terug = (u, code, koppen, ck) -> { if (code < 400 && !UA.equals(ua) && k.terug(u)) koekjesTerug(u, koppen); };
         }
-        throw new Fout(Taal.T("Te veel doorverwijzingen"));
+        o.volgende = (a0, huidig, loc) -> volgende(a0, huidig, loc, pagina);
+        if (pagina) {
+            o.eind = Nieuws::artikelEind;
+            o.klaar = Nieuws::kopKlaar; // van een artikelpagina is alleen de kop nodig: klaar zodra die er helemaal is
+        }
+        return WebHaal.haal(adres, tot, o);
+    }
+
+    /** Een artikelpagina na de doorverwijzingen: weg (naar een pagina erboven), of naar een andere pagina van de site. */
+    private static void artikelEind(String adres, String u) throws Exception {
+        if (weg(adres, u)) throw new HttpFout(404);
+        if (!zelfdeArtikel(adres, u)) {
+            String p = new URL(u).getPath().toLowerCase(Locale.ROOT);
+            if (p.startsWith("/privacy-gate") || p.startsWith("/privacygate")) throw new Doorverwezen();
+            throw new Elders();
+        }
     }
 
     private static final Pattern LINK_TAG = Pattern.compile("(?i)<link\\b[^>]{0,2000}>");
@@ -1548,7 +1468,7 @@ final class Nieuws {
             Gelezen kaart = alsSitemap(a, tot, k, ua);
             if (kaart != null) return kaart;
             int n = Math.min(a.data.length, 1_000_000);
-            String html = new String(a.data, 0, n, PodcastFeed.charset(a.data, n, a.charset));
+            String html = new String(a.data, 0, n, XmlVeilig.charset(a.data, n, a.charset));
             String alt = zoekFeed(html, a.url);
             boolean isHtml = HTML.matcher(html.length() > 4096 ? html.substring(0, 4096) : html).find();
             if (alt == null && isHtml) {

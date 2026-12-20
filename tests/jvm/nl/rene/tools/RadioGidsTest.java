@@ -96,7 +96,7 @@ public final class RadioGidsTest {
         check(c.getString("naam").equals("Laat programma") && c.getLong("tot") - c.getLong("van") == 3600_000L && c.getLong("tot") == RadioGids.npoTijd("2026-03-30 00:00:00"), "eindigt om middernacht = de volgende dag");
         check(RadioGids.npoTijd("2026-12-19 01:00:00") == RadioGids.isoMs("2026-12-19T00:00:00Z"), "wintertijd: een uur voor op UTC");
         boolean fout = false;
-        try { RadioGids.npoGids("<html>geen gids</html>"); } catch (Nieuws.Fout e) { fout = true; }
+        try { RadioGids.npoGids("<html>geen gids</html>"); } catch (WebHaal.Fout e) { fout = true; }
         check(fout, "pagina zonder gids: fout");
         check(!RadioGids.npoPadOk("/uitzendingen/../" + uuid + "/x") && !RadioGids.npoPadOk("https://ander.nl/uitzendingen/a/" + uuid + "/b"), "alleen een eigen pad");
 
@@ -139,7 +139,7 @@ public final class RadioGidsTest {
         check(b.getString("naam").equals("Wereld & Zaken") && b.getString("tekst").equals("Iemand Verzonnen praat met gasten.") && b.getBoolean("herhaling")
                 && b.getLong("tot") - b.getLong("van") == 1800_000L, "naam, tekst zonder opmaak, herhaling, duur");
         boolean fout = false;
-        try { RadioGids.oorDag("<html></html>"); } catch (Nieuws.Fout e) { fout = true; }
+        try { RadioGids.oorDag("<html></html>"); } catch (WebHaal.Fout e) { fout = true; }
         check(fout, "geen programma's: fout");
         check(RadioGids.ontsnap("a&#39;b&#x26;c&nbsp;d&#0;").equals("a'b&c d"), "HTML-tekens");
     }

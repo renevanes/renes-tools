@@ -113,7 +113,7 @@ final class Art {
             }
             java.net.HttpURLConnection h = Podcasts.open(url, 15000);
             byte[] data;
-            try (InputStream in = new PodcastFeed.Limited(h.getInputStream(), 8_000_000)) { data = SelfTest.readAll(in); }
+            try (InputStream in = new Begrensd(h.getInputStream(), 8_000_000)) { data = SelfTest.readAll(in); }
             finally { h.disconnect(); }
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inJustDecodeBounds = true;

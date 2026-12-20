@@ -18,7 +18,7 @@ public class NieuwsBridge extends EreaderBridge {
     NieuwsBridge(MainActivity a) { super(a); }
 
     private String fout(Throwable e, String standaard) {
-        String m = e instanceof Nieuws.Fout || e instanceof NieuwsFeed.GeenFeed ? e.getMessage() : standaard;
+        String m = e instanceof WebHaal.Fout || e instanceof NieuwsFeed.GeenFeed ? e.getMessage() : standaard;
         return Taal.tx(ctx, m == null ? standaard : m);
     }
 
@@ -133,7 +133,7 @@ public class NieuwsBridge extends EreaderBridge {
                         boolean inlog = in.has("inlog") ? in.optBoolean("inlog") : b.optBoolean("inlog");
                         Nieuws.Gelezen g = Nieuws.lees(u, System.currentTimeMillis() + Nieuws.MAX_HAAL,
                                 inlog ? Nieuws.inlogKoekjes(b.put("inlog", true)) : null, inlog ? Nieuws.paginaUa(Nieuws.webUa(ctx)) : Nieuws.UA);
-                        if (g.feed.artikelen.isEmpty()) throw new Nieuws.Fout(Taal.T("Deze feed heeft geen artikelen"));
+                        if (g.feed.artikelen.isEmpty()) throw new WebHaal.Fout(Taal.T("Deze feed heeft geen artikelen"));
                         feed = g.url;
                     }
                 }
@@ -150,7 +150,7 @@ public class NieuwsBridge extends EreaderBridge {
             JSONArray bs = Nieuws.bronnen(Nieuws.dir(ctx));
             for (int i = 0; i < bs.length(); i++) if (bs.getJSONObject(i).optString("id").equals(id)) b = bs.getJSONObject(i);
         }
-        if (b == null) throw new Nieuws.Fout(Taal.T("Deze bron bestaat niet meer"));
+        if (b == null) throw new WebHaal.Fout(Taal.T("Deze bron bestaat niet meer"));
         return b;
     }
 

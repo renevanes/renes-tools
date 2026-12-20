@@ -29,7 +29,7 @@ final class Spionlijst {
      * bij: die lijst komt al als ioc.yaml binnen, en de STIX-versie is groter dan wat Tools in één keer ophaalt.
      */
     static final String[] EIGENAREN = {"AmnestyTech", "mvt-project"};
-    /** Per bestand hooguit zoveel tekst (gelijk aan wat {@code Nieuws.haal} in één keer leest). */
+    /** Per bestand hooguit zoveel tekst (gelijk aan wat {@code WebHaal.haal} in één keer leest). */
     static final int MAX_BESTANDEN = 30, MAX_INDEX = 200_000, MAX_STIX = 4 * 1024 * 1024;
     static final int MAX_DOMEINEN = 60_000, MAX_PAKKETTEN = 20_000;
 

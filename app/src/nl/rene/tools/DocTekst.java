@@ -274,11 +274,11 @@ final class DocTekst {
             int n = h.length(), p = 0;
             while (p < n && !m.vol()) {
                 int lt = h.indexOf('<', p);
-                if (lt < 0) { tekstErbij(NieuwsFeed.ontsnap(h.substring(p))); break; }
-                if (lt > p) tekstErbij(NieuwsFeed.ontsnap(h.substring(p, lt)));
+                if (lt < 0) { tekstErbij(HtmlTekens.ontsnap(h.substring(p))); break; }
+                if (lt > p) tekstErbij(HtmlTekens.ontsnap(h.substring(p, lt)));
                 if (h.startsWith("<!--", lt)) { int e = h.indexOf("-->", lt + 4); p = e < 0 ? n : e + 3; continue; }
                 int gt = tagEinde(h, lt + 1);
-                if (gt < 0) { tekstErbij(NieuwsFeed.ontsnap(h.substring(lt))); break; }
+                if (gt < 0) { tekstErbij(HtmlTekens.ontsnap(h.substring(lt))); break; }
                 tag(h.substring(lt + 1, gt));
                 p = gt + 1;
                 // inhoud van script/style niet ontleden: sla door tot de eindtag
@@ -365,7 +365,7 @@ final class DocTekst {
             java.util.regex.Matcher x = java.util.regex.Pattern.compile("(?i)(?:^|\\s)" + naam + "\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))").matcher(r);
             if (!x.find()) return "";
             String v = x.group(2) != null ? x.group(2) : x.group(3) != null ? x.group(3) : x.group(4);
-            return NieuwsFeed.ontsnap(v == null ? "" : v).trim();
+            return HtmlTekens.ontsnap(v == null ? "" : v).trim();
         }
     }
 
