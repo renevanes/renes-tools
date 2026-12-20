@@ -64,7 +64,7 @@ final class WebHaal {
         int max = MAX;
         /** Alleen het begin ({@code max} bytes, daarna stoppen) in plaats van een fout als het groter is. */
         boolean begin;
-        String ua = UA, accept = "*/*", taal;
+        String ua = UA, accept = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.5, */*;q=0.2", taal;
         Koek koek;
         Terug terug;
         Volgende volgende;
