@@ -27,7 +27,8 @@
     "Opdracht",
     "OpdrachtAssist",
     "OpdrachtTile",
-    "OpdrachtWidget"
+    "OpdrachtWidget",
+    "EmbedVoorApps"
   ],
   "play": false
 }
