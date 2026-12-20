@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.426",
+    "date": "2026-12-20",
+    "changes": [
+      "Onder de motorkap: de gedeelde basis kan nu ook zelf de updatelijst ondertekenen en zijn interface leveren; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.425",
     "date": "2026-12-20",
     "changes": [

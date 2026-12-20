@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.425",
-  "versionCode": 426,
-  "nativeLevel": 354,
+  "versionName": "1.426",
+  "versionCode": 427,
+  "nativeLevel": 355,
   "web": "index.html",
-  "webSha256": "b32c3418bb1101a4d8ea2551115f903243af2abfa5d4caa8bb5e19beb642a9da",
+  "webSha256": "f85c2f21404420e72eb66c287fa0a7162cce72b00cf07a542ef9b1e10dc037e7",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "f0fea8da608c7020859a4e306fe3c4cf47c456d05e8519479c16edf5c29e1d77",
+  "apkSha256": "461de59dd8913a4543b760f5bc015d0be06d42707b97d4961712da24a94e9949",
   "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.426",
+      "date": "2026-12-20",
+      "changes": [
+        "Onder de motorkap: de gedeelde basis kan nu ook zelf de updatelijst ondertekenen en zijn interface leveren; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.425",
       "date": "2026-12-20",
@@ -149,15 +156,8 @@
         "Testen sneller: kwaadaardige-teksttest in twee helften, ruimere tijdgrenzen, voortgang Java-tests",
         "Testen sneller: Java-tests naast elkaar, interfacetests eerlijker verdeeld, Play-controle in twee taken"
       ]
-    },
-    {
-      "version": "1.406",
-      "date": "2026-12-18",
-      "changes": [
-        "Nieuwe tool Bestanden: blader door de opslag van je telefoon (en een SD-kaart), open bestanden in de viewers van Tools, en kopieer, verplaats, hernoem, deel of verwijder ze, ook meer tegelijk. Verwijderen gaat eerst naar een prullenbak (standaard 30 dagen, instelbaar)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-426-f0fea8da608c.apk",
-  "webSig2": "qiWULurXrWN+khLtnltiA3l4WbosUOq8iAkWiSRrYws1W9UzpyFTn+S7abJSHW2lb/u/28ng2oTYZnq2F94h7bDpzsdomxJ4YKyse31biaBHj8Psf9uhXtP+I100rCIK9SpK/mDBdiA14bA2VZ85QfQOI+LlrBoIAeXEiEAhTbBkyDEkTyrYRDbWPrTAx3ulkXJcSunT6H4Kw6jYCBO9nWpuec9A/8pGs2Oced1ceINxNmHSb/4fhedm2EA46StlE5qiCSvpM04wuzEBwqATguchRrHU9LhY1LD62DZQ61cMLc8AjPd8MGXBK3RB12pyIvvuza+T1EMggI47ONz5JeJWgAqE27P46C6ejS3HZtjRSMXB0ORf0LwXi0ATCAxFn3bP/himcRSv2dpgetIQ9x7zSvq3xYvsMRek2RNbK/9kB4GfqjPb3/KN93QnwQGWP3uhRV1qV9dT2bUN3WPrLKCFwu4chNu+jYml4jwQxkB5dmjKn3z76GKUrLdv6OvF"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-427-461de59dd891.apk",
+  "webSig2": "Xr6GaSAWd/R2Ltnh5UukPLNqFBHGdk3A2mDwugWR4hFrdvtA+63TsuQS8pxFUEWQEQQkZ6slAEnLA+VVOfOrnMTu5NFF9LFQwlQ+OtRJ81qAZfJsjvPDMaOCRFLQWnEiYipEdLcdTRMF1ddUK5XGFRGesP2qD1ZEinF1A79Rr6oH+7FwToQECxaWy3qw/qK1sFG3abY+GVvH+CHxkE28V4uWgPZlhJk2Q6ZgWvZzXRwNJuL3TF1u4geOkJHqm7IY0x2XIRTLw3ABtqawEvmJhVmAyNnSE5LQv1dsiec+Kn+71tX0jW8e+b7wokMbHHscRynxUNe6wS2XT2Khk8dHbRjsUQjUbvGvT/83/7WVz7y1169rYKx9dPI9J/Rb2CsadmycGHoW9d01sYfrnpAlIRNqV8lFIZ6H2Le4dLvdlEjJSHxbsAZcs8nM/vqPNZuYlZUFWtNafObQrRdWgyX3azQ0OFMMbmq1wAFqvbu5gRS2g+JoWB83tD++43SH1tHv"
 }
