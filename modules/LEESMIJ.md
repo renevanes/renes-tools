@@ -13,7 +13,7 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
 | --- | --- |
 | `format` | altijd `1` |
 | `id` | gelijk aan de bestandsnaam, kleine letters en cijfers |
-| `naam`, `uitleg` | zoals de catalogus het straks toont |
+| `naam`, `uitleg` | zoals de catalogus het straks toont (`uitleg` is tot fase 1 nog niet overal ingevuld) |
 | `soort` | `basis` (altijd aanwezig, precies één), `bibliotheek` (gedeeld onderdeel, zoals de speler) of `toepassing` |
 | `tools` | de namen uit `TOOLS` (`web/src/script/00-tools.js`) die bij deze module horen |
 | `nodig` | andere modules die deze module gebruikt (nooit `basis`: die is er altijd) |
@@ -24,12 +24,22 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
 ## Regels
 
 - Een nieuw script, scherm, CSS-bestand, Java-klasse of tool hoort in precies één blad. Een nieuwe toepassing krijgt een
-  eigen blad.
-- Gebruikt een module iets van een andere toepassing, dan staat die bij `nodig`. Gedeelde onderdelen worden een
-  bibliotheekmodule in plaats van iets wat twee toepassingen allebei noemen.
+  eigen blad. Een patroon met `*` neemt een nieuwe klasse met die naam vanzelf mee: kijk na of dat klopt.
+- `nodig` is wat een module mag gebruiken. Een verwijzing in de Java-code naar een klasse van een andere module (behalve
+  basis) die daar niet staat, staat in `bekend.json`: werk dat nog ontvlochten moet worden. Die lijst mag alleen
+  krimpen. Een nieuwe verwijzing laat de controle falen; los hem op met `nodig`, een gedeelde hulp in basis of een
+  bibliotheekmodule, of een haak. Is er een weg, haal hem dan ook uit de lijst (`--bekend` toont de stand van nu).
 - `tests/modules/controle.py` (vanuit `run-ui.sh`) bewaakt dit; `--zelftest` controleert de bewaker zelf.
 
-## Wat er nog komt
+## Stand en wat er nog komt
 
-Het plan (fase 1: catalogus en aan/uit, fase 2: brug per module, fase 3: interfacepakketjes, fase 4: proef met losse
-code, fase 5: naar de kern) staat in het Claude-document "Tools modulair: catalogus met losse toepassingen".
+- Fase 0 (nu): de bladen en de controle. Bekend: 280 verwijzingen buiten `nodig`, vooral basis naar elke toepassing
+  (opstarten, wekkers, backup, brug) en algemene hulpjes die in een toepassing staan (`Contacts.writeText`,
+  `WaBackup.Dest`, `Facturen.host`, `Nieuws.haal`, `Spotify.awaitCode`, `PodcastFeed`/`NieuwsFeed`). De interface
+  (brugaanroepen tussen modules) en bestanden buiten `volgorde.txt` (`web/start.html`, `web/*.json`, de robots,
+  `app/res`) worden nog niet gecontroleerd.
+- Fase 1: ontvlechten (eerst de hulpjes naar basis, dan haken), dan het scherm Toepassingen met aan/uit; niet
+  geïnstalleerd = geen tegel, geen taken, diensten uit (nieuwe APK).
+- Fase 2: de brug als register, een brugdeel per module.
+- Fase 3: de interface per module als ondertekend pakketje, meegeleverd en bij te werken via een release.
+- Fase 4: een proef met losse code (taalmodel). Fase 5: het modulesysteem naar de kern.

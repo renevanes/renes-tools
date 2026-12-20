@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "kluis",
+  "naam": "Documentenkluis",
+  "soort": "toepassing",
+  "uitleg": "Je documenten versleuteld op de telefoon, in mappen, met versies, zoeken en brieven scannen.",
+  "tools": [
+    "kluis"
+  ],
+  "nodig": [
+    "documenten"
+  ],
+  "web": [
+    "schermen/25-kluis.html",
+    "script/49-documenten-ordenen.js",
+    "script/49c-brief-scannen.js"
+  ],
+  "java": [],
+  "play": false
+}

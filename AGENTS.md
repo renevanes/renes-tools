@@ -60,7 +60,9 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - `modules/` — een moduleblad per toepassing (wens van Rene, 20-12-2026: toepassingen kiezen in een catalogus; plan in fases,
   nu fase 0). Elk script, scherm, CSS-bestand, elke Java-klasse en tool hoort bij precies één module; gedeelde onderdelen
   zijn een bibliotheekmodule (`speler`, `documenten`, `stem`). Nieuw onderdeel = een regel in het blad van die toepassing,
-  nieuwe toepassing = een nieuw blad. Bewaakt door `tests/modules/controle.py` (vanuit `run-ui.sh`); zie `modules/LEESMIJ.md`.
+  nieuwe toepassing = een nieuw blad. Een Java-verwijzing naar een andere module hoort bij `nodig`; wat nog niet
+  ontvlochten is staat in `modules/bekend.json` en die lijst mag alleen krimpen. Bewaakt door `tests/modules/controle.py`
+  (vanuit `run-ui.sh`); zie `modules/LEESMIJ.md`.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
   naar hun eigen tool. `solo-alle-tools.test.js` en `SoloTest` bewaken dit; behoud de privacy van Kluis, Bankzaken en Stamgegevens.

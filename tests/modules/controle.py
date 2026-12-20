@@ -7,10 +7,14 @@ Elke toepassing is een module met een moduleblad. Deze controle eist dat de blad
 - elke tool uit TOOLS (00-tools.js) hoort bij precies één module;
 - elk patroon in een blad wijst iets aan (geen verouderde regels);
 - wat een module nodig heeft bestaat, zonder kringen; een module in de Play-versie heeft alleen Play-modules nodig;
-- de tools van het Play-profiel (play/basis.json) horen bij een module met "play": true.
+- de tools en onderdelen van het Play-profiel (play/basis.json) horen bij een module met "play": true;
+- elke Java-verwijzing naar een klasse van een andere module (niet basis; ook vanuit basis) staat bij nodig, of in
+  modules/bekend.json: de lijst van verwijzingen die nog ontvlochten moeten worden. Die lijst mag alleen krimpen:
+  een nieuwe verwijzing faalt, en een verwijzing die weg is moet ook uit de lijst.
 Nieuw script, scherm, klasse of tool = een regel in het moduleblad van die toepassing (of een nieuw blad).
 """
 import fnmatch, json, os, re, subprocess, sys
+from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOORTEN = {'basis', 'bibliotheek', 'toepassing'}
@@ -30,7 +34,10 @@ def eigenaren(namen, mods, veld, wat):
         for m in mods:
             for p in m.get(veld, []):
                 if fnmatch.fnmatchcase(n, p):
-                    bij.append(m['id'])
+                    if m['id'] in bij:
+                        fout.append(f'modules/{m["id"]}.json: {wat} {n} staat er via twee patronen in')
+                    else:
+                        bij.append(m['id'])
                     gebruikt.add((m['id'], p))
         if not bij:
             fout.append(f'{wat} {n} hoort bij geen module')
@@ -43,7 +50,7 @@ def eigenaren(namen, mods, veld, wat):
     return fout
 
 
-def controleer(mods, web, java, tools, play_tools):
+def controleer(mods, web, java, tools, play_tools, play_onderdelen=()):
     fout = []
     ids = {}
     for m in mods:
@@ -75,6 +82,9 @@ def controleer(mods, web, java, tools, play_tools):
     # tools: exacte namen
     van = {}
     for m in mods:
+        for v in ('tools', 'nodig', 'web', 'java'):
+            if len(set(m[v])) != len(m[v]):
+                fout.append(f'modules/{m["id"]}.json: dubbele regel in {v}')
         for t in m['tools']:
             if t not in tools:
                 fout.append(f'modules/{m["id"]}.json: tool {t} staat niet in TOOLS')
@@ -106,8 +116,60 @@ def controleer(mods, web, java, tools, play_tools):
             break
     for t in play_tools:
         ms = van.get(t, [])
-        if ms and not ids[ms[0]]['play']:
+        if not ms:
+            fout.append(f'tool {t} uit play/basis.json staat niet in TOOLS')
+        elif not ids[ms[0]]['play']:
             fout.append(f'tool {t} zit in de Play-versie, maar module {ms[0]} heeft "play": false')
+    for k in play_onderdelen:
+        ms = [m for m in mods if any(fnmatch.fnmatchcase(k, p) for p in m['java'])]
+        if ms and not ms[0]['play']:
+            fout.append(f'onderdeel .{k} zit in de Play-versie, maar module {ms[0]["id"]} heeft "play": false')
+    return fout
+
+
+def zonder_commentaar_en_tekst(s):
+    s = re.sub(r'/\*.*?\*/', ' ', s, flags=re.S)
+    s = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', s)
+    return re.sub(r'//[^\n]*', '', s)
+
+
+def verwijzingen(mods, bronnen):
+    """(module, andere module) → klassen in de andere module die de module noemt; basis telt niet als doel."""
+    eigen = {}
+    for m in mods:
+        for k in bronnen:
+            if any(fnmatch.fnmatchcase(k, p) for p in m['java']):
+                eigen[k] = m['id']
+    uit = defaultdict(set)
+    for k, bron in bronnen.items():
+        van = eigen.get(k)
+        for naam in set(re.findall(r'\b([A-Z][A-Za-z0-9_]*)\b', zonder_commentaar_en_tekst(bron))):
+            naar = eigen.get(naam)
+            if van and naar and naar != van and naar != 'basis':
+                uit[(van, naar)].add(naam)
+    return uit
+
+
+def echte(mods, bronnen):
+    """Verwijzingen 'a → b' in de Java-code die niet (via via) bij nodig van a staan."""
+    nodig = {m['id']: set(m['nodig']) for m in mods}
+    def bereik(i, gezien=None):
+        gezien = gezien if gezien is not None else set()
+        for n in nodig.get(i, ()):
+            if n not in gezien:
+                gezien.add(n)
+                bereik(n, gezien)
+        return gezien
+    return {f'{a} → {b}' for (a, b) in verwijzingen(mods, bronnen) if b not in bereik(a)}
+
+
+def afhankelijkheden(mods, bronnen, bekend):
+    """Verwijzingen die niet bij nodig staan, moeten precies in bekend (modules/bekend.json) staan."""
+    fout, echt = [], echte(mods, bronnen)
+    for r in sorted(echt - set(bekend)):
+        fout.append(f'nieuwe verwijzing {r}: zet {r.split(" → ")[1]} bij nodig of maak het los (niet aan modules/bekend.json toevoegen)')
+    for r in sorted(set(bekend) - echt):
+        fout.append(f'verwijzing {r} is weg: haal hem uit modules/bekend.json')
     return fout
 
 
@@ -115,23 +177,37 @@ def lees_app():
     mdir = os.path.join(ROOT, 'modules')
     mods = []
     for n in sorted(os.listdir(mdir)):
-        if not n.endswith('.json'):
+        if not n.endswith('.json') or n == 'bekend.json':
             continue
-        m = json.loads(lees(os.path.join(mdir, n)))
-        if m.get('id') != n[:-5]:
+        try:
+            m = json.loads(lees(os.path.join(mdir, n)))
+        except json.JSONDecodeError as e:
+            raise SystemExit(f'✗ modules/{n} is geen geldige JSON (regel {e.lineno})')
+        if not isinstance(m, dict) or m.get('id') != n[:-5]:
             raise SystemExit(f'✗ modules/{n}: id is niet gelijk aan de bestandsnaam')
         mods.append(m)
     web = [r.strip() for r in lees(os.path.join(ROOT, 'web/src/volgorde.txt')).splitlines()
-           if r.strip() and not r.startswith('#') and not r.startswith('kern:')]
+           if r.strip() and not r.strip().startswith('#') and not r.strip().startswith('kern:')]
     jd = os.path.join(ROOT, 'app/src/nl/rene/tools')
-    java = sorted(n[:-5] for n in os.listdir(jd) if n.endswith('.java'))
-    tools = json.loads(subprocess.run(['node', '-e', "process.stdout.write(JSON.stringify(Object.keys(require('./tools/tool-register.js').readTools())))"],
-                                      cwd=ROOT, capture_output=True, text=True, check=True).stdout)
-    play = json.loads(lees(os.path.join(ROOT, 'play/basis.json')))['tools']
-    return mods, web, java, tools, play
+    bronnen = {n[:-5]: lees(os.path.join(jd, n)) for n in sorted(os.listdir(jd)) if n.endswith('.java')}
+    try:
+        tools = json.loads(subprocess.run(['node', '-e', "process.stdout.write(JSON.stringify(Object.keys(require('./tools/tool-register.js').readTools())))"],
+                                          cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
+        raise SystemExit('✗ de tools uit web/src/script/00-tools.js zijn niet te lezen (node en tools/tool-register.js)')
+    play = json.loads(lees(os.path.join(ROOT, 'play/basis.json')))
+    onderdelen = [o.lstrip('.') for o in play.get('onderdelen', [])]
+    try:
+        bekend = json.loads(lees(os.path.join(mdir, 'bekend.json')))['verwijzingen']
+    except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        raise SystemExit('✗ modules/bekend.json ontbreekt of is niet te lezen')
+    return mods, web, bronnen, tools, play['tools'], onderdelen, bekend
 
 
 def zelftest():
+    def moet(ok, wat):
+        if not ok:
+            raise SystemExit('✗ zelftest modulebladen: ' + wat)
     def blad(i, **k):
         return {'format': 1, 'id': i, 'naam': i, 'soort': k.get('soort', 'toepassing'), 'tools': k.get('tools', []),
                 'nodig': k.get('nodig', []), 'web': k.get('web', []), 'java': k.get('java', []), 'play': k.get('play', False)}
@@ -139,18 +215,33 @@ def zelftest():
             blad('radio', tools=['radio'], web=['script/08-radio.js'], java=['Radio*'], nodig=['speler'], play=True),
             blad('speler', soort='bibliotheek', web=['speler.html'], java=['Player'], play=True)]
     web, java = ['kop.html', 'speler.html', 'script/08-radio.js'], ['App', 'Player', 'Radio', 'RadioService']
-    assert controleer(goed, web, java, ['radio'], ['radio']) == [], controleer(goed, web, java, ['radio'], ['radio'])
-    def fout(mods, w=web, j=java, t=('radio',), p=('radio',)):
-        return controleer(mods, list(w), list(j), list(t), list(p))
-    assert any('hoort bij geen module' in f for f in fout(goed, j=java + ['Nieuw']))
-    assert any('meer modules' in f for f in fout([*goed[:2], {**goed[2], 'java': ['Player', 'Radio']}]))
-    assert any('wijst niets aan' in f for f in fout([{**goed[0], 'web': ['kop.html', 'weg.js']}, *goed[1:]]))
-    assert any('tool radio hoort bij 0' in f for f in fout(goed, t=('radio', 'x')) + fout([goed[0], {**goed[1], 'tools': []}, goed[2]]))
-    assert any('bestaat niet' in f for f in fout([goed[0], {**goed[1], 'nodig': ['weg']}, goed[2]]))
-    assert any('die er niet in zit' in f for f in fout([goed[0], goed[1], {**goed[2], 'play': False}]))
-    assert any('kring' in f for f in fout([goed[0], goed[1], {**goed[2], 'nodig': ['radio']}]))
-    assert any('play": false' in f for f in fout([goed[0], {**goed[1], 'play': False, 'nodig': []}, goed[2]]))
-    assert any('format' in f for f in fout([{**goed[0], 'format': 2}, *goed[1:]]))
+    moet(controleer(goed, web, java, ['radio'], ['radio'], ['Radio']) == [], 'een goede indeling faalt')
+    def fout(mods, w=web, j=java, t=('radio',), p=('radio',), o=()):
+        return ' | '.join(controleer(mods, list(w), list(j), list(t), list(p), list(o)))
+    moet('hoort bij geen module' in fout(goed, j=java + ['Nieuw']), 'een klasse zonder module valt niet op')
+    moet('meer modules' in fout([*goed[:2], {**goed[2], 'java': ['Player', 'Radio']}]), 'een klasse in twee modules valt niet op')
+    moet('twee patronen' in fout([goed[0], {**goed[1], 'java': ['Radio*', 'Radio']}, goed[2]]), 'twee patronen in één blad vallen niet op')
+    moet('wijst niets aan' in fout([{**goed[0], 'web': ['kop.html', 'weg.js']}, *goed[1:]]), 'een verouderd patroon valt niet op')
+    moet('tool x hoort bij 0' in fout(goed, t=('radio', 'x')), 'een tool zonder module valt niet op')
+    moet('dubbele regel in tools' in fout([goed[0], {**goed[1], 'tools': ['radio', 'radio']}, goed[2]]), 'een dubbele tool valt niet op')
+    moet('bestaat niet' in fout([goed[0], {**goed[1], 'nodig': ['weg']}, goed[2]]), 'een onbekende afhankelijkheid valt niet op')
+    moet('die er niet in zit' in fout([goed[0], goed[1], {**goed[2], 'play': False}]), 'Play-module met niet-Play-afhankelijkheid valt niet op')
+    moet('kring' in fout([goed[0], goed[1], {**goed[2], 'nodig': ['radio']}]), 'een kring valt niet op')
+    moet('play": false' in fout([goed[0], {**goed[1], 'play': False, 'nodig': []}, goed[2]]), 'Play-tool in niet-Play-module valt niet op')
+    moet('niet in TOOLS' in fout(goed, p=('radio', 'weg')), 'Play-tool die niet bestaat valt niet op')
+    moet('onderdeel .RadioService' in fout([goed[0], {**goed[1], 'play': False, 'nodig': []}, goed[2]], p=(), o=('RadioService',)),
+         'Play-onderdeel in niet-Play-module valt niet op')
+    moet('format' in fout([{**goed[0], 'format': 2}, *goed[1:]]), 'een verkeerd format valt niet op')
+    # afhankelijkheden in de Java-code
+    bron = {'App': 'class App { }', 'Player': 'class Player { /* Radio */ String s = "Radio"; }',
+            'Radio': 'class Radio { Player p; }', 'RadioService': 'class RadioService { App a; }'}
+    moet(afhankelijkheden(goed, bron, []) == [], 'toegestane verwijzingen (nodig, naar basis, vanuit basis, commentaar, tekst) falen')
+    los = [goed[0], {**goed[1], 'nodig': []}, {**goed[2], 'play': True}]
+    moet(any('nieuwe verwijzing radio → speler' in f for f in afhankelijkheden(los, bron, [])), 'een verwijzing buiten nodig valt niet op')
+    moet(afhankelijkheden(los, bron, ['radio → speler']) == [], 'een bekende verwijzing faalt')
+    moet(any('basis → radio' in f for f in afhankelijkheden(goed, {**bron, 'App': 'class App { Radio r; }'}, [])),
+         'een verwijzing vanuit basis valt niet op')
+    moet(any('is weg' in f for f in afhankelijkheden(goed, bron, ['radio → speler'])), 'een verwijzing die weg is blijft in de lijst staan')
     print('✓ zelftest modulebladen')
 
 
@@ -158,9 +249,16 @@ if __name__ == '__main__':
     if '--zelftest' in sys.argv:
         zelftest()
         sys.exit(0)
-    f = controleer(*lees_app())
+    mods, web, bronnen, tools, play, onderdelen, bekend = lees_app()
+    f = controleer(mods, web, sorted(bronnen), tools, play, onderdelen)
+    if not f:
+        f = afhankelijkheden(mods, bronnen, bekend)
+    if '--bekend' in sys.argv:  # toont de verwijzingen van nu (om de lijst bij te werken als er een weg is)
+        print(json.dumps(sorted(echte(mods, bronnen)), ensure_ascii=False, indent=1))
+        sys.exit(0)
     for r in f:
         print('✗', r)
     if f:
         sys.exit(1)
-    print('✓ modulebladen: elk onderdeel, elke klasse en elke tool hoort bij precies één module')
+    print(f'✓ modulebladen: {len(mods)} modules; elk onderdeel, elke klasse en elke tool hoort bij precies één module; '
+          f'{len(bekend)} verwijzingen nog te ontvlechten (modules/bekend.json)')

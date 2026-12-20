@@ -4,19 +4,14 @@
   "naam": "Documenten en PDF-basis",
   "soort": "bibliotheek",
   "uitleg": "Viewer, PDF lezen en schrijven, handtekening, foto-bewerker, tekstherkenning en de documentenkluis.",
-  "tools": [
-    "kluis"
-  ],
+  "tools": [],
   "nodig": [],
   "web": [
     "fotobewerken.css",
     "script/02-handtekening.js",
     "script/02-fotobewerken.js",
     "script/48-pdf-handtekening-bewaren.js",
-    "script/49-documenten-ordenen.js",
-    "script/49b-kluis-centraal.js",
-    "script/49c-brief-scannen.js",
-    "schermen/25-kluis.html"
+    "script/49b-kluis-centraal.js"
   ],
   "java": [
     "Pdf*",

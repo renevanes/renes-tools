@@ -15,7 +15,6 @@
     "schermen/27a-id-kopie.html",
     "schermen/27b-vergelijken.html",
     "schermen/41-formulieren.html",
-    "schermen/41b-reisverzoek.html",
     "script/37-pdf.js",
     "script/44-pdf-bewerken.js",
     "script/67-id-kopie.js",
@@ -23,7 +22,6 @@
     "script/68-formulieren.js",
     "script/70-formulieren-invulhulp.js",
     "script/72-formulier-vast.js",
-    "script/72b-reisverzoek.js",
     "script/77-vergelijken.js"
   ],
   "java": [
@@ -33,10 +31,7 @@
     "IdMerk",
     "IdStappen",
     "IdVelden",
-    "FormConcept",
-    "ReisBridge",
-    "ReisConcept",
-    "ReisVerzoek"
+    "FormConcept"
   ],
   "play": true
 }

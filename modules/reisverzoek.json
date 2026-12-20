@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "reisverzoek",
+  "naam": "Reisverzoek ondertekenen",
+  "soort": "toepassing",
+  "uitleg": "Een ontvangen reistoestemming uit Gmail ondertekenen en als concept terugzetten.",
+  "tools": [],
+  "nodig": [
+    "pdf",
+    "stamgegevens",
+    "facturen"
+  ],
+  "web": [
+    "schermen/41b-reisverzoek.html",
+    "script/72b-reisverzoek.js"
+  ],
+  "java": [
+    "ReisBridge",
+    "ReisConcept",
+    "ReisVerzoek"
+  ],
+  "play": false
+}
