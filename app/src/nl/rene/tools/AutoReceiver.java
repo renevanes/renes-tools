@@ -15,6 +15,7 @@ public class AutoReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         String a = i == null ? null : i.getAction();
         if (a == null) return;
+        if (!Modules.aan(c, "automatiseringen")) return; // de toepassing staat uit (Instellingen → Toepassingen)
         try {
             if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(a) || BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(a)) {
                 BluetoothDevice d = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
@@ -48,6 +49,7 @@ public class AutoReceiver extends BroadcastReceiver {
         public void onReceive(Context c, Intent i) {
             String a = i == null ? null : i.getAction();
             if (a == null) return;
+            if (!Modules.aan(c, "automatiseringen")) return; // de toepassing staat uit (Instellingen → Toepassingen)
             try {
                 if (Auto.ACTION_PROX.equals(a)) {
                     if (!i.hasExtra(LocationManager.KEY_PROXIMITY_ENTERING)) return;

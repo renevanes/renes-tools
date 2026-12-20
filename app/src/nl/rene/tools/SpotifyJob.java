@@ -14,6 +14,7 @@ public class SpotifyJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "spotify")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx) || !Spotify.linked(ctx) || "off".equals(mode(ctx))) return false;
         new Thread(() -> {

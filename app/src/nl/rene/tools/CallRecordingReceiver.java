@@ -11,6 +11,7 @@ import android.telephony.TelephonyManager;
 public final class CallRecordingReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent intent) {
         if (!PlayPolicy.allows(c, "recorder")) return;
+        if (!Modules.aan(c, "opnemen")) return; // de toepassing staat uit (Instellingen → Toepassingen)
         if (intent == null) return;
         SharedPreferences prefs = CallRecordings.prefs(c);
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {

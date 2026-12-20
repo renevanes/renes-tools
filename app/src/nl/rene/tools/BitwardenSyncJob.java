@@ -39,6 +39,7 @@ public final class BitwardenSyncJob extends JobService {
     }
 
     @Override public boolean onStartJob(JobParameters args) {
+        if (Modules.taakUit(this, args, "wachtwoordkluis")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         UserManager user = getSystemService(UserManager.class);
         if (user != null && !user.isUserUnlocked()) return false;
         Context c = getApplicationContext();

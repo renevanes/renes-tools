@@ -23,6 +23,7 @@ public class SignalenJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "signalen")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
         final int job = params.getJobId();

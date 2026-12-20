@@ -18,6 +18,7 @@ public class GebruikJob extends JobService {
     static final long EVERY = 3L * 3600_000L; // elke 3 uur
 
     @Override public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "gebruik")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         new Thread(() -> {
             try { GebruikStore.collect(ctx); } catch (Throwable t) { App.log(ctx, "GEBRUIK", "taak: " + t); }

@@ -21,6 +21,7 @@ public class PodcastDownloadJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "podcasts")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx) || !nodig(ctx)) return false;
         new Thread(() -> {

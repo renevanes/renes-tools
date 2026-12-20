@@ -420,7 +420,7 @@ final class Vpn {
         try {
             ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
             JSONObject a = autoCfg(c);
-            boolean any = tunnels(c).length() > 0;
+            boolean any = Modules.aan(c, "vpn") && tunnels(c).length() > 0; // uit (Toepassingen) = niet vanzelf aan
             boolean wantW = any && (a.optBoolean("wifi") || a.optBoolean("home", true) && a.optBoolean("mobile")), wantM = any && a.optBoolean("mobile");
             PendingIntent w = netOp(c, 4711, PendingIntent.FLAG_NO_CREATE), m = netOp(c, 4712, PendingIntent.FLAG_NO_CREATE);
             // al zo aangemeld? Dan niets doen (opnieuw aanmelden laat Android meteen alle netwerken melden)

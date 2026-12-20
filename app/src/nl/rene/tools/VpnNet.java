@@ -11,6 +11,7 @@ public class VpnNet extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         if (i == null || !Vpn.ACTION_NET.equals(i.getAction())) return;
+        if (!Modules.aan(c, "vpn")) return; // de toepassing staat uit (Instellingen → Toepassingen)
         Network n = i.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK);
         final Context app = c.getApplicationContext();
         final PendingResult pr = goAsync();

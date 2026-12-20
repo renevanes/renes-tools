@@ -138,9 +138,10 @@ final class RadioAlarm {
     /** Plant de volgende keer volgens de instellingen (of zet hem uit). */
     static void schedule(Context c) {
         SharedPreferences p = prefs(c);
-        mirror(c, p);
+        boolean radio = Modules.aan(c, "radio"); // Radio uit (Toepassingen): geen wekker, ook geen noodwekker
+        if (radio) mirror(c, p); else dp(c).edit().putBoolean("on", false).apply();
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        if (!p.getBoolean("on", false) || p.getString("station", null) == null) {
+        if (!radio || !p.getBoolean("on", false) || p.getString("station", null) == null) {
             if (am != null) am.cancel(operation(c));
             p.edit().remove("nextAt").apply();
             return;

@@ -3,6 +3,7 @@
   "id": "mcp",
   "naam": "MCP-koppelingen",
   "soort": "toepassing",
+  "uitleg": "Koppelingen met MCP-servers zoals AI Report: in hun archief zoeken en hun tools gebruiken.",
   "tools": [],
   "nodig": [],
   "web": [

@@ -45,8 +45,14 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
   `Facturen.host`/`lees`/`sha`, `Spotify.awaitCode`, de feedlezers, en daarna de haken van basis naar de modules.
 - Patronen met `*` (`Ai*`, `Pdf*`, `Master*`, `Sleep*`, `Facturen*`, `Podcast*`) nemen nieuwe klassen
   stil mee; voor fase 1 eventueel vervangen door vaste namen.
-- Daarna in fase 1: het scherm Toepassingen met aan/uit; niet geïnstalleerd = geen tegel, geen taken, diensten uit
-  (nieuwe APK).
+- Fase 1, scherm Toepassingen (Instellingen → Toepassingen, `92-toepassingen.js`, Java `Modules`): elke module met
+  soort `toepassing` kan uit. `tools/web-samenvoegen.py` zet de bladen (met de schermen uit hun HTML-bestanden) in de
+  pagina (`TP_MODULES`). Uit = `playWeg` geeft true (geen tegel, zoeken, onderbalk, rijen ernaartoe), openen vraagt
+  eerst om hem aan te zetten, en Java: elke taak van een toepassing begint met `Modules.taakUit(this, params, "<id>")`
+  (zegt de taak af), wekkers, ontvangers en luisteraars kijken met `Modules.aan(c, "<id>")`. Nieuwe taak, wekker of
+  ontvanger in een toepassing = zo'n regel met het eigen id (`ModulesTest` bewaakt de taken en de id's). Wat een
+  toepassing `nodig` heeft gaat mee aan, wie hem nodig heeft mee uit. Gegevens blijven altijd staan (weghalen bij
+  uitzetten komt later). Niet in de Play-versie.
 - Fase 2: de brug als register, een brugdeel per module.
 - Fase 3: de interface per module als ondertekend pakketje, meegeleverd en bij te werken via een release.
 - Fase 4: een proef met losse code (taalmodel). Fase 5: het modulesysteem naar de kern.

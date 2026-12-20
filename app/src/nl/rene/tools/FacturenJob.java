@@ -31,6 +31,7 @@ public class FacturenJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "facturen")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
         GESTOPT.remove(params.getJobId());

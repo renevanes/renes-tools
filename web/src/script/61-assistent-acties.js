@@ -315,6 +315,7 @@ function aiCmdDo(i){
     }
     case 'open': {
       if (!AI_CMD_TOOLS.includes(a.tool) || !document.getElementById('s-' + a.tool)) { fail('Die tool ken ik niet'); return; }
+      if (typeof tpWeg === 'function' && tpWeg(a.tool)) { fail('Die tool staat uit bij Toepassingen'); return; }
       if (playWeg(a.tool)) { fail('Die tool zit niet in de Play-versie'); return; }
       if (!go()) return;
       a.st = 'gedaan'; a.done = '{naam} geopend'; a.doneV = { naam: a.name || a.tool }; a.doneT = ['naam']; a.doneNote = ''; aiCmdRedraw(i); aiSaveChat(aiChat);

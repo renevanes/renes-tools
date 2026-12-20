@@ -2380,6 +2380,9 @@ if (!window.Android) window.Android = (function(){
     musicHistory(){ return JSON.stringify(this._mu.hist); }, musicDelete(t){ this._mu.hist=this._mu.hist.filter(r=>String(r.t)!==t); },
     shortcutPin(t,l){ return ''; },
     soloTool(){ return window.__testSolo || ''; }, soloList(){ return JSON.stringify(this._solo || []); },
+    // Toepassingen (Modules): welke uit staan; _modulesUit zetten de tests zelf
+    modulesStaat(){ return JSON.stringify({ uit: [...(this._modulesUit || [])].sort(), kan: true }); },
+    modulesZet(id, aan){ if (!/^[a-z][a-z0-9]{0,31}$/.test(String(id))) return this.modulesStaat(); const s = new Set(this._modulesUit || []); if (aan) s.delete(id); else s.add(id); this._modulesUit = [...s]; return this.modulesStaat(); },
     soloSet(t, on){ const s = new Set(this._solo || []); if (on) s.add(t); else s.delete(t); this._solo = [...s]; },
     soloPin(t, l, c, g){ this._soloPinned = [t, l, c, g]; return (this._solo || []).includes(t) ? '' : 'Zet deze losse app eerst aan bij Instellingen'; }, shortcutPinStation(j){ return ''; }, shortcutsDynamic(j){ this._dyn=j; },
     shortcutPinPodcast(j){ this._pinned='pod|'+JSON.parse(j).feed; return ''; }, shortcutPinPlayer(){ this._pinned='player'; return ''; },

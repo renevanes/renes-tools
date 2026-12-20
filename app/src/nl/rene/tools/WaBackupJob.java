@@ -25,6 +25,7 @@ public class WaBackupJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "whatsapp")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         SharedPreferences p = WaBackup.prefs(ctx);
         if (!p.getBoolean("auto", false)) return false;

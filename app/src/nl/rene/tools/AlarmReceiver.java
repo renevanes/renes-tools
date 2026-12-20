@@ -31,8 +31,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         final Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         if (ThemaNacht.ACTION.equals(a)) { opDraad("thema", () -> { ThemaNacht.pas(app); Helderheid.pas(app); }); return; } // het thema wisselt vanzelf: het opstartscherm mee (en zo nodig het scherm zacht)
         if (Helderheid.ACTION.equals(a)) { opDraad("helderheid", () -> Helderheid.pas(app, true)); return; } // het wordt avond of dag: het scherm zacht of terug
-        if (RadioAlarm.ACTION.equals(a)) RadioAlarm.fire(c, false);
-        else if (RadioAlarm.ACTION_SNOOZE.equals(a)) RadioAlarm.fire(c, true);
+        if (RadioAlarm.ACTION.equals(a)) { if (Modules.aan(c, "radio")) RadioAlarm.fire(c, false); } // een toepassing die uit staat: geen wekker of herinnering
+        else if (RadioAlarm.ACTION_SNOOZE.equals(a)) { if (Modules.aan(c, "radio")) RadioAlarm.fire(c, true); }
         else if (WIDGET_PP.equals(a) || WIDGET_STOP.equals(a)) {
             // Knoppen van de radio-widget
             boolean playing = "playing".equals(RadioService.status) || "connecting".equals(RadioService.status);
@@ -40,14 +40,14 @@ public class AlarmReceiver extends BroadcastReceiver {
             else RadioService.send(c, playing ? RadioService.PAUSE : RadioService.RESUME, null);
             RadioWidget.refresh(c);
         }
-        else if (Reminders.ACTION.equals(a)) Reminders.fire(c, i.getStringExtra("id"));
+        else if (Reminders.ACTION.equals(a)) { if (Modules.aan(c, "notities")) Reminders.fire(c, i.getStringExtra("id")); }
         else if (Reminders.ACTION_SNOOZE.equals(a) || Reminders.ACTION_DONE.equals(a)) Reminders.onAction(c, i);
-        else if (RedialPlan.ACTION.equals(a)) RedialPlan.fire(c);
-        else if (SleepReminder.ACTION.equals(a)) SleepReminder.fire(c);
+        else if (RedialPlan.ACTION.equals(a)) { if (Modules.aan(c, "redial")) RedialPlan.fire(c); }
+        else if (SleepReminder.ACTION.equals(a)) { if (Modules.aan(c, "slaappraat")) SleepReminder.fire(c); }
         else if (CheckinNotify.ACTION.equals(a) || CheckinNotify.ACTION_ANSWER.equals(a)) {
             // Check-in leest en schrijft bestanden: niet op de hoofdthread
             opDraad("checkin", () -> {
-                try { if (CheckinNotify.ACTION.equals(a)) CheckinNotify.fire(app); else CheckinNotify.onAnswer(app, i); }
+                try { if (CheckinNotify.ACTION.equals(a)) { if (Modules.aan(app, "checkin")) CheckinNotify.fire(app); } else CheckinNotify.onAnswer(app, i); }
                 catch (Throwable e) { App.log(app, "CHECKIN", "ontvanger: " + AppData.safeMsg(e, "fout")); }
             });
         }
@@ -57,7 +57,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             final boolean herstart = Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a);
             opDraad("wekkers", () -> {
                 // eerst de Servercontrole (stond hij aan?): na een herstart mag een dienst maar kort op de voorgrond starten
-                if (herstart) try { DnsWacht.naHerstart(app); } catch (Throwable e) { App.log(app, "ALARM", "servercontrole na herstart: " + e.getClass().getSimpleName()); }
+                if (herstart && Modules.aan(app, "beveiliging")) try { DnsWacht.naHerstart(app); } catch (Throwable e) { App.log(app, "ALARM", "servercontrole na herstart: " + e.getClass().getSimpleName()); }
                 rearmAll(app);
             });
         }

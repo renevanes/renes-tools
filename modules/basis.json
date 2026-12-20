@@ -55,7 +55,9 @@
     "script/66-play-versie.js",
     "script/78-opml.js",
     "script/88-bezig.js",
-    "script/89-melden.js"
+    "script/89-melden.js",
+    "schermen/60-toepassingen.html",
+    "script/92-toepassingen.js"
   ],
   "java": [
     "App",
@@ -110,7 +112,8 @@
     "DoelMap",
     "DocumentWrite",
     "Tekst",
-    "NetAdres"
+    "NetAdres",
+    "Modules"
   ],
   "play": true
 }

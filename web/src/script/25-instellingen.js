@@ -54,6 +54,7 @@ function enterSettings(){
   if (current === 'setkopp') kpRender();
   stNotifRender();
   stSoloRender();
+  if (typeof tpSamenvatting === 'function') tpSamenvatting();
   if (typeof tsRender === 'function') tsRender();
   $('#st-zoom').value = String(Android.textZoomGet());
   { const pg = $('#st-pag'); if (pg) pg.value = String(uiPagGrootte()); }

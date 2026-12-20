@@ -178,7 +178,7 @@ public class AutoActions extends JobService {
     static void armTimes(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        JSONArray rules = Auto.rules(c);
+        JSONArray rules = Auto.actief(c); // uit = alle tijden weghalen
         java.util.Set<String> armed = new java.util.HashSet<>(Auto.prefs(c).getStringSet("timeIds", new java.util.HashSet<>()));
         java.util.Set<String> now = new java.util.HashSet<>();
         for (int i = 0; i < rules.length(); i++) {
@@ -207,7 +207,7 @@ public class AutoActions extends JobService {
     // ---------- trigger: aan de lader ----------
 
     static boolean hasRule(Context c, String trig) {
-        JSONArray a = Auto.rules(c);
+        JSONArray a = Auto.actief(c);
         for (int i = 0; i < a.length(); i++) { JSONObject r = a.optJSONObject(i); if (r != null && r.optBoolean("on", true) && trig.equals(r.optString("trig"))) return true; }
         return false;
     }
@@ -238,6 +238,7 @@ public class AutoActions extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters p) {
+        if (Modules.taakUit(this, p, "automatiseringen")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         Context c = getApplicationContext();
         switch (p.getJobId()) {
             case JOB_CHARGE: {

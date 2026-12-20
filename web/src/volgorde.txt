@@ -88,6 +88,7 @@ schermen/56-bezig.html
 schermen/57-melden.html
 schermen/58-bestanden.html
 schermen/59-klembord.html
+schermen/60-toepassingen.html
 speler.html
 vensters.html
 taal/en.json
@@ -235,5 +236,6 @@ script/88-bezig.js
 script/89-melden.js
 script/90-bestanden.js
 script/91-klembord.js
+script/92-toepassingen.js
 script/29-start.js
 einde.html

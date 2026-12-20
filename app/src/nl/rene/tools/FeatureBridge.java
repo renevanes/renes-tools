@@ -33,6 +33,13 @@ public class FeatureBridge {
 
     FeatureBridge(MainActivity act) { a = act; ctx = act.getApplicationContext(); }
 
+    // ----- Toepassingen (Instellingen → Toepassingen, Modules) -----
+
+    /** {"uit": [id, …], "kan": true}: welke toepassingen uit staan. */
+    @JavascriptInterface public String modulesStaat() { return Modules.staat(ctx).toString(); }
+    /** Eén toepassing aan of uit (alleen een geldig id); daarna plant Java alles opnieuw. Geeft de nieuwe stand. */
+    @JavascriptInterface public String modulesZet(String id, boolean aan) { return Modules.zet(ctx, id, aan).toString(); }
+
     // ----- Thema (Weergave) -----
 
     /** De interface geeft de gekozen stand door (zie Thema): voor de achtergrond bij het opstarten en de Telefoon-skin. */

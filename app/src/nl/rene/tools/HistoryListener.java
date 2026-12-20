@@ -47,7 +47,7 @@ public final class HistoryListener extends NotificationListenerService {
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         dots();
-        if (sbn == null || !NotificationHistory.enabled(this)) return;
+        if (sbn == null || !NotificationHistory.enabled(this) || !Modules.aan(this, "meldingen")) return; // de toepassing staat uit (Instellingen → Toepassingen)
         try { worker.execute(() -> save(sbn)); }
         catch (java.util.concurrent.RejectedExecutionException ex) {
             NotificationHistory.prefs(this).edit().putString("error", "Er kwamen te veel meldingen tegelijk binnen; enkele zijn niet bewaard.").apply();

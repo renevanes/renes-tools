@@ -95,6 +95,7 @@ final class SignalenScan {
 
     /** Een bron uit Tools zelf nalopen (Agenda, Nieuws, Facturen, Notities, taken): zelfde regels voor gezien en de eerste keer. */
     private static List<JSONObject> intern(Context c, JSONObject b, Set<String> gezien, boolean eerste, long nu, int[] tel) throws Exception {
+        if (!Modules.bronAan(c, b.optString("soort"))) { tel[0] = 0; return new java.util.ArrayList<>(); } // die toepassing staat uit
         if ("nieuws".equals(b.optString("soort"))) {
             try { Nieuws.ververs(c, false, false); } catch (Throwable ignored) { } // de feeds die aan de beurt zijn; lukt het niet, dan wat er al staat
         }

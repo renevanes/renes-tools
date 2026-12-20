@@ -7,8 +7,10 @@ const PLAY = !!ver().play;
 const PLAY_TOOLS = new Set(ver().playTools || ['notes', 'pdf', 'radio', 'podcasts', 'masterdata']);
 const PLAY_NAV = new Set(['home', 'search', 'settings', 'info', 'homeedit', 'setnotif', 'setlook', 'setregio', 'setregiotz', 'setlock', 'setscherm', 'setsolo', 'setperm', 'player', 'spraak']);
 function isPlay(){ return PLAY; }
-/** Alleen bekende schermen van de behouden functies; nieuwe subschermen worden bewust beoordeeld. */
+/** Alleen bekende schermen van de behouden functies; nieuwe subschermen worden bewust beoordeeld. Ook wat Rene bij
+ *  Toepassingen uitzette, telt hier als weg. */
 function playWeg(name){
+  if (typeof tpWeg === 'function' && tpWeg(name)) return true; // een toepassing die uit staat (92-toepassingen.js)
   if (!PLAY) return false;
   const children = {idcopy: 'pdf', pdfedit: 'pdf', pdfimg: 'pdf', pdfsplit: 'pdf', pdftext: 'pdf', pdfmade: 'pdf', note: 'notes', ralarm: 'radio', podcast: 'podcasts', podset: 'podcasts', podsetspelen: 'podcasts', podsetreclame: 'podcasts', podsetvolume: 'podcasts', podsetavond: 'podcasts', podsetdl: 'podcasts', podsetabo: 'podcasts', podsetweergave: 'podcasts', podskip: 'podcasts', podlijst: 'podcasts', cmedit: 'masterdata', cmlog: 'masterdata', cmwis: 'masterdata', cmlijst: 'masterdata', cmkaart: 'masterdata', cmai: 'masterdata', agafspraak: 'agenda', agaset: 'agenda'};
   return !PLAY_NAV.has(name) && !PLAY_TOOLS.has(name) && !PLAY_TOOLS.has(children[name]);

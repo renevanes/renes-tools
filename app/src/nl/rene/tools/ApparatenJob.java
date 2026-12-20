@@ -67,6 +67,7 @@ public class ApparatenJob extends JobService {
     static final int NOTIF_BASE = 450_000, REQ_SCAN = 451_000, REQ_OPEN = 452_000, REQ_ACT = 456_000;
 
     @Override public boolean onStartJob(JobParameters p) {
+        if (Modules.taakUit(this, p, "apparaten")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context c = getApplicationContext();
         new Thread(() -> {
             try { runOnce(c); }
@@ -94,7 +95,7 @@ public class ApparatenJob extends JobService {
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null) return;
-            if (!bgReady(c)) { js.cancel(JOB_ID); passive(c, false); return; }
+            if (!bgReady(c) || !Modules.aan(c, "apparaten")) { js.cancel(JOB_ID); passive(c, false); return; } // ook als Apparaten uit staat
             long every = Math.max(15, ApparatenStore.prefs(c).getInt("every", 30)) * 60_000L;
             JobInfo have = js.getPendingJob(JOB_ID);
             if (have == null || have.getIntervalMillis() != every) {
@@ -393,6 +394,7 @@ public class ApparatenJob extends JobService {
         @Override public void onReceive(Context c, Intent i) {
             String a = i == null ? null : i.getAction();
             final Context ac = c.getApplicationContext();
+            if (!Modules.aan(ac, "apparaten")) return; // de toepassing staat uit (Instellingen → Toepassingen)
             if (ACTION_IGNORE.equals(a)) {
                 if (!App.tokenOk(ac, i)) return; // alleen vanuit onze eigen melding
                 final String id = i.getStringExtra("id");

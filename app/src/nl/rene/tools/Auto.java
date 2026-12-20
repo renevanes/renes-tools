@@ -47,6 +47,9 @@ final class Auto {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("auto", Context.MODE_PRIVATE); }
 
+    /** De regels die nu mogen werken: geen als Automatiseringen uit staat (Instellingen → Toepassingen). */
+    static JSONArray actief(Context c) { return Modules.aan(c, "automatiseringen") ? rules(c) : new JSONArray(); }
+
     static JSONArray rules(Context c) {
         try { return new JSONArray(prefs(c).getString("rules", "[]")); } catch (Exception e) { return new JSONArray(); }
     }
@@ -457,7 +460,7 @@ final class Auto {
     /** Vingerafdruk van de plek-regels: alleen opnieuw instellen als die veranderen (elk instellen negeert 2 min aankomsten). */
     static String placeSig(Context c) {
         StringBuilder b = new StringBuilder(fineOk(c) ? "F" : "-");
-        JSONArray a = rules(c);
+        JSONArray a = actief(c);
         for (int i = 0; i < a.length(); i++) {
             JSONObject r = a.optJSONObject(i);
             if (r == null || !r.optBoolean("on", true)) continue;
@@ -488,7 +491,7 @@ final class Auto {
         }
         StringBuilder armed = new StringBuilder();
         if (fineOk(c)) { // addProximityAlert werkt alleen met precieze locatie
-            JSONArray a = rules(c);
+            JSONArray a = actief(c);
             for (int i = 0; i < a.length(); i++) {
                 JSONObject r = a.optJSONObject(i);
                 if (r == null || !r.optBoolean("on", true)) continue;

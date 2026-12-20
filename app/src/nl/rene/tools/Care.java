@@ -92,7 +92,7 @@ public class Care extends JobService {
             if (b != null) notify(c, 4311, "Tools wordt beperkt door Android", b + " Tik om dit op te lossen; anders kunnen backups, herinneringen en de radiowekker uitblijven.", "selftest");
         }
         // Elke maand: backup-controle
-        if (now - p.getLong("checkAt", 0) > 30 * DAY && DoelMap.destUri(c) != null && !AllBackup.running.get()) {
+        if (Modules.aan(c, "backup") && now - p.getLong("checkAt", 0) > 30 * DAY && DoelMap.destUri(c) != null && !AllBackup.running.get()) {
             JSONObject r = backupCheck(c);
             String title = r.optBoolean("ok") ? "Backup-controle: alles in orde ✓" : "Backup-controle: er is iets mis";
             notify(c, 4312, title, r.optString("summary"), "backup");
@@ -101,10 +101,12 @@ public class Care extends JobService {
         try { Statistiek.daily(c); } catch (Throwable t) { App.log(c, "STATISTIEK", t.getClass().getSimpleName()); }
         Logboek.bijStart(c); // vangnet: wat nog niet weg is (bijv. als de geplande taak verviel)
         // Beveiligingscheck: de lijst met bekende stalkerware eens per week bijwerken (alleen via wifi, uit te zetten)
-        try { BeveiligingScan.lijstVanzelf(c); } catch (Throwable t) { App.log(c, "VEILIG", "lijst vanzelf mislukt (" + t.getClass().getSimpleName() + ")"); }
-        try { BestandenBridge.opruimen(c); } catch (Throwable t) { App.log(c, "BESTANDEN", "prullenbak opruimen mislukt (" + t.getClass().getSimpleName() + ")"); } // Bestanden: wat lang genoeg in de prullenbak lag
-        DnsWacht.naHerstart(c); // de Servercontrole stond aan maar draait niet (bijv. door Android gestopt): weer aan
-        try { BeveiligingRapport.dagelijks(c); } catch (Throwable t) { App.log(c, "VEILIG", "scanrapport mislukt (" + t.getClass().getSimpleName() + ")"); }
+        // Toepassingen die uit staan (Instellingen → Toepassingen) doen hier niets
+        boolean veilig = Modules.aan(c, "beveiliging");
+        if (veilig) try { BeveiligingScan.lijstVanzelf(c); } catch (Throwable t) { App.log(c, "VEILIG", "lijst vanzelf mislukt (" + t.getClass().getSimpleName() + ")"); }
+        if (Modules.aan(c, "bestanden")) try { BestandenBridge.opruimen(c); } catch (Throwable t) { App.log(c, "BESTANDEN", "prullenbak opruimen mislukt (" + t.getClass().getSimpleName() + ")"); } // Bestanden: wat lang genoeg in de prullenbak lag
+        if (veilig) DnsWacht.naHerstart(c); // de Servercontrole stond aan maar draait niet (bijv. door Android gestopt): weer aan
+        if (veilig) try { BeveiligingRapport.dagelijks(c); } catch (Throwable t) { App.log(c, "VEILIG", "scanrapport mislukt (" + t.getClass().getSimpleName() + ")"); }
         // Een nieuwe app alvast downloaden, ook als Tools niet open is (Nieuwe app vanzelf downloaden; alleen downloaden)
         try { UpdateController.vanzelfHier(c, ""); } catch (Throwable t) { App.log(c, "UPDATE", "vanzelf downloaden mislukt (" + t.getClass().getSimpleName() + ")"); }
     }

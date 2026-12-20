@@ -21,6 +21,7 @@ public class PakkettenJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "pakketten")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
         laatste = System.currentTimeMillis();

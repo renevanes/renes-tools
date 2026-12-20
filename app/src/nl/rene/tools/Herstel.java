@@ -267,19 +267,36 @@ final class Herstel {
         File f = rearmFile(c);
         if (!f.isFile()) return;
         f.delete();
-        try { AlarmReceiver.rearmAll(c); } catch (Throwable t) { App.log(c, "HERSTEL", "wekkers: " + t); }
+        plannen(c, true);
+        App.log(c, "HERSTEL", "gegevens teruggezet; alles opnieuw ingepland");
+    }
+
+    /**
+     * Na het aan- of uitzetten van een toepassing (Modules.zet): alles opnieuw plannen. Wat uit staat, zegt zijn taak af
+     * zodra die start (Modules.taakUit); wat weer aan staat, wordt hier weer gepland.
+     */
+    static void opnieuwPlannen(Context c) {
+        plannen(c, false);
+        try { FacturenJob.schedule(c); } catch (Throwable ignored) { }
+        try { ToilettenJob.schedule(c); } catch (Throwable ignored) { }
+        try { ApparatenJob.ensure(c, false); } catch (Throwable ignored) { }
+        try { if (!Modules.aan(c, "gebruik")) GebruikLive.stop(); } catch (Throwable ignored) { } // houdt niets meer bij
+    }
+
+    private static void plannen(Context c, boolean naHerstel) {
+        try { AlarmReceiver.rearmAll(c); } catch (Throwable t) { App.log(c, "HERSTEL", "wekkers: " + t.getClass().getSimpleName()); }
         try { AllBackupJob.schedule(c, 0); } catch (Throwable ignored) { }
         try { WaBackupJob.ensureScheduled(c); } catch (Throwable ignored) { }
         try { Care.ensureScheduled(c); } catch (Throwable ignored) { }
         try { ContactsJob.ensureScheduled(c); } catch (Throwable ignored) { }
         try { SpotifyJob.schedule(c); } catch (Throwable ignored) { }
         try { PodcastDownloadJob.schedule(c); } catch (Throwable ignored) { }
-        try { BitwardenSyncJob.naHerstart(c); } catch (Throwable ignored) { }
+        if (naHerstel) { try { if (Modules.aan(c, "wachtwoordkluis")) BitwardenSyncJob.naHerstart(c); } catch (Throwable ignored) { } } // plant en haalt meteen op
+        else { try { if (BitwardenLocal.status(c).optBoolean("auto")) BitwardenSyncJob.schedule(c, true); } catch (Throwable ignored) { } }
         try { TranscribeJob.ensureScheduled(c); } catch (Throwable ignored) { }
         try { RadioWidget.refresh(c); } catch (Throwable ignored) { }
         try { HomeWidgets.refresh(c, HomeWidgets.Overview.class); } catch (Throwable ignored) { }
         try { Shortcuts.refreshPinned(c); } catch (Throwable ignored) { }
-        App.log(c, "HERSTEL", "gegevens teruggezet; alles opnieuw ingepland");
     }
 
     /** Modellen die er waren opnieuw downloaden (alleen als het netwerk mag: Alleen via wifi telt). */

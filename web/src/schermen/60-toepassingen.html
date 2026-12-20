@@ -1,0 +1,18 @@
+<!-- ============ TOEPASSINGEN (kiezen wat aan staat) ============ -->
+<section class="screen" id="s-toepassingen">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Toepassingen</h1></div>
+  <main>
+    <p class="note" id="tp-oud" hidden>Installeer de nieuwste versie van Tools om toepassingen aan of uit te zetten.</p>
+    <div id="tp-inhoud">
+      <p class="hint" id="tp-stand" role="status" aria-live="polite"></p>
+      <input class="search" id="tp-zoek" type="search" placeholder="Zoek een toepassing" aria-label="Zoek een toepassing" oninput="uiPagNul('tp'); tpRender()">
+      <div class="card" id="tp-lijst"></div>
+      <div id="tp-pag" hidden></div>
+      <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+        <p>Een toepassing die uit staat, zie je nergens meer: geen tegel, niet in zoeken of de onderbalk, en hij doet niets meer op de achtergrond (geen taken, wekkers of meldingen).</p>
+        <p>Je gegevens blijven bewaard. Zet je hem weer aan, dan is alles er weer zoals het was.</p>
+        <p>Gebruikt een toepassing een andere (Spotify-backup gebruikt Podcasts), dan gaan die samen aan en uit.</p>
+      </div></details>
+    </div>
+  </main>
+</section>

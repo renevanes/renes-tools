@@ -24,6 +24,7 @@ public class AllBackupJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "backup")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!wanted(ctx)) return false;
         gestopt = false;

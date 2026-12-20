@@ -51,6 +51,9 @@ def part(p):
         with open(os.path.join(root, 'web', 'toiletten-bronnen.json'), encoding='utf-8') as f:
             sjablonen = _j.load(f)['sjablonen']
         t = t.replace('/* TOILETTEN_SJABLONEN */ []', _j.dumps(sjablonen, ensure_ascii=False).replace('<', '\\u003c'))
+    if p == 'script/92-toepassingen.js':
+        # De modulebladen (modules/*.json) met per module de schermen uit zijn HTML-bestanden: Toepassingen kiest daarmee.
+        t = t.replace('/* MODULES */ []', modules_js())
     if p.endswith('.json'):
         # Woordenboek (taal/en.json): als gegevens in de pagina, pas gelezen als die taal gekozen is (kern/web/script/taal.js).
         # Een "<" (bijv. "</script>" of "<!--") mag het script-blok niet afsluiten: in JSON-tekst is "\u003c" hetzelfde.
@@ -59,6 +62,18 @@ def part(p):
         tid = 'taal-' + os.path.splitext(os.path.basename(p))[0]
         return '<script type="application/json" id="%s">' % tid + t.replace('<', '\\u003c') + '</script>\n'
     return t
+def modules_js():
+    import json as _j, glob, re
+    lijst = []
+    for f in sorted(glob.glob(os.path.join(root, 'modules', '*.json'))):
+        m = _j.load(open(f, encoding='utf-8'))
+        if not isinstance(m, dict) or 'id' not in m: continue  # bekend.json
+        schermen = []
+        for w in m.get('web', []):
+            if not (w.startswith('schermen/') and w.endswith('.html')): continue
+            schermen += re.findall(r'<section[^>]*\bid="s-([a-zA-Z0-9]+)"', open(pad(w), encoding='utf-8').read())
+        lijst.append({k: m.get(k) for k in ('id', 'naam', 'soort', 'uitleg', 'tools', 'nodig', 'play')} | {'schermen': schermen})
+    return _j.dumps(lijst, ensure_ascii=False).replace('<', '\\u003c')
 html = ''.join(part(p) for p in use)
 tmp = out + '.tmp'
 open(tmp, 'w', encoding='utf-8', newline='').write(html)

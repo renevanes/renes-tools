@@ -63,7 +63,8 @@ final class GebruikStore {
     // ---------- instellingen ----------
 
     // Bijhouden staat standaard UIT: pas als Rene het zelf aanzet (startkaart in Gebruik) houdt de app iets bij.
-    static boolean collecting(Context c) { return PlayPolicy.allows(c, "gebruik") && prefs(c).getBoolean("collect", false); }
+    /** Bijhouden: alleen als Rene het aanzette en Gebruik niet uit staat (Instellingen → Toepassingen). */
+    static boolean collecting(Context c) { return PlayPolicy.allows(c, "gebruik") && Modules.aan(c, "gebruik") && prefs(c).getBoolean("collect", false); }
     static int keepDays(Context c) { return prefs(c).getInt("keep", KEEP_DEFAULT); }
     static int detailDays(Context c) { return prefs(c).getInt("detail", DETAIL_DEFAULT); }
     static boolean photoFail(Context c) { return PlayPolicy.allows(c, "unlockPhoto") && prefs(c).getBoolean("photoFail", false); }

@@ -24,6 +24,7 @@ public class ToilettenJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
+        if (Modules.taakUit(this, params, "toiletten")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx)) return false;
         if (ToilettenScan.BEZIG.get()) { App.plannenNa(() -> schedule(ctx)); return false; }
