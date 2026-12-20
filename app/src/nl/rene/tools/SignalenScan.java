@@ -124,6 +124,7 @@ final class SignalenScan {
                 if (b == null) continue;
                 String bid = b.optString("id"), soort = b.optString("soort", "web");
                 if (id != null && !id.isEmpty() ? !id.equals(bid) : !b.optBoolean("aan", true)) continue;
+                if (!"web".equals(soort) && !Modules.bronAan(c, soort)) continue; // die toepassing staat uit: de toestand blijft zoals hij was
                 long nu = System.currentTimeMillis();
                 JSONObject t = Signalen.toestand(c).optJSONObject(bid);
                 if (t == null) t = new JSONObject();

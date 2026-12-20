@@ -162,6 +162,7 @@ final class RadioAlarm {
 
     /** De wekker gaat af (snooze = na snoozen of als proef; verandert de instellingen niet). */
     static void fire(Context c, boolean snooze) {
+        if (!Modules.aan(c, "radio")) { schedule(c); return; } // Radio staat uit: geen wekker (ook niet via de noodwekker)
         SharedPreferences p = prefs(c);
         String st = p.getString("station", null);
         if (snooze) p.edit().remove("snoozeAt").apply();

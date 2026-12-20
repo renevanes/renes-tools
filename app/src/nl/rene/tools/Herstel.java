@@ -280,7 +280,7 @@ final class Herstel {
         try { FacturenJob.schedule(c); } catch (Throwable ignored) { }
         try { ToilettenJob.schedule(c); } catch (Throwable ignored) { }
         try { ApparatenJob.ensure(c, false); } catch (Throwable ignored) { }
-        try { if (!Modules.aan(c, "gebruik")) GebruikLive.stop(); } catch (Throwable ignored) { } // houdt niets meer bij
+        try { if (!Modules.aan(c, "gebruik")) GebruikLive.stop(); else GebruikLive.start(c); } catch (Throwable ignored) { } // uit: houdt niets meer bij; aan: meteen weer (start doet niets als het al loopt of uit staat)
     }
 
     private static void plannen(Context c, boolean naHerstel) {
