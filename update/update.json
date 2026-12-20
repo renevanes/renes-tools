@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.422",
-  "versionCode": 423,
-  "nativeLevel": 351,
+  "versionName": "1.423",
+  "versionCode": 424,
+  "nativeLevel": 352,
   "web": "index.html",
-  "webSha256": "d642fc5e1203a67d6a47e18d7f20913583a218952a852cddcca8b3915b8488d6",
+  "webSha256": "bd40248b925dbbfa86894101c6d2b32557d7fae795aa4e3a764ffb5fe0ad18e2",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "5f0bedd2633d5f1a75381a3440defa4280259d8df3ae765ebfdf7e716dc1eeae",
+  "apkSha256": "e35e02ce6bf64d81d108d4c81dc3af8675fb9d0856f1472bd21c93c7e8e18564",
   "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.423",
+      "date": "2026-12-20",
+      "changes": [
+        "Achter de schermen: het app-slot hoort nu bij de gedeelde basis (kern 1.4.0); ontgrendelen werkt precies zoals eerst."
+      ]
+    },
     {
       "version": "1.422",
       "date": "2026-12-20",
@@ -149,16 +156,8 @@
       "changes": [
         "ID-kopie: de knoppen boven de foto staan nu in één rij. Draaien, bijsnijden, opnieuw doen en een pagina toevoegen of weghalen vind je onder ⋯; vergroten staat onder de foto. Zo blijft er meer ruimte over voor de lijst met velden."
       ]
-    },
-    {
-      "version": "1.403",
-      "date": "2026-12-18",
-      "changes": [
-        "Podcasts: een hoogste volume voor de avond; de volumeknoppen en de schuif gaan daar 's avonds niet voorbij (Instellingen van Podcasts → Avond en slapen)",
-        "Podcasts: elke podcast kan zijn eigen volume onthouden, apart voor overdag en de avond (Instellingen van Podcasts → Geluid, standaard uit)"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-423-5f0bedd2633d.apk",
-  "webSig2": "N9N7ODRZnTtlf1UQw71IGreyhCO+cp8jUEi8Brc+EHYKLGGPRh3yKqZaQb+Mdt8pZ1z0doPvg6xVwlRFmPegEqbetzMGreXULNxNv7KE6She9Wt9zZal3h4gF6EGfmu6JYhQqaOOE750Dbi14h1xWSY9l45DqDUkmTJs51G5VJwWwscfqXsCRt7MYEYEp6rZ8XOqaVkUPMBbxdtHqo8kQGJgTU3zbR44q43kCjZgpwg5vqOw6YGGMqwEbR3kbhFoaJ5idXgIrcIe1oStzzQBZ+wWu9WoamjcsM0h+Ui0NapVEuNkzTIvAhX6UQm0NkJITD0UkI0+l/pZwoKJTC0mc2gensbzSDiDdf4qnHvXjC46oEyNi05PgFL5LUU4OyEeevPle+b5arnTV6NPKDmvjOLBYmrVys2XNA/15UqZtr9K2pMALgx0yF84EID1qh9u65LOg877cvitoN0CJiGcTzr3nCH4hip1xdNUO7HFzOqQYPzmRX5Ch1UpJbKQKyBu"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-424-e35e02ce6bf6.apk",
+  "webSig2": "B8Mr/g67SKACHPD7dTbp8/DMkuBFi0z0m3hJ6lOtGY9srfwpudNeSSfr/Fu1ntYL7h8Kz8rrC3N9jnTh4saajI5mUsotVV9f/zS3wqy5y4zRQBked70NJ0JTamBd2u/syk8TL+ISogfjIOuQr0VT8x1hnZYPW/03kLsCbzpwImCqAbQgL635nI/3ueDP6ra0GkxHfV91wlovweLKsY5Yd6GUhDIfoJ5Sd2IajlRz6Gv0MkCWLsc+7JKfdDxc3V3tcSHhtggRELhHUaL9kpXWiszgZkaf4f8zQoGWMogKYgw6mNlHsdj7wpDBtNVlNCp7YUJUSlmLUhHmuMZ5fr/peJLBZI9vRodSa0Kj67CfaQoWmcXCqg6W7MDWW0nQdejLD6TVZHPlUjyfzaTKURgkrlqbD76v3P8sev4ML9F9OLz+VeMAvTCeTwNbV7Lae3bCkGdiCj+vdAJVH63pb75ai5rg4BdFMjGryay850DhUmi8K3eYW9scFZyA0ArgCIGB"
 }
