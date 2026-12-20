@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "locatie",
+  "naam": "Locatie kiezen",
+  "soort": "toepassing",
+  "tools": [
+    "loc"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/31-locatie.html",
+    "script/42-locatie.js"
+  ],
+  "java": [
+    "LocBridge",
+    "MockLoc",
+    "MockLocSvc"
+  ],
+  "play": false
+}

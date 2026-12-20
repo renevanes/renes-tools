@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "automatiseringen",
+  "naam": "Automatiseringen",
+  "soort": "toepassing",
+  "tools": [
+    "auto"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/22-automatiseringen.html",
+    "script/32-automatiseringen.js"
+  ],
+  "java": [
+    "Auto",
+    "AutoA11y",
+    "AutoActions",
+    "AutoLogic",
+    "AutoReceiver",
+    "AutoRunActivity"
+  ],
+  "play": false
+}

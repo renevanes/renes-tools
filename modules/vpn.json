@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "vpn",
+  "naam": "VPN",
+  "soort": "toepassing",
+  "tools": [
+    "vpn"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/30-vpn.html",
+    "script/41-vpn.js"
+  ],
+  "java": [
+    "Vpn*",
+    "Wg*",
+    "Ovpn*"
+  ],
+  "play": false
+}

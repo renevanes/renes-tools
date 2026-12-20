@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "pakketten",
+  "naam": "Pakketten",
+  "soort": "toepassing",
+  "tools": [
+    "pakketten"
+  ],
+  "nodig": [],
+  "web": [
+    "pakketten.css",
+    "schermen/53-pakketten.html",
+    "script/85-pakketten.js"
+  ],
+  "java": [
+    "Pakket*"
+  ],
+  "play": false
+}

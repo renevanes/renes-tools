@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "checkin",
+  "naam": "Check-in",
+  "soort": "toepassing",
+  "tools": [
+    "checkin"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/36-checkin.html",
+    "script/54-checkin.js",
+    "script/55-checkin-bewerken.js",
+    "script/56-checkin-terugkijken.js"
+  ],
+  "java": [
+    "Checkin*"
+  ],
+  "play": false
+}

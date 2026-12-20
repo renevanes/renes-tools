@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "cpap",
+  "naam": "CPAP-analyse",
+  "soort": "toepassing",
+  "tools": [
+    "cpap"
+  ],
+  "nodig": [],
+  "web": [
+    "cpap.css",
+    "schermen/49-cpap.html",
+    "script/81-cpap.js"
+  ],
+  "java": [
+    "CpapBridge",
+    "CpapLog",
+    "MyAirImport"
+  ],
+  "play": false
+}

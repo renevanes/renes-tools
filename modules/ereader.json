@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "ereader",
+  "naam": "E-reader",
+  "soort": "toepassing",
+  "tools": [
+    "ereader"
+  ],
+  "nodig": [
+    "stem"
+  ],
+  "web": [
+    "ereader.css",
+    "schermen/44-ereader.html",
+    "script/74-ereader.js",
+    "script/74b-ereader-inhoud.js",
+    "script/74c-ereader-lezen.js"
+  ],
+  "java": [
+    "Ereader*"
+  ],
+  "play": false
+}

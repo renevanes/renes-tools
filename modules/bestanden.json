@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "bestanden",
+  "naam": "Bestanden",
+  "soort": "toepassing",
+  "tools": [
+    "bestanden"
+  ],
+  "nodig": [
+    "documenten"
+  ],
+  "web": [
+    "bestanden.css",
+    "schermen/58-bestanden.html",
+    "script/90-bestanden.js"
+  ],
+  "java": [
+    "Bestanden",
+    "BestandenBridge"
+  ],
+  "play": false
+}

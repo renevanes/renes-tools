@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "podcasts",
+  "naam": "Podcasts",
+  "soort": "toepassing",
+  "tools": [
+    "podcasts"
+  ],
+  "nodig": [
+    "speler"
+  ],
+  "web": [
+    "podcast-import.css",
+    "schermen/28-podcasts.html",
+    "script/38-podcasts.js",
+    "script/46-podcast-downloads.js",
+    "script/46c-podcast-overslaan.js",
+    "script/46d-podcast-slaap.js",
+    "script/46e-podcast-lezen.js",
+    "script/46f-podcast-weergave.js",
+    "script/46g-podcast-eigen.js"
+  ],
+  "java": [
+    "Podcast*"
+  ],
+  "play": true
+}

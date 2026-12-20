@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "slaappraat",
+  "naam": "Slaappraat",
+  "soort": "toepassing",
+  "tools": [
+    "sleep"
+  ],
+  "nodig": [
+    "stem"
+  ],
+  "web": [
+    "schermen/34-slaappraat.html",
+    "script/52-slaappraat.js"
+  ],
+  "java": [
+    "Sleep*"
+  ],
+  "play": false
+}

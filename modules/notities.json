@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "notities",
+  "naam": "Notities",
+  "soort": "toepassing",
+  "tools": [
+    "notes"
+  ],
+  "nodig": [
+    "stem"
+  ],
+  "web": [
+    "schermen/19-notities.html",
+    "script/13-notities.js",
+    "script/45-notitie-lijst-splitsen.js",
+    "script/46-notitie-sublijstjes.js",
+    "script/47-notitie-lijsten-indelen.js",
+    "script/50-notities-interface.js",
+    "script/14-notities-herinneringen-en-delen.js"
+  ],
+  "java": [
+    "Notes",
+    "NoteTree",
+    "NoteWidget",
+    "NoteWidgetConfig",
+    "NoteWidgetService",
+    "NoteAddActivity",
+    "Reminders",
+    "VoiceNote"
+  ],
+  "play": true
+}

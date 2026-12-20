@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "veiligopenen",
+  "naam": "Veilig openen",
+  "soort": "toepassing",
+  "tools": [
+    "veiligopenen"
+  ],
+  "nodig": [],
+  "web": [
+    "veilig-openen.css",
+    "schermen/54-veilig-openen.html",
+    "script/86-veilig-openen.js"
+  ],
+  "java": [
+    "LinkControle",
+    "LinkVolgen",
+    "VeiligDeelActivity",
+    "VeiligOpenen*"
+  ],
+  "play": false
+}

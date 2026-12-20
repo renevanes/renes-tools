@@ -57,6 +57,10 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - `web/src/script/01-testbrug.js` — de nagebootste Android-brug voor de tests (in de app zelf weggelaten).
 - `app/src/nl/rene/tools/` — Java. De JS-brug: `MainActivity.Bridge extends BeveiligingBridge extends CpapBridge extends ReadAloudBridge extends NieuwsBridge extends EreaderBridge extends ToilettenBridge extends MasterBridge extends BankBridge extends FacturenBridge extends GebruikBridge extends LocBridge extends VpnBridge extends SpotifyBridge extends PlayerBridge extends PodcastBridge extends AiBridge extends SleepBridge extends CheckinBridge extends ApparatenBridge extends AgendaBridge extends SignalenBridge extends BetalenBridge extends FotoBridge extends DocLezerBridge extends VeiligOpenenBridge extends PakketBridge extends McpBridge extends ReisBridge extends BestandenBridge extends KlembordBridge extends FeatureBridge` (nieuwe brugklasse = ook in `tools/check-bridge.py`).
 - `web/start.html` — de Telefoon-skin (eigen startscherm); `tests/` — Java- en interfacetests; `tools/` — hulpscripts.
+- `modules/` — een moduleblad per toepassing (wens van Rene, 20-12-2026: toepassingen kiezen in een catalogus; plan in fases,
+  nu fase 0). Elk script, scherm, CSS-bestand, elke Java-klasse en tool hoort bij precies één module; gedeelde onderdelen
+  zijn een bibliotheekmodule (`speler`, `documenten`, `stem`). Nieuw onderdeel = een regel in het blad van die toepassing,
+  nieuwe toepassing = een nieuw blad. Bewaakt door `tests/modules/controle.py` (vanuit `run-ui.sh`); zie `modules/LEESMIJ.md`.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
   naar hun eigen tool. `solo-alle-tools.test.js` en `SoloTest` bewaken dit; behoud de privacy van Kluis, Bankzaken en Stamgegevens.

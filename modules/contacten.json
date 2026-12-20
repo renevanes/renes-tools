@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "contacten",
+  "naam": "Contacten",
+  "soort": "toepassing",
+  "tools": [
+    "contacts"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/18-contacten.html",
+    "script/12-contacten.js"
+  ],
+  "java": [
+    "Contacts",
+    "ContactsDiff",
+    "ContactsJob",
+    "Restore"
+  ],
+  "play": false
+}

@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "gebruik",
+  "naam": "Gebruik",
+  "soort": "toepassing",
+  "tools": [
+    "gebruik"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/38-gebruik.html",
+    "script/60-gebruik.js"
+  ],
+  "java": [
+    "Gebruik*"
+  ],
+  "play": false
+}

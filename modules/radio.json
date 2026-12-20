@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "radio",
+  "naam": "Radio",
+  "soort": "toepassing",
+  "tools": [
+    "radio"
+  ],
+  "nodig": [
+    "speler"
+  ],
+  "web": [
+    "radiogids.css",
+    "schermen/14-radio.html",
+    "schermen/14b-radiogids.html",
+    "schermen/15-radiowekker.html",
+    "script/08-radio.js",
+    "script/08b-radiogids.js",
+    "script/09-radiowekker.js",
+    "script/21-radio-pauzeren-en-terugspoelen.js"
+  ],
+  "java": [
+    "Radio",
+    "RadioAlarm",
+    "RadioGids",
+    "RadioService",
+    "RadioWidget",
+    "Timeshift"
+  ],
+  "play": true
+}

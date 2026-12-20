@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "routes",
+  "naam": "Mijn routes",
+  "soort": "toepassing",
+  "tools": [
+    "tracks"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/06-mijn-routes.html",
+    "schermen/07-routedetail.html",
+    "script/06-mijn-routes.js"
+  ],
+  "java": [
+    "Tracks",
+    "TracksService",
+    "GpxProvider"
+  ],
+  "play": false
+}

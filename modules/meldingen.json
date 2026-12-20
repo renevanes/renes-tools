@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "meldingen",
+  "naam": "Meldingsgeschiedenis",
+  "soort": "toepassing",
+  "tools": [
+    "history"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/26-meldingsgeschiedenis.html",
+    "script/36-meldingsgeschiedenis.js"
+  ],
+  "java": [
+    "NotificationHistory",
+    "HistoryListener",
+    "HistoryText"
+  ],
+  "play": false
+}

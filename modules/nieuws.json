@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "nieuws",
+  "naam": "Nieuws",
+  "soort": "toepassing",
+  "tools": [
+    "nieuws"
+  ],
+  "nodig": [],
+  "web": [
+    "nieuws.css",
+    "schermen/45-nieuws.html",
+    "script/75-nieuws.js"
+  ],
+  "java": [
+    "Nieuws*"
+  ],
+  "play": false
+}

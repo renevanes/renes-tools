@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "backup",
+  "naam": "Alles back-uppen",
+  "soort": "toepassing",
+  "tools": [
+    "backup"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/11-alles-back-uppen.html",
+    "script/16-alles-back-uppen.js",
+    "script/16b-terugzetten-alles.js",
+    "script/16c-backup-map.js",
+    "script/17-versleutelen-opruimen-ruimtegebruik.js"
+  ],
+  "java": [
+    "AllBackup",
+    "AllBackupJob",
+    "BackupMap",
+    "Rotate"
+  ],
+  "play": false
+}

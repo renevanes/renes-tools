@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "wachtwoordkluis",
+  "naam": "Wachtwoordkluis",
+  "soort": "toepassing",
+  "tools": [
+    "wachtwoordkluis"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/25b-wachtwoordkluis.html"
+  ],
+  "java": [
+    "Bitwarden*",
+    "KeePass*",
+    "Wachtwoord*",
+    "Totp"
+  ],
+  "play": false
+}

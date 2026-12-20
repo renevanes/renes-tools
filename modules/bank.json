@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "bank",
+  "naam": "Bankzaken",
+  "soort": "toepassing",
+  "tools": [
+    "bank"
+  ],
+  "nodig": [],
+  "web": [
+    "bankzaken.css",
+    "schermen/40-bankzaken.html",
+    "script/64-bankzaken.js",
+    "script/65-bankzaken-ai.js"
+  ],
+  "java": [
+    "Bank",
+    "BankBridge",
+    "BankCrypt",
+    "BankImport",
+    "BankLink",
+    "BankLinkActivity"
+  ],
+  "play": false
+}

@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "sms",
+  "naam": "SMS-backup",
+  "soort": "toepassing",
+  "tools": [
+    "sms"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/08-sms-backup.html",
+    "schermen/09-sms-gesprek.html",
+    "script/07-sms-backup.js"
+  ],
+  "java": [
+    "Sms"
+  ],
+  "play": false
+}

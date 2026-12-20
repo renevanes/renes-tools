@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "apparaten",
+  "naam": "Apparaten",
+  "soort": "toepassing",
+  "tools": [
+    "apparaten"
+  ],
+  "nodig": [],
+  "web": [
+    "apparaten.css",
+    "schermen/38-apparaten.html",
+    "script/60-apparaten.js"
+  ],
+  "java": [
+    "Apparaten*"
+  ],
+  "play": false
+}

@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "toiletten",
+  "naam": "Toiletten en douches",
+  "soort": "toepassing",
+  "tools": [
+    "wc"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/43-toiletten.html",
+    "script/73-toiletten.js"
+  ],
+  "java": [
+    "Toiletten*"
+  ],
+  "play": false
+}

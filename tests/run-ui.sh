@@ -29,6 +29,8 @@ if [ "$DEEL_K" = 1 ]; then
   python3 tests/adressen/controle.py --zelftest && python3 tests/adressen/controle.py || exit 1
   # De kern (kern/) kent de app niet en heeft een eigen versie (kern/LEESMIJ.md)
   python3 tests/kern/controle.py --zelftest && python3 tests/kern/controle.py || exit 1
+  # Modulebladen (modules/*.json): elk onderdeel, elke klasse en elke tool hoort bij precies één module
+  python3 tests/modules/controle.py --zelftest && python3 tests/modules/controle.py || exit 1
   # Analyse van het foutlogboek (tools/logboek/analyse.py, AGENTS.md "Foutlogboek nalopen")
   python3 -m unittest discover -s tests/logboek -q || exit 1
 fi

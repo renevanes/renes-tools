@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "redial",
+  "naam": "Auto redial",
+  "soort": "toepassing",
+  "tools": [
+    "redial"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/02-auto-redial.html",
+    "script/03-auto-redial.js",
+    "script/19-auto-redial-op-een-tijdstip.js"
+  ],
+  "java": [
+    "Redial*"
+  ],
+  "play": false
+}

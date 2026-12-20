@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "muziek",
+  "naam": "Muziek herkennen",
+  "soort": "toepassing",
+  "tools": [
+    "music"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/16-muziek-herkennen.html",
+    "script/10-muziek-herkennen.js"
+  ],
+  "java": [
+    "Music",
+    "MusicWidget"
+  ],
+  "play": false
+}

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "uitschrijven",
+  "naam": "Gesprekken uitschrijven",
+  "soort": "toepassing",
+  "tools": [
+    "transcripts"
+  ],
+  "nodig": [
+    "stem"
+  ],
+  "web": [
+    "schermen/17-gesprekken-uitschrijven.html",
+    "script/11-gesprekken-uitschrijven.js",
+    "script/20-automatisch-uitschrijven.js",
+    "script/34-uitbreidingen.js"
+  ],
+  "java": [],
+  "play": false
+}

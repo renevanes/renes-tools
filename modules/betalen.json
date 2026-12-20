@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "betalen",
+  "naam": "Betalen",
+  "soort": "toepassing",
+  "tools": [
+    "betalen"
+  ],
+  "nodig": [
+    "documenten"
+  ],
+  "web": [
+    "betalen.css",
+    "schermen/48-betalen.html",
+    "script/80-betalen.js"
+  ],
+  "java": [
+    "Betal*",
+    "BetaalLink*"
+  ],
+  "play": false
+}

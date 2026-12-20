@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "agenda",
+  "naam": "Agenda",
+  "soort": "toepassing",
+  "tools": [
+    "agenda"
+  ],
+  "nodig": [],
+  "web": [
+    "agenda.css",
+    "schermen/46-agenda.html",
+    "script/76-agenda.js",
+    "script/76b-agenda-sync.js"
+  ],
+  "java": [
+    "Agenda*",
+    "Birthdays"
+  ],
+  "play": false
+}

@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "skin",
+  "naam": "Telefoon-skin",
+  "soort": "toepassing",
+  "tools": [
+    "skin"
+  ],
+  "nodig": [],
+  "web": [],
+  "java": [
+    "HomeActivity",
+    "HomeSearch",
+    "HomeWidgets",
+    "Launcher",
+    "LauncherBackup",
+    "LauncherShortcuts",
+    "Desk"
+  ],
+  "play": false
+}

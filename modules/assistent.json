@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "assistent",
+  "naam": "Assistent",
+  "soort": "toepassing",
+  "uitleg": "De assistent op de telefoon met het lokale taalmodel, opdrachten en slim zoeken.",
+  "tools": [
+    "ai"
+  ],
+  "nodig": [
+    "stem"
+  ],
+  "web": [
+    "schermen/33-assistent.html",
+    "script/51-assistent.js",
+    "script/59-assistent-instellingen.js",
+    "script/59b-assistent-engels.js",
+    "script/61-assistent-acties.js",
+    "script/61b-opdracht-geven.js",
+    "script/62-assistent-gesprek.js"
+  ],
+  "java": [
+    "Ai*",
+    "LocalAi",
+    "LlmProcess",
+    "SmartSearch",
+    "Opdracht",
+    "OpdrachtAssist",
+    "OpdrachtTile",
+    "OpdrachtWidget"
+  ],
+  "play": false
+}

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "whatsapp",
+  "naam": "WhatsApp-backup",
+  "soort": "toepassing",
+  "tools": [
+    "wa"
+  ],
+  "nodig": [],
+  "web": [
+    "schermen/03-whatsapp-backup.html",
+    "schermen/04-chatlijst.html",
+    "schermen/05-chatweergave.html",
+    "script/04-whatsapp-backup.js",
+    "script/05-leesbare-chats.js"
+  ],
+  "java": [
+    "WaBackup*",
+    "WaChats",
+    "WaCrypt"
+  ],
+  "play": false
+}

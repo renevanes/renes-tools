@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "mcp",
+  "naam": "MCP-koppelingen",
+  "soort": "toepassing",
+  "tools": [],
+  "nodig": [],
+  "web": [
+    "mcp.css",
+    "schermen/55-mcp.html",
+    "script/87-mcp.js"
+  ],
+  "java": [
+    "Mcp*"
+  ],
+  "play": false
+}

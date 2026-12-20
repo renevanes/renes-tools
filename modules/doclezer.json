@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "doclezer",
+  "naam": "Documentlezer",
+  "soort": "toepassing",
+  "tools": [
+    "doclezer"
+  ],
+  "nodig": [
+    "documenten",
+    "stem"
+  ],
+  "web": [
+    "schermen/52-documentlezer.html",
+    "script/84-documentlezer.js"
+  ],
+  "java": [
+    "DocCfb",
+    "DocLezer",
+    "DocLezerBridge",
+    "DocMail",
+    "DocModel",
+    "DocOdf",
+    "DocOoxml",
+    "DocOpenActivity",
+    "DocOud",
+    "DocPdf",
+    "DocRtf",
+    "DocTekst",
+    "DocXml"
+  ],
+  "play": false
+}

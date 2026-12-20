@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "facturen",
+  "naam": "Facturen en bonnetjes",
+  "soort": "toepassing",
+  "tools": [
+    "facturen"
+  ],
+  "nodig": [
+    "documenten"
+  ],
+  "web": [
+    "schermen/39-facturen.html",
+    "script/63-facturen.js",
+    "script/63b-bonnetjes.js",
+    "script/63c-leveranciers.js"
+  ],
+  "java": [
+    "Facturen*",
+    "Bonnetjes"
+  ],
+  "play": false
+}

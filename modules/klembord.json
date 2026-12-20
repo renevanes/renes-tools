@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "klembord",
+  "naam": "Klembord delen",
+  "soort": "toepassing",
+  "tools": [
+    "klembord"
+  ],
+  "nodig": [],
+  "web": [
+    "klembord.css",
+    "schermen/59-klembord.html",
+    "script/91-klembord.js"
+  ],
+  "java": [
+    "Klembord*"
+  ],
+  "play": false
+}

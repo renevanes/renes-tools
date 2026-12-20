@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "opnemen",
+  "naam": "Gesprekken opnemen",
+  "soort": "toepassing",
+  "tools": [
+    "recorder"
+  ],
+  "nodig": [
+    "stem"
+  ],
+  "web": [
+    "schermen/23-gesprekken-opnemen.html",
+    "script/33-gesprekken-opnemen.js"
+  ],
+  "java": [
+    "CallRecorderService",
+    "CallRecordingAccess",
+    "CallRecordingReceiver",
+    "CallRecordings",
+    "RecordingFiles",
+    "RecordingProvider",
+    "AutoCallRecording",
+    "AutoRecordingPolicy"
+  ],
+  "play": false
+}

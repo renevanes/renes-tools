@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "foto",
+  "naam": "Foto bewerken",
+  "soort": "toepassing",
+  "tools": [
+    "foto"
+  ],
+  "nodig": [
+    "documenten"
+  ],
+  "web": [
+    "schermen/50-foto.html",
+    "script/82-foto-bewerken.js"
+  ],
+  "java": [
+    "FotoBridge"
+  ],
+  "play": false
+}

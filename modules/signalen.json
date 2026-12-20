@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "signalen",
+  "naam": "Signalen",
+  "soort": "toepassing",
+  "tools": [
+    "signalen"
+  ],
+  "nodig": [],
+  "web": [
+    "signalen.css",
+    "schermen/47-signalen.html",
+    "script/79-signalen.js"
+  ],
+  "java": [
+    "Signalen*"
+  ],
+  "play": false
+}

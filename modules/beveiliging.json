@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "beveiliging",
+  "naam": "Beveiligingscheck",
+  "soort": "toepassing",
+  "tools": [
+    "veilig"
+  ],
+  "nodig": [],
+  "web": [
+    "beveiliging.css",
+    "schermen/51-beveiliging.html",
+    "script/83-beveiliging.js",
+    "script/83b-beveiliging-servers.js"
+  ],
+  "java": [
+    "Beveiliging*",
+    "Spionlijst",
+    "DnsWacht",
+    "DnsWachtTunnel",
+    "TelefoonStand"
+  ],
+  "play": false
+}

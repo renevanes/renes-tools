@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "stamgegevens",
+  "naam": "Stamgegevens",
+  "soort": "toepassing",
+  "tools": [
+    "masterdata"
+  ],
+  "nodig": [
+    "documenten"
+  ],
+  "web": [
+    "schermen/42-stamgegevens.html",
+    "script/69-centrale-gegevens.js",
+    "script/71-stamgegevens-profiel.js",
+    "script/71-stamgegevens-herkennen.js",
+    "script/71-stamgegevens-ik.js",
+    "script/71-stamgegevens-kaart.js",
+    "script/71-stamgegevens-assistent.js"
+  ],
+  "java": [
+    "Master*"
+  ],
+  "play": true
+}
