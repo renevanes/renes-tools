@@ -57,6 +57,7 @@ public class App extends Application {
         String proces = procesNaam();
         if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets
         if (proces.endsWith(VeiligOpenenActivity.PROCES)) { VeiligOpenenActivity.procesStart(this); return; } // het afgeschermde venster van Veilig openen: verder niets
+        EmbedVoorApps.aanbieden(); // het zoekmodel voor de andere apps (alleen het hoofdproces heeft de provider)
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         final Context c = getApplicationContext();
         logCtx = c;

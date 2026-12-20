@@ -624,6 +624,16 @@ final class LocalAi {
         try { return embedLocked(c, texts, dims); } finally { EMB.unlock(); }
     }
 
+    /** Voor een andere app (EmbedVoorApps): nooit het gesprek wegduwen en nooit lang wachten. null = nu niet (bezig). */
+    static List<float[]> embedVoorAnder(Context c, List<String> texts, int dims) throws Exception {
+        if (chatWaits(c) || (busy() && !bigRam(c))) return null;
+        if (!EMB.tryLock(20, TimeUnit.SECONDS)) return null;
+        try {
+            if (chatWaits(c) || (busy() && !bigRam(c))) return null; // intussen begon een antwoord
+            return embedLocked(c, texts, dims);
+        } finally { EMB.unlock(); }
+    }
+
     private static List<float[]> embedLocked(Context c, List<String> texts, int dims) throws Exception {
         LlmProcess p = embedEngine(c);
         final long rid = REQ.incrementAndGet();
@@ -1425,7 +1435,7 @@ final class LocalAi {
         for (Model m : MODELS) ms.put(state(c, m));
         o.put("models", ms).put("chat", chatModel(c).id).put("wifiOnly", wifiOnly(c)).put("notes", prefs(c).getBoolean("notes", true)).put("voiceSend", prefs(c).getBoolean("voiceSend", false))
                 .put("speakVoice", prefs(c).getBoolean("speakVoice", false)).put("loaded", loaded()).put("busy", busy())
-                .put("talkSpeak", prefs(c).getBoolean("talkSpeak", true)).put("talkAuto", prefs(c).getBoolean("talkAuto", true)).put("talkBarge", prefs(c).getBoolean("talkBarge", true));
+                .put("talkSpeak", prefs(c).getBoolean("talkSpeak", true)).put("talkAuto", prefs(c).getBoolean("talkAuto", true)).put("talkBarge", prefs(c).getBoolean("talkBarge", true)).put("delen", EmbedVoorApps.aan(c));
         if (ready(c, EMBED)) o.put("index", SmartSearch.info(c));
         JSONObject cf = new JSONObject();
         for (String[] r : CFG) cf.put(r[0], cfg(c, r[0]));

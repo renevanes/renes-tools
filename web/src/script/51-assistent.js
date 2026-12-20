@@ -575,7 +575,7 @@ function aiRenderSet(){
   $('#ais-old').innerHTML = aiOldHtml();
   $('#ais-embed').innerHTML = ms.filter(m => m.embed).map(m => aiModelCard(m, { del: true })).join('');
   const w = $('#ais-wifi'); w.classList.toggle('on', !!aiSt.wifiOnly); w.setAttribute('aria-checked', aiSt.wifiOnly ? 'true' : 'false');
-  aisRenderVoice(); aicRender(); aiRenderData();
+  aisRenderVoice(); aicRender(); aiRenderData(); aisDelenRender();
   // Modellen beheren (alleen nog hier, niet meer los bij Instellingen): korte stand in de rij
   if (current === 'aiset' && typeof Android.modelsState === 'function' && typeof mdSummary === 'function') { const e = $('#ai-sum-models'); if (e) e.textContent = mdSummary(rdJson(Android.modelsState(), {})); }
   const ix = aiSt.index, box = $('#ais-index');
@@ -818,6 +818,9 @@ function aisRenderVoice(st){
 /* Gesprek: voorlezen, vanzelf weer luisteren, onderbreken door te praten */
 const AIS_TALK = { talkSpeak: ['Antwoorden worden voorgelezen in een gesprek', 'Antwoorden staan alleen op het scherm'], talkAuto: ['Na een antwoord luistert hij vanzelf weer', 'Na een antwoord tik je op Praten'], talkBarge: ['Onderbreken door te praten staat aan', 'Onderbreken alleen met de knop'] };
 function aisTalk(k){ if (!AIS_TALK[k]) return; const on = aiSt[k] === false; aiSt[k] = on; Android.aiPref(k, on); aisRenderVoice(); aicRender(); toast(AIS_TALK[k][on ? 0 : 1]); }
+/* Het zoekmodel ook voor je andere apps (EmbedVoorApps in Java): alleen je eigen apps, herkend aan hun sleutel */
+function aisDelenRender(){ const e = $('#ais-delen'); if (!e) return; const on = aiSt.delen !== false; e.classList.toggle('on', on); e.setAttribute('aria-checked', on ? 'true' : 'false'); const n = $('#ais-delen-n'); if (n) n.textContent = on ? t('Je eigen apps (herkend aan hun sleutel) gebruiken dit model; alles blijft op je telefoon') : t('Alleen Tools gebruikt dit model'); }
+function aisDelen(){ const on = aiSt.delen === false; aiSt.delen = on; Android.aiPref('delen', on); aisDelenRender(); toast(on ? t('Je andere apps mogen het zoekmodel gebruiken') : t('Alleen Tools gebruikt het zoekmodel')); }
 function aisVoiceSpeak(){ aiSt.speakVoice = !aiSt.speakVoice; Android.aiPref('speakVoice', aiSt.speakVoice); aisRenderVoice(); aicRender(); toast(aiSt.speakVoice ? 'Antwoorden op een ingesproken vraag worden voorgelezen' : 'Antwoorden worden niet vanzelf voorgelezen'); }
 function aisVoiceSend(){ aiSt.voiceSend = !(aiSt.voiceSend === true); Android.aiPref('voiceSend', aiSt.voiceSend); aisRenderVoice(); toast(aiSt.voiceSend ? 'Ingesproken vraag wordt meteen verstuurd' : 'Ingesproken tekst komt eerst in het invoerveld'); }
 

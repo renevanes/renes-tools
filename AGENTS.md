@@ -2633,6 +2633,18 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
 - Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `WachtwoordKluisTest`, `TotpTest`, `tests/ui/wachtwoordkluis.test.js`.
   Uitleg voor Rene: `docs/wachtwoordkluis.md`.
 
+## Zoekmodel voor de andere apps (Embedden)
+Keuze van Rene (20-12-2026: één model op de telefoon in plaats van één per app; "Tools rekent voor de andere apps"). De kern
+heeft `Embedden` (vragen, grenzen, foutcodes) en `EmbedAanbieder` (provider `nl.rene.tools.kern.embedden`, geëxporteerd,
+alleen `call("embed")`). Tools zet in `App.onCreate` `EmbedVoorApps.aanbieden()`: het zoekmodel van Slim zoeken
+(`LocalAi.embed`) en de toegelaten apps in `EmbedVoorApps.APPS` (pakket + SHA-256 van het certificaat; elke vraag van een
+andere uid wordt daartegen gecontroleerd, `hasSigningCertificate` vanaf Android 9). Schakelaar `delen` in `localai`
+(standaard aan; Slim zoeken, `#ais-delen`, `aisDelen`, register `ai.zoek.delen`). Tools geeft alleen vectoren terug, nooit
+eigen gegevens; foutteksten van de motor gaan niet mee (vaste codes). Een andere app duwt het gesprek nooit weg en wacht
+niet lang: `LocalAi.embedVoorAnder` (`tryLock`, anders `BEZIG`). De vragende app controleert pakket en certificaat van
+Tools (`Embedden.vraag`, de vingerafdruk uit `publish.sh`). Niet in de Play-versie (`play/basis.json`). Nieuwe app
+toelaten = een regel in `APPS` (de vingerafdruk staat in elke APK: `keytool -printcert -jarfile`). Tests: `EmbeddenTest`.
+
 ## Nieuwe app vanzelf downloaden
 Wens van Rene (26-11-2026). Instellingen → Versie en updates (`#i-vz`, `28-versie-updates.js`: `updVzRender`/`updVz`;
 brug `updVanzelf`/`updVanzelfZet`; register `update.vanzelf`, `update.wifi`). Standaard aan en alleen via wifi; bewaard in
