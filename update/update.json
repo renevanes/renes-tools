@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.431",
-  "versionCode": 432,
-  "nativeLevel": 360,
+  "versionName": "1.432",
+  "versionCode": 433,
+  "nativeLevel": 361,
   "web": "index.html",
-  "webSha256": "2b5e4ec6ba4ef01b325eb177c060dc3c84dbd9807fa7d72ff52f9c63de70b9ef",
+  "webSha256": "9a0575df44eed20672d3e060e91e9a6a77632ea91986e44b6f49eff13ada9013",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "0637eee68f1a958442551429902e9c427c0bf9d7adeae5529aa1da6b2ea76f04",
+  "apkSha256": "bb70333c40c3bca3de4c196d351475e3a2ea69f049e913aecb939bf56c361b23",
   "apkBytes": 34189767,
   "changelog": [
+    {
+      "version": "1.432",
+      "date": "2026-12-20",
+      "changes": [
+        "Onder de motorkap: ophalen van internet en het lezen van feeds zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.431",
       "date": "2026-12-20",
@@ -145,15 +152,8 @@
         "Klembord delen: de pagina is eenvoudiger (standaard één QR-code via internet, de rest onder Meer opties), je kunt er een andere ntfy-server kiezen die Tools overneemt, en Rechtstreeks gebruikt standaard STUN zodat het ook tussen verschillende netwerken werkt.",
         "Klembord delen: een ontvangen tekst kun je met Naar Notities bewaren (een gevoelige tekst pas na een vraag)."
       ]
-    },
-    {
-      "version": "1.412",
-      "date": "2026-12-19",
-      "changes": [
-        "Zoeken: Tools en Instellingen hebben nu elk een eigen tabblad. Bij Tools staan de tegels van het startscherm (ook verborgen tegels), met ⋯ voor het menu van de tegel, zoals Als losse app op startscherm."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-432-0637eee68f1a.apk",
-  "webSig2": "NGkJ4/tFaz7cChdqZ8iqxe2P19D/oNsKT+aOM/kos1fETVlJ9WppjCkxzd4oTb/tsaD5JHxVKGInAQ7rjZXs7Jb+D2dAPCSh47DS7rLtE8tZ9rgskC7FFoKYLQ0O3QYiMA8Yrp4AxFBLv6iZKRZ9+Es0505GeK7SWMEorpq1Gh5kWMAH22CL2OYUEm6uJh9JR+fsxbojLePoX+KS17Hhht6Bz27PllD/qYj6oeyW2fa8QvQ2J5pevHAnG/FDhihc7h7MUTfns4DSlVF0LXqx0K8iaHbdJtDxsPvjqfruIX4Dblxi09TNKl2OI2TYvS09z1kerLyZN1PsIrZXq7Y8bDAC75fWjoUD/NtH6bOK50BN3SSnzKpSDP0xorXCWd3aVdVXdvjcbRvnA/594IT4dwrH4Z0qlKgrY+riWdenvuO4o6Nbm/g5qRm4XkLOoqKp8ycrNb7Q0+/6OkMUNxnBfh+JXxORgnlC3BulMnd+hchlECIV2VyVZGqw0msU938d"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-433-bb70333c40c3.apk",
+  "webSig2": "cdMC4M10Mvg7RJlrEQnnfLN9olMAk3u3TuBmWJ+g3iqbXDpmI6mEkRW6oMAXYhX7Pp1AHpCubsM7w14JJ/ZOS69NfE3ncumkGAEz9zq46pyJi+v+DS8FSrcm2cxFfWwNaDnnjWTGM3IVTsYSbV0QSKuY9LAQer7HL2jLcdGZGXhR1AkxfwZToo8MufsDc8/l3NddBc4AjthiD1iCtk1BMLKN1fSaP7s6+BWi3prkMFnT/m2gcwvrThtWT36RvTKbwyc8Z0i2OF2H2sZNonHNwzuHynWZOzg+OO938NUCnXQz19tsejFkBF7e0fk1m9AF90H33YEbh+HftfKV46U8u0kdGAsLRak3GmPr0BJyhLAD6bUfQWovOdXUlUOIIxIFJ9POA+ug13IrxkCbwJlHwF3bCKfqXrusevTrr6YRd7hld7u8Y1mvbqfxbE3dTD26gLX1mOhHyX/qPVPfO18vgZMOT2TrNtNPVVe/3bHJNnMIH1CHnUb0/oKNprwO+7AN"
 }

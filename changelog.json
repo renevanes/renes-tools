@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.432",
+    "date": "2026-12-20",
+    "changes": [
+      "Onder de motorkap: ophalen van internet en het lezen van feeds zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.431",
     "date": "2026-12-20",
     "changes": [

@@ -1,1 +1,0 @@
-Onder de motorkap: ophalen van internet en het lezen van feeds zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van.
