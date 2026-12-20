@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.420",
-  "versionCode": 421,
-  "nativeLevel": 349,
+  "versionName": "1.421",
+  "versionCode": 422,
+  "nativeLevel": 350,
   "web": "index.html",
-  "webSha256": "0035b8f3e5f0d799b07bf6c0e8090d9109991e556d67e8172e8757a989669ca6",
+  "webSha256": "6a33960b3ed7d8370d0d22b42c35f3d282ae5f79e07158b9ae3b61743a017eab",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "6a8e76b52836432948d21060c5aae3fe40169cc10b0dcbb01da8621e99151c80",
+  "apkSha256": "44cfc282bee4e8dcfdaf9eb2fc3efee2f5db892826f6524353ebe163eb9a4302",
   "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.421",
+      "date": "2026-12-20",
+      "changes": [
+        "Achter de schermen: het doorwerken op de achtergrond en de voortgangsbalk horen nu bij de gedeelde basis (kern 1.2.0); je merkt er niets van."
+      ]
+    },
     {
       "version": "1.420",
       "date": "2026-12-19",
@@ -154,17 +161,8 @@
         "ID-kopie: een rijbewijs krijgt geen \"Kleine pasfoto\" meer; de gevonden en geschatte pasfoto worden één vlak.",
         "ID-kopie: de strook van een paspoort wordt ook per helft van de foto gezocht (opengeklapt paspoort), en het logboek zegt waarom het niet lukte. Hiervoor is een nieuwe app nodig."
       ]
-    },
-    {
-      "version": "1.401",
-      "date": "2026-12-18",
-      "changes": [
-        "Podcastspeler: toont nu het huidige volumeniveau naast de schuif (procenten, stappen of beide) met klikbare stapknoppen en een snel volumemenu (dempen, stapgrootte, instellingen).",
-        "Geluid en volumeknoppen: stap per druk (fijn stapje of 1–25%), stap bij vasthouden en snel drukken, wanneer snel drukken ingaat, stap van de spelerknoppen en een optioneel maximumvolume zijn allemaal vrij instelbaar.",
-        "Volumeknoppen reageren directer en zonder vertraging, ook wanneer de speler gepauzeerd of klaargezet open staat."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-421-6a8e76b52836.apk",
-  "webSig2": "XoHIg/RM9Ul4Rnp4Fa+Jek3/U7W/ImYf9LUhq4enV2CjRIGm82qXuNa6/tzEXDnA209FXvDP0EyHy4iRh3knTtDGMzoSOVIUKNrF+iTyhQTkDbh0WJHCoYw1D4Fw0mB5nTodu7q1/vWGZj9sRL/MEWdND/POAcyVIn9NmlkVSbemopvby6X5xBDxRqCE7lsWn15Nn4FfTwzjegAvHftuppmTxOFcevHmsm3V4p8WKvB02lgs/wd9L0zTzOhqcaNCHZCad/driAgajy9ESWM5lxNDeJqbnnMjQkYeewMCCo61eMqoVFywqqOy1DUseNJf05lq0cP3aPRvWX2jGnCtIX02vN/+IoOEnShovGfRA4rVZt+3222d+W5gonSYYrQD17NZ9TeMWaxG9RcINggpHErhjjIEU44WLF1GYuv9TmeYvITaxWddtBZFO9kY5oVI/iyfpZjF9YUgHXsA5bQQwgmhgtnthVY0/iAPbSPIJK0vkCdIbGMv86lYbyS9gF5k"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-422-44cfc282bee4.apk",
+  "webSig2": "kC7IqxT2d7xIuBjmIKOzu/ZK/7EJ+LnUBTDMbrt5D8HSeL4DaLWx7J+8tM+gOuOaURoyoWUsTV2VnztyCErUtJeUwhWlIkgD4xt1ErbEyq9Uiedj/ZH9MzwW6iy4MPZ+LMUcLF3AGACx7Vt94WWLDpGeSsKylHY0Wdbf/dBzGFR+xzaWSNjp/8o7kAdK4YHkqq5iEobBv3mX7NaPqm+ax/azcUQSV1wYf1RPP4S4aO6C4jJSAsBoAONUUYyrsGND4sF15WVdMiO7KZmIicIU70rOGFk80tL+/Q7ytcKdqxjsnbGIYwB8qLwV+tANEwHOFEK/Dm9eQp+5pZi8K9caXhCaWzHJp2rZblQH+aE6d3PNeMfB5A35zBRHXVjel5xY8a4ktd1mM6/NX5IGMxJl3Af3pymoDrErSmmawA5N/kCqlneMcY4jRqwlhsR3Q7peC1WeV8kLTPFiKGBKnMoQFkja/oEys6/x6yz9xg8wnCXqenuNb0UeUtD7SQJX7yQ7"
 }

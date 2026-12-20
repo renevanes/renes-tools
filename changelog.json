@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.421",
+    "date": "2026-12-20",
+    "changes": [
+      "Achter de schermen: het doorwerken op de achtergrond en de voortgangsbalk horen nu bij de gedeelde basis (kern 1.2.0); je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.420",
     "date": "2026-12-19",
     "changes": [
