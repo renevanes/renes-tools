@@ -1,5 +1,9 @@
 # Wijzigingen van de kern
 
+## 1.4.0 (20-12-2026)
+- `Lock` (het app-slot: schermvergrendeling, vingerafdruk of eigen app-code) naar de kern, ongewijzigd. Het bewaart zijn
+  instellingen in het instellingenbestand `lock` van de app; de app toont zelf het slotscherm en vertaalt de meldingen.
+
 ## 1.3.0 (20-12-2026)
 - `Updater` (de app en de interface bijwerken, met de controle van de handtekening) en `WebStart` (een interface die niet
   start wordt afgekeurd) naar de kern. Nieuw in het contract: `Updater.app(new Updater.AppGegevens(…))` met versiecode,

@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Lock;
+
 import android.content.Context;
 import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;

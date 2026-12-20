@@ -756,7 +756,7 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
 7. Opslag, sleutels en backups: `Secure.deviceKey`, de kluis, VPN-sleutels, wachtwoorden, de Android-backupregels
    (`app/res/xml/*backup*`, `*data_rules*`), logs, cache en exports; backups terugzetten (`.rtb`, Toolgegevens: zip slip,
    `FILE_SKIP`).
-8. Slot, assistent en automatiseringen: `Lock`, `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`; tekst
+8. Slot, assistent en automatiseringen: `Lock` (kern), `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`; tekst
    van buiten (sms, meldingen, nieuws, websites) die het taalmodel als opdracht kan lezen (`AiActions`, `AiMemory`), en de
    triggers en acties van `Auto`.
 9. Updates en publiceren: `Updater` en `WebUpdateStore` (kern; handtekeningen), `App.updateGegevens`, `publish.sh`, `tools/publicatie-*.sh`,

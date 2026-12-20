@@ -31,7 +31,8 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
 - **Elementen die de app levert** (nu in `web/src/vensters.html` van Tools): `#modal` met `#modal-*`, `#sheet` met
   `#sheet-*`, `#undo`, `#toast`, `#vg` (voortgangsbalk) en `#lockscr`. Een andere app neemt die stukken HTML over.
 - **Nog niet los** (volgende stappen): `Updater` gebruikt nog vaste tekens van Tools in de handtekening van de interface
-  (`renes-tools-web2`), de merktekens `RENES-TOOLS-UI`/`RENES-TOOLS-START` en de tak `main` met de map `update/`. `ontwerp.css` bevat ook opmaak van schermen van Tools; Java `LijstPagina` leest
+  (`renes-tools-web2`), de merktekens `RENES-TOOLS-UI`/`RENES-TOOLS-START` en de tak `main` met de map `update/`; `Lock` de vaste
+  sleutelnamen `rt-lock*` en de tekst `Lock.CHALLENGE` (de Keystore is per app, dus dat werkt wel). `ontwerp.css` bevat ook opmaak van schermen van Tools; Java `LijstPagina` leest
   het instellingenbestand `webstore` en `Opstart` logt onder `ToolsStart`. De bewaker kijkt alleen naar namen in
   JavaScript en packages in Java, per bestand (een lokale naam in een kernbestand verbergt een gelijknamige van de app).
 - De brug `Android` is de native kant; welke functies de kern gebruikt, staat in de scripts zelf.
@@ -49,6 +50,10 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
   installatie). De app geeft ze bij het starten, vóór iets anders; zonder werkt de app zichzelf nooit bij en laadt hij de
   meegeleverde interface. De handtekening
   van `update.json` controleert de Updater met het certificaat van de geïnstalleerde app zelf.
+- `Lock` (het app-slot) bewaart zijn instellingen in het instellingenbestand `lock` en gebruikt request code
+  `Lock.REQ_CONFIRM` (90; geen eigen code met dat getal). De app toont zelf het slotscherm, roept `onHidden`/`onShown`
+  aan, zet `unlocked` na ontgrendelen, geeft `onActivityResult` voor `REQ_CONFIRM` door aan `Lock.onConfirmResult` en
+  vertaalt de meldingen `MSG_*` (Nederlands) zelf.
 - `Voortgang.van(uit, soort, aantal)`: `uit` (`Voortgang.Uit`) stuurt elk bericht naar de interface (Tools: `MainActivity`,
   `onVoortgang` in `kern/web/script/patronen.js`).
 - `Taal.kanalen`: de meldingskanalen van de app `{id, naam, uitleg}` in het Nederlands; het woordenboek `taal/en.json`

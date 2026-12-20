@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Lock;
+
 import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.app.Activity;

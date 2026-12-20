@@ -1,0 +1,1 @@
+Achter de schermen: het app-slot hoort nu bij de gedeelde basis (kern 1.4.0); ontgrendelen werkt precies zoals eerst.

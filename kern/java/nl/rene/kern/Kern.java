@@ -7,7 +7,7 @@ package nl.rene.kern;
  */
 public final class Kern {
     /** Versie van de kern: hoofd.minor.patch. Hoofd omhoog = een app moet iets aanpassen. */
-    public static final String VERSIE = "1.3.0";
+    public static final String VERSIE = "1.4.0";
 
     /** Het logboek van de app (Tools: App.log). Zonder: de kern logt niets. Alleen vaste woorden, nooit gegevens. */
     public interface Logboek { void log(android.content.Context c, String soort, String tekst); }

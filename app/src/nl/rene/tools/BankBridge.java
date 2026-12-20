@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Lock;
+
 import nl.rene.kern.Doorwerken;
 import nl.rene.kern.Voortgang;
 

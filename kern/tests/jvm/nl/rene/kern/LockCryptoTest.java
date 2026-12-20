@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 /**
  * App-slot: ontgrendelen telt alleen als de versleutelaar de uitdaging echt kan versleutelen, en de keuze tussen
