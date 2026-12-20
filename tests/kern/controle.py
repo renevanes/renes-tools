@@ -152,6 +152,16 @@ with tempfile.TemporaryDirectory() as tmp:
     if r.returncode or 'CONTRACT-PROEF' not in r.stdout or '__KERN_VERSIE__' in r.stdout or versie not in r.stdout:
         fout.append('kern/hulp/web.py: het blok klopt niet')
 
+# Vaste vensters voor andere apps (kern/hulp/vensters.html) = dezelfde stukken als in web/src/vensters.html van Tools
+tv = open('web/src/vensters.html', encoding='utf-8').read()
+kv = open('kern/hulp/vensters.html', encoding='utf-8').read()
+stukken = [s.strip('\n') for s in re.split(r'<!-- kern-venster: [a-z]+ -->\n', kv) if s.strip()]
+if len(stukken) != 3 or '__APP__' not in kv:
+    fout.append('kern/hulp/vensters.html: verwacht drie stukken en __APP__')
+for st in stukken:
+    if st.replace('__APP__', 'Tools') not in tv:
+        fout.append('kern/hulp/vensters.html wijkt af van web/src/vensters.html: ' + st[:60])
+
 # Updatelijst: hetzelfde bericht als Updater.sigMessage2 (zelfde voorbeeld als UpdaterAdresTest), en echt ondertekend
 sys.dont_write_bytecode = True
 sys.path.insert(0, 'kern/hulp')

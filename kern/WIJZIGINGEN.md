@@ -1,5 +1,9 @@
 # Wijzigingen van de kern
 
+## 1.8.0 (20-12-2026)
+- De vaste vensters (melding, voortgang, ongedaan maken, menu, slotscherm, vraag) voor andere apps:
+  `hulp/vensters.html` en `hulp/web.py --vensters --naam <app>`; gelijk aan die in Tools (bewaakt).
+
 ## 1.7.0 (20-12-2026)
 - Hulpjes voor andere apps: `hulp/updatelijst.py` maakt de ondertekende `update.json` (Tools gebruikt hem nu zelf in
   `build.sh`; de uitvoer is byte voor byte gelijk aan wat `build.sh` eerder maakte) en `hulp/web.py` geeft de

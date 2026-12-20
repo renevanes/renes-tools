@@ -23,7 +23,8 @@ repository; Tools zelf verandert er niet door.
    FileProvider voor de APK) zoals in het manifest van Tools, met de rechten erbij.
 5. **Interface.** `python3 kern/hulp/web.py --contract <script van de app>` geeft de opmaak en scripts van de kern als
    één blok; het contract-script vult `kernApp`, `kernHaak` en `kernWsSkip` in (voorbeeld: `web/src/script/02-kern.js`
-   van Tools). Neem ook de vaste vensters over (`#modal`, `#sheet`, `#undo`, `#toast`, `#vg`, `#lockscr`, zie `LEESMIJ.md`).
+   van Tools). De vaste vensters (`#modal`, `#sheet`, `#undo`, `#toast`, `#vg`, `#lockscr`) geeft
+   `python3 kern/hulp/web.py --vensters --naam <naam van de app>`, voor in de `<body>`.
 6. **Publiceren.** Maak de updatelijst met `kern/hulp/updatelijst.py` (zoals `build.sh` van Tools: `<merk>-web2`, met
    de sleutel waarmee de APK ondertekend is; de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
    in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).

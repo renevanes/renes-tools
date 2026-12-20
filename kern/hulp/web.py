@@ -2,6 +2,11 @@
 """De kern-interface als één blok voor een andere app (Tools gebruikt web/src/volgorde.txt).
 
   python3 kern/hulp/web.py --contract <script van de app> [--uit bestand]
+  python3 kern/hulp/web.py --vensters --naam <naam van de app> [--uit bestand]
+
+--vensters geeft de vaste vensters (melding, voortgang, ongedaan maken, menu, slotscherm, vraag) uit
+kern/hulp/vensters.html, voor in de <body>; __APP__ wordt de naam van de app. Tools heeft dezelfde stukken in
+web/src/vensters.html (tests/kern/controle.py bewaakt dat ze gelijk blijven).
 
 Schrijft <style>…</style> met de opmaak en per script een <script>…</script> van de kern, in de volgorde van
 kern/web/volgorde.txt; op de plek 'contract' komt het script van de app (kernApp, kernHaak, kernWsSkip). Zet het blok
@@ -39,12 +44,26 @@ def blok(contract):
     return "<style>\n" + "\n".join(css) + "\n</style>\n" + "".join("<script>\n" + t + "\n</script>\n" for t in js)
 
 
+def vensters(naam):
+    if not naam or "<" in naam or "&" in naam:
+        sys.exit("--naam: gewone tekst")
+    with open(os.path.join(KERN, "hulp", "vensters.html"), encoding="utf-8") as f:
+        return f.read().replace("__APP__", naam)
+
+
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--contract", required=True)
+    a.add_argument("--contract")
+    a.add_argument("--vensters", action="store_true")
+    a.add_argument("--naam")
     a.add_argument("--uit")
     o = a.parse_args()
-    b = blok(o.contract)
+    if o.vensters:
+        b = vensters(o.naam)
+    elif o.contract:
+        b = blok(o.contract)
+    else:
+        a.error("--contract of --vensters")
     if o.uit:
         with open(o.uit, "w", encoding="utf-8") as f:
             f.write(b)
