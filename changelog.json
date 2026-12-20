@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.431",
+    "date": "2026-12-20",
+    "changes": [
+      "Nieuw: Instellingen → Toepassingen. Zet toepassingen die je niet gebruikt uit: ze verdwijnen van het startscherm, uit zoeken en de onderbalk, en doen niets meer op de achtergrond. Je gegevens blijven bewaard; aanzetten maakt alles weer zoals het was."
+    ]
+  },
+  {
     "version": "1.430",
     "date": "2026-12-20",
     "changes": [
