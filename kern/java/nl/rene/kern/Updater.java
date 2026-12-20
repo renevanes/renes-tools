@@ -524,6 +524,45 @@ public final class Updater {
         } catch (Throwable t) { return true; }
     }
 
+    // ---------- stil installeren (keuze per app, standaard uit; Tools: nooit, Rene installeert zelf) ----------
+
+    private static volatile boolean stilKan;
+    /** Mag deze app een klaargezette update zonder tik installeren? Alleen de app zelf zet dit (Tools niet). */
+    public static void stilToestaan(boolean ja) { stilKan = ja; }
+    /** De keuze van de gebruiker (standaard uit; gaat mee in backups zoals de rest van {@link #KEUZE}). */
+    public static boolean stil(Context c) { return keuze(c).getBoolean("stil", false); }
+    public static void stilZet(Context c, boolean aan) { keuze(c).edit().putBoolean("stil", aan).apply(); }
+
+    /**
+     * Zuiver: mag een klaargezette update nu stil geïnstalleerd worden? Alleen als de app het toestaat én de gebruiker
+     * het koos, vanaf Android 12 (daarvoor vraagt Android altijd), niet via Google Play, met het recht om te installeren,
+     * en niet terwijl de app in beeld is (installeren sluit de app).
+     */
+    public static boolean magStil(boolean appKan, boolean keuze, int sdk, boolean play, boolean magInstalleren, boolean inBeeld) {
+        return appKan && keuze && sdk >= 31 && !play && magInstalleren && !inBeeld;
+    }
+
+    /**
+     * De klaargezette update stil installeren als het mag ({@link #magStil}); null als er niets te doen was of de
+     * installatie gestart is, anders de reden. Dezelfde controle van het controlegetal als bij Installeren. De uitkomst
+     * komt zoals altijd bij het installatiescherm van de app (vraagt Android toch iets, dan toont dat scherm het).
+     */
+    public static String installeerStil(Context c, boolean inBeeld, Progress pr) {
+        boolean recht = Build.VERSION.SDK_INT < 26 || c.getPackageManager().canRequestPackageInstalls();
+        if (!magStil(stilKan, stil(c), Build.VERSION.SDK_INT, viaPlay(c), recht, inBeeld)) return null;
+        JSONObject k = klaar(c);
+        if (k == null || k.optInt("nativeLevel", 0) <= app().nativeLevel) return null;
+        if (!APK_BUSY.compareAndSet(false, true)) return "busy";
+        try {
+            String r = installeer(c, k, pr == null ? NONE : pr);
+            Kern.log(c, "UPDATE", r == null ? "stil installeren gestart" : "stil installeren mislukt (" + vanzelfReden(r) + ")");
+            return r;
+        } catch (Throwable t) {
+            Kern.log(c, "UPDATE", "stil installeren mislukt (" + t.getClass().getSimpleName() + ")");
+            return "Update mislukt";
+        } finally { APK_BUSY.set(false); }
+    }
+
     /** Na een mislukte poging een tijd niet opnieuw vanzelf (Installeren met de hand kan altijd). */
     public static final long PAUZE_NA_FOUT_MS = 12L * 3600_000L;
     /** Zuiver: mag er weer geprobeerd worden? */

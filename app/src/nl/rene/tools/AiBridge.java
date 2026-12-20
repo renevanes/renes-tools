@@ -403,12 +403,7 @@ public class AiBridge extends SleepBridge {
     @JavascriptInterface public String aiTalkPoll() { return AiTalk.pollJson(ctx); }
     /** Het scherm aan laten zolang het gesprek loopt. */
     @JavascriptInterface public void aiTalkScreen(final boolean on) {
-        a.h.post(() -> {
-            try {
-                if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            } catch (Throwable ignored) { }
-        });
+        nl.rene.kern.Scherm.aanHouden(a, on);
     }
     /** Tijdens het voorlezen luisteren of je gaat praten (onderbreken); "" of waarom niet. */
     @JavascriptInterface public String aiBargeStart() { try { return AiTalk.bargeStart(ctx); } catch (Throwable t) { return "Onderbreken door te praten lukt niet"; } }
@@ -467,12 +462,7 @@ public class AiBridge extends SleepBridge {
 
     /** Een antwoord of gesprek delen met een andere app (die jij kiest). */
     @JavascriptInterface public void aiShare(final String text) {
-        if (text == null) return;
-        a.h.post(() -> {
-            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(android.content.Intent.EXTRA_TEXT, text.length() > 100_000 ? text.substring(0, 100_000) : text);
-            try { a.startActivity(android.content.Intent.createChooser(i, "Delen")); } catch (Exception ignored) { }
-        });
+        nl.rene.kern.Scherm.deelTekst(a, null, text, Taal.t(ctx, "Delen"));
     }
 
     // ----- Geheugen: alleen op de telefoon, alles zichtbaar en aan te passen (Lokale AI → Geheugen) -----

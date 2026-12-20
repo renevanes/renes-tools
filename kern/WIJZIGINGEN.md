@@ -1,10 +1,16 @@
 # Wijzigingen van de kern
 
+## 2.1.0 (20-12-2026)
+- Nieuwe onderdelen (alleen toevoegingen, het contract blijft): `Voorlezen` en `Zinnen` (de stem van de telefoon, zin
+  voor zin), `Scherm` (scherm aan, balkkleur, delen, trillen), `Snelkoppeling`, `Doorgeven` (melden via een eigen
+  doorgeefadres), `WachtzinKluis` (bestand met een wachtwoordzin) en in `Updater` stil installeren als keuze per app
+  (standaard uit). Tools gebruikt nu `Voorlezen`, `Zinnen`, `Scherm` en `Snelkoppeling`.
+
 ## 2.0.0 (20-12-2026)
-- De stabiele versie (keuze van Rene: met wat Spelletjes nodig heeft). Vanaf nu is het contract (`AppGegevens`,
+- De stabiele versie (keuze van Rene: met wat de eerste app nodig heeft die overstapt). Vanaf nu is het contract (`AppGegevens`,
   `Kern.Omgeving`, de haken in de interface, `hulp/`) vast binnen 2.x: een app die overstapt blijft werken zonder
   aanpassing. Breken kan alleen met 3.0.0. Ten opzichte van 1.8.0 verandert er in de code niets.
-- Een andere app kan nu overstappen (`OVERSTAPPEN.md`); wat nog alleen Schakel of Eigen Cloud nodig heeft (interface als
+- Een andere app kan nu overstappen (`OVERSTAPPEN.md`); wat nog alleen een latere app nodig heeft (interface als
   zip, voorlezen, stil installeren, de kluis) komt bij hun overstap als uitbreiding (`ROUTEKAART.md`).
 
 ## 1.8.0 (20-12-2026)
@@ -17,7 +23,7 @@
   kern-interface als één blok, in de volgorde van `web/volgorde.txt` (gelijk aan die van Tools, bewaakt).
 
 ## 1.6.0 (20-12-2026)
-- Meeneembaar voor een andere app (Spelletjes): `Updater.AppGegevens` heeft een `merk` (Tools: `renes-tools`). De
+- Meeneembaar voor een andere app: `Updater.AppGegevens` heeft een `merk` (Tools: `renes-tools`). De
   handtekening van de updatelijst begint met `<merk>-web2`, de interface en het startscherm moeten `<MERK>-UI` en
   `<MERK>-START` bevatten, en de map van `updateBase` op de tak main volgt de nieuwste commit (andere adressen: zoals ze
   zijn, zonder vastzetten op een commit). Het contract verandert (`AppGegevens` heeft een parameter erbij); tot 2.0.0

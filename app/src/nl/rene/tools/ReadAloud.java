@@ -161,28 +161,8 @@ final class ReadAloud {
     /** Bevat een Latijnse letter of een cijfer (zonder \p{IsLatin}: dat kent de reguliere expressie van Android 7 niet). */
     static boolean sayable(String text){for(int i=0;i<text.length();){int cp=text.codePointAt(i);i+=Character.charCount(cp);if(Character.isDigit(cp)||Character.isLetter(cp)&&latin(cp))return true;}return false;}
     static boolean latin(int cp){return cp<0x250||cp>=0x1d00&&cp<=0x1dbf||cp>=0x1e00&&cp<=0x1eff||cp>=0x2c60&&cp<=0x2c7f||cp>=0xa720&&cp<=0xa7ff||cp>=0xab30&&cp<=0xab6f||cp>=0xff21&&cp<=0xff5a;}
-    static final String ENDS=".!?…",CLOSERS="\"'”’)»]";
-    /**
-     * Zinnen vanaf `from` als [begin, eind) in de oorspronkelijke tekst, zonder witruimte eromheen en hooguit `max`
-     * tekens (langer: knippen bij een spatie, anders hard). Een zin eindigt bij een regeleinde of bij .!?… gevolgd door
-     * witruimte of het einde (eventueel na een aanhalingsteken of haakje), dus "3.5" en "www.x.nl" blijven heel.
-     */
-    static List<int[]> segments(String text,int from,int max){
-        List<int[]> out=new ArrayList<>();int n=text.length(),s=Math.max(0,Math.min(from,n)),i=s;
-        while(i<n){char c=text.charAt(i);
-            if(c=='\n'){add(out,text,s,i,max);s=++i;continue;}
-            if(ENDS.indexOf(c)>=0){int j=i+1;while(j<n&&ENDS.indexOf(text.charAt(j))>=0)j++;while(j<n&&CLOSERS.indexOf(text.charAt(j))>=0)j++;
-                if(j>=n||Character.isWhitespace(text.charAt(j))){add(out,text,s,j,max);s=j;}i=j;continue;}
-            i++;}
-        add(out,text,s,n,max);return out;
-    }
-    static void add(List<int[]> out,String text,int s,int e,int max){
-        while(s<e&&Character.isWhitespace(text.charAt(s)))s++;while(e>s&&Character.isWhitespace(text.charAt(e-1)))e--;
-        while(e-s>max){int cut=s+max;for(int k=s+max;k>s+max/2;k--)if(Character.isWhitespace(text.charAt(k-1))){cut=k;break;}
-            if(cut==s+max&&Character.isHighSurrogate(text.charAt(cut-1)))cut--;
-            int ce=cut;while(ce>s&&Character.isWhitespace(text.charAt(ce-1)))ce--;out.add(new int[]{s,ce});s=cut;while(s<e&&Character.isWhitespace(text.charAt(s)))s++;}
-        if(e>s)out.add(new int[]{s,e});
-    }
+    /** Zinnen als [begin, eind): zie {@link nl.rene.kern.Zinnen#plekken}. */
+    static List<int[]> segments(String text,int from,int max){return nl.rene.kern.Zinnen.plekken(text,from,max);}
 
     // ----- De motor (alleen op SYNTH; warm gehouden per stem)
 

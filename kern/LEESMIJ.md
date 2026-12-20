@@ -3,7 +3,7 @@
 De kern is het deel van Tools dat elke app van Rene nodig heeft: updates ophalen en controleren, regio en taal,
 thema, dialogen en vaste interface-patronen, opslag en lijsten in pagina's. Hij staat nu als map in deze
 repository (keuze van Rene, 19-12-2026: "map in Tools, later los") en is zo opgezet dat hij later een eigen
-repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan overnemen.
+repository kan worden, of dat een andere app hem kan overnemen.
 
 ## Indeling
 - `VERSION`: de versie van de kern (semver, los van de versie van Tools). `Kern.VERSIE` is gelijk.
@@ -63,6 +63,18 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
   `onVoortgang` in `kern/web/script/patronen.js`).
 - `Taal.kanalen`: de meldingskanalen van de app `{id, naam, uitleg}` in het Nederlands; het woordenboek `taal/en.json`
   staat in de assets van de app.
+
+## Losse onderdelen (sinds 2.1.0; een app gebruikt wat hij nodig heeft)
+- `Voorlezen` (met `Zinnen`): de stem van de telefoon, zin voor zin (`spreekZinnen`, `Luisteraar.zin`), standaard alleen
+  een stem die zonder internet werkt (`Opties`). Foutcodes `GEEN_STEM`, `GELUID_BEZIG`, `MISLUKT`: de tekst maakt de app
+  (Tools: `SystemSpeech`). `magNu(…)`: wanneer het mag (Tools: alleen met de app in beeld).
+- `Scherm`: scherm aan houden, kleur van de systeembalken, tekst delen, kort trillen (waarden begrensd).
+- `Snelkoppeling`: een snelkoppeling op het startscherm en de snelle keuzes bij lang drukken; het Intent maakt de app.
+- `Doorgeven`: een melding naar een eigen https-doorgeefadres (geen sleutel op de telefoon), kop `X-App` = het merk.
+- `Updater.stilToestaan(true)` + de keuze `Updater.stilZet` + `Updater.installeerStil(c, inBeeld, pr)`: een
+  klaargezette update zonder tik installeren (Android 12+, niet met de app in beeld). Standaard uit; Tools zet het nooit aan.
+- `WachtzinKluis`: een bestand versleuteld met een wachtwoordzin (PBKDF2 + AES-GCM), met openen via een bewaarde
+  sleutel voor de vingerafdruk.
 
 ## Versie bijhouden
 - Patch: een fout opgelost, niets anders voor de app. Minor: iets bij, de app hoeft niets. Hoofd: de app moet iets

@@ -1,14 +1,11 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Snelkoppeling;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 
@@ -32,49 +29,25 @@ final class Shortcuts {
         return i;
     }
 
-    /** Tekent een rond/vierkant icoon: gekleurde achtergrond met een wit of kleurig symbool. */
-    static Icon icon(String color, String glyph) {
-        int size = Build.VERSION.SDK_INT >= 26 ? 432 : 192; // adaptief: 108dp met veilige zone van 72dp
-        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        int bg;
-        try { bg = Color.parseColor(color); } catch (Exception e) { bg = Color.parseColor("#1E5AA8"); }
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(bg);
-        if (Build.VERSION.SDK_INT >= 26) cv.drawRect(0, 0, size, size, p);
-        else cv.drawCircle(size / 2f, size / 2f, size / 2f, p);
-        Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
-        t.setColor(Color.WHITE);
-        t.setTextAlign(Paint.Align.CENTER);
-        String g = glyph == null || glyph.isEmpty() ? "★" : glyph;
-        // Binnen de veilige zone blijven (adaptief: middelste 2/3).
-        float target = Build.VERSION.SDK_INT >= 26 ? size * 0.36f : size * 0.5f;
-        t.setTextSize(target);
-        Rect r = new Rect();
-        t.getTextBounds(g, 0, g.length(), r);
-        if (r.width() > target * 1.2f) t.setTextSize(target * target * 1.2f / r.width());
-        t.getTextBounds(g, 0, g.length(), r);
-        cv.drawText(g, size / 2f, size / 2f - r.exactCenterY(), t);
-        return Build.VERSION.SDK_INT >= 26 ? Icon.createWithAdaptiveBitmap(b) : Icon.createWithBitmap(b);
-    }
+    /** Een getekend icoon (kern): gekleurde achtergrond met een symbool. */
+    static Icon icon(String color, String glyph) { return Snelkoppeling.getekend(color, glyph); }
 
-    static ShortcutInfo info(Context c, String id, String label, String tool, String play, String color, String glyph) {
-        String shortLabel = label.length() > 20 ? label.substring(0, 20) : label;
-        return new ShortcutInfo.Builder(c, id).setShortLabel(shortLabel).setLongLabel(label)
-                .setIcon(icon(color, glyph)).setIntent(intent(c, tool, play)).build();
+    static ShortcutInfo info(Context c, String id, String label, String tool, String play, String color, String glyph, int rank) {
+        return Snelkoppeling.info(c, id, label, intent(c, tool, play), icon(color, glyph), rank);
     }
 
     /** Vraagt het startscherm om een snelkoppeling. Geeft "" bij succes, anders een melding. */
     static String pin(Context c, String id, String label, String tool, String play, String color, String glyph) {
-        if (Build.VERSION.SDK_INT < 26) return "Snelkoppelingen vastzetten kan vanaf Android 8";
-        ShortcutManager sm = c.getSystemService(ShortcutManager.class);
-        if (sm == null || !sm.isRequestPinShortcutSupported()) return "Je startscherm ondersteunt geen snelkoppelingen";
-        try {
-            sm.requestPinShortcut(info(c, id, label, tool, play, color, glyph), null);
-            return "";
-        } catch (Exception e) {
-            return "Snelkoppeling maken lukt niet";
-        }
+        if (Build.VERSION.SDK_INT < 26) return melding(Snelkoppeling.OUD); // ShortcutInfo bestaat pas vanaf Android 7.1
+        try { return melding(Snelkoppeling.vastzetten(c, info(c, id, label, tool, play, color, glyph, 0))); }
+        catch (Throwable e) { return melding(Snelkoppeling.MISLUKT); }
+    }
+    /** De melding bij een antwoord van {@link Snelkoppeling#vastzetten} (zuiver). */
+    static String melding(String code) {
+        if (code == null || code.isEmpty()) return "";
+        if (Snelkoppeling.OUD.equals(code)) return "Snelkoppelingen vastzetten kan vanaf Android 8";
+        if (Snelkoppeling.GEEN_STEUN.equals(code)) return "Je startscherm ondersteunt geen snelkoppelingen";
+        return "Snelkoppeling maken lukt niet";
     }
 
     /**
@@ -105,15 +78,12 @@ final class Shortcuts {
     static void dynamic(Context c, String[][] items) {
         if (Build.VERSION.SDK_INT < 25) return;
         try {
-            ShortcutManager sm = c.getSystemService(ShortcutManager.class);
-            if (sm == null) return;
             List<ShortcutInfo> l = new ArrayList<>();
-            int max = Math.min(4, sm.getMaxShortcutCountPerActivity());
             for (String[] it : items) {
-                if (l.size() >= max) break;
-                l.add(info(c, "dyn-" + it[0], it[1], it[0], "player".equals(it[0]) ? "{\"resume\":true}" : null, it[2], it[3])); // Verder luisteren: meteen afspelen
+                if (l.size() >= Snelkoppeling.MAX_SNEL) break;
+                l.add(info(c, "dyn-" + it[0], it[1], it[0], "player".equals(it[0]) ? "{\"resume\":true}" : null, it[2], it[3], l.size())); // Verder luisteren: meteen afspelen
             }
-            sm.setDynamicShortcuts(l);
+            Snelkoppeling.snel(c, l);
         } catch (Exception ignored) { }
     }
 }

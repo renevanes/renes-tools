@@ -44,7 +44,10 @@ repository; Tools zelf verandert er niet door.
 - **Spelletjes**: alles wat nodig is zit in 2.0.0. De eigen Updater (ECDSA over de HTML, `apk` in git) gaat eruit;
   melden via de eigen worker, snelkoppelingen per spel en kleine brugfuncties (scherm aan, balkkleur, delen, opslaan)
   blijven voorlopig in de app zelf. Werkwijze van die repository (`git pull --rebase`) blijft zoals hij is.
-- **Schakel** en **Eigen Cloud**: eerst wat ze nog missen in de kern zetten (zie `ROUTEKAART.md`), via `BIJDRAGEN.md`.
+- **Schakel**: `Voorlezen` vervangt `Speaker` (`Luisteraar.zin` = de zin die meelicht); de site als één bestand bouwen
+  in plaats van `web.zip`.
+- **Eigen Cloud**: `WachtzinKluis` leest de bestaande kluis (zelfde formaat, extra gegevens "vault"); stil installeren met
+  `Updater.stilToestaan(true)`. Http/Json/DNS/GitHub uit de eigen `core` blijven daar.
 
 ## Een nieuwere kern
 Zelfde stap 1 opnieuw (de kopie wordt vervangen), lees `WIJZIGINGEN.md` vanaf je oude versie, en pas het contract aan
