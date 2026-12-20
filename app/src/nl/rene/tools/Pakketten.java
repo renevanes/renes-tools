@@ -130,7 +130,7 @@ final class Pakketten {
         return s.toString();
     }
 
-    static String naam(String s) { return NieuwsFeed.cut(PakketStand.schoon(s), 80); }
+    static String naam(String s) { return Tekst.kap(PakketStand.schoon(s), 80); }
 
     // ---------------------------------------------------------------- toevoegen, wijzigen, weg
 
@@ -489,7 +489,7 @@ final class Pakketten {
             if (!u.startsWith("https://")) throw new Fout(Taal.T("Alleen https-adressen"));
             // doorsturen alleen binnen de site van de vervoerder: de volgcode en postcode gaan niet naar een andere partij
             if (!basisDomein(new URL(u).getHost()).equals(basis)) throw new Fout(Taal.T("De vervoerder stuurt door naar een andere site"));
-            for (InetAddress ia : InetAddress.getAllByName(IDN.toASCII(new URL(u).getHost()))) if (Nieuws.intern(ia)) throw new Fout(Taal.T("Dit adres is niet van een site op internet"));
+            for (InetAddress ia : InetAddress.getAllByName(IDN.toASCII(new URL(u).getHost()))) if (NetAdres.intern(ia)) throw new Fout(Taal.T("Dit adres is niet van een site op internet"));
             HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
             try {
                 int rest = (int) Math.max(1000, Math.min(20_000, tot - System.currentTimeMillis()));

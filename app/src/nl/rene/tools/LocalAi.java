@@ -1352,7 +1352,7 @@ final class LocalAi {
     static File chatsFile(Context c) { File d = new File(c.getFilesDir(), "ai"); d.mkdirs(); return new File(d, "chats.json"); }
 
     static synchronized JSONArray chats(Context c) {
-        try { File f = chatsFile(c); return f.isFile() ? new JSONArray(Contacts.readText(f, false)) : new JSONArray(); } catch (Exception e) { return new JSONArray(); }
+        try { File f = chatsFile(c); return f.isFile() ? new JSONArray(TekstBestand.lees(f, false)) : new JSONArray(); } catch (Exception e) { return new JSONArray(); }
     }
 
     static final int MAX_CHATS = 100;
@@ -1361,7 +1361,7 @@ final class LocalAi {
     static synchronized JSONArray chatsStrict(Context c) throws Exception {
         File f = chatsFile(c);
         if (!f.isFile()) return new JSONArray();
-        try { return new JSONArray(Contacts.readText(f, false)); }
+        try { return new JSONArray(TekstBestand.lees(f, false)); }
         catch (Exception e) { throw new Exception("De gesprekken van de assistent zijn niet te lezen; er is niets veranderd"); }
     }
 
@@ -1384,7 +1384,7 @@ final class LocalAi {
         java.util.Collections.sort(all, (x, y) -> Long.compare(y.optLong("t"), x.optLong("t"))); // nieuwste eerst, zoals chatSave
         JSONArray out = new JSONArray();
         for (JSONObject x : all) out.put(x);
-        Contacts.writeText(chatsFile(c), out.toString(), false);
+        TekstBestand.schrijf(chatsFile(c), out.toString(), false);
         return n;
     }
 
@@ -1417,14 +1417,14 @@ final class LocalAi {
         JSONObject x = new JSONObject().put("id", id).put("title", title.isEmpty() ? "Gesprek" : title).put("t", System.currentTimeMillis()).put("msgs", keep);
         JSONArray a = chats(c), out = new JSONArray().put(x);
         for (int i = 0; i < a.length() && out.length() < MAX_CHATS; i++) { JSONObject y = a.optJSONObject(i); if (y != null && !id.equals(y.optString("id"))) out.put(y); }
-        Contacts.writeText(chatsFile(c), out.toString(), false);
+        TekstBestand.schrijf(chatsFile(c), out.toString(), false);
         return id;
     }
 
     static synchronized void chatDelete(Context c, String id) throws Exception {
         JSONArray a = chats(c), out = new JSONArray();
         for (int i = 0; i < a.length(); i++) { JSONObject y = a.optJSONObject(i); if (y != null && !id.equals(y.optString("id")) && !"*".equals(id)) out.put(y); }
-        Contacts.writeText(chatsFile(c), out.toString(), false);
+        TekstBestand.schrijf(chatsFile(c), out.toString(), false);
     }
 
     /** Alles voor de interface in één keer. */

@@ -95,7 +95,7 @@ final class NotificationHistory {
         try (Cursor cur = database(c).rawQuery("SELECT COUNT(*), COALESCE(MAX(id),0) FROM history", null)) {
             if (cur.moveToFirst()) { total = cur.getLong(0); max = cur.getLong(1); }
         } catch (Exception ignored) { }
-        return total + ":" + max + ":" + enabled(c) + ":" + allowed(c) + ":" + connected + ":" + (WaBackup.destUri(c) != null) + ":" + prefs(c).getString("error", "");
+        return total + ":" + max + ":" + enabled(c) + ":" + allowed(c) + ":" + connected + ":" + (DoelMap.destUri(c) != null) + ":" + prefs(c).getString("error", "");
     }
     private static JSONObject row(Cursor cur) throws Exception {
         return new JSONObject().put("time", cur.getLong(0)).put("package", cur.getString(1)).put("app", cur.getString(2))
@@ -134,7 +134,7 @@ final class NotificationHistory {
         try (Cursor cur = d.rawQuery("SELECT COUNT(*) FROM history", null)) { cur.moveToFirst(); total = cur.getLong(0); }
         try (Cursor cur = d.query("history", new String[]{"COUNT(*)"}, sel, args, null, null, null)) { cur.moveToFirst(); count = cur.getLong(0); }
         return new JSONObject().put("rows", rows).put("total", total).put("count", count).put("enabled", enabled(c))
-                .put("allowed", allowed(c)).put("connected", connected).put("dest", WaBackup.destUri(c) != null)
+                .put("allowed", allowed(c)).put("connected", connected).put("dest", DoelMap.destUri(c) != null)
                 .put("error", prefs(c).getString("error", "")).toString();
     }
     /** Apps in de geschiedenis met het aantal meldingen, meeste eerst: [{package, app, count}]. */
@@ -166,7 +166,7 @@ final class NotificationHistory {
             }
         } else if (!exporting.compareAndSet(false, true)) throw new Exception("Er loopt al een meldingen-export");
         try {
-            if (WaBackup.destUri(c) == null) throw new Exception("Kies eerst een backup-map");
+            if (DoelMap.destUri(c) == null) throw new Exception("Kies eerst een backup-map");
             // Overgebleven tijdelijke kopieën van een afgebroken export (met meldingstekst) eerst weg
             java.io.File[] old = c.getCacheDir().listFiles();
             if (old != null) for (java.io.File f : old) if (f.getName().startsWith("history-export-")) f.delete();
@@ -177,8 +177,8 @@ final class NotificationHistory {
                 try (Cursor cur = d.rawQuery("SELECT COALESCE(MAX(id),0) FROM history", null)) { cur.moveToFirst(); lastId = cur.getLong(0); }
             }
             if (lastId == 0) return -1;
-            WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-            WaBackup.DestDir dir = dest.dir(DIR, true);
+            DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+            DoelMap.DestDir dir = dest.dir(DIR, true);
             // Naam die "Oude backups opruimen" herkent (anders stapelen deze leesbare exports zich eindeloos op)
             String name = "meldingen-" + new SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(new Date());
             SimpleDateFormat df = Regio.df(c, "d MMM yyyy HH:mm:ss");

@@ -247,7 +247,7 @@ final class NieuwsVideo {
         HttpURLConnection h = null;
         try {
             // zoals Nieuws.haal: niet naar het toestel of het thuisnetwerk
-            for (java.net.InetAddress ia : java.net.InetAddress.getAllByName(java.net.IDN.toASCII(req.getUrl().getHost()))) if (Nieuws.intern(ia)) return niet("adres niet op internet");
+            for (java.net.InetAddress ia : java.net.InetAddress.getAllByName(java.net.IDN.toASCII(req.getUrl().getHost()))) if (NetAdres.intern(ia)) return niet("adres niet op internet");
             int rest = rest(tot);
             if (rest <= 0) return niet("te traag");
             h = (HttpURLConnection) new URL(u).openConnection();

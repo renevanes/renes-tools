@@ -484,10 +484,10 @@ final class Tracks {
 
     /** Exporteert de GPX naar de gekozen backup-map onder "Routes/". Geeft true bij succes. */
     static boolean exportToBackup(Context c, File trk) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) return false;
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir("Routes", true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir("Routes", true);
         String name = gpxName(trk);
         try (Sms.Out w = Sms.open(dest, dir, name, "application/gpx+xml")) {
             writeGpx(w, title(trk).isEmpty() ? "Route" : title(trk), backupPoints(trk));

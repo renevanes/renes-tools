@@ -82,12 +82,12 @@ final class HerstelLos {
     }
 
     /** Alles opzoeken wat er in de backup-map staat. */
-    static List<Found> find(Context c, WaBackup.Dest dest) throws Exception {
+    static List<Found> find(Context c, DoelMap.Dest dest) throws Exception {
         List<Found> out = new ArrayList<>();
         for (String[] p : PARTS) {
             // Het startscherm terugzetten vervangt de indeling: in één keer alleen als hier nog geen eigen indeling staat
             if ("launcher".equals(p[0]) && WsStore.prefs(c).contains("ws")) continue;
-            WaBackup.DestDir d = dest.dir(p[1], false);
+            DoelMap.DestDir d = dest.dir(p[1], false);
             if (d == null) continue;
             Found f = new Found(p[0]);
             List<String> names = new ArrayList<>();
@@ -95,7 +95,7 @@ final class HerstelLos {
             else if ("route".equals(p[0])) names.addAll(gpxNames(d.kids.keySet()));
             else names.add(p[2]);
             for (String n : names) {
-                WaBackup.Child ch = d.kids.get(n);
+                DoelMap.Child ch = d.kids.get(n);
                 if (ch == null || ch.dir) continue;
                 f.names.add(n);
                 f.uris.add(DocumentsContract.buildDocumentUriUsingTree(dest.tree, ch.docId));
@@ -106,10 +106,10 @@ final class HerstelLos {
         return out;
     }
 
-    static WaBackup.Dest dest(Context c) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+    static DoelMap.Dest dest(Context c) throws Exception {
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst de backup-map");
-        return new WaBackup.Dest(c.getContentResolver(), tree);
+        return new DoelMap.Dest(c.getContentResolver(), tree);
     }
 
     /** Netjes vergeten wat een overzicht klaarzette (er verandert niets). */
@@ -128,8 +128,8 @@ final class HerstelLos {
         if (Restore.pendingKind != null) throw new Exception(Taal.T("Rond eerst het terugzetten van het losse onderdeel af"));
         if (!BUSY.compareAndSet(false, true)) throw new Exception(Taal.T("Er wordt al teruggezet; even geduld"));
         try {
-            WaBackup.Dest dest = dest(c);
-            JSONObject o = new JSONObject().put("dest", true).put("destName", WaBackup.destName(c));
+            DoelMap.Dest dest = dest(c);
+            JSONObject o = new JSONObject().put("dest", true).put("destName", DoelMap.destName(c));
             JSONArray parts = new JSONArray();
             int fresh = 0;
             for (Found f : find(c, dest)) {
@@ -165,7 +165,7 @@ final class HerstelLos {
             if (WsStore.prefs(c).contains("ws") && dest.dir(LauncherBackup.DIR, false) != null)
                 info.put(new JSONObject().put("kind", "launcher").put("msg", Taal.T("Je startscherm heeft al een indeling; die wordt niet vervangen. Wil je de oude terug, kies dan hieronder Startscherm (skin)")));
             for (String[] i : INFO) {
-                WaBackup.DestDir d = dest.dir(i[1], false);
+                DoelMap.DestDir d = dest.dir(i[1], false);
                 if (d != null && !d.kids.isEmpty()) info.put(new JSONObject().put("kind", i[0]).put("msg", i[2]));
             }
             return o.put("parts", parts).put("info", info).put("fresh", fresh).put("contactsPerm", contactsOk(c));
@@ -186,7 +186,7 @@ final class HerstelLos {
         if (!BUSY.compareAndSet(false, true)) throw new Exception(Taal.T("Er wordt al teruggezet; even geduld"));
         if (!AllBackup.tryBegin()) { BUSY.set(false); throw new Exception("Er loopt een backup; probeer het zo opnieuw"); }
         try {
-            WaBackup.Dest dest = dest(c);
+            DoelMap.Dest dest = dest(c);
             List<Found> all = find(c, dest);
             JSONArray parts = new JSONArray();
             boolean allOk = true;
@@ -236,7 +236,7 @@ final class HerstelLos {
     }
 
     /** Alleen voor de map: welke onderdelen er staan (namen), zonder iets te lezen. Voor de scan van Herstel. */
-    static JSONArray kinds(Context c, WaBackup.Dest dest) {
+    static JSONArray kinds(Context c, DoelMap.Dest dest) {
         JSONArray a = new JSONArray();
         try { for (Found f : find(c, dest)) a.put(f.kind); } catch (Exception ignored) { }
         return a;

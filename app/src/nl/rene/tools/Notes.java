@@ -310,13 +310,13 @@ final class Notes {
 
     /** Zet een kopie in de backup-map: notities.json (terug te lezen) en notities.txt (leesbaar). */
     static int export(Context c) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         String json = load(c);
         if (json.isEmpty()) throw new Exception("Notities zijn niet te lezen");
         JSONArray arr = new JSONArray(json);
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         try (Sms.Out w = Sms.open(dest, dir, "notities.json", "application/json")) { w.write(json); w.done(); }
         SimpleDateFormat df = Regio.df(c, "d MMM yyyy HH:mm");
         try (Sms.Out w = Sms.open(dest, dir, "notities.txt", "text/plain")) {

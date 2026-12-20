@@ -149,7 +149,7 @@ final class Car {
 
     /** Ritten van één maand ("2026-10") als CSV in Ritten/ in de backup-map. Geeft het aantal ritten. */
     static int exportMonth(Context c, String month) throws Exception {
-        android.net.Uri tree = WaBackup.destUri(c);
+        android.net.Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         SimpleDateFormat ym = new SimpleDateFormat("yyyy-MM", Locale.US), d = new SimpleDateFormat("dd-MM-yyyy", Locale.US), hm = new SimpleDateFormat("HH:mm", Locale.US);
         // Maand, datum en tijden in de app-zone (Regio en taal), net als het scherm Mijn auto
@@ -171,8 +171,8 @@ final class Car {
         }
         if (n == 0) throw new Exception("Geen ritten in deze maand");
         b.append("\r\nTotaal zakelijk;;;").append(String.format(Locale.GERMANY, "%.1f", zak)).append("\r\nTotaal privé;;;").append(String.format(Locale.GERMANY, "%.1f", pri)).append("\r\n");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir("Ritten", true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir("Ritten", true);
         try (Sms.Out w = Sms.open(dest, dir, "ritten-" + month + ".csv", "text/csv")) { w.write(b.toString()); w.done(); }
         return n;
     }
@@ -186,7 +186,7 @@ final class Car {
                     .put("log", arr(c, "log")).put("tripList", arr(c, "trips"))
                     .put("locOk", Auto.locOk(c)).put("bgLoc", Auto.bgLocOk(c)).put("btOk", Auto.btOk(c))
                     .put("battery", ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()))
-                    .put("dest", WaBackup.destUri(c) != null);
+                    .put("dest", DoelMap.destUri(c) != null);
             String park = p.getString("park", null);
             if (park != null) o.put("park", new JSONObject(park));
             return o.toString();

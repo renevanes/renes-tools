@@ -708,7 +708,7 @@ final class AppBackup {
             JSONObject bitwarden = ready.optJSONObject(BitwardenBackup.READY);
             ready.remove(BitwardenBackup.READY); // nooit naar SharedPreferences
             if (bitwarden != null && PlayPolicy.allows(c, "wachtwoordkluis")) BitwardenLocal.stageRestore(st, bitwarden);
-            Contacts.writeText(new File(st, "instellingen-klaar.bin"), AppData.seal(Secure.deviceKey(), ready.toString()), false);
+            TekstBestand.schrijf(new File(st, "instellingen-klaar.bin"), AppData.seal(Secure.deviceKey(), ready.toString()), false);
             if (x.kluisIndex != null) {
                 JSONArray idx;
                 try { idx = cleanKluisIndex(new String(x.kluisIndex, StandardCharsets.UTF_8), x.stKluis); }
@@ -757,8 +757,8 @@ final class AppBackup {
                 }
             }
             if (wkLokaal) x.s.grootLokaal.add(WachtwoordKluis.PAD);
-            if (x.models != null) Contacts.writeText(new File(st, "modellen.json"), new String(x.models, StandardCharsets.UTF_8), false);
-            if (x.state != null) Contacts.writeText(new File(st, "toestand.json"), new String(x.state, StandardCharsets.UTF_8), false);
+            if (x.models != null) TekstBestand.schrijf(new File(st, "modellen.json"), new String(x.models, StandardCharsets.UTF_8), false);
+            if (x.state != null) TekstBestand.schrijf(new File(st, "toestand.json"), new String(x.state, StandardCharsets.UTF_8), false);
 
             // Kluis: niet te lezen bij het maken → de huidige houden; deels → samenvoegen met de huidige
             boolean kluisAll = false, kluisSome = hasKluisBroken(m);
@@ -985,14 +985,14 @@ final class AppBackup {
 
     /** De backup-sleutel ingepakt met de sleutel van deze installatie, zodat ook afmaken na omvallen hem nog heeft. */
     static void writeKeyCopy(File st, Vault.Key k) throws Exception {
-        Contacts.writeText(new File(st, "sleutel.txt"), AppData.seal(Secure.deviceKey(), AppData.b64(k.key)) + "\n" + AppData.b64(k.salt) + "\n" + k.iter + "\n" + k.kdf, false);
+        TekstBestand.schrijf(new File(st, "sleutel.txt"), AppData.seal(Secure.deviceKey(), AppData.b64(k.key)) + "\n" + AppData.b64(k.salt) + "\n" + k.iter + "\n" + k.kdf, false);
     }
 
     static Vault.Key readKeyCopy(File st) {
         try {
             File f = new File(st, "sleutel.txt");
             if (!f.isFile()) return null;
-            String[] p = Contacts.readText(f, false).split("\n");
+            String[] p = TekstBestand.lees(f, false).split("\n");
             return new Vault.Key(AppData.unb64(AppData.open(Secure.deviceKey(), p[0])), AppData.unb64(p[1]), Integer.parseInt(p[2].trim()), Integer.parseInt(p[3].trim()));
         } catch (Exception e) { return null; }
     }
@@ -1102,7 +1102,7 @@ final class AppBackup {
         File rp = new File(st, "instellingen-klaar.bin");
         if (rp.isFile()) {
             JSONObject ready;
-            try { ready = new JSONObject(AppData.open(Secure.deviceKey(), Contacts.readText(rp, false).trim())); }
+            try { ready = new JSONObject(AppData.open(Secure.deviceKey(), TekstBestand.lees(rp, false).trim())); }
             catch (Exception e) { throw new Exception("De klaargezette instellingen zijn niet te lezen"); }
             restoredFlags(c, ready.optBoolean("_bio"));
             writePrefs(c, ready);
@@ -1143,7 +1143,7 @@ final class AppBackup {
 
     /** Of de vingerafdruk bij de app-code aan stond (voor het lijstje), ook als finish() later wordt afgemaakt. */
     static void restoredFlags(Context c, boolean bio) {
-        try { Contacts.writeText(new File(stageDir(c), "vlaggen.txt"), bio ? "bio" : "", false); } catch (Exception ignored) { }
+        try { TekstBestand.schrijf(new File(stageDir(c), "vlaggen.txt"), bio ? "bio" : "", false); } catch (Exception ignored) { }
     }
 
     static boolean readBio(Context c) { String s = readOr(new File(stageDir(c), "vlaggen.txt")); return s != null && s.contains("bio"); }
@@ -1292,5 +1292,5 @@ final class AppBackup {
                 .put("missing", miss);
     }
 
-    static String readOr(File f) { try { return f.isFile() ? Contacts.readText(f, false) : null; } catch (Exception e) { return null; } }
+    static String readOr(File f) { try { return f.isFile() ? TekstBestand.lees(f, false) : null; } catch (Exception e) { return null; } }
 }

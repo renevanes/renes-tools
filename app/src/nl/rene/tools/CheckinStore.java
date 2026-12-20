@@ -31,7 +31,7 @@ import java.util.TimeZone;
  * onderdeel van Alles back-uppen als Rene dat aanvinkt). questions.json = {seeded, next, questions:[…]},
  * answers.json = [{id, q, p, t, o, v, l, e, note, labels, late, src}], remarks.json = [{id, q, p, t, edited, text, voice}]
  * (opmerkingen: Renes eigen terugblik bij een periode, los van het antwoord). Schrijven gaat altijd via een tijdelijk
- * bestand (Contacts.writeText). Het rekenwerk (periodes, reeks, tellen) staat in Checkin.
+ * bestand (TekstBestand.schrijf). Het rekenwerk (periodes, reeks, tellen) staat in Checkin.
  */
 final class CheckinStore {
 
@@ -59,7 +59,7 @@ final class CheckinStore {
     /** Een bestand lezen; null als het er niet is. Lukt lezen niet (geen geldige JSON is iets anders), dan een fout. */
     private static String read(File f) {
         if (!f.isFile()) return null;
-        try { return Contacts.readText(f, false); }
+        try { return TekstBestand.lees(f, false); }
         catch (Exception e) { throw new IllegalStateException("Check-in is nu niet te lezen; probeer het zo opnieuw"); }
     }
 
@@ -123,9 +123,9 @@ final class CheckinStore {
         return false;
     }
 
-    private static void saveQ(Context c) throws Exception { Contacts.writeText(qFile(c), db.toString(), false); version++; }
-    private static void saveA(Context c) throws Exception { Contacts.writeText(aFile(c), answers.toString(), false); version++; }
-    private static void saveR(Context c) throws Exception { Contacts.writeText(rFile(c), remarks.toString(), false); version++; }
+    private static void saveQ(Context c) throws Exception { TekstBestand.schrijf(qFile(c), db.toString(), false); version++; }
+    private static void saveA(Context c) throws Exception { TekstBestand.schrijf(aFile(c), answers.toString(), false); version++; }
+    private static void saveR(Context c) throws Exception { TekstBestand.schrijf(rFile(c), remarks.toString(), false); version++; }
 
     /** De echte lijst (alleen binnen deze klasse, onder het slot). */
     private static JSONArray qs(Context c) { load(c); return db.optJSONArray("questions"); }
@@ -962,8 +962,8 @@ final class CheckinStore {
         }
         if (qs.length() == 0 && as.length() == 0 && rs.length() == 0) return -1;
         JSONObject o = new JSONObject().put("format", FORMAT).put("kind", "checkin").put("t", System.currentTimeMillis()).put("questions", qs).put("answers", as).put("remarks", rs);
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         try (Sms.Out w = Sms.open(dest, dir, FILE, "application/json")) { w.write(o.toString()); w.done(); }
         return as.length() > 0 ? as.length() : qs.length();
     }

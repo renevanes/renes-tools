@@ -322,11 +322,11 @@ final class WaChats {
 
     /** Schrijft index.html + één HTML-bestand per chat naar "WhatsApp backup/Leesbare chats". */
     static int exportHtml(Context c, Progress p) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         SQLiteDatabase d = db(c);
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(WaBackup.BACKUP_DIR + "/" + READABLE_DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(WaBackup.BACKUP_DIR + "/" + READABLE_DIR, true);
         List<Object[]> chats = new ArrayList<>();
         try (Cursor cur = d.rawQuery(chatsSql(hasJidMap), null)) {
             while (cur.moveToNext()) chats.add(new Object[]{cur.getLong(0),
@@ -350,7 +350,7 @@ final class WaChats {
             long id = (Long) ch[0];
             String name = (String) ch[1];
             boolean group = (Boolean) ch[4];
-            String file = WaBackup.safeName(name.replace('/', '_')).trim();
+            String file = DoelMap.safeName(name.replace('/', '_')).trim();
             if (file.isEmpty()) file = "chat";
             if (file.length() > 80) file = file.substring(0, 80);
             if (!used.add(file.toLowerCase())) { file = file + " " + id; used.add(file.toLowerCase()); }
@@ -403,7 +403,7 @@ final class WaChats {
         return k;
     }
 
-    static Sms.Out open(WaBackup.Dest dest, WaBackup.DestDir dir, String name) throws Exception {
+    static Sms.Out open(DoelMap.Dest dest, DoelMap.DestDir dir, String name) throws Exception {
         return Sms.open(dest, dir, name, "text/html"); // veilig vervangen (zie Sms.open)
     }
     /** Ontsleutelen + HTML maken, met voortgang zoals een backup (mode "readable"). */
@@ -422,7 +422,7 @@ final class WaChats {
             if (k == null) throw new Exception("Vul eerst je sleutel van 64 tekens in");
             decryptLatest(c, k);
             int n = 0;
-            boolean haveDest = WaBackup.destUri(c) != null && html;
+            boolean haveDest = DoelMap.destUri(c) != null && html;
             if (haveDest) {
                 st.phase = "export";
                 l.progress(st);

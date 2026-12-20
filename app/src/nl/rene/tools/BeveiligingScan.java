@@ -61,14 +61,14 @@ final class BeveiligingScan {
         File f = new File(map(c), naam);
         if (!f.isFile()) return new JSONObject();
         try {
-            JSONObject o = new JSONObject(Contacts.readText(f, false));
+            JSONObject o = new JSONObject(TekstBestand.lees(f, false));
             return o.optInt("format", Beveiliging.FORMAAT) > Beveiliging.FORMAAT ? null : o;
         } catch (Exception e) { return null; }
     }
 
     private static void schrijf(Context c, String naam, JSONObject o) throws Exception {
         o.put("format", Beveiliging.FORMAAT);
-        Contacts.writeText(new File(map(c), naam), o.toString(), false); // schrijft eerst een .tmp en hernoemt dan
+        TekstBestand.schrijf(new File(map(c), naam), o.toString(), false); // schrijft eerst een .tmp en hernoemt dan
     }
 
     /** Het oorspronkelijke scanmoment voor rapporten, met keuzes zoals die bij de scan golden. */
@@ -424,7 +424,7 @@ final class BeveiligingScan {
             boolean systeem = (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
             JSONObject o = new JSONObject().put("pkg", pkg).put("systeem", systeem);
             String naam = pkg;
-            try { CharSequence l = pm.getApplicationLabel(ai); if (l != null && l.length() > 0) naam = NieuwsFeed.cut(l.toString().replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim(), 60); } catch (Throwable ignored) { }
+            try { CharSequence l = pm.getApplicationLabel(ai); if (l != null && l.length() > 0) naam = Tekst.kap(l.toString().replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim(), 60); } catch (Throwable ignored) { }
             o.put("naam", naam.isEmpty() ? pkg : naam);
             boolean relevantSysteem = systeem && lijst.pakketten.containsKey(pkg);
             if (!systeem || relevantSysteem) o.put("eerst", pi.firstInstallTime).put("bij", pi.lastUpdateTime);
@@ -497,7 +497,7 @@ final class BeveiligingScan {
                     if (cert != null) id = sha1(cert.getEncoded()).substring(0, 16);
                 } catch (Throwable ignored) { }
                 if (id.isEmpty()) id = sha1(alias.getBytes(StandardCharsets.UTF_8)).substring(0, 16);
-                ca.put(new JSONObject().put("id", id).put("naam", NieuwsFeed.cut(naam.replaceAll("[\\p{Cntrl}\\p{Cf}]", " "), 160)));
+                ca.put(new JSONObject().put("id", id).put("naam", Tekst.kap(naam.replaceAll("[\\p{Cntrl}\\p{Cf}]", " "), 160)));
             }
             t.put("ca", ca);
         } catch (Throwable ignored) { }
@@ -506,10 +506,10 @@ final class BeveiligingScan {
             ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
             android.net.ProxyInfo px = cm == null ? null : cm.getDefaultProxy();
             String host = px == null ? null : px.getHost();
-            if (host != null && !host.isEmpty() && !"localhost".equals(host) && !"127.0.0.1".equals(host)) t.put("proxy", NieuwsFeed.cut(host, 100) + ":" + px.getPort());
+            if (host != null && !host.isEmpty() && !"localhost".equals(host) && !"127.0.0.1".equals(host)) t.put("proxy", Tekst.kap(host, 100) + ":" + px.getPort());
             else if (px != null && px.getPacFileUrl() != null && !android.net.Uri.EMPTY.equals(px.getPacFileUrl())) {
                 String pacHost = px.getPacFileUrl().getHost();
-                t.put("proxy", pacHost == null ? "PAC" : NieuwsFeed.cut(pacHost, 100));
+                t.put("proxy", pacHost == null ? "PAC" : Tekst.kap(pacHost, 100));
             } else if (cm != null) t.put("proxy", "");
             boolean vpn = false;
             if (cm != null) for (Network n : cm.getAllNetworks()) {
@@ -520,7 +520,7 @@ final class BeveiligingScan {
             if (Build.VERSION.SDK_INT >= 28 && cm != null && cm.getActiveNetwork() != null) {
                 LinkProperties lp = cm.getLinkProperties(cm.getActiveNetwork());
                 String dns = lp == null ? null : lp.getPrivateDnsServerName();
-                if (lp != null) t.put("dns", dns == null ? "" : NieuwsFeed.cut(dns, 120));
+                if (lp != null) t.put("dns", dns == null ? "" : Tekst.kap(dns, 120));
             }
         } catch (Throwable ignored) { }
         try {
@@ -680,7 +680,7 @@ final class BeveiligingScan {
                     if (gedeeld) { pkg = "uid:" + uid; naam = Taal.t(c, "Gedeeld door {n} apps", "n", ps.length); }
                     else if (ps != null && ps.length > 0) {
                         pkg = ps[0]; naam = pkg;
-                        try { ApplicationInfo ai = pm.getApplicationInfo(pkg, 0); naam = NieuwsFeed.cut(String.valueOf(pm.getApplicationLabel(ai)).replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim(), 60); systeem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0; } catch (Throwable ignored) { }
+                        try { ApplicationInfo ai = pm.getApplicationInfo(pkg, 0); naam = Tekst.kap(String.valueOf(pm.getApplicationLabel(ai)).replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim(), 60); systeem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0; } catch (Throwable ignored) { }
                     } else if (uid == android.app.usage.NetworkStats.Bucket.UID_REMOVED) { pkg = "uid:verwijderd"; naam = Taal.t(c, "Verwijderde apps"); }
                     else if (uid == android.app.usage.NetworkStats.Bucket.UID_TETHERING) { pkg = "uid:hotspot"; naam = Taal.t(c, "Hotspot"); }
                     else if (uid >= 10000) { pkg = "uid:" + uid; naam = Taal.t(c, "Onbekende app"); }

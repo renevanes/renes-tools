@@ -489,18 +489,18 @@ public class FeatureBridge {
         new Thread(Doorwerken.door("pdf-save", () -> {
             String r;
             try {
-                Uri tree = WaBackup.destUri(ctx);
+                Uri tree = DoelMap.destUri(ctx);
                 if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen), of gebruik Opslaan per bestand");
                 org.json.JSONArray l = new org.json.JSONArray(names);
-                WaBackup.Dest dest = new WaBackup.Dest(ctx.getContentResolver(), tree);
-                WaBackup.DestDir dir = dest.dir("PDF", true);
+                DoelMap.Dest dest = new DoelMap.Dest(ctx.getContentResolver(), tree);
+                DoelMap.DestDir dir = dest.dir("PDF", true);
                 int n = 0;
                 for (int i = 0; i < l.length(); i++) {
                     File f = PdfTools.output(ctx, l.getString(i));
                     String name = f.getName();
                     String ext = f.getName().endsWith(".jpg") ? ".jpg" : ".pdf";
                     for (int k = 2; dir.kids.containsKey(name); k++) name = f.getName().substring(0, f.getName().length() - ext.length()) + " (" + k + ")" + ext;
-                    Uri u = WaBackup.create(dest, dir.uri, PdfTools.mime(name), name);
+                    Uri u = DoelMap.create(dest, dir.uri, PdfTools.mime(name), name);
                     if (u == null) throw new Exception("Bestand maken lukt niet");
                     try (java.io.InputStream in = new java.io.FileInputStream(f); java.io.OutputStream o = ctx.getContentResolver().openOutputStream(u, "w")) {
                         if (o == null) throw new Exception("Opslaan lukt niet");

@@ -497,7 +497,7 @@ final class Nieuws {
         if (w != null) for (int i = 0; i < w.length(); i++) al.add(w.optString(i));
         int n = 0;
         for (String s : al) if (n++ < MAX_OUD_SITEMAP) uit.put(s);
-        Contacts.writeText(of, o.put("weg", uit).toString(), false);
+        TekstBestand.schrijf(of, o.put("weg", uit).toString(), false);
     }
 
     /** Hoeveel artikelen het archief van een bron houdt: bij een sitemap (alleen titel en begin) meer. */
@@ -535,18 +535,18 @@ final class Nieuws {
         for (int i = 0; i < l.size() && i < max; i++) { arr.put(l.get(i)); if (nieuw.contains(l.get(i).optString("id"))) bleef++; }
         JSONObject uit = new JSONObject().put("v", 1).put("artikelen", arr);
         if (o != null && o.has("weg")) uit.put("weg", o.get("weg"));
-        Contacts.writeText(of, uit.toString(), false);
+        TekstBestand.schrijf(of, uit.toString(), false);
         return bleef;
     }
 
     // ---------------------------------------------------------------- bestanden
 
     static JSONObject leesObject(File f) {
-        try { return f.isFile() ? new JSONObject(Contacts.readText(f, false)) : null; } catch (Exception e) { return null; }
+        try { return f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : null; } catch (Exception e) { return null; }
     }
 
     private static JSONArray leesLijst(File f) {
-        try { return f.isFile() ? new JSONArray(Contacts.readText(f, false)) : null; } catch (Exception e) { return null; }
+        try { return f.isFile() ? new JSONArray(TekstBestand.lees(f, false)) : null; } catch (Exception e) { return null; }
     }
 
     /** Schrijven; een bestaand bestand dat niet te lezen is, wordt eerst opzij gezet in plaats van overschreven. */
@@ -558,7 +558,7 @@ final class Nieuws {
             File opzij = new File(d, n.substring(0, n.length() - 5) + "-onleesbaar.json");
             if (!opzij.exists() && !f.renameTo(opzij)) throw new Fout(Taal.T("Opslaan lukt niet"));
         }
-        Contacts.writeText(f, s, false);
+        TekstBestand.schrijf(f, s, false);
     }
 
     // ---------------------------------------------------------------- bronnen
@@ -576,7 +576,7 @@ final class Nieuws {
         for (String[] s : STANDAARD) {
             boolean aan = st != null && st.has(s[0]) ? st.optBoolean(s[0]) : "1".equals(s[3]);
             JSONObject x = inst == null ? null : inst.optJSONObject(s[0]);
-            String naam = x == null ? "" : NieuwsFeed.cut(NieuwsFeed.regel(x.optString("naam")).trim(), 80), url = x == null ? "" : x.optString("url");
+            String naam = x == null ? "" : Tekst.kap(NieuwsFeed.regel(x.optString("naam")).trim(), 80), url = x == null ? "" : x.optString("url");
             JSONObject b = new JSONObject().put("id", s[0]).put("naam", naam.isEmpty() ? s[1] : naam).put("url", https(url) ? url : s[2])
                     .put("aan", aan).put("eigen", false).put("standaardNaam", s[1]).put("standaardUrl", s[2]);
             out.put(instellingen(b, x));
@@ -589,7 +589,7 @@ final class Nieuws {
             String id = e.optString("id"), url = e.optString("url");
             if (!id.startsWith("e") || !BRON_ID.matcher(id).matches() || !https(url) || !ids.add(id)) continue;
             String naam = NieuwsFeed.regel(e.optString("naam")).trim();
-            JSONObject b = new JSONObject().put("id", id).put("naam", NieuwsFeed.cut(naam.isEmpty() ? host(url) : naam, 80))
+            JSONObject b = new JSONObject().put("id", id).put("naam", Tekst.kap(naam.isEmpty() ? host(url) : naam, 80))
                     .put("url", url).put("aan", e.optBoolean("aan", true)).put("eigen", true);
             out.put(instellingen(b, inst == null ? null : inst.optJSONObject(id)));
         }
@@ -787,7 +787,7 @@ final class Nieuws {
             if (x == null) x = new JSONObject();
             boolean eigen = b.optBoolean("eigen"), andereFeed = false;
             if (in.has("naam")) {
-                String n = NieuwsFeed.cut(NieuwsFeed.regel(in.optString("naam")).trim(), 80);
+                String n = Tekst.kap(NieuwsFeed.regel(in.optString("naam")).trim(), 80);
                 if (eigen) b.put("naam", n.isEmpty() ? host(b.getString("url")) : n);
                 else if (n.isEmpty() || n.equals(st[1])) x.remove("naam"); else x.put("naam", n);
             }
@@ -895,7 +895,7 @@ final class Nieuws {
                 if (b.optBoolean("eigen")) eigen++;
             }
             if (eigen >= MAX_EIGEN) throw new Fout(Taal.fill(Taal.T("Je hebt al {n} eigen bronnen"), "n", MAX_EIGEN));
-            String naam = NieuwsFeed.cut(NieuwsFeed.regel(titel == null ? "" : titel), 80);
+            String naam = Tekst.kap(NieuwsFeed.regel(titel == null ? "" : titel), 80);
             // een eigen bron houdt zijn id als het adres verandert: een nieuwe bron met dat oude adres krijgt een ander id
             String id = "e" + Podcasts.hash(url);
             for (int n = 1; zoekBron(bs, id) != null && n < 100; n++) id = "e" + Podcasts.hash(url + "#" + n);
@@ -1366,39 +1366,8 @@ final class Nieuws {
         return w;
     }
 
-    /** Het toestel zelf, het thuisnetwerk of een ander niet-openbaar adres (ook achter een naam als 127.0.0.1.nip.io). */
-    static boolean intern(InetAddress a) {
-        if (a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress() || a.isMulticastAddress()) return true;
-        byte[] b = a.getAddress();
-        if (b.length == 4) {
-            int o = b[0] & 0xff, o2 = b[1] & 0xff;
-            // 0/8, 240/4 en hoger, 100.64/10 (provider-NAT), 198.18/15 (testnetwerken), 192.0.0/24 (IETF-protocollen)
-            return o == 0 || o >= 240 || (o == 100 && (o2 & 0xc0) == 64) || (o == 198 && (o2 & 0xfe) == 18) || (o == 192 && o2 == 0 && b[2] == 0);
-        }
-        if (b.length != 16) return true;
-        // Een IPv4-adres in IPv6: ::ffff:a.b.c.d en ::a.b.c.d (eerste 10 of 12 bytes nul), 64:ff9b::a.b.c.d (NAT64)
-        boolean nul = true;
-        for (int i = 0; i < 10 && nul; i++) nul = b[i] == 0;
-        boolean v4 = nul && ((b[10] == (byte) 0xff && b[11] == (byte) 0xff) || (b[10] == 0 && b[11] == 0));
-        boolean nat64 = b[0] == 0 && b[1] == 0x64 && b[2] == (byte) 0xff && b[3] == (byte) 0x9b;
-        for (int i = 4; i < 12 && nat64; i++) nat64 = b[i] == 0;
-        if (v4 || nat64) return intern4(Arrays.copyOfRange(b, 12, 16));
-        // 64:ff9b:1::/48 (NAT64 voor eigen gebruik): niet openbaar
-        if (b[0] == 0 && b[1] == 0x64 && b[2] == (byte) 0xff && b[3] == (byte) 0x9b && b[4] == 0 && b[5] == 1) return true;
-        // ::ffff:0:a.b.c.d (SIIT), 100::/64 (weggooien), 2001::/32 (Teredo) en 2001:db8::/32 (voorbeelden): geen nieuwssites
-        boolean acht = true; // de eerste 8 bytes na het begin (0 of 01 00) nul?
-        for (int i = 1; i < 8 && acht; i++) acht = b[i] == 0;
-        if (acht && b[0] == 0 && b[8] == (byte) 0xff && b[9] == (byte) 0xff && b[10] == 0 && b[11] == 0) return true;
-        if (acht && b[0] == 0x01) return true;
-        if (b[0] == 0x20 && b[1] == 0x01 && ((b[2] == 0 && b[3] == 0) || (b[2] == 0x0d && b[3] == (byte) 0xb8))) return true;
-        // 2002::/16 (6to4): het IPv4-adres staat in byte 2 t/m 5
-        if (b[0] == 0x20 && b[1] == 0x02) return intern4(Arrays.copyOfRange(b, 2, 6));
-        return (b[0] & 0xfe) == 0xfc;
-    }
-
-    private static boolean intern4(byte[] v4) {
-        try { return intern(InetAddress.getByAddress(v4)); } catch (Exception e) { return true; }
-    }
+    /** Het toestel zelf, het thuisnetwerk of een ander niet-openbaar adres: zie {@link NetAdres#intern}. */
+    static boolean intern(InetAddress a) { return NetAdres.intern(a); }
 
     /** Hoeveel tijd er nog is tot {@code tot}; voorbij = de site is te traag. */
     private static int rest(long tot) throws Fout {
@@ -1718,9 +1687,9 @@ final class Nieuws {
         }
         String titel = !ogT.isEmpty() ? ogT : !twT.isEmpty() ? twT : "";
         if (titel.isEmpty()) { Matcher t = TITLE.matcher(s); if (t.find()) titel = NieuwsFeed.ontsnap(t.group(1)); }
-        k.titel = NieuwsFeed.cut(NieuwsFeed.regel(titel).trim(), 300);
-        k.tekst = NieuwsFeed.cut(NieuwsFeed.regel(!ogD.isEmpty() ? ogD : !twD.isEmpty() ? twD : d).trim(), 2000);
-        k.auteur = NieuwsFeed.cut(NieuwsFeed.regel(auteur).trim(), 120);
+        k.titel = Tekst.kap(NieuwsFeed.regel(titel).trim(), 300);
+        k.tekst = Tekst.kap(NieuwsFeed.regel(!ogD.isEmpty() ? ogD : !twD.isEmpty() ? twD : d).trim(), 2000);
+        k.auteur = Tekst.kap(NieuwsFeed.regel(auteur).trim(), 120);
         k.beeld = paginaBeeld(html, basis);
         k.datum = NieuwsFeed.datum(tijd);
         return k;

@@ -35,7 +35,7 @@ final class AgendaStore {
             catch (Exception e) { return null; }
         }
         try {
-            JSONObject o = new JSONObject(Contacts.readText(f, false));
+            JSONObject o = new JSONObject(TekstBestand.lees(f, false));
             if (o.optInt("format", Agenda.FORMAAT) > Agenda.FORMAAT) return null;
             if (o.optJSONArray("items") == null) return null;
             return o;
@@ -102,7 +102,7 @@ final class AgendaStore {
         if (f.isFile() && lees(c) == null) return "onleesbaar";
         try {
             JSONObject o = new JSONObject().put("format", Agenda.FORMAAT).put("items", items);
-            Contacts.writeText(f, o.toString(), false);
+            TekstBestand.schrijf(f, o.toString(), false);
             return "";
         } catch (Exception e) { return "opslaan"; }
     }

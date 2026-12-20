@@ -235,7 +235,7 @@ final class AiMemory {
         try {
             File f = file(c);
             if (f.isFile()) {
-                JSONArray a = new JSONArray(Contacts.readText(f, false));
+                JSONArray a = new JSONArray(TekstBestand.lees(f, false));
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject o = a.optJSONObject(i);
                     if (o == null || o.optString("text").isEmpty()) continue;
@@ -255,7 +255,7 @@ final class AiMemory {
     private static void save(Context c) throws Exception {
         JSONArray a = new JSONArray();
         for (Item m : load(c)) a.put(new JSONObject().put("id", m.id).put("text", m.text).put("src", m.src).put("chat", m.chat).put("title", m.title).put("t", m.t).put("u", m.u));
-        Contacts.writeText(file(c), a.toString(), false);
+        TekstBestand.schrijf(file(c), a.toString(), false);
     }
 
     /** Nieuwste eerst. */

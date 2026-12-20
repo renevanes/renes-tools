@@ -2046,8 +2046,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 for (WaBackup.Source s : WaBackup.sources())
                     if (s.dir != null) src.put(new JSONObject().put("name", s.name).put("path", s.dir.getAbsolutePath()));
                 o.put("sources", src);
-                o.put("dest", WaBackup.destUri(ctx) != null);
-                o.put("destName", WaBackup.destName(ctx));
+                o.put("dest", DoelMap.destUri(ctx) != null);
+                o.put("destName", DoelMap.destName(ctx));
                 o.put("auto", p.getBoolean("auto", false));
                 o.put("autoCharging", p.getBoolean("autoCharging", true));
                 o.put("autoMode", p.getString("autoMode", "all"));
@@ -2080,7 +2080,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String waStart(String mode, String cats) {
             if (WaBackup.busy) return "Er loopt al een backup";
             if (!hasFilesAccess(ctx)) return "Geef eerst toegang tot bestanden";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map";
             if (cats == null || cats.trim().isEmpty()) return "Kies minstens één onderdeel";
             Intent i = new Intent(ctx, WaBackupService.class).setAction(WaBackupService.ACTION_BACKUP)
                     .putExtra("mode", mode).putExtra("cats", "all".equals(mode) ? WaBackup.ALL : cats);
@@ -2093,7 +2093,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String waRestore() {
             if (WaBackup.busy) return "Er loopt al een backup";
             if (!hasFilesAccess(ctx)) return "Geef eerst toegang tot bestanden";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst de map met de backup";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst de map met de backup";
             Intent i = new Intent(ctx, WaBackupService.class).setAction(WaBackupService.ACTION_RESTORE);
             try {
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
@@ -2114,7 +2114,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 o.put("auto", p.getBoolean("readableAuto", true));
                 o.put("hasDb", WaChats.dbFile(ctx).exists());
                 o.put("dbFrom", p.getLong("waDbFrom", 0));
-                o.put("dest", WaBackup.destUri(ctx) != null);
+                o.put("dest", DoelMap.destUri(ctx) != null);
                 o.put("contacts", ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED);
                 return o.toString();
             } catch (Exception e) { return "{}"; }
@@ -2296,7 +2296,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String trackExportBackup(String id) {
             File f = Tracks.byId(ctx, id);
             if (f == null) return "Route niet gevonden";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
             try { return Tracks.exportToBackup(ctx, f) ? "" : "Export mislukt"; }
             catch (Exception e) { return "Export mislukt: " + e.getMessage(); }
         }
@@ -2332,8 +2332,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             try {
                 JSONObject o = new JSONObject();
                 o.put("perm", smsHasPermission());
-                o.put("dest", WaBackup.destUri(ctx) != null);
-                o.put("destName", WaBackup.destName(ctx));
+                o.put("dest", DoelMap.destUri(ctx) != null);
+                o.put("destName", DoelMap.destName(ctx));
                 o.put("contacts", ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED);
                 o.put("lastExport", Sms.prefs(ctx).getLong("lastExport", 0));
                 o.put("lastCount", Sms.prefs(ctx).getInt("lastCount", 0));
@@ -2361,7 +2361,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String smsExport() {
             if (smsBusy) return "Er loopt al een export";
             if (!smsHasPermission()) return "Geef eerst toegang tot sms";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
             smsBusy = true;
             Sms.prefs(ctx).edit().putString("status", "{\"running\":true,\"done\":0,\"total\":0}").apply();
             new Thread(Doorwerken.door("sms-export", () -> {
@@ -2372,7 +2372,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                                 new JSONObject().put("running", true).put("done", done).put("total", total).toString()).apply(); } catch (Exception ignored) { }
                     });
                 } catch (Throwable e) {
-                    err = e instanceof SecurityException ? WaBackup.NO_ACCESS : e.getMessage() != null ? e.getMessage() : "Exporteren lukt niet. Controleer de vrije ruimte en kies je backup-map opnieuw.";
+                    err = e instanceof SecurityException ? DoelMap.NO_ACCESS : e.getMessage() != null ? e.getMessage() : "Exporteren lukt niet. Controleer de vrije ruimte en kies je backup-map opnieuw.";
                 } finally {
                     try {
                         JSONObject o = new JSONObject().put("running", false);
@@ -2403,7 +2403,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             try {
                 JSONObject o = new JSONObject();
                 o.put("perm", callsHasPermission());
-                o.put("dest", WaBackup.destUri(ctx) != null);
+                o.put("dest", DoelMap.destUri(ctx) != null);
                 o.put("contacts", ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED);
                 o.put("lastExport", Calls.prefs(ctx).getLong("lastExport", 0));
                 o.put("lastCount", Calls.prefs(ctx).getInt("lastCount", 0));
@@ -2419,7 +2419,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String callsExport(String filterJson) {
             if (callsBusy) return "Er loopt al een export";
             if (!callsHasPermission()) return "Geef eerst toegang tot de oproepgeschiedenis";
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map (Instellingen)";
             callsBusy = true;
             Calls.prefs(ctx).edit().putString("status", "{\"running\":true,\"done\":0,\"total\":0}").apply();
             new Thread(Doorwerken.door("calls-export", () -> {
@@ -2499,7 +2499,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             try { NotificationHistory.clear(ctx); return ""; } catch (Exception e) { return "Geschiedenis wissen lukt niet"; }
         }
         @JavascriptInterface public String historyExport() {
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map";
             if (NotificationHistory.exporting.get()) return "Er loopt al een meldingen-export";
             new Thread(Doorwerken.door("history-export", App.veilig(() -> {
                 String result;
@@ -2545,7 +2545,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 JSONObject o = new JSONObject();
                 o.put("perm", contactsRead());
                 o.put("write", ctx.checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED);
-                o.put("dest", WaBackup.destUri(ctx) != null);
+                o.put("dest", DoelMap.destUri(ctx) != null);
                 o.put("lastCheck", ctx.getSharedPreferences("contacts", Context.MODE_PRIVATE).getLong("lastCheck", 0));
                 return o.toString();
             } catch (Exception e) { return "{}"; }
@@ -2733,7 +2733,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         }
         @JavascriptInterface public String recorderExport(String id) {
             try { CallRecordings.resolve(ctx, id); } catch (Exception e) { return "Opname niet gevonden"; }
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map";
             new Thread(Doorwerken.door("recording-export", App.veilig(() -> {
                 String result;
                 try { CallRecordings.export(ctx, id); result = "✓ Opname geëxporteerd naar Gespreksopnames"; }
@@ -2751,7 +2751,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 o.put("supported", Transcribe.supported());
                 o.put("files", hasFilesAccess(ctx) || CallRecordings.hasRecordings(ctx));
                 o.put("calls", ctx.checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED);
-                o.put("dest", WaBackup.destUri(ctx) != null);
+                o.put("dest", DoelMap.destUri(ctx) != null);
                 o.put("folder", Transcribe.prefs(ctx).getString("folder", ""));
                 o.put("lang", Transcribe.prefs(ctx).getString("lang", "nl"));
                 Transcribe.Model act = Transcribe.activeModel(ctx);
@@ -2900,7 +2900,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String settingsInfo() {
             try {
                 JSONObject o = new JSONObject();
-                o.put("dest", WaBackup.destUri(ctx) != null).put("destName", WaBackup.destName(ctx));
+                o.put("dest", DoelMap.destUri(ctx) != null).put("destName", DoelMap.destName(ctx));
                 o.put("audd", musicTokenHint());
                 o.put("crashes", App.count(ctx));
                 o.put("lock", new JSONObject(lockState()));
@@ -3631,7 +3631,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 String st = Herstel.state(ctx);
                 String bl = Herstel.blocked(ctx);
                 return new JSONObject().put("state", st).put("pending", Herstel.NEW.equals(st)).put("after", Herstel.showList(ctx))
-                        .put("dest", WaBackup.destUri(ctx) != null).put("hasData", AppBackup.hasLocalData(ctx)).put("blocked", bl == null ? "" : bl).toString();
+                        .put("dest", DoelMap.destUri(ctx) != null).put("hasData", AppBackup.hasLocalData(ctx)).put("blocked", bl == null ? "" : bl).toString();
             } catch (Exception e) { return "{}"; }
         }
 
@@ -3655,7 +3655,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public void herstelScan() {
             new Thread(Doorwerken.door("herstel-scan", () -> {
                 String r;
-                try { r = Herstel.scan(ctx).toString(); } catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(WaBackup.folderMsg(ctx, e instanceof Exception ? (Exception) e : new Exception("Map niet te lezen"))) + "}"; }
+                try { r = Herstel.scan(ctx).toString(); } catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(DoelMap.folderMsg(ctx, e instanceof Exception ? (Exception) e : new Exception("Map niet te lezen"))) + "}"; }
                 a.js("onHerstelScan", r);
             }), "herstel-scan").start();
         }
@@ -3674,7 +3674,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             new Thread(Doorwerken.door("backupmap", () -> {
                 String r;
                 try { r = BackupMap.run(ctx, repair, false).toString(); }
-                catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(e instanceof Exception && WaBackup.accessErr((Exception) e) ? WaBackup.folderMsg(ctx, (Exception) e) : AppData.safeMsg(e, "Controleren mislukt")) + "}"; }
+                catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(e instanceof Exception && DoelMap.accessErr((Exception) e) ? DoelMap.folderMsg(ctx, (Exception) e) : AppData.safeMsg(e, "Controleren mislukt")) + "}"; }
                 a.js("onBackupMap", r);
             }), "backupmap").start();
         }
@@ -3684,7 +3684,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             new Thread(() -> {
                 String r;
                 try { r = HerstelLos.scan(ctx).toString(); }
-                catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(e instanceof Exception && WaBackup.accessErr((Exception) e) ? WaBackup.folderMsg(ctx, (Exception) e) : AppData.safeMsg(e, "Map niet te lezen")) + "}"; }
+                catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(e instanceof Exception && DoelMap.accessErr((Exception) e) ? DoelMap.folderMsg(ctx, (Exception) e) : AppData.safeMsg(e, "Map niet te lezen")) + "}"; }
                 a.js("onHerstelLosScan", r);
             }, "herstel-los-scan").start();
         }
@@ -3790,7 +3790,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
         /** Start alles nu; met withWa ook de WhatsApp-backup (die loopt in zijn eigen service). */
         @JavascriptInterface public String backupStart(boolean withWa) {
-            if (WaBackup.destUri(ctx) == null) return "Kies eerst een backup-map";
+            if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map";
             if (!AllBackup.tryBegin()) return "Er loopt al een backup";
             new Thread(Doorwerken.door("allbackup", App.veilig(() -> {
                 org.json.JSONObject r = AllBackup.run(ctx, false);
@@ -4063,9 +4063,9 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 JSONObject p = new JSONObject(podJson);
                 String feed = p.optString("feed");
                 if (!Podcasts.httpUrl(feed)) return "Geen geldige podcast";
-                JSONObject slim = new JSONObject().put("feed", feed).put("title", PodcastFeed.cut(p.optString("title", "Podcast"), 120))
+                JSONObject slim = new JSONObject().put("feed", feed).put("title", Tekst.kap(p.optString("title", "Podcast"), 120))
                         .put("id", Podcasts.podId(feed)).put("image", Podcasts.httpUrl(p.optString("image")) ? p.optString("image") : "")
-                        .put("author", PodcastFeed.cut(p.optString("author"), 120));
+                        .put("author", Tekst.kap(p.optString("author"), 120));
                 return Shortcuts.pin(ctx, "pod-" + Podcasts.podId(feed), slim.optString("title"), "podcasts", new JSONObject().put("pod", slim).toString(), "#6C3483", "🎧");
             } catch (Exception e) { return "Snelkoppeling maken lukt niet"; }
         }

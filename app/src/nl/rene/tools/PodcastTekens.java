@@ -42,7 +42,7 @@ final class PodcastTekens {
             // De hele beschrijvingen staan in de cache en komen bij het volgende ophalen terug: met oude tekens weg
             File[] lang = new File(c.getCacheDir(), "podcast-beschrijving").listFiles();
             if (lang != null) for (File f : lang) {
-                try { if (Contacts.readText(f, false).indexOf('&') >= 0 && f.delete()) n++; } catch (Exception ignored) { }
+                try { if (TekstBestand.lees(f, false).indexOf('&') >= 0 && f.delete()) n++; } catch (Exception ignored) { }
             }
             // De laatst gespeelde aflevering (speler na een herstart)
             String last = Podcasts.prefs(c).getString("last", null);
@@ -60,11 +60,11 @@ final class PodcastTekens {
     private static int bestand(File f) {
         try {
             if (!f.isFile()) return 0;
-            String tekst = Contacts.readText(f, false);
+            String tekst = TekstBestand.lees(f, false);
             if (tekst.indexOf('&') < 0) return 0;
             Object o = tekst.trim().startsWith("[") ? new JSONArray(tekst) : new JSONObject(tekst);
             if (!loop(o, 0)) return 0;
-            Contacts.writeText(f, o.toString(), false);
+            TekstBestand.schrijf(f, o.toString(), false);
             return 1;
         } catch (Exception e) { return 0; }
     }

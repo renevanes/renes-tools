@@ -137,7 +137,7 @@ final class PodcastDownloads {
     }
     private static void save(Context c, JSONObject o) {
         KEYS = keysOf(o);
-        try { Contacts.writeText(indexFile(c), o.toString(), false); } catch (Exception e) { App.log(c, "PODCAST", "downloads bewaren: " + e.getMessage()); }
+        try { TekstBestand.schrijf(indexFile(c), o.toString(), false); } catch (Exception e) { App.log(c, "PODCAST", "downloads bewaren: " + e.getMessage()); }
     }
     private static java.util.Set<String> keysOf(JSONObject o) {
         java.util.Set<String> s = new java.util.HashSet<>();

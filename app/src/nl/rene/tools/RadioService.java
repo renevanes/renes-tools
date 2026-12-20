@@ -140,7 +140,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         RadioService s = inst;
         Timeshift t = s == null ? null : s.ts;
         if (t == null) return "Dit kan alleen als terugspoelen aan staat (bij deze zender)";
-        android.net.Uri tree = WaBackup.destUri(c);
+        android.net.Uri tree = DoelMap.destUri(c);
         if (tree == null) return "Kies eerst een backup-map (Instellingen)";
         try {
             long to = t.live(), from = Math.max(t.oldest(), to - (long) seconds * t.rate());
@@ -148,9 +148,9 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             String name = "Radio";
             try { if (station != null) name = new JSONObject(station).optString("name", "Radio"); } catch (Exception ignored) { }
             String file = Sms.safeName(name) + "_" + new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", java.util.Locale.US).format(new java.util.Date()) + "." + t.ext();
-            WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-            WaBackup.DestDir dir = dest.dir("Radio", true);
-            android.net.Uri u = WaBackup.create(dest, dir.uri, "aac".equals(t.ext()) ? "audio/aac" : "audio/mpeg", file);
+            DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+            DoelMap.DestDir dir = dest.dir("Radio", true);
+            android.net.Uri u = DoelMap.create(dest, dir.uri, "aac".equals(t.ext()) ? "audio/aac" : "audio/mpeg", file);
             if (u == null) return "Bestand maken lukt niet";
             long n;
             try (java.io.OutputStream os = c.getContentResolver().openOutputStream(u, "w")) {

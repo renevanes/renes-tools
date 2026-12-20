@@ -140,7 +140,7 @@ final class Podcasts {
 
     static File cacheFile(Context c, String id) { return new File(dir(c), Restore.safeId(id, "p") + ".json"); }
 
-    static JSONObject readJson(File f) { try { return f.isFile() ? new JSONObject(Contacts.readText(f, false)) : null; } catch (Exception e) { return null; } }
+    static JSONObject readJson(File f) { try { return f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : null; } catch (Exception e) { return null; } }
 
     static JSONObject epJsonKey(String key, PodcastFeed.Episode e) throws Exception {
         return new JSONObject().put("key", key).put("guid", e.guid).put("title", e.title).put("url", e.url).put("type", e.type)
@@ -194,7 +194,7 @@ final class Podcasts {
         if (w != null && sum.equals(w[0]) && cf.isFile() && (Long) w[1] == cf.lastModified() && (Long) w[2] == cf.length()) {
             FETCHED.put(id, now); // niets veranderd: het bestand (en wat daaruit gelezen is) blijft staan
         } else {
-            Contacts.writeText(cf, o.toString(), false);
+            TekstBestand.schrijf(cf, o.toString(), false);
             WRITTEN.put(id, new Object[] { sum, cf.lastModified(), cf.length() });
             FETCHED.remove(id);
             LATEST.put(id, cf, latestFeed(pod, items)); // al in het geheugen: niet opnieuw lezen
@@ -241,11 +241,11 @@ final class Podcasts {
     static File subsFile(Context c) { return new File(dir(c), "abonnementen.json"); }
 
     static synchronized JSONArray subs(Context c) {
-        try { File f = subsFile(c); return f.isFile() ? new JSONArray(Contacts.readText(f, false)) : new JSONArray(); }
+        try { File f = subsFile(c); return f.isFile() ? new JSONArray(TekstBestand.lees(f, false)) : new JSONArray(); }
         catch (Exception e) { return new JSONArray(); }
     }
 
-    static synchronized void saveSubs(Context c, JSONArray a) throws Exception { Contacts.writeText(subsFile(c), a.toString(), false); }
+    static synchronized void saveSubs(Context c, JSONArray a) throws Exception { TekstBestand.schrijf(subsFile(c), a.toString(), false); }
 
     static boolean isSub(Context c, String id) {
         JSONArray a = subs(c);
@@ -439,7 +439,7 @@ final class Podcasts {
             if (lang.length() == 0) { f.delete(); LANG_GESCHREVEN.remove(id); return; }
             String tekst = lang.toString(), sum = hash(tekst);
             if (sum.equals(LANG_GESCHREVEN.get(id)) && f.isFile()) return;
-            Contacts.writeText(f, tekst, false);
+            TekstBestand.schrijf(f, tekst, false);
             LANG_GESCHREVEN.put(id, sum);
         } catch (Throwable e) { App.log(c, "PODCAST", "beschrijving bewaren mislukt: " + e.getClass().getSimpleName()); }
     }
@@ -511,7 +511,7 @@ final class Podcasts {
 
     private static JSONObject progLoaded(Context c) {
         if (progCache == null) {
-            try { File f = progressFile(c); progCache = f.isFile() ? new JSONObject(Contacts.readText(f, false)) : new JSONObject(); }
+            try { File f = progressFile(c); progCache = f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : new JSONObject(); }
             catch (Exception e) { progCache = new JSONObject(); }
         }
         return progCache;
@@ -596,7 +596,7 @@ final class Podcasts {
             try { Thread.sleep(1500); } catch (InterruptedException ignored) { } // wijzigingen even verzamelen
             String snap;
             synchronized (PROG) { progDirty = false; snap = progCache == null ? null : progCache.toString(); }
-            if (snap != null) try { Contacts.writeText(progressFile(app), snap, false); } catch (Exception ignored) { }
+            if (snap != null) try { TekstBestand.schrijf(progressFile(app), snap, false); } catch (Exception ignored) { }
         });
     }
 
@@ -608,7 +608,7 @@ final class Podcasts {
     }
 
     static synchronized JSONArray recent(Context c) {
-        try { File f = recentFile(c); return f.isFile() ? new JSONArray(Contacts.readText(f, false)) : new JSONArray(); }
+        try { File f = recentFile(c); return f.isFile() ? new JSONArray(TekstBestand.lees(f, false)) : new JSONArray(); }
         catch (Exception e) { return new JSONArray(); }
     }
 
@@ -628,7 +628,7 @@ final class Podcasts {
                 JSONObject r = a.optJSONObject(i);
                 if (r != null && !key.equals(r.optJSONObject("ep") == null ? "" : r.optJSONObject("ep").optString("key"))) out.put(r);
             }
-            Contacts.writeText(recentFile(c), out.toString(), false);
+            TekstBestand.schrijf(recentFile(c), out.toString(), false);
         } catch (Exception ignored) { }
     }
 
@@ -639,7 +639,7 @@ final class Podcasts {
                 JSONObject r = a.optJSONObject(i);
                 if (r != null && !key.equals(r.optJSONObject("ep") == null ? "" : r.optJSONObject("ep").optString("key"))) out.put(r);
             }
-            Contacts.writeText(recentFile(c), out.toString(), false);
+            TekstBestand.schrijf(recentFile(c), out.toString(), false);
         } catch (Exception ignored) { }
     }
 
@@ -662,12 +662,12 @@ final class Podcasts {
     static File queueFile(Context c) { return new File(dir(c), "hierna.json"); }
 
     static synchronized JSONArray queue(Context c) {
-        try { File f = queueFile(c); return f.isFile() ? new JSONArray(Contacts.readText(f, false)) : new JSONArray(); }
+        try { File f = queueFile(c); return f.isFile() ? new JSONArray(TekstBestand.lees(f, false)) : new JSONArray(); }
         catch (Exception e) { return new JSONArray(); }
     }
 
     private static synchronized void saveQueue(Context c, JSONArray a) {
-        try { Contacts.writeText(queueFile(c), a.toString(), false); } catch (Exception ignored) { }
+        try { TekstBestand.schrijf(queueFile(c), a.toString(), false); } catch (Exception ignored) { }
     }
 
     private static String keyOf(JSONObject r) { JSONObject e = r == null ? null : r.optJSONObject("ep"); return e == null ? "" : e.optString("key"); }
@@ -959,7 +959,7 @@ final class Podcasts {
         }
         // Verder luisteren en Hierna: alleen als die hier nog leeg zijn (niets wat je al deed overschrijven)
         JSONArray rec = cleanList(o.optJSONArray("recent"), 30);
-        if (rec.length() > 0 && recent(c).length() == 0) { Contacts.writeText(recentFile(c), rec.toString(), false); n += rec.length(); }
+        if (rec.length() > 0 && recent(c).length() == 0) { TekstBestand.schrijf(recentFile(c), rec.toString(), false); n += rec.length(); }
         JSONArray q = cleanList(o.optJSONArray("queue"), 200);
         if (q.length() > 0 && queue(c).length() == 0) { saveQueue(c, q); n += q.length(); }
         // Weggehaalde nieuwe afleveringen samenvoegen

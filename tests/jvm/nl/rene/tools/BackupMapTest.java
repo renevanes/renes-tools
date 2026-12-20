@@ -73,14 +73,14 @@ public class BackupMapTest {
         check(checked > 20, "alle vaste mappen nagelopen (" + checked + ")");
 
         // Dubbele namen: bestand boven map, nieuwste bestand, map met meeste inhoud, anders laagste id
-        WaBackup.Child f1 = new WaBackup.Child("b", 10, 100, false), f2 = new WaBackup.Child("a", 10, 200, false);
-        check(WaBackup.better(f2, f1, null) && !WaBackup.better(f1, f2, null), "nieuwste bestand telt");
-        WaBackup.Child d1 = new WaBackup.Child("x", 0, 0, true), d2 = new WaBackup.Child("y", 0, 0, true);
+        DoelMap.Child f1 = new DoelMap.Child("b", 10, 100, false), f2 = new DoelMap.Child("a", 10, 200, false);
+        check(DoelMap.better(f2, f1, null) && !DoelMap.better(f1, f2, null), "nieuwste bestand telt");
+        DoelMap.Child d1 = new DoelMap.Child("x", 0, 0, true), d2 = new DoelMap.Child("y", 0, 0, true);
         Map<String, Integer> sizes = new HashMap<>(); sizes.put("x", 2); sizes.put("y", 40);
-        check(WaBackup.better(d2, d1, sizes), "map met de meeste inhoud telt");
+        check(DoelMap.better(d2, d1, sizes), "map met de meeste inhoud telt");
         sizes.put("y", 2);
-        check(WaBackup.better(d1, d2, sizes) && !WaBackup.better(d2, d1, sizes), "gelijk: altijd dezelfde (laagste id)");
-        check(WaBackup.better(d1, f1, sizes) && !WaBackup.better(f1, d1, sizes), "map boven bestand met dezelfde naam (de backup staat in de map)");
+        check(DoelMap.better(d1, d2, sizes) && !DoelMap.better(d2, d1, sizes), "gelijk: altijd dezelfde (laagste id)");
+        check(DoelMap.better(d1, f1, sizes) && !DoelMap.better(f1, d1, sizes), "map boven bestand met dezelfde naam (de backup staat in de map)");
         check("notities.json".equals(BackupMap.realName("notities.json.rt-tmp")) && "a.jpg".equals(BackupMap.realName("a.jpg.rt-part")) && "x.json".equals(BackupMap.realName("x.json.rt-old")), "echte naam bij tijdelijke namen");
         check(BackupMap.realName("backup-1.rtb.part") == null && BackupMap.realName("notities.json") == null, "archieven en gewone bestanden: geen tijdelijke naam");
         check(BackupMap.ours("", "Notities") && BackupMap.ours("", BackupMap.MARKER) && !BackupMap.ours("", "Mijn foto's") && BackupMap.ours("Notities", "iets"), "bovenin alleen eigen mappen en bestanden");

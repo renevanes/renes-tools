@@ -173,7 +173,7 @@ final class BackupMap {
 
     /** Zelfde, maar uiterlijk klaar om tot (System.currentTimeMillis; 0 = de gewone tijd): binnen de tijd die Android de nachtelijke taak geeft. */
     static JSONObject run(Context c, boolean repair, boolean auto, long tot) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         if (!RUNNING.compareAndSet(false, true)) throw new Exception(Taal.T("De backup-map wordt al gecontroleerd"));
         boolean began = false, gezet = false;
@@ -205,10 +205,10 @@ final class BackupMap {
                 if (prefs(c).getLong("bezig", 0) > 0) App.log(c, "BACKUP", "backup-map opruimen vorige keer niet afgemaakt (app gestopt)");
                 gezet = prefs(c).edit().putLong("bezig", System.currentTimeMillis()).commit();
             }
-            WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-            WaBackup.DestDir root = dest.root();
+            DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+            DoelMap.DestDir root = dest.root();
             walk(dest, root, "", 0, r, repair, deadline);
-            for (Map.Entry<String, WaBackup.Child> e : root.kids.entrySet())
+            for (Map.Entry<String, DoelMap.Child> e : root.kids.entrySet())
                 if (e.getValue().dir && !known(e.getKey())) r.unknown.put(e.getKey());
             if (repair && !r.stopped) {
                 migrate(c, dest, root, r);
@@ -344,14 +344,14 @@ final class BackupMap {
         return vol ? "vooraan" : "bewaar";
     }
 
-    static Uri doc(WaBackup.Dest dest, String id) { return DocumentsContract.buildDocumentUriUsingTree(dest.tree, id); }
+    static Uri doc(DoelMap.Dest dest, String id) { return DocumentsContract.buildDocumentUriUsingTree(dest.tree, id); }
 
-    static WaBackup.DestDir sub(WaBackup.Dest dest, WaBackup.Child ch, String path) throws Exception {
+    static DoelMap.DestDir sub(DoelMap.Dest dest, DoelMap.Child ch, String path) throws Exception {
         return sub(dest, ch, path, false);
     }
 
-    private static WaBackup.DestDir sub(WaBackup.Dest dest, WaBackup.Child ch, String path, boolean auto) throws Exception {
-        WaBackup.DestDir d = new WaBackup.DestDir();
+    private static DoelMap.DestDir sub(DoelMap.Dest dest, DoelMap.Child ch, String path, boolean auto) throws Exception {
+        DoelMap.DestDir d = new DoelMap.DestDir();
         d.uri = doc(dest, ch.docId);
         d.path = path;
         // Een gewone automatische scan houdt tijd over voor andere mappen. Een onvolledige lijst wordt altijd geweigerd.
@@ -365,16 +365,16 @@ final class BackupMap {
     static boolean ours(String path, String name) { return !path.isEmpty() || known(name) || MARKER.equals(name); }
 
     /** Een map loopt hij na (d is al ingelezen, door root() of sub()). */
-    static void walk(WaBackup.Dest dest, WaBackup.DestDir d, String path, int depth, Report r, boolean repair, long deadline) throws Exception {
+    static void walk(DoelMap.Dest dest, DoelMap.DestDir d, String path, int depth, Report r, boolean repair, long deadline) throws Exception {
         if (halt(r, deadline) || depth > MAX_DEPTH) return;
         current = path;
         // 1. Dubbele namen
         boolean changed = false;
-        for (Map.Entry<String, List<WaBackup.Child>> e : new ArrayList<>(d.dups.entrySet())) {
+        for (Map.Entry<String, List<DoelMap.Child>> e : new ArrayList<>(d.dups.entrySet())) {
             String name = e.getKey(), p = join(path, name);
             if (!ours(path, name)) continue;
-            WaBackup.Child keep = d.kids.get(name);
-            for (WaBackup.Child x : e.getValue()) {
+            DoelMap.Child keep = d.kids.get(name);
+            for (DoelMap.Child x : e.getValue()) {
                 if (x.docId.equals(keep.docId)) continue;
                 if (halt(r, deadline)) return;
                 try {
@@ -382,9 +382,9 @@ final class BackupMap {
                         r.dupDirs++;
                         boolean merged = false;
                         if (repair) {
-                            WaBackup.FOLDER_LOCK.lock(); // niemand maakt intussen mappen in wat we samenvoegen
+                            DoelMap.FOLDER_LOCK.lock(); // niemand maakt intussen mappen in wat we samenvoegen
                             try { merged = mergeDir(dest, sub(dest, keep, p), x, p, r, deadline); if (merged) r.merged++; }
-                            finally { WaBackup.FOLDER_LOCK.unlock(); }
+                            finally { DoelMap.FOLDER_LOCK.unlock(); }
                             changed = true;
                         }
                         r.item(p, Taal.T("Dubbele map"), merged);
@@ -409,9 +409,9 @@ final class BackupMap {
         // 2. Achtergebleven tijdelijke bestanden (zoals Sms.open en WaBackup ze zelf zouden herstellen; nooit de laatste kopie weg)
         long old = System.currentTimeMillis() - TEMP_AGE;
         boolean tmpChanged = false;
-        for (Map.Entry<String, WaBackup.Child> e : new ArrayList<>(d.kids.entrySet())) {
+        for (Map.Entry<String, DoelMap.Child> e : new ArrayList<>(d.kids.entrySet())) {
             String name = e.getKey();
-            WaBackup.Child ch = e.getValue();
+            DoelMap.Child ch = e.getValue();
             if (ch.dir || !ours(path, name)) continue;
             String real = realName(name);
             if (real == null || ch.mod <= 0 || ch.mod > old) continue;
@@ -426,8 +426,8 @@ final class BackupMap {
         if (tmpChanged) dest.list(d);
         // 3. Verder naar binnen (bovenin alleen de eigen mappen). Lukt één map niet (Google Drive blijft laden), dan de
         //    rest gewoon wel: anders kwam het opruimen nooit verder dan die ene map.
-        for (Map.Entry<String, WaBackup.Child> e : new ArrayList<>(d.kids.entrySet())) {
-            WaBackup.Child ch = e.getValue();
+        for (Map.Entry<String, DoelMap.Child> e : new ArrayList<>(d.kids.entrySet())) {
+            DoelMap.Child ch = e.getValue();
             if (!ours(path, e.getKey())) continue;
             if (ch.dir) {
                 r.dirs++;
@@ -461,13 +461,13 @@ final class BackupMap {
      *   (kan compleet zijn; de backup maakt x vanzelf opnieuw).
      */
     /** Geeft true als er echt iets veranderde. */
-    static boolean fixTemp(WaBackup.Dest dest, WaBackup.DestDir d, String name, WaBackup.Child ch, String real) throws Exception {
+    static boolean fixTemp(DoelMap.Dest dest, DoelMap.DestDir d, String name, DoelMap.Child ch, String real) throws Exception {
         // x, x.rt-tmp en x.rt-old samen: de backup stopte midden in het vervangen. Dan niets aanraken; dat herstelt de
         // app zelf goed bij de volgende backup van dat onderdeel (Sms.open: het onvolledige x weg, het oude terug).
         if (d.kids.containsKey(real + ".rt-old") && d.kids.containsKey(real + ".rt-tmp")) return false;
         boolean hasReal = d.kids.containsKey(real) && !d.kids.get(real).dir;
         if (name.endsWith(".rt-old")) {
-            if (!hasReal) { if (WaBackup.rename(dest, doc(dest, ch.docId), real) == null) throw new Exception("hernoemen"); }
+            if (!hasReal) { if (DoelMap.rename(dest, doc(dest, ch.docId), real) == null) throw new Exception("hernoemen"); }
             else renameAside(dest, d, ch, real);
             return true;
         }
@@ -477,26 +477,26 @@ final class BackupMap {
     }
 
     /** Alles uit de dubbele map 'from' naar 'into'; daarna de lege map weg. Geeft true als alles over is. */
-    static boolean mergeDir(WaBackup.Dest dest, WaBackup.DestDir into, WaBackup.Child from, String path, Report r, long deadline) throws Exception {
+    static boolean mergeDir(DoelMap.Dest dest, DoelMap.DestDir into, DoelMap.Child from, String path, Report r, long deadline) throws Exception {
         if (halt(r, deadline)) return false;
-        WaBackup.DestDir src = sub(dest, from, path);
-        List<WaBackup.Child> all = new ArrayList<>();
-        for (Map.Entry<String, WaBackup.Child> e : src.kids.entrySet()) {
-            List<WaBackup.Child> d = src.dups.get(e.getKey());
+        DoelMap.DestDir src = sub(dest, from, path);
+        List<DoelMap.Child> all = new ArrayList<>();
+        for (Map.Entry<String, DoelMap.Child> e : src.kids.entrySet()) {
+            List<DoelMap.Child> d = src.dups.get(e.getKey());
             if (d != null) all.addAll(d); else all.add(e.getValue());
         }
         int done = 0;
-        for (WaBackup.Child x : all) {
+        for (DoelMap.Child x : all) {
             if (halt(r, deadline)) return false;
             String name = name(dest, x);
             if (name == null) continue;
-            WaBackup.Child there = into.kids.get(name);
+            DoelMap.Child there = into.kids.get(name);
             String p = join(path, name);
             if (x.dir && there != null && there.dir) { if (mergeDir(dest, sub(dest, there, p), x, p, r, deadline)) done++; continue; }
             if (!x.dir && there != null && !there.dir && (blokGelijk(name, there, x) || same(dest, there, x))) { delete(dest, x); r.removed++; done++; continue; }
             String to = there == null ? name : WaBackup.versionName(name, into); // botst: als oude versie erbij
             Uri u = move(dest, x, src, into, to, p, r, deadline);
-            if (u != null) { into.kids.put(to, new WaBackup.Child(DocumentsContract.getDocumentId(u), x.size, x.mod, x.dir)); done++; }
+            if (u != null) { into.kids.put(to, new DoelMap.Child(DocumentsContract.getDocumentId(u), x.size, x.mod, x.dir)); done++; }
         }
         // Pas weg als hij echt leeg is: twee keer opnieuw ingelezen (Google Drive kan nog bezig zijn of achterlopen),
         // en alles wat erin stond is verwerkt. Anders blijft hij staan (de volgende keer verder).
@@ -512,29 +512,29 @@ final class BackupMap {
         return true;
     }
 
-    static String name(WaBackup.Dest dest, WaBackup.Child x) {
+    static String name(DoelMap.Dest dest, DoelMap.Child x) {
         try (android.database.Cursor c = dest.cr.query(doc(dest, x.docId), new String[]{Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
             return c != null && c.moveToFirst() ? c.getString(0) : null;
         } catch (Exception e) { return null; }
     }
 
     /** Verplaatsen; kan de mappen-app dat niet, dan kopiëren en daarna pas het origineel weg. Geeft het nieuwe adres (null = nog niet klaar). */
-    static Uri move(WaBackup.Dest dest, WaBackup.Child x, WaBackup.DestDir from, WaBackup.DestDir into, String to, String path, Report r, long deadline) throws Exception {
+    static Uri move(DoelMap.Dest dest, DoelMap.Child x, DoelMap.DestDir from, DoelMap.DestDir into, String to, String path, Report r, long deadline) throws Exception {
         Uri moved = null;
         try { moved = DocumentsContract.moveDocument(dest.cr, doc(dest, x.docId), from.uri, into.uri); }
         catch (Exception ignored) { } // niet ondersteund
         if (moved != null) {
-            moved = WaBackup.inTree(dest.tree, moved);
-            String now = name(dest, new WaBackup.Child(DocumentsContract.getDocumentId(moved), 0, 0, x.dir));
-            if (now != null && !now.equals(to)) { Uri rn = WaBackup.rename(dest, moved, to); if (rn != null) moved = rn; }
+            moved = DoelMap.inTree(dest.tree, moved);
+            String now = name(dest, new DoelMap.Child(DocumentsContract.getDocumentId(moved), 0, 0, x.dir));
+            if (now != null && !now.equals(to)) { Uri rn = DoelMap.rename(dest, moved, to); if (rn != null) moved = rn; }
             return moved;
         }
         if (x.dir) {
-            WaBackup.Child made = WaBackup.createDir(dest, into, to);
+            DoelMap.Child made = DoelMap.createDir(dest, into, to);
             if (made == null || !made.dir) throw new Exception("Map maken lukt niet: " + to);
             return mergeDir(dest, sub(dest, made, path), x, path, r, deadline) ? doc(dest, made.docId) : null;
         }
-        Uri tmp = WaBackup.create(dest, into.uri, "application/octet-stream", to + ".rt-part");
+        Uri tmp = DoelMap.create(dest, into.uri, "application/octet-stream", to + ".rt-part");
         if (tmp == null) throw new Exception("Kopiëren lukt niet: " + to);
         long n = 0;
         Uri done;
@@ -546,7 +546,7 @@ final class BackupMap {
                 while ((k = in.read(b)) > 0) { o.write(b, 0, k); n += k; }
             }
             if (x.size >= 0 && n != x.size) throw new Exception("Kopie onvolledig: " + to);
-            done = WaBackup.rename(dest, tmp, to);
+            done = DoelMap.rename(dest, tmp, to);
             if (done == null) throw new Exception("Hernoemen lukt niet: " + to);
         } catch (Exception e) {
             try { DocumentsContract.deleteDocument(dest.cr, tmp); } catch (Exception ignored) { }
@@ -556,14 +556,14 @@ final class BackupMap {
         return done;
     }
 
-    static void delete(WaBackup.Dest dest, WaBackup.Child x) throws Exception {
+    static void delete(DoelMap.Dest dest, DoelMap.Child x) throws Exception {
         if (!DocumentsContract.deleteDocument(dest.cr, doc(dest, x.docId))) throw new Exception("Verwijderen geweigerd");
     }
 
     /** Een dubbel bestand (of de map naast een bestand) als oude versie ernaast: naam~jjjjmmdd. */
-    static void renameAside(WaBackup.Dest dest, WaBackup.DestDir d, WaBackup.Child x, String name) throws Exception {
+    static void renameAside(DoelMap.Dest dest, DoelMap.DestDir d, DoelMap.Child x, String name) throws Exception {
         String to = WaBackup.versionName(name, d);
-        if (WaBackup.rename(dest, doc(dest, x.docId), to) == null) throw new Exception("Hernoemen lukt niet: " + name);
+        if (DoelMap.rename(dest, doc(dest, x.docId), to) == null) throw new Exception("Hernoemen lukt niet: " + name);
         d.kids.put(to, x);
     }
 
@@ -571,17 +571,17 @@ final class BackupMap {
      * Twee keer hetzelfde grote bestand van de versleutelde backup (Versleuteld/Grote bestanden): de naam hangt af van de
      * inhoud, dus zelfde naam en zelfde grootte = dezelfde inhoud (de versleutelde bytes verschillen wel: eigen nonce).
      */
-    static boolean blokGelijk(String name, WaBackup.Child a, WaBackup.Child b) {
+    static boolean blokGelijk(String name, DoelMap.Child a, DoelMap.Child b) {
         return Blokken.kid(name) != null && !a.dir && !b.dir && a.size > 0 && a.size == b.size;
     }
 
     /** Zelfde inhoud? Alleen bij gelijke grootte, en tot 32 MB echt nagelezen (anders voor de zekerheid: verschillend). */
-    static boolean same(WaBackup.Dest dest, WaBackup.Child a, WaBackup.Child b) {
+    static boolean same(DoelMap.Dest dest, DoelMap.Child a, DoelMap.Child b) {
         if (a.dir || b.dir || a.size < 0 || a.size != b.size || a.size > HASH_MAX) return false;
         try { return MessageDigest.isEqual(sha(dest, a), sha(dest, b)); } catch (Exception e) { return false; }
     }
 
-    static byte[] sha(WaBackup.Dest dest, WaBackup.Child x) throws Exception {
+    static byte[] sha(DoelMap.Dest dest, DoelMap.Child x) throws Exception {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         try (InputStream in = dest.cr.openInputStream(doc(dest, x.docId))) {
             if (in == null) throw new Exception("niet te lezen");
@@ -598,12 +598,12 @@ final class BackupMap {
      * wordt gezet zodra een ronde helemaal nagelopen is, ook met fouten. Krijgt dit echte inhoud, laat het dan teruggeven
      * of het lukte en zet doneVersion alleen dan.
      */
-    static void migrate(Context c, WaBackup.Dest dest, WaBackup.DestDir root, Report r) {
+    static void migrate(Context c, DoelMap.Dest dest, DoelMap.DestDir root, Report r) {
         // Voorbeeld voor later: map "Oud" → "Nieuw": samenvoegen met mergeDir, dan VERSION omhoog.
     }
 
     /** backup-map.json bovenin: welke indeling, en wanneer er voor het laatst is opgeruimd. */
-    static void writeMarker(WaBackup.Dest dest, WaBackup.DestDir root, Report r) {
+    static void writeMarker(DoelMap.Dest dest, DoelMap.DestDir root, Report r) {
         try {
             JSONArray parts = new JSONArray();
             for (String[] k : KNOWN) parts.put(new JSONObject().put("map", k[0]).put("onderdeel", k[1]));
@@ -634,7 +634,7 @@ final class BackupMap {
 
     /** Na de nachtelijke backup: opruimen als dat aan staat. */
     static void nightly(Context c, long tot) {
-        if (!auto(c) || WaBackup.destUri(c) == null || Herstel.blocked(c) != null) return;
+        if (!auto(c) || DoelMap.destUri(c) == null || Herstel.blocked(c) != null) return;
         if (tot > 0 && tot - System.currentTimeMillis() < 60_000L) return; // geen tijd meer: de volgende nacht
         try { run(c, true, true, tot); } catch (Throwable t) { App.log(c, "BACKUP", nietBegonnen("backup-map opruimen", t)); }
     }
@@ -654,7 +654,7 @@ final class BackupMap {
                 Thread.sleep(90_000); // het opstarten niet ophouden
                 if (prefs(app).getInt("doneVersion", 0) >= VERSION) return;
                 if (!onceMag(voortgang(app).getLong("onceTry", 0), System.currentTimeMillis())) return;
-                if (!auto(app) || WaBackup.destUri(app) == null || Herstel.blocked(app) != null || busy() != null) return;
+                if (!auto(app) || DoelMap.destUri(app) == null || Herstel.blocked(app) != null || busy() != null) return;
                 voortgang(app).edit().putLong("onceTry", System.currentTimeMillis()).apply();
                 run(app, true, true); // gaat 's nachts verder binnen de nachtelijke taak (AllBackupJob)
             } catch (Throwable t) { App.log(app, "BACKUP", nietBegonnen("backup-map eerste keer", t)); }
@@ -664,7 +664,7 @@ final class BackupMap {
     static String stateJson(Context c) {
         try {
             JSONObject o = new JSONObject().put("running", RUNNING.get()).put("current", current).put("auto", auto(c))
-                    .put("dest", WaBackup.destUri(c) != null).put("version", VERSION).put("done", prefs(c).getInt("doneVersion", 0) >= VERSION);
+                    .put("dest", DoelMap.destUri(c) != null).put("version", VERSION).put("done", prefs(c).getInt("doneVersion", 0) >= VERSION);
             String last = prefs(c).getString("last", null);
             if (last != null) o.put("last", new JSONObject(last));
             return o.toString();

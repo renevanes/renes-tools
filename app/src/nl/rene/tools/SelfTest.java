@@ -119,14 +119,14 @@ final class SelfTest {
     /** Maakt een klein testbestand in de backup-map en haalt het weer weg. */
     static JSONObject backupFolder(Context c) {
         String name = "Backup-map";
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) return item("dest", name, "warn", "Nog geen backup-map gekozen.", "dest");
         Uri f = null;
-        WaBackup.Dest dest = null;
+        DoelMap.Dest dest = null;
         try {
-            dest = new WaBackup.Dest(c.getContentResolver(), tree);
-            WaBackup.DestDir dir = dest.root();
-            f = WaBackup.create(dest, dir.uri, "text/plain", "tools-zelftest.txt");
+            dest = new DoelMap.Dest(c.getContentResolver(), tree);
+            DoelMap.DestDir dir = dest.root();
+            f = DoelMap.create(dest, dir.uri, "text/plain", "tools-zelftest.txt");
             if (f == null) throw new Exception("bestand maken lukt niet");
             try (OutputStream o = dest.cr.openOutputStream(f, "w")) {
                 if (o == null) throw new Exception("bestand openen lukt niet");
@@ -135,7 +135,7 @@ final class SelfTest {
             Uri done = f;
             f = null;
             DocumentsContract.deleteDocument(dest.cr, done);
-            return item("dest", name, "ok", "Schrijven lukt in " + WaBackup.destName(c) + ".", null);
+            return item("dest", name, "ok", "Schrijven lukt in " + DoelMap.destName(c) + ".", null);
         } catch (Exception e) {
             return item("dest", name, "fail", "Schrijven lukt niet (" + e.getMessage() + "). Kies de map opnieuw; is de USB-stick of SD-kaart aangesloten?", "dest");
         } finally {

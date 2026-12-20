@@ -164,7 +164,7 @@ final class ToolData {
 
     /** Schrijft Toolgegevens/toolgegevens.json; geeft het aantal instellingen + bestanden, -1 als er niets is. */
     static int export(Context c) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         JSONObject prefs = new JSONObject();
         int n = 0;
@@ -189,8 +189,8 @@ final class ToolData {
             if (px != py) return px - py;
             return Long.compare(new File(root, x).length(), new File(root, y).length());
         });
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         JSONArray skipped = new JSONArray();
         long total = 0;
         try (Sms.Out w = Sms.open(dest, dir, FILE, "application/json")) {

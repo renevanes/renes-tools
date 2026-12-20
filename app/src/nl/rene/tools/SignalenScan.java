@@ -72,7 +72,7 @@ final class SignalenScan {
         if (titel.isEmpty()) titel = Signalen.slak(link[0]);
         String[] d = Signalen.datum(titel + ". " + kop + " " + tekst, vandaag);
         return new JSONObject().put("id", Signalen.itemId(link[0])).put("bron", bron.optString("id")).put("bronNaam", bron.optString("naam"))
-                .put("titel", NieuwsFeed.cut(titel, 300)).put("tekst", !kop.isEmpty() && !tekst.contains(kop) ? kop + (tekst.isEmpty() ? "" : "\n\n" + tekst) : tekst)
+                .put("titel", Tekst.kap(titel, 300)).put("tekst", !kop.isEmpty() && !tekst.contains(kop) ? kop + (tekst.isEmpty() ? "" : "\n\n" + tekst) : tekst)
                 .put("link", link[0]).put("gevonden", nu).put("dag", d[0]).put("tijd", d[1]).put("status", "nieuw").put("later", 0).put("gemeld", false);
     }
 

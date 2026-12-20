@@ -61,7 +61,7 @@ final class McpServers {
     }
 
     static synchronized void bewaar(Context c, JSONObject d) throws Exception {
-        Contacts.writeText(bestand(c), normaal(d).toString(), false);
+        TekstBestand.schrijf(bestand(c), normaal(d).toString(), false);
     }
 
     /** Alleen bekende velden, met grenzen: {versie, eigen:[{id,naam,url}], uit:{server:[tool]}, zoek:{server:tool}}. */
@@ -174,12 +174,12 @@ final class McpServers {
 
     /** {t, server:{name,version,title}, uitleg, tools:[…], fout, ft}; leeg als er nog niets is. */
     static synchronized JSONObject cache(Context c, String id) {
-        try { File f = cacheBestand(c, id); if (f.exists()) return new JSONObject(Contacts.readText(f, false)); } catch (Throwable ignored) { }
+        try { File f = cacheBestand(c, id); if (f.exists()) return new JSONObject(TekstBestand.lees(f, false)); } catch (Throwable ignored) { }
         return new JSONObject();
     }
 
     static synchronized void zetCache(Context c, String id, JSONObject o) {
-        try { Contacts.writeText(cacheBestand(c, id), o.toString(), false); } catch (Throwable ignored) { }
+        try { TekstBestand.schrijf(cacheBestand(c, id), o.toString(), false); } catch (Throwable ignored) { }
     }
 
     static synchronized void wisCache(Context c, String id) { cacheBestand(c, id).delete(); }

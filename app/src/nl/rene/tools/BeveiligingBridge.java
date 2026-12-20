@@ -257,7 +257,7 @@ public class BeveiligingBridge extends CpapBridge {
                     .put("namen", log.aantalNamen());
             synchronized (log) { o.put("apps", log.apps.size()); }
             String naam = vastePriveDns();
-            o.put("privedns", naam == null ? "" : NieuwsFeed.cut(naam, 120));
+            o.put("privedns", naam == null ? "" : Tekst.kap(naam, 120));
             int[] g = DnsWachtTunnel.gebruik(ctx).telling(System.currentTimeMillis());
             o.put("gebruik", new JSONArray().put(g[0]).put(g[1]));
             return o.toString();

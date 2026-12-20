@@ -448,9 +448,9 @@ final class Kluis {
         if (l.length() == 0) return -1;
         // Nooit onversleuteld naar de backup-map; zonder versleutelde backup is de kluis na een nieuwe telefoon weg: dat melden
         if (!Secure.on(c)) throw new Exception("Alleen mee in een versleutelde backup: zet Versleutelen aan");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
         if (dest.zip == null) return -1;
-        WaBackup.DestDir dir = dest.dir("Kluis", true);
+        DoelMap.DestDir dir = dest.dir("Kluis", true);
         int n = 0, bad = 0;
         JSONArray metadata=new JSONArray();
         File tmp = new File(c.getCacheDir(), "kluis-backup.tmp");

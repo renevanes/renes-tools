@@ -138,14 +138,14 @@ final class Betalen {
         File f = new File(map(c), "betalingen.json");
         try {
             if (!f.isFile()) return new JSONObject().put("format", FORMAAT);
-            JSONObject o = new JSONObject(Contacts.readText(f, false));
+            JSONObject o = new JSONObject(TekstBestand.lees(f, false));
             return o.optInt("format", FORMAAT) > FORMAAT ? null : o;
         } catch (Exception e) { return null; }
     }
 
     private static void schrijf(Context c, JSONObject o) throws Exception {
         o.put("format", FORMAAT);
-        Contacts.writeText(new File(map(c), "betalingen.json"), o.toString(), false); // eerst een .tmp, dan hernoemen
+        TekstBestand.schrijf(new File(map(c), "betalingen.json"), o.toString(), false); // eerst een .tmp, dan hernoemen
     }
 
     private static JSONObject open(Context c) throws Fout {

@@ -111,7 +111,7 @@ final class SpotifyLib {
     }
 
     static JSONObject read(File f) {
-        try { return f.isFile() ? new JSONObject(Contacts.readText(f, true)) : null; } catch (Exception e) { return null; }
+        try { return f.isFile() ? new JSONObject(TekstBestand.lees(f, true)) : null; } catch (Exception e) { return null; }
     }
 
     static List<SpotifyDiff.T> stored(Context c, String kind) {
@@ -142,8 +142,8 @@ final class SpotifyLib {
             if (ext != null) p.put("url", ext.optString("spotify"));
             JSONArray imgs = me.optJSONArray("images");
             if (imgs != null && imgs.length() > 0 && imgs.optJSONObject(0) != null) p.put("foto", imgs.optJSONObject(0).optString("url"));
-            Contacts.writeText(profileFile(c), p.put("t", System.currentTimeMillis()).toString(), true);
-        } catch (Spotify.Scope s) { relink = true; } catch (Exception e) { if (Spotify.cancel) throw e; errors.put("Profiel: " + PodcastFeed.cut(String.valueOf(e.getMessage()), 120)); }
+            TekstBestand.schrijf(profileFile(c), p.put("t", System.currentTimeMillis()).toString(), true);
+        } catch (Spotify.Scope s) { relink = true; } catch (Exception e) { if (Spotify.cancel) throw e; errors.put("Profiel: " + Tekst.kap(String.valueOf(e.getMessage()), 120)); }
         // lijsten met verschillen
         for (String[] k : KINDS) {
             Spotify.progress = label(k[0]) + " ophalen…";
@@ -152,7 +152,7 @@ final class SpotifyLib {
             catch (Spotify.Scope s) { relink = true; continue; }
             catch (Exception e) {
                 if (Spotify.cancel) throw e;
-                if (!"audiobooks".equals(k[0])) errors.put(k[1] + ": " + PodcastFeed.cut(String.valueOf(e.getMessage()), 120)); // luisterboeken zijn er niet in elk land
+                if (!"audiobooks".equals(k[0])) errors.put(k[1] + ": " + Tekst.kap(String.valueOf(e.getMessage()), 120)); // luisterboeken zijn er niet in elk land
                 continue;
             }
             if (Spotify.cancel) throw new Exception("Gestopt door Android; de volgende keer verder");
@@ -163,7 +163,7 @@ final class SpotifyLib {
                 if (!ch.removed.isEmpty()) keepGone(c, k[0], ch.removed);
                 if (!ch.added.isEmpty()) unGone(c, k[0], ch.added);
             } else if (!now.isEmpty()) lines.add(k[1] + ": " + now.size() + " bewaard");
-            Contacts.writeText(file(c, k[0]), new JSONObject().put("t", System.currentTimeMillis()).put("items", toJson(now)).toString(), true);
+            TekstBestand.schrijf(file(c, k[0]), new JSONObject().put("t", System.currentTimeMillis()).put("items", toJson(now)).toString(), true);
             counts.put(k[0], now.size());
         }
         // top (alleen de laatste stand)
@@ -174,10 +174,10 @@ final class SpotifyLib {
                 JSONArray items = page.optJSONArray("items");
                 List<SpotifyDiff.T> l = new ArrayList<>();
                 if (items != null) for (int i = 0; i < items.length(); i++) { JSONObject it = items.optJSONObject(i); if (it != null) l.add(item(it, "")); }
-                Contacts.writeText(file(c, k[0]), new JSONObject().put("t", System.currentTimeMillis()).put("items", toJson(l)).toString(), true);
+                TekstBestand.schrijf(file(c, k[0]), new JSONObject().put("t", System.currentTimeMillis()).put("items", toJson(l)).toString(), true);
                 counts.put(k[0], l.size());
             } catch (Spotify.Scope s) { relink = true; }
-            catch (Exception e) { if (Spotify.cancel) throw e; errors.put(k[1] + ": " + PodcastFeed.cut(String.valueOf(e.getMessage()), 120)); }
+            catch (Exception e) { if (Spotify.cancel) throw e; errors.put(k[1] + ": " + Tekst.kap(String.valueOf(e.getMessage()), 120)); }
         }
         // laatst geluisterd: bijhouden, zo groeit je luistergeschiedenis bij elke backup
         try {
@@ -189,7 +189,7 @@ final class SpotifyLib {
             JSONObject r = read(recentFile(c));
             counts.put("recent", r == null ? 0 : r.optJSONArray("items") == null ? 0 : r.optJSONArray("items").length());
         } catch (Spotify.Scope s) { relink = true; }
-        catch (Exception e) { if (Spotify.cancel) throw e; errors.put("Laatst geluisterd: " + PodcastFeed.cut(String.valueOf(e.getMessage()), 120)); }
+        catch (Exception e) { if (Spotify.cancel) throw e; errors.put("Laatst geluisterd: " + Tekst.kap(String.valueOf(e.getMessage()), 120)); }
         Spotify.prefs(c).edit().putString("libCounts", counts.toString()).putBoolean("libRelink", relink).putLong("libAt", System.currentTimeMillis()).apply();
         return res.put("kinds", counts).put("errors", errors).put("relink", relink);
     }
@@ -217,7 +217,7 @@ final class SpotifyLib {
         java.util.Collections.sort(add, (a, b) -> b.optString("p").compareTo(a.optString("p")));
         for (JSONObject o : add) out.put(o);
         for (int i = 0; i < old.length() && out.length() < 20_000; i++) out.put(old.get(i));
-        Contacts.writeText(recentFile(c), new JSONObject().put("t", System.currentTimeMillis()).put("items", out).toString(), true);
+        TekstBestand.schrijf(recentFile(c), new JSONObject().put("t", System.currentTimeMillis()).put("items", out).toString(), true);
         return add.size();
     }
 
@@ -232,7 +232,7 @@ final class SpotifyLib {
         String when = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new java.util.Date());
         for (SpotifyDiff.T t : removed) if (!t.uri.isEmpty() && have.add(t.uri)) a.put(Spotify.trackJson(t).put("weg", when));
         while (a.length() > 20_000) a.remove(0);
-        Contacts.writeText(goneFile(c, kind), new JSONObject().put("items", a).toString(), true);
+        TekstBestand.schrijf(goneFile(c, kind), new JSONObject().put("items", a).toString(), true);
         setGoneCount(c, kind, a.length());
     }
 
@@ -249,7 +249,7 @@ final class SpotifyLib {
         for (SpotifyDiff.T t : back) uris.add(t.uri);
         JSONArray out = new JSONArray();
         for (int i = 0; i < a.length(); i++) { JSONObject x = a.optJSONObject(i); if (x != null && !uris.contains(x.optString("u"))) out.put(x); }
-        Contacts.writeText(goneFile(c, kind), new JSONObject().put("items", out).toString(), true);
+        TekstBestand.schrijf(goneFile(c, kind), new JSONObject().put("items", out).toString(), true);
         setGoneCount(c, kind, out.length());
     }
 
@@ -342,9 +342,9 @@ final class SpotifyLib {
     // ---------- naar de backup-map ----------
 
     /** Spotify/Bibliotheek/*.csv en het geheel als JSON-object (voor spotify-backup.json). */
-    static JSONObject writeFolder(Context c, WaBackup.Dest dest, WaBackup.DestDir spotifyDir) throws Exception {
+    static JSONObject writeFolder(Context c, DoelMap.Dest dest, DoelMap.DestDir spotifyDir) throws Exception {
         JSONObject all = new JSONObject();
-        WaBackup.DestDir d = null;
+        DoelMap.DestDir d = null;
         List<String[]> kinds = new ArrayList<>();
         for (String[] k : KINDS) kinds.add(new String[]{k[0], k[1]});
         for (String[] k : TOPS) kinds.add(new String[]{k[0], k[1]});
@@ -380,7 +380,7 @@ final class SpotifyLib {
         int n = 0;
         for (java.util.Iterator<String> it = lib.keys(); it.hasNext(); ) {
             String kind = it.next();
-            if (kind.equals("profiel")) { JSONObject p = lib.optJSONObject(kind); if (p != null) Contacts.writeText(profileFile(c), p.toString(), true); continue; }
+            if (kind.equals("profiel")) { JSONObject p = lib.optJSONObject(kind); if (p != null) TekstBestand.schrijf(profileFile(c), p.toString(), true); continue; }
             if (!known(kind)) continue;
             JSONObject e = lib.optJSONObject(kind);
             if (e == null) continue;
@@ -391,8 +391,8 @@ final class SpotifyLib {
                 for (int i = 0; src != null && i < src.length(); i++) { JSONObject o = src.optJSONObject(i); if (o != null) out.put(Spotify.trackJson(Spotify.fromJson(o)).put("p", o.optString("p", o.optString("t")))); }
                 items = out;
             }
-            Contacts.writeText(f, new JSONObject().put("t", System.currentTimeMillis()).put("items", items).toString(), true);
-            if (e.optJSONArray("weg") != null) Contacts.writeText(goneFile(c, kind), new JSONObject().put("items", toJson(fromJson(e.optJSONArray("weg")))).toString(), true);
+            TekstBestand.schrijf(f, new JSONObject().put("t", System.currentTimeMillis()).put("items", items).toString(), true);
+            if (e.optJSONArray("weg") != null) TekstBestand.schrijf(goneFile(c, kind), new JSONObject().put("items", toJson(fromJson(e.optJSONArray("weg")))).toString(), true);
             n++;
         }
         Spotify.prefs(c).edit().remove("libCounts").apply(); // opnieuw tellen

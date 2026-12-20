@@ -21,7 +21,7 @@ final class LauncherBackup {
     static final String DIR = "Startscherm", FILE = "startscherm.json", FORMAT = "renes-tools-launcher";
 
     static int export(Context c) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         String ws = WsStore.prefs(c).getString("ws", null);
         String cfg = Launcher.prefs(c).getString("cfg", null);
@@ -30,8 +30,8 @@ final class LauncherBackup {
         if (ws != null) o.put("workspace", new JSONObject(ws));
         if (cfg != null) o.put("look", new JSONObject(cfg));
         o.put("notePins", Notes.pinned(c, "skin"));
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         try (Sms.Out w = Sms.open(dest, dir, FILE, "application/json")) { w.write(o.toString(2)); w.done(); }
         return count(o);
     }

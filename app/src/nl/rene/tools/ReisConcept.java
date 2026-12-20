@@ -51,7 +51,7 @@ final class ReisConcept {
 
     private static void schrijf(File f, String tekst) throws Exception {
         File tmp = new File(f.getPath() + ".tmp");
-        Contacts.writeText(tmp, AppData.seal(Secure.deviceKey(), tekst), false);
+        TekstBestand.schrijf(tmp, AppData.seal(Secure.deviceKey(), tekst), false);
         if (!tmp.renameTo(f) && !(f.delete() && tmp.renameTo(f))) { tmp.delete(); throw new Exception(Taal.T("Opslaan lukt niet")); }
     }
 
@@ -123,7 +123,7 @@ final class ReisConcept {
 
     private static JSONObject lees(javax.crypto.SecretKey k, File f) throws Exception {
         JSONObject o;
-        try { o = new JSONObject(AppData.open(k, Contacts.readText(f, false))); }
+        try { o = new JSONObject(AppData.open(k, TekstBestand.lees(f, false))); }
         catch (javax.crypto.AEADBadTagException | org.json.JSONException | IllegalArgumentException e) { throw new Kapot(); }
         if (!FORMAT.equals(o.optString("format")) || o.optInt("version", 0) > VERSION) throw new Kapot();
         return o;
@@ -146,7 +146,7 @@ final class ReisConcept {
 
     private static void zetTermijn(Context c, int dagen) {
         if (dagen == termijn(c)) return;
-        try { File d = map(c); if (d.isDirectory() || d.mkdirs()) Contacts.writeText(new File(d, "termijn"), String.valueOf(dagen), false); } catch (Throwable ignored) { }
+        try { File d = map(c); if (d.isDirectory() || d.mkdirs()) TekstBestand.schrijf(new File(d, "termijn"), String.valueOf(dagen), false); } catch (Throwable ignored) { }
     }
 
     /** Verlopen (ouder dan dagen, of de klok staat ver terug)? */

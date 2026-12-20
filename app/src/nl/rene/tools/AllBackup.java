@@ -63,7 +63,7 @@ final class AllBackup {
     static boolean auto(Context c) {
         SharedPreferences p = prefs(c);
         if (p.contains("auto")) return p.getBoolean("auto", false);
-        return Secure.on(c) && WaBackup.destUri(c) != null;
+        return Secure.on(c) && DoelMap.destUri(c) != null;
     }
 
     /** Alle appgegevens (voor terugzetten na herinstallatie) gaan alleen mee in een versleutelde backup. */
@@ -120,7 +120,7 @@ final class AllBackup {
         HomeWidgets.refresh(c, HomeWidgets.Overview.class); // "Backup is bezig…"
         Secure.Zip zip = null;
         try {
-            if (WaBackup.destUri(c) == null) {
+            if (DoelMap.destUri(c) == null) {
                 put(res, "all", false, 0, "Kies eerst een backup-map (Instellingen)");
                 return res;
             }
@@ -365,8 +365,8 @@ final class AllBackup {
     static int exportMusic(Context c) throws Exception {
         JSONArray h = Music.history(c);
         if (h.length() == 0) return -1;
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-        WaBackup.DestDir dir = dest.dir("Muziek", true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+        DoelMap.DestDir dir = dest.dir("Muziek", true);
         try (Sms.Out w = Sms.open(dest, dir, "herkende-nummers.json", "application/json")) { w.write(h.toString()); w.done(); }
         SimpleDateFormat df = Regio.df(c, "d MMM yyyy HH:mm");
         try (Sms.Out w = Sms.open(dest, dir, "herkende-nummers.txt", "text/plain")) {
@@ -392,7 +392,7 @@ final class AllBackup {
             }
             o
                     .put("auto", auto(c)).put("charging", prefs(c).getBoolean("charging", true))
-                    .put("dest", WaBackup.destUri(c) != null).put("destName", WaBackup.destName(c))
+                    .put("dest", DoelMap.destUri(c) != null).put("destName", DoelMap.destName(c))
                     .put("next", prefs(c).getLong("next", 0)).put("poging", pogingNu(c))
                     .put("rotate", rotateOn(c)).put("keep", keep(c)).put("encrypted", Secure.on(c)).put("encBroken", Secure.broken(c))
                     .put("blokken", blokken(c))

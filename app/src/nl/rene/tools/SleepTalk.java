@@ -224,7 +224,7 @@ final class SleepTalk {
         try {
             if (!safeId(id)) return null;
             File f = nightFile(c, id);
-            return f.isFile() ? new JSONObject(Contacts.readText(f, false)) : null;
+            return f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : null;
         } catch (Exception e) { return null; }
     }
 
@@ -232,7 +232,7 @@ final class SleepTalk {
     private static volatile int version;
     private static JSONArray nightsCache; private static int nightsVersion = -1;
 
-    private static void write(Context c, JSONObject n) throws Exception { Contacts.writeText(nightFile(c, n.optString("id")), n.toString(), false); version++; }
+    private static void write(Context c, JSONObject n) throws Exception { TekstBestand.schrijf(nightFile(c, n.optString("id")), n.toString(), false); version++; }
 
     /** Een nieuwe nacht; geeft het id. bat = accu bij het begin (-1 = onbekend), plugged = aan de lader. */
     static synchronized String begin(Context c, long start, int sens, SleepDetect.Params p, int bat, boolean plugged) throws Exception {

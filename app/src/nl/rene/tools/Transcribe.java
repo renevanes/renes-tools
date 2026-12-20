@@ -522,7 +522,7 @@ final class Transcribe {
             json.delete();
             throw new Exception("Uitschrijven mislukt (code " + code + ")" + (t.isEmpty() ? "" : ": " + t));
         }
-        try { return new JSONObject(Contacts.readText(json, false)); }
+        try { return new JSONObject(TekstBestand.lees(json, false)); }
         finally { json.delete(); } // ook als lezen mislukt: geen uitgeschreven tekst laten staan
     }
 
@@ -564,7 +564,7 @@ final class Transcribe {
                 t.put("number", k.number == null ? "" : k.number).put("name", Calls.name(c, k))
                         .put("callDate", k.date).put("kind", Calls.kind(k.type));
             }
-            Contacts.writeText(transcriptFile(c, t.getString("id")), t.toString(), false);
+            TekstBestand.schrijf(transcriptFile(c, t.getString("id")), t.toString(), false);
             saveMeta(c, t);
         } finally {
             wav.delete();
@@ -598,7 +598,7 @@ final class Transcribe {
 
     static JSONObject loadTranscript(Context c, String id) {
         File f = transcriptFile(c, id);
-        try { return f.isFile() ? new JSONObject(Contacts.readText(f, false)) : null; } catch (Exception e) { return null; }
+        try { return f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : null; } catch (Exception e) { return null; }
     }
 
     /** Opnames met (indien gevonden) de bijbehorende oproep en of ze al uitgeschreven zijn. */
@@ -672,10 +672,10 @@ final class Transcribe {
 
     /** Zet transcripten als tekstbestand in de backup-map (Gesprekken/). id leeg = allemaal. */
     static int export(Context c, String onlyId) throws Exception {
-        android.net.Uri tree = WaBackup.destUri(c);
+        android.net.Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         java.text.SimpleDateFormat fn = new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US);
         java.text.SimpleDateFormat df = Regio.df(c, "EEEE d MMMM yyyy HH:mm");
         int n = 0;

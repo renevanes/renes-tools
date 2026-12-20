@@ -1242,8 +1242,8 @@ final class FacturenDossier {
         try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) { o.write(csv.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
         try {
             android.net.Uri tree = Facturen.lokaleMap(c);
-            if (tree != null && WaBackup.hasGrant(c.getContentResolver(), tree)) { Facturen.naarBoom(c, tree, "", "", "dossier.csv", tmp, true); return "de map op je telefoon (dossier.csv)"; }
-            tree = WaBackup.destUri(c);
+            if (tree != null && DoelMap.hasGrant(c.getContentResolver(), tree)) { Facturen.naarBoom(c, tree, "", "", "dossier.csv", tmp, true); return "de map op je telefoon (dossier.csv)"; }
+            tree = DoelMap.destUri(c);
             if (tree == null) throw new Exception("Kies eerst een map op je telefoon of een backup-map");
             Facturen.naarBoom(c, tree, "", Facturen.MAP, "dossier.csv", tmp, true);
             return "je backup-map (Facturen/dossier.csv)";

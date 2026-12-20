@@ -214,8 +214,8 @@ final class AiSleepBackup {
         if (mem.length() == 0 && chats.length() == 0) return -1;
         JSONObject o = new JSONObject().put("format", FORMAT).put("kind", "assistent").put("t", System.currentTimeMillis())
                 .put("memory", mem).put("chats", chats);
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-        WaBackup.DestDir dir = dest.dir(AI_DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+        DoelMap.DestDir dir = dest.dir(AI_DIR, true);
         try (Sms.Out w = Sms.open(dest, dir, AI_FILE, "application/json")) { w.write(o.toString()); w.done(); }
         return mem.length() + chats.length();
     }
@@ -224,8 +224,8 @@ final class AiSleepBackup {
     static int exportSleep(Context c, boolean audio) throws Exception {
         JSONArray nights = SleepTalk.allNights(c);
         if (nights.length() == 0) return -1;
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-        WaBackup.DestDir root = dest.dir(SLEEP_DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+        DoelMap.DestDir root = dest.dir(SLEEP_DIR, true);
         JSONObject files = new JSONObject();
         int failed = 0;
         if (audio) for (int i = 0; i < nights.length(); i++) {
@@ -257,15 +257,15 @@ final class AiSleepBackup {
     }
 
     /** Binair bestand in de backup: in het archief, of veilig (eerst .rt-part) in de backup-map. */
-    static void writeBin(WaBackup.Dest dest, String dirPath, String name, byte[] b) throws Exception {
+    static void writeBin(DoelMap.Dest dest, String dirPath, String name, byte[] b) throws Exception {
         if (dest.zip != null) { dest.zip.stored(dirPath, name, b); return; } // geluid is al samengeperst: niet nog eens
-        WaBackup.DestDir d = dest.dir(dirPath, true);
-        WaBackup.Child old = d.kids.get(name);
+        DoelMap.DestDir d = dest.dir(dirPath, true);
+        DoelMap.Child old = d.kids.get(name);
         if (old != null && !old.dir && old.size == b.length) return; // staat er al (een stukje verandert nooit)
         String tmpName = name + ".rt-part";
-        WaBackup.Child stale = d.kids.remove(tmpName);
+        DoelMap.Child stale = d.kids.remove(tmpName);
         if (stale != null && !stale.dir) try { DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, stale.docId)); } catch (Exception ignored) { }
-        Uri tmp = WaBackup.create(dest, d.uri, "application/octet-stream", tmpName);
+        Uri tmp = DoelMap.create(dest, d.uri, "application/octet-stream", tmpName);
         if (tmp == null) throw new Exception("Bestand maken lukt niet: " + name);
         boolean ok = false;
         try {
@@ -274,9 +274,9 @@ final class AiSleepBackup {
                 o.write(b);
             }
             if (old != null && !old.dir) { DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, old.docId)); d.kids.remove(name); }
-            Uri r = WaBackup.rename(dest, tmp, name);
+            Uri r = DoelMap.rename(dest, tmp, name);
             if (r == null) throw new Exception("Hernoemen lukt niet: " + name);
-            d.kids.put(name, new WaBackup.Child(DocumentsContract.getDocumentId(r), b.length, System.currentTimeMillis(), false));
+            d.kids.put(name, new DoelMap.Child(DocumentsContract.getDocumentId(r), b.length, System.currentTimeMillis(), false));
             ok = true;
         } finally {
             if (!ok) try { DocumentsContract.deleteDocument(dest.cr, tmp); } catch (Exception ignored) { }
@@ -284,15 +284,15 @@ final class AiSleepBackup {
     }
 
     /** Alleen binnen Slaappraat/ en alleen mappen en WAV-bestanden van nachten. */
-    private static void prune(WaBackup.Dest dest, WaBackup.DestDir root, JSONObject files) {
-        for (Map.Entry<String, WaBackup.Child> e : new ArrayList<>(root.kids.entrySet())) {
+    private static void prune(DoelMap.Dest dest, DoelMap.DestDir root, JSONObject files) {
+        for (Map.Entry<String, DoelMap.Child> e : new ArrayList<>(root.kids.entrySet())) {
             String night = e.getKey();
             if (!e.getValue().dir || !SleepTalk.safeId(night)) continue;
             try {
-                WaBackup.DestDir d = dest.dir(SLEEP_DIR + "/" + night, false);
+                DoelMap.DestDir d = dest.dir(SLEEP_DIR + "/" + night, false);
                 if (d == null) continue;
                 int keep = 0;
-                for (Map.Entry<String, WaBackup.Child> f : new ArrayList<>(d.kids.entrySet())) {
+                for (Map.Entry<String, DoelMap.Child> f : new ArrayList<>(d.kids.entrySet())) {
                     String name = f.getKey();
                     String base = name.endsWith(".rt-part") ? name.substring(0, name.length() - 8) : name;
                     boolean ours = !f.getValue().dir && !ext(base).isEmpty();
@@ -405,13 +405,13 @@ final class AiSleepBackup {
         Map<String, String> docs = new HashMap<>();
         if (fromTree && !want.isEmpty()) {
             // Het geluid staat naast slaappraat.json in de backup-map (Slaappraat/<nacht>/<stukje>.m4a of .wav)
-            Uri tree = WaBackup.destUri(c);
+            Uri tree = DoelMap.destUri(c);
             if (tree != null) try {
-                WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
+                DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
                 for (Map.Entry<String, Long> e : want.entrySet()) {
                     String[] p = e.getKey().split("/");
-                    WaBackup.DestDir d = dest.dir(SLEEP_DIR + "/" + p[0], false);
-                    WaBackup.Child ch = d == null ? null : d.kids.get(p[1]);
+                    DoelMap.DestDir d = dest.dir(SLEEP_DIR + "/" + p[0], false);
+                    DoelMap.Child ch = d == null ? null : d.kids.get(p[1]);
                     if (ch == null || ch.dir || (ch.size >= 0 && ch.size != e.getValue())) continue;
                     found.put(e.getKey(), e.getValue());
                     docs.put(e.getKey(), ch.docId);
@@ -457,31 +457,31 @@ final class AiSleepBackup {
     static void removePlain(Context c, Uri tree, String part) {
         try {
             if (tree == null) return;
-            WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree); // de map van het archief, niet erin (CAPTURE is al weg)
+            DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree); // de map van het archief, niet erin (CAPTURE is al weg)
             if (dest.zip != null) return;
-            WaBackup.DestDir root = dest.root();
+            DoelMap.DestDir root = dest.root();
             if ("sleep".equals(part)) {
                 // Alleen eigen bestanden: slaappraat.json (en tijdelijke varianten) en het geluid per nacht
-                WaBackup.DestDir d = dest.dir(SLEEP_DIR, false);
+                DoelMap.DestDir d = dest.dir(SLEEP_DIR, false);
                 if (d == null) return;
-                for (Map.Entry<String, WaBackup.Child> e : new ArrayList<>(d.kids.entrySet())) {
+                for (Map.Entry<String, DoelMap.Child> e : new ArrayList<>(d.kids.entrySet())) {
                     if (e.getValue().dir || !e.getKey().startsWith(SLEEP_FILE)) continue;
                     DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, e.getValue().docId));
                     d.kids.remove(e.getKey());
                 }
                 prune(dest, d, new JSONObject()); // geluid en lege nachtmappen
-                WaBackup.Child dir = root.kids.get(SLEEP_DIR);
+                DoelMap.Child dir = root.kids.get(SLEEP_DIR);
                 if (d.kids.isEmpty() && dir != null) DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, dir.docId));
             } else if ("ai".equals(part) || "checkin".equals(part)) {
                 String dirName = "ai".equals(part) ? AI_DIR : CheckinStore.DIR, fileName = "ai".equals(part) ? AI_FILE : CheckinStore.FILE;
-                WaBackup.DestDir d = dest.dir(dirName, false);
+                DoelMap.DestDir d = dest.dir(dirName, false);
                 if (d == null) return;
                 int other = 0;
-                for (Map.Entry<String, WaBackup.Child> e : new ArrayList<>(d.kids.entrySet())) {
+                for (Map.Entry<String, DoelMap.Child> e : new ArrayList<>(d.kids.entrySet())) {
                     if (e.getKey().startsWith(fileName) && !e.getValue().dir) DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, e.getValue().docId));
                     else other++;
                 }
-                WaBackup.Child dir = root.kids.get(dirName);
+                DoelMap.Child dir = root.kids.get(dirName);
                 if (other == 0 && dir != null) DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, dir.docId));
             }
             Secure.prefs(c).edit().remove("plain_written_" + part).apply();
@@ -551,7 +551,7 @@ final class AiSleepBackup {
         if (ns == null) throw new Exception("Niets om terug te zetten");
         int added = 0, lost = 0;
         try {
-            Uri tree = WaBackup.destUri(c);
+            Uri tree = DoelMap.destUri(c);
             String running = SleepService.running() ? SleepService.night : "";
             int keep = SleepTalk.keepDays(c);
             for (JSONObject n : ns) {

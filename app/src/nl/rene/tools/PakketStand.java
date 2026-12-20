@@ -97,7 +97,7 @@ final class PakketStand {
     // ---------------------------------------------------------------- opbouwen
 
     private static JSONObject gebeurtenis(long t, String tekst, String plek, boolean vast) throws Exception {
-        return new JSONObject().put("t", t).put("tekst", NieuwsFeed.cut(schoon(tekst), 300)).put("plek", NieuwsFeed.cut(schoon(plek), 120)).put("vast", vast);
+        return new JSONObject().put("t", t).put("tekst", Tekst.kap(schoon(tekst), 300)).put("plek", Tekst.kap(schoon(plek), 120)).put("vast", vast);
     }
 
     static String schoon(String s) {
@@ -111,7 +111,7 @@ final class PakketStand {
         Collections.sort(lijst, (a, b) -> Long.compare(b.optLong("t"), a.optLong("t")));
         JSONArray g = new JSONArray();
         for (int i = 0; i < lijst.size() && i < MAX_GEBEURTENISSEN; i++) g.put(lijst.get(i));
-        JSONObject s = new JSONObject().put("fase", fase).put("tekst", NieuwsFeed.cut(schoon(tekst), 300)).put("vast", vast).put("bezorgd", bezorgd).put("gebeurtenissen", g);
+        JSONObject s = new JSONObject().put("fase", fase).put("tekst", Tekst.kap(schoon(tekst), 300)).put("vast", vast).put("bezorgd", bezorgd).put("gebeurtenissen", g);
         if (etaVan > 0 && !BEZORGD.equals(fase)) s.put("eta", new JSONObject().put("van", etaVan).put("tot", etaTot > etaVan ? etaTot : 0));
         return s;
     }

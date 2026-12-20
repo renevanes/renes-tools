@@ -132,7 +132,7 @@ final class LinkVolgen {
         try {
             InetAddress[] ips = InetAddress.getAllByName(host);
             if (ips.length == 0) throw new Stop("onbekend");
-            for (InetAddress ia : ips) if (Nieuws.intern(ia)) throw new Stop("intern");
+            for (InetAddress ia : ips) if (NetAdres.intern(ia)) throw new Stop("intern");
         } catch (UnknownHostException e) { throw new Stop("onbekend"); }
         rest(tot);
         HttpURLConnection h = null;

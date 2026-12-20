@@ -36,15 +36,17 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
 
 ## Stand en wat er nog komt
 
-- Fase 0 (nu): de bladen en de controle. Bekend: 280 verwijzingen buiten `nodig`, vooral basis naar elke toepassing
-  (opstarten, wekkers, backup, brug) en algemene hulpjes die in een toepassing staan (`Contacts.writeText`,
-  `WaBackup.Dest`, `Facturen.host`, `Nieuws.haal`, `Spotify.awaitCode`, `PodcastFeed`/`NieuwsFeed`). De interface
-  (brugaanroepen tussen modules) en bestanden buiten `volgorde.txt` (`web/start.html`, `web/*.json`, de robots,
-  `app/res`) worden nog niet gecontroleerd.
-- Patronen met `*` (`Ai*`, `Pdf*`, `Document*`, `Master*`, `Sleep*`, `Facturen*`, `Podcast*`) nemen nieuwe klassen
+- Fase 0: de bladen en de controle (`modules/bekend.json`: Java-verwijzingen buiten `nodig`, vooral basis naar elke
+  toepassing: opstarten, wekkers, backup, brug). De interface (brugaanroepen tussen modules) en bestanden buiten
+  `volgorde.txt` (`web/start.html`, `web/*.json`, de robots, `app/res`) worden nog niet gecontroleerd.
+- Fase 1 (nu), gedeelde hulpjes naar de basis: `TekstBestand` (was `Contacts.readText`/`writeText`), `DoelMap` (de
+  backup-map, was in `WaBackup`), `DocumentWrite`, `Tekst.kap` (was `PodcastFeed.cut`/`NieuwsFeed.cut`) en
+  `NetAdres.intern` (was `Nieuws.intern`). Nog te doen: `Nieuws.haal` (ophalen met cookies en doorverwijzingen),
+  `Facturen.host`/`lees`/`sha`, `Spotify.awaitCode`, de feedlezers, en daarna de haken van basis naar de modules.
+- Patronen met `*` (`Ai*`, `Pdf*`, `Master*`, `Sleep*`, `Facturen*`, `Podcast*`) nemen nieuwe klassen
   stil mee; voor fase 1 eventueel vervangen door vaste namen.
-- Fase 1: ontvlechten (eerst de hulpjes naar basis, dan haken), dan het scherm Toepassingen met aan/uit; niet
-  geïnstalleerd = geen tegel, geen taken, diensten uit (nieuwe APK).
+- Daarna in fase 1: het scherm Toepassingen met aan/uit; niet geïnstalleerd = geen tegel, geen taken, diensten uit
+  (nieuwe APK).
 - Fase 2: de brug als register, een brugdeel per module.
 - Fase 3: de interface per module als ondertekend pakketje, meegeleverd en bij te werken via een release.
 - Fase 4: een proef met losse code (taalmodel). Fase 5: het modulesysteem naar de kern.

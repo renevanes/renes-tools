@@ -94,7 +94,7 @@ public class AllBackupJob extends JobService {
     static boolean nietGelukt(JSONObject r) {
         JSONObject a = r == null ? null : r.optJSONObject("all");
         if (a == null || a.optBoolean("ok", true) || r.has("archive")) return false;
-        return !a.optString("msg").startsWith(WaBackup.NO_ACCESS);
+        return !a.optString("msg").startsWith(DoelMap.NO_ACCESS);
     }
 
     /** De hoeveelste mislukte poging dit is (klok teruggezet: opnieuw beginnen). */
@@ -147,7 +147,7 @@ public class AllBackupJob extends JobService {
      * en niet op een nieuwe installatie waarop je gegevens nog terug moeten.
      */
     static boolean wanted(Context c) {
-        try { return AllBackup.auto(c) && WaBackup.destUri(c) != null && Herstel.blocked(c) == null; } catch (Exception e) { return false; }
+        try { return AllBackup.auto(c) && DoelMap.destUri(c) != null && Herstel.blocked(c) == null; } catch (Exception e) { return false; }
     }
 
     static void schedule(Context c, long minDelay) {
@@ -169,8 +169,8 @@ public class AllBackupJob extends JobService {
 
     /** Staat de backup-map bij een bekende clouddienst (Google Drive e.d.)? Dan wacht de taak op een verbinding. */
     static boolean cloud(Context c) {
-        Uri map = WaBackup.destUri(c);
-        return map != null && WaBackup.cloud(map.getAuthority());
+        Uri map = DoelMap.destUri(c);
+        return map != null && DoelMap.cloud(map.getAuthority());
     }
 
     static void ensureScheduled(Context c) {

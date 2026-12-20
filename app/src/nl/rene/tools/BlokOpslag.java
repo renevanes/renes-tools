@@ -32,43 +32,43 @@ import java.util.zip.ZipInputStream;
  */
 final class BlokOpslag implements Blokken.Opslag {
 
-    final WaBackup.Dest dest;
-    private WaBackup.DestDir hoofd;
-    private Map<String, WaBackup.Child> alle;
+    final DoelMap.Dest dest;
+    private DoelMap.DestDir hoofd;
+    private Map<String, DoelMap.Child> alle;
     /** Stond er minstens één map Versleuteld/Grote bestanden (anders is "ontbreekt" niet zeker: verkeerde map, Drive nog bezig). */
     private boolean gevonden;
 
-    /** dest moet de echte map zijn (WaBackup.Dest.echt), niet die van een archief in wording. */
-    BlokOpslag(WaBackup.Dest d) { dest = d; }
+    /** dest moet de echte map zijn (DoelMap.Dest.echt), niet die van een archief in wording. */
+    BlokOpslag(DoelMap.Dest d) { dest = d; }
 
     /** Voor lezen: de huidige backup-map, of null als er geen is. */
     static BlokOpslag voor(Context c) {
-        Uri t = WaBackup.destUri(c);
-        return t == null ? null : new BlokOpslag(WaBackup.Dest.echt(c.getContentResolver(), t));
+        Uri t = DoelMap.destUri(c);
+        return t == null ? null : new BlokOpslag(DoelMap.Dest.echt(c.getContentResolver(), t));
     }
 
     static final String PAD = Secure.DIR + "/" + Blokken.DIR;
 
     /** Alle bestanden in alle mappen Versleuteld/Grote bestanden (Drive kan er per ongeluk twee hebben). */
-    Map<String, WaBackup.Child> alle() throws IOException {
+    Map<String, DoelMap.Child> alle() throws IOException {
         if (alle != null) return alle;
-        Map<String, WaBackup.Child> m = new HashMap<>();
+        Map<String, DoelMap.Child> m = new HashMap<>();
         try {
-            WaBackup.DestDir v = dest.dir(Secure.DIR, false);
+            DoelMap.DestDir v = dest.dir(Secure.DIR, false);
             if (v != null) {
-                List<WaBackup.Child> dirs = new ArrayList<>();
-                List<WaBackup.Child> dup = v.dups.get(Blokken.DIR);
+                List<DoelMap.Child> dirs = new ArrayList<>();
+                List<DoelMap.Child> dup = v.dups.get(Blokken.DIR);
                 if (dup != null) dirs.addAll(dup);
                 else if (v.kids.get(Blokken.DIR) != null) dirs.add(v.kids.get(Blokken.DIR));
-                for (WaBackup.Child ch : dirs) {
+                for (DoelMap.Child ch : dirs) {
                     if (!ch.dir) continue;
                     gevonden = true;
-                    WaBackup.DestDir d = new WaBackup.DestDir();
+                    DoelMap.DestDir d = new DoelMap.DestDir();
                     d.uri = DocumentsContract.buildDocumentUriUsingTree(dest.tree, ch.docId);
                     dest.list(d);
-                    for (Map.Entry<String, WaBackup.Child> e : d.kids.entrySet()) {
+                    for (Map.Entry<String, DoelMap.Child> e : d.kids.entrySet()) {
                         if (e.getValue().dir) continue;
-                        WaBackup.Child had = m.get(e.getKey());
+                        DoelMap.Child had = m.get(e.getKey());
                         if (had == null || e.getValue().size > had.size) m.put(e.getKey(), e.getValue());
                     }
                 }
@@ -81,11 +81,11 @@ final class BlokOpslag implements Blokken.Opslag {
 
     @Override public Map<String, Long> lijst() throws IOException {
         Map<String, Long> out = new HashMap<>();
-        for (Map.Entry<String, WaBackup.Child> e : alle().entrySet()) out.put(e.getKey(), e.getValue().size);
+        for (Map.Entry<String, DoelMap.Child> e : alle().entrySet()) out.put(e.getKey(), e.getValue().size);
         return out;
     }
 
-    private WaBackup.DestDir hoofd() throws IOException {
+    private DoelMap.DestDir hoofd() throws IOException {
         if (hoofd != null) return hoofd;
         try { hoofd = dest.dir(PAD, true); }
         catch (IOException e) { throw e; }
@@ -95,12 +95,12 @@ final class BlokOpslag implements Blokken.Opslag {
 
     @Override public Blokken.Schrijf maak(String naam) throws IOException {
         if (Blokken.kid(naam) == null) throw new IOException("Vreemde naam");
-        WaBackup.DestDir d = hoofd();
+        DoelMap.DestDir d = hoofd();
         String part = naam + ".part";
         try {
-            WaBackup.Child old = d.kids.remove(part);
+            DoelMap.Child old = d.kids.remove(part);
             if (old != null && !old.dir) try { DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, old.docId)); } catch (Exception ignored) { }
-            Uri u = WaBackup.create(dest, d.uri, "application/octet-stream", part);
+            Uri u = DoelMap.create(dest, d.uri, "application/octet-stream", part);
             if (u == null) throw new IOException("Bestand maken lukt niet");
             OutputStream o = dest.cr.openOutputStream(u, "w");
             if (o == null) { try { DocumentsContract.deleteDocument(dest.cr, u); } catch (Exception ignored) { } throw new IOException("Schrijven lukt niet"); }
@@ -111,8 +111,8 @@ final class BlokOpslag implements Blokken.Opslag {
 
     /** Eén nieuw groot bestand: eerst als naam.part, na de controle hernoemd (of gekopieerd als hernoemen niet kan). */
     static final class SafSchrijf implements Blokken.Schrijf {
-        final BlokOpslag o; final WaBackup.DestDir d; final Uri part; final String naam; final Blokken.Teller out;
-        SafSchrijf(BlokOpslag o, WaBackup.DestDir d, Uri part, String naam, OutputStream out) { this.o = o; this.d = d; this.part = part; this.naam = naam; this.out = new Blokken.Teller(new java.io.BufferedOutputStream(out, 1 << 16)); }
+        final BlokOpslag o; final DoelMap.DestDir d; final Uri part; final String naam; final Blokken.Teller out;
+        SafSchrijf(BlokOpslag o, DoelMap.DestDir d, Uri part, String naam, OutputStream out) { this.o = o; this.d = d; this.part = part; this.naam = naam; this.out = new Blokken.Teller(new java.io.BufferedOutputStream(out, 1 << 16)); }
 
         @Override public OutputStream uit() { return out; }
 
@@ -125,19 +125,19 @@ final class BlokOpslag implements Blokken.Opslag {
 
         @Override public void klaar() throws IOException {
             try {
-                WaBackup.Child had = o.alle().get(naam);
+                DoelMap.Child had = o.alle().get(naam);
                 // Staat er al een met deze naam en precies deze grootte (een andere telefoon was ons net voor): die is
                 // gelijk, de nieuwe weg. Met een andere grootte (afgebroken kopie): die gaat opzij, de nieuwe komt ervoor.
                 if (had != null && had.size == out.n) { try { DocumentsContract.deleteDocument(o.dest.cr, part); } catch (Exception ignored) { } return; }
                 if (had != null) {
-                    Uri aside = WaBackup.rename(o.dest, DocumentsContract.buildDocumentUriUsingTree(o.dest.tree, had.docId), Blokken.kapotNaam(naam, System.currentTimeMillis()));
+                    Uri aside = DoelMap.rename(o.dest, DocumentsContract.buildDocumentUriUsingTree(o.dest.tree, had.docId), Blokken.kapotNaam(naam, System.currentTimeMillis()));
                     if (aside == null) throw new IOException("Oud bestand opzij zetten lukt niet");
                     o.alle().remove(naam);
                 }
                 Uri done = null;
-                try { done = WaBackup.rename(o.dest, part, naam); } catch (Exception ignored) { }
+                try { done = DoelMap.rename(o.dest, part, naam); } catch (Exception ignored) { }
                 if (done == null) {
-                    Uri u = WaBackup.create(o.dest, d.uri, "application/octet-stream", naam);
+                    Uri u = DoelMap.create(o.dest, d.uri, "application/octet-stream", naam);
                     if (u == null) throw new IOException("Hernoemen lukt niet");
                     Blokken.Teller[] t = new Blokken.Teller[1];
                     try { DocumentWrite.copy(() -> o.dest.cr.openInputStream(part), () -> t[0] = new Blokken.Teller(o.dest.cr.openOutputStream(u, "w"))); }
@@ -146,7 +146,7 @@ final class BlokOpslag implements Blokken.Opslag {
                     try { DocumentsContract.deleteDocument(o.dest.cr, part); } catch (Exception ignored) { }
                     done = u;
                 }
-                WaBackup.Child ch = new WaBackup.Child(DocumentsContract.getDocumentId(done), out.n, System.currentTimeMillis(), false);
+                DoelMap.Child ch = new DoelMap.Child(DocumentsContract.getDocumentId(done), out.n, System.currentTimeMillis(), false);
                 o.alle().put(naam, ch);
                 d.kids.put(naam, ch);
             } catch (IOException e) { throw e; }
@@ -165,15 +165,15 @@ final class BlokOpslag implements Blokken.Opslag {
      * en leest opruimen liever de archieven.
      */
     void merkteken() throws Exception {
-        Map<String, WaBackup.Child> m = alle();
+        Map<String, DoelMap.Child> m = alle();
         if (Blokken.sinds(m.keySet()) > 0) return;
         for (String n : m.keySet()) if (Blokken.kid(n) != null || Blokken.KAPOT.matcher(n).matches()) return;
-        WaBackup.DestDir d = hoofd();
+        DoelMap.DestDir d = hoofd();
         String n = Blokken.sindsNaam(System.currentTimeMillis());
-        Uri u = WaBackup.create(dest, d.uri, "application/octet-stream", n);
+        Uri u = DoelMap.create(dest, d.uri, "application/octet-stream", n);
         if (u == null) throw new IOException("Merkteken maken lukt niet");
         try (OutputStream o = dest.cr.openOutputStream(u, "w")) { if (o != null) o.write('\n'); }
-        WaBackup.Child ch = new WaBackup.Child(DocumentsContract.getDocumentId(u), 1, System.currentTimeMillis(), false);
+        DoelMap.Child ch = new DoelMap.Child(DocumentsContract.getDocumentId(u), 1, System.currentTimeMillis(), false);
         m.put(n, ch);
         d.kids.put(n, ch);
     }
@@ -182,7 +182,7 @@ final class BlokOpslag implements Blokken.Opslag {
     long sinds() throws IOException { return Blokken.sinds(alle().keySet()); }
 
     @Override public InputStream open(String naam) throws IOException {
-        WaBackup.Child ch = alle().get(naam);
+        DoelMap.Child ch = alle().get(naam);
         if (!gevonden) throw new IOException("De map " + PAD + " is niet gevonden; staat de backup-map goed (en is hij helemaal gesynchroniseerd)?");
         if (ch == null || ch.dir) throw new Blokken.Ontbreekt(naam); // de map is gelezen en het staat er niet in
         try {
@@ -194,7 +194,7 @@ final class BlokOpslag implements Blokken.Opslag {
     }
 
     @Override public void weg(String naam) throws IOException {
-        WaBackup.Child ch = alle().get(naam);
+        DoelMap.Child ch = alle().get(naam);
         if (ch == null) return;
         try {
             if (!DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, ch.docId))) throw new IOException("Verwijderen geweigerd");
@@ -212,7 +212,7 @@ final class BlokOpslag implements Blokken.Opslag {
     /** {boom, archieven: {naam: [grote bestanden]}, info: {groot bestand: [grootte, sha, gz]}, controle: laatst gecontroleerd}. */
     static synchronized JSONObject staat(Context c, Uri tree) {
         JSONObject o = null;
-        try { File f = staatFile(c); if (f.isFile()) o = new JSONObject(Contacts.readText(f, false)); } catch (Exception ignored) { }
+        try { File f = staatFile(c); if (f.isFile()) o = new JSONObject(TekstBestand.lees(f, false)); } catch (Exception ignored) { }
         try {
             if (o == null || !String.valueOf(tree).equals(o.optString("boom"))) o = new JSONObject().put("boom", String.valueOf(tree));
             if (!o.has("archieven")) o.put("archieven", new JSONObject());
@@ -222,7 +222,7 @@ final class BlokOpslag implements Blokken.Opslag {
     }
 
     static synchronized void bewaarStaat(Context c, JSONObject o) {
-        try { Contacts.writeText(staatFile(c), o.toString(), false); } catch (Exception e) { App.log(c, "BACKUP", "grote bestanden: " + AppData.safeMsg(e, "bewaren mislukt")); }
+        try { TekstBestand.schrijf(staatFile(c), o.toString(), false); } catch (Exception e) { App.log(c, "BACKUP", "grote bestanden: " + AppData.safeMsg(e, "bewaren mislukt")); }
     }
 
     /**
@@ -231,7 +231,7 @@ final class BlokOpslag implements Blokken.Opslag {
      */
     static void vastleggen(Context c, String archief, Blokken.Schrijver s) {
         try {
-            Uri tree = WaBackup.destUri(c);
+            Uri tree = DoelMap.destUri(c);
             JSONObject st = staat(c, tree);
             JSONArray a = new JSONArray();
             if (s != null) for (String n : s.namen()) a.put(n);
@@ -248,7 +248,7 @@ final class BlokOpslag implements Blokken.Opslag {
     static Map<String, Long> bekend(Context c) {
         Map<String, Long> m = new HashMap<>();
         try {
-            JSONObject info = staat(c, WaBackup.destUri(c)).getJSONObject("info");
+            JSONObject info = staat(c, DoelMap.destUri(c)).getJSONObject("info");
             for (Iterator<String> it = info.keys(); it.hasNext(); ) {
                 String n = it.next();
                 JSONArray x = info.optJSONArray(n);
@@ -293,16 +293,16 @@ final class BlokOpslag implements Blokken.Opslag {
      */
     static JSONObject opruimen(Context c, Vault.Key k) throws Exception {
         JSONObject r = new JSONObject().put("count", 0).put("bytes", 0L);
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null || k == null) return r;
-        WaBackup.Dest dest = WaBackup.Dest.echt(c.getContentResolver(), tree);
-        WaBackup.DestDir root = dest.root();
-        List<WaBackup.Child> vd = root.dups.get(Secure.DIR);
+        DoelMap.Dest dest = DoelMap.Dest.echt(c.getContentResolver(), tree);
+        DoelMap.DestDir root = dest.root();
+        List<DoelMap.Child> vd = root.dups.get(Secure.DIR);
         if (vd != null && vd.size() > 1) return r.put("later", "dubbel");
-        WaBackup.DestDir v = dest.dir(Secure.DIR, false);
+        DoelMap.DestDir v = dest.dir(Secure.DIR, false);
         if (v == null) return r;
         BlokOpslag o = new BlokOpslag(dest);
-        Map<String, WaBackup.Child> er = o.alle();
+        Map<String, DoelMap.Child> er = o.alle();
         if (er.isEmpty()) return r;
         JSONObject st = staat(c, tree), arch = st.getJSONObject("archieven"), info = st.getJSONObject("info");
         long sinds = Blokken.sinds(er.keySet()), now = System.currentTimeMillis();
@@ -313,8 +313,8 @@ final class BlokOpslag implements Blokken.Opslag {
         //   (zonder tijd van de map: gerekend vanaf wanneer deze telefoon hem voor het eerst zag)
         JSONObject delen = st.optJSONObject("delen"), nuDelen = new JSONObject();
         boolean bezig = false;
-        for (Map.Entry<String, WaBackup.Child> e : v.kids.entrySet()) {
-            WaBackup.Child ch = e.getValue();
+        for (Map.Entry<String, DoelMap.Child> e : v.kids.entrySet()) {
+            DoelMap.Child ch = e.getValue();
             if (ch.dir || !e.getKey().endsWith(".rtb.part")) continue;
             long t = ch.mod > 0 ? ch.mod : (delen != null && delen.optLong(e.getKey(), 0) > 0 ? delen.optLong(e.getKey()) : now);
             if (ch.mod <= 0) nuDelen.put(e.getKey(), t);
@@ -324,7 +324,7 @@ final class BlokOpslag implements Blokken.Opslag {
         if (bezig) { bewaarStaat(c, st); return r.put("later", "bezig"); }
         Set<String> inMap = new HashSet<>();
         int gelezen = 0;
-        for (Map.Entry<String, WaBackup.Child> e : v.kids.entrySet()) {
+        for (Map.Entry<String, DoelMap.Child> e : v.kids.entrySet()) {
             String n = e.getKey();
             if (e.getValue().dir || !n.endsWith(".rtb")) continue;
             if (arch.has(n)) { inMap.add(n); continue; }
@@ -333,7 +333,7 @@ final class BlokOpslag implements Blokken.Opslag {
             Rotate.F f = Rotate.parse(n);
             if (f != null && sinds > 0 && f.when < sinds - Blokken.MARGE) continue;
             inMap.add(n);
-            List<WaBackup.Child> zelfde = v.dups.get(n);
+            List<DoelMap.Child> zelfde = v.dups.get(n);
             if (zelfde != null && zelfde.size() > 1) { bewaarStaat(c, st); return r.put("later", "dubbel"); }
             if (AllBackup.stop || gelezen >= MAX_LEZEN) { bewaarStaat(c, st); return r.put("later", true); }
             gelezen++;
@@ -367,7 +367,7 @@ final class BlokOpslag implements Blokken.Opslag {
 
         // 4. Achtergebleven tijdelijke bestanden (ouder dan twee dagen), en opzij gezette (.kapot-datum, na 30 dagen;
         //    alleen als er weer een goede staat of niemand hem nog gebruikt)
-        for (Map.Entry<String, WaBackup.Child> e : new ArrayList<>(er.entrySet())) {
+        for (Map.Entry<String, DoelMap.Child> e : new ArrayList<>(er.entrySet())) {
             String n = e.getKey();
             boolean weg = false;
             if (n.endsWith(Blokken.PART)) weg = e.getValue().mod > 0 && e.getValue().mod < now - 2 * DAG;
@@ -398,9 +398,9 @@ final class BlokOpslag implements Blokken.Opslag {
      */
     static JSONObject controleren(Context c, Vault.Key k, long max) throws Exception {
         JSONObject r = new JSONObject().put("count", 0).put("kapot", 0);
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null || k == null) return r;
-        WaBackup.Dest dest = WaBackup.Dest.echt(c.getContentResolver(), tree);
+        DoelMap.Dest dest = DoelMap.Dest.echt(c.getContentResolver(), tree);
         BlokOpslag o = new BlokOpslag(dest);
         JSONObject st = staat(c, tree), info = st.getJSONObject("info");
         JSONObject verdacht = st.optJSONObject("verdacht"), opnieuw = st.optJSONObject("opnieuw");
@@ -435,7 +435,7 @@ final class BlokOpslag implements Blokken.Opslag {
             long size = x.getLong(0), enc = x.length() > 3 ? x.optLong(3) : 0;
             boolean z = x.getBoolean(2);
             String sha = x.getString(1);
-            WaBackup.Child ch = o.alle().get(n);
+            DoelMap.Child ch = o.alle().get(n);
             long listed = ch == null ? -1 : ch.size;
             boolean schade = false, gelukt = false;
             try {
@@ -464,7 +464,7 @@ final class BlokOpslag implements Blokken.Opslag {
             if (now - verdacht.getLong(n) < 20L * 3_600_000L) continue; // dezelfde nacht nog eens: telt niet als twee nachten
             App.log(c, "BACKUP", "groot bestand beschadigd: opzij gezet");
             try {
-                if (ch != null && WaBackup.rename(dest, DocumentsContract.buildDocumentUriUsingTree(tree, ch.docId), Blokken.kapotNaam(n, now)) != null) {
+                if (ch != null && DoelMap.rename(dest, DocumentsContract.buildDocumentUriUsingTree(tree, ch.docId), Blokken.kapotNaam(n, now)) != null) {
                     o.alle().remove(n); info.remove(n); verdacht.remove(n); kapot++;
                 }
             } catch (Exception ignored) { }
@@ -481,10 +481,10 @@ final class BlokOpslag implements Blokken.Opslag {
      */
     static JSONObject oudeArchieven(Context c, boolean dry) throws Exception {
         JSONObject r = new JSONObject().put("count", 0).put("bytes", 0L);
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) return r;
-        WaBackup.Dest dest = WaBackup.Dest.echt(c.getContentResolver(), tree);
-        WaBackup.DestDir v = dest.dir(Secure.DIR, false);
+        DoelMap.Dest dest = DoelMap.Dest.echt(c.getContentResolver(), tree);
+        DoelMap.DestDir v = dest.dir(Secure.DIR, false);
         if (v == null) return r;
         BlokOpslag o = new BlokOpslag(dest);
         long sinds = o.sinds();
@@ -492,7 +492,7 @@ final class BlokOpslag implements Blokken.Opslag {
         JSONObject arch = staat(c, tree).getJSONObject("archieven");
         // De nieuwste nieuwe, volledige backup die deze telefoon kent: staat alles wat hij gebruikt er echt?
         String nieuwste = null;
-        for (Map.Entry<String, WaBackup.Child> e : v.kids.entrySet()) {
+        for (Map.Entry<String, DoelMap.Child> e : v.kids.entrySet()) {
             Rotate.F f = Rotate.parse(e.getKey());
             if (f == null || f.partial || e.getValue().dir || !arch.has(e.getKey()) || f.when < sinds) continue;
             if (nieuwste == null || e.getKey().compareTo(nieuwste) > 0) nieuwste = e.getKey();
@@ -500,12 +500,12 @@ final class BlokOpslag implements Blokken.Opslag {
         if (nieuwste == null) return r.put("geenNieuw", true);
         JSONArray a = arch.getJSONArray(nieuwste);
         for (int i = 0; i < a.length(); i++) {
-            WaBackup.Child ch = o.alle().get(a.getString(i));
+            DoelMap.Child ch = o.alle().get(a.getString(i));
             if (ch == null || ch.size == 0) return r.put("onvolledig", true);
         }
         List<String> oud = new ArrayList<>();
         String keep = null;
-        for (Map.Entry<String, WaBackup.Child> e : v.kids.entrySet()) {
+        for (Map.Entry<String, DoelMap.Child> e : v.kids.entrySet()) {
             String n = e.getKey();
             Rotate.F f = Rotate.parse(n);
             if (e.getValue().dir || f == null || !n.startsWith("backup-") || !n.endsWith(".rtb") || f.when >= sinds - Blokken.MARGE) continue;
@@ -519,7 +519,7 @@ final class BlokOpslag implements Blokken.Opslag {
         Collections.sort(oud);
         for (String n : oud) {
             if (n.equals(keep) || blijft.contains(n)) continue;
-            WaBackup.Child ch = v.kids.get(n);
+            DoelMap.Child ch = v.kids.get(n);
             if (!dry) {
                 try { if (!DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(tree, ch.docId))) continue; }
                 catch (Exception e) { App.log(c, "BACKUP", "oud archief weghalen: " + AppData.safeMsg(e, "mislukt")); continue; }

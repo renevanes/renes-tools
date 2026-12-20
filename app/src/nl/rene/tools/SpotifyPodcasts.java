@@ -95,8 +95,8 @@ final class SpotifyPodcasts {
             shows = collect(new Live(c));
         }
         JSONArray result = new JSONArray();
-        for (Show s : shows) result.put(new JSONObject().put("id", s.id).put("title", PodcastFeed.cut(s.title, 300))
-                .put("author", PodcastFeed.cut(s.author == null ? "" : s.author, 200)).put("url", "https://open.spotify.com/show/" + s.id));
+        for (Show s : shows) result.put(new JSONObject().put("id", s.id).put("title", Tekst.kap(s.title, 300))
+                .put("author", Tekst.kap(s.author == null ? "" : s.author, 200)).put("url", "https://open.spotify.com/show/" + s.id));
         return new JSONObject().put("shows", result).put("source", backup ? "backup" : "live").put("at", at);
     }
 }

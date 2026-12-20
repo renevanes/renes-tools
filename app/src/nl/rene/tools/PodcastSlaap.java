@@ -144,7 +144,7 @@ final class PodcastSlaap {
     }
 
     private static void schrijf(Context c, JSONArray lijst) {
-        try { Contacts.writeText(bestand(c), new JSONObject().put("versie", 1).put("lijst", lijst).toString(), false); }
+        try { TekstBestand.schrijf(bestand(c), new JSONObject().put("versie", 1).put("lijst", lijst).toString(), false); }
         catch (Exception e) { App.log(c, "PODCAST", "slaaptimer: bewaren mislukt (" + e.getClass().getSimpleName() + ")"); }
     }
 

@@ -136,11 +136,11 @@ final class Secure {
         /** Bestanden die niet af kwamen (fout halverwege): die biedt terugzetten niet aan. */
         final java.util.List<String> bad = new ArrayList<>();
         String lastPath;
-        final WaBackup.Dest dest;
+        final DoelMap.Dest dest;
         final Uri doc;
         final String name;
         final OutputStream raw;
-        final WaBackup.DestDir dir;
+        final DoelMap.DestDir dir;
         int files = 0;
         /** Grote bestanden apart en één keer (Blokken); null = alles in het archief zelf (zoals vroeger, en in tests). */
         Blokken.Schrijver blok;
@@ -178,7 +178,7 @@ final class Secure {
             return null;
         }
 
-        Zip(WaBackup.Dest d, WaBackup.DestDir dr, Uri u, String n, OutputStream r, Vault.Key k) throws IOException {
+        Zip(DoelMap.Dest d, DoelMap.DestDir dr, Uri u, String n, OutputStream r, Vault.Key k) throws IOException {
             dest = d; dir = dr; doc = u; name = n; raw = r;
             uit = new Blokken.Teller(raw);
             z = new ZipOutputStream(new Vault.Out(uit, k));
@@ -368,11 +368,11 @@ final class Secure {
     }
 
     static Zip begin(Context c, Vault.Key k) throws Exception {
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         writeDecryptor(c, dest, dir);
         // Achtergebleven halve archieven van een afgebroken backup opruimen (die tellen nooit als backup).
-        for (Map.Entry<String, WaBackup.Child> e : new ArrayList<>(dir.kids.entrySet())) {
+        for (Map.Entry<String, DoelMap.Child> e : new ArrayList<>(dir.kids.entrySet())) {
             if (e.getValue().dir || !e.getKey().endsWith(".rtb.part")) continue;
             // Pas na twee dagen: een recente .part kan een compleet archief zijn waarvan alleen het hernoemen mislukte
             if (e.getValue().mod > 0 && System.currentTimeMillis() - e.getValue().mod < 2L * 86_400_000L) continue;
@@ -382,14 +382,14 @@ final class Secure {
         // Grote bestanden apart: eerst het merkteken (sinds-…), en pas daarna de naam van het archief (zie Blokken.SINDS)
         BlokOpslag blokken = null;
         if (AllBackup.blokken(c)) {
-            blokken = new BlokOpslag(WaBackup.Dest.echt(c.getContentResolver(), dest.tree));
+            blokken = new BlokOpslag(DoelMap.Dest.echt(c.getContentResolver(), dest.tree));
             // Lukt het merkteken niet (map niet bereikbaar), dan deze keer alles in het archief zelf: zonder merkteken
             // weet opruimen later niet welke archieven ouder zijn
             try { blokken.merkteken(); } catch (Exception e) { App.log(c, "BACKUP", "grote bestanden: " + AppData.safeMsg(e, "merkteken mislukt")); blokken = null; }
         }
         String name = "backup-" + new SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(new Date()) + ".rtb";
         // Eerst onder een tijdelijke naam schrijven; pas als het archief compleet is krijgt het de echte naam.
-        Uri u = WaBackup.create(dest, dir.uri, "application/octet-stream", name + ".part");
+        Uri u = DoelMap.create(dest, dir.uri, "application/octet-stream", name + ".part");
         if (u == null) throw new Exception("Archief maken lukt niet");
         OutputStream o = null;
         try {
@@ -438,10 +438,10 @@ final class Secure {
         if (zip.dir.kids.containsKey(name))
             name = "backup-" + new SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(new Date()) + suffix;
         Uri done = null;
-        try { done = WaBackup.rename(zip.dest, zip.doc, name); } catch (Exception ignored) { }
+        try { done = DoelMap.rename(zip.dest, zip.doc, name); } catch (Exception ignored) { }
         if (done == null) {
             // Hernoemen kan hier niet: kopiëren naar een bestand met de echte naam, daarna het tijdelijke weg
-            Uri u = WaBackup.create(zip.dest, zip.dir.uri, "application/octet-stream", name);
+            Uri u = DoelMap.create(zip.dest, zip.dir.uri, "application/octet-stream", name);
             if (u == null) throw new Exception("Archief hernoemen lukt niet (het staat als " + zip.name + ".part)");
             try (InputStream in = zip.dest.cr.openInputStream(zip.doc); OutputStream o = zip.dest.cr.openOutputStream(u, "w")) {
                 if (in == null || o == null) throw new Exception("kopiëren lukt niet");
@@ -462,7 +462,7 @@ final class Secure {
             List<String> names = new ArrayList<>(zip.dir.kids.keySet());
             names.add(justMade);
             for (String n : Rotate.stalePartials(names, System.currentTimeMillis())) {
-                WaBackup.Child ch = zip.dir.kids.get(n);
+                DoelMap.Child ch = zip.dir.kids.get(n);
                 if (ch == null || ch.dir || n.equals(justMade)) continue;
                 try { DocumentsContract.deleteDocument(zip.dest.cr, DocumentsContract.buildDocumentUriUsingTree(zip.dest.tree, ch.docId)); zip.dir.kids.remove(n); }
                 catch (Exception ignored) { }
@@ -477,7 +477,7 @@ final class Secure {
     }
 
     /** Zet ontsleutelen.html naast de archieven (voor op de computer, zonder app). */
-    static void writeDecryptor(Context c, WaBackup.Dest dest, WaBackup.DestDir dir) {
+    static void writeDecryptor(Context c, DoelMap.Dest dest, DoelMap.DestDir dir) {
         String n = "ontsleutelen.html";
         int have = prefs(c).getInt("decryptor", 0);
         if (dir.kids.containsKey(n) && have == Version.CODE) return;
@@ -494,18 +494,18 @@ final class Secure {
 
     /** Verwijdert oude backups volgens Rotate; geeft {count, bytes}. dry = alleen tellen. */
     static JSONObject rotate(Context c, boolean dry) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
         int n = 0, keep = AllBackup.keep(c);
         long bytes = 0;
         for (String d : ROTATE_DIRS) {
-            WaBackup.DestDir dir = dest.dir(d, false);
+            DoelMap.DestDir dir = dest.dir(d, false);
             if (dir == null) continue;
             List<String> files = new ArrayList<>();
-            for (Map.Entry<String, WaBackup.Child> e : dir.kids.entrySet()) if (!e.getValue().dir) files.add(e.getKey());
+            for (Map.Entry<String, DoelMap.Child> e : dir.kids.entrySet()) if (!e.getValue().dir) files.add(e.getKey());
             for (String name : Rotate.toDelete(files, System.currentTimeMillis(), keep, DIR.equals(d) ? appBlijft(c, dest, dir) : null)) {
-                WaBackup.Child ch = dir.kids.get(name);
+                DoelMap.Child ch = dir.kids.get(name);
                 if (!dry) {
                     try { DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, ch.docId)); }
                     catch (Exception e) { App.log(c, "SECURE", "opruimen mislukt: " + AppData.safeMsg(e, e.getClass().getSimpleName())); continue; }
@@ -519,10 +519,10 @@ final class Secure {
 
     /** De nieuwste backup met alle appgegevens (Versleuteld/appgegevens.txt, en wat deze telefoon het laatst maakte):
      *  die blijft altijd staan, ook als er daarna backups zonder appgegevens kwamen. */
-    static List<String> appBlijft(Context c, WaBackup.Dest dest, WaBackup.DestDir dir) {
+    static List<String> appBlijft(Context c, DoelMap.Dest dest, DoelMap.DestDir dir) {
         List<String> uit = new ArrayList<>();
         try {
-            WaBackup.Child l = dir.kids.get(Herstel.APP_LIST);
+            DoelMap.Child l = dir.kids.get(Herstel.APP_LIST);
             if (l != null && !l.dir) {
                 List<String> met = AppData.appNames(Herstel.readCapped(c, DocumentsContract.buildDocumentUriUsingTree(dest.tree, l.docId)));
                 for (String n : AppData.archives(new ArrayList<>(dir.kids.keySet()))) if (met.contains(n)) { uit.add(n); break; }
@@ -537,15 +537,15 @@ final class Secure {
 
     /** Grootte per map in de backup-map (met submappen). */
     static JSONObject space(Context c) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir root = dest.root();
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir root = dest.root();
         JSONArray dirs = new JSONArray();
         long total = 0, loose = 0;
         int looseN = 0;
-        for (Map.Entry<String, WaBackup.Child> e : root.kids.entrySet()) {
-            WaBackup.Child ch = e.getValue();
+        for (Map.Entry<String, DoelMap.Child> e : root.kids.entrySet()) {
+            DoelMap.Child ch = e.getValue();
             if (!ch.dir) { loose += Math.max(0, ch.size); looseN++; continue; }
             long[] s = new long[2];
             sum(dest, ch.docId, s, 0);
@@ -566,13 +566,13 @@ final class Secure {
      * De map Versleuteld in delen: backups, oude volle backups (wat "Oude, volledige backups weghalen" zou weghalen),
      * de map Grote bestanden en de rest. Elk {n, bytes}.
      */
-    static JSONObject versleuteldDelen(Context c, WaBackup.Dest dest, WaBackup.Child ch) throws Exception {
-        WaBackup.DestDir v = new WaBackup.DestDir();
+    static JSONObject versleuteldDelen(Context c, DoelMap.Dest dest, DoelMap.Child ch) throws Exception {
+        DoelMap.DestDir v = new DoelMap.DestDir();
         v.uri = DocumentsContract.buildDocumentUriUsingTree(dest.tree, ch.docId);
         dest.list(v);
         long[] nieuw = new long[2], oud = new long[2], groot = new long[2], rest = new long[2];
-        for (Map.Entry<String, WaBackup.Child> e : v.kids.entrySet()) {
-            WaBackup.Child k = e.getValue();
+        for (Map.Entry<String, DoelMap.Child> e : v.kids.entrySet()) {
+            DoelMap.Child k = e.getValue();
             String n = e.getKey();
             if (k.dir) {
                 long[] s = new long[2];
@@ -598,7 +598,7 @@ final class Secure {
         return o;
     }
 
-    static void sum(WaBackup.Dest dest, String docId, long[] s, int depth) {
+    static void sum(DoelMap.Dest dest, String docId, long[] s, int depth) {
         if (depth > 12) return;
         Uri q = DocumentsContract.buildChildDocumentsUriUsingTree(dest.tree, docId);
         List<String> sub = new ArrayList<>();
@@ -797,10 +797,10 @@ final class Secure {
     /** Pakt het geopende archief uit naar backup-map/Uitgepakt/&lt;naam&gt;/. Geeft het aantal bestanden (zie ook ontbrak). */
     static int unpack(Context c) throws Exception {
         ontbrak = 0;
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        String base = "Uitgepakt/" + WaBackup.safeName(openName.replaceAll("(?i)\\.rtb$", ""));
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        String base = "Uitgepakt/" + DoelMap.safeName(openName.replaceAll("(?i)\\.rtb$", ""));
         int n = 0;
         try (Blokken.Lezer z = lezer(c)) {
             byte[] buf = new byte[1 << 16];
@@ -811,15 +811,15 @@ final class Secure {
                 if (name.startsWith(AppData.SECRET_DIR + "/") || name.equals(AppData.PREFS)) continue;
                 int slash = name.lastIndexOf('/');
                 StringBuilder rel = new StringBuilder(base);
-                if (slash > 0) for (String part : name.substring(0, slash).split("/")) rel.append('/').append(WaBackup.safeName(part));
-                WaBackup.DestDir dir = dest.dir(rel.toString(), true);
-                String file = WaBackup.safeName(name.substring(slash + 1));
+                if (slash > 0) for (String part : name.substring(0, slash).split("/")) rel.append('/').append(DoelMap.safeName(part));
+                DoelMap.DestDir dir = dest.dir(rel.toString(), true);
+                String file = DoelMap.safeName(name.substring(slash + 1));
                 // Eerst openen: ontbreekt een groot bestand, dan blijft een eerder uitgepakte versie staan
                 InputStream in;
                 try { in = z.inhoud(); } catch (Blokken.LeesFout e) { ontbrak++; continue; }
-                WaBackup.Child old = dir.kids.get(file);
+                DoelMap.Child old = dir.kids.get(file);
                 if (old != null && !old.dir) DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, old.docId));
-                Uri u = WaBackup.create(dest, dir.uri, WaBackup.mime(file), file);
+                Uri u = DoelMap.create(dest, dir.uri, DoelMap.mime(file), file);
                 if (u == null) throw new Exception("Bestand maken lukt niet: " + file);
                 try (OutputStream o = dest.cr.openOutputStream(u, "w")) {
                     if (o == null) throw new Exception("Schrijven lukt niet: " + file);
@@ -831,7 +831,7 @@ final class Secure {
                     ontbrak++;
                     continue;
                 }
-                dir.kids.put(file, new WaBackup.Child(DocumentsContract.getDocumentId(u), 0, 0, false));
+                dir.kids.put(file, new DoelMap.Child(DocumentsContract.getDocumentId(u), 0, 0, false));
                 n++;
             }
         }

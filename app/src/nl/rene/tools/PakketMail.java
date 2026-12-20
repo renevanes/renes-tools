@@ -113,7 +113,7 @@ final class PakketMail {
                     String onderwerp = FacturenGmail.kop(payload, "Subject"), van = FacturenMail.afzenderNaam(from);
                     for (PakketCode.Gevonden x : PakketCode.uit(tekst(payload), vanVervoerder(from))) {
                         String naam = onderwerp.isEmpty() ? van : van.isEmpty() ? onderwerp : van + ": " + onderwerp;
-                        JSONObject info = new JSONObject().put("onderwerp", NieuwsFeed.cut(PakketStand.schoon(onderwerp), 200)).put("van", NieuwsFeed.cut(PakketStand.schoon(van), 120)).put("datum", msg.optLong("internalDate"));
+                        JSONObject info = new JSONObject().put("onderwerp", Tekst.kap(PakketStand.schoon(onderwerp), 200)).put("van", Tekst.kap(PakketStand.schoon(van), 120)).put("datum", msg.optLong("internalDate"));
                         JSONObject z = Pakketten.toevoegen(c, x.vervoerder, x.code, x.postcode, x.land, naam, "mail", info);
                         if (z != null && !z.optBoolean("al")) nieuw++;
                     }

@@ -355,7 +355,7 @@ final class Spotify {
             File f = versionsFile(c);
             if (!f.isFile()) return new JSONArray();
             String key = f.lastModified() + ":" + f.length();
-            if (!key.equals(vCacheKey)) { vCache = Contacts.readText(f, false); vCacheKey = key; }
+            if (!key.equals(vCacheKey)) { vCache = TekstBestand.lees(f, false); vCacheKey = key; }
             return new JSONArray(vCache);
         } catch (Exception e) { return new JSONArray(); }
     }
@@ -380,7 +380,7 @@ final class Spotify {
         try {
             File f = snapFile(c, plId, snap);
             if (!f.isFile()) return null;
-            JSONArray a = new JSONArray(Contacts.readText(f, true));
+            JSONArray a = new JSONArray(TekstBestand.lees(f, true));
             for (int i = 0; i < a.length(); i++) l.add(fromJson(a.getJSONObject(i)));
             return l;
         } catch (Exception e) { return null; }
@@ -464,7 +464,7 @@ final class Spotify {
                 boolean mine = me.equals(ownerId) || p.optBoolean("collaborative");
                 JSONObject e = new JSONObject().put("id", id).put("name", name).put("snap", snap).put("own", mine)
                         .put("owner", owner == null ? "" : owner.optString("display_name", ownerId)).put("coll", p.optBoolean("collaborative")).put("pub", p.optBoolean("public"))
-                        .put("desc", PodcastFeed.cut(p.optString("description"), 500));
+                        .put("desc", Tekst.kap(p.optString("description"), 500));
                 JSONObject ext = p.optJSONObject("external_urls");
                 if (ext != null) e.put("url", ext.optString("spotify"));
                 JSONArray imgs = p.optJSONArray("images");
@@ -493,7 +493,7 @@ final class Spotify {
                         if (!snapFile(c, id, snap).isFile()) {
                             JSONArray arr = new JSONArray();
                             for (SpotifyDiff.T t : items) arr.put(trackJson(t));
-                            Contacts.writeText(snapFile(c, id, snap), arr.toString(), true);
+                            TekstBestand.schrijf(snapFile(c, id, snap), arr.toString(), true);
                         }
                         List<SpotifyDiff.T> old = before1 == null ? null : readSnap(c, id, before1.optString("snap"));
                         if (before1 == null) { lines.add("Nieuw: " + name + " (" + items.size() + ")"); changed = true; }
@@ -531,7 +531,7 @@ final class Spotify {
                     JSONArray v = versions(c);
                     v.put(new JSONObject().put("t", t).put("pl", now).put("lines", new JSONArray(lines)));
                     while (v.length() > 150) v.remove(0);
-                    Contacts.writeText(versionsFile(c), v.toString(), false);
+                    TekstBestand.schrijf(versionsFile(c), v.toString(), false);
                     pruneSnaps(c, v);
                 }
                 appendLog(c, t, lines);
@@ -542,25 +542,25 @@ final class Spotify {
             List<String> libLines = new ArrayList<>();
             try { lib = SpotifyLib.backup(c, libLines); }
             catch (Exception ex) { // de playlists zijn al bewaard: de backup is niet mislukt
-                lib = new JSONObject().put("errors", new JSONArray().put(cancel ? "Bibliotheek: gestopt door Android; de volgende keer verder" : "Bibliotheek: " + PodcastFeed.cut(String.valueOf(ex.getMessage()), 120)));
+                lib = new JSONObject().put("errors", new JSONArray().put(cancel ? "Bibliotheek: gestopt door Android; de volgende keer verder" : "Bibliotheek: " + Tekst.kap(String.valueOf(ex.getMessage()), 120)));
             }
             if (!libLines.isEmpty()) { appendLog(c, System.currentTimeMillis(), libLines); lines.addAll(libLines); }
             // Naar de backup-map (als die gekozen is)
             String folder = "";
             boolean access = false;
             try {
-                if (WaBackup.destUri(c) != null) {
+                if (DoelMap.destUri(c) != null) {
                     if (Secure.on(c) && !plainOk) folder = "encrypted"; // versleutelen staat aan: geen leesbare bestanden zonder te vragen
                     else { progress = "In de backup-map zetten…"; writeFolder(c, now, fresh); folder = "ok"; }
                 }
             }
-            catch (Exception ex) { App.log(c, "SPOTIFY", "backup-map: " + android.util.Log.getStackTraceString(ex)); folder = WaBackup.folderMsg(c, ex); access = WaBackup.accessErr(ex); }
+            catch (Exception ex) { App.log(c, "SPOTIFY", "backup-map: " + android.util.Log.getStackTraceString(ex)); folder = DoelMap.folderMsg(c, ex); access = DoelMap.accessErr(ex); }
             // Onthouden: ook een automatische backup (zonder scherm) laat zo zien dat de backup-map niet lukte
             prefs(c).edit().putString("folderErr", "ok".equals(folder) || "encrypted".equals(folder) || folder.isEmpty() ? "" : folder).putBoolean("folderAccess", access).apply();
             return new JSONObject().put("own", own).put("followed", followed).put("tracks", tracks).put("changed", changed || !libLines.isEmpty())
                     .put("lines", new JSONArray(lines)).put("folder", folder).put("folderAccess", access).put("t", t).put("lib", lib);
         } catch (Exception e) {
-            if (!cancel) prefs(c).edit().putLong("lastFailAt", System.currentTimeMillis()).putString("lastMsg", e.getMessage() == null ? "Backup mislukt" : PodcastFeed.cut(e.getMessage(), 200)).apply();
+            if (!cancel) prefs(c).edit().putLong("lastFailAt", System.currentTimeMillis()).putString("lastMsg", e.getMessage() == null ? "Backup mislukt" : Tekst.kap(e.getMessage(), 200)).apply();
             throw e;
         } finally { progress = ""; BUSY.set(false); }
     }
@@ -586,14 +586,14 @@ final class Spotify {
     private static synchronized void appendLog(Context c, long t, List<String> lines) {
         try {
             File f = logFile(c);
-            String old = f.isFile() ? Contacts.readText(f, false) : "";
+            String old = f.isFile() ? TekstBestand.lees(f, false) : "";
             StringBuilder b = new StringBuilder();
             String when = Regio.fmt(c, "d MMM yyyy HH:mm", t);
             b.append(when).append(lines.isEmpty() ? " · (alleen volgorde of omschrijving)\n" : "\n");
             for (String l : lines) b.append("  ").append(l).append('\n');
             String all = b + old;
             if (all.length() > 400_000) all = all.substring(0, 400_000);
-            Contacts.writeText(f, all, false);
+            TekstBestand.schrijf(f, all, false);
         } catch (Exception ignored) { }
     }
 
@@ -602,10 +602,10 @@ final class Spotify {
     static File keptFile(Context c) { return new File(dir(c), "weg.json"); }
 
     static synchronized JSONObject keptGone(Context c) {
-        try { File f = keptFile(c); return f.isFile() ? new JSONObject(Contacts.readText(f, false)) : new JSONObject(); } catch (Exception e) { return new JSONObject(); }
+        try { File f = keptFile(c); return f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : new JSONObject(); } catch (Exception e) { return new JSONObject(); }
     }
 
-    private static synchronized void saveKept(Context c, JSONObject o) { try { Contacts.writeText(keptFile(c), o.toString(), false); } catch (Exception ignored) { } }
+    private static synchronized void saveKept(Context c, JSONObject o) { try { TekstBestand.schrijf(keptFile(c), o.toString(), false); } catch (Exception ignored) { } }
 
     private static synchronized void keepGone(Context c, JSONObject p) {
         try { JSONObject k = keptGone(c); k.put(p.optString("id"), new JSONObject(p.toString()).put("t", System.currentTimeMillis())); saveKept(c, k); } catch (Exception ignored) { }
@@ -613,10 +613,10 @@ final class Spotify {
 
     /** Spotify/spotify-backup.json, per eigen playlist een CSV en wijzigingen.txt in de backup-map. */
     static void writeFolder(Context c, JSONArray now, Map<String, List<SpotifyDiff.T>> items) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) return;
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir d = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir d = dest.dir(DIR, true);
         JSONArray all = new JSONArray();
         Set<String> used = new HashSet<>();
         for (int i = 0; i < now.length(); i++) {
@@ -626,7 +626,7 @@ final class Spotify {
                 JSONArray arr = new JSONArray();
                 for (SpotifyDiff.T t : l) arr.put(trackJson(t));
                 p.put("items", arr);
-                String base = WaBackup.safeName(p.optString("name", "Playlist")).trim();
+                String base = DoelMap.safeName(p.optString("name", "Playlist")).trim();
                 if (base.isEmpty()) base = "Playlist";
                 if (base.length() > 80) base = base.substring(0, 80);
                 String file = base + ".csv";
@@ -653,7 +653,7 @@ final class Spotify {
         try { root.put("bibliotheek", SpotifyLib.writeFolder(c, dest, d)); } catch (Exception e) { App.log(c, "SPOTIFY", "bibliotheek naar backup-map: " + e); } // playlists gaan altijd door
         try (Sms.Out w = Sms.open(dest, d, "spotify-backup.json", "application/json")) { w.write(root.toString()); w.done(); }
         File log = logFile(c);
-        if (log.isFile()) try (Sms.Out w = Sms.open(dest, d, "wijzigingen.txt", "text/plain")) { w.write(Contacts.readText(log, false).replace("\n", "\r\n")); w.done(); }
+        if (log.isFile()) try (Sms.Out w = Sms.open(dest, d, "wijzigingen.txt", "text/plain")) { w.write(TekstBestand.lees(log, false).replace("\n", "\r\n")); w.done(); }
     }
 
     /**
@@ -667,11 +667,11 @@ final class Spotify {
 
     private static int importLocked(Context c) throws Exception {
         if (versions(c).length() > 0) throw new Exception("Er staan hier al backups; overnemen is alleen voor een nieuwe telefoon");
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir d = dest.dir(DIR, false);
-        WaBackup.Child ch = d == null ? null : d.kids.get("spotify-backup.json");
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir d = dest.dir(DIR, false);
+        DoelMap.Child ch = d == null ? null : d.kids.get("spotify-backup.json");
         if (ch == null || ch.dir) throw new Exception("Geen Spotify-backup gevonden in de backup-map");
         if (ch.size > 50_000_000) throw new Exception("Het backupbestand is te groot");
         String s;
@@ -693,7 +693,7 @@ final class Spotify {
             if (items != null) {
                 JSONArray clean = new JSONArray();
                 for (int k = 0; k < items.length(); k++) { JSONObject t = items.optJSONObject(k); if (t != null) clean.put(trackJson(fromJson(t))); }
-                Contacts.writeText(snapFile(c, id, snap), clean.toString(), true);
+                TekstBestand.schrijf(snapFile(c, id, snap), clean.toString(), true);
                 p.put("n", clean.length());
             }
             p.remove("items");
@@ -707,7 +707,7 @@ final class Spotify {
             List<String> lines = new ArrayList<>();
             lines.add("Overgenomen uit de backup-map");
             v.put(new JSONObject().put("t", t).put("pl", now).put("lines", new JSONArray(lines)).put("import", true));
-            Contacts.writeText(versionsFile(c), v.toString(), false);
+            TekstBestand.schrijf(versionsFile(c), v.toString(), false);
             appendLog(c, System.currentTimeMillis(), lines);
         }
         try { SpotifyLib.importFrom(c, root.optJSONObject("bibliotheek")); } catch (Exception e) { App.log(c, "SPOTIFY", "bibliotheek overnemen: " + e.getMessage()); }
@@ -751,8 +751,8 @@ final class Spotify {
             } else {
                 progress = "Playlist maken…";
                 String when = Regio.fmt(c, "d-M-yyyy", System.currentTimeMillis());
-                JSONObject made = api(c, "POST", "/me/playlists", new JSONObject().put("name", PodcastFeed.cut(name + " (hersteld " + when + ")", 100))
-                        .put("public", false).put("description", PodcastFeed.cut("Teruggezet door Tools uit een backup. " + meta.optString("desc"), 300)));
+                JSONObject made = api(c, "POST", "/me/playlists", new JSONObject().put("name", Tekst.kap(name + " (hersteld " + when + ")", 100))
+                        .put("public", false).put("description", Tekst.kap("Teruggezet door Tools uit een backup. " + meta.optString("desc"), 300)));
                 target = made.optString("id");
                 if (target.isEmpty()) throw new Exception("Spotify maakte geen playlist");
                 for (int i = 0; i < uris.size(); i += 100) {

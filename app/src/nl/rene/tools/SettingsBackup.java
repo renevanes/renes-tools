@@ -125,11 +125,11 @@ final class SettingsBackup {
     }
 
     static int export(Context c) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         JSONObject o = snapshot(c);
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         try (Sms.Out w = Sms.open(dest, dir, FILE, "application/json")) { w.write(o.toString(2)); w.done(); }
         return count(o);
     }
@@ -373,8 +373,8 @@ final class SettingsBackup {
             if (t != null) all.put(t);
         }
         if (all.length() == 0) return -1;
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-        WaBackup.DestDir dir = dest.dir(Transcribe.DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+        DoelMap.DestDir dir = dest.dir(Transcribe.DIR, true);
         JSONObject o = new JSONObject().put("format", TX_FORMAT).put("version", 1).put("exportedAt", System.currentTimeMillis()).put("transcripts", all);
         try (Sms.Out w = Sms.open(dest, dir, TX_FILE, "application/json")) { w.write(o.toString()); w.done(); }
         return all.length();
@@ -427,7 +427,7 @@ final class SettingsBackup {
         int n = 0;
         for (int i = 0; i < l.length(); i++) {
             JSONObject t = l.getJSONObject(i);
-            Contacts.writeText(Transcribe.transcriptFile(c, t.getString("id")), t.toString(), false);
+            TekstBestand.schrijf(Transcribe.transcriptFile(c, t.getString("id")), t.toString(), false);
             Transcribe.saveMeta(c, t);
             n++;
         }
@@ -477,7 +477,7 @@ final class SettingsBackup {
             java.util.Collections.sort(all, (a, b) -> Long.compare(b.optLong("t"), a.optLong("t")));
             JSONArray out = new JSONArray();
             for (JSONObject r : all) { if (out.length() >= 500) break; out.put(r); }
-            Contacts.writeText(Music.historyFile(c), out.toString(), false);
+            TekstBestand.schrijf(Music.historyFile(c), out.toString(), false);
         }
         return add.length();
     }
@@ -488,8 +488,8 @@ final class SettingsBackup {
     static int exportRoutes(Context c) throws Exception {
         List<File> l = Tracks.saved(c);
         if (l.isEmpty()) return -1;
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), WaBackup.destUri(c));
-        WaBackup.DestDir dir = dest.dir(ROUTES_DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), DoelMap.destUri(c));
+        DoelMap.DestDir dir = dest.dir(ROUTES_DIR, true);
         int n = 0;
         for (File trk : l) {
             String name = Tracks.gpxName(trk);

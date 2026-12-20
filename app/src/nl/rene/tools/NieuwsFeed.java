@@ -384,7 +384,7 @@ final class NieuwsFeed {
         static String attr(Attributes a, String name) { String v = a.getValue(name); return v == null ? "" : v; }
     }
 
-    static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
+    static String cut(String s, int max) { return Tekst.kap(s, max); }
 
     /** RSS-auteur is vaak een e-mailadres ("x@y.nl (Naam)"): alleen de naam, nooit het adres. */
     static String rssAuteur(String s) {

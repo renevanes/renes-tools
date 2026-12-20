@@ -54,7 +54,7 @@ final class FormConcept {
         File dir = f.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Opslaan lukt niet");
         File tmp = new File(f.getPath() + ".tmp");
-        Contacts.writeText(tmp, AppData.seal(Secure.deviceKey(), o.toString()), false);
+        TekstBestand.schrijf(tmp, AppData.seal(Secure.deviceKey(), o.toString()), false);
         // renameTo vervangt op Android in één keer; alleen als dat niet lukt eerst het oude weg
         if (!tmp.renameTo(f) && !(f.delete() && tmp.renameTo(f))) { tmp.delete(); throw new Exception("Opslaan lukt niet"); }
         return o.optLong("t");
@@ -67,7 +67,7 @@ final class FormConcept {
         if (!f.isFile()) return null;
         javax.crypto.SecretKey k = Secure.deviceKey(); // sleutelopslag even niet bereikbaar: niets weggooien
         try {
-            JSONObject o = new JSONObject(AppData.open(k, Contacts.readText(f, false)));
+            JSONObject o = new JSONObject(AppData.open(k, TekstBestand.lees(f, false)));
             if (!FORMAT.equals(o.optString("format")) || o.optInt("version", 0) > VERSION || !id.equals(o.optString("id"))) throw new Exception("Concept niet te lezen");
             return o;
         } catch (Exception e) {

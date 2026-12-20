@@ -231,7 +231,7 @@ final class PodcastOverslaan {
     static boolean geldigId(String id) { return id != null && id.matches("[A-Za-z0-9_-]{1,80}"); }
 
     static synchronized void bewaar(Context c, JSONObject o) throws Exception {
-        Contacts.writeText(bestand(c), schoon(o).toString(), false);
+        TekstBestand.schrijf(bestand(c), schoon(o).toString(), false);
     }
 
     /** De keuze voor één podcast: eigen waarden, anders de standaard. */
@@ -261,7 +261,7 @@ final class PodcastOverslaan {
         if (url == null || !url.regionMatches(true, 0, "https://", 0, 8) || url.length() > 1000) return null;
         File d = cacheDir(c), f = new File(d, Podcasts.hash(url) + ".json");
         try {
-            if (f.isFile() && System.currentTimeMillis() - f.lastModified() < CACHE_MS) return Contacts.readText(f, false);
+            if (f.isFile() && System.currentTimeMillis() - f.lastModified() < CACHE_MS) return TekstBestand.lees(f, false);
         } catch (Exception ignored) { }
         try {
             Nieuws.Antwoord a = Nieuws.haal(url, System.currentTimeMillis() + HAAL_MS);
@@ -269,13 +269,13 @@ final class PodcastOverslaan {
             String s = new String(a.data, java.nio.charset.StandardCharsets.UTF_8);
             new JSONObject(s); // moet JSON zijn
             d.mkdirs();
-            Contacts.writeText(f, s, false);
+            TekstBestand.schrijf(f, s, false);
             opruimen(d);
             return s;
         } catch (Throwable t) {
             App.log(c, "PODCAST", "hoofdstukken: ophalen lukt niet");
             // Mislukt (bijv. offline): een oudere versie is beter dan niets
-            try { return f.isFile() ? Contacts.readText(f, false) : null; } catch (Exception e) { return null; }
+            try { return f.isFile() ? TekstBestand.lees(f, false) : null; } catch (Exception e) { return null; }
         }
     }
 

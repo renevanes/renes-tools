@@ -371,12 +371,12 @@ final class Sms {
 
     /** Exporteert alle sms naar de backup-map: één XML (herstelbaar) en per gesprek een HTML-pagina. */
     static int export(Context c, Progress p) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         List<Msg> all = read(c);
         if (all.isEmpty()) throw new Exception("Geen sms-berichten gevonden op deze telefoon");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
 
         // 1. Herstelbaar XML-bestand (formaat van SMS Backup & Restore)
         SimpleDateFormat rd = new SimpleDateFormat("d MMM yyyy HH:mm:ss", Locale.US);
@@ -455,31 +455,31 @@ final class Sms {
      * (de aanroeper heeft alles geschreven) vervangt het het echte bestand. Gaat er onderweg iets mis (volle
      * SD-kaart, losgetrokken USB-stick, een fout bij het verzamelen), dan blijft het vorige bestand gewoon staan.
      */
-    static Out open(WaBackup.Dest dest, WaBackup.DestDir dir, String name, String mime) throws Exception {
+    static Out open(DoelMap.Dest dest, DoelMap.DestDir dir, String name, String mime) throws Exception {
         if (dest.zip != null) { Writer zw = dest.zip.writer(dir.path, name); return new ZipOut(zw, dest.zip, dest.zip.lastPath); }
         String tmpName = name + ".rt-tmp";
         // Vorige keer onderbroken tussen "oud opzij" en "nieuw op zijn plek": het oude terugzetten
-        WaBackup.Child aside = dir.kids.remove(name + ".rt-old");
+        DoelMap.Child aside = dir.kids.remove(name + ".rt-old");
         if (aside != null && !aside.dir) {
             Uri au = DocumentsContract.buildDocumentUriUsingTree(dest.tree, aside.docId);
             // Na een onderbroken kopie kan de definitieve naam een half bestand zijn. Bewaar de vorige backup.
-            WaBackup.Child partial = dir.kids.get(name);
+            DoelMap.Child partial = dir.kids.get(name);
             if (partial != null && dir.kids.containsKey(tmpName)) {
                 if (partial.dir || !DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, partial.docId)))
                     throw new java.io.IOException("De vorige backup is bewaard; het onvolledige bestand kan niet worden verwijderd");
                 dir.kids.remove(name);
             }
             if (!dir.kids.containsKey(name)) {
-                Uri back = WaBackup.renameVerified(dest, dir.uri, au, name);
+                Uri back = DoelMap.renameVerified(dest, dir.uri, au, name);
                 if (back == null) throw new java.io.IOException("De vorige backup staat nog als " + name + ".rt-old; herstellen lukt niet");
-                dir.kids.put(name, new WaBackup.Child(DocumentsContract.getDocumentId(back), aside.size, aside.mod, false));
+                dir.kids.put(name, new DoelMap.Child(DocumentsContract.getDocumentId(back), aside.size, aside.mod, false));
             } else if (!DocumentsContract.deleteDocument(dest.cr, au))
                 throw new java.io.IOException("De vorige backup kan niet worden opgeruimd");
         }
-        WaBackup.Child stale = dir.kids.remove(tmpName);
+        DoelMap.Child stale = dir.kids.remove(tmpName);
         if (stale != null && !stale.dir) try { DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, stale.docId)); } catch (Exception ignored) { }
         // octet-stream: anders plakt Android de extensie er nog eens achter (notities.json.rt-tmp.json)
-        Uri tmp = WaBackup.createVerified(dest, dir.uri, "application/octet-stream", tmpName);
+        Uri tmp = DoelMap.createVerified(dest, dir.uri, "application/octet-stream", tmpName);
         if (tmp == null) throw new Exception("Bestand maken lukt niet: " + name);
         OutputStream o;
         SecurityException denied = null;
@@ -513,10 +513,10 @@ final class Sms {
      * geven, dan pas het oude weg. Zonder done() (er ging iets mis): het tijdelijke bestand weg, het oude blijft.
      */
     static final class SafeWriter extends Out {
-        private final WaBackup.Dest dest; private final WaBackup.DestDir dir; private final String name, mime; private final Uri tmp;
+        private final DoelMap.Dest dest; private final DoelMap.DestDir dir; private final String name, mime; private final Uri tmp;
         private boolean failed, closed;
 
-        SafeWriter(OutputStream o, WaBackup.Dest dest, WaBackup.DestDir dir, String name, String mime, Uri tmp) {
+        SafeWriter(OutputStream o, DoelMap.Dest dest, DoelMap.DestDir dir, String name, String mime, Uri tmp) {
             super(new java.io.BufferedWriter(new OutputStreamWriter(o, StandardCharsets.UTF_8), 1 << 16));
             this.dest = dest; this.dir = dir; this.name = name; this.mime = mime; this.tmp = tmp;
         }
@@ -538,11 +538,11 @@ final class Sms {
         }
 
         private Uri rename(Uri u, String to) throws Exception {
-            try { return WaBackup.renameVerified(dest, dir.uri, u, to); } catch (DocumentWrite.UncertainReply | SecurityException e) { throw e; } catch (Exception e) { return null; }
+            try { return DoelMap.renameVerified(dest, dir.uri, u, to); } catch (DocumentWrite.UncertainReply | SecurityException e) { throw e; } catch (Exception e) { return null; }
         }
 
         private void commit() throws Exception {
-            WaBackup.Child old = dir.kids.get(name);
+            DoelMap.Child old = dir.kids.get(name);
             Uri oldU = old == null || old.dir ? null : DocumentsContract.buildDocumentUriUsingTree(dest.tree, old.docId);
             // 1. oude opzij (blijft bestaan tot het nieuwe op zijn plek staat)
             Uri aside = null;
@@ -557,7 +557,7 @@ final class Sms {
             // 2. nieuwe krijgt de naam
             Uri done = rename(tmp, name);
             if (done == null) {
-                Uri u = WaBackup.createVerified(dest, dir.uri, mime, name);
+                Uri u = DoelMap.createVerified(dest, dir.uri, mime, name);
                 boolean copied = false;
                 if (u != null) {
                     try {
@@ -568,13 +568,13 @@ final class Sms {
                 }
                 if (!copied) {
                     // Terug naar hoe het was
-                    if (aside != null) { Uri back = rename(aside, name); if (back != null) dir.kids.put(name, new WaBackup.Child(DocumentsContract.getDocumentId(back), 0, 0, false)); }
+                    if (aside != null) { Uri back = rename(aside, name); if (back != null) dir.kids.put(name, new DoelMap.Child(DocumentsContract.getDocumentId(back), 0, 0, false)); }
                     throw new Exception("het nieuwe bestand staat als " + name + ".rt-tmp");
                 }
                 try { DocumentsContract.deleteDocument(dest.cr, tmp); } catch (Exception ignored) { }
                 done = u;
             }
-            dir.kids.put(name, new WaBackup.Child(DocumentsContract.getDocumentId(done), 0, 0, false));
+            dir.kids.put(name, new DoelMap.Child(DocumentsContract.getDocumentId(done), 0, 0, false));
             // 3. oude weg
             if (aside != null) try { DocumentsContract.deleteDocument(dest.cr, aside); } catch (Exception ignored) { }
         }

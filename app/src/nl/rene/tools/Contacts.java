@@ -186,43 +186,16 @@ final class Contacts {
         return r;
     }
 
-    static String readText(File f, boolean gz) throws Exception {
-        try (InputStream in = gz ? new GZIPInputStream(new FileInputStream(f)) : new FileInputStream(f)) {
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            byte[] buf = new byte[16384];
-            int n;
-            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-            return new String(b.toByteArray(), StandardCharsets.UTF_8);
-        }
-    }
-
-    /** Schrijft eerst naar een tijdelijk bestand en hernoemt dan, zodat een onderbreking niets kapotmaakt. */
-    static void writeText(File f, String s, boolean gz) throws Exception {
-        File tmp = new File(f.getPath() + ".tmp");
-        FileOutputStream fo = new FileOutputStream(tmp);
-        try {
-            if (gz) {
-                GZIPOutputStream g = new GZIPOutputStream(fo);
-                try { g.write(s.getBytes(StandardCharsets.UTF_8)); g.finish(); fo.getFD().sync(); }
-                finally { g.close(); } // sluit ook fo en geeft de Deflater vrij
-            } else {
-                fo.write(s.getBytes(StandardCharsets.UTF_8));
-                fo.getFD().sync();
-            }
-        } finally { fo.close(); }
-        if (!tmp.renameTo(f)) throw new Exception("Opslaan lukt niet: " + f.getName());
-    }
-
     static synchronized JSONArray index(Context c) {
         File f = new File(home(c), "index.json");
-        try { return f.exists() ? new JSONArray(readText(f, false)) : new JSONArray(); }
+        try { return f.exists() ? new JSONArray(TekstBestand.lees(f, false)) : new JSONArray(); }
         catch (Exception e) { return null; } // kapot: niet overschrijven
     }
 
     static List<ContactsDiff.Rec> loadVersion(Context c, int v) throws Exception {
         File f = new File(home(c), "v" + v + ".json.gz");
         if (!f.exists()) return null;
-        JSONArray a = new JSONArray(readText(f, true));
+        JSONArray a = new JSONArray(TekstBestand.lees(f, true));
         List<ContactsDiff.Rec> out = new ArrayList<>();
         for (int i = 0; i < a.length(); i++) out.add(recFrom(a.getJSONObject(i)));
         return out;
@@ -290,9 +263,9 @@ final class Contacts {
         int v = entry.getInt("v");
         JSONArray full = new JSONArray();
         for (ContactsDiff.Rec r : now) full.put(recJson(r));
-        writeText(new File(home(c), "v" + v + ".json.gz"), full.toString(), true);
+        TekstBestand.schrijf(new File(home(c), "v" + v + ".json.gz"), full.toString(), true);
         idx.put(entry);
-        writeText(new File(home(c), "index.json"), idx.toString(), false);
+        TekstBestand.schrijf(new File(home(c), "index.json"), idx.toString(), false);
         File old = new File(home(c), "v" + (v - KEEP_FULL) + ".json.gz");
         if (old.exists()) old.delete();
         sp.edit().putLong("lastCheck", t).putString("fp", fp).apply();
@@ -447,7 +420,7 @@ final class Contacts {
                     ContactsDiff.Rec r = recFrom(x.getJSONObject("rec"));
                     insert(c, r);
                     x.put("restored", true);
-                    writeText(new File(home(c), "index.json"), idx.toString(), false);
+                    TekstBestand.schrijf(new File(home(c), "index.json"), idx.toString(), false);
                     return r.name;
                 }
             }
@@ -512,12 +485,12 @@ final class Contacts {
      * wijzigingsdatum), contacten-versie-N.vcf als v &gt; 0, en wijzigingslog.txt met alle versies.
      */
     static int export(Context c, int v) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         // Versie bijwerken; als dat nu niet kan (bijv. de beveiliging tegen massaal verdwijnen), toch de backup maken.
         try { snapshot(c); } catch (Exception e) { App.log(c, "CONTACTS", "versie niet vastgelegd: " + e.getMessage()); }
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
         List<ContactsDiff.Rec> list;
         String file;
         if (v > 0) {

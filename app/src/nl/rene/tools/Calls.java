@@ -279,14 +279,14 @@ final class Calls {
 
     /** Exporteert de oproepgeschiedenis: XML (herstelbaar), CSV en een leesbare HTML-pagina. */
     static int export(Context c, String filterJson, Sms.Progress p) throws Exception {
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map (Instellingen)");
         Filter flt = Filter.parse(filterJson);
         List<Call> all = new ArrayList<>();
         for (Call k : read(c, 0)) if (!flt.active || flt.matches(c, k, name(c, k), whoFor(c, k))) all.add(k);
         if (all.isEmpty()) throw new Exception(flt.active ? "Geen oproepen in deze selectie" : "Geen oproepen gevonden op deze telefoon");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(DIR, true);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(DIR, true);
 
         List<String> names = new ArrayList<>(all.size());
         for (Call k : all) names.add(name(c, k));

@@ -68,7 +68,7 @@ final class Facturen {
         return id.isEmpty() ? "leverancier" : id;
     }
 
-    /** Bestandsnaam die ook op USB-sticks en SD-kaarten (FAT) kan (zelfde regel als WaBackup.safeName). */
+    /** Bestandsnaam die ook op USB-sticks en SD-kaarten (FAT) kan (zelfde regel als DoelMap.safeName). */
     static String veiligeNaam(String n) {
         StringBuilder b = new StringBuilder(n.length());
         for (char ch : n.toCharArray()) b.append(ch < 32 || "\"*/:<>?\\|".indexOf(ch) >= 0 ? '_' : ch);
@@ -892,7 +892,7 @@ final class Facturen {
         String sub = rec.optString("s", "").isEmpty() ? lev.optString("submap", "Facturen") : lev.optString("submap", "Facturen") + "/" + rec.optString("s");
         // Elke plek ook in het dossier, met waar hij precies staat
         if (lev.optBoolean("map", true) && !rec.optBoolean("map")) {
-            try { Uri u = naarBoom(c, WaBackup.destUri(c), "kies eerst een backup-map (Instellingen)", MAP + "/" + sub, naam, f, false); rec.put("map", true); bij = true;
+            try { Uri u = naarBoom(c, DoelMap.destUri(c), "kies eerst een backup-map (Instellingen)", MAP + "/" + sub, naam, f, false); rec.put("map", true); bij = true;
                   FacturenDossier.plek(c, p.sha, "map", new JSONObject().put("pad", "Backup-map/" + MAP + "/" + sub + "/" + naam).put("uri", u == null ? "" : u.toString())); }
             catch (Exception e) { fouten.put("Backup-map: " + kort(e)); }
         }
@@ -924,7 +924,7 @@ final class Facturen {
     /** Toegang tot een vroeger gekozen map teruggeven, maar nooit als de backup-map dezelfde map is. */
     static void laatMapLos(Context c, Uri u) {
         if (u == null) return;
-        Uri backup = WaBackup.destUri(c), nu = lokaleMap(c);
+        Uri backup = DoelMap.destUri(c), nu = lokaleMap(c);
         if (u.equals(backup) || u.equals(nu)) return;
         try {
             for (android.content.UriPermission p : c.getContentResolver().getPersistedUriPermissions())
@@ -952,13 +952,13 @@ final class Facturen {
     /** Bestand in een gekozen map zetten (rel "" = de map zelf). vervang = een bestaand bestand overschrijven (bijv. dossier.csv). */
     static Uri naarBoom(Context c, Uri tree, String geenMap, String rel, String naam, File f, boolean vervang) throws Exception {
         if (tree == null) throw new Exception(geenMap);
-        if (!WaBackup.hasGrant(c.getContentResolver(), tree)) throw new Exception("geen toegang meer tot de map: kies hem opnieuw");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir map = rel == null || rel.isEmpty() ? dest.root() : dest.dir(rel, true);
-        WaBackup.Child er = map.kids.get(naam);
+        if (!DoelMap.hasGrant(c.getContentResolver(), tree)) throw new Exception("geen toegang meer tot de map: kies hem opnieuw");
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir map = rel == null || rel.isEmpty() ? dest.root() : dest.dir(rel, true);
+        DoelMap.Child er = map.kids.get(naam);
         if (er != null && !vervang) return DocumentsContract.buildDocumentUriUsingTree(dest.tree, er.docId); // staat er al
         if (er != null) { try { DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, er.docId)); } catch (Exception ignored) { } map.kids.remove(naam); }
-        Uri tmp = WaBackup.create(dest, map.uri, naam.endsWith(".csv") ? "text/csv" : "application/pdf", naam + ".part");
+        Uri tmp = DoelMap.create(dest, map.uri, naam.endsWith(".csv") ? "text/csv" : "application/pdf", naam + ".part");
         if (tmp == null) throw new Exception("bestand maken lukt niet");
         boolean klaar = false;
         try {
@@ -967,7 +967,7 @@ final class Facturen {
                 byte[] buf = new byte[32768]; int n;
                 while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
             }
-            Uri af = WaBackup.rename(dest, tmp, naam);
+            Uri af = DoelMap.rename(dest, tmp, naam);
             if (af == null) throw new Exception("bestand afronden lukt niet");
             klaar = true;
             return af;

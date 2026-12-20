@@ -47,20 +47,20 @@ final class Herstel {
     static synchronized String state(Context c) {
         try {
             File f = stateFile(c);
-            if (f.isFile()) return Contacts.readText(f, false).trim();
+            if (f.isFile()) return TekstBestand.lees(f, false).trim();
             android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             // Nieuw geïnstalleerd (de Google-backup kan dan al gewone instellingen en notities hebben teruggezet, daarom niet
             // op gegevens letten), of "Gegevens wissen" in Android (geen toestandsbestand en niets van jezelf meer)
             boolean fresh = pi.firstInstallTime == pi.lastUpdateTime
-                    || (!AppBackup.hasLocalData(c) && WaBackup.destUri(c) == null && !AllBackup.prefs(c).contains("last"));
+                    || (!AppBackup.hasLocalData(c) && DoelMap.destUri(c) == null && !AllBackup.prefs(c).contains("last"));
             String s = fresh ? NEW : EXISTING;
-            Contacts.writeText(f, s, false);
+            TekstBestand.schrijf(f, s, false);
             return s;
         } catch (Exception e) { return EXISTING; }
     }
 
     static synchronized void setState(Context c, String s) {
-        try { Contacts.writeText(stateFile(c), s, false); } catch (Exception e) { App.log(c, "HERSTEL", "toestand: " + e.getMessage()); }
+        try { TekstBestand.schrijf(stateFile(c), s, false); } catch (Exception e) { App.log(c, "HERSTEL", "toestand: " + e.getMessage()); }
     }
 
     /** Nieuwe installatie waarop nog niets is teruggezet (en niet overgeslagen): dan geen nachtelijke backup. */
@@ -116,24 +116,24 @@ final class Herstel {
 
     /** Wat er in de (net gekozen) backup-map staat. */
     static JSONObject scan(Context c) throws Exception {
-        Uri tree = WaBackup.destUri(c);
-        JSONObject o = new JSONObject().put("dest", tree != null).put("destName", WaBackup.destName(c));
+        Uri tree = DoelMap.destUri(c);
+        JSONObject o = new JSONObject().put("dest", tree != null).put("destName", DoelMap.destName(c));
         JSONArray l = new JSONArray();
         if (tree == null) return o.put("archives", l);
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(Secure.DIR, false);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(Secure.DIR, false);
         if (dir != null) {
             List<String> names = new ArrayList<>(dir.kids.keySet());
             List<String> sorted = AppData.archives(names);
             for (String n : sorted) {
-                WaBackup.Child ch = dir.kids.get(n);
+                DoelMap.Child ch = dir.kids.get(n);
                 if (ch == null || ch.dir) continue;
                 l.put(new JSONObject().put("name", n).put("size", ch.size).put("t", ch.mod).put("deels", n.endsWith(Rotate.PARTIAL + ".rtb")));
                 if (l.length() >= 60) break;
             }
             // Welke archieven alle appgegevens compleet bevatten (bijgehouden in Versleuteld/appgegevens.txt)
             List<String> withApp = new ArrayList<>();
-            WaBackup.Child list = dir.kids.get(APP_LIST);
+            DoelMap.Child list = dir.kids.get(APP_LIST);
             if (list != null && !list.dir) withApp = AppData.appNames(readCapped(c, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, list.docId)));
             for (int i = 0; i < l.length(); i++) l.getJSONObject(i).put("app", withApp.contains(l.getJSONObject(i).getString("name")));
             String rec = AppData.recommended(sorted, withApp);
@@ -141,11 +141,11 @@ final class Herstel {
         }
         // Gewone (leesbare) onderdelen, als er geen versleutelde backup is
         JSONObject plain = new JSONObject();
-        WaBackup.DestDir n = dest.dir(Notes.DIR, false);
+        DoelMap.DestDir n = dest.dir(Notes.DIR, false);
         if (n != null && n.kids.containsKey("notities.json")) plain.put("notes", true);
-        WaBackup.DestDir s = dest.dir(SettingsBackup.DIR, false);
+        DoelMap.DestDir s = dest.dir(SettingsBackup.DIR, false);
         if (s != null && s.kids.containsKey(SettingsBackup.FILE)) plain.put("settings", true);
-        WaBackup.DestDir k = dest.dir(Contacts.DIR, false);
+        DoelMap.DestDir k = dest.dir(Contacts.DIR, false);
         if (k != null && !k.kids.isEmpty()) plain.put("contacts", true);
         plain.put("kinds", HerstelLos.kinds(c, dest)); // alle gewone onderdelen die automatisch terug kunnen
         return o.put("archives", l).put("plain", plain);
@@ -157,7 +157,7 @@ final class Herstel {
     static void markArchive(Context c, Secure.Zip zip, String name) {
         try {
             String old = "";
-            WaBackup.Child ch = zip.dir.kids.get(APP_LIST);
+            DoelMap.Child ch = zip.dir.kids.get(APP_LIST);
             if (ch != null && !ch.dir) {
                 old = readCapped(c, android.provider.DocumentsContract.buildDocumentUriUsingTree(zip.dest.tree, ch.docId));
             }
@@ -191,11 +191,11 @@ final class Herstel {
 
     static Uri archiveUri(Context c, String name) throws Exception {
         if (name == null || !name.startsWith("backup-") || !name.endsWith(".rtb") || name.contains("/")) throw new Exception("Kies een backup");
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst de backup-map");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir dir = dest.dir(Secure.DIR, false);
-        WaBackup.Child ch = dir == null ? null : dir.kids.get(name);
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir dir = dest.dir(Secure.DIR, false);
+        DoelMap.Child ch = dir == null ? null : dir.kids.get(name);
         if (ch == null || ch.dir) throw new Exception("Deze backup staat niet meer in de map");
         return android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, ch.docId);
     }
@@ -251,15 +251,15 @@ final class Herstel {
             o.put("models", new JSONObject().put("ai", m.optJSONArray("ai") == null ? new JSONArray() : m.optJSONArray("ai"))
                     .put("spraak", m.optJSONArray("spraak") == null ? new JSONArray() : m.optJSONArray("spraak")));
             o.put("before", before == null ? new JSONObject() : new JSONObject(before));
-            Contacts.writeText(afterFile(c), o.toString(), false);
-            Contacts.writeText(rearmFile(c), "1", false);
-            if (keySet) passwordFile(c).delete(); else Contacts.writeText(passwordFile(c), "1", false);
+            TekstBestand.schrijf(afterFile(c), o.toString(), false);
+            TekstBestand.schrijf(rearmFile(c), "1", false);
+            if (keySet) passwordFile(c).delete(); else TekstBestand.schrijf(passwordFile(c), "1", false);
         } catch (Exception e) { App.log(c, "HERSTEL", "na terugzetten: " + AppData.safeMsg(e, "fout")); }
         setState(c, DONE);
     }
 
     static JSONObject after(Context c) {
-        try { File f = afterFile(c); return f.isFile() ? new JSONObject(Contacts.readText(f, false)) : null; } catch (Exception e) { return null; }
+        try { File f = afterFile(c); return f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : null; } catch (Exception e) { return null; }
     }
 
     /** Na de herstart: alles opnieuw inplannen wat de app bij opstarten en na een herstart van de telefoon plant. */
@@ -314,7 +314,7 @@ final class Herstel {
             }
             m.put("ai", keep).put("spraak", keepSp);
             if (o.optBoolean("done") && keep.length() == 0 && keepSp.length() == 0) afterFile(c).delete(); // alles binnen (of onderweg)
-            else Contacts.writeText(afterFile(c), o.toString(), false);
+            else TekstBestand.schrijf(afterFile(c), o.toString(), false);
         } catch (Throwable t) { App.log(c, "HERSTEL", "modellen: " + t); }
     }
 
@@ -423,7 +423,7 @@ final class Herstel {
         try {
             JSONObject m = a == null ? null : a.optJSONObject("models");
             boolean left = m != null && ((m.optJSONArray("ai") != null && m.optJSONArray("ai").length() > 0) || (m.optJSONArray("spraak") != null && m.optJSONArray("spraak").length() > 0));
-            if (left) { Contacts.writeText(afterFile(c), a.put("done", true).toString(), false); return; }
+            if (left) { TekstBestand.schrijf(afterFile(c), a.put("done", true).toString(), false); return; }
         } catch (Exception ignored) { }
         afterFile(c).delete();
     }
@@ -445,7 +445,7 @@ final class Herstel {
 
     /** Voor Alles back-uppen: is de backup klaar voor een herinstallatie? */
     static JSONObject ready(Context c) throws Exception {
-        boolean enc = Secure.on(c) && !Secure.broken(c), dest = WaBackup.destUri(c) != null, auto = AllBackup.auto(c), part = AllBackup.enabledPart(c, "app");
+        boolean enc = Secure.on(c) && !Secure.broken(c), dest = DoelMap.destUri(c) != null, auto = AllBackup.auto(c), part = AllBackup.enabledPart(c, "app");
         long last = AllBackup.prefs(c).getLong("appLast", 0);
         JSONArray miss = new JSONArray();
         String blocked = blocked(c);

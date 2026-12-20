@@ -105,7 +105,12 @@
     "MailParse",
     "VCard",
     "Opml",
-    "OpmlWerk"
+    "OpmlWerk",
+    "TekstBestand",
+    "DoelMap",
+    "DocumentWrite",
+    "Tekst",
+    "NetAdres"
   ],
   "play": true
 }

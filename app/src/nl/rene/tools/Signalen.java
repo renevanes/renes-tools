@@ -610,14 +610,14 @@ final class Signalen {
         File f = new File(map(c), naam);
         if (!f.isFile()) { try { return new JSONObject().put("format", FORMAAT); } catch (Exception e) { return null; } }
         try {
-            JSONObject o = new JSONObject(Contacts.readText(f, false));
+            JSONObject o = new JSONObject(TekstBestand.lees(f, false));
             return o.optInt("format", FORMAAT) > FORMAAT ? null : o;
         } catch (Exception e) { return null; }
     }
 
     private static void schrijf(Context c, String naam, JSONObject o) throws Exception {
         o.put("format", FORMAAT);
-        Contacts.writeText(new File(map(c), naam), o.toString(), false); // schrijft eerst een .tmp en hernoemt dan
+        TekstBestand.schrijf(new File(map(c), naam), o.toString(), false); // schrijft eerst een .tmp en hernoemt dan
     }
 
     static synchronized JSONObject bronBestand(Context c) { return lees(c, "bronnen.json"); }

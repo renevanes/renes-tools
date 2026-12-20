@@ -28,7 +28,7 @@ public class WaBackupJob extends JobService {
         final Context ctx = getApplicationContext();
         SharedPreferences p = WaBackup.prefs(ctx);
         if (!p.getBoolean("auto", false)) return false;
-        if (WaBackup.busy || !MainActivity.hasFilesAccess(ctx) || WaBackup.destUri(ctx) == null) {
+        if (WaBackup.busy || !MainActivity.hasFilesAccess(ctx) || DoelMap.destUri(ctx) == null) {
             schedule(ctx, RETRY_MS); // over een uur opnieuw proberen
             return false;
         }

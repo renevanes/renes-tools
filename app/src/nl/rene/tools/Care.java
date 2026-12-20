@@ -92,7 +92,7 @@ public class Care extends JobService {
             if (b != null) notify(c, 4311, "Tools wordt beperkt door Android", b + " Tik om dit op te lossen; anders kunnen backups, herinneringen en de radiowekker uitblijven.", "selftest");
         }
         // Elke maand: backup-controle
-        if (now - p.getLong("checkAt", 0) > 30 * DAY && WaBackup.destUri(c) != null && !AllBackup.running.get()) {
+        if (now - p.getLong("checkAt", 0) > 30 * DAY && DoelMap.destUri(c) != null && !AllBackup.running.get()) {
             JSONObject r = backupCheck(c);
             String title = r.optBoolean("ok") ? "Backup-controle: alles in orde ✓" : "Backup-controle: er is iets mis";
             notify(c, 4312, title, r.optString("summary"), "backup");
@@ -143,10 +143,10 @@ public class Care extends JobService {
         boolean ok = true;
         StringBuilder sum = new StringBuilder();
         try {
-            Uri tree = WaBackup.destUri(c);
+            Uri tree = DoelMap.destUri(c);
             if (tree == null) { add(items, "Backup-map", false, "Er is geen backup-map gekozen"); ok = false; }
             else {
-                String dn = WaBackup.destName(c);
+                String dn = DoelMap.destName(c);
                 boolean reach = dn != null && !dn.startsWith("(map niet");
                 add(items, "Backup-map", reach, reach ? dn : "Niet meer bereikbaar (map weg, USB-stick of SD-kaart los, of toegang ingetrokken). Kies de map opnieuw");
                 ok &= reach;
@@ -186,17 +186,17 @@ public class Care extends JobService {
 
     /** Zonder versleuteling: notities.json teruglezen en de nieuwste contacten-vCard openen (zonder iets toe te voegen). */
     static String testPlain(Context c, Uri tree) throws Exception {
-        WaBackup.Dest d = new WaBackup.Dest(c.getContentResolver(), tree);
+        DoelMap.Dest d = new DoelMap.Dest(c.getContentResolver(), tree);
         StringBuilder r = new StringBuilder();
-        WaBackup.DestDir nd = d.dir(Notes.DIR, false);
-        WaBackup.Child nf = nd == null ? null : nd.kids.get("notities.json");
+        DoelMap.DestDir nd = d.dir(Notes.DIR, false);
+        DoelMap.Child nf = nd == null ? null : nd.kids.get("notities.json");
         if (nf != null) {
             JSONArray a = new JSONArray(read(c, tree, nf.docId));
             r.append("Notities leesbaar (").append(a.length()).append("). ");
         } else r.append("Geen notities-backup gevonden. ");
-        WaBackup.DestDir cd = d.dir(Contacts.DIR, false);
-        String newest = null; WaBackup.Child cf = null;
-        if (cd != null) for (java.util.Map.Entry<String, WaBackup.Child> e : cd.kids.entrySet())
+        DoelMap.DestDir cd = d.dir(Contacts.DIR, false);
+        String newest = null; DoelMap.Child cf = null;
+        if (cd != null) for (java.util.Map.Entry<String, DoelMap.Child> e : cd.kids.entrySet())
             if (e.getKey().matches("contacten-\\d{4}-\\d{2}-\\d{2}\\.vcf") && (newest == null || e.getKey().compareTo(newest) > 0)) { newest = e.getKey(); cf = e.getValue(); }
         if (cf != null) {
             int n = countCards(c, tree, cf.docId);
@@ -211,13 +211,13 @@ public class Care extends JobService {
 
     /** Met versleuteling: het nieuwste archief openen met de bewaarde sleutel en de notities eruit lezen. */
     static String testEncrypted(Context c, Uri tree) throws Exception {
-        WaBackup.Dest d = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir vd = d.dir(Secure.DIR, false);
-        String newest = null; WaBackup.Child f = null;
-        if (vd != null) for (java.util.Map.Entry<String, WaBackup.Child> e : vd.kids.entrySet())
+        DoelMap.Dest d = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir vd = d.dir(Secure.DIR, false);
+        String newest = null; DoelMap.Child f = null;
+        if (vd != null) for (java.util.Map.Entry<String, DoelMap.Child> e : vd.kids.entrySet())
             if (e.getKey().endsWith(".rtb") && !isPartial(e.getKey()) && (newest == null || e.getKey().compareTo(newest) > 0)) { newest = e.getKey(); f = e.getValue(); }
         // Alleen onvolledige archieven (de nachtelijke backup werd steeds gestopt): dan daarvan het nieuwste
-        if (f == null && vd != null) for (java.util.Map.Entry<String, WaBackup.Child> e : vd.kids.entrySet())
+        if (f == null && vd != null) for (java.util.Map.Entry<String, DoelMap.Child> e : vd.kids.entrySet())
             if (e.getKey().endsWith(".rtb") && (newest == null || e.getKey().compareTo(newest) > 0)) { newest = e.getKey(); f = e.getValue(); }
         if (f == null) return "✗ Geen versleuteld archief gevonden in " + Secure.DIR;
         if (Secure.broken(c)) return "✗ De sleutel voor versleutelde backups is kwijt; stel versleutelen opnieuw in (Alles back-uppen)";

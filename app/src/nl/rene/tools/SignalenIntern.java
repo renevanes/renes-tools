@@ -28,7 +28,7 @@ final class SignalenIntern {
     private static JSONObject item(JSONObject bron, String sleutel, String titel, String tekst, long nu) throws Exception {
         String soort = bron.optString("soort");
         return new JSONObject().put("id", Signalen.itemId(soort + ":" + sleutel)).put("bron", bron.optString("id")).put("bronNaam", bron.optString("naam"))
-                .put("soort", soort).put("tool", Signalen.tool(soort)).put("titel", NieuwsFeed.cut(titel, 300)).put("tekst", NieuwsFeed.cut(tekst, 1500))
+                .put("soort", soort).put("tool", Signalen.tool(soort)).put("titel", Tekst.kap(titel, 300)).put("tekst", Tekst.kap(tekst, 1500))
                 .put("link", "").put("open", "").put("gevonden", nu).put("dag", "").put("tijd", "").put("status", "nieuw").put("later", 0).put("gemeld", false);
     }
 
@@ -149,7 +149,7 @@ final class SignalenIntern {
             for (int j = 0; j < punten.length(); j++) {
                 JSONObject p = punten.optJSONObject(j);
                 if (p == null || p.optBoolean("done") || p.optString("text").trim().isEmpty()) continue;
-                if (open++ < 6) tekst.append(tekst.length() > 0 ? "\n" : "").append("• ").append(NieuwsFeed.cut(p.optString("text").trim(), 120));
+                if (open++ < 6) tekst.append(tekst.length() > 0 ? "\n" : "").append("• ").append(Tekst.kap(p.optString("text").trim(), 120));
             }
             if (open == 0) continue;
             if (open > 6) tekst.append("\n…");

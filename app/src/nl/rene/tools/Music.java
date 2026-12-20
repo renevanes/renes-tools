@@ -153,7 +153,7 @@ final class Music {
     static File historyFile(Context c) { return new File(c.getFilesDir(), "music.json"); }
 
     static synchronized JSONArray history(Context c) {
-        try { return historyFile(c).isFile() ? new JSONArray(Contacts.readText(historyFile(c), false)) : new JSONArray(); }
+        try { return historyFile(c).isFile() ? new JSONArray(TekstBestand.lees(historyFile(c), false)) : new JSONArray(); }
         catch (Exception e) { return new JSONArray(); }
     }
 
@@ -161,13 +161,13 @@ final class Music {
         JSONArray h = history(c), out = new JSONArray();
         out.put(item);
         for (int i = 0; i < h.length() && out.length() < 500; i++) out.put(h.get(i));
-        Contacts.writeText(historyFile(c), out.toString(), false);
+        TekstBestand.schrijf(historyFile(c), out.toString(), false);
     }
 
     static synchronized void deleteHistory(Context c, long t) throws Exception {
         JSONArray h = history(c), out = new JSONArray();
         for (int i = 0; i < h.length(); i++) if (h.getJSONObject(i).optLong("t") != t) out.put(h.get(i));
-        Contacts.writeText(historyFile(c), out.toString(), false);
+        TekstBestand.schrijf(historyFile(c), out.toString(), false);
     }
 
     /** Herkent op de achtergrond: via de microfoon (radioUrl == null) of een stukje van de radiostream. */

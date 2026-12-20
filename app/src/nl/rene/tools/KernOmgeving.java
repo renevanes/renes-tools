@@ -18,7 +18,7 @@ final class KernOmgeving implements Kern.Omgeving {
     @Override public String nietHier(Context c) { return PlayPolicy.unavailable(c); }
     /** Lezen terwijl niemand schrijft (App.log is synchronized op App.class): nooit een halve melding. */
     @Override public String logboek(Context c) throws Exception {
-        synchronized (App.class) { return App.file(c).isFile() ? Contacts.readText(App.file(c), false) : ""; }
+        synchronized (App.class) { return App.file(c).isFile() ? TekstBestand.lees(App.file(c), false) : ""; }
     }
     @Override public long logboekTijd(Context c) { java.io.File f = App.file(c); return f.isFile() ? f.lastModified() : 0; }
     @Override public boolean accuBeperkt(Context c) { return Care.batteryProblem(c) != null; }

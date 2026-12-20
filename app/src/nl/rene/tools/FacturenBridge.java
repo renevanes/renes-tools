@@ -86,7 +86,7 @@ public class FacturenBridge extends GebruikBridge {
                     .put("bezig", r == null ? "" : r.id).put("voortgang", r == null ? "" : r.voortgang).put("zichtbaar", r != null && r.zichtbaar)
                     .put("ec", new JSONObject().put("url", p.getString("ecUrl", "")).put("gebruiker", p.getString("ecGebruiker", ""))
                             .put("adres", p.getString("ecAdres", "")).put("heeftWachtwoord", Facturen.heeftGeheim(ctx, "ec")))
-                    .put("map", WaBackup.destUri(ctx) != null)
+                    .put("map", DoelMap.destUri(ctx) != null)
                     .put("lokaal", lokaalNaam())
                     .put("drive", new JSONObject().put("gekoppeld", FacturenDrive.gekoppeld(ctx))
                             .put("rechtDrive", FacturenDrive.heeftRecht(ctx, "drive")).put("rechtGmail", FacturenDrive.heeftRecht(ctx, "gmail")).put("rechtGmailSend", FacturenDrive.heeftRecht(ctx, "gmailsend")).put("rechtGmailConcept", FacturenDrive.heeftRecht(ctx, "gmailconcept")).put("gebruiker", p.getString("gdGebruiker", ""))
@@ -285,7 +285,7 @@ public class FacturenBridge extends GebruikBridge {
     private String lokaalNaam() {
         android.net.Uri u = Facturen.lokaleMap(ctx);
         if (u == null) return "";
-        if (!WaBackup.hasGrant(ctx.getContentResolver(), u)) return "!";
+        if (!DoelMap.hasGrant(ctx.getContentResolver(), u)) return "!";
         try {
             String id = android.provider.DocumentsContract.getTreeDocumentId(u);
             int i = id.indexOf(':');

@@ -316,7 +316,7 @@ public class VeiligOpenenActivity extends Activity {
         LinkControle.Adres a = LinkControle.ontleed("https://" + (n.indexOf(':') >= 0 ? "[" + n + "]" : n) + "/");
         if (a.fout != null) return true;
         if (a.ip == null) return false;
-        try { return Nieuws.intern(InetAddress.getByName(a.ip)); } catch (Throwable e) { return true; }
+        try { return NetAdres.intern(InetAddress.getByName(a.ip)); } catch (Throwable e) { return true; }
     }
 
     /** OPENBAAR, INTERN (het toestel, het thuisnetwerk of een ander niet-openbaar adres, ook via een naam) of ONBEKEND. */
@@ -329,7 +329,7 @@ public class VeiligOpenenActivity extends Activity {
         try {
             InetAddress[] ips = InetAddress.getAllByName(n);
             if (ips.length == 0) return ONBEKEND;
-            for (InetAddress ia : ips) if (Nieuws.intern(ia)) return onthoud(n, INTERN);
+            for (InetAddress ia : ips) if (NetAdres.intern(ia)) return onthoud(n, INTERN);
         } catch (java.net.UnknownHostException e) {
             return ONBEKEND;
         } catch (Throwable e) { return onthoud(n, INTERN); }

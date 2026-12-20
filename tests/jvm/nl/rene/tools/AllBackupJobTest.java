@@ -18,7 +18,7 @@ public class AllBackupJobTest {
         JSONObject deel = new JSONObject().put("sms", new JSONObject().put("ok", false)).put("notes", new JSONObject().put("ok", true));
         JSONObject goed = new JSONObject().put("notes", new JSONObject().put("ok", true)).put("archive", "backup-2026-11-25_0330.rtb");
         JSONObject alGemaakt = new JSONObject().put("archive", "backup-2026-11-25_0330.rtb").put("all", new JSONObject().put("ok", false).put("msg", "Archief afsluiten mislukt"));
-        JSONObject geenToegang = new JSONObject().put("all", new JSONObject().put("ok", false).put("msg", WaBackup.NO_ACCESS));
+        JSONObject geenToegang = new JSONObject().put("all", new JSONObject().put("ok", false).put("msg", DoelMap.NO_ACCESS));
         check(AllBackupJob.nietGelukt(laden), "archief niet begonnen: hele backup mislukt");
         check(!AllBackupJob.nietGelukt(deel) && !AllBackupJob.nietGelukt(goed) && !AllBackupJob.nietGelukt(null), "één onderdeel mis of alles goed: geen nieuwe poging");
         check(!AllBackupJob.nietGelukt(alGemaakt) && !AllBackupJob.nietGelukt(geenToegang), "archief staat er al, of geen toegang tot de map: niet opnieuw");
@@ -46,10 +46,10 @@ public class AllBackupJobTest {
         check(!AllBackupJob.nachtGedaan(gisterNacht, k.getTimeInMillis() + 89 * 60_000L), "vlak voor 03:30: gewoon de nacht van vandaag");
 
         // Een backup-map bij een bekende clouddienst wacht op een verbinding; op de telefoon of onbekend niet
-        check(WaBackup.cloud("com.google.android.apps.docs.storage") && WaBackup.cloud("com.microsoft.skydrive.content.StorageAccessProvider")
-                && WaBackup.cloud("org.nextcloud.documents"), "Google Drive, OneDrive, Nextcloud: cloud");
-        check(!WaBackup.cloud("com.android.externalstorage.documents") && !WaBackup.cloud("com.android.providers.downloads.documents")
-                && !WaBackup.cloud("com.android.mtp.documents") && !WaBackup.cloud("com.omega.files") && !WaBackup.cloud(null), "telefoon, SD-kaart, USB, MTP en onbekend: geen verbinding nodig");
+        check(DoelMap.cloud("com.google.android.apps.docs.storage") && DoelMap.cloud("com.microsoft.skydrive.content.StorageAccessProvider")
+                && DoelMap.cloud("org.nextcloud.documents"), "Google Drive, OneDrive, Nextcloud: cloud");
+        check(!DoelMap.cloud("com.android.externalstorage.documents") && !DoelMap.cloud("com.android.providers.downloads.documents")
+                && !DoelMap.cloud("com.android.mtp.documents") && !DoelMap.cloud("com.omega.files") && !DoelMap.cloud(null), "telefoon, SD-kaart, USB, MTP en onbekend: geen verbinding nodig");
 
         // Eén regel in het foutlogboek: alleen getallen en vaste namen van onderdelen
         JSONObject res = new JSONObject().put("archive", "backup-2026-11-25_0330.rtb")

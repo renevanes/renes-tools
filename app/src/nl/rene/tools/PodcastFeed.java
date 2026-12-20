@@ -253,7 +253,7 @@ final class PodcastFeed {
     static final int KORT = 1500, LANG = 20000, POD_LANG = 10000;
     static final long HEEL_BUDGET = 3_000_000; // tekens: ruim genoeg voor de nieuwste ±150 lange beschrijvingen
 
-    static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
+    static String cut(String s, int max) { return Tekst.kap(s, max); }
 
     /**
      * HTML-tekens terug in één keer (&amp;eacute; &amp;iuml; &amp;#233; …, alle namen uit HTML 4): veel feeds zetten ze dubbel in

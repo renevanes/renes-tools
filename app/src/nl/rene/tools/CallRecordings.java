@@ -42,18 +42,18 @@ final class CallRecordings {
             return new JSONObject().put("busy", busy).put("recording", CallRecorderService.recording).put("elapsed", CallRecorderService.elapsed())
                     .put("silent", CallRecorderService.silent()).put("silenced", CallRecorderService.silenced()).put("message", message).put("rows", rows).put("total", files.length)
                     .put("amplitude", CallRecorderService.amplitude()).put("callAccessRequired", android.os.Build.VERSION.SDK_INT >= 29).put("callAccess", CallRecordingAccess.ready())
-                    .put("dest", WaBackup.destUri(c) != null).put("mic", c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    .put("dest", DoelMap.destUri(c) != null).put("mic", c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                     .put("notifications", android.os.Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                     .put("autoEnabled", AutoCallRecording.enabled(c)).put("autoReady", AutoCallRecording.ready(c)).put("automatic", CallRecorderService.autoSession != 0).put("autoStop", CallRecorderService.watchingCall).put("phone", c.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED).toString();
         } catch (Exception e) { return "{\"error\":\"Opnames laden lukt niet\"}"; }
     }
     static int export(Context c, String name) throws Exception {
         File f = resolve(c, name);
-        Uri tree = WaBackup.destUri(c);
+        Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
-        WaBackup.Dest dest = new WaBackup.Dest(c.getContentResolver(), tree);
-        WaBackup.DestDir folder = dest.dir("Gespreksopnames", true);
-        Uri temp = WaBackup.create(dest, folder.uri, "audio/mp4", name + ".part");
+        DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        DoelMap.DestDir folder = dest.dir("Gespreksopnames", true);
+        Uri temp = DoelMap.create(dest, folder.uri, "audio/mp4", name + ".part");
         if (temp == null) throw new Exception("Backupbestand maken lukt niet");
         boolean done = false;
         try {
@@ -62,7 +62,7 @@ final class CallRecordings {
                 byte[] buffer = new byte[32768]; int n;
                 while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
             }
-            if (WaBackup.rename(dest, temp, name) == null) throw new Exception("Backupbestand afronden lukt niet");
+            if (DoelMap.rename(dest, temp, name) == null) throw new Exception("Backupbestand afronden lukt niet");
             done = true;
             return 1;
         } finally { if (!done) try { DocumentsContract.deleteDocument(dest.cr, temp); } catch (Exception ignored) { } }
