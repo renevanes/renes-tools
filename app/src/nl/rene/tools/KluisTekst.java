@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Voortgang;
+
 import android.content.Context;
 import android.graphics.pdf.PdfRenderer;
 import android.os.ParcelFileDescriptor;

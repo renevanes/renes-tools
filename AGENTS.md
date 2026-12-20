@@ -98,7 +98,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   alleen de lussen van VPN en Timeshift staan bewust apart.
 - **Wat Rene start, maakt het af** (ook als het scherm uitgaat of de app uit beeld gaat): werk dat langer dan een paar
   tellen kan duren (een bestand verwerken of herkennen, exporteren, een backup maken of terugzetten, een PDF maken,
-  vergelijken, een update downloaden) loopt met `Doorwerken`: `new Thread(Doorwerken.door("naam", () -> …), "naam")`
+  vergelijken, een update downloaden) loopt met `Doorwerken` (kern): `new Thread(Doorwerken.door("naam", () -> …), "naam")`
   (vangt ook `Throwable`) of `try (Doorwerken.Klaar k = Doorwerken.begin("soort")) { … }`. `Voortgang.van` doet dat al
   vanzelf. Zolang het loopt: een gedeeltelijke wakelock en na 1,5 s de voorgronddienst `DoorwerkDienst` (dataSync, stille
   melding zonder inhoud, kanaal `doorwerken`; een tik opent het scherm Bezig op de achtergrond, `s-bezig`/`88-bezig.js`:
@@ -336,7 +336,7 @@ Gedeelde onderdelen (vormgeving in `kern/web/ontwerp.css`, hulpjes in `kern/web/
   automatisch thema tijdelijk donker of licht tot de volgende wissel (`themeTmp`, ook naar Java via `thNative` → `Thema.dark`),
   weer automatisch, en Instellingen voor weergave. Op een vast donker scherm (de grote speler) als keuze in het menu ⋯.
 - **Voortgang bij bestanden toevoegen**: leest of verwerkt de app een gekozen bestand (boek, document, factuur,
-  afschriften, foto's), gebruik dan `Voortgang` in Java: `try (Voortgang v = Voortgang.van(a, "soort", aantal)) { … v.open(c, uri) … v.stap("verwerken", 0, 0) … }`.
+  afschriften, foto's), gebruik dan `Voortgang` (kern) in Java: `try (Voortgang v = Voortgang.van(a, "soort", aantal)) { … v.open(c, uri) … v.stap("verwerken", 0, 0) … }`.
   De interface toont dan vanzelf de balk onderin (`uiVoortgang` in `kern/web/script/patronen.js`; nieuwe soort = een kop in `UI_VG_WAT` in `02-patronen-tools.js`).
   Alleen stappen en aantallen, nooit namen. Test: `tests/ui/voortgang.test.js`, `VoortgangTest`.
   Duurt een stap hooguit een bekende tijd (herkennen met een tijdslimiet): `v.tijd("herkennen", ms)`, de balk loopt dan met de klok mee.

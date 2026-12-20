@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.content.Context;
 import android.content.Intent;
@@ -13,19 +13,19 @@ import android.os.PowerManager;
  * app zonder iets zichtbaars wordt bevroren, zodat het werk pas verdergaat (of mislukt) als je de app weer opent.
  *
  * Zolang er iets loopt: een gedeeltelijke wakelock (de processor blijft wakker, het scherm niet) en, als het langer
- * dan {@link #DIENST_NA_MS} duurt, een voorgronddienst met een stille melding ({@link DoorwerkDienst}). Alles telt op:
+ * dan {@link #DIENST_NA_MS} duurt, een voorgronddienst met een stille melding (de dienst van de app, zie {@link #init}). Alles telt op:
  * de dienst stopt pas als het laatste werk klaar is. Gebruik: {@code new Thread(Doorwerken.door("soort", () -> …), "naam")}
  * of {@code try (Doorwerken.Klaar k = Doorwerken.begin("soort")) { … }}. Alleen vaste soorten, nooit namen of inhoud.
  */
-final class Doorwerken {
+public final class Doorwerken {
     private Doorwerken() { }
 
-    static final String CHANNEL = "doorwerken";
-    static final int NOTIF_ID = 4911;
+    public static final String CHANNEL = "doorwerken";
+    public static final int NOTIF_ID = 4911;
     /** Kort werk (de meeste stappen) krijgt geen melding: pas na deze tijd de voorgronddienst. */
-    static final long DIENST_NA_MS = 1500;
+    public static final long DIENST_NA_MS = 1500;
     /** Vangnet: de wakelock houdt nooit langer dan dit de processor wakker, ook als iets blijft hangen. */
-    static final long MAX_MS = 3 * 60 * 60_000L;
+    public static final long MAX_MS = 3 * 60 * 60_000L;
 
     private static volatile Context app;
     private static final Object LOCK = new Object();
@@ -37,18 +37,28 @@ final class Doorwerken {
     private static final java.util.ArrayDeque<long[]> KLAAR_TIJD = new java.util.ArrayDeque<>();
     private static final java.util.ArrayDeque<String> KLAAR_SOORT = new java.util.ArrayDeque<>();
     /** Hoeveel klaar gemelde stappen het scherm Bezig nog toont, en hoe lang. */
-    static final int KLAAR_MAX = 10;
-    static final long KLAAR_MS = 30 * 60_000L;
+    public static final int KLAAR_MAX = 10;
+    public static final long KLAAR_MS = 30 * 60_000L;
 
-    /** Eén keer bij het starten van de app (App.onCreate). */
-    static void init(Context c) { app = c.getApplicationContext(); }
+    /** De voorgronddienst van de app (Tools: DoorwerkDienst) en hoe die hoort dat alles klaar is (op de hoofddraad). */
+    private static volatile Class<? extends android.app.Service> dienst;
+    private static volatile Runnable dienstKlaar;
+
+    /**
+     * Eén keer bij het starten van de app (App.onCreate). Zonder dienst blijft alleen de wakelock: het werk loopt door met
+     * het scherm uit, maar Android kan een app uit beeld dan wel bevriezen.
+     */
+    public static void init(Context c, Class<? extends android.app.Service> dienst, Runnable klaar) {
+        Doorwerken.dienst = dienst; dienstKlaar = klaar;
+        app = c.getApplicationContext();
+    }
 
     /** Hoeveel werk er nu loopt. */
-    static int bezig() { synchronized (LOCK) { return bezig; } }
+    public static int bezig() { synchronized (LOCK) { return bezig; } }
 
-    /** Het werk, met wakker blijven zolang het loopt; vangt elke fout (zoals {@link App#veilig}). */
-    static Runnable door(String soort, Runnable werk) {
-        Runnable veilig = App.veilig(werk);
+    /** Het werk, met wakker blijven zolang het loopt; vangt elke fout (zoals {@link Kern#veilig}). */
+    public static Runnable door(String soort, Runnable werk) {
+        Runnable veilig = Kern.veilig(werk);
         return () -> {
             Klaar k = begin(soort);
             try { veilig.run(); } finally { k.close(); }
@@ -56,7 +66,7 @@ final class Doorwerken {
     }
 
     /** Begin van werk dat door moet lopen; altijd sluiten (try-with-resources). Mislukt het wakker houden, dan loopt het werk gewoon. */
-    static Klaar begin(String soort) {
+    public static Klaar begin(String soort) {
         Context c = app;
         Klaar k = new Klaar(soort);
         synchronized (LOCK) {
@@ -86,14 +96,14 @@ final class Doorwerken {
     private static final Runnable DIENST = Doorwerken::startDienst;
 
     private static void startDienst() {
-        Context c = app;
-        synchronized (LOCK) { if (bezig == 0 || c == null) return; }
+        Context c = app; Class<? extends android.app.Service> d = dienst;
+        synchronized (LOCK) { if (bezig == 0 || c == null || d == null) return; }
         try {
-            Intent i = new Intent(c, DoorwerkDienst.class);
+            Intent i = new Intent(c, d);
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
         } catch (Throwable e) {
             // Android 12+ weigert dit soms vanaf de achtergrond; de wakelock houdt de processor dan in elk geval wakker.
-            try { App.log(c, "APP", "doorwerken: dienst geweigerd (" + e.getClass().getSimpleName() + ")"); } catch (Throwable ignored) { }
+            Kern.log(c, "APP", "doorwerken: dienst geweigerd (" + e.getClass().getSimpleName() + ")");
         }
     }
 
@@ -109,17 +119,18 @@ final class Doorwerken {
             try { if (h != null) h.removeCallbacks(DIENST); } catch (Throwable ignored) { }
             try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable ignored) { }
             // Stoppen via de hoofddraad, in dezelfde volgorde als het starten (DIENST): nooit een stop die een start inhaalt
-            try { if (h != null) h.post(DoorwerkDienst::klaar); else DoorwerkDienst.klaar(); } catch (Throwable ignored) { }
+            Runnable klaar = dienstKlaar;
+            if (klaar != null) try { if (h != null) h.post(klaar); else klaar.run(); } catch (Throwable ignored) { }
         }
     }
-    /** Hoofddraad: de handler voor DoorwerkDienst (stoppen, vangnet). */
-    static Handler handler() { synchronized (LOCK) { if (h == null) h = new Handler(Looper.getMainLooper()); return h; } }
+    /** Hoofddraad: de handler voor de dienst van de app (stoppen, vangnet). */
+    public static Handler handler() { synchronized (LOCK) { if (h == null) h = new Handler(Looper.getMainLooper()); return h; } }
 
     /**
      * Voor het scherm Bezig (een tik op de melding): {"nu": tijd, "loopt": [{soort, sinds}], "klaar": [{soort, sinds, klaar}]}.
      * Alleen vaste soorten en tijden; wat langer dan {@link #KLAAR_MS} klaar is valt weg.
      */
-    static String json() {
+    public static String json() {
         long nu = System.currentTimeMillis();
         StringBuilder b = new StringBuilder("{\"nu\":").append(nu).append(",\"loopt\":[");
         synchronized (LOCK) {
@@ -156,9 +167,9 @@ final class Doorwerken {
     }
 
     /** Hoort bij één begin(); sluiten mag vaker (telt één keer). */
-    static final class Klaar implements AutoCloseable {
-        final String soort;
-        final long sinds = System.currentTimeMillis();
+    public static final class Klaar implements AutoCloseable {
+        public final String soort;
+        public final long sinds = System.currentTimeMillis();
         private boolean dicht;
         Klaar(String soort) { this.soort = soort == null ? "" : soort; }
         @Override public void close() {

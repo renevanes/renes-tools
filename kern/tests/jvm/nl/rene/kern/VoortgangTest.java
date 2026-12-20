@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;

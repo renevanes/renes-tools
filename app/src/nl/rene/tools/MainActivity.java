@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Doorwerken;
+import nl.rene.kern.Voortgang;
+
 import nl.rene.kern.Taal;
 
 import nl.rene.kern.Opstart;
@@ -49,7 +52,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements Voortgang.Uit {
 
     static final String ACTION_INSTALL_STATUS = "nl.rene.tools.INSTALL_STATUS";
     private static final int REQ_PERMS = 11;
@@ -1148,6 +1151,9 @@ public class MainActivity extends Activity {
         try { startActivityForResult(i, REQ_FACT_TREE); }
         catch (ActivityNotFoundException e) { Toast.makeText(this, Taal.tx(this, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
     }
+
+    /** Voortgang (kern) stuurt de balk onderin hierheen. */
+    @Override public void stuur(String json) { js("onVoortgang", json); }
 
     /** Roept window[fn](arg) aan in de pagina als die functie bestaat. */
     void js(String fn, String arg) {

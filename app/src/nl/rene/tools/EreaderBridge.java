@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Doorwerken;
+import nl.rene.kern.Voortgang;
+
 import nl.rene.kern.Taal;
 
 import android.content.Intent;

@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.content.Context;
 import android.database.Cursor;
@@ -16,12 +16,12 @@ import org.json.JSONObject;
  * "herkennen" (tekstherkenning; met tijd(): gedaan en totaal in milliseconden, de langste duur).
  * Hooguit één bericht per ELKE_MS, behalve bij een nieuwe stap, een nieuw bestand en het einde (close: klaar).
  */
-final class Voortgang implements AutoCloseable {
-    interface Uit { void stuur(String json); }
-    interface Klok { long nu(); }
-    static final long ELKE_MS = 200;
+public final class Voortgang implements AutoCloseable {
+    public interface Uit { void stuur(String json); }
+    public interface Klok { long nu(); }
+    public static final long ELKE_MS = 200;
     /** Geen balk (bijv. een toevoeging zonder scherm of in een test). */
-    static final Voortgang GEEN = new Voortgang(null, "", 1, () -> 0L);
+    public static final Voortgang GEEN = new Voortgang(null, "", 1, () -> 0L);
 
     private final Uit uit; private final String soort; private final Klok klok; private final int bestanden;
     private int bestand, tijdRonde; private String stap = ""; private long laatst = Long.MIN_VALUE; private boolean klaar, eindGemeld;
@@ -29,8 +29,9 @@ final class Voortgang implements AutoCloseable {
     Voortgang(Uit uit, String soort, int bestanden, Klok klok) {
         this.uit = uit; this.soort = soort; this.bestanden = Math.max(1, bestanden); this.klok = klok;
     }
-    static Voortgang van(MainActivity a, String soort, int bestanden) {
-        Voortgang v = new Voortgang(json -> a.js("onVoortgang", json), soort, bestanden, android.os.SystemClock::elapsedRealtime);
+    /** Voor de balk van de app: de app stuurt elk bericht naar de interface (Tools: MainActivity, onVoortgang). */
+    public static Voortgang van(Uit a, String soort, int bestanden) {
+        Voortgang v = new Voortgang(a, soort, bestanden, android.os.SystemClock::elapsedRealtime);
         v.wakker = Doorwerken.begin(soort); // gaat door met het scherm uit of de app uit beeld
         return v;
     }
@@ -38,18 +39,18 @@ final class Voortgang implements AutoCloseable {
     private Doorwerken.Klaar wakker;
 
     /** Het hoeveelste bestand (vanaf 0) nu aan de beurt is. */
-    synchronized void bestand(int i) { if (uit == null || i == bestand) return; bestand = Math.max(0, Math.min(i, bestanden - 1)); stap = ""; }
+    public synchronized void bestand(int i) { if (uit == null || i == bestand) return; bestand = Math.max(0, Math.min(i, bestanden - 1)); stap = ""; }
     /** Na de afzonderlijke bestanden: een stap voor alles samen (de balk zegt dan niet "bestand 3 van 3"). */
-    synchronized void alleBestanden() { if (uit == null || bestand == -1) return; bestand = -1; stap = ""; }
+    public synchronized void alleBestanden() { if (uit == null || bestand == -1) return; bestand = -1; stap = ""; }
 
     /** Stand van een stap; totaal 0 = onbekend (de balk loopt dan heen en weer). */
-    synchronized void stap(String naam, long gedaan, long totaal) { tijdRonde++; meld(naam, gedaan, totaal); }
+    public synchronized void stap(String naam, long gedaan, long totaal) { tijdRonde++; meld(naam, gedaan, totaal); }
 
     /**
      * Een stap waarvan alleen de langste duur bekend is (herkennen tot hooguit totaalMs): de balk loopt met de tijd mee, ook als
      * het werk zelf niets meldt. Stopt bij een volgende stap of het einde.
      */
-    void tijd(String naam, long totaalMs) {
+    public void tijd(String naam, long totaalMs) {
         final int ronde; final long begin;
         synchronized (this) { if (uit == null || klaar) return; stap(naam, 0, totaalMs); ronde = tijdRonde; begin = klok.nu(); }
         Thread t = new Thread(() -> {
@@ -62,7 +63,7 @@ final class Voortgang implements AutoCloseable {
         }, "voortgang-tijd");
         t.setDaemon(true); t.start();
     }
-    static final long TIK_MS = 500;
+    public static final long TIK_MS = 500;
 
     private void meld(String naam, long gedaan, long totaal) {
         if (uit == null || klaar) return;
@@ -77,12 +78,12 @@ final class Voortgang implements AutoCloseable {
     }
 
     /** Leest een bestand en meldt onderweg hoeveel er gelezen is. */
-    InputStream lees(InputStream in, long totaal) { return in == null || uit == null ? in : new Teller(in, this, totaal); }
+    public InputStream lees(InputStream in, long totaal) { return in == null || uit == null ? in : new Teller(in, this, totaal); }
 
     /** Opent een gekozen bestand met teller; de grootte komt van Android (onbekend = 0). */
-    InputStream open(Context c, Uri u) throws IOException { return lees(c.getContentResolver().openInputStream(u), uit == null ? 0 : grootte(c, u)); }
+    public InputStream open(Context c, Uri u) throws IOException { return lees(c.getContentResolver().openInputStream(u), uit == null ? 0 : grootte(c, u)); }
 
-    static long grootte(Context c, Uri u) {
+    public static long grootte(Context c, Uri u) {
         try (Cursor cur = c.getContentResolver().query(u, new String[]{OpenableColumns.SIZE}, null, null, null)) {
             if (cur != null && cur.moveToFirst() && !cur.isNull(0)) return Math.max(0, cur.getLong(0));
         } catch (Throwable ignored) { }

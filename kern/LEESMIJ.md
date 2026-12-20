@@ -38,6 +38,13 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
 
 ## Contract met de app (Java)
 - `Kern.logboek(l)`: de app geeft bij het starten haar logboek (Tools: `App.log` in `App.onCreate`); zonder logt de kern niets.
+- `Kern.draden(d)`: hoe de app werk voor een draad veilig maakt (Tools: `App.veilig`); `Kern.veilig(r)` gebruikt dat, en
+  vangt zonder app elke fout zelf (alleen de soort in het logboek).
+- `Doorwerken.init(c, dienst, klaar)`: de voorgronddienst die de app actief houdt zolang er werk loopt (Tools:
+  `DoorwerkDienst`, met een stille melding op kanaal `Doorwerken.CHANNEL`) en `klaar` (op de hoofddraad, als niets meer
+  loopt). Zonder dienst blijft alleen de wakelock.
+- `Voortgang.van(uit, soort, aantal)`: `uit` (`Voortgang.Uit`) stuurt elk bericht naar de interface (Tools: `MainActivity`,
+  `onVoortgang` in `kern/web/script/patronen.js`).
 - `Taal.kanalen`: de meldingskanalen van de app `{id, naam, uitleg}` in het Nederlands; het woordenboek `taal/en.json`
   staat in de assets van de app.
 

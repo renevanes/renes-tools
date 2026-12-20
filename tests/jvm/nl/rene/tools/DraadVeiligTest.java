@@ -91,7 +91,8 @@ public class DraadVeiligTest {
     static boolean beschermd(String cls, String arg) {
         String a = arg.trim();
         if (a.startsWith("App.veilig(")) return true;
-        if (a.startsWith("Doorwerken.door(")) return true; // wikkelt het werk zelf in App.veilig
+        if (a.startsWith("Kern.veilig(")) return true;
+        if (a.startsWith("Doorwerken.door(")) return true; // wikkelt het werk zelf in Kern.veilig (in Tools: App.veilig)
         if (a.matches("(?s)^\\(\\)\\s*->\\s*\\{.*")) return vangt(a);
         Matcher m = CALL.matcher(a);
         if (!m.find()) { m = REF.matcher(a); if (!m.find()) return false; }
@@ -156,6 +157,14 @@ public class DraadVeiligTest {
         Thread t2 = new Thread(App.veilig(() -> daarna.set(true)), "proef-goed");
         t2.start(); t2.join(5000);
         check(daarna.get(), "App.veilig voert het werk gewoon uit");
+
+        // Kern.veilig zonder app (bijv. een andere app of een test): vangt de fout zelf
+        nl.rene.kern.Kern.draden(null);
+        AtomicBoolean doorKern = new AtomicBoolean(false);
+        Thread t3 = new Thread(nl.rene.kern.Kern.veilig(() -> { throw new OutOfMemoryError("proef"); }), "proef-kern");
+        t3.setUncaughtExceptionHandler((th, ex) -> doorKern.set(true));
+        t3.start(); t3.join(5000);
+        check(!t3.isAlive() && !doorKern.get(), "Kern.veilig vangt een Error ook zonder app");
 
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("alles goed");

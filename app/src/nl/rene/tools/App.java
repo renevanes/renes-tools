@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Doorwerken;
+
 import nl.rene.kern.Taal;
 
 import android.app.Application;
@@ -45,7 +47,7 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        Kern.logboek(App::log); // de kern (nl.rene.kern) logt via het logboek van Tools
+        Kern.logboek(App::log); Kern.draden(App::veilig); // de kern (nl.rene.kern) logt via het logboek van Tools
         Taal.kanalen = NotifCenter.KINDS;
         String proces = procesNaam();
         if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets
@@ -53,7 +55,7 @@ public class App extends Application {
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         final Context c = getApplicationContext();
         logCtx = c;
-        Doorwerken.init(c);
+        Doorwerken.init(c, DoorwerkDienst.class, DoorwerkDienst::klaar);
         Logboek.bijStart(c); // bijv. een vastloper vlak voor het stoppen: alsnog versturen
         try { KluisTekst.ruimWerk(c); } catch (Throwable e) { /* cache; ook als alleen een dienst het proces start */ }
         BetalenBridge.ruimWerk(c); // een rekening die net gelezen werd toen de app stopte

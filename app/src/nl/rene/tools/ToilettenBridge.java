@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Doorwerken;
+
 import nl.rene.kern.Taal;
 
 import nl.rene.kern.Regio;
