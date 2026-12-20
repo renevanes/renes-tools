@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.428",
-  "versionCode": 429,
-  "nativeLevel": 357,
+  "versionName": "1.429",
+  "versionCode": 430,
+  "nativeLevel": 358,
   "web": "index.html",
-  "webSha256": "8fad7b70d6dc1b62dca8862c1dbe1510f5f0a0fadd399f4403c56b18a2d07f66",
+  "webSha256": "eb7175cb55991e5a4547c13172a9b0abe4ea7e9157ee005f386b4d40b2a338a1",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "a6de25cb741eca5d015ebc5f6934c8030c6a96eca93b79ba651d6879949fa10d",
-  "apkBytes": 34173383,
+  "apkSha256": "5fa18e26b5d451f4abf244adfa854ca9af19a0fe525093f149ed4d935fec5cbd",
+  "apkBytes": 34177479,
   "changelog": [
+    {
+      "version": "1.429",
+      "date": "2026-12-20",
+      "changes": [
+        "Je andere apps kunnen het zoekmodel van Slim zoeken van Tools gebruiken, zodat het maar één keer op je telefoon staat. Uit te zetten bij Assistent → Instellingen → Slim zoeken."
+      ]
+    },
     {
       "version": "1.428",
       "date": "2026-12-20",
@@ -145,16 +152,8 @@
       "changes": [
         "Wachtwoordmanager: de lijst, de gezondheidscheck, de prullenbak en eerdere versies tonen pagina's in plaats van één lange lijst of Meer tonen (Rijen per pagina zoals bij Instellingen → Weergave); de gezondheidscheck toont zwak, dubbel en oud elk apart."
       ]
-    },
-    {
-      "version": "1.409",
-      "date": "2026-12-18",
-      "changes": [
-        "Geen lange pagina's meer: lijsten (Bestanden, Kluis, Notities, Contacten, Nieuws, Agenda, Meldingen en meer) tonen pagina's met nummers in plaats van \"Meer tonen\"; hoeveel rijen per pagina kies je bij Instellingen → Weergave (standaard 15).",
-        "Het startscherm toont de groepen als tabbladen; Instellingen, Startscherm aanpassen, Beveiligingscheck, Publiceren en tests en een reeks andere lange schermen zijn opgedeeld in tabbladen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-429-a6de25cb741e.apk",
-  "webSig2": "V9yhOKqVcBlITOCDldIIwNQUyv5M3srPGyJNdpnrjVsd+OHAnw93VCgusQfbhYu0yFhdEhIshY8kDVbIxjB8R+KK4arMZgKbxeaIGcQLqij7x7jWI35BwB4XG4dc8a2J/c5+O8QdNXTAF89Ne81AWwhpeTwDa8wLGkmKRuPsC/C8GOZHy8bEICOBnGbnz+bW5fvkHCInTbOS22CP1daz8R0nw6ross1m5wrjHzZOo3wI2DpFxY20E6PmS3zSrgMZhLAp1yujOIjGCMuGM2GCxO+M5sF8Md4qiUntcLTpKP1DykbEJVlQCi451wJXM8/iQEv0HNLNJx9Q+jALZXfEDuTY4zENX2ArAkYzoMo6FeCLDi2HpLy5mA5RfQ19kFTFLWke9EurdURzH9+lesZgBglV+Jmg97k+m5GRkvhFLyr7stqRV54jWspk4umDAkuu152xMEhd80mNuPlWl+mWz27auAwBe8jlsLnKYrrT+ogeUwlm2dRvQSH5JoDAZ/xS"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-430-5fa18e26b5d4.apk",
+  "webSig2": "qTbIugOL9w1bs1c0LtxgFSgvWSTltUx236l3BGl6yDWNpXFBu7wIc200fy/WWhvlv1kgu0tTTKW2YUj3DVFe8aNUAtDWy+5PvBrc1Syi0rQ4UvFEa2PxO9B6CD8vvcdaUfFAqK/Qt9dTaT/LLqWHWukcGsRyjDrVPW9XMIG8C8Nq8GFJB+n0G9rHUlSUPbzBsw/Y9LLdTaYPeRTEJb241i8WtFHF1e35tO31wSL9hH6zXCCgQzfFYuTozXMQb6wXXB5Nc1EGZhGjX9x/kaiyloZbiVFzQodYmo4FNh9HMJd3HBIHeWHMLe3IQ3q0Vmw6Wnz9K8tNqG7/slsu9yJxo++FxwOa4q4UQJrz9SulZUqsDicpaqNC6g9zTILqDgBh1BKR48b1qg+nj7eUjcNvqcQNqUrdubg3S0ANjEEmxuvhU5CZSuGJlMXbmkWP9hANKtHF/h5xiNpGPp7WKviAAgWp8xvyeJd7DEveWaYCruL5YHs2nOynMcD+qGJC2322"
 }
