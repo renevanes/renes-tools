@@ -26,7 +26,7 @@ import java.util.zip.ZipInputStream;
  * De map Versleuteld/Grote bestanden in de backup-map (zie {@link Blokken}): schrijven, lezen, opruimen en controleren.
  *
  * Google Drive kan een map twee keer maken; lezen kijkt daarom in alle mappen met die naam, schrijven gaat naar de map
- * die WaBackup kiest (en BackupMap voegt ze samen). Wat deze telefoon over de archieven weet (welke grote bestanden elk
+ * die DoelMap kiest (en BackupMap voegt ze samen). Wat deze telefoon over de archieven weet (welke grote bestanden elk
  * archief gebruikt) staat in no_backup/grote-bestanden.json: dat scheelt elke nacht alle archieven opnieuw lezen. Een
  * archief dat daar niet in staat (van een andere telefoon, of na een nieuwe installatie) wordt gelezen als het nodig is.
  */

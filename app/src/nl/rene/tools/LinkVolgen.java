@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 /**
  * Veilig openen: waar een link echt heen gaat. Tools vraagt elke stap zelf op (alleen GET, zonder cookies, met een
  * algemene browsernaam zonder merk of model van de telefoon) en volgt doorverwijzingen van de server en van de pagina
- * (meta refresh, een korte pagina die alleen doorstuurt). Alleen naar openbare adressen (Nieuws.intern): nooit het toestel
+ * (meta refresh, een korte pagina die alleen doorstuurt). Alleen naar openbare adressen (NetAdres.intern): nooit het toestel
  * of het thuisnetwerk. Begrensd in tijd, stappen en grootte; er wordt niets bewaard. De site ziet wel het IP-adres en
  * dat de link geopend is: dat staat op het scherm voordat Rene het kiest.
  */
