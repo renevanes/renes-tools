@@ -45,7 +45,7 @@ def blok(contract):
 
 
 def vensters(naam):
-    if not naam or "<" in naam or "&" in naam:
+    if not naam or any(t in naam for t in '<>&"\''):
         sys.exit("--naam: gewone tekst")
     with open(os.path.join(KERN, "hulp", "vensters.html"), encoding="utf-8") as f:
         return f.read().replace("__APP__", naam)

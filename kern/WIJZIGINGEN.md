@@ -1,5 +1,12 @@
 # Wijzigingen van de kern
 
+## 2.0.0 (20-12-2026)
+- De stabiele versie (keuze van Rene: met wat Spelletjes nodig heeft). Vanaf nu is het contract (`AppGegevens`,
+  `Kern.Omgeving`, de haken in de interface, `hulp/`) vast binnen 2.x: een app die overstapt blijft werken zonder
+  aanpassing. Breken kan alleen met 3.0.0. Ten opzichte van 1.8.0 verandert er in de code niets.
+- Een andere app kan nu overstappen (`OVERSTAPPEN.md`); wat nog alleen Schakel of Eigen Cloud nodig heeft (interface als
+  zip, voorlezen, stil installeren, de kluis) komt bij hun overstap als uitbreiding (`ROUTEKAART.md`).
+
 ## 1.8.0 (20-12-2026)
 - De vaste vensters (melding, voortgang, ongedaan maken, menu, slotscherm, vraag) voor andere apps:
   `hulp/vensters.html` en `hulp/web.py --vensters --naam <app>`; gelijk aan die in Tools (bewaakt).

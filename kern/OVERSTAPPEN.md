@@ -28,8 +28,23 @@ repository; Tools zelf verandert er niet door.
 6. **Publiceren.** Maak de updatelijst met `kern/hulp/updatelijst.py` (zoals `build.sh` van Tools: `<merk>-web2`, met
    de sleutel waarmee de APK ondertekend is; de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
    in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).
-7. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app, plus een rooktest dat de app start en bijwerkt.
-8. **Melden.** Een kort bericht aan Rene: welke kernversie, wat er anders is, en dat een nieuwe APK nodig is.
+7. **Wat de app zelf maakt** (zit in 2.0.0 nog niet in de kern; voorbeeld in Tools, namen vrij te kiezen):
+   - Bijwerken: een klein stuk Java dat `Updater` aanroept (Tools: `UpdateController`, brug `checkUpdates`,
+     `installUpdate`, `updVanzelf`/`updVanzelfZet`) en de knoppen en Wat is er nieuw in de interface (Tools:
+     `web/src/script/27-…`, `28-versie-updates.js`; de kern geeft `seenVersion`).
+   - App-slot: alleen als de app een slot wil. Het slotscherm `#lockscr` uit de vensters roept `Android.lockUnlock()`
+     aan; het script dat het toont en het cijferblok vult (Tools: `26-app-slot.js`) en de brug rond `Lock` (Tools:
+     `lockState`, `lockUnlock`, `lockBio`, `lockTryCode` in `MainActivity`) maakt de app zelf. Spelletjes heeft geen slot
+     nodig: laat dan `#lockscr` gewoon verborgen.
+   Komt dit later in de kern, dan als toevoeging binnen 2.x: wat de app zelf maakte blijft werken.
+8. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app, plus een rooktest dat de app start en bijwerkt.
+9. **Melden.** Een kort bericht aan Rene: welke kernversie, wat er anders is, en dat een nieuwe APK nodig is.
+
+## Per app (keuze van Rene, 20-12-2026)
+- **Spelletjes**: alles wat nodig is zit in 2.0.0. De eigen Updater (ECDSA over de HTML, `apk` in git) gaat eruit;
+  melden via de eigen worker, snelkoppelingen per spel en kleine brugfuncties (scherm aan, balkkleur, delen, opslaan)
+  blijven voorlopig in de app zelf. Werkwijze van die repository (`git pull --rebase`) blijft zoals hij is.
+- **Schakel** en **Eigen Cloud**: eerst wat ze nog missen in de kern zetten (zie `ROUTEKAART.md`), via `BIJDRAGEN.md`.
 
 ## Een nieuwere kern
 Zelfde stap 1 opnieuw (de kopie wordt vervangen), lees `WIJZIGINGEN.md` vanaf je oude versie, en pas het contract aan

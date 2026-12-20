@@ -9,7 +9,7 @@ import android.content.Context;
  */
 public final class Kern {
     /** Versie van de kern: hoofd.minor.patch. Hoofd omhoog = een app moet iets aanpassen. */
-    public static final String VERSIE = "1.8.0";
+    public static final String VERSIE = "2.0.0";
 
     /** Het logboek van de app (Tools: App.log). Zonder: de kern logt niets. Alleen vaste woorden, nooit gegevens. */
     public interface Logboek { void log(android.content.Context c, String soort, String tekst); }

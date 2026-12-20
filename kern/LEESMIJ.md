@@ -30,8 +30,8 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
 - `UI_PAG_SCHERM`, `UI_PAG_HOUD`, `UI_VG_WAT` (patronen): de app voegt haar lijsten toe met `Object.assign`.
 - **Elementen die de app levert** (nu in `web/src/vensters.html` van Tools): `#modal` met `#modal-*`, `#sheet` met
   `#sheet-*`, `#undo`, `#toast`, `#vg` (voortgangsbalk) en `#lockscr`. Een andere app krijgt ze met
-  `kern/hulp/web.py --vensters` (uit `kern/hulp/vensters.html`, bewaakt gelijk aan die van Tools).
-- **Nog niet los** (volgende stappen): `Lock` gebruikt vaste sleutelnamen `rt-lock*` en de tekst `Lock.CHALLENGE` (de
+  `kern/hulp/web.py --vensters` (uit `kern/hulp/vensters.html`, bewaakt gelijk aan die van Tools). Het blok van `#modal` heeft ook `#cmh-keuze` en `#cmh-wacht` van Tools (verborgen, door geen kernscript gebruikt; ze blijven zodat het blok gelijk blijft).
+- **Bewust zo** (geen bezwaar voor een andere app): `Lock` gebruikt vaste sleutelnamen `rt-lock*` en de tekst `Lock.CHALLENGE` (de
   Keystore is per app, dus dat werkt in elke app). `ontwerp.css` bevat ook opmaak van schermen van Tools; de opslag in de
   interface heet `rt.…` (per app eigen). De bewaker kijkt alleen naar namen in JavaScript en packages in Java, per bestand
   (een lokale naam in een kernbestand verbergt een gelijknamige van de app), en naar het vaste merk van Tools in Java.

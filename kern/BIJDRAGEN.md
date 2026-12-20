@@ -11,8 +11,8 @@ Er is één kern: die in Tools (`kern/`). Een kopie in een andere app wordt nooi
 1. **Algemeen**: geen namen, packages of schermen van een app; wat een app anders wil, gaat via het contract
    (`AppGegevens`, `Kern.Omgeving`, `kernApp`/`kernHaak`). `tests/kern/controle.py` bewaakt dat.
 2. **Achterwaarts verenigbaar** binnen dezelfde hoofdversie: een bestaande app blijft werken zonder aanpassing.
-   Moet het contract breken: hoofdversie omhoog, en in `WIJZIGINGEN.md` precies wat elke app moet doen. Uitzondering:
-   tot kern 2.0.0 gebruikt alleen Tools de kern, dus 1.x mag het contract nog veranderen (Tools past mee aan).
+   Moet het contract breken: hoofdversie omhoog, en in `WIJZIGINGEN.md` precies wat elke app moet doen. Tot kern 2.0.0
+   gebruikte alleen Tools de kern en mocht 1.x het contract nog veranderen; vanaf 2.0.0 is het contract vast.
 3. **Niet zwakker**: de updatecontrole, handtekeningen, het slot, sleutels en privacyregels uit `AGENTS.md`
    ("Beveiliging") worden nooit zwakker, ook niet als één app dat makkelijker zou vinden.
 4. **Getest**: een test in `kern/tests/jvm` (of `tests/ui` voor de interface), en alle tests van Tools blijven groen.
