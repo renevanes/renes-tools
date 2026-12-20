@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 import org.json.JSONObject;
 
 import java.util.List;
@@ -14,6 +16,7 @@ public class UpdaterAdresTest {
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
     public static void main(String[] a) throws Exception {
+        nl.rene.kern.Updater.app(App.updateGegevens()); // zoals App.onCreate
         String rel = "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-314-e0a93c6b9140.apk";
         String base = "https://raw.githubusercontent.com/renevanes/renes-tools/0123456789abcdef0123456789abcdef01234567/update/";
 

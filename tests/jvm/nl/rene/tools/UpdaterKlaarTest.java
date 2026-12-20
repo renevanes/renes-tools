@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 import org.json.JSONObject;
 
 import java.io.File;
@@ -16,6 +18,7 @@ public class UpdaterKlaarTest {
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
     public static void main(String[] a) throws Exception {
+        nl.rene.kern.Updater.app(App.updateGegevens()); // zoals App.onCreate
         String sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         JSONObject m = new JSONObject().put("versionCode", 300).put("versionName", "1.300").put("nativeLevel", 230).put("sha256", sha).put("bytes", 5000L);
         check(Updater.klaarGeldig(m, 5000, 219), "nieuwere app, grootte klopt: klaar om te installeren");
@@ -32,7 +35,7 @@ public class UpdaterKlaarTest {
 
         // Nooit in een backup (ook niet die van Android) en nooit uit een backup terug: de bewaarde download staat in de
         // map die Android niet meeneemt, en niet in getFilesDir() (waar onze eigen backups kijken)
-        String bron = new String(Files.readAllBytes(new File("app/src/nl/rene/tools/Updater.java").toPath()), StandardCharsets.UTF_8);
+        String bron = new String(Files.readAllBytes(new File("kern/java/nl/rene/kern/Updater.java").toPath()), StandardCharsets.UTF_8);
         check(bron.contains("static File klaarDir(Context c) { return new File(c.getNoBackupFilesDir(), KLAAR_DIR); }"), "download in getNoBackupFilesDir");
         check(!AppData.FILE_KNOWN.contains(Updater.KLAAR_DIR) && !AppData.FILE_SKIP.containsKey(Updater.KLAAR_DIR), "niet in de lijsten van getFilesDir()");
         // Zonder verbinding alleen bij echt geen antwoord (IOException), niet bij een fout antwoord

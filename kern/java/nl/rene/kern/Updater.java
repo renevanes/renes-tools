@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import nl.rene.kern.UpdateDownload;
 import nl.rene.kern.WebUpdateStore;
@@ -23,33 +23,76 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Automatische updates vanaf GitHub (renevanes/renes-tools, map update/).
+ * Automatische updates vanaf GitHub (de repository en map uit {@link AppGegevens}; Tools: renevanes/renes-tools, update/).
  *
  * - Alleen de gebruikersinterface veranderd (nativeLevel gelijk): de nieuwe
  *   index.html wordt stil gedownload en direct gebruikt.
  * - De app zelf veranderd (hoger nativeLevel): de nieuwe APK wordt gedownload
  *   en via de Android-pakketinstaller aangeboden.
  */
-final class Updater {
+public final class Updater {
 
-    static final String PREFS = "update";
+    public static final String PREFS = "update";
 
     private Updater() { }
 
-    /** De Play-versie (eigen pakketnaam, zie docs/play-store.md) krijgt updates via Google Play, nooit via GitHub. */
-    static boolean viaPlay(Context c) { return isPlayPackage(c.getPackageName()); }
-    static boolean isPlayPackage(String pkg) { return pkg != null && pkg.endsWith(".play"); }
+    /**
+     * Wat de kern van de app moet weten om bij te werken (Tools: Version en MainActivity, gezet in App.onCreate).
+     * Zonder deze gegevens werkt de app zichzelf nooit bij: elke controle, download en installatie stopt met een fout.
+     */
+    public static final class AppGegevens {
+        /** Versiecode, versienaam en niveau van de app die nu draait. */
+        public final int code, nativeLevel;
+        public final String naam;
+        /**
+         * GitHub-repository "eigenaar/naam", de vaste map met update.json (https, eindigt op /) en de naam van de APK in de
+         * release "app" (Tools: Renes-Tools, dus Renes-Tools-&lt;code&gt;-&lt;sha&gt;.apk).
+         */
+        public final String repo, updateBase, apkNaam;
+        /** Het scherm dat de uitkomst van een installatie krijgt (met installActie en een token); null = geen installatie. */
+        public final Class<? extends android.app.Activity> installScherm;
+        public final String installActie;
+        public final Token token;
+        /** Het geheim van deze installatie dat het installatiescherm controleert. */
+        public interface Token { String van(Context c); }
 
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+        public AppGegevens(int code, String naam, int nativeLevel, String repo, String updateBase, String apkNaam,
+                           Class<? extends android.app.Activity> installScherm, String installActie, Token token) {
+            if (code <= 0 || nativeLevel < 0 || naam == null) throw new IllegalArgumentException("versie");
+            if (repo == null || !repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+") || repo.contains("..")) throw new IllegalArgumentException("repo");
+            if (updateBase == null || !updateBase.startsWith("https://") || !updateBase.endsWith("/")) throw new IllegalArgumentException("updateBase");
+            if (apkNaam == null || !apkNaam.matches("[A-Za-z0-9_-]{1,40}")) throw new IllegalArgumentException("apkNaam");
+            this.code = code; this.naam = naam; this.nativeLevel = nativeLevel; this.repo = repo; this.updateBase = updateBase;
+            this.apkNaam = apkNaam;
+            this.installScherm = installScherm; this.installActie = installActie; this.token = token;
+        }
+    }
+    private static volatile AppGegevens gegevens;
+
+    /** De app geeft bij het starten haar gegevens (vóór iets anders de Updater gebruikt). */
+    public static void app(AppGegevens g) { gegevens = g; }
+
+    /** De gegevens van de app; zonder: een fout, zodat er nooit iets bijgewerkt wordt met verkeerde gegevens. */
+    public static AppGegevens app() {
+        AppGegevens g = gegevens;
+        if (g == null) throw new IllegalStateException("Updater: de app gaf geen gegevens");
+        return g;
+    }
+
+    /** De Play-versie (eigen pakketnaam, zie docs/play-store.md) krijgt updates via Google Play, nooit via GitHub. */
+    public static boolean viaPlay(Context c) { return isPlayPackage(c.getPackageName()); }
+    public static boolean isPlayPackage(String pkg) { return pkg != null && pkg.endsWith(".play"); }
+
+    public static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     /** Voortgang voor het scherm: fase (download, controle, klaarzetten), bytes binnen en totaal (0 = onbekend). */
-    interface Progress { void step(String phase, long done, long total); }
+    public interface Progress { void step(String phase, long done, long total); }
 
-    static final Progress NONE = (ph, d, t) -> { };
+    public static final Progress NONE = (ph, d, t) -> { };
 
     /** Er wordt al een nieuwe app gedownload (niet twee keer tegelijk). */
-    static final java.util.concurrent.atomic.AtomicBoolean APK_BUSY = new java.util.concurrent.atomic.AtomicBoolean();
-    static final java.util.concurrent.atomic.AtomicBoolean CHECK_BUSY = new java.util.concurrent.atomic.AtomicBoolean();
+    public static final java.util.concurrent.atomic.AtomicBoolean APK_BUSY = new java.util.concurrent.atomic.AtomicBoolean();
+    public static final java.util.concurrent.atomic.AtomicBoolean CHECK_BUSY = new java.util.concurrent.atomic.AtomicBoolean();
     private static WebUpdateStore webStore;
 
     private static synchronized WebUpdateStore store(Context c) {
@@ -60,15 +103,15 @@ final class Updater {
 
     private static WebUpdateStore.Snapshot snapshot(Context c) {
         WebUpdateStore.Snapshot s = store(c).current(WebStart.afgekeurd(c)); // nooit een versie die niet wilde starten
-        return s != null && s.code > Version.CODE && s.nativeLevel <= Version.NATIVE_LEVEL ? s : null;
+        return s != null && s.code > app().code && s.nativeLevel <= app().nativeLevel ? s : null;
     }
 
     /** Hooguit eens per 200 ms een stap doorgeven (en altijd bij een nieuwe fase of als het klaar is). Zuiver (getest). */
-    static final class Throttle implements Progress {
+    public static final class Throttle implements Progress {
         private final Progress out; private final long gapMs;
         private String phase = ""; private long last = Long.MIN_VALUE / 2;
         private final java.util.function.LongSupplier clock;
-        Throttle(Progress out, long gapMs, java.util.function.LongSupplier clock) { this.out = out; this.gapMs = gapMs; this.clock = clock; }
+        public Throttle(Progress out, long gapMs, java.util.function.LongSupplier clock) { this.out = out; this.gapMs = gapMs; this.clock = clock; }
         @Override public void step(String ph, long done, long total) {
             long now = clock.getAsLong();
             boolean end = total > 0 && done >= total;
@@ -77,51 +120,55 @@ final class Updater {
     }
 
     /** Versie van de interface die nu gebruikt wordt (gebundeld of gedownload). */
-    static int webCode(Context c) {
+    public static int webCode(Context c) {
+        if (gegevens == null) return 0; // zonder gegevens: de meegeleverde interface
         WebUpdateStore.Snapshot s = snapshot(c);
         if (s != null) return s.code;
         int stored = prefs(c).getInt("webCode", 0);
-        return (stored > Version.CODE && !WebStart.afgekeurd(c).contains(stored) && webFile(c).exists()) ? stored : Version.CODE;
+        return (stored > app().code && !WebStart.afgekeurd(c).contains(stored) && webFile(c).exists()) ? stored : app().code;
     }
 
-    static String webName(Context c) {
+    public static String webName(Context c) {
+        if (gegevens == null) return "";
         WebUpdateStore.Snapshot s = snapshot(c);
         if (s != null) return s.name;
-        String n = webCode(c) > Version.CODE ? prefs(c).getString("webName", Version.NAME) : Version.NAME;
-        return validName(n) ? n : Version.NAME;
+        String n = webCode(c) > app().code ? prefs(c).getString("webName", app().naam) : app().naam;
+        return validName(n) ? n : app().naam;
     }
 
     // Oude opslag blijft leesbaar tijdens de overstap; nieuwe updates gebruiken uitsluitend versiemappen.
-    static File webFile(Context c) { return new File(new File(c.getFilesDir(), "web"), "index.html"); }
-    static File startFile(Context c) { return new File(new File(c.getFilesDir(), "web"), "start.html"); }
+    public static File webFile(Context c) { return new File(new File(c.getFilesDir(), "web"), "index.html"); }
+    public static File startFile(Context c) { return new File(new File(c.getFilesDir(), "web"), "start.html"); }
 
     /** Bijgewerkt startscherm uit een stille update, of null (dan die uit de app). */
-    static String downloadedStart(Context c) {
+    public static String downloadedStart(Context c) {
+        if (gegevens == null) return null;
         WebUpdateStore.Snapshot s = snapshot(c);
         for (int attempt = 0; s != null && attempt < 2; attempt++) {
             try { return s.readStart(); }
             catch (Exception e) { store(c).refresh(); s = snapshot(c); }
         }
-        if (webCode(c) <= Version.CODE || !startFile(c).isFile()) return null;
+        if (webCode(c) <= app().code || !startFile(c).isFile()) return null;
         try { return new String(readAll(new java.io.FileInputStream(startFile(c))), StandardCharsets.UTF_8); }
         catch (Exception e) { return null; }
     }
 
     /** Een gedownloade interface met de versiecode die er echt bij hoort (uit dezelfde versiemap). */
-    static final class Web {
-        final String html; final int code;
+    public static final class Web {
+        public final String html; public final int code;
         Web(String html, int code) { this.html = html; this.code = code; }
     }
 
     /** De interface om te laden, of null voor de meegeleverde. */
-    static Web geladen(Context c) {
+    public static Web geladen(Context c) {
+        if (gegevens == null) return null;
         WebUpdateStore.Snapshot s = snapshot(c);
         for (int attempt = 0; s != null && attempt < 2; attempt++) {
             try { return new Web(s.readHtml(), s.code); }
             catch (Exception e) { store(c).refresh(); s = snapshot(c); }
         }
         int code = webCode(c);
-        if (code <= Version.CODE) return null;
+        if (code <= app().code) return null;
         try { return new Web(new String(readAll(new java.io.FileInputStream(webFile(c))), StandardCharsets.UTF_8), code); }
         catch (Exception e) { return null; }
     }
@@ -131,26 +178,27 @@ final class Updater {
      * zodat een nieuwe versie direct zichtbaar is (de gewone raw-link wordt tot 5 minuten
      * gecachet). Lukt dat niet, dan de gewone link.
      */
-    static String base() {
+    public static String base() {
+        AppGegevens g = app();
         try {
             HttpURLConnection con = (HttpURLConnection) new URL(
-                    "https://api.github.com/repos/renevanes/renes-tools/commits/main").openConnection();
+                    "https://api.github.com/repos/" + g.repo + "/commits/main").openConnection();
             con.setConnectTimeout(10000);
             con.setReadTimeout(15000);
             con.setUseCaches(false);
             con.setRequestProperty("Accept", "application/vnd.github.sha");
             try {
                 if (con.getResponseCode() == 200) {
-                    String sha = new String(readAll(new PodcastFeed.Limited(con.getInputStream(), 1000)), StandardCharsets.UTF_8).trim();
+                    String sha = new String(readAll(new Begrensd(con.getInputStream(), 1000)), StandardCharsets.UTF_8).trim();
                     if (sha.matches("[0-9a-f]{40}"))
-                        return "https://raw.githubusercontent.com/renevanes/renes-tools/" + sha + "/update/";
+                        return "https://raw.githubusercontent.com/" + g.repo + "/" + sha + "/update/";
                 }
             } finally { con.disconnect(); }
         } catch (Exception ignored) { }
-        return Version.UPDATE_BASE;
+        return app().updateBase;
     }
 
-    static JSONObject fetchManifest() throws Exception {
+    public static JSONObject fetchManifest() throws Exception {
         String base = base();
         byte[] b = get(base + "update.json?t=" + System.currentTimeMillis(), NONE, "", MAX_MANIFEST);
         JSONObject m = new JSONObject(new String(b, StandardCharsets.UTF_8));
@@ -163,10 +211,10 @@ final class Updater {
      * state = uptodate | web (interface bijgewerkt, herladen) | apk (nieuwe app beschikbaar) | error
      */
     /** Met voortgang (p) van het downloaden van een nieuwe interface. */
-    static JSONObject check(Context c, Progress p) { return check(c, p, false); }
+    public static JSONObject check(Context c, Progress p) { return check(c, p, false); }
 
     /** handmatig: Rene tikte zelf op Controleren op updates (dan krijgt een afgekeurde nieuwste interface nog een kans). */
-    static JSONObject check(Context c, Progress p, boolean handmatig) {
+    public static JSONObject check(Context c, Progress p, boolean handmatig) {
         JSONObject r = new JSONObject();
         if (viaPlay(c)) {
             try { r.put("state", "play"); } catch (Exception ignored) { }
@@ -187,11 +235,11 @@ final class Updater {
             klaarBijLijst(c, m); // een download die niet meer de nieuwste is: weg
             int code = m.getInt("versionCode");
             String name = m.getString("versionName");
-            int nativeLevel = m.optInt("nativeLevel", Version.NATIVE_LEVEL);
+            int nativeLevel = m.optInt("nativeLevel", app().nativeLevel);
             final int nu = webCode(c); // vóór opnieuwProberen: anders telt een eerder afgekeurde download die nog bewaard is als de nieuwste
             r.put("versionName", name);
             r.put("versionCode", code);
-            if (nativeLevel > Version.NATIVE_LEVEL) {
+            if (nativeLevel > app().nativeLevel) {
                 r.put("state", "apk");
                 // Al gedownload (dezelfde app): Installeren hoeft alleen nog te installeren
                 JSONObject k = klaar(c);
@@ -214,7 +262,7 @@ final class Updater {
      * Interface-updates moeten ondertekend zijn met dezelfde sleutel als de app zelf (zie build.sh).
      * Het controlegetal alleen is niet genoeg: dat komt van dezelfde server als het bestand.
      */
-    static boolean signatureOk(Context c, JSONObject m) {
+    public static boolean signatureOk(Context c, JSONObject m) {
         try {
             // Alleen de v2-handtekening: die dekt ook nativeLevel en de APK (anders kan een oude handtekening hergebruikt worden)
             String sig = m.optString("webSig2", "");
@@ -232,7 +280,7 @@ final class Updater {
     }
 
     /** Wat er ondertekend wordt (moet precies gelijk zijn aan build.sh). */
-    static String sigMessage2(int code, int nativeLevel, String webSha, String startSha, String apkSha) {
+    public static String sigMessage2(int code, int nativeLevel, String webSha, String startSha, String apkSha) {
         java.util.Locale r = java.util.Locale.ROOT;
         return "renes-tools-web2\n" + code + "\n" + nativeLevel + "\n" + webSha.toLowerCase(r) + "\n" + startSha.toLowerCase(r) + "\n" + apkSha.toLowerCase(r) + "\n";
     }
@@ -255,13 +303,13 @@ final class Updater {
     }
 
     /** Versienaam valt niet onder de handtekening en komt in het startscherm: alleen cijfers en punten. */
-    static boolean validName(String n) { return n != null && n.matches("\\d{1,4}(\\.\\d{1,4}){0,3}"); }
+    public static boolean validName(String n) { return n != null && n.matches("\\d{1,4}(\\.\\d{1,4}){0,3}"); }
 
     private static void applyWeb(Context c, JSONObject m, Progress p) throws Exception {
         if (!signatureOk(c, m)) throw new Exception("Handtekening van de interface-update klopt niet; niet geïnstalleerd");
         if (!validName(m.optString("versionName"))) throw new Exception("Onverwachte versienaam; niet geïnstalleerd");
         p.step("download", 0, 0);
-        byte[] html = get(m.optString("_base", Version.UPDATE_BASE) + m.optString("web", "index.html") + "?v=" + m.getInt("versionCode"), p, "download", MAX_WEB);
+        byte[] html = get(m.optString("_base", app().updateBase) + m.optString("web", "index.html") + "?v=" + m.getInt("versionCode"), p, "download", MAX_WEB);
         String sha = m.optString("webSha256", "");
         if (sha.isEmpty() || !sha.equalsIgnoreCase(sha256(html))) throw new Exception("Controlegetal interface klopt niet");
         String s = new String(html, StandardCharsets.UTF_8);
@@ -269,7 +317,7 @@ final class Updater {
         // Eerst alles downloaden en controleren; pas daarna beide bestanden tegelijk vervangen (nooit een half bijgewerkte versie).
         byte[] st = null;
         if (!m.optString("start").isEmpty()) {
-            st = get(m.optString("_base", Version.UPDATE_BASE) + m.optString("start") + "?v=" + m.getInt("versionCode"), p, "download2", MAX_WEB);
+            st = get(m.optString("_base", app().updateBase) + m.optString("start") + "?v=" + m.getInt("versionCode"), p, "download2", MAX_WEB);
             String ss = m.optString("startSha256", "");
             if (ss.isEmpty() || !ss.equalsIgnoreCase(sha256(st))) throw new Exception("Controlegetal startscherm klopt niet");
             if (!new String(st, StandardCharsets.UTF_8).contains("RENES-TOOLS-START")) throw new Exception("Onverwacht bestand");
@@ -290,32 +338,32 @@ final class Updater {
      * meeneemt in een backup of bij overzetten naar een andere telefoon (getNoBackupFilesDir); onze eigen backups kijken
      * alleen in getFilesDir(). Zo komt een klaargezette app altijd van een download op deze telefoon.
      */
-    static final String KLAAR_DIR = "update-apk";
-    static File klaarDir(Context c) { return new File(c.getNoBackupFilesDir(), KLAAR_DIR); }
-    static File klaarApk(Context c) { return new File(klaarDir(c), "update.apk"); }
-    static File klaarMeta(Context c) { return new File(klaarDir(c), "update.json"); }
+    public static final String KLAAR_DIR = "update-apk";
+    public static File klaarDir(Context c) { return new File(c.getNoBackupFilesDir(), KLAAR_DIR); }
+    public static File klaarApk(Context c) { return new File(klaarDir(c), "update.apk"); }
+    public static File klaarMeta(Context c) { return new File(klaarDir(c), "update.json"); }
 
     /**
      * Wat er klaarstaat (versionCode, versionName, nativeLevel, sha256, size), of null: geen bestand, onleesbaar, of
      * niet nieuwer dan deze app (dan al geïnstalleerd). Controleert het controlegetal niet (dat gebeurt bij installeren).
      */
-    static JSONObject klaar(Context c) {
+    public static JSONObject klaar(Context c) {
         try {
             File a = klaarApk(c), m = klaarMeta(c);
             if (!a.isFile() || !m.isFile() || m.length() > 10_000) return null;
             JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(m)), StandardCharsets.UTF_8));
-            return klaarGeldig(o, a.length(), Version.NATIVE_LEVEL) ? o.put("size", a.length()) : null;
+            return klaarGeldig(o, a.length(), app().nativeLevel) ? o.put("size", a.length()) : null;
         } catch (Exception e) { return null; }
     }
 
     /** Hoort de beschrijving bij een nieuwere app dan deze en klopt de grootte? Zuiver (getest in UpdaterKlaarTest). */
-    static boolean klaarGeldig(JSONObject o, long size, int nativeLevel) {
+    public static boolean klaarGeldig(JSONObject o, long size, int nativeLevel) {
         return o != null && o.optString("sha256").matches("[0-9a-f]{64}") && o.optInt("nativeLevel") > nativeLevel
                 && validName(o.optString("versionName")) && o.optInt("versionCode") > 0 && size > 0 && size <= MAX_APK && size == o.optLong("bytes", -1);
     }
 
     /** Weg met wat er klaarstaat (na installeren, of als er een nieuwere versie is). */
-    static void klaarWeg(Context c) {
+    public static void klaarWeg(Context c) {
         klaarMeta(c).delete(); // eerst de beschrijving: zonder beschrijving telt het bestand niet meer
         klaarApk(c).delete();
         new File(klaarApk(c).getPath() + ".part").delete();
@@ -323,7 +371,7 @@ final class Updater {
     }
 
     /** Bij een controle: is de bewaarde app intussen geïnstalleerd (of onbruikbaar), dan weg. Niet tijdens een download. */
-    static void klaarOpruimen(Context c) {
+    public static void klaarOpruimen(Context c) {
         try {
             if (APK_BUSY.get() || !klaarDir(c).isDirectory()) return;
             if (klaar(c) == null) klaarWeg(c);
@@ -334,12 +382,12 @@ final class Updater {
      * Na een ondertekende updatelijst: staat er een download klaar die niet meer de nieuwste is (andere app, of deze app
      * is al zo nieuw), dan weg; anders blijft de balk "is gedownload" staan en blokkeert hij interface-updates.
      */
-    static void klaarBijLijst(Context c, JSONObject m) {
+    public static void klaarBijLijst(Context c, JSONObject m) {
         try {
             if (APK_BUSY.get()) return;
             JSONObject k = klaar(c);
             if (k == null) return;
-            if (m.optInt("nativeLevel", 0) <= Version.NATIVE_LEVEL || !k.optString("sha256").equalsIgnoreCase(m.optString("apkSha256"))) klaarWeg(c);
+            if (m.optInt("nativeLevel", 0) <= app().nativeLevel || !k.optString("sha256").equalsIgnoreCase(m.optString("apkSha256"))) klaarWeg(c);
         } catch (Throwable ignored) { }
     }
 
@@ -347,14 +395,14 @@ final class Updater {
      * Downloadt de nieuwe APK (of gebruikt de al gedownloade) en start de installatie. Geeft null of een foutmelding
      * terug ("busy": al bezig).
      */
-    static String downloadAndInstall(Context c, Progress pr) { return haal(c, pr, true); }
+    public static String downloadAndInstall(Context c, Progress pr) { return haal(c, pr, true); }
 
     /**
      * Alleen downloaden en klaarzetten, niet installeren (Nieuwe app vanzelf downloaden): dezelfde controles als bij
      * Installeren (ondertekende updatelijst, controlegetal), daarna staat hij klaar en hoeft Installeren alleen nog te
      * installeren. Geeft null (klaar, ook als hij al klaarstond), "uptodate", "busy" of een foutmelding.
      */
-    static String downloadVanzelf(Context c, Progress pr) { return haal(c, pr, false); }
+    public static String downloadVanzelf(Context c, Progress pr) { return haal(c, pr, false); }
 
     private static String haal(Context c, Progress pr, boolean installeren) {
         if (viaPlay(c)) return "Updates komen via Google Play";
@@ -375,7 +423,7 @@ final class Updater {
             }
             String sha = m.optString("apkSha256", "").toLowerCase(java.util.Locale.ROOT);
             if (!sha.matches("[0-9a-f]{64}") || !signatureOk(c, m)) return "De update is niet ondertekend; niet geïnstalleerd";
-            if (m.optInt("nativeLevel", 0) <= Version.NATIVE_LEVEL) { klaarWeg(c); return "uptodate"; }
+            if (m.optInt("nativeLevel", 0) <= app().nativeLevel) { klaarWeg(c); return "uptodate"; }
             // Al gedownload (dezelfde app als in de updatelijst): niet opnieuw
             if (bewaard != null && sha.equals(bewaard.optString("sha256"))) return installeren ? installeer(c, bewaard, pr) : null;
             klaarWeg(c); // een oudere download: weg, de nieuwste ophalen
@@ -392,7 +440,7 @@ final class Updater {
             boolean somMis = false;
             String reden = "";
             for (int i = 0; i < adressen.size() && actual == null; i++) {
-                if (i > 0) App.log(c, "UPDATE", "nieuwe app: eerste adres lukte niet (" + reden + "), reserve in update/ geprobeerd");
+                if (i > 0) Kern.log(c, "UPDATE", "nieuwe app: eerste adres lukte niet (" + reden + "), reserve in update/ geprobeerd");
                 try {
                     String h = download(adressen.get(i), part, pr, MAX_APK);
                     pr.step("check", 0, 0);
@@ -420,23 +468,23 @@ final class Updater {
     // ---------- nieuwe app vanzelf downloaden (wens van Rene, 26-11-2026) ----------
 
     /** Eigen instellingen (gaan mee in backups; "update" zelf is toestand van deze installatie). */
-    static final String KEUZE = "update_keuze";
-    static SharedPreferences keuze(Context c) { return c.getSharedPreferences(KEUZE, Context.MODE_PRIVATE); }
+    public static final String KEUZE = "update_keuze";
+    public static SharedPreferences keuze(Context c) { return c.getSharedPreferences(KEUZE, Context.MODE_PRIVATE); }
     /** Standaard aan: een nieuwe app vanzelf downloaden, installeren doet Rene zelf. */
-    static boolean vanzelf(Context c) { return keuze(c).getBoolean("vanzelf", true); }
+    public static boolean vanzelf(Context c) { return keuze(c).getBoolean("vanzelf", true); }
     /** Standaard alleen via wifi (de app is tientallen MB's). */
-    static boolean vanzelfWifi(Context c) { return keuze(c).getBoolean("wifi", true); }
-    static void vanzelfZet(Context c, boolean aan, boolean wifi) { keuze(c).edit().putBoolean("vanzelf", aan).putBoolean("wifi", wifi).apply(); }
+    public static boolean vanzelfWifi(Context c) { return keuze(c).getBoolean("wifi", true); }
+    public static void vanzelfZet(Context c, boolean aan, boolean wifi) { keuze(c).edit().putBoolean("vanzelf", aan).putBoolean("wifi", wifi).apply(); }
 
     /** Mag er nu vanzelf gedownload worden? Zuiver (getest in UpdaterVanzelfTest). */
-    static boolean magVanzelf(boolean aan, boolean alleenWifi, boolean betaaldNet, boolean play) {
+    public static boolean magVanzelf(boolean aan, boolean alleenWifi, boolean betaaldNet, boolean play) {
         return aan && !play && (!alleenWifi || !betaaldNet);
     }
-    static boolean magVanzelf(Context c) { return magVanzelf(vanzelf(c), vanzelfWifi(c), betaaldNet(c), viaPlay(c)) && heeftNet(c); }
+    public static boolean magVanzelf(Context c) { return magVanzelf(vanzelf(c), vanzelfWifi(c), betaaldNet(c), viaPlay(c)) && heeftNet(c); }
 
     /** Is er nu een netwerk? Zonder netwerk niet proberen (de dagelijkse taak wacht niet op internet). */
     @SuppressWarnings("deprecation")
-    static boolean heeftNet(Context c) {
+    public static boolean heeftNet(Context c) {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
             android.net.NetworkInfo n = cm == null ? null : cm.getActiveNetworkInfo();
@@ -450,7 +498,7 @@ final class Updater {
      * "Alleen via wifi" niet over mobiele data loopt als de VPN aan staat.
      */
     @SuppressWarnings("deprecation")
-    static boolean betaaldNet(Context c) {
+    public static boolean betaaldNet(Context c) {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null || cm.isActiveNetworkMetered()) return true;
@@ -467,12 +515,12 @@ final class Updater {
     }
 
     /** Na een mislukte poging een tijd niet opnieuw vanzelf (Installeren met de hand kan altijd). */
-    static final long PAUZE_NA_FOUT_MS = 12L * 3600_000L;
+    public static final long PAUZE_NA_FOUT_MS = 12L * 3600_000L;
     /** Zuiver: mag er weer geprobeerd worden? */
-    static boolean pauzeVoorbij(long misluktOp, long nu) { return misluktOp <= 0 || nu < misluktOp || nu - misluktOp >= PAUZE_NA_FOUT_MS; }
+    public static boolean pauzeVoorbij(long misluktOp, long nu) { return misluktOp <= 0 || nu < misluktOp || nu - misluktOp >= PAUZE_NA_FOUT_MS; }
 
     /** Een vaste reden voor het logboek (geen adressen of foutteksten van buiten). Zuiver. */
-    static String vanzelfReden(String probleem) {
+    public static String vanzelfReden(String probleem) {
         if (probleem == null) return "klaar";
         if (probleem.contains("ondertekend")) return "handtekening";
         if (probleem.contains("Controlegetal") || probleem.contains("versienaam")) return "controle";
@@ -487,7 +535,7 @@ final class Updater {
      * als er al een download loopt (dan niets melden: die meldt zelf), anders de reden in vaste woorden. Voor de
      * dagelijkse taak (Care) en na een controle met de app open (UpdateController).
      */
-    static String vanzelfNu(Context c, Progress pr) {
+    public static String vanzelfNu(Context c, Progress pr) {
         if (!magVanzelf(c) || !pauzeVoorbij(prefs(c).getLong("vzMis", 0), System.currentTimeMillis())) return null;
         String r;
         try { r = downloadVanzelf(c, pr); }
@@ -498,7 +546,7 @@ final class Updater {
             prefs(c).edit().remove("vzMis").apply();
             if (k != null && prefs(c).getInt("vzGemeld", 0) != k.optInt("versionCode")) {
                 prefs(c).edit().putInt("vzGemeld", k.optInt("versionCode")).apply();
-                App.log(c, "UPDATE", "nieuwe app vanzelf gedownload: versie " + k.optString("versionName"));
+                Kern.log(c, "UPDATE", "nieuwe app vanzelf gedownload: versie " + k.optString("versionName"));
             }
             return null;
         }
@@ -506,7 +554,7 @@ final class Updater {
         if ("busy".equals(r)) return "bezig";
         prefs(c).edit().putLong("vzMis", System.currentTimeMillis()).apply();
         String reden = vanzelfReden(r);
-        App.log(c, "UPDATE", "vanzelf downloaden mislukt (" + reden + ")");
+        Kern.log(c, "UPDATE", "vanzelf downloaden mislukt (" + reden + ")");
         return reden;
     }
 
@@ -536,8 +584,10 @@ final class Updater {
                     klaarWeg(c);
                     return "De bewaarde download klopt niet meer; tik opnieuw op Installeren om hem opnieuw te downloaden";
                 }
-                Intent back = new Intent(c, MainActivity.class).setAction(MainActivity.ACTION_INSTALL_STATUS)
-                        .putExtra("tok", App.token(c)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                AppGegevens g = app();
+                if (g.installScherm == null || g.token == null) throw new IllegalStateException("Updater: geen installatiescherm");
+                Intent back = new Intent(c, g.installScherm).setAction(g.installActie)
+                        .putExtra("tok", g.token.van(c)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
                 PendingIntent pend = PendingIntent.getActivity(c, 7, back, fl);
                 s.commit(pend.getIntentSender());
@@ -547,7 +597,7 @@ final class Updater {
         return null;
     }
 
-    static String hex(byte[] h) {
+    public static String hex(byte[] h) {
         StringBuilder sb = new StringBuilder();
         for (byte x : h) sb.append(String.format(java.util.Locale.ROOT, "%02x", x));
         return sb.toString();
@@ -556,19 +606,20 @@ final class Updater {
     // ---------- hulpfuncties ----------
 
     /** Waarom een download mislukte, in vaste woorden voor het logboek (nooit een adres). Zuiver. */
-    static String downloadReden(Exception e) {
+    public static String downloadReden(Exception e) {
         String m = e == null ? null : e.getMessage();
         if (m != null && m.matches("HTTP [0-9]{3}|Download te groot|Download onvolledig")) return m;
         return e == null ? "onbekend" : e.getClass().getSimpleName();
     }
 
-    /** Vaste plek van de nieuwe app: bijlagen van de release "app" van deze repository (zie publish.sh). */
-    static final String APK_RELEASE = "https://github.com/renevanes/renes-tools/releases/download/app/";
+    /** De release "app" van de eigen repository (Tools: https://github.com/renevanes/renes-tools/releases/download/app/). */
+    public static String apkRelease() { return "https://github.com/" + app().repo + "/releases/download/app/"; }
 
     /** Alleen een bijlage van de eigen release, met versiecode en controlegetal in de naam (geen ander adres of pad). */
-    static boolean apkUrlOk(String u) {
-        return u != null && u.startsWith(APK_RELEASE)
-                && u.substring(APK_RELEASE.length()).matches("Renes-Tools-[0-9]{1,9}-[0-9a-f]{12}\\.apk");
+    public static boolean apkUrlOk(String u) {
+        if (u == null) return false;
+        AppGegevens g = app(); String rel = apkRelease();
+        return u.startsWith(rel) && u.substring(rel.length()).matches(java.util.regex.Pattern.quote(g.apkNaam) + "-[0-9]{1,9}-[0-9a-f]{12}\\.apk");
     }
 
     /**
@@ -576,21 +627,21 @@ final class Updater {
      * bestand in update/ naast de updatelijst (apk), zolang de lijst dat noemt. Een oudere lijst zonder apkUrl: alleen
      * update/ (met de oude standaardnaam). Het adres zit niet in de handtekening; het controlegetal wel.
      */
-    static java.util.List<String> apkAdressen(JSONObject m) {
+    public static java.util.List<String> apkAdressen(JSONObject m) {
         java.util.List<String> out = new java.util.ArrayList<>();
         String url = m.optString("apkUrl", "");
         if (apkUrlOk(url)) out.add(url);
-        String naam = m.has("apkUrl") ? m.optString("apk", "") : m.optString("apk", "Renes-Tools.apk");
+        String naam = m.has("apkUrl") ? m.optString("apk", "") : m.optString("apk", app().apkNaam + ".apk");
         if (naam.matches("[A-Za-z0-9_-][A-Za-z0-9._-]{0,80}\\.apk"))
-            out.add(m.optString("_base", Version.UPDATE_BASE) + naam + "?v=" + m.optInt("versionCode"));
+            out.add(m.optString("_base", app().updateBase) + naam + "?v=" + m.optInt("versionCode"));
         return out;
     }
 
     /** Hoe groot een download hooguit mag zijn (de updatelijst, de interface, de app). */
-    static final long MAX_MANIFEST = 2_000_000L, MAX_WEB = 30_000_000L, MAX_APK = 200_000_000L;
+    public static final long MAX_MANIFEST = 2_000_000L, MAX_WEB = 30_000_000L, MAX_APK = 200_000_000L;
 
     /** APK in vaste blokken naar schijf; de hash pas vrijgeven na succesvol flushen en sluiten. */
-    static String download(String url, File target, Progress progress, long max) throws Exception {
+    public static String download(String url, File target, Progress progress, long max) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setConnectTimeout(15000); con.setReadTimeout(60000); con.setUseCaches(false);
         try {
@@ -602,7 +653,7 @@ final class Updater {
     }
 
     /** Downloaden met voortgang (fase phase; totaal 0 als de server de grootte niet meegeeft), hooguit max bytes. */
-    static byte[] get(String url, Progress p, String phase, long max) throws Exception {
+    public static byte[] get(String url, Progress p, String phase, long max) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setConnectTimeout(15000);
         con.setReadTimeout(60000);
@@ -634,7 +685,7 @@ final class Updater {
         }
     }
 
-    static byte[] readAll(InputStream in) throws Exception {
+    public static byte[] readAll(InputStream in) throws Exception {
         try (InputStream i = in) {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];
@@ -644,10 +695,23 @@ final class Updater {
         }
     }
 
-    static String sha256(byte[] d) throws Exception {
+    public static String sha256(byte[] d) throws Exception {
         byte[] h = MessageDigest.getInstance("SHA-256").digest(d);
         StringBuilder sb = new StringBuilder();
         for (byte x : h) sb.append(String.format("%02x", x));
         return sb.toString();
+    }
+
+    /** Leest hooguit max bytes; meer = een fout. */
+    static final class Begrensd extends java.io.FilterInputStream {
+        private long over;
+        Begrensd(InputStream in, long max) { super(in); over = max; }
+        @Override public int read() throws java.io.IOException { if (over <= 0) throw new java.io.IOException("Te groot"); int r = super.read(); if (r >= 0) over--; return r; }
+        @Override public int read(byte[] b, int off, int len) throws java.io.IOException {
+            if (over <= 0) throw new java.io.IOException("Te groot");
+            int r = super.read(b, off, (int) Math.min(len, over));
+            if (r > 0) over -= r;
+            return r;
+        }
     }
 }

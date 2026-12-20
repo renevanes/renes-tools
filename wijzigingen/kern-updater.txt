@@ -1,0 +1,1 @@
+Achter de schermen: de updatecontrole hoort nu bij de gedeelde basis (kern 1.3.0); updates werken precies zoals eerst.

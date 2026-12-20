@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,6 +48,7 @@ public class UpdateProgressTest {
     }
 
     public static void main(String[] a) {
+        nl.rene.kern.Updater.app(App.updateGegevens()); // zoals App.onCreate
         long[] now = {1000};
         List<String> seen = new ArrayList<>();
         Updater.Throttle t = new Updater.Throttle((ph, d, tot) -> seen.add(ph + ":" + d + "/" + tot), 200, () -> now[0]);

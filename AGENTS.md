@@ -729,7 +729,7 @@ kijkt per gebied naar de hele app, ook naar code die al lang bestaat.
   alleen toegestane adressen.
 - **Sleutels, wachtwoorden en persoonlijke gegevens**: versleuteld (zie "Privacy" bij "Regels voor de code"), niet in
   logs, niet in Android-backups, niet in de repository. Een backup terugzetten mag nooit `web/` of code vervangen.
-- **Updates en publiceren**: de updatecontrole (`Updater`, `WebUpdateStore`), `publish.sh`, `tools/publicatie-*.sh`,
+- **Updates en publiceren**: de updatecontrole (`Updater`, `WebStart`, `WebUpdateStore` in de kern, en `App.updateGegevens`), `publish.sh`, `tools/publicatie-*.sh`,
   `tools/check-publish-source.sh`, `keys/` en de workflows worden niet zwakker. Ook de pagina `docs/klembord/` (via GitHub
   Pages vanaf main; zij maakt en gebruikt de sleutels van Klembord delen): geen scripts van buiten (`script-src 'self'`),
   `connect-src` alleen `https:` en `wss:` (de ntfy-server is te kiezen; het CSP staat dus geen http of andere schema's toe), de sleutel alleen in het fragment van het adres (weg met `replaceState`), de kopieën van
@@ -759,7 +759,7 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
 8. Slot, assistent en automatiseringen: `Lock`, `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`; tekst
    van buiten (sms, meldingen, nieuws, websites) die het taalmodel als opdracht kan lezen (`AiActions`, `AiMemory`), en de
    triggers en acties van `Auto`.
-9. Updates en publiceren: `Updater` en `WebUpdateStore` (handtekeningen), `publish.sh`, `tools/publicatie-*.sh`,
+9. Updates en publiceren: `Updater` en `WebUpdateStore` (kern; handtekeningen), `App.updateGegevens`, `publish.sh`, `tools/publicatie-*.sh`,
    `tools/check-publish-source.sh`, alle workflows (rechten, `pull_request_target`, omgeving `publiceren`, vastgezette
    Actions), en de pagina `docs/klembord/` van Klembord delen (zie de beveiligingslijst).
 10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen; hoe de app

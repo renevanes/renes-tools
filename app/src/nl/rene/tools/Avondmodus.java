@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;

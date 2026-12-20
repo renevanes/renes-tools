@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.WebStart;
+
 import nl.rene.kern.WebUpdateStore;
 
 import java.io.File;
@@ -13,6 +15,7 @@ public final class WebStartTest {
     private static byte[] data(String text) { return text.getBytes(StandardCharsets.UTF_8); }
 
     public static void main(String[] args) throws Exception {
+        nl.rene.kern.Updater.app(App.updateGegevens()); // zoals App.onCreate
         check(WebStart.mislukt(null, 12) == 0 && WebStart.mislukt("", 12) == 0, "geen stand = niets mislukt");
         String een = WebStart.naMislukt("", 12);
         check(een.equals("12:1") && WebStart.mislukt(een, 12) == 1 && !WebStart.afgekeurd(een, 12), "één keer niet gestart: nog niet afgekeurd");

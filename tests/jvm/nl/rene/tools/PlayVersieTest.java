@@ -1,11 +1,14 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 /** De Play-versie herkent zich aan de pakketnaam; alleen die krijgt geen updates via GitHub (zie docs/play-store.md). */
 public class PlayVersieTest {
     static boolean all = true;
     static void ok(boolean c, String m) { System.out.println((c ? "✓ " : "✗ ") + m); if (!c) all = false; }
 
     public static void main(String[] a) {
+        nl.rene.kern.Updater.app(App.updateGegevens()); // zoals App.onCreate
         ok(!Updater.isPlayPackage("nl.rene.tools"), "gewone app: updates via GitHub");
         ok(Updater.isPlayPackage("nl.rene.tools.play"), "Play-versie herkend");
         ok(!Updater.isPlayPackage("nl.rene.tools.player"), "geen vergissing met een naam die met play begint");

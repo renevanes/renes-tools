@@ -1,5 +1,11 @@
 # Wijzigingen van de kern
 
+## 1.3.0 (20-12-2026)
+- `Updater` (de app en de interface bijwerken, met de controle van de handtekening) en `WebStart` (een interface die niet
+  start wordt afgekeurd) naar de kern. Nieuw in het contract: `Updater.app(new Updater.AppGegevens(…))` met versiecode,
+  versienaam, niveau, repository, updatemap, naam van de APK, het installatiescherm met zijn actie en het token (Tools:
+  `App.updateGegevens()`, in `App.onCreate` vóór alles). Zonder gegevens werkt de app zichzelf niet bij (een fout).
+
 ## 1.2.0 (20-12-2026)
 - `Doorwerken` (werk loopt door met het scherm uit) en `Voortgang` (de balk bij bestanden toevoegen) naar de kern.
   Nieuw in het contract: `Kern.draden(…)` en `Kern.veilig(r)` (Tools: `App.veilig`), `Doorwerken.init(c, dienst, klaar)`

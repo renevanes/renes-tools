@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 import nl.rene.kern.Doorwerken;
 
 import nl.rene.kern.Taal;
@@ -47,7 +49,7 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        Kern.logboek(App::log); Kern.draden(App::veilig); // de kern (nl.rene.kern) logt via het logboek van Tools
+        Kern.logboek(App::log); Kern.draden(App::veilig); Updater.app(updateGegevens()); // de kern (nl.rene.kern) logt via het logboek van Tools
         Taal.kanalen = NotifCenter.KINDS;
         String proces = procesNaam();
         if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets
@@ -129,6 +131,12 @@ public class App extends Application {
 
     /** Voor {@link #veilig}: het logboek heeft een Context nodig, de draad zelf vaak niet. */
     private static volatile Context logCtx;
+
+    /** Wat de Updater (kern) over Tools moet weten: versie, waar de updates staan, en waar de uitkomst van een installatie heen gaat. */
+    static Updater.AppGegevens updateGegevens() {
+        return new Updater.AppGegevens(Version.CODE, Version.NAME, Version.NATIVE_LEVEL, "renevanes/renes-tools", Version.UPDATE_BASE,
+                "Renes-Tools", MainActivity.class, MainActivity.ACTION_INSTALL_STATUS, App::token);
+    }
 
     /**
      * Werk voor een achtergronddraad ({@code new Thread(App.veilig(() -> …), "naam")}): een fout erin laat niet de

@@ -62,10 +62,10 @@ Zonder schrijftoegang kan hij dat niet: de app haalt updates alleen van deze rep
 
 **Je merkt:** controleren op updates geeft een fout; de app zelf werkt door.
 
-- Het updateadres staat vast in de app (`Version.UPDATE_BASE`, `Updater.base`). Zonder deze repository komt er geen
+- Het updateadres staat vast in de app (`Version.UPDATE_BASE` en de repository in `App.updateGegevens`; de kern-`Updater` gebruikt die). Zonder deze repository komt er geen
   update meer binnen.
 - Herstel het account via GitHub. Lukt dat niet: zet de repository onder een nieuw account, pas het adres aan in
-  `build.sh` en `Updater.java`, bouw met de bestaande sleutel en installeer die APK één keer met de hand. Daarna werkt
+  `build.sh` en `App.updateGegevens` (`app/src/nl/rene/tools/App.java`), bouw met de bestaande sleutel en installeer die APK één keer met de hand. Daarna werkt
   de app zichzelf weer bij vanaf het nieuwe adres.
 - **Voorkomen:** bewaar een eigen kopie van de repository (een `git clone` op je computer of in je eigen cloud) en van
   de wachtwoordzin, los van GitHub.

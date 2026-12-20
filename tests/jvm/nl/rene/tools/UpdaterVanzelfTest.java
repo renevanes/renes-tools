@@ -1,11 +1,14 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 /** Nieuwe app vanzelf downloaden: wanneer het mag, en vaste redenen voor het logboek (Updater). */
 public class UpdaterVanzelfTest {
     static int fails = 0;
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
     public static void main(String[] a) {
+        nl.rene.kern.Updater.app(App.updateGegevens()); // zoals App.onCreate
         check(Updater.magVanzelf(true, true, false, false), "aan, alleen wifi, op wifi: downloaden");
         check(!Updater.magVanzelf(true, true, true, false), "aan, alleen wifi, op mobiele data: wachten");
         check(Updater.magVanzelf(true, false, true, false), "aan, ook mobiele data: downloaden");

@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Updater;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -7,6 +9,7 @@ import java.nio.file.Paths;
 /** De handtekening in update/update.json (gemaakt door build.sh) klopt met de controle in de app (Updater.sigMessage). */
 public class WebSigTest {
     public static void main(String[] a) throws Exception {
+        nl.rene.kern.Updater.app(App.updateGegevens()); // zoals App.onCreate
         String json = new String(Files.readAllBytes(Paths.get("update/update.json")), StandardCharsets.UTF_8);
         int code = Integer.parseInt(field(json, "versionCode"));
         String web = field(json, "webSha256"), start = field(json, "startSha256");
