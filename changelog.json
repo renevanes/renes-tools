@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.424",
+    "date": "2026-12-20",
+    "changes": [
+      "Achter de schermen: het foutlogboek, de statistieken, Diagnose en Melden horen nu bij de gedeelde basis (kern 1.5.0); ze werken precies zoals eerst."
+    ]
+  },
+  {
     "version": "1.423",
     "date": "2026-12-20",
     "changes": [

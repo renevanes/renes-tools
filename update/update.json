@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.423",
-  "versionCode": 424,
-  "nativeLevel": 352,
+  "versionName": "1.424",
+  "versionCode": 425,
+  "nativeLevel": 353,
   "web": "index.html",
-  "webSha256": "bd40248b925dbbfa86894101c6d2b32557d7fae795aa4e3a764ffb5fe0ad18e2",
+  "webSha256": "08f2deeefcdedcc6f136a58f5058bd19ba59a08083e8318c8bc845881908cb6a",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "e35e02ce6bf64d81d108d4c81dc3af8675fb9d0856f1472bd21c93c7e8e18564",
+  "apkSha256": "ff724895977d4dc56be2e81321d249f8cdf027f4258bb78de3e332e7601243fc",
   "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.424",
+      "date": "2026-12-20",
+      "changes": [
+        "Achter de schermen: het foutlogboek, de statistieken, Diagnose en Melden horen nu bij de gedeelde basis (kern 1.5.0); ze werken precies zoals eerst."
+      ]
+    },
     {
       "version": "1.423",
       "date": "2026-12-20",
@@ -149,15 +156,8 @@
       "changes": [
         "Notities: een lijst opent compacter, zodat je op een klein scherm meteen je items en het veld voor een nieuw item ziet; de dubbele knop Lijstopties is weg (die staan onder Extra) en Op het startscherm van Tools is nu een schakelaar."
       ]
-    },
-    {
-      "version": "1.404",
-      "date": "2026-12-18",
-      "changes": [
-        "ID-kopie: de knoppen boven de foto staan nu in één rij. Draaien, bijsnijden, opnieuw doen en een pagina toevoegen of weghalen vind je onder ⋯; vergroten staat onder de foto. Zo blijft er meer ruimte over voor de lijst met velden."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-424-e35e02ce6bf6.apk",
-  "webSig2": "B8Mr/g67SKACHPD7dTbp8/DMkuBFi0z0m3hJ6lOtGY9srfwpudNeSSfr/Fu1ntYL7h8Kz8rrC3N9jnTh4saajI5mUsotVV9f/zS3wqy5y4zRQBked70NJ0JTamBd2u/syk8TL+ISogfjIOuQr0VT8x1hnZYPW/03kLsCbzpwImCqAbQgL635nI/3ueDP6ra0GkxHfV91wlovweLKsY5Yd6GUhDIfoJ5Sd2IajlRz6Gv0MkCWLsc+7JKfdDxc3V3tcSHhtggRELhHUaL9kpXWiszgZkaf4f8zQoGWMogKYgw6mNlHsdj7wpDBtNVlNCp7YUJUSlmLUhHmuMZ5fr/peJLBZI9vRodSa0Kj67CfaQoWmcXCqg6W7MDWW0nQdejLD6TVZHPlUjyfzaTKURgkrlqbD76v3P8sev4ML9F9OLz+VeMAvTCeTwNbV7Lae3bCkGdiCj+vdAJVH63pb75ai5rg4BdFMjGryay850DhUmi8K3eYW9scFZyA0ArgCIGB"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-425-ff724895977d.apk",
+  "webSig2": "OX2tQs9hGs6Zug2acT6nf+JZkNdyHm/HrNbAuW7rc3KR3Wtrav6odmfrB1l1IGvZQhqTePSEGxjuDvx33KIwmdlVWqiTZfINXu5hklbgNSxAOYUclitmrO+8yuL7+NlQFDazHVZU7mPugO6FS4DMfvNJ3kK23NI1VNJl81MNH72bQyOedbSKoRORF+TW4ZLvQTeQRPXVa4T1fDuVcVM2z/baWg0aoAN9bes6o74cCmJebVC1LG0tke5c9Hep333BfvBVsOjJg0f6XTDWPLG+gFfApURZ5lVbTZVlVPQ7PnMoc5khkXnHe9bTZRxkwmpUziYAAHGNSFrRXaPUFo9pUp9Phb0GOPK5iUVn4ZWp0Uly7vnEepi34errGYvJhFrnyYnbbVxRjY5M5ERNUNO9qaRE82yXrtvGc6egXbwAlpG9Lt79GKbc0WHA7lffPdFU8/Qxk487h0ekmRTsyNXwVEOlgYDdlICtKnuaxr2fNpAXaj3tsqTsnVijdL0ChSJA"
 }
