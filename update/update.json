@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.424",
-  "versionCode": 425,
-  "nativeLevel": 353,
+  "versionName": "1.425",
+  "versionCode": 426,
+  "nativeLevel": 354,
   "web": "index.html",
-  "webSha256": "08f2deeefcdedcc6f136a58f5058bd19ba59a08083e8318c8bc845881908cb6a",
+  "webSha256": "b32c3418bb1101a4d8ea2551115f903243af2abfa5d4caa8bb5e19beb642a9da",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "ff724895977d4dc56be2e81321d249f8cdf027f4258bb78de3e332e7601243fc",
+  "apkSha256": "f0fea8da608c7020859a4e306fe3c4cf47c456d05e8519479c16edf5c29e1d77",
   "apkBytes": 34165191,
   "changelog": [
+    {
+      "version": "1.425",
+      "date": "2026-12-20",
+      "changes": [
+        "Onder de motorkap: de gedeelde basis is klaar om ook in Spelletjes te gebruiken; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.424",
       "date": "2026-12-20",
@@ -149,15 +156,8 @@
       "changes": [
         "Nieuwe tool Bestanden: blader door de opslag van je telefoon (en een SD-kaart), open bestanden in de viewers van Tools, en kopieer, verplaats, hernoem, deel of verwijder ze, ook meer tegelijk. Verwijderen gaat eerst naar een prullenbak (standaard 30 dagen, instelbaar)."
       ]
-    },
-    {
-      "version": "1.405",
-      "date": "2026-12-18",
-      "changes": [
-        "Notities: een lijst opent compacter, zodat je op een klein scherm meteen je items en het veld voor een nieuw item ziet; de dubbele knop Lijstopties is weg (die staan onder Extra) en Op het startscherm van Tools is nu een schakelaar."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-425-ff724895977d.apk",
-  "webSig2": "OX2tQs9hGs6Zug2acT6nf+JZkNdyHm/HrNbAuW7rc3KR3Wtrav6odmfrB1l1IGvZQhqTePSEGxjuDvx33KIwmdlVWqiTZfINXu5hklbgNSxAOYUclitmrO+8yuL7+NlQFDazHVZU7mPugO6FS4DMfvNJ3kK23NI1VNJl81MNH72bQyOedbSKoRORF+TW4ZLvQTeQRPXVa4T1fDuVcVM2z/baWg0aoAN9bes6o74cCmJebVC1LG0tke5c9Hep333BfvBVsOjJg0f6XTDWPLG+gFfApURZ5lVbTZVlVPQ7PnMoc5khkXnHe9bTZRxkwmpUziYAAHGNSFrRXaPUFo9pUp9Phb0GOPK5iUVn4ZWp0Uly7vnEepi34errGYvJhFrnyYnbbVxRjY5M5ERNUNO9qaRE82yXrtvGc6egXbwAlpG9Lt79GKbc0WHA7lffPdFU8/Qxk487h0ekmRTsyNXwVEOlgYDdlICtKnuaxr2fNpAXaj3tsqTsnVijdL0ChSJA"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-426-f0fea8da608c.apk",
+  "webSig2": "qiWULurXrWN+khLtnltiA3l4WbosUOq8iAkWiSRrYws1W9UzpyFTn+S7abJSHW2lb/u/28ng2oTYZnq2F94h7bDpzsdomxJ4YKyse31biaBHj8Psf9uhXtP+I100rCIK9SpK/mDBdiA14bA2VZ85QfQOI+LlrBoIAeXEiEAhTbBkyDEkTyrYRDbWPrTAx3ulkXJcSunT6H4Kw6jYCBO9nWpuec9A/8pGs2Oced1ceINxNmHSb/4fhedm2EA46StlE5qiCSvpM04wuzEBwqATguchRrHU9LhY1LD62DZQ61cMLc8AjPd8MGXBK3RB12pyIvvuza+T1EMggI47ONz5JeJWgAqE27P46C6ejS3HZtjRSMXB0ORf0LwXi0ATCAxFn3bP/himcRSv2dpgetIQ9x7zSvq3xYvsMRek2RNbK/9kB4GfqjPb3/KN93QnwQGWP3uhRV1qV9dT2bUN3WPrLKCFwu4chNu+jYml4jwQxkB5dmjKn3z76GKUrLdv6OvF"
 }
