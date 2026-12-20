@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.429",
-  "versionCode": 430,
-  "nativeLevel": 358,
+  "versionName": "1.430",
+  "versionCode": 431,
+  "nativeLevel": 359,
   "web": "index.html",
-  "webSha256": "eb7175cb55991e5a4547c13172a9b0abe4ea7e9157ee005f386b4d40b2a338a1",
+  "webSha256": "672ab098e62df678fd5dab2acc044a3c6dde846552ced060d1a4776e016ac33d",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "5fa18e26b5d451f4abf244adfa854ca9af19a0fe525093f149ed4d935fec5cbd",
+  "apkSha256": "738a7db10ddb4a2ac93515157ecbfcfb0d17e840e651acc40bbde3c37a03cdde",
   "apkBytes": 34177479,
   "changelog": [
+    {
+      "version": "1.430",
+      "date": "2026-12-20",
+      "changes": [
+        "Onder de motorkap: gedeelde hulpjes (bestanden lezen en schrijven, de backup-map) staan nu in de basis van de app, als voorbereiding op het kiezen van toepassingen; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.429",
       "date": "2026-12-20",
@@ -145,15 +152,8 @@
       "changes": [
         "Nieuw: Klembord delen. Wissel tekst en wachtwoorden uit met een browser op je computer: open de pagina, scan de QR-code met Tools en alles gaat eind-tot-eind versleuteld heen en weer, via internet (ntfy.sh) of rechtstreeks op hetzelfde netwerk. Er wordt niets bewaard."
       ]
-    },
-    {
-      "version": "1.410",
-      "date": "2026-12-18",
-      "changes": [
-        "Wachtwoordmanager: de lijst, de gezondheidscheck, de prullenbak en eerdere versies tonen pagina's in plaats van één lange lijst of Meer tonen (Rijen per pagina zoals bij Instellingen → Weergave); de gezondheidscheck toont zwak, dubbel en oud elk apart."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-430-5fa18e26b5d4.apk",
-  "webSig2": "qTbIugOL9w1bs1c0LtxgFSgvWSTltUx236l3BGl6yDWNpXFBu7wIc200fy/WWhvlv1kgu0tTTKW2YUj3DVFe8aNUAtDWy+5PvBrc1Syi0rQ4UvFEa2PxO9B6CD8vvcdaUfFAqK/Qt9dTaT/LLqWHWukcGsRyjDrVPW9XMIG8C8Nq8GFJB+n0G9rHUlSUPbzBsw/Y9LLdTaYPeRTEJb241i8WtFHF1e35tO31wSL9hH6zXCCgQzfFYuTozXMQb6wXXB5Nc1EGZhGjX9x/kaiyloZbiVFzQodYmo4FNh9HMJd3HBIHeWHMLe3IQ3q0Vmw6Wnz9K8tNqG7/slsu9yJxo++FxwOa4q4UQJrz9SulZUqsDicpaqNC6g9zTILqDgBh1BKR48b1qg+nj7eUjcNvqcQNqUrdubg3S0ANjEEmxuvhU5CZSuGJlMXbmkWP9hANKtHF/h5xiNpGPp7WKviAAgWp8xvyeJd7DEveWaYCruL5YHs2nOynMcD+qGJC2322"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-431-738a7db10ddb.apk",
+  "webSig2": "WdeX9T+9ussf4TcQI0QmQTgeuatjAS5JMnuCeWDtUYoT/xjSHZH/c2bN6VBxH8T+p/HTQyYroVSn4s7ntcVxXXylhSUr4+qEgBYDhxvglysOjESoB/4J+rdWzsa+WNMtnffI6HnD6pzLr5dA+1mfWQRyF/kTBsOU3B1/UpjaVulYHDOmfuAx5egY49bNNpCccyRkaGWq11n5+3YsuBw/liBrVRhLAmVo8DyW7bM4Z+v7LdkKZ1+Rvqp+em761SwDnCqtflSU8QwXL+d4mw57tKm1YUlUtci+8EusU+qVa4LI3mh4YxWJzSLADV0ZlkGtFHMsk5H0ocVBpKTy7cCWI2ReMf7ST5YEiAWpQBwgXCM5TZ0D3DpP+R+597Y27/hk92qN2Pvm8Hyw1L3NYUpmfZDWJKf82LpC+53wxCgz+aLJEblx1rhXgWNy7Q1rJlt8Km5D2JkTmMjGnsjhwZupP6V/yNV34C2NnmrvFmThaDBWZ5tDaQEChIqZZNBt6W7u"
 }

@@ -1,1 +1,0 @@
-Onder de motorkap: gedeelde hulpjes (bestanden lezen en schrijven, de backup-map) staan nu in de basis van de app, als voorbereiding op het kiezen van toepassingen; je merkt er niets van.
