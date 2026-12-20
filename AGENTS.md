@@ -119,7 +119,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
 - **Nieuwe brugfunctie** (`@JavascriptInterface`) = ook een nabootsing in `01-testbrug.js`; `python3 tools/check-bridge.py` controleert dat.
 - **Privacy**: backups en exports bevatten alleen Rene's eigen gegevens en gaan naar plekken die hij zelf kiest.
   Geen meelezen van andermans berichten of meldingen voor toezicht, geen OSINT op contacten.
-  Ook **Statistieken voor verbeteringen** (`Statistiek.java`, Instellingen → Foutrapport en statistieken) volgt dat: het
+  Ook **Statistieken voor verbeteringen** (`Statistiek.java` in de kern, met `Logboek`, `Diagnose` en `Melding`; wat ze van Tools nodig hebben staat in `KernOmgeving`, Instellingen → Foutrapport en statistieken) volgt dat: het
   gaat alleen naar de privé GitHub-repository die Rene zelf instelt. Het staat standaard aan, maar zonder ingestelde repository en sleutel gaat er niets weg. Erin mogen alleen
   tellingen en versies: per vaste logsoort (`App.log`-naam zoals BACKUP) een aantal, en bij een vastloper het soort fout en
   de plek in de eigen code. Nooit foutteksten, namen, nummers, berichten, bestandsnamen, adressen of locaties
@@ -938,13 +938,13 @@ Scherm `s-melden` (`57-melden.html`, `89-melden.js`, prefix `pm`; Java `Melding`
   niets uit de melding, ook geen kenmerken. In het antwoord aan Rene mag een kenmerk wel: hij zoekt het op in de app.
 - **Een scherm dat zelf iets meegeeft** (ID-kopie, keuze van Rene 17-12-2026: "velden worden niet goed herkend, kijk zelf"):
   `PM_SCHERM_GEG` in `89-melden.js` legt het vast bij het openen van Melden (`pm.schermGeg`; ID-kopie vergeet alles zodra
-  je het verlaat) en stuurt het als `schermGegevens`; `Melding.gegevens` geeft het voor scherm `idcopy` aan
-  `IdKopieMelding` (zuiver), die alles opnieuw opbouwt uit getallen (afgerond, begrensd) en vaste woorden: per pagina de
+  je het verlaat) en stuurt het als `schermGegevens`; `Melding.gegevens` geeft het voor scherm `idcopy` via
+  `KernOmgeving.meldingScherm` aan `IdKopieMelding` (zuiver), die alles opnieuw opbouwt uit getallen (afgerond, begrensd) en vaste woorden: per pagina de
   stand, de vlakken en velden (`idCopyMeldGegevens`), wat de app zelf vond (`p.meld`) en de tellingen van de
   tekstherkenning (`IdVelden.tel`, `tel` in het antwoord van `IdCopy.herken`). Nooit de foto of gelezen tekst. Na Versturen is het vastgelegde weg: een volgende melding
   over ID-kopie begint weer vanaf dat scherm.
 - **Nieuwe tool die gegevens meegeeft**: een eigen klasse die alleen kenmerken, soorten en aantallen geeft (zoals
-  `FacturenMelding`), een regel in `Melding.tool`, de naam in `PM_TOOLS`, eventueel `PM_ITEM` voor zijn detailscherm, en
+  `FacturenMelding`), een regel in `KernOmgeving.meldingTool`, de naam in `PM_TOOLS`, eventueel `PM_ITEM` voor zijn detailscherm, en
   een test die nakijkt dat er niets leesbaars in staat. Tests: `MeldingTest`, `tests/ui/melden.test.js`.
 
 ## Opruimen en versimpelen (bij elke scan, dus wekelijks)

@@ -1,5 +1,12 @@
 # Wijzigingen van de kern
 
+## 1.5.0 (20-12-2026)
+- `Logboek` (het foutlogboek naar de privé repository), `Statistiek` (de repository, de sleutel en het versturen),
+  `Diagnose`, `Melding`, `MeldingIssue` en `FoutInstellingen` naar de kern. Nieuw in het contract: `Kern.omgeving(…)`
+  met `Kern.Omgeving` (naam, package, Play-regels, het logboek lezen, accu, de JobService, de sleutel van de installatie
+  en wat tools en schermen aan een melding meegeven; Tools: `KernOmgeving`). Zonder omgeving gaat er niets naar buiten.
+  De versie in rapporten komt uit `Updater.app()`.
+
 ## 1.4.0 (20-12-2026)
 - `Lock` (het app-slot: schermvergrendeling, vingerafdruk of eigen app-code) naar de kern, ongewijzigd. Het bewaart zijn
   instellingen in het instellingenbestand `lock` van de app; de app toont zelf het slotscherm en vertaalt de meldingen.

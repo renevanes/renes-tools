@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Melding;
+import nl.rene.kern.MeldingIssue;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -20,6 +23,7 @@ public class MeldingTest {
     }
 
     public static void main(String[] a) throws Exception {
+        nl.rene.kern.Updater.app(App.updateGegevens()); nl.rene.kern.Kern.omgeving(new KernOmgeving()); // zoals App.onCreate
         // ---- code en pad ----
         String code = Melding.nieuweCode();
         check(Melding.codeOk(code) && !Melding.codeOk("M-12") && !Melding.codeOk("../x") && !Melding.codeOk(null), "code M-XXXXX (" + code + ")");

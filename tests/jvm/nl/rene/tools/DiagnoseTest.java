@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Diagnose;
+import nl.rene.kern.Statistiek;
+
 import org.json.JSONArray;
 
 /** Diagnose: alleen in het geheugen, begrensd; het lijstje van wat verstuurd is bevat nooit inhoud. */
@@ -7,6 +10,7 @@ public class DiagnoseTest {
     static void check(boolean ok, String m) { if (!ok) throw new AssertionError(m); System.out.println("✓ " + m); }
 
     public static void main(String[] a) throws Exception {
+        nl.rene.kern.Updater.app(App.updateGegevens()); nl.rene.kern.Kern.omgeving(new KernOmgeving()); // zoals App.onCreate
         Diagnose.wis();
         String id = Diagnose.legAlleen("Betalen!", "Rekening\ngelezen", "naam ontvanger\nJansen B.V.", System.currentTimeMillis());
         Diagnose.Item it = Diagnose.item(id);

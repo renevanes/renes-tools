@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -11,35 +11,35 @@ import org.json.JSONObject;
  * Eigen instellingenbestand "foutrapport" (gaat mee in de backup); de toestand en de sleutel blijven in "statistiek"
  * (gaat bewust niet mee). Het zuivere deel ({@link #normaal}, {@link #per}) is getest in FoutInstellingenTest.
  */
-final class FoutInstellingen {
+public final class FoutInstellingen {
     private FoutInstellingen() { }
 
-    static final String PREFS = "foutrapport";
-    static final long DAG = 86_400_000L;
+    public static final String PREFS = "foutrapport";
+    public static final long DAG = 86_400_000L;
 
     /** Standaardwaarden: zoals het was vóór deze keuzes. */
-    static final int ELKE = 7, BEWAAR_MIN = 60;
-    static final String TEMPO = "snel";
+    public static final int ELKE = 7, BEWAAR_MIN = 60;
+    public static final String TEMPO = "snel";
 
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+    public static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     /** Statistieken: elke zoveel dagen (1, 7 of 30). */
-    static int elke(Context c) { return Integer.parseInt(waarde(prefs(c), "elke")); }
+    public static int elke(Context c) { return Integer.parseInt(waarde(prefs(c), "elke")); }
     /** Vanzelf versturen (statistieken, foutlogboek, diagnose) alleen via wifi of een ander onbeperkt netwerk. */
-    static boolean wifi(Context c) { return "true".equals(waarde(prefs(c), "wifi")); }
+    public static boolean wifi(Context c) { return "true".equals(waarde(prefs(c), "wifi")); }
     /** Foutlogboek: "snel" (na een probleem binnen een kwartier, na een vastloper na een paar minuten), "uur" of "dag". */
-    static String tempo(Context c) { return waarde(prefs(c), "tempo"); }
+    public static String tempo(Context c) { return waarde(prefs(c), "tempo"); }
     /** Leggen tools een diagnose vast (alleen in het geheugen)? */
-    static boolean diagLeg(Context c) { return !"false".equals(waarde(prefs(c), "diagLeg")); }
+    public static boolean diagLeg(Context c) { return !"false".equals(waarde(prefs(c), "diagLeg")); }
     /** Zo lang blijft een diagnose hooguit in het geheugen, in minuten (15, 60 of 240). */
-    static int diagBewaar(Context c) { return Integer.parseInt(waarde(prefs(c), "diagBewaar")); }
+    public static int diagBewaar(Context c) { return Integer.parseInt(waarde(prefs(c), "diagBewaar")); }
 
     private static String waarde(SharedPreferences p, String sleutel) {
         String v = normaal(sleutel, p.getString(sleutel, null));
         return v != null ? v : standaard(sleutel);
     }
 
-    static String standaard(String sleutel) {
+    public static String standaard(String sleutel) {
         switch (sleutel) {
             case "elke": return String.valueOf(ELKE);
             case "wifi": return "false";
@@ -51,7 +51,7 @@ final class FoutInstellingen {
     }
 
     /** Een toegestane waarde voor deze sleutel, of null (onbekende sleutel of waarde). */
-    static String normaal(String sleutel, String v) {
+    public static String normaal(String sleutel, String v) {
         if (sleutel == null || v == null) return null;
         v = v.trim();
         switch (sleutel) {
@@ -64,19 +64,19 @@ final class FoutInstellingen {
     }
 
     /** Hooguit eens per zoveel ms het foutlogboek versturen, bij dit tempo (mis = een melding over iets wat misging). */
-    static long per(String tempo, boolean mis) {
+    public static long per(String tempo, boolean mis) {
         if ("dag".equals(tempo)) return DAG;
         if ("uur".equals(tempo)) return Logboek.UUR;
         return mis ? Logboek.KWARTIER : Logboek.UUR;
     }
 
     /** Statistieken weer versturen? Een paar uur speling: het dagelijkse onderhoud loopt niet elke dag op hetzelfde moment. */
-    static boolean statAanDeBeurt(long laatst, long nu, int elke) {
+    public static boolean statAanDeBeurt(long laatst, long nu, int elke) {
         return laatst <= 0 || laatst > nu || nu - laatst >= elke * DAG - 3 * 3_600_000L;
     }
 
     /** Een keuze bewaren; "" als het lukte, anders de reden. Zet ook in gang wat ervan afhangt. */
-    static String zet(Context c, String sleutel, String v) {
+    public static String zet(Context c, String sleutel, String v) {
         String n = normaal(sleutel, v);
         if (n == null) return "Onbekende keuze";
         prefs(c).edit().putString(sleutel, n).apply();
@@ -87,7 +87,7 @@ final class FoutInstellingen {
     }
 
     /** {elke, wifi, tempo, diagLeg, diagBewaar} voor het scherm. */
-    static JSONObject staat(Context c) {
+    public static JSONObject staat(Context c) {
         try {
             return new JSONObject().put("elke", elke(c)).put("wifi", wifi(c)).put("tempo", tempo(c))
                     .put("diagLeg", diagLeg(c)).put("diagBewaar", diagBewaar(c));
@@ -95,7 +95,7 @@ final class FoutInstellingen {
     }
 
     /** Mag er nu vanzelf iets weg? Met "alleen via wifi" niet over een netwerk dat Android als beperkt meldt (mobiele data). */
-    static boolean netOk(Context c) {
+    public static boolean netOk(Context c) {
         if (!wifi(c)) return true;
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);

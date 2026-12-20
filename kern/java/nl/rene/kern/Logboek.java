@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
@@ -23,39 +23,39 @@ import java.util.regex.Pattern;
  * probleem er snel als Claude het nazoekt (AGENTS.md, "Foutlogboek nalopen").
  * Logregels zelf horen al geen namen, nummers of berichten te bevatten (AGENTS.md); dit is een tweede vangnet.
  */
-final class Logboek {
+public final class Logboek {
     private Logboek() { }
 
-    static final int JOB_ID = 4312;
-    static final long WACHT_MS = 5 * 60_000L;
+    public static final int JOB_ID = 4312;
+    public static final long WACHT_MS = 5 * 60_000L;
     /** Hooguit zoveel tekens per keer (het logboek zelf is hooguit ~120 kB). */
-    static final int MAX = 100_000;
+    public static final int MAX = 100_000;
 
-    static boolean aan(Context c) {
+    public static boolean aan(Context c) {
         SharedPreferences p = Statistiek.prefs(c);
         return p.getBoolean("logAuto", true) && !p.getString("repo", "").isEmpty() && !p.getString("token", "").isEmpty();
     }
 
-    static void setAan(Context c, boolean on) { Statistiek.prefs(c).edit().putBoolean("logAuto", on).apply(); }
+    public static void setAan(Context c, boolean on) { Statistiek.prefs(c).edit().putBoolean("logAuto", on).apply(); }
 
     /** Hooguit eens per UUR versturen (een fout die steeds terugkomt geeft geen stroom bestanden), behalve na een vastloper. */
-    static final long UUR = 60 * 60_000L;
+    public static final long UUR = 60 * 60_000L;
     /** Na een melding over iets wat misging hooguit eens per KWARTIER: Rene probeert iets, het lukt niet, en het staat er snel. */
-    static final long KWARTIER = 15 * 60_000L;
+    public static final long KWARTIER = 15 * 60_000L;
 
     /** Woorden in een melding die zeggen dat iets misging (vaste woorden uit de eigen code, zie App.log). */
     private static final Pattern MIS = Pattern.compile("(?i)mislukt|niet gelukt|lukt(?:e)? niet|niet herkend|niet te (?:openen|lezen)|niet op te halen"
             + "|(?<!\\b0 )fout|exception|error|vastgelopen|liep vast|kapot|geweigerd|weigert|onleesbaar|beschadigd|ontbreekt|verlopen|teruggedraaid");
 
     /** Gaat deze melding over iets wat misging? Dan sneller versturen (KWARTIER in plaats van UUR). */
-    static boolean probleem(String soort, String tekst) {
+    public static boolean probleem(String soort, String tekst) {
         if ("CRASH".equals(soort) || "DRAAD".equals(soort)) return true;
         if (tekst == null || tekst.isEmpty()) return false;
         return MIS.matcher(tekst.length() > 2000 ? tekst.substring(0, 2000) : tekst).find();
     }
 
     /** Staat er in deze stukken logboek (zoals nieuw() ze geeft) een melding over iets wat misging? */
-    static boolean probleemIn(String stuk) {
+    public static boolean probleemIn(String stuk) {
         for (String m : meldingen(stuk)) {
             int a = m.indexOf('['), b = m.indexOf(']'), nl = m.indexOf('\n');
             if (probleem(a >= 0 && b > a ? m.substring(a + 1, b) : "", nl < 0 ? "" : m.substring(nl + 1))) return true;
@@ -71,10 +71,10 @@ final class Logboek {
     /** Tot wanneer (elapsedRealtime) niet opnieuw aan JobScheduler vragen of de taak er nog is (die wacht op internet of loopt). */
     private static volatile long gevraagdTot;
 
-    static void plan(Context c) { plan(c, "", ""); }
+    public static void plan(Context c) { plan(c, "", ""); }
 
     /** Na een nieuwe melding (App.log, met de soort en de tekst): over een paar minuten versturen, met internet. Eén taak tegelijk. */
-    static void plan(Context c, String soort, String tekst) {
+    public static void plan(Context c, String soort, String tekst) {
         try {
             boolean dringend = "CRASH".equals(soort); // een vastloper stopt de app: zeldzaam; DRAAD kan zich herhalen en volgt het kwartier
             boolean mis = !dringend && probleem(soort, tekst);
@@ -88,7 +88,7 @@ final class Logboek {
             boolean opTijd = op != 0 && op <= nu + wacht + 60_000;
             if (opTijd && nu < op - 30_000) return; // de taak die er staat komt nog, en op tijd: deze melding gaat mee
             if (!dringend && tik < gevraagdTot && (op == 0 || opTijd)) return; // net nagevraagd: er staat een taak (wacht op internet of loopt)
-            if (!PlayPolicy.allows(c, "statistiek") || !aan(c)) return;
+            if (!Kern.mag(c, "statistiek") || !aan(c)) return;
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null) return;
             long w = besluit(nu, op, js.getPendingJob(JOB_ID) != null, wacht, dringend);
@@ -102,7 +102,7 @@ final class Logboek {
      * loopt: nooit een lopende verzending afbreken of een wachtende steeds verder vooruit schuiven), anders de wachttijd
      * voor een nieuwe taak (vervangt de oude). op = begin van de taak die er staat (0 = onbekend), staat = Android heeft hem nog.
      */
-    static long besluit(long nu, long op, boolean staat, long wacht, boolean dringend) {
+    public static long besluit(long nu, long op, boolean staat, long wacht, boolean dringend) {
         if (!staat) return wacht;                     // niets gepland (of de vorige is klaar): plannen
         if (op == 0) return dringend ? wacht : -1;    // onbekend wanneer: laten, behalve na een vastloper
         if (op <= nu + wacht + 60_000) return -1;     // op tijd, al aan de beurt, wacht op internet of bezig
@@ -113,12 +113,12 @@ final class Logboek {
     private static long laatstGeprobeerd(SharedPreferences p) { return Math.max(p.getLong("logLast", 0), p.getLong("logTry", 0)); }
 
     private static JobInfo taak(Context c, long wacht) {
-        return new JobInfo.Builder(JOB_ID, new ComponentName(c, Care.class)).setMinimumLatency(wacht)
+        return new JobInfo.Builder(JOB_ID, new ComponentName(c, Kern.omgeving().taken())).setMinimumLatency(wacht)
                 .setRequiredNetworkType(FoutInstellingen.wifi(c) ? JobInfo.NETWORK_TYPE_UNMETERED : JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build();
     }
 
     /** Tempo of "alleen via wifi" veranderd: de taak die er staat opnieuw plannen met de nieuwe keuze. */
-    static void herplan(Context c) {
+    public static void herplan(Context c) {
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js != null) js.cancel(JOB_ID);
@@ -140,17 +140,17 @@ final class Logboek {
     }
 
     /** Hoe lang wachten na een melding: minstens WACHT_MS, en hooguit eens per UUR versturen (iets wat misging: per KWARTIER). */
-    static long wachtTijd(long laatst, long nu, boolean mis) { return wachtTijd(laatst, nu, mis, FoutInstellingen.TEMPO); }
+    public static long wachtTijd(long laatst, long nu, boolean mis) { return wachtTijd(laatst, nu, mis, FoutInstellingen.TEMPO); }
 
     /** Zo ook bij een ander tempo (FoutInstellingen.tempo: snel, uur of dag). */
-    static long wachtTijd(long laatst, long nu, boolean mis, String tempo) {
+    public static long wachtTijd(long laatst, long nu, boolean mis, String tempo) {
         long per = FoutInstellingen.per(tempo, mis);
         long w = laatst <= 0 || laatst > nu ? WACHT_MS : laatst + per - nu;
         return Math.max(WACHT_MS, Math.min(per, w));
     }
 
     /** Na een geslaagde ronde: kwam er tijdens het versturen iets bij, dan opnieuw plannen (de lopende taak telt nog als gepland). */
-    static void naRonde(Context c) {
+    public static void naRonde(Context c) {
         try {
             zetPlan(c, 0);
             if (!aan(c)) return;
@@ -165,16 +165,16 @@ final class Logboek {
     }
 
     /** Bij het starten: is er iets dat nog niet weg is (bijv. een vastloper vlak voor het stoppen)? */
-    static void bijStart(Context c) {
+    public static void bijStart(Context c) {
         try {
-            java.io.File f = App.file(c);
-            if (f.isFile() && f.lastModified() > Statistiek.prefs(c).getLong("logLast", 0)) plan(c);
+            Kern.Omgeving o = Kern.omgeving();
+            if (o != null && o.logboekTijd(c) > Statistiek.prefs(c).getLong("logLast", 0)) plan(c);
         } catch (Throwable ignored) { }
     }
 
     /** Verstuurt wat nieuw is. "" bij succes of als er niets nieuws is, anders de reden. Niet op de hoofdthread. */
-    static synchronized String stuur(Context c) {
-        if (!PlayPolicy.allows(c, "statistiek")) return PlayPolicy.unavailable(c);
+    public static synchronized String stuur(Context c) {
+        if (!Kern.mag(c, "statistiek")) return Kern.nietHier(c);
         if (!aan(c)) return "Staat uit";
         SharedPreferences p = Statistiek.prefs(c);
         String log;
@@ -194,7 +194,7 @@ final class Logboek {
     }
 
     /** Precies wat er de volgende keer gaat (opgeschoond), om te bekijken in de app. */
-    static String voorbeeld(Context c) {
+    public static String voorbeeld(Context c) {
         String log;
         try { log = lees(c); } catch (Exception e) { log = ""; }
         String[] n = nieuw(log, Statistiek.prefs(c).getString("logTot", ""));
@@ -202,18 +202,18 @@ final class Logboek {
     }
 
     /** Waar het in de repository komt: logboek/<tijd UTC>-<installatie>.txt (Statistiek.zet laat alleen zo'n pad toe). */
-    static String pad(long nu, String installId) {
+    public static String pad(long nu, String installId) {
         String naam = Statistiek.path(nu, installId);
         return "logboek/" + naam.substring(naam.lastIndexOf('/') + 1).replace(".json", ".txt");
     }
 
     /** Het logboek lezen terwijl niemand schrijft (App.log is synchronized op App.class): nooit een halve melding. */
     private static String lees(Context c) throws Exception {
-        synchronized (App.class) { return App.file(c).isFile() ? Contacts.readText(App.file(c), false) : ""; }
+        Kern.Omgeving o = Kern.omgeving(); return o == null ? "" : o.logboek(c);
     }
 
     private static String kop(Context c) {
-        return "Logboek Tools " + Version.NAME + " (" + Version.CODE + "), onderdeel " + Version.NATIVE_LEVEL
+        return "Logboek " + Kern.naam() + " " + Updater.app().naam + " (" + Updater.app().code + "), onderdeel " + Updater.app().nativeLevel
                 + "\nToestel: " + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
                 + "\nInstallatie: " + Statistiek.installId(c) + "\n\n";
     }
@@ -223,7 +223,7 @@ final class Logboek {
     private static final Pattern KOP = Pattern.compile("(?m)^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d \\[[^\\]\\n]{1,40}\\] v[^\\n]*$");
 
     /** Het logboek in losse meldingen (kopregel en tekst). Tekst vóór de eerste kopregel telt niet. */
-    static List<String> meldingen(String log) {
+    public static List<String> meldingen(String log) {
         List<String> uit = new ArrayList<>();
         if (log == null) return uit;
         Matcher m = KOP.matcher(log);
@@ -237,13 +237,13 @@ final class Logboek {
     }
 
     /** Merkteken van een melding: de kopregel en een controlegetal van de tekst. */
-    static String merk(String melding) {
+    public static String merk(String melding) {
         int nl = melding.indexOf('\n');
         return (nl < 0 ? melding : melding.substring(0, nl)) + "|" + Integer.toHexString(melding.hashCode());
     }
 
     /** Merktekens per melding; dezelfde melding twee keer in dezelfde seconde krijgt een volgnummer (#2), zodat de tweede niet als verstuurd telt. */
-    static List<String> merken(List<String> m) {
+    public static List<String> merken(List<String> m) {
         List<String> uit = new ArrayList<>();
         java.util.Map<String, Integer> tel = new java.util.HashMap<>();
         for (String x : m) {
@@ -258,7 +258,7 @@ final class Logboek {
      * {wat nieuw is (meldingen achter elkaar), merkteken van de laatste}. Nieuw = na de laatst verstuurde melding; staat
      * die er niet meer (het logboek is ingekort), dan alles vanaf het tijdstip ervan. Hooguit MAX tekens (de nieuwste).
      */
-    static String[] nieuw(String log, String tot) {
+    public static String[] nieuw(String log, String tot) {
         List<String> m = meldingen(log);
         if (m.isEmpty()) return new String[]{"", tot == null ? "" : tot};
         List<String> mk = merken(m);
@@ -311,10 +311,10 @@ final class Logboek {
     private static final Pattern NUMMER = Pattern.compile("(?<![\\w.])\\d{7,}(?![\\w])");
     private static final Pattern GEHEIM = Pattern.compile("\\b(?:github_pat_\\w+|gh[opsu]_\\w{20,}|[A-Za-z0-9+/_=-]{40,})");
     /** Een regel die geen stapelregel is, hooguit zo lang: een lange regel is meestal inhoud, geen foutmelding. */
-    static final int MAX_REGEL = 400;
+    public static final int MAX_REGEL = 400;
 
     /** "Value {…} of type org.json.X cannot be converted": de waarde ertussen eruit (vanaf het eind terugzoeken: lineair). */
-    static String jsonWaardeWeg(String t) {
+    public static String jsonWaardeWeg(String t) {
         Matcher m = JSON_TYPE.matcher(t);
         StringBuilder b = new StringBuilder(t.length());
         int klaar = 0;
@@ -331,7 +331,7 @@ final class Logboek {
     }
 
     /** Klopt het controlegetal van dit IBAN (spaties en hoofdletters maken niet uit)? */
-    static boolean ibanOk(String iban) {
+    public static boolean ibanOk(String iban) {
         String s = iban.replace(" ", "").toUpperCase(java.util.Locale.ROOT);
         if (s.length() < 15 || s.length() > 34) return false;
         String r = s.substring(4) + s.substring(0, 4);
@@ -371,7 +371,7 @@ final class Logboek {
     private static boolean naamTeken(char ch) { return !Character.isWhitespace(ch) && "/:'\"()[]".indexOf(ch) < 0; }
 
     /** Bestandsnamen (tot drie woorden met spaties ervoor, elk hooguit 80 tekens) worden [bestand]. */
-    static String bestandenWeg(String t) {
+    public static String bestandenWeg(String t) {
         Matcher m = EXTENSIE.matcher(t);
         StringBuilder b = new StringBuilder(t.length());
         int klaar = 0;
@@ -396,7 +396,7 @@ final class Logboek {
      * Tweede vangnet vóór het versturen: wat op een persoonlijk gegeven lijkt eruit. Stapelregels van de code
      * (nl.rene.tools.X.y(X.java:12)) en datums blijven staan.
      */
-    static String schoon(String tekst) {
+    public static String schoon(String tekst) {
         if (tekst == null) return "";
         String t = tekst.replace(EIGEN_ADRES, "");
         t = JSON_INHOUD.matcher(t).replaceAll("$1[inhoud]");

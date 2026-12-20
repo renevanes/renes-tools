@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.content.Context;
 import org.json.JSONArray;
@@ -14,14 +14,14 @@ import org.json.JSONObject;
  * Bestemming: nu GitHub via Statistiek.issues. Komt er later een eigen server tussen (meer gebruikers), dan is dat een
  * andere bestemming met dezelfde twee stappen: maak (code, soort, tekst) → nummer, en stand () → nummer → stand.
  */
-final class MeldingIssue {
+public final class MeldingIssue {
     private MeldingIssue() { }
 
-    static final String LABEL = "melding";
-    static final int MAX_BODY = 6000;
+    public static final String LABEL = "melding";
+    public static final int MAX_BODY = 6000;
 
     /** Titel: [Soort] en het begin van wat Rene schreef (al opgeschoond). */
-    static String titel(String soort, String omschrijving) {
+    public static String titel(String soort, String omschrijving) {
         String s = Melding.soort(soort), k = omschrijving == null ? "" : omschrijving.replaceAll("\\s+", " ").trim();
         if (k.length() > 70) k = k.substring(0, 70) + "…";
         String kop = "idee".equals(s) ? "Idee" : "verbetering".equals(s) ? "Verbetering" : "uitbreiding".equals(s) ? "Uitbreiding" : "Probleem";
@@ -29,7 +29,7 @@ final class MeldingIssue {
     }
 
     /** Inhoud van het issue: de melding tot aan de gegevens van de tool en het logboek, plus waar de rest staat. */
-    static String body(String code, String tekst, String pad) {
+    public static String body(String code, String tekst, String pad) {
         String t = tekst == null ? "" : tekst;
         int i = t.indexOf("\n== ");
         if (i > 0) t = t.substring(0, i);
@@ -39,10 +39,10 @@ final class MeldingIssue {
                 + "Code: " + code + "\n";
     }
 
-    static JSONArray labels(String soort) { return new JSONArray().put(LABEL).put("soort:" + Melding.soort(soort)); }
+    public static JSONArray labels(String soort) { return new JSONArray().put(LABEL).put("soort:" + Melding.soort(soort)); }
 
     /** De stand van één issue zoals de app hem toont: wacht, bezig, vraag, klaar of dicht (gesloten zonder klaar). */
-    static JSONObject stand(JSONObject issue) {
+    public static JSONObject stand(JSONObject issue) {
         JSONObject uit = new JSONObject();
         try {
             boolean open = "open".equals(issue.optString("state"));
@@ -64,7 +64,7 @@ final class MeldingIssue {
     }
 
     /** Uit de lijst van GitHub: nummer → stand. */
-    static JSONObject standen(String json) {
+    public static JSONObject standen(String json) {
         JSONObject uit = new JSONObject();
         try {
             JSONArray a = new JSONArray(json);
@@ -78,7 +78,7 @@ final class MeldingIssue {
     }
 
     /** Maakt het issue; geeft {nr} of {fout}. Lukt het met labels niet (422), dan nog één keer zonder. */
-    static JSONObject maak(Context c, String code, String soort, String omschrijving, String tekst, String pad) {
+    public static JSONObject maak(Context c, String code, String soort, String omschrijving, String tekst, String pad) {
         JSONObject uit = new JSONObject();
         try {
             JSONObject in = new JSONObject().put("title", titel(soort, omschrijving)).put("body", body(code, tekst, pad)).put("labels", labels(soort));
@@ -91,7 +91,7 @@ final class MeldingIssue {
     }
 
     /** De stand van de meldingen (de nieuwste 50 issues met het label melding): {standen: {nr: …}} of {fout}. */
-    static JSONObject lees(Context c) {
+    public static JSONObject lees(Context c) {
         JSONObject uit = new JSONObject();
         try {
             String[] r = Statistiek.issues(c, "GET", "issues?labels=" + LABEL + "&state=all&per_page=50", null);

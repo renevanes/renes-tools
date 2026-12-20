@@ -117,7 +117,7 @@ class AnalyseTest(unittest.TestCase):
 
     def test_zelfde_woorden_als_java(self):
         """Logboek.MIS (Java) en MIS (Python) horen dezelfde woorden te herkennen."""
-        with open(os.path.join(HIER, "..", "..", "app", "src", "nl", "rene", "tools", "Logboek.java"), encoding="utf-8") as f:
+        with open(os.path.join(HIER, "..", "..", "kern", "java", "nl", "rene", "kern", "Logboek.java"), encoding="utf-8") as f:
             java = f.read()
         m = re.search(r"Pattern MIS = Pattern\.compile\((.*?)\);", java, re.S)
         self.assertIsNotNone(m, "Logboek.MIS gevonden")

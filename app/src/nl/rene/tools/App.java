@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Logboek;
+import nl.rene.kern.Statistiek;
+
 import nl.rene.kern.Updater;
 
 import nl.rene.kern.Doorwerken;
@@ -49,7 +52,7 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        Kern.logboek(App::log); Kern.draden(App::veilig); Updater.app(updateGegevens()); // de kern (nl.rene.kern) logt via het logboek van Tools
+        Kern.logboek(App::log); Kern.draden(App::veilig); Updater.app(updateGegevens()); Kern.omgeving(new KernOmgeving()); // de kern (nl.rene.kern) logt via het logboek van Tools
         Taal.kanalen = NotifCenter.KINDS;
         String proces = procesNaam();
         if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets

@@ -1,5 +1,9 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Diagnose;
+import nl.rene.kern.FoutInstellingen;
+import nl.rene.kern.Statistiek;
+
 import nl.rene.kern.Taal;
 
 import android.content.Context;

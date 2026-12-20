@@ -1,5 +1,12 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Diagnose;
+import nl.rene.kern.FoutInstellingen;
+import nl.rene.kern.Logboek;
+import nl.rene.kern.Melding;
+import nl.rene.kern.MeldingIssue;
+import nl.rene.kern.Statistiek;
+
 import nl.rene.kern.Lock;
 
 import nl.rene.kern.Updater;

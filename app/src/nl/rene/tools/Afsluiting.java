@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Statistiek;
+
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;

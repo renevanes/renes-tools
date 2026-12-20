@@ -1,5 +1,8 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Logboek;
+import nl.rene.kern.Statistiek;
+
 import nl.rene.kern.Taal;
 
 import android.Manifest;

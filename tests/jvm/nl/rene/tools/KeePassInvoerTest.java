@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Logboek;
+
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;

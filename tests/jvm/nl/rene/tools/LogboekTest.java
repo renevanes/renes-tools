@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Logboek;
+
 import java.util.List;
 
 /** Foutlogboek meesturen: alleen nieuwe meldingen, en opgeschoond (geen e-mail, nummers, rekeningen, sleutels, adressen, paden). */
@@ -11,6 +13,7 @@ public final class LogboekTest {
     static String melding(String tijd, String soort, String tekst) { return tijd + " [" + soort + "] v1.245 (1245)\n" + tekst + "\n\n"; }
 
     public static void main(String[] args) {
+        nl.rene.kern.Updater.app(App.updateGegevens()); nl.rene.kern.Kern.omgeving(new KernOmgeving()); // zoals App.onCreate
         String a = melding("2026-11-24 10:00:00", "STAMGEGEVENS", "beide zijden (pdf): niet gelukt, reden beelden");
         String b = melding("2026-11-24 10:05:00", "CRASH", "thread main\njava.lang.IllegalStateException: x\n\tat nl.rene.tools.Podcasts.open(Podcasts.java:72)");
         String c = melding("2026-11-24 10:05:00", "JS", "fout @x.js:12");

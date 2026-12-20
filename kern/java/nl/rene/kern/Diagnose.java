@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -18,33 +18,33 @@ import java.util.Locale;
  * naar dezelfde privé GitHub-repository als de statistieken (Statistiek), in de map diagnose/. Wat er verstuurd is,
  * staat in een lijstje (tijd, tool, aantal tekens; nooit de inhoud).
  */
-final class Diagnose {
+public final class Diagnose {
     private Diagnose() { }
 
-    static final int MAX = 12, MAX_TEKENS = 120_000, MAX_VERSTUURD = 20;
+    public static final int MAX = 12, MAX_TEKENS = 120_000, MAX_VERSTUURD = 20;
     /** Zo lang blijft een stuk hooguit in het geheugen (de app kan dagen blijven draaien door radio of VPN). */
-    static final long HOUDBAAR = 60 * 60_000L;
+    public static final long HOUDBAAR = 60 * 60_000L;
     /** Wat Rene koos (FoutInstellingen.diagBewaar); tot het eerste lezen de standaard. */
-    static volatile long houdbaar = HOUDBAAR;
+    public static volatile long houdbaar = HOUDBAAR;
     private static final Object LOCK = new Object();
     private static final List<Item> ITEMS = new ArrayList<>();
     private static long teller;
 
-    static final class Item {
-        final String id, tool, titel, tekst;
-        final long tijd;
-        volatile long verstuurd;
-        boolean bezig;
+    public static final class Item {
+        public final String id, tool, titel, tekst;
+        public final long tijd;
+        public volatile long verstuurd;
+        public boolean bezig;
         Item(String id, String tool, String titel, String tekst, long tijd) { this.id = id; this.tool = tool; this.titel = titel; this.tekst = tekst; this.tijd = tijd; }
     }
 
-    static String toolNaam(String tool) {
+    public static String toolNaam(String tool) {
         String t = tool == null ? "" : tool.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
         return t.isEmpty() ? "tools" : t.length() > 24 ? t.substring(0, 24) : t;
     }
 
     /** Legt iets vast (alleen in het geheugen). Geeft het id. Zonder context: nooit vanzelf sturen. */
-    static String leg(Context c, String tool, String titel, String tekst) {
+    public static String leg(Context c, String tool, String titel, String tekst) {
         if (c != null) {
             if (!FoutInstellingen.diagLeg(c)) return ""; // Rene zette vastleggen uit
             houdbaar = FoutInstellingen.diagBewaar(c) * 60_000L;
@@ -52,7 +52,7 @@ final class Diagnose {
         String id = legAlleen(tool, titel, tekst, System.currentTimeMillis());
         if (c != null && auto(c) && FoutInstellingen.netOk(c)) {
             final Context app = c.getApplicationContext();
-            new Thread(App.veilig(() -> stuur(app, id)), "diagnose").start();
+            new Thread(Kern.veilig(() -> stuur(app, id)), "diagnose").start();
         }
         return id;
     }
@@ -62,7 +62,7 @@ final class Diagnose {
      *  stuk van een link dat de tekstherkenning als eigen woord achter een eerder adres las (bijv. "tikkie." + "me/pay/…"). */
     private static final java.util.regex.Pattern LINK = java.util.regex.Pattern.compile(
             "(?is)(?:.*?(?:https?://|www\\.).*|[^/]*?[\\w-]\\.[\\w-]+/.*)");
-    static String zonderLinks(String tekst) {
+    public static String zonderLinks(String tekst) {
         if (tekst == null) return "";
         if (tekst.length() > 2 * MAX_TEKENS) tekst = tekst.substring(0, 2 * MAX_TEKENS); // legAlleen kapt daarna af op MAX_TEKENS
         tekst = tekst.replace("\\/", "/");
@@ -82,7 +82,7 @@ final class Diagnose {
         return uit.toString();
     }
 
-    static String legAlleen(String tool, String titel, String tekst, long nu) {
+    public static String legAlleen(String tool, String titel, String tekst, long nu) {
         String t = tekst == null ? "" : tekst.length() > MAX_TEKENS ? tekst.substring(0, MAX_TEKENS) + "\n[afgekapt]" : tekst;
         String kop = titel == null ? "" : titel.replaceAll("[\\r\\n\\t]+", " ").trim();
         if (kop.length() > 80) kop = kop.substring(0, 80);
@@ -94,9 +94,9 @@ final class Diagnose {
         }
     }
 
-    static Item item(String id) { return item(id, System.currentTimeMillis()); }
+    public static Item item(String id) { return item(id, System.currentTimeMillis()); }
 
-    static Item item(String id, long nu) {
+    public static Item item(String id, long nu) {
         synchronized (LOCK) { verlopen(nu); for (Item i : ITEMS) if (i.id.equals(id)) return i; }
         return null;
     }
@@ -112,32 +112,32 @@ final class Diagnose {
      * precies dit stuk net op het slotscherm van die tool vrijgaf (vrij = zijn id). Vanzelf sturen (als Rene dat aanzette)
      * valt hier niet onder.
      */
-    static boolean dicht(String tool, java.util.Set<String> opSlot, String vrij, String id) {
+    public static boolean dicht(String tool, java.util.Set<String> opSlot, String vrij, String id) {
         return tool != null && opSlot != null && opSlot.contains(tool) && (id == null || !id.equals(vrij));
     }
 
-    static String tekst(String id) { Item i = item(id); return i == null ? "" : inhoud(i); }
+    public static String tekst(String id) { Item i = item(id); return i == null ? "" : inhoud(i); }
 
-    static void wis() { synchronized (LOCK) { ITEMS.clear(); } }
+    public static void wis() { synchronized (LOCK) { ITEMS.clear(); } }
 
     /** Precies wat er gekopieerd of verstuurd wordt: een kop (tool, wat, tijd, versie) en de vastgelegde tekst. */
-    static String inhoud(Item i) {
-        return "Diagnose Tools " + Version.NAME + " (" + Version.CODE + ")\nTool: " + i.tool + "\nWat: " + i.titel + "\nTijd: " + Statistiek.iso(i.tijd) + "\n\n" + i.tekst;
+    public static String inhoud(Item i) {
+        return "Diagnose " + Kern.naam() + " " + Updater.app().naam + " (" + Updater.app().code + ")\nTool: " + i.tool + "\nWat: " + i.titel + "\nTijd: " + Statistiek.iso(i.tijd) + "\n\n" + i.tekst;
     }
 
     /** Vanzelf sturen geldt alleen voor de repository waarvoor Rene het aanzette: een andere bestemming zet het uit. */
-    static boolean auto(Context c) {
+    public static boolean auto(Context c) {
         SharedPreferences p = Statistiek.prefs(c);
         return autoGeldt(p.getBoolean("diagAuto", false), p.getString("diagAutoRepo", ""), p.getString("repo", ""));
     }
-    static boolean autoGeldt(boolean aan, String voor, String repo) { return aan && repo != null && !repo.isEmpty() && repo.equals(voor); }
-    static void setAuto(Context c, boolean on) {
+    public static boolean autoGeldt(boolean aan, String voor, String repo) { return aan && repo != null && !repo.isEmpty() && repo.equals(voor); }
+    public static void setAuto(Context c, boolean on) {
         SharedPreferences p = Statistiek.prefs(c);
         p.edit().putBoolean("diagAuto", on && !p.getString("repo", "").isEmpty()).putString("diagAutoRepo", on ? p.getString("repo", "") : "").apply();
     }
 
     /** {items: [{id, tool, titel, tijd, tekens, verstuurd}], auto, repo, klaar (bestemming ingesteld), verstuurd: [{t, tool, n}]} */
-    static JSONObject staat(Context c) {
+    public static JSONObject staat(Context c) {
         JSONObject uit = new JSONObject();
         try {
             JSONArray a = new JSONArray();
@@ -148,26 +148,26 @@ final class Diagnose {
                         .put("tekens", inhoud(i).length()).put("verstuurd", i.verstuurd));
             }
             JSONObject s = Statistiek.state(c);
-            uit.put("items", a).put("auto", auto(c)).put("kan", PlayPolicy.allows(c, "statistiek")).put("repo", s.optString("repo")).put("klaar", !s.optString("repo").isEmpty() && s.optBoolean("token"))
+            uit.put("items", a).put("auto", auto(c)).put("kan", Kern.mag(c, "statistiek")).put("repo", s.optString("repo")).put("klaar", !s.optString("repo").isEmpty() && s.optBoolean("token"))
                     .put("verstuurd", verstuurd(Statistiek.prefs(c).getString("diagSent", "")));
         } catch (Exception ignored) { }
         return uit;
     }
 
     /** Noteert dat er iets de telefoon verliet (ook het foutlogboek, Logboek): onder hetzelfde slot, zodat er niets wegvalt. */
-    static void noteer(Context c, long t, String tool, int tekens) {
+    public static void noteer(Context c, long t, String tool, int tekens) {
         synchronized (LOCK) {
             SharedPreferences p = Statistiek.prefs(c);
             p.edit().putString("diagSent", erbij(verstuurd(p.getString("diagSent", "")), t, tool, tekens).toString()).apply();
         }
     }
 
-    static JSONArray verstuurd(String bewaard) {
+    public static JSONArray verstuurd(String bewaard) {
         try { return bewaard == null || bewaard.isEmpty() ? new JSONArray() : new JSONArray(bewaard); } catch (Exception e) { return new JSONArray(); }
     }
 
     /** Het lijstje van wat de telefoon verliet, met de nieuwste vooraan: alleen tijd, tool en aantal tekens. */
-    static JSONArray erbij(JSONArray oud, long t, String tool, int tekens) {
+    public static JSONArray erbij(JSONArray oud, long t, String tool, int tekens) {
         JSONArray uit = new JSONArray();
         try {
             uit.put(new JSONObject().put("t", t).put("tool", toolNaam(tool)).put("n", tekens));
@@ -180,14 +180,14 @@ final class Diagnose {
     }
 
     /** Bestandsnaam in de repository: tijd tot op de seconde, de installatie, de tool en een volgnummer. */
-    static String pad(long nu, String installatie, String tool, String id) {
+    public static String pad(long nu, String installatie, String tool, String id) {
         String naam = Statistiek.path(nu, installatie);
         naam = naam.substring(naam.lastIndexOf('/') + 1).replace(".json", "");
         return "diagnose/" + naam + "-" + toolNaam(tool) + "-" + id.replaceAll("[^a-z0-9]", "") + ".txt";
     }
 
     /** Verstuurt één stuk naar de privé repository. "" bij succes, anders de reden. Niet op de hoofdthread. */
-    static String stuur(Context c, String id) {
+    public static String stuur(Context c, String id) {
         Item i = item(id);
         if (i == null) return "Deze diagnose is er niet meer";
         synchronized (LOCK) { // niet twee keer tegelijk hetzelfde stuk (vanzelf sturen en een tik)
@@ -204,7 +204,7 @@ final class Diagnose {
         if (r.isEmpty()) {
             i.verstuurd = nu;
             noteer(c, nu, i.tool, tekst.length());
-            App.log(c, "DIAGNOSE", "verstuurd");
+            Kern.log(c, "DIAGNOSE", "verstuurd");
         }
         return r;
     }

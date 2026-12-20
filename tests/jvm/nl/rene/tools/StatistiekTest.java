@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Statistiek;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -8,6 +10,7 @@ public class StatistiekTest {
     static void check(boolean ok, String m) { if (!ok) throw new AssertionError(m); System.out.println("✓ " + m); }
 
     public static void main(String[] a) throws Exception {
+        nl.rene.kern.Updater.app(App.updateGegevens()); nl.rene.kern.Kern.omgeving(new KernOmgeving()); // zoals App.onCreate
         Throwable cause = new java.io.FileNotFoundException("/storage/emulated/0/Jan de Vries.pdf");
         cause.setStackTrace(new StackTraceElement[]{ new StackTraceElement("java.io.File", "open", "File.java", 1),
                 new StackTraceElement("nl.rene.tools.PdfTools", "copy", "PdfTools.java", 91) });

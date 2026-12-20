@@ -1,10 +1,14 @@
 package nl.rene.tools;
 
+import nl.rene.kern.FoutInstellingen;
+import nl.rene.kern.Logboek;
+
 /** Foutrapport en statistieken: alleen bekende keuzes, het tempo van het foutlogboek en wanneer de statistieken weer gaan. */
 public class FoutInstellingenTest {
     static void check(boolean value, String why) { if (!value) throw new AssertionError(why); }
 
     public static void main(String[] args) {
+        nl.rene.kern.Updater.app(App.updateGegevens()); nl.rene.kern.Kern.omgeving(new KernOmgeving()); // zoals App.onCreate
         // Alleen bekende sleutels en waarden; de rest wordt geweigerd (dan blijft de standaard)
         check("7".equals(FoutInstellingen.normaal("elke", " 7 ")) && "1".equals(FoutInstellingen.normaal("elke", "1")) && "30".equals(FoutInstellingen.normaal("elke", "30")), "elke dag, week of maand");
         check(FoutInstellingen.normaal("elke", "0") == null && FoutInstellingen.normaal("elke", "365") == null && FoutInstellingen.normaal("elke", "x") == null, "geen andere aantallen");

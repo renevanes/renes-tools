@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import nl.rene.kern.Taal;
 
@@ -30,28 +30,28 @@ import java.util.regex.Pattern;
  * bestandsnamen of adressen: die kunnen over anderen gaan (privacyregels in AGENTS.md).
  *
  * De sleutel (een fine-grained token die alleen in die ene repository mag schrijven) staat versleuteld met
- * Secure.deviceKey en gaat niet mee in backups (AppData.PREFS_SKIP, backup_rules.xml).
+ * de sleutel van de installatie (Kern.Omgeving.sleutel; Tools: Secure.deviceKey) en gaat niet mee in backups (AppData.PREFS_SKIP, backup_rules.xml).
  */
-final class Statistiek {
+public final class Statistiek {
 
     private Statistiek() { }
 
-    static final int MAX_TAGS = 80, MAX_CRASHES = 30;
+    public static final int MAX_TAGS = 80, MAX_CRASHES = 30;
     private static final Pattern REPO = Pattern.compile("[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}");
     /** Alleen een fine-grained sleutel (github_pat_…): die kan beperkt worden tot één repository. */
     private static final Pattern TOKEN = Pattern.compile("github_pat_[A-Za-z0-9_]{20,250}");
     private static final Pattern TAG = Pattern.compile("[A-Z][A-Z0-9_ -]{0,23}");
-    private static final String OWN = "nl.rene.tools.", KERN = "nl.rene.kern."; // eigen code: de app en de kern (klassennamen zijn uniek)
+    private static final String KERN = "nl.rene.kern."; // eigen code: de app (Kern.Omgeving.pakket) en de kern (klassennamen zijn uniek)
     /** Eén slot voor de tellingen. Nooit vasthouden tijdens het versturen: App.log wacht erop. */
     private static final Object LOCK = new Object();
     private static final java.util.concurrent.atomic.AtomicBoolean SENDING = new java.util.concurrent.atomic.AtomicBoolean(false);
 
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("statistiek", Context.MODE_PRIVATE); }
+    public static SharedPreferences prefs(Context c) { return c.getSharedPreferences("statistiek", Context.MODE_PRIVATE); }
 
     // ---------- tellen (vanuit App.log) ----------
 
     /** Telt één logregel. Nooit een fout naar buiten: dit draait in het foutlogboek zelf. */
-    static void count(Context c, String kind) {
+    public static void count(Context c, String kind) {
         try {
             synchronized (LOCK) {
                 SharedPreferences p = prefs(c);
@@ -67,7 +67,7 @@ final class Statistiek {
     }
 
     /** Een vastloper (vanuit de foutafhandeling van App, vlak voordat het proces stopt): meteen wegschrijven. */
-    static void crash(Context c, Throwable t) {
+    public static void crash(Context c, Throwable t) {
         try {
             synchronized (LOCK) {
                 SharedPreferences p = prefs(c);
@@ -83,23 +83,24 @@ final class Statistiek {
     }
 
     /** De vaste naam van de logregel; alles wat er niet als een vaste naam uitziet telt als "ANDERS". */
-    static String tag(String kind) {
+    public static String tag(String kind) {
         return kind != null && TAG.matcher(kind).matches() ? kind : "ANDERS";
     }
 
     /** "soort fout | plek in de eigen code" uit de fout zelf (nooit de fouttekst: die kan gegevens bevatten).
      *  De diepste oorzaak is de echte fout; de plek is de eerste regel in de eigen code (van de oorzaak, anders hoger). */
-    static String crashKey(Throwable t) {
+    public static String crashKey(Throwable t) {
         if (t == null) return "onbekend | buiten de app";
         java.util.List<Throwable> chain = new java.util.ArrayList<>();
         for (Throwable x = t; x != null && chain.size() < 20 && !chain.contains(x); x = x.getCause()) chain.add(x);
         Throwable root = chain.get(chain.size() - 1);
+        String own = Kern.pakket();
         String plek = "buiten de app";
         for (int i = chain.size() - 1; i >= 0 && "buiten de app".equals(plek); i--) {
             for (StackTraceElement el : chain.get(i).getStackTrace()) {
                 String cls = el.getClassName();
-                if (cls == null || !(cls.startsWith(OWN) || cls.startsWith(KERN)) || el.getLineNumber() < 0) continue;
-                String naam = cls.substring(cls.startsWith(OWN) ? OWN.length() : KERN.length());
+                if (cls == null || !(cls.startsWith(own) || cls.startsWith(KERN)) || el.getLineNumber() < 0) continue;
+                String naam = cls.substring(cls.startsWith(own) ? own.length() : KERN.length());
                 int d = naam.indexOf('$');
                 if (d > 0) naam = naam.substring(0, d);
                 plek = naam + "." + el.getMethodName() + ":" + el.getLineNumber();
@@ -112,12 +113,12 @@ final class Statistiek {
     // ---------- het rapport ----------
 
     /** Het weekrapport (alleen tellingen). Ook om te bekijken in de app ("Wat wordt er verstuurd?"). */
-    static JSONObject report(Context c) throws Exception {
-        return report(c, Care.batteryProblem(c) != null, installId(c));
+    public static JSONObject report(Context c) throws Exception {
+        return report(c, Kern.omgeving() != null && Kern.omgeving().accuBeperkt(c), installId(c));
     }
 
     /** Idem, met de waarden die Android-diensten nodig hebben al opgehaald (dan kan het binnen het slot). */
-    static JSONObject report(Context c, boolean beperkt, String id) throws Exception {
+    public static JSONObject report(Context c, boolean beperkt, String id) throws Exception {
         String tags, crashes;
         long since;
         synchronized (LOCK) {
@@ -125,11 +126,11 @@ final class Statistiek {
             tags = p.getString("tags", "{}"); crashes = p.getString("crashes", "{}"); since = p.getLong("since", System.currentTimeMillis());
         }
         return report(new JSONObject(tags), new JSONObject(crashes), since, System.currentTimeMillis(),
-                Version.NAME, Version.CODE, Version.NATIVE_LEVEL, Build.VERSION.SDK_INT, Build.MANUFACTURER + " " + Build.MODEL, id, beperkt);
+                Updater.app().naam, Updater.app().code, Updater.app().nativeLevel, Build.VERSION.SDK_INT, Build.MANUFACTURER + " " + Build.MODEL, id, beperkt);
     }
 
     /** Bouwt het rapport uit losse waarden (zonder Android: zo is het te testen). */
-    static JSONObject report(JSONObject tags, JSONObject crashes, long since, long now, String app, int code, int nativeLevel,
+    public static JSONObject report(JSONObject tags, JSONObject crashes, long since, long now, String app, int code, int nativeLevel,
                              int sdk, String toestel, String id, boolean beperkt) throws Exception {
         JSONObject log = new JSONObject();
         for (Iterator<String> it = tags.keys(); it.hasNext(); ) {
@@ -153,14 +154,14 @@ final class Statistiek {
                 .put("vastlopers", cr);
     }
 
-    static String iso(long t) {
+    public static String iso(long t) {
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.US);
         f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
         return f.format(new java.util.Date(t));
     }
 
     /** Willekeurige naam van deze installatie (om toestellen uit elkaar te houden; zegt niets over wie het is). */
-    static String installId(Context c) {
+    public static String installId(Context c) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(c);
             String id = p.getString("id", "");
@@ -171,13 +172,13 @@ final class Statistiek {
 
     // ---------- instellen ----------
 
-    static boolean validRepo(String r) {
+    public static boolean validRepo(String r) {
         return r != null && REPO.matcher(r).matches() && !r.contains("..") && !r.substring(r.indexOf('/') + 1).matches("\\.+");
     }
-    static boolean validToken(String t) { return t != null && TOKEN.matcher(t).matches(); }
+    public static boolean validToken(String t) { return t != null && TOKEN.matcher(t).matches(); }
 
     /** {on, repo, token (alleen of hij er is), since, lastSent, lastResult} voor het instellingenscherm. */
-    static JSONObject state(Context c) {
+    public static JSONObject state(Context c) {
         SharedPreferences p = prefs(c);
         try {
             return new JSONObject().put("on", p.getBoolean("on", true)).put("repo", p.getString("repo", ""))
@@ -186,7 +187,7 @@ final class Statistiek {
         } catch (Exception e) { return new JSONObject(); }
     }
 
-    static void setOn(Context c, boolean on) {
+    public static void setOn(Context c, boolean on) {
         synchronized (LOCK) {
             SharedPreferences.Editor e = prefs(c).edit().putBoolean("on", on);
             if (!on) e.remove("tags").remove("crashes").remove("since").remove("pendingPath").remove("pendingBody"); // uit = ook de tellingen weg
@@ -195,7 +196,7 @@ final class Statistiek {
     }
 
     /** Repository en sleutel; een lege sleutel laat de bestaande staan. "" bij succes, anders de reden. */
-    static String setDest(Context c, String repo, String token) {
+    public static String setDest(Context c, String repo, String token) {
         repo = repo == null ? "" : repo.trim();
         token = token == null ? "" : token.trim();
         // een andere of geen bestemming: Diagnose vanzelf sturen gaat uit (dat is voor één repository aangezet)
@@ -215,7 +216,7 @@ final class Statistiek {
 
     /** Vanuit het dagelijkse onderhoud (Care): elke dag, week of maand versturen (FoutInstellingen.elke), als het aan staat en
      *  is ingesteld; met "alleen via wifi" niet over mobiele data (dan de volgende dag opnieuw). */
-    static void daily(Context c) {
+    public static void daily(Context c) {
         SharedPreferences p = prefs(c);
         if (!p.getBoolean("on", true) || p.getString("repo", "").isEmpty() || p.getString("token", "").isEmpty()) return;
         if (!FoutInstellingen.statAanDeBeurt(p.getLong("lastSent", 0), System.currentTimeMillis(), FoutInstellingen.elke(c))) return;
@@ -227,8 +228,8 @@ final class Statistiek {
      *  De tellingen gaan eerst over naar een "klaarstaand" rapport (onder het slot, kort); daarna wordt zonder slot
      *  verstuurd, zodat App.log nooit op het netwerk wacht. Lukt het niet, dan gaat dezelfde inhoud de volgende keer
      *  opnieuw onder dezelfde naam (een 422 = die staat er al: dan was het toch aangekomen). */
-    static String send(Context c) {
-        if (!PlayPolicy.allows(c, "statistiek")) return PlayPolicy.unavailable(c);
+    public static String send(Context c) {
+        if (!Kern.mag(c, "statistiek")) return Kern.nietHier(c);
         if (!SENDING.compareAndSet(false, true)) return "Er wordt al verstuurd";
         try {
             SharedPreferences p = prefs(c);
@@ -239,7 +240,7 @@ final class Statistiek {
             try {
                 String path, body;
                 boolean retry;
-                boolean beperkt = Care.batteryProblem(c) != null; // Android-diensten buiten het slot
+                boolean beperkt = Kern.omgeving() != null && Kern.omgeving().accuBeperkt(c); // Android-diensten buiten het slot
                 String id = installId(c);
                 synchronized (LOCK) { // kort: alleen voorkeuren lezen en schrijven (het slot is herintreedbaar)
                     path = p.getString("pendingPath", "");
@@ -276,18 +277,18 @@ final class Statistiek {
      * de weekrapporten en van de schakelaar daarvan.
      * "" bij succes, anders de reden. Niet op de hoofdthread.
      */
-    static String zet(Context c, String path, String tekst, String bericht) {
+    public static String zet(Context c, String path, String tekst, String bericht) {
         return zet(c, path, tekst, bericht, null, false);
     }
 
     /** Alleen een eigen bestand in een van de vaste mappen: nooit iets in statistiek/ of daarbuiten (geen .. of submap). */
-    static boolean padOk(String path) {
+    public static boolean padOk(String path) {
         return path != null && (path.matches("beveiligingscheck/[A-Za-z0-9T_-]{1,120}\\.json") || path.matches("(?:diagnose|logboek|verbinding|melding)/[A-Za-z0-9T_-]{1,120}\\.txt"));
     }
 
-    static String zet(Context c, String path, String tekst, String bericht, String verwachteRepo, boolean automatischScanrapport) {
+    public static String zet(Context c, String path, String tekst, String bericht, String verwachteRepo, boolean automatischScanrapport) {
         if (!padOk(path)) return "Versturen lukte niet";
-        if (!PlayPolicy.allows(c, "statistiek")) return PlayPolicy.unavailable(c);
+        if (!Kern.mag(c, "statistiek")) return Kern.nietHier(c);
         boolean scan = path.startsWith("beveiligingscheck/");
         SharedPreferences p = prefs(c);
         String repo = p.getString("repo", ""), sealed = p.getString("token", "");
@@ -316,8 +317,8 @@ final class Statistiek {
      * Alleen paden onder issues (vast patroon), alleen als GitHub de repository als privé meldt. Geeft {status, antwoord,
      * fout}: fout = "" of een vaste zin (zoals bij versturen). Niet op de hoofdthread.
      */
-    static String[] issues(Context c, String methode, String pad, String json) {
-        if (!PlayPolicy.allows(c, "statistiek")) return new String[]{"0", null, PlayPolicy.unavailable(c)};
+    public static String[] issues(Context c, String methode, String pad, String json) {
+        if (!Kern.mag(c, "statistiek")) return new String[]{"0", null, Kern.nietHier(c)};
         if (pad == null || !pad.matches("issues(?:\\?[A-Za-z0-9=&_,.-]{0,200})?") || !("GET".equals(methode) || "POST".equals(methode)))
             return new String[]{"0", null, "Versturen lukte niet"};
         SharedPreferences p = prefs(c);
@@ -334,7 +335,7 @@ final class Statistiek {
         } catch (Exception e) { return new String[]{"0", null, "Versturen lukte niet (geen verbinding?)"}; }
     }
 
-    static String repo(Context c) { return prefs(c).getString("repo", ""); }
+    public static String repo(Context c) { return prefs(c).getString("repo", ""); }
 
     /** GET of POST naar https://api.github.com/repos/{repo}/{pad} (vaste host, begrensd tot 1 MB). */
     private static String[] vraag(String repo, String token, String methode, String pad, String json) throws Exception {
@@ -348,7 +349,7 @@ final class Statistiek {
             h.setRequestProperty("Authorization", "Bearer " + token);
             h.setRequestProperty("Accept", "application/vnd.github+json");
             h.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-            h.setRequestProperty("User-Agent", "Renes-Tools/" + Version.NAME);
+            h.setRequestProperty("User-Agent", Updater.app().apkNaam + "/" + Updater.app().naam);
             if (json != null) {
                 byte[] body = json.getBytes(StandardCharsets.UTF_8);
                 h.setDoOutput(true);
@@ -377,18 +378,18 @@ final class Statistiek {
      * schrijven? Schrijft daarvoor een klein bestand in verbinding/ met alleen de tijd en de versie (geen gegevens). "" = alles
      * in orde, anders de reden (dezelfde zinnen als bij versturen). Niet op de hoofdthread.
      */
-    static String test(Context c) {
+    public static String test(Context c) {
         long nu = System.currentTimeMillis();
         String naam = path(nu, installId(c));
         naam = "verbinding/" + naam.substring(naam.lastIndexOf('/') + 1).replace(".json", "") + ".txt";
-        String tekst = "Verbindingstest van Tools " + Version.NAME + " op " + iso(nu) + "\n";
+        String tekst = "Verbindingstest van " + Kern.naam() + " " + Updater.app().naam + " op " + iso(nu) + "\n";
         String r = zet(c, naam, tekst, "Verbinding getest");
         if (r.isEmpty()) Diagnose.noteer(c, nu, "verbinding", tekst.length());
         return r;
     }
 
     /** Bestandsnaam van een nieuw rapport: tot op de seconde, dus nooit dezelfde als een eerder rapport. */
-    static String path(long now, String id) {
+    public static String path(long now, String id) {
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HHmmss'Z'", Locale.US);
         f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
         return "statistiek/" + f.format(new java.util.Date(now)) + "-" + id + ".json";
@@ -396,12 +397,12 @@ final class Statistiek {
 
     /** Is het rapport aangekomen? 422 ("bestaat al") telt alleen bij opnieuw versturen van hetzelfde klaarstaande
      *  rapport: dan was een eerdere poging wel aangekomen. Bij een eerste poging is 422 een gewone fout. */
-    static boolean delivered(int code, boolean retry) {
+    public static boolean delivered(int code, boolean retry) {
         return code == 200 || code == 201 || (retry && code == 422);
     }
 
     /** Wat er verstuurd wordt: eerst een klaarstaand rapport (vorige poging mislukt), anders de tellingen van nu. */
-    static String preview(Context c) throws Exception {
+    public static String preview(Context c) throws Exception {
         String pending;
         synchronized (LOCK) { pending = prefs(c).getString("pendingBody", ""); }
         String now = report(c).toString(2);
@@ -410,7 +411,7 @@ final class Statistiek {
 
     /** Zegt het antwoord van GET /repos/{repo} dat de repository privé is? Alles wat daar niet precies op wijst
      *  (geen antwoord, een fout, "private" ontbreekt of is geen true) telt als niet privé. */
-    static boolean prive(String json) {
+    public static boolean prive(String json) {
         if (json == null || json.isEmpty()) return false;
         try { return Boolean.TRUE.equals(new JSONObject(json).opt("private")); } catch (Exception e) { return false; }
     }
@@ -420,7 +421,7 @@ final class Statistiek {
         String[] antwoord = githubLees(repo + "/contents/" + path, token);
         if (!"200".equals(antwoord[0]) || antwoord[1] == null) return false;
         String inhoud = new JSONObject(antwoord[1]).optString("content").replace("\n", "");
-        return Secure.b64(tekst.getBytes(StandardCharsets.UTF_8)).equals(inhoud);
+        return b64(tekst.getBytes(StandardCharsets.UTF_8)).equals(inhoud);
     }
 
     /** GET /repos/{repo} (vaste host, alleen https, begrensd): {status, inhoud}; inhoud null als het geen 200 is. */
@@ -438,7 +439,7 @@ final class Statistiek {
             h.setRequestProperty("Authorization", "Bearer " + token);
             h.setRequestProperty("Accept", "application/vnd.github+json");
             h.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-            h.setRequestProperty("User-Agent", "Renes-Tools/" + Version.NAME);
+            h.setRequestProperty("User-Agent", Updater.app().apkNaam + "/" + Updater.app().naam);
             int code = h.getResponseCode();
             if (code != 200) return new String[]{String.valueOf(code), null};
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
@@ -464,10 +465,10 @@ final class Statistiek {
             h.setRequestProperty("Authorization", "Bearer " + token);
             h.setRequestProperty("Accept", "application/vnd.github+json");
             h.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-            h.setRequestProperty("User-Agent", "Renes-Tools/" + Version.NAME);
+            h.setRequestProperty("User-Agent", Updater.app().apkNaam + "/" + Updater.app().naam);
             h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             byte[] body = new JSONObject().put("message", bericht)
-                    .put("content", Secure.b64(json.getBytes(StandardCharsets.UTF_8))).toString().getBytes(StandardCharsets.UTF_8);
+                    .put("content", b64(json.getBytes(StandardCharsets.UTF_8))).toString().getBytes(StandardCharsets.UTF_8);
             h.setFixedLengthStreamingMode(body.length);
             try (OutputStream o = h.getOutputStream()) { o.write(body); }
             int code = h.getResponseCode();
@@ -488,14 +489,17 @@ final class Statistiek {
 
     private static String seal(String plain) throws Exception {
         javax.crypto.Cipher ci = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-        ci.init(javax.crypto.Cipher.ENCRYPT_MODE, Secure.deviceKey());
-        return Secure.b64(ci.getIV()) + ":" + Secure.b64(ci.doFinal(plain.getBytes(StandardCharsets.UTF_8)));
+        ci.init(javax.crypto.Cipher.ENCRYPT_MODE, Kern.sleutel());
+        return b64(ci.getIV()) + ":" + b64(ci.doFinal(plain.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static String open(String sealed) throws Exception {
         String[] p = sealed.split(":");
         javax.crypto.Cipher ci = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-        ci.init(javax.crypto.Cipher.DECRYPT_MODE, Secure.deviceKey(), new javax.crypto.spec.GCMParameterSpec(128, Secure.unb64(p[0])));
-        return new String(ci.doFinal(Secure.unb64(p[1])), StandardCharsets.UTF_8);
+        ci.init(javax.crypto.Cipher.DECRYPT_MODE, Kern.sleutel(), new javax.crypto.spec.GCMParameterSpec(128, unb64(p[0])));
+        return new String(ci.doFinal(unb64(p[1])), StandardCharsets.UTF_8);
     }
+
+    static String b64(byte[] b) { return android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP); }
+    static byte[] unb64(String s) { return android.util.Base64.decode(s, android.util.Base64.NO_WRAP); }
 }

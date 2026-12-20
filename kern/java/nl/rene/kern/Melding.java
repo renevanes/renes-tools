@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -24,31 +24,31 @@ import java.util.Map;
  * nummers, bedragen of tekst. Rene ziet eerst precies de tekst die weggaat; pas na Versturen gaat die (en alleen die) naar
  * zijn eigen privé repository (Statistiek.zet, map melding/). De korte code (M-XXXXX) plakt hij in de chat met Claude.
  */
-final class Melding {
+public final class Melding {
     private Melding() { }
 
-    static final int MAX_TEKST = 3000, MAX_LOG = 20_000, MAX_TOOL = 80_000, MAX_KLAAR = 5, MAX_LIJST = 30;
-    static final long LOG_UREN = 48;
+    public static final int MAX_TEKST = 3000, MAX_LOG = 20_000, MAX_TOOL = 80_000, MAX_KLAAR = 5, MAX_LIJST = 30;
+    public static final long LOG_UREN = 48;
     private static final String TEKENS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
     private static final SecureRandom RND = new SecureRandom();
     /** Klaargezette meldingen (code → tekst), alleen in het geheugen: wat Rene bekeek is precies wat er weggaat. */
     private static final Map<String, String> KLAAR = new LinkedHashMap<>();
     private static final Map<String, String> SOORT = new LinkedHashMap<>();
 
-    static String nieuweCode() {
+    public static String nieuweCode() {
         StringBuilder b = new StringBuilder("M-");
         for (int i = 0; i < 5; i++) b.append(TEKENS.charAt(RND.nextInt(TEKENS.length())));
         return b.toString();
     }
 
     /** Soorten melding (wens van Rene, 11-12-2026: ook een idee, verbetering of uitbreiding). Onbekend = probleem. */
-    static final String[] SOORTEN = {"probleem", "idee", "verbetering", "uitbreiding"};
-    static String soort(String s) {
+    public static final String[] SOORTEN = {"probleem", "idee", "verbetering", "uitbreiding"};
+    public static String soort(String s) {
         for (String x : SOORTEN) if (x.equals(s)) return x;
         return "probleem";
     }
     /** De kop boven wat Rene schreef, en wat Claude ermee doet. Vast Nederlands: dit leest Claude, niet Rene. */
-    static String kop(String soort) {
+    public static String kop(String soort) {
         switch (soort(soort)) {
             case "idee": return "Idee of suggestie (Rene):";
             case "verbetering": return "Wat beter kan (Rene):";
@@ -56,7 +56,7 @@ final class Melding {
             default: return "Wat er misgaat (Rene):";
         }
     }
-    static String opdracht(String soort) {
+    public static String opdracht(String soort) {
         switch (soort(soort)) {
             case "idee": return "Werk het idee uit tot een voorstel en vraag Rene wat onduidelijk is.";
             case "verbetering": return "Bekijk hoe het nu werkt en stel een verbetering voor; bouw na Renes keuze.";
@@ -65,16 +65,16 @@ final class Melding {
         }
     }
 
-    static boolean codeOk(String code) { return code != null && code.matches("M-[" + TEKENS + "]{5}"); }
+    public static boolean codeOk(String code) { return code != null && code.matches("M-[" + TEKENS + "]{5}"); }
 
     /** Een naam van een scherm, tabblad of tool: alleen kleine letters, cijfers, - en _. */
-    static String id(String s) {
+    public static String id(String s) {
         String t = s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
         return t.length() > 40 ? t.substring(0, 40) : t;
     }
 
     /** Wat Rene schreef: begrensd en opgeschoond zoals het logboek (e-mail, nummers, adressen, bestandsnamen eruit). */
-    static String omschrijving(String s) {
+    public static String omschrijving(String s) {
         String t = s == null ? "" : s.trim();
         if (t.length() > MAX_TEKST) t = t.substring(0, MAX_TEKST) + " …";
         return Logboek.schoon(t).trim();
@@ -84,9 +84,9 @@ final class Melding {
      * De hele melding. in = {tekst, tool, scherm, spoor: [schermen], tabs: ["lijst=tab"], item: {soort, id},
      * logboek: bool, gegevens: bool}. log = het foutlogboek (of ""), tool = wat de tool meegeeft (of "").
      */
-    static String tekst(String code, JSONObject in, long nu, String toestel, String log, String toolTekst) {
+    public static String tekst(String code, JSONObject in, long nu, String toestel, String log, String toolTekst) {
         StringBuilder b = new StringBuilder();
-        b.append("Melding ").append(code).append(" · Tools ").append(Version.NAME).append(" (").append(Version.CODE).append("), onderdeel ").append(Version.NATIVE_LEVEL)
+        b.append("Melding ").append(code).append(" · " + Kern.naam() + " ").append(Updater.app().naam).append(" (").append(Updater.app().code).append("), onderdeel ").append(Updater.app().nativeLevel)
                 .append("\nTijd: ").append(Statistiek.iso(nu)).append("\nToestel: ").append(toestel).append("\n\n");
         String soort = soort(in.optString("soort"));
         b.append("Soort: ").append(soort).append("\nVoor Claude: ").append(opdracht(soort)).append("\n\n");
@@ -118,7 +118,7 @@ final class Melding {
     }
 
     /** De regels van het foutlogboek van de laatste LOG_UREN uur, opgeschoond, hooguit MAX_LOG tekens (de nieuwste). */
-    static String logVanaf(String log, String vanaf) {
+    public static String logVanaf(String log, String vanaf) {
         List<String> m = Logboek.meldingen(log);
         StringBuilder b = new StringBuilder();
         List<String> stukken = new ArrayList<>();
@@ -134,31 +134,33 @@ final class Melding {
         return b.length() == 0 ? "" : Logboek.schoon(b.toString());
     }
 
-    /** Wat een tool meegeeft. Nieuwe tool = een eigen klasse die alleen kenmerken geeft (zoals FacturenMelding) en een regel hier. */
-    static String tool(Context c, String tool, JSONObject item) {
+    /** Wat een tool meegeeft. Nieuwe tool = een eigen klasse die alleen kenmerken geeft (zoals FacturenMelding in Tools) en een regel in Kern.Omgeving.meldingTool van de app. */
+    public static String tool(Context c, String tool, JSONObject item) {
         String soort = item == null ? "" : id(item.optString("soort")), wat = item == null ? "" : item.optString("id");
-        switch (id(tool)) {
-            case "facturen": return FacturenMelding.voor(c, soort, wat);
-            default: return "";
-        }
+        Kern.Omgeving o = Kern.omgeving();
+        return o == null ? "" : o.meldingTool(c, id(tool), soort, wat);
     }
 
     /** Wat er meegaat als Rene het aanvinkt: eerst wat het scherm zelf geeft (ID-kopie: IdKopieMelding), anders de tool. */
-    static String gegevens(Context c, JSONObject in) {
+    public static String gegevens(Context c, JSONObject in) {
         JSONObject scherm = in.optJSONObject("schermGegevens");
-        if (scherm != null && id(in.optString("scherm")).equals("idcopy")) return IdKopieMelding.voor(scherm);
+        if (scherm != null) {
+            Kern.Omgeving o = Kern.omgeving();
+            String s = o == null ? null : o.meldingScherm(id(in.optString("scherm")), scherm);
+            if (s != null) return s;
+        }
         return tool(c, in.optString("tool"), in.optJSONObject("item"));
     }
 
     /** Maakt de melding klaar (niet op de hoofdthread: leest het dossier). {code, tekst}. */
-    static JSONObject maak(Context c, JSONObject in) {
+    public static JSONObject maak(Context c, JSONObject in) {
         String code = nieuweCode();
         long nu = System.currentTimeMillis();
         String log = "";
         if (in.optBoolean("logboek", true)) {
             try {
                 String hele;
-                synchronized (App.class) { hele = App.file(c).isFile() ? Contacts.readText(App.file(c), false) : ""; }
+                Kern.Omgeving o = Kern.omgeving(); hele = o == null ? "" : o.logboek(c);
                 log = logVanaf(hele, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(nu - LOG_UREN * 3_600_000L)));
             } catch (Throwable e) { log = "(lezen lukte niet)\n"; }
         }
@@ -176,26 +178,26 @@ final class Melding {
         return uit;
     }
 
-    static String klaar(String code) { synchronized (KLAAR) { String t = KLAAR.get(code); return t == null ? "" : t; } }
+    public static String klaar(String code) { synchronized (KLAAR) { String t = KLAAR.get(code); return t == null ? "" : t; } }
 
-    static void vergeet(String code) { synchronized (KLAAR) { KLAAR.remove(code); SOORT.remove(code); } }
-    static String soortVan(String code) { synchronized (KLAAR) { String s = SOORT.get(code); return s == null ? "probleem" : s; } }
+    public static void vergeet(String code) { synchronized (KLAAR) { KLAAR.remove(code); SOORT.remove(code); } }
+    public static String soortVan(String code) { synchronized (KLAAR) { String s = SOORT.get(code); return s == null ? "probleem" : s; } }
 
     /** Waar het in de repository komt: melding/<tijd UTC>-<installatie>-<code>.txt. */
-    static String pad(long nu, String installId, String code) {
+    public static String pad(long nu, String installId, String code) {
         String naam = Statistiek.path(nu, installId);
         return "melding/" + naam.substring(naam.lastIndexOf('/') + 1).replace(".json", "") + "-" + code + ".txt";
     }
 
     /** Verstuurt precies de klaargezette tekst. "" bij succes, anders de reden. Niet op de hoofdthread. */
-    static String stuur(Context c, String code, String tool, String kort) { return stuur(c, code, tool, kort, null); }
+    public static String stuur(Context c, String code, String tool, String kort) { return stuur(c, code, tool, kort, null); }
 
     /**
      * Verstuurt de melding (het bestand in melding/) en maakt er daarna een issue van in dezelfde privé repository
      * (MeldingIssue). Lukt het issue niet (bijv. de sleutel mag geen issues maken), dan is de melding wel verstuurd; uit krijgt
      * dan issueFout, anders issue (het nummer).
      */
-    static String stuur(Context c, String code, String tool, String kort, JSONObject uit) {
+    public static String stuur(Context c, String code, String tool, String kort, JSONObject uit) {
         if (!codeOk(code)) return "Deze melding is er niet meer";
         String tekst = klaar(code), soort = soortVan(code);
         if (tekst.isEmpty()) return "Deze melding is er niet meer";
@@ -209,13 +211,13 @@ final class Melding {
             int nr = is.optInt("nr");
             onthoud(c, code, nu, tool, kort, soort, nr);
             try { if (uit != null) { if (nr > 0) uit.put("issue", nr); else uit.put("issueFout", is.optString("fout")); } } catch (Exception ignored) { }
-            App.log(c, "MELDING", "verstuurd: " + code + " (" + soort + ")" + (nr > 0 ? ", issue gemaakt" : ", geen issue: " + is.optString("fout")));
+            Kern.log(c, "MELDING", "verstuurd: " + code + " (" + soort + ")" + (nr > 0 ? ", issue gemaakt" : ", geen issue: " + is.optString("fout")));
         }
         return r;
     }
 
     /** Het lijstje van verstuurde meldingen op deze telefoon (niet in backups): code, tijd, tool en het begin van de omschrijving. */
-    static void onthoud(Context c, String code, long nu, String tool, String kort, String soort, int issue) {
+    public static void onthoud(Context c, String code, long nu, String tool, String kort, String soort, int issue) {
         SharedPreferences p = Statistiek.prefs(c);
         synchronized (Melding.class) {
             JSONArray oud = lijst(p.getString("meldingen", "")), uit = new JSONArray();
@@ -230,17 +232,17 @@ final class Melding {
         }
     }
 
-    static JSONArray lijst(String bewaard) {
+    public static JSONArray lijst(String bewaard) {
         try { return bewaard == null || bewaard.isEmpty() ? new JSONArray() : new JSONArray(bewaard); } catch (Exception e) { return new JSONArray(); }
     }
 
     /** {klaar: bestemming ingesteld, kan (niet in de Play-versie), repo, lijst} */
-    static JSONObject staat(Context c) {
+    public static JSONObject staat(Context c) {
         JSONObject uit = new JSONObject();
         try {
             JSONObject s = Statistiek.state(c);
             uit.put("klaar", !s.optString("repo").isEmpty() && s.optBoolean("token")).put("repo", s.optString("repo"))
-                    .put("kan", PlayPolicy.allows(c, "statistiek")).put("lijst", lijst(Statistiek.prefs(c).getString("meldingen", "")));
+                    .put("kan", Kern.mag(c, "statistiek")).put("lijst", lijst(Statistiek.prefs(c).getString("meldingen", "")));
         } catch (Exception ignored) { }
         return uit;
     }

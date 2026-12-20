@@ -1,11 +1,14 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Logboek;
+
 /** Waarom de app stopte (ApplicationExitInfo): vaste woorden, en uit een ANR alleen de plek in de code. */
 public class AfsluitingTest {
     static int fails = 0;
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
     public static void main(String[] a) {
+        nl.rene.kern.Updater.app(App.updateGegevens()); nl.rene.kern.Kern.omgeving(new KernOmgeving()); // zoals App.onCreate
         check(Afsluiting.reden(Afsluiting.ANR).contains("vastgelopen"), "ANR: vastgelopen (telt als probleem)");
         check(Logboek.probleem("AFSLUITING", "vorige keer gestopt: " + Afsluiting.reden(Afsluiting.CRASH_NATIVE)), "buiten Java vastgelopen: probleem");
         check(Afsluiting.vastloper(Afsluiting.ANR, 100), "ANR in beeld = vastloper");

@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Logboek;
+
 import org.json.JSONObject;
 
 /**

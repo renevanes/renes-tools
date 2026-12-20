@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Logboek;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Files;
