@@ -1,5 +1,10 @@
 # Wijzigingen van de kern
 
+## 1.7.0 (20-12-2026)
+- Hulpjes voor andere apps: `hulp/updatelijst.py` maakt de ondertekende `update.json` (Tools gebruikt hem nu zelf in
+  `build.sh`; de uitvoer is byte voor byte gelijk aan wat `build.sh` eerder maakte) en `hulp/web.py` geeft de
+  kern-interface als één blok, in de volgorde van `web/volgorde.txt` (gelijk aan die van Tools, bewaakt).
+
 ## 1.6.0 (20-12-2026)
 - Meeneembaar voor een andere app (Spelletjes): `Updater.AppGegevens` heeft een `merk` (Tools: `renes-tools`). De
   handtekening van de updatelijst begint met `<merk>-web2`, de interface en het startscherm moeten `<MERK>-UI` en

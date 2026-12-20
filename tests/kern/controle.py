@@ -6,7 +6,7 @@
   wat de kern van de app nodig heeft, gaat via kernApp, kernHaak/kernMeld of de brug Android.
 - kern/VERSION is een semver-versie en Kern.VERSIE is gelijk.
 """
-import os, re, sys
+import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 fout = []
@@ -133,6 +133,59 @@ with tempfile.TemporaryDirectory() as tmp:
         open(os.path.join(tmp, 'kern', 'extra.md'), 'w').close()
         if 'erbij in de app: extra.md' not in k('controleer', os.path.join(tmp, 'kern')).stdout:
             fout.append('kern/hulp/kopie.py: een extra bestand valt niet op')
+
+# kern/web/volgorde.txt (voor andere apps) = de kern-regels van web/src/volgorde.txt, in dezelfde volgorde
+eigen = [r.strip() for r in open('kern/web/volgorde.txt', encoding='utf-8') if r.strip() and not r.startswith('#')]
+tools = []
+for r in open('web/src/volgorde.txt', encoding='utf-8'):
+    r = r.strip()
+    if r.startswith('kern:'):
+        tools.append(r[5:])
+    elif r == 'script/02-kern.js':
+        tools.append('contract')
+if eigen != tools:
+    fout.append('kern/web/volgorde.txt wijkt af van de kern-regels in web/src/volgorde.txt')
+with tempfile.TemporaryDirectory() as tmp:
+    c = os.path.join(tmp, 'contract.js')
+    open(c, 'w').write('/* CONTRACT-PROEF */')
+    r = subprocess.run([sys.executable, 'kern/hulp/web.py', '--contract', c], capture_output=True, text=True)
+    if r.returncode or 'CONTRACT-PROEF' not in r.stdout or '__KERN_VERSIE__' in r.stdout or versie not in r.stdout:
+        fout.append('kern/hulp/web.py: het blok klopt niet')
+
+# Updatelijst: hetzelfde bericht als Updater.sigMessage2 (zelfde voorbeeld als UpdaterAdresTest), en echt ondertekend
+sys.dont_write_bytecode = True
+sys.path.insert(0, 'kern/hulp')
+import updatelijst
+if updatelijst.bericht('renes-spelletjes', 5, 2, 'AA', '', 'bb') != 'renes-spelletjes-web2\n5\n2\naa\n\nbb\n':
+    fout.append('kern/hulp/updatelijst.py: bericht wijkt af van Updater.sigMessage2')
+import shutil
+if not shutil.which('openssl') and os.environ.get('CI'):
+    fout.append('openssl ontbreekt: de proef van kern/hulp/updatelijst.py kan niet draaien')
+if shutil.which('openssl'):
+    with tempfile.TemporaryDirectory() as tmp:
+        j = lambda *x: os.path.join(tmp, *x)
+        os.makedirs(j('u'))
+        stil = dict(capture_output=True, check=True)
+        try:
+            subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', j('k.pem'), '-out', j('c.pem'), '-days', '2', '-subj', '/CN=proef'], **stil)
+            open(j('pw'), 'w').write('proef\n')
+            subprocess.run(['openssl', 'pkcs12', '-export', '-inkey', j('k.pem'), '-in', j('c.pem'), '-out', j('k.p12'), '-passout', 'file:' + j('pw')], **stil)
+            for n in ('i.html', 'a.apk'):
+                open(j('u', n), 'wb').write(os.urandom(64))
+            subprocess.run([sys.executable, 'kern/hulp/updatelijst.py', '--merk', 'proef-app', '--app', 'Proef', '--naam', '1.2', '--code', '3', '--niveau', '4', '--map', j('u'), '--web', 'i.html', '--apk', 'a.apk', '--apk-url', 'https://example.org/a-{code}-{sha12}.apk', '--p12', j('k.p12'), '--pass', j('pw'), '--werk', tmp], **stil)
+            m = json.load(open(j('u', 'update.json')))
+            import base64
+            open(j('s'), 'wb').write(base64.b64decode(m['webSig2']))
+            subprocess.run(['openssl', 'x509', '-pubkey', '-noout', '-in', j('c.pem'), '-out', j('p.pem')], **stil)
+            goed = updatelijst.bericht('proef-app', 3, 4, m['webSha256'], '', m['apkSha256']).encode()
+            subprocess.run(['openssl', 'dgst', '-sha256', '-verify', j('p.pem'), '-signature', j('s')], input=goed, **stil)
+            ander = updatelijst.bericht('renes-tools', 3, 4, m['webSha256'], '', m['apkSha256']).encode()
+            if subprocess.run(['openssl', 'dgst', '-sha256', '-verify', j('p.pem'), '-signature', j('s')], input=ander, capture_output=True).returncode == 0:
+                fout.append('kern/hulp/updatelijst.py: handtekening geldt ook voor een ander merk')
+            if m['apkUrl'] != 'https://example.org/a-3-%s.apk' % m['apkSha256'][:12] or 'start' in m:
+                fout.append('kern/hulp/updatelijst.py: apkUrl of start klopt niet')
+        except subprocess.CalledProcessError as e:
+            fout.append('kern/hulp/updatelijst.py: proef mislukt (%s)' % (e.stderr or b'')[:200])
 
 if fout:
     print('✗ kern kent de app:')

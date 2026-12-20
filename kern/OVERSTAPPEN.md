@@ -21,10 +21,11 @@ repository; Tools zelf verandert er niet door.
    Kies een eigen `merk` (bijv. `renes-spelletjes`): de interface bevat dan `<MERK>-UI`, het startscherm `<MERK>-START`.
 4. **Manifest.** Neem de onderdelen over die de kern nodig heeft (dienst van Doorwerken, ontvanger van de installatie,
    FileProvider voor de APK) zoals in het manifest van Tools, met de rechten erbij.
-5. **Interface.** Zet de kern-scripts en -opmaak in de interface (`kern/hulp/web.py` geeft ze als één blok, zodra dat
-   er is) en vul `kernApp`, `kernHaak` en `kernWsSkip` in.
-6. **Publiceren.** Onderteken de updatelijst zoals Tools (`<merk>-web2`, met de sleutel waarmee de APK ondertekend is;
-   de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
+5. **Interface.** `python3 kern/hulp/web.py --contract <script van de app>` geeft de opmaak en scripts van de kern als
+   één blok; het contract-script vult `kernApp`, `kernHaak` en `kernWsSkip` in (voorbeeld: `web/src/script/02-kern.js`
+   van Tools). Neem ook de vaste vensters over (`#modal`, `#sheet`, `#undo`, `#toast`, `#vg`, `#lockscr`, zie `LEESMIJ.md`).
+6. **Publiceren.** Maak de updatelijst met `kern/hulp/updatelijst.py` (zoals `build.sh` van Tools: `<merk>-web2`, met
+   de sleutel waarmee de APK ondertekend is; de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
    in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).
 7. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app, plus een rooktest dat de app start en bijwerkt.
 8. **Melden.** Een kort bericht aan Rene: welke kernversie, wat er anders is, en dat een nieuwe APK nodig is.

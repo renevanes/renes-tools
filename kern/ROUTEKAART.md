@@ -9,8 +9,9 @@ andere apps over. Tot die tijd werkt geen agent in Spelletjes, Eigen Cloud of Sc
 |---|---|---|---|
 | Interface en app bijwerken met handtekening | alle vier, elk een eigen Updater | ja (`Updater`, merk instelbaar sinds 1.6.0) | klaar |
 | Interface als meerdere bestanden (zip) | Schakel (`web.zip`) | nee, alleen één bestand + startscherm | ja |
-| Updatelijst ondertekenen en publiceren | Tools `build.sh`/`publish.sh`, Spelletjes `release.py`, Schakel en Eigen Cloud eigen workflows | nee, alleen in Tools | ja: `kern/hulp/` met ondertekenen en een voorbeeldworkflow |
-| Kern-scripts en -opmaak in een andere interface zetten | Tools `volgorde.txt` | nee | ja: `kern/hulp/web.py` geeft de kern als één blok |
+| Updatelijst ondertekenen | Tools `build.sh`, Spelletjes `release.py`, Schakel en Eigen Cloud eigen workflows | ja (`hulp/updatelijst.py`, 1.7.0) | klaar |
+| Kern-scripts en -opmaak in een andere interface zetten | Tools `volgorde.txt` | ja (`hulp/web.py`, 1.7.0) | klaar |
+| Vaste vensters (toast, voortgang, ongedaan maken, menu, slot, vraag) | Tools `vensters.html` | nee, de app levert ze | ja: als kern-HTML |
 | Stil installeren (Android 12+, zonder tik) | Eigen Cloud | nee (Tools: Rene installeert zelf) | ja, als keuze per app (standaard uit) |
 | Bijwerkstand vanzelf / alleen wifi / met de hand | Spelletjes, Eigen Cloud | ja (vanzelf downloaden, alleen wifi) | klaar |
 | Wat is er nieuw | alle vier | ja (interface) | klaar |
@@ -35,7 +36,7 @@ andere apps over. Tot die tijd werkt geen agent in Spelletjes, Eigen Cloud of Sc
 
 ## Volgorde
 1. 1.6.0: merk in de Updater, kopie met controle (klaar).
-2. Ondertekenen en web-blok in `kern/hulp/`, met tests.
+2. Ondertekenen en web-blok in `kern/hulp/`, met tests (1.7.0, klaar). Daarna de vaste vensters als kern-HTML.
 3. Melden via een doorgeefadres, stil installeren als keuze.
 4. Voorlezen, snelkoppelingen en de basisbrug naar de kern.
 5. Review van het geheel, dan kern 2.0.0; daarna kan een app overstappen (`OVERSTAPPEN.md`).

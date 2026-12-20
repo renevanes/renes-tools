@@ -1,0 +1,1 @@
+Onder de motorkap: de gedeelde basis kan nu ook zelf de updatelijst ondertekenen en zijn interface leveren; je merkt er niets van.

@@ -122,48 +122,13 @@ mkdir -p update
 cp $OUT update/Renes-Tools.apk
 cp $B/assets/index.html update/index.html
 cp $B/assets/start.html update/start.html
-python3 - "$VERSION_NAME" "$VERSION_CODE" "$NATIVE_LEVEL" <<'PY'
-import sys, json, hashlib, os
-name, code, native = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
-m = {
-  "app": "Tools", "versionName": name, "versionCode": code, "nativeLevel": native,
-  "web": "index.html", "webSha256": sha('update/index.html'),
-  "start": "start.html", "startSha256": sha('update/start.html'),
-  "apkSha256": sha('update/Renes-Tools.apk'),
-  "apkBytes": os.path.getsize('update/Renes-Tools.apk'),
-  # Alleen de laatste versies: de app haalt deze lijst bij elke controle op; de volledige lijst zit in de interface zelf.
-  "changelog": json.load(open('changelog.json'))[:20]
-}
-# De APK staat alleen als bijlage in de release "app" (niet in git) (publish.sh zet hem daar vóór de push naar main); het controlegetal
-# in de naam maakt elke bijlage uniek. Niet ondertekend: de app volgt alleen deze vaste vorm en controleert apkSha256.
-m["apkUrl"] = "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-%d-%s.apk" % (code, m["apkSha256"][:12])
-# Handtekening over versie + controlegetallen, met dezelfde sleutel als de APK.
-# De app controleert die met zijn eigen certificaat: een vervalste interface wordt nooit gebruikt.
-import subprocess, base64
-import os
-# v2 bindt ook nativeLevel en de APK aan de handtekening (zie Updater.sigMessage2)
-msg2 = "renes-tools-web2\n%d\n%d\n%s\n%s\n%s\n" % (code, native, m["webSha256"], m["startSha256"], m["apkSha256"])
-key = subprocess.run(["openssl", "pkcs12", "-in", "keys/release.p12", "-passin", "file:keys/keystore.pass", "-nocerts", "-nodes"],
-                     capture_output=True, check=True).stdout
-def sign(text):
-    # Sleutel via een pijp, nooit als bestand op schijf
-    r, w = os.pipe()
-    os.write(w, key); os.close(w)
-    try:
-        return subprocess.run(["openssl", "dgst", "-sha256", "-sign", "/dev/fd/%d" % r], input=text.encode(), capture_output=True, check=True, pass_fds=(r,)).stdout
-    finally:
-        os.close(r)
-# (de oude v1-handtekening "webSig" wordt niet meer meegestuurd: apps zonder v2-controle krijgen eerst de nieuwe APK)
-sig2 = sign(msg2)
-m["webSig2"] = base64.b64encode(sig2).decode()
-# Zelfcontrole met het certificaat (zoals de app doet)
-cert = subprocess.run(["openssl", "pkcs12", "-in", "keys/release.p12", "-passin", "file:keys/keystore.pass", "-nokeys", "-clcerts"], capture_output=True, check=True).stdout
-pub = subprocess.run(["openssl", "x509", "-pubkey", "-noout"], input=cert, capture_output=True, check=True).stdout
-open('build/web-sign.pub', 'wb').write(pub); open('build/web-sign.sig', 'wb').write(sig2)
-subprocess.run(["openssl", "dgst", "-sha256", "-verify", "build/web-sign.pub", "-signature", "build/web-sign.sig"], input=msg2.encode(), check=True, capture_output=True)
-json.dump(m, open('update/update.json', 'w'), ensure_ascii=False, indent=2)
-PY
+# Ondertekende updatelijst: kern/hulp/updatelijst.py (dezelfde als andere apps gebruiken; zie kern/OVERSTAPPEN.md).
+# Handtekening over versie + controlegetallen, met dezelfde sleutel als de APK; de app controleert met zijn eigen
+# certificaat. De APK staat alleen als bijlage in de release "app" (publish.sh zet hem daar vóór de push naar main).
+python3 kern/hulp/updatelijst.py --merk renes-tools --app Tools --naam "$VERSION_NAME" --code "$VERSION_CODE" \
+  --niveau "$NATIVE_LEVEL" --map update --web index.html --start start.html --apk Renes-Tools.apk \
+  --apk-url 'https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-{code}-{sha12}.apk' \
+  --changelog changelog.json --p12 keys/release.p12 --pass keys/keystore.pass --werk build || { echo "updatelijst mislukt"; exit 1; }
 echo "OK: $OUT ($(stat -c %s $OUT) bytes), versie $VERSION_NAME ($VERSION_CODE), native $NATIVE_LEVEL"
 # Alleen de laatste drie gebouwde APK's in de projectmap houden (alle versies staan ook in de git-geschiedenis)
 ls -1 Renes-Tools-v*.apk 2>/dev/null | sort -V | head -n -3 | xargs -r rm -f
