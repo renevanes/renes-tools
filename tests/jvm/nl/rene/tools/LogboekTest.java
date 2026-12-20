@@ -70,6 +70,8 @@ public final class LogboekTest {
         // Stapel van JavaScript: het eigen adres gaat eruit, regel en kolom blijven
         String jsStapel = Logboek.schoon("belofte: TypeError: x is null\n    at f (https://app.renes-tools.local/:1234:56)");
         check(jsStapel.contains("at f (:1234:56)"), "JS-stapel houdt regel en kolom: " + jsStapel);
+        String anderMerk = Logboek.schoon("at g (https://app.renes-spelletjes.local/:7:8)");
+        check(anderMerk.contains("at g (:7:8)"), "ook het eigen adres van een andere app: " + anderMerk);
         // Een lange regel (geen stapelregel) wordt ingekort
         StringBuilder lang = new StringBuilder("tekst ");
         for (int i = 0; i < 100; i++) lang.append("woord ");

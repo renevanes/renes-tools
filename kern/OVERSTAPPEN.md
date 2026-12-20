@@ -1,0 +1,34 @@
+# Een andere app op de kern zetten (overstappen)
+
+Voor agents in een andere repository (Spelletjes, Eigen Cloud, Schakel, of een nieuwe app). Start dit vanuit die
+repository; Tools zelf verandert er niet door.
+
+## Voorwaarden (eerst nakijken, anders stoppen en Rene melden)
+- De kern in Tools is **stabiel**: `kern/VERSION` is 2.0.0 of hoger (zie `ROUTEKAART.md`). Tot die tijd niet overstappen.
+- Rene heeft gezegd dat deze app nu overstapt. Zeg in je eerste bericht expliciet dat je `renevanes/renes-tools`
+  alleen leest (om de kern te kopiëren) en dat je alleen in je eigen repository schrijft.
+
+## Stappen
+1. **Kopie halen.** Kloon Tools ondiep (`git clone --depth=1 https://github.com/renevanes/renes-tools /tmp/tools`) en
+   draai `python3 /tmp/tools/kern/hulp/kopie.py maak .` in de hoofdmap van de app. Dat zet `kern/` met `KOPIE.json`.
+   Wijzig niets in `kern/`: `python3 kern/hulp/kopie.py controleer kern` faalt dan (zet die regel in de CI van de app;
+   met `--bron <kern van Tools bij die commit>` is het zeker, ook als iemand `KOPIE.json` aanpaste).
+2. **Java erbij.** Voeg `kern/java` toe aan de bronnen van de bouw (zonder Gradle: als extra bronmap voor javac; met
+   Gradle: `sourceSets.main.java.srcDirs += '../kern/java'`). Java 8-bron, minSdk 24 (zoals Tools).
+3. **Contract invullen** in `Application.onCreate`, vóór al het andere (zie `LEESMIJ.md`, "Contract met de app"):
+   `Kern.logboek(…)`, `Kern.draden(…)`, `Kern.omgeving(…)`, `Taal.kanalen`, `Doorwerken.init(…)` en
+   `Updater.app(new Updater.AppGegevens(code, naam, niveau, "eigenaar/repo", updateBase, apkNaam, merk, scherm, actie, token))`.
+   Kies een eigen `merk` (bijv. `renes-spelletjes`): de interface bevat dan `<MERK>-UI`, het startscherm `<MERK>-START`.
+4. **Manifest.** Neem de onderdelen over die de kern nodig heeft (dienst van Doorwerken, ontvanger van de installatie,
+   FileProvider voor de APK) zoals in het manifest van Tools, met de rechten erbij.
+5. **Interface.** Zet de kern-scripts en -opmaak in de interface (`kern/hulp/web.py` geeft ze als één blok, zodra dat
+   er is) en vul `kernApp`, `kernHaak` en `kernWsSkip` in.
+6. **Publiceren.** Onderteken de updatelijst zoals Tools (`<merk>-web2`, met de sleutel waarmee de APK ondertekend is;
+   de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
+   in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).
+7. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app, plus een rooktest dat de app start en bijwerkt.
+8. **Melden.** Een kort bericht aan Rene: welke kernversie, wat er anders is, en dat een nieuwe APK nodig is.
+
+## Een nieuwere kern
+Zelfde stap 1 opnieuw (de kopie wordt vervangen), lees `WIJZIGINGEN.md` vanaf je oude versie, en pas het contract aan
+als de hoofdversie omhoog ging.

@@ -49,6 +49,11 @@ public final class Updater {
          * release "app" (Tools: Renes-Tools, dus Renes-Tools-&lt;code&gt;-&lt;sha&gt;.apk).
          */
         public final String repo, updateBase, apkNaam;
+        /**
+         * Het merk van de app (kleine letters, cijfers en -; Tools: renes-tools). De handtekening van de updatelijst begint
+         * met "&lt;merk&gt;-web2", en de interface en het startscherm moeten "&lt;MERK&gt;-UI" en "&lt;MERK&gt;-START" bevatten.
+         */
+        public final String merk;
         /** Het scherm dat de uitkomst van een installatie krijgt (met installActie en een token); null = geen installatie. */
         public final Class<? extends android.app.Activity> installScherm;
         public final String installActie;
@@ -57,13 +62,14 @@ public final class Updater {
         public interface Token { String van(Context c); }
 
         public AppGegevens(int code, String naam, int nativeLevel, String repo, String updateBase, String apkNaam,
-                           Class<? extends android.app.Activity> installScherm, String installActie, Token token) {
+                           String merk, Class<? extends android.app.Activity> installScherm, String installActie, Token token) {
             if (code <= 0 || nativeLevel < 0 || naam == null) throw new IllegalArgumentException("versie");
             if (repo == null || !repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+") || repo.contains("..")) throw new IllegalArgumentException("repo");
             if (updateBase == null || !updateBase.startsWith("https://") || !updateBase.endsWith("/")) throw new IllegalArgumentException("updateBase");
             if (apkNaam == null || !apkNaam.matches("[A-Za-z0-9_-]{1,40}")) throw new IllegalArgumentException("apkNaam");
+            if (merk == null || !merk.matches("[a-z0-9][a-z0-9-]{0,39}")) throw new IllegalArgumentException("merk");
             this.code = code; this.naam = naam; this.nativeLevel = nativeLevel; this.repo = repo; this.updateBase = updateBase;
-            this.apkNaam = apkNaam;
+            this.apkNaam = apkNaam; this.merk = merk;
             this.installScherm = installScherm; this.installActie = installActie; this.token = token;
         }
     }
@@ -180,6 +186,10 @@ public final class Updater {
      */
     public static String base() {
         AppGegevens g = app();
+        // Alleen als de vaste map op de tak main van de eigen repository staat: dan dezelfde map bij de nieuwste commit.
+        String tak = "https://raw.githubusercontent.com/" + g.repo + "/main/";
+        if (!g.updateBase.startsWith(tak)) return g.updateBase;
+        String map = g.updateBase.substring(tak.length());
         try {
             HttpURLConnection con = (HttpURLConnection) new URL(
                     "https://api.github.com/repos/" + g.repo + "/commits/main").openConnection();
@@ -191,7 +201,7 @@ public final class Updater {
                 if (con.getResponseCode() == 200) {
                     String sha = new String(readAll(new Begrensd(con.getInputStream(), 1000)), StandardCharsets.UTF_8).trim();
                     if (sha.matches("[0-9a-f]{40}"))
-                        return "https://raw.githubusercontent.com/" + g.repo + "/" + sha + "/update/";
+                        return "https://raw.githubusercontent.com/" + g.repo + "/" + sha + "/" + map;
                 }
             } finally { con.disconnect(); }
         } catch (Exception ignored) { }
@@ -267,7 +277,7 @@ public final class Updater {
             // Alleen de v2-handtekening: die dekt ook nativeLevel en de APK (anders kan een oude handtekening hergebruikt worden)
             String sig = m.optString("webSig2", "");
             if (sig.isEmpty()) return false;
-            String msg = sigMessage2(m.getInt("versionCode"), m.getInt("nativeLevel"), m.optString("webSha256", ""), m.optString("startSha256", ""), m.optString("apkSha256", ""));
+            String msg = sigMessage2(app().merk, m.getInt("versionCode"), m.getInt("nativeLevel"), m.optString("webSha256", ""), m.optString("startSha256", ""), m.optString("apkSha256", ""));
             byte[] s = android.util.Base64.decode(sig, android.util.Base64.DEFAULT);
             for (java.security.cert.X509Certificate cert : ownCerts(c)) {
                 java.security.Signature v = java.security.Signature.getInstance("SHA256withRSA");
@@ -280,9 +290,9 @@ public final class Updater {
     }
 
     /** Wat er ondertekend wordt (moet precies gelijk zijn aan build.sh). */
-    public static String sigMessage2(int code, int nativeLevel, String webSha, String startSha, String apkSha) {
+    public static String sigMessage2(String merk, int code, int nativeLevel, String webSha, String startSha, String apkSha) {
         java.util.Locale r = java.util.Locale.ROOT;
-        return "renes-tools-web2\n" + code + "\n" + nativeLevel + "\n" + webSha.toLowerCase(r) + "\n" + startSha.toLowerCase(r) + "\n" + apkSha.toLowerCase(r) + "\n";
+        return merk + "-web2\n" + code + "\n" + nativeLevel + "\n" + webSha.toLowerCase(r) + "\n" + startSha.toLowerCase(r) + "\n" + apkSha.toLowerCase(r) + "\n";
     }
 
     @SuppressWarnings("deprecation")
@@ -313,14 +323,14 @@ public final class Updater {
         String sha = m.optString("webSha256", "");
         if (sha.isEmpty() || !sha.equalsIgnoreCase(sha256(html))) throw new Exception("Controlegetal interface klopt niet");
         String s = new String(html, StandardCharsets.UTF_8);
-        if (!s.contains("RENES-TOOLS-UI")) throw new Exception("Onverwacht bestand");
+        if (!s.contains(app().merk.toUpperCase(java.util.Locale.ROOT) + "-UI")) throw new Exception("Onverwacht bestand");
         // Eerst alles downloaden en controleren; pas daarna beide bestanden tegelijk vervangen (nooit een half bijgewerkte versie).
         byte[] st = null;
         if (!m.optString("start").isEmpty()) {
             st = get(m.optString("_base", app().updateBase) + m.optString("start") + "?v=" + m.getInt("versionCode"), p, "download2", MAX_WEB);
             String ss = m.optString("startSha256", "");
             if (ss.isEmpty() || !ss.equalsIgnoreCase(sha256(st))) throw new Exception("Controlegetal startscherm klopt niet");
-            if (!new String(st, StandardCharsets.UTF_8).contains("RENES-TOOLS-START")) throw new Exception("Onverwacht bestand");
+            if (!new String(st, StandardCharsets.UTF_8).contains(app().merk.toUpperCase(java.util.Locale.ROOT) + "-START")) throw new Exception("Onverwacht bestand");
         }
         p.step("save", 0, 0);
         WebUpdateStore versions = store(c);

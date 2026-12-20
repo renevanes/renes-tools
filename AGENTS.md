@@ -47,6 +47,10 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   `web/src/script`; wat de kern van de app nodig heeft, gaat via `kernApp`, `kernHaak`/`kernMeld`, `kernWsSkip` en
   `dialogFocus.lagen` (contract in `kern/LEESMIJ.md`). `tests/kern/controle.py` bewaakt dat (vanuit `run-ui.sh`).
   Java-bron van de app in een test zoeken: `BronCode.java()` / `BronCode.van(klasse)` (beide mappen).
+  Andere apps (Spelletjes, Eigen Cloud, Schakel) krijgen een kopie met controle (`kern/hulp/kopie.py`, keuze van Rene,
+  20-12-2026). Wens van Rene: eerst de kern compleet en stabiel in Tools (`kern/ROUTEKAART.md`, kern 2.0.0), pas daarna
+  overstappen (`kern/OVERSTAPPEN.md`); wijzigen aan de kern, ook vanuit een andere app: `kern/BIJDRAGEN.md`. Werk in een
+  andere repository alleen als Rene dat vraagt, en zeg het vooraf expliciet.
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).

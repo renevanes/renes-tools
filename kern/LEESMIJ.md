@@ -30,11 +30,10 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
 - `UI_PAG_SCHERM`, `UI_PAG_HOUD`, `UI_VG_WAT` (patronen): de app voegt haar lijsten toe met `Object.assign`.
 - **Elementen die de app levert** (nu in `web/src/vensters.html` van Tools): `#modal` met `#modal-*`, `#sheet` met
   `#sheet-*`, `#undo`, `#toast`, `#vg` (voortgangsbalk) en `#lockscr`. Een andere app neemt die stukken HTML over.
-- **Nog niet los** (volgende stappen): `Updater` gebruikt nog vaste tekens van Tools in de handtekening van de interface
-  (`renes-tools-web2`), de merktekens `RENES-TOOLS-UI`/`RENES-TOOLS-START` en de tak `main` met de map `update/`; `Lock` de vaste
-  sleutelnamen `rt-lock*` en de tekst `Lock.CHALLENGE` (de Keystore is per app, dus dat werkt wel). `ontwerp.css` bevat ook opmaak van schermen van Tools; Java `LijstPagina` leest
-  het instellingenbestand `webstore` en `Opstart` logt onder `ToolsStart`. De bewaker kijkt alleen naar namen in
-  JavaScript en packages in Java, per bestand (een lokale naam in een kernbestand verbergt een gelijknamige van de app).
+- **Nog niet los** (volgende stappen): `Lock` gebruikt vaste sleutelnamen `rt-lock*` en de tekst `Lock.CHALLENGE` (de
+  Keystore is per app, dus dat werkt in elke app). `ontwerp.css` bevat ook opmaak van schermen van Tools; de opslag in de
+  interface heet `rt.…` (per app eigen). De bewaker kijkt alleen naar namen in JavaScript en packages in Java, per bestand
+  (een lokale naam in een kernbestand verbergt een gelijknamige van de app), en naar het vaste merk van Tools in Java.
 - De brug `Android` is de native kant; welke functies de kern gebruikt, staat in de scripts zelf.
 - `KERN_VERSIE`: de versie in de interface.
 
@@ -72,3 +71,14 @@ repository kan worden, of dat een andere app (Spelletjes, Eigen Cloud) hem kan o
 
 ## Licentie
 GPL-3.0-or-later, zoals Tools (keuze van Rene, 19-12-2026; later bekijken of een ruimere licentie beter past).
+
+## In een andere app (kopie met controle)
+Zie ook `ROUTEKAART.md` (wat er nog in moet), `OVERSTAPPEN.md` (stappen voor een app) en `BIJDRAGEN.md` (de kern aanpassen).
+Keuze van Rene (20-12-2026): de kern blijft in Tools; een andere app krijgt een kopie.
+- Maken (vanuit Tools): `python3 kern/hulp/kopie.py maak <map van de app>` zet `kern/` in de app met `KOPIE.json`
+  (versie, commit van Tools, SHA-256 per bestand).
+- Controleren (in de app, ook in zijn CI): `python3 kern/hulp/kopie.py controleer kern` faalt als er iets in de kopie
+  veranderd, weg of bij is. Met `--bron <kern van Tools>` ook of hij gelijk is aan die kern.
+- Wijzig de kopie nooit in de app zelf: verander de kern in Tools (versie omhoog), publiceer, en maak een nieuwe kopie.
+- De app geeft bij het starten `Updater.app(new Updater.AppGegevens(…, merk, …))`, `Kern.logboek`, `Kern.draden` en
+  `Kern.omgeving`, en ondertekent zijn updatelijst zoals `build.sh` van Tools (met zijn eigen sleutel en merk).

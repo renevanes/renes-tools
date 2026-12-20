@@ -289,8 +289,8 @@ public final class Logboek {
         return new String[]{b.toString(), laatste};
     }
 
-    /** Het eigen adres van de interface (MainActivity): weg, zodat stapelregels van JavaScript hun regel en kolom houden. */
-    private static final String EIGEN_ADRES = "https://app.renes-tools.local/";
+    /** Het eigen adres van de interface (https://app.&lt;merk&gt;.local/): weg, zodat stapelregels van JavaScript hun regel en kolom houden. */
+    private static final Pattern EIGEN_ADRES = Pattern.compile("https://app\\.[a-z0-9-]{1,40}\\.local/");
     /** Android: JSONException noemt de hele gelezen tekst ("… at character 12 of {…}"): die inhoud eruit. */
     private static final Pattern JSON_INHOUD = Pattern.compile("( at character \\d+ of )(?s:.*?)(?=\\n\\tat |\\nCaused by|\\n\\n\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d \\[|\\z)");
     /** Android: "Value {…} of type org.json.JSONObject cannot be converted …" en "For input string: "…"": ook gelezen inhoud. */
@@ -398,7 +398,7 @@ public final class Logboek {
      */
     public static String schoon(String tekst) {
         if (tekst == null) return "";
-        String t = tekst.replace(EIGEN_ADRES, "");
+        String t = EIGEN_ADRES.matcher(tekst).replaceAll("");
         t = JSON_INHOUD.matcher(t).replaceAll("$1[inhoud]");
         t = jsonWaardeWeg(t);
         t = INVOER.matcher(t).replaceAll("$1\"[inhoud]\"");

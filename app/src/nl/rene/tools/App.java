@@ -138,7 +138,7 @@ public class App extends Application {
     /** Wat de Updater (kern) over Tools moet weten: versie, waar de updates staan, en waar de uitkomst van een installatie heen gaat. */
     static Updater.AppGegevens updateGegevens() {
         return new Updater.AppGegevens(Version.CODE, Version.NAME, Version.NATIVE_LEVEL, "renevanes/renes-tools", Version.UPDATE_BASE,
-                "Renes-Tools", MainActivity.class, MainActivity.ACTION_INSTALL_STATUS, App::token);
+                "Renes-Tools", "renes-tools", MainActivity.class, MainActivity.ACTION_INSTALL_STATUS, App::token);
     }
 
     /**

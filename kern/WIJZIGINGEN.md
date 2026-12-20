@@ -1,5 +1,13 @@
 # Wijzigingen van de kern
 
+## 1.6.0 (20-12-2026)
+- Meeneembaar voor een andere app (Spelletjes): `Updater.AppGegevens` heeft een `merk` (Tools: `renes-tools`). De
+  handtekening van de updatelijst begint met `<merk>-web2`, de interface en het startscherm moeten `<MERK>-UI` en
+  `<MERK>-START` bevatten, en de map van `updateBase` op de tak main volgt de nieuwste commit (andere adressen: zoals ze
+  zijn, zonder vastzetten op een commit). Het contract verandert (`AppGegevens` heeft een parameter erbij); tot 2.0.0
+  gebruikt alleen Tools de kern, dus dat mag binnen 1.x. `Logboek.schoon` haalt elk eigen adres `https://app.<merk>.local/` weg. Nieuw: `hulp/kopie.py` (een kopie in een
+  andere app maken en controleren, met `KOPIE.json`).
+
 ## 1.5.0 (20-12-2026)
 - `Logboek` (het foutlogboek naar de privé repository), `Statistiek` (de repository, de sleutel en het versturen),
   `Diagnose`, `Melding`, `MeldingIssue` en `FoutInstellingen` naar de kern. Nieuw in het contract: `Kern.omgeving(…)`

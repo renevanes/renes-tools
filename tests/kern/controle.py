@@ -109,6 +109,31 @@ for n, s in kern_bron.items():
         # typeof x === 'function' is een bewuste, optionele vraag: ook dat liever via kernHaak
         fout.append(f'kern/web/script/{n}: gebruikt {naam} uit de app (gebruik kernApp of kernHaak)')
 
+# Merk van Tools in de code van de kern: hoort in Updater.AppGegevens (merk), niet vast in de kern
+for wortel, _, files in [x for m in ('kern/java', 'kern/web') for x in os.walk(m)]:
+    for f in files:
+        pad = os.path.join(wortel, f)
+        for nr, regel in enumerate(open(pad, encoding='utf-8'), 1):
+            if regel.strip().startswith(('*', '/*', '//')):
+                continue
+            if re.search(r'RENES-TOOLS|renes-tools-web|app\.renes-tools\.local', regel):
+                fout.append(f'{pad}:{nr}: vast merk van Tools (gebruik Updater.app().merk)')
+
+# Kopie met controle (keuze van Rene, 20-12-2026): een kopie maken en controleren moet kloppen, een wijziging moet opvallen
+import subprocess, tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    k = lambda *a: subprocess.run([sys.executable, 'kern/hulp/kopie.py', *a], capture_output=True, text=True)
+    if k('maak', tmp).returncode or k('controleer', os.path.join(tmp, 'kern'), '--bron', 'kern').returncode:
+        fout.append('kern/hulp/kopie.py: een verse kopie klopt niet')
+    else:
+        with open(os.path.join(tmp, 'kern', 'VERSION'), 'a') as v:
+            v.write('x')
+        if k('controleer', os.path.join(tmp, 'kern')).returncode == 0:
+            fout.append('kern/hulp/kopie.py: een veranderde kopie valt niet op')
+        open(os.path.join(tmp, 'kern', 'extra.md'), 'w').close()
+        if 'erbij in de app: extra.md' not in k('controleer', os.path.join(tmp, 'kern')).stdout:
+            fout.append('kern/hulp/kopie.py: een extra bestand valt niet op')
+
 if fout:
     print('✗ kern kent de app:')
     for f in fout:

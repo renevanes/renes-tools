@@ -20,6 +20,14 @@ public class UpdaterAdresTest {
         String rel = "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-314-e0a93c6b9140.apk";
         String base = "https://raw.githubusercontent.com/renevanes/renes-tools/0123456789abcdef0123456789abcdef01234567/update/";
 
+        // Merk en map van een andere app (Spelletjes): eigen tekens in de handtekening, en geen merk = geweigerd
+        check(Updater.sigMessage2("renes-spelletjes", 5, 2, "AA", "", "bb").startsWith("renes-spelletjes-web2\n5\n2\naa\n\nbb\n"), "handtekening met het merk van de app");
+        for (String fout : new String[]{null, "", "Renes", "a/b", "-x", "a b"}) {
+            boolean geweigerd = false;
+            try { new Updater.AppGegevens(1, "1.0", 1, "renevanes/x", "https://raw.githubusercontent.com/renevanes/x/main/update/", "X", fout, null, null, null); }
+            catch (IllegalArgumentException e) { geweigerd = true; }
+            check(geweigerd, "merk geweigerd: " + fout);
+        }
         check(Updater.apkUrlOk(rel), "bijlage van de eigen release: goed");
         check(!Updater.apkUrlOk("http://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-314-e0a93c6b9140.apk"), "http: geweigerd");
         check(!Updater.apkUrlOk("https://github.com/iemand/renes-tools/releases/download/app/Renes-Tools-314-e0a93c6b9140.apk"), "andere repository: geweigerd");
