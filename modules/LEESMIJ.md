@@ -26,9 +26,12 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
 - Een nieuw script, scherm, CSS-bestand, Java-klasse of tool hoort in precies één blad. Een nieuwe toepassing krijgt een
   eigen blad. Een patroon met `*` neemt een nieuwe klasse met die naam vanzelf mee: kijk na of dat klopt.
 - `nodig` is wat een module mag gebruiken. Een verwijzing in de Java-code naar een klasse van een andere module (behalve
-  basis) die daar niet staat, staat in `bekend.json`: werk dat nog ontvlochten moet worden. Die lijst mag alleen
-  krimpen. Een nieuwe verwijzing laat de controle falen; los hem op met `nodig`, een gedeelde hulp in basis of een
-  bibliotheekmodule, of een haak. Is er een weg, haal hem dan ook uit de lijst (`--bekend` toont de stand van nu).
+  basis) die daar niet staat, staat per klasse in `bekend.json` (`a → b: Klasse`): werk dat nog ontvlochten moet worden.
+  Die lijst mag alleen krimpen. Een nieuwe verwijzing laat de controle falen; los hem op met `nodig`, een gedeelde hulp
+  in basis of een bibliotheekmodule, of een haak. Is er een weg, haal hem dan ook uit de lijst (`--bekend` toont de
+  stand van nu). Staat `origin/main` in de kloon, dan faalt ook een regel die op main nog niet in de lijst stond.
+- De code van de documentenkluis (`Kluis*`, `49b-kluis-centraal.js`) zit in de bibliotheek `documenten`, omdat PDF,
+  Facturen en ID-kopie erin bewaren; de module `kluis` is het scherm met mappen en scannen.
 - `tests/modules/controle.py` (vanuit `run-ui.sh`) bewaakt dit; `--zelftest` controleert de bewaker zelf.
 
 ## Stand en wat er nog komt
@@ -38,6 +41,8 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
   `WaBackup.Dest`, `Facturen.host`, `Nieuws.haal`, `Spotify.awaitCode`, `PodcastFeed`/`NieuwsFeed`). De interface
   (brugaanroepen tussen modules) en bestanden buiten `volgorde.txt` (`web/start.html`, `web/*.json`, de robots,
   `app/res`) worden nog niet gecontroleerd.
+- Patronen met `*` (`Ai*`, `Pdf*`, `Document*`, `Master*`, `Sleep*`, `Facturen*`, `Podcast*`) nemen nieuwe klassen
+  stil mee; voor fase 1 eventueel vervangen door vaste namen.
 - Fase 1: ontvlechten (eerst de hulpjes naar basis, dan haken), dan het scherm Toepassingen met aan/uit; niet
   geïnstalleerd = geen tegel, geen taken, diensten uit (nieuwe APK).
 - Fase 2: de brug als register, een brugdeel per module.

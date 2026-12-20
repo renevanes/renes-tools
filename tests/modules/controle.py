@@ -122,15 +122,35 @@ def controleer(mods, web, java, tools, play_tools, play_onderdelen=()):
             fout.append(f'tool {t} zit in de Play-versie, maar module {ms[0]} heeft "play": false')
     for k in play_onderdelen:
         ms = [m for m in mods if any(fnmatch.fnmatchcase(k, p) for p in m['java'])]
-        if ms and not ms[0]['play']:
+        if not ms:
+            fout.append(f'onderdeel .{k} uit play/basis.json hoort bij geen module')
+        elif not ms[0]['play']:
             fout.append(f'onderdeel .{k} zit in de Play-versie, maar module {ms[0]["id"]} heeft "play": false')
     return fout
 
 
 def zonder_commentaar_en_tekst(s):
-    s = re.sub(r'/\*.*?\*/', ' ', s, flags=re.S)
-    s = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', s)
-    return re.sub(r'//[^\n]*', '', s)
+    """Java zonder commentaar, teksten ("…", \"\"\"…\"\"\") en tekens ('…'), in één doorloop van links naar rechts."""
+    uit, i, n = [], 0, len(s)
+    while i < n:
+        if s.startswith('//', i):
+            j = s.find('\n', i)
+            i = n if j < 0 else j
+        elif s.startswith('/*', i):
+            j = s.find('*/', i + 2)
+            i, _ = (n if j < 0 else j + 2), uit.append(' ')
+        elif s.startswith('\"\"\"', i):
+            j = s.find('\"\"\"', i + 3)
+            i, _ = (n if j < 0 else j + 3), uit.append('""')
+        elif s[i] in '"\'':
+            q, j = s[i], i + 1
+            while j < n and s[j] != q and s[j] != '\n':
+                j += 2 if s[j] == '\\' else 1
+            i, _ = j + 1, uit.append(q + q)
+        else:
+            uit.append(s[i])
+            i += 1
+    return ''.join(uit)
 
 
 def verwijzingen(mods, bronnen):
@@ -151,7 +171,7 @@ def verwijzingen(mods, bronnen):
 
 
 def echte(mods, bronnen):
-    """Verwijzingen 'a → b' in de Java-code die niet (via via) bij nodig van a staan."""
+    """Verwijzingen 'a → b: Klasse' in de Java-code die niet (via via) bij nodig van a staan."""
     nodig = {m['id']: set(m['nodig']) for m in mods}
     def bereik(i, gezien=None):
         gezien = gezien if gezien is not None else set()
@@ -160,14 +180,16 @@ def echte(mods, bronnen):
                 gezien.add(n)
                 bereik(n, gezien)
         return gezien
-    return {f'{a} → {b}' for (a, b) in verwijzingen(mods, bronnen) if b not in bereik(a)}
+    return {f'{a} → {b}: {k}' for (a, b), ks in verwijzingen(mods, bronnen).items() if b not in bereik(a) for k in ks}
 
 
 def afhankelijkheden(mods, bronnen, bekend):
     """Verwijzingen die niet bij nodig staan, moeten precies in bekend (modules/bekend.json) staan."""
     fout, echt = [], echte(mods, bronnen)
+    if len(set(bekend)) != len(bekend):
+        fout.append('modules/bekend.json: een verwijzing staat er twee keer in')
     for r in sorted(echt - set(bekend)):
-        fout.append(f'nieuwe verwijzing {r}: zet {r.split(" → ")[1]} bij nodig of maak het los (niet aan modules/bekend.json toevoegen)')
+        fout.append(f'nieuwe verwijzing {r}: zet {r.split(" → ")[1].split(":")[0]} bij nodig of maak het los (niet aan modules/bekend.json toevoegen)')
     for r in sorted(set(bekend) - echt):
         fout.append(f'verwijzing {r} is weg: haal hem uit modules/bekend.json')
     return fout
@@ -237,11 +259,21 @@ def zelftest():
             'Radio': 'class Radio { Player p; }', 'RadioService': 'class RadioService { App a; }'}
     moet(afhankelijkheden(goed, bron, []) == [], 'toegestane verwijzingen (nodig, naar basis, vanuit basis, commentaar, tekst) falen')
     los = [goed[0], {**goed[1], 'nodig': []}, {**goed[2], 'play': True}]
+    moet(zonder_commentaar_en_tekst('a("*/*"); X /* b */ c(\'"\'); Y // Z\n"\\"" W') == 'a(""); X   c(\'\'); Y \n"" W',
+         'commentaar en tekst worden niet goed weggehaald')
+    moet(afhankelijkheden(goed, {**bron, 'Player': 'class Player { String s = "image/*"; Radio r; /* x */ }'}, []) != [],
+         'een verwijzing na "image/*" valt weg')
     moet(any('nieuwe verwijzing radio → speler' in f for f in afhankelijkheden(los, bron, [])), 'een verwijzing buiten nodig valt niet op')
-    moet(afhankelijkheden(los, bron, ['radio → speler']) == [], 'een bekende verwijzing faalt')
+    moet(afhankelijkheden(los, bron, ['radio → speler: Player']) == [], 'een bekende verwijzing faalt')
+    los2 = [los[0], los[1], {**los[2], 'java': ['Player*']}]
+    moet(any('nieuwe verwijzing radio → speler: PlayerX' in f for f in afhankelijkheden(
+        los2, {**bron, 'PlayerX': 'class PlayerX { }', 'Radio': 'class Radio { Player p; PlayerX x; }'}, ['radio → speler: Player'])),
+         'een nieuwe klasse binnen een bekend paar valt niet op')
+    moet(any('twee keer' in f for f in afhankelijkheden(los, bron, ['radio → speler: Player'] * 2)), 'een dubbele regel valt niet op')
+    moet('hoort bij geen module' in fout(goed, p=(), o=('Weg',)), 'een Play-onderdeel zonder module valt niet op')
     moet(any('basis → radio' in f for f in afhankelijkheden(goed, {**bron, 'App': 'class App { Radio r; }'}, [])),
          'een verwijzing vanuit basis valt niet op')
-    moet(any('is weg' in f for f in afhankelijkheden(goed, bron, ['radio → speler'])), 'een verwijzing die weg is blijft in de lijst staan')
+    moet(any('is weg' in f for f in afhankelijkheden(goed, bron, ['radio → speler: Player'])), 'een verwijzing die weg is blijft in de lijst staan')
     print('✓ zelftest modulebladen')
 
 
@@ -253,6 +285,14 @@ if __name__ == '__main__':
     f = controleer(mods, web, sorted(bronnen), tools, play, onderdelen)
     if not f:
         f = afhankelijkheden(mods, bronnen, bekend)
+    # alleen krimpen: vergeleken met main, als die er is (lokaal of in CI na een fetch van main)
+    r = subprocess.run(['git', 'show', 'origin/main:modules/bekend.json'], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode == 0:
+        try:
+            erbij = sorted(set(bekend) - set(json.loads(r.stdout)['verwijzingen']))
+        except (json.JSONDecodeError, KeyError, TypeError):
+            erbij = []
+        f += [f'modules/bekend.json: {x} staat niet in de lijst op main; de lijst mag alleen krimpen' for x in erbij]
     if '--bekend' in sys.argv:  # toont de verwijzingen van nu (om de lijst bij te werken als er een weg is)
         print(json.dumps(sorted(echte(mods, bronnen)), ensure_ascii=False, indent=1))
         sys.exit(0)
