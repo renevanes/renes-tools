@@ -1,20 +1,27 @@
 {
   "app": "Tools",
-  "versionName": "1.427",
-  "versionCode": 428,
-  "nativeLevel": 356,
+  "versionName": "1.428",
+  "versionCode": 429,
+  "nativeLevel": 357,
   "web": "index.html",
-  "webSha256": "df313e4d5a0579615dab18f0376ef476d5696f759c688333fbaa6b4f07b19493",
+  "webSha256": "8fad7b70d6dc1b62dca8862c1dbe1510f5f0a0fadd399f4403c56b18a2d07f66",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "ae4b1ab429e85e4a398c2866d54904a56283b840d5a52beb84c7e710c976aa9f",
-  "apkBytes": 34165191,
+  "apkSha256": "a6de25cb741eca5d015ebc5f6934c8030c6a96eca93b79ba651d6879949fa10d",
+  "apkBytes": 34173383,
   "changelog": [
+    {
+      "version": "1.428",
+      "date": "2026-12-20",
+      "changes": [
+        "Onder de motorkap: de gedeelde basis heeft er onderdelen bij (voorlezen, snelkoppelingen, een kluis met wachtwoordzin en meer); voorlezen en snelkoppelingen in Tools gebruiken ze al, je merkt er niets van."
+      ]
+    },
     {
       "version": "1.427",
       "date": "2026-12-20",
       "changes": [
-        "Onder de motorkap: de gedeelde basis is nu stabiel (versie 2.0.0), klaar voor Spelletjes; je merkt er niets van."
+        "Onder de motorkap: de gedeelde basis is nu stabiel (versie 2.0.0), klaar om in andere apps te gebruiken; je merkt er niets van."
       ]
     },
     {
@@ -28,7 +35,7 @@
       "version": "1.425",
       "date": "2026-12-20",
       "changes": [
-        "Onder de motorkap: de gedeelde basis is klaar om ook in Spelletjes te gebruiken; je merkt er niets van."
+        "Onder de motorkap: de gedeelde basis is klaar om ook in andere apps te gebruiken; je merkt er niets van."
       ]
     },
     {
@@ -77,7 +84,7 @@
       "version": "1.418",
       "date": "2026-12-19",
       "changes": [
-        "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat Spelletjes en Eigen Cloud het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
+        "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat andere apps het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
       ]
     },
     {
@@ -146,17 +153,8 @@
         "Geen lange pagina's meer: lijsten (Bestanden, Kluis, Notities, Contacten, Nieuws, Agenda, Meldingen en meer) tonen pagina's met nummers in plaats van \"Meer tonen\"; hoeveel rijen per pagina kies je bij Instellingen → Weergave (standaard 15).",
         "Het startscherm toont de groepen als tabbladen; Instellingen, Startscherm aanpassen, Beveiligingscheck, Publiceren en tests en een reeks andere lange schermen zijn opgedeeld in tabbladen."
       ]
-    },
-    {
-      "version": "1.408",
-      "date": "2026-12-18",
-      "changes": [
-        "Bestanden: duidelijke pictogrammen per soort bestand (PDF, Word, Excel, foto's, muziek, apps en meer), elk met een eigen kleur.",
-        "Bestanden: zoeken over alle mappen heen, in een map met of zonder de mappen eronder, of overal (ook op de SD-kaart).",
-        "Bestanden: foto's in een map openen met vorige en volgende (pijlen of vegen) in de viewer."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-428-ae4b1ab429e8.apk",
-  "webSig2": "RIp07fksN0+J6gXwT4Pt9CHPztRV5M/LM2BQI6MzReDJx9nIrHz+iEEPhgRTRAuTr+o/MFtSUHz9X9g+/r+LlvlWZuEi6mFEQ3aUmwCSre40eGp8i3O3smf8MwX/PvNq6yiwFftmaBXEDKm8ZIQxm8LSAy8C/A89jrBbyQvNqDSWLQH7i4dEHmHpiigJ+YZXz9zuShr8CqhEJHlM/Cex232QrR1KjE6faEMDs/X39HLtQZetn5GFi5y9xojVplpVqb+rXDX8C8viZmIrvVOXIZWgAlD+vHHLEeP2OyEH9LRnYSyHkFGFofsd8dvETIAtrn/BBF/Ne/sk+wSh/TM7f9I6vKHmc5OHcorkrdXXeowWn0M2CaYb/7IeUyBagRkluvPwKeotpq2wq/uzBCe4TqbfK+hA1LrZrV/0VPhmcXoqdYmwDQ+G3wjyzOmHLCpsP2DdiSXMtNNR0B2yHjEKPm4TRupIsXO0mn+fbQdLUT6EqmuDuIV41zS40OpJNK5X"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-429-a6de25cb741e.apk",
+  "webSig2": "V9yhOKqVcBlITOCDldIIwNQUyv5M3srPGyJNdpnrjVsd+OHAnw93VCgusQfbhYu0yFhdEhIshY8kDVbIxjB8R+KK4arMZgKbxeaIGcQLqij7x7jWI35BwB4XG4dc8a2J/c5+O8QdNXTAF89Ne81AWwhpeTwDa8wLGkmKRuPsC/C8GOZHy8bEICOBnGbnz+bW5fvkHCInTbOS22CP1daz8R0nw6ross1m5wrjHzZOo3wI2DpFxY20E6PmS3zSrgMZhLAp1yujOIjGCMuGM2GCxO+M5sF8Md4qiUntcLTpKP1DykbEJVlQCi451wJXM8/iQEv0HNLNJx9Q+jALZXfEDuTY4zENX2ArAkYzoMo6FeCLDi2HpLy5mA5RfQ19kFTFLWke9EurdURzH9+lesZgBglV+Jmg97k+m5GRkvhFLyr7stqRV54jWspk4umDAkuu152xMEhd80mNuPlWl+mWz27auAwBe8jlsLnKYrrT+ogeUwlm2dRvQSH5JoDAZ/xS"
 }
