@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.430",
-  "versionCode": 431,
-  "nativeLevel": 359,
+  "versionName": "1.431",
+  "versionCode": 432,
+  "nativeLevel": 360,
   "web": "index.html",
-  "webSha256": "672ab098e62df678fd5dab2acc044a3c6dde846552ced060d1a4776e016ac33d",
+  "webSha256": "2b5e4ec6ba4ef01b325eb177c060dc3c84dbd9807fa7d72ff52f9c63de70b9ef",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "738a7db10ddb4a2ac93515157ecbfcfb0d17e840e651acc40bbde3c37a03cdde",
-  "apkBytes": 34177479,
+  "apkSha256": "0637eee68f1a958442551429902e9c427c0bf9d7adeae5529aa1da6b2ea76f04",
+  "apkBytes": 34189767,
   "changelog": [
+    {
+      "version": "1.431",
+      "date": "2026-12-20",
+      "changes": [
+        "Nieuw: Instellingen → Toepassingen. Zet toepassingen die je niet gebruikt uit: ze verdwijnen van het startscherm, uit zoeken en de onderbalk, en doen niets meer op de achtergrond. Je gegevens blijven bewaard; aanzetten maakt alles weer zoals het was."
+      ]
+    },
     {
       "version": "1.430",
       "date": "2026-12-20",
@@ -145,15 +152,8 @@
       "changes": [
         "Zoeken: Tools en Instellingen hebben nu elk een eigen tabblad. Bij Tools staan de tegels van het startscherm (ook verborgen tegels), met ⋯ voor het menu van de tegel, zoals Als losse app op startscherm."
       ]
-    },
-    {
-      "version": "1.411",
-      "date": "2026-12-18",
-      "changes": [
-        "Nieuw: Klembord delen. Wissel tekst en wachtwoorden uit met een browser op je computer: open de pagina, scan de QR-code met Tools en alles gaat eind-tot-eind versleuteld heen en weer, via internet (ntfy.sh) of rechtstreeks op hetzelfde netwerk. Er wordt niets bewaard."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-431-738a7db10ddb.apk",
-  "webSig2": "WdeX9T+9ussf4TcQI0QmQTgeuatjAS5JMnuCeWDtUYoT/xjSHZH/c2bN6VBxH8T+p/HTQyYroVSn4s7ntcVxXXylhSUr4+qEgBYDhxvglysOjESoB/4J+rdWzsa+WNMtnffI6HnD6pzLr5dA+1mfWQRyF/kTBsOU3B1/UpjaVulYHDOmfuAx5egY49bNNpCccyRkaGWq11n5+3YsuBw/liBrVRhLAmVo8DyW7bM4Z+v7LdkKZ1+Rvqp+em761SwDnCqtflSU8QwXL+d4mw57tKm1YUlUtci+8EusU+qVa4LI3mh4YxWJzSLADV0ZlkGtFHMsk5H0ocVBpKTy7cCWI2ReMf7ST5YEiAWpQBwgXCM5TZ0D3DpP+R+597Y27/hk92qN2Pvm8Hyw1L3NYUpmfZDWJKf82LpC+53wxCgz+aLJEblx1rhXgWNy7Q1rJlt8Km5D2JkTmMjGnsjhwZupP6V/yNV34C2NnmrvFmThaDBWZ5tDaQEChIqZZNBt6W7u"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-432-0637eee68f1a.apk",
+  "webSig2": "NGkJ4/tFaz7cChdqZ8iqxe2P19D/oNsKT+aOM/kos1fETVlJ9WppjCkxzd4oTb/tsaD5JHxVKGInAQ7rjZXs7Jb+D2dAPCSh47DS7rLtE8tZ9rgskC7FFoKYLQ0O3QYiMA8Yrp4AxFBLv6iZKRZ9+Es0505GeK7SWMEorpq1Gh5kWMAH22CL2OYUEm6uJh9JR+fsxbojLePoX+KS17Hhht6Bz27PllD/qYj6oeyW2fa8QvQ2J5pevHAnG/FDhihc7h7MUTfns4DSlVF0LXqx0K8iaHbdJtDxsPvjqfruIX4Dblxi09TNKl2OI2TYvS09z1kerLyZN1PsIrZXq7Y8bDAC75fWjoUD/NtH6bOK50BN3SSnzKpSDP0xorXCWd3aVdVXdvjcbRvnA/594IT4dwrH4Z0qlKgrY+riWdenvuO4o6Nbm/g5qRm4XkLOoqKp8ycrNb7Q0+/6OkMUNxnBfh+JXxORgnlC3BulMnd+hchlECIV2VyVZGqw0msU938d"
 }
