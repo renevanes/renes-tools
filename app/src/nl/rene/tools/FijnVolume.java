@@ -146,6 +146,7 @@ final class FijnVolume {
             return new int[]{f.niveau, f.max * f.k, 1};
         }
         int[] v = stapZonderSpeler(c, r, pct, mp);
+        spoor('s', r, v == null ? 'N' : v[2] != 0 ? 'S' : 'R');
         return v != null ? new int[]{v[0], v[1], 0} : schuif(c);
     }
 
@@ -165,7 +166,9 @@ final class FijnVolume {
         losSnelle = reeks(losSnelle, losVorigeDruk < 0 ? -1 : nu - losVorigeDruk, r == losVorigeRichting);
         losVorigeDruk = nu; losVorigeRichting = r;
         int pct = kiesPct(stapPct(c), snelPct(c), snelNa(c), losSnelle, vast);
-        return stapZonderSpeler(c, r, pct, grensNu(c));
+        int[] v = stapZonderSpeler(c, r, pct, grensNu(c));
+        spoor('p', r, v == null ? 'N' : v[2] != 0 ? 'S' : 'R'); // p = speler open, er speelt niets
+        return v;
     }
 
     private static int[] stapZonderSpeler(Context c, int r, int pct, int mp) {
@@ -187,7 +190,7 @@ final class FijnVolume {
                     }
                 }
             }
-            return new int[]{doel, max};
+            return new int[]{doel, max, doel != oud ? 1 : 0};
         } catch (Throwable e) { return null; }
     }
 
@@ -388,6 +391,57 @@ final class FijnVolume {
 
     private static int telSpeler, telSchermUit, telAndroid;
 
+    /**
+     * Wat elke druk deed (wens van Rene, 21-12-2026: het volume reageerde niet altijd), voor het logboek: per druk de
+     * richting en een vaste letter (SPOOR_UITLEG), hooguit SPOOR_MAX, plus tellingen per letter. Alleen vaste tekens en
+     * kleine getallen. Hoofdthread.
+     */
+    static final int SPOOR_MAX = 40;
+    /** S = andere stap van Android, F = alleen het fijne volume (versterking in de speler), G = tegengehouden door het
+     *  hoogste volume (ook 's avonds), R = aan de rand (al stil of al op het hoogste), W = Android weigerde (waarschuwing
+     *  voor hard volume), N = niet uitgevoerd (de speler was niet aan het werk of het mocht niet). */
+    static final String SPOOR_UITLEG = "SFGRWN";
+    private static final StringBuilder SPOOR = new StringBuilder();
+    private static final int[] SPOOR_TEL = new int[SPOOR_UITLEG.length()];
+    private static int spoorAantal;
+    private static String spoorStand;
+
+    /** Eén druk vastleggen. bron: k = volumeknop buiten Tools, t = volumeknop in Tools, s = knop in de speler. Zuiver deel: letter(). */
+    static synchronized void spoor(char bron, int richting, char letter) {
+        int i = SPOOR_UITLEG.indexOf(letter);
+        if (i >= 0) SPOOR_TEL[i]++;
+        spoorAantal++;
+        if (SPOOR.length() / 4 >= SPOOR_MAX) SPOOR.delete(0, 4);
+        SPOOR.append(bron).append(richting > 0 ? '+' : richting < 0 ? '-' : '0').append(letter).append(' ');
+    }
+
+    /** De letter bij een druk: wat er veranderde. Zuiver (FijnVolumeTest). */
+    static char letter(boolean uitgevoerd, int vorigNiveau, int nieuwNiveau, int vorigeStap, int nieuweStap, boolean geweigerd, boolean grens) {
+        if (!uitgevoerd) return 'N';
+        if (geweigerd) return 'W';
+        if (nieuweStap != vorigeStap) return 'S';
+        if (nieuwNiveau != vorigNiveau) return 'F';
+        return grens ? 'G' : 'R';
+    }
+
+    /** Het spoor als vaste tekst (en weer leeg), of null. */
+    static synchronized String spoorTekst() {
+        if (spoorAantal == 0) return null;
+        StringBuilder t = new StringBuilder("volumedrukken ").append(spoorAantal).append(':');
+        for (int i = 0; i < SPOOR_TEL.length; i++) if (SPOOR_TEL[i] > 0) t.append(' ').append(SPOOR_UITLEG.charAt(i)).append(SPOOR_TEL[i]);
+        if (spoorStand != null) t.append("; ").append(spoorStand);
+        t.append("; laatste: ").append(SPOOR.toString().trim());
+        SPOOR.setLength(0); java.util.Arrays.fill(SPOOR_TEL, 0); spoorAantal = 0; spoorStand = null;
+        return t.toString();
+    }
+
+    /** Hoe het volume stond bij de laatste druk (alleen instellingen en stappen). */
+    private void spoorStand() {
+        String gl = PodcastService.gelijkStand;
+        spoorStand = "android " + gezet + "/" + max + ", fijn " + k + "/" + druk + ", stap " + stapPct + "% snel " + snelPct + "%, grens "
+                + laagste(maxPct, PodcastVolume.grens(app)) + "%, versterking " + Math.round(gain * 100) + "%, gelijk " + ("aan".equals(gl) ? "aan" : "uit");
+    }
+
     private void tel() {
         telSpeler++;
         PodcastService.wakkerTeken(); // volumeknoppen: Rene is wakker (misschien gemist; doet niets als er geen podcast speelt)
@@ -400,6 +454,13 @@ final class FijnVolume {
         String s = "volumeknoppen buiten Tools: via de speler " + telSpeler + " (scherm uit " + telSchermUit + "), door Android zelf " + telAndroid;
         telSpeler = telSchermUit = telAndroid = 0;
         return s;
+    }
+
+    /** telling() en het spoor samen (elk op een eigen regel), of null. Hoofdthread. */
+    static String[] verslag() {
+        String a = telling(), b = spoorTekst();
+        if (a == null && b == null) return null;
+        return a == null ? new String[]{b} : b == null ? new String[]{a} : new String[]{a, b};
     }
 
     // ---- per speler ----
@@ -562,26 +623,40 @@ final class FijnVolume {
     void stapje(int richting) { stapje(richting, false); }
 
     /** vast = de knop wordt vastgehouden (herhaalde druk): meteen de snelle stap. */
-    void stapje(int richting, boolean vast) {
-        if (!bezig) return;
-        if (richting == AudioManager.ADJUST_MUTE) { naar(0); return; }
+    void stapje(int richting, boolean vast) { stapje(richting, vast, 't'); }
+
+    /** bron: zie spoor(). */
+    void stapje(int richting, boolean vast, char bron) {
         int r = richting == AudioManager.ADJUST_RAISE ? 1 : richting == AudioManager.ADJUST_LOWER ? -1 : 0;
+        if (!bezig) { if (r != 0) spoor(bron, r, 'N'); return; }
+        if (richting == AudioManager.ADJUST_MUTE) { naar(0); return; }
         if (r == 0) return;
         long nu = android.os.SystemClock.uptimeMillis();
         snelle = reeks(snelle, vorigeDruk < 0 ? -1 : nu - vorigeDruk, r == vorigeRichting);
         vorigeDruk = nu; vorigeRichting = r;
-        if (snelle == 0 && !mag()) { vernieuw(); return; } // gecachet (5 s): geen Binder-vertraging bij elke druk
+        if (snelle == 0 && !mag()) { vernieuw(); spoor(bron, r, 'N'); return; } // gecachet (5 s): geen Binder-vertraging bij elke druk
         if (snelle == 0 && (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400)) volg(); // alleen nakijken als er geen recente eigen druk was
         int pct = kiesPct(stapPct, snelPct, snelNa, snelle, vast);
-        naarNu(doelStap(niveau, max, k, druk, r, pct, laagste(maxPct, PodcastVolume.grens(app))), false); // ook het hoogste volume 's avonds
+        doeDruk(bron, r, pct, laagste(maxPct, PodcastVolume.grens(app))); // ook het hoogste volume 's avonds
     }
 
     /** Een losse stap (vanuit de knoppen in de speler) met een opgegeven percentage (0 = één fijn stapje). */
     void stapMetPct(int r, int pct, int mp) {
-        if (!bezig || r == 0) return;
+        if (r == 0) return;
+        if (!bezig) { spoor('s', r, 'N'); return; }
         long nu = android.os.SystemClock.uptimeMillis();
         if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volg();
-        naarNu(doelStap(niveau, max, k, druk, r, pct, mp), false);
+        doeDruk('s', r, pct, mp);
+    }
+
+    /** Eén druk uitvoeren en vastleggen in het spoor. */
+    private void doeDruk(char bron, int r, int pct, int mp) {
+        int vorig = niveau, vorigeStap = gezet;
+        int doel = doelStap(niveau, max, k, druk, r, pct, mp);
+        boolean grens = r > 0 && doel != doelStap(niveau, max, k, druk, r, pct, MAX_MAX);
+        boolean geweigerd = naarNu(doel, false);
+        spoor(bron, r, letter(true, vorig, niveau, vorigeStap, gezet, geweigerd, grens));
+        spoorStand();
     }
 
     void naar(int v) { naar(v, false); }
@@ -592,14 +667,15 @@ final class FijnVolume {
         naarNu(v, meld);
     }
 
-    private void naarNu(int v, boolean meld) {
+    /** Geeft true als Android de stap weigerde. */
+    private boolean naarNu(int v, boolean meld) {
         int vorig = niveau;
         int oudStap = gezet;
         v = Math.max(min * k, Math.min(max * k, v));
         int s = stap(v, k, min, max);
         float g = gain(v, k, s, db(s - 1), db(s));
         // Eerst wat zachter maakt, dan wat harder maakt: geen tik te hard tussendoor
-        boolean gezetNu;
+        boolean gezetNu, geweigerd = false;
         if (s > oudStap) { zetGain(g); gezetNu = zetStap(s, 0); } else { gezetNu = zetStap(s, 0); zetGain(g); }
         // Alleen bij harder boven halverwege nakijken of Android het tegenhield (koptelefoon-waarschuwing): scheelt een Binder-aanroep bij elke druk
         int echt = (gezetNu && s > oudStap && s * 2 > max) ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : s;
@@ -610,6 +686,7 @@ final class FijnVolume {
             gezet = echt = am.getStreamVolume(AudioManager.STREAM_MUSIC);
             niveau = echt * k; zetGain(1f);
             snelle = 0; vorigeDruk = -1;
+            geweigerd = true;
         } else niveau = v;
         laatsteZet = android.os.SystemClock.uptimeMillis();
         onthoud();
@@ -622,6 +699,7 @@ final class FijnVolume {
         }
         if (provider != null && niveau != vorig) try { provider.setCurrentVolume(niveau); } catch (Throwable ignored) { }
         if (meld) try { MainActivity.volumeStatus(niveau, max * k); } catch (Throwable ignored) { }
+        return geweigerd;
     }
 
     /** Geeft true als Android echt gevraagd is een andere stap te zetten. */
@@ -678,7 +756,7 @@ final class FijnVolume {
             FijnVolume v = f.get();
             if (v != null) try {
                 if (richting != 0) v.tel();
-                v.stapje(richting);
+                v.stapje(richting, false, 'k');
                 if (richting != 0) MainActivity.volumeStatus(v.niveau(), v.hoogste());
             } catch (Throwable ignored) { }
         }

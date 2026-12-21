@@ -71,6 +71,20 @@ final class PodcastGelijk {
         return false;
     }
 
+    /**
+     * Het eigen volume van de speler (fijn volume maal slaaptimer, 0..1) als versterking in dB ná de gelijkmaker. Vóór de
+     * gelijkmaker trekt die een kleiner volume weer bijna helemaal op (gemiddeld: een derde blijft over), zodat een fijn
+     * stapje met de volumeknop niet te horen was (wens van Rene, 21-12-2026). Op 0,1 dB afgerond, hooguit NA_MIN_DB. Zuiver.
+     */
+    static final float NA_MIN_DB = -60f, STIL = 0.001f;
+    static float naDb(float g) {
+        if (Float.isNaN(g) || g >= 1f) return 0f;
+        if (g <= STIL) return NA_MIN_DB;
+        return Math.max(NA_MIN_DB, Math.round(200 * Math.log10(g)) / 10f);
+    }
+    /** Wat de speler zelf dan nog doet: niets (1), behalve vrijwel stil (0, het einde van de slaaptimer). Zuiver. */
+    static float naSpeler(float g) { return Float.isNaN(g) || g > STIL ? 1f : 0f; }
+
     static float grens(int i, double v) {
         if (Double.isNaN(v) || Double.isInfinite(v)) v = GRENZEN[i][0];
         return (float) Math.max(GRENZEN[i][0], Math.min(GRENZEN[i][1], Math.round(v * 10) / 10.0));

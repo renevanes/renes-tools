@@ -663,11 +663,28 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     }
 
     /** v = slaaptimer en einde (targetVolume); daarbovenop het fijne volume van de knoppen (FijnVolume). */
+    /** Wat de volumeknoppen deden sinds de vorige keer (FijnVolume.verslag) in het logboek. */
+    static void volumeVerslag(Context c) {
+        String[] r = FijnVolume.verslag();
+        if (r != null) for (String x : r) App.log(c, "VOLUME", x);
+    }
+
     private void setVolume(float v) {
         vol = v;
         float g = v * (fv == null ? 1f : fv.gain());
+        // Met Volume gelijk houden: het eigen volume ná de gelijkmaker (anders trekt die het weer gelijk), de speler zelf op vol
+        android.media.audiofx.AudioEffect fx = gelijkFx;
+        PodcastGelijk.Waarden w = gelijkW;
+        if (fx != null && w != null && Build.VERSION.SDK_INT >= 28) {
+            float db = PodcastGelijk.naDb(g);
+            boolean ok = true;
+            if (db != gelijkNaDb) try { PodcastGelijkEffect.zet(fx, w, db); gelijkNaDb = db; } catch (Throwable t) { ok = false; gelijkNaDb = Float.NaN; }
+            if (ok) g = PodcastGelijk.naSpeler(g);
+        }
         MediaPlayer p = player; if (p != null) try { p.setVolume(g, g); } catch (Exception ignored) { }
     }
+    /** Het eigen volume dat nu na de gelijkmaker staat (dB), NaN = (nog) niet gezet. */
+    private float gelijkNaDb = Float.NaN;
     private float vol = 1f;
     private FijnVolume fv;
 
@@ -727,8 +744,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private void pause(boolean byFocus) {
         MediaPlayer p = player;
         if ("playing".equals(status)) { PodcastZacht.speelde(this); PodcastVolume.bewaar(this, podIdNu()); } // vanaf hier telt de pauze (zacht beginnen); het volume van deze podcast
-        String knoppen = FijnVolume.telling(); // alleen aantallen: zo is na te gaan of de knoppen op dit toestel aankomen
-        if (knoppen != null) App.log(this, "PODCAST", knoppen);
+        volumeVerslag(this); // alleen aantallen en vaste letters: komen de knoppen aan en wat deed elke druk
         if (p != null && prepared && "playing".equals(status)) { try { p.pause(); } catch (Exception ignored) { } }
         if (p == null && !"connecting".equals(status) && ep == null) { stopAll(); return; }
         pos = curPos();
@@ -1164,26 +1180,30 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private void gelijkToepassen() {
         PodcastGelijk.Waarden w = gelijkW;
         gelijkSterkte = w == null ? PodcastGelijk.UIT : w.sterkte;
-        if (w == null) { gelijkWeg(); gelijkStand = "uit"; return; }
+        if (w == null) { gelijkWeg(); gelijkStand = "uit"; setVolume(vol); return; }
         if (Build.VERSION.SDK_INT < 28) { gelijkStand = "oud"; return; }
         MediaPlayer p = player;
         if (p == null) return;
         try {
             int sessie = p.getAudioSessionId();
-            if (gelijkFx != null && gelijkSessie == sessie) PodcastGelijkEffect.zet(gelijkFx, w);
-            else { gelijkWeg(); gelijkFx = PodcastGelijkEffect.maak(sessie, w); gelijkSessie = sessie; }
+            float db = PodcastGelijk.naDb(vol * (fv == null ? 1f : fv.gain()));
+            if (gelijkFx != null && gelijkSessie == sessie) PodcastGelijkEffect.zet(gelijkFx, w, db);
+            else { gelijkWeg(); gelijkFx = PodcastGelijkEffect.maak(sessie, w, db); gelijkSessie = sessie; }
+            gelijkNaDb = db;
             gelijkStand = "aan";
+            setVolume(vol); // de speler zelf op vol: het eigen volume zit nu na de gelijkmaker
             if (!gelijkGemeld) { gelijkGemeld = true; App.log(this, "PODCAST", "volume gelijk: aan (" + w.sterkte + ")"); }
         } catch (Throwable t) {
             gelijkWeg();
             gelijkStand = "fout";
+            setVolume(vol); // het eigen volume weer in de speler
             if (!gelijkFoutGemeld) { gelijkFoutGemeld = true; App.log(this, "PODCAST", "volume gelijk lukt niet: " + t.getClass().getSimpleName()); }
         }
     }
 
     private void gelijkWeg() {
         android.media.audiofx.AudioEffect f = gelijkFx;
-        gelijkFx = null; gelijkSessie = 0;
+        gelijkFx = null; gelijkSessie = 0; gelijkNaDb = Float.NaN;
         if (f == null) return;
         try { f.setEnabled(false); } catch (Throwable ignored) { }
         try { f.release(); } catch (Throwable ignored) { }
@@ -1364,8 +1384,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private void stopAll() {
         belUit();
         if ("playing".equals(status)) PodcastZacht.speelde(this);
-        String knoppen = FijnVolume.telling();
-        if (knoppen != null) App.log(this, "PODCAST", knoppen);
+        volumeVerslag(this);
         saveNow();
         releaseAutoWake();
         h.removeCallbacksAndMessages(null);

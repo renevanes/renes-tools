@@ -1,0 +1,1 @@
+Volumeknoppen bij podcasts reageren nu bij elke druk: met Volume gelijk houden aan trok de gelijkmaker een klein stapje weer gelijk, daarom leek het volume soms niet te veranderen. Elke druk komt nu ook kort in het foutlogboek.

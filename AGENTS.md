@@ -2020,6 +2020,14 @@ expander zodat ruis niet opgeblazen wordt) en een begrenzer (piekgrens). Geen me
   `s-podgelijk` met een schuifje per waarde; verschuiven = eigen, `psGelijkVeld`), per podcast `#pk-gelijk` op `s-podskip`, en in ⋯ van de grote speler
   de stand met snel kiezen voor deze podcast (`pgSpelerAct`). Voorinstellingen en grenzen geeft Java (`podGelijkInfo`); de
   uitleg op het scherm rekent met `pgUit` (zoals `PodcastGelijk.uit`). Register `podcast.gelijk`.
+- **Het eigen volume ná de gelijkmaker** (wens van Rene, 21-12-2026: de volumeknoppen reageerden niet altijd): staat het
+  effect aan, dan gaat het fijne volume (en de slaaptimer) niet via `MediaPlayer.setVolume` maar als extra versterking
+  in de compressorband (`PodcastGelijk.naDb`, `PodcastGelijkEffect.zet(…, naDb)`, `setVolume` in `PodcastService`); de
+  speler zelf staat dan op vol (`naSpeler`). Anders trok de gelijkmaker een fijn stapje (±1 dB) weer bijna helemaal gelijk.
+- **Spoor van de volumeknoppen** (logsoort `VOLUME`, `FijnVolume.spoor`/`verslag`, bij pauze en stoppen van podcast en
+  radio): hoeveel drukken en per druk bron (k buiten Tools, t in Tools, s spelerknop, p speler open zonder spelen),
+  richting en een letter (`SPOOR_UITLEG`: S andere stap van Android, F alleen fijn, G grens, R rand, W geweigerd, N niet
+  uitgevoerd), plus de stand (stappen, instellingen, gelijkmaker). Alleen vaste letters en kleine getallen.
 - **De speler** (`gelijkToepassen`): bij een nieuwe speler (vóór het laden), een andere aflevering of andere instellingen
   (`instellingenGewijzigd`); weg met de speler (`gelijkWeg` in `release`). Lukt het niet (een effect van de fabrikant botst),
   dan speelt hij gewoon zonder; de stand (`gelijk` in de toestand: aan/uit/oud/fout) staat in de speler en één regel met
