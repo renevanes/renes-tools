@@ -22,6 +22,8 @@ mcp.css
 klembord.css
 radiogids.css
 body-begin.html
+kern:script/thema-vooraf.js
+body-begin-eind.html
 schermen/01-home.html
 schermen/02-auto-redial.html
 schermen/03-whatsapp-backup.html

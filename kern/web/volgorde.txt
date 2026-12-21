@@ -3,6 +3,7 @@
 # met kernApp, kernHaak en kernWsSkip (bij Tools script/02-kern.js).
 iconen.css
 ontwerp.css
+script/thema-vooraf.js
 script/iconen.js
 script/basis.js
 contract

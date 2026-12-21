@@ -1,5 +1,5 @@
 /* ---------- Thema: Systeem, Licht, Donker, Automatisch op tijd of van zonsondergang tot zonsopkomst ----------
- * Hoe het werkt: de opmaak gebruikt overal @media (prefers-color-scheme: dark). thCss (body-begin.html) zet die regels
+ * Hoe het werkt: de opmaak gebruikt overal @media (prefers-color-scheme: dark). thCss (thema-vooraf.js) zet die regels
  * vast op donker of licht, of laat ze de telefoon volgen. Zo doet alle opmaak mee, ook #dyn-theme (kleuren uit je
  * achtergrond) en wat later nog bijkomt, zonder een tweede set kleuren. uiDark() geeft de stand; bij een wissel komt er
  * een gebeurtenis 'themechange' en gaan de systeembalken mee. De zon wordt op de telefoon berekend (NOAA), zonder internet.
@@ -140,7 +140,7 @@ function thApply(quiet){
     thCss(forced); thAmoled(amoled);
     document.documentElement.dataset.thema = r.dark ? 'donker' : 'licht';
   }
-  // Voor body-begin.html bij de volgende start (niet in backups: zie WS_SKIP): de stand en tot wanneer die geldt
+  // Voor thema-vooraf.js bij de volgende start (niet in backups: zie WS_SKIP): de stand en tot wanneer die geldt
   const auto = c.mode === 'time' || c.mode === 'sun' || r.tmp, pre = JSON.stringify(Object.assign({ dark: forced, until: auto ? (r.next || thDay(now, 1).getTime()) : 0 }, r.tmp && c.mode === 'system' ? { sys: thSys() } : {}));
   try { if (thApply.pre === undefined) thApply.pre = localStorage.getItem('rt.themeNow'); if (pre !== thApply.pre) { localStorage.setItem('rt.themeNow', pre); thApply.pre = pre; } } catch (e) { }
   thNative(c, now, loc, r.dark);

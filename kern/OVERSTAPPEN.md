@@ -24,7 +24,11 @@ repository; Tools zelf verandert er niet door.
 5. **Interface.** `python3 kern/hulp/web.py --contract <script van de app>` geeft de opmaak en scripts van de kern als
    één blok; het contract-script vult `kernApp`, `kernHaak` en `kernWsSkip` in (voorbeeld: `web/src/script/02-kern.js`
    van Tools). De vaste vensters (`#modal`, `#sheet`, `#undo`, `#toast`, `#vg`, `#lockscr`) geeft
-   `python3 kern/hulp/web.py --vensters --naam <naam van de app>`, voor in de `<body>`.
+   `python3 kern/hulp/web.py --vensters --naam <naam van de app>`, voor in de `<body>`. Met een eigen uiterlijk:
+   `--zonder-opmaak` (zonder `ontwerp.css` en `iconen.css`; de app maakt de vensters zelf op). `thCss` (licht/donker
+   vóór de eerste weergave) zit in de kern (`script/thema-vooraf.js`): de app hoeft het niet zelf te maken (die eerste
+   ronde ziet alleen opmaak die al vóór het blok staat; `thema.js` zet later geladen opmaak goed als het thema vastligt). Geef de naam
+   van de app met `Kern.naam("…")` als er geen `Kern.Omgeving` is (slotscherm, logcat-label `<naam>Start`).
 6. **Publiceren.** Maak de updatelijst met `kern/hulp/updatelijst.py` (zoals `build.sh` van Tools: `<merk>-web2`, met
    de sleutel waarmee de APK ondertekend is; de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
    in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).
@@ -37,7 +41,7 @@ repository; Tools zelf verandert er niet door.
      `lockState`, `lockUnlock`, `lockBio`, `lockTryCode` in `MainActivity`) maakt de app zelf. Spelletjes heeft geen slot
      nodig: laat dan `#lockscr` gewoon verborgen.
    Komt dit later in de kern, dan als toevoeging binnen 2.x: wat de app zelf maakte blijft werken.
-8. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app, plus een rooktest dat de app start en bijwerkt.
+8. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app (met het daar meegeleverde `org.json` voor de JVM), plus een rooktest dat de app start en bijwerkt.
 9. **Melden.** Een kort bericht aan Rene: welke kernversie, wat er anders is, en dat een nieuwe APK nodig is.
 
 ## Per app (keuze van Rene, 20-12-2026)

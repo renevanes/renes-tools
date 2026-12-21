@@ -190,14 +190,14 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
     await ctx.close();
   }
 
-  // 5b. Vóór de eerste weergave (body-begin.html): onthouden stand, verlopen stand, en dan vragen aan de app
+  // 5b. Vóór de eerste weergave (kern: thema-vooraf.js): onthouden stand, verlopen stand, en dan vragen aan de app
   {
     const prePage = async (now, java) => {
       const { ctx, pg } = await page('light');
       await pg.addInitScript(([n, j]) => {
         try { localStorage.setItem('rt.themeNow', JSON.stringify(n)); localStorage.setItem('rt.theme', JSON.stringify({ mode: 'time', dark: '00:00', light: '00:01' })); } catch (e) { }
         if (j == null) return;
-        // De echte app heeft Android al vóór de pagina; hier alleen voor body-begin.html (daarna neemt de testbrug het over)
+        // De echte app heeft Android al vóór de pagina; hier alleen voor thema-vooraf.js (daarna neemt de testbrug het over)
         const stub = { themeDark: () => j };
         Object.defineProperty(window, 'Android', { configurable: true, get: () => document.scripts.length <= 2 ? stub : undefined,
           set: v => Object.defineProperty(window, 'Android', { value: v, writable: true, configurable: true }) });

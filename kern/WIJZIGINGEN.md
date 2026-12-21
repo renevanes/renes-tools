@@ -1,5 +1,14 @@
 # Wijzigingen van de kern
 
+## 2.3.0 (21-12-2026)
+- Los van Tools (gevonden bij de overstap van Spelletjes): `thCss` en de themastand vóór de eerste weergave staan nu in
+  de kern (`script/thema-vooraf.js`; Tools had ze in `body-begin.html`, en `thema.js` leunde erop). `kern/hulp/web.py
+  --zonder-opmaak` (of `blok(contract, opmaak=False)`) laat `ontwerp.css` en `iconen.css` weg voor een app met een eigen
+  uiterlijk. Geen vaste naam "Tools" meer in de kern: `Kern.naam` (de app geeft hem, anders die van de omgeving) voor
+  het slotscherm en het logcat-label van `Opstart` (`Opstart.tag()`, bij Tools nog steeds `ToolsStart`); de wakelock van
+  `Doorwerken` heet naar het pakket. `org.json` voor de JVM-tests staat in `kern/tests/jvm` (andere apps hoeven het niet
+  uit Tools te kopiëren). Alleen toevoegingen: het contract blijft.
+
 ## 2.2.0 (20-12-2026)
 - `Embedden` en `EmbedAanbieder`: teksten omzetten naar getallen met één model voor al je apps. Eén app heeft het
   model en biedt het aan (`Embedden.aanbieden`, `Embedden.toestaan` met pakket en SHA-256 van het certificaat); andere

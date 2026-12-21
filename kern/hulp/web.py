@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """De kern-interface als één blok voor een andere app (Tools gebruikt web/src/volgorde.txt).
 
-  python3 kern/hulp/web.py --contract <script van de app> [--uit bestand]
+  python3 kern/hulp/web.py --contract <script van de app> [--zonder-opmaak] [--uit bestand]
   python3 kern/hulp/web.py --vensters --naam <naam van de app> [--uit bestand]
 
 --vensters geeft de vaste vensters (melding, voortgang, ongedaan maken, menu, slotscherm, vraag) uit
@@ -11,6 +11,8 @@ web/src/vensters.html (tests/kern/controle.py bewaakt dat ze gelijk blijven).
 Schrijft <style>…</style> met de opmaak en per script een <script>…</script> van de kern, in de volgorde van
 kern/web/volgorde.txt; op de plek 'contract' komt het script van de app (kernApp, kernHaak, kernWsSkip). Zet het blok
 in de <head> of vóór de eigen scripts van de app. __KERN_VERSIE__ wordt de versie uit kern/VERSION.
+--zonder-opmaak laat de opmaak van de kern weg (ontwerp.css, iconen.css): voor een app met een eigen uiterlijk, die de
+vensters van de kern zelf opmaakt. In Python: blok(contract, opmaak=False).
 """
 import argparse, os, sys
 
@@ -22,7 +24,7 @@ def volgorde():
         return [r.strip() for r in f if r.strip() and not r.startswith("#")]
 
 
-def blok(contract):
+def blok(contract, opmaak=True):
     with open(os.path.join(KERN, "VERSION"), encoding="utf-8") as f:
         versie = f.read().strip()
     css, js = [], []
@@ -33,7 +35,11 @@ def blok(contract):
             continue
         with open(os.path.join(KERN, "web", p), encoding="utf-8") as f:
             t = f.read().replace("__KERN_VERSIE__", versie)
-        (css if p.endswith(".css") else js).append(t)
+        if p.endswith(".css"):
+            if opmaak:
+                css.append(t)
+        else:
+            js.append(t)
     for t in js:
         if "</script" in t.lower():
             sys.exit("</script in een script: kan niet in het blok")
@@ -41,7 +47,7 @@ def blok(contract):
         if "</style" in t.lower():
             sys.exit("</style in de opmaak: kan niet in het blok")
     # Elk script in een eigen <script>: een fout in één bestand houdt de andere niet tegen.
-    return "<style>\n" + "\n".join(css) + "\n</style>\n" + "".join("<script>\n" + t + "\n</script>\n" for t in js)
+    return ("<style>\n" + "\n".join(css) + "\n</style>\n" if css else "") + "".join("<script>\n" + t + "\n</script>\n" for t in js)
 
 
 def vensters(naam):
@@ -56,12 +62,13 @@ if __name__ == "__main__":
     a.add_argument("--contract")
     a.add_argument("--vensters", action="store_true")
     a.add_argument("--naam")
+    a.add_argument("--zonder-opmaak", action="store_true")
     a.add_argument("--uit")
     o = a.parse_args()
     if o.vensters:
         b = vensters(o.naam)
     elif o.contract:
-        b = blok(o.contract)
+        b = blok(o.contract, opmaak=not o.zonder_opmaak)
     else:
         a.error("--contract of --vensters")
     if o.uit:
