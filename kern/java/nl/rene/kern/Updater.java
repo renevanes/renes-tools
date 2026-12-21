@@ -582,7 +582,7 @@ public final class Updater {
     /**
      * Vanzelf downloaden als het mag en er nog niets klaarstaat; null als er niets te doen was of het klaar is, "bezig"
      * als er al een download loopt (dan niets melden: die meldt zelf), anders de reden in vaste woorden. Voor de
-     * dagelijkse taak (Care) en na een controle met de app open (UpdateController).
+     * dagelijkse taak (Care) en na een controle met de app open (Bijwerken).
      */
     public static String vanzelfNu(Context c, Progress pr) {
         if (!magVanzelf(c) || !pauzeVoorbij(prefs(c).getLong("vzMis", 0), System.currentTimeMillis())) return null;

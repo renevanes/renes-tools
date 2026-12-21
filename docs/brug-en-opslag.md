@@ -1,6 +1,6 @@
 # Opslag en interfacebrug
 
-De JavaScript-brug blijft compatibel met bestaande schermen. Nieuwe wijzigingen bouwen op kleine onderdelen met een afgebakende taak: `UpdateController` verzorgt achtergrondtaken, `WebUpdateStore` de versieactivatie, `UpdateDownload` het begrensd downloaden en `JsonFileStore` het herstelbaar opslaan. De schermcode blijft per functie in `web/src/script/`; algemene dialoogfocus en veilig herladen hebben hun eigen bestand.
+De JavaScript-brug blijft compatibel met bestaande schermen. Nieuwe wijzigingen bouwen op kleine onderdelen met een afgebakende taak: `Bijwerken` (kern) verzorgt de achtergrondtaken van updates, `WebUpdateStore` de versieactivatie, `UpdateDownload` het begrensd downloaden en `JsonFileStore` het herstelbaar opslaan. De schermcode blijft per functie in `web/src/script/`; algemene dialoogfocus en veilig herladen hebben hun eigen bestand.
 
 | Functie | Invoer | Uitvoer en foutgedrag |
 | --- | --- | --- |

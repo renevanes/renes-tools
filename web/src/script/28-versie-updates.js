@@ -53,130 +53,30 @@ function updVz(wat){
 /* Bij het starten: staat er al een gedownloade nieuwe app klaar, dan meteen de balk met Installeren */
 function updKlaarStart(){ try { const k = ver().apkKlaar; if (k && !updKind) { updKlaar = k; updAvailShow(); } } catch(e){} }
 setTimeout(updKlaarStart, 0);
-function checkUpdates(){ $('#chk-btn').textContent = 'Bezig met controleren…'; Android.checkUpdates(); }
-
-/* Voortgang van een update: in de balk op Home en bij Versie en updates (downloaden, controleren, installeren) */
-let updAvail = '', updKind = '', updPhase = '', updDog = null, updDogMs = 90000;
-let updReady = '', updReloadingVersion = '';
-/** Versie van de nieuwe app die al gedownload is: Installeren hoeft dan alleen nog te installeren (Updater.klaar). */
-let updKlaar = '';
-const UPD_BUSY = ['start', 'download', 'check', 'install', 'committed']; // dan geen tweede keer starten
-function updMB(b){ return fmtMB(b, 1); }
-/** Tekst en percentage (-1 = onbekend) bij een stap. Zuiver. */
-function updStep(r){
-  const pct = r.total > 0 ? Math.min(100, Math.floor(r.done / r.total * 100)) : -1;
-  const size = pct >= 0 ? ' ' + pct + '% (' + t('{a} van {b}', { a: updMB(r.done), b: updMB(r.total) }) + ')' : r.done > 0 ? ' ' + updMB(r.done) : '';
-  switch (r.phase) {
-    case 'start': return [updKlaar ? t('Installeren…') : t('Nieuwe versie ophalen…'), -1]; // al gedownload: niet opnieuw ophalen
-    case 'download': return [t(r.kind === 'apk' ? 'Downloaden…' : 'Interface bijwerken…') + size, pct];
-    case 'download2': return [t('Startscherm bijwerken…') + size, pct];
-    case 'check': return ['Controleren of de download klopt…', -1];
-    case 'install': return ['Klaarzetten voor installatie…', -1];
-    case 'committed': return ['Installeren… de app start zo opnieuw', -1];
-    case 'save': return ['Bijna klaar…', -1];
-    default: return ['Bezig…', -1];
-  }
-}
-/** Voor een schermlezer: alleen de fase (zonder procenten), ook als dezelfde tekst nog eens komt. */
-function updSay(tt){ const l = $('#upd-live'); if (!l) return; l.textContent = ''; setTimeout(() => { l.textContent = tt; }, 60); }
-/** Balken bijwerken: text, pct (-1 = bezig zonder percentage, null = geen balk), knop (null = verbergen). */
-function updShow(text, pct, btn){
-  ['', '2'].forEach(n => {
-    const b = $('#upd-banner' + n); if (!b) return;
-    b.classList.add('on');
-    $('#upd-text' + n).textContent = text;
-    const p = $('#upd-prog' + n), num = pct !== null && pct >= 0;
-    p.hidden = pct === null;
-    p.classList.toggle('busy', pct === -1);
-    p.querySelector('i').style.width = num ? pct + '%' : '';
-    if (num) { p.setAttribute('aria-valuenow', pct); p.setAttribute('aria-valuetext', text.replace(/^[^…]*…\s*/, '')); }
-    else { p.removeAttribute('aria-valuenow'); p.setAttribute('aria-valuetext', 'Bezig'); }
-    const k = $('#upd-btn' + n);
-    k.style.display = btn === null ? 'none' : '';
-    if (btn) { k.textContent = btn[0]; k.disabled = !!btn[1]; }
-  });
-}
-function updAvailShow(){
-  if (updKlaar && (!updAvail || updAvail === updKlaar)) { updAvail = updKlaar; updShow(t('Versie {n} is gedownload; tik op Installeren', { n: updKlaar }), null, ['Installeren', false]); }
-  else if (updAvail) updShow(t('Nieuwe versie {n} is beschikbaar', { n: updAvail }), null, ['Installeren', false]);
-  else if (updReady) updShow(t('Interface {n} staat klaar; bewaar eerst je werk', { n: updReady }), null, ['Toepassen', false]);
-  else ['', '2'].forEach(n => { const b = $('#upd-banner' + n); if (b) b.classList.remove('on'); });
-}
-/** Klaar of mislukt: terug naar "beschikbaar" (of niets). */
-function updReset(){ clearTimeout(updDog); updKind = ''; updPhase = ''; updAvailShow(); if ($('#chk-btn')) $('#chk-btn').textContent = 'Controleren op updates'; }
-/** Komt er anderhalve minuut niets meer (bijv. geen antwoord van de installer), dan niet blijven hangen. */
-function updWatch(){ clearTimeout(updDog); updDog = setTimeout(() => { if (updKind && updPhase !== 'confirm') updReset(); }, updDogMs); }
-function installUpdate(){
-  if (updReady && !updAvail && updKind !== 'apk') { updTryReload(true); return; }
-  if (updKind === 'apk' && UPD_BUSY.includes(updPhase)) { toast('De update wordt al gedownload'); return; }
-  updKind = 'apk'; updPhase = 'start'; updWatch();
-  updShow(updKlaar ? t('Installeren…') : t('Nieuwe versie ophalen…'), -1, ['Bezig…', true]);
-  updSay(updKlaar ? t('De update wordt geïnstalleerd') : t('De update wordt gedownload'));
-  Android.installUpdate();
-}
-window.onUpdateStatus = function(r){
-  if (r.state === 'play') { updReset(); return; } // Play-versie: updates via Google Play
-  if (r.state === 'web') {
-    if (updKind !== 'apk') { updAvail = ''; updKlaar = ''; } // een interface-update: er is geen nieuwe app (meer)
-    if (updReady !== r.versionName) updReloadingVersion = '';
-    updReady = r.versionName;
-    if (updKind === 'apk') return; // voortgang en installatie van de APK gaan voor
-    updReset();
-    updSay('De nieuwe interface staat klaar. Je onopgeslagen werk blijft staan.');
-    updTryReload(false); return;
-  }
-  if (r.state === 'busy' && r.kind === 'web') {
-    if (r.manual) toast('Er wordt al op updates gecontroleerd');
-    return;
-  }
-  if (r.state === 'progress') {
-    // Een interface-update tijdens het downloaden van de app: de app gaat voor
-    if (updKind === 'apk' && r.kind === 'web' && UPD_BUSY.includes(updPhase)) return;
-    const [text, pct] = updStep(r), first = updKind !== r.kind || updPhase !== r.phase;
-    updKind = r.kind; updPhase = r.phase; updWatch();
-    updShow(text, pct, r.kind === 'apk' ? ['Bezig…', true] : null);
-    if (first) updSay(text.replace(/\s(\d+%|\d+,\d MB).*$/, ''));
-    if (r.kind === 'web' && $('#chk-btn')) $('#chk-btn').textContent = text;
-    return;
-  }
-  // Uitkomst van een controle op de achtergrond terwijl de app gedownload wordt: de voortgang laten staan
-  if (r.kind === 'web' && updKind === 'apk') {
-    if (r.state === 'apk') { updAvail = r.versionName; if (r.klaar) updKlaar = r.versionName; }
-    if ($('#chk-btn')) $('#chk-btn').textContent = 'Controleren op updates';
-    if (r.state === 'uptodate' && r.manual) toast(t('Je hebt de nieuwste versie ({n}) ✓', { n: ver().webName }));
-    else if (r.state === 'error' && r.manual) toast(r.error);
-    return;
-  }
-  if (r.state === 'confirm') {
-    // Android toont nu zijn eigen venster; afgebroken = opnieuw kunnen
-    clearTimeout(updDog); updKind = 'apk'; updPhase = 'confirm';
-    updShow('Bevestig de installatie in het venster van Android', null, ['Installeren', false]);
-    updSay('Bevestig de installatie in het venster van Android');
-    return;
-  }
-  if (r.state === 'busy') {
-    updKind = 'apk'; updPhase = 'download'; updWatch();
-    updShow('De update wordt al gedownload…', -1, ['Bezig…', true]);
-    toast('De update wordt al gedownload');
-    return;
-  }
-  // Installatie afgebroken of geannuleerd, maar de download is bewaard: alleen nog installeren
-  if (r.state === 'error' && r.kind === 'apk' && r.klaar) {
-    updAvail = r.klaar; updKlaar = r.klaar; updReset();
-    // Een andere fout (bijv. geen goede updatelijst) met de download nog bewaard: die fout laten zien
-    toast(r.bewaard && r.error ? r.error : t('Niet geïnstalleerd. De download blijft bewaard: tik op Installeren om het opnieuw te proberen.'));
-    return;
-  }
-  const wasKind = updKind;
-  if (r.state === 'apk') { updAvail = r.versionName; if (r.klaar) updKlaar = r.versionName; else if (updKlaar !== r.versionName) updKlaar = ''; }
-  if (r.state === 'uptodate') { updAvail = ''; updKlaar = ''; } // geen nieuwe app (meer); een bewaarde download is weg
-  if (r.state === 'error' && r.kind === 'apk') updKlaar = ''; // mislukt zonder bewaarde download: Installeren downloadt weer
-  updReset();
-  if (r.state === 'uptodate' && r.manual && r.overgeslagen) toast(t('De nieuwste versie startte niet op deze telefoon. Tools wacht op een nieuwere.'));
-  else if (r.state === 'uptodate' && r.manual) toast(t('Je hebt de nieuwste versie ({n}) ✓', { n: ver().webName }));
-  else if (r.state === 'needs-permission') toast('Sta "Installeren van onbekende apps" toe en tik daarna nog eens op Installeren');
-  else if (r.state === 'error' && (r.manual || wasKind || r.kind === 'apk' || String(r.error).indexOf('nstall') >= 0 || String(r.error).indexOf('pdate') >= 0)) toast(r.error);
-};
+/* De updatebalk en de knoppen (checkUpdates, installUpdate, onUpdateStatus) staan in de kern: kern/web/script/bijwerken.js.
+ * Hier alleen hoe Tools ze tekent (kernApp.updBalk, updControle, updInterface, versie). */
+Object.assign(kernApp, {
+  versie: () => ver().webName,
+  updBalk(text, pct, btn){
+    ['', '2'].forEach(n => {
+      const b = $('#upd-banner' + n); if (!b) return;
+      if (text == null) { b.classList.remove('on'); return; }
+      b.classList.add('on');
+      $('#upd-text' + n).textContent = text;
+      const p = $('#upd-prog' + n), num = pct !== null && pct >= 0;
+      p.hidden = pct === null;
+      p.classList.toggle('busy', pct === -1);
+      p.querySelector('i').style.width = num ? pct + '%' : '';
+      if (num) { p.setAttribute('aria-valuenow', pct); p.setAttribute('aria-valuetext', text.replace(/^[^…]*…\s*/, '')); }
+      else { p.removeAttribute('aria-valuenow'); p.setAttribute('aria-valuetext', 'Bezig'); }
+      const k = $('#upd-btn' + n);
+      k.style.display = btn === null ? 'none' : '';
+      if (btn) { k.textContent = btn[0]; k.disabled = !!btn[1]; }
+    });
+  },
+  updControle(tekst){ const k = $('#chk-btn'); if (k) k.textContent = tekst == null ? 'Controleren op updates' : tekst; },
+  updInterface(handmatig){ updTryReload(handmatig); },
+});
 
 /* Licenties: van de app en van de onderdelen van anderen (de teksten zitten ook in de app, in assets/licenties/) */
 function infoLicenses(){

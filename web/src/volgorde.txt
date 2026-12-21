@@ -112,6 +112,7 @@ script/02-patronen-tools.js
 script/02-bron.js
 script/02-handtekening.js
 kern:script/beeldzoom.js
+kern:script/bijwerken.js
 script/02-fotobewerken.js
 script/03-auto-redial.js
 script/04-whatsapp-backup.js

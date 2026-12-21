@@ -2673,7 +2673,7 @@ brug `updVanzelf`/`updVanzelfZet`; register `update.vanzelf`, `update.wifi`). St
 het instellingenbestand `update_keuze` (gaat mee in backups; `update` zelf is toestand van deze installatie). Is er een
 nieuwe app die nog niet klaarstaat, dan downloadt `Updater.downloadVanzelf` hem met precies dezelfde controles als
 Installeren (ondertekende updatelijst, controlegetal) en zet hem klaar; **installeren doet Rene altijd zelf** (de balk:
-"Versie X is gedownload; tik op Installeren"). Na een controle met de app open (`UpdateController.vanzelf`, voortgang in
+"Versie X is gedownload; tik op Installeren"). Na een controle met de app open (`Bijwerken.vanzelf` in de kern, voortgang in
 de balk) en eens per dag in `Care.daily`. Niet zonder netwerk, niet op mobiele data als Alleen via wifi aan staat
 (`Updater.magVanzelf`, zuiver; alleen een wifi- of kabelnetwerk zonder datalimiet telt, een VPN niet: `betaaldNet`), niet
 in de Play-versie. Mislukt het, dan blijft hij gewoon beschikbaar en wacht vanzelf downloaden `PAUZE_NA_FOUT_MS`

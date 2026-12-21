@@ -1,5 +1,6 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Bijwerken;
 import nl.rene.kern.Logboek;
 import nl.rene.kern.Statistiek;
 
@@ -108,7 +109,7 @@ public class Care extends JobService {
         if (veilig) DnsWacht.naHerstart(c); // de Servercontrole stond aan maar draait niet (bijv. door Android gestopt): weer aan
         if (veilig) try { BeveiligingRapport.dagelijks(c); } catch (Throwable t) { App.log(c, "VEILIG", "scanrapport mislukt (" + t.getClass().getSimpleName() + ")"); }
         // Een nieuwe app alvast downloaden, ook als Tools niet open is (Nieuwe app vanzelf downloaden; alleen downloaden)
-        try { UpdateController.vanzelfHier(c, ""); } catch (Throwable t) { App.log(c, "UPDATE", "vanzelf downloaden mislukt (" + t.getClass().getSimpleName() + ")"); }
+        try { Bijwerken.vanzelfHier(c, ""); } catch (Throwable t) { App.log(c, "UPDATE", "vanzelf downloaden mislukt (" + t.getClass().getSimpleName() + ")"); }
     }
 
     // ---------- batterij ----------

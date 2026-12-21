@@ -22,7 +22,10 @@ repository kan worden, of dat een andere app hem kan overnemen.
 
 ## Contract met de app (interface)
 - `kernApp` (in `basis.js`), door de app ingevuld: `scherm()` (het open scherm), `toon(naam)`, `ga(naam)` (met
-  terug naar waar je was), `terug()`, `ouder(naam)` (het scherm erboven) en `balken()` (systeembalken opnieuw kleuren).
+  terug naar waar je was), `terug()`, `ouder(naam)` (het scherm erboven) en `balken()` (systeembalken opnieuw kleuren);
+  voor bijwerken (`script/bijwerken.js`, sinds 2.5.0) `versie()`, `updBalk(tekst, procent, knop)`, `updControle(tekst)`
+  en `updInterface(handmatig)`, en een element `#upd-live` (aria-live) als de app dat heeft. Java: `Bijwerken.melder(…)`
+  stuurt de uitkomst naar `window.onUpdateStatus`.
 - `kernHaak(naam, fn)` / `kernMeld(naam, …)`: de kern meldt iets, de app haakt erop in. Nu: `venster` (een venster
   gaat open), `regio` (regio of taal veranderde).
 - `kernWsSkip(…sleutels)`: sleutels van `store` die niet mee gaan in de backup.

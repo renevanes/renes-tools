@@ -1,5 +1,15 @@
 # Wijzigingen van de kern
 
+## 2.5.0 (21-12-2026)
+- Bijwerken en Wat is er nieuw in de kern (wens van Rene: de eerste stap van de apps naar de kern). Java
+  `Bijwerken`: controleren (`controleer`), vanzelf kijken bij openen (`kijkVanzelf`, keuze `kijken` altijd/wifi/met de hand
+  in `Updater.KEUZE`), vanzelf downloaden (`vanzelf`, `vanzelfHier`) en installeren (`installeer`), elk op een eigen draad;
+  de app geeft `Bijwerken.melder(…)` (de uitkomst als JSON naar `onUpdateStatus`) en eventueel `rechtVragen(…)`.
+  Interface `script/bijwerken.js`: de updatebalk (`onUpdateStatus`, `checkUpdates`, `installUpdate`, stappen, teksten,
+  waakhond) en `kernNieuw(lijst, gezien, max)` (Wat is er nieuw, beide lijstvormen). Tekenen doet de app via `kernApp`:
+  `versie`, `updBalk`, `updControle`, `updInterface`. Tools gebruikt het zelf (`UpdateController` is weg). Alleen
+  toevoegingen: het contract blijft.
+
 ## 2.4.0 (21-12-2026)
 - Geen vaste naam "Tools" meer in de Java van de kern (gevonden bij de overstap van Spelletjes): `Kern.naam(String)`
   (de app geeft haar naam als ze geen `Kern.Omgeving` heeft; anders die van de omgeving, anders "App") voor het

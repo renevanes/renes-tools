@@ -15,3 +15,4 @@ script/taal.js
 script/thema.js
 script/patronen.js
 script/beeldzoom.js
+script/bijwerken.js

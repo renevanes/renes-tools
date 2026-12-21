@@ -9,6 +9,7 @@ import nl.rene.kern.Statistiek;
 
 import nl.rene.kern.Lock;
 
+import nl.rene.kern.Bijwerken;
 import nl.rene.kern.Updater;
 import nl.rene.kern.WebStart;
 
@@ -187,6 +188,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     private long coverSeq = 0;
     /** De app zoals hij nu draait (voor meldingen van buitenaf, bijv. de widget). */
     static volatile MainActivity live;
+    /** Het venster dat het laatst in beeld kwam (ook een losse app): voor de uitkomst van een update als live er niet is. */
+    private static volatile java.lang.ref.WeakReference<MainActivity> laatst = new java.lang.ref.WeakReference<>(null);
     /** Alle open vensters van de app: de gewone app en losse apps (SoloActivity). */
     private static final java.util.Set<MainActivity> ALL = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<MainActivity, Boolean>());
     /** Losse app: welke tool (anders null). Dan geen app-slot en alleen de schermen van die tool. */
@@ -1122,6 +1125,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     @Override
     protected void onResume() {
         super.onResume();
+        laatst = new java.lang.ref.WeakReference<>(this);
         try { PodcastService.wakkerTeken(); } catch (Throwable ignored) { } // Tools geopend: een teken dat Rene wakker is (misschien gemist)
         visible = true; zichtbaar = true; masterForeground=true; eigenScherm = false; // een doorzichtig eigen scherm (zonder onStop) telt daarna niet meer
         if(masterPickUntil!=0){
@@ -1137,14 +1141,13 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         try { GebruikLive.start(getApplicationContext()); } catch (Throwable ignored) { }
         if (isSolo()) return; // updates regelt de gewone app
         // Automatisch op updates controleren, hooguit eens per 30 minuten (de Play-versie krijgt ze via Google Play).
-        long last = Updater.prefs(this).getLong("lastCheck", 0);
-        if (!Updater.viaPlay(this) && System.currentTimeMillis() - last > 30 * 60 * 1000L) checkUpdates(false);
+        Bijwerken.kijkVanzelf(this);
         // Een onderbroken download van een AI-model vanzelf laten verdergaan (als het netwerk nu mag)
         final Context appCtx = getApplicationContext();
         new Thread(() -> { try { LocalAi.resumeDownloads(appCtx); } catch (Throwable ignored) { } }, "ai-resume").start();
     }
 
-    private void checkUpdates(final boolean manual) { UpdateController.check(this, manual); }
+    private void checkUpdates(final boolean manual) { Bijwerken.controleer(this, manual); }
 
     /** Tekstgrootte: zelf gekozen percentage, of (0) die van de telefoon volgen. */
     static int textZoom(Context c) {
@@ -1174,20 +1177,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         h.post(() -> { if (web != null) web.evaluateJavascript(code, null); });
     }
 
-    /**
-     * Voortgang van een update naar de pagina (onUpdateStatus met state "progress"), hooguit 5 keer per seconde.
-     * Naar de app zoals hij nu draait (live): wordt het venster tussendoor opnieuw gemaakt, dan komt het daar aan.
-     * Elke aanroep heeft zijn eigen Throttle, gebruikt door één thread.
-     */
-    static Updater.Progress progressTo(String kind) {
-        return new Updater.Throttle((ph, done, total) -> {
-            try { updateStatus(new JSONObject().put("state", "progress").put("kind", kind).put("phase", ph).put("done", done).put("total", total).toString()); }
-            catch (Exception ignored) { }
-        }, 200, System::currentTimeMillis);
-    }
-
     /** Uitkomst van een update naar de app zoals hij nu draait. */
-    static void updateStatus(String json) { MainActivity m = live; if (m != null) m.js("onUpdateStatus", json); }
+    static void updateStatus(String json) { MainActivity m = live; if (m == null) m = laatst.get(); if (m != null) m.js("onUpdateStatus", json); }
 
     /** Volume veranderd (buiten dispatchKeyEvent, bijv. koptelefoon, Android-schuif of VolumeProvider): meteen naar elke zichtbare interface (ook losse apps). */
     static void volumeStatus(int n, int max) {
@@ -1933,7 +1924,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             });
         }
 
-        @JavascriptInterface public void installUpdate() { UpdateController.install(ctx); }
+        @JavascriptInterface public void installUpdate() { Bijwerken.installeer(ctx); }
 
         @JavascriptInterface public String permissions() { return a.permissionState(); }
         @JavascriptInterface public void requestPermissions() { a.h.post(a::requestRedialPermissions); }

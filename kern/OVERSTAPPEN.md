@@ -35,9 +35,11 @@ repository; Tools zelf verandert er niet door.
    de sleutel waarmee de APK ondertekend is; de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
    in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).
 7. **Wat de app zelf maakt** (zit in 2.0.0 nog niet in de kern; voorbeeld in Tools, namen vrij te kiezen):
-   - Bijwerken: een klein stuk Java dat `Updater` aanroept (Tools: `UpdateController`, brug `checkUpdates`,
-     `installUpdate`, `updVanzelf`/`updVanzelfZet`) en de knoppen en Wat is er nieuw in de interface (Tools:
-     `web/src/script/27-…`, `28-versie-updates.js`; de kern geeft `seenVersion`).
+   - Bijwerken (sinds 2.5.0 in de kern): geef bij het starten `Bijwerken.melder(json -> …)` (naar `window.onUpdateStatus`
+     van de pagina) en eventueel `Bijwerken.rechtVragen(…)`; de brug roept `Bijwerken.controleer`, `installeer` en bij
+     openen `kijkVanzelf` aan (Tools: brug `checkUpdates`, `installUpdate`). In de interface tekent de app de balk via
+     `kernApp.updBalk`, `updControle`, `updInterface` en `versie` (`script/bijwerken.js`); Wat is er nieuw: `kernNieuw`
+     geeft de versies sinds de vorige keer, het venster maakt de app (Tools: `web/src/script/27-…`, `28-versie-updates.js`).
    - App-slot: alleen als de app een slot wil. Het slotscherm `#lockscr` uit de vensters roept `Android.lockUnlock()`
      aan; het script dat het toont en het cijferblok vult (Tools: `26-app-slot.js`) en de brug rond `Lock` (Tools:
      `lockState`, `lockUnlock`, `lockBio`, `lockTryCode` in `MainActivity`) maakt de app zelf. Spelletjes heeft geen slot
