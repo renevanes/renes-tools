@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.436",
-  "versionCode": 437,
-  "nativeLevel": 365,
+  "versionName": "1.437",
+  "versionCode": 438,
+  "nativeLevel": 366,
   "web": "index.html",
-  "webSha256": "04b2ec7c6070498e78f2cc959b0406068d2c1bcbb3b371bdbf5bbb2ab61c420c",
+  "webSha256": "5b7b8acaf37cfc7c0b05123b27b85e839f24e09a0079f380eb6fec0ba8a3a75f",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "1aa30dbdbbb873dde9d14d7e27346dffb00a9f921803f39c24dafa84e89996f7",
+  "apkSha256": "b620e476b33d88ad8e6828da5c413dbed5544602ae37b3c1d0a9acfac1b173b7",
   "apkBytes": 34193863,
   "changelog": [
+    {
+      "version": "1.437",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
+      ]
+    },
     {
       "version": "1.436",
       "date": "2026-12-21",
@@ -142,15 +149,8 @@
       "changes": [
         "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat andere apps het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
       ]
-    },
-    {
-      "version": "1.417",
-      "date": "2026-12-19",
-      "changes": [
-        "Radiogids: het weekschema dat je zelf invulde is weg. De gids toont nu de uitzendingen van BNR (Omny) en onder Opname ga je met één tik 5, 15 of 30 minuten (of langer) terug, of terug naar live."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-437-1aa30dbdbbb8.apk",
-  "webSig2": "D7v0oUyEmiFbx5Bg3mbiLsbLn3+UhGr6hfapVcOSOu+41ld5q3s8y7Yd4Z3BrmwnjErIaMpaWL10OZjxoG0ceVu0JWDZE3GZ9y5UbHTqOpnC57CclQtGi1+EE1vSaTkXhCCeg93cxvy6XvEOwNLYoxeS8lmtE/pp2IdoNc/Vql7XKCQc8og9cEFO8Ew0MeZ0tRJS5zZ+KEdRBJsC+Zs+jXCSCCBkLMXd1hLfv4esKsCRHCsu1dcHv69M7wY1M6RJD4qUVn4/Ok4o9G8m/LqnkNKuJ5Ots0m5TebjHKRHWxQbktUC6zRcrYtDDs+EtrW+tSGv3752BO1523wW2Gox6SSg2zULfFYjuHAFvRHbG6LatfPwBuQ/cH6c0XpAySLji1a0WlwHiOnNB9rSQ8R3UVoDTYNC2/v66YQ6mk6zmY05xs62Zn5593Y5V2NkRc4OZ2UYf8XofSBERwrj+TXoLhqeRv7rUtl9s7GvYdEJIJaUegnpNs6302rrRIIZCI52"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-438-b620e476b33d.apk",
+  "webSig2": "ESy7mgVSQP/jYAtmmmtlmvLTvsnXnE84J3BbXYARxZLNIYxnOqZbHDt+3TxStmV421w7U5gw+JWvvgbvNtEJzH7mw5IAqgMbAK09T5hEDDEoODZ8MvZFm2efwMK97MdS9wfJXqlTvWGH6CM/TvGbfaYyVjyrY1xXsWe53y/qemMf+phF0UPavoB7eF7WSE49HVqGBBz65CA+V81kKv4cKxb2fHxDP8UZ8ZVcRffV5mJF+I9IVTnkEDCTzXxOgtZ6FjfGIwkUhE6nLwrBPJuN7AitZWz7bc48Io3h7J5tCOZSdexVcTHcyOYF8mFf4X2qOEJAgOkWX0UKASw1blNk8L3+DGRfs/+1eyp1CPpn3j8YokR5dGiYh1B3lXmar/hLYAsZ7QjFMoxT1tymTCUQ4k39wsUEqBsV0QlUtq0/hzDTs6xgf4WL3zbvOsKsk0XS2qWkLNODH+aMaOEba4+ZJ8Has0JgVdhDQfeUB4RTFKfxqFwFth4dmo0K4I+QpiW9"
 }

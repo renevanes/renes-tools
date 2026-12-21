@@ -1,7 +1,12 @@
 # Wijzigingen van de kern
 
+## 2.5.0 (21-12-2026)
+- Weergave, de WebView: `Weergave` (de veilige instellingen voor de eigen interface, `eigenPagina`, en `gestopt` voor
+  onRenderProcessGone), `WeergaveBewaking` (vastgelopen weergave, Android 10+) en `BeeldControle` (leeg scherm herkennen,
+  Android 8+) komen uit Tools naar de kern. Alleen toevoegingen; Tools gebruikt ze en werkt hetzelfde.
+
 ## 2.4.0 (21-12-2026)
-- Geen vaste naam "Tools" meer in de Java van de kern (gevonden bij de overstap van Spelletjes): `Kern.naam(String)`
+- Geen vaste naam "Tools" meer in de Java van de kern (gevonden bij de overstap van een andere app): `Kern.naam(String)`
   (de app geeft haar naam als ze geen `Kern.Omgeving` heeft; anders die van de omgeving, anders "App") voor het
   slotscherm en het logcat-label van `Opstart` (`Opstart.tag()`: naam + "Start", bij Tools nog steeds `ToolsStart`;
   `Opstart.TAG` blijft, verouderd). De wakelock van `Doorwerken` heet naar het pakket, `Lock.CHALLENGE` en de opmerking
