@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.439",
-  "versionCode": 440,
-  "nativeLevel": 367,
+  "versionName": "1.440",
+  "versionCode": 441,
+  "nativeLevel": 368,
   "web": "index.html",
-  "webSha256": "2bc0cfda5b3bc0c109febb3ef1753b1bd5638cc60d721194ea2777ecb822e2a8",
+  "webSha256": "4424586e9c18e14a0a6ca3cb472ba74dfc9659a9433a51e50b938cb86aec8984",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "eb6f9798bd1c3ebc0e410561c52378609d7f6af6a2123f70a066141c40eb26fd",
+  "apkSha256": "7c0b73889e0d99fc56eed682e737462c9f810235fe1390f746f3144b5263f6ec",
   "apkBytes": 34197959,
   "changelog": [
+    {
+      "version": "1.440",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: de themakeuze en het opstartscherm in de kleur van het thema zitten nu in de gedeelde basis, zodat andere apps ze kunnen hergebruiken; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.439",
       "date": "2026-12-21",
@@ -146,15 +153,8 @@
       "changes": [
         "Achter de schermen: het doorwerken op de achtergrond en de voortgangsbalk horen nu bij de gedeelde basis (kern 1.2.0); je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.420",
-      "date": "2026-12-19",
-      "changes": [
-        "Onder de motorkap: het vertalen in de app hoort nu bij de gedeelde basis (kern 1.1.0); je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-440-eb6f9798bd1c.apk",
-  "webSig2": "BgaNoSlYbflaVItsmgIN8xZUuy3YPCJz+i/DHp6BhG/6FwO+PQRIt70sm9Qh2UeCNcr7PZ34MVD0nL8Zyrx9fmUVFLWRDjEspDPgwR9oaneWOkR0tvviR00Yc+CXMcC5mEHDNepLVZD3vMMWVEwbnlWh7JljOtdk8tR72PIggb0miZFelp+L+L2zPjUfmvDJSGAnccL1glh+iPIfau4trs3o+EOZ+2SuN44yVcspCBko07E2X2xEq4vtSQVvH/04PS9Yyrn0D5t4A5K6FS9V8K3p1VcwDXJz5vWRmOwuCoyV3laPOmxIfxkpsUaMlaAV0ACQIQO+cj83X+M0lBZZr1UDuJLxT8/5Ex8dY4OVzPlc+O2vajWAU/H6e0RGPlslsIXaxX/osvdzDPHcnNwZG8tAZrJr9I5xDiupg/m/7GSzUlqmL5WYK5o15vcyo6fNQon1lzRAehQVbYWDM8aJsHnyx0eiCYNRg9EfB5XmhVEgMhrt/f9xJKMprhwd3LB+"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-441-7c0b73889e0d.apk",
+  "webSig2": "Xzj6x0cl85/HExaIOjt9izOhbb/ujo3r6U1p3NjwYf1ElMDwmZWHT8kR7Sm45bDIX3XOmCUYEyAY1WQCwhz50M0S21JZ09QIEL4Pj361sX/rc+4PwYvVNyhVz4LHYjgm8YJS6mJheQ+XCVhtKbZ6UsRiXy9RX+7GvcubRRXJbm3TDKZ4cD5TuEXl32LiEUmbOa741vk+KoqYTLgALy+TQ3Pb9hWrphFiSfT7S5xKcNluqqXrvbe3o3YgFZOOuDQGGbIfcHCW35gXvzpbAGWOf3dSrbzuUU+CdFD0LXTCLs42YJeJc6PUePlhG31aJELadYfNfGJj+i7anTuqqtP8Ibfwpsv1OjSM1PH6sXS8oWfKnZArPerM2PYqS4X3HsCcWuB6Ikohgq49UmQiM16cDsplnYReOHlfkMh7FGkd/mEalT1eQYM6VpyaeDdhWz0OKzV7GOCDsrut9qhHeHmpbNiGedXYwv8G6qzxPKGDPYz+MhloO16xMr4xSFoMb24J"
 }
