@@ -4,7 +4,7 @@ import android.content.Context;
 import org.json.JSONObject;
 
 /**
- * Bijwerken voor elke app (kern 2.6.0): controleren, vanzelf downloaden en installeren, elk op een eigen draad, met
+ * Bijwerken voor elke app (kern 2.7.0): controleren, vanzelf downloaden en installeren, elk op een eigen draad, met
  * de uitkomst en de voortgang als JSON naar de interface (kern/web/script/bijwerken.js, {@code onUpdateStatus}).
  * De app geeft bij het starten één {@link Melder} (die de JSON naar de pagina stuurt die nu draait) en eventueel wat
  * er moet gebeuren als Android het recht om te installeren nog niet gaf ({@link #rechtVragen}).

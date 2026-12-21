@@ -2,7 +2,7 @@ package nl.rene.kern;
 
 import org.json.JSONObject;
 
-/** Bijwerken (kern 2.6.0): wanneer vanzelf kijken, en wat de interface hoort na vanzelf downloaden en installeren. */
+/** Bijwerken (kern 2.7.0): wanneer vanzelf kijken, en wat de interface hoort na vanzelf downloaden en installeren. */
 public class BijwerkenTest {
     static void check(boolean ok, String reason) { if (!ok) throw new AssertionError(reason); }
     public static void main(String[] args) throws Exception {

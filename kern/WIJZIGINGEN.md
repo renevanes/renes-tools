@@ -1,6 +1,6 @@
 # Wijzigingen van de kern
 
-## 2.6.0 (21-12-2026)
+## 2.7.0 (21-12-2026)
 - Bijwerken en Wat is er nieuw in de kern (wens van Rene: de eerste stap van de apps naar de kern). Java
   `Bijwerken`: controleren (`controleer`), vanzelf kijken bij openen (`kijkVanzelf`, keuze `kijken` altijd/wifi/met de hand
   in `Updater.KEUZE`), vanzelf downloaden (`vanzelf`, `vanzelfHier`) en installeren (`installeer`), elk op een eigen draad;
@@ -9,6 +9,12 @@
   waakhond) en `kernNieuw(lijst, gezien, max)` (Wat is er nieuw, beide lijstvormen). Tekenen doet de app via `kernApp`:
   `versie`, `updBalk`, `updControle`, `updInterface`. Tools gebruikt het zelf (`UpdateController` is weg). Alleen
   toevoegingen: het contract blijft.
+
+## 2.6.0 (21-12-2026)
+- Thema aan de kant van Java: `ThemaKeuze` (wat `thema.js` met `Android.themeSet` doorgeeft gecontroleerd bewaren, en
+  daaruit donker of licht, ook vóórdat de interface draait) en `Nachtstand` (het opstartscherm van Android, Android 12+,
+  in de kleur van het thema van de app, ook bij een automatische wissel; de app geeft de ontvanger van de wekker). Kwamen
+  uit Tools; de kleuren blijven in de app. Alleen toevoegingen; Tools gebruikt ze en werkt hetzelfde.
 
 ## 2.5.0 (21-12-2026)
 - Weergave, de WebView: `Weergave` (de veilige instellingen voor de eigen interface, `eigenPagina`, en `gestopt` voor
