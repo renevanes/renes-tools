@@ -45,6 +45,9 @@ final class AllBackup {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("allbackup", Context.MODE_PRIVATE); }
 
+    /** De backup-controle met een proef-terugzetten, nu (met de hand vanuit de interface; zie {@link BackupControle}). */
+    static org.json.JSONObject controle(Context c) { return BackupControle.backupCheck(c); }
+
     /** Oude backups vanzelf opruimen: standaard aan (wens van Rene); zelf uitgezet blijft uit. */
     static boolean rotateOn(Context c) { return prefs(c).getBoolean("rotate", true); }
 

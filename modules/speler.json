@@ -28,7 +28,9 @@
     "DoorBellen",
     "Avondmodus",
     "AvondTile",
-    "AacWriter"
+    "AacWriter",
+    "SpelerHaak"
   ],
+  "haak": "SpelerHaak",
   "play": true
 }

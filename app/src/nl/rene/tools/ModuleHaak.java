@@ -5,6 +5,9 @@ import nl.rene.kern.Updater;
 import android.content.Context;
 import android.content.Intent;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 /**
  * Haken van een toepassing in de basis (modules ontvlechten, fase 1; wens van Rene, 20-12-2026: toepassingen als losse
  * onderdelen). De basis (opstarten, wekkers na een herstart, terugzetten, toepassingen aan of uit) roept niet meer zelf
@@ -54,4 +57,26 @@ abstract class ModuleHaak {
 
     /** Loopt er iets wat niet tegelijk met terugzetten mag? Dan een korte omschrijving erbij ("een backup"). */
     void bezig(java.util.List<String> wat) { }
+
+    /** Dagelijks onderhoud ({@link Care}): wat eens per dag, week of maand moet gebeuren (kijkt zelf of het aan de beurt is). */
+    void dagelijks(Context c) throws Exception { }
+
+    /** "Sinds gisteravond" op het startscherm ({@link Care#overnight}): wat er na {@code sinds} gebeurde, in {@code o}. */
+    void sindsGezien(Context c, long sinds, JSONObject o) throws Exception { }
+
+    /** Toestemmingen en instellingen van Android die na terugzetten niet terugkomen ({@link Herstel#perms}): id → aan. */
+    void toestemmingen(Context c, JSONObject o) throws Exception { }
+
+    /** Grote modellen die er nu zijn, onder een eigen sleutel in {@code m} (gaat mee in een backup, zie {@link Herstel}). */
+    void modellen(Context c, JSONObject m) throws Exception { }
+
+    /** Na terugzetten: de modellen van deze haak in {@code m} die er nog niet zijn opnieuw ophalen. Daarna staat in {@code m}
+     *  alleen wat nog moet komen; een fout bij het starten gaat naar {@code o} ("modelErr"). */
+    void modellenHervatten(Context c, JSONObject m, JSONObject o) throws Exception { }
+
+    /** De namen van de modellen van deze haak in {@code m} (het lijstje na terugzetten); geeft hun grootte samen. */
+    long modellenNamen(JSONObject m, JSONArray namen) throws Exception { return 0; }
+
+    /** Waarom modellen nu niet gedownload worden (Alleen via wifi, geen netwerk), of null. */
+    String modellenWacht(Context c) throws Exception { return null; }
 }

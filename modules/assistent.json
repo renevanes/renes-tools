@@ -28,7 +28,9 @@
     "OpdrachtAssist",
     "OpdrachtTile",
     "OpdrachtWidget",
-    "EmbedVoorApps"
+    "EmbedVoorApps",
+    "AssistentHaak"
   ],
+  "haak": "AssistentHaak",
   "play": false
 }

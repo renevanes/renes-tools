@@ -50,16 +50,17 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
   `Planning` (een vast moment per dag, week of maand; was allemaal in `Facturen`) en `InlogTerug` (de terugkeer na
   inloggen in de browser, was `Spotify.awaitCode` en `McpAuth.Termijn`/`terug`). Deel 4: de haken (hieronder).
 - Haken (`ModuleHaak`, veld `haak`): de basis roept bij wekkers, opstarten na een herstart, een andere tijdzone,
-  terugzetten en het aan- of uitzetten van een toepassing geen toepassing meer zelf aan, maar loopt `ModuleHaak.alle()`
-  langs (`AlarmReceiver`, `Herstel`). Een module die daar iets moet doen, heeft één klasse `<Naam>Haak extends ModuleHaak`
+  terugzetten, het aan- of uitzetten van een toepassing en het dagelijkse onderhoud geen toepassing meer zelf aan, maar
+  loopt `ModuleHaak.alle()` langs (`AlarmReceiver`, `Herstel`, `Care`). Een module die daar iets moet doen, heeft één klasse `<Naam>Haak extends ModuleHaak`
   (alleen de methoden die ze nodig heeft: `voorOntgrendelen`, `wekker`, `naHerstart`, `wekkers`, `tijdzone`, `plannen`,
-  `naWissel`, `bezig`) en noemt die bij `haak` in haar blad. `tools/modules-haken.py` maakt daaruit bij het bouwen
+  `naWissel`, `bezig`; deel 5: `dagelijks` (Care), `sindsGezien` (Sinds gisteravond), en na terugzetten `toestemmingen`
+  en de modellen `modellen`/`modellenHervatten`/`modellenNamen`/`modellenWacht`) en noemt die bij `haak` in haar blad. `tools/modules-haken.py` maakt daaruit bij het bouwen
   `ModuleHaken.java` (`build.sh`, `build-play.sh`, `tests/cloudsessie/java-bouwen.sh`); de basis noemt de haken dus niet.
   Een fout in één haak houdt de andere niet tegen (per haak `Throwable` gevangen, in het logboek alleen module en soort
   fout). Wat alleen in de volledige versie hoort, kijkt in de haak zelf met `play(c)`; of de toepassing aan staat met
   `Modules.aan(c, id)`. `tests/modules/controle.py` kijkt of de haak bestaat, bij die module hoort en `ModuleHaak`
   uitbreidt (en of elke uitbreiding in een blad staat); `ModulesTest` of de gemaakte lijst klopt. Nog te doen: de andere
-  plekken in de basis (`MainActivity`, de brug, `NotifCenter`, backups).
+  plekken in de basis (`MainActivity`, de brug, `NotifCenter`, het terugzetten zelf in `Herstel`, backups).
 - Patronen met `*` (`Ai*`, `Pdf*`, `Master*`, `Sleep*`, `Facturen*`, `Podcast*`) nemen nieuwe klassen
   stil mee; voor fase 1 eventueel vervangen door vaste namen.
 - Fase 1, scherm Toepassingen (Instellingen → Toepassingen, `92-toepassingen.js`, Java `Modules`): elke module met

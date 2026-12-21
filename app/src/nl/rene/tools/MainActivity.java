@@ -2466,7 +2466,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         }
         @JavascriptInterface public String backupCheckLast() { return Care.prefs(ctx).getString("check", "{}"); }
         @JavascriptInterface public void backupCheckRun() {
-            new Thread(App.veilig(() -> a.js("onBackupCheck", Care.backupCheck(ctx).toString())), "backup-check").start();
+            new Thread(App.veilig(() -> a.js("onBackupCheck", AllBackup.controle(ctx).toString())), "backup-check").start();
         }
         @JavascriptInterface public String historyStamp() { return NotificationHistory.stamp(ctx); }
         @JavascriptInterface public String historyListBy(String query, String pkg, int limit) {
