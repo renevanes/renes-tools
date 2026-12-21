@@ -1,1 +1,0 @@
-Onder de motorkap: wekkers, opnieuw plannen na een herstart en het aan- of uitzetten van toepassingen lopen nu via een vaste haak per toepassing (stap naar losse toepassingen); je merkt er niets van.
