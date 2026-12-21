@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
       await p.click('#tile-notes');
       await p.waitForTimeout(150);
       assert.equal(await p.isVisible('#note-compose'), true, 'schrijfveld staat op het overzicht');
-      assert.equal(await p.getAttribute('#s-notes .fab', 'aria-label'), 'Nieuwe lijst');
+      assert.equal(await p.getAttribute('#s-notes .fab', 'aria-label'), 'Nieuw: lijst');
       const before = await count();
       await p.fill('#note-quick', '   \n  ');
       await p.click('#note-quick-save');

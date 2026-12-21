@@ -254,7 +254,7 @@ function newNote(kind, parent){
 }
 /* Knop Nieuw (wens van Rene, 21-12-2026): een tik maakt wat Rene als standaard koos (store noteNieuw: list of note),
    het pijltje ernaast (of lang drukken) toont alles wat je kunt maken en waar je de standaard kiest. */
-const NOTE_NIEUW = { list: ['Lijst', 'Nieuwe lijst', 'notes'], note: ['Notitie', 'Nieuwe notitie', 'document'] };
+const NOTE_NIEUW = { list: ['Lijst', 'Nieuw: lijst', 'Nieuw maakt nu een lijst'], note: ['Notitie', 'Nieuw: notitie', 'Nieuw maakt nu een notitie'] };
 function noteNieuwSoort(){ return store.get('noteNieuw') === 'note' ? 'note' : 'list'; }
 function noteNieuwKnop(){
   const b = $('#note-new'); if (!b) return;
@@ -262,8 +262,8 @@ function noteNieuwKnop(){
   b.setAttribute('aria-label', t(d[1]));
   b.title = t(d[1]);
 }
-function noteNieuwTik(){ if (Date.now() - noteNieuwLang < 700) return; newNote(noteNieuwSoort()); }
-function noteNieuwZet(k){ store.set('noteNieuw', k); noteNieuwKnop(); toast(t('Nieuw maakt nu: {wat}', { wat: t(NOTE_NIEUW[k][0]).toLowerCase() })); }
+function noteNieuwTik(){ if (noteNieuwLang) { noteNieuwLang = false; return; } newNote(noteNieuwSoort()); }
+function noteNieuwZet(k){ store.set('noteNieuw', k); noteNieuwKnop(); toast(t(NOTE_NIEUW[k][2])); }
 function noteNieuwLijsten(){ return notesGet().filter(n => noteKind(n) === 'list'); }
 function noteNieuwMenu(){
   const std = noteNieuwSoort(), aan = k => ({ stand: k === std ? t('Standaard') : '' });
@@ -309,17 +309,18 @@ function noteNieuwSub(){
   zoek.oninput = teken;
   box.append(zoek, keuzes, hint); teken();
 }
-/* Lang drukken op Nieuw opent ook de keuzes. */
-let noteNieuwLang = 0;
+/* Lang drukken op Nieuw opent ook de keuzes; de klik die erna nog komt maakt dan niets (noteNieuwLang, precies één klik). */
+let noteNieuwLang = false;
 (function(){
   let tmr = null;
+  const op = e => e.target && e.target.closest && e.target.closest('#note-new');
   document.addEventListener('pointerdown', e => {
-    if (!e.target.closest || !e.target.closest('#note-new')) return;
-    clearTimeout(tmr); tmr = setTimeout(() => { noteNieuwLang = Date.now(); noteNieuwMenu(); }, 550);
+    if (!op(e)) return;
+    noteNieuwLang = false; clearTimeout(tmr); tmr = setTimeout(() => { noteNieuwLang = true; noteNieuwMenu(); }, 550);
   });
-  const stop = () => clearTimeout(tmr);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => document.addEventListener(n, stop, true));
-  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#note-new')) e.preventDefault(); });
+  const stop = e => { if (op(e)) clearTimeout(tmr); };
+  ['pointerup', 'pointercancel', 'pointerout'].forEach(n => document.addEventListener(n, stop, true));
+  document.addEventListener('contextmenu', e => { if (op(e)) e.preventDefault(); });
 })();
 function openNote(id, fresh){
   noteSplitClose();

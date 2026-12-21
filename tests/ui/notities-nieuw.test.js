@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
       await p.click('#tile-notes');
       await p.waitForTimeout(150);
       assert.equal((await p.textContent('#note-new')).trim(), '+ Nieuw');
-      assert.equal(await p.getAttribute('#note-new', 'aria-label'), 'Nieuwe lijst');
+      assert.equal(await p.getAttribute('#note-new', 'aria-label'), 'Nieuw: lijst');
       const kader = await p.locator('#note-new-keuze').boundingBox();
       assert.ok(kader.width >= 44 && kader.height >= 44, 'pijltje is groot genoeg om op te tikken');
 
@@ -62,7 +62,7 @@ const assert = require('node:assert/strict');
       assert.equal(await p.getAttribute('#sheet-acts button:text-is("Een tik op Nieuw maakt")', 'data-stand'), 'Notitie');
       assert.equal(await p.getAttribute('#sheet-acts button:text-is("Notitie")', 'data-stand'), 'Standaard');
       await p.evaluate(() => closeSheet());
-      assert.equal(await p.getAttribute('#note-new', 'aria-label'), 'Nieuwe notitie');
+      assert.equal(await p.getAttribute('#note-new', 'aria-label'), 'Nieuw: notitie');
       await p.click('#note-new');
       await p.waitForFunction(() => current === 'note');
       assert.equal(await p.evaluate(() => noteById(noteCur).kind), 'note');
@@ -80,6 +80,21 @@ const assert = require('node:assert/strict');
 
       console.log(scheme, 'errors', errors);
       await p.close();
+      // Losse app Notities: de sublijstkiezer gaat ook daar open
+      const q = await browser.newPage({viewport: {width: 390, height: 844}, colorScheme: scheme});
+      q.on('pageerror', e => errors.push(e.message));
+      await q.addInitScript(() => { window.__testSolo = 'notes'; });
+      await q.goto('file://' + require('path').join(__dirname, 'ui', 'index.html'));
+      await q.waitForTimeout(400);
+      await q.evaluate(() => { notesGet().push({ id: 'x1', kind: 'list', title: 'Klussen', text: '', items: [], updated: Date.now() }); renderNotes(); });
+      await q.click('#note-new-keuze');
+      await q.click('#sheet-acts button:text-is("Sublijst onder een lijst…")');
+      await q.waitForSelector('#sheet.on #note-sub-keuzes button');
+      await q.click('#note-sub-keuzes button:has-text("Klussen")');
+      await q.waitForFunction(() => current === 'note');
+      assert.equal(await q.evaluate(() => noteById(noteCur).parentNoteId), 'x1');
+      console.log(scheme, 'losse app errors', errors);
+      await q.close();
     }
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
