@@ -90,6 +90,11 @@ def main():
     app_java = ''.join(zonder_commentaar_java(tekst[p]) for p in java)
     w_app = woorden(app_web + app_java + ''.join(tekst[p] for p in res))
     w_tests = woorden(''.join(tekst[p] for p in java_tests + ui_tests) + tekst['web/src/script/01-testbrug.js'])
+    # haken van modules (veld "haak" in modules/*.json): de lijst ModuleHaken wordt pas bij het bouwen gemaakt
+    for b in bestanden('modules/*.json'):
+        h = re.search(r'"haak"\s*:\s*"(\w+)"', lees(b))
+        if h:
+            skip.add(h.group(1))
     rapport = {}
 
     # 1. JavaScript-functies

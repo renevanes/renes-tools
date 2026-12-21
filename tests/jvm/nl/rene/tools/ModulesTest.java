@@ -64,7 +64,7 @@ public class ModulesTest {
         check(SOORT.size() > 40 && "toepassing".equals(SOORT.get("podcasts")) && "basis".equals(SOORT.get("basis")), "modulebladen gelezen");
         File[] bron = BronCode.java();
         check(bron != null, "broncode gevonden");
-        Pattern gebruik = Pattern.compile("Modules\\.(?:aan|taakUit)\\([^;\"()]*\"([^\"]*)\"");
+        Pattern gebruik = Pattern.compile("Modules\\.(?:aan|taakUit)\\((?:[^;\"()]|\\([^;\"()]*\\))*\"([^\"]*)\"");
         int taken = 0;
         for (File f : bron) {
             String klasse = f.getName().replace(".java", ""), t = lees(f), eigen = moduleVan(klasse);
@@ -93,7 +93,9 @@ public class ModulesTest {
             String k = h.getClass().getSimpleName();
             check(h.id != null && SOORT.containsKey(h.id) && !"basis".equals(SOORT.get(h.id)) && h.id.equals(moduleVan(k)) && hids.add(h.id), k + ": haak van " + h.id);
         }
-        check(haken.length >= 25 && hids.contains("radio") && hids.contains("beveiliging"), "haken gevonden (" + haken.length + ")");
+        // Wie een haak weghaalt (ook uit het blad), moet hem hier ook weghalen: anders vallen wekkers of taken stil weg
+        String[] moetHaak = {"agenda", "apparaten", "automatiseringen", "backup", "beveiliging", "checkin", "contacten", "facturen", "gebruik", "locatie", "notities", "opnemen", "pakketten", "podcasts", "radio", "redial", "routes", "signalen", "skin", "slaappraat", "spotify", "stem", "toiletten", "vpn", "wachtwoordkluis", "whatsapp"};
+        for (String id : moetHaak) check(hids.contains(id), "haak van " + id + " staat in de lijst");
         haken[0] = null;
         check(ModuleHaak.alle()[0] != null, "de lijst van haken is niet van buiten te veranderen");
         // De basis noemt bij wekkers en terugzetten geen toepassing meer: dat doen hun haken
