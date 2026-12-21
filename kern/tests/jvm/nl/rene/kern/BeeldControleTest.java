@@ -40,11 +40,6 @@ public class BeeldControleTest {
         check("wit".equals(BeeldControle.kleurSoort(0xFFFFFFFF, 0xFF111619)), "wit");
         check("andere kleur".equals(BeeldControle.kleurSoort(0xFF8040C0, 0xFF111619)), "andere kleur");
 
-        // De pagina moet echt tekst tonen voordat de app ingrijpt (geen video, camera of lege pagina)
-        String js = MainActivity.LEEG_TEKST_JS;
-        check(js.contains("'player'") && js.contains(".screen.on") && js.contains("video"), "controle kijkt naar de speler, het open scherm en video");
-        check(MainActivity.LEEG_HERBOUW_PAUZE_MS >= 5 * 60_000L, "venster hooguit eens per vijf minuten opnieuw opbouwen");
-
         System.out.println(fails == 0 ? "Alles goed" : fails + " mislukt");
         if (fails > 0) System.exit(1);
     }

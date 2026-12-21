@@ -32,6 +32,10 @@ public class WeergaveTest {
                 check(s.contains("Weergave.eigenPagina("), f.getName() + ": WebView met de brug via Weergave.eigenPagina");
             }
         }
+        // Leeg scherm (Tools, met BeeldControle uit de kern): de pagina moet echt tekst tonen voordat de app ingrijpt
+        String js = MainActivity.LEEG_TEKST_JS;
+        check(js.contains("'player'") && js.contains(".screen.on") && js.contains("video"), "controle kijkt naar de speler, het open scherm en video");
+        check(MainActivity.LEEG_HERBOUW_PAUZE_MS >= 5 * 60_000L, "venster hooguit eens per vijf minuten opnieuw opbouwen");
         check(brug >= 2, "vensters met de brug gevonden (" + brug + ")");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("WeergaveTest: alles goed");
