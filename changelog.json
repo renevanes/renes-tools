@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.438",
+    "date": "2026-12-21",
+    "changes": [
+      "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
+    ]
+  },
+  {
     "version": "1.437",
     "date": "2026-12-21",
     "changes": [

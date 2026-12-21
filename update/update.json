@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.437",
-  "versionCode": 438,
+  "versionName": "1.438",
+  "versionCode": 439,
   "nativeLevel": 366,
   "web": "index.html",
-  "webSha256": "5b7b8acaf37cfc7c0b05123b27b85e839f24e09a0079f380eb6fec0ba8a3a75f",
+  "webSha256": "283a0283b210ebcb0409f660ac57b84d95891f09f04f9350685794065e8574c9",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "b620e476b33d88ad8e6828da5c413dbed5544602ae37b3c1d0a9acfac1b173b7",
-  "apkBytes": 34193863,
+  "apkSha256": "18153633e9483d0669201545816e19f8b83895f39177ace6358ae36d6a44eb60",
+  "apkBytes": 34197959,
   "changelog": [
+    {
+      "version": "1.438",
+      "date": "2026-12-21",
+      "changes": [
+        "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
+      ]
+    },
     {
       "version": "1.437",
       "date": "2026-12-21",
@@ -142,15 +149,8 @@
       "changes": [
         "Radio heeft een tabblad Gids: per favoriete zender zie je wat er nu is en wat hierna komt. Tik op een zender voor de programma's van vandaag (eerder, nu, straks); een eerder programma speel je af vanaf het begin in de opname, als hele uitzending (NPO Radio 1) of via de uitzendingen van BNR. De programmering komt van Oorboekje.nl."
       ]
-    },
-    {
-      "version": "1.418",
-      "date": "2026-12-19",
-      "changes": [
-        "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat andere apps het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-438-b620e476b33d.apk",
-  "webSig2": "ESy7mgVSQP/jYAtmmmtlmvLTvsnXnE84J3BbXYARxZLNIYxnOqZbHDt+3TxStmV421w7U5gw+JWvvgbvNtEJzH7mw5IAqgMbAK09T5hEDDEoODZ8MvZFm2efwMK97MdS9wfJXqlTvWGH6CM/TvGbfaYyVjyrY1xXsWe53y/qemMf+phF0UPavoB7eF7WSE49HVqGBBz65CA+V81kKv4cKxb2fHxDP8UZ8ZVcRffV5mJF+I9IVTnkEDCTzXxOgtZ6FjfGIwkUhE6nLwrBPJuN7AitZWz7bc48Io3h7J5tCOZSdexVcTHcyOYF8mFf4X2qOEJAgOkWX0UKASw1blNk8L3+DGRfs/+1eyp1CPpn3j8YokR5dGiYh1B3lXmar/hLYAsZ7QjFMoxT1tymTCUQ4k39wsUEqBsV0QlUtq0/hzDTs6xgf4WL3zbvOsKsk0XS2qWkLNODH+aMaOEba4+ZJ8Has0JgVdhDQfeUB4RTFKfxqFwFth4dmo0K4I+QpiW9"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-439-18153633e948.apk",
+  "webSig2": "sI2ULKA+ZzEJrA79mSsS2Ea5PzH85dhsTBvJcjpbggn4vtu3HK2r+nPbslurcdiU6gldy1nCRwAC85449uDzsc0IUuztW7PsK5PJ6ndSVNCxrXf/u0ckJNAeQc+iS0DikJVZ380BP6BMTkju5gmCLuWksYj5ZCpRWW5T0TrHV5Eist1pTIfULC6aRe9+jVhS3ubgIvbqhbon7n0IeD4toG0uTUuXzvq0/BHyi180ki605+4wPGQb/3U4+E12eNe09EarYaiay5BUOEi16Sc1whrJpq0NWlrJz7pFrNXYBUNegNeYg1BR9INgsw9KdS3zRpJuV3D18ISf5MG/EMA3W7NEoFKBb+faYO/9/iMyswW1Q9bM+SGXt2Sw33K1tN4Hjj4zYMLBHAcSvFjs+Yq2PjPXJ/0gL4dLsbzwgnpfv95KkRnWZef4F48EZsCfz+H77JloHsHBGarbynjGxpummx1/8bpC9dQOmpGPxSt5UCmhkn6hWpXvK/biM+XUoV7z"
 }
