@@ -1,1 +1,0 @@
-Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit.

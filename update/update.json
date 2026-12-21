@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.434",
-  "versionCode": 435,
-  "nativeLevel": 363,
+  "versionName": "1.435",
+  "versionCode": 436,
+  "nativeLevel": 364,
   "web": "index.html",
-  "webSha256": "de937e77c7d24a9aa3554e2ff197e8dfea469d4a45ebd8eab135da2aea452f47",
+  "webSha256": "54330b0b2a1494836e36cc5b200a7209351795afe29f3cfcaa52fd557a60af8f",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "a8669bcbdaa37fca4bea265a0990e8abc8cfc65350632cfc698f28bb24af9e21",
+  "apkSha256": "686f759e55160111cc4d1892fa8fdbebbd40ab1a6d3f207374c768c00081592a",
   "apkBytes": 34193863,
   "changelog": [
+    {
+      "version": "1.435",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit."
+      ]
+    },
     {
       "version": "1.434",
       "date": "2026-12-21",
@@ -142,17 +149,8 @@
       "changes": [
         "Klembord delen: scan de QR-code van de pagina ook met de gewone camera van je telefoon. Zet eenmalig aan dat Tools die link mag openen (Klembord delen → Instellingen → Gewone camera); Tools vraagt dan of je wilt verbinden."
       ]
-    },
-    {
-      "version": "1.415",
-      "date": "2026-12-19",
-      "changes": [
-        "Radio: nieuwe Radiogids per zender (⋯ bij een favoriet, het menu van Radio of de speler). Je vult zelf een weekschema in, en tikt op een programma om live te luisteren of terug te gaan naar het begin in de opname.",
-        "Radio: zelf kiezen hoe ver je terug kunt spoelen (30 minuten tot 3 uur, standaard een uur).",
-        "Radio: bij BNR Nieuwsradio de uitzendingen die BNR op Omny zet, om terug te luisteren in de speler."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-435-a8669bcbdaa3.apk",
-  "webSig2": "aDX+sdxFiLKl5lX4z0Elb0wPweqvvP51QNruHK2ha/aEW56Qn69GltjUNTrJd0ssiKss0251hwRYd6H6SbqBEEXShIVAo+t8oiCNTrqcwuT5LUbxFS3EL7l/1FfnYvpJt4ZJLm6kPqExdkNVXGyy4UDn6/QYHBSeAljjg8BLyA6uDtO4+MnTOqmWYA3Y0bAyxRFRfzSMYchsyeILD387I4Kd5lynRYCBpLkNkvyH6epcYFhBuMgboCu15Ns8JovWtiD+XfzVOkTOPSx5SWFSh6WrvOPZUQ+hcBXfNDaBC6vmH2dTfgqRCNIRcWns+wJdhwltLB2Ib+yBgJImx5RT6AqjUENkgqz2NmiHu+4tIJK6X+iuSzbO0ksW43tzd/mfQGqAw0MUHuIvV2Nu7QculSWZC9oc/1HzKPC5429pCh21m7fFJFWVK8amLwrpI+wLs74f8AaJBxKBtRAGZJECXyC2voCWdY9x9ErHk/dy3pJx35BUHMt+8gk9ulM8lGb1"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-436-686f759e5516.apk",
+  "webSig2": "eWwB3hMKkfXAHGnGvpCn6Nivhnw/Iznfd0o1STjIBHSBVelqvRzXI1lyGiP4YQJq4s8YOVrXLLPIhs0MQ4Rufwe+PAPF31UoVDcP+ZLiAB6CepSBIjxnlDytdH5O0bhSQmerhrWRsdUqCeWuODn3lL2M7+ZFW5bu0JZHS2PtlOkE1F6EOY5BpKDXaJN91+eMVjatS61DAHTQvs1kegr4brTci+qPWwiHbozcgorG7ND1F1BdB2rQzyib2ajXCJG7cwHdzinUG/WAE8znFgbAYkPcLflRZ3XDBWPIXfgAQPAXuzz9CqqXsqQoVyAFbiZegApkscvWPXht3253P0ttSjIU/ww3kXhHHuuz2exUmRpiOWpPA4MW7Qaswnjxruy6t6ZrDR0Wab1cAlGWxNiVqmbMry89tJ6lrCXlowwFqFDKkQlYtnsSNNHQZscZGtVwXuMPSTU/JuI72xAyyE9+6XnCZpt7o2vaG+j/I9He+uAlNvBLbrSmA0HmtjxodHrz"
 }

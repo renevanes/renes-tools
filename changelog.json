@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.435",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit."
+    ]
+  },
+  {
     "version": "1.434",
     "date": "2026-12-21",
     "changes": [
