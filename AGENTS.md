@@ -53,7 +53,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   andere repository alleen als Rene dat vraagt, en zeg het vooraf expliciet.
   **Weergave** (keuze van Rene, 21-12-2026: de techniek delen, elke app haar eigen look): de kern levert de werking
   (`kern/web/werking.css`, alleen kleuren uit de rollen in `kern/web/rollen.css`, en `kern/web/vooraf.html` voor het
-  thema vóór de eerste weergave); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
+  thema vóór de eerste weergave) en in Java de WebView-techniek (`Weergave.eigenPagina`, `Weergave.gestopt`,
+  `WeergaveBewaking`, `BeeldControle`, kern 2.4.0); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
   `web/src/ontwerp.css`. Opmaak voor een scherm van Tools hoort nooit in de kern (`tests/kern/controle.py`).
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
@@ -169,7 +170,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
   achtergrond samen in één regel. De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
-  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking`, Android 10+; een eigen klasse zodat
+  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
   MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
   focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
   venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,

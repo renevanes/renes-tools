@@ -1,4 +1,4 @@
-package nl.rene.tools;
+package nl.rene.kern;
 
 /** Leeg scherm herkennen: overal één kleur = leeg; tekst, een plaatje of een verloop = niet leeg. */
 public class BeeldControleTest {

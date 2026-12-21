@@ -1,5 +1,10 @@
 # Wijzigingen van de kern
 
+## 2.4.0 (21-12-2026)
+- Weergave, de WebView: `Weergave` (de veilige instellingen voor de eigen interface, `eigenPagina`, en `gestopt` voor
+  onRenderProcessGone), `WeergaveBewaking` (vastgelopen weergave, Android 10+) en `BeeldControle` (leeg scherm herkennen,
+  Android 8+) komen uit Tools naar de kern. Alleen toevoegingen; Tools gebruikt ze en werkt hetzelfde.
+
 ## 2.3.0 (21-12-2026)
 - Weergave: de kern levert de werking, de app de look (wens van Rene: "de techniek eronder delen, elke app zijn eigen
   look en feel"). Nieuw: `rollen.css` (de kleurrollen en twee vormrollen met standaardwaarden, licht en donker, en
