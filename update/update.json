@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.442",
-  "versionCode": 443,
-  "nativeLevel": 370,
+  "versionName": "1.443",
+  "versionCode": 444,
+  "nativeLevel": 371,
   "web": "index.html",
-  "webSha256": "d2e1604adfdc7f2fd463a85f82ea746dad33fe08f670f724b2bb1aed471118fa",
+  "webSha256": "e37be1fa8a47868617d791ca8968d99cf4a32b3b3c997129fe26600b1b38d9b8",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "9443783ab1c4afa306e0c965569ff07ca985da1051860d7d46b0896124aba45c",
-  "apkBytes": 34202055,
+  "apkSha256": "a17fb086ce46eaa940e1533ca96d513e56bd38616f1300528c40cfa0a831848b",
+  "apkBytes": 34206151,
   "changelog": [
+    {
+      "version": "1.443",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: het dagelijkse onderhoud (zoals de maandelijkse backup-controle), het overzicht Sinds gisteravond en het lijstje na terugzetten (toestemmingen en modellen) lopen nu ook via de vaste haak van elke toepassing; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.442",
       "date": "2026-12-21",
@@ -146,15 +153,8 @@
       "changes": [
         "Achter de schermen: het foutlogboek, de statistieken, Diagnose en Melden horen nu bij de gedeelde basis (kern 1.5.0); ze werken precies zoals eerst."
       ]
-    },
-    {
-      "version": "1.423",
-      "date": "2026-12-20",
-      "changes": [
-        "Achter de schermen: het app-slot hoort nu bij de gedeelde basis (kern 1.4.0); ontgrendelen werkt precies zoals eerst."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-443-9443783ab1c4.apk",
-  "webSig2": "TW2X0oz5OCYahz9kHq6g1eTsfDcMbIU9fR2RzDYY6xcDZUh1U/33RhtMdzQOyvhmV8X3WdVQA6YtVpuI9HGtj5FWSJPWlyoWvAwVDE7jAoUPSjSr1uQoFuJRY0owEH3tuEQZBYeMCsZr9fVxR+76atYWBrdVma8QBou5zde+JbF+ttQ+DIXHGDWvs9MCYgWUJWSzIA4gF7v1k0BqKhbWs+jmrVljkl8w0EiRuEf3V8wsYN41E4wJQA1rYtA/kkJxujvv7pOlMNAFsukZ+HZ00RXv46JCLuYtXL5X/4oyX1mgjQcs+ggksQLs5E99ut2ZLxVLdcHKDQzL0FFAnkbp7w17f38dI2eGenKzzRVP5BO+COhxmEPqimw4h1MSiUL3tufpho/u+ZxucRaQAPN1YNdId8ndLLmItKG4G9hPHyP9Cyk0QWQOLkJDXLqTAIjFc1P0ETELMIPd8/2tDlNzO5caDPq8JLdIPVkbB0DeVJFkvBV0vv5/aLExALN/oHJc"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-444-a17fb086ce46.apk",
+  "webSig2": "nff6Fe8aVc7txSA2tfisrWEopTBMmsYa5fw8z2OkM+fDisfvnnKxeiPOQdZ7bJuUtb3UfAh0ga99jy7u9DVI17ytsiUaDxek9lioCAw/nkNr58QBR3dmYqN2uSPl560++Fwc0M7qnKedBHdMdsAqYNbwc2GIR3nQEIOPHXKgNwLGZXxobc+wP/P/zoANmqPNiY8ks+7HuQj2eQIOL+8XqalYl8QVPM6B8+f7H4Rx8VX2J4fzVXxdb/YwrTf2bxoOzMfHALBPvSmWMw9pbP8L2UhhFNOoUSlU8IKhqF92q6mOE7+qVtQ0lcx08E9DCU/JhJZRd+ksP+EOkgk2BmN7uWKmKe/Bbdd3Djk18CyL+RiYWGGYY9ghvAxj9osd69tnldb5B1uxsqEkKRE8XG5LWhucyc+ib8miPDwfp2qFLyfPtZq4/hYC1MRrAq26jkSrQVm1RTuaBpWv/Rs98u/od319LuArTl3Wf+HR0WkE+LCxWvS/5BJCYw4L3t1DdFsT"
 }

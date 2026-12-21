@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.443",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: het dagelijkse onderhoud (zoals de maandelijkse backup-controle), het overzicht Sinds gisteravond en het lijstje na terugzetten (toestemmingen en modellen) lopen nu ook via de vaste haak van elke toepassing; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.442",
     "date": "2026-12-21",
     "changes": [
