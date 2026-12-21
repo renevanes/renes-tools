@@ -60,8 +60,14 @@ Keuze van Rene (21-12-2026): de techniek onder de weergave delen, maar elke app 
   echt op het scherm staat, om een leeg scherm te herkennen; wat de app dan doet, beslist ze zelf).
 - Bewust niet in de kern: de navigatie (schermen, terug, Start), het startscherm, de speler en de indeling van schermen.
   Die verschillen per app (Schakel heeft een eigen router); delen zou een app juist meer werk geven. Ook niet: wat Tools
-  doet bij een leeg scherm (afdeklaag, losse apps) en de nachtstand van het opstartscherm (`ThemaNacht`): die hangen aan
-  de themakeuzes en vensters van Tools; voor een andere app zou het meer aanpassen dan zelf doen.
+  doet bij een leeg scherm (afdeklaag, losse apps): dat hangt aan de vensters van Tools.
+- Java, het thema (sinds 2.6.0): `ThemaKeuze` is de kant van Java van `thema.js`: de app laat `Android.themeSet(json)`
+  `ThemaKeuze.save` aanroepen (en `themeLocation` `ThemaKeuze.lastLocation`, voor zonsondergang); daarna weet Java met
+  `ThemaKeuze.dark(c)`/`amoled(c)` of de app donker is, voor de achtergrond bij het opstarten en native vensters (de kleuren
+  zelf zijn de look van de app). `Nachtstand.pas(c, ontvanger, actie)` zet het opstartscherm van Android (12+) gelijk met
+  het thema en plant een wekker zonder wekken voor de volgende wissel naar de ontvanger van de app (niet geëxporteerd),
+  die dan opnieuw `pas` aanroept; ook na `themeSet`, het starten en een herstart. Elk scherm vangt dan `uiMode` zelf op
+  (configChanges), en het opstartthema heeft een achtergrond in `values` en `values-night`.
 
 ## Contract met de app (Java)
 - `Kern.logboek(l)`: de app geeft bij het starten haar logboek (Tools: `App.log` in `App.onCreate`); zonder logt de kern niets.

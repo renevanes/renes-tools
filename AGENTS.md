@@ -91,7 +91,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
  met het app-slot aan altijd eerst de schermvergrendeling.
   Alleen de telefoon-skin gebruikt zijn bestaande `HomeActivity`. Zie `docs/startscherm-en-automatiseringen.md`.
   **Opstarten** (wens van Rene, 30-11-2026): het opstartscherm van Android (Android 12+, vóór er code draait) volgt het thema
-  van de app via de nachtstand van de app (`ThemaNacht`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
+  van de app via de nachtstand van de app (`ThemaNacht` → `Nachtstand` in de kern, de keuze in `ThemaKeuze`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
   volgen, anders donker of licht zoals `Thema.dark`; bij een automatische wissel zet een wekker zonder wekken via
   `AlarmReceiver` hem om, met de grenzen als wandklok in de app-zone via `Regio.nextAt`; `start_bg` in `values`/`values-night`,
   `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
@@ -101,7 +101,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   het starten pas weg in `showUi` (niet al in `onStart`). Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
   hebben `start_bg`; de andere schermen houden `AppTheme`. Elk scherm vangt `uiMode` zelf op (configChanges, bewaakt door
   `tests/manifest/controle.py`): anders start het opnieuw als de nachtstand wisselt. De wekker is precies als dat mag
-  (`setExact`), anders binnen tien minuten. Test: `ThemaNachtTest`.
+  (`setExact`), anders binnen tien minuten. Test: `NachtstandTest`, `ThemaKeuzeTest` (kern).
 - **Iedere tool doet standaard mee in de backup** (nu en later): zie "Backups: elke tool doet mee" hieronder.
 
 ## Regels voor de code
