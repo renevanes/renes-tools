@@ -72,8 +72,12 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   een toepassing die uit staat, verdwijnt via `playWeg` uit de interface en doet niets op de achtergrond. Een nieuwe
   taak (`JobService`) van een toepassing begint `onStartJob` met `if (Modules.taakUit(this, params, "<id>")) return false;`,
   een nieuwe wekker, ontvanger of luisteraar kijkt met `Modules.aan(c, "<id>")` (`ModulesTest`). Wat blijft lopen zonder
-  taak (een dienst, een VPN) zet `Herstel.opnieuwPlannen` zelf uit: Beveiligingscheck uit = de Servercontrole uit (reden
-  `toepassing`), VPN uit = een lopende tunnel van Tools stopt.
+  taak (een dienst, een VPN) zet de haak van die toepassing zelf uit (`naWissel`, via `Herstel.opnieuwPlannen`):
+  Beveiligingscheck uit = de Servercontrole uit (reden `toepassing`), VPN uit = een lopende tunnel van Tools stopt.
+  **Haken** (`ModuleHaak`, veld `haak` in het moduleblad): wekkers, opstarten na een herstart, een andere tijdzone,
+  terugzetten en aan/uit gaan in de basis (`AlarmReceiver`, `Herstel`) via de haak van elke toepassing, niet meer met
+  een rechtstreekse aanroep. Nieuwe wekker of taak die daar opnieuw gezet moet worden = in de haak van die toepassing
+  (de lijst `ModuleHaken` maakt `tools/modules-haken.py` bij het bouwen); zie `modules/LEESMIJ.md`.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
   naar hun eigen tool. `solo-alle-tools.test.js` en `SoloTest` bewaken dit; behoud de privacy van Kluis, Bankzaken en Stamgegevens.

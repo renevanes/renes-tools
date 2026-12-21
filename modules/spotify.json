@@ -17,5 +17,6 @@
   "java": [
     "Spotify*"
   ],
+  "haak": "SpotifyHaak",
   "play": false
 }

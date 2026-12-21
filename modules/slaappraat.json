@@ -16,5 +16,6 @@
   "java": [
     "Sleep*"
   ],
+  "haak": "SleepHaak",
   "play": false
 }

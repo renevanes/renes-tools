@@ -19,5 +19,6 @@
     "Facturen*",
     "Bonnetjes"
   ],
+  "haak": "FacturenHaak",
   "play": false
 }

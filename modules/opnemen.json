@@ -21,7 +21,9 @@
     "RecordingFiles",
     "RecordingProvider",
     "AutoCallRecording",
-    "AutoRecordingPolicy"
+    "AutoRecordingPolicy",
+    "CallRecorderHaak"
   ],
+  "haak": "CallRecorderHaak",
   "play": false
 }

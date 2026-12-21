@@ -18,7 +18,9 @@
     "AllBackup",
     "AllBackupJob",
     "BackupMap",
-    "Rotate"
+    "Rotate",
+    "AllBackupHaak"
   ],
+  "haak": "AllBackupHaak",
   "play": false
 }

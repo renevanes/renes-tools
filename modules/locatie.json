@@ -14,7 +14,9 @@
   "java": [
     "LocBridge",
     "MockLoc",
-    "MockLocSvc"
+    "MockLocSvc",
+    "MockLocHaak"
   ],
+  "haak": "MockLocHaak",
   "play": false
 }

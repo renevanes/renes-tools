@@ -118,7 +118,8 @@
     "HtmlNamen",
     "Modules",
     "InlogTerug",
-    "Planning"
+    "Planning",
+    "ModuleHaak"
   ],
   "play": true
 }

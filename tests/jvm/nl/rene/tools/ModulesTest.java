@@ -64,7 +64,7 @@ public class ModulesTest {
         check(SOORT.size() > 40 && "toepassing".equals(SOORT.get("podcasts")) && "basis".equals(SOORT.get("basis")), "modulebladen gelezen");
         File[] bron = BronCode.java();
         check(bron != null, "broncode gevonden");
-        Pattern gebruik = Pattern.compile("Modules\\.(?:aan|taakUit)\\([^;\"]*\"([^\"]*)\"");
+        Pattern gebruik = Pattern.compile("Modules\\.(?:aan|taakUit)\\([^;\"()]*\"([^\"]*)\"");
         int taken = 0;
         for (File f : bron) {
             String klasse = f.getName().replace(".java", ""), t = lees(f), eigen = moduleVan(klasse);
@@ -84,8 +84,23 @@ public class ModulesTest {
         String[][] moet = {{"Auto", "Modules.aan(c, \"automatiseringen\")"}, {"AutoActions", "Auto.actief(c)"}, {"RadioAlarm", "Modules.aan(c, \"radio\")"},
                 {"ApparatenJob", "Modules.aan(c, \"apparaten\")"}, {"Vpn", "Modules.aan(c, \"vpn\")"}, {"Care", "Modules.aan(c, \"beveiliging\")"},
                 {"Care", "Modules.aan(c, \"backup\")"}, {"Care", "Modules.aan(c, \"bestanden\")"}, {"SignalenScan", "Modules.bronAan("},
-                {"GebruikStore", "Modules.aan(c, \"gebruik\")"}, {"AlarmReceiver", "Modules.aan(c, \"radio\")"}, {"HistoryListener", "Modules.aan(this, \"meldingen\")"}};
+                {"GebruikStore", "Modules.aan(c, \"gebruik\")"}, {"RadioHaak", "Modules.aan(c, id)"}, {"NotesHaak", "Modules.aan(c, id)"}, {"HistoryListener", "Modules.aan(this, \"meldingen\")"}};
         for (String[] m2 : moet) check(lees(BronCode.van(m2[0])).contains(m2[1]), m2[0] + " kijkt: " + m2[1]);
+        // Haken: de lijst die bij het bouwen uit de modulebladen komt (ModuleHaken), elk met het id van zijn eigen module
+        ModuleHaak[] haken = ModuleHaak.alle();
+        Set<String> hids = new java.util.HashSet<>();
+        for (ModuleHaak h : haken) {
+            String k = h.getClass().getSimpleName();
+            check(h.id != null && SOORT.containsKey(h.id) && !"basis".equals(SOORT.get(h.id)) && h.id.equals(moduleVan(k)) && hids.add(h.id), k + ": haak van " + h.id);
+        }
+        check(haken.length >= 25 && hids.contains("radio") && hids.contains("beveiliging"), "haken gevonden (" + haken.length + ")");
+        haken[0] = null;
+        check(ModuleHaak.alle()[0] != null, "de lijst van haken is niet van buiten te veranderen");
+        // De basis noemt bij wekkers en terugzetten geen toepassing meer: dat doen hun haken
+        for (String k : new String[]{"AlarmReceiver", "Herstel"}) {
+            String t = lees(BronCode.van(k));
+            check(!t.contains("Modules.aan(") && t.contains("ModuleHaak.alle()"), k + " loopt de haken langs");
+        }
         check(taken >= 14, "alle taken van toepassingen nagekeken (" + taken + ")");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("ModulesTest: alles goed");

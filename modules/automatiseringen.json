@@ -17,7 +17,9 @@
     "AutoActions",
     "AutoLogic",
     "AutoReceiver",
-    "AutoRunActivity"
+    "AutoRunActivity",
+    "AutoHaak"
   ],
+  "haak": "AutoHaak",
   "play": false
 }

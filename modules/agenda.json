@@ -17,5 +17,6 @@
     "Agenda*",
     "Birthdays"
   ],
+  "haak": "AgendaHaak",
   "play": false
 }

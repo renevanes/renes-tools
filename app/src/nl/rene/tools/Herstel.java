@@ -94,13 +94,7 @@ final class Herstel {
     /** Loopt er iets dat tijdens terugzetten niet tegelijk mag (het schrijft in de mappen die vervangen worden)? */
     static String busyReason() {
         List<String> l = new ArrayList<>();
-        if (CallRecorderService.busy || CallRecorderService.recording) l.add("een gespreksopname");
-        if (TracksService.running) l.add("het opnemen van een route");
-        if (SleepService.running()) l.add("Slaappraat");
-        if (TranscribeService.busy) l.add("gesprekken uitschrijven of een spraakmodel downloaden");
-        if (WaBackup.busy) l.add("de WhatsApp-backup");
-        if (!ModelDownloadService.RUN.isEmpty() || !ModelDownloadService.QUEUED.isEmpty()) l.add("het downloaden van een model");
-        if (AllBackup.busy) l.add("een backup");
+        for (ModuleHaak h : ModuleHaak.alle()) { try { h.bezig(l); } catch (Throwable ignored) { } } // elke toepassing zegt zelf wat er loopt
         if (l.isEmpty()) return null;
         return "Wacht even of stop eerst " + join(l) + "; daarna kun je alles terugzetten";
     }
@@ -277,34 +271,18 @@ final class Herstel {
      */
     static void opnieuwPlannen(Context c) {
         plannen(c, false);
-        try { FacturenJob.schedule(c); } catch (Throwable ignored) { }
-        try { ToilettenJob.schedule(c); } catch (Throwable ignored) { }
-        try { ApparatenJob.ensure(c, false); } catch (Throwable ignored) { }
-        try { if (!Modules.aan(c, "gebruik")) GebruikLive.stop(); else GebruikLive.start(c); } catch (Throwable ignored) { } // uit: houdt niets meer bij; aan: meteen weer (start doet niets als het al loopt of uit staat)
-        // Beveiligingscheck uit: de Servercontrole (een VPN op de telefoon) stopt en blijft uit; VPN uit: een lopende tunnel stopt
-        try {
-            if (!Modules.aan(c, "beveiliging") && DnsWacht.aan(c)) {
-                DnsWacht.zet(c, false, "toepassing");
-                if (VpnSvc.dnsModus()) Vpn.stop(c, "toepassing");
-                App.log(c, "VEILIG", "servercontrole uit: toepassing uitgezet");
-            }
-            if (!Modules.aan(c, "vpn") && VpnSvc.on() && !VpnSvc.dnsModus()) Vpn.stop(c, "toepassing");
-        } catch (Throwable ignored) { }
+        // wat zonder taak blijft lopen (de Servercontrole, een VPN, Gebruik): elke toepassing zet het zelf aan of uit
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.naWissel(c); } catch (Throwable t) { App.log(c, "HERSTEL", "toepassing " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
     }
 
     private static void plannen(Context c, boolean naHerstel) {
         try { AlarmReceiver.rearmAll(c); } catch (Throwable t) { App.log(c, "HERSTEL", "wekkers: " + t.getClass().getSimpleName()); }
-        try { AllBackupJob.schedule(c, 0); } catch (Throwable ignored) { }
-        try { WaBackupJob.ensureScheduled(c); } catch (Throwable ignored) { }
         try { Care.ensureScheduled(c); } catch (Throwable ignored) { }
-        try { ContactsJob.ensureScheduled(c); } catch (Throwable ignored) { }
-        try { SpotifyJob.schedule(c); } catch (Throwable ignored) { }
-        try { PodcastDownloadJob.schedule(c); } catch (Throwable ignored) { }
-        if (naHerstel) { try { if (Modules.aan(c, "wachtwoordkluis")) BitwardenSyncJob.naHerstart(c); } catch (Throwable ignored) { } } // plant en haalt meteen op
-        else { try { if (BitwardenLocal.status(c).optBoolean("auto")) BitwardenSyncJob.schedule(c, true); } catch (Throwable ignored) { } }
-        try { TranscribeJob.ensureScheduled(c); } catch (Throwable ignored) { }
-        try { RadioWidget.refresh(c); } catch (Throwable ignored) { }
-        try { HomeWidgets.refresh(c, HomeWidgets.Overview.class); } catch (Throwable ignored) { }
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.plannen(c, naHerstel); } catch (Throwable t) { App.log(c, "HERSTEL", "plannen " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
         try { Shortcuts.refreshPinned(c); } catch (Throwable ignored) { }
     }
 

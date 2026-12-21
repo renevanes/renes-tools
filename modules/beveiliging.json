@@ -20,5 +20,6 @@
     "DnsWachtTunnel",
     "TelefoonStand"
   ],
+  "haak": "BeveiligingHaak",
   "play": false
 }

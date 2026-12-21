@@ -28,7 +28,9 @@
     "Models",
     "ModelUse",
     "ModelFetch",
-    "ModelDownloadService"
+    "ModelDownloadService",
+    "TranscribeHaak"
   ],
+  "haak": "TranscribeHaak",
   "play": true
 }

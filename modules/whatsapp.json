@@ -19,5 +19,6 @@
     "WaChats",
     "WaCrypt"
   ],
+  "haak": "WaBackupHaak",
   "play": false
 }

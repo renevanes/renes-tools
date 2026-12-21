@@ -18,7 +18,7 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOORTEN = {'basis', 'bibliotheek', 'toepassing'}
-VELDEN = {'format', 'id', 'naam', 'soort', 'uitleg', 'tools', 'nodig', 'web', 'java', 'play'}
+VELDEN = {'format', 'id', 'naam', 'soort', 'uitleg', 'tools', 'nodig', 'web', 'java', 'play', 'haak'}
 
 
 def lees(p):
@@ -73,6 +73,8 @@ def controleer(mods, web, java, tools, play_tools, play_onderdelen=()):
                 fout.append(f'modules/{i}.json: {v} moet een lijst met namen zijn')
         if not isinstance(m.get('play'), bool):
             fout.append(f'modules/{i}.json: play moet true of false zijn')
+        if 'haak' in m and not (isinstance(m['haak'], str) and re.fullmatch(r'[A-Z][A-Za-z0-9]*', m['haak'])):
+            fout.append(f'modules/{i}.json: haak moet de naam van een Java-klasse zijn')
     if fout:
         return fout
     if [m['id'] for m in mods if m['soort'] == 'basis'] != ['basis']:
@@ -195,6 +197,31 @@ def afhankelijkheden(mods, bronnen, bekend):
     return fout
 
 
+def haken(mods, bronnen):
+    """Elke haak (veld "haak") is een klasse van die module (niet basis) die ModuleHaak uitbreidt; elke uitbreiding staat in een blad."""
+    fout, genoemd = [], {}
+    for m in mods:
+        h = m.get('haak')
+        if h is None:
+            continue
+        if m['soort'] == 'basis':
+            fout.append(f'modules/{m["id"]}.json: de basis heeft geen haak')
+        if h in genoemd:
+            fout.append(f'haak {h} staat in twee bladen: {genoemd[h]} en {m["id"]}')
+        genoemd[h] = m['id']
+        if h not in bronnen:
+            fout.append(f'modules/{m["id"]}.json: haak {h} bestaat niet in app/src/nl/rene/tools')
+            continue
+        if not any(fnmatch.fnmatchcase(h, p) for p in m['java']):
+            fout.append(f'modules/{m["id"]}.json: haak {h} hoort niet bij deze module (zet hem bij java)')
+        if not re.search(r'\bclass\s+' + h + r'\s+extends\s+ModuleHaak\b', zonder_commentaar_en_tekst(bronnen[h])):
+            fout.append(f'modules/{m["id"]}.json: haak {h} breidt ModuleHaak niet uit')
+    for n, b in sorted(bronnen.items()):
+        if n not in genoemd and re.search(r'\bextends\s+ModuleHaak\b', zonder_commentaar_en_tekst(b)):
+            fout.append(f'{n} breidt ModuleHaak uit maar staat in geen moduleblad bij haak (dan roept niemand hem aan)')
+    return fout
+
+
 def lees_app():
     mdir = os.path.join(ROOT, 'modules')
     mods = []
@@ -274,6 +301,19 @@ def zelftest():
     moet(any('basis → radio' in f for f in afhankelijkheden(goed, {**bron, 'App': 'class App { Radio r; }'}, [])),
          'een verwijzing vanuit basis valt niet op')
     moet(any('is weg' in f for f in afhankelijkheden(goed, bron, ['radio → speler: Player'])), 'een verwijzing die weg is blijft in de lijst staan')
+    # haken
+    hk = [goed[0], {**goed[1], 'haak': 'RadioHaak'}, goed[2]]
+    hb = {**bron, 'RadioHaak': 'final class RadioHaak extends ModuleHaak { }'}
+    moet(haken(hk, hb) == [], 'een goede haak faalt')
+    moet(any('bestaat niet' in f for f in haken(hk, bron)), 'een haak zonder klasse valt niet op')
+    moet(any('breidt ModuleHaak niet uit' in f for f in haken(hk, {**bron, 'RadioHaak': 'class RadioHaak { } // extends ModuleHaak'})),
+         'een haak die ModuleHaak niet uitbreidt valt niet op')
+    moet(any('hoort niet bij deze module' in f for f in haken([goed[0], {**goed[1], 'haak': 'Player'}, goed[2]],
+                                                               {**bron, 'Player': 'class Player extends ModuleHaak { }'})),
+         'een haak van een andere module valt niet op')
+    moet(any('geen moduleblad' in f for f in haken(goed, hb)), 'een haak die in geen blad staat valt niet op')
+    moet(any('naam van een Java-klasse' in f for f in [fout([goed[0], {**goed[1], 'haak': 'x.y'}, goed[2]])]),
+         'een ongeldige haaknaam valt niet op')
     print('✓ zelftest modulebladen')
 
 
@@ -284,7 +324,7 @@ if __name__ == '__main__':
     mods, web, bronnen, tools, play, onderdelen, bekend = lees_app()
     f = controleer(mods, web, sorted(bronnen), tools, play, onderdelen)
     if not f:
-        f = afhankelijkheden(mods, bronnen, bekend)
+        f = haken(mods, bronnen) + afhankelijkheden(mods, bronnen, bekend)
     # alleen krimpen: vergeleken met main, als die er is (lokaal of in CI na een fetch van main)
     r = subprocess.run(['git', 'show', 'origin/main:modules/bekend.json'], cwd=ROOT, capture_output=True, text=True)
     if r.returncode == 0:

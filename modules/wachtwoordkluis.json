@@ -16,5 +16,6 @@
     "Wachtwoord*",
     "Totp"
   ],
+  "haak": "WachtwoordHaak",
   "play": false
 }

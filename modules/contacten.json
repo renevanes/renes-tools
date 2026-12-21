@@ -15,7 +15,9 @@
     "Contacts",
     "ContactsDiff",
     "ContactsJob",
-    "Restore"
+    "Restore",
+    "ContactsHaak"
   ],
+  "haak": "ContactsHaak",
   "play": false
 }

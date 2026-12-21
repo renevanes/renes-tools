@@ -15,5 +15,6 @@
   "java": [
     "Signalen*"
   ],
+  "haak": "SignalenHaak",
   "play": false
 }
