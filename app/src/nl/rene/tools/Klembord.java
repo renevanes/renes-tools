@@ -195,13 +195,13 @@ final class Klembord {
         return uit;
     }
 
-    /** De envelop: {v, van, soort (tekst/hallo/ontvangen/weg), id, tekst, gevoelig, ref, antwoord, t}. */
     /** Speling voor een klok die op het andere apparaat afwijkt (ruim: een te strenge grens zou elke tekst weggooien). */
     static final long SPELING_MS = 15 * 60_000L;
 
     /** Een tekst van vóór het begin van deze sessie (min de speling) telt niet: een oud bericht met dezelfde sleutel. */
     static boolean teOud(long t, long begin) { return t <= 0 || t < begin - SPELING_MS; }
 
+    /** De envelop: {v, van, soort (tekst/hallo/ontvangen/weg), id, tekst, gevoelig, ref, antwoord, t}. */
     static JSONObject envelop(String van, String soort, String id) throws Exception {
         return new JSONObject().put("v", 1).put("van", van).put("soort", soort).put("id", id).put("t", System.currentTimeMillis());
     }
