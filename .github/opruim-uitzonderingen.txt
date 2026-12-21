@@ -33,3 +33,13 @@ masterPhotoVersie  # via cmRequest('masterPhotoVersie', …)
 uiTabNu  # gedeeld hulpje van de tabbladen (AGENTS.md, Interface-patronen); de tests lezen er het open tabblad mee
 pm-st-klaar  # CSS: 89-melden.js zet 'pm-st-' + stand (klaar)
 pm-st-vraag  # CSS: 89-melden.js zet 'pm-st-' + stand (vraag)
+
+# Kern: contract voor de andere apps (kern/LEESMIJ.md, kern 2.1.0); Tools gebruikt ze (nog) niet zelf (opruimronde 2026-12-21)
+WachtzinKluis  # kern 2.1.0: kluis met wachtzin voor Spelletjes en Eigen Cloud; getest in de kern
+balkKleur  # Scherm.balkKleur, kern 2.1.0: balkkleur voor andere apps
+tril  # Scherm.tril, kern 2.1.0: trillen voor andere apps
+uitPng  # Snelkoppeling.uitPng, kern 2.1.0: snelkoppeling met een eigen pictogram voor andere apps
+stilToestaan  # Updater.stilToestaan, kern 2.1.0: stil installeren voor andere apps (Tools zet het bewust niet aan)
+stilZet  # Updater.stilZet, kern 2.1.0: idem
+installeerStil  # Updater.installeerStil, kern 2.1.0: idem
+themeDark  # brugfunctie: kern/web/vooraf.html leest het thema vóór de eerste weergave

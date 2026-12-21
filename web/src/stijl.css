@@ -179,7 +179,7 @@ textarea.key:focus{outline:2px solid var(--primary);outline-offset:-1px;border-c
 .nlist button.nrow{display:block;width:100%;text-align:left;padding:12px 2px;border-top:1px solid var(--line)}
 .nlist button.nrow:first-child{border-top:0}
 .nlist .r1{display:flex;gap:8px;align-items:baseline}.nlist .r1 b{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.notes-verder,.er-verder{margin-top:12px}
+.er-verder{margin-top:12px}
 .nlist .r1 small,.nlist .r2{color:var(--muted);font-size:13px}.nlist .r2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 .note-parent-label{display:block;font-size:12px;color:var(--primary);margin:3px 0}
 /* De filters op één regel die opzij schuift: twee regels knoppen duwden de notities op een klein scherm onder de vouw */
@@ -1298,7 +1298,7 @@ body.talk-on #s-ai main{padding-bottom:200px}
 
 /* Tijdelijke ID-kopie: verplaatsen en afschermen werken ook bij een vergroot voorbeeld. */
 .idcopyscroll { overflow:auto; border:1px solid var(--outline); border-radius:12px; padding:4px; margin:6px 0 4px; display:flex; justify-content:center; }
-.idveld-kop{font-size:16px;margin:14px 0 2px}.idveld{align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.idveld span{display:block;min-width:0}.idveld small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.idveld-mist{margin:8px 0 0}
+.idveld{align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.idveld span{display:block;min-width:0}.idveld small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.idveld-mist{margin:8px 0 0}
 .idcopypaper { position:relative; width:var(--id-fit,100%); max-width:100%; line-height:0; background:var(--card); }
 .idcopyscroll.zoom { display:block; }
 .idcopyscroll.zoom .idcopypaper { max-width:none; }
