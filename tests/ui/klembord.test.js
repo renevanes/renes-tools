@@ -258,6 +258,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   // Nog een apparaat met dezelfde sleutel (de link uit de QR-code geopend): Tools waarschuwt
   const p3 = await ctx.newPage(); p3.on('pageerror', e => errs.push('pagina 3: ' + e.message));
   await p3.goto(code);
+  await p3.click('#link-mee'); // eerst gevraagd: alleen doorgaan als je de code zelf scande
   ok(await wacht(() => app.isVisible('#kb-tweede'), 6000), 'tweede apparaat: Tools waarschuwt');
   await p3.evaluate(() => { navigator.sendBeacon = () => true; }); // het afscheid bij sluiten niet naar buiten
   await p3.close();
@@ -328,10 +329,29 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   }
   // Meedoen via een link (#1n~sleutel): de pagina neemt de sleutel over en haalt hem uit het adres
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push('pagina 2: ' + e.message));
-  await p2.goto(PAGINA + '#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8');
+  await p2.goto(PAGINA + '#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8~push.voorbeeld.nl');
+  await p2.waitForTimeout(300);
+  ok(await p2.isVisible('#link') && !(await p2.isVisible('#start')) && !(await p2.evaluate(() => !!document.querySelector('#qr-n canvas'))),
+    'link met sleutel: eerst een vraag, nog geen QR-code of verbinding');
+  ok(/push\.voorbeeld\.nl/.test(await p2.textContent('#link-dienst')) && !(await p2.evaluate(() => location.hash)), 'link met sleutel: server genoemd, sleutel uit het adres gehaald');
+  ok(await p2.evaluate(() => document.activeElement && document.activeElement.id === 'link-nieuw'), 'link met sleutel: Nieuwe code maken is de standaard');
+  await p2.click('#link-mee');
   await wacht(() => p2.evaluate(() => !!document.querySelector('#qr-n canvas')));
-  ok(/#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8$/.test(await leesQr(p2, '#qr-n canvas')) && !(await p2.evaluate(() => location.hash)), 'link met sleutel: overgenomen, uit het adres gehaald');
-  for (const p of [web, p2]) await p.evaluate(() => { navigator.sendBeacon = () => true; }).catch(() => {});
+  ok(/#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8~push\.voorbeeld\.nl$/.test(await leesQr(p2, '#qr-n canvas')), 'link met sleutel: na Doorgaan overgenomen');
+  const p4 = await ctx.newPage(); p4.on('pageerror', e => errs.push('pagina 4: ' + e.message));
+  await p4.goto(PAGINA + '#1n~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8');
+  await p4.click('#link-nieuw');
+  await wacht(() => p4.evaluate(() => !!document.querySelector('#qr-n canvas')));
+  ok(!/AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8/.test(await leesQr(p4, '#qr-n canvas')), 'link met sleutel: Nieuwe code maken gebruikt een eigen sleutel');
+  // In een frame van een andere site doet de pagina niets
+  const p5 = await ctx.newPage(); p5.on('pageerror', e => errs.push('pagina 5: ' + e.message));
+  await p5.setContent('<iframe id="f" src="' + PAGINA + '"></iframe>');
+  await wacht(() => p5.frames().some(f => f.url().startsWith(PAGINA)));
+  const fr = p5.frames().find(f => f.url().startsWith(PAGINA));
+  if (fr) await fr.waitForLoadState('load').catch(() => {});
+  const inFrame = fr ? await fr.evaluate(() => ({ qr: !!document.querySelector('#qr-n canvas'), tekst: document.body.textContent.trim().length, start: !!document.getElementById('start') })) : null;
+  ok(!!inFrame && !inFrame.qr && inFrame.tekst === 0 && !inFrame.start, 'in een frame: geen code ' + JSON.stringify(inFrame));
+  for (const p of [web, p2, p4]) await p.evaluate(() => { navigator.sendBeacon = () => true; }).catch(() => {});
   await ctx.close();
   await b.close();
   console.log('errors', JSON.stringify(errs));

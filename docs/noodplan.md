@@ -24,8 +24,9 @@ Agents: lees dit bij een mislukte publicatie of een beveiligingsmelding, en doe 
 
 **Je merkt:** de workflow Publiceren is rood, of er komt geen nieuwe versie.
 
-- Agent: lees het log van de run. Mislukte test = oplossen op een branch. "De bron is sinds de telefoontest veranderd" =
-  de volgende run publiceert het. Een verloren of onleesbaar publicatieslot stopt de publicatie bewust: zoek uit wie
+- Agent: lees het log van de run. Mislukte test = oplossen op een branch. Faalt Volledige controle (issue "Volledige
+  controle: mislukt") op een versie die al live staat: oplossen en opnieuw publiceren; een nieuwe APK pas installeren als
+  Volledige controle weer groen is. Een verloren of onleesbaar publicatieslot stopt de publicatie bewust: zoek uit wie
   het slot had (branch `publiceren-slot`) voordat je iets doet.
 - Groeit de APK meer dan 10%, dan weigert Publiceren. Alleen Rene start hem dan met de hand (Actions → Publiceren →
   Run workflow → `allow_grow`).

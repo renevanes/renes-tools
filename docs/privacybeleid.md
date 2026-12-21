@@ -1,6 +1,6 @@
 # Privacybeleid van Rene's Tools
 
-*Laatst bijgewerkt: 14 december 2026*
+*Laatst bijgewerkt: 21 december 2026*
 
 Rene's Tools (in de app: "Tools") is een Android-app van Rene van Es (Rotterdam) met hulpmiddelen zoals notities,
 PDF's, radio, podcasts, routes, backups, VPN, facturen, bankzaken en een lokale assistent. De app is vrije software:
@@ -31,6 +31,13 @@ aangegeven.
   assistent van Android kiest): opent de assistent met de microfoon aan. Wat je zegt wordt op de telefoon uitgeschreven;
   een afspraak, herinnering of notitie wordt pas gemaakt na je tik, en een afspraak gaat alleen naar de agenda die je
   kiest (een Google-agenda via de agenda van de telefoon).
+- **Schermafbeeldingen** (Instellingen → Schermafbeeldingen): ID-kopie afschermen, Stamgegevens en Bankzaken laten
+  standaard geen schermafbeelding of schermopname toe. Vanaf Android 13 kun je dat per onderdeel toestaan. Dan kan ook een
+  app die je scherm opneemt of deelt vastleggen wat daar staat, en komt een schermafbeelding in je galerij en eventueel in
+  een backup van je foto's. Het voorbeeld in Recente apps blijft altijd afgeschermd. Die keuze gaat niet mee in de
+  Google-backup van Android: op een nieuwe telefoon zet je hem zelf opnieuw aan.
+- **Toepassingen** (Instellingen → Toepassingen): een toepassing die je uitzet, verdwijnt uit de app en doet ook op de
+  achtergrond niets meer (geen taken, wekkers of verbindingen); wat je erin bewaarde blijft staan.
 
 ## Welke gegevens de app gebruikt
 
@@ -48,7 +55,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Telefoon (status, bellen) | Bellen vanuit de app en herkennen of er een gesprek is (ook voor Doorspelen als er gebeld wordt: alleen of het overgaat of is opgenomen; er wordt niets over de oproep bewaard). In de GitHub-versie leest de Beveiligingscheck ook of je provider meldt dat oproepen worden doorgeschakeld, en een afgeleide code van je SIM en provider (geen nummer) om te zien of die sinds je vorige eigen scan veranderde; die code blijft op de telefoon en gaat in geen backup mee |
 | Apparaten in de buurt (Bluetooth, wifi) | Het overzicht van apparaten in de buurt |
 | Meldingen lezen (meldingstoegang) | Meldingsgeschiedenis: een overzicht van meldingen op je telefoon, dus ook berichten van anderen. Alleen voor jezelf, op de telefoon |
-| Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven; Bestanden: bladeren, openen en beheren op je telefoon (alles blijft op de telefoon, niets gaat naar buiten) |
+| Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven; Bestanden (alleen de GitHub-versie): bladeren, openen en beheren op je telefoon (alles blijft op de telefoon, niets gaat naar buiten) |
 | Gebruikstoegang | Schermtijd en gebruik bij de tool Gebruik; in de GitHub-versie ook het dataverbruik per app in de Beveiligingscheck |
 | Boven andere apps | De zwevende speler |
 | Toegankelijkheid | Automatiseringen die in andere apps tikken, en herkennen hoe je ontgrendelt (Gebruik) |
@@ -92,7 +99,7 @@ aanleveren, de gegevens van Toiletten en douches bijwerken, de bronnen die je vo
 |---|---|---|
 | AudD (muziekherkenning) | Als je een nummer laat herkennen, met je eigen AudD-sleutel | Een kort geluidsfragment |
 | Spotify | Als je Spotify koppelt voor een backup of afspeellijsten | Inloggen via Spotify; je gegevens komen naar de telefoon, afspeellijsten kunnen op jouw verzoek worden aangepast |
-| Google (Gmail, Google Drive) | Als je Google koppelt voor facturen | Inloggen via Google. De app leest in Gmail alleen mails die op facturen lijken en, als je Vanzelf uit Gmail bij Pakketten aanzet, mails van de laatste twee weken op volgcodes (alleen-lezen), slaat facturen op in je eigen Drive (alleen bestanden die de app zelf maakt) en mailt ze, als je dat aanzet, naar ontvangers die je zelf instelt. Bij Reisverzoek ondertekenen zoekt de app (alleen lezen, als je op Zoeken tikt) in je mail van de laatste dagen naar een toestemmingsformulier als PDF en zet, als je het recht Concepten aanzet, een conceptantwoord met de bijlagen in je eigen Gmail (Google noemt dat recht ook versturen, maar Tools maakt alleen een concept); versturen doe je zelf |
+| Google (Gmail, Google Drive) | Als je Google koppelt voor facturen | Inloggen via Google. De app leest in Gmail alleen mails die op facturen lijken en, als je Vanzelf uit Gmail bij Pakketten aanzet, mails van de laatste twee weken op volgcodes (alleen-lezen), slaat facturen op in je eigen Drive (alleen bestanden die de app zelf maakt) en mailt ze, als je dat aanzet, naar ontvangers die je zelf instelt. Bij Reisverzoek ondertekenen zoekt de app (alleen lezen, als je op Zoeken tikt) in je mail van de laatste dagen naar een toestemmingsformulier als PDF en zet, als je het recht Concepten aanzet, een conceptantwoord met de bijlagen in je eigen Gmail (Google noemt dat recht ook versturen, maar Tools maakt alleen een concept); versturen doe je zelf. Het gekozen formulier en wat je invulde staan als concept versleuteld op de telefoon (hooguit 30 dagen zonder wijziging, instelbaar) en gaan in geen backup mee |
 | Je eigen mailserver of eigen cloud | Als je die instelt | Wat je daarheen laat sturen |
 | Je accountant of boekhouder (via Google, je eigen mailserver of eigen cloud) | Als je een ontvanger instelt bij Facturen → Aanleveren | Facturen en, als die ontvanger bonnetjes krijgt, bonnetjes: standaard meteen na Bewaren (de PDF met winkel, datum, bedrag, btw, betaalwijze, categorie en je notitie); per ontvanger in te stellen op mee met de facturen of nooit |
 | Websites van je leveranciers of bank (bijv. KPN, Ziggo, Rabobank) | Als je facturen of transacties laat ophalen | Je logt in op je eigen account (de app bewaart je inlognaam en, versleuteld, je wachtwoord voor leveranciers); wat wordt opgehaald blijft op de telefoon |
@@ -188,6 +195,11 @@ Gegevens blijven op de telefoon tot je ze in de app verwijdert of de app verwijd
 wist Android alles wat de app op de telefoon bewaarde. Backups en bestanden die je zelf ergens anders hebt neergezet
 (een map, je Google Drive, je eigen cloud, je Google-backup) blijven daar staan; die beheer je zelf.
 
+Verwijder je in Bestanden (alleen de GitHub-versie) iets, dan gaat het eerst naar een verborgen prullenbak op dezelfde
+opslag en is het pas na 30 dagen echt weg (in te stellen van 1 tot 90 dagen, of de prullenbak uit). Die prullenbak gaat in
+geen backup mee. In de wachtwoordmanager blijven verwijderde items standaard 30 dagen in de prullenbak en van elk item
+standaard 10 eerdere versies; beide stel je in bij de instellingen van de wachtwoordmanager.
+
 ## Kinderen
 
 De app is niet bedoeld voor kinderen jonger dan 16 jaar.
@@ -223,7 +235,7 @@ location to Open-Meteo), resuming model downloads and, in the GitHub version, a 
 statistics (counts, crash type and location in the code, app version, device make/model, Android version, random
 install id) and the error log (technical messages, at most hourly, cleaned up as well as possible first: email addresses, phone and account numbers, long numbers, keys, web addresses, paths, file names, IP addresses, postcodes and read content are removed; on by default once you set up the repository, can be turned off) go only to your own private GitHub repository; Diagnose (content such as text read from a bill) only when you copy or send it yourself or turn on automatic sending, and only to that repository when GitHub reports it as private. A report or suggestion (Report or suggest: a problem, idea, improvement or extension) goes there only when you send it, after you have seen the whole text, together with an issue in that same private repository; it contains your own description (cleaned up), the screen, the cleaned-up error log and, for Invoices, the structure of suppliers and invoices as short one-way markers, never names, addresses, numbers or amounts. A Security check report (counts and categories only, no app names) goes to the same private repository only when you send it or turn on daily reports. CPAP measurements you import stay encrypted on the phone. The assistant and transcription run on the device (only if you name an MCP connection, such as "Search AI Report for …", is your search sent to that service); Give a command (shortcut, tile, widget, Android assistant) only opens the assistant with the microphone on; an appointment, reminder or note is only made after your tap. Android's
 Google backup may include notes, positions in videos in news articles, music history, parking/trips, saved places and settings, but never passwords, keys or
-bank data, your own Agenda appointments, news sources, parcels, Security check choices or MCP connections. Uninstalling removes the app's data from the phone. Questions: contact@esape.nl or an issue on
+bank data, your own Agenda appointments, news sources, parcels, Security check choices or MCP connections. You can allow screenshots per section (ID copy, Master data, Banking; Android 13+); they then end up in your gallery. Uninstalling removes the app's data from the phone. Questions: contact@esape.nl or an issue on
 [GitHub](https://github.com/renevanes/renes-tools/issues).
 
 ## ID-kopie afschermen / Redacting ID copies
@@ -268,28 +280,36 @@ MCP connections (GitHub version only; Settings → Connections → MCP connectio
 
 ## Klembord delen / Share clipboard
 
-Klembord delen (alleen in de GitHub-versie; Start → Klembord delen) wisselt tekst uit tussen Tools en een browser op een ander apparaat, ook wachtwoorden en sleutels. De pagina (`https://renevanes.github.io/renes-tools/klembord/`, de code staat openbaar in `docs/klembord`) maakt in je browser een willekeurige sleutel van 32 bytes en toont die als QR-code; Tools scant hem. Alles wat de twee uitwisselen, is daarmee versleuteld (AES-256-GCM). De sleutel staat alleen in het geheugen van de telefoon en van de pagina en is weg als je stopt, de tijd om is (standaard 10 minuten, hooguit een uur) of je het scherm of de pagina verlaat; er wordt niets bewaard, ook niet in een backup. **Via internet** gaan de versleutelde stukken langs ntfy.sh, een gratis doorgeefdienst (of een andere ntfy-server die je op de pagina kiest; Tools neemt die over uit de QR-code), op een onderwerp dat uit de sleutel volgt en zonder opslag bij de dienst (`cache=no`): die server ziet je IP-adres en wanneer er iets gaat, niet wat je deelt. **Rechtstreeks** maken de apparaten een directe WebRTC-verbinding zonder dienst ertussen; zolang Ook via een ander netwerk aan staat (standaard aan; uit te zetten bij de instellingen en op de pagina), vragen beide de STUN-server van Google naar hun adres op internet (Google ziet het IP-adres, niet wat je deelt). De camera gebruikt Tools alleen om de QR-code te scannen. Laat je Tools de link van de pagina openen (eenmalig aan te zetten in Android, Standaard openen), dan kun je de QR-code ook met de gewone camera scannen: Tools krijgt dan alleen dat adres, houdt de code hooguit twee minuten in het geheugen en verbindt pas als je dat bevestigt. Een tekst die je als gevoelig verstuurt, staat aan de andere kant verborgen; op de telefoon komt hij op het klembord zonder voorbeeld en wordt het klembord na de ingestelde tijd leeggemaakt. Het foutlogboek noemt alleen vaste woorden, nooit wat je deelt.
+Klembord delen (alleen in de GitHub-versie; Start → Klembord delen) wisselt tekst uit tussen Tools en een browser op een ander apparaat, ook wachtwoorden en sleutels. De pagina (`https://renevanes.github.io/renes-tools/klembord/`, de code staat openbaar in `docs/klembord`) maakt in je browser een willekeurige sleutel van 32 bytes en toont die als QR-code; Tools scant hem. Alles wat de twee uitwisselen, is daarmee versleuteld (AES-256-GCM). De sleutel staat alleen in het geheugen van de telefoon en van de pagina en is weg als je stopt, de tijd om is (standaard 10 minuten, hooguit een uur) of je het scherm of de pagina verlaat; er wordt niets bewaard, ook niet in een backup. **Via internet** gaan de versleutelde stukken langs ntfy.sh, een gratis doorgeefdienst (of een andere ntfy-server die je op de pagina kiest; Tools neemt die over uit de QR-code), op een onderwerp dat uit de sleutel volgt en zonder opslag bij de dienst (`cache=no`): die server ziet je IP-adres en wanneer er iets gaat, niet wat je deelt. **Rechtstreeks** maken de apparaten een directe WebRTC-verbinding zonder dienst ertussen; zolang Ook via een ander netwerk aan staat (standaard aan; uit te zetten bij de instellingen en op de pagina), vragen beide de STUN-server van Google naar hun adres op internet (Google ziet het IP-adres, niet wat je deelt). De camera gebruikt Tools alleen om de QR-code te scannen. Laat je Tools de link van de pagina openen (eenmalig aan te zetten in Android, Standaard openen), dan kun je de QR-code ook met de gewone camera scannen: Tools krijgt dan alleen dat adres, houdt de code hooguit twee minuten in het geheugen en verbindt pas als je dat bevestigt. Een tekst die je als gevoelig verstuurt, staat aan de andere kant verborgen; op de telefoon komt hij op het klembord zonder voorbeeld en wordt het klembord na de ingestelde tijd leeggemaakt. Een ontvangen tekst komt alleen in Notities als je op Naar Notities tikt; dan geldt wat voor notities geldt (ook de leesbare backup Toolgegevens en, als die aan staat, de Google-backup van Android). Bij een tekst die als gevoelig binnenkwam, vraagt Tools dat eerst. Opent de pagina met een link waarin al een sleutel staat, dan vraagt hij eerst of je die code zelf scande, en maakt hij anders een nieuwe. Het foutlogboek noemt alleen vaste woorden, nooit wat je deelt.
 
 Share clipboard (GitHub version only) exchanges text, including passwords and keys, between Tools and a browser on another device. The page creates a random key in your browser and shows it as a QR code; Tools scans it and everything is encrypted with it (AES-256-GCM). The key lives only in memory and is gone when you stop, the time runs out or you leave the screen or page; nothing is stored. Via internet, encrypted pieces pass through ntfy.sh (or another ntfy server you choose on the page; Tools takes it from the QR code) without being stored there (that server sees your IP address, not the content). Direct uses a WebRTC connection without a service; by default (you can turn it off) the devices ask Google's STUN server for their public address. A received text is only saved in Notes if you tap To Notes. The camera is only used to scan the QR code. If you let Tools open the page's link (turn it on once in Android, Open by default), you can also scan the QR code with the regular camera: Tools then only receives that address, keeps the code in memory for at most two minutes and only connects after you confirm.
 
 ## Wachtwoordkluis / Password vault
 
-De Wachtwoordkluis (alleen in de GitHub-versie; Start → Wachtwoordkluis) toont je wachtwoorden uit Bitwarden of
-een KeePass-bestand, alleen om te lezen. Koppel je **Bitwarden Cloud**, dan stuurt Tools je persoonlijke API-sleutel van
+De Wachtwoordkluis (alleen in de GitHub-versie; Start → Wachtwoordkluis) is een wachtwoordmanager op de telefoon: je
+eigen wachtwoorden, notities en 2FA-codes, versleuteld op de telefoon en pas te openen na de schermvergrendeling. Je kunt
+wachtwoorden overnemen uit Bitwarden of een KeePass-bestand; er gaat nooit iets terug naar Bitwarden of het KeePass-bestand. Koppel je **Bitwarden Cloud**, dan stuurt Tools je persoonlijke API-sleutel van
 Bitwarden (client_id en client_secret), een willekeurige apparaatcode en de apparaatnaam "Rene Tools" naar Bitwarden
 (identity.bitwarden.eu of .com, en api.bitwarden.eu of .com, afhankelijk van wat je kiest). Terug komt je kluis, nog
 versleuteld zoals Bitwarden hem bewaart. Dat gebeurt bij het koppelen, als je Nu synchroniseren kiest en, zolang
-achtergrondsync aan staat, ongeveer elk uur op de achtergrond (ook via mobiele data). Je hoofdwachtwoord verlaat de
+achtergrondsync aan staat, op de achtergrond zo vaak als je kiest (standaard elk uur, van een kwartier tot een dag; ook via
+mobiele data, tenzij je Alleen via wifi kiest). Zet je Daarna vanzelf bijwerken aan, dan bewaart Tools de ontsleutelde
+sleutel van je Bitwarden-kluis (niet je hoofdwachtwoord) versleuteld met een sleutel van de telefoon, zodat nieuwe items
+vanzelf in je eigen kluis komen; hij is weg als je ontkoppelt. Je hoofdwachtwoord verlaat de
 telefoon nooit: ontsleutelen gebeurt alleen op de telefoon, in het geheugen, na de schermvergrendeling. Er gaat nooit iets
 terug naar Bitwarden. Een **KeePass-bestand** dat je importeert, blijft versleuteld met je eigen KeePass-wachtwoord op de
-telefoon. De koppeling met Bitwarden en het KeePass-bestand gaan alleen mee in de versleutelde backup van alle
-appgegevens, niet in de Google-backup van Android; de opgehaalde Bitwarden-kopie gaat nergens mee.
+telefoon. Je eigen wachtwoordkluis, de koppeling met Bitwarden (met die sleutel) en het KeePass-bestand gaan alleen mee in
+de versleutelde backup van alle appgegevens, niet in de Google-backup van Android; de opgehaalde Bitwarden-kopie gaat
+nergens mee.
 
-The Password vault (GitHub version only) shows your passwords from Bitwarden or a KeePass file, read-only. With your
-Bitwarden API key, Tools fetches your vault, still encrypted, from Bitwarden (EU or US) when you link it, when you sync
-and, while background sync is on, about hourly (also on mobile data). Your master password never leaves the phone and
-nothing is ever sent back to Bitwarden. A KeePass file you import stays encrypted on the phone. The Bitwarden link and the
-KeePass file are only included in the encrypted backup of all app data, never in Android's Google backup.
+The Password vault (GitHub version only) is a password manager on the phone: your own passwords, notes and 2FA codes,
+encrypted and only opened after the screen lock. You can import passwords from Bitwarden or a KeePass file; nothing is
+ever sent back to them. With your Bitwarden API key, Tools fetches your vault, still encrypted, from Bitwarden (EU or US)
+when you link it, when you sync and, while background sync is on, as often as you choose (hourly by default; also on
+mobile data unless you pick Wi-Fi only). With "keep updating" on, Tools keeps your decrypted Bitwarden vault key (not
+your master password) encrypted with a key of the phone. Your master password never leaves the phone. Your own vault, the
+Bitwarden link and the KeePass file are only included in the encrypted backup of all app data, never in Android's Google
+backup.
 
 ## Zoekmodel voor je andere apps / Search model for your other apps
 Het zoekmodel van Slim zoeken (alleen de GitHub-versie) kunnen ook je eigen andere apps gebruiken, zodat het maar één keer op je telefoon staat. Zo'n app geeft Tools een paar teksten en krijgt alleen getallen terug (vectoren om op betekenis te zoeken); Tools geeft daarbij nooit eigen gegevens mee (geen notities, berichten of de zoekindex) en bewaart de teksten niet. Alles gebeurt op de telefoon; er gaat niets naar internet. Alleen apps die Tools bij naam én aan hun ondertekeningssleutel herkent mogen het; elke andere app wordt geweigerd. Uit te zetten bij Assistent → Instellingen → Slim zoeken.

@@ -85,6 +85,8 @@ final class Bestanden {
 
     /** Een naam in map die nog vrij is: "foto.jpg", anders "foto (2).jpg", "foto (3).jpg", … */
     static File vrij(File map, String naam) {
+        // Nooit de naam van de prullenbak (een gekopieerde map met die naam zou in de hoofdmap de prullenbak worden)
+        if (PRUL.equalsIgnoreCase(naam)) naam = naam.substring(1);
         File f = new File(map, naam);
         if (!f.exists()) return f;
         int p = naam.lastIndexOf('.');
@@ -379,6 +381,8 @@ final class Bestanden {
         if (fs != null) for (File f : fs) {
             String n = f.getName();
             if (n.equals(INDEX) || n.equals(".nomedia") || h.contains(n)) continue;
+            // Alleen wat de prullenbak zelf maakte (een id of de tijdelijke index): de rest laat hij staan
+            if (!n.matches("[0-9a-f]{8,40}") && !n.equals(INDEX + ".tmp")) continue;
             wis(f);
         }
     }

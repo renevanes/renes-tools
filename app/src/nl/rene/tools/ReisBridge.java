@@ -67,10 +67,20 @@ public class ReisBridge extends BestandenBridge {
         }), "reis-voorbeeld").start();
     }
 
+    /** Stamgegevens zijn intussen op slot gegaan: de interface heeft nog gegevens die Java niet meer vrijgeeft. */
+    private JSONObject stamFout() { return fout(new Exception(Taal.T("Ontgrendel de stamgegevens opnieuw"))); }
+    private String stamWeg(String vraag) {
+        JSONObject r = stamFout();
+        try { r.put("vraag", vraag); } catch (Exception ignored) { }
+        return r.toString();
+    }
+
     /** De ondertekende PDF maken; met gegevens uit Stamgegevens (stam) via MasterExport, zoals een formulier. */
     @JavascriptInterface public void reisMaak(String lagen, String naam, boolean stam, String vraag) {
         if (!mag()) return;
-        final boolean masterBound = stam && a.masterFormBound; final long gen = ReisVerzoek.generatie(); final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        // Of Stamgegevens meedoen beslist Java (zoals bij Formulieren): de interface kan de controle niet overslaan
+        if (stam && !a.masterFormBound) { a.js("onReisGemaakt", stamWeg(vraag)); return; }
+        final boolean masterBound = a.masterFormBound; final long gen = ReisVerzoek.generatie(); final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
         new Thread(Doorwerken.door("reis-maken", () -> {
             JSONObject r = new JSONObject();
             try {
@@ -93,7 +103,8 @@ public class ReisBridge extends BestandenBridge {
      *  Stamgegevens alleen zolang die ontgrendeld zijn, met een regel in Activiteiten zoals bij een formulier. */
     @JavascriptInterface public void reisBekijk(String lagen, String naam, boolean stam, String vraag) {
         if (!mag()) return;
-        final boolean masterBound = stam && a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        if (stam && !a.masterFormBound) { bekijkAntwoord(stamFout(), vraag); return; }
+        final boolean masterBound = a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
         new Thread(Doorwerken.door("reis-bekijken", () -> {
             try {
                 if (masterBound) { masterVoor(masterFg); MasterExport.attempt(ctx, a.masterSession, masterToken, "formulieren"); }

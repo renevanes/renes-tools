@@ -22,10 +22,11 @@ GELDIG='^[A-Za-z0-9._/-]{1,200}$'
 
 enc() { local s="$1"; printf '%s' "${s//\//%2F}"; }
 
-# Branches met een open pull request (ook uit deze repository) blijven staan.
+# Branches met een open pull request (ook uit deze repository) blijven staan, en ook de branch waar een open pull
+# request op voortbouwt (de basis: weghalen zou die pull request sluiten).
 # Lukt die vraag niet, dan stopt alles (liever niets weghalen dan een branch met een pull request).
 prlijst=$(mktemp)
-gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[]|select(.head.repo.full_name=="'"$REPO"'")|.head.ref' > "$prlijst"
+gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[]|(select(.head.repo.full_name=="'"$REPO"'")|.head.ref), .base.ref' > "$prlijst"
 mapfile -t open_pr < "$prlijst"
 heeft_pr() { local b; for b in "${open_pr[@]}"; do [ "$b" = "$1" ] && return 0; done; return 1; }
 

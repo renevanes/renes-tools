@@ -59,16 +59,20 @@ public class KlembordBridge extends FeatureBridge {
         final Klembord.Koppel k;
         final String onderwerp;
         final long tot;
+        /** Begin (wandklok, voor oude berichten) en einde (elapsedRealtime: loopt ook door als de telefoon slaapt). */
+        final long begin = System.currentTimeMillis(), eind;
         final int wisSec;
         final Klembord.Samensteller sam = new Klembord.Samensteller();
         final List<JSONObject> ontvangen = new ArrayList<>(), verstuurd = new ArrayList<>();
         final LinkedBlockingQueue<String> uit = new LinkedBlockingQueue<>();
         volatile boolean actief = true, verbonden, dienstOk, foutGelogd;
+        /** Stoppen is begonnen (één keer, ook als de lezer en de interface tegelijk stoppen). */
+        boolean stopt;
         /** De pagina's die meededen (een willekeurig id per pagina): meer dan één = een tweede apparaat met de sleutel. */
         final java.util.Set<String> paginas = new java.util.HashSet<>();
         final String controle;
         volatile HttpURLConnection lees;
-        Sessie(Klembord.Koppel k, long tot, int wisSec) { this.k = k; this.onderwerp = Klembord.onderwerp(k.sleutel); this.tot = tot; this.wisSec = wisSec; this.controle = Klembord.controle(k.sleutel); }
+        Sessie(Klembord.Koppel k, long tot, int wisSec) { this.k = k; this.onderwerp = Klembord.onderwerp(k.sleutel); this.tot = tot; this.eind = SystemClock.elapsedRealtime() + Math.max(0, tot - begin); this.wisSec = wisSec; this.controle = Klembord.controle(k.sleutel); }
     }
 
     static final int REQ_CAM = 93;
@@ -117,10 +121,11 @@ public class KlembordBridge extends FeatureBridge {
         try {
             JSONObject r = new JSONObject().put("ok", mag()).put("pagina", Klembord.PAGINA).put("dienst", Klembord.DIENST);
             Sessie s = S;
+            if (s != null) verloop(s);
             if (s == null || !s.actief) return r.put("actief", false).toString();
             synchronized (s) { // binnen het slot: de lezer en schrijver veranderen de lijsten
                 r.put("actief", true).put("modus", s.k.modus).put("dienst", s.k.dienst).put("verbonden", s.verbonden)
-                        .put("dienstOk", s.dienstOk).put("over", Math.max(0, s.tot - System.currentTimeMillis()))
+                        .put("dienstOk", s.dienstOk).put("over", Math.max(0, s.eind - SystemClock.elapsedRealtime()))
                         .put("controle", s.controle).put("wis", s.wisSec).put("paginas", s.paginas.size())
                         .put("ontvangen", new JSONArray(s.ontvangen)).put("verstuurd", new JSONArray(s.verstuurd));
                 return r.toString();
@@ -141,7 +146,7 @@ public class KlembordBridge extends FeatureBridge {
             stop(false, "nieuwe sessie");
             final Sessie s = new Sessie(k, System.currentTimeMillis() + min * 60_000L, wis);
             S = s;
-            h().postAtTime(() -> { if (S == s && s.actief) { stop(true, "verlopen"); event("verlopen", null); } }, s, SystemClock.uptimeMillis() + min * 60_000L);
+            h().postAtTime(() -> verloop(s), s, SystemClock.uptimeMillis() + min * 60_000L);
             App.log(ctx, "KLEMBORD", "sessie gestart: " + ("n".equals(k.modus) ? "via dienst" : "rechtstreeks") + ", " + min + " min");
             JSONObject r = new JSONObject().put("ok", true).put("modus", k.modus);
             if ("n".equals(k.modus)) {
@@ -166,6 +171,7 @@ public class KlembordBridge extends FeatureBridge {
     @JavascriptInterface public void klembordIn(String stuk) {
         zetDoel();
         Sessie s = S;
+        if (s != null && verloop(s)) return;
         if (s != null && s.actief && "d".equals(s.k.modus)) ontvang(ctx, s, stuk);
     }
 
@@ -174,6 +180,7 @@ public class KlembordBridge extends FeatureBridge {
         zetDoel();
         try {
             Sessie s = S;
+            if (s != null) verloop(s);
             if (s == null || !s.actief) return new JSONObject().put("ok", false).put("fout", "geen-sessie").toString();
             if (tekst == null || tekst.isEmpty()) return new JSONObject().put("ok", false).put("fout", "leeg").toString();
             if (tekst.length() > Klembord.MAX_TEKST) return new JSONObject().put("ok", false).put("fout", "te-lang").toString();
@@ -223,10 +230,24 @@ public class KlembordBridge extends FeatureBridge {
 
     // ----- de sessie -----
 
-    static void stop(boolean zeg, String reden) {
-        Sessie s = S;
+    /**
+     * Is de tijd om, dan stopt de sessie (true). De wekker van de handler loopt niet door als de telefoon diep slaapt;
+     * daarom kijken ontvangen, versturen en de lezer ook zelf op de klok die wel doorloopt.
+     */
+    static boolean verloop(Sessie s) {
+        if (!s.actief || SystemClock.elapsedRealtime() < s.eind) return !s.actief;
+        boolean was;
+        synchronized (s) { was = s.actief && !s.stopt; }
+        if (was) { stop(s, true, "verlopen"); event("verlopen", null); }
+        return true;
+    }
+
+    static void stop(boolean zeg, String reden) { stop(S, zeg, reden); }
+
+    /** Stopt precies deze sessie (een lezer van een oude sessie raakt een nieuwe nooit). */
+    static void stop(Sessie s, boolean zeg, String reden) {
         if (s == null) return;
-        synchronized (s) { if (!s.actief) return; }
+        synchronized (s) { if (!s.actief || s.stopt) return; s.stopt = true; }
         if (zeg) try { stuurEnvelop(s, "weg", false); } catch (Exception ignored) { }
         synchronized (s) {
             s.actief = false;
@@ -274,6 +295,7 @@ public class KlembordBridge extends FeatureBridge {
     private static void foutLog(Context c, Sessie s, String wat) { if (!s.foutGelogd) { s.foutGelogd = true; App.log(c, "KLEMBORD", wat); } }
 
     static void ontvang(Context c, Sessie s, String stuk) {
+        if (verloop(s)) return;
         String data = s.sam.erbij(stuk, System.currentTimeMillis());
         if (data == null) return;
         String plat;
@@ -295,6 +317,8 @@ public class KlembordBridge extends FeatureBridge {
             }
             if (tweede) { App.log(c, "KLEMBORD", "tweede pagina"); event("tweede", null); }
             String soort = env.optString("soort");
+            // Een tekst of afscheid van vóór deze sessie (dezelfde QR-code opnieuw gescand) telt niet
+            if (("tekst".equals(soort) || "weg".equals(soort)) && Klembord.teOud(env.optLong("t"), s.begin)) { foutLog(c, s, "bericht van vóór deze sessie"); return; }
             if ("hallo".equals(soort)) {
                 boolean eerst = !s.verbonden;
                 s.verbonden = true;
@@ -321,7 +345,7 @@ public class KlembordBridge extends FeatureBridge {
                 event("staat", null);
             } else if ("weg".equals(soort)) {
                 App.log(c, "KLEMBORD", "de andere kant stopte");
-                stop(false, "andere kant");
+                stop(s, false, "andere kant");
                 event("weg", null);
             }
         } catch (Exception e) { foutLog(c, s, "bericht niet te lezen"); }
@@ -351,6 +375,7 @@ public class KlembordBridge extends FeatureBridge {
                     while (s.actief && (ch = r.read()) != -1) {
                         if (ch != '\n') { if (regel.length() < 16_384) regel.append((char) ch); else throw new java.io.IOException("te lang"); continue; }
                         String l = regel.toString(); regel.setLength(0);
+                        if (verloop(s)) break; // ntfy stuurt ook zonder berichten geregeld een teken van leven
                         if (l.isEmpty()) continue;
                         JSONObject ev = new JSONObject(l);
                         String e = ev.optString("event");
