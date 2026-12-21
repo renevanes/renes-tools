@@ -296,8 +296,10 @@ final class Herstel {
             for (ModuleHaak h : ModuleHaak.alle()) {
                 try { h.modellenHervatten(c, m, o); } catch (Throwable t) { App.log(c, "HERSTEL", "modellen " + h.id + ": " + t.getClass().getSimpleName()); }
             }
-            boolean alles = true; // alles binnen (of onderweg)
-            for (java.util.Iterator<String> it = m.keys(); it.hasNext(); ) { JSONArray x = m.optJSONArray(it.next()); if (x != null && x.length() > 0) alles = false; }
+            // Alles binnen (of onderweg)? Alleen de sleutels die een haak van deze app kent: een onbekende (een backup van een
+            // nieuwere versie) houdt het lijstje niet eeuwig open.
+            boolean alles = true;
+            for (java.util.Iterator<String> it = modelsJson(c).keys(); it.hasNext(); ) { JSONArray x = m.optJSONArray(it.next()); if (x != null && x.length() > 0) alles = false; }
             if (o.optBoolean("done") && alles) afterFile(c).delete();
             else TekstBestand.schrijf(afterFile(c), o.toString(), false);
         } catch (Throwable t) { App.log(c, "HERSTEL", "modellen: " + t.getClass().getSimpleName()); }
@@ -307,7 +309,9 @@ final class Herstel {
 
     static JSONObject modelsJson(Context c) throws Exception {
         JSONObject m = new JSONObject(); // per toepassing een sleutel (de assistent "ai", spraak "spraak")
-        for (ModuleHaak h : ModuleHaak.alle()) h.modellen(c, m);
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.modellen(c, m); } catch (Throwable t) { App.log(c, "HERSTEL", "modellen " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
         return m;
     }
 
@@ -391,10 +395,8 @@ final class Herstel {
         long bytes = 0;
         String why = null;
         for (ModuleHaak h : ModuleHaak.alle()) {
-            try {
-                if (m != null) bytes += h.modellenNamen(m, names);
-                if (why == null) why = h.modellenWacht(c);
-            } catch (Throwable t) { App.log(c, "HERSTEL", "lijstje " + h.id + ": " + t.getClass().getSimpleName()); }
+            try { if (m != null) bytes += h.modellenNamen(m, names); } catch (Throwable t) { App.log(c, "HERSTEL", "lijstje " + h.id + ": " + t.getClass().getSimpleName()); }
+            try { if (why == null) why = h.modellenWacht(c); } catch (Throwable t) { App.log(c, "HERSTEL", "wachten " + h.id + ": " + t.getClass().getSimpleName()); }
         }
         JSONObject r = new JSONObject().put("items", items).put("t", a.optLong("t"));
         r.put("models", new JSONObject().put("names", names).put("bytes", bytes).put("wait", why == null ? "" : why).put("err", a.optString("modelErr", "")));

@@ -12,7 +12,7 @@ final class BeveiligingHaak extends ModuleHaak {
     @Override void dagelijks(Context c) {
         if (!Modules.aan(c, id)) return;
         try { BeveiligingScan.lijstVanzelf(c); } catch (Throwable t) { App.log(c, "VEILIG", "lijst vanzelf mislukt (" + t.getClass().getSimpleName() + ")"); }
-        DnsWacht.naHerstart(c);
+        try { DnsWacht.naHerstart(c); } catch (Throwable t) { App.log(c, "VEILIG", "servercontrole na onderhoud mislukt (" + t.getClass().getSimpleName() + ")"); }
         try { BeveiligingRapport.dagelijks(c); } catch (Throwable t) { App.log(c, "VEILIG", "scanrapport mislukt (" + t.getClass().getSimpleName() + ")"); }
     }
 
