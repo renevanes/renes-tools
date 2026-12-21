@@ -21,10 +21,15 @@ repository; Tools zelf verandert er niet door.
    Kies een eigen `merk` (bijv. `renes-spelletjes`): de interface bevat dan `<MERK>-UI`, het startscherm `<MERK>-START`.
 4. **Manifest.** Neem de onderdelen over die de kern nodig heeft (dienst van Doorwerken, ontvanger van de installatie,
    FileProvider voor de APK) zoals in het manifest van Tools, met de rechten erbij.
-5. **Interface.** `python3 kern/hulp/web.py --contract <script van de app>` geeft de opmaak en scripts van de kern als
-   één blok; het contract-script vult `kernApp`, `kernHaak` en `kernWsSkip` in (voorbeeld: `web/src/script/02-kern.js`
+5. **Interface.** `python3 kern/hulp/web.py --contract <script van de app> --deel kop` geeft de opmaak
+   (in de `<head>`, vóór je eigen opmaak), `--deel vooraf` het thema vóór de eerste weergave (vooraan in de `<body>`, ná
+   alle opmaak) en `--deel scripts` de scripts (onderaan de `<body>`, na de vensters); het contract-script vult `kernApp`, `kernHaak` en `kernWsSkip` in (voorbeeld: `web/src/script/02-kern.js`
    van Tools). De vaste vensters (`#modal`, `#sheet`, `#undo`, `#toast`, `#vg`, `#lockscr`) geeft
    `python3 kern/hulp/web.py --vensters --naam <naam van de app>`, voor in de `<body>`.
+   **Eigen look** (sinds 2.3.0): de opmaak van de kern is alleen de werking, met de standaardkleuren uit `rollen.css`.
+   Zet daarna in de `<head>` je eigen opmaak: je eigen waarden voor
+   de rollen (`:root{--primary:…}` en een `@media (prefers-color-scheme: dark)`-blok) en je eigen look. Je hoeft niets
+   van Tools op te heffen. Welke rollen er zijn: `LEESMIJ.md`, "Weergave".
 6. **Publiceren.** Maak de updatelijst met `kern/hulp/updatelijst.py` (zoals `build.sh` van Tools: `<merk>-web2`, met
    de sleutel waarmee de APK ondertekend is; de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
    in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).

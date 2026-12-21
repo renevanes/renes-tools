@@ -1,5 +1,15 @@
 # Wijzigingen van de kern
 
+## 2.3.0 (21-12-2026)
+- Weergave: de kern levert de werking, de app de look (wens van Rene: "de techniek eronder delen, elke app zijn eigen
+  look en feel"). Nieuw: `rollen.css` (de kleurrollen en twee vormrollen met standaardwaarden, licht en donker, en
+  Zwart via `html.th-zwart`), `werking.css` (de opmaak van wat de kern levert: de vaste vensters, knoppen, tabbladen,
+  pagina's, schakelaars, wachten, zoomen en de interface-patronen; alleen kleuren uit de rollen) en `vooraf.html` (het
+  thema vóór de eerste weergave, `thCss`; stond nog in de app). `ontwerp.css` is weg uit de kern: dat was de look van
+  Tools en staat nu in Tools zelf. Een app met de kern ziet er dus niet meer uit als Tools en hoeft niets op te
+  heffen; ze zet haar eigen rollen en look in haar eigen opmaak na het blok. `tests/kern/controle.py` bewaakt dat de
+  opmaak van de kern alleen rollen gebruikt en geen schermen van een app kent. Tools ziet er precies hetzelfde uit.
+
 ## 2.2.0 (20-12-2026)
 - `Embedden` en `EmbedAanbieder`: teksten omzetten naar getallen met één model voor al je apps. Eén app heeft het
   model en biedt het aan (`Embedden.aanbieden`, `Embedden.toestaan` met pakket en SHA-256 van het certificaat); andere

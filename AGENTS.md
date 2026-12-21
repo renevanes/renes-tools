@@ -51,6 +51,10 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   20-12-2026). Wens van Rene: eerst de kern compleet en stabiel in Tools (`kern/ROUTEKAART.md`, kern 2.0.0), pas daarna
   overstappen (`kern/OVERSTAPPEN.md`); wijzigen aan de kern, ook vanuit een andere app: `kern/BIJDRAGEN.md`. Werk in een
   andere repository alleen als Rene dat vraagt, en zeg het vooraf expliciet.
+  **Weergave** (keuze van Rene, 21-12-2026: de techniek delen, elke app haar eigen look): de kern levert de werking
+  (`kern/web/werking.css`, alleen kleuren uit de rollen in `kern/web/rollen.css`, en `kern/web/vooraf.html` voor het
+  thema vóór de eerste weergave); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
+  `web/src/ontwerp.css`. Opmaak voor een scherm van Tools hoort nooit in de kern (`tests/kern/controle.py`).
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).
@@ -316,7 +320,7 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    De test bewaakt ook aanroepen van `getNoBackupFilesDir()`: voeg geen nieuwe toe zonder reden of eigen geteste export en herstel.
 
 ## Interface-patronen
-Gedeelde onderdelen (vormgeving in `kern/web/ontwerp.css`, hulpjes in `kern/web/script/patronen.js`), bewaakt door
+Gedeelde onderdelen (werking in `kern/web/werking.css` met kleuren uit `kern/web/rollen.css`, de look van Tools in `web/src/ontwerp.css`; hulpjes in `kern/web/script/patronen.js`), bewaakt door
 `tests/ui/ui-patronen.test.js`. Gebruik ze in plaats van iets nieuws, zodat de app overal hetzelfde werkt.
 - **Terugknop**: altijd de SVG-chevron
   `<button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>`
@@ -400,7 +404,7 @@ Gedeelde onderdelen (vormgeving in `kern/web/ontwerp.css`, hulpjes in `kern/web/
   telefoon (`PdfDoc.woorden`, één keer per pagina, alleen in het geheugen) en `PdfZoek` (zuiver, `PdfZoekTest`) zoekt erin
   zonder hoofdletters, accenten en leestekens; Tekst kopiëren doet hetzelfde. Test: `tests/ui/document-zoom.test.js`.
 - **Foto's: één vaste set om te vergroten en te bewerken** (wens van Rene, 27-11-2026): `beeldZoom(kijk, {…})` in
-  `kern/web/script/beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `ontwerp.css`): de balk − / 1× / + (met eigen knoppen
+  `kern/web/script/beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `kern/web/werking.css`): de balk − / 1× / + (met eigen knoppen
   erbij, zoals Bewerken), knijpen met twee vingers en, vergroot, schuiven. De gastheer houdt één vinger zelf
   (`eenVinger: false` en `bz.schuif(e)`) als hij ermee tekent of sleept; `gebaar` breekt dat af zodra een tweede vinger
   knijpt. Nu bij Foto bewerken (de bewerker, voor en na, en de tool) en het voorbeeld van ID-kopie afschermen. Een nieuwe

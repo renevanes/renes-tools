@@ -9,6 +9,7 @@
   "web": [
     "kop.html",
     "stijl.css",
+    "ontwerp.css",
     "body-begin.html",
     "einde.html",
     "vensters.html",

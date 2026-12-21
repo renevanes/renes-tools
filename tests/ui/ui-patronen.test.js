@@ -1,4 +1,4 @@
-// Interface-patronen (AGENTS.md, "Interface-patronen"; kern/web/ontwerp.css en kern/web/script/patronen.js):
+// Interface-patronen (AGENTS.md, "Interface-patronen"; kern/web/werking.css en kern/web/script/patronen.js):
 // Hoe werkt dit? met toetsenbord en schermlezer, overal dezelfde terugknop (en kleine kop op detailschermen),
 // hooguit één gevulde hoofdknop per scherm, geen kale keuzelijsten, en gemeten hoogtes: Versie en updates korter
 // dan 3 schermen, de opnameknop, de meldingenlijst en "Hier staat hij" boven de vouw. Licht; donker en Engels in

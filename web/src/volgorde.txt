@@ -1,8 +1,10 @@
 # Volgorde waarin tools/web-samenvoegen.py de onderdelen tot web/index.html samenvoegt.
 kop.html
+kern:rollen.css
 stijl.css
 kern:iconen.css
-kern:ontwerp.css
+kern:werking.css
+ontwerp.css
 podcast-import.css
 apparaten.css
 bankzaken.css
@@ -22,6 +24,7 @@ mcp.css
 klembord.css
 radiogids.css
 body-begin.html
+kern:vooraf.html
 schermen/01-home.html
 schermen/02-auto-redial.html
 schermen/03-whatsapp-backup.html

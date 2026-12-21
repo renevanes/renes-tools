@@ -65,8 +65,20 @@ for n in sorted(os.listdir(kw)):
         s = zonder_tekst(zonder_commentaar(lees(os.path.join(kw, n))))
         kern_bron[n] = s
         kern_namen |= namen(s)
+# vooraf.html: het thema vóór de eerste weergave (één <script>), ook een script van de kern
+_v = re.fullmatch(r'\s*<script>\n?(.*?)</script>\s*', lees(os.path.join(ROOT, 'kern', 'web', 'vooraf.html')), re.S)
+if not _v:
+    fout.append('kern/web/vooraf.html: verwacht precies één <script>')
+else:
+    kern_bron['../vooraf.html'] = zonder_tekst(zonder_commentaar(_v.group(1)))
+    kern_namen |= namen(kern_bron['../vooraf.html'])
 
 app_namen = set()
+# Ook scripts in de HTML-stukken van de app (zoals kop.html): een kernscript mag daar niets uit gebruiken
+for n in sorted(os.listdir(os.path.join(ROOT, 'web', 'src'))):
+    if n.endswith('.html'):
+        for blok in re.findall(r'<script>(.*?)</script>', lees(os.path.join(ROOT, 'web', 'src', n)), re.S):
+            app_namen |= namen(zonder_tekst(zonder_commentaar(blok)))
 aw = os.path.join(ROOT, 'web', 'src', 'script')
 for n in sorted(os.listdir(aw)):
     if n.endswith('.js') and n != '01-testbrug.js':
@@ -108,6 +120,30 @@ for n, s in kern_bron.items():
     for naam in app_gebruik(s, app_namen):
         # typeof x === 'function' is een bewuste, optionele vraag: ook dat liever via kernHaak
         fout.append(f'kern/web/script/{n}: gebruikt {naam} uit de app (gebruik kernApp of kernHaak)')
+
+# Opmaak van de kern: alleen de werking, met kleuren uit de rollen (kern/LEESMIJ.md, "Weergave"). De look van een app
+# (eigen schermen, eigen kleuren) staat in de opmaak van die app.
+kcss = {n: lees(os.path.join(ROOT, 'kern', 'web', n)) for n in sorted(os.listdir(os.path.join(ROOT, 'kern', 'web'))) if n.endswith('.css')}
+rollen = set(re.findall(r'(--[\w-]+)\s*:', ''.join(kcss.values())))
+venster_ids = set(re.findall(r'id="([\w-]+)"', lees(os.path.join(ROOT, 'kern', 'hulp', 'vensters.html'))))
+for n, css in kcss.items():
+    c = re.sub(r'/\*.*?\*/', ' ', css, flags=re.S)
+    c = re.sub(r'url\("[^"]*"\)', 'url()', c)
+    for v in sorted(set(re.findall(r'var\((--[\w-]+)\)', c)) - rollen):
+        fout.append(f'kern/web/{n}: var({v}) is geen rol van de kern (zet hem in rollen.css, of geef een standaard: var({v},…))')
+    if n == 'rollen.css':
+        continue
+    for sel in re.findall(r'([^{}]+)\{', c):
+        if sel.strip().startswith('@'):
+            continue
+        for i in re.findall(r'#([A-Za-z][\w-]*)', sel):
+            if i not in venster_ids:
+                fout.append(f'kern/web/{n}: #{i} hoort bij een scherm van de app, niet bij de kern')
+    for decl in re.findall(r'\{([^{}]*)\}', c):
+        for d in decl.split(';'):
+            if re.search(r'#[0-9A-Fa-f]{3,8}\b|rgba?\(\s*(?!0\s*,\s*0\s*,\s*0\s*[,)])', d) and not re.match(r'\s*(box-shadow|text-shadow)\s*:', d) and 'var(--' not in d.split(':')[0]:
+                if not re.search(r'var\(--[\w-]+,', d):
+                    fout.append(f'kern/web/{n}: vaste kleur ({d.strip()[:60]}): gebruik een rol')
 
 # Merk van Tools in de code van de kern: hoort in Updater.AppGegevens (merk), niet vast in de kern
 for wortel, _, files in [x for m in ('kern/java', 'kern/web') for x in os.walk(m)]:
