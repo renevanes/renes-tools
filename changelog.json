@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.439",
+    "date": "2026-12-21",
+    "changes": [
+      "Wachtwoorden en KeePass: de app stopt niet meer bij het openen op sommige telefoons",
+      "Klembord delen: de pagina vraagt eerst of je een code uit een link zelf scande; een sessie stopt ook op tijd als de telefoon sliep",
+      "Beveiliging van Klembord delen, Bestanden, Radiogids en Reisverzoek verbeterd",
+      "Toepassingen: de Beveiligingscheck uitzetten zet ook de Servercontrole uit",
+      "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+    ]
+  },
+  {
     "version": "1.438",
     "date": "2026-12-21",
     "changes": [
