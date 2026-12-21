@@ -44,8 +44,11 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
   `NetAdres.intern` (was `Nieuws.intern`), `WebHaal` (ophalen van internet, was `Nieuws.haal`; Nieuws geeft cookies,
   doorverwijzingen binnen een site en alleen de kop van een pagina mee via `WebHaal.Opties`), `Begrensd` (was
   `PodcastFeed.Limited`), `NetAdres.openbaar`/`httpsOpenbaar` (was in `NieuwsFeed`), `HtmlTekens` en `HtmlNamen` (was
-  `NieuwsFeed.ontsnap` en `EreaderEntities`) en `XmlVeilig` (was `PodcastFeed.EntityGuard`/`charset`). Nog te doen:
-  `Facturen.host`/`lees`/`sha`, `Spotify.awaitCode`, en daarna de haken van basis naar de modules.
+  `NieuwsFeed.ontsnap` en `EreaderEntities`) en `XmlVeilig` (was `PodcastFeed.EntityGuard`/`charset`). Daarna (deel 3):
+  `NetAdres.host`, `Begrensd.lees`, `AppData.sha256`, `Tekst.in`/`veiligId`, `WebHaal.naamUitDisposition`/`kort` en
+  `Planning` (een vast moment per dag, week of maand; was allemaal in `Facturen`) en `InlogTerug` (de terugkeer na
+  inloggen in de browser, was `Spotify.awaitCode` en `McpAuth.Termijn`/`terug`). Nog te doen: de haken van basis
+  naar de modules.
 - Patronen met `*` (`Ai*`, `Pdf*`, `Master*`, `Sleep*`, `Facturen*`, `Podcast*`) nemen nieuwe klassen
   stil mee; voor fase 1 eventueel vervangen door vaste namen.
 - Fase 1, scherm Toepassingen (Instellingen → Toepassingen, `92-toepassingen.js`, Java `Modules`): elke module met

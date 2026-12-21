@@ -215,7 +215,7 @@ final class ToilettenOsm {
             if (code == 403) throw new Zone();
             if (code == 429) throw new Exception(Taal.T("Even te veel notities: probeer het later"));
             if (code != 200) throw new Exception(Taal.fill(Taal.T("OpenStreetMap antwoordt met {code}"), "code", code));
-            try (java.io.InputStream in = h.getInputStream()) { return leesId(new String(Facturen.lees(in, 200_000), StandardCharsets.UTF_8)); }
+            try (java.io.InputStream in = h.getInputStream()) { return leesId(new String(Begrensd.lees(in, 200_000), StandardCharsets.UTF_8)); }
         } finally { h.disconnect(); }
     }
 
@@ -228,7 +228,7 @@ final class ToilettenOsm {
             int code = h.getResponseCode();
             if (code == 404 || code == 410) return "hidden";
             if (code != 200) throw new Exception(Taal.fill(Taal.T("OpenStreetMap antwoordt met {code}"), "code", code));
-            try (java.io.InputStream in = h.getInputStream()) { return leesStatus(new String(Facturen.lees(in, 500_000), StandardCharsets.UTF_8)); }
+            try (java.io.InputStream in = h.getInputStream()) { return leesStatus(new String(Begrensd.lees(in, 500_000), StandardCharsets.UTF_8)); }
         } finally { h.disconnect(); }
     }
 
@@ -260,7 +260,7 @@ final class ToilettenOsm {
 
     /** Notitie maken en bewaren. Geeft {ok, id, url}, of {zone: true, url} (dan via de website). */
     static JSONObject deel(Context c, String k, String wat, double la, double lo, String tekst) throws Exception {
-        if (!Facturen.in(wat, WAT)) throw new Exception(Taal.T("Onbekend"));
+        if (!Tekst.in(wat, WAT)) throw new Exception(Taal.T("Onbekend"));
         long nu = System.currentTimeMillis();
         JSONObject g = gedeeld(c);
         if (open(g, k, wat)) throw new Exception(Taal.T("Dit staat al open bij OpenStreetMap"));

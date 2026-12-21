@@ -135,12 +135,12 @@ final class FacturenRun {
             try { r.start(); } catch (Throwable e) { LOPEND.compareAndSet(r, null); throw e; }
             Facturen.werkBij(c, id, new JSONObject().put("bezigSinds", r.start));
             return "";
-        } catch (Throwable e) { return Facturen.kort(e); }
+        } catch (Throwable e) { return WebHaal.kort(e); }
     }
 
     static String robot(Context c) {
         if (robot == null) {
-            try (InputStream in = c.getAssets().open("facturen-robot.js")) { robot = new String(Facturen.lees(in, 200_000), StandardCharsets.UTF_8); }
+            try (InputStream in = c.getAssets().open("facturen-robot.js")) { robot = new String(Begrensd.lees(in, 200_000), StandardCharsets.UTF_8); }
             catch (Exception e) { robot = ""; }
         }
         return robot;
@@ -166,7 +166,7 @@ final class FacturenRun {
                 synchronized (pdfs) { for (Facturen.Pdf p : l) if (!pdfs.containsKey(p.sha)) pdfs.put(p.sha, p); }
                 r = new JSONObject().put("ok", true);
             } catch (Throwable e) {
-                String msg = Facturen.kort(e);
+                String msg = WebHaal.kort(e);
                 r = fout(msg, false, msg.contains("Koppel") || msg.contains("toegang tot Gmail") ? "mail: koppeling" : "mail: " + e.getClass().getSimpleName());
                 try { if (msg.contains("Koppel") || msg.contains("toegang tot Gmail")) r.put("koppelNodig", true); } catch (Exception ignored) { }
             }
@@ -236,7 +236,7 @@ final class FacturenRun {
             if (fase == AFRONDEN) { afronden(); return; }
             if (nu < wachtTot || codeBezig) { verder(1000); return; }
             js("__fr.stand(" + cfgJs + ")", this::opStand);
-        } catch (Throwable e) { einde(fout("Onverwachte fout: " + Facturen.kort(e), false, "onverwachte fout " + e.getClass().getSimpleName())); }
+        } catch (Throwable e) { einde(fout("Onverwachte fout: " + WebHaal.kort(e), false, "onverwachte fout " + e.getClass().getSimpleName())); }
     }
 
     private void verder(long ms) { if (fase != KLAAR) h.postDelayed(this::tik, ms); }
@@ -257,7 +257,7 @@ final class FacturenRun {
                 default: break;
             }
             verder(2000);
-        } catch (Throwable e) { einde(fout("Onverwachte fout: " + Facturen.kort(e), false, "onverwachte fout " + e.getClass().getSimpleName())); }
+        } catch (Throwable e) { einde(fout("Onverwachte fout: " + WebHaal.kort(e), false, "onverwachte fout " + e.getClass().getSimpleName())); }
     }
 
     /**
@@ -268,7 +268,7 @@ final class FacturenRun {
         String u = null;
         try { u = wv == null ? null : wv.getUrl(); } catch (Throwable ignored) { }
         if (Facturen.eigenSite(u, domeinen)) return true;
-        handmatigOf("De pagina staat niet (meer) op " + android.text.TextUtils.join(" of ", domeinen) + " (" + Facturen.host(u == null ? "" : u) + "): daar vult de app niets in", "inloggen: ander domein");
+        handmatigOf("De pagina staat niet (meer) op " + android.text.TextUtils.join(" of ", domeinen) + " (" + NetAdres.host(u == null ? "" : u) + "): daar vult de app niets in", "inloggen: ander domein");
         return false;
     }
 
@@ -277,7 +277,7 @@ final class FacturenRun {
         boolean veld = st.optBoolean("pw") || st.optBoolean("user") || st.optBoolean("code");
         if (veld && !handmatig && !Facturen.eigenSite(st.optString("url"), domeinen)) {
             // Nooit gegevens invullen op een andere website (of zonder https)
-            handmatigOf("De inlogpagina staat niet op " + android.text.TextUtils.join(" of ", domeinen) + " (" + Facturen.host(st.optString("url"))
+            handmatigOf("De inlogpagina staat niet op " + android.text.TextUtils.join(" of ", domeinen) + " (" + NetAdres.host(st.optString("url"))
                     + "). Hoort dat domein bij de leverancier, zet het dan bij Instellingen → Meer → Andere domeinen", "inloggen: ander domein");
             return;
         }
@@ -304,7 +304,7 @@ final class FacturenRun {
                         wachtTot = System.currentTimeMillis() + 5000;
                     });
                 } catch (Throwable e) {
-                    h.post(() -> { codeBezig = false; if (zichtbaar) { handmatig = true; voortgang = Facturen.kort(e) + ". Vul de code zelf in."; } else einde(fout(Facturen.kort(e), true, "inloggen: code ophalen")); });
+                    h.post(() -> { codeBezig = false; if (zichtbaar) { handmatig = true; voortgang = WebHaal.kort(e) + ". Vul de code zelf in."; } else einde(fout(WebHaal.kort(e), true, "inloggen: code ophalen")); });
                 }
             }, "facturen-code");
             t.start();
@@ -403,7 +403,7 @@ final class FacturenRun {
                 lijstUrl = wv.getUrl(); knopSinds = 0;
                 log(FacturenLog.Stap.LIJST, lijst.knoppen.length());
                 fase = DOWNLOAD; verder(200);
-            } catch (Throwable e) { einde(fout("Onverwachte fout: " + Facturen.kort(e), false, "onverwachte fout " + e.getClass().getSimpleName())); }
+            } catch (Throwable e) { einde(fout("Onverwachte fout: " + WebHaal.kort(e), false, "onverwachte fout " + e.getClass().getSimpleName())); }
         });
     }
 
@@ -472,7 +472,7 @@ final class FacturenRun {
 
     void opDownload(String url, String cd) {
         if (url == null) return;
-        if (url.startsWith("blob:") || url.startsWith("data:")) { js("__fr.blob(" + JSONObject.quote(url) + "," + JSONObject.quote(Facturen.naamUitDisposition(cd)) + ")", null); return; }
+        if (url.startsWith("blob:") || url.startsWith("data:")) { js("__fr.blob(" + JSONObject.quote(url) + "," + JSONObject.quote(WebHaal.naamUitDisposition(cd)) + ")", null); return; }
         final String ref = wv.getUrl();
         js("__fr.downloadToken(" + JSONObject.quote(url) + ")", r -> {
             if (fase == KLAAR) return;
@@ -545,7 +545,7 @@ final class FacturenRun {
                 h.setRequestProperty("Accept", "application/pdf,*/*");
                 String ck = bron.cookie(u);
                 if (ck != null) h.setRequestProperty("Cookie", ck);
-                if (referer != null && Facturen.host(referer).equals(Facturen.host(u))) h.setRequestProperty("Referer", referer);
+                if (referer != null && NetAdres.host(referer).equals(NetAdres.host(u))) h.setRequestProperty("Referer", referer);
                 int code = h.getResponseCode();
                 bron.status(code);
                 List<String> zet = h.getHeaderFields().get("Set-Cookie");
@@ -556,9 +556,9 @@ final class FacturenRun {
                 }
                 if (code < 200 || code >= 300) return false;
                 byte[] b;
-                try (InputStream in = h.getInputStream()) { b = Facturen.lees(in, Facturen.MAX_PDF); }
-                String naam = Facturen.naamUitDisposition(h.getHeaderField("Content-Disposition"));
-                if (naam.isEmpty()) naam = Facturen.naamUitDisposition(cd);
+                try (InputStream in = h.getInputStream()) { b = Begrensd.lees(in, Facturen.MAX_PDF); }
+                String naam = WebHaal.naamUitDisposition(h.getHeaderField("Content-Disposition"));
+                if (naam.isEmpty()) naam = WebHaal.naamUitDisposition(cd);
                 return bron.neem(b, naam, u);
             } finally { h.disconnect(); }
         }
@@ -569,7 +569,7 @@ final class FacturenRun {
     boolean neem(byte[] b, String naam, String url) {
         if (klaarGemeld || !Facturen.isPdf(b)) return false;
         try {
-            String sha = Facturen.sha(b);
+            String sha = AppData.sha256(b);
             synchronized (pdfs) {
                 if (!pdfs.containsKey(sha)) {
                     JSONObject bron = new JSONObject().put("site", domein).put("url", url == null ? "" : url.replaceAll("[?#].*$", "")).put("pagina", paginaUrl == null ? "" : paginaUrl.replaceAll("[?#].*$", ""));
@@ -672,7 +672,7 @@ final class FacturenRun {
                         + (uit.has("reden") ? uit.optString("reden") : reden(uit.optString("msg"), uit.optBoolean("inlogNodig")))); // alleen vaste woorden: geen namen of websitetekst
             } catch (Throwable e) {
                 log(FacturenLog.Stap.FOUT, 0);
-                try { uit = fout("Bewaren mislukt: " + Facturen.kort(e), false, "bewaren").put("id", id).put("naam", lev.optString("naam")); } catch (Exception ignored) { }
+                try { uit = fout("Bewaren mislukt: " + WebHaal.kort(e), false, "bewaren").put("id", id).put("naam", lev.optString("naam")); } catch (Exception ignored) { }
                 App.log(c, "FACTUREN", "ophalen mislukt (" + lev.optString("soort", "website") + "): bewaren " + e.getClass().getSimpleName());
                 Facturen.werkBij(c, id, uit);
             } finally {

@@ -85,7 +85,7 @@ public class BankLinkActivity extends Activity {
         Bank.linking = true;
         start = System.currentTimeMillis();
         try {
-            try (InputStream in = getAssets().open("bank-robot.js")) { robot = new String(Facturen.lees(in, 200_000), StandardCharsets.UTF_8).replace("__SLEUTEL__", sleutel); }
+            try (InputStream in = getAssets().open("bank-robot.js")) { robot = new String(Begrensd.lees(in, 200_000), StandardCharsets.UTF_8).replace("__SLEUTEL__", sleutel); }
             cfg = BankLink.robotCfg(bank, getIntent().getStringExtra("van"));
         } catch (Exception e) { Bank.linking = false; finish(); return; }
 
@@ -148,7 +148,7 @@ public class BankLinkActivity extends Activity {
         wv.setWebChromeClient(new Chrome(this));
         wv.setDownloadListener((url, agent, cd, mime, len) -> opDownload(url, cd));
         wv.addJavascriptInterface(new Brug(this), "BrBrug");
-        hosts.add(Facturen.host(bank.optString("startUrl")));
+        hosts.add(NetAdres.host(bank.optString("startUrl")));
         wv.loadUrl(bank.optString("startUrl"));
         h.postDelayed(this::tik, 2000);
     }
@@ -208,7 +208,7 @@ public class BankLinkActivity extends Activity {
 
     void opDownload(String url, String cd) {
         if (url == null || klaar || wv == null) return;
-        String naam = Facturen.naamUitDisposition(cd);
+        String naam = WebHaal.naamUitDisposition(cd);
         if (url.startsWith("blob:")) { wv.evaluateJavascript("window.__br&&__br.blob(" + JSONObject.quote(url) + "," + JSONObject.quote(naam) + ")", null); return; }
         if (url.startsWith("data:")) { new Thread(() -> { try { opData(url, naam); } catch (Throwable ignored) { } }, "bank-data").start(); return; }
         if (!BankLink.toegestaan(url, bank) || !opgehaald.add(url)) return;
@@ -240,16 +240,16 @@ public class BankLinkActivity extends Activity {
                 c.setRequestProperty("User-Agent", ua);
                 String ck = cm.getCookie(u);
                 if (ck != null) c.setRequestProperty("Cookie", ck);
-                if (referer != null && Facturen.host(referer).equals(Facturen.host(u))) c.setRequestProperty("Referer", referer);
+                if (referer != null && NetAdres.host(referer).equals(NetAdres.host(u))) c.setRequestProperty("Referer", referer);
                 int code = c.getResponseCode();
                 List<String> zetC = c.getHeaderFields().get("Set-Cookie");
                 if (zetC != null) for (String z : zetC) cm.setCookie(u, z);
                 if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) { u = new URL(new URL(u), c.getHeaderField("Location")).toString(); continue; }
                 if (code >= 400) { zet("De bank gaf geen bestand (fout " + code + ")"); return; }
                 byte[] b;
-                try (InputStream in = c.getInputStream()) { b = Facturen.lees(in, BankImport.MAX_BYTES); }
-                String naam = Facturen.naamUitDisposition(c.getHeaderField("Content-Disposition"));
-                neem(b, naam.isEmpty() ? Facturen.naamUitDisposition(cd) : naam);
+                try (InputStream in = c.getInputStream()) { b = Begrensd.lees(in, BankImport.MAX_BYTES); }
+                String naam = WebHaal.naamUitDisposition(c.getHeaderField("Content-Disposition"));
+                neem(b, naam.isEmpty() ? WebHaal.naamUitDisposition(cd) : naam);
                 return;
             } finally { c.disconnect(); }
         }
@@ -359,12 +359,12 @@ public class BankLinkActivity extends Activity {
         @Override public void onPageFinished(WebView v, String url) {
             a.paginaUrl = url == null ? "" : url;
             a.geladen = true;
-            if (BankLink.toegestaan(url, a.bank)) { a.hosts.add(Facturen.host(url)); v.evaluateJavascript(a.robot, null); }
+            if (BankLink.toegestaan(url, a.bank)) { a.hosts.add(NetAdres.host(url)); v.evaluateJavascript(a.robot, null); }
         }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             Uri u = req.getUrl();
             String s = u.toString();
-            if (BankLink.toegestaan(s, a.bank)) { a.hosts.add(Facturen.host(s)); return false; }
+            if (BankLink.toegestaan(s, a.bank)) { a.hosts.add(NetAdres.host(s)); return false; }
             String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(java.util.Locale.ROOT);
             if (!scheme.equals("https") && !scheme.equals("http")) {
                 // Inloggen met de app van de bank: alleen die app (uit de lijst) mag geopend worden

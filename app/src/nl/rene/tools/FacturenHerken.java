@@ -100,7 +100,7 @@ final class FacturenHerken {
     }
 
     private static JSONObject asset(Context c) {
-        try (InputStream in = c.getAssets().open(Facturen.ASSET)) { return new JSONObject(new String(Facturen.lees(in, 1_000_000), StandardCharsets.UTF_8)); }
+        try (InputStream in = c.getAssets().open(Facturen.ASSET)) { return new JSONObject(new String(Begrensd.lees(in, 1_000_000), StandardCharsets.UTF_8)); }
         catch (Exception e) { return null; }
     }
 

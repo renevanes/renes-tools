@@ -113,7 +113,7 @@ public class FacturenJob extends JobService {
 
     /** Alleen bij de eerste mislukte poging van een periode een melding (niet bij elke nieuwe poging). */
     static boolean eersteFout(Context c, JSONObject lev) {
-        long g = Facturen.gepland(lev, System.currentTimeMillis(), false, Regio.zone(c));
+        long g = Planning.gepland(lev, System.currentTimeMillis(), false, Regio.zone(c));
         JSONArray log = Facturen.toestand(c, lev.optString("id")).optJSONArray("log");
         int fouten = 0;
         for (int i = 0; log != null && i < log.length(); i++) { JSONObject r = log.optJSONObject(i); if (r != null && !r.optBoolean("ok") && r.optLong("t") >= g) fouten++; }
@@ -153,7 +153,7 @@ public class FacturenJob extends JobService {
             JSONObject t = Facturen.toestand(c, lev.optString("id"));
             if (Facturen.wachtOpRene(lev, t, nu, Regio.zone(c))) continue; // inloggen nodig: niet elke paar uur opnieuw
             boolean verder = t.optBoolean("mailMeer") && nu - t.optLong("lastTry") >= 3_600_000L; // mail: nog meer op te halen
-            if (verder || Facturen.inhalen(lev, t, nu, Regio.zone(c)) || Facturen.aanDeBeurt(lev, t.optLong("lastOk"), t.optLong("lastTry"), nu, Regio.zone(c))) out.add(lev.optString("id"));
+            if (verder || Facturen.inhalen(lev, t, nu, Regio.zone(c)) || Planning.aanDeBeurt(lev, t.optLong("lastOk"), t.optLong("lastTry"), nu, Regio.zone(c))) out.add(lev.optString("id"));
         }
         return out;
     }
@@ -175,7 +175,7 @@ public class FacturenJob extends JobService {
         for (int i = 0; i < l.length(); i++) {
             JSONObject lev = l.optJSONObject(i);
             if (lev == null || "uit".equals(lev.optString("schema")) || Facturen.uitMail(lev)) continue;
-            long m = Facturen.gepland(lev, nu, true, tz);
+            long m = Planning.gepland(lev, nu, true, tz);
             JSONObject t = Facturen.toestand(c, lev.optString("id"));
             if (Facturen.wachtOpRene(lev, t, nu, tz)) { // inloggen nodig: hooguit eens per dag, of op het volgende vaste moment
                 m = Math.min(m, t.optLong("lastTry") + Facturen.OPNIEUW_INLOG);
@@ -184,7 +184,7 @@ public class FacturenJob extends JobService {
             }
             if (t.optBoolean("mailMeer")) m = Math.min(m, Math.max(nu + 60_000L, t.optLong("lastTry") + 3_600_000L)); // de rest van de mail over een uur
             if (Facturen.heelPeriode(lev, t, nu, tz)) m = Math.min(m, Math.max(nu + 60_000L, t.optLong("lastTry") + lev.optInt("opnieuw", 3) * 3_600_000L)); // hele periode nog inhalen
-            if (t.optLong("lastOk") < Facturen.gepland(lev, nu, false, tz)) // nog open: opnieuw proberen
+            if (t.optLong("lastOk") < Planning.gepland(lev, nu, false, tz)) // nog open: opnieuw proberen
                 m = Math.min(m, Math.max(nu + 60_000L, t.optLong("lastTry") + lev.optInt("opnieuw", 3) * 3_600_000L));
             if (lev.optBoolean("wifi")) wifi = Math.min(wifi, m); else any = Math.min(any, m);
         }

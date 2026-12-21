@@ -73,11 +73,11 @@ public class ToilettenTest {
         // ---------- momentopname (tools) ----------
         ProcessBuilder pb = new ProcessBuilder("python3", "tools/toiletten/ophalen.py", "--voorbeeld", "tools/toiletten/voorbeeld.json", "--uit", "build/test/toiletten").redirectErrorStream(true);
         Process pr = pb.start();
-        byte[] uit = Facturen.lees(pr.getInputStream(), 1_000_000);
+        byte[] uit = Begrensd.lees(pr.getInputStream(), 1_000_000);
         check(pr.waitFor() == 0, "ophalen.py --voorbeeld slaagt " + (pr.exitValue() == 0 ? "" : new String(uit, StandardCharsets.UTF_8)));
         byte[] gz = Files.readAllBytes(Paths.get("build/test/toiletten/toiletten-nl.json.gz"));
         JSONObject meta = new JSONObject(new String(Files.readAllBytes(Paths.get("build/test/toiletten/meta.json")), StandardCharsets.UTF_8));
-        check(meta.getString("sha256").equals(Facturen.sha(gz)) && meta.getInt("formaat") == Toiletten.FORMAAT, "meta.json: SHA-256 en formaat kloppen");
+        check(meta.getString("sha256").equals(AppData.sha256(gz)) && meta.getInt("formaat") == Toiletten.FORMAAT, "meta.json: SHA-256 en formaat kloppen");
         List<ToilettenSamen.Plek> tl = ToilettenScan.leesTools(new String(ToilettenScan.gunzip(gz), StandardCharsets.UTF_8));
         check(tl.size() == meta.getInt("aantal"), "alle plekken uit de momentopname gelezen (" + tl.size() + ")");
         ToilettenSamen.Plek shell = eerste(tl, "n5");
@@ -90,7 +90,7 @@ public class ToilettenTest {
         check(zelfde && bits.length() == Toiletten.BIT_NAAM.length && regels.getInt("formaat") == Toiletten.FORMAAT, "bits en formaat gelijk aan tools/toiletten/regels.json");
         boolean soorten = true;
         JSONArray rs = regels.getJSONArray("soorten");
-        for (int i = 0; i < rs.length(); i++) soorten &= Facturen.in(rs.getJSONObject(i).getString("soort"), Toiletten.SOORTEN);
+        for (int i = 0; i < rs.length(); i++) soorten &= Tekst.in(rs.getJSONObject(i).getString("soort"), Toiletten.SOORTEN);
         check(soorten, "elke soort uit regels.json kent de app");
         check(err(() -> ToilettenScan.leesTools("{\"formaat\":99,\"plekken\":[]}")).contains("werk de app bij"), "nieuwer formaat: eerst de app bijwerken");
         List<ToilettenSamen.Plek> raar = ToilettenScan.leesTools("{\"formaat\":1,\"plekken\":[[\"a\",91,4,\"toilet\",1,\"\",\"\"],[\"b\",52,4,\"kasteel\",99999,\"" + lang(300) + "\",\"\"],[\"\",52,4,\"toilet\",1,\"\",\"\"],[\"c\",0,0,\"toilet\",1,\"\",\"\"]]}");
@@ -148,7 +148,7 @@ public class ToilettenTest {
         ToilettenScan.schrijfCache(cf, "2026-11-06", nieuw);
         List<ToilettenSamen.Plek> terug = ToilettenScan.leesCache(cf);
         check(terug.size() == 3 && terug.get(1).f == 9 && terug.get(2).n.equals("D"), "cache: schrijven en lezen");
-        try (GZIPInputStream in = new GZIPInputStream(Files.newInputStream(cf.toPath()))) { check(new JSONObject(new String(Facturen.lees(in, 1_000_000), StandardCharsets.UTF_8)).getString("datum").equals("2026-11-06"), "cache: datum bewaard"); }
+        try (GZIPInputStream in = new GZIPInputStream(Files.newInputStream(cf.toPath()))) { check(new JSONObject(new String(Begrensd.lees(in, 1_000_000), StandardCharsets.UTF_8)).getString("datum").equals("2026-11-06"), "cache: datum bewaard"); }
         check(ToilettenScan.leesCache(new File("build/test/toiletten/bestaat-niet.gz")).isEmpty(), "geen cache = leeg");
 
         // ---------- eigen laag ----------
@@ -226,9 +226,9 @@ public class ToilettenTest {
         long[] v1 = ToilettenJob.volgende(new JSONArray().put(wifi), new JSONObject(), nu, tz);
         check(v1[0] == Long.MAX_VALUE && v1[1] == nu + 60_000L, "alleen via wifi: in de wifi-planning");
         long[] v2 = ToilettenJob.volgende(new JSONArray().put(dag), new JSONObject().put("a", new JSONObject().put("lastOk", nu).put("lastTry", nu)), nu, tz);
-        check(v2[0] == Facturen.gepland(dag, nu, true, tz) && v2[0] > nu, "net gelukt: het volgende moment (04:00 in de app-zone)");
+        check(v2[0] == Planning.gepland(dag, nu, true, tz) && v2[0] > nu, "net gelukt: het volgende moment (04:00 in de app-zone)");
         long[] v3 = ToilettenJob.volgende(new JSONArray().put(dag), new JSONObject().put("a", new JSONObject().put("lastOk", nu - 3 * 86_400_000L).put("lastTry", nu - 3_600_000L)), nu, tz);
-        check(v3[0] == Math.min(Facturen.gepland(dag, nu, true, tz), nu + 5 * 3_600_000L), "mislukt een uur geleden: opnieuw na 6 uur (of eerder als het moment eerder is)");
+        check(v3[0] == Math.min(Planning.gepland(dag, nu, true, tz), nu + 5 * 3_600_000L), "mislukt een uur geleden: opnieuw na 6 uur (of eerder als het moment eerder is)");
         long[] v4 = ToilettenJob.volgende(new JSONArray().put(new JSONObject(dag.toString()).put("aan", false)).put(new JSONObject(dag.toString()).put("id", "c").put("schema", "uit")), new JSONObject(), nu, tz);
         check(v4[0] == Long.MAX_VALUE && v4[1] == Long.MAX_VALUE, "uit of zonder planning: niets gepland");
 

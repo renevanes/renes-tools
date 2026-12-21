@@ -73,7 +73,7 @@ final class Betalen {
         if (!link.isEmpty()) {
             link = BetalenHerken.link(link);
             if (link == null) throw new Fout(Taal.T("Deze betaallink is geen veilig adres (https)."));
-            o.put("link", link).put("linkHost", Facturen.host(link)).put("linkBekend", BetalenHerken.hostBekend(Facturen.host(link), bekendeHosts));
+            o.put("link", link).put("linkHost", NetAdres.host(link)).put("linkBekend", BetalenHerken.hostBekend(NetAdres.host(link), bekendeHosts));
         } else o.put("link", "");
         String status = in.optString("status", "open");
         o.put("status", STATUS.contains(status) ? status : "open");

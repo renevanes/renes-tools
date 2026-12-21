@@ -111,7 +111,7 @@ public class FacturenTest {
         check(n.getString("id").equals("mijn-ziggo"), "id veilig: " + n.getString("id"));
         check(Facturen.normaal(new JSONObject(basis.toString()).put("knoppen", "")).getString("knoppen").contains("download"), "leeg patroon: standaard");
         check(Facturen.uniekId("KPN Zakelijk", new HashSet<>(Arrays.asList("kpn-zakelijk", "kpn-zakelijk-2"))).equals("kpn-zakelijk-3"), "tweede en derde KPN-account");
-        check(Facturen.veiligId("").equals("leverancier") && Facturen.veiligId("---").equals("leverancier"), "lege id");
+        check(Tekst.veiligId("").equals("leverancier") && Tekst.veiligId("---").equals("leverancier"), "lege id");
 
         // ---------- inlogcode ----------
         check("482913".equals(Facturen.vindCode("Je KPN verificatiecode is: 482913. Deel deze code met niemand.", "")), "code uit KPN-sms");
@@ -124,10 +124,10 @@ public class FacturenTest {
         check(Facturen.komtVan("KPN", "x", "kpn") && Facturen.komtVan("+316", "Uw KPN code", "KPN") && !Facturen.komtVan("Bank", "code 1234", "KPN") && Facturen.komtVan("x", "y", ""), "afzender herkennen");
 
         // ---------- bestandsnamen ----------
-        check(Facturen.naamUitDisposition("attachment; filename=\"Factuur 2026-10.pdf\"").equals("Factuur 2026-10.pdf"), "filename=\"…\"");
-        check(Facturen.naamUitDisposition("attachment; filename*=UTF-8''Factuur%20oktober%20%E2%82%AC.pdf; filename=\"x.pdf\"").equals("Factuur oktober €.pdf"), "filename* gaat voor");
-        check(Facturen.naamUitDisposition("inline; filename=F123.pdf").equals("F123.pdf"), "zonder aanhalingstekens");
-        check(Facturen.naamUitDisposition(null).isEmpty(), "geen kop");
+        check(WebHaal.naamUitDisposition("attachment; filename=\"Factuur 2026-10.pdf\"").equals("Factuur 2026-10.pdf"), "filename=\"…\"");
+        check(WebHaal.naamUitDisposition("attachment; filename*=UTF-8''Factuur%20oktober%20%E2%82%AC.pdf; filename=\"x.pdf\"").equals("Factuur oktober €.pdf"), "filename* gaat voor");
+        check(WebHaal.naamUitDisposition("inline; filename=F123.pdf").equals("F123.pdf"), "zonder aanhalingstekens");
+        check(WebHaal.naamUitDisposition(null).isEmpty(), "geen kop");
         String sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         check(Facturen.bestandsnaam("Factuur 2026-10.pdf", null, "KPN Zakelijk", sha).equals("KPN Zakelijk Factuur 2026-10.pdf"), "naam van de leverancier ervoor");
         check(Facturen.bestandsnaam("KPN_factuur_123.pdf", null, "KPN Zakelijk", sha).equals("KPN_factuur_123.pdf"), "begint al met KPN: zo laten");
@@ -143,7 +143,7 @@ public class FacturenTest {
         check(!Facturen.eigenSite("http://id.kpn.com/login", "kpn.com"), "zonder https: niet");
         check(!Facturen.eigenSite("https://kpn.com.aanvaller.nl/login", "kpn.com") && !Facturen.eigenSite("https://nepkpn.com/", "kpn.com"), "lijkt op kpn.com maar is het niet");
         check(!Facturen.eigenSite("https://kpn.com@aanvaller.nl/", "kpn.com"), "gebruikersnaam-truc in het adres");
-        check(Facturen.host("https://user@ID.KPN.com:443/a").equals("id.kpn.com") && Facturen.host("javascript:x").isEmpty(), "host lezen");
+        check(NetAdres.host("https://user@ID.KPN.com:443/a").equals("id.kpn.com") && NetAdres.host("javascript:x").isEmpty(), "host lezen");
         check(Facturen.uniekeNaam("KPN Zakelijk Factuur 2026-10.pdf") && Facturen.uniekeNaam("F-123-45.pdf") && !Facturen.uniekeNaam("KPN Zakelijk factuur.pdf") && !Facturen.uniekeNaam("KPN factuur 0123abcd.pdf"), "naam die één factuur aanwijst");
 
         // ---------- PDF herkennen ----------
@@ -165,7 +165,7 @@ public class FacturenTest {
         check(um.getString("soort").equals("uitmail") && um.getString("schema").equals("uit") && um.getString("startUrl").isEmpty() && um.getBoolean("nieuw") && !um.getBoolean("overslaan"), "uit de mail: geen website, nooit zelf gepland");
         check(um.getJSONObject("herken").getJSONArray("domeinen").getString(0).equals("vattenfall.nl") && um.getJSONObject("herken").getJSONArray("kvk").getString(0).equals("33333333"), "uit de mail: herkenning genormaliseerd");
         check(um.getString("voorstel").equals("kpn-zakelijk") && um.getJSONArray("bronnen").getString(0).equals("facturen-in-gmail") && um.getBoolean("drive") && um.getString("submap").equals("Vattenfall"), "uit de mail: voorstel, bron, opslag en map");
-        check(!Facturen.aanDeBeurt(um, 0, 0, System.currentTimeMillis(), java.util.TimeZone.getTimeZone("UTC")) && Facturen.uitMail(um) && !Facturen.uitMail(kpn), "uit de mail: nooit zelf aan de beurt");
+        check(!Planning.aanDeBeurt(um, 0, 0, System.currentTimeMillis(), java.util.TimeZone.getTimeZone("UTC")) && Facturen.uitMail(um) && !Facturen.uitMail(kpn), "uit de mail: nooit zelf aan de beurt");
         check(fout(new JSONObject().put("naam", "X").put("soort", "uitmail").put("herken", new JSONObject().put("iban", "NL00 GEEN"))).contains("IBAN"), "uit de mail: fout in de herkenning geweigerd");
         JSONObject kpnH = Facturen.normaal(new JSONObject(lijst.getJSONObject(0).toString()).put("herken", new JSONObject().put("afzenders", "kpn.com")));
         check(kpnH.getJSONObject("herken").getJSONArray("afzenders").getString(0).equals("kpn.com") && !kpn.has("herken"), "website met herkenning uit de mail (Hoort bij): blijft bewaard");
@@ -196,36 +196,36 @@ public class FacturenTest {
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm"); f.setTimeZone(ams);
         long nu = f.parse("2026-11-02 19:30").getTime();
         JSONObject m5 = Facturen.normaal(new JSONObject(basis.toString()).put("schema", "maand").put("dag", 5).put("tijd", "08:00"));
-        check(f.format(new java.util.Date(Facturen.gepland(m5, nu, true, ams))).equals("2026-11-05 08:00"), "maand: volgende 5 nov 08:00");
-        check(f.format(new java.util.Date(Facturen.gepland(m5, nu, false, ams))).equals("2026-10-05 08:00"), "maand: vorige 5 okt 08:00");
+        check(f.format(new java.util.Date(Planning.gepland(m5, nu, true, ams))).equals("2026-11-05 08:00"), "maand: volgende 5 nov 08:00");
+        check(f.format(new java.util.Date(Planning.gepland(m5, nu, false, ams))).equals("2026-10-05 08:00"), "maand: vorige 5 okt 08:00");
         JSONObject m31 = Facturen.normaal(new JSONObject(m5.toString()).put("dag", 31));
-        check(f.format(new java.util.Date(Facturen.gepland(m31, nu, true, ams))).equals("2026-11-30 08:00"), "laatste dag: 30 nov");
-        check(f.format(new java.util.Date(Facturen.gepland(m31, f.parse("2027-02-01 09:00").getTime(), true, ams))).equals("2027-02-28 08:00"), "laatste dag in februari");
+        check(f.format(new java.util.Date(Planning.gepland(m31, nu, true, ams))).equals("2026-11-30 08:00"), "laatste dag: 30 nov");
+        check(f.format(new java.util.Date(Planning.gepland(m31, f.parse("2027-02-01 09:00").getTime(), true, ams))).equals("2027-02-28 08:00"), "laatste dag in februari");
         // Inloggen nodig: niet elke paar uur opnieuw, hooguit eens per dag (of na aanpassen: de vlag is dan weg)
         long poging = f.parse("2026-10-06 10:00").getTime(), later = f.parse("2026-10-06 19:00").getTime();
         JSONObject vast = new JSONObject().put("lastTry", poging).put("ok", false).put("inlogNodig", true);
         check(Facturen.wachtOpRene(m5, vast, later, ams), "inloggen nodig: wacht op Rene binnen de periode");
-        check(Facturen.aanDeBeurt(m5, 0, poging, later, ams), "zonder de vlag zou hij na drie uur opnieuw proberen");
+        check(Planning.aanDeBeurt(m5, 0, poging, later, ams), "zonder de vlag zou hij na drie uur opnieuw proberen");
         check(!Facturen.wachtOpRene(m5, vast, f.parse("2026-11-05 08:30").getTime(), ams), "volgende vaste moment: weer één poging");
         check(!Facturen.wachtOpRene(m5, vast, f.parse("2026-10-07 10:30").getTime(), ams), "na een dag weer één poging (een late sms-code komt zo toch goed)");
         check(!Facturen.wachtOpRene(m5, new JSONObject(vast.toString()).put("inlogNodig", false), later, ams), "na aanpassen (vlag weg): gewoon opnieuw");
         check(!Facturen.wachtOpRene(m5, new JSONObject().put("lastTry", poging).put("ok", false), later, ams) && !Facturen.wachtOpRene(m5, null, later, ams), "een gewone fout: zoals voorheen");
         JSONObject w = Facturen.normaal(new JSONObject(basis.toString()).put("schema", "week").put("weekdag", 5).put("tijd", "7:15"));
         check(w.getString("tijd").equals("07:15"), "tijd netjes: 07:15");
-        check(f.format(new java.util.Date(Facturen.gepland(w, nu, true, ams))).equals("2026-11-06 07:15"), "week: vrijdag 6 nov 07:15");
+        check(f.format(new java.util.Date(Planning.gepland(w, nu, true, ams))).equals("2026-11-06 07:15"), "week: vrijdag 6 nov 07:15");
         JSONObject d = Facturen.normaal(new JSONObject(basis.toString()).put("schema", "dag").put("tijd", "20:00"));
-        check(f.format(new java.util.Date(Facturen.gepland(d, nu, true, ams))).equals("2026-11-02 20:00"), "dag: vanavond 20:00");
+        check(f.format(new java.util.Date(Planning.gepland(d, nu, true, ams))).equals("2026-11-02 20:00"), "dag: vanavond 20:00");
         check(fout(new JSONObject(basis.toString()).put("tijd", "25:00")).contains("tijd"), "ongeldige tijd geweigerd");
         check(m5.getInt("opnieuw") == 3 && !m5.getBoolean("wifi") && m5.getBoolean("meldNieuw") && m5.getBoolean("meldFout"), "standaard: na 3 uur opnieuw, ook mobiel, beide meldingen");
         long okt5 = f.parse("2026-10-05 08:00").getTime(), nov5 = f.parse("2026-11-05 08:00").getTime(), uur = 3_600_000L;
-        check(!Facturen.aanDeBeurt(m5, okt5 + uur, okt5 + uur, nu, ams), "oktober al opgehaald: nu niet");
-        check(Facturen.aanDeBeurt(m5, okt5 - uur, 0, nu, ams), "oktober gemist: inhalen");
-        check(Facturen.aanDeBeurt(m5, okt5 + uur, okt5 + uur, nov5 + 60_000, ams), "5 nov net na 08:00: aan de beurt");
-        check(!Facturen.aanDeBeurt(m5, okt5 + uur, nov5 + 60_000, nov5 + 2 * uur, ams), "net mislukt: nog niet opnieuw");
-        check(Facturen.aanDeBeurt(m5, okt5 + uur, nov5 + 60_000, nov5 + 4 * uur, ams), "na 3 uur opnieuw");
+        check(!Planning.aanDeBeurt(m5, okt5 + uur, okt5 + uur, nu, ams), "oktober al opgehaald: nu niet");
+        check(Planning.aanDeBeurt(m5, okt5 - uur, 0, nu, ams), "oktober gemist: inhalen");
+        check(Planning.aanDeBeurt(m5, okt5 + uur, okt5 + uur, nov5 + 60_000, ams), "5 nov net na 08:00: aan de beurt");
+        check(!Planning.aanDeBeurt(m5, okt5 + uur, nov5 + 60_000, nov5 + 2 * uur, ams), "net mislukt: nog niet opnieuw");
+        check(Planning.aanDeBeurt(m5, okt5 + uur, nov5 + 60_000, nov5 + 4 * uur, ams), "na 3 uur opnieuw");
         JSONObject m5b = Facturen.normaal(new JSONObject(m5.toString()).put("opnieuw", 12));
-        check(!Facturen.aanDeBeurt(m5b, okt5 + uur, nov5 + 60_000, nov5 + 4 * uur, ams), "opnieuw na 12 uur: na 4 uur nog niet");
-        check(!Facturen.aanDeBeurt(Facturen.normaal(new JSONObject(basis.toString()).put("schema", "uit")), 0, 0, nu, ams), "uit: nooit vanzelf");
+        check(!Planning.aanDeBeurt(m5b, okt5 + uur, nov5 + 60_000, nov5 + 4 * uur, ams), "opnieuw na 12 uur: na 4 uur nog niet");
+        check(!Planning.aanDeBeurt(Facturen.normaal(new JSONObject(basis.toString()).put("schema", "uit")), 0, 0, nu, ams), "uit: nooit vanzelf");
 
         // ---------- evaluateJavascript-uitkomst ----------
         check(FacturenRun.str("\"{\\\"a\\\":1}\"").equals("{\"a\":1}") && FacturenRun.str("null").isEmpty() && FacturenRun.str(null).isEmpty() && FacturenRun.str("12").equals("12"), "uitkomst van de robot lezen");

@@ -90,7 +90,7 @@ final class FacturenDrive {
     static volatile ServerSocket wacht;
 
     /** Inloggen starten: geeft het adres voor de browser. done komt op een achtergrondthread. */
-    static String start(Context c, String clientId, String geheim, String rechten, Spotify.Done done) throws Exception {
+    static String start(Context c, String clientId, String geheim, String rechten, InlogTerug.Done done) throws Exception {
         final String scope = scopes(rechten);
         final String cid = clientId == null ? "" : clientId.trim();
         if (!geldigeClientId(cid)) throw new Exception("Dat lijkt geen Client ID van Google (eindigt op .apps.googleusercontent.com)");
@@ -106,7 +106,7 @@ final class FacturenDrive {
         ss.setSoTimeout(300_000);
         wacht = ss;
         java.security.SecureRandom rnd = new java.security.SecureRandom();
-        final String verifier = Spotify.randomString(rnd, 64), state = Spotify.randomString(rnd, 24);
+        final String verifier = InlogTerug.randomString(rnd, 64), state = InlogTerug.randomString(rnd, 24);
         byte[] dig = java.security.MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
         String challenge = android.util.Base64.encodeToString(dig, android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
         final Context app = c.getApplicationContext();
@@ -115,9 +115,9 @@ final class FacturenDrive {
             Socket browser = null;
             try {
                 Object[] got;
-                try { got = Spotify.awaitCode(ss, state); }
-                catch (java.net.SocketTimeoutException e) { throw new Spotify.LoginEnd("Geen antwoord van Google binnen 5 minuten; probeer opnieuw"); }
-                catch (java.net.SocketException e) { throw new Spotify.LoginEnd(wacht == ss ? "Koppelen afgebroken" : null); }
+                try { got = InlogTerug.wacht(ss, state, "Google"); }
+                catch (java.net.SocketTimeoutException e) { throw new InlogTerug.LoginEnd("Geen antwoord van Google binnen 5 minuten; probeer opnieuw"); }
+                catch (java.net.SocketException e) { throw new InlogTerug.LoginEnd(wacht == ss ? "Koppelen afgebroken" : null); }
                 browser = (Socket) got[1];
                 JSONObject t = form("grant_type=authorization_code&code=" + enc((String) got[0]) + "&redirect_uri=" + enc(REDIRECT)
                         + "&client_id=" + enc(cid) + "&client_secret=" + enc(sec) + "&code_verifier=" + enc(verifier));
@@ -143,11 +143,11 @@ final class FacturenDrive {
                 JSONObject u = over.optJSONObject("user");
                 naam = u == null ? "" : u.optString("emailAddress", u.optString("displayName", ""));
                 prefs(app).edit().putString("gdGebruiker", naam).apply();
-                Spotify.reply(browser, 200, "✓ Google Drive is gekoppeld met Tools" + (naam.isEmpty() ? "" : " (" + Spotify.esc(naam) + ")") + ". Je kunt dit tabblad sluiten en terug naar de app.");
-            } catch (Spotify.LoginEnd e) { err = e.getMessage();
+                InlogTerug.reply(browser, 200, "✓ Google Drive is gekoppeld met Tools" + (naam.isEmpty() ? "" : " (" + InlogTerug.esc(naam) + ")") + ". Je kunt dit tabblad sluiten en terug naar de app.");
+            } catch (InlogTerug.LoginEnd e) { err = e.getMessage();
             } catch (Throwable e) {
-                err = e.getMessage() == null ? "Koppelen lukt niet" : e.getMessage().replace("Spotify: ", "Google: ");
-                if (browser != null) Spotify.reply(browser, 200, "Niet gekoppeld: " + Spotify.esc(err) + ". Probeer het opnieuw vanuit de app.");
+                err = e.getMessage() == null ? "Koppelen lukt niet" : e.getMessage();
+                if (browser != null) InlogTerug.reply(browser, 200, "Niet gekoppeld: " + InlogTerug.esc(err) + ". Probeer het opnieuw vanuit de app.");
             } finally {
                 if (browser != null) try { browser.close(); } catch (Exception ignored) { }
                 try { ss.close(); } catch (Exception ignored) { }
@@ -195,7 +195,7 @@ final class FacturenDrive {
             h.setRequestProperty("Authorization", "Bearer " + token);
             int code = h.getResponseCode();
             InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-            String t = in == null ? "" : new String(Facturen.lees(in, 1_000_000), StandardCharsets.UTF_8);
+            String t = in == null ? "" : new String(Begrensd.lees(in, 1_000_000), StandardCharsets.UTF_8);
             JSONObject o = t.trim().startsWith("{") ? new JSONObject(t) : new JSONObject();
             if (code >= 400) {
                 JSONObject e = o.optJSONObject("error");
@@ -248,7 +248,7 @@ final class FacturenDrive {
             try (OutputStream o = h.getOutputStream()) { o.write(b); }
             int code = h.getResponseCode();
             InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-            String t = in == null ? "" : new String(Facturen.lees(in, 1_000_000), StandardCharsets.UTF_8);
+            String t = in == null ? "" : new String(Begrensd.lees(in, 1_000_000), StandardCharsets.UTF_8);
             return t.trim().startsWith("{") ? new JSONObject(t) : new JSONObject().put("error", "fout " + code);
         } finally { h.disconnect(); }
     }
@@ -283,7 +283,7 @@ final class FacturenDrive {
                     continue;
                 }
                 InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-                String t = in == null ? "" : new String(Facturen.lees(in, max), StandardCharsets.UTF_8);
+                String t = in == null ? "" : new String(Begrensd.lees(in, max), StandardCharsets.UTF_8);
                 JSONObject o = t.trim().startsWith("{") ? new JSONObject(t) : new JSONObject();
                 if (code >= 400) {
                     if (code == 404) throw new Exception("niet (meer) gevonden");

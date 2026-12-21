@@ -112,8 +112,15 @@
     "DoelMap",
     "DocumentWrite",
     "Tekst",
-    "NetAdres", "WebHaal", "Begrensd", "HtmlTekens", "XmlVeilig", "HtmlNamen",
-    "Modules"
+    "NetAdres",
+    "WebHaal",
+    "Begrensd",
+    "HtmlTekens",
+    "XmlVeilig",
+    "HtmlNamen",
+    "Modules",
+    "InlogTerug",
+    "Planning"
   ],
   "play": true
 }

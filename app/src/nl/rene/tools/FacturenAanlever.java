@@ -159,7 +159,7 @@ final class FacturenAanlever {
         kanaal.normaal(in, o);
         o.put("actief", in.optBoolean("actief", true));
         String schema = in.optString("schema", "maand");
-        if (!Facturen.in(schema, SCHEMA)) throw new Exception("Kies wanneer er aangeleverd wordt");
+        if (!Tekst.in(schema, SCHEMA)) throw new Exception("Kies wanneer er aangeleverd wordt");
         o.put("schema", schema);
         String tijd = in.optString("tijd", "09:00");
         if (!tijd.matches("([01]\\d|2[0-3]):[0-5]\\d")) throw new Exception("Tijd als UU:MM, bijv. 09:00");
@@ -174,7 +174,7 @@ final class FacturenAanlever {
         o.put("leveranciers", l);
         o.put("meldFout", in.optBoolean("meldFout", true)).put("meldOk", in.optBoolean("meldOk", false));
         String bonnen = in.optString("bonnen", "direct");
-        if (!Facturen.in(bonnen, BONNEN)) throw new Exception("Kies wanneer bonnetjes gaan");
+        if (!Tekst.in(bonnen, BONNEN)) throw new Exception("Kies wanneer bonnetjes gaan");
         o.put("bonnen", bonnen);
         return o;
     }
@@ -190,7 +190,7 @@ final class FacturenAanlever {
             Set<String> bezet = new HashSet<>();
             for (int i = 0; i < l.length(); i++) { String x = l.getJSONObject(i).optString("id"); bezet.add(x); if (x.equals(id)) plek = i; }
             if (plek < 0) {
-                id = Facturen.uniekId(Facturen.veiligId(o.optString("naam")).toLowerCase(Locale.ROOT), bezet);
+                id = Facturen.uniekId(Tekst.veiligId(o.optString("naam")).toLowerCase(Locale.ROOT), bezet);
                 o.put("vanaf", in.optBoolean("ookOud") ? 0 : System.currentTimeMillis()).put("gemaakt", System.currentTimeMillis());
             } else {
                 JSONObject oud = l.getJSONObject(plek);
@@ -398,11 +398,11 @@ final class FacturenAanlever {
                         for (JSONObject s : z.stukken) FacturenDossier.verzonden(c, s.optString("sha"), id, mislukt(s, id, t, ontv, fout).put("pogingen", MAX_POGINGEN));
                         continue;
                     }
-                    z.sleutel = Facturen.sha(sl.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 40);
+                    z.sleutel = AppData.sha256(sl.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 40);
                     String aan;
                     try { aan = k.stuur(c, ontv, z, false); }
                     catch (Throwable e) { // ook te weinig geheugen: dan telt het als een mislukte poging
-                        String fout = e instanceof OutOfMemoryError ? "te groot om in een keer te versturen: kies een kleinere mail" : Facturen.kort(e);
+                        String fout = e instanceof OutOfMemoryError ? "te groot om in een keer te versturen: kies een kleinere mail" : WebHaal.kort(e);
                         fouten.put(fout);
                         for (JSONObject s : z.stukken) FacturenDossier.verzonden(c, s.optString("sha"), id, mislukt(s, id, t, ontv, fout));
                         if (gelukt == 0 && fouten.length() >= 3) break; // verbinding of koppeling klopt niet: niet alles proberen
@@ -423,8 +423,8 @@ final class FacturenAanlever {
                     : (gelukt > 0 ? gelukt + " aangeleverd, " : "") + "niet alles gelukt: " + fouten.optString(0);
             return einde(c, ontv, r, ok, msg, gelukt, false, auto, namen, alleenBon);
         } catch (Throwable e) {
-            try { JSONObject ontv = ontvanger(c, id); if (ontv != null) return einde(c, ontv, r, false, Facturen.kort(e), 0, proef, auto, null, alleenBon); } catch (Throwable ignored) { }
-            return zet(r, false, Facturen.kort(e));
+            try { JSONObject ontv = ontvanger(c, id); if (ontv != null) return einde(c, ontv, r, false, WebHaal.kort(e), 0, proef, auto, null, alleenBon); } catch (Throwable ignored) { }
+            return zet(r, false, WebHaal.kort(e));
         } finally {
             voortgang = "";
             BEZIG.set(false);
@@ -467,7 +467,7 @@ final class FacturenAanlever {
     static long gepland(JSONObject ontv, long nu, boolean volgende, java.util.TimeZone tz) {
         String s = ontv.optString("schema");
         if ("direct".equals(s) || "uit".equals(s) || !ontv.optBoolean("actief", true)) return volgende ? Long.MAX_VALUE : Long.MIN_VALUE;
-        return Facturen.gepland(ontv, nu, volgende, tz);
+        return Planning.gepland(ontv, nu, volgende, tz);
     }
 
     /** Is het tijd om naar deze ontvanger te sturen? (zonder Android) heeftOpen = er staat iets open. */
@@ -475,7 +475,7 @@ final class FacturenAanlever {
         if (!ontv.optBoolean("actief", true) || "uit".equals(ontv.optString("schema")) || !heeftOpen) return false;
         boolean wacht = t.optLong("lastTry") > 0 && !t.optBoolean("ok", true) && nu - t.optLong("lastTry") < ontv.optInt("opnieuw", 3) * 3_600_000L;
         if ("direct".equals(ontv.optString("schema"))) return !wacht;
-        long g = Facturen.gepland(ontv, nu, false, tz);
+        long g = Planning.gepland(ontv, nu, false, tz);
         if (t.optLong("lastOk") >= g) return false;
         return !(t.optLong("lastTry") >= g && wacht);
     }
@@ -520,7 +520,7 @@ final class FacturenAanlever {
                 else { fouten.put(o.optString("naam") + ": " + x.optString("msg")); if (eersteFout(c, o.optString("id"))) melding(c, o, x); }
             }
             r.put("aantal", n).put("namen", namen).put("fouten", fouten);
-        } catch (Throwable e) { try { r.put("fouten", new JSONArray().put(Facturen.kort(e))); } catch (Exception ignored) { } }
+        } catch (Throwable e) { try { r.put("fouten", new JSONArray().put(WebHaal.kort(e))); } catch (Exception ignored) { } }
         return r;
     }
 
@@ -541,8 +541,8 @@ final class FacturenAanlever {
                 m = Math.min(m, bonFout ? Math.max(nu + 60_000L, t.optLong("bonTry") + o.optInt("opnieuw", 3) * 3_600_000L) : nu + 60_000L);
             }
             if ("direct".equals(o.optString("schema"))) { if (open) m = Math.min(m, fout ? retry : nu + 60_000L); continue; }
-            m = Math.min(m, Facturen.gepland(o, nu, true, tz));
-            if (open && t.optLong("lastOk") < Facturen.gepland(o, nu, false, tz)) m = Math.min(m, fout ? retry : nu + 60_000L);
+            m = Math.min(m, Planning.gepland(o, nu, true, tz));
+            if (open && t.optLong("lastOk") < Planning.gepland(o, nu, false, tz)) m = Math.min(m, fout ? retry : nu + 60_000L);
         }
         return m;
     }

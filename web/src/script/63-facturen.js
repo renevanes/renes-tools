@@ -466,10 +466,10 @@ function flOpslag(){
   $('#fl-opslag-msg').textContent = mis.length ? t('Nog te doen bij Facturen → Instellingen → Opslaan: {wat}.', { wat: mis.map(x => t(x)).join(', ') }) : '';
   $('#fl-opslag-msg').classList.toggle('bad', mis.length > 0);
 }
-/** Volgende keer volgens de keuzes op het scherm (zelfde regels als Facturen.gepland in de app). */
+/** Volgende keer volgens de keuzes op het scherm (zelfde regels als Planning.gepland in de app). */
 function faVolgende(o, nu){
   if (o.schema === 'uit') return 0;
-  // De tijd geldt in de app-zone (zoals Facturen.gepland met Regio.zone)
+  // De tijd geldt in de app-zone (zoals Planning.gepland met Regio.zone)
   const m0 = /^(\d{1,2}):(\d{2})$/.exec(o.tijd || ''), hm = m0 ? m0[1].padStart(2, '0') + ':' + m0[2] : '08:00', k0 = rgDayKey(nu), at = k => rgFromLocal(k, hm);
   if (o.schema === 'maand') {
     let y = +k0.slice(0, 4), m = +k0.slice(5, 7);

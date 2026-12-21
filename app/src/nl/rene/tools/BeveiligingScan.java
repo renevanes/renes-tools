@@ -148,7 +148,7 @@ final class BeveiligingScan {
         File f = lijstBestand(c);
         if (f.isFile() && f.length() <= Beveiliging.MAX_LIJST) {
             try (InputStream in = new java.io.FileInputStream(f)) {
-                Beveiliging.Lijst l = leesLijst(Facturen.lees(in, Beveiliging.MAX_LIJST));
+                Beveiliging.Lijst l = leesLijst(Begrensd.lees(in, Beveiliging.MAX_LIJST));
                 if (l.bruikbaarNaast(meegeleverd(c))) { l.opgehaald = prefs(c).getLong("lijstT", 0); return l; }
             } catch (Throwable ignored) { }
         }
@@ -157,7 +157,7 @@ final class BeveiligingScan {
 
     /** De lijst die met de app meekwam. */
     static Beveiliging.Lijst meegeleverd(Context c) {
-        try (InputStream in = c.getAssets().open(ASSET)) { return leesLijst(Facturen.lees(in, Beveiliging.MAX_LIJST)); }
+        try (InputStream in = c.getAssets().open(ASSET)) { return leesLijst(Begrensd.lees(in, Beveiliging.MAX_LIJST)); }
         catch (Throwable e) { return new Beveiliging.Lijst(); }
     }
 
@@ -217,7 +217,7 @@ final class BeveiligingScan {
 
     private static JSONObject lees(File f) {
         if (f.length() > 20_000_000) return null;
-        try (InputStream in = new java.io.FileInputStream(f)) { return new JSONObject(new String(Facturen.lees(in, 20_000_000), StandardCharsets.UTF_8)); }
+        try (InputStream in = new java.io.FileInputStream(f)) { return new JSONObject(new String(Begrensd.lees(in, 20_000_000), StandardCharsets.UTF_8)); }
         catch (Throwable t) { return null; }
     }
 
@@ -395,7 +395,7 @@ final class BeveiligingScan {
         try {
             p = new ProcessBuilder("/system/bin/getprop", naam).redirectErrorStream(true).start();
             if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) return ""; // blijft het hangen: geen antwoord (finally stopt het)
-            byte[] b = Facturen.lees(p.getInputStream(), 200);
+            byte[] b = Begrensd.lees(p.getInputStream(), 200);
             return new String(b, StandardCharsets.UTF_8).trim();
         } catch (Throwable t) { return ""; }
         finally { if (p != null) try { p.destroy(); } catch (Throwable ignored) { } }

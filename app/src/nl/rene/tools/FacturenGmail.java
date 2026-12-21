@@ -174,7 +174,7 @@ final class FacturenGmail implements FacturenMail.Bron {
                         data = base64url(FacturenDrive.apiGroot(c, API + "/messages/" + id + "/attachments/" + b.optString("id")).optString("data"));
                     else continue;
                     if (!Facturen.isPdf(data)) continue;
-                    String sha = Facturen.sha(data);
+                    String sha = AppData.sha256(data);
                     String origineel = b.optString("naam");
                     // Zonder nummer of datum in de naam: de datum van de mail ervoor (anders heten alle facturen "factuur.pdf")
                     String basis = Facturen.uniekeNaam(origineel) ? origineel : dag.format(new java.util.Date(t)) + " " + origineel;
@@ -189,7 +189,7 @@ final class FacturenGmail implements FacturenMail.Bron {
                 }
             } catch (Exception e) {
                 fouten++;
-                if (eersteFout == null) eersteFout = Facturen.kort(e);
+                if (eersteFout == null) eersteFout = WebHaal.kort(e);
                 if (fouten >= 5 && uit.isEmpty()) throw e; // alles mislukt: dan klopt er iets niet (verbinding, rechten)
             }
         }

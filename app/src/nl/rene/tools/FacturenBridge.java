@@ -54,7 +54,7 @@ public class FacturenBridge extends GebruikBridge {
                 }
                 t.remove("verwerkt");
                 long nu = System.currentTimeMillis();
-                long volgende = Facturen.gepland(o, nu, true, Regio.zone(ctx)), vorige = Facturen.gepland(o, nu, false, Regio.zone(ctx));
+                long volgende = Planning.gepland(o, nu, true, Regio.zone(ctx)), vorige = Planning.gepland(o, nu, false, Regio.zone(ctx));
                 o.put("maanden", maanden).put("volgende", volgende == Long.MAX_VALUE ? 0 : volgende).put("vorige", vorige == Long.MIN_VALUE ? 0 : vorige);
                 o.put("toestand", t).put("heeftWachtwoord", Facturen.heeftGeheim(ctx, "lev_" + id))
                         .put("aantal", inApp.containsKey(id) ? inApp.get(id) : 0).put("facturen", pl == null ? 0 : pl.optInt("facturen"))
@@ -276,7 +276,7 @@ public class FacturenBridge extends GebruikBridge {
         new Thread(() -> {
             String r;
             try { Facturen.testEigenCloud(ctx); r = "{\"ok\":true}"; }
-            catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(Facturen.kort(e)) + "}"; }
+            catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(WebHaal.kort(e)) + "}"; }
             a.js("onFacturenEcTest", r);
         }, "facturen-ec-test").start();
     }
@@ -364,7 +364,7 @@ public class FacturenBridge extends GebruikBridge {
         new Thread(Doorwerken.door("facturen-herken", () -> {
             String r;
             try { r = new JSONObject().put("aantal", PdfDoc.canText() ? FacturenDossier.herkenAlle(ctx, false, alles) : 0).put("pdfTekst", PdfDoc.canText()).put("alles", alles).toString(); }
-            catch (Throwable e) { r = "{\"alles\":" + alles + ",\"error\":" + JSONObject.quote(Facturen.kort(e)) + "}"; }
+            catch (Throwable e) { r = "{\"alles\":" + alles + ",\"error\":" + JSONObject.quote(WebHaal.kort(e)) + "}"; }
             HERKEN.set(false);
             try { a.js("onFacturenHerkend", r); } catch (Throwable ignored) { }
         }), "facturen-herken").start();
@@ -467,7 +467,7 @@ public class FacturenBridge extends GebruikBridge {
         new Thread(Doorwerken.door("facturen-csv", () -> {
             String r;
             try { r = new JSONObject().put("waar", FacturenDossier.exporteer(ctx)).toString(); }
-            catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(Facturen.kort(e)) + "}"; }
+            catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(WebHaal.kort(e)) + "}"; }
             a.js("onFacturenCsv", r);
         }), "facturen-csv").start();
     }
@@ -547,7 +547,7 @@ public class FacturenBridge extends GebruikBridge {
                 FacturenSmtp.stuur(p.getString("smtpHost", ""), p.getInt("smtpPoort", 587), p.getString("smtpBeveiliging", "starttls"),
                         p.getString("smtpGebruiker", ""), Facturen.geheim(ctx, "smtp"), p.getString("smtpVan", ""), new java.util.ArrayList<String>(), null);
                 r = "{\"ok\":true}";
-            } catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(Facturen.kort(e)) + "}"; }
+            } catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(WebHaal.kort(e)) + "}"; }
             a.js("onFacturenSmtpTest", r);
         }, "facturen-smtp-test").start();
     }
@@ -604,7 +604,7 @@ public class FacturenBridge extends GebruikBridge {
                     if (n++ >= Bonnetjes.MAX_IMPORT) { fouten++; continue; }
                     try {
                         byte[] b;
-                        try (java.io.InputStream in = v.open(a, u)) { b = Facturen.lees(in, Bonnetjes.MAX_BESTAND); }
+                        try (java.io.InputStream in = v.open(a, u)) { b = Begrensd.lees(in, Bonnetjes.MAX_BESTAND); }
                         boolean pdf = Facturen.isPdf(b);
                         String token = Long.toHexString(new java.security.SecureRandom().nextLong() & Long.MAX_VALUE) + Long.toHexString(System.nanoTime());
                         File f = new File(Bonnetjes.werkMap(ctx), token + (pdf ? ".pdf" : ".img"));
@@ -712,7 +712,7 @@ public class FacturenBridge extends GebruikBridge {
                     pdf = KluisScan.pdf(paginas, "Bon " + velden.optString("winkel"));
                 } else {
                     if (pdfBestand == null || !pdfBestand.getName().endsWith(".pdf")) throw new Bonnetjes.Melding(Taal.T("Dit bonnetje is er niet meer"));
-                    try (java.io.InputStream in = new java.io.FileInputStream(pdfBestand)) { pdf = Facturen.lees(in, Bonnetjes.MAX_BESTAND); }
+                    try (java.io.InputStream in = new java.io.FileInputStream(pdfBestand)) { pdf = Begrensd.lees(in, Bonnetjes.MAX_BESTAND); }
                 }
                 String sha = FacturenDossier.voegBonToe(ctx, pdf, velden);
                 if (paginas != null) Bonnetjes.wis(); else pdfBestand.delete();

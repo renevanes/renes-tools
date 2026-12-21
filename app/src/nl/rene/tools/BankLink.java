@@ -19,7 +19,7 @@ final class BankLink {
         JSONArray b = cache;
         if (b != null) return b;
         try (java.io.InputStream in = c.getAssets().open("bank-banken.json")) {
-            b = banken(new String(Facturen.lees(in, 200_000), java.nio.charset.StandardCharsets.UTF_8));
+            b = banken(new String(Begrensd.lees(in, 200_000), java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) { b = new JSONArray(); }
         cache = b;
         return b;
@@ -57,7 +57,7 @@ final class BankLink {
     /** Mag de website hierheen? Alleen https en alleen de domeinen van deze bank (en hun subdomeinen). */
     static boolean toegestaan(String url, JSONObject b) {
         if (url == null || !url.trim().toLowerCase(Locale.ROOT).startsWith("https://")) return false;
-        String h = Facturen.host(url);
+        String h = NetAdres.host(url);
         if (h.isEmpty()) return false;
         JSONArray d = b.optJSONArray("domeinen");
         if (d == null) return false;

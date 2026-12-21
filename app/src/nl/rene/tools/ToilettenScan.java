@@ -45,7 +45,7 @@ final class ToilettenScan {
     static String kort(Throwable e) {
         if (e instanceof java.net.UnknownHostException || e instanceof java.net.SocketTimeoutException || e instanceof java.net.ConnectException)
             return Taal.T("Geen verbinding");
-        return Facturen.kort(e);
+        return WebHaal.kort(e);
     }
     static final String UA = "renes-tools-toiletten/1 (Android; +https://github.com/renevanes/renes-tools)";
     static final AtomicBoolean BEZIG = new AtomicBoolean();
@@ -69,7 +69,7 @@ final class ToilettenScan {
     static ToilettenSamen.Plek plek(String e, double la, double lo, String s, int f, String n, String u) {
         if (e == null || e.isEmpty() || e.length() > 80 || Double.isNaN(la) || Double.isNaN(lo)) return null;
         if (la < -90 || la > 90 || lo < -180 || lo > 180 || (la == 0 && lo == 0)) return null;
-        if (!Facturen.in(s, Toiletten.SOORTEN)) s = "overig";
+        if (!Tekst.in(s, Toiletten.SOORTEN)) s = "overig";
         f &= Toiletten.ALLE_BITS;
         if ((f & (Toiletten.TOILET | Toiletten.DOUCHE)) == 0) f |= "douche".equals(s) ? Toiletten.DOUCHE : Toiletten.TOILET;
         return new ToilettenSamen.Plek(e.replaceAll("\\s+", "_"), Math.round(la * 1e6) / 1e6, Math.round(lo * 1e6) / 1e6, s, f,
@@ -342,13 +342,13 @@ final class ToilettenScan {
     static List<ToilettenSamen.Plek> leesCache(File f) {
         if (!f.isFile()) return new ArrayList<>();
         try (InputStream in = new GZIPInputStream(new FileInputStream(f))) {
-            return leesTools(new String(Facturen.lees(in, MAX_UIT), StandardCharsets.UTF_8));
+            return leesTools(new String(Begrensd.lees(in, MAX_UIT), StandardCharsets.UTF_8));
         } catch (Throwable e) { return new ArrayList<>(); }
     }
 
     static byte[] gunzip(byte[] b) throws Exception {
         if (b.length < 2 || (b[0] & 0xff) != 0x1f || (b[1] & 0xff) != 0x8b) return b;
-        try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(b))) { return Facturen.lees(in, MAX_UIT); }
+        try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(b))) { return Begrensd.lees(in, MAX_UIT); }
     }
 
     // ================= ophalen =================
@@ -369,7 +369,7 @@ final class ToilettenScan {
             if (code != 200) throw new Exception(Taal.fill(Taal.T("De bron antwoordt met {code}"), "code", code));
             long len = h.getContentLengthLong();
             if (len > max) throw new Exception(Taal.T("Bestand te groot"));
-            try (InputStream in = h.getInputStream()) { return Facturen.lees(in, max); }
+            try (InputStream in = h.getInputStream()) { return Begrensd.lees(in, max); }
         } finally { h.disconnect(); }
     }
 
@@ -408,13 +408,13 @@ final class ToilettenScan {
                 if (sha.equals(vorigeSha) && cacheBestaat) return new Object[]{datum, sha, null};
             }
             byte[] b = haal(url, MAX);
-            if (!sha.isEmpty() && !sha.equals(Facturen.sha(b))) throw new Exception(Taal.T("Controle mislukt: het bestand klopt niet met meta.json (later opnieuw)"));
+            if (!sha.isEmpty() && !sha.equals(AppData.sha256(b))) throw new Exception(Taal.T("Controle mislukt: het bestand klopt niet met meta.json (later opnieuw)"));
             String t = new String(gunzip(b), StandardCharsets.UTF_8);
             if (datum.isEmpty()) datum = new JSONObject(t).optString("datum");
-            return new Object[]{datum, sha.isEmpty() ? Facturen.sha(b) : sha, leesTools(t)};
+            return new Object[]{datum, sha.isEmpty() ? AppData.sha256(b) : sha, leesTools(t)};
         }
         String t = "arcgis".equals(soort) ? haalArcgis(url) : new String(gunzip(haal(url, MAX)), StandardCharsets.UTF_8);
-        String sha = Facturen.sha(t.getBytes(StandardCharsets.UTF_8));
+        String sha = AppData.sha256(t.getBytes(StandardCharsets.UTF_8));
         List<ToilettenSamen.Plek> l = "csv".equals(soort) ? leesCsv(t, bron) : leesGeojson(t, bron);
         return new Object[]{"", sha, l};
     }
@@ -493,7 +493,7 @@ final class ToilettenScan {
                     JSONObject t = st.optJSONObject(b.optString("id"));
                     if (t == null) t = new JSONObject();
                     if (b.optBoolean("wifi") && betaald) continue;
-                    if (!Facturen.aanDeBeurt(b, t.optLong("lastOk"), t.optLong("lastTry"), nu, Regio.zone(c))) continue;
+                    if (!Planning.aanDeBeurt(b, t.optLong("lastOk"), t.optLong("lastTry"), nu, Regio.zone(c))) continue;
                 }
                 uit.put(scanBron(c, b));
             }

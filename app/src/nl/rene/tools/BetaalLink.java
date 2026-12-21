@@ -27,7 +27,7 @@ final class BetaalLink {
         List<String> h = hostsCache;
         if (h != null) return h;
         try (java.io.InputStream in = c.getAssets().open("bank-banken.json")) {
-            h = hosts(new String(Facturen.lees(in, 200_000), java.nio.charset.StandardCharsets.UTF_8));
+            h = hosts(new String(Begrensd.lees(in, 200_000), java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) { h = new ArrayList<>(); }
         hostsCache = h;
         return h;

@@ -120,8 +120,8 @@ final class FacturenLeren {
     static String levHash(String zout, String lev) {
         if (lev == null || lev.isEmpty()) return "-";
         if (!leert(lev)) return lev.equals(Bonnetjes.BON) ? "bon" : lev.equals(FacturenDossier.HANDMATIG) ? "hand" : "nh";
-        if (lev.startsWith("@")) { try { return "A" + Facturen.sha((zout + "|" + lev).getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 6); } catch (Exception e) { return "?"; } }
-        try { return "L" + Facturen.sha((zout + "|" + lev).getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 6); }
+        if (lev.startsWith("@")) { try { return "A" + AppData.sha256((zout + "|" + lev).getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 6); } catch (Exception e) { return "?"; } }
+        try { return "L" + AppData.sha256((zout + "|" + lev).getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 6); }
         catch (Exception e) { return "?"; }
     }
 

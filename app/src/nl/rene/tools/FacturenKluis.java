@@ -330,7 +330,7 @@ final class FacturenKluis {
                         File f = oudBestand(c, s);
                         if (f == null) continue; // het bestand is er niet meer: dan valt er niets om te zetten
                         String bron;
-                        try (InputStream in = new FileInputStream(f)) { bron = Facturen.sha(Facturen.lees(in, Facturen.MAX_PDF)); }
+                        try (InputStream in = new FileInputStream(f)) { bron = AppData.sha256(Begrensd.lees(in, Facturen.MAX_PDF)); }
                         boolean had = Kluis.linked(c, "factuur", sha).length() > 0; // al een document (eerdere poging, terugzetten): nooit weghalen
                         JSONObject plek = bewaar(c, f, s.optString("naam", f.getName()), sha, s);
                         if (!bron.equals(inhoud(c, plek.getString("kluis")))) { // niet goed in de kluis: het bestand blijft
@@ -359,7 +359,7 @@ final class FacturenKluis {
         File t = werkBestand(c, "controle.pdf");
         try {
             Kluis.decryptTo(c, kluisId, origineel(c, kluisId), t);
-            try (InputStream in = new FileInputStream(t)) { return Facturen.sha(Facturen.lees(in, Facturen.MAX_PDF)); }
+            try (InputStream in = new FileInputStream(t)) { return AppData.sha256(Begrensd.lees(in, Facturen.MAX_PDF)); }
         } finally { wis(t.getParentFile()); }
     }
 

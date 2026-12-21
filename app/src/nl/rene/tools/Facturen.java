@@ -18,7 +18,6 @@ import android.provider.DocumentsContract;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -26,7 +25,6 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
@@ -48,7 +46,7 @@ final class Facturen {
     static final String ASSET = "facturen-leveranciers.json";
     static final String MAP = "Facturen";
     static final long MAX_PDF = 25L * 1024 * 1024;
-    static final String[] SCHEMA = {"dag", "week", "maand", "uit"};
+
     static final String[] BRON = {"geen", "sms", "eigencloud"};
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("facturen", Context.MODE_PRIVATE); }
@@ -56,17 +54,11 @@ final class Facturen {
     static File dir(Context c) { return new File(c.getFilesDir(), "facturen"); }
     static File levFile(Context c) { return new File(dir(c), "leveranciers.json"); }
     static File toestandFile(Context c) { return new File(dir(c), "toestand.json"); }
-    static File pdfDir(Context c, String id) { return new File(new File(dir(c), "pdf"), veiligId(id)); }
+    static File pdfDir(Context c, String id) { return new File(new File(dir(c), "pdf"), Tekst.veiligId(id)); }
 
     static final Object LOCK = new Object();
 
     // ================= configuratie (zonder Android: getest in FacturenTest) =================
-
-    static String veiligId(String s) {
-        String id = s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
-        if (id.length() > 40) id = id.substring(0, 40).replaceAll("-+$", "");
-        return id.isEmpty() ? "leverancier" : id;
-    }
 
     /** Bestandsnaam die ook op USB-sticks en SD-kaarten (FAT) kan (zelfde regel als DoelMap.safeName). */
     static String veiligeNaam(String n) {
@@ -75,15 +67,9 @@ final class Facturen {
         return b.toString();
     }
 
-    static String host(String url) {
-        if (url == null) return "";
-        java.util.regex.Matcher m = Pattern.compile("(?i)^[a-z][a-z0-9+.-]*://(?:[^/@?#]*@)?([^/:?#]+)").matcher(url.trim());
-        return m.find() ? m.group(1).toLowerCase(Locale.ROOT).replaceAll("\\.$", "") : "";
-    }
-
     /** Het domein van een adres: mijnkpnzakelijk.kpn.com → kpn.com (ook bij .co.uk e.d.: drie delen). */
     static String domein(String url) {
-        String h = host(url);
+        String h = NetAdres.host(url);
         if (h.isEmpty() || h.matches("[0-9.]+") || h.contains(":")) return h;
         String[] d = h.split("\\.");
         if (d.length <= 2) return h;
@@ -96,7 +82,7 @@ final class Facturen {
     /** Staat dit adres op de eigen website van de leverancier, met https? Alleen daar vult de app iets in. */
     static boolean eigenSite(String url, String domein) {
         if (url == null || domein == null || domein.isEmpty() || !url.trim().toLowerCase(Locale.ROOT).startsWith("https://")) return false;
-        String h = host(url);
+        String h = NetAdres.host(url);
         return h.equals(domein) || h.endsWith("." + domein);
     }
 
@@ -119,7 +105,7 @@ final class Facturen {
             String d = x.trim().toLowerCase(Locale.ROOT).replaceAll("^https?://", "").replaceAll("/.*$", "").replaceAll("^\\*?\\.", "");
             if (d.isEmpty()) continue;
             if (!d.matches("[a-z0-9-]+(\\.[a-z0-9-]+)+") || d.length() > 100 || !domein("https://" + d).equals(d) || d.matches("(co|com|org|net|gov|ac|edu)\\.[a-z]{2}") || d.matches("[0-9.]+|.*\\.[0-9]+")
-                    || d.matches("(.*\\.)?-.*|.*-(\\..*)?") || d.matches(".*\\.-.*|.*-\\..*") || in(d, GEDEELD))
+                    || d.matches("(.*\\.)?-.*|.*-(\\..*)?") || d.matches(".*\\.-.*|.*-\\..*") || Tekst.in(d, GEDEELD))
                 throw new Exception("Geen geldig domein: " + (d.length() > 40 ? d.substring(0, 40) + "…" : d) + " (bijv. vodafone.nl)");
             if (++n > 5) throw new Exception("Hooguit 5 andere domeinen");
             if (!(", " + b + ",").contains(", " + d + ",")) b.append(b.length() > 0 ? ", " : "").append(d);
@@ -140,8 +126,6 @@ final class Facturen {
         try { for (String d : extraDomeinen(extra).split(", ")) if (!d.isEmpty()) l.add(d); } catch (Exception ignored) { }
         return l.toArray(new String[0]);
     }
-
-    static boolean in(String v, String[] set) { for (String s : set) if (s.equals(v)) return true; return false; }
 
     private static String tekst(JSONObject o, String k, int max, String def) throws Exception {
         String v = o.optString(k, def == null ? "" : def).trim();
@@ -170,8 +154,8 @@ final class Facturen {
         if (naam.isEmpty()) throw new Exception("Geef de leverancier een naam");
         o.put("naam", naam);
         String id = in.optString("id", "").trim();
-        o.put("id", id.isEmpty() ? veiligId(naam) : veiligId(id));
-        o.put("sjabloon", veiligId(in.optString("sjabloon", "anders")));
+        o.put("id", id.isEmpty() ? Tekst.veiligId(naam) : Tekst.veiligId(id));
+        o.put("sjabloon", Tekst.veiligId(in.optString("sjabloon", "anders")));
         String soort = in.optString("soort", "website");
         if (FacturenHerken.SOORT.equals(soort)) return uitMail(in, o, naam);
         if (!"website".equals(soort) && !"mail".equals(soort)) throw new Exception("Onbekende soort leverancier");
@@ -194,11 +178,11 @@ final class Facturen {
         if (ci == null) ci = new JSONObject();
         JSONObject co = new JSONObject();
         String bron = ci.optString("bron", "geen");
-        if (!in(bron, BRON)) throw new Exception("Onbekende bron voor de inlogcode");
+        if (!Tekst.in(bron, BRON)) throw new Exception("Onbekende bron voor de inlogcode");
         co.put("bron", bron).put("afzender", tekst(ci, "afzender", 60, "")).put("patroon", patroon(ci, "patroon", "", "Het codepatroon"));
         o.put("code", co);
         String schema = in.optString("schema", "maand");
-        if (!in(schema, SCHEMA)) throw new Exception("Onbekende keuze voor hoe vaak");
+        if (!Tekst.in(schema, Planning.SCHEMA)) throw new Exception("Onbekende keuze voor hoe vaak");
         o.put("schema", schema);
         // Vast moment: maand = dag 1–31 van de maand (in kortere maanden de laatste dag), week = weekdag (1 = maandag), altijd met een tijd (UU:MM)
         o.put("dag", Math.max(1, Math.min(31, in.optInt("dag", 5)))); // 29–31: in kortere maanden de laatste dag
@@ -240,10 +224,10 @@ final class Facturen {
         // zelf = Rene voegde hem zelf toe (uit de mail of alleen handmatig); negeer = alleen een regel om af te wijzen (Genegeerd)
         o.put("zelf", in.optBoolean("zelf", false)).put("negeer", in.optBoolean("negeer", false));
         String vs = in.optString("voorstel", "").trim();
-        o.put("voorstel", vs.isEmpty() ? "" : veiligId(vs));
+        o.put("voorstel", vs.isEmpty() ? "" : Tekst.veiligId(vs));
         JSONArray b = new JSONArray();
         JSONArray bi = in.optJSONArray("bronnen");
-        for (int i = 0; bi != null && i < bi.length() && b.length() < 5; i++) { String x = bi.optString(i, "").trim(); if (!x.isEmpty()) b.put(veiligId(x)); }
+        for (int i = 0; bi != null && i < bi.length() && b.length() < 5; i++) { String x = bi.optString(i, "").trim(); if (!x.isEmpty()) b.put(Tekst.veiligId(x)); }
         o.put("bronnen", b);
         o.put("meldNieuw", in.optBoolean("meldNieuw", true));
         o.put("map", in.optBoolean("map", true)).put("eigenCloud", in.optBoolean("eigenCloud", false))
@@ -273,7 +257,7 @@ final class Facturen {
     static JSONObject periode(JSONObject in) throws Exception {
         JSONObject p = new JSONObject();
         String soort = in == null ? "jaar" : in.optString("soort", "jaar");
-        if (!in(soort, PERIODE)) throw new Exception("Kies welke facturen (periode)");
+        if (!Tekst.in(soort, PERIODE)) throw new Exception("Kies welke facturen (periode)");
         p.put("soort", soort);
         if ("maanden".equals(soort)) p.put("maanden", Math.max(1, Math.min(120, in.optInt("maanden", 12))));
         if ("vanaf".equals(soort)) {
@@ -331,7 +315,7 @@ final class Facturen {
      * leverancier aan of haalt hij zelf op, dan vervalt het meteen. Zuiver, getest.
      */
     static boolean wachtOpRene(JSONObject lev, JSONObject t, long nu, java.util.TimeZone tz) {
-        return t != null && t.optBoolean("inlogNodig") && !t.optBoolean("ok") && t.optLong("lastTry") >= gepland(lev, nu, false, tz)
+        return t != null && t.optBoolean("inlogNodig") && !t.optBoolean("ok") && t.optLong("lastTry") >= Planning.gepland(lev, nu, false, tz)
                 && nu - t.optLong("lastTry") < OPNIEUW_INLOG;
     }
 
@@ -343,7 +327,7 @@ final class Facturen {
 
     /** Een unieke id (bij twee keer dezelfde leverancier: -2, -3 …). */
     static String uniekId(String basis, Set<String> bezet) {
-        String id = veiligId(basis);
+        String id = Tekst.veiligId(basis);
         if (!bezet.contains(id)) return id;
         for (int n = 2; ; n++) { String t = id + "-" + n; if (!bezet.contains(t)) return t; }
     }
@@ -365,17 +349,6 @@ final class Facturen {
         return m.find() ? m.group(1) : null;
     }
 
-    /** Bestandsnaam uit de Content-Disposition (filename* gaat voor). */
-    static String naamUitDisposition(String cd) {
-        if (cd == null) return "";
-        Matcher m = Pattern.compile("(?i)filename\\*\\s*=\\s*(?:UTF-8|ISO-8859-1)?'[^']*'([^;]+)").matcher(cd);
-        if (m.find()) { try { return java.net.URLDecoder.decode(m.group(1).trim().replace("+", "%2B"), "UTF-8"); } catch (Exception ignored) { } }
-        m = Pattern.compile("(?i)filename\\s*=\\s*\"([^\"]*)\"").matcher(cd);
-        if (m.find()) return m.group(1).trim();
-        m = Pattern.compile("(?i)filename\\s*=\\s*([^;]+)").matcher(cd);
-        return m.find() ? m.group(1).trim() : "";
-    }
-
     /** Nette, unieke bestandsnaam voor een factuur: "KPN Zakelijk Factuur 2026-10.pdf". */
     static String bestandsnaam(String gegeven, String url, String levNaam, String sha) {
         String n = gegeven == null ? "" : gegeven.trim();
@@ -395,57 +368,6 @@ final class Facturen {
         return n + ".pdf";
     }
 
-    // ================= planning: vast moment per dag, week of maand =================
-
-    /** Het geplande moment op of vóór nu (volgende = false) of erna (true). Long.MAX_VALUE bij "uit". */
-    /** De wandklok uur:min op de kalenderdag van c, in zone tz (Regio: de eerste keer bij de wintertijd, mee met de sprong bij de zomertijd). */
-    private static long op(java.util.TimeZone tz, java.util.Calendar c, int uur, int min) {
-        return Regio.toMillis(tz, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH), uur, min, 0);
-    }
-
-    static long gepland(JSONObject lev, long nu, boolean volgende, java.util.TimeZone tz) {
-        String schema = lev.optString("schema", "maand");
-        if ("uit".equals(schema)) return volgende ? Long.MAX_VALUE : Long.MIN_VALUE;
-        String[] hm = lev.optString("tijd", "08:00").split(":");
-        int uur = Integer.parseInt(hm[0]), min = Integer.parseInt(hm[1]);
-        java.util.Calendar c = java.util.Calendar.getInstance(tz);
-        c.setTimeInMillis(nu);
-        // c rekent alleen met de kalenderdag (12:00); het moment zelf via Regio.toMillis (zomer-/wintertijd zoals overal)
-        c.set(java.util.Calendar.HOUR_OF_DAY, 12); c.set(java.util.Calendar.MINUTE, 0); c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0);
-        int veld;
-        if ("maand".equals(schema)) {
-            // Dag 29–31 in een kortere maand: de laatste dag. Per maand opnieuw bepalen.
-            int dag = lev.optInt("dag", 5);
-            c.set(java.util.Calendar.DAY_OF_MONTH, 1);
-            c.set(java.util.Calendar.DAY_OF_MONTH, Math.min(dag, c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)));
-            if (volgende) { while (op(tz, c, uur, min) <= nu) { c.set(java.util.Calendar.DAY_OF_MONTH, 1); c.add(java.util.Calendar.MONTH, 1); c.set(java.util.Calendar.DAY_OF_MONTH, Math.min(dag, c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))); } }
-            else { while (op(tz, c, uur, min) > nu) { c.set(java.util.Calendar.DAY_OF_MONTH, 1); c.add(java.util.Calendar.MONTH, -1); c.set(java.util.Calendar.DAY_OF_MONTH, Math.min(dag, c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))); } }
-            return op(tz, c, uur, min);
-        }
-        else if ("week".equals(schema)) {
-            int wd = lev.optInt("weekdag", 1); // 1 = maandag … 7 = zondag
-            int nuWd = (c.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 + 1;
-            c.add(java.util.Calendar.DAY_OF_MONTH, wd - nuWd);
-            veld = java.util.Calendar.WEEK_OF_YEAR;
-        } else veld = java.util.Calendar.DAY_OF_MONTH;
-        // c is nu het moment in deze periode; schuif naar de juiste kant van "nu"
-        if (volgende) { while (op(tz, c, uur, min) <= nu) c.add(veld, 1); }
-        else { while (op(tz, c, uur, min) > nu) c.add(veld, -1); }
-        return op(tz, c, uur, min);
-    }
-
-    /**
-     * Aan de beurt: het laatste geplande moment is voorbij en sindsdien is er nog niet gelukt.
-     * Mislukt na het geplande moment: na "opnieuw" uur opnieuw (melding alleen bij de eerste fout van de periode).
-     */
-    static boolean aanDeBeurt(JSONObject lev, long lastOk, long lastTry, long nu, java.util.TimeZone tz) {
-        if ("uit".equals(lev.optString("schema", "maand"))) return false;
-        long g = gepland(lev, nu, false, tz);
-        if (lastOk >= g) return false;
-        return !(lastTry >= g && nu - lastTry < lev.optInt("opnieuw", 3) * 3_600_000L);
-    }
-
-
     /** Een naam die één factuur aanwijst (met een nummer of datum), niet "factuur.pdf" of onze eigen noodnaam. */
     static boolean uniekeNaam(String n) {
         return n != null && !n.matches("(?i).*factuur [0-9a-f]{8}\\.pdf") && n.matches(".*\\d{4,}.*|.*\\d+[-_.]\\d+.*");
@@ -458,13 +380,11 @@ final class Facturen {
         return false;
     }
 
-    static String sha(byte[] b) throws Exception { return AppData.hex(MessageDigest.getInstance("SHA-256").digest(b)); }
-
     // ================= sjablonen =================
 
     static JSONArray sjablonen(Context c) {
         try (InputStream in = c.getAssets().open(ASSET)) {
-            return new JSONObject(new String(lees(in, 1_000_000), StandardCharsets.UTF_8)).getJSONArray("sjablonen");
+            return new JSONObject(new String(Begrensd.lees(in, 1_000_000), StandardCharsets.UTF_8)).getJSONArray("sjablonen");
         } catch (Exception e) { return new JSONArray(); }
     }
 
@@ -894,23 +814,23 @@ final class Facturen {
         if (lev.optBoolean("map", true) && !rec.optBoolean("map")) {
             try { Uri u = naarBoom(c, DoelMap.destUri(c), "kies eerst een backup-map (Instellingen)", MAP + "/" + sub, naam, f, false); rec.put("map", true); bij = true;
                   FacturenDossier.plek(c, p.sha, "map", new JSONObject().put("pad", "Backup-map/" + MAP + "/" + sub + "/" + naam).put("uri", u == null ? "" : u.toString())); }
-            catch (Exception e) { fouten.put("Backup-map: " + kort(e)); }
+            catch (Exception e) { fouten.put("Backup-map: " + WebHaal.kort(e)); }
         }
         if (lev.optBoolean("lokaal", false) && !rec.optBoolean("lok")) {
             try { Uri u = naarBoom(c, lokaleMap(c), "kies eerst een map op je telefoon (Facturen → Opslaan)", sub, naam, f, false); rec.put("lok", true); bij = true;
                   FacturenDossier.plek(c, p.sha, "lok", new JSONObject().put("pad", boomNaam(lokaleMap(c)) + "/" + sub + "/" + naam).put("uri", u == null ? "" : u.toString())); }
-            catch (Exception e) { fouten.put("Map op je telefoon: " + kort(e)); }
+            catch (Exception e) { fouten.put("Map op je telefoon: " + WebHaal.kort(e)); }
         }
         if (lev.optBoolean("drive", false) && !rec.optBoolean("gd")) {
             try { String id = FacturenDrive.upload(c, sub, naam, p.data); rec.put("gd", true); bij = true;
                   FacturenDossier.plek(c, p.sha, "gd", new JSONObject().put("pad", "Google Drive/" + MAP + "/" + sub + "/" + naam).put("id", id)
                           .put("link", id.isEmpty() ? "" : "https://drive.google.com/file/d/" + id + "/view")); }
-            catch (Exception e) { fouten.put("Google Drive: " + kort(e)); }
+            catch (Exception e) { fouten.put("Google Drive: " + WebHaal.kort(e)); }
         }
         if (lev.optBoolean("eigenCloud", false) && !rec.optBoolean("ec")) {
             try { String aan = naarEigenCloud(c, lev, naam, p); rec.put("ec", true); bij = true;
                   FacturenDossier.plek(c, p.sha, "ec", new JSONObject().put("pad", "Eigen Cloud, mail aan " + aan).put("aan", aan)); }
-            catch (Exception e) { fouten.put("Eigen Cloud: " + kort(e)); }
+            catch (Exception e) { fouten.put("Eigen Cloud: " + WebHaal.kort(e)); }
         }
         return bij;
     }
@@ -930,12 +850,6 @@ final class Facturen {
             for (android.content.UriPermission p : c.getContentResolver().getPersistedUriPermissions())
                 if (p.getUri().equals(u)) { c.getContentResolver().releasePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); break; }
         } catch (Exception ignored) { }
-    }
-
-    static String kort(Throwable e) {
-        String m = e instanceof java.net.UnknownHostException || e instanceof java.net.SocketTimeoutException || e instanceof java.net.ConnectException
-                ? "geen verbinding" : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        return m.length() > 200 ? m.substring(0, 200) + "…" : m;
     }
 
     /** Kopie in een gekozen map (backup-map: Facturen/&lt;leverancier&gt;; eigen map: &lt;leverancier&gt;). */
@@ -1007,7 +921,7 @@ final class Facturen {
                 }
                 int code = h.getResponseCode();
                 InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-                String t = in == null ? "" : new String(lees(in, 5_000_000), StandardCharsets.UTF_8);
+                String t = in == null ? "" : new String(Begrensd.lees(in, 5_000_000), StandardCharsets.UTF_8);
                 if (code >= 300 && code < 400) throw new Exception("Eigen Cloud stuurt door naar een ander adres: controleer het adres");
                 Object v = t.trim().isEmpty() ? new JSONObject() : new org.json.JSONTokener(t).nextValue();
                 if (code >= 400) {
@@ -1159,13 +1073,6 @@ final class Facturen {
     }
 
     // ================= hulp =================
-
-    static byte[] lees(InputStream in, long max) throws Exception {
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
-        byte[] b = new byte[16384]; int n; long tot = 0;
-        while ((n = in.read(b)) != -1) { tot += n; if (tot > max) throw new Exception("Bestand te groot"); o.write(b, 0, n); }
-        return o.toByteArray();
-    }
 
     /** Hoeveel documenten van elke leverancier in de app staan (in de documentenkluis of nog leesbaar), uit het dossier. Zuiver. */
     static java.util.Map<String, Integer> aantallen(JSONObject dossier) {

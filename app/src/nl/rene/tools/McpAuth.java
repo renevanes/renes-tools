@@ -16,7 +16,6 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URL;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +25,7 @@ import java.util.Locale;
  * Inloggen bij een MCP-server (OAuth 2.1 zoals de MCP-specificatie het vraagt): de server noemt bij 401 waar zijn
  * gegevens staan (RFC 9728), Tools zoekt de inlogserver op (RFC 8414), meldt zich daar zelf aan (RFC 7591, zonder
  * geheim) en logt in via de browser met PKCE (S256), state en het adres van de server als resource (RFC 8707). De
- * browser komt terug op 127.0.0.1 (RFC 8252, hooguit 5 minuten, alleen de telefoon zelf), zoals bij Spotify.
+ * browser komt terug op 127.0.0.1 (RFC 8252, hooguit 5 minuten, alleen de telefoon zelf), zoals bij Spotify en Google (InlogTerug).
  * Een server zonder OAuth kan ook met een sleutel die Rene zelf invult (Bearer).
  * Sleutels en de aanmelding staan versleuteld (Secure.deviceKey) in het instellingenbestand "mcp_geheim"; dat gaat
  * nergens mee (AppData.PREFS_SKIP): na terugzetten opnieuw inloggen. Zuiver deel getest in McpTest.
@@ -34,24 +33,6 @@ import java.util.Locale;
 final class McpAuth {
     /** Hoe lang één verbinding met de terugkeer mag duren (de browser stuurt meteen alles). */
     static final long PER_VERBINDING_MS = 3_000;
-
-    /** Leest van een socket met één eindtijd voor de hele vraag, niet per gelezen byte. */
-    static final class Termijn extends java.io.InputStream {
-        private final Socket s;
-        private final java.io.InputStream in;
-        private final long tot;
-
-        Termijn(Socket s, long ms) throws java.io.IOException { this.s = s; this.in = s.getInputStream(); this.tot = System.currentTimeMillis() + Math.max(1, ms); }
-
-        private void wacht() throws java.io.IOException {
-            long rest = tot - System.currentTimeMillis();
-            if (rest <= 0) throw new java.net.SocketTimeoutException("termijn");
-            s.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, rest)));
-        }
-
-        @Override public int read() throws java.io.IOException { wacht(); return in.read(); }
-        @Override public int read(byte[] b, int off, int len) throws java.io.IOException { wacht(); return in.read(b, off, len); }
-    }
 
     private McpAuth() { }
 
@@ -184,26 +165,12 @@ final class McpAuth {
     static String inlogAdres(JSONObject as, String clientId, String scope, String state, String challenge, String resource) {
         String a = as.optString("authorization_endpoint");
         StringBuilder b = new StringBuilder(a).append(a.contains("?") ? '&' : '?');
-        b.append("response_type=code&client_id=").append(Spotify.enc(clientId)).append("&redirect_uri=").append(Spotify.enc(REDIRECT))
-                .append("&state=").append(Spotify.enc(state)).append("&code_challenge=").append(Spotify.enc(challenge))
+        b.append("response_type=code&client_id=").append(InlogTerug.enc(clientId)).append("&redirect_uri=").append(InlogTerug.enc(REDIRECT))
+                .append("&state=").append(InlogTerug.enc(state)).append("&code_challenge=").append(InlogTerug.enc(challenge))
                 .append("&code_challenge_method=S256");
-        if (scope != null && !scope.isEmpty()) b.append("&scope=").append(Spotify.enc(scope));
-        if (resource != null && !resource.isEmpty()) b.append("&resource=").append(Spotify.enc(resource));
+        if (scope != null && !scope.isEmpty()) b.append("&scope=").append(InlogTerug.enc(scope));
+        if (resource != null && !resource.isEmpty()) b.append("&resource=").append(InlogTerug.enc(resource));
         return b.toString();
-    }
-
-    /** De parameters van het adres waarop de browser terugkomt (alleen /callback); null = een ander adres. */
-    static JSONObject terug(String target) {
-        if (target == null || !(target.equals("/callback") || target.startsWith("/callback?"))) return null;
-        JSONObject o = new JSONObject();
-        int q = target.indexOf('?');
-        if (q < 0) return o;
-        for (String p : target.substring(q + 1).split("&")) {
-            int e = p.indexOf('=');
-            if (e <= 0) continue;
-            try { o.put(URLDecoder.decode(p.substring(0, e), "UTF-8"), URLDecoder.decode(p.substring(e + 1), "UTF-8")); } catch (Exception ignored) { }
-        }
-        return o;
     }
 
     /** De resource voor de sleutel: wat de server noemt als dat bij hetzelfde adres hoort, anders het adres zelf. */
@@ -294,8 +261,8 @@ final class McpAuth {
         String ref = o.optString("refresh");
         JSONObject as = o.optJSONObject("as");
         if (ref.isEmpty() || as == null) { o.remove("access"); bewaar(c, id, o); return null; }
-        String body = "grant_type=refresh_token&refresh_token=" + Spotify.enc(ref) + "&client_id=" + Spotify.enc(o.optString("client_id"));
-        if (!o.optString("resource").isEmpty()) body += "&resource=" + Spotify.enc(o.optString("resource"));
+        String body = "grant_type=refresh_token&refresh_token=" + InlogTerug.enc(ref) + "&client_id=" + InlogTerug.enc(o.optString("client_id"));
+        if (!o.optString("resource").isEmpty()) body += "&resource=" + InlogTerug.enc(o.optString("resource"));
         JSONObject t = formPost(as.optString("token_endpoint"), body, o);
         if (t.has("error")) {
             String e = t.optString("error");
@@ -361,8 +328,8 @@ final class McpAuth {
         String geheim = client.optString("client_secret"), basic = null;
         if (!geheim.isEmpty()) {
             if ("client_secret_basic".equals(client.optString("auth"))) basic = android.util.Base64.encodeToString(
-                    (Spotify.enc(client.optString("client_id")) + ":" + Spotify.enc(geheim)).getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
-            else body += "&client_secret=" + Spotify.enc(geheim);
+                    (InlogTerug.enc(client.optString("client_id")) + ":" + InlogTerug.enc(geheim)).getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
+            else body += "&client_secret=" + InlogTerug.enc(geheim);
         }
         return post(url, "application/x-www-form-urlencoded", body.getBytes(StandardCharsets.UTF_8), basic);
     }
@@ -434,11 +401,11 @@ final class McpAuth {
         final long tot = System.currentTimeMillis() + LOGIN_MS;
         wachten = w;
         java.security.SecureRandom rnd = new java.security.SecureRandom();
-        final String verifier = Spotify.randomString(rnd, 64), state = Spotify.randomString(rnd, 32);
+        final String verifier = InlogTerug.randomString(rnd, 64), state = InlogTerug.randomString(rnd, 32);
         byte[] dig = java.security.MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
         String challenge = android.util.Base64.encodeToString(dig, android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
         final JSONObject asF = as, clientF = client;
-        final String naamH = Spotify.esc(naam);
+        final String naamH = InlogTerug.esc(naam);
         new Thread(App.veilig(() -> {
             String fout = null;
             boolean stil = false;
@@ -454,14 +421,14 @@ final class McpAuth {
                     catch (java.net.SocketException e) { stil = w.stil; throw new Mcp.Fout(Taal.T("Inloggen afgebroken")); }
                     boolean houd = false;
                     try {
-                        JSONObject q = terug(Spotify.readRequest(new Termijn(s, Math.min(PER_VERBINDING_MS, rest))));
-                        if (q == null) { Spotify.reply(s, 404, Taal.t(app, "Niet gevonden")); continue; }
-                        if (!state.equals(q.optString("state"))) { Spotify.reply(s, 400, Taal.t(app, "Deze aanvraag hoort niet bij Tools. Probeer opnieuw vanuit de app.")); continue; }
+                        JSONObject q = InlogTerug.terug(InlogTerug.readRequest(new InlogTerug.Termijn(s, Math.min(PER_VERBINDING_MS, rest))));
+                        if (q == null) { InlogTerug.reply(s, 404, Taal.t(app, "Niet gevonden")); continue; }
+                        if (!state.equals(q.optString("state"))) { InlogTerug.reply(s, 400, Taal.t(app, "Deze aanvraag hoort niet bij Tools. Probeer opnieuw vanuit de app.")); continue; }
                         if (q.has("error")) {
-                            Spotify.reply(s, 200, Taal.t(app, "Niet ingelogd. Je kunt dit tabblad sluiten en terug naar Tools."));
+                            InlogTerug.reply(s, 200, Taal.t(app, "Niet ingelogd. Je kunt dit tabblad sluiten en terug naar Tools."));
                             throw new Mcp.Fout("access_denied".equals(q.optString("error")) ? Taal.T("Je hebt het inloggen geweigerd") : Taal.T("De inlogserver weigert het inloggen"));
                         }
-                        if (q.optString("code").isEmpty()) { Spotify.reply(s, 400, Taal.t(app, "Geen code ontvangen")); continue; }
+                        if (q.optString("code").isEmpty()) { InlogTerug.reply(s, 400, Taal.t(app, "Geen code ontvangen")); continue; }
                         code = q.optString("code");
                         houd = true;
                         browser = s;
@@ -469,23 +436,23 @@ final class McpAuth {
                         // een verbinding die niets stuurt: verder wachten
                     } finally { if (!houd) try { s.close(); } catch (Exception ignored) { } }
                 }
-                String body = "grant_type=authorization_code&code=" + Spotify.enc(code) + "&redirect_uri=" + Spotify.enc(REDIRECT)
-                        + "&client_id=" + Spotify.enc(clientF.optString("client_id")) + "&code_verifier=" + Spotify.enc(verifier);
-                if (!resource.isEmpty()) body += "&resource=" + Spotify.enc(resource);
+                String body = "grant_type=authorization_code&code=" + InlogTerug.enc(code) + "&redirect_uri=" + InlogTerug.enc(REDIRECT)
+                        + "&client_id=" + InlogTerug.enc(clientF.optString("client_id")) + "&code_verifier=" + InlogTerug.enc(verifier);
+                if (!resource.isEmpty()) body += "&resource=" + InlogTerug.enc(resource);
                 JSONObject t = formPost(asF.optString("token_endpoint"), body, clientF);
                 if (t.has("error")) throw new Mcp.Fout(Taal.T("De inlogserver gaf geen sleutel"));
                 JSONObject o = sleutels(t, null, System.currentTimeMillis());
                 for (String k : new String[]{"client_id", "client_secret", "auth"}) if (clientF.has(k)) o.put(k, clientF.optString(k));
                 o.put("as", asF).put("resource", resource).put("scope", scope).put("redirect", REDIRECT).put("url", mcpUrl);
                 bewaar(app, id, o);
-                Spotify.reply(browser, 200, Taal.t(app, "✓ Ingelogd bij {naam}. Je kunt dit tabblad sluiten en terug naar Tools.", "naam", naamH));
+                InlogTerug.reply(browser, 200, Taal.t(app, "✓ Ingelogd bij {naam}. Je kunt dit tabblad sluiten en terug naar Tools.", "naam", naamH));
                 App.log(app, "MCP", "ingelogd");
             } catch (Mcp.Fout e) {
                 fout = e.getMessage();
-                if (browser != null) Spotify.reply(browser, 200, Taal.t(app, "Niet ingelogd. Probeer het opnieuw vanuit Tools."));
+                if (browser != null) InlogTerug.reply(browser, 200, Taal.t(app, "Niet ingelogd. Probeer het opnieuw vanuit Tools."));
             } catch (Exception e) {
                 fout = Taal.T("Inloggen lukt niet");
-                if (browser != null) Spotify.reply(browser, 200, Taal.t(app, "Niet ingelogd. Probeer het opnieuw vanuit Tools."));
+                if (browser != null) InlogTerug.reply(browser, 200, Taal.t(app, "Niet ingelogd. Probeer het opnieuw vanuit Tools."));
             } finally {
                 if (browser != null) try { browser.close(); } catch (Exception ignored) { }
                 try { ss.close(); } catch (Exception ignored) { }

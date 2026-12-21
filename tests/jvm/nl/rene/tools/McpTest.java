@@ -101,10 +101,10 @@ public class McpTest {
         String in = McpAuth.inlogAdres(as, "cid", "articles:read", "st8", "chal", "https://mcp.aireport.nl/mcp");
         check(in.startsWith("https://mcp.aireport.nl/authorize?response_type=code&client_id=cid") && in.contains("code_challenge_method=S256") && in.contains("state=st8")
                 && in.contains("resource=https%3A%2F%2Fmcp.aireport.nl%2Fmcp") && in.contains("scope=articles%3Aread") && in.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A" + McpAuth.PORT), "inlogadres: PKCE, state, resource en rechten");
-        JSONObject t = McpAuth.terug("/callback?code=a%2Bb&state=xyz");
+        JSONObject t = InlogTerug.terug("/callback?code=a%2Bb&state=xyz");
         check(t != null && "a+b".equals(t.optString("code")) && "xyz".equals(t.optString("state")), "terugkomst: code en state");
-        check(McpAuth.terug("/favicon.ico") == null && McpAuth.terug("/callbackx?code=1") == null, "terugkomst: alleen /callback");
-        check("access_denied".equals(McpAuth.terug("/callback?error=access_denied&state=1").optString("error")), "terugkomst: geweigerd");
+        check(InlogTerug.terug("/favicon.ico") == null && InlogTerug.terug("/callbackx?code=1") == null, "terugkomst: alleen /callback");
+        check("access_denied".equals(InlogTerug.terug("/callback?error=access_denied&state=1").optString("error")), "terugkomst: geweigerd");
         check("https://mcp.aireport.nl/mcp".equals(McpAuth.resource("https://mcp.aireport.nl/mcp", new JSONObject().put("resource", "https://mcp.aireport.nl/mcp"))), "resource: van de server, zelfde adres");
         check("https://mcp.aireport.nl/mcp".equals(McpAuth.resource("https://mcp.aireport.nl/mcp", new JSONObject().put("resource", "https://ander.nl/mcp"))), "resource van een ander adres: genegeerd");
         JSONObject sl = McpAuth.sleutels(new JSONObject("{\"access_token\":\"A\",\"expires_in\":600}"), new JSONObject().put("refresh", "R0"), 1000);

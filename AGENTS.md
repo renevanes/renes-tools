@@ -213,7 +213,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   `TimeZone.getDefault()`. Tijden uit de opslag ("07:30": wekkers, check-in, planningen, thema) zijn wandklok in de
   app-zone: plannen met `rgFromLocal`/`rgNextAt` of `Regio.toMillis`/`Regio.nextAt` (een tijd die door de zomertijd niet
   bestaat schuift mee: 02:30 wordt 03:30; een tijd die bij de wintertijd twee keer bestaat is de eerste keer, overal:
-  interface, `Regio`, `Checkin.at`, `Facturen.gepland`). WebView (Intl) en Android (Java) hebben elk een eigen
+  interface, `Regio`, `Checkin.at`, `Planning.gepland`). WebView (Intl) en Android (Java) hebben elk een eigen
   tijdzonedatabase die los bijgewerkt wordt: een zone telt alleen als beide hem kennen (`rgTzOk` vraagt `regioTzOk`), en
   de interface geeft Java en de skin de zone die hij echt gebruikt (`rgTzState().sel`). Invoervelden: vooraf invullen met `rgLocalIn`/`rgHm`, lezen met
   `rgFromLocalIn`/`rgFromLocal`. Datum-alleen-waarden ('2026-11-03') verschuiven nooit: `fmtDate('2026-11-03')`.
@@ -763,7 +763,7 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
    127.0.0.1 (`Timeshift` en andere; elke app op de telefoon kan die bereiken), `WgDevice`/`WgCrypto`/`WgConfig` en
    `OvpnDevice`/`OvpnCrypto`/`OvpnConfig`. Een server op 127.0.0.1 geeft alleen iets met een onraadbaar token in het
    adres (`Timeshift`) of de state (de terugkeer na inloggen), en leest elke vraag met één eindtijd voor de hele vraag
-   (`McpAuth.Termijn`; `Spotify.awaitCode` ook met één eindtijd voor het geheel). Tests: `TimeshiftTest`, `InlogTerugTest`.
+   (`InlogTerug.Termijn`; `InlogTerug.wacht` ook met één eindtijd voor het geheel; gedeeld door Spotify, Google en MCP). Tests: `TimeshiftTest`, `InlogTerugTest`.
 6. Netwerk: certificaten, wat de app naar buiten stuurt (klopt met het privacybeleid), downloads met vaste SHA-256, vaste
    adressen via https. `usesCleartextTraffic` staat bewust aan: radiozenders, podcasts en apparaten in het thuisnetwerk
    gebruiken http naar adressen die Rene kiest.

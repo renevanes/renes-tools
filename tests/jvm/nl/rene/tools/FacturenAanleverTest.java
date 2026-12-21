@@ -190,7 +190,7 @@ public class FacturenAanleverTest {
 
         // ---------- planning ----------
         JSONObject p = new JSONObject(ontv.toString()).put("schema", "maand").put("dag", 3).put("tijd", "09:00").put("actief", true);
-        long g = Facturen.gepland(p, nu, false, AMS);
+        long g = Planning.gepland(p, nu, false, AMS);
         check(!FacturenAanlever.aanDeBeurt(p, new JSONObject(), false, nu, AMS), "niets open: niet aan de beurt");
         check(FacturenAanlever.aanDeBeurt(p, new JSONObject(), true, nu, AMS), "open en moment voorbij: aan de beurt");
         check(!FacturenAanlever.aanDeBeurt(p, new JSONObject().put("lastOk", g + 1).put("ok", true), true, nu, AMS), "deze periode al gelukt: wacht op de volgende");

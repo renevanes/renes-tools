@@ -91,7 +91,7 @@ public class BetaalLinkActivity extends Activity {
             if (!BetaalLink.kan(bank) || id == null) throw new Exception();
             JSONObject bet = Betalen.vind(Betalen.lijst(Betalen.lees(this)), id);
             betaling = BetaalLink.robotBetaling(bet);
-            try (InputStream in = getAssets().open("betaal-robot.js")) { robot = new String(Facturen.lees(in, 200_000), StandardCharsets.UTF_8); }
+            try (InputStream in = getAssets().open("betaal-robot.js")) { robot = new String(Begrensd.lees(in, 200_000), StandardCharsets.UTF_8); }
             cfg = new JSONObject(BetaalLink.robotCfg(bank));
         } catch (Throwable t) { LOPEND = false; finish(); return; }
         LOPEND = true;
@@ -155,7 +155,7 @@ public class BetaalLinkActivity extends Activity {
         wv.setDownloadListener((url, agent, cd, mime, len) -> { }); // hier wordt niets gedownload
         // Raakt Rene de website aan nadat hij is ingelogd, dan bedient hij hem zelf: de robot klikt nergens meer op
         wv.setOnTouchListener((v, ev) -> { if (!inlogNu) stil = true; return false; });
-        hosts.add(Facturen.host(bank.optString("startUrl")));
+        hosts.add(NetAdres.host(bank.optString("startUrl")));
         wv.loadUrl(bank.optString("startUrl"));
         h.postDelayed(this::tik, 2000);
     }
@@ -317,12 +317,12 @@ public class BetaalLinkActivity extends Activity {
         @Override public void onPageFinished(WebView v, String url) {
             a.paginaUrl = url == null ? "" : url;
             a.geladen = true;
-            if (BankLink.toegestaan(url, a.bank)) a.hosts.add(Facturen.host(url));
+            if (BankLink.toegestaan(url, a.bank)) a.hosts.add(NetAdres.host(url));
         }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             Uri u = req.getUrl();
             String s = u.toString();
-            if (BankLink.toegestaan(s, a.bank)) { a.hosts.add(Facturen.host(s)); return false; }
+            if (BankLink.toegestaan(s, a.bank)) { a.hosts.add(NetAdres.host(s)); return false; }
             String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(java.util.Locale.ROOT);
             if (!scheme.equals("https") && !scheme.equals("http")) {
                 // Inloggen of ondertekenen met de app van de bank: alleen die app (uit de lijst) mag geopend worden

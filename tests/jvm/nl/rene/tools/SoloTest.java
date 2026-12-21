@@ -8,7 +8,7 @@ public class SoloTest {
     static void check(boolean yes, String text) { if (!yes) throw new AssertionError(text); }
     public static void main(String[] args) throws Exception {
         Process p = new ProcessBuilder("node", "tools/tool-register.js", "--json").redirectErrorStream(true).start();
-        String raw = new String(Facturen.lees(p.getInputStream(), 100_000), StandardCharsets.UTF_8);
+        String raw = new String(Begrensd.lees(p.getInputStream(), 100_000), StandardCharsets.UTF_8);
         check(p.waitFor() == 0, "toolregister lezen");
         JSONArray ids = new JSONArray(raw);
         check(Solo.TOOLS.size() == ids.length(), "native en interface ondersteunen dezelfde tools");

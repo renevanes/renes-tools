@@ -535,7 +535,7 @@ final class FacturenDossier {
         String naamLev = lev != null ? lev.optString("naam") : levNaam == null ? "" : levNaam.trim();
         if (naamLev.isEmpty()) throw new Exception("Kies of vul de leverancier in");
         if (naamLev.length() > 80) throw new Exception("De naam van de leverancier is te lang");
-        String sha = Facturen.sha(data);
+        String sha = AppData.sha256(data);
         if (bestandsnaam != null && bestandsnaam.length() > 120) bestandsnaam = bestandsnaam.substring(0, 110) + ".pdf";
         synchronized (Facturen.LOCK) { if (alle(c).has(sha)) throw new Exception("Deze factuur staat al in het dossier"); }
         String naam = Facturen.veiligeNaam(bestandsnaam == null || bestandsnaam.trim().isEmpty() ? naamLev + " " + sha.substring(0, 8) : bestandsnaam.trim());
@@ -565,7 +565,7 @@ final class FacturenDossier {
     static String voegBonToe(Context c, byte[] pdf, JSONObject velden) throws Exception {
         if (pdf == null || !Facturen.isPdf(pdf)) throw new Exception(Taal.T("Dit is geen PDF"));
         JSONObject v = Bonnetjes.velden(velden);
-        String sha = Facturen.sha(pdf);
+        String sha = AppData.sha256(pdf);
         synchronized (Facturen.LOCK) { if (alle(c).has(sha)) throw new Exception(Taal.T("Dit bonnetje staat al in het dossier")); }
         String naam = Facturen.veiligeNaam("Bon " + v.optString("datum") + " " + v.optString("winkel") + " " + sha.substring(0, 8));
         if (naam.length() > 110) naam = naam.substring(0, 110);

@@ -59,7 +59,7 @@ public class BetalenBridge extends FotoBridge {
                 JSONObject b = lijst.optJSONObject(i);
                 if (b == null) continue;
                 // Het domein van een betaallink altijd uit de link zelf (het bestand kan uit een backup komen)
-                String link = BetalenHerken.link(b.optString("link")), host = link == null ? "" : Facturen.host(link);
+                String link = BetalenHerken.link(b.optString("link")), host = link == null ? "" : NetAdres.host(link);
                 uit.put(new JSONObject(b.toString()).put("link", link == null ? "" : link).put("linkHost", host).put("linkBekend", BetalenHerken.hostBekend(host, BetaalLink.hosts(ctx)))
                         .put("compleet", Betalen.compleet(b)).put("nieuw", Betalen.nieuweOntvanger(lijst, b))
                         .put("controle", BetalenControle.controle(b, lijst, BetalenControle.lijst(ctx), b.optString("genoemd"))));
@@ -174,7 +174,7 @@ public class BetalenBridge extends FotoBridge {
             try (Voortgang v = Voortgang.van(a, "betalen", 1)) {
                 final String uitKluis = kluisId(u); // vóór het lezen: het token van Bron vervalt na een paar minuten
                 byte[] b;
-                try (java.io.InputStream in = v.open(a, u)) { b = Facturen.lees(in, MAX_BESTAND); }
+                try (java.io.InputStream in = v.open(a, u)) { b = Begrensd.lees(in, MAX_BESTAND); }
                 f = werkBestand(ctx);
                 try (FileOutputStream o = new FileOutputStream(f)) { o.write(b); }
                 r = bewaarStuk(ctx, f, lees(ctx, f, "bestand", true, v), uitKluis).toString();

@@ -233,7 +233,7 @@ final class BetalenHerken {
             if (e != null) return e.put("soort", "epc");
             String link = link(s);
             if (link == null) return null;
-            String host = Facturen.host(link);
+            String host = NetAdres.host(link);
             return new JSONObject().put("soort", "link").put("link", link).put("host", host).put("bekend", hostBekend(host, bekendeHosts));
         } catch (Exception x) { return null; }
     }

@@ -9,7 +9,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 /**
- * De terugkeer van de browser na het koppelen (Spotify, Google Drive): alleen /callback met de juiste state telt,
+ * De terugkeer van de browser na het koppelen (Spotify, Google Drive; InlogTerug): alleen /callback met de juiste state telt,
  * en verbindingen die niets of heel traag sturen houden het wachten niet op.
  */
 public class InlogTerugTest {
@@ -35,10 +35,10 @@ public class InlogTerugTest {
             echt.setDaemon(true);
             echt.start();
             long t0 = System.currentTimeMillis();
-            Object[] got = Spotify.awaitCode(ss, "st8", t0 + 30_000);
+            Object[] got = InlogTerug.wacht(ss, "st8", t0 + 30_000, "Spotify");
             long duur = System.currentTimeMillis() - t0;
             check("code komt binnen ondanks een trage verbinding", "abc+1".equals(got[0]));
-            check("een trage verbinding houdt hooguit één termijn op (" + duur + " ms)", duur < Spotify.PER_VERBINDING_MS + 3000);
+            check("een trage verbinding houdt hooguit één termijn op (" + duur + " ms)", duur < InlogTerug.PER_VERBINDING_MS + 3000);
             ((Socket) got[1]).close();
         }
 
@@ -55,7 +55,7 @@ public class InlogTerugTest {
             });
             t.setDaemon(true);
             t.start();
-            Object[] got = Spotify.awaitCode(ss, "goed", System.currentTimeMillis() + 20_000);
+            Object[] got = InlogTerug.wacht(ss, "goed", System.currentTimeMillis() + 20_000, "Spotify");
             check("verkeerde state telt niet", antw[0] != null && antw[0].startsWith("HTTP/1.1 400"));
             check("ander pad telt niet", antw[1] != null && antw[1].startsWith("HTTP/1.1 404"));
             check("daarna de juiste code", "juist".equals(got[0]));
@@ -74,7 +74,7 @@ public class InlogTerugTest {
             t.start();
             long t0 = System.currentTimeMillis();
             boolean stop = false;
-            try { Spotify.awaitCode(ss, "s", t0 + 2000); } catch (java.net.SocketTimeoutException e) { stop = true; }
+            try { InlogTerug.wacht(ss, "s", t0 + 2000, "Spotify"); } catch (java.net.SocketTimeoutException e) { stop = true; }
             long duur = System.currentTimeMillis() - t0;
             check("stopt na de eindtijd (" + duur + " ms)", stop && duur < 5000);
         }
@@ -86,7 +86,7 @@ public class InlogTerugTest {
             t.setDaemon(true);
             t.start();
             String fout = null;
-            try { Spotify.awaitCode(ss, "s1", System.currentTimeMillis() + 10_000); } catch (Exception e) { fout = e.getMessage(); }
+            try { InlogTerug.wacht(ss, "s1", System.currentTimeMillis() + 10_000, "Spotify"); } catch (Exception e) { fout = e.getMessage(); }
             check("geweigerd geeft een melding", "Je hebt het koppelen geweigerd".equals(fout));
         }
 

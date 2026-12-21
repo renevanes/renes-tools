@@ -169,4 +169,23 @@ final class WebHaal {
         }
         throw new Fout(Taal.T("Te veel doorverwijzingen"));
     }
+
+    /** Bestandsnaam uit de Content-Disposition (filename* gaat voor). */
+    static String naamUitDisposition(String cd) {
+        if (cd == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)filename\\*\\s*=\\s*(?:UTF-8|ISO-8859-1)?'[^']*'([^;]+)").matcher(cd);
+        if (m.find()) { try { return java.net.URLDecoder.decode(m.group(1).trim().replace("+", "%2B"), "UTF-8"); } catch (Exception ignored) { } }
+        m = java.util.regex.Pattern.compile("(?i)filename\\s*=\\s*\"([^\"]*)\"").matcher(cd);
+        if (m.find()) return m.group(1).trim();
+        m = java.util.regex.Pattern.compile("(?i)filename\\s*=\\s*([^;]+)").matcher(cd);
+        return m.find() ? m.group(1).trim() : "";
+    }
+
+
+    /** Een korte foutmelding (hooguit 200 tekens; geen verbinding als zodanig benoemd). */
+    static String kort(Throwable e) {
+        String m = e instanceof java.net.UnknownHostException || e instanceof java.net.SocketTimeoutException || e instanceof java.net.ConnectException
+                ? "geen verbinding" : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        return m.length() > 200 ? m.substring(0, 200) + "…" : m;
+    }
 }

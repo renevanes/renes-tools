@@ -50,7 +50,7 @@ final class Toiletten {
     static File toestandFile(Context c) { return new File(dir(c), "toestand.json"); }
     static File eigenFile(Context c) { return new File(dir(c), "eigen.json"); }
     static File gedeeldFile(Context c) { return new File(dir(c), "gedeeld.json"); }
-    static File cacheFile(Context c, String id) { return new File(cacheDir(c), Facturen.veiligId(id) + ".json.gz"); }
+    static File cacheFile(Context c, String id) { return new File(cacheDir(c), Tekst.veiligId(id) + ".json.gz"); }
 
     static int bit(String naam) {
         for (int i = 0; i < BIT_NAAM.length; i++) if (BIT_NAAM[i].equals(naam)) return 1 << i;
@@ -107,11 +107,11 @@ final class Toiletten {
         if (naam.isEmpty()) throw new Exception(Taal.T("Geef de bron een naam"));
         o.put("naam", naam);
         String id = in.optString("id", "").trim();
-        id = Facturen.veiligId(id.isEmpty() ? naam : id);
+        id = Tekst.veiligId(id.isEmpty() ? naam : id);
         o.put("id", id.equals("eigen") ? "eigen-bron" : id);
-        o.put("sjabloon", Facturen.veiligId(in.optString("sjabloon", "eigen")));
+        o.put("sjabloon", Tekst.veiligId(in.optString("sjabloon", "eigen")));
         String soort = in.optString("soort", "geojson");
-        if (!Facturen.in(soort, BRON_SOORT)) throw new Exception(Taal.T("Onbekende soort bron"));
+        if (!Tekst.in(soort, BRON_SOORT)) throw new Exception(Taal.T("Onbekende soort bron"));
         o.put("soort", soort);
         String url = adres(tekst(in, "url", 1000, ""), Taal.T("Vul het adres van de gegevens in"), Taal.T("Het adres van de gegevens moet beginnen met https://"));
         o.put("url", "arcgis".equals(soort) ? arcgisUrl(url) : url);
@@ -123,7 +123,7 @@ final class Toiletten {
         o.put("tip", tekst(in, "tip", 400, ""));
         o.put("aan", in.optBoolean("aan", true));
         String schema = in.optString("schema", "week");
-        if (!Facturen.in(schema, Facturen.SCHEMA)) throw new Exception(Taal.T("Onbekende keuze voor hoe vaak"));
+        if (!Tekst.in(schema, Planning.SCHEMA)) throw new Exception(Taal.T("Onbekende keuze voor hoe vaak"));
         o.put("schema", schema);
         o.put("dag", Math.max(1, Math.min(31, in.optInt("dag", 1))));
         o.put("weekdag", Math.max(1, Math.min(7, in.optInt("weekdag", 2))));
@@ -142,10 +142,10 @@ final class Toiletten {
             vo.put("lat", vo.optString("lat", "lat|latitude|breedtegraad|y")).put("lon", vo.optString("lon", "lon|lng|longitude|lengtegraad|x"));
         o.put("velden", vo);
         String plek = in.optString("plek", "toilet");
-        if (!Facturen.in(plek, SOORTEN)) throw new Exception(Taal.T("Onbekende soort plek"));
+        if (!Tekst.in(plek, SOORTEN)) throw new Exception(Taal.T("Onbekende soort plek"));
         o.put("plek", plek);
         JSONArray ei = in.optJSONArray("extra"), eo = new JSONArray();
-        if (ei != null) for (int i = 0; i < ei.length(); i++) { String v = ei.optString(i); if (Facturen.in(v, EXTRA)) eo.put(v); }
+        if (ei != null) for (int i = 0; i < ei.length(); i++) { String v = ei.optString(i); if (Tekst.in(v, EXTRA)) eo.put(v); }
         o.put("extra", eo);
         JSONArray ri = in.optJSONArray("regels"), ro = new JSONArray();
         if (ri != null) {
@@ -155,7 +155,7 @@ final class Toiletten {
                 if (r == null) continue;
                 String veld = tekst(r, "veld", 80, ""), pat = tekst(r, "patroon", 100, ""), zet = r.optString("zet", "");
                 if (veld.isEmpty() || pat.isEmpty()) continue;
-                if (!Facturen.in(zet, ZET)) throw new Exception(Taal.T("Onbekende regel"));
+                if (!Tekst.in(zet, ZET)) throw new Exception(Taal.T("Onbekende regel"));
                 try { Pattern.compile(pat); } catch (Exception e) { throw new Exception(Taal.fill(Taal.T("Geen geldig zoekpatroon: {patroon}"), "patroon", pat)); }
                 if (riskant(pat)) throw new Exception(Taal.T("Dit zoekpatroon kan heel traag worden: geen herhaling binnen een herhaling en hooguit drie keer + of *"));
                 ro.put(new JSONObject().put("veld", veld).put("patroon", pat).put("zet", zet));
@@ -248,7 +248,7 @@ final class Toiletten {
 
     static JSONArray sjablonen(Context c) {
         try (InputStream in = c.getAssets().open(ASSET)) {
-            return new JSONObject(new String(Facturen.lees(in, 1_000_000), StandardCharsets.UTF_8)).getJSONArray("sjablonen");
+            return new JSONObject(new String(Begrensd.lees(in, 1_000_000), StandardCharsets.UTF_8)).getJSONArray("sjablonen");
         } catch (Throwable e) { return new JSONArray(); }
     }
 
@@ -397,7 +397,7 @@ final class Toiletten {
     /** De waarden die Rene zelf invult: soort, eigenschappen, naam, openingstijden en een notitie. */
     static JSONObject waarden(JSONObject in) throws Exception {
         String s = in.optString("s", "toilet");
-        if (!Facturen.in(s, SOORTEN)) throw new Exception(Taal.T("Onbekende soort plek"));
+        if (!Tekst.in(s, SOORTEN)) throw new Exception(Taal.T("Onbekende soort plek"));
         int f = in.optInt("f", TOILET) & ALLE_BITS & ~MEESTAL;
         if ((f & (TOILET | DOUCHE)) == 0) f |= "douche".equals(s) ? DOUCHE : TOILET;
         if ((f & GRATIS) != 0) f &= ~BETAALD;
@@ -460,7 +460,7 @@ final class Toiletten {
     }
 
     static void afwijzen(JSONObject eigen, String k, String reden, String tekst, JSONObject plek, long nu) throws Exception {
-        if (!Facturen.in(reden, REDEN)) throw new Exception(Taal.T("Kies een reden"));
+        if (!Tekst.in(reden, REDEN)) throw new Exception(Taal.T("Kies een reden"));
         if (k.startsWith("eigen:")) throw new Exception(Taal.T("Je eigen plek kun je weghalen"));
         if (plek == null) throw new Exception(Taal.T("Deze plek staat niet meer in de bron"));
         JSONObject a = eigen.getJSONObject("afgewezen");

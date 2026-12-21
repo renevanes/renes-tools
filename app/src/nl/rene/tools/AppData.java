@@ -582,4 +582,7 @@ final class AppData {
         if (e.getClass().getName().startsWith("org.json") || m.indexOf('{') >= 0 || m.indexOf('[') >= 0 || m.indexOf('"') >= 0) return generic;
         return m.length() > 200 ? m.substring(0, 200) : m;
     }
+
+    /** SHA-256 van de bytes, als hex. */
+    static String sha256(byte[] b) throws Exception { return hex(java.security.MessageDigest.getInstance("SHA-256").digest(b)); }
 }

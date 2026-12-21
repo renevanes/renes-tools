@@ -448,7 +448,7 @@ public class NieuwsInlogActivity extends Activity {
         String s = videoScript;
         if (s != null) return s.isEmpty() ? null : s;
         try (java.io.InputStream in = getAssets().open("nieuws-video.js")) {
-            s = NieuwsVideo.script(new String(Facturen.lees(in, 100_000), java.nio.charset.StandardCharsets.UTF_8),
+            s = NieuwsVideo.script(new String(Begrensd.lees(in, 100_000), java.nio.charset.StandardCharsets.UTF_8),
                     Taal.t(this, "Verder vanaf {tijd}"), Taal.t(this, "Vanaf het begin"));
         } catch (Throwable e) { s = ""; }
         videoScript = s;

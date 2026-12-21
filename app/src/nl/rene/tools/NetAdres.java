@@ -66,4 +66,11 @@ final class NetAdres {
         try { java.net.URL x = new java.net.URL(u); return openbaar(x.getHost()) && x.getUserInfo() == null; }
         catch (Exception e) { return false; }
     }
+
+    /** De hostnaam van een adres, in kleine letters, zonder gebruikersnaam, poort of punt aan het eind ("" als er geen is). */
+    static String host(String url) {
+        if (url == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^[a-z][a-z0-9+.-]*://(?:[^/@?#]*@)?([^/:?#]+)").matcher(url.trim());
+        return m.find() ? m.group(1).toLowerCase(java.util.Locale.ROOT).replaceAll("\\.$", "") : "";
+    }
 }

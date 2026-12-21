@@ -30,7 +30,7 @@ final class FacturenMelding {
     /** Een kort, niet terug te rekenen kenmerk: letter + 6 hex. Leeg blijft leeg. */
     static String k(String zout, String letter, String waarde) {
         if (waarde == null || waarde.trim().isEmpty()) return "";
-        try { return letter + Facturen.sha((zout + "|" + letter + "|" + waarde.trim().toLowerCase(Locale.ROOT)).getBytes(StandardCharsets.UTF_8)).substring(0, 6); }
+        try { return letter + AppData.sha256((zout + "|" + letter + "|" + waarde.trim().toLowerCase(Locale.ROOT)).getBytes(StandardCharsets.UTF_8)).substring(0, 6); }
         catch (Exception e) { return letter + "?"; }
     }
 

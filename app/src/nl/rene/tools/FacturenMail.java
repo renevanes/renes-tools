@@ -42,7 +42,7 @@ final class FacturenMail {
         if (in == null) in = new JSONObject();
         JSONObject o = new JSONObject();
         String bron = in.optString("bron", "gmail");
-        if (!Facturen.in(bron, BRONNEN)) throw new Exception("Onbekende mailbron");
+        if (!Tekst.in(bron, BRONNEN)) throw new Exception("Onbekende mailbron");
         o.put("bron", bron);
         o.put("woorden", lijst(in.optString("woorden", "factuur, invoice, rekening, nota"), 20, 40, "zoekwoord"));
         o.put("afzenders", lijst(in.optString("afzenders", ""), 30, 120, "afzender"));

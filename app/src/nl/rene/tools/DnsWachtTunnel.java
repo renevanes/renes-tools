@@ -105,7 +105,7 @@ final class DnsWachtTunnel implements VpnBackend {
     private static JSONObject leesJson(File f) {
         if (!f.isFile() || f.length() > 8_000_000) return null;
         try (java.io.InputStream in = new java.io.FileInputStream(f)) {
-            return new JSONObject(new String(Facturen.lees(in, 8_000_000), java.nio.charset.StandardCharsets.UTF_8));
+            return new JSONObject(new String(Begrensd.lees(in, 8_000_000), java.nio.charset.StandardCharsets.UTF_8));
         } catch (Throwable t) { return null; }
     }
 

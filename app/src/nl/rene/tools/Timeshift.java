@@ -199,7 +199,7 @@ final class Timeshift {
         try (Socket sock = s) {
             String head;
             try {
-                InputStream is = new McpAuth.Termijn(sock, VRAAG_MS);
+                InputStream is = new InlogTerug.Termijn(sock, VRAAG_MS);
                 StringBuilder req = new StringBuilder();
                 int c;
                 while ((c = is.read()) >= 0 && req.length() < 8192) {

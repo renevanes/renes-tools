@@ -115,7 +115,7 @@ final class FacturenEmail implements FacturenAanlever.Kanaal {
         for (int i = 0; i < z.bestanden.size(); i++) {
             File f = z.bestanden.get(i);
             byte[] data;
-            try (java.io.InputStream in = new java.io.FileInputStream(f)) { data = Facturen.lees(in, Facturen.MAX_PDF); }
+            try (java.io.InputStream in = new java.io.FileInputStream(f)) { data = Begrensd.lees(in, Facturen.MAX_PDF); }
             b.bijlagen.add(new Bijlage(z.stukken.get(i).optString("naam", f.getName()), "application/pdf", data));
         }
         if (b.aan.isEmpty()) throw new Exception("Geen eigen adres bekend voor de proef");

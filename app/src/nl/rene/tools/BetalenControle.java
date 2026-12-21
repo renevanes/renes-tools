@@ -22,7 +22,7 @@ final class BetalenControle {
         JSONObject l = lijstCache;
         if (l != null) return l;
         try (java.io.InputStream in = c.getAssets().open("bank-banken.json")) {
-            l = new JSONObject(new String(Facturen.lees(in, 200_000), java.nio.charset.StandardCharsets.UTF_8));
+            l = new JSONObject(new String(Begrensd.lees(in, 200_000), java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) { l = new JSONObject(); }
         lijstCache = l;
         return l;

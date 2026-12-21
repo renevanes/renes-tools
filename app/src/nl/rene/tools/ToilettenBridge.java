@@ -53,7 +53,7 @@ public class ToilettenBridge extends MasterBridge {
                 JSONObject b = new JSONObject(bs.getJSONObject(i).toString());
                 JSONObject t = st.optJSONObject(b.getString("id"));
                 b.put("toestand", t == null ? new JSONObject() : vertaald(t));
-                b.put("volgende", "uit".equals(b.optString("schema")) || !b.optBoolean("aan", true) ? 0 : Facturen.gepland(b, System.currentTimeMillis(), true, Regio.zone(ctx)));
+                b.put("volgende", "uit".equals(b.optString("schema")) || !b.optBoolean("aan", true) ? 0 : Planning.gepland(b, System.currentTimeMillis(), true, Regio.zone(ctx)));
                 if (t != null) laatste = Math.max(laatste, t.optLong("lastOk"));
                 lijst.put(b);
             }

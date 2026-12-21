@@ -17,7 +17,6 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -107,7 +106,7 @@ final class Spotify {
         String refresh;
         try { refresh = open(sealed); }
         catch (Exception e) { prefs(c).edit().remove("refresh").apply(); throw new Exception("Koppel Spotify opnieuw (de sleutel op deze telefoon is veranderd)"); }
-        JSONObject t = form(ACCOUNTS + "/api/token", "grant_type=refresh_token&refresh_token=" + enc(refresh) + "&client_id=" + enc(prefs(c).getString("clientId", "")));
+        JSONObject t = form(ACCOUNTS + "/api/token", "grant_type=refresh_token&refresh_token=" + InlogTerug.enc(refresh) + "&client_id=" + InlogTerug.enc(prefs(c).getString("clientId", "")));
         if (t.has("error")) {
             if ("invalid_grant".equals(t.optString("error"))) { prefs(c).edit().remove("refresh").apply(); throw new Exception("Spotify vraagt om opnieuw koppelen"); }
             throw new Exception("Spotify: " + t.optString("error_description", t.optString("error")));
@@ -115,8 +114,6 @@ final class Spotify {
         saveTokens(c, t);
         return access;
     }
-
-    static String enc(String s) { try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; } }
 
     private static JSONObject form(String url, String body) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
@@ -185,12 +182,7 @@ final class Spotify {
 
     static volatile boolean cancel;
 
-    /** Inloggen stopt zonder browserverbinding (verlopen of opnieuw gestart). */
-    static final class LoginEnd extends Exception { LoginEnd(String m) { super(m); } }
-
     // ---------- koppelen ----------
-
-    interface Done { void done(String error, String name); }
 
     static volatile ServerSocket waiting;
 
@@ -198,7 +190,7 @@ final class Spotify {
      * Inloggen starten: geeft de adres om in de browser te openen; luistert op 127.0.0.1 tot Spotify terugstuurt
      * (hooguit 5 minuten). done komt op een achtergrondthread.
      */
-    static String startLogin(Context c, String clientId, Done done) throws Exception {
+    static String startLogin(Context c, String clientId, InlogTerug.Done done) throws Exception {
         clientId = clientId.trim();
         if (!validClientId(clientId)) throw new Exception("Dat lijkt geen Client ID (32 tekens, cijfers en a–f)");
         ServerSocket old = waiting;
@@ -211,7 +203,7 @@ final class Spotify {
         waiting = ss;
         final String redirect = REDIRECT;
         java.security.SecureRandom rnd = new java.security.SecureRandom();
-        final String verifier = randomString(rnd, 64), state = randomString(rnd, 24);
+        final String verifier = InlogTerug.randomString(rnd, 64), state = InlogTerug.randomString(rnd, 24);
         byte[] dig = java.security.MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
         String challenge = android.util.Base64.encodeToString(dig, android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
         final String cid = clientId;
@@ -221,26 +213,26 @@ final class Spotify {
             Socket browser = null;
             try {
                 Object[] got;
-                try { got = awaitCode(ss, state); }
-                catch (java.net.SocketTimeoutException e) { throw new LoginEnd("Geen antwoord van Spotify binnen 5 minuten; probeer opnieuw"); }
-                catch (java.net.SocketException e) { throw new LoginEnd(waiting == ss ? "Koppelen afgebroken" : null); }
+                try { got = InlogTerug.wacht(ss, state, "Spotify"); }
+                catch (java.net.SocketTimeoutException e) { throw new InlogTerug.LoginEnd("Geen antwoord van Spotify binnen 5 minuten; probeer opnieuw"); }
+                catch (java.net.SocketException e) { throw new InlogTerug.LoginEnd(waiting == ss ? "Koppelen afgebroken" : null); }
                 String code = (String) got[0];
                 browser = (Socket) got[1];
-                JSONObject t = form(ACCOUNTS + "/api/token", "grant_type=authorization_code&code=" + enc(code) + "&redirect_uri=" + enc(redirect)
-                        + "&client_id=" + enc(cid) + "&code_verifier=" + enc(verifier));
+                JSONObject t = form(ACCOUNTS + "/api/token", "grant_type=authorization_code&code=" + InlogTerug.enc(code) + "&redirect_uri=" + InlogTerug.enc(redirect)
+                        + "&client_id=" + InlogTerug.enc(cid) + "&code_verifier=" + InlogTerug.enc(verifier));
                 if (t.has("error")) throw new Exception("Spotify: " + t.optString("error_description", t.optString("error")));
                 prefs(app).edit().putString("clientId", cid).apply();
                 saveTokens(app, t);
                 JSONObject me = api(app, "GET", "/me", null);
                 name = me.optString("display_name", me.optString("id"));
                 prefs(app).edit().putString("userId", me.optString("id")).putString("user", name).apply();
-                reply(browser, 200, "✓ Spotify is gekoppeld met Tools" + (name.isEmpty() ? "" : " (" + esc(name) + ")") + ". Je kunt dit tabblad sluiten en terug naar de app.");
+                InlogTerug.reply(browser, 200, "✓ Spotify is gekoppeld met Tools" + (name.isEmpty() ? "" : " (" + InlogTerug.esc(name) + ")") + ". Je kunt dit tabblad sluiten en terug naar de app.");
             } catch (Gone e) { err = "Spotify weigert de toegang (403). Staat je account bij 'User Management' van je developer app, en heb je Premium?";
-                if (browser != null) reply(browser, 200, "Niet gekoppeld: " + esc(err));
-            } catch (LoginEnd e) { err = e.getMessage(); // null = opnieuw gestart: stil
+                if (browser != null) InlogTerug.reply(browser, 200, "Niet gekoppeld: " + InlogTerug.esc(err));
+            } catch (InlogTerug.LoginEnd e) { err = e.getMessage(); // null = opnieuw gestart: stil
             } catch (Exception e) {
                 err = e.getMessage() == null ? "Koppelen lukt niet" : e.getMessage();
-                if (browser != null) reply(browser, 200, "Niet gekoppeld: " + esc(err) + ". Probeer het opnieuw vanuit de app.");
+                if (browser != null) InlogTerug.reply(browser, 200, "Niet gekoppeld: " + InlogTerug.esc(err) + ". Probeer het opnieuw vanuit de app.");
             }
             finally {
                 if (browser != null) try { browser.close(); } catch (Exception ignored) { }
@@ -248,83 +240,8 @@ final class Spotify {
             }
             if (err != null || name != null) done.done(err, name);
         }), "spotify-login").start();
-        return ACCOUNTS + "/authorize?response_type=code&client_id=" + enc(clientId) + "&scope=" + enc(SCOPES)
-                + "&redirect_uri=" + enc(redirect) + "&state=" + enc(state) + "&code_challenge_method=S256&code_challenge=" + enc(challenge);
-    }
-
-    static String randomString(java.security.SecureRandom r, int n) {
-        String a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
-        StringBuilder b = new StringBuilder(n);
-        for (int i = 0; i < n; i++) b.append(a.charAt(r.nextInt(a.length())));
-        return b.toString();
-    }
-
-    /** Hoe lang één verbinding met de terugkeer mag duren (de browser stuurt meteen alles), en het geheel. */
-    static final long PER_VERBINDING_MS = 5_000, WACHT_MS = 300_000;
-
-    /** Wacht op de browser die terugkomt op /callback; geeft {code, socket} (het antwoord volgt na het inwisselen). */
-    static Object[] awaitCode(ServerSocket ss, String state) throws Exception {
-        return awaitCode(ss, state, System.currentTimeMillis() + WACHT_MS);
-    }
-
-    /** Zoals hierboven, met één eindtijd voor het geheel: een verbinding die niets of heel traag stuurt houdt het niet op. */
-    static Object[] awaitCode(ServerSocket ss, String state, long tot) throws Exception {
-        while (true) {
-            long rest = tot - System.currentTimeMillis();
-            if (rest <= 0) throw new java.net.SocketTimeoutException("termijn");
-            ss.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, rest)));
-            Socket s = ss.accept();
-            boolean keep = false;
-            try {
-                long over = Math.max(1, Math.min(PER_VERBINDING_MS, tot - System.currentTimeMillis()));
-                org.json.JSONObject q = McpAuth.terug(readRequest(new McpAuth.Termijn(s, over)));
-                if (q == null) { reply(s, 404, "Niet gevonden"); continue; }
-                if (!state.equals(q.optString("state", null))) { reply(s, 400, "Deze aanvraag hoort niet bij Tools. Probeer opnieuw vanuit de app."); continue; }
-                String err = q.optString("error", null);
-                if (err != null) {
-                    reply(s, 200, "Niet gekoppeld (" + esc(err) + "). Je kunt dit tabblad sluiten en terug naar Tools.");
-                    throw new Exception("access_denied".equals(err) ? "Je hebt het koppelen geweigerd" : "Spotify: " + err);
-                }
-                String code = q.optString("code", null);
-                if (code == null) { reply(s, 400, "Geen code ontvangen"); continue; }
-                keep = true;
-                return new Object[]{code, s};
-            } catch (java.io.IOException e) {
-                // Een verbinding die niets (op tijd) stuurt (bijv. het browser-voorwerk): negeren en verder wachten
-            } finally { if (!keep) try { s.close(); } catch (Exception ignored) { } }
-        }
-    }
-
-    /** Leest de verzoekregel en de koppen (tot de lege regel, hooguit 16 kB); geeft het pad of null. */
-    static String readRequest(InputStream in) throws java.io.IOException {
-        StringBuilder line = new StringBuilder();
-        String first = null;
-        int ch, total = 0;
-        while ((ch = in.read()) != -1 && total++ < 16_384) {
-            if (ch == '\n') {
-                String l = line.toString().trim();
-                if (first == null) first = l; else if (l.isEmpty()) break;
-                line.setLength(0);
-            } else line.append((char) ch);
-        }
-        if (first == null) return null;
-        String[] parts = first.split(" ");
-        return parts.length >= 2 && "GET".equals(parts[0]) ? parts[1] : null;
-    }
-
-    static String esc(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
-
-    static void reply(Socket s, int code, String text) {
-        try {
-            String html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Tools</title>"
-                    + "<body style='font-family:sans-serif;padding:28px;font-size:18px;line-height:1.5'><h2>Tools</h2><p>" + text + "</p></body>";
-            byte[] b = html.getBytes(StandardCharsets.UTF_8);
-            OutputStream o = s.getOutputStream();
-            o.write(("HTTP/1.1 " + code + " OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + b.length
-                    + "\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
-            o.write(b);
-            o.flush();
-        } catch (Exception ignored) { }
+        return ACCOUNTS + "/authorize?response_type=code&client_id=" + InlogTerug.enc(clientId) + "&scope=" + InlogTerug.enc(SCOPES)
+                + "&redirect_uri=" + InlogTerug.enc(redirect) + "&state=" + InlogTerug.enc(state) + "&code_challenge_method=S256&code_challenge=" + InlogTerug.enc(challenge);
     }
 
     static void unlink(Context c) {
@@ -389,7 +306,7 @@ final class Spotify {
     /** Alle nummers van een eigen playlist ophalen. */
     static List<SpotifyDiff.T> fetchItems(Context c, String plId) throws Exception {
         List<SpotifyDiff.T> l = new ArrayList<>();
-        String next = "/playlists/" + enc(plId) + "/items?limit=100&additional_types=track,episode";
+        String next = "/playlists/" + InlogTerug.enc(plId) + "/items?limit=100&additional_types=track,episode";
         int guard = 0;
         while (next != null && !next.isEmpty() && guard++ < 200) { // hooguit 20.000
             JSONObject page = api(c, "GET", next, null);
@@ -743,10 +660,10 @@ final class Spotify {
                 target = plId;
                 progress = "Terugzetten: " + name;
                 // Eerst de eerste 100 (vervangt alles), dan de rest erbij
-                api(c, "PUT", "/playlists/" + enc(target) + "/items", new JSONObject().put("uris", new JSONArray(uris.subList(0, Math.min(100, uris.size())))));
+                api(c, "PUT", "/playlists/" + InlogTerug.enc(target) + "/items", new JSONObject().put("uris", new JSONArray(uris.subList(0, Math.min(100, uris.size())))));
                 for (int i = 100; i < uris.size(); i += 100) {
                     progress = "Terugzetten: " + Math.min(uris.size(), i) + " van " + uris.size();
-                    api(c, "POST", "/playlists/" + enc(target) + "/items", new JSONObject().put("uris", new JSONArray(uris.subList(i, Math.min(i + 100, uris.size())))));
+                    api(c, "POST", "/playlists/" + InlogTerug.enc(target) + "/items", new JSONObject().put("uris", new JSONArray(uris.subList(i, Math.min(i + 100, uris.size())))));
                 }
             } else {
                 progress = "Playlist maken…";
@@ -757,7 +674,7 @@ final class Spotify {
                 if (target.isEmpty()) throw new Exception("Spotify maakte geen playlist");
                 for (int i = 0; i < uris.size(); i += 100) {
                     progress = "Nummers toevoegen: " + i + " van " + uris.size();
-                    api(c, "POST", "/playlists/" + enc(target) + "/items", new JSONObject().put("uris", new JSONArray(uris.subList(i, Math.min(i + 100, uris.size())))));
+                    api(c, "POST", "/playlists/" + InlogTerug.enc(target) + "/items", new JSONObject().put("uris", new JSONArray(uris.subList(i, Math.min(i + 100, uris.size())))));
                 }
             }
             return new JSONObject().put("id", target).put("added", uris.size()).put("skipped", skipped).put("name", name)

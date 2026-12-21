@@ -82,7 +82,7 @@ final class FacturenGoogleToestel {
     }
 
     /** Toestemming vragen (Android toont zelf het venster) en de koppeling bewaren. Antwoord via done(fout, naam). */
-    static void koppel(Activity a, String naam, String rechten, Spotify.Done done) {
+    static void koppel(Activity a, String naam, String rechten, InlogTerug.Done done) {
         final Context app = a.getApplicationContext();
         if (rechten == null || rechten.isEmpty()) rechten = Facturen.prefs(app).getString("gdRechtenKeuze", "gmail,drive");
         final String scopes = FacturenDrive.scopes(rechten);

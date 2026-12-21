@@ -330,7 +330,7 @@ final class SpotifyLib {
                 Spotify.progress = "Terugzetten… (" + Math.min(uris.size(), i + 40) + " van " + uris.size() + ")";
                 StringBuilder q = new StringBuilder();
                 for (String u : uris.subList(i, Math.min(uris.size(), i + 40))) { if (q.length() > 0) q.append(','); q.append(u); }
-                try { Spotify.api(c, "PUT", "/me/library?uris=" + Spotify.enc(q.toString()), new JSONObject()); }
+                try { Spotify.api(c, "PUT", "/me/library?uris=" + InlogTerug.enc(q.toString()), new JSONObject()); }
                 catch (Spotify.Scope s) { throw new Exception("Koppel Spotify opnieuw: terugzetten naar je bibliotheek mag nog niet"); }
                 done += Math.min(40, uris.size() - i);
             }

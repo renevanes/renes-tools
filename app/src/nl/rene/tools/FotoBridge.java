@@ -61,7 +61,7 @@ public class FotoBridge extends DocLezerBridge {
             try (Voortgang v = Voortgang.van(a, "foto", 1)) {
                 wis(ctx);
                 byte[] b;
-                try (java.io.InputStream in = v.open(a, u)) { b = Facturen.lees(in, MAX_BESTAND); }
+                try (java.io.InputStream in = v.open(a, u)) { b = Begrensd.lees(in, MAX_BESTAND); }
                 v.stap("verwerken", 0, 0);
                 String naam = PdfTools.base(PdfTools.displayName(ctx, u));
                 Bitmap voorbeeld = FotoBewerk.lees(b, VOORBEELD);

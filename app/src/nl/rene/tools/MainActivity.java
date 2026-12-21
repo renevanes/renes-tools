@@ -1562,11 +1562,11 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                     } catch (Exception ignored) { }
                     byte[] b;
                     try (Voortgang v = Voortgang.van(this, "factuur", 1)) {
-                        try (java.io.InputStream in = v.open(this, u)) { b = Facturen.lees(in, Facturen.MAX_PDF); }
+                        try (java.io.InputStream in = v.open(this, u)) { b = Begrensd.lees(in, Facturen.MAX_PDF); }
                         v.stap("verwerken", 0, 0);
                         r = new org.json.JSONObject().put("sha", FacturenDossier.voegToe(this, b, naam, levId, levNaam)).toString();
                     }
-                } catch (Throwable e) { r = "{\"error\":" + org.json.JSONObject.quote(Facturen.kort(e)) + "}"; }
+                } catch (Throwable e) { r = "{\"error\":" + org.json.JSONObject.quote(WebHaal.kort(e)) + "}"; }
                 js("onFacturenToegevoegd", r);
             }), "facturen-toevoegen").start();
             return;

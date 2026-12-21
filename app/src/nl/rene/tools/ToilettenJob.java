@@ -51,10 +51,10 @@ public class ToilettenJob extends JobService {
         for (int i = 0; i < l.length(); i++) {
             JSONObject b = l.optJSONObject(i);
             if (b == null || !b.optBoolean("aan", true) || "uit".equals(b.optString("schema"))) continue;
-            long m = Facturen.gepland(b, nu, true, tz);
+            long m = Planning.gepland(b, nu, true, tz);
             JSONObject t = st.optJSONObject(b.optString("id"));
             if (t == null) t = new JSONObject();
-            if (t.optLong("lastOk") < Facturen.gepland(b, nu, false, tz))
+            if (t.optLong("lastOk") < Planning.gepland(b, nu, false, tz))
                 m = Math.min(m, Math.max(nu + 60_000L, t.optLong("lastTry") + b.optInt("opnieuw", 6) * 3_600_000L));
             if (b.optBoolean("wifi")) wifi = Math.min(wifi, m); else any = Math.min(any, m);
         }
