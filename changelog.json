@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.433",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: inloggen in de browser en het plannen op een vast moment zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.432",
     "date": "2026-12-20",
     "changes": [

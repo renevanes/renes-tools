@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.432",
-  "versionCode": 433,
-  "nativeLevel": 361,
+  "versionName": "1.433",
+  "versionCode": 434,
+  "nativeLevel": 362,
   "web": "index.html",
-  "webSha256": "9a0575df44eed20672d3e060e91e9a6a77632ea91986e44b6f49eff13ada9013",
+  "webSha256": "624f2fa7ef90798a30e13e54a9a38215eddcacf23975f13399a6f153ea8f0e3a",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "bb70333c40c3bca3de4c196d351475e3a2ea69f049e913aecb939bf56c361b23",
+  "apkSha256": "61fbf98d3f83dd7fd0a5d3d419f39e49d56ca44a73ddc11861190ed636396e46",
   "apkBytes": 34189767,
   "changelog": [
+    {
+      "version": "1.433",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: inloggen in de browser en het plannen op een vast moment zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.432",
       "date": "2026-12-20",
@@ -144,16 +151,8 @@
       "changes": [
         "Openen met → Tools opent een document nu meteen in de Documentlezer, als losse app: zonder het startscherm, het app-slot of 'Wat is er nieuw'. Een e-boek gaat van daaruit naar de e-reader met dat boek."
       ]
-    },
-    {
-      "version": "1.413",
-      "date": "2026-12-19",
-      "changes": [
-        "Klembord delen: de pagina is eenvoudiger (standaard één QR-code via internet, de rest onder Meer opties), je kunt er een andere ntfy-server kiezen die Tools overneemt, en Rechtstreeks gebruikt standaard STUN zodat het ook tussen verschillende netwerken werkt.",
-        "Klembord delen: een ontvangen tekst kun je met Naar Notities bewaren (een gevoelige tekst pas na een vraag)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-433-bb70333c40c3.apk",
-  "webSig2": "cdMC4M10Mvg7RJlrEQnnfLN9olMAk3u3TuBmWJ+g3iqbXDpmI6mEkRW6oMAXYhX7Pp1AHpCubsM7w14JJ/ZOS69NfE3ncumkGAEz9zq46pyJi+v+DS8FSrcm2cxFfWwNaDnnjWTGM3IVTsYSbV0QSKuY9LAQer7HL2jLcdGZGXhR1AkxfwZToo8MufsDc8/l3NddBc4AjthiD1iCtk1BMLKN1fSaP7s6+BWi3prkMFnT/m2gcwvrThtWT36RvTKbwyc8Z0i2OF2H2sZNonHNwzuHynWZOzg+OO938NUCnXQz19tsejFkBF7e0fk1m9AF90H33YEbh+HftfKV46U8u0kdGAsLRak3GmPr0BJyhLAD6bUfQWovOdXUlUOIIxIFJ9POA+ug13IrxkCbwJlHwF3bCKfqXrusevTrr6YRd7hld7u8Y1mvbqfxbE3dTD26gLX1mOhHyX/qPVPfO18vgZMOT2TrNtNPVVe/3bHJNnMIH1CHnUb0/oKNprwO+7AN"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-434-61fbf98d3f83.apk",
+  "webSig2": "lWBhMl31C8rky9bOmI3RZdl4UzFKCIG2Rb9Ft/siZEwj+nz+ZnXAavjGU1U+1uSlkrh3afPcJb8I7Gk5sJE4BtVnlY1it7UAR4uMiAZWwqT95acdIiyK1vyhYVO/Ky+H4w0aNyA3VrbWxDpeQXTUg7iiDYZNcA9Y+yCDCaJlkXIisEEkrst2joC8ZLre1xUQXl151l8WYT/GUU7rksWd8IPWY+9+yCy+PC5aSkB8CA4Cjl3eirdtQU1D6BR7rUXTHO9mRfRnSvE5aRWMPclH5X8GIcnLMWLJoUk6zz//QCqqykZ+4wdgfDiCBhKI3DspmqJKJvmGUMbS3VzBEUhDAB2+C0vPT3Mk0ye52QxOrctB8sZwfRnvCnm5AgmHgBCBz88OlJoZixgiDgHGb10/1XHPCxHGX0Tg3WFzCjPRCu9zYXj1XyVdRl4DpNmNwKwhBJai2EShd++NfGbvBrr4Ee8szslRFR//EfBnqI6IpX0qi/d/bKa5Vaf94L2OYCoY"
 }
