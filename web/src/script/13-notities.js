@@ -130,7 +130,7 @@ function hl(text, q){
   const i = low.indexOf(q); if (i < 0) return tt;
   return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
 }
-function enterNotes(prev){ if (prev !== 'note') uiPagNul('notes'); loadRems(); renderNotes(); refreshNotesTile(); }
+function enterNotes(prev){ if (prev !== 'note') uiPagNul('notes'); loadRems(); renderNotes(); refreshNotesTile(); noteNieuwKnop(); }
 /* Geen lange lijst (wens van Rene, 18-12-2026): één pagina notities tegelijk (uiPagDeel); alleen de rijen van die pagina
    worden opgebouwd. Terug uit een notitie houdt de pagina. */
 let notesToonKey = '';
@@ -241,16 +241,87 @@ function renderNotes(){
   const empty = q ? t('Niets gevonden.')
     : notesScope==='children' ? t('Nog geen sublijsten. Open een lijst om er een toe te voegen.')
     : notesScope==='notes' ? t('Nog geen losse notities. Schrijf er hierboven een.')
-    : notesScope==='lists' ? t('Nog geen lijsten. Tik op Nieuwe lijst.')
-    : t('Nog geen notities. Schrijf er hierboven een, of tik op Nieuwe lijst.');
+    : notesScope==='lists' ? t('Nog geen lijsten. Tik op Nieuw.')
+    : t('Nog geen notities. Schrijf er hierboven een, of tik op Nieuw.');
   $('#notes-list').innerHTML = rows.join('') || '<p class=note style="padding:14px">' + esc(empty) + '</p>';
   uiPagZet('#notes-meer', pag.html);
 }
 function noteById(id){ return notesGet().find(n => n.id === id); }
-function newNote(){
-  const n = { id: uid(), kind: 'list', title: '', text: '', items: [], updated: Date.now() };
+function newNote(kind, parent){
+  const n = { id: uid(), kind: kind === 'note' ? 'note' : 'list', title: '', text: '', items: [], updated: Date.now() };
+  if (parent && noteById(parent)) { n.kind = 'list'; n.parentNoteId = parent; }
   notesGet().push(n); openNote(n.id, true);
 }
+/* Knop Nieuw (wens van Rene, 21-12-2026): een tik maakt wat Rene als standaard koos (store noteNieuw: list of note),
+   het pijltje ernaast (of lang drukken) toont alles wat je kunt maken en waar je de standaard kiest. */
+const NOTE_NIEUW = { list: ['Lijst', 'Nieuw: lijst', 'Nieuw maakt nu een lijst'], note: ['Notitie', 'Nieuw: notitie', 'Nieuw maakt nu een notitie'] };
+function noteNieuwSoort(){ return store.get('noteNieuw') === 'note' ? 'note' : 'list'; }
+function noteNieuwKnop(){
+  const b = $('#note-new'); if (!b) return;
+  const d = NOTE_NIEUW[noteNieuwSoort()];
+  b.setAttribute('aria-label', t(d[1]));
+  b.title = t(d[1]);
+}
+function noteNieuwTik(){ if (noteNieuwLang) { noteNieuwLang = false; return; } newNote(noteNieuwSoort()); }
+function noteNieuwZet(k){ store.set('noteNieuw', k); noteNieuwKnop(); toast(t(NOTE_NIEUW[k][2])); }
+function noteNieuwLijsten(){ return notesGet().filter(n => noteKind(n) === 'list'); }
+function noteNieuwMenu(){
+  const std = noteNieuwSoort(), aan = k => ({ stand: k === std ? t('Standaard') : '' });
+  const acts = [
+    { kop: t('Maken') },
+    [t('Notitie'), () => newNote('note'), 'document', aan('note')],
+    [t('Lijst'), () => newNote('list'), 'notes', aan('list')]
+  ];
+  if (noteNieuwLijsten().length) acts.push([t('Sublijst onder een lijst…'), () => setTimeout(noteNieuwSub, 0), 'plus']);
+  if (!isPlay()) acts.push([t('Spraaknotitie'), () => voiceOpen(null), 'mic']);
+  // Wisselen tussen de twee standaarden; het menu gaat daarna weer open met de nieuwe stand.
+  const ander = std === 'list' ? 'note' : 'list';
+  acts.push({ kop: t('Instellen') },
+    [t('Een tik op Nieuw maakt'), () => { noteNieuwZet(ander); setTimeout(() => { if (!document.querySelector('#sheet.on, .modal.on') && current === 'notes') noteNieuwMenu(); }, 0); }, 'settings', { stand: t(NOTE_NIEUW[std][0]) }]);
+  openSheet(t('Nieuw'), t('Wat wil je maken?'), acts);
+}
+/* Sublijst: eerst kiezen onder welke lijst. Hooguit NOTE_SUB_MAX tegelijk (geen lange lijst); zoeken vindt de rest. */
+const NOTE_SUB_MAX = 6;
+function noteNieuwSub(){
+  openSheet(t('Nieuwe sublijst'), t('Onder welke lijst?'), []);
+  const box = $('#sheet-acts');
+  const zoek = document.createElement('input'); zoek.type = 'search'; zoek.className = 'search'; zoek.id = 'note-sub-zoek';
+  zoek.placeholder = t('Zoek een lijst…'); zoek.setAttribute('aria-label', t('Zoek een lijst'));
+  const keuzes = document.createElement('div'); keuzes.className = 'note-move-choices'; keuzes.id = 'note-sub-keuzes';
+  const hint = document.createElement('p'); hint.className = 'note'; hint.setAttribute('role', 'status');
+  const teken = () => {
+    const q = zoek.value.trim().toLowerCase();
+    const alle = noteNieuwLijsten().map(n => ({ n, naam: noteLabel(n) || t('Zonder titel') }))
+      .filter(r => !q || r.naam.toLowerCase().includes(q))
+      .sort((a, b) => (b.n.updated || 0) - (a.n.updated || 0));
+    keuzes.replaceChildren();
+    for (const r of alle.slice(0, NOTE_SUB_MAX)) {
+      const b = document.createElement('button'); b.className = 'note-move-choice'; b.dataset.target = r.n.id;
+      const st = document.createElement('strong'); st.textContent = r.naam; st.setAttribute('translate', 'no');
+      const ouder = r.n.parentNoteId && noteById(r.n.parentNoteId);
+      const sm = document.createElement('small'); sm.textContent = ouder ? t('Sublijst van {titel}', { titel: noteLabel(ouder) || t('Zonder titel') }) : t('Hoofdlijst');
+      if (ouder) sm.setAttribute('translate', 'no');
+      b.append(st, sm); b.onclick = () => { closeSheet(); newNote('list', r.n.id); };
+      keuzes.appendChild(b);
+    }
+    hint.textContent = !alle.length ? t('Geen lijst gevonden.') : alle.length > NOTE_SUB_MAX ? t('{n} van {tot} lijsten. Zoek om de andere te vinden.', { n: NOTE_SUB_MAX, tot: alle.length }) : '';
+  };
+  zoek.oninput = teken;
+  box.append(zoek, keuzes, hint); teken();
+}
+/* Lang drukken op Nieuw opent ook de keuzes; de klik die erna nog komt maakt dan niets (noteNieuwLang, precies één klik). */
+let noteNieuwLang = false;
+(function(){
+  let tmr = null;
+  const op = e => e.target && e.target.closest && e.target.closest('#note-new');
+  document.addEventListener('pointerdown', e => {
+    if (!op(e)) return;
+    noteNieuwLang = false; clearTimeout(tmr); tmr = setTimeout(() => { noteNieuwLang = true; noteNieuwMenu(); }, 550);
+  });
+  const stop = e => { if (op(e)) clearTimeout(tmr); };
+  ['pointerup', 'pointercancel', 'pointerout'].forEach(n => document.addEventListener(n, stop, true));
+  document.addEventListener('contextmenu', e => { if (op(e)) e.preventDefault(); });
+})();
 function openNote(id, fresh){
   noteSplitClose();
   noteCur = id; const n = noteById(id); if (!n) return;
