@@ -229,6 +229,11 @@ textarea.key:focus{outline:2px solid var(--primary);outline-offset:-1px;border-c
 .note-option-body{padding:0 16px 16px;border-top:1px solid var(--line)}.note-option-body>.big:first-child{margin-top:14px}
 .note-options-intro{margin:6px 4px 14px}.note-share-action{margin-top:16px}
 .fab.note-new{width:auto;min-width:150px;padding:0 20px;font-size:17px;font-weight:700}
+/* Knop Nieuw met keuzes: links maken (de standaard), rechts ertegenaan een smal pijltje voor de andere keuzes. */
+#s-notes .fab.note-new{right:60px;border-radius:18px 0 0 18px;padding:0 14px 0 20px;min-width:0}
+.note-new-keuze{position:fixed;right:16px;bottom:20px;z-index:5;width:44px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:0 18px 18px 0;background:var(--tonal);color:var(--on-tonal);box-shadow:0 3px 8px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.12);border-left:1px solid color-mix(in srgb,var(--on-tonal) 22%,transparent)}
+.note-new-keuze[data-icon]::before{margin:0;width:20px;height:20px}
+body.has-plbar .note-new-keuze{bottom:92px}body.tabs-on .note-new-keuze{bottom:100px}
 .note-list-location{font-size:13px;color:var(--muted);margin-bottom:6px;overflow-wrap:anywhere}
 .note-list-location button{text-align:left;color:var(--primary);min-height:44px;padding:4px 0;font-weight:600;max-width:100%;overflow-wrap:anywhere}
 .note-list-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}

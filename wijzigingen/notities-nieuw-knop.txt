@@ -1,0 +1,1 @@
+Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie.
