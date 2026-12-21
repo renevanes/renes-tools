@@ -25,6 +25,7 @@ public class NeutralActivity extends Activity {
         int brand = dark ? 0xFF173F75 : 0xFF1E5AA8, bg = dark ? 0xFF0F141B : 0xFFF3F5F9;
         getWindow().setStatusBarColor(brand);
         getWindow().setNavigationBarColor(bg);
+        getWindow().getDecorView(); // eerst het venster maken: anders gaf getInsetsController() op sommige telefoons een NullPointerException
         if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
             getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                     WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
