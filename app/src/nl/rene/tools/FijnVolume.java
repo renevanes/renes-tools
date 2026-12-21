@@ -396,7 +396,7 @@ final class FijnVolume {
      * richting en een vaste letter (SPOOR_UITLEG), hooguit SPOOR_MAX, plus tellingen per letter. Alleen vaste tekens en
      * kleine getallen. Hoofdthread.
      */
-    static final int SPOOR_MAX = 40;
+    static final int SPOOR_MAX = 30; // samen met de stand onder Logboek.MAX_REGEL
     /** S = andere stap van Android, F = alleen het fijne volume (versterking in de speler), G = tegengehouden door het
      *  hoogste volume (ook 's avonds), R = aan de rand (al stil of al op het hoogste), W = Android weigerde (waarschuwing
      *  voor hard volume), N = niet uitgevoerd (de speler was niet aan het werk of het mocht niet). */
@@ -438,9 +438,10 @@ final class FijnVolume {
     /** Hoe het volume stond bij de laatste druk (alleen instellingen en stappen). */
     private void spoorStand() {
         String gl = PodcastService.gelijkStand;
-        spoorStand = "android " + gezet + "/" + max + ", fijn " + k + "/" + druk + ", stap " + stapPct + "% snel " + snelPct + "%, grens "
-                + laagste(maxPct, PodcastVolume.grens(app)) + "%, versterking " + Math.round(gain * 100) + "%, gelijk " + ("aan".equals(gl) ? "aan" : "uit");
+        zetSpoorStand("android " + gezet + "/" + max + ", fijn " + k + "/" + druk + ", stap " + stapPct + "% snel " + snelPct + "%, grens "
+                + laagste(maxPct, PodcastVolume.grens(app)) + "%, versterking " + Math.round(gain * 100) + "%, gelijk " + ("aan".equals(gl) ? "aan" : "uit"));
     }
+    private static synchronized void zetSpoorStand(String s) { spoorStand = s; }
 
     private void tel() {
         telSpeler++;

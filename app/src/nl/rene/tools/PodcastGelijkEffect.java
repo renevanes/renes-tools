@@ -49,8 +49,16 @@ final class PodcastGelijkEffect {
      *  gelijk (wens van Rene, 21-12-2026: de volumeknoppen reageerden niet altijd). */
     static void zet(AudioEffect e, PodcastGelijk.Waarden w, float naDb) {
         DynamicsProcessing dp = (DynamicsProcessing) e;
+        zetNa(dp, w, naDb);
+        dp.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, true, 0, PIEK_AANSLAG, PIEK_LOSLATEN, PodcastGelijk.PIEK_VERHOUDING, w.piek, 0f));
+    }
+
+    /** Alleen het eigen volume (de compressorband) bijwerken: bij elke druk en elke stap van de slaaptimer. Gooit een
+     *  fout als het niet lukt of als een andere app het effect bestuurt. */
+    static void zetNa(AudioEffect e, PodcastGelijk.Waarden w, float naDb) {
+        DynamicsProcessing dp = (DynamicsProcessing) e;
+        if (!dp.hasControl()) throw new IllegalStateException("een andere app bestuurt het effect");
         dp.setMbcBandAllChannelsTo(0, new DynamicsProcessing.MbcBand(true, 20000f, w.aanslag, w.loslaten, w.verhouding, w.drempel,
                 w.knie, w.stilte, PodcastGelijk.STILTE_VERHOUDING, 0f, w.versterking + naDb));
-        dp.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, true, 0, PIEK_AANSLAG, PIEK_LOSLATEN, PodcastGelijk.PIEK_VERHOUDING, w.piek, 0f));
     }
 }

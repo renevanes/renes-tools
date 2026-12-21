@@ -662,13 +662,13 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try { p.setPlaybackParams(p.getPlaybackParams().setSpeed(speed)); } catch (Exception ignored) { }
     }
 
-    /** v = slaaptimer en einde (targetVolume); daarbovenop het fijne volume van de knoppen (FijnVolume). */
     /** Wat de volumeknoppen deden sinds de vorige keer (FijnVolume.verslag) in het logboek. */
     static void volumeVerslag(Context c) {
         String[] r = FijnVolume.verslag();
         if (r != null) for (String x : r) App.log(c, "VOLUME", x);
     }
 
+    /** v = slaaptimer en einde (targetVolume); daarbovenop het fijne volume van de knoppen (FijnVolume). */
     private void setVolume(float v) {
         vol = v;
         float g = v * (fv == null ? 1f : fv.gain());
@@ -678,7 +678,13 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (fx != null && w != null && Build.VERSION.SDK_INT >= 28) {
             float db = PodcastGelijk.naDb(g);
             boolean ok = true;
-            if (db != gelijkNaDb) try { PodcastGelijkEffect.zet(fx, w, db); gelijkNaDb = db; } catch (Throwable t) { ok = false; gelijkNaDb = Float.NaN; }
+            if (db != gelijkNaDb) try { PodcastGelijkEffect.zetNa(fx, w, db); gelijkNaDb = db; } catch (Throwable t) {
+                ok = false;
+                // Lukt het niet (meer): het eigen volume weer in de speler en het effect weg (anders twee keer zachter)
+                MediaPlayer p = player; if (p != null) try { p.setVolume(g, g); } catch (Exception ignored) { }
+                gelijkWeg(); gelijkStand = "fout";
+                if (!gelijkFoutGemeld) { gelijkFoutGemeld = true; App.log(this, "PODCAST", "volume gelijk: eigen volume lukt niet: " + t.getClass().getSimpleName()); }
+            }
             if (ok) g = PodcastGelijk.naSpeler(g);
         }
         MediaPlayer p = player; if (p != null) try { p.setVolume(g, g); } catch (Exception ignored) { }
@@ -1180,7 +1186,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private void gelijkToepassen() {
         PodcastGelijk.Waarden w = gelijkW;
         gelijkSterkte = w == null ? PodcastGelijk.UIT : w.sterkte;
-        if (w == null) { gelijkWeg(); gelijkStand = "uit"; setVolume(vol); return; }
+        if (w == null) { spelerVolumeZonderEffect(); gelijkWeg(); gelijkStand = "uit"; setVolume(vol); return; }
         if (Build.VERSION.SDK_INT < 28) { gelijkStand = "oud"; return; }
         MediaPlayer p = player;
         if (p == null) return;
@@ -1194,11 +1200,18 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             setVolume(vol); // de speler zelf op vol: het eigen volume zit nu na de gelijkmaker
             if (!gelijkGemeld) { gelijkGemeld = true; App.log(this, "PODCAST", "volume gelijk: aan (" + w.sterkte + ")"); }
         } catch (Throwable t) {
+            spelerVolumeZonderEffect(); // eerst de speler, dan het effect weg: geen tel op vol volume
             gelijkWeg();
             gelijkStand = "fout";
-            setVolume(vol); // het eigen volume weer in de speler
+            setVolume(vol);
             if (!gelijkFoutGemeld) { gelijkFoutGemeld = true; App.log(this, "PODCAST", "volume gelijk lukt niet: " + t.getClass().getSimpleName()); }
         }
+    }
+
+    /** Het eigen volume in de speler zelf zetten (vóór het effect weggaat). */
+    private void spelerVolumeZonderEffect() {
+        float g = vol * (fv == null ? 1f : fv.gain());
+        MediaPlayer p = player; if (p != null && gelijkFx != null) try { p.setVolume(g, g); } catch (Throwable ignored) { }
     }
 
     private void gelijkWeg() {
