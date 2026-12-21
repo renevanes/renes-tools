@@ -1,8 +1,11 @@
 package nl.rene.tools;
 
+import nl.rene.kern.BeeldControle;
 import nl.rene.kern.Diagnose;
 import nl.rene.kern.FoutInstellingen;
 import nl.rene.kern.Logboek;
+import nl.rene.kern.Weergave;
+import nl.rene.kern.WeergaveBewaking;
 import nl.rene.kern.Melding;
 import nl.rene.kern.MeldingIssue;
 import nl.rene.kern.Statistiek;
@@ -428,11 +431,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             });
         }
 
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false); // geen content://-adressen: de pagina laadt alleen eigen inhoud
+        WebSettings s = Weergave.eigenPagina(web); // kern: JavaScript en opslag aan, geen file:// of content://
         s.setTextZoom(textZoom(this));
         s.setSupportZoom(true);
         s.setBuiltInZoomControls(true);
@@ -4231,12 +4230,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         /** Weergaveproces gestopt (vastgelopen of door Android opgeruimd): scherm opnieuw opbouwen i.p.v. de hele app (en de radio) te laten vallen. */
         @Override
         public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
-            App.log(ctx, "APP", "weergave gestopt" + (Build.VERSION.SDK_INT >= 26 && d.didCrash() ? " (vastgelopen)" : ""));
-            try { ((android.view.ViewGroup) v.getParent()).removeView(v); } catch (Exception ignored) { }
-            v.destroy();
             if (act instanceof MainActivity) ((MainActivity) act).web = null;
-            if (!act.isFinishing() && !act.isDestroyed()) act.recreate();
-            return true;
+            return Weergave.gestopt(act, v, d, "APP"); // kern: logregel, WebView weg, venster opnieuw opbouwen
         }
 
         /** De app-pagina mag nooit naar een andere site: die zou de Android-brug krijgen. Externe links gaan naar de browser. */

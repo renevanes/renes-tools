@@ -98,6 +98,13 @@ public class KlembordTest {
         for (int i = 1; i < st2.size(); i++) check(sam.erbij(st2.get(i), Klembord.OPEN_MS + 10) == null, "te laat: telt niet");
         for (String slecht : new String[]{null, "", "rk2.a.0.1.AA", "rk1.a.1.1.AA", "rk1.a.0.0.AA", "rk1.a.0.99.AA", "rk1.a b.0.1.AA", "rk1.a.0.1.A A", "rk1.a.0.1"})
             check(sam.erbij(slecht, 0) == null, "geweigerd: " + slecht);
+        // Een bericht van vóór de sessie (dezelfde sleutel opnieuw gescand) telt niet; een klok die iets afwijkt wel
+        long begin = 1_800_000_000_000L;
+        check(!Klembord.teOud(begin + 1000, begin), "bericht na het begin telt");
+        check(!Klembord.teOud(begin - 14 * 60_000L, begin), "klok 14 minuten achter: telt nog");
+        check(Klembord.teOud(begin - 16 * 60_000L, begin), "bericht van 16 minuten vóór de sessie: telt niet");
+        check(Klembord.teOud(begin - 24 * 3_600_000L, begin), "bericht van gisteren: telt niet");
+        check(Klembord.teOud(0, begin), "bericht zonder tijd: telt niet");
         System.out.println("KlembordTest: alles goed");
     }
 }

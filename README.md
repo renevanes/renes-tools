@@ -6,7 +6,7 @@ Android-app voor backups, notities, PDF’s en documenten, radio, podcasts, nieu
 
 **Meedoen:** iedereen kan bijdragen, zie [CONTRIBUTING.md](CONTRIBUTING.md). Voor AI-agents (Claude, Codex …) en de technische details: [AGENTS.md](AGENTS.md). Beveiligingsproblemen: [SECURITY.md](SECURITY.md).
 
-**Licentie:** vrije software onder de [GNU General Public License versie 3 of later](LICENSE) (GPL-3.0-or-later). Copyright © 2026 Rene van Es en bijdragers. Gebruikte onderdelen van anderen: Leaflet (BSD-2), jsQR (Apache-2.0) en whisper.cpp (MIT); hun licenties staan bij de bestanden in `web/vendor/` en `app/lib/`.
+**Licentie:** vrije software onder de [GNU General Public License versie 3 of later](LICENSE) (GPL-3.0-or-later). Copyright © 2026 Rene van Es en bijdragers. Gebruikte onderdelen van anderen: Leaflet (BSD-2), jsQR (Apache-2.0), qrcode-generator (MIT) en whisper.cpp (MIT); hun licenties staan bij de bestanden in `web/vendor/` en `app/lib/`.
 
 ## Handleiding
 
@@ -28,6 +28,6 @@ Kies het onderwerp dat je nodig hebt. De volledige uitleg is per onderwerp bewaa
 
 Lees [CONTRIBUTING.md](CONTRIBUTING.md) voor installatie en tests en [AGENTS.md](AGENTS.md) voor de werkafspraken. De testafhankelijkheden zijn vastgezet in `package-lock.json`: gebruik `npm ci`.
 
-Publicatie volgt pas na de Android-rooktest op API 24, 35 en 36. De ondertekeningsstap controleert dat de gepubliceerde bron overeenkomt met de geteste commit.
+Elke branch draait alle Java- en interfacetests vóór hij op main komt. Op main bouwt Publiceren precies de geteste broncommit, draait alle Java-tests en een vangnet van interfacetests, en publiceert. De Android-rooktest (API 24, 35 en 36), de Play-controle, alle interfacetests en CodeQL draaien 2x per dag op main in Volledige controle; een nieuwe APK installeer je het best pas als die groen is. De ondertekeningsstap controleert dat de gepubliceerde bron overeenkomt met de geteste commit.
 
 Zie ook het [contract van opslag en de interfacebrug](docs/brug-en-opslag.md) en de [voorbereiding op een Google Play-versie](docs/play-store.md).

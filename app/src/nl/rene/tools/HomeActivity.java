@@ -173,11 +173,7 @@ public class HomeActivity extends Activity {
     WebView makeWeb(String mode) {
         WebView v = new WebView(this);
         v.setBackgroundColor(Color.TRANSPARENT);
-        WebSettings s = v.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false); // geen content://-adressen: de pagina laadt alleen eigen inhoud
+        WebSettings s = nl.rene.kern.Weergave.eigenPagina(v); // kern: JavaScript en opslag aan, geen file:// of content://
         s.setTextZoom(MainActivity.textZoom(this));
         v.setWebViewClient(new Client(this));
         v.addJavascriptInterface(new Bridge(this, mode), "Android");
@@ -522,7 +518,7 @@ public class HomeActivity extends Activity {
         /** Weergaveproces vastgelopen of door Android gestopt: niet de hele app laten vallen, opnieuw opbouwen. */
         @Override
         public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
-            App.log(ctx, "START", "weergave gestopt" + (Build.VERSION.SDK_INT >= 26 && d.didCrash() ? " (vastgelopen)" : ""));
+            App.log(ctx, "START", "weergave gestopt" + (Build.VERSION.SDK_INT >= 26 && d != null && d.didCrash() ? " (vastgelopen)" : ""));
             // Eenvoudigst en veiligst: de hele activiteit opnieuw opbouwen (werkblad, pagina's en widgets).
             try { ((android.view.ViewGroup) v.getParent()).removeView(v); } catch (Exception ignored) { }
             if (v == act.web) act.web = null;

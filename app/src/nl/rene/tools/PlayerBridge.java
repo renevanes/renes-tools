@@ -243,6 +243,7 @@ public class PlayerBridge extends PodcastBridge {
     /** De gids van een zender: {soort, naam, omny, gids (radioGidsDag kan), buffer, keuzes}. */
     @JavascriptInterface public String radioGids(String naam, String url, String id) {
         try {
+            if (!PlayPolicy.allows(ctx, "radiogids")) return "{}";
             String soort = RadioGids.bronVoor(naam, url);
             android.content.SharedPreferences p = Radio.prefs(ctx);
             if (p.contains("gids")) p.edit().remove("gids").apply(); // het weekschema is weg (keuze van Rene, 19-12-2026)
@@ -270,6 +271,7 @@ public class PlayerBridge extends PodcastBridge {
         new Thread(App.veilig(() -> {
             String r;
             try {
+                if (!PlayPolicy.allows(ctx, "radiogids")) throw new WebHaal.Fout(PlayPolicy.UNAVAILABLE);
                 String org = RadioGids.omnyOrg(soort == null ? "" : soort), p = programma == null ? "" : programma.toLowerCase(java.util.Locale.ROOT);
                 if (org.isEmpty() || (!p.isEmpty() && !p.matches(RadioGids.UUID))) throw new WebHaal.Fout(Taal.T("Voor deze zender zijn geen uitzendingen"));
                 String url = p.isEmpty() ? RadioGids.omnyProgrammasUrl(org) : RadioGids.omnyClipsUrl(org, p, 40);
@@ -305,6 +307,7 @@ public class PlayerBridge extends PodcastBridge {
         new Thread(App.veilig(() -> {
             String r;
             try {
+                if (!PlayPolicy.allows(ctx, "radiogids")) throw new WebHaal.Fout(PlayPolicy.UNAVAILABLE);
                 java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
                 String soort = RadioGids.bronVoor(naam, url), site = RadioGids.npoSite(soort);
                 JSONObject uit = new JSONObject().put("vraag", vraag);
@@ -387,6 +390,7 @@ public class PlayerBridge extends PodcastBridge {
         new Thread(App.veilig(() -> {
             String r;
             try {
+                if (!PlayPolicy.allows(ctx, "radiogids")) throw new WebHaal.Fout(PlayPolicy.UNAVAILABLE);
                 String site = RadioGids.npoSite(soort == null ? "" : soort);
                 if (site.isEmpty() || !RadioGids.npoPadOk(pad)) throw new WebHaal.Fout(Taal.T("Deze uitzending is niet terug te luisteren"));
                 WebHaal.Antwoord an = WebHaal.haal(site + pad, System.currentTimeMillis() + 15_000);

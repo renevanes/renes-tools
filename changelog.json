@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.439",
+    "date": "2026-12-21",
+    "changes": [
+      "Wachtwoorden en KeePass: de app stopt niet meer bij het openen op sommige telefoons",
+      "Klembord delen: de pagina vraagt eerst of je een code uit een link zelf scande; een sessie stopt ook op tijd als de telefoon sliep",
+      "Beveiliging van Klembord delen, Bestanden, Radiogids en Reisverzoek verbeterd",
+      "Toepassingen: de Beveiligingscheck uitzetten zet ook de Servercontrole uit",
+      "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+    ]
+  },
+  {
+    "version": "1.438",
+    "date": "2026-12-21",
+    "changes": [
+      "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
+    ]
+  },
+  {
+    "version": "1.437",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.436",
     "date": "2026-12-21",
     "changes": [

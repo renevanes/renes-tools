@@ -32,12 +32,15 @@ final class RadioGids {
     /** Keuzes voor de opnamebuffer (minuten); standaard een uur. */
     static final int[] BUFFER_MIN = {30, 60, 120, 180};
     static final int BUFFER_STANDAARD = 60;
+    /** Hoeveel van de naam en het adres van een zender meetellen bij het herkennen (een echt adres is veel korter). */
+    static final int MAX_NAAM = 200, MAX_ADRES = 2048;
     static final String UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     /** De soort van een zender ("" = geen vaste soort). */
     static String bronVoor(String naam, String url) {
-        String n = naam == null ? "" : naam.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-        String u = url == null ? "" : url.toLowerCase(Locale.ROOT);
+        // Begrensd vóór de zoekpatronen: een adres uit de zenderlijst heeft geen vaste lengte
+        String n = naam == null ? "" : Tekst.kap(naam, MAX_NAAM).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        String u = url == null ? "" : Tekst.kap(url, MAX_ADRES).toLowerCase(Locale.ROOT);
         for (String[] s : SOORTEN) {
             if (!n.isEmpty() && n.matches(".*(" + s[2] + ").*")) return s[0];
             if (!u.isEmpty() && java.util.regex.Pattern.compile(s[3]).matcher(u).find()) return s[0];

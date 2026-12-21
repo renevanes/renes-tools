@@ -1,15 +1,40 @@
 {
   "app": "Tools",
-  "versionName": "1.436",
-  "versionCode": 437,
-  "nativeLevel": 365,
+  "versionName": "1.439",
+  "versionCode": 440,
+  "nativeLevel": 367,
   "web": "index.html",
-  "webSha256": "04b2ec7c6070498e78f2cc959b0406068d2c1bcbb3b371bdbf5bbb2ab61c420c",
+  "webSha256": "2bc0cfda5b3bc0c109febb3ef1753b1bd5638cc60d721194ea2777ecb822e2a8",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "1aa30dbdbbb873dde9d14d7e27346dffb00a9f921803f39c24dafa84e89996f7",
-  "apkBytes": 34193863,
+  "apkSha256": "eb6f9798bd1c3ebc0e410561c52378609d7f6af6a2123f70a066141c40eb26fd",
+  "apkBytes": 34197959,
   "changelog": [
+    {
+      "version": "1.439",
+      "date": "2026-12-21",
+      "changes": [
+        "Wachtwoorden en KeePass: de app stopt niet meer bij het openen op sommige telefoons",
+        "Klembord delen: de pagina vraagt eerst of je een code uit een link zelf scande; een sessie stopt ook op tijd als de telefoon sliep",
+        "Beveiliging van Klembord delen, Bestanden, Radiogids en Reisverzoek verbeterd",
+        "Toepassingen: de Beveiligingscheck uitzetten zet ook de Servercontrole uit",
+        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+      ]
+    },
+    {
+      "version": "1.438",
+      "date": "2026-12-21",
+      "changes": [
+        "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
+      ]
+    },
+    {
+      "version": "1.437",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
+      ]
+    },
     {
       "version": "1.436",
       "date": "2026-12-21",
@@ -128,29 +153,8 @@
       "changes": [
         "Onder de motorkap: het vertalen in de app hoort nu bij de gedeelde basis (kern 1.1.0); je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.419",
-      "date": "2026-12-19",
-      "changes": [
-        "Radio heeft een tabblad Gids: per favoriete zender zie je wat er nu is en wat hierna komt. Tik op een zender voor de programma's van vandaag (eerder, nu, straks); een eerder programma speel je af vanaf het begin in de opname, als hele uitzending (NPO Radio 1) of via de uitzendingen van BNR. De programmering komt van Oorboekje.nl."
-      ]
-    },
-    {
-      "version": "1.418",
-      "date": "2026-12-19",
-      "changes": [
-        "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat andere apps het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
-      ]
-    },
-    {
-      "version": "1.417",
-      "date": "2026-12-19",
-      "changes": [
-        "Radiogids: het weekschema dat je zelf invulde is weg. De gids toont nu de uitzendingen van BNR (Omny) en onder Opname ga je met één tik 5, 15 of 30 minuten (of langer) terug, of terug naar live."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-437-1aa30dbdbbb8.apk",
-  "webSig2": "D7v0oUyEmiFbx5Bg3mbiLsbLn3+UhGr6hfapVcOSOu+41ld5q3s8y7Yd4Z3BrmwnjErIaMpaWL10OZjxoG0ceVu0JWDZE3GZ9y5UbHTqOpnC57CclQtGi1+EE1vSaTkXhCCeg93cxvy6XvEOwNLYoxeS8lmtE/pp2IdoNc/Vql7XKCQc8og9cEFO8Ew0MeZ0tRJS5zZ+KEdRBJsC+Zs+jXCSCCBkLMXd1hLfv4esKsCRHCsu1dcHv69M7wY1M6RJD4qUVn4/Ok4o9G8m/LqnkNKuJ5Ots0m5TebjHKRHWxQbktUC6zRcrYtDDs+EtrW+tSGv3752BO1523wW2Gox6SSg2zULfFYjuHAFvRHbG6LatfPwBuQ/cH6c0XpAySLji1a0WlwHiOnNB9rSQ8R3UVoDTYNC2/v66YQ6mk6zmY05xs62Zn5593Y5V2NkRc4OZ2UYf8XofSBERwrj+TXoLhqeRv7rUtl9s7GvYdEJIJaUegnpNs6302rrRIIZCI52"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-440-eb6f9798bd1c.apk",
+  "webSig2": "BgaNoSlYbflaVItsmgIN8xZUuy3YPCJz+i/DHp6BhG/6FwO+PQRIt70sm9Qh2UeCNcr7PZ34MVD0nL8Zyrx9fmUVFLWRDjEspDPgwR9oaneWOkR0tvviR00Yc+CXMcC5mEHDNepLVZD3vMMWVEwbnlWh7JljOtdk8tR72PIggb0miZFelp+L+L2zPjUfmvDJSGAnccL1glh+iPIfau4trs3o+EOZ+2SuN44yVcspCBko07E2X2xEq4vtSQVvH/04PS9Yyrn0D5t4A5K6FS9V8K3p1VcwDXJz5vWRmOwuCoyV3laPOmxIfxkpsUaMlaAV0ACQIQO+cj83X+M0lBZZr1UDuJLxT8/5Ex8dY4OVzPlc+O2vajWAU/H6e0RGPlslsIXaxX/osvdzDPHcnNwZG8tAZrJr9I5xDiupg/m/7GSzUlqmL5WYK5o15vcyo6fNQon1lzRAehQVbYWDM8aJsHnyx0eiCYNRg9EfB5XmhVEgMhrt/f9xJKMprhwd3LB+"
 }

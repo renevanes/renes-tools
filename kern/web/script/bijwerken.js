@@ -1,4 +1,4 @@
-/* ---------- Bijwerken en Wat is er nieuw (kern 2.5.0; Java: nl.rene.kern.Bijwerken) ----------
+/* ---------- Bijwerken en Wat is er nieuw (kern 2.6.0; Java: nl.rene.kern.Bijwerken) ----------
  * De werking van de updatebalk: welke stap, welke tekst, wanneer de knop kan, en de waakhond. Tekenen doet de app via
  * kernApp (zie basis.js): updBalk(tekst, procent, knop) (tekst null = weg; procent -1 = bezig zonder getal, null = geen
  * balk; knop [label, uit] of null), updControle(tekst) (de knop Controleren op updates; null = gewone tekst),

@@ -281,6 +281,15 @@ final class Herstel {
         try { ToilettenJob.schedule(c); } catch (Throwable ignored) { }
         try { ApparatenJob.ensure(c, false); } catch (Throwable ignored) { }
         try { if (!Modules.aan(c, "gebruik")) GebruikLive.stop(); else GebruikLive.start(c); } catch (Throwable ignored) { } // uit: houdt niets meer bij; aan: meteen weer (start doet niets als het al loopt of uit staat)
+        // Beveiligingscheck uit: de Servercontrole (een VPN op de telefoon) stopt en blijft uit; VPN uit: een lopende tunnel stopt
+        try {
+            if (!Modules.aan(c, "beveiliging") && DnsWacht.aan(c)) {
+                DnsWacht.zet(c, false, "toepassing");
+                if (VpnSvc.dnsModus()) Vpn.stop(c, "toepassing");
+                App.log(c, "VEILIG", "servercontrole uit: toepassing uitgezet");
+            }
+            if (!Modules.aan(c, "vpn") && VpnSvc.on() && !VpnSvc.dnsModus()) Vpn.stop(c, "toepassing");
+        } catch (Throwable ignored) { }
     }
 
     private static void plannen(Context c, boolean naHerstel) {

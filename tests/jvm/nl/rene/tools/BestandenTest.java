@@ -108,6 +108,14 @@ public class BestandenTest {
         String[] over = Bestanden.prulMap(root).list();
         boolean schoon = true; if (over != null) for (String s : over) if (!s.equals(Bestanden.INDEX) && !s.equals(".nomedia")) schoon = false;
         check(schoon, "leegmaken ruimt ook wezen op");
+        // Iets in de prullenbakmap dat de prullenbak niet zelf maakte, blijft staan
+        schrijf(new File(Bestanden.prulMap(root), "foto.jpg"), "f");
+        Bestanden.definitief(root, null);
+        check(new File(Bestanden.prulMap(root), "foto.jpg").exists(), "leegmaken laat een vreemd bestand staan");
+        new File(Bestanden.prulMap(root), "foto.jpg").delete();
+        // Een map met de naam van de prullenbak krijgt bij kopiëren of verplaatsen een andere naam
+        check(!Bestanden.vrij(root, Bestanden.PRUL).getName().equalsIgnoreCase(Bestanden.PRUL)
+                && !Bestanden.vrij(root, Bestanden.PRUL.toUpperCase()).getName().equalsIgnoreCase(Bestanden.PRUL), "vrije naam: nooit die van de prullenbak");
         // een kapotte index: leest leeg om te tonen, maar weggooien overschrijft hem niet (dan raken items zoek)
         schrijf(new File(Bestanden.prulMap(root), Bestanden.INDEX), "{kapot");
         check(Bestanden.prulLees(root).length() == 0, "kapotte index: leeg om te tonen");

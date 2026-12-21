@@ -53,7 +53,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   andere repository alleen als Rene dat vraagt, en zeg het vooraf expliciet.
   **Weergave** (keuze van Rene, 21-12-2026: de techniek delen, elke app haar eigen look): de kern levert de werking
   (`kern/web/werking.css`, alleen kleuren uit de rollen in `kern/web/rollen.css`, en `kern/web/vooraf.html` voor het
-  thema vóór de eerste weergave); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
+  thema vóór de eerste weergave) en in Java de WebView-techniek (`Weergave.eigenPagina`, `Weergave.gestopt`,
+  `WeergaveBewaking`, `BeeldControle`, kern 2.5.0); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
   `web/src/ontwerp.css`. Opmaak voor een scherm van Tools hoort nooit in de kern (`tests/kern/controle.py`).
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
@@ -70,7 +71,9 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   **Toepassingen aan of uit** (Instellingen → Toepassingen, `92-toepassingen.js`, `Modules`; wens van Rene, 20-12-2026):
   een toepassing die uit staat, verdwijnt via `playWeg` uit de interface en doet niets op de achtergrond. Een nieuwe
   taak (`JobService`) van een toepassing begint `onStartJob` met `if (Modules.taakUit(this, params, "<id>")) return false;`,
-  een nieuwe wekker, ontvanger of luisteraar kijkt met `Modules.aan(c, "<id>")` (`ModulesTest`).
+  een nieuwe wekker, ontvanger of luisteraar kijkt met `Modules.aan(c, "<id>")` (`ModulesTest`). Wat blijft lopen zonder
+  taak (een dienst, een VPN) zet `Herstel.opnieuwPlannen` zelf uit: Beveiligingscheck uit = de Servercontrole uit (reden
+  `toepassing`), VPN uit = een lopende tunnel van Tools stopt.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
   naar hun eigen tool. `solo-alle-tools.test.js` en `SoloTest` bewaken dit; behoud de privacy van Kluis, Bankzaken en Stamgegevens.
@@ -169,7 +172,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
   achtergrond samen in één regel. De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
-  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking`, Android 10+; een eigen klasse zodat
+  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
   MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
   focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
   venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,
@@ -1236,7 +1239,8 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   Test: `tests/ui/id-kopie-watermerk.test.js`.
 - **Schermafbeeldingen toestaan** (wens van Rene, 17-12-2026: "sta screenshot maken toe, configureerbaar"; `Schermafdruk`,
   `26c-schermafbeeldingen.js`, prefix `sa`, scherm `s-setscherm`, schakelaar `#id-sa` op ID-kopie zelf want weggaan wist het werk):
-  per onderdeel (idkopie, stamgegevens, bank; instellingenbestand `schermafdruk`, gaat mee in backups) laat `MainActivity.applySecure`
+  per onderdeel (idkopie, stamgegevens, bank; instellingenbestand `schermafdruk`, gaat mee in Alle appgegevens, niet in de
+  Android-backup en niet bij overzetten: `SlotBackupRegelsTest`, zoals `lock` en `toolslot`) laat `MainActivity.applySecure`
   via `Schermafdruk.blokkeer` FLAG_SECURE weg. Alleen vanaf Android 13 (`kan`): daarvoor zou recente apps ook leesbaar worden;
   recente apps blijft altijd afgeschermd. Toestaan vraagt eerst (`askConfirm`). `leegMagKijken` blijft op die schermen weg.
   Het voorbeeld (`idCopyFit`) rekent met `idc.meta`, de grootste vensterhoogte (`hoogMax`: het toetsenbord maakt het niet
@@ -2351,7 +2355,8 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   `kbSdp`, zelfde code op de pagina). Tools scant met jsQR (`kbKoppel` → `klembordStart`, `Klembord.lees` controleert alles).
   Rechtstreeks maakt de interface het antwoord (`1a~…`) en toont het als QR-code (`kbQrToon`, vendor `qrcode.js`); de pagina
   leest het met de webcam (`kbPagina.antwoord`). Een gescande link opent de pagina met dezelfde sleutel (`#1n~`, met de server, neemt hij over
-  en haalt hij uit het adres). Tools neemt alleen een code aan die precies met `Klembord.PAGINA#` begint (anders
+  en haalt hij uit het adres; eerst vraagt de pagina of je die code zelf scande, standaard Nieuwe code maken: een link
+  van iemand anders zou diens sleutel zijn. In een frame van een andere site doet de pagina niets). Tools neemt alleen een code aan die precies met `Klembord.PAGINA#` begint (anders
   `andere-pagina`): geen andere site. Beide kanten tonen een controlecode van 4 cijfers (`Klembord.controle`,
   SHA-256 van "rt-klembord-controle:"+sleutel): een gewone controle dat het dezelfde sessie is, geen sterke beveiliging.
 - **Gewone camera** (wens van Rene, 19-12-2026): `KlembordLinkActivity` (geëxporteerd, VIEW https op
@@ -2376,6 +2381,11 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   en post met `cache=no&firebase=no`; de pagina luistert met een WebSocket. **Rechtstreeks**: de WebRTC-verbinding loopt in
   de WebView, die alleen versleutelde stukken doorgeeft (`klembordIn`, `onKlembordUit`); STUN (Google) alleen als Rene het
   niet uitzet (`kbCfg().stun`, standaard aan, keuze van Rene 19-12-2026: zonder werkte het niet tussen twee netwerken; op de pagina een vinkje, standaard aan).
+- **Verlopen en oude berichten**: de sessie heeft een einde in `elapsedRealtime` (`Sessie.eind`; loopt door als de
+  telefoon diep slaapt, anders dan de wekker van de handler): ontvangen, versturen, de stand en de lezer kijken zelf
+  (`verloop`, ook bij kopiëren). Een tekst met `t` van vóór het begin van de sessie (min `Klembord.SPELING_MS`, ruim) telt niet
+  (`Klembord.teOud`; dezelfde QR-code opnieuw gescand). Stoppen gaat altijd op een bepaalde sessie (`stop(s, …)`), zodat de
+  lezer van een oude sessie een nieuwe nooit stopt.
 - **Niets bewaren**: de sessie (sleutel, ontvangen, verstuurd: hooguit 20) staat alleen in het geheugen van Java; weg bij
   Stoppen, na de ingestelde tijd (`MINUTEN`), als de pagina stopt (`weg`) of als je het scherm verlaat (`kbEnter`; naar de
   instellingen of Melden niet; ook als een slotscherm het openen van een ander scherm onderschept: `kbWeg`). Bij Stoppen

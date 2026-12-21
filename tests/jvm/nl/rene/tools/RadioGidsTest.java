@@ -23,6 +23,14 @@ public final class RadioGidsTest {
         check(RadioGids.bronVoor("Radio X", "https://stream.voorbeeld.nl/bnr_mp3_128_20").equals("bnr"), "stream-adres BNR");
         check(RadioGids.bronVoor("BNR Business Beats", "https://stream.voorbeeld.nl/beats").isEmpty(), "andere zender van BNR is geen BNR Nieuwsradio");
         check(RadioGids.bronVoor("Radio 538", "https://stream.voorbeeld.nl/538").isEmpty(), "onbekende zender");
+        {   // Een heel lang adres uit de zenderlijst: snel klaar (begrensd vóór de zoekpatronen)
+            StringBuilder lang = new StringBuilder("https://");
+            for (int i = 0; i < 40_000; i++) lang.append("npo");
+            long t0 = System.nanoTime();
+            check(RadioGids.bronVoor("x", lang.toString()).isEmpty(), "lang adres: geen soort");
+            check(RadioGids.bronVoor(lang.toString(), lang.toString()).isEmpty(), "lange naam en adres: geen soort");
+            check(System.nanoTime() - t0 < 2_000_000_000L, "lang adres: binnen 2 s");
+        }
         check(RadioGids.bronVoor(null, null).isEmpty(), "niets");
         check(RadioGids.omnyOrg("bnr").matches(RadioGids.UUID) && RadioGids.omnyOrg("").isEmpty(), "Omny-organisatie alleen voor BNR");
         check(RadioGids.bronVoor("NPO Radio 1", "").equals("npo1") && RadioGids.bronVoor("NPO Radio 1 (AAC)", "").equals("npo1"), "naam NPO Radio 1");

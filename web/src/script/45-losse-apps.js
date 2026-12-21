@@ -51,7 +51,8 @@ if (SOLO) {
     // Ook de tegels bovenaan (een rij die leeg raakt valt weg in openSheet)
     const ok = (acts || []).map(a => a && Array.isArray(a.tegels) ? Object.assign({}, a, { tegels: a.tegels.filter(x => Array.isArray(x) && soloSrcOk(x[1])) }) : a)
       .filter(a => !Array.isArray(a) || soloSrcOk(a[1]));
-    if (!ok.some(a => Array.isArray(a) || (a && Array.isArray(a.tegels) && a.tegels.length))) { if (onDismiss) onDismiss(); return; }
+    // Een lege lijst = de aanroeper vult het menu zelf (zoals een kiezer met zoeken); alleen weg als alle keuzes wegvielen.
+    if ((acts || []).length && !ok.some(a => Array.isArray(a) || (a && Array.isArray(a.tegels) && a.tegels.length))) { if (onDismiss) onDismiss(); return; }
     _sheet(title, sub, ok, onDismiss);
   };
   const _back = window.goBack;

@@ -1,6 +1,6 @@
 # Privacybeleid — Rene's Tools voor Google Play
 
-Bijgewerkt: 7 december 2026. Dit beleid geldt voor `nl.rene.tools.play` (basisversie) van Rene van Es, Rotterdam. De volledige GitHub-versie heeft een [eigen privacybeleid](privacybeleid.md).
+Bijgewerkt: 21 december 2026. Dit beleid geldt voor `nl.rene.tools.play` (basisversie) van Rene van Es, Rotterdam. De volledige GitHub-versie heeft een [eigen privacybeleid](privacybeleid.md).
 
 ## Gegevens op je telefoon
 
@@ -32,7 +32,7 @@ Vragen of een verzoek: [ondersteuning op GitHub](https://github.com/renevanes/re
 
 ## ID-kopie afschermen
 
-Bij PDF kun je zelf gekozen ID-foto's of PDF's lokaal afschermen en van een watermerk voorzien. De app herkent geen identiteitsgegevens en verstuurt de bron niet naar een server. Tijdelijke bronnen staan in privé-cache, buiten back-ups, en worden bij export of verlaten verwijderd. Bij een verwijderfout wordt de fout gemeld en opnieuw geprobeerd; na een onderbroken proces volgt opruimen bij de volgende start. Afgeschermde kopieën bevatten uitsluitend opnieuw getekende afbeeldingen en worden alleen op jouw verzoek opgeslagen of gedeeld. Zichtbaar gelaten gegevens blijven leesbaar. Zie de [gebruiksaanwijzing](id-kopie.md).
+Bij PDF kun je zelf gekozen ID-foto's of PDF's lokaal afschermen en van een watermerk voorzien. De app stelt op het toestel zelf voor welke velden je afschermt (strook, burgerservicenummer, documentnummer, pasfoto), met de tekstherkenning en gezichtsherkenning van de telefoon; alleen de plekken worden gebruikt, de gelezen tekst wordt niet bewaard en niets gaat naar een server. Het blijft een voorstel: je bevestigt elke pagina zelf. Tijdelijke bronnen staan in privé-cache, buiten back-ups, en worden bij export of verlaten verwijderd. Bij een verwijderfout wordt de fout gemeld en opnieuw geprobeerd; na een onderbroken proces volgt opruimen bij de volgende start. Afgeschermde kopieën bevatten uitsluitend opnieuw getekende afbeeldingen en worden alleen op jouw verzoek opgeslagen of gedeeld. Zichtbaar gelaten gegevens blijven leesbaar. Zie de [gebruiksaanwijzing](id-kopie.md). ID-kopie afschermen en Stamgegevens laten standaard geen schermafbeelding toe. Vanaf Android 13 kun je dat per onderdeel toestaan (Instellingen → Schermafbeeldingen); een schermafbeelding komt dan in je galerij en eventueel in een backup van je foto's.
 
 ## Centrale stamgegevens
 

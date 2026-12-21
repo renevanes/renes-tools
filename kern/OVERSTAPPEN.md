@@ -35,7 +35,7 @@ repository; Tools zelf verandert er niet door.
    de sleutel waarmee de APK ondertekend is; de app controleert met haar eigen certificaat). Bestaande gebruikers stappen één keer hard over: de laatste versie
    in het oude formaat zet de nieuwe APK klaar, daarna alleen het nieuwe formaat (Rene is de enige gebruiker).
 7. **Wat de app zelf maakt** (zit in 2.0.0 nog niet in de kern; voorbeeld in Tools, namen vrij te kiezen):
-   - Bijwerken (sinds 2.5.0 in de kern): geef bij het starten `Bijwerken.melder(json -> …)` (naar `window.onUpdateStatus`
+   - Bijwerken (sinds 2.6.0 in de kern): geef bij het starten `Bijwerken.melder(json -> …)` (naar `window.onUpdateStatus`
      van de pagina) en eventueel `Bijwerken.rechtVragen(…)`; de brug roept `Bijwerken.controleer`, `installeer` en bij
      openen `kijkVanzelf` aan (Tools: brug `checkUpdates`, `installUpdate`). In de interface tekent de app de balk via
      `kernApp.updBalk`, `updControle`, `updInterface` en `versie` (`script/bijwerken.js`); Wat is er nieuw: `kernNieuw`
