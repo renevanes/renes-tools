@@ -1,0 +1,1 @@
+De gedeelde basis van de apps (de kern) noemt zichzelf niet meer Tools, zodat Spelletjes hem ook kan gebruiken; je merkt er niets van.

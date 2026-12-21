@@ -1,5 +1,13 @@
 # Wijzigingen van de kern
 
+## 2.4.0 (21-12-2026)
+- Geen vaste naam "Tools" meer in de Java van de kern (gevonden bij de overstap van Spelletjes): `Kern.naam(String)`
+  (de app geeft haar naam als ze geen `Kern.Omgeving` heeft; anders die van de omgeving, anders "App") voor het
+  slotscherm en het logcat-label van `Opstart` (`Opstart.tag()`: naam + "Start", bij Tools nog steeds `ToolsStart`;
+  `Opstart.TAG` blijft, verouderd). De wakelock van `Doorwerken` heet naar het pakket, `Lock.CHALLENGE` en de opmerking
+  in de opslag van `WebUpdateStore` zijn neutraal. `org.json` voor de JVM-tests staat nu in `kern/tests/jvm`, zodat een
+  andere app het niet uit Tools hoeft te kopiëren. Alleen toevoegingen: het contract blijft.
+
 ## 2.3.0 (21-12-2026)
 - Weergave: de kern levert de werking, de app de look (wens van Rene: "de techniek eronder delen, elke app zijn eigen
   look en feel"). Nieuw: `rollen.css` (de kleurrollen en twee vormrollen met standaardwaarden, licht en donker, en
