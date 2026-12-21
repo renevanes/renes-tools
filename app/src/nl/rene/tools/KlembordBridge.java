@@ -204,7 +204,7 @@ public class KlembordBridge extends FeatureBridge {
     /** Een ontvangen tekst op het klembord van de telefoon; gevoelig = zonder voorbeeld en na de ingestelde tijd weer leeg. */
     @JavascriptInterface public boolean klembordKopieer(String id) {
         Sessie s = S;
-        if (s == null || id == null) return false;
+        if (s == null || id == null || verloop(s)) return false;
         String tekst = null; boolean gevoelig = false;
         synchronized (s) {
             for (JSONObject o : s.ontvangen) if (id.equals(o.optString("id"))) { tekst = o.optString("tekst"); gevoelig = o.optBoolean("gevoelig"); }
@@ -236,18 +236,16 @@ public class KlembordBridge extends FeatureBridge {
      */
     static boolean verloop(Sessie s) {
         if (!s.actief || SystemClock.elapsedRealtime() < s.eind) return !s.actief;
-        boolean was;
-        synchronized (s) { was = s.actief && !s.stopt; }
-        if (was) { stop(s, true, "verlopen"); event("verlopen", null); }
+        if (stop(s, true, "verlopen")) event("verlopen", null);
         return true;
     }
 
     static void stop(boolean zeg, String reden) { stop(S, zeg, reden); }
 
-    /** Stopt precies deze sessie (een lezer van een oude sessie raakt een nieuwe nooit). */
-    static void stop(Sessie s, boolean zeg, String reden) {
-        if (s == null) return;
-        synchronized (s) { if (!s.actief || s.stopt) return; s.stopt = true; }
+    /** Stopt precies deze sessie (een lezer van een oude sessie raakt een nieuwe nooit); true voor wie hem echt stopte. */
+    static boolean stop(Sessie s, boolean zeg, String reden) {
+        if (s == null) return false;
+        synchronized (s) { if (!s.actief || s.stopt) return false; s.stopt = true; }
         if (zeg) try { stuurEnvelop(s, "weg", false); } catch (Exception ignored) { }
         synchronized (s) {
             s.actief = false;
@@ -261,6 +259,7 @@ public class KlembordBridge extends FeatureBridge {
         if (S == s) S = null;
         MainActivity d = doel();
         if (d != null) App.log(d, "KLEMBORD", "sessie gestopt: " + reden);
+        return true;
     }
 
     private static void event(String soort, JSONObject extra) {
@@ -307,6 +306,8 @@ public class KlembordBridge extends FeatureBridge {
             // Het id staat ook versleuteld in het bericht: een oud bericht onder een nieuw id telt niet (de samensteller
             // laat elk id maar één keer door)
             if (!env.optString("id", "").equals(Klembord.stukId(stuk))) { foutLog(c, s, "bericht herhaald"); return; }
+            // Een tekst van vóór deze sessie (dezelfde QR-code opnieuw gescand) telt niet; vóór het tellen van de pagina's
+            if ("tekst".equals(env.optString("soort")) && Klembord.teOud(env.optLong("t"), s.begin)) { foutLog(c, s, "bericht van vóór deze sessie"); return; }
             // Elke pagina stuurt haar eigen id mee: zo ziet Tools een tweede apparaat. Zonder id telt een bericht niet.
             String pid = env.optString("pid", "");
             if (pid.isEmpty() || pid.length() > 24) { foutLog(c, s, "bericht zonder pagina"); return; }
@@ -317,8 +318,6 @@ public class KlembordBridge extends FeatureBridge {
             }
             if (tweede) { App.log(c, "KLEMBORD", "tweede pagina"); event("tweede", null); }
             String soort = env.optString("soort");
-            // Een tekst of afscheid van vóór deze sessie (dezelfde QR-code opnieuw gescand) telt niet
-            if (("tekst".equals(soort) || "weg".equals(soort)) && Klembord.teOud(env.optLong("t"), s.begin)) { foutLog(c, s, "bericht van vóór deze sessie"); return; }
             if ("hallo".equals(soort)) {
                 boolean eerst = !s.verbonden;
                 s.verbonden = true;

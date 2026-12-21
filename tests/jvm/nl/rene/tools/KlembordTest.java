@@ -101,8 +101,8 @@ public class KlembordTest {
         // Een bericht van vóór de sessie (dezelfde sleutel opnieuw gescand) telt niet; een klok die iets afwijkt wel
         long begin = 1_800_000_000_000L;
         check(!Klembord.teOud(begin + 1000, begin), "bericht na het begin telt");
-        check(!Klembord.teOud(begin - 4 * 60_000L, begin), "klok 4 minuten achter: telt nog");
-        check(Klembord.teOud(begin - 6 * 60_000L, begin), "bericht van 6 minuten vóór de sessie: telt niet");
+        check(!Klembord.teOud(begin - 14 * 60_000L, begin), "klok 14 minuten achter: telt nog");
+        check(Klembord.teOud(begin - 16 * 60_000L, begin), "bericht van 16 minuten vóór de sessie: telt niet");
         check(Klembord.teOud(begin - 24 * 3_600_000L, begin), "bericht van gisteren: telt niet");
         check(Klembord.teOud(0, begin), "bericht zonder tijd: telt niet");
         System.out.println("KlembordTest: alles goed");

@@ -35,7 +35,7 @@ aangegeven.
   standaard geen schermafbeelding of schermopname toe. Vanaf Android 13 kun je dat per onderdeel toestaan. Dan kan ook een
   app die je scherm opneemt of deelt vastleggen wat daar staat, en komt een schermafbeelding in je galerij en eventueel in
   een backup van je foto's. Het voorbeeld in Recente apps blijft altijd afgeschermd. Die keuze gaat niet mee in de
-  Google-backup van Android: op een nieuwe telefoon zet je hem zelf opnieuw aan.
+  Google-backup van Android (wel in de versleutelde backup van alle appgegevens).
 - **Toepassingen** (Instellingen → Toepassingen): een toepassing die je uitzet, verdwijnt uit de app en doet ook op de
   achtergrond niets meer (geen taken, wekkers of verbindingen); wat je erin bewaarde blijft staan.
 

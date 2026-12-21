@@ -2382,7 +2382,7 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   niet uitzet (`kbCfg().stun`, standaard aan, keuze van Rene 19-12-2026: zonder werkte het niet tussen twee netwerken; op de pagina een vinkje, standaard aan).
 - **Verlopen en oude berichten**: de sessie heeft een einde in `elapsedRealtime` (`Sessie.eind`; loopt door als de
   telefoon diep slaapt, anders dan de wekker van de handler): ontvangen, versturen, de stand en de lezer kijken zelf
-  (`verloop`). Een tekst of afscheid met `t` van vóór het begin van de sessie (min `Klembord.SPELING_MS`) telt niet
+  (`verloop`, ook bij kopiëren). Een tekst met `t` van vóór het begin van de sessie (min `Klembord.SPELING_MS`, ruim) telt niet
   (`Klembord.teOud`; dezelfde QR-code opnieuw gescand). Stoppen gaat altijd op een bepaalde sessie (`stop(s, …)`), zodat de
   lezer van een oude sessie een nieuwe nooit stopt.
 - **Niets bewaren**: de sessie (sleutel, ontvangen, verstuurd: hooguit 20) staat alleen in het geheugen van Java; weg bij

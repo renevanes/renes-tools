@@ -196,10 +196,10 @@ final class Klembord {
     }
 
     /** De envelop: {v, van, soort (tekst/hallo/ontvangen/weg), id, tekst, gevoelig, ref, antwoord, t}. */
-    /** Speling voor een klok die op het andere apparaat iets afwijkt. */
-    static final long SPELING_MS = 5 * 60_000L;
+    /** Speling voor een klok die op het andere apparaat afwijkt (ruim: een te strenge grens zou elke tekst weggooien). */
+    static final long SPELING_MS = 15 * 60_000L;
 
-    /** Een tekst of afscheid van vóór het begin van deze sessie (min de speling) telt niet: een oud bericht met dezelfde sleutel. */
+    /** Een tekst van vóór het begin van deze sessie (min de speling) telt niet: een oud bericht met dezelfde sleutel. */
     static boolean teOud(long t, long begin) { return t <= 0 || t < begin - SPELING_MS; }
 
     static JSONObject envelop(String van, String soort, String id) throws Exception {

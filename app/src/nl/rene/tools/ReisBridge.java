@@ -78,9 +78,9 @@ public class ReisBridge extends BestandenBridge {
     /** De ondertekende PDF maken; met gegevens uit Stamgegevens (stam) via MasterExport, zoals een formulier. */
     @JavascriptInterface public void reisMaak(String lagen, String naam, boolean stam, String vraag) {
         if (!mag()) return;
-        // Of Stamgegevens meedoen beslist Java (zoals bij Formulieren): de interface kan de controle niet overslaan
+        // Met gegevens uit Stamgegevens alleen zolang Java de koppeling nog vrijgeeft (anders eerst opnieuw kiezen)
         if (stam && !a.masterFormBound) { a.js("onReisGemaakt", stamWeg(vraag)); return; }
-        final boolean masterBound = a.masterFormBound; final long gen = ReisVerzoek.generatie(); final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        final boolean masterBound = stam; final long gen = ReisVerzoek.generatie(); final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
         new Thread(Doorwerken.door("reis-maken", () -> {
             JSONObject r = new JSONObject();
             try {
@@ -104,7 +104,7 @@ public class ReisBridge extends BestandenBridge {
     @JavascriptInterface public void reisBekijk(String lagen, String naam, boolean stam, String vraag) {
         if (!mag()) return;
         if (stam && !a.masterFormBound) { bekijkAntwoord(stamFout(), vraag); return; }
-        final boolean masterBound = a.masterFormBound; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
+        final boolean masterBound = stam; final String masterToken = a.masterSession.consumerToken(); final boolean masterFg = a.masterForeground;
         new Thread(Doorwerken.door("reis-bekijken", () -> {
             try {
                 if (masterBound) { masterVoor(masterFg); MasterExport.attempt(ctx, a.masterSession, masterToken, "formulieren"); }
