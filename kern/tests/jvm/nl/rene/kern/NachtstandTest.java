@@ -47,7 +47,7 @@ public class NachtstandTest {
         check(Nachtstand.volgende(s, Regio.toMillis(ams, "2026-12-02", "16:00"), ams) == Regio.toMillis(ams, "2026-12-02", "17:00"), "zon: na het rooster het venster (16:00 → 17:00)");
         check(Nachtstand.volgende(s, b - h, ams) == b, "zon: vóór het rooster de eerste wissel");
 
-        System.out.println(fails == 0 ? "Alle ThemaNacht-tests geslaagd" : fails + " mislukt");
+        System.out.println(fails == 0 ? "Alle Nachtstand-tests geslaagd" : fails + " mislukt");
         if (fails > 0) System.exit(1);
     }
 }
