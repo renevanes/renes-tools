@@ -123,6 +123,23 @@ public class FijnVolumeTest {
         check(FijnVolume.doelStap(36, 15, 3, 1, 1, 10, 60) == 36, "al boven maximumvolume: harder verandert niets");
         check(FijnVolume.doelStap(36, 15, 3, 1, -1, 10, 60) == 31, "al boven maximumvolume: zachter werkt gewoon");
 
+        // Spoor voor het logboek: per druk een vaste letter
+        check(FijnVolume.letter(true, 9, 10, 4, 4, false, false) == 'F', "letter: alleen fijn volume");
+        check(FijnVolume.letter(true, 9, 12, 4, 5, false, false) == 'S', "letter: andere stap van Android");
+        check(FijnVolume.letter(true, 27, 27, 9, 9, false, true) == 'G', "letter: tegengehouden door de grens");
+        check(FijnVolume.letter(true, 45, 45, 15, 15, false, false) == 'R', "letter: al op het hoogste");
+        check(FijnVolume.letter(true, 21, 21, 7, 7, true, false) == 'W', "letter: Android weigerde");
+        check(FijnVolume.letter(false, 0, 0, 0, 0, false, false) == 'N', "letter: niet uitgevoerd");
+        FijnVolume.spoorTekst(); // leeg beginnen
+        check(FijnVolume.spoorTekst() == null, "spoor: niets = null");
+        FijnVolume.spoor('k', 1, 'S'); FijnVolume.spoor('k', 1, 'F'); FijnVolume.spoor('t', -1, 'F');
+        String sp = FijnVolume.spoorTekst();
+        check("volumedrukken 3: S1 F2; laatste: k+S k+F t-F".equals(sp), "spoor als vaste tekst (" + sp + ")");
+        check(FijnVolume.spoorTekst() == null, "spoor daarna leeg");
+        for (int i = 0; i < FijnVolume.SPOOR_MAX + 5; i++) FijnVolume.spoor('k', 1, 'F');
+        sp = FijnVolume.spoorTekst();
+        check(sp.startsWith("volumedrukken " + (FijnVolume.SPOOR_MAX + 5) + ": F" + (FijnVolume.SPOOR_MAX + 5)) && (sp.length() - sp.replace("k+F", "").length()) / 3 == FijnVolume.SPOOR_MAX, "spoor: hooguit SPOOR_MAX drukken, telling compleet");
+
         if (fails > 0) { System.out.println(fails + " fout(en)"); System.exit(1); }
         System.out.println("alles goed");
     }

@@ -726,6 +726,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
 
     /** Pauze door de gebruiker: de melding blijft staan, de service mag weg. */
     private void pause() {
+        PodcastService.volumeVerslag(this); // wat de volumeknoppen deden (alleen aantallen en vaste letters)
         belUit(); // gepauzeerd (door Rene, de slaaptimer of een andere app): weer gewoon pauzeren bij bellen
         stopRing();
         if (ts != null && !ts.dead) {
@@ -855,6 +856,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     }
 
     private void stopAll() {
+        PodcastService.volumeVerslag(this);
         belUit();
         stopRing();
         releaseAlarmWl();

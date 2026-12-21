@@ -30,6 +30,14 @@ public class PodcastGelijkTest {
         check(vSterk < vLicht, "sterk trekt meer gelijk dan licht (" + vSterk + " < " + vLicht + ")");
         check(PodcastGelijk.uit(null, -12) == -12, "uit: niets veranderd");
 
+        // Eigen volume na de gelijkmaker (anders trekt die een fijn stapje weer gelijk)
+        check(PodcastGelijk.naDb(1f) == 0f && PodcastGelijk.naDb(1.2f) == 0f, "vol volume: 0 dB");
+        check(Math.abs(PodcastGelijk.naDb(0.5f) + 6.0f) < 0.05f, "halve amplitude: -6 dB (" + PodcastGelijk.naDb(0.5f) + ")");
+        check(PodcastGelijk.naDb((float) Math.pow(10, -1.0 / 20)) == -1.0f, "fijn stapje van 1 dB: -1 dB");
+        check(PodcastGelijk.naDb(0f) == PodcastGelijk.NA_MIN_DB && PodcastGelijk.naDb(0.0001f) == PodcastGelijk.NA_MIN_DB, "stil: de ondergrens");
+        check(PodcastGelijk.naDb(Float.NaN) == 0f, "onbekend: niets");
+        check(PodcastGelijk.naSpeler(0.8f) == 1f && PodcastGelijk.naSpeler(0f) == 0f, "de speler zelf: vol, behalve stil");
+
         // Opschonen: grenzen, onbekende sterkte, onbekende velden
         JSONObject g = PodcastGelijk.schoon(new JSONObject("{\"sterkte\":\"heel hard\",\"eigen\":{\"drempel\":-500,\"verhouding\":99,\"aanslag\":0,\"loslaten\":1e9,\"piek\":5,\"raar\":1}}"));
         check(PodcastGelijk.STANDAARD.equals(g.optString("sterkte")), "onbekende sterkte: de standaard");
