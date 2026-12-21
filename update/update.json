@@ -1,15 +1,29 @@
 {
   "app": "Tools",
-  "versionName": "1.435",
-  "versionCode": 436,
-  "nativeLevel": 364,
+  "versionName": "1.437",
+  "versionCode": 438,
+  "nativeLevel": 366,
   "web": "index.html",
-  "webSha256": "54330b0b2a1494836e36cc5b200a7209351795afe29f3cfcaa52fd557a60af8f",
+  "webSha256": "5b7b8acaf37cfc7c0b05123b27b85e839f24e09a0079f380eb6fec0ba8a3a75f",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "686f759e55160111cc4d1892fa8fdbebbd40ab1a6d3f207374c768c00081592a",
+  "apkSha256": "b620e476b33d88ad8e6828da5c413dbed5544602ae37b3c1d0a9acfac1b173b7",
   "apkBytes": 34193863,
   "changelog": [
+    {
+      "version": "1.437",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
+      ]
+    },
+    {
+      "version": "1.436",
+      "date": "2026-12-21",
+      "changes": [
+        "De gedeelde basis van de apps (de kern) noemt zichzelf niet meer Tools, zodat Spelletjes hem ook kan gebruiken; je merkt er niets van."
+      ]
+    },
     {
       "version": "1.435",
       "date": "2026-12-21",
@@ -135,22 +149,8 @@
       "changes": [
         "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat andere apps het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
       ]
-    },
-    {
-      "version": "1.417",
-      "date": "2026-12-19",
-      "changes": [
-        "Radiogids: het weekschema dat je zelf invulde is weg. De gids toont nu de uitzendingen van BNR (Omny) en onder Opname ga je met één tik 5, 15 of 30 minuten (of langer) terug, of terug naar live."
-      ]
-    },
-    {
-      "version": "1.416",
-      "date": "2026-12-19",
-      "changes": [
-        "Klembord delen: scan de QR-code van de pagina ook met de gewone camera van je telefoon. Zet eenmalig aan dat Tools die link mag openen (Klembord delen → Instellingen → Gewone camera); Tools vraagt dan of je wilt verbinden."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-436-686f759e5516.apk",
-  "webSig2": "eWwB3hMKkfXAHGnGvpCn6Nivhnw/Iznfd0o1STjIBHSBVelqvRzXI1lyGiP4YQJq4s8YOVrXLLPIhs0MQ4Rufwe+PAPF31UoVDcP+ZLiAB6CepSBIjxnlDytdH5O0bhSQmerhrWRsdUqCeWuODn3lL2M7+ZFW5bu0JZHS2PtlOkE1F6EOY5BpKDXaJN91+eMVjatS61DAHTQvs1kegr4brTci+qPWwiHbozcgorG7ND1F1BdB2rQzyib2ajXCJG7cwHdzinUG/WAE8znFgbAYkPcLflRZ3XDBWPIXfgAQPAXuzz9CqqXsqQoVyAFbiZegApkscvWPXht3253P0ttSjIU/ww3kXhHHuuz2exUmRpiOWpPA4MW7Qaswnjxruy6t6ZrDR0Wab1cAlGWxNiVqmbMry89tJ6lrCXlowwFqFDKkQlYtnsSNNHQZscZGtVwXuMPSTU/JuI72xAyyE9+6XnCZpt7o2vaG+j/I9He+uAlNvBLbrSmA0HmtjxodHrz"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-438-b620e476b33d.apk",
+  "webSig2": "ESy7mgVSQP/jYAtmmmtlmvLTvsnXnE84J3BbXYARxZLNIYxnOqZbHDt+3TxStmV421w7U5gw+JWvvgbvNtEJzH7mw5IAqgMbAK09T5hEDDEoODZ8MvZFm2efwMK97MdS9wfJXqlTvWGH6CM/TvGbfaYyVjyrY1xXsWe53y/qemMf+phF0UPavoB7eF7WSE49HVqGBBz65CA+V81kKv4cKxb2fHxDP8UZ8ZVcRffV5mJF+I9IVTnkEDCTzXxOgtZ6FjfGIwkUhE6nLwrBPJuN7AitZWz7bc48Io3h7J5tCOZSdexVcTHcyOYF8mFf4X2qOEJAgOkWX0UKASw1blNk8L3+DGRfs/+1eyp1CPpn3j8YokR5dGiYh1B3lXmar/hLYAsZ7QjFMoxT1tymTCUQ4k39wsUEqBsV0QlUtq0/hzDTs6xgf4WL3zbvOsKsk0XS2qWkLNODH+aMaOEba4+ZJ8Has0JgVdhDQfeUB4RTFKfxqFwFth4dmo0K4I+QpiW9"
 }

@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.437",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
+    ]
+  },
+  {
+    "version": "1.436",
+    "date": "2026-12-21",
+    "changes": [
+      "De gedeelde basis van de apps (de kern) noemt zichzelf niet meer Tools, zodat Spelletjes hem ook kan gebruiken; je merkt er niets van."
+    ]
+  },
+  {
     "version": "1.435",
     "date": "2026-12-21",
     "changes": [
