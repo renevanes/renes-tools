@@ -53,7 +53,7 @@ Keuze van Rene (21-12-2026): de techniek onder de weergave delen, maar elke app 
   zet de app in haar eigen opmaak **na** het blok van de kern, die wint dan. Tools doet dat in `web/src/ontwerp.css`.
 - `vooraf.html`: het thema vóór de eerste weergave (`thCss`: zet de regels voor donker vast op licht of donker, met de
   stand uit `rt.themeNow`). Moet vooraan in de `<body>`, ná alle opmaak (ook die van de app): `hulp/web.py --deel vooraf`.
-- Java, de WebView (sinds 2.4.0): `Weergave.eigenPagina(web)` (JavaScript en opslag aan, geen `file://` of
+- Java, de WebView (sinds 2.5.0): `Weergave.eigenPagina(web)` (JavaScript en opslag aan, geen `file://` of
   `content://`; alleen voor de eigen interface, niet voor websites van buiten), `Weergave.gestopt(a, v, d, soort)` in
   `onRenderProcessGone` (logregel, WebView weg, venster opnieuw opbouwen), `WeergaveBewaking.zet(web, a)` (Android 10+:
   vastgelopen weergave melden en na `HERSTART_MS` in beeld opnieuw starten) en `BeeldControle.kijk` (Android 8+: wat er

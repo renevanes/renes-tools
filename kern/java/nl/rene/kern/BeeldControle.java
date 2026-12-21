@@ -8,7 +8,7 @@ import android.view.PixelCopy;
 import android.view.View;
 
 /**
- * Kijkt wat er echt op het scherm staat (kern, sinds 2.4.0; in Tools sinds 04-12-2026: een venster bleef na opnieuw
+ * Kijkt wat er echt op het scherm staat (kern, sinds 2.5.0; in Tools sinds 04-12-2026: een venster bleef na opnieuw
  * openen soms helemaal zwart, terwijl de pagina zelf klaar was). Een kleine, verkleinde kopie van het deel van het venster met de
  * WebView (PixelCopy, Android 8+): is die overal één kleur, dan staat er niets op het scherm. De kopie blijft alleen even
  * in het geheugen en gaat meteen weg; er wordt niets bewaard of verstuurd. Een eigen klasse, zodat een venster op

@@ -54,7 +54,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   **Weergave** (keuze van Rene, 21-12-2026: de techniek delen, elke app haar eigen look): de kern levert de werking
   (`kern/web/werking.css`, alleen kleuren uit de rollen in `kern/web/rollen.css`, en `kern/web/vooraf.html` voor het
   thema vóór de eerste weergave) en in Java de WebView-techniek (`Weergave.eigenPagina`, `Weergave.gestopt`,
-  `WeergaveBewaking`, `BeeldControle`, kern 2.4.0); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
+  `WeergaveBewaking`, `BeeldControle`, kern 2.5.0); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
   `web/src/ontwerp.css`. Opmaak voor een scherm van Tools hoort nooit in de kern (`tests/kern/controle.py`).
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),

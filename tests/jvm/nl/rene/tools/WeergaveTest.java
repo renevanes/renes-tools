@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /**
- * De WebView-techniek uit de kern (nl.rene.kern.Weergave, sinds kern 2.4.0): elk venster met de brug Android zet zijn
+ * De WebView-techniek uit de kern (nl.rene.kern.Weergave, sinds kern 2.5.0): elk venster met de brug Android zet zijn
  * WebView met Weergave.eigenPagina neer (geen file:// of content://), en nergens zet de app die toegang weer aan.
  */
 public class WeergaveTest {

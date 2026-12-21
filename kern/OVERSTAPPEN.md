@@ -25,7 +25,8 @@ repository; Tools zelf verandert er niet door.
    (in de `<head>`, vóór je eigen opmaak), `--deel vooraf` het thema vóór de eerste weergave (vooraan in de `<body>`, ná
    alle opmaak) en `--deel scripts` de scripts (onderaan de `<body>`, na de vensters); het contract-script vult `kernApp`, `kernHaak` en `kernWsSkip` in (voorbeeld: `web/src/script/02-kern.js`
    van Tools). De vaste vensters (`#modal`, `#sheet`, `#undo`, `#toast`, `#vg`, `#lockscr`) geeft
-   `python3 kern/hulp/web.py --vensters --naam <naam van de app>`, voor in de `<body>`.
+   `python3 kern/hulp/web.py --vensters --naam <naam van de app>`, voor in de `<body>`. Heeft de app geen
+   `Kern.Omgeving`, geef dan haar naam met `Kern.naam("…")` (slotscherm, logcat-label `<naam>Start`).
    **Eigen look** (sinds 2.3.0): de opmaak van de kern is alleen de werking, met de standaardkleuren uit `rollen.css`.
    Zet daarna in de `<head>` je eigen opmaak: je eigen waarden voor
    de rollen (`:root{--primary:…}` en een `@media (prefers-color-scheme: dark)`-blok) en je eigen look. Je hoeft niets
@@ -42,7 +43,7 @@ repository; Tools zelf verandert er niet door.
      `lockState`, `lockUnlock`, `lockBio`, `lockTryCode` in `MainActivity`) maakt de app zelf. Spelletjes heeft geen slot
      nodig: laat dan `#lockscr` gewoon verborgen.
    Komt dit later in de kern, dan als toevoeging binnen 2.x: wat de app zelf maakte blijft werken.
-8. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app, plus een rooktest dat de app start en bijwerkt.
+8. **Testen.** De tests in `kern/tests/jvm` draaien mee in de app (met het meegeleverde `org.json` voor de JVM), plus een rooktest dat de app start en bijwerkt.
 9. **Melden.** Een kort bericht aan Rene: welke kernversie, wat er anders is, en dat een nieuwe APK nodig is.
 
 ## Per app (keuze van Rene, 20-12-2026)

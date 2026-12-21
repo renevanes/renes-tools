@@ -8,7 +8,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 
 /**
- * De techniek onder de weergave van een app die haar interface in een WebView toont (kern, sinds 2.4.0; keuze van
+ * De techniek onder de weergave van een app die haar interface in een WebView toont (kern, sinds 2.5.0; keuze van
  * Rene, 21-12-2026: de techniek delen, elke app haar eigen look). Hoe de app eruitziet en wat ze in de pagina laadt,
  * beslist de app; dit zijn alleen de vaste stappen die elke app anders zelf (en soms net anders) zou doen.
  * Zie ook {@link WeergaveBewaking} (vastgelopen weergave, Android 10+) en {@link BeeldControle} (leeg scherm, Android 8+).
