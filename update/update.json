@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.444",
-  "versionCode": 445,
-  "nativeLevel": 371,
+  "versionName": "1.445",
+  "versionCode": 446,
+  "nativeLevel": 372,
   "web": "index.html",
-  "webSha256": "9da34929812904cbfa110562db5b545bdedb2cda5cbeee117825cb4e8b2875bb",
+  "webSha256": "075e7f1873dccf56af9d07cc45bd8233fb6a9dc4a9cb374c1b41e65673f34aab",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "a7aee2167fcfa56da0829513fd9c7eb57bb81b1fe0ea117ac31a954b5c61f025",
-  "apkBytes": 34218439,
+  "apkSha256": "7817daa399d192cbd252d0bf1a66d53eb39afdd712ad7e2b8e727dd3f26af109",
+  "apkBytes": 34615751,
   "changelog": [
+    {
+      "version": "1.445",
+      "date": "2026-12-22",
+      "changes": [
+        "Spraakherkenning bijgewerkt naar whisper.cpp v1.9.6 en de lokale AI-motor naar llama.cpp v1.2.0 (nieuwe APK nodig)"
+      ]
+    },
     {
       "version": "1.444",
       "date": "2026-12-22",
@@ -146,15 +153,8 @@
       "changes": [
         "Onder de motorkap: de gedeelde basis kan nu ook zelf de updatelijst ondertekenen en zijn interface leveren; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.425",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis is klaar om ook in andere apps te gebruiken; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-445-a7aee2167fcf.apk",
-  "webSig2": "W2TYU841Wbt0O1waZCkWQUZjtYH6tmQ5LiKSHa3G67DCJnfDdqKsCXpKLOL4q0I5USzpxxST3H4FAfQpfS9g/S6RdHt/cjoAwHsXlzbAQeQgw4r41SCJlOZo0IV7BT9fMQYvnWMwhwT9gFbEy1eUEbU0M9bPxvjHvGxt5RH8KBf0tY3JT30fFiyw+fXpdEANIERkQOBalxQ/4A8Vt1+7lrRH7a099Mpy6kL2/5iFtXiGS04vS2yy8leS/3cVWq0qNbvF4AGJtlosBmxTz3slppmw1bIQvPja4AaN41iyQR5IdtXERD2g+OhRzxgD7mVSYzTubUPYEmXY4kEIDmD0yrVk9GLnROW9KmgMZPXk5h4bkIpKTOlpONut5q4MidGgslE4q7MK8uniVjkpclegwkYJujEb4Q42/T/ugO8dGP0s59NM5L1gNPsPPJvjFJmeyamOnl+NDAaTKVToXMP7qR8hT9XgjLWCpFczY3H57q2p6Tly1o4QL7SmkZFY7tO5"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-446-7817daa399d1.apk",
+  "webSig2": "RjDWSF1mp1JhoUj6DfpNGQP1tfbwmHqUqD8vK+bDDp7CtIubD4/t8B+XHDfUMTD6BrNRWKzgf+jEdK0S9uamWZopUG9lz6VMbw8IzQIX5UQvM2jJ0Gexl4qboyvkUKf72ItrsWH6YupScPjUWMR7XnZzslOgIn5oXAgySp5oNekou+/uPADol5QLyHhCXbEVdTRWcnT51oyE3YR+YhQB4X1ynEhfG4boLQvqWdZt8ivlK7zJTUVGcDuBdjk6s2H1ywSoqn+md7pcwhzcCib14qlRs30VjLsoZKaH6lgq6vZy9Rve7g/5HNnd32WY6RHsqqXWNJ0ukWSYgxGQeFZ9fS6r9cE1NoUsXZ3FeosK4+31yElVNHnQzgDqUKDB3BF/uiryMVUOSTN6a6Th2PVKwDXtmWWxqH6eCRfUqRfmPoht+D/4sx7vZHnFr7QACiwlYfMvnEDtIm2nrBnkqRXJiEI4M2QHUSWz3/iFmobrchBhwjw//JuAcm3LQo6TCZBS"
 }

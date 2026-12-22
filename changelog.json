@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.445",
+    "date": "2026-12-22",
+    "changes": [
+      "Spraakherkenning bijgewerkt naar whisper.cpp v1.9.6 en de lokale AI-motor naar llama.cpp v1.2.0 (nieuwe APK nodig)"
+    ]
+  },
+  {
     "version": "1.444",
     "date": "2026-12-22",
     "changes": [
