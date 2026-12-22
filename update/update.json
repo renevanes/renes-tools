@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.448",
-  "versionCode": 449,
-  "nativeLevel": 375,
+  "versionName": "1.449",
+  "versionCode": 450,
+  "nativeLevel": 376,
   "web": "index.html",
-  "webSha256": "c2d9a33725c8300270b164afe5a8ac24d2bf67d55c7320860c5d991b73d837f5",
+  "webSha256": "2e8c1565ee120511c5d76316080b1062c0f5b2d6066e1875ef92d3f56b3d3689",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "cfbad523ef7a9095c92f2239105ed9dd26d9639bab581f225cbec0f0f13721f1",
-  "apkBytes": 34640327,
+  "apkSha256": "ab901fedf05e6e9c845ed11ad0f7151314acb5deabe112cc1d46afdc0e528fcb",
+  "apkBytes": 34648519,
   "changelog": [
+    {
+      "version": "1.449",
+      "date": "2026-12-22",
+      "changes": [
+        "Spraak naar tekst: twee nieuwe spraakmodellen om uit te kiezen (met de nieuwe APK), Parakeet (672 MB, snel en met weinig fouten) en Whisper Turbo (574 MB, weinig fouten maar traag); te downloaden bij Instellingen → Modellen of Gesprekken uitschrijven",
+        "Een onderbroken download van een spraakmodel gaat verder waar hij was (Verder bij Modellen); grote spraakmodellen volgen Alleen via wifi"
+      ]
+    },
     {
       "version": "1.448",
       "date": "2026-12-22",
@@ -149,15 +157,8 @@
       "changes": [
         "Onder de motorkap: gedeelde hulpjes (bestanden lezen en schrijven, de backup-map) staan nu in de basis van de app, als voorbereiding op het kiezen van toepassingen; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.429",
-      "date": "2026-12-20",
-      "changes": [
-        "Je andere apps kunnen het zoekmodel van Slim zoeken van Tools gebruiken, zodat het maar één keer op je telefoon staat. Uit te zetten bij Assistent → Instellingen → Slim zoeken."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-449-cfbad523ef7a.apk",
-  "webSig2": "YbjEg+roT11EBIk9JRu9GGg+o1qyH+B85CetAmpUHUsnlUsQPkUmU3Kwne0rWZsQ8RrB2gQOYWrBc+8R8T7/1YJ2+WWaz9wV3oZS2h6pbzkyRC6YCBB/Ifc3WyWD3jC5wMHItPmFjJJ7RWx8Pmx+TyxduLsEl8HRflLW8b6Y9fB8Lm2tqOdOSwN1TkNO541fKxgfaT1bcHZMu4o+vzklywhgz887StlzOWOaZSuNOQDL6U9AsZ0l2eF1ZpRko7knTTFsJmxvgMBs8J3ZuIMxEEMwjWa6GYB6FiwTKzGo+TABr67Y3j018zaGwMTH4c5KVpxXfkw0VKtFlJpZugPVMM7G4wBfYVVxPohTOw9v+HDGVhZv8v0l+wcvJ51TQys6SsQku/vY0mUE6xOZBywF+P/g+VWfWSOGKz8dx38ODpO2BVzHyZjvGiDeJNXur3/oRBscYEF9OJ73rtrP3dz3x+iJvsJH7ItdThB6760jf8Tq9e1QDT2YZM6vGI8g7d5u"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-450-ab901fedf05e.apk",
+  "webSig2": "ETMa5Y5wlGN0FcCCvxSDEEYRNj3tYUVLK7CnDVwqFE92SIs7ICIPNUq7TjACwlALdCGm+S/Ah+iKqFkND+bnySrf50n98zcIFtXAzfvNAmithly+mPnZkjwBbfwxOXEG3XmzZ/XqqLWLbNgYLEa/SM32rcJGLkpyKPQ5AhlQpY+frVt6uoVU33yK9n9IN/0ZtfhnS2Ma0S4q3XeSoqNypZFYO1CwTh73S5fp2D+v04/6Lno2Sc7kStvVVUXSvHSJbKhHKypI0fxInSjvBduIOGTyMbdzJ9L7H6H1G1qmMi+JN89sFoICeIIkXthGF9P9pZmAygjwCdjKtW+k8kliytZ4RsZEzpTacFVwfzwkNqCvkMbmkVtgXAX6fNm46N7w65u8AuEm8ESdQxA8fKuvS5Why5aN9SnIwXFjc7TSF1MqFf1CR9A0hvKKhtiigXAw718waggQq9mf/lirYoTX6uaJfXQTdoydhL8vjLxEYpjAqBhJ4cynjpdu1Z8SGDWy"
 }
