@@ -129,3 +129,12 @@ De kopieerknoppen voor wachtwoord en 2FA blijven onderaan het detailscherm berei
 invoer laat kiezen tussen opslaan, verder bewerken of verwerpen; de kluisvergrendeling gaat altijd voor.
 
 Bij handmatig bijwerken uit KeePass of Bitwarden verschijnt eerst **Bekijk wijzigingen**. Je ziet aantallen voor nieuwe, gewijzigde en verdwenen items en conflicten. Bij gewijzigde items of conflicten noemt Tools de betrokken velden, niet hun inhoud. Pas bij **Toepassen** verandert de lokale kluis; **Annuleren** laat die intact. Automatisch bijwerken op de achtergrond blijft werken zoals ingesteld.
+
+## Naar de browser sturen
+
+Op een item (en bij lang drukken op een rij) staat **Naar de browser sturen**. Kies de gebruikersnaam, het wachtwoord of
+de 2FA-code; Tools opent dan Klembord delen. Koppel daar met de pagina op je computer (QR-code scannen) en tik op
+**Versturen**: na de vraag of de pagina dezelfde controlecode toont, gaat het veld versleuteld en als gevoelige tekst naar
+die browser. Het gaat niet via het klembord van de telefoon. Een 2FA-code wordt pas bij versturen gemaakt, zodat hij nog
+geldig is. Wat klaarstaat blijft hooguit drie minuten in het geheugen en is weg zodra je Klembord delen verlaat of op
+**Niet versturen** tikt.

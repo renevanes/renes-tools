@@ -119,7 +119,8 @@
     "Modules",
     "InlogTerug",
     "Planning",
-    "ModuleHaak"
+    "ModuleHaak",
+    "GevoeligDoorgeven"
   ],
   "play": true
 }

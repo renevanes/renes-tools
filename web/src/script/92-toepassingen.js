@@ -69,7 +69,7 @@ function tpZet(id, aan, naDan){
   });
 }
 /** openTool (snelkoppeling, melding, widget): de tool achter de opdracht ("note:…" = notes); staat die uit, dan eerst de vraag. */
-const TP_OPEN = { note: 'notes', contact: 'contacts', 'auto-rec': 'recorder', 'pdf-share': 'pdf', 'music-now': 'music', 'ai-spreek': 'ai', 'signalen-bron': 'signalen', 'klembord-link': 'klembord' };
+const TP_OPEN = { note: 'notes', contact: 'contacts', 'auto-rec': 'recorder', 'pdf-share': 'pdf', 'music-now': 'music', 'ai-spreek': 'ai', 'signalen-bron': 'signalen', 'klembord-link': 'klembord', 'klembord-ww': 'klembord' };
 function tpOpenUit(n){
   if (typeof n !== 'string' || !tpUit || !tpUit.size) return false;
   const kop = n.split(':')[0], tool = TP_OPEN[kop] || TP_OPEN[n] || (TP_TOOL[kop] || TP_SCHERM[kop] ? kop : kop.split('-')[0]);

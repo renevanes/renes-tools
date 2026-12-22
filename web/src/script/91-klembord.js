@@ -14,9 +14,10 @@ function kbCfg(){
 function kbEnter(name, prev){
   if (name === 'klembord') { kbRender(); kbKlok(true); }
   else if (name === 'klembordset') kbsRender();
-  if (!KB_SCHERMEN.includes(name) && KB_SCHERMEN.includes(prev)) { kbKlok(false); kbCamDicht(); if (kb.st && kb.st.actief) kbStop(); else kbPcDicht(); }
+  if (!KB_SCHERMEN.includes(name) && KB_SCHERMEN.includes(prev)) { kbKlok(false); kbCamDicht(); kbKlaarVergeet(); if (kb.st && kb.st.actief) kbStop(); else kbPcDicht(); }
 }
 function kbWeg(name){ // ook als een slotscherm (tsVoor) het openen onderschept
+  if (!KB_SCHERMEN.includes(name)) kbKlaarVergeet();
   if (!KB_SCHERMEN.includes(name) && kb.st && kb.st.actief) { kbKlok(false); kbCamDicht(); kbStop(); }
 }
 function kbKlok(aan){
@@ -30,8 +31,9 @@ function kbRender(){
   uiLaterScherm('klembord'); // de inhoud staat pas na het eerste openen in het scherm
   const oud = kbOud();
   $('#kb-oud').hidden = !oud;
-  if (oud) { ['#kb-start', '#kb-antwoord', '#kb-sessie'].forEach(s => { $(s).hidden = true; }); return; }
+  if (oud) { ['#kb-start', '#kb-antwoord', '#kb-sessie', '#kb-klaar'].forEach(s => { $(s).hidden = true; }); return; }
   const st = kbLees(), actief = !!st.actief, wacht = actief && st.modus === 'd' && !st.verbonden;
+  kbKlaarRender();
   $('#kb-adres').textContent = st.pagina || '';
   $('#kb-start').hidden = actief;
   $('#kb-antwoord').hidden = !wacht;
@@ -44,6 +46,7 @@ function kbRender(){
 function kbStand(){
   const st = kbLees();
   if (!st.actief) { kbRender(); return; }
+  kbKlaarRender();
   const min = Math.max(1, Math.ceil((st.over || 0) / 60000));
   const via = st.modus === 'd' ? t('rechtstreeks') : t('via {dienst}', { dienst: st.dienst || 'ntfy.sh' });
   const stand = st.verbonden ? t('Verbonden') : st.modus === 'n' && !st.dienstOk ? t('Verbinden met {dienst}…', { dienst: st.dienst || 'ntfy.sh' }) : t('Wacht op de pagina…');
@@ -372,4 +375,47 @@ function kbsBewaar(){
   store.set('klembord', { v: 2, min: parseInt($('#kbs-min').value, 10) || 10, wis: parseInt($('#kbs-wis').value, 10) || 0,
     vanzelf: $('#kbs-vanzelf').classList.contains('on'), stun: $('#kbs-stun').classList.contains('on') });
   kbsRender();
+}
+
+/* ---------- uit de wachtwoordmanager (wens van Rene, #94) ----------
+ * De manager zet een gebruikersnaam, wachtwoord of 2FA-code klaar in het geheugen van Java (GevoeligDoorgeven) en opent
+ * dit scherm. Hier staat alleen wat het is (soort en titel, nooit de tekst zelf); Versturen gaat pas na een tik en een
+ * vraag met de controlecode, en alleen met een verbonden pagina. Weg van dit scherm = het klaargezette veld is weg. */
+const KB_KLAAR_SOORT = { gebruiker: 'Gebruikersnaam', wachtwoord: 'Wachtwoord', code: '2FA-code' };
+function kbKlaar(){ return typeof Android.klembordKlaar === 'function' ? rdJson(Android.klembordKlaar(), null) : null; }
+function kbKlaarVergeet(){ if (typeof Android.klembordKlaarWis === 'function') Android.klembordKlaarWis(); }
+function kbKlaarRender(){
+  const kaart = $('#kb-klaar'); if (!kaart) return;
+  const k = kbKlaar(), st = kb.st || {};
+  kaart.hidden = !k || !KB_KLAAR_SOORT[k.soort];
+  if (kaart.hidden) return;
+  const wat = $('#kb-klaar-wat'); wat.textContent = '';
+  wat.append(t('Klaar om naar de browser te sturen: {soort}', { soort: t(KB_KLAAR_SOORT[k.soort]) }));
+  if (k.titel) { const n = document.createElement('span'); n.setAttribute('translate', 'no'); n.textContent = ' · ' + k.titel; wat.appendChild(n); }
+  const klaar = !!(st.actief && st.verbonden);
+  $('#kb-klaar-hint').textContent = !st.actief ? t('Koppel eerst met de pagina op je computer. Daarna kun je het versturen.')
+    : !klaar ? t('Wacht tot de pagina verbonden is.') : t('Het gaat als gevoelige tekst: op de pagina verborgen tot je het toont.');
+  $('#kb-klaar-stuur').hidden = !klaar;
+}
+function kbKlaarToon(){
+  if (current !== 'klembord') return;
+  const k = kbKlaar();
+  if (!k) { toast(t('Er staat niets meer klaar. Kies het opnieuw in de wachtwoordmanager.')); return; }
+  kbRender();
+  const kaart = $('#kb-klaar'); if (kaart && !kaart.hidden) kaart.scrollIntoView({ block: 'nearest' });
+}
+function kbKlaarWeg(){ kbKlaarVergeet(); kbRender(); toast(t('Niet verstuurd')); }
+function kbKlaarStuur(){
+  const st = kbLees(), k = kbKlaar();
+  if (!k) { toast(t('Er staat niets meer klaar. Kies het opnieuw in de wachtwoordmanager.')); kbRender(); return; }
+  if (!st.actief || !st.verbonden) { toast(t('Nog niet verbonden met de pagina.')); kbRender(); return; }
+  const code = st.controle ? t('Staat controlecode {code} op de pagina? Alleen dan gaat het naar je eigen browser.', { code: st.controle }) : t('Controleer of de pagina op je eigen computer openstaat.');
+  const tweede = st.paginas > 1 ? ' ' + t('Let op: nog een apparaat doet mee met deze sessie.') : '';
+  askConfirm(t('Naar de browser sturen?'), code + tweede, t('Versturen'), () => {
+    const r = rdJson(Android.klembordKlaarStuur(), {}) || {};
+    if (r.ok) { toast(t('Verstuurd naar de browser')); uiTab('#kb-tabs', 'uit'); }
+    else toast(r.fout === 'niet-verbonden' ? t('Nog niet verbonden met de pagina.') : r.fout === 'geen-sessie' ? t('Er is geen verbinding meer.')
+      : r.fout === 'te-lang' ? t('Te lang: hooguit 20.000 tekens per keer.') : t('Er staat niets meer klaar. Kies het opnieuw in de wachtwoordmanager.'));
+    kbRender();
+  });
 }
