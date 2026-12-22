@@ -1,15 +1,31 @@
 {
   "app": "Tools",
-  "versionName": "1.446",
-  "versionCode": 447,
-  "nativeLevel": 373,
+  "versionName": "1.448",
+  "versionCode": 449,
+  "nativeLevel": 375,
   "web": "index.html",
-  "webSha256": "4e758343e3b67892b0767a08f2c0ad211aa677af4c2b9f942a020cf093281c37",
+  "webSha256": "c2d9a33725c8300270b164afe5a8ac24d2bf67d55c7320860c5d991b73d837f5",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "78674f4943ecaaf17a461b13d1355b69ee8a4cd52af0f8dd84b2258ea72fce99",
-  "apkBytes": 34619847,
+  "apkSha256": "cfbad523ef7a9095c92f2239105ed9dd26d9639bab581f225cbec0f0f13721f1",
+  "apkBytes": 34640327,
   "changelog": [
+    {
+      "version": "1.448",
+      "date": "2026-12-22",
+      "changes": [
+        "Assistent: zet een MCP-koppeling (zoals AI Report) aan met de knop boven het invoerveld. Elke vraag in dat gesprek gaat er dan naartoe, zonder dat je de naam noemt, tot je hem uitzet.",
+        "Assistent: opdrachten en vragen over je eigen gegevens blijven ook dan op je telefoon, en een nieuw of opnieuw geopend gesprek begint zonder koppeling."
+      ]
+    },
+    {
+      "version": "1.447",
+      "date": "2026-12-22",
+      "changes": [
+        "Wachtwoordkluis: veel meer instellingen (⋯ → Instellingen), verdeeld over eigen schermen. Kies zelf hoe de lijst sorteert, waarmee hij opent en hoeveel rijen je ziet, hoe een rij eruitziet (hoogte, tekstgrootte, pictogram, wat eronder staat, wat de knop en een tik doen) en wat je in een geopend item ziet",
+        "Wachtwoordkluis: ook instelbaar of de kluis even openblijft als je naar een andere app gaat (standaard gaat hij meteen op slot), hoe een nieuw wachtwoord begint en wanneer een wachtwoord zwak of oud heet"
+      ]
+    },
     {
       "version": "1.446",
       "date": "2026-12-22",
@@ -140,22 +156,8 @@
       "changes": [
         "Je andere apps kunnen het zoekmodel van Slim zoeken van Tools gebruiken, zodat het maar één keer op je telefoon staat. Uit te zetten bij Assistent → Instellingen → Slim zoeken."
       ]
-    },
-    {
-      "version": "1.428",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis heeft er onderdelen bij (voorlezen, snelkoppelingen, een kluis met wachtwoordzin en meer); voorlezen en snelkoppelingen in Tools gebruiken ze al, je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.427",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis is nu stabiel (versie 2.0.0), klaar om in andere apps te gebruiken; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-447-78674f4943ec.apk",
-  "webSig2": "gWwTsDfNmFH8GrWI/lusruj41gG7v53bdtGoTxbZPoU+eFWm2qY6shC0NbodR8pGhawKwIN76QRCStzztGEkbuR2rdHlpeSh0ArDnjjaOI0adlaSR7rLlPAfl+FbmEX/YfzCH4zJk1Cu/Qx9UV4bMNHx8oLn4pyIVwyxOMZxuE6UOfNp6r1LgLv1w6zW8q27FLMQsOMlAlSg0LGkUrJSh7SZxiQlG2xIyL5EeCgj/RhlvcZvVuqGwNz1m2BSLyFmRZjshFNW6vCQD+n/9MmQ7oaBWsHeHD7NF2c88/Cz/bWf1knchfMMl90p6oZ2bi2yncogHza4rjcmmxmc7h75/HCTUcFaqTmlv2ob1qCy+cTYukQNvYxw12c0YNf6+9StjB948XcNy0QU/PQHr5eSedum0R+7As3vtrTEEak4W3HhlH9+OfDPmXAYKbBdYuGgAHftQjDOEDqg70B3XuVUfasuyzSdkrI7G3B7+saGYRtVnIHiycds8s/7mpynOP+h"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-449-cfbad523ef7a.apk",
+  "webSig2": "YbjEg+roT11EBIk9JRu9GGg+o1qyH+B85CetAmpUHUsnlUsQPkUmU3Kwne0rWZsQ8RrB2gQOYWrBc+8R8T7/1YJ2+WWaz9wV3oZS2h6pbzkyRC6YCBB/Ifc3WyWD3jC5wMHItPmFjJJ7RWx8Pmx+TyxduLsEl8HRflLW8b6Y9fB8Lm2tqOdOSwN1TkNO541fKxgfaT1bcHZMu4o+vzklywhgz887StlzOWOaZSuNOQDL6U9AsZ0l2eF1ZpRko7knTTFsJmxvgMBs8J3ZuIMxEEMwjWa6GYB6FiwTKzGo+TABr67Y3j018zaGwMTH4c5KVpxXfkw0VKtFlJpZugPVMM7G4wBfYVVxPohTOw9v+HDGVhZv8v0l+wcvJ51TQys6SsQku/vY0mUE6xOZBywF+P/g+VWfWSOGKz8dx38ODpO2BVzHyZjvGiDeJNXur3/oRBscYEF9OJ73rtrP3dz3x+iJvsJH7ItdThB6760jf8Tq9e1QDT2YZM6vGI8g7d5u"
 }

@@ -954,21 +954,30 @@ final class WachtwoordKluis {
     // ---------- generator ----------
 
     static final String LETTERS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ", CIJFERS = "23456789", TEKENS = "!#$%&*+-=?@_";
+    /** Leestekens die bijna elke website aanneemt, en de tekens die op elkaar lijken (alleen als Rene ze wil). */
+    static final String TEKENS_EENVOUDIG = "-_.!", LETTERS_LIJKEND = "lIO", CIJFERS_LIJKEND = "01";
 
-    /** Een willekeurig wachtwoord; van elke gekozen soort minstens één teken. Zonder tekens die op elkaar lijken (0/O, 1/l/I). */
     static final int MIN_LENGTE = 8, MAX_LENGTE = 64;
 
+    /** Een willekeurig wachtwoord zonder tekens die op elkaar lijken (0/O, 1/l/I). */
     static String genereer(int lengte, boolean cijfers, boolean tekens, Random r) {
+        return genereer(lengte, cijfers, tekens ? TEKENS : "", false, r);
+    }
+
+    /** Een willekeurig wachtwoord; van elke gekozen soort minstens één teken. {@code leestekens} leeg = zonder. */
+    static String genereer(int lengte, boolean cijfers, String leestekens, boolean lijkend, Random r) {
+        final String cijferSet = lijkend ? CIJFERS + CIJFERS_LIJKEND : CIJFERS;
+        final boolean tekens = !leestekens.isEmpty();
         lengte = Math.max(MIN_LENGTE, Math.min(MAX_LENGTE, lengte));
-        String alles = LETTERS + (cijfers ? CIJFERS : "") + (tekens ? TEKENS : "");
+        String alles = LETTERS + (lijkend ? LETTERS_LIJKEND : "") + (cijfers ? cijferSet : "") + leestekens;
         char[] uit = new char[lengte];
         for (int n = 0; n < 100; n++) {
             boolean cijfer = false, teken = false, klein = false, groot = false;
             for (int i = 0; i < lengte; i++) {
                 char c = alles.charAt(r.nextInt(alles.length()));
                 uit[i] = c;
-                if (CIJFERS.indexOf(c) >= 0) cijfer = true;
-                else if (TEKENS.indexOf(c) >= 0) teken = true;
+                if (cijferSet.indexOf(c) >= 0) cijfer = true;
+                else if (leestekens.indexOf(c) >= 0) teken = true;
                 else if (Character.isLowerCase(c)) klein = true;
                 else groot = true;
             }
