@@ -765,29 +765,37 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
 1. Tekst van buiten in de interface: `web/src/script` in delen van ongeveer tien scriptbestanden, en `web/start.html`.
 2. Brugfuncties, per bestand: `MainActivity` en de `*Bridge.java`-klassen, de brug `Android` van de skin (`HomeActivity`),
    `BrBrug` en `FrBrug`.
-3. Vensters met websites van buiten: `BankLinkActivity`, `FacturenRun`, `FacturenActivity`, `NieuwsInlogActivity`,
-   `NieuwsCookiesActivity`; en de WebView-instellingen van alle vensters.
+3. Vensters met websites van buiten: `BankLinkActivity`, `BetaalLinkActivity`, `FacturenRun`, `FacturenActivity`,
+   `NieuwsInlogActivity` (met het videoscript `NieuwsVideo`), `NieuwsCookiesActivity`, `VeiligOpenenActivity`; en de
+   WebView-instellingen van alle vensters.
 4. Onderdelen die andere apps kunnen aanroepen: geëxporteerde activities, ontvangers, diensten en providers, intent-filters
    (ook gedeelde tekst en `content://` die binnenkomt), `PendingIntent`-vlaggen, de meldingenlezer, de
-   toegankelijkheidsdiensten (`AutoA11y`, `CallRecordingAccess`), apparaatbeheer (`GebruikAdmin`), de VPN-dienst.
+   toegankelijkheidsdiensten (`AutoA11y`, `CallRecordingAccess`), apparaatbeheer (`GebruikAdmin`), de VPN-dienst;
+   ook `EmbedAanbieder` (kern), `DocOpenActivity`, `VeiligDeelActivity`, `PakketDeelActivity` en `KlembordLinkActivity`.
 5. Koppelingen, lokale servers en VPN-code: OAuth-terugkeer (`Spotify`, `FacturenDrive`, `McpAuth`: state en PKCE), servers op
    127.0.0.1 (`Timeshift` en andere; elke app op de telefoon kan die bereiken), `WgDevice`/`WgCrypto`/`WgConfig` en
    `OvpnDevice`/`OvpnCrypto`/`OvpnConfig`. Een server op 127.0.0.1 geeft alleen iets met een onraadbaar token in het
    adres (`Timeshift`) of de state (de terugkeer na inloggen), en leest elke vraag met één eindtijd voor de hele vraag
    (`InlogTerug.Termijn`; `InlogTerug.wacht` ook met één eindtijd voor het geheel; gedeeld door Spotify, Google en MCP). Tests: `TimeshiftTest`, `InlogTerugTest`.
+   Ook de Servercontrole-VPN (`DnsWacht`, `DnsWachtTunnel`) en Klembord delen (`Klembord`, `KlembordBridge`,
+   `KlembordLinkActivity`).
 6. Netwerk: certificaten, wat de app naar buiten stuurt (klopt met het privacybeleid), downloads met vaste SHA-256, vaste
    adressen via https. `usesCleartextTraffic` staat bewust aan: radiozenders, podcasts en apparaten in het thuisnetwerk
    gebruiken http naar adressen die Rene kiest.
-7. Opslag, sleutels en backups: `Secure.deviceKey`, de kluis, VPN-sleutels, wachtwoorden, de Android-backupregels
+7. Opslag, sleutels en backups: `Secure.deviceKey`, de kluis, VPN-sleutels, wachtwoorden (de Wachtwoordkluis:
+   `WachtwoordKluis`, `BitwardenLocal`, `BitwardenReplica`, `BitwardenKluis`), de Android-backupregels
    (`app/res/xml/*backup*`, `*data_rules*`), logs, cache en exports; backups terugzetten (`.rtb`, Toolgegevens: zip slip,
    `FILE_SKIP`).
-8. Slot, assistent en automatiseringen: `Lock` (kern), `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`; tekst
+8. Slot, assistent en automatiseringen: `Lock` (kern), `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`,
+   het slot van de wachtwoordmanager (`WachtwoordenActivity`, `WachtwoordVrijgave`); tekst
    van buiten (sms, meldingen, nieuws, websites) die het taalmodel als opdracht kan lezen (`AiActions`, `AiMemory`), en de
    triggers en acties van `Auto`.
 9. Updates en publiceren: `Updater` en `WebUpdateStore` (kern; handtekeningen), `App.updateGegevens`, `publish.sh`, `tools/publicatie-*.sh`,
    `tools/check-publish-source.sh`, alle workflows (rechten, `pull_request_target`, omgeving `publiceren`, vastgezette
    Actions), en de pagina `docs/klembord/` van Klembord delen (zie de beveiligingslijst).
-10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen; hoe de app
+10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen, KeePass-
+    en Bitwarden-bestanden (`KeePassInvoer`, `KeePassKdb`, `BitwardenExport`), Office en e-mail in de Documentlezer, paden
+    in Bestanden (`Bestanden.binnen`, `BeeldReeks`); hoe de app
     bestanden aan `tools/llm/llm.cpp`, whisper en de OCR (Tesseract, Leptonica, libpng, libjpeg) doorgeeft.
 
 **Kwetsbaarheden en de openbare repository.** Ook een branch, een diff, de logs van Actions en testnamen zijn openbaar.
