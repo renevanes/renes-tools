@@ -6,7 +6,7 @@
 name: Telefoontest
 
 on:
-  # Op main roept Volledige controle (2x per dag) deze workflow aan, niet meer elke publicatie.
+  # Op main roept Volledige controle (3x per dag) deze workflow aan, niet meer elke publicatie.
   pull_request:
     paths: ['app/**', 'kern/**', 'web/**', 'build.sh', 'setup-tools.sh', 'tests/telefoon/**', '.github/workflows/telefoontest.yml']
   workflow_dispatch:

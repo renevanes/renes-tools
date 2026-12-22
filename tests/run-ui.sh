@@ -92,7 +92,7 @@ case ${UI_ALLEEN:-} in
     if [ "${#VT[@]}" -ge 4 ]; then TESTS=("${VT[@]}"); echo "Alleen de versietests: ${#TESTS[@]} interfacetests"
     else echo "Te weinig versietests gevonden (${#VT[@]}): alle interfacetests"; fi ;;
   vangnet)
-    # Het vangnet bij elke publicatie (keuze van Rene, 19-12-2026; de rest 2x per dag in Volledige controle): de app
+    # Het vangnet bij elke publicatie (keuze van Rene, 19-12-2026; de rest 3x per dag in Volledige controle): de app
     # start (prestaties), de skin start, en versie en updates werken (zodat een fout vanzelf weer weg te publiceren is).
     VN=(prestaties st start updatelijst update-voortgang update-vanzelf licentie)
     TESTS=(); for n in "${VN[@]}"; do [ -f "tests/ui/$n.test.js" ] || { echo "Vangnettest $n ontbreekt"; exit 1; }; TESTS+=("tests/ui/$n.test.js"); done

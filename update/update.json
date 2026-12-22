@@ -1,15 +1,29 @@
 {
   "app": "Tools",
-  "versionName": "1.443",
-  "versionCode": 444,
-  "nativeLevel": 371,
+  "versionName": "1.445",
+  "versionCode": 446,
+  "nativeLevel": 372,
   "web": "index.html",
-  "webSha256": "e37be1fa8a47868617d791ca8968d99cf4a32b3b3c997129fe26600b1b38d9b8",
+  "webSha256": "075e7f1873dccf56af9d07cc45bd8233fb6a9dc4a9cb374c1b41e65673f34aab",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "a17fb086ce46eaa940e1533ca96d513e56bd38616f1300528c40cfa0a831848b",
-  "apkBytes": 34206151,
+  "apkSha256": "7817daa399d192cbd252d0bf1a66d53eb39afdd712ad7e2b8e727dd3f26af109",
+  "apkBytes": 34615751,
   "changelog": [
+    {
+      "version": "1.445",
+      "date": "2026-12-22",
+      "changes": [
+        "Spraakherkenning bijgewerkt naar whisper.cpp v1.9.6 en de lokale AI-motor naar llama.cpp v1.2.0 (nieuwe APK nodig)"
+      ]
+    },
+    {
+      "version": "1.444",
+      "date": "2026-12-22",
+      "changes": [
+        "De podcastspeler kun je nu zelf indelen: open de speler en kies ⋯ → Speler indelen (of Podcasts → Instellingen → Speler indelen). Sleep knoppen naar links, rechts of een andere rij, haal ze weg of zet er nieuwe bij (Avondmodus, Vanaf het begin, Delen en meer), verplaats of verberg onderdelen zoals de hoes, en kies grotere knoppen of een voorbeeld zoals Met één hand."
+      ]
+    },
     {
       "version": "1.443",
       "date": "2026-12-21",
@@ -139,22 +153,8 @@
       "changes": [
         "Onder de motorkap: de gedeelde basis kan nu ook zelf de updatelijst ondertekenen en zijn interface leveren; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.425",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis is klaar om ook in andere apps te gebruiken; je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.424",
-      "date": "2026-12-20",
-      "changes": [
-        "Achter de schermen: het foutlogboek, de statistieken, Diagnose en Melden horen nu bij de gedeelde basis (kern 1.5.0); ze werken precies zoals eerst."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-444-a17fb086ce46.apk",
-  "webSig2": "nff6Fe8aVc7txSA2tfisrWEopTBMmsYa5fw8z2OkM+fDisfvnnKxeiPOQdZ7bJuUtb3UfAh0ga99jy7u9DVI17ytsiUaDxek9lioCAw/nkNr58QBR3dmYqN2uSPl560++Fwc0M7qnKedBHdMdsAqYNbwc2GIR3nQEIOPHXKgNwLGZXxobc+wP/P/zoANmqPNiY8ks+7HuQj2eQIOL+8XqalYl8QVPM6B8+f7H4Rx8VX2J4fzVXxdb/YwrTf2bxoOzMfHALBPvSmWMw9pbP8L2UhhFNOoUSlU8IKhqF92q6mOE7+qVtQ0lcx08E9DCU/JhJZRd+ksP+EOkgk2BmN7uWKmKe/Bbdd3Djk18CyL+RiYWGGYY9ghvAxj9osd69tnldb5B1uxsqEkKRE8XG5LWhucyc+ib8miPDwfp2qFLyfPtZq4/hYC1MRrAq26jkSrQVm1RTuaBpWv/Rs98u/od319LuArTl3Wf+HR0WkE+LCxWvS/5BJCYw4L3t1DdFsT"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-446-7817daa399d1.apk",
+  "webSig2": "RjDWSF1mp1JhoUj6DfpNGQP1tfbwmHqUqD8vK+bDDp7CtIubD4/t8B+XHDfUMTD6BrNRWKzgf+jEdK0S9uamWZopUG9lz6VMbw8IzQIX5UQvM2jJ0Gexl4qboyvkUKf72ItrsWH6YupScPjUWMR7XnZzslOgIn5oXAgySp5oNekou+/uPADol5QLyHhCXbEVdTRWcnT51oyE3YR+YhQB4X1ynEhfG4boLQvqWdZt8ivlK7zJTUVGcDuBdjk6s2H1ywSoqn+md7pcwhzcCib14qlRs30VjLsoZKaH6lgq6vZy9Rve7g/5HNnd32WY6RHsqqXWNJ0ukWSYgxGQeFZ9fS6r9cE1NoUsXZ3FeosK4+31yElVNHnQzgDqUKDB3BF/uiryMVUOSTN6a6Th2PVKwDXtmWWxqH6eCRfUqRfmPoht+D/4sx7vZHnFr7QACiwlYfMvnEDtIm2nrBnkqRXJiEI4M2QHUSWz3/iFmobrchBhwjw//JuAcm3LQo6TCZBS"
 }
