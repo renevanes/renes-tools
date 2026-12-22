@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '5 5 * * 1'   # maandag 05:05 UTC, na Dependabot en de scan, vóór het onderhoud door de agent (07:22 Amsterdam)
   workflow_dispatch:
-  workflow_run:             # na elke beveiligingsscan op main (ook die in Volledige controle, 2x per dag), zodat het
+  workflow_run:             # na elke beveiligingsscan op main (ook die in Volledige controle, 3x per dag), zodat het
     workflows: ["Beveiligingsscan", "Volledige controle"]   # issue de actuele meldingen toont
     types: [completed]
     branches: [main]

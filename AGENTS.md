@@ -30,7 +30,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   zeggen dat hij nodig is.
 - **Kwaliteit gaat voor snelheid:** alle tests en een onafhankelijke review bij elke wijziging (zie het stappenplan).
   Alle tests draaien op je branch (Bouwen en testen); bij het publiceren alleen bouwen, Java-tests en een vangnet, en de
-  emulators en de rest 2x per dag in Volledige controle (keuze van Rene, 19-12-2026).
+  emulators en de rest 3x per dag in Volledige controle (keuze van Rene, 19-12-2026).
 - **Onderweg gevonden:** een kleine, verwante fout of verbetering in hetzelfde onderdeel neem je mee en noem je in het
   bericht. Een groter idee wordt een voorstel (issue `voorstel`), niet stilletjes gebouwd.
 - **Veel tegelijk:** alles loopt naast elkaar; een fout die Rene nu hindert gaat voor een nieuwe functie.
@@ -552,8 +552,8 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
   **Bouwen en testen** draait op elke branch behalve main, en bij een pull request alleen de snelle controles (het
   bouwen en testen gebeurt al bij de push van de branch; een fork wel helemaal).
-  **Volledige controle** (`volledige-controle.yml`, 2x per dag op main, ±06:20 en ±17:20 Amsterdam, of met de hand; keuze
-  van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige gebruiker", wijzigingen sneller live): Bouwen en
+  **Volledige controle** (`volledige-controle.yml`, 3x per dag op main, gepland om 02:23, 11:23 en 19:23 Amsterdam (GitHub start
+  geplande runs vaak uren later; keuze van Rene, 22-12-2026), of met de hand; keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige gebruiker", wijzigingen sneller live): Bouwen en
   testen (alle Java- en interfacetests), Telefoontest, Play-controle en Beveiligingsscan op de nieuwste main, alleen als main sinds de laatste geslaagde
   controle veranderde (wens van Rene; met de hand altijd). Publiceren
   draait die niet meer bij elke push (zie "Tegelijk werken met andere agents"). Faalt er iets, dan komt het in het issue
@@ -605,7 +605,7 @@ ruime tijdslimiet; lees daarna het logbestand na in plaats van te gokken.
    samenvoegen) (`git -c push.negotiate=true push -u origin <branch>`) tot `Bouwen en testen` voor precies die
    samenvoegcommit groen is (`gh api "repos/renevanes/renes-tools/actions/runs?branch=<branch>&per_page=10" --jq
    '.workflow_runs[]|[.name,.head_sha[0:7],.status,.conclusion]|@tsv'`, vergelijk met `git rev-parse --short HEAD`).
-   Die bouwt de APK (met een testsleutel) en draait de Java- en interfacetests; de emulators draaien 2x per dag in Volledige controle.
+   Die bouwt de APK (met een testsleutel) en draait de Java- en interfacetests; de emulators draaien 3x per dag in Volledige controle.
 10. **Naar main:** `git push origin HEAD:main`. Geweigerd omdat main verder is: opnieuw samenvoegen, de tests van je
     eigen onderwerp, en weer pushen (zonder nieuwe wachtronde: Publiceren bouwt en test de samengevoegde bron opnieuw, Volledige controle helemaal). **Geweigerd door de sessie
     zelf** (een toestemming of controle van de omgeving van de agent, niet door GitHub): niet omzeilen. Open dan een pull
@@ -626,7 +626,7 @@ publiceren (testen, bouwen, ondertekenen) doet GitHub, één tegelijk. Meerdere 
   alle interfacetests: in de taak publiceren bouwt `publish.sh`, draait alle Java-tests en een vangnet van
   interfacetests (`PUBLICEREN_UI=vangnet` → `run-ui.sh` met `UI_ALLEEN=vangnet`: de app en de skin starten, versie en
   updates werken, zodat een fout vanzelf weer weg te publiceren is), en publiceert. Alles draaide al op je branch
-  (Bouwen en testen); de emulators, Play en CodeQL draaien 2x per dag in Volledige controle. ±4 minuten.
+  (Bouwen en testen); de emulators, Play en CodeQL draaien 3x per dag in Volledige controle. ±4 minuten.
 - **De taak publiceren gaat één tegelijk**, in de wachtrij van GitHub Actions (`concurrency: publiceren`,
   `queue: max`, tot 100 wachtenden; geen wachtende wordt afgebroken). Daarbinnen bewaakt het publicatieslot (branch
   `publiceren-slot`, `tools/publicatie-slot.sh`) dat er nooit twee tegelijk naar main pushen.
@@ -765,29 +765,37 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
 1. Tekst van buiten in de interface: `web/src/script` in delen van ongeveer tien scriptbestanden, en `web/start.html`.
 2. Brugfuncties, per bestand: `MainActivity` en de `*Bridge.java`-klassen, de brug `Android` van de skin (`HomeActivity`),
    `BrBrug` en `FrBrug`.
-3. Vensters met websites van buiten: `BankLinkActivity`, `FacturenRun`, `FacturenActivity`, `NieuwsInlogActivity`,
-   `NieuwsCookiesActivity`; en de WebView-instellingen van alle vensters.
+3. Vensters met websites van buiten: `BankLinkActivity`, `BetaalLinkActivity`, `FacturenRun`, `FacturenActivity`,
+   `NieuwsInlogActivity` (met het videoscript `NieuwsVideo`), `NieuwsCookiesActivity`, `VeiligOpenenActivity`; en de
+   WebView-instellingen van alle vensters.
 4. Onderdelen die andere apps kunnen aanroepen: geëxporteerde activities, ontvangers, diensten en providers, intent-filters
    (ook gedeelde tekst en `content://` die binnenkomt), `PendingIntent`-vlaggen, de meldingenlezer, de
-   toegankelijkheidsdiensten (`AutoA11y`, `CallRecordingAccess`), apparaatbeheer (`GebruikAdmin`), de VPN-dienst.
+   toegankelijkheidsdiensten (`AutoA11y`, `CallRecordingAccess`), apparaatbeheer (`GebruikAdmin`), de VPN-dienst;
+   ook `EmbedAanbieder` (kern), `DocOpenActivity`, `VeiligDeelActivity`, `PakketDeelActivity` en `KlembordLinkActivity`.
 5. Koppelingen, lokale servers en VPN-code: OAuth-terugkeer (`Spotify`, `FacturenDrive`, `McpAuth`: state en PKCE), servers op
    127.0.0.1 (`Timeshift` en andere; elke app op de telefoon kan die bereiken), `WgDevice`/`WgCrypto`/`WgConfig` en
    `OvpnDevice`/`OvpnCrypto`/`OvpnConfig`. Een server op 127.0.0.1 geeft alleen iets met een onraadbaar token in het
    adres (`Timeshift`) of de state (de terugkeer na inloggen), en leest elke vraag met één eindtijd voor de hele vraag
    (`InlogTerug.Termijn`; `InlogTerug.wacht` ook met één eindtijd voor het geheel; gedeeld door Spotify, Google en MCP). Tests: `TimeshiftTest`, `InlogTerugTest`.
+   Ook de Servercontrole-VPN (`DnsWacht`, `DnsWachtTunnel`) en Klembord delen (`Klembord`, `KlembordBridge`,
+   `KlembordLinkActivity`).
 6. Netwerk: certificaten, wat de app naar buiten stuurt (klopt met het privacybeleid), downloads met vaste SHA-256, vaste
    adressen via https. `usesCleartextTraffic` staat bewust aan: radiozenders, podcasts en apparaten in het thuisnetwerk
    gebruiken http naar adressen die Rene kiest.
-7. Opslag, sleutels en backups: `Secure.deviceKey`, de kluis, VPN-sleutels, wachtwoorden, de Android-backupregels
+7. Opslag, sleutels en backups: `Secure.deviceKey`, de kluis, VPN-sleutels, wachtwoorden (de Wachtwoordkluis:
+   `WachtwoordKluis`, `BitwardenLocal`, `BitwardenReplica`, `BitwardenKluis`), de Android-backupregels
    (`app/res/xml/*backup*`, `*data_rules*`), logs, cache en exports; backups terugzetten (`.rtb`, Toolgegevens: zip slip,
    `FILE_SKIP`).
-8. Slot, assistent en automatiseringen: `Lock` (kern), `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`; tekst
+8. Slot, assistent en automatiseringen: `Lock` (kern), `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`,
+   het slot van de wachtwoordmanager (`WachtwoordenActivity`, `WachtwoordVrijgave`); tekst
    van buiten (sms, meldingen, nieuws, websites) die het taalmodel als opdracht kan lezen (`AiActions`, `AiMemory`), en de
    triggers en acties van `Auto`.
 9. Updates en publiceren: `Updater` en `WebUpdateStore` (kern; handtekeningen), `App.updateGegevens`, `publish.sh`, `tools/publicatie-*.sh`,
    `tools/check-publish-source.sh`, alle workflows (rechten, `pull_request_target`, omgeving `publiceren`, vastgezette
    Actions), en de pagina `docs/klembord/` van Klembord delen (zie de beveiligingslijst).
-10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen; hoe de app
+10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen, KeePass-
+    en Bitwarden-bestanden (`KeePassInvoer`, `KeePassKdb`, `BitwardenExport`), Office en e-mail in de Documentlezer, paden
+    in Bestanden (`Bestanden.binnen`, `BeeldReeks`); hoe de app
     bestanden aan `tools/llm/llm.cpp`, whisper en de OCR (Tesseract, Leptonica, libpng, libjpeg) doorgeeft.
 
 **Kwetsbaarheden en de openbare repository.** Ook een branch, een diff, de logs van Actions en testnamen zijn openbaar.
@@ -809,7 +817,7 @@ Dit gaat grotendeels vanzelf; een agent doet wekelijks (maandagochtend) het deel
 **Vanzelf (GitHub):**
 - **Dependabot** (`.github/dependabot.yml`) opent elke maandag één pull request met updates van de GitHub Actions.
   Die worden niet vanzelf samengevoegd: dezelfde Actions draaien in `publiceren.yml` naast de ondertekeningssleutel.
-- **Beveiligingsscan** (`beveiligingsscan.yml`): CodeQL op Java, JavaScript en C++ (`tools/llm/llm.cpp`) 2x per dag op main (in
+- **Beveiligingsscan** (`beveiligingsscan.yml`): CodeQL op Java, JavaScript en C++ (`tools/llm/llm.cpp`) 3x per dag op main (in
   Volledige controle), bij pull requests die `app/`, `web/` of `tools/llm/` veranderen, en wekelijks. Bouwen en testen draait ook shellcheck op alle scripts. Meldingen staan onder Security → Code scanning. (GitHub's
   "default setup" van CodeQL moet uit staan, anders botst die met deze workflow.)
 - **Onderhoud** (`onderhoud.yml`, maandag): `.github/scripts/onderhoud-controle.py` vergelijkt de meegeleverde
@@ -1060,7 +1068,7 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
    ook niet (bij "alleen de geteste bron" kan die versie ouder werk bevatten dan het jouwe). Gepubliceerd = je commit
    zit in de laatste versie: `git fetch origin && git merge-base --is-ancestor <jouw commit> "$(git log -1 --format=%H origin/main -- update/update.json)"`. Dat geldt
    voor werk aan de app (`app/`, `web/`, `tools/`, `build.sh`); alleen documentatie, tests of workflows komt zonder nieuwe versie op main.
-   De emulators en alle interfacetests draaien niet bij elke push maar 2x per dag (Volledige controle); kijk na je
+   De emulators en alle interfacetests draaien niet bij elke push maar 3x per dag (Volledige controle); kijk na je
    publicatie of daar een issue "Volledige controle: mislukt" over jouw onderwerp open staat. Mislukte hij buiten je wijziging om, start hem dan zelf
    opnieuw ("Altijd zelf publiceren") en wacht tot er een versie is. Groeit de APK meer dan 10%, dan
    weigert Publiceren: nooit omzeilen, maar Rene vragen Publiceren met de hand te starten met `allow_grow`, met de reden
