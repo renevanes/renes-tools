@@ -59,6 +59,9 @@ final class WachtwoordKluis {
     final List<Item> prullenbak = new ArrayList<>();
     /** Instellingen (WachtwoordInstellingen): dagen in de prullenbak en hoeveel eerdere versies per item. */
     int dagen = WachtwoordInstellingen.DAGEN_STD, maxVersies = WachtwoordInstellingen.VERSIES_STD;
+    /** Herstelcodes van de authenticator ({@link WachtwoordHerstel}): de sleutel van het herstelbestand en per code een
+     *  versleutelde kopie daarvan, nooit de codes zelf. null = nog niet gemaakt. */
+    JSONObject herstel;
     /** Hoeveel er bij {@link #laad} uit de prullenbak definitief weg ging (dan moet de kluis bewaard worden). */
     int opgeruimd;
     static final long DAG = 86_400_000L;
@@ -90,6 +93,9 @@ final class WachtwoordKluis {
         /** Eigen ordening (telt niet als aanpassing van een item uit een bron): favoriet en map. */
         boolean favoriet;
         String map = "";
+        /** Herstelcodes die een website gaf (één per regel, gebruikt = met {@link #GEBRUIKT} ervoor). Staan alleen in Tools:
+         *  geen aanpassing van een item uit een bron, en een bron raakt ze nooit aan. */
+        String codes = "";
         /** De map die de bron het laatst gaf: zolang {@link #map} gelijk is, volgt de map de bron (anders koos Rene zelf). */
         String bronMap = "";
         /** Sinds wanneer dit wachtwoord zo is (0 = onbekend); voor de gezondheidscheck. */
@@ -111,9 +117,70 @@ final class WachtwoordKluis {
             k.websites = new ArrayList<>(websites); k.gemaakt = gemaakt; k.gewijzigd = gewijzigd;
             k.bron = bron; k.bronId = bronId; k.vinger = vinger; k.eigen = eigen; k.conflict = conflict == null ? null : conflict.kopie();
             k.favoriet = favoriet; k.map = map; k.bronMap = bronMap; k.wwSinds = wwSinds; k.herkomst = herkomst;
-            k.versies = new ArrayList<>(versies); k.verwijderd = verwijderd; k.reden = reden;
+            k.versies = new ArrayList<>(versies); k.verwijderd = verwijderd; k.reden = reden; k.codes = codes;
             return k;
         }
+    }
+
+    /** Voor een herstelcode die al gebruikt is. */
+    static final String GEBRUIKT = "✓ ";
+    static final int MAX_CODES = 4096;
+
+    /** Herstelcodes netjes: per regel één, zonder lege regels of spaties eromheen. */
+    static String schoneCodes(String s) {
+        StringBuilder b = new StringBuilder();
+        for (String regel : (s == null ? "" : s).split("[\\r\\n]+")) {
+            String t = regel.trim();
+            boolean op = t.startsWith(GEBRUIKT.trim());
+            if (op) t = t.substring(GEBRUIKT.trim().length()).trim();
+            if (t.isEmpty()) continue;
+            if (op) t = GEBRUIKT + t;
+            if (b.length() + t.length() + 1 > MAX_CODES) break;
+            if (b.length() > 0) b.append('\n');
+            b.append(t);
+        }
+        return b.toString();
+    }
+
+    /** De regels van {@link Item#codes}. */
+    static List<String> codeRegels(String codes) {
+        List<String> uit = new ArrayList<>();
+        for (String r : codes.split("\n")) if (!r.isEmpty()) uit.add(r);
+        return uit;
+    }
+
+    /** Hoeveel herstelcodes nog niet gebruikt zijn. */
+    static int codesOver(String codes) {
+        int n = 0;
+        for (String r : codeRegels(codes)) if (!r.startsWith(GEBRUIKT)) n++;
+        return n;
+    }
+
+    /** Herstelcodes van een website bewaren (telt niet als aanpassing van een item uit een bron; wel een eerdere versie). */
+    boolean zetCodes(String id, String codes, long nu) {
+        Item i = zoek(id);
+        String n = schoneCodes(codes);
+        if (i == null || i.codes.equals(n)) return false;
+        versieVan(i, nu, DOOR_ZELF);
+        i.codes = n; i.gewijzigd = nu;
+        return true;
+    }
+
+    /** Eén herstelcode (regel {@code nr}) gebruikt of toch niet. Geen eerdere versie: er gaat niets verloren. */
+    boolean codeGebruikt(String id, int nr, boolean gebruikt) {
+        Item i = zoek(id);
+        if (i == null) return false;
+        List<String> l = codeRegels(i.codes);
+        if (nr < 0 || nr >= l.size() || l.get(nr).startsWith(GEBRUIKT) == gebruikt) return false;
+        l.set(nr, gebruikt ? GEBRUIKT + l.get(nr) : l.get(nr).substring(GEBRUIKT.length()));
+        i.codes = schoneCodes(join(l));
+        return true;
+    }
+
+    private static String join(List<String> l) {
+        StringBuilder b = new StringBuilder();
+        for (String x : l) { if (b.length() > 0) b.append('\n'); b.append(x); }
+        return b.toString();
     }
 
     WachtwoordKluis kopieVoorImport() {
@@ -122,6 +189,7 @@ final class WachtwoordKluis {
         for (Item i : prullenbak) k.prullenbak.add(i.kopie());
         k.weg.addAll(weg); k.kpMappen = kpMappen; k.eigenMappen.addAll(eigenMappen);
         k.hernoemd.putAll(hernoemd); k.dagen = dagen; k.maxVersies = maxVersies; k.opgeruimd = opgeruimd;
+        k.herstel = herstel; // wordt na het maken nooit veranderd, alleen vervangen
         return k;
     }
 
@@ -134,7 +202,7 @@ final class WachtwoordKluis {
         if (!oud.wachtwoord.equals(nieuw.wachtwoord)) uit.add(en ? "password" : "wachtwoord");
         if (!oud.notitie.equals(nieuw.notitie)) uit.add(en ? "note" : "notitie");
         if (!oud.websites.equals(nieuw.websites)) uit.add(en ? "websites" : "websites");
-        if (!oud.totp.equals(nieuw.totp)) uit.add("2FA");
+        if (!nieuw.totp.isEmpty() && !oud.totp.equals(nieuw.totp)) uit.add("2FA"); // een bron zonder sleutel wist hem niet
         if (!oud.map.equals(nieuw.map)) uit.add(en ? "folder" : "map");
         return uit;
     }
@@ -169,6 +237,7 @@ final class WachtwoordKluis {
         o.put("soort", i.soort).put("titel", i.titel).put("gebruiker", i.gebruiker).put("wachtwoord", i.wachtwoord)
                 .put("notitie", i.notitie).put("websites", new JSONArray(i.websites));
         if (!i.totp.isEmpty()) o.put("totp", i.totp);
+        if (!i.codes.isEmpty()) o.put("codes", i.codes);
         return o;
     }
 
@@ -180,6 +249,7 @@ final class WachtwoordKluis {
         i.notitie = kap(o.optString("notitie", ""), MAX_NOTITIE);
         i.websites = sites(o.optJSONArray("websites"));
         i.totp = kap(o.optString("totp", ""), Totp.MAX_TEKST);
+        i.codes = schoneCodes(o.optString("codes", ""));
     }
 
     String json() {
@@ -187,8 +257,10 @@ final class WachtwoordKluis {
             JSONArray a = new JSONArray(), pb = new JSONArray();
             for (Item i : items) a.put(itemJson(i));
             for (Item i : prullenbak) pb.put(itemJson(i).put("verwijderd", i.verwijderd).put("reden", i.reden));
-            return new JSONObject().put("format", FORMAT).put("items", a).put("prullenbak", pb).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen)
-                    .put("mappen", new JSONArray(new ArrayList<>(eigenMappen))).put("hernoemd", new JSONObject(hernoemd)).toString();
+            JSONObject uit = new JSONObject().put("format", FORMAT).put("items", a).put("prullenbak", pb).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen)
+                    .put("mappen", new JSONArray(new ArrayList<>(eigenMappen))).put("hernoemd", new JSONObject(hernoemd));
+            if (herstel != null) uit.put("herstel", herstel);
+            return uit.toString();
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
@@ -279,6 +351,8 @@ final class WachtwoordKluis {
             String sleutel = it.next(), van = schoneMap(sleutel), naar = schoneMap(hn.optString(sleutel, ""));
             if (!van.isEmpty()) k.hernoemd.put(van.toLowerCase(Locale.ROOT), naar);
         }
+        JSONObject hs = root.optJSONObject("herstel");
+        if (WachtwoordHerstel.goedeStaat(hs)) k.herstel = hs;
         JSONArray w = root.optJSONArray("weg");
         for (int n = 0; w != null && n < w.length() && n < MAX_ITEMS; n++) {
             String s = w.optString(n, "");
@@ -526,17 +600,37 @@ final class WachtwoordKluis {
             items.add(nieuw);
             return;
         }
-        boolean anders = !velden(oud, nieuw);
-        if (anders) versieVan(oud, nu, door);
+        nieuw.codes = schoneCodes(nieuw.codes);
+        boolean anders = !velden(oud, nieuw), codes = !oud.codes.equals(nieuw.codes);
+        // Alleen een 2FA-sleutel erbij: dat is een aanvulling, het item blijft zijn bron volgen (die wist hem nooit).
+        boolean aanvulling = oud.totp.isEmpty() && zonderTotp(oud, nieuw);
+        if (anders || codes) versieVan(oud, nu, door);
+        oud.codes = nieuw.codes;
         if (!oud.wachtwoord.equals(nieuw.wachtwoord)) oud.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
         oud.favoriet = nieuw.favoriet; oud.map = schoneMap(nieuw.map);
         oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
         oud.notitie = nieuw.notitie; oud.websites = new ArrayList<>(nieuw.websites); oud.totp = nieuw.totp;
-        if (anders) { oud.gewijzigd = nu; if (!oud.bron.isEmpty()) oud.eigen = true; }
+        if (anders || codes) oud.gewijzigd = nu;
+        if (anders && !aanvulling && !oud.bron.isEmpty()) oud.eigen = true;
     }
 
-    /** Zelfde inhoud (soort, velden, websites, 2FA-sleutel)? */
-    static boolean gelijk(Item a, Item b) { return velden(a, b); }
+    /** Zelfde inhoud (soort, velden, websites, 2FA-sleutel, herstelcodes)? */
+    static boolean gelijk(Item a, Item b) { return velden(a, b) && a.codes.equals(schoneCodes(b.codes)); }
+
+    /** Gelijk op de 2FA-sleutel na? */
+    private static boolean zonderTotp(Item a, Item b) {
+        Item k = b.kopie();
+        k.totp = a.totp;
+        return velden(a, k);
+    }
+
+    /** Zegt de bron hetzelfde als het item, ook als hij geen 2FA-sleutel kent die hier wel staat? */
+    private static boolean zelfde(Item oud, Item bron) { return bron.totp.isEmpty() ? zonderTotp(oud, bron) : velden(oud, bron); }
+
+    /** Staat er in een item dat zijn bron volgt iets wat alleen in Tools staat (herstelcodes, een eigen 2FA-sleutel)? */
+    private static boolean alleenHier(Item i) {
+        return !i.codes.isEmpty() || !i.totp.isEmpty() && !vinger(i.titel, i.gebruiker, i.wachtwoord, i.notitie, i.websites, i.totp).equals(i.vinger);
+    }
 
     private static boolean velden(Item a, Item b) {
         return a.soort.equals(b.soort) && a.titel.equals(b.titel) && a.gebruiker.equals(b.gebruiker)
@@ -552,7 +646,7 @@ final class WachtwoordKluis {
         Versie v = new Versie();
         v.inhoud = new Item();
         v.inhoud.soort = i.soort; v.inhoud.titel = i.titel; v.inhoud.gebruiker = i.gebruiker; v.inhoud.wachtwoord = i.wachtwoord;
-        v.inhoud.notitie = i.notitie; v.inhoud.websites = new ArrayList<>(i.websites); v.inhoud.totp = i.totp; v.inhoud.gewijzigd = i.gewijzigd;
+        v.inhoud.notitie = i.notitie; v.inhoud.websites = new ArrayList<>(i.websites); v.inhoud.totp = i.totp; v.inhoud.codes = i.codes; v.inhoud.gewijzigd = i.gewijzigd;
         v.tot = nu; v.door = door;
         i.versies.add(0, v);
         while (i.versies.size() > maxVersies) i.versies.remove(i.versies.size() - 1);
@@ -564,8 +658,8 @@ final class WachtwoordKluis {
         if (i == null || index < 0 || index >= i.versies.size()) return false;
         Item v = i.versies.get(index).inhoud, n = i.kopie();
         n.soort = v.soort; n.titel = v.titel; n.gebruiker = v.gebruiker; n.wachtwoord = v.wachtwoord; n.notitie = v.notitie;
-        n.websites = new ArrayList<>(v.websites); n.totp = v.totp;
-        if (velden(i, n)) return false;
+        n.websites = new ArrayList<>(v.websites); n.totp = v.totp; n.codes = v.codes;
+        if (gelijk(i, n)) return false;
         bewaar(n, nu, DOOR_TERUG);
         return true;
     }
@@ -742,10 +836,10 @@ final class WachtwoordKluis {
         Item i = zoek(id);
         if (i == null || i.conflict == null) return false;
         Item c = i.conflict;
-        if (!velden(i, c)) versieVan(i, nu, i.bron);
+        if (!zelfde(i, c)) versieVan(i, nu, i.bron);
         if (!i.wachtwoord.equals(c.wachtwoord)) i.wwSinds = c.wachtwoord.isEmpty() ? 0 : nu;
         i.soort = c.soort; i.titel = c.titel; i.gebruiker = c.gebruiker; i.wachtwoord = c.wachtwoord; i.notitie = c.notitie;
-        i.websites = new ArrayList<>(c.websites); i.totp = c.totp; i.vinger = c.vinger; i.eigen = false; i.conflict = null; i.gewijzigd = nu;
+        i.websites = new ArrayList<>(c.websites); if (!c.totp.isEmpty()) i.totp = c.totp; i.vinger = c.vinger; i.eigen = false; i.conflict = null; i.gewijzigd = nu;
         return true;
     }
 
@@ -862,13 +956,15 @@ final class WachtwoordKluis {
                 oud.conflict = null; // de bron zegt weer wat hij eerder zei: geen verschil meer om te melden
             } else if (!oud.eigen) {
                 meldVerschil(verschillen, oud, nieuw, en ? "Updated" : "Bijgewerkt", en);
-                if (!velden(oud, nieuw)) versieVan(oud, nu, bron);
+                if (!zelfde(oud, nieuw)) versieVan(oud, nu, bron);
                 if (!oud.wachtwoord.equals(nieuw.wachtwoord)) oud.wwSinds = nieuw.wachtwoord.isEmpty() ? 0 : nu;
                 oud.soort = nieuw.soort; oud.titel = nieuw.titel; oud.gebruiker = nieuw.gebruiker; oud.wachtwoord = nieuw.wachtwoord;
-                oud.notitie = nieuw.notitie; oud.websites = nieuw.websites; oud.totp = nieuw.totp; oud.vinger = nieuw.vinger; oud.gewijzigd = nu;
+                oud.notitie = nieuw.notitie; oud.websites = nieuw.websites; oud.vinger = nieuw.vinger; oud.gewijzigd = nu;
+                // Een bron zonder 2FA-sleutel wist de sleutel hier nooit: zonder die sleutel kom je er niet meer in.
+                if (!nieuw.totp.isEmpty()) oud.totp = nieuw.totp;
                 oud.conflict = null;
                 u.bijgewerkt++;
-            } else if (velden(oud, nieuw)) {
+            } else if (zelfde(oud, nieuw)) {
                 // Rene paste het zo aan als de bron het nu zegt: weer gelijk, het volgt de bron weer.
                 oud.vinger = nieuw.vinger; oud.eigen = false; oud.conflict = null;
             } else if (oud.conflict == null || !oud.conflict.vinger.equals(nieuw.vinger)) {
@@ -882,7 +978,7 @@ final class WachtwoordKluis {
             List<Item> houd = new ArrayList<>();
             for (Item i : items) {
                 if (!bron.equals(i.bron) || gezien.contains(i.bronId)) { houd.add(i); continue; }
-                if (i.eigen) { i.bron = ""; i.bronId = ""; i.vinger = ""; i.eigen = false; i.conflict = null; houd.add(i); u.losgemaakt++; }
+                if (i.eigen || alleenHier(i)) { i.bron = ""; i.bronId = ""; i.vinger = ""; i.eigen = false; i.conflict = null; houd.add(i); u.losgemaakt++; }
                 else { u.weg++; naarPrullenbak(i, nu, REDEN_BRON); }
             }
             items.clear(); items.addAll(houd);

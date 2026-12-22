@@ -45,7 +45,52 @@ public class WachtwoordKluisTest {
         versies();
         instellingen();
         weergave();
+        authenticator();
         System.out.println("WachtwoordKluisTest OK");
+    }
+
+    /** Een 2FA-sleutel en herstelcodes die in Tools bij een item uit een bron gezet zijn, gaan nooit verloren door die bron. */
+    static void authenticator() {
+        String t1 = "GEZDGNBVGY3TQOJQ", t2 = "MFRGGZDFMZTWQ2LK";
+        WachtwoordKluis k = new WachtwoordKluis();
+        k.samenvoegen(WachtwoordKluis.BITWARDEN, java.util.Arrays.asList(bron("u1", "Mail", "rene", "p1"), bron("u2", "Bank", "rene", "p2")), 10);
+        String id = k.items.get(0).id;
+        WachtwoordKluis.Item i = k.zoek(id).kopie();
+        i.totp = t1; i.codes = " aa-1 \n\n✓bb-2\r\n";
+        check(!WachtwoordKluis.gelijk(k.zoek(id), i), "niet gelijk");
+        k.bewaar(i, 20);
+        i = k.zoek(id);
+        check(i.codes.equals("aa-1\n✓ bb-2") && WachtwoordKluis.codesOver(i.codes) == 1, "codes netjes");
+        check(!i.eigen && i.versies.size() == 1, "blijft de bron volgen");
+        // De bron verandert het wachtwoord: dat komt binnen, zonder verschil, en de sleutel en codes blijven
+        WachtwoordKluis.Uitkomst u = k.samenvoegen(WachtwoordKluis.BITWARDEN, java.util.Arrays.asList(bron("u1", "Mail", "rene", "p3"), bron("u2", "Bank", "rene", "p2")), 30);
+        check(u.bijgewerkt == 1 && u.conflict == 0 && k.zoek(id).wachtwoord.equals("p3") && k.zoek(id).totp.equals(t1) && k.zoek(id).codes.startsWith("aa-1"), "bron wist niets");
+        // Zelf aangepast en dan de versie van de bron nemen: ook dan blijven ze
+        i = k.zoek(id).kopie(); i.wachtwoord = "eigen"; k.bewaar(i, 40);
+        check(k.zoek(id).eigen, "eigen");
+        k.samenvoegen(WachtwoordKluis.BITWARDEN, java.util.Arrays.asList(bron("u1", "Mail", "rene", "p4"), bron("u2", "Bank", "rene", "p2")), 50);
+        check(k.zoek(id).conflict != null && k.neemOver(id, 60), "verschil");
+        check(k.zoek(id).wachtwoord.equals("p4") && k.zoek(id).totp.equals(t1) && !k.zoek(id).codes.isEmpty() && !k.zoek(id).eigen, "neemOver houdt de sleutel");
+        // Zegt de bron hetzelfde op de sleutel na, dan is er geen verschil
+        i = k.zoek(id).kopie(); i.wachtwoord = "p5"; k.bewaar(i, 70);
+        k.samenvoegen(WachtwoordKluis.BITWARDEN, java.util.Arrays.asList(bron("u1", "Mail", "rene", "p5"), bron("u2", "Bank", "rene", "p2")), 80);
+        check(k.zoek(id).conflict == null && !k.zoek(id).eigen && k.zoek(id).totp.equals(t1), "weer gelijk");
+        // De bron krijgt zelf een sleutel: die geldt, de oude staat in de eerdere versies
+        WachtwoordLijst.Item b = bron("u1", "Mail", "rene", "p5"); b.totp = t2;
+        k.samenvoegen(WachtwoordKluis.BITWARDEN, java.util.Arrays.asList(b, bron("u2", "Bank", "rene", "p2")), 90);
+        check(k.zoek(id).totp.equals(t2) && k.zoek(id).versies.get(0).inhoud.totp.equals(t1), "sleutel van de bron");
+        // Weg uit de bron: met iets van Tools erin blijft het item (los), anders naar de prullenbak
+        u = k.samenvoegen(WachtwoordKluis.BITWARDEN, Collections.singletonList(bron("u9", "Nieuw", "x", "y")), 100);
+        check(u.losgemaakt == 1 && u.weg == 1 && k.zoek(id) != null && k.zoek(id).bron.isEmpty() && k.prullenbak.size() == 1, "nooit de 2FA kwijt");
+        // Codes afstrepen en bewerken; een eerdere versie terugzetten neemt de codes mee
+        int versies = k.zoek(id).versies.size();
+        check(k.codeGebruikt(id, 0, true) && WachtwoordKluis.codesOver(k.zoek(id).codes) == 0 && !k.codeGebruikt(id, 0, true) && !k.codeGebruikt(id, 5, true), "afstrepen");
+        check(k.codeGebruikt(id, 0, false) && k.zoek(id).codes.equals("aa-1\n✓ bb-2") && k.zoek(id).versies.size() == versies, "toch niet gebruikt");
+        check(k.zetCodes(id, "cc-3", 110) && !k.zetCodes(id, "cc-3\n", 110) && k.zoek(id).versies.size() == versies + 1, "nieuwe codes");
+        check(k.herstelVersie(id, 0, 120) && k.zoek(id).codes.equals("aa-1\n✓ bb-2"), "versie terug");
+        StringBuilder lang = new StringBuilder();
+        for (int n = 0; n < 2000; n++) lang.append("code-").append(n).append('\n');
+        check(WachtwoordKluis.schoneCodes(lang.toString()).length() <= WachtwoordKluis.MAX_CODES, "begrensd");
     }
 
     static void importVoorbeeld() {
