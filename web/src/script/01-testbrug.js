@@ -399,10 +399,11 @@ if (!window.Android) window.Android = (function(){
         { id: '55089e94-39d9-4a6f-89ce-ace6008225d3', naam: "BNR's Big Five" }, { id: 'd3634df2-278d-4663-895a-acdb00ef5b3d', naam: 'The Friday Move' }, { id: '5545a5c7-1fba-4b30-83b6-ace500d94314', naam: 'Zakendoen' }] }
       : { vraag, programma: prog, items: Array.from({ length: 18 }, (_, i) => ({ id: 'c' + i, titel: 'Uitzending ' + (i + 1), start: Date.now() - (i + 1) * 864e5, dur: 3300 + i, audio: 'https://traffic.omny.fm/d/clips/voorbeeld/' + i + '.mp3' })) }), 120); },
     radioGidsDag(naam, url, vraag){ this.radioGidsDatum(naam, url, 0, vraag); },
+    radioGidsDagen(){ return JSON.stringify(Array.from({ length: 8 }, (_, i) => new Date(Math.floor(Date.now() / 3600e3) * 3600e3 - i * 864e5).toISOString().slice(0, 10))); },
     /* Zoals Java: terug = dagen vóór vandaag (0–7); een eerdere dag is dezelfde dag, zoveel dagen eerder (_gd.datums telt de vragen) */
     radioGidsDatum(naam, url, terug, vraag){ this._gd.dag = (this._gd.dag || 0) + 1; (this._gd.datums = this._gd.datums || []).push(terug);
       const n = String(naam || '').toLowerCase().replace(/[^a-z0-9]/g, ''), uur = 3600e3, h = Math.floor(Date.now() / uur) * uur - terug * 864e5;
-      if (terug < 0 || terug > 7) { setTimeout(() => onRadioGidsDag({ vraag, terug, error: 'Zo ver terug kan de gids niet' }), 60); return; }
+      if (terug < 0 || terug > 7 || this._gd.fout) { setTimeout(() => onRadioGidsDag({ vraag, terug, error: 'Zo ver terug kan de gids niet' }), 60); return; }
       const blok = (namen, pad) => namen.map((x, i) => Object.assign({ van: h + (i - 4) * uur, tot: h + (i - 3) * uur, naam: x, tekst: 'Over ' + x }, pad ? { pad: '/uitzendingen/p/019d6710-1818-737e-8c77-ea290b6cd79' + i + '/dag' + terug, wie: 'Iemand' } : {}));
       const datum = new Date(h).toISOString().slice(0, 10);
       const r = n.startsWith('bnr') ? { vraag, terug, datum, bron: 'oorboekje', slug: 'BNR-Nieuwsradio', items: blok(['Ochtend', 'Zakendoen', 'Beurs', 'Big Five', 'Het Nu', 'Straks een', 'Straks twee']) }

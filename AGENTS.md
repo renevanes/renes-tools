@@ -2173,13 +2173,17 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
   `radioGidsDatum(naam, url, terug, vraag)` (`radioGidsDag` = terug 0): `RadioGids.gidsDag` (een dag van Oorboekje loopt
   van 06:00 tot 06:00, die van de NPO vanaf 00:00), Oorboekje `/<zender>/dd-mm-jjjj` (`oorDagPad`, één keer ophalen,
   `oor-<slug>-<jjjjmmdd>.json`), NPO `/gids/jjjj/mm/dd` (`npoDagPad`, 6 uur in de cache); na een week weg (`gidsOpruimen`).
-  Een app zonder `radioGidsDatum` toont alleen vandaag. In de interface heeft elke dag een eigen sleutel (`gdDk`).
+  De dagen (en dus de namen in de keuzelijst) geeft Java (`radioGidsDagen`, `gdDagen`, per minuut bewaard): klopt de `datum` van
+  een bewaarde dag niet meer, dan vraagt de interface hem opnieuw. Een app zonder `radioGidsDatum`/`radioGidsDagen` toont
+  alleen vandaag. In de interface heeft elke dag een eigen sleutel (`gdDk`).
 - **Uitzending afspelen** (Omny): `gdOmnyZoek` vraagt de uitzendingen van het programma met dezelfde naam (`gdOmnyBij`,
   programma's per soort in `gd.oPer`, ook buiten de zenderpagina via `gdOmnyPer`) en `gdOmnyKies` neemt wat gezet is na het
-  begin van de eerste keer dat het die dag uitgezonden werd tot zes uur na het einde van die dag (een herhaling 's avonds
-  hoort bij de uitzending van overdag); één = meteen spelen, meer = kiezen, geen = melding met Uitzendingen van ….
-- **In de speler** (wens van Rene, 22-12-2026): bij de radio een ingeklapte kaart Gids (`#pl-gids` in `speler.html`,
-  `gdSpeler(m)` vanuit `plRender`; open/dicht in store `plGids`) met dezelfde dagkeuze (`#pl-gids-dag`, `gdSpelerDag`) en
+  begin van de eerste keer dat het die dag uitgezonden werd tot zes uur na het einde van die dag, hooguit een etmaal na die
+  eerste keer (een herhaling 's avonds hoort bij de uitzending van overdag); één = meteen spelen, meer = kiezen, geen =
+  melding (nog niet online of niet gevonden) met Uitzendingen van …. `gdOmnyPer` wacht hooguit een minuut op antwoord.
+- **In de speler** (wens van Rene, 22-12-2026): bij de radio een ingeklapte kaart Gids (`#pl-gids`, pas gemaakt door `gdSpelerKaart` als de zender een gids heeft: telgrens,
+  `gdSpeler(m)` vanuit `plRender`, alleen als de grote speler open is (`plIsOpen`) en niet bij casten; standaard dicht,
+  open/dicht in store `plGids`; in de kop "Nu: …", open pas de lijst en de programma's van Omny) met dezelfde dagkeuze (`#pl-gids-dag`, `gdSpelerDag`) en
   lijst (`gdDagLijst`, pagina's `plg`); een programma tikken = `gdProg(p, zender, gids)`, zoals op de zenderpagina.
 - **Opname**: speelt de zender met de buffer (`rdState.shift`), dan snelle keuzes `GD_TERUG` (5 min tot 3 uur, alleen wat in
   de opname past, `gdTerugMax`) via `radioShiftTo(seconden)`. Hoe groot de buffer is kiest Rene daar (`bufferMin` in `radio`,

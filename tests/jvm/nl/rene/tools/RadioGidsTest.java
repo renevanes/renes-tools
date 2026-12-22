@@ -163,6 +163,8 @@ public final class RadioGidsTest {
         check(RadioGids.iso(RadioGids.gidsDag(ochtend, 99, 0)).equals("2026-12-15"), "hooguit een week terug");
         check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2027, 1, 1, 9, 0), 1, 0)).equals("2026-12-31"), "over de jaargrens");
         check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2026, 3, 29, 12, 0), 1, 6)).equals("2026-03-28"), "zomertijd");
+        check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2026, 3, 29, 6, 30), 0, 6)).equals("2026-03-29"), "zomertijd: om 06:30 begint de dag");
+        check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2026, 10, 25, 5, 30), 0, 6)).equals("2026-10-24"), "wintertijd: om 05:30 nog de dag ervoor");
         int[] d = RadioGids.gidsDag(ochtend, 7, 0);
         check(RadioGids.npoDagPad(d).equals("/gids/2026/12/15"), "adres NPO");
         check(RadioGids.oorDagPad("BNR-Nieuwsradio", d).equals("/BNR-Nieuwsradio/15-12-2026"), "adres Oorboekje");

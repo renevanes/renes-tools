@@ -4,7 +4,7 @@
    (radioGidsOmny → onRadioGidsOmny) en terug in de eigen opname (Timeshift, radioShiftTo). Op Radio het tabblad Gids met
    je favorieten. Namen en teksten uit een gids zijn tekst van buiten: esc/textContent. */
 const gd = { zonder: 0, station: null, info: null, omny: null, prog: '', clips: null, vraag: 0, fout: '', dag: {}, vragen: {}, uvraag: 0,
-  terug: 0, pagVan: {}, oPer: {}, oVragen: {}, infoPer: {}, zoek: null, pTerug: 0, pStation: null };
+  terug: 0, pagVan: {}, oPer: {}, oVragen: {}, infoPer: {}, dagenPer: {}, zoek: null, pTerug: 0, pStation: null };
 /* Hoeveel dagen de gids terug kan (RadioGids.DAGEN_TERUG; wens van Rene, 22-12-2026: minstens gisteren, liefst een week) */
 const GD_DAGEN = 7;
 /* Hoe ver terug in de opname (minuten) als snelle keuzes */
@@ -15,7 +15,13 @@ const GD_VERS_MS = 10 * 60e3;
 function gdKan(){ return typeof Android.radioGids === 'function' && !isPlay(); }
 function gdDagKan(){ return typeof Android.radioGidsDag === 'function'; }
 /* Eerdere dagen: alleen met een app die radioGidsDatum kent */
-function gdDatumKan(){ return typeof Android.radioGidsDatum === 'function'; }
+function gdDatumKan(){ return typeof Android.radioGidsDatum === 'function' && typeof Android.radioGidsDagen === 'function'; }
+/* De dagen (jjjj-mm-dd) die Java voor deze zender ophaalt bij terug 0, 1, …; elke minuut opnieuw gevraagd (zonder internet) */
+function gdDagen(s){
+  const k = gdSleutel(s), m = Math.floor(Date.now() / 60e3), d = gd.dagenPer[k];
+  if (!d || d.m !== m) gd.dagenPer[k] = { m, lijst: gdDatumKan() ? rdJson(Android.radioGidsDagen(s.name || '', s.url || ''), []) : [] };
+  return gd.dagenPer[k].lijst;
+}
 function gdSleutel(s){ return (s && (s.id || s.url || s.name)) || ''; }
 /* De sleutel van de gids van één dag (vandaag = de zender zelf) */
 function gdDk(s, terug){ return gdSleutel(s) + (terug ? '|' + terug : ''); }
@@ -42,8 +48,9 @@ function gdEnter(){
   gdOpname(); gdLiveKaart(); gdKlok();
   gdDagVraag(s);
   if (gd.terug) gdDagVraag(s, false, gd.terug);
-  gdDagOpties($('#gd-d-dag'), gd.terug);
+  gdDagOpties($('#gd-d-dag'), gd.terug, s);
   gdDagRender();
+  if (gd.info.omny && gd.oPer[gd.info.soort] && !gd.omny) gd.omny = gd.oPer[gd.info.soort];
   if (gd.info.omny && !gd.omny) gdOmnyVraag('');
   else gdORender();
 }
@@ -84,33 +91,38 @@ function gdDagVraag(s, opnieuw, terug){
   const k = gdDk(s, terug), d = gd.dag[k];
   // Een vraag zonder antwoord (het venster werd intussen opnieuw opgebouwd) telt na een minuut niet meer; een eerdere dag
   // verandert niet, maar "gisteren" schuift elke dag op: na een uur opnieuw vragen (Java heeft hem dan meestal al)
-  if (d && ((d.bezig && Date.now() - d.gevraagd < 60e3) || (!d.bezig && !opnieuw && Date.now() - d.t < (d.error ? 60e3 : terug ? 3600e3 : GD_VERS_MS)))) return;
+  // Een eerdere dag van een andere datum (de dag is intussen omgeslagen: "gisteren" is nu een andere dag) telt niet
+  // (alleen als er niets onderweg is; ook een fout onthoudt voor welke datum hij gold, anders vraagt hij elke seconde opnieuw)
+  const datum = terug ? gdDagen(s)[terug] || '' : '';
+  const oud = terug && d && !d.bezig && d.datum && d.datum !== datum;
+  if (d && !oud && ((d.bezig && Date.now() - d.gevraagd < 60e3) || (!d.bezig && !opnieuw && Date.now() - d.t < (d.error ? 60e3 : terug ? 3600e3 : GD_VERS_MS)))) return;
   const vraag = ++gd.vraag;
-  gd.vragen[vraag] = k;
+  gd.vragen[vraag] = { k, z: gdSleutel(s), datum };
   gd.dag[k] = Object.assign({}, d || {}, { bezig: true, gevraagd: Date.now(), t: d ? d.t : 0 });
   if (terug) Android.radioGidsDatum(s.name || '', s.url || '', terug, vraag);
   else Android.radioGidsDag(s.name || '', s.url || '', vraag);
 }
 window.onRadioGidsDag = function(r){
-  const k = r && gd.vragen[r.vraag]; if (k == null) return;
+  const v = r && gd.vragen[r.vraag]; if (!v) return;
   delete gd.vragen[r.vraag];
+  const k = v.k, z = v.z;
   const oud = gd.dag[k] || {};
-  gd.dag[k] = r.error ? Object.assign({}, oud, { bezig: false, t: Date.now(), error: r.error })
+  gd.dag[k] = r.error ? Object.assign({}, oud, { bezig: false, t: Date.now(), error: r.error, datum: v.datum || oud.datum || '' })
     : { t: Date.now(), geen: !!r.geen, bron: r.bron || '', slug: r.slug || '', soort: r.soort || '', datum: r.datum || '', items: Array.isArray(r.items) ? r.items : [] };
-  if (current === 'radiogids' && gd.station && gdSleutel(gd.station) === k.split('|')[0]) { gdTabs(); gdLiveKaart(); gdDagRender(); }
+  if (current === 'radiogids' && gd.station && gdSleutel(gd.station) === z) { gdTabs(); gdLiveKaart(); gdDagRender(); }
   if (current === 'radio' && rdTab === 'gids') gdLijst();
-  if (gd.pStation && gdSleutel(gd.pStation) === k.split('|')[0]) gdSpelerTeken();
+  if (gd.pStation && gdSleutel(gd.pStation) === z) { gd.pSig = ''; gdSpelerTeken(); }
 };
 /* De dagen om uit te kiezen (vandaag, gisteren, dan de dag met datum); zonder radioGidsDatum alleen vandaag */
-function gdDagNaam(i){
-  return i === 0 ? t('Vandaag') : i === 1 ? t('Gisteren') : fmtDate(Date.now() - 6 * 3600e3 - i * 864e5, { weekday: 'long', day: 'numeric', month: 'long' });
+function gdDagNaam(i, datum){
+  return i === 0 ? t('Vandaag') : i === 1 ? t('Gisteren') : datum ? fmtDate(datum, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 }
-function gdDagOpties(sel, terug){
+function gdDagOpties(sel, terug, s){
   if (!sel) return;
-  const n = gdDatumKan() ? GD_DAGEN : 0, sleutel = n + '|' + gdDagNaam(2);
+  const dagen = s ? gdDagen(s) : [], n = dagen.length > GD_DAGEN ? GD_DAGEN : 0, sleutel = n + '|' + dagen.join();
   if (sel.dataset.k !== sleutel) {
     sel.dataset.k = sleutel;
-    let h = ''; for (let i = 0; i <= n; i++) h += '<option value="' + i + '">' + esc(gdDagNaam(i)) + '</option>';
+    let h = ''; for (let i = 0; i <= n; i++) h += '<option value="' + i + '">' + esc(gdDagNaam(i, dagen[i])) + '</option>';
     sel.innerHTML = h;
   }
   sel.value = String(terug || 0);
@@ -149,6 +161,8 @@ function gdDagRender(){
   } else if (d && d.bron === 'npo') bron.textContent = t('Programmering en uitzendingen van NPO Radio 1.');
   gd.dRijen = gdDagLijst(s, gd.terug, 'gdd', '#gd-d-lijst', '#gd-d-pag', 'gdDagVraag(gd.station, true, gd.terug)', gdDagRender);
 }
+/** Bij een zender met uitzendingen op Omny: alvast weten welke programma's dat zijn (voor Uitzending afspelen) */
+function gdOmnyVooraf(s){ const i = gdInfo(s); if (i.omny && i.soort) gdOmnyPer(i.soort); }
 /**
  * De programma's van één dag in een lijst met pagina's (de zenderpagina en de speler): vandaag eerder, nu en straks
  * (eerst de pagina met het programma van nu), een eerdere dag vanaf het begin. Geeft de rijen van de pagina terug.
@@ -322,15 +336,17 @@ function gdBuffer(v){
 /* ---------- Uitzendingen van Omny ---------- */
 /* De programma's op Omny van een soort zender (voor de knop Uitzending afspelen in de gids, ook in de speler) */
 function gdOmnyPer(soort){
-  if (!soort || gd.oPer[soort] || Object.values(gd.oVragen).includes(soort)) return;
-  const v = ++gd.vraag; gd.oVragen[v] = soort;
+  for (const n in gd.oVragen) if (Date.now() - gd.oVragen[n].t > 120e3) delete gd.oVragen[n];
+  if (!soort || gd.oPer[soort] || Object.values(gd.oVragen).some(x => x.soort === soort && Date.now() - x.t < 60e3)) return;
+  const v = ++gd.vraag; gd.oVragen[v] = { soort, t: Date.now() };
   Android.radioGidsOmny(soort, '', v);
 }
 /* Een uitzending van een eerdere dag (of eerder vandaag) zoeken bij de uitzendingen van dat programma op Omny */
 function gdOmnyZoek(p, o, s, d){
   const soort = (d && d.soort) || gdInfo(s).soort || '';
+  if (gd.zoek && gd.zoek.klaar) gd.zoek.klaar();
   gd.zoek = { vraag: ++gd.vraag, p, o, s, d: d || {} };
-  uiBezig(t('Uitzending zoeken…'), 'onRadioGidsOmny');
+  gd.zoek.klaar = uiBezig(t('Uitzending zoeken…')); // eigen balk: een ander antwoord van Omny haalt hem niet weg
   Android.radioGidsOmny(soort, o.id, gd.zoek.vraag);
 }
 /**
@@ -340,8 +356,9 @@ function gdOmnyZoek(p, o, s, d){
 function gdOmnyKies(z, clips){
   const items = z.d.items || [], naam = gdNn(z.p.naam);
   const eerste = items.filter(x => gdNn(x.naam) === naam).reduce((a, x) => Math.min(a, x.van), z.p.van);
-  const eind = items.reduce((a, x) => Math.max(a, x.tot), z.p.tot);
-  return clips.filter(c => c.start >= eerste - 30 * 60e3 && c.start <= eind + 6 * 3600e3).sort((a, b) => a.start - b.start);
+  // Niet verder dan een dag na de eerste uitzending: anders telt de uitzending van de volgende dag ook mee
+  const eind = Math.min(items.reduce((a, x) => Math.max(a, x.tot), z.p.tot) + 6 * 3600e3, eerste + 24 * 3600e3 - 30 * 60e3);
+  return clips.filter(c => c.start >= eerste - 30 * 60e3 && c.start <= eind).sort((a, b) => a.start - b.start);
 }
 function gdClipSpeel(c, o, s){
   pcPlayEp({ title: c.titel, url: c.audio, type: 'audio/mpeg', date: c.start, dur: c.dur, image: c.beeld || o.beeld || '', desc: c.tekst || '' },
@@ -355,8 +372,8 @@ function gdOmnyVraag(prog){
 }
 window.onRadioGidsOmny = function(r){
   if (!r) return;
-  const soort = gd.oVragen[r.vraag];
-  if (soort) { delete gd.oVragen[r.vraag]; if (r.programmas) gd.oPer[soort] = r.programmas; return; }
+  const ov = gd.oVragen[r.vraag];
+  if (ov) { delete gd.oVragen[r.vraag]; if (r.programmas) gd.oPer[ov.soort] = r.programmas; return; }
   if (gd.zoek && r.vraag === gd.zoek.vraag) { gdOmnyGevonden(r); return; }
   if (r.vraag !== gd.oVraag) return; // een oudere vraag
   if (r.programmas && gd.info && gd.info.soort) gd.oPer[gd.info.soort] = r.programmas;
@@ -367,6 +384,7 @@ window.onRadioGidsOmny = function(r){
 };
 function gdOmnyGevonden(r){
   const z = gd.zoek; gd.zoek = null;
+  if (z.klaar) z.klaar();
   if (r.error) { toast(r.error); return; }
   const c = gdOmnyKies(z, Array.isArray(r.items) ? r.items : []);
   if (c.length === 1) { gdClipSpeel(c[0], z.o, z.s); return; }
@@ -418,22 +436,40 @@ function gdOSpeel(i){
 /* ---------- In de speler: de gids van de zender die speelt (wens van Rene, 22-12-2026) ----------
    Een ingeklapte kaart Gids in de grote speler bij de radio (#pl-gids, open of dicht onthouden in store plGids): de dag
    kiezen (vandaag, gisteren, tot een week terug) en een programma afspelen, zoals op de zenderpagina. */
+function gdSpelerKaart(){
+  let kaart = $('#pl-gids'); if (kaart) return kaart;
+  const na = $('#rd-rec'); if (!na) return null;
+  kaart = document.createElement('details'); kaart.className = 'pl-card pl-gids'; kaart.id = 'pl-gids'; kaart.hidden = true;
+  kaart.innerHTML = '<summary><span>' + esc(t('Gids')) + '</span><small id="pl-gids-kort" translate="no"></small></summary>'
+    + '<select class="sel" id="pl-gids-dag" aria-label="' + esc(t('Dag van de gids')) + '"></select>'
+    + '<div class="stations" id="pl-gids-lijst"></div><div id="pl-gids-pag" hidden></div>';
+  kaart.querySelector('#pl-gids-dag').addEventListener('change', e => gdSpelerDag(e.target.value));
+  na.after(kaart);
+  return kaart;
+}
 function gdSpeler(m){
-  const kaart = $('#pl-gids'); if (!kaart) return;
   const s = m && m.src === 'radio' && !m.cast ? m.station : null, kan = !!(s && s.url && gdKan() && gdDagKan());
+  const kaart = kan ? gdSpelerKaart() : $('#pl-gids'); if (!kaart) return;
   kaart.hidden = !kan;
   if (!kan) { gd.pStation = null; return; }
   if (!gd.pStation || gdSleutel(gd.pStation) !== gdSleutel(s)) { gd.pStation = s; gd.pTerug = 0; uiPagNul('plg'); gd.pagVan.plg = ''; gd.pSig = ''; }
-  if (kaart.dataset.init !== '1') { kaart.dataset.init = '1'; kaart.open = store.get('plGids', true) !== false; }
-  gdDagVraag(s, false, gd.pTerug);
+  if (kaart.dataset.init !== '1') { kaart.dataset.init = '1'; kaart.open = store.get('plGids', false) === true; }
+  if (!plIsOpen) return; // alleen met de grote speler open: niets ophalen terwijl Rene alleen de balk ziet
+  gdDagVraag(s); // vandaag: voor "Nu" in de kop, ook met de kaart dicht
+  if (kaart.open) { gdOmnyVooraf(s); if (gd.pTerug) gdDagVraag(s, false, gd.pTerug); }
   gdSpelerTeken();
 }
-document.addEventListener('toggle', e => { if (e.target && e.target.id === 'pl-gids' && e.target.dataset.init === '1') store.set('plGids', e.target.open); }, true);
+document.addEventListener('toggle', e => {
+  if (!e.target || e.target.id !== 'pl-gids' || e.target.dataset.init !== '1') return;
+  store.set('plGids', e.target.open);
+  if (e.target.open && gd.pStation) { gd.pSig = ''; gdOmnyVooraf(gd.pStation); gdDagVraag(gd.pStation, false, gd.pTerug); gdSpelerTeken(); }
+}, true);
 function gdSpelerTeken(){
   const s = gd.pStation, kaart = $('#pl-gids'); if (!s || !kaart || kaart.hidden) return;
-  const d = gd.dag[gdDk(s, gd.pTerug)], nu = gd.pTerug ? null : gdNu(s);
+  const d = gd.dag[gdDk(s, gd.pTerug)], nu = gdNu(s);
   $('#pl-gids-kort').textContent = nu ? t('Nu: {naam}', { naam: nu.naam }) : '';
-  gdDagOpties($('#pl-gids-dag'), gd.pTerug);
+  if (!kaart.open) return; // dicht: alleen de kop
+  gdDagOpties($('#pl-gids-dag'), gd.pTerug, s);
   // Alleen opnieuw tekenen als er iets veranderde (de speler tekent elke seconde)
   const sig = gdDk(s, gd.pTerug) + '|' + (d ? d.t + '|' + !!d.bezig : '') + '|' + (nu ? nu.van : 0) + '|' + (uiPag.plg || 0) + '|' + Math.floor(Date.now() / 60e3);
   if (sig === gd.pSig) return;

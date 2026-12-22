@@ -77,7 +77,8 @@ final class RadioGids {
     static int[] gidsDag(long nu, int terug, int vanUur) {
         java.util.GregorianCalendar c = new java.util.GregorianCalendar(NL, Locale.ROOT);
         c.setTimeInMillis(nu);
-        c.add(java.util.Calendar.HOUR_OF_DAY, -vanUur);
+        // Wandklok, niet verstreken tijd: op de dag van de zomer- of wintertijd begint de dag ook om 06:00
+        if (c.get(java.util.Calendar.HOUR_OF_DAY) < vanUur) c.add(java.util.Calendar.DATE, -1);
         c.add(java.util.Calendar.DATE, -Math.max(0, Math.min(DAGEN_TERUG, terug)));
         return new int[]{c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH)};
     }

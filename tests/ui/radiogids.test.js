@@ -99,11 +99,27 @@ const { chromium } = require('playwright');
     await pg.selectOption('#gd-d-dag', '0'); await pg.waitForTimeout(200);
 
     // De speler bij de radio: de gids onderin, ook gisteren (wens van Rene, 22-12-2026)
-    await pg.evaluate(() => { Android._rd.st = { status: 'playing', station: Android._rd.favs[0], title: '' }; plHintSrc('radio'); rdPollOnce(); plOpen(); }); await pg.waitForTimeout(500);
-    ok(await pg.isVisible('#pl-gids') && (await pg.textContent('#pl-gids-kort')) === 'Nu: Het Nu', 'speler: kaart Gids met wat er nu is');
+    // Zonder eerst de zenderpagina: de speler weet nog niet welke programma's op Omny staan
+    await pg.evaluate(() => { gd.oPer = {}; gd.omny = null; gd.oVragen = {}; Android._gd.vragen = []; });
+    await pg.evaluate(() => { Android.podStop(); Android._rd.st = { status: 'playing', station: Android._rd.favs[0], title: '' }; plHintSrc('radio'); rdPollOnce(); plRender(); }); await pg.waitForTimeout(300);
+    const dichtVragen = await pg.evaluate(() => Android._gd.datums.length);
+    await pg.waitForTimeout(1200);
+    ok(await pg.evaluate(n => Android._gd.datums.length === n, dichtVragen), 'speler dicht: de gids vraagt niets');
+    await pg.evaluate(() => plOpen()); await pg.waitForTimeout(500);
+    ok(await pg.isVisible('#pl-gids') && !(await pg.evaluate(() => $('#pl-gids').open)) && (await pg.textContent('#pl-gids-kort')) === 'Nu: Het Nu', 'speler: kaart Gids (dicht) met wat er nu is');
+    await pg.click('#pl-gids summary'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => store.get('plGids') === true && !!gd.oPer.bnr), 'kaart open: onthouden, programma\'s van Omny opgehaald');
     ok((await pg.$$eval('#pl-gids-lijst .srow', x => x.length)) === 7, 'speler: programma\'s van vandaag');
     await pg.selectOption('#pl-gids-dag', '1'); await pg.waitForTimeout(300);
     ok((await pg.$$eval('#pl-gids-lijst .gd-eerder', x => x.length)) === 7, 'speler: gisteren');
+    // Lukt een eerdere dag niet, dan vraagt de speler (elke seconde getekend) hem niet elke seconde opnieuw
+    await pg.evaluate(() => { Android._gd.fout = true; Android._gd.datums = []; });
+    await pg.selectOption('#pl-gids-dag', '5'); await pg.waitForTimeout(2500);
+    ok(await pg.evaluate(() => Android._gd.datums.filter(x => x === 5).length === 1), 'fout bij een eerdere dag: één keer gevraagd');
+    await pg.evaluate(() => { Android._gd.fout = false; });
+    await pg.selectOption('#pl-gids-dag', '1'); await pg.waitForTimeout(300);
+    const dagen = await pg.evaluate(() => JSON.parse(Android.radioGidsDagen('', '')));
+    ok((await pg.$$eval('#pl-gids-dag option', x => x[3].textContent)) === (await pg.evaluate(d => fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), dagen[3])), 'dagnaam volgt de datum van Java');
     await pg.screenshot({ path: __dirname + '/shots/speler-gids-' + scheme + '.png' });
     await pg.click('#pl-gids-lijst .gd-prog:has-text("Beurs")'); await pg.waitForTimeout(300);
     ok(!(await pg.isVisible('#sheet.on')), 'Beurs gisteren: niet terug te luisteren (alleen een melding)');

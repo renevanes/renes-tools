@@ -297,6 +297,21 @@ public class PlayerBridge extends PodcastBridge {
         }), "radiogids-omny").start();
     }
 
+    /**
+     * Welke dagen radioGidsDatum geeft voor deze zender: ["jjjj-mm-dd", …] voor terug 0 tot RadioGids.DAGEN_TERUG (zonder
+     * internet; een dag van Oorboekje begint om 06:00, die van de NPO om 00:00). Zo noemt de interface de dag die Java ophaalt.
+     */
+    @JavascriptInterface public String radioGidsDagen(String naam, String url) {
+        try {
+            if (!PlayPolicy.allows(ctx, "radiogids")) return "[]";
+            int van = RadioGids.npoSite(RadioGids.bronVoor(naam, url)).isEmpty() ? 6 : 0;
+            long nu = System.currentTimeMillis();
+            JSONArray a = new JSONArray();
+            for (int i = 0; i <= RadioGids.DAGEN_TERUG; i++) a.put(RadioGids.iso(RadioGids.gidsDag(nu, i, van)));
+            return a.toString();
+        } catch (Throwable e) { return "[]"; }
+    }
+
     /** Wat er vandaag op een zender is (zie radioGidsDatum, terug 0); voor een interface die nog geen dagen kent. */
     @JavascriptInterface public void radioGidsDag(String naam, String url, int vraag) { radioGidsDatum(naam, url, 0, vraag); }
 
