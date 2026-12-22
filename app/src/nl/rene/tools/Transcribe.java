@@ -62,7 +62,7 @@ final class Transcribe {
     }
 
     /** De uitschrijfmotor in de app (app/lib/arm64-v8a/README.txt; EngineVersionTest houdt die twee gelijk). */
-    static final String ENGINE = "whisper.cpp 1.9.5";
+    static final String ENGINE = "whisper.cpp 1.9.6";
 
     static final Model[] MODELS = {
             // Controlegetallen van Hugging Face (LFS-oid = SHA-256); een ander bestand wordt nooit gebruikt

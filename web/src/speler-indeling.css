@@ -1,0 +1,88 @@
+/* ---------- Speler indelen (39b-speler-indeling.js): de eigen indeling van de podcastspeler, en de bewerkstand ---------- */
+.player .pi-weg,.pi-leeg:not(.pi-x){display:none!important}
+.pi-zonder>.plseek,.pi-zonder #pl-pos,.pi-zonder #pl-left{display:none}
+.player.pi-kort .pl-main{height:auto}
+.player[data-pi-hoes=klein] .pl-main>.pl-cover{flex:0 0 auto;height:22vh;min-height:110px}
+.player[data-pi-titel=midden] .pl-titles,.player[data-pi-titel=midden] .pl-tlink{text-align:center}
+.player[data-pi-titel=midden] .pl-titles .pl-sub{justify-content:center}
+.player[data-pi-titel=midden] #pl-fav[style*=hidden]{display:none}
+.player[data-pi-plaats=links] .pl-ctl{justify-content:flex-start;gap:10px;max-width:560px}
+.player[data-pi-plaats=midden] .pl-ctl{justify-content:center;gap:10px}
+.player[data-pi-plaats=rechts] .pl-ctl{justify-content:flex-end;gap:10px;max-width:560px}
+/* Een knop uit de tweede rij in de hoofdrij, en andersom */
+.pl-ctl .pl-ic{flex:0 1 52px;min-width:44px}
+.pl-ctl .pl-opt{flex:0 1 60px;min-width:44px}
+.pl-opts .pl-ic{flex:1 1 0;width:auto;min-width:0;max-width:116px;height:auto;min-height:58px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;font-size:12px;font-weight:600;line-height:1.2}
+.pl-opts .pl-ic svg{width:24px;height:24px}
+.pl-opts .pl-ic[data-kort]::after{content:attr(data-kort);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.86}
+.pl-opts .pl-play{width:56px;height:56px;padding:15px;margin:0 6px;align-self:center}
+.pl-opt:disabled{opacity:.4}
+.player[data-pi-tekst=uit] .pl-optl{display:none}
+.player[data-pi-tekst=uit] .pl-opts .pl-ic[data-kort]::after{display:none}
+.player[data-pi-maat=groot] .pl-ctl .pl-ic{flex-basis:64px;height:64px}
+.player[data-pi-maat=groot] .pl-ctl .pl-ic svg{width:36px;height:36px}
+.player[data-pi-maat=groot] .pl-ctl .pl-play{width:88px;height:88px;padding:24px}
+/* De bewerkstand: bovenin de kop, dan de speler zelf, onderin het paneel */
+#pi-top,#pi-paneel{display:none}
+.player.pi-bewerk{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.pi-bewerk #pi-top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 20px}
+#pi-top h2{flex:1;margin:0;font-size:18px;font-weight:650;outline:none}
+.pi-klaar{min-height:44px;padding:0 18px;border-radius:22px;background:#fff;color:#121212;font-weight:700}
+.pi-bewerk .pl-scroll{position:relative;inset:auto;padding-bottom:12px}
+.pi-bewerk .pl-top,.pi-bewerk .pl-castbar,.pi-bewerk #pl-radio{display:none!important}
+.pi-bewerk .pl-main{padding-top:6px}
+.pi-bewerk .pl-main>.pl-cover{min-height:64px;margin:6px auto 8px}
+.pi-bewerk[data-pi-hoes=klein] .pl-main>.pl-cover{height:90px;min-height:64px}
+.pi-bewerk .pl-scroll input{pointer-events:none}
+.pi-bewerk .pl-ctl>*,.pi-bewerk .pl-opts>*{visibility:visible!important}
+.pi-bewerk #pl-main>.pi-leeg{display:flex!important;min-height:52px;align-items:center;justify-content:center}
+.pi-bewerk #pl-main>.pi-leeg::before{content:attr(data-pinaam);font-size:13px;opacity:.75}
+.pi-knop .pl-ctl,.pi-knop .pl-opts{border-radius:14px;outline:1px dashed rgba(255,255,255,.4);outline-offset:2px}
+.pi-knop .pl-ctl>button,.pi-knop .pl-opts>button{touch-action:none}
+.pi-lade{display:grid;grid-template-rows:repeat(2,48px);grid-auto-flow:column;grid-auto-columns:max-content;gap:6px;margin:0 -16px;padding:0 16px 4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.pi-lade.een{grid-template-rows:48px;margin-bottom:4px}.pi-chip[data-weg="1"]{background:none;outline:1px dashed rgba(255,255,255,.5);outline-offset:-1px}
+.pi-lade .pi-chip{touch-action:pan-x} /* opzij schuiven = meer knoppen, omhoog = oppakken */
+.pi-knop .pl-meta,.pi-knop .pl-seekwrap,.pi-knop .pl-vol,.pi-knop .pl-cover{opacity:.55}
+.pi-knop #pl-about,.pi-knop .pl-queue{display:none!important}
+.pi-blok .pl-main>:not(.pl-live),.pi-blok #pl-about,.pi-blok .pl-queue{border-radius:12px;outline:1px dashed rgba(255,255,255,.4);outline-offset:1px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pi-blok .pl-main>*>*{pointer-events:none}
+.pi-blok #pl-volwrap:not(.pi-weg){display:flex!important}
+.pi-blok #pl-about:not(.pi-weg),.pi-blok .pl-queue:not(.pi-weg){display:flex!important;align-items:center;min-height:48px;padding:0 14px;margin-top:8px}
+.pi-blok #pl-about>*,.pi-blok .pl-queue>*{display:none!important}
+.pi-blok #pl-about::before,.pi-blok .pl-queue::before{content:attr(data-pinaam);font-weight:600}
+.pi-blok .pl-main>.pi-zonder{display:none!important}
+.pi-bewerk .pi-gekozen{outline:2px solid #fff!important;outline-offset:2px}
+.pi-op{opacity:.3!important}
+.pi-bewerk .pi-hier{background:rgba(255,255,255,.12)}
+.pi-ruil{outline:2px solid #FFD54F!important}
+.pi-knop .pi-voor{box-shadow:-4px 0 0 #FFD54F!important}.pi-knop .pi-na{box-shadow:4px 0 0 #FFD54F!important}
+.pi-blok .pi-voor{box-shadow:0 -4px 0 #FFD54F!important}.pi-blok .pi-na{box-shadow:0 4px 0 #FFD54F!important}
+.pi-geest{position:fixed;left:0;top:0;z-index:5;min-width:56px;min-height:56px;display:grid;place-items:center;padding:6px 14px;border-radius:16px;background:#fff;color:#121212;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none}
+.pi-ic{width:28px;height:28px;display:inline-grid;place-items:center;flex:none}.pi-ic svg{width:26px;height:26px}
+.pi-bewerk #pi-paneel{display:flex;flex-direction:column;height:min(264px,44vh);box-sizing:border-box;padding:6px 16px calc(10px + env(safe-area-inset-bottom));background:#1E282E;border-top:1px solid rgba(255,255,255,.16);border-radius:18px 18px 0 0;touch-action:manipulation}
+.pi-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:none}
+.pi-tabs button{min-height:44px;color:#fff;font-size:14px;font-weight:600;border-bottom:2px solid transparent;opacity:.75}
+.pi-tabs button[aria-selected=true]{border-color:#fff;opacity:1}
+#pi-inhoud{flex:1;min-height:0;overflow-y:auto;padding-top:8px;font-size:14px}
+#pi-inhoud p{margin:0 0 8px;opacity:.85}
+.pi-la{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.pi-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px 4px 8px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600}
+.pi-stil{opacity:.75}
+.pi-keuzes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pi-keuzes.drie{grid-template-columns:repeat(3,1fr)}.pi-keuzes.drie .pi-keuze{padding:6px 10px}
+.pi-keuze{min-height:48px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;text-align:start;display:flex;flex-direction:column;justify-content:center}
+.pi-keuze small{font-size:12px;opacity:.82}.pi-keuze b{font-size:14px}
+.pi-keuze.on{outline:2px solid #fff;outline-offset:-2px}
+.pi-selkop{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.pi-knoppen{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:4px 0 8px}
+.pi-doe{min-height:48px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.pi-doe:disabled{opacity:.4}
+/* Liggend: het paneel naast de speler */
+@media (orientation:landscape) and (max-height:500px){
+.player.pi-bewerk{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.pi-bewerk #pi-top{grid-column:1/-1}
+.pi-bewerk #pi-paneel{height:auto;min-height:0;border-radius:18px 0 0 0}
+.pi-knop .pl-seekwrap{display:none!important}
+}
+/* Laag scherm: bij het slepen van knoppen alleen de rijen, zodat ze alle drie in beeld staan */
+@media (max-height:740px){.pi-knop .pl-cover,.pi-knop .pl-meta,.pi-knop .pl-vol{display:none!important}.pi-knop .pl-main{height:auto}}

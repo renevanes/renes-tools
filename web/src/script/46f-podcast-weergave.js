@@ -78,7 +78,7 @@ function pwSamen(){
     : regels.length ? t('{naam} als één regel', { naam: naam(regels[0]) }) : ''].filter(Boolean).join(' · ');
 }
 (function(){
-  const el = document.querySelector('#pw-volg'); if (!el) return;
-  el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
+  // Op het scherm zelf: de inhoud staat er pas na het eerste openen in (ui-later)
+  $('#s-podsetweergave').addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pw-volg button'); if (!b || b.disabled) return;
     if (b.classList.contains('tg')) pwAan(b.dataset.id, !b.classList.contains('on')); else if (b.dataset.dir) pwMove(b.dataset.id, +b.dataset.dir); });
 })();

@@ -177,7 +177,7 @@ window.onFijnVolume = function(n, max, stil){
   if (!(max > 0)) return;
   const m = typeof plModel === 'function' ? plModel() : null;
   // Grote speler open op deze telefoon (niet op een Chromecast): de schuif en het niveau laten het meteen zien
-  if (typeof plIsOpen !== 'undefined' && plIsOpen && !(m && m.cast) && $('#pl-volwrap').style.display !== 'none') {
+  if (typeof plIsOpen !== 'undefined' && plIsOpen && !(m && m.cast) && $('#pl-volwrap').style.display !== 'none' && !$('#pl-volwrap').classList.contains('pi-weg')) { // volume uit de speler gehaald: een melding, zoals buiten de speler
     const bezig = typeof plVolBezig !== 'undefined' && Date.now() - plVolBezig < 1200;
     if (stil && bezig) return; // niet onder de vinger terugspringen terwijl Rene aan de schuif sleept
     const r = $('#pl-vol'); r.max = max; r.value = n;

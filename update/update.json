@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.443",
-  "versionCode": 444,
+  "versionName": "1.444",
+  "versionCode": 445,
   "nativeLevel": 371,
   "web": "index.html",
-  "webSha256": "e37be1fa8a47868617d791ca8968d99cf4a32b3b3c997129fe26600b1b38d9b8",
+  "webSha256": "9da34929812904cbfa110562db5b545bdedb2cda5cbeee117825cb4e8b2875bb",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "a17fb086ce46eaa940e1533ca96d513e56bd38616f1300528c40cfa0a831848b",
-  "apkBytes": 34206151,
+  "apkSha256": "a7aee2167fcfa56da0829513fd9c7eb57bb81b1fe0ea117ac31a954b5c61f025",
+  "apkBytes": 34218439,
   "changelog": [
+    {
+      "version": "1.444",
+      "date": "2026-12-22",
+      "changes": [
+        "De podcastspeler kun je nu zelf indelen: open de speler en kies ⋯ → Speler indelen (of Podcasts → Instellingen → Speler indelen). Sleep knoppen naar links, rechts of een andere rij, haal ze weg of zet er nieuwe bij (Avondmodus, Vanaf het begin, Delen en meer), verplaats of verberg onderdelen zoals de hoes, en kies grotere knoppen of een voorbeeld zoals Met één hand."
+      ]
+    },
     {
       "version": "1.443",
       "date": "2026-12-21",
@@ -146,15 +153,8 @@
       "changes": [
         "Onder de motorkap: de gedeelde basis is klaar om ook in andere apps te gebruiken; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.424",
-      "date": "2026-12-20",
-      "changes": [
-        "Achter de schermen: het foutlogboek, de statistieken, Diagnose en Melden horen nu bij de gedeelde basis (kern 1.5.0); ze werken precies zoals eerst."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-444-a17fb086ce46.apk",
-  "webSig2": "nff6Fe8aVc7txSA2tfisrWEopTBMmsYa5fw8z2OkM+fDisfvnnKxeiPOQdZ7bJuUtb3UfAh0ga99jy7u9DVI17ytsiUaDxek9lioCAw/nkNr58QBR3dmYqN2uSPl560++Fwc0M7qnKedBHdMdsAqYNbwc2GIR3nQEIOPHXKgNwLGZXxobc+wP/P/zoANmqPNiY8ks+7HuQj2eQIOL+8XqalYl8QVPM6B8+f7H4Rx8VX2J4fzVXxdb/YwrTf2bxoOzMfHALBPvSmWMw9pbP8L2UhhFNOoUSlU8IKhqF92q6mOE7+qVtQ0lcx08E9DCU/JhJZRd+ksP+EOkgk2BmN7uWKmKe/Bbdd3Djk18CyL+RiYWGGYY9ghvAxj9osd69tnldb5B1uxsqEkKRE8XG5LWhucyc+ib8miPDwfp2qFLyfPtZq4/hYC1MRrAq26jkSrQVm1RTuaBpWv/Rs98u/od319LuArTl3Wf+HR0WkE+LCxWvS/5BJCYw4L3t1DdFsT"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-445-a7aee2167fcf.apk",
+  "webSig2": "W2TYU841Wbt0O1waZCkWQUZjtYH6tmQ5LiKSHa3G67DCJnfDdqKsCXpKLOL4q0I5USzpxxST3H4FAfQpfS9g/S6RdHt/cjoAwHsXlzbAQeQgw4r41SCJlOZo0IV7BT9fMQYvnWMwhwT9gFbEy1eUEbU0M9bPxvjHvGxt5RH8KBf0tY3JT30fFiyw+fXpdEANIERkQOBalxQ/4A8Vt1+7lrRH7a099Mpy6kL2/5iFtXiGS04vS2yy8leS/3cVWq0qNbvF4AGJtlosBmxTz3slppmw1bIQvPja4AaN41iyQR5IdtXERD2g+OhRzxgD7mVSYzTubUPYEmXY4kEIDmD0yrVk9GLnROW9KmgMZPXk5h4bkIpKTOlpONut5q4MidGgslE4q7MK8uniVjkpclegwkYJujEb4Q42/T/ugO8dGP0s59NM5L1gNPsPPJvjFJmeyamOnl+NDAaTKVToXMP7qR8hT9XgjLWCpFczY3H57q2p6Tly1o4QL7SmkZFY7tO5"
 }

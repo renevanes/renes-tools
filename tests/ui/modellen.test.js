@@ -77,7 +77,7 @@ const { chromium } = require('playwright');
     // Spraak naar tekst: twee soorten (elk één versie), de ene in gebruik
     ok((await txt(cat('spraak'))).includes('In gebruik: Snel · Whisper base') && (await txt(cat('spraak'))).includes('Nauwkeurig'), 'spraakmodellen');
     ok((await txt(cat('spraak'))).includes('Je hebt versie: Whisper base, OpenAI 2022') && (await txt(cat('spraak'))).includes('Nog niet op je telefoon · versie: Whisper small, OpenAI 2022'), 'spraakmodellen: versie');
-    ok((await txt(cat('spraak'))).includes('Motor: whisper.cpp 1.9.5') && (await txt(cat('ai'))).includes('Motor: llama.cpp') && (await txt(cat('tts'))).includes('Motor: sherpa-onnx'), 'motorversie per soort');
+    ok((await txt(cat('spraak'))).includes('Motor: whisper.cpp 1.9.6') && (await txt(cat('ai'))).includes('Motor: llama.cpp') && (await txt(cat('tts'))).includes('Motor: sherpa-onnx'), 'motorversie per soort');
     // Verwijderen met uitleg
     await pg.click(cat('zoek') + ' button:has-text("Verwijderen")'); await pg.waitForTimeout(150);
     ok((await pg.textContent('#modal')).includes('Slim zoeken werkt dan niet meer'), 'uitleg bij het zoekmodel');

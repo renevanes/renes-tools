@@ -173,6 +173,7 @@ function psHubRender(n, pr){
   const verborgen = id => { const e = $(id); return !e || e.hidden; };
   const na = (n && n.na) || 'podcast';
   if (typeof pwSamen === 'function') zet('#ps-sum-weergave', pwSamen());
+  if (typeof piSamen === 'function') zet('#ps-sum-indeling', piSamen());
   const inst = typeof pkInst === 'function' ? pkInst() : null;
   zet('#ps-sum-spelen', [psNaSamen(na, inst || {}),
     inst && 'spoelTerug' in inst ? t('Spoelen {terug} s terug, {vooruit} s vooruit', { terug: +inst.spoelTerug || 15, vooruit: +inst.spoelVooruit || 30 }) : ''].filter(Boolean).join(' · '));
