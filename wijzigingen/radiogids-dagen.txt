@@ -1,2 +1,2 @@
 Radiogids: kies naast vandaag ook gisteren of een dag tot een week terug, en speel een uitzending van die dag af (BNR via de uitzendingen van BNR, NPO Radio 1 de hele uitzending).
-Radiogids in de speler: speelt er een zender, dan staat onderin de speler de gids van die zender, ook voor eerdere dagen.
+Radiogids in de speler: speelt er een zender, dan staat onderin de speler een ingeklapte kaart Gids ("Nu: …"); tik erop voor de gids van die zender, ook voor eerdere dagen.
