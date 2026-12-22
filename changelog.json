@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.448",
+    "date": "2026-12-22",
+    "changes": [
+      "Assistent: zet een MCP-koppeling (zoals AI Report) aan met de knop boven het invoerveld. Elke vraag in dat gesprek gaat er dan naartoe, zonder dat je de naam noemt, tot je hem uitzet.",
+      "Assistent: opdrachten en vragen over je eigen gegevens blijven ook dan op je telefoon, en een nieuw of opnieuw geopend gesprek begint zonder koppeling."
+    ]
+  },
+  {
     "version": "1.447",
     "date": "2026-12-22",
     "changes": [

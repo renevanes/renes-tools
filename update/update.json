@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.447",
-  "versionCode": 448,
-  "nativeLevel": 374,
+  "versionName": "1.448",
+  "versionCode": 449,
+  "nativeLevel": 375,
   "web": "index.html",
-  "webSha256": "2dbb6f841c8c0003ba2fc4fd4dcdba930d8e98cb1fe02afe3d5aa364767447a3",
+  "webSha256": "c2d9a33725c8300270b164afe5a8ac24d2bf67d55c7320860c5d991b73d837f5",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "58a32367f60509d4181eaa48f436f0e8cea48f62910e52b31690085d1e30323e",
-  "apkBytes": 34632135,
+  "apkSha256": "cfbad523ef7a9095c92f2239105ed9dd26d9639bab581f225cbec0f0f13721f1",
+  "apkBytes": 34640327,
   "changelog": [
+    {
+      "version": "1.448",
+      "date": "2026-12-22",
+      "changes": [
+        "Assistent: zet een MCP-koppeling (zoals AI Report) aan met de knop boven het invoerveld. Elke vraag in dat gesprek gaat er dan naartoe, zonder dat je de naam noemt, tot je hem uitzet.",
+        "Assistent: opdrachten en vragen over je eigen gegevens blijven ook dan op je telefoon, en een nieuw of opnieuw geopend gesprek begint zonder koppeling."
+      ]
+    },
     {
       "version": "1.447",
       "date": "2026-12-22",
@@ -148,15 +156,8 @@
       "changes": [
         "Je andere apps kunnen het zoekmodel van Slim zoeken van Tools gebruiken, zodat het maar één keer op je telefoon staat. Uit te zetten bij Assistent → Instellingen → Slim zoeken."
       ]
-    },
-    {
-      "version": "1.428",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis heeft er onderdelen bij (voorlezen, snelkoppelingen, een kluis met wachtwoordzin en meer); voorlezen en snelkoppelingen in Tools gebruiken ze al, je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-448-58a32367f605.apk",
-  "webSig2": "V5+A6IUXnmFkWhfcltXs9uzN41q8Y410FYXj3MyoDRE+31MGbboqyx8+DrbDCyMV3YSeG/ka3D/wRLc7jct4ZZrOlhosMwfGskPuO80XQy5rL3oGYP7JYsFsyiZpah8kdMXzng2FfQhlDx94/zS1FSn38ygdBtnjpd7LqoNOnM26TbDhuNq0H6Mgj3+vxi5E14I6nTKX4IYvxDp4U7JU9tcFWLOT9poticIjKcFwJ7WA+eAKmaEHC87iyhPDeDSOexsLPYlnEZQj4ER+TL5kGkRa9bBhToUbAQwOqNEoJw9b7GQExtG2tB43svpWe7QF1GuMLL+n8fpOejKabNiAkG50PfQrn7lgOsQYoejtf40HMTzG9swSonW70rqZ6c1xN49nX5YdWwF9u1Sql7pkYDXSdC0cpjsHiuydCPsdBVGrYDmttAhKRhVWtD04bm9iUoTMpAoiX/SnBjhLsVtQQdXB8ImpPbz1ZnGW67N4NEnouyrJPSmswN9LHdmXRaNc"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-449-cfbad523ef7a.apk",
+  "webSig2": "YbjEg+roT11EBIk9JRu9GGg+o1qyH+B85CetAmpUHUsnlUsQPkUmU3Kwne0rWZsQ8RrB2gQOYWrBc+8R8T7/1YJ2+WWaz9wV3oZS2h6pbzkyRC6YCBB/Ifc3WyWD3jC5wMHItPmFjJJ7RWx8Pmx+TyxduLsEl8HRflLW8b6Y9fB8Lm2tqOdOSwN1TkNO541fKxgfaT1bcHZMu4o+vzklywhgz887StlzOWOaZSuNOQDL6U9AsZ0l2eF1ZpRko7knTTFsJmxvgMBs8J3ZuIMxEEMwjWa6GYB6FiwTKzGo+TABr67Y3j018zaGwMTH4c5KVpxXfkw0VKtFlJpZugPVMM7G4wBfYVVxPohTOw9v+HDGVhZv8v0l+wcvJ51TQys6SsQku/vY0mUE6xOZBywF+P/g+VWfWSOGKz8dx38ODpO2BVzHyZjvGiDeJNXur3/oRBscYEF9OJ73rtrP3dz3x+iJvsJH7ItdThB6760jf8Tq9e1QDT2YZM6vGI8g7d5u"
 }
