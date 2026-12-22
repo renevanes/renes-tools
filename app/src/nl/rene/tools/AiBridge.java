@@ -174,6 +174,9 @@ public class AiBridge extends SleepBridge {
         } catch (Throwable t) { return ""; }
     }
 
+    /** Is dit een opdracht aan de app of het geheugen? Die gaat nooit naar een MCP-koppeling (87-mcp.js). Bij twijfel ja. */
+    @JavascriptInterface public boolean aiEigenQ(String q) { try { return AiActions.eigen(q); } catch (Throwable t) { return true; } }
+
     /** Een afspraak, herinnering of notitie in je eigen vraag ("maak een afspraak morgen om 10 uur met Jos"), zonder
      *  taalmodel; "" als het geen duidelijke opdracht is. Er gebeurt niets: de interface toont een kaart om te bevestigen. */
     @JavascriptInterface public String aiActQ(String q) {

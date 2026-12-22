@@ -130,6 +130,7 @@ function aiRenderMain(){
   $('#ai-new').style.display = ok ? '' : 'none';
   const tb = $('#ai-talk-btn'); if (tb) tb.style.display = aiTalkCan() ? '' : 'none';
   $('#ai-in').placeholder = ok ? 'Vraag iets…' : 'Vraag iets over de instellingen van de app…';
+  if (typeof aiMcpKnop === 'function') aiMcpKnop();
   if (!ok) {
     $('#ai-setup-models').innerHTML = (aiSt.models || []).filter(aiListed).map(m => aiModelCard(m, { chat: true })).join('');
     $('#ai-setup-note').textContent = !aiSt.supported ? 'Let op: de lokale AI werkt alleen op telefoons met een 64-bits ARM-processor.'
@@ -147,7 +148,8 @@ function aiRenderMain(){
   const n = $('#ai-notes');
   n.style.display = aiReady('zoek') && !SOLO ? '' : 'none'; // losse app (zonder app-slot): niet zoeken in je gegevens
   n.classList.toggle('on', !!aiSt.notes); n.setAttribute('aria-checked', aiSt.notes ? 'true' : 'false');
-  $('#ai-sugg').innerHTML = '<p class="note aisugh">Wat ik kan: vragen beantwoorden, je eigen gegevens bekijken (alleen wat je aanzet), en dingen voor je klaarzetten, altijd pas na jouw tik. Alles blijft op je telefoon.</p>' +
+  const kop = typeof aiMcpNu === 'function' ? aiMcpNu() : null;
+  $('#ai-sugg').innerHTML = (kop ? '<p class="note aisugh" translate="no">' + esc(t('Elke vraag in dit gesprek gaat naar {naam}. Opdrachten, zoals een timer of een afspraak, blijven op je telefoon.', { naam: kop.naam })) + '</p>' : '<p class="note aisugh">Wat ik kan: vragen beantwoorden, je eigen gegevens bekijken (alleen wat je aanzet), en dingen voor je klaarzetten, altijd pas na jouw tik. Alles blijft op je telefoon.</p>') +
     AI_SUGG.filter(s => (!s[2] || aiReady('zoek') && !SOLO) && (s[3] !== 'gesprek' || aiTalkCan())).map(s => '<button class="chip' + (s[3] ? ' new' : '') + '" onclick="aiSugg(' + AI_SUGG.indexOf(s) + ')">' + (s[3] === 'gesprek' ? uiIcon('mic') : '') + esc(t(s[0])) + '</button>').join('') +
     '<button class="chip new" onclick="show(\'aizeggen\')">' + uiIcon('mic') + esc(t('Wat kan ik zeggen?')) + '</button>';
   aiSendBtn();
@@ -193,10 +195,11 @@ function aiSendBtn(){
 }
 let aiSentAt = 0, aiSentT = null;
 const AI_TAP_MS = 350; // zo snel als een dubbele tik (Android: 300 ms)
+/* Wat nu loopt stoppen: zoeken bij een koppeling (87-mcp.js) of het antwoord van het taalmodel */
+function aiStopNu(){ if (!(typeof aiMcpStop === 'function' && aiMcpStop())) Android.aiCancel(); }
 function aiSendOrStop(){
   if (aiSentAt && Date.now() - aiSentAt < AI_TAP_MS) return;
-  if (aiBusy && typeof aiMcpStop === 'function' && aiMcpStop()) return; // zoeken bij een koppeling (87-mcp.js)
-  if (aiBusy) { Android.aiCancel(); return; }
+  if (aiBusy) { aiStopNu(); return; }
   const q = $('#ai-in').value.trim(); if (!q) return;
   const v = aiFromVoice; aiFromVoice = false;
   aiChat.msgs.push(Object.assign({ r: 'user', c: q, t: Date.now() }, v ? { v: true } : {}));
@@ -213,14 +216,19 @@ function aiSendOrStop(){
   const c = typeof aiCmdFor === 'function' ? aiCmdFor(qc) : null;
   if (c) { aiLocalAnswer(c, v); return; }
   // Een afspraak, herinnering of notitie ("maak een afspraak morgen om 10 uur met Jos"): ook zonder taalmodel (61b-opdracht-geven.js)
-  const ac = typeof aiActFor === 'function' && !aiChat.msgs.some(m => m.att) ? aiActFor(qc) : null; // met een bijlage (samenvatting): het taalmodel
+  const ac = typeof aiActFor === 'function' && !aiChat.msgs.some(m => m.att && m.att.kind !== 'mcp') ? aiActFor(qc) : null; // met een bijlage (samenvatting): het taalmodel; stukken uit een koppeling tellen niet (hij kijkt alleen naar je eigen zin)
   if (ac) { aiLocalAnswer(ac, v); return; }
+  // Staat er een koppeling aan voor dit gesprek (de knop bij het invoerveld), dan gaat elke andere vraag daarheen
+  // (behalve wat voor de app zelf bedoeld is: een instelling, onthouden, herinneren)
+  const kop = typeof aiMcpNu === 'function' ? aiMcpNu() : null, thuis = !!kop && aiMcpEigen(q, qc);
+  if (kop && !thuis) { aiMcpVraag(aiMcpGekozen(q), q, v); return; }
   const d = typeof aiDataFor === 'function' ? aiDataFor(qc) : null;
   if (d) { aiLocalAnswer(d, v); return; }
   // Een vraag over de instellingen van de app: soms zonder taalmodel (opdracht, opzoeken), soms met de instellingen erbij
   const h = typeof setHandle === 'function' ? setHandle(qc) : null;
   if (h && h.local) { aiLocalAnswer(h, v); return; }
   if (!aiChatReady()) { aiLocalAnswer({ text: 'Daarvoor is een taalmodel nodig: download er hierboven een (eenmalig). Opdrachten zoals "zet een timer van 10 minuten", vragen als "hoeveel schermtijd vandaag" en vragen over de instellingen van de app, zoals "zet de nachtelijke backup aan", kan ik ook zonder.' }, v); return; }
+  if (thuis && aiMcpHier(q, kop, v)) return;
   if (aiAsk(h) === 'bezig') { aiChat.msgs.pop(); $('#ai-in').value = q; aiFromVoice = v; aiGrow(); aiRenderMsgs(); }
 }
 /* Een antwoord van de app zelf (zonder taalmodel), bijv. over een instelling */
@@ -243,13 +251,15 @@ function aiAsk(opt){
   // Een gesprek om samen te vatten (sms, WhatsApp, uitgeschreven) gaat als bijlage mee met de vraag (att.q)
   // Een antwoord dat op berichten van anderen steunde (sms, WhatsApp, oproepen, contacten, uitgeschreven gesprekken): oth,
   // dan leert de assistent niets zolang dat antwoord in het meegestuurde gesprek zit (LocalAi controleert dat)
-  const aiOth = m => m.r !== 'user' && (m.src || []).some(h => AI_OTHERS.includes(h && h.kind));
-  const msgs = aiChat.msgs.filter(m => !m.err && (m.r === 'user' || m.c)).map(m => Object.assign({ role: m.r === 'user' ? 'user' : 'assistant', content: m.r === 'user' && m.att && m.att.q ? m.att.q : m.c }, m.r === 'user' && m.att ? { att: true } : {}, aiOth(m) ? { oth: true } : {}));
+  const aiOth = m => m.r !== 'user' && (m.ext || (m.src || []).some(h => AI_OTHERS.includes(h && h.kind)));
+  // Stukken uit een koppeling (87-mcp.js): alleen die bij de nieuwste zoekvraag gaan mee, van eerdere alleen de vraag (anders is het model zo vol)
+  const mcpNu = aiChat.msgs.filter(m => m.r === 'user' && m.att && m.att.kind === 'mcp').pop();
+  const msgs = aiChat.msgs.filter(m => !m.err && (m.r === 'user' || m.c)).map(m => Object.assign({ role: m.r === 'user' ? 'user' : 'assistant', content: m.r === 'user' && m.att && m.att.q && (m.att.kind !== 'mcp' || m === mcpNu) ? m.att.q : m.c }, m.r === 'user' && m.att && (m.att.kind !== 'mcp' || m === mcpNu) ? { att: true } : {}, aiOth(m) ? { oth: true } : {}));
   const lastQ = aiChat.msgs.filter(m => m.r === 'user').slice(-1)[0] || {};
   if (!opt && typeof setOfferFor === 'function' && !lastQ.att) opt = setOfferFor(lastQ.c || ''); // opnieuw antwoorden: weer met de instellingen
   const noDo = !!(opt && opt.noDo); // een opdracht zonder instelling: het model zegt nooit dat het iets deed
   if (opt && !opt.settings) opt = null;
-  const others = aiChat.msgs.some(m => m.att); // een gesprek van anderen als bijlage: niets over jou leren en geen acties
+  const others = aiChat.msgs.some(m => m.att || m.ext); // een gesprek van anderen als bijlage: niets over jou leren en geen acties
   if (msgs.some(m => m.oth)) opt = null; // een eerder antwoord steunde op berichten van anderen: geen instellingen (hun tekst mag niets voorstellen)
   // Het gesprek eerst bewaren: dan heeft het een id (wat de assistent onthoudt, weet uit welk gesprek het komt)
   aiSaveChat(aiChat);
@@ -403,7 +413,7 @@ function aiResync(chat){
 function aiSaveChat(chat){
   if (!chat || chat.discard || !chat.msgs.some(m => !m.err)) return;
   const memOf = m => { if (!m.mem) return undefined; const x = Object.assign({}, m.mem); delete x.thinking; return Object.keys(x).length ? x : undefined; };
-  const id = Android.aiChatSave(JSON.stringify({ id: chat.id, title: chat.title, msgs: chat.msgs.filter(m => m !== aiCur || m.c).map(m => ({ r: m.r, c: m.c, t: m.t, src: m.src || undefined, err: m.err || undefined, stopped: m.stopped || undefined, cut: m.cut || undefined, trim: m.trim || undefined, mem: memOf(m), memUsed: m.memUsed || undefined, act: aiActOf(m), cmd: typeof aiCmdSaved === 'function' ? aiCmdSaved(m.cmd) : (m.cmd || undefined), att: m.att || undefined, v: m.v || undefined, set: m.set || undefined, local: m.local || undefined, mcp: m.mcp || undefined })) }));
+  const id = Android.aiChatSave(JSON.stringify({ id: chat.id, title: chat.title, msgs: chat.msgs.filter(m => m !== aiCur || m.c).map(m => ({ r: m.r, c: m.c, t: m.t, src: m.src || undefined, err: m.err || undefined, stopped: m.stopped || undefined, cut: m.cut || undefined, trim: m.trim || undefined, mem: memOf(m), memUsed: m.memUsed || undefined, act: aiActOf(m), cmd: typeof aiCmdSaved === 'function' ? aiCmdSaved(m.cmd) : (m.cmd || undefined), att: m.att || undefined, v: m.v || undefined, set: m.set || undefined, local: m.local || undefined, mcp: m.mcp || undefined, ext: m.ext || undefined })) }));
   if (id) chat.id = id;
 }
 /* Eenvoudige opmaak van een antwoord: alinea's, opsommingen, vet, cursief, code, kopjes (alles eerst ge-escaped) */
@@ -517,7 +527,7 @@ function aiToNote(text){
 function aiNew(){
   if (typeof aiVoiceAbort === 'function') aiVoiceAbort();
   aiSpeakStop();
-  if (aiBusy) Android.aiCancel(); // het lopende antwoord stopt en wordt (tot dan) bewaard in het oude gesprek
+  if (aiBusy) aiStopNu(); // het lopende antwoord stopt en wordt (tot dan) bewaard in het oude gesprek
   aiChat = { id: '', title: '', msgs: [] };
   aiRenderMain(); aiRenderMsgs(); aiStatus('');
   setTimeout(() => $('#ai-in') && $('#ai-in').focus(), 50);
@@ -532,6 +542,7 @@ function aiMenu(){
   // Antwoorden en Geheugen met hun stand rechts (zoals het menu van de speler)
   acts.push([t('Antwoorden'), () => jumpTo('aisetanswer'), 'message', { stand: [t(AIC_LABEL.style[cf.style] || 'Normaal').toLowerCase(), t(AIC_LABEL.creative[cf.creative] || 'Gebalanceerd').toLowerCase()].join(', ') }]);
   acts.push([t('Geheugen'), () => jumpTo('aisetmem'), 'memory', { stand: fmtNum(aiSt.memCount || 0) }]);
+  if (typeof mcAan === 'function' && mcAan()) { const k = aiMcpNu(); acts.push([t('MCP-koppelingen'), () => jumpTo('mcp'), 'plug', k ? { stand: k.naam } : {}]); }
   acts.push(['Instellingen', () => show('aiset'), 'settings']);
   openSheet('Assistent', aiSt.chat ? 'Model: ' + aiModel(aiSt.chat).label : '', acts);
 }
@@ -555,7 +566,8 @@ function aicOpen(i){
   const full = rdJson(Android.aiChatGet(c.id), null); if (!full) return;
   // Hetzelfde gesprek als waarin nu geantwoord wordt: gewoon verder laten lopen
   if (aiGen && aiGen.id === full.id) aiChat = aiGen;
-  else { if (aiBusy) Android.aiCancel(); aiChat = aiChatObj(full); }
+  else { if (aiBusy) aiStopNu(); aiChat = aiChatObj(full); }
+  delete aiChat.kop; // een geopend gesprek begint zonder koppeling
   aiSpeakStop();
   show('ai');
 }
@@ -563,7 +575,7 @@ function aicMenu(i){
   const c = aicList[i]; if (!c) return;
   openSheet(c.title || 'Gesprek', fmtD(c.t), [
     ['Openen', () => aicOpen(i)],
-    ['Verwijderen', () => { if (aiGen && aiGen.id === c.id) { aiGen.discard = true; Android.aiCancel(); } aiDiscardTurns(c.id); Android.aiChatDelete(c.id); if (aiChat && aiChat.id === c.id) aiChat = null; enterAiChats(); toast('Gesprek verwijderd'); }]
+    ['Verwijderen', () => { if (aiGen && aiGen.id === c.id) { aiGen.discard = true; aiStopNu(); } aiDiscardTurns(c.id); Android.aiChatDelete(c.id); if (aiChat && aiChat.id === c.id) aiChat = null; enterAiChats(); toast('Gesprek verwijderd'); }]
   ]);
 }
 
@@ -652,7 +664,7 @@ function aiSrcToggle(k){
   };
 })();
 function aisWifi(){ aiSt.wifiOnly = !aiSt.wifiOnly; Android.aiPref('wifiOnly', aiSt.wifiOnly); aiRenderSet(); toast(aiSt.wifiOnly ? 'Downloaden alleen via wifi (voor een nieuwe download)' : 'Downloaden ook via mobiel internet (voor een nieuwe download)'); }
-function aisClearChats(){ askConfirm('Alle gesprekken verwijderen?', 'Alle gesprekken met de assistent gaan weg. De modellen, je notities en wat de assistent onthield (Geheugen) blijven.', 'Verwijderen', () => { if (aiGen) { aiGen.discard = true; Android.aiCancel(); } aiDiscardTurns('*'); Android.aiChatDelete('*'); aiChat = null; toast('Gesprekken verwijderd'); }); }
+function aisClearChats(){ askConfirm('Alle gesprekken verwijderen?', 'Alle gesprekken met de assistent gaan weg. De modellen, je notities en wat de assistent onthield (Geheugen) blijven.', 'Verwijderen', () => { if (aiGen) { aiGen.discard = true; aiStopNu(); } aiDiscardTurns('*'); Android.aiChatDelete('*'); aiChat = null; toast('Gesprekken verwijderd'); }); }
 
 /* ---------- slim zoeken in Zoeken (overal) ---------- */
 let aiSearchId = 0, aiSearchT = null, aiSearchRes = null;
@@ -956,7 +968,8 @@ function aimOpenChat(i){
   const full = rdJson(Android.aiChatGet(m.chat), null);
   if (!full) { toast('Dat gesprek is er niet meer'); return; }
   if (aiGen && aiGen.id === full.id) aiChat = aiGen;
-  else { if (aiBusy) Android.aiCancel(); aiChat = aiChatObj(full); }
+  else { if (aiBusy) aiStopNu(); aiChat = aiChatObj(full); }
+  delete aiChat.kop; // een geopend gesprek begint zonder koppeling
   jumpTo('ai');
 }
 

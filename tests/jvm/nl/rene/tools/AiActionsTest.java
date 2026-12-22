@@ -22,6 +22,16 @@ public class AiActionsTest {
         check(AiActions.wanted("Zet de tandarts vrijdag om 10 uur in mijn agenda"), "agenda = actie");
         check(!AiActions.wanted("Wat is de hoofdstad van Frankrijk?") && !AiActions.wanted(null) && !AiActions.wanted(""), "gewone vraag: geen actie");
         check(!AiActions.wanted("Onthoud dat ik op dinsdag sport") && !AiActions.wanted("Vergeet dat ik in Delft woon"), "onthoud/vergeet = geheugen, geen actie");
+        // Met een MCP-koppeling aan: een opdracht aan de app of het geheugen blijft op de telefoon, een vraag niet
+        for (String s : new String[]{"Onthoud dat mijn pincode 1234 is", "Onthoud: de code is 1234", "Kun je onthouden dat ik op dinsdag sport?", "Vergeet dat ik in Delft woon", "Remember that my PIN is 1234", "Herinner me aan het cadeau voor Jos", "Kun je een afspraak maken met Jos?", "Zet de tandarts vrijdag om 10 uur in mijn agenda", "Noteer: melk en brood", "Remind me to call Jos",
+                "Alsjeblieft onthoud dat mijn pincode 1234 is", "Alsjeblieft vergeet dat ik in Delft woon", "Kun je alsjeblieft onthouden dat mijn code 1234 is", "Kun je voor me onthouden dat de sleutel bij Jos ligt?", "Wil je even onthouden dat ik later kom", "En onthoud dat ik later kom", "De sleutel ligt bij Jos, onthoud dat", "Bewaar dat het nummer 4321 is",
+                "Wanneer ik thuis ben, herinner me aan mijn medicijnen", "When I get home, remind me to call Jos", "Do remind me to call Jos", "Is het mogelijk om een afspraak te maken met dokter Jansen?", "Is er morgen plek in mijn agenda? Zet de tandarts om 10 uur erin",
+                "Kun je Jos een bericht sturen dat ik later kom", "Kun je Jos appen dat ik in het ziekenhuis lig", "Mail Jos dat ik later kom", "Voeg melk toe aan mijn lijst", "Plan morgen om 10 uur de tandarts",
+                "Don't forget that the door code is 4321", "Don’t forget the milk", "Make a note: door code 4321", "Save this note: door code 4321", "Can you please remember that I am late",
+                "Mijn alarmcode is 4321", "Zet mijn wachtwoord op geheim123", "Wat staat er in mijn notities over mijn uitslag?"})
+            check(AiActions.eigen(s), "blijft op de telefoon: " + s);
+        for (String s : new String[]{"Wat schrijven ze over de AI-agenda van Europa?", "Welke modellen zijn er nu?", "Hoe maak je een goede notitie met AI?", "Vertel iets over AI-agents", "What is new in AI?", "Zoek naar de AI-agenda van Europa", "Vertel over de agenda van OpenAI", "Hoe onthouden taalmodellen een gesprek?", "Do language models take notes?", "Wat is een goede app om te leren programmeren?", "Is er een plan voor AI in Europa?", "", null})
+            check(!AiActions.eigen(s), "geen eigen opdracht: " + s);
         StringBuilder lang = new StringBuilder("Vat samen: ");
         for (int i = 0; i < 80; i++) lang.append("we hebben een afspraak in de agenda gezet. ");
         check(!AiActions.wanted(lang.toString()), "lange geplakte tekst: geen actie");

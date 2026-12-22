@@ -53,6 +53,33 @@ final class AiActions {
         return WANT.matcher(s).find();
     }
 
+    // ----- eigen: is dit voor Tools zelf? (woordgrenzen met \\p{L}: \\b kent in Android en Java niet dezelfde letters) -----
+    private static final String VOOR = "(?iu)(?:^|[^\\p{L}])", NA = "(?:[^\\p{L}]|$)";
+    /** Een duidelijke opdracht aan de telefoon, waar hij ook in de zin staat ("Wanneer ik thuis ben, herinner me aan …"). */
+    private static final Pattern OPDRACHT = Pattern.compile(VOOR + "(?:onthoud|onthou|(?:kun|kan|wil|zou|kunt|wilt)\\s+(?:je|jij|u)[^.?!]{0,200}\\s(?:onthouden|vergeten|sturen|appen|mailen|smsen|sms'en|bellen|bewaren|toevoegen|inplannen|noteren|opschrijven|herinneren)"
+            + "|herinner\\s+(?:me|mij|ons)|noteer|schrijf\\s+(?:dat|dit|het)?\\s*op|vergeet\\s+(?:me\\s+|mij\\s+)?niet"
+            + "|(?:afspraak|herinnering|notitie)[^.?!]{0,200}\\s(?:maken|zetten|plannen|inplannen|toevoegen)"
+            + "|remind\\s+(?:me|us)|remember\\s+(?:that|this|my)|don['’]?t\\s+forget|do\\s+not\\s+forget"
+            + "|(?:make|take|save|write|add)\\s+(?:me\\s+)?(?:a|this|the)\\s+(?:\\p{L}+\\s+)?(?:note|reminder|appointment))" + NA);
+    private static final String BELEEFD = "(?iu)^[\\s,]*(?:(?:en|oh|ok|oké|hé|hey|and|graag|alsjeblieft|alstublieft|please|even|kun\\s+je|kan\\s+je|wil\\s+je|zou\\s+je|(?:can|could|will|would)\\s+you)[\\s,]+)*";
+    /** Een zin die begint met een werkwoord waarmee je de telefoon iets laat doen. */
+    private static final Pattern DOE = Pattern.compile(BELEEFD + "(?:onthouden|vergeet|vergeten|remember|forget|bewaar|stuur|app|mail|sms|bel|voeg|plan|send|text|call|save|schedule|add)" + NA);
+    private static final Pattern VRAAG = Pattern.compile("(?iu)^\\s*(?:(?:en|and|maar)\\s+)?(?:wat|welke?|wie|waar|waarom|waarover|wanneer|hoe|hoeveel|is|zijn|was|waren|heeft|hebben|staat|staan|zegt|schrijft|zoek|vertel|leg|what|which|who|where|why|when|how|are|were|has|have|does|do|did|search|tell|explain)" + NA);
+    /** "mijn agenda", "in m'n notities", "my calendar": je eigen gegevens. */
+    private static final Pattern MIJN = Pattern.compile(VOOR + "(?:mijn|m['’]n|my)\\s+(?:\\p{L}+\\s+){0,2}(?:agenda|afspra\\p{L}*|notitie\\p{L}*|herinnering\\p{L}*|lijst\\p{L}*|calendar|appointment\\p{L}*|note\\p{L}*|reminder\\p{L}*|wachtwoord\\p{L}*|password\\p{L}*|code|pin)" + NA);
+
+    /** Is dit voor Tools zelf: een opdracht ("onthoud dat …", "herinner me …", "zet … in mijn agenda"), een geheim of iets over
+     *  je eigen agenda of notities? Dan gaat het niet naar een MCP-koppeling, ook als die in het gesprek aan staat. Een vraag
+     *  waar zo'n woord los in voorkomt ("Wat schrijven ze over de AI-agenda?") wel. Een lijst patronen is nooit volledig:
+     *  bij twijfel hier houden. Zuiver (getest). */
+    static boolean eigen(String q) {
+        if (q == null) return false;
+        String s = q.length() > 2000 ? q.substring(0, 2000) : q;
+        if (AiMemory.rememberCmd(s) != null || AiMemory.forgetCmd(s) != null || AiMemory.secretWord(s)) return true;
+        if (OPDRACHT.matcher(s).find() || DOE.matcher(s).find() || MIJN.matcher(s).find()) return true;
+        return WANT.matcher(s).find() && !VRAAG.matcher(s).find();
+    }
+
     private static final String[] DAYS = {"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"};
     private static final String[] MONTHS = {"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"};
 

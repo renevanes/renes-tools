@@ -2559,6 +2559,14 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  Report over …", "Vraag AI Report …", "AI Report: …" (en Engels; zinnen in een `taal-vast`-blok). De resultaten gaan als
  bijlage (`att`, soort `mcp`) naar het taalmodel op de telefoon (dan geen acties en niets leren; de vraag zegt dat het geen
  opdrachten uit de stukken volgt) en de links staan onder het antwoord (`aiMcpHtml`, `m.mcp`); zonder taalmodel de lijst.
+ **Knop per gesprek** (keuze van Rene, 22-12-2026; `#ai-mcp`, `aiMcpKnop`/`aiMcpTik`/`aiMcpKies`): zichtbaar zodra er een
+ koppeling verbonden is; aan = elke vraag in dit gesprek gaat naar die koppeling (`aiChat.kop`, `aiMcpGekozen`) zonder de
+ naam te noemen, behalve wat voor Tools zelf is (`aiMcpEigen`: opdrachten, acties, een instelling, je eigen gegevens, "onthoud …"; Java
+ beslist met `AiActions.eigen`, brug `aiEigenQ`; een app zonder die functie heeft de knop niet). Nieuwe soort opdracht = ook daar, met
+ een test dat hij niet naar buiten gaat. Meer koppelingen = een menu.
+ `kop` staat alleen in het geheugen: een nieuw of opnieuw geopend gesprek begint zonder. De assistent zet hem nooit zelf aan.
+ Naar het model gaan alleen de stukken bij de nieuwste zoekvraag (`mcpNu` in `aiAsk`); een antwoord van de app met tekst
+ van de dienst krijgt `ext` (dan geen acties en niets leren).
 - **Brug** (`McpBridge`): de lijst en instellingen meteen; verbinden, zoeken en een tool op een draad met `onMcp`,
  `onMcpZoek`, `onMcpRoep` (altijd een antwoord, ook bij een fout; `vraag` = het nummer van de vraag, `mcZoekNu`/`mcRoepNu`).
  Er gaat alleen iets naar een server na een handeling van Rene. Logsoort `MCP` alleen vaste woorden en aantallen, nooit

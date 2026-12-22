@@ -1749,6 +1749,7 @@ if (!window.Android) window.Android = (function(){
       if (topic === 'agenda') { const text = typeof agSpiegelAntwoord === 'function' ? agSpiegelAntwoord(this._agInit(), q) : ''; return JSON.stringify(fact && text ? Object.assign(o, { text, title: 'Agenda' }) : o); }
       return JSON.stringify(fact ? Object.assign(o, { text: this._aiData[topic], title: L[topic] + (topic === 'gebruik' ? ' vandaag' : '') }) : o); },
     // ----- Afspraak, herinnering of notitie zoals AiActions.fromQuestion (alleen de zinnen van de tests) -----
+    aiEigenQ(q){ const s = String(q || ''); return /^\s*(?:onthoud|remember|vergeet|forget)\b/i.test(s) || /\b(?:herinner|noteer|notitie|agenda|afspraak|remind)/i.test(s) && !/^\s*(?:wat|welke|hoe|wie|waar|wanneer|what|how|which)\b/i.test(s); },
     aiActQ(q){ if (this._actQ !== undefined) return this._actQ; const s = String(q || '').trim().replace(/[?.!]+$/, ''); let m;
       const morgen = () => rgDayAdd(rgToday(), 1), J = o => JSON.stringify(Object.assign({ text: '', need: '', src: 'vraag' }, o));
       if ((m = /^(?:maak|plan) (?:een )?afspraak morgen om (\d{1,2})(?::(\d{2}))? uur(?: ((?:met|bij) .+))?$/i.exec(s))) {
