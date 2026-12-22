@@ -2000,7 +2000,7 @@ public final class WachtwoordenActivity extends Activity {
 
     /** Kan dit item naar de browser: Klembord delen bestaat in deze versie en er is een veld om te sturen. */
     private boolean naarBrowserKan(WachtwoordKluis.Item i) {
-        return PlayPolicy.allows(this, "klembord") && Modules.aan(this, "klembord") && (!i.gebruiker.isEmpty() || !i.wachtwoord.isEmpty() || Totp.lees(i.totp) != null);
+        return GevoeligDoorgeven.klembordKan(this) && (!i.gebruiker.isEmpty() || !i.wachtwoord.isEmpty() || Totp.lees(i.totp) != null);
     }
 
     /** Kiezen welk veld naar de browser gaat (één veld = meteen). Het veld gaat alleen in het geheugen naar Klembord delen

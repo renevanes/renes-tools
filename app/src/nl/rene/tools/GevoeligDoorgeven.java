@@ -18,6 +18,10 @@ final class GevoeligDoorgeven {
     static final String[] SOORTEN = {"gebruiker", "wachtwoord", "code"};
     static final int MAX_TITEL = 80;
 
+    /** Kan er iets naar Klembord delen: in deze versie (niet Play) en de toepassing staat aan. Hier in de basis, zodat de
+     *  wachtwoordmanager niet zelf naar een andere module kijkt (ModulesTest). */
+    static boolean klembordKan(android.content.Context c) { return PlayPolicy.allows(c, "klembord") && Modules.aan(c, "klembord"); }
+
     /** Maakt de tekst pas als hij genomen wordt. */
     interface Waarde { String maak(); }
 
