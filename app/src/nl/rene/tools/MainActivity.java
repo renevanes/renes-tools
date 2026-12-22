@@ -1091,10 +1091,10 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         });
     }
 
-    /** Weinig geheugen: een warme, ongebruikte voorleesmotor sluiten (±60 MB). */
+    /** Weinig geheugen: een warme, ongebruikte voorleesmotor (±60 MB) en Parakeet (ruim 1 GB) sluiten. */
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_RUNNING_LOW) ReadAloud.dropEngine();
+        if (level >= TRIM_MEMORY_RUNNING_LOW) { ReadAloud.dropEngine(); Transcribe.geheugenVrij(); }
         // Documentlezer: uit beeld of bij geheugennood de JSON weg (komt terug bij openen); de hele stapel alleen bij
         // TRIM_MEMORY_COMPLETE (de app gaat bijna weg; vanaf Android 14 komt die niet meer, de stapel blijft dan tot Sluiten)
         if (level >= TRIM_MEMORY_COMPLETE) { final Context app = getApplicationContext(); new Thread(App.veilig(() -> DocLezerBridge.minderGeheugen(app, true)), "doclezer-geheugen").start(); }
@@ -2748,7 +2748,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 o.put("model", act == null ? "" : act.id);
                 JSONArray ms = new JSONArray();
                 for (Transcribe.Model m : Transcribe.MODELS)
-                    ms.put(new JSONObject().put("id", m.id).put("label", m.label).put("installed", Transcribe.modelFile(ctx, m).isFile()));
+                    ms.put(new JSONObject().put("id", m.id).put("label", m.label).put("info", m.uitleg).put("size", m.size).put("installed", Transcribe.modelFile(ctx, m).isFile()));
                 o.put("models", ms);
                 o.put("busy", TranscribeService.busy);
                 return o.toString();
@@ -2782,6 +2782,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String txDownload(String id) {
             if (Transcribe.model(id) == null) return "Onbekend model";
             if (TranscribeService.busy) return "Er loopt al iets; wacht tot dat klaar is";
+            String net = Transcribe.netNiet(ctx, Transcribe.model(id));
+            if (net != null) return net;
             Transcribe.prefs(ctx).edit().putString("status", "{\"running\":true,\"phase\":\"download\",\"pct\":0}").putString("dlModel", id).apply();
             TranscribeService.download(ctx, id);
             return "";
@@ -2789,7 +2791,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
         @JavascriptInterface public void txDeleteModel(String id) {
             Transcribe.Model m = Transcribe.model(id);
-            if (m != null && !TranscribeService.busy) { Transcribe.modelFile(ctx, m).delete(); ModelUse.forget(ctx, "spraak:" + m.id); }
+            if (m != null && !TranscribeService.busy && !Transcribe.bezig()) { Transcribe.wis(ctx, m); ModelUse.forget(ctx, "spraak:" + m.id); }
         }
 
         @JavascriptInterface public String txList() {

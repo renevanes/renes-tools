@@ -1,0 +1,2 @@
+Spraak naar tekst: twee nieuwe spraakmodellen om uit te kiezen (met de nieuwe APK), Parakeet (672 MB, snel en met weinig fouten) en Whisper Turbo (574 MB, weinig fouten maar traag); te downloaden bij Instellingen → Modellen of Gesprekken uitschrijven
+Een onderbroken download van een spraakmodel gaat verder waar hij was (Verder bij Modellen); grote spraakmodellen volgen Alleen via wifi

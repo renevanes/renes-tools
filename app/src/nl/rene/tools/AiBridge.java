@@ -119,7 +119,7 @@ public class AiBridge extends SleepBridge {
     /** Spraakmodel aanwezig, en welk; voor de instellingen van de assistent. */
     @JavascriptInterface public String aiVoiceInfo() {
         try {
-            Transcribe.Model m = Transcribe.activeModel(ctx);
+            Transcribe.Model m = Transcribe.voiceModel(ctx);
             return new JSONObject().put("supported", Transcribe.supported()).put("model", m == null ? "" : m.id).put("label", m == null ? "" : m.label)
                     .put("busy", TranscribeService.busy).put("send", LocalAi.prefs(ctx).getBoolean("voiceSend", false)).toString();
         } catch (Exception e) { return "{}"; }

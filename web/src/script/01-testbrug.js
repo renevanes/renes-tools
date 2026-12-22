@@ -360,14 +360,14 @@ if (!window.Android) window.Android = (function(){
     contactsRestore(v,k){ return 'ok:Oude buurman'; },
     contactsExport(v){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (Instellingen)'; return 'ok:'+this._ct.list.length; },
     contactsEdit(k,id){ toast(k?'(contacten-app: bewerken '+k+')':'(contacten-app: nieuw contact)'); },
-    _tx:{files:false,calls:false,model:'',models:{base:false,small:false},st:{running:false},done:{},lang:'nl',playing:false,pos:0},
+    _tx:{files:false,calls:false,model:'',models:{base:false,small:false,parakeet:false,turbo:false},_info:{parakeet:'Weinig fouten en toch snel; herkent de taal zelf. Vraagt ruim 1 GB werkgeheugen.',turbo:'Weinig fouten, maar traag: ongeveer 4 keer zo lang als Nauwkeurig. Inspreken gebruikt daarom een sneller model als dat er is.'},st:{running:false},done:{},lang:'nl',playing:false,pos:0},
     txInfo(){ const t=this._tx; return JSON.stringify({supported:true,files:t.files,calls:t.calls,dest:this._wa.info.dest,folder:'',lang:t.lang,model:t.model,busy:t.st.running,
-      models:[{id:'base',label:'Snel (57 MB)',installed:t.models.base},{id:'small',label:'Nauwkeurig (181 MB)',installed:t.models.small}]}); },
+      models:[{id:'base',label:'Snel (57 MB)',installed:t.models.base},{id:'small',label:'Nauwkeurig (181 MB)',installed:t.models.small},{id:'parakeet',label:'Parakeet (672 MB)',info:t._info.parakeet,installed:t.models.parakeet},{id:'turbo',label:'Whisper Turbo (574 MB)',info:t._info.turbo,installed:t.models.turbo}].filter(m=>!t.oud||!m.info)}); },
     txRequestFiles(){ this._tx.files=true; setTimeout(()=>onTrChanged(),100); },
     txRequestCalls(){ this._tx.calls=true; setTimeout(()=>onTrChanged(),100); },
     txPickFolder(){}, txClearFolder(){}, txSetModel(id){ this._tx.model=id; }, txSetLang(l){ this._tx.lang=l; },
     txDownload(id){ const t=this._tx; t.dl=id; let p=0; t.st={running:true,phase:'download',pct:0}; const h=setInterval(()=>{ p+=25; t.st={running:true,phase:'download',pct:Math.min(p,100)}; if(p>=100){ clearInterval(h); t.models[id]=true; t.model=id; t.st={running:false,done:0,failed:0,stopped:false}; } },200); return ''; },
-    txDeleteModel(id){ this._tx.models[id]=false; if(this._tx.model===id) this._tx.model=''; },
+    txDeleteModel(id){ this._tx.models[id]=false; if(this._tx.half) delete this._tx.half[id]; if(this._tx.model===id) this._tx.model=''; },
     _txRecs:[{id:'a1',file:'Moeder_0611122233_20261003101500.m4a',path:'/rec/a.m4a',mtime:Date.now()-3*36e5,duration:312000,name:'Moeder',number:'06 11122233',kind:'in'},
       {id:'b2',file:'Huisarts_0101234567_20261002091000.m4a',path:'/rec/b.m4a',mtime:Date.now()-27*36e5,duration:95000,name:'Huisarts',number:'010 123 4567',kind:'out'}],
     txList(){ const t=this._tx; return JSON.stringify({recordings:this._txRecs.map(r=>Object.assign({},r,t.done[r.id]?{done:true,preview:'Hoi mam, ik bel even over zaterdag…'}:{done:false}))}); },
@@ -605,10 +605,10 @@ if (!window.Android) window.Android = (function(){
       set: { sens: 2, stopAt: '07:30', transcribe: true, direct: true, keepNoise: true, keep: 14, remindAt: '', quiet: true,
         directWhen: 'accu', directBat: 40, stopBat: 15, maxAudio: 8, minFree: 500, whenFull: 'geluid', clipMax: 60, hang: 1500, pre: 2, format: 'aac', txModel: '' },
       // Zoals SleepTalk: de vaste keuzes onder Geavanceerd (Slaappraat-instellingen) en de standaard, voor reset
-      _slOk: { directWhen: ['altijd', 'lader', 'accu'], whenFull: ['stop', 'geluid', 'oudste'], format: ['aac', 'wav'], txModel: ['', 'base', 'small'], directBat: [20, 30, 40, 50, 60, 80], stopBat: [5, 10, 15, 20, 30],
+      _slOk: { directWhen: ['altijd', 'lader', 'accu'], whenFull: ['stop', 'geluid', 'oudste'], format: ['aac', 'wav'], txModel: ['', 'base', 'small', 'parakeet', 'turbo'], directBat: [20, 30, 40, 50, 60, 80], stopBat: [5, 10, 15, 20, 30],
         maxAudio: [1, 2, 4, 8, 0], minFree: [250, 500, 1000, 2000], clipMax: [30, 60, 120, 300], hang: [1000, 1500, 2000, 3000], pre: [1, 2, 3, 5] },
       _slDef: { directWhen: 'accu', directBat: 40, stopBat: 15, maxAudio: 8, minFree: 500, whenFull: 'geluid', clipMax: 60, hang: 1500, pre: 2, format: 'aac', txModel: '' },
-      models: [{ id: 'base', label: 'Snel (57 MB)', ok: true }, { id: 'small', label: 'Nauwkeurig (181 MB)', ok: false }], nights: [], directWait: '', played: '', hearing: false, probeHits: 0, probeLeft: 0, notifOk: true },
+      models: [{ id: 'base', label: 'Snel (57 MB)', ok: true }, { id: 'small', label: 'Nauwkeurig (181 MB)', ok: false }, { id: 'parakeet', label: 'Parakeet (672 MB)', ok: false }, { id: 'turbo', label: 'Whisper Turbo (574 MB)', ok: false }], nights: [], directWait: '', played: '', hearing: false, probeHits: 0, probeLeft: 0, notifOk: true },
     // Grootte zoals de map van een nacht: ±4 kB per seconde bewaard geluid (AAC), plus night.json
     _slBytes(n){ return 2000 + n.clips.filter(k => k.audio).reduce((a, k) => a + k.dur * 4000, 0); },
     _slSum(n){ const c = n.clips; return { bytes: this._slBytes(n), id: n.id, start: n.start, end: n.end, reason: n.reason || '', talk: c.filter(k => k.done && k.kind === 'praten').length, noise: c.filter(k => k.done && k.kind === 'geluid').length, open: c.filter(k => !k.done).length, first: (c.find(k => k.done && k.kind === 'praten') || {}).text || '', batStart: n.batStart == null ? -1 : n.batStart, batEnd: n.batEnd == null ? -1 : n.batEnd, charged: !!n.charged }; },
@@ -848,11 +848,12 @@ if (!window.Android) window.Android = (function(){
       const ai0 = JSON.parse(this.aiState()).models;
       const ai = ai0.map(m => Object.assign(m, { key: 'ai:' + m.id, kind: m.embed ? 'zoek' : 'ai', last: D.last['ai:' + m.id] || 0, inUse: m.state === 'ready' && (m.embed || m.id === chat), version: m.desc.split(' · ')[0] },
         (ai0.find(x => x.replaces === m.id) || {}).id ? { newer: ai0.find(x => x.replaces === m.id).id } : {}));
-      const sp = [['base', 'Spraakmodel snel', 59707625], ['small', 'Spraakmodel nauwkeurig', 190085487]].map(([id, label, size]) => {
-        const ready = !!T.models[id], run = !ready && T.st.running && T.st.phase === 'download' && T.dl === id;
-        return { id, key: 'spraak:' + id, kind: 'spraak', label, desc: 'Spraak naar tekst · whisper ' + id, version: 'Whisper ' + id + ', OpenAI 2022', size, last: D.last['spraak:' + id] || 0, state: ready ? 'ready' : run ? 'running' : 'none', inUse: ready && T.model === id, bytes: run ? size * (T.st.pct || 0) / 100 : 0, total: size }; });
+      const sp = [['base', 'Spraakmodel Snel', 59707625, 'Whisper base, OpenAI 2022'], ['small', 'Spraakmodel Nauwkeurig', 190085487, 'Whisper small, OpenAI 2022'],
+        ['parakeet', 'Spraakmodel Parakeet', 671607391, 'Parakeet TDT 0.6B v3, NVIDIA 2025 (CC BY 4.0)'], ['turbo', 'Spraakmodel Whisper Turbo', 574041195, 'Whisper large-v3-turbo, OpenAI 2024']].filter(x => !T.oud || !T._info[x[0]]).map(([id, label, size, version]) => {
+        const ready = !!T.models[id], half = ready ? 0 : (T.half || {})[id] || 0, run = !ready && T.st.running && T.st.phase === 'download' && T.dl === id;
+        return { id, key: 'spraak:' + id, kind: 'spraak', label, desc: 'Spraak naar tekst · ' + (id === 'parakeet' ? 'Parakeet' : 'whisper ' + id), version, info: t(T._info[id] || ''), ram: T._info[id] ? 5e9 : 0, size, last: D.last['spraak:' + id] || 0, state: ready ? 'ready' : run ? (T.wacht ? 'paused' : 'running') : half ? 'paused' : 'none', ...(run && T.wacht ? { reason: t(T.wacht), waiting: true } : {}), inUse: ready && T.model === id, bytes: run ? size * (T.st.pct || 0) / 100 : half, total: size }; });
       const all = ai.concat(sp), used = all.filter(m => m.state === 'ready').reduce((a, m) => a + m.size, 0);
-      return JSON.stringify({ free: D.free, online: D.online, metered: D.metered, wifiOnly: A.wifiOnly, supported: true, txBusy: D.txBusy, models: all, used, leftovers: (A.orphans || 0) + (D.leftovers || 0), ram: A.ram, tts: D.tts, speech:JSON.parse(this.speechModels()), engines: { ai: 'llama.cpp v1.2.0', zoek: 'llama.cpp v1.2.0', spraak: 'whisper.cpp 1.9.6' } }); },
+      return JSON.stringify({ free: D.free, online: D.online, metered: D.metered, wifiOnly: A.wifiOnly, supported: true, txBusy: D.txBusy, models: all, used, leftovers: (A.orphans || 0) + (D.leftovers || 0), ram: A.ram, tts: D.tts, speech:JSON.parse(this.speechModels()), engines: { ai: 'llama.cpp v1.2.0', zoek: 'llama.cpp v1.2.0', spraak: 'whisper.cpp 1.9.6, Parakeet: sherpa-onnx 1.13.8' } }); },
     modelsClean(){ const n = (this._ai.orphans || 0) + (this._md.leftovers || 0); this._ai.orphans = 0; this._md.leftovers = 0; return String(n); },
     aiIndexStop(){ this._ai.calls.push(['indexStop']); },
     aiIndexAuto(){ this._ai.calls.push(['indexAuto']); },

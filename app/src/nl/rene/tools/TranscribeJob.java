@@ -69,31 +69,56 @@ public class TranscribeJob extends JobService {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         // Alleen 's nachts (een herhaalde poging kan anders overdag aan de lader starten).
         if (!enabled(ctx) || hour >= 7 || Transcribe.activeModel(ctx) == null || TranscribeService.busy) { schedule(ctx, false); return false; }
+        // Slaappraat luistert (dan geen Parakeet) of er is te weinig geheugen: niet nu; na het luisteren alsnog (naLuisteren)
+        Transcribe.Model m = Transcribe.activeModel(ctx);
+        if (m.parakeet && (Transcribe.luistert || Transcribe.bruikbaar(ctx, m, false) == null)) {
+            if (Transcribe.luistert) straks(); else Transcribe.meldNiet(ctx, "nachtelijk uitschrijven overgeslagen");
+            schedule(ctx, false);
+            return false;
+        }
         new Thread(() -> {
-            try {
-                List<File> list = todo(ctx);
-                prefs(ctx).edit().putLong("autoLast", System.currentTimeMillis()).putInt("autoFound", list.size()).apply();
-                if (list.isEmpty()) return;
-                ArrayList<String> paths = new ArrayList<>();
-                for (File f : list) paths.add(f.getAbsolutePath());
-                try {
-                    // Voorgrondservice: met voortgang, zonder tijdslimiet. Mag op de achtergrond alleen met batterij-uitzondering.
-                    TranscribeService.run(ctx, paths);
-                } catch (Exception e) {
-                    App.log(ctx, "TRANSCRIBE", "nachtelijk niet gestart: " + e.getClass().getSimpleName());
-                    prefs(ctx).edit().putBoolean("autoBlocked", true).apply();
-                    notifyWaiting(ctx, list.size());
-                    return;
-                }
-                prefs(ctx).edit().putBoolean("autoBlocked", false).apply();
-            } catch (Throwable e) {
-                App.log(ctx, "TRANSCRIBE", "nachtelijk: " + e);
-            } finally {
+            try { draai(ctx); } finally {
                 try { jobFinished(params, false); } catch (Exception ignored) { }
                 schedule(ctx, false);
             }
         }, "transcribe-auto").start();
         return true;
+    }
+
+    /** Sloeg de nachtelijke taak over omdat Slaappraat luisterde? (Alleen deze nacht, dus niet bewaard.) */
+    private static volatile boolean naLuisteren;
+
+    /** Slaappraat luistert: na het luisteren (naLuisteren) alsnog. */
+    static void straks() { naLuisteren = true; }
+
+    /** Slaappraat is klaar: alsnog wat de nachtelijke taak oversloeg, net als die alleen aan de lader (anders de volgende nacht). */
+    static void naLuisteren(Context ctx, boolean aanLader) {
+        if (!naLuisteren) return;
+        naLuisteren = false;
+        if (enabled(ctx) && aanLader && !TranscribeService.busy) draai(ctx);
+    }
+
+    /** De nieuwe opnames van gesprekken laten uitschrijven. */
+    private static void draai(Context ctx) {
+        try {
+            List<File> list = todo(ctx);
+            prefs(ctx).edit().putLong("autoLast", System.currentTimeMillis()).putInt("autoFound", list.size()).apply();
+            if (list.isEmpty()) return;
+            ArrayList<String> paths = new ArrayList<>();
+            for (File f : list) paths.add(f.getAbsolutePath());
+            try {
+                // Voorgrondservice: met voortgang, zonder tijdslimiet. Mag op de achtergrond alleen met batterij-uitzondering.
+                TranscribeService.run(ctx, paths);
+            } catch (Exception e) {
+                App.log(ctx, "TRANSCRIBE", "nachtelijk niet gestart: " + e.getClass().getSimpleName());
+                prefs(ctx).edit().putBoolean("autoBlocked", true).apply();
+                notifyWaiting(ctx, list.size());
+                return;
+            }
+            prefs(ctx).edit().putBoolean("autoBlocked", false).apply();
+        } catch (Throwable e) {
+            App.log(ctx, "TRANSCRIBE", "nachtelijk: " + e);
+        }
     }
 
     /** Android liet het niet op de achtergrond starten: melding om het met één tik te doen. */

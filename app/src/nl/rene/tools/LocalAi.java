@@ -591,6 +591,7 @@ final class LocalAi {
         if (p != null && p.alive() && p.model.equals(file(c, m)) && p.threads == threads()) return p;
         closeChat();
         if (m.big() && !bigRam(c)) closeEmbedSafe(); // geheugen vrijmaken voor het grote model
+        if (!bigRam(c)) Transcribe.geheugenVrij(); // net ingesproken met Parakeet: ruim 1 GB terug
         p = LlmProcess.start(c, file(c, m), m.ctx, threads(), false, true);
         chat = p;
         return p;

@@ -18,7 +18,7 @@ public class CheckinBridge extends ApparatenBridge {
     @JavascriptInterface public String checkinState() {
         try {
             JSONObject o = CheckinStore.state(ctx, System.currentTimeMillis());
-            Transcribe.Model m = Transcribe.activeModel(ctx);
+            Transcribe.Model m = Transcribe.voiceModel(ctx);
             o.put("notifOk", NotifCenter.permissionOk(ctx)).put("muted", NotifCenter.muted(ctx)).put("calOk", CheckinStore.calendarOk(ctx))
                     .put("model", m == null ? "" : m.label);
             return o.toString();

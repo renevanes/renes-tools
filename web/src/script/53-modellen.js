@@ -57,6 +57,7 @@ function mdHint(m, net){
   if ((m.state === 'paused' || m.state === 'queued') && /wifi/i.test(m.reason || ''))
     return 'Je zit niet op wifi. Het gaat verder als je de app op wifi opent, of zet hieronder Alleen via wifi uit.';
   if (m.state === 'paused' && /roaming/i.test(m.reason || '')) return 'In het buitenland (roaming) downloadt de app geen modellen.';
+  if (m.state === 'paused' && m.kind === 'spraak') return net && !net.online ? 'Er is nu geen internet. Tik later op Verder.' : 'Tik op Verder om door te gaan waar hij was.';
   if (m.state === 'paused' && net && !net.online) return 'Er is nu geen internet. Het gaat verder als je de app weer opent met internet, of tik op Verder.';
   if (m.state === 'paused' && /Verder/.test(m.reason || '')) return '';
   if (m.state === 'paused') return 'Tik op Verder om door te gaan waar hij was (dat gebeurt ook vanzelf als je de app opent).';
@@ -180,13 +181,13 @@ function mdLineHtml(chain){
   const newest = chain[0], have = chain.filter(m => m.state === 'ready'), busyAll = chain.filter(mdBusy), busy = busyAll[0], main = have[0];
   const newestBusy = mdBusy(newest);
   const ram = newest.ram > 0 && mdSt.ram > 0 && mdSt.ram < newest.ram ? ' · ' + t('je telefoon heeft ±{gb} GB werkgeheugen; dit model kan traag zijn', { gb: Math.round(mdSt.ram / 1e9) }) : '';
-  const name = '<b>' + esc(mdLineName(newest)) + '</b>';
+  const name = '<b>' + esc(mdLineName(newest)) + '</b>', info = newest.info ? '<small>' + esc(newest.info) + '</small>' : ''; // info: één regel over dit model, al vertaald
   let rows = '';
   if (main) {
     const isNew = main === newest;
     rows += '<div class="md-ver">' +
       '<div class="aimt">' + name + '<small>' + esc(t('Je hebt versie: {versie}', { versie: main.version }) + (chain.length > 1 ? ' · ' + t(isNew ? 'nieuwste versie' : 'oudere versie') : '') + ' · ' + mdGB(main.size)) + '</small>' +
-      '<small>' + esc(mdAgo(main.last)) + '</small></div>' +
+      '<small>' + esc(mdAgo(main.last)) + '</small>' + info + '</div>' +
       '<div class="aimb">' + (main.inUse ? '<span class="aisel">In gebruik</span>' : main.kind === 'zoek' ? '' : mdBtn('Gebruiken', 'mdUse(' + jsq(main.key) + ')', false, t('{model} gebruiken', { model: mdLineName(main) }))) +
       mdBtn('Verwijderen', 'mdDel(' + jsq(main.key) + ')', false, t('{model} verwijderen', { model: mdLineName(main) + ' ' + main.version })) + '</div></div>';
     // Een nieuwere versie die je nog niet hebt
@@ -201,9 +202,9 @@ function mdLineHtml(chain){
   if (!main && busy && !newestBusy) rows += '<div class="md-newer">' + uiIcon('star') + '<span><b>' + esc(t('Nieuwere versie: {versie}', { versie: newest.version })) + '</b> · ' + esc(mdGB(newest.size)) + '<small>' + esc(t('Download liever deze; de oudere kun je stoppen.') + (newest.news ? ' ' + newest.news : '')) + '</small></span>' +
     mdBtn('Downloaden', 'mdDl(' + jsq(newest.key) + ')', true, t('{model} downloaden', { model: mdLineName(newest) + ' ' + newest.version })) + '</div>';
   if (!main && !busy) {
-    const need = newest.kind === 'spraak' ? newest.size : 2 * newest.size + 200 * 1048576, fits = !(mdSt.free > 0) || mdSt.free >= need;
+    const need = newest.kind === 'spraak' ? newest.size + 1e8 : 2 * newest.size + 200 * 1048576, fits = !(mdSt.free > 0) || mdSt.free >= need;
     const can = newest.kind === 'spraak' || mdSt.supported !== false;
-    rows += '<div class="md-ver"><div class="aimt">' + name + (newest.key === mdRec ? ' <span class="md-rec">' + esc(t('Aanbevolen')) + '</span>' : '') + '<small>' + esc(t('Nog niet op je telefoon') + ' · ' + t(chain.length > 1 ? 'nieuwste versie: {versie}' : 'versie: {versie}', { versie: newest.version }) + ' · ' + mdGB(newest.size) + ram + (fits ? '' : ' · ' + t('past nu niet ({grootte} vrij)', { grootte: mdGB(mdSt.free) }))) + '</small></div>' +
+    rows += '<div class="md-ver"><div class="aimt">' + name + (newest.key === mdRec ? ' <span class="md-rec">' + esc(t('Aanbevolen')) + '</span>' : '') + '<small>' + esc(t('Nog niet op je telefoon') + ' · ' + t(chain.length > 1 ? 'nieuwste versie: {versie}' : 'versie: {versie}', { versie: newest.version }) + ' · ' + mdGB(newest.size) + ram + (fits ? '' : ' · ' + t('past nu niet ({grootte} vrij)', { grootte: mdGB(mdSt.free) }))) + '</small>' + info + '</div>' +
       '<div class="aimb">' + (can ? mdBtn('Downloaden', 'mdDl(' + jsq(newest.key) + ')', newest.key === mdRec ? 'rec' : true, t('{model} downloaden', { model: mdLineName(newest) })) : '') + '</div></div>';
   }
   return '<div class="md-linebox" role="listitem" data-line="' + esc(newest.key) + '">' + rows + '</div>';
@@ -211,7 +212,7 @@ function mdLineHtml(chain){
 function mdBusyHtml(m, name, newer){
   const hint = newer && m.state !== 'running' && m.state !== 'verifying' ? 'Oudere versie: die gaat niet verder. Stop hem en download de nieuwste.' : mdHint(m, mdSt), stopB = mdBtn('Stoppen', 'mdStop(' + jsq(m.key) + ')', false, t('{model}: downloaden stoppen', { model: mdLineName(m) }));
   let b = '';
-  if (m.kind === 'spraak') b = ''; // het spraakmodel stopt bij Gesprekken uitschrijven
+  if (m.kind === 'spraak' && (m.state !== 'paused' || m.waiting)) b = ''; // het spraakmodel stopt bij Gesprekken uitschrijven
   else if (m.state === 'failed') b = (newer ? '' : mdBtn('Opnieuw', 'mdDl(' + jsq(m.key) + ')', true, t('{model} opnieuw downloaden', { model: mdLineName(m) }))) + mdBtn('Weghalen', 'mdStop(' + jsq(m.key) + ')', false, t('{model} weghalen', { model: mdLineName(m) }));
   else if (newer) b = stopB; // een oudere versie: niet verder, wel stoppen
   else if (m.state === 'verifying') b = '';
@@ -233,6 +234,11 @@ function mdDl(key){
     toast(t('↓ {model} wordt gedownload; de voortgang staat ook in de meldingenbalk', { model: mdLineName(m) }));
     mdRefresh(); if (current !== 'models' && typeof aiRefresh === 'function') aiRefresh();
   };
+  // Een groot spraakmodel wacht niet op wifi: nu via mobiel internet, of later zelf
+  if (m.kind === 'spraak' && m.size >= 3e8 && mdSt.wifiOnly && mdSt.metered) {
+    askConfirm(t('Niet op wifi'), t('{model} is {grootte}. Nu via mobiel internet downloaden? Alleen via wifi gaat dan uit.', { model: mdLineName(m), grootte: mdGB(m.size - (m.bytes || 0)) }), t('Nu via mobiel internet'), () => { mdSetWifi(false); go(); });
+    return;
+  }
   // Niet op wifi terwijl Alleen via wifi aan staat: eerst vragen (anders wacht hij op wifi)
   if (m.kind !== 'spraak' && mdSt.wifiOnly && mdSt.metered) {
     askChoice(t('Niet op wifi'), t('{model} is {grootte}. Nu via mobiel internet downloaden (Alleen via wifi gaat dan uit), of wachten? Dan gaat hij verder zodra je de app op wifi opent.', { model: mdLineName(m), grootte: mdGB(m.size - (m.bytes || 0)) }), t('Nu via mobiel internet'), t('Wachten op wifi'),
@@ -244,7 +250,8 @@ function mdDl(key){
 function mdStop(key){
   mdLoad();
   const m = mdFind(key);
-  const go = () => { Android.aiDelete(m.id); mdRefresh(); if (current !== 'models' && typeof aiRefresh === 'function') aiRefresh(); toast('Gestopt'); };
+  if (m.kind === 'spraak' && mdSt.txBusy) { toast('Er wordt nu uitgeschreven; wacht tot dat klaar is'); return; }
+  const go = () => { if (m.kind === 'spraak') Android.txDeleteModel(m.id); else Android.aiDelete(m.id); mdRefresh(); if (current !== 'models' && typeof aiRefresh === 'function') aiRefresh(); toast(m.kind === 'spraak' && mdFind(key).state === 'paused' ? 'Er wordt nu uitgeschreven; wacht tot dat klaar is' : 'Gestopt'); };
   if ((m.bytes || 0) > 100e6) askConfirm(t('Downloaden stoppen?'), t('Wat al binnen is ({grootte}) gaat weg. Je kunt het later opnieuw downloaden.', { grootte: mdGB(m.bytes) }), t('Stoppen'), go);
   else go();
 }
@@ -271,7 +278,7 @@ function mdDel(key){
   const m = mdFind(key);
   if (m.kind === 'spraak' && mdSt.txBusy) { toast('Er wordt nu uitgeschreven; wacht tot dat klaar is'); return; }
   askConfirm(t('{naam} verwijderen?', { naam: mdLineName(m) + ' (' + m.version + ')' }), t('{grootte} komt vrij.', { grootte: mdGB(m.size) }) + ' ' + mdDelText(m, mdModels()), 'Verwijderen', () => {
-    if (m.kind === 'spraak') { Android.txDeleteModel(m.id); if (m.inUse) { const o = mdModels().find(x => x.kind === 'spraak' && x.state === 'ready' && x.key !== m.key); if (o) Android.txSetModel(o.id); } }
+    if (m.kind === 'spraak') { Android.txDeleteModel(m.id); mdLoad(); if ((mdFind(key) || {}).state === 'ready') { toast('Er wordt nu uitgeschreven; wacht tot dat klaar is'); mdRefresh(); return; } if (m.inUse) { const o = mdModels().find(x => x.kind === 'spraak' && x.state === 'ready' && x.key !== m.key); if (o) Android.txSetModel(o.id); } }
     else Android.aiDelete(m.id);
     toast(t('{model} verwijderd', { model: mdLineName(m) }));
     mdRefresh();
