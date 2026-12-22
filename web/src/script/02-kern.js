@@ -217,6 +217,7 @@ function navSluit(){
   if ($('#er-image').classList.contains('on')) { erImageClose(); return 'laag'; }
   if (typeof erPanelBack === 'function' && erPanelBack()) return 'laag'; // e-reader: eerst het paneel (leesweergave, voorlezen)
   if (current === 'erbook' && typeof erLinks !== 'undefined' && erLinks.length && typeof erLinkBack === 'function' && erLinkBack()) return 'laag';
+  if (typeof piTerug === 'function' && piTerug()) return 'laag'; // speler indelen: klaar
   if (typeof plIsOpen !== 'undefined' && plIsOpen) { plClose(); return 'laag'; }
   return '';
 }

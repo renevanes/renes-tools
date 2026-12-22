@@ -23,6 +23,7 @@ veilig-openen.css
 mcp.css
 klembord.css
 radiogids.css
+speler-indeling.css
 body-begin.html
 kern:vooraf.html
 schermen/01-home.html
@@ -193,6 +194,7 @@ script/56-checkin-terugkijken.js
 script/57-herstel.js
 script/38b-spotify-podcasts.js
 script/39-speler.js
+script/39b-speler-indeling.js
 script/40-spotify.js
 script/41-vpn.js
 script/42-locatie.js

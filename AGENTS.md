@@ -2118,6 +2118,22 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   (`FijnVolume.telling`, alleen aantallen). Na Afspelen kijkt de interface een paar
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
 
+## Podcasts: speler indelen
+Wens van Rene (22-12-2026: de indeling van de podcastspeler visueel zelf kiezen; gekozen op een kaart: slepen in de speler
+zelf). `39b-speler-indeling.js` (prefix `pi`), `speler-indeling.css`; openen via ⋯ in de grote speler (`piMenuAct`) of
+Instellingen van Podcasts → Speler indelen (`#ps-r-indeling`, register `podcast.speler`). Alleen de interface.
+- **Indeling** in store `spelerIndeling` (null = standaard; `piSchoon` maakt van alles een geldige): `rijen` (`ctl`, `opts`,
+  `extra`, hooguit `PI_MAX` knoppen; ▶ altijd erin), `blok` (volgorde van hoes, titel, tijdbalk, rijen, volume), `onder` (over
+  deze aflevering, Hierna), `weg` (verborgen onderdelen; een rij verberg je door hem leeg te maken) en `kies` (`PI_KEUS`).
+- **Toepassen**: `piPas(m)` (elke `plRender`, doet alleen iets als de indeling verandert) verplaatst de bestaande knoppen in de
+  DOM; wat niet in een rij staat, staat in `#pl-reserve`. De radio houdt altijd `PI_STD` (met `golive`).
+- **Bewerken** (`piAan`): de speler zelf met een balk en een paneel (Knoppen, Onderdelen, Voorbeelden); slepen met
+  pointer-events (een onderdeel met de vinger na `PI_HOUD` vasthouden: vegen is scrollen; de losse knoppen onderin schuiven
+  opzij), of aantikken en de knoppen in het paneel. De speler doet dan niets (`piKlik` vangt elke klik); speelt er
+  niets, dan een voorbeeld (`piModel`). Elke wijziging geldt meteen, met Ongedaan maken.
+- Nieuwe knop = `PI_EL`, `piNaam`, `piKan` (kan een oudere app of de Play-versie hem niet, dan niet aanbieden), het element in `#pl-reserve` (`speler.html`), de stand in `piKnoppen` en de test. Een knop
+  van de speler zoek je op zijn id, nooit op zijn plek in een rij. Test: `tests/ui/speler-indelen.test.js`.
+
 ## Podcasts: herhalen
 Wens van Rene (14-12-2026, keuzes met kaarten; dezelfde dag uitgebreid). **Herhalen** (`#pl-herhaal` in de rij onder de knoppen
 van de grote speler, altijd te zien bij een podcast, ook klaargezet en losgelaten; `plHerhaal`/`plHerBij`/`plHerZet` in
