@@ -17,7 +17,7 @@ public class SlotBackupRegelsTest {
         String dr = new String(Files.readAllBytes(Paths.get("app/res/xml/data_rules.xml")), StandardCharsets.UTF_8);
         int cb = dr.indexOf("<cloud-backup"), dt = dr.indexOf("<device-transfer");
         check(cb >= 0 && dt > cb, "data_rules heeft cloud-backup en device-transfer");
-        for (String naam : new String[]{"lock", "toolslot", "schermafdruk"}) {
+        for (String naam : new String[]{"lock", "toolslot", "schermafdruk", "wachtwoorden"}) {
             String ex = "<exclude domain=\"sharedpref\" path=\"" + naam + ".xml\" />";
             check(br.contains(ex), naam + ": niet in de Android-backup (tot Android 11)");
             check(dr.substring(cb, dt).contains(ex), naam + ": niet in de Google-backup");

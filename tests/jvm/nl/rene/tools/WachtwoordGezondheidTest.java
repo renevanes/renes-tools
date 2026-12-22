@@ -40,6 +40,19 @@ public class WachtwoordGezondheidTest {
         java.util.List<WachtwoordKluis.Item> twee = new java.util.ArrayList<>();
         WachtwoordKluis.Item x = login("Mail", "Ab3!xY9#qW2z"); x.gebruiker = "rene"; twee.add(x);
         WachtwoordKluis.Item y = login(" mail ", "Ab3!xY9#qW2z"); y.gebruiker = "Rene"; y.id = "2"; twee.add(y);
+        // Instelbaar: wat zwak heet, dubbel uit, en na hoeveel dagen oud (0 = niet nakijken).
+        Map<String, List<WachtwoordKluis.Item>> niets = WachtwoordGezondheid.check(k.items, nu, -1, false, 0);
+        check(WachtwoordGezondheid.aantal(niets) == 0, "alles uit");
+        check(WachtwoordGezondheid.check(k.items, nu, 1, true, WachtwoordGezondheid.OUD_MS * 2).get(WachtwoordGezondheid.OUD).isEmpty(), "pas na twee jaar");
+        String redelijk = "Kx9#mQ2v";
+        check(WachtwoordSterkte.score(redelijk) == 2, "score redelijk = " + WachtwoordSterkte.score(redelijk));
+        List<WachtwoordKluis.Item> een = java.util.Collections.singletonList(login("R", redelijk));
+        check(WachtwoordGezondheid.check(een, nu, 1, true, 0).get(WachtwoordGezondheid.ZWAK).isEmpty(), "redelijk is niet zwak");
+        check(WachtwoordGezondheid.check(een, nu, 2, true, 0).get(WachtwoordGezondheid.ZWAK).size() == 1, "ook redelijk");
+        // Alleen heel zwak (grens 0): score 0 wel, score 1 niet.
+        List<WachtwoordKluis.Item> tweeZwak = java.util.Arrays.asList(login("Heel", "123456"), login("Zwak", "tafelbeen"));
+        check(WachtwoordGezondheid.check(tweeZwak, nu, 1, true, 0).get(WachtwoordGezondheid.ZWAK).size() == 2, "zwak: allebei");
+        check(WachtwoordGezondheid.check(tweeZwak, nu, 0, true, 0).get(WachtwoordGezondheid.ZWAK).size() == 1, "alleen heel zwak");
         check(WachtwoordGezondheid.check(twee, nu).get(WachtwoordGezondheid.DUBBEL).isEmpty(), "zelfde account uit twee bronnen");
         WachtwoordKluis.Item z = login("Bank", "Ab3!xY9#qW2z"); z.gebruiker = "rene"; z.id = "3"; twee.add(z);
         check(WachtwoordGezondheid.check(twee, nu).get(WachtwoordGezondheid.DUBBEL).size() == 3, "ander account: wel hergebruikt");

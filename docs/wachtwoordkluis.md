@@ -48,9 +48,9 @@ noemt per poging alleen gelukt of de vaste reden, het formaat en de sleutelaflei
 **Start → Wachtwoordkluis** (ook de losse app Wachtwoordkluis): na je vingerafdruk of schermslot zie je meteen je eigen
 kluis in Tools, zonder tussenscherm. Je kunt zoeken, een item bekijken, gebruikersnaam, wachtwoord of 2FA-code
 kopiëren (het klembord wordt na 45 seconden leeggemaakt), een website openen, en items toevoegen, bewerken en
-verwijderen. Bij een nieuw wachtwoord maakt Sterk wachtwoord maken er een voor je (16 tot 32 tekens). Een 2FA-sleutel
+verwijderen. Bij een nieuw wachtwoord maakt Sterk wachtwoord maken er een voor je (8 tot 64 tekens). Een 2FA-sleutel
 plak je als otpauth-adres of als geheime sleutel; Tools toont dan de code van nu en hoe lang die nog geldt. Na 5 minuten
-niets doen, of als je de app verlaat, gaat de kluis weer op slot.
+niets doen, of als je de app verlaat, gaat de kluis weer op slot (beide in te stellen bij Beveiliging).
 
 De lijst werkt zoals in andere wachtwoordmanagers: elk item heeft een letter in een gekleurd rondje, met het kopieerknopje
 rechts kopieer je meteen het wachtwoord, en lang drukken geeft gebruikersnaam, wachtwoord, 2FA-code, website, favoriet en
@@ -63,7 +63,7 @@ die al meer dan een jaar hetzelfde zijn. Dat kijkt Tools alleen op de telefoon n
 invullen in andere apps en kaarten of identiteiten (keuze van Rene).
 
 **Mappen** werken zoals in KeePass: de groepen uit je KeePass-bestand komen mee als mappen, ook mappen in mappen. Je
-kiest zelf hoe je ze ziet (⋯ → Instellingen → Weergave van mappen): als **verkenner** (standaard; bovenaan de mappen als rijen, een tik
+kiest zelf hoe je ze ziet (⋯ → Instellingen → Lijst → Weergave van mappen): als **verkenner** (standaard; bovenaan de mappen als rijen, een tik
 opent de map, met het pad erboven en terug een map omhoog) of als **boom** (één lijst, mappen in- en uitklappen met een
 tik, de inhoud ingesprongen; ⋯ heeft dan ook Alle mappen open- of dichtklappen). Zoek je of kies je een filter, dan zie je
 alles in de open map en eronder, met de map in de rij. **Zelf mappen maken**: "+ Nieuwe map" boven de lijst of ⋯ → Nieuwe
@@ -97,9 +97,25 @@ uit een bron dat je zelf verwijderde en dat de bron nog heeft, volgt de bron wee
 In het item staat dan "N eerdere versies": per versie zie je wanneer, wie hem verving en wat er anders was, en je kunt hem
 bekijken of terugzetten (wat er nu staat wordt dan zelf een eerdere versie). Standaard 10 per item.
 
-**Instellingen** (⋯ → Instellingen): weergave van mappen, dagen in de prullenbak (7 tot 365), eerdere versies per item
-(geen tot 50), op slot na 1 tot 30 minuten niets doen, klembord leegmaken na 15 tot 120 seconden en hoe lang een wachtwoord
-te zien is. Ze gaan mee in de back-up.
+**Instellingen** (⋯ → Instellingen) is een overzicht met eigen schermen. Zonder iets te kiezen werkt alles zoals eerst. Ze
+gaan mee in Alle appgegevens, niet in de gewone Android-back-up.
+- **Lijst**: mappen als verkenner of boom, sorteren (naam A–Z of Z–A, laatst gewijzigd, nieuwste, oudste wachtwoord), favorieten
+  bovenaan (niet bij zoeken of een filter), waarmee de kluis opent (alles, favorieten, logins, notities, 2FA), filterknoppen, rijen per pagina, en
+  Standaardweergave (zet alleen Lijst, Rijen en Geopend item terug).
+- **Rijen**: hoogte, tekstgrootte, pictogram, wat er onder de naam staat, wat de knop rechts kopieert, wat een tik doet en of
+  je ziet waar een item vandaan komt. Bovenaan staat een voorbeeld.
+- **Geopend item**: wachtwoord meteen tonen, cijfers en leestekens in kleur, sterkte, notitie pas na een tik, datums en de
+  grote kopieerknoppen onderin.
+- **Beveiliging**: op slot na 1 tot 60 minuten niets doen, klembord leegmaken na 10 seconden tot 5 minuten, hoe lang een
+  wachtwoord te zien is, en **Even naar een andere app**: standaard gaat de kluis meteen op slot als je weggaat. Kies je
+  30 seconden tot 5 minuten, dan kun je vanuit de lijst of een item binnen die tijd terugkomen zonder opnieuw te
+  ontgrendelen (ga terug via Recente apps, niet via het pictogram van Tools); wie dan je ontgrendelde telefoon heeft, kan er ook in. Gaat het scherm uit terwijl de kluis in beeld is, dan gaat hij
+  altijd op slot.
+- **Nieuw item en wachtwoord maken**: begint een nieuw item als login of notitie, en waarmee het maken van een wachtwoord
+  begint (lengte, cijfers, alle of eenvoudige leestekens, tekens die op elkaar lijken).
+- **Gezondheid**: wanneer een wachtwoord zwak of oud heet, of dubbele meetellen, en of Let op in de lijst staat.
+- **Prullenbak en versies**: 7 tot 365 dagen, en geen tot 50 eerdere versies per item.
+- **Bitwarden Cloud** en **Back-up**.
 
 **Importeren** (menu ⋯ bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
 KeePass (met je hoofdwachtwoord) en Bitwarden. Die vensters openen vanuit de kluis zonder opnieuw te ontgrendelen. Na het

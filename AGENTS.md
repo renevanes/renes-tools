@@ -2637,7 +2637,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   login/notitie, titel, gebruiker, wachtwoord, websites, notitie, `totp`, `bron {s, id, v}`, `eigen`, `conflict`; plus `weg`).
   Lijst met zoeken, detail (kopiëren, 15 s tonen, 2FA-code met `Totp`, websites), bewerken met generator
   (`WachtwoordKluis.genereer`, zonder tekens die op elkaar lijken) en verwijderen; op slot na 5 minuten niets doen
-  (`onUserInteraction`) of uit beeld. Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
+  (`onUserInteraction`) of uit beeld (beide in te stellen, zie Meer instellingen). Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
   bewaard, terug = eerst opnieuw de schermvergrendeling (`OPNIEUW`); een import die klaar is vervangt dan het formulier niet. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
   overschrijft nooit een nieuwere. Op de hoofddraad alleen de momentopname (`kopieVoorImport`, deelt de versies); `json()`
   op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont één soort tegelijk (zwak, dubbel, oud als filterknoppen; `gzSoort`) in pagina's (`gzPag`, `LijstPagina`). **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
@@ -2656,7 +2656,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
 - **Vormgeving zoals andere wachtwoordmanagers** (wens van Rene, 14-12-2026: "heel simpel en niet gebruiksvriendelijk";
   keuzes: geen invullen in andere apps, alleen logins en notities, gezondheid alleen op de telefoon): lijst met letter
   (`letter`, `avatar`), kopieerknop per rij, lang drukken = `snelMenu`, filters (`filter`: alles/fav/login/notitie/2fa/letop/
-  verschil/map:…), sorteren (`sortering`), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
+  verschil/map:…), sorteren (`SORTEER`, onthouden), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
   `WachtwoordSterkte`); generator met schuif (`MIN_LENGTE`–`MAX_LENGTE`); gezondheid (`gezondheid()`,
   `WachtwoordGezondheid`: zwak, dubbel, oud via `wwSinds`). Items hebben `favoriet`, `map` en `wwSinds` (tellen niet als
   aanpassing van een item uit een bron). Test: `WachtwoordGezondheidTest`.
@@ -2666,8 +2666,8 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
   map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen ook (uit de export of de cloudkopie).
   **Weergave** (wens van Rene, 15-12-2026: "echt een hiërarchische structuur", boom en verkenner via configuratie): instelling
-  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in backups),
-  te kiezen bij ⋯ → Instellingen → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
+  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in Alle appgegevens),
+  te kiezen bij ⋯ → Instellingen → Lijst → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
   `submappen` (`mapRij`) en dan de items precies daar. Boom: `boomVul` met `boomOpen` (alleen in het geheugen), inspringen per
   niveau (`inspring`, begrensd). Met zoeken of een filter een platte lijst van de open map en eronder. **Mappen beheren**:
   `eigenMappen` (veld `mappen` in de kluis; ook lege mappen, hooguit `MAX_EIGEN_MAPPEN`), `maakMap`, `verplaats` (geen
@@ -2698,10 +2698,22 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   keepass/bitwarden): `versieVan` vóór elke inhoudswijziging in `bewaar`, bij bijwerken uit een bron en bij `neemOver` (niet
   bij map of favoriet); `herstelVersie` gaat via `bewaar` (door terug, item telt als aangepast). Hooguit `maxVersies`, lezen
   hooguit `MAX_VERSIES`; versies gaan mee de prullenbak in. **Instellingen** (`WachtwoordInstellingen`, prefs `wachtwoorden`,
-  gaan mee in backups; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
+  gaan mee in Alle appgegevens, niet in de Android-backup; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
   (`WachtwoordLijst.kopieer`, ook in KeePass en Bitwarden), `toonSec`; scherm ⋯ → Instellingen (`instellingen`, `keuze`).
   Schermen `prullenbak`/`pbItem` (in pagina's, `pbPag`) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
   `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.prullenbak`/`versies`/`instellingen`.
+- **Meer instellingen, ook voor de weergave** (wens van Rene, 22-12-2026): ⋯ → Instellingen is een overzicht (`instellingen`,
+  `naarRij`) met eigen schermen: Lijst (`instLijst`), Rijen (`instRijen`, met een voorbeeldrij), Geopend item (`instItem`),
+  Beveiliging (`instVeilig`), Nieuw item en wachtwoord maken (`instNieuw`), Gezondheid (`instGezond`), Prullenbak en versies
+  (`instBewaren`), Bitwarden Cloud en Back-up. Elke nieuwe instelling is een `WachtwoordInstellingen.Keuze` (sleutel, keuzes,
+  standaard = zoals het zonder instelling werkte), gelezen met `lees`/`aan` en getoond met `keuze` of `schakel`. Nieuwe
+  instelling = een `Keuze` in `WEERGAVE` (gaat mee met Standaardweergave) of `GEDRAG`, een rij op het juiste scherm en
+  `docs/wachtwoordkluis.md`. De weergave van rijen staat in velden (`weergaveLees`, bij elk nieuw scherm). Volgorde:
+  `WachtwoordInstellingen.sorteer` (zuiver). **Even naar een andere app** (`EVEN_WEG`, standaard uit = meteen op slot): alleen
+  vanuit de lijst of een (half bewerkt) item (`evenMag`), niet als er een import loopt of het scherm uitging (`evenWegMs`);
+  het venster staat dan verborgen en `onRestart` toont het alleen binnen de tijd (`opTijdTerug`, elapsedRealtime) en met
+  een ontgrendelde telefoon. Een scherm met een wachtwoordvraag krijgt nooit `evenMag`. Het
+  instellingenbestand `wachtwoorden` gaat daarom niet in de Android-backup (`SlotBackupRegelsTest`). Test: `WachtwoordKluisTest.weergave`/`instellingen`.
 - **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
   "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een
   oudere kluis zonder het veld leest de bron). Lijst: de herkomst in de rij en een filter `bron:<herkomst>` als er meer dan

@@ -44,6 +44,7 @@ public class WachtwoordKluisTest {
         prullenbak();
         versies();
         instellingen();
+        weergave();
         System.out.println("WachtwoordKluisTest OK");
     }
 
@@ -687,5 +688,68 @@ public class WachtwoordKluisTest {
         int max = 0;
         for (int n : WachtwoordInstellingen.VERSIES) max = Math.max(max, n);
         check(max <= WachtwoordKluis.MAX_VERSIES);
+        // Elke instelling: een eigen sleutel, de standaard is een van de keuzes, en geen dubbele keuzes.
+        java.util.Set<String> sleutels = new java.util.HashSet<>(java.util.Arrays.asList("weergave", "prullenbakDagen", "versies", "slotMin",
+                "klembordSec", "toonSec", "bwMin", "bwWifi"));
+        List<WachtwoordInstellingen.Keuze> alle = new ArrayList<>(java.util.Arrays.asList(WachtwoordInstellingen.WEERGAVE));
+        alle.addAll(java.util.Arrays.asList(WachtwoordInstellingen.GEDRAG));
+        for (WachtwoordInstellingen.Keuze k : alle) {
+            check(sleutels.add(k.sleutel), "dubbele sleutel " + k.sleutel);
+            check(WachtwoordInstellingen.kies(k.std, k.waarden, Integer.MIN_VALUE) == k.std, k.sleutel);
+            java.util.Set<Integer> w = new java.util.HashSet<>();
+            for (int n : k.waarden) check(w.add(n), "dubbele keuze " + k.sleutel);
+            check(WachtwoordInstellingen.kies(987654, k.waarden, k.std) == k.std, "onbekend = standaard " + k.sleutel);
+        }
+        // Zonder instelling blijft alles zoals het was; even weg = meteen op slot.
+        check(WachtwoordInstellingen.EVEN_WEG.std == 0 && WachtwoordInstellingen.METEEN_TONEN.std == 0 && WachtwoordInstellingen.TIK.std == 0);
+        check(WachtwoordInstellingen.OPENT_OP.waarden.length == WachtwoordInstellingen.FILTERS.length);
+        check(!WachtwoordInstellingen.opTijdTerug(0, 5) && WachtwoordInstellingen.opTijdTerug(10, 10) && !WachtwoordInstellingen.opTijdTerug(10, 11), "even weg");
+        check(WachtwoordInstellingen.evenWeg(true, false, true, 300) == 300_000L, "even weg: ingesteld");
+        check(WachtwoordInstellingen.evenWeg(true, false, true, 0) == 0, "standaard meteen op slot");
+        check(WachtwoordInstellingen.evenWeg(false, false, true, 300) == 0, "ander scherm (instellingen, importeren): op slot");
+        check(WachtwoordInstellingen.evenWeg(true, true, true, 300) == 0, "er loopt een import: op slot");
+        check(WachtwoordInstellingen.evenWeg(true, false, false, 300) == 0, "scherm uit of telefoon op slot: op slot");
+        for (int n : WachtwoordInstellingen.GEN_LENGTE.waarden) check(n >= WachtwoordKluis.MIN_LENGTE && n <= WachtwoordKluis.MAX_LENGTE);
+        for (int n : WachtwoordInstellingen.PER_PAGINA.waarden) check(n >= 0 && n <= 25, "geen lange lijst");
     }
+
+    static WachtwoordKluis.Item sorteerItem(String titel, long gewijzigd, long gemaakt, long wwSinds, boolean fav) {
+        WachtwoordKluis.Item i = new WachtwoordKluis.Item();
+        i.titel = titel; i.gewijzigd = gewijzigd; i.gemaakt = gemaakt; i.wwSinds = wwSinds; i.favoriet = fav;
+        return i;
+    }
+
+    static String volgorde(int soort, boolean fav) {
+        List<WachtwoordKluis.Item> l = new ArrayList<>(java.util.Arrays.asList(sorteerItem("a", 1, 9, 0, false),
+                sorteerItem("b", 3, 2, 50, false), sorteerItem("c", 2, 5, 10, true), sorteerItem("d", 3, 1, 30, true)));
+        WachtwoordInstellingen.sorteer(l, soort, fav);
+        StringBuilder b = new StringBuilder();
+        for (WachtwoordKluis.Item i : l) b.append(i.titel);
+        return b.toString();
+    }
+
+    static void weergave() {
+        check("abcd".equals(volgorde(WachtwoordInstellingen.NAAM, false)) && "cdab".equals(volgorde(WachtwoordInstellingen.NAAM, true)), "naam");
+        check("dcba".equals(volgorde(WachtwoordInstellingen.NAAM_OM, false)) && "dcba".equals(volgorde(WachtwoordInstellingen.NAAM_OM, true)), "omgekeerd");
+        check("bdca".equals(volgorde(WachtwoordInstellingen.GEWIJZIGD, false)) && "dcba".equals(volgorde(WachtwoordInstellingen.GEWIJZIGD, true)), "gewijzigd");
+        check("acbd".equals(volgorde(WachtwoordInstellingen.NIEUWSTE, false)), "nieuwste");
+        check("cdba".equals(volgorde(WachtwoordInstellingen.WW_OUDSTE, false)), "oudste wachtwoord, onbekend achteraan");
+        // De website onder de naam.
+        check("winkel.nl".equals(site("https://www.winkel.nl/inloggen?x=1")) && "winkel.nl".equals(site("winkel.nl/pad")));
+        check("winkel.nl:8443".equals(site("HTTPS://ik:geheim@winkel.nl:8443#a")), "geen inloggegevens uit het adres");
+        check("".equals(site("androidapp://com.voorbeeld")) && "".equals(site("")) && "".equals(WachtwoordLijst.siteNaam(Collections.<String>emptyList())));
+        check("b.nl".equals(WachtwoordLijst.siteNaam(java.util.Arrays.asList("androidapp://a", "http://b.nl"))));
+        // De generator met de ingestelde tekens.
+        Random r = new Random(7);
+        boolean lijkend = false;
+        for (int n = 0; n < 200; n++) {
+            String w = WachtwoordKluis.genereer(16, true, WachtwoordKluis.TEKENS_EENVOUDIG, false, r);
+            check(w.matches("[A-Za-z0-9._!-]{16}") && w.matches(".*[0-9].*") && w.matches(".*[._!-].*") && !w.matches(".*[lIO01].*"), "eenvoudig");
+            if (WachtwoordKluis.genereer(16, true, "", true, r).matches(".*[lIO01].*")) lijkend = true;
+        }
+        for (int n = 0; n < 200; n++) check(WachtwoordKluis.genereer(16, false, "", true, r).matches("[A-Za-z]{16}"), "zonder cijfers, ook geen 0 of 1");
+        check(lijkend, "ook tekens die op elkaar lijken");
+    }
+
+    static String site(String w) { return WachtwoordLijst.siteNaam(Collections.singletonList(w)); }
 }

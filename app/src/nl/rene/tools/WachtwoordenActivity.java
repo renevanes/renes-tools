@@ -65,7 +65,7 @@ import org.json.JSONObject;
  * opent dit venster meteen; KeePass kiezen en Bitwarden koppelen gaan vanuit Importeren naar hun eigen venster (BRON),
  * zonder nog een keer de schermvergrendeling (WachtwoordVrijgave).
  * FLAG_SECURE, geen autofill of contentcapture; alles alleen in het geheugen van dit venster, op slot na 5 minuten niets
- * doen of zodra het uit beeld gaat.
+ * doen of zodra het uit beeld gaat (beide in te stellen bij Beveiliging, {@link WachtwoordInstellingen}).
  */
 public final class WachtwoordenActivity extends Activity {
     private static final int CONFIRM = 151;
@@ -97,6 +97,10 @@ public final class WachtwoordenActivity extends Activity {
     private String bronSoort;
     private long kpVoor;
     private boolean en, confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
+    /** Even naar een andere app (instelling evenWegSec): tot wanneer terugkomen zonder ontgrendelen mag (elapsedRealtime; 0 = niet). */
+    private long evenTot;
+    /** Mag dit scherm even verborgen blijven staan? Alleen de lijst en een geopend item (nooit een scherm met een wachtwoordvraag). */
+    private boolean evenMag;
     private int schrijvers;
     private LinearLayout inhoud;
     private WachtwoordKluis kluis;
@@ -248,20 +252,50 @@ public final class WachtwoordenActivity extends Activity {
             h.postDelayed(slot, BRON_MS);
             return;
         }
+        long even = evenWegMs();
+        evenTot = even > 0 ? SystemClock.elapsedRealtime() + even : 0;
         if (bewerken && kluis != null && !isFinishing()) {
             // Half bewerkt: verbergen en even laten staan; terug = eerst opnieuw ontgrendelen.
             gepauzeerd = true;
             if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
             h.removeCallbacks(slot);
-            h.postDelayed(slot, BEWERK_PAUZE_MS);
+            h.postDelayed(slot, Math.max(BEWERK_PAUZE_MS, even));
+            return;
+        }
+        if (evenTot > 0) {
+            // Even naar een andere app (alleen als Rene dat instelde): verborgen, en na die tijd alsnog dicht.
+            if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
+            verberg();
+            h.removeCallbacks(slot);
+            h.postDelayed(slot, even);
             return;
         }
         finish();
     }
 
+    /** Hoe lang dit venster nu verborgen mag blijven staan (ms); 0 = meteen op slot: niet ingesteld, een ander scherm, er loopt
+     *  een import, of het scherm ging uit of op slot. */
+    private long evenWegMs() {
+        if (kluis == null || isFinishing()) return 0;
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        return WachtwoordInstellingen.evenWeg(evenMag || bewerken, busy, pm != null && pm.isInteractive() && secure(),
+                WachtwoordInstellingen.lees(this, WachtwoordInstellingen.EVEN_WEG));
+    }
+
     @Override protected void onRestart() {
         super.onRestart();
         if (inBron) return; // de uitkomst van het bronvenster beslist (onActivityResult)
+        long tot = evenTot;
+        evenTot = 0;
+        if (tot > 0 && !vraagt) {
+            if (WachtwoordInstellingen.opTijdTerug(tot, SystemClock.elapsedRealtime()) && nogOpen()) {
+                gepauzeerd = false;
+                if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
+                wacht();
+                return;
+            }
+            if (!gepauzeerd) { finish(); return; }
+        }
         opnieuwVragen();
     }
 
@@ -380,6 +414,8 @@ public final class WachtwoordenActivity extends Activity {
         root.requestApplyInsets();
         inhoud = root;
         bewerken = false;
+        evenMag = false;
+        weergaveLees();
         return root;
     }
 
@@ -478,6 +514,35 @@ public final class WachtwoordenActivity extends Activity {
         return c;
     }
 
+    // ---------- weergave (instellingen) ----------
+
+    private int tekstPct = 100, rijhoogte = 1, pictogram, onderNaam, kopieerknop, tik;
+    private boolean herkomstAan = true;
+
+    /** Leest de weergave bij elk nieuw scherm (een rij vraagt het niet telkens op). */
+    private void weergaveLees() {
+        tekstPct = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.TEKST);
+        rijhoogte = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.RIJHOOGTE);
+        pictogram = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.PICTOGRAM);
+        onderNaam = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.ONDER);
+        kopieerknop = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.KOPIEERKNOP);
+        tik = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.TIK);
+        herkomstAan = WachtwoordInstellingen.aan(this, WachtwoordInstellingen.HERKOMST);
+    }
+
+    /** Een tekstmaat met de gekozen tekstgrootte (lijst en geopend item). */
+    private float maat(int sp) { return sp * tekstPct / 100f; }
+
+    private int rijMin() { return dp(rijhoogte == 0 ? 52 : rijhoogte == 2 ? 80 : 64); }
+    private int rijRand() { return dp(rijhoogte == 0 ? 2 : rijhoogte == 2 ? 12 : 6); }
+    private int rijBeeld() { return rijhoogte == 0 ? 32 : rijhoogte == 2 ? 48 : 40; }
+
+    /** Rijen per pagina in dit venster: eigen keuze, anders zoals in de rest van de app. */
+    private int perPagina() {
+        int n = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.PER_PAGINA);
+        return n > 0 ? n : LijstPagina.grootte(this);
+    }
+
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
 
     private void verberg() {
@@ -558,9 +623,25 @@ public final class WachtwoordenActivity extends Activity {
                 if (isFinishing() || isDestroyed() || !confirmed) return;
                 if (!secure()) { finish(); return; }
                 kluis = k;
+                beginKeuzes();
                 lijst(m);
             });
         }), "wachtwoorden-open").start();
+    }
+
+    /** Waarmee het venster begint: het filter (alleen als daar iets in staat) en de keuzes van de generator. */
+    private void beginKeuzes() {
+        filter = WachtwoordInstellingen.FILTERS[WachtwoordInstellingen.lees(this, WachtwoordInstellingen.OPENT_OP)];
+        boolean iets = false;
+        for (WachtwoordKluis.Item i : kluis.items) if (pastFilter(i)) { iets = true; break; }
+        if (!iets) filter = "alles";
+        generatorBegin();
+    }
+
+    private void generatorBegin() {
+        lengte = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GEN_LENGTE);
+        genCijfers = WachtwoordInstellingen.aan(this, WachtwoordInstellingen.GEN_CIJFERS);
+        genTekens = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GEN_TEKENS) != 0;
     }
 
     private void onleesbaar() {
@@ -630,13 +711,14 @@ public final class WachtwoordenActivity extends Activity {
     private TextView avatar(String titel, int maat) {
         TextView a = new TextView(this);
         a.setText(letter(titel));
-        a.setTextColor(Color.WHITE);
+        boolean effen = pictogram != 0;
+        a.setTextColor(effen ? ink : Color.WHITE);
         a.setTypeface(Typeface.DEFAULT_BOLD);
         a.setGravity(Gravity.CENTER);
         a.setTextSize(maat / 2.5f);
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
-        d.setColor(AVATAR[Math.abs(titel.toLowerCase(Locale.ROOT).hashCode() % AVATAR.length)]);
+        d.setColor(effen ? 0x337F7F7F : AVATAR[Math.abs(titel.toLowerCase(Locale.ROOT).hashCode() % AVATAR.length)]);
         a.setBackground(d);
         a.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return a;
@@ -681,9 +763,9 @@ public final class WachtwoordenActivity extends Activity {
         kol.setOrientation(LinearLayout.VERTICAL);
         kol.setPadding(0, dp(6), 0, dp(6));
         TextView n = new TextView(this);
-        n.setText(naam); n.setTextSize(12); n.setTextColor(muted);
+        n.setText(naam); n.setTextSize(maat(12)); n.setTextColor(muted);
         TextView w = new TextView(this);
-        w.setText(waarde); w.setTextSize(sp); w.setTextColor(ink);
+        w.setText(waarde); w.setTextSize(maat(sp)); w.setTextColor(ink);
         kol.addView(n); kol.addView(w);
         r.addView(kol, new LinearLayout.LayoutParams(0, -2, 1));
         for (ImageButton b : knoppen) if (b != null) r.addView(b);
@@ -777,8 +859,6 @@ public final class WachtwoordenActivity extends Activity {
     /** Bouwt de rijen van de lijst opnieuw op zonder het scherm opnieuw te maken (gezet door lijst()). */
     private Runnable herVul;
     static final String PREFS = "wachtwoorden";
-    /** naam of gewijzigd. */
-    private String sortering = "naam";
     private java.util.Set<String> letOp = new java.util.HashSet<>();
     /** Voor welke kluis en welke versie letOp berekend is (opnieuw na elke wijziging: versie gaat omhoog in opslaan). */
     private WachtwoordKluis letOpVan;
@@ -794,6 +874,62 @@ public final class WachtwoordenActivity extends Activity {
             case "verschil": return i.conflict != null;
             default:
                 return !filter.startsWith("bron:") || filter.substring(5).equals(i.vandaan());
+        }
+    }
+
+    /** De filters die nu te kiezen zijn: {code, tekst, uitleg voor TalkBack of null}. */
+    private List<String[]> filterKeuzes(int verschil) {
+        List<String[]> l = new ArrayList<>();
+        l.add(new String[]{"alles", tr("Alles", "All"), null});
+        l.add(new String[]{"fav", tr("Favorieten", "Favourites"), null});
+        l.add(new String[]{"login", tr("Logins", "Logins"), null});
+        l.add(new String[]{"notitie", tr("Notities", "Notes"), null});
+        l.add(new String[]{"2fa", tr("2FA", "2FA"), null});
+        if (!letOp.isEmpty()) l.add(new String[]{"letop", tr("Let op (", "Attention (") + letOp.size() + ")", null});
+        if (verschil > 0) l.add(new String[]{"verschil", tr("Verschil (", "Difference (") + verschil + ")", null});
+        // Waar items vandaan komen (alleen als er meer dan één herkomst is).
+        String[][] herk = {{WachtwoordKluis.KEEPASS, "KeePass"}, {WachtwoordKluis.BITWARDEN, "Bitwarden"}, {"", tr("Zelf gemaakt", "Made here")}};
+        boolean meer = soortenHerkomst() > 1;
+        for (String[] k : herk) {
+            String f = "bron:" + k[0];
+            int n = kluis.aantalHerkomst(k[0]);
+            if (!(meer && n > 0) && !f.equals(filter)) continue;
+            l.add(new String[]{f, k[1] + " (" + n + ")", tr("Alleen ", "Only ") + k[1].toLowerCase(Locale.ROOT) + ", " + n});
+        }
+        return l;
+    }
+
+    /** Een filter kiezen uit een lijst (menu ⋯, als de filterknoppen uit staan). */
+    private void filterKiezen() {
+        List<String[]> l = filterKeuzes(kluis.conflicten());
+        String[] namen = new String[l.size()];
+        int nu = 0;
+        for (int n = 0; n < namen.length; n++) { namen[n] = l.get(n)[1]; if (l.get(n)[0].equals(filter)) nu = n; }
+        new AlertDialog.Builder(this).setTitle(tr("Wat wil je zien?", "What do you want to see?")).setSingleChoiceItems(namen, nu, (d, w) -> {
+            d.dismiss();
+            if (!nogOpen()) { finish(); return; }
+            filter = l.get(w)[0]; resetLijstPositie(); lijst("");
+        }).setNegativeButton(tr("Annuleren", "Cancel"), null).show();
+    }
+
+    private String sorteerTekst(int s) {
+        switch (s) {
+            case WachtwoordInstellingen.NAAM_OM: return tr("Naam, Z naar A", "Name, Z to A");
+            case WachtwoordInstellingen.GEWIJZIGD: return tr("Laatst gewijzigd eerst", "Recently changed first");
+            case WachtwoordInstellingen.NIEUWSTE: return tr("Nieuwste item eerst", "Newest item first");
+            case WachtwoordInstellingen.WW_OUDSTE: return tr("Oudste wachtwoord eerst", "Oldest password first");
+            default: return tr("Naam, A naar Z", "Name, A to Z");
+        }
+    }
+
+    /** Kort, voor de regel boven de lijst: bij een grote letter moet het aantal items ernaast passen. */
+    private String sorteerKort(int s) {
+        switch (s) {
+            case WachtwoordInstellingen.NAAM_OM: return "Z–A";
+            case WachtwoordInstellingen.GEWIJZIGD: return tr("Gewijzigd", "Changed");
+            case WachtwoordInstellingen.NIEUWSTE: return tr("Nieuwste", "Newest");
+            case WachtwoordInstellingen.WW_OUDSTE: return tr("Oudste", "Oldest");
+            default: return "A–Z";
         }
     }
 
@@ -813,6 +949,7 @@ public final class WachtwoordenActivity extends Activity {
         terug = null;
         vanuitGezond = false;
         LinearLayout root = shell();
+        evenMag = true;
         FrameLayout laag = new FrameLayout(this);
         root.addView(laag, new LinearLayout.LayoutParams(-1, -1));
         LinearLayout p = new LinearLayout(this);
@@ -871,7 +1008,8 @@ public final class WachtwoordenActivity extends Activity {
         }
 
         if (letOpVan != kluis || letOpVersie != versie) {
-            java.util.Map<String, List<WachtwoordKluis.Item>> gz = WachtwoordGezondheid.check(kluis.items, System.currentTimeMillis());
+            java.util.Map<String, List<WachtwoordKluis.Item>> gz = WachtwoordInstellingen.aan(this, WachtwoordInstellingen.GZ_LIJST)
+                    ? WachtwoordGezondheid.check(this, kluis.items, System.currentTimeMillis()) : new java.util.HashMap<>();
             letOp = new java.util.HashSet<>();
             for (List<WachtwoordKluis.Item> l : gz.values()) for (WachtwoordKluis.Item i : l) letOp.add(i.id);
             letOpVan = kluis; letOpVersie = versie;
@@ -932,34 +1070,29 @@ public final class WachtwoordenActivity extends Activity {
         zl.topMargin = dp(4);
         p.addView(veld, zl);
 
-        HorizontalScrollView schuif = new HorizontalScrollView(this);
-        schuif.setHorizontalScrollBarEnabled(false);
-        LinearLayout chips = new LinearLayout(this);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        chips.setPadding(0, dp(4), 0, dp(2));
-        schuif.addView(chips);
-        p.addView(schuif, new LinearLayout.LayoutParams(-1, -2));
-        String[][] soorten = {{"alles", tr("Alles", "All")}, {"fav", tr("Favorieten", "Favourites")}, {"login", tr("Logins", "Logins")},
-                {"notitie", tr("Notities", "Notes")}, {"2fa", tr("2FA", "2FA")}};
-        for (String[] s : soorten) chip(chips, s[1], s[0].equals(filter), () -> { filter = s[0]; resetLijstPositie(); lijst(""); });
-        if (!letOp.isEmpty()) chip(chips, tr("Let op (", "Attention (") + letOp.size() + ")", "letop".equals(filter), () -> { filter = "letop"; resetLijstPositie(); lijst(""); });
-        if (verschil > 0) chip(chips, tr("Verschil (", "Difference (") + verschil + ")", "verschil".equals(filter), () -> { filter = "verschil"; resetLijstPositie(); lijst(""); });
-        // Waar items vandaan komen (alleen als er meer dan één herkomst is).
-        String[][] herk = {{WachtwoordKluis.KEEPASS, "KeePass"}, {WachtwoordKluis.BITWARDEN, "Bitwarden"}, {"", tr("Zelf gemaakt", "Made here")}};
-        int soortenHerk = 0;
-        int[] perHerk = new int[herk.length];
-        for (int n = 0; n < herk.length; n++) { perHerk[n] = kluis.aantalHerkomst(herk[n][0]); if (perHerk[n] > 0) soortenHerk++; }
-        for (int n = 0; n < herk.length; n++) {
-            String f = "bron:" + herk[n][0];
-            if (!(soortenHerk > 1 && perHerk[n] > 0) && !f.equals(filter)) continue;
-            TextView c = chip(chips, herk[n][1] + " (" + perHerk[n] + ")", f.equals(filter), () -> { filter = f; resetLijstPositie(); lijst(""); });
-            c.setContentDescription(tr("Alleen ", "Only ") + herk[n][1].toLowerCase(Locale.ROOT) + ", " + perHerk[n]);
+        final List<String[]> filters = filterKeuzes(verschil);
+        if (WachtwoordInstellingen.aan(this, WachtwoordInstellingen.FILTERKNOPPEN) || !"alles".equals(filter)) {
+            boolean alle = WachtwoordInstellingen.aan(this, WachtwoordInstellingen.FILTERKNOPPEN);
+            HorizontalScrollView schuif = new HorizontalScrollView(this);
+            schuif.setHorizontalScrollBarEnabled(false);
+            LinearLayout chips = new LinearLayout(this);
+            chips.setOrientation(LinearLayout.HORIZONTAL);
+            chips.setPadding(0, dp(4), 0, dp(2));
+            schuif.addView(chips);
+            p.addView(schuif, new LinearLayout.LayoutParams(-1, -2));
+            for (String[] f : filters) {
+                // Zonder filterknoppen: alleen het filter dat aan staat, en Alles om eruit te gaan.
+                if (!alle && !f[0].equals(filter) && !"alles".equals(f[0])) continue;
+                TextView c = chip(chips, f[1], f[0].equals(filter), () -> { filter = f[0]; resetLijstPositie(); lijst(""); });
+                if (f[2] != null) c.setContentDescription(f[2]);
+            }
         }
         LinearLayout regel = new LinearLayout(this);
         regel.setOrientation(LinearLayout.HORIZONTAL);
         regel.setGravity(Gravity.CENTER_VERTICAL);
         TextView telling = new TextView(this);
         telling.setTextSize(13); telling.setTextColor(muted);
+        telling.setMaxLines(2); telling.setEllipsize(TextUtils.TruncateAt.END);
         telling.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         regel.addView(telling, new LinearLayout.LayoutParams(0, -2, 1));
         if (!kiezen) {
@@ -972,13 +1105,16 @@ public final class WachtwoordenActivity extends Activity {
             nm.setOnClickListener(v -> nieuweMap(hier, m -> lijst(mapGemaakt(m)), false));
             regel.addView(nm);
         }
+        final int sortering = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.SORTEER);
         TextView sorteer = new TextView(this);
-        sorteer.setText("naam".equals(sortering) ? tr("Op naam", "By name") : tr("Laatst gewijzigd", "Recently changed"));
+        sorteer.setText(sorteerKort(sortering));
+        sorteer.setSingleLine(true);
         sorteer.setTextSize(13); sorteer.setTextColor(primary);
-        sorteer.setMinHeight(dp(40)); sorteer.setGravity(Gravity.CENTER_VERTICAL);
+        sorteer.setMinHeight(dp(48)); sorteer.setGravity(Gravity.CENTER_VERTICAL);
         sorteer.setPadding(dp(8), 0, dp(4), 0);
-        sorteer.setContentDescription(tr("Sorteren: ", "Sort: ") + sorteer.getText());
-        sorteer.setOnClickListener(v -> { sortering = "naam".equals(sortering) ? "gewijzigd" : "naam"; resetLijstPositie(); lijst(""); });
+        sorteer.setContentDescription(tr("Sorteren: ", "Sort: ") + sorteerTekst(sortering));
+        sorteer.setOnClickListener(v -> kiesWaarde(tr("Sorteren", "Sort"), WachtwoordInstellingen.SORTEER.waarden, sortering, this::sorteerTekst,
+                WachtwoordInstellingen.SORTEER.sleutel, () -> { resetLijstPositie(); lijst(""); }));
         regel.addView(sorteer);
         p.addView(regel, new LinearLayout.LayoutParams(-1, -2));
 
@@ -1012,6 +1148,8 @@ public final class WachtwoordenActivity extends Activity {
             onthoudLijstPositie(lijst);
             WachtwoordKluis.Item i = (WachtwoordKluis.Item) o;
             if (kies != null) wisselKeuze(i.id);
+            else if (tik == 1 && !i.wachtwoord.isEmpty()) { if (nogOpen()) WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true); else finish(); }
+            else if (tik == 2) snelMenu(i);
             else detail(i.id);
         });
         lijst.setOnItemLongClickListener((parent, view, pos, id) -> {
@@ -1076,7 +1214,8 @@ public final class WachtwoordenActivity extends Activity {
         });
         p.removeView(breder);
         p.addView(breder, p.indexOfChild(lijst));
-        final int g = LijstPagina.grootte(this);
+        final int g = perPagina();
+        final boolean favBoven = WachtwoordInstellingen.aan(this, WachtwoordInstellingen.FAV_BOVEN);
         Runnable vul = () -> {
             if (kluis == null) return;
             toonHerkomst = soortenHerkomst() > 1;
@@ -1104,14 +1243,8 @@ public final class WachtwoordenActivity extends Activity {
                 if (!pastFilter(i) || !WachtwoordKluis.past(i, zoek)) continue;
                 if (verkenner && !boom ? i.map.equalsIgnoreCase(hier) : hier.isEmpty() || WachtwoordKluis.inMap(i.map, hier, true)) zichtbaar.add(i);
             }
-            if ("gewijzigd".equals(sortering)) java.util.Collections.sort(zichtbaar, (x, y) -> Long.compare(y.gewijzigd, x.gewijzigd));
-            else if (verkenner) {
-                // Favorieten bovenaan, de rest op naam (de kluis is al op naam).
-                List<WachtwoordKluis.Item> fav = new ArrayList<>();
-                for (WachtwoordKluis.Item i : zichtbaar) if (i.favoriet) fav.add(i);
-                zichtbaar.removeAll(fav);
-                zichtbaar.addAll(0, fav);
-            }
+            // De kluis is al op naam. Favorieten bovenaan alleen zonder zoeken of filter (per map).
+            WachtwoordInstellingen.sorteer(zichtbaar, sortering, verkenner && favBoven);
             if (verkenner && boom) {
                 // De boom: per map de mappen erin (open of dicht), dan de items, ingesprongen.
                 java.util.Map<String, List<WachtwoordKluis.Item>> perPad = new java.util.HashMap<>();
@@ -1150,9 +1283,9 @@ public final class WachtwoordenActivity extends Activity {
             boolean beperk = zoeken && (!hier.isEmpty() || !"alles".equals(filter)) && zichtbaar.isEmpty();
             breder.setVisibility(beperk ? View.VISIBLE : View.GONE);
             String bereik = filter.startsWith("bron:") ? (filter.length() == 5 ? tr("Zelf gemaakt", "Made here") : bronNaam(filter.substring(5))) : "";
-            for (String[] s : soorten) if (s[0].equals(filter) && !"alles".equals(filter)) bereik = s[1];
             if ("letop".equals(filter)) bereik = tr("Let op", "Attention");
-            if ("verschil".equals(filter)) bereik = tr("Verschil", "Difference");
+            else if ("verschil".equals(filter)) bereik = tr("Verschil", "Difference");
+            else if (bereik.isEmpty() && !"alles".equals(filter)) for (String[] f : filters) if (f[0].equals(filter)) bereik = f[1];
             if (!hier.isEmpty()) bereik = bereik.isEmpty() ? hier : bereik + " · " + hier;
             telling.setText(beperk ? tr("Niets gevonden binnen ", "Nothing found in ") + bereik : n == 0 && sub.isEmpty() && hier.isEmpty() ? tr("Nog niets. Tik op + voor een nieuw item, of haal je wachtwoorden binnen bij ⋯ → Importeren.",
                     "Nothing yet. Tap + for a new item, or bring in your passwords under ⋯ → Import.")
@@ -1217,9 +1350,9 @@ public final class WachtwoordenActivity extends Activity {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(64));
-        r.setPadding(0, dp(6), 0, dp(6));
-        int maat = 40;
+        r.setMinimumHeight(rijMin());
+        r.setPadding(0, rijRand(), 0, rijRand());
+        int maat = rijBeeld();
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(maat), dp(maat));
         al.rightMargin = dp(14);
         String naam = i.titel.isEmpty() ? tr("Zonder titel", "Untitled") : WachtwoordLijst.kort(i.titel, 160);
@@ -1238,16 +1371,18 @@ public final class WachtwoordenActivity extends Activity {
             r.addView(v, al);
             r.setContentDescription(naam);
             r.setAccessibilityDelegate(new Vinkje(aan));
-        } else r.addView(avatar(naam, maat), al);
+        } else if (pictogram != 2) r.addView(avatar(naam, maat), al);
         LinearLayout kol = new LinearLayout(this);
         kol.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(this);
-        t.setText(naam); t.setTextSize(16); t.setTextColor(ink); t.setSingleLine(true);
+        t.setText(naam); t.setTextSize(maat(16)); t.setTextColor(ink); t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         List<String> onder = new ArrayList<>();
-        if (!i.gebruiker.isEmpty()) onder.add(WachtwoordLijst.kort(i.gebruiker, 160));
-        else if (WachtwoordKluis.NOTITIE.equals(i.soort)) onder.add(tr("Notitie", "Note"));
-        if (!i.totp.isEmpty()) onder.add("2FA");
+        String site = onderNaam == 1 || onderNaam == 2 ? WachtwoordLijst.siteNaam(i.websites) : "";
+        if (!i.gebruiker.isEmpty() && (onderNaam == 0 || onderNaam == 2 || onderNaam == 1 && site.isEmpty())) onder.add(WachtwoordLijst.kort(i.gebruiker, 160));
+        if (!site.isEmpty()) onder.add(site);
+        if (onder.isEmpty() && onderNaam != 3 && WachtwoordKluis.NOTITIE.equals(i.soort)) onder.add(tr("Notitie", "Note"));
+        if (onderNaam != 3 && !i.totp.isEmpty()) onder.add("2FA");
         Integer aantalZelfde = gelijkeTitels.get(titelSleutel(i));
         boolean zelfdeNaam = aantalZelfde != null && aantalZelfde > 1;
         if (!zelfdeNaam && !verkenner && !i.map.equalsIgnoreCase(hier)) {
@@ -1255,18 +1390,18 @@ public final class WachtwoordenActivity extends Activity {
             String rel = hier.isEmpty() ? i.map : i.map.substring(Math.min(i.map.length(), hier.length() + 1));
             if (!rel.isEmpty()) onder.add("📁 " + rel.replace("/", " ▸ "));
         }
-        if (toonHerkomst && !filter.startsWith("bron:")) onder.add(herkomstNaam(i));
+        if (toonHerkomst && herkomstAan && onderNaam != 3 && !filter.startsWith("bron:")) onder.add(herkomstNaam(i));
         if (i.conflict != null) onder.add(tr("verschil met ", "differs from ") + bronNaam(i.bron));
         else if (letOp.contains(i.id)) onder.add(tr("let op", "attention"));
         TextView o = new TextView(this);
-        o.setText(TextUtils.join(" · ", onder)); o.setTextSize(13); o.setTextColor(muted); o.setSingleLine(true);
+        o.setText(TextUtils.join(" · ", onder)); o.setTextSize(maat(13)); o.setTextColor(muted); o.setSingleLine(true);
         o.setEllipsize(TextUtils.TruncateAt.END);
         kol.addView(t);
         if (!onder.isEmpty()) kol.addView(o);
         if (zelfdeNaam) {
             String map = i.map.isEmpty() ? tr("Geen map", "No folder") : i.map.replace("/", " ▸ ");
             TextView pad = label(kol, tr("Map: ", "Folder: ") + map, 13, muted);
-            pad.setSingleLine(true); pad.setEllipsize(TextUtils.TruncateAt.START);
+            pad.setTextSize(maat(13)); pad.setSingleLine(true); pad.setEllipsize(TextUtils.TruncateAt.START);
             if (kies != null) r.setContentDescription(naam + " · " + TextUtils.join(" · ", onder) + " · " + pad.getText());
         }
         r.addView(kol, new LinearLayout.LayoutParams(0, -2, 1));
@@ -1281,13 +1416,25 @@ public final class WachtwoordenActivity extends Activity {
             r.addView(new View(this), new LinearLayout.LayoutParams(dp(8), dp(48)));
             for (int c = 0; c < r.getChildCount(); c++) r.getChildAt(c).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
-        else if (!i.wachtwoord.isEmpty()) {
-            ImageButton k = icoon(R.drawable.ic_ww_kopie, tr("Wachtwoord van ", "Copy password of ") + naam + tr(" kopiëren", ""),
-                    () -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true));
-            k.setFocusable(false);
-            r.addView(k);
-        } else r.addView(new View(this), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        else if (kopieerknop != 3) {
+            ImageButton k = kopieerKnop(i, naam);
+            if (k != null) { k.setFocusable(false); r.addView(k); }
+            else r.addView(new View(this), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
         return r;
+    }
+
+    /** De kopieerknop van een rij (instelling kopieerknop), of null als het item dat veld niet heeft. */
+    private ImageButton kopieerKnop(WachtwoordKluis.Item i, String naam) {
+        if (kopieerknop == 1) return i.gebruiker.isEmpty() ? null : icoon(R.drawable.ic_ww_kopie, tr("Gebruikersnaam van ", "Copy username of ") + naam + tr(" kopiëren", ""),
+                () -> WachtwoordLijst.kopieer(this, stijl(), i.gebruiker, false));
+        if (kopieerknop == 2) {
+            Totp.Sleutel k = i.totp.isEmpty() ? null : Totp.lees(i.totp);
+            return k == null ? null : icoon(R.drawable.ic_ww_kopie, tr("2FA-code van ", "Copy 2FA code of ") + naam + tr(" kopiëren", ""),
+                    () -> WachtwoordLijst.kopieer(this, stijl(), Totp.code(k, System.currentTimeMillis()), true));
+        }
+        return i.wachtwoord.isEmpty() ? null : icoon(R.drawable.ic_ww_kopie, tr("Wachtwoord van ", "Copy password of ") + naam + tr(" kopiëren", ""),
+                () -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true));
     }
 
     /** Een rij in kiezen leest TalkBack voor als vinkvak (gekozen of niet). */
@@ -1335,8 +1482,8 @@ public final class WachtwoordenActivity extends Activity {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(64));
-        r.setPadding(diep > 0 ? inspring(diep) : 0, dp(6), 0, dp(6));
+        r.setMinimumHeight(rijMin());
+        r.setPadding(diep > 0 ? inspring(diep) : 0, rijRand(), 0, rijRand());
         boolean open = diep >= 0 && boomOpen.contains(m.toLowerCase(Locale.ROOT));
         if (diep >= 0) {
             TextView klap = new TextView(this);
@@ -1353,14 +1500,14 @@ public final class WachtwoordenActivity extends Activity {
         ic.setImageResource(R.drawable.ic_ww_map);
         ic.setColorFilter(primary);
         vak.addView(ic, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(40), dp(40));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(rijBeeld()), dp(rijBeeld()));
         al.rightMargin = dp(14);
         r.addView(vak, al);
         LinearLayout kol = new LinearLayout(this);
         kol.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(this);
         String naam = WachtwoordKluis.mapNaam(m);
-        t.setText(naam); t.setTextSize(16); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setText(naam); t.setTextSize(maat(16)); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
         TextView o = new TextView(this);
         int sub = WachtwoordKluis.submappen(mappenNu, m).size();
@@ -1368,7 +1515,7 @@ public final class WachtwoordenActivity extends Activity {
         if (sub > 0) h.add(sub == 1 ? tr("1 map", "1 folder") : sub + tr(" mappen", " folders"));
         if (aantal > 0) h.add(aantal == 1 ? tr("1 item", "1 item") : aantal + tr(" items", " items"));
         String hoeveel = h.isEmpty() ? tr("Leeg", "Empty") : TextUtils.join(" · ", h);
-        o.setText(hoeveel); o.setTextSize(13); o.setTextColor(muted);
+        o.setText(hoeveel); o.setTextSize(maat(13)); o.setTextColor(muted);
         kol.addView(t); kol.addView(o);
         r.addView(kol, new LinearLayout.LayoutParams(0, -2, 1));
         if (diep < 0) {
@@ -1559,6 +1706,7 @@ public final class WachtwoordenActivity extends Activity {
     private void snelMenu(WachtwoordKluis.Item i) {
         List<String> namen = new ArrayList<>();
         List<Runnable> doe = new ArrayList<>();
+        if (tik != 0) { namen.add(tr("Openen", "Open")); doe.add(() -> detail(i.id)); }
         if (!i.gebruiker.isEmpty()) { namen.add(tr("Gebruikersnaam kopiëren", "Copy username")); doe.add(() -> WachtwoordLijst.kopieer(this, stijl(), i.gebruiker, false)); }
         if (!i.wachtwoord.isEmpty()) { namen.add(tr("Wachtwoord kopiëren", "Copy password")); doe.add(() -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true)); }
         Totp.Sleutel k = i.totp.isEmpty() ? null : Totp.lees(i.totp);
@@ -1614,6 +1762,7 @@ public final class WachtwoordenActivity extends Activity {
         }
         namen.add(tr("Meerdere items kiezen", "Select items"));
         doe.add(() -> { kies = new java.util.LinkedHashSet<>(); resetLijstPositie(); lijst(""); });
+        if (!WachtwoordInstellingen.aan(this, WachtwoordInstellingen.FILTERKNOPPEN)) { namen.add(tr("Filteren", "Filter")); doe.add(this::filterKiezen); }
         namen.add(tr("Importeren", "Import")); doe.add(this::bronnen);
         namen.add(tr("Opschonen", "Clean up")); doe.add(() -> opschonen(""));
         namen.add(tr("Prullenbak", "Bin") + (kluis.prullenbak.isEmpty() ? "" : " (" + kluis.prullenbak.size() + ")"));
@@ -1788,20 +1937,28 @@ public final class WachtwoordenActivity extends Activity {
         kopje(t);
         kop.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         p.addView(kop);
-        java.util.Map<String, List<WachtwoordKluis.Item>> gz = WachtwoordGezondheid.check(kluis.items, System.currentTimeMillis());
+        java.util.Map<String, List<WachtwoordKluis.Item>> gz = WachtwoordGezondheid.check(this, kluis.items, System.currentTimeMillis());
         int logins = 0;
         for (WachtwoordKluis.Item i : kluis.items) if (WachtwoordKluis.LOGIN.equals(i.soort) && !i.wachtwoord.isEmpty()) logins++;
         int mis = WachtwoordGezondheid.aantal(gz);
+        int oud = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GZ_OUD);
+        List<String> niet = new ArrayList<>();
+        if (WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GZ_ZWAK) < 0) niet.add(tr("zwakke wachtwoorden", "weak passwords"));
+        if (!WachtwoordInstellingen.aan(this, WachtwoordInstellingen.GZ_DUBBEL)) niet.add(tr("dubbele wachtwoorden", "reused passwords"));
+        if (oud == 0) niet.add(tr("oude wachtwoorden", "old passwords"));
         TextView stand = label(p, logins == 0 ? tr("Nog geen wachtwoorden om na te kijken.", "No passwords to check yet.")
-                : mis == 0 ? tr("Al je wachtwoorden zijn in orde.", "All your passwords are fine.")
+                : mis == 0 ? (niet.isEmpty() ? tr("Al je wachtwoorden zijn in orde.", "All your passwords are fine.") : tr("Niets gevonden bij wat Tools nakijkt.", "Nothing found in what Tools checks."))
                 : (logins - mis) + tr(" van ", " of ") + logins + tr(" wachtwoorden zijn in orde.", " passwords are fine."), 18, ink);
         stand.setTypeface(Typeface.DEFAULT_BOLD);
         label(p, tr("Tools kijkt alleen op deze telefoon; er gaat niets naar buiten. Een datalek ziet Tools dus niet.",
                 "Tools only checks on this phone; nothing leaves it. So Tools cannot see data breaches."), 14, muted);
+        if (!niet.isEmpty()) label(p, tr("Niet nagekeken (⋯ → Instellingen → Gezondheid): ", "Not checked (⋯ → Settings → Health): ") + TextUtils.join(", ", niet) + ".", 14, muted);
+        boolean ookRedelijk = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GZ_ZWAK) == 2;
         String[][] soorten = {
-                {WachtwoordGezondheid.ZWAK, tr("Zwakke wachtwoorden", "Weak passwords"), tr("Makkelijk te raden. Maak bij Bewerken een sterk wachtwoord en pas het ook aan op de website.", "Easy to guess. Generate a strong one under Edit and change it on the website too.")},
+                {WachtwoordGezondheid.ZWAK, ookRedelijk ? tr("Zwakke en redelijke wachtwoorden", "Weak and fair passwords") : tr("Zwakke wachtwoorden", "Weak passwords"),
+                        ookRedelijk ? tr("Deze kunnen sterker. Maak bij Bewerken een sterk wachtwoord en pas het ook aan op de website.", "These could be stronger. Generate a strong one under Edit and change it on the website too.") : tr("Makkelijk te raden. Maak bij Bewerken een sterk wachtwoord en pas het ook aan op de website.", "Easy to guess. Generate a strong one under Edit and change it on the website too.")},
                 {WachtwoordGezondheid.DUBBEL, tr("Hetzelfde wachtwoord bij meer items", "Reused passwords"), tr("Lekt één site, dan zijn de andere ook in gevaar. Geef elk item een eigen wachtwoord.", "If one site leaks, the others are at risk too. Give each item its own password.")},
-                {WachtwoordGezondheid.OUD, tr("Al meer dan een jaar hetzelfde", "Unchanged for over a year"), tr("Tools weet dit pas vanaf het moment dat het wachtwoord hier kwam of veranderde.", "Tools only knows this from when the password arrived here or changed.")}};
+                {WachtwoordGezondheid.OUD, tr("Langer dan ", "Unchanged for over ") + duurDagen(oud) + tr(" hetzelfde", ""), tr("Tools weet dit pas vanaf het moment dat het wachtwoord hier kwam of veranderde.", "Tools only knows this from when the password arrived here or changed.")}};
         // Eén soort tegelijk (wens van Rene, 18-12-2026: geen lange pagina's), in pagina's: een oude import kan honderden
         // zwakke of dubbele wachtwoorden hebben.
         List<String[]> met = new ArrayList<>();
@@ -1831,7 +1988,7 @@ public final class WachtwoordenActivity extends Activity {
         TextView uitleg = new TextView(this);
         uitleg.setText(gekozen[2]); uitleg.setTextSize(13); uitleg.setTextColor(muted); uitleg.setPadding(0, dp(6), dp(10), dp(4));
         c.addView(uitleg);
-        int g = LijstPagina.grootte(this);
+        int g = perPagina();
         gzPag = LijstPagina.klem(gzPag, l.size(), g);
         for (WachtwoordKluis.Item i : LijstPagina.deel(l, gzPag, g)) {
             View r = rij(i);
@@ -1881,6 +2038,7 @@ public final class WachtwoordenActivity extends Activity {
         WachtwoordKluis.Item i = kluis.zoek(id);
         if (i == null) { lijst(""); return; }
         LinearLayout p = pagina();
+        evenMag = true;
         final boolean gezond = vanuitGezond;
         Runnable weg = () -> { if (gezond) gezondheid(); else lijst(""); };
         terug = weg;
@@ -1908,11 +2066,11 @@ public final class WachtwoordenActivity extends Activity {
         String naam = i.titel.isEmpty() ? tr("Zonder titel", "Untitled") : WachtwoordLijst.kort(i.titel, 160);
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(56), dp(56));
         al.rightMargin = dp(16);
-        hoofd.addView(avatar(naam, 56), al);
+        if (pictogram != 2) hoofd.addView(avatar(naam, 56), al);
         LinearLayout kol = new LinearLayout(this);
         kol.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(this);
-        t.setText(naam); t.setTextSize(22); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setText(naam); t.setTextSize(maat(22)); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
         kopje(t);
         kol.addView(t);
         List<String> onder = new ArrayList<>();
@@ -1933,22 +2091,21 @@ public final class WachtwoordenActivity extends Activity {
             if (!i.wachtwoord.isEmpty()) {
                 final TextView[] w = new TextView[1];
                 int toon = WachtwoordInstellingen.toonSec(this);
-                ImageButton oog = icoon(R.drawable.ic_oog, tr("Wachtwoord " + toon + " seconden tonen", "Show password for " + toon + " seconds"), () -> {
-                    if (getoond == w[0]) { verberg(); return; }
-                    verberg();
-                    getoond = w[0];
-                    w[0].setText(WachtwoordLijst.kort(i.wachtwoord, 4096));
-                    h.postAtTime(this::verberg, w[0], SystemClock.uptimeMillis() + toon * 1000L);
+                ImageButton oog = icoon(R.drawable.ic_oog, toonUitleg(toon), () -> {
+                    if (getoond == w[0]) verberg(); else toon(w[0], i.wachtwoord, toon);
                 });
                 w[0] = veld(c, tr("Wachtwoord", "Password"), "••••••••", 16, oog,
                         icoon(R.drawable.ic_ww_kopie, tr("Wachtwoord kopiëren", "Copy password"), () -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true)));
                 w[0].setTypeface(Typeface.MONOSPACE);
                 if (Build.VERSION.SDK_INT >= 34) w[0].setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
-                LinearLayout m = new LinearLayout(this);
-                m.setOrientation(LinearLayout.VERTICAL);
-                m.setPadding(0, 0, dp(10), dp(4));
-                c.addView(m);
-                meter(m, () -> i.wachtwoord);
+                if (WachtwoordInstellingen.aan(this, WachtwoordInstellingen.METER)) {
+                    LinearLayout m = new LinearLayout(this);
+                    m.setOrientation(LinearLayout.VERTICAL);
+                    m.setPadding(0, 0, dp(10), dp(4));
+                    c.addView(m);
+                    meter(m, () -> i.wachtwoord);
+                }
+                if (WachtwoordInstellingen.aan(this, WachtwoordInstellingen.METEEN_TONEN)) toon(w[0], i.wachtwoord, toon);
             }
             if (!i.totp.isEmpty()) code(c, i.totp);
         }
@@ -1964,23 +2121,32 @@ public final class WachtwoordenActivity extends Activity {
         if (!i.notitie.isEmpty()) {
             LinearLayout c = kaart(p, tr("Notitie", "Note"));
             TextView n = new TextView(this);
-            n.setText(WachtwoordLijst.kort(i.notitie, WachtwoordKluis.MAX_NOTITIE)); n.setTextSize(15); n.setTextColor(ink);
+            n.setTextSize(maat(15)); n.setTextColor(ink);
             n.setPadding(0, dp(10), dp(10), dp(10));
             c.addView(n);
+            Runnable lees = () -> n.setText(WachtwoordLijst.kort(i.notitie, WachtwoordKluis.MAX_NOTITIE));
+            if (WachtwoordInstellingen.aan(this, WachtwoordInstellingen.NOTITIE_DICHT)) {
+                n.setText(tr("Tik om de notitie te lezen", "Tap to read the note"));
+                n.setTextColor(primary);
+                n.setMinHeight(dp(48)); n.setGravity(Gravity.CENTER_VERTICAL);
+                n.setOnClickListener(x -> { n.setTextColor(ink); lees.run(); n.setOnClickListener(null); n.setClickable(false); });
+            } else lees.run();
         }
         List<String> tijden = new ArrayList<>();
         if (i.gewijzigd > 0) tijden.add(tr("Gewijzigd ", "Changed ") + Regio.fmt(this, "dd-MM-yyyy HH:mm", i.gewijzigd));
         if (i.wwSinds > 0) tijden.add(tr("Wachtwoord sinds ", "Password since ") + Regio.fmt(this, "dd-MM-yyyy", i.wwSinds));
         if (i.gemaakt > 0) tijden.add((i.vandaan().isEmpty() ? tr("Gemaakt ", "Created ") : tr("Geïmporteerd uit ", "Imported from ") + bronNaam(i.vandaan()) + " ")
                 + Regio.fmt(this, "dd-MM-yyyy", i.gemaakt));
-        TextView tl = label(p, TextUtils.join("\n", tijden), 13, muted);
-        tl.setPadding(dp(4), dp(14), 0, dp(4));
+        if (WachtwoordInstellingen.aan(this, WachtwoordInstellingen.DATUMS)) {
+            TextView tl = label(p, TextUtils.join("\n", tijden), 13, muted);
+            tl.setPadding(dp(4), dp(14), 0, dp(4));
+        }
         if (!i.versies.isEmpty()) actie(p, (i.versies.size() == 1 ? tr("1 eerdere versie", "1 earlier version")
                 : i.versies.size() + tr(" eerdere versies", " earlier versions")), false, () -> versies(i.id));
         Button v = actie(p, tr("Naar de prullenbak", "Move to bin"), false, () -> verwijder(i.id));
         v.setTextColor(sterkteKleur(0));
         Totp.Sleutel snelCode = Totp.lees(i.totp);
-        if (!i.wachtwoord.isEmpty() || snelCode != null) {
+        if (WachtwoordInstellingen.aan(this, WachtwoordInstellingen.ONDERKNOPPEN) && (!i.wachtwoord.isEmpty() || snelCode != null)) {
             LinearLayout snel = new LinearLayout(this);
             snel.setOrientation(LinearLayout.HORIZONTAL);
             snel.setPadding(dp(8), 0, dp(8), dp(4));
@@ -1992,6 +2158,29 @@ public final class WachtwoordenActivity extends Activity {
             }), new LinearLayout.LayoutParams(0, -2, 1));
             inhoud.addView(snel, new LinearLayout.LayoutParams(-1, -2));
         }
+    }
+
+    private String toonUitleg(int sec) { return tr("Wachtwoord tonen, ", "Show password for ") + duur(sec); }
+
+    /** Toont een wachtwoord zoveel seconden in {@code w} (één tegelijk). */
+    private void toon(TextView w, String wachtwoord, int sec) {
+        verberg();
+        getoond = w;
+        w.setText(gekleurd(WachtwoordLijst.kort(wachtwoord, 4096)));
+        h.postAtTime(this::verberg, w, SystemClock.uptimeMillis() + sec * 1000L);
+    }
+
+    /** Cijfers en leestekens in een eigen kleur (instelling), zodat een wachtwoord makkelijker over te typen is. */
+    private CharSequence gekleurd(String t) {
+        if (!WachtwoordInstellingen.aan(this, WachtwoordInstellingen.KLEUR)) return t;
+        android.text.SpannableString s = new android.text.SpannableString(t);
+        for (int n = 0; n < t.length(); ) {
+            int c = t.codePointAt(n), e = n + Character.charCount(c);
+            if (!Character.isLetter(c)) s.setSpan(new android.text.style.ForegroundColorSpan(Character.isDigit(c) ? primary : sterkteKleur(2)),
+                    n, e, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            n = e;
+        }
+        return s;
     }
 
     /** De 2FA-code van nu, elke seconde bijgewerkt zolang dit scherm open is. */
@@ -2117,7 +2306,7 @@ public final class WachtwoordenActivity extends Activity {
                 ", then it is removed for good by itself. Set how long under ⋯ → Settings."), 14, muted);
         if (n == 0) { label(p, tr("De prullenbak is leeg.", "The bin is empty."), 16, ink); return; }
         LinearLayout c = kaart(p, n == 1 ? tr("1 item", "1 item") : n + tr(" items", " items"));
-        int g = LijstPagina.grootte(this);
+        int g = perPagina();
         pbPag = LijstPagina.klem(pbPag, n, g);
         for (WachtwoordKluis.Item i : LijstPagina.deel(kluis.prullenbak, pbPag, g)) {
             LinearLayout r = new LinearLayout(this);
@@ -2202,12 +2391,8 @@ public final class WachtwoordenActivity extends Activity {
         if (!v.wachtwoord.isEmpty()) {
             final TextView[] w = new TextView[1];
             int toon = WachtwoordInstellingen.toonSec(this);
-            ImageButton oog = icoon(R.drawable.ic_oog, tr("Wachtwoord " + toon + " seconden tonen", "Show password for " + toon + " seconds"), () -> {
-                if (getoond == w[0]) { verberg(); return; }
-                verberg();
-                getoond = w[0];
-                w[0].setText(WachtwoordLijst.kort(v.wachtwoord, 4096));
-                h.postAtTime(this::verberg, w[0], SystemClock.uptimeMillis() + toon * 1000L);
+            ImageButton oog = icoon(R.drawable.ic_oog, toonUitleg(toon), () -> {
+                if (getoond == w[0]) verberg(); else toon(w[0], v.wachtwoord, toon);
             });
             w[0] = veld(c, tr("Wachtwoord", "Password"), "••••••••", 16, oog,
                     icoon(R.drawable.ic_ww_kopie, tr("Wachtwoord kopiëren", "Copy password"), () -> WachtwoordLijst.kopieer(this, stijl(), v.wachtwoord, true)));
@@ -2254,7 +2439,7 @@ public final class WachtwoordenActivity extends Activity {
         if (i.versies.isEmpty()) { label(p, tr("Nog geen eerdere versies.", "No earlier versions yet."), 16, ink); return; }
         LinearLayout c = kaart(p, null);
         if (!id.equals(versiesVan)) { versiesVan = id; versiesPag = 0; }
-        int g = LijstPagina.grootte(this);
+        int g = perPagina();
         versiesPag = LijstPagina.klem(versiesPag, i.versies.size(), g);
         int van = versiesPag * g, tot = Math.min(i.versies.size(), van + g);
         for (int n = van; n < tot; n++) {
@@ -2317,17 +2502,86 @@ public final class WachtwoordenActivity extends Activity {
         View r = (View) w.getParent().getParent();
         r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
         r.setContentDescription(naam + ": " + tekst.apply(nu));
-        r.setOnClickListener(x -> {
-            String[] namen = new String[keuzes.length];
-            int gekozen = 0;
-            for (int k = 0; k < keuzes.length; k++) { namen[k] = tekst.apply(keuzes[k]); if (keuzes[k] == nu) gekozen = k; }
-            new AlertDialog.Builder(this).setTitle(naam).setSingleChoiceItems(namen, gekozen, (d, k) -> {
-                d.dismiss();
-                if (!nogOpen()) { finish(); return; }
-                WachtwoordInstellingen.zet(getApplicationContext(), sleutel, keuzes[k]);
-                daarna.run();
-            }).setNegativeButton(tr("Annuleren", "Cancel"), null).show();
+        r.setOnClickListener(x -> kiesWaarde(naam, keuzes, nu, tekst, sleutel, daarna));
+    }
+
+    private void keuze(LinearLayout c, String naam, WachtwoordInstellingen.Keuze k, java.util.function.IntFunction<String> tekst, Runnable daarna) {
+        keuze(c, naam, k.waarden, WachtwoordInstellingen.lees(this, k), tekst, k.sleutel, daarna);
+    }
+
+    /** Het venster met de keuzes van één instelling. */
+    private void kiesWaarde(String naam, int[] keuzes, int nu, java.util.function.IntFunction<String> tekst, String sleutel, Runnable daarna) {
+        String[] namen = new String[keuzes.length];
+        int gekozen = 0;
+        for (int k = 0; k < keuzes.length; k++) { namen[k] = tekst.apply(keuzes[k]); if (keuzes[k] == nu) gekozen = k; }
+        new AlertDialog.Builder(this).setTitle(naam).setSingleChoiceItems(namen, gekozen, (d, k) -> {
+            d.dismiss();
+            if (!nogOpen()) { finish(); return; }
+            WachtwoordInstellingen.zet(getApplicationContext(), sleutel, keuzes[k]);
+            daarna.run();
+        }).setNegativeButton(tr("Annuleren", "Cancel"), null).show();
+    }
+
+    /** Een schakelaar voor een instelling die aan of uit is; {@code uitleg} mag null zijn. */
+    private void schakel(LinearLayout c, String naam, String uitleg, WachtwoordInstellingen.Keuze k, Runnable daarna) {
+        android.widget.Switch s = new android.widget.Switch(this);
+        s.setText(uitleg == null ? naam : naam + "\n" + uitleg);
+        if (uitleg != null) {
+            android.text.SpannableString t = new android.text.SpannableString(naam + "\n" + uitleg);
+            t.setSpan(new android.text.style.RelativeSizeSpan(0.8f), naam.length() + 1, t.length(), 0);
+            t.setSpan(new android.text.style.ForegroundColorSpan(muted), naam.length() + 1, t.length(), 0);
+            s.setText(t);
+        }
+        s.setTextSize(maat(16)); s.setTextColor(ink);
+        s.setMinHeight(dp(56));
+        s.setPadding(0, dp(6), dp(10), dp(6));
+        int[][] standen = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new android.content.res.ColorStateList(standen, new int[]{primary, muted}));
+        s.setTrackTintList(new android.content.res.ColorStateList(standen, new int[]{(primary & 0x00FFFFFF) | 0x80000000, 0x557F7F7F}));
+        s.setChecked(WachtwoordInstellingen.aan(this, k));
+        s.setOnCheckedChangeListener((v, aan) -> {
+            if (!nogOpen()) { finish(); return; }
+            WachtwoordInstellingen.zet(getApplicationContext(), k.sleutel, aan ? 1 : 0);
+            if (daarna != null) daarna.run();
         });
+        c.addView(s, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Een rij naar een eigen scherm, met kort de stand. */
+    private void naarRij(LinearLayout c, String naam, String stand, Runnable open) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(60));
+        r.setPadding(0, dp(6), 0, dp(6));
+        LinearLayout kol = new LinearLayout(this);
+        kol.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(naam); t.setTextSize(maat(16)); t.setTextColor(ink);
+        TextView o = new TextView(this);
+        o.setText(stand); o.setTextSize(maat(13)); o.setTextColor(muted);
+        kol.addView(t); kol.addView(o);
+        r.addView(kol, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView pijl = new TextView(this);
+        pijl.setText("›"); pijl.setTextSize(24); pijl.setTextColor(muted); pijl.setGravity(Gravity.CENTER);
+        pijl.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        r.addView(pijl, new LinearLayout.LayoutParams(dp(40), dp(48)));
+        r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
+        r.setContentDescription(naam + ": " + stand);
+        r.setOnClickListener(v -> { if (nogOpen()) open.run(); else finish(); });
+        c.addView(r, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Seconden als leesbare tijd: "45 seconden", "2 minuten". */
+    private String duur(int sec) {
+        if (sec % 60 != 0) return sec + tr(" seconden", " seconds");
+        return sec == 60 ? tr("1 minuut", "1 minute") : sec / 60 + tr(" minuten", " minutes");
+    }
+
+    /** Dagen als leesbare tijd: "90 dagen", "1 jaar". */
+    private String duurDagen(int d) {
+        if (d < 365) return dagenTekst(d);
+        return d == 365 ? tr("1 jaar", "1 year") : d / 365 + tr(" jaar", " years");
     }
 
     /** Na een andere keuze bij Bitwarden: de koppeling aan of uit en de achtergrondtaak opnieuw plannen. */
@@ -2347,65 +2601,241 @@ public final class WachtwoordenActivity extends Activity {
             h.post(() -> {
                 if (!nogOpen()) return;
                 if (!gelukt) toast(tr("De achtergrondtaak kon niet worden gepland.", "Could not schedule the background task."));
-                instellingen();
+                if (instBw) instBitwarden();
             });
         }), "wachtwoorden-bitwarden-plan").start();
+    }
+
+    // ---------- instellingen: een overzicht met eigen schermen (geen lange pagina) ----------
+
+    /** Staat het scherm Bitwarden Cloud van de instellingen open? (Een klaar geplande taak tekent alleen dat scherm opnieuw.) */
+    private boolean instBw;
+
+    private LinearLayout instScherm(String titel, Runnable weg) {
+        LinearLayout p = pagina();
+        instBw = false;
+        kopBalk(p, titel, weg);
+        return p;
+    }
+
+    private JSONObject bwStand() {
+        try { return BitwardenLocal.status(getApplicationContext()); } catch (Exception e) { return new JSONObject(); }
     }
 
     /** Instellingen van de wachtwoordmanager. */
     private void instellingen() {
         if (!nogOpen()) { finish(); return; }
-        LinearLayout p = pagina();
-        kopBalk(p, tr("Instellingen", "Settings"), () -> lijst(""));
-        Context app = getApplicationContext();
-
+        LinearLayout p = instScherm(tr("Instellingen", "Settings"), () -> lijst(""));
         LinearLayout c = kaart(p, tr("Weergave", "View"));
+        naarRij(c, tr("Lijst", "List"), (boom ? tr("Mappen als boom", "Folders as a tree") : tr("Mappen als verkenner", "Folders as an explorer")) + " · "
+                + sorteerTekst(WachtwoordInstellingen.lees(this, WachtwoordInstellingen.SORTEER)), this::instLijst);
+        naarRij(c, tr("Rijen", "Rows"), hoogteTekst(rijhoogte) + " · " + tr("tekst ", "text ") + tekstPct + "%", this::instRijen);
+        naarRij(c, tr("Geopend item", "Opened item"), WachtwoordInstellingen.aan(this, WachtwoordInstellingen.METEEN_TONEN)
+                ? tr("Wachtwoord meteen zichtbaar", "Password visible right away") : tr("Wachtwoord verborgen tot je tikt", "Password hidden until you tap"), this::instItem);
+
+        c = kaart(p, tr("Gedrag", "Behaviour"));
+        int even = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.EVEN_WEG);
+        naarRij(c, tr("Beveiliging", "Security"), tr("Op slot na ", "Locks after ") + duur(WachtwoordInstellingen.slotMin(this) * 60)
+                + (even == 0 ? tr(" en zodra je weggaat", " and as soon as you leave") : tr(", of ", ", or ") + duur(even) + tr(" weg", " away")), this::instVeilig);
+        naarRij(c, tr("Nieuw item en wachtwoord maken", "New item and password generator"),
+                WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GEN_LENGTE) + tr(" tekens", " characters"), this::instNieuw);
+        int oud = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GZ_OUD);
+        naarRij(c, tr("Gezondheid", "Health"), oud == 0 ? tr("Leeftijd niet nakijken", "Age not checked") : tr("Oud na ", "Old after ") + duurDagen(oud), this::instGezond);
+
+        c = kaart(p, tr("Bewaren", "Storage"));
+        naarRij(c, tr("Prullenbak en versies", "Bin and versions"), dagenTekst(WachtwoordInstellingen.dagen(this)) + " · "
+                + WachtwoordInstellingen.versies(this) + tr(" versies", " versions"), this::instBewaren);
+        JSONObject st = bwStand();
+        naarRij(c, "Bitwarden Cloud", !st.optBoolean("linked") ? tr("Niet gekoppeld", "Not connected")
+                : st.optBoolean("auto") ? bwTekst(WachtwoordInstellingen.bwMin(this)) : tr("Alleen met de hand", "Only by hand"), this::instBitwarden);
+        naarRij(c, tr("Back-up", "Backup"), tr("Mee in Alle appgegevens", "Included in All app data"), this::instBackup);
+    }
+
+    private String hoogteTekst(int n) {
+        return n == 0 ? tr("Compact", "Compact") : n == 2 ? tr("Ruim", "Spacious") : tr("Normaal", "Normal");
+    }
+
+    /** Weergave: de lijst (mappen, volgorde, filters). */
+    private void instLijst() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Lijst", "List"), this::instellingen);
+        LinearLayout c = kaart(p, null);
         TextView w = veld(c, tr("Weergave van mappen", "Folder view"), boom ? tr("Boom: mappen in- en uitklappen in één lijst", "Tree: expand and collapse folders in one list")
                 : tr("Verkenner: map voor map, met een pad bovenaan", "Explorer: folder by folder, with a path at the top"), 16);
         View wr = (View) w.getParent().getParent();
         wr.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F), null, null));
-        wr.setOnClickListener(x -> weergaveKiezen(this::instellingen));
+        wr.setOnClickListener(x -> weergaveKiezen(this::instLijst));
+        Runnable weer = () -> { resetLijstPositie(); instLijst(); };
+        keuze(c, tr("Sorteren", "Sort"), WachtwoordInstellingen.SORTEER, this::sorteerTekst, weer);
+        schakel(c, tr("Favorieten bovenaan", "Favourites on top"), tr("Niet bij zoeken of een filter", "Not when searching or filtering"), WachtwoordInstellingen.FAV_BOVEN, this::resetLijstPositie);
+        String[] f = {tr("Alles", "All"), tr("Favorieten", "Favourites"), tr("Logins", "Logins"), tr("Notities", "Notes"), tr("Items met 2FA", "Items with 2FA")};
+        keuze(c, tr("De kluis opent met", "The vault opens with"), WachtwoordInstellingen.OPENT_OP, n -> f[n], weer);
+        schakel(c, tr("Filterknoppen boven de lijst", "Filter buttons above the list"), tr("Uit: filteren gaat via ⋯ → Filteren", "Off: filter using ⋯ → Filter"),
+                WachtwoordInstellingen.FILTERKNOPPEN, null);
+        keuze(c, tr("Rijen per pagina", "Rows per page"), WachtwoordInstellingen.PER_PAGINA,
+                n -> n == 0 ? tr("Zoals in de rest van de app (", "Same as the rest of the app (") + LijstPagina.grootte(this) + ")" : String.valueOf(n), weer);
+        actie(p, tr("Standaardweergave", "Default view"), false, () -> new AlertDialog.Builder(this)
+                .setTitle(tr("Standaardweergave terugzetten?", "Restore the default view?"))
+                .setMessage(tr("De instellingen van Lijst, Rijen en Geopend item gaan terug naar het begin. Je wachtwoorden en de andere instellingen blijven zoals ze zijn.",
+                        "The settings of List, Rows and Opened item go back to the start. Your passwords and the other settings stay as they are."))
+                .setNegativeButton(tr("Annuleren", "Cancel"), null)
+                .setPositiveButton(tr("Terugzetten", "Restore"), (d, x) -> {
+                    if (!nogOpen()) { finish(); return; }
+                    WachtwoordInstellingen.standaardWeergave(this);
+                    boom = false;
+                    resetLijstPositie();
+                    instLijst();
+                }).show());
+    }
 
-        c = kaart(p, tr("Verwijderen en versies", "Deleting and versions"));
+    /** Weergave: hoe een rij eruitziet en wat een tik doet, met een voorbeeld bovenaan. */
+    private void instRijen() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Rijen", "Rows"), this::instellingen);
+        LinearLayout v = kaart(p, tr("Voorbeeld", "Example"));
+        voorbeeldRij(v);
+        LinearLayout c = kaart(p, null);
+        keuze(c, tr("Hoogte van een rij", "Row height"), WachtwoordInstellingen.RIJHOOGTE, this::hoogteTekst, this::instRijen);
+        keuze(c, tr("Tekstgrootte", "Text size"), WachtwoordInstellingen.TEKST, n -> n + "%", this::instRijen);
+        String[] pic = {tr("Letter in kleur", "Letter in colour"), tr("Letter zonder kleur", "Letter without colour"), tr("Geen", "None")};
+        keuze(c, tr("Pictogram", "Icon"), WachtwoordInstellingen.PICTOGRAM, n -> pic[n], this::instRijen);
+        String[] ond = {tr("Gebruikersnaam", "Username"), tr("Website", "Website"), tr("Gebruikersnaam en website", "Username and website"), tr("Niets", "Nothing")};
+        keuze(c, tr("Onder de naam", "Below the name"), WachtwoordInstellingen.ONDER, n -> ond[n], this::instRijen);
+        String[] kop = {tr("Wachtwoord", "Password"), tr("Gebruikersnaam", "Username"), tr("2FA-code", "2FA code"), tr("Geen knop", "No button")};
+        keuze(c, tr("De knop rechts kopieert", "The button on the right copies"), WachtwoordInstellingen.KOPIEERKNOP, n -> kop[n], this::instRijen);
+        String[] tikken = {tr("Openen", "Open it"), tr("Wachtwoord kopiëren", "Copy the password"), tr("Menu met alle acties", "Menu with all actions")};
+        keuze(c, tr("Tik op een item", "Tap an item"), WachtwoordInstellingen.TIK, n -> tikken[n], this::instRijen);
+        schakel(c, tr("Tonen waar een item vandaan komt", "Show where an item comes from"), tr("Als je meer dan één bron hebt", "If you have more than one source"),
+                WachtwoordInstellingen.HERKOMST, this::instRijen);
+        if (tik == 1) label(p, tr("Openen kan dan met lang drukken → Openen. Een item zonder wachtwoord opent gewoon met een tik.",
+                "To open an item, long-press it → Open. An item without a password still opens with a tap."), 13, muted);
+    }
+
+    /** Een rij met verzonnen gegevens; niet aan te tikken. */
+    private void voorbeeldRij(LinearLayout doel) {
+        WachtwoordKluis.Item i = new WachtwoordKluis.Item();
+        i.id = "voorbeeld"; i.titel = tr("Webwinkel", "Web shop"); i.gebruiker = tr("naam@voorbeeld.nl", "name@example.com");
+        i.wachtwoord = "voorbeeld"; i.totp = "JBSWY3DPEHPK3PXP"; i.favoriet = true;
+        i.websites = new ArrayList<>(java.util.Collections.singletonList("https://www.voorbeeld.nl"));
+        FrameLayout vak = new FrameLayout(this);
+        View r = rij(i);
+        r.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        vak.addView(r, new FrameLayout.LayoutParams(-1, -2));
+        View dek = new View(this);
+        dek.setClickable(true);
+        dek.setFocusable(false);
+        dek.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        vak.addView(dek, new FrameLayout.LayoutParams(-1, -1));
+        doel.addView(vak, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Weergave: een geopend item. */
+    private void instItem() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Geopend item", "Opened item"), this::instellingen);
+        LinearLayout c = kaart(p, null);
+        schakel(c, tr("Wachtwoord meteen tonen", "Show the password right away"), tr("Let op wie er meekijkt. Het gaat na ", "Mind who is watching. It hides again after ")
+                + duur(WachtwoordInstellingen.toonSec(this)) + tr(" weer dicht", ""), WachtwoordInstellingen.METEEN_TONEN, null);
+        schakel(c, tr("Cijfers en leestekens in kleur", "Digits and symbols in colour"), tr("Handig bij overtypen", "Handy when typing it over"), WachtwoordInstellingen.KLEUR, null);
+        schakel(c, tr("Sterkte van het wachtwoord", "Password strength"), null, WachtwoordInstellingen.METER, null);
+        schakel(c, tr("Notitie pas na een tik", "Note only after a tap"), null, WachtwoordInstellingen.NOTITIE_DICHT, null);
+        schakel(c, tr("Datums (gewijzigd, gemaakt)", "Dates (changed, created)"), null, WachtwoordInstellingen.DATUMS, null);
+        schakel(c, tr("Grote kopieerknoppen onderin", "Large copy buttons at the bottom"), null, WachtwoordInstellingen.ONDERKNOPPEN, null);
+    }
+
+    private void instVeilig() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Beveiliging", "Security"), this::instellingen);
+        LinearLayout c = kaart(p, null);
+        keuze(c, tr("Op slot na niets doen", "Lock after inactivity"), WachtwoordInstellingen.SLOT_MIN, WachtwoordInstellingen.slotMin(this),
+                n -> duur(n * 60), "slotMin", () -> { wacht(); instVeilig(); });
+        keuze(c, tr("Even naar een andere app", "Briefly switching to another app"), WachtwoordInstellingen.EVEN_WEG,
+                n -> n == 0 ? tr("Meteen op slot", "Lock right away") : tr("Open houden: ", "Keep open: ") + duur(n), this::instVeilig);
+        keuze(c, tr("Klembord leegmaken na", "Clear clipboard after"), WachtwoordInstellingen.KLEMBORD_SEC, WachtwoordInstellingen.klembordSec(this),
+                this::duur, "klembordSec", this::instVeilig);
+        keuze(c, tr("Wachtwoord tonen", "Show password for"), WachtwoordInstellingen.TOON_SEC, WachtwoordInstellingen.toonSec(this),
+                this::duur, "toonSec", this::instVeilig);
+        label(p, tr("Even naar een andere app: kies je een tijd, dan kun je bijvoorbeeld een wachtwoord plakken en binnen die tijd terugkomen voor de 2FA-code, zonder opnieuw te ontgrendelen. Ga terug via Recente apps; via het pictogram van Tools begin je opnieuw. Wie dan je ontgrendelde telefoon heeft, kan er ook in. Gaat het scherm uit terwijl de kluis in beeld is, dan gaat hij altijd meteen op slot.",
+                "Briefly switching to another app: if you pick a time, you can for example paste a password and come back within that time for the 2FA code, without unlocking again. Go back using Recent apps; the Tools icon starts over. Anyone holding your unlocked phone can then get in too. If the screen turns off while the vault is showing, it always locks right away."), 13, muted);
+    }
+
+    private void instNieuw() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Nieuw item", "New item"), this::instellingen);
+        LinearLayout c = kaart(p, null);
+        keuze(c, tr("Een nieuw item is eerst een", "A new item starts as a"), WachtwoordInstellingen.NIEUW, n -> n == 1 ? tr("Notitie", "Note") : tr("Login", "Login"), this::instNieuw);
+        c = kaart(p, tr("Wachtwoord maken begint met", "Generating a password starts with"));
+        Runnable weer = () -> { generatorBegin(); instNieuw(); };
+        keuze(c, tr("Lengte", "Length"), WachtwoordInstellingen.GEN_LENGTE, n -> n + tr(" tekens", " characters"), weer);
+        String[] t = {tr("Geen", "None"), tr("Alle (", "All (") + WachtwoordKluis.TEKENS + ")", tr("Eenvoudig (", "Simple (") + WachtwoordKluis.TEKENS_EENVOUDIG + ")"};
+        keuze(c, tr("Leestekens", "Symbols"), WachtwoordInstellingen.GEN_TEKENS, n -> t[n], weer);
+        schakel(c, tr("Cijfers", "Digits"), null, WachtwoordInstellingen.GEN_CIJFERS, this::generatorBegin);
+        schakel(c, tr("Ook tekens die op elkaar lijken", "Also characters that look alike"), tr("0 en O, 1, l en I", "0 and O, 1, l and I"), WachtwoordInstellingen.GEN_LIJKEND, null);
+        label(p, tr("Bij het bewerken van een item kun je lengte, cijfers en leestekens nog per keer aanpassen. Eenvoudige leestekens neemt bijna elke website aan.",
+                "When editing an item you can still change length, digits and symbols each time. Almost every website accepts the simple symbols."), 13, muted);
+    }
+
+    private void instGezond() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Gezondheid", "Health"), this::instellingen);
+        LinearLayout c = kaart(p, null);
+        Runnable opnieuw = () -> letOpVan = null; // de lijst rekent Let op opnieuw uit
+        Runnable weer = () -> { opnieuw.run(); instGezond(); };
+        keuze(c, tr("Zwak wachtwoord", "Weak password"), WachtwoordInstellingen.GZ_ZWAK, n -> n < 0 ? tr("Niet nakijken", "Do not check")
+                : n == 0 ? tr("Alleen heel zwak", "Only very weak") : n == 2 ? tr("Zwak en redelijk", "Weak and fair") : tr("Zwak", "Weak"), weer);
+        keuze(c, tr("Oud wachtwoord", "Old password"), WachtwoordInstellingen.GZ_OUD,
+                n -> n == 0 ? tr("Niet nakijken", "Do not check") : tr("Langer dan ", "Unchanged for over ") + duurDagen(n) + tr(" hetzelfde", ""), weer);
+        schakel(c, tr("Hetzelfde wachtwoord bij meer items", "Same password for several items"), null, WachtwoordInstellingen.GZ_DUBBEL, opnieuw);
+        schakel(c, tr("Let op tonen in de lijst", "Show attention in the list"), tr("In de rij en als filter", "In the row and as a filter"), WachtwoordInstellingen.GZ_LIJST, opnieuw);
+        label(p, tr("Het schildje boven de lijst toont wat er gevonden is. Tools kijkt alleen op deze telefoon.",
+                "The shield above the list shows what was found. Tools only checks on this phone."), 13, muted);
+    }
+
+    private void instBewaren() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Prullenbak en versies", "Bin and versions"), this::instellingen);
+        Context app = getApplicationContext();
+        LinearLayout c = kaart(p, null);
         keuze(c, tr("Dagen in de prullenbak", "Days in the bin"), WachtwoordInstellingen.DAGEN, WachtwoordInstellingen.dagen(app),
-                this::dagenTekst, "prullenbakDagen", () -> { kluis.dagen = WachtwoordInstellingen.dagen(app); instellingen(); });
+                this::dagenTekst, "prullenbakDagen", () -> { kluis.dagen = WachtwoordInstellingen.dagen(app); instBewaren(); });
         keuze(c, tr("Eerdere versies per item", "Earlier versions per item"), WachtwoordInstellingen.VERSIES, WachtwoordInstellingen.versies(app),
                 n -> n == 0 ? tr("Geen", "None") : String.valueOf(n), "versies", () -> {
                     kluis.maxVersies = WachtwoordInstellingen.versies(app);
                     kluis.opruimen(System.currentTimeMillis());
                     if (kluis.ingekort) { kluis.ingekort = false; opslaan(); }
-                    instellingen();
+                    instBewaren();
                 });
         label(p, tr("Verwijderde items blijven minstens zo lang in de prullenbak en gaan daarna vanzelf definitief weg. Kies je minder versies, dan gaan de oudste meteen weg.",
                 "Deleted items stay in the bin at least this long and are then removed for good by themselves. If you choose fewer versions, the oldest go right away."), 13, muted);
+    }
 
-        c = kaart(p, tr("Veiligheid", "Security"));
-        keuze(c, tr("Op slot na niets doen", "Lock after inactivity"), WachtwoordInstellingen.SLOT_MIN, WachtwoordInstellingen.slotMin(app),
-                n -> n == 1 ? tr("1 minuut", "1 minute") : n + tr(" minuten", " minutes"), "slotMin", () -> { wacht(); instellingen(); });
-        keuze(c, tr("Klembord leegmaken na", "Clear clipboard after"), WachtwoordInstellingen.KLEMBORD_SEC, WachtwoordInstellingen.klembordSec(app),
-                n -> n + tr(" seconden", " seconds"), "klembordSec", this::instellingen);
-        keuze(c, tr("Wachtwoord tonen", "Show password for"), WachtwoordInstellingen.TOON_SEC, WachtwoordInstellingen.toonSec(app),
-                n -> n + tr(" seconden", " seconds"), "toonSec", this::instellingen);
-
-        c = kaart(p, "Bitwarden Cloud");
-        JSONObject st;
-        try { st = BitwardenLocal.status(app); } catch (Exception e) { st = new JSONObject(); }
+    private void instBitwarden() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm("Bitwarden Cloud", this::instellingen);
+        instBw = true;
+        Context app = getApplicationContext();
+        LinearLayout c = kaart(p, null);
+        JSONObject st = bwStand();
         if (!st.optBoolean("linked")) {
             TextView n = new TextView(this);
             n.setText(tr("Nog niet gekoppeld. Dat doe je bij ⋯ → Importeren.", "Not connected yet. You do that under ⋯ → Import."));
             n.setTextSize(14); n.setTextColor(ink); n.setPadding(0, dp(10), dp(10), dp(10));
             c.addView(n);
-        } else {
-            boolean auto = st.optBoolean("auto");
-            keuze(c, tr("Kluis ophalen", "Fetch vault"), WachtwoordInstellingen.BW_KEUZES, auto ? WachtwoordInstellingen.bwMin(app) : 0,
-                    n -> n == 0 ? tr("Uit (alleen met de hand)", "Off (only by hand)") : bwTekst(n), "bwMin", () -> bwPlannen(true));
-            keuze(c, tr("Alleen via wifi", "Wi-Fi only"), WachtwoordInstellingen.JA_NEE, WachtwoordInstellingen.bwWifi(app) ? 1 : 0,
-                    n -> n == 1 ? tr("Ja, niet via mobiele data", "Yes, not over mobile data") : tr("Nee, elk netwerk", "No, any network"), "bwWifi", () -> bwPlannen(false));
+            return;
         }
+        boolean auto = st.optBoolean("auto");
+        keuze(c, tr("Kluis ophalen", "Fetch vault"), WachtwoordInstellingen.BW_KEUZES, auto ? WachtwoordInstellingen.bwMin(app) : 0,
+                n -> n == 0 ? tr("Uit (alleen met de hand)", "Off (only by hand)") : bwTekst(n), "bwMin", () -> bwPlannen(true));
+        keuze(c, tr("Alleen via wifi", "Wi-Fi only"), WachtwoordInstellingen.JA_NEE, WachtwoordInstellingen.bwWifi(app) ? 1 : 0,
+                n -> n == 1 ? tr("Ja, niet via mobiele data", "Yes, not over mobile data") : tr("Nee, elk netwerk", "No, any network"), "bwWifi", () -> bwPlannen(false));
         label(p, tr("Android kiest het precieze moment; vaker dan elke 15 minuten kan niet. Vanzelf bijwerken (de wachtwoorden zelf) zet je aan bij ⋯ → Importeren.",
                 "Android picks the exact moment; more often than every 15 minutes is not possible. Updating by itself (the passwords themselves) is turned on under ⋯ → Import."), 13, muted);
+    }
 
-        c = kaart(p, tr("Back-up", "Backup"));
+    private void instBackup() {
+        if (!nogOpen()) { finish(); return; }
+        LinearLayout p = instScherm(tr("Back-up", "Backup"), this::instellingen);
+        LinearLayout c = kaart(p, null);
         TextView b = new TextView(this);
         b.setText(tr("Je wachtwoorden gaan mee in de versleutelde back-up Alle appgegevens (Alles back-uppen, onderdeel Alle appgegevens, ook de nachtelijke), met de prullenbak, de eerdere versies, deze instellingen en de koppeling met Bitwarden. Na terugzetten werkt Bitwarden meteen weer vanzelf bij. Niet in de gewone Android-back-up: de sleutel blijft op deze telefoon.",
                 "Your passwords are included in the encrypted All app data backup (Back up everything, part All app data, also the nightly one), with the bin, earlier versions, these settings and the Bitwarden connection. After restoring, Bitwarden updates by itself again right away. Not in the regular Android backup: the key stays on this phone."));
@@ -2430,6 +2860,7 @@ public final class WachtwoordenActivity extends Activity {
         RadioButton login = new RadioButton(this), notitie = new RadioButton(this);
         login.setText(tr("Login", "Login")); notitie.setText(tr("Notitie", "Note"));
         for (RadioButton r : new RadioButton[]{login, notitie}) { r.setTextColor(ink); r.setMinHeight(dp(48)); r.setId(View.generateViewId()); soort.addView(r); }
+        if (oud == null && WachtwoordInstellingen.lees(this, WachtwoordInstellingen.NIEUW) == 1) begin.soort = WachtwoordKluis.NOTITIE;
         soort.check(WachtwoordKluis.NOTITIE.equals(begin.soort) ? notitie.getId() : login.getId());
         p.addView(soort);
         int tekst = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
@@ -2458,12 +2889,15 @@ public final class WachtwoordenActivity extends Activity {
         cijfers.setTextColor(ink); cijfers.setMinHeight(dp(48)); cijfers.setChecked(genCijfers);
         gen.addView(cijfers);
         CheckBox tekens = new CheckBox(this);
-        tekens.setText(tr("Met leestekens (!#$…)", "With symbols (!#$…)"));
+        final int welke = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GEN_TEKENS);
+        tekens.setText(welke == 2 ? tr("Met leestekens (- _ . !)", "With symbols (- _ . !)") : tr("Met leestekens (!#$…)", "With symbols (!#$…)"));
         tekens.setTextColor(ink); tekens.setMinHeight(dp(48)); tekens.setChecked(genTekens);
         gen.addView(tekens);
         Runnable maakNu = () -> {
             genCijfers = cijfers.isChecked(); genTekens = tekens.isChecked();
-            wachtwoord.setText(WachtwoordKluis.genereer(lengte, genCijfers, genTekens, new SecureRandom()));
+            wachtwoord.setText(WachtwoordKluis.genereer(lengte, genCijfers,
+                    !genTekens ? "" : welke == 2 ? WachtwoordKluis.TEKENS_EENVOUDIG : WachtwoordKluis.TEKENS,
+                    WachtwoordInstellingen.aan(this, WachtwoordInstellingen.GEN_LIJKEND), new SecureRandom()));
             wachtwoord.announceForAccessibility(tr("Nieuw wachtwoord ingevuld", "New password filled in"));
         };
         Runnable lengteZet = () -> lengteTekst.setText(tr("Lengte: ", "Length: ") + lengte + tr(" tekens", " characters"));
