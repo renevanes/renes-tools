@@ -134,7 +134,7 @@ function aiRenderMain(){
   if (!ok) {
     $('#ai-setup-models').innerHTML = (aiSt.models || []).filter(aiListed).map(m => aiModelCard(m, { chat: true })).join('');
     $('#ai-setup-note').textContent = !aiSt.supported ? 'Let op: de lokale AI werkt alleen op telefoons met een 64-bits ARM-processor.'
-      : aiSt.wifiOnly ? t('Downloaden gaat door op de achtergrond, alleen via wifi. Wisselen van model kan later altijd (Meer → Instellingen).') : t('Downloaden gaat door op de achtergrond. Wisselen van model kan later altijd (Meer → Instellingen).');
+      : aiSt.wifiOnly ? t('Downloadt op de achtergrond, alleen via wifi. Later wisselen kan bij Meer → Instellingen.') : t('Downloadt op de achtergrond. Later wisselen kan bij Meer → Instellingen.');
     $('#ai-newmodel').innerHTML = '';
     $('#ai-notes').style.display = 'none';
     $('#ai-sugg').innerHTML = '<p class="note" style="margin:0 4px 8px">Ook zonder taalmodel kun je opdrachten geven, vragen stellen over je eigen gegevens en over de instellingen van de app, bijvoorbeeld:</p>' +
