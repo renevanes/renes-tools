@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.447",
+    "date": "2026-12-22",
+    "changes": [
+      "Wachtwoordkluis: veel meer instellingen (⋯ → Instellingen), verdeeld over eigen schermen. Kies zelf hoe de lijst sorteert, waarmee hij opent en hoeveel rijen je ziet, hoe een rij eruitziet (hoogte, tekstgrootte, pictogram, wat eronder staat, wat de knop en een tik doen) en wat je in een geopend item ziet",
+      "Wachtwoordkluis: ook instelbaar of de kluis even openblijft als je naar een andere app gaat (standaard gaat hij meteen op slot), hoe een nieuw wachtwoord begint en wanneer een wachtwoord zwak of oud heet"
+    ]
+  },
+  {
     "version": "1.446",
     "date": "2026-12-22",
     "changes": [

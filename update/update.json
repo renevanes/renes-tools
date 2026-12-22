@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.446",
-  "versionCode": 447,
-  "nativeLevel": 373,
+  "versionName": "1.447",
+  "versionCode": 448,
+  "nativeLevel": 374,
   "web": "index.html",
-  "webSha256": "4e758343e3b67892b0767a08f2c0ad211aa677af4c2b9f942a020cf093281c37",
+  "webSha256": "2dbb6f841c8c0003ba2fc4fd4dcdba930d8e98cb1fe02afe3d5aa364767447a3",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "78674f4943ecaaf17a461b13d1355b69ee8a4cd52af0f8dd84b2258ea72fce99",
-  "apkBytes": 34619847,
+  "apkSha256": "58a32367f60509d4181eaa48f436f0e8cea48f62910e52b31690085d1e30323e",
+  "apkBytes": 34632135,
   "changelog": [
+    {
+      "version": "1.447",
+      "date": "2026-12-22",
+      "changes": [
+        "Wachtwoordkluis: veel meer instellingen (⋯ → Instellingen), verdeeld over eigen schermen. Kies zelf hoe de lijst sorteert, waarmee hij opent en hoeveel rijen je ziet, hoe een rij eruitziet (hoogte, tekstgrootte, pictogram, wat eronder staat, wat de knop en een tik doen) en wat je in een geopend item ziet",
+        "Wachtwoordkluis: ook instelbaar of de kluis even openblijft als je naar een andere app gaat (standaard gaat hij meteen op slot), hoe een nieuw wachtwoord begint en wanneer een wachtwoord zwak of oud heet"
+      ]
+    },
     {
       "version": "1.446",
       "date": "2026-12-22",
@@ -147,15 +155,8 @@
       "changes": [
         "Onder de motorkap: de gedeelde basis heeft er onderdelen bij (voorlezen, snelkoppelingen, een kluis met wachtwoordzin en meer); voorlezen en snelkoppelingen in Tools gebruiken ze al, je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.427",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis is nu stabiel (versie 2.0.0), klaar om in andere apps te gebruiken; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-447-78674f4943ec.apk",
-  "webSig2": "gWwTsDfNmFH8GrWI/lusruj41gG7v53bdtGoTxbZPoU+eFWm2qY6shC0NbodR8pGhawKwIN76QRCStzztGEkbuR2rdHlpeSh0ArDnjjaOI0adlaSR7rLlPAfl+FbmEX/YfzCH4zJk1Cu/Qx9UV4bMNHx8oLn4pyIVwyxOMZxuE6UOfNp6r1LgLv1w6zW8q27FLMQsOMlAlSg0LGkUrJSh7SZxiQlG2xIyL5EeCgj/RhlvcZvVuqGwNz1m2BSLyFmRZjshFNW6vCQD+n/9MmQ7oaBWsHeHD7NF2c88/Cz/bWf1knchfMMl90p6oZ2bi2yncogHza4rjcmmxmc7h75/HCTUcFaqTmlv2ob1qCy+cTYukQNvYxw12c0YNf6+9StjB948XcNy0QU/PQHr5eSedum0R+7As3vtrTEEak4W3HhlH9+OfDPmXAYKbBdYuGgAHftQjDOEDqg70B3XuVUfasuyzSdkrI7G3B7+saGYRtVnIHiycds8s/7mpynOP+h"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-448-58a32367f605.apk",
+  "webSig2": "V5+A6IUXnmFkWhfcltXs9uzN41q8Y410FYXj3MyoDRE+31MGbboqyx8+DrbDCyMV3YSeG/ka3D/wRLc7jct4ZZrOlhosMwfGskPuO80XQy5rL3oGYP7JYsFsyiZpah8kdMXzng2FfQhlDx94/zS1FSn38ygdBtnjpd7LqoNOnM26TbDhuNq0H6Mgj3+vxi5E14I6nTKX4IYvxDp4U7JU9tcFWLOT9poticIjKcFwJ7WA+eAKmaEHC87iyhPDeDSOexsLPYlnEZQj4ER+TL5kGkRa9bBhToUbAQwOqNEoJw9b7GQExtG2tB43svpWe7QF1GuMLL+n8fpOejKabNiAkG50PfQrn7lgOsQYoejtf40HMTzG9swSonW70rqZ6c1xN49nX5YdWwF9u1Sql7pkYDXSdC0cpjsHiuydCPsdBVGrYDmttAhKRhVWtD04bm9iUoTMpAoiX/SnBjhLsVtQQdXB8ImpPbz1ZnGW67N4NEnouyrJPSmswN9LHdmXRaNc"
 }
