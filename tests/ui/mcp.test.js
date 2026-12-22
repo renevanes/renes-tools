@@ -143,7 +143,9 @@ const { chromium } = require('playwright');
     for (const z of ['Onthoud dat mijn pincode 1234 is', 'Herinner me aan het cadeau voor Jos', 'Zet de nachtelijke backup aan', 'Staat de nachtelijke backup aan?', 'Hoeveel schermtijd vandaag?', 'Vat samen: ' + 'lange tekst '.repeat(60)]) {
       await vraag(z, 700); ok(await zoekN() === n0 + 2, 'blijft op de telefoon: ' + z);
     }
-    await vraag('Onthoud dat ik later kom', 700); ok(/niet naar AI Report gestuurd/.test(await pg.evaluate(() => aiChat.msgs[aiChat.msgs.length - 1].c)), 'en de app zegt dat het hier bleef');
+    await vraag('Herinner me aan het cadeau voor Jos', 700); ok(/niet naar AI Report gestuurd/.test(await pg.evaluate(() => aiChat.msgs[aiChat.msgs.length - 1].c)), 'en de app zegt dat het hier bleef');
+    // Zonder taalmodel: een gewone vraag die op een vraag over een instelling lijkt, gaat gewoon naar de dienst
+    ok(await pg.evaluate(() => { const w = aiChatReady; aiChatReady = () => false; const r = ['Is GPT-5 al uit?', 'Waar staat MCP voor?'].some(z => aiMcpEigen(z, z)); aiChatReady = w; return !r; }), 'zonder taalmodel: geen vals alarm');
     // Een gesprek dat je opnieuw opent begint zonder (ook als het nog in het geheugen staat: aiTurns)
     await pg.evaluate(() => { aiTurns.x1 = { chat: aiChat, m: aiChat.msgs[1] }; window._oud = aiChat; aiNew(); show('aichats'); aicOpen(aicList.findIndex(c => c.id === window._oud.id)); }); await pg.waitForTimeout(100);
     ok(!(await knop()).aan && await pg.evaluate(() => aiChat === window._oud), 'opnieuw geopend gesprek: uit');

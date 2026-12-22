@@ -414,15 +414,19 @@ function aiMcpEigen(q, qc){
   const d = typeof Android.aiData === 'function' ? rdJson(Android.aiData(qc), null) : null;
   if (d && d.topic && (d.text || d.off || d.solo || mijn)) return true; // je eigen gegevens (aiDataFor)
   const it = typeof setIntent === 'function' ? setIntent(qc) : null; // een instelling van Tools
-  return !!it && it.kind !== 'vraag' && (!!it.sure || (it.kind === 'cmd' && mijn) || !!(setHandle(qc) || {}).local);
+  if (!it || it.kind === 'vraag') return false;
+  if (it.sure || (it.kind === 'cmd' && mijn)) return true;
+  const h = setHandle(qc);
+  return !!(h && h.local && !h.geen); // "Is GPT-5 al uit?": geen instelling gevonden, dus een gewone vraag
 }
 /* Niet naar de koppeling gestuurd en Tools kon het ook niet zelf: zeggen dat het hier bleef. true = het antwoord staat er al:
-   met tekst van de dienst in het gesprek voert het taalmodel geen opdrachten uit en onthoudt het niets (aiAsk). */
+   met tekst van de dienst in het gesprek voert het taalmodel geen opdrachten uit (aiAsk). */
 function aiMcpHier(q, kop, v){
-  if (/\?\s*$/.test(q) || q.length > 500 || !Android.aiEigenQ(q) || !aiChat.msgs.some(m => m.att || m.ext)) {
+  const geheugen = /^\s*(?:onthoud|vergeet|remember|forget)\b/i.test(q); // dat doet Java zelf, ook in zo'n gesprek (LocalAi)
+  if (/\?\s*$/.test(q) || q.length > 500 || geheugen || !aiChatReady() || !Android.aiEigenQ(q) || !aiChat.msgs.some(m => m.att || m.ext)) {
     toast(t('Dit ging niet naar {naam}: het bleef op je telefoon', { naam: kop.naam })); return false;
   }
-  aiLocalAnswer({ text: t('Dit is voor Tools zelf, dus ik heb het niet naar {naam} gestuurd. In een gesprek met tekst van een dienst voer ik geen opdrachten uit en onthoud ik niets. Begin een nieuw gesprek en vraag het daar nog een keer.', { naam: kop.naam }) }, v);
+  aiLocalAnswer({ text: t('Dit is voor Tools zelf, dus ik heb het niet naar {naam} gestuurd. In een gesprek met tekst van een dienst voer ik geen opdrachten uit: begin een nieuw gesprek en vraag het daar nog een keer. Bedoelde je het als vraag aan de dienst? Zeg dan "{naam}: …".', { naam: kop.naam }) }, v);
   return true;
 }
 /* De zoekvraag voor de gekozen koppeling: je vraag zelf, zonder "zoek naar" of "wat weten ze over" ervoor */

@@ -227,8 +227,8 @@ function aiSendOrStop(){
   // Een vraag over de instellingen van de app: soms zonder taalmodel (opdracht, opzoeken), soms met de instellingen erbij
   const h = typeof setHandle === 'function' ? setHandle(qc) : null;
   if (h && h.local) { aiLocalAnswer(h, v); return; }
+  if (thuis && aiMcpHier(q, kop, v)) return; // het bleef hier: dat zeggen (87-mcp.js)
   if (!aiChatReady()) { aiLocalAnswer({ text: 'Daarvoor is een taalmodel nodig: download er hierboven een (eenmalig). Opdrachten zoals "zet een timer van 10 minuten", vragen als "hoeveel schermtijd vandaag" en vragen over de instellingen van de app, zoals "zet de nachtelijke backup aan", kan ik ook zonder.' }, v); return; }
-  if (thuis && aiMcpHier(q, kop, v)) return;
   if (aiAsk(h) === 'bezig') { aiChat.msgs.pop(); $('#ai-in').value = q; aiFromVoice = v; aiGrow(); aiRenderMsgs(); }
 }
 /* Een antwoord van de app zelf (zonder taalmodel), bijv. over een instelling */

@@ -3726,7 +3726,7 @@
  "Dit is mijn apparaat": "This is my device",
  "Dit is niet te openen": "This cannot be opened",
  "Dit is van mij": "This is mine",
- "Dit is voor Tools zelf, dus ik heb het niet naar {naam} gestuurd. In een gesprek met tekst van een dienst voer ik geen opdrachten uit en onthoud ik niets. Begin een nieuw gesprek en vraag het daar nog een keer.": "This is for Tools itself, so I did not send it to {naam}. In a conversation with text from a service I do not carry out commands or remember anything. Start a new conversation and ask it there again.",
+ "Dit is voor Tools zelf, dus ik heb het niet naar {naam} gestuurd. In een gesprek met tekst van een dienst voer ik geen opdrachten uit: begin een nieuw gesprek en vraag het daar nog een keer. Bedoelde je het als vraag aan de dienst? Zeg dan \"{naam}: …\".": "This is for Tools itself, so I did not send it to {naam}. In a conversation with text from a service I do not carry out commands: start a new conversation and ask it there again. Did you mean it as a question for the service? Then say \"{naam}: …\".",
  "dit jaar": "this year",
  "Dit jaar": "This year",
  "Dit jaar (vanaf 1 januari)": "This year (from 1 January)",
