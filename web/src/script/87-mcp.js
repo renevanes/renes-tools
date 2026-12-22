@@ -377,22 +377,27 @@ function aiMcpFor(q){
   const net = mc.lijst.find(s => s.vrij), op = net ? aiMcpOpInternet(s0) : '';
   return op ? { srv: net, vraag: op } : null;
 }
-/* "Zoek op internet naar …": de zoekvraag, of ''. Staat "op internet" pas achteraan ("zoek de sms van KPN over storing op
-   internet"), dan kan het ook over je eigen gegevens gaan: noemt de zin iets uit Tools, dan blijft hij op de telefoon. */
+/* "Zoek op internet naar …": de zoekvraag, of ''. Alleen als de zin zo begint: bij "zoek de sms van KPN op internet" is niet
+   zeker of het over je eigen gegevens gaat, en dan blijft hij op de telefoon. */
 function aiMcpOpInternet(s0){
   /* taal-vast-begin: zinnen die de assistent ontleedt */
-  const eigen = "sms(?:'?jes)?|berichten|berichtje|bericht|whatsapp|mails?|e-mails?|gesprek(?:ken)?|oproep(?:en)?|notities?|lijst(?:je|jes|en)?|kluis|document(?:en)?|bestand(?:en)?|foto'?s?|facturen|factuur|bonnetjes?|betaling(?:en)?|afschrift(?:en)?|bank\\w*|rekening(?:en)?|afspra(?:ak|ken)|agenda|contact(?:en|personen)?|wachtwoord(?:en)?|gegevens|opnames?|check-?in|messages?|texts?|notes?|calls?|documents?|files?|photos?|invoices?|appointments?|calendar|contacts?|passwords?|vault|data";
-  const van = '(?:mijn|m\'n|onze|ons|my|our)', net = '(?:op\\s+(?:het\\s+)?(?:internet|web)|online|on\\s+the\\s+(?:web|internet)|on\\s+(?:web|internet))';
-  let m = s0.match(new RegExp('^(?:(?:(?:kun|kan|wil)\\s+je\\s+)?(?:zoek|kijk)?\\s*(?:eens\\s+|even\\s+)?' + net + '\\s*(?:zoeken|kijken)?\\s*(?::|naar|over)\\s*|(?:zoek|kijk)\\s+(?:eens\\s+|even\\s+)?' + net + '\\s+(?:op\\s+)?|search\\s+(?:' + net + '|the\\s+(?:web|internet))\\s*(?::|for|about)?\\s*)(.{2,})$', 'i'));
-  if (m) {
-    const v = m[1].trim();
-    if (/^(?:naar|over|op|for|about)$/i.test(v) || new RegExp('^(?:in|bij|uit|from)\\s|\\b' + van + '\\s+(?:\\w+\\s+)?(?:' + eigen + ')\\b', 'i').test(v)) return '';
-    return v.slice(0, 500);
-  }
-  m = s0.match(new RegExp('^(?:zoek(?:\\s+(?:eens|even))?(?:\\s+naar)?|search(?:\\s+for)?)\\s+(.{2,}?)\\s+' + net + '$', 'i'));
-  if (!m || new RegExp('^(?:in|bij|van|uit|op|from)\\s|\\b(?:' + van + '|' + eigen + ')\\b', 'i').test(m[1])) return '';
+  const m = s0.match(/^(?:zoek|kijk)\s+(?:(?:eens|even)\s+)?(?:op\s+(?:het\s+)?(?:internet|web)|online)(?:\s*:\s*|\s+(?:(?:naar|op|over)\s+)?)(.{2,})$/i)
+    || s0.match(/^(?:kun|kan|wil)\s+je\s+(?:(?:eens|even)\s+)?(?:op\s+(?:het\s+)?(?:internet|web)|online)\s+zoeken\s+(?:naar|op)\s+(.{2,})$/i)
+    || s0.match(/^search\s+(?:(?:on\s+)?the\s+(?:web|internet)|online)(?:\s*:\s*|\s+(?:(?:for|about)\s+)?)(.{2,})$/i);
+  const v = m ? m[1].trim() : '';
+  if (/^(?:naar|op|over|for|about)$/i.test(v) || /^(?:in|bij|uit)\s+(?:mijn|m'n|my)\b/i.test(v)) return '';
   /* taal-vast-eind */
-  return m[1].trim().slice(0, 500);
+  return v && !aiMcpEigenZin(v) ? v.slice(0, 500) : '';
+}
+/* Gaat de zin over iets uit je eigen gegevens? "mijn laatste drie facturen", "zoek de sms van KPN", "zoek in de kluis naar …".
+   Aanvulling op AiActions.eigen en aiData: die kennen alleen vragen die Tools zelf kan beantwoorden. Liever te streng. */
+function aiMcpEigenZin(q){
+  /* taal-vast-begin: zinnen die de assistent ontleedt */
+  const w = "(?:\\w*(?:sms|smsjes|sms'jes|appjes?|berichten|berichtjes?|bericht|mails?|mailtjes?|chats?|gesprek|gesprekken|oproep|oproepen|notities?|aantekening|aantekeningen|lijst|lijstjes?|lijsten|kluis|documenten|document|bestand|bestanden|foto|foto's|fotos|facturen|factuur|bonnetjes?|betaling|betalingen|afschrift|afschriften|transacties?|rekening|rekeningen|rekeningnummers?|afspraak|afspraken|agenda|contact|contacten|contactpersoon|contactpersonen|telefoonnummers?|nummers?|adres|adressen|wachtwoord|wachtwoorden|pincodes?|gegevens|opnames?|herinnering|herinneringen|voicemails?|pakket|pakketten|pakketjes?|saldo|paspoort|bsn|messages?|texts|emails?|notes|calls|documents?|files?|photos?|invoices?|receipts?|payments?|transactions?|appointments?|calendar|contacts?|passwords?|vault|reminders?|recordings?)|e-mails?|whatsapp|bank)(?![\\w'])";
+  const van = "(?:mijn|m'n|onze|ons|my|our)";
+  return new RegExp('(?:^|\\s)' + van + '\\s+(?:[^\\s]+\\s+){0,4}' + w, 'i').test(q)
+    || new RegExp("^(?:kun\\s+je\\s+|kan\\s+je\\s+|can\\s+you\\s+)?(?:zoek|kijk|vind|search|find|look)\\s+(?:(?:eens|even|for|up)\\s+)*(?:(?:naar|in|bij|op|uit|through)\\s+)?(?:(?:de|het|dat|die|een|the|that|a)\\s+)?(?:laatste\\s+|last\\s+)?" + w, 'i').test(q);
+  /* taal-vast-eind */
 }
 /* ---------- de knop Connector bij het invoerveld: een koppeling of internet voor dit gesprek (keuze van Rene, 22-12-2026) ----------
  * aiChat.kop = het id van de koppeling. Alleen in het geheugen van dit gesprek: een nieuw of opnieuw geopend gesprek begint
@@ -442,7 +447,7 @@ function aiMcpKies(id){
    omgezette Engelse vorm. Alleen vragen als er een koppeling aan staat (aiMcpNu). */
 function aiMcpEigen(q, qc){
   if (q.length > 500) return true; // geplakte tekst: geen zoekvraag
-  if (Android.aiEigenQ(q) || (qc !== q && Android.aiEigenQ(qc))) return true;
+  if (aiMcpEigenZin(q) || Android.aiEigenQ(q) || (qc !== q && Android.aiEigenQ(qc))) return true;
   const n = norm2(qc), mijn = /\b(ik|mij|mijn|m'n|melding|meldingen)\b/.test(n);
   const d = typeof Android.aiData === 'function' ? rdJson(Android.aiData(qc), null) : null;
   if (d && d.topic && (d.text || d.off || d.solo || mijn)) return true; // je eigen gegevens (aiDataFor)

@@ -379,7 +379,7 @@ final class McpServers {
     /**
      * Zoekresultaten als tekst (Exa): blokken met "Title: …" en meteen daarna "URL: …", met eventueel "Published: …" en
      * "Author: …" en dan de gevonden tekst. Een nieuw blok begint alleen na een regel "---": tekst van een pagina die op een
-     * blok lijkt, wordt zo geen eigen resultaat. Waar = er stond minstens één blok in.
+     * blok lijkt, wordt zo meestal geen eigen resultaat (een pagina met zelf een streep ervoor nog wel: het blijft tekst en een link). Waar = er stond minstens één blok in.
      */
     static boolean blokken(String t, JSONArray items, Set<String> gezien) {
         String[] r = t.split("\\r?\\n", -1);
