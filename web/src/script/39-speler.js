@@ -417,6 +417,7 @@ function plRender(){
   // Extra's
   $('#pl-radio').style.display = m.src === 'radio' && !m.cast ? '' : 'none';
   if (m.src === 'radio') { $('#rd-rec').disabled = m.status !== 'playing'; }
+  if (typeof gdSpeler === 'function') gdSpeler(m); // de gids van de zender (08b-radiogids.js)
   // Over deze aflevering: de hele beschrijving (eens per aflevering opgehaald, niet bij elke tik van de klok)
   const epNu = m.src === 'podcast' ? m.ep : null; // ook tijdens casten: de aflevering van de speler zelf
   const descSig = epNu ? (epNu.key || '') + '|' + (m.desc || '').length : '';

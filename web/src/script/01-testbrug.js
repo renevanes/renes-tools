@@ -398,10 +398,15 @@ if (!window.Android) window.Android = (function(){
     radioGidsOmny(soort, prog, vraag){ this._gd.vragen.push(prog || ''); setTimeout(() => onRadioGidsOmny(soort !== 'bnr' ? { vraag, error: 'Voor deze zender zijn geen uitzendingen' } : !prog ? { vraag, programma: '', programmas: [
         { id: '55089e94-39d9-4a6f-89ce-ace6008225d3', naam: "BNR's Big Five" }, { id: 'd3634df2-278d-4663-895a-acdb00ef5b3d', naam: 'The Friday Move' }, { id: '5545a5c7-1fba-4b30-83b6-ace500d94314', naam: 'Zakendoen' }] }
       : { vraag, programma: prog, items: Array.from({ length: 18 }, (_, i) => ({ id: 'c' + i, titel: 'Uitzending ' + (i + 1), start: Date.now() - (i + 1) * 864e5, dur: 3300 + i, audio: 'https://traffic.omny.fm/d/clips/voorbeeld/' + i + '.mp3' })) }), 120); },
-    radioGidsDag(naam, url, vraag){ this._gd.dag = (this._gd.dag || 0) + 1; const n = String(naam || '').toLowerCase().replace(/[^a-z0-9]/g, ''), uur = 3600e3, h = Math.floor(Date.now() / uur) * uur;
-      const blok = (namen, pad) => namen.map((x, i) => Object.assign({ van: h + (i - 4) * uur, tot: h + (i - 3) * uur, naam: x, tekst: 'Over ' + x }, pad ? { pad: '/uitzendingen/p/019d6710-1818-737e-8c77-ea290b6cd79' + i + '/dag', wie: 'Iemand' } : {}));
-      const r = n.startsWith('bnr') ? { vraag, bron: 'oorboekje', slug: 'BNR-Nieuwsradio', items: blok(['Ochtend', 'Zakendoen', 'Beurs', 'Big Five', 'Het Nu', 'Straks een', 'Straks twee']) }
-        : n.startsWith('nporadio1') ? { vraag, bron: 'npo', soort: 'npo1', items: blok(['Nacht', 'Vroeg', 'Ochtend', 'Middag', 'Nu op 1', 'Later'], true) } : { vraag, geen: true };
+    radioGidsDag(naam, url, vraag){ this.radioGidsDatum(naam, url, 0, vraag); },
+    /* Zoals Java: terug = dagen vóór vandaag (0–7); een eerdere dag is dezelfde dag, zoveel dagen eerder (_gd.datums telt de vragen) */
+    radioGidsDatum(naam, url, terug, vraag){ this._gd.dag = (this._gd.dag || 0) + 1; (this._gd.datums = this._gd.datums || []).push(terug);
+      const n = String(naam || '').toLowerCase().replace(/[^a-z0-9]/g, ''), uur = 3600e3, h = Math.floor(Date.now() / uur) * uur - terug * 864e5;
+      if (terug < 0 || terug > 7) { setTimeout(() => onRadioGidsDag({ vraag, terug, error: 'Zo ver terug kan de gids niet' }), 60); return; }
+      const blok = (namen, pad) => namen.map((x, i) => Object.assign({ van: h + (i - 4) * uur, tot: h + (i - 3) * uur, naam: x, tekst: 'Over ' + x }, pad ? { pad: '/uitzendingen/p/019d6710-1818-737e-8c77-ea290b6cd79' + i + '/dag' + terug, wie: 'Iemand' } : {}));
+      const datum = new Date(h).toISOString().slice(0, 10);
+      const r = n.startsWith('bnr') ? { vraag, terug, datum, bron: 'oorboekje', slug: 'BNR-Nieuwsradio', items: blok(['Ochtend', 'Zakendoen', 'Beurs', 'Big Five', 'Het Nu', 'Straks een', 'Straks twee']) }
+        : n.startsWith('nporadio1') ? { vraag, terug, datum, bron: 'npo', soort: 'npo1', items: blok(['Nacht', 'Vroeg', 'Ochtend', 'Middag', 'Nu op 1', 'Later'], true) } : { vraag, terug, geen: true };
       setTimeout(() => onRadioGidsDag(r), 60); },
     radioGidsUitzending(soort, pad, vraag){ this._gd.uitz = pad; setTimeout(() => onRadioGidsUitzending(soort === 'npo1' ? { vraag, titel: 'Uitzending', audio: 'https://audio.voorbeeld.nl/' + pad.split('/')[3] + '.mp3', start: Date.now() - 4 * 3600e3, dur: 3600 } : { vraag, error: 'Deze uitzending is niet terug te luisteren' }), 60); },
     radioToggleFav(j){ const s=JSON.parse(j); const i=this._rd.favs.findIndex(f=>f.id===s.id); if(i>=0){ this._rd.favs.splice(i,1); return false; } this._rd.favs.push(s); return true; },

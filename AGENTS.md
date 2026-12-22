@@ -2168,6 +2168,19 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
   een dag in de cache), `oorKies` (dezelfde naam zonder wat tussen haakjes staat, hooguit met formaat of bitrate erachter, `NAAM_ACHTER`: een themakanaal is een andere zender; anders de naam van de soort, BNR = BNR Nieuwsradio) en `oorDag` (de pagina van
   de zender, `data-begin`/`data-eind` in seconden; hooguit eens per dag, of eerder als de gids op raakt, maar niet vaker dan eens per uur). Ophalen gaat per site één tegelijk (`OOR_SLOT`, `NPO_SLOT`), een zender die al vraagt wacht niet nog eens (`GIDS_WACHT`), een site die niet antwoordt wordt `GIDS_PAUZE_MS` overgeslagen, en de cache gaat via een .tmp-bestand. Zender niet gevonden =
   `geen`. Nooit bnr.nl lezen (Cloudflare, en de voorwaarden van BNR verbieden het; robots.txt sluit ook Claude uit).
+- **Eerdere dagen** (wens van Rene, 22-12-2026: gisteren en tot een week terug): boven de programma's een keuzelijst
+  (`#gd-d-dag`, `gdDagOpties`/`gdDagKies`; Vandaag, Gisteren, dan de dag) tot `GD_DAGEN` = `RadioGids.DAGEN_TERUG` (7).
+  `radioGidsDatum(naam, url, terug, vraag)` (`radioGidsDag` = terug 0): `RadioGids.gidsDag` (een dag van Oorboekje loopt
+  van 06:00 tot 06:00, die van de NPO vanaf 00:00), Oorboekje `/<zender>/dd-mm-jjjj` (`oorDagPad`, één keer ophalen,
+  `oor-<slug>-<jjjjmmdd>.json`), NPO `/gids/jjjj/mm/dd` (`npoDagPad`, 6 uur in de cache); na een week weg (`gidsOpruimen`).
+  Een app zonder `radioGidsDatum` toont alleen vandaag. In de interface heeft elke dag een eigen sleutel (`gdDk`).
+- **Uitzending afspelen** (Omny): `gdOmnyZoek` vraagt de uitzendingen van het programma met dezelfde naam (`gdOmnyBij`,
+  programma's per soort in `gd.oPer`, ook buiten de zenderpagina via `gdOmnyPer`) en `gdOmnyKies` neemt wat gezet is na het
+  begin van de eerste keer dat het die dag uitgezonden werd tot zes uur na het einde van die dag (een herhaling 's avonds
+  hoort bij de uitzending van overdag); één = meteen spelen, meer = kiezen, geen = melding met Uitzendingen van ….
+- **In de speler** (wens van Rene, 22-12-2026): bij de radio een ingeklapte kaart Gids (`#pl-gids` in `speler.html`,
+  `gdSpeler(m)` vanuit `plRender`; open/dicht in store `plGids`) met dezelfde dagkeuze (`#pl-gids-dag`, `gdSpelerDag`) en
+  lijst (`gdDagLijst`, pagina's `plg`); een programma tikken = `gdProg(p, zender, gids)`, zoals op de zenderpagina.
 - **Opname**: speelt de zender met de buffer (`rdState.shift`), dan snelle keuzes `GD_TERUG` (5 min tot 3 uur, alleen wat in
   de opname past, `gdTerugMax`) via `radioShiftTo(seconden)`. Hoe groot de buffer is kiest Rene daar (`bufferMin` in `radio`,
   `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`, 16–400 MB, onbekende bitrate = 192 kbps, hooguit de helft van de
