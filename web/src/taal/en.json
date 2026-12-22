@@ -4418,7 +4418,7 @@
  "Elke tool kan in de onderbalk, ook Zoeken en Instellingen. Is de balk vol, dan vervangt de tool die je erheen sleept de plek waar je hem loslaat.": "Any tool can go in the bottom bar, as can Search and Settings. If the bar is full, the tool you drag there replaces the spot where you let go.",
  "Elke vraag in dit gesprek gaat dan naar die dienst, tot je hem uitzet.": "Every question in this conversation then goes to that service, until you turn it off.",
  "Elke vraag in dit gesprek gaat naar {naam}": "Every question in this conversation goes to {naam}",
- "Elke vraag in dit gesprek gaat naar {naam}. Opdrachten, zoals een timer of een afspraak, blijven op je telefoon.": "Every question in this conversation goes to {naam}. Commands, such as a timer or an appointment, stay on your phone.",
+ "Elke vraag in dit gesprek gaat naar {naam}. Opdrachten en vragen over je eigen gegevens blijven op je telefoon als Tools ze herkent.": "Every question in this conversation goes to {naam}. Commands and questions about your own data stay on your phone when Tools recognises them.",
  "Elke vrijdag weer leeg": "Empty again every Friday",
  "elke week": "every week",
  "Elke week": "Every week",

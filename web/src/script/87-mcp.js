@@ -396,7 +396,10 @@ function aiMcpEigenZin(q){
   const w = "(?:\\w*(?:sms|smsjes|sms'jes|appjes?|berichten|berichtjes?|bericht|mails?|mailtjes?|chats?|gesprek|gesprekken|oproep|oproepen|notities?|aantekening|aantekeningen|lijst|lijstjes?|lijsten|kluis|documenten|document|bestand|bestanden|foto|foto's|fotos|facturen|factuur|bonnetjes?|betaling|betalingen|afschrift|afschriften|transacties?|rekening|rekeningen|rekeningnummers?|afspraak|afspraken|agenda|contact|contacten|contactpersoon|contactpersonen|telefoonnummers?|nummers?|adres|adressen|wachtwoord|wachtwoorden|pincodes?|gegevens|opnames?|herinnering|herinneringen|voicemails?|pakket|pakketten|pakketjes?|saldo|paspoort|bsn|messages?|texts|emails?|notes|calls|documents?|files?|photos?|invoices?|receipts?|payments?|transactions?|appointments?|calendar|contacts?|passwords?|vault|reminders?|recordings?)|e-mails?|whatsapp|bank)(?![\\w'])";
   const van = "(?:mijn|m'n|onze|ons|my|our)";
   return new RegExp('(?:^|\\s)' + van + '\\s+(?:[^\\s]+\\s+){0,4}' + w, 'i').test(q)
-    || new RegExp("^(?:kun\\s+je\\s+|kan\\s+je\\s+|can\\s+you\\s+)?(?:zoek|kijk|vind|search|find|look)\\s+(?:(?:eens|even|for|up)\\s+)*(?:(?:naar|in|bij|op|uit|through)\\s+)?(?:(?:de|het|dat|die|een|the|that|a)\\s+)?(?:laatste\\s+|last\\s+)?" + w, 'i').test(q);
+    || new RegExp("^(?:(?:kun|kan|wil)\\s+je\\s+|can\\s+you\\s+)?(?:zoek|kijk|vind|open|lees|toon|laat|vat|search|find|look|read|show|summari[sz]e)\\s+(?:(?:eens|even|for|up|me)\\s+)*(?:(?:naar|in|bij|op|uit|through)\\s+)?(?:(?:alle|de|het|dat|die|all|the|that)\\s+)*(?:(?:laatste|nieuwste|last|latest)\\s+)?(?:(?:\\d+|twee|drie|vier|vijf|tien|two|three|four|five|ten)\\s+)?" + w, 'i').test(q)
+    // "hoeveel facturen kreeg ik van KPN", "heb ik nog mail van Jos", "wat stond er in de sms van KPN"
+    || new RegExp('\\b(?:heb|had|kreeg|krijg|stuurde|did|do|have)\\s+(?:ik|i)\\b', 'i').test(q) && new RegExp('(?:^|\\s)' + w, 'i').test(q)
+    || new RegExp('\\b(?:staat|stond|staan|stonden|zegt|is|was)\\s+(?:er\\s+)?in\\s+(?:de|het|die|dat|the)\\s+' + w + '\\s+(?:van|over|from|about)\\b', 'i').test(q);
   /* taal-vast-eind */
 }
 /* ---------- de knop Connector bij het invoerveld: een koppeling of internet voor dit gesprek (keuze van Rene, 22-12-2026) ----------

@@ -149,7 +149,7 @@ function aiRenderMain(){
   n.style.display = aiReady('zoek') && !SOLO ? '' : 'none'; // losse app (zonder app-slot): niet zoeken in je gegevens
   n.classList.toggle('on', !!aiSt.notes); n.setAttribute('aria-checked', aiSt.notes ? 'true' : 'false');
   const kop = typeof aiMcpNu === 'function' ? aiMcpNu() : null;
-  $('#ai-sugg').innerHTML = (kop ? '<p class="note aisugh" translate="no">' + esc(t('Elke vraag in dit gesprek gaat naar {naam}. Opdrachten, zoals een timer of een afspraak, blijven op je telefoon.', { naam: mcIn(kop) })) + '</p>' : '<p class="note aisugh">Wat ik kan: vragen beantwoorden, je eigen gegevens bekijken (alleen wat je aanzet), en dingen voor je klaarzetten, altijd pas na jouw tik. Alles blijft op je telefoon, tenzij je zelf een koppeling of internet gebruikt.</p>') +
+  $('#ai-sugg').innerHTML = (kop ? '<p class="note aisugh" translate="no">' + esc(t('Elke vraag in dit gesprek gaat naar {naam}. Opdrachten en vragen over je eigen gegevens blijven op je telefoon als Tools ze herkent.', { naam: mcIn(kop) })) + '</p>' : '<p class="note aisugh">Wat ik kan: vragen beantwoorden, je eigen gegevens bekijken (alleen wat je aanzet), en dingen voor je klaarzetten, altijd pas na jouw tik. Alles blijft op je telefoon, tenzij je zelf een koppeling of internet gebruikt.</p>') +
     AI_SUGG.filter(s => (!s[2] || aiReady('zoek') && !SOLO) && (s[3] !== 'gesprek' || aiTalkCan())).map(s => '<button class="chip' + (s[3] ? ' new' : '') + '" onclick="aiSugg(' + AI_SUGG.indexOf(s) + ')">' + (s[3] === 'gesprek' ? uiIcon('mic') : '') + esc(t(s[0])) + '</button>').join('') +
     '<button class="chip new" onclick="show(\'aizeggen\')">' + uiIcon('mic') + esc(t('Wat kan ik zeggen?')) + '</button>';
   aiSendBtn();
