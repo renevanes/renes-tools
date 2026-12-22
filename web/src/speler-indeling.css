@@ -40,7 +40,7 @@
 .pi-knop .pl-ctl,.pi-knop .pl-opts{border-radius:14px;outline:1px dashed rgba(255,255,255,.4);outline-offset:2px}
 .pi-knop .pl-ctl>button,.pi-knop .pl-opts>button{touch-action:none}
 .pi-lade{display:grid;grid-template-rows:repeat(2,48px);grid-auto-flow:column;grid-auto-columns:max-content;gap:6px;margin:0 -16px;padding:0 16px 4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
-.pi-lade.een{grid-template-rows:48px;margin-bottom:4px}.pi-chip.uit{background:none;outline:1px dashed rgba(255,255,255,.5);outline-offset:-1px}
+.pi-lade.een{grid-template-rows:48px;margin-bottom:4px}.pi-chip[data-weg="1"]{background:none;outline:1px dashed rgba(255,255,255,.5);outline-offset:-1px}
 .pi-lade .pi-chip{touch-action:pan-x} /* opzij schuiven = meer knoppen, omhoog = oppakken */
 .pi-knop .pl-meta,.pi-knop .pl-seekwrap,.pi-knop .pl-vol,.pi-knop .pl-cover{opacity:.55}
 .pi-knop #pl-about,.pi-knop .pl-queue{display:none!important}
@@ -77,6 +77,12 @@
 .pi-knoppen{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:4px 0 8px}
 .pi-doe{min-height:48px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
 .pi-doe:disabled{opacity:.4}
-@media (orientation:landscape) and (max-height:500px){.pi-bewerk #pi-paneel{height:50vh}}
+/* Liggend: het paneel naast de speler */
+@media (orientation:landscape) and (max-height:500px){
+.player.pi-bewerk{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.pi-bewerk #pi-top{grid-column:1/-1}
+.pi-bewerk #pi-paneel{height:auto;min-height:0;border-radius:18px 0 0 0}
+.pi-knop .pl-seekwrap{display:none!important}
+}
 /* Laag scherm: bij het slepen van knoppen alleen de rijen, zodat ze alle drie in beeld staan */
 @media (max-height:740px){.pi-knop .pl-cover,.pi-knop .pl-meta,.pi-knop .pl-vol{display:none!important}.pi-knop .pl-main{height:auto}}

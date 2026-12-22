@@ -2129,9 +2129,9 @@ Instellingen van Podcasts → Speler indelen (`#ps-r-indeling`, register `podcas
   DOM; wat niet in een rij staat, staat in `#pl-reserve`. De radio houdt altijd `PI_STD` (met `golive`).
 - **Bewerken** (`piAan`): de speler zelf met een balk en een paneel (Knoppen, Onderdelen, Voorbeelden); slepen met
   pointer-events (een onderdeel met de vinger na `PI_HOUD` vasthouden: vegen is scrollen; de losse knoppen onderin schuiven
-  opzij), of aantikken en de knoppen in het paneel. De speler doet dan niets (`piKlik` vangt elke klik); speelt er
+  opzij), of aantikken en de knoppen in het paneel (liggend staat dat ernaast). De speler doet dan niets (`piKlik` vangt elke klik); speelt er
   niets, dan een voorbeeld (`piModel`). Elke wijziging geldt meteen, met Ongedaan maken.
-- Nieuwe knop = `PI_EL`, `piNaam`, `piKan` (kan een oudere app of de Play-versie hem niet, dan niet aanbieden), het element in `#pl-reserve` (`speler.html`), de stand in `piKnoppen` en de test. Een knop
+- Nieuwe knop = `PI_EL`, `piNaam`, `piKan` (kan een oudere app of de Play-versie hem niet, dan niet aanbieden), een regel in `PI_NIEUW` (`piEl` maakt het element pas als het nodig is), de stand in `piKnoppen` en de test. Een knop
   van de speler zoek je op zijn id, nooit op zijn plek in een rij. Test: `tests/ui/speler-indelen.test.js`.
 
 ## Podcasts: herhalen

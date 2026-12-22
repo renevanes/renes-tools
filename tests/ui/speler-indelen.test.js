@@ -57,6 +57,7 @@ const { chromium } = require('playwright');
     ok(/30 seconden vooruit/.test(await pg.textContent('.pi-selkop')) && await pg.isDisabled('[data-pi="rechts"]'), wie + 'aantikken kiest de knop');
     await doe('links'); ok((await rijen()).ctl[3] === 'fwd', wie + 'Links');
     ok(await pg.evaluate(() => document.activeElement.dataset.pi === 'links'), wie + 'de focus blijft op Links');
+    ok(/hoofdrij, plek 4 van 5/i.test(await pg.textContent('#pi-stand')), wie + 'schermlezer: ' + await pg.textContent('#pi-stand'));
     await doe('neer'); ok((await rijen()).opts.includes('fwd'), wie + 'Rij omlaag');
     await doe('neer'); ok((await rijen()).extra.includes('fwd'), wie + 'nog een rij omlaag');
     await doe('weg'); ok(!JSON.stringify(await rijen()).includes('fwd'), wie + 'Weghalen');
@@ -138,9 +139,11 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { piOpen(); piDoe('tab:blok'); }); await pg.waitForTimeout(400);
     await veeg(180, 340, 180, 140);
     ok(await pg.evaluate(() => document.querySelector('#pl-scroll').scrollTop) > 60 && await pg.evaluate(() => piIsStd(piCfg())), 'vinger: vegen scrollt en verplaatst niets');
+    await raak('touchStart', 180, 340); for (let i = 1; i <= 25; i++) { await raak('touchMove', 180, 340 - i * 4); await pg.waitForTimeout(25); } await raak('touchEnd'); await pg.waitForTimeout(450);
+    ok(await pg.evaluate(() => piIsStd(piCfg())), 'vinger: ook langzaam vegen verplaatst niets');
     await pg.evaluate(() => { document.querySelector('#pl-scroll').scrollTop = 0; });
     const [, yh] = await pg.$eval('#pl-cover', e => { const r = e.getBoundingClientRect(); return [0, r.y + r.height / 2]; }), yt = await pg.$eval('.pl-meta', e => e.getBoundingClientRect().bottom - 6);
-    await veeg(180, yh, 180, yt, 400);
+    await veeg(180, yh, 180, yt, 600);
     ok(await pg.evaluate(() => piCfg().blok[0]) === 'titel', 'vinger: vasthouden en slepen verplaatst de hoes onder de titel');
     // De losse knoppen onderin: opzij is schuiven, omhoog is oppakken
     await pg.evaluate(() => { piBewaar({}); piDoe('tab:knop'); });
@@ -151,6 +154,13 @@ const { chromium } = require('playwright');
     const x = await pg.$eval('#pl-extra', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
     await veeg(c[0], c[1], x[0], x[1]);
     ok((await pg.evaluate(() => piCfg().rijen.extra)).includes('avond'), 'vinger: een losse knop omhoog de speler in slepen');
+    // Liggend: het paneel naast de speler, alle drie de rijen in beeld, en ernaartoe slepen haalt weg
+    await pg.setViewportSize({ width: 800, height: 360 }); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => { const p = document.querySelector('#pi-paneel').getBoundingClientRect(); return ['.pl-ctl', '#pl-opts', '#pl-extra'].every(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.right <= p.left && r.top >= 0 && r.bottom <= innerHeight; }); }), 'liggend: het paneel staat naast de speler');
+    const st = await pg.$eval('#pl-stop', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await veeg(st[0], st[1], 700, 300);
+    ok(!(await pg.evaluate(() => piCfg().rijen.opts)).includes('stop'), 'liggend: naar het paneel slepen haalt de knop weg');
+    await pg.setViewportSize({ width: 360, height: 640 });
     // Een oudere app zonder deze functies biedt de knoppen niet aan
     await pg.evaluate(() => { piBewaar({}); delete Android.avondmodus; delete Android.podBellen; piTeken(); });
     ok(await pg.evaluate(() => !document.querySelector('[data-piknop="avond"], [data-piknop="bellen"]') && !!document.querySelector('[data-piknop="deel"]')), 'oudere app: geen knoppen die niet werken');

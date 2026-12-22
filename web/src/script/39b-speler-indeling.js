@@ -4,7 +4,7 @@
    uitgelijnd; en een paar voorbeelden. Slepen hoeft niet: tik een knop of onderdeel aan en gebruik de knoppen onderin.
    Elke wijziging geldt meteen (Ongedaan maken staat bovenin). De radio houdt de vaste indeling (PI_STD).
    Bewaard in store spelerIndeling (gaat mee in backups); piSchoon maakt van alles weer een geldige indeling. */
-const PI_RIJEN = ['ctl', 'opts', 'extra'], PI_MAX = 5, PI_HOUD = 250; // vijf naast elkaar past ook op een smal scherm
+const PI_RIJEN = ['ctl', 'opts', 'extra'], PI_MAX = 5, PI_HOUD = 400; // vijf naast elkaar past ook op een smal scherm
 const PI_EL = { back: 'pl-back', prev: 'pl-prev', pp: 'pl-pp', next: 'pl-next', fwd: 'pl-fwd', out: 'pl-out', speed: 'pl-speed', herhaal: 'pl-herhaal', golive: 'pl-golive', stop: 'pl-stop', sleep: 'pl-sleep',
   avond: 'pl-avond', bellen: 'pl-bellen', zweef: 'pl-zweef', begin: 'pl-begin', lees: 'pl-lees', deel: 'pl-deel' };
 const PI_BLOK = { hoes: '#pl-cover', titel: '.pl-meta', plek: '#pl-seekwrap', ctl: '.pl-ctl', opts: '#pl-opts', extra: '#pl-extra', volume: '#pl-volwrap', over: '#pl-about', hierna: '.pl-queue' };
@@ -77,6 +77,19 @@ function piKan(id){
 function piSamen(){ const c = piCfg(); if (piIsStd(c)) return t('Standaard'); const n = PI_RIJEN.reduce((s, r) => s + c.rijen[r].length, 0); return t('Eigen indeling') + ' · ' + tn(n, 'één knop', '{n} knoppen'); }
 
 /* ---------- de indeling op de speler zetten ---------- */
+/** De knoppen die niet in de vaste indeling zitten: [functie, pictogram, korte tekst, volledige naam, aan/uit]. */
+const PI_NIEUW = () => ({ avond: [piAvond, 'bed', t('Avond'), t('Avondmodus'), 1], bellen: [piBellen, 'phone', t('Bij bellen'), t('Doorspelen bij bellen'), 1], zweef: [piZweef, 'smartphone', t('Zwevend'), t('Zwevende speler'), 1],
+  begin: [piBegin, 'rotate-left', t('Begin'), t('Begin'), 0], lees: [plReadEp, 'document', t('Info'), t('Info over deze aflevering'), 0], deel: [piDeel, 'share', t('Delen'), t('Delen'), 0] });
+/** Het element van een knop; een extra knop wordt pas gemaakt als hij nodig is (scheelt elementen bij het starten). */
+function piEl(id){
+  let b = document.getElementById(PI_EL[id]); if (b) return b;
+  const [doe, icoon, kort, naam, schakel] = PI_NIEUW()[id];
+  b = document.createElement('button'); b.className = 'pl-opt'; b.id = PI_EL[id]; b.dataset.icon = icoon; b.setAttribute('aria-label', naam);
+  if (schakel) b.setAttribute('aria-pressed', 'false');
+  const s = document.createElement('span'); s.className = 'pl-optl'; s.textContent = kort; b.appendChild(s);
+  b.addEventListener('click', () => doe()); $('#pl-reserve').appendChild(b);
+  return b;
+}
 function piPas(m){
   const eigen = m.src === 'podcast', c = eigen ? piCfg() : piSchoon(null), sig = eigen + JSON.stringify(c);
   if (sig === piSig) return;
@@ -86,10 +99,10 @@ function piPas(m){
   PI_RIJEN.forEach(rij => {
     const box = $(PI_BLOK[rij]), ids = c.rijen[rij].slice();
     if (!eigen && rij === 'opts') ids.splice(ids.indexOf('stop'), 0, 'golive'); // alleen bij de radio
-    ids.forEach(id => { inRij.add(id); box.appendChild(document.getElementById(PI_EL[id])); });
+    ids.forEach(id => { inRij.add(id); box.appendChild(piEl(id)); });
     box.classList.toggle('pi-leeg', !ids.length);
   });
-  Object.keys(PI_EL).forEach(id => { if (!inRij.has(id)) reserve.appendChild(document.getElementById(PI_EL[id])); });
+  Object.keys(PI_EL).forEach(id => { const b = !inRij.has(id) && document.getElementById(PI_EL[id]); if (b) reserve.appendChild(b); });
   c.blok.forEach(id => { main.appendChild($(PI_BLOK[id])); if (id === 'plek') main.appendChild($('#pl-livebadge')); });
   c.onder.forEach(id => scroll.appendChild($(PI_BLOK[id])));
   PI_VAST.concat(PI_ONDER).forEach(id => $(PI_BLOK[id]).classList.toggle(id === 'plek' ? 'pi-zonder' : 'pi-weg', c.weg.includes(id))); // zonder tijdbalk blijft de stand (laden, fout) te zien
@@ -102,9 +115,9 @@ function piPas(m){
 let piZweefStand = null, piZweefT = 0;
 function piKnoppen(m){
   if (m.src !== 'podcast') return;
-  ['back', 'prev', 'next', 'fwd'].forEach(id => { const el = document.getElementById(PI_EL[id]), k = piKort(id); if (el.dataset.kort !== k) el.dataset.kort = k; });
-  const staat = id => !!document.getElementById(PI_EL[id]).closest('#pl-main');
-  const zet = (id, aan, kan) => { const b = document.getElementById(PI_EL[id]); b.classList.toggle('on', !!aan); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', aan ? 'true' : 'false'); b.disabled = !kan && !piAan; };
+  ['back', 'prev', 'next', 'fwd'].forEach(id => { const el = piEl(id), k = piKort(id); if (el.dataset.kort !== k) el.dataset.kort = k; });
+  const staat = id => { const b = document.getElementById(PI_EL[id]); return !!b && !!b.closest('#pl-main'); };
+  const zet = (id, aan, kan) => { const b = piEl(id); b.classList.toggle('on', !!aan); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', aan ? 'true' : 'false'); b.disabled = !kan && !piAan; };
   if (staat('avond')) { const s = plAvmStand(); zet('avond', s && s.aan, !!s && s.kan !== false && !m.cast); }
   if (staat('bellen')) zet('bellen', m.bellen, !!plBellenAct(m));
   if (staat('zweef')) { if (!piZweefStand || Date.now() - piZweefT > 3000) { piZweefStand = rdJson(Android.floatState(), {}); piZweefT = Date.now(); } zet('zweef', piZweefStand.on && piZweefStand.allowed, true); }
@@ -163,7 +176,8 @@ function piBouw(){
   if ($('#pi-top')) return;
   const p = $('#player'), top = document.createElement('div'), paneel = document.createElement('div');
   top.id = 'pi-top'; paneel.id = 'pi-paneel';
-  p.insertBefore(top, p.firstChild); p.appendChild(paneel);
+  const stand = document.createElement('p'); stand.id = 'pi-stand'; stand.className = 'sr-only'; stand.setAttribute('role', 'status');
+  p.insertBefore(top, p.firstChild); p.appendChild(paneel); p.appendChild(stand);
   p.addEventListener('click', piKlik, true);
   p.addEventListener('pointerdown', piPak, true);
   ['input', 'change'].forEach(ev => p.addEventListener(ev, e => { if (piAan && e.target.closest('#pl-scroll')) e.stopPropagation(); }, true));
@@ -179,7 +193,13 @@ function piBouw(){
   addEventListener('pointermove', piBeweeg); addEventListener('pointerup', piLaat); addEventListener('pointercancel', piLosLaten);
   document.addEventListener('visibilitychange', () => { if (document.hidden) piLosLaten(); });
 }
-function piIcoon(id){ const el = document.getElementById(PI_EL[id]); return id === 'pp' ? PL_IC.play : id === 'prev' || id === 'next' ? PL_IC[id] : id === 'back' || id === 'fwd' ? PL_IC[id](id === 'back' ? pcSpoel().terug : pcSpoel().vooruit) : id === 'speed' ? '<b translate="no">1×</b>' : uiIcon(el.dataset.icon); }
+function piIcoon(id){ const el = piEl(id); return id === 'pp' ? PL_IC.play : id === 'prev' || id === 'next' ? PL_IC[id] : id === 'back' || id === 'fwd' ? PL_IC[id](id === 'back' ? pcSpoel().terug : pcSpoel().vooruit) : id === 'speed' ? '<b translate="no">1×</b>' : uiIcon(el.dataset.icon); }
+/** Wat er gekozen is en waar het staat, voor de schermlezer. */
+function piStand(c){
+  if (!piSel) return '';
+  const w = piSel.soort === 'knop' ? piWaar(c, piSel.id) : null;
+  return w ? t('{wat}: {rij}, plek {n} van {van}', { wat: piNaam(piSel.id), rij: piNaam(w.rij), n: w.i + 1, van: c.rijen[w.rij].length }) : piNaam(piSel.id);
+}
 function piTeken(){
   if (!piAan) return;
   const c = piCfg(), p = $('#player'), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.pi : '';
@@ -192,7 +212,7 @@ function piTeken(){
   const kiezer = ks => { const N = PI_KIES_NAAM(); return '<div class="pi-keuzes drie">' + ks.map(k => '<button class="pi-keuze" data-pi="keus:' + k + '"><small>' + esc(N[k][0]) + '</small><b>' + esc(N[k][1][c.kies[k]]) + '</b></button>').join('') + '</div>'; };
   if (piSel) {
     const id = piSel.id;
-    h = '<div class="pi-selkop"><b role="status">' + esc(piNaam(id)) + '</b><button class="pl-ic" data-pi="niets" data-icon="close" aria-label="' + esc(t('Niets kiezen')) + '"></button></div><div class="pi-knoppen">';
+    h = '<div class="pi-selkop"><b>' + esc(piNaam(id)) + '</b><button class="pl-ic" data-pi="niets" data-icon="close" aria-label="' + esc(t('Niets kiezen')) + '"></button></div><div class="pi-knoppen">';
     if (piSel.soort === 'knop') {
       const w = piWaar(c, id), r = PI_RIJEN.indexOf(w.rij);
       h += knop('links', t('Links'), 'left', w.i === 0) + knop('rechts', t('Rechts'), 'right', w.i === c.rijen[w.rij].length - 1) + knop('op', t('Rij omhoog'), 'up', !piRijNaast(c, r, -1)) + knop('neer', t('Rij omlaag'), 'down', !piRijNaast(c, r, 1)) + (id === 'pp' ? '' : knop('weg', t('Weghalen'), 'close'));
@@ -206,7 +226,7 @@ function piTeken(){
     const los = Object.keys(PI_EL).filter(id => id !== 'golive' && !piWaar(c, id) && piKan(id));
     h = '<p>' + esc(t('Sleep een knop naar een andere plek, of hierheen om hem weg te halen. Tikken kan ook.')) + '</p><div class="' + (los.length ? 'pi-lade' : 'pi-la') + '">' + (los.map(id => '<button class="pi-chip" data-pi="erbij:' + id + '" data-piknop="' + id + '"><span class="pi-ic" aria-hidden="true">' + piIcoon(id) + '</span>' + esc(piNaam(id)) + '</button>').join('') || '<span class="pi-stil">' + esc(t('Alle knoppen staan in de speler.')) + '</span>') + '</div>';
   } else if (piTab === 'blok') {
-    h = '<p>' + esc(t('Tik een onderdeel aan, of houd het vast en sleep.')) + '</p><div class="pi-lade een">' + c.weg.concat(c.blok, c.onder).filter((id, i, a) => a.indexOf(id) === i).map(id => { const uit = c.weg.includes(id); return '<button class="pi-chip' + (uit ? ' uit' : '') + '" data-pi="' + (uit ? 'toon:' : 'kies:') + id + '"' + (uit ? ' aria-label="' + esc(t('{wat} weer tonen', { wat: piNaam(id) })) + '"' : '') + '>' + (uit ? '<span class="pi-ic" aria-hidden="true">' + uiIcon('plus') + '</span>' : '') + esc(piNaam(id)) + '</button>'; }).join('') + '</div>' + kiezer(Object.keys(PI_KEUS));
+    h = '<p>' + esc(t('Tik een onderdeel aan, of houd het vast en sleep.')) + '</p><div class="pi-lade een">' + c.weg.concat(c.blok, c.onder).filter((id, i, a) => a.indexOf(id) === i).map(id => { const uit = c.weg.includes(id); return '<button class="pi-chip" data-weg="' + (uit ? 1 : 0) + '" data-pi="' + (uit ? 'toon:' : 'kies:') + id + '"' + (uit ? ' aria-label="' + esc(t('{wat} weer tonen', { wat: piNaam(id) })) + '"' : '') + '>' + (uit ? '<span class="pi-ic" aria-hidden="true">' + uiIcon('plus') + '</span>' : '') + esc(piNaam(id)) + '</button>'; }).join('') + '</div>' + kiezer(Object.keys(PI_KEUS));
   } else {
     const nu = JSON.stringify(c);
     h = '<div class="pi-keuzes">' + PI_VOORBEELD().map(v => { const aan = JSON.stringify(piSchoon(v.c)) === nu; return '<button class="pi-keuze' + (aan ? ' on' : '') + '" data-pi="vb:' + v.id + '" aria-pressed="' + aan + '"><b>' + esc(v.naam) + '</b><small>' + esc(v.uitleg) + '</small></button>'; }).join('') + '</div>';
@@ -216,6 +236,7 @@ function piTeken(){
     '<div id="pi-inhoud" role="tabpanel" aria-labelledby="pi-t-' + piTab + '">' + h + '</div>';
   if (opzij && $('.pi-lade')) $('.pi-lade').scrollLeft = opzij;
   piMerk();
+  const stand = piStand(c); if ($('#pi-stand').textContent !== stand) $('#pi-stand').textContent = stand;
   if (focus) { const all = [...p.querySelectorAll('#pi-top [data-pi], #pi-paneel [data-pi]')], f = all.find(e => e.dataset.pi === focus && !e.disabled) || (piSel ? all.find(e => e.closest('.pi-knoppen') && !e.disabled) : $('#pi-t-' + piTab)); if (f) f.focus({ preventScroll: true }); }
 }
 /** Wat gekozen is krijgt een rand in de speler; lege extra rij en onderdelen krijgen hun naam. */
@@ -223,7 +244,7 @@ function piMerk(){
   document.querySelectorAll('#pl-scroll .pi-gekozen').forEach(e => e.classList.remove('pi-gekozen'));
   Object.keys(PI_BLOK).forEach(id => { const e = $(PI_BLOK[id]); if (piAan) e.dataset.pinaam = piNaam(id); else delete e.dataset.pinaam; });
   if (!piAan || !piSel) return;
-  const e = piSel.soort === 'knop' ? document.getElementById(PI_EL[piSel.id]) : $(PI_BLOK[piSel.id]);
+  const e = piSel.soort === 'knop' ? piEl(piSel.id) : $(PI_BLOK[piSel.id]);
   if (e) { e.classList.add('pi-gekozen'); if (!piSleep) e.scrollIntoView({ block: 'nearest' }); }
 }
 /** De rij erboven of eronder zoals die op het scherm staat (dir -1/1), of ''. De lege extra rij telt mee. */
@@ -276,7 +297,7 @@ function piPak(e){
   const chip = e.target.closest('[data-piknop]'), v = chip ? { soort: 'knop', id: chip.dataset.piknop, el: chip } : piVan(e.target);
   if (v) piSleep = { ...v, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lade: !!chip && e.pointerType !== 'mouse', op: false, doel: null };
   // Een onderdeel met de vinger: eerst even vasthouden, want vegen is scrollen
-  if (v && v.soort === 'blok' && e.pointerType !== 'mouse') { const s = piSleep; s.wacht = setTimeout(() => { s.wacht = 0; s.vast = true; if (piSleep === s) piOp(s); }, PI_HOUD); }
+  if (v && v.soort === 'blok' && e.pointerType !== 'mouse') { const s = piSleep; s.wacht = setTimeout(() => { s.wacht = 0; s.vast = true; if (piSleep === s) { if (tsZichtbaar()) piLosLaten(); else piOp(s); } }, PI_HOUD); }
 }
 /** Opgepakt: de knop of het onderdeel volgt de vinger. */
 function piOp(s){
@@ -287,7 +308,7 @@ function piOp(s){
   $('#player').appendChild(g); s.el.classList.add('pi-op');
   const rol = () => { // tegen de rand van de speler: meeschuiven
     if (piSleep !== s) return;
-    const b = $('#pl-scroll'), k = b.getBoundingClientRect(), d = s.y < k.top + 28 ? -6 : s.y > k.bottom - 28 && s.y < k.bottom + 12 ? 6 : 0;
+    const b = $('#pl-scroll'), k = b.getBoundingClientRect(), d = s.x > k.right ? 0 : s.y < k.top + 28 ? -6 : s.y > k.bottom - 28 && s.y < k.bottom + 12 ? 6 : 0;
     if (d) { const was = b.scrollTop; b.scrollTop += d; if (b.scrollTop !== was) piDoel(s); }
     s.raf = requestAnimationFrame(rol);
   };
@@ -296,6 +317,7 @@ function piOp(s){
 }
 function piBeweeg(e){
   const s = piSleep; if (!s || e.pointerId !== s.pid) return;
+  if (tsZichtbaar()) { piLosLaten(); return; } // een slotscherm eroverheen
   s.x = e.clientX; s.y = e.clientY;
   if (!s.op) {
     if (Math.hypot(s.x - s.x0, s.y - s.y0) < 8) return;
@@ -307,17 +329,18 @@ function piBeweeg(e){
   piDoel(s);
 }
 function piGeest(s){ s.geest.style.transform = 'translate(' + Math.round(s.x) + 'px,' + Math.round(s.y) + 'px) translate(-50%,-50%)'; }
+function piOpPaneel(s){ const r = $('#pi-paneel').getBoundingClientRect(); return s.x >= r.left && s.y >= r.top; } // onder de speler, of liggend ernaast
 function piWisDoel(){ document.querySelectorAll('#player .pi-voor, #player .pi-na, #player .pi-ruil, #player .pi-hier').forEach(el => el.classList.remove('pi-voor', 'pi-na', 'pi-ruil', 'pi-hier')); }
 function piDoel(s){
   piWisDoel(); s.doel = null;
   const c = piCfg(), kader = $('#pl-scroll').getBoundingClientRect();
   if (s.soort === 'knop') {
-    if (s.y > kader.bottom) { if (piWaar(c, s.id) && s.id !== 'pp') { s.doel = { rij: null }; $('#pi-paneel').classList.add('pi-hier'); } return; }
+    if (piOpPaneel(s)) { if (piWaar(c, s.id) && s.id !== 'pp') { s.doel = { rij: null }; $('#pi-paneel').classList.add('pi-hier'); } return; }
     let box = null, bd = 48;
     PI_RIJEN.forEach(rij => { const r = $(PI_BLOK[rij]).getBoundingClientRect(); if (!r.height) return; const d = Math.max(r.top - s.y, 0, s.y - r.bottom); if (d < bd) { bd = d; box = rij; } });
     if (!box) return;
     const el = $(PI_BLOK[box]); el.classList.add('pi-hier');
-    const l = c.rijen[box].filter(id => id !== s.id).map(id => ({ id, el: document.getElementById(PI_EL[id]) })), midden = x => { const r = x.el.getBoundingClientRect(); return r.left + r.width / 2; };
+    const l = c.rijen[box].filter(id => id !== s.id).map(id => ({ id, el: piEl(id) })), midden = x => { const r = x.el.getBoundingClientRect(); return r.left + r.width / 2; };
     if (l.length >= PI_MAX) { // vol: wisselen met de dichtstbijzijnde
       const van = piWaar(c, s.id); let k = -1, best = Infinity;
       l.forEach((x, i) => { const d = Math.abs(midden(x) - s.x); if (d < best && (van || x.id !== 'pp')) { best = d; k = i; } });
@@ -328,7 +351,7 @@ function piDoel(s){
       s.doel = { rij: box, pos };
     }
   } else {
-    if (s.y > kader.bottom) { if (!PI_RIJEN.includes(s.id)) { s.doel = { weg: true }; $('#pi-paneel').classList.add('pi-hier'); } return; }
+    if (piOpPaneel(s)) { if (!PI_RIJEN.includes(s.id)) { s.doel = { weg: true }; $('#pi-paneel').classList.add('pi-hier'); } return; }
     const groep = PI_ONDER.includes(s.id) ? 'onder' : 'blok', l = c[groep].filter(id => id !== s.id && $(PI_BLOK[id]).getBoundingClientRect().height > 0);
     const voor = l.find(id => { const r = $(PI_BLOK[id]).getBoundingClientRect(); return s.y < r.top + r.height / 2; });
     if (voor) $(PI_BLOK[voor]).classList.add('pi-voor'); else if (l.length) $(PI_BLOK[l[l.length - 1]]).classList.add('pi-na');
@@ -355,4 +378,4 @@ function piLosLaten(e){
   if (s.geest) s.geest.remove();
   s.el.classList.remove('pi-op'); $('#player').classList.remove('pi-sleept');
 }
-addEventListener('taalchange', () => { if (piAan) { plRender(); piTeken(); } });
+addEventListener('taalchange', () => { Object.keys(PI_NIEUW()).forEach(id => { const b = document.getElementById(PI_EL[id]); if (b) b.remove(); }); piSig = ''; if (piAan) { plRender(); piTeken(); } });

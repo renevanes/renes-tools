@@ -749,6 +749,7 @@
  "{wat}; daarna gaat het vanzelf.": "{wat}; after that it happens by itself.",
  "{wat}; opruimen kan zo meteen": "{wat}; you can clean up in a moment",
  "{wat}: {n}": "{wat}: {n}",
+ "{wat}: {rij}, plek {n} van {van}": "{wat}: {rij}, position {n} of {van}",
  "{wat}: bestand {n} van {m}": "{wat}: file {n} of {m}",
  "{wat}?": "{wat}?",
  "{wat}. Versleutelen staat uit, dus dit komt als leesbaar bestand in je backup-map. Beter: zet eerst Versleutelen aan (bij Automatisch en versleutelen).": "{wat}. Encryption is off, so this ends up as a readable file in your backup folder. Better: first turn on Encryption (in Automatic and encryption).",
