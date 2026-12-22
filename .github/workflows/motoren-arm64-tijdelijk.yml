@@ -17,6 +17,9 @@ jobs:
       - name: llama.cpp (libllm.so)
         run: |
           uname -m; grep -m1 -o 'Features.*' /proc/cpuinfo || true
+          python3 -m pip install --user numpy==2.2.6
+          git clone --depth 1 --branch v1.2.0 https://github.com/ggml-org/llama.cpp tools/lcpp
+          test "$(git -C tools/lcpp rev-parse HEAD)" = 7b923e60af99239b876f33c192b736623ab573cf
           LLM="$PWD/app/lib/arm64-v8a/libllm.so" ./tools/llm/test.sh
       - name: whisper.cpp (libwhisper.so en libwhisper_generic.so)
         run: |
