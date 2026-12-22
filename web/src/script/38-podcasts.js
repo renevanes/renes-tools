@@ -102,7 +102,7 @@ function pcNowMenu(){
   if (st.pod && st.pod.feed) acts.push(['Deze podcast op startscherm', () => pcPinPod(st.pod), 'pin']);
   acts.push(['Stoppen', () => plStop(), 'stop'], { kop: t('Speler') });
   const gl = typeof pgSpelerAct === 'function' ? pgSpelerAct(Object.assign({}, st, { cast: m.cast })) : null; if (gl) acts.push(gl);
-  acts.push(plThemaAct(), ['Verder luisteren op startscherm', () => pinTool('player'), 'grid'], plPodsetAct());
+  acts.push(piMenuAct(), plThemaAct(), ['Verder luisteren op startscherm', () => pinTool('player'), 'grid'], plPodsetAct());
   openSheet(st.ep.title || 'Aflevering', (st.pod && st.pod.title) || '', acts);
 }
 /* Tekst om te lezen: met Afspelen + Sluiten, of alleen Sluiten (geen Annuleren: er valt niets te annuleren) */

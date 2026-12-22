@@ -1,5 +1,5 @@
 // Instellingen van Podcasts (wens van Rene, 04-12-2026: niet één lange lijst): een overzicht met een rij per onderwerp
-// (Weergave, Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken, Abonnementen; indeling van 06-12-2026)
+// (Weergave, Speler indelen, Afspelen, Reclame overslaan, Geluid, Avond en slapen, Downloaden en bijwerken, Abonnementen; indeling van 06-12-2026)
 // en de stand eronder; elk onderwerp een eigen scherm.
 const { chromium } = require('playwright');
 (async () => {
@@ -15,12 +15,13 @@ const { chromium } = require('playwright');
     await pg.goto(URL); await pg.waitForTimeout(300);
     const txt = async sel => ((await pg.textContent(sel)) || '').replace(/\s+/g, ' ').trim();
 
-    // Het overzicht: zeven rijen, elk met de stand, en alles past op één scherm
+    // Het overzicht: acht rijen, elk met de stand, en alles past op één scherm
     await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(200);
     await pg.click('#pc-set-btn'); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => current === 'podset'), 'schuifjes: het overzicht opent');
     const rijen = await pg.$$eval('#ps-hub .strow', x => x.filter(e => e.checkVisibility()).map(e => e.id));
-    ok(JSON.stringify(rijen) === JSON.stringify(RIJEN.map(r => r[0])), 'zeven rijen in vaste volgorde: ' + rijen.join(', '));
+    ok(JSON.stringify(rijen) === JSON.stringify([RIJEN[0][0], 'ps-r-indeling', ...RIJEN.slice(1).map(r => r[0])]), 'acht rijen in vaste volgorde: ' + rijen.join(', '));
+    ok((await txt('#ps-r-indeling small')) === 'Standaard', 'Speler indelen: de stand (het indelen zelf: speler-indelen.test.js)');
     for (const [id] of RIJEN) ok((await txt('#' + id + ' small')).length > 0, id + ': de stand staat eronder (' + await txt('#' + id + ' small') + ')');
     const onder = await pg.evaluate(() => [...document.querySelectorAll('#s-podset main > *')].pop().getBoundingClientRect().bottom);
     ok(onder <= 844, 'het overzicht past op één scherm (' + Math.round(onder) + ' px)');
@@ -105,7 +106,7 @@ const { chromium } = require('playwright');
     await oud.evaluate(() => { ['podOverslaan', 'podSlaap', 'podZacht', 'podGelijkInfo', 'fijnVolume'].forEach(k => delete Android[k]); const dl = Android.podDlPrefs.bind(Android); Android.podDlPrefs = () => { const p = JSON.parse(dl()); delete p.bijwerkenUur; return JSON.stringify(p); }; pgInfoCache = null; show('podset'); });
     await oud.waitForTimeout(200);
     const zicht = await oud.$$eval('#ps-hub .strow', x => x.filter(e => e.checkVisibility()).map(e => e.id));
-    ok(JSON.stringify(zicht) === '["ps-r-weergave","ps-r-spelen","ps-r-avond","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Weergave (alleen de interface), Afspelen, Avond en slapen (de slaaptimer), Downloaden en Abonnementen (' + zicht.join(', ') + ')');
+    ok(JSON.stringify(zicht) === '["ps-r-weergave","ps-r-indeling","ps-r-spelen","ps-r-avond","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Weergave en Speler indelen (alleen de interface), Afspelen, Avond en slapen (de slaaptimer), Downloaden en Abonnementen (' + zicht.join(', ') + ')');
     ok(await oud.evaluate(() => ['#ps-spoel', '#ps-pauze', '#ps-meld-rij', '#ps-bw-achter-k'].every(s => $(s).hidden)), 'oudere app: geen spoelknoppen, pauze, meldingen of bijwerken op de achtergrond');
     ok(!(await oud.isVisible('#ps-hub-hint')), 'oudere app: geen verwijzing naar Instellingen van deze podcast');
     await oud.close();

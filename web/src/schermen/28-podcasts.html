@@ -110,6 +110,7 @@
   <main>
     <div class="card stlist" id="ps-hub">
       <button class="strow" id="ps-r-weergave" onclick="pwOpen()"><span class="stic"><span class="ui-icon" data-icon="grid" aria-hidden="true"></span></span><span class="sttxt"><b>Weergave</b><small id="ps-sum-weergave"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
+      <button class="strow" id="ps-r-indeling" onclick="piOpen()"><span class="stic"><span class="ui-icon" data-icon="edit" aria-hidden="true"></span></span><span class="sttxt"><b>Speler indelen</b><small id="ps-sum-indeling"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="ps-r-spelen" onclick="show('podsetspelen')"><span class="stic"><span class="ui-icon" data-icon="play" aria-hidden="true"></span></span><span class="sttxt"><b>Afspelen</b><small id="ps-sum-spelen"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="ps-r-reclame" onclick="show('podsetreclame')" hidden><span class="stic"><span class="ui-icon" data-icon="scissors" aria-hidden="true"></span></span><span class="sttxt"><b>Reclame overslaan</b><small id="ps-sum-reclame"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
       <button class="strow" id="ps-r-volume" onclick="show('podsetvolume')"><span class="stic"><span class="ui-icon" data-icon="volume-high" aria-hidden="true"></span></span><span class="sttxt"><b>Geluid</b><small id="ps-sum-volume"></small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>
@@ -154,7 +155,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1">Weergave</h1>
   </div>
-  <main data-kaarttabs>
+  <main data-kaarttabs><template class="ui-later">
     <div class="card" data-tab="Luisteren">
       <h2><span class="ui-icon" data-icon="sort" aria-hidden="true"></span>Op Luisteren</h2>
       <p class="hint">Wat bovenaan staat, zie je meteen. Zet uit wat je niet gebruikt.</p>
@@ -229,7 +230,7 @@
       <p class="hint">Volg je nog niets, dan opent Podcasts op Ontdekken. Kies je zelf een tabblad, dan blijft dat zolang de app open is.</p>
     </div>
     <button class="big ghost" id="pw-standaard" onclick="pwStandaard()" data-tabvast>Standaardweergave</button>
-  </main>
+  </template></main>
 </section>
 
 <!-- Afspelen: wat er na een aflevering komt, de spoelknoppen, terug na een pauze en wanneer een aflevering beluisterd is -->

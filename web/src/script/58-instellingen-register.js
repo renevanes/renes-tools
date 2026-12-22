@@ -290,6 +290,8 @@ const SET_REG = [
     label: 'Podcasts: openen op', desc: 'Op welk tabblad Podcasts opent. Volg je nog niets, dan op Ontdekken.',
     syn: 'podcast openen tabblad start beginnen luisteren downloads ontdekken', synEn: 'podcast open tab start listen downloads discover',
     get: () => pwCfg().start, set: v => { pwZet('start', v); return ''; } },
+  { id: 'podcast.speler', scr: 'podset', ctl: '#ps-r-indeling', type: 'openen', label: 'Podcasts: speler indelen', desc: 'Welke knoppen in de podcastspeler staan en waar (slepen in de speler zelf), en de volgorde en grootte van hoes, titel, tijdbalk en volume.',
+    syn: 'podcast speler indelen indeling knoppen verplaatsen terugspoelen vooruitspoelen links rechts verbergen hoes volume', synEn: 'podcast player layout arrange buttons move rewind forward left right hide cover volume' },
   { id: 'podcast.tik', scr: 'podsetweergave', ctl: '#ps-tik', type: 'keuze', vals: [['lezen', 'De speler openen, nog niet afspelen'], ['spelen', 'Meteen afspelen']],
     label: 'Podcasts: tikken op een aflevering', desc: 'Wat een tik op een aflevering doet: de speler openen met die aflevering, met de details en de beschrijving, en pas afspelen als je op ▶ tikt; of meteen afspelen.',
     syn: 'podcast tikken aflevering speler openen niet afspelen beschrijving lezen meteen afspelen klikken shownotes', synEn: 'podcast tap episode description read play immediately click show notes',
