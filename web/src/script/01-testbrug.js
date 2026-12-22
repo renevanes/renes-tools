@@ -1403,7 +1403,8 @@ if (!window.Android) window.Android = (function(){
     // MCP-koppelingen: AI Report vraagt om inloggen (de browser komt meteen terug), een eigen koppeling niet
     _mcp: null,
     _mcInit(){
-      if (!this._mcp) this._mcp = { servers: [{ id: 'aireport', naam: 'AI Report', url: 'https://mcp.aireport.nl/mcp', site: 'aireport.nl', nieuws: 'aireport', uitleg: 'Zoek in alle artikelen van AI Report. Daarvoor heb je een Premium-lidmaatschap nodig.', eigen: false }],
+      if (!this._mcp) this._mcp = { servers: [{ id: 'aireport', naam: 'AI Report', url: 'https://mcp.aireport.nl/mcp', site: 'aireport.nl', nieuws: 'aireport', uitleg: 'Zoek in alle artikelen van AI Report. Daarvoor heb je een Premium-lidmaatschap nodig.', eigen: false },
+          { id: 'internet', naam: 'Internet', url: 'https://mcp.exa.ai/mcp', site: 'exa.ai', nieuws: '', uitleg: 'Zoeken op internet via Exa, een zoekdienst in Amerika. Werkt zonder account, met een limiet op het gratis gebruik.', eigen: false, vrij: true }],
         soort: {}, cache: {}, uit: {}, zoek: {}, calls: [], traag: 60, browser: true, fout: '', items: null, tekst: '', gestopt: false };
       return this._mcp;
     },
@@ -1444,7 +1445,7 @@ if (!window.Android) window.Android = (function(){
         st.cache[id] = { t: Date.now() };
         window.onMcp && window.onMcp(Object.assign({ id, ok: true, tools: this._mcTools().length }, ingelogd ? { ingelogd: true } : {}));
       }, st.traag);
-      if (!s.eigen && !st.soort[id]) {
+      if (!s.eigen && !s.vrij && !st.soort[id]) {
         setTimeout(() => { if (st.gestopt) return; window.onMcp && window.onMcp({ id, stap: 'browser' }); if (st.browser) klaar(true); }, st.traag);
         return;
       }
@@ -1461,8 +1462,8 @@ if (!window.Android) window.Android = (function(){
     mcpZoek(id, vraag, nr){
       const st = this._mcInit(); st.calls.push(['zoek', id, vraag]);
       setTimeout(() => {
-        const k = st.cache[id];
-        const r = !k || !k.t ? { ok: false, fout: 'Log eerst in bij deze koppeling', inloggen: true } : { ok: true, tool: st.zoek[id] || 'search_articles', items: this._mcItems(), tekst: st.tekst };
+        const net = st.servers.some(s => s.id === id && s.vrij), k = net ? st.cache[id] = { t: Date.now() } : st.cache[id];
+        const r = net && st.zoekFout ? { ok: false, fout: st.zoekFout } : !k || !k.t ? { ok: false, fout: 'Log eerst in bij deze koppeling', inloggen: true } : { ok: true, tool: st.zoek[id] || 'search_articles', items: this._mcItems(), tekst: st.tekst };
         window.onMcpZoek && window.onMcpZoek(Object.assign(r, { vraag: nr, id }));
       }, st.traag);
     },

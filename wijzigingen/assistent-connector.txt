@@ -1,0 +1,3 @@
+Assistent: al je koppelingen zitten nu onder één knop Connector boven het invoerveld; per gesprek kies je er een
+Assistent: met Connector kun je ook Internet aanzetten, per gesprek. Dan zoekt Tools je vraag op via Exa (zonder account) en maakt het taalmodel op je telefoon het antwoord, met de links eronder. Standaard uit; de eerste keer vraagt Tools het
+Een knop onderin aantikken terwijl je nog in een tekstveld stond, werkt nu meteen (de onderbalk schoof er soms net voor)

@@ -126,7 +126,9 @@ public class McpTest {
         check("search_articles".equals(d.optJSONObject("zoek").optString("aireport")) && !d.optJSONObject("zoek").has("e123456"), "normaal: zoektool alleen met een geldige naam");
         JSONObject ar = McpServers.server(d, "aireport");
         check(ar != null && "https://mcp.aireport.nl/mcp".equals(ar.optString("url")) && "aireport".equals(ar.optString("nieuws")) && !ar.optBoolean("eigen"), "vaste server AI Report, met de bron in Nieuws");
-        check(McpServers.alle(d).length() == 2, "alle servers: vast en eigen");
+        check(McpServers.alle(d).length() == 3, "alle servers: vast en eigen");
+        JSONObject net = McpServers.server(d, "internet");
+        check(net != null && net.optBoolean("vrij") && "https://mcp.exa.ai/mcp".equals(net.optString("url")) && !ar.optBoolean("vrij"), "internet: vast, zonder account");
         ok = false;
         try { McpServers.toevoegen(d, "https://mcp.aireport.nl/mcp/", "", "e000001"); } catch (Mcp.Fout e) { ok = true; }
         check(ok, "toevoegen: hetzelfde adres staat er al");
@@ -195,6 +197,28 @@ public class McpTest {
         String p = McpServers.platteTekst(boos.toString(), 700);
         check(System.currentTimeMillis() - t0 < 2000 && p.length() <= 701, "opmaak weghalen blijft snel bij rare tekst");
         check("a < b & c".equals(McpServers.platteTekst("a &lt; b &amp; c", 100)) && "x".equals(McpServers.platteTekst("<script>x</script>", 100)), "entiteiten terug, tags weg");
+
+        // ---------- internet (Exa): zoekresultaten als tekst ----------
+        JSONArray exa = new JSONArray().put(new JSONObject("{\"name\":\"web_fetch_exa\",\"annotations\":{\"readOnlyHint\":true},\"inputSchema\":{\"type\":\"object\",\"properties\":{\"urls\":{\"type\":\"array\"}},\"required\":[\"urls\"]}}"))
+                .put(new JSONObject("{\"name\":\"web_search_exa\",\"title\":\"Web Search\",\"annotations\":{\"readOnlyHint\":true},\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"},\"numResults\":{\"type\":\"number\"}},\"required\":[\"query\"]}}"));
+        JSONObject zx = McpServers.zoekTool(exa, null, new java.util.HashSet<String>());
+        check(zx != null && "web_search_exa".equals(zx.optString("naam")) && "query".equals(zx.optString("veld")) && zx.optJSONObject("extra").has("numResults"), "Exa: de zoektool, het zoekveld en het aantal");
+        String tekst = "Title: Het weer <b>morgen</b>\nURL: https://voorbeeld.nl/weer\nPublished: 2026-12-20T10:00:00.000Z\nAuthor: N/A\nHighlights:\nMorgen droog.\nTitle: van een alinea\nWind uit het westen.\n\n---\n\nTitle: N/A\nURL: https://voorbeeld.nl/twee\nPublished: N/A\nAuthor: Iemand\nText: Tweede stuk\n\n---\n\nTitle: Fout\nURL: javascript:alert(1)\nHighlights:\nx";
+        u = McpServers.uitkomst(new JSONObject().put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", tekst))));
+        it = u.optJSONArray("items");
+        check(it.length() == 3 && "Het weer morgen".equals(it.getJSONObject(0).optString("titel")) && "https://voorbeeld.nl/weer".equals(it.getJSONObject(0).optString("url"))
+                && it.getJSONObject(0).optString("datum").startsWith("2026-12-20"), "Exa: titel, link en datum per resultaat");
+        String w = it.getJSONObject(0).optString("tekst");
+        check(w.startsWith("Morgen droog.") && w.contains("van een alinea") && w.contains("westen") && !w.contains("---") && !w.contains("Author") && !w.contains("Highlights"), "Exa: de tekst zonder de kopregels: " + w);
+        check("https://voorbeeld.nl/twee".equals(it.getJSONObject(1).optString("url")) && "".equals(it.getJSONObject(1).optString("datum")) && "Tweede stuk".equals(it.getJSONObject(1).optString("tekst").trim()) && !"N/A".equals(it.getJSONObject(1).optString("titel")), "Exa: N/A telt als leeg");
+        check("".equals(it.getJSONObject(2).optString("url")) && "".equals(u.optString("tekst")), "Exa: geen https is geen link, en niets dubbel als tekst");
+        check(McpServers.limiet(new JSONObject("{\"isError\":true,\"_meta\":{\"ai.exa/rateLimited\":true}}")) && McpServers.limiet(new JSONObject("{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"You've hit Exa's free MCP rate limit.\"}]}"))
+                && !McpServers.limiet(new JSONObject("{\"content\":[{\"type\":\"text\",\"text\":\"over een rate limit\"}]}")) && !McpServers.limiet(new JSONObject("{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"anders\"}]}")), "de limiet van het gratis gebruik herkend, gewone tekst niet");
+        StringBuilder groot = new StringBuilder();
+        for (int i = 0; i < 100_000; i++) groot.append("Title: a\nURL: b\n");
+        t0 = System.currentTimeMillis();
+        McpServers.uitkomst(new JSONObject().put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", groot.toString()))));
+        check(System.currentTimeMillis() - t0 < 4000, "veel blokken: blijft snel");
 
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }

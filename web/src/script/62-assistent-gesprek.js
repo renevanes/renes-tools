@@ -55,7 +55,7 @@ function aiTalkSt(st, hint){
   // Staat er een koppeling aan (87-mcp.js), dan zegt de kop steeds waar je vragen heen gaan
   const kop = typeof aiMcpNu === 'function' ? aiMcpNu() : null, h1 = $('#ai-talk-t');
   if (kop) h1.setAttribute('translate', 'no'); else h1.removeAttribute('translate');
-  h1.textContent = kop ? t('Je vragen gaan naar {naam}', { naam: kop.naam }) : t('Gesprek');
+  h1.textContent = kop ? t('Je vragen gaan naar {naam}', { naam: mcIn(kop) }) : t('Gesprek');
   $('#ai-talk-st').textContent = AI_TALK_ST[st][0];
   const ic = $('#ai-talk-orb .ui-icon'); if (ic) ic.dataset.icon = AI_TALK_ICON[st];
   const b = $('#ai-talk-go'), lab = AI_TALK_ST[st][1];

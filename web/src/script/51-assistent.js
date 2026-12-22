@@ -149,7 +149,7 @@ function aiRenderMain(){
   n.style.display = aiReady('zoek') && !SOLO ? '' : 'none'; // losse app (zonder app-slot): niet zoeken in je gegevens
   n.classList.toggle('on', !!aiSt.notes); n.setAttribute('aria-checked', aiSt.notes ? 'true' : 'false');
   const kop = typeof aiMcpNu === 'function' ? aiMcpNu() : null;
-  $('#ai-sugg').innerHTML = (kop ? '<p class="note aisugh" translate="no">' + esc(t('Elke vraag in dit gesprek gaat naar {naam}. Opdrachten, zoals een timer of een afspraak, blijven op je telefoon.', { naam: kop.naam })) + '</p>' : '<p class="note aisugh">Wat ik kan: vragen beantwoorden, je eigen gegevens bekijken (alleen wat je aanzet), en dingen voor je klaarzetten, altijd pas na jouw tik. Alles blijft op je telefoon.</p>') +
+  $('#ai-sugg').innerHTML = (kop ? '<p class="note aisugh" translate="no">' + esc(t('Elke vraag in dit gesprek gaat naar {naam}. Opdrachten, zoals een timer of een afspraak, blijven op je telefoon.', { naam: mcIn(kop) })) + '</p>' : '<p class="note aisugh">Wat ik kan: vragen beantwoorden, je eigen gegevens bekijken (alleen wat je aanzet), en dingen voor je klaarzetten, altijd pas na jouw tik. Alles blijft op je telefoon, tenzij je met Connector een dienst of internet aanzet.</p>') +
     AI_SUGG.filter(s => (!s[2] || aiReady('zoek') && !SOLO) && (s[3] !== 'gesprek' || aiTalkCan())).map(s => '<button class="chip' + (s[3] ? ' new' : '') + '" onclick="aiSugg(' + AI_SUGG.indexOf(s) + ')">' + (s[3] === 'gesprek' ? uiIcon('mic') : '') + esc(t(s[0])) + '</button>').join('') +
     '<button class="chip new" onclick="show(\'aizeggen\')">' + uiIcon('mic') + esc(t('Wat kan ik zeggen?')) + '</button>';
   aiSendBtn();
@@ -1123,7 +1123,7 @@ function aiSpkUi(){
    Een nieuw gesprek met de assistent; het gesprek gaat als bijlage mee (de nieuwste berichten die in het model passen).
    Alles blijft op de telefoon. */
 function aiAttInfo(a){
-  if (a.kind === 'mcp') return tn(+a.n || 0, 'Eén stuk uit {naam}', '{n} stukken uit {naam}', { naam: a.naam || '' });
+  if (a.kind === 'mcp') return a.net ? tn(+a.n || 0, 'Eén stuk van internet', '{n} stukken van internet') : tn(+a.n || 0, 'Eén stuk uit {naam}', '{n} stukken uit {naam}', { naam: a.naam || '' });
   const tx = a.kind === 'tx', v = { n: a.n, totaal: a.total };
   if (a.more) return a.total > a.n ? t(tx ? 'De laatste {n} van meer dan {totaal} zinnen' : 'De laatste {n} van meer dan {totaal} berichten', v) : t(tx ? 'De laatste {n} zinnen' : 'De laatste {n} berichten', v);
   return a.total > a.n ? t(tx ? 'De laatste {n} van {totaal} zinnen' : 'De laatste {n} van {totaal} berichten', v) : tx ? tn(a.n, '{n} zin', '{n} zinnen') : tn(a.n, '{n} bericht', '{n} berichten');

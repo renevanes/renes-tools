@@ -115,7 +115,9 @@ final class McpWerk {
         }
         if (zt == null) throw new Mcp.Fout(Taal.T("Deze koppeling heeft geen tool om mee te zoeken"));
         JSONObject args = new JSONObject(zt.optJSONObject("extra").toString()).put(zt.optString("veld"), vraag);
-        JSONObject u = McpServers.uitkomst(vraag(c, id, "tools/call", new JSONObject().put("name", zt.optString("naam")).put("arguments", args)));
+        JSONObject uit = vraag(c, id, "tools/call", new JSONObject().put("name", zt.optString("naam")).put("arguments", args));
+        if (McpServers.limiet(uit)) throw new Mcp.Fout(Taal.T("Je zit aan de limiet van het gratis gebruik. Probeer het later opnieuw, of vul een eigen sleutel in bij deze koppeling."), 429);
+        JSONObject u = McpServers.uitkomst(uit);
         App.log(c, "MCP", "zoeken: " + u.optJSONArray("items").length() + " resultaten" + (u.optBoolean("fout") ? " (fout van de tool)" : ""));
         return u.put("ok", !u.optBoolean("fout")).put("tool", zt.optString("naam"));
     }

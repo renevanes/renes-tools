@@ -73,6 +73,19 @@ function uiShown(name){
   navSync();
   uiFit(); bars(); if (on) tabsFit();
 }
+/* Tijdens het typen in een veld is de tabbalk weg (stijl.css). Tik je daarna op een knop onderin, dan verliest het veld de
+   focus nog vóór de klik: de balk kwam dan net onder je vinger terug en de tik ging verloren. Daarom pas na de tik terug. */
+(function(){
+  let tm = null;
+  const klaar = () => { clearTimeout(tm); tm = setTimeout(() => document.body.classList.remove('tabs-wacht'), 300); };
+  document.addEventListener('pointerdown', () => {
+    const a = document.activeElement;
+    if (!document.body.classList.contains('tabs-on') || !a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    clearTimeout(tm); document.body.classList.add('tabs-wacht');
+  }, true);
+  document.addEventListener('pointerup', klaar, true);
+  document.addEventListener('pointercancel', klaar, true);
+})();
 /* Start naast de pijl, alleen als één stap terug nog niet het begin van deze app is. */
 function navPlaats(){
   document.querySelectorAll('section.screen > .hdr').forEach(h => {

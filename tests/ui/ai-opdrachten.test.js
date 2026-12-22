@@ -87,6 +87,7 @@ const { chromium } = require('playwright');
     await pg.click(card + ' [role=radiogroup] button:has-text("0101234567")'); await pg.waitForTimeout(80);
     await pg.fill(card + ' textarea', 'Ik ben wat later'); await pg.click(card + ' .cmdgo'); await pg.waitForTimeout(150);
     d = await done(); ok(d[d.length - 1].type === 'sms' && d[d.length - 1].number === '0101234567' && d[d.length - 1].text === 'Ik ben wat later', 'Klaarzetten: Berichten met het gekozen nummer en de tekst');
+    ok(await pg.evaluate(() => new Promise(r => setTimeout(() => r($('#tabs').getClientRects().length > 0 && !document.body.classList.contains('tabs-wacht')), 400))), 'de tabbalk komt pas na de tik terug');
     ok((await pg.textContent(card)).includes('Verstuurd is het nog niet'), 'zegt dat je zelf verstuurt');
     // WhatsApp, of wisselen naar sms; zonder contacttoegang een nummer invullen
     await ask('app Marieke dat we om zes uur eten');

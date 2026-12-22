@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
     await pg.click('#kp-list .strow[data-naar="mcp"]'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => current === 'mcp'), 'de rij opent MCP-koppelingen');
     const lijst = await pg.evaluate(() => [...document.querySelectorAll('#mc-lijst .strow')].map(x => x.textContent));
-    ok(lijst.length === 1 && /AI Report/.test(lijst[0]) && /Niet verbonden/.test(lijst[0]), 'AI Report staat er, nog niet verbonden');
+    ok(lijst.length === 2 && /AI Report/.test(lijst[0]) && /Niet verbonden/.test(lijst[0]) && /Internet/.test(lijst[1]) && /Uit/.test(lijst[1]), 'AI Report staat er, nog niet verbonden; internet staat uit');
     ok(await pg.isVisible('text=Wat de telefoon verlaat'), 'zichtbaar wat de telefoon verlaat');
 
     // AI Report: inloggen in de browser, daarna verbonden
@@ -84,7 +84,7 @@ const { chromium } = require('playwright');
     await pg.click('#mcs-menu'); await pg.waitForTimeout(80);
     await pg.click('#sheet-acts button:has-text("Koppeling weghalen")'); await pg.waitForTimeout(80);
     await pg.evaluate(() => { const k = [...document.querySelectorAll('#modal.on button')].find(x => /Weghalen/.test(x.textContent)); k.click(); }); await pg.waitForTimeout(120);
-    ok(await pg.evaluate(() => current === 'mcp' && document.querySelectorAll('#mc-lijst .strow').length === 1), 'weggehaald na een vraag');
+    ok(await pg.evaluate(() => current === 'mcp' && document.querySelectorAll('#mc-lijst .strow').length === 2), 'weggehaald na een vraag');
     await pg.evaluate(() => show('setkopp')); await pg.waitForTimeout(80);
     ok(/Eén koppeling verbonden/.test(await pg.evaluate(() => document.querySelector('#kp-list .strow[data-naar="mcp"]').textContent)), 'Koppelingen telt de verbonden koppeling');
 
@@ -119,18 +119,19 @@ const { chromium } = require('playwright');
     await pg.click('#ai-msgs .mc-bron button >> nth=-1'); await pg.waitForTimeout(80);
     ok(await pg.evaluate(() => Android._nwInit().calls.some(c => c[0] === 'lezen' && c[2] === 'https://www.aireport.nl/artikel/taalmodel-kiezen') || window._open.includes('https://www.aireport.nl/artikel/taalmodel-kiezen')), 'een link onder het antwoord opent het artikel');
     // De knop bij het invoerveld (keuze van Rene, 22-12-2026): per gesprek aan, dan hoeft de naam niet in de vraag
-    const knop = () => pg.evaluate(() => { const b = $('#ai-mcp'); return { zie: !b.hidden && b.offsetWidth > 0, tekst: b.textContent, aan: b.getAttribute('aria-pressed') === 'true' && b.classList.contains('on'), ph: $('#ai-in').placeholder }; });
+    const knop = () => pg.evaluate(() => { const b = $('#ai-mcp'); return { zie: !b.hidden && b.offsetWidth > 0, tekst: b.textContent, aan: b.classList.contains('on') && /elke vraag/.test(b.getAttribute('aria-label')), ph: $('#ai-in').placeholder }; });
     const zoekN = () => pg.evaluate(() => Android._mcp.calls.filter(c => c[0] === 'zoek').length);
+    const kies = async naam => { await pg.click('#ai-mcp'); await pg.waitForTimeout(80); await pg.click('#sheet-acts button:text-is("' + naam + '")'); await pg.waitForTimeout(80); };
     const laatste = () => pg.evaluate(() => Android._mcp.calls.filter(c => c[0] === 'zoek').pop());
     const vraag = async (q, ms) => { await pg.fill('#ai-in', q); await pg.waitForTimeout(400); await pg.click('#ai-send'); await pg.waitForTimeout(ms || 1500); };
     await pg.evaluate(() => { show('ai'); aiNew(); }); await pg.waitForTimeout(150);
     let k = await knop();
-    ok(k.zie && k.tekst === 'AI Report' && !k.aan, 'één koppeling: de knop met de naam, uit');
+    ok(k.zie && k.tekst === 'Connector' && !k.aan, 'één knop Connector, uit');
     let n0 = await zoekN();
     await vraag('Welke modellen zijn er?');
     ok(await zoekN() === n0, 'knop uit: de vraag blijft op de telefoon');
-    await pg.click('#ai-mcp'); await pg.waitForTimeout(80); k = await knop();
-    ok(k.aan && /Vraag het AI Report/.test(k.ph), 'een tik: aan, en het invoerveld zegt waar je vraag heen gaat');
+    await kies('AI Report'); k = await knop();
+    ok(k.aan && k.tekst === 'AI Report' && /Vraag het AI Report/.test(k.ph), 'gekozen: aan, en het invoerveld zegt waar je vraag heen gaat');
     await vraag('Welke modellen zijn er nu?');
     ok(await zoekN() === n0 + 1 && (await laatste())[1] === 'aireport' && (await laatste())[2] === 'Welke modellen zijn er nu?', 'aan: de vraag gaat naar de koppeling, zonder de naam te noemen');
     await vraag('Zoek naar taalmodellen');
@@ -156,7 +157,7 @@ const { chromium } = require('playwright');
     // Een nieuw gesprek tijdens het zoeken: het zoeken stopt, de volgende vraag gaat gewoon
     await pg.evaluate(() => { aiMcpKies('aireport'); $('#ai-in').value = 'Loopt dit nog?'; aiSentAt = 0; aiSendOrStop(); aiNew(); });
     ok(await pg.evaluate(() => !aiBusy && !mc.ai), 'nieuw gesprek tijdens het zoeken: gestopt');
-    await pg.waitForTimeout(400); await pg.click('#ai-mcp'); await pg.waitForTimeout(50);
+    await pg.waitForTimeout(400); await kies('AI Report');
     // Tekst van de dienst in een antwoord van de app zelf: daarna geen acties en niets leren
     await pg.evaluate(() => { aiMcpLokaal(aiChat, 'Gevonden', null, false, true); }); await vraag('Vat dat samen', 700);
     ok(await pg.evaluate(() => Android._ai.last.noAct === true && Android._ai.last.noLearn === true), 'tekst van de dienst telt altijd als tekst van buiten');
@@ -164,18 +165,17 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { window._eq = Android.aiEigenQ; Android.aiEigenQ = undefined; aiRenderMain(); }); ok(!(await knop()).zie, 'oudere app: geen knop');
     { const z = await zoekN(); await vraag('Welke modellen zijn er nu?', 500); ok(await zoekN() === z && await pg.evaluate(() => aiChat.msgs.some(m => m.r !== 'user')), 'oudere app: een vraag werkt gewoon'); await pg.evaluate(() => { if (aiBusy) aiStopNu(); }); }
     await pg.evaluate(() => { Android.aiEigenQ = window._eq; aiNew(); aiMcpKies('aireport'); }); await pg.waitForTimeout(50);
-    await pg.click('#ai-mcp'); await pg.waitForTimeout(80); k = await knop();
-    ok(!k.aan && !/AI Report/.test(k.ph), 'nog een tik: uit');
-    await pg.click('#ai-mcp'); await pg.evaluate(() => aiNew()); await pg.waitForTimeout(80);
+    await kies('AI Report'); k = await knop();
+    ok(!k.aan && k.tekst === 'Connector' && !/AI Report/.test(k.ph), 'nog eens gekozen: uit');
+    await kies('AI Report'); await pg.evaluate(() => aiNew()); await pg.waitForTimeout(80);
     ok(!(await knop()).aan, 'een nieuw gesprek begint zonder');
     // Meer koppelingen: een menu; de naam blijft een gegeven
     await pg.evaluate(() => { const id = JSON.parse(Android.mcpToevoegen('https://mcp.example.org/mcp', 'Mijn <b>server</b>')).id; Android.mcpVerbind(id); }); await pg.waitForTimeout(300);
     await pg.evaluate(() => { show('home'); show('ai'); }); await pg.waitForTimeout(100);
-    ok(/Koppeling kiezen/.test((await knop()).tekst), 'meer koppelingen: Koppeling kiezen');
     await pg.click('#ai-mcp'); await pg.waitForTimeout(80);
     const men = await pg.evaluate(() => [...document.querySelectorAll('#sheet-acts button')].map(b => [b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('translate')]));
-    ok(men.length === 3 && men[0][0] === 'AI Report' && men[0][1] === 'false' && men[1][2] === 'no' && /beheren/.test(men[2][0]), 'het menu met de koppelingen en Koppelingen beheren');
-    await pg.click('#sheet-acts button >> nth=1'); await pg.waitForTimeout(80); k = await knop();
+    ok(men.length === 4 && men[0][0] === 'Internet' && men[0][1] === 'false' && men[1][0] === 'AI Report' && men[2][0] === 'Mijn <b>server</b>' && men[2][2] === 'no' && /beheren/.test(men[3][0]), 'het menu met internet, de koppelingen en Koppelingen beheren ' + JSON.stringify(men));
+    await pg.click('#sheet-acts button >> nth=2'); await pg.waitForTimeout(80); k = await knop();
     ok(k.aan && k.tekst === 'Mijn <b>server</b>' && await pg.evaluate(() => !$('#ai-mcp b')), 'gekozen: de naam als tekst op de knop');
     n0 = await zoekN(); await vraag('Wat staat erin?');
     ok(await zoekN() === n0 + 1 && (await laatste())[1] !== 'aireport', 'de vraag gaat naar de gekozen koppeling');
@@ -185,15 +185,53 @@ const { chromium } = require('playwright');
     ok(!(await knop()).aan && await pg.evaluate(() => !aiChat.kop), 'koppeling weg: uit');
     // Een koppeling zonder zoektool kan niet aan
     await pg.evaluate(() => { const o = Android.mcpServer; Android.mcpServer = function(id){ const r = JSON.parse(o.call(this, id)); r.zoek = ''; r.zoekAuto = ''; return JSON.stringify(r); }; window._srv = o; });
-    await pg.click('#ai-mcp'); await pg.waitForTimeout(80);
+    await kies('AI Report');
     ok(!(await knop()).aan, 'zonder zoektool: niet aan te zetten');
     await pg.evaluate(() => { Android.mcpServer = window._srv; });
     // Een koppeling die niet bestaat of niet verbonden is: gewoon de assistent, of een uitleg
-    ok(await pg.evaluate(() => aiMcpFor('zoek in mijn notities naar boodschappen') === null && aiMcpFor('Zoek op internet naar AI Report') === null), 'zinnen zonder koppeling gaan niet naar een server');
+    ok(await pg.evaluate(() => aiMcpFor('zoek in mijn notities naar boodschappen') === null && aiMcpFor('zoek op internet in mijn notities') === null && aiMcpFor('Hoe werkt internet?') === null), 'zinnen zonder koppeling gaan niet naar een server');
     ok(await pg.evaluate(() => { const r = aiMcpFor('Search AI Report for agents'); return r && r.srv.id === 'aireport' && r.vraag === 'agents'; }), 'ook in het Engels');
     await pg.evaluate(() => { Android.mcpUitloggen('aireport'); aiNew(); $('#ai-in').value = 'Zoek in AI Report naar modellen'; aiSendOrStop(); }); await pg.waitForTimeout(200);
     ok(/nog niet gekoppeld/.test(await pg.evaluate(() => aiChat.msgs[aiChat.msgs.length - 1].c)), 'niet verbonden: de assistent zegt waar je inlogt');
-    ok(await pg.evaluate(() => { aiRenderMain(); return $('#ai-mcp').hidden; }), 'geen koppeling verbonden: geen knop');
+    // Internet (Exa): uit tot Rene het toestaat, dan per gesprek
+    const zinnen = await pg.evaluate(() => ['Zoek op internet naar AI Report', 'zoek even op het internet naar het weer', 'Zoek het nieuws van vandaag op internet', 'zoek online naar treintijden', 'search the web for llamas'].map(q => { const r = aiMcpFor(q); return r && r.srv.id + ':' + r.vraag; }));
+    ok(JSON.stringify(zinnen) === JSON.stringify(['internet:AI Report', 'internet:het weer', 'internet:het nieuws van vandaag', 'internet:treintijden', 'internet:llamas']), 'zoek op internet naar …: alleen de zoekvraag ' + JSON.stringify(zinnen));
+    n0 = await zoekN();
+    await vraag('Zoek op internet naar treintijden', 400);
+    ok(await zoekN() === n0 && /staat nog uit/.test(await pg.evaluate(() => aiChat.msgs[aiChat.msgs.length - 1].c)), 'niet toegestaan: er gaat niets naar internet, met uitleg');
+    await pg.evaluate(() => aiNew()); await pg.waitForTimeout(80);
+    await pg.click('#ai-mcp'); await pg.waitForTimeout(80);
+    const nietVerb = await pg.evaluate(() => [...document.querySelectorAll('#sheet-acts button')].map(b => b.textContent + '|' + (b.dataset.stand || '')));
+    ok(nietVerb.length === 3 && /^Internet/.test(nietVerb[0]) && nietVerb[1] === 'AI Report|Verbinden', 'een koppeling die nog niet verbonden is staat er ook, met Verbinden ' + JSON.stringify(nietVerb));
+    await pg.click('#sheet-acts button >> nth=0'); await pg.waitForTimeout(100);
+    ok(!(await knop()).aan && await pg.evaluate(() => $('#modal').classList.contains('on') && /Exa/.test($('#modal').textContent) && /IP-adres/.test($('#modal').textContent)), 'de eerste keer: eerst een vraag, met wie wat ziet');
+    await pg.evaluate(() => { [...document.querySelectorAll('#modal.on button')].find(x => /Annuleren/.test(x.textContent)).click(); }); await pg.waitForTimeout(80);
+    ok(!(await knop()).aan && await pg.evaluate(() => !mcVrijMag()), 'geannuleerd: blijft uit');
+    await kies('Internet');
+    await pg.evaluate(() => { [...document.querySelectorAll('#modal.on button')].find(x => /Toestaan/.test(x.textContent)).click(); }); await pg.waitForTimeout(100); k = await knop();
+    ok(k.aan && k.tekst === 'Internet' && /Zoek op internet/.test(k.ph), 'toegestaan: aan voor dit gesprek');
+    if (process.env.UI_FOTO) await pg.screenshot({ path: process.env.UI_FOTO + '-net-' + scheme + '.png' });
+    n0 = await zoekN(); await vraag('Wie won de Tour de France?');
+    const naarNet = await laatste();
+    ok(await zoekN() === n0 + 1 && naarNet[1] === 'internet' && /^Wie won de Tour de France/.test(naarNet[2]), 'de vraag gaat naar internet ' + JSON.stringify(naarNet));
+    ok(await pg.evaluate(() => { const l = Android._ai.last; return l.noAct === true && l.noLearn === true && /stuk(ken)? van internet/.test($('#ai-msgs').textContent); }), 'tekst van internet: geen acties en niets leren, en je ziet dat hij gebruikt is');
+    n0 = await zoekN(); await vraag('Zet een timer van 10 minuten', 500);
+    ok(await zoekN() === n0, 'een opdracht gaat niet naar internet');
+    // Niets gevonden, of de limiet: een zin van Tools, en geen model
+    await pg.evaluate(() => { aiNew(); aiMcpKies('internet'); Android._mcp.items = []; Android._mcp.tekst = 'No search results found.'; Android._ai.last = null; }); await vraag('Xyzzy bestaat niet?', 500);
+    ok(await pg.evaluate(() => /Niets gevonden op internet/.test(aiChat.msgs[aiChat.msgs.length - 1].c) && !Android._ai.last), 'niets gevonden: dat staat er');
+    await pg.evaluate(() => { Android._mcp.items = null; Android._mcp.tekst = ''; Android._mcp.zoekFout = 'Je zit aan de limiet'; }); await vraag('Wie won de Vuelta?', 500);
+    ok(await pg.evaluate(() => /lukte niet: Je zit aan de limiet/.test(aiChat.msgs[aiChat.msgs.length - 1].c)), 'limiet bereikt: dat staat er');
+    await pg.evaluate(() => { Android._mcp.zoekFout = ''; aiNew(); }); await pg.waitForTimeout(80);
+    ok(!(await knop()).aan, 'internet: een nieuw gesprek begint zonder');
+    // Weer verbieden op het scherm van de koppeling
+    await pg.evaluate(() => { aiMcpKies('internet'); mc.id = 'internet'; show('mcpserver'); }); await pg.waitForTimeout(100);
+    await pg.click('#mcs-menu'); await pg.waitForTimeout(80); await pg.click('#sheet-acts button:has-text("Niet meer toestaan")'); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => !mcVrijMag() && /^Uit/.test($('#mcs-stand').textContent) && $('#mcs-zoekdeel').hidden && $('#mcs-verbind').textContent === 'Toestaan' && !$('#mcs-verbind').hidden), 'niet meer toegestaan: uit, met de knop Toestaan');
+    await pg.evaluate(() => show('ai')); await pg.waitForTimeout(80);
+    ok(!(await knop()).aan && await pg.evaluate(() => !aiChat.kop), 'en in de assistent meteen uit');
+    // Niets te kiezen: geen knop
+    ok(await pg.evaluate(() => { const st = Android._mcp, o = st.servers; st.servers = []; aiRenderMain(); const h = $('#ai-mcp').hidden; st.servers = o; return h; }), 'niets te kiezen: geen knop');
     await pg.close();
   }
   await b.close();

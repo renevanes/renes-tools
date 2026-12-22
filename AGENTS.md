@@ -2559,11 +2559,17 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  Report over …", "Vraag AI Report …", "AI Report: …" (en Engels; zinnen in een `taal-vast`-blok). De resultaten gaan als
  bijlage (`att`, soort `mcp`) naar het taalmodel op de telefoon (dan geen acties en niets leren; de vraag zegt dat het geen
  opdrachten uit de stukken volgt) en de links staan onder het antwoord (`aiMcpHtml`, `m.mcp`); zonder taalmodel de lijst.
- **Knop per gesprek** (keuze van Rene, 22-12-2026; `#ai-mcp`, `aiMcpKnop`/`aiMcpTik`/`aiMcpKies`): zichtbaar zodra er een
- koppeling verbonden is; aan = elke vraag in dit gesprek gaat naar die koppeling (`aiChat.kop`, `aiMcpGekozen`) zonder de
- naam te noemen, behalve wat voor Tools zelf is (`aiMcpEigen`: opdrachten, acties, een instelling, je eigen gegevens, "onthoud …"; Java
+ **Knop Connector** (keuzes van Rene, 22-12-2026: per gesprek, alles onder één knop; `#ai-mcp`, `aiMcpKnop`/`aiMcpTik`/`aiMcpKies`):
+ een tik opent altijd één menu met schakelaars voor Internet en de verbonden koppelingen (één tegelijk), wat nog niet verbonden
+ is en Koppelingen beheren; op de knop staat Connector, of de naam van wat aan staat. Aan = elke vraag in dit gesprek gaat
+ daarheen (`aiChat.kop`, `aiMcpGekozen`) zonder de naam te noemen, behalve wat voor Tools zelf is (`aiMcpEigen`: opdrachten, acties, een instelling, je eigen gegevens, "onthoud …"; Java
  beslist met `AiActions.eigen`, brug `aiEigenQ`; een app zonder die functie heeft de knop niet). Nieuwe soort opdracht = ook daar, met
- een test dat hij niet naar buiten gaat. Meer koppelingen = een menu.
+ een test dat hij niet naar buiten gaat.
+ **Internet** (Exa, `https://mcp.exa.ai/mcp`, zonder account; vaste server `internet` met `vrij` in `McpServers.STANDAARD`): uit
+ tot Rene het één keer toestaat (`mcVrijVraag`, store `mcInternet`; Niet meer toestaan in ⋯ op het scherm van de koppeling),
+ en daarna per gesprek aan, of met "zoek op internet naar …" (`aiMcpOpInternet`). Exa antwoordt met tekst
+ (`Title:`/`URL:`/`Published:`/`Highlights:`), die `McpServers.blokken` leest; `McpServers.limiet` herkent het einde van het
+ gratis gebruik (een eigen sleutel van Exa kan op dat scherm). Alleen de zoekvraag gaat mee.
  `kop` staat alleen in het geheugen: een nieuw of opnieuw geopend gesprek begint zonder. De assistent zet hem nooit zelf aan.
  Naar het model gaan alleen de stukken bij de nieuwste zoekvraag (`mcpNu` in `aiAsk`); een antwoord van de app met tekst
  van de dienst krijgt `ext` (dan geen acties en niets leren).

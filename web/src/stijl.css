@@ -841,6 +841,7 @@ body.pl-open{overflow:hidden}
 body.tabs-on .tabs{display:flex}
 /* Toetsenbord open: de tabbalk niet boven het toetsenbord laten zweven */
 body.tabs-on:has(input:focus,textarea:focus:not(#ai-in),select:focus) .tabs{display:none}
+body.tabs-on.tabs-wacht .tabs{display:none}
 .tabs button{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:.2px}
 .tabs .ti{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background-color .2s,width .2s}
 .tabs button.on{color:var(--ink);font-weight:700}.tabs button.on .ti{background:var(--chip);color:var(--on-chip)}
