@@ -334,7 +334,10 @@ final class McpServers {
     private static final String[] SOORT = {"type", "kind", "soort", "category", "content_type", "contentType", "format"};
 
     /** Wat een tool terugstuurt als {fout, items:[{titel,url,tekst,datum,soort}], tekst}: links alleen https, tekst zonder opmaak. */
-    static JSONObject uitkomst(JSONObject r) throws Exception {
+    static JSONObject uitkomst(JSONObject r) throws Exception { return uitkomst(r, false); }
+
+    /** net = een antwoord van zoeken op internet: tekst met blokken (blokken) wordt een lijst resultaten. */
+    static JSONObject uitkomst(JSONObject r, boolean net) throws Exception {
         JSONArray items = new JSONArray();
         StringBuilder tekst = new StringBuilder();
         Set<String> gezien = new HashSet<>();
@@ -358,8 +361,7 @@ final class McpServers {
                         if (items.length() > voor) continue;
                     }
                 }
-                if (uitStructuur) { plak(tekst, platteTekst(t, MAX_TEKST)); continue; }
-                if (!blokken(t, items, gezien)) plak(tekst, platteTekst(t, MAX_TEKST));
+                if (uitStructuur || !net || !blokken(t, items, gezien)) plak(tekst, platteTekst(t, MAX_TEKST));
             } else if ("resource_link".equals(type)) {
                 voegToe(items, gezien, c.optString("title", c.optString("name")), c.optString("uri"), c.optString("description"), "", "");
             } else if ("resource".equals(type)) {
@@ -375,19 +377,20 @@ final class McpServers {
     }
 
     /**
-     * Zoekresultaten als tekst (Exa, Tavily): blokken die beginnen met "Title: …" en meteen daarna "URL: …", met eventueel
-     * "Published: …" en "Author: …" en dan de gevonden tekst. Waar = er stond minstens één blok in.
+     * Zoekresultaten als tekst (Exa): blokken met "Title: …" en meteen daarna "URL: …", met eventueel "Published: …" en
+     * "Author: …" en dan de gevonden tekst. Een nieuw blok begint alleen na een regel "---": tekst van een pagina die op een
+     * blok lijkt, wordt zo geen eigen resultaat. Waar = er stond minstens één blok in.
      */
     static boolean blokken(String t, JSONArray items, Set<String> gezien) {
         String[] r = t.split("\\r?\\n", -1);
         boolean raak = false;
         for (int i = 0; i + 1 < r.length; i++) {
-            if (!blok(r, i)) continue;
+            if (raak ? !naStreep(r, i) : !blok(r, i)) continue;
             raak = true;
             String titel = r[i].substring(7).trim(), url = r[i + 1].substring(5).trim(), datum = "";
             StringBuilder b = new StringBuilder();
             int k = i + 2;
-            for (; k < r.length && !blok(r, k); k++) {
+            for (; k < r.length && !naStreep(r, k); k++) {
                 String x = r[k];
                 if (b.length() == 0) {
                     if (x.startsWith("Published: ")) { datum = x.substring(11).trim(); continue; }
@@ -404,6 +407,12 @@ final class McpServers {
     }
 
     private static boolean blok(String[] r, int i) { return i + 1 < r.length && r[i].startsWith("Title: ") && r[i + 1].startsWith("URL: "); }
+    private static boolean naStreep(String[] r, int i) {
+        if (!blok(r, i)) return false;
+        int k = i - 1;
+        while (k >= 0 && r[k].trim().isEmpty()) k--;
+        return k < 0 || r[k].trim().equals("---");
+    }
     private static String leeg(String s) { return "N/A".equals(s) ? "" : s; }
 
     /** Zegt de dienst dat het gratis gebruik op is (Exa zonder account)? */

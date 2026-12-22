@@ -196,6 +196,10 @@ const { chromium } = require('playwright');
     // Internet (Exa): uit tot Rene het toestaat, dan per gesprek
     const zinnen = await pg.evaluate(() => ['Zoek op internet naar AI Report', 'zoek even op het internet naar het weer', 'Zoek het nieuws van vandaag op internet', 'zoek online naar treintijden', 'search the web for llamas'].map(q => { const r = aiMcpFor(q); return r && r.srv.id + ':' + r.vraag; }));
     ok(JSON.stringify(zinnen) === JSON.stringify(['internet:AI Report', 'internet:het weer', 'internet:het nieuws van vandaag', 'internet:treintijden', 'internet:llamas']), 'zoek op internet naar …: alleen de zoekvraag ' + JSON.stringify(zinnen));
+    ok(await pg.evaluate(() => ['Kun je op internet zoeken naar llamas?', 'Zoek op internet: llamas', 'Search on the internet for llamas', 'Zoek op het web naar llamas', 'Zoek online llamas'].every(q => { const r = aiMcpFor(q); return r && r.srv.id === 'internet' && r.vraag === 'llamas'; })), 'meer manieren om het te zeggen');
+    const eigenZin = await pg.evaluate(() => ['Zoek de sms van KPN over storing op internet', 'Zoek in de berichten van Jan naar online', 'Zoek in notities naar tips op internet', 'Zoek in de kluis naar het contract online', 'Zoek mijn facturen online', 'zoek mijn wachtwoord van bol online', "Zoek m'n afspraak met Jos op internet", 'Zoek contact Jan online', 'Kijk op internet in mijn bankafschriften', 'Zoek op internet naar mijn laatste facturen', 'Zoek op internet naar', 'Kijk eens naar buiten'].filter(q => aiMcpFor(q)));
+    ok(!eigenZin.length, 'zinnen over je eigen gegevens gaan nooit naar internet ' + JSON.stringify(eigenZin));
+    ok(await pg.evaluate(() => { const r = aiMcpFor('Zoek in AI Report naar online'); return r && r.srv.id === 'aireport'; }), 'een koppeling bij naam gaat voor');
     n0 = await zoekN();
     await vraag('Zoek op internet naar treintijden', 400);
     ok(await zoekN() === n0 && /staat nog uit/.test(await pg.evaluate(() => aiChat.msgs[aiChat.msgs.length - 1].c)), 'niet toegestaan: er gaat niets naar internet, met uitleg');
@@ -224,6 +228,14 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => /lukte niet: Je zit aan de limiet/.test(aiChat.msgs[aiChat.msgs.length - 1].c)), 'limiet bereikt: dat staat er');
     await pg.evaluate(() => { Android._mcp.zoekFout = ''; aiNew(); }); await pg.waitForTimeout(80);
     ok(!(await knop()).aan, 'internet: een nieuw gesprek begint zonder');
+    // Een antwoord dat Tools niet kent is geen "niets gevonden"
+    await pg.evaluate(() => { aiMcpKies('internet'); Android._mcp.items = []; Android._mcp.tekst = 'Something else'; }); await vraag('Wie won de Giro?', 500);
+    ok(await pg.evaluate(() => /begrijpt het antwoord/.test(aiChat.msgs[aiChat.msgs.length - 1].c)), 'onbekend antwoord: eerlijk gezegd');
+    // Toestemming ingetrokken terwijl een vraag loopt: het antwoord telt niet meer
+    await pg.evaluate(() => { Android._mcp.items = null; Android._mcp.tekst = ''; Android._mcp.traag = 600; Android._ai.last = null; aiNew(); aiMcpKies('internet'); $('#ai-in').value = 'Wie won gisteren?'; aiSentAt = 0; aiSendOrStop(); mc.s = mcServer('internet'); mcsMenu(); });
+    await pg.click('#sheet-acts button:has-text("Niet meer toestaan")'); await pg.waitForTimeout(900);
+    ok(await pg.evaluate(() => !mc.ai && !aiBusy && !Android._ai.last), 'ingetrokken tijdens het zoeken: gestopt, niets naar het model');
+    await pg.evaluate(() => { Android._mcp.traag = 60; store.set('mcInternet', true); show('home'); show('ai'); aiNew(); }); await pg.waitForTimeout(80);
     // Weer verbieden op het scherm van de koppeling
     await pg.evaluate(() => { aiMcpKies('internet'); mc.id = 'internet'; show('mcpserver'); }); await pg.waitForTimeout(100);
     await pg.click('#mcs-menu'); await pg.waitForTimeout(80); await pg.click('#sheet-acts button:has-text("Niet meer toestaan")'); await pg.waitForTimeout(100);

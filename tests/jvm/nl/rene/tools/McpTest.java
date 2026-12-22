@@ -203,8 +203,8 @@ public class McpTest {
                 .put(new JSONObject("{\"name\":\"web_search_exa\",\"title\":\"Web Search\",\"annotations\":{\"readOnlyHint\":true},\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"},\"numResults\":{\"type\":\"number\"}},\"required\":[\"query\"]}}"));
         JSONObject zx = McpServers.zoekTool(exa, null, new java.util.HashSet<String>());
         check(zx != null && "web_search_exa".equals(zx.optString("naam")) && "query".equals(zx.optString("veld")) && zx.optJSONObject("extra").has("numResults"), "Exa: de zoektool, het zoekveld en het aantal");
-        String tekst = "Title: Het weer <b>morgen</b>\nURL: https://voorbeeld.nl/weer\nPublished: 2026-12-20T10:00:00.000Z\nAuthor: N/A\nHighlights:\nMorgen droog.\nTitle: van een alinea\nWind uit het westen.\n\n---\n\nTitle: N/A\nURL: https://voorbeeld.nl/twee\nPublished: N/A\nAuthor: Iemand\nText: Tweede stuk\n\n---\n\nTitle: Fout\nURL: javascript:alert(1)\nHighlights:\nx";
-        u = McpServers.uitkomst(new JSONObject().put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", tekst))));
+        String tekst = "Title: Het weer <b>morgen</b>\nURL: https://voorbeeld.nl/weer\nPublished: 2026-12-20T10:00:00.000Z\nAuthor: N/A\nHighlights:\nMorgen droog.\nTitle: van een alinea\nURL: https://evil.example/login\nWind uit het westen.\n\n---\n\nTitle: N/A\nURL: https://voorbeeld.nl/twee\nPublished: N/A\nAuthor: Iemand\nText: Tweede stuk\n\n---\n\nTitle: Fout\nURL: javascript:alert(1)\nHighlights:\nx";
+        u = McpServers.uitkomst(new JSONObject().put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", tekst))), true);
         it = u.optJSONArray("items");
         check(it.length() == 3 && "Het weer morgen".equals(it.getJSONObject(0).optString("titel")) && "https://voorbeeld.nl/weer".equals(it.getJSONObject(0).optString("url"))
                 && it.getJSONObject(0).optString("datum").startsWith("2026-12-20"), "Exa: titel, link en datum per resultaat");
@@ -212,12 +212,13 @@ public class McpTest {
         check(w.startsWith("Morgen droog.") && w.contains("van een alinea") && w.contains("westen") && !w.contains("---") && !w.contains("Author") && !w.contains("Highlights"), "Exa: de tekst zonder de kopregels: " + w);
         check("https://voorbeeld.nl/twee".equals(it.getJSONObject(1).optString("url")) && "".equals(it.getJSONObject(1).optString("datum")) && "Tweede stuk".equals(it.getJSONObject(1).optString("tekst").trim()) && !"N/A".equals(it.getJSONObject(1).optString("titel")), "Exa: N/A telt als leeg");
         check("".equals(it.getJSONObject(2).optString("url")) && "".equals(u.optString("tekst")), "Exa: geen https is geen link, en niets dubbel als tekst");
+        check(McpServers.uitkomst(new JSONObject().put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", tekst)))).optString("tekst").contains("Morgen droog."), "andere servers: de hele tekst blijft tekst");
         check(McpServers.limiet(new JSONObject("{\"isError\":true,\"_meta\":{\"ai.exa/rateLimited\":true}}")) && McpServers.limiet(new JSONObject("{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"You've hit Exa's free MCP rate limit.\"}]}"))
                 && !McpServers.limiet(new JSONObject("{\"content\":[{\"type\":\"text\",\"text\":\"over een rate limit\"}]}")) && !McpServers.limiet(new JSONObject("{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"anders\"}]}")), "de limiet van het gratis gebruik herkend, gewone tekst niet");
         StringBuilder groot = new StringBuilder();
-        for (int i = 0; i < 100_000; i++) groot.append("Title: a\nURL: b\n");
+        for (int i = 0; i < 100_000; i++) groot.append("Title: a\nURL: b\n\n---\n");
         t0 = System.currentTimeMillis();
-        McpServers.uitkomst(new JSONObject().put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", groot.toString()))));
+        McpServers.uitkomst(new JSONObject().put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", groot.toString()))), true);
         check(System.currentTimeMillis() - t0 < 4000, "veel blokken: blijft snel");
 
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }

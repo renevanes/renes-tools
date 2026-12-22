@@ -2569,7 +2569,9 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  tot Rene het één keer toestaat (`mcVrijVraag`, store `mcInternet`; Niet meer toestaan in ⋯ op het scherm van de koppeling),
  en daarna per gesprek aan, of met "zoek op internet naar …" (`aiMcpOpInternet`). Exa antwoordt met tekst
  (`Title:`/`URL:`/`Published:`/`Highlights:`), die `McpServers.blokken` leest; `McpServers.limiet` herkent het einde van het
- gratis gebruik (een eigen sleutel van Exa kan op dat scherm). Alleen de zoekvraag gaat mee.
+ gratis gebruik (een eigen sleutel van Exa kan op dat scherm); beide alleen voor `vrij`. Alleen de zoekvraag gaat mee. Een zin
+ over eigen gegevens ("zoek de sms van KPN op internet") gaat nooit weg; nieuwe zinsvorm = ook in de lijsten van `mcp.test.js`.
+ De toestemming gaat mee in backups, zoals andere keuzes.
  `kop` staat alleen in het geheugen: een nieuw of opnieuw geopend gesprek begint zonder. De assistent zet hem nooit zelf aan.
  Naar het model gaan alleen de stukken bij de nieuwste zoekvraag (`mcpNu` in `aiAsk`); een antwoord van de app met tekst
  van de dienst krijgt `ext` (dan geen acties en niets leren).

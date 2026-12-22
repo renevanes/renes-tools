@@ -16,7 +16,7 @@ function mcVrijMag(){ return store.get('mcInternet', false) === true; }
 const mcIn = s => s.vrij ? t('internet') : s.naam;
 /* Eén keer vragen of zoeken op internet mag: wat er naar wie gaat (keuze van Rene, 22-12-2026) */
 function mcVrijVraag(s, fn){
-  askConfirm(t('Zoeken op internet toestaan?'), t('Zet je Internet aan in een gesprek, dan gaat elke vraag daarin naar Exa, een zoekdienst in Amerika. Exa ziet je vraag en je IP-adres. Wat Tools herkent als opdracht of als vraag over je eigen gegevens, gaat niet mee. Een nieuw gesprek begint altijd zonder internet.'), t('Toestaan'), () => { store.set('mcInternet', true); fn(); });
+  askConfirm(t('Zoeken op internet toestaan?'), t('Exa, een zoekdienst in Amerika, zoekt dan voor je en ziet je vraag en je IP-adres. Dat gebeurt bij elke vraag in een gesprek waarin je Internet aanzet (wat Tools herkent als opdracht of als vraag over je eigen gegevens gaat niet mee), en in elk gesprek als je zegt "zoek op internet naar …". Een nieuw gesprek begint met Internet uit.'), t('Toestaan'), () => { store.set('mcInternet', true); fn(); });
 }
 function mcEnter(name){
   if (!MC_SCHERMEN.includes(name)) return;
@@ -32,7 +32,7 @@ function mcStand(s){
   if (s.vrij && !mcVrijMag()) return t('Uit: de assistent zoekt niet op internet');
   const fout = mc.fout[s.id] || s.fout;
   if (fout) return t('Niet gelukt: {reden}', { reden: fout });
-  if (s.vrij) return t('Toegestaan: zet het per gesprek aan in de assistent');
+  if (s.vrij) return t('Toegestaan: met Connector, of als je zegt "zoek op internet naar …"');
   if (s.verbonden) return tn(Array.isArray(s.tools) ? s.tools.length : +s.tools || 0, 'Verbonden: één tool', 'Verbonden: {n} tools');
   if (s.soort) return t('Ingelogd, nog niet verbonden');
   return t('Niet verbonden');
@@ -89,7 +89,7 @@ function mcsRender(){
   vb.hidden = wacht || (r.verbonden && !fout && !magNiet);
   vb.textContent = magNiet ? t('Toestaan') : fout ? t('Opnieuw proberen') : r.soort || r.eigen || r.vrij ? t('Verbinden') : t('Inloggen en verbinden');
   $('#mcs-stop').hidden = mc.browser !== r.id;
-  $('#mcs-menu').hidden = magNiet || (!r.verbonden && !r.soort && !r.eigen && !r.vrij);
+  $('#mcs-menu').hidden = magNiet ? !r.soort : !r.verbonden && !r.soort && !r.eigen && !r.vrij;
   // Zoeken: met de gekozen tool, anders de tool die Tools zelf kiest
   const zoekKan = r.zoekKan || [], kan = !!(r.zoek || r.zoekAuto);
   $('#mcs-zoekdeel').hidden = !r.verbonden || magNiet || (!kan && !zoekKan.length);
@@ -137,9 +137,9 @@ window.onMcp = function(j){
 function mcsMenu(){
   const s = mc.s; if (!s) return;
   const acts = [];
-  if (s.verbonden) acts.push([t('Tools opnieuw ophalen'), () => mcsVerbind(s.id), 'refresh']);
+  if (s.verbonden && (!s.vrij || mcVrijMag())) acts.push([t('Tools opnieuw ophalen'), () => mcsVerbind(s.id), 'refresh']);
   if (s.soort) acts.push([t('Uitloggen'), () => mcsUitloggen(s), 'lock']);
-  if (s.vrij) acts.push([t('Niet meer toestaan'), () => { store.set('mcInternet', false); Android.mcpUitloggen(s.id); delete mc.fout[s.id]; mcLaad(); toast(t('De assistent zoekt niet meer op internet')); if (current === 'mcpserver') mcsRender(); }, 'close']);
+  if (s.vrij && mcVrijMag()) acts.push([t('Niet meer toestaan'), () => { store.set('mcInternet', false); if (mc.ai && mc.ai.s.vrij) aiMcpStop(); delete mc.fout[s.id]; mcLaad(); toast(t('De assistent zoekt niet meer op internet')); if (current === 'mcpserver') mcsRender(); }, 'close']);
   if (s.eigen) acts.push([t('Koppeling weghalen'), () => mcsWeg(s), 'trash']);
   openSheet(s.naam, '', acts);
   const sub = $('#sheet-title'); if (sub) sub.setAttribute('translate', 'no');
@@ -353,9 +353,7 @@ function aiMcpFor(q){
   if (mcOud()) return null;
   const s0 = String(q || '').trim().replace(/[?.!]+$/, '');
   if (s0.length < 6) return null;
-  const net = mcLaad().find(s => s.vrij), op = net ? aiMcpOpInternet(s0) : '';
-  if (op) return { srv: net, vraag: op };
-  for (const s of mc.lijst) {
+  for (const s of mcLaad()) {
     if (s.vrij) continue; // "internet" is een gewoon woord: alleen de zinnen van aiMcpOpInternet
     const namen = [s.naam, s.site, String(s.naam || '').replace(/\s+/g, '')].filter(x => x && x.length >= 3).map(reMc);
     if (!namen.length) continue;
@@ -376,16 +374,25 @@ function aiMcpFor(q){
       if (m && m[1] && m[1].trim().length >= 2) return { srv: s, vraag: m[1].trim().slice(0, 500) };
     }
   }
-  return null;
+  const net = mc.lijst.find(s => s.vrij), op = net ? aiMcpOpInternet(s0) : '';
+  return op ? { srv: net, vraag: op } : null;
 }
-/* "Zoek op internet naar …": de zoekvraag, of '' */
+/* "Zoek op internet naar …": de zoekvraag, of ''. Staat "op internet" pas achteraan ("zoek de sms van KPN over storing op
+   internet"), dan kan het ook over je eigen gegevens gaan: noemt de zin iets uit Tools, dan blijft hij op de telefoon. */
 function aiMcpOpInternet(s0){
   /* taal-vast-begin: zinnen die de assistent ontleedt */
-  if (/\b(?:mijn|m'n|my)\s+(?:notities|berichten|mail|gesprekken|gegevens|documenten|agenda|notes|messages|documents|calendar)\b/i.test(s0)) return '';
-  const m = s0.match(/^(?:(?:zoek|kijk)(?:\s+(?:eens|even))?\s+(?:op\s+(?:het\s+)?internet|online)(?:\s+(?:naar|op|over))?|search\s+(?:the\s+(?:web|internet)|online)(?:\s+(?:for|about))?)\s+(.{2,})$/i)
-    || s0.match(/^(?:zoek(?:\s+(?:eens|even))?(?:\s+naar)?|search(?:\s+for)?)\s+(.{2,}?)\s+(?:op\s+(?:het\s+)?internet|online|on\s+the\s+(?:web|internet))$/i);
+  const eigen = "sms(?:'?jes)?|berichten|berichtje|bericht|whatsapp|mails?|e-mails?|gesprek(?:ken)?|oproep(?:en)?|notities?|lijst(?:je|jes|en)?|kluis|document(?:en)?|bestand(?:en)?|foto'?s?|facturen|factuur|bonnetjes?|betaling(?:en)?|afschrift(?:en)?|bank\\w*|rekening(?:en)?|afspra(?:ak|ken)|agenda|contact(?:en|personen)?|wachtwoord(?:en)?|gegevens|opnames?|check-?in|messages?|texts?|notes?|calls?|documents?|files?|photos?|invoices?|appointments?|calendar|contacts?|passwords?|vault|data";
+  const van = '(?:mijn|m\'n|onze|ons|my|our)', net = '(?:op\\s+(?:het\\s+)?(?:internet|web)|online|on\\s+the\\s+(?:web|internet)|on\\s+(?:web|internet))';
+  let m = s0.match(new RegExp('^(?:(?:(?:kun|kan|wil)\\s+je\\s+)?(?:zoek|kijk)?\\s*(?:eens\\s+|even\\s+)?' + net + '\\s*(?:zoeken|kijken)?\\s*(?::|naar|over)\\s*|(?:zoek|kijk)\\s+(?:eens\\s+|even\\s+)?' + net + '\\s+(?:op\\s+)?|search\\s+(?:' + net + '|the\\s+(?:web|internet))\\s*(?::|for|about)?\\s*)(.{2,})$', 'i'));
+  if (m) {
+    const v = m[1].trim();
+    if (/^(?:naar|over|op|for|about)$/i.test(v) || new RegExp('^(?:in|bij|uit|from)\\s|\\b' + van + '\\s+(?:\\w+\\s+)?(?:' + eigen + ')\\b', 'i').test(v)) return '';
+    return v.slice(0, 500);
+  }
+  m = s0.match(new RegExp('^(?:zoek(?:\\s+(?:eens|even))?(?:\\s+naar)?|search(?:\\s+for)?)\\s+(.{2,}?)\\s+' + net + '$', 'i'));
+  if (!m || new RegExp('^(?:in|bij|van|uit|op|from)\\s|\\b(?:' + van + '|' + eigen + ')\\b', 'i').test(m[1])) return '';
   /* taal-vast-eind */
-  return m ? m[1].trim().slice(0, 500) : '';
+  return m[1].trim().slice(0, 500);
 }
 /* ---------- de knop Connector bij het invoerveld: een koppeling of internet voor dit gesprek (keuze van Rene, 22-12-2026) ----------
  * aiChat.kop = het id van de koppeling. Alleen in het geheugen van dit gesprek: een nieuw of opnieuw geopend gesprek begint
@@ -507,6 +514,8 @@ function aiMcpKlaar(p, r, vraag){
     aiMcpLokaal(chat, s.vrij ? t('Zoeken op internet lukte niet: {reden}', { reden }) : r.inloggen ? t('{naam} vraagt je opnieuw in te loggen. Dat doe je bij Instellingen → Koppelingen → MCP-koppelingen.', { naam: s.naam }) : t('Zoeken in {naam} lukte niet: {reden}', { naam: s.naam, reden }), null, v, true);
     return;
   }
+  // Iets anders dan resultaten of "niets gevonden": de dienst antwoordt anders dan Tools verwacht
+  if (s.vrij && !items.length && r.tekst && !/\bno\b[^.]{0,30}\bresults?\b/i.test(r.tekst)) { aiMcpLokaal(chat, t('Zoeken op internet lukte niet: {reden}', { reden: t('Tools begrijpt het antwoord van de zoekdienst niet') }), null, v, true); return; }
   if (!items.length && (!r.tekst || s.vrij)) { aiMcpLokaal(chat, s.vrij ? t('Niets gevonden op internet over "{vraag}".', { vraag }) : t('{naam} vond niets over "{vraag}".', { naam: s.naam, vraag }), null, v); return; }
   if (aiChat !== chat || !aiChatReady()) {
     aiMcpLokaal(chat, lijst() + (aiChatReady() ? '' : '\n\n' + t('Met een taalmodel geeft de assistent er ook een kort antwoord bij.')), mcp, v, true);

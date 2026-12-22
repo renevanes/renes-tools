@@ -81,7 +81,10 @@ function uiShown(name){
   document.addEventListener('pointerdown', () => {
     const a = document.activeElement;
     if (!document.body.classList.contains('tabs-on') || !a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
-    clearTimeout(tm); document.body.classList.add('tabs-wacht');
+    const nav = document.getElementById('tabs');
+    if (nav && nav.getClientRects().length && !document.body.classList.contains('tabs-wacht')) return; // de balk staat er: een tik erop moet gewoon werken
+    document.body.classList.add('tabs-wacht');
+    clearTimeout(tm); tm = setTimeout(() => document.body.classList.remove('tabs-wacht'), 3000); // vangnet, als het loslaten niet gemeld wordt
   }, true);
   document.addEventListener('pointerup', klaar, true);
   document.addEventListener('pointercancel', klaar, true);
