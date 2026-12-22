@@ -1065,6 +1065,9 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
    opnieuw ("Altijd zelf publiceren") en wacht tot er een versie is. Groeit de APK meer dan 10%, dan
    weigert Publiceren: nooit omzeilen, maar Rene vragen Publiceren met de hand te starten met `allow_grow`, met de reden
    van de groei. Dan staan ook de publicaties van anderen stil: zet dat bovenaan je bericht.
+   **Logs en metingen van de emulators** (jobs "telefoontest / …" en "playcontrole / …", met `TotalTime` en "Metingen")
+   en van alle interfacetests (jobs "bouwen / …") staan sinds 19-12-2026 in de runs van Volledige controle, niet meer in
+   Publiceren. Noemt de opdracht van je taak nog Publiceren als plek daarvoor, zoek dan in Volledige controle.
 7. **Te groot voor één sessie:** maak het logische deel af en publiceer dat; zet de rest met een afvinklijst in een
    `openstaand`-issue.
 8. **Altijd een kort bericht aan Rene** aan het eind van de sessie (ook als er niets te doen was), zoals in
