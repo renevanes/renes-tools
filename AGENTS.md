@@ -473,7 +473,7 @@ Gedeelde onderdelen (werking in `kern/web/werking.css` met kleuren uit `kern/web
   (`s-faclev`, `flOpen`), een factuur (`s-facstuk`, `fsToon`) en een ontvanger (`s-facontv`, `foForm`) van Facturen, een bron
   van Toiletten (`s-wcbron`, `wcBronOpen`/`wcBronNieuw`) en een vraag van Check-in (`s-checkined`), Slaappraat-instellingen (`s-sleepset`) en
   Agenda → Synchroniseren (`s-agsync`; ook met `data-kaarttabs`: de template is dan het enige kind van die `<main>`),
-  Vergelijken (`s-pdfcmp`: `cmpLater` vult het scherm en maakt de zoom pas bij het eerste gebruik) en Klembord delen
+  Podcasts → Weergave (`s-podsetweergave`), Vergelijken (`s-pdfcmp`: `cmpLater` vult het scherm en maakt de zoom pas bij het eerste gebruik) en Klembord delen
   (`s-klembord`, `s-klembordset`; `kbRender`/`kbsRender` beginnen met `uiLaterScherm`). Code die
   zo'n scherm bijwerkt zonder dat het open is (de assistent zet een instelling), kijkt eerst of het element er is (`slsRender`, `agsRender`).
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
@@ -566,7 +566,7 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
-10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
+10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676; 22-12-2026: 10.021 met Speler indelen, daarna met `ui-later` bij Podcasts → Weergave ruim eronder) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
 Meldingsgeschiedenis, Nieuws, SMS-backup en E-reader één pagina (`uiPagDeel`, gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de
@@ -2120,6 +2120,22 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   buiten Tools bij de speler aankwamen, ook met het scherm uit, en hoe vaak Android het volume zelf veranderde
   (`FijnVolume.telling`, alleen aantallen). Na Afspelen kijkt de interface een paar
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
+
+## Podcasts: speler indelen
+Wens van Rene (22-12-2026: de indeling van de podcastspeler visueel zelf kiezen; gekozen op een kaart: slepen in de speler
+zelf). `39b-speler-indeling.js` (prefix `pi`), `speler-indeling.css`; openen via ⋯ in de grote speler (`piMenuAct`) of
+Instellingen van Podcasts → Speler indelen (`#ps-r-indeling`, register `podcast.speler`). Alleen de interface.
+- **Indeling** in store `spelerIndeling` (null = standaard; `piSchoon` maakt van alles een geldige): `rijen` (`ctl`, `opts`,
+  `extra`, hooguit `PI_MAX` knoppen; ▶ altijd erin), `blok` (volgorde van hoes, titel, tijdbalk, rijen, volume), `onder` (over
+  deze aflevering, Hierna), `weg` (verborgen onderdelen; een rij verberg je door hem leeg te maken) en `kies` (`PI_KEUS`).
+- **Toepassen**: `piPas(m)` (elke `plRender`, doet alleen iets als de indeling verandert) verplaatst de bestaande knoppen in de
+  DOM; wat niet in een rij staat, staat in `#pl-reserve`. De radio houdt altijd `PI_STD` (met `golive`).
+- **Bewerken** (`piAan`): de speler zelf met een balk en een paneel (Knoppen, Onderdelen, Voorbeelden); slepen met
+  pointer-events (een onderdeel met de vinger na `PI_HOUD` vasthouden: vegen is scrollen; de losse knoppen onderin schuiven
+  opzij), of aantikken en de knoppen in het paneel (liggend staat dat ernaast). De speler doet dan niets (`piKlik` vangt elke klik); speelt er
+  niets, dan een voorbeeld (`piModel`). Elke wijziging geldt meteen, met Ongedaan maken.
+- Nieuwe knop = `PI_EL`, `piNaam`, `piKan` (kan een oudere app of de Play-versie hem niet, dan niet aanbieden), een regel in `PI_NIEUW` (`piEl` maakt het element pas als het nodig is), de stand in `piKnoppen` en de test. Een knop
+  van de speler zoek je op zijn id, nooit op zijn plek in een rij. Test: `tests/ui/speler-indelen.test.js`.
 
 ## Podcasts: herhalen
 Wens van Rene (14-12-2026, keuzes met kaarten; dezelfde dag uitgebreid). **Herhalen** (`#pl-herhaal` in de rij onder de knoppen
