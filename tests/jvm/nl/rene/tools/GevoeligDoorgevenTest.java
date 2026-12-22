@@ -57,6 +57,10 @@ public class GevoeligDoorgevenTest {
         GevoeligDoorgeven.zet(K, "gebruiker", "a", () -> { throw new IllegalStateException(); }, nu);
         check(GevoeligDoorgeven.neem(K, nu) == null && GevoeligDoorgeven.kijk(K, nu) == null, "fout bij maken: niets en weg");
 
+        // Tekens die de richting van tekst omdraaien gaan uit de titel
+        GevoeligDoorgeven.zet(K, "gebruiker", "Bank\u202Eknab", () -> "x", nu);
+        check("Bank knab".equals(GevoeligDoorgeven.kijk(K, nu).titel), "richtingstekens weg");
+
         // Lange titel ingekort
         StringBuilder lang = new StringBuilder();
         for (int j = 0; j < 200; j++) lang.append('a');

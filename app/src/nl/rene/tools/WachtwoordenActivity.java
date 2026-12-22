@@ -2000,7 +2000,7 @@ public final class WachtwoordenActivity extends Activity {
 
     /** Kan dit item naar de browser: Klembord delen bestaat in deze versie en er is een veld om te sturen. */
     private boolean naarBrowserKan(WachtwoordKluis.Item i) {
-        return PlayPolicy.allows(this, "klembord") && (!i.gebruiker.isEmpty() || !i.wachtwoord.isEmpty() || Totp.lees(i.totp) != null);
+        return PlayPolicy.allows(this, "klembord") && Modules.aan(this, "klembord") && (!i.gebruiker.isEmpty() || !i.wachtwoord.isEmpty() || Totp.lees(i.totp) != null);
     }
 
     /** Kiezen welk veld naar de browser gaat (één veld = meteen). Het veld gaat alleen in het geheugen naar Klembord delen
@@ -2029,7 +2029,10 @@ public final class WachtwoordenActivity extends Activity {
         }
         if (!GevoeligDoorgeven.zet(GevoeligDoorgeven.KLEMBORD, soort, i.titel, w, SystemClock.elapsedRealtime())) return;
         App.log(this, "WACHTWOORDEN", "naar de browser klaargezet");
-        // Tools (singleTask) komt naar voren en dit venster sluit: daarmee is ook de kluis weer dicht
+        // Ook als Klembord delen nooit opengaat (slot geweigerd, openen mislukt): na de geldigheidstijd echt uit het geheugen
+        new Handler(Looper.getMainLooper()).postDelayed(
+                () -> GevoeligDoorgeven.kijk(GevoeligDoorgeven.KLEMBORD, SystemClock.elapsedRealtime()), GevoeligDoorgeven.GELDIG_MS + 1000);
+        // Tools (singleTask) komt naar voren; dit venster gaat uit beeld en dus op slot
         try { startActivity(new Intent(this, MainActivity.class).putExtra("open", "klembord-ww").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
         catch (Exception e) { GevoeligDoorgeven.wis(GevoeligDoorgeven.KLEMBORD); toast(tr("Klembord delen openen lukte niet.", "Could not open Clipboard sharing.")); }
     }

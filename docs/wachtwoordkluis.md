@@ -136,5 +136,5 @@ Op een item (en bij lang drukken op een rij) staat **Naar de browser sturen**. K
 de 2FA-code; Tools opent dan Klembord delen. Koppel daar met de pagina op je computer (QR-code scannen) en tik op
 **Versturen**: na de vraag of de pagina dezelfde controlecode toont, gaat het veld versleuteld en als gevoelige tekst naar
 die browser. Het gaat niet via het klembord van de telefoon. Een 2FA-code wordt pas bij versturen gemaakt, zodat hij nog
-geldig is. Wat klaarstaat blijft hooguit drie minuten in het geheugen en is weg zodra je Klembord delen verlaat of op
+geldig is. Wat klaarstaat blijft hooguit vijf minuten in het geheugen en is weg zodra je Klembord delen verlaat of op
 **Niet versturen** tikt.

@@ -13,7 +13,7 @@ const path = require('path');
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    const zet = (soort, tekst, titel) => pg.evaluate(([s, x, ti]) => { Android._kbInit().klaar = { soort: s, titel: ti, tekst: x, tot: Date.now() + 180000 }; }, [soort, tekst, titel]);
+    const zet = (soort, tekst, titel) => pg.evaluate(([s, x, ti]) => { Android._kbInit().klaar = { soort: s, titel: ti, tekst: x, tot: Date.now() + 300000 }; }, [soort, tekst, titel]);
 
     // Vanuit de manager: openTool('klembord-ww'), nog geen sessie
     await zet('wachtwoord', 'Geheim-123!', '<b>Mijn bank</b>');
@@ -25,6 +25,7 @@ const path = require('path');
     ok(await pg.evaluate(() => document.querySelector('#kb-klaar-wat span').getAttribute('translate') === 'no'), 'titel niet vertaald');
     ok(!(await pg.evaluate(() => document.getElementById('s-klembord').textContent.includes('Geheim-123!'))), 'het wachtwoord zelf staat nergens op het scherm');
     ok(!(await pg.isVisible('#kb-klaar-stuur')) && /Koppel eerst/.test(await pg.textContent('#kb-klaar-hint')), 'zonder sessie: nog niet versturen');
+    ok(/Staat nog 5 min klaar/.test(await pg.textContent('#kb-klaar-hint')), 'de tijd die het nog klaarstaat');
     ok(await pg.evaluate(() => document.querySelectorAll('#s-klembord .big:not(.tonal):not(.ghost)').length <= 1), 'hooguit één hoofdknop');
 
     // Koppelen (via internet, de pagina nagebootst), nog niet verbonden

@@ -204,7 +204,7 @@ public class KlembordBridge extends FeatureBridge {
             String tekst = GevoeligDoorgeven.neem(GevoeligDoorgeven.KLEMBORD, SystemClock.elapsedRealtime());
             if (tekst == null) return "{\"ok\":false,\"fout\":\"verlopen\"}";
             String r = stuur(tekst, true);
-            if (r.contains("\"ok\":true")) App.log(ctx, "KLEMBORD", "uit de wachtwoordmanager verstuurd");
+            if (new JSONObject(r).optBoolean("ok")) App.log(ctx, "KLEMBORD", "uit de wachtwoordmanager verstuurd");
             return r;
         } catch (Exception e) { return "{\"ok\":false,\"fout\":\"verlopen\"}"; }
     }

@@ -5,13 +5,14 @@ package nl.rene.tools;
  * (#94, 22-12-2026): vanuit de wachtwoordmanager naar Klembord delen, zonder het klembord van Android en zonder dat de tekst
  * door de WebView gaat. Alleen in het geheugen, voor één doel, hooguit één keer en hooguit {@link #GELDIG_MS}. De waarde
  * wordt pas bij het nemen gemaakt, zodat een 2FA-code dan nog vers is. Hooguit één tegelijk: een nieuwe vervangt de oude.
- * Zuiver (de tijd komt van buiten): GevoeligDoorgevenTest.
+ * Zuiver (de tijd komt van buiten): GevoeligDoorgevenTest. Te oud wissen gebeurt bij elke aanroep; de wachtwoordmanager zet
+ * daarnaast een wekker (kijk na GELDIG_MS), zodat het ook weg is als niemand meer kijkt.
  */
 final class GevoeligDoorgeven {
     private GevoeligDoorgeven() { }
 
     /** Tijd om met de pagina te koppelen (QR-code scannen) en daarna te versturen. */
-    static final long GELDIG_MS = 180_000;
+    static final long GELDIG_MS = 300_000;
     /** Het doel Klembord delen (de wachtwoordmanager zet klaar, KlembordBridge neemt). */
     static final String KLEMBORD = "klembord";
     static final String[] SOORTEN = {"gebruiker", "wachtwoord", "code"};
@@ -36,7 +37,7 @@ final class GevoeligDoorgeven {
     /** Zet iets klaar voor doel (bijv. "klembord"); nu = SystemClock.elapsedRealtime(). False bij een onbekende soort. */
     static synchronized boolean zet(String doel, String soort, String titel, Waarde w, long nu) {
         if (doel == null || doel.isEmpty() || !soortOk(soort) || w == null || nu <= 0) return false;
-        String t = titel == null ? "" : titel.replaceAll("[\\p{Cntrl}]", " ").trim();
+        String t = titel == null ? "" : titel.replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim();
         if (t.length() > MAX_TITEL) t = t.substring(0, MAX_TITEL - 1) + "…";
         GevoeligDoorgeven.doel = doel; GevoeligDoorgeven.soort = soort; GevoeligDoorgeven.titel = t;
         waarde = w; tijd = nu;

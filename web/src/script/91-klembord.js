@@ -393,9 +393,14 @@ function kbKlaarRender(){
   wat.append(t('Klaar om naar de browser te sturen: {soort}', { soort: t(KB_KLAAR_SOORT[k.soort]) }));
   if (k.titel) { const n = document.createElement('span'); n.setAttribute('translate', 'no'); n.textContent = ' · ' + k.titel; wat.appendChild(n); }
   const klaar = !!(st.actief && st.verbonden);
-  $('#kb-klaar-hint').textContent = !st.actief ? t('Koppel eerst met de pagina op je computer. Daarna kun je het versturen.')
-    : !klaar ? t('Wacht tot de pagina verbonden is.') : t('Het gaat als gevoelige tekst: op de pagina verborgen tot je het toont.');
+  const min = Math.max(1, Math.ceil((+k.over || 0) / 60000));
+  $('#kb-klaar-hint').textContent = (!st.actief ? t('Koppel eerst met de pagina op je computer. Daarna kun je het versturen.')
+    : !klaar ? t('Wacht tot de pagina verbonden is.') : t('Het gaat als gevoelige tekst: op de pagina verborgen tot je het toont.'))
+    + ' ' + t('Staat nog {min} min klaar.', { min });
   $('#kb-klaar-stuur').hidden = !klaar;
+  // Elke halve minuut de tijd bijwerken, en weg zodra het verlopen is (ook zonder sessie: dan loopt kbKlok niet)
+  clearTimeout(kb.klaarKlok);
+  kb.klaarKlok = setTimeout(() => { if (current === 'klembord') kbKlaarRender(); }, Math.min(30000, (+k.over || 0) + 500));
 }
 function kbKlaarToon(){
   if (current !== 'klembord') return;
