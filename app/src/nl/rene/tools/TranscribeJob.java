@@ -76,12 +76,12 @@ public class TranscribeJob extends JobService {
             schedule(ctx, false);
             return false;
         }
-        new Thread(() -> {
+        new Thread(App.veilig(() -> {
             try { draai(ctx); } finally {
                 try { jobFinished(params, false); } catch (Exception ignored) { }
                 schedule(ctx, false);
             }
-        }, "transcribe-auto").start();
+        }), "transcribe-auto").start();
         return true;
     }
 
