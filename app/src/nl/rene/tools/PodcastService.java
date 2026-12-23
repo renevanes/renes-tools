@@ -214,15 +214,15 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     static final class NoisyReceiver extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             PodcastService s = inst;
-            if (s != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) s.handle(PAUSE, "vanzelf"); // geen teken van wakker zijn
+            if (s != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) s.pauzeVanBuiten(PauzeBron.vanUitgang(s.am), "vanzelf"); // geen teken van wakker zijn
         }
     }
 
     /** Vergrendelscherm, koptelefoon, auto: vooruit/volgende = 30 s verder, terug/vorige = 15 s terug. */
     static final class SessionCallback extends MediaSession.Callback {
         @Override public void onPlay() { PodcastService s = inst; if (s != null) s.handle(RESUME, null); }
-        @Override public void onPause() { PodcastService s = inst; if (s != null) s.handle(PAUSE, null); }
-        @Override public void onStop() { PodcastService s = inst; if (s != null) s.handle(LOS, null); }
+        @Override public void onPause() { PodcastService s = inst; if (s != null) s.pauzeVanBuiten(PauzeBron.vanSessie(s, s.session), null); }
+        @Override public void onStop() { PodcastService s = inst; if (s != null && !s.stopTeltNiet(PauzeBron.vanSessie(s, s.session))) s.handle(LOS, null); }
         @Override public void onSeekTo(long p) { PodcastService s = inst; if (s != null) s.handle(SEEK, String.valueOf(p)); }
         @Override public void onFastForward() { PodcastService s = inst; if (s != null) s.handle(SKIP, String.valueOf(spoelV)); }
         @Override public void onSkipToNext() { onFastForward(); }
@@ -241,7 +241,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                         pendingTap = () -> {
                             pendingTap = null;
                             PodcastService t = inst;
-                            if (t != null) t.handle("playing".equals(status) || "connecting".equals(status) ? PAUSE : RESUME, null);
+                            if (t == null) return;
+                            if ("playing".equals(status) || "connecting".equals(status)) t.pauzeVanBuiten(PauzeBron.KNOP, null); else t.handle(RESUME, null);
                         };
                         s.h.postDelayed(pendingTap, android.view.ViewConfiguration.getDoubleTapTimeout());
                     }
@@ -301,6 +302,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (start) startFg(); // na startForegroundService verplicht (alleen afspelen gaat zo)
         if (start && stopPending) { stopPending = false; stopAll(); return START_NOT_STICKY; }
         if (a == null) { if (player == null) stopAll(); return START_NOT_STICKY; }
+        if (PAUSE.equals(a) && bel != null && bel.inOproep()) App.log(this, "PODCAST", PauzeBron.regel(PauzeBron.TOOLS, true, DoorBellen.NEE));
         handle(a, x);
         // Een knop uit een oude melding terwijl er niets speelt: niet als lege voorgrondservice blijven hangen
         if (!start && player == null && !foreground && !"paused".equals(status)) stopSelfResult(startId);
@@ -713,12 +715,43 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             return true;
         }
         @Override public void geenBel(boolean permanent) {
-            if (speelt()) { s.pause(!permanent); if (permanent) s.langKlaar(); }
+            if (speelt()) { App.log(s, "PODCAST", PauzeBron.geluid(permanent, false)); s.pause(!permanent); if (permanent) s.langKlaar(); }
             else if (permanent && wacht()) s.pause(false); // het geluid bleef bezet: gewoon gepauzeerd
         }
         @Override public boolean vraag() { return s.requestFocus(); }
         @Override public void volume() { s.setVolume(s.vol); }
+        @Override public void houdSpelend() {
+            MediaPlayer p = s.player;
+            if (p == null || !s.prepared || !"playing".equals(status) || s.buffering || s.sk.busy()) return;
+            try {
+                if (p.isPlaying() || s.dur <= 0 || p.getCurrentPosition() > s.dur - 3000) return; // aan het einde: gewoon afgelopen
+                p.start(); s.applySpeed();
+                App.log(s, "PODCAST", "speler stilgezet tijdens bellen: weer gestart");
+            } catch (Exception ignored) { }
+        }
         @Override public void knoppen() { if (s.fv != null) s.fv.kijk(); }
+    }
+
+    /** Een pauze van buiten Tools (PauzeBron): tijdens een oproep telt die niet als doorspelen aan staat. */
+    private void pauzeVanBuiten(String bron, String x) {
+        boolean speelt = "playing".equals(status) || "connecting".equals(status);
+        boolean bellen = bel != null && bel.inOproep();
+        int b = bel == null || PauzeBron.zelf(bron) ? DoorBellen.NEE : bel.buiten();
+        if (speelt || bellen) App.log(this, "PODCAST", PauzeBron.regel(bron, bellen, b));
+        if (b == DoorBellen.SPEEL_DOOR) return;
+        if (b == DoorBellen.PAUZE) { // komt er een oproep, dan gaat hij vanzelf verder
+            pause(true);
+            if (!"vanzelf".equals(x) && !bellen) { PodcastWakker.teken(this); langKlaar(); saveNow(true, false); } // zoals bij zelf pauzeren
+            return;
+        }
+        handle(PAUSE, x);
+    }
+
+    /** Stoppen van buiten tijdens een oproep: net als een pauze telt dat niet als doorspelen (of straks verder) aan staat. */
+    private boolean stopTeltNiet(String bron) {
+        if (bel == null || PauzeBron.zelf(bron) || !bel.inOproep()) return false;
+        pauzeVanBuiten(bron, "vanzelf");
+        return true;
     }
 
     /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */
@@ -1250,6 +1283,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         int b = speelt && bel != null && (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
                 ? bel.verlies(change == AudioManager.AUDIOFOCUS_LOSS) : DoorBellen.NEE;
         if (b == DoorBellen.SPEEL_DOOR) return;
+        if (speelt && change != AudioManager.AUDIOFOCUS_GAIN) App.log(this, "PODCAST", PauzeBron.geluid(change == AudioManager.AUDIOFOCUS_LOSS, bel != null && bel.inOproep()));
         if (b == DoorBellen.PAUZE) { pause(true); return; } // mag niet door tijdens deze oproep: pauzeren, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
             if (!speelt && bel != null && bel.blijftWachten()) return; // gepauzeerd voor een oproep: daarna gewoon verder

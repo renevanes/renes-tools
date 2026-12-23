@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Telefoontest, onderdeel bellen: speelt de podcastspeler door als er gebeld wordt (DoorBellen)? Start een aflevering, laat de
 # emulator overgaan, neemt op en hangt op, en kijkt elke halve seconde of de speler speelt en of Android hem op stil zet.
-# Drie rondes: alles aan (mag nooit onderbreken), alles uit (pauzeert en gaat daarna verder) en starten midden in een gesprek.
+# Rondes: alles aan (mag nooit onderbreken), alles uit (pauzeert en gaat daarna verder), starten midden in een gesprek, en een
+# pauze van buiten, zoals een oortje of de telefoon zelf die stuurt: tijdens bellen telt die niet, vlak voor een oproep gaat hij
+# vanzelf verder en zonder oproep blijft hij gepauzeerd.
 # Alleen vastleggen (regels in het metingenbestand): dit laat de telefoontest nooit falen. Heeft root nodig.
 #
 #   tests/telefoon/bellen.sh <pakket> <uitmap> <metingenbestand>
@@ -114,5 +116,17 @@ keuzes '{}'; start_ e00000000000000b2; wacht && oproep
 RONDE=starten-in-gesprek
 keuzes '{"start":true}'; gsm call; sleep 1; gsm accept; sleep 1; start_ e00000000000000b3; wacht && volg "in gesprek" 4
 gsm cancel; sleep 2; volg "opgehangen" 2
+RONDE=pauze-van-buiten
+pauzeer() { sh_ cmd media_session dispatch pause >/dev/null || sh_ input keyevent 127 >/dev/null; }
+keuzes '{"over":true,"gesprek":true}'; start_ e00000000000000b4
+if wacht; then
+  gsm call; sleep 2; pauzeer; sleep 1; volg "pauze terwijl het belt" 3
+  gsm accept; sleep 2; pauzeer; sleep 1; volg "pauze in gesprek" 3
+  gsm cancel; sleep 3; volg "opgehangen" 2
+  pauzeer; sleep 0.5; gsm call; sleep 3; volg "pauze vlak voor de oproep" 3
+  gsm cancel; sleep 3
+  pauzeer; sleep 4; volg "pauze zonder oproep (hoort 0 te zijn)" 2
+  sh_ "grep -h '^pauze' /data/data/$PKG/files/crash.log" | sort | uniq -c | while read -r r; do meet "bellen, logboek: $r"; done
+fi
 keuzes '{}'; KLAAR=1
 exit 0

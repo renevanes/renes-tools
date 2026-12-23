@@ -184,15 +184,15 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     static final class NoisyReceiver extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             RadioService s = inst;
-            if (s != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) s.handle(PAUSE, null);
+            if (s != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) s.pauzeVanBuiten(PauzeBron.vanUitgang(s.am));
         }
     }
 
     /** Knoppen op het vergrendelscherm, de koptelefoon en in de melding (via de MediaSession). */
     static final class SessionCallback extends MediaSession.Callback {
         @Override public void onPlay() { RadioService s = inst; if (s != null) { alarm = false; s.startCmd(RESUME, null); } }
-        @Override public void onPause() { RadioService s = inst; if (s != null) s.handle(PAUSE, null); }
-        @Override public void onStop() { RadioService s = inst; if (s != null) s.handle(STOP, null); }
+        @Override public void onPause() { RadioService s = inst; if (s != null) s.pauzeVanBuiten(PauzeBron.vanSessie(s, s.session)); }
+        @Override public void onStop() { RadioService s = inst; if (s != null && !s.stopTeltNiet(PauzeBron.vanSessie(s, s.session))) s.handle(STOP, null); }
         @Override public void onPlayFromMediaId(String id, android.os.Bundle extras) { RadioService s = inst; if (s != null) s.playMedia(id); }
         @Override public void onSkipToNext() { RadioService s = inst; if (s != null) s.skip(1); }
         @Override public void onSkipToPrevious() { RadioService s = inst; if (s != null) s.skip(-1); }
@@ -351,6 +351,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
                 alarmWl.acquire(120_000L);
             }
         }
+        if (PAUSE.equals(a) && bel != null && bel.inOproep()) App.log(this, "RADIO", PauzeBron.regel(PauzeBron.TOOLS, true, DoorBellen.NEE));
         handle(a, x);
         return START_NOT_STICKY;
     }
@@ -485,12 +486,36 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         }
         @Override public void geenBel(boolean permanent) {
             if (!speelt() && !(permanent && wacht())) return;
+            if (speelt()) App.log(s, "RADIO", PauzeBron.geluid(permanent, false));
             s.pausedByFocus = !permanent;
             if (permanent) s.pause(); else s.interrupt();
         }
         @Override public boolean vraag() { return s.requestFocus(); }
         @Override public void volume() { s.applyVolume(); }
+        @Override public void houdSpelend() {
+            MediaPlayer p = s.player;
+            if (p == null || !"playing".equals(status)) return;
+            try { if (p.isPlaying()) return; p.start(); App.log(s, "RADIO", "speler stilgezet tijdens bellen: weer gestart"); } catch (Exception ignored) { }
+        }
         @Override public void knoppen() { if (s.fv != null) s.fv.kijk(); }
+    }
+
+    /** Een pauze van buiten Tools (PauzeBron): tijdens een oproep telt die niet als doorspelen aan staat. */
+    private void pauzeVanBuiten(String bron) {
+        boolean speelt = "playing".equals(status) || "connecting".equals(status);
+        boolean bellen = bel != null && !alarm && bel.inOproep();
+        int b = bel == null || alarm || PauzeBron.zelf(bron) ? DoorBellen.NEE : bel.buiten();
+        if (speelt || bellen) App.log(this, "RADIO", PauzeBron.regel(bron, bellen, b));
+        if (b == DoorBellen.SPEEL_DOOR) return;
+        if (b == DoorBellen.PAUZE) { pausedByFocus = true; interrupt(); return; } // komt er een oproep, dan gaat hij vanzelf verder
+        handle(PAUSE, null);
+    }
+
+    /** Stoppen van buiten tijdens een oproep: net als een pauze telt dat niet als doorspelen (of straks verder) aan staat. */
+    private boolean stopTeltNiet(String bron) {
+        if (bel == null || alarm || PauzeBron.zelf(bron) || !bel.inOproep()) return false;
+        pauzeVanBuiten(bron);
+        return true;
     }
 
     /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */
@@ -535,6 +560,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         int b = (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) && speelt && !alarm && bel != null
                 ? bel.verlies(change == AudioManager.AUDIOFOCUS_LOSS) : DoorBellen.NEE; // doorspelen bij bellen
         if (b == DoorBellen.SPEEL_DOOR) { nietZachter(); return; } // een oude "even zachter" is voorbij; er komt misschien geen GAIN meer
+        if (speelt && (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)) App.log(this, "RADIO", PauzeBron.geluid(change == AudioManager.AUDIOFOCUS_LOSS, bel != null && bel.inOproep()));
         if (b == DoorBellen.PAUZE) { pausedByFocus = true; interrupt(); nietZachter(); return; } // mag niet door tijdens deze oproep: onderbreken, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
             if (!speelt && !alarm && bel != null && bel.blijftWachten()) return; // onderbroken voor een oproep: daarna gewoon verder

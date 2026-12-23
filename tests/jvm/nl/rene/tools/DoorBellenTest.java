@@ -89,7 +89,24 @@ public class DoorBellenTest {
         check(GEBRUIK == android.media.AudioAttributes.USAGE_UNKNOWN, "het soort gebruik dat Android niet dempt");
         String pod = bron("PodcastService"), rad = bron("RadioService");
         check(pod.contains("setUsage(DoorBellen.GEBRUIK)") && rad.contains("AudioAttributes.USAGE_ALARM : DoorBellen.GEBRUIK"), "podcast en radio spelen zo; de wekker blijft een wekker");
-        check(!bron("DoorBellen").contains("App.log("), "niets over oproepen in het logboek");
+        check(!bron("DoorBellen").contains("App.log("), "het volgen van een oproep zet zelf niets in het logboek");
+
+        // Een pauze van buiten: wie gaf hem?
+        String ik = "nl.rene.tools";
+        check(PauzeBron.van(ik, ik).equals(PauzeBron.TOOLS) && PauzeBron.van("com.android.systemui", ik).equals(PauzeBron.MELDING)
+                && PauzeBron.van("com.google.android.projection.gearhead", ik).equals(PauzeBron.AUTO), "Tools, de melding en het autoscherm");
+        check(PauzeBron.van("com.android.bluetooth", ik).equals(PauzeBron.BLUETOOTH) && PauzeBron.van("com.google.android.bluetooth", ik).equals(PauzeBron.BLUETOOTH), "bluetooth");
+        check(PauzeBron.van("com.android.incallui", ik).equals(PauzeBron.TELEFOON) && PauzeBron.van("com.google.android.dialer", ik).equals(PauzeBron.TELEFOON)
+                && PauzeBron.van("com.android.phone", ik).equals(PauzeBron.TELEFOON), "de bel-app");
+        check(PauzeBron.van("android", ik).equals(PauzeBron.SYSTEEM) && PauzeBron.van("com.oplus.audio", ik).equals(PauzeBron.SYSTEEM)
+                && PauzeBron.van("org.voorbeeld.app", ik).equals(PauzeBron.ANDERS) && PauzeBron.van(null, ik).equals(PauzeBron.ONBEKEND), "systeem, een andere app en onbekend");
+        for (String q : new String[]{PauzeBron.TOOLS, PauzeBron.MELDING, PauzeBron.AUTO, PauzeBron.ASSISTENT, PauzeBron.KNOP, PauzeBron.LOSGEKOPPELD}) check(PauzeBron.zelf(q), "altijd pauzeren: " + q);
+        for (String q : new String[]{PauzeBron.BLUETOOTH, PauzeBron.TELEFOON, PauzeBron.SYSTEEM, PauzeBron.ANDERS, PauzeBron.ONBEKEND, PauzeBron.UITGANG}) check(!PauzeBron.zelf(q), "telt niet tijdens bellen: " + q);
+        check(PauzeBron.opOor(8) && PauzeBron.opOor(7) && PauzeBron.opOor(3) && PauzeBron.opOor(26) && !PauzeBron.opOor(2) && !PauzeBron.opOor(1), "oortje of koptelefoon, niet de luidspreker of het telefoonoortje");
+        check(PauzeBron.regel(PauzeBron.BLUETOOTH, true, SPEEL_DOOR).equals("pauze van buiten: bluetooth, tijdens bellen, telt niet")
+                && PauzeBron.regel(PauzeBron.SYSTEEM, false, PAUZE).equals("pauze van buiten: systeem, even wachten op een oproep")
+                && PauzeBron.geluid(true, false).equals("pauze: geluid kwijt (helemaal)"), "vaste woorden in het logboek, geen namen van apps");
+        for (String b : new String[]{pod, rad}) check(b.contains("s.pauzeVanBuiten(PauzeBron.vanSessie(") && b.contains("s.pauzeVanBuiten(PauzeBron.vanUitgang(") && b.contains("s.stopTeltNiet("), "elke pauze van buiten gaat langs DoorBellen.buiten");
 
         System.out.println(fails == 0 ? "OK" : fails + " fout(en)");
         System.exit(fails == 0 ? 0 : 1);
