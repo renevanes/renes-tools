@@ -177,7 +177,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
   achtergrond samen in één regel. Tussen haken staat wat Android zelf noemt (`toelichting`: alleen losse woorden van letters). De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
   **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
-  MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
+  MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel (met het scherm, `Android.schermNu`, en of de
+  brug bezig was, met de plek in de code), en blijft dat zo terwijl het venster de
   focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
   venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,
   `beeldKijk`) kijkt de app of er binnen `BEELD_WACHT_MS` een beeld komt; zo niet en reageert de pagina wel (dus niet

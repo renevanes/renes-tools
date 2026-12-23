@@ -63,6 +63,7 @@ function show(name){
   }
   if (typeof plIsOpen !== 'undefined' && plIsOpen) plClose(); // naar een ander scherm: de speler verkleint
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
+  if (Android.schermNu) Android.schermNu(name); // alleen voor het logboek als de weergave vastloopt
   const current_prev = current;
   if (current_prev==='idcopy' && name!=='idcopy') idCopyLeave();
   if (name==='idcopy') idCopyEnter();

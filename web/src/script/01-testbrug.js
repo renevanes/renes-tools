@@ -2443,6 +2443,7 @@ if (!window.Android) window.Android = (function(){
     webStoreSave(j){ this._webStore = j; }, webStorePending(){ return ''; },
     _idc:{count:0,revision:'',secure:false,saved:null,cleared:0},
     _sa:{idkopie:false,stamgegevens:false,bank:false},
+    schermNu(naam){this._scherm=naam;},
     schermafdruk(){return JSON.stringify(this._sa);},
     schermafdrukZet(soort,aan){if(!(soort in this._sa))return false;this._sa[soort]=!!aan;return true;},
     idCopySecure(on,session){this._idc.secure=on;this._idc.session=session;},
