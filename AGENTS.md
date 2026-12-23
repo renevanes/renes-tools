@@ -564,7 +564,8 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 
 **Prestaties: grenzen** (taak Prestaties en stabiliteit; logboek in het issue "Prestaties en stabiliteit: logboek").
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
-`web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
+`web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB; 23-12-2026: 4,01 MB,
+daarna 3,94 MB doordat `web-samenvoegen.py` regels die alleen `//`-commentaar zijn leeg meegeeft) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
 10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676; 22-12-2026: 10.021 met Speler indelen, daarna met `ui-later` bij Podcasts → Weergave ruim eronder) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
 Meldingsgeschiedenis, Nieuws, SMS-backup en E-reader één pagina (`uiPagDeel`, gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
@@ -2347,7 +2348,7 @@ geëxporteerd). Niet in de Play-versie.
 
 ## Bestanden (bestandsbrowser)
 Wens van Rene (18-12-2026: "Voeg een bestand browser toe"; keuzes met kaarten: bladeren, openen én beheren, en verwijderen
-eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestanden`, `s-bestandenprul`, `s-bestandenset`
+eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestanden`, `s-bestandenprul`, `s-bestandenruimte`, `s-bestandenset`
 (`58-bestanden.html`, `90-bestanden.js`, prefix `bs`/`bsp`/`bss`, `bestanden.css`); Java `Bestanden` (zuiver,
 `BestandenTest`) en `BestandenBridge`. Niet in de Play-versie (`PlayPolicy` `bestanden`); vraagt Toegang tot alle bestanden
 (`MANAGE_EXTERNAL_STORAGE`, die de app al had; `bestandenToegang`).
@@ -2387,6 +2388,17 @@ eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestande
   `EXTRA_REEKS` (alleen met een b/-adres van de app zelf) en toont pijlen links en rechts en vegen op een niet vergrote
   foto (`PdfView.setVeeg`, `Host.onSwipe`); elke stap een nieuw `Bron.bestand` (`BestandenBridge.reeksUri`). Een weggehaalde
   foto slaat hij over.
+- **Ruimte vrijmaken** (keuze van Rene, 23-12-2026; scherm `s-bestandenruimte`, `90b-bestanden-ruimte.js`, prefix `bsr`; Java
+  `BestandenRuimte`, zuiver, `BestandenRuimteTest`; brug `bestandenRuimte*`): één ronde langs alle opslag (met Stoppen, begrensd in
+  tijd en aantal) geeft de tabbladen Groot (`MAX_GROOT`), Dubbel (zelfde grootte, dan begin en eind, dan de hele SHA-256), Oud
+  (Downloads en de media van berichtenapps, `oudeMap`, leeftijd `MAANDEN`) en Tools (wat Tools zelf gebruikt, `onderdeel`, met een
+  weg naar de tool, `bsrDelen`). Niet in `Android/data` en `Android/obb`, de prullenbak, de backup-map en `Versleuteld/Grote
+  bestanden` (`mag`), niet door links. De ronde staat alleen in het geheugen van Java; de interface noemt een bestand met zijn
+  nummer (`nr` van de ronde + `i`). Vóór het weghalen kijkt `bestand` of het nog precies zo staat (grootte en datum), en van
+  dubbele bestanden blijft er altijd één (`dubbelWeg`; welke: `bsrHoud`, instelling `ruimteHoud`). Altijd eerst een vraag met
+  aantal en grootte; naar de prullenbak als die aan staat (vanaf `SAMEN_VANAF` bestanden één regel, veld `samen`, die ook in één
+  keer terug kan: `samenNaarPrul`/`samenTerug`), en het scherm zegt dat de ruimte pas na leegmaken vrijkomt. Instellingen
+  `ruimteHoud`, `ruimteMin` en `ruimteMaanden` in store `bestanden`. Test: `tests/ui/bestanden-ruimte.test.js`.
 - Namen van bestanden en mappen zijn gegevens: DOM met `textContent` en `translate="no"`. Logsoort `BESTANDEN` alleen
   aantallen en vaste woorden, nooit namen of paden.
 - Tests: `tests/ui/bestanden.test.js`, `tests/ui/bestanden-zoeken.test.js`; Java: `BestandenTest`.

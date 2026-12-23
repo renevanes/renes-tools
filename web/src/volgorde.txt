@@ -242,6 +242,7 @@ script/87-mcp.js
 script/88-bezig.js
 script/89-melden.js
 script/90-bestanden.js
+script/90b-bestanden-ruimte.js
 script/91-klembord.js
 script/92-toepassingen.js
 script/29-start.js

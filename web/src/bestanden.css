@@ -1,5 +1,5 @@
 /* Bestanden: plekken, het pad, de lijst met mappen en bestanden en de balk onderin. Alleen kleurrollen. */
-#s-bestanden [hidden], #s-bestandenprul [hidden], #s-bestandenset [hidden]{display:none!important}
+#s-bestanden [hidden], #s-bestandenprul [hidden], #s-bestandenset [hidden], #s-bestandenruimte [hidden]{display:none!important}
 .bs-kop{font-size:15px;margin:16px 0 8px}
 .bs-pad{display:flex;align-items:center;gap:2px;overflow-x:auto;white-space:nowrap;margin:0 0 8px;scrollbar-width:none}
 .bs-pad::-webkit-scrollbar{display:none}
@@ -34,3 +34,13 @@
 .bs-onderknoppen{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bs-onderknoppen .mini{min-height:44px}
 .bs-na::before{content:" · "}
+/* Ruimte vrijmaken */
+.bsr-stand,.bsr-kop{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.bsr-stand .note,.bsr-kop .hint{flex:1;min-width:0;margin:0}
+.bsr-kop{justify-content:space-between;margin-top:10px}.bsr-kop .mini{min-height:44px}
+#bsr-tabs{margin-bottom:10px}
+#s-bestandenruimte .bs-tx b,#s-bestandenruimte .bs-tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bsr-maanden{margin-bottom:12px}
+#bsr-oud .strow,#bsr-tools .strow{width:100%}
+.bsr-prul{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 8px 8px 16px}.bsr-prul p{flex:1;margin:0}.bsr-prul .mini{min-height:44px;flex:none}
+#bsr-stop{margin-top:14px}

@@ -12,12 +12,14 @@
   "web": [
     "bestanden.css",
     "schermen/58-bestanden.html",
-    "script/90-bestanden.js"
+    "script/90-bestanden.js",
+    "script/90b-bestanden-ruimte.js"
   ],
   "java": [
     "Bestanden",
     "BestandenBridge",
-    "BestandenHaak"
+    "BestandenHaak",
+    "BestandenRuimte"
   ],
   "haak": "BestandenHaak",
   "play": false

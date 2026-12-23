@@ -339,6 +339,8 @@ async function htmlScan(){
     const res = await pg.evaluate(parts => parts.map(([name, html]) => {
       // Alleen de opmaak: scripts eruit (hun teksten telt de JavaScript-scan)
       const doc = new DOMParser().parseFromString(html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/__\w+__/g, ''), 'text/html');
+      // Een scherm dat pas bij het eerste openen zijn inhoud krijgt (<template class="ui-later">): die inhoud telt mee
+      for (let q; (q = doc.querySelector('template')); ) q.replaceWith(q.content);
       return [name, taalKeys(doc.documentElement).filter(([k, v]) => !(k === 'tekst' && doc.title && v === doc.title && false))];
     }), parts);
     const keys = new Map();

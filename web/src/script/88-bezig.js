@@ -21,7 +21,7 @@ function bzWat(soort){
   const s = String(soort || '');
   // De soorten van Voortgang (bestand toevoegen) hebben al een naam: dezelfde als de balk onderin
   if (['ereader', 'kluis', 'factuur', 'bank', 'betalen', 'pdf', 'idkopie', 'handtekening', 'kaartfoto', 'foto', 'lezer', 'terugzetten', 'vergelijken'].includes(s) && typeof uiVgWat === 'function') return uiVgWat(s);
-  if (s === 'bonnetje' || s === 'bonnetjes' || s === 'bestanden') return uiVgWat(s);
+  if (s === 'bonnetje' || s === 'bonnetjes' || s === 'bestanden' || s === 'bestanden-ruimte') return uiVgWat(s);
   if (s === 'bestanden-kluis') return t('Document maken of bewaren');
   if (s === 'bonnetje-lezen') return t('Bonnetje lezen');
   if (s === 'bonnetje-bewaren') return t('Bonnetje bewaren');

@@ -1,6 +1,7 @@
 // Prestaties: wat vast te tellen is (taak Prestaties en stabiliteit, zie AGENTS.md "Prestaties: grenzen").
 // Grootte van de interface, elementen en brugaanroepen bij het starten, en hoeveel rijen een lange lijst tekent.
 // Tijden alleen met een zeer ruime grens: deze test draait naast veel andere tegelijk.
+const { jsTokens } = require('../../tools/taal');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 
@@ -29,6 +30,15 @@ const WACHT = parseFloat(process.env.UI_WACHT || '1') || 1;
   ok(taal > 0, 'het Engelse woordenboek staat in web/index.html');
   ok(bytes - taal <= GRENS.codeBytes, 'web/index.html zonder woordenboek ' + (bytes - taal) + ' bytes (grens ' + GRENS.codeBytes + ')');
   ok(taal <= GRENS.taalBytes, 'Engels woordenboek ' + taal + ' bytes (grens ' + GRENS.taalBytes + ')');
+
+  // Het samenvoegen maakt regels die met // beginnen leeg: dat mag nooit midden in een tekst met backticks of een /* */-blok zijn
+  const midden = [];
+  for (const f of require('../../tools/webdelen').scripts(false)) {
+    const bron = fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8');
+    for (const tk of jsTokens(bron)) if (tk.q === '`' && /\n[ \t]*\/\//.test(bron.slice(tk.at, tk.end))) midden.push(path.basename(f) + ': tekst');
+    for (const m of bron.matchAll(/^[ \t]*\/\*[\s\S]*?\*\//gm)) if (/\n[ \t]*\/\/[^\n]*\*\/$/.test(m[0])) midden.push(path.basename(f) + ': blok');
+  }
+  ok(!midden.length, 'geen // aan het begin van een regel binnen een tekst of blok ' + midden.join(', '));
 
   const browser = await chromium.launch();
   for (const colorScheme of ['light', 'dark']) {
