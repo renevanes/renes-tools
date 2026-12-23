@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.451",
-  "versionCode": 452,
-  "nativeLevel": 378,
+  "versionName": "1.452",
+  "versionCode": 453,
+  "nativeLevel": 379,
   "web": "index.html",
-  "webSha256": "e2a46a137794d05f67a0f14ac4db591bbdccbd2ee8c1b008ecd69e565b3ff3ed",
+  "webSha256": "2197ef713da529dcda85aaad539c316549c573021dc0cdc256274f416eb54aa6",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "5f243213cb06dd95e075960e1e5c94b3e0eaeee54692763bf56052e40cab03e8",
-  "apkBytes": 34656711,
+  "apkSha256": "58464e4443bb6bbedbe98edfb901d11c1cecbc8577fd6d929aecb0c9fefc98a1",
+  "apkBytes": 34726565,
   "changelog": [
+    {
+      "version": "1.452",
+      "date": "2026-12-23",
+      "changes": [
+        "Nieuw: Authenticator. Al je eenmalige inlogcodes (2FA) bij elkaar: scan de QR-code van een website, kies een foto ervan of zet alles in één keer over uit Google Authenticator",
+        "Telefoon kwijt? Maak herstelcodes voor op papier: Tools houdt dan vanzelf een versleuteld herstelbestand bij in je backup-map, dat je op elke computer met één herstelcode opent",
+        "Wachtwoordkluis: bij elke login voeg je 2FA toe met de QR-code en bewaar je de herstelcodes van de website"
+      ]
+    },
     {
       "version": "1.451",
       "date": "2026-12-23",
@@ -152,15 +161,8 @@
       "changes": [
         "Onder de motorkap: inloggen in de browser en het plannen op een vast moment zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.432",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: ophalen van internet en het lezen van feeds zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-452-5f243213cb06.apk",
-  "webSig2": "H2qljBxHUIknNY6aGD4dwSpJCHX/7zARCE6Z7t/pvcnB3XNURv4RSCN/tYBxgE8DBoTlkweiTWrfqqFef3G409Dn/kxygAf8UsQ8kbWCWmJOLVPweGZovQAvN0Ly4niq99UQu4j+Px/y90Dfxo9C4tw0aXpjVK56xvDICWkysJqqiyZ0AHuXbnw4C5X8OoE6f+wRNNxVfN4Okof4eAdJhR55TcxzwGu12dQ8qxgoYztXagCnVQbq9aOlJD9MG1yEuptSBx09eIITm2V+rax0UqKHud1hobgJuIRCxC9dWmoSOM8z8p+TwLJPEiOEKQmY40a9+xtELWcv1NjnM65og+v5yFL5xy+pjtuySrWpKsq3eZVORD4fAALe0vrfEVva+zjKqUvHNOOR+S9MK6+KkdkkdTfjoPF60tBcL0dEIGR2JW0junSbpS/FSnMLjs13Vq5QKV3awjO1EInlFfNoXMv9lMfIOT81IcSSbg9+nIa2PLnbpco46TQFmdexY99V"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-453-58464e4443bb.apk",
+  "webSig2": "SvMXjUSp/WQdoTWhB5VqOlgOZXLlr+kMSa43s3afXAFtNd+DfVpYZgOQYkzdGut8Z7kPvkQew2ch+GUovrvQERV4MIHvDEtiEMlXvBF9MYRghwb6+bFtGJ3oakT9ryre+GVEwdoRjaX7SMtS8NJISXeTqIJBBmfo7LBarezg/aQ1gRH6E6jGWxMUVusfWzwXkI+e8/WNtKjRWQnjXRDff0VpMI6FcPLLRvfeFqyVKL0jHtNbr3aiIm1017TVPSpn68gI8CX5tVCroJ3bgkajzbcVx5QQThUhTQJfg5zkj/kO1Zy8FLmxVqd7n4E08MpYu0lvmaK9Ef0S5MccyFFOrzFivjcr/nJnB3IdnY8ukO/hc9RY+hxed38NE5VBKA3j2ceQ72wLdEiOPD1+mCHZuSdYjN1qj+D2ENm6JOptjN6xxMRSK5HnD0tGz+ktYOThV2iFtlBbQxf8qtZYJBOUewmFDhIewOHYReqQRXZBgxSAZJbQZi+eisMSWlJf7Xem"
 }

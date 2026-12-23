@@ -1,3 +1,0 @@
-Nieuw: Authenticator. Al je eenmalige inlogcodes (2FA) bij elkaar: scan de QR-code van een website, kies een foto ervan of zet alles in één keer over uit Google Authenticator
-Telefoon kwijt? Maak herstelcodes voor op papier: Tools houdt dan vanzelf een versleuteld herstelbestand bij in je backup-map, dat je op elke computer met één herstelcode opent
-Wachtwoordkluis: bij elke login voeg je 2FA toe met de QR-code en bewaar je de herstelcodes van de website
