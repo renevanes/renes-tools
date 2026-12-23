@@ -546,7 +546,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             if (player != null || "interrupted".equals(status) || "connecting".equals(status)) pause();
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
             // Bijvoorbeeld een telefoongesprek: onderbreken maar op de voorgrond blijven, zodat we daarna verder kunnen.
-            if ("playing".equals(status) || "connecting".equals(status)) { pausedByFocus = true; interrupt(); }
+            if ("playing".equals(status) || "connecting".equals(status)) { pausedByFocus = true; interrupt(); nietZachter(); }
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
             ducked = true;
             applyVolume();
@@ -741,12 +741,12 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     /** Pauze door de gebruiker: de melding blijft staan, de service mag weg. */
     private void pause() {
         PodcastService.volumeVerslag(this); // wat de volumeknoppen deden (alleen aantallen en vaste letters)
-        belLos(); // gepauzeerd (door Rene, de slaaptimer of een andere app): niets meer te volgen
         stopRing();
         if (ts != null && !ts.dead) {
             // Met buffer: de radio loopt op de achtergrond door; verder gaan kan straks precies hier.
             if (shiftOn) pausedPos = curPos();
             release();
+            belLos(); // gepauzeerd (door Rene, de slaaptimer of een andere app): niets meer te volgen
             status = "paused";
             holdShiftLocks();
             h.removeCallbacks(shiftExpire);
@@ -755,6 +755,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             return;
         }
         release();
+        belLos();
         if (station != null) status = "paused";
         update();
         detach();

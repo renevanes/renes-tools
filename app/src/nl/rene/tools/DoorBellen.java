@@ -41,6 +41,8 @@ final class DoorBellen {
     static final long TIK_MS = 400, RUSTIG_MS = 1000;
     /** Na een gesprek (geluid helemaal kwijt geweest): zo vaak, eens per seconde, het geluid opnieuw vragen. */
     static final int POGINGEN = 30;
+    /** Zo vaak kijken of een andere app na het gesprek blijft spelen; daarna blijft de speler gewoon gepauzeerd. */
+    static final int POGINGEN_ANDER = 5;
     /** "Nu toch afspelen" geldt zo lang (de opdracht komt meteen). */
     private static final long TOCH_MS = 10_000;
     /** Hoe hard tijdens overgaan of een gesprek, in procenten van het gewone volume (als Zelfde volume uit staat). */
@@ -183,8 +185,10 @@ final class DoorBellen {
     private float factor = 1f;
     /** Gepauzeerd voor eigen geluid van Tools, terwijl hij naast een andere app speelde. */
     private boolean eigenPauze;
-    /** Android gaf het geluid terwijl deze stand er al was (een app liet hem hangen): telt niet als oproep tot hij verandert. */
-    private int negeer = NORMAAL;
+    /** Android gaf het geluid terwijl deze stand (AudioManager.getMode) er al was, bijvoorbeeld omdat een app hem liet hangen:
+     *  telt niet als oproep tot hij verandert. */
+    private int negeer = AudioManager.MODE_NORMAL;
+    private final Runnable negeerKijk = this::negeerKijk;
     /** Wanneer afspelen niet mocht omdat er gebeld wordt (wandklok, 0 = niet): de interface vraagt dan of het toch moet. */
     volatile long geweigerd;
     private final Runnable tik = this::tik;
@@ -221,7 +225,7 @@ final class DoorBellen {
         boolean mag = keuze(c).start || t < tochTot;
         int s = nu();
         if (s == NORMAAL || !mag) {
-            if (doel.vraag()) { negeer = s; tochTot = 0; geweigerd = 0; los(); return true; }
+            if (doel.vraag()) { negeer = ruw(); negeerKijk(); tochTot = 0; geweigerd = 0; los(); return true; }
             if (!mag) { if (s != NORMAAL) geweigerd = System.currentTimeMillis(); return false; } // alleen vragen als er echt gebeld wordt
         }
         tochTot = 0; geweigerd = 0;
@@ -324,7 +328,11 @@ final class DoorBellen {
             case PAUZEER: doel.pauzeer(); bijwerken(); break;
             case VERDER: doel.verder(); break;
             case HERVAT:
-                if (doel.wacht() && am.isMusicActive()) { los(); doel.geenBel(true); return; } // intussen speelt een andere app: niet afpakken
+                if (doel.wacht() && am.isMusicActive()) { // intussen speelt een andere app: niet afpakken
+                    if (keuze(c).apps) { v.naast = true; v.belGezien = false; v.gepauzeerd = false; doel.verder(); break; }
+                    if (++pogingen >= POGINGEN_ANDER) { los(); doel.geenBel(true); return; }
+                    break; // misschien maar een kort geluid
+                }
                 if (doel.hervat()) { los(); return; }
                 if (++pogingen >= POGINGEN) { los(); doel.geenBel(true); return; }
                 break; // het geluid is nog niet vrij: straks opnieuw
@@ -351,11 +359,20 @@ final class DoorBellen {
     }
 
     private int nu() {
-        int s;
-        try { s = stand(am.getMode()); } catch (Throwable t) { s = NORMAAL; }
-        if (s == NORMAAL && inGesprekViaAndroid()) s = OVERGAAN; // een app die via Android belt, nog niet opgenomen
-        if (s != negeer) negeer = NORMAAL;
-        return negeer == NORMAAL ? s : NORMAAL;
+        int m = ruw(), s = stand(m);
+        if (m != negeer) negeer = AudioManager.MODE_NORMAL;
+        boolean viaAndroid = (s == NORMAAL || m == negeer) && inGesprekViaAndroid();
+        if (s == NORMAAL) return viaAndroid ? OVERGAAN : NORMAAL; // een app die via Android belt, nog niet opgenomen
+        return m == negeer && !viaAndroid ? NORMAAL : s;
+    }
+
+    private int ruw() { try { return am.getMode(); } catch (Throwable t) { return AudioManager.MODE_NORMAL; } }
+
+    /** Zolang een stand niet meetelt: kijken wanneer hij voorbij is, zodat een volgende oproep wel telt. */
+    private void negeerKijk() {
+        h.removeCallbacks(negeerKijk);
+        if (negeer == AudioManager.MODE_NORMAL) return;
+        if (ruw() != negeer) negeer = AudioManager.MODE_NORMAL; else h.postDelayed(negeerKijk, RUSTIG_MS);
     }
 
     private boolean inGesprekViaAndroid() {

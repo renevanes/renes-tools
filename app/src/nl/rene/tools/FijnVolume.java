@@ -551,8 +551,7 @@ final class FijnVolume {
     private volatile boolean bevroren;
     private long normaalSinds = -1;
     private static final long DOOI_MS = 1000;
-    private final Runnable dooi = this::dooi;
-    private void dooi() { if (bevroren) vernieuw(); }
+    private final Runnable dooi = this::vernieuw;
     private int min, gezet = -1;
     private volatile int k = (int) STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
     private int druk = 1;
@@ -609,7 +608,11 @@ final class FijnVolume {
             return;
         }
         bevroren = false; normaalSinds = -1;
-        if (!(gekoppeld && actief && aan(app) && mag())) { stop(); return; }
+        if (!(gekoppeld && actief && aan(app) && mag())) {
+            stop();
+            if (gekoppeld && actief && aan(app) && belt()) h.postDelayed(dooi, DOOI_MS); // begonnen tijdens een gesprek: daarna alsnog
+            return;
+        }
         start();
         if (!bezig) return;
         // Alleen tijdens het spelen een eigen volume voor Android (setPlaybackToRemote): gepauzeerd blijft alles gewoon,
