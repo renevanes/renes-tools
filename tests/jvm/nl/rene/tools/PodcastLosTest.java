@@ -26,7 +26,7 @@ public class PodcastLosTest {
 
         check(svc.contains(".setDeleteIntent(action(LOS,"), "melding weggeveegd = LOS");
         check(Pattern.compile("\"Stoppen\",\\s*action\\(LOS,").matcher(svc).find(), "Stoppen in de melding = LOS");
-        check(svc.contains("public void onStop() { PodcastService s = inst; if (s != null) s.handle(LOS, null); }"), "stoppen via de mediasessie = LOS");
+        check(svc.contains("public void onStop() { PodcastService s = inst; if (s != null) s.vanBuiten(LOS, PauzeBron.vanSessie(s, s.session), null); }"), "stoppen via de mediasessie = LOS");
         check(svc.contains("else if (STOP.equals(action)) s.handle(LOS, null);"), "Stoppen uit de eigen knoppen van de sessie = LOS");
         check(tel(svc, "handle\\(STOP,") == 0 && tel(svc, "action\\(STOP,") == 0, "de service stuurt zichzelf nergens STOP");
         check(speler.contains("PodcastService.send(c, PodcastService.LOS, null)") && !speler.contains("PodcastService.STOP"),

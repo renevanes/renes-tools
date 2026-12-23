@@ -2251,14 +2251,26 @@ interface `39c-bellen.js` (prefix `bel`), brug `bellenStaat`/`bellenZet`/`bellen
 - **Volgen**: na het verlies van het geluid kijkt `Volg.stap` naar de stand van Android (`AudioManager.getMode`, en
   `TelecomManager.isInCall`). Mag het niet, dan pauzeren en daarna verder: even kwijt = Android geeft het geluid terug, helemaal
   kwijt = zelf opnieuw vragen (`POGINGEN`). Zonder teken van een oproep binnen `WACHT_MS` is het een andere app. Voor eigen geluid
-  van Tools (voorlezen, een opname) pauzeert hij altijd (`eigen`).
+  van Tools (voorlezen, een opname) pauzeert hij (`eigen`), behalve tijdens een oproep.
 - **Starten tijdens bellen**: weigert Android het geluid en staat `start` uit, dan zet Java `belVraag` (tijd) in de toestand en vraagt
   de interface één keer (`belVraagKijk`): Nu toch afspelen (`bellenToch`, alleen dit gesprek), Voortaan altijd of instellen.
 - **Plekken** (`belBlad`: een blad met de losse schakelaars en Altijd doorspelen/Alles uit in één keer): de tegel in ⋯ van de speler
   (podcast, radio, klaargezet, gepauzeerd, casten), het menu van Radio, de knop Bij bellen van Speler indelen, en de kaarten
   `#ps-bel`/`#ps-belander` op Instellingen van Podcasts → Afspelen → Bellen; register `speler.bel…`. Een oudere app zonder
   `bellenStaat`: alles weg. Tijdens een gesprek kiest Android de uitgang, dus het kan anders klinken; dat staat in de uitleg.
-- Niets over de oproep wordt bewaard of gelogd. Tests: `DoorBellenTest`, `tests/ui/speler-bellen.test.js`; in de Telefoontest belt
+- **Pauze van buiten** (Rene, 23-12-2026: met alles aan ging hij bij een oproep toch op pauze, en Afspelen werkte daarna wel):
+  een oortje, de auto of de telefoon zelf stuurt bij een oproep soms een pauze naar de mediasessie, los van het geluid dat
+  Android afneemt. `vanBuiten` in beide spelers (pauze, stoppen, oordopjes die wegvallen) vraagt `PauzeBron` wie het was
+  (`getCurrentControllerInfo`, vaste woorden) en `DoorBellen.buiten` wat er moet (`Volg.vanBuiten`, zuiver). Zolang het
+  overgaat (hooguit `OVER_MS`), tot `WISSEL_MS` na het opnemen en tot `NA_MS` na het ophangen telt de pauze niet als hij mag doorspelen. Midden in
+  een gesprek (de knop op het oortje) of zonder oproep pauzeert hij meteen, en gaat hij alleen verder als de stand binnen
+  `WACHT_MS` verandert (`Volg.kijk`: er komt een oproep, of er wordt opgehangen). "Het geluid gaat naar de luidspreker" (BECOMING_NOISY) stopt hem altijd meteen: Android stuurt dat een
+  tel vóór het oortje verdwijnt, dus pas na `OOR_MS` is te zien of er nog iets op de oren zit; zo niet, dan blijft hij stil.
+  Pauzeren in Tools, de melding, de assistent of (podcasts) met de knop van een bedraad oortje telt altijd (`PauzeBron.zelf`).
+  `houdSpelend` start een speler die de telefoon stil zette zonder het te zeggen weer, hooguit `HERSTARTS` keer per oproep.
+- Over de oproep wordt niets bewaard, geen nummer of naam. In het logboek staat alleen waardoor de speler pauzeerde (soort
+  PODCAST of RADIO: "pauze van buiten: bluetooth, tijdens bellen, telt niet", "pauze: geluid kwijt (even)"); met de tijd erbij is daaruit wel af
+  te leiden dát er toen gebeld werd (alleen in Renes eigen privé repository). Tests: `DoorBellenTest`, `tests/ui/speler-bellen.test.js`; in de Telefoontest belt
   `tests/telefoon/bellen.sh` de emulator en legt vast of de speler doorspeelt en of Android hem op stil zet (alleen vastleggen).
 
 ## Scherm 's avonds zacht (helderheid van de hele telefoon)

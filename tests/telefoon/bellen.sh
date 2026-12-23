@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Telefoontest, onderdeel bellen: speelt de podcastspeler door als er gebeld wordt (DoorBellen)? Start een aflevering, laat de
 # emulator overgaan, neemt op en hangt op, en kijkt elke halve seconde of de speler speelt en of Android hem op stil zet.
-# Drie rondes: alles aan (mag nooit onderbreken), alles uit (pauzeert en gaat daarna verder) en starten midden in een gesprek.
+# Rondes: alles aan (mag nooit onderbreken), alles uit (pauzeert en gaat daarna verder), starten midden in een gesprek, en een
+# pauze van buiten, zoals een oortje of de telefoon zelf die stuurt: tijdens bellen telt die niet, vlak voor een oproep gaat hij
+# vanzelf verder en zonder oproep blijft hij gepauzeerd.
 # Alleen vastleggen (regels in het metingenbestand): dit laat de telefoontest nooit falen. Heeft root nodig.
 #
 #   tests/telefoon/bellen.sh <pakket> <uitmap> <metingenbestand>
@@ -114,5 +116,24 @@ keuzes '{}'; start_ e00000000000000b2; wacht && oproep
 RONDE=starten-in-gesprek
 keuzes '{"start":true}'; gsm call; sleep 1; gsm accept; sleep 1; start_ e00000000000000b3; wacht && volg "in gesprek" 4
 gsm cancel; sleep 2; volg "opgehangen" 2
+RONDE=pauze-van-buiten
+# Rechtstreeks naar de sessie van de speler: een gewone mediatoets gaat tijdens een oproep naar de telefoon zelf
+druk() { { echo pause; sleep 1; echo q; } | timeout 15 adb shell "if cmd media_session 2>&1 | grep -q monitor; then cmd media_session monitor RenesPodcast; else media monitor RenesPodcast; fi" >/dev/null 2>&1 || true; }
+regels() { timeout 10 adb shell "cat /data/data/$PKG/files/crash.log 2>/dev/null" | tr -d '\r' | grep -E "^(pauze|stop|vanzelf|speler stilgezet)" || true; }
+aantal() { regels | grep -c 'van buiten' || true; }
+pauzeer() { local voor; voor=$(aantal); druk; [ "$(aantal)" -gt "$voor" ] || meet "bellen ($RONDE): de pauze kwam niet aan bij de speler"; }
+BEGIN=$(regels | wc -l)
+keuzes '{"over":true,"gesprek":true}'; start_ e00000000000000b4
+if wacht; then
+  gsm call; sleep 2; pauzeer; sleep 1; volg "pauze terwijl het belt" 3
+  gsm accept; sleep 2; pauzeer; sleep 1; volg "pauze in gesprek" 3
+  gsm cancel; sleep 1; pauzeer; sleep 2; volg "pauze vlak na ophangen" 2
+  sleep 8; start_ e00000000000000b4; wacht || true # een pauze kort na een oproep telt niet (NA_MS)
+  druk & sleep 0.8; gsm call; wait $!; sleep 3; volg "pauze vlak voor de oproep" 3
+  gsm accept; sleep 10; pauzeer; sleep 1; volg "pauze midden in het gesprek (hoort 0 te zijn)" 2
+  gsm cancel; sleep 10; start_ e00000000000000b4; wacht || true
+  pauzeer; sleep 4; volg "pauze zonder oproep (hoort 0 te zijn)" 2
+  regels | tail -n +$((BEGIN + 1)) | sort | uniq -c | while read -r r; do meet "bellen, logboek: $r"; done
+fi
 keuzes '{}'; KLAAR=1
 exit 0

@@ -89,7 +89,92 @@ public class DoorBellenTest {
         check(GEBRUIK == android.media.AudioAttributes.USAGE_UNKNOWN, "het soort gebruik dat Android niet dempt");
         String pod = bron("PodcastService"), rad = bron("RadioService");
         check(pod.contains("setUsage(DoorBellen.GEBRUIK)") && rad.contains("AudioAttributes.USAGE_ALARM : DoorBellen.GEBRUIK"), "podcast en radio spelen zo; de wekker blijft een wekker");
-        check(!bron("DoorBellen").contains("App.log("), "niets over oproepen in het logboek");
+        check(!bron("DoorBellen").contains("App.log("), "het volgen van een oproep zet zelf niets in het logboek");
+
+        // Een pauze van buiten: wie gaf hem?
+        String ik = "nl.rene.tools";
+        check(PauzeBron.van(ik, ik).equals(PauzeBron.TOOLS) && PauzeBron.van("com.android.systemui", ik).equals(PauzeBron.MELDING)
+                && PauzeBron.van("com.google.android.projection.gearhead", ik).equals(PauzeBron.AUTO), "Tools, de melding en het autoscherm");
+        check(PauzeBron.van("com.android.bluetooth", ik).equals(PauzeBron.BLUETOOTH) && PauzeBron.van("com.google.android.bluetooth", ik).equals(PauzeBron.BLUETOOTH), "bluetooth");
+        check(PauzeBron.van("com.android.incallui", ik).equals(PauzeBron.TELEFOON) && PauzeBron.van("com.google.android.dialer", ik).equals(PauzeBron.TELEFOON)
+                && PauzeBron.van("com.android.phone", ik).equals(PauzeBron.TELEFOON), "de bel-app");
+        check(PauzeBron.van("android", ik).equals(PauzeBron.SYSTEEM) && PauzeBron.van("com.oplus.audio", ik).equals(PauzeBron.SYSTEEM)
+                && PauzeBron.van("org.voorbeeld.app", ik).equals(PauzeBron.ANDERS) && PauzeBron.van(null, ik).equals(PauzeBron.ONBEKEND), "systeem, een andere app en onbekend");
+        for (String q : new String[]{PauzeBron.TOOLS, PauzeBron.MELDING, PauzeBron.ASSISTENT, PauzeBron.KNOP}) check(PauzeBron.zelf(q), "altijd pauzeren: " + q);
+        for (String q : new String[]{PauzeBron.AUTO, PauzeBron.BLUETOOTH, PauzeBron.TELEFOON, PauzeBron.SYSTEEM, PauzeBron.ANDERS, PauzeBron.ONBEKEND, PauzeBron.OOR}) check(!PauzeBron.zelf(q), "telt niet tijdens bellen: " + q);
+        check(PauzeBron.opOor(8) && PauzeBron.opOor(7) && PauzeBron.opOor(3) && PauzeBron.opOor(26) && !PauzeBron.opOor(2) && !PauzeBron.opOor(1), "oortje of koptelefoon, niet de luidspreker of het telefoonoortje");
+        check(PauzeBron.regel(PauzeBron.BLUETOOTH, false, true, SPEEL_DOOR).equals("pauze van buiten: bluetooth, tijdens bellen, telt niet")
+                && PauzeBron.regel(PauzeBron.SYSTEEM, false, false, PAUZE).equals("pauze van buiten: systeem, gepauzeerd en gaat misschien vanzelf verder")
+                && PauzeBron.regel(PauzeBron.TELEFOON, true, true, NEE).equals("stop van buiten: bel-app, tijdens bellen, gestopt")
+                && PauzeBron.geluid(true, false).equals("pauze: geluid kwijt (helemaal)"), "vaste woorden in het logboek, geen namen van apps");
+        check(PauzeBron.regel(PauzeBron.TOOLS, false, true, NEE).equals("pauze in Tools, tijdens bellen, gepauzeerd"), "zelf gepauzeerd in Tools is te herkennen");
+        for (String b : new String[]{pod, rad}) check(b.contains("s.vanBuiten(PAUSE, PauzeBron.vanSessie(") && b.contains("s.vanBuiten(PAUSE, PauzeBron.OOR"), "elke pauze van buiten gaat langs DoorBellen.buiten");
+
+        // Een pauze van buiten: speelt, wacht, oor, na
+        Volg b1 = new Volg(false, 0);
+        b1.stap(OVERGAAN, 0, k(BEIDE));
+        check(b1.vanBuiten(OVERGAAN, 1500, k(BEIDE), true, false, false, false) == SPEEL_DOOR && !b1.gepauzeerd, "het belt en het oortje zegt pauze: speelt door");
+        check(b1.vanBuiten(OVERGAAN, 20_000, k(BEIDE), true, false, false, false) == SPEEL_DOOR && !b1.gepauzeerd, "gaat al lang over en dan vlak voor het opnemen een pauze: speelt door");
+        b1.stap(GESPREK, 20_500, k(BEIDE));
+        check(b1.vanBuiten(GESPREK, 21_000, k(BEIDE), true, false, false, false) == SPEEL_DOOR, "net opgenomen: ook");
+        // Midden in het gesprek: de knop op het oortje, of net iets vóór het ophangen
+        Volg b7 = new Volg(false, 0);
+        b7.stap(GESPREK, 0, k(BEIDE));
+        long mid = WISSEL_MS + 1;
+        check(b7.vanBuiten(GESPREK, mid, k(BEIDE), true, false, false, false) == PAUZE && b7.kijk(GESPREK, mid + 400, false) == KIJKEN, "midden in het gesprek: meteen stil");
+        check(b7.vanBuiten(GESPREK, mid + 500, k(BEIDE), false, true, false, false) == SPEEL_DOOR && b7.kijk(GESPREK, mid + WACHT_MS, false) == PAUZE_BLIJFT, "het gesprek gaat door: een gewone pauze");
+        Volg b8 = new Volg(false, 0);
+        b8.stap(GESPREK, 0, k(BEIDE));
+        b8.vanBuiten(GESPREK, mid, k(BEIDE), true, false, false, false);
+        check(b8.kijk(NORMAAL, mid + 400, false) == VOLGEN && b8.stap(NORMAAL, mid + 400, k(BEIDE)) == DOOR && b8.kijk(NORMAAL, mid + 1500, false) == VOLGEN && b8.stap(NORMAAL, mid + 1500, k(BEIDE)) == HERVAT, "meteen daarna opgehangen: vanzelf weer verder");
+        b1.stap(NORMAAL, 60_000, k(BEIDE));
+        check(b1.vanBuiten(NORMAAL, 60_300, k(BEIDE), true, false, false, false) == SPEEL_DOOR, "op het moment van ophangen: speelt door");
+        check(b1.vanBuiten(NORMAAL, 61_500, k(BEIDE), true, false, false, true) == SPEEL_DOOR && b1.vanBuiten(NORMAAL, 60_001 + NA_MS, k(BEIDE), true, false, false, true) == NEE, "vlak na het gesprek telt niet, later wel");
+
+        Volg b10 = new Volg(false, 0);
+        b10.stap(GESPREK, 0, k(BEIDE));
+        b10.vanBuiten(GESPREK, mid, k(BEIDE), true, false, false, false);
+        b10.kijk(NORMAAL, mid + 400, false); b10.stap(NORMAAL, mid + 400, k(BEIDE));
+        check(b10.kijk(GESPREK, mid + 800, false) == PAUZE_BLIJFT, "de stand viel maar even weg en het gesprek gaat door: blijft gepauzeerd");
+        Volg b11 = new Volg(false, 0);
+        b11.stap(OVERGAAN, 0, k(BEIDE));
+        check(b11.vanBuiten(OVERGAAN, OVER_MS + 1, k(BEIDE), true, false, false, false) == PAUZE, "een stand die maar blijft overgaan: pauzeren werkt weer");
+        check(b11.hangt(OVERGAAN) && !b11.hangt(GESPREK) && !b11.hangt(NORMAAL) && !new Volg(false, 0).hangt(GESPREK), "geluid terug: alleen de stand die er al was blijft hangen, opnemen telt als gesprek");
+
+        // Eerst de pauze, dan pas de oproep
+        Volg b2 = new Volg(false, 1000);
+        check(b2.vanBuiten(NORMAAL, 1000, k(BEIDE), true, false, false, false) == PAUZE && b2.buiten, "nog geen oproep te zien: pauzeren en kijken");
+        check(b2.vanBuiten(NORMAAL, 2000, k(BEIDE), false, true, false, false) == SPEEL_DOOR && b2.sinds == 1000, "nog een pauze erachteraan: blijft kijken, niet langer dan eerst");
+        check(!b2.buitenVoorbij(1000 + WACHT_MS - 1, NORMAAL) && b2.buitenVoorbij(1000 + WACHT_MS, NORMAAL), "geen oproep binnen de wachttijd: een gewone pauze");
+        check(b2.buitenVoorbij(3600_000, OVERGAAN) && !b2.buitenVoorbij(1000 + WACHT_MS, OVERGAAN), "sliep de telefoon intussen: een oproep van later start hem niet meer");
+        check(b2.kijk(NORMAAL, 2000, false) == KIJKEN && !b2.terug(), "nog aan het kijken: het geluid terugkrijgen start hem niet");
+        check(b2.kijk(OVERGAAN, 2500, false) == VOLGEN && b2.stap(OVERGAAN, 2500, k(BEIDE)) == VERDER && !b2.gepauzeerd && b2.terug(), "de oproep komt: weer verder");
+        Volg b3 = new Volg(false, 0);
+        b3.vanBuiten(NORMAAL, 0, k(GESPR), true, false, false, false);
+        check(b3.stap(OVERGAAN, 1000, k(GESPR)) == DOOR && b3.gepauzeerd && b3.stap(GESPREK, 4000, k(GESPR)) == VERDER, "alleen in gesprek: wacht tijdens het overgaan, daarna verder");
+
+        // Keuze uit: pauzeren, en na de oproep vanzelf verder
+        Volg b4 = new Volg(false, 0);
+        check(b4.vanBuiten(OVERGAAN, 0, std, true, false, false, false) == PAUZE && b4.gepauzeerd && b4.permanent, "doorspelen uit: pauzeert voor de oproep");
+        check(b4.vanBuiten(GESPREK, 5000, std, false, true, false, false) == SPEEL_DOOR, "wacht al: een pauze erbij verandert niets");
+        b4.stap(NORMAAL, 9000, std);
+        check(b4.stap(NORMAAL, 9000 + RUST_MS, std) == HERVAT, "en na het gesprek vanzelf verder");
+        check(new Volg(false, 0).vanBuiten(NORMAAL, 0, std, true, false, false, false) == NEE, "alles uit en geen oproep: een gewone pauze, zoals altijd");
+
+        // Het geluid gaat naar de luidspreker: altijd meteen stil, straks kijken of het oortje echt los is
+        Volg b5 = new Volg(false, 0);
+        b5.stap(OVERGAAN, 0, k(BEIDE));
+        check(b5.vanBuiten(OVERGAAN, 500, k(BEIDE), true, false, true, false) == PAUZE && b5.gepauzeerd && b5.oorSinds == 500, "oortje los tijdens een oproep: meteen stil");
+        check(b5.kijk(OVERGAAN, 1500, true) == KIJKEN && !b5.terug(), "de eerste tel zegt Android nog dat het oortje er is: wachten");
+        check(b5.kijk(OVERGAAN, 500 + OOR_MS, false) == PAUZE_BLIJFT, "echt los: blijft stil, ook al wordt er gebeld");
+        Volg b9 = new Volg(false, 0);
+        b9.stap(OVERGAAN, 0, k(BEIDE));
+        b9.vanBuiten(OVERGAAN, 500, k(BEIDE), true, false, true, false);
+        check(b9.kijk(OVERGAAN, 500 + OOR_MS, true) == VOLGEN && b9.stap(OVERGAAN, 500 + OOR_MS, k(BEIDE)) == VERDER, "alleen van uitgang gewisseld: weer verder");
+        Volg b6 = new Volg(false, 0);
+        check(b6.vanBuiten(NORMAAL, 0, k(BEIDE), true, false, true, false) == PAUZE && b6.buiten, "oortje los zonder oproep: meteen stil");
+        check(new Volg(false, 0).vanBuiten(NORMAAL, 0, std, true, false, true, false) == NEE, "alles uit: een gewone pauze");
+        check(OOR_MS > 1000 && OOR_MS < WACHT_MS, "kijken na de seconde die Android te vroeg is, binnen de wachttijd");
 
         System.out.println(fails == 0 ? "OK" : fails + " fout(en)");
         System.exit(fails == 0 ? 0 : 1);
