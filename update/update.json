@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.457",
-  "versionCode": 458,
-  "nativeLevel": 384,
+  "versionName": "1.458",
+  "versionCode": 459,
+  "nativeLevel": 385,
   "web": "index.html",
-  "webSha256": "b5a879cf90f3f9e7f013e7955e9a5a7fa54fae16fe96ad07593dc7956aeadb4d",
+  "webSha256": "a134f6e4d26f6d756af84f83598eaa43e2039d3301342ad3a7b6866bfa9bc8b3",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "cd413fd265ed779458408463a25804e143a52e1eb635c326c83b6dec4393753c",
-  "apkBytes": 34742949,
+  "apkSha256": "59148064b74925fad8f6429d7a9c59106f23c85c17fe0c484caec668d15b363d",
+  "apkBytes": 34747045,
   "changelog": [
+    {
+      "version": "1.458",
+      "date": "2026-12-23",
+      "changes": [
+        "Updates: wordt het downloaden van een nieuwe app onderbroken, dan gaat hij de volgende keer verder waar hij was, in plaats van opnieuw te beginnen. Valt de verbinding even weg, dan zegt de balk dat en gaat hij vanzelf verder.",
+        "Updates: valt de wifi weg tijdens vanzelf downloaden, dan gaat hij niet verder via mobiele data (als Alleen via wifi aan staat) en gaat hij verder als je Tools later weer opent (of bij de dagelijkse controle).",
+        "AI-modellen: is de opslag vol tijdens het downloaden, dan zegt de app dat nu, in plaats van dat er geen verbinding is."
+      ]
+    },
     {
       "version": "1.457",
       "date": "2026-12-23",
@@ -163,15 +172,8 @@
         "Toepassingen: de Beveiligingscheck uitzetten zet ook de Servercontrole uit",
         "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
       ]
-    },
-    {
-      "version": "1.438",
-      "date": "2026-12-21",
-      "changes": [
-        "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-458-cd413fd265ed.apk",
-  "webSig2": "HnZjFBY4x/hTSIwIR5DjOs89VFm2jS8kgcacDwU6A17v/b4fheXtykhgGARCKHHo0VzYStZP2QwAfPzl4iktdEpAO9Ox3DolIzilfZEG+PUmhf5FZ7ELrJPrqmVN5DHVikMgN0qA6AA70Y+G/ksDpeDcazZOVZP5Yea+DuO9NHk8INM0hUffyDqhifQFQxOpKH6ImxVbaHmMD3ov4oDRh6rUqoo48p+czPJt7iP4iEHL68aQqNpINB6blxVMWXa7QK91DibMkOV3URIdOSFaAw1hmhE4SoJxPs8jUbpSyopJr3X1JpYBia4CLkW6plfSYi2k1EKvskKRwgjtEfMmLNFljqwCuFwks7dY9dqCZ6j4LdlaCb1wB3QmnrAgCNB9hLJbYyxPLOHOhJoj49F/eAh4wbpKx+1/xqH9lMdEK9432sRf510fKkkbEACBsLP2xcROqV3QEXQKwhSnUB61IZXLupDA7rQkpXwmhfZErrwzYlaSwumRNKKBRQRv+N2u"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-459-59148064b749.apk",
+  "webSig2": "kpSYh6sKfw9P8kAmdX0CbtLmMNDh0ptGWNs4n03pxqEM5GRk7iCfHBe2315TRkgdJKrkP6Qy5IMB8Xl6EWop6M//zsqz/23bDzd/d6BLrBbK8nTF+7x43WIFF8T3HkIJr1gQ4wkMOR9PSb+YaDvxazhewxoPkS8L8PL59d3PSJQcEpeQZXwf5uM2p3E7MQqQ5gxDIcwH4X99/5nOKw8aQH/CQL8eUcn7ZjSST/xTEkAPpT0AK6LkXIAQMSwJxE745WeyZGrWSp1a4sKGPadudMqxmSg753F44LqIn051GzL6ykRLpYvIkHWSy+4BmjvkF7miN/GppR63H67GjKtrF+k7KLRdXrMBy+yviHIeAklZjJhZUG4DQBpZHVu8lafs7c8XUTNy1aMDwkTOBSTCDs0QT76DALMNQIlVoSWJcFluIrnPyIoDxk7rQIXbeLr6JOmkgSRMwd/WU5DFeXyLFRAPFJGYiG/iYHxbKc/Wx+GOcpFaMTSPYLf3nYcwEPBV"
 }

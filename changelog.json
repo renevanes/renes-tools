@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.458",
+    "date": "2026-12-23",
+    "changes": [
+      "Updates: wordt het downloaden van een nieuwe app onderbroken, dan gaat hij de volgende keer verder waar hij was, in plaats van opnieuw te beginnen. Valt de verbinding even weg, dan zegt de balk dat en gaat hij vanzelf verder.",
+      "Updates: valt de wifi weg tijdens vanzelf downloaden, dan gaat hij niet verder via mobiele data (als Alleen via wifi aan staat) en gaat hij verder als je Tools later weer opent (of bij de dagelijkse controle).",
+      "AI-modellen: is de opslag vol tijdens het downloaden, dan zegt de app dat nu, in plaats van dat er geen verbinding is."
+    ]
+  },
+  {
     "version": "1.457",
     "date": "2026-12-23",
     "changes": [
