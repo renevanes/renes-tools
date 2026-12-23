@@ -218,6 +218,9 @@
 19 notes.test.js
 19 verjaardagen.test.js
 19 wachtwoordkluis.test.js
+12 authenticator.test.js
+8 herstelbestand.test.js
+10 authenticator-scan.test.js
 18 backup-map.test.js
 18 brief-scannen.test.js
 18 licentie.test.js

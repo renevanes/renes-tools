@@ -1585,22 +1585,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         if (req == REQ_TREE || req == REQ_HERSTEL_TREE) {
             final boolean herstel = req == REQ_HERSTEL_TREE;
             if (res == RESULT_OK && data != null && data.getData() != null) {
-                Uri t = data.getData();
-                String tid = "";
-                try { tid = DocumentsContract.getTreeDocumentId(t); } catch (Exception ignored) { }
-                if (tid.startsWith("primary:Android/media/com.whatsapp")) {
-                    Toast.makeText(this, Taal.tx(this, "Kies een map buiten de WhatsApp-map"), Toast.LENGTH_LONG).show();
-                    js(herstel ? "onHerstelFolder" : "onWaChanged", "");
-                    return;
-                }
-                try {
-                    getContentResolver().takePersistableUriPermission(t,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                    WaBackup.prefs(this).edit().putString("dest", t.toString()).apply();
-                    AllBackupJob.ensureScheduled(this); // elke nacht (standaard aan) kan nu echt lopen
-                } catch (Exception e) {
-                    Toast.makeText(this, Taal.tx(this, "Deze map kan niet worden gebruikt"), Toast.LENGTH_LONG).show();
-                }
+                String fout = DoelMap.kies(this, data.getData());
+                if (!fout.isEmpty()) Toast.makeText(this, Taal.tx(this, fout), Toast.LENGTH_LONG).show();
             }
             js(herstel ? "onHerstelFolder" : "onWaChanged", "");
             return;

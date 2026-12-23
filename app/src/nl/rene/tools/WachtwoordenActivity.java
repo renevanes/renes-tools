@@ -70,9 +70,9 @@ import org.json.JSONObject;
 public final class WachtwoordenActivity extends Activity {
     private static final int CONFIRM = 151;
     private static final long SESSION_MS = 5 * 60_000;
-    private final Handler h = new Handler(Looper.getMainLooper());
+    final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable slot = this::finish;
-    private final Object TIK = new Object();
+    final Object TIK = new Object();
     private static final int OPNIEUW = 152;
     /** Hoe lang een half bewerkt item blijft staan als Rene even naar een andere app gaat (bijv. om een 2FA-sleutel te kopiëren). */
     private static final long BEWERK_PAUZE_MS = 3 * 60_000;
@@ -96,30 +96,43 @@ public final class WachtwoordenActivity extends Activity {
     private TextView bronM;
     private String bronSoort;
     private long kpVoor;
-    private boolean en, confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
+    boolean en;
+    private boolean confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
     /** Even naar een andere app (instelling evenWegSec): tot wanneer terugkomen zonder ontgrendelen mag (elapsedRealtime; 0 = niet). */
     private long evenTot;
     /** Mag dit scherm even verborgen blijven staan? Alleen de lijst en een geopend item (nooit een scherm met een wachtwoordvraag). */
     private boolean evenMag;
     private int schrijvers;
     private LinearLayout inhoud;
-    private WachtwoordKluis kluis;
+    WachtwoordKluis kluis;
     private String zoek = "";
     private int lijstPositie, lijstOffset;
     private AlertDialog wijzigingsVraag;
     /** Wat terug doet op dit scherm (null = sluiten). */
-    private Runnable terug;
+    Runnable terug;
     private TextView getoond;
+    /** De Authenticator (zelfde kluis, eigen schermen); {@link #authNu} = de lijst is nu die van de Authenticator. */
+    private final WachtwoordAuth auth = new WachtwoordAuth(this);
+    boolean authNu;
+    /** Het venster dat als laatste ontgrendeld is: een ouder, verborgen venster sluit dan (het zou een oude kluis kunnen bewaren). */
+    private static java.lang.ref.WeakReference<WachtwoordenActivity> laatste;
+    /** Een kiezer, de scanner of afdrukken vanuit dit venster (zie {@link #weg}). */
+    private static final int KIEZER = 155;
+    private java.util.function.Consumer<Intent> naKiezer;
+    /** Wat er na de schermvergrendeling nog moet gebeuren (de kiezer stond te lang open). */
+    private Runnable naOpnieuw;
+    private boolean afdrukken;
     private int lengte = 20;
     private boolean genCijfers = true, genTekens = true;
     private Runnable meterNu;
-    private int bg, card, ink, muted, primary, onPrimary;
-    private String tr(String nl, String engels) { return en ? engels : nl; }
+    int bg, card, ink, muted, primary, onPrimary;
+    String tr(String nl, String engels) { return en ? engels : nl; }
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         if (b != null || Build.VERSION.SDK_INT < 26) { finish(); return; }
         en = getIntent().getBooleanExtra("en", false);
+        authNu = getIntent().getBooleanExtra("auth", false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Build.VERSION.SDK_INT >= 33) {
@@ -129,13 +142,15 @@ public final class WachtwoordenActivity extends Activity {
         }
         KeyguardManager km = getSystemService(KeyguardManager.class);
         Intent confirm = km == null || !km.isDeviceSecure() ? null
-                : km.createConfirmDeviceCredentialIntent(tr("Wachtwoorden", "Passwords"), tr("Ontgrendel je telefoon voor je wachtwoorden", "Unlock your phone for your passwords"));
+                : km.createConfirmDeviceCredentialIntent(naam(), authNu ? tr("Ontgrendel je telefoon voor je codes", "Unlock your phone for your codes")
+                        : tr("Ontgrendel je telefoon voor je wachtwoorden", "Unlock your phone for your passwords"));
         if (confirm == null) { Toast.makeText(this, tr("Stel eerst een schermvergrendeling in.", "Set up a screen lock first."), Toast.LENGTH_LONG).show(); finish(); return; }
         startActivityForResult(confirm, CONFIRM);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == KIEZER) { terugVanKiezer(resultCode == RESULT_OK ? data == null ? new Intent() : data : null); return; }
         if (requestCode == EXPORT) {
             inBron = false;
             Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
@@ -178,12 +193,17 @@ public final class WachtwoordenActivity extends Activity {
             wacht();
             Uri wachtend = exportWacht;
             exportWacht = null;
-            if (wachtend != null) exportLezen(wachtend);
+            Runnable na = naOpnieuw;
+            naOpnieuw = null;
+            if (wachtend != null) exportLezen(wachtend); else if (na != null) na.run();
             return;
         }
         if (requestCode != CONFIRM) return;
         if (resultCode != RESULT_OK || !secure()) { finish(); return; }
         confirmed = true;
+        WachtwoordenActivity eerder = laatste == null ? null : laatste.get();
+        if (eerder != null && eerder != this) eerder.finish();
+        laatste = new java.lang.ref.WeakReference<>(this);
         WachtwoordKluis.geopend(true);
         geteld = true;
         wacht();
@@ -191,9 +211,9 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Op slot na de ingestelde tijd niets doen (WachtwoordInstellingen.slotMin). */
-    private void wacht() {
+    void wacht() {
         h.removeCallbacks(slot);
-        h.postDelayed(slot, WachtwoordInstellingen.slotMin(this) * 60_000L);
+        h.postDelayed(slot, Math.max(auth.minMin(), WachtwoordInstellingen.slotMin(this)) * 60_000L);
     }
 
     @Override public void onUserInteraction() {
@@ -284,6 +304,7 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override protected void onRestart() {
         super.onRestart();
+        if (afdrukken) { afdrukken = false; terugVanKiezer(null); return; } // afdrukken geeft geen uitkomst terug
         if (inBron) return; // de uitkomst van het bronvenster beslist (onActivityResult)
         long tot = evenTot;
         evenTot = 0;
@@ -299,6 +320,64 @@ public final class WachtwoordenActivity extends Activity {
         opnieuwVragen();
     }
 
+    private String naam() { return authNu ? "Authenticator" : tr("Wachtwoorden", "Passwords"); }
+
+    /**
+     * Opent een kiezer of de scanner vanuit dit venster: het blijft zolang verborgen staan (zoals bij een bronvenster) en
+     * {@code daarna} krijgt de uitkomst (alleen als er iets gekozen is).
+     */
+    void weg(Intent i, java.util.function.Consumer<Intent> daarna) {
+        if (busy || inBron || !nogOpen()) return;
+        inBron = true;
+        naKiezer = daarna;
+        exportSinds = SystemClock.elapsedRealtime();
+        WachtwoordVrijgave.bijVerlaten(bronWeg);
+        try { startActivityForResult(i, KIEZER); }
+        catch (Exception e) {
+            inBron = false; naKiezer = null;
+            WachtwoordVrijgave.bijVerlaten(null);
+            toast(tr("Dat venster kan niet worden geopend.", "That window could not be opened."));
+        }
+    }
+
+    /** Naar het afdrukvenster van Android; dat geeft geen uitkomst, dus terugkomen (onRestart) is genoeg. */
+    boolean afdrukken() {
+        if (busy || inBron || !nogOpen()) return false;
+        inBron = true; afdrukken = true; naKiezer = null;
+        exportSinds = SystemClock.elapsedRealtime();
+        return true;
+    }
+
+    void afdrukkenMislukt() { inBron = false; afdrukken = false; }
+
+    /** Terug uit de kiezer, de scanner of het afdrukvenster ({@code data} = null: niets gekozen). */
+    private void terugVanKiezer(Intent data) {
+        inBron = false;
+        WachtwoordVrijgave.bijVerlaten(null);
+        java.util.function.Consumer<Intent> na = naKiezer;
+        naKiezer = null;
+        Runnable r = na == null || data == null ? null : () -> na.accept(data);
+        if (kluis != null && nogOpen() && SystemClock.elapsedRealtime() - exportSinds < EXPORT_KORT_MS) {
+            if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
+            wacht();
+            if (r != null) r.run();
+            return;
+        }
+        // Lang weg: eerst weer de schermvergrendeling, daarna pas verder met wat er gekozen is.
+        naOpnieuw = r;
+        gepauzeerd = true;
+        opnieuwVragen();
+    }
+
+    /** De lijst van de Authenticator: mag even verborgen blijven staan (instelling evenWegSec), net als de gewone lijst. */
+    void magEvenWeg() { evenMag = true; }
+
+    /** Een half ingevuld scherm van de Authenticator: even weg om iets te kopiëren kan, terug = opnieuw ontgrendelen. */
+    void houdVast() { bewerken = true; }
+
+    /** Er loopt nog een bewaren (dan staat de nieuwste kluis nog niet op schijf). */
+    synchronized boolean bewaart() { return schrijvers > 0; }
+
     /** Na een pauze: eerst opnieuw de schermvergrendeling. */
     private void opnieuwVragen() {
         if (!gepauzeerd || vraagt) return;
@@ -306,7 +385,7 @@ public final class WachtwoordenActivity extends Activity {
         h.removeCallbacks(slot); // de vraag zelf mag de tijd kosten die hij kost
         KeyguardManager km = getSystemService(KeyguardManager.class);
         Intent confirm = km == null || !km.isDeviceSecure() ? null
-                : km.createConfirmDeviceCredentialIntent(tr("Wachtwoorden", "Passwords"), tr("Ontgrendel je telefoon om verder te gaan", "Unlock your phone to continue"));
+                : km.createConfirmDeviceCredentialIntent(naam(), tr("Ontgrendel je telefoon om verder te gaan", "Unlock your phone to continue"));
         if (confirm == null) { finish(); return; }
         vraagt = true;
         startActivityForResult(confirm, OPNIEUW);
@@ -342,6 +421,8 @@ public final class WachtwoordenActivity extends Activity {
         kluis = null;
         exportRoot = null;
         exportWacht = null;
+        naOpnieuw = null; naKiezer = null;
+        auth.vergeet();
         letOpVan = null; letOp = new java.util.HashSet<>();
         kies = null;
         if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
@@ -359,14 +440,14 @@ public final class WachtwoordenActivity extends Activity {
         return km != null && km.isDeviceSecure() && !km.isDeviceLocked();
     }
 
-    private boolean nogOpen() { return confirmed && kluis != null && !isFinishing() && !isDestroyed() && secure(); }
+    boolean nogOpen() { return confirmed && kluis != null && !isFinishing() && !isDestroyed() && secure(); }
 
     // ---------- opbouw ----------
 
     /** Een kop voor TalkBack (pas vanaf Android 9; dit venster draait vanaf Android 8). */
-    private static void kopje(View v) { if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true); }
+    static void kopje(View v) { if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true); }
 
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private void palette() {
         boolean dark = Thema.dark(this);
@@ -378,9 +459,9 @@ public final class WachtwoordenActivity extends Activity {
         onPrimary = dark ? 0xFF073C31 : Color.WHITE;
     }
 
-    private WachtwoordLijst.Stijl stijl() { return new WachtwoordLijst.Stijl(ink, muted, card, primary, onPrimary, en); }
+    WachtwoordLijst.Stijl stijl() { return new WachtwoordLijst.Stijl(ink, muted, card, primary, onPrimary, en); }
 
-    private LinearLayout shell() {
+    LinearLayout shell() {
         palette();
         verberg();
         h.removeCallbacksAndMessages(TIK);
@@ -413,6 +494,7 @@ public final class WachtwoordenActivity extends Activity {
         setContentView(root);
         root.requestApplyInsets();
         inhoud = root;
+        auth.nieuwScherm();
         bewerken = false;
         evenMag = false;
         weergaveLees();
@@ -420,7 +502,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Een scherm dat kan scrollen. */
-    private LinearLayout pagina() {
+    LinearLayout pagina() {
         LinearLayout root = shell();
         ScrollView scroll = new ScrollView(this);
         LinearLayout p = new LinearLayout(this);
@@ -431,7 +513,7 @@ public final class WachtwoordenActivity extends Activity {
         return p;
     }
 
-    private TextView label(LinearLayout p, String t, int sp, int kleur) {
+    TextView label(LinearLayout p, String t, int sp, int kleur) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(sp); v.setTextColor(kleur);
         v.setPadding(0, dp(5), 0, dp(5));
@@ -439,7 +521,7 @@ public final class WachtwoordenActivity extends Activity {
         return v;
     }
 
-    private TextView kop(LinearLayout p, String t) {
+    TextView kop(LinearLayout p, String t) {
         TextView v = label(p, t, 18, ink);
         v.setTypeface(Typeface.DEFAULT_BOLD);
         v.setPadding(0, dp(16), 0, dp(4));
@@ -447,13 +529,13 @@ public final class WachtwoordenActivity extends Activity {
         return v;
     }
 
-    private GradientDrawable vlak(int kleur) {
+    GradientDrawable vlak(int kleur) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(8)); d.setColor(kleur);
         return d;
     }
 
-    private Button knop(String t, boolean hoofd, Runnable klik) {
+    Button knop(String t, boolean hoofd, Runnable klik) {
         Button b = new Button(this);
         b.setText(t); b.setAllCaps(false); b.setTextColor(hoofd ? onPrimary : ink); b.setMinHeight(dp(48));
         b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x267F7F7F), vlak(hoofd ? primary : card), vlak(0xFFFFFFFF)));
@@ -461,7 +543,7 @@ public final class WachtwoordenActivity extends Activity {
         return b;
     }
 
-    private Button actie(LinearLayout p, String t, boolean hoofd, Runnable klik) {
+    Button actie(LinearLayout p, String t, boolean hoofd, Runnable klik) {
         Button b = knop(t, hoofd, klik);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
@@ -470,7 +552,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Twee knoppen naast elkaar. */
-    private void rij(LinearLayout p, Button a, Button b) {
+    void rij(LinearLayout p, Button a, Button b) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams la = new LinearLayout.LayoutParams(0, -2, 1f), lb = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -484,7 +566,7 @@ public final class WachtwoordenActivity extends Activity {
     private static final int PRIVE_IME = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
 
     /** Invoerveld met label; {@code geheim} = wachtwoordveld met een oogje. */
-    private EditText invoer(LinearLayout p, String omschrijving, String waarde, int soort, boolean geheim, int max) {
+    EditText invoer(LinearLayout p, String omschrijving, String waarde, int soort, boolean geheim, int max) {
         TextView l = label(p, omschrijving, 14, muted);
         EditText e = new EditText(this);
         e.setId(View.generateViewId());
@@ -531,19 +613,19 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Een tekstmaat met de gekozen tekstgrootte (lijst en geopend item). */
-    private float maat(int sp) { return sp * tekstPct / 100f; }
+    float maat(int sp) { return sp * tekstPct / 100f; }
 
     private int rijMin() { return dp(rijhoogte == 0 ? 52 : rijhoogte == 2 ? 80 : 64); }
     private int rijRand() { return dp(rijhoogte == 0 ? 2 : rijhoogte == 2 ? 12 : 6); }
     private int rijBeeld() { return rijhoogte == 0 ? 32 : rijhoogte == 2 ? 48 : 40; }
 
     /** Rijen per pagina in dit venster: eigen keuze, anders zoals in de rest van de app. */
-    private int perPagina() {
+    int perPagina() {
         int n = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.PER_PAGINA);
         return n > 0 ? n : LijstPagina.grootte(this);
     }
 
-    private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+    void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
 
     private void verberg() {
         if (getoond == null) return;
@@ -555,7 +637,7 @@ public final class WachtwoordenActivity extends Activity {
     private String bronNaam(String b) { return WachtwoordKluis.KEEPASS.equals(b) ? "KeePass" : "Bitwarden"; }
 
     /** Waar een item vandaan komt, kort: KeePass, Bitwarden of Zelf gemaakt. */
-    private String herkomstNaam(WachtwoordKluis.Item i) {
+    String herkomstNaam(WachtwoordKluis.Item i) {
         String h = i.vandaan();
         return h.isEmpty() ? tr("Zelf gemaakt", "Made here") : bronNaam(h);
     }
@@ -654,7 +736,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Bewaart de kluis op een eigen draad (een latere momentopname gaat altijd voor). */
-    private void opslaan() {
+    void opslaan() {
         versie++;
         kluis.sorteer();
         // Alleen een momentopname op de hoofddraad (de versies worden gedeeld, die veranderen nooit);
@@ -708,7 +790,7 @@ public final class WachtwoordenActivity extends Activity {
         return "?";
     }
 
-    private TextView avatar(String titel, int maat) {
+    TextView avatar(String titel, int maat) {
         TextView a = new TextView(this);
         a.setText(letter(titel));
         boolean effen = pictogram != 0;
@@ -724,7 +806,7 @@ public final class WachtwoordenActivity extends Activity {
         return a;
     }
 
-    private ImageButton icoon(int res, String uitleg, Runnable klik) {
+    ImageButton icoon(int res, String uitleg, Runnable klik) {
         ImageButton b = new ImageButton(this);
         b.setImageResource(res);
         b.setColorFilter(ink);
@@ -738,7 +820,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Een kaart (afgeronde achtergrond) waarin rijen komen. */
-    private LinearLayout kaart(LinearLayout p, String kop) {
+    LinearLayout kaart(LinearLayout p, String kop) {
         if (kop != null) {
             TextView k = label(p, kop, 14, primary);
             k.setTypeface(Typeface.DEFAULT_BOLD);
@@ -754,7 +836,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Een veld in een kaart: naam en waarde links, knoppen rechts. Geeft de waarde terug (om te tonen/verbergen). */
-    private TextView veld(LinearLayout c, String naam, String waarde, int sp, ImageButton... knoppen) {
+    TextView veld(LinearLayout c, String naam, String waarde, int sp, ImageButton... knoppen) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -773,7 +855,7 @@ public final class WachtwoordenActivity extends Activity {
         return w;
     }
 
-    private int sterkteKleur(int s) {
+    int sterkteKleur(int s) {
         boolean dark = Thema.dark(this);
         if (s <= 1) return dark ? 0xFFEF9A9A : 0xFFC62828;
         if (s == 2) return dark ? 0xFFFFB74D : 0xFFB85C00;
@@ -944,8 +1026,9 @@ public final class WachtwoordenActivity extends Activity {
         lijstOffset = eerste == null ? 0 : eerste.getTop() - lijst.getPaddingTop();
     }
 
-    private void lijst(String melding) {
+    void lijst(String melding) {
         if (!nogOpen()) { finish(); return; }
+        if (authNu) { auth.lijst(melding); return; }
         terug = null;
         vanuitGezond = false;
         LinearLayout root = shell();
@@ -1752,6 +1835,8 @@ public final class WachtwoordenActivity extends Activity {
         if (!nogOpen()) { finish(); return; }
         List<String> namen = new ArrayList<>();
         List<Runnable> doe = new ArrayList<>();
+        namen.add(tr("Authenticator (2FA-codes)", "Authenticator (2FA codes)"));
+        doe.add(() -> { authNu = true; auth.vanuitKluis = true; lijst(""); });
         namen.add(tr("Nieuwe map", "New folder"));
         doe.add(() -> nieuweMap(hier, m -> lijst(mapGemaakt(m)), false));
         if (boom && !kluis.mappen().isEmpty()) {
@@ -2033,7 +2118,7 @@ public final class WachtwoordenActivity extends Activity {
 
     // ---------- één item ----------
 
-    private void detail(String id) {
+    void detail(String id) {
         if (!nogOpen()) { finish(); return; }
         WachtwoordKluis.Item i = kluis.zoek(id);
         if (i == null) { lijst(""); return; }
@@ -2109,6 +2194,7 @@ public final class WachtwoordenActivity extends Activity {
             }
             if (!i.totp.isEmpty()) code(c, i.totp);
         }
+        if (WachtwoordKluis.LOGIN.equals(i.soort)) auth.bijItem(p, i);
         if (!i.websites.isEmpty()) {
             LinearLayout c = kaart(p, i.websites.size() == 1 ? tr("Website", "Website") : tr("Websites", "Websites"));
             for (String w : i.websites) {
@@ -2264,7 +2350,7 @@ public final class WachtwoordenActivity extends Activity {
     // ---------- prullenbak, versies en instellingen ----------
 
     /** Kop van een subscherm: terug, titel. */
-    private void kopBalk(LinearLayout p, String titel, Runnable weg) {
+    void kopBalk(LinearLayout p, String titel, Runnable weg) {
         terug = weg;
         LinearLayout kop = new LinearLayout(this);
         kop.setOrientation(LinearLayout.HORIZONTAL);
@@ -2277,7 +2363,7 @@ public final class WachtwoordenActivity extends Activity {
         p.addView(kop);
     }
 
-    private String datum(long t) { return Regio.fmt(this, "dd-MM-yyyy", t); }
+    String datum(long t) { return Regio.fmt(this, "dd-MM-yyyy", t); }
 
     private String dagenTekst(int d) { return d == 1 ? tr("1 dag", "1 day") : d + tr(" dagen", " days"); }
 
@@ -2400,6 +2486,7 @@ public final class WachtwoordenActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 34) w[0].setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
         }
         if (!v.totp.isEmpty()) veld(c, tr("2FA-sleutel", "2FA key"), tr("ingesteld", "set"), 15);
+        if (!v.codes.isEmpty()) veld(c, tr("Herstelcodes van de website", "Recovery codes from the website"), auth.codesTekst(v.codes), 15);
         for (String s : v.websites) veld(c, tr("Website", "Website"), WachtwoordLijst.kort(s, 1024), 15);
         if (!v.notitie.isEmpty()) veld(c, tr("Notitie", "Note"), WachtwoordLijst.kort(v.notitie, WachtwoordKluis.MAX_NOTITIE), 15);
     }
@@ -2412,6 +2499,7 @@ public final class WachtwoordenActivity extends Activity {
         if (!v.wachtwoord.equals(nu.wachtwoord)) anders.add(tr("wachtwoord", "password"));
         if (!v.websites.equals(nu.websites)) anders.add(tr("website", "website"));
         if (!v.totp.equals(nu.totp)) anders.add(tr("2FA-sleutel", "2FA key"));
+        if (!v.codes.equals(nu.codes)) anders.add(tr("herstelcodes", "recovery codes"));
         if (!v.notitie.equals(nu.notitie)) anders.add(tr("notitie", "note"));
         if (!v.soort.equals(nu.soort)) anders.add(tr("soort", "type"));
         return anders.isEmpty() ? tr("gelijk aan nu", "same as now") : tr("anders: ", "differs: ") + TextUtils.join(", ", anders);
@@ -2505,7 +2593,7 @@ public final class WachtwoordenActivity extends Activity {
         r.setOnClickListener(x -> kiesWaarde(naam, keuzes, nu, tekst, sleutel, daarna));
     }
 
-    private void keuze(LinearLayout c, String naam, WachtwoordInstellingen.Keuze k, java.util.function.IntFunction<String> tekst, Runnable daarna) {
+    void keuze(LinearLayout c, String naam, WachtwoordInstellingen.Keuze k, java.util.function.IntFunction<String> tekst, Runnable daarna) {
         keuze(c, naam, k.waarden, WachtwoordInstellingen.lees(this, k), tekst, k.sleutel, daarna);
     }
 
@@ -2523,7 +2611,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Een schakelaar voor een instelling die aan of uit is; {@code uitleg} mag null zijn. */
-    private void schakel(LinearLayout c, String naam, String uitleg, WachtwoordInstellingen.Keuze k, Runnable daarna) {
+    void schakel(LinearLayout c, String naam, String uitleg, WachtwoordInstellingen.Keuze k, Runnable daarna) {
         android.widget.Switch s = new android.widget.Switch(this);
         s.setText(uitleg == null ? naam : naam + "\n" + uitleg);
         if (uitleg != null) {
@@ -2548,7 +2636,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Een rij naar een eigen scherm, met kort de stand. */
-    private void naarRij(LinearLayout c, String naam, String stand, Runnable open) {
+    void naarRij(LinearLayout c, String naam, String stand, Runnable open) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -2611,7 +2699,7 @@ public final class WachtwoordenActivity extends Activity {
     /** Staat het scherm Bitwarden Cloud van de instellingen open? (Een klaar geplande taak tekent alleen dat scherm opnieuw.) */
     private boolean instBw;
 
-    private LinearLayout instScherm(String titel, Runnable weg) {
+    LinearLayout instScherm(String titel, Runnable weg) {
         LinearLayout p = pagina();
         instBw = false;
         kopBalk(p, titel, weg);
@@ -2623,7 +2711,7 @@ public final class WachtwoordenActivity extends Activity {
     }
 
     /** Instellingen van de wachtwoordmanager. */
-    private void instellingen() {
+    void instellingen() {
         if (!nogOpen()) { finish(); return; }
         LinearLayout p = instScherm(tr("Instellingen", "Settings"), () -> lijst(""));
         LinearLayout c = kaart(p, tr("Weergave", "View"));
@@ -2640,6 +2728,7 @@ public final class WachtwoordenActivity extends Activity {
         naarRij(c, tr("Nieuw item en wachtwoord maken", "New item and password generator"),
                 WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GEN_LENGTE) + tr(" tekens", " characters"), this::instNieuw);
         int oud = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GZ_OUD);
+        naarRij(c, "Authenticator", auth.instStand(), () -> auth.instellingen(this::instellingen));
         naarRij(c, tr("Gezondheid", "Health"), oud == 0 ? tr("Leeftijd niet nakijken", "Age not checked") : tr("Oud na ", "Old after ") + duurDagen(oud), this::instGezond);
 
         c = kaart(p, tr("Bewaren", "Storage"));
@@ -2845,7 +2934,7 @@ public final class WachtwoordenActivity extends Activity {
 
     // ---------- bewerken ----------
 
-    private void bewerk(String id) {
+    void bewerk(String id) {
         if (!nogOpen()) { finish(); return; }
         if (busy) { toast(tr("Even wachten: het bijwerken is nog bezig.", "Please wait: the update is still running.")); return; }
         final WachtwoordKluis.Item oud = id == null ? null : kluis.zoek(id);
@@ -2915,6 +3004,18 @@ public final class WachtwoordenActivity extends Activity {
                 false, 8192);
         EditText totp = invoer(loginBlok, tr("2FA-sleutel (otpauth-adres of geheime sleutel, leeg = geen)", "2FA key (otpauth address or secret key, empty = none)"),
                 begin.totp, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, true, Totp.MAX_TEKST);
+        actie(loginBlok, tr("QR-code van de website scannen", "Scan the website's QR code"), false, () -> auth.scan(false, g -> {
+            WachtwoordOtp.Account ac = auth.een(g);
+            if (ac == null) return;
+            totp.setText(ac.totp);
+            if (titel.length() == 0) titel.setText(ac.naam);
+            if (gebruiker.length() == 0) gebruiker.setText(ac.gebruiker);
+            toast(tr("2FA-sleutel ingevuld. Vergeet niet te bewaren.", "2FA key filled in. Do not forget to save."));
+        }));
+        EditText codes = invoer(loginBlok, tr("Herstelcodes van de website (één per regel)", "Recovery codes from the website (one per line)"), begin.codes,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                false, WachtwoordKluis.MAX_CODES);
+        codes.setMaxLines(5);
         EditText notitieVeld = invoer(p, tr("Notitie", "Note"), begin.notitie,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, false, WachtwoordKluis.MAX_NOTITIE);
         notitieVeld.setMinLines(3);
@@ -2949,6 +3050,7 @@ public final class WachtwoordenActivity extends Activity {
             n.gebruiker = gebruiker.getText().toString().trim();
             n.wachtwoord = wachtwoord.getText().toString();
             n.totp = totp.getText().toString().trim();
+            n.codes = WachtwoordKluis.schoneCodes(codes.getText().toString());
             n.notitie = notitieVeld.getText().toString();
             n.map = WachtwoordKluis.schoneMap(map[0]);
             n.favoriet = fav.isChecked();

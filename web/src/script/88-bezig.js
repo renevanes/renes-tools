@@ -7,7 +7,7 @@ const bz = { t: 0, sleutel: '' };
 const BZ_TOOL = [
   ['kluis', 'kluis'], ['vergelijken', 'pdf'], ['id-copy', 'pdf'], ['idkopie', 'pdf'], ['pdf', 'pdf'], ['sig-image', 'pdf'], ['handtekening', 'pdf'], ['rotate', 'pdf'], ['reis', 'pdf'],
   ['facturen', 'facturen'], ['factuur', 'facturen'], ['bonnetje', 'facturen'], ['bonnetjes', 'facturen'], ['bank', 'bank'], ['betalen', 'betalen'], ['master', 'masterdata'], ['kaartfoto', 'masterdata'],
-  ['herstel', 'herstel'], ['restore', 'backup'], ['archive', 'backup'], ['allbackup', 'backup'], ['backupmap', 'backup'], ['oude-backups', 'backup'], ['terugzetten', 'backup'],
+  ['herstelbestand', 'authenticator'], ['herstel', 'herstel'], ['restore', 'backup'], ['archive', 'backup'], ['allbackup', 'backup'], ['backupmap', 'backup'], ['oude-backups', 'backup'], ['terugzetten', 'backup'],
   ['spotify', 'spotify'], ['nieuws', 'nieuws'], ['signalen', 'signalen'], ['pakketten', 'pakketten'], ['bestanden', 'bestanden'], ['toiletten', 'wc'], ['agenda', 'agenda'],
   ['beveiliging', 'veilig'], ['doclezer', 'doclezer'], ['lezer', 'doclezer'], ['foto', 'foto'], ['ereader', 'ereader'], ['vpn', 'vpn'], ['sms', 'sms'],
   ['calls', 'calls'], ['history', 'history'], ['recording', 'recorder'], ['car', 'car'], ['checkin', 'checkin'], ['myair', 'cpap'], ['update', 'info']
@@ -31,6 +31,7 @@ function bzWat(soort){
   if (s === 'reis-maken') return t('Ondertekend formulier maken…');
   if (s === 'reis-bekijken') return t('Volledig scherm openen…');
   if (s === 'reis-concept') return t('Concept in Gmail klaarzetten…');
+  if (s === 'herstelbestand') return t('Herstelbestand bijwerken');
   if (s === 'doclezer') return t('Bestand verwerken');
   if (s === 'doclezer-pdf') return t('Omzetten naar PDF');
   if (s === 'opml' || s === 'opml-maak') return t('Abonnementen overzetten');

@@ -1,7 +1,10 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
@@ -335,6 +338,24 @@ final class DoelMap {
         for (String w : new String[]{"com.google.android.apps.docs", "skydrive", "onedrive", "dropbox", "nextcloud", "owncloud", "me.proton", "pcloud", "mega.privacy"})
             if (a.contains(w)) return true;
         return false;
+    }
+
+    /** De gekozen map (ACTION_OPEN_DOCUMENT_TREE) wordt de backup-map. Geeft "" of waarom het niet kan (Nederlands, voor Taal.tx). */
+    static String kies(Context c, Uri map) {
+        String tid = "";
+        try { tid = DocumentsContract.getTreeDocumentId(map); } catch (Exception ignored) { }
+        if (tid.startsWith("primary:Android/media/com.whatsapp")) return Taal.T("Kies een map buiten de WhatsApp-map");
+        try {
+            c.getContentResolver().takePersistableUriPermission(map, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            prefs(c).edit().putString("dest", map.toString()).apply();
+            AllBackupJob.ensureScheduled(c); // elke nacht (standaard aan) kan nu echt lopen
+            return "";
+        } catch (Exception e) { return Taal.T("Deze map kan niet worden gebruikt"); }
+    }
+
+    /** Eén tekstbestand in de backup-map zetten; het vorige blijft staan tot het nieuwe er helemaal is. */
+    static void schrijf(Dest dest, DestDir dir, String naam, String mime, String tekst) throws Exception {
+        try (Sms.Out w = Sms.open(dest, dir, naam, mime)) { w.write(tekst); w.done(); }
     }
 
     static Uri destUri(Context c) {

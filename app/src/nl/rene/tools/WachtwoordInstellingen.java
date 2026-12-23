@@ -110,7 +110,20 @@ final class WachtwoordInstellingen {
     /** "let op" in de rij en het filter Let op in de lijst. */
     static final Keuze GZ_LIJST = new Keuze("gzLijst", 1, 0, 1);
 
-    static final Keuze[] GEDRAG = {NIEUW, GEN_LENGTE, GEN_CIJFERS, GEN_TEKENS, GEN_LIJKEND, EVEN_WEG, GZ_ZWAK, GZ_DUBBEL, GZ_OUD, GZ_LIJST};
+    // ---------- authenticator (23-12-2026) ----------
+
+    /** Een tik op een code: 0 kopiëren, 1 het item openen. */
+    static final Keuze AUTH_TIK = new Keuze("authTik", 0, 0, 1);
+    /** Codes verborgen tot je erop tikt (een tik toont en kopieert). */
+    static final Keuze AUTH_VERBERG = new Keuze("authVerberg", 0, 0, 1);
+    /** De volgende code erbij: 0 nooit, 1 in de laatste tien seconden, 2 altijd. */
+    static final Keuze AUTH_VOLGENDE = new Keuze("authVolgende", 1, 0, 1, 2);
+    /** Volgorde: 0 naam, 1 favorieten eerst, 2 nieuwste eerst. */
+    static final Keuze AUTH_VOLGORDE = new Keuze("authVolgorde", 1, 0, 1, 2);
+    /** Hoeveel herstelcodes een nieuwe set heeft. */
+    static final Keuze AUTH_CODES = new Keuze("authCodes", 5, 3, 5, 8, 10);
+
+    static final Keuze[] GEDRAG = {AUTH_TIK, AUTH_VERBERG, AUTH_VOLGENDE, AUTH_VOLGORDE, AUTH_CODES, NIEUW, GEN_LENGTE, GEN_CIJFERS, GEN_TEKENS, GEN_LIJKEND, EVEN_WEG, GZ_ZWAK, GZ_DUBBEL, GZ_OUD, GZ_LIJST};
 
     static int lees(Context c, Keuze k) { return kies(prefs(c).getInt(k.sleutel, k.std), k.waarden, k.std); }
     static boolean aan(Context c, Keuze k) { return lees(c, k) == 1; }

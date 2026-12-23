@@ -24,6 +24,20 @@ public class WachtwoordHerstelTest {
         return i;
     }
 
+    /** Een vreemd herstelbestand opzij: een vrije naam; en nooit meer lezen dan een herstelbestand groot kan zijn. */
+    static void bestand() throws Exception {
+        HashSet<String> bezet = new HashSet<>();
+        for (int n = 1; n <= 3; n++) {
+            String naam = WachtwoordHerstelMap.oudeNaam(bezet, "2026-12-23");
+            check(naam.equals("herstelbestand ouder 2026-12-23" + (n == 1 ? "" : " (" + n + ")") + ".html") && bezet.add(naam), naam);
+        }
+        check(WachtwoordHerstelMap.leesMax(new java.io.ByteArrayInputStream(new byte[70_000])).length == 70_000, "lezen");
+        boolean fout = false;
+        try { WachtwoordHerstelMap.leesMax(new java.io.ByteArrayInputStream(new byte[WachtwoordHerstel.MAX_BESTAND + 1])); }
+        catch (java.io.IOException e) { fout = true; }
+        check(fout, "te groot");
+    }
+
     static WachtwoordKluis kluis() {
         WachtwoordKluis k = new WachtwoordKluis();
         String s20 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", s32 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA";
@@ -42,6 +56,7 @@ public class WachtwoordHerstelTest {
     }
 
     public static void main(String[] arg) throws Exception {
+        bestand();
         SecureRandom r = new SecureRandom();
         // De codes: goed te typen, met een controleteken
         List<String> codes = WachtwoordHerstel.nieuweCodes(5, r);

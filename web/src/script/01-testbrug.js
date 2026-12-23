@@ -430,6 +430,7 @@ if (!window.Android) window.Android = (function(){
     kluisTekstOpnieuw(id){ if (!this._kl.open) return; (this._kl.opnieuw = this._kl.opnieuw || []).push(id); if (this._kl.tekstStand) delete this._kl.tekstStand[id]; this.kluisTekstBijwerken(); },
     bitwardenTestOpen(en){ window.__bitwardenTestOpened = en ? 'en' : 'nl'; },
     keepassOpen(en){ window.__keepassOpened = en ? 'en' : 'nl'; },
+    authenticatorOpen(en){ if (window.__testPlay) return false; window.__authenticatorOpened = en ? 'en' : 'nl'; return true; },
     wachtwoordenOpen(en){ if (window.__testPlay) return false; window.__wachtwoordenOpened = en ? 'en' : 'nl'; return true; },
     kluisTekstBijwerken(){ if (!this._kl.open) return; this._klTekstStart = (this._klTekstStart || 0) + 1; const n = window.__testKluisLezen || 0; if (n) { setTimeout(() => onKluisTekst(JSON.stringify({ klaar: 0, totaal: n, bezig: true })), 10); setTimeout(() => onKluisTekst(JSON.stringify({ klaar: n, totaal: n, bezig: false })), 400); } },
     kluisList(){ return this._kl.open ? JSON.stringify({docs: this._kl.docs, left: 300000}) : '{"locked":true}'; },

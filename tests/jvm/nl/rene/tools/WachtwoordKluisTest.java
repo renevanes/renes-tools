@@ -44,6 +44,7 @@ public class WachtwoordKluisTest {
         prullenbak();
         versies();
         instellingen();
+        authenticatorLijst();
         weergave();
         authenticator();
         System.out.println("WachtwoordKluisTest OK");
@@ -722,6 +723,30 @@ public class WachtwoordKluisTest {
         k.maxVersies = 0;
         WachtwoordKluis.Item z = k.zoek(i.id).kopie(); z.wachtwoord = "x"; k.bewaar(z, 11);
         check(k.zoek(i.id).versies.isEmpty());
+    }
+
+    /** De lijst van de Authenticator: alleen items met een sleutel, zoeken en de drie volgordes. */
+    static void authenticatorLijst() {
+        WachtwoordKluis k = new WachtwoordKluis();
+        String s = "JBSWY3DPEHPK3PXP";
+        for (int i = 0; i < 3; i++) {
+            WachtwoordKluis.Item x = new WachtwoordKluis.Item();
+            x.titel = "Dienst " + "abc".charAt(i); x.totp = s; x.favoriet = i == 2;
+            k.bewaar(x, 1000 + i);
+        }
+        WachtwoordKluis.Item zonder = new WachtwoordKluis.Item();
+        zonder.titel = "Dienst zonder"; zonder.wachtwoord = "x";
+        k.bewaar(zonder, 5000);
+        check(namen(WachtwoordAuth.metCode(k, "", 0)).equals("Dienst a,Dienst b,Dienst c"), "op naam");
+        check(namen(WachtwoordAuth.metCode(k, "", 1)).equals("Dienst c,Dienst a,Dienst b"), "favorieten eerst");
+        check(namen(WachtwoordAuth.metCode(k, "", 2)).equals("Dienst c,Dienst b,Dienst a"), "nieuwste eerst");
+        check(namen(WachtwoordAuth.metCode(k, "b", 0)).contains("Dienst b") && WachtwoordAuth.metCode(k, "zonder", 0).isEmpty(), "zoeken");
+    }
+
+    private static String namen(List<WachtwoordKluis.Item> l) {
+        StringBuilder b = new StringBuilder();
+        for (WachtwoordKluis.Item i : l) b.append(b.length() > 0 ? "," : "").append(i.titel);
+        return b.toString();
     }
 
     static void instellingen() {

@@ -52,12 +52,24 @@ public class BeveiligingBridge extends CpapBridge {
     @JavascriptInterface public boolean wachtwoordenOpen(boolean en) {
         if (!PlayPolicy.allows(ctx, "wachtwoordkluis")) return false;
         if (a.isSolo() && !"wachtwoordkluis".equals(a.solo)) return false;
+        return manager(en, false);
+    }
+
+    /** De Authenticator: hetzelfde venster en dezelfde kluis, met alleen de eenmalige codes. Uitkomst zoals bij wachtwoordenOpen. */
+    @JavascriptInterface public boolean authenticatorOpen(boolean en) {
+        if (!PlayPolicy.allows(ctx, "wachtwoordkluis")) return false;
+        if (a.isSolo() && !"authenticator".equals(a.solo)) return false;
+        return manager(en, true);
+    }
+
+    private boolean manager(boolean en, boolean auth) {
         a.h.post(() -> {
             if (Build.VERSION.SDK_INT < 26) {
-                Toast.makeText(a, en ? "Passwords requires Android 8 or later." : "Wachtwoorden vereist Android 8 of nieuwer.", Toast.LENGTH_LONG).show();
+                Toast.makeText(a, auth ? (en ? "Authenticator requires Android 8 or later." : "Authenticator vereist Android 8 of nieuwer.")
+                        : en ? "Passwords requires Android 8 or later." : "Wachtwoorden vereist Android 8 of nieuwer.", Toast.LENGTH_LONG).show();
                 return;
             }
-            a.startActivity(new Intent(a, WachtwoordenActivity.class).putExtra("en", en));
+            a.startActivity(new Intent(a, WachtwoordenActivity.class).putExtra("en", en).putExtra("auth", auth));
         });
         return Build.VERSION.SDK_INT >= 26;
     }
