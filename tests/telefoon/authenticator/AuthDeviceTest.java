@@ -262,7 +262,7 @@ public final class AuthDeviceTest extends Instrumentation {
         check(open != null && WachtwoordHerstel.open(WachtwoordHerstel.uitPagina(html), WachtwoordHerstel.nieuweCodes(1, new java.security.SecureRandom()).get(0)) == null, "alleen met een goede code");
         WachtwoordKluis leeg = new WachtwoordKluis();
         check(WachtwoordHerstel.terug(leeg, open.getJSONArray("items"), 1)[0] == 3, "drie accounts terug");
-        op(() -> doe("vraagCode", WachtwoordHerstel.uitPagina(html)));
+        op(() -> doe("vraagCode", WachtwoordHerstel.uitPagina(html), ""));
         beeld("13-herstelbestand-openen");
 
         // Een ander bestand gevonden, en een bestand dat nog bij de vorige codes hoort.
