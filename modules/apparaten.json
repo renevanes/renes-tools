@@ -15,5 +15,6 @@
   "java": [
     "Apparaten*"
   ],
+  "haak": "ApparatenHaak",
   "play": false
 }

@@ -119,7 +119,7 @@ public class AiBridge extends SleepBridge {
     /** Spraakmodel aanwezig, en welk; voor de instellingen van de assistent. */
     @JavascriptInterface public String aiVoiceInfo() {
         try {
-            Transcribe.Model m = Transcribe.activeModel(ctx);
+            Transcribe.Model m = Transcribe.voiceModel(ctx);
             return new JSONObject().put("supported", Transcribe.supported()).put("model", m == null ? "" : m.id).put("label", m == null ? "" : m.label)
                     .put("busy", TranscribeService.busy).put("send", LocalAi.prefs(ctx).getBoolean("voiceSend", false)).toString();
         } catch (Exception e) { return "{}"; }
@@ -173,6 +173,9 @@ public class AiBridge extends SleepBridge {
             return c == null ? "" : AiCommands.json(c).toString();
         } catch (Throwable t) { return ""; }
     }
+
+    /** Is dit een opdracht aan de app of het geheugen? Die gaat nooit naar een MCP-koppeling (87-mcp.js). Bij twijfel ja. */
+    @JavascriptInterface public boolean aiEigenQ(String q) { try { return AiActions.eigen(q); } catch (Throwable t) { return true; } }
 
     /** Een afspraak, herinnering of notitie in je eigen vraag ("maak een afspraak morgen om 10 uur met Jos"), zonder
      *  taalmodel; "" als het geen duidelijke opdracht is. Er gebeurt niets: de interface toont een kaart om te bevestigen. */

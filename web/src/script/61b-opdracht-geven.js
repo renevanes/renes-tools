@@ -70,7 +70,7 @@ function aiOpdracht(){
     if (current !== 'ai' || $('#lockscr').classList.contains('on') || document.hidden) return;
     if (aiRec || aiVoiceBusy || aiBusy) return;
     if (typeof aiTalkOn === 'function' && aiTalkOn()) return; // er loopt een gesprek
-    if (aiChat && aiChat.msgs.length) aiNew(); // een nieuwe opdracht: een eigen gesprek
+    if (aiChat && (aiChat.msgs.length || aiChat.kop)) aiNew(); // een nieuwe opdracht: een eigen gesprek (zonder koppeling)
     aiMic();
   }, 400);
   if (typeof tsDaarna === 'function') tsDaarna('ai', go); else go();

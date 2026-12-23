@@ -80,13 +80,13 @@ final class SleepTalk {
     static int preS(Context c) { return pick(c, "pre", 2, PRES); }
     /** Bewaren als WAV (groter, zonder omzetten) in plaats van AAC. */
     static boolean wavFormat(Context c) { return "wav".equals(prefs(c).getString("format", "aac")); }
-    /** Uitschrijfmodel voor Slaappraat: "" = zoals Gesprekken uitschrijven, of een vast model ("base", "small"). */
+    /** Uitschrijfmodel voor Slaappraat: "" = zoals Gesprekken uitschrijven, of een vast model (een id uit Transcribe.MODELS). */
     static String txModelId(Context c) { String m = prefs(c).getString("txModel", ""); return Transcribe.model(m) != null ? m : ""; }
-    /** Het model dat Slaappraat gebruikt: het gekozen model als het er is, anders dat van Gesprekken uitschrijven. */
+    /** Het model dat Slaappraat gebruikt: het gekozen model als het er is, anders dat van Gesprekken uitschrijven (Turbo alleen als het hier zelf gekozen is: een hele nacht duurt daarmee te lang). */
     static Transcribe.Model model(Context c) {
         Transcribe.Model m = Transcribe.model(txModelId(c));
         if (m != null && Transcribe.modelFile(c, m).isFile()) return m;
-        return Transcribe.activeModel(c);
+        return Transcribe.voiceModel(c);
     }
     /** De opname-instellingen voor een nieuwe nacht. */
     static SleepDetect.Params detectParams(Context c) { return SleepDetect.Params.of(preS(c), hangMs(c), clipMaxS(c)); }

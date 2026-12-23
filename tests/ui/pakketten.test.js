@@ -14,7 +14,9 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => show('pakketten')); await pg.waitForTimeout(150);
     // De lijst: alleen wat onderweg is, met de stand en het verwachte moment
     const rijen = await pg.evaluate(() => [...document.querySelectorAll('#pa-lijst .pa-item')].map(x => x.textContent));
-    ok(rijen.length === 2 && /Schoenen/.test(rijen[0]) && /bezorger is onderweg/.test(rijen[0]) && /Verwacht vandaag tussen/.test(rijen[0]), 'onderweg: de stand met het verwachte moment, eerstvolgende eerst');
+    // De testbrug zet de bezorging een uur vooruit: vlak voor middernacht is dat morgen
+    const dag = await pg.evaluate(() => rgIsToday(pa.d.zendingen.find(z => z.id === 'p1').stand.eta.van) ? 'vandaag' : 'morgen');
+    ok(rijen.length === 2 && /Schoenen/.test(rijen[0]) && /bezorger is onderweg/.test(rijen[0]) && rijen[0].includes('Verwacht ' + dag + ' tussen'), 'onderweg: de stand met het verwachte moment, eerstvolgende eerst');
     ok(/Vul de postcode in/.test(rijen[1]), 'PostNL zonder postcode: vraagt om de postcode');
     ok(/2 pakketten onderweg/.test(await pg.textContent('#pa-stand')), 'de stand bovenaan');
     ok(await pg.evaluate(() => [...document.querySelectorAll('#pa-lijst .pa-item b')].every(x => x.getAttribute('translate') === 'no')), 'namen niet vertaald');

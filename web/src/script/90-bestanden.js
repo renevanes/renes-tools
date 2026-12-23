@@ -48,7 +48,6 @@ function bsSoort(it){
   const zonder = ['foto', 'muziek', 'video', 'contact', 'agenda'].includes(s.soort);
   return { soort: s.soort, icoon: s.icoon, kleur: s.kleur, label: s.label || (zonder ? '' : label) };
 }
-function bsIcoon(it){ return bsSoort(it).icoon; }
 /** Het pictogram van een rij: een gekleurd vlak met het pictogram en (bij documenten) de extensie eronder. */
 function bsIcVul(ic, it, gekozen){
   ic.className = 'bs-ic'; ic.textContent = '';

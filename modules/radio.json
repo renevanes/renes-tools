@@ -25,7 +25,9 @@
     "RadioGids",
     "RadioService",
     "RadioWidget",
-    "Timeshift"
+    "Timeshift",
+    "RadioHaak"
   ],
+  "haak": "RadioHaak",
   "play": true
 }

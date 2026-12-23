@@ -10,7 +10,7 @@ on:
     branches-ignore: [main, publiceren-slot, publiceren-bezig]  # publicatieslot van ./publish.sh: geen code
   pull_request:
   workflow_dispatch:
-  workflow_call:            # Volledige controle (volledige-controle.yml): 2x per dag alles op main
+  workflow_call:            # Volledige controle (volledige-controle.yml): 3x per dag alles op main
 
 permissions:
   contents: read

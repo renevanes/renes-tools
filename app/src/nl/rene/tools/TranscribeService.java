@@ -29,6 +29,8 @@ public class TranscribeService extends Service {
     static final String CHANNEL = "transcribe";
     static final int NOTIF_ID = 4301, DONE_ID = 4302;
     static volatile boolean busy = false;
+    /** Alleen een model aan het ophalen: inspreken kan dan gewoon. */
+    static volatile boolean downloadt;
 
     private final List<String> queue = new ArrayList<>();
     private String modelToGet;
@@ -64,7 +66,7 @@ public class TranscribeService extends Service {
                 for (String p : intent.getStringArrayListExtra("paths")) if (!queue.contains(p)) queue.add(p);
             if (worker == null) {
                 busy = true;
-                Transcribe.cancel = false;
+                Transcribe.cancel = false; Transcribe.doorAndroid = false;
                 worker = new Thread(this::work, "transcribe");
                 worker.start();
             }
@@ -77,6 +79,7 @@ public class TranscribeService extends Service {
     /** Android 15+: een dataSync-service mag maximaal 6 uur per dag lopen. Netjes stoppen. */
     @Override
     public void onTimeout(int startId, int fgsType) {
+        Transcribe.doorAndroid = true;
         Transcribe.stopCalls();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
@@ -112,10 +115,11 @@ public class TranscribeService extends Service {
                     Transcribe.Model m = Transcribe.model(model);
                     try {
                         if (m == null) throw new Exception("Onbekend model");
-                        Transcribe.download(this, m, (phase, pct) -> progress("download", null, pct, 0));
+                        downloadt = true;
+                        try { Transcribe.download(this, m, (phase, pct) -> progress("download", null, pct, 0)); } finally { downloadt = false; }
                         Transcribe.prefs(this).edit().putString("model", m.id).apply();
                     } catch (Throwable e) {
-                        if (!Transcribe.cancel) { lastError = "Model downloaden: " + msg(e); failed++; }
+                        if (!Transcribe.cancel) { lastError = Taal.t(this, "Model downloaden: {fout}", "fout", Taal.tx(this, msg(e))); failed++; }
                     }
                     continue;
                 }
@@ -124,8 +128,13 @@ public class TranscribeService extends Service {
                 try {
                     Transcribe.transcribeOne(this, f, (phase, pct) -> progress(phase, f.getName(), pct, rest));
                     done++;
+                } catch (Transcribe.NuNiet e) {
+                    // Niet de schuld van de opname: niet als mislukt onthouden, en de rest zou nu ook niet lukken
+                    if (!Transcribe.cancel) { lastError = Taal.tx(this, msg(e)); failed += 1 + rest; }
+                    if (Transcribe.luistert && TranscribeJob.enabled(this)) TranscribeJob.straks();
+                    synchronized (queue) { queue.clear(); }
                 } catch (Throwable e) {
-                    if (!Transcribe.cancel) { lastError = f.getName() + ": " + msg(e); failed++; TranscribeJob.markFailed(this, Transcribe.id(f)); }
+                    if (!Transcribe.cancel) { lastError = f.getName() + ": " + Taal.tx(this, msg(e)); failed++; TranscribeJob.markFailed(this, Transcribe.id(f)); }
                 }
             }
         } finally {

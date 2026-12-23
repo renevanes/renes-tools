@@ -9,6 +9,8 @@
  * Tekst van de andere kant is gegevens: altijd textContent. */
 'use strict';
 (function () {
+  // Niet in een frame van een andere site: daar zou die site de pagina kunnen sturen
+  if (window.top !== window.self) { document.body.textContent = ''; return; }
   const PAGINA = 'https://renevanes.github.io/renes-tools/klembord/';
   const AAD = new TextEncoder().encode('rt-klembord-1');
   const STUK = 3000, MAX_STUKKEN = 40, MAX_TEKST = 20000, STUN = 'stun:stun.l.google.com:19302';
@@ -450,8 +452,17 @@
     history.replaceState(null, '', location.pathname + location.search);
     let rauw = null; try { rauw = unb64(mee[1]); } catch (e) { rauw = null; }
     const d = mee[2] || STANDAARD; // de server van de link (niet bewaard: alleen voor deze sessie)
-    dienstToon(d);
-    nieuw('n', rauw && rauw.length === 32 ? rauw : null, d);
+    // Een sleutel uit een link kan van iemand anders komen: eerst vragen, standaard een nieuwe code
+    $('start').hidden = true;
+    $('link').hidden = false;
+    if (d !== STANDAARD) { $('link-dienst').textContent = 'Deze link gaat via de server ' + d + '.'; $('link-dienst').hidden = false; }
+    $('link-nieuw').focus();
+    $('link-nieuw').addEventListener('click', () => { $('link').hidden = true; nieuw('n'); });
+    $('link-mee').addEventListener('click', () => {
+      $('link').hidden = true;
+      dienstToon(d);
+      nieuw('n', rauw && rauw.length === 32 ? rauw : null, d);
+    });
   } else {
     if (h) history.replaceState(null, '', location.pathname + location.search);
     nieuw('n'); // wist de melding meteen (vóór het eerste await), dus de melding pas daarna

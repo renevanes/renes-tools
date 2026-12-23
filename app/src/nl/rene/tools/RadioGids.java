@@ -32,12 +32,15 @@ final class RadioGids {
     /** Keuzes voor de opnamebuffer (minuten); standaard een uur. */
     static final int[] BUFFER_MIN = {30, 60, 120, 180};
     static final int BUFFER_STANDAARD = 60;
+    /** Hoeveel van de naam en het adres van een zender meetellen bij het herkennen (een echt adres is veel korter). */
+    static final int MAX_NAAM = 200, MAX_ADRES = 2048;
     static final String UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     /** De soort van een zender ("" = geen vaste soort). */
     static String bronVoor(String naam, String url) {
-        String n = naam == null ? "" : naam.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-        String u = url == null ? "" : url.toLowerCase(Locale.ROOT);
+        // Begrensd vóór de zoekpatronen: een adres uit de zenderlijst heeft geen vaste lengte
+        String n = naam == null ? "" : Tekst.kap(naam, MAX_NAAM).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        String u = url == null ? "" : Tekst.kap(url, MAX_ADRES).toLowerCase(Locale.ROOT);
         for (String[] s : SOORTEN) {
             if (!n.isEmpty() && n.matches(".*(" + s[2] + ").*")) return s[0];
             if (!u.isEmpty() && java.util.regex.Pattern.compile(s[3]).matcher(u).find()) return s[0];
@@ -64,6 +67,26 @@ final class RadioGids {
     /* ---------- Gids van de NPO (nporadio1.nl: de gegevens staan in de pagina, __NEXT_DATA__) ---------- */
 
     static final int MAX_DAG = 60;
+    /** Hoeveel dagen de gids terug kan (wens van Rene, 22-12-2026: minstens gisteren, liefst een week) */
+    static final int DAGEN_TERUG = 7;
+
+    /**
+     * De dag van de gids, terug dagen vóór vandaag, als {jaar, maand, dag} in Nederland. Een dag van Oorboekje loopt van
+     * 06:00 tot 06:00 (vanUur 6): om 03:00 is "vandaag" dus nog de dag ervoor; de NPO rekent van 00:00 (vanUur 0).
+     */
+    static int[] gidsDag(long nu, int terug, int vanUur) {
+        java.util.GregorianCalendar c = new java.util.GregorianCalendar(NL, Locale.ROOT);
+        c.setTimeInMillis(nu);
+        // Wandklok, niet verstreken tijd: op de dag van de zomer- of wintertijd begint de dag ook om 06:00
+        if (c.get(java.util.Calendar.HOUR_OF_DAY) < vanUur) c.add(java.util.Calendar.DATE, -1);
+        c.add(java.util.Calendar.DATE, -Math.max(0, Math.min(DAGEN_TERUG, terug)));
+        return new int[]{c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH)};
+    }
+
+    /** Het adres van een eerdere dag: NPO /gids/jjjj/mm/dd, Oorboekje /<zender>/dd-mm-jjjj. */
+    static String npoDagPad(int[] d) { return String.format(Locale.ROOT, "/gids/%04d/%02d/%02d", d[0], d[1], d[2]); }
+    static String oorDagPad(String slug, int[] d) { return String.format(Locale.ROOT, "/%s/%02d-%02d-%04d", slug, d[2], d[1], d[0]); }
+    static String iso(int[] d) { return String.format(Locale.ROOT, "%04d-%02d-%02d", d[0], d[1], d[2]); }
     static final java.util.TimeZone NL = java.util.TimeZone.getTimeZone("Europe/Amsterdam");
     /** Pad van een hele uitzending: /uitzendingen/<programma>/<uuid>/<naam> */
     static final String NPO_PAD = "/uitzendingen/[a-z0-9-]{1,80}/" + UUID + "/[a-z0-9-]{1,120}";

@@ -39,6 +39,7 @@ final class Version {
 }
 JAVA
 python3 play/config.py "$B/gen/PlayFeatures.java"
+python3 tools/modules-haken.py "$B/gen/ModuleHaken.java"
 "$T/aapt2" compile --dir app/res -o "$B/cloudsessie/res.zip"
 "$T/aapt2" link -I "$ANDROID_JAR" --manifest app/AndroidManifest.xml -A "$B/cloudsessie/assets" \
   --min-sdk-version 24 --target-sdk-version 36 --java "$B/gen" -o "$B/cloudsessie/base.apk" "$B/cloudsessie/res.zip"

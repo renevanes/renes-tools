@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   # Sneller live (keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige gebruiker"): de emulators
-  # (Telefoontest, Play-controle) en de volledige interfacetests draaien niet meer bij elke publicatie, maar 2x per dag
+  # (Telefoontest, Play-controle) en de volledige interfacetests draaien niet meer bij elke publicatie, maar 3x per dag
   # op main in Volledige controle (volledige-controle.yml), met een issue als er iets faalt. Elke wijziging draaide
   # vóór main al alle Java- en interfacetests op zijn branch (Bouwen en testen). Hier: bouwen, alle Java-tests en een
   # klein vangnet van interfacetests (opstarten, de skin, versie en updates: UI_ALLEEN=vangnet in run-ui.sh).

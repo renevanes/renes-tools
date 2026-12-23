@@ -1,5 +1,6 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Bijwerken;
 import nl.rene.kern.Logboek;
 import nl.rene.kern.Statistiek;
 
@@ -57,6 +58,9 @@ public class App extends Application {
         String proces = procesNaam();
         if (proces.endsWith(":herstart")) return; // het korte herstart-proces na terugzetten: verder niets
         if (proces.endsWith(VeiligOpenenActivity.PROCES)) { VeiligOpenenActivity.procesStart(this); return; } // het afgeschermde venster van Veilig openen: verder niets
+        // Bijwerken (kern): de uitkomst naar de app zoals hij nu draait; geen recht om te installeren = de instellingen
+        Bijwerken.melder(MainActivity::updateStatus);
+        Bijwerken.rechtVragen(() -> { MainActivity m = MainActivity.live; if (m != null) m.openInstallSettings(); });
         EmbedVoorApps.aanbieden(); // het zoekmodel voor de andere apps (alleen het hoofdproces heeft de provider)
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         final Context c = getApplicationContext();

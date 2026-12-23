@@ -14,6 +14,7 @@ public final class RadioGidsTest {
         omny();
         npo();
         oorboekje();
+        dagen();
         System.out.println("RadioGidsTest: " + checks + " controles in orde");
     }
 
@@ -23,6 +24,14 @@ public final class RadioGidsTest {
         check(RadioGids.bronVoor("Radio X", "https://stream.voorbeeld.nl/bnr_mp3_128_20").equals("bnr"), "stream-adres BNR");
         check(RadioGids.bronVoor("BNR Business Beats", "https://stream.voorbeeld.nl/beats").isEmpty(), "andere zender van BNR is geen BNR Nieuwsradio");
         check(RadioGids.bronVoor("Radio 538", "https://stream.voorbeeld.nl/538").isEmpty(), "onbekende zender");
+        {   // Een heel lang adres uit de zenderlijst: snel klaar (begrensd vóór de zoekpatronen)
+            StringBuilder lang = new StringBuilder("https://");
+            for (int i = 0; i < 40_000; i++) lang.append("npo");
+            long t0 = System.nanoTime();
+            check(RadioGids.bronVoor("x", lang.toString()).isEmpty(), "lang adres: geen soort");
+            check(RadioGids.bronVoor(lang.toString(), lang.toString()).isEmpty(), "lange naam en adres: geen soort");
+            check(System.nanoTime() - t0 < 2_000_000_000L, "lang adres: binnen 2 s");
+        }
         check(RadioGids.bronVoor(null, null).isEmpty(), "niets");
         check(RadioGids.omnyOrg("bnr").matches(RadioGids.UUID) && RadioGids.omnyOrg("").isEmpty(), "Omny-organisatie alleen voor BNR");
         check(RadioGids.bronVoor("NPO Radio 1", "").equals("npo1") && RadioGids.bronVoor("NPO Radio 1 (AAC)", "").equals("npo1"), "naam NPO Radio 1");
@@ -142,5 +151,22 @@ public final class RadioGidsTest {
         try { RadioGids.oorDag("<html></html>"); } catch (WebHaal.Fout e) { fout = true; }
         check(fout, "geen programma's: fout");
         check(RadioGids.ontsnap("a&#39;b&#x26;c&nbsp;d&#0;").equals("a'b&c d"), "HTML-tekens");
+    }
+
+    /** Eerdere dagen: welke dag en welk adres (een dag van Oorboekje begint om 06:00). */
+    static void dagen() {
+        long ochtend = RadioGids.nlMs(2026, 12, 22, 9, 0), nacht = RadioGids.nlMs(2026, 12, 22, 3, 0);
+        check(RadioGids.iso(RadioGids.gidsDag(ochtend, 0, 6)).equals("2026-12-22"), "vandaag");
+        check(RadioGids.iso(RadioGids.gidsDag(ochtend, 1, 6)).equals("2026-12-21"), "gisteren");
+        check(RadioGids.iso(RadioGids.gidsDag(nacht, 0, 6)).equals("2026-12-21"), "om 3 uur nog de dag ervoor");
+        check(RadioGids.iso(RadioGids.gidsDag(nacht, 1, 0)).equals("2026-12-21"), "NPO rekent vanaf middernacht");
+        check(RadioGids.iso(RadioGids.gidsDag(ochtend, 99, 0)).equals("2026-12-15"), "hooguit een week terug");
+        check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2027, 1, 1, 9, 0), 1, 0)).equals("2026-12-31"), "over de jaargrens");
+        check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2026, 3, 29, 12, 0), 1, 6)).equals("2026-03-28"), "zomertijd");
+        check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2026, 3, 29, 6, 30), 0, 6)).equals("2026-03-29"), "zomertijd: om 06:30 begint de dag");
+        check(RadioGids.iso(RadioGids.gidsDag(RadioGids.nlMs(2026, 10, 25, 5, 30), 0, 6)).equals("2026-10-24"), "wintertijd: om 05:30 nog de dag ervoor");
+        int[] d = RadioGids.gidsDag(ochtend, 7, 0);
+        check(RadioGids.npoDagPad(d).equals("/gids/2026/12/15"), "adres NPO");
+        check(RadioGids.oorDagPad("BNR-Nieuwsradio", d).equals("/BNR-Nieuwsradio/15-12-2026"), "adres Oorboekje");
     }
 }

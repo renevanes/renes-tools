@@ -10,7 +10,9 @@
   "nodig": [],
   "web": [
     "speler.html",
+    "speler-indeling.css",
     "script/39-speler.js",
+    "script/39b-speler-indeling.js",
     "script/46b-fijn-volume.js"
   ],
   "java": [
@@ -28,7 +30,9 @@
     "DoorBellen",
     "Avondmodus",
     "AvondTile",
-    "AacWriter"
+    "AacWriter",
+    "SpelerHaak"
   ],
+  "haak": "SpelerHaak",
   "play": true
 }

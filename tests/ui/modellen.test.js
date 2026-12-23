@@ -77,7 +77,21 @@ const { chromium } = require('playwright');
     // Spraak naar tekst: twee soorten (elk één versie), de ene in gebruik
     ok((await txt(cat('spraak'))).includes('In gebruik: Snel · Whisper base') && (await txt(cat('spraak'))).includes('Nauwkeurig'), 'spraakmodellen');
     ok((await txt(cat('spraak'))).includes('Je hebt versie: Whisper base, OpenAI 2022') && (await txt(cat('spraak'))).includes('Nog niet op je telefoon · versie: Whisper small, OpenAI 2022'), 'spraakmodellen: versie');
-    ok((await txt(cat('spraak'))).includes('Motor: whisper.cpp 1.9.5') && (await txt(cat('ai'))).includes('Motor: llama.cpp') && (await txt(cat('tts'))).includes('Motor: sherpa-onnx'), 'motorversie per soort');
+    // Parakeet en Whisper Turbo (keuze van Rene, 22-12-2026): met uitleg; een groot model via mobiel internet vraagt eerst
+    ok((await txt(cat('spraak'))).includes('Parakeet TDT 0.6B v3') && (await txt(cat('spraak'))).includes('672 MB') && (await txt(cat('spraak'))).includes('herkent de taal zelf'), 'Parakeet met versie, grootte en uitleg');
+    ok((await txt(cat('spraak'))).includes('Whisper large-v3-turbo, OpenAI 2024') && (await txt(cat('spraak'))).includes('maar traag'), 'Whisper Turbo met uitleg');
+    const pkt = '#md-cats .md-linebox[data-line="spraak:parakeet"]';
+    await pg.evaluate(() => { Android._md.metered = true; Android._ai.wifiOnly = true; mdRefresh(); });
+    await pg.click(pkt + ' button:has-text("Downloaden")'); await pg.waitForTimeout(150);
+    ok((await pg.textContent('#modal')).includes('Parakeet is 672 MB') && (await pg.textContent('#modal')).includes('Alleen via wifi gaat dan uit'), 'groot spraakmodel, niet op wifi: eerst vragen');
+    await pg.click('#modal-cancel'); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => Android._ai.wifiOnly === true && !Android._tx.st.running), 'niet nu: er gebeurt niets');
+    await pg.evaluate(() => { Android._md.metered = false; mdRefresh(); });
+    await pg.click(pkt + ' button:has-text("Downloaden")');
+    ok(await until(() => /Je hebt versie: Parakeet TDT/.test(document.querySelector('#md-cats .md-linebox[data-line="spraak:parakeet"]').textContent) && /In gebruik/.test(document.querySelector('#md-cats .md-linebox[data-line="spraak:parakeet"]').textContent)), 'Parakeet gedownload en in gebruik');
+    await pg.click('#md-cats .md-linebox[data-line="spraak:base"] button:has-text("Gebruiken")'); await pg.waitForTimeout(100);
+    ok((await txt(cat('spraak'))).includes('In gebruik: Snel'), 'terug naar Snel');
+    ok((await txt(cat('spraak'))).includes('Motor: whisper.cpp 1.9.6') && (await txt(cat('ai'))).includes('Motor: llama.cpp') && (await txt(cat('tts'))).includes('Motor: sherpa-onnx'), 'motorversie per soort');
     // Verwijderen met uitleg
     await pg.click(cat('zoek') + ' button:has-text("Verwijderen")'); await pg.waitForTimeout(150);
     ok((await pg.textContent('#modal')).includes('Slim zoeken werkt dan niet meer'), 'uitleg bij het zoekmodel');
@@ -96,6 +110,22 @@ const { chromium } = require('playwright');
     await pg.click(cat('tts') + ' [data-voice="tts-nl-ronnie"] button:has-text("Downloaden")');
     await pg.waitForFunction(()=>Android._speech.voices[0].state==='ready');await pg.evaluate(()=>onResumeApp());
     ok(await until(() => /Ronnie/.test(document.querySelector('#md-cats .md-cat[data-kind="tts"]').textContent)), 'nieuwe stem na terugkeer beschikbaar');
+    // Een onderbroken download van een spraakmodel: verder of stoppen; even geen wifi: wachten zonder knoppen
+    await pg.evaluate(() => { Android._tx.models.turbo = false; Android._tx.half = { turbo: 300e6 }; mdRefresh(); });
+    const tb = '#md-cats .md-linebox[data-line="spraak:turbo"]';
+    ok(await until(() => /Onderbroken · 52%/.test(document.querySelector('#md-cats .md-linebox[data-line="spraak:turbo"]').textContent)), 'half gedownload spraakmodel: onderbroken met de stand');
+    ok(await pg.evaluate(s => [...document.querySelectorAll(s + ' button')].map(b => b.textContent).join(), tb) === 'Verder,Stoppen', 'Verder en Stoppen');
+    await pg.evaluate(() => { Android._tx.dl = 'turbo'; Android._tx.st = { running: true, phase: 'download', pct: 60 }; Android._tx.wacht = 'Wacht op wifi'; mdRefresh(); });
+    ok(await until(() => { const e = document.querySelector('#md-cats .md-linebox[data-line="spraak:turbo"]'); return /Wacht op wifi · 60%/.test(e.textContent) && /vanzelf verder/.test(e.textContent) && !e.querySelector('button'); }), 'wifi even weg: wacht en gaat vanzelf verder');
+    await pg.evaluate(() => { Android._tx.st = { running: false }; Android._tx.wacht = ''; mdRefresh(); });
+    await until(() => document.querySelector('#md-cats .md-linebox[data-line="spraak:turbo"] button'));
+    await pg.click(tb + ' button:has-text("Stoppen")'); await pg.waitForTimeout(150);
+    ok(/300 MB/.test(await pg.textContent('#modal-text')), 'eerst een vraag: wat binnen is gaat weg'); await pg.click('#modal-ok');
+    ok(await until(() => /Nog niet op je telefoon/.test(document.querySelector('#md-cats .md-linebox[data-line="spraak:turbo"]').textContent)), 'gestopt: het halve model is weg');
+    // Een oudere app kent Parakeet en Turbo niet: dan ook niet tonen
+    await pg.evaluate(() => { Android._tx.oud = true; mdRefresh(); });
+    ok(await until(() => !document.querySelector('#md-cats .md-linebox[data-line="spraak:parakeet"]') && !!document.querySelector('#md-cats .md-linebox[data-line="spraak:small"]')), 'oudere app: alleen de modellen die hij kent');
+    await pg.evaluate(() => { Android._tx.oud = false; mdRefresh(); });
     // Opruimen
     await pg.click('#md-sum button:has-text("Opruimen")'); await pg.waitForTimeout(100);
     ok((await pg.textContent('#toast')).includes('300 MB vrijgemaakt'), 'opgeruimd');
@@ -110,7 +140,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => mdAgo(0) === 'nog niet gebruikt' && mdAgo(Date.now() - 3600e3) === 'vandaag gebruikt' && mdAgo(Date.now() - 86400e3 * 1.5) === 'gisteren gebruikt' && mdAgo(Date.now() - 86400e3 * 40) === 'meer dan een maand niet gebruikt'), 'mdAgo');
     ok(await pg.evaluate(() => { const l = mdLines([{ id: 'a', kind: 'ai' }, { id: 'b', kind: 'ai', replaces: 'a' }, { id: 'c', kind: 'ai' }, { id: 'z', kind: 'zoek' }], 'ai'); return l.length === 2 && l[0].map(m => m.id).join() === 'b,a' && l[1][0].id === 'c'; }), 'mdLines: nieuwste eerst');
     ok(await pg.evaluate(() => mdHint({ state: 'paused', reason: 'Wacht op wifi' }, {}).includes('niet op wifi') && mdHint({ state: 'paused', waiting: true }, {}).includes('vanzelf') && mdHint({ state: 'paused', reason: 'Onderbroken' }, { online: true }).includes('Verder')), 'mdHint');
-    ok(await pg.evaluate(() => mdLineName({ label: 'Klein en snel (Qwen3.5)' }) === 'Klein en snel' && mdLineName({ label: 'Spraakmodel nauwkeurig' }) === 'Nauwkeurig'), 'mdLineName');
+    ok(await pg.evaluate(() => mdLineName({ label: 'Klein en snel (Qwen3.5)' }) === 'Klein en snel' && mdLineName({ label: 'Spraakmodel Nauwkeurig' }) === 'Nauwkeurig'), 'mdLineName');
     console.log('errors', errs); await pg.close();
   }
   await b.close();

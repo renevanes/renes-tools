@@ -1,15 +1,144 @@
 {
   "app": "Tools",
-  "versionName": "1.433",
-  "versionCode": 434,
-  "nativeLevel": 362,
+  "versionName": "1.450",
+  "versionCode": 451,
+  "nativeLevel": 377,
   "web": "index.html",
-  "webSha256": "624f2fa7ef90798a30e13e54a9a38215eddcacf23975f13399a6f153ea8f0e3a",
+  "webSha256": "d6d5c2847bd92746a63b9fb42a47436ac08d14036db3fa1eb7ffc453d9841320",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "61fbf98d3f83dd7fd0a5d3d419f39e49d56ca44a73ddc11861190ed636396e46",
-  "apkBytes": 34189767,
+  "apkSha256": "deba3a87efbfb874a31c18e34e031c86be005b26921a3791df8a4ca654a0de9a",
+  "apkBytes": 34652615,
   "changelog": [
+    {
+      "version": "1.450",
+      "date": "2026-12-22",
+      "changes": [
+        "Assistent: al je koppelingen zitten nu onder één knop Connector boven het invoerveld; per gesprek kies je er een",
+        "Assistent: met Connector kun je ook Internet aanzetten, per gesprek. Dan zoekt Tools je vraag op via Exa (zonder account) en maakt het taalmodel op je telefoon het antwoord, met de links eronder. Standaard uit; de eerste keer vraagt Tools het",
+        "Een knop onderin aantikken terwijl je nog in een tekstveld stond, werkt nu meteen (de onderbalk schoof er soms net voor)"
+      ]
+    },
+    {
+      "version": "1.449",
+      "date": "2026-12-22",
+      "changes": [
+        "Spraak naar tekst: twee nieuwe spraakmodellen om uit te kiezen (met de nieuwe APK), Parakeet (672 MB, snel en met weinig fouten) en Whisper Turbo (574 MB, weinig fouten maar traag); te downloaden bij Instellingen → Modellen of Gesprekken uitschrijven",
+        "Een onderbroken download van een spraakmodel gaat verder waar hij was (Verder bij Modellen); grote spraakmodellen volgen Alleen via wifi"
+      ]
+    },
+    {
+      "version": "1.448",
+      "date": "2026-12-22",
+      "changes": [
+        "Assistent: zet een MCP-koppeling (zoals AI Report) aan met de knop boven het invoerveld. Elke vraag in dat gesprek gaat er dan naartoe, zonder dat je de naam noemt, tot je hem uitzet.",
+        "Assistent: opdrachten en vragen over je eigen gegevens blijven ook dan op je telefoon, en een nieuw of opnieuw geopend gesprek begint zonder koppeling."
+      ]
+    },
+    {
+      "version": "1.447",
+      "date": "2026-12-22",
+      "changes": [
+        "Wachtwoordkluis: veel meer instellingen (⋯ → Instellingen), verdeeld over eigen schermen. Kies zelf hoe de lijst sorteert, waarmee hij opent en hoeveel rijen je ziet, hoe een rij eruitziet (hoogte, tekstgrootte, pictogram, wat eronder staat, wat de knop en een tik doen) en wat je in een geopend item ziet",
+        "Wachtwoordkluis: ook instelbaar of de kluis even openblijft als je naar een andere app gaat (standaard gaat hij meteen op slot), hoe een nieuw wachtwoord begint en wanneer een wachtwoord zwak of oud heet"
+      ]
+    },
+    {
+      "version": "1.446",
+      "date": "2026-12-22",
+      "changes": [
+        "Radiogids: kies naast vandaag ook gisteren of een dag tot een week terug, en speel een uitzending van die dag af (BNR via de uitzendingen van BNR, NPO Radio 1 de hele uitzending).",
+        "Radiogids in de speler: speelt er een zender, dan staat onderin de speler een ingeklapte kaart Gids (\"Nu: …\"); tik erop voor de gids van die zender, ook voor eerdere dagen."
+      ]
+    },
+    {
+      "version": "1.445",
+      "date": "2026-12-22",
+      "changes": [
+        "Spraakherkenning bijgewerkt naar whisper.cpp v1.9.6 en de lokale AI-motor naar llama.cpp v1.2.0 (nieuwe APK nodig)"
+      ]
+    },
+    {
+      "version": "1.444",
+      "date": "2026-12-22",
+      "changes": [
+        "De podcastspeler kun je nu zelf indelen: open de speler en kies ⋯ → Speler indelen (of Podcasts → Instellingen → Speler indelen). Sleep knoppen naar links, rechts of een andere rij, haal ze weg of zet er nieuwe bij (Avondmodus, Vanaf het begin, Delen en meer), verplaats of verberg onderdelen zoals de hoes, en kies grotere knoppen of een voorbeeld zoals Met één hand."
+      ]
+    },
+    {
+      "version": "1.443",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: het dagelijkse onderhoud (zoals de maandelijkse backup-controle), het overzicht Sinds gisteravond en het lijstje na terugzetten (toestemmingen en modellen) lopen nu ook via de vaste haak van elke toepassing; je merkt er niets van."
+      ]
+    },
+    {
+      "version": "1.442",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: wekkers, opnieuw plannen na een herstart en het aan- of uitzetten van toepassingen lopen nu via een vaste haak per toepassing (stap naar losse toepassingen); je merkt er niets van."
+      ]
+    },
+    {
+      "version": "1.441",
+      "date": "2026-12-21",
+      "changes": [
+        "De updatebalk en Wat is er nieuw komen nu uit de gedeelde basis van de apps (de kern), zodat Spelletjes ze ook gebruikt; je merkt er niets van."
+      ]
+    },
+    {
+      "version": "1.440",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: de themakeuze en het opstartscherm in de kleur van het thema zitten nu in de gedeelde basis, zodat andere apps ze kunnen hergebruiken; je merkt er niets van."
+      ]
+    },
+    {
+      "version": "1.439",
+      "date": "2026-12-21",
+      "changes": [
+        "Wachtwoorden en KeePass: de app stopt niet meer bij het openen op sommige telefoons",
+        "Klembord delen: de pagina vraagt eerst of je een code uit een link zelf scande; een sessie stopt ook op tijd als de telefoon sliep",
+        "Beveiliging van Klembord delen, Bestanden, Radiogids en Reisverzoek verbeterd",
+        "Toepassingen: de Beveiligingscheck uitzetten zet ook de Servercontrole uit",
+        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+      ]
+    },
+    {
+      "version": "1.438",
+      "date": "2026-12-21",
+      "changes": [
+        "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
+      ]
+    },
+    {
+      "version": "1.437",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
+      ]
+    },
+    {
+      "version": "1.436",
+      "date": "2026-12-21",
+      "changes": [
+        "De gedeelde basis van de apps (de kern) noemt zichzelf niet meer Tools, zodat Spelletjes hem ook kan gebruiken; je merkt er niets van."
+      ]
+    },
+    {
+      "version": "1.435",
+      "date": "2026-12-21",
+      "changes": [
+        "Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit."
+      ]
+    },
+    {
+      "version": "1.434",
+      "date": "2026-12-21",
+      "changes": [
+        "Volumeknoppen bij podcasts reageren nu bij elke druk: met Volume gelijk houden aan trok de gelijkmaker een klein stapje weer gelijk, daarom leek het volume soms niet te veranderen. Elke druk komt nu ook kort in het foutlogboek."
+      ]
+    },
     {
       "version": "1.433",
       "date": "2026-12-21",
@@ -30,129 +159,8 @@
       "changes": [
         "Nieuw: Instellingen → Toepassingen. Zet toepassingen die je niet gebruikt uit: ze verdwijnen van het startscherm, uit zoeken en de onderbalk, en doen niets meer op de achtergrond. Je gegevens blijven bewaard; aanzetten maakt alles weer zoals het was."
       ]
-    },
-    {
-      "version": "1.430",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: gedeelde hulpjes (bestanden lezen en schrijven, de backup-map) staan nu in de basis van de app, als voorbereiding op het kiezen van toepassingen; je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.429",
-      "date": "2026-12-20",
-      "changes": [
-        "Je andere apps kunnen het zoekmodel van Slim zoeken van Tools gebruiken, zodat het maar één keer op je telefoon staat. Uit te zetten bij Assistent → Instellingen → Slim zoeken."
-      ]
-    },
-    {
-      "version": "1.428",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis heeft er onderdelen bij (voorlezen, snelkoppelingen, een kluis met wachtwoordzin en meer); voorlezen en snelkoppelingen in Tools gebruiken ze al, je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.427",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis is nu stabiel (versie 2.0.0), klaar om in andere apps te gebruiken; je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.426",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis kan nu ook zelf de updatelijst ondertekenen en zijn interface leveren; je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.425",
-      "date": "2026-12-20",
-      "changes": [
-        "Onder de motorkap: de gedeelde basis is klaar om ook in andere apps te gebruiken; je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.424",
-      "date": "2026-12-20",
-      "changes": [
-        "Achter de schermen: het foutlogboek, de statistieken, Diagnose en Melden horen nu bij de gedeelde basis (kern 1.5.0); ze werken precies zoals eerst."
-      ]
-    },
-    {
-      "version": "1.423",
-      "date": "2026-12-20",
-      "changes": [
-        "Achter de schermen: het app-slot hoort nu bij de gedeelde basis (kern 1.4.0); ontgrendelen werkt precies zoals eerst."
-      ]
-    },
-    {
-      "version": "1.422",
-      "date": "2026-12-20",
-      "changes": [
-        "Achter de schermen: de updatecontrole hoort nu bij de gedeelde basis (kern 1.3.0); updates werken precies zoals eerst."
-      ]
-    },
-    {
-      "version": "1.421",
-      "date": "2026-12-20",
-      "changes": [
-        "Achter de schermen: het doorwerken op de achtergrond en de voortgangsbalk horen nu bij de gedeelde basis (kern 1.2.0); je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.420",
-      "date": "2026-12-19",
-      "changes": [
-        "Onder de motorkap: het vertalen in de app hoort nu bij de gedeelde basis (kern 1.1.0); je merkt er niets van."
-      ]
-    },
-    {
-      "version": "1.419",
-      "date": "2026-12-19",
-      "changes": [
-        "Radio heeft een tabblad Gids: per favoriete zender zie je wat er nu is en wat hierna komt. Tik op een zender voor de programma's van vandaag (eerder, nu, straks); een eerder programma speel je af vanaf het begin in de opname, als hele uitzending (NPO Radio 1) of via de uitzendingen van BNR. De programmering komt van Oorboekje.nl."
-      ]
-    },
-    {
-      "version": "1.418",
-      "date": "2026-12-19",
-      "changes": [
-        "Onder de motorkap: de basis die elke app nodig heeft (updates, regio en taal, thema, vensters en lijsten) staat nu apart als eigen onderdeel met een eigen versie, zodat andere apps het later kunnen hergebruiken. Je merkt er niets van; de versie staat bij Versie en updates."
-      ]
-    },
-    {
-      "version": "1.417",
-      "date": "2026-12-19",
-      "changes": [
-        "Radiogids: het weekschema dat je zelf invulde is weg. De gids toont nu de uitzendingen van BNR (Omny) en onder Opname ga je met één tik 5, 15 of 30 minuten (of langer) terug, of terug naar live."
-      ]
-    },
-    {
-      "version": "1.416",
-      "date": "2026-12-19",
-      "changes": [
-        "Klembord delen: scan de QR-code van de pagina ook met de gewone camera van je telefoon. Zet eenmalig aan dat Tools die link mag openen (Klembord delen → Instellingen → Gewone camera); Tools vraagt dan of je wilt verbinden."
-      ]
-    },
-    {
-      "version": "1.415",
-      "date": "2026-12-19",
-      "changes": [
-        "Radio: nieuwe Radiogids per zender (⋯ bij een favoriet, het menu van Radio of de speler). Je vult zelf een weekschema in, en tikt op een programma om live te luisteren of terug te gaan naar het begin in de opname.",
-        "Radio: zelf kiezen hoe ver je terug kunt spoelen (30 minuten tot 3 uur, standaard een uur).",
-        "Radio: bij BNR Nieuwsradio de uitzendingen die BNR op Omny zet, om terug te luisteren in de speler."
-      ]
-    },
-    {
-      "version": "1.414",
-      "date": "2026-12-19",
-      "changes": [
-        "Openen met → Tools opent een document nu meteen in de Documentlezer, als losse app: zonder het startscherm, het app-slot of 'Wat is er nieuw'. Een e-boek gaat van daaruit naar de e-reader met dat boek."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-434-61fbf98d3f83.apk",
-  "webSig2": "lWBhMl31C8rky9bOmI3RZdl4UzFKCIG2Rb9Ft/siZEwj+nz+ZnXAavjGU1U+1uSlkrh3afPcJb8I7Gk5sJE4BtVnlY1it7UAR4uMiAZWwqT95acdIiyK1vyhYVO/Ky+H4w0aNyA3VrbWxDpeQXTUg7iiDYZNcA9Y+yCDCaJlkXIisEEkrst2joC8ZLre1xUQXl151l8WYT/GUU7rksWd8IPWY+9+yCy+PC5aSkB8CA4Cjl3eirdtQU1D6BR7rUXTHO9mRfRnSvE5aRWMPclH5X8GIcnLMWLJoUk6zz//QCqqykZ+4wdgfDiCBhKI3DspmqJKJvmGUMbS3VzBEUhDAB2+C0vPT3Mk0ye52QxOrctB8sZwfRnvCnm5AgmHgBCBz88OlJoZixgiDgHGb10/1XHPCxHGX0Tg3WFzCjPRCu9zYXj1XyVdRl4DpNmNwKwhBJai2EShd++NfGbvBrr4Ee8szslRFR//EfBnqI6IpX0qi/d/bKa5Vaf94L2OYCoY"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-451-deba3a87efbf.apk",
+  "webSig2": "cAO4+od+gmNA+/t/1bUOobsB2cqmYevAAh7NySNTDtm33DDQn09NBV0Y499UFAR6NkJdK/a/mEvS48Br54NooVY5ZR6P05BDfjHezN0wyH2YjjbEy2TwQ4c/Y4lyMer6ptBDNkJBy5G6vY0YUqnIIbCDWtOu7aAJzfq8yBU8XfxqSmHtRQmc264v00YBf7t+v6StYcgacSSyGJ5IY31SgjH66I5F+gqJQy8uEFBW/qU5I8q1cmr+lXp2Bv/D2uvfKVJ2AM3sN331TvOBTizpck+3RFfVL1DbsMuilG8orRhslFv7m5v4gQ3vIaxxAz9L2v2SdfNhkcbTaGg5/Lnm7FioQJuFHagff0jKYaNEk+xAJT7d8g3pKEGAG+hoJFzQF+lRa6K8uzTpFNdQg13sCFwNMRfiRTIBCG6o7SzjzuxfgJe4EoYRfvTrhPS6G/ixWvgKXrm8ReTybUFPZQX8RNiLjbx4cu64rGO+VZxlxXTgGcE2K6FyjBLB9HbodMGq"
 }

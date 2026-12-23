@@ -15,5 +15,6 @@
   "java": [
     "Pakket*"
   ],
+  "haak": "PakketHaak",
   "play": false
 }

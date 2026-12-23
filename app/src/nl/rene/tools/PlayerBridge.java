@@ -243,6 +243,7 @@ public class PlayerBridge extends PodcastBridge {
     /** De gids van een zender: {soort, naam, omny, gids (radioGidsDag kan), buffer, keuzes}. */
     @JavascriptInterface public String radioGids(String naam, String url, String id) {
         try {
+            if (!PlayPolicy.allows(ctx, "radiogids")) return "{}";
             String soort = RadioGids.bronVoor(naam, url);
             android.content.SharedPreferences p = Radio.prefs(ctx);
             if (p.contains("gids")) p.edit().remove("gids").apply(); // het weekschema is weg (keuze van Rene, 19-12-2026)
@@ -270,6 +271,7 @@ public class PlayerBridge extends PodcastBridge {
         new Thread(App.veilig(() -> {
             String r;
             try {
+                if (!PlayPolicy.allows(ctx, "radiogids")) throw new WebHaal.Fout(PlayPolicy.UNAVAILABLE);
                 String org = RadioGids.omnyOrg(soort == null ? "" : soort), p = programma == null ? "" : programma.toLowerCase(java.util.Locale.ROOT);
                 if (org.isEmpty() || (!p.isEmpty() && !p.matches(RadioGids.UUID))) throw new WebHaal.Fout(Taal.T("Voor deze zender zijn geen uitzendingen"));
                 String url = p.isEmpty() ? RadioGids.omnyProgrammasUrl(org) : RadioGids.omnyClipsUrl(org, p, 40);
@@ -296,28 +298,53 @@ public class PlayerBridge extends PodcastBridge {
     }
 
     /**
-     * Wat er vandaag op een zender is. NPO Radio 1: de gids van nporadio1.nl (met hele uitzendingen, 10 minuten in de
-     * cache); andere zenders: Oorboekje (keuze van Rene, 19-12-2026), hooguit eens per dag per zender, tenzij de vorige
-     * gids al voorbij is. Antwoord via onRadioGidsDag({vraag, bron, items: [{van, tot, naam, wie, tekst, beeld, pad}]},
-     * {vraag, geen: true} als de zender er niet in staat, of {vraag, error}).
+     * Welke dagen radioGidsDatum geeft voor deze zender: ["jjjj-mm-dd", …] voor terug 0 tot RadioGids.DAGEN_TERUG (zonder
+     * internet; een dag van Oorboekje begint om 06:00, die van de NPO om 00:00). Zo noemt de interface de dag die Java ophaalt.
      */
-    @JavascriptInterface public void radioGidsDag(String naam, String url, int vraag) {
+    @JavascriptInterface public String radioGidsDagen(String naam, String url) {
+        try {
+            if (!PlayPolicy.allows(ctx, "radiogids")) return "[]";
+            int van = RadioGids.npoSite(RadioGids.bronVoor(naam, url)).isEmpty() ? 6 : 0;
+            long nu = System.currentTimeMillis();
+            JSONArray a = new JSONArray();
+            for (int i = 0; i <= RadioGids.DAGEN_TERUG; i++) a.put(RadioGids.iso(RadioGids.gidsDag(nu, i, van)));
+            return a.toString();
+        } catch (Throwable e) { return "[]"; }
+    }
+
+    /** Wat er vandaag op een zender is (zie radioGidsDatum, terug 0); voor een interface die nog geen dagen kent. */
+    @JavascriptInterface public void radioGidsDag(String naam, String url, int vraag) { radioGidsDatum(naam, url, 0, vraag); }
+
+    /**
+     * Wat er op een zender is, terug dagen vóór vandaag (0 tot RadioGids.DAGEN_TERUG). NPO Radio 1: de gids van
+     * nporadio1.nl (met hele uitzendingen; vandaag 10 minuten in de cache, een eerdere dag 6 uur); andere zenders:
+     * Oorboekje (keuze van Rene, 19-12-2026), vandaag hooguit eens per dag per zender tenzij de gids al voorbij is, een
+     * eerdere dag één keer (verandert niet meer). Antwoord via onRadioGidsDag({vraag, terug, datum, bron, items: [{van, tot,
+     * naam, wie, tekst, beeld, pad}]}, {vraag, terug, geen: true} als de zender er niet in staat, of {vraag, terug, error}).
+     */
+    @JavascriptInterface public void radioGidsDatum(String naam, String url, int terug, int vraag) {
         new Thread(App.veilig(() -> {
             String r;
             try {
+                if (!PlayPolicy.allows(ctx, "radiogids")) throw new WebHaal.Fout(PlayPolicy.UNAVAILABLE);
+                if (terug < 0 || terug > RadioGids.DAGEN_TERUG) throw new WebHaal.Fout(Taal.T("Zo ver terug kan de gids niet"));
                 java.io.File dir = new java.io.File(ctx.getCacheDir(), "radiogids");
                 String soort = RadioGids.bronVoor(naam, url), site = RadioGids.npoSite(soort);
-                JSONObject uit = new JSONObject().put("vraag", vraag);
+                long nu = System.currentTimeMillis();
+                int[] dag = RadioGids.gidsDag(nu, terug, site.isEmpty() ? 6 : 0);
+                String iso = RadioGids.iso(dag), stempel = iso.replace("-", "");
+                JSONObject uit = new JSONObject().put("vraag", vraag).put("terug", terug).put("datum", iso);
                 // Per site één tegelijk (veel favorieten tegelijk = anders veel vragen aan de site), de cache opnieuw lezen
                 // binnen het slot; vraagt deze zender al, of mislukte de site net, dan meteen terug (geen wachtrij van draden)
-                String sleutel = (naam == null ? "" : naam) + "|" + (url == null ? "" : url);
+                String sleutel = (naam == null ? "" : naam) + "|" + (url == null ? "" : url) + "|" + terug;
                 if (!GIDS_WACHT.add(sleutel)) return;
                 try {
-                if (System.currentTimeMillis() < (site.isEmpty() ? oorFoutTot : npoFoutTot)) throw new WebHaal.Fout(Taal.T("De gids ophalen lukt niet"));
+                if (nu < (site.isEmpty() ? oorFoutTot : npoFoutTot)) throw new WebHaal.Fout(Taal.T("De gids ophalen lukt niet"));
                 synchronized (site.isEmpty() ? OOR_SLOT : NPO_SLOT) {
                     if (!site.isEmpty()) {
-                        JSONArray lijst = gidsCache(new java.io.File(dir, soort + "-dag.json"), 10 * 60_000L);
-                        if (lijst == null) lijst = gidsBewaar(dir, soort + "-dag.json", RadioGids.npoGids(haalTekst(site + "/gids")));
+                        String naamF = terug == 0 ? soort + "-dag.json" : soort + "-" + stempel + ".json";
+                        JSONArray lijst = gidsCache(new java.io.File(dir, naamF), terug == 0 ? 10 * 60_000L : 6 * 3600_000L);
+                        if (lijst == null) lijst = gidsBewaar(dir, naamF, RadioGids.npoGids(haalTekst(site + (terug == 0 ? "/gids" : RadioGids.npoDagPad(dag)))));
                         r = uit.put("bron", "npo").put("soort", soort).put("items", lijst).toString();
                     } else {
                         JSONArray zenders = gidsCache(new java.io.File(dir, "oor-zenders.json"), 24 * 3600_000L);
@@ -325,10 +352,15 @@ public class PlayerBridge extends PodcastBridge {
                         String slug = RadioGids.oorKies(zenders, naam);
                         if (slug.isEmpty() && !soort.isEmpty()) slug = RadioGids.oorKies(zenders, RadioGids.naamVan(soort)); // BNR = BNR Nieuwsradio
                         if (slug.isEmpty()) r = uit.put("geen", true).toString();
-                        else {
+                        else if (terug > 0) {
+                            // Een eerdere dag verandert niet meer: één keer ophalen en een week bewaren
+                            String naamF = "oor-" + slug + "-" + stempel + ".json";
+                            JSONArray lijst = gidsCache(new java.io.File(dir, naamF), (RadioGids.DAGEN_TERUG + 1) * 24 * 3600_000L);
+                            if (lijst == null) lijst = gidsBewaar(dir, naamF, RadioGids.oorDag(haalTekst(RadioGids.OOR + RadioGids.oorDagPad(slug, dag))));
+                            r = uit.put("bron", "oorboekje").put("slug", slug).put("items", lijst).toString();
+                        } else {
                             java.io.File f = new java.io.File(dir, "oor-" + slug + ".json");
                             JSONArray lijst = gidsCache(f, 24 * 3600_000L);
-                            long nu = System.currentTimeMillis();
                             // Hooguit eens per dag, tenzij de gids op raakt; en dan nog niet vaker dan eens per uur
                             if (lijst != null && Math.abs(nu - f.lastModified()) > 3600_000L
                                     && (lijst.length() == 0 || lijst.getJSONObject(lijst.length() - 1).optLong("tot") < nu + 3600_000L)) lijst = null;
@@ -336,6 +368,7 @@ public class PlayerBridge extends PodcastBridge {
                             r = uit.put("bron", "oorboekje").put("slug", slug).put("items", lijst).toString();
                         }
                     }
+                    gidsOpruimen(dir, nu);
                 }
                 } catch (WebHaal.Fout e) {
                     throw e;
@@ -349,11 +382,21 @@ public class PlayerBridge extends PodcastBridge {
             } catch (Throwable e) {
                 String m = e instanceof WebHaal.Fout ? Taal.tx(ctx, e.getMessage()) : Taal.t(ctx, "De gids ophalen lukt niet");
                 App.log(ctx, "RADIO", "gids: dag ophalen mislukt (" + e.getClass().getSimpleName() + ")");
-                try { r = new JSONObject().put("vraag", vraag).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
+                try { r = new JSONObject().put("vraag", vraag).put("terug", terug).put("error", m).toString(); } catch (Exception f) { r = "{}"; }
             }
             a.js("onRadioGidsDag", r);
         }), "radiogids-dag").start();
     }
+
+    /** Gidsen van eerdere dagen (naam met een datum) die langer dan een week niet gebruikt zijn, weg; hooguit eens per uur. */
+    private static void gidsOpruimen(java.io.File dir, long nu) {
+        if (Math.abs(nu - opgeruimd) < 3600_000L) return;
+        opgeruimd = nu;
+        java.io.File[] fs = dir.listFiles();
+        for (int i = 0; fs != null && i < fs.length; i++)
+            if (fs[i].getName().matches(".*-\\d{8}\\.json") && Math.abs(nu - fs[i].lastModified()) > (RadioGids.DAGEN_TERUG + 1) * 24 * 3600_000L) fs[i].delete();
+    }
+    private static volatile long opgeruimd;
 
     private static final Object OOR_SLOT = new Object(), NPO_SLOT = new Object();
     private static final java.util.Set<String> GIDS_WACHT = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
@@ -387,6 +430,7 @@ public class PlayerBridge extends PodcastBridge {
         new Thread(App.veilig(() -> {
             String r;
             try {
+                if (!PlayPolicy.allows(ctx, "radiogids")) throw new WebHaal.Fout(PlayPolicy.UNAVAILABLE);
                 String site = RadioGids.npoSite(soort == null ? "" : soort);
                 if (site.isEmpty() || !RadioGids.npoPadOk(pad)) throw new WebHaal.Fout(Taal.T("Deze uitzending is niet terug te luisteren"));
                 WebHaal.Antwoord an = WebHaal.haal(site + pad, System.currentTimeMillis() + 15_000);

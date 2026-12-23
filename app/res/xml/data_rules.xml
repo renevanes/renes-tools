@@ -71,6 +71,8 @@
         <exclude domain="sharedpref" path="intent_token.xml" />
         <exclude domain="sharedpref" path="lock.xml" />
         <exclude domain="sharedpref" path="toolslot.xml" />
+        <exclude domain="sharedpref" path="schermafdruk.xml" />
+        <exclude domain="sharedpref" path="wachtwoorden.xml" />
         <exclude domain="sharedpref" path="spotify.xml" />
         <exclude domain="sharedpref" path="vpn.xml" />
         <exclude domain="sharedpref" path="statistiek.xml" />
@@ -146,6 +148,8 @@
         <exclude domain="sharedpref" path="intent_token.xml" />
         <exclude domain="sharedpref" path="lock.xml" />
         <exclude domain="sharedpref" path="toolslot.xml" />
+        <exclude domain="sharedpref" path="schermafdruk.xml" />
+        <exclude domain="sharedpref" path="wachtwoorden.xml" />
         <exclude domain="sharedpref" path="spotify.xml" />
         <exclude domain="sharedpref" path="vpn.xml" />
         <exclude domain="sharedpref" path="statistiek.xml" />

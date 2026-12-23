@@ -16,6 +16,7 @@ function bvdUitWaarom(r){
     : r === 'android' ? t('Uitgezet door Android of een andere VPN-app.')
     : r === 'geweigerd' ? t('Niet aangezet: Android kreeg geen toestemming voor de VPN.')
     : r === 'melding' || r === 'tegel' ? t('Uitgezet met de melding of de tegel.')
+    : r === 'toepassing' ? t('Uitgezet omdat de Beveiligingscheck uit staat bij Toepassingen.')
     : t('Uit.');
 }
 

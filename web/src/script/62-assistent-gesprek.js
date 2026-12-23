@@ -52,6 +52,10 @@ function aiTalkSt(st, hint){
   const o = $('#ai-talk'); o.dataset.st = st; o.classList.toggle('mini', st === 'bevestig');
   o.setAttribute('aria-modal', st === 'bevestig' ? 'false' : 'true'); // bevestigen: de kaart eronder moet bereikbaar zijn
   aiTalkInert(st !== 'bevestig');
+  // Staat er een koppeling aan (87-mcp.js), dan zegt de kop steeds waar je vragen heen gaan
+  const kop = typeof aiMcpNu === 'function' ? aiMcpNu() : null, h1 = $('#ai-talk-t');
+  if (kop) h1.setAttribute('translate', 'no'); else h1.removeAttribute('translate');
+  h1.textContent = kop ? t('Je vragen gaan naar {naam}', { naam: mcIn(kop) }) : t('Gesprek');
   $('#ai-talk-st').textContent = AI_TALK_ST[st][0];
   const ic = $('#ai-talk-orb .ui-icon'); if (ic) ic.dataset.icon = AI_TALK_ICON[st];
   const b = $('#ai-talk-go'), lab = AI_TALK_ST[st][1];
@@ -225,7 +229,7 @@ function aiTalkInterrupt(byVoice){
   aiTalkBargeOff();
   aiTk.q = [];
   if (aiTk.spk) { aiTk.spk = null; Android.aiSpeakStop(); }
-  if (aiBusy && aiTk.wait === 'antwoord') Android.aiCancel(); // het antwoord stopt (wat er al stond, blijft)
+  if (aiBusy && aiTk.wait === 'antwoord') aiStopNu(); // het antwoord stopt (wat er al stond, blijft)
   aiTk.card = false;
   aiTalkListen(); // "Ik luister…" wordt voorgelezen (ai-talk-st); niet nog eens apart
 }
@@ -238,7 +242,7 @@ function aiTalkStop(msg){
   Android.aiBargeStop();
   if (Android.aiVoiceState() !== 'idle') Android.aiVoiceCancel();
   if (tt.spk) Android.aiSpeakStop();
-  if (tt.wait === 'antwoord' && aiBusy) Android.aiCancel();
+  if (tt.wait === 'antwoord' && aiBusy) aiStopNu();
   Android.aiTalkScreen(false);
   document.body.classList.remove('talk-on');
   const o = $('#ai-talk'); if (o) { o.hidden = true; o.classList.remove('mini'); }

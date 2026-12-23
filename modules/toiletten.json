@@ -14,5 +14,6 @@
   "java": [
     "Toiletten*"
   ],
+  "haak": "ToilettenHaak",
   "play": false
 }

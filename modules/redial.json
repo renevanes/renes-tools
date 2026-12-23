@@ -15,5 +15,6 @@
   "java": [
     "Redial*"
   ],
+  "haak": "RedialHaak",
   "play": false
 }

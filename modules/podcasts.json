@@ -23,5 +23,6 @@
   "java": [
     "Podcast*"
   ],
+  "haak": "PodcastHaak",
   "play": true
 }

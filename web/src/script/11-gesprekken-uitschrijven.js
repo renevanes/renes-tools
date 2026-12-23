@@ -13,7 +13,7 @@ function enterTranscripts(){
   $('#tx-folder-note').innerHTML = i.folder ? t('Extra map: <b>{map}</b> · <a href="#" onclick="Android.txClearFolder();enterTranscripts();return false">weghalen</a>', { map: esc(i.folder) }) : '';
   $('#tx-models').innerHTML = (i.models || []).map(m =>
     '<div class="row mrow"><label style="flex:1"><input type=radio name=trm value="' + esc(m.id) + '"' + (i.model === m.id ? ' checked' : '') +
-    (m.installed ? '' : ' disabled') + ' onchange="Android.txSetModel(this.value)"> ' + esc(m.label) + '</label>' +
+    (m.installed ? '' : ' disabled') + ' onchange="Android.txSetModel(this.value)"> <span>' + esc(m.label) + (m.info ? '<small class="hint" style="display:block">' + esc(t(m.info)) + '</small>' : '') + '</span></label>' +
     (m.installed ? '<button class="mini" onclick="txDelModel(' + jsq(m.id) + ')">Verwijderen</button>'
                  : '<button class="mini" onclick="txDownload(' + jsq(m.id) + ')">Downloaden</button>') + '</div>').join('');
   $('#tx-home').style.display = i.supported && i.files ? 'block' : 'none';
@@ -25,7 +25,7 @@ function enterTranscripts(){
 function stopTrPoll(){ if (txPoll) { clearInterval(txPoll); txPoll = null; } }
 window.onTrChanged = function(){ if (current === 'transcripts') enterTranscripts(); };
 function txDownload(id){ const e = Android.txDownload(id); if (e) toast(e); else { $('#tx-result').className = 'result'; txPollOnce(); } }
-function txDelModel(id){ askConfirm('Spraakmodel verwijderen?', 'Je kunt het later opnieuw downloaden. Bestaande transcripten blijven bewaard.', 'Verwijderen', () => { Android.txDeleteModel(id); enterTranscripts(); }); }
+function txDelModel(id){ askConfirm('Spraakmodel verwijderen?', 'Je kunt het later opnieuw downloaden. Bestaande transcripten blijven bewaard.', 'Verwijderen', () => { Android.txDeleteModel(id); if ((txInfo().models || []).some(m => m.id === id && m.installed)) toast('Er wordt nu uitgeschreven; wacht tot dat klaar is'); enterTranscripts(); }); }
 const TXKIND = {in:'Inkomend', out:'Uitgaand', missed:'Gemist', rejected:'Geweigerd'};
 function txLoad(){
   const d = txJson(Android.txList());

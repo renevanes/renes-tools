@@ -16,7 +16,9 @@
   ],
   "java": [
     "Bestanden",
-    "BestandenBridge"
+    "BestandenBridge",
+    "BestandenHaak"
   ],
+  "haak": "BestandenHaak",
   "play": false
 }

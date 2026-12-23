@@ -1,4 +1,4 @@
-# Volledige controle, 2x per dag op main als er iets veranderde (keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige
+# Volledige controle, 3x per dag op main als er iets veranderde (keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige
 # gebruiker"; wijzigingen sneller live). Publiceren draait bij elke push alleen bouwen, alle Java-tests en een klein
 # vangnet van interfacetests; hier draait alles wat daar uit ging, op de nieuwste main:
 #  - Bouwen en testen: alle Java-tests en alle interfacetests (en de snelle controles);
@@ -13,8 +13,10 @@ name: Volledige controle
 
 on:
   schedule:
-    - cron: '23 5 * * *'    # 06:23 Amsterdam (wintertijd; zomertijd 07:23)
-    - cron: '23 16 * * *'   # 17:23 Amsterdam (wintertijd; zomertijd 18:23)
+    # Eerder dan gewenst gepland (keuze van Rene, 22-12-2026): GitHub startte geplande runs 5 tot 8 uur te laat.
+    - cron: '23 1 * * *'    # 02:23 Amsterdam (wintertijd; zomertijd 03:23)
+    - cron: '23 10 * * *'   # 11:23 Amsterdam (wintertijd; zomertijd 12:23)
+    - cron: '23 18 * * *'   # 19:23 Amsterdam, vangnet (wintertijd; zomertijd 20:23)
   workflow_dispatch:
 
 permissions:

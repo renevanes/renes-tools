@@ -1,6 +1,7 @@
 package nl.rene.tools;
 
 import nl.rene.kern.Regio;
+import nl.rene.kern.Taal;
 
 import android.Manifest;
 import android.app.AlarmManager;
@@ -79,6 +80,7 @@ final class SelfTest {
         if (!Transcribe.supported()) return item("whisper", name, "skip", "Deze telefoon heeft geen 64-bit ARM-processor; uitschrijven kan hier niet.", null);
         Transcribe.Model m = Transcribe.activeModel(c);
         String model = m == null ? " Download nog een spraakmodel." : " Model: " + m.label + ".";
+        if (m != null && !Transcribe.motorEr(c, m)) return item("whisper", name, "fail", Taal.T("De spraakmotor voor Parakeet ontbreekt in deze app-versie; kies een ander spraakmodel."), null);
         boolean learned = c.getSharedPreferences("transcribe", Context.MODE_PRIVATE).getBoolean("generic", false);
         // Een eerder geleerde keuze voor de algemene versie (na een echte crash) blijft staan: --help gebruikt de snelle instructies niet.
         String fast = learned ? "eerder vastgelopen tijdens uitschrijven" : runHelp(Transcribe.binary(c, false));

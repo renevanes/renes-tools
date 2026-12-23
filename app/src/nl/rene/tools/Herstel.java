@@ -94,13 +94,7 @@ final class Herstel {
     /** Loopt er iets dat tijdens terugzetten niet tegelijk mag (het schrijft in de mappen die vervangen worden)? */
     static String busyReason() {
         List<String> l = new ArrayList<>();
-        if (CallRecorderService.busy || CallRecorderService.recording) l.add("een gespreksopname");
-        if (TracksService.running) l.add("het opnemen van een route");
-        if (SleepService.running()) l.add("Slaappraat");
-        if (TranscribeService.busy) l.add("gesprekken uitschrijven of een spraakmodel downloaden");
-        if (WaBackup.busy) l.add("de WhatsApp-backup");
-        if (!ModelDownloadService.RUN.isEmpty() || !ModelDownloadService.QUEUED.isEmpty()) l.add("het downloaden van een model");
-        if (AllBackup.busy) l.add("een backup");
+        for (ModuleHaak h : ModuleHaak.alle()) { try { h.bezig(l); } catch (Throwable ignored) { } } // elke toepassing zegt zelf wat er loopt
         if (l.isEmpty()) return null;
         return "Wacht even of stop eerst " + join(l) + "; daarna kun je alles terugzetten";
     }
@@ -277,25 +271,18 @@ final class Herstel {
      */
     static void opnieuwPlannen(Context c) {
         plannen(c, false);
-        try { FacturenJob.schedule(c); } catch (Throwable ignored) { }
-        try { ToilettenJob.schedule(c); } catch (Throwable ignored) { }
-        try { ApparatenJob.ensure(c, false); } catch (Throwable ignored) { }
-        try { if (!Modules.aan(c, "gebruik")) GebruikLive.stop(); else GebruikLive.start(c); } catch (Throwable ignored) { } // uit: houdt niets meer bij; aan: meteen weer (start doet niets als het al loopt of uit staat)
+        // wat zonder taak blijft lopen (de Servercontrole, een VPN, Gebruik): elke toepassing zet het zelf aan of uit
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.naWissel(c); } catch (Throwable t) { App.log(c, "HERSTEL", "toepassing " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
     }
 
     private static void plannen(Context c, boolean naHerstel) {
         try { AlarmReceiver.rearmAll(c); } catch (Throwable t) { App.log(c, "HERSTEL", "wekkers: " + t.getClass().getSimpleName()); }
-        try { AllBackupJob.schedule(c, 0); } catch (Throwable ignored) { }
-        try { WaBackupJob.ensureScheduled(c); } catch (Throwable ignored) { }
         try { Care.ensureScheduled(c); } catch (Throwable ignored) { }
-        try { ContactsJob.ensureScheduled(c); } catch (Throwable ignored) { }
-        try { SpotifyJob.schedule(c); } catch (Throwable ignored) { }
-        try { PodcastDownloadJob.schedule(c); } catch (Throwable ignored) { }
-        if (naHerstel) { try { if (Modules.aan(c, "wachtwoordkluis")) BitwardenSyncJob.naHerstart(c); } catch (Throwable ignored) { } } // plant en haalt meteen op
-        else { try { if (BitwardenLocal.status(c).optBoolean("auto")) BitwardenSyncJob.schedule(c, true); } catch (Throwable ignored) { } }
-        try { TranscribeJob.ensureScheduled(c); } catch (Throwable ignored) { }
-        try { RadioWidget.refresh(c); } catch (Throwable ignored) { }
-        try { HomeWidgets.refresh(c, HomeWidgets.Overview.class); } catch (Throwable ignored) { }
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.plannen(c, naHerstel); } catch (Throwable t) { App.log(c, "HERSTEL", "plannen " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
         try { Shortcuts.refreshPinned(c); } catch (Throwable ignored) { }
     }
 
@@ -305,43 +292,27 @@ final class Herstel {
         if (o == null) return;
         JSONObject m = o.optJSONObject("models");
         if (m == null) return;
-        boolean netOk = ModelDownloadService.netBlocked(c) == null && ModelDownloadService.online(c);
         try {
-            JSONArray ai = m.optJSONArray("ai"), keep = new JSONArray();
-            if (ai != null) for (int i = 0; i < ai.length(); i++) {
-                LocalAi.Model x = LocalAi.model(ai.optString(i)); // het model dat er was (een nieuwer meldt de app zelf)
-                if (x == null || LocalAi.ready(c, x)) continue;
-                if (LocalAi.prefs(c).getBoolean("own_" + x.id, false)) continue; // de app downloadt hem al (en gaat vanzelf verder)
-                if (netOk && LocalAi.supported()) {
-                    String r = LocalAi.download(c, x);
-                    if (r.isEmpty()) continue;
-                    o.put("modelErr", r);
-                }
-                keep.put(x.id);
+            for (ModuleHaak h : ModuleHaak.alle()) {
+                try { h.modellenHervatten(c, m, o); } catch (Throwable t) { App.log(c, "HERSTEL", "modellen " + h.id + ": " + t.getClass().getSimpleName()); }
             }
-            JSONArray sp = m.optJSONArray("spraak"), keepSp = new JSONArray();
-            if (sp != null) for (int i = 0; i < sp.length(); i++) {
-                Transcribe.Model x = Transcribe.model(sp.optString(i));
-                if (x == null || Transcribe.modelFile(c, x).isFile()) continue;
-                keepSp.put(x.id);
-                if (netOk && !TranscribeService.busy && keepSp.length() == 1) {
-                    Transcribe.prefs(c).edit().putString("status", "{\"running\":true,\"phase\":\"download\",\"pct\":0}").putString("dlModel", x.id).apply();
-                    TranscribeService.download(c, x.id);
-                }
-            }
-            m.put("ai", keep).put("spraak", keepSp);
-            if (o.optBoolean("done") && keep.length() == 0 && keepSp.length() == 0) afterFile(c).delete(); // alles binnen (of onderweg)
+            // Alles binnen (of onderweg)? Alleen de sleutels die een haak van deze app kent: een onbekende (een backup van een
+            // nieuwere versie) houdt het lijstje niet eeuwig open.
+            boolean alles = true;
+            for (java.util.Iterator<String> it = modelsJson(c).keys(); it.hasNext(); ) { JSONArray x = m.optJSONArray(it.next()); if (x != null && x.length() > 0) alles = false; }
+            if (o.optBoolean("done") && alles) afterFile(c).delete();
             else TekstBestand.schrijf(afterFile(c), o.toString(), false);
-        } catch (Throwable t) { App.log(c, "HERSTEL", "modellen: " + t); }
+        } catch (Throwable t) { App.log(c, "HERSTEL", "modellen: " + t.getClass().getSimpleName()); }
     }
 
     // ---------- wat er was (in de backup) en wat er nu is ----------
 
     static JSONObject modelsJson(Context c) throws Exception {
-        JSONArray ai = new JSONArray(), sp = new JSONArray();
-        for (LocalAi.Model m : LocalAi.MODELS) if (LocalAi.ready(c, m)) ai.put(m.id);
-        for (Transcribe.Model m : Transcribe.MODELS) if (Transcribe.modelFile(c, m).isFile()) sp.put(m.id);
-        return new JSONObject().put("ai", ai).put("spraak", sp);
+        JSONObject m = new JSONObject(); // per toepassing een sleutel (de assistent "ai", spraak "spraak")
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.modellen(c, m); } catch (Throwable t) { App.log(c, "HERSTEL", "modellen " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
+        return m;
     }
 
     static boolean has(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -353,22 +324,21 @@ final class Herstel {
         o.put("calllog", has(c, Manifest.permission.READ_CALL_LOG));
         o.put("contacts", has(c, Manifest.permission.READ_CONTACTS) && has(c, Manifest.permission.WRITE_CONTACTS));
         o.put("sms", has(c, Manifest.permission.READ_SMS));
-        o.put("history", NotificationHistory.allowed(c));
         o.put("location", has(c, Manifest.permission.ACCESS_FINE_LOCATION));
         if (Build.VERSION.SDK_INT >= 29) o.put("bglocation", has(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION));
         o.put("mic", has(c, Manifest.permission.RECORD_AUDIO));
         o.put("calendar", has(c, Manifest.permission.READ_CALENDAR));
-        o.put("nearby", ApparatenScan.btPerm(c));
         if (Build.VERSION.SDK_INT >= 33) o.put("notif", has(c, Manifest.permission.POST_NOTIFICATIONS));
         o.put("files", MainActivity.hasFilesAccess(c));
         if (Build.VERSION.SDK_INT >= 26 && !Updater.viaPlay(c)) o.put("install", c.getPackageManager().canRequestPackageInstalls());
         PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
         o.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
         if (Build.VERSION.SDK_INT >= 31) { AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); o.put("exact", am != null && am.canScheduleExactAlarms()); }
-        o.put("a11y", AutoA11y.enabled(c));
-        o.put("home", Launcher.isDefaultHome(c));
-        o.put("overlay", FloatPlayer.allowed(c));
-        o.put("vpn", Vpn.tunnels(c).length() == 0 || !Vpn.needsConsent(c));
+        // Wat bij een toepassing hoort (meldingen lezen, apparaten in de buurt, toegankelijkheid, startscherm, boven andere
+        // apps, VPN): via haar haak. De volgorde op het scherm komt uit ITEMS.
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.toestemmingen(c, o); } catch (Throwable t) { App.log(c, "HERSTEL", "toestemmingen " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
         return o;
     }
 
@@ -423,13 +393,12 @@ final class Herstel {
         JSONObject m = a.optJSONObject("models");
         JSONArray names = new JSONArray();
         long bytes = 0;
-        if (m != null) {
-            JSONArray ai = m.optJSONArray("ai"), sp = m.optJSONArray("spraak");
-            if (ai != null) for (int i = 0; i < ai.length(); i++) { LocalAi.Model x = LocalAi.model(ai.optString(i)); if (x != null) { names.put(x.label); bytes += x.size; } }
-            if (sp != null) for (int i = 0; i < sp.length(); i++) { Transcribe.Model x = Transcribe.model(sp.optString(i)); if (x != null) { names.put("Spraakmodel " + x.label); bytes += x.size; } }
+        String why = null;
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { if (m != null) bytes += h.modellenNamen(m, names); } catch (Throwable t) { App.log(c, "HERSTEL", "lijstje " + h.id + ": " + t.getClass().getSimpleName()); }
+            try { if (why == null) why = h.modellenWacht(c); } catch (Throwable t) { App.log(c, "HERSTEL", "wachten " + h.id + ": " + t.getClass().getSimpleName()); }
         }
         JSONObject r = new JSONObject().put("items", items).put("t", a.optLong("t"));
-        String why = ModelDownloadService.netBlocked(c);
         r.put("models", new JSONObject().put("names", names).put("bytes", bytes).put("wait", why == null ? "" : why).put("err", a.optString("modelErr", "")));
         return r;
     }

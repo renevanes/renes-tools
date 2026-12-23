@@ -83,7 +83,7 @@ final class LocalAi {
             "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983", 4096, false).ram(BIG_RAM)
             .replaces("groot", Taal.T("Nieuwer en slimmer, groter (3,0 GB)"));
     /** De AI-motor in de app (app/lib/arm64-v8a/README.txt; EngineVersionTest houdt die twee gelijk). */
-    static final String ENGINE = "llama.cpp b11500";
+    static final String ENGINE = "llama.cpp v1.2.0";
 
     static final Model[] MODELS = {SMALL, LARGE, SMALL35, LARGE35, EMBED};
 
@@ -591,6 +591,7 @@ final class LocalAi {
         if (p != null && p.alive() && p.model.equals(file(c, m)) && p.threads == threads()) return p;
         closeChat();
         if (m.big() && !bigRam(c)) closeEmbedSafe(); // geheugen vrijmaken voor het grote model
+        if (!bigRam(c)) Transcribe.geheugenVrij(); // net ingesproken met Parakeet: ruim 1 GB terug
         p = LlmProcess.start(c, file(c, m), m.ctx, threads(), false, true);
         chat = p;
         return p;

@@ -14,7 +14,9 @@
   "java": [
     "NotificationHistory",
     "HistoryListener",
-    "HistoryText"
+    "HistoryText",
+    "MeldingenHaak"
   ],
+  "haak": "MeldingenHaak",
   "play": false
 }

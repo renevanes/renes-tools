@@ -16,5 +16,6 @@
   "java": [
     "Checkin*"
   ],
+  "haak": "CheckinHaak",
   "play": false
 }

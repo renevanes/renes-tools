@@ -30,7 +30,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   zeggen dat hij nodig is.
 - **Kwaliteit gaat voor snelheid:** alle tests en een onafhankelijke review bij elke wijziging (zie het stappenplan).
   Alle tests draaien op je branch (Bouwen en testen); bij het publiceren alleen bouwen, Java-tests en een vangnet, en de
-  emulators en de rest 2x per dag in Volledige controle (keuze van Rene, 19-12-2026).
+  emulators en de rest 3x per dag in Volledige controle (keuze van Rene, 19-12-2026).
 - **Onderweg gevonden:** een kleine, verwante fout of verbetering in hetzelfde onderdeel neem je mee en noem je in het
   bericht. Een groter idee wordt een voorstel (issue `voorstel`), niet stilletjes gebouwd.
 - **Veel tegelijk:** alles loopt naast elkaar; een fout die Rene nu hindert gaat voor een nieuwe functie.
@@ -51,6 +51,11 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   20-12-2026). Wens van Rene: eerst de kern compleet en stabiel in Tools (`kern/ROUTEKAART.md`, kern 2.0.0), pas daarna
   overstappen (`kern/OVERSTAPPEN.md`); wijzigen aan de kern, ook vanuit een andere app: `kern/BIJDRAGEN.md`. Werk in een
   andere repository alleen als Rene dat vraagt, en zeg het vooraf expliciet.
+  **Weergave** (keuze van Rene, 21-12-2026: de techniek delen, elke app haar eigen look): de kern levert de werking
+  (`kern/web/werking.css`, alleen kleuren uit de rollen in `kern/web/rollen.css`, en `kern/web/vooraf.html` voor het
+  thema vóór de eerste weergave) en in Java de WebView-techniek (`Weergave.eigenPagina`, `Weergave.gestopt`,
+  `WeergaveBewaking`, `BeeldControle`, kern 2.5.0); de look van Tools staat in `web/src/stijl.css` (de waarden van de rollen) en
+  `web/src/ontwerp.css`. Opmaak voor een scherm van Tools hoort nooit in de kern (`tests/kern/controle.py`).
 - `web/src/` — interface, samengevoegd in de volgorde van `web/src/volgorde.txt`:
   `kop.html`, `stijl.css` (Material 3-kleurrollen: `--bg --card --hi --ink --muted --line --outline --primary --on-primary --tonal --chip --on-chip …`),
   `schermen/NN-*.html` (één `<section class="screen" id="s-naam">` per scherm), `script/NN-*.js`, `vensters.html` (dialogen, tabbalk).
@@ -66,7 +71,13 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   **Toepassingen aan of uit** (Instellingen → Toepassingen, `92-toepassingen.js`, `Modules`; wens van Rene, 20-12-2026):
   een toepassing die uit staat, verdwijnt via `playWeg` uit de interface en doet niets op de achtergrond. Een nieuwe
   taak (`JobService`) van een toepassing begint `onStartJob` met `if (Modules.taakUit(this, params, "<id>")) return false;`,
-  een nieuwe wekker, ontvanger of luisteraar kijkt met `Modules.aan(c, "<id>")` (`ModulesTest`).
+  een nieuwe wekker, ontvanger of luisteraar kijkt met `Modules.aan(c, "<id>")` (`ModulesTest`). Wat blijft lopen zonder
+  taak (een dienst, een VPN) zet de haak van die toepassing zelf uit (`naWissel`, via `Herstel.opnieuwPlannen`):
+  Beveiligingscheck uit = de Servercontrole uit (reden `toepassing`), VPN uit = een lopende tunnel van Tools stopt.
+  **Haken** (`ModuleHaak`, veld `haak` in het moduleblad): wekkers, opstarten na een herstart, een andere tijdzone,
+  terugzetten en aan/uit gaan in de basis (`AlarmReceiver`, `Herstel`) via de haak van elke toepassing, niet meer met
+  een rechtstreekse aanroep. Nieuwe wekker of taak die daar opnieuw gezet moet worden = in de haak van die toepassing
+  (de lijst `ModuleHaken` maakt `tools/modules-haken.py` bij het bouwen); zie `modules/LEESMIJ.md`.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing
   naar hun eigen tool. `solo-alle-tools.test.js` en `SoloTest` bewaken dit; behoud de privacy van Kluis, Bankzaken en Stamgegevens.
@@ -84,7 +95,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
  met het app-slot aan altijd eerst de schermvergrendeling.
   Alleen de telefoon-skin gebruikt zijn bestaande `HomeActivity`. Zie `docs/startscherm-en-automatiseringen.md`.
   **Opstarten** (wens van Rene, 30-11-2026): het opstartscherm van Android (Android 12+, vóór er code draait) volgt het thema
-  van de app via de nachtstand van de app (`ThemaNacht`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
+  van de app via de nachtstand van de app (`ThemaNacht` → `Nachtstand` in de kern, de keuze in `ThemaKeuze`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
   volgen, anders donker of licht zoals `Thema.dark`; bij een automatische wissel zet een wekker zonder wekken via
   `AlarmReceiver` hem om, met de grenzen als wandklok in de app-zone via `Regio.nextAt`; `start_bg` in `values`/`values-night`,
   `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
@@ -94,7 +105,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   het starten pas weg in `showUi` (niet al in `onStart`). Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
   hebben `start_bg`; de andere schermen houden `AppTheme`. Elk scherm vangt `uiMode` zelf op (configChanges, bewaakt door
   `tests/manifest/controle.py`): anders start het opnieuw als de nachtstand wisselt. De wekker is precies als dat mag
-  (`setExact`), anders binnen tien minuten. Test: `ThemaNachtTest`.
+  (`setExact`), anders binnen tien minuten. Test: `NachtstandTest`, `ThemaKeuzeTest` (kern).
 - **Iedere tool doet standaard mee in de backup** (nu en later): zie "Backups: elke tool doet mee" hieronder.
 
 ## Regels voor de code
@@ -165,7 +176,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
   achtergrond samen in één regel. De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
-  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking`, Android 10+; een eigen klasse zodat
+  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
   MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
   focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
   venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,
@@ -316,7 +327,7 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    De test bewaakt ook aanroepen van `getNoBackupFilesDir()`: voeg geen nieuwe toe zonder reden of eigen geteste export en herstel.
 
 ## Interface-patronen
-Gedeelde onderdelen (vormgeving in `kern/web/ontwerp.css`, hulpjes in `kern/web/script/patronen.js`), bewaakt door
+Gedeelde onderdelen (werking in `kern/web/werking.css` met kleuren uit `kern/web/rollen.css`, de look van Tools in `web/src/ontwerp.css`; hulpjes in `kern/web/script/patronen.js`), bewaakt door
 `tests/ui/ui-patronen.test.js`. Gebruik ze in plaats van iets nieuws, zodat de app overal hetzelfde werkt.
 - **Terugknop**: altijd de SVG-chevron
   `<button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>`
@@ -400,7 +411,7 @@ Gedeelde onderdelen (vormgeving in `kern/web/ontwerp.css`, hulpjes in `kern/web/
   telefoon (`PdfDoc.woorden`, één keer per pagina, alleen in het geheugen) en `PdfZoek` (zuiver, `PdfZoekTest`) zoekt erin
   zonder hoofdletters, accenten en leestekens; Tekst kopiëren doet hetzelfde. Test: `tests/ui/document-zoom.test.js`.
 - **Foto's: één vaste set om te vergroten en te bewerken** (wens van Rene, 27-11-2026): `beeldZoom(kijk, {…})` in
-  `kern/web/script/beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `ontwerp.css`): de balk − / 1× / + (met eigen knoppen
+  `kern/web/script/beeldzoom.js` (opmaak `.bz-kijk`/`.bz-balk` in `kern/web/werking.css`): de balk − / 1× / + (met eigen knoppen
   erbij, zoals Bewerken), knijpen met twee vingers en, vergroot, schuiven. De gastheer houdt één vinger zelf
   (`eenVinger: false` en `bz.schuif(e)`) als hij ermee tekent of sleept; `gebaar` breekt dat af zodra een tweede vinger
   knijpt. Nu bij Foto bewerken (de bewerker, voor en na, en de tool) en het voorbeeld van ID-kopie afschermen. Een nieuwe
@@ -462,7 +473,7 @@ Gedeelde onderdelen (vormgeving in `kern/web/ontwerp.css`, hulpjes in `kern/web/
   (`s-faclev`, `flOpen`), een factuur (`s-facstuk`, `fsToon`) en een ontvanger (`s-facontv`, `foForm`) van Facturen, een bron
   van Toiletten (`s-wcbron`, `wcBronOpen`/`wcBronNieuw`) en een vraag van Check-in (`s-checkined`), Slaappraat-instellingen (`s-sleepset`) en
   Agenda → Synchroniseren (`s-agsync`; ook met `data-kaarttabs`: de template is dan het enige kind van die `<main>`),
-  Vergelijken (`s-pdfcmp`: `cmpLater` vult het scherm en maakt de zoom pas bij het eerste gebruik) en Klembord delen
+  Podcasts → Weergave (`s-podsetweergave`), Vergelijken (`s-pdfcmp`: `cmpLater` vult het scherm en maakt de zoom pas bij het eerste gebruik) en Klembord delen
   (`s-klembord`, `s-klembordset`; `kbRender`/`kbsRender` beginnen met `uiLaterScherm`). Code die
   zo'n scherm bijwerkt zonder dat het open is (de assistent zet een instelling), kijkt eerst of het element er is (`slsRender`, `agsRender`).
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
@@ -541,8 +552,8 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
   **Bouwen en testen** draait op elke branch behalve main, en bij een pull request alleen de snelle controles (het
   bouwen en testen gebeurt al bij de push van de branch; een fork wel helemaal).
-  **Volledige controle** (`volledige-controle.yml`, 2x per dag op main, ±06:20 en ±17:20 Amsterdam, of met de hand; keuze
-  van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige gebruiker", wijzigingen sneller live): Bouwen en
+  **Volledige controle** (`volledige-controle.yml`, 3x per dag op main, gepland om 02:23, 11:23 en 19:23 Amsterdam (GitHub start
+  geplande runs vaak uren later; keuze van Rene, 22-12-2026), of met de hand; keuze van Rene, 19-12-2026: "nog in een ontwikkelfase en ik ben de enige gebruiker", wijzigingen sneller live): Bouwen en
   testen (alle Java- en interfacetests), Telefoontest, Play-controle en Beveiligingsscan op de nieuwste main, alleen als main sinds de laatste geslaagde
   controle veranderde (wens van Rene; met de hand altijd). Publiceren
   draait die niet meer bij elke push (zie "Tegelijk werken met andere agents"). Faalt er iets, dan komt het in het issue
@@ -555,7 +566,7 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
-10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
+10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676; 22-12-2026: 10.021 met Speler indelen, daarna met `ui-later` bij Podcasts → Weergave ruim eronder) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
 Meldingsgeschiedenis, Nieuws, SMS-backup en E-reader één pagina (`uiPagDeel`, gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de
@@ -594,7 +605,7 @@ ruime tijdslimiet; lees daarna het logbestand na in plaats van te gokken.
    samenvoegen) (`git -c push.negotiate=true push -u origin <branch>`) tot `Bouwen en testen` voor precies die
    samenvoegcommit groen is (`gh api "repos/renevanes/renes-tools/actions/runs?branch=<branch>&per_page=10" --jq
    '.workflow_runs[]|[.name,.head_sha[0:7],.status,.conclusion]|@tsv'`, vergelijk met `git rev-parse --short HEAD`).
-   Die bouwt de APK (met een testsleutel) en draait de Java- en interfacetests; de emulators draaien 2x per dag in Volledige controle.
+   Die bouwt de APK (met een testsleutel) en draait de Java- en interfacetests; de emulators draaien 3x per dag in Volledige controle.
 10. **Naar main:** `git push origin HEAD:main`. Geweigerd omdat main verder is: opnieuw samenvoegen, de tests van je
     eigen onderwerp, en weer pushen (zonder nieuwe wachtronde: Publiceren bouwt en test de samengevoegde bron opnieuw, Volledige controle helemaal). **Geweigerd door de sessie
     zelf** (een toestemming of controle van de omgeving van de agent, niet door GitHub): niet omzeilen. Open dan een pull
@@ -615,7 +626,7 @@ publiceren (testen, bouwen, ondertekenen) doet GitHub, één tegelijk. Meerdere 
   alle interfacetests: in de taak publiceren bouwt `publish.sh`, draait alle Java-tests en een vangnet van
   interfacetests (`PUBLICEREN_UI=vangnet` → `run-ui.sh` met `UI_ALLEEN=vangnet`: de app en de skin starten, versie en
   updates werken, zodat een fout vanzelf weer weg te publiceren is), en publiceert. Alles draaide al op je branch
-  (Bouwen en testen); de emulators, Play en CodeQL draaien 2x per dag in Volledige controle. ±4 minuten.
+  (Bouwen en testen); de emulators, Play en CodeQL draaien 3x per dag in Volledige controle. ±4 minuten.
 - **De taak publiceren gaat één tegelijk**, in de wachtrij van GitHub Actions (`concurrency: publiceren`,
   `queue: max`, tot 100 wachtenden; geen wachtende wordt afgebroken). Daarbinnen bewaakt het publicatieslot (branch
   `publiceren-slot`, `tools/publicatie-slot.sh`) dat er nooit twee tegelijk naar main pushen.
@@ -754,29 +765,37 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
 1. Tekst van buiten in de interface: `web/src/script` in delen van ongeveer tien scriptbestanden, en `web/start.html`.
 2. Brugfuncties, per bestand: `MainActivity` en de `*Bridge.java`-klassen, de brug `Android` van de skin (`HomeActivity`),
    `BrBrug` en `FrBrug`.
-3. Vensters met websites van buiten: `BankLinkActivity`, `FacturenRun`, `FacturenActivity`, `NieuwsInlogActivity`,
-   `NieuwsCookiesActivity`; en de WebView-instellingen van alle vensters.
+3. Vensters met websites van buiten: `BankLinkActivity`, `BetaalLinkActivity`, `FacturenRun`, `FacturenActivity`,
+   `NieuwsInlogActivity` (met het videoscript `NieuwsVideo`), `NieuwsCookiesActivity`, `VeiligOpenenActivity`; en de
+   WebView-instellingen van alle vensters.
 4. Onderdelen die andere apps kunnen aanroepen: geëxporteerde activities, ontvangers, diensten en providers, intent-filters
    (ook gedeelde tekst en `content://` die binnenkomt), `PendingIntent`-vlaggen, de meldingenlezer, de
-   toegankelijkheidsdiensten (`AutoA11y`, `CallRecordingAccess`), apparaatbeheer (`GebruikAdmin`), de VPN-dienst.
+   toegankelijkheidsdiensten (`AutoA11y`, `CallRecordingAccess`), apparaatbeheer (`GebruikAdmin`), de VPN-dienst;
+   ook `EmbedAanbieder` (kern), `DocOpenActivity`, `VeiligDeelActivity`, `PakketDeelActivity` en `KlembordLinkActivity`.
 5. Koppelingen, lokale servers en VPN-code: OAuth-terugkeer (`Spotify`, `FacturenDrive`, `McpAuth`: state en PKCE), servers op
    127.0.0.1 (`Timeshift` en andere; elke app op de telefoon kan die bereiken), `WgDevice`/`WgCrypto`/`WgConfig` en
    `OvpnDevice`/`OvpnCrypto`/`OvpnConfig`. Een server op 127.0.0.1 geeft alleen iets met een onraadbaar token in het
    adres (`Timeshift`) of de state (de terugkeer na inloggen), en leest elke vraag met één eindtijd voor de hele vraag
    (`InlogTerug.Termijn`; `InlogTerug.wacht` ook met één eindtijd voor het geheel; gedeeld door Spotify, Google en MCP). Tests: `TimeshiftTest`, `InlogTerugTest`.
+   Ook de Servercontrole-VPN (`DnsWacht`, `DnsWachtTunnel`) en Klembord delen (`Klembord`, `KlembordBridge`,
+   `KlembordLinkActivity`).
 6. Netwerk: certificaten, wat de app naar buiten stuurt (klopt met het privacybeleid), downloads met vaste SHA-256, vaste
    adressen via https. `usesCleartextTraffic` staat bewust aan: radiozenders, podcasts en apparaten in het thuisnetwerk
    gebruiken http naar adressen die Rene kiest.
-7. Opslag, sleutels en backups: `Secure.deviceKey`, de kluis, VPN-sleutels, wachtwoorden, de Android-backupregels
+7. Opslag, sleutels en backups: `Secure.deviceKey`, de kluis, VPN-sleutels, wachtwoorden (de Wachtwoordkluis:
+   `WachtwoordKluis`, `BitwardenLocal`, `BitwardenReplica`, `BitwardenKluis`), de Android-backupregels
    (`app/res/xml/*backup*`, `*data_rules*`), logs, cache en exports; backups terugzetten (`.rtb`, Toolgegevens: zip slip,
    `FILE_SKIP`).
-8. Slot, assistent en automatiseringen: `Lock` (kern), `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`; tekst
+8. Slot, assistent en automatiseringen: `Lock` (kern), `ToolSlot`, de neutrale versie (`NeutralActivity`), `FLAG_SECURE`,
+   het slot van de wachtwoordmanager (`WachtwoordenActivity`, `WachtwoordVrijgave`); tekst
    van buiten (sms, meldingen, nieuws, websites) die het taalmodel als opdracht kan lezen (`AiActions`, `AiMemory`), en de
    triggers en acties van `Auto`.
 9. Updates en publiceren: `Updater` en `WebUpdateStore` (kern; handtekeningen), `App.updateGegevens`, `publish.sh`, `tools/publicatie-*.sh`,
    `tools/check-publish-source.sh`, alle workflows (rechten, `pull_request_target`, omgeving `publiceren`, vastgezette
    Actions), en de pagina `docs/klembord/` van Klembord delen (zie de beveiligingslijst).
-10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen; hoe de app
+10. Bestanden van buiten en native code: PDF, EPUB, zip (zip slip), XML (XXE), plaatjes, audio, GGUF-modellen, KeePass-
+    en Bitwarden-bestanden (`KeePassInvoer`, `KeePassKdb`, `BitwardenExport`), Office en e-mail in de Documentlezer, paden
+    in Bestanden (`Bestanden.binnen`, `BeeldReeks`); hoe de app
     bestanden aan `tools/llm/llm.cpp`, whisper en de OCR (Tesseract, Leptonica, libpng, libjpeg) doorgeeft.
 
 **Kwetsbaarheden en de openbare repository.** Ook een branch, een diff, de logs van Actions en testnamen zijn openbaar.
@@ -798,7 +817,7 @@ Dit gaat grotendeels vanzelf; een agent doet wekelijks (maandagochtend) het deel
 **Vanzelf (GitHub):**
 - **Dependabot** (`.github/dependabot.yml`) opent elke maandag één pull request met updates van de GitHub Actions.
   Die worden niet vanzelf samengevoegd: dezelfde Actions draaien in `publiceren.yml` naast de ondertekeningssleutel.
-- **Beveiligingsscan** (`beveiligingsscan.yml`): CodeQL op Java, JavaScript en C++ (`tools/llm/llm.cpp`) 2x per dag op main (in
+- **Beveiligingsscan** (`beveiligingsscan.yml`): CodeQL op Java, JavaScript en C++ (`tools/llm/llm.cpp`) 3x per dag op main (in
   Volledige controle), bij pull requests die `app/`, `web/` of `tools/llm/` veranderen, en wekelijks. Bouwen en testen draait ook shellcheck op alle scripts. Meldingen staan onder Security → Code scanning. (GitHub's
   "default setup" van CodeQL moet uit staan, anders botst die met deze workflow.)
 - **Onderhoud** (`onderhoud.yml`, maandag): `.github/scripts/onderhoud-controle.py` vergelijkt de meegeleverde
@@ -830,7 +849,7 @@ alles kunnen lezen, dat controleert Bouwen en testen):
 | Lokale voorleesbibliotheken (sherpa-onnx/Piper, ONNX Runtime, Apache Ant-codecs) | `tools/voorlezen/deps.json` (URL's, SHA-256, ONNX Runtime-versie; `deps.py` controleert die; `spiegels` = tweede adressen voor hetzelfde bestand, omdat Maven Central de bouwmachines soms weigert: bij een nieuwe versie ook die adressen bijwerken), licenties in `app/voorlezen/` | Onderhoud: nieuwste sherpa-onnx 1.x (GitHub) + OSV (sherpa-onnx, onnxruntime, ant); sherpa 2 heeft de eSpeak-fonemizer niet meer | agent: vastgezette archieven, SHA-256 en `VoiceEngine.ENGINE` bijwerken; Play-controle (echte Android-synthesetest op API 24/36) moet slagen |
 | espeak-ng en piper-phonemize (in sherpa-onnx, fonemizer voor Piper) | `tools/voorlezen/deps.json` (`csukuangfj/espeak-ng@ed530aa…`, `csukuangfj/piper-phonemize@f3ff95a…`; vorken, espeak-ng 1.52-dev) | Onderhoud: commit gelijk aan `cmake/*.cmake` van de vastgezette sherpa-onnx + OSV (espeak-ng) | komt mee met een nieuwe sherpa-onnx; dan de commits in `deps.json` bijwerken |
 | Voorleesstemmen (Piper: int8 = compact, of volledige precisie; een NC-licentie krijgt `.nonCommercial()` en zit niet in de Play-versie) | `VoiceModels.java` (grootte + SHA-256), modelkaarten in `app/voorlezen/` | Onderhoud: bestaat het releasebestand nog met dezelfde grootte | alleen op verzoek van Rene; een ander bestand krijgt een eigen id (de app weigert een gewijzigd bestand). De bron is het upstream releaselabel `tts-models` (kan veranderen): Rene kan later een eigen kopie toevoegen met `.withMirror("https://…")` (zelfde bestand en SHA-256, geprobeerd als de bron faalt); agents maken zelf geen releases of uploads |
-| Spraakmodellen (whisper ggml) | `Transcribe.java` (vaste SHA-256) | niet automatisch: het formaat verandert zelden | alleen op verzoek van Rene |
+| Spraakmodellen (whisper ggml: Snel, Nauwkeurig, Turbo; Parakeet v3 int8 voor sherpa-onnx) | `Transcribe.MODELS` (per bestand adres, grootte en SHA-256; Parakeet op een vaste commit van Hugging Face; `ParakeetTest`) | niet automatisch: het formaat verandert zelden | alleen op verzoek van Rene (Turbo en Parakeet: 22-12-2026). Bij een nieuwe sherpa-onnx ook Parakeet nakijken (`Parakeet.java`: draait in de app zelf, een fout in die motor stopt de app) |
 | Wachtwoordkluis: kotpass, okio-jvm, kotlin-stdlib (KeePass lezen; Argon2id voor Bitwarden) | `tools/keepass/deps.py` (Maven-pad en SHA-256; `build.sh` haalt ze op; `BRONNEN` = Maven Central en twee spiegels met hetzelfde bestand, omdat Maven Central de bouwmachines soms weigert), licenties in `app/keepass/` | Onderhoud: Maven Central + OSV | agent: pad en SHA-256 samen bijwerken; bij kotpass ook de ingebouwde bibliotheken en de testwaarden (`BitwardenKluisTest`, `KeePassInvoerTest`) nalopen |
 | Stalkerware-lijst (Echap stalkerware-indicators, CC BY 4.0) | `web/beveiliging-stalkerware.yaml` (kopregels: commit en datum; verder ongewijzigd) | Onderhoud: datum in de kopregel (ouder dan 90 dagen = melding) | agent: het nieuwe `ioc.yaml` overnemen met dezelfde kopregels (commit, datum); `BeveiligingTest` leest het bestand. Telefoons halen zelf wekelijks de nieuwste op |
 | Spywarelijsten (MVT-project: mvt-indicators, onderzoek van o.a. Amnesty International) | niet in de repository: de telefoon haalt de index (`Spionlijst.INDEX_URL`) en de STIX2-bestanden daaruit zelf op (alleen GitHub-eigenaren in `Spionlijst.EIGENAREN`) | niet nodig: altijd de nieuwste | agent: alleen als het formaat van de index of STIX2 verandert (`SpionlijstTest`) |
@@ -1049,11 +1068,14 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
    ook niet (bij "alleen de geteste bron" kan die versie ouder werk bevatten dan het jouwe). Gepubliceerd = je commit
    zit in de laatste versie: `git fetch origin && git merge-base --is-ancestor <jouw commit> "$(git log -1 --format=%H origin/main -- update/update.json)"`. Dat geldt
    voor werk aan de app (`app/`, `web/`, `tools/`, `build.sh`); alleen documentatie, tests of workflows komt zonder nieuwe versie op main.
-   De emulators en alle interfacetests draaien niet bij elke push maar 2x per dag (Volledige controle); kijk na je
+   De emulators en alle interfacetests draaien niet bij elke push maar 3x per dag (Volledige controle); kijk na je
    publicatie of daar een issue "Volledige controle: mislukt" over jouw onderwerp open staat. Mislukte hij buiten je wijziging om, start hem dan zelf
    opnieuw ("Altijd zelf publiceren") en wacht tot er een versie is. Groeit de APK meer dan 10%, dan
    weigert Publiceren: nooit omzeilen, maar Rene vragen Publiceren met de hand te starten met `allow_grow`, met de reden
    van de groei. Dan staan ook de publicaties van anderen stil: zet dat bovenaan je bericht.
+   **Logs en metingen van de emulators** (jobs "telefoontest / …" en "playcontrole / …", met `TotalTime` en "Metingen")
+   en van alle interfacetests (jobs "bouwen / …") staan sinds 19-12-2026 in de runs van Volledige controle, niet meer in
+   Publiceren. Noemt de opdracht van je taak nog Publiceren als plek daarvoor, zoek dan in Volledige controle.
 7. **Te groot voor één sessie:** maak het logische deel af en publiceer dat; zet de rest met een afvinklijst in een
    `openstaand`-issue.
 8. **Altijd een kort bericht aan Rene** aan het eind van de sessie (ook als er niets te doen was), zoals in
@@ -1232,7 +1254,8 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   Test: `tests/ui/id-kopie-watermerk.test.js`.
 - **Schermafbeeldingen toestaan** (wens van Rene, 17-12-2026: "sta screenshot maken toe, configureerbaar"; `Schermafdruk`,
   `26c-schermafbeeldingen.js`, prefix `sa`, scherm `s-setscherm`, schakelaar `#id-sa` op ID-kopie zelf want weggaan wist het werk):
-  per onderdeel (idkopie, stamgegevens, bank; instellingenbestand `schermafdruk`, gaat mee in backups) laat `MainActivity.applySecure`
+  per onderdeel (idkopie, stamgegevens, bank; instellingenbestand `schermafdruk`, gaat mee in Alle appgegevens, niet in de
+  Android-backup en niet bij overzetten: `SlotBackupRegelsTest`, zoals `lock` en `toolslot`) laat `MainActivity.applySecure`
   via `Schermafdruk.blokkeer` FLAG_SECURE weg. Alleen vanaf Android 13 (`kan`): daarvoor zou recente apps ook leesbaar worden;
   recente apps blijft altijd afgeschermd. Toestaan vraagt eerst (`askConfirm`). `leegMagKijken` blijft op die schermen weg.
   Het voorbeeld (`idCopyFit`) rekent met `idc.meta`, de grootste vensterhoogte (`hoogMax`: het toetsenbord maakt het niet
@@ -2106,6 +2129,22 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   (`FijnVolume.telling`, alleen aantallen). Na Afspelen kijkt de interface een paar
   keer snel of het al speelt (`pcSnelKijken`) in plaats van te wachten op de volgende seconde.
 
+## Podcasts: speler indelen
+Wens van Rene (22-12-2026: de indeling van de podcastspeler visueel zelf kiezen; gekozen op een kaart: slepen in de speler
+zelf). `39b-speler-indeling.js` (prefix `pi`), `speler-indeling.css`; openen via ⋯ in de grote speler (`piMenuAct`) of
+Instellingen van Podcasts → Speler indelen (`#ps-r-indeling`, register `podcast.speler`). Alleen de interface.
+- **Indeling** in store `spelerIndeling` (null = standaard; `piSchoon` maakt van alles een geldige): `rijen` (`ctl`, `opts`,
+  `extra`, hooguit `PI_MAX` knoppen; ▶ altijd erin), `blok` (volgorde van hoes, titel, tijdbalk, rijen, volume), `onder` (over
+  deze aflevering, Hierna), `weg` (verborgen onderdelen; een rij verberg je door hem leeg te maken) en `kies` (`PI_KEUS`).
+- **Toepassen**: `piPas(m)` (elke `plRender`, doet alleen iets als de indeling verandert) verplaatst de bestaande knoppen in de
+  DOM; wat niet in een rij staat, staat in `#pl-reserve`. De radio houdt altijd `PI_STD` (met `golive`).
+- **Bewerken** (`piAan`): de speler zelf met een balk en een paneel (Knoppen, Onderdelen, Voorbeelden); slepen met
+  pointer-events (een onderdeel met de vinger na `PI_HOUD` vasthouden: vegen is scrollen; de losse knoppen onderin schuiven
+  opzij), of aantikken en de knoppen in het paneel (liggend staat dat ernaast). De speler doet dan niets (`piKlik` vangt elke klik); speelt er
+  niets, dan een voorbeeld (`piModel`). Elke wijziging geldt meteen, met Ongedaan maken.
+- Nieuwe knop = `PI_EL`, `piNaam`, `piKan` (kan een oudere app of de Play-versie hem niet, dan niet aanbieden), een regel in `PI_NIEUW` (`piEl` maakt het element pas als het nodig is), de stand in `piKnoppen` en de test. Een knop
+  van de speler zoek je op zijn id, nooit op zijn plek in een rij. Test: `tests/ui/speler-indelen.test.js`.
+
 ## Podcasts: herhalen
 Wens van Rene (14-12-2026, keuzes met kaarten; dezelfde dag uitgebreid). **Herhalen** (`#pl-herhaal` in de rij onder de knoppen
 van de grote speler, altijd te zien bij een podcast, ook klaargezet en losgelaten; `plHerhaal`/`plHerBij`/`plHerZet` in
@@ -2156,6 +2195,23 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
   een dag in de cache), `oorKies` (dezelfde naam zonder wat tussen haakjes staat, hooguit met formaat of bitrate erachter, `NAAM_ACHTER`: een themakanaal is een andere zender; anders de naam van de soort, BNR = BNR Nieuwsradio) en `oorDag` (de pagina van
   de zender, `data-begin`/`data-eind` in seconden; hooguit eens per dag, of eerder als de gids op raakt, maar niet vaker dan eens per uur). Ophalen gaat per site één tegelijk (`OOR_SLOT`, `NPO_SLOT`), een zender die al vraagt wacht niet nog eens (`GIDS_WACHT`), een site die niet antwoordt wordt `GIDS_PAUZE_MS` overgeslagen, en de cache gaat via een .tmp-bestand. Zender niet gevonden =
   `geen`. Nooit bnr.nl lezen (Cloudflare, en de voorwaarden van BNR verbieden het; robots.txt sluit ook Claude uit).
+- **Eerdere dagen** (wens van Rene, 22-12-2026: gisteren en tot een week terug): boven de programma's een keuzelijst
+  (`#gd-d-dag`, `gdDagOpties`/`gdDagKies`; Vandaag, Gisteren, dan de dag) tot `GD_DAGEN` = `RadioGids.DAGEN_TERUG` (7).
+  `radioGidsDatum(naam, url, terug, vraag)` (`radioGidsDag` = terug 0): `RadioGids.gidsDag` (een dag van Oorboekje loopt
+  van 06:00 tot 06:00, die van de NPO vanaf 00:00), Oorboekje `/<zender>/dd-mm-jjjj` (`oorDagPad`, één keer ophalen,
+  `oor-<slug>-<jjjjmmdd>.json`), NPO `/gids/jjjj/mm/dd` (`npoDagPad`, 6 uur in de cache); na een week weg (`gidsOpruimen`).
+  De dagen (en dus de namen in de keuzelijst) geeft Java (`radioGidsDagen`, `gdDagen`, per minuut bewaard): klopt de `datum` van
+  een bewaarde dag niet meer, dan vraagt de interface hem opnieuw. Een app zonder `radioGidsDatum`/`radioGidsDagen` toont
+  alleen vandaag. In de interface heeft elke dag een eigen sleutel (`gdDk`).
+- **Uitzending afspelen** (Omny): `gdOmnyZoek` vraagt de uitzendingen van het programma met dezelfde naam (`gdOmnyBij`,
+  programma's per soort in `gd.oPer`, ook buiten de zenderpagina via `gdOmnyPer`) en `gdOmnyKies` neemt wat gezet is na het
+  begin van de eerste keer dat het die dag uitgezonden werd tot zes uur na het einde van die dag, hooguit een etmaal na die
+  eerste keer (een herhaling 's avonds hoort bij de uitzending van overdag); één = meteen spelen, meer = kiezen, geen =
+  melding (nog niet online of niet gevonden) met Uitzendingen van …. `gdOmnyPer` wacht hooguit een minuut op antwoord.
+- **In de speler** (wens van Rene, 22-12-2026): bij de radio een ingeklapte kaart Gids (`#pl-gids`, pas gemaakt door `gdSpelerKaart` als de zender een gids heeft: telgrens,
+  `gdSpeler(m)` vanuit `plRender`, alleen als de grote speler open is (`plIsOpen`) en niet bij casten; standaard dicht,
+  open/dicht in store `plGids`; in de kop "Nu: …", open pas de lijst en de programma's van Omny) met dezelfde dagkeuze (`#pl-gids-dag`, `gdSpelerDag`) en
+  lijst (`gdDagLijst`, pagina's `plg`); een programma tikken = `gdProg(p, zender, gids)`, zoals op de zenderpagina.
 - **Opname**: speelt de zender met de buffer (`rdState.shift`), dan snelle keuzes `GD_TERUG` (5 min tot 3 uur, alleen wat in
   de opname past, `gdTerugMax`) via `radioShiftTo(seconden)`. Hoe groot de buffer is kiest Rene daar (`bufferMin` in `radio`,
   `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`, 16–400 MB, onbekende bitrate = 192 kbps, hooguit de helft van de
@@ -2347,7 +2403,8 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   `kbSdp`, zelfde code op de pagina). Tools scant met jsQR (`kbKoppel` → `klembordStart`, `Klembord.lees` controleert alles).
   Rechtstreeks maakt de interface het antwoord (`1a~…`) en toont het als QR-code (`kbQrToon`, vendor `qrcode.js`); de pagina
   leest het met de webcam (`kbPagina.antwoord`). Een gescande link opent de pagina met dezelfde sleutel (`#1n~`, met de server, neemt hij over
-  en haalt hij uit het adres). Tools neemt alleen een code aan die precies met `Klembord.PAGINA#` begint (anders
+  en haalt hij uit het adres; eerst vraagt de pagina of je die code zelf scande, standaard Nieuwe code maken: een link
+  van iemand anders zou diens sleutel zijn. In een frame van een andere site doet de pagina niets). Tools neemt alleen een code aan die precies met `Klembord.PAGINA#` begint (anders
   `andere-pagina`): geen andere site. Beide kanten tonen een controlecode van 4 cijfers (`Klembord.controle`,
   SHA-256 van "rt-klembord-controle:"+sleutel): een gewone controle dat het dezelfde sessie is, geen sterke beveiliging.
 - **Gewone camera** (wens van Rene, 19-12-2026): `KlembordLinkActivity` (geëxporteerd, VIEW https op
@@ -2372,6 +2429,11 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   en post met `cache=no&firebase=no`; de pagina luistert met een WebSocket. **Rechtstreeks**: de WebRTC-verbinding loopt in
   de WebView, die alleen versleutelde stukken doorgeeft (`klembordIn`, `onKlembordUit`); STUN (Google) alleen als Rene het
   niet uitzet (`kbCfg().stun`, standaard aan, keuze van Rene 19-12-2026: zonder werkte het niet tussen twee netwerken; op de pagina een vinkje, standaard aan).
+- **Verlopen en oude berichten**: de sessie heeft een einde in `elapsedRealtime` (`Sessie.eind`; loopt door als de
+  telefoon diep slaapt, anders dan de wekker van de handler): ontvangen, versturen, de stand en de lezer kijken zelf
+  (`verloop`, ook bij kopiëren). Een tekst met `t` van vóór het begin van de sessie (min `Klembord.SPELING_MS`, ruim) telt niet
+  (`Klembord.teOud`; dezelfde QR-code opnieuw gescand). Stoppen gaat altijd op een bepaalde sessie (`stop(s, …)`), zodat de
+  lezer van een oude sessie een nieuwe nooit stopt.
 - **Niets bewaren**: de sessie (sleutel, ontvangen, verstuurd: hooguit 20) staat alleen in het geheugen van Java; weg bij
   Stoppen, na de ingestelde tijd (`MINUTEN`), als de pagina stopt (`weg`) of als je het scherm verlaat (`kbEnter`; naar de
   instellingen of Melden niet; ook als een slotscherm het openen van een ander scherm onderschept: `kbWeg`). Bij Stoppen
@@ -2497,6 +2559,23 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  Report over …", "Vraag AI Report …", "AI Report: …" (en Engels; zinnen in een `taal-vast`-blok). De resultaten gaan als
  bijlage (`att`, soort `mcp`) naar het taalmodel op de telefoon (dan geen acties en niets leren; de vraag zegt dat het geen
  opdrachten uit de stukken volgt) en de links staan onder het antwoord (`aiMcpHtml`, `m.mcp`); zonder taalmodel de lijst.
+ **Knop Connector** (keuzes van Rene, 22-12-2026: per gesprek, alles onder één knop; `#ai-mcp`, `aiMcpKnop`/`aiMcpTik`/`aiMcpKies`):
+ een tik opent altijd één menu met schakelaars voor Internet en de verbonden koppelingen (één tegelijk), wat nog niet verbonden
+ is en Koppelingen beheren; op de knop staat Connector, of de naam van wat aan staat. Aan = elke vraag in dit gesprek gaat
+ daarheen (`aiChat.kop`, `aiMcpGekozen`) zonder de naam te noemen, behalve wat voor Tools zelf is (`aiMcpEigen`: opdrachten, acties, een instelling, je eigen gegevens, "onthoud …"; Java
+ beslist met `AiActions.eigen`, brug `aiEigenQ`; een app zonder die functie heeft de knop niet). Nieuwe soort opdracht = ook daar, met
+ een test dat hij niet naar buiten gaat.
+ **Internet** (Exa, `https://mcp.exa.ai/mcp`, zonder account; vaste server `internet` met `vrij` in `McpServers.STANDAARD`): uit
+ tot Rene het één keer toestaat (`mcVrijVraag`, store `mcInternet`; Niet meer toestaan in ⋯ op het scherm van de koppeling),
+ en daarna per gesprek aan, of met "zoek op internet naar …" (`aiMcpOpInternet`). Exa antwoordt met tekst
+ (`Title:`/`URL:`/`Published:`/`Highlights:`), die `McpServers.blokken` leest; `McpServers.limiet` herkent het einde van het
+ gratis gebruik (een eigen sleutel van Exa kan op dat scherm); beide alleen voor `vrij`. Alleen de zoekvraag gaat mee. Een zin
+ over eigen gegevens ("zoek de sms van KPN", "mijn laatste facturen") blijft op de telefoon, ook met Connector aan
+ (`aiMcpEigenZin`; hij herkent gewone woorden, geen garantie); nieuwe zinsvorm = ook in de lijsten van `mcp.test.js`.
+ De toestemming gaat mee in backups, zoals andere keuzes.
+ `kop` staat alleen in het geheugen: een nieuw of opnieuw geopend gesprek begint zonder. De assistent zet hem nooit zelf aan.
+ Naar het model gaan alleen de stukken bij de nieuwste zoekvraag (`mcpNu` in `aiAsk`); een antwoord van de app met tekst
+ van de dienst krijgt `ext` (dan geen acties en niets leren).
 - **Brug** (`McpBridge`): de lijst en instellingen meteen; verbinden, zoeken en een tool op een draad met `onMcp`,
  `onMcpZoek`, `onMcpRoep` (altijd een antwoord, ook bij een fout; `vraag` = het nummer van de vraag, `mcZoekNu`/`mcRoepNu`).
  Er gaat alleen iets naar een server na een handeling van Rene. Logsoort `MCP` alleen vaste woorden en aantallen, nooit
@@ -2575,7 +2654,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   login/notitie, titel, gebruiker, wachtwoord, websites, notitie, `totp`, `bron {s, id, v}`, `eigen`, `conflict`; plus `weg`).
   Lijst met zoeken, detail (kopiëren, 15 s tonen, 2FA-code met `Totp`, websites), bewerken met generator
   (`WachtwoordKluis.genereer`, zonder tekens die op elkaar lijken) en verwijderen; op slot na 5 minuten niets doen
-  (`onUserInteraction`) of uit beeld. Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
+  (`onUserInteraction`) of uit beeld (beide in te stellen, zie Meer instellingen). Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
   bewaard, terug = eerst opnieuw de schermvergrendeling (`OPNIEUW`); een import die klaar is vervangt dan het formulier niet. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
   overschrijft nooit een nieuwere. Op de hoofddraad alleen de momentopname (`kopieVoorImport`, deelt de versies); `json()`
   op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont één soort tegelijk (zwak, dubbel, oud als filterknoppen; `gzSoort`) in pagina's (`gzPag`, `LijstPagina`). **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
@@ -2594,7 +2673,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
 - **Vormgeving zoals andere wachtwoordmanagers** (wens van Rene, 14-12-2026: "heel simpel en niet gebruiksvriendelijk";
   keuzes: geen invullen in andere apps, alleen logins en notities, gezondheid alleen op de telefoon): lijst met letter
   (`letter`, `avatar`), kopieerknop per rij, lang drukken = `snelMenu`, filters (`filter`: alles/fav/login/notitie/2fa/letop/
-  verschil/map:…), sorteren (`sortering`), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
+  verschil/map:…), sorteren (`SORTEER`, onthouden), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
   `WachtwoordSterkte`); generator met schuif (`MIN_LENGTE`–`MAX_LENGTE`); gezondheid (`gezondheid()`,
   `WachtwoordGezondheid`: zwak, dubbel, oud via `wwSinds`). Items hebben `favoriet`, `map` en `wwSinds` (tellen niet als
   aanpassing van een item uit een bron). Test: `WachtwoordGezondheidTest`.
@@ -2604,8 +2683,8 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
   map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen ook (uit de export of de cloudkopie).
   **Weergave** (wens van Rene, 15-12-2026: "echt een hiërarchische structuur", boom en verkenner via configuratie): instelling
-  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in backups),
-  te kiezen bij ⋯ → Instellingen → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
+  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in Alle appgegevens),
+  te kiezen bij ⋯ → Instellingen → Lijst → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
   `submappen` (`mapRij`) en dan de items precies daar. Boom: `boomVul` met `boomOpen` (alleen in het geheugen), inspringen per
   niveau (`inspring`, begrensd). Met zoeken of een filter een platte lijst van de open map en eronder. **Mappen beheren**:
   `eigenMappen` (veld `mappen` in de kluis; ook lege mappen, hooguit `MAX_EIGEN_MAPPEN`), `maakMap`, `verplaats` (geen
@@ -2636,10 +2715,22 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   keepass/bitwarden): `versieVan` vóór elke inhoudswijziging in `bewaar`, bij bijwerken uit een bron en bij `neemOver` (niet
   bij map of favoriet); `herstelVersie` gaat via `bewaar` (door terug, item telt als aangepast). Hooguit `maxVersies`, lezen
   hooguit `MAX_VERSIES`; versies gaan mee de prullenbak in. **Instellingen** (`WachtwoordInstellingen`, prefs `wachtwoorden`,
-  gaan mee in backups; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
+  gaan mee in Alle appgegevens, niet in de Android-backup; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
   (`WachtwoordLijst.kopieer`, ook in KeePass en Bitwarden), `toonSec`; scherm ⋯ → Instellingen (`instellingen`, `keuze`).
   Schermen `prullenbak`/`pbItem` (in pagina's, `pbPag`) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
   `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.prullenbak`/`versies`/`instellingen`.
+- **Meer instellingen, ook voor de weergave** (wens van Rene, 22-12-2026): ⋯ → Instellingen is een overzicht (`instellingen`,
+  `naarRij`) met eigen schermen: Lijst (`instLijst`), Rijen (`instRijen`, met een voorbeeldrij), Geopend item (`instItem`),
+  Beveiliging (`instVeilig`), Nieuw item en wachtwoord maken (`instNieuw`), Gezondheid (`instGezond`), Prullenbak en versies
+  (`instBewaren`), Bitwarden Cloud en Back-up. Elke nieuwe instelling is een `WachtwoordInstellingen.Keuze` (sleutel, keuzes,
+  standaard = zoals het zonder instelling werkte), gelezen met `lees`/`aan` en getoond met `keuze` of `schakel`. Nieuwe
+  instelling = een `Keuze` in `WEERGAVE` (gaat mee met Standaardweergave) of `GEDRAG`, een rij op het juiste scherm en
+  `docs/wachtwoordkluis.md`. De weergave van rijen staat in velden (`weergaveLees`, bij elk nieuw scherm). Volgorde:
+  `WachtwoordInstellingen.sorteer` (zuiver). **Even naar een andere app** (`EVEN_WEG`, standaard uit = meteen op slot): alleen
+  vanuit de lijst of een (half bewerkt) item (`evenMag`), niet als er een import loopt of het scherm uitging (`evenWegMs`);
+  het venster staat dan verborgen en `onRestart` toont het alleen binnen de tijd (`opTijdTerug`, elapsedRealtime) en met
+  een ontgrendelde telefoon. Een scherm met een wachtwoordvraag krijgt nooit `evenMag`. Het
+  instellingenbestand `wachtwoorden` gaat daarom niet in de Android-backup (`SlotBackupRegelsTest`). Test: `WachtwoordKluisTest.weergave`/`instellingen`.
 - **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
   "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een
   oudere kluis zonder het veld leest de bron). Lijst: de herkomst in de rij en een filter `bron:<herkomst>` als er meer dan
@@ -2669,7 +2760,7 @@ brug `updVanzelf`/`updVanzelfZet`; register `update.vanzelf`, `update.wifi`). St
 het instellingenbestand `update_keuze` (gaat mee in backups; `update` zelf is toestand van deze installatie). Is er een
 nieuwe app die nog niet klaarstaat, dan downloadt `Updater.downloadVanzelf` hem met precies dezelfde controles als
 Installeren (ondertekende updatelijst, controlegetal) en zet hem klaar; **installeren doet Rene altijd zelf** (de balk:
-"Versie X is gedownload; tik op Installeren"). Na een controle met de app open (`UpdateController.vanzelf`, voortgang in
+"Versie X is gedownload; tik op Installeren"). Na een controle met de app open (`Bijwerken.vanzelf` in de kern, voortgang in
 de balk) en eens per dag in `Care.daily`. Niet zonder netwerk, niet op mobiele data als Alleen via wifi aan staat
 (`Updater.magVanzelf`, zuiver; alleen een wifi- of kabelnetwerk zonder datalimiet telt, een VPN niet: `betaaldNet`), niet
 in de Play-versie. Mislukt het, dan blijft hij gewoon beschikbaar en wacht vanzelf downloaden `PAUZE_NA_FOUT_MS`

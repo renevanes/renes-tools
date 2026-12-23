@@ -32,5 +32,9 @@ Downloadbare stemmen (geen onderdeel van de APK):
 - Pim / nl_NL-pim-medium, Piper in volledige precisie. De modelkaart vermeldt CC0
   voor de Nederlandse opnames (OHF Voice) en de trainingsherkomst (verfijnd vanuit de
   Engelse lessac-stem, zoals Ronnie). Zie Pim-MODEL_CARD.txt.
+- Parakeet TDT 0.6B v3 (spraak naar tekst, geen stem), NVIDIA, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Model:
+  https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3; omgezet naar ONNX (int8) door
+  het sherpa-onnx-project: csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.
 Conversie en archieven: https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
 De modellen en hun naam/controlegetal wijzigen nooit onder een bestaande id.

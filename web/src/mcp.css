@@ -8,3 +8,6 @@
 .mc-items div.nw-rij{cursor:default}
 .mc-tekst{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;max-height:60vh;overflow:auto}
 .mc-bron .aichip span{overflow:hidden;text-overflow:ellipsis}
+#ai-mcp{min-height:44px;max-width:calc(100% - 8px)}
+#ai-mcp[hidden]{display:none}
+#ai-mcp span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

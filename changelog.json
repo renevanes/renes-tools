@@ -1,5 +1,134 @@
 [
   {
+    "version": "1.450",
+    "date": "2026-12-22",
+    "changes": [
+      "Assistent: al je koppelingen zitten nu onder één knop Connector boven het invoerveld; per gesprek kies je er een",
+      "Assistent: met Connector kun je ook Internet aanzetten, per gesprek. Dan zoekt Tools je vraag op via Exa (zonder account) en maakt het taalmodel op je telefoon het antwoord, met de links eronder. Standaard uit; de eerste keer vraagt Tools het",
+      "Een knop onderin aantikken terwijl je nog in een tekstveld stond, werkt nu meteen (de onderbalk schoof er soms net voor)"
+    ]
+  },
+  {
+    "version": "1.449",
+    "date": "2026-12-22",
+    "changes": [
+      "Spraak naar tekst: twee nieuwe spraakmodellen om uit te kiezen (met de nieuwe APK), Parakeet (672 MB, snel en met weinig fouten) en Whisper Turbo (574 MB, weinig fouten maar traag); te downloaden bij Instellingen → Modellen of Gesprekken uitschrijven",
+      "Een onderbroken download van een spraakmodel gaat verder waar hij was (Verder bij Modellen); grote spraakmodellen volgen Alleen via wifi"
+    ]
+  },
+  {
+    "version": "1.448",
+    "date": "2026-12-22",
+    "changes": [
+      "Assistent: zet een MCP-koppeling (zoals AI Report) aan met de knop boven het invoerveld. Elke vraag in dat gesprek gaat er dan naartoe, zonder dat je de naam noemt, tot je hem uitzet.",
+      "Assistent: opdrachten en vragen over je eigen gegevens blijven ook dan op je telefoon, en een nieuw of opnieuw geopend gesprek begint zonder koppeling."
+    ]
+  },
+  {
+    "version": "1.447",
+    "date": "2026-12-22",
+    "changes": [
+      "Wachtwoordkluis: veel meer instellingen (⋯ → Instellingen), verdeeld over eigen schermen. Kies zelf hoe de lijst sorteert, waarmee hij opent en hoeveel rijen je ziet, hoe een rij eruitziet (hoogte, tekstgrootte, pictogram, wat eronder staat, wat de knop en een tik doen) en wat je in een geopend item ziet",
+      "Wachtwoordkluis: ook instelbaar of de kluis even openblijft als je naar een andere app gaat (standaard gaat hij meteen op slot), hoe een nieuw wachtwoord begint en wanneer een wachtwoord zwak of oud heet"
+    ]
+  },
+  {
+    "version": "1.446",
+    "date": "2026-12-22",
+    "changes": [
+      "Radiogids: kies naast vandaag ook gisteren of een dag tot een week terug, en speel een uitzending van die dag af (BNR via de uitzendingen van BNR, NPO Radio 1 de hele uitzending).",
+      "Radiogids in de speler: speelt er een zender, dan staat onderin de speler een ingeklapte kaart Gids (\"Nu: …\"); tik erop voor de gids van die zender, ook voor eerdere dagen."
+    ]
+  },
+  {
+    "version": "1.445",
+    "date": "2026-12-22",
+    "changes": [
+      "Spraakherkenning bijgewerkt naar whisper.cpp v1.9.6 en de lokale AI-motor naar llama.cpp v1.2.0 (nieuwe APK nodig)"
+    ]
+  },
+  {
+    "version": "1.444",
+    "date": "2026-12-22",
+    "changes": [
+      "De podcastspeler kun je nu zelf indelen: open de speler en kies ⋯ → Speler indelen (of Podcasts → Instellingen → Speler indelen). Sleep knoppen naar links, rechts of een andere rij, haal ze weg of zet er nieuwe bij (Avondmodus, Vanaf het begin, Delen en meer), verplaats of verberg onderdelen zoals de hoes, en kies grotere knoppen of een voorbeeld zoals Met één hand."
+    ]
+  },
+  {
+    "version": "1.443",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: het dagelijkse onderhoud (zoals de maandelijkse backup-controle), het overzicht Sinds gisteravond en het lijstje na terugzetten (toestemmingen en modellen) lopen nu ook via de vaste haak van elke toepassing; je merkt er niets van."
+    ]
+  },
+  {
+    "version": "1.442",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: wekkers, opnieuw plannen na een herstart en het aan- of uitzetten van toepassingen lopen nu via een vaste haak per toepassing (stap naar losse toepassingen); je merkt er niets van."
+    ]
+  },
+  {
+    "version": "1.441",
+    "date": "2026-12-21",
+    "changes": [
+      "De updatebalk en Wat is er nieuw komen nu uit de gedeelde basis van de apps (de kern), zodat Spelletjes ze ook gebruikt; je merkt er niets van."
+    ]
+  },
+  {
+    "version": "1.440",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: de themakeuze en het opstartscherm in de kleur van het thema zitten nu in de gedeelde basis, zodat andere apps ze kunnen hergebruiken; je merkt er niets van."
+    ]
+  },
+  {
+    "version": "1.439",
+    "date": "2026-12-21",
+    "changes": [
+      "Wachtwoorden en KeePass: de app stopt niet meer bij het openen op sommige telefoons",
+      "Klembord delen: de pagina vraagt eerst of je een code uit een link zelf scande; een sessie stopt ook op tijd als de telefoon sliep",
+      "Beveiliging van Klembord delen, Bestanden, Radiogids en Reisverzoek verbeterd",
+      "Toepassingen: de Beveiligingscheck uitzetten zet ook de Servercontrole uit",
+      "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+    ]
+  },
+  {
+    "version": "1.438",
+    "date": "2026-12-21",
+    "changes": [
+      "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
+    ]
+  },
+  {
+    "version": "1.437",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
+    ]
+  },
+  {
+    "version": "1.436",
+    "date": "2026-12-21",
+    "changes": [
+      "De gedeelde basis van de apps (de kern) noemt zichzelf niet meer Tools, zodat Spelletjes hem ook kan gebruiken; je merkt er niets van."
+    ]
+  },
+  {
+    "version": "1.435",
+    "date": "2026-12-21",
+    "changes": [
+      "Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit."
+    ]
+  },
+  {
+    "version": "1.434",
+    "date": "2026-12-21",
+    "changes": [
+      "Volumeknoppen bij podcasts reageren nu bij elke druk: met Volume gelijk houden aan trok de gelijkmaker een klein stapje weer gelijk, daarom leek het volume soms niet te veranderen. Elke druk komt nu ook kort in het foutlogboek."
+    ]
+  },
+  {
     "version": "1.433",
     "date": "2026-12-21",
     "changes": [

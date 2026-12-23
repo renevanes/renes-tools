@@ -15,7 +15,9 @@
     "Launcher",
     "LauncherBackup",
     "LauncherShortcuts",
-    "Desk"
+    "Desk",
+    "HomeHaak"
   ],
+  "haak": "HomeHaak",
   "play": false
 }

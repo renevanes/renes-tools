@@ -9,6 +9,7 @@
   "web": [
     "kop.html",
     "stijl.css",
+    "ontwerp.css",
     "body-begin.html",
     "einde.html",
     "vensters.html",
@@ -88,9 +89,6 @@
     "Ontgrendeld",
     "Schermafdruk",
     "SettingsBackup",
-    "UpdateController",
-    "WeergaveBewaking",
-    "BeeldControle",
     "WsModel",
     "WsStore",
     "FeatureBridge",
@@ -120,7 +118,8 @@
     "HtmlNamen",
     "Modules",
     "InlogTerug",
-    "Planning"
+    "Planning",
+    "ModuleHaak"
   ],
   "play": true
 }

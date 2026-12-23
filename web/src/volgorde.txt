@@ -1,8 +1,10 @@
 # Volgorde waarin tools/web-samenvoegen.py de onderdelen tot web/index.html samenvoegt.
 kop.html
+kern:rollen.css
 stijl.css
 kern:iconen.css
-kern:ontwerp.css
+kern:werking.css
+ontwerp.css
 podcast-import.css
 apparaten.css
 bankzaken.css
@@ -21,7 +23,9 @@ veilig-openen.css
 mcp.css
 klembord.css
 radiogids.css
+speler-indeling.css
 body-begin.html
+kern:vooraf.html
 schermen/01-home.html
 schermen/02-auto-redial.html
 schermen/03-whatsapp-backup.html
@@ -109,6 +113,7 @@ script/02-patronen-tools.js
 script/02-bron.js
 script/02-handtekening.js
 kern:script/beeldzoom.js
+kern:script/bijwerken.js
 script/02-fotobewerken.js
 script/03-auto-redial.js
 script/04-whatsapp-backup.js
@@ -189,6 +194,7 @@ script/56-checkin-terugkijken.js
 script/57-herstel.js
 script/38b-spotify-podcasts.js
 script/39-speler.js
+script/39b-speler-indeling.js
 script/40-spotify.js
 script/41-vpn.js
 script/42-locatie.js

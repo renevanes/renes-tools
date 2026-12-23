@@ -15,7 +15,9 @@
   "java": [
     "Tracks",
     "TracksService",
-    "GpxProvider"
+    "GpxProvider",
+    "TracksHaak"
   ],
+  "haak": "TracksHaak",
   "play": false
 }

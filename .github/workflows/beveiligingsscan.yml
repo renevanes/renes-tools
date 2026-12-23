@@ -1,10 +1,10 @@
-# Beveiligingsscan met CodeQL: Java (app/src, kern/java) en JavaScript (web/src, kern/web). 2x per dag op main (via Volledige controle,
+# Beveiligingsscan met CodeQL: Java (app/src, kern/java) en JavaScript (web/src, kern/web). 3x per dag op main (via Volledige controle,
 # keuze van Rene 19-12-2026: niet meer bij elke push), bij pull requests en elke week, zodat nieuwe controles van GitHub ook oude code nalopen. Bevindingen staan onder Security →
 # Code scanning; het wekelijkse onderhoud door een agent lost ze op.
 name: Beveiligingsscan
 
 on:
-  workflow_call:            # Volledige controle (volledige-controle.yml), 2x per dag op main
+  workflow_call:            # Volledige controle (volledige-controle.yml), 3x per dag op main
   pull_request:
     paths: ['app/**', 'kern/**', 'web/**', 'tools/llm/**']
   schedule:
@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: none          # geen Gradle nodig; CodeQL leest de bron direct
@@ -38,6 +38,6 @@ jobs:
               - update
               - tests
 
-      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}

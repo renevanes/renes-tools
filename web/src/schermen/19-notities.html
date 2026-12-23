@@ -13,7 +13,7 @@
       <label class="f" for="note-quick">Nieuwe notitie</label>
       <textarea class="ntext" id="note-quick" placeholder="Schrijf een notitie…"></textarea>
       <button type="button" class="big" id="note-quick-save" onclick="saveQuickNote()">Notitie bewaren</button>
-      <p class="hint">Een lijst met vinkjes maak je met Nieuwe lijst, rechtsonder.</p>
+      <p class="hint">Een lijst of iets anders maak je met Nieuw, rechtsonder.</p>
     </div>
     <input class="search notes-search" id="notes-search" aria-label="Zoek in notities en lijsten" type="search" placeholder="Zoek een notitie of item…" oninput="renderNotes()">
     <div class="notes-scopes" role="group" aria-label="Welke notities en lijsten tonen">
@@ -22,10 +22,9 @@
     <p class="hint notes-tel" id="notes-tel"></p>
     <div class="card nlist" id="notes-list"></div>
     <div id="notes-meer"></div>
-    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Je notities staan op deze telefoon. Schrijf bovenaan een notitie, maak een lijst met vinkjes, of spreek een notitie in met de microfoon bovenaan.</p><p>Met Backup maken (menu ⋯ bovenaan) komt er een kopie in de map <b>Notities</b> van je backup-map. Tik op het pijltje naast een lijst om de sublijsten te tonen.</p></div></details>
-    <div style="height:70px"></div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Je notities staan op deze telefoon. Schrijf bovenaan een notitie, of tik rechtsonder op Nieuw voor een lijst met vinkjes. Met het pijltje naast Nieuw (of lang drukken) kies je wat je maakt: een notitie, een lijst, een sublijst of een spraaknotitie, en wat een tik op Nieuw maakt.</p><p>Met Backup maken (menu ⋯ bovenaan) komt er een kopie in de map <b>Notities</b> van je backup-map. Tik op het pijltje naast een lijst om de sublijsten te tonen.</p></div></details>
   </main>
-  <button class="fab note-new" onclick="newNote()" aria-label="Nieuwe lijst">+ Nieuwe lijst</button>
+  <button class="fab note-new" id="note-new" onclick="noteNieuwTik()" aria-label="Nieuw: lijst">+ Nieuw</button><button class="note-new-keuze" id="note-new-keuze" onclick="noteNieuwMenu()" aria-haspopup="dialog" aria-label="Kies wat je maakt" data-icon="chevron-down"></button>
 </section>
 
 <section class="screen notes-modern" id="s-note">

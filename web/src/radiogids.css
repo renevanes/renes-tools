@@ -25,3 +25,9 @@
 .gd-eerder .stxt b{font-weight:500}
 #gd-d-bron .linkish{min-height:44px}
 .gd-o-kop:empty{display:none}
+.gd-dag{width:100%;min-height:44px;margin:0 0 10px}
+.gd-dag[hidden],#pl-gids-dag[hidden],#pl-gids[hidden]{display:none}
+#pl-gids summary{display:flex;align-items:baseline;gap:10px;min-height:44px}
+#pl-gids summary small{color:var(--muted);font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pl-gids .sel{width:100%;min-height:44px;margin:6px 0 10px}
+#pl-gids .gd-nu .sbtn{background:var(--tonal)}

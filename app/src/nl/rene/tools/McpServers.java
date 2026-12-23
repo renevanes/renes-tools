@@ -30,17 +30,22 @@ final class McpServers {
     static final int VERSIE = 1, MAX_EIGEN = 20, MAX_ITEMS = 20, MAX_TEKST = 20_000, MAX_VELDEN = 30;
     static final long TOOLS_GELDIG_MS = 24 * 3600_000L;
 
-    /** Een vaste server: id, naam, adres, de site (voor de uitleg), de bron in Nieuws met hetzelfde archief, uitleg. */
+    /** Een vaste server: id, naam, adres, de site (voor de uitleg), de bron in Nieuws met hetzelfde archief, uitleg.
+     * vrij = zoeken op internet, zonder account: de interface vraagt Rene één keer om toestemming (internet). */
     static final class Vast {
         final String id, naam, url, site, nieuws, uitleg;
+        boolean vrij;
         Vast(String id, String naam, String url, String site, String nieuws, String uitleg) {
             this.id = id; this.naam = naam; this.url = url; this.site = site; this.nieuws = nieuws; this.uitleg = uitleg;
         }
+        Vast vrij() { vrij = true; return this; }
     }
 
     static final Vast[] STANDAARD = {
         new Vast("aireport", "AI Report", "https://mcp.aireport.nl/mcp", "aireport.nl", "aireport",
                 Taal.T("Zoeken in de artikelen, podcasts, nieuwsbrieven en masterclasses van AI Report. Inloggen met je Premium-account van AI Report.")),
+        new Vast("internet", "Internet", "https://mcp.exa.ai/mcp", "exa.ai", "",
+                Taal.T("Zoeken op internet via Exa, een zoekdienst in Amerika. Werkt zonder account, met een limiet op het gratis gebruik.")).vrij(),
     };
 
     // ---------- opslag ----------
@@ -106,7 +111,7 @@ final class McpServers {
     /** De server met dit id (vast of eigen): {id, naam, url, eigen, site, nieuws, uitleg}; null = bestaat niet. */
     static JSONObject server(JSONObject d, String id) throws Exception {
         for (Vast v : STANDAARD) if (v.id.equals(id))
-            return new JSONObject().put("id", v.id).put("naam", v.naam).put("url", v.url).put("eigen", false).put("site", v.site).put("nieuws", v.nieuws).put("uitleg", v.uitleg);
+            return new JSONObject().put("id", v.id).put("naam", v.naam).put("url", v.url).put("eigen", false).put("site", v.site).put("nieuws", v.nieuws).put("uitleg", v.uitleg).put("vrij", v.vrij);
         JSONArray e = d.optJSONArray("eigen");
         if (e != null) for (int i = 0; i < e.length(); i++) {
             JSONObject x = e.optJSONObject(i);
@@ -224,7 +229,7 @@ final class McpServers {
     }
 
     private static final String[] ZOEKWOORDEN = {"query", "q", "zoekterm", "zoekopdracht", "search", "search_query", "searchquery", "term", "keywords", "keyword", "text", "vraag", "question", "prompt"};
-    private static final String[] AANTAL = {"limit", "max_results", "maxresults", "aantal", "count", "top_k", "topk", "num_results", "per_page", "size", "k"};
+    private static final String[] AANTAL = {"limit", "max_results", "maxresults", "aantal", "count", "top_k", "topk", "num_results", "numResults", "per_page", "size", "k"};
 
     /** Het veld waarin de zoekvraag kan: een tekstveld, en verder niets verplicht; null = deze tool kan niet zoeken. */
     static String vraagVeld(JSONObject tool) {
@@ -329,7 +334,10 @@ final class McpServers {
     private static final String[] SOORT = {"type", "kind", "soort", "category", "content_type", "contentType", "format"};
 
     /** Wat een tool terugstuurt als {fout, items:[{titel,url,tekst,datum,soort}], tekst}: links alleen https, tekst zonder opmaak. */
-    static JSONObject uitkomst(JSONObject r) throws Exception {
+    static JSONObject uitkomst(JSONObject r) throws Exception { return uitkomst(r, false); }
+
+    /** net = een antwoord van zoeken op internet: tekst met blokken (blokken) wordt een lijst resultaten. */
+    static JSONObject uitkomst(JSONObject r, boolean net) throws Exception {
         JSONArray items = new JSONArray();
         StringBuilder tekst = new StringBuilder();
         Set<String> gezien = new HashSet<>();
@@ -353,7 +361,7 @@ final class McpServers {
                         if (items.length() > voor) continue;
                     }
                 }
-                plak(tekst, platteTekst(t, MAX_TEKST));
+                if (uitStructuur || !net || !blokken(t, items, gezien)) plak(tekst, platteTekst(t, MAX_TEKST));
             } else if ("resource_link".equals(type)) {
                 voegToe(items, gezien, c.optString("title", c.optString("name")), c.optString("uri"), c.optString("description"), "", "");
             } else if ("resource".equals(type)) {
@@ -366,6 +374,58 @@ final class McpServers {
         }
         String t = tekst.length() > MAX_TEKST ? tekst.substring(0, MAX_TEKST) + "…" : tekst.toString();
         return new JSONObject().put("fout", r.optBoolean("isError")).put("items", items).put("tekst", t);
+    }
+
+    /**
+     * Zoekresultaten als tekst (Exa): blokken met "Title: …" en meteen daarna "URL: …", met eventueel "Published: …" en
+     * "Author: …" en dan de gevonden tekst. Een nieuw blok begint alleen na een regel "---": tekst van een pagina die op een
+     * blok lijkt, wordt zo meestal geen eigen resultaat (een pagina met zelf een streep ervoor nog wel: het blijft tekst en een link). Waar = er stond minstens één blok in.
+     */
+    static boolean blokken(String t, JSONArray items, Set<String> gezien) {
+        String[] r = t.split("\\r?\\n", -1);
+        boolean raak = false;
+        for (int i = 0; i + 1 < r.length; i++) {
+            if (raak ? !naStreep(r, i) : !blok(r, i)) continue;
+            raak = true;
+            String titel = r[i].substring(7).trim(), url = r[i + 1].substring(5).trim(), datum = "";
+            StringBuilder b = new StringBuilder();
+            int k = i + 2;
+            for (; k < r.length && !naStreep(r, k); k++) {
+                String x = r[k];
+                if (b.length() == 0) {
+                    if (x.startsWith("Published: ")) { datum = x.substring(11).trim(); continue; }
+                    if (x.startsWith("Author: ") || x.startsWith("Score: ")) continue;
+                    x = x.replaceFirst("^(?:Highlights|Text|Content): ?", "");
+                }
+                if (x.trim().equals("---") || x.trim().isEmpty()) continue;
+                if (b.length() < 4000) b.append(x).append('\n');
+            }
+            voegToe(items, gezien, leeg(titel), url, b.toString(), leeg(datum), "");
+            i = k - 1;
+        }
+        return raak;
+    }
+
+    private static boolean blok(String[] r, int i) { return i + 1 < r.length && r[i].startsWith("Title: ") && r[i + 1].startsWith("URL: "); }
+    private static boolean naStreep(String[] r, int i) {
+        if (!blok(r, i)) return false;
+        int k = i - 1;
+        while (k >= 0 && r[k].trim().isEmpty()) k--;
+        return k < 0 || r[k].trim().equals("---");
+    }
+    private static String leeg(String s) { return "N/A".equals(s) ? "" : s; }
+
+    /** Zegt de dienst dat het gratis gebruik op is (Exa zonder account)? */
+    static boolean limiet(JSONObject r) {
+        if (!r.optBoolean("isError")) return false;
+        JSONObject m = r.optJSONObject("_meta");
+        if (m != null && m.optBoolean("ai.exa/rateLimited")) return true;
+        JSONArray c = r.optJSONArray("content");
+        for (int i = 0; c != null && i < c.length(); i++) {
+            JSONObject x = c.optJSONObject(i);
+            if (x != null && x.optString("text").toLowerCase(Locale.ROOT).contains("rate limit")) return true;
+        }
+        return false;
     }
 
     private static void plak(StringBuilder b, String t) {
