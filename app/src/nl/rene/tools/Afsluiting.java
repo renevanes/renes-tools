@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,7 +25,8 @@ import java.util.regex.Pattern;
  * wist van niets). Het logboek ziet alleen fouten in de eigen Java-code (CRASH, DRAAD); Android houdt daarnaast zelf bij
  * waarom een proces stopte (ApplicationExitInfo, vanaf Android 11): niet meer reageren (ANR), een vastloper buiten Java,
  * weinig geheugen, door Android of de fabrikant gestopt. Bij elke start zet Tools wat er sinds de vorige keer bij kwam in
- * het logboek, alleen met vaste woorden, tijden, geheugen in MB en bij niet meer reageren de plek in de code van de
+ * het logboek, alleen met vaste woorden, de woorden waarmee Android het zelf noemt ({@link #toelichting}), tijden, geheugen
+ * in MB en bij niet meer reageren de plek in de code van de
  * hoofddraad (namen van klassen en methoden, geen gegevens).
  * Vastlopers en niet meer reageren met de app in beeld krijgen soort CRASH (die gaan meteen mee); de rest één regel AFSLUITING.
  * Stoppen op de achtergrond door Android komt vaak voor (zeker op toestellen die apps streng opruimen): samen één regel.
@@ -132,6 +135,31 @@ final class Afsluiting {
         return rest.matches(":[\\w.]{1,40}") ? " proces " + rest : "";
     }
 
+    private static final Pattern ONDERREDEN = Pattern.compile("\\bsubreason=\\d{1,4} \\(([A-Z][A-Z _]{1,40})\\)");
+
+    /**
+     * Wat Android zelf bij het stoppen schreef, zoals "too many cached" of "remove task": de onderreden (die staat alleen in
+     * toString) en anders de omschrijving. Alleen losse woorden van letters: wat een pakketnaam, pad, nummer of kenmerk kan
+     * zijn (een punt, cijfer, dubbele punt of ander teken erin) valt weg. "" = niets bruikbaars.
+     */
+    static String toelichting(String alles, String omschrijving) {
+        Matcher m = ONDERREDEN.matcher(alles == null ? "" : alles);
+        String s = m.find() ? woorden(m.group(1)) : "";
+        if (s.isEmpty() || s.equals("unknown")) s = woorden(omschrijving);
+        return s.isEmpty() ? "" : " [" + s + "]";
+    }
+    private static String woorden(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (String w : (s.length() > 300 ? s.substring(0, 300) : s).trim().split("[\\s_]+")) {
+            if (!w.matches("[A-Za-z]{2,20}")) continue;
+            if (b.length() + w.length() > 60) break;
+            if (b.length() > 0) b.append(' ');
+            b.append(w.toLowerCase(Locale.US));
+        }
+        return b.toString();
+    }
+
     static String tijd(long t) { return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(t)); }
 
     /** Bij het starten van de app (alleen het hoofdproces): wat er sinds de vorige keer bij kwam in het logboek. */
@@ -145,7 +173,7 @@ final class Afsluiting {
         if (am == null) return;
         List<ApplicationExitInfo> lijst = am.getHistoricalProcessExitReasons(c.getPackageName(), 0, MAX);
         long nieuwste = tot;
-        int[] opgeruimd = new int[17];
+        Map<String, Integer> opgeruimd = new TreeMap<>();
         int aantalOpgeruimd = 0;
         long eerste = 0, laatste = 0;
         // nieuwste eerst; in het logboek de oudste eerst
@@ -157,13 +185,15 @@ final class Afsluiting {
             int r = e.getReason(), b = e.getImportance();
             if (overslaan(r)) continue;
             if (opgeruimd(r, b)) {
-                if (r >= 0 && r < opgeruimd.length) opgeruimd[r]++;
+                String w = reden(r) + toelichting(e.toString(), e.getDescription());
+                Integer al = opgeruimd.get(w);
+                opgeruimd.put(w, al == null ? 1 : al + 1);
                 aantalOpgeruimd++;
                 if (eerste == 0) eerste = t;
                 laatste = t;
                 continue;
             }
-            StringBuilder s = new StringBuilder("vorige keer gestopt: ").append(reden(r)).append(", ").append(belang(b))
+            StringBuilder s = new StringBuilder("vorige keer gestopt: ").append(reden(r)).append(toelichting(e.toString(), e.getDescription())).append(", ").append(belang(b))
                     .append(proces(e.getProcessName(), c.getPackageName())).append(", om ").append(tijd(t));
             long mb = e.getPss() / 1024;
             if (mb > 0) s.append(", geheugen ").append(mb).append(" MB");
@@ -179,7 +209,7 @@ final class Afsluiting {
         if (aantalOpgeruimd > 0) {
             StringBuilder s = new StringBuilder("op de achtergrond gestopt door Android: ").append(aantalOpgeruimd).append("×");
             String sep = " (";
-            for (int r = 0; r < opgeruimd.length; r++) if (opgeruimd[r] > 0) { s.append(sep).append(reden(r)).append(' ').append(opgeruimd[r]); sep = ", "; }
+            for (Map.Entry<String, Integer> x : opgeruimd.entrySet()) { s.append(sep).append(x.getKey()).append(' ').append(x.getValue()); sep = ", "; }
             s.append("), tussen ").append(tijd(eerste)).append(" en ").append(tijd(laatste));
             App.log(c, "AFSLUITING", s.toString());
         }
