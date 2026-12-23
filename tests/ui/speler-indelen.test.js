@@ -105,7 +105,9 @@ const { chromium } = require('playwright');
     const av = await pg.getAttribute('#pl-avond', 'aria-pressed'); await pg.click('#pl-avond'); await pg.waitForTimeout(200);
     ok(await pg.getAttribute('#pl-avond', 'aria-pressed') !== av, wie + 'Avondmodus wisselt');
     await pg.click('#pl-bellen'); await pg.waitForTimeout(200);
-    ok(await pg.getAttribute('#pl-bellen', 'aria-pressed') === 'true', wie + 'Doorspelen bij bellen wisselt');
+    ok(await pg.isVisible('#sheet .sheet-box') && /Doorspelen bij bellen/.test(await pg.textContent('#sheet-title')), wie + 'Bij bellen opent de losse schakelaars');
+    await pg.click('#sheet button:has-text("Als het belt")'); await pg.waitForTimeout(150); await pg.evaluate(() => closeSheet());
+    ok(await pg.evaluate(() => { plRender(); return Android._bel.over && $('#pl-bellen').classList.contains('on'); }), wie + 'de knop laat zien dat het aan staat');
     // Vanuit het menu van de speler; Klaar laat de speler open
     await pg.click('#player [onclick="plMenu()"]'); await pg.waitForTimeout(200);
     await pg.click('#sheet button:has-text("Speler indelen")'); await pg.waitForTimeout(300);
@@ -162,7 +164,7 @@ const { chromium } = require('playwright');
     ok(!(await pg.evaluate(() => piCfg().rijen.opts)).includes('stop'), 'liggend: naar het paneel slepen haalt de knop weg');
     await pg.setViewportSize({ width: 360, height: 640 });
     // Een oudere app zonder deze functies biedt de knoppen niet aan
-    await pg.evaluate(() => { piBewaar({}); delete Android.avondmodus; delete Android.podBellen; piTeken(); });
+    await pg.evaluate(() => { piBewaar({}); delete Android.avondmodus; delete Android.bellenStaat; piTeken(); });
     ok(await pg.evaluate(() => !document.querySelector('[data-piknop="avond"], [data-piknop="bellen"]') && !!document.querySelector('[data-piknop="deel"]')), 'oudere app: geen knoppen die niet werken');
     await ctx.close();
   }

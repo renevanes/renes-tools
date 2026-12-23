@@ -1,41 +1,119 @@
 package nl.rene.tools;
 
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 /**
- * Doorspelen als er gebeld wordt (wens van Rene, 30-11-2026). Met de hand aan te zetten in het menu ⋯ van de speler
- * (podcasts en radio), tot hij stopt of pauzeert. Terwijl de telefoon overgaat (gewone oproep, WhatsApp en andere apps)
- * speelt het geluid gewoon door, even hard. Wordt er opgenomen, dan pauzeert de speler zoals altijd en gaat na het gesprek
- * verder. Herkend aan de stand van het geluid van Android (AudioManager.getMode) en, voor apps die bellen via Android,
- * TelecomManager.isInCall. Er wordt niets over de oproep bewaard of gelogd.
+ * Doorspelen als er gebeld wordt, tijdens een gesprek en naast andere apps (wens van Rene, 30-11-2026 en 23-12-2026). Elke
+ * keuze (Keuze) staat los aan of uit, geldt voor podcasts en radio samen en blijft bewaard: altijd in te stellen, of er nu
+ * iets speelt, gebeld wordt of niet. De speler wordt nooit opnieuw gestart (geen hapering): hij heeft een soort gebruik
+ * (GEBRUIK) dat Android bij een oproep niet op stil zet. De stand komt van het geluid van Android (AudioManager.getMode) en,
+ * voor apps die bellen via Android, van TelecomManager.isInCall. Er wordt niets over de oproep bewaard of gelogd.
  */
 final class DoorBellen {
 
+    /**
+     * Het soort gebruik van de speler. Android 12+ zet spelers met USAGE_MEDIA en USAGE_GAME op stil zodra het belt (en laat
+     * ze wegzakken als een andere app het geluid overneemt); een speler zonder opgegeven gebruik niet. Voor de rest is het
+     * gelijk aan media: hetzelfde volume (STREAM_MUSIC) en dezelfde uitgang. Vast, ook als alles uit staat: zo werkt een
+     * schakelaar die Rene midden in een oproep aanzet meteen, zonder de speler opnieuw te starten.
+     */
+    static final int GEBRUIK = AudioAttributes.USAGE_UNKNOWN;
+
     static final int NORMAAL = 0, OVERGAAN = 1, GESPREK = 2;
-    /** Uitkomst van een stap. */
-    static final int DOOR = 0, PAUZEER = 1, HERVAT = 2, GEEN_BEL = 3, KLAAR = 4, HERSTART = 5;
-    /** Uitkomst van verlies(): gewoon (niet aan), doorspelen, of al in gesprek (pauzeren en daarna verder). */
+    /** Uitkomst van een stap: zo laten, pauzeren (straks verder), nu verder, zelf verder na het gesprek, geen oproep, voorbij, opgegeven. */
+    static final int DOOR = 0, PAUZEER = 1, VERDER = 2, HERVAT = 3, GEEN_BEL = 4, KLAAR = 5, OP = 6;
+    /** Uitkomst van verlies(): gewoon (doen wat de speler altijd doet), doorspelen, of pauzeren en straks verder. */
     static final int NEE = 0, SPEEL_DOOR = 1, PAUZE = 2;
-    /** Het geluid kwijt zonder teken van een oproep: zo lang nog afwachten, daarna gewoon pauzeren (een andere app). */
+    /** Het geluid kwijt zonder teken van een oproep: zo lang nog afwachten, daarna is het een andere app. */
     static final long WACHT_MS = 2500;
     /** Een stand moet zo lang normaal zijn voordat het overgaan of het gesprek voorbij telt (geen geflikker). */
     static final long RUST_MS = 1000;
-    /** Overgaan duurt nooit zo lang: daarna niet meer volgen. Een gesprek wel: dan pas na MAX_GESPREK_MS. */
-    static final long MAX_MS = 10 * 60_000L, MAX_GESPREK_MS = 6 * 3600_000L;
-    static final long TIK_MS = 400;
+    /** Gepauzeerd voor een gesprek: na zo lang niet meer volgen. */
+    static final long MAX_GESPREK_MS = 6 * 3600_000L;
+    static final long TIK_MS = 400, RUSTIG_MS = 1000;
     /** Na een gesprek (geluid helemaal kwijt geweest): zo vaak, eens per seconde, het geluid opnieuw vragen. */
-    static final int HERVAT_POGINGEN = 30;
+    static final int POGINGEN = 30;
+    /** "Nu toch afspelen" geldt zo lang (de opdracht komt meteen). */
+    private static final long TOCH_MS = 10_000;
+    /** Hoe hard tijdens overgaan of een gesprek, in procenten van het gewone volume (als Zelfde volume uit staat). */
+    static final int[] PROCENT = {100, 70, 50, 30, 20, 10};
+
+    /** Wat Rene koos. Zuiver; bewaard als JSON in de instellingen van de speler. */
+    static final class Keuze {
+        static final String KEY = "bellen";
+        /** Doorspelen: terwijl het overgaat, tijdens een gesprek, bij korte geluiden van andere apps, naast een andere app. */
+        boolean over, gesprek, meld, apps;
+        /** Afspelen mag ook beginnen terwijl er gebeld wordt. */
+        boolean start;
+        /** Steeds hetzelfde volume; uit = pctOver en pctGesprek. */
+        boolean gelijk = true;
+        int pctOver = 30, pctGesprek = 30;
+
+        boolean mag(int stand) { return stand == OVERGAAN ? over : stand == GESPREK ? gesprek : true; }
+
+        float factor(int stand) { return gelijk || stand == NORMAAL ? 1f : (stand == OVERGAAN ? pctOver : pctGesprek) / 100f; }
+
+        static int pct(int v, int anders) { for (int p : PROCENT) if (p == v) return v; return anders; }
+
+        /** Alleen bekende velden; wat ontbreekt blijft zoals het was. */
+        Keuze met(JSONObject o) {
+            Keuze k = new Keuze();
+            k.over = o.optBoolean("over", over); k.gesprek = o.optBoolean("gesprek", gesprek);
+            k.start = o.optBoolean("start", start); k.meld = o.optBoolean("meld", meld);
+            k.apps = o.optBoolean("apps", apps); k.gelijk = o.optBoolean("gelijk", gelijk);
+            k.pctOver = pct(o.optInt("pctOver", pctOver), pctOver); k.pctGesprek = pct(o.optInt("pctGesprek", pctGesprek), pctGesprek);
+            return k;
+        }
+
+        static Keuze lees(String json) {
+            try { return new Keuze().met(new JSONObject(json)); } catch (Exception e) { return new Keuze(); }
+        }
+
+        JSONObject json() {
+            try {
+                return new JSONObject().put("over", over).put("gesprek", gesprek).put("start", start).put("meld", meld).put("apps", apps)
+                        .put("gelijk", gelijk).put("pctOver", pctOver).put("pctGesprek", pctGesprek);
+            } catch (Exception e) { return new JSONObject(); }
+        }
+    }
+
+    static Keuze keuze(Context c) { String s = Player.prefs(c).getString(Keuze.KEY, null); return s == null ? new Keuze() : Keuze.lees(s); }
+
+    /** De keuzes met de vaste percentages erbij, voor de interface. */
+    static String staat(Context c) {
+        try { JSONArray p = new JSONArray(); for (int x : PROCENT) p.put(x); return keuze(c).json().put("procent", p).toString(); }
+        catch (Exception e) { return "{}"; }
+    }
+
+    /** Een of meer keuzes veranderen; geldt meteen, ook midden in een oproep. */
+    static void zet(Context c, JSONObject o) {
+        Player.prefs(c).edit().putString(Keuze.KEY, keuze(c).met(o).json().toString()).apply();
+        new Handler(Looper.getMainLooper()).post(() -> {
+            PodcastService p = PodcastService.inst;
+            if (p != null) p.belGewijzigd();
+            RadioService r = RadioService.inst;
+            if (r != null) r.belGewijzigd();
+        });
+    }
 
     /** Wat de speler doet; de speler voert het uit op zijn eigen draad. */
     interface Doel {
-        void pauzeer();                   // opgenomen: pauzeren en straks verder (zoals bij een gesprek altijd)
+        boolean speelt();                 // speelt of laadt
+        boolean wacht();                  // gepauzeerd door ander geluid (gaat straks verder)
+        void pauzeer();                   // pauzeren en straks verder
+        void verder();                    // verder spelen tijdens de oproep
         boolean hervat();                 // gesprek voorbij en het geluid kwam niet vanzelf terug: zelf verder; false = (nog) niet gelukt
-        void geenBel(boolean permanent);  // toch geen oproep: doen wat de speler altijd doet bij dit verlies
-        void klaar(boolean permanent);    // overgaan voorbij zonder gesprek: helemaal kwijt = het geluid weer vragen (even kwijt: Android geeft het terug)
-        void herstart();                  // het gaat over: de speler opnieuw starten, anders zet Android hem op stil
+        void geenBel(boolean permanent);  // geen oproep: doen wat de speler altijd doet bij dit verlies
+        boolean vraag();                  // het geluid vragen aan Android
+        void volume();                    // het volume opnieuw zetten (factor veranderde)
     }
 
     /** Zuiver: de stand van het geluid van Android. Onbekende standen tellen als normaal. */
@@ -46,43 +124,49 @@ final class DoorBellen {
         return NORMAAL;
     }
 
-    /**
-     * Zuiver: volgt één onderbreking, van het verlies van het geluid tot het overgaan of gesprek voorbij is.
-     * Android 12+ zet een speler die doorspeelt op stil zodra een oproep binnenkomt; een speler die daarna (opnieuw)
-     * begint niet. Daarom eenmaal HERSTART zodra de oproep te zien is.
-     */
+    /** Zuiver: volgt één onderbreking, van het verlies van het geluid tot de oproep of het andere geluid voorbij is. */
     static final class Volg {
+        /** Helemaal kwijt (of nooit gehad): Android geeft het geluid niet vanzelf terug. */
         boolean permanent;
-        final long sinds;
-        boolean belGezien, gepauzeerd, herstart;
-        long normaalSinds = -1;
+        /** Zelf afspelen gekozen tijdens deze oproep: mag dan door, wat er ook aan staat. */
+        boolean zelf;
+        boolean belGezien, gepauzeerd;
+        /** Speelt door naast een andere app die het geluid overnam. */
+        boolean naast;
+        /** Tijdens een oproep de laatste stand daarvan (ook bij even geflikker), anders normaal. */
+        int laatst = NORMAAL;
+        long sinds, normaalSinds = -1;
 
-        Volg(boolean permanent, int stand, long nu) {
-            this.permanent = permanent;
-            this.sinds = nu;
-            belGezien = stand != NORMAAL;
-            gepauzeerd = stand == GESPREK;
-        }
+        Volg(boolean permanent, long nu) { this.permanent = permanent; this.sinds = nu; }
 
-        int stap(int stand, long nu) {
-            if (stand == NORMAAL) { if (normaalSinds < 0) normaalSinds = nu; }
-            else normaalSinds = -1;
-            boolean rustig = normaalSinds >= 0 && nu - normaalSinds >= RUST_MS;
-            if (gepauzeerd) {
-                // Even kwijt: Android geeft het geluid na het gesprek vanzelf terug (de speler gaat dan verder);
-                // helemaal kwijt: zelf verder
-                if (rustig) return permanent ? HERVAT : KLAAR;
-                return nu - sinds > MAX_GESPREK_MS ? KLAAR : DOOR;
+        int stap(int stand, long nu, Keuze k) {
+            if (stand != NORMAAL) {
+                belGezien = true; normaalSinds = -1; laatst = stand;
+                if (zelf || k.mag(stand)) {
+                    if (!gepauzeerd) return DOOR;
+                    gepauzeerd = false;
+                    return VERDER;
+                }
+                if (!gepauzeerd) { gepauzeerd = true; sinds = nu; return PAUZEER; }
+                return nu - sinds > MAX_GESPREK_MS ? OP : DOOR;
             }
-            if (stand == GESPREK) { gepauzeerd = true; return PAUZEER; }
-            if (stand == OVERGAAN) {
-                belGezien = true;
-                if (!herstart) { herstart = true; return HERSTART; }
-                return nu - sinds > MAX_MS ? KLAAR : DOOR;
+            if (normaalSinds < 0) normaalSinds = nu;
+            if (belGezien) {
+                if (nu - normaalSinds < RUST_MS) return DOOR;
+                laatst = NORMAAL; zelf = false;
+                if (naast && k.apps) { // na de oproep weer gewoon naast die andere app
+                    belGezien = false;
+                    if (!gepauzeerd) return DOOR;
+                    gepauzeerd = false;
+                    return VERDER;
+                }
+                // Even kwijt: Android geeft het geluid na de oproep vanzelf terug. Helemaal kwijt: zelf weer vragen
+                return gepauzeerd && permanent ? HERVAT : KLAAR;
             }
-            // Normaal: het overgaan is voorbij (niet opgenomen), of er was geen oproep
-            if (belGezien) return rustig ? KLAAR : DOOR;
-            return nu - sinds >= WACHT_MS ? GEEN_BEL : DOOR;
+            // Geen oproep: een andere app
+            if (!naast && nu - sinds < WACHT_MS && (k.over || k.gesprek)) return DOOR; // misschien komt er nog een oproep in beeld
+            if (permanent ? k.apps : k.meld) { naast = permanent; return DOOR; }
+            return GEEN_BEL;
         }
     }
 
@@ -90,66 +174,137 @@ final class DoorBellen {
     private final AudioManager am;
     private final Handler h;
     private final Doel doel;
-    private volatile boolean aan;
     private Volg volg;
+    /** De oproep is voorbij, het geluid is nog niet terug: speelt door en vraagt het elke seconde. */
+    private boolean terugvragen;
     private int pogingen;
+    private long tochTot;
+    private float factor = 1f;
+    /** Wanneer afspelen niet mocht omdat er gebeld wordt (wandklok, 0 = niet): de interface vraagt dan of het toch moet. */
+    volatile long geweigerd;
     private final Runnable tik = this::tik;
 
     DoorBellen(Context c, AudioManager am, Handler h, Doel doel) { this.c = c; this.am = am; this.h = h; this.doel = doel; }
 
-    boolean aan() { return aan; }
+    /** Hoe hard, ten opzichte van het gewone volume. */
+    float factor() { return factor; }
 
-    /** Volgt nu een oproep (dan vraagt de speler het geluid niet opnieuw: dat zou de oproep storen of mislukken). */
-    boolean volgt() { return volg != null; }
+    /** Rene kiest "Nu toch afspelen": deze keer mag het, ook als Afspelen tijdens bellen uit staat. */
+    void toch() { tochTot = SystemClock.elapsedRealtime() + TOCH_MS; }
 
-    void zet(boolean aan) { if (aan) this.aan = true; else uit(); }
+    /** Gestopt of zelf gepauzeerd: niets meer te volgen. De keuzes blijven staan. */
+    void los() {
+        volg = null; terugvragen = false; pogingen = 0;
+        h.removeCallbacks(tik);
+        bijwerken();
+    }
+
+    /** Android gaf het geluid terug: niets meer te volgen (verder spelen doet de speler zelf). */
+    void terug() { los(); }
 
     /**
-     * Uit (gestopt, gepauzeerd, of door Rene uitgezet). Geeft wat er gevolgd werd (of null), zodat de speler alsnog
-     * kan doen wat hij bij dat verlies altijd doet.
+     * Mag het afspelen nu beginnen (of doorgaan)? Zo nodig vraagt dit het geluid aan Android. Tijdens een oproep geeft
+     * Android het niet; staat Afspelen tijdens bellen aan, dan speelt het zonder.
      */
-    Volg uit() {
-        Volg v = volg;
-        aan = false;
-        volg = null;
-        h.removeCallbacks(tik);
-        return v;
+    boolean start() {
+        if (volg != null && !volg.gepauzeerd) return true;
+        long t = SystemClock.elapsedRealtime();
+        boolean mag = keuze(c).start || t < tochTot;
+        int s = nu();
+        if (s == NORMAAL || !mag) {
+            if (doel.vraag()) { tochTot = 0; geweigerd = 0; los(); return true; }
+            if (!mag) { geweigerd = System.currentTimeMillis(); return false; }
+        }
+        tochTot = 0; geweigerd = 0;
+        boolean perm = volg == null || volg.permanent;
+        volg = new Volg(perm, t);
+        volg.zelf = true;
+        volg.belGezien = true; // geweigerd zonder zichtbare stand: ook dan is er een oproep
+        volg.laatst = s;
+        terugvragen = false; pogingen = 0;
+        bijwerken();
+        straks();
+        return true;
     }
 
     /** Het geluid kwijt terwijl het speelt (niet bij "even zachter"). */
     int verlies(boolean permanent) {
-        if (!aan) return NEE;
-        int s = nu();
-        if (volg == null) { volg = new Volg(permanent, s, SystemClock.elapsedRealtime()); pogingen = 0; }
-        else volg.permanent |= permanent; // eerst even, daarna helemaal kwijt: dan komt het geluid niet vanzelf terug
-        h.removeCallbacks(tik);
-        h.postDelayed(tik, TIK_MS);
+        if (eigen()) return NEE;
+        Keuze k = keuze(c);
+        long t = SystemClock.elapsedRealtime();
+        if (volg == null) {
+            if (!k.over && !k.gesprek && !(permanent ? k.apps : k.meld)) return NEE;
+            volg = new Volg(permanent, t);
+        } else if (permanent && !volg.permanent) { volg.permanent = true; if (!volg.belGezien) volg.sinds = t; }
+        terugvragen = false; pogingen = 0;
+        int r = volg.stap(nu(), t, k);
+        if (r == GEEN_BEL) { los(); return NEE; }
+        bijwerken();
+        straks();
         return volg.gepauzeerd ? PAUZE : SPEEL_DOOR;
     }
 
-    /** Android gaf het geluid terug: niets meer te volgen (verder spelen doet de speler zelf). */
-    void terug() { volg = null; h.removeCallbacks(tik); }
+    /** "Even zachter" (een melding, navigatie) overslaan: gewoon even hard doorspelen. */
+    boolean negeerZachter() { return !eigen() && (volg != null && !volg.gepauzeerd || keuze(c).meld); }
+
+    /** De keuzes zijn veranderd: meteen toepassen, ook midden in een oproep. */
+    void gewijzigd() {
+        if (volg == null && doel.wacht() && nu() != NORMAAL) { // gepauzeerd door deze oproep: vanaf nu volgen
+            volg = new Volg(false, SystemClock.elapsedRealtime());
+            volg.gepauzeerd = true;
+        }
+        if (volg != null) { h.removeCallbacks(tik); tik(); }
+    }
+
+    private void straks() {
+        h.removeCallbacks(tik);
+        Volg v = volg;
+        if (v != null) h.postDelayed(tik, terugvragen || v.gepauzeerd || v.naast || SystemClock.elapsedRealtime() - v.sinds > 60_000 ? RUSTIG_MS : TIK_MS);
+    }
+
+    private void bijwerken() {
+        Volg v = volg;
+        float f = v == null || v.gepauzeerd ? 1f : keuze(c).factor(v.laatst);
+        if (f == factor) return;
+        factor = f;
+        doel.volume();
+    }
 
     private void tik() {
         Volg v = volg;
-        if (v == null || !aan) return;
-        int r = v.stap(nu(), SystemClock.elapsedRealtime());
-        if (r == DOOR || r == PAUZEER || r == HERSTART) {
-            if (r == PAUZEER) doel.pauzeer();
-            else if (r == HERSTART) doel.herstart();
-            if (volg == v) h.postDelayed(tik, v.gepauzeerd ? 1000 : TIK_MS); // tijdens het gesprek rustiger kijken
-            return;
+        if (v == null) return;
+        int s = nu();
+        if (terugvragen) {
+            if (s != NORMAAL) terugvragen = false; // er wordt alweer gebeld
+            else if (!doel.speelt() || doel.vraag()) { los(); return; }
+            else if (++pogingen < POGINGEN) { straks(); return; }
+            else if (keuze(c).apps) { terugvragen = false; v.belGezien = false; v.naast = true; straks(); return; }
+            else { los(); doel.geenBel(true); return; }
         }
-        if (r == HERVAT) {
-            if (doel.hervat()) { volg = null; return; }
-            if (++pogingen < HERVAT_POGINGEN) { h.postDelayed(tik, 1000); return; } // het geluid is nog niet vrij
-            volg = null;
-            doel.geenBel(true);
-            return;
+        int r = v.stap(s, SystemClock.elapsedRealtime(), keuze(c));
+        bijwerken();
+        switch (r) {
+            case PAUZEER: doel.pauzeer(); break;
+            case VERDER: doel.verder(); break;
+            case HERVAT:
+                if (doel.hervat()) { los(); return; }
+                if (++pogingen >= POGINGEN) { los(); doel.geenBel(true); return; }
+                break; // het geluid is nog niet vrij: straks opnieuw
+            case KLAAR:
+                if (!v.permanent || !doel.speelt()) { los(); return; }
+                terugvragen = true; pogingen = 0;
+                if (doel.vraag()) { los(); return; }
+                break;
+            case GEEN_BEL: los(); doel.geenBel(v.permanent); return;
+            case OP: los(); doel.geenBel(true); return;
+            default: break;
         }
-        volg = null;
-        if (r == GEEN_BEL) doel.geenBel(v.permanent);
-        else doel.klaar(v.permanent);
+        if (volg == v) straks();
+    }
+
+    /** Eigen geluid van Tools (voorlezen, een opname afluisteren): daar gewoon voor pauzeren. */
+    private static boolean eigen() {
+        try { return MainActivity.Bridge.eigenGeluid(); } catch (Throwable t) { return false; }
     }
 
     private int nu() {

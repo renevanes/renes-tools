@@ -2223,20 +2223,31 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
 - Tests: `tests/ui/radiogids.test.js`; Java: `RadioGidsTest`.
 
 ## Doorspelen als er gebeld wordt (podcasts en radio)
-Wens van Rene (30-11-2026). Met de hand aan te zetten in het menu ⋯ van de grote speler (`plBellenAct`/`plBellen` in
-`39-speler.js`, ook in `pcNowMenu`; brug `podBellen`/`radioBellen`, toestand `bellen`), alleen terwijl er iets speelt, niet op
-een Chromecast en niet met een app die de brugfunctie nog niet kent. Aan tot Rene stopt of pauzeert (ook de slaaptimer,
-een losgekoppelde koptelefoon of een andere app die het geluid overneemt: `pause(false)`/`pause()` en `stopAll` zetten het
-uit). Terwijl de telefoon overgaat (gewone oproep, WhatsApp en andere apps) speelt het door, even hard; bij opnemen pauzeert
-de speler zoals altijd en gaat na het gesprek verder. `DoorBellen` (zuiver deel `stand`/`Volg`, `DoorBellenTest`) volgt na
-het verlies van het geluid de stand van Android (`AudioManager.getMode`, en `TelecomManager.isInCall` voor apps die via
-Android bellen). Kwijt zonder teken van een oproep (`WACHT_MS`) = een andere app: dan gewoon pauzeren ("even zachter"
-doet niet mee). Android 12+ zet een speler die bij een binnenkomende oproep doorspeelt op stil, een speler die daarna
-begint niet: daarom start de speler eenmaal opnieuw zodra de oproep te zien is (`HERSTART`, `belHerstart`: podcast op
-dezelfde plek, radio uit de buffer of opnieuw verbonden; een korte hapering, keuze van Rene). Zolang er een oproep gevolgd
-wordt vraagt de speler het geluid niet opnieuw (`focusOk`). Na een gesprek: even kwijt = Android geeft het geluid terug
-(GAIN), helemaal kwijt = zelf opnieuw vragen (`HERVAT`, hooguit `HERVAT_POGINGEN`). Uitzetten tijdens een oproep doet
-alsnog wat de speler altijd doet. Niets over de oproep wordt bewaard of gelogd. Test: `tests/ui/speler-bellen.test.js`.
+Wens van Rene (30-11-2026; 23-12-2026: "continu op hetzelfde volume, zonder onderbrekingen", alles los aan en uit, en de optie
+is er altijd, of er nu gebeld wordt, iets speelt of niet). `DoorBellen` (zuiver: `stand`, `Keuze`, `Volg`; `DoorBellenTest`),
+interface `39c-bellen.js` (prefix `bel`), brug `bellenStaat`/`bellenZet`/`bellenToch`.
+- **Keuzes** (`DoorBellen.Keuze`, JSON onder `bellen` in de prefs `player`, mee in backups; voor podcasts en radio samen): `over` (als het belt),
+  `gesprek`, `start` (afspelen mag beginnen tijdens bellen), `gelijk` (zelfde volume, standaard aan; uit = `pctOver`/`pctGesprek`
+  uit `PROCENT`), `meld` (korte geluiden en "even zachter" van andere apps negeren) en `apps` (doorspelen als een andere app het
+  geluid overneemt). De rest staat standaard uit. Ze blijven staan na pauze en stoppen, en een wijziging werkt meteen, ook midden
+  in een oproep (`gewijzigd`).
+- **Nooit een hapering**: Android 12+ zet spelers met USAGE_MEDIA en USAGE_GAME bij een oproep op stil, en een nieuw volume heft
+  dat niet op. De spelers hebben daarom altijd `DoorBellen.GEBRUIK` (USAGE_UNKNOWN: zelfde volume en uitgang als media), ook als
+  alles uit staat, zodat een schakelaar midden in een oproep werkt zonder de speler opnieuw te starten. Zet dat nooit terug naar
+  USAGE_MEDIA. De aanvraag van het geluid zelf (`AudioFocusRequest`) houdt USAGE_MEDIA; de radiowekker houdt USAGE_ALARM en volgt
+  de keuzes niet.
+- **Volgen**: na het verlies van het geluid kijkt `Volg.stap` naar de stand van Android (`AudioManager.getMode`, en
+  `TelecomManager.isInCall`). Mag het niet, dan pauzeren en daarna verder: even kwijt = Android geeft het geluid terug, helemaal
+  kwijt = zelf opnieuw vragen (`POGINGEN`). Zonder teken van een oproep binnen `WACHT_MS` is het een andere app. Voor eigen geluid
+  van Tools (voorlezen, een opname) pauzeert hij altijd (`eigen`).
+- **Starten tijdens bellen**: weigert Android het geluid en staat `start` uit, dan zet Java `belVraag` (tijd) in de toestand en vraagt
+  de interface één keer (`belVraagKijk`): Nu toch afspelen (`bellenToch`, alleen dit gesprek), Voortaan altijd of instellen.
+- **Plekken** (`belBlad`: een blad met de losse schakelaars en Altijd doorspelen/Alles uit in één keer): de tegel in ⋯ van de speler
+  (podcast, radio, klaargezet, gepauzeerd, casten), het menu van Radio, de knop Bij bellen van Speler indelen, en de kaarten
+  `#ps-bel`/`#ps-belander` op Instellingen van Podcasts → Afspelen → Bellen; register `speler.bel…`. Een oudere app zonder
+  `bellenStaat`: alles weg. Tijdens een gesprek kiest Android de uitgang, dus het kan anders klinken; dat staat in de uitleg.
+- Niets over de oproep wordt bewaard of gelogd. Tests: `DoorBellenTest`, `tests/ui/speler-bellen.test.js`; in de Telefoontest belt
+  `tests/telefoon/bellen.sh` de emulator en legt vast of de speler doorspeelt en of Android hem op stil zet (alleen vastleggen).
 
 ## Scherm 's avonds zacht (helderheid van de hele telefoon)
 Wens van Rene (01-12-2026), zoals Zacht beginnen bij het volume. Instellingen → Weergave, kaart `#st-hh`

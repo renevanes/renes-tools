@@ -2649,6 +2649,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             } });
         }
         private static android.media.MediaPlayer recordingPlayer;
+        /** Tools laat zelf iets anders horen (voorlezen, een opname): daar pauzeert de speler altijd voor (DoorBellen). */
+        static boolean eigenGeluid() { return ReadAloud.klinkt() || SystemSpeech.active() || recordingPlayer != null; }
         @JavascriptInterface public String recorderPlay(String id) {
             synchronized (Bridge.class) {
                 recorderStopPlayback();
@@ -4139,15 +4141,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public void radioStop() { if (Cast.active()) PodcastBridge.castBg(Cast::stop); else RadioService.send(ctx, RadioService.STOP, null); }
 
         @JavascriptInterface public void radioSleep(int minutes) { if (Cast.active()) Cast.sleep(minutes); else RadioService.send(ctx, RadioService.SLEEP, String.valueOf(minutes)); }
-
-        /** Doorspelen als er gebeld wordt (tot stoppen of pauzeren). Geeft "" of een melding. */
-        @JavascriptInterface public String radioBellen(boolean aan) {
-            if (Cast.active()) return "Op een Chromecast speelt het al door als er gebeld wordt";
-            String st = RadioService.status;
-            if (aan && (RadioService.inst == null || !("playing".equals(st) || "connecting".equals(st)))) return "Start eerst een zender";
-            if (RadioService.inst != null) RadioService.send(ctx, RadioService.BELLEN, aan ? "1" : "0");
-            return "";
-        }
 
         @JavascriptInterface public String radioState() {
             String s = RadioService.stateJson();

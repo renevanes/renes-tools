@@ -74,6 +74,7 @@ function pcPoll(force){
   }
   if (typeof pkMeld === 'function') pkMeld(pcSt);
   if (typeof pcMeldKort === 'function') pcMeldKort(pcSt);
+  belVraagKijk('podcast', pcSt);
   if (typeof plRender === 'function') plRender();
 }
 /* Net gestart: niet tot de volgende seconde wachten om te zien dat het speelt (de speler kijkt anders eens per seconde). */
@@ -95,7 +96,7 @@ function pcNowMenu(){
   const m = plModel() || {};
   // Bovenaan tegels om snel aan of uit te zetten (wens van Rene, 14-12-2026: aantrekkelijker, met pictogrammen;
   // de Avondmodus hier en niet op de voorkant van de speler), daaronder de keuzes met een pictogram
-  const acts = [{ tegels: [plAvondAct(m), plBellenAct(m), plFloatAct()] }, { kop: t('Deze aflevering') }];
+  const acts = [{ tegels: [plAvondAct(m), plBellenAct(), plFloatAct()] }, { kop: t('Deze aflevering') }];
   if (st.pod && st.pod.feed) acts.push(['Naar de podcast', () => pdOpen(st.pod), 'headphones']);
   if (st.ep.desc) acts.push(['Beschrijving', () => pcEpOpen(st.ep, st.pod, null), 'info']);
   acts.push(['Delen', () => Android.podShare(st.ep.title + (st.pod && st.pod.title ? ' · ' + st.pod.title : ''), (st.pod && st.pod.link) || st.ep.url), 'share']);

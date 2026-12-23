@@ -71,14 +71,14 @@ const PI_VOORBEELD = () => [
 /** Kan deze app het (een oudere app, de Play-versie)? Zo niet, dan staat de knop niet bij de losse knoppen en de voorbeelden. */
 function piKan(id){
   if (id === 'avond') { const s = plAvmStand(); return !!s && s.kan !== false; }
-  return id === 'bellen' ? typeof Android.podBellen === 'function' : id === 'herhaal' ? typeof Android.podHerhaal === 'function' : true;
+  return id === 'bellen' ? belKan() : id === 'herhaal' ? typeof Android.podHerhaal === 'function' : true;
 }
 /** Kort voor de rij op Instellingen van Podcasts. */
 function piSamen(){ const c = piCfg(); if (piIsStd(c)) return t('Standaard'); const n = PI_RIJEN.reduce((s, r) => s + c.rijen[r].length, 0); return t('Eigen indeling') + ' · ' + tn(n, 'één knop', '{n} knoppen'); }
 
 /* ---------- de indeling op de speler zetten ---------- */
 /** De knoppen die niet in de vaste indeling zitten: [functie, pictogram, korte tekst, volledige naam, aan/uit]. */
-const PI_NIEUW = () => ({ avond: [piAvond, 'bed', t('Avond'), t('Avondmodus'), 1], bellen: [piBellen, 'phone', t('Bij bellen'), t('Doorspelen bij bellen'), 1], zweef: [piZweef, 'smartphone', t('Zwevend'), t('Zwevende speler'), 1],
+const PI_NIEUW = () => ({ avond: [piAvond, 'bed', t('Avond'), t('Avondmodus'), 1], bellen: [piBellen, 'phone', t('Bij bellen'), t('Doorspelen bij bellen'), 0], zweef: [piZweef, 'smartphone', t('Zwevend'), t('Zwevende speler'), 1],
   begin: [piBegin, 'rotate-left', t('Begin'), t('Begin'), 0], lees: [plReadEp, 'document', t('Info'), t('Info over deze aflevering'), 0], deel: [piDeel, 'share', t('Delen'), t('Delen'), 0] });
 /** Het element van een knop; een extra knop wordt pas gemaakt als hij nodig is (scheelt elementen bij het starten). */
 function piEl(id){
@@ -119,14 +119,14 @@ function piKnoppen(m){
   const staat = id => { const b = document.getElementById(PI_EL[id]); return !!b && !!b.closest('#pl-main'); };
   const zet = (id, aan, kan) => { const b = piEl(id); b.classList.toggle('on', !!aan); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', aan ? 'true' : 'false'); b.disabled = !kan && !piAan; };
   if (staat('avond')) { const s = plAvmStand(); zet('avond', s && s.aan, !!s && s.kan !== false && !m.cast); }
-  if (staat('bellen')) zet('bellen', m.bellen, !!plBellenAct(m));
+  if (staat('bellen')) zet('bellen', belAan(), belKan());
   if (staat('zweef')) { if (!piZweefStand || Date.now() - piZweefT > 3000) { piZweefStand = rdJson(Android.floatState(), {}); piZweefT = Date.now(); } zet('zweef', piZweefStand.on && piZweefStand.allowed, true); }
   if (staat('begin')) zet('begin', false, m.voorbeeld || (m.dur > 0 && !m.cast));
   if (staat('lees')) zet('lees', false, !!m.ep);
   if (staat('deel')) zet('deel', false, !!m.ep);
 }
 function piAvond(){ const s = plAvmStand(true); if (s) avondZet(!s.aan); }
-function piBellen(){ const m = plModel(); if (m && plBellenAct(m)) plBellen(false, !m.bellen); }
+function piBellen(){ belBlad(); }
 function piZweef(){ const f = rdJson(Android.floatState(), {}); plFloat(!(f.on && f.allowed)); piZweefStand = null; plRender(); }
 function piBegin(){ const m = plModel(); if (!m) return; if (m.voorbeeld) { plVbSpeel(true); return; } Android.podSeek(0); pcSt.pos = 0; plRender(); }
 function piDeel(){ const m = plModel(), e = m && m.ep, p = (m && m.pod) || {}; if (e) Android.podShare(e.title + (p.title ? ' · ' + p.title : ''), p.link || e.url); }
