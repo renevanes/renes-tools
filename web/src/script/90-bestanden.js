@@ -455,6 +455,7 @@ window.onBestanden = function(r){
   let m = r.fout || '';
   if (r.ok) m = r.actie === 'kopieer' ? tn(n, 'Eén item gekopieerd', '{n} items gekopieerd')
     : r.actie === 'verplaats' ? tn(n, 'Eén item verplaatst', '{n} items verplaatst')
+    : r.actie === 'terug' ? t('Teruggezet')
     : r.actie === 'definitief' ? tn(n, 'Eén item voorgoed verwijderd', '{n} items voorgoed verwijderd')
     : r.prullenbak ? tn(n, 'Eén item naar de prullenbak', '{n} items naar de prullenbak') : tn(n, 'Eén item verwijderd', '{n} items verwijderd');
   else if (mis && n) m = t('{n} gelukt, {mis} niet: {fout}', { n, mis, fout: m || t('Dat lukte niet') });
@@ -520,12 +521,17 @@ function bspRender(){
 function bspNaam(it){ return it.samen ? tn(it.samen, 'Ruimte vrijmaken: één bestand', 'Ruimte vrijmaken: {n} bestanden') : it.naam; }
 function bspMenu(it){
   const terug = () => {
+    if (it.samen) { // veel bestanden: op een eigen draad, antwoord onBestanden
+      const f = Android.bestandenTerugLos(JSON.stringify([{ plek: it.plek, id: it.id }]));
+      if (f) { const o = rdJson(f, {}) || {}; toast(o.fout || t('Terugzetten lukte niet')); return; }
+      uiBezig(t('Bezig met terugzetten…'), 'onBestanden'); return;
+    }
     const r = rdJson(Android.bestandenTerug(JSON.stringify([{ plek: it.plek, id: it.id }])), {}) || {};
     toast(r.ok ? t('Teruggezet') : (r.fout || t('Terugzetten lukte niet')));
     bsLaad(); bspLaad();
   };
   openSheet(bspNaam(it), it.samen ? t('Alles gaat terug naar zijn eigen map.') : it.pad || '', [
-    [t('Terugzetten'), () => { if (it.samen > 20) uiBezigNu(t('Bezig met terugzetten…'), terug); else terug(); }, 'refresh'],
+    [t('Terugzetten'), terug, 'refresh'],
     [t('Voorgoed verwijderen'), () => askConfirm(t('Voorgoed verwijderen?'), t('Dit kan niet ongedaan worden.'), t('Voorgoed verwijderen'), () => {
       const r = Android.bestandenDefinitief(JSON.stringify([{ plek: it.plek, id: it.id }]));
       if (r) { const o = rdJson(r, {}) || {}; toast(o.fout || t('Dat lukte niet')); return; }
@@ -535,8 +541,8 @@ function bspMenu(it){
   ['#sheet-title', '#sheet-sub'].forEach(s => { const e = $(s); if (e) e.setAttribute('translate', 'no'); });
 }
 function bspLeeg(){
-  const n = ((bs.prul && bs.prul.items) || []).length;
-  askConfirm(t('Prullenbak leegmaken?'), tn(n, 'Eén item is daarna voorgoed weg.', '{n} items zijn daarna voorgoed weg.'), t('Leegmaken'), () => {
+  const l = (bs.prul && bs.prul.items) || [], n = l.reduce((a, x) => a + (x.samen || 1), 0), grootte = fmtSize(l.reduce((a, x) => a + (x.s || 0), 0));
+  askConfirm(t('Prullenbak leegmaken?'), n ? tn(n, 'Eén item ({grootte}) is daarna voorgoed weg.', '{n} items ({grootte}) zijn daarna voorgoed weg.', { n: fmtNum(n), grootte }) : t('Dit kan niet ongedaan worden.'), t('Leegmaken'), () => {
     const r = Android.bestandenDefinitief('alles');
     if (r) { const o = rdJson(r, {}) || {}; toast(o.fout || t('Dat lukte niet')); return; }
     uiBezig(t('Bezig met verwijderen…'), 'onBestanden');

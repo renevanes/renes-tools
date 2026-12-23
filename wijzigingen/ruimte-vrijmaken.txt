@@ -1,1 +1,1 @@
-Bestanden kan nu ruimte vrijmaken: zoek de grootste, dubbele en oude bestanden, kies wat weg mag en zie meteen hoeveel ruimte dat geeft. Van dubbele bestanden blijft er altijd één staan, en alles gaat eerst naar de prullenbak.
+Bestanden kan nu ruimte vrijmaken: zoek de grootste, dubbele en oude bestanden, kies wat weg mag en zie meteen hoeveel ruimte dat geeft. Van dubbele bestanden blijft er altijd één staan, en alles gaat eerst naar de prullenbak (als die aan staat).

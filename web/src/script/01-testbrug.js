@@ -1299,7 +1299,7 @@ if (!window.Android) window.Android = (function(){
     bestanden(){ this._bsInit(); this._bs.calls.push(['overzicht']);
       return JSON.stringify({ ok: true, toegang: this._bs.toegang, plekken: [{ id: '0', naam: 'Interne opslag', soort: 'intern', vrij: 21e9, totaal: 128e9 }, { id: '1', naam: 'SD-kaart', soort: 'extern', vrij: 3e9, totaal: 32e9 }],
         snel: this._bs.toegang ? [['Download', 'download'], ['Documents', 'document'], ['DCIM', 'camera'], ['Pictures', 'image'], ['Music', 'music'], ['Movies', 'play']].map(([pad, icoon]) => ({ plek: '0', pad, icoon })) : [],
-        prullenbak: this._bs.toegang ? this._bs.bak.length : 0, inst: { prullenbak: this._bs.prul, dagen: this._bs.dagen } }); },
+        prullenbak: this._bs.toegang ? this._bs.bak.reduce((a, b) => a + (b.samen || 1), 0) : 0, inst: { prullenbak: this._bs.prul, dagen: this._bs.dagen } }); },
     bestandenLijst(plek, pad){ try { if (!this._bs.toegang) throw new Error('Tools heeft nog geen toegang tot je bestanden'); const n = this._bsNode(plek, pad); if (!n || !n.d) throw new Error('Deze map bestaat niet meer');
       return JSON.stringify({ ok: true, plek, pad: String(pad || '').split('/').filter(Boolean).join('/'), meer: false, items: Object.keys(n.kids).map(k => { const x = n.kids[k]; return x.d ? { n: k, d: true, t: x.t } : { n: k, d: false, s: x.s, t: x.t }; }) }); } catch (e) { return this._bsFout(e); } },
     bestandenInfo(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n) throw new Error('Dit bestand bestaat niet meer'); const tel = x => x.d ? Object.values(x.kids).reduce((a, k) => a + tel(k), 0) : 1;
@@ -1345,6 +1345,7 @@ if (!window.Android) window.Android = (function(){
       }, this._bs.traag);
       return ''; },
     bestandenPrullenbak(){ return JSON.stringify({ ok: true, dagen: this._bs.dagen, items: this._bs.toegang ? this._bs.bak.map(b => { const o = Object.assign({}, b); delete o.x; o.weg = b.t + this._bs.dagen * 864e5; return o; }) : [] }); },
+    bestandenTerugLos(json){ if (this._bs.bezig) return this._bsFout(new Error('Er loopt al iets; wacht even')); this._bs.calls.push(['teruglos']); setTimeout(() => onBestanden(Object.assign({ actie: 'terug' }, JSON.parse(this.bestandenTerug(json)))), this._bs.traag); return ''; },
     bestandenTerug(json){ let n = 0, mis = 0; JSON.parse(json).forEach(k => { const i = this._bs.bak.findIndex(b => b.plek === k.plek && b.id === k.id); if (i < 0) { mis++; return; }
       const b = this._bs.bak.splice(i, 1)[0]; if (b.samen) { b.x.forEach(w => { const q = this._bsOuder(w.plek, w.pad); if (q.map) q.map.kids[this._bsVrij(q.map, q.naam)] = w.x; }); n++; return; }
       const o = this._bsOuder(b.plek, b.pad); if (!o.map) { mis++; return; } o.map.kids[this._bsVrij(o.map, o.naam)] = b.x; n++; });
@@ -1362,7 +1363,7 @@ if (!window.Android) window.Android = (function(){
     _bsrOudMap(p){ const d = p.split('/'); if (d[0] === 'Download') return [d[0], 'download']; const w = d.indexOf('WhatsApp'); return w >= 0 && d[w + 1] === 'Media' && d.length > w + 2 ? [d.slice(0, w + 3).join('/'), 'berichten'] : null; },
     _bsrStand(){ const z = this._bsr, prulS = this._bs.bak.reduce((a, b) => a + (b.s || 0), 0); if (!z.l) return { ok: true, bezig: !!z.bezig };
       const l = z.l.filter(x => !x.weg), min = z.min * 1000, dub = [];
-      z.groepen.forEach((ids, g) => { const st = ids.map(i => z.l[i]).filter(x => !x.weg).sort((a, b) => a.t - b.t); if (st.length > 1 && st[0].s >= min) dub.push({ g, s: st[0].s, n: st.length, stukken: st.slice(0, 20).map(x => this._bsrIt(x)) }); });
+      z.groepen.forEach((ids, g) => { const st = ids.map(i => z.l[i]).filter(x => !x.weg).sort((a, b) => a.t - b.t); if (st.length > 1 && st[0].s >= min) dub.push({ g, s: st[0].s, n: st.length, stukken: st.map(x => this._bsrIt(x)) }); });
       dub.sort((a, b) => b.s * (b.n - 1) - a.s * (a.n - 1));
       const oud = z.oud.map((o, g) => ({ g, plek: o.plek, map: o.map, soort: o.soort, per: this._bsrDag.map(d => { const k = o.ids.map(i => z.l[i]).filter(x => !x.weg && x.t <= z.t - d * 864e5); return [k.length, k.reduce((a, x) => a + x.s, 0)]; }) })).filter(o => o.per[0][0]);
       return { ok: true, bezig: !!z.bezig, nr: z.nr, tools: z.tools, prul: this._bs.bak.length > 0, prulS, ronde: { t: z.t, groot: l.slice().sort((a, b) => b.s - a.s).slice(0, 100).map(x => this._bsrIt(x)), dubbel: dub.slice(0, 300), dubbelN: dub.length, dubbelS: dub.reduce((a, g) => a + g.s * (g.n - 1), 0),

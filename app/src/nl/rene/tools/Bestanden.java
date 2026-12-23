@@ -355,22 +355,32 @@ final class Bestanden {
     /** Een regel van {@link #samenNaarPrul}: elk bestand terug naar zijn eigen map; wat niet lukt blijft in de prullenbak. */
     private static void samenTerug(File root, File in, JSONObject r, JSONArray items, JSONArray rest) throws Exception {
         List<File> l = new ArrayList<>();
-        inMap(in, l);
-        int over = 0;
+        int over = inMap(in, l);
         for (File f : l) {
             try {
                 File doel = binnen(root, rel(in, f)), map = doel.getParentFile();
                 if (map == null || (!map.isDirectory() && !map.mkdirs()) || !f.renameTo(vrij(map, doel.getName()))) over++;
             } catch (Fout e) { over++; }
         }
-        if (over == 0) { wis(in); prulSchrijf(root, rest); return; }
-        r.put("samen", over);
+        // Alleen lege mappen weg, nooit een bestand: wat niet te lezen was, blijft met zijn regel in de prullenbak staan
+        if (over == 0 && leegWeg(in)) { prulSchrijf(root, rest); return; }
+        r.put("samen", Math.max(1, over));
         prulSchrijf(root, items);
         throw new Fout(Taal.T("Niet alles kon terug; de rest staat nog in de prullenbak"));
     }
-    private static void inMap(File map, List<File> l) {
+    /** Alle bestanden in een map; geeft hoeveel er overgeslagen is (een map die niet te lezen is, of een link). */
+    private static int inMap(File map, List<File> l) {
         File[] fs = map.listFiles();
-        if (fs != null) for (File f : fs) { if (isLink(f)) continue; if (f.isDirectory()) inMap(f, l); else l.add(f); }
+        if (fs == null) return 1;
+        int mis = 0;
+        for (File f : fs) { if (isLink(f)) mis++; else if (f.isDirectory()) mis += inMap(f, l); else l.add(f); }
+        return mis;
+    }
+    /** Haalt een map met alleen lege mappen erin weg (een map waar nog iets in staat, weigert Android). */
+    private static boolean leegWeg(File map) {
+        File[] fs = map.listFiles();
+        if (fs != null) for (File f : fs) if (f.isDirectory() && !isLink(f)) leegWeg(f);
+        return map.delete();
     }
 
     /** Zet een regel terug op zijn oude plek (bestaat daar al iets met die naam: "naam (2)"). Geeft het nieuwe pad. */

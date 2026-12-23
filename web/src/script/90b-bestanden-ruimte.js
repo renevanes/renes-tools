@@ -15,7 +15,7 @@ function bsrEnter(prev){
   bsrRender();
   if (bsrKan()) Android.bestandenRuimteStand();
 }
-/** Bestanden verlaten: niets meer gekozen. Wat gevonden is, houdt Java tot de app stopt. */
+/** Bestanden verlaten: niets meer gekozen. Wat gevonden is, houdt Java nog hooguit een dag in het geheugen. */
 function bsrVerlaat(){ bsr.keuze.clear(); bsr.oud = null; bsr.oudL = []; bsr.houd = {}; }
 /** Terug: eerst de keuze weg, dan uit een map met oude bestanden. true = gedaan. */
 function bsrTerug(){
@@ -45,7 +45,7 @@ uiVgEigen['bestanden-ruimte'] = r => {
 };
 window.onBestandenRuimte = function(r){
   r = r || {};
-  if (r.ok) { bsrZet(r); bsr.fout = ''; } else { bsr.bezig = false; bsr.fout = r.fout || t('Zoeken lukte niet'); }
+  if (r.ok) { bsrZet(r); if (!r.bezig) bsr.fout = ''; } else { bsr.bezig = false; bsr.fout = r.fout || t('Zoeken lukte niet'); }
   if (current === 'bestandenruimte') bsrRender();
 };
 /** Een nieuwe stand: hoort hij bij een andere ronde, dan passen de nummers niet meer en is er niets gekozen. */
@@ -171,7 +171,7 @@ function bsrTools(){
   (bsr.d.tools || []).filter(x => namen[x.k]).forEach(x => {
     const [naam, icoon, scherm] = namen[x.k];
     const kan = scherm && !!document.getElementById('s-' + scherm) && (typeof soloOk !== 'function' || soloOk(scherm)) && !(typeof playWeg === 'function' && playWeg(scherm));
-    const b = bsStRij(icoon, naam, fmtSize(x.s), kan ? () => bsrNaar(x.k, scherm) : null, false);
+    const b = bsStRij(icoon, naam, x.meer ? t('meer dan {grootte}', { grootte: fmtSize(x.s) }) : fmtSize(x.s), kan ? () => bsrNaar(x.k, scherm) : null, false);
     if (!kan) { b.disabled = true; b.querySelector('.stchev').hidden = true; }
     box.appendChild(b);
   });
@@ -233,7 +233,7 @@ function bsrWeg(){
   else o.stukken = [...bsr.keuze];
   askConfirm(prul ? t('Naar de prullenbak?') : t('Voorgoed verwijderen?'), tekst, prul ? t('Verwijderen') : t('Voorgoed verwijderen'), () => {
     const r = Android.bestandenRuimteWeg(JSON.stringify(o));
-    if (r) { const x = rdJson(r, {}) || {}; toast(x.fout || t('Dat lukte niet')); return; }
+    if (r) { const x = rdJson(r, {}) || {}; toast(x.fout || t('Dat lukte niet')); Android.bestandenRuimteStand(); return; }
     bsr.keuze.clear(); bsrHerteken();
     uiBezig(t('Bezig met verwijderen…'), 'onBestandenRuimteWeg');
   });

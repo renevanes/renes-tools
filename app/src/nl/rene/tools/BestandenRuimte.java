@@ -32,7 +32,7 @@ import java.util.PriorityQueue;
  * kijkt {@link #bestand} of het nog hetzelfde bestand is, en van dubbele bestanden blijft er altijd één over.
  */
 final class BestandenRuimte {
-    static final int MAX_GROOT = 100, MAX_GROEPEN = 300, MAX_PER_GROEP = 20, MAX_TOON = 3000;
+    static final int MAX_GROOT = 100, MAX_GROEPEN = 300, MAX_PER_GROEP = 50, MAX_TOON = 3000;
     static final int MAX_MAPPEN = 100_000, MAX_STUKKEN = 100_000;
     /** Ouder dan zoveel maanden (keuzes), en dezelfde grenzen in dagen. */
     static final int[] MAANDEN = {1, 3, 6, 12, 24};
@@ -44,6 +44,8 @@ final class BestandenRuimte {
     /** Vanaf zoveel bestanden tegelijk één regel in de prullenbak in plaats van een regel per bestand. */
     static final int SAMEN_VANAF = 40;
     private static final int KOP = 64 * 1024;
+    /** Zo lang telt een ronde; daarna eerst opnieuw zoeken. */
+    static final long GELDIG_MS = Bestanden.DAG;
 
     private BestandenRuimte() { }
 
@@ -74,6 +76,8 @@ final class BestandenRuimte {
 
     static final class Ronde {
         final List<Plek> plekken; final long nu;
+        /** Zet de brug vóór de ronde in gebruik gaat, zodat nummer, onderdelen en bestanden altijd bij elkaar horen. */
+        int nummer; JSONArray tools = new JSONArray();
         final List<Stuk> stukken = new ArrayList<>(); // alles wat in een lijst staat; het nummer is de plek in deze lijst
         final List<Stuk> groot = new ArrayList<>();
         final List<List<Stuk>> dubbel = new ArrayList<>();
@@ -104,7 +108,7 @@ final class BestandenRuimte {
                 groepen++; winst += l.get(0).s * (l.size() - 1);
                 if (d.length() >= MAX_GROEPEN) continue;
                 JSONArray st = new JSONArray();
-                for (int k = 0; k < l.size() && k < MAX_PER_GROEP; k++) st.put(json(l.get(k)));
+                for (Stuk k : l) st.put(json(k));
                 d.put(new JSONObject().put("g", i).put("s", l.get(0).s).put("n", l.size()).put("stukken", st));
             }
             for (int i = 0; i < oud.size(); i++) {
@@ -141,16 +145,26 @@ final class BestandenRuimte {
         }
 
         /**
-         * Wat er weg mag van een groep dubbele bestanden als houd blijft: alle andere. Alleen als houd in deze groep zit en er nog
-         * precies zo staat; anders niets (er blijft altijd één exemplaar over).
+         * Wat er weg mag van een groep dubbele bestanden als houd blijft: alle andere, elk met het bestand dat blijft. Alleen als
+         * houd in deze groep zit en er nog precies zo staat; anders niets (er blijft altijd één exemplaar over).
          */
-        synchronized List<Stuk> dubbelWeg(int g, int houd) {
-            List<Stuk> uit = new ArrayList<>();
+        synchronized Map<Stuk, Stuk> dubbelWeg(int g, int houd) {
+            Map<Stuk, Stuk> uit = new LinkedHashMap<>();
             if (g < 0 || g >= dubbel.size()) return uit;
             Stuk h = null;
             for (Stuk k : dubbel.get(g)) if (k.nr == houd && !k.weg) h = k;
             if (h == null || bestand(this, h) == null) return uit;
-            for (Stuk k : dubbel.get(g)) if (k != h && !k.weg) uit.add(k);
+            for (Stuk k : dubbel.get(g)) if (k != h && !k.weg) uit.put(k, h);
+            return uit;
+        }
+        /** Het hele verzoek [{g, houd}]: elke groep telt één keer, ook als hij er vaker in staat met een ander bestand dat blijft. */
+        Map<Stuk, Stuk> dubbelWeg(JSONArray d) {
+            Map<Stuk, Stuk> uit = new LinkedHashMap<>();
+            java.util.Set<Integer> al = new java.util.HashSet<>();
+            for (int i = 0; i < d.length() && uit.size() < MAX_TOON; i++) {
+                JSONObject o = d.optJSONObject(i);
+                if (o != null && al.add(o.optInt("g", -1))) uit.putAll(dubbelWeg(o.optInt("g", -1), o.optInt("houd", -1)));
+            }
             return uit;
         }
     }
@@ -179,7 +193,8 @@ final class BestandenRuimte {
     // ---------- de ronde ----------
 
     /** Eén ronde langs alle plekken. zoekTot en vergelijkMs begrenzen de tijd (wandklok); minBytes = vanaf waar dubbele tellen. */
-    static Ronde zoek(List<Plek> plekken, long minBytes, boolean verborgen, long nu, long zoekTot, long vergelijkMs, Kijk kijk) {
+    static Ronde zoek(List<Plek> alle, long minBytes, boolean verborgen, long nu, long zoekTot, long vergelijkMs, Kijk kijk) {
+        List<Plek> plekken = los(alle);
         Ronde r = new Ronde(plekken, nu);
         PriorityQueue<Stuk> groot = new PriorityQueue<>(MAX_GROOT + 1, KLEINSTE);
         Map<Long, List<Stuk>> maat = new HashMap<>();
@@ -197,7 +212,9 @@ final class BestandenRuimte {
                 File[] fs = map.listFiles();
                 if (fs == null) continue;
                 String waar = Bestanden.rel(root, map);
+                int hier = 0;
                 for (File f : fs) {
+                    if ((++hier & 511) == 0 && (kijk.stop() || System.currentTimeMillis() > zoekTot)) { r.gestopt |= kijk.stop(); r.afgekapt = true; rij.clear(); break; }
                     String n = f.getName(), pad = waar.isEmpty() ? n : waar + "/" + n;
                     if (!verborgen && n.startsWith(".")) continue;
                     if (f.isDirectory()) { if (mag(plekken.get(p), pad, f) && !Bestanden.isLink(f)) rij.add(f); continue; }
@@ -234,6 +251,20 @@ final class BestandenRuimte {
         return r;
     }
 
+    /** Elke opslag één keer: een plek die gelijk is aan een andere, of erin ligt, zou een bestand tot zijn eigen dubbele maken. */
+    static List<Plek> los(List<Plek> alle) {
+        List<Plek> uit = new ArrayList<>();
+        for (Plek p : alle) {
+            boolean al = false;
+            for (Plek q : alle) if (q != p) {
+                String a = p.root.getPath(), b = q.root.getPath();
+                if (a.equals(b) ? uit.contains(q) : a.startsWith(b + "/")) al = true;
+            }
+            if (!al) uit.add(p);
+        }
+        return uit;
+    }
+
     /** Of de ronde in deze map mag: niet de prullenbak, Android/data en Android/obb, de backup-map of grote stukken van een backup. */
     static boolean mag(Plek p, String pad, File f) {
         String s = pad.toLowerCase(Locale.ROOT);
@@ -252,7 +283,8 @@ final class BestandenRuimte {
         if (d.length < 2) return null;
         String a = d[0].toLowerCase(Locale.ROOT);
         if (a.equals("download") || a.equals("downloads")) return new String[]{d[0], "download"};
-        for (int i = 0; i + 1 < d.length; i++) {
+        // De map van de app zelf: bovenaan de opslag of in Android/media, niet een eigen map die toevallig zo heet
+        for (int i = 0; i + 1 < d.length && (i == 0 || a.equals("android")); i++) {
             String s = d[i].toLowerCase(Locale.ROOT);
             // WhatsApp/Media/WhatsApp Images/…: per soort media (alleen Media: Databases zijn de eigen backups van WhatsApp)
             if (s.equals("whatsapp") || s.equals("whatsapp business")) return d[i + 1].equalsIgnoreCase("media") && i + 3 < d.length ? new String[]{samen(d, i + 3), "berichten"} : null;
@@ -276,6 +308,7 @@ final class BestandenRuimte {
                 boolean heel = zelfde.get(0).s <= 2L * KOP; // het begin en het eind samen waren al het hele bestand
                 for (List<Stuk> echt : heel ? Collections.singletonList(zelfde) : perHash(r, zelfde, false, kijk, gedaan, totaal, tot)) {
                     Collections.sort(echt, OUDSTE);
+                    if (echt.size() > MAX_PER_GROEP) { echt = kort(echt); r.dubbelAfgekapt = true; }
                     r.dubbel.add(echt);
                 }
             }
@@ -283,6 +316,14 @@ final class BestandenRuimte {
             kijk.stap("vergelijken", gedaan, totaal);
         }
         Collections.sort(r.dubbel, WINST);
+    }
+    /** Heel veel exemplaren: alleen wat het scherm ook laat zien doet mee (de oudste en de nieuwste); de rest komt bij opnieuw zoeken. */
+    private static List<Stuk> kort(List<Stuk> l) {
+        Stuk nieuwste = l.get(0);
+        for (Stuk k : l) if (k.t > nieuwste.t) nieuwste = k;
+        List<Stuk> uit = new ArrayList<>(l.subList(0, MAX_PER_GROEP));
+        if (!uit.contains(nieuwste)) uit.set(MAX_PER_GROEP - 1, nieuwste);
+        return uit;
     }
     private static final Comparator<List<Stuk>> WINST = (a, b) -> {
         long x = a.get(0).s * (a.size() - 1), y = b.get(0).s * (b.size() - 1);
@@ -354,16 +395,18 @@ final class BestandenRuimte {
 
     /**
      * Haalt de stukken weg: naar de prullenbak (veel tegelijk als één regel) of voorgoed. Alleen wat er nog precies zo staat
-     * als toen het gevonden werd.
+     * als toen het gevonden werd. blijft (dubbele bestanden) = per stuk het bestand dat blijft: dat moet er vlak voor het weghalen
+     * nog staan, en als er geen prullenbak is ook echt nog dezelfde inhoud hebben.
      */
-    static Uitkomst haalWeg(Ronde r, List<Stuk> stukken, boolean prul, long nu, Kijk kijk) {
+    static Uitkomst haalWeg(Ronde r, List<Stuk> stukken, Map<Stuk, Stuk> blijft, boolean prul, long nu, Kijk kijk) {
         Uitkomst u = new Uitkomst();
         int bezig = 0;
+        java.util.Set<Stuk> vast = new java.util.HashSet<>(blijft.values()); // wat blijft, gaat nooit zelf weg
         for (int p = 0; p < r.plekken.size(); p++) {
             File root;
             try { root = r.plekken.get(p).root.getCanonicalFile(); } catch (IOException e) { root = r.plekken.get(p).root; }
             Map<File, Stuk> l = new LinkedHashMap<>();
-            for (Stuk k : stukken) if (k.plek == p && !k.weg) { File f = bestand(r, k); if (f == null) u.anders++; else l.put(f, k); }
+            for (Stuk k : stukken) if (k.plek == p && !k.weg && !vast.contains(k)) { File f = bestand(r, k); if (f == null || !magWeg(r, f, blijft.get(k), false)) u.anders++; else l.put(f, k); }
             List<Stuk> weg = new ArrayList<>();
             if (prul && l.size() >= SAMEN_VANAF) {
                 try { for (File f : Bestanden.samenNaarPrul(root, new ArrayList<>(l.keySet()), nu)) weg.add(l.get(f)); }
@@ -371,6 +414,8 @@ final class BestandenRuimte {
                 u.mis += l.size() - weg.size();
             } else for (Map.Entry<File, Stuk> e : l.entrySet()) {
                 try {
+                    Stuk h = blijft.get(e.getValue());
+                    if (h != null && !magWeg(r, e.getKey(), h, !prul)) { u.anders++; continue; }
                     if (prul) Bestanden.naarPrul(root, e.getKey(), nu); else if (!e.getKey().delete()) throw new IOException("wissen");
                     weg.add(e.getValue());
                 } catch (Exception x) { u.mis++; if (x instanceof Bestanden.Fout) u.fout = x.getMessage(); }
@@ -380,6 +425,28 @@ final class BestandenRuimte {
             r.weg(weg);
         }
         return u;
+    }
+
+    /** Of f weg mag nu h blijft (null = geen dubbel bestand): h staat er nog en is een ander bestand; inhoud = ook byte voor byte gelijk. */
+    private static boolean magWeg(Ronde r, File f, Stuk h, boolean inhoud) {
+        if (h == null) return true;
+        File b = bestand(r, h);
+        if (b == null) return false;
+        try { return !b.getCanonicalFile().equals(f.getCanonicalFile()) && (!inhoud || gelijk(f, b)); } catch (IOException e) { return false; }
+    }
+    static boolean gelijk(File a, File b) throws IOException {
+        if (a.length() != b.length()) return false;
+        byte[] x = new byte[256 * 1024], y = new byte[x.length];
+        try (java.io.DataInputStream i = new java.io.DataInputStream(new FileInputStream(a)); java.io.DataInputStream j = new java.io.DataInputStream(new FileInputStream(b))) {
+            for (long over = a.length(); over > 0; ) {
+                int n = (int) Math.min(over, x.length);
+                i.readFully(x, 0, n); j.readFully(y, 0, n);
+                if (n < x.length) { Arrays.fill(x, n, x.length, (byte) 0); Arrays.fill(y, n, y.length, (byte) 0); }
+                if (!Arrays.equals(x, y)) return false;
+                over -= n;
+            }
+        }
+        return true;
     }
 
     // ---------- wat Tools zelf gebruikt ----------

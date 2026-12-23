@@ -17,6 +17,7 @@ public class BestandenRuimteTest {
     static int fails = 0;
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
     static final long DAG = Bestanden.DAG;
+    static final java.util.Map<BestandenRuimte.Stuk, BestandenRuimte.Stuk> GEEN = Collections.emptyMap();
 
     static final class Stil implements BestandenRuimte.Kijk {
         boolean stop; long stappen;
@@ -98,9 +99,10 @@ public class BestandenRuimteTest {
         houd.setLastModified(was + 5000);
         check(r.dubbelWeg(0, g.get(0).nr).isEmpty(), "het bestand dat blijft is veranderd: niets weg");
         houd.setLastModified(was);
-        List<BestandenRuimte.Stuk> weg = r.dubbelWeg(0, g.get(0).nr);
+        java.util.Map<BestandenRuimte.Stuk, BestandenRuimte.Stuk> blijft = r.dubbelWeg(0, g.get(0).nr);
+        List<BestandenRuimte.Stuk> weg = new ArrayList<>(blijft.keySet());
         maak(new File(root, "Download/a (1).jpg"), k300, 2, false, nu); // intussen een ander bestand op die plek
-        BestandenRuimte.Uitkomst u = BestandenRuimte.haalWeg(r, weg, true, nu, new Stil());
+        BestandenRuimte.Uitkomst u = BestandenRuimte.haalWeg(r, weg, blijft, true, nu, new Stil());
         check(weg.size() == 2 && u.n == 1 && u.anders == 1 && u.mis == 0 && u.s == k300, "een intussen veranderd bestand blijft staan");
         check(houd.exists() && new File(root, "Download/a (1).jpg").exists() && !new File(root, "DCIM/Camera/a.jpg").exists(), "één exemplaar blijft, de rest is weg");
         check(BestandenRuimte.kies(r, new JSONArray().put(weg.get(0).weg ? weg.get(0).nr : weg.get(1).nr).put(-1).put(99999)).isEmpty(), "wat weg is of niet bestaat, is niet meer te kiezen");
@@ -109,7 +111,7 @@ public class BestandenRuimteTest {
 
         // Voorgoed weg als de prullenbak uit staat
         BestandenRuimte.Stuk film = null; for (BestandenRuimte.Stuk s : r.groot) if (s.pad.equals("Movies/film.mp4")) film = s;
-        u = BestandenRuimte.haalWeg(r, BestandenRuimte.kies(r, new JSONArray().put(film.nr).put(film.nr)), false, nu, new Stil());
+        u = BestandenRuimte.haalWeg(r, BestandenRuimte.kies(r, new JSONArray().put(film.nr).put(film.nr)), GEEN, false, nu, new Stil());
         check(u.n == 1 && !new File(root, "Movies/film.mp4").exists() && Bestanden.prulLees(root).length() == 1, "prullenbak uit: voorgoed weg");
 
         // Veel tegelijk: één regel in de prullenbak, en samen weer terug
@@ -118,7 +120,7 @@ public class BestandenRuimteTest {
         r = zoek(root, new File(root, "Backup/Tools"), 100_000, false, nu);
         dl = "Download".equals(r.oud.get(0).map) ? 0 : 1;
         List<BestandenRuimte.Stuk> l = new ArrayList<>(); for (BestandenRuimte.Stuk s : r.oud(dl, 6)) if (s.pad.startsWith("Download/veel/")) l.add(s);
-        u = BestandenRuimte.haalWeg(r, l, true, nu + 1, new Stil());
+        u = BestandenRuimte.haalWeg(r, l, GEEN, true, nu + 1, new Stil());
         prul = Bestanden.prulLees(root);
         JSONObject regel = prul.getJSONObject(0);
         check(l.size() == veel && u.n == veel && u.mis == 0 && prul.length() == 2 && regel.getInt("samen") == veel, "veel tegelijk is één regel in de prullenbak");
@@ -131,7 +133,7 @@ public class BestandenRuimteTest {
         // Een regel waarvan een map niet terug kan: de rest blijft staan
         l.clear(); r = zoek(root, null, 100_000, false, nu); dl = "Download".equals(r.oud.get(0).map) ? 0 : 1;
         for (BestandenRuimte.Stuk s : r.oud(dl, 6)) if (s.pad.startsWith("Download/veel/")) l.add(s);
-        BestandenRuimte.haalWeg(r, l, true, nu + 2, new Stil());
+        BestandenRuimte.haalWeg(r, l, GEEN, true, nu + 2, new Stil());
         regel = Bestanden.prulLees(root).getJSONObject(0);
         Bestanden.wis(new File(root, "Download/veel/1")); maak(new File(root, "Download/veel/1"), 5, 1, false, nu); // nu een bestand op de plek van de map
         boolean fout = false; try { Bestanden.terug(root, regel.getString("id"), nu); } catch (Bestanden.Fout e) { fout = true; }
@@ -146,5 +148,51 @@ public class BestandenRuimteTest {
         check(r.afgekapt && !r.gestopt, "tijd op: niet alles bekeken, en dat zegt hij");
         check(BestandenRuimte.minKb(7) == BestandenRuimte.STANDAARD_MIN_KB && BestandenRuimte.minKb(100) == 100 && BestandenRuimte.maanden(5) == 6, "alleen vaste keuzes");
         check("modellen".equals(BestandenRuimte.onderdeel("files", "ai-models")) && "podcasts".equals(BestandenRuimte.onderdeel("buiten", "Podcasts")) && "overig".equals(BestandenRuimte.onderdeel("files", "Podcasts")), "onderdelen van Tools");
+        altijdEen(new File(root, "apart"), nu);
+    }
+
+    /** Van dubbele bestanden blijft er altijd één over, ook bij een raar verzoek of een opslag die twee keer in de lijst staat. */
+    static void altijdEen(File root, long nu) throws Exception {
+        File a = maak(new File(root, "a.bin"), 3000, 1, false, nu - 3 * DAG), b = maak(new File(root, "b.bin"), 3000, 1, false, nu - 2 * DAG);
+        BestandenRuimte.Ronde r = zoek(root, null, 1000, false, nu);
+        int na = r.dubbel.get(0).get(0).nr, nb = r.dubbel.get(0).get(1).nr;
+        JSONArray twee = new JSONArray().put(new JSONObject().put("g", 0).put("houd", na)).put(new JSONObject().put("g", 0).put("houd", nb));
+        java.util.Map<BestandenRuimte.Stuk, BestandenRuimte.Stuk> m = r.dubbelWeg(twee);
+        BestandenRuimte.haalWeg(r, new ArrayList<>(m.keySet()), m, false, nu, new Stil());
+        check(m.size() == 1 && a.exists() && !b.exists(), "dezelfde groep twee keer in een verzoek: er blijft er één");
+
+        // Voorgoed: de inhoud wordt nog eens vergeleken (zelfde grootte en datum, andere inhoud)
+        maak(b, 3000, 1, false, nu - 2 * DAG); r = zoek(root, null, 1000, false, nu); m = r.dubbelWeg(0, r.dubbel.get(0).get(0).nr);
+        maak(a, 3000, 1, true, nu - 3 * DAG);
+        BestandenRuimte.Uitkomst u = BestandenRuimte.haalWeg(r, new ArrayList<>(m.keySet()), m, false, nu, new Stil());
+        check(u.n == 0 && u.anders == 1 && b.exists(), "voorgoed weg alleen als de inhoud nog gelijk is");
+        maak(a, 3000, 1, false, nu - 3 * DAG); a.delete();
+        u = BestandenRuimte.haalWeg(r, new ArrayList<>(m.keySet()), m, true, nu, new Stil());
+        check(u.n == 0 && b.exists(), "het bestand dat blijft is intussen weg: niets weghalen");
+
+        // Dezelfde opslag twee keer, of een map erin
+        BestandenRuimte.Plek p = new BestandenRuimte.Plek("0", root, new ArrayList<>()), q = new BestandenRuimte.Plek("1", root, new ArrayList<>());
+        File sub = new File(root, "sub"); maak(new File(sub, "c.bin"), 3000, 7, false, nu);
+        BestandenRuimte.Plek s = new BestandenRuimte.Plek("2", sub, new ArrayList<>());
+        r = BestandenRuimte.zoek(Arrays.asList(p, q, s), 1000, false, nu, System.currentTimeMillis() + 60_000, 60_000, new Stil());
+        check(r.plekken.size() == 1 && r.dubbel.isEmpty() && r.bestanden == 2, "een opslag telt één keer: een bestand is nooit zijn eigen dubbele");
+
+        // Heel veel exemplaren: alleen wat het scherm toont, met de nieuwste erbij
+        for (int i = 0; i < 70; i++) maak(new File(root, "veel/v" + i + ".bin"), 4000, 9, false, nu - (100 - i) * DAG);
+        r = zoek(root, null, 3500, false, nu);
+        List<BestandenRuimte.Stuk> g = r.dubbel.get(0);
+        JSONObject jg = r.json().getJSONArray("dubbel").getJSONObject(0);
+        check(g.size() == BestandenRuimte.MAX_PER_GROEP && g.get(0).pad.equals("veel/v0.bin") && paden(g).contains("veel/v69.bin") && r.dubbelAfgekapt, "veel exemplaren: begrensd, met de oudste en de nieuwste");
+        check(jg.getInt("n") == g.size() && jg.getJSONArray("stukken").length() == g.size() && r.dubbelWeg(0, g.get(0).nr).size() == g.size() - 1, "er gaat niets weg wat het scherm niet noemt");
+
+        // Een regel met iets wat niet te lezen is (hier een link): die blijft staan
+        java.util.List<File> l = new ArrayList<>(); for (int i = 0; i < 45; i++) l.add(new File(root, "veel/v" + i + ".bin"));
+        Bestanden.samenNaarPrul(root, l, nu);
+        String id = Bestanden.prulLees(root).getJSONObject(0).getString("id");
+        File in = new File(Bestanden.prulMap(root), id), link = new File(in, "veel/link.bin");
+        try { Files.createSymbolicLink(link.toPath(), new File(root, "sub/c.bin").toPath()); } catch (UnsupportedOperationException | IOException e) { return; }
+        boolean fout = false; try { Bestanden.terug(root, id, nu); } catch (Bestanden.Fout e) { fout = true; }
+        check(fout && Files.isSymbolicLink(link.toPath()) && Bestanden.prulLees(root).getJSONObject(0).getInt("samen") == 1 && l.get(44).exists(), "wat niet te lezen is, blijft in de prullenbak");
+        check(BestandenRuimte.oudeMap("Documents/Telegram/x/y.pdf") == null && BestandenRuimte.oudeMap("Android/media/org.telegram.messenger/Telegram/Telegram Images/1.jpg") != null, "een eigen map die Telegram heet is geen berichtenapp");
     }
 }

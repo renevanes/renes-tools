@@ -32,11 +32,10 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#bsr-start') && !(await pg.isVisible('#bsr-uit')) && !(await pg.isVisible('#bsr-onder')), 'eerst uitleg en de knop om te zoeken');
 
     // Zoeken: voortgang op het scherm zelf, met Stoppen
-    await pg.evaluate(() => { Android._bs.traag = 600; });
-    await pg.click('#bsr-start'); await pg.waitForTimeout(300);
-    ok(/bekeken/.test(await pg.textContent('#bsr-wacht')) && await pg.isVisible('#bsr-stop') && await pg.evaluate(() => $('#vg').hidden), 'voortgang op het scherm, niet ook in de balk onderin');
-    await pg.waitForTimeout(200);
-    ok(/vergelijken/.test(await pg.textContent('#bsr-wacht')), 'dan vergelijken, met hoeveel');
+    await pg.evaluate(() => { Android._bs.traag = 3000; });
+    await pg.click('#bsr-start'); await pg.waitForFunction(() => /bekeken/.test($('#bsr-wacht').textContent));
+    ok(await pg.isVisible('#bsr-stop') && await pg.evaluate(() => $('#vg').hidden), 'voortgang op het scherm, niet ook in de balk onderin');
+    await pg.waitForFunction(() => /vergelijken/.test($('#bsr-wacht').textContent)); ok(true, 'dan vergelijken, met hoeveel');
     await pg.waitForSelector('#bsr-uit:not([hidden])'); await pg.evaluate(() => { Android._bs.traag = 20; });
     ok(JSON.stringify((await calls('ruimte'))[0][1]) === '{"minKb":1000,"verborgen":false}', 'standaard: dubbel vanaf 1 MB, zonder verborgen bestanden');
 
@@ -84,11 +83,17 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._bs.bak.filter(x => x.samen === 50).length === 1), '50 tegelijk = één regel in de prullenbak');
     ok(await pg.isVisible('#bsr-maanden') && /Geen oude bestanden/.test(await pg.textContent('#bsr-oud')), 'de map is leeg: terug bij de mappen');
 
+    // Leegmaken noemt hoeveel bestanden en hoeveel ruimte, ook van de ene regel met 50
+    await pg.click('#bsr-prul button');
+    ok(await pg.evaluate(() => /^5[0-9] items \([\d,]+ MB\) zijn daarna voorgoed weg/.test($('#modal').textContent.replace(/^.*leegmaken\?/s, '').trim())), 'leegmaken telt elk bestand (' + (await pg.textContent('#modal')).slice(0, 80) + ')');
+    await pg.evaluate(() => closeModal(null));
+
     // De prullenbak: alles samen terug
     await pg.evaluate(() => show('bestandenprul')); await pg.waitForTimeout(120);
     ok(await pg.evaluate(() => /Ruimte vrijmaken: 50 bestanden/.test($('#bsp-lijst').textContent)), 'de prullenbak zegt wat het was');
     await pg.evaluate(() => [...document.querySelectorAll('#bsp-lijst .bs-hoofd')].find(x => /50 bestanden/.test(x.textContent)).click()); await pg.waitForTimeout(80);
     await knop('Terugzetten'); await pg.waitForTimeout(250);
+    ok((await calls('teruglos')).length === 1, 'veel tegelijk terug: niet op de draad van de interface');
     ok(await pg.evaluate(() => Object.keys(Android._bs.fs['0'].kids.Android.kids.media.kids['com.whatsapp'].kids.WhatsApp.kids.Media.kids['WhatsApp Images'].kids).length === 50), 'en alles kan in één keer terug');
 
     // Tools zelf
