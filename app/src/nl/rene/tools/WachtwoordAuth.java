@@ -615,6 +615,7 @@ final class WachtwoordAuth {
         if ("map".equals(fout) || "toegang".equals(fout) || !fout.isEmpty() && System.currentTimeMillis() - vuil > 24 * 3600_000L)
             return tr("Je herstelbestand is niet bijgewerkt", "Your recovery file is not up to date");
         if (!s.getString(WachtwoordHerstelMap.OPZIJ, "").isEmpty()) return tr("Er staat nog een ander herstelbestand in je backup-map", "There is another recovery file in your backup folder");
+        if (s.getBoolean(WachtwoordHerstelMap.HERNOEMD, false)) return tr("Je herstelbestand heeft een andere naam gekregen", "Your recovery file has a new name");
         if (s.getLong(WachtwoordHerstelMap.T, 0) > 0 && !WachtwoordHerstelMap.online(a) && s.getLong(WachtwoordHerstelMap.LOS, 0) == 0)
             return tr("Je herstelbestand staat alleen op deze telefoon", "Your recovery file is only on this phone");
         return "";
@@ -629,7 +630,7 @@ final class WachtwoordAuth {
         String opzij = prefs().getString(WachtwoordHerstelMap.OPZIJ, "");
         if (!goed) {
             if (!opzij.isEmpty()) a.naarRij(a.kaart(p, null), tr("Ander herstelbestand gevonden", "Another recovery file found"), WachtwoordLijst.kort(opzij, 120), () -> anderBestand(opzij));
-            if (prefs().getLong(WachtwoordHerstelMap.T, 0) > 0 && !prefs().getBoolean(WachtwoordHerstelMap.UIT, false))
+            if (prefs().getLong(WachtwoordHerstelMap.T, 0) > 0 && prefs().getString(WachtwoordHerstelMap.UIT, "").isEmpty())
                 a.label(p, tr("Je herstelcodes staan niet meer in deze kluis, bijvoorbeeld na het terugzetten van een oudere back-up. Het herstelbestand in je backup-map is blijven staan, maar wordt niet meer bijgewerkt.",
                         "Your recovery codes are no longer in this vault, for example after restoring an older backup. The recovery file in your backup folder is still there, but is no longer updated."), 14, a.sterkteKleur(0));
             a.label(p, tr("Met herstelcodes kom je bij je eenmalige codes als je telefoon weg of kapot is:", "With recovery codes you can get to your one-time codes if your phone is lost or broken:"), 15, a.ink);
@@ -662,6 +663,7 @@ final class WachtwoordAuth {
                 "Make sure you can reach that folder without this phone: keep the recovery codes of that account on paper too."), 14, a.muted);
         if (!map || !waarom.isEmpty()) a.naarRij(c, tr("Backup-map kiezen", "Choose backup folder"), map ? tr("De map opnieuw kiezen", "Choose the folder again") : tr("Nog geen map", "No folder yet"), this::kiesMap);
         if (!opzij.isEmpty()) a.naarRij(c, tr("Ander herstelbestand gevonden", "Another recovery file found"), WachtwoordLijst.kort(opzij, 120), () -> anderBestand(opzij));
+        if (s.getBoolean(WachtwoordHerstelMap.HERNOEMD, false)) a.naarRij(c, tr("Nieuwe bestandsnaam", "New file name"), tr("Pas de naam op je papier aan", "Change the name on your paper"), this::nieuweNaam);
         a.naarRij(c, tr("Nu bijwerken", "Update now"), tr("Gaat vanzelf na elke wijziging", "Happens by itself after every change"), () -> nuBijwerken(null));
         a.naarRij(c, tr("Ook ergens anders bewaren", "Save a copy elsewhere"), los == 0 ? tr("Bijvoorbeeld op een USB-stick", "For example on a USB stick") : tr("Laatst op ", "Last on ") + a.datum(los), this::bewaarElders);
         c = a.kaart(p, tr("Herstelcodes", "Recovery codes"));
@@ -670,6 +672,15 @@ final class WachtwoordAuth {
         a.naarRij(c, tr("Nieuwe codes maken", "Create new codes"), tr("De oude gelden dan niet meer voor het nieuwe bestand", "The old ones no longer work for the new file"), this::maakCodes);
         a.naarRij(c, tr("Herstelbestand openen", "Open a recovery file"), tr("Accounts uit een bestand terugzetten", "Restore accounts from a file"), this::kiesHerstelbestand);
         a.naarRij(c, tr("Uitzetten", "Turn off"), tr("Codes ongeldig maken en het bestand weghalen", "Invalidate the codes and remove the file"), this::zetUit);
+    }
+
+    /** Twee telefoons met dezelfde backup-map: het bestand van deze telefoon heet nu anders dan op het papier staat. */
+    private void nieuweNaam() {
+        new AlertDialog.Builder(a).setTitle(tr("Nieuwe bestandsnaam", "New file name"))
+                .setMessage(tr("Een andere telefoon bewaart zijn herstelbestand in dezelfde backup-map. Dat van deze telefoon heet nu \"", "Another phone saves its recovery file in the same backup folder. The file of this phone is now called \"")
+                        + WachtwoordHerstelMap.naam(a) + tr("\". Schrijf die naam bij je herstelcodes. De codes zelf blijven gelden.", "\". Write that name next to your recovery codes. The codes themselves stay valid."))
+                .setPositiveButton(tr("Opgeschreven", "Written down"), (d, w) -> { prefs().edit().remove(WachtwoordHerstelMap.HERNOEMD).apply(); herstel(""); })
+                .setNegativeButton(tr("Later", "Later"), null).show();
     }
 
     /** Er stond een herstelbestand met iets wat deze kluis niet heeft: openen, of laten staan. */
@@ -810,8 +821,10 @@ final class WachtwoordAuth {
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Uitzetten", "Turn off"), (d, w) -> {
                     if (!open()) return;
+                    String set = "";
+                    try { set = WachtwoordHerstelMap.set(a.kluis.herstel); } catch (Exception ignored) { }
+                    prefs().edit().putString(WachtwoordHerstelMap.UIT, set).commit();
                     a.kluis.herstel = null;
-                    prefs().edit().putBoolean(WachtwoordHerstelMap.UIT, true).commit();
                     a.opslaan();
                     App.log(app(), "WACHTWOORDEN", "herstelcodes: uitgezet");
                     a.lijst(tr("Herstelcodes staan uit.", "Recovery codes are off."));
