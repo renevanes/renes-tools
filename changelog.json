@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.454",
+    "date": "2026-12-23",
+    "changes": [
+      "Podcasts en radio kunnen doorspelen als er gebeld wordt én tijdens een gesprek, steeds op hetzelfde volume en zonder te pauzeren. Alleen bij het opnemen zet Android zelf het geluid een tel of twee stil. Elke keuze zet je los aan of uit: als het belt, tijdens een gesprek, starten in een gesprek, zelfde volume, bij meldingen en naast andere apps",
+      "Doorspelen bij bellen is altijd in te stellen, ook als er niets speelt: via ⋯ in de speler, het menu van Radio, of Instellingen van Podcasts → Afspelen → Bellen. Je keuze blijft bewaard",
+      "Kun je niet afspelen omdat er gebeld wordt, dan vraagt Tools of het toch moet"
+    ]
+  },
+  {
+    "version": "1.453",
+    "date": "2026-12-23",
+    "changes": [
+      "Bestanden kan nu ruimte vrijmaken: zoek de grootste, dubbele en oude bestanden, kies wat weg mag en zie meteen hoeveel ruimte dat geeft. Van dubbele bestanden blijft er altijd één staan, en alles gaat eerst naar de prullenbak (als die aan staat)."
+    ]
+  },
+  {
     "version": "1.452",
     "date": "2026-12-23",
     "changes": [

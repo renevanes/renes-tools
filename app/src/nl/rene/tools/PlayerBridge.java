@@ -27,6 +27,20 @@ public class PlayerBridge extends PodcastBridge {
     /** Alleen een van de vaste keuzes (0, 15, 20, 30, 60, 120, 180 s); geeft false bij iets anders. */
     @JavascriptInterface public boolean sleepFadeSet(int sec) { return SleepFade.kies(ctx, sec); }
 
+    /** Doorspelen bij bellen en naast andere apps (DoorBellen), voor podcasts en radio samen; altijd in te stellen, ook als er
+     *  niets speelt: {over, gesprek, start, meld, apps, gelijk, pctOver, pctGesprek, procent:[…]}. */
+    @JavascriptInterface public String bellenStaat() { return DoorBellen.staat(ctx); }
+    /** Een of meer van die keuzes veranderen; geldt meteen, ook midden in een oproep. Geeft de nieuwe stand. */
+    @JavascriptInterface public String bellenZet(String json) {
+        try { DoorBellen.zet(ctx, new JSONObject(json)); } catch (Throwable ignored) { }
+        return DoorBellen.staat(ctx);
+    }
+    /** "Nu toch afspelen" terwijl er gebeld wordt, alleen deze keer: src = radio of podcast. */
+    @JavascriptInterface public void bellenToch(String src) {
+        if (Player.RADIO.equals(src)) RadioService.send(ctx, RadioService.RESUME, RadioService.TOCH);
+        else PodcastService.send(ctx, PodcastService.RESUME, PodcastService.TOCH);
+    }
+
     /** Fijner volume met de volumeknoppen (podcasts, radio, voorlezen): {"aan":bool,"fijn":n,"keuzes":[1.25,…,4],"stappen":15,"groot":1,"stapPct":0,"snelPct":7,"snelNa":2,"spelerPct":0,"maxPct":100}. */
     @JavascriptInterface public String fijnVolume() {
         try {

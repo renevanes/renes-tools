@@ -72,7 +72,7 @@ function plEcht(){
     const s = pcSt, e = s.ep || {}, p = s.pod || {}, status = s.status === 'idle' ? 'paused' : s.status;
     return { src, status, playing: status === 'playing' || status === 'connecting', key: e.key, title: e.title || 'Aflevering', sub: p.title || '',
       kind: 'Podcast', from: p.title || 'Podcast', art: pcImg(e.image) || pcImg(p.image), ini: '🎧', pos: +s.pos || 0, dur: +s.dur || 0,
-      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, sleepWacht: +s.sleepWacht || 0, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep, bellen: !!s.bellen,
+      error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: !!s.sleepEnd, sleepWacht: +s.sleepWacht || 0, speed: s.speed || 1, desc: e.desc || '', buffering: !!s.buffering, pod: s.pod, ep: s.ep,
       herhaal: !!s.herhaal, herhaalKeuze: s.herhaalKeuze || null, sleepHerhaal: !!s.sleepHerhaal };
   }
   if (src === 'radio') {
@@ -82,7 +82,7 @@ function plEcht(){
       : song ? [inf.song ? inf.artist : '', st.name].filter(Boolean).join(' · ') : (inf.desc || inf.genre || 'Live');
     const ini = String(st.name || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '♪';
     return { src, status, playing: status === 'playing' || status === 'connecting', key: st.url, title: song || st.name || 'Radio', sub,
-      kind: 'Radio', from: st.name || 'Radio', art: pcImg(st.logo), ini, shift: s.shift, error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: false, station: st, bellen: !!s.bellen };
+      kind: 'Radio', from: st.name || 'Radio', art: pcImg(st.logo), ini, shift: s.shift, error: s.error, sleepAt: +s.sleepAt || 0, sleepEnd: false, station: st };
   }
   return null;
 }
@@ -563,7 +563,7 @@ function plVbSpeel(vanafBegin){
 }
 function plVbMenu(){
   const v = plVb; if (!v) return;
-  const acts = [{ tegels: [plAvondAct(plModel()), plFloatAct()] }, { kop: t('Deze aflevering') }, [v.gekozen ? t('Afspelen vanaf {tijd}', { tijd: fmtClock(v.pos) }) : +v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false), 'play']];
+  const acts = [{ tegels: [plAvondAct(plModel()), plBellenAct(), plFloatAct()] }, { kop: t('Deze aflevering') }, [v.gekozen ? t('Afspelen vanaf {tijd}', { tijd: fmtClock(v.pos) }) : +v.pos > 0 ? 'Verder luisteren' : 'Afspelen', () => plVbSpeel(false), 'play']];
   if (+v.pos > 0) acts.push(['Vanaf het begin', () => plVbSpeel(true), 'rotate-left']);
   acts.push(['Als volgende afspelen', () => { plAddToQueue(v.ep, v.pod, true); }, 'up'], ['Toevoegen aan Hierna', () => plAddToQueue(v.ep, v.pod, false), 'plus']);
   if (v.pod && v.pod.feed && plDoel(plModel(), 'bron')) acts.push(['Naar de podcast', () => { plClose(); pdOpen(v.pod); }, 'headphones']);
@@ -685,27 +685,11 @@ function plMenu(){
   const m = plModel(); if (!m) return;
   if (m.voorbeeld) { plVbMenu(); return; }
   if (m.src === 'podcast') { pcNowMenu(); return; }
-  const acts = [{ tegels: [plAvondAct(m), plBellenAct(m), plFloatAct()] }, { kop: t('Deze zender') }, ['Naar Radio', () => show('radio'), 'radio'], ...(m.station && gdKan() ? [['Radiogids', () => gdOpen(m.station), 'calendar']] : []), ['Zender op startscherm', () => rdPinStation(), 'pin']];
+  const acts = [{ tegels: [plAvondAct(m), plBellenAct(), plFloatAct()] }, { kop: t('Deze zender') }, ['Naar Radio', () => show('radio'), 'radio'], ...(m.station && gdKan() ? [['Radiogids', () => gdOpen(m.station), 'calendar']] : []), ['Zender op startscherm', () => rdPinStation(), 'pin']];
   if (m.shift) acts.push(['Fragment bewaren', () => rdClipMenu(), 'scissors']);
   acts.push(['Stoppen', () => plStop(), 'stop'], { kop: t('Speler') });
   acts.push(plThemaAct(), ['Verder luisteren op startscherm', () => pinTool('player'), 'grid']);
   openSheet(m.from, 'Radio', acts);
-}
-/* Doorspelen als er gebeld wordt (wens van Rene, 30-11-2026): met de hand aan, tot stoppen of pauzeren (DoorBellen) */
-function plBellenAct(m){
-  if (!m || m.cast || m.voorbeeld || !m.playing || (m.src !== 'podcast' && m.src !== 'radio')) return null;
-  const radio = m.src === 'radio';
-  if (typeof (radio ? Android.radioBellen : Android.podBellen) !== 'function') return null; // een oudere app kan het nog niet
-  const aan = !!m.bellen;
-  return [t('Doorspelen bij bellen'), () => { if (plBellen(radio, !aan)) plMenuOpnieuw(); }, 'phone', { aan, stand: aan ? t('Aan') : t('Uit') }];
-}
-function plBellen(radio, aan){
-  const e = radio ? Android.radioBellen(aan) : Android.podBellen(aan);
-  if (e) { toast(e); return false; }
-  if (radio) rdState.bellen = aan; else pcSt.bellen = aan;
-  toast(aan ? 'Speelt door als het belt. Neem je op, dan pauzeert hij.' : 'Pauzeert weer als er gebeld wordt');
-  plRender();
-  return true;
 }
 /* Zwevende speler boven andere apps */
 function plFloatAct(){

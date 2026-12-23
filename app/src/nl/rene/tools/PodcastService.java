@@ -42,7 +42,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     static final String CHANNEL = "podcast";
     static final int NOTIF_ID = 4501;
     static final String PLAY = "play", PAUSE = "pause", RESUME = "resume", STOP = "stop", SEEK = "seek", SKIP = "skip", SPEED = "speed",
-            SLEEP = "sleep", SLEEP_ADD = "sleepAdd", YIELD = "yield", HANDOFF = "handoff", TERUG = "terug", BELLEN = "bellen",
+            SLEEP = "sleep", SLEEP_ADD = "sleepAdd", YIELD = "yield", HANDOFF = "handoff", TERUG = "terug", TOCH = "toch",
             HERHAAL = "herhaal", SLEEP_HERHAAL = "sleepHerhaal",
             LOS = "los"; // stoppen van buiten de app (melding weggeveegd, Stoppen in de melding, Android): de aflevering blijft klaarstaan
     // STOP vergeet ook de laatste aflevering ("last"): alleen voor ✕ en Stoppen in de app (PodcastBridge.podStop)
@@ -194,7 +194,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try {
             JSONObject o = new JSONObject().put("status", status).put("pos", pos).put("dur", dur).put("speed", speed)
                     .put("sleepAt", sleepAt).put("sleepEnd", sleepEnd).put("sleepWacht", wacht()).put("buffering", buffering && "playing".equals(status))
-                    .put("bellen", bellen).put("herhaal", PodcastHerhaal.bij(keyVan(ep))).put("herhaalKeuze", PodcastHerhaal.json()).put("sleepHerhaal", sleepHerhaal).put("speedEigen", speedEigen).put("spoelTerug", spoelT).put("spoelVooruit", spoelV);
+                    .put("belVraag", belVraag()).put("herhaal", PodcastHerhaal.bij(keyVan(ep))).put("herhaalKeuze", PodcastHerhaal.json()).put("sleepHerhaal", sleepHerhaal).put("speedEigen", speedEigen).put("spoelTerug", spoelT).put("spoelVooruit", spoelV);
             if (ep != null) o.put("ep", new JSONObject(ep));
             if (pod != null) o.put("pod", new JSONObject(pod));
             if (error != null) o.put("error", error);
@@ -282,7 +282,6 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         NET.execute(PodcastUrl::laad);
         fv = new FijnVolume(this, g -> setVolume(vol), () -> "playing".equals(status));
         bel = new DoorBellen(this, am, h, new BelDoel(this));
-        bellen = false;
         fv.koppel(session);
         noisy = new NoisyReceiver();
         IntentFilter f = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
@@ -359,6 +358,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 break;
             }
             case RESUME:
+                if (TOCH.equals(x) && bel != null) bel.toch(); // er wordt gebeld en Rene wil het toch
                 stall.reconnects = 0; // Rene kiest zelf weer Afspelen (bijv. na "blijft haperen"): opnieuw proberen mag
                 if (zachtBeginnen()) meldKort("zacht");
                 if (player != null && prepared) { if (!"playing".equals(status)) { naPauzeTerug(); play(); } }
@@ -382,7 +382,6 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 if (zelf) { PodcastWakker.teken(this); langKlaar(); saveNow(true, false); } // zelf gepauzeerd: wakker, de lange beurt is afgelopen, en de drempel telt (de download blijft: hervatten kan)
                 break;
             }
-            case BELLEN: belZet("1".equals(x)); break;
             case HERHAAL: update(); break; // de keuze staat al in PodcastHerhaal (de brug zet hem meteen)
             case SLEEP_HERHAAL: sleepHerhaal = "1".equals(x) && !sleepEnd; update(); break;
             case HANDOFF: // de Chromecast neemt het over: plek bewaren, dan helemaal los (de Chromecast bewaart verder)
@@ -504,7 +503,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         dur = e.optLong("dur") * 1000L;
         laadStukken(e);
         if (!foreground) startFg(); // eerst voorgrond: Android 15+ geeft anders geen audiofocus vanaf de achtergrond
-        if (!focusOk()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; releaseAutoWake(); releaseWifi(); update(); detach(); return; }
+        if (!focusOk()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; if (pauzeOp > 0) pauzeOp = System.currentTimeMillis(); releaseAutoWake(); releaseWifi(); update(); detach(); return; }
         status = "connecting";
         session.setActive(true);
         update();
@@ -536,7 +535,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
             MediaPlayer p = new MediaPlayer();
             player = p;
             prepared = false;
-            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(DoorBellen.GEBRUIK).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             p.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
             gelijkToepassen(); // Volume gelijk houden: aan de audiosessie van deze speler, vóór het laden
             java.util.Map<String, String> hdr = new java.util.HashMap<>();
@@ -632,7 +631,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         MediaPlayer p = player;
         if (p == null || !prepared) return;
         if (!foreground) startFg(); // eerst voorgrond (zie begin)
-        if (!focusOk()) { error = "Geluid is nu in gebruik"; pause(false); return; }
+        if (!focusOk()) { error = "Geluid is nu in gebruik"; pause(resumeOnFocus); return; } // wachtte hij al op het geluid, dan blijft hij dat doen
         afKey = null; // speelt weer: de plek telt weer gewoon (en bij het einde of de volgende pauze opnieuw de drempel)
         pauzeOp = 0;
         h.removeCallbacks(idleRun);
@@ -640,6 +639,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try { p.start(); applySpeed(); } catch (Exception e) { onError("Afspelen lukt niet"); return; }
         releaseAutoWake(); // de speler houdt de telefoon nu zelf wakker
         resumeOnFocus = false;
+        error = null;
         status = "playing";
         PodcastWakker.speelt(this); // vóór speelde: na een lange pauze een nieuwe beurt (misschien gemist)
         PodcastZacht.speelde(this);
@@ -671,7 +671,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** v = slaaptimer en einde (targetVolume); daarbovenop het fijne volume van de knoppen (FijnVolume). */
     private void setVolume(float v) {
         vol = v;
-        float g = v * (fv == null ? 1f : fv.gain());
+        float g = eigenVolume();
         // Met Volume gelijk houden: het eigen volume ná de gelijkmaker (anders trekt die het weer gelijk), de speler zelf op vol
         android.media.audiofx.AudioEffect fx = gelijkFx;
         PodcastGelijk.Waarden w = gelijkW;
@@ -689,62 +689,48 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         }
         MediaPlayer p = player; if (p != null) try { p.setVolume(g, g); } catch (Exception ignored) { }
     }
+    /** Slaaptimer en einde × fijn volume × zachter bij bellen. */
+    private float eigenVolume() { return vol * (fv == null ? 1f : fv.gain()) * (bel == null ? 1f : bel.factor()); }
     /** Het eigen volume dat nu na de gelijkmaker staat (dB), NaN = (nog) niet gezet. */
     private float gelijkNaDb = Float.NaN;
     private float vol = 1f;
     private FijnVolume fv;
 
-    /** Doorspelen als er gebeld wordt (menu ⋯ van de speler; tot Rene stopt of pauzeert). */
+    /** Doorspelen bij bellen en naast andere apps (de keuzes staan in DoorBellen.Keuze). */
     private DoorBellen bel;
-    static volatile boolean bellen;
 
     static final class BelDoel implements DoorBellen.Doel {
         private final PodcastService s;
         BelDoel(PodcastService s) { this.s = s; }
-        @Override public void pauzeer() { if ("playing".equals(status) || "connecting".equals(status)) s.pause(true); }
+        @Override public boolean speelt() { return "playing".equals(status) || "connecting".equals(status); }
+        @Override public boolean wacht() { return s.resumeOnFocus && "paused".equals(status); }
+        @Override public void pauzeer() { if (speelt()) s.pause(true); }
+        @Override public void verder() { s.naFocus(); }
         @Override public boolean hervat() {
-            if (!s.resumeOnFocus || !"paused".equals(status)) return true; // al verder (of zelf gepauzeerd): niets te doen
+            if (!wacht()) return true; // al verder (of zelf gepauzeerd): niets te doen
             if (!s.requestFocus()) return false; // het geluid is nog niet vrij: straks opnieuw
             s.naFocus();
             return true;
         }
         @Override public void geenBel(boolean permanent) {
-            if ("playing".equals(status) || "connecting".equals(status)) s.pause(!permanent);
-            else if (permanent && s.resumeOnFocus && "paused".equals(status)) { s.resumeOnFocus = false; s.pause(false); } // na het gesprek bleef het geluid bezet: gewoon gepauzeerd
+            if (speelt()) { s.pause(!permanent); if (permanent) s.langKlaar(); }
+            else if (permanent && wacht()) s.pause(false); // het geluid bleef bezet: gewoon gepauzeerd
         }
-        @Override public void klaar(boolean permanent) {
-            // Helemaal kwijt: het geluid weer vragen, zodat de speler hoort als een andere app het wil. Even kwijt: Android
-            // geeft het vanzelf terug (de oproep houdt het nog even vast; nu vragen zou mislukken)
-            if (permanent && "playing".equals(status) && !s.requestFocus()) s.pause(false);
-        }
-        @Override public void herstart() { s.belHerstart(); }
+        @Override public boolean vraag() { return s.requestFocus(); }
+        @Override public void volume() { s.setVolume(s.vol); }
+        @Override public void knoppen() { if (s.fv != null) s.fv.kijk(); }
     }
 
-    /** Doorspelen bij bellen aan of uit. Uit terwijl er een oproep gevolgd wordt: alsnog doen wat de speler altijd doet. */
-    private void belZet(boolean aan) {
-        if (bel == null) return;
-        if (aan) bel.zet("playing".equals(status) || "connecting".equals(status) || resumeOnFocus);
-        else {
-            DoorBellen.Volg v = bel.uit();
-            if (v != null && !v.gepauzeerd && ("playing".equals(status) || "connecting".equals(status))) pause(!v.permanent);
-        }
-        bellen = bel.aan();
-        update();
-    }
+    /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */
+    void belGewijzigd() { if (bel != null) bel.gewijzigd(); }
 
-    /** Het gaat over: opnieuw beginnen op dezelfde plek (een speler die doorspeelt zet Android 12+ op stil). */
-    private void belHerstart() {
-        if (!"playing".equals(status) || player == null || !prepared) return;
-        long at = curPos();
-        if (dur > 0 && at > dur - 6000) return; // bijna af: niet opnieuw beginnen (dan zou hij vooraan of eerder beginnen)
-        begin(at);
-        startGemeld = true; // geen extra logregel: het tijdstip zou een oproep verraden
-    }
+    /** Wanneer afspelen niet mocht omdat er gebeld wordt (0 = niet); de interface vraagt dan of het toch moet. */
+    private static long belVraag() { PodcastService s = inst; DoorBellen b = s == null ? null : s.bel; return b == null ? 0 : b.geweigerd; }
 
-    /** Het geluid vragen, behalve als er een oproep gevolgd wordt (dan mislukt het of het stoort de oproep). */
-    private boolean focusOk() { return (bel != null && bel.volgt()) || requestFocus(); }
+    /** Mag het afspelen beginnen of doorgaan: het geluid vragen, behalve als het tijdens een oproep doorspeelt. */
+    private boolean focusOk() { return bel == null ? requestFocus() : bel.start(); }
 
-    private void belUit() { if (bel != null) bel.uit(); bellen = false; }
+    private void belLos() { if (bel != null) bel.los(); }
 
     /** byFocus = door een gesprek of ander geluid (dan straks vanzelf verder). */
     private void pause(boolean byFocus) {
@@ -765,7 +751,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         h.removeCallbacks(tickRun);
         update();
         if (!byFocus) {
-            belUit(); // gepauzeerd (door Rene, de slaaptimer of een andere app): weer gewoon pauzeren bij bellen
+            belLos(); // gepauzeerd (door Rene, de slaaptimer of een andere app): niets meer te volgen
             abandonFocus();
             // Nog een tijdje op de voorgrond blijven: dan blijven de knoppen op het vergrendelscherm werken
             h.removeCallbacks(idleRun); h.postDelayed(idleRun, PAUSE_KEEP_MS);
@@ -807,7 +793,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Na een pauze een paar seconden terug, als dat zo ingesteld is (PodcastEigen.naPauze). */
     private long naPauze(long p, long sindsMs) { return sindsMs <= 0 ? p : PodcastEigen.naPauze(p, sindsMs, PodcastOverslaan.lees(this)); }
     private long pauzeSinds() { return pauzeOp > 0 ? System.currentTimeMillis() - pauzeOp : 0; }
-    private void naPauzeTerug() { long p = curPos(), naar = naPauze(p, pauzeSinds()); if (naar < p) seekTo(naar); }
+    private void naPauzeTerug() { long p = curPos(), naar = naPauze(p, pauzeSinds()); if (naar < p) { seekTo(naar); pauzeOp = System.currentTimeMillis(); } } // één keer terug, ook als Android het geluid nog weigert
 
     /** De plek: tijdens een sprong de plek waar hij heen gaat (zo telt nog eens 15 s terug vanaf daar). */
     private long curPos() {
@@ -974,7 +960,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
 
     /** Afgelopen en er komt niets meer: loslaten (bij een slaaptimer ook de melding weg). */
     private void endedDone() {
-        belUit();
+        belLos();
         boolean wasSleep = sleepEnd || sleepAt > 0;
         sleepEnd = false; sleepAt = 0; sleepHerhaal = false;
         if (wasSleep) slaapKlaar();
@@ -1034,6 +1020,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         releaseAutoWake();
         status = "error";
         error = msg;
+        belLos();
         releaseWifi();
         abandonFocus();
         update();
@@ -1192,7 +1179,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (p == null) return;
         try {
             int sessie = p.getAudioSessionId();
-            float db = PodcastGelijk.naDb(vol * (fv == null ? 1f : fv.gain()));
+            float db = PodcastGelijk.naDb(eigenVolume());
             if (gelijkFx != null && gelijkSessie == sessie) PodcastGelijkEffect.zet(gelijkFx, w, db);
             else { gelijkWeg(); gelijkFx = PodcastGelijkEffect.maak(sessie, w, db); gelijkSessie = sessie; }
             gelijkNaDb = db;
@@ -1210,7 +1197,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
 
     /** Het eigen volume in de speler zelf zetten (vóór het effect weggaat). */
     private void spelerVolumeZonderEffect() {
-        float g = vol * (fv == null ? 1f : fv.gain());
+        float g = eigenVolume();
         MediaPlayer p = player; if (p != null && gelijkFx != null) try { p.setVolume(g, g); } catch (Throwable ignored) { }
     }
 
@@ -1258,12 +1245,14 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     @Override
     public void onAudioFocusChange(int change) {
         boolean speelt = "playing".equals(status) || "connecting".equals(status);
-        // Doorspelen bij bellen: DoorBellen volgt de oproep (niet bij "even zachter": dat is geen oproep)
+        // Doorspelen bij bellen of naast een andere app: DoorBellen volgt het
+        if (speelt && bel != null && change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && bel.negeerZachter()) return;
         int b = speelt && bel != null && (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
                 ? bel.verlies(change == AudioManager.AUDIOFOCUS_LOSS) : DoorBellen.NEE;
         if (b == DoorBellen.SPEEL_DOOR) return;
-        if (b == DoorBellen.PAUZE) { pause(true); return; } // al in gesprek: pauzeren, daarna verder
+        if (b == DoorBellen.PAUZE) { pause(true); return; } // mag niet door tijdens deze oproep: pauzeren, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
+            if (!speelt && bel != null && bel.blijftWachten()) return; // gepauzeerd voor een oproep: daarna gewoon verder
             if (speelt || resumeOnFocus) { pause(false); langKlaar(); } // een andere app neemt het geluid over: de beurt is voorbij
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
             if ("playing".equals(status)) pause(true);
@@ -1395,13 +1384,13 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     }
 
     private void stopAll() {
-        belUit();
         if ("playing".equals(status)) PodcastZacht.speelde(this);
         volumeVerslag(this);
         saveNow();
         releaseAutoWake();
         h.removeCallbacksAndMessages(null);
         release(); prepared = false;
+        if (bel != null) bel.stop(); // na het loslaten: niet nog even op vol volume
         releaseWifi();
         abandonFocus();
         if (!"ended".equals(status)) status = "stopped";
@@ -1418,7 +1407,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     public void onDestroy() {
         saveNow();
         try { langKlaar(); } catch (Throwable ignored) { }
-        if (inst == this) { inst = null; bellen = false; }
+        if (inst == this) inst = null;
         h.removeCallbacksAndMessages(null);
         releaseAutoWake();
         release();

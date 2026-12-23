@@ -196,6 +196,7 @@ script/57-herstel.js
 script/38b-spotify-podcasts.js
 script/39-speler.js
 script/39b-speler-indeling.js
+script/39c-bellen.js
 script/40-spotify.js
 script/41-vpn.js
 script/42-locatie.js

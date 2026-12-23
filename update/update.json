@@ -1,15 +1,31 @@
 {
   "app": "Tools",
-  "versionName": "1.452",
-  "versionCode": 453,
-  "nativeLevel": 379,
+  "versionName": "1.454",
+  "versionCode": 455,
+  "nativeLevel": 381,
   "web": "index.html",
-  "webSha256": "2197ef713da529dcda85aaad539c316549c573021dc0cdc256274f416eb54aa6",
+  "webSha256": "9d9303ca966751ae37506dc466cac3ff182df23275531a0d727f2fe97e374e1e",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "58464e4443bb6bbedbe98edfb901d11c1cecbc8577fd6d929aecb0c9fefc98a1",
+  "apkSha256": "d75e5b589ed08de9ce5ec840090d6bd870e779d9d386ddd53c193e3464b8aa98",
   "apkBytes": 34726565,
   "changelog": [
+    {
+      "version": "1.454",
+      "date": "2026-12-23",
+      "changes": [
+        "Podcasts en radio kunnen doorspelen als er gebeld wordt én tijdens een gesprek, steeds op hetzelfde volume en zonder te pauzeren. Alleen bij het opnemen zet Android zelf het geluid een tel of twee stil. Elke keuze zet je los aan of uit: als het belt, tijdens een gesprek, starten in een gesprek, zelfde volume, bij meldingen en naast andere apps",
+        "Doorspelen bij bellen is altijd in te stellen, ook als er niets speelt: via ⋯ in de speler, het menu van Radio, of Instellingen van Podcasts → Afspelen → Bellen. Je keuze blijft bewaard",
+        "Kun je niet afspelen omdat er gebeld wordt, dan vraagt Tools of het toch moet"
+      ]
+    },
+    {
+      "version": "1.453",
+      "date": "2026-12-23",
+      "changes": [
+        "Bestanden kan nu ruimte vrijmaken: zoek de grootste, dubbele en oude bestanden, kies wat weg mag en zie meteen hoeveel ruimte dat geeft. Van dubbele bestanden blijft er altijd één staan, en alles gaat eerst naar de prullenbak (als die aan staat)."
+      ]
+    },
     {
       "version": "1.452",
       "date": "2026-12-23",
@@ -147,22 +163,8 @@
       "changes": [
         "Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit."
       ]
-    },
-    {
-      "version": "1.434",
-      "date": "2026-12-21",
-      "changes": [
-        "Volumeknoppen bij podcasts reageren nu bij elke druk: met Volume gelijk houden aan trok de gelijkmaker een klein stapje weer gelijk, daarom leek het volume soms niet te veranderen. Elke druk komt nu ook kort in het foutlogboek."
-      ]
-    },
-    {
-      "version": "1.433",
-      "date": "2026-12-21",
-      "changes": [
-        "Onder de motorkap: inloggen in de browser en het plannen op een vast moment zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-453-58464e4443bb.apk",
-  "webSig2": "SvMXjUSp/WQdoTWhB5VqOlgOZXLlr+kMSa43s3afXAFtNd+DfVpYZgOQYkzdGut8Z7kPvkQew2ch+GUovrvQERV4MIHvDEtiEMlXvBF9MYRghwb6+bFtGJ3oakT9ryre+GVEwdoRjaX7SMtS8NJISXeTqIJBBmfo7LBarezg/aQ1gRH6E6jGWxMUVusfWzwXkI+e8/WNtKjRWQnjXRDff0VpMI6FcPLLRvfeFqyVKL0jHtNbr3aiIm1017TVPSpn68gI8CX5tVCroJ3bgkajzbcVx5QQThUhTQJfg5zkj/kO1Zy8FLmxVqd7n4E08MpYu0lvmaK9Ef0S5MccyFFOrzFivjcr/nJnB3IdnY8ukO/hc9RY+hxed38NE5VBKA3j2ceQ72wLdEiOPD1+mCHZuSdYjN1qj+D2ENm6JOptjN6xxMRSK5HnD0tGz+ktYOThV2iFtlBbQxf8qtZYJBOUewmFDhIewOHYReqQRXZBgxSAZJbQZi+eisMSWlJf7Xem"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-455-d75e5b589ed0.apk",
+  "webSig2": "OvC16dSHPk1R8WstyA4erG2OiwJrRmerO4dVuB8goDCBp9RJ8/3M27ZFvGM3K1ezQqqQtbHwEPDNJ7KU02rPkqlBwLJ39znaQw7qX50rjD2GpMqu3xfgLkDAczM5grflA2rUyJNCNv59Mk95DtxdjiG5giS4Cie/UtsVnjGnlhwqTTcYH18EQ0GK/s0ZyIoQImpzTPiscR+fLrGMVJw4xL26BtJHrXOnokCFSf8UlCTp5UDkfd7hB9N8CInTEyqhbpF0n/UjTSM+blnBmo63JvmjoYFOEymQqQm4hEkotQ8SZ/Momga5gQdZOUofeFCOFg9rh4S2v8DOfHt2g/sMvJmlGk8+aSGLpJKR8jc1lC0bvu3uXO6Ee2zeQfGMuhn6AUaAShj6OWDR+nzy9ipvUrvOsnmUxPZtaoyB45K46xvnpvACTSNduec2WNm71GO9mjmiRdT/lvS9ggkM9OADovC/oXQIzvEtqSRz+QNp4Tq26Swpgb6lM+8fLkcAEuNg"
 }

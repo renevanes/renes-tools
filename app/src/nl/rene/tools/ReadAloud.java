@@ -55,6 +55,8 @@ final class ReadAloud {
     /** Een zin bleef in de native spraakmotor hangen: die draad is niet te stoppen, dus tot een herstart geen voorlezen. */
     static volatile boolean wedged;
     static volatile Job current;
+    /** Leest nu voor (of gaat dat doen), niet gepauzeerd. */
+    static boolean klinkt(){Job j=current;return j!=null&&!j.cancelled&&!j.paused;}
     interface Sink{void event(JSONObject event);}
     static final class Job {
         final Context context;volatile WeakReference<MainActivity> activity;volatile String owner;final String request,source,book;volatile Sink sink;

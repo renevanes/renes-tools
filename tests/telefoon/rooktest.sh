@@ -366,6 +366,8 @@ stap "$n-terug" ja -n "$PKG/$LAUNCHER" -a android.intent.action.MAIN -c android.
 # De speler: starttijd van een aflevering en de volumeknoppen met het scherm uit en op slot. Alleen vastleggen, als
 # laatste (het vergrendelt de emulator): een fout hier laat de test niet falen.
 if [ "$LAATSTE" = ja ]; then
+  echo "== bellen"
+  timeout 240 bash "$(dirname "$ZELF")/bellen.sh" "$PKG" "$UIT" "$METINGEN" || echo "bellen: niet afgemaakt" >> "$METINGEN"
   echo "== speler"
   timeout 300 bash "$(dirname "$ZELF")/speler.sh" "$PKG" "$UIT" "$METINGEN" || echo "speler: niet afgemaakt" >> "$METINGEN"
 fi

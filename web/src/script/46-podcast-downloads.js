@@ -153,6 +153,7 @@ function psRender(){
   if (typeof psEigenRender === 'function') { psEigenRender(); pwlRender(); psSltRender(); }
   if (typeof hhRender === 'function') hhRender();
   if (typeof psAvmRender === 'function') psAvmRender();
+  psBelRender();
   psDlStand();
   psAboRender();
   if (typeof pwRender === 'function') pwRender();
@@ -176,7 +177,7 @@ function psHubRender(n, pr){
   if (typeof piSamen === 'function') zet('#ps-sum-indeling', piSamen());
   const inst = typeof pkInst === 'function' ? pkInst() : null;
   zet('#ps-sum-spelen', [psNaSamen(na, inst || {}),
-    inst && 'spoelTerug' in inst ? t('Spoelen {terug} s terug, {vooruit} s vooruit', { terug: +inst.spoelTerug || 15, vooruit: +inst.spoelVooruit || 30 }) : ''].filter(Boolean).join(' · '));
+    inst && 'spoelTerug' in inst ? t('Spoelen {terug} s terug, {vooruit} s vooruit', { terug: +inst.spoelTerug || 15, vooruit: +inst.spoelVooruit || 30 }) : '', belAan() ? t('Bij bellen: {stand}', { stand: belSamen().toLowerCase() }) : ''].filter(Boolean).join(' · '));
   $('#ps-r-reclame').hidden = verborgen('#ps-ov');
   if (inst) {
     const tel = psOvTelNu || psOvTel(inst);
