@@ -135,7 +135,7 @@ final class Afsluiting {
         return rest.matches(":[\\w.]{1,40}") ? " proces " + rest : "";
     }
 
-    private static final Pattern ONDERREDEN = Pattern.compile("\\bsubreason=\\d{1,4} \\(([A-Z][A-Z _]{1,40})\\)");
+    private static final Pattern ONDERREDEN = Pattern.compile("\\bsubreason=\\d{1,4} \\(([A-Z][A-Z _]{1,60})\\)");
 
     /**
      * Wat Android zelf bij het stoppen schreef, zoals "too many cached" of "remove task": de onderreden (die staat alleen in
@@ -151,7 +151,7 @@ final class Afsluiting {
     private static String woorden(String s) {
         if (s == null) return "";
         StringBuilder b = new StringBuilder();
-        for (String w : (s.length() > 300 ? s.substring(0, 300) : s).trim().split("[\\s_]+")) {
+        for (String w : (s.length() > 300 ? s.substring(0, 300) : s).trim().split("[\\s_\\[\\]]+")) {
             if (!w.matches("[A-Za-z]{2,20}")) continue;
             if (b.length() + w.length() > 60) break;
             if (b.length() > 0) b.append(' ');

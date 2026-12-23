@@ -15,12 +15,13 @@ const { chromium } = require('playwright');
       const s = (l, zelden, pct) => { const r = bkStap(l, 1, !!zelden, pct || 3); return r && [r.i, r.van, r.naar]; };
       return { gewoon: s([1399, 1399, 1399, 1599, 1599]), eenNa: s([1399, 1399, 1399, 1399, 1599]), teKort: s([1399, 1399, 1599]), eenmalig: s([8950, 8950, 8950, 8950, 24000]),
         terug: s([1399, 1399, 1599, 1399, 1399]), cent: s([1000, 1000, 1000, 1040, 1040]), klein: s([50000, 50000, 50000, 51000, 51000]), kleinWel: s([50000, 50000, 50000, 51000, 51000], false, 1),
-        wisselt: s([4000, 5200, 4100, 5300, 4300, 5600, 5700]), tweemaal: s([1000, 1000, 1200, 1200, 1400, 1400]), jaar: s([6000, 6900], true), toeval: s([2000, 9000, 30000], true), los: s([2000, 9000, 30000, 31000], true), eersteAnders: s([2000, 9000, 9100], true),
+        wisselt: s([4000, 5200, 4100, 5300, 4300, 5600, 5700]), tweemaal: s([1000, 1000, 1200, 1200, 1400, 1400]), jaar: s([6000, 6900], true), toeval: s([2000, 9000, 30000], true), los: s([2000, 9000, 30000, 31000], true), eersteAnders: s([2000, 9000, 9100], true), water: s([4800, 4100, 5500], true), waterVast: s([4800, 4850, 5500], true),
+        kort: s([10000, 10000, 10000, 10000, 10000, 10000, 12500, 12500, 12500, 14000, 14000]),
         tegoed: bkStap([1399, 1399, 1399, 1399, 1399, 900], -1, false, 1, 10), gelijk: s([1, 1, 1, 1]),
         omlaag: (r => r && [r.i, r.van, r.naar])(bkStap([2500, 2500, 2500, 1500, 1500], -1, false, 3)) };
     });
     const verwacht = { gewoon: [3, 1399, 1599], eenNa: [4, 1399, 1599], teKort: null, eenmalig: null, terug: null, cent: null, klein: null, kleinWel: [3, 50000, 51000],
-      wisselt: null, tweemaal: [4, 1200, 1400], jaar: [1, 6000, 6900], toeval: null, los: null, eersteAnders: null, tegoed: null, gelijk: null, omlaag: [3, 2500, 1500] };
+      wisselt: null, tweemaal: [4, 1200, 1400], jaar: [1, 6000, 6900], toeval: null, los: null, eersteAnders: null, water: null, waterVast: [2, 4850, 5500], kort: [9, 12500, 14000], tegoed: null, gelijk: null, omlaag: [3, 2500, 1500] };
     for (const k of Object.keys(verwacht)) ok(JSON.stringify(stap[k]) === JSON.stringify(verwacht[k]), 'stap ' + k + ': ' + JSON.stringify(stap[k]));
 
     // Afschriften van twee jaar
@@ -42,6 +43,11 @@ const { chromium } = require('playwright');
       for (let i = 0; i < 20; i++) add(mnd[i] + '-22', 500 + i, 'Dienst nummer ' + 'abcdefghijklmnopqrst'[i]); // losse boekingen
       for (const [d, a] of [['2026-03-20', 2000], ['2026-06-18', 9000], ['2026-09-18', 30000]]) add(d, a, 'Warenhuis Voorbeeld'); // toeval, geen kwartaallast
       for (const m of mnd) add(m + '-02', m >= '2026-05' ? 102900 : 100000, 'Parkeerplaats Voorbeeld');  // 2,9% erbij: onder de drempel van 3%
+      // Twee prijswijzigingen kort na elkaar: altijd wat het nu kost
+      const reeks = (cp, l) => l.forEach((a, i) => add(mnd[mnd.length - l.length + i] + '-16', a, cp)), x = (n, a) => Array(n).fill(a);
+      reeks('Kliniek Omlaag', [...x(12, 15000), ...x(3, 19000), ...x(3, 17000)]);
+      reeks('Kliniek Twee', [...x(8, 10000), ...x(3, 12500), ...x(2, 14000)]);
+      reeks('Kliniek Vijf', [...x(8, 10000), ...x(3, 12500), ...x(5, 14000)]);
       Android._bank.data = { v: 1, rev: 1, tx, imports: [], rek: { [acc]: { soort: 'prive' } } };
     });
     await pg.click('#tile-bank'); await pg.waitForTimeout(150); await pg.click('#ts-open');
@@ -55,6 +61,12 @@ const { chromium } = require('playwright');
     ok(!Object.keys(v).some(k => /ALBERT/.test(k)), 'boodschappen zijn geen vaste last');
     ok(!v['Warenhuis Voorbeeld'], 'drie losse bedragen om de drie maanden: geen vaste last');
     ok(v['Parkeerplaats Voorbeeld'].bedrag === 102900 && !v['Parkeerplaats Voorbeeld'].duurder, 'kleine verhoging: wel het bedrag van nu, niet als duurder');
+    const nu = k => v[k] && [v[k].bedrag, v[k].duurder && v[k].duurder.van, v[k].duurder && v[k].duurder.naar].join();
+    ok(nu('Kliniek Omlaag') === '17000,15000,17000' && nu('Kliniek Twee') === '14000,12500,14000' && nu('Kliniek Vijf') === '14000,12500,14000', 'twee wijzigingen: ' + ['Omlaag', 'Twee', 'Vijf'].map(k => nu('Kliniek ' + k)));
+    const tien = await pg.evaluate(() => { const f = bkVastInst, s = bk.store.tx, l = [2963, 2963, 2963, 2963, 2963, 2963, 2963, 2963, 3704, 3704, 3704, 4000, 4000]; bk.store.tx = l.map((a, i) => ({ id: 'q' + i, acc: s[0].acc, d: rgDayAdd('2026-10-16', (i - 12) * 30), a: -a, cp: 'Tien', ci: '', ds: '' })); window.bkVastInst = () => ({ pct: 10, dagen: 30 }); const r = bkTerugkerend()[0]; window.bkVastInst = f; bk.store.tx = s; return [r.bedrag, r.duurder.van, r.duurder.naar]; });
+    ok(tien.join() === '4000,2963,4000', 'bij 10%: van en naar kloppen met elkaar: ' + tien);
+    // Alleen voor dit stukje; de rest van de test gaat over de andere vaste lasten
+    await pg.evaluate(() => { bk.store.tx = bk.store.tx.filter(t => !t.cp.startsWith('Kliniek')); bkRender(); });
     const nieuws = await pg.evaluate(() => bkVastNieuws(bkTerugkerend()).map(x => x.wat.map(w => w.soort).join('+') + ':' + x.v.naam));
     ok(JSON.stringify(nieuws) === JSON.stringify(['duurder:Filmdienst <b>Plus</b>', 'duurder+komt:Domeinhuis Voorbeeld', 'komt:Waterbedrijf Voorbeeld', 'nieuw:Muziekdienst Nieuw']) , 'veranderingen in volgorde: ' + JSON.stringify(nieuws));
 

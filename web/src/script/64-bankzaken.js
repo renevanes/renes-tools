@@ -301,7 +301,7 @@ function bkLaad(){
 }
 /** Alles uit het geheugen en van het scherm. */
 function bkVergeet(){
-  bk.store = null; bk.catCache.clear(); bk.eigen = new Set(); bk.voorstellen = null; bk.aiTekst = ''; bkAlleenWeg(); bkPagNul();
+  bk.store = null; bk.catCache.clear(); bk.eigen = new Set(); bk.geimporteerd = new Set(); bk.voorstellen = null; bk.aiTekst = ''; bkAlleenWeg(); bkPagNul();
   for (const id of ['#bk-overzicht', '#bk-alleen', '#bk-lijst', '#bk-regels', '#bk-budgetten', '#bk-rekeningen', '#bk-imports', '#bk-ai-cat-uit', '#bk-ai-uit']) { const e = $(id); if (e) e.replaceChildren(); }
   for (const id of ['#bk-rek', '#bk-cat']) { const e = $(id); if (e) e.replaceChildren(); }
   for (const id of ['#bk-lijst-telling', '#bk-periode-txt', '#bk-ai-status', '#bk-zonder', '#bk-tijd', '#bk-uitleg']) { const e = $(id); if (e) e.textContent = ''; }

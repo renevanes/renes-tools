@@ -18,8 +18,8 @@ function bkVastInst(){
 const bkVastDeel = a => { const m = bkMediaan(a); return a.filter(b => Math.abs(b - m) <= m * 0.15 + 100).length / a.length; }; // welk deel ongeveer gelijk is
 /** Waar het bedrag (centen, op volgorde van datum) voor het laatst blijvend omhoog (teken 1) of omlaag (-1) ging:
  *  {i, van, naar}, of null. Blijvend = elke betaling sindsdien ligt duidelijk verder dan de (hooguit zes) betalingen
- *  ervoor. Wisselt een bedrag altijd al wat, dan moet het verschil groter zijn dan die wisselingen; ligt het ervoor of
- *  erna door elkaar, dan is het geen prijs. min = het kleinste verschil in centen. */
+ *  ervoor. Wisselt een bedrag altijd al wat, dan moet het verschil groter zijn dan die wisselingen; ligt het vlak
+ *  ervoor of erna door elkaar, dan is het geen prijs. min = het kleinste verschil in centen. */
 function bkStap(bedragen, teken, zelden, pct, min){
   const n = bedragen.length;
   for (let i = n - 1; i >= 1; i--) {
@@ -31,9 +31,11 @@ function bkStap(bedragen, teken, zelden, pct, min){
     if (Math.min(...na.map(b => b * teken)) < Math.max(...voor.map(b => b * teken)) + drempel) continue;
     // Eén betaling na de stap is pas genoeg omhoog, en als het bedrag altijd vast was (of zelden betaald wordt)
     if (na.length < 2 && (teken < 0 || !zelden && !(voor.length >= 4 && voor.every(b => Math.abs(b - van) <= van * 0.01)))) continue;
+    // Een rekening per kwartaal of jaar die altijd al wisselt (water, energie) is met één hogere betaling niet duurder
+    if (na.length < 2 && zelden && voor.slice(-3).some(b => Math.abs(b - van) > van * 0.05)) continue;
     // Met één betaling aan een kant lijkt een groot verschil op een eenmalige rekening, geen prijswijziging
     if (Math.min(na.length, voor.length) < 2 && Math.abs(naar - van) > van * 0.4) continue;
-    return bkVastDeel(voor) >= 0.6 && bkVastDeel(na) >= 0.6 ? { i, van, naar } : null;
+    return bkVastDeel(voor.slice(-3)) >= 0.6 && bkVastDeel(na) >= 0.6 ? { i, van, naar } : null;
   }
   return null;
 }
@@ -61,11 +63,13 @@ function bkTerugkerend(){
     const op = bkStap(bedragen, 1, zelden, 1, 10), neer = bkStap(bedragen, -1, zelden, 1, 10);
     const stap = op && neer ? (op.i > neer.i ? op : neer) : op || neer;
     if (bkVastDeel(bedragen) < 0.6 && (!stap || zelden && BK_GEEN_JAAR.has(cat))) continue;
-    const bedrag = stap ? stap.naar : bkMediaan(bedragen), volgende = rgDayAdd(laatst.d, Math.round(iv)); // een kalenderdatum ('JJJJ-MM-DD'): fmtDate verschuift hem niet
+    // Twee keer achter elkaar hetzelfde: dat is de prijs van nu, ook na twee wijzigingen kort na elkaar
+    const [vorig, net] = bedragen.slice(-2), gelijk = Math.abs(net - vorig) <= Math.max(10, vorig * 0.01);
+    const bedrag = gelijk ? net : stap ? stap.naar : bkMediaan(bedragen), volgende = rgDayAdd(laatst.d, Math.round(iv)); // een kalenderdatum ('JJJJ-MM-DD'): fmtDate verschuift hem niet
     const gestopt = nu - bkTijdVan(laatst.d) > iv * 1.6 * BK_DAG;
-    const v = { k, naam: laatst.cp || laatst.ci, cat, soort: soort[0], bedrag, perMaand: Math.round(bedrag * soort[1]), laatst: laatst.d, volgende, gestopt, n: l.length };
+    const v = { k, naam: laatst.cp || laatst.ci, cat, soort: soort[0], bedrag, perMaand: Math.round(bedrag * soort[1]), laatst: laatst.d, volgende, gestopt, n: l.length, acc: laatst.acc };
     const duur = bkStap(bedragen, 1, zelden, pct);
-    if (duur && (!neer || duur.i > neer.i) && nu - bkTijdVan(l[duur.i].d) <= BK_DUURDER_DAGEN * BK_DAG) v.duurder = { van: duur.van, naar: bedrag, sinds: l[duur.i].d };
+    if (duur && (!neer || duur.i > neer.i) && bedrag - duur.van >= Math.max(50, duur.van * pct / 100) && nu - bkTijdVan(l[duur.i].d) <= BK_DUURDER_DAGEN * BK_DAG) v.duurder = { van: duur.van, naar: bedrag, sinds: l[duur.i].d };
     const eerste = bkTijdVan(l[0].d);
     if (nu - eerste <= BK_NIEUW_DAGEN * BK_DAG && eerste - bkTijdVan(begin.get(l[0].acc)) >= BK_NIEUW_NA * BK_DAG) v.nieuw = l[0].d;
     if (zelden) v.zelden = true;
@@ -112,13 +116,16 @@ function bkVastSoort(v){ bk.vastSoort = v; uiPagNul('bkn'); uiPagNul('bkv'); bkR
 const bkVastRij = (v, klein, rechts) => '<button class="bk-tx" onclick="bkAlleenZet(' + jsq(v.k) + ',' + jsq(v.naam || '') + ',true)"><span class="bk-naam"><b translate="no">' + esc(v.naam || t('Onbekend')) + '</b>' + klein.map(k => '<small>' + esc(k) + '</small>').join('') + '</span>' + (rechts || '') + '</button>';
 function bkVastVeranderd(vast, open){
   const pn = uiPagDeel('bkn', open, bkRender), aantal = l => l.reduce((s, x) => s + x.wat.length, 0), gezien = aantal(bkVastNieuws(vast)) > aantal(open), inst = bkVastInst();
-  // Een oud afschrift: niet zeggen dat er niets veranderde
-  let laatste = ''; for (const tt of bk.store.tx) if (tt.d > laatste && bkInZicht(tt.acc)) laatste = tt.d;
+  // Een oud afschrift: niet zeggen dat er niets veranderde. De rekening met vaste lasten die het verst achterloopt telt
+  // (een rekening waar al een jaar niets op staat niet, zolang er andere zijn)
+  const per = new Map(); for (const tt of bk.store.tx) if (bkInZicht(tt.acc) && tt.d > (per.get(tt.acc) || '')) per.set(tt.acc, tt.d);
+  const datums = [...new Set(vast.map(v => v.acc))].map(a => per.get(a)).filter(Boolean).sort(), jaar = rgDayAdd(bkVandaag(), -365);
+  const laatste = datums.find(d => d >= jaar) || datums[datums.length - 1] || '';
   const oud = laatste && bkTijdVan(bkVandaag()) - bkTijdVan(laatste) > BK_OUD_DAGEN * BK_DAG;
   const kies = (id, label, lijst, nu, tekst) => '<label class="f" for="bk-vast-' + id + '">' + esc(label) + '</label><select class="sel" id="bk-vast-' + id + '" onchange="bkVastZet(' + jsq(id) + ', this.value)">' + lijst.map(p => '<option value="' + p + '"' + (p === nu ? ' selected' : '') + '>' + esc(tekst(p)) + '</option>').join('') + '</select>';
   return (open.length ? '<div class="bk-uit">' + pn.rijen.map(x => '<div class="bk-nieuws">' + bkVastRij(x.v, x.wat.map(w => bkVastTekst(x.v, w.soort)))
       + '<button class="mini" onclick="bkVastZie(' + jsq(x.v.k) + ')" aria-label="' + esc(t('Gezien: {naam}', { naam: x.v.naam || t('Onbekend') })) + '">' + esc(t('Gezien')) + '</button></div>').join('') + '</div>' + pn.html
-    : '<p class="note">' + esc(oud && vast.length ? t('Je nieuwste boeking is van {datum}. Importeer een nieuwer afschrift om te zien wat er veranderde.', { datum: bkDatum(laatste) }) : vast.length ? t('Niets duurder geworden, niets nieuws en geen kwartaal- of jaarbetaling die eraan komt.') : t('Nog geen vaste lasten gevonden. Daarvoor zijn een paar maanden aan afschriften nodig.')) + '</p>')
+    : '<p class="note">' + esc(oud && vast.length ? t(datums.length > 1 ? 'Op minstens één rekening is de nieuwste boeking van {datum}. Importeer een nieuwer afschrift om te zien wat er veranderde.' : 'Je nieuwste boeking is van {datum}. Importeer een nieuwer afschrift om te zien wat er veranderde.', { datum: bkDatum(laatste) }) : vast.length ? t('Niets duurder geworden, niets nieuws en geen kwartaal- of jaarbetaling die eraan komt.') : t('Nog geen vaste lasten gevonden. Daarvoor zijn een paar maanden aan afschriften nodig.')) + '</p>')
     + (open.length > 1 ? '<button class="big ghost" id="bk-vast-zie" onclick="bkVastZie()">' + esc(t('Alles gezien')) + '</button>' : '')
     + (gezien ? '<button class="big ghost" id="bk-vast-weer" onclick="bkVastWeer()">' + esc(t('Toon weer wat je al zag')) + '</button>' : '')
     + '<details class="help in" data-k="bk-vast-inst"><summary data-icon="settings">' + esc(t('Wanneer wil je het weten?')) + '</summary><div class="help-body">'

@@ -30,6 +30,8 @@ public class AfsluitingTest {
         check(Afsluiting.toelichting(String.format(info, "2 (TOO MANY CACHED)", "null"), null).equals(" [too many cached]"), "onderreden van Android");
         check(Afsluiting.toelichting(String.format(info, "0 (UNKNOWN)", "x"), "stop nl.rene.tools due to from pid 4321").equals(" [stop due to from pid]"), "onbekend: de omschrijving, zonder pakket en nummer");
         check(Afsluiting.toelichting("iets anders", "kill com.voorbeeld.app /data/user/0/x u0a123 jan@voorbeeld.nl swipe_up clean").equals(" [kill swipe up clean]"), "pakket, pad, gebruiker en adres vallen weg");
+        check(Afsluiting.toelichting(String.format(info, "33 (EXCESSIVE_OUTGOING_BROADCASTS_WHILE_CACHED)", "x"), null).equals(" [excessive outgoing broadcasts while cached]"), "een lange onderreden");
+        check(Afsluiting.toelichting(null, "[TOO MANY EMPTY] bg").equals(" [too many empty bg]"), "haken in de omschrijving");
         check(Afsluiting.toelichting(null, null).isEmpty() && Afsluiting.toelichting("", "12345 :x").isEmpty(), "niets bruikbaars: niets");
         StringBuilder lang = new StringBuilder(); for (int i = 0; i < 500; i++) lang.append("woord ");
         check(Afsluiting.toelichting(null, lang.toString()).length() <= 63, "hooguit 60 tekens");
