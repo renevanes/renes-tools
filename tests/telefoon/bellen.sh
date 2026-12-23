@@ -26,7 +26,14 @@ w.close()
 PY
 ( cd "$WERK" && exec python3 -m http.server "$POORT" --bind 127.0.0.1 >/dev/null 2>&1 ) &
 SERVER=$!
-trap 'timeout 10 adb emu gsm cancel $NR >/dev/null 2>&1; kill $SERVER 2>/dev/null; rm -rf "$WERK"' EXIT
+KLAAR=0
+opruimen() { # ook als de tijdslimiet ingrijpt: ophangen en de keuzes terug naar standaard
+  timeout 10 adb emu gsm cancel $NR >/dev/null 2>&1
+  [ "$KLAAR" = 1 ] || keuzes '{}'
+  kill "$SERVER" 2>/dev/null; rm -rf "$WERK"
+}
+trap opruimen EXIT
+trap 'exit 0' TERM INT
 sleep 1
 SDK=$(sh_ getprop ro.build.version.sdk)
 START=start-foreground-service; [ "${SDK:-0}" -lt 26 ] && START=startservice
@@ -67,10 +74,13 @@ spelers = [r for r in audio.split('\n') if 'AudioPlaybackConfiguration' in r and
 piid = [re.search(r'piid:(\d+)', r).group(1) for r in spelers]
 stil = re.search(r'muted player piids[^\n]*:([^\n]*)', audio)
 stil = re.findall(r'\d+', stil.group(1)) if stil else []
-def dicht(r):  # Android 13+: mutedState per speler (none = niet op stil)
-    x = re.search(r'mutedState:([A-Za-z ]+)', r); return bool(x) and x.group(1).split()[0] not in ('none', 'u')
+def reden(r):  # Android 13+: mutedState per speler (none = niet op stil); de woorden zeggen waarom
+    x = re.search(r'mutedState:\s*([A-Za-z ]+)', r)
+    w = [y for y in (x.group(1).split() if x else []) if y not in ('none', 'u', 'spatializationState')]
+    return '+'.join(w)
 gebruik = re.search(r'usage=(USAGE_\w+)', spelers[0]).group(1) if spelers and re.search(r'usage=(USAGE_\w+)', spelers[0]) else '-'
-print(m.group(1) if m else '-', s.group(1) if s else '-', len(spelers), 'stil' if set(piid) & set(stil) or any(dicht(r) for r in spelers) else 'klinkt', gebruik, ','.join(piid) or '-')
+waarom = (['oproep'] if set(piid) & set(stil) else []) + [x for x in map(reden, spelers) if x]
+print(m.group(1) if m else '-', s.group(1) if s else '-', len(spelers) if 'AudioPlaybackConfiguration' in audio else '?', ','.join(waarom) or 'klinkt', gebruik, ','.join(piid) or '-')
 PY
 }
 # volg <wat> <keren>: kijkt een paar keer en vat samen
@@ -78,10 +88,14 @@ volg() {
   local r uit=""
   for _ in $(seq 1 "$2"); do r=$(kijk); uit+="$r"$'\n'; sleep 0.4; done
   cp "$UIT/bellen-kijk.txt" "$UIT/bellen-$RONDE-${1// /-}.txt"
+  if [ "$RONDE $1" = "alles-aan in gesprek" ]; then # voor in het log: de regels van Android zelf
+    grep -E 'AudioPlaybackConfiguration|muted player|faded' "$UIT/bellen-kijk.txt" | grep -v 'state:released' | sort -u | tail -12
+    grep -A12 -m1 -- '- STREAM_MUSIC' "$UIT/bellen-kijk.txt"
+  fi
   meet "bellen ($RONDE) $1: $(printf '%s' "$uit" | python3 -c '
 import sys
 r=[x.split() for x in sys.stdin.read().strip().split("\n") if x.strip()]
-print("%d van %d keer spelend, %d keer op stil; stand %s; gebruik %s; speler %s" % (sum(x[1]=="3" and x[2]!="0" for x in r), len(r), sum(x[3]=="stil" for x in r), " ".join(dict.fromkeys(x[0] for x in r)), " ".join(dict.fromkeys(x[4] for x in r)), " ".join(dict.fromkeys(x[5] for x in r))))')"
+print("%d van %d keer spelend, %d keer op stil%s; stand %s; gebruik %s; speler %s" % (sum(x[1]=="3" and x[2]!="0" for x in r), len(r), sum(x[3]!="klinkt" for x in r), "".join(" ("+w+")" for w in dict.fromkeys(x[3] for x in r) if w!="klinkt"), " ".join(dict.fromkeys(x[0] for x in r)), " ".join(dict.fromkeys(x[4] for x in r)), " ".join(dict.fromkeys(x[5] for x in r))))')"
 }
 wacht() { for _ in $(seq 1 30); do [ "$(kijk | cut -d' ' -f2)" = 3 ] && return 0; sleep 0.5; done; meet "bellen ($RONDE): de aflevering ging niet spelen"; return 1; }
 gsm() { timeout 10 adb emu gsm "$1" $NR 2>&1 | tr -d '\r' | grep -v '^OK' | head -2; }
@@ -100,5 +114,5 @@ keuzes '{}'; start_ e00000000000000b2; wacht && oproep
 RONDE=starten-in-gesprek
 keuzes '{"start":true}'; gsm call; sleep 1; gsm accept; sleep 1; start_ e00000000000000b3; wacht && volg "in gesprek" 4
 gsm cancel; sleep 2; volg "opgehangen" 2
-keuzes '{}'
+keuzes '{}'; KLAAR=1
 exit 0

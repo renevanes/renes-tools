@@ -114,6 +114,7 @@ final class DoorBellen {
         void geenBel(boolean permanent);  // geen oproep: doen wat de speler altijd doet bij dit verlies
         boolean vraag();                  // het geluid vragen aan Android
         void volume();                    // het volume opnieuw zetten (factor veranderde)
+        void knoppen();                   // een oproep begint of is voorbij: de volumeknoppen opnieuw bekijken (FijnVolume)
     }
 
     /** Zuiver: de stand van het geluid van Android. Onbekende standen tellen als normaal. */
@@ -180,6 +181,7 @@ final class DoorBellen {
     private int pogingen;
     private long tochTot;
     private float factor = 1f;
+    private boolean oproep, eigenPauze;
     /** Wanneer afspelen niet mocht omdat er gebeld wordt (wandklok, 0 = niet): de interface vraagt dan of het toch moet. */
     volatile long geweigerd;
     private final Runnable tik = this::tik;
@@ -194,10 +196,14 @@ final class DoorBellen {
 
     /** Gestopt of zelf gepauzeerd: niets meer te volgen. De keuzes blijven staan. */
     void los() {
-        volg = null; terugvragen = false; pogingen = 0;
+        volg = null; terugvragen = false; pogingen = 0; eigenPauze = false;
         h.removeCallbacks(tik);
         bijwerken();
+        knoppen(false);
     }
+
+    /** Helemaal gestopt: ook de vraag of het toch moet is voorbij. */
+    void stop() { los(); geweigerd = 0; tochTot = 0; }
 
     /** Android gaf het geluid terug: niets meer te volgen (verder spelen doet de speler zelf). */
     void terug() { los(); }
@@ -213,7 +219,7 @@ final class DoorBellen {
         int s = nu();
         if (s == NORMAAL || !mag) {
             if (doel.vraag()) { tochTot = 0; geweigerd = 0; los(); return true; }
-            if (!mag) { geweigerd = System.currentTimeMillis(); return false; }
+            if (!mag) { if (s != NORMAAL) geweigerd = System.currentTimeMillis(); return false; } // alleen vragen als er echt gebeld wordt
         }
         tochTot = 0; geweigerd = 0;
         boolean perm = volg == null || volg.permanent;
@@ -223,6 +229,7 @@ final class DoorBellen {
         volg.laatst = s;
         terugvragen = false; pogingen = 0;
         bijwerken();
+        knoppen(s != NORMAAL);
         straks();
         return true;
     }
@@ -232,16 +239,35 @@ final class DoorBellen {
         if (eigen()) return NEE;
         Keuze k = keuze(c);
         long t = SystemClock.elapsedRealtime();
+        int s = nu();
         if (volg == null) {
-            if (!k.over && !k.gesprek && !(permanent ? k.apps : k.meld)) return NEE;
+            // Alles uit en nog geen oproep te zien: gewoon doen wat de speler altijd doet
+            if (s == NORMAAL && !k.over && !k.gesprek && !(permanent ? k.apps : k.meld)) return NEE;
             volg = new Volg(permanent, t);
         } else if (permanent && !volg.permanent) { volg.permanent = true; if (!volg.belGezien) volg.sinds = t; }
         terugvragen = false; pogingen = 0;
-        int r = volg.stap(nu(), t, k);
+        int r = volg.stap(s, t, k);
         if (r == GEEN_BEL) { los(); return NEE; }
-        bijwerken();
+        if (!volg.gepauzeerd) bijwerken(); // bij pauzeren pas daarna: anders klinkt hij vlak ervoor even hard
+        knoppen(s != NORMAAL);
         straks();
         return volg.gepauzeerd ? PAUZE : SPEEL_DOOR;
+    }
+
+    /**
+     * Het geluid helemaal kwijt terwijl de speler al gepauzeerd wacht (opgenomen: de bel-app vraagt het geluid opnieuw). Bij
+     * een oproep blijft hij wachten en gaat hij daarna zelf verder; false = geen oproep, dus een andere app.
+     */
+    boolean blijftWachten() {
+        if (!doel.wacht()) return false;
+        if (volg == null) {
+            if (nu() == NORMAAL) return false;
+            volg = new Volg(true, SystemClock.elapsedRealtime());
+            volg.gepauzeerd = true;
+        } else if (!volg.gepauzeerd || !volg.belGezien) return false;
+        volg.permanent = true;
+        straks();
+        return true;
     }
 
     /** "Even zachter" (een melding, navigatie) overslaan: gewoon even hard doorspelen. */
@@ -270,10 +296,23 @@ final class DoorBellen {
         doel.volume();
     }
 
+    private void knoppen(boolean belt) {
+        if (belt == oproep) return;
+        oproep = belt;
+        doel.knoppen();
+    }
+
     private void tik() {
         Volg v = volg;
         if (v == null) return;
         int s = nu();
+        knoppen(s != NORMAAL);
+        if (v.naast && s == NORMAAL && (eigenPauze || eigen())) { // naast een andere app: voor eigen geluid van Tools pauzeren
+            if (!eigenPauze) { eigenPauze = true; v.gepauzeerd = true; doel.pauzeer(); }
+            else if (!eigen()) { eigenPauze = false; v.gepauzeerd = false; doel.verder(); }
+            if (volg == v) straks();
+            return;
+        }
         if (terugvragen) {
             if (s != NORMAAL) terugvragen = false; // er wordt alweer gebeld
             else if (!doel.speelt() || doel.vraag()) { los(); return; }
@@ -282,9 +321,9 @@ final class DoorBellen {
             else { los(); doel.geenBel(true); return; }
         }
         int r = v.stap(s, SystemClock.elapsedRealtime(), keuze(c));
-        bijwerken();
+        if (r != PAUZEER) bijwerken();
         switch (r) {
-            case PAUZEER: doel.pauzeer(); break;
+            case PAUZEER: doel.pauzeer(); bijwerken(); break;
             case VERDER: doel.verder(); break;
             case HERVAT:
                 if (doel.hervat()) { los(); return; }
@@ -295,7 +334,12 @@ final class DoorBellen {
                 terugvragen = true; pogingen = 0;
                 if (doel.vraag()) { los(); return; }
                 break;
-            case GEEN_BEL: los(); doel.geenBel(v.permanent); return;
+            case GEEN_BEL:
+                // Speelde hij naast een andere app en gaat dat uit: het geluid zelf nemen, alleen pauzeren als dat niet mag
+                boolean onsGeluid = v.naast && doel.speelt() && doel.vraag();
+                los();
+                if (!onsGeluid) doel.geenBel(v.permanent);
+                return;
             case OP: los(); doel.geenBel(true); return;
             default: break;
         }

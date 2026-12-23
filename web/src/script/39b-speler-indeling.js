@@ -119,7 +119,7 @@ function piKnoppen(m){
   const staat = id => { const b = document.getElementById(PI_EL[id]); return !!b && !!b.closest('#pl-main'); };
   const zet = (id, aan, kan) => { const b = piEl(id); b.classList.toggle('on', !!aan); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', aan ? 'true' : 'false'); b.disabled = !kan && !piAan; };
   if (staat('avond')) { const s = plAvmStand(); zet('avond', s && s.aan, !!s && s.kan !== false && !m.cast); }
-  if (staat('bellen')) zet('bellen', belAan(), belKan());
+  if (staat('bellen')) { zet('bellen', belAan(), belKan()); const n = t('Doorspelen bij bellen') + ': ' + belSamen(), b = piEl('bellen'); if (b.getAttribute('aria-label') !== n) b.setAttribute('aria-label', n); }
   if (staat('zweef')) { if (!piZweefStand || Date.now() - piZweefT > 3000) { piZweefStand = rdJson(Android.floatState(), {}); piZweefT = Date.now(); } zet('zweef', piZweefStand.on && piZweefStand.allowed, true); }
   if (staat('begin')) zet('begin', false, m.voorbeeld || (m.dur > 0 && !m.cast));
   if (staat('lees')) zet('lees', false, !!m.ep);

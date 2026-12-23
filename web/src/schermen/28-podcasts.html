@@ -303,6 +303,7 @@
       <p class="hint">Is wat er nog over is alleen reclame of het einde dat overgeslagen wordt, dan telt hij ook als beluisterd. Per podcast (de schuifjes op die podcast) kies je een eigen drempel.</p>
     </div>
     <div class="card" id="ps-bel" hidden data-tab="Bellen">
+      <template class="ui-later">
       <h2><span class="ui-icon" data-icon="phone" aria-hidden="true"></span>Als er gebeld wordt</h2>
       <p class="hint">Voor podcasts en radio. Werkt meteen, ook midden in een gesprek. Staat iets uit, dan pauzeert de speler en gaat hij daarna verder.</p>
       <div class="sw"><span>Doorspelen als het belt<small>Zolang de telefoon overgaat.</small></span><button class="tg" id="ps-bel-over" role="switch" aria-checked="false" onclick="psBelWissel('over')" aria-label="Doorspelen als het belt"></button></div>
@@ -315,11 +316,14 @@
         <label class="f" for="ps-bel-pgesprek">Volume tijdens een gesprek</label>
         <select class="sel" id="ps-bel-pgesprek" onchange="psBelPct()"></select>
       </div>
+      </template>
     </div>
     <div class="card" id="ps-belander" hidden>
+      <template class="ui-later">
       <h2><span class="ui-icon" data-icon="volume" aria-hidden="true"></span>Ander geluid</h2>
       <div class="sw"><span>Even hard bij meldingen<small>Ook bij gesproken aanwijzingen van een navigatie-app.</small></span><button class="tg" id="ps-bel-meld" role="switch" aria-checked="false" onclick="psBelWissel('meld')" aria-label="Even hard bij meldingen"></button></div>
       <div class="sw"><span>Doorspelen naast andere apps<small>Bijvoorbeeld een video: je hoort ze dan allebei.</small></span><button class="tg" id="ps-bel-apps" role="switch" aria-checked="false" onclick="psBelWissel('apps')" aria-label="Doorspelen naast andere apps"></button></div>
+      </template>
     </div>
     <details class="help" data-tabvast><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
       <p>Hierna is je wachtrij: zet afleveringen erin via ⋯ bij een aflevering (Als volgende afspelen of Toevoegen aan Hierna). Na een aflevering speelt de speler de bovenste uit Hierna en haalt hem eruit.</p>

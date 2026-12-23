@@ -76,7 +76,7 @@ final class FijnVolume {
 
     /** De speler die nu speelt met fijn volume aan (voor de knoppen terwijl Tools in beeld is), of null. */
     static FijnVolume speler() {
-        for (FijnVolume f : levend()) try { if (f.bezig && f.speelt.nu()) return f; } catch (Throwable ignored) { }
+        for (FijnVolume f : levend()) try { if (f.bezig && !f.bevroren && f.speelt.nu()) return f; } catch (Throwable ignored) { }
         return null;
     }
 
@@ -547,6 +547,8 @@ final class FijnVolume {
     private Uitgangen uitgangen;
     private boolean actief = true, gekoppeld, remoteMislukt;
     private volatile boolean bezig;
+    /** Er wordt gebeld: de volumeknoppen zijn van het gesprek, het fijne niveau van de speler blijft precies zoals het was. */
+    private volatile boolean bevroren;
     private int min, gezet = -1;
     private volatile int k = (int) STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
     private int druk = 1;
@@ -596,6 +598,8 @@ final class FijnVolume {
 
     void vernieuw() {
         magT = -1;
+        if (bezig && gekoppeld && actief && aan(app) && belt()) { bevroren = true; if (provider != null) lokaal(); return; }
+        bevroren = false;
         if (!(gekoppeld && actief && aan(app) && mag())) { stop(); return; }
         start();
         if (!bezig) return;
@@ -607,6 +611,8 @@ final class FijnVolume {
             try { session.setPlaybackToRemote(p); provider = p; } catch (Throwable e) { remoteMislukt = true; }
         } else if (!wil && provider != null) lokaal();
     }
+
+    private boolean belt() { try { return am.getMode() != AudioManager.MODE_NORMAL; } catch (Throwable e) { return false; } }
 
     private boolean speeltNu() { try { return speelt.nu(); } catch (Throwable e) { return false; } }
 
@@ -657,7 +663,7 @@ final class FijnVolume {
         if (uitgangen != null) { try { am.unregisterAudioDeviceCallback(uitgangen); } catch (Throwable ignored) { } uitgangen = null; }
         h.removeCallbacks(volgLater);
         if (provider != null) lokaal();
-        bezig = false;
+        bezig = false; bevroren = false;
         gezet = -1;
         zetGain(1f);
     }
@@ -672,7 +678,7 @@ final class FijnVolume {
 
     /** Is het volume ergens anders veranderd (ook: een ander apparaat)? Dan dat aanhouden, zonder eigen versterking. */
     void volg() {
-        if (!bezig) return;
+        if (!bezig || bevroren) return; // tijdens een gesprek wisselt Android zelf van uitgang en stap: daarna nakijken
         int idx = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (idx == gezet) return;
         gezet = idx; niveau = idx * k; zetGain(1f);

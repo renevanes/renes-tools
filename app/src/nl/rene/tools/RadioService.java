@@ -459,7 +459,8 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     }
 
     /** Geluid (weer) helemaal van ons: dan is een oude "even zachter" voorbij (anders blijft de radio op 30%). */
-    private boolean granted(boolean ok) { if (ok) ducked = false; return ok; }
+    private boolean granted(boolean ok) { if (ok) nietZachter(); return ok; }
+    private void nietZachter() { if (ducked) { ducked = false; applyVolume(); } }
 
     private void abandonFocus() {
         if (Build.VERSION.SDK_INT >= 26) { if (focusReq != null) am.abandonAudioFocusRequest(focusReq); }
@@ -489,10 +490,15 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         }
         @Override public boolean vraag() { return s.requestFocus(); }
         @Override public void volume() { s.applyVolume(); }
+        @Override public void knoppen() { if (s.fv != null) s.fv.vernieuw(); }
     }
 
     /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */
-    void belGewijzigd() { if (bel != null && !alarm) bel.gewijzigd(); }
+    void belGewijzigd() {
+        if (bel == null || alarm) return;
+        if (ducked && DoorBellen.keuze(this).meld) nietZachter();
+        bel.gewijzigd();
+    }
 
     /** Wanneer afspelen niet mocht omdat er gebeld wordt (0 = niet); de interface vraagt dan of het toch moet. */
     private static long belVraag() { RadioService s = inst; DoorBellen b = s == null ? null : s.bel; return b == null ? 0 : b.geweigerd; }
@@ -528,9 +534,10 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         if (speelt && !alarm && bel != null && change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && bel.negeerZachter()) return;
         int b = (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) && speelt && !alarm && bel != null
                 ? bel.verlies(change == AudioManager.AUDIOFOCUS_LOSS) : DoorBellen.NEE; // doorspelen bij bellen
-        if (b == DoorBellen.SPEEL_DOOR) return;
+        if (b == DoorBellen.SPEEL_DOOR) { nietZachter(); return; } // een oude "even zachter" is voorbij; er komt misschien geen GAIN meer
         if (b == DoorBellen.PAUZE) { pausedByFocus = true; interrupt(); return; } // mag niet door tijdens deze oproep: onderbreken, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
+            if (!speelt && !alarm && bel != null && bel.blijftWachten()) return; // onderbroken voor een oproep: daarna gewoon verder
             pausedByFocus = false;
             ducked = false; // er komt geen GAIN meer: niet op 30% blijven hangen
             // Ook als we al "onderbroken" waren (bijv. na een gesprek start je Spotify): echt pauzeren, anders
@@ -864,7 +871,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
 
     private void stopAll() {
         PodcastService.volumeVerslag(this);
-        belLos();
+        if (bel != null) bel.stop();
         stopRing();
         releaseAlarmWl();
         alarm = false;

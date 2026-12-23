@@ -47,15 +47,15 @@ function belPctKies(veld){
     (s.procent || []).map(p => [belPct(p), () => { belZet({ [veld]: +p }); setTimeout(belBlad, 0); }, +p === +s[veld] ? 'check' : '']));
 }
 /** De kaarten horen bij Podcasts: niet vanuit een losse app van een andere tool. */
-function belInstKan(){ return typeof soloOk !== 'function' || soloOk('podsetspelen'); }
+function belInstKan(){ return !playWeg('podsetspelen') && (typeof soloOk !== 'function' || soloOk('podsetspelen')); }
 function belNaarInst(){ if (plIsOpen) plClose(); jumpTo('podsetspelen'); uiOpenTo($('#ps-bel')); }
 
 /* ---------- de kaarten op Instellingen van Podcasts → Afspelen → Bellen ---------- */
 function psBelRender(){
   const a = $('#ps-bel'), b = $('#ps-belander'); if (!a || !b) return;
-  const s = belStaat();
+  const s = belStaat(true); // een losse app kan het intussen veranderd hebben
   a.hidden = b.hidden = !s;
-  if (!s) return;
+  if (!s || !$('#ps-bel-over')) return; // de inhoud staat er pas na het eerste openen in (ui-later)
   BEL_TEGEL().forEach(([k]) => { const e = $('#ps-bel-' + k); e.classList.toggle('on', !!s[k]); e.setAttribute('aria-checked', s[k] ? 'true' : 'false'); });
   $('#ps-bel-pct').hidden = !!s.gelijk;
   pkAfVul($('#ps-bel-pover'), s.procent || [], s.pctOver, belPct, null);

@@ -671,7 +671,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** v = slaaptimer en einde (targetVolume); daarbovenop het fijne volume van de knoppen (FijnVolume). */
     private void setVolume(float v) {
         vol = v;
-        float g = v * (fv == null ? 1f : fv.gain()) * (bel == null ? 1f : bel.factor());
+        float g = eigenVolume();
         // Met Volume gelijk houden: het eigen volume ná de gelijkmaker (anders trekt die het weer gelijk), de speler zelf op vol
         android.media.audiofx.AudioEffect fx = gelijkFx;
         PodcastGelijk.Waarden w = gelijkW;
@@ -689,6 +689,8 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         }
         MediaPlayer p = player; if (p != null) try { p.setVolume(g, g); } catch (Exception ignored) { }
     }
+    /** Slaaptimer en einde × fijn volume × zachter bij bellen. */
+    private float eigenVolume() { return vol * (fv == null ? 1f : fv.gain()) * (bel == null ? 1f : bel.factor()); }
     /** Het eigen volume dat nu na de gelijkmaker staat (dB), NaN = (nog) niet gezet. */
     private float gelijkNaDb = Float.NaN;
     private float vol = 1f;
@@ -716,6 +718,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         }
         @Override public boolean vraag() { return s.requestFocus(); }
         @Override public void volume() { s.setVolume(s.vol); }
+        @Override public void knoppen() { if (s.fv != null) s.fv.vernieuw(); }
     }
 
     /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */
@@ -790,7 +793,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     /** Na een pauze een paar seconden terug, als dat zo ingesteld is (PodcastEigen.naPauze). */
     private long naPauze(long p, long sindsMs) { return sindsMs <= 0 ? p : PodcastEigen.naPauze(p, sindsMs, PodcastOverslaan.lees(this)); }
     private long pauzeSinds() { return pauzeOp > 0 ? System.currentTimeMillis() - pauzeOp : 0; }
-    private void naPauzeTerug() { long p = curPos(), naar = naPauze(p, pauzeSinds()); if (naar < p) seekTo(naar); }
+    private void naPauzeTerug() { long p = curPos(), naar = naPauze(p, pauzeSinds()); if (naar < p) { seekTo(naar); pauzeOp = System.currentTimeMillis(); } } // één keer terug, ook als Android het geluid nog weigert
 
     /** De plek: tijdens een sprong de plek waar hij heen gaat (zo telt nog eens 15 s terug vanaf daar). */
     private long curPos() {
@@ -1175,7 +1178,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (p == null) return;
         try {
             int sessie = p.getAudioSessionId();
-            float db = PodcastGelijk.naDb(vol * (fv == null ? 1f : fv.gain()));
+            float db = PodcastGelijk.naDb(eigenVolume());
             if (gelijkFx != null && gelijkSessie == sessie) PodcastGelijkEffect.zet(gelijkFx, w, db);
             else { gelijkWeg(); gelijkFx = PodcastGelijkEffect.maak(sessie, w, db); gelijkSessie = sessie; }
             gelijkNaDb = db;
@@ -1193,7 +1196,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
 
     /** Het eigen volume in de speler zelf zetten (vóór het effect weggaat). */
     private void spelerVolumeZonderEffect() {
-        float g = vol * (fv == null ? 1f : fv.gain());
+        float g = eigenVolume();
         MediaPlayer p = player; if (p != null && gelijkFx != null) try { p.setVolume(g, g); } catch (Throwable ignored) { }
     }
 
@@ -1248,6 +1251,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (b == DoorBellen.SPEEL_DOOR) return;
         if (b == DoorBellen.PAUZE) { pause(true); return; } // mag niet door tijdens deze oproep: pauzeren, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
+            if (!speelt && bel != null && bel.blijftWachten()) return; // gepauzeerd voor een oproep: daarna gewoon verder
             if (speelt || resumeOnFocus) { pause(false); langKlaar(); } // een andere app neemt het geluid over: de beurt is voorbij
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
             if ("playing".equals(status)) pause(true);
@@ -1379,7 +1383,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     }
 
     private void stopAll() {
-        belLos();
+        if (bel != null) bel.stop();
         if ("playing".equals(status)) PodcastZacht.speelde(this);
         volumeVerslag(this);
         saveNow();
