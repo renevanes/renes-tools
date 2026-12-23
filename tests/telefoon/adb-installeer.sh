@@ -9,9 +9,9 @@ adb_installeer() {
   shift
   for poging in 1 2 3; do
     if [ "$poging" = 1 ]; then
-      if timeout "${ADB_INSTALL_S:-240}" adb install -r "$@" "$apk"; then return 0; fi
+      if timeout -k 15 "${ADB_INSTALL_S:-180}" adb install -r "$@" "$apk"; then return 0; fi
     else
-      if timeout "${ADB_INSTALL_S:-240}" adb install -r --no-streaming "$@" "$apk"; then return 0; fi
+      if timeout -k 15 "${ADB_INSTALL_S:-180}" adb install -r --no-streaming "$@" "$apk"; then return 0; fi
     fi
     if [ "$poging" = 3 ]; then echo "Installeren lukt niet (adb hing of faalde): $apk"; return 1; fi
     echo "adb install hing of faalde (poging $poging); opnieuw met een nieuwe adb-server"

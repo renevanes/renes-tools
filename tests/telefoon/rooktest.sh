@@ -331,12 +331,12 @@ adb shell input keyevent 82 >/dev/null 2>&1 || true   # scherm ontgrendelen
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 echo "== installeren"
 # Met een eindtijd: adb install kan in de emulator blijven hangen zonder fout (zie adb-installeer.sh)
-timeout 240 adb install -r -g "$APK" > "$UIT/install.txt" 2>&1 || true
+timeout -k 15 180 adb install -r -g "$APK" > "$UIT/install.txt" 2>&1 || true
 if ! grep -q Success "$UIT/install.txt"; then
   # -g (alle rechten) niet nodig voor deze test; zonder proberen als het oude Android het weigert
   timeout 20 adb kill-server >/dev/null 2>&1 || true; timeout 20 adb start-server >/dev/null 2>&1 || true
   timeout 120 adb wait-for-device || true
-  timeout 240 adb install -r --no-streaming "$APK" >> "$UIT/install.txt" 2>&1 || true
+  timeout -k 15 180 adb install -r --no-streaming "$APK" >> "$UIT/install.txt" 2>&1 || true
   grep -q Success "$UIT/install.txt" || { meld installeren "$(cat "$UIT/install.txt")"; exit 1; }
 fi
 adb logcat -c 2>/dev/null || true
