@@ -117,18 +117,23 @@ RONDE=starten-in-gesprek
 keuzes '{"start":true}'; gsm call; sleep 1; gsm accept; sleep 1; start_ e00000000000000b3; wacht && volg "in gesprek" 4
 gsm cancel; sleep 2; volg "opgehangen" 2
 RONDE=pauze-van-buiten
-pauzeer() { sh_ cmd media_session dispatch pause >/dev/null || sh_ input keyevent 127 >/dev/null; }
+# Rechtstreeks naar de sessie van de speler: een gewone mediatoets gaat tijdens een oproep naar de telefoon zelf
+druk() { { echo pause; sleep 1; echo q; } | timeout 15 adb shell "if cmd media_session 2>&1 | grep -q monitor; then cmd media_session monitor RenesPodcast; else media monitor RenesPodcast; fi" >/dev/null 2>&1 || true; }
+regels() { timeout 10 adb shell "cat /data/data/$PKG/files/crash.log 2>/dev/null" | tr -d '\r' | grep -E "^(pauze|stop|vanzelf|speler stilgezet)" || true; }
+aantal() { regels | grep -c 'van buiten' || true; }
+pauzeer() { local voor; voor=$(aantal); druk; [ "$(aantal)" -gt "$voor" ] || meet "bellen ($RONDE): de pauze kwam niet aan bij de speler"; }
+BEGIN=$(regels | wc -l)
 keuzes '{"over":true,"gesprek":true}'; start_ e00000000000000b4
 if wacht; then
   gsm call; sleep 2; pauzeer; sleep 1; volg "pauze terwijl het belt" 3
   gsm accept; sleep 2; pauzeer; sleep 1; volg "pauze in gesprek" 3
   gsm cancel; sleep 1; pauzeer; sleep 2; volg "pauze vlak na ophangen" 2
   sleep 10 # een pauze kort na een oproep telt niet (WISSEL_MS)
-  pauzeer; sleep 0.5; gsm call; sleep 3; volg "pauze vlak voor de oproep" 3
+  druk & sleep 0.8; gsm call; wait $!; sleep 3; volg "pauze vlak voor de oproep" 3
   gsm accept; sleep 10; pauzeer; sleep 1; volg "pauze midden in het gesprek (hoort 0 te zijn)" 2
   gsm cancel; sleep 10; start_ e00000000000000b4; wacht || true
   pauzeer; sleep 4; volg "pauze zonder oproep (hoort 0 te zijn)" 2
-  sh_ "grep -h '^pauze' /data/data/$PKG/files/crash.log" | sort | uniq -c | while read -r r; do meet "bellen, logboek: $r"; done
+  regels | tail -n +$((BEGIN + 1)) | sort | uniq -c | while read -r r; do meet "bellen, logboek: $r"; done
 fi
 keuzes '{}'; KLAAR=1
 exit 0

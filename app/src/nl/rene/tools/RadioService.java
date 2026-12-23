@@ -478,10 +478,11 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         @Override public boolean speelt() { return "playing".equals(status) || "connecting".equals(status); }
         @Override public boolean wacht() { return s.pausedByFocus && "interrupted".equals(status); }
         @Override public void pauzeer() { if (speelt()) { s.pausedByFocus = true; s.interrupt(); } }
-        @Override public void verder() { s.naFocus(); }
+        @Override public void verder() { if (wacht()) App.log(s, "RADIO", "vanzelf verder"); s.naFocus(); }
         @Override public boolean hervat() {
             if (!wacht()) return true; // al verder (of zelf gepauzeerd)
             if (!s.requestFocus()) return false; // het geluid is nog niet vrij: straks opnieuw
+            App.log(s, "RADIO", "vanzelf verder na het bellen");
             s.naFocus();
             return true;
         }
@@ -513,7 +514,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         // Stoppen zonder oproep: alleen de telefoon zelf doet dat misschien voor een oproep die nog niet te zien is
         boolean gewoon = bel == null || alarm || PauzeBron.zelf(bron) || STOP.equals(a) && !bellen && !PauzeBron.telefoon(bron);
         int b = gewoon ? DoorBellen.NEE : bel.buiten(PauzeBron.OOR.equals(bron));
-        if (speelt || bellen) App.log(this, "RADIO", PauzeBron.regel(bron, bellen, b));
+        if (speelt || bellen) App.log(this, "RADIO", PauzeBron.regel(bron, STOP.equals(a), bellen, b));
         if (b == DoorBellen.SPEEL_DOOR) return;
         if (b == DoorBellen.PAUZE) { pausedByFocus = true; interrupt(); return; } // komt er een oproep, dan gaat hij vanzelf verder
         handle(a, null);
@@ -521,7 +522,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
 
     /** Pauze in Tools, de melding of de widget: tijdens bellen in het logboek, om hem van een pauze van buiten te onderscheiden. */
     private void pauzeInTools(String a) {
-        if (PAUSE.equals(a) && "playing".equals(status) && bel != null && bel.inOproep()) App.log(this, "RADIO", PauzeBron.regel(PauzeBron.TOOLS, true, DoorBellen.NEE));
+        if (PAUSE.equals(a) && "playing".equals(status) && bel != null && bel.inOproep()) App.log(this, "RADIO", PauzeBron.regel(PauzeBron.TOOLS, false, true, DoorBellen.NEE));
     }
 
     /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */

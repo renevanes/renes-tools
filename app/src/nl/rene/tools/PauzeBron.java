@@ -1,6 +1,7 @@
 package nl.rene.tools;
 
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.session.MediaSession;
@@ -53,7 +54,14 @@ final class PauzeBron {
 
     /** Zit er nog iets op de oren, of ging het oortje echt los? */
     static boolean opOor(AudioManager am) {
-        try { for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) if (opOor(d.getType())) return true; } catch (Exception ignored) { }
+        try {
+            if (Build.VERSION.SDK_INT >= 33) { // waar de podcast nu echt heen gaat
+                for (AudioDeviceInfo d : am.getAudioDevicesForAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())) if (opOor(d.getType())) return true;
+                return false;
+            }
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) // een horloge dat alleen kan bellen (SCO) telt niet
+                if (d.getType() != AudioDeviceInfo.TYPE_BLUETOOTH_SCO && opOor(d.getType())) return true;
+        } catch (Throwable ignored) { }
         return false;
     }
 
@@ -66,9 +74,9 @@ final class PauzeBron {
     /** De regel in het logboek als hij pauzeert omdat Android het geluid afnam. */
     static String geluid(boolean helemaal, boolean bellen) { return "pauze: geluid kwijt (" + (helemaal ? "helemaal" : "even") + ")" + (bellen ? ", tijdens bellen" : "") + (DoorBellen.eigen() ? ", door geluid van Tools zelf" : ""); }
 
-    /** Zuiver: de regel in het logboek. uit = wat DoorBellen.buiten besloot. */
-    static String regel(String bron, boolean bellen, int uit) {
-        return (TOOLS.equals(bron) ? "pauze in " : "pauze van buiten: ") + bron + (bellen ? ", tijdens bellen" : "")
-                + (uit == DoorBellen.SPEEL_DOOR ? ", telt niet" : uit == DoorBellen.PAUZE ? ", even wachten op een oproep" : ", gepauzeerd");
+    /** Zuiver: de regel in het logboek. stop = stoppen in plaats van pauzeren, uit = wat DoorBellen.buiten besloot. */
+    static String regel(String bron, boolean stop, boolean bellen, int uit) {
+        return (stop ? "stop" : "pauze") + (TOOLS.equals(bron) ? " in " : " van buiten: ") + bron + (bellen ? ", tijdens bellen" : "")
+                + (uit == DoorBellen.SPEEL_DOOR ? ", telt niet" : uit == DoorBellen.PAUZE ? ", gepauzeerd en gaat misschien vanzelf verder" : stop ? ", gestopt" : ", gepauzeerd");
     }
 }
