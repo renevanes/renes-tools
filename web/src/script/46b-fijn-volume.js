@@ -32,7 +32,7 @@ function fvUitleg(i){
     const cap = i.maxPct && i.maxPct < 100 ? ' ' + t('Maximum: {p}%.', { p: fmtNum(i.maxPct) }) : '';
     const snel = i.snelPct > 0 ? t('Vasthouden of snel drukken: {p}%.', { p: fmtNum(i.snelPct) }) : t('Vasthouden en snel drukken gebruiken dezelfde stap.');
     if (i.stapPct > 0) return t('Elke druk verandert het volume met {stap}. {snel}', { stap: fvPctUitleg(i, i.stapPct), snel }) + cap;
-    return t('Elke druk verandert het volume met zo\'n 1 dB, zodat je hem hoort ({m} stappen in plaats van {s} als dat te horen is). {snel}', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), snel }) + cap;
+    return t('Elke druk verandert het volume met zo\'n 1 dB, zodat je het hoort (de schuif in de speler heeft {m} stappen in plaats van {s}). {snel}', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), snel }) + cap;
   }
   if (i.perDruk === 'gemiddeld') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 1)) });
   if (i.perDruk === 'groot') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 2)) });

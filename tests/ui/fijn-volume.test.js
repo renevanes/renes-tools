@@ -50,7 +50,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     // Minder fijn: 1,5 keer
     await schuif('#ps-fvstap', 1);
     ok(await pg.evaluate(() => Android._fv.fijn === 1.5) && await pg.inputValue('#ps-fvstap') === '1', '1,5 keer zo fijn bewaard');
-    ok((await txt('#ps-fvu')) === 'Elke druk verandert het volume met zo\'n 1 dB, zodat je hem hoort (23 stappen in plaats van 15 als dat te horen is). Vasthouden of snel drukken: 7%.', 'uitleg bij 1,5 (' + await txt('#ps-fvu') + ')');
+    ok((await txt('#ps-fvu')) === 'Elke druk verandert het volume met zo\'n 1 dB, zodat je het hoort (de schuif in de speler heeft 23 stappen in plaats van 15). Vasthouden of snel drukken: 7%.', 'uitleg bij 1,5 (' + await txt('#ps-fvu') + ')');
     await schuif('#ps-fvstap', 6);
 
     // Vrij instelbare stapgroottes, snel drukken en maximumvolume
@@ -117,7 +117,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     // Engels
     await pg.evaluate(() => { rgSave({ lang: 'en' }); show('podsetvolume'); }); await pg.waitForTimeout(250);
     ok((await txt('#ps-fvst')) === '30 steps (2 times as fine); normal is 15', 'Engels: schuif (' + await txt('#ps-fvst') + ')');
-    ok((await txt('#ps-fvu')) === 'Each press changes the volume by about 1 dB, so you can hear it (30 steps instead of 15 where audible). Holding or pressing quickly: 7%.', 'Engels: uitleg (' + await txt('#ps-fvu') + ')');
+    ok((await txt('#ps-fvu')) === 'Each press changes the volume by about 1 dB, so you can hear it (the slider in the player has 30 steps instead of 15). Holding or pressing quickly: 7%.', 'Engels: uitleg (' + await txt('#ps-fvu') + ')');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
     await pg.close();
 

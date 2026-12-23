@@ -4333,7 +4333,7 @@
  "Elke druk is één fijn stapje ({m} stappen in plaats van {s}). {snel}": "Each press is one fine step ({m} steps instead of {s}). {snel}",
  "Elke druk op de volumeknop is zo'n {p}% van het volume; met de schuif in de speler kan het fijner.": "Each press of the volume button is about {p}% of the volume; the slider in the player is finer.",
  "Elke druk verandert het volume met {stap}. {snel}": "Each press changes the volume by {stap}. {snel}",
- "Elke druk verandert het volume met zo'n 1 dB, zodat je hem hoort ({m} stappen in plaats van {s} als dat te horen is). {snel}": "Each press changes the volume by about 1 dB, so you can hear it ({m} steps instead of {s} where audible). {snel}",
+ "Elke druk verandert het volume met zo'n 1 dB, zodat je het hoort (de schuif in de speler heeft {m} stappen in plaats van {s}). {snel}": "Each press changes the volume by about 1 dB, so you can hear it (the slider in the player has {m} steps instead of {s}). {snel}",
  "Elke foto als losse JPG": "Each photo as a separate JPG",
  "Elke foto uit een PDF als losse JPG, op volle grootte. Een pagina zonder losse foto wordt zelf één foto. Zo zie je meteen wat er in de PDF staat.": "Every photo from a PDF as a separate JPG, at full size. A page without a separate photo becomes one photo itself. That way you see straight away what the PDF contains.",
  "Elke keer": "Every time",
