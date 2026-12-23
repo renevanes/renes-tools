@@ -272,3 +272,4 @@
 3 facturen-robot.test.js
 2 regio-guard.test.js
 2 thema-reken.test.js
+7 bankzaken-vaste-lasten.test.js

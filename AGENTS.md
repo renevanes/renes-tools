@@ -1513,6 +1513,12 @@ Rene's inkomsten en uitgaven. **Niets mag de telefoon verlaten** (wens van Rene)
   krijgt een vraag privé of zakelijk. Categorieën hebben een groep (`BK_CATS`: '' beide, 'p' privé, 'z' zakelijk); zakelijk
   eerst `BK_ZREGELS`, daarna de algemene regels omgezet met `BK_ZMAP`. Geld tussen privé en zakelijk (`BK_TUSSEN`) telt niet
   mee als beide kanten in beeld zijn (`bkSoort`). Eigen regels hebben `s` (soort) zodat dezelfde winkel privé en zakelijk anders kan.
+- **Overzicht in tabbladen** (23-12-2026; `bkSubToon`, `#bk-sub`, `64b-bankzaken-vaste-lasten.js`): Kort, Uitgaven (per categorie,
+  per naam of grootste, `bkUitgaven`), Vaste lasten en Verloop. **Vaste lasten: wat veranderde** (`bkVastNieuws`): duurder
+  (`bkStap`: elke betaling sinds de stap ligt boven die ervoor; `bedrag` is wat het nu kost), nieuw, en betalingen per kwartaal
+  of jaar die eraan komen. Over al je afschriften, geen melding. Wat gezien is (`store.vastGezien`) en vanaf wanneer
+  (`store.vastInst`: procent en dagen) staat in de versleutelde opslag van Bankzaken. Een naam aantikken = `bkAlleenZet`: de
+  boekingen van die ene tegenpartij, daarna komt de gekozen periode terug. Test: `tests/ui/bankzaken-vaste-lasten.test.js`.
 - **Lokale AI:** `LocalAi.privateChat` (geen geheugen, leren, acties of opgeslagen gesprek) via `bankAi`; de interface
   stuurt alleen een samenvatting met cijfers. Antwoorden altijd als tekst tonen (`textContent`), nooit als HTML.
 

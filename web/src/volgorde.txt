@@ -223,6 +223,7 @@ script/63-facturen.js
 script/63b-bonnetjes.js
 script/63c-leveranciers.js
 script/64-bankzaken.js
+script/64b-bankzaken-vaste-lasten.js
 script/65-bankzaken-ai.js
 script/60-apparaten.js
 script/73-toiletten.js

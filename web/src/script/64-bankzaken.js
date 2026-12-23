@@ -213,35 +213,10 @@ function bkTegenpartijen(lijst){
   const m = new Map();
   for (const tt of lijst) {
     if (tt.a >= 0 || bkSoort(tt) !== 'uit') continue;
-    const k = bkSleutel(tt), x = m.get(k) || { naam: tt.cp || tt.ci, som: 0, n: 0, cat: bkCat(tt) };
+    const k = bkVastSleutel(tt), x = m.get(k) || { k, naam: tt.cp || tt.ci, som: 0, n: 0, cat: bkCat(tt) };
     x.som -= tt.a; x.n++; m.set(k, x);
   }
   return [...m.values()].sort((a, b) => b.som - a.som);
-}
-/** Vaste lasten en abonnementen: dezelfde tegenpartij, regelmatig (week/maand/kwartaal/jaar), ongeveer hetzelfde bedrag. */
-function bkTerugkerend(){
-  const groep = new Map();
-  for (const tt of bk.store.tx) {
-    if (tt.a >= 0 || !bkInZicht(tt.acc)) continue;
-    const s = bkSoort(tt); if (s === 'neutraal' || s === 'tussen') continue;
-    const k = bkRekSoort(tt.acc) + '|' + bkSleutel(tt); if (!groep.has(k)) groep.set(k, []); groep.get(k).push(tt);
-  }
-  const uit = [], vandaag = new Date(bkVandaag() + 'T12:00:00');
-  const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
-  for (const [, l] of groep) {
-    if (l.length < 3) continue;
-    l.sort((a, b) => a.d < b.d ? -1 : 1);
-    const d = []; for (let i = 1; i < l.length; i++) d.push((new Date(l[i].d) - new Date(l[i - 1].d)) / 864e5);
-    const iv = med(d);
-    const soort = iv >= 6 && iv <= 8 ? ['wekelijks', 52 / 12] : iv >= 25 && iv <= 35 ? ['maandelijks', 1] : iv >= 85 && iv <= 95 ? ['per kwartaal', 1 / 3] : iv >= 350 && iv <= 380 ? ['jaarlijks', 1 / 12] : null;
-    if (!soort) continue;
-    const bedragen = l.map(tt => -tt.a), m = med(bedragen);
-    if (bedragen.filter(b => Math.abs(b - m) <= m * 0.15 + 100).length / bedragen.length < 0.6) continue;
-    const laatst = l[l.length - 1], volgende = rgDayAdd(laatst.d, Math.round(iv)); // een kalenderdatum ('JJJJ-MM-DD'): fmtDate verschuift hem niet
-    const gestopt = vandaag - new Date(laatst.d + 'T12:00:00') > iv * 1.6 * 864e5;
-    uit.push({ naam: laatst.cp || laatst.ci, cat: bkCat(laatst), soort: soort[0], bedrag: m, perMaand: Math.round(m * soort[1]), laatst: laatst.d, volgende, gestopt, n: l.length });
-  }
-  return uit.sort((a, b) => (a.gestopt - b.gestopt) || b.perMaand - a.perMaand);
 }
 function bkSaldoReeks(van, tot){
   // Laatste bekende saldo per rekening per dag; samen opgeteld (alleen rekeningen met saldo in het afschrift)
@@ -261,6 +236,7 @@ function bkSaldoReeks(van, tot){
 
 // ---------- openen, op slot, opslaan ----------
 function enterBank(){
+  bk.sub = 'kort'; bk.uitSoort = ''; bk.vastSoort = '';
   try { Android.bankSecure(true); } catch (e) { }
   $('#bk-msg').textContent = '';
   bkToestand();
@@ -325,8 +301,8 @@ function bkLaad(){
 }
 /** Alles uit het geheugen en van het scherm. */
 function bkVergeet(){
-  bk.store = null; bk.catCache.clear(); bk.eigen = new Set(); bk.voorstellen = null; bk.aiTekst = ''; uiPagNul('bk');
-  for (const id of ['#bk-overzicht', '#bk-lijst', '#bk-regels', '#bk-budgetten', '#bk-rekeningen', '#bk-imports', '#bk-ai-cat-uit', '#bk-ai-uit']) { const e = $(id); if (e) e.replaceChildren(); }
+  bk.store = null; bk.catCache.clear(); bk.eigen = new Set(); bk.voorstellen = null; bk.aiTekst = ''; bkAlleenWeg(); bkPagNul();
+  for (const id of ['#bk-overzicht', '#bk-alleen', '#bk-lijst', '#bk-regels', '#bk-budgetten', '#bk-rekeningen', '#bk-imports', '#bk-ai-cat-uit', '#bk-ai-uit']) { const e = $(id); if (e) e.replaceChildren(); }
   for (const id of ['#bk-rek', '#bk-cat']) { const e = $(id); if (e) e.replaceChildren(); }
   for (const id of ['#bk-lijst-telling', '#bk-periode-txt', '#bk-ai-status', '#bk-zonder', '#bk-tijd', '#bk-uitleg']) { const e = $(id); if (e) e.textContent = ''; }
   // Een open menu of venster met gegevens van een boeking dicht en leeg
@@ -378,13 +354,14 @@ for (const naam of ['onUnlocked', 'onToolSlotVrij']) {
 
 // ---------- tabs en filters ----------
 function bkTab(tt){
-  bk.tab = tt;
-  document.querySelectorAll('#s-bank .pctabs [role=tab]').forEach(b => { const on = b.dataset.tab === tt; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+  bk.tab = tt; bkAlleenWeg();
+  document.querySelectorAll('#s-bank .bk-tabs [role=tab]').forEach(b => { const on = b.dataset.tab === tt; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   for (const p of ['overzicht', 'boekingen', 'ai', 'beheer']) $('#bk-p-' + p).hidden = p !== tt;
   $('#bk-filters').hidden = tt === 'beheer';
   bkRender();
 }
-function bkPeriode(){ $('#bk-eigen').hidden = $('#bk-periode').value !== 'eigen'; uiPagNul('bk'); bkRender(); }
+function bkPagNul(){ for (const k of ['bk', 'bku', 'bkn', 'bkv']) uiPagNul(k); }
+function bkPeriode(){ if (bk.alleen) bk.alleen.was = ''; $('#bk-eigen').hidden = $('#bk-periode').value !== 'eigen'; bkPagNul(); bkRender(); }
 function bkRekeningen(){
   const s = $('#bk-rek'), was = s.value, acc = [...new Set(bk.store.tx.map(tt => tt.acc))].sort();
   s.replaceChildren();
@@ -478,35 +455,47 @@ function bkOverzicht(van, tot){
         + '<div class="bk-spoor" role="presentation"><div class="bk-vul' + (uit > b ? ' over' : '') + '" style="width:' + p + '%"></div></div><small>' + esc(uit > b ? t('{bedrag} te veel', { bedrag: bkEuroKort(uit - b) }) : t('{bedrag} over', { bedrag: bkEuroKort(b - uit) })) + '</small></button>';
     }).join('') + '</div>');
   }
-  // Per maand
-  const pm = bkPerMaand(lijst);
-  if (pm.length > 1) h += bkKaart('Per maand', bkMaandGrafiek(pm.slice(-12)));
-  // Uitgaven per categorie
-  const uitCats = [...tt.cats.entries()].filter(([, x]) => x.soort === 'uit' && -x.som > 0).sort((a, b) => a[1].som - b[1].som);
-  if (uitCats.length) {
-    const max = -uitCats[0][1].som;
-    h += bkKaart(zak ? 'Kosten per categorie' : 'Uitgaven per categorie', '<div class="bk-bars">' + uitCats.map(([c, x]) => {
+  const inCats = [...tt.cats.entries()].filter(([, x]) => x.soort === 'in' && x.som !== 0).sort((a, b) => b[1].som - a[1].som);
+  if (inCats.length) h += bkKaart(zak ? 'Omzet en inkomsten' : 'Inkomsten', inCats.map(([c, x]) => '<div class="bk-rij"><span class="bk-naam">' + esc(c) + '<small>' + t(x.som < 0 ? '{n} overboekingen' : '{n} bijschrijvingen', { n: x.n }) + '</small></span><b class="' + (x.som < 0 ? 'bk-min' : 'bk-plus') + '">' + esc(bkEuro(x.som, x.som < 0)) + '</b></div>').join(''));
+  // De andere tabbladen (wens van Rene: geen lange pagina's); vaste lasten gaan over al je afschriften
+  const vast = bkTerugkerend(), open = bkVastOpen(vast), nieuws = open.length;
+  const leeg = '<div class="card"><p class="note" style="margin:0">Geen boekingen in deze periode. Kies een andere periode of importeer een nieuwer afschrift.</p></div>';
+  if (!lijst.length) h = leeg;
+  if (nieuws) h += '<div class="card stlist"><button class="strow" id="bk-r-vast" onclick="bk.vastSoort = \'\'; bkRender(); bkSubNaar(\'vast\')"><span class="stic" data-icon="repeat"></span><span class="sttxt"><b>' + esc(t('Vaste lasten')) + '</b><small>' + esc(tn(nieuws, 'Bij {n} veranderde iets', 'Bij {n} veranderde iets')) + '</small></span><span class="ui-icon stchev" data-icon="chevron-right"></span></button></div>';
+  bkSubToon({ kort: h, uitgaven: lijst.length ? bkUitgaven(lijst, tt, vorig, zak) : leeg, vast: bkVastPaneel(vast, open), verloop: lijst.length ? bkVerloop(lijst, van, tot) : leeg }, zak);
+}
+/** Tabblad Uitgaven: per categorie, per naam of de grootste boekingen, één keuze tegelijk en in pagina's. */
+const BK_UIT = [['cat', 'Per categorie'], ['naam', 'Per naam'], ['groot', 'Grootste uitgaven']];
+function bkUitSoort(v){ bk.uitSoort = v; uiPagNul('bku'); bkRender(); }
+function bkUitgaven(lijst, tt, vorig, zak){
+  const soort = BK_UIT.some(([k]) => k === bk.uitSoort) ? bk.uitSoort : 'cat';
+  let alles, rij;
+  if (soort === 'naam') {
+    alles = bkTegenpartijen(lijst);
+    rij = x => '<button class="bk-tx" onclick="bkAlleenZet(' + jsq(x.k) + ',' + jsq(x.naam || '') + ')"><span class="bk-naam"><b translate="no">' + esc(x.naam || t('Onbekend')) + '</b><small>' + esc(t(x.cat)) + ' · ' + x.n + '×</small></span><span class="bk-bedrag">' + esc(bkEuro(x.som)) + '</span></button>';
+  } else if (soort === 'groot') {
+    alles = lijst.filter(x => x.a < 0 && bkSoort(x) === 'uit').sort((a, b) => a.a - b.a);
+    rij = x => '<button class="bk-tx" onclick="bkTx(' + jsq(x.id) + ')"><span class="bk-naam"><b translate="no">' + esc(x.cp || x.ci || t('Onbekend')) + '</b><small>' + esc(bkDatum(x.d)) + ' · ' + esc(t(bkCat(x))) + '</small></span><span class="bk-bedrag">' + esc(bkEuro(x.a)) + '</span></button>';
+  } else {
+    alles = [...tt.cats.entries()].filter(([, x]) => x.soort === 'uit' && -x.som > 0).sort((a, b) => a[1].som - b[1].som);
+    const max = alles.length ? -alles[0][1].som : 1;
+    rij = ([c, x]) => {
       const was = vorig.cats.get(c), w = was ? -was.som : 0, nu = -x.som;
       return '<button class="bk-bar" onclick="bkNaarCat(' + jsq(c) + ')"><div class="bk-bar-kop"><span>' + esc(c) + '</span><b>' + esc(bkEuro(nu)) + '</b></div>'
         + '<div class="bk-spoor" role="presentation"><div class="bk-vul" style="width:' + Math.max(2, Math.round(nu / max * 100)) + '%"></div></div>'
         + '<small>' + esc(t(zak ? '{pct}% van de kosten' : '{pct}% van je uitgaven', { pct: Math.round(nu / Math.max(1, tt.uit) * 100) }) + ' · ' + x.n + '×' + (w ? ' · ' + t('ervoor {bedrag}', { bedrag: bkEuro(w) }) : '')) + '</small></button>';
-    }).join('') + '</div>');
+    };
   }
-  const inCats = [...tt.cats.entries()].filter(([, x]) => x.soort === 'in' && x.som !== 0).sort((a, b) => b[1].som - a[1].som);
-  if (inCats.length) h += bkKaart(zak ? 'Omzet en inkomsten' : 'Inkomsten', inCats.map(([c, x]) => '<div class="bk-rij"><span class="bk-naam">' + esc(c) + '<small>' + t(x.som < 0 ? '{n} overboekingen' : '{n} bijschrijvingen', { n: x.n }) + '</small></span><b class="' + (x.som < 0 ? 'bk-min' : 'bk-plus') + '">' + esc(bkEuro(x.som, x.som < 0)) + '</b></div>').join(''));
-  // Vaste lasten
-  const vast = bkTerugkerend(), actief = vast.filter(v => !v.gestopt);
-  if (vast.length) {
-    const som = actief.reduce((s, v) => s + v.perMaand, 0);
-    h += bkKaart('Vaste lasten en abonnementen', '<p class="note" style="margin-top:0">' + t('Samen ongeveer <b>{bedrag}</b> per maand ({n} terugkerende betalingen).', { bedrag: esc(bkEuro(som)), n: actief.length }) + '</p>'
-      + vast.slice(0, 25).map(v => '<div class="bk-rij"><span class="bk-naam">' + esc(v.naam) + '<small>' + esc(t(v.cat) + ' · ' + t(v.soort) + ' · ' + (v.gestopt ? t('mogelijk gestopt (laatst {datum})', { datum: bkDatum(v.laatst) }) : t('volgende rond {datum}', { datum: fmtDate(v.volgende, { day: 'numeric', month: 'short' }) }))) + '</small></span><b' + (v.gestopt ? ' class="bk-neutraal"' : '') + '>' + esc(bkEuro(v.bedrag)) + '</b></div>').join(''));
-  }
-  // Grootste ontvangers
-  const tp = bkTegenpartijen(lijst).slice(0, 10);
-  if (tp.length) h += bkKaart('Waar gaat het meeste heen', tp.map(x => '<div class="bk-rij"><span class="bk-naam">' + esc(x.naam) + '<small>' + esc(x.cat) + ' · ' + x.n + '×</small></span><b>' + esc(bkEuro(x.som)) + '</b></div>').join(''));
-  // Grootste uitgaven
-  const groot = lijst.filter(x => x.a < 0 && bkSoort(x) === 'uit').sort((a, b) => a.a - b.a).slice(0, 8);
-  if (groot.length) h += bkKaart('Grootste uitgaven', groot.map(x => '<button class="bk-tx" onclick="bkTx(' + jsq(x.id) + ')"><span class="bk-naam"><b>' + esc(x.cp || x.ci || 'Onbekend') + '</b><small>' + esc(bkDatum(x.d)) + ' · ' + esc(bkCat(x)) + '</small></span><span class="bk-bedrag">' + esc(bkEuro(x.a)) + '</span></button>').join(''));
+  const p = uiPagDeel('bku', alles, bkRender), rijen = p.rijen.map(rij).join('');
+  return '<div class="card"><h2>' + esc(zak ? t('Kosten') : t('Uitgaven')) + '</h2><select class="sel" id="bk-uit-soort" aria-label="' + esc(t('Uitgaven tonen')) + '" onchange="bkUitSoort(this.value)">'
+    + BK_UIT.map(([k, n]) => '<option value="' + k + '"' + (k === soort ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>'
+    + (rijen ? (soort === 'cat' ? '<div class="bk-bars bk-uit">' : '<div class="bk-uit">') + rijen + '</div>' + p.html : '<p class="note">' + esc(t('Geen uitgaven in deze periode.')) + '</p>') + '</div>';
+}
+/** Tabblad Verloop: per maand, het saldo en per dag van de week. */
+function bkVerloop(lijst, van, tot){
+  let h = '';
+  const pm = bkPerMaand(lijst);
+  if (pm.length > 1) h += bkKaart('Per maand', bkMaandGrafiek(pm.slice(-12)));
   // Saldo
   const reeks = bkSaldoReeks(van, tot);
   if (reeks.length > 1) h += bkKaart('Saldo', bkLijnGrafiek(reeks) + '<p class="note" style="margin-bottom:0">' + t('Laatste saldo: <b>{bedrag}</b> op {datum}.', { bedrag: esc(bkEuro(reeks[reeks.length - 1][1])), datum: esc(bkDatum(reeks[reeks.length - 1][0])) }) + '</p>');
@@ -517,8 +506,7 @@ function bkOverzicht(van, tot){
     const mx = Math.max(...wd), dn = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
     h += bkKaart('Uitgaven per dag van de week', '<div class="bk-bars">' + wd.map((v, i) => '<div class="bk-bar" style="cursor:default"><div class="bk-bar-kop"><span>' + dn[i] + '</span><b>' + esc(bkEuroKort(v)) + '</b></div><div class="bk-spoor" role="presentation"><div class="bk-vul" style="width:' + Math.round(v / mx * 100) + '%"></div></div></div>').join('') + '</div>');
   }
-  if (!lijst.length) h = '<div class="card"><p class="note" style="margin:0">Geen boekingen in deze periode. Kies een andere periode of importeer een nieuwer afschrift.</p></div>';
-  $('#bk-overzicht').innerHTML = h;
+  return h || '<div class="card"><p class="note" style="margin:0">' + esc(t('Geen uitgaven in deze periode.')) + '</p></div>';
 }
 function bkMaandGrafiek(pm){
   const W = 340, H = 160, L = 4, B = 22, n = pm.length, bw = (W - L) / n;
@@ -562,6 +550,7 @@ function bkGefilterd(){
   const qBedrag = /^[-−€\s\d.,\u202f]+$/.test(q) ? parseNum(q) : null; // een bedrag zoeken, volgens Regio en taal
   let l = bkSelectie(van, tot).filter(tt => {
     const c = bkCat(tt);
+    if (bk.alleen && bkVastSleutel(tt) !== bk.alleen.k) return false;
     if (cat === '*zonder' ? !BK_OVERIG.has(c) : cat && c !== cat) return false;
     if (!q) return true;
     if (qBedrag != null && Math.abs(Math.abs(tt.a) / 100 - Math.abs(qBedrag)) < 0.005) return true;
@@ -582,6 +571,7 @@ function bkLijstRender(){
     h += '<button class="bk-tx" onclick="bkTx(' + jsq(tt.id) + ')"><span class="bk-naam"><b translate="no">' + esc(tt.cp || tt.ci || t('Onbekend')) + '</b><small>' + esc(t(bkCat(tt))) + (opDag ? '' : ' · ' + esc(bkDatum(tt.d))) + (tt.n ? ' · ' + esc(tt.n) : tt.ds ? ' · ' + esc(tt.ds) : '') + '</small></span><span class="bk-bedrag ' + (tt.a > 0 ? 'bk-plus' : '') + '">' + esc(bkEuro(tt.a, true)) + '</span></button>';
   }
   $('#bk-lijst').innerHTML = h || '<p class="note" style="margin:8px 0">Geen boekingen gevonden.</p>';
+  bkAlleenToon();
   uiPagZet('#bk-meer', pag.html);
 }
 function bkVind(id){ return bk.store && bk.store.tx.find(tt => tt.id === id); }
@@ -598,7 +588,7 @@ function bkTx(id){
     ['Categorie wijzigen', () => bkKiesCat(id, false), 'edit'],
     [t('Altijd zo indelen: {naam}', { naam: bkSleutel(tt).slice(0, 30) || t('deze naam') }), () => bkKiesCat(id, true), 'repeat'],
     [tt.n ? 'Notitie wijzigen' : 'Notitie toevoegen', () => askInput('Notitie', 'Alleen voor jezelf, versleuteld bewaard.', tt.n || '', 'Bewaren', v => { tt.n = String(v || '').slice(0, 200); if (!tt.n) delete tt.n; bkSave(); bkRender(); }), 'notes'],
-    ['Andere boekingen van deze naam', () => { bkTab('boekingen'); $('#bk-cat').value = ''; $('#bk-zoek').value = (tt.cp || tt.ci || '').slice(0, 40); uiPagNul('bk'); bkLijstRender(); }, 'search']
+    ['Andere boekingen van deze naam', () => bkAlleenZet(bkVastSleutel(tt), tt.cp || tt.ci || '', false), 'search']
   ]);
 }
 function bkKiesCat(id, regel){
