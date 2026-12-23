@@ -128,7 +128,7 @@ if wacht; then
   gsm call; sleep 2; pauzeer; sleep 1; volg "pauze terwijl het belt" 3
   gsm accept; sleep 2; pauzeer; sleep 1; volg "pauze in gesprek" 3
   gsm cancel; sleep 1; pauzeer; sleep 2; volg "pauze vlak na ophangen" 2
-  sleep 10 # een pauze kort na een oproep telt niet (WISSEL_MS)
+  sleep 8; start_ e00000000000000b4; wacht || true # een pauze kort na een oproep telt niet (NA_MS)
   druk & sleep 0.8; gsm call; wait $!; sleep 3; volg "pauze vlak voor de oproep" 3
   gsm accept; sleep 10; pauzeer; sleep 1; volg "pauze midden in het gesprek (hoort 0 te zijn)" 2
   gsm cancel; sleep 10; start_ e00000000000000b4; wacht || true

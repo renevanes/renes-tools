@@ -2262,7 +2262,7 @@ interface `39c-bellen.js` (prefix `bel`), brug `bellenStaat`/`bellenZet`/`bellen
   een oortje, de auto of de telefoon zelf stuurt bij een oproep soms een pauze naar de mediasessie, los van het geluid dat
   Android afneemt. `vanBuiten` in beide spelers (pauze, stoppen, oordopjes die wegvallen) vraagt `PauzeBron` wie het was
   (`getCurrentControllerInfo`, vaste woorden) en `DoorBellen.buiten` wat er moet (`Volg.vanBuiten`, zuiver). Zolang het
-  overgaat, tot `WISSEL_MS` na het opnemen en tot `NA_MS` na het ophangen telt de pauze niet als hij mag doorspelen. Midden in
+  overgaat (hooguit `OVER_MS`), tot `WISSEL_MS` na het opnemen en tot `NA_MS` na het ophangen telt de pauze niet als hij mag doorspelen. Midden in
   een gesprek (de knop op het oortje) of zonder oproep pauzeert hij meteen, en gaat hij alleen verder als de stand binnen
   `WACHT_MS` verandert (`Volg.kijk`: er komt een oproep, of er wordt opgehangen). "Het geluid gaat naar de luidspreker" (BECOMING_NOISY) stopt hem altijd meteen: Android stuurt dat een
   tel vóór het oortje verdwijnt, dus pas na `OOR_MS` is te zien of er nog iets op de oren zit; zo niet, dan blijft hij stil.

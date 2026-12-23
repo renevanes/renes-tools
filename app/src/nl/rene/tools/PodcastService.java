@@ -745,7 +745,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         if (b == DoorBellen.SPEEL_DOOR) return;
         if (b == DoorBellen.PAUZE) { // komt er een oproep, dan gaat hij vanzelf verder
             pause(true);
-            if (!"vanzelf".equals(x) && !bellen) { PodcastWakker.teken(this); langKlaar(); saveNow(true, false); } // zoals bij zelf pauzeren
+            if (!"vanzelf".equals(x) && bel.kijkt()) { PodcastWakker.teken(this); langKlaar(); saveNow(true, false); } // zoals bij zelf pauzeren
             return;
         }
         handle(a, x);

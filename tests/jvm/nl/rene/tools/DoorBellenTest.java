@@ -131,6 +131,16 @@ public class DoorBellenTest {
         check(b1.vanBuiten(NORMAAL, 60_300, k(BEIDE), true, false, false, false) == SPEEL_DOOR, "op het moment van ophangen: speelt door");
         check(b1.vanBuiten(NORMAAL, 61_500, k(BEIDE), true, false, false, true) == SPEEL_DOOR && b1.vanBuiten(NORMAAL, 60_001 + NA_MS, k(BEIDE), true, false, false, true) == NEE, "vlak na het gesprek telt niet, later wel");
 
+        Volg b10 = new Volg(false, 0);
+        b10.stap(GESPREK, 0, k(BEIDE));
+        b10.vanBuiten(GESPREK, mid, k(BEIDE), true, false, false, false);
+        b10.kijk(NORMAAL, mid + 400, false); b10.stap(NORMAAL, mid + 400, k(BEIDE));
+        check(b10.kijk(GESPREK, mid + 800, false) == PAUZE_BLIJFT, "de stand viel maar even weg en het gesprek gaat door: blijft gepauzeerd");
+        Volg b11 = new Volg(false, 0);
+        b11.stap(OVERGAAN, 0, k(BEIDE));
+        check(b11.vanBuiten(OVERGAAN, OVER_MS + 1, k(BEIDE), true, false, false, false) == PAUZE, "een stand die maar blijft overgaan: pauzeren werkt weer");
+        check(b11.hangt(OVERGAAN) && !b11.hangt(GESPREK) && !b11.hangt(NORMAAL) && !new Volg(false, 0).hangt(GESPREK), "geluid terug: alleen de stand die er al was blijft hangen, opnemen telt als gesprek");
+
         // Eerst de pauze, dan pas de oproep
         Volg b2 = new Volg(false, 1000);
         check(b2.vanBuiten(NORMAAL, 1000, k(BEIDE), true, false, false, false) == PAUZE && b2.buiten, "nog geen oproep te zien: pauzeren en kijken");
