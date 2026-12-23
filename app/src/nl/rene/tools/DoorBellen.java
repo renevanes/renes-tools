@@ -38,6 +38,12 @@ final class DoorBellen {
     static final long RUST_MS = 1000;
     /** Gepauzeerd voor een gesprek: na zo lang niet meer volgen. */
     static final long MAX_GESPREK_MS = 6 * 3600_000L;
+    /** Een pauze van buiten telt niet tot zo lang nadat het begon over te gaan, opgenomen of opgehangen werd; daarna wel. */
+    static final long WISSEL_MS = 8000;
+    /** Android meldt een oortje dat losgaat een seconde te vroeg: pas daarna is te zien of er nog iets op de oren zit. */
+    static final long OOR_MS = 1800;
+    /** Zo vaak per oproep een stilgezette speler weer starten. */
+    static final int HERSTARTS = 5;
     static final long TIK_MS = 400, RUSTIG_MS = 1000;
     /** Na een gesprek (geluid helemaal kwijt geweest): zo vaak, eens per seconde, het geluid opnieuw vragen. */
     static final int POGINGEN = 30;
@@ -116,7 +122,7 @@ final class DoorBellen {
         void geenBel(boolean permanent);  // geen oproep: doen wat de speler altijd doet bij dit verlies
         boolean vraag();                  // het geluid vragen aan Android
         void volume();                    // het volume opnieuw zetten (factor veranderde)
-        void houdSpelend();               // stil gezet zonder dat de speler het weet (door de telefoon zelf): weer starten
+        boolean houdSpelend(boolean log); // stil gezet zonder dat de speler het weet (door de telefoon zelf): weer starten; true = dat was zo
         void knoppen();                   // een oproep kan begonnen zijn: horen de volumeknoppen nu bij het gesprek (FijnVolume)?
     }
 
@@ -137,6 +143,11 @@ final class DoorBellen {
         boolean belGezien, gepauzeerd;
         /** Gepauzeerd door iets van buiten (oortje, telefoon) terwijl er nog geen oproep te zien was: even kijken of die komt. */
         boolean buiten;
+        /** Sinds wanneer nagekeken wordt of een oortje echt losging (0 = niet). */
+        long oorSinds;
+        /** Wanneer de oproep voor het laatst veranderde (overgaan, opgenomen, opgehangen). */
+        long wissel;
+        int herstarts;
         /** Speelt door naast een andere app die het geluid overnam. */
         boolean naast;
         /** Tijdens een oproep de laatste stand daarvan (ook bij even geflikker), anders normaal. */
@@ -147,6 +158,7 @@ final class DoorBellen {
 
         int stap(int stand, long nu, Keuze k) {
             if (stand != NORMAAL) {
+                if (stand != laatst) wissel = nu;
                 belGezien = true; normaalSinds = -1; laatst = stand;
                 if (zelf || k.mag(stand)) {
                     if (!gepauzeerd) return DOOR;
@@ -156,7 +168,7 @@ final class DoorBellen {
                 if (!gepauzeerd) { gepauzeerd = true; sinds = nu; return PAUZEER; }
                 return nu - sinds > MAX_GESPREK_MS ? OP : DOOR;
             }
-            if (normaalSinds < 0) normaalSinds = nu;
+            if (normaalSinds < 0) { normaalSinds = nu; if (belGezien) wissel = nu; }
             if (belGezien) {
                 if (nu - normaalSinds < RUST_MS) return DOOR;
                 laatst = NORMAAL; zelf = false;
@@ -174,6 +186,44 @@ final class DoorBellen {
             if (permanent ? k.apps : k.meld) { naast = permanent; return DOOR; }
             return GEEN_BEL;
         }
+
+        /**
+         * Een pauze die Rene niet zelf gaf. speelt en wacht = wat de speler doet; oor = "het geluid gaat naar de luidspreker";
+         * na = de oproep is voorbij en het geluid nog niet terug. NEE verandert niets.
+         */
+        int vanBuiten(int stand, long nu, Keuze k, boolean speelt, boolean wacht, boolean oor, boolean na) {
+            boolean bel = stand != NORMAAL || belGezien && !na;
+            if (oor) { // meteen stil, en straks kijken of er echt niets meer op de oren zit
+                if (na || !k.over && !k.gesprek || !speelt && !(wacht && (belGezien || buiten))) return NEE;
+                oorSinds = nu;
+                if (!speelt) return SPEEL_DOOR; // wacht al
+                if (bel) { belGezien = true; if (laatst == NORMAAL) { laatst = stand; wissel = nu; } } else { buiten = true; sinds = nu; }
+                gepauzeerd = true; permanent = true;
+                return PAUZE;
+            }
+            if (!bel) { // nog geen oproep te zien: pauzeren en even kijken of die komt
+                if (!k.over && !k.gesprek) return NEE;
+                if (speelt && wissel > 0 && nu - wissel <= WISSEL_MS) return SPEEL_DOOR; // net opgehangen
+                if (na) return NEE;
+                if (buiten && wacht) return SPEEL_DOOR; // keek al
+                if (!speelt) return NEE;
+                buiten = true; gepauzeerd = true; permanent = true; sinds = nu;
+                return PAUZE;
+            }
+            if (wacht) { // wacht al tot het gesprek voorbij is: dat blijft zo
+                if (!gepauzeerd) { gepauzeerd = true; permanent = true; }
+                belGezien = true;
+                return SPEEL_DOOR;
+            }
+            if (!speelt) return NEE;
+            if (belGezien && stand == laatst && nu - wissel > WISSEL_MS) return NEE; // midden in het gesprek: de knop op het oortje
+            if (stand == NORMAAL) return SPEEL_DOOR; // even tussen overgaan en gesprek
+            if (stap(stand, nu, k) == PAUZEER) permanent = true; // Android nam het geluid (nog) niet af: straks zelf weer vragen
+            return gepauzeerd ? PAUZE : SPEEL_DOOR;
+        }
+
+        /** Te lang gekeken of er een oproep kwam (ook als de telefoon intussen sliep): dan is het een gewone pauze. */
+        boolean buitenVoorbij(long nu, int stand) { return buiten && nu - sinds >= (stand == NORMAAL ? WACHT_MS : WACHT_MS + 1500); }
     }
 
     private final Context c;
@@ -184,6 +234,8 @@ final class DoorBellen {
     /** De oproep is voorbij, het geluid is nog niet terug: speelt door en vraagt het elke seconde. */
     private boolean terugvragen;
     private int pogingen;
+    /** Wanneer de vorige oproep voorbij was (0 = nog geen). */
+    private long voorbij;
     private long tochTot;
     private float factor = 1f;
     /** Gepauzeerd voor eigen geluid van Tools, terwijl hij naast een andere app speelde. */
@@ -206,6 +258,7 @@ final class DoorBellen {
 
     /** Gestopt of zelf gepauzeerd: niets meer te volgen. De keuzes blijven staan. */
     void los() {
+        if (volg != null && volg.belGezien) voorbij = SystemClock.elapsedRealtime();
         volg = null; terugvragen = false; pogingen = 0; eigenPauze = false;
         h.removeCallbacks(tik);
         bijwerken();
@@ -215,8 +268,15 @@ final class DoorBellen {
     /** Helemaal gestopt: ook de vraag of het toch moet is voorbij. */
     void stop() { los(); geweigerd = 0; tochTot = 0; }
 
-    /** Android gaf het geluid terug: niets meer te volgen (verder spelen doet de speler zelf). */
-    void terug() { los(); }
+    /**
+     * Android gaf het geluid terug: niets meer te volgen, verder spelen doet de speler zelf. false = niet verder spelen: hij
+     * staat op pauze door iets van buiten, niet door dit geluid.
+     */
+    boolean terug() {
+        if (volg != null && (volg.buiten || volg.oorSinds > 0)) { volg.permanent = true; return false; }
+        los();
+        return true;
+    }
 
     /**
      * Mag het afspelen nu beginnen (of doorgaan)? Zo nodig vraagt dit het geluid aan Android. Tijdens een oproep geeft
@@ -236,7 +296,7 @@ final class DoorBellen {
         volg = new Volg(perm, t);
         volg.zelf = true;
         volg.belGezien = true; // geweigerd zonder zichtbare stand: ook dan is er een oproep
-        volg.laatst = s;
+        volg.laatst = s; volg.wissel = t;
         terugvragen = false; pogingen = 0;
         bijwerken();
         doel.knoppen();
@@ -246,7 +306,7 @@ final class DoorBellen {
 
     /** Het geluid kwijt terwijl het speelt (niet bij "even zachter"). */
     int verlies(boolean permanent) {
-        if (eigen()) return NEE;
+        if (eigen() && nu() == NORMAAL) return NEE;
         Keuze k = keuze(c);
         long t = SystemClock.elapsedRealtime();
         int s = nu();
@@ -274,7 +334,7 @@ final class DoorBellen {
             if (nu() == NORMAAL) return false;
             volg = new Volg(true, SystemClock.elapsedRealtime());
             volg.gepauzeerd = true; volg.belGezien = true;
-        } else if (!volg.gepauzeerd || !volg.belGezien && !volg.buiten) return false;
+        } else if (!volg.gepauzeerd || !volg.belGezien && !volg.buiten || volg.buitenVoorbij(SystemClock.elapsedRealtime(), NORMAAL)) return false;
         volg.permanent = true;
         straks();
         return true;
@@ -282,31 +342,32 @@ final class DoorBellen {
 
     /**
      * Een pauze van buiten die Rene niet zelf gaf (PauzeBron): een oortje, de auto of de telefoon zelf zet de speler bij een
-     * oproep soms op pauze. Mag hij dan doorspelen, dan telt die pauze niet (SPEEL_DOOR). Is er nog geen oproep te zien, dan
-     * pauzeren en even kijken of die komt (PAUZE): dan gaat hij meteen verder. NEE = gewoon pauzeren.
+     * oproep soms op pauze. SPEEL_DOOR = telt niet, PAUZE = pauzeren en vanzelf verder als het mag, NEE = gewoon pauzeren
+     * (Volg.vanBuiten). oor = Android zegt dat het geluid naar de luidspreker gaat.
      */
-    int buiten() {
-        Keuze k = keuze(c);
+    int buiten(boolean oor) {
         long t = SystemClock.elapsedRealtime();
-        int s = nu();
-        Volg v = volg;
-        if (s == NORMAAL && (v == null || !v.belGezien || terugvragen)) { // geen oproep (of net voorbij)
-            if (terugvragen || !doel.speelt() || !k.over && !k.gesprek) return NEE;
-            if (v == null) volg = v = new Volg(true, t); // anders: het geluid was al kwijt, de oproep is alleen nog niet te zien
-            v.permanent = true; v.sinds = t;
-            v.gepauzeerd = true; v.buiten = true;
-            straks();
-            return PAUZE;
-        }
-        if (doel.wacht()) return v != null || blijftWachten() ? SPEEL_DOOR : NEE; // wacht al tot het gesprek voorbij is: dat blijft zo
-        if (!doel.speelt()) return NEE;
-        if (s == NORMAAL) return SPEEL_DOOR; // even tussen overgaan en gesprek
-        if (v == null) volg = v = new Volg(false, t);
-        if (v.stap(s, t, k) == PAUZEER) v.permanent = true; // Android nam het geluid (nog) niet af: straks zelf weer vragen
+        Volg v = volg == null ? new Volg(false, t) : volg;
+        if (volg == null) v.wissel = voorbij;
+        int r = v.vanBuiten(nu(), t, keuze(c), doel.speelt(), doel.wacht(), oor, terugvragen);
+        if (r == NEE || r == SPEEL_DOOR && volg == null && !v.belGezien) return r; // niets om te volgen
+        volg = v;
+        if (v.buiten || v.oorSinds > 0) wakker(); // scherm uit: anders kan de telefoon tijdens het kijken in slaap vallen
         if (!v.gepauzeerd) bijwerken();
         doel.knoppen();
         straks();
-        return v.gepauzeerd ? PAUZE : SPEEL_DOOR;
+        return r;
+    }
+
+    private android.os.PowerManager.WakeLock wl;
+    private void wakker() {
+        try {
+            if (wl == null) {
+                wl = ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "renestools:bellen");
+                wl.setReferenceCounted(false);
+            }
+            wl.acquire(WACHT_MS + 1000);
+        } catch (Exception ignored) { }
     }
 
     /** Is er nu een oproep te zien, of volgt de speler er een? */
@@ -327,7 +388,7 @@ final class DoorBellen {
     private void straks() {
         h.removeCallbacks(tik);
         Volg v = volg;
-        if (v != null && v.buiten) h.postDelayed(tik, TIK_MS);
+        if (v != null && (v.buiten || v.oorSinds > 0)) h.postDelayed(tik, TIK_MS);
         else if (v != null) h.postDelayed(tik, terugvragen || v.gepauzeerd || v.naast || SystemClock.elapsedRealtime() - v.sinds > 60_000 ? RUSTIG_MS : TIK_MS);
     }
 
@@ -344,11 +405,15 @@ final class DoorBellen {
         if (v == null) return;
         int s = nu();
         doel.knoppen();
-        if (s != NORMAAL) { eigenPauze = false; v.buiten = false; }
-        if (v.buiten) { // gepauzeerd van buiten: komt er een oproep? Zo niet, dan is het een gewone pauze
-            if (SystemClock.elapsedRealtime() - v.sinds < WACHT_MS) straks(); else { los(); doel.geenBel(true); }
-            return;
+        long t = SystemClock.elapsedRealtime();
+        if (v.buitenVoorbij(t, s)) { los(); doel.geenBel(true); return; } // er kwam geen oproep: een gewone pauze
+        if (v.oorSinds > 0) {
+            if (t - v.oorSinds < OOR_MS) { straks(); return; }
+            v.oorSinds = 0;
+            if (!PauzeBron.opOor(am)) { los(); doel.geenBel(true); return; } // echt los: niet hardop verder
         }
+        if (s != NORMAAL) { eigenPauze = false; v.buiten = false; }
+        if (v.buiten) { straks(); return; } // gepauzeerd van buiten: komt er een oproep?
         if (v.naast && s == NORMAAL && (eigenPauze || eigen())) { // naast een andere app: voor eigen geluid van Tools pauzeren
             if (!eigenPauze) { eigenPauze = true; v.gepauzeerd = true; doel.pauzeer(); }
             else if (!eigen()) { eigenPauze = false; v.gepauzeerd = false; doel.verder(); }
@@ -390,12 +455,12 @@ final class DoorBellen {
             case OP: los(); doel.geenBel(true); return;
             default: break;
         }
-        if (s != NORMAAL && volg == v && !v.gepauzeerd) doel.houdSpelend();
+        if (s != NORMAAL && volg == v && !v.gepauzeerd && v.herstarts < HERSTARTS && doel.houdSpelend(v.herstarts == 0)) v.herstarts++;
         if (volg == v) straks();
     }
 
     /** Eigen geluid van Tools (voorlezen, een opname afluisteren): daar gewoon voor pauzeren. */
-    private static boolean eigen() {
+    static boolean eigen() {
         try { return MainActivity.Bridge.eigenGeluid(); } catch (Throwable t) { return false; }
     }
 

@@ -122,9 +122,11 @@ keuzes '{"over":true,"gesprek":true}'; start_ e00000000000000b4
 if wacht; then
   gsm call; sleep 2; pauzeer; sleep 1; volg "pauze terwijl het belt" 3
   gsm accept; sleep 2; pauzeer; sleep 1; volg "pauze in gesprek" 3
-  gsm cancel; sleep 3; volg "opgehangen" 2
+  gsm cancel; sleep 1; pauzeer; sleep 2; volg "pauze vlak na ophangen" 2
+  sleep 10 # een pauze kort na een oproep telt niet (WISSEL_MS)
   pauzeer; sleep 0.5; gsm call; sleep 3; volg "pauze vlak voor de oproep" 3
-  gsm cancel; sleep 3
+  gsm accept; sleep 10; pauzeer; sleep 1; volg "pauze midden in het gesprek (hoort 0 te zijn)" 2
+  gsm cancel; sleep 10; start_ e00000000000000b4; wacht || true
   pauzeer; sleep 4; volg "pauze zonder oproep (hoort 0 te zijn)" 2
   sh_ "grep -h '^pauze' /data/data/$PKG/files/crash.log" | sort | uniq -c | while read -r r; do meet "bellen, logboek: $r"; done
 fi

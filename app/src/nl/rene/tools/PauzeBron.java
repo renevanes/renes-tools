@@ -15,7 +15,7 @@ import android.os.Build;
 final class PauzeBron {
     static final String TOOLS = "Tools", MELDING = "melding of vergrendelscherm", AUTO = "autoscherm", ASSISTENT = "assistent",
             BLUETOOTH = "bluetooth", TELEFOON = "bel-app", SYSTEEM = "systeem", ANDERS = "andere app", ONBEKEND = "onbekend",
-            LOSGEKOPPELD = "oortje los", UITGANG = "uitgang gewisseld", KNOP = "knop op het oortje";
+            OOR = "oortje los of uitgang gewisseld", KNOP = "knop op het oortje";
 
     private PauzeBron() { }
 
@@ -36,8 +36,11 @@ final class PauzeBron {
 
     /** Zuiver: drukte Rene hier zelf op pauze? Dan pauzeert hij altijd, ook tijdens bellen. */
     static boolean zelf(String bron) {
-        return TOOLS.equals(bron) || MELDING.equals(bron) || AUTO.equals(bron) || ASSISTENT.equals(bron) || KNOP.equals(bron) || LOSGEKOPPELD.equals(bron);
+        return TOOLS.equals(bron) || MELDING.equals(bron) || ASSISTENT.equals(bron) || KNOP.equals(bron);
     }
+
+    /** Zuiver: de telefoon zelf (de bel-app of het systeem). */
+    static boolean telefoon(String bron) { return TELEFOON.equals(bron) || SYSTEEM.equals(bron); }
 
     /** Wie de opdracht stuurt die de mediasessie nu verwerkt (alleen binnen de terugroep; Android 9+). */
     static String vanSessie(Context c, MediaSession s) {
@@ -48,10 +51,10 @@ final class PauzeBron {
         } catch (Exception e) { return ONBEKEND; }
     }
 
-    /** "Het geluid gaat naar de luidspreker": is er echt niets meer op de oren, of wisselde Android alleen van uitgang (bij een oproep)? */
-    static String vanUitgang(AudioManager am) {
-        try { for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) if (opOor(d.getType())) return UITGANG; } catch (Exception ignored) { }
-        return LOSGEKOPPELD;
+    /** Zit er nog iets op de oren, of ging het oortje echt los? */
+    static boolean opOor(AudioManager am) {
+        try { for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) if (opOor(d.getType())) return true; } catch (Exception ignored) { }
+        return false;
     }
 
     /** Zuiver: een koptelefoon, oortje, hoorapparaat of de handsfree van de auto. */
@@ -60,12 +63,12 @@ final class PauzeBron {
                 || type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == 22 /* USB_HEADSET */ || type == 23 /* HEARING_AID */ || type == 26 /* BLE_HEADSET */;
     }
 
-    /** Zuiver: de regel in het logboek als hij pauzeert omdat Android het geluid afnam. */
-    static String geluid(boolean helemaal, boolean bellen) { return "pauze: geluid kwijt (" + (helemaal ? "helemaal" : "even") + ")" + (bellen ? ", tijdens bellen" : ""); }
+    /** De regel in het logboek als hij pauzeert omdat Android het geluid afnam. */
+    static String geluid(boolean helemaal, boolean bellen) { return "pauze: geluid kwijt (" + (helemaal ? "helemaal" : "even") + ")" + (bellen ? ", tijdens bellen" : "") + (DoorBellen.eigen() ? ", door geluid van Tools zelf" : ""); }
 
     /** Zuiver: de regel in het logboek. uit = wat DoorBellen.buiten besloot. */
     static String regel(String bron, boolean bellen, int uit) {
-        return "pauze van buiten: " + bron + (bellen ? ", tijdens bellen" : "")
+        return (TOOLS.equals(bron) ? "pauze in " : "pauze van buiten: ") + bron + (bellen ? ", tijdens bellen" : "")
                 + (uit == DoorBellen.SPEEL_DOOR ? ", telt niet" : uit == DoorBellen.PAUZE ? ", even wachten op een oproep" : ", gepauzeerd");
     }
 }
