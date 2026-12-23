@@ -63,7 +63,9 @@ const { chromium } = require('playwright');
     ok(ov.includes('Wonen') && ov.includes('Boodschappen') && ov.includes('Abonnementen') && ov.includes('Energie & water'), 'categorieën herkend');
     ok(ov.includes('Vaste lasten') && ov.includes('Netflix International') && ov.includes('maandelijks'), 'vaste lasten gevonden');
     ok(ov.includes('Saldo') && ov.includes('Per maand'), 'saldo en maanden');
-    ok(ov.includes('<img src=x onerror=alert(1)>') && await pg.$('#s-bank img') === null, 'namen uit afschriften alleen als tekst (geen HTML)');
+    await pg.selectOption('#bk-uit-soort', 'naam'); await pg.waitForTimeout(100);
+    ok((await tekst('#bk-overzicht')).includes('<img src=x onerror=alert(1)>') && await pg.$('#s-bank img') === null, 'namen uit afschriften alleen als tekst (geen HTML)');
+    await pg.selectOption('#bk-uit-soort', 'cat'); await pg.waitForTimeout(100);
     await pg.screenshot({ path: __dirname + '/shots/bankzaken-' + scheme + '.png', fullPage: true });
 
     // Categorie aantikken → boekingen

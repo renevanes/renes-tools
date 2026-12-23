@@ -17,8 +17,18 @@ final class WachtwoordGezondheid {
 
     private WachtwoordGezondheid() { }
 
-    /** Per soort de items (in de volgorde van de kluis); een item kan bij meer soorten staan. */
-    static Map<String, List<WachtwoordKluis.Item>> check(List<WachtwoordKluis.Item> items, long nu) {
+    static Map<String, List<WachtwoordKluis.Item>> check(List<WachtwoordKluis.Item> items, long nu) { return check(items, nu, 1, true, OUD_MS); }
+
+    /** Met wat Rene instelde (WachtwoordInstellingen: gzZwak, gzDubbel, gzOudDagen). */
+    static Map<String, List<WachtwoordKluis.Item>> check(android.content.Context c, List<WachtwoordKluis.Item> items, long nu) {
+        return check(items, nu, WachtwoordInstellingen.lees(c, WachtwoordInstellingen.GZ_ZWAK),
+                WachtwoordInstellingen.aan(c, WachtwoordInstellingen.GZ_DUBBEL),
+                WachtwoordInstellingen.lees(c, WachtwoordInstellingen.GZ_OUD) * 24L * 3600 * 1000);
+    }
+
+    /** Per soort de items (in de volgorde van de kluis); een item kan bij meer soorten staan. {@code zwakTot} = de hoogste
+     *  score die nog zwak heet (-1 = niet nakijken), {@code oudMs} 0 = niet nakijken. */
+    static Map<String, List<WachtwoordKluis.Item>> check(List<WachtwoordKluis.Item> items, long nu, int zwakTot, boolean dubbel, long oudMs) {
         Map<String, List<WachtwoordKluis.Item>> uit = new LinkedHashMap<>();
         uit.put(ZWAK, new ArrayList<>()); uit.put(DUBBEL, new ArrayList<>()); uit.put(OUD, new ArrayList<>());
         // Hergebruikt = hetzelfde wachtwoord bij verschillende accounts. Hetzelfde account uit twee bronnen
@@ -32,9 +42,9 @@ final class WachtwoordGezondheid {
         }
         for (WachtwoordKluis.Item i : items) {
             if (!telt(i)) continue;
-            if (WachtwoordSterkte.score(i.wachtwoord) <= 1) uit.get(ZWAK).add(i);
-            if (tel.get(i.wachtwoord).size() > 1) uit.get(DUBBEL).add(i);
-            if (i.wwSinds > 0 && nu - i.wwSinds > OUD_MS) uit.get(OUD).add(i);
+            if (zwakTot >= 0 && WachtwoordSterkte.score(i.wachtwoord) <= zwakTot) uit.get(ZWAK).add(i);
+            if (dubbel && tel.get(i.wachtwoord).size() > 1) uit.get(DUBBEL).add(i);
+            if (oudMs > 0 && i.wwSinds > 0 && nu - i.wwSinds > oudMs) uit.get(OUD).add(i);
         }
         return uit;
     }

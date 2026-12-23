@@ -140,5 +140,8 @@ jobs:
             build-play/masterdata-test/**/result.txt
             build-play/voorlezen-test/**/result.txt
             build-play/voorlezen-test/**/logcat.txt
+            build-play/authenticator-test/result.txt
+            build-play/authenticator-test/logcat.txt
+            build-play/authenticator-test/schermen/
           retention-days: 14
           if-no-files-found: ignore

@@ -21,6 +21,15 @@ final class Player {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("player", Context.MODE_PRIVATE); }
 
+    /** Doorspelen bij bellen (DoorBellen.Keuze) voor de backup; null = nog niets gekozen. */
+    static JSONObject bellen(Context c) { return prefs(c).contains(DoorBellen.Keuze.KEY) ? DoorBellen.keuze(c).json() : null; }
+    /** Uit een backup, alleen als er hier nog niets gekozen is. */
+    static boolean zetBellen(Context c, JSONObject o) {
+        if (o == null || prefs(c).contains(DoorBellen.Keuze.KEY)) return false;
+        DoorBellen.zet(c, o);
+        return true;
+    }
+
     static String src(Context c) { return prefs(c).getString("src", ""); }
 
     /**

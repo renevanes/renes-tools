@@ -20,8 +20,10 @@ const TOEGESTAAN = [
   ['Hoe was je werk?', 'vraag van Check-in uit de testbrug (gegevens van Rene)'],
   ['Rene van Es', 'naam'],
   // Gegevens uit de testbrug die de echte app in de taal van de app krijgt (Java, Taal.t); de testbrug geeft ze Nederlands
-  ['Spraakmodel snel', 'testbrug (Java: Taal.t "Spraakmodel {naam}")'],
-  ['Spraakmodel nauwkeurig', 'testbrug (Java: Taal.t "Spraakmodel {naam}")'],
+  ['Spraakmodel Snel', 'testbrug (Java: Taal.t "Spraakmodel {naam}")'],
+  ['Spraakmodel Nauwkeurig', 'testbrug (Java: Taal.t "Spraakmodel {naam}")'],
+  ['Spraakmodel Parakeet', 'testbrug (Java: Taal.t "Spraakmodel {naam}")'],
+  ['Spraakmodel Whisper Turbo', 'testbrug (Java: Taal.t "Spraakmodel {naam}")'],
   ['Spraak naar tekst · whisper', 'testbrug (Java: Taal.t)'],
   ['Boven andere apps tonen', 'testbrug (Java GebruikShot: Taal.t)'],
 ];

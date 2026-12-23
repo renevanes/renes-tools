@@ -13,6 +13,7 @@
     "speler-indeling.css",
     "script/39-speler.js",
     "script/39b-speler-indeling.js",
+    "script/39c-bellen.js",
     "script/46b-fijn-volume.js"
   ],
   "java": [

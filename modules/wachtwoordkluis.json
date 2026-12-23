@@ -4,11 +4,13 @@
   "naam": "Wachtwoordkluis",
   "soort": "toepassing",
   "tools": [
-    "wachtwoordkluis"
+    "wachtwoordkluis",
+    "authenticator"
   ],
   "nodig": [],
   "web": [
-    "schermen/25b-wachtwoordkluis.html"
+    "schermen/25b-wachtwoordkluis.html",
+    "schermen/25c-authenticator.html"
   ],
   "java": [
     "Bitwarden*",

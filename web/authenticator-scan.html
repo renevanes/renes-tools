@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- De QR-scanner van de Authenticator en de Wachtwoordkluis (WachtwoordScanActivity). Niets gaat naar buiten: geen netwerk,
+     alleen de camera of een foto die Java als data-adres geeft. Wat gelezen is gaat naar Java (Scan.gevonden). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob: mediastream:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>QR-code scannen</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#000;color:#fff;font:16px/1.4 system-ui,Roboto,sans-serif;overflow:hidden;position:relative}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#kader{position:absolute;left:50%;top:44%;width:min(72vw,52vh);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:24px;box-shadow:0 0 0 200vmax rgba(0,0,0,.35);pointer-events:none}
+#onder{position:absolute;left:0;right:0;bottom:0;padding:14px 18px 18px;background:rgba(0,0,0,.72);display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:72px}
+#msg{flex:1;overflow-wrap:anywhere}
+#lamp{min-height:48px;min-width:48px;padding:0 16px;border:1px solid #fff;border-radius:24px;background:transparent;color:#fff;font:600 15px system-ui,sans-serif}
+#lamp[aria-pressed=true]{background:#fff;color:#000}
+#lamp:focus-visible{outline:3px solid #8ab8ff;outline-offset:2px}
+</style>
+</head>
+<body>
+<video id="v" muted playsinline></video>
+<div id="kader" aria-hidden="true"></div>
+<div id="onder"><div id="msg" role="status" aria-live="polite"></div><button id="lamp" type="button" aria-pressed="false" hidden></button></div>
+<script>/*JSQR*/</script>
+<script>
+'use strict';
+const EN = /*EN*/false;
+const tr = (nl, en) => EN ? en : nl;
+const $ = id => document.getElementById(id);
+document.documentElement.lang = EN ? 'en' : 'nl';
+const RICHT = tr('Richt de camera op de QR-code', 'Point the camera at the QR code');
+let stroom = null, klok = 0, laatste = '', beurt = 0, terug = 0;
+$('lamp').textContent = tr('Lamp', 'Light');
+function meld(t){ $('msg').textContent = t; }
+/* Java vraagt om een melding (bijv. "Deel 1 van 3 gelezen"); na even staat de uitleg er weer. */
+function zeg(t, blijf){ meld(t); clearTimeout(terug); if (!blijf) terug = setTimeout(() => meld(RICHT), 4000); }
+function lees(bron, b, h, hard){
+  const c = lees.c || (lees.c = document.createElement('canvas')), x = c.getContext('2d', { willReadFrequently: true });
+  c.width = b; c.height = h;
+  x.drawImage(bron, 0, 0, b, h);
+  const q = jsQR(x.getImageData(0, 0, b, h).data, b, h, { inversionAttempts: hard ? 'attemptBoth' : 'dontInvert' });
+  return q && q.data ? q.data : '';
+}
+function kijk(){
+  const v = $('v');
+  if (!v.videoWidth) return;
+  // Om en om een kleiner en een groter beeld: een volle code (overzetten van meer accounts) heeft meer beeldpunten nodig.
+  const max = ++beurt % 3 ? 900 : 1500, s = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+  let q = '';
+  try { q = lees(v, Math.round(v.videoWidth * s), Math.round(v.videoHeight * s), beurt % 4 === 0); } catch (e) { }
+  if (!q) return;
+  if (q === laatste) return; // dezelfde code nog in beeld: één keer melden is genoeg
+  laatste = q;
+  setTimeout(() => { if (laatste === q) laatste = ''; }, 4000);
+  Scan.gevonden(q);
+}
+function camera(){
+  meld(tr('Camera starten…', 'Starting the camera…'));
+  const m = navigator.mediaDevices;
+  if (!m || !m.getUserMedia) { geenCamera(); return; }
+  m.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(s => {
+    stop();
+    stroom = s; $('v').srcObject = s; $('v').play().catch(() => {});
+    meld(RICHT);
+    const spoor = s.getVideoTracks()[0], kan = spoor && spoor.getCapabilities ? spoor.getCapabilities() : {};
+    $('lamp').hidden = !kan.torch;
+    klok = setInterval(kijk, 250);
+  }).catch(geenCamera);
+}
+function wachtFoto(){ $('kader').hidden = true; meld(tr('Kies een foto met de QR-code.', 'Choose a photo with the QR code.')); }
+function geenCamera(){ $('kader').hidden = true; meld(tr('De camera is niet beschikbaar. Kies hierboven een foto met de QR-code.', 'The camera is not available. Choose a photo with the QR code above.')); }
+function stop(){
+  clearInterval(klok); klok = 0;
+  if (stroom) stroom.getTracks().forEach(x => x.stop());
+  stroom = null; $('v').srcObject = null; $('lamp').hidden = true; $('lamp').setAttribute('aria-pressed', 'false');
+}
+$('lamp').onclick = () => {
+  const aan = $('lamp').getAttribute('aria-pressed') !== 'true';
+  if (stroom) stroom.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: aan }] }).then(() => $('lamp').setAttribute('aria-pressed', String(aan))).catch(() => {});
+};
+/* Een foto of schermafbeelding: op een paar maten proberen (scherpte en grootte verschillen nogal). */
+function foto(adres){
+  const i = new Image();
+  meld(tr('QR-code zoeken in de foto…', 'Looking for a QR code in the photo…'));
+  i.onload = () => {
+    let q = '';
+    for (const max of [1000, 1600, 600, 2400]) {
+      const s = Math.min(1, max / Math.max(i.width, i.height));
+      try { q = lees(i, Math.max(1, Math.round(i.width * s)), Math.max(1, Math.round(i.height * s)), true); } catch (e) { }
+      if (q || s === 1 && max > 1600) break;
+    }
+    if (q) Scan.gevonden(q); else Scan.geen();
+  };
+  i.onerror = () => Scan.geen();
+  i.src = adres;
+}
+</script>
+</body>
+</html>

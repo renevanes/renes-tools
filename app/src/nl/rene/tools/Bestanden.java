@@ -320,6 +320,69 @@ final class Bestanden {
         }
     }
 
+    /**
+     * Veel bestanden tegelijk in de prullenbak als één regel (Ruimte vrijmaken): in een eigen map met hun pad erin, zodat ze samen
+     * weer terug te zetten zijn en de prullenbak geen duizenden regels krijgt. De regel staat er al vóór het verplaatsen: stopt
+     * de app halverwege, dan is wat al verplaatst is gewoon terug te zetten. Geeft de bestanden die nu in de prullenbak staan.
+     */
+    static List<File> samenNaarPrul(File root, List<File> bestanden, long nu) throws Exception {
+        synchronized (Bestanden.class) {
+            JSONArray items = prulLeesStreng(root);
+            if (items.length() >= MAX_PRUL) throw new Fout(Taal.T("De prullenbak is vol; maak hem eerst leeg"));
+            String id = id();
+            File in = new File(prulMap(root), id);
+            if (!in.mkdirs()) throw new Fout(Taal.T("De prullenbak kan hier niet"));
+            long totaal = 0;
+            for (File f : bestanden) totaal += f.length();
+            JSONObject r = new JSONObject().put("id", id).put("naam", "").put("pad", "").put("samen", bestanden.size()).put("t", nu).put("d", true).put("s", totaal);
+            JSONArray nieuw = new JSONArray().put(r);
+            for (int k = 0; k < items.length(); k++) nieuw.put(items.get(k));
+            try { prulSchrijf(root, nieuw); }
+            catch (IOException e) { wis(in); throw new Fout(Taal.T("Naar de prullenbak lukte niet")); }
+            List<File> weg = new ArrayList<>();
+            long s = 0;
+            for (File f : bestanden) {
+                File naar = new File(in, rel(root, f)), map = naar.getParentFile();
+                long n = f.length();
+                if ((map.isDirectory() || map.mkdirs()) && f.renameTo(naar)) { weg.add(f); s += n; }
+            }
+            if (weg.isEmpty()) { wis(in); prulSchrijf(root, items); throw new Fout(Taal.T("Naar de prullenbak lukte niet")); }
+            if (weg.size() != bestanden.size()) { r.put("samen", weg.size()).put("s", s); try { prulSchrijf(root, nieuw); } catch (IOException ignored) { } } // alleen het aantal om te tonen
+            return weg;
+        }
+    }
+
+    /** Een regel van {@link #samenNaarPrul}: elk bestand terug naar zijn eigen map; wat niet lukt blijft in de prullenbak. */
+    private static void samenTerug(File root, File in, JSONObject r, JSONArray items, JSONArray rest) throws Exception {
+        List<File> l = new ArrayList<>();
+        int over = inMap(in, l);
+        for (File f : l) {
+            try {
+                File doel = binnen(root, rel(in, f)), map = doel.getParentFile();
+                if (map == null || (!map.isDirectory() && !map.mkdirs()) || !f.renameTo(vrij(map, doel.getName()))) over++;
+            } catch (Fout e) { over++; }
+        }
+        // Alleen lege mappen weg, nooit een bestand: wat niet te lezen was, blijft met zijn regel in de prullenbak staan
+        if (over == 0 && leegWeg(in)) { prulSchrijf(root, rest); return; }
+        r.put("samen", Math.max(1, over)).put("s", omvang(in, 20_000, System.currentTimeMillis() + 300)[0]);
+        prulSchrijf(root, items);
+        throw new Fout(Taal.T("Niet alles kon terug; de rest staat nog in de prullenbak"));
+    }
+    /** Alle bestanden in een map; geeft hoeveel er overgeslagen is (een map die niet te lezen is, of een link). */
+    private static int inMap(File map, List<File> l) {
+        File[] fs = map.listFiles();
+        if (fs == null) return 1;
+        int mis = 0;
+        for (File f : fs) { if (isLink(f)) mis++; else if (f.isDirectory()) mis += inMap(f, l); else l.add(f); }
+        return mis;
+    }
+    /** Haalt een map met alleen lege mappen erin weg (een map waar nog iets in staat, weigert Android). */
+    private static boolean leegWeg(File map) {
+        File[] fs = map.listFiles();
+        if (fs != null) for (File f : fs) if (f.isDirectory() && !isLink(f)) leegWeg(f);
+        return map.delete();
+    }
+
     /** Zet een regel terug op zijn oude plek (bestaat daar al iets met die naam: "naam (2)"). Geeft het nieuwe pad. */
     static String terug(File root, String id, long nu) throws Exception {
         synchronized (Bestanden.class) {
@@ -327,6 +390,7 @@ final class Bestanden {
             JSONObject r = null;
             for (int k = 0; k < items.length(); k++) { JSONObject o = items.getJSONObject(k); if (id.equals(o.optString("id")) && r == null) r = o; else rest.put(o); }
             if (r == null) throw new Fout(Taal.T("Niet meer in de prullenbak"));
+            if (r.optInt("samen") > 0) { samenTerug(root, new File(prulMap(root), id), r, items, rest); return ""; }
             // index.json staat op gedeelde opslag (andere apps kunnen hem veranderen): het pad moet een naam binnen de plek zijn
             File doel = binnen(root, r.optString("pad"));
             if (doel.equals(root.getCanonicalFile())) throw new Fout(Taal.T("Terugzetten lukte niet"));
@@ -340,14 +404,14 @@ final class Bestanden {
         }
     }
 
-    /** Verwijdert regels voorgoed: alle (ids == null), of de gekozen. Geeft het aantal. */
+    /** Verwijdert regels voorgoed: alle (ids == null), of de gekozen. Geeft het aantal (een regel met veel bestanden telt ze allemaal). */
     static int definitief(File root, java.util.Set<String> ids) throws Exception {
         synchronized (Bestanden.class) {
             JSONArray items = (ids == null ? prulLees(root) : prulLeesStreng(root)), rest = new JSONArray();
             int n = 0;
             for (int k = 0; k < items.length(); k++) {
                 JSONObject o = items.getJSONObject(k);
-                if (ids == null || ids.contains(o.optString("id"))) { if (wis(new File(prulMap(root), o.optString("id")))) n++; else rest.put(o); }
+                if (ids == null || ids.contains(o.optString("id"))) { if (wis(new File(prulMap(root), o.optString("id")))) n += Math.max(1, o.optInt("samen")); else rest.put(o); }
                 else rest.put(o);
             }
             if (ids == null) wisWezen(root, rest);

@@ -11,11 +11,12 @@ De interface is één pagina voor de WebView, maar wordt bewerkt in losse onderd
 Gebruik: tools/web-samenvoegen.py [--zonder-testbrug] [uitvoerbestand]   (standaard web/index.html)
   --zonder-testbrug   zonder script/01-testbrug.js (de nagebootste Android-brug is alleen voor tests in de browser)
 """
-import os, sys
+import os, re, sys
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 src = os.path.join(root, 'web', 'src')
 kern = os.path.join(root, 'kern', 'web')
 KERN = 'kern:'
+COMMENTAAR = re.compile(r'^[ \t]*//[^\n]*', re.M)
 def pad(p):
     """Het bestand van een onderdeel uit volgorde.txt: kern:… staat in kern/web/, de rest in web/src/."""
     return os.path.join(kern, p[len(KERN):]) if p.startswith(KERN) else os.path.join(src, p)
@@ -61,9 +62,14 @@ def part(p):
         _j.loads(t)  # kapotte JSON = bouwfout, niet pas op de telefoon
         tid = 'taal-' + os.path.splitext(os.path.basename(p))[0]
         return '<script type="application/json" id="%s">' % tid + t.replace('<', '\\u003c') + '</script>\n'
+    if p.endswith('.js'):
+        # Regels die alleen commentaar zijn, gaan leeg mee: scheelt bijna 90 kB op de telefoon, en de regelnummers in een
+        # foutmelding blijven kloppen. Geen // aan het begin van een regel binnen een tekst met backticks of een /* */-blok:
+        # tests/ui/prestaties.test.js bewaakt dat.
+        t = COMMENTAAR.sub('', t)
     return t
 def modules_js():
-    import json as _j, glob, re
+    import json as _j, glob
     lijst = []
     for f in sorted(glob.glob(os.path.join(root, 'modules', '*.json'))):
         m = _j.load(open(f, encoding='utf-8'))

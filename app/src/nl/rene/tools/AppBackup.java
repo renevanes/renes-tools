@@ -1099,6 +1099,9 @@ final class AppBackup {
     /** Na het verplaatsen: instellingen, geschiedenis, handtekening, en de sleutel. Ook bij afmaken na omvallen. */
     static void finish(Context c, Vault.Key key) throws Exception {
         File st = stageDir(c), jf = journal(c);
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            try { h.teruggezet(c); } catch (Throwable t) { App.log(c, "HERSTEL", "teruggezet " + h.id + ": " + t.getClass().getSimpleName()); }
+        }
         File rp = new File(st, "instellingen-klaar.bin");
         if (rp.isFile()) {
             JSONObject ready;

@@ -110,7 +110,7 @@ final class AppData {
         Map<String, Set<String>> k = new HashMap<>();
         k.put("allbackup", set("next", "pogingen", "pogingSinds")); // pogingen: mislukte nachtelijke backups van deze nacht
         k.put("backupmap", set("last", "doneVersion", "bezig")); // uitkomst van de controle van deze backup-map
-        k.put("transcribe", set("status", "dlModel"));
+        k.put("transcribe", set("status", "dlModel", "parakeetMis"));
         k.put("lock", set("fails", "waitUntil", "waitElapsed", "waitBoot", "waitServed", "lastTry", "keyMismatch", "bioRenew"));
         // De backup-map is net opnieuw gekozen; de leesbare WhatsApp-database gaat niet mee (wordt opnieuw gemaakt)
         k.put("wabackup", set("dest", "status", "waDbFrom", "waDbAt"));
@@ -125,6 +125,7 @@ final class AppData {
         k.put("spotify", set("refresh")); // versleuteld met de sleutel van de telefoon: gaat via geheim/waarden.json
         k.put("avondmodus", set("aan", "sinds", "volVoor", "volGezet", "volSchaal")); // aan/uit en het volume van dit moment (Avondmodus); de herhaalkeuze gaat mee
         k.put("helderheid", set("toegepast", "gezet", "oudModus", "oudWaarde", "proefModus", "proefWaarde", "proefDoel", "uitSinds", "gepland", "vorigeKijk", "slaapBij", "terugNu")); // wat er deze avond met het scherm gebeurde (Helderheid)
+        k.put("wachtwoorden", set("herstelT", "herstelVinger", "herstelMap", "herstelFout", "herstelVuil", "herstelMeld", "herstelLos", "herstelEigen", "herstelSet", "herstelOpzij", "herstelUit", "herstelBestand", "herstelStraks", "herstelHernoemd")); // waar en wanneer het herstelbestand van de Authenticator het laatst bewaard is: na terugzetten opnieuw schrijven
         KEY_SKIP = Collections.unmodifiableMap(k);
         Map<String, List<String>> p = new HashMap<>();
         p.put("voorlezen", Arrays.asList("download_", "error_"));

@@ -53,7 +53,7 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
   terugzetten, het aan- of uitzetten van een toepassing en het dagelijkse onderhoud geen toepassing meer zelf aan, maar
   loopt `ModuleHaak.alle()` langs (`AlarmReceiver`, `Herstel`, `Care`). Een module die daar iets moet doen, heeft één klasse `<Naam>Haak extends ModuleHaak`
   (alleen de methoden die ze nodig heeft: `voorOntgrendelen`, `wekker`, `naHerstart`, `wekkers`, `tijdzone`, `plannen`,
-  `naWissel`, `bezig`; deel 5: `dagelijks` (Care), `sindsGezien` (Sinds gisteravond), en na terugzetten `toestemmingen`
+  `naWissel`, `bezig`, `teruggezet`; deel 5: `dagelijks` (Care), `sindsGezien` (Sinds gisteravond), en na terugzetten `toestemmingen`
   en de modellen `modellen`/`modellenHervatten`/`modellenNamen`/`modellenWacht`) en noemt die bij `haak` in haar blad. `tools/modules-haken.py` maakt daaruit bij het bouwen
   `ModuleHaken.java` (`build.sh`, `build-play.sh`, `tests/cloudsessie/java-bouwen.sh`); de basis noemt de haken dus niet.
   Een fout in één haak houdt de andere niet tegen (per haak `Throwable` gevangen, in het logboek alleen module en soort

@@ -20,10 +20,10 @@ const { chromium } = require('playwright');
     ok(/Aan voor 3 tools/.test(await pg.textContent('#st-sum-slot')), 'overzicht Instellingen: standaard aan voor Kluis, Bankzaken en Stamgegevens');
     await pg.click('button.strow:has-text("Extra ontgrendelen")'); await pg.waitForTimeout(150);
     const lijst = await pg.evaluate(() => ({ n: document.querySelectorAll('#st-slot-list .sw').length, verwacht: tsLijst().length,
-      tools: Object.keys(TOOLS).filter(k => document.getElementById('s-' + k)).length, uit: document.querySelectorAll('#st-slot-list .tg:disabled').length,
+      tools: Object.keys(TOOLS).filter(k => k !== 'authenticator' && document.getElementById('s-' + k)).length, altijd: TS_ALTIJD.join(), uit: document.querySelectorAll('#st-slot-list .tg:disabled').length,
       eigen: ['kluis', 'bank', 'masterdata'].map(k => { const b = $('#st-slot-list .tg[data-tool="' + k + '"]'); return b && b.getAttribute('aria-checked') === 'true' && !!b.closest('.sw').querySelector('small'); }),
       geen: !$('#st-slot-geen').hidden }));
-    ok(lijst.n === lijst.verwacht && lijst.n === lijst.tools && lijst.n > 25, 'elke tool met een eigen scherm staat in de lijst (' + lijst.n + ')');
+    ok(lijst.n === lijst.verwacht && lijst.n === lijst.tools && lijst.altijd === 'authenticator' && lijst.n > 25, 'elke tool met een eigen scherm staat in de lijst, behalve de Authenticator (vraagt het altijd zelf) (' + lijst.n + ')');
     ok(!lijst.uit && lijst.eigen.every(Boolean), 'Kluis, Bankzaken en Stamgegevens: aan, met uitleg wat uit betekent, en uit te zetten (' + JSON.stringify(lijst.eigen) + ')');
     ok(!lijst.geen, 'met schermvergrendeling: geen waarschuwing');
     await pg.screenshot({ path: __dirname + '/shots/extra-ontgrendelen-instellen-' + scheme + '.png' });

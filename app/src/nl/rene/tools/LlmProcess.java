@@ -28,6 +28,7 @@ final class LlmProcess {
     final int ctx;
     /** Met hoeveel rekenkernen hij draait (bij een andere Rekenkracht-instelling start hij de volgende keer opnieuw). */
     int threads;
+    private static final int VOORRANG = 5; // tussen gewoon (0) en achtergrond (10)
     private final Process proc;
     private final BufferedWriter in;
     private final StringBuilder errTail = new StringBuilder();
@@ -45,7 +46,12 @@ final class LlmProcess {
 
     /** Start de motor en wacht tot het model geladen is (of geeft de fout). */
     static LlmProcess start(Context c, File model, int ctx, int threads, boolean embed, boolean nothink) throws Exception {
-        return start(binary(c), c.getFilesDir(), model, ctx, threads, embed, nothink);
+        // Iets lagere voorrang dan de rest van de app (de motor erft die van deze draad): anders houden vier rekendraden de
+        // interface soms seconden op. Boven THREAD_PRIORITY_BACKGROUND blijven: daaronder krijgt hij alleen de trage kernen.
+        int was = android.os.Process.THREAD_PRIORITY_DEFAULT;
+        try { was = android.os.Process.getThreadPriority(android.os.Process.myTid()); android.os.Process.setThreadPriority(Math.max(was, VOORRANG)); } catch (Throwable ignored) { }
+        try { return start(binary(c), c.getFilesDir(), model, ctx, threads, embed, nothink); }
+        finally { try { android.os.Process.setThreadPriority(was); } catch (Throwable ignored) { } }
     }
 
     /** Zonder Context (ook voor de test op de computer). */

@@ -48,9 +48,9 @@ noemt per poging alleen gelukt of de vaste reden, het formaat en de sleutelaflei
 **Start → Wachtwoordkluis** (ook de losse app Wachtwoordkluis): na je vingerafdruk of schermslot zie je meteen je eigen
 kluis in Tools, zonder tussenscherm. Je kunt zoeken, een item bekijken, gebruikersnaam, wachtwoord of 2FA-code
 kopiëren (het klembord wordt na 45 seconden leeggemaakt), een website openen, en items toevoegen, bewerken en
-verwijderen. Bij een nieuw wachtwoord maakt Sterk wachtwoord maken er een voor je (16 tot 32 tekens). Een 2FA-sleutel
+verwijderen. Bij een nieuw wachtwoord maakt Sterk wachtwoord maken er een voor je (8 tot 64 tekens). Een 2FA-sleutel
 plak je als otpauth-adres of als geheime sleutel; Tools toont dan de code van nu en hoe lang die nog geldt. Na 5 minuten
-niets doen, of als je de app verlaat, gaat de kluis weer op slot.
+niets doen, of als je de app verlaat, gaat de kluis weer op slot (beide in te stellen bij Beveiliging).
 
 De lijst werkt zoals in andere wachtwoordmanagers: elk item heeft een letter in een gekleurd rondje, met het kopieerknopje
 rechts kopieer je meteen het wachtwoord, en lang drukken geeft gebruikersnaam, wachtwoord, 2FA-code, website, favoriet en
@@ -63,7 +63,7 @@ die al meer dan een jaar hetzelfde zijn. Dat kijkt Tools alleen op de telefoon n
 invullen in andere apps en kaarten of identiteiten (keuze van Rene).
 
 **Mappen** werken zoals in KeePass: de groepen uit je KeePass-bestand komen mee als mappen, ook mappen in mappen. Je
-kiest zelf hoe je ze ziet (⋯ → Instellingen → Weergave van mappen): als **verkenner** (standaard; bovenaan de mappen als rijen, een tik
+kiest zelf hoe je ze ziet (⋯ → Instellingen → Lijst → Weergave van mappen): als **verkenner** (standaard; bovenaan de mappen als rijen, een tik
 opent de map, met het pad erboven en terug een map omhoog) of als **boom** (één lijst, mappen in- en uitklappen met een
 tik, de inhoud ingesprongen; ⋯ heeft dan ook Alle mappen open- of dichtklappen). Zoek je of kies je een filter, dan zie je
 alles in de open map en eronder, met de map in de rij. **Zelf mappen maken**: "+ Nieuwe map" boven de lijst of ⋯ → Nieuwe
@@ -97,9 +97,25 @@ uit een bron dat je zelf verwijderde en dat de bron nog heeft, volgt de bron wee
 In het item staat dan "N eerdere versies": per versie zie je wanneer, wie hem verving en wat er anders was, en je kunt hem
 bekijken of terugzetten (wat er nu staat wordt dan zelf een eerdere versie). Standaard 10 per item.
 
-**Instellingen** (⋯ → Instellingen): weergave van mappen, dagen in de prullenbak (7 tot 365), eerdere versies per item
-(geen tot 50), op slot na 1 tot 30 minuten niets doen, klembord leegmaken na 15 tot 120 seconden en hoe lang een wachtwoord
-te zien is. Ze gaan mee in de back-up.
+**Instellingen** (⋯ → Instellingen) is een overzicht met eigen schermen. Zonder iets te kiezen werkt alles zoals eerst. Ze
+gaan mee in Alle appgegevens, niet in de gewone Android-back-up.
+- **Lijst**: mappen als verkenner of boom, sorteren (naam A–Z of Z–A, laatst gewijzigd, nieuwste, oudste wachtwoord), favorieten
+  bovenaan (niet bij zoeken of een filter), waarmee de kluis opent (alles, favorieten, logins, notities, 2FA), filterknoppen, rijen per pagina, en
+  Standaardweergave (zet alleen Lijst, Rijen en Geopend item terug).
+- **Rijen**: hoogte, tekstgrootte, pictogram, wat er onder de naam staat, wat de knop rechts kopieert, wat een tik doet en of
+  je ziet waar een item vandaan komt. Bovenaan staat een voorbeeld.
+- **Geopend item**: wachtwoord meteen tonen, cijfers en leestekens in kleur, sterkte, notitie pas na een tik, datums en de
+  grote kopieerknoppen onderin.
+- **Beveiliging**: op slot na 1 tot 60 minuten niets doen, klembord leegmaken na 10 seconden tot 5 minuten, hoe lang een
+  wachtwoord te zien is, en **Even naar een andere app**: standaard gaat de kluis meteen op slot als je weggaat. Kies je
+  30 seconden tot 5 minuten, dan kun je vanuit de lijst of een item binnen die tijd terugkomen zonder opnieuw te
+  ontgrendelen (ga terug via Recente apps, niet via het pictogram van Tools); wie dan je ontgrendelde telefoon heeft, kan er ook in. Gaat het scherm uit terwijl de kluis in beeld is, dan gaat hij
+  altijd op slot.
+- **Nieuw item en wachtwoord maken**: begint een nieuw item als login of notitie, en waarmee het maken van een wachtwoord
+  begint (lengte, cijfers, alle of eenvoudige leestekens, tekens die op elkaar lijken).
+- **Gezondheid**: wanneer een wachtwoord zwak of oud heet, of dubbele meetellen, en of Let op in de lijst staat.
+- **Prullenbak en versies**: 7 tot 365 dagen, en geen tot 50 eerdere versies per item.
+- **Bitwarden Cloud** en **Back-up**.
 
 **Importeren** (menu ⋯ bovenaan de lijst) kiest je KeePass-bestand, koppelt Bitwarden Cloud en vult je kluis aan uit
 KeePass (met je hoofdwachtwoord) en Bitwarden. Die vensters openen vanuit de kluis zonder opnieuw te ontgrendelen. Na het
@@ -113,7 +129,36 @@ KeePass of Bitwarden. 2FA-sleutels uit KeePass (KeePassXC en KeePass 2.47+) en B
 De kluis staat versleuteld op de telefoon en gaat mee in de versleutelde back-up van **Alle appgegevens** (ook in Alles
 back-uppen, onderdeel Alle appgegevens), met de prullenbak en de eerdere versies; niet in de gewone Android-back-up.
 
+## Authenticator en herstelcodes
+**Start → Authenticator** toont al je eenmalige inlogcodes (2FA) bij elkaar. Het zijn dezelfde items als in de Wachtwoordkluis:
+een code die je hier toevoegt staat ook bij die login, en andersom. Je voert dus niets dubbel in.
+
+- **Toevoegen** (+): scan de QR-code van de website, kies een foto of schermafbeelding met de QR-code, of typ de geheime
+  sleutel. Tools stelt voor bij welke login de code hoort; je kunt een andere kiezen of een nieuw item maken. Vul daarna de
+  code op de website in om het af te maken.
+- **Overzetten uit Google Authenticator** (⋯ → Overzetten): kies daar Accounts overzetten → Accounts exporteren en scan de
+  QR-code (of een foto ervan, als die app op dezelfde telefoon staat). Laat de oude app staan tot de codes van Tools werken.
+- **Bij een login in de Wachtwoordkluis**: de code van nu, 2FA toevoegen met de QR-code, en de **herstelcodes van de
+  website** (de eenmalige codes die een website zelf geeft). Vink een code aan als je hem gebruikt hebt.
+
+**Telefoon kwijt?** (⋯ → Herstelcodes en herstelbestand)
+1. Kies Herstelcodes maken en schrijf de codes op papier. Eén code is genoeg; je ziet ze alleen dan.
+2. Tools zet een versleuteld bestand `Authenticator/herstelbestand.html` in je backup-map en werkt het na elke wijziging
+   vanzelf bij. Staat die map op de telefoon zelf, kies dan een map in de cloud of bewaar ook ergens anders een kopie.
+3. Ben je je telefoon kwijt, download het bestand dan op een computer en open het in de browser (het werkt zonder internet) en typ een
+   herstelcode. Je ziet je codes en kunt ze als QR-code in een andere authenticator zetten. In Tools op een nieuwe telefoon
+   kies je Herstelbestand openen.
+
+In het bestand staan je 2FA-sleutels, de herstelcodes van websites en de namen erbij, geen wachtwoorden. Zorg dat je zonder
+je telefoon bij je backup-map kunt: bewaar ook de herstelcodes van dat account op papier. Maak je nieuwe herstelcodes, dan
+gelden de oude niet meer voor het nieuwe bestand; oude kopieën blijven ermee te openen. Gooi de oude pas weg als Tools zegt dat het bestand is
+bijgewerkt. Staat er in de backup-map een herstelbestand met accounts die Tools niet kent (van een andere telefoon, of omdat je
+een oudere back-up terugzette), dan overschrijft Tools het niet maar zet het opzij en zegt dat bij Herstelcodes en herstelbestand. Codes die met een teller werken
+(HOTP) kan Tools niet.
+
 ## Privacy
+- Het herstelbestand van de Authenticator gaat alleen naar je eigen backup-map (of waar je het zelf bewaart) en is alleen met
+  een van je herstelcodes te openen. De herstelcodes zelf bewaart Tools niet.
 - De API-sleutel en de kopie staan versleuteld met een eigen sleutel uit de Android Keystore, buiten de Android-back-up.
   De koppeling (met API-sleutel) gaat alleen mee in de versleutelde **Alle appgegevens**; de kopie van de kluis niet
   (opnieuw op te halen). Na terugzetten staat achtergrondsync uit tot je hem aanzet.

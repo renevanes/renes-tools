@@ -29,7 +29,8 @@
     "ModelUse",
     "ModelFetch",
     "ModelDownloadService",
-    "TranscribeHaak"
+    "TranscribeHaak",
+    "Parakeet"
   ],
   "haak": "TranscribeHaak",
   "play": true

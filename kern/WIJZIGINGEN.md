@@ -1,5 +1,10 @@
 # Wijzigingen van de kern
 
+## 2.8.0 (23-12-2026)
+- `WeergaveBewaking.zet(web, a, plek)`: de regel over een vastgelopen weergave noemt nu ook het scherm (`plek.nu()`, een vaste
+  naam uit de app) en of de pagina op de brug wachtte, met de plek in de eigen code. `zet(web, a)` blijft werken. Alleen
+  toevoegingen: het contract blijft.
+
 ## 2.7.0 (21-12-2026)
 - Bijwerken en Wat is er nieuw in de kern (wens van Rene: de eerste stap van de apps naar de kern). Java
   `Bijwerken`: controleren (`controleer`), vanzelf kijken bij openen (`kijkVanzelf`, keuze `kijken` altijd/wifi/met de hand

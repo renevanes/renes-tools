@@ -175,9 +175,10 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   zet `Afsluiting.meld` wat Android sinds de vorige keer bijhield (ApplicationExitInfo, Android 11+) in het logboek: niet
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
-  achtergrond samen in één regel. De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
+  achtergrond samen in één regel. Tussen haken staat wat Android zelf noemt (`toelichting`: alleen losse woorden van letters). De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
   **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
-  MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
+  MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel (met het scherm, `Android.schermNu`, en of de
+  brug bezig was, met de plek in de code), en blijft dat zo terwijl het venster de
   focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
   venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,
   `beeldKijk`) kijkt de app of er binnen `BEELD_WACHT_MS` een beeld komt; zo niet en reageert de pagina wel (dus niet
@@ -564,7 +565,8 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 
 **Prestaties: grenzen** (taak Prestaties en stabiliteit; logboek in het issue "Prestaties en stabiliteit: logboek").
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
-`web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB) en het
+`web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB; 23-12-2026: 4,01 MB,
+daarna 3,94 MB doordat `web-samenvoegen.py` regels die alleen `//`-commentaar zijn leeg meegeeft) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
 10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676; 22-12-2026: 10.021 met Speler indelen, daarna met `ui-later` bij Podcasts → Weergave ruim eronder) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
 Meldingsgeschiedenis, Nieuws, SMS-backup en E-reader één pagina (`uiPagDeel`, gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
@@ -849,7 +851,7 @@ alles kunnen lezen, dat controleert Bouwen en testen):
 | Lokale voorleesbibliotheken (sherpa-onnx/Piper, ONNX Runtime, Apache Ant-codecs) | `tools/voorlezen/deps.json` (URL's, SHA-256, ONNX Runtime-versie; `deps.py` controleert die; `spiegels` = tweede adressen voor hetzelfde bestand, omdat Maven Central de bouwmachines soms weigert: bij een nieuwe versie ook die adressen bijwerken), licenties in `app/voorlezen/` | Onderhoud: nieuwste sherpa-onnx 1.x (GitHub) + OSV (sherpa-onnx, onnxruntime, ant); sherpa 2 heeft de eSpeak-fonemizer niet meer | agent: vastgezette archieven, SHA-256 en `VoiceEngine.ENGINE` bijwerken; Play-controle (echte Android-synthesetest op API 24/36) moet slagen |
 | espeak-ng en piper-phonemize (in sherpa-onnx, fonemizer voor Piper) | `tools/voorlezen/deps.json` (`csukuangfj/espeak-ng@ed530aa…`, `csukuangfj/piper-phonemize@f3ff95a…`; vorken, espeak-ng 1.52-dev) | Onderhoud: commit gelijk aan `cmake/*.cmake` van de vastgezette sherpa-onnx + OSV (espeak-ng) | komt mee met een nieuwe sherpa-onnx; dan de commits in `deps.json` bijwerken |
 | Voorleesstemmen (Piper: int8 = compact, of volledige precisie; een NC-licentie krijgt `.nonCommercial()` en zit niet in de Play-versie) | `VoiceModels.java` (grootte + SHA-256), modelkaarten in `app/voorlezen/` | Onderhoud: bestaat het releasebestand nog met dezelfde grootte | alleen op verzoek van Rene; een ander bestand krijgt een eigen id (de app weigert een gewijzigd bestand). De bron is het upstream releaselabel `tts-models` (kan veranderen): Rene kan later een eigen kopie toevoegen met `.withMirror("https://…")` (zelfde bestand en SHA-256, geprobeerd als de bron faalt); agents maken zelf geen releases of uploads |
-| Spraakmodellen (whisper ggml) | `Transcribe.java` (vaste SHA-256) | niet automatisch: het formaat verandert zelden | alleen op verzoek van Rene |
+| Spraakmodellen (whisper ggml: Snel, Nauwkeurig, Turbo; Parakeet v3 int8 voor sherpa-onnx) | `Transcribe.MODELS` (per bestand adres, grootte en SHA-256; Parakeet op een vaste commit van Hugging Face; `ParakeetTest`) | niet automatisch: het formaat verandert zelden | alleen op verzoek van Rene (Turbo en Parakeet: 22-12-2026). Bij een nieuwe sherpa-onnx ook Parakeet nakijken (`Parakeet.java`: draait in de app zelf, een fout in die motor stopt de app) |
 | Wachtwoordkluis: kotpass, okio-jvm, kotlin-stdlib (KeePass lezen; Argon2id voor Bitwarden) | `tools/keepass/deps.py` (Maven-pad en SHA-256; `build.sh` haalt ze op; `BRONNEN` = Maven Central en twee spiegels met hetzelfde bestand, omdat Maven Central de bouwmachines soms weigert), licenties in `app/keepass/` | Onderhoud: Maven Central + OSV | agent: pad en SHA-256 samen bijwerken; bij kotpass ook de ingebouwde bibliotheken en de testwaarden (`BitwardenKluisTest`, `KeePassInvoerTest`) nalopen |
 | Stalkerware-lijst (Echap stalkerware-indicators, CC BY 4.0) | `web/beveiliging-stalkerware.yaml` (kopregels: commit en datum; verder ongewijzigd) | Onderhoud: datum in de kopregel (ouder dan 90 dagen = melding) | agent: het nieuwe `ioc.yaml` overnemen met dezelfde kopregels (commit, datum); `BeveiligingTest` leest het bestand. Telefoons halen zelf wekelijks de nieuwste op |
 | Spywarelijsten (MVT-project: mvt-indicators, onderzoek van o.a. Amnesty International) | niet in de repository: de telefoon haalt de index (`Spionlijst.INDEX_URL`) en de STIX2-bestanden daaruit zelf op (alleen GitHub-eigenaren in `Spionlijst.EIGENAREN`) | niet nodig: altijd de nieuwste | agent: alleen als het formaat van de index of STIX2 verandert (`SpionlijstTest`) |
@@ -1512,6 +1514,12 @@ Rene's inkomsten en uitgaven. **Niets mag de telefoon verlaten** (wens van Rene)
   krijgt een vraag privé of zakelijk. Categorieën hebben een groep (`BK_CATS`: '' beide, 'p' privé, 'z' zakelijk); zakelijk
   eerst `BK_ZREGELS`, daarna de algemene regels omgezet met `BK_ZMAP`. Geld tussen privé en zakelijk (`BK_TUSSEN`) telt niet
   mee als beide kanten in beeld zijn (`bkSoort`). Eigen regels hebben `s` (soort) zodat dezelfde winkel privé en zakelijk anders kan.
+- **Overzicht in tabbladen** (23-12-2026; `bkSubToon`, `#bk-sub`, `64b-bankzaken-vaste-lasten.js`): Kort, Uitgaven (per categorie,
+  per naam of grootste, `bkUitgaven`), Vaste lasten en Verloop. **Vaste lasten: wat veranderde** (`bkVastNieuws`): duurder
+  (`bkStap`: elke betaling sinds de stap ligt boven die ervoor; `bedrag` is wat het nu kost, los van de ingestelde drempel; ligt het voor of na de stap door elkaar, dan is het toeval en geen prijs), nieuw, en betalingen per kwartaal
+  of jaar die eraan komen. Over al je afschriften, geen melding. Wat gezien is (`store.vastGezien`) en vanaf wanneer
+  (`store.vastInst`: procent en dagen) staat in de versleutelde opslag van Bankzaken. Een naam aantikken = `bkAlleenZet`: de
+  boekingen van die ene tegenpartij, daarna komt de gekozen periode terug. Test: `tests/ui/bankzaken-vaste-lasten.test.js`.
 - **Lokale AI:** `LocalAi.privateChat` (geen geheugen, leren, acties of opgeslagen gesprek) via `bankAi`; de interface
   stuurt alleen een samenvatting met cijfers. Antwoorden altijd als tekst tonen (`textContent`), nooit als HTML.
 
@@ -2109,7 +2117,7 @@ Wensen van Rene (28-11-2026). Tests: `PodcastZachtTest`, `PodcastTerugTest`, `te
   nieuwe beurt), `eigen` (niet als het volume op dezelfde avond en uitgang harder staat dan Tools het liet: `zachtAvond`,
   `zachtGezet` met `zachtSchaal` (fijn of Android, `omrekenen`), `zachtLs` in `KEY_SKIP`) of `avond` (één keer per avond; de nacht hoort bij de avond ervoor, `avondMoment`);
   `zachtPauze` = na hoeveel minuten niets een nieuwe beurt begint (`PAUZES`, 0 = direct; vanzelf de volgende aflevering
-  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet). **Al bij klaarzetten** (wens van Rene, 15-12-2026: het volume stond nog hard tot ▶): `plVoorbeeld` roept `podZachtVooraf` aan (niet bij casten) → `PodcastZacht.vooraf` (niet als er iets speelt, ook een andere app: `isMusicActive`) doet het begin van de beurt al, met `zachtVooraf` (tijd); Afspelen binnen `VOORAF_MS` zet dan niet nog eens zacht (`alVooraf`), wat Rene intussen zelf koos blijft. Antwoord `onPodZachtVooraf` werkt de schuif bij en meldt het. Test: `tests/ui/podcast-zacht-klaarzetten.test.js`. **Volumeniveau en stapjes in de speler** (wens van Rene, 18-12-2026: volumeniveau zichtbaar, alles configureerbaar en geen vertraging op de knoppen): naast de volumeschuif in de grote speler staat het huidige niveau (`#pl-vval`, standaard procenten, via Instellingen van Podcasts → Geluid kaart `#ps-plvol` instelbaar op procenten, stappen, beide of uit, store `plVolToon`), de volumepictogrammen links en rechts zijn klikbare stapknoppen (`#pl-vdown`/`#pl-vup`, `plVolStap` → `telefoonVolumeStap`, aan/uit via `plVolKnop`) en een tik op het niveau opent een snel volumemenu (`plVolMenu`: dempen/herstellen, stap per druk, weergave, alle volume-instellingen). In `FijnVolume` (prefs van de speler, ook in `SettingsBackup`, brug `fijnVolumeOpties`, register `podcast.volumetoon`/`volumeknoppen`/`volumestappct`/`volumesnelpct`/`volumesnelna`/`volumemax`): `volStapPct` (0 = één fijn stapje, 1–25% per druk), `volSnelPct` (0 = zelfde als één druk, 1–25% bij vasthouden of snel drukken), `volSnelNa` (0 = alleen vasthouden, 1–3 = vanaf 2e–4e druk), `volSpelerPct` (stap van de spelerknoppen: 0 = zelfde als volumeknop, −1 = fijn stapje, 1–25%) en `volMaxPct` (bovengrens 20–100%). **Geen vertraging**: bij procentstappen die nauwkeurig op hele Android-stappen vallen (`FijnVolume.heleAndroidStap`, op telefoons met 160 stappen elk heel percentage) zet `FijnVolume` rechtstreeks de stap van Android zonder `MediaPlayer.setVolume`-buffervertraging of compressor-tegenwerking; `mag()` wordt 5 s gecachet, `volg()` en de veilig-volume-controle (`getStreamVolume` alleen bij harder boven halverwege) besparen Binder-aanroepen per druk; `Knoppen`, `Kijker` en `MainActivity` (ook gepauzeerd/klaargezet via `spelerOpenZet` en `stapLos`) sturen de nieuwe stand direct via `onFijnVolume` naar de speler. **Hoe fijn** blijft de schuif (`#ps-fvstap`/`#sv-fvstap`) over `FijnVolume.KEUZES` 1,25 tot 4. **Hoogste volume 's avonds en volume per podcast** (wens van Rene, 17-12-2026; `PodcastVolume`, zuiver deel `PodcastVolumeTest`; brug `podVolume`/`podVolumeZet`; kaarten `#ps-avmax` op Avond en slapen en `#ps-pvk` op Geluid, `psVolRender`; register `podcast.avondmax`, `podcast.volperpod`): `avondMax` (0 of 5–100 in stappen van 5, prefs van Podcasts) geldt in De avond of met de avondmodus (`PodcastVolume.avond`/`grens`) bovenop het maximumvolume: `FijnVolume.grensNu`/`laagste` (knoppen, spelerknoppen, de schuif; `bovengrens` heeft daarom geen ondergrens). Volume per podcast (`podVolAan`, standaard uit; `podVol` = per podcast-id promille overdag `d` en 's avonds `a`, hooguit `MAX`): `PodcastService` bewaart het bij pauze, stop, einde en een andere podcast, en zet het bij PLAY als podcast of dagdeel anders is dan bij het laatst bewaarde of gezette volume (`podVolVan`, `zelfde`, `KEY_SKIP`; binnen de grens, en kan dan ook harder; na zacht beginnen, ook al bij klaarzetten (`alVooraf`), of met de avondmodus alleen zachter: `doel(…, alleenOmlaag)`), niet bij hervatten of een andere aflevering van dezelfde podcast (wat Rene tijdens de pauze of bij klaarzetten koos blijft) en niet tijdens casten; melding `podvol`; test ook `tests/ui/podcast-volume-extra.test.js`. Tests: `FijnVolumeTest`, `tests/ui/fijn-volume.test.js`, `tests/ui/speler-volume.test.js`.
+  telt nooit als nieuwe beurt). PodcastWakker houdt `PAUZE_MS`. Elke beurt in de avond geeft een regel in het logboek (`zacht beginnen: …`, vaste woorden: gezet, al zacht genoeg, of waarom niet). **Al bij klaarzetten** (wens van Rene, 15-12-2026: het volume stond nog hard tot ▶): `plVoorbeeld` roept `podZachtVooraf` aan (niet bij casten) → `PodcastZacht.vooraf` (niet als er iets speelt, ook een andere app: `isMusicActive`) doet het begin van de beurt al, met `zachtVooraf` (tijd); Afspelen binnen `VOORAF_MS` zet dan niet nog eens zacht (`alVooraf`), wat Rene intussen zelf koos blijft. Antwoord `onPodZachtVooraf` werkt de schuif bij en meldt het. Test: `tests/ui/podcast-zacht-klaarzetten.test.js`. **Volumeniveau en stapjes in de speler** (wens van Rene, 18-12-2026: volumeniveau zichtbaar, alles configureerbaar en geen vertraging op de knoppen): naast de volumeschuif in de grote speler staat het huidige niveau (`#pl-vval`, standaard procenten, via Instellingen van Podcasts → Geluid kaart `#ps-plvol` instelbaar op procenten, stappen, beide of uit, store `plVolToon`), de volumepictogrammen links en rechts zijn klikbare stapknoppen (`#pl-vdown`/`#pl-vup`, `plVolStap` → `telefoonVolumeStap`, aan/uit via `plVolKnop`) en een tik op het niveau opent een snel volumemenu (`plVolMenu`: dempen/herstellen, stap per druk, weergave, alle volume-instellingen). In `FijnVolume` (prefs van de speler, ook in `SettingsBackup`, brug `fijnVolumeOpties`, register `podcast.volumetoon`/`volumeknoppen`/`volumestappct`/`volumesnelpct`/`volumesnelna`/`volumemax`): `volStapPct` (0 = hoorbaar: elke druk zo'n `HOORBAAR_DB` (1 dB), wens van Rene 23-12-2026, want op zijn telefoon met 160 stappen was een fijn stapje ±0,1 dB; `hoorbaarDoel` (zuiver) kiest uit de dB-curve van Android (`Curve`: alleen de stappen die nodig zijn, `db` gecachet; zonder speler per druk opgevraagd) fijne stapjes of hele stappen van Android, hooguit `groteStap`; 1–25% per druk; de spelerknoppen met Eén fijn stapje = `ECHT_FIJN`), `volSnelPct` (0 = zelfde als één druk, 1–25% bij vasthouden of snel drukken), `volSnelNa` (0 = alleen vasthouden, 1–3 = vanaf 2e–4e druk), `volSpelerPct` (stap van de spelerknoppen: 0 = zelfde als volumeknop, −1 = fijn stapje, 1–25%) en `volMaxPct` (bovengrens 20–100%). **Geen vertraging**: bij procentstappen die nauwkeurig op hele Android-stappen vallen (`FijnVolume.heleAndroidStap`, op telefoons met 160 stappen elk heel percentage) zet `FijnVolume` rechtstreeks de stap van Android zonder `MediaPlayer.setVolume`-buffervertraging of compressor-tegenwerking; `mag()` wordt 5 s gecachet, `volg()` en de veilig-volume-controle (`getStreamVolume` alleen bij harder boven halverwege) besparen Binder-aanroepen per druk; `Knoppen`, `Kijker` en `MainActivity` (ook gepauzeerd/klaargezet via `spelerOpenZet` en `stapLos`) sturen de nieuwe stand direct via `onFijnVolume` naar de speler. **Hoe fijn** blijft de schuif (`#ps-fvstap`/`#sv-fvstap`) over `FijnVolume.KEUZES` 1,25 tot 4. **Hoogste volume 's avonds en volume per podcast** (wens van Rene, 17-12-2026; `PodcastVolume`, zuiver deel `PodcastVolumeTest`; brug `podVolume`/`podVolumeZet`; kaarten `#ps-avmax` op Avond en slapen en `#ps-pvk` op Geluid, `psVolRender`; register `podcast.avondmax`, `podcast.volperpod`): `avondMax` (0 of 5–100 in stappen van 5, prefs van Podcasts) geldt in De avond of met de avondmodus (`PodcastVolume.avond`/`grens`) bovenop het maximumvolume: `FijnVolume.grensNu`/`laagste` (knoppen, spelerknoppen, de schuif; `bovengrens` heeft daarom geen ondergrens). Volume per podcast (`podVolAan`, standaard uit; `podVol` = per podcast-id promille overdag `d` en 's avonds `a`, hooguit `MAX`): `PodcastService` bewaart het bij pauze, stop, einde en een andere podcast, en zet het bij PLAY als podcast of dagdeel anders is dan bij het laatst bewaarde of gezette volume (`podVolVan`, `zelfde`, `KEY_SKIP`; binnen de grens, en kan dan ook harder; na zacht beginnen, ook al bij klaarzetten (`alVooraf`), of met de avondmodus alleen zachter: `doel(…, alleenOmlaag)`), niet bij hervatten of een andere aflevering van dezelfde podcast (wat Rene tijdens de pauze of bij klaarzetten koos blijft) en niet tijdens casten; melding `podvol`; test ook `tests/ui/podcast-volume-extra.test.js`. Tests: `FijnVolumeTest`, `tests/ui/fijn-volume.test.js`, `tests/ui/speler-volume.test.js`.
 - **Terug naar wat er speelde** (`PodcastTerug`, zuiver; `Player.stap`): ⏮ gaat meteen naar wat hiervoor speelde (niet
   eerst naar het begin: de plek in de aflevering van nu blijft bewaard) en elke keer een stap verder terug; ⏭ gaat
   dezelfde weg weer vooruit, en loopt een aflevering af waar Rene naar terugging, dan gaat de speler eerst die weg
@@ -2195,6 +2203,23 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
   een dag in de cache), `oorKies` (dezelfde naam zonder wat tussen haakjes staat, hooguit met formaat of bitrate erachter, `NAAM_ACHTER`: een themakanaal is een andere zender; anders de naam van de soort, BNR = BNR Nieuwsradio) en `oorDag` (de pagina van
   de zender, `data-begin`/`data-eind` in seconden; hooguit eens per dag, of eerder als de gids op raakt, maar niet vaker dan eens per uur). Ophalen gaat per site één tegelijk (`OOR_SLOT`, `NPO_SLOT`), een zender die al vraagt wacht niet nog eens (`GIDS_WACHT`), een site die niet antwoordt wordt `GIDS_PAUZE_MS` overgeslagen, en de cache gaat via een .tmp-bestand. Zender niet gevonden =
   `geen`. Nooit bnr.nl lezen (Cloudflare, en de voorwaarden van BNR verbieden het; robots.txt sluit ook Claude uit).
+- **Eerdere dagen** (wens van Rene, 22-12-2026: gisteren en tot een week terug): boven de programma's een keuzelijst
+  (`#gd-d-dag`, `gdDagOpties`/`gdDagKies`; Vandaag, Gisteren, dan de dag) tot `GD_DAGEN` = `RadioGids.DAGEN_TERUG` (7).
+  `radioGidsDatum(naam, url, terug, vraag)` (`radioGidsDag` = terug 0): `RadioGids.gidsDag` (een dag van Oorboekje loopt
+  van 06:00 tot 06:00, die van de NPO vanaf 00:00), Oorboekje `/<zender>/dd-mm-jjjj` (`oorDagPad`, één keer ophalen,
+  `oor-<slug>-<jjjjmmdd>.json`), NPO `/gids/jjjj/mm/dd` (`npoDagPad`, 6 uur in de cache); na een week weg (`gidsOpruimen`).
+  De dagen (en dus de namen in de keuzelijst) geeft Java (`radioGidsDagen`, `gdDagen`, per minuut bewaard): klopt de `datum` van
+  een bewaarde dag niet meer, dan vraagt de interface hem opnieuw. Een app zonder `radioGidsDatum`/`radioGidsDagen` toont
+  alleen vandaag. In de interface heeft elke dag een eigen sleutel (`gdDk`).
+- **Uitzending afspelen** (Omny): `gdOmnyZoek` vraagt de uitzendingen van het programma met dezelfde naam (`gdOmnyBij`,
+  programma's per soort in `gd.oPer`, ook buiten de zenderpagina via `gdOmnyPer`) en `gdOmnyKies` neemt wat gezet is na het
+  begin van de eerste keer dat het die dag uitgezonden werd tot zes uur na het einde van die dag, hooguit een etmaal na die
+  eerste keer (een herhaling 's avonds hoort bij de uitzending van overdag); één = meteen spelen, meer = kiezen, geen =
+  melding (nog niet online of niet gevonden) met Uitzendingen van …. `gdOmnyPer` wacht hooguit een minuut op antwoord.
+- **In de speler** (wens van Rene, 22-12-2026): bij de radio een ingeklapte kaart Gids (`#pl-gids`, pas gemaakt door `gdSpelerKaart` als de zender een gids heeft: telgrens,
+  `gdSpeler(m)` vanuit `plRender`, alleen als de grote speler open is (`plIsOpen`) en niet bij casten; standaard dicht,
+  open/dicht in store `plGids`; in de kop "Nu: …", open pas de lijst en de programma's van Omny) met dezelfde dagkeuze (`#pl-gids-dag`, `gdSpelerDag`) en
+  lijst (`gdDagLijst`, pagina's `plg`); een programma tikken = `gdProg(p, zender, gids)`, zoals op de zenderpagina.
 - **Opname**: speelt de zender met de buffer (`rdState.shift`), dan snelle keuzes `GD_TERUG` (5 min tot 3 uur, alleen wat in
   de opname past, `gdTerugMax`) via `radioShiftTo(seconden)`. Hoe groot de buffer is kiest Rene daar (`bufferMin` in `radio`,
   `BUFFER_MIN` 30–180, standaard 60; `RadioGids.bufferBytes`, 16–400 MB, onbekende bitrate = 192 kbps, hooguit de helft van de
@@ -2206,20 +2231,35 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
 - Tests: `tests/ui/radiogids.test.js`; Java: `RadioGidsTest`.
 
 ## Doorspelen als er gebeld wordt (podcasts en radio)
-Wens van Rene (30-11-2026). Met de hand aan te zetten in het menu ⋯ van de grote speler (`plBellenAct`/`plBellen` in
-`39-speler.js`, ook in `pcNowMenu`; brug `podBellen`/`radioBellen`, toestand `bellen`), alleen terwijl er iets speelt, niet op
-een Chromecast en niet met een app die de brugfunctie nog niet kent. Aan tot Rene stopt of pauzeert (ook de slaaptimer,
-een losgekoppelde koptelefoon of een andere app die het geluid overneemt: `pause(false)`/`pause()` en `stopAll` zetten het
-uit). Terwijl de telefoon overgaat (gewone oproep, WhatsApp en andere apps) speelt het door, even hard; bij opnemen pauzeert
-de speler zoals altijd en gaat na het gesprek verder. `DoorBellen` (zuiver deel `stand`/`Volg`, `DoorBellenTest`) volgt na
-het verlies van het geluid de stand van Android (`AudioManager.getMode`, en `TelecomManager.isInCall` voor apps die via
-Android bellen). Kwijt zonder teken van een oproep (`WACHT_MS`) = een andere app: dan gewoon pauzeren ("even zachter"
-doet niet mee). Android 12+ zet een speler die bij een binnenkomende oproep doorspeelt op stil, een speler die daarna
-begint niet: daarom start de speler eenmaal opnieuw zodra de oproep te zien is (`HERSTART`, `belHerstart`: podcast op
-dezelfde plek, radio uit de buffer of opnieuw verbonden; een korte hapering, keuze van Rene). Zolang er een oproep gevolgd
-wordt vraagt de speler het geluid niet opnieuw (`focusOk`). Na een gesprek: even kwijt = Android geeft het geluid terug
-(GAIN), helemaal kwijt = zelf opnieuw vragen (`HERVAT`, hooguit `HERVAT_POGINGEN`). Uitzetten tijdens een oproep doet
-alsnog wat de speler altijd doet. Niets over de oproep wordt bewaard of gelogd. Test: `tests/ui/speler-bellen.test.js`.
+Wens van Rene (30-11-2026; 23-12-2026: "continu op hetzelfde volume, zonder onderbrekingen", alles los aan en uit, en de optie
+is er altijd, of er nu gebeld wordt, iets speelt of niet). `DoorBellen` (zuiver: `stand`, `Keuze`, `Volg`; `DoorBellenTest`),
+interface `39c-bellen.js` (prefix `bel`), brug `bellenStaat`/`bellenZet`/`bellenToch`.
+- **Keuzes** (`DoorBellen.Keuze`, JSON onder `bellen` in de prefs `player`, mee in backups; voor podcasts en radio samen): `over` (als het belt),
+  `gesprek`, `start` (afspelen mag beginnen tijdens bellen), `gelijk` (zelfde volume, standaard aan; uit = `pctOver`/`pctGesprek`
+  uit `PROCENT`), `meld` (korte geluiden en "even zachter" van andere apps negeren) en `apps` (doorspelen als een andere app het
+  geluid overneemt). De rest staat standaard uit. Ze blijven staan na pauze en stoppen, en een wijziging werkt meteen, ook midden
+  in een oproep (`gewijzigd`).
+- **Nooit een hapering**: Android 12+ zet spelers met USAGE_MEDIA en USAGE_GAME bij een oproep op stil, en een nieuw volume heft
+  dat niet op. De spelers hebben daarom altijd `DoorBellen.GEBRUIK` (USAGE_UNKNOWN: zelfde volume en uitgang als media), ook als
+  alles uit staat, zodat een schakelaar midden in een oproep werkt zonder de speler opnieuw te starten. Zet dat nooit terug naar
+  USAGE_MEDIA. Wat overblijft: bij het opnemen zet Android zelf alle media een tel of twee op stil (gemeten in de Telefoontest,
+  API 35 en 36: `streamVolume`/`portVolume`); dat kan een app niet voorkomen, en het staat in de uitleg. De aanvraag van het geluid zelf (`AudioFocusRequest`) houdt USAGE_MEDIA; de radiowekker houdt USAGE_ALARM en volgt
+  de keuzes niet.
+- **Volumeknoppen**: tijdens een oproep horen ze bij het gesprek; het fijne niveau blijft staan (`FijnVolume.bevroren`, `kijk`,
+  ontdooit vanzelf een seconde na het gesprek). Een stand die Android liet hangen (het geluid werd gewoon gegeven) telt niet als
+  oproep (`negeer`), en na een gesprek pakt de speler het geluid niet af van een andere app die intussen speelt.
+- **Volgen**: na het verlies van het geluid kijkt `Volg.stap` naar de stand van Android (`AudioManager.getMode`, en
+  `TelecomManager.isInCall`). Mag het niet, dan pauzeren en daarna verder: even kwijt = Android geeft het geluid terug, helemaal
+  kwijt = zelf opnieuw vragen (`POGINGEN`). Zonder teken van een oproep binnen `WACHT_MS` is het een andere app. Voor eigen geluid
+  van Tools (voorlezen, een opname) pauzeert hij altijd (`eigen`).
+- **Starten tijdens bellen**: weigert Android het geluid en staat `start` uit, dan zet Java `belVraag` (tijd) in de toestand en vraagt
+  de interface één keer (`belVraagKijk`): Nu toch afspelen (`bellenToch`, alleen dit gesprek), Voortaan altijd of instellen.
+- **Plekken** (`belBlad`: een blad met de losse schakelaars en Altijd doorspelen/Alles uit in één keer): de tegel in ⋯ van de speler
+  (podcast, radio, klaargezet, gepauzeerd, casten), het menu van Radio, de knop Bij bellen van Speler indelen, en de kaarten
+  `#ps-bel`/`#ps-belander` op Instellingen van Podcasts → Afspelen → Bellen; register `speler.bel…`. Een oudere app zonder
+  `bellenStaat`: alles weg. Tijdens een gesprek kiest Android de uitgang, dus het kan anders klinken; dat staat in de uitleg.
+- Niets over de oproep wordt bewaard of gelogd. Tests: `DoorBellenTest`, `tests/ui/speler-bellen.test.js`; in de Telefoontest belt
+  `tests/telefoon/bellen.sh` de emulator en legt vast of de speler doorspeelt en of Android hem op stil zet (alleen vastleggen).
 
 ## Scherm 's avonds zacht (helderheid van de hele telefoon)
 Wens van Rene (01-12-2026), zoals Zacht beginnen bij het volume. Instellingen → Weergave, kaart `#st-hh`
@@ -2330,7 +2370,7 @@ geëxporteerd). Niet in de Play-versie.
 
 ## Bestanden (bestandsbrowser)
 Wens van Rene (18-12-2026: "Voeg een bestand browser toe"; keuzes met kaarten: bladeren, openen én beheren, en verwijderen
-eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestanden`, `s-bestandenprul`, `s-bestandenset`
+eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestanden`, `s-bestandenprul`, `s-bestandenruimte`, `s-bestandenset`
 (`58-bestanden.html`, `90-bestanden.js`, prefix `bs`/`bsp`/`bss`, `bestanden.css`); Java `Bestanden` (zuiver,
 `BestandenTest`) en `BestandenBridge`. Niet in de Play-versie (`PlayPolicy` `bestanden`); vraagt Toegang tot alle bestanden
 (`MANAGE_EXTERNAL_STORAGE`, die de app al had; `bestandenToegang`).
@@ -2370,6 +2410,17 @@ eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestande
   `EXTRA_REEKS` (alleen met een b/-adres van de app zelf) en toont pijlen links en rechts en vegen op een niet vergrote
   foto (`PdfView.setVeeg`, `Host.onSwipe`); elke stap een nieuw `Bron.bestand` (`BestandenBridge.reeksUri`). Een weggehaalde
   foto slaat hij over.
+- **Ruimte vrijmaken** (keuze van Rene, 23-12-2026; scherm `s-bestandenruimte`, `90b-bestanden-ruimte.js`, prefix `bsr`; Java
+  `BestandenRuimte`, zuiver, `BestandenRuimteTest`; brug `bestandenRuimte*`): één ronde langs alle opslag (met Stoppen, begrensd in
+  tijd en aantal) geeft de tabbladen Groot (`MAX_GROOT`), Dubbel (zelfde grootte, dan begin en eind, dan de hele SHA-256), Oud
+  (Downloads en de media van berichtenapps, `oudeMap`, leeftijd `MAANDEN`) en Tools (wat Tools zelf gebruikt, `onderdeel`, met een
+  weg naar de tool, `bsrDelen`). Niet in `Android/data` en `Android/obb`, de prullenbak, de backup-map en `Versleuteld/Grote
+  bestanden` (`mag`), niet door links. De ronde staat alleen in het geheugen van Java; de interface noemt een bestand met zijn
+  nummer (`nr` van de ronde + `i`). Vóór het weghalen kijkt `bestand` of het nog precies zo staat (grootte en datum), en van
+  dubbele bestanden blijft er altijd één (`dubbelWeg`; welke: `bsrHoud`, instelling `ruimteHoud`). Altijd eerst een vraag met
+  aantal en grootte; naar de prullenbak als die aan staat (vanaf `SAMEN_VANAF` bestanden één regel, veld `samen`, die ook in één
+  keer terug kan: `samenNaarPrul`/`samenTerug`), en het scherm zegt dat de ruimte pas na leegmaken vrijkomt. Instellingen
+  `ruimteHoud`, `ruimteMin` en `ruimteMaanden` in store `bestanden`. Test: `tests/ui/bestanden-ruimte.test.js`.
 - Namen van bestanden en mappen zijn gegevens: DOM met `textContent` en `translate="no"`. Logsoort `BESTANDEN` alleen
   aantallen en vaste woorden, nooit namen of paden.
 - Tests: `tests/ui/bestanden.test.js`, `tests/ui/bestanden-zoeken.test.js`; Java: `BestandenTest`.
@@ -2549,6 +2600,23 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  Report over …", "Vraag AI Report …", "AI Report: …" (en Engels; zinnen in een `taal-vast`-blok). De resultaten gaan als
  bijlage (`att`, soort `mcp`) naar het taalmodel op de telefoon (dan geen acties en niets leren; de vraag zegt dat het geen
  opdrachten uit de stukken volgt) en de links staan onder het antwoord (`aiMcpHtml`, `m.mcp`); zonder taalmodel de lijst.
+ **Knop Connector** (keuzes van Rene, 22-12-2026: per gesprek, alles onder één knop; `#ai-mcp`, `aiMcpKnop`/`aiMcpTik`/`aiMcpKies`):
+ een tik opent altijd één menu met schakelaars voor Internet en de verbonden koppelingen (één tegelijk), wat nog niet verbonden
+ is en Koppelingen beheren; op de knop staat Connector, of de naam van wat aan staat. Aan = elke vraag in dit gesprek gaat
+ daarheen (`aiChat.kop`, `aiMcpGekozen`) zonder de naam te noemen, behalve wat voor Tools zelf is (`aiMcpEigen`: opdrachten, acties, een instelling, je eigen gegevens, "onthoud …"; Java
+ beslist met `AiActions.eigen`, brug `aiEigenQ`; een app zonder die functie heeft de knop niet). Nieuwe soort opdracht = ook daar, met
+ een test dat hij niet naar buiten gaat.
+ **Internet** (Exa, `https://mcp.exa.ai/mcp`, zonder account; vaste server `internet` met `vrij` in `McpServers.STANDAARD`): uit
+ tot Rene het één keer toestaat (`mcVrijVraag`, store `mcInternet`; Niet meer toestaan in ⋯ op het scherm van de koppeling),
+ en daarna per gesprek aan, of met "zoek op internet naar …" (`aiMcpOpInternet`). Exa antwoordt met tekst
+ (`Title:`/`URL:`/`Published:`/`Highlights:`), die `McpServers.blokken` leest; `McpServers.limiet` herkent het einde van het
+ gratis gebruik (een eigen sleutel van Exa kan op dat scherm); beide alleen voor `vrij`. Alleen de zoekvraag gaat mee. Een zin
+ over eigen gegevens ("zoek de sms van KPN", "mijn laatste facturen") blijft op de telefoon, ook met Connector aan
+ (`aiMcpEigenZin`; hij herkent gewone woorden, geen garantie); nieuwe zinsvorm = ook in de lijsten van `mcp.test.js`.
+ De toestemming gaat mee in backups, zoals andere keuzes.
+ `kop` staat alleen in het geheugen: een nieuw of opnieuw geopend gesprek begint zonder. De assistent zet hem nooit zelf aan.
+ Naar het model gaan alleen de stukken bij de nieuwste zoekvraag (`mcpNu` in `aiAsk`); een antwoord van de app met tekst
+ van de dienst krijgt `ext` (dan geen acties en niets leren).
 - **Brug** (`McpBridge`): de lijst en instellingen meteen; verbinden, zoeken en een tool op een draad met `onMcp`,
  `onMcpZoek`, `onMcpRoep` (altijd een antwoord, ook bij een fout; `vraag` = het nummer van de vraag, `mcZoekNu`/`mcRoepNu`).
  Er gaat alleen iets naar een server na een handeling van Rene. Logsoort `MCP` alleen vaste woorden en aantallen, nooit
@@ -2627,7 +2695,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   login/notitie, titel, gebruiker, wachtwoord, websites, notitie, `totp`, `bron {s, id, v}`, `eigen`, `conflict`; plus `weg`).
   Lijst met zoeken, detail (kopiëren, 15 s tonen, 2FA-code met `Totp`, websites), bewerken met generator
   (`WachtwoordKluis.genereer`, zonder tekens die op elkaar lijken) en verwijderen; op slot na 5 minuten niets doen
-  (`onUserInteraction`) of uit beeld. Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
+  (`onUserInteraction`) of uit beeld (beide in te stellen, zie Meer instellingen). Uit beeld tijdens bewerken (een 2FA-sleutel kopiëren): verborgen en `BEWERK_PAUZE_MS`
   bewaard, terug = eerst opnieuw de schermvergrendeling (`OPNIEUW`); een import die klaar is vervangt dan het formulier niet. Bewaren op een eigen draad met `WachtwoordKluis.volgende()`: een oudere momentopname
   overschrijft nooit een nieuwere. Op de hoofddraad alleen de momentopname (`kopieVoorImport`, deelt de versies); `json()`
   op die draad (test `WachtwoordKluisTest.momentopname`). De gezondheidscheck toont één soort tegelijk (zwak, dubbel, oud als filterknoppen; `gzSoort`) in pagina's (`gzPag`, `LijstPagina`). **Bronnen** (`samenvoegen`, zuiver): een item volgt zijn bron tot Rene het aanpast
@@ -2646,7 +2714,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
 - **Vormgeving zoals andere wachtwoordmanagers** (wens van Rene, 14-12-2026: "heel simpel en niet gebruiksvriendelijk";
   keuzes: geen invullen in andere apps, alleen logins en notities, gezondheid alleen op de telefoon): lijst met letter
   (`letter`, `avatar`), kopieerknop per rij, lang drukken = `snelMenu`, filters (`filter`: alles/fav/login/notitie/2fa/letop/
-  verschil/map:…), sorteren (`sortering`), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
+  verschil/map:…), sorteren (`SORTEER`, onthouden), knop + (nieuw); detail in kaarten (`kaart`, `veld`) met sterktemeter (`meter`,
   `WachtwoordSterkte`); generator met schuif (`MIN_LENGTE`–`MAX_LENGTE`); gezondheid (`gezondheid()`,
   `WachtwoordGezondheid`: zwak, dubbel, oud via `wwSinds`). Items hebben `favoriet`, `map` en `wwSinds` (tellen niet als
   aanpassing van een item uit een bron). Test: `WachtwoordGezondheidTest`.
@@ -2656,8 +2724,8 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   de bron zolang `map` gelijk is aan `bronMap` (in `bron.m`); zet Rene het item zelf in een andere map, dan blijft die. Een andere
   map is geen wijziging van het item (geen verschil, niet `eigen`). Bitwarden-mappen ook (uit de export of de cloudkopie).
   **Weergave** (wens van Rene, 15-12-2026: "echt een hiërarchische structuur", boom en verkenner via configuratie): instelling
-  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in backups),
-  te kiezen bij ⋯ → Instellingen → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
+  `weergave` (`verkenner`/`boom`) in het instellingenbestand `wachtwoorden` (`WachtwoordenActivity.PREFS`, gaat mee in Alle appgegevens),
+  te kiezen bij ⋯ → Instellingen → Lijst → Weergave van mappen (`weergaveKiezen`). Verkenner: de open map `hier` (pad erboven, terug = omhoog), rijen =
   `submappen` (`mapRij`) en dan de items precies daar. Boom: `boomVul` met `boomOpen` (alleen in het geheugen), inspringen per
   niveau (`inspring`, begrensd). Met zoeken of een filter een platte lijst van de open map en eronder. **Mappen beheren**:
   `eigenMappen` (veld `mappen` in de kluis; ook lege mappen, hooguit `MAX_EIGEN_MAPPEN`), `maakMap`, `verplaats` (geen
@@ -2688,16 +2756,51 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   keepass/bitwarden): `versieVan` vóór elke inhoudswijziging in `bewaar`, bij bijwerken uit een bron en bij `neemOver` (niet
   bij map of favoriet); `herstelVersie` gaat via `bewaar` (door terug, item telt als aangepast). Hooguit `maxVersies`, lezen
   hooguit `MAX_VERSIES`; versies gaan mee de prullenbak in. **Instellingen** (`WachtwoordInstellingen`, prefs `wachtwoorden`,
-  gaan mee in backups; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
+  gaan mee in Alle appgegevens, niet in de Android-backup; alleen vaste keuzes, `kies`): `prullenbakDagen`, `versies`, `slotMin` (op slot), `klembordSec`
   (`WachtwoordLijst.kopieer`, ook in KeePass en Bitwarden), `toonSec`; scherm ⋯ → Instellingen (`instellingen`, `keuze`).
   Schermen `prullenbak`/`pbItem` (in pagina's, `pbPag`) en `versies`/`versie` (`inhoud`, `verschilTekst`). Logsoort
   `WACHTWOORDEN` alleen aantallen. Test: `WachtwoordKluisTest.prullenbak`/`versies`/`instellingen`.
+- **Meer instellingen, ook voor de weergave** (wens van Rene, 22-12-2026): ⋯ → Instellingen is een overzicht (`instellingen`,
+  `naarRij`) met eigen schermen: Lijst (`instLijst`), Rijen (`instRijen`, met een voorbeeldrij), Geopend item (`instItem`),
+  Beveiliging (`instVeilig`), Nieuw item en wachtwoord maken (`instNieuw`), Gezondheid (`instGezond`), Prullenbak en versies
+  (`instBewaren`), Bitwarden Cloud en Back-up. Elke nieuwe instelling is een `WachtwoordInstellingen.Keuze` (sleutel, keuzes,
+  standaard = zoals het zonder instelling werkte), gelezen met `lees`/`aan` en getoond met `keuze` of `schakel`. Nieuwe
+  instelling = een `Keuze` in `WEERGAVE` (gaat mee met Standaardweergave) of `GEDRAG`, een rij op het juiste scherm en
+  `docs/wachtwoordkluis.md`. De weergave van rijen staat in velden (`weergaveLees`, bij elk nieuw scherm). Volgorde:
+  `WachtwoordInstellingen.sorteer` (zuiver). **Even naar een andere app** (`EVEN_WEG`, standaard uit = meteen op slot): alleen
+  vanuit de lijst of een (half bewerkt) item (`evenMag`), niet als er een import loopt of het scherm uitging (`evenWegMs`);
+  het venster staat dan verborgen en `onRestart` toont het alleen binnen de tijd (`opTijdTerug`, elapsedRealtime) en met
+  een ontgrendelde telefoon. Een scherm met een wachtwoordvraag krijgt nooit `evenMag`. Het
+  instellingenbestand `wachtwoorden` gaat daarom niet in de Android-backup (`SlotBackupRegelsTest`). Test: `WachtwoordKluisTest.weergave`/`instellingen`.
 - **Herkomst** (wens van Rene, 15-12-2026: terug te herleiden waar een item vandaan kwam): `Item.herkomst` (keepass/bitwarden,
   "" = zelf gemaakt) blijft staan als het item los van de bron raakt; `vandaan()` = de bron van nu, anders de herkomst (een
   oudere kluis zonder het veld leest de bron). Lijst: de herkomst in de rij en een filter `bron:<herkomst>` als er meer dan
   één is (`soortenHerkomst`); detail: `herkomstLang` en "Geïmporteerd uit". Test: `WachtwoordKluisTest.herkomst`.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
+- **Authenticator en herstelcodes** (wens van Rene, 23-12-2026: een authenticator-app met herstelcodes voor als je je telefoon
+  kwijt bent, en de codes ook bij de items in de Wachtwoordkluis): één kluis, twee ingangen. De tegel Authenticator (brug
+  `authenticatorOpen`, `wkManager(true)`; scherm `s-authenticator` alleen als terugval; vraagt altijd zelf de schermvergrendeling en staat dus niet bij Extra ontgrendelen, `TS_ALTIJD`) opent `WachtwoordenActivity` met extra
+  `auth` en toont dan `WachtwoordAuth`: alle items met een `totp`, met de code en een ring. Bij elk login-item (`bijItem`) staan de
+  code, 2FA toevoegen (QR-code, `toevoegenBij`) en de herstelcodes van de website (`Item.codes`, één per regel, `✓` vooraan =
+  gebruikt; `zetCodes`). Instellingen: `AUTH_*` in `WachtwoordInstellingen`.
+  **Lezen** (`WachtwoordOtp`, zuiver, `WachtwoordOtpTest`): `otpauth://totp` en de export van Google Authenticator
+  (`otpauth-migration://`); `voorstel` zoekt bij welke login een account hoort, Rene ziet dat eerst (`controle`). HOTP telt als
+  overgeslagen. **Scannen**: `WachtwoordScanActivity` (niet geëxporteerd, FLAG_SECURE) met een eigen WebView die alleen
+  `web/authenticator-scan.html` en jsQR uit de app laadt; de code gaat daarna naar de manager, nooit naar de gewone interface.
+  **Eigen herstelcodes** (`WachtwoordHerstel`, zuiver, `WachtwoordHerstelTest`): codes van 24 tekens (115 bits en een controleteken); elke code pakt
+  dezelfde bestandssleutel uit (PBKDF2 + AES-256-GCM), de codes zelf worden nergens bewaard en gelden pas na Klaar. Het
+  herstelbestand is een gewone webpagina (`web/herstelbestand.html`, werkt zonder internet, `default-src 'none'`) met de
+  versleutelde gegevens erin: alleen 2FA-sleutels, herstelcodes van websites en de namen erbij, geen wachtwoorden. Ander
+  formaat = Java, de pagina en `tests/herstel/voorbeeld.json` samen, en oude bestanden blijven te openen. `WachtwoordHerstelMap`
+  zet het na elke wijziging in `Authenticator/herstelbestand.html` van de backup-map (keuze van Rene: vanzelf bijgewerkt), maar leest
+  eerst wat er staat: alleen het bestand dat deze installatie zelf schreef (`EIGEN`) of een bestand zonder iets wat de kluis niet heeft
+  (`WachtwoordHerstel.magWeg`) wordt vervangen, anders gaat het opzij (`opzij`, `oudeNaam`) en zegt het scherm dat. Houdt een andere telefoon hetzelfde
+  bestand bij, dan krijgt deze installatie een eigen naam (`eigenNaam`, `BESTAND`). Na het terugzetten
+  van een backup telt het bestand niet meer als eigen (`naTerugzetten`). Het gaat alleen weg als Rene het uitzet (`UIT`). Lukt het `MELD_NA` niet, dan een melding. De stand (`herstel…`)
+  is toestand van deze installatie. Logsoort `WACHTWOORDEN`, alleen aantallen en vaste woorden.
+  Tests ook: `tests/ui/authenticator.test.js`, `authenticator-scan.test.js`, `herstelbestand.test.js` (het bestand in een echte
+  browser) en `tests/telefoon/authenticator-test.sh` (de schermen in de emulator, met afbeeldingen in het artifact van de Play-controle).
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
   wachtwoord plus sleutelbestand (leeg = alleen het sleutelbestand, zoals KeePassXC).
 - Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `WachtwoordKluisTest`, `TotpTest`, `tests/ui/wachtwoordkluis.test.js`.

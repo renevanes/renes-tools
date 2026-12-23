@@ -227,7 +227,7 @@ function setLookup(e, kind){
     : vind + val;
   return { text: tt + (e.desc ? ' ' + t(e.desc) : ''), set: { open: [e.id] } };
 }
-function setNotFound(x){ return { text: t('Ik vond geen instelling die past bij "{x}". Probeer het met andere woorden, of kijk bij Instellingen.', { x: String(x).slice(0, 60) }), set: { open: ['__instellingen'] } }; }
+function setNotFound(x){ return { geen: true, text: t('Ik vond geen instelling die past bij "{x}". Probeer het met andere woorden, of kijk bij Instellingen.', { x: String(x).slice(0, 60) }), set: { open: ['__instellingen'] } }; }
 /* Wat de assistent aan het taalmodel meegeeft over deze instellingen */
 function setOffer(list){
   // Geen geheimen en geen namen van buiten (zenders, Bluetooth) naar het model; en alleen waarden die de assistent mag voorstellen

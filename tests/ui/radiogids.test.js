@@ -31,7 +31,11 @@ const { chromium } = require('playwright');
     ok((await pg.textContent('#gd-d-bron')).includes('Oorboekje'), 'bron Oorboekje genoemd');
     await pg.screenshot({ path: __dirname + '/shots/radiogids-dag-' + scheme + '.png' });
     // Eerder programma zonder opname: de uitzendingen van Omny met dezelfde naam
-    await pg.click('#gd-d-lijst .gd-prog:has-text("Zakendoen")'); await pg.waitForTimeout(400);
+    await pg.click('#gd-d-lijst .gd-prog:has-text("Zakendoen")'); await pg.waitForTimeout(300);
+    ok((await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent).join('|'))) === 'Uitzending afspelen|Uitzendingen van Zakendoen', 'eerder vandaag: uitzending of alle uitzendingen');
+    await pg.click('#sheet-acts button:has-text("Uitzending afspelen")'); await pg.waitForTimeout(500);
+    ok((await pg.textContent('#sheet-sub')) === 'Deze uitzending staat nog niet online.', 'vandaag: nog niet online');
+    await pg.click('#sheet-acts button:has-text("Uitzendingen van")'); await pg.waitForTimeout(400);
     ok(await pg.isVisible('#gd-p-uitz') && (await pg.textContent('#gd-o-kop')).includes('Zakendoen'), 'Zakendoen → uitzendingen van Omny');
     await pg.click('#gd-o-lijst .gd-oclip'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => (pcSt.ep || {}).url === 'https://traffic.omny.fm/d/clips/voorbeeld/0.mp3' && pcSt.pod.title === 'Zakendoen'), 'uitzending speelt in de speler');
@@ -76,6 +80,53 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#gd-live-knop') && (await pg.textContent('#gd-live-knop')) === 'Terug naar live', 'achter live: Terug naar live');
     await pg.click('#gd-live-knop'); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => Android._rd.st.shift.behind === 6), 'weer live');
+
+    // Een eerdere dag (wens van Rene, 22-12-2026): gisteren, tot een week terug
+    await pg.click('#gd-tabs [data-tab=dag]'); await pg.waitForTimeout(150);
+    ok((await pg.$$eval('#gd-d-dag option', x => x.length)) === 8 && (await pg.inputValue('#gd-d-dag')) === '0', 'dag kiezen: vandaag en 7 dagen terug');
+    ok((await pg.$$eval('#gd-d-dag option', x => x.slice(0, 2).map(o => o.textContent).join())) === 'Vandaag,Gisteren', 'vandaag, gisteren');
+    await pg.selectOption('#gd-d-dag', '1'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => Android._gd.datums.includes(1)), 'gisteren gevraagd');
+    ok((await pg.$$eval('#gd-d-lijst .srow', x => x.map(e => e.className.replace('srow ', '')).join())) === Array(7).fill('gd-eerder').join(), 'gisteren: alles is eerder');
+    await pg.screenshot({ path: __dirname + '/shots/radiogids-gisteren-' + scheme + '.png' });
+    await pg.click('#gd-d-lijst .gd-prog:has-text("Zakendoen")'); await pg.waitForTimeout(300);
+    await pg.click('#sheet-acts button:has-text("Uitzending afspelen")'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => (pcSt.ep || {}).url === 'https://traffic.omny.fm/d/clips/voorbeeld/0.mp3'), 'gisteren: de uitzending van die dag speelt');
+    await pg.selectOption('#gd-d-dag', '3'); await pg.waitForTimeout(300);
+    await pg.click('#gd-d-lijst .gd-prog:has-text("Zakendoen")'); await pg.waitForTimeout(300);
+    await pg.click('#sheet-acts button:has-text("Uitzending afspelen")'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => (pcSt.ep || {}).url === 'https://traffic.omny.fm/d/clips/voorbeeld/2.mp3'), 'drie dagen terug: de uitzending van die dag');
+    await pg.selectOption('#gd-d-dag', '0'); await pg.waitForTimeout(200);
+
+    // De speler bij de radio: de gids onderin, ook gisteren (wens van Rene, 22-12-2026)
+    // Zonder eerst de zenderpagina: de speler weet nog niet welke programma's op Omny staan
+    await pg.evaluate(() => { gd.oPer = {}; gd.omny = null; gd.oVragen = {}; Android._gd.vragen = []; });
+    await pg.evaluate(() => { Android.podStop(); Android._rd.st = { status: 'playing', station: Android._rd.favs[0], title: '' }; plHintSrc('radio'); rdPollOnce(); plRender(); }); await pg.waitForTimeout(300);
+    const dichtVragen = await pg.evaluate(() => Android._gd.datums.length);
+    await pg.waitForTimeout(1200);
+    ok(await pg.evaluate(n => Android._gd.datums.length === n, dichtVragen), 'speler dicht: de gids vraagt niets');
+    await pg.evaluate(() => plOpen()); await pg.waitForTimeout(500);
+    ok(await pg.isVisible('#pl-gids') && !(await pg.evaluate(() => $('#pl-gids').open)) && (await pg.textContent('#pl-gids-kort')) === 'Nu: Het Nu', 'speler: kaart Gids (dicht) met wat er nu is');
+    await pg.click('#pl-gids summary'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => store.get('plGids') === true && !!gd.oPer.bnr), 'kaart open: onthouden, programma\'s van Omny opgehaald');
+    ok((await pg.$$eval('#pl-gids-lijst .srow', x => x.length)) === 7, 'speler: programma\'s van vandaag');
+    await pg.selectOption('#pl-gids-dag', '1'); await pg.waitForTimeout(300);
+    ok((await pg.$$eval('#pl-gids-lijst .gd-eerder', x => x.length)) === 7, 'speler: gisteren');
+    // Lukt een eerdere dag niet, dan vraagt de speler (elke seconde getekend) hem niet elke seconde opnieuw
+    await pg.evaluate(() => { Android._gd.fout = true; Android._gd.datums = []; });
+    await pg.selectOption('#pl-gids-dag', '5'); await pg.waitForTimeout(2500);
+    ok(await pg.evaluate(() => Android._gd.datums.filter(x => x === 5).length === 1), 'fout bij een eerdere dag: één keer gevraagd');
+    await pg.evaluate(() => { Android._gd.fout = false; });
+    await pg.selectOption('#pl-gids-dag', '1'); await pg.waitForTimeout(300);
+    const dagen = await pg.evaluate(() => JSON.parse(Android.radioGidsDagen('', '')));
+    ok((await pg.$$eval('#pl-gids-dag option', x => x[3].textContent)) === (await pg.evaluate(d => fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), dagen[3])), 'dagnaam volgt de datum van Java');
+    await pg.screenshot({ path: __dirname + '/shots/speler-gids-' + scheme + '.png' });
+    await pg.click('#pl-gids-lijst .gd-prog:has-text("Beurs")'); await pg.waitForTimeout(300);
+    ok(!(await pg.isVisible('#sheet.on')), 'Beurs gisteren: niet terug te luisteren (alleen een melding)');
+    await pg.click('#pl-gids-lijst .gd-prog:has-text("Big Five")'); await pg.waitForTimeout(300);
+    await pg.click('#sheet-acts button:has-text("Uitzending afspelen")'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => (pcSt.ep || {}).url === 'https://traffic.omny.fm/d/clips/voorbeeld/0.mp3' && pcSt.pod.title === "BNR's Big Five"), 'speler: uitzending van gisteren speelt');
+    await pg.evaluate(() => { plClose && plClose(); }); await pg.waitForTimeout(200);
 
     // NPO Radio 1: hele uitzending afspelen
     await pg.evaluate(() => gdOpen(Android._rd.favs[2])); await pg.waitForTimeout(400);

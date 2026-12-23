@@ -57,6 +57,7 @@ final class BackupMap {
             {AiSleepBackup.SLEEP_DIR, "Slaappraat"},
             {CheckinStore.DIR, "Check-in"},
             {"Kluis", "Kluis"},
+            {"Authenticator", "Authenticator (herstelbestand)"},
             {Secure.DIR, "Versleutelde backups"},
             {"Uitgepakt", "Uitgepakte versleutelde backups"},
             {Spotify.DIR, "Spotify"},

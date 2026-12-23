@@ -200,7 +200,9 @@ public final class SleepService extends Service {
     private void listenThenWork() {
         final String n = night;
         try {
-            listen(n, since);
+            Transcribe.luistert = true; // zolang geen Parakeet: die draait in dezelfde app als de microfoon
+            Transcribe.geheugenVrij();
+            try { listen(n, since); } finally { Transcribe.luistert = false; }
             finishing = true; // de microfoon is al dicht: niet meer "Luistert" laten zien
             notifyNow();
             stopDirect();
@@ -213,6 +215,7 @@ public final class SleepService extends Service {
                 notifyNow();
                 transcribe(n);
             }
+            TranscribeJob.naLuisteren(this, battery()[1] == 1);
         } catch (Throwable t) {
             App.log(this, "SLAAP", "dienst: " + t);
             finishing = true;
@@ -377,6 +380,9 @@ public final class SleepService extends Service {
                 if (m == null) { setWait(g, ""); continue; }
                 String clip = SleepTalk.nextOpen(this, n);
                 if (clip == null) { setWait(g, ""); continue; }
+                // Tijdens het luisteren geen Parakeet: Nauwkeurig of Snel als dat er is, anders na het luisteren
+                m = Transcribe.bruikbaar(this, m, true);
+                if (m == null) { setWait(g, Taal.T("Parakeet schrijft pas na het luisteren uit")); continue; }
                 String why = directReason();
                 setWait(g, why);
                 if (!why.isEmpty()) continue;

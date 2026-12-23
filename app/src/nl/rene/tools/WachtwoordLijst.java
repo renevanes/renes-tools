@@ -302,6 +302,24 @@ final class WachtwoordLijst {
         getoond = null;
     }
 
+    /** Zuiver: de naam van de eerste website voor in een rij (zonder https://, www. en het pad), of leeg. */
+    static String siteNaam(List<String> websites) {
+        for (String w : websites) {
+            String t = w.trim();
+            int p = t.indexOf("://");
+            if (p >= 0) {
+                String schema = t.substring(0, p).toLowerCase(Locale.ROOT);
+                if (!"http".equals(schema) && !"https".equals(schema)) continue;
+                t = t.substring(p + 3);
+            }
+            for (int n = 0; n < t.length(); n++) if ("/?#".indexOf(t.charAt(n)) >= 0) { t = t.substring(0, n); break; }
+            t = t.substring(t.lastIndexOf('@') + 1);
+            if (t.toLowerCase(Locale.ROOT).startsWith("www.")) t = t.substring(4);
+            if (!t.isEmpty() && t.indexOf(' ') < 0) return kort(t, 100);
+        }
+        return "";
+    }
+
     /** Kopieert als gevoelig (Android 13+: geen voorbeeld) en maakt het klembord na de ingestelde tijd weer leeg. */
     static void kopieer(Context c, Stijl s, String tekst, boolean geheim) {
         ClipboardManager cm = c.getSystemService(ClipboardManager.class);

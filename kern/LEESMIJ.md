@@ -58,7 +58,7 @@ Keuze van Rene (21-12-2026): de techniek onder de weergave delen, maar elke app 
   stand uit `rt.themeNow`). Moet vooraan in de `<body>`, ná alle opmaak (ook die van de app): `hulp/web.py --deel vooraf`.
 - Java, de WebView (sinds 2.5.0): `Weergave.eigenPagina(web)` (JavaScript en opslag aan, geen `file://` of
   `content://`; alleen voor de eigen interface, niet voor websites van buiten), `Weergave.gestopt(a, v, d, soort)` in
-  `onRenderProcessGone` (logregel, WebView weg, venster opnieuw opbouwen), `WeergaveBewaking.zet(web, a)` (Android 10+:
+  `onRenderProcessGone` (logregel, WebView weg, venster opnieuw opbouwen), `WeergaveBewaking.zet(web, a, plek)` (Android 10+; `plek` = het scherm, mag weg:
   vastgelopen weergave melden en na `HERSTART_MS` in beeld opnieuw starten) en `BeeldControle.kijk` (Android 8+: wat er
   echt op het scherm staat, om een leeg scherm te herkennen; wat de app dan doet, beslist ze zelf).
 - Bewust niet in de kern: de navigatie (schermen, terug, Start), het startscherm, de speler en de indeling van schermen.

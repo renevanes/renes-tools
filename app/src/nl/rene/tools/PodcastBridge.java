@@ -241,14 +241,6 @@ public class PodcastBridge extends AiBridge {
         PodcastService.send(ctx, PodcastService.SLEEP, String.valueOf(Math.max(-1, Math.min(24 * 60, minutes))));
         return "";
     }
-    /** Doorspelen als er gebeld wordt (tot stoppen of pauzeren). Geeft "" of een melding. */
-    @JavascriptInterface public String podBellen(boolean aan) {
-        if (Cast.active()) return "Op een Chromecast speelt het al door als er gebeld wordt";
-        String st = PodcastService.status;
-        if (aan && (PodcastService.inst == null || !("playing".equals(st) || "connecting".equals(st)))) return "Start eerst een aflevering";
-        if (PodcastService.inst != null) PodcastService.send(ctx, PodcastService.BELLEN, aan ? "1" : "0");
-        return "";
-    }
     /** Herhalen aan (deze aflevering steeds) of uit. Voor een oudere interface; nu podHerhaalZet. Geeft "" of een melding. */
     @JavascriptInterface public String podHerhaal(boolean aan) {
         try { return podHerhaalZet(new JSONObject().put("wijze", aan ? PodcastHerhaal.STEEDS : PodcastHerhaal.UIT).toString()); } catch (Exception e) { return ""; }

@@ -63,7 +63,8 @@ function rdMenu(){
   openSheet('Radio', '', [
     ...(nu && gdKan() ? [[t('Radiogids van {zender}', { zender: nu.name || t('de radio') }), () => gdOpen(nu), 'calendar']] : []),
     ['Radiowekker', () => show('ralarm'), 'clock'],
-    ...(!isPlay() ? [['Herkende muziek', () => jumpTo('music'), 'music']] : [])
+    ...(!isPlay() ? [['Herkende muziek', () => jumpTo('music'), 'music']] : []),
+    ...[plBellenAct()].filter(Boolean)
   ]);
 }
 /* Radiowekker in één regel */
@@ -159,6 +160,7 @@ function rdPollOnce(noRender){
   const tt = $('#tile-radio-sub');
   if (tt) tt.textContent = rdState.station && rdState.status === 'playing' ? '▶ ' + rdState.station.name + (rdState.title ? ' · ' + rdState.title : '') : t('Nederlandse zenders luisteren');
   const tile = $('#tile-radio'); if (tile) tile.classList.toggle('live', rdState.status === 'playing');
+  belVraagKijk('radio', rdState);
   if (noRender !== true && typeof plRender === 'function') plRender();
 }
 /** De radio-extra's in de speler: het nummer, eerder gedraaid, over de zender. De rest tekent de speler zelf. */

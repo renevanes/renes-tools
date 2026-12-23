@@ -25,8 +25,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.security.MessageDigest;
@@ -43,6 +41,7 @@ import java.util.Set;
  * opnemen; deze tool gebruikt eigen microfoonopnames en opnames die de telefoon-app zelf maakt
  * (bij Oppo: ODialer), zet ze om naar 16 kHz mono WAV en laat ze uitschrijven door whisper.cpp,
  * dat als programma in de app zit (lib/arm64-v8a/libwhisper.so) en helemaal op de telefoon draait.
+ * Met het model Parakeet doet sherpa-onnx dat in de app zelf ({@link Parakeet}).
  * Het spraakmodel wordt eenmalig gedownload. Er gaat geen geluid of tekst de telefoon uit.
  */
 final class Transcribe {
@@ -55,26 +54,87 @@ final class Transcribe {
 
     // ---------- model ----------
 
-    static final class Model {
-        final String id, file, label, sha256;
+    /** Eén bestand van een model: plek in de modelmap, adres, grootte en SHA-256 (een ander bestand wordt nooit gebruikt). */
+    static final class Deel {
+        final String file, url, sha256;
         final long size;
-        Model(String id, String file, String label, long size, String sha256) { this.id = id; this.file = file; this.label = label; this.size = size; this.sha256 = sha256; }
+        Deel(String file, String url, long size, String sha256) { this.file = file; this.url = url; this.size = size; this.sha256 = sha256; }
     }
+
+    static final class Model {
+        /** label = de naam met de grootte erachter; versie = wat het precies is, voor Modellen beheren. */
+        final String id, file, label, versie;
+        final long size;
+        /** De bestanden; het laatste komt er als laatste, dus staat dat er, dan is het model compleet. */
+        final Deel[] delen;
+        /** Eén regel over dit model bij het kiezen; "" = geen. */
+        String uitleg = "";
+        /** Werkgeheugen van de telefoon waaronder het traag kan zijn of niet past; 0 = overal goed. */
+        long ram;
+        /** Te traag om op te wachten na het inspreken: dan liever een ander model ({@link #voorInspreken}). */
+        boolean traag;
+        /** Draait met sherpa-onnx ({@link Parakeet}) in plaats van met whisper.cpp. */
+        boolean parakeet;
+        Model(String id, String label, String versie, Deel... delen) {
+            this.id = id; this.label = label; this.versie = versie; this.delen = delen;
+            this.file = delen[delen.length - 1].file;
+            long n = 0;
+            for (Deel d : delen) n += d.size;
+            this.size = n;
+        }
+        Model uitleg(String u) { uitleg = u; return this; }
+        Model ram(long r) { ram = r; return this; }
+        Model traag() { traag = true; return this; }
+        Model parakeet() { parakeet = true; return this; }
+        /** Zo groot dat hij alleen via wifi mag als Rene dat bij Modellen koos. */
+        boolean groot() { return size >= GROOT; }
+    }
+
+    static final long GROOT = 300_000_000L;
 
     /** De uitschrijfmotor in de app (app/lib/arm64-v8a/README.txt; EngineVersionTest houdt die twee gelijk). */
     static final String ENGINE = "whisper.cpp 1.9.6";
 
+    private static final String WHISPER_BRON = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+    private static final String PARAKEET_BRON = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/47ae16ffe8296c615b38407145d645adf5f9e8c0/";
+    private static final String PARAKEET_MAP = "parakeet-tdt-0.6b-v3/";
+
     static final Model[] MODELS = {
             // Controlegetallen van Hugging Face (LFS-oid = SHA-256); een ander bestand wordt nooit gebruikt
-            new Model("base", "ggml-base-q5_1.bin", Taal.T("Snel (57 MB)"), 59_707_625L, "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"),
-            new Model("small", "ggml-small-q5_1.bin", Taal.T("Nauwkeurig (181 MB)"), 190_085_487L, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"),
+            new Model("base", Taal.T("Snel (57 MB)"), "Whisper base, OpenAI 2022",
+                    new Deel("ggml-base-q5_1.bin", WHISPER_BRON + "ggml-base-q5_1.bin", 59_707_625L, "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898")),
+            new Model("small", Taal.T("Nauwkeurig (181 MB)"), "Whisper small, OpenAI 2022",
+                    new Deel("ggml-small-q5_1.bin", WHISPER_BRON + "ggml-small-q5_1.bin", 190_085_487L, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb")),
+            // Keuze van Rene (22-12-2026). Gemeten op dezelfde 14 s Nederlands (4 kernen): Snel 1,9 s, Nauwkeurig 6,4 s, Parakeet 0,9 s, Turbo 25 s
+            new Model("parakeet", Taal.T("Parakeet (672 MB)"), "Parakeet TDT 0.6B v3, NVIDIA 2025 (CC BY 4.0)",
+                    new Deel(PARAKEET_MAP + "tokens.txt", PARAKEET_BRON + "tokens.txt", 93_939L, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"),
+                    new Deel(PARAKEET_MAP + "joiner.int8.onnx", PARAKEET_BRON + "joiner.int8.onnx", 6_355_277L, "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"),
+                    new Deel(PARAKEET_MAP + "decoder.int8.onnx", PARAKEET_BRON + "decoder.int8.onnx", 11_845_274L, "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"),
+                    new Deel(PARAKEET_MAP + "encoder.int8.onnx", PARAKEET_BRON + "encoder.int8.onnx", 653_312_901L, "269c3819b33395c9a85b68afa6378d76cb52ccb2f38cb9e657285c23e0a1ebe8"))
+                    .uitleg(Taal.T("Weinig fouten en toch snel; herkent de taal zelf. Vraagt ruim 1 GB werkgeheugen.")).ram(5_000_000_000L).parakeet(),
+            new Model("turbo", Taal.T("Whisper Turbo (574 MB)"), "Whisper large-v3-turbo, OpenAI 2024",
+                    new Deel("ggml-large-v3-turbo-q5_0.bin", WHISPER_BRON + "ggml-large-v3-turbo-q5_0.bin", 574_041_195L, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"))
+                    .uitleg(Taal.T("Weinig fouten, maar traag: ongeveer 4 keer zo lang als Nauwkeurig. Inspreken gebruikt daarom een sneller model als dat er is.")).ram(5_000_000_000L).traag(),
     };
 
     static Model model(String id) { for (Model m : MODELS) if (m.id.equals(id)) return m; return null; }
 
     static File modelDir(Context c) { File d = new File(c.getFilesDir(), "whisper"); d.mkdirs(); return d; }
 
+    /** Het bestand dat er als laatste komt: bestaat het, dan is het model compleet. */
     static File modelFile(Context c, Model m) { return new File(modelDir(c), m.file); }
+
+    static File deelFile(Context c, Deel d) { return new File(modelDir(c), d.file); }
+
+    /** Een model helemaal weghalen, ook wat er half van staat. */
+    static void wis(Context c, Model m) {
+        for (int i = m.delen.length - 1; i >= 0; i--) { File f = deelFile(c, m.delen[i]); f.delete(); part(f).delete(); }
+        File map = modelFile(c, m).getParentFile();
+        if (!map.equals(modelDir(c))) map.delete();
+        if (m.parakeet) { prefs(c).edit().remove(Parakeet.MIS).apply(); Parakeet.opruimen(0); }
+    }
+
+    private static File part(File f) { return new File(f.getPath() + ".part"); }
 
     /** Het model dat gebruikt wordt: het gekozen model als dat geïnstalleerd is, anders een ander geïnstalleerd model. */
     static Model activeModel(Context c) {
@@ -84,15 +144,73 @@ final class Transcribe {
         return null;
     }
 
+    /** Het model voor inspreken (assistent, spraaknotities, Check-in): het gebruikte model, behalve als dat te traag is om op te wachten. */
+    static Model voiceModel(Context c) {
+        Model m = activeModel(c);
+        if (m == null || !m.traag) return m;
+        return model(voorInspreken(m.id, geinstalleerd(c)));
+    }
+
+    /** Welk model na het inspreken uitschrijft; er = wat er op de telefoon staat. Zuiver (getest). */
+    static String voorInspreken(String gekozen, Set<String> er) {
+        Model g = model(gekozen);
+        if (g == null || !g.traag) return gekozen;
+        for (String id : new String[]{"parakeet", "small", "base"}) if (er.contains(id)) return id;
+        return gekozen;
+    }
+
+    /** Is er nu iets aan het uitschrijven (whisper of Parakeet)? */
+    static boolean bezig() { return nu != null || proc != null || Parakeet.eigenaar != null; }
+
+    /** Schrijft er nu een traag model uit (Turbo voor Slaappraat)? Dan duurt het te lang om er met inspreken op te wachten. */
+    static boolean traagBezig() { Model m = nu; return m != null && m.traag; }
+    private static volatile Model nu;
+
+    /**
+     * Slaappraat luistert nu met de microfoon. Parakeet draait in de app zelf en vraagt veel geheugen: ging er iets mis, dan
+     * stopte ook het luisteren. Whisper is een los proces; dat kan dan wel.
+     */
+    static volatile boolean luistert;
+
+    /** Zit de motor voor dit model in deze app? (Of whisper echt start, kijkt de zelftest na.) */
+    static boolean motorEr(Context c, Model m) { return !m.parakeet || VoiceModels.supported(c); }
+
+    /** Geheugen vrijmaken: Parakeet weg als niemand hem gebruikt. */
+    static void geheugenVrij() { Parakeet.opruimen(0); }
+
+    /** Het model dat het nu kan doen: m zelf, of een ander als m er niet (meer) is of Parakeet nu niet kan; null = geen. */
+    static Model bruikbaar(Context c, Model m, boolean voice) {
+        if (modelFile(c, m).isFile() && (!m.parakeet || Parakeet.nietNu(c) == null)) return m;
+        String id = reserve(m.id, geinstalleerd(c), voice);
+        return id == null ? null : model(id);
+    }
+
+    /** Welk whisper-model het overneemt; Turbo is te traag om na het inspreken op te wachten. Zuiver (getest). */
+    static String reserve(String niet, Set<String> er, boolean voice) {
+        for (String id : voice ? new String[]{"small", "base"} : new String[]{"small", "base", "turbo"}) if (!id.equals(niet) && er.contains(id)) return id;
+        return null;
+    }
+
+    /** Hooguit eens per tien minuten in het logboek dat Parakeet niet kon (tussentekst en Slaappraat vragen het vaak). */
+    static void meldNiet(Context c, String waarom) {
+        long t = android.os.SystemClock.elapsedRealtime();
+        if (nietGemeld != 0 && t - nietGemeld < 600_000L) return;
+        nietGemeld = t;
+        App.log(c, "SPRAAK", "Parakeet kan nu niet: " + waarom);
+    }
+    private static long nietGemeld;
+
     interface Progress { void step(String phase, int pct); }
 
     static volatile boolean cancel = false;
+    /** Stopte Android het (tijdslimiet) en niet Rene? Dan blijft een halve download staan. */
+    static volatile boolean doorAndroid;
     static volatile Process proc;
     /** Hoort het lopende whisper-proces bij een spraaknotitie? (Stoppen bij gesprekken mag die niet afbreken.) */
     static volatile boolean procVoice;
     /** Welke thread het lopende whisper-proces startte (Slaappraat stopt alleen zijn eigen proces). */
     static volatile Thread procOwner;
-    static void stopOwnedBy(Thread t) { Process p = proc; if (p != null && t != null && procOwner == t) p.destroy(); }
+    static void stopOwnedBy(Thread t) { Process p = proc; if (p != null && t != null && procOwner == t) p.destroy(); Parakeet.stopVan(t); }
     /** Eén whisper tegelijk: twee tegelijk vreten geheugen en zaten elkaars werkbestanden in de weg. */
     private static final Object WHISPER = new Object();
 
@@ -101,57 +219,90 @@ final class Transcribe {
         cancel = true;
         Process p = proc;
         if (p != null && !procVoice) p.destroy();
+        // Parakeet kijkt zelf naar cancel (na het stuk waar hij mee bezig is)
     }
 
-    /** Downloadt een model (eerst naar .part, pas bij volledige ontvangst hernoemen). */
+    /**
+     * Downloadt een model, bestand voor bestand: eerst naar .part, pas na het controlegetal hernoemen. Valt de verbinding
+     * weg, dan blijft het halve bestand staan en gaat een volgende keer daar verder; Stoppen gooit het weg.
+     */
     static void download(Context c, Model m, Progress p) throws Exception {
-        File out = modelFile(c, m), part = new File(out.getPath() + ".part");
-        String url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/" + m.file;
-        HttpURLConnection h = null;
-        boolean ok = false;
-        for (int hop = 0; hop < 6; hop++) {
-            h = (HttpURLConnection) new URL(url).openConnection();
-            h.setInstanceFollowRedirects(false);
-            h.setConnectTimeout(20000);
-            h.setReadTimeout(60000);
-            h.setRequestProperty("User-Agent", "Tools");
-            int code = h.getResponseCode();
-            if (code >= 300 && code < 400 && h.getHeaderField("Location") != null) {
-                url = new URL(new URL(url), h.getHeaderField("Location")).toString();
-                if (!url.startsWith("https://")) { h.disconnect(); throw new Exception("Download mislukt: onveilige doorverwijzing"); }
-                h.disconnect();
-                continue;
+        long klaar = 0, nodig = 0;
+        for (Deel d : m.delen) { File f = deelFile(c, d); if (f.length() != d.size) nodig += Math.max(0, d.size - part(f).length()); }
+        long vrij = modelDir(c).getUsableSpace();
+        if (vrij > 0 && vrij < nodig + RUIMTE_OVER) throw new Exception(Taal.T("Te weinig vrije ruimte op je telefoon voor dit spraakmodel"));
+        String[] net = {null};
+        long[] keek = {0};
+        java.util.function.BooleanSupplier stop = () -> {
+            if (cancel) return true;
+            long nu = System.currentTimeMillis();
+            // Een groot model volgt Alleen via wifi (Modellen), ook als wifi onderweg wegvalt
+            if (nu - keek[0] > 2000) {
+                net[0] = netNiet(c, m);
+                if (net[0] != null) net[0] = wachtOpNet(c, m);
+                keek[0] = System.currentTimeMillis();
             }
-            if (code != 200) { h.disconnect(); throw new Exception("Download mislukt (HTTP " + code + ")"); }
-            ok = true;
-            break;
+            return cancel || net[0] != null;
+        };
+        p.step("download", 0);
+        for (Deel d : m.delen) {
+            File out = deelFile(c, d), part = part(out);
+            out.getParentFile().mkdirs();
+            if (out.length() == d.size) { klaar += d.size; continue; } // stond er al (gecontroleerd voor het hernoemen)
+            final long voor = klaar;
+            final int[] last = {-1};
+            try {
+                ModelFetch.fetch(d.url, part, d.size, (done, total) -> {
+                    int pct = (int) ((voor + done) * 100 / m.size);
+                    if (pct != last[0]) { p.step("download", pct); last[0] = pct; }
+                }, stop);
+            } catch (ModelFetch.Stopped e) {
+                if (cancel || net[0] == null) { if (!doorAndroid) wis(c, m); throw new Exception("Gestopt"); }
+                throw new Exception(net[0]);
+            } catch (ModelFetch.Offline e) {
+                throw new Exception(Taal.T("Geen verbinding; download het opnieuw om verder te gaan waar hij was"));
+            } catch (ModelFetch.Fatal e) { part.delete(); throw e; }
+            if (!VoiceArchive.hash(part).equals(d.sha256)) { part.delete(); throw new Exception(Taal.T("Controlegetal van het spraakmodel klopt niet; niet geïnstalleerd")); }
+            if (cancel) { if (!doorAndroid) wis(c, m); throw new Exception("Gestopt"); }
+            if (!part.renameTo(out)) throw new Exception("Model opslaan lukt niet");
+            klaar += d.size;
         }
-        if (!ok) throw new Exception("Download mislukt: te veel doorverwijzingen");
-        long total = h.getContentLengthLong();
-        long got = 0;
-        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-        try (InputStream in = h.getInputStream(); OutputStream o = new BufferedOutputStream(new FileOutputStream(part), 1 << 16)) {
-            byte[] buf = new byte[1 << 16];
-            int n, last = -1;
-            while ((n = in.read(buf)) > 0) {
-                if (cancel) throw new Exception("Gestopt");
-                o.write(buf, 0, n);
-                md.update(buf, 0, n);
-                got += n;
-                int pct = total > 0 ? (int) (got * 100 / total) : 0;
-                if (pct != last) { p.step("download", pct); last = pct; }
-            }
-        } catch (Exception e) {
-            part.delete(); // half bestand (tot 181 MB) niet laten staan
-            throw e;
-        } finally { h.disconnect(); }
-        if (total > 0 && got != total) { part.delete(); throw new Exception("Download onvolledig"); }
-        if (got < 10_000_000L) { part.delete(); throw new Exception("Download is geen geldig model"); }
-        StringBuilder hex = new StringBuilder();
-        for (byte b : md.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", b));
-        if (!hex.toString().equals(m.sha256)) { part.delete(); throw new Exception("Controlegetal van het spraakmodel klopt niet; niet geïnstalleerd"); }
-        if (!part.renameTo(out)) throw new Exception("Model opslaan lukt niet");
     }
+
+    /** Waarop het downloaden nu wacht (wifi die even weg is), of null. */
+    static volatile String wachtNet;
+
+    /** Wifi even weg: hooguit 20 minuten wachten tot het weer mag (zoals bij de andere modellen); geeft de reden als dat niet gebeurt. */
+    private static String wachtOpNet(Context c, Model m) {
+        long tot = System.currentTimeMillis() + 20 * 60_000L;
+        String niet = netNiet(c, m);
+        try {
+            while (niet != null && !cancel && System.currentTimeMillis() < tot) {
+                wachtNet = niet;
+                Thread.sleep(2000);
+                niet = netNiet(c, m);
+            }
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        finally { wachtNet = null; }
+        return niet;
+    }
+
+    /** Hoeveel er van een model al binnen is (een onderbroken download gaat daar verder). */
+    static long binnen(Context c, Model m) {
+        long n = 0;
+        for (Deel d : m.delen) { File f = deelFile(c, d); n += f.length() == d.size ? d.size : Math.min(d.size, part(f).length()); }
+        return n;
+    }
+
+    /** Waarom een groot model nu niet via dit netwerk mag (Alleen via wifi, roaming), of null als het mag. */
+    static String netNiet(Context c, Model m) {
+        if (!m.groot() || ModelDownloadService.netBlocked(c) == null) return null;
+        return LocalAi.wifiOnly(c) ? Taal.T("Dit model is groot en gaat alleen via wifi; probeer het op wifi, of zet Alleen via wifi uit bij Modellen")
+                : Taal.T("In het buitenland (roaming) downloadt de app geen modellen.");
+    }
+
+    /** Zoveel blijft er minstens vrij na het downloaden van een spraakmodel. */
+    private static final long RUIMTE_OVER = 100_000_000L;
 
     // ---------- opnames vinden ----------
 
@@ -450,16 +601,61 @@ final class Transcribe {
     /** maxThreads > 0: hooguit zoveel rekenkernen (Slaappraat 's nachts: rustig aan, minder warm). 0 = zoals altijd. */
     static JSONObject whisper(Context c, File wav, Model m, Progress p, boolean voice, int maxThreads) throws Exception {
         synchronized (WHISPER) {
-            ModelUse.touch(c, "spraak:" + m.id);
-            boolean generic = prefs(c).getBoolean("generic", false);
-            try {
-                return runWhisper(c, wav, m, generic, p, voice, maxThreads);
-            } catch (IllegalStateException e) {
-                if (generic) throw new Exception(e.getMessage());
-                prefs(c).edit().putBoolean("generic", true).apply();
-                return runWhisper(c, wav, m, true, p, voice, maxThreads);
+            Model kan = bruikbaar(c, m, voice);
+            if (kan != m) {
+                String niet = m.parakeet ? Parakeet.nietNu(c) : null;
+                if (niet != null) meldNiet(c, (luistert ? "Slaappraat luistert" : niet.startsWith("Te weinig") ? "te weinig vrij geheugen" : "stopte eerder de app") + (kan == null ? "" : ", nu " + kan.id));
+                if (kan == null) throw niet != null ? new NuNiet(niet) : new Exception(Taal.T("Download eerst een spraakmodel"));
+                m = kan;
             }
+            nu = m;
+            // De uitkomst zegt met welk model het echt gebeurde
+            try { return met(c, wav, m, p, voice, maxThreads).put("model", m.id); }
+            catch (NuNiet e) {
+                // Parakeet start niet, of Slaappraat begon net te luisteren: een ander model als dat er is
+                String id = reserve(m.id, geinstalleerd(c), voice);
+                if (id == null) throw e;
+                nu = m = model(id);
+                return met(c, wav, m, p, voice, maxThreads).put("model", m.id);
+            } finally { nu = null; }
         }
+    }
+
+    /** Uitschrijven kan nu even niet, maar aan de opname ligt het niet: later opnieuw proberen. */
+    static final class NuNiet extends Exception { NuNiet(String m) { super(m); } }
+
+    /** Waarom inspreken nu niets zou opleveren (Parakeet past niet en er is geen ander), of null: vóór het opnemen te vragen. */
+    static String inspreekNiet(Context c) {
+        Model m = voiceModel(c);
+        return m == null || bruikbaar(c, m, true) != null ? null : m.parakeet ? Parakeet.nietNu(c) : null;
+    }
+
+    private static Set<String> geinstalleerd(Context c) {
+        Set<String> er = new HashSet<>();
+        for (Model x : MODELS) if (modelFile(c, x).isFile()) er.add(x.id);
+        return er;
+    }
+
+    private static JSONObject met(Context c, File wav, Model m, Progress p, boolean voice, int maxThreads) throws Exception {
+        ModelUse.touch(c, "spraak:" + m.id);
+        if (m.parakeet) {
+            if (!voice && cancel) throw new Exception("Gestopt");
+            if (silentWav(wav, !voice)) { p.step("transcribe", 100); return new JSONObject().put("transcription", new JSONArray()); }
+            return Parakeet.schrijf(c, wav, m, p, voice, draden(maxThreads));
+        }
+        boolean generic = prefs(c).getBoolean("generic", false);
+        try {
+            return runWhisper(c, wav, m, generic, p, voice, maxThreads);
+        } catch (IllegalStateException e) {
+            if (generic) throw new Exception(e.getMessage());
+            prefs(c).edit().putBoolean("generic", true).apply();
+            return runWhisper(c, wav, m, true, p, voice, maxThreads);
+        }
+    }
+
+    private static int draden(int max) {
+        int n = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+        return max > 0 ? Math.min(n, max) : n;
     }
 
     private static JSONObject runWhisper(Context c, File wav, Model m, boolean generic, Progress p, boolean voice, int maxThreads) throws Exception {
@@ -476,8 +672,7 @@ final class Transcribe {
         if (stale != null) for (File f : stale) if (System.currentTimeMillis() - f.lastModified() > 3_600_000L) f.delete();
         File json = new File(outBase.getPath() + ".json");
         json.delete();
-        int threads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
-        if (maxThreads > 0) threads = Math.min(threads, maxThreads);
+        int threads = draden(maxThreads);
         List<String> cmd = new ArrayList<>();
         cmd.add(bin.getPath());
         cmd.add("-m"); cmd.add(modelFile(c, m).getPath());
@@ -556,7 +751,7 @@ final class Transcribe {
             JSONObject t = new JSONObject();
             t.put("id", id(f)).put("path", f.getAbsolutePath()).put("file", f.getName())
                     .put("size", f.length()).put("mtime", f.lastModified()).put("duration", dur)
-                    .put("model", m.id).put("lang", prefs(c).getString("lang", "nl"))
+                    .put("model", out.optString("model", m.id)).put("lang", prefs(c).getString("lang", "nl"))
                     .put("created", System.currentTimeMillis()).put("segments", segs).put("text", all.toString().trim());
             Calls.Call k = c.checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     ? matchCall(f, dur, Calls.read(c, 3000)) : null;

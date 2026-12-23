@@ -76,7 +76,7 @@ final class FijnVolume {
 
     /** De speler die nu speelt met fijn volume aan (voor de knoppen terwijl Tools in beeld is), of null. */
     static FijnVolume speler() {
-        for (FijnVolume f : levend()) try { if (f.bezig && f.speelt.nu()) return f; } catch (Throwable ignored) { }
+        for (FijnVolume f : levend()) try { if (f.bezig && !f.bevroren && f.speelt.nu()) return f; } catch (Throwable ignored) { }
         return null;
     }
 
@@ -179,7 +179,24 @@ final class FijnVolume {
             int min = Build.VERSION.SDK_INT >= 28 ? Math.max(0, a.getStreamMinVolume(AudioManager.STREAM_MUSIC)) : 0;
             if (max <= 0) return null;
             int oud = a.getStreamVolume(AudioManager.STREAM_MUSIC);
-            int doel = Math.max(min, Math.min(max, doelStap(oud, max, 1, 1, r, pct, mp)));
+            int doel;
+            if (pct == 0) {
+                final int uit = uitgang(a, null), laag = Math.max(1, min);
+                final double[] gevraagd = new double[max + 1];
+                java.util.Arrays.fill(gevraagd, Double.MAX_VALUE);
+                Curve curve = i -> { // alleen de stappen die nodig zijn (meestal 2 tot 5), elk één keer
+                    if (i <= 0) return Double.NEGATIVE_INFINITY;
+                    if (i > max || i < laag || Build.VERSION.SDK_INT < 28) return Double.NaN;
+                    if (gevraagd[i] == Double.MAX_VALUE) {
+                        double d;
+                        try { d = a.getStreamVolumeDb(AudioManager.STREAM_MUSIC, i, uit); } catch (Throwable e) { d = Double.NaN; }
+                        gevraagd[i] = d;
+                    }
+                    return gevraagd[i];
+                };
+                doel = binnenGrens(hoorbaarDoel(oud, 1, 1, r, max, curve, groteStap(max)), oud, max, r, mp);
+            } else doel = doelStap(oud, max, 1, 1, r, Math.max(0, pct), mp);
+            doel = Math.max(min, Math.min(max, doel));
             if (doel != oud) {
                 a.setStreamVolume(AudioManager.STREAM_MUSIC, doel, 0);
                 if (doel > oud && doel * 2 > max) {
@@ -327,16 +344,16 @@ final class FijnVolume {
         return Math.abs(echt - pct) <= Math.max(0.5, pct * 0.08) ? h : 0;
     }
 
-    /** Welke stap (%) geldt voor deze druk op de volumeknop: 0 = één fijn stapje. Zuiver. */
+    /** Welke stap (%) geldt voor deze druk op de volumeknop: 0 = hoorbaar (zo'n 1 dB, hoorbaarDoel). Zuiver. */
     static int kiesPct(int stapPct, int snelPct, int snelNa, int snelle, boolean vast) {
         boolean isSnel = vast || (snelNa > 0 && snelle >= snelNa);
         if (isSnel && snelPct > 0) return snelPct;
         return stapPct(stapPct);
     }
 
-    /** Welke stap (%) geldt voor de knoppen in de speler: 0 = één fijn stapje. Zuiver. */
+    /** Welke stap (%) geldt voor de knoppen in de speler: 0 = een hoorbaar stapje, ECHT_FIJN = één fijn stapje. Zuiver. */
     static int spelerKiesPct(int spelerPct, int stapPct) {
-        if (spelerPct == SPELER_FIJN) return 0;
+        if (spelerPct == SPELER_FIJN) return ECHT_FIJN;
         return spelerPct > 0 ? stapPct(spelerPct) : stapPct(stapPct);
     }
 
@@ -380,6 +397,56 @@ final class FijnVolume {
         if (richting > 0) return snel && k > 1 ? (niveau / k + 1) * k : niveau + druk;
         if (richting < 0) return snel && k > 1 ? Math.max(0, (niveau - 1) / k * k) : niveau - druk;
         return niveau;
+    }
+
+    /**
+     * Stap per druk 0% = elke druk minstens zo'n HOORBAAR_DB (wens van Rene, 23-12-2026: op zijn telefoon met 160 stappen
+     * van Android en vier keer zo fijn was een fijn stapje ±0,1 dB: je hoorde alleen elke vierde druk). Een fijn stapje
+     * blijft als dat al hoorbaar is; zijn er zoveel fijne stapjes nodig als een stap van Android, dan gaat het met hele
+     * stappen van Android (meteen, zonder versterking in de speler), tot het verschil HOORBAAR_DB is, hooguit `cap`.
+     * curve[i] = het geluid van stap i in dB (NaN = onbekend: dan STAP_DB per stap). Zuiver (FijnVolumeTest).
+     */
+    static final double HOORBAAR_DB = 1.0;
+    /** De knoppen in de speler met "Eén fijn stapje": echt één fijn stapje, ook als dat niet te horen is. */
+    static final int ECHT_FIJN = -1;
+    /** Het geluid van stap i van Android in dB (NaN = onbekend, stap 0 = -oneindig). */
+    interface Curve { double db(int i); }
+    static int hoorbaarDoel(int niveau, int k, int druk, int richting, int max, double[] curve, int cap) {
+        return hoorbaarDoel(niveau, k, druk, richting, max, (Curve) i -> i <= 0 ? Double.NEGATIVE_INFINITY : curve == null || i >= curve.length ? Double.NaN : curve[i], cap);
+    }
+    static int hoorbaarDoel(int niveau, int k, int druk, int richting, int max, Curve curve, int cap) {
+        if (richting == 0 || max <= 0 || k <= 0) return niveau;
+        int totaal = max * k;
+        int s = stap(niveau, k, 0, max);
+        int naast = Math.max(0, Math.min(max, s + (richting > 0 ? 1 : -1)));
+        if (naast == s) return richting > 0 ? totaal : 0; // bovenaan meteen naar het hoogste (de laatste fijne stapjes hoor je niet)
+        double d = Math.abs(dbVan(curve, s) - dbVan(curve, naast));
+        if (Double.isNaN(d)) d = STAP_DB;
+        else if (d > 20) d = 20; // naar of van stil
+        else if (d < 0.05) d = 0.05; // heel kleine stappen: dan hele stappen van Android
+        int u = Math.max(druk, (int) Math.ceil(HOORBAAR_DB * k / d - 1e-9));
+        if (u < k && k > 1) return Math.max(0, Math.min(totaal, niveau + (richting > 0 ? u : -u)));
+        int start = richting > 0 ? niveau / k : s; // het geluid nu, voorzichtig geschat: de stap waar het vandaan komt
+        int v = niveau;
+        for (int h = 0; h < Math.max(1, cap); h++) {
+            int w = doel(v, k, druk, richting, true);
+            if (w == v) break;
+            v = w;
+            double verschil = Math.abs(dbVan(curve, v / k) - dbVan(curve, start));
+            if (Double.isNaN(verschil)) verschil = Math.abs(v / k - start) * STAP_DB;
+            if (verschil >= HOORBAAR_DB - 1e-9 || v <= 0 || v >= totaal) break;
+        }
+        return Math.max(0, Math.min(totaal, v));
+    }
+    private static double dbVan(Curve curve, int i) {
+        if (i <= 0) return Double.NEGATIVE_INFINITY;
+        try { return curve.db(i); } catch (Throwable e) { return Double.NaN; }
+    }
+    /** Een doel binnen het hoogste volume houden (zoals doelStap). Zuiver. */
+    static int binnenGrens(int v, int niveau, int totaal, int richting, int maxPct) {
+        v = Math.max(0, Math.min(totaal, v));
+        if (richting > 0) { int c = bovengrens(totaal, maxPct); if (v > c) v = Math.max(niveau, c); }
+        return v;
     }
 
     /** Hoeveelste snelle druk dit is (0 = een losse druk). Zuiver. */
@@ -480,6 +547,11 @@ final class FijnVolume {
     private Uitgangen uitgangen;
     private boolean actief = true, gekoppeld, remoteMislukt;
     private volatile boolean bezig;
+    /** Er wordt gebeld: de volumeknoppen zijn van het gesprek, het fijne niveau van de speler blijft precies zoals het was. */
+    private volatile boolean bevroren;
+    private long normaalSinds = -1;
+    private static final long DOOI_MS = 1000;
+    private final Runnable dooi = this::vernieuw;
     private int min, gezet = -1;
     private volatile int k = (int) STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
     private int druk = 1;
@@ -529,7 +601,18 @@ final class FijnVolume {
 
     void vernieuw() {
         magT = -1;
-        if (!(gekoppeld && actief && aan(app) && mag())) { stop(); return; }
+        if (bezig && gekoppeld && actief && aan(app) && blijftBevroren()) {
+            bevroren = true;
+            if (provider != null) lokaal();
+            h.removeCallbacks(dooi); h.postDelayed(dooi, DOOI_MS); // zelf kijken wanneer het gesprek voorbij is
+            return;
+        }
+        bevroren = false; normaalSinds = -1;
+        if (!(gekoppeld && actief && aan(app) && mag())) {
+            stop();
+            if (gekoppeld && actief && aan(app) && belt()) h.postDelayed(dooi, DOOI_MS); // begonnen tijdens een gesprek: daarna alsnog
+            return;
+        }
         start();
         if (!bezig) return;
         // Alleen tijdens het spelen een eigen volume voor Android (setPlaybackToRemote): gepauzeerd blijft alles gewoon,
@@ -540,6 +623,20 @@ final class FijnVolume {
             try { session.setPlaybackToRemote(p); provider = p; } catch (Throwable e) { remoteMislukt = true; }
         } else if (!wil && provider != null) lokaal();
     }
+
+    /** Tijdens een oproep (de speler die het volgt, vraagt dit steeds): begint er een, dan meteen de knoppen loslaten. */
+    void kijk() { if (bezig && !bevroren && belt()) vernieuw(); }
+
+    /** Belt het, of is het net voorbij (Android schakelt dan nog terug naar de gewone uitgang)? */
+    private boolean blijftBevroren() {
+        if (belt()) { normaalSinds = -1; return true; }
+        if (!bevroren) return false;
+        long nu = android.os.SystemClock.uptimeMillis();
+        if (normaalSinds < 0) normaalSinds = nu;
+        return nu - normaalSinds < DOOI_MS;
+    }
+
+    private boolean belt() { try { return am.getMode() != AudioManager.MODE_NORMAL; } catch (Throwable e) { return false; } }
 
     private boolean speeltNu() { try { return speelt.nu(); } catch (Throwable e) { return false; } }
 
@@ -588,9 +685,9 @@ final class FijnVolume {
     private void stop() {
         if (kijker != null) { try { app.getContentResolver().unregisterContentObserver(kijker); } catch (Throwable ignored) { } kijker = null; }
         if (uitgangen != null) { try { am.unregisterAudioDeviceCallback(uitgangen); } catch (Throwable ignored) { } uitgangen = null; }
-        h.removeCallbacks(volgLater);
+        h.removeCallbacks(volgLater); h.removeCallbacks(dooi); normaalSinds = -1;
         if (provider != null) lokaal();
-        bezig = false;
+        bezig = false; bevroren = false;
         gezet = -1;
         zetGain(1f);
     }
@@ -604,7 +701,9 @@ final class FijnVolume {
     }
 
     /** Is het volume ergens anders veranderd (ook: een ander apparaat)? Dan dat aanhouden, zonder eigen versterking. */
-    void volg() {
+    void volg() { if (!bevroren) volgNu(); } // tijdens een gesprek wisselt Android zelf van uitgang en stap: daarna nakijken
+
+    private void volgNu() {
         if (!bezig) return;
         int idx = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (idx == gezet) return;
@@ -641,20 +740,28 @@ final class FijnVolume {
         doeDruk(bron, r, pct, laagste(maxPct, PodcastVolume.grens(app))); // ook het hoogste volume 's avonds
     }
 
-    /** Een losse stap (vanuit de knoppen in de speler) met een opgegeven percentage (0 = één fijn stapje). */
+    /** Een losse stap (vanuit de knoppen in de speler) met een opgegeven percentage (0 = hoorbaar, ECHT_FIJN = één fijn stapje). */
     void stapMetPct(int r, int pct, int mp) {
         if (r == 0) return;
         if (!bezig) { spoor('s', r, 'N'); return; }
         long nu = android.os.SystemClock.uptimeMillis();
-        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volg();
+        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volgNu();
         doeDruk('s', r, pct, mp);
     }
 
     /** Eén druk uitvoeren en vastleggen in het spoor. */
     private void doeDruk(char bron, int r, int pct, int mp) {
         int vorig = niveau, vorigeStap = gezet;
-        int doel = doelStap(niveau, max, k, druk, r, pct, mp);
-        boolean grens = r > 0 && doel != doelStap(niveau, max, k, druk, r, pct, MAX_MAX);
+        int doel, vrij;
+        if (pct == 0) {
+            vrij = hoorbaarDoel(niveau, k, druk, r, max, this::db, groteStap(max)); // db() vraagt alleen wat nodig is, gecachet
+            doel = binnenGrens(vrij, niveau, max * k, r, mp);
+        } else {
+            int p = Math.max(0, pct); // ECHT_FIJN: één fijn stapje
+            doel = doelStap(niveau, max, k, druk, r, p, mp);
+            vrij = doelStap(niveau, max, k, druk, r, p, MAX_MAX);
+        }
+        boolean grens = r > 0 && doel != vrij;
         boolean geweigerd = naarNu(doel, false);
         spoor(bron, r, letter(true, vorig, niveau, vorigeStap, gezet, geweigerd, grens));
         spoorStand();
@@ -664,7 +771,7 @@ final class FijnVolume {
     void naar(int v, boolean meld) {
         if (!bezig) return;
         long nu = android.os.SystemClock.uptimeMillis();
-        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volg();
+        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volgNu();
         naarNu(v, meld);
     }
 
@@ -725,9 +832,12 @@ final class FijnVolume {
         return dbs[s];
     }
 
-    private int uitgang() {
+    private int uitgang() { return uitgang(am, attrs); }
+    /** Waar het geluid heen gaat (attrs null = gewone media). */
+    static int uitgang(AudioManager am, AudioAttributes attrs) {
         if (Build.VERSION.SDK_INT >= 33) try {
-            List<AudioDeviceInfo> l = am.getAudioDevicesForAttributes(attrs);
+            AudioAttributes at = attrs != null ? attrs : new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            List<AudioDeviceInfo> l = am.getAudioDevicesForAttributes(at);
             if (l != null && !l.isEmpty()) return l.get(0).getType();
         } catch (Throwable ignored) { }
         int beste = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;

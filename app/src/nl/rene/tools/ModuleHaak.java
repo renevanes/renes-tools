@@ -52,6 +52,9 @@ abstract class ModuleHaak {
     /** Taken opnieuw plannen (na terugzetten met naHerstel, of na het aan- of uitzetten van een toepassing). */
     void plannen(Context c, boolean naHerstel) throws Exception { }
 
+    /** Alle appgegevens zijn net teruggezet, nog vóór er iets gepland wordt: toestand van deze installatie die niet meer klopt weg. */
+    void teruggezet(Context c) throws Exception { }
+
     /** Na het aan- of uitzetten van een toepassing: wat zonder taak blijft lopen aan- of uitzetten. */
     void naWissel(Context c) throws Exception { }
 

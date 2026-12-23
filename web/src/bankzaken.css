@@ -52,3 +52,14 @@
 .bk-bank small{display:block;color:var(--muted);font-size:12.5px}
 .bk-res{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
 .bk-res:first-child{border-top:0}
+.pctabs.bk-sub{margin-bottom:12px}
+.bk-uit{margin-top:12px}
+.bk-nieuws{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line)}
+.bk-nieuws:first-of-type{border-top:0}
+.bk-nieuws .bk-tx{border-top:0;flex:1;min-width:0}
+.bk-nieuws .bk-tx .bk-naam small{white-space:normal}
+.bk-nieuws .mini{min-height:44px;flex:none}
+.bk-alleen{display:flex;gap:10px;align-items:center}
+.bk-alleen span{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.bk-alleen .mini{min-height:44px;flex:none}
+#bk-vast-soort,#bk-uit-soort{width:100%}

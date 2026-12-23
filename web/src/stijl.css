@@ -587,7 +587,7 @@ body.solo .toolslot .hdr .back{display:none}
 .pcregel{margin-bottom:16px;display:flex;align-items:center}.pcregel .strow{flex:1;min-width:0}.pcregel .pcfla{padding-right:4px}.pcregel .pcfla:empty{display:none}
 .pcregel:has(.pcfla:not(:empty)) .strow{padding-right:4px}.pcregel .pcrefr{min-height:44px}
 .pw-uit{opacity:.55}#pc-new-more,#pc-cont-more{margin:-4px 0 16px}
-#s-radio [role=tabpanel][hidden],#s-radio .big[hidden]{display:none}
+#s-authenticator .big[hidden],#s-radio [role=tabpanel][hidden],#s-radio .big[hidden]{display:none}
 .rdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:14px}
 .rdfav{position:relative;border-radius:18px;background:var(--card);border:1px solid var(--line);min-width:0}
 .rdfav.playing{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
@@ -841,6 +841,7 @@ body.pl-open{overflow:hidden}
 body.tabs-on .tabs{display:flex}
 /* Toetsenbord open: de tabbalk niet boven het toetsenbord laten zweven */
 body.tabs-on:has(input:focus,textarea:focus:not(#ai-in),select:focus) .tabs{display:none}
+body.tabs-on.tabs-wacht .tabs{display:none}
 .tabs button{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:.2px}
 .tabs .ti{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background-color .2s,width .2s}
 .tabs button.on{color:var(--ink);font-weight:700}.tabs button.on .ti{background:var(--chip);color:var(--on-chip)}

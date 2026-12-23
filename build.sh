@@ -43,7 +43,7 @@ PY
 # 1b. Kaartbibliotheek (Leaflet) meekopieren naar de assets
 mkdir -p $B/assets/vendor
 cp web/vendor/leaflet.js web/vendor/leaflet.css web/vendor/jsQR.js web/vendor/qrcode.js $B/assets/vendor/
-cp web/ontsleutelen.html $B/assets/
+cp web/ontsleutelen.html web/herstelbestand.html web/authenticator-scan.html $B/assets/
 cp web/start.html $B/assets/
 cp web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/beveiliging-stalkerware.yaml web/veilig-openen.json $B/assets/
 cp web/neutraal.html $B/assets/

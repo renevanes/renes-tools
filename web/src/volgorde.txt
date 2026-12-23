@@ -54,6 +54,7 @@ schermen/23-gesprekken-opnemen.html
 schermen/24-mijn-auto.html
 schermen/25-kluis.html
 schermen/25b-wachtwoordkluis.html
+schermen/25c-authenticator.html
 schermen/27-pdf.html
 schermen/27a-id-kopie.html
 schermen/27b-vergelijken.html
@@ -195,6 +196,7 @@ script/57-herstel.js
 script/38b-spotify-podcasts.js
 script/39-speler.js
 script/39b-speler-indeling.js
+script/39c-bellen.js
 script/40-spotify.js
 script/41-vpn.js
 script/42-locatie.js
@@ -222,6 +224,7 @@ script/63-facturen.js
 script/63b-bonnetjes.js
 script/63c-leveranciers.js
 script/64-bankzaken.js
+script/64b-bankzaken-vaste-lasten.js
 script/65-bankzaken-ai.js
 script/60-apparaten.js
 script/73-toiletten.js
@@ -241,6 +244,7 @@ script/87-mcp.js
 script/88-bezig.js
 script/89-melden.js
 script/90-bestanden.js
+script/90b-bestanden-ruimte.js
 script/91-klembord.js
 script/92-toepassingen.js
 script/29-start.js

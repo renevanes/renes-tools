@@ -5,8 +5,8 @@ dialogFocus.lagen('#sigdlg', '#fbdlg', '#voice', '#ci-ans', '#ci-rem', '#sleepdl
 
 // Van buiten een scherm openen (show) zet de lijsten van dat scherm weer op pagina 1; terug uit een detailscherm niet
 Object.assign(UI_PAG_SCHERM, { transcripts: ['tx'], contacts: ['ct'], notes: ['notes'], sms: ['sms', 'smsz'], ereader: ['er', 'erzoek'], history: ['hi'],
-  nieuws: ['nw'], radio: ['rd', 'rdg'], signalen: ['sn'], betalen: ['bt'], pakketten: ['pa'], agenda: ['ag'], bank: ['bk'], github: ['gh'], kluis: ['kl'],
-  bestanden: ['bs'], bestandenprul: ['bsp'], veiligapps: ['bva'], veiligdns: ['bvd'], veiligdnsapp: ['bvda'] });
+  nieuws: ['nw'], radio: ['rd', 'rdg'], signalen: ['sn'], betalen: ['bt'], pakketten: ['pa'], agenda: ['ag'], bank: ['bk', 'bku', 'bkn', 'bkv'], github: ['gh'], kluis: ['kl'],
+  bestanden: ['bs'], bestandenprul: ['bsp'], bestandenruimte: ['bsrg', 'bsrd', 'bsrm', 'bsro'], veiligapps: ['bva'], veiligdns: ['bvd'], veiligdnsapp: ['bvda'] });
 /* Terug uit een scherm dat niet via BACK onder de lijst hangt (een item, een andere tool): de pagina blijft */
 Object.assign(UI_PAG_HOUD, { veiligapps: ['veiligitem'], bestanden: ['doclezer'] });
 
@@ -49,5 +49,6 @@ Object.assign(UI_VG_WAT, {
   vergelijken: () => t('Documenten vergelijken'),
   bonnetje: () => t('Bonnetje lezen'),
   bonnetjes: () => t('Bonnetjes importeren'),
-  bestanden: () => t('Kopiëren of verplaatsen')
+  bestanden: () => t('Kopiëren of verplaatsen'),
+  'bestanden-ruimte': () => t('Ruimte vrijmaken')
 });

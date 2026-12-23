@@ -293,8 +293,12 @@ function slsRender(){
     : t('Aan de lader altijd; zonder lader alleen vanaf de accu hieronder en niet met batterijbesparing aan.')) +
     ' ' + t('Nooit tijdens een gesprek of als de telefoon warm is.') + (set.direct === false || set.transcribe === false ? ' ' + t('(Meteen uitschrijven staat nu uit.)') : '');
   const ms = s.models || [], want = ms.find(m => m.id === set.txModel);
+  // Een model dat deze app-versie nog niet kent, niet aanbieden
+  document.querySelectorAll('#sls-model option').forEach(o => { o.hidden = o.disabled = !!o.value && ms.length > 0 && !ms.some(m => m.id === o.value); });
   $('#sls-model-n').textContent = !s.model ? t('Er is nog geen spraakmodel: download het bij Gesprekken uitschrijven.')
-    : (want && !want.ok ? t('{model} is nog niet gedownload (bij Gesprekken uitschrijven); nu: {nu}.', { model: t(want.label).replace(/ \(.*/, ''), nu: t(s.model) }) : t('Nu: {nu}.', { nu: t(s.model) })) + ' ' + t('Nauwkeurig schrijft beter uit, maar is ±3 keer zo langzaam en kost meer accu.');
+    : (want && !want.ok ? t('{model} is nog niet gedownload (bij Gesprekken uitschrijven); nu: {nu}.', { model: t(want.label).replace(/ \(.*/, ''), nu: t(s.model) }) : t('Nu: {nu}.', { nu: t(s.model) })) + ' ' + (set.txModel === 'parakeet' ? t('Parakeet is snel en maakt weinig fouten, maar vraagt ruim 1 GB werkgeheugen en schrijft pas na het luisteren uit. Tijdens het luisteren neemt Nauwkeurig of Snel het over, als je die hebt.')
+      : set.txModel === 'turbo' ? t('Whisper Turbo maakt weinig fouten, maar is erg traag en kost veel accu.')
+      : t('Nauwkeurig schrijft beter uit, maar is ±3 keer zo langzaam en kost meer accu.'));
   const fmt = set.format === 'wav' ? 'wav' : 'aac', h = set.maxAudio == null ? 8 : set.maxAudio;
   $('#sls-max-n').textContent = (h ? t('{n} uur {soort} is hooguit ±{mb} MB per nacht.', { n: h, soort: fmt.toUpperCase(), mb: Math.round(h * SL_MBH[fmt]) }) : t('Onbeperkt: alleen de vrije ruimte hieronder telt ({soort} is ±{mb} MB per uur).', { soort: fmt.toUpperCase(), mb: fmtNum(SL_MBH[fmt]) })) +
     ' ' + t('Alleen geluid dat nog bewaard is telt mee.');

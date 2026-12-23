@@ -81,6 +81,7 @@ final class SettingsBackup {
         JSONObject o = new JSONObject().put("src", Player.src(c));
         if (Player.prefs(c).contains(SleepFade.KEY)) o.put("sleepFade", (int) (SleepFade.gekozen(c) / 1000)); // slaaptimer: hoe lang zachter worden
         if (Player.prefs(c).contains("volDruk")) o.put("volDruk", FijnVolume.perDruk(c)); // hoe groot één druk is
+        o.putOpt("bellen", Player.bellen(c)); // doorspelen bij bellen
         if (Player.prefs(c).contains("volStapPct")) o.put("volStapPct", FijnVolume.stapPct(c));
         if (Player.prefs(c).contains("volSnelPct")) o.put("volSnelPct", FijnVolume.snelPct(c));
         if (Player.prefs(c).contains("volSnelNa")) o.put("volSnelNa", FijnVolume.snelNa(c));
@@ -117,6 +118,7 @@ final class SettingsBackup {
             if (o.has("volSpelerPct") && !Player.prefs(c).contains("volSpelerPct")) vo.put("spelerPct", o.optInt("volSpelerPct", FijnVolume.SPELER_ZELFDE));
             if (o.has("volMaxPct") && !Player.prefs(c).contains("volMaxPct")) vo.put("maxPct", o.optInt("volMaxPct", FijnVolume.MAX_STANDAARD));
             if (vo.length() > 0) { FijnVolume.zetOpties(c, vo); n++; }
+            if (Player.zetBellen(c, o.optJSONObject("bellen"))) n++;
             if (o.has("fijnVolume") && !Player.prefs(c).contains("fijnVolume")) { FijnVolume.zet(c, o.optBoolean("fijnVolume", true), o.has("fijnKeuze") ? o.optDouble("fijnKeuze", FijnVolume.STANDAARD) : o.optInt("fijnStappen", (int) FijnVolume.STANDAARD)); n++; }
             String src = o.optString("src", "");
             if ((Player.RADIO.equals(src) || Player.PODCAST.equals(src)) && Player.src(c).isEmpty()) Player.prefs(c).edit().putString("src", src).apply();

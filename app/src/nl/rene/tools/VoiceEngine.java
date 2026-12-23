@@ -5,7 +5,7 @@ import java.io.File;
 
 /** Dezelfde CPU-spraakmotor voor alle onderdelen. Alleen op ReadAloud.SYNTH openen, gebruiken en sluiten. */
 final class VoiceEngine implements AutoCloseable {
-    static final String ENGINE="sherpa-onnx 1.13.8 · Piper VITS";
+    static final String MOTOR="sherpa-onnx 1.13.8",ENGINE=MOTOR+" · Piper VITS";
     private static boolean loaded;
     private final OfflineTts tts;
     final int rate;

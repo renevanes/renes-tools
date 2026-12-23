@@ -11,6 +11,7 @@
     "bankzaken.css",
     "schermen/40-bankzaken.html",
     "script/64-bankzaken.js",
+    "script/64b-bankzaken-vaste-lasten.js",
     "script/65-bankzaken-ai.js"
   ],
   "java": [

@@ -439,7 +439,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         web.setWebViewClient(new MediaClient(this));
         web.setWebChromeClient(new Chrome(this));
         // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WeergaveBewaking.HERSTART_MS in beeld opnieuw starten
-        if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this);
+        if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this, () -> schermNu + (LocalAi.busy() ? " taalmodel-bezig" : ""));
         web.addJavascriptInterface(new Bridge(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
@@ -466,6 +466,9 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         laadRondjeStraks();
         Opstart.log(opstart.regel("onCreate") + (eersteScherm ? " proces=" + voorAf : " warm"));
     }
+
+    /** Het scherm dat open is (de naam uit de interface), alleen voor de regel als de weergave vastloopt. */
+    volatile String schermNu = "start";
 
     /** Opstarttijden (alleen getallen, logcat; zie Opstart): tot de pagina zich meldt, daarna weg. */
     private Opstart opstart;
@@ -1091,10 +1094,10 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         });
     }
 
-    /** Weinig geheugen: een warme, ongebruikte voorleesmotor sluiten (±60 MB). */
+    /** Weinig geheugen: een warme, ongebruikte voorleesmotor (±60 MB) en Parakeet (ruim 1 GB) sluiten. */
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_RUNNING_LOW) ReadAloud.dropEngine();
+        if (level >= TRIM_MEMORY_RUNNING_LOW) { ReadAloud.dropEngine(); Transcribe.geheugenVrij(); }
         // Documentlezer: uit beeld of bij geheugennood de JSON weg (komt terug bij openen); de hele stapel alleen bij
         // TRIM_MEMORY_COMPLETE (de app gaat bijna weg; vanaf Android 14 komt die niet meer, de stapel blijft dan tot Sluiten)
         if (level >= TRIM_MEMORY_COMPLETE) { final Context app = getApplicationContext(); new Thread(App.veilig(() -> DocLezerBridge.minderGeheugen(app, true)), "doclezer-geheugen").start(); }
@@ -1585,22 +1588,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         if (req == REQ_TREE || req == REQ_HERSTEL_TREE) {
             final boolean herstel = req == REQ_HERSTEL_TREE;
             if (res == RESULT_OK && data != null && data.getData() != null) {
-                Uri t = data.getData();
-                String tid = "";
-                try { tid = DocumentsContract.getTreeDocumentId(t); } catch (Exception ignored) { }
-                if (tid.startsWith("primary:Android/media/com.whatsapp")) {
-                    Toast.makeText(this, Taal.tx(this, "Kies een map buiten de WhatsApp-map"), Toast.LENGTH_LONG).show();
-                    js(herstel ? "onHerstelFolder" : "onWaChanged", "");
-                    return;
-                }
-                try {
-                    getContentResolver().takePersistableUriPermission(t,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                    WaBackup.prefs(this).edit().putString("dest", t.toString()).apply();
-                    AllBackupJob.ensureScheduled(this); // elke nacht (standaard aan) kan nu echt lopen
-                } catch (Exception e) {
-                    Toast.makeText(this, Taal.tx(this, "Deze map kan niet worden gebruikt"), Toast.LENGTH_LONG).show();
-                }
+                String fout = DoelMap.kies(this, data.getData());
+                if (!fout.isEmpty()) Toast.makeText(this, Taal.tx(this, fout), Toast.LENGTH_LONG).show();
             }
             js(herstel ? "onHerstelFolder" : "onWaChanged", "");
             return;
@@ -2663,6 +2652,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             } });
         }
         private static android.media.MediaPlayer recordingPlayer;
+        /** Tools laat zelf iets anders horen (voorlezen, een opname): daar pauzeert de speler altijd voor (DoorBellen). */
+        static boolean eigenGeluid() { return ReadAloud.klinkt() || SystemSpeech.active() || recordingPlayer != null; }
         @JavascriptInterface public String recorderPlay(String id) {
             synchronized (Bridge.class) {
                 recorderStopPlayback();
@@ -2748,7 +2739,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 o.put("model", act == null ? "" : act.id);
                 JSONArray ms = new JSONArray();
                 for (Transcribe.Model m : Transcribe.MODELS)
-                    ms.put(new JSONObject().put("id", m.id).put("label", m.label).put("installed", Transcribe.modelFile(ctx, m).isFile()));
+                    ms.put(new JSONObject().put("id", m.id).put("label", m.label).put("info", m.uitleg).put("size", m.size).put("installed", Transcribe.modelFile(ctx, m).isFile()));
                 o.put("models", ms);
                 o.put("busy", TranscribeService.busy);
                 return o.toString();
@@ -2782,6 +2773,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public String txDownload(String id) {
             if (Transcribe.model(id) == null) return "Onbekend model";
             if (TranscribeService.busy) return "Er loopt al iets; wacht tot dat klaar is";
+            String net = Transcribe.netNiet(ctx, Transcribe.model(id));
+            if (net != null) return net;
             Transcribe.prefs(ctx).edit().putString("status", "{\"running\":true,\"phase\":\"download\",\"pct\":0}").putString("dlModel", id).apply();
             TranscribeService.download(ctx, id);
             return "";
@@ -2789,7 +2782,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
         @JavascriptInterface public void txDeleteModel(String id) {
             Transcribe.Model m = Transcribe.model(id);
-            if (m != null && !TranscribeService.busy) { Transcribe.modelFile(ctx, m).delete(); ModelUse.forget(ctx, "spraak:" + m.id); }
+            if (m != null && !TranscribeService.busy && !Transcribe.bezig()) { Transcribe.wis(ctx, m); ModelUse.forget(ctx, "spraak:" + m.id); }
         }
 
         @JavascriptInterface public String txList() {
@@ -4151,15 +4144,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public void radioStop() { if (Cast.active()) PodcastBridge.castBg(Cast::stop); else RadioService.send(ctx, RadioService.STOP, null); }
 
         @JavascriptInterface public void radioSleep(int minutes) { if (Cast.active()) Cast.sleep(minutes); else RadioService.send(ctx, RadioService.SLEEP, String.valueOf(minutes)); }
-
-        /** Doorspelen als er gebeld wordt (tot stoppen of pauzeren). Geeft "" of een melding. */
-        @JavascriptInterface public String radioBellen(boolean aan) {
-            if (Cast.active()) return "Op een Chromecast speelt het al door als er gebeld wordt";
-            String st = RadioService.status;
-            if (aan && (RadioService.inst == null || !("playing".equals(st) || "connecting".equals(st)))) return "Start eerst een zender";
-            if (RadioService.inst != null) RadioService.send(ctx, RadioService.BELLEN, aan ? "1" : "0");
-            return "";
-        }
 
         @JavascriptInterface public String radioState() {
             String s = RadioService.stateJson();

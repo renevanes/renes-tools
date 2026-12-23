@@ -106,7 +106,7 @@ public class BestandenBridge extends KlembordBridge {
                 JSONObject o = new JSONObject().put("id", p.id).put("naam", p.naam).put("soort", p.soort);
                 try { StatFs s = new StatFs(p.map.getPath()); o.put("vrij", s.getAvailableBytes()).put("totaal", s.getTotalBytes()); } catch (Throwable ignored) { }
                 pl.put(o);
-                if (toegang) prul += Bestanden.prulLees(p.map).length();
+                if (toegang) { JSONArray l = Bestanden.prulLees(p.map); for (int k = 0; k < l.length(); k++) prul += Math.max(1, l.optJSONObject(k).optInt("samen")); }
             }
             File intern = Environment.getExternalStorageDirectory();
             if (intern != null) for (String[] m : new String[][]{{"Download", "download"}, {"Documents", "document"}, {"DCIM", "camera"}, {"Pictures", "image"}, {"Music", "music"}, {"Movies", "play"}}) {
@@ -478,7 +478,7 @@ public class BestandenBridge extends KlembordBridge {
                     JSONObject o = a.getJSONObject(i);
                     uit.put(new JSONObject().put("plek", p.id).put("plekNaam", p.naam).put("id", o.optString("id")).put("naam", o.optString("naam"))
                             .put("pad", o.optString("pad")).put("t", o.optLong("t")).put("d", o.optBoolean("d")).put("s", o.optLong("s"))
-                            .put("weg", o.optLong("t") + dagen * Bestanden.DAG));
+                            .put("samen", o.optInt("samen")).put("weg", o.optLong("t") + dagen * Bestanden.DAG));
                 }
             }
             return new JSONObject().put("ok", true).put("items", uit).put("dagen", dagen).put("fout", onleesbaar).toString();
@@ -488,16 +488,37 @@ public class BestandenBridge extends KlembordBridge {
     /** Terugzetten: [{plek, id}]. Antwoord {ok, n, mis}. */
     @JavascriptInterface public String bestandenTerug(String json) {
         if (!mag()) return "{\"ok\":false}";
+        if (BEZIG.get()) return fout(new Bestanden.Fout(Taal.T("Er loopt al iets; wacht even"))); // anders wacht de interface op het slot van de prullenbak
+        return terugzetten(json);
+    }
+
+    /** Hetzelfde voor een regel met veel bestanden (Ruimte vrijmaken), op een eigen draad; antwoord onBestanden {actie: terug}. */
+    @JavascriptInterface public String bestandenTerugLos(String json) {
+        if (!mag()) return "{\"ok\":false}";
+        if (!BEZIG.compareAndSet(false, true)) return fout(new Bestanden.Fout(Taal.T("Er loopt al iets; wacht even")));
+        new Thread(Doorwerken.door("bestanden", () -> {
+            String r;
+            try { r = new JSONObject(terugzetten(json)).put("actie", "terug").toString(); }
+            catch (Throwable t) { r = fout(t); }
+            finally { BEZIG.set(false); }
+            a.js("onBestanden", r);
+        }), "bestanden").start();
+        return "";
+    }
+
+    private String terugzetten(String json) {
         try {
             JSONArray l = new JSONArray(json);
             int n = 0, mis = 0;
+            String waarom = "";
             for (int i = 0; i < l.length() && i < MAX_KEUZE; i++) {
                 JSONObject o = l.getJSONObject(i);
                 try { Bestanden.terug(root(o.optString("plek")), o.optString("id"), System.currentTimeMillis()); n++; }
+                catch (Bestanden.Fout e) { mis++; waarom = Taal.tx(ctx, e.getMessage()); }
                 catch (Throwable t) { mis++; }
             }
             App.log(ctx, "BESTANDEN", "teruggezet: " + n + (mis > 0 ? ", niet gelukt: " + mis : ""));
-            return new JSONObject().put("ok", mis == 0).put("n", n).put("mis", mis).toString();
+            return new JSONObject().put("ok", mis == 0).put("n", n).put("mis", mis).put("fout", waarom).toString();
         } catch (Throwable e) { return fout(e); }
     }
 
@@ -528,6 +549,173 @@ public class BestandenBridge extends KlembordBridge {
             a.js("onBestanden", r);
         }), "bestanden").start();
         return "";
+    }
+
+    // ---------- ruimte vrijmaken ----------
+
+    /**
+     * De laatste ronde: alleen in het geheugen (Android mag hem weggooien als het krap wordt;
+     * dan opnieuw zoeken). Het nummer hoort bij de ronde: een keuze uit een oudere ronde telt niet. */
+    private static volatile java.lang.ref.SoftReference<BestandenRuimte.Ronde> ronde = new java.lang.ref.SoftReference<>(null);
+    private static final java.util.concurrent.atomic.AtomicInteger RONDE_NR = new java.util.concurrent.atomic.AtomicInteger();
+    private static final AtomicBoolean RUIMTE_BEZIG = new AtomicBoolean();
+    private static volatile boolean ruimteStop;
+    static final long RUIMTE_ZOEK_MS = 5 * 60_000L, RUIMTE_VERGELIJK_MS = 10 * 60_000L;
+
+    /** Voortgang van de ronde of het weghalen, met Stoppen. */
+    static final class RuimteKijk implements BestandenRuimte.Kijk {
+        private final Voortgang v; private final boolean stopbaar;
+        RuimteKijk(Voortgang v, boolean stopbaar) { this.v = v; this.stopbaar = stopbaar; }
+        public void stap(String naam, long gedaan, long totaal) { v.stap(naam, gedaan, totaal); }
+        public boolean stop() { return stopbaar && ruimteStop; }
+    }
+
+    private String ruimteJson(BestandenRuimte.Ronde r) throws Exception { // nummer en onderdelen horen bij deze ronde, ook als er intussen een nieuwe klaar is
+        if (r != null && verlopen(r)) { ronde.clear(); r = null; }
+        if (r == null) return new JSONObject().put("ok", true).put("bezig", RUIMTE_BEZIG.get()).toString();
+        long prul = 0; boolean prulIets = false;
+        for (Plek p : plekken(ctx)) {
+            File m = Bestanden.prulMap(p.map);
+            if (m.isDirectory() && Bestanden.prulLees(p.map).length() > 0) { prulIets = true; prul += Bestanden.omvang(m, 50_000, System.currentTimeMillis() + 1000)[0]; }
+        }
+        return new JSONObject().put("ok", true).put("bezig", RUIMTE_BEZIG.get()).put("nr", r.nummer).put("ronde", r.json()).put("tools", r.tools)
+                .put("prul", prulIets).put("prulS", prul).toString();
+    }
+
+    /** Wat er al gevonden is (of er nu gezocht wordt); antwoord onBestandenRuimte. */
+    @JavascriptInterface public void bestandenRuimteStand() {
+        if (!mag()) return;
+        new Thread(App.veilig(() -> {
+            String uit;
+            try { uit = ruimteJson(ronde.get()); } catch (Throwable e) { uit = fout(e); }
+            a.js("onBestandenRuimte", uit);
+        }), "bestanden-ruimte-stand").start();
+    }
+
+    /** Eén ronde langs alle opslag: {minKb, verborgen}. Op een eigen draad; antwoord onBestandenRuimte. Meteen "" als hij loopt. */
+    @JavascriptInterface public String bestandenRuimte(String json) {
+        if (!mag()) return "{\"ok\":false}";
+        final long min; final boolean verborgen;
+        try {
+            if (!MainActivity.hasFilesAccess(ctx)) throw new Bestanden.Fout(Taal.T("Tools heeft nog geen toegang tot je bestanden"));
+            JSONObject o = new JSONObject(json);
+            min = BestandenRuimte.minKb(o.optInt("minKb")) * 1000L; verborgen = o.optBoolean("verborgen");
+        } catch (Throwable e) { return fout(e); }
+        if (!RUIMTE_BEZIG.compareAndSet(false, true)) return fout(new Bestanden.Fout(Taal.T("Er loopt al iets; wacht even")));
+        ruimteStop = false;
+        new Thread(App.veilig(() -> {
+            String uit; final BestandenRuimte.Ronde nieuw;
+            try (Voortgang v = Voortgang.van(a, "bestanden-ruimte", 1)) {
+                v.stap("zoeken", 0, 0);
+                List<BestandenRuimte.Plek> l = new ArrayList<>();
+                List<File> buiten = new ArrayList<>();
+                File b = backupMap(ctx);
+                if (b != null) buiten.add(b);
+                for (Plek p : plekken(ctx)) l.add(new BestandenRuimte.Plek(p.id, p.map.getCanonicalFile(), buiten));
+                BestandenRuimte.Ronde r = BestandenRuimte.zoek(l, min, verborgen, System.currentTimeMillis(), System.currentTimeMillis() + RUIMTE_ZOEK_MS, RUIMTE_VERGELIJK_MS, new RuimteKijk(v, true));
+                r.tools = tools(ctx, b, r.gestopt ? 2000 : 15_000); r.nummer = RONDE_NR.incrementAndGet();
+                ronde = new java.lang.ref.SoftReference<>(r); nieuw = r;
+                App.log(ctx, "BESTANDEN", "ruimte: " + r.bestanden + " bekeken, dubbel " + r.dubbel.size() + ", oud " + r.oud.size() + " groepen" + (r.gestopt ? ", gestopt" : r.afgekapt || r.dubbelAfgekapt ? " (afgekapt)" : ""));
+            } catch (Throwable e) {
+                App.log(ctx, "BESTANDEN", "ruimte zoeken mislukt: " + e.getClass().getSimpleName());
+                RUIMTE_BEZIG.set(false);
+                a.js("onBestandenRuimte", fout(e)); return;
+            }
+            RUIMTE_BEZIG.set(false);
+            try { uit = ruimteJson(nieuw); } catch (Throwable e) { uit = fout(e); }
+            a.js("onBestandenRuimte", uit);
+        }), "bestanden-ruimte").start();
+        return "";
+    }
+
+    /** De ronde stoppen; wat al gevonden is, blijft staan. */
+    @JavascriptInterface public void bestandenRuimteStop() { ruimteStop = true; }
+
+    /** De oude bestanden van een groep: {ok, items, n, s}. */
+    @JavascriptInterface public String bestandenRuimteOud(int nr, int groep, int maanden) {
+        if (!mag()) return "{\"ok\":false}";
+        try { return rondeVan(nr).oudJson(groep, maanden).put("ok", true).toString(); } catch (Throwable e) { return fout(e); }
+    }
+
+    private static BestandenRuimte.Ronde rondeVan(int nr) throws Bestanden.Fout {
+        BestandenRuimte.Ronde r = ronde.get();
+        if (r == null || nr != r.nummer || verlopen(r)) throw new Bestanden.Fout(Taal.T("Zoek eerst opnieuw"));
+        return r;
+    }
+    private static boolean verlopen(BestandenRuimte.Ronde r) { return Math.abs(System.currentTimeMillis() - r.nu) > BestandenRuimte.GELDIG_MS; }
+
+    /**
+     * Weghalen: {nr, prul, stukken:[nummers]} of {nr, prul, dubbel:[{g, houd}]} (van elke groep blijft houd staan). Naar de
+     * prullenbak als die aan staat; prul = wat het scherm zei, verschilt dat van de instelling dan gebeurt er niets.
+     * Antwoord onBestandenRuimteWeg; meteen "" als het loopt.
+     */
+    @JavascriptInterface public String bestandenRuimteWeg(String json) {
+        if (!mag()) return "{\"ok\":false}";
+        final BestandenRuimte.Ronde r; final JSONObject o;
+        final boolean prul = prulAan(ctx);
+        try {
+            if (!MainActivity.hasFilesAccess(ctx)) throw new Bestanden.Fout(Taal.T("Tools heeft nog geen toegang tot je bestanden"));
+            o = new JSONObject(json); r = rondeVan(o.optInt("nr", -1));
+            if (o.optBoolean("prul") != prul) throw new Bestanden.Fout(Taal.T("Dat lukte niet"));
+        } catch (Throwable e) { return fout(e); }
+        if (!BEZIG.compareAndSet(false, true)) return fout(new Bestanden.Fout(Taal.T("Er loopt al iets; wacht even")));
+        new Thread(App.veilig(() -> {
+            String uit;
+            try (Voortgang v = Voortgang.van(a, "bestanden-ruimte", 1)) {
+                v.stap("verwijderen", 0, 0);
+                List<BestandenRuimte.Stuk> l = new ArrayList<>();
+                java.util.Map<BestandenRuimte.Stuk, BestandenRuimte.Stuk> blijft = java.util.Collections.emptyMap();
+                JSONArray d = o.optJSONArray("dubbel"), st = o.optJSONArray("stukken");
+                if (d != null) { blijft = r.dubbelWeg(d); l.addAll(blijft.keySet()); }
+                else if (st != null) l = BestandenRuimte.kies(r, st);
+                BestandenRuimte.Uitkomst u = BestandenRuimte.haalWeg(r, l, blijft, prul, System.currentTimeMillis(), new RuimteKijk(v, false));
+                App.log(ctx, "BESTANDEN", "ruimte: " + (prul ? "naar de prullenbak: " : "verwijderd: ") + u.n + (u.mis > 0 ? ", niet gelukt: " + u.mis : "") + (u.anders > 0 ? ", veranderd: " + u.anders : ""));
+                uit = new JSONObject().put("ok", true).put("prullenbak", prul).put("n", u.n).put("s", u.s).put("mis", u.mis).put("anders", u.anders)
+                        .put("fout", u.fout.isEmpty() ? "" : Taal.tx(ctx, u.fout)).put("stand", new JSONObject(ruimteJson(r))).toString();
+            } catch (Throwable t) { uit = fout(t); }
+            finally { BEZIG.set(false); }
+            a.js("onBestandenRuimteWeg", uit);
+        }), "bestanden-ruimte-weg").start();
+        return "";
+    }
+
+    /** De backup-map van Tools als gewone map (op de telefoon of een SD-kaart), of null (bijv. een cloudmap). */
+    static File backupMap(Context c) {
+        try {
+            Uri u = DoelMap.destUri(c);
+            if (u == null || !"com.android.externalstorage.documents".equals(u.getAuthority())) return null;
+            String tid = android.provider.DocumentsContract.getTreeDocumentId(u);
+            int k = tid.indexOf(':');
+            String vol = k < 0 ? tid : tid.substring(0, k), rel = k < 0 ? "" : tid.substring(k + 1);
+            if (rel.isEmpty()) return null; // de hele opslag als backup-map: dan alleen de mappen met grote stukken overslaan (BestandenRuimte.mag)
+            File f = new File("primary".equals(vol) ? Environment.getExternalStorageDirectory() : new File("/storage/" + vol), rel);
+            return f.isDirectory() ? f.getCanonicalFile() : null;
+        } catch (Throwable e) { return null; }
+    }
+
+    /** Wat Tools zelf gebruikt, per onderdeel: [{k, s}] (de grootste eerst; cache en backup apart). */
+    static JSONArray tools(Context c, File backup, long ms) throws Exception {
+        java.util.Map<String, long[]> m = new java.util.HashMap<>(); // bytes, en 1 als niet alles geteld is
+        long tot = System.currentTimeMillis() + ms;
+        deel(m, "files", c.getFilesDir(), tot);
+        deel(m, "apart", c.getNoBackupFilesDir(), tot);
+        deel(m, "buiten", c.getExternalFilesDir(null), tot);
+        for (File f : new File[]{c.getCacheDir(), c.getExternalCacheDir()}) if (f != null) tel(m, "cache", f, tot);
+        if (backup != null) tel(m, "backup", backup, tot);
+        List<java.util.Map.Entry<String, long[]>> l = new ArrayList<>(m.entrySet());
+        java.util.Collections.sort(l, (x, y) -> Long.compare(y.getValue()[0], x.getValue()[0]));
+        JSONArray uit = new JSONArray();
+        for (java.util.Map.Entry<String, long[]> e : l) if (e.getValue()[0] + e.getValue()[1] > 0) uit.put(new JSONObject().put("k", e.getKey()).put("s", e.getValue()[0]).put("meer", e.getValue()[1] > 0));
+        return uit;
+    }
+    private static void deel(java.util.Map<String, long[]> m, String waar, File map, long tot) {
+        File[] fs = map == null ? null : map.listFiles();
+        if (fs != null) for (File f : fs) tel(m, BestandenRuimte.onderdeel(waar, f.getName()), f, tot);
+    }
+    private static void tel(java.util.Map<String, long[]> m, String k, File f, long tot) {
+        long[] al = m.get(k), o = Bestanden.omvang(f, 200_000, tot);
+        if (al == null) m.put(k, al = new long[2]);
+        al[0] += o[0]; al[1] |= o[2];
     }
 
     /** Instellingen: {prullenbak: bool, dagen: int}. Geeft de nieuwe stand. */

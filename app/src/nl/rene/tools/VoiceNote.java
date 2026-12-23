@@ -8,6 +8,8 @@ import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Build;
 
+import nl.rene.kern.Taal;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -41,7 +43,10 @@ final class VoiceNote {
         if ("working".equals(state)) return "Even wachten: de vorige spraaknotitie wordt nog uitgeschreven";
         if (!Transcribe.supported()) return "Uitschrijven werkt niet op deze telefoon";
         if (Transcribe.activeModel(c) == null) return "model"; // eerst: dan kan de app het spraakmodel aanbieden
-        if (TranscribeService.busy) return "Er worden nu gesprekken uitgeschreven; probeer het zo opnieuw";
+        if (TranscribeService.busy && !TranscribeService.downloadt) return "Er worden nu gesprekken uitgeschreven; probeer het zo opnieuw";
+        if (Transcribe.traagBezig()) return Taal.T("Er wordt nu iets uitgeschreven met Whisper Turbo; dat duurt even. Probeer het straks opnieuw");
+        String niet = Transcribe.inspreekNiet(c); // liever nu zeggen dan de opname kwijt
+        if (niet != null) return niet;
         if (c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return "mic";
         if (!"idle".equals(Music.state) && !"done".equals(Music.state) && !"error".equals(Music.state)) return "De microfoon wordt gebruikt voor muziek herkennen";
         if (CallRecorderService.busy) return "De microfoon wordt gebruikt voor een gespreksopname";
@@ -111,7 +116,7 @@ final class VoiceNote {
                 long dur = Transcribe.durationMs(app, f);
                 if (dur < 600) throw new Exception("Te kort: houd de knop ingedrukt terwijl je praat");
                 Transcribe.toWav(f, wav, dur, (ph, pct) -> { }, true);
-                String all = textOf(Transcribe.whisper(app, wav, Transcribe.activeModel(app), (ph, pct) -> { }, true));
+                String all = textOf(Transcribe.whisper(app, wav, Transcribe.voiceModel(app), (ph, pct) -> { }, true));
                 if (all.isEmpty()) throw new Exception("Er is geen spraak herkend");
                 r = new JSONObject().put("text", all).toString();
             } catch (Throwable e) {
@@ -211,7 +216,10 @@ final class VoiceNote {
         if (ar != null || alive(arThread) || alive(partThread)) return "Even wachten: het vorige inspreken wordt nog afgesloten";
         if (!Transcribe.supported()) return "Uitschrijven werkt niet op deze telefoon";
         if (Transcribe.activeModel(c) == null) return "model";
-        if (TranscribeService.busy) return "Er worden nu gesprekken uitgeschreven; probeer het zo opnieuw";
+        if (TranscribeService.busy && !TranscribeService.downloadt) return "Er worden nu gesprekken uitgeschreven; probeer het zo opnieuw";
+        if (Transcribe.traagBezig()) return Taal.T("Er wordt nu iets uitgeschreven met Whisper Turbo; dat duurt even. Probeer het straks opnieuw");
+        String niet = Transcribe.inspreekNiet(c); // liever nu zeggen dan de opname kwijt
+        if (niet != null) return niet;
         if (c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return "mic";
         if (!"idle".equals(Music.state) && !"done".equals(Music.state) && !"error".equals(Music.state)) return "De microfoon wordt gebruikt voor muziek herkennen";
         if (CallRecorderService.busy) return "De microfoon wordt gebruikt voor een gespreksopname";
@@ -290,14 +298,23 @@ final class VoiceNote {
             while (liveOn) {
                 Thread.sleep(300);
                 long total = liveBytes;
-                // Alleen het nauwkeurige (grote) model: veel minder vaak, anders wordt de telefoon warm
-                Transcribe.Model m = Transcribe.model("base");
-                boolean big = m == null || !Transcribe.modelFile(app, m).isFile();
-                if (big) m = Transcribe.activeModel(app);
+                if (total - lastBytes < PART_NEW_BYTES || System.currentTimeMillis() - lastAt < PART_MS) continue;
+                // Parakeet is snel genoeg voor de tussentekst en staat dan al klaar voor het geheel; anders (ook als Parakeet nu
+                // niet kan) het snelle model. Alleen het nauwkeurige model: veel minder vaak, anders wordt de telefoon warm.
+                // Alleen Turbo: geen tussentekst.
+                Transcribe.Model m = Transcribe.voiceModel(app);
+                boolean big = false;
+                if (m != null) m = Transcribe.bruikbaar(app, m, true);
+                if (m != null && !m.parakeet) {
+                    Transcribe.Model snel = Transcribe.model("base");
+                    if (Transcribe.modelFile(app, snel).isFile()) m = snel;
+                    else if (m.traag) return;
+                    else big = true;
+                }
                 if (m == null) return;
-                if (!liveOn || total - lastBytes < (big ? PART_NEW_BYTES * 3 : PART_NEW_BYTES) || System.currentTimeMillis() - lastAt < (big ? PART_MS_BIG : PART_MS)) continue;
-                // Loopt er al een andere whisper (Slaappraat, gesprekken uitschrijven): geen tussentekst, niet in de rij wachten
-                if (Transcribe.proc != null) { lastAt = System.currentTimeMillis(); continue; }
+                if (!liveOn || big && (total - lastBytes < PART_NEW_BYTES * 3 || System.currentTimeMillis() - lastAt < PART_MS_BIG)) continue;
+                // Wordt er al iets uitgeschreven (Slaappraat, gesprekken uitschrijven): geen tussentekst, niet in de rij wachten
+                if (Transcribe.bezig()) { lastAt = System.currentTimeMillis(); continue; }
                 long[] win = window(total, WINDOW_BYTES);
                 byte[] data = new byte[(int) win[1]];
                 try (RandomAccessFile r = new RandomAccessFile(src, "r")) { r.seek(44 + win[0]); r.readFully(data); }
@@ -337,7 +354,7 @@ final class VoiceNote {
                 try { if (pt != null) pt.join(5000); } catch (InterruptedException ignored) { }
                 if (liveCancelled) throw new InterruptedException();
                 if (f == null || f.length() < 44 + RATE * 2 * 6 / 10) throw new Exception(liveErr != null ? liveErr : "Te kort: tik op de microfoon, praat, en tik dan op stoppen");
-                String all = textOf(Transcribe.whisper(app, f, Transcribe.activeModel(app), (ph, pct) -> { }, true));
+                String all = textOf(Transcribe.whisper(app, f, Transcribe.voiceModel(app), (ph, pct) -> { }, true));
                 if (liveCancelled) throw new InterruptedException();
                 if (all.isEmpty()) throw new Exception(liveErr != null ? liveErr : "Er is geen spraak herkend");
                 r = new JSONObject().put("text", all).toString();

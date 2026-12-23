@@ -6,6 +6,8 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.webkit.JavascriptInterface;
 
+import nl.rene.kern.Taal;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -61,6 +63,7 @@ public class SleepBridge extends CheckinBridge {
         if (CallRecorderService.busy) return "Stop eerst de gespreksopname";
         if ("recording".equals(Music.state)) return "Stop eerst muziekherkenning";
         if ("recording".equals(VoiceNote.state)) return "Stop eerst het inspreken";
+        if ("working".equals(VoiceNote.state)) return Taal.T("Even wachten: het inspreken wordt nog uitgeschreven"); // Parakeet stopt als Slaappraat begint
         sleepStopPlay();
         a.h.post(() -> {
             try {
@@ -79,6 +82,7 @@ public class SleepBridge extends CheckinBridge {
         if (CallRecorderService.busy) return "Stop eerst de gespreksopname";
         if ("recording".equals(Music.state)) return "Stop eerst muziekherkenning";
         if ("recording".equals(VoiceNote.state)) return "Stop eerst het inspreken";
+        if ("working".equals(VoiceNote.state)) return Taal.T("Even wachten: het inspreken wordt nog uitgeschreven"); // Parakeet stopt als Slaappraat begint
         sleepStopPlay();
         SleepService.night = ""; SleepService.phase = "proef"; SleepService.probeHits = 0; SleepService.probeUntil = System.currentTimeMillis() + SleepService.PROBE_MS; SleepService.message = "";
         a.h.post(() -> {

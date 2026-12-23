@@ -25,6 +25,17 @@ public class AfsluitingTest {
         check(Afsluiting.proces("nl.rene.tools", "nl.rene.tools").isEmpty(), "hoofdproces: niets");
         check(Afsluiting.proces("com.ander.app", "nl.rene.tools").isEmpty(), "ander proces: niets");
 
+        // Wat Android er zelf bij schreef: de onderreden uit toString, anders de omschrijving; nooit namen, nummers of paden
+        String info = "ApplicationExitInfo(timestamp=23-12-2026 01:02 pid=4321 realUid=10234 process=nl.rene.tools reason=13 (OTHER KILLS BY SYSTEM) subreason=%s status=0 importance=125 pss=0.00 description=%s state=empty trace=null)";
+        check(Afsluiting.toelichting(String.format(info, "2 (TOO MANY CACHED)", "null"), null).equals(" [too many cached]"), "onderreden van Android");
+        check(Afsluiting.toelichting(String.format(info, "0 (UNKNOWN)", "x"), "stop nl.rene.tools due to from pid 4321").equals(" [stop due to from pid]"), "onbekend: de omschrijving, zonder pakket en nummer");
+        check(Afsluiting.toelichting("iets anders", "kill com.voorbeeld.app /data/user/0/x u0a123 jan@voorbeeld.nl swipe_up clean").equals(" [kill swipe up clean]"), "pakket, pad, gebruiker en adres vallen weg");
+        check(Afsluiting.toelichting(String.format(info, "33 (EXCESSIVE_OUTGOING_BROADCASTS_WHILE_CACHED)", "x"), null).equals(" [excessive outgoing broadcasts while cached]"), "een lange onderreden");
+        check(Afsluiting.toelichting(null, "[TOO MANY EMPTY] bg").equals(" [too many empty bg]"), "haken in de omschrijving");
+        check(Afsluiting.toelichting(null, null).isEmpty() && Afsluiting.toelichting("", "12345 :x").isEmpty(), "niets bruikbaars: niets");
+        StringBuilder lang = new StringBuilder(); for (int i = 0; i < 500; i++) lang.append("woord ");
+        check(Afsluiting.toelichting(null, lang.toString()).length() <= 63, "hooguit 60 tekens");
+
         String trace = "----- pid 1234 at 2026-12-03 02:41:00 -----\n"
                 + "Cmd line: nl.rene.tools\n\n"
                 + "\"main\" prio=5 tid=1 Blocked\n"

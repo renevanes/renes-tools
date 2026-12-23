@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Herstelbestand authenticator</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f9;--card:#fff;--ink:#14213d;--muted:#5b6478;--line:#d5dae5;--acc:#2b6cb0;--onacc:#fff;--bad:#b3261e;--ok:#2f6b4a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#1a2130;--ink:#e8ecf4;--muted:#a5aec0;--line:#323b4f;--acc:#8ab8ff;--onacc:#0b1a33;--bad:#ffb4ab;--ok:#8fd8b0}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:20px 16px 32px}
+.card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px}p{margin:0 0 12px;color:var(--muted)}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--muted);background:transparent;color:inherit}
+#code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase}
+button{min-height:44px;padding:10px 16px;border:1px solid var(--muted);border-radius:12px;background:transparent;color:inherit;font:600 15px system-ui,sans-serif;cursor:pointer}
+button.vol{width:100%;margin-top:14px;background:var(--acc);border-color:var(--acc);color:var(--onacc);font-size:17px}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#msg{margin-top:12px;font-weight:600;color:var(--ink)}#msg.bad{color:var(--bad)}
+details{border-top:1px solid var(--line)}details:first-child{border-top:0}
+summary{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:60px;cursor:pointer;list-style:none;padding:8px 0}
+summary::-webkit-details-marker{display:none}
+.wie{min-width:0;overflow-wrap:anywhere}.wie b{display:block}.wie small,.klein{color:var(--muted);font-size:14px}
+.nu{text-align:right;white-space:nowrap;font:600 22px ui-monospace,Consolas,monospace}.nu small{display:block;font:14px system-ui,sans-serif;color:var(--muted)}
+.meer{padding:0 0 14px}
+.meer h2{font-size:15px;margin:12px 0 4px}
+.mono{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;user-select:all}
+.op{text-decoration:line-through;color:var(--muted)}
+.qr{background:#fff;padding:12px;border-radius:12px;display:inline-block;margin-top:8px}
+.qr canvas{display:block;width:220px;height:220px;image-rendering:pixelated}
+.rij{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#pag{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<section class="card" id="slot">
+  <div class="top"><h1 data-t="kop"></h1><button id="taal" type="button"></button></div>
+  <p data-t="uitleg"></p>
+  <form id="f">
+    <label for="code" data-t="label"></label>
+    <input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby="msg">
+    <button class="vol" id="go" data-t="open"></button>
+  </form>
+  <div id="msg" role="status" aria-live="polite"></div>
+</section>
+<section id="open" hidden>
+  <div class="card">
+    <div class="top"><h1 data-t="kop"></h1><button id="dicht" type="button" data-t="sluit"></button></div>
+    <p id="stand"></p>
+    <p data-t="daarna"></p>
+    <input id="zoek" type="search" autocomplete="off">
+  </div>
+  <div class="card"><div id="lijst"></div><p id="geen" hidden data-t="geen"></p><div id="pag" hidden><button id="vorige" type="button">‹</button><span id="welke"></span><button id="volgende" type="button">›</button></div></div>
+</section>
+<noscript><p>Zet JavaScript aan om dit bestand te openen. / Turn on JavaScript to open this file.</p></noscript>
+</main>
+<script type="application/json" id="herstel-data">{}</script>
+<script>
+/*QRCODE*/
+</script>
+<script>
+'use strict';
+/* Herstelbestand van de authenticator van Tools. Werkt zonder internet en zonder app; alles wordt hier in de browser
+   ontsleuteld (WachtwoordHerstel.java schrijft het). De versleuteling staat hieronder uitgeschreven en niet via
+   crypto.subtle: dat werkt niet in elke browser bij een bestand dat van de telefoon of een schijf geopend is. */
+const TEKST = {
+  nl: {ander: 'English', kop: 'Herstelbestand authenticator', uitleg: 'Hierin staan je 2FA-codes en de herstelcodes van je websites, versleuteld. Vul een van je herstelcodes van Tools in. Alles gebeurt in deze browser; er gaat niets over internet.',
+    label: 'Herstelcode', open: 'Openen', sluit: 'Sluiten', bezig: 'Bezig…', tik: 'Er zit een tikfout in deze code. Kijk hem nog eens na.', fout: 'Deze code past niet bij dit bestand. Misschien hoort hij bij oudere of nieuwere herstelcodes.',
+    kapot: 'Dit bestand is beschadigd of leeg. Gebruik een andere kopie.', nieuw: 'Dit bestand is gemaakt door een nieuwere versie van Tools en is hier niet te openen.', daarna: 'Nieuwe telefoon? Zet je codes in Tools terug met dit bestand (Authenticator, + en dan Herstelbestand), of scan per account de QR-code met een andere authenticator.',
+    zoek: 'Zoeken op naam', geen: 'Niets gevonden.', stand: (n, d, k) => n + (n === 1 ? ' account' : ' accounts') + ', bijgewerkt op ' + d + '. De codes kloppen alleen als de klok van dit apparaat goed staat; die zegt nu ' + k + '.',
+    sec: s => 'nog ' + s + ' s', kop1: 'Code kopiëren', gek: 'Gekopieerd', sleutel: 'Sleutel', qr: 'QR-code tonen', qrweg: 'QR-code verbergen', codes: 'Herstelcodes van de website', gebruikt: 'gebruikt', sites: 'Website', alleen: 'herstelcodes', ruw: 'Sleutel (deze soort kan hier geen code maken)', naamloos: 'Zonder naam', vorige: 'Vorige pagina', volgende: 'Volgende pagina', van: ' van '},
+  en: {ander: 'Nederlands', kop: 'Authenticator recovery file', uitleg: 'This holds your 2FA codes and the recovery codes of your websites, encrypted. Enter one of your recovery codes from Tools. Everything happens in this browser; nothing goes over the internet.',
+    label: 'Recovery code', open: 'Open', sluit: 'Close', bezig: 'Working…', tik: 'There is a typo in this code. Please check it again.', fout: 'This code does not match this file. It may belong to older or newer recovery codes.',
+    kapot: 'This file is damaged or empty. Use another copy.', nieuw: 'This file was made by a newer version of Tools and cannot be opened here.', daarna: 'New phone? Put your codes back in Tools with this file (Authenticator, + and then Recovery file), or scan the QR code of each account with another authenticator.',
+    zoek: 'Search by name', geen: 'Nothing found.', stand: (n, d, k) => n + (n === 1 ? ' account' : ' accounts') + ', updated on ' + d + '. The codes are only right if the clock of this device is right; it now says ' + k + '.',
+    sec: s => s + ' s left', kop1: 'Copy code', gek: 'Copied', sleutel: 'Key', qr: 'Show QR code', qrweg: 'Hide QR code', codes: 'Recovery codes of the website', gebruikt: 'used', sites: 'Website', alleen: 'recovery codes', ruw: 'Key (this kind cannot make a code here)', naamloos: 'No name', vorige: 'Previous page', volgende: 'Next page', van: ' of '}
+};
+let taal = /^nl/i.test(navigator.language || 'nl') ? 'nl' : 'en';
+const T = k => TEKST[taal][k];
+const $ = s => document.querySelector(s);
+
+/* ---------- bytes ---------- */
+const utf8 = s => new TextEncoder().encode(s);
+function b64(s){
+  const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', uit = [];
+  let buf = 0, n = 0;
+  for (const c of String(s)){ const v = a.indexOf(c); if (v < 0) continue; buf = (buf << 6 | v) & 0xffffff; n += 6; if (n >= 8){ n -= 8; uit.push(buf >> n & 255); } }
+  return new Uint8Array(uit);
+}
+function b32(s){
+  const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', uit = [];
+  let buf = 0, n = 0;
+  for (const c of String(s).toUpperCase()){ const v = a.indexOf(c); if (v < 0) continue; buf = (buf << 5 | v) & 0xffff; n += 5; if (n >= 8){ n -= 8; uit.push(buf >> n & 255); } }
+  return new Uint8Array(uit);
+}
+function plak(){ let n = 0; for (const x of arguments) n += x.length; const u = new Uint8Array(n); n = 0; for (const x of arguments){ u.set(x, n); n += x.length; } return u; }
+function aanvul(b, blok, lengte){ /* 0x80, nullen, lengte in bits */
+  const n = Math.ceil((b.length + 1 + lengte) / blok) * blok, u = new Uint8Array(n), bits = b.length * 8;
+  u.set(b); u[b.length] = 0x80;
+  new DataView(u.buffer).setUint32(n - 4, bits >>> 0); new DataView(u.buffer).setUint32(n - 8, Math.floor(bits / 4294967296));
+  return u;
+}
+
+/* ---------- SHA-1, SHA-256, SHA-512, HMAC, PBKDF2 ---------- */
+function sha1(b){
+  const u = aanvul(b, 64, 8), d = new DataView(u.buffer), w = new Int32Array(80), h = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0].map(x => x | 0);
+  const r = (x, n) => x << n | x >>> 32 - n;
+  for (let p = 0; p < u.length; p += 64){
+    for (let i = 0; i < 16; i++) w[i] = d.getInt32(p + i * 4);
+    for (let i = 16; i < 80; i++) w[i] = r(w[i-3] ^ w[i-8] ^ w[i-14] ^ w[i-16], 1);
+    let [a, bb, c, dd, e] = h;
+    for (let i = 0; i < 80; i++){
+      const f = i < 20 ? (bb & c | ~bb & dd) + 0x5A827999 : i < 40 ? (bb ^ c ^ dd) + 0x6ED9EBA1 : i < 60 ? (bb & c | bb & dd | c & dd) + 0x8F1BBCDC : (bb ^ c ^ dd) + 0xCA62C1D6;
+      const t = r(a, 5) + f + e + w[i] | 0; e = dd; dd = c; c = r(bb, 30); bb = a; a = t;
+    }
+    h[0] = h[0] + a | 0; h[1] = h[1] + bb | 0; h[2] = h[2] + c | 0; h[3] = h[3] + dd | 0; h[4] = h[4] + e | 0;
+  }
+  const o = new DataView(new ArrayBuffer(20)); h.forEach((x, i) => o.setInt32(i * 4, x)); return new Uint8Array(o.buffer);
+}
+/* De constanten zijn de eerste bits van de wortels van priemgetallen; als 64-bits getallen, voor SHA-512 en (de bovenste helft) SHA-256 */
+const PRIEM = (() => { const l = []; for (let n = 2; l.length < 80; n++) if (l.every(p => n % p)) l.push(n); return l.map(BigInt); })();
+function wortel(n, e){ let lo = 0n, hi = 1n << 80n; while (hi - lo > 1n){ const m = lo + hi >> 1n; if (m ** e <= n) lo = m; else hi = m; } return lo; }
+const M64 = (1n << 64n) - 1n;
+const K512 = PRIEM.map(p => wortel(p << 192n, 3n) & M64), H512 = PRIEM.slice(0, 8).map(p => wortel(p << 128n, 2n) & M64);
+const K256 = Int32Array.from(K512.slice(0, 64), x => Number(x >> 32n) | 0), H256 = Int32Array.from(H512, x => Number(x >> 32n) | 0);
+const W256 = new Int32Array(64);
+function blok256(h, d, p){
+  const w = W256;
+  for (let i = 0; i < 16; i++) w[i] = d.getInt32(p + i * 4);
+  for (let i = 16; i < 64; i++){
+    const x = w[i-15], y = w[i-2];
+    w[i] = w[i-16] + ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + w[i-7] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10) | 0;
+  }
+  let a = h[0], b = h[1], c = h[2], e = h[3], f = h[4], g = h[5], k = h[6], l = h[7];
+  for (let i = 0; i < 64; i++){
+    const t = l + ((f >>> 6 | f << 26) ^ (f >>> 11 | f << 21) ^ (f >>> 25 | f << 7)) + (f & g ^ ~f & k) + K256[i] + w[i] | 0;
+    const s = ((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + (a & b ^ a & c ^ b & c) | 0;
+    l = k; k = g; g = f; f = e + t | 0; e = c; c = b; b = a; a = t + s | 0;
+  }
+  h[0] += a; h[1] += b; h[2] += c; h[3] += e; h[4] += f; h[5] += g; h[6] += k; h[7] += l;
+}
+const uit256 = h => { const o = new DataView(new ArrayBuffer(32)); h.forEach((x, i) => o.setInt32(i * 4, x)); return new Uint8Array(o.buffer); };
+function sha256(b){ const u = aanvul(b, 64, 8), d = new DataView(u.buffer), h = H256.slice(); for (let p = 0; p < u.length; p += 64) blok256(h, d, p); return uit256(h); }
+function sha512(b){
+  const u = aanvul(b, 128, 16), d = new DataView(u.buffer), h = H512.slice(), w = [];
+  const r = (x, n) => (x >> n | x << 64n - n) & M64;
+  for (let p = 0; p < u.length; p += 128){
+    for (let i = 0; i < 16; i++) w[i] = d.getBigUint64(p + i * 8);
+    for (let i = 16; i < 80; i++) w[i] = w[i-16] + (r(w[i-15], 1n) ^ r(w[i-15], 8n) ^ w[i-15] >> 7n) + w[i-7] + (r(w[i-2], 19n) ^ r(w[i-2], 61n) ^ w[i-2] >> 6n) & M64;
+    let [a, bb, c, e, f, g, k, l] = h;
+    for (let i = 0; i < 80; i++){
+      const t = l + (r(f, 14n) ^ r(f, 18n) ^ r(f, 41n)) + (f & g ^ (f ^ M64) & k) + K512[i] + w[i], s = (r(a, 28n) ^ r(a, 34n) ^ r(a, 39n)) + (a & bb ^ a & c ^ bb & c);
+      l = k; k = g; g = f; f = e + t & M64; e = c; c = bb; bb = a; a = t + s & M64;
+    }
+    [a, bb, c, e, f, g, k, l].forEach((x, i) => { h[i] = h[i] + x & M64; });
+  }
+  const o = new DataView(new ArrayBuffer(64)); h.forEach((x, i) => o.setBigUint64(i * 8, x)); return new Uint8Array(o.buffer);
+}
+const SOM = {SHA1: [sha1, 64], SHA256: [sha256, 64], SHA512: [sha512, 128]};
+function hmac(alg, sleutel, b){
+  const [f, blok] = SOM[alg], k = new Uint8Array(blok); k.set(sleutel.length > blok ? f(sleutel) : sleutel);
+  return f(plak(k.map(x => x ^ 0x5c), f(plak(k.map(x => x ^ 0x36), b))));
+}
+/* PBKDF2-HMAC-SHA256, 32 bytes: het begin van beide HMAC-helften wordt één keer gerekend */
+function pbkdf2(ww, zout, iter){
+  const k = new Uint8Array(64); k.set(ww.length > 64 ? sha256(ww) : ww);
+  const bi = H256.slice(), bu = H256.slice(), blok = new Uint8Array(64), d = new DataView(blok.buffer);
+  blok256(bi, new DataView(k.map(x => x ^ 0x36).buffer), 0); blok256(bu, new DataView(k.map(x => x ^ 0x5c).buffer), 0);
+  let u = hmac('SHA256', ww, plak(zout, new Uint8Array([0, 0, 0, 1])));
+  const t = u.slice(); blok[32] = 0x80; d.setUint32(60, 96 * 8);
+  for (let n = 1; n < iter; n++){
+    blok.set(u); let h = bi.slice(); blok256(h, d, 0);
+    for (let i = 0; i < 8; i++) d.setInt32(i * 4, h[i]);
+    h = bu.slice(); blok256(h, d, 0); u = uit256(h);
+    for (let i = 0; i < 32; i++) t[i] ^= u[i];
+  }
+  return t;
+}
+
+/* ---------- AES-256-GCM (alleen openen) ---------- */
+const SBOX = (() => { const s = new Uint8Array(256); let p = 1, q = 1; do { p ^= p << 1 ^ (p & 128 ? 0x11b : 0); p &= 255; q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 9; s[p] = q ^ (q << 1 | q >> 7) ^ (q << 2 | q >> 6) ^ (q << 3 | q >> 5) ^ (q << 4 | q >> 4) ^ 0x63; } while (p !== 1); s[0] = 0x63; return s; })();
+function rondes(k){
+  const w = new Uint8Array(240); w.set(k); let rc = 1;
+  for (let i = 32; i < 240; i += 4){
+    let t = [w[i-4], w[i-3], w[i-2], w[i-1]];
+    if (i % 32 === 0){ t = [SBOX[t[1]] ^ rc, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]]; rc <<= 1; } else if (i % 32 === 16) t = t.map(x => SBOX[x]);
+    for (let j = 0; j < 4; j++) w[i+j] = w[i+j-32] ^ t[j];
+  }
+  return w;
+}
+function aes(w, in16){
+  let s = in16.map((x, i) => x ^ w[i]);
+  const x2 = x => (x << 1 ^ (x & 128 ? 0x11b : 0)) & 255;
+  for (let r = 1; r <= 14; r++){
+    const t = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) t[i] = SBOX[s[(i + (i % 4) * 4) % 16]];
+    if (r < 14) for (let c = 0; c < 16; c += 4){
+      const [a, b, d, e] = [t[c], t[c+1], t[c+2], t[c+3]], q = a ^ b ^ d ^ e;
+      t[c] = a ^ q ^ x2(a ^ b); t[c+1] = b ^ q ^ x2(b ^ d); t[c+2] = d ^ q ^ x2(d ^ e); t[c+3] = e ^ q ^ x2(e ^ a);
+    }
+    for (let i = 0; i < 16; i++) t[i] ^= w[r * 16 + i];
+    s = t;
+  }
+  return s;
+}
+function gcmOpen(k, iv, ct, aad){ /* null = klopt niet */
+  if (iv.length !== 12 || ct.length < 16) return null;
+  const w = rondes(k), n = ct.length - 16, h = new DataView(aes(w, new Uint8Array(16)).buffer), H = [h.getUint32(0), h.getUint32(4), h.getUint32(8), h.getUint32(12)];
+  let y = [0, 0, 0, 0];
+  const maal = () => {
+    let z0 = 0, z1 = 0, z2 = 0, z3 = 0, [a, b, c, d] = H;
+    for (let i = 0; i < 128; i++){
+      if (y[i >> 5] >>> 31 - (i & 31) & 1){ z0 ^= a; z1 ^= b; z2 ^= c; z3 ^= d; }
+      const l = d & 1; d = d >>> 1 | c << 31; c = c >>> 1 | b << 31; b = b >>> 1 | a << 31; a = a >>> 1; if (l) a ^= 0xe1000000;
+    }
+    y = [z0, z1, z2, z3];
+  };
+  const blok16 = (b, p, tot) => { for (let j = 0; j < 16 && p + j < tot; j++) y[j >> 2] ^= b[p+j] << 24 - (j & 3) * 8; maal(); };
+  for (let p = 0; p < aad.length; p += 16) blok16(aad, p, aad.length);
+  for (let p = 0; p < n; p += 16) blok16(ct, p, n);
+  y[1] ^= aad.length * 8; y[2] ^= Math.floor(n / 536870912); y[3] ^= n << 3; maal();
+  const teller = new Uint8Array(16), t = new DataView(teller.buffer); teller.set(iv); t.setUint32(12, 1);
+  const tag = aes(w, teller), z = new DataView(new ArrayBuffer(16)); y.forEach((x, i) => z.setInt32(i * 4, x));
+  let anders = 0; for (let i = 0; i < 16; i++) anders |= tag[i] ^ z.getUint8(i) ^ ct[n+i];
+  if (anders) return null;
+  const uit = new Uint8Array(n);
+  for (let p = 0, c = 2; p < n; p += 16, c++){ t.setUint32(12, c); const s = aes(w, teller); for (let j = 0; j < 16 && p + j < n; j++) uit[p+j] = ct[p+j] ^ s[j]; }
+  return uit;
+}
+
+/* ---------- het bestand ---------- */
+const CODETEKENS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const netCode = s => s.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '');
+const goedeCode = c => c.length === 24 && [...c].every(x => CODETEKENS.includes(x)) && CODETEKENS[sha256(utf8('rt-herstel-check:' + c.slice(0, 23)))[0] & 31] === c[23];
+function ontsleutel(d, code){ /* 'fout' = code past niet, 'kapot' = beschadigd */
+  const k = pbkdf2(utf8(code), b64(d.zout), d.iter);
+  let s = null;
+  for (const c of d.codes){ s = gcmOpen(k, b64(c.iv), b64(c.ct), utf8('rt-herstel-sleutel-1')); if (s) break; }
+  if (!s) return 'fout';
+  const p = gcmOpen(s, b64(d.inhoud.iv), b64(d.inhoud.ct), utf8('rt-herstel-inhoud-1'));
+  if (!p) return 'kapot';
+  try { const o = JSON.parse(new TextDecoder().decode(p)); return Array.isArray(o.items) ? o : 'kapot'; } catch (e) { return 'kapot'; }
+}
+function otpUit(adres){
+  try {
+    const q = new URLSearchParams(adres.slice(adres.indexOf('?') + 1)), k = b32(q.get('secret'));
+    const o = {k, tekst: q.get('secret'), cijfers: +(q.get('digits') || 6), periode: +(q.get('period') || 30), alg: q.get('algorithm') || 'SHA1'};
+    return k.length && SOM[o.alg] && o.periode > 0 && o.cijfers >= 6 && o.cijfers <= 8 ? o : null;
+  } catch (e) { return null; }
+}
+function totp(o, ms){
+  const t = Math.floor(ms / 1000 / o.periode), d = new DataView(new ArrayBuffer(8));
+  d.setUint32(0, Math.floor(t / 4294967296)); d.setUint32(4, t >>> 0);
+  const h = hmac(o.alg, o.k, new Uint8Array(d.buffer)), p = h[h.length - 1] & 15;
+  return String((((h[p] & 127) << 24 | h[p+1] << 16 | h[p+2] << 8 | h[p+3]) >>> 0) % 10 ** o.cijfers).padStart(o.cijfers, '0');
+}
+
+/* ---------- scherm ---------- */
+let inhoud = null, pag = 0, klok = 0, slot = 0, nuLijst = [];
+const PER = 10, SLOT_MS = 15 * 60000;
+const el = (naam, tekst, klas) => { const e = document.createElement(naam); if (tekst !== undefined) e.textContent = tekst; if (klas) e.className = klas; return e; };
+const knop = (tekst, doe) => { const b = el('button', tekst); b.type = 'button'; b.onclick = doe; return b; };
+const melding = (k, bad) => { $('#msg').textContent = k ? T(k) : ''; $('#msg').className = bad ? 'bad' : ''; $('#msg').dataset.k = k || ''; };
+async function kopieer(tekst, b){
+  let ok = false;
+  try { await navigator.clipboard.writeText(tekst); ok = true; } catch (e) {
+    const v = el('textarea', tekst); v.style.position = 'fixed'; v.style.opacity = 0; document.body.append(v); v.select();
+    try { ok = document.execCommand('copy'); } catch (e2) { } v.remove(); b.focus();
+  }
+  if (ok){ const oud = b.textContent; b.textContent = T('gek'); setTimeout(() => { b.textContent = oud; }, 1500); }
+}
+function qrBeeld(tekst){
+  const q = qrcode(0, 'M'); q.addData(tekst); q.make();
+  const n = q.getModuleCount(), c = el('canvas'), v = el('div', undefined, 'qr'); c.width = c.height = n * 6; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR');
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x * 6, y * 6, 6, 6);
+  v.append(c); return v;
+}
+function rij(i){
+  const d = el('details'), s = el('summary'), wie = el('span', undefined, 'wie'), nu = el('span', undefined, 'nu'), otp = i.otp ? otpUit(i.otp) : null;
+  wie.append(el('b', i.naam || T('naamloos'))); if (i.gebruiker) wie.append(el('small', i.gebruiker));
+  if (otp){ const c = el('span'), r = el('small'); nu.append(c, r); nuLijst.push({otp, c, r, t: -1}); } else nu.append(el('small', i.ruw ? '' : T('alleen')));
+  s.append(wie, nu); d.append(s);
+  d.addEventListener('toggle', () => {
+    if (!d.open || d.children.length > 1) return;
+    const m = el('div', undefined, 'meer');
+    if (otp){
+      const rj = el('div', undefined, 'rij'), qp = el('div');
+      const kb = knop(T('kop1'), () => kopieer(totp(otp, Date.now()), kb));
+      const qb = knop(T('qr'), () => { if (qp.firstChild){ qp.textContent = ''; qb.textContent = T('qr'); } else { qp.append(qrBeeld(i.otp)); qb.textContent = T('qrweg'); } });
+      rj.append(kb, qb); m.append(rj, qp, el('h2', T('sleutel')), el('div', otp.tekst.replace(/(.{4})(?=.)/g, '$1 '), 'mono'),
+        el('div', otp.alg + ' · ' + otp.cijfers + ' · ' + otp.periode + ' s', 'klein'));
+    }
+    if (i.ruw) m.append(el('h2', T('ruw')), el('div', i.ruw, 'mono'));
+    if (i.codes){
+      m.append(el('h2', T('codes')));
+      for (const r of i.codes.split('\n')){ const op = r.startsWith('✓ '), v = el('div'); v.append(el('span', op ? r.slice(2) : r, 'mono' + (op ? ' op' : ''))); if (op) v.append(' (' + T('gebruikt') + ')'); m.append(v); }
+    }
+    if (i.sites && i.sites.length) m.append(el('h2', T('sites')), el('div', i.sites.join('\n'), 'mono'));
+    d.append(m);
+  });
+  return d;
+}
+function toon(){
+  const v = $('#zoek').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const l = inhoud.items.filter(i => v.every(w => (i.naam + '\n' + i.gebruiker + '\n' + (i.sites || []).join('\n')).toLowerCase().includes(w)));
+  const n = Math.max(1, Math.ceil(l.length / PER)); pag = Math.min(Math.max(0, pag), n - 1);
+  nuLijst = []; $('#lijst').replaceChildren(...l.slice(pag * PER, pag * PER + PER).map(rij));
+  $('#geen').hidden = l.length > 0; $('#pag').hidden = n < 2; $('#welke').textContent = (pag + 1) + T('van') + n;
+  $('#vorige').disabled = pag === 0; $('#volgende').disabled = pag === n - 1;
+  tik();
+}
+function tik(){
+  const ms = Date.now();
+  for (const x of nuLijst){
+    const t = Math.floor(ms / 1000 / x.otp.periode);
+    if (t !== x.t){ x.t = t; const c = totp(x.otp, ms), h = c.length >> 1; x.c.textContent = c.slice(0, h) + ' ' + c.slice(h); }
+    x.r.textContent = T('sec')(x.otp.periode - Math.floor(ms / 1000) % x.otp.periode);
+  }
+  stand();
+}
+function stand(){
+  const l = taal === 'nl' ? 'nl-NL' : 'en-GB', nu = new Date(), s = T('stand')(inhoud.items.length, new Date(inhoud.t).toLocaleString(l, {dateStyle: 'long', timeStyle: 'short'}), nu.toLocaleTimeString(l, {hour: '2-digit', minute: '2-digit'}));
+  if ($('#stand').textContent !== s) $('#stand').textContent = s;
+}
+function taalZet(){
+  document.documentElement.lang = taal; document.title = T('kop');
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+  $('#taal').textContent = T('ander'); $('#taal').lang = taal === 'nl' ? 'en' : 'nl';
+  $('#zoek').placeholder = T('zoek'); $('#zoek').setAttribute('aria-label', T('zoek'));
+  $('#vorige').setAttribute('aria-label', T('vorige')); $('#volgende').setAttribute('aria-label', T('volgende'));
+  const k = $('#msg').dataset.k; if (k) $('#msg').textContent = T(k);
+}
+function sluit(){ clearInterval(klok); clearTimeout(slot); inhoud = null; nuLijst = []; $('#lijst').textContent = ''; $('#zoek').value = ''; $('#code').value = ''; $('#open').hidden = true; $('#slot').hidden = false; melding(''); $('#code').focus(); }
+const wacht = () => { if (!inhoud) return; clearTimeout(slot); slot = setTimeout(sluit, SLOT_MS); };
+$('#taal').onclick = () => { taal = taal === 'nl' ? 'en' : 'nl'; taalZet(); };
+$('#dicht').onclick = sluit;
+$('#zoek').oninput = () => { pag = 0; toon(); };
+$('#vorige').onclick = () => { pag--; toon(); }; $('#volgende').onclick = () => { pag++; toon(); };
+for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, wacht, true);
+$('#f').onsubmit = e => {
+  e.preventDefault();
+  let d = {}; try { d = JSON.parse($('#herstel-data').textContent); } catch (x) { }
+  if (!d.inhoud || !Array.isArray(d.codes)) return melding('kapot', true);
+  if (d.v > 1) return melding('nieuw', true);
+  const c = netCode($('#code').value);
+  if (!goedeCode(c)) return melding('tik', true);
+  melding('bezig'); $('#go').disabled = true;
+  setTimeout(() => {
+    let o = 'kapot'; try { o = ontsleutel(d, c); } catch (x) { }
+    $('#go').disabled = false;
+    if (typeof o === 'string') return melding(o, true);
+    inhoud = o; pag = 0; $('#code').value = ''; melding(''); $('#slot').hidden = true; $('#open').hidden = false;
+    toon(); klok = setInterval(tik, 1000); wacht(); $('#zoek').focus();
+  }, 30);
+};
+taalZet();
+</script>
+</body>
+</html>
