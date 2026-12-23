@@ -20,6 +20,11 @@ const { chromium } = require('playwright');
     ok(await until(() => /Downloaden… \d+% \(\d,\d MB van 5,0 MB\)/.test(document.querySelector('#upd-text').textContent)), 'downloaden met procenten en MB (' + (await pg.textContent('#upd-text')) + ')');
     const pct = await pg.getAttribute('#upd-prog', 'aria-valuenow');
     ok(pct !== null && +pct >= 0 && +pct <= 100, 'progressbar met waarde (' + pct + ')');
+    // Verbinding even weg: dat staat er, met hoe ver hij is, en de knop blijft bezig; daarna gaat de voortgang verder
+    const wacht = await pg.evaluate(() => { onUpdateStatus({ state: 'progress', kind: 'apk', phase: 'wacht', done: 2 * 1048576, total: 5 * 1048576 });
+      const r = [document.querySelector('#upd-text').textContent, document.querySelector('#upd-btn').disabled, document.querySelector('#upd-prog').getAttribute('aria-valuenow')];
+      installUpdate(); return [...r, updPhase]; });
+    ok(wacht[0].startsWith('Even geen verbinding; gaat zo verder… 40%') && wacht[1] && wacht[2] === '40' && wacht[3] === 'wacht', 'verbinding even weg: zichtbaar, met de stand (' + wacht[0] + ')');
     // Nog een tik tijdens het downloaden: geen tweede download
     await pg.evaluate(() => installUpdate());
     ok((await pg.textContent('#toast')).includes('al gedownload'), 'tweede tik: wordt al gedownload');

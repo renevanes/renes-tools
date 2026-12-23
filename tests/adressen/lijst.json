@@ -77,6 +77,24 @@
       "naam": "127.0.0.1",
       "regel": "Under <b>Redirect URIs</b>",
       "reden": "Het toestel zelf (verlaat de telefoon niet); Engelse vertaling van de uitleg op het Spotify-scherm"
+    },
+    {
+      "bestand": "kern/tests/jvm/nl/rene/kern/DownloadTest.java",
+      "naam": "127.0.0.1",
+      "regel": "String base =",
+      "reden": "Test van de kern met een eigen server op het apparaat zelf (127.0.0.1); zit niet in de app"
+    },
+    {
+      "bestand": "kern/tests/jvm/nl/rene/kern/DownloadTest.java",
+      "naam": "example.org",
+      "regel": "createContext(\"/omweg\"",
+      "reden": "Test: een doorverwijzing naar een onversleuteld adres wordt geweigerd; nooit opgehaald"
+    },
+    {
+      "bestand": "kern/tests/jvm/nl/rene/kern/UpdaterHervatTest.java",
+      "naam": "127.0.0.1",
+      "regel": "String basis =",
+      "reden": "Test van de kern met een eigen server op het apparaat zelf (127.0.0.1); zit niet in de app"
     }
   ]
 }

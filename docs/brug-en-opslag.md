@@ -1,6 +1,6 @@
 # Opslag en interfacebrug
 
-De JavaScript-brug blijft compatibel met bestaande schermen. Nieuwe wijzigingen bouwen op kleine onderdelen met een afgebakende taak: `Bijwerken` (kern) verzorgt de achtergrondtaken van updates, `WebUpdateStore` de versieactivatie, `UpdateDownload` het begrensd downloaden en `JsonFileStore` het herstelbaar opslaan. De schermcode blijft per functie in `web/src/script/`; algemene dialoogfocus en veilig herladen hebben hun eigen bestand.
+De JavaScript-brug blijft compatibel met bestaande schermen. Nieuwe wijzigingen bouwen op kleine onderdelen met een afgebakende taak: `Bijwerken` (kern) verzorgt de achtergrondtaken van updates, `WebUpdateStore` de versieactivatie, `Download` het begrensd downloaden en verdergaan na een onderbreking en `JsonFileStore` het herstelbaar opslaan. De schermcode blijft per functie in `web/src/script/`; algemene dialoogfocus en veilig herladen hebben hun eigen bestand.
 
 | Functie | Invoer | Uitvoer en foutgedrag |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ De nabootsingen staan in `01-testbrug.js`; `python3 tools/check-bridge.py` contr
 - `JsonFileStore` valideert bestaande gegevens, bewaart een vorige leesbare versie en behandelt een beschadigd bestand anders dan een lege verzameling. De app levert de echte `JSONObject`-parser; de schijflogica kan zonder Android getest worden.
 - Herstelkopieën van tijdelijke apparaatgeschiedenis en trackerwaarnemingen bevatten uitsluitend de huidige, gesnoeide inhoud. Verlopen waarnemingen blijven niet in een vorige of beschadigde kopie staan. Bewust wissen verwijdert ook alle herstelbestanden.
 - Interfaceversies blijven binnen `files/web/`, dat al buiten Android-backups en appgegevensarchieven valt. Bestanden en metadata staan in dezelfde onveranderlijke map. Bij een leesfout kan de vorige volledige versie gebruikt worden.
-- APK-downloads gebruiken tijdelijke cachebestanden en blokken van 64 KiB. De manifesthandtekening wordt vóór de download gecontroleerd, de bestandshash vóór installatie. Mislukte downloads worden opgeruimd.
+- APK-downloads gaan in blokken van 64 KiB naar een half bestand dat niet in backups komt, met het controlegetal en de bron in de naam. Na een onderbreking gaat hij daar verder; van een andere versie wordt het weggegooid. De manifesthandtekening wordt vóór de download gecontroleerd, de bestandshash over het hele bestand vóór installatie.
 
 **Regressies controleren**
 

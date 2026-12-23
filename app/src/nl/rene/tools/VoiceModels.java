@@ -2,6 +2,7 @@ package nl.rene.tools;
 
 import nl.rene.kern.Updater;
 
+import nl.rene.kern.Download;
 import nl.rene.kern.Taal;
 
 import android.content.Context;
@@ -67,12 +68,12 @@ final class VoiceModels {
     static void stop(Context c,String id){ModelDownloadService.stop(id);prefs(c).edit().putBoolean("download_"+id,false).apply();}
     static void install(Context c,Voice v,BooleanSupplier stop)throws Exception {
         File archive=part(c,v),stage=new File(root(c),v.id+".new");
-        if(archive.length()!=v.size||!VoiceArchive.hash(archive).equals(v.sha)){archive.delete();throw new IOException(Taal.T("Het controlegetal van de voorleesstem klopt niet; download de stem opnieuw"));}
+        if(archive.length()!=v.size||!Download.sha256(archive).equals(v.sha)){archive.delete();throw new IOException(Taal.T("Het controlegetal van de voorleesstem klopt niet; download de stem opnieuw"));}
         VoiceArchive.extract(archive,stage,v.folder,stop);
         try{
             if(new File(stage,v.model).length()<1000000||!new File(stage,"tokens.txt").isFile()||!new File(stage,"espeak-ng-data/phondata").isFile())throw new IOException();
             try(OutputStream out=new FileOutputStream(new File(stage,"klaar"))){out.write(v.sha.getBytes(StandardCharsets.US_ASCII));}
-            synchronized(FILES){if(stop.getAsBoolean())throw new ModelFetch.Stopped();if(dir(c,v).exists())VoiceArchive.erase(dir(c,v));if(!stage.renameTo(dir(c,v)))throw new IOException();}
+            synchronized(FILES){if(stop.getAsBoolean())throw new Download.Gestopt();if(dir(c,v).exists())VoiceArchive.erase(dir(c,v));if(!stage.renameTo(dir(c,v)))throw new IOException();}
             archive.delete();SharedPreferences.Editor edit=prefs(c).edit().putBoolean("download_"+v.id,false).remove("error_"+v.id);if(prefs(c).getString("voice","").isEmpty())edit.putString("voice",v.id);edit.apply();
         }finally{if(stage.exists())VoiceArchive.erase(stage);}
     }

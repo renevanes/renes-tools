@@ -27,7 +27,6 @@
     "TranscribeService",
     "Models",
     "ModelUse",
-    "ModelFetch",
     "ModelDownloadService",
     "TranscribeHaak",
     "Parakeet"

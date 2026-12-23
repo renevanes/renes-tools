@@ -18,11 +18,11 @@ public class VoiceArchiveTest {
         File root=Files.createTempDirectory("voice-archive").toFile(),stage=new File(root,"uit");
         try{
             File file=archive(root,"stem/sub/model.onnx",'0',false);VoiceArchive.extract(file,stage,"stem",()->false);check(new File(stage,"sub/model.onnx").length()==9,"gewone modelbestanden uitgepakt");
-            String original=VoiceArchive.hash(file);try(OutputStream out=new FileOutputStream(file,true)){out.write(0);}check(!original.equals(VoiceArchive.hash(file)),"gewijzigd archief heeft ander controlegetal");
+            String original=nl.rene.kern.Download.sha256(file);try(OutputStream out=new FileOutputStream(file,true)){out.write(0);}check(!original.equals(nl.rene.kern.Download.sha256(file)),"gewijzigd archief heeft ander controlegetal");
             for(String bad:new String[]{"/stem/buiten","../stem/buiten","stem/"+new String(new char[120]).replace('\0','a')+"/../buiten","stem/../buiten","ander/model.onnx","stem/sub/../../buiten","stem/a\\b","stem/C:bestand"}){File invalid=archive(root,bad,'0',false);rejects(()->VoiceArchive.extract(invalid,stage,"stem",()->false));check(!stage.exists(),"geen gedeeltelijke bestanden na weigeren");}
             for(char special:new char[]{'1','2','3','4','6'}){File invalid=archive(root,"stem/link",special,false);rejects(()->VoiceArchive.extract(invalid,stage,"stem",()->false));}
             File duplicate=archive(root,"stem/model.onnx",'0',true);rejects(()->VoiceArchive.extract(duplicate,stage,"stem",()->false));
-            File good=archive(root,"stem/model.onnx",'0',false);try{VoiceArchive.extract(good,stage,"stem",()->true);throw new AssertionError();}catch(ModelFetch.Stopped expected){check(!stage.exists(),"afgebroken installatie laat geen model achter");}
+            File good=archive(root,"stem/model.onnx",'0',false);try{VoiceArchive.extract(good,stage,"stem",()->true);throw new AssertionError();}catch(nl.rene.kern.Download.Gestopt expected){check(!stage.exists(),"afgebroken installatie laat geen model achter");}
             check(ReadAloud.validId("boek-123_1")&&!ReadAloud.validId(".."),"requestformaat");
             check(!ReadAloud.validId("a\nb")&&!ReadAloud.validId(new String(new char[91]).replace('\0','a')),"ongeldige requestidentiteit geweigerd");
             check(ReadAloud.speakable("Hoi\u0000\ud83d\ude00\ud800!").equals("Hoi!"),"geen NUL of ongeldige JNI-tekens");

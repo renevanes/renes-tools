@@ -1,5 +1,15 @@
 # Wijzigingen van de kern
 
+## 2.9.0 (23-12-2026)
+- Downloads gaan verder waar ze gebleven waren (keuze van Rene: één gedeelde downloader voor updates en AI-modellen).
+  Nieuw: `Download.haal(url, deel, grootte, max, stap, stop)` (Range, een paar keer opnieuw bij een haperende verbinding,
+  grenzen, doorverwijzingen alleen naar https) en `Download.sha256`; het kwam uit Tools. `Updater` gebruikt hem: een
+  onderbroken download van de nieuwe app blijft staan en gaat de volgende keer verder. Het halve bestand heet naar het
+  controlegetal uit de ondertekende lijst en de bron, en het controlegetal van het hele bestand beslist. Vanzelf
+  downloaden stopt als het netwerk onderweg niet meer mag, en mag het na een weggevallen verbinding bij een
+  volgende controle al na 20 minuten weer proberen. De interface kent de stap `wacht` (even geen verbinding). Weg: `UpdateDownload` en `Updater.download`, die alleen
+  de `Updater` zelf gebruikte; het contract met de app (`LEESMIJ.md`) blijft gelijk.
+
 ## 2.8.0 (23-12-2026)
 - `WeergaveBewaking.zet(web, a, plek)`: de regel over een vastgelopen weergave noemt nu ook het scherm (`plek.nu()`, een vaste
   naam uit de app) en of de pagina op de brug wachtte, met de plek in de eigen code. `zet(web, a)` blijft werken. Alleen

@@ -9,7 +9,7 @@ let updAvail = '', updKind = '', updPhase = '', updDog = null, updDogMs = 90000;
 let updReady = '', updReloadingVersion = '';
 /** Versie van de nieuwe app die al gedownload is: Installeren hoeft dan alleen nog te installeren (Updater.klaar). */
 let updKlaar = '';
-const UPD_BUSY = ['start', 'download', 'check', 'install', 'committed']; // dan geen tweede keer starten
+const UPD_BUSY = ['start', 'download', 'wacht', 'check', 'install', 'committed']; // dan geen tweede keer starten
 function updMB(b){ return fmtMB(b, 1); }
 /** Tekst en percentage (-1 = onbekend) bij een stap. Zuiver. */
 function updStep(r){
@@ -18,6 +18,7 @@ function updStep(r){
   switch (r.phase) {
     case 'start': return [updKlaar ? t('Installeren…') : t('Nieuwe versie ophalen…'), -1]; // al gedownload: niet opnieuw ophalen
     case 'download': return [t(r.kind === 'apk' ? 'Downloaden…' : 'Interface bijwerken…') + size, pct];
+    case 'wacht': return [t('Even geen verbinding; gaat zo verder…') + size, pct]; // het deel dat er al is blijft staan
     case 'download2': return [t('Startscherm bijwerken…') + size, pct];
     case 'check': return [t('Controleren of de download klopt…'), -1];
     case 'install': return [t('Klaarzetten voor installatie…'), -1];

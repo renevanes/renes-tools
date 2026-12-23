@@ -2841,7 +2841,15 @@ de balk) en eens per dag in `Care.daily`. Niet zonder netwerk, niet op mobiele d
 (`Updater.magVanzelf`, zuiver; alleen een wifi- of kabelnetwerk zonder datalimiet telt, een VPN niet: `betaaldNet`), niet
 in de Play-versie. Mislukt het, dan blijft hij gewoon beschikbaar en wacht vanzelf downloaden `PAUZE_NA_FOUT_MS`
 (`vzMis` in de toestand `update`); logsoort `UPDATE` alleen met een vaste reden (`vanzelfReden`). Loopt er al een
-download (`busy`), dan meldt het niets (`vanzelfHier`). Tests: `UpdaterVanzelfTest`, `tests/ui/update-vanzelf.test.js`.
+download (`busy`), dan meldt het niets (`vanzelfHier`). **Verdergaan na een onderbreking** (keuze van Rene, 23-12-2026: één downloader
+in de kern voor updates en AI-modellen; podcasts niet): `Download` (kern) haalt grote bestanden met Range en een paar nieuwe
+pogingen; nieuw groot bestand = `Download.haal`, geen eigen lus. Bij de nieuwe app (`Updater.haalApk`) blijft het halve bestand
+staan in `update-apk/`, met het controlegetal uit de ondertekende lijst en de bron in de naam (`deel`), zodat een half
+bestand van een andere versie of een ander adres nooit wordt aangevuld (`delenWeg` ruimt het op); het controlegetal van
+het hele bestand beslist, en na een mislukte aanvulling begint hij één keer opnieuw. Vanzelf downloaden stopt als het
+netwerk onderweg niet meer mag (`VanzelfStop`); viel alleen de verbinding weg, dan is de pauze `PAUZE_NA_VERBINDING_MS`.
+De balk toont de stap `wacht`. Tests: `DownloadTest`, `UpdaterHervatTest` (kern), `UpdaterVanzelfTest`,
+`tests/ui/update-vanzelf.test.js`, `tests/ui/update-voortgang.test.js`.
 
 ## Publiceren en tests (stand op GitHub in de app)
 Scherm `s-github` (Instellingen → Versie en updates; `28c-publiceren-en-tests.js`, `GithubStatus.java`): per taak de stand

@@ -1,5 +1,6 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Download;
 import nl.rene.kern.Taal;
 
 import nl.rene.kern.Regio;
@@ -252,17 +253,19 @@ final class Transcribe {
             final long voor = klaar;
             final int[] last = {-1};
             try {
-                ModelFetch.fetch(d.url, part, d.size, (done, total) -> {
+                Download.haal(d.url, part, d.size, 0, (done, total) -> {
                     int pct = (int) ((voor + done) * 100 / m.size);
                     if (pct != last[0]) { p.step("download", pct); last[0] = pct; }
                 }, stop);
-            } catch (ModelFetch.Stopped e) {
+            } catch (Download.Gestopt e) {
                 if (cancel || net[0] == null) { if (!doorAndroid) wis(c, m); throw new Exception("Gestopt"); }
                 throw new Exception(net[0]);
-            } catch (ModelFetch.Offline e) {
+            } catch (Download.Offline e) {
                 throw new Exception(Taal.T("Geen verbinding; download het opnieuw om verder te gaan waar hij was"));
-            } catch (ModelFetch.Fatal e) { part.delete(); throw e; }
-            if (!VoiceArchive.hash(part).equals(d.sha256)) { part.delete(); throw new Exception(Taal.T("Controlegetal van het spraakmodel klopt niet; niet geïnstalleerd")); }
+            } catch (Download.GeenRuimte e) {
+                throw new Exception(Taal.T("Te weinig vrije ruimte op je telefoon voor dit spraakmodel"));
+            } catch (Download.Fataal e) { part.delete(); throw e; }
+            if (!Download.sha256(part).equals(d.sha256)) { part.delete(); throw new Exception(Taal.T("Controlegetal van het spraakmodel klopt niet; niet geïnstalleerd")); }
             if (cancel) { if (!doorAndroid) wis(c, m); throw new Exception("Gestopt"); }
             if (!part.renameTo(out)) throw new Exception("Model opslaan lukt niet");
             klaar += d.size;

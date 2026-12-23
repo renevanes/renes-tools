@@ -102,6 +102,10 @@ Keuze van Rene (21-12-2026): de techniek onder de weergave delen, maar elke app 
 - `Voorlezen` (met `Zinnen`): de stem van de telefoon, zin voor zin (`spreekZinnen`, `Luisteraar.zin`), standaard alleen
   een stem die zonder internet werkt (`Opties`). Foutcodes `GEEN_STEM`, `GELUID_BEZIG`, `MISLUKT`: de tekst maakt de app
   (Tools: `SystemSpeech`). `magNu(…)`: wanneer het mag (Tools: alleen met de app in beeld).
+- `Download` (sinds 2.9.0): een groot bestand downloaden dat verdergaat waar het gebleven was. `Download.haal(url, deel,
+  grootte, max, stap, stop)` op een eigen draad (met `Doorwerken`); bij `Gestopt`, `Offline` en `GeenRuimte` blijft het halve
+  bestand staan, bij `Fataal` helpt opnieuw proberen niet. De app geeft elk bestand (versie en adres) een eigen `deel`,
+  controleert daarna zelf `Download.sha256(deel)` en hernoemt het pas dan. `Updater` en de AI-modellen van Tools gebruiken hem.
 - `Scherm`: scherm aan houden, kleur van de systeembalken, tekst delen, kort trillen (waarden begrensd).
 - `Snelkoppeling`: een snelkoppeling op het startscherm en de snelle keuzes bij lang drukken; het Intent maakt de app.
 - `Doorgeven`: een melding naar een eigen https-doorgeefadres (geen sleutel op de telefoon), kop `X-App` = het merk.

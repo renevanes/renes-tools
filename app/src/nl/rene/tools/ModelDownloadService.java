@@ -1,5 +1,6 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Download;
 import nl.rene.kern.Taal;
 
 import nl.rene.kern.Regio;
@@ -197,7 +198,7 @@ public class ModelDownloadService extends Service {
             return STOP.contains(id) || net[0] != null;
         };
         try {
-            ModelFetch.fetch(m.url(), LocalAi.partFile(this, m), m.size, (done, total) -> {
+            Download.haal(m.url(), LocalAi.partFile(this, m), m.size, 0, (done, total) -> {
                 long[] was = RUN.put(id, new long[]{done, total});
                 // Er komt echt iets binnen: een volgende onderbreking mag bij het openen van de app meteen weer verder
                 if (was != null && done > was[0] && was[0] == startAt[0]) LocalAi.prefs(this).edit().remove("tried_" + id).apply();
@@ -212,13 +213,13 @@ public class ModelDownloadService extends Service {
             RUN.remove(id);
             if (STOP.remove(id)) return; // net gestopt of verwijderd: niet meer controleren
             LocalAi.ownDone(this, m);
-        } catch (ModelFetch.Stopped e) {
+        } catch (Download.Gestopt e) {
             RUN.remove(id);
             if (!STOP.remove(id) && net[0] != null) LocalAi.ownFailed(this, id, net[0]); // wifi weg: wachten, Verder kan
         } catch (Throwable e) {
             RUN.remove(id);
             App.log(this, "AI", "model downloaden: " + e + (e.getCause() != null ? " (" + e.getCause() + ")" : ""));
-            LocalAi.ownFailed(this, id, why(e), !(e instanceof ModelFetch.Fatal) && !"Te weinig opslag".equals(why(e)));
+            LocalAi.ownFailed(this, id, why(e), !(e instanceof Download.Fataal) && !"Te weinig opslag".equals(why(e)));
         }
     }
 
@@ -234,14 +235,14 @@ public class ModelDownloadService extends Service {
             RUN.put(id,new long[]{VoiceModels.part(this,voice).length(),voice.size});
             String[] urls=voice.urls();
             for(int k=0;k<urls.length;k++){
-                try{ModelFetch.fetch(urls[k],VoiceModels.part(this,voice),voice.size,(done,total)->{RUN.put(id,new long[]{done,total});long now=android.os.SystemClock.elapsedRealtime();if(now-lastNotif>1000){lastNotif=now;voiceNotify(Taal.t(this,"Voorleesstem downloaden"),Taal.t(this,"{a} van {b}","a",Regio.size(this,done,1,2),"b",Regio.size(this,total,1,2)),(int)(done*100/total));}},stopped);break;}
-                catch(ModelFetch.Stopped e){throw e;}
+                try{Download.haal(urls[k],VoiceModels.part(this,voice),voice.size,0,(done,total)->{RUN.put(id,new long[]{done,total});long now=android.os.SystemClock.elapsedRealtime();if(now-lastNotif>1000){lastNotif=now;voiceNotify(Taal.t(this,"Voorleesstem downloaden"),Taal.t(this,"{a} van {b}","a",Regio.size(this,done,1,2),"b",Regio.size(this,total,1,2)),(int)(done*100/total));}},stopped);break;}
+                catch(Download.Gestopt e){throw e;}
                 catch(Exception e){if(k+1>=urls.length)throw e;App.log(this,"AI","voorleesstem: eerste adres mislukt ("+e.getClass().getSimpleName()+"), kopie proberen");}
             }
-            if(STOP.contains(id)||!VoiceModels.wanted(this,id))throw new ModelFetch.Stopped();
+            if(STOP.contains(id)||!VoiceModels.wanted(this,id))throw new Download.Gestopt();
             voiceNotify(Taal.t(this,"Voorleesstem controleren"),Taal.t(this,"Controleren en uitpakken…"),-1);VoiceModels.install(this,voice,()->STOP.contains(id)||!VoiceModels.wanted(this,id));
             App.log(this,"AI","voorleesstem geïnstalleerd: "+id);
-        }catch(ModelFetch.Stopped stoppedNow){if(reason[0]!=null)voiceFailed(id,reason[0],"netwerk weg");}
+        }catch(Download.Gestopt stoppedNow){if(reason[0]!=null)voiceFailed(id,reason[0],"netwerk weg");}
         catch(Throwable e){voiceFailed(id,why(e),e.getClass().getSimpleName());}
         finally{RUN.remove(id);STOP.remove(id);MainActivity.jsAll("onAiModels","");}
     }
@@ -252,10 +253,10 @@ public class ModelDownloadService extends Service {
     /** Een foutmelding in gewone taal (de echte staat in het logboek). Zuiver (getest). */
     static String why(Throwable e) {
         if (e instanceof OutOfMemoryError) return "Onvoldoende geheugen";
-        if (e instanceof ModelFetch.Fatal || e instanceof ModelFetch.Offline) return e.getMessage();
-        String m = String.valueOf(e.getMessage());
-        if (m.contains("ENOSPC") || m.toLowerCase(java.util.Locale.ROOT).contains("no space")) return "Te weinig opslag";
-        return "Downloaden mislukt; tik op Verder om het opnieuw te proberen";
+        if (Download.geenRuimte(e)) return Taal.T("Te weinig opslag");
+        if (e instanceof Download.Offline) return Taal.T("Geen verbinding; tik op Verder om door te gaan");
+        if (e instanceof Download.Fataal) return e.getMessage();
+        return Taal.T("Downloaden mislukt; tik op Verder om het opnieuw te proberen");
     }
 
     /** Zit de telefoon op een netwerk met een databundel (mobiel internet of een hotspot)? */

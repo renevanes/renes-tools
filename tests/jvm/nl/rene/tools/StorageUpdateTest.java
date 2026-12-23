@@ -1,7 +1,6 @@
 package nl.rene.tools;
 
 import nl.rene.kern.JsonFileStore;
-import nl.rene.kern.UpdateDownload;
 import nl.rene.kern.WebUpdateStore;
 
 import java.io.ByteArrayInputStream;
@@ -12,7 +11,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.security.MessageDigest;
 import java.util.Arrays;
 
 /** Fouten bij sluiten, onderbroken activatie, beschadigde opslag en begrensd downloaden. */
@@ -118,26 +116,9 @@ public final class StorageUpdateTest {
         JsonFileStore.writeCurrent(orphan, "{}", validator);
         check(!orphanTemp.exists() && JsonFileStore.read(orphan, validator).equals("{}"), "Verlopen gegevens uit een onderbroken eerste opslag worden opgeruimd");
     }
-    private static void download(File target) throws Exception {
-        byte[] bytes = new byte[2 * 1024 * 1024 + 3]; Arrays.fill(bytes, (byte) 7);
-        final long[] last = {0};
-        String hash = UpdateDownload.copy(new ByteArrayInputStream(bytes), target, bytes.length, bytes.length, (done, total) -> last[0] = done);
-        check(last[0] == bytes.length && target.length() == bytes.length, "Grotere download volledig gestreamd");
-        StringBuilder expected = new StringBuilder(); for (byte b : MessageDigest.getInstance("SHA-256").digest(bytes)) expected.append(String.format("%02x", b));
-        check(hash.equals(expected.toString()), "Streaminghash klopt");
-        for (long total : new long[]{bytes.length, 0}) {
-            try { UpdateDownload.copy(new ByteArrayInputStream(bytes), target, total, 100, (done, size) -> {}); throw new AssertionError("Te grote download geaccepteerd"); }
-            catch (IOException failure) { check(!target.exists(), "Te grote download verwijderd, ook zonder Content-Length"); }
-        }
-        try { UpdateDownload.copy(new ByteArrayInputStream(data("kort")), target, 100, 100, (done, size) -> {}); throw new AssertionError(); }
-        catch (IOException expectedFailure) { check(!target.exists(), "Afgebroken download verwijderd"); }
-        Source in = new Source(); in.failClose = true;
-        try { UpdateDownload.copy(in, target, 6, 100, (done, size) -> {}); throw new AssertionError("Sluitfout als geslaagde download"); }
-        catch (IOException expectedFailure) { check(!target.exists(), "Sluitfout wist de tijdelijke download"); }
-    }
     public static void main(String[] args) throws Exception {
         File tmp = Files.createTempDirectory("tools-opslag-").toFile();
-        try { copyFailures(); versions(new File(tmp, "web")); json(new File(tmp, "apparaten.json")); download(new File(tmp, "update.apk")); }
+        try { copyFailures(); versions(new File(tmp, "web")); json(new File(tmp, "apparaten.json")); }
         finally { erase(tmp); }
         System.out.println("Alle " + checks + " opslag- en updatecontroles geslaagd");
     }
