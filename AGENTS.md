@@ -2234,8 +2234,12 @@ interface `39c-bellen.js` (prefix `bel`), brug `bellenStaat`/`bellenZet`/`bellen
 - **Nooit een hapering**: Android 12+ zet spelers met USAGE_MEDIA en USAGE_GAME bij een oproep op stil, en een nieuw volume heft
   dat niet op. De spelers hebben daarom altijd `DoorBellen.GEBRUIK` (USAGE_UNKNOWN: zelfde volume en uitgang als media), ook als
   alles uit staat, zodat een schakelaar midden in een oproep werkt zonder de speler opnieuw te starten. Zet dat nooit terug naar
-  USAGE_MEDIA. De aanvraag van het geluid zelf (`AudioFocusRequest`) houdt USAGE_MEDIA; de radiowekker houdt USAGE_ALARM en volgt
+  USAGE_MEDIA. Wat overblijft: bij het opnemen zet Android zelf alle media een tel of twee op stil (gemeten in de Telefoontest,
+  API 35 en 36: `streamVolume`/`portVolume`); dat kan een app niet voorkomen, en het staat in de uitleg. De aanvraag van het geluid zelf (`AudioFocusRequest`) houdt USAGE_MEDIA; de radiowekker houdt USAGE_ALARM en volgt
   de keuzes niet.
+- **Volumeknoppen**: tijdens een oproep horen ze bij het gesprek; het fijne niveau blijft staan (`FijnVolume.bevroren`, `kijk`,
+  ontdooit vanzelf een seconde na het gesprek). Een stand die Android liet hangen (het geluid werd gewoon gegeven) telt niet als
+  oproep (`negeer`), en na een gesprek pakt de speler het geluid niet af van een andere app die intussen speelt.
 - **Volgen**: na het verlies van het geluid kijkt `Volg.stap` naar de stand van Android (`AudioManager.getMode`, en
   `TelecomManager.isInCall`). Mag het niet, dan pauzeren en daarna verder: even kwijt = Android geeft het geluid terug, helemaal
   kwijt = zelf opnieuw vragen (`POGINGEN`). Zonder teken van een oproep binnen `WACHT_MS` is het een andere app. Voor eigen geluid

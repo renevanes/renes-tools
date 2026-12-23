@@ -114,7 +114,7 @@ final class DoorBellen {
         void geenBel(boolean permanent);  // geen oproep: doen wat de speler altijd doet bij dit verlies
         boolean vraag();                  // het geluid vragen aan Android
         void volume();                    // het volume opnieuw zetten (factor veranderde)
-        void knoppen();                   // een oproep begint of is voorbij: de volumeknoppen opnieuw bekijken (FijnVolume)
+        void knoppen();                   // een oproep kan begonnen zijn: horen de volumeknoppen nu bij het gesprek (FijnVolume)?
     }
 
     /** Zuiver: de stand van het geluid van Android. Onbekende standen tellen als normaal. */
@@ -181,7 +181,10 @@ final class DoorBellen {
     private int pogingen;
     private long tochTot;
     private float factor = 1f;
-    private boolean oproep, eigenPauze;
+    /** Gepauzeerd voor eigen geluid van Tools, terwijl hij naast een andere app speelde. */
+    private boolean eigenPauze;
+    /** Android gaf het geluid terwijl deze stand er al was (een app liet hem hangen): telt niet als oproep tot hij verandert. */
+    private int negeer = NORMAAL;
     /** Wanneer afspelen niet mocht omdat er gebeld wordt (wandklok, 0 = niet): de interface vraagt dan of het toch moet. */
     volatile long geweigerd;
     private final Runnable tik = this::tik;
@@ -199,7 +202,7 @@ final class DoorBellen {
         volg = null; terugvragen = false; pogingen = 0; eigenPauze = false;
         h.removeCallbacks(tik);
         bijwerken();
-        knoppen(false);
+        doel.knoppen();
     }
 
     /** Helemaal gestopt: ook de vraag of het toch moet is voorbij. */
@@ -218,7 +221,7 @@ final class DoorBellen {
         boolean mag = keuze(c).start || t < tochTot;
         int s = nu();
         if (s == NORMAAL || !mag) {
-            if (doel.vraag()) { tochTot = 0; geweigerd = 0; los(); return true; }
+            if (doel.vraag()) { negeer = s; tochTot = 0; geweigerd = 0; los(); return true; }
             if (!mag) { if (s != NORMAAL) geweigerd = System.currentTimeMillis(); return false; } // alleen vragen als er echt gebeld wordt
         }
         tochTot = 0; geweigerd = 0;
@@ -229,7 +232,7 @@ final class DoorBellen {
         volg.laatst = s;
         terugvragen = false; pogingen = 0;
         bijwerken();
-        knoppen(s != NORMAAL);
+        doel.knoppen();
         straks();
         return true;
     }
@@ -249,7 +252,7 @@ final class DoorBellen {
         int r = volg.stap(s, t, k);
         if (r == GEEN_BEL) { los(); return NEE; }
         if (!volg.gepauzeerd) bijwerken(); // bij pauzeren pas daarna: anders klinkt hij vlak ervoor even hard
-        knoppen(s != NORMAAL);
+        doel.knoppen();
         straks();
         return volg.gepauzeerd ? PAUZE : SPEEL_DOOR;
     }
@@ -263,7 +266,7 @@ final class DoorBellen {
         if (volg == null) {
             if (nu() == NORMAAL) return false;
             volg = new Volg(true, SystemClock.elapsedRealtime());
-            volg.gepauzeerd = true;
+            volg.gepauzeerd = true; volg.belGezien = true;
         } else if (!volg.gepauzeerd || !volg.belGezien) return false;
         volg.permanent = true;
         straks();
@@ -296,17 +299,12 @@ final class DoorBellen {
         doel.volume();
     }
 
-    private void knoppen(boolean belt) {
-        if (belt == oproep) return;
-        oproep = belt;
-        doel.knoppen();
-    }
-
     private void tik() {
         Volg v = volg;
         if (v == null) return;
         int s = nu();
-        knoppen(s != NORMAAL);
+        doel.knoppen();
+        if (s != NORMAAL) eigenPauze = false;
         if (v.naast && s == NORMAAL && (eigenPauze || eigen())) { // naast een andere app: voor eigen geluid van Tools pauzeren
             if (!eigenPauze) { eigenPauze = true; v.gepauzeerd = true; doel.pauzeer(); }
             else if (!eigen()) { eigenPauze = false; v.gepauzeerd = false; doel.verder(); }
@@ -326,6 +324,7 @@ final class DoorBellen {
             case PAUZEER: doel.pauzeer(); bijwerken(); break;
             case VERDER: doel.verder(); break;
             case HERVAT:
+                if (doel.wacht() && am.isMusicActive()) { los(); doel.geenBel(true); return; } // intussen speelt een andere app: niet afpakken
                 if (doel.hervat()) { los(); return; }
                 if (++pogingen >= POGINGEN) { los(); doel.geenBel(true); return; }
                 break; // het geluid is nog niet vrij: straks opnieuw
@@ -355,7 +354,8 @@ final class DoorBellen {
         int s;
         try { s = stand(am.getMode()); } catch (Throwable t) { s = NORMAAL; }
         if (s == NORMAAL && inGesprekViaAndroid()) s = OVERGAAN; // een app die via Android belt, nog niet opgenomen
-        return s;
+        if (s != negeer) negeer = NORMAAL;
+        return negeer == NORMAAL ? s : NORMAAL;
     }
 
     private boolean inGesprekViaAndroid() {

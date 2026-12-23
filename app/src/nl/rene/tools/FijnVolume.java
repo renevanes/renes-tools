@@ -549,6 +549,10 @@ final class FijnVolume {
     private volatile boolean bezig;
     /** Er wordt gebeld: de volumeknoppen zijn van het gesprek, het fijne niveau van de speler blijft precies zoals het was. */
     private volatile boolean bevroren;
+    private long normaalSinds = -1;
+    private static final long DOOI_MS = 1000;
+    private final Runnable dooi = this::dooi;
+    private void dooi() { if (bevroren) vernieuw(); }
     private int min, gezet = -1;
     private volatile int k = (int) STANDAARD, max, niveau; // volatile: ook gelezen door de schuif in de speler (brug)
     private int druk = 1;
@@ -598,8 +602,13 @@ final class FijnVolume {
 
     void vernieuw() {
         magT = -1;
-        if (bezig && gekoppeld && actief && aan(app) && belt()) { bevroren = true; if (provider != null) lokaal(); return; }
-        bevroren = false;
+        if (bezig && gekoppeld && actief && aan(app) && blijftBevroren()) {
+            bevroren = true;
+            if (provider != null) lokaal();
+            h.removeCallbacks(dooi); h.postDelayed(dooi, DOOI_MS); // zelf kijken wanneer het gesprek voorbij is
+            return;
+        }
+        bevroren = false; normaalSinds = -1;
         if (!(gekoppeld && actief && aan(app) && mag())) { stop(); return; }
         start();
         if (!bezig) return;
@@ -610,6 +619,18 @@ final class FijnVolume {
             Knoppen p = new Knoppen(this, max * k, niveau);
             try { session.setPlaybackToRemote(p); provider = p; } catch (Throwable e) { remoteMislukt = true; }
         } else if (!wil && provider != null) lokaal();
+    }
+
+    /** Tijdens een oproep (de speler die het volgt, vraagt dit steeds): begint er een, dan meteen de knoppen loslaten. */
+    void kijk() { if (bezig && !bevroren && belt()) vernieuw(); }
+
+    /** Belt het, of is het net voorbij (Android schakelt dan nog terug naar de gewone uitgang)? */
+    private boolean blijftBevroren() {
+        if (belt()) { normaalSinds = -1; return true; }
+        if (!bevroren) return false;
+        long nu = android.os.SystemClock.uptimeMillis();
+        if (normaalSinds < 0) normaalSinds = nu;
+        return nu - normaalSinds < DOOI_MS;
     }
 
     private boolean belt() { try { return am.getMode() != AudioManager.MODE_NORMAL; } catch (Throwable e) { return false; } }
@@ -661,7 +682,7 @@ final class FijnVolume {
     private void stop() {
         if (kijker != null) { try { app.getContentResolver().unregisterContentObserver(kijker); } catch (Throwable ignored) { } kijker = null; }
         if (uitgangen != null) { try { am.unregisterAudioDeviceCallback(uitgangen); } catch (Throwable ignored) { } uitgangen = null; }
-        h.removeCallbacks(volgLater);
+        h.removeCallbacks(volgLater); h.removeCallbacks(dooi); normaalSinds = -1;
         if (provider != null) lokaal();
         bezig = false; bevroren = false;
         gezet = -1;
@@ -677,8 +698,10 @@ final class FijnVolume {
     }
 
     /** Is het volume ergens anders veranderd (ook: een ander apparaat)? Dan dat aanhouden, zonder eigen versterking. */
-    void volg() {
-        if (!bezig || bevroren) return; // tijdens een gesprek wisselt Android zelf van uitgang en stap: daarna nakijken
+    void volg() { if (!bevroren) volgNu(); } // tijdens een gesprek wisselt Android zelf van uitgang en stap: daarna nakijken
+
+    private void volgNu() {
+        if (!bezig) return;
         int idx = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (idx == gezet) return;
         gezet = idx; niveau = idx * k; zetGain(1f);
@@ -719,7 +742,7 @@ final class FijnVolume {
         if (r == 0) return;
         if (!bezig) { spoor('s', r, 'N'); return; }
         long nu = android.os.SystemClock.uptimeMillis();
-        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volg();
+        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volgNu();
         doeDruk('s', r, pct, mp);
     }
 
@@ -745,7 +768,7 @@ final class FijnVolume {
     void naar(int v, boolean meld) {
         if (!bezig) return;
         long nu = android.os.SystemClock.uptimeMillis();
-        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volg();
+        if (kijker == null || laatsteZet < 0 || nu - laatsteZet > 400) volgNu();
         naarNu(v, meld);
     }
 

@@ -490,7 +490,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         }
         @Override public boolean vraag() { return s.requestFocus(); }
         @Override public void volume() { s.applyVolume(); }
-        @Override public void knoppen() { if (s.fv != null) s.fv.vernieuw(); }
+        @Override public void knoppen() { if (s.fv != null) s.fv.kijk(); }
     }
 
     /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */
@@ -535,7 +535,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         int b = (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) && speelt && !alarm && bel != null
                 ? bel.verlies(change == AudioManager.AUDIOFOCUS_LOSS) : DoorBellen.NEE; // doorspelen bij bellen
         if (b == DoorBellen.SPEEL_DOOR) { nietZachter(); return; } // een oude "even zachter" is voorbij; er komt misschien geen GAIN meer
-        if (b == DoorBellen.PAUZE) { pausedByFocus = true; interrupt(); return; } // mag niet door tijdens deze oproep: onderbreken, daarna verder
+        if (b == DoorBellen.PAUZE) { pausedByFocus = true; interrupt(); nietZachter(); return; } // mag niet door tijdens deze oproep: onderbreken, daarna verder
         if (change == AudioManager.AUDIOFOCUS_LOSS) {
             if (!speelt && !alarm && bel != null && bel.blijftWachten()) return; // onderbroken voor een oproep: daarna gewoon verder
             pausedByFocus = false;
@@ -677,6 +677,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         }
         status = "error";
         error = msg;
+        belLos();
         if (alarm) { playRing(); return; } // geen internet: dan de gewone wekkertoon
         update();
         detach();
@@ -871,7 +872,6 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
 
     private void stopAll() {
         PodcastService.volumeVerslag(this);
-        if (bel != null) bel.stop();
         stopRing();
         releaseAlarmWl();
         alarm = false;
@@ -884,6 +884,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         h.removeCallbacksAndMessages(null);
         closeShift();
         release();
+        if (bel != null) bel.stop(); // na het loslaten: niet nog even op vol volume
         abandonFocus();
         status = "stopped";
         title = "";

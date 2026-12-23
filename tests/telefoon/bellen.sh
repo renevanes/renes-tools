@@ -76,7 +76,7 @@ stil = re.search(r'muted player piids[^\n]*:([^\n]*)', audio)
 stil = re.findall(r'\d+', stil.group(1)) if stil else []
 def reden(r):  # Android 13+: mutedState per speler (none = niet op stil); de woorden zeggen waarom
     x = re.search(r'mutedState:\s*([A-Za-z ]+)', r)
-    w = [y for y in (x.group(1).split() if x else []) if y not in ('none', 'u', 'spatializationState')]
+    w = [y for y in (x.group(1).split() if x else []) if y not in ('none', 'u', 'FormatInfo')]
     return '+'.join(w)
 gebruik = re.search(r'usage=(USAGE_\w+)', spelers[0]).group(1) if spelers and re.search(r'usage=(USAGE_\w+)', spelers[0]) else '-'
 waarom = (['oproep'] if set(piid) & set(stil) else []) + [x for x in map(reden, spelers) if x]

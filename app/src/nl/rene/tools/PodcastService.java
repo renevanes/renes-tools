@@ -503,7 +503,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         dur = e.optLong("dur") * 1000L;
         laadStukken(e);
         if (!foreground) startFg(); // eerst voorgrond: Android 15+ geeft anders geen audiofocus vanaf de achtergrond
-        if (!focusOk()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; releaseAutoWake(); releaseWifi(); update(); detach(); return; }
+        if (!focusOk()) { error = "Geluid is nu in gebruik (bijvoorbeeld door een gesprek)"; status = "error"; if (pauzeOp > 0) pauzeOp = System.currentTimeMillis(); releaseAutoWake(); releaseWifi(); update(); detach(); return; }
         status = "connecting";
         session.setActive(true);
         update();
@@ -718,7 +718,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         }
         @Override public boolean vraag() { return s.requestFocus(); }
         @Override public void volume() { s.setVolume(s.vol); }
-        @Override public void knoppen() { if (s.fv != null) s.fv.vernieuw(); }
+        @Override public void knoppen() { if (s.fv != null) s.fv.kijk(); }
     }
 
     /** Een keuze veranderde (DoorBellen.zet): meteen toepassen. */
@@ -1020,6 +1020,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         releaseAutoWake();
         status = "error";
         error = msg;
+        belLos();
         releaseWifi();
         abandonFocus();
         update();
@@ -1383,13 +1384,13 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     }
 
     private void stopAll() {
-        if (bel != null) bel.stop();
         if ("playing".equals(status)) PodcastZacht.speelde(this);
         volumeVerslag(this);
         saveNow();
         releaseAutoWake();
         h.removeCallbacksAndMessages(null);
         release(); prepared = false;
+        if (bel != null) bel.stop(); // na het loslaten: niet nog even op vol volume
         releaseWifi();
         abandonFocus();
         if (!"ended".equals(status)) status = "stopped";
