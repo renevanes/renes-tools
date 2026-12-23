@@ -2747,13 +2747,15 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   (`otpauth-migration://`); `voorstel` zoekt bij welke login een account hoort, Rene ziet dat eerst (`controle`). HOTP telt als
   overgeslagen. **Scannen**: `WachtwoordScanActivity` (niet geëxporteerd, FLAG_SECURE) met een eigen WebView die alleen
   `web/authenticator-scan.html` en jsQR uit de app laadt; de code gaat daarna naar de manager, nooit naar de gewone interface.
-  **Eigen herstelcodes** (`WachtwoordHerstel`, zuiver, `WachtwoordHerstelTest`): codes van 24 tekens (120 bits); elke code pakt
+  **Eigen herstelcodes** (`WachtwoordHerstel`, zuiver, `WachtwoordHerstelTest`): codes van 24 tekens (115 bits en een controleteken); elke code pakt
   dezelfde bestandssleutel uit (PBKDF2 + AES-256-GCM), de codes zelf worden nergens bewaard en gelden pas na Klaar. Het
-  herstelbestand is een gewone webpagina (`web/herstelbestand.html`, werkt zonder internet, `connect-src 'none'`) met de
+  herstelbestand is een gewone webpagina (`web/herstelbestand.html`, werkt zonder internet, `default-src 'none'`) met de
   versleutelde gegevens erin: alleen 2FA-sleutels, herstelcodes van websites en de namen erbij, geen wachtwoorden. Ander
   formaat = Java, de pagina en `tests/herstel/voorbeeld.json` samen, en oude bestanden blijven te openen. `WachtwoordHerstelMap`
-  zet het na elke wijziging in `Authenticator/herstelbestand.html` van de backup-map (keuze van Rene: vanzelf bijgewerkt), nooit
-  over een bestand van een ander heen (dat gaat opzij: `oudeNaam`); lukt het `MELD_NA` niet, dan een melding. De stand (`herstel…`)
+  zet het na elke wijziging in `Authenticator/herstelbestand.html` van de backup-map (keuze van Rene: vanzelf bijgewerkt), maar leest
+  eerst wat er staat: alleen het bestand dat deze installatie zelf schreef (`EIGEN`) of een bestand zonder iets wat de kluis niet heeft
+  (`WachtwoordHerstel.magWeg`) wordt vervangen, anders gaat het opzij (`opzij`, `oudeNaam`) en zegt het scherm dat. Na het terugzetten
+  van een backup telt het bestand niet meer als eigen (`naTerugzetten`). Het gaat alleen weg als Rene het uitzet (`UIT`). Lukt het `MELD_NA` niet, dan een melding. De stand (`herstel…`)
   is toestand van deze installatie. Logsoort `WACHTWOORDEN`, alleen aantallen en vaste woorden.
   Tests ook: `tests/ui/authenticator.test.js`, `authenticator-scan.test.js`, `herstelbestand.test.js` (het bestand in een echte
   browser) en `tests/telefoon/authenticator-test.sh` (de schermen in de emulator, met afbeeldingen in het artifact van de Play-controle).

@@ -130,7 +130,7 @@ public final class WachtwoordScanActivity extends Activity {
     void geladen() {
         if (geladen || isFinishing()) return;
         geladen = true;
-        if (getIntent().getBooleanExtra("foto", false)) { js("geenCamera();"); kiesFoto(); return; }
+        if (getIntent().getBooleanExtra("foto", false)) { js("wachtFoto();"); kiesFoto(); return; }
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { magCamera = true; js("camera();"); }
         else requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA);
     }

@@ -126,16 +126,18 @@ final class WachtwoordKluis {
     static final String GEBRUIKT = "✓ ";
     static final int MAX_CODES = 4096;
 
-    /** Herstelcodes netjes: per regel één, zonder lege regels of spaties eromheen. */
+    /** Herstelcodes netjes: per regel één, zonder lege regels of spaties eromheen; er blijft altijd ruimte om elke code af te vinken. */
     static String schoneCodes(String s) {
         StringBuilder b = new StringBuilder();
+        int ruimte = 0;
         for (String regel : (s == null ? "" : s).split("[\\r\\n]+")) {
             String t = regel.trim();
             boolean op = t.startsWith(GEBRUIKT.trim());
             if (op) t = t.substring(GEBRUIKT.trim().length()).trim();
             if (t.isEmpty()) continue;
             if (op) t = GEBRUIKT + t;
-            if (b.length() + t.length() + 1 > MAX_CODES) break;
+            if (!op) ruimte += GEBRUIKT.length();
+            if (b.length() + t.length() + 1 + ruimte > MAX_CODES) break;
             if (b.length() > 0) b.append('\n');
             b.append(t);
         }

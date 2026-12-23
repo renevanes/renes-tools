@@ -145,13 +145,15 @@ een code die je hier toevoegt staat ook bij die login, en andersom. Je voert dus
 1. Kies Herstelcodes maken en schrijf de codes op papier. Eén code is genoeg; je ziet ze alleen dan.
 2. Tools zet een versleuteld bestand `Authenticator/herstelbestand.html` in je backup-map en werkt het na elke wijziging
    vanzelf bij. Staat die map op de telefoon zelf, kies dan een map in de cloud of bewaar ook ergens anders een kopie.
-3. Ben je je telefoon kwijt, open het bestand dan op een computer in de browser (het werkt zonder internet) en typ een
+3. Ben je je telefoon kwijt, download het bestand dan op een computer en open het in de browser (het werkt zonder internet) en typ een
    herstelcode. Je ziet je codes en kunt ze als QR-code in een andere authenticator zetten. In Tools op een nieuwe telefoon
    kies je Herstelbestand openen.
 
 In het bestand staan je 2FA-sleutels, de herstelcodes van websites en de namen erbij, geen wachtwoorden. Zorg dat je zonder
 je telefoon bij je backup-map kunt: bewaar ook de herstelcodes van dat account op papier. Maak je nieuwe herstelcodes, dan
-gelden de oude niet meer voor het nieuwe bestand; oude kopieën blijven ermee te openen. Codes die met een teller werken
+gelden de oude niet meer voor het nieuwe bestand; oude kopieën blijven ermee te openen. Gooi de oude pas weg als Tools zegt dat het bestand is
+bijgewerkt. Staat er in de backup-map een herstelbestand met accounts die Tools niet kent (van een andere telefoon, of omdat je
+een oudere back-up terugzette), dan overschrijft Tools het niet maar zet het opzij en zegt dat bij Herstelcodes en herstelbestand. Codes die met een teller werken
 (HOTP) kan Tools niet.
 
 ## Privacy

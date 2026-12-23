@@ -127,7 +127,7 @@ public class WachtwoordHerstelTest {
         // Terugzetten op een nieuwe telefoon
         WachtwoordKluis nieuw = new WachtwoordKluis();
         JSONArray items = WachtwoordHerstel.open(terug, codes.get(4)).getJSONArray("items");
-        check(Arrays.equals(WachtwoordHerstel.terug(nieuw, items, 9000), new int[]{5, 0, 0}), "alles nieuw");
+        check(Arrays.equals(WachtwoordHerstel.terug(nieuw, items, 9000), new int[]{5, 0, 0, 0}), "alles nieuw");
         for (WachtwoordKluis.Item i : l.items) {
             if (i.totp.isEmpty() && i.codes.isEmpty()) continue;
             WachtwoordKluis.Item n = null;
@@ -135,11 +135,34 @@ public class WachtwoordHerstelTest {
             check(n != null && n.gebruiker.equals(i.gebruiker) && n.codes.equals(i.codes) && n.websites.equals(i.websites) && n.wachtwoord.isEmpty()
                     && (i.totp.equals(n.totp) || WachtwoordOtp.zelfde(i.totp, n.totp)), "terug: " + i.titel);
         }
-        check(Arrays.equals(WachtwoordHerstel.terug(nieuw, items, 9000), new int[]{0, 0, 5}) && nieuw.items.size() == 5, "nog een keer: niets dubbel");
+        check(Arrays.equals(WachtwoordHerstel.terug(nieuw, items, 9000), new int[]{0, 0, 5, 0}) && nieuw.items.size() == 5, "nog een keer: niets dubbel");
         // Een login zonder 2FA (uit Bitwarden) krijgt zijn sleutel terug in plaats van een dubbel item
         WachtwoordKluis half = new WachtwoordKluis();
         half.bewaar(item("Voorbeeldwinkel", "iemand+winkel@voorbeeld.test", "", ""), 1);
-        check(Arrays.equals(WachtwoordHerstel.terug(half, items, 9000), new int[]{4, 1, 0}) && !half.items.get(0).totp.isEmpty(), "aangevuld");
+        check(Arrays.equals(WachtwoordHerstel.terug(half, items, 9000), new int[]{4, 1, 0, 0}) && !half.items.get(0).totp.isEmpty(), "aangevuld");
+
+        // Vervangen mag alleen als er niets in het bestand staat wat de kluis niet heeft (een teruggezette oudere backup).
+        check(WachtwoordHerstel.magWeg(terug, staat, in), "zelfde inhoud mag weg");
+        WachtwoordKluis meer = WachtwoordKluis.lees(l.json());
+        meer.bewaar(item("Nieuwe dienst", "ik", "KRSXG5CTKRSXG5CT", ""), 9500);
+        check(WachtwoordHerstel.magWeg(terug, staat, WachtwoordHerstel.inhoud(meer)), "de kluis heeft meer: mag weg");
+        JSONObject nieuwer = WachtwoordHerstel.gegevens(staat, WachtwoordHerstel.inhoud(meer), 1_900_000_000_000L, r);
+        check(!WachtwoordHerstel.magWeg(nieuwer, staat, in), "het bestand heeft een sleutel die de kluis mist: blijft");
+        WachtwoordKluis gebruikt = WachtwoordKluis.lees(l.json()), minder = WachtwoordKluis.lees(l.json());
+        WachtwoordKluis.Item met = null;
+        for (WachtwoordKluis.Item i : l.items) if (WachtwoordKluis.codeRegels(i.codes).size() > 1) met = i;
+        check(met != null, "voorbeeld met codes van een website");
+        gebruikt.codeGebruikt(met.id, 0, !met.codes.startsWith(WachtwoordKluis.GEBRUIKT));
+        check(WachtwoordHerstel.magWeg(terug, staat, WachtwoordHerstel.inhoud(gebruikt)), "een afgevinkte code is dezelfde code");
+        minder.zetCodes(met.id, WachtwoordKluis.codeRegels(met.codes).get(0), 9600);
+        check(!WachtwoordHerstel.magWeg(terug, staat, WachtwoordHerstel.inhoud(minder)), "een code die de kluis mist: blijft");
+        JSONObject ander = WachtwoordHerstel.staat(WachtwoordHerstel.nieuweCodes(3, r), 1, r);
+        check(!WachtwoordHerstel.magWeg(terug, ander, in) && !WachtwoordHerstel.magWeg(null, staat, in) && !WachtwoordHerstel.magWeg(kapot, staat, in), "andere set, geen herstelbestand of beschadigd: blijft");
+        // Vol: zegt hoeveel er niet meer bij past
+        WachtwoordKluis vol = new WachtwoordKluis();
+        for (int i = 0; i < WachtwoordKluis.MAX_ITEMS - 2; i++) { WachtwoordKluis.Item y = item("Vol " + i, "", "", ""); y.id = "vol" + i; vol.items.add(y); }
+        int[] nv = WachtwoordHerstel.terug(vol, items, 9000);
+        check(Arrays.equals(nv, new int[]{2, 0, 0, 3}), "volle kluis " + Arrays.toString(nv));
 
         // Het vaste voorbeeld (ook voor de browsertest)
         File f = new File("tests/herstel/voorbeeld.json");

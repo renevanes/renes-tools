@@ -45,6 +45,7 @@ public class WachtwoordKluisTest {
         versies();
         instellingen();
         authenticatorLijst();
+        codesVol();
         weergave();
         authenticator();
         System.out.println("WachtwoordKluisTest OK");
@@ -723,6 +724,22 @@ public class WachtwoordKluisTest {
         k.maxVersies = 0;
         WachtwoordKluis.Item z = k.zoek(i.id).kopie(); z.wachtwoord = "x"; k.bewaar(z, 11);
         check(k.zoek(i.id).versies.isEmpty());
+    }
+
+    /** Zoveel codes als er passen: elke code moet daarna af te vinken zijn zonder dat er een wegvalt. */
+    static void codesVol() {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 2000; i++) b.append("code").append(i).append('\n');
+        WachtwoordKluis k = new WachtwoordKluis();
+        WachtwoordKluis.Item x = new WachtwoordKluis.Item();
+        x.titel = "Codes"; x.codes = WachtwoordKluis.schoneCodes(b.toString());
+        check(WachtwoordKluis.schoneCodes(x.codes).equals(x.codes), "nog een keer schoonmaken verandert niets");
+        k.bewaar(x, 1);
+        String id = k.items.get(0).id;
+        int n = WachtwoordKluis.codeRegels(x.codes).size();
+        check(n > 100, "veel codes");
+        for (int i = 0; i < n; i++) check(k.codeGebruikt(id, i, true), "afvinken");
+        check(WachtwoordKluis.codeRegels(k.zoek(id).codes).size() == n && WachtwoordKluis.codesOver(k.zoek(id).codes) == 0, "geen code weg");
     }
 
     /** De lijst van de Authenticator: alleen items met een sleutel, zoeken en de drie volgordes. */

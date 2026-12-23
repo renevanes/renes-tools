@@ -1,6 +1,7 @@
 package nl.rene.tools;
 
 import nl.rene.kern.LijstPagina;
+import nl.rene.kern.Doorwerken;
 import nl.rene.kern.Regio;
 
 import android.app.AlertDialog;
@@ -255,7 +256,7 @@ final class WachtwoordAuth {
         return rij;
     }
 
-    /** Kopieert de code; loopt hij bijna af, dan meteen de volgende (die neemt een website dan ook al aan). */
+    /** Kopieert de code van nu; loopt hij bijna af, dan zegt een melding hoe lang hij nog geldt. */
     private void kopieer(Totp.Sleutel k) {
         WachtwoordLijst.kopieer(a, a.stijl(), Totp.code(k, System.currentTimeMillis()), true);
         int s = Totp.over(k, System.currentTimeMillis());
@@ -287,8 +288,10 @@ final class WachtwoordAuth {
 
     private void weg(WachtwoordKluis.Item i) {
         new AlertDialog.Builder(a).setTitle(tr("2FA-sleutel weghalen?", "Remove the 2FA key?"))
-                .setMessage(tr("Zet eerst bij de website zelf tweestapsverificatie uit: zonder deze sleutel kom je er anders misschien niet meer in. Het item blijft in je Wachtwoordkluis; de sleutel staat nog bij de eerdere versies.",
-                        "First turn off two-step verification at the website itself: without this key you may not get in any more. The item stays in your Password vault; the key is still in the earlier versions."))
+                .setMessage(tr("Zet eerst bij de website zelf tweestapsverificatie uit: zonder deze sleutel kom je er anders misschien niet meer in. Het item blijft in je Wachtwoordkluis. ",
+                        "First turn off two-step verification at the website itself: without this key you may not get in any more. The item stays in your Password vault. ")
+                        + (a.kluis.maxVersies > 0 ? tr("De sleutel staat nog bij de eerdere versies.", "The key is still in the earlier versions.")
+                        : tr("Je bewaart geen eerdere versies: de sleutel is dan voorgoed weg.", "You do not keep earlier versions: the key is then gone for good.")))
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Weghalen", "Remove"), (d, w) -> {
                     if (!open()) return;
@@ -611,6 +614,7 @@ final class WachtwoordAuth {
         long vuil = s.getLong(WachtwoordHerstelMap.VUIL, 0);
         if ("map".equals(fout) || "toegang".equals(fout) || !fout.isEmpty() && System.currentTimeMillis() - vuil > 24 * 3600_000L)
             return tr("Je herstelbestand is niet bijgewerkt", "Your recovery file is not up to date");
+        if (!s.getString(WachtwoordHerstelMap.OPZIJ, "").isEmpty()) return tr("Er staat nog een ander herstelbestand in je backup-map", "There is another recovery file in your backup folder");
         if (s.getLong(WachtwoordHerstelMap.T, 0) > 0 && !WachtwoordHerstelMap.online(a) && s.getLong(WachtwoordHerstelMap.LOS, 0) == 0)
             return tr("Je herstelbestand staat alleen op deze telefoon", "Your recovery file is only on this phone");
         return "";
@@ -622,10 +626,14 @@ final class WachtwoordAuth {
         if (!melding.isEmpty()) a.label(p, melding, 15, a.ink).setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         boolean goed = WachtwoordHerstel.goedeStaat(a.kluis.herstel);
         boolean map = DoelMap.destUri(a) != null;
+        String opzij = prefs().getString(WachtwoordHerstelMap.OPZIJ, "");
         if (!goed) {
+            if (prefs().getLong(WachtwoordHerstelMap.T, 0) > 0 && !prefs().getBoolean(WachtwoordHerstelMap.UIT, false))
+                a.label(p, tr("Je herstelcodes staan niet meer in deze kluis, bijvoorbeeld na het terugzetten van een oudere back-up. Het herstelbestand in je backup-map is blijven staan, maar wordt niet meer bijgewerkt.",
+                        "Your recovery codes are no longer in this vault, for example after restoring an older backup. The recovery file in your backup folder is still there, but is no longer updated."), 14, a.sterkteKleur(0));
             a.label(p, tr("Met herstelcodes kom je bij je eenmalige codes als je telefoon weg of kapot is:", "With recovery codes you can get to your one-time codes if your phone is lost or broken:"), 15, a.ink);
-            a.label(p, tr("1. Je schrijft een paar herstelcodes op en bewaart ze thuis.\n2. Tools zet een versleuteld herstelbestand in je backup-map en houdt het vanzelf bij.\n3. Telefoon kwijt? Open dat bestand op elke computer in de browser en vul één herstelcode in. Internet is niet nodig.",
-                    "1. You write down a few recovery codes and keep them at home.\n2. Tools puts an encrypted recovery file in your backup folder and keeps it up to date.\n3. Phone lost? Open that file in the browser on any computer and enter one recovery code. No internet needed."), 15, a.ink);
+            a.label(p, tr("1. Je schrijft een paar herstelcodes op en bewaart ze thuis.\n2. Tools zet een versleuteld herstelbestand in je backup-map en houdt het vanzelf bij.\n3. Telefoon kwijt? Download dat bestand op een computer, open het in de browser en vul één herstelcode in.",
+                    "1. You write down a few recovery codes and keep them at home.\n2. Tools puts an encrypted recovery file in your backup folder and keeps it up to date.\n3. Phone lost? Download that file on a computer, open it in the browser and enter one recovery code."), 15, a.ink);
             a.label(p, tr("In het bestand staan alleen je 2FA-sleutels, de herstelcodes van websites, en de namen erbij. Geen wachtwoorden.",
                     "The file only holds your 2FA keys, the recovery codes from websites, and their names. No passwords."), 14, a.muted);
             if (!map) a.label(p, tr("Er is nog geen backup-map. Kies er bij voorkeur een in Google Drive, OneDrive of Nextcloud: een map op deze telefoon ben je ook kwijt.",
@@ -643,6 +651,8 @@ final class WachtwoordAuth {
                 : tr("Bijgewerkt ", "Updated ") + Regio.fmt(a, "dd-MM-yyyy HH:mm", t) + (vuil > 0 ? tr(", er zijn nieuwere wijzigingen", ", there are newer changes") : ""), 16);
         if (t == 0 || vuil > 0) st.setTextColor(a.sterkteKleur(2));
         a.label(c, WachtwoordHerstelMap.DIR + "/" + WachtwoordHerstelMap.NAAM, 13, a.muted);
+        if (WachtwoordHerstelMap.vorigeSet(a, a.kluis.herstel)) a.label(c, tr("Dit bestand gaat nog open met je vorige herstelcodes. Gooi die niet weg voordat het is bijgewerkt.",
+                "This file still opens with your previous recovery codes. Do not throw those away until it has been updated."), 14, a.sterkteKleur(0));
         if (!waarom.isEmpty()) a.label(c, waarom, 14, a.sterkteKleur(0));
         else if (!WachtwoordHerstelMap.online(a)) a.label(c, los > 0 ? tr("Je backup-map staat op deze telefoon. Je bewaarde ook een kopie ergens anders op ", "Your backup folder is on this phone. You also saved a copy elsewhere on ") + a.datum(los) + "."
                 : tr("Je backup-map staat op deze telefoon: ben je die kwijt, dan is het bestand ook weg. Kies een map in de cloud of bewaar ook ergens anders een kopie.",
@@ -650,7 +660,8 @@ final class WachtwoordAuth {
         else a.label(c, tr("Zorg dat je zonder deze telefoon bij die map kunt: bewaar ook de herstelcodes van dat account op papier.",
                 "Make sure you can reach that folder without this phone: keep the recovery codes of that account on paper too."), 14, a.muted);
         if (!map || !waarom.isEmpty()) a.naarRij(c, tr("Backup-map kiezen", "Choose backup folder"), map ? tr("De map opnieuw kiezen", "Choose the folder again") : tr("Nog geen map", "No folder yet"), this::kiesMap);
-        a.naarRij(c, tr("Nu bijwerken", "Update now"), tr("Gaat vanzelf na elke wijziging", "Happens by itself after every change"), this::nuBijwerken);
+        if (!opzij.isEmpty()) a.naarRij(c, tr("Ander herstelbestand gevonden", "Another recovery file found"), WachtwoordLijst.kort(opzij, 120), () -> anderBestand(opzij));
+        a.naarRij(c, tr("Nu bijwerken", "Update now"), tr("Gaat vanzelf na elke wijziging", "Happens by itself after every change"), () -> nuBijwerken(null));
         a.naarRij(c, tr("Ook ergens anders bewaren", "Save a copy elsewhere"), los == 0 ? tr("Bijvoorbeeld op een USB-stick", "For example on a USB stick") : tr("Laatst op ", "Last on ") + a.datum(los), this::bewaarElders);
         c = a.kaart(p, tr("Herstelcodes", "Recovery codes"));
         int n = WachtwoordHerstel.aantal(a.kluis.herstel);
@@ -658,6 +669,16 @@ final class WachtwoordAuth {
         a.naarRij(c, tr("Nieuwe codes maken", "Create new codes"), tr("De oude gelden dan niet meer voor het nieuwe bestand", "The old ones no longer work for the new file"), this::maakCodes);
         a.naarRij(c, tr("Herstelbestand openen", "Open a recovery file"), tr("Accounts uit een bestand terugzetten", "Restore accounts from a file"), this::kiesHerstelbestand);
         a.naarRij(c, tr("Uitzetten", "Turn off"), tr("Codes ongeldig maken en het bestand weghalen", "Invalidate the codes and remove the file"), this::zetUit);
+    }
+
+    /** Er stond een herstelbestand met iets wat deze kluis niet heeft: openen, of laten staan. */
+    private void anderBestand(String naam) {
+        new AlertDialog.Builder(a).setTitle(tr("Ander herstelbestand", "Another recovery file"))
+                .setMessage(tr("In je backup-map stond een herstelbestand met accounts die niet in deze kluis staan, of van een andere telefoon. Tools heeft het bewaard als \"",
+                        "Your backup folder held a recovery file with accounts that are not in this vault, or from another phone. Tools kept it as \"") + naam
+                        + tr("\". Open het met een van de herstelcodes die erbij horen om die accounts toe te voegen.", "\". Open it with one of its recovery codes to add those accounts."))
+                .setNegativeButton(tr("Niet nodig", "Not needed"), (d, w) -> { prefs().edit().remove(WachtwoordHerstelMap.OPZIJ).apply(); herstel(""); })
+                .setPositiveButton(tr("Openen", "Open"), (d, w) -> { if (open()) kiesHerstelbestand(); }).show();
     }
 
     /** Nieuwe codes op het scherm; pas na bevestigen gelden ze (en vervalt de oude set). */
@@ -687,8 +708,8 @@ final class WachtwoordAuth {
         klaar.setEnabled(false); klaar.setAlpha(0.5f);
         v.setOnCheckedChangeListener((b, aan) -> { klaar.setEnabled(aan); klaar.setAlpha(aan ? 1f : 0.5f); });
         a.label(p, a.kluis.herstel == null ? tr("De codes gelden pas als je op Klaar tikt.", "The codes only count once you tap Done.")
-                : tr("Pas als je op Klaar tikt gelden deze codes en vervallen de vorige. Oude kopieën van het bestand blijven te openen met de oude codes.",
-                "Only when you tap Done do these codes count and the previous ones expire. Old copies of the file can still be opened with the old codes."), 13, a.muted);
+                : tr("Pas als je op Klaar tikt gelden deze codes. Gooi de vorige pas weg als Tools zegt dat je herstelbestand is bijgewerkt; oude kopieën blijven ermee te openen.",
+                "Only when you tap Done do these codes count. Throw the previous ones away only once Tools says your recovery file is up to date; old copies can still be opened with them."), 13, a.muted);
     }
 
     private void nietBewaard() {
@@ -709,28 +730,41 @@ final class WachtwoordAuth {
             catch (Exception e) { throw new IllegalStateException(e.getClass().getSimpleName()); }
             a.h.post(() -> {
                 if (scherm != nr || !open()) return;
+                final JSONObject vorige = a.kluis.herstel;
                 a.kluis.herstel = s;
+                prefs().edit().remove(WachtwoordHerstelMap.UIT).apply();
                 a.opslaan();
                 App.log(app(), "WACHTWOORDEN", "herstelcodes: " + codes.size() + " gemaakt");
-                nuBijwerken();
+                nuBijwerken(() -> {
+                    a.kluis.herstel = vorige;
+                    a.opslaan();
+                    herstel(tr("De nieuwe herstelcodes gelden niet: je kluis kon niet worden bewaard. Gooi ze weg en houd je vorige codes.",
+                            "The new recovery codes do not count: your vault could not be saved. Throw them away and keep your previous codes."));
+                });
             });
         }, () -> a.h.post(() -> { if (scherm == nr) herstel(tr("Dat is niet gelukt. Probeer het opnieuw.", "That did not work. Try again.")); })), "herstelcodes").start();
     }
 
-    /** Schrijft het herstelbestand nu en toont daarna de stand. */
-    private void nuBijwerken() {
+    /** Schrijft het herstelbestand nu en toont daarna de stand; {@code nietBewaard} = de kluis zelf kwam niet op schijf. */
+    private void nuBijwerken(Runnable nietBewaard) {
         if (!open()) return;
         LinearLayout p = a.instScherm(tr("Telefoon kwijt", "Phone lost"), () -> a.lijst(""));
         a.label(p, tr("Het herstelbestand wordt bewaard…", "Saving the recovery file…"), 16, a.ink);
         final int nr = scherm;
         final Context app = app();
-        new Thread(nl.rene.kern.Doorwerken.door("herstelbestand", () -> {
+        final String zout = a.kluis.herstel == null ? null : a.kluis.herstel.optString("zout");
+        new Thread(Doorwerken.door("herstelbestand", () -> {
             // Eerst moet de nieuwste kluis op schijf staan.
-            for (int i = 0; i < 100 && a.bewaart(); i++) try { Thread.sleep(100); } catch (InterruptedException e) { break; }
-            boolean ok = false;
-            try { ok = WachtwoordHerstelMap.bijwerken(app, true); } catch (Throwable e) { App.log(app, "WACHTWOORDEN", "herstelbestand: niet gelukt (" + e.getClass().getSimpleName() + ")"); }
-            final boolean goed = ok;
-            a.h.post(() -> { if (scherm == nr) herstel(goed ? tr("Je herstelbestand is van nu.", "Your recovery file is up to date.") : ""); });
+            for (int i = 0; i < 300 && a.bewaart(); i++) try { Thread.sleep(100); } catch (InterruptedException e) { break; }
+            int uit = WachtwoordHerstelMap.MISLUKT;
+            try { uit = WachtwoordHerstelMap.bijwerken(app, true, zout); } catch (Throwable e) { App.log(app, "WACHTWOORDEN", "herstelbestand: niet gelukt (" + e.getClass().getSimpleName() + ")"); }
+            final int u = uit;
+            a.h.post(() -> {
+                if (u == WachtwoordHerstelMap.NIET_BEWAARD && nietBewaard != null && a.nogOpen()) { nietBewaard.run(); return; }
+                if (scherm != nr) return;
+                herstel(u == WachtwoordHerstelMap.GOED ? tr("Je herstelbestand is van nu.", "Your recovery file is up to date.")
+                        : u == WachtwoordHerstelMap.NIET_BEWAARD ? tr("Je kluis is nog niet bewaard; het herstelbestand is niet bijgewerkt.", "Your vault has not been saved yet; the recovery file was not updated.") : "");
+            });
         }), "herstelbestand-nu").start();
     }
 
@@ -769,12 +803,13 @@ final class WachtwoordAuth {
 
     private void zetUit() {
         new AlertDialog.Builder(a).setTitle(tr("Herstelcodes uitzetten?", "Turn off recovery codes?"))
-                .setMessage(tr("Tools haalt het herstelbestand uit je backup-map en houdt het niet meer bij. Kopieën die je zelf ergens anders bewaarde blijven bestaan.",
-                        "Tools removes the recovery file from your backup folder and no longer updates it. Copies you saved elsewhere remain."))
+                .setMessage(tr("Tools haalt het herstelbestand uit je backup-map en houdt het niet meer bij. Kopieën die je zelf ergens anders bewaarde of die in een eerdere backup-map staan, blijven bestaan.",
+                        "Tools removes the recovery file from your backup folder and no longer updates it. Copies you saved elsewhere or that are in an earlier backup folder remain."))
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Uitzetten", "Turn off"), (d, w) -> {
                     if (!open()) return;
                     a.kluis.herstel = null;
+                    prefs().edit().putBoolean(WachtwoordHerstelMap.UIT, true).commit();
                     a.opslaan();
                     App.log(app(), "WACHTWOORDEN", "herstelcodes: uitgezet");
                     a.lijst(tr("Herstelcodes staan uit.", "Recovery codes are off."));
@@ -788,7 +823,7 @@ final class WachtwoordAuth {
             if (x.getData() == null) return;
             String fout = DoelMap.kies(a, x.getData());
             if (!fout.isEmpty()) { herstel(nl.rene.kern.Taal.tx(a, fout)); return; }
-            if (a.kluis.herstel == null) herstel(tr("Backup-map gekozen.", "Backup folder chosen.")); else nuBijwerken();
+            if (a.kluis.herstel == null) herstel(tr("Backup-map gekozen.", "Backup folder chosen.")); else nuBijwerken(null);
         });
     }
 
@@ -802,7 +837,7 @@ final class WachtwoordAuth {
             try { inhoud = WachtwoordHerstel.inhoud(a.kluis); } catch (Exception e) { herstel(tr("Bewaren lukte niet.", "Saving failed.")); return; }
             final Context app = app();
             final int nr = scherm;
-            new Thread(nl.rene.kern.Doorwerken.door("herstelbestand", () -> {
+            new Thread(Doorwerken.door("herstelbestand", () -> {
                 boolean ok = false;
                 try (OutputStream o = app.getContentResolver().openOutputStream(u, "wt")) {
                     if (o != null) { o.write(WachtwoordHerstelMap.pagina(app, s, inhoud, System.currentTimeMillis()).getBytes(StandardCharsets.UTF_8)); o.flush(); ok = true; }
@@ -867,8 +902,10 @@ final class WachtwoordAuth {
                     if (o == null) { m.setText(tr("Deze code past niet bij dit bestand, of het bestand is beschadigd.", "This code does not fit this file, or the file is damaged.")); return; }
                     int[] n = WachtwoordHerstel.terug(a.kluis, o.optJSONArray("items"), System.currentTimeMillis());
                     if (n[0] + n[1] > 0) a.opslaan();
+                    if (n[3] == 0) prefs().edit().remove(WachtwoordHerstelMap.OPZIJ).apply();
                     App.log(app(), "WACHTWOORDEN", "herstelbestand teruggezet: " + n[0] + " nieuw, " + n[1] + " aangevuld, " + n[2] + " al aanwezig");
-                    a.lijst(n[0] + tr(" accounts teruggezet, ", " accounts restored, ") + n[1] + tr(" aangevuld, ", " completed, ") + n[2] + tr(" stonden er al.", " were already there."));
+                    a.lijst(n[0] + tr(" accounts teruggezet, ", " accounts restored, ") + n[1] + tr(" aangevuld, ", " completed, ") + n[2] + tr(" stonden er al.", " were already there.")
+                            + (n[3] > 0 ? " " + n[3] + tr(" pasten er niet meer bij: je kluis is vol.", " did not fit: your vault is full.") : ""));
                 });
             }, () -> a.h.post(() -> { if (scherm == nr) m.setText(tr("Dat is niet gelukt. Probeer het opnieuw.", "That did not work. Try again.")); })), "herstelbestand-open").start();
         });

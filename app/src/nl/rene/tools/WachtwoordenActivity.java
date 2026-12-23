@@ -302,6 +302,12 @@ public final class WachtwoordenActivity extends Activity {
                 WachtwoordInstellingen.lees(this, WachtwoordInstellingen.EVEN_WEG));
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        // Het afdrukvenster kan doorzichtig zijn: dan is dit venster niet gestopt en komt er geen onRestart.
+        if (afdrukken) { afdrukken = false; terugVanKiezer(null); }
+    }
+
     @Override protected void onRestart() {
         super.onRestart();
         if (afdrukken) { afdrukken = false; terugVanKiezer(null); return; } // afdrukken geeft geen uitkomst terug
@@ -419,6 +425,7 @@ public final class WachtwoordenActivity extends Activity {
         h.removeCallbacksAndMessages(null);
         verberg();
         kluis = null;
+        WachtwoordScanActivity.neem(); // een gescande code die niemand meer ophaalt
         exportRoot = null;
         exportWacht = null;
         naOpnieuw = null; naKiezer = null;
@@ -1951,7 +1958,9 @@ public final class WachtwoordenActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle(tr("Alles uit ", "Remove everything from ") + bronNaam(bron) + tr(" weghalen?", "?"))
                 .setMessage(n + tr(" items gaan naar de prullenbak, ook wat je aanpaste. Bijwerken haalt ze opnieuw uit ",
-                        " items go to the bin, including what you edited. Updating brings them back from ") + bronNaam(bron) + ".")
+                        " items go to the bin, including what you edited. Updating brings them back from ") + bronNaam(bron)
+                        + tr(", maar zonder de 2FA-sleutels en herstelcodes die je er zelf bij zette. Die staan dan alleen nog in de prullenbak en niet meer in je herstelbestand.",
+                        ", but without the 2FA keys and recovery codes you added yourself. Those are then only in the bin and no longer in your recovery file."))
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)
                 .setPositiveButton(tr("Weghalen", "Remove"), (d, w) -> {
                     if (!nogOpen()) { finish(); return; }

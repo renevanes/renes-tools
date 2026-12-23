@@ -224,13 +224,53 @@ final class WachtwoordHerstel {
     }
 
     /**
+     * Mag dit herstelbestand vervangen worden? Alleen als het bij dezelfde set codes hoort en er niets in staat wat er nu
+     * niet in komt: na het terugzetten van een oudere backup kan het bestand nieuwer zijn dan de kluis.
+     */
+    static boolean magWeg(JSONObject gegevens, JSONObject staat, JSONArray inhoud) {
+        if (gegevens == null || nieuwer(gegevens) || !staat.optString("zout").equals(gegevens.optString("zout"))) return false;
+        byte[] k = WachtwoordOtp.base64(staat.optString("sleutel")), p = open(k, gegevens.optJSONObject("inhoud"), AAD_INHOUD);
+        Arrays.fill(k, (byte) 0);
+        if (p == null) return false;
+        try { return bevat(inhoud, new JSONObject(new String(p, StandardCharsets.UTF_8)).getJSONArray("items")); }
+        catch (JSONException e) { return false; }
+        finally { Arrays.fill(p, (byte) 0); }
+    }
+
+    /** Staat elke 2FA-sleutel en elke herstelcode uit {@code oud} ook in {@code nu}? */
+    private static boolean bevat(JSONArray nu, JSONArray oud) {
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        for (int i = 0; i < nu.length(); i++) codes.addAll(kaal(nu.optJSONObject(i)));
+        for (int i = 0; i < oud.length(); i++) {
+            JSONObject o = oud.optJSONObject(i);
+            if (o == null) return false;
+            if (!codes.containsAll(kaal(o))) return false;
+            String otp = o.optString("otp"), ruw = o.optString("ruw");
+            boolean er = otp.isEmpty() && ruw.isEmpty();
+            for (int j = 0; j < nu.length() && !er; j++) {
+                JSONObject n = nu.optJSONObject(j);
+                er = otp.isEmpty() ? ruw.equals(n.optString("ruw")) : WachtwoordOtp.zelfde(otp, n.optString("otp"));
+            }
+            if (!er) return false;
+        }
+        return true;
+    }
+
+    /** De herstelcodes van een item, zonder het teken voor gebruikt. */
+    private static List<String> kaal(JSONObject o) {
+        List<String> uit = new ArrayList<>();
+        for (String r : WachtwoordKluis.codeRegels(o.optString("codes"))) uit.add(r.startsWith(WachtwoordKluis.GEBRUIKT) ? r.substring(WachtwoordKluis.GEBRUIKT.length()) : r);
+        return uit;
+    }
+
+    /**
      * Zet de inhoud van een herstelbestand terug: een sleutel die er al is blijft zoals hij is (alleen ontbrekende
      * herstelcodes komen erbij), de rest wordt een nieuw item of komt bij het login waar het bij hoort. Geeft
-     * {nieuw, aangevuld, al aanwezig}.
+     * {nieuw, aangevuld, al aanwezig, past er niet meer bij}.
      */
     static int[] terug(WachtwoordKluis k, JSONArray items, long nu) {
-        int[] n = new int[3];
-        for (int x = 0; x < items.length() && x < WachtwoordKluis.MAX_ITEMS; x++) {
+        int[] n = new int[4];
+        for (int x = 0; x < items.length(); x++) {
             JSONObject o = items.optJSONObject(x);
             if (o == null) continue;
             WachtwoordOtp.Account a = new WachtwoordOtp.Account();
@@ -256,7 +296,7 @@ final class WachtwoordHerstel {
                 if (WachtwoordKluis.gelijk(er, i)) n[2]++; else { k.bewaar(i, nu); n[1]++; }
                 continue;
             }
-            if (k.items.size() >= WachtwoordKluis.MAX_ITEMS) break;
+            if (k.items.size() >= WachtwoordKluis.MAX_ITEMS) { n[3]++; continue; }
             WachtwoordKluis.Item i = new WachtwoordKluis.Item();
             i.titel = a.naam; i.gebruiker = a.gebruiker; i.totp = a.totp; i.codes = codes;
             JSONArray w = o.optJSONArray("sites");

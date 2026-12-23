@@ -72,6 +72,7 @@ function camera(){
     klok = setInterval(kijk, 250);
   }).catch(geenCamera);
 }
+function wachtFoto(){ $('kader').hidden = true; meld(tr('Kies een foto met de QR-code.', 'Choose a photo with the QR code.')); }
 function geenCamera(){ $('kader').hidden = true; meld(tr('De camera is niet beschikbaar. Kies hierboven een foto met de QR-code.', 'The camera is not available. Choose a photo with the QR code above.')); }
 function stop(){
   clearInterval(klok); klok = 0;

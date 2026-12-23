@@ -125,7 +125,7 @@ final class AppData {
         k.put("spotify", set("refresh")); // versleuteld met de sleutel van de telefoon: gaat via geheim/waarden.json
         k.put("avondmodus", set("aan", "sinds", "volVoor", "volGezet", "volSchaal")); // aan/uit en het volume van dit moment (Avondmodus); de herhaalkeuze gaat mee
         k.put("helderheid", set("toegepast", "gezet", "oudModus", "oudWaarde", "proefModus", "proefWaarde", "proefDoel", "uitSinds", "gepland", "vorigeKijk", "slaapBij", "terugNu")); // wat er deze avond met het scherm gebeurde (Helderheid)
-        k.put("wachtwoorden", set("herstelT", "herstelVinger", "herstelMap", "herstelFout", "herstelVuil", "herstelMeld", "herstelGrootte", "herstelLos")); // waar en wanneer het herstelbestand van de Authenticator het laatst bewaard is: na terugzetten opnieuw schrijven
+        k.put("wachtwoorden", set("herstelT", "herstelVinger", "herstelMap", "herstelFout", "herstelVuil", "herstelMeld", "herstelLos", "herstelEigen", "herstelSet", "herstelOpzij", "herstelUit")); // waar en wanneer het herstelbestand van de Authenticator het laatst bewaard is: na terugzetten opnieuw schrijven
         KEY_SKIP = Collections.unmodifiableMap(k);
         Map<String, List<String>> p = new HashMap<>();
         p.put("voorlezen", Arrays.asList("download_", "error_"));

@@ -127,7 +127,9 @@ public final class AuthDeviceTest extends Instrumentation {
             Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888);
             d.draw(new Canvas(b));
             try (FileOutputStream o = new FileOutputStream(new File(uit, naam + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
-            b.recycle();
+            Bitmap k = Bitmap.createScaledBitmap(b, b.getWidth() / 3, b.getHeight() / 3, true);
+            try (FileOutputStream o = new FileOutputStream(new File(uit, naam + ".klein.jpg"))) { k.compress(Bitmap.CompressFormat.JPEG, 55, o); }
+            k.recycle(); b.recycle();
             ScrollView s = (ScrollView) vind(d, null, ScrollView.class);
             if (s != null && s.getChildCount() > 0 && !naam.equals("fout") && !naam.startsWith("pagina"))
                 check(s.getChildAt(0).getHeight() <= s.getHeight() * 3 / 2, "te lang scherm: " + naam + " (" + s.getChildAt(0).getHeight() + " in " + s.getHeight() + ")");
@@ -237,7 +239,7 @@ public final class AuthDeviceTest extends Instrumentation {
         tik("Herstelcodes maken");
         List<?> codes = (List<?>) veld(auth, "nieuw");
         check(codes != null && codes.size() == 5, "vijf nieuwe codes");
-        check(!vind("Klaar", android.widget.Button.class).isEnabled() && a.kluis.herstel == null, "nog niet geldig");
+        op(() -> check(!vind("Klaar", android.widget.Button.class).isEnabled() && a.kluis.herstel == null, "nog niet geldig"));
         beeld("10-herstelcodes");
         final String code = String.valueOf(codes.get(1));
         op(() -> ((CheckBox) vind("op papier", CheckBox.class)).setChecked(true));
@@ -262,6 +264,13 @@ public final class AuthDeviceTest extends Instrumentation {
         check(WachtwoordHerstel.terug(leeg, open.getJSONArray("items"), 1)[0] == 3, "drie accounts terug");
         op(() -> doe("vraagCode", WachtwoordHerstel.uitPagina(html)));
         beeld("13-herstelbestand-openen");
+
+        // Een ander bestand gevonden, en een bestand dat nog bij de vorige codes hoort.
+        op(() -> { WachtwoordInstellingen.prefs(c).edit().putString(WachtwoordHerstelMap.OPZIJ, "herstelbestand ouder 2026-12-23.html")
+                .putString(WachtwoordHerstelMap.SET, "vorige").commit(); auth.herstel(""); });
+        check(tekst().contains("vorige herstelcodes") && tekst().contains("Ander herstelbestand gevonden"), "waarschuwt voor het andere bestand");
+        beeld("13b-herstel-letop");
+        op(() -> WachtwoordInstellingen.prefs(c).edit().remove(WachtwoordHerstelMap.OPZIJ).remove(WachtwoordHerstelMap.SET).commit());
 
         // Overige schermen.
         op(() -> doe("overzetten"));

@@ -38,6 +38,11 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb logcat -c || true
 timeout 420 adb shell am instrument -w "$DOEL.authtest/nl.rene.tools.AuthDeviceTest" | tee "$B/result.txt" || true
 timeout 60 adb pull "/sdcard/Android/data/$DOEL/files/authenticator/." "$B/schermen/" >/dev/null 2>&1 || echo 'Schermen ophalen lukte niet'
+# Klein ook in het log: een cloudsessie kan het artifact niet altijd ophalen (bekijken: elke regel is naam en base64).
+echo '::group::Schermen (verkleind, base64)'
+for f in "$B"/schermen/*.klein.jpg; do [ -f "$f" ] && echo "SCHERM $(basename "$f") $(base64 -w0 "$f")"; done
+echo '::endgroup::'
+rm -f "$B"/schermen/*.klein.jpg
 adb logcat -d -t 2000 'AndroidRuntime:E' 'chromium:W' '*:S' > "$B/logcat.txt" 2>/dev/null || true
 grep -q 'authenticator=ok' "$B/result.txt"
 echo 'Authenticator: ontgrendelen, schermen, importeren, herstelcodes, herstelbestand en scanner gecontroleerd'
