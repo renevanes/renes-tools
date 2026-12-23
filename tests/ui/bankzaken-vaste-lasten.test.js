@@ -15,13 +15,13 @@ const { chromium } = require('playwright');
       const s = (l, zelden, pct) => { const r = bkStap(l, 1, !!zelden, pct || 3); return r && [r.i, r.van, r.naar]; };
       return { gewoon: s([1399, 1399, 1399, 1599, 1599]), eenNa: s([1399, 1399, 1399, 1399, 1599]), teKort: s([1399, 1399, 1599]), eenmalig: s([8950, 8950, 8950, 8950, 24000]),
         terug: s([1399, 1399, 1599, 1399, 1399]), cent: s([1000, 1000, 1000, 1040, 1040]), klein: s([50000, 50000, 50000, 51000, 51000]), kleinWel: s([50000, 50000, 50000, 51000, 51000], false, 1),
-        wisselt: s([4000, 5200, 4100, 5300, 4300, 5600, 5700]), tweemaal: s([1000, 1000, 1200, 1200, 1400, 1400]), jaar: s([6000, 6900], true), toeval: s([2000, 9000, 30000], true), los: s([2000, 9000, 30000, 31000], true), eersteAnders: s([2000, 9000, 9100], true), water: s([4800, 4100, 5500], true), waterVast: s([4800, 4850, 5500], true),
+        wisselt: s([4000, 5200, 4100, 5300, 4300, 5600, 5700]), tweemaal: s([1000, 1000, 1200, 1200, 1400, 1400]), jaar: s([6000, 6900], true), toeval: s([2000, 9000, 30000], true), los: s([2000, 9000, 30000, 31000], true), eersteAnders: s([2000, 9000, 9100], true), water: s([4800, 4100, 5500], true), waterVast: s([4800, 4850, 5500], true), elkJaar: s([10000, 10600, 11200], true),
         kort: s([10000, 10000, 10000, 10000, 10000, 10000, 12500, 12500, 12500, 14000, 14000]),
         tegoed: bkStap([1399, 1399, 1399, 1399, 1399, 900], -1, false, 1, 10), gelijk: s([1, 1, 1, 1]),
         omlaag: (r => r && [r.i, r.van, r.naar])(bkStap([2500, 2500, 2500, 1500, 1500], -1, false, 3)) };
     });
     const verwacht = { gewoon: [3, 1399, 1599], eenNa: [4, 1399, 1599], teKort: null, eenmalig: null, terug: null, cent: null, klein: null, kleinWel: [3, 50000, 51000],
-      wisselt: null, tweemaal: [4, 1200, 1400], jaar: [1, 6000, 6900], toeval: null, los: null, eersteAnders: null, water: null, waterVast: [2, 4850, 5500], kort: [9, 12500, 14000], tegoed: null, gelijk: null, omlaag: [3, 2500, 1500] };
+      wisselt: null, tweemaal: [4, 1200, 1400], jaar: [1, 6000, 6900], toeval: null, los: null, eersteAnders: null, water: null, waterVast: [2, 4850, 5500], elkJaar: [2, 10600, 11200], kort: [9, 12500, 14000], tegoed: null, gelijk: null, omlaag: [3, 2500, 1500] };
     for (const k of Object.keys(verwacht)) ok(JSON.stringify(stap[k]) === JSON.stringify(verwacht[k]), 'stap ' + k + ': ' + JSON.stringify(stap[k]));
 
     // Afschriften van twee jaar

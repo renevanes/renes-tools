@@ -146,7 +146,7 @@ tijd en de versie van de app in de map `verbinding` van die repository.
 
 ### Foutlogboek
 
-Het foutlogboek van de app (technische meldingen: welke actie, wat er misging en waar in de code) gaat, zodra je die
+Het foutlogboek van de app (technische meldingen: welke actie, wat er misging, in welk scherm en waar in de code) gaat, zodra je die
 repository en sleutel hebt ingesteld, een paar minuten na een nieuwe melding naar dezelfde eigen (privé) repository, in
 de map `logboek`, zodat je samen met Claude een probleem kunt nazoeken. Alleen wat nieuw is sinds de vorige keer, hooguit
 eens per uur (als er iets misging hooguit eens per kwartier, na een vastloper na een paar minuten; je kunt ook kiezen

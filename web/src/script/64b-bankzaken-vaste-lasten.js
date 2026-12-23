@@ -31,8 +31,9 @@ function bkStap(bedragen, teken, zelden, pct, min){
     if (Math.min(...na.map(b => b * teken)) < Math.max(...voor.map(b => b * teken)) + drempel) continue;
     // Eén betaling na de stap is pas genoeg omhoog, en als het bedrag altijd vast was (of zelden betaald wordt)
     if (na.length < 2 && (teken < 0 || !zelden && !(voor.length >= 4 && voor.every(b => Math.abs(b - van) <= van * 0.01)))) continue;
-    // Een rekening per kwartaal of jaar die altijd al wisselt (water, energie) is met één hogere betaling niet duurder
-    if (na.length < 2 && zelden && voor.slice(-3).some(b => Math.abs(b - van) > van * 0.05)) continue;
+    // Een rekening per kwartaal of jaar die op en neer gaat (water, energie) is met één hogere betaling niet duurder; elk jaar
+    // wat erbij (een verzekering) wel
+    if (na.length < 2 && zelden && voor.slice(-3).some((b, j, r) => j && (r[j - 1] - b) * teken > van * 0.05)) continue;
     // Met één betaling aan een kant lijkt een groot verschil op een eenmalige rekening, geen prijswijziging
     if (Math.min(na.length, voor.length) < 2 && Math.abs(naar - van) > van * 0.4) continue;
     return bkVastDeel(voor.slice(-3)) >= 0.6 && bkVastDeel(na) >= 0.6 ? { i, van, naar } : null;
@@ -125,7 +126,7 @@ function bkVastVeranderd(vast, open){
   const kies = (id, label, lijst, nu, tekst) => '<label class="f" for="bk-vast-' + id + '">' + esc(label) + '</label><select class="sel" id="bk-vast-' + id + '" onchange="bkVastZet(' + jsq(id) + ', this.value)">' + lijst.map(p => '<option value="' + p + '"' + (p === nu ? ' selected' : '') + '>' + esc(tekst(p)) + '</option>').join('') + '</select>';
   return (open.length ? '<div class="bk-uit">' + pn.rijen.map(x => '<div class="bk-nieuws">' + bkVastRij(x.v, x.wat.map(w => bkVastTekst(x.v, w.soort)))
       + '<button class="mini" onclick="bkVastZie(' + jsq(x.v.k) + ')" aria-label="' + esc(t('Gezien: {naam}', { naam: x.v.naam || t('Onbekend') })) + '">' + esc(t('Gezien')) + '</button></div>').join('') + '</div>' + pn.html
-    : '<p class="note">' + esc(oud && vast.length ? t(datums.length > 1 ? 'Op minstens één rekening is de nieuwste boeking van {datum}. Importeer een nieuwer afschrift om te zien wat er veranderde.' : 'Je nieuwste boeking is van {datum}. Importeer een nieuwer afschrift om te zien wat er veranderde.', { datum: bkDatum(laatste) }) : vast.length ? t('Niets duurder geworden, niets nieuws en geen kwartaal- of jaarbetaling die eraan komt.') : t('Nog geen vaste lasten gevonden. Daarvoor zijn een paar maanden aan afschriften nodig.')) + '</p>')
+    : '<p class="note">' + esc(oud && vast.length ? t(per.size > 1 ? 'Op minstens één rekening is de nieuwste boeking van {datum}. Importeer een nieuwer afschrift om te zien wat er veranderde.' : 'Je nieuwste boeking is van {datum}. Importeer een nieuwer afschrift om te zien wat er veranderde.', { datum: bkDatum(laatste) }) : vast.length ? t('Niets duurder geworden, niets nieuws en geen kwartaal- of jaarbetaling die eraan komt.') : t('Nog geen vaste lasten gevonden. Daarvoor zijn een paar maanden aan afschriften nodig.')) + '</p>')
     + (open.length > 1 ? '<button class="big ghost" id="bk-vast-zie" onclick="bkVastZie()">' + esc(t('Alles gezien')) + '</button>' : '')
     + (gezien ? '<button class="big ghost" id="bk-vast-weer" onclick="bkVastWeer()">' + esc(t('Toon weer wat je al zag')) + '</button>' : '')
     + '<details class="help in" data-k="bk-vast-inst"><summary data-icon="settings">' + esc(t('Wanneer wil je het weten?')) + '</summary><div class="help-body">'

@@ -18,7 +18,7 @@ public final class WeergaveBewaking {
     /** Ruim: een lange brugaanroep (exporteren) houdt de pagina ook even vast; dat is geen vastloper. */
     public static final long HERSTART_MS = 30_000;
 
-    /** Waar de app nu is: een vaste naam van een scherm, "" = onbekend. */
+    /** Waar de app nu is: een vaste naam van een scherm, eventueel met één vast woord erachter; "" = onbekend. */
     public interface Plek { String nu(); }
 
     public static void zet(WebView web, Activity a) { zet(web, a, null); }
@@ -27,19 +27,18 @@ public final class WeergaveBewaking {
     }
 
     /** ", scherm x" als het een gewone schermnaam is, anders niets. */
-    static String scherm(String s) { return s != null && s.matches("[a-z0-9-]{1,24}") ? ", scherm " + s : ""; }
+    static String scherm(String s) { return s != null && s.matches("[a-z0-9-]{1,24}( [a-z-]{1,24})?") ? ", scherm " + s : ""; }
 
     /** Wat de draad van de brug (JavascriptInterface) nu doet: de plek in de eigen code, of dat hij vrij is. null = onbekend. */
     static String brug(StackTraceElement[] st) {
-        if (st == null) return "";
+        if (st == null) return ", brug onbekend";
         StringBuilder b = new StringBuilder();
         int n = 0;
         for (StackTraceElement e : st) {
             if (n >= 3) break;
             if (!e.getClassName().startsWith("nl.rene.")) continue;
-            b.append("\n  at ").append(e.getClassName()).append('.').append(e.getMethodName())
-                    .append('(').append(e.getFileName()).append(':').append(e.getLineNumber()).append(')');
-            n++;
+            String k = e.getClassName();
+            b.append(n++ == 0 ? " " : " < ").append(k.substring(k.lastIndexOf('.') + 1)).append('.').append(e.getMethodName()).append(':').append(e.getLineNumber());
         }
         return n == 0 ? ", brug vrij" : ", brug bezig:" + b;
     }

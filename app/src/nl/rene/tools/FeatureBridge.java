@@ -160,7 +160,7 @@ public class FeatureBridge {
         return true;
     }
     /** Welk scherm er open is, alleen voor de logregel als de weergave vastloopt (WeergaveBewaking). */
-    @JavascriptInterface public void schermNu(String naam) { a.schermNu = naam == null ? "" : naam; }
+    @JavascriptInterface public void schermNu(String naam) { a.schermNu = naam != null && naam.matches("[a-z0-9-]{1,24}") ? naam : "onbekend"; }
     @JavascriptInterface public void idCopySecure(boolean on, String session) {
         final long generation;
         synchronized (a.idSecurityGeneration) {

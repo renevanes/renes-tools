@@ -439,7 +439,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         web.setWebViewClient(new MediaClient(this));
         web.setWebChromeClient(new Chrome(this));
         // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WeergaveBewaking.HERSTART_MS in beeld opnieuw starten
-        if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this, () -> schermNu);
+        if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this, () -> schermNu + (LocalAi.busy() ? " taalmodel-bezig" : ""));
         web.addJavascriptInterface(new Bridge(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
@@ -468,7 +468,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     }
 
     /** Het scherm dat open is (de naam uit de interface), alleen voor de regel als de weergave vastloopt. */
-    volatile String schermNu = "";
+    volatile String schermNu = "start";
 
     /** Opstarttijden (alleen getallen, logcat; zie Opstart): tot de pagina zich meldt, daarna weg. */
     private Opstart opstart;
