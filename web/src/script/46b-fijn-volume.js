@@ -17,7 +17,7 @@ function fvHeleStap(stappen, pct){
   if (h < 1) return 0;
   return Math.abs(h * 100 / stappen - pct) <= Math.max(0.5, pct * 0.08) ? h : 0;
 }
-function fvStapKort(pct){ return pct > 0 ? fmtNum(pct) + '%' : t('Fijn stapje'); }
+function fvStapKort(pct){ return pct > 0 ? fmtNum(pct) + '%' : t('Hoorbaar (±1 dB)'); }
 /** Omschrijving van een percentage-stap op deze telefoon (hele stappen van Android of fijne stappen). Zuiver. */
 function fvPctUitleg(i, pct){
   const h = fvHeleStap(i.stappen, pct);
@@ -32,7 +32,7 @@ function fvUitleg(i){
     const cap = i.maxPct && i.maxPct < 100 ? ' ' + t('Maximum: {p}%.', { p: fmtNum(i.maxPct) }) : '';
     const snel = i.snelPct > 0 ? t('Vasthouden of snel drukken: {p}%.', { p: fmtNum(i.snelPct) }) : t('Vasthouden en snel drukken gebruiken dezelfde stap.');
     if (i.stapPct > 0) return t('Elke druk verandert het volume met {stap}. {snel}', { stap: fvPctUitleg(i, i.stapPct), snel }) + cap;
-    return t('Elke druk is één fijn stapje ({m} stappen in plaats van {s}). {snel}', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), snel }) + cap;
+    return t('Elke druk verandert het volume met zo\'n 1 dB, zodat je hem hoort ({m} stappen in plaats van {s} als dat te horen is). {snel}', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), snel }) + cap;
   }
   if (i.perDruk === 'gemiddeld') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 1)) });
   if (i.perDruk === 'groot') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 2)) });
@@ -54,8 +54,7 @@ function fvOptieTxt(pre){
   const sp = $('#' + pre + '-fvstappct'), spt = $('#' + pre + '-fvstappct-t');
   if (sp && spt) {
     const p = +sp.value | 0;
-    const tot = fvAantal(i.fijn, i.stappen), fijnPct = Math.round(1000 / tot) / 10;
-    const tx = p <= 0 ? t('Eén fijn stapje (zo\'n {p}% · 1 van {m})', { p: fmtNum(fijnPct), m: fmtNum(tot) }) : fvPctUitleg(i, p);
+    const tx = p <= 0 ? t('Hoorbaar: elke druk zo\'n 1 dB') : fvPctUitleg(i, p);
     spt.textContent = tx; sp.setAttribute('aria-valuetext', tx);
   }
   const sn = $('#' + pre + '-fvsnelpct'), snt = $('#' + pre + '-fvsnelpct-t');

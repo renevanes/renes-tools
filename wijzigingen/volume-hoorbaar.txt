@@ -1,0 +1,1 @@
+Volumeknoppen: elke druk verandert het volume nu standaard met zo'n 1 dB, zodat je elke druk hoort. Op een telefoon met veel volumestappen waren de fijne stapjes te klein om te horen (Stap per druk → Hoorbaar).

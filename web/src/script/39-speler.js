@@ -266,10 +266,10 @@ function plVolStapKies(){
   const i = typeof fvInfo === 'function' ? fvInfo() : null; if (!i) return;
   const nu = i.stapPct == null ? 0 : i.stapPct;
   const keuzes = [0, 1, 2, 3, 5, 7, 10, 15, 20];
-  const acts = keuzes.map(p => [(nu === p ? '✓ ' : '') + (p === 0 ? t('Eén fijn stapje') : t('{p}% per druk', { p: fmtNum(p) })), () => {
+  const acts = keuzes.map(p => [(nu === p ? '✓ ' : '') + (p === 0 ? t('Hoorbaar (±1 dB)') : t('{p}% per druk', { p: fmtNum(p) })), () => {
     Android.fijnVolumeOpties(JSON.stringify({ stapPct: p }));
     if (typeof fvRender === 'function') { fvRender('ps'); fvRender('sv'); }
-    toast(p === 0 ? t('Stap per druk: één fijn stapje') : t('Stap per druk: {p}%', { p: fmtNum(p) }));
+    toast(p === 0 ? t('Stap per druk: hoorbaar (±1 dB)') : t('Stap per druk: {p}%', { p: fmtNum(p) }));
   }]);
   openSheet(t('Stap per druk'), t('Hoeveel het volume verandert bij één druk op de volumeknop'), acts);
 }

@@ -112,7 +112,25 @@ public class FijnVolumeTest {
         check(FijnVolume.kiesPct(3, 10, 1, 0, false) == 3 && FijnVolume.kiesPct(3, 10, 1, 1, false) == 10, "snel vanaf 2e druk");
         check(FijnVolume.kiesPct(3, 10, 0, 5, false) == 3 && FijnVolume.kiesPct(3, 10, 0, 0, true) == 10, "snelNa 0: alleen bij vasthouden");
         check(FijnVolume.kiesPct(4, 0, 1, 5, true) == 4, "snelPct 0: altijd dezelfde stap");
-        check(FijnVolume.spelerKiesPct(0, 5) == 5 && FijnVolume.spelerKiesPct(-1, 5) == 0 && FijnVolume.spelerKiesPct(2, 5) == 2, "spelerKiesPct");
+        check(FijnVolume.spelerKiesPct(0, 5) == 5 && FijnVolume.spelerKiesPct(-1, 5) == FijnVolume.ECHT_FIJN && FijnVolume.spelerKiesPct(2, 5) == 2, "spelerKiesPct");
+
+        // hoorbaarDoel: elke druk minstens zo'n 1 dB
+        double[] c160 = new double[161]; for (int i = 1; i <= 160; i++) c160[i] = -60 + i * 0.375; // 0,375 dB per stap
+        int n160 = 35 * 4;
+        int op = FijnVolume.hoorbaarDoel(n160, 4, 1, 1, 160, c160, 11), neer = FijnVolume.hoorbaarDoel(n160, 4, 1, -1, 160, c160, 11);
+        check(op == 38 * 4 && neer == 32 * 4, "160 stappen van 0,375 dB: drie hele stappen per druk (" + op + ", " + neer + ")");
+        double[] c15 = new double[16]; for (int i = 1; i <= 15; i++) c15[i] = -45 + i * 3; // 3 dB per stap
+        check(FijnVolume.hoorbaarDoel(30, 3, 1, 1, 15, c15, 1) == 31 && FijnVolume.hoorbaarDoel(30, 3, 1, -1, 15, c15, 1) == 29, "15 stappen van 3 dB: één fijn stapje (1 dB) blijft");
+        double[] c15b = new double[16]; for (int i = 1; i <= 15; i++) c15b[i] = -30 + i * 2; // 2 dB per stap, vier keer zo fijn
+        check(FijnVolume.hoorbaarDoel(40, 4, 1, 1, 15, c15b, 1) == 42, "2 dB per stap, 4x fijn: twee fijne stapjes");
+        check(FijnVolume.hoorbaarDoel(n160, 4, 1, 1, 160, null, 11) == n160 + 2, "onbekende curve: STAP_DB per stap");
+        check(FijnVolume.hoorbaarDoel(n160 + 6, 4, 1, -1, 160, c160, 11) == 34 * 4, "tussen twee stappen omlaag: eerst naar de stap eronder, dan verder");
+        check(FijnVolume.hoorbaarDoel(640, 4, 1, 1, 160, c160, 11) == 640 && FijnVolume.hoorbaarDoel(4, 4, 1, -1, 160, c160, 11) == 3, "aan de rand: bovenaan blijft, van stap 1 naar stil fijn");
+        double[] cKlein = new double[161]; for (int i = 1; i <= 160; i++) cKlein[i] = -20 + i * 0.06; // bijna vlak: hooguit cap stappen
+        check(FijnVolume.hoorbaarDoel(n160, 4, 1, 1, 160, cKlein, 11) == (35 + 11) * 4, "bijna vlakke curve: hooguit een grote stap");
+        check(FijnVolume.binnenGrens(38 * 4, 35 * 4, 640, 1, 20) == 35 * 4 && FijnVolume.binnenGrens(20, 10, 640, 1, 100) == 20, "binnenGrens");
+        double[] vs = FijnVolume.venster(160, 35, 11);
+        check(vs[35] == 0 && vs[48] == 0 && vs[22] == 0 && Double.isNaN(vs[49]) && Double.isNaN(vs[0]), "venster rond de stap van nu");
 
         // doelStap: fijn, procentueel op 15 en 160 stappen, en maximumvolume
         check(FijnVolume.doelStap(9, 15, 3, 1, 1, 0, 100) == 10 && FijnVolume.doelStap(9, 15, 3, 1, -1, 0, 100) == 8, "doelStap fijn");

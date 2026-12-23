@@ -179,7 +179,13 @@ final class FijnVolume {
             int min = Build.VERSION.SDK_INT >= 28 ? Math.max(0, a.getStreamMinVolume(AudioManager.STREAM_MUSIC)) : 0;
             if (max <= 0) return null;
             int oud = a.getStreamVolume(AudioManager.STREAM_MUSIC);
-            int doel = Math.max(min, Math.min(max, doelStap(oud, max, 1, 1, r, pct, mp)));
+            int doel;
+            if (pct == 0) {
+                double[] curve = venster(max, oud, groteStap(max));
+                for (int i = 1; i <= max; i++) if (curve[i] == 0) curve[i] = Build.VERSION.SDK_INT >= 28 ? a.getStreamVolumeDb(AudioManager.STREAM_MUSIC, i, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) : Double.NaN;
+                doel = binnenGrens(hoorbaarDoel(oud, 1, 1, r, max, curve, groteStap(max)), oud, max, r, mp);
+            } else doel = doelStap(oud, max, 1, 1, r, Math.max(0, pct), mp);
+            doel = Math.max(min, Math.min(max, doel));
             if (doel != oud) {
                 a.setStreamVolume(AudioManager.STREAM_MUSIC, doel, 0);
                 if (doel > oud && doel * 2 > max) {
@@ -334,9 +340,9 @@ final class FijnVolume {
         return stapPct(stapPct);
     }
 
-    /** Welke stap (%) geldt voor de knoppen in de speler: 0 = één fijn stapje. Zuiver. */
+    /** Welke stap (%) geldt voor de knoppen in de speler: 0 = een hoorbaar stapje, ECHT_FIJN = één fijn stapje. Zuiver. */
     static int spelerKiesPct(int spelerPct, int stapPct) {
-        if (spelerPct == SPELER_FIJN) return 0;
+        if (spelerPct == SPELER_FIJN) return ECHT_FIJN;
         return spelerPct > 0 ? stapPct(spelerPct) : stapPct(stapPct);
     }
 
@@ -380,6 +386,56 @@ final class FijnVolume {
         if (richting > 0) return snel && k > 1 ? (niveau / k + 1) * k : niveau + druk;
         if (richting < 0) return snel && k > 1 ? Math.max(0, (niveau - 1) / k * k) : niveau - druk;
         return niveau;
+    }
+
+    /**
+     * Stap per druk 0% = elke druk minstens zo'n HOORBAAR_DB (wens van Rene, 23-12-2026: op zijn telefoon met 160 stappen
+     * van Android en vier keer zo fijn was een fijn stapje ±0,1 dB: je hoorde alleen elke vierde druk). Een fijn stapje
+     * blijft als dat al hoorbaar is; zijn er zoveel fijne stapjes nodig als een stap van Android, dan gaat het met hele
+     * stappen van Android (meteen, zonder versterking in de speler), tot het verschil HOORBAAR_DB is, hooguit `cap`.
+     * curve[i] = het geluid van stap i in dB (NaN = onbekend: dan STAP_DB per stap). Zuiver (FijnVolumeTest).
+     */
+    static final double HOORBAAR_DB = 1.0;
+    /** De knoppen in de speler met "Eén fijn stapje": echt één fijn stapje, ook als dat niet te horen is. */
+    static final int ECHT_FIJN = -1;
+    static int hoorbaarDoel(int niveau, int k, int druk, int richting, int max, double[] curve, int cap) {
+        if (richting == 0 || max <= 0 || k <= 0) return niveau;
+        int totaal = max * k;
+        int s = stap(niveau, k, 0, max);
+        int naast = Math.max(0, Math.min(max, s + (richting > 0 ? 1 : -1)));
+        if (richting < 0 && niveau % k != 0) naast = s - 1; // eerst naar de stap eronder
+        double d = Math.abs(dbVan(curve, s) - dbVan(curve, naast));
+        if (naast == s) return Math.max(0, Math.min(totaal, niveau + (richting > 0 ? druk : -druk)));
+        if (Double.isNaN(d) || d < 0.05 || d > 20) d = Double.isInfinite(d) ? 20 : STAP_DB;
+        int u = Math.max(druk, (int) Math.ceil(HOORBAAR_DB * k / d - 1e-9));
+        if (u < k && k > 1) return Math.max(0, Math.min(totaal, niveau + (richting > 0 ? u : -u)));
+        int start = richting > 0 ? niveau / k : s; // het geluid nu, voorzichtig geschat: de stap waar het vandaan komt
+        int v = niveau;
+        for (int h = 0; h < Math.max(1, cap); h++) {
+            int w = doel(v, k, druk, richting, true);
+            if (w == v) break;
+            v = w;
+            double verschil = Math.abs(dbVan(curve, v / k) - dbVan(curve, start));
+            if (Double.isNaN(verschil)) verschil = Math.abs(v / k - start) * STAP_DB;
+            if (verschil >= HOORBAAR_DB - 1e-9 || v <= 0 || v >= totaal) break;
+        }
+        return Math.max(0, Math.min(totaal, v));
+    }
+    /** Een lege curve: 0 = nog op te vragen (rond stap s, cap+2 ver), de rest NaN. Zuiver. */
+    static double[] venster(int max, int s, int cap) {
+        double[] c = new double[max + 1];
+        for (int i = 0; i <= max; i++) c[i] = Math.abs(i - s) <= cap + 2 && i > 0 ? 0 : Double.NaN;
+        return c;
+    }
+    private static double dbVan(double[] curve, int i) {
+        if (i <= 0) return Double.NEGATIVE_INFINITY;
+        return curve == null || i >= curve.length ? Double.NaN : curve[i];
+    }
+    /** Een doel binnen het hoogste volume houden (zoals doelStap). Zuiver. */
+    static int binnenGrens(int v, int niveau, int totaal, int richting, int maxPct) {
+        v = Math.max(0, Math.min(totaal, v));
+        if (richting > 0) { int c = bovengrens(totaal, maxPct); if (v > c) v = Math.max(niveau, c); }
+        return v;
     }
 
     /** Hoeveelste snelle druk dit is (0 = een losse druk). Zuiver. */
@@ -653,8 +709,18 @@ final class FijnVolume {
     /** Eén druk uitvoeren en vastleggen in het spoor. */
     private void doeDruk(char bron, int r, int pct, int mp) {
         int vorig = niveau, vorigeStap = gezet;
-        int doel = doelStap(niveau, max, k, druk, r, pct, mp);
-        boolean grens = r > 0 && doel != doelStap(niveau, max, k, druk, r, pct, MAX_MAX);
+        int doel, vrij;
+        if (pct == 0) {
+            double[] curve = venster(max, niveau / Math.max(1, k), groteStap(max));
+            for (int i = 1; i <= max; i++) if (curve[i] == 0) curve[i] = db(i); // alleen rond de stap van nu (gecachet)
+            vrij = hoorbaarDoel(niveau, k, druk, r, max, curve, groteStap(max));
+            doel = binnenGrens(vrij, niveau, max * k, r, mp);
+        } else {
+            int p = Math.max(0, pct); // ECHT_FIJN: één fijn stapje
+            doel = doelStap(niveau, max, k, druk, r, p, mp);
+            vrij = doelStap(niveau, max, k, druk, r, p, MAX_MAX);
+        }
+        boolean grens = r > 0 && doel != vrij;
         boolean geweigerd = naarNu(doel, false);
         spoor(bron, r, letter(true, vorig, niveau, vorigeStap, gezet, geweigerd, grens));
         spoorStand();
