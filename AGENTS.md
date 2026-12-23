@@ -175,7 +175,7 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   zet `Afsluiting.meld` wat Android sinds de vorige keer bijhield (ApplicationExitInfo, Android 11+) in het logboek: niet
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
-  achtergrond samen in één regel. De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
+  achtergrond samen in één regel. Tussen haken staat wat Android zelf noemt (`toelichting`: alleen losse woorden van letters). De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
   **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
   MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel, en blijft dat zo terwijl het venster de
   focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
@@ -1515,7 +1515,7 @@ Rene's inkomsten en uitgaven. **Niets mag de telefoon verlaten** (wens van Rene)
   mee als beide kanten in beeld zijn (`bkSoort`). Eigen regels hebben `s` (soort) zodat dezelfde winkel privé en zakelijk anders kan.
 - **Overzicht in tabbladen** (23-12-2026; `bkSubToon`, `#bk-sub`, `64b-bankzaken-vaste-lasten.js`): Kort, Uitgaven (per categorie,
   per naam of grootste, `bkUitgaven`), Vaste lasten en Verloop. **Vaste lasten: wat veranderde** (`bkVastNieuws`): duurder
-  (`bkStap`: elke betaling sinds de stap ligt boven die ervoor; `bedrag` is wat het nu kost), nieuw, en betalingen per kwartaal
+  (`bkStap`: elke betaling sinds de stap ligt boven die ervoor; `bedrag` is wat het nu kost, los van de ingestelde drempel; ligt het voor of na de stap door elkaar, dan is het toeval en geen prijs), nieuw, en betalingen per kwartaal
   of jaar die eraan komen. Over al je afschriften, geen melding. Wat gezien is (`store.vastGezien`) en vanaf wanneer
   (`store.vastInst`: procent en dagen) staat in de versleutelde opslag van Bankzaken. Een naam aantikken = `bkAlleenZet`: de
   boekingen van die ene tegenpartij, daarna komt de gekozen periode terug. Test: `tests/ui/bankzaken-vaste-lasten.test.js`.

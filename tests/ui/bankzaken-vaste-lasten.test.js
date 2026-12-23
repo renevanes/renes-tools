@@ -15,11 +15,12 @@ const { chromium } = require('playwright');
       const s = (l, zelden, pct) => { const r = bkStap(l, 1, !!zelden, pct || 3); return r && [r.i, r.van, r.naar]; };
       return { gewoon: s([1399, 1399, 1399, 1599, 1599]), eenNa: s([1399, 1399, 1399, 1399, 1599]), teKort: s([1399, 1399, 1599]), eenmalig: s([8950, 8950, 8950, 8950, 24000]),
         terug: s([1399, 1399, 1599, 1399, 1399]), cent: s([1000, 1000, 1000, 1040, 1040]), klein: s([50000, 50000, 50000, 51000, 51000]), kleinWel: s([50000, 50000, 50000, 51000, 51000], false, 1),
-        wisselt: s([4000, 5200, 4100, 5300, 4300, 5600, 5700]), tweemaal: s([1000, 1000, 1200, 1200, 1400, 1400]), jaar: s([6000, 6900], true), gelijk: s([1, 1, 1, 1]),
+        wisselt: s([4000, 5200, 4100, 5300, 4300, 5600, 5700]), tweemaal: s([1000, 1000, 1200, 1200, 1400, 1400]), jaar: s([6000, 6900], true), toeval: s([2000, 9000, 30000], true), los: s([2000, 9000, 30000, 31000], true), eersteAnders: s([2000, 9000, 9100], true),
+        tegoed: bkStap([1399, 1399, 1399, 1399, 1399, 900], -1, false, 1, 10), gelijk: s([1, 1, 1, 1]),
         omlaag: (r => r && [r.i, r.van, r.naar])(bkStap([2500, 2500, 2500, 1500, 1500], -1, false, 3)) };
     });
     const verwacht = { gewoon: [3, 1399, 1599], eenNa: [4, 1399, 1599], teKort: null, eenmalig: null, terug: null, cent: null, klein: null, kleinWel: [3, 50000, 51000],
-      wisselt: null, tweemaal: [4, 1200, 1400], jaar: [1, 6000, 6900], gelijk: null, omlaag: [3, 2500, 1500] };
+      wisselt: null, tweemaal: [4, 1200, 1400], jaar: [1, 6000, 6900], toeval: null, los: null, eersteAnders: null, tegoed: null, gelijk: null, omlaag: [3, 2500, 1500] };
     for (const k of Object.keys(verwacht)) ok(JSON.stringify(stap[k]) === JSON.stringify(verwacht[k]), 'stap ' + k + ': ' + JSON.stringify(stap[k]));
 
     // Afschriften van twee jaar
@@ -39,6 +40,8 @@ const { chromium } = require('playwright');
       add('2024-12-20', 5000, 'Bol.com'); add('2025-12-20', 5100, 'Bol.com');                             // toeval bij een winkel
       for (const d of ['2025-11-10', '2026-02-10', '2026-05-10', '2026-08-10']) add(d, 9000, 'Waterbedrijf Voorbeeld');
       for (let i = 0; i < 20; i++) add(mnd[i] + '-22', 500 + i, 'Dienst nummer ' + 'abcdefghijklmnopqrst'[i]); // losse boekingen
+      for (const [d, a] of [['2026-03-20', 2000], ['2026-06-18', 9000], ['2026-09-18', 30000]]) add(d, a, 'Warenhuis Voorbeeld'); // toeval, geen kwartaallast
+      for (const m of mnd) add(m + '-02', m >= '2026-05' ? 102900 : 100000, 'Parkeerplaats Voorbeeld');  // 2,9% erbij: onder de drempel van 3%
       Android._bank.data = { v: 1, rev: 1, tx, imports: [], rek: { [acc]: { soort: 'prive' } } };
     });
     await pg.click('#tile-bank'); await pg.waitForTimeout(150); await pg.click('#ts-open');
@@ -50,6 +53,8 @@ const { chromium } = require('playwright');
     ok(v['Muziekdienst Nieuw'].nieuw === '2026-08-14' && !v['Woonstichting Voorbeeld'].nieuw, 'nieuw');
     ok(v['Domeinhuis Voorbeeld'] && v['Domeinhuis Voorbeeld'].soort === 'jaarlijks' && !v['Bol.com'], 'jaarlijks na twee keer, niet bij een winkel');
     ok(!Object.keys(v).some(k => /ALBERT/.test(k)), 'boodschappen zijn geen vaste last');
+    ok(!v['Warenhuis Voorbeeld'], 'drie losse bedragen om de drie maanden: geen vaste last');
+    ok(v['Parkeerplaats Voorbeeld'].bedrag === 102900 && !v['Parkeerplaats Voorbeeld'].duurder, 'kleine verhoging: wel het bedrag van nu, niet als duurder');
     const nieuws = await pg.evaluate(() => bkVastNieuws(bkTerugkerend()).map(x => x.wat.map(w => w.soort).join('+') + ':' + x.v.naam));
     ok(JSON.stringify(nieuws) === JSON.stringify(['duurder:Filmdienst <b>Plus</b>', 'duurder+komt:Domeinhuis Voorbeeld', 'komt:Waterbedrijf Voorbeeld', 'nieuw:Muziekdienst Nieuw']) , 'veranderingen in volgorde: ' + JSON.stringify(nieuws));
 
@@ -104,7 +109,7 @@ const { chromium } = require('playwright');
     await pg.selectOption('#bk-uit-soort', 'naam'); await pg.waitForTimeout(100);
     ok(await pg.$$eval('#bk-sp-uitgaven .bk-tx', l => l.length) === 15 && await pg.isVisible('#bk-sp-uitgaven .ui-pager'), 'per naam in pagina\'s');
     await pg.click('#bk-sp-uitgaven .ui-pager [data-p="1"]'); await pg.waitForTimeout(100);
-    ok(await pg.isVisible('#bk-sp-uitgaven') && await pg.$$eval('#bk-sp-uitgaven .bk-tx', l => l.length > 3 && l.length < 15), 'tweede pagina, zelfde tabblad');
+    ok(await pg.isVisible('#bk-sp-uitgaven') && await pg.$$eval('#bk-sp-uitgaven .bk-tx', l => l.length > 3 && l.length <= 15), 'tweede pagina, zelfde tabblad');
     await pg.click('#bk-sp-uitgaven .ui-pager [data-p="0"]'); await pg.click('#bk-sp-uitgaven .bk-tx:has-text("ALBERT HEIJN")'); await pg.waitForTimeout(100);
     ok((await tekst('#bk-lijst-telling')).startsWith('24 boekingen'), 'alle winkels van de keten samen');
     await pg.click('#bk-tab-overzicht'); await pg.selectOption('#bk-uit-soort', 'groot'); await pg.waitForTimeout(100);
@@ -115,6 +120,21 @@ const { chromium } = require('playwright');
     // Een periode zonder boekingen: vaste lasten blijven te zien
     await pg.selectOption('#bk-periode', 'eigen'); await pg.fill('#bk-van', '2020-01-01'); await pg.fill('#bk-tot', '2020-02-01'); await pg.waitForTimeout(100);
     ok((await tekst('#bk-sp-kort')).includes('Geen boekingen in deze periode') && (await tekst('#bk-sp-vast')).includes('Filmdienst'), 'lege periode');
+
+    // Een oud afschrift: niet stellig zeggen dat er niets veranderde. Opslaan lukt niet: de regel blijft staan
+    await pg.selectOption('#bk-periode', 'm3');
+    const oud = await pg.evaluate(() => { const was = BK_VANDAAG; window.BK_VANDAAG = '2028-01-31'; bk.sub = 'vast'; bkVastSoort('nieuws'); const t = $('#bk-vast').textContent; window.BK_VANDAAG = was; bkRender(); return t; });
+    ok(oud.includes('Importeer een nieuwer afschrift') && !oud.includes('Niets duurder'), 'oud afschrift: ' + oud.slice(0, 200));
+    const mis = await pg.evaluate(() => { const f = Android.bankSave, n = () => document.querySelectorAll('#bk-vast .bk-nieuws').length, voor = n(); Android.bankSave = () => 'Bewaren lukt niet'; bkVastZie(); const na = n(); Android.bankSave = f; return [voor, na]; });
+    ok(mis[0] > 0 && mis[0] === mis[1], 'bewaren mislukt: niets verdwijnt: ' + mis);
+    await pg.focus('#bk-vast .bk-nieuws .mini'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => document.activeElement.id) === 'bk-vast-soort', 'na Gezien blijft de focus op het tabblad');
+
+    // Budgetten: de drie die het verst op zijn bij Kort, alle bij Uitgaven
+    await pg.evaluate(() => { bk.store.budget = { Wonen: 100000, Boodschappen: 5000, Abonnementen: 9000, Zorg: 5000, Kleding: 5000 }; bk.sub = 'kort'; bkRender(); });
+    ok(await pg.$$eval('#bk-sp-kort .bk-bar', l => l.length === 3 && l[0].textContent.includes('Wonen')), 'drie budgetten, het verst op eerst');
+    await pg.click('#bk-budget-alle'); await pg.waitForTimeout(100);
+    ok(await pg.isVisible('#bk-sp-uitgaven') && await pg.$$eval('#bk-sp-uitgaven .bk-bar', l => l.length) === 5, 'alle budgetten bij Uitgaven');
 
     // Weg uit Bankzaken: niets meer in beeld of in het geheugen; terug begint bij Kort
     await pg.evaluate(() => { bkAlleenZet('prive|x', 'Geheime naam', true); goBack(); }); await pg.waitForTimeout(100);

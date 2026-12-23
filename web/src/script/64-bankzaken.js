@@ -439,22 +439,16 @@ function bkOverzicht(van, tot){
       if (!deel.length) continue;
       r += rij(t(soort === 'prive' ? 'Privé' : 'Zakelijk'), inn - uit, t(soort === 'prive' ? 'inkomsten {in} · uitgaven {uit}' : 'omzet {in} · kosten {uit}', { in: bkEuro(inn), uit: bkEuro(uit) }), 'bkZicht(' + jsq(soort) + ')');
     }
-    h += bkKaart('Privé en zakelijk', r + '<p class="note" style="margin-bottom:0">Geld tussen je privé- en zakelijke rekeningen telt in de totalen hierboven niet mee. Per soort: bij Privé telt het als inkomsten uit je eigen bedrijf (geld naar je bedrijf gaat ervan af), bij Zakelijk als privé-opname of inbreng (geen omzet of kosten). Tik voor het overzicht van één soort.</p>');
+    h += bkKaart('Privé en zakelijk', r + '<details class="help in" data-k="bk-soorten"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body"><p>Geld tussen je privé- en zakelijke rekeningen telt in de totalen hierboven niet mee. Per soort: bij Privé telt het als inkomsten uit je eigen bedrijf (geld naar je bedrijf gaat ervan af), bij Zakelijk als privé-opname of inbreng (geen omzet of kosten). Tik voor het overzicht van één soort.</p></div></details>');
   }
   if (tt.naarPrive || tt.inbreng) {
     const tc = [...tt.cats.entries()].filter(([, x]) => x.soort === 'tussen');
     if (tc.length && !zak) h += bkKaart('Tussen privé en zakelijk', tc.map(([c, x]) => '<div class="bk-rij"><span class="bk-naam">' + esc(c) + '<small>' + t('{n}× · telt niet als uitgave', { n: x.n }) + '</small></span><b>' + esc(bkEuro(x.som, true)) + '</b></div>').join(''));
   }
-  // Budgetten (deze maand)
-  const budgets = Object.entries(bk.store.budget || {}).filter(([, v]) => v > 0);
-  if (budgets.length) {
-    const v = bkVandaag(), mt = bkTotalen(bkSelectie(v.slice(0, 7) + '-01', v));
-    h += bkKaart('Budget deze maand', '<div class="bk-bars">' + budgets.map(([c, b]) => {
-      const x = mt.cats.get(c), uit = x ? -x.som : 0, p = Math.min(100, Math.round(uit / b * 100));
-      return '<button class="bk-bar" onclick="bkNaarCat(' + jsq(c) + ')"><div class="bk-bar-kop"><span>' + esc(c) + '</span><b>' + esc(t('{a} van {b}', { a: bkEuroKort(uit), b: bkEuroKort(b) })) + '</b></div>'
-        + '<div class="bk-spoor" role="presentation"><div class="bk-vul' + (uit > b ? ' over' : '') + '" style="width:' + p + '%"></div></div><small>' + esc(uit > b ? t('{bedrag} te veel', { bedrag: bkEuroKort(uit - b) }) : t('{bedrag} over', { bedrag: bkEuroKort(b - uit) })) + '</small></button>';
-    }).join('') + '</div>');
-  }
+  // Budgetten (deze maand): de drie die het verst op zijn, de rest bij Uitgaven
+  const budgets = bkBudgets();
+  if (budgets.length) h += bkKaart('Budget deze maand', '<div class="bk-bars">' + budgets.slice(0, BK_BUDGET_KORT).map(bkBudgetRij).join('') + '</div>'
+    + (budgets.length > BK_BUDGET_KORT ? '<button class="big ghost" id="bk-budget-alle" onclick="bkUitSoort(\'budget\'); bkSubNaar(\'uitgaven\')">' + esc(t('Alle {n} budgetten', { n: budgets.length })) + '</button>' : ''));
   const inCats = [...tt.cats.entries()].filter(([, x]) => x.soort === 'in' && x.som !== 0).sort((a, b) => b[1].som - a[1].som);
   if (inCats.length) h += bkKaart(zak ? 'Omzet en inkomsten' : 'Inkomsten', inCats.map(([c, x]) => '<div class="bk-rij"><span class="bk-naam">' + esc(c) + '<small>' + t(x.som < 0 ? '{n} overboekingen' : '{n} bijschrijvingen', { n: x.n }) + '</small></span><b class="' + (x.som < 0 ? 'bk-min' : 'bk-plus') + '">' + esc(bkEuro(x.som, x.som < 0)) + '</b></div>').join(''));
   // De andere tabbladen (wens van Rene: geen lange pagina's); vaste lasten gaan over al je afschriften
@@ -465,12 +459,26 @@ function bkOverzicht(van, tot){
   bkSubToon({ kort: h, uitgaven: lijst.length ? bkUitgaven(lijst, tt, vorig, zak) : leeg, vast: bkVastPaneel(vast, open), verloop: lijst.length ? bkVerloop(lijst, van, tot) : leeg }, zak);
 }
 /** Tabblad Uitgaven: per categorie, per naam of de grootste boekingen, één keuze tegelijk en in pagina's. */
-const BK_UIT = [['cat', 'Per categorie'], ['naam', 'Per naam'], ['groot', 'Grootste uitgaven']];
+const BK_BUDGET_KORT = 3;
+const BK_UIT = () => [['cat', t('Per categorie')], ['naam', t('Per naam')], ['groot', t('Grootste uitgaven')]].concat(bkBudgets().length ? [['budget', t('Budget deze maand')]] : []);
+/** De budgetten met wat er deze maand uitgegeven is, het verst op eerst: [{c, b, uit}]. */
+function bkBudgets(){
+  const v = bkVandaag(), l = Object.entries(bk.store.budget || {}).filter(([, b]) => b > 0);
+  if (!l.length) return [];
+  const mt = bkTotalen(bkSelectie(v.slice(0, 7) + '-01', v));
+  return l.map(([c, b]) => { const x = mt.cats.get(c); return { c, b, uit: x ? -x.som : 0 }; }).sort((x, y) => y.uit / y.b - x.uit / x.b);
+}
+function bkBudgetRij({ c, b, uit }){
+  const p = Math.max(0, Math.min(100, Math.round(uit / b * 100)));
+  return '<button class="bk-bar" onclick="bkNaarCat(' + jsq(c) + ')"><div class="bk-bar-kop"><span>' + esc(c) + '</span><b>' + esc(t('{a} van {b}', { a: bkEuroKort(uit), b: bkEuroKort(b) })) + '</b></div>'
+    + '<div class="bk-spoor" role="presentation"><div class="bk-vul' + (uit > b ? ' over' : '') + '" style="width:' + p + '%"></div></div><small>' + esc(uit > b ? t('{bedrag} te veel', { bedrag: bkEuroKort(uit - b) }) : t('{bedrag} over', { bedrag: bkEuroKort(b - uit) })) + '</small></button>';
+}
 function bkUitSoort(v){ bk.uitSoort = v; uiPagNul('bku'); bkRender(); }
 function bkUitgaven(lijst, tt, vorig, zak){
-  const soort = BK_UIT.some(([k]) => k === bk.uitSoort) ? bk.uitSoort : 'cat';
+  const keuzes = BK_UIT(), soort = keuzes.some(([k]) => k === bk.uitSoort) ? bk.uitSoort : 'cat';
   let alles, rij;
-  if (soort === 'naam') {
+  if (soort === 'budget') { alles = bkBudgets(); rij = bkBudgetRij; }
+  else if (soort === 'naam') {
     alles = bkTegenpartijen(lijst);
     rij = x => '<button class="bk-tx" onclick="bkAlleenZet(' + jsq(x.k) + ',' + jsq(x.naam || '') + ')"><span class="bk-naam"><b translate="no">' + esc(x.naam || t('Onbekend')) + '</b><small>' + esc(t(x.cat)) + ' · ' + x.n + '×</small></span><span class="bk-bedrag">' + esc(bkEuro(x.som)) + '</span></button>';
   } else if (soort === 'groot') {
@@ -488,8 +496,8 @@ function bkUitgaven(lijst, tt, vorig, zak){
   }
   const p = uiPagDeel('bku', alles, bkRender), rijen = p.rijen.map(rij).join('');
   return '<div class="card"><h2>' + esc(zak ? t('Kosten') : t('Uitgaven')) + '</h2><select class="sel" id="bk-uit-soort" aria-label="' + esc(t('Uitgaven tonen')) + '" onchange="bkUitSoort(this.value)">'
-    + BK_UIT.map(([k, n]) => '<option value="' + k + '"' + (k === soort ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>'
-    + (rijen ? (soort === 'cat' ? '<div class="bk-bars bk-uit">' : '<div class="bk-uit">') + rijen + '</div>' + p.html : '<p class="note">' + esc(t('Geen uitgaven in deze periode.')) + '</p>') + '</div>';
+    + keuzes.map(([k, n]) => '<option value="' + k + '"' + (k === soort ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>'
+    + (rijen ? (soort === 'cat' || soort === 'budget' ? '<div class="bk-bars bk-uit">' : '<div class="bk-uit">') + rijen + '</div>' + p.html : '<p class="note">' + esc(t('Geen uitgaven in deze periode.')) + '</p>') + '</div>';
 }
 /** Tabblad Verloop: per maand, het saldo en per dag van de week. */
 function bkVerloop(lijst, van, tot){
