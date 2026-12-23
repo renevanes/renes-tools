@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.450",
-  "versionCode": 451,
-  "nativeLevel": 377,
+  "versionName": "1.451",
+  "versionCode": 452,
+  "nativeLevel": 378,
   "web": "index.html",
-  "webSha256": "d6d5c2847bd92746a63b9fb42a47436ac08d14036db3fa1eb7ffc453d9841320",
+  "webSha256": "e2a46a137794d05f67a0f14ac4db591bbdccbd2ee8c1b008ecd69e565b3ff3ed",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "deba3a87efbfb874a31c18e34e031c86be005b26921a3791df8a4ca654a0de9a",
-  "apkBytes": 34652615,
+  "apkSha256": "5f243213cb06dd95e075960e1e5c94b3e0eaeee54692763bf56052e40cab03e8",
+  "apkBytes": 34656711,
   "changelog": [
+    {
+      "version": "1.451",
+      "date": "2026-12-23",
+      "changes": [
+        "Volumeknoppen: elke druk verandert het volume nu standaard met zo'n 1 dB, zodat je elke druk hoort. Op een telefoon met veel volumestappen waren de fijne stapjes te klein om te horen (Stap per druk → Hoorbaar)."
+      ]
+    },
     {
       "version": "1.450",
       "date": "2026-12-22",
@@ -152,15 +159,8 @@
       "changes": [
         "Onder de motorkap: ophalen van internet en het lezen van feeds zitten nu in de basis van de app, zodat toepassingen later echt los kunnen; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.431",
-      "date": "2026-12-20",
-      "changes": [
-        "Nieuw: Instellingen → Toepassingen. Zet toepassingen die je niet gebruikt uit: ze verdwijnen van het startscherm, uit zoeken en de onderbalk, en doen niets meer op de achtergrond. Je gegevens blijven bewaard; aanzetten maakt alles weer zoals het was."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-451-deba3a87efbf.apk",
-  "webSig2": "cAO4+od+gmNA+/t/1bUOobsB2cqmYevAAh7NySNTDtm33DDQn09NBV0Y499UFAR6NkJdK/a/mEvS48Br54NooVY5ZR6P05BDfjHezN0wyH2YjjbEy2TwQ4c/Y4lyMer6ptBDNkJBy5G6vY0YUqnIIbCDWtOu7aAJzfq8yBU8XfxqSmHtRQmc264v00YBf7t+v6StYcgacSSyGJ5IY31SgjH66I5F+gqJQy8uEFBW/qU5I8q1cmr+lXp2Bv/D2uvfKVJ2AM3sN331TvOBTizpck+3RFfVL1DbsMuilG8orRhslFv7m5v4gQ3vIaxxAz9L2v2SdfNhkcbTaGg5/Lnm7FioQJuFHagff0jKYaNEk+xAJT7d8g3pKEGAG+hoJFzQF+lRa6K8uzTpFNdQg13sCFwNMRfiRTIBCG6o7SzjzuxfgJe4EoYRfvTrhPS6G/ixWvgKXrm8ReTybUFPZQX8RNiLjbx4cu64rGO+VZxlxXTgGcE2K6FyjBLB9HbodMGq"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-452-5f243213cb06.apk",
+  "webSig2": "H2qljBxHUIknNY6aGD4dwSpJCHX/7zARCE6Z7t/pvcnB3XNURv4RSCN/tYBxgE8DBoTlkweiTWrfqqFef3G409Dn/kxygAf8UsQ8kbWCWmJOLVPweGZovQAvN0Ly4niq99UQu4j+Px/y90Dfxo9C4tw0aXpjVK56xvDICWkysJqqiyZ0AHuXbnw4C5X8OoE6f+wRNNxVfN4Okof4eAdJhR55TcxzwGu12dQ8qxgoYztXagCnVQbq9aOlJD9MG1yEuptSBx09eIITm2V+rax0UqKHud1hobgJuIRCxC9dWmoSOM8z8p+TwLJPEiOEKQmY40a9+xtELWcv1NjnM65og+v5yFL5xy+pjtuySrWpKsq3eZVORD4fAALe0vrfEVva+zjKqUvHNOOR+S9MK6+KkdkkdTfjoPF60tBcL0dEIGR2JW0junSbpS/FSnMLjs13Vq5QKV3awjO1EInlFfNoXMv9lMfIOT81IcSSbg9+nIa2PLnbpco46TQFmdexY99V"
 }
