@@ -1635,6 +1635,18 @@ if (!window.Android) window.Android = (function(){
       s.verstuurd.unshift({ id: env.id, gevoelig: !!gevoelig, lengte: tekst.length, status: 'onderweg', t: Date.now() });
       return JSON.stringify({ ok: true, id: env.id });
     },
+    // Uit de wachtwoordmanager (GevoeligDoorgeven): _kbInit().klaar = { soort, titel, tekst, tot }
+    klembordKlaar(){ const k = this._kbInit(), x = k.klaar; if (!x || Date.now() > x.tot) { k.klaar = null; return ''; } return JSON.stringify({ soort: x.soort, titel: x.titel, over: x.tot - Date.now() }); },
+    klembordKlaarStuur(){
+      const k = this._kbInit(), s = k.s;
+      if (!s) return JSON.stringify({ ok: false, fout: 'geen-sessie' });
+      if (!s.verbonden) return JSON.stringify({ ok: false, fout: 'niet-verbonden' });
+      const x = k.klaar; k.klaar = null;
+      if (!x || Date.now() > x.tot) return JSON.stringify({ ok: false, fout: 'verlopen' });
+      k.calls.push(['klaarStuur', x.soort]);
+      return this.klembordStuur(x.tekst, true);
+    },
+    klembordKlaarWis(){ const k = this._kbInit(); k.calls.push(['klaarWis']); k.klaar = null; },
     klembordKopieer(id){ const s = this._kbInit().s; const it = s && s.ontvangen.find(x => x.id === id); if (!it) return false; this._copied = it.tekst; this._kbInit().gevoeligGekopieerd = it.gevoelig; return true; },
     klembordPlak(){ return this._kbInit().klembord || ''; },
     klembordStop(zeg){ const k = this._kbInit(), s = k.s; if (!s) return; if (zeg !== false) this._kbEnv(s, 'weg'); k.s = null; },

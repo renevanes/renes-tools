@@ -5,6 +5,14 @@
   </div>
   <main><template class="ui-later">
     <p class="note" id="kb-oud" hidden>Installeer de nieuwste versie van Tools om Klembord delen te gebruiken.</p>
+    <div class="card kb-klaar" id="kb-klaar" hidden>
+      <p class="kb-stap" id="kb-klaar-wat"></p>
+      <p class="hint" id="kb-klaar-hint" role="status" aria-live="polite"></p>
+      <div class="kb-knoppen">
+        <button class="mini" type="button" onclick="kbKlaarWeg()" data-icon="close">Niet versturen</button>
+        <button class="big tonal" id="kb-klaar-stuur" type="button" onclick="kbKlaarStuur()" data-icon="upload">Versturen</button>
+      </div>
+    </div>
     <div id="kb-start" hidden>
       <div class="card">
         <p class="kb-stap">Open op je computer of een ander apparaat:</p>

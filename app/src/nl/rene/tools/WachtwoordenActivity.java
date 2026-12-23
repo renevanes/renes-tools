@@ -1801,6 +1801,7 @@ public final class WachtwoordenActivity extends Activity {
         if (!i.wachtwoord.isEmpty()) { namen.add(tr("Wachtwoord kopiëren", "Copy password")); doe.add(() -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true)); }
         Totp.Sleutel k = i.totp.isEmpty() ? null : Totp.lees(i.totp);
         if (k != null) { namen.add(tr("2FA-code kopiëren", "Copy 2FA code")); doe.add(() -> WachtwoordLijst.kopieer(this, stijl(), Totp.code(k, System.currentTimeMillis()), true)); }
+        if (naarBrowserKan(i)) { namen.add(tr("Naar de browser sturen", "Send to the browser")); doe.add(() -> naarBrowser(i)); }
         Uri u = i.websites.isEmpty() ? null : WachtwoordLijst.webadres(i.websites.get(0));
         if (u != null) { namen.add(tr("Website openen", "Open website")); doe.add(() -> openWeb(u)); }
         namen.add(i.favoriet ? tr("Uit favorieten", "Remove from favourites") : tr("Favoriet maken", "Add to favourites"));
@@ -2237,6 +2238,7 @@ public final class WachtwoordenActivity extends Activity {
             TextView tl = label(p, TextUtils.join("\n", tijden), 13, muted);
             tl.setPadding(dp(4), dp(14), 0, dp(4));
         }
+        if (naarBrowserKan(i)) actie(p, tr("Naar de browser sturen", "Send to the browser"), false, () -> naarBrowser(i));
         if (!i.versies.isEmpty()) actie(p, (i.versies.size() == 1 ? tr("1 eerdere versie", "1 earlier version")
                 : i.versies.size() + tr(" eerdere versies", " earlier versions")), false, () -> versies(i.id));
         Button v = actie(p, tr("Naar de prullenbak", "Move to bin"), false, () -> verwijder(i.id));
@@ -2254,6 +2256,47 @@ public final class WachtwoordenActivity extends Activity {
             }), new LinearLayout.LayoutParams(0, -2, 1));
             inhoud.addView(snel, new LinearLayout.LayoutParams(-1, -2));
         }
+    }
+
+    // ---------- naar de browser (Klembord delen, wens van Rene #94) ----------
+
+    /** Kan dit item naar de browser: Klembord delen bestaat in deze versie en er is een veld om te sturen. */
+    private boolean naarBrowserKan(WachtwoordKluis.Item i) {
+        return GevoeligDoorgeven.klembordKan(this) && (!i.gebruiker.isEmpty() || !i.wachtwoord.isEmpty() || Totp.lees(i.totp) != null);
+    }
+
+    /** Kiezen welk veld naar de browser gaat (één veld = meteen). Het veld gaat alleen in het geheugen naar Klembord delen
+     *  (GevoeligDoorgeven), niet via het klembord van Android en niet door de WebView; daar verstuurt Rene het met een tik. */
+    private void naarBrowser(WachtwoordKluis.Item i) {
+        if (!nogOpen()) { finish(); return; }
+        List<String> namen = new ArrayList<>();
+        List<String> soorten = new ArrayList<>();
+        if (!i.gebruiker.isEmpty()) { namen.add(tr("Gebruikersnaam", "Username")); soorten.add("gebruiker"); }
+        if (!i.wachtwoord.isEmpty()) { namen.add(tr("Wachtwoord", "Password")); soorten.add("wachtwoord"); }
+        if (Totp.lees(i.totp) != null) { namen.add(tr("2FA-code", "2FA code")); soorten.add("code"); }
+        if (soorten.isEmpty()) return;
+        if (soorten.size() == 1) { naarBrowser(i, soorten.get(0)); return; }
+        new AlertDialog.Builder(this).setTitle(tr("Wat naar de browser sturen?", "What to send to the browser?"))
+                .setItems(namen.toArray(new String[0]), (d, w) -> { if (nogOpen()) naarBrowser(i, soorten.get(w)); else finish(); }).show();
+    }
+
+    private void naarBrowser(WachtwoordKluis.Item i, String soort) {
+        GevoeligDoorgeven.Waarde w;
+        if ("gebruiker".equals(soort)) { final String g = i.gebruiker; w = () -> g; }
+        else if ("wachtwoord".equals(soort)) { final String g = i.wachtwoord; w = () -> g; }
+        else {
+            final Totp.Sleutel k = Totp.lees(i.totp);
+            if (k == null) return;
+            w = () -> Totp.code(k, System.currentTimeMillis()); // pas bij versturen: dan is de code nog vers
+        }
+        if (!GevoeligDoorgeven.zet(GevoeligDoorgeven.KLEMBORD, soort, i.titel, w, SystemClock.elapsedRealtime())) return;
+        App.log(this, "WACHTWOORDEN", "naar de browser klaargezet");
+        // Ook als Klembord delen nooit opengaat (slot geweigerd, openen mislukt): na de geldigheidstijd echt uit het geheugen
+        new Handler(Looper.getMainLooper()).postDelayed(
+                () -> GevoeligDoorgeven.kijk(GevoeligDoorgeven.KLEMBORD, SystemClock.elapsedRealtime()), GevoeligDoorgeven.GELDIG_MS + 1000);
+        // Tools (singleTask) komt naar voren; dit venster gaat uit beeld en dus op slot
+        try { startActivity(new Intent(this, MainActivity.class).putExtra("open", "klembord-ww").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) { GevoeligDoorgeven.wis(GevoeligDoorgeven.KLEMBORD); toast(tr("Klembord delen openen lukte niet.", "Could not open Clipboard sharing.")); }
     }
 
     private String toonUitleg(int sec) { return tr("Wachtwoord tonen, ", "Show password for ") + duur(sec); }

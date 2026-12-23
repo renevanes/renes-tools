@@ -178,6 +178,41 @@ public class KlembordBridge extends FeatureBridge {
     /** Tekst versturen; {ok, id} of {ok:false, fout: leeg/te-lang/geen-sessie}. */
     @JavascriptInterface public String klembordStuur(String tekst, boolean gevoelig) {
         zetDoel();
+        return stuur(tekst, gevoelig);
+    }
+
+    // ----- uit de wachtwoordmanager (GevoeligDoorgeven, #94) -----
+
+    /** Wat de wachtwoordmanager klaarzette (zonder de tekst): {soort, titel, over} of "". */
+    @JavascriptInterface public String klembordKlaar() {
+        if (!mag()) return "";
+        GevoeligDoorgeven.Info i = GevoeligDoorgeven.kijk(GevoeligDoorgeven.KLEMBORD, SystemClock.elapsedRealtime());
+        if (i == null) return "";
+        try { return new JSONObject().put("soort", i.soort).put("titel", i.titel).put("over", i.over).toString(); }
+        catch (Exception e) { return ""; }
+    }
+
+    /** Het klaargezette veld als gevoelige tekst versturen; alleen met een verbonden sessie. {ok, id} of
+     *  {ok:false, fout: geen-sessie/niet-verbonden/verlopen/te-lang}. Daarna staat er niets meer klaar. */
+    @JavascriptInterface public String klembordKlaarStuur() {
+        zetDoel();
+        try {
+            Sessie s = S;
+            if (s != null) verloop(s);
+            if (!mag() || s == null || !s.actief) return "{\"ok\":false,\"fout\":\"geen-sessie\"}";
+            if (!s.verbonden) return "{\"ok\":false,\"fout\":\"niet-verbonden\"}";
+            String tekst = GevoeligDoorgeven.neem(GevoeligDoorgeven.KLEMBORD, SystemClock.elapsedRealtime());
+            if (tekst == null) return "{\"ok\":false,\"fout\":\"verlopen\"}";
+            String r = stuur(tekst, true);
+            if (new JSONObject(r).optBoolean("ok")) App.log(ctx, "KLEMBORD", "uit de wachtwoordmanager verstuurd");
+            return r;
+        } catch (Exception e) { return "{\"ok\":false,\"fout\":\"verlopen\"}"; }
+    }
+
+    /** Niet versturen: weg uit het geheugen. */
+    @JavascriptInterface public void klembordKlaarWis() { GevoeligDoorgeven.wis(GevoeligDoorgeven.KLEMBORD); }
+
+    private String stuur(String tekst, boolean gevoelig) {
         try {
             Sessie s = S;
             if (s != null) verloop(s);

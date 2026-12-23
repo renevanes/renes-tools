@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.457",
+    "date": "2026-12-23",
+    "changes": [
+      "Wachtwoordmanager: een gebruikersnaam, wachtwoord of 2FA-code met Naar de browser sturen rechtstreeks via Klembord delen naar je computer, zonder het klembord van de telefoon"
+    ]
+  },
+  {
     "version": "1.456",
     "date": "2026-12-23",
     "changes": [

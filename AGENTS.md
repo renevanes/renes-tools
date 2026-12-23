@@ -2493,6 +2493,13 @@ Niet in de Play-versie (`PlayPolicy` `klembord`).
   wachtwoordmanager aanraadt, met een vaste titel (nooit het geheim in de titel).
 - **De pagina eenvoudig** (wens van Rene, 19-12-2026): standaard alleen de QR-code via internet; tabbladen, de server, STUN en
   de sessieduur staan ingeklapt onder Meer opties (`#meer`).
+- **Uit de wachtwoordmanager** (wens van Rene, #94, 22-12-2026): Naar de browser sturen op een item en in het snelmenu
+  (`WachtwoordenActivity.naarBrowser`; kiezen tussen gebruikersnaam, wachtwoord en 2FA-code) zet het veld klaar in
+  `GevoeligDoorgeven` (basis: alleen in het geheugen, één doel, één keer, hooguit `GELDIG_MS`, 5 minuten, met een wekker die het daarna
+  sowieso wist; een 2FA-code wordt pas bij versturen gemaakt; `GevoeligDoorgevenTest`) en opent Tools met `klembord-ww`; nooit via het klembord van Android of door de
+  WebView. Op Klembord delen toont de kaart `#kb-klaar` alleen soort en titel (`klembordKlaar`); Versturen
+  (`klembordKlaarStuur`, als gevoelig) kan pas met een verbonden pagina en na een vraag met de controlecode. Niet versturen
+  of het scherm verlaten = weg (`klembordKlaarWis`). Test: `tests/ui/klembord-wachtwoord.test.js`.
 - Ontvangen tekst is tekst van buiten: `textContent`, `translate="no"`. Logsoort `KLEMBORD` alleen vaste woorden.
 - Tests: `tests/ui/klembord.test.js` (het scherm, de pagina en beide samen: ntfy nagebootst met `routeWebSocket`/`route`,
   rechtstreeks echt over WebRTC, QR-codes echt gelezen); Java: `KlembordTest`.
