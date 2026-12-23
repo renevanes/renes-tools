@@ -1986,7 +1986,8 @@ public final class WachtwoordenActivity extends Activity {
         AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle(tr("Hele kluis leegmaken?", "Empty the whole vault?"))
                 .setMessage(n + tr(" items gaan naar de prullenbak (daar blijven ze ", " items go to the bin (they stay there for ") + dagenTekst(kluis.dagen)
-                        + tr("). Typ ", "). Type ") + woord
+                        + (WachtwoordHerstel.goedeStaat(kluis.herstel) ? tr("). Je 2FA-sleutels en herstelcodes van websites staan dan ook niet meer in je herstelbestand. Typ ",
+                        "). Your 2FA keys and the recovery codes from websites are then no longer in your recovery file either. Type ") : tr("). Typ ", "). Type ")) + woord
                         + tr(" om het te bevestigen.", " to confirm."))
                 .setView(v)
                 .setNegativeButton(tr("Annuleren", "Cancel"), null)

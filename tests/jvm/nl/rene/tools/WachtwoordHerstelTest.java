@@ -158,6 +158,18 @@ public class WachtwoordHerstelTest {
         check(!WachtwoordHerstel.magWeg(terug, staat, WachtwoordHerstel.inhoud(minder)), "een code die de kluis mist: blijft");
         JSONObject ander = WachtwoordHerstel.staat(WachtwoordHerstel.nieuweCodes(3, r), 1, r);
         check(!WachtwoordHerstel.magWeg(terug, ander, in) && !WachtwoordHerstel.magWeg(null, staat, in) && !WachtwoordHerstel.magWeg(kapot, staat, in), "andere set, geen herstelbestand of beschadigd: blijft");
+        // Nieuwere herstelcodes van een website komen bij de codes die er al staan, elk één keer
+        check(WachtwoordHerstel.codesErbij("aaa\n✓ bbb", "✓ aaa\nccc\n✓ ddd").equals("aaa\n✓ bbb\nccc\n✓ ddd"), "codes erbij");
+        check(WachtwoordHerstel.codesErbij("", "aaa").equals("aaa") && WachtwoordHerstel.codesErbij("aaa", "").equals("aaa"), "codes erbij, leeg");
+        StringBuilder veel = new StringBuilder("aaa");
+        while (veel.length() < WachtwoordKluis.MAX_CODES) veel.append("\nabcdefgh").append(veel.length());
+        check(WachtwoordHerstel.codesErbij(WachtwoordKluis.schoneCodes(veel.toString()), "z123456789z123456789z123456789") == null, "past niet");
+        WachtwoordKluis ouder = kluis();
+        ouder.items.get(0).codes = "oud-1";
+        WachtwoordHerstel.terug(ouder, items, 9000);
+        check(ouder.items.get(0).codes.startsWith("oud-1\naaaa-1111"), "aangevuld " + ouder.items.get(0).codes);
+        check(WachtwoordHerstelMap.eigenNaam(new SecureRandom()).matches("herstelbestand [0-9a-f]{4}\\.html"), "eigen naam");
+
         // Vol: zegt hoeveel er niet meer bij past
         WachtwoordKluis vol = new WachtwoordKluis();
         for (int i = 0; i < WachtwoordKluis.MAX_ITEMS - 2; i++) { WachtwoordKluis.Item y = item("Vol " + i, "", "", ""); y.id = "vol" + i; vol.items.add(y); }

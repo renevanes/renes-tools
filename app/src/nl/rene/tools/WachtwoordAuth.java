@@ -628,6 +628,7 @@ final class WachtwoordAuth {
         boolean map = DoelMap.destUri(a) != null;
         String opzij = prefs().getString(WachtwoordHerstelMap.OPZIJ, "");
         if (!goed) {
+            if (!opzij.isEmpty()) a.naarRij(a.kaart(p, null), tr("Ander herstelbestand gevonden", "Another recovery file found"), WachtwoordLijst.kort(opzij, 120), () -> anderBestand(opzij));
             if (prefs().getLong(WachtwoordHerstelMap.T, 0) > 0 && !prefs().getBoolean(WachtwoordHerstelMap.UIT, false))
                 a.label(p, tr("Je herstelcodes staan niet meer in deze kluis, bijvoorbeeld na het terugzetten van een oudere back-up. Het herstelbestand in je backup-map is blijven staan, maar wordt niet meer bijgewerkt.",
                         "Your recovery codes are no longer in this vault, for example after restoring an older backup. The recovery file in your backup folder is still there, but is no longer updated."), 14, a.sterkteKleur(0));
@@ -650,7 +651,7 @@ final class WachtwoordAuth {
         TextView st = a.veld(c, tr("In je backup-map", "In your backup folder"), t == 0 ? tr("Nog niet bewaard", "Not saved yet")
                 : tr("Bijgewerkt ", "Updated ") + Regio.fmt(a, "dd-MM-yyyy HH:mm", t) + (vuil > 0 ? tr(", er zijn nieuwere wijzigingen", ", there are newer changes") : ""), 16);
         if (t == 0 || vuil > 0) st.setTextColor(a.sterkteKleur(2));
-        a.label(c, WachtwoordHerstelMap.DIR + "/" + WachtwoordHerstelMap.NAAM, 13, a.muted);
+        a.label(c, WachtwoordHerstelMap.DIR + "/" + WachtwoordHerstelMap.naam(a), 13, a.muted);
         if (WachtwoordHerstelMap.vorigeSet(a, a.kluis.herstel)) a.label(c, tr("Dit bestand gaat nog open met je vorige herstelcodes. Gooi die niet weg voordat het is bijgewerkt.",
                 "This file still opens with your previous recovery codes. Do not throw those away until it has been updated."), 14, a.sterkteKleur(0));
         if (!waarom.isEmpty()) a.label(c, waarom, 14, a.sterkteKleur(0));
@@ -732,10 +733,10 @@ final class WachtwoordAuth {
                 if (scherm != nr || !open()) return;
                 final JSONObject vorige = a.kluis.herstel;
                 a.kluis.herstel = s;
-                prefs().edit().remove(WachtwoordHerstelMap.UIT).apply();
                 a.opslaan();
                 App.log(app(), "WACHTWOORDEN", "herstelcodes: " + codes.size() + " gemaakt");
                 nuBijwerken(() -> {
+                    if (a.kluis.herstel != s) return; // intussen koos Rene al iets anders
                     a.kluis.herstel = vorige;
                     a.opslaan();
                     herstel(tr("De nieuwe herstelcodes gelden niet: je kluis kon niet worden bewaard. Gooi ze weg en houd je vorige codes.",
@@ -762,8 +763,9 @@ final class WachtwoordAuth {
             a.h.post(() -> {
                 if (u == WachtwoordHerstelMap.NIET_BEWAARD && nietBewaard != null && a.nogOpen()) { nietBewaard.run(); return; }
                 if (scherm != nr) return;
-                herstel(u == WachtwoordHerstelMap.GOED ? tr("Je herstelbestand is van nu.", "Your recovery file is up to date.")
-                        : u == WachtwoordHerstelMap.NIET_BEWAARD ? tr("Je kluis is nog niet bewaard; het herstelbestand is niet bijgewerkt.", "Your vault has not been saved yet; the recovery file was not updated.") : "");
+                boolean bewaard = u != WachtwoordHerstelMap.NIET_BEWAARD && (u != WachtwoordHerstelMap.GOED || WachtwoordHerstelMap.vanNu(a, a.kluis));
+                herstel(u == WachtwoordHerstelMap.GOED && bewaard ? tr("Je herstelbestand is van nu.", "Your recovery file is up to date.")
+                        : !bewaard ? tr("Je laatste wijzigingen zijn nog niet bewaard en staan nog niet in het herstelbestand.", "Your latest changes have not been saved yet and are not in the recovery file yet.") : "");
             });
         }), "herstelbestand-nu").start();
     }
@@ -859,6 +861,7 @@ final class WachtwoordAuth {
         a.weg(i, x -> {
             final Uri u = x.getData();
             if (u == null) return;
+            final String naam = bestandsnaam(u);
             LinearLayout p = a.instScherm(tr("Herstelbestand", "Recovery file"), () -> a.lijst(""));
             a.label(p, tr("Bestand lezen…", "Reading the file…"), 16, a.ink);
             final int nr = scherm;
@@ -869,12 +872,18 @@ final class WachtwoordAuth {
                     if (in != null) g = WachtwoordHerstel.uitPagina(new String(WachtwoordHerstelMap.leesMax(in), StandardCharsets.UTF_8));
                 } catch (Exception e) { App.log(app, "WACHTWOORDEN", "herstelbestand openen: niet gelukt (" + e.getClass().getSimpleName() + ")"); }
                 final JSONObject ge = g;
-                a.h.post(() -> { if (scherm == nr) vraagCode(ge); });
-            }, () -> a.h.post(() -> { if (scherm == nr) vraagCode(null); })), "herstelbestand-lees").start();
+                a.h.post(() -> { if (scherm == nr) vraagCode(ge, naam); });
+            }, () -> a.h.post(() -> { if (scherm == nr) vraagCode(null, ""); })), "herstelbestand-lees").start();
         });
     }
 
-    private void vraagCode(JSONObject g) {
+    private String bestandsnaam(Uri u) {
+        try (android.database.Cursor c = a.getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            return c != null && c.moveToFirst() && c.getString(0) != null ? c.getString(0) : "";
+        } catch (Exception e) { return ""; }
+    }
+
+    private void vraagCode(JSONObject g, String naam) {
         if (!open()) return;
         LinearLayout p = a.instScherm(tr("Herstelbestand", "Recovery file"), () -> a.lijst(""));
         if (g == null || WachtwoordHerstel.nieuwer(g)) {
@@ -902,10 +911,10 @@ final class WachtwoordAuth {
                     if (o == null) { m.setText(tr("Deze code past niet bij dit bestand, of het bestand is beschadigd.", "This code does not fit this file, or the file is damaged.")); return; }
                     int[] n = WachtwoordHerstel.terug(a.kluis, o.optJSONArray("items"), System.currentTimeMillis());
                     if (n[0] + n[1] > 0) a.opslaan();
-                    if (n[3] == 0) prefs().edit().remove(WachtwoordHerstelMap.OPZIJ).apply();
+                    if (n[3] == 0 && naam.equals(prefs().getString(WachtwoordHerstelMap.OPZIJ, ""))) prefs().edit().remove(WachtwoordHerstelMap.OPZIJ).apply();
                     App.log(app(), "WACHTWOORDEN", "herstelbestand teruggezet: " + n[0] + " nieuw, " + n[1] + " aangevuld, " + n[2] + " al aanwezig");
                     a.lijst(n[0] + tr(" accounts teruggezet, ", " accounts restored, ") + n[1] + tr(" aangevuld, ", " completed, ") + n[2] + tr(" stonden er al.", " were already there.")
-                            + (n[3] > 0 ? " " + n[3] + tr(" pasten er niet meer bij: je kluis is vol.", " did not fit: your vault is full.") : ""));
+                            + (n[3] > 0 ? " " + n[3] + tr(" pasten er niet (helemaal) bij: er is geen ruimte meer.", " did not fit (completely): there is no room left.") : ""));
                 });
             }, () -> a.h.post(() -> { if (scherm == nr) m.setText(tr("Dat is niet gelukt. Probeer het opnieuw.", "That did not work. Try again.")); })), "herstelbestand-open").start();
         });
@@ -946,7 +955,7 @@ final class WachtwoordAuth {
         l.add("");
         for (int i = 0; i < codes.size(); i++) l.add((i + 1) + ".  " + codes.get(i));
         l.add("");
-        l.add(tr("Telefoon kwijt? Open Authenticator/herstelbestand.html uit je", "Phone lost? Open Authenticator/herstelbestand.html from your"));
+        l.add(tr("Telefoon kwijt? Open Authenticator/", "Phone lost? Open Authenticator/") + WachtwoordHerstelMap.naam(a) + tr(" uit je", " from your"));
         l.add(tr("backup-map in een browser en vul een van deze codes in.", "backup folder in a browser and enter one of these codes."));
         l.add(tr("Bewaar dit papier niet bij het bestand.", "Do not keep this paper with the file."));
         try { pm.print("Authenticator", new Vel(app(), l), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()); }

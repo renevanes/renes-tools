@@ -257,10 +257,27 @@ final class WachtwoordHerstel {
     }
 
     /** De herstelcodes van een item, zonder het teken voor gebruikt. */
-    private static List<String> kaal(JSONObject o) {
+    private static List<String> kaal(JSONObject o) { return kaal(o.optString("codes")); }
+
+    private static List<String> kaal(String codes) {
         List<String> uit = new ArrayList<>();
-        for (String r : WachtwoordKluis.codeRegels(o.optString("codes"))) uit.add(r.startsWith(WachtwoordKluis.GEBRUIKT) ? r.substring(WachtwoordKluis.GEBRUIKT.length()) : r);
+        for (String r : WachtwoordKluis.codeRegels(codes)) uit.add(r.startsWith(WachtwoordKluis.GEBRUIKT) ? r.substring(WachtwoordKluis.GEBRUIKT.length()) : r);
         return uit;
+    }
+
+    /** {@code nu} met de herstelcodes uit {@code erbij} die er nog niet in staan (achteraan); null = dat past niet. */
+    static String codesErbij(String nu, String erbij) {
+        List<String> al = kaal(nu);
+        StringBuilder b = new StringBuilder(nu);
+        int n = al.size();
+        for (String r : WachtwoordKluis.codeRegels(erbij)) {
+            String c = kaal(r).get(0);
+            if (al.contains(c)) continue;
+            al.add(c); n++;
+            b.append(b.length() > 0 ? "\n" : "").append(r);
+        }
+        String uit = WachtwoordKluis.schoneCodes(b.toString());
+        return WachtwoordKluis.codeRegels(uit).size() == n ? uit : null;
     }
 
     /**
@@ -292,8 +309,9 @@ final class WachtwoordHerstel {
             if (er != null) {
                 WachtwoordKluis.Item i = er.kopie();
                 if (i.totp.isEmpty()) i.totp = a.totp;
-                if (i.codes.isEmpty()) i.codes = codes;
-                if (WachtwoordKluis.gelijk(er, i)) n[2]++; else { k.bewaar(i, nu); n[1]++; }
+                String samen = codesErbij(i.codes, codes);
+                if (samen == null) n[3]++; else i.codes = samen;
+                if (!WachtwoordKluis.gelijk(er, i)) { k.bewaar(i, nu); n[1]++; } else if (samen != null) n[2]++;
                 continue;
             }
             if (k.items.size() >= WachtwoordKluis.MAX_ITEMS) { n[3]++; continue; }

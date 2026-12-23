@@ -23,7 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * veranderde dat in het bestand hoort en schrijft het dan opnieuw. Lukt dat niet, dan probeert het dagelijkse onderhoud het
  * weer; na een paar dagen komt er een melding. Vóór vervangen of weghalen leest hij wat er staat: alleen het bestand dat
  * deze installatie zelf schreef, of een bestand met niets erin wat de kluis niet heeft, mag weg. De rest (van een andere
- * telefoon, of nieuwer dan een teruggezette backup) gaat opzij onder een andere naam.
+ * telefoon, of nieuwer dan een teruggezette backup) gaat opzij onder een andere naam. Vervangt een andere telefoon steeds
+ * dit bestand (twee telefoons met dezelfde map), dan krijgt deze installatie een eigen bestandsnaam ({@link #naam}).
  */
 final class WachtwoordHerstelMap {
     private WachtwoordHerstelMap() { }
@@ -43,9 +44,17 @@ final class WachtwoordHerstelMap {
             SET = "herstelSet",
             /** De naam van een ander herstelbestand dat opzij gezet is en waar Rene nog naar moet kijken. */
             OPZIJ = "herstelOpzij",
+            /** Een eigen bestandsnaam, als een andere telefoon het gewone bestand bijhoudt. */
+            BESTAND = "herstelBestand",
             /** Rene zette de herstelcodes zelf uit: alleen dan mag het bestand weg. */
             UIT = "herstelUit";
     static final int GOED = 0, GEEN = 1, MISLUKT = 2, NIET_BEWAARD = 3;
+
+    /** Hoe het herstelbestand van deze installatie heet. */
+    static String naam(Context c) {
+        String n = WachtwoordInstellingen.prefs(c).getString(BESTAND, "");
+        return n.isEmpty() ? NAAM : n;
+    }
 
     /** Na een wijziging van de kluis: straks nakijken (een paar wijzigingen vlak na elkaar samen). */
     static void straks(Context c) {
@@ -100,6 +109,7 @@ final class WachtwoordHerstelMap {
                 return MISLUKT;
             }
             if (zout != null && (staat == null || !zout.equals(staat.optString("zout")))) return NIET_BEWAARD;
+            if (staat != null && p.contains(UIT)) p.edit().remove(UIT).apply(); // er zijn weer codes
             Uri map = DoelMap.destUri(c);
             // Geen codes in de kluis: alleen weghalen als Rene ze zelf uitzette, niet na het terugzetten van een oudere backup.
             if (staat == null) { if (p.getBoolean(UIT, false)) weg(c, map); return GEEN; }
@@ -111,23 +121,33 @@ final class WachtwoordHerstelMap {
                 if (map == null) throw new Fout("map");
                 DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), map);
                 DoelMap.DestDir dir = dest.dir(DIR, true);
-                DoelMap.Child er = dir.kids.get(NAAM);
+                String naam = naam(c);
+                DoelMap.Child er = dir.kids.get(naam);
                 if (er != null && !er.dir) {
                     String tekst = lees(dest, er);
                     boolean eigen = tekst != null && kort(tekst).equals(p.getString(EIGEN, ""));
                     if (zelfde && eigen) { p.edit().remove(VUIL).remove(FOUT).apply(); return GOED; }
-                    if (!eigen && (tekst == null || !WachtwoordHerstel.magWeg(WachtwoordHerstel.uitPagina(tekst), staat, inhoud))) opzij(c, dest, dir, er);
+                    if (!eigen && (tekst == null || !WachtwoordHerstel.magWeg(WachtwoordHerstel.uitPagina(tekst), staat, inhoud))) {
+                        // Stond hier eerder ons eigen bestand, dan houdt een andere telefoon het nu bij: zelf een andere naam.
+                        boolean stond = !p.getString(EIGEN, "").isEmpty() && waar.equals(p.getString(MAP, ""));
+                        if (!stond) opzij(c, dest, dir, er, naam);
+                        else if (naam.equals(NAAM)) {
+                            naam = eigenNaam(new SecureRandom());
+                            p.edit().putString(BESTAND, naam).apply();
+                            App.log(c, "WACHTWOORDEN", "herstelbestand: eigen naam, een andere telefoon gebruikt dezelfde map");
+                        }
+                    }
                 }
                 long nu = System.currentTimeMillis();
                 String html = pagina(c, staat, inhoud, nu);
-                DoelMap.schrijf(dest, dir, NAAM, "text/html", html);
+                DoelMap.schrijf(dest, dir, naam, "text/html", html);
                 p.edit().putLong(T, nu).putString(VINGER, vinger).putString(MAP, waar)
                         .putString(EIGEN, kort(html)).putString(SET, set(staat)).remove(VUIL).remove(FOUT).remove(MELD).apply();
                 App.log(c, "WACHTWOORDEN", "herstelbestand: bewaard");
                 return GOED;
             } catch (Throwable e) {
                 String reden = e instanceof Fout ? e.getMessage() : e instanceof Exception && DoelMap.accessErr((Exception) e) ? "toegang" : "schrijven";
-                SharedPreferences.Editor ed = p.edit().putString(FOUT, reden);
+                SharedPreferences.Editor ed = p.edit().putString(FOUT, reden).remove(VINGER); // ook zonder wijziging opnieuw proberen
                 if (p.getLong(VUIL, 0) == 0) ed.putLong(VUIL, System.currentTimeMillis());
                 ed.apply();
                 App.log(c, "WACHTWOORDEN", "herstelbestand: niet gelukt (" + reden + ("schrijven".equals(reden) ? ", " + e.getClass().getSimpleName() : "") + ")");
@@ -159,11 +179,11 @@ final class WachtwoordHerstelMap {
     }
 
     /** Een bestand met iets erin wat deze kluis niet heeft (of dat niet te openen is) krijgt een andere naam. */
-    private static void opzij(Context c, DoelMap.Dest dest, DoelMap.DestDir dir, DoelMap.Child er) throws Exception {
+    private static void opzij(Context c, DoelMap.Dest dest, DoelMap.DestDir dir, DoelMap.Child er, String van) throws Exception {
         String naam = oudeNaam(dir.kids.keySet(), nl.rene.kern.Regio.dayKey(c, System.currentTimeMillis()));
         Uri nieuw = DoelMap.renameVerified(dest, dir.uri, DocumentsContract.buildDocumentUriUsingTree(dest.tree, er.docId), naam);
         if (nieuw == null) throw new Fout("oud");
-        dir.kids.remove(NAAM);
+        dir.kids.remove(van);
         dir.kids.put(naam, new DoelMap.Child(DocumentsContract.getDocumentId(nieuw), er.size, er.mod, false));
         WachtwoordInstellingen.prefs(c).edit().putString(OPZIJ, naam).apply();
         App.log(c, "WACHTWOORDEN", "herstelbestand: een ander bestand opzij gezet");
@@ -176,6 +196,9 @@ final class WachtwoordHerstelMap {
     }
 
     private static String set(JSONObject staat) throws Exception { return kort(staat.getString("zout")); }
+
+    /** Zuiver: een naam die alleen deze installatie gebruikt. */
+    static String eigenNaam(SecureRandom r) { return "herstelbestand " + String.format(java.util.Locale.ROOT, "%04x", r.nextInt(0x10000)) + ".html"; }
 
     /** Zuiver: een vrije naam voor een ouder herstelbestand. */
     static String oudeNaam(java.util.Set<String> bezet, String dag) {
@@ -204,13 +227,13 @@ final class WachtwoordHerstelMap {
             if (map != null && kort(map.toString()).equals(p.getString(MAP, ""))) {
                 DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), map);
                 DoelMap.DestDir dir = dest.dir(DIR, false);
-                DoelMap.Child er = dir == null ? null : dir.kids.get(NAAM);
+                DoelMap.Child er = dir == null ? null : dir.kids.get(naam(c));
                 String tekst = er == null || er.dir ? null : lees(dest, er);
                 if (tekst != null && kort(tekst).equals(p.getString(EIGEN, "")) && !DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, er.docId)))
                     throw new Fout("weg");
             }
             SharedPreferences.Editor e = p.edit();
-            for (String k : new String[]{T, VINGER, MAP, FOUT, VUIL, MELD, LOS, EIGEN, SET, OPZIJ, UIT}) e.remove(k);
+            for (String k : new String[]{T, VINGER, MAP, FOUT, VUIL, MELD, LOS, EIGEN, SET, BESTAND, UIT}) e.remove(k); // OPZIJ blijft: dat bestand staat er nog
             e.apply();
             App.log(c, "WACHTWOORDEN", "herstelbestand: weggehaald");
         } catch (Throwable e) { App.log(c, "WACHTWOORDEN", "herstelbestand: weghalen niet gelukt (" + e.getClass().getSimpleName() + ")"); }
@@ -225,6 +248,12 @@ final class WachtwoordHerstelMap {
             case "oud": return Taal.t(c, "Er staat een ander herstelbestand in de map dat niet opzij gezet kon worden.");
             default: return Taal.t(c, "Schrijven in je backup-map lukte niet. Tools probeert het vanzelf opnieuw.");
         }
+    }
+
+    /** Staat precies deze kluis in het bestand dat het laatst bewaard is? */
+    static boolean vanNu(Context c, WachtwoordKluis k) {
+        try { return WachtwoordHerstel.vinger(k.herstel, WachtwoordHerstel.inhoud(k)).equals(WachtwoordInstellingen.prefs(c).getString(VINGER, "")); }
+        catch (Exception e) { return false; }
     }
 
     /** Is de backup-map een opslag via internet (dus ook te bereiken als de telefoon weg is)? */
