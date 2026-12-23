@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.453",
-  "versionCode": 454,
-  "nativeLevel": 380,
+  "versionName": "1.454",
+  "versionCode": 455,
+  "nativeLevel": 381,
   "web": "index.html",
-  "webSha256": "585a74b8c970ed672b2e9b411df5a3a9e23e53166d1900d6cb579b6b6849917a",
+  "webSha256": "9d9303ca966751ae37506dc466cac3ff182df23275531a0d727f2fe97e374e1e",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "cbf97e77906ddd329b58ddbccf4eaa91d149553d38aa24a9420e3b4a9b318b76",
-  "apkBytes": 34718373,
+  "apkSha256": "d75e5b589ed08de9ce5ec840090d6bd870e779d9d386ddd53c193e3464b8aa98",
+  "apkBytes": 34726565,
   "changelog": [
+    {
+      "version": "1.454",
+      "date": "2026-12-23",
+      "changes": [
+        "Podcasts en radio kunnen doorspelen als er gebeld wordt én tijdens een gesprek, steeds op hetzelfde volume en zonder te pauzeren. Alleen bij het opnemen zet Android zelf het geluid een tel of twee stil. Elke keuze zet je los aan of uit: als het belt, tijdens een gesprek, starten in een gesprek, zelfde volume, bij meldingen en naast andere apps",
+        "Doorspelen bij bellen is altijd in te stellen, ook als er niets speelt: via ⋯ in de speler, het menu van Radio, of Instellingen van Podcasts → Afspelen → Bellen. Je keuze blijft bewaard",
+        "Kun je niet afspelen omdat er gebeld wordt, dan vraagt Tools of het toch moet"
+      ]
+    },
     {
       "version": "1.453",
       "date": "2026-12-23",
@@ -154,15 +163,8 @@
       "changes": [
         "Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit."
       ]
-    },
-    {
-      "version": "1.434",
-      "date": "2026-12-21",
-      "changes": [
-        "Volumeknoppen bij podcasts reageren nu bij elke druk: met Volume gelijk houden aan trok de gelijkmaker een klein stapje weer gelijk, daarom leek het volume soms niet te veranderen. Elke druk komt nu ook kort in het foutlogboek."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-454-cbf97e77906d.apk",
-  "webSig2": "SqLV63bu7z4rbdGRUa4vIIElih645qoRq3D1dk3SE0ieHoLiGhhQ3Ur/cAGp0DNEAfgWkr2uNzmclQVn1LKQImK58WW3AniWIMx26KtJE4baZipPBfwUHhorS3khWpTRsGTnG6bxx21ZudufivjCxmEtceG3MnX0WaJAmlEZLS1OmVYX0jpg3W/Ofqys/zXO1mY0+5raykYvuhWHJ+AbHtJsB0AKoiu0jidVzR4ZSke3pdMwLSq9U524ZT2KzCn3j5X8IRNJz5GoLfHaVqcTf7HPcPeViKeL9UVzG+KCyIHRjPvuj4s/6K41VsfUMz48XmZpuosqxtE/xBjmVqBnjBhjhRr4aAz0KNQUgi/8c40PFfzI5SnGaWR7YEmUfdXUzd8NkU7fYFFrAuEnMu14N385bc80b2IYny2yYl5ZKsVcR/9HG77DOr+hqTdfkfx7MeAs6S4x12kV3T6TCl6dXE8DHkAt3T7Wr1A6frPbHPsArjvUFaTrbr6bFyk4UdGM"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-455-d75e5b589ed0.apk",
+  "webSig2": "OvC16dSHPk1R8WstyA4erG2OiwJrRmerO4dVuB8goDCBp9RJ8/3M27ZFvGM3K1ezQqqQtbHwEPDNJ7KU02rPkqlBwLJ39znaQw7qX50rjD2GpMqu3xfgLkDAczM5grflA2rUyJNCNv59Mk95DtxdjiG5giS4Cie/UtsVnjGnlhwqTTcYH18EQ0GK/s0ZyIoQImpzTPiscR+fLrGMVJw4xL26BtJHrXOnokCFSf8UlCTp5UDkfd7hB9N8CInTEyqhbpF0n/UjTSM+blnBmo63JvmjoYFOEymQqQm4hEkotQ8SZ/Momga5gQdZOUofeFCOFg9rh4S2v8DOfHt2g/sMvJmlGk8+aSGLpJKR8jc1lC0bvu3uXO6Ee2zeQfGMuhn6AUaAShj6OWDR+nzy9ipvUrvOsnmUxPZtaoyB45K46xvnpvACTSNduec2WNm71GO9mjmiRdT/lvS9ggkM9OADovC/oXQIzvEtqSRz+QNp4Tq26Swpgb6lM+8fLkcAEuNg"
 }
