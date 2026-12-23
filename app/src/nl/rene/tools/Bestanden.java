@@ -364,7 +364,7 @@ final class Bestanden {
         }
         // Alleen lege mappen weg, nooit een bestand: wat niet te lezen was, blijft met zijn regel in de prullenbak staan
         if (over == 0 && leegWeg(in)) { prulSchrijf(root, rest); return; }
-        r.put("samen", Math.max(1, over));
+        r.put("samen", Math.max(1, over)).put("s", omvang(in, 20_000, System.currentTimeMillis() + 300)[0]);
         prulSchrijf(root, items);
         throw new Fout(Taal.T("Niet alles kon terug; de rest staat nog in de prullenbak"));
     }
@@ -404,14 +404,14 @@ final class Bestanden {
         }
     }
 
-    /** Verwijdert regels voorgoed: alle (ids == null), of de gekozen. Geeft het aantal. */
+    /** Verwijdert regels voorgoed: alle (ids == null), of de gekozen. Geeft het aantal (een regel met veel bestanden telt ze allemaal). */
     static int definitief(File root, java.util.Set<String> ids) throws Exception {
         synchronized (Bestanden.class) {
             JSONArray items = (ids == null ? prulLees(root) : prulLeesStreng(root)), rest = new JSONArray();
             int n = 0;
             for (int k = 0; k < items.length(); k++) {
                 JSONObject o = items.getJSONObject(k);
-                if (ids == null || ids.contains(o.optString("id"))) { if (wis(new File(prulMap(root), o.optString("id")))) n++; else rest.put(o); }
+                if (ids == null || ids.contains(o.optString("id"))) { if (wis(new File(prulMap(root), o.optString("id")))) n += Math.max(1, o.optInt("samen")); else rest.put(o); }
                 else rest.put(o);
             }
             if (ids == null) wisWezen(root, rest);

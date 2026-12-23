@@ -138,7 +138,7 @@ public class BestandenRuimteTest {
         Bestanden.wis(new File(root, "Download/veel/1")); maak(new File(root, "Download/veel/1"), 5, 1, false, nu); // nu een bestand op de plek van de map
         boolean fout = false; try { Bestanden.terug(root, regel.getString("id"), nu); } catch (Bestanden.Fout e) { fout = true; }
         JSONObject over = Bestanden.prulLees(root).getJSONObject(0);
-        check(fout && over.getString("id").equals(regel.getString("id")) && over.getInt("samen") == 15 && new File(root, "Download/veel/2/f2.bin").exists(), "wat niet terug kan, blijft in de prullenbak");
+        check(fout && over.getString("id").equals(regel.getString("id")) && over.getInt("samen") == 15 && over.getLong("s") < 15 * 2100 && new File(root, "Download/veel/2/f2.bin").exists(), "wat niet terug kan, blijft in de prullenbak");
 
         // Stoppen en grenzen
         Stil st = new Stil(); st.stop = true;

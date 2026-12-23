@@ -541,8 +541,8 @@ function bspMenu(it){
   ['#sheet-title', '#sheet-sub'].forEach(s => { const e = $(s); if (e) e.setAttribute('translate', 'no'); });
 }
 function bspLeeg(){
-  const l = (bs.prul && bs.prul.items) || [], n = l.reduce((a, x) => a + (x.samen || 1), 0), grootte = fmtSize(l.reduce((a, x) => a + (x.s || 0), 0));
-  askConfirm(t('Prullenbak leegmaken?'), n ? tn(n, 'Eén item ({grootte}) is daarna voorgoed weg.', '{n} items ({grootte}) zijn daarna voorgoed weg.', { n: fmtNum(n), grootte }) : t('Dit kan niet ongedaan worden.'), t('Leegmaken'), () => {
+  const l = (bs.prul && bs.prul.items) || [], n = l.reduce((a, x) => a + (x.samen || 1), 0), grootte = fmtSize(l.reduce((a, x) => a + (x.s || 0), 0)), heel = !(bs.prul && bs.prul.fout);
+  askConfirm(t('Prullenbak leegmaken?'), n && heel ? tn(n, 'Eén item ({grootte}) is daarna voorgoed weg.', '{n} items ({grootte}) zijn daarna voorgoed weg.', { n: fmtNum(n), grootte }) : t('Dit kan niet ongedaan worden.'), t('Leegmaken'), () => {
     const r = Android.bestandenDefinitief('alles');
     if (r) { const o = rdJson(r, {}) || {}; toast(o.fout || t('Dat lukte niet')); return; }
     uiBezig(t('Bezig met verwijderen…'), 'onBestanden');

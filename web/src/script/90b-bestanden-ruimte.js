@@ -115,7 +115,7 @@ function bsrGroep(g){
     info: t('{n}× {grootte} · blijft: {map}', { n: fmtNum(g.n), grootte: fmtSize(g.s), map: bsrMap(h) }), menu: () => bsrGroepMenu(g) });
 }
 /** Een map waar bestanden vaak als extra kopie terechtkomen: Downloads en de media van berichtenapps. */
-function bsrDoorgang(it){ return /(^|\/)(downloads?|whatsapp|whatsapp business|telegram)(\/|$)/i.test(it.p || '') || /^android\/media(\/|$)/i.test(it.p || ''); }
+function bsrDoorgang(it){ return /^(downloads?|whatsapp|whatsapp business|telegram)(\/|$)/i.test(it.p || '') || /^android\/media(\/|$)/i.test(it.p || ''); }
 /** Welk bestand van een groep blijft: zelf gekozen, of volgens de instelling (stukken: de oudste eerst). */
 function bsrHoud(g){
   const st = g.stukken, zelf = st.find(x => x.i === bsr.houd[g.g]); if (zelf) return zelf;
@@ -171,7 +171,7 @@ function bsrTools(){
   (bsr.d.tools || []).filter(x => namen[x.k]).forEach(x => {
     const [naam, icoon, scherm] = namen[x.k];
     const kan = scherm && !!document.getElementById('s-' + scherm) && (typeof soloOk !== 'function' || soloOk(scherm)) && !(typeof playWeg === 'function' && playWeg(scherm));
-    const b = bsStRij(icoon, naam, x.meer ? t('meer dan {grootte}', { grootte: fmtSize(x.s) }) : fmtSize(x.s), kan ? () => bsrNaar(x.k, scherm) : null, false);
+    const b = bsStRij(icoon, naam, x.meer && !x.s ? t('niet geteld') : x.meer ? t('meer dan {grootte}', { grootte: fmtSize(x.s) }) : fmtSize(x.s), kan ? () => bsrNaar(x.k, scherm) : null, false);
     if (!kan) { b.disabled = true; b.querySelector('.stchev').hidden = true; }
     box.appendChild(b);
   });
