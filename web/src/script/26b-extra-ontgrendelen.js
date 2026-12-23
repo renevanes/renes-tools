@@ -27,8 +27,10 @@ function tsTool(name){
   for (let n = name, i = 0; n && i < 12; n = BACK[n], i++) if (Object.prototype.hasOwnProperty.call(TOOLS, n) && document.getElementById('s-' + n)) return n;
   return '';
 }
+/** Vraagt zelf altijd de schermvergrendeling (de Authenticator): daar valt niets te kiezen */
+const TS_ALTIJD = ['authenticator'];
 /** Tools met een eigen scherm in de app, op naam */
-function tsLijst(){ return Object.keys(TOOLS).filter(k => document.getElementById('s-' + k)).sort((a, b) => t(TOOLS[a][0]).localeCompare(t(TOOLS[b][0]))); }
+function tsLijst(){ return Object.keys(TOOLS).filter(k => !TS_ALTIJD.includes(k) && document.getElementById('s-' + k)).sort((a, b) => t(TOOLS[a][0]).localeCompare(t(TOOLS[b][0]))); }
 function tsEigen(tool){ return ts.eigen.includes(tool); }
 /** Kluis, Bankzaken of Stamgegevens met extra ontgrendelen uit: opent zonder slotscherm */
 function tsEigenUit(tool){ return !!ts && tsEigen(tool) && !ts.aan.includes(tool); }
@@ -245,7 +247,7 @@ function tsRender(){
 }
 /** Keuze in het menu van een tegel (lang indrukken) */
 function tsMenu(tool){
-  if (!TOOLS[tool] || !document.getElementById('s-' + tool)) return [];
+  if (!TOOLS[tool] || TS_ALTIJD.includes(tool) || !document.getElementById('s-' + tool)) return [];
   tsLaad();
   const aan = ts.aan.includes(tool);
   // Uitzetten vraagt eerst de schermvergrendeling: dan het menu niet meteen weer open (false)

@@ -1069,7 +1069,7 @@ public final class WachtwoordenActivity extends Activity {
             kop.addView(icoon(R.drawable.ic_close, tr("Stoppen met kiezen", "Stop selecting"), () -> { kies = null; lijst(""); }));
         } else if (!hier.isEmpty()) {
             terug = omhoog;
-            kop.addView(icoon(R.drawable.ic_back, ouder.isEmpty() ? tr("Terug naar alle wachtwoorden", "Back to all passwords")
+            kop.addView(icoon(R.drawable.ic_ww_terug, ouder.isEmpty() ? tr("Terug naar alle wachtwoorden", "Back to all passwords")
                     : tr("Terug naar map ", "Back to folder ") + WachtwoordKluis.mapNaam(ouder), omhoog));
         }
         TextView titel = new TextView(this);
@@ -1915,7 +1915,7 @@ public final class WachtwoordenActivity extends Activity {
         LinearLayout kop = new LinearLayout(this);
         kop.setOrientation(LinearLayout.HORIZONTAL);
         kop.setGravity(Gravity.CENTER_VERTICAL);
-        kop.addView(icoon(R.drawable.ic_back, tr("Terug", "Back"), () -> lijst("")));
+        kop.addView(icoon(R.drawable.ic_ww_terug, tr("Terug", "Back"), () -> lijst("")));
         TextView t = new TextView(this);
         t.setText(tr("Opschonen", "Clean up")); t.setTextSize(24); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
         kopje(t);
@@ -2026,7 +2026,7 @@ public final class WachtwoordenActivity extends Activity {
         LinearLayout kop = new LinearLayout(this);
         kop.setOrientation(LinearLayout.HORIZONTAL);
         kop.setGravity(Gravity.CENTER_VERTICAL);
-        kop.addView(icoon(R.drawable.ic_back, tr("Terug", "Back"), () -> lijst("")));
+        kop.addView(icoon(R.drawable.ic_ww_terug, tr("Terug", "Back"), () -> lijst("")));
         TextView t = new TextView(this);
         t.setText(tr("Gezondheid", "Health")); t.setTextSize(24); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
         kopje(t);
@@ -2140,7 +2140,7 @@ public final class WachtwoordenActivity extends Activity {
         LinearLayout balk = new LinearLayout(this);
         balk.setOrientation(LinearLayout.HORIZONTAL);
         balk.setGravity(Gravity.CENTER_VERTICAL);
-        balk.addView(icoon(R.drawable.ic_back, tr("Terug", "Back"), weg));
+        balk.addView(icoon(R.drawable.ic_ww_terug, tr("Terug", "Back"), weg));
         balk.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         ImageButton ster = icoon(i.favoriet ? R.drawable.ic_ww_ster_vol : R.drawable.ic_ww_ster,
                 i.favoriet ? tr("Uit favorieten", "Remove from favourites") : tr("Favoriet maken", "Add to favourites"), () -> {
@@ -2365,7 +2365,7 @@ public final class WachtwoordenActivity extends Activity {
         LinearLayout kop = new LinearLayout(this);
         kop.setOrientation(LinearLayout.HORIZONTAL);
         kop.setGravity(Gravity.CENTER_VERTICAL);
-        kop.addView(icoon(R.drawable.ic_back, tr("Terug", "Back"), weg));
+        kop.addView(icoon(R.drawable.ic_ww_terug, tr("Terug", "Back"), weg));
         TextView t = new TextView(this);
         t.setText(titel); t.setTextSize(24); t.setTextColor(ink); t.setTypeface(Typeface.DEFAULT_BOLD);
         kopje(t);

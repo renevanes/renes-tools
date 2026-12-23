@@ -2739,7 +2739,7 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
 - **Authenticator en herstelcodes** (wens van Rene, 23-12-2026: een authenticator-app met herstelcodes voor als je je telefoon
   kwijt bent, en de codes ook bij de items in de Wachtwoordkluis): één kluis, twee ingangen. De tegel Authenticator (brug
-  `authenticatorOpen`, `wkManager(true)`; scherm `s-authenticator` alleen als terugval) opent `WachtwoordenActivity` met extra
+  `authenticatorOpen`, `wkManager(true)`; scherm `s-authenticator` alleen als terugval; vraagt altijd zelf de schermvergrendeling en staat dus niet bij Extra ontgrendelen, `TS_ALTIJD`) opent `WachtwoordenActivity` met extra
   `auth` en toont dan `WachtwoordAuth`: alle items met een `totp`, met de code en een ring. Bij elk login-item (`bijItem`) staan de
   code, 2FA toevoegen (QR-code, `toevoegenBij`) en de herstelcodes van de website (`Item.codes`, één per regel, `✓` vooraan =
   gebruikt; `zetCodes`). Instellingen: `AUTH_*` in `WachtwoordInstellingen`.

@@ -85,7 +85,7 @@ public final class WachtwoordScanActivity extends Activity {
         balk.setGravity(Gravity.CENTER_VERTICAL);
         balk.setPadding(dp(4), dp(4), dp(8), dp(4));
         ImageButton terug = new ImageButton(this);
-        terug.setImageResource(R.drawable.ic_back);
+        terug.setImageResource(R.drawable.ic_ww_terug);
         terug.setColorFilter(Color.WHITE);
         terug.setContentDescription(tr("Terug", "Back"));
         terug.setBackground(rimpel());

@@ -118,7 +118,7 @@ final class WachtwoordAuth {
         laag.addView(p, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout kop = new LinearLayout(a);
         kop.setGravity(Gravity.CENTER_VERTICAL);
-        if (vanuitKluis) kop.addView(a.icoon(R.drawable.ic_back, tr("Terug naar je wachtwoorden", "Back to your passwords"), this::naarKluis));
+        if (vanuitKluis) kop.addView(a.icoon(R.drawable.ic_ww_terug, tr("Terug naar je wachtwoorden", "Back to your passwords"), this::naarKluis));
         TextView t = new TextView(a);
         t.setText("Authenticator"); t.setTextSize(26); t.setTextColor(a.ink); t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
