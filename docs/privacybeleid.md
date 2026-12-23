@@ -51,7 +51,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Contacten | Contactenbackup en -beheer met wijzigingsgeschiedenis, namen bij gesprekken en berichten, en in Stamgegevens alleen het contact dat je zelf kiest (telefoon en e-mail daarna actueel uit dat contact) |
 | Locatie, ook op de achtergrond | Mijn routes, Mijn auto (parkeerplek en ritten), het weer op het startscherm, automatiseringen op een plek, Apparaten, Locatie kiezen. Op de achtergrond alleen als je een automatisering op een plek of Apparaten aanzet |
 | Microfoon | Muziekherkenning, spraaknotities, de assistent, Slaappraat |
-| Camera | QR-codes scannen (bijvoorbeeld voor de VPN), een foto van een rekening maken in Betalen, een brief scannen in de Documentenkluis en een bonnetje fotograferen in Facturen (Bonnetje toevoegen); het beeld wordt alleen op de telefoon gelezen en (bij Betalen als je dat aan laat) versleuteld in je documentenkluis bewaard, nooit in je galerij |
+| Camera | QR-codes scannen (bijvoorbeeld voor de VPN), een foto van een rekening maken in Betalen, een brief scannen in de Documentenkluis een bonnetje fotograferen in Facturen (Bonnetje toevoegen) en de QR-code van een website scannen in de Authenticator; het beeld wordt alleen op de telefoon gelezen en (bij Betalen als je dat aan laat) versleuteld in je documentenkluis bewaard, nooit in je galerij |
 | Agenda (lezen en schrijven) | Check-in, de agenda-widget en de tool Agenda: afspraken uit de agenda's van de telefoon tonen en, als je dat kiest, een afspraak in zo'n agenda zetten. Zet je een afspraak in een Google-agenda, dan stuurt de agenda-app van de telefoon hem naar Google; Tools praat zelf niet met Google. Zet je Synchroniseren aan (Agenda → Instellingen), dan zet Tools ook je eigen afspraken in de agenda die je kiest en/of haalt het de afspraken uit die agenda op, zo vaak als je kiest; ook dat gaat alleen via de agenda van de telefoon |
 | Telefoon (status, bellen) | Bellen vanuit de app en herkennen of er een gesprek is (ook voor Doorspelen als er gebeld wordt: alleen of het overgaat of is opgenomen; er wordt niets over de oproep bewaard). In de GitHub-versie leest de Beveiligingscheck ook of je provider meldt dat oproepen worden doorgeschakeld, en een afgeleide code van je SIM en provider (geen nummer) om te zien of die sinds je vorige eigen scan veranderde; die code blijft op de telefoon en gaat in geen backup mee |
 | Apparaten in de buurt (Bluetooth, wifi) | Het overzicht van apparaten in de buurt |
@@ -302,7 +302,12 @@ telefoon nooit: ontsleutelen gebeurt alleen op de telefoon, in het geheugen, na 
 terug naar Bitwarden. Een **KeePass-bestand** dat je importeert, blijft versleuteld met je eigen KeePass-wachtwoord op de
 telefoon. Je eigen wachtwoordkluis, de koppeling met Bitwarden (met die sleutel) en het KeePass-bestand gaan alleen mee in
 de versleutelde backup van alle appgegevens, niet in de Google-backup van Android; de opgehaalde Bitwarden-kopie gaat
-nergens mee.
+nergens mee. **Authenticator** (Start → Authenticator) toont de 2FA-codes uit dezelfde kluis; een QR-code scannen gebeurt
+alleen op de telefoon, het camerabeeld wordt niet bewaard. Maak je **herstelcodes**, dan zet Tools een versleuteld
+herstelbestand in de backup-map die je zelf koos (bijvoorbeeld in je eigen Google Drive) en werkt het na elke wijziging bij.
+Daarin staan je 2FA-sleutels, de herstelcodes van websites die je bewaarde en de namen erbij, geen wachtwoorden. Het is alleen
+te openen met een van je herstelcodes; die bewaart Tools zelf niet. De aanbieder van die map ziet dus wel dat het bestand er
+is, niet wat erin staat. Uitzetten haalt het bestand weer uit de map.
 
 The Password vault (GitHub version only) is a password manager on the phone: your own passwords, notes and 2FA codes,
 encrypted and only opened after the screen lock. You can import passwords from Bitwarden or a KeePass file; nothing is
@@ -311,7 +316,10 @@ when you link it, when you sync and, while background sync is on, as often as yo
 mobile data unless you pick Wi-Fi only). With "keep updating" on, Tools keeps your decrypted Bitwarden vault key (not
 your master password) encrypted with a key of the phone. Your master password never leaves the phone. Your own vault, the
 Bitwarden link and the KeePass file are only included in the encrypted backup of all app data, never in Android's Google
-backup.
+backup. The Authenticator shows the 2FA codes from the same vault; QR codes are scanned on the phone only and the camera image is
+not kept. If you create recovery codes, Tools writes an encrypted recovery file to the backup folder you chose (for example
+your own Google Drive) and updates it after every change. It holds your 2FA keys, the website recovery codes you saved and
+their names, no passwords, and only opens with one of your recovery codes, which Tools does not store.
 
 ## Zoekmodel voor je andere apps / Search model for your other apps
 Het zoekmodel van Slim zoeken (alleen de GitHub-versie) kunnen ook je eigen andere apps gebruiken, zodat het maar één keer op je telefoon staat. Zo'n app geeft Tools een paar teksten en krijgt alleen getallen terug (vectoren om op betekenis te zoeken); Tools geeft daarbij nooit eigen gegevens mee (geen notities, berichten of de zoekindex) en bewaart de teksten niet. Alles gebeurt op de telefoon; er gaat niets naar internet. Alleen apps die Tools bij naam én aan hun ondertekeningssleutel herkent mogen het; elke andere app wordt geweigerd. Uit te zetten bij Assistent → Instellingen → Slim zoeken.

@@ -2737,6 +2737,26 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   één is (`soortenHerkomst`); detail: `herkomstLang` en "Geïmporteerd uit". Test: `WachtwoordKluisTest.herkomst`.
 - **Wachtwoord tonen** (wens van Rene, 14-12-2026): elk wachtwoordveld (KeePass, Bitwarden hoofdwachtwoord en API-sleutel)
   heeft een oogje erachter (`WachtwoordLijst.metOogje`, `wissel`/`zichtbaar`; `ic_oog`, `ic_oog_dicht`).
+- **Authenticator en herstelcodes** (wens van Rene, 23-12-2026: een authenticator-app met herstelcodes voor als je je telefoon
+  kwijt bent, en de codes ook bij de items in de Wachtwoordkluis): één kluis, twee ingangen. De tegel Authenticator (brug
+  `authenticatorOpen`, `wkManager(true)`; scherm `s-authenticator` alleen als terugval) opent `WachtwoordenActivity` met extra
+  `auth` en toont dan `WachtwoordAuth`: alle items met een `totp`, met de code en een ring. Bij elk login-item (`bijItem`) staan de
+  code, 2FA toevoegen (QR-code, `toevoegenBij`) en de herstelcodes van de website (`Item.codes`, één per regel, `✓` vooraan =
+  gebruikt; `zetCodes`). Instellingen: `AUTH_*` in `WachtwoordInstellingen`.
+  **Lezen** (`WachtwoordOtp`, zuiver, `WachtwoordOtpTest`): `otpauth://totp` en de export van Google Authenticator
+  (`otpauth-migration://`); `voorstel` zoekt bij welke login een account hoort, Rene ziet dat eerst (`controle`). HOTP telt als
+  overgeslagen. **Scannen**: `WachtwoordScanActivity` (niet geëxporteerd, FLAG_SECURE) met een eigen WebView die alleen
+  `web/authenticator-scan.html` en jsQR uit de app laadt; de code gaat daarna naar de manager, nooit naar de gewone interface.
+  **Eigen herstelcodes** (`WachtwoordHerstel`, zuiver, `WachtwoordHerstelTest`): codes van 24 tekens (120 bits); elke code pakt
+  dezelfde bestandssleutel uit (PBKDF2 + AES-256-GCM), de codes zelf worden nergens bewaard en gelden pas na Klaar. Het
+  herstelbestand is een gewone webpagina (`web/herstelbestand.html`, werkt zonder internet, `connect-src 'none'`) met de
+  versleutelde gegevens erin: alleen 2FA-sleutels, herstelcodes van websites en de namen erbij, geen wachtwoorden. Ander
+  formaat = Java, de pagina en `tests/herstel/voorbeeld.json` samen, en oude bestanden blijven te openen. `WachtwoordHerstelMap`
+  zet het na elke wijziging in `Authenticator/herstelbestand.html` van de backup-map (keuze van Rene: vanzelf bijgewerkt), nooit
+  over een bestand van een ander heen (dat gaat opzij: `oudeNaam`); lukt het `MELD_NA` niet, dan een melding. De stand (`herstel…`)
+  is toestand van deze installatie. Logsoort `WACHTWOORDEN`, alleen aantallen en vaste woorden.
+  Tests ook: `tests/ui/authenticator.test.js`, `authenticator-scan.test.js`, `herstelbestand.test.js` (het bestand in een echte
+  browser) en `tests/telefoon/authenticator-test.sh` (de schermen in de emulator, met afbeeldingen in het artifact van de Play-controle).
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
   wachtwoord plus sleutelbestand (leeg = alleen het sleutelbestand, zoals KeePassXC).
 - Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `WachtwoordKluisTest`, `TotpTest`, `tests/ui/wachtwoordkluis.test.js`.

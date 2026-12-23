@@ -129,7 +129,34 @@ KeePass of Bitwarden. 2FA-sleutels uit KeePass (KeePassXC en KeePass 2.47+) en B
 De kluis staat versleuteld op de telefoon en gaat mee in de versleutelde back-up van **Alle appgegevens** (ook in Alles
 back-uppen, onderdeel Alle appgegevens), met de prullenbak en de eerdere versies; niet in de gewone Android-back-up.
 
+## Authenticator en herstelcodes
+**Start → Authenticator** toont al je eenmalige inlogcodes (2FA) bij elkaar. Het zijn dezelfde items als in de Wachtwoordkluis:
+een code die je hier toevoegt staat ook bij die login, en andersom. Je voert dus niets dubbel in.
+
+- **Toevoegen** (+): scan de QR-code van de website, kies een foto of schermafbeelding met de QR-code, of typ de geheime
+  sleutel. Tools stelt voor bij welke login de code hoort; je kunt een andere kiezen of een nieuw item maken. Vul daarna de
+  code op de website in om het af te maken.
+- **Overzetten uit Google Authenticator** (⋯ → Overzetten): kies daar Accounts overzetten → Accounts exporteren en scan de
+  QR-code (of een foto ervan, als die app op dezelfde telefoon staat). Laat de oude app staan tot de codes van Tools werken.
+- **Bij een login in de Wachtwoordkluis**: de code van nu, 2FA toevoegen met de QR-code, en de **herstelcodes van de
+  website** (de eenmalige codes die een website zelf geeft). Vink een code aan als je hem gebruikt hebt.
+
+**Telefoon kwijt?** (⋯ → Herstelcodes en herstelbestand)
+1. Kies Herstelcodes maken en schrijf de codes op papier. Eén code is genoeg; je ziet ze alleen dan.
+2. Tools zet een versleuteld bestand `Authenticator/herstelbestand.html` in je backup-map en werkt het na elke wijziging
+   vanzelf bij. Staat die map op de telefoon zelf, kies dan een map in de cloud of bewaar ook ergens anders een kopie.
+3. Ben je je telefoon kwijt, open het bestand dan op een computer in de browser (het werkt zonder internet) en typ een
+   herstelcode. Je ziet je codes en kunt ze als QR-code in een andere authenticator zetten. In Tools op een nieuwe telefoon
+   kies je Herstelbestand openen.
+
+In het bestand staan je 2FA-sleutels, de herstelcodes van websites en de namen erbij, geen wachtwoorden. Zorg dat je zonder
+je telefoon bij je backup-map kunt: bewaar ook de herstelcodes van dat account op papier. Maak je nieuwe herstelcodes, dan
+gelden de oude niet meer voor het nieuwe bestand; oude kopieën blijven ermee te openen. Codes die met een teller werken
+(HOTP) kan Tools niet.
+
 ## Privacy
+- Het herstelbestand van de Authenticator gaat alleen naar je eigen backup-map (of waar je het zelf bewaart) en is alleen met
+  een van je herstelcodes te openen. De herstelcodes zelf bewaart Tools niet.
 - De API-sleutel en de kopie staan versleuteld met een eigen sleutel uit de Android Keystore, buiten de Android-back-up.
   De koppeling (met API-sleutel) gaat alleen mee in de versleutelde **Alle appgegevens**; de kopie van de kluis niet
   (opnieuw op te halen). Na terugzetten staat achtergrondsync uit tot je hem aanzet.
