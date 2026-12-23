@@ -2,9 +2,11 @@
 # Twee pakketten naast elkaar; oude gevoelige voorkeuren mogen in Play niet herleven.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# shellcheck source=tests/telefoon/adb-installeer.sh
+source tests/telefoon/adb-installeer.sh
 source VERSION
-adb install -r "Renes-Tools-v$VERSION_NAME.apk"
-adb install -r build-play/play-test.apk
+adb_installeer "Renes-Tools-v$VERSION_NAME.apk"
+adb_installeer build-play/play-test.apk
 adb shell am force-stop nl.rene.tools.play
 
 # Google APIs-emulators zijn userdebug: herstel oude voorkeuren vóór het starten,

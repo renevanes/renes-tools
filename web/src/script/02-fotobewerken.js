@@ -373,7 +373,7 @@ function fbTekenVlak(){
   html += '<polygon points="' + pts + '" class="ks-poly" stroke-width="' + (2 * s).toFixed(2) + '"/>';
   fbGrepen().forEach((p, i) => {
     const x = p[0] * W, y = p[1] * H, kant = i >= 4;
-    html += '<g class="' + ['ks-hoek', 'fb-greep', kant ? 'kant' : ''].join(' ').trim() + '" data-i="' + i + '" tabindex="0" role="slider" aria-label="' + esc(FB_NAMEN()[i]) + '" aria-valuetext="' + esc(Math.round(p[0] * 100) + '%, ' + Math.round(p[1] * 100) + '%') + '">'
+    html += '<g class="' + ['ks-hoek', 'fb-greep', kant ? 'kant' : ''].join(' ').trim() + '" data-i="' + i + '" tabindex="0" role="slider" aria-label="' + esc(FB_NAMEN()[i]) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round((i === 4 || i === 6 ? p[1] : p[0]) * 100) + '" aria-valuetext="' + esc(Math.round(p[0] * 100) + '%, ' + Math.round(p[1] * 100) + '%') + '">'
       + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (24 * s).toFixed(1) + '" class="ks-raak"/>'
       + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + ((kant ? 7 : 11) * s).toFixed(1) + '" class="ks-stip" stroke-width="' + (2.5 * s).toFixed(2) + '"/></g>';
   });

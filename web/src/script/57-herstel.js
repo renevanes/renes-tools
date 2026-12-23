@@ -116,8 +116,8 @@ function hsList(){
   let r; try { r = JSON.parse(Android.herstelChecklist()); } catch(e){ r = {items: []}; }
   const it = r.items || [], todo = it.filter(i => !i.ok && !i.info).length;
   $('#hs-lijst-t').textContent = todo ? t('Android zet een paar dingen niet terug. Sta ze hieronder opnieuw toe ({n} te doen); wat al in orde is, staat er met een vinkje bij.', { n: todo }) : t('Alles staat weer goed. ✓');
-  $('#hs-items').innerHTML = it.map(i => '<div class="row setrow" data-id="' + esc(i.id) + '"><span style="flex:1"><b>' + esc(i.name) + '</b><small class=note style="display:block;margin:0">' + esc(i.used) + '</small></span>' +
-    (i.info ? '' : i.ok ? '<span class=permok>✓ Aan</span>' : hsNeedsApp(i.id) ? '<small class=note>' + esc(t('Stel dit onderdeel opnieuw in via de gewone Tools-app.')) + '</small>' : '<button class="mini" style="float:none" data-p="' + esc(i.id) + '" onclick="hsFix(this.dataset.p)">' + (HS_FIX_LABEL[i.id] || 'Toestaan') + '</button>') + '</div>').join('');
+  $('#hs-items').innerHTML = it.map(i => '<div class="row setrow" data-id="' + esc(i.id) + '"><span style="flex:1"><b>' + esc(t(i.name)) + '</b><small class=note style="display:block;margin:0">' + esc(t(i.used)) + '</small></span>' +
+    (i.info ? '' : i.ok ? '<span class=permok>✓ Aan</span>' : hsNeedsApp(i.id) ? '<small class=note>' + esc(t('Stel dit onderdeel opnieuw in via de gewone Tools-app.')) + '</small>' : '<button class="mini" style="float:none" data-p="' + esc(i.id) + '" onclick="hsFix(this.dataset.p)">' + esc(t(HS_FIX_LABEL[i.id] || 'Toestaan')) + '</button>') + '</div>').join('');
   const m = r.models || {}, names = m.names || [];
   $('#hs-models').style.display = names.length ? '' : 'none';
   if (names.length) $('#hs-models-t').textContent = t('Deze modellen worden opnieuw gedownload ({grootte}): {namen}.', { grootte: fmtB(m.bytes || 0), namen: names.map(x => t(x)).join(', ') }) + ' ' +

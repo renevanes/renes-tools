@@ -126,6 +126,12 @@ function stCodeClear(){
     else Android.lockCodeClear('');
   });
 }
+/* Een bewaarde uitkomst van Java (Statistiek, Logboek) staat al ingevuld in het Nederlands, zoals "Versturen lukte niet
+   (HTTP 403)": t() vindt die niet in het woordenboek. Die met een HTTP-code: de tekst met {code} vertalen. */
+function fcUitkomst(s){
+  const m = /^Versturen lukte niet \(HTTP (\d{3})\)$/.exec(String(s || ''));
+  return m ? t('Versturen lukte niet (HTTP {code})', { code: m[1] }) : t(s);
+}
 /* Statistieken voor verbeteringen: standaard aan, maar er gaat pas iets weg als er een repository en sleutel zijn */
 function stStatRender(){
   if (typeof Android.statState !== 'function') return; // fcRender verbergt de rijen
@@ -134,7 +140,7 @@ function stStatRender(){
   const r = $('#st-stat-repo'); if (document.activeElement !== r) r.value = s.repo || '';
   $('#st-stat-token').placeholder = s.token ? t('Sleutel is ingesteld (leeg laten = houden)') : t('Fine-grained GitHub-sleutel (github_pat_…)');
   $('#st-stat-sub').textContent = !on ? t('Uit: er wordt niets geteld of verstuurd') : !(s.repo && s.token) ? t('Aan, maar nog geen bestemming: er gaat niets weg') :
-    s.lastResult && s.lastResult !== 'ok' ? t('Laatste poging: {uitkomst}', { uitkomst: t(s.lastResult) }) : s.lastSent ? t('Laatst verstuurd: {wanneer}', { wanneer: fmtD(s.lastSent) }) : t('Wordt binnenkort voor het eerst verstuurd');
+    s.lastResult && s.lastResult !== 'ok' ? t('Laatste poging: {uitkomst}', { uitkomst: fcUitkomst(s.lastResult) }) : s.lastSent ? t('Laatst verstuurd: {wanneer}', { wanneer: fmtD(s.lastSent) }) : t('Wordt binnenkort voor het eerst verstuurd');
   $('#st-stat-send').disabled = !(on && s.repo && s.token);
   $('#st-stat-preview').textContent = Android.statPreview();
 }
@@ -216,7 +222,7 @@ function stLogRender(){
   for (const id of ['#st-log', '#st-log-uitleg', '#st-log-nu', '#st-log-wat']) $(id).style.display = s.kan === false ? 'none' : '';
   const knop = $('#st-log-aan'); knop.classList.toggle('on', !!s.aan); knop.setAttribute('aria-checked', s.aan ? 'true' : 'false');
   $('#st-log-sub').textContent = !s.aan ? t('Uit: het logboek blijft op de telefoon') : !s.klaar ? t('Aan, maar nog geen repository en sleutel (bij Bestemming): er gaat niets weg')
-    : s.resultaat && s.resultaat !== 'ok' ? t('Laatste poging: {uitkomst}', { uitkomst: t(s.resultaat) }) : s.laatst ? t('Laatst bijgewerkt: {wanneer}', { wanneer: fmtD(s.laatst) }) : t('Aan: nieuwe meldingen gaan vanzelf mee');
+    : s.resultaat && s.resultaat !== 'ok' ? t('Laatste poging: {uitkomst}', { uitkomst: fcUitkomst(s.resultaat) }) : s.laatst ? t('Laatst bijgewerkt: {wanneer}', { wanneer: fmtD(s.laatst) }) : t('Aan: nieuwe meldingen gaan vanzelf mee');
   $('#st-log-nu').disabled = !(s.aan && s.klaar);
   $('#st-log-voorbeeld').textContent = Android.logboekVoorbeeld() || t('Niets nieuws sinds de vorige keer.');
 }

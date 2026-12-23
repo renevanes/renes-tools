@@ -244,7 +244,7 @@ function ksTekenHoeken(){
   svg.setAttribute('viewBox', '0 0 ' + f.width + ' ' + f.height); svg.setAttribute('aria-label', t('Hoeken van het papier'));
   const breed = svg.getBoundingClientRect().width || 340, s = f.width / breed, q = ks.hoeken;
   let html = '<polygon points="' + q.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" class="ks-poly" stroke-width="' + (2 * s).toFixed(2) + '"/>';
-  q.forEach((p, i) => { html += '<g class="ks-hoek" data-i="' + i + '" tabindex="0" role="slider" aria-label="' + esc(KS_NAMEN()[i]) + '" aria-valuetext="' + esc(Math.round(p[0] / f.width * 100) + '%, ' + Math.round(p[1] / f.height * 100) + '%') + '">'
+  q.forEach((p, i) => { html += '<g class="ks-hoek" data-i="' + i + '" tabindex="0" role="slider" aria-label="' + esc(KS_NAMEN()[i]) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(p[0] / f.width * 100) + '" aria-valuetext="' + esc(Math.round(p[0] / f.width * 100) + '%, ' + Math.round(p[1] / f.height * 100) + '%') + '">'
     + '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (24 * s).toFixed(1) + '" class="ks-raak"/>'
     + '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (11 * s).toFixed(1) + '" class="ks-stip" stroke-width="' + (2.5 * s).toFixed(2) + '"/></g>'; });
   svg.innerHTML = html;

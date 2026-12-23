@@ -176,5 +176,5 @@ window.onArchive = function(r){
   openSheet('🔒 ' + (r.name || t('Backup')), t('{n} bestanden · {grootte}', { n: (r.files || []).length, grootte: fmtB(r.bytes || 0) }), acts, () => Android.archiveClose());
 };
 function arcRestore(soort, e){ uiBezig(t('Bezig met openen…'), 'onRestorePreview'); Android.archiveRestore(soort, e); }
-window.onArchiveUnpacked = function(r){ toast(r.startsWith('ok:') ? t('✓ {n} bestanden uitgepakt naar Uitgepakt/', { n: r.slice(3) }) : r); };
+window.onArchiveUnpacked = function(r){ toast(r.startsWith('ok:') ? t('✓ {n} bestanden uitgepakt naar Uitgepakt/', { n: r.slice(3) }) : t(r)); };
 

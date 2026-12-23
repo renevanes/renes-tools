@@ -549,6 +549,9 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`.
   De Play-controle heeft per API-niveau twee taken tegelijk: de Play-versie naast de volledige app (`playtest.sh`) en
   de toesteltests van beide apps (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`; 18-12-2026 uit de Play-taak gehaald, zodat beide ±5 min duren).
+  Installeren in de emulator gaat altijd met een eindtijd: `adb_installeer` (`tests/telefoon/adb-installeer.sh`, met `source`;
+  bij een herkansing een nieuwe adb-server en zonder streamen). Een kale `adb install` bleef op API 24 hangen tot de
+  tijdslimiet van de taak (Play-controle afgebroken, 21-12 en 23-12-2026).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
   Play: `play-bouwen.sh`); het testscript wacht erop, en mislukt bouwen dan is er geen herkansing.
   **Bouwen en testen** draait op elke branch behalve main, en bij een pull request alleen de snelle controles (het

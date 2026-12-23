@@ -2510,7 +2510,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public long notesVersion() { return Notes.version(ctx); }
 
         @JavascriptInterface public String notesExport() {
-            try { return "ok:" + Notes.export(ctx); } catch (Exception e) { return e.getMessage() != null ? e.getMessage() : "Mislukt"; }
+            try { return "ok:" + Notes.export(ctx); } catch (Exception e) { return e.getMessage() != null ? e.getMessage() : Taal.T("Mislukt"); }
         }
 
         // ----- Contacten -----
@@ -2571,7 +2571,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
         @JavascriptInterface public String contactsExport(String v) {
             try { return "ok:" + Contacts.export(ctx, Integer.parseInt(v)); }
-            catch (Exception e) { return e.getMessage() != null ? e.getMessage() : "Exporteren mislukt"; }
+            catch (Exception e) { return e.getMessage() != null ? e.getMessage() : Taal.T("Exporteren mislukt"); }
         }
 
         /** Opent de contacten-app met een nieuw contact waarin dit nummer al is ingevuld. */
@@ -2825,7 +2825,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
         @JavascriptInterface public String txExport(String id) {
             try { return "ok:" + Transcribe.export(ctx, id); }
-            catch (Exception e) { return e.getMessage() != null ? e.getMessage() : "Exporteren mislukt"; }
+            catch (Exception e) { return e.getMessage() != null ? e.getMessage() : Taal.T("Exporteren mislukt"); }
         }
 
         @JavascriptInterface public void txDelete(String id) {
@@ -3595,7 +3595,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                     int n = Secure.unpack(ctx);
                     r = Secure.ontbrak == 0 ? "ok:" + n : Taal.fill(Taal.t(ctx, "{n} bestanden uitgepakt naar Uitgepakt/; {m} grote bestanden ontbraken of waren beschadigd"), "n", n, "m", Secure.ontbrak);
                 }
-                catch (Exception e) { r = e.getMessage() != null ? e.getMessage() : "Uitpakken mislukt"; App.log(ctx, "SECURE", "uitpakken: " + e); }
+                catch (Exception e) { r = e.getMessage() != null ? e.getMessage() : Taal.T("Uitpakken mislukt"); App.log(ctx, "SECURE", "uitpakken: " + e); }
                 finally { Secure.forget(); a.pendingArchive = null; }
                 a.js("onArchiveUnpacked", JSONObject.quote(r));
             })), "archive-unpack").start();

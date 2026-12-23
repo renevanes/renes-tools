@@ -5,7 +5,7 @@ const carFmtKm = m => fmtDist(m, 1); // "12,5 km" of in mijlen (Regio en taal); 
 function carLoad(){ try { carSt = JSON.parse(Android.carState()) || {}; } catch(e){ carSt = {}; } }
 function enterCar(){ carLoad(); carRender(); }
 window.onCarChanged = function(r){ if (r === 'noloc') toast('Je locatie was niet te bepalen; plek bewaard zonder kaart'); else toast('Plek bewaard'); if (current === 'car') enterCar(); };
-window.onCarExport = function(r){ toast(r.startsWith('ok:') ? t('✓ {n} ritten geëxporteerd naar Ritten/', { n: r.slice(3) }) : r); };
+window.onCarExport = function(r){ toast(r.startsWith('ok:') ? t('✓ {n} ritten geëxporteerd naar Ritten/', { n: r.slice(3) }) : t(r)); };
 function carRender(){
   const p = carSt.park;
   const st = $('#car-park-state');

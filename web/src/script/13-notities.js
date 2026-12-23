@@ -485,7 +485,7 @@ function notesBackup(){
   if (!plainOk('De notities', notesBackup)) return;
   if (!notesSaveNow()) return;
   uiBezigNu(t('Notities opslaan…'), () => Android.notesExport()).then(r =>
-  toast(r.startsWith('ok:') ? t('✓ {n} notities in de map Notities gezet', { n: r.slice(3) }) : r));
+  toast(r.startsWith('ok:') ? t('✓ {n} notities in de map Notities gezet', { n: r.slice(3) }) : t(r)));
 }
 function refreshNotesTile(){
   const sub = $('#tile-notes-sub'); if (!sub) return;

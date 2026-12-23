@@ -568,7 +568,7 @@ public class FeatureBridge {
         @JavascriptInterface public void carExport(String month) {
             new Thread(Doorwerken.door("car-export", App.veilig(() -> {
                 String r;
-                try { r = "ok:" + Car.exportMonth(ctx, month); } catch (Exception e) { r = e.getMessage() == null ? "Exporteren lukt niet" : e.getMessage(); }
+                try { r = "ok:" + Car.exportMonth(ctx, month); } catch (Exception e) { r = e.getMessage() == null ? Taal.T("Exporteren lukt niet") : e.getMessage(); }
                 a.js("onCarExport", JSONObject.quote(r));
             })), "car-export").start();
         }

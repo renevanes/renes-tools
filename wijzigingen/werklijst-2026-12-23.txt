@@ -1,0 +1,2 @@
+In het Engels: het lijstje na terugzetten van een backup, de foutreden bij exporteren en uitpakken, en "Versturen lukte niet (HTTP …)" bij Foutrapport en statistieken zijn nu ook vertaald.
+Foto bewerken en Brief scannen: de hoeken en randen geven een schermlezer nu ook hun stand als getal.

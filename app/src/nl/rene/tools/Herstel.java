@@ -348,25 +348,25 @@ final class Herstel {
 
     /** Uitleg per toestemming: {titel, waarvoor, knop}. */
     static final String[][] ITEMS = {
-            {"phone", "Bellen", "Auto redial en bellen vanuit de app"},
-            {"calllog", "Oproepgeschiedenis", "Auto redial, Oproepen, Gesprekken uitschrijven"},
-            {"contacts", "Contacten", "Namen bij nummers, de Contacten-tool"},
-            {"sms", "Sms", "SMS backup"},
-            {"history", "Meldingentoegang", "Meldingsgeschiedenis"},
-            {"location", "Locatie", "Mijn routes, Mijn auto, automatiseringen op een plek"},
-            {"bglocation", "Locatie altijd", "Automatiseringen op een plek en Mijn auto, ook als de app dicht is"},
-            {"mic", "Microfoon", "Muziek herkennen, Slaappraat, spraak"},
-            {"calendar", "Agenda", "Check-in"},
-            {"nearby", "Apparaten in de buurt", "Apparaten (Bluetooth en wifi)"},
-            {"notif", "Meldingen", "Herinneringen, voortgang en bediening"},
-            {"files", "Alle bestanden", "WhatsApp-backup, Gesprekken uitschrijven"},
-            {"install", "Updates installeren", "Nieuwe versies van de app"},
-            {"battery", "Batterijbeperking uit", "De nachtelijke backup en de radiowekker"},
-            {"exact", "Wekkers en herinneringen", "Op tijd afgaan van de radiowekker en herinneringen"},
-            {"a11y", "Toegankelijkheid", "Automatiseringen die tikken in andere apps"},
-            {"home", "Standaard-startscherm", "De Telefoon-skin als startscherm"},
-            {"overlay", "Boven andere apps", "De zwevende speler"},
-            {"vpn", "VPN-toestemming", "Je VPN-tunnels (één keer toestaan bij het aanzetten)"},
+            {"phone", Taal.T("Bellen"), Taal.T("Auto redial en bellen vanuit de app")},
+            {"calllog", Taal.T("Oproepgeschiedenis"), Taal.T("Auto redial, Oproepen, Gesprekken uitschrijven")},
+            {"contacts", Taal.T("Contacten"), Taal.T("Namen bij nummers, de Contacten-tool")},
+            {"sms", Taal.T("Sms"), Taal.T("SMS backup")},
+            {"history", Taal.T("Meldingentoegang"), Taal.T("Meldingsgeschiedenis")},
+            {"location", Taal.T("Locatie"), Taal.T("Mijn routes, Mijn auto, automatiseringen op een plek")},
+            {"bglocation", Taal.T("Locatie altijd"), Taal.T("Automatiseringen op een plek en Mijn auto, ook als de app dicht is")},
+            {"mic", Taal.T("Microfoon"), Taal.T("Muziek herkennen, Slaappraat, spraak")},
+            {"calendar", Taal.T("Agenda"), Taal.T("Check-in")},
+            {"nearby", Taal.T("Apparaten in de buurt"), Taal.T("Apparaten (Bluetooth en wifi)")},
+            {"notif", Taal.T("Meldingen"), Taal.T("Herinneringen, voortgang en bediening")},
+            {"files", Taal.T("Alle bestanden"), Taal.T("WhatsApp-backup, Gesprekken uitschrijven")},
+            {"install", Taal.T("Updates installeren"), Taal.T("Nieuwe versies van de app")},
+            {"battery", Taal.T("Batterijbeperking uit"), Taal.T("De nachtelijke backup en de radiowekker")},
+            {"exact", Taal.T("Wekkers en herinneringen"), Taal.T("Op tijd afgaan van de radiowekker en herinneringen")},
+            {"a11y", Taal.T("Toegankelijkheid"), Taal.T("Automatiseringen die tikken in andere apps")},
+            {"home", Taal.T("Standaard-startscherm"), Taal.T("De Telefoon-skin als startscherm")},
+            {"overlay", Taal.T("Boven andere apps"), Taal.T("De zwevende speler")},
+            {"vpn", Taal.T("VPN-toestemming"), Taal.T("Je VPN-tunnels (één keer toestaan bij het aanzetten)")},
     };
 
     /** Het lijstje na terugzetten: wat Android niet terugzet (alleen wat er vóór de backup aan stond), en de modellen. */
@@ -383,12 +383,12 @@ final class Herstel {
             if (!had) continue;
             items.put(new JSONObject().put("id", it[0]).put("name", it[1]).put("used", it[2]).put("ok", now.optBoolean(it[0])));
         }
-        if (a.optBoolean("bio")) items.put(new JSONObject().put("id", "bio").put("name", "Vingerafdruk bij de app-code").put("used", "Zet hem weer aan bij Instellingen → App-slot").put("ok", Lock.bioWithCode(c)));
-        if (a.optBoolean("keyLost") || passwordNeeded(c) || !Secure.on(c)) items.put(new JSONObject().put("id", "password").put("name", "Wachtwoord van de backup")
-                .put("used", passwordNeeded(c) ? "Opnieuw instellen (hetzelfde als vroeger mag): tot dan maakt de app geen backups" : "Stel het opnieuw in, dan gaan de nachtelijke backups weer versleuteld")
+        if (a.optBoolean("bio")) items.put(new JSONObject().put("id", "bio").put("name", Taal.T("Vingerafdruk bij de app-code")).put("used", Taal.T("Zet hem weer aan bij Instellingen → App-slot")).put("ok", Lock.bioWithCode(c)));
+        if (a.optBoolean("keyLost") || passwordNeeded(c) || !Secure.on(c)) items.put(new JSONObject().put("id", "password").put("name", Taal.T("Wachtwoord van de backup"))
+                .put("used", passwordNeeded(c) ? Taal.T("Opnieuw instellen (hetzelfde als vroeger mag): tot dan maakt de app geen backups") : Taal.T("Stel het opnieuw in, dan gaan de nachtelijke backups weer versleuteld"))
                 .put("ok", Secure.on(c) && !Secure.broken(c)));
-        if (WaChats.key(c) != null) items.put(new JSONObject().put("id", "wa").put("name", "Leesbare WhatsApp-chats").put("used", "Worden opnieuw gemaakt uit de WhatsApp-backup (WhatsApp-backup → Leesbare chats)").put("ok", WaChats.dbFile(c).isFile()).put("info", true));
-        items.put(new JSONObject().put("id", "widgets").put("name", "Widgets").put("used", "Widgets op het startscherm van de telefoon moet je opnieuw plaatsen").put("ok", true).put("info", true));
+        if (WaChats.key(c) != null) items.put(new JSONObject().put("id", "wa").put("name", Taal.T("Leesbare WhatsApp-chats")).put("used", Taal.T("Worden opnieuw gemaakt uit de WhatsApp-backup (WhatsApp-backup → Leesbare chats)")).put("ok", WaChats.dbFile(c).isFile()).put("info", true));
+        items.put(new JSONObject().put("id", "widgets").put("name", Taal.T("Widgets")).put("used", Taal.T("Widgets op het startscherm van de telefoon moet je opnieuw plaatsen")).put("ok", true).put("info", true));
         // Modellen
         JSONObject m = a.optJSONObject("models");
         JSONArray names = new JSONArray();

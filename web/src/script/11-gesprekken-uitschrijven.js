@@ -140,7 +140,7 @@ function leaveTrd(){ if (txPlayPoll) { clearInterval(txPlayPoll); txPlayPoll = n
 function txExport(id){
   if (!plainOk(id ? 'Het transcript' : 'Elk transcript', () => txExport(id))) return;
   uiBezigNu(t('Transcripten opslaan…'), () => Android.txExport(id || '')).then(r =>
-  toast(r.startsWith('ok:') ? tn(+r.slice(3), '✓ {n} transcript opgeslagen in de map Gesprekken', '✓ {n} transcripten opgeslagen in de map Gesprekken') : r));
+  toast(r.startsWith('ok:') ? tn(+r.slice(3), '✓ {n} transcript opgeslagen in de map Gesprekken', '✓ {n} transcripten opgeslagen in de map Gesprekken') : t(r)));
 }
 function txDel(){
   askConfirm('Transcript verwijderen?', 'De opname zelf blijft staan; je kunt hem later opnieuw uitschrijven.', 'Verwijderen', () => { Android.txDelete(txCur); show('transcripts'); });

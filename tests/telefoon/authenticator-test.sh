@@ -3,6 +3,8 @@
 # Zet zolang een pincode en een gewone schermgrootte; de schermen komen als afbeelding in build-play/authenticator-test/.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# shellcheck source=tests/telefoon/adb-installeer.sh
+source tests/telefoon/adb-installeer.sh
 DOEL=nl.rene.tools
 T=${TOOLS:-/home/claude/toolchain}
 B=build-play/authenticator-test
@@ -29,7 +31,7 @@ terug() {
   adb shell wm density reset || true
 }
 trap terug EXIT
-adb install -r "$B/test.apk"
+adb_installeer "$B/test.apk"
 adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell locksettings set-pin 1234
