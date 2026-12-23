@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.456",
-  "versionCode": 457,
-  "nativeLevel": 383,
+  "versionName": "1.457",
+  "versionCode": 458,
+  "nativeLevel": 384,
   "web": "index.html",
-  "webSha256": "3f7f22957af4088db544cc871a1e204dbbc941a57692e3bd1eae137c3863362e",
+  "webSha256": "b5a879cf90f3f9e7f013e7955e9a5a7fa54fae16fe96ad07593dc7956aeadb4d",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "112a3bbf0d5016a3a83486bdc3e312969d28bb1b479f154ecf28617a5b1d013b",
-  "apkBytes": 34738853,
+  "apkSha256": "cd413fd265ed779458408463a25804e143a52e1eb635c326c83b6dec4393753c",
+  "apkBytes": 34742949,
   "changelog": [
+    {
+      "version": "1.457",
+      "date": "2026-12-23",
+      "changes": [
+        "Wachtwoordmanager: een gebruikersnaam, wachtwoord of 2FA-code met Naar de browser sturen rechtstreeks via Klembord delen naar je computer, zonder het klembord van de telefoon"
+      ]
+    },
     {
       "version": "1.456",
       "date": "2026-12-23",
@@ -163,15 +170,8 @@
       "changes": [
         "Notities: de knop rechtsonder heet nu Nieuw. Een tik maakt een lijst (of een notitie, als je dat kiest); het pijltje ernaast of lang drukken geeft alle keuzes: notitie, lijst, sublijst onder een lijst en spraaknotitie."
       ]
-    },
-    {
-      "version": "1.437",
-      "date": "2026-12-21",
-      "changes": [
-        "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-457-112a3bbf0d50.apk",
-  "webSig2": "dZaA6pZqdVkehDjcuQccvR+7npRElDFocaTi0O1XtiDF0BL5G7zzGEb9u/aBPsyq4lrUFQSlkz8ViqhJV64KM1S4U1cL0ed3nGZb3dVVi7ODdhtunbmgTVWRr3RoKUQm00XsWvDgwmqAvzog4XDx16rSAAAjSattnxjiBZYLFpDTFJRF1jI+o4hehKtcWFGY/iYWgfM3Zud42rLAxfIA33H2KqfTmRIJ1JyBot0flVt4RxJL8P9FTG+ZCzC7oZiNH95JPfFwlWYdreaSPGA6Jovp1OJ99Os4dkYG3RUJYMfJ+M36WthvZhm5utY36c1S6hOjuCwZBhvjoZIIE0ekHBHPjIvO9126E9/jL+XLgC7Q0K8J/BWm9w+KXT/MeG8CWtx/Z7YOeiQVRfg0v7Brr0cw6WH46wzEnDPRuqV8WyMG/X0QR6fDuD7O8OKpyUb4CKZskC//gfAPv15eruCVFm5Ckk+j7hAxYeXZKwJN3uj+QtaCCX4k1LZ+FtAaTCvt"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-458-cd413fd265ed.apk",
+  "webSig2": "HnZjFBY4x/hTSIwIR5DjOs89VFm2jS8kgcacDwU6A17v/b4fheXtykhgGARCKHHo0VzYStZP2QwAfPzl4iktdEpAO9Ox3DolIzilfZEG+PUmhf5FZ7ELrJPrqmVN5DHVikMgN0qA6AA70Y+G/ksDpeDcazZOVZP5Yea+DuO9NHk8INM0hUffyDqhifQFQxOpKH6ImxVbaHmMD3ov4oDRh6rUqoo48p+czPJt7iP4iEHL68aQqNpINB6blxVMWXa7QK91DibMkOV3URIdOSFaAw1hmhE4SoJxPs8jUbpSyopJr3X1JpYBia4CLkW6plfSYi2k1EKvskKRwgjtEfMmLNFljqwCuFwks7dY9dqCZ6j4LdlaCb1wB3QmnrAgCNB9hLJbYyxPLOHOhJoj49F/eAh4wbpKx+1/xqH9lMdEK9432sRf510fKkkbEACBsLP2xcROqV3QEXQKwhSnUB61IZXLupDA7rQkpXwmhfZErrwzYlaSwumRNKKBRQRv+N2u"
 }
