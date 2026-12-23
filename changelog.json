@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.455",
+    "date": "2026-12-23",
+    "changes": [
+      "Foutlogboek: stopt Android de app op de achtergrond, dan staat er nu ook bij welke reden Android zelf noemt",
+      "Bankzaken: onder Vaste lasten zie je nu wat er veranderde: wat duurder werd (van welk naar welk bedrag en sinds wanneer), wat nieuw is en welke kwartaal- en jaarbetalingen eraan komen; tik op Gezien om iets weg te halen",
+      "Bankzaken: het overzicht is geen lange pagina meer maar heeft vier tabbladen: Kort, Uitgaven, Vaste lasten en Verloop",
+      "Bankzaken: tik op een naam bij Uitgaven of Vaste lasten om de boekingen daarvan te zien",
+      "Bankzaken: een abonnement dat flink duurder werd, verdwijnt niet meer uit de vaste lasten en telt mee met de prijs van nu",
+      "Assistent: het taalmodel laat de rest van de app nu voorgaan, zodat het scherm minder snel blijft hangen terwijl hij nadenkt",
+      "Foutlogboek: blijft het scherm even hangen, dan staat er nu bij in welk scherm dat was en waar de app op wachtte"
+    ]
+  },
+  {
     "version": "1.454",
     "date": "2026-12-23",
     "changes": [

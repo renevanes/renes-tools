@@ -1,15 +1,28 @@
 {
   "app": "Tools",
-  "versionName": "1.454",
-  "versionCode": 455,
-  "nativeLevel": 381,
+  "versionName": "1.455",
+  "versionCode": 456,
+  "nativeLevel": 382,
   "web": "index.html",
-  "webSha256": "9d9303ca966751ae37506dc466cac3ff182df23275531a0d727f2fe97e374e1e",
+  "webSha256": "8aa427e1c75abf5d8325bd8038b15b9fc4d7c5e94b0cd45ea8d6dd0c0d90a57f",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "d75e5b589ed08de9ce5ec840090d6bd870e779d9d386ddd53c193e3464b8aa98",
-  "apkBytes": 34726565,
+  "apkSha256": "46be7d641dd53b92f37ea587743dd76d8a5126634c0e9f11025aa02e3552eae0",
+  "apkBytes": 34734757,
   "changelog": [
+    {
+      "version": "1.455",
+      "date": "2026-12-23",
+      "changes": [
+        "Foutlogboek: stopt Android de app op de achtergrond, dan staat er nu ook bij welke reden Android zelf noemt",
+        "Bankzaken: onder Vaste lasten zie je nu wat er veranderde: wat duurder werd (van welk naar welk bedrag en sinds wanneer), wat nieuw is en welke kwartaal- en jaarbetalingen eraan komen; tik op Gezien om iets weg te halen",
+        "Bankzaken: het overzicht is geen lange pagina meer maar heeft vier tabbladen: Kort, Uitgaven, Vaste lasten en Verloop",
+        "Bankzaken: tik op een naam bij Uitgaven of Vaste lasten om de boekingen daarvan te zien",
+        "Bankzaken: een abonnement dat flink duurder werd, verdwijnt niet meer uit de vaste lasten en telt mee met de prijs van nu",
+        "Assistent: het taalmodel laat de rest van de app nu voorgaan, zodat het scherm minder snel blijft hangen terwijl hij nadenkt",
+        "Foutlogboek: blijft het scherm even hangen, dan staat er nu bij in welk scherm dat was en waar de app op wachtte"
+      ]
+    },
     {
       "version": "1.454",
       "date": "2026-12-23",
@@ -156,15 +169,8 @@
       "changes": [
         "De gedeelde basis van de apps (de kern) noemt zichzelf niet meer Tools, zodat Spelletjes hem ook kan gebruiken; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.435",
-      "date": "2026-12-21",
-      "changes": [
-        "Onder de motorkap: de techniek van de weergave (vensters, menu's, tabbladen, thema vóór het eerste beeld) zit nu in de gedeelde basis, los van hoe Tools eruitziet. Je merkt er niets van; Tools ziet er precies hetzelfde uit."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-455-d75e5b589ed0.apk",
-  "webSig2": "OvC16dSHPk1R8WstyA4erG2OiwJrRmerO4dVuB8goDCBp9RJ8/3M27ZFvGM3K1ezQqqQtbHwEPDNJ7KU02rPkqlBwLJ39znaQw7qX50rjD2GpMqu3xfgLkDAczM5grflA2rUyJNCNv59Mk95DtxdjiG5giS4Cie/UtsVnjGnlhwqTTcYH18EQ0GK/s0ZyIoQImpzTPiscR+fLrGMVJw4xL26BtJHrXOnokCFSf8UlCTp5UDkfd7hB9N8CInTEyqhbpF0n/UjTSM+blnBmo63JvmjoYFOEymQqQm4hEkotQ8SZ/Momga5gQdZOUofeFCOFg9rh4S2v8DOfHt2g/sMvJmlGk8+aSGLpJKR8jc1lC0bvu3uXO6Ee2zeQfGMuhn6AUaAShj6OWDR+nzy9ipvUrvOsnmUxPZtaoyB45K46xvnpvACTSNduec2WNm71GO9mjmiRdT/lvS9ggkM9OADovC/oXQIzvEtqSRz+QNp4Tq26Swpgb6lM+8fLkcAEuNg"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-456-46be7d641dd5.apk",
+  "webSig2": "Rug3OnFpD1G8cb1ebAMlCZVtFzmLdxDt2ZrI/gQaTSWWwBNLq91WiTlrwG75RxerHyiiWkiSX5ec+GE7PrIFpIGlbw8bCwVDNPBJm+tHwCsJfoizSAacVoaC0z1MR8pKvh6OAvqJ6XeP+uuJdAvjmOYW0Zrxm9uMsSICqtk2di0htX7o8vthPFdSWNKFAjOv2U3oq1yke6DUpJLJpjPul/TSkq67K7NVRC9+p2vrLibYq4OLambY++QWSQeRXdlT5HQ7Z5rqaLnGpCoJ2J6pwRFuFPP3eobb+nhYBZc05sm0YjoEBH5lsNrixmirJiwf+DaqmegWjIvyf9IjpeBpRCJ3l0Z4WsX4fVsSAa65s+cmV5EWuvgB9BPrhdjnHl2xE0JIlX+lRjOckyr1EVCR7WSzbyxs6TPjRrcHfFL28DohFFczU3p4oeTsUJjULB4QLycktWUoxzs1zlF+boNZKPx6Wu/zCWnaelefqfjwG4s2vLB4ZMm8AvHERXaB3xNx"
 }

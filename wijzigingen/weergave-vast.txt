@@ -1,2 +1,0 @@
-Assistent: het taalmodel laat de rest van de app nu voorgaan, zodat het scherm minder snel blijft hangen terwijl hij nadenkt
-Foutlogboek: blijft het scherm even hangen, dan staat er nu bij in welk scherm dat was en waar de app op wachtte
