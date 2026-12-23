@@ -1,7 +1,7 @@
 /* ---------- Bestanden: bladeren, openen en beheren (prullenbak) ---------- */
 // Java (BestandenBridge) leest en verandert alleen binnen de opslag van de telefoon (Bestanden.binnen: geen ..,
 // niet in de prullenbak). Namen van bestanden en mappen zijn gegevens: textContent/esc en translate="no".
-const BS_SCHERMEN = ['bestanden', 'bestandenprul', 'bestandenset'];
+const BS_SCHERMEN = ['bestanden', 'bestandenprul', 'bestandenset', 'bestandenruimte'];
 // Wat de Documentlezer opent (zoals Bestanden.openMet): in een losse app gaat dat naar een andere app.
 const BS_LEZER = new Set(['docx', 'docm', 'doc', 'xlsx', 'xlsm', 'xls', 'pptx', 'ppt', 'odt', 'ods', 'odp', 'rtf', 'txt', 'md', 'markdown',
   'csv', 'tsv', 'json', 'xml', 'htm', 'html', 'log', 'eml', 'msg', 'zip', 'epub']);
@@ -11,7 +11,9 @@ function bsOud(){ return typeof Android.bestanden !== 'function'; }
 function bsCfg(){
   const c = store.get('bestanden', {}) || {};
   return { sort: ['naam', 'datum', 'grootte', 'soort'].includes(c.sort) ? c.sort : 'naam', mappenEerst: c.mappenEerst !== false, verborgen: c.verborgen === true,
-    bereik: BS_BEREIK.includes(c.bereik) ? c.bereik : 'sub' };
+    bereik: BS_BEREIK.includes(c.bereik) ? c.bereik : 'sub',
+    ruimteHoud: ['map', 'oud', 'nieuw'].includes(c.ruimteHoud) ? c.ruimteHoud : 'map', ruimteMin: [100, 1000, 10000, 100000].includes(c.ruimteMin) ? c.ruimteMin : 1000,
+    ruimteMaanden: [1, 3, 6, 12, 24].includes(c.ruimteMaanden) ? c.ruimteMaanden : 6 };
 }
 function bsCfgZet(k, v){ const c = bsCfg(); c[k] = v; store.set('bestanden', c); }
 function bsLaad(){ bs.d = bsOud() ? null : rdJson(Android.bestanden(), null); return bs.d; }
@@ -69,12 +71,13 @@ function bsEnter(name, prev){
       if (!BS_SCHERMEN.includes(prev) && prev !== 'doclezer' && prev !== 'melden') { bs.pad = null; bs.keuze.clear(); bs.plak = null; }
       bsRender();
     } else if (name === 'bestandenprul') bspLaad();
+    else if (name === 'bestandenruimte') bsrEnter(prev);
     else bssRender();
     return;
   }
   // Bestanden verlaten (niet naar een geopend bestand): niets meer gekozen of klaar om te plakken
   if (BS_SCHERMEN.includes(prev) && name !== 'doclezer' && name !== 'melden') {
-    bs.keuze.clear(); bs.plak = null; bs.prul = null;
+    bs.keuze.clear(); bs.plak = null; bs.prul = null; bsrVerlaat();
     if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop();
   }
 }
@@ -104,6 +107,7 @@ function bsStart(){
   const namen = { Download: t('Downloads'), Documents: t('Documenten'), DCIM: t('Camera'), Pictures: t('Afbeeldingen'), Music: t('Muziek'), Movies: t("Video's") };
   (d.snel || []).forEach(s => sn.appendChild(bsStRij(s.icoon || 'folder', namen[s.pad] || s.pad, s.pad, () => bsGa(s.plek, s.pad), false)));
   $('#bs-snel').hidden = $('#bs-snelkop').hidden = !(d.snel || []).length;
+  $('#bs-ruimterij').hidden = !bsrKan();
   const n = d.prullenbak || 0;
   $('#bs-prulstand').textContent = bsSamen(n ? tn(n, 'Eén item', '{n} items') : t('Leeg'), d.inst && d.inst.prullenbak === false
     ? t('uit: verwijderen is meteen voorgoed') : tn((d.inst && d.inst.dagen) || 30, 'Eén dag bewaard', '{n} dagen bewaard'));
@@ -451,6 +455,7 @@ window.onBestanden = function(r){
   let m = r.fout || '';
   if (r.ok) m = r.actie === 'kopieer' ? tn(n, 'Eén item gekopieerd', '{n} items gekopieerd')
     : r.actie === 'verplaats' ? tn(n, 'Eén item verplaatst', '{n} items verplaatst')
+    : r.actie === 'terug' ? t('Teruggezet')
     : r.actie === 'definitief' ? tn(n, 'Eén item voorgoed verwijderd', '{n} items voorgoed verwijderd')
     : r.prullenbak ? tn(n, 'Eén item naar de prullenbak', '{n} items naar de prullenbak') : tn(n, 'Eén item verwijderd', '{n} items verwijderd');
   else if (mis && n) m = t('{n} gelukt, {mis} niet: {fout}', { n, mis, fout: m || t('Dat lukte niet') });
@@ -458,6 +463,7 @@ window.onBestanden = function(r){
   bsLaad();
   if (current === 'bestanden') { if (bs.pad !== null) bsLijstLaad(); bsRender(); }
   else if (current === 'bestandenprul') bspLaad();
+  else if (current === 'bestandenruimte') Android.bestandenRuimteStand();
 };
 function bsToegang(){ Android.bestandenToegang(); }
 /* Terug in de app (na Toegang tot alle bestanden): opnieuw kijken */
@@ -496,9 +502,9 @@ function bspRender(){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'bs-hoofd';
     const ic = document.createElement('span'); bsIcVul(ic, { n: it.naam, d: it.d }, false);
     const tx = document.createElement('span'); tx.className = 'bs-tx';
-    const n = document.createElement('b'); n.textContent = it.naam; n.setAttribute('translate', 'no');
+    const n = document.createElement('b'); n.textContent = bspNaam(it); n.setAttribute('translate', 'no');
     const sm = document.createElement('small');
-    const waar = document.createElement('span'); waar.setAttribute('translate', 'no'); waar.textContent = (meer ? it.plekNaam + '/' : '') + (it.pad || '');
+    const waar = document.createElement('span'); waar.setAttribute('translate', 'no'); waar.textContent = it.samen ? bsSamen(meer && it.plekNaam, fmtSize(it.s || 0)) : (meer ? it.plekNaam + '/' : '') + (it.pad || '');
     const wanneer = document.createElement('span');
     wanneer.className = 'bs-na'; // het puntje ervoor zet de opmaak (::before)
     wanneer.textContent = (bsSamen(t('verwijderd {wanneer}', { wanneer: fmtDT(it.t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }),
@@ -511,13 +517,21 @@ function bspRender(){
   });
   uiPagZet('#bsp-pag', d.html);
 }
+/** Hoe een regel van de prullenbak heet: het bestand, of hoeveel er met Ruimte vrijmaken samen weggingen. */
+function bspNaam(it){ return it.samen ? tn(it.samen, 'Ruimte vrijmaken: één bestand', 'Ruimte vrijmaken: {n} bestanden') : it.naam; }
 function bspMenu(it){
-  openSheet(it.naam, it.pad || '', [
-    [t('Terugzetten'), () => {
-      const r = rdJson(Android.bestandenTerug(JSON.stringify([{ plek: it.plek, id: it.id }])), {}) || {};
-      toast(r.ok ? t('Teruggezet') : (r.fout || t('Terugzetten lukte niet')));
-      bsLaad(); bspLaad();
-    }, 'refresh'],
+  const terug = () => {
+    if (it.samen) { // veel bestanden: op een eigen draad, antwoord onBestanden
+      const f = Android.bestandenTerugLos(JSON.stringify([{ plek: it.plek, id: it.id }]));
+      if (f) { const o = rdJson(f, {}) || {}; toast(o.fout || t('Terugzetten lukte niet')); return; }
+      uiBezig(t('Bezig met terugzetten…'), 'onBestanden'); return;
+    }
+    const r = rdJson(Android.bestandenTerug(JSON.stringify([{ plek: it.plek, id: it.id }])), {}) || {};
+    toast(r.ok ? t('Teruggezet') : (r.fout || t('Terugzetten lukte niet')));
+    bsLaad(); bspLaad();
+  };
+  openSheet(bspNaam(it), it.samen ? t('Alles gaat terug naar zijn eigen map.') : it.pad || '', [
+    [t('Terugzetten'), terug, 'refresh'],
     [t('Voorgoed verwijderen'), () => askConfirm(t('Voorgoed verwijderen?'), t('Dit kan niet ongedaan worden.'), t('Voorgoed verwijderen'), () => {
       const r = Android.bestandenDefinitief(JSON.stringify([{ plek: it.plek, id: it.id }]));
       if (r) { const o = rdJson(r, {}) || {}; toast(o.fout || t('Dat lukte niet')); return; }
@@ -527,8 +541,8 @@ function bspMenu(it){
   ['#sheet-title', '#sheet-sub'].forEach(s => { const e = $(s); if (e) e.setAttribute('translate', 'no'); });
 }
 function bspLeeg(){
-  const n = ((bs.prul && bs.prul.items) || []).length;
-  askConfirm(t('Prullenbak leegmaken?'), tn(n, 'Eén item is daarna voorgoed weg.', '{n} items zijn daarna voorgoed weg.'), t('Leegmaken'), () => {
+  const l = (bs.prul && bs.prul.items) || [], n = l.reduce((a, x) => a + (x.samen || 1), 0), grootte = fmtSize(l.reduce((a, x) => a + (x.s || 0), 0)), heel = !(bs.prul && bs.prul.fout);
+  askConfirm(t('Prullenbak leegmaken?'), n && heel ? tn(n, 'Eén item ({grootte}) is daarna voorgoed weg.', '{n} items ({grootte}) zijn daarna voorgoed weg.', { n: fmtNum(n), grootte }) : t('Dit kan niet ongedaan worden.'), t('Leegmaken'), () => {
     const r = Android.bestandenDefinitief('alles');
     if (r) { const o = rdJson(r, {}) || {}; toast(o.fout || t('Dat lukte niet')); return; }
     uiBezig(t('Bezig met verwijderen…'), 'onBestanden');
@@ -546,6 +560,7 @@ function bssRender(){
   $('#bss-sort').value = c.sort;
   zet('#bss-mappen', c.mappenEerst);
   zet('#bss-verborgen', c.verborgen);
+  $('#bss-ruimte').hidden = !bsrKan(); $('#bss-houd').value = c.ruimteHoud; $('#bss-min').value = String(c.ruimteMin);
   const zb = $('#bss-bereik'); if (zb) { zb.value = c.bereik; zb.closest('.bss-zoek').hidden = !bsZoekKan(); }
 }
 function bssBewaar(k){
@@ -554,6 +569,8 @@ function bssBewaar(k){
     if (!r.ok) toast(r.fout || t('Dat lukte niet'));
     bsLaad();
   } else if (k === 'sort') bsCfgZet('sort', $('#bss-sort').value);
+  else if (k === 'ruimteHoud') bsCfgZet(k, $('#bss-houd').value);
+  else if (k === 'ruimteMin') bsCfgZet(k, parseInt($('#bss-min').value, 10));
   else if (k === 'bereik') bsCfgZet('bereik', $('#bss-bereik').value);
   else bsCfgZet(k, $(k === 'mappenEerst' ? '#bss-mappen' : '#bss-verborgen').classList.contains('on'));
   bssRender();

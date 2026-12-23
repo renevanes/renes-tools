@@ -75,6 +75,7 @@ public class AppDataTest {
         Map<String, Integer> noBackup = new java.util.TreeMap<>(), bekendNoBackup = new java.util.TreeMap<>();
         bekendNoBackup.put("AppBackup.java", 4);          // tijdelijke herstelmappen/logboek en vrije ruimte
         bekendNoBackup.put("BitwardenLocal.java", 2);    // apart en versleuteld via BitwardenBackupTest
+        bekendNoBackup.put("BestandenBridge.java", 1);     // Ruimte vrijmaken: alleen meten hoeveel ruimte er in gebruik is
         bekendNoBackup.put("BlokOpslag.java", 1);          // opnieuw opgebouwde index van back-upblokken
         bekendNoBackup.put("CpapLog.java", 1);             // apart via AppBackup
         bekendNoBackup.put("Herstel.java", 4);             // installatiegebonden/toestand lopend herstel

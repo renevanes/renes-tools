@@ -1304,7 +1304,7 @@ if (!window.Android) window.Android = (function(){
     bestanden(){ this._bsInit(); this._bs.calls.push(['overzicht']);
       return JSON.stringify({ ok: true, toegang: this._bs.toegang, plekken: [{ id: '0', naam: 'Interne opslag', soort: 'intern', vrij: 21e9, totaal: 128e9 }, { id: '1', naam: 'SD-kaart', soort: 'extern', vrij: 3e9, totaal: 32e9 }],
         snel: this._bs.toegang ? [['Download', 'download'], ['Documents', 'document'], ['DCIM', 'camera'], ['Pictures', 'image'], ['Music', 'music'], ['Movies', 'play']].map(([pad, icoon]) => ({ plek: '0', pad, icoon })) : [],
-        prullenbak: this._bs.toegang ? this._bs.bak.length : 0, inst: { prullenbak: this._bs.prul, dagen: this._bs.dagen } }); },
+        prullenbak: this._bs.toegang ? this._bs.bak.reduce((a, b) => a + (b.samen || 1), 0) : 0, inst: { prullenbak: this._bs.prul, dagen: this._bs.dagen } }); },
     bestandenLijst(plek, pad){ try { if (!this._bs.toegang) throw new Error('Tools heeft nog geen toegang tot je bestanden'); const n = this._bsNode(plek, pad); if (!n || !n.d) throw new Error('Deze map bestaat niet meer');
       return JSON.stringify({ ok: true, plek, pad: String(pad || '').split('/').filter(Boolean).join('/'), meer: false, items: Object.keys(n.kids).map(k => { const x = n.kids[k]; return x.d ? { n: k, d: true, t: x.t } : { n: k, d: false, s: x.s, t: x.t }; }) }); } catch (e) { return this._bsFout(e); } },
     bestandenInfo(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n) throw new Error('Dit bestand bestaat niet meer'); const tel = x => x.d ? Object.values(x.kids).reduce((a, k) => a + tel(k), 0) : 1;
@@ -1350,14 +1350,48 @@ if (!window.Android) window.Android = (function(){
       }, this._bs.traag);
       return ''; },
     bestandenPrullenbak(){ return JSON.stringify({ ok: true, dagen: this._bs.dagen, items: this._bs.toegang ? this._bs.bak.map(b => { const o = Object.assign({}, b); delete o.x; o.weg = b.t + this._bs.dagen * 864e5; return o; }) : [] }); },
+    bestandenTerugLos(json){ if (this._bs.bezig) return this._bsFout(new Error('Er loopt al iets; wacht even')); this._bs.calls.push(['teruglos']); setTimeout(() => onBestanden(Object.assign({ actie: 'terug' }, JSON.parse(this.bestandenTerug(json)))), this._bs.traag); return ''; },
     bestandenTerug(json){ let n = 0, mis = 0; JSON.parse(json).forEach(k => { const i = this._bs.bak.findIndex(b => b.plek === k.plek && b.id === k.id); if (i < 0) { mis++; return; }
-      const b = this._bs.bak.splice(i, 1)[0], o = this._bsOuder(b.plek, b.pad); if (!o.map) { mis++; return; } o.map.kids[this._bsVrij(o.map, o.naam)] = b.x; n++; });
+      const b = this._bs.bak.splice(i, 1)[0]; if (b.samen) { b.x.forEach(w => { const q = this._bsOuder(w.plek, w.pad); if (q.map) q.map.kids[this._bsVrij(q.map, q.naam)] = w.x; }); n++; return; }
+      const o = this._bsOuder(b.plek, b.pad); if (!o.map) { mis++; return; } o.map.kids[this._bsVrij(o.map, o.naam)] = b.x; n++; });
       this._bs.calls.push(['terug', n]); return JSON.stringify({ ok: mis === 0, n, mis }); },
     bestandenDefinitief(json){ if (this._bs.bezig) return this._bsFout(new Error('Er loopt al iets; wacht even')); this._bs.bezig = true;
       setTimeout(() => { this._bs.bezig = false; let n;
         if (json === 'alles') { n = this._bs.bak.length; this._bs.bak = []; } else { const l = JSON.parse(json), voor = this._bs.bak.length; this._bs.bak = this._bs.bak.filter(b => !l.some(k => k.plek === b.plek && k.id === b.id)); n = voor - this._bs.bak.length; }
         this._bs.calls.push(['definitief', n]); onBestanden({ ok: true, actie: 'definitief', n }); }, this._bs.traag); return ''; },
     bestandenInst(json){ const o = JSON.parse(json); if ('prullenbak' in o) this._bs.prul = !!o.prullenbak; if ('dagen' in o) this._bs.dagen = [1, 7, 14, 30, 60, 90].includes(+o.dagen) ? +o.dagen : 30; this._bs.calls.push(['inst', o]); return JSON.stringify({ ok: true, prullenbak: this._bs.prul, dagen: this._bs.dagen }); },
+    // Ruimte vrijmaken: één ronde langs _bs.fs, "dezelfde inhoud" = zelfde grootte en hetzelfde veld h (of niets)
+    _bsrMnd:[1,3,6,12,24], _bsrDag:[30,91,182,365,730],
+    _bsrLoop(verborgen){ const uit = [], fs = this._bsInit(); Object.keys(fs).forEach(plek => { const loop = (m, p) => Object.keys(m.kids).forEach(k => { const x = m.kids[k]; if (!verborgen && k.startsWith('.')) return;
+      if (x.d) { if (!/^Android\/(data|obb)$/.test((p ? p + '/' : '') + k)) loop(x, p ? p + '/' + k : k); } else uit.push({ i: uit.length, plek, n: k, p, d: false, s: x.s, t: x.t, h: x.h || '', weg: false }); }); loop(fs[plek], ''); }); return uit; },
+    _bsrIt(x){ return { i: x.i, plek: x.plek, n: x.n, p: x.p, d: false, s: x.s, t: x.t }; },
+    _bsrOudMap(p){ const d = p.split('/'); if (d[0] === 'Download') return [d[0], 'download']; const w = d.indexOf('WhatsApp'); return w >= 0 && d[w + 1] === 'Media' && d.length > w + 2 ? [d.slice(0, w + 3).join('/'), 'berichten'] : null; },
+    _bsrStand(){ const z = this._bsr, prulS = this._bs.bak.reduce((a, b) => a + (b.s || 0), 0); if (!z.l) return { ok: true, bezig: !!z.bezig };
+      const l = z.l.filter(x => !x.weg), min = z.min * 1000, dub = [];
+      z.groepen.forEach((ids, g) => { const st = ids.map(i => z.l[i]).filter(x => !x.weg).sort((a, b) => a.t - b.t); if (st.length > 1 && st[0].s >= min) dub.push({ g, s: st[0].s, n: st.length, stukken: st.map(x => this._bsrIt(x)) }); });
+      dub.sort((a, b) => b.s * (b.n - 1) - a.s * (a.n - 1));
+      const oud = z.oud.map((o, g) => ({ g, plek: o.plek, map: o.map, soort: o.soort, per: this._bsrDag.map(d => { const k = o.ids.map(i => z.l[i]).filter(x => !x.weg && x.t <= z.t - d * 864e5); return [k.length, k.reduce((a, x) => a + x.s, 0)]; }) })).filter(o => o.per[0][0]);
+      return { ok: true, bezig: !!z.bezig, nr: z.nr, tools: z.tools, prul: this._bs.bak.length > 0, prulS, ronde: { t: z.t, groot: l.slice().sort((a, b) => b.s - a.s).slice(0, 100).map(x => this._bsrIt(x)), dubbel: dub.slice(0, 300), dubbelN: dub.length, dubbelS: dub.reduce((a, g) => a + g.s * (g.n - 1), 0),
+        oud, maanden: this._bsrMnd, bestanden: z.l.length, bytes: z.l.reduce((a, x) => a + x.s, 0), afgekapt: !!z.gestopt, gestopt: !!z.gestopt, dubbelAfgekapt: false } }; },
+    bestandenRuimteStand(){ this._bs.calls.push(['ruimtestand']); setTimeout(() => onBestandenRuimte(this._bsrStand()), 5); },
+    bestandenRuimte(json){ const o = JSON.parse(json), z = this._bsr; if (z.bezig) return this._bsFout(new Error('Er loopt al iets; wacht even')); if (!this._bs.toegang) return this._bsFout(new Error('Tools heeft nog geen toegang tot je bestanden'));
+      z.bezig = true; z.stop = false; this._bs.calls.push(['ruimte', o]); const vg = x => uiVoortgang(Object.assign({ soort: 'bestanden-ruimte', nr: 1, van: 1 }, x)), tr = this._bs.traag;
+      setTimeout(() => vg({ stap: 'zoeken', gedaan: 512, totaal: 0 }), tr / 3); setTimeout(() => { if (!z.stop) vg({ stap: 'vergelijken', gedaan: 4e6, totaal: 8e6 }); }, tr * 2 / 3);
+      setTimeout(() => { vg({ klaar: true }); z.bezig = false; z.gestopt = z.stop; z.min = o.minKb; z.nr = (z.nr || 0) + 1; z.t = Date.now(); z.l = this._bsrLoop(o.verborgen);
+        const m = {}, od = {}; z.l.forEach(x => { if (x.h) (m[x.s + '|' + x.h] = m[x.s + '|' + x.h] || []).push(x.i); const g = x.t <= z.t - 30 * 864e5 && this._bsrOudMap(x.p); if (g) { const k = x.plek + '|' + g[0]; (od[k] = od[k] || { plek: x.plek, map: g[0], soort: g[1], ids: [] }).ids.push(x.i); } });
+        z.groepen = Object.values(m).filter(a => a.length > 1); z.oud = Object.values(od); onBestandenRuimte(this._bsrStand()); }, tr);
+      return ''; },
+    bestandenRuimteStop(){ this._bsr.stop = true; this._bs.calls.push(['ruimtestop']); },
+    bestandenRuimteOud(nr, g, mnd){ const z = this._bsr; if (nr !== z.nr || !z.oud[g]) return this._bsFout(new Error('Zoek eerst opnieuw')); const d = this._bsrDag[Math.max(0, this._bsrMnd.indexOf(mnd))];
+      const l = z.oud[g].ids.map(i => z.l[i]).filter(x => !x.weg && x.t <= z.t - d * 864e5).sort((a, b) => b.s - a.s); return JSON.stringify({ ok: true, items: l.map(x => this._bsrIt(x)), n: l.length, s: l.reduce((a, x) => a + x.s, 0) }); },
+    bestandenRuimteWeg(json){ const o = JSON.parse(json), z = this._bsr; if (o.nr !== z.nr) return this._bsFout(new Error('Zoek eerst opnieuw')); if (o.prul !== this._bs.prul) return this._bsFout(new Error('Dat lukte niet')); if (this._bs.bezig) return this._bsFout(new Error('Er loopt al iets; wacht even'));
+      this._bs.bezig = true; this._bs.calls.push(['ruimteweg', o]);
+      setTimeout(() => { this._bs.bezig = false; let n = 0, s = 0, anders = 0; const ids = o.dubbel ? [].concat(...o.dubbel.map(k => z.groepen[k.g].includes(k.houd) && !z.l[k.houd].weg ? z.groepen[k.g].filter(i => i !== k.houd) : [])) : o.stukken, weg = [];
+        ids.map(i => z.l[i]).filter(x => x && !x.weg).forEach(x => { const pad = (x.p ? x.p + '/' : '') + x.n, q = this._bsOuder(x.plek, pad), f = q.map && q.map.kids[q.naam]; if (!f || f.s !== x.s || f.t !== x.t) { anders++; return; } delete q.map.kids[q.naam]; x.weg = true; n++; s += x.s; weg.push({ plek: x.plek, pad, naam: x.n, s: x.s, x: f }); });
+        const bak = b => this._bs.bak.push(Object.assign({ plekNaam: b.plek === '0' ? 'Interne opslag' : 'SD-kaart', id: 'b' + (++this._bs.nr), t: Date.now(), d: false }, b));
+        if (this._bs.prul) { if (weg.length >= 40) bak({ plek: weg[0].plek, naam: '', pad: '', s, samen: weg.length, x: weg }); else weg.forEach(bak); }
+        onBestandenRuimteWeg({ ok: true, prullenbak: this._bs.prul, n, s, mis: 0, anders, fout: '', stand: this._bsrStand() }); }, this._bs.traag); return ''; },
+    _bsr:{ tools: [{ k: 'modellen', s: 3.2e9 }, { k: 'podcasts', s: 8.4e8 }, { k: 'cache', s: 9e7 }, { k: 'kluis', s: 5e7 }, { k: 'backup', s: 2.1e9 }] },
     _pa:{calls:[],traag:30,deel:'',gmail:true,fout:''},
     _paInit(){
       if (this._pa.d) return this._pa.d;

@@ -872,7 +872,7 @@ const SET_EXCLUDE = [
   ['#pa-filter, #pa-gevonden, #pa-vervoerder', 'Filter in de lijst van Pakketten en keuzes bij het toevoegen van één pakket, geen instelling'],
   ['#mcs-zoek, #mct-aan, #mct-form', 'MCP-koppelingen: met welke tool je zoekt, een tool aan of uit en de velden om een tool te gebruiken horen bij één koppeling; dat stelt Rene zelf in, nooit de assistent (wat een server terugstuurt mag daar niets aan kunnen veranderen)'],
   ['#s-pakket select, #s-pakket input', 'Hoort bij één pakket'],
-  ['#s-bestandenset .tg, #s-bestandenset select, #bs-bereik', 'Bestanden: de prullenbak (aan/uit, hoe lang bewaren) en hoe de lijst sorteert en waar zoeken kijkt stel je op het scherm in; voorgoed verwijderen hoort niet bij de assistent'],
+  ['#s-bestandenset .tg, #s-bestandenset select, #bs-bereik, #bsr-maanden', 'Bestanden: de prullenbak (aan/uit, hoe lang bewaren), wat er bij dubbele bestanden blijft en hoe de lijst sorteert en waar zoeken kijkt stel je op het scherm in; voorgoed verwijderen hoort niet bij de assistent'],
   ['#s-pakketset .tg, #s-pakketset select, #s-pakketset input', 'Pakketten: postcode (ook die uit Stamgegevens), meldingen via Signalen, Gmail en bewaren stel je op het scherm in (een postcode wordt daar gecontroleerd; Gmail vraagt eerst de koppeling met Google; Stamgegevens hoort niet bij de assistent)'],
   ['#bt-filter, #btd-ibans', 'Filter in de lijst van Betalen en keuze uit de gelezen rekeningnummers, geen instelling'],
   ['#s-betaling input', 'Hoort bij één betaling'],

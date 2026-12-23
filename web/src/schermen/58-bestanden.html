@@ -18,6 +18,7 @@
       <h2 class="bs-kop" id="bs-snelkop">Snel naar</h2>
       <div class="card stlist" id="bs-snel"></div>
       <div class="card stlist">
+        <button class="strow" id="bs-ruimterij" type="button" onclick="show('bestandenruimte')" hidden><span class="stic"><span class="ui-icon" data-icon="search" aria-hidden="true"></span></span><span class="sttxt"><b>Ruimte vrijmaken</b><small>Grote, dubbele en oude bestanden vinden</small></span><span class="ui-icon stchev" data-icon="chevron-right"></span></button>
         <button class="strow" id="bs-prulrij" type="button" onclick="show('bestandenprul')"><span class="stic"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></span><span class="sttxt"><b>Prullenbak</b><small id="bs-prulstand"></small></span><span class="ui-icon stchev" data-icon="chevron-right"></span></button>
       </div>
     </div>
@@ -64,6 +65,76 @@
     </div></details>
   </main>
 </section>
+<section class="screen" id="s-bestandenruimte">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Ruimte vrijmaken</h1></div>
+  <main><template class="ui-later">
+    <div id="bsr-begin">
+      <div class="card">
+        <p>Zoek de grootste bestanden, dubbele bestanden en oude bestanden in Downloads en in je berichtenapps. Alles gebeurt op de telefoon en er gaat niets vanzelf weg: jij kiest wat weg mag.</p>
+        <button class="big" id="bsr-start" type="button" onclick="bsrZoek()" data-icon="search">Zoeken wat ruimte kost</button>
+      </div>
+    </div>
+    <div class="card" id="bsr-bezig" hidden>
+      <div id="bsr-wacht"></div>
+      <button class="big ghost" id="bsr-stop" type="button" onclick="bsrStop()" data-icon="close">Stoppen</button>
+    </div>
+    <div id="bsr-uit" hidden>
+      <div class="bsr-stand"><p class="note" id="bsr-stand" role="status" aria-live="polite"></p><button class="icon-btn" type="button" onclick="bsrZoek()" aria-label="Opnieuw zoeken"><span class="ui-icon" data-icon="refresh" aria-hidden="true"></span></button></div>
+      <div class="pctabs pc4" id="bsr-tabs" role="tablist" aria-label="Ruimte vrijmaken" data-uitab>
+        <button role="tab" type="button" id="bsr-tab-groot" data-tab="groot" aria-controls="bsr-p-groot" aria-selected="true">Groot</button>
+        <button role="tab" type="button" id="bsr-tab-dubbel" data-tab="dubbel" aria-controls="bsr-p-dubbel" aria-selected="false" tabindex="-1">Dubbel</button>
+        <button role="tab" type="button" id="bsr-tab-oud" data-tab="oud" aria-controls="bsr-p-oud" aria-selected="false" tabindex="-1">Oud</button>
+        <button role="tab" type="button" id="bsr-tab-tools" data-tab="tools" aria-controls="bsr-p-tools" aria-selected="false" tabindex="-1">Tools</button>
+      </div>
+      <div id="bsr-p-groot" role="tabpanel" aria-labelledby="bsr-tab-groot">
+        <div class="card bs-lijst" id="bsr-groot" role="list" aria-label="Grootste bestanden"></div>
+        <div id="bsr-groot-pag" hidden></div>
+      </div>
+      <div id="bsr-p-dubbel" role="tabpanel" aria-labelledby="bsr-tab-dubbel" hidden>
+        <div class="bsr-kop"><p class="hint" id="bsr-dubbel-t"></p><button class="mini" id="bsr-dubbel-alle" type="button" onclick="bsrAlles()">Alles kiezen</button></div>
+        <div class="card bs-lijst" id="bsr-dubbel" role="list" aria-label="Dubbele bestanden"></div>
+        <div id="bsr-dubbel-pag" hidden></div>
+      </div>
+      <div id="bsr-p-oud" role="tabpanel" aria-labelledby="bsr-tab-oud" hidden>
+        <div id="bsr-oud-mappen">
+          <label class="f" for="bsr-maanden">Ouder dan</label>
+          <select class="sel" id="bsr-maanden" onchange="bsrMaanden()">
+            <option value="1">Een maand</option>
+            <option value="3">3 maanden</option>
+            <option value="6">6 maanden</option>
+            <option value="12">Een jaar</option>
+            <option value="24">Twee jaar</option>
+          </select>
+          <div class="card stlist" id="bsr-oud"></div>
+          <div id="bsr-oudm-pag" hidden></div>
+        </div>
+        <div id="bsr-oud-map" hidden>
+          <div class="bsr-kop"><button class="mini" id="bsr-oud-terug" type="button" onclick="bsrOudDicht()" data-icon="left">Alle mappen</button><button class="mini" id="bsr-oud-alle" type="button" onclick="bsrAlles()">Alles kiezen</button></div>
+          <p class="hint" id="bsr-oud-t"></p>
+          <div class="card bs-lijst" id="bsr-oudl" role="list" aria-label="Oude bestanden"></div>
+          <div id="bsr-oud-pag" hidden></div>
+        </div>
+      </div>
+      <div id="bsr-p-tools" role="tabpanel" aria-labelledby="bsr-tab-tools" hidden>
+        <p class="hint">Wat Tools zelf gebruikt. Weghalen doe je in de tool zelf.</p>
+        <div class="card stlist" id="bsr-tools"></div>
+      </div>
+      <div class="card bsr-prul" id="bsr-prul" hidden><p id="bsr-prul-t"></p><button class="mini" type="button" onclick="bsrLeeg()" data-icon="trash">Leegmaken</button></div>
+    </div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Tik op een bestand om het te kiezen; met ⋯ open je het of ga je naar de map. Bij Dubbel kies je een groep: van elke groep blijft één bestand staan. Welk bestand dat is staat erbij en verander je met ⋯ (of voor alles bij de instellingen van Bestanden).</p>
+      <p>Dubbel betekent precies dezelfde inhoud, ook als de naam anders is. Een foto die een berichtenapp kleiner maakte, telt dus niet als dubbel.</p>
+      <p>Tools kijkt niet in de afgeschermde mappen van andere apps, in verborgen mappen (tenzij je die laat tonen), in de prullenbak en in de backup-map van Tools.</p>
+    </div></details>
+    <div class="bs-onder" id="bsr-onder" role="toolbar" aria-label="Gekozen bestanden" hidden>
+      <span class="bs-ondertxt" id="bsr-gekozen" role="status" aria-live="polite"></span>
+      <div class="bs-onderknoppen">
+        <button class="mini on fill" id="bsr-weg" type="button" onclick="bsrWeg()" data-icon="trash">Verwijderen</button>
+        <button class="mini" type="button" onclick="bsrKeuzeWeg()" data-icon="close">Niets meer kiezen</button>
+      </div>
+    </div>
+  </template></main>
+</section>
 <section class="screen" id="s-bestandenprul">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Prullenbak</h1></div>
   <main><template class="ui-later">
@@ -75,8 +146,8 @@
 </section>
 <section class="screen" id="s-bestandenset">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Bestanden instellen</h1></div>
-  <main><template class="ui-later">
-    <h2>Verwijderen</h2>
+  <main data-kaarttabs><template class="ui-later">
+    <h2 data-tab="Verwijderen">Verwijderen</h2>
     <div class="card">
       <div class="sw"><span>Eerst naar de prullenbak<small>Wat je verwijdert is dan nog terug te zetten. Uit: na bevestigen meteen voorgoed weg.</small></span><button class="tg" id="bss-prul" role="switch" aria-checked="true" aria-label="Eerst naar de prullenbak" onclick="togUi(this);bssBewaar('prullenbak')"></button></div>
       <label class="f" for="bss-dagen">Bewaren in de prullenbak</label>
@@ -89,7 +160,7 @@
         <option value="90">90 dagen</option>
       </select>
     </div>
-    <h2>Weergave</h2>
+    <h2 data-tab="Weergave">Weergave</h2>
     <div class="card">
       <label class="f" for="bss-sort">Sorteren op</label>
       <select class="sel" id="bss-sort" onchange="bssBewaar('sort')">
@@ -108,6 +179,23 @@
       </div>
       <div class="sw"><span>Mappen bovenaan</span><button class="tg" id="bss-mappen" role="switch" aria-checked="true" aria-label="Mappen bovenaan" onclick="togUi(this);bssBewaar('mappenEerst')"></button></div>
       <div class="sw"><span>Verborgen bestanden tonen<small>Bestanden en mappen waarvan de naam met een punt begint</small></span><button class="tg" id="bss-verborgen" role="switch" aria-checked="false" aria-label="Verborgen bestanden tonen" onclick="togUi(this);bssBewaar('verborgen')"></button></div>
+    </div>
+    <h2 data-tab="Ruimte">Ruimte vrijmaken</h2>
+    <div class="card" id="bss-ruimte">
+      <label class="f" for="bss-houd">Van dubbele bestanden blijft</label>
+      <select class="sel" id="bss-houd" onchange="bssBewaar('ruimteHoud')">
+        <option value="map">Liever niet die in Downloads of een berichtenapp</option>
+        <option value="oud">Het oudste bestand</option>
+        <option value="nieuw">Het nieuwste bestand</option>
+      </select>
+      <label class="f" for="bss-min">Dubbele bestanden zoeken vanaf</label>
+      <select class="sel" id="bss-min" onchange="bssBewaar('ruimteMin')">
+        <option value="100">100 kB</option>
+        <option value="1000">1 MB</option>
+        <option value="10000">10 MB</option>
+        <option value="100000">100 MB</option>
+      </select>
+      <p class="hint">Kleiner = vollediger, maar het zoeken duurt langer. Geldt vanaf de volgende keer zoeken.</p>
     </div>
   </template></main>
 </section>
