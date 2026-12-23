@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.455",
-  "versionCode": 456,
-  "nativeLevel": 382,
+  "versionName": "1.456",
+  "versionCode": 457,
+  "nativeLevel": 383,
   "web": "index.html",
-  "webSha256": "8aa427e1c75abf5d8325bd8038b15b9fc4d7c5e94b0cd45ea8d6dd0c0d90a57f",
+  "webSha256": "3f7f22957af4088db544cc871a1e204dbbc941a57692e3bd1eae137c3863362e",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "46be7d641dd53b92f37ea587743dd76d8a5126634c0e9f11025aa02e3552eae0",
-  "apkBytes": 34734757,
+  "apkSha256": "112a3bbf0d5016a3a83486bdc3e312969d28bb1b479f154ecf28617a5b1d013b",
+  "apkBytes": 34738853,
   "changelog": [
+    {
+      "version": "1.456",
+      "date": "2026-12-23",
+      "changes": [
+        "Doorspelen bij bellen: zet je oortje, de auto of de telefoon zelf de speler bij een oproep op pauze, dan speelt de podcast of radio nu toch door. Zelf pauzeren kan altijd in Tools of in de melding, en met je oortje zodra het gesprek een paar tellen loopt",
+        "Het foutlogboek laat nu zien waardoor de speler op pauze ging, in vaste woorden en zonder namen of nummers"
+      ]
+    },
     {
       "version": "1.455",
       "date": "2026-12-23",
@@ -162,15 +170,8 @@
       "changes": [
         "Onder de motorkap: ook de techniek rond het beeld (veilige instellingen, een vastgelopen of leeg scherm herkennen) zit nu in de gedeelde basis. Je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.436",
-      "date": "2026-12-21",
-      "changes": [
-        "De gedeelde basis van de apps (de kern) noemt zichzelf niet meer Tools, zodat Spelletjes hem ook kan gebruiken; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-456-46be7d641dd5.apk",
-  "webSig2": "Rug3OnFpD1G8cb1ebAMlCZVtFzmLdxDt2ZrI/gQaTSWWwBNLq91WiTlrwG75RxerHyiiWkiSX5ec+GE7PrIFpIGlbw8bCwVDNPBJm+tHwCsJfoizSAacVoaC0z1MR8pKvh6OAvqJ6XeP+uuJdAvjmOYW0Zrxm9uMsSICqtk2di0htX7o8vthPFdSWNKFAjOv2U3oq1yke6DUpJLJpjPul/TSkq67K7NVRC9+p2vrLibYq4OLambY++QWSQeRXdlT5HQ7Z5rqaLnGpCoJ2J6pwRFuFPP3eobb+nhYBZc05sm0YjoEBH5lsNrixmirJiwf+DaqmegWjIvyf9IjpeBpRCJ3l0Z4WsX4fVsSAa65s+cmV5EWuvgB9BPrhdjnHl2xE0JIlX+lRjOckyr1EVCR7WSzbyxs6TPjRrcHfFL28DohFFczU3p4oeTsUJjULB4QLycktWUoxzs1zlF+boNZKPx6Wu/zCWnaelefqfjwG4s2vLB4ZMm8AvHERXaB3xNx"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-457-112a3bbf0d50.apk",
+  "webSig2": "dZaA6pZqdVkehDjcuQccvR+7npRElDFocaTi0O1XtiDF0BL5G7zzGEb9u/aBPsyq4lrUFQSlkz8ViqhJV64KM1S4U1cL0ed3nGZb3dVVi7ODdhtunbmgTVWRr3RoKUQm00XsWvDgwmqAvzog4XDx16rSAAAjSattnxjiBZYLFpDTFJRF1jI+o4hehKtcWFGY/iYWgfM3Zud42rLAxfIA33H2KqfTmRIJ1JyBot0flVt4RxJL8P9FTG+ZCzC7oZiNH95JPfFwlWYdreaSPGA6Jovp1OJ99Os4dkYG3RUJYMfJ+M36WthvZhm5utY36c1S6hOjuCwZBhvjoZIIE0ekHBHPjIvO9126E9/jL+XLgC7Q0K8J/BWm9w+KXT/MeG8CWtx/Z7YOeiQVRfg0v7Brr0cw6WH46wzEnDPRuqV8WyMG/X0QR6fDuD7O8OKpyUb4CKZskC//gfAPv15eruCVFm5Ckk+j7hAxYeXZKwJN3uj+QtaCCX4k1LZ+FtAaTCvt"
 }
