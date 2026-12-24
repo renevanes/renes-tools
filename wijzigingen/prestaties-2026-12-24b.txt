@@ -1,3 +1,0 @@
-Authenticator: de QR-scanner neemt meer pauze tussen het zoeken als je telefoon het lezen niet bijhoudt, zodat knoppen sneller reageren en de telefoon minder warm wordt.
-Wachtwoordmanager: zoeken en bladeren in de lijst doen minder werk per letter.
-Doorspelen als er gebeld wordt: zonder de toestemming Telefoon doet de app minder vergeefs werk tijdens een gesprek.

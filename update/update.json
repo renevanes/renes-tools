@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.460",
-  "versionCode": 461,
-  "nativeLevel": 387,
+  "versionName": "1.461",
+  "versionCode": 462,
+  "nativeLevel": 388,
   "web": "index.html",
-  "webSha256": "3f83004fd9b617279968ffbb43072a125faec2aa84fd8068c9bf56985b44a10d",
+  "webSha256": "eae373883550ba1b5864281f85ad480470594997997cefcae8fdfb3bba5c668c",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "92dbf4af4220402996005a8a478fcb458afec3b7fd0eee231470bc197539b612",
+  "apkSha256": "3d63301a79e9b90bf4f7eaf1501808ffc6a900f7702a46f3ca6c839071fc1033",
   "apkBytes": 34751141,
   "changelog": [
+    {
+      "version": "1.461",
+      "date": "2026-12-24",
+      "changes": [
+        "Authenticator: de QR-scanner neemt meer pauze tussen het zoeken als je telefoon het lezen niet bijhoudt, zodat knoppen sneller reageren en de telefoon minder warm wordt.",
+        "Wachtwoordmanager: zoeken en bladeren in de lijst doen minder werk per letter.",
+        "Doorspelen als er gebeld wordt: zonder de toestemming Telefoon doet de app minder vergeefs werk tijdens een gesprek."
+      ]
+    },
     {
       "version": "1.460",
       "date": "2026-12-24",
@@ -166,15 +175,8 @@
       "changes": [
         "Onder de motorkap: wekkers, opnieuw plannen na een herstart en het aan- of uitzetten van toepassingen lopen nu via een vaste haak per toepassing (stap naar losse toepassingen); je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.441",
-      "date": "2026-12-21",
-      "changes": [
-        "De updatebalk en Wat is er nieuw komen nu uit de gedeelde basis van de apps (de kern), zodat Spelletjes ze ook gebruikt; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-461-92dbf4af4220.apk",
-  "webSig2": "sH0zTXT1rHXhY4Ty1sPqAPkEDhjjJh/EK0IiaLE4t1udTstmBgAVIMv5QXE3K84hICQ4Vi6Ih0K5nMa2eA1PQr0ISyit3H9xmX3IdsUcewg/Oc0e0HYNVmAjCA/YPpWops9Oj54QNJEDjUNLY0Pgq5iix0c9+Lcp5bBCh52yBjmr5nQ9NM2YsLJSwx0UgkrRBeg2pw3NYPMU66n3IXo7wmFrkLco0n9OydpTOB2ggJBE1pPEzLp+bl47tU/7zLhJFAj4sGbHV5vFh/T3sBwo8GPDG6v+62o+siadKuaW+PRbqG7yGFCIFCoIhYAdgSt5ccEl7Cv8VVmhc7oJmh0a/Cd8TgqjQWZuB0QhFGtUuzNyvct0kn9sqAM5tKtQbswBS0w9zI+XMsIf92Y02goeacV+oFaBdlH5MUXFrpqWkv5c3G5ymNhOsN8iQQy2G1MvbrCTFtyOd+aMnhhR+4qCP2IRwPa7PWqswDJ1PB/ldmcmftyeVayS8sOPM8O3usQb"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-462-3d63301a79e9.apk",
+  "webSig2": "PI429fY0WHEVJ6Db7bnVRZXLVyLEYSac2rLL8FSHte/V+jltoWIiE7j0IR37VBLfg0pWM3kSItmxyyN7kKZnfjJ+octdmmfGpmN9ICcQbooWlcFToZK5wI+iGnP280i52G/4WXy+adPjeNKB/uVcvkoPIOK91oUtHJLnuMHqCwZR/QECUC/mLlTiejLQWlD+CwRU0Z+P/X/P3MFPqqeBKNwS3ICDBqOnwNHgX2rIpT3r2jpauCT9cKBzheS371BNyhFVL+QUsxC3FlvCwyXBBbCQNcSKbQfgCzUcRnicLlMlrjVIlWRFxq7V2fQKpBfx69qaV680W1aGQPDopDT8A5jfaxFFDJ2vYXxvuY10l0eV8ujZwCtAHNEl19uBWQnpBSLxSRJx5+iHCChGTJAXnIcPZftlMw62bj0jc6Ewt43tbcX34LYBabJuH+tdpaOiyO1gaO5kuZy1bfWscfjjQC1/Ge9B7955dVS1t3XJIEkbYU241PQeBDMNJSWVKUeJ"
 }
