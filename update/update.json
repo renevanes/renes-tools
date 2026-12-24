@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.458",
-  "versionCode": 459,
-  "nativeLevel": 385,
+  "versionName": "1.459",
+  "versionCode": 460,
+  "nativeLevel": 386,
   "web": "index.html",
-  "webSha256": "a134f6e4d26f6d756af84f83598eaa43e2039d3301342ad3a7b6866bfa9bc8b3",
+  "webSha256": "05dd0f355be3410d6474dc075871bba125a40c1060e680e33b039b48a8aa43ef",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "59148064b74925fad8f6429d7a9c59106f23c85c17fe0c484caec668d15b363d",
+  "apkSha256": "ba4b923771c3476d01b7c5a59b904561e200e7abf0efc8b72a8246a93a843e6d",
   "apkBytes": 34747045,
   "changelog": [
+    {
+      "version": "1.459",
+      "date": "2026-12-24",
+      "changes": [
+        "Bestanden: een grote map (zoals Camera of WhatsApp-media) openen of de eigenschappen van een map bekijken laat de app niet meer vastzitten; je ziet Laden… tot de lijst er is.",
+        "Authenticator: bewerken in de wachtwoordmanager start niet meer telkens kort de melding Bezig op de achtergrond, en zonder herstelcodes wordt niets meer bijgewerkt.",
+        "Podcasts en radio: doorspelen als er gebeld wordt en de volumeknoppen doen minder werk per seconde (zuiniger met de accu).",
+        "Automatiseringen: het bewerkscherm wordt pas gemaakt als je het opent, zodat de app iets lichter start."
+      ]
+    },
     {
       "version": "1.458",
       "date": "2026-12-23",
@@ -161,19 +171,8 @@
       "changes": [
         "Onder de motorkap: de themakeuze en het opstartscherm in de kleur van het thema zitten nu in de gedeelde basis, zodat andere apps ze kunnen hergebruiken; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.439",
-      "date": "2026-12-21",
-      "changes": [
-        "Wachtwoorden en KeePass: de app stopt niet meer bij het openen op sommige telefoons",
-        "Klembord delen: de pagina vraagt eerst of je een code uit een link zelf scande; een sessie stopt ook op tijd als de telefoon sliep",
-        "Beveiliging van Klembord delen, Bestanden, Radiogids en Reisverzoek verbeterd",
-        "Toepassingen: de Beveiligingscheck uitzetten zet ook de Servercontrole uit",
-        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-459-59148064b749.apk",
-  "webSig2": "kpSYh6sKfw9P8kAmdX0CbtLmMNDh0ptGWNs4n03pxqEM5GRk7iCfHBe2315TRkgdJKrkP6Qy5IMB8Xl6EWop6M//zsqz/23bDzd/d6BLrBbK8nTF+7x43WIFF8T3HkIJr1gQ4wkMOR9PSb+YaDvxazhewxoPkS8L8PL59d3PSJQcEpeQZXwf5uM2p3E7MQqQ5gxDIcwH4X99/5nOKw8aQH/CQL8eUcn7ZjSST/xTEkAPpT0AK6LkXIAQMSwJxE745WeyZGrWSp1a4sKGPadudMqxmSg753F44LqIn051GzL6ykRLpYvIkHWSy+4BmjvkF7miN/GppR63H67GjKtrF+k7KLRdXrMBy+yviHIeAklZjJhZUG4DQBpZHVu8lafs7c8XUTNy1aMDwkTOBSTCDs0QT76DALMNQIlVoSWJcFluIrnPyIoDxk7rQIXbeLr6JOmkgSRMwd/WU5DFeXyLFRAPFJGYiG/iYHxbKc/Wx+GOcpFaMTSPYLf3nYcwEPBV"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-460-ba4b923771c3.apk",
+  "webSig2": "Ot3QhXXUuf0uWamSr8cvDc5HCPh5VPzBLVmljrgzC23sYlFvEMK8b3X/0fsfrHhMJb1TrHsPCjJ/5sJEOjr5FDgd0/22vVPDDZOh01DtKYE2DSUN+zoqBIplci5DeowaFQ91obaPwpWhNIsjAbEfs96Bvulz0E34vjX98WrrOYA/fEp/Ef0zds2QWhi2g9W5X9zU3XuypvQUcX+IR3hVY0ASH5wPrB1EnpJ4SIywMf2qOk1X8fldHGxHQlEXbsD64aMI+k02zPFnyT3hkZwCLWyzyRqk3kFeSh3idlxomx6Yp5d2WfeVEsttw3pWY2fXlT5GBZ+SXSl+8egVGJUeZuTCnszANdTstGofUyov0RDy+MWJQ7heQuDM3OxkEVEqmJZvypjJGSbu2N7vxCOYRBexcEk062yNPlqkyKP9GGSExt8k2C+S+GqH8FZwrSU2udRZ4eOjVXLo6atpJif/9vpzINXI7s+5fMhwdtvuM0S215jphBZP6/PGnO1N9sv+"
 }
