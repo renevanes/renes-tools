@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.460",
+    "date": "2026-12-24",
+    "changes": [
+      "Een scherm kan bij het openen of terugkomen niet meer helemaal leeg blijven door het infaden: het is meteen te zien",
+      "Foutlogboek: ruimt de telefoon Tools op de achtergrond op, dan komt dat samen in één regel; werd er iets afgebroken (een opname, backup, route of podcast), dan staat dat er apart bij",
+      "Zelftest: Batterijbeperking waarschuwt nu ook als Android het achtergrondgebruik van Tools beperkt, en de knop opent dan de app-info"
+    ]
+  },
+  {
     "version": "1.459",
     "date": "2026-12-24",
     "changes": [

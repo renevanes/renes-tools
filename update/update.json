@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.459",
-  "versionCode": 460,
-  "nativeLevel": 386,
+  "versionName": "1.460",
+  "versionCode": 461,
+  "nativeLevel": 387,
   "web": "index.html",
-  "webSha256": "05dd0f355be3410d6474dc075871bba125a40c1060e680e33b039b48a8aa43ef",
+  "webSha256": "3f83004fd9b617279968ffbb43072a125faec2aa84fd8068c9bf56985b44a10d",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "ba4b923771c3476d01b7c5a59b904561e200e7abf0efc8b72a8246a93a843e6d",
-  "apkBytes": 34747045,
+  "apkSha256": "92dbf4af4220402996005a8a478fcb458afec3b7fd0eee231470bc197539b612",
+  "apkBytes": 34751141,
   "changelog": [
+    {
+      "version": "1.460",
+      "date": "2026-12-24",
+      "changes": [
+        "Een scherm kan bij het openen of terugkomen niet meer helemaal leeg blijven door het infaden: het is meteen te zien",
+        "Foutlogboek: ruimt de telefoon Tools op de achtergrond op, dan komt dat samen in één regel; werd er iets afgebroken (een opname, backup, route of podcast), dan staat dat er apart bij",
+        "Zelftest: Batterijbeperking waarschuwt nu ook als Android het achtergrondgebruik van Tools beperkt, en de knop opent dan de app-info"
+      ]
+    },
     {
       "version": "1.459",
       "date": "2026-12-24",
@@ -164,15 +173,8 @@
       "changes": [
         "De updatebalk en Wat is er nieuw komen nu uit de gedeelde basis van de apps (de kern), zodat Spelletjes ze ook gebruikt; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.440",
-      "date": "2026-12-21",
-      "changes": [
-        "Onder de motorkap: de themakeuze en het opstartscherm in de kleur van het thema zitten nu in de gedeelde basis, zodat andere apps ze kunnen hergebruiken; je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-460-ba4b923771c3.apk",
-  "webSig2": "Ot3QhXXUuf0uWamSr8cvDc5HCPh5VPzBLVmljrgzC23sYlFvEMK8b3X/0fsfrHhMJb1TrHsPCjJ/5sJEOjr5FDgd0/22vVPDDZOh01DtKYE2DSUN+zoqBIplci5DeowaFQ91obaPwpWhNIsjAbEfs96Bvulz0E34vjX98WrrOYA/fEp/Ef0zds2QWhi2g9W5X9zU3XuypvQUcX+IR3hVY0ASH5wPrB1EnpJ4SIywMf2qOk1X8fldHGxHQlEXbsD64aMI+k02zPFnyT3hkZwCLWyzyRqk3kFeSh3idlxomx6Yp5d2WfeVEsttw3pWY2fXlT5GBZ+SXSl+8egVGJUeZuTCnszANdTstGofUyov0RDy+MWJQ7heQuDM3OxkEVEqmJZvypjJGSbu2N7vxCOYRBexcEk062yNPlqkyKP9GGSExt8k2C+S+GqH8FZwrSU2udRZ4eOjVXLo6atpJif/9vpzINXI7s+5fMhwdtvuM0S215jphBZP6/PGnO1N9sv+"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-461-92dbf4af4220.apk",
+  "webSig2": "sH0zTXT1rHXhY4Ty1sPqAPkEDhjjJh/EK0IiaLE4t1udTstmBgAVIMv5QXE3K84hICQ4Vi6Ih0K5nMa2eA1PQr0ISyit3H9xmX3IdsUcewg/Oc0e0HYNVmAjCA/YPpWops9Oj54QNJEDjUNLY0Pgq5iix0c9+Lcp5bBCh52yBjmr5nQ9NM2YsLJSwx0UgkrRBeg2pw3NYPMU66n3IXo7wmFrkLco0n9OydpTOB2ggJBE1pPEzLp+bl47tU/7zLhJFAj4sGbHV5vFh/T3sBwo8GPDG6v+62o+siadKuaW+PRbqG7yGFCIFCoIhYAdgSt5ccEl7Cv8VVmhc7oJmh0a/Cd8TgqjQWZuB0QhFGtUuzNyvct0kn9sqAM5tKtQbswBS0w9zI+XMsIf92Y02goeacV+oFaBdlH5MUXFrpqWkv5c3G5ymNhOsN8iQQy2G1MvbrCTFtyOd+aMnhhR+4qCP2IRwPa7PWqswDJ1PB/ldmcmftyeVayS8sOPM8O3usQb"
 }
