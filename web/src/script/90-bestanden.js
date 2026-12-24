@@ -129,15 +129,39 @@ function bsGa(plek, pad){
   const z = $('#bs-zoek'); if (z) z.value = '';
   if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop();
   bs.zoek = null; bs.bereik = null;
-  bsLijstLaad(); bsRender();
+  bsLijstLaad(true); bsRender();
   const l = $('#bs-pad'); if (l) l.scrollLeft = l.scrollWidth;
 }
-function bsLijstLaad(){
-  const r = rdJson(Android.bestandenLijst(bs.plek, bs.pad || ''), {}) || {};
+/* Een map lezen gaat op een eigen draad (bestandenLijstLos → onBestandenLijst): een map met duizenden foto's liet de
+   hele interface anders seconden stilstaan. Een oudere app kent dat nog niet: dan meteen (bestandenLijst). */
+function bsLosKan(){ return typeof Android.bestandenLijstLos === 'function'; }
+let bsLijstNr = 0;
+const BS_LADEN_MS = 250;
+function bsLijstLaad(nieuw){
+  if (bsLosKan()) {
+    const nr = bs.laden = ++bsLijstNr;
+    bs.ladenSinds = Date.now();
+    if (nieuw) { bs.items = []; bs.meer = false; }
+    Android.bestandenLijstLos(bs.plek, bs.pad || '', nr);
+    // Laden… pas na een kwart seconde: een kleine map staat er anders met een flits van een lege lijst met balk
+    setTimeout(() => { if (bs.laden === nr && current === 'bestanden' && bs.pad !== null) bsMap(); }, BS_LADEN_MS);
+    return;
+  }
+  bsLijstZet(rdJson(Android.bestandenLijst(bs.plek, bs.pad || ''), {}) || {});
+}
+function bsLijstZet(r){
   if (r.ok) { bs.items = r.items || []; bs.meer = !!r.meer; bs.fout = ''; bs.pad = r.pad || ''; }
   else { bs.items = []; bs.meer = false; bs.fout = r.fout || t('Deze map kan niet gelezen worden'); }
   for (const k of [...bs.keuze]) if (!bs.items.some(i => i.n === k)) bs.keuze.delete(k);
 }
+window.onBestandenLijst = function(r){
+  r = r || {};
+  if (!bs.laden || r.nr !== bs.laden) return; // een oudere vraag
+  if (bs.pad === null) { bs.laden = 0; return; } // intussen weer bij het begin
+  bs.laden = 0;
+  bsLijstZet(r);
+  if (current === 'bestanden') { bsMap(); bsOnder(); }
+};
 function bsGesorteerd(){
   const c = bsCfg(), zoek = (($('#bs-zoek') || {}).value || '').trim().toLowerCase();
   const woorden = zoek.split(/\s+/).filter(Boolean); // alle woorden, in elke volgorde (zoals ZoekWoorden)
@@ -166,6 +190,7 @@ function bsMap(){
   bsBereikToon();
   if (bsZoekBreed()) { bsZoekToon(); return; }
   if (bs.fout) { stand.textContent = bs.fout; uiPagZet('#bs-pag', ''); return; }
+  if (bs.laden && !bs.items.length) { if (Date.now() - (bs.ladenSinds || 0) >= BS_LADEN_MS) uiWachtTekst(stand, t('Laden…')); else stand.textContent = ''; uiPagZet('#bs-pag', ''); return; }
   const l = bsGesorteerd(), zoek = ($('#bs-zoek').value || '').trim();
   const mappen = l.filter(i => i.d).length;
   stand.textContent = !bs.items.length ? '' : bsSamen(tn(mappen, 'Eén map', '{n} mappen'), tn(l.length - mappen, 'één bestand', '{n} bestanden'), bs.meer && t('niet alles getoond'));
@@ -393,10 +418,28 @@ function bsMenu(it){
   openSheet(it.n, bsInfoTekst(it), acts);
   const tt = $('#sheet-title'); if (tt) tt.setAttribute('translate', 'no');
 }
+/* Eigenschappen: een grote map tellen kan seconden duren, dus ook op een eigen draad (bestandenInfoLos). */
+let bsInfoNr = 0, bsInfoWacht = null;
 function bsInfo(it){
-  const r = rdJson(Android.bestandenInfo(bs.plek, bsPadVan(it.n)), {}) || {};
+  if (typeof Android.bestandenInfoLos === 'function') {
+    if (bsInfoWacht && bsInfoWacht.klaar) bsInfoWacht.klaar();
+    bsInfoWacht = { nr: ++bsInfoNr, it, plek: bs.plek, pad: bsPadVan(it.n) };
+    bsInfoWacht.klaar = uiBezig(t('Bezig met tellen…'));
+    Android.bestandenInfoLos(bsInfoWacht.plek, bsInfoWacht.pad, bsInfoWacht.nr);
+    return;
+  }
+  bsInfoToon(it, bs.plek, bsPadVan(it.n), rdJson(Android.bestandenInfo(bs.plek, bsPadVan(it.n)), {}) || {});
+}
+window.onBestandenInfo = function(r){
+  const w = bsInfoWacht; r = r || {};
+  if (!w || r.nr !== w.nr) return;
+  bsInfoWacht = null;
+  if (w.klaar) w.klaar();
+  if (current === 'bestanden') bsInfoToon(w.it, w.plek, w.pad, r);
+};
+function bsInfoToon(it, plek, pad, r){
   if (!r.ok) { toast(r.fout || t('Dat lukte niet')); return; }
-  const regels = [t('Waar: {plek}', { plek: bsPlekNaam(bs.plek) + '/' + bsPadVan(it.n) }),
+  const regels = [t('Waar: {plek}', { plek: bsPlekNaam(plek) + '/' + pad }),
     t('Grootte: {grootte}', { grootte: fmtSize(r.s || 0) + (r.afgekapt ? '+' : '') })];
   if (r.d) regels.push(r.afgekapt ? t('{n} of meer bestanden erin', { n: fmtNum(r.n || 0) }) : tn(r.n || 0, 'Eén bestand erin', '{n} bestanden erin'));
   if (r.t) regels.push(t('Gewijzigd: {wanneer}', { wanneer: fmtDT(r.t) }));

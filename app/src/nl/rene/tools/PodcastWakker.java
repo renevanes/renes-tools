@@ -74,7 +74,17 @@ final class PodcastWakker {
     }
 
     /** Een teken dat Rene wakker is (bediening, ontgrendelen, Tools geopend). */
-    static void teken(Context c) { Podcasts.prefs(c).edit().putLong("langWakker", System.currentTimeMillis()).apply(); }
+    static void teken(Context c) {
+        SharedPreferences p = Podcasts.prefs(c);
+        long nu = System.currentTimeMillis(), oud = p.getLong("langWakker", 0);
+        // Hooguit eens per TEKEN_MS schrijven: de volumeknoppen geven bij vasthouden tientallen tekens per seconde, en elk
+        // schrijven zet het hele instellingenbestand van Podcasts opnieuw neer (WAKKER_MS is een half uur, dus dit scheelt niets).
+        if (!nieuwTeken(nu, oud)) return;
+        p.edit().putLong("langWakker", nu).apply();
+    }
+    static final long TEKEN_MS = 30_000;
+    /** Zuiver: is een teken op {@code nu} het schrijven waard, na het vorige op {@code oud}? (een klok die terugging: ja) */
+    static boolean nieuwTeken(long nu, long oud) { return oud <= 0 || nu - oud >= TEKEN_MS || nu < oud; }
 
     /** Het begin van de beurt (de sessie in de lijst; 0 = geen). */
     static long beurt(Context c) { return Podcasts.prefs(c).getLong("langBeurt", 0); }

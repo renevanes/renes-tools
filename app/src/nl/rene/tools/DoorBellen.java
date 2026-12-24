@@ -98,7 +98,20 @@ final class DoorBellen {
         }
     }
 
-    static Keuze keuze(Context c) { String s = Player.prefs(c).getString(Keuze.KEY, null); return s == null ? new Keuze() : Keuze.lees(s); }
+    /**
+     * De keuzes van nu. Het volgen van een oproep vraagt ze een paar keer per tik (elke 400 ms tot een seconde, uren lang):
+     * zolang de tekst in de instellingen dezelfde is, dezelfde gelezen keuzes (niet veranderen; {@link Keuze#met} maakt een nieuwe).
+     */
+    static Keuze keuze(Context c) {
+        String s = Player.prefs(c).getString(Keuze.KEY, null);
+        if (s == null) return new Keuze();
+        Object[] w = laatst;
+        if (w != null && s.equals(w[0])) return (Keuze) w[1];
+        Keuze k = Keuze.lees(s);
+        laatst = new Object[]{s, k};
+        return k;
+    }
+    private static volatile Object[] laatst;
 
     /** De keuzes met de vaste percentages erbij, voor de interface. */
     static String staat(Context c) {

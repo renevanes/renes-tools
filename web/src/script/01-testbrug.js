@@ -1309,6 +1309,8 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({ ok: true, plek, pad: String(pad || '').split('/').filter(Boolean).join('/'), meer: false, items: Object.keys(n.kids).map(k => { const x = n.kids[k]; return x.d ? { n: k, d: true, t: x.t } : { n: k, d: false, s: x.s, t: x.t }; }) }); } catch (e) { return this._bsFout(e); } },
     bestandenInfo(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n) throw new Error('Dit bestand bestaat niet meer'); const tel = x => x.d ? Object.values(x.kids).reduce((a, k) => a + tel(k), 0) : 1;
       return JSON.stringify({ ok: true, d: n.d, s: this._bsGrootte(n), n: tel(n), afgekapt: false, t: n.t }); } catch (e) { return this._bsFout(e); } },
+    bestandenLijstLos(plek, pad, nr){ const r = Object.assign(JSON.parse(this.bestandenLijst(plek, pad)), { nr }); setTimeout(() => onBestandenLijst(r), this._bs.lijstTraag || 0); },
+    bestandenInfoLos(plek, pad, nr){ const r = Object.assign(JSON.parse(this.bestandenInfo(plek, pad)), { nr }); setTimeout(() => onBestandenInfo(r), 0); },
     bestandenToegang(){ this._bs.calls.push(['toegang']); },
     bestandenOpen(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n || n.d) throw new Error('Dit bestand bestaat niet meer'); const met = this._bsMet(pad); this._bs.calls.push(['open', pad, met]);
       if (met === 'lezer') { const naam = String(pad).split('/').pop(); setTimeout(() => onDocLezer(this._dlOpen(naam, false)), this._bs.traag); }

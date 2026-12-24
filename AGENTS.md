@@ -2390,6 +2390,10 @@ eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestande
   `getExternalFilesDirs`, naam van Android). Elk pad uit de interface is relatief aan de plek en gaat door `Bestanden.binnen`
   (canoniek, ook na symbolische links: binnen de plek en nooit in de prullenbak); namen door `Bestanden.naam` (geen `/`, `..`,
   stuurtekens of de naam van de prullenbak). Een lijst geeft hooguit `MAX_LIJST` items; de interface toont ze in pagina's (`uiPagDeel`, sleutels `bs` en `bsp`).
+  Een map lezen en Eigenschappen (een map tellen) gaan op een eigen draad (`bestandenLijstLos`/`bestandenInfoLos` →
+  `onBestandenLijst`/`onBestandenInfo`, met `nr`; een achterhaalde vraag leest niets meer, `nieuwste`, per venster): een map met duizenden
+  foto's liet de interface anders seconden stilstaan (prestaties, 24-12-2026). Laden… pas na `BS_LADEN_MS`; een app zonder die
+  functies: meteen (`bestandenLijst`/`bestandenInfo`).
 - **Openen** (`bestandenOpen`, `Bestanden.openMet`): PDF en foto's in `PdfViewActivity`, documenten in de Documentlezer
   (`DocLezerBridge.opGekozen`; de interface gaat met `jumpTo('doclezer')`, terug = dezelfde map), audio en video in
   `MediaKijkActivity`, de rest met een andere app. Het bestand gaat via `Bron.bestand` (bron "bestand", 30 minuten) en een
@@ -2808,7 +2812,9 @@ terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `
   zet het na elke wijziging in `Authenticator/herstelbestand.html` van de backup-map (keuze van Rene: vanzelf bijgewerkt), maar leest
   eerst wat er staat: alleen het bestand dat deze installatie zelf schreef (`EIGEN`) of een bestand zonder iets wat de kluis niet heeft
   (`WachtwoordHerstel.magWeg`) wordt vervangen, anders gaat het opzij (`opzij`, `oudeNaam`) en zegt het scherm dat. Houdt een andere telefoon hetzelfde
-  bestand bij, dan krijgt deze installatie een eigen naam (`eigenNaam`, `BESTAND`). Na het terugzetten
+  bestand bij, dan krijgt deze installatie een eigen naam (`eigenNaam`, `BESTAND`). Na een wijziging van de kluis (`straks`): eerst 1,5 s
+  wachten en pas dan `Doorwerken` (anders start elke bewerking de voorgronddienst), en zonder herstelcodes in de kluis (en `UIT`
+  leeg) helemaal niets. Na het terugzetten
   van een backup telt het bestand niet meer als eigen (`naTerugzetten`). Het gaat alleen weg als Rene het uitzet (`UIT`). Lukt het `MELD_NA` niet, dan een melding. De stand (`herstel…`)
   is toestand van deze installatie. Logsoort `WACHTWOORDEN`, alleen aantallen en vaste woorden.
   Tests ook: `tests/ui/authenticator.test.js`, `authenticator-scan.test.js`, `herstelbestand.test.js` (het bestand in een echte

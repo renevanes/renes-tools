@@ -139,6 +139,32 @@ public class BestandenBridge extends KlembordBridge {
         } catch (Throwable e) { return fout(e); }
     }
 
+    /**
+     * Zoals {@link #bestandenLijst} en {@link #bestandenInfo}, maar op een eigen draad met het antwoord naar
+     * {@code onBestandenLijst}/{@code onBestandenInfo} (met {@code nr}): een grote map (DCIM, WhatsApp-media) of een map met
+     * duizenden bestanden laat de interface dan niet stilstaan, en de andere brugaanroepen hoeven niet te wachten.
+     */
+    @JavascriptInterface public void bestandenLijstLos(String plek, String pad, int nr) { los("onBestandenLijst", () -> bestandenLijst(plek, pad), nr, "bestanden-lijst"); }
+    @JavascriptInterface public void bestandenInfoLos(String plek, String pad, int nr) { los("onBestandenInfo", () -> bestandenInfo(plek, pad), nr, "bestanden-info"); }
+
+    // Het nummer van de nieuwste vraag per soort: een vraag die bij het starten al achterhaald is (snel door mappen
+    // getikt), leest de opslag niet meer, zodat hij de nieuwste niet vertraagt. Per brug: elk venster (de app, een losse
+    // app) telt zijn eigen nummers.
+    private final java.util.concurrent.ConcurrentHashMap<String, Integer> nieuwste = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private void los(String terug, java.util.concurrent.Callable<String> werk, int nr, String naam) {
+        nieuwste.put(terug, nr);
+        new Thread(App.veilig(() -> {
+            Integer n = nieuwste.get(terug);
+            if (n != null && n != nr) return; // achterhaald: de interface wacht er niet meer op
+            JSONObject uit;
+            try { uit = new JSONObject(werk.call()); }
+            catch (Throwable e) { try { uit = new JSONObject(fout(e)); } catch (Exception x) { uit = new JSONObject(); } }
+            try { uit.put("nr", nr); } catch (Exception ignored) { }
+            a.js(terug, uit.toString());
+        }), naam).start();
+    }
+
     /** De instellingen van Android om Tools toegang tot alle bestanden te geven. */
     @JavascriptInterface public void bestandenToegang() { if (mag()) a.h.post(a::requestFilesAccess); }
 

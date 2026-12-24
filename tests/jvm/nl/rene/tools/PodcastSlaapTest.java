@@ -22,6 +22,9 @@ public class PodcastSlaapTest {
         String k1 = "e0000000000000001", k2 = "e0000000000000002", k3 = "e0000000000000003";
 
         // Instellingen: alleen bekende waarden
+        // Een teken van wakker zijn hooguit eens per halve minuut schrijven (volumeknoppen vasthouden), niet na een klok die terugging
+        check(PodcastWakker.nieuwTeken(1_000_000, 0) && !PodcastWakker.nieuwTeken(1_010_000, 1_000_000) && PodcastWakker.nieuwTeken(1_030_000, 1_000_000)
+                && PodcastWakker.nieuwTeken(900_000, 1_000_000), "teken van wakker: hooguit eens per " + PodcastWakker.TEKEN_MS / 1000 + " s geschreven");
         check(PodcastSlaap.norm("vanzelf").equals("vanzelf") && PodcastSlaap.norm("uit").equals("uit") && PodcastSlaap.norm("onzin").equals("vragen") && PodcastSlaap.norm(null).equals("vragen"),
                 "wijze: vragen is de standaard, onbekend wordt vragen");
         check(PodcastSlaap.normPlek("begin").equals("begin") && PodcastSlaap.normPlek("x").equals("wakker"), "plek: standaard waar je nog wakker was");

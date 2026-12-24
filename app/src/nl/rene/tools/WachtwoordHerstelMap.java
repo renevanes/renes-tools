@@ -60,15 +60,20 @@ final class WachtwoordHerstelMap {
         return n.isEmpty() ? NAAM : n;
     }
 
-    /** Na een wijziging van de kluis: straks nakijken (een paar wijzigingen vlak na elkaar samen). */
-    static void straks(Context c) {
-        if (WACHT.getAndSet(true)) return;
+    /**
+     * Na een wijziging van de kluis: straks nakijken (een paar wijzigingen vlak na elkaar samen). {@code codes} = de kluis
+     * kan herstelcodes hebben; zonder (en niet zelf uitgezet: dan valt er niets weg te halen) blijft alles stil. Eerst
+     * wachten en pas dan {@link Doorwerken}: anders zou elke wijziging de voorgronddienst starten.
+     */
+    static void straks(Context c, boolean codes) {
         final Context app = c.getApplicationContext();
+        if (!codes && WachtwoordInstellingen.prefs(app).getString(UIT, "").isEmpty()) return;
+        if (WACHT.getAndSet(true)) return;
         try {
-            new Thread(Doorwerken.door("herstelbestand", () -> {
+            new Thread(App.veilig(() -> {
                 try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
                 WACHT.set(false);
-                bijwerken(app, false, null);
+                Doorwerken.door("herstelbestand", () -> bijwerken(app, false, null)).run();
             }), "herstelbestand").start();
         } catch (Throwable e) { WACHT.set(false); }
     }

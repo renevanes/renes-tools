@@ -146,6 +146,18 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { goBack(); bsGa('0', ''); }); await pg.waitForTimeout(60);
     ok((await naam('#bs-lijst')).includes('.verborgen'), 'verborgen bestanden aan: te zien');
 
+    // Een map lezen gaat op een eigen draad (prestaties, 24-12-2026): eerst Laden…, dan de lijst; een oud antwoord telt niet
+    await pg.evaluate(() => { Android._bs.lijstTraag = 700; bsGa('0', 'Download'); }); await pg.waitForTimeout(40);
+    ok(await pg.textContent('#bs-stand') === '', 'een kleine map: geen flits van Laden…');
+    await pg.waitForTimeout(300);
+    ok(/Laden/.test(await pg.textContent('#bs-stand')) && (await naam('#bs-lijst')).length === 0, 'grote map: eerst Laden…, de interface wacht niet');
+    await pg.evaluate(() => bsGa('0', 'DCIM')); await pg.waitForTimeout(1000);
+    ok(await pg.evaluate(() => bs.pad === 'DCIM' && !bs.laden) && !(await naam('#bs-lijst')).includes('Verslag.docx'), 'een antwoord voor een vorige map telt niet');
+    await pg.evaluate(() => { Android._bs.lijstTraag = 0; });
+    const oudeLijst = await pg.evaluate(() => { const f = Android.bestandenLijstLos; delete Android.bestandenLijstLos; Android.__lijst = f; bsGa('0', 'Download'); return bs.items.length; });
+    ok(oudeLijst > 0, 'een oudere app zonder bestandenLijstLos: meteen');
+    await pg.evaluate(() => { Android.bestandenLijstLos = Android.__lijst; });
+
     // Weg uit de tool en terug: weer bij het begin, niets gekozen
     await pg.evaluate(() => { bsKies('Download'); show('home'); show('bestanden'); }); await pg.waitForTimeout(80);
     ok(await pg.evaluate(() => bs.pad === null && bs.keuze.size === 0 && !bs.plak) && await pg.isVisible('#bs-start'), 'opnieuw openen: het begin');

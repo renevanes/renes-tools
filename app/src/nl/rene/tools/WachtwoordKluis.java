@@ -1126,7 +1126,7 @@ final class WachtwoordKluis {
                 if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("map");
                 Kluis.writeEncrypted(f, b);
                 if (volgnummer > 0) geschreven = volgnummer;
-                WachtwoordHerstelMap.straks(c); // het herstelbestand van de authenticator volgt elke wijziging
+                WachtwoordHerstelMap.straks(c, json.contains("\"herstel\"")); // het herstelbestand van de authenticator volgt elke wijziging
                 return true;
             } finally { java.util.Arrays.fill(b, (byte) 0); }
         }
