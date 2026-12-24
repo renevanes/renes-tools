@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.462",
+    "date": "2026-12-24",
+    "changes": [
+      "De AI-modellen staan nu in één lijst, gedeeld met Eigen Cloud: er wordt elke week voor beide apps tegelijk naar nieuwere modellen gekeken. Je eigen modellen blijven gewoon werken."
+    ]
+  },
+  {
     "version": "1.461",
     "date": "2026-12-24",
     "changes": [

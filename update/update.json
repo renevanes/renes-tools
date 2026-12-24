@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.461",
-  "versionCode": 462,
-  "nativeLevel": 388,
+  "versionName": "1.462",
+  "versionCode": 463,
+  "nativeLevel": 389,
   "web": "index.html",
-  "webSha256": "eae373883550ba1b5864281f85ad480470594997997cefcae8fdfb3bba5c668c",
+  "webSha256": "02aed9ab260e1f4b11d7d65ad1a9192d98e04a2f71f3d50672448e94959eaae4",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "3d63301a79e9b90bf4f7eaf1501808ffc6a900f7702a46f3ca6c839071fc1033",
-  "apkBytes": 34751141,
+  "apkSha256": "4a35497ac9e2bc14292017acaba6da7793928df9dbd927ba94079a8ed3757ec5",
+  "apkBytes": 34755237,
   "changelog": [
+    {
+      "version": "1.462",
+      "date": "2026-12-24",
+      "changes": [
+        "De AI-modellen staan nu in één lijst, gedeeld met Eigen Cloud: er wordt elke week voor beide apps tegelijk naar nieuwere modellen gekeken. Je eigen modellen blijven gewoon werken."
+      ]
+    },
     {
       "version": "1.461",
       "date": "2026-12-24",
@@ -168,15 +175,8 @@
       "changes": [
         "Onder de motorkap: het dagelijkse onderhoud (zoals de maandelijkse backup-controle), het overzicht Sinds gisteravond en het lijstje na terugzetten (toestemmingen en modellen) lopen nu ook via de vaste haak van elke toepassing; je merkt er niets van."
       ]
-    },
-    {
-      "version": "1.442",
-      "date": "2026-12-21",
-      "changes": [
-        "Onder de motorkap: wekkers, opnieuw plannen na een herstart en het aan- of uitzetten van toepassingen lopen nu via een vaste haak per toepassing (stap naar losse toepassingen); je merkt er niets van."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-462-3d63301a79e9.apk",
-  "webSig2": "PI429fY0WHEVJ6Db7bnVRZXLVyLEYSac2rLL8FSHte/V+jltoWIiE7j0IR37VBLfg0pWM3kSItmxyyN7kKZnfjJ+octdmmfGpmN9ICcQbooWlcFToZK5wI+iGnP280i52G/4WXy+adPjeNKB/uVcvkoPIOK91oUtHJLnuMHqCwZR/QECUC/mLlTiejLQWlD+CwRU0Z+P/X/P3MFPqqeBKNwS3ICDBqOnwNHgX2rIpT3r2jpauCT9cKBzheS371BNyhFVL+QUsxC3FlvCwyXBBbCQNcSKbQfgCzUcRnicLlMlrjVIlWRFxq7V2fQKpBfx69qaV680W1aGQPDopDT8A5jfaxFFDJ2vYXxvuY10l0eV8ujZwCtAHNEl19uBWQnpBSLxSRJx5+iHCChGTJAXnIcPZftlMw62bj0jc6Ewt43tbcX34LYBabJuH+tdpaOiyO1gaO5kuZy1bfWscfjjQC1/Ge9B7955dVS1t3XJIEkbYU241PQeBDMNJSWVKUeJ"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-463-4a35497ac9e2.apk",
+  "webSig2": "fdo9QhGWUkHdD6WWbOImEi2zsWBLDS++BiFhxUWSdK0+c2vhueRo9uBqWn3KwVsKc5c6aocI8T0Nv1qH5i7IKbZAVyt03CZLvBPNaoum3CTIfjMUP0YzzXUsIeY4+e1XOQE0phss5PA91qvHEqbEyeV44UDHK3faePsIEJhFtl6bA+npjBwjq2w2DBMKxmbtXPWRV3T0ndgewfGDGdyD3GEc2NZ/RZTnGBjVGsaxVlV8wkS8r9UHT3AVSXh+F3aInqLzQBV+wWjTLyaRTmfcDAy167z+rBmPuft8FDdjMBuqX2kcmJL6RryCOoBywwq5xBirioXmVF22BVgxsYkxOLVilfoCpPJpEP8X+w+BOMCuVyLr7QJkRZJ41X3zdzSlyqW0fyfjMa9Tt6UUcGeoPxLQFLBv76UXM8cQIC327z6cLVJLkEUP+EIJpe0r3iXyF6yVbKGG1+7qBPBU7l46czIInQlX6Q+pNKDP+E2khC7jHH3IBNNIVAoD5rDxC7ZR"
 }
