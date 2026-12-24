@@ -7,7 +7,7 @@ Dependabot kent deze niet (geen package.json of Gradle), dus dit script doet het
   - app/lib/*/libllm.so (llama.cpp-commit)          → nieuwste release + OSV
   - Playwright-versie in publiceren.yml            → npm-register
   - Android build-tools, android.jar/targetSdk, aapt2, zig, Node en Java → nieuwste versies (Google, npm, PyPI, Node-schema, Adoptium)
-  - AI-modellen in LocalAi.java (Hugging Face)     → nieuwere modellen van dezelfde maker in dezelfde grootte
+  - AI-modellen in kern/ai-modellen.json (Hugging Face; kern/hulp/ai_modellen.py, voor alle apps) → nieuwere modellen van dezelfde maker in dezelfde grootte
   - toiletten-momentopname (GitHub-release)         → ouder dan 10 dagen = de wekelijkse workflow loopt niet
   - lokaal voorlezen: sherpa-onnx, ONNX Runtime en Ant-codecs (tools/voorlezen/deps.json) → nieuwste 1.x + OSV;
     espeak-ng en piper-phonemize (in sherpa-onnx) → commit gelijk aan sherpa's cmake + OSV (espeak-ng);
@@ -27,6 +27,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "kern/hulp"))
+import ai_modellen  # noqa: E402  (de gedeelde lijst met AI-modellen en de controle daarop: kern)
 
 
 def http_json(url, data=None, github=False):
@@ -91,9 +93,6 @@ AAPT2 = ("setup-tools.sh", r"aaptjs3@(\d+\.\d+\.\d+)")
 PLATFORM = ("setup-tools.sh", r"sparse-checkout set android-(\d+)")
 TARGET = ("build.sh", r"--target-sdk-version (\d+)")
 ZIG = ("tools/whisper-build.sh", r'ZIG_VERSION="(\d+\.\d+\.\d+)"')
-# De AI-modellen: new Model("id", Taal.T("label"), Taal.T("desc"), "repo", "commit", "bestand", …) (Taal.T mag ook ontbreken)
-MODELLEN = ("app/src/nl/rene/tools/LocalAi.java",
-            r'new Model\("(\w+)",\s*(?:Taal\.T\()?"[^"]*"\)?,\s*(?:Taal\.T\()?"[^"]*"\)?,\s*"([^"]+)",\s*"([0-9a-f]{40})",\s*"([^"]+\.gguf)"')
 # De wekelijkse momentopname van Toiletten en douches (workflow toiletten-gegevens): meta.json van de release
 TOILETTEN = ("web/toiletten-bronnen.json", r'"metaUrl"\s*:\s*"(https://github\.com/[^"]+/meta\.json)"')
 TOILETTEN_MAX_DAGEN = 10
@@ -141,87 +140,6 @@ def http_grootte(url):
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "renes-tools-onderhoud"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return int(r.headers.get("Content-Length") or -1)
-
-
-def modellen():
-    tekst = (ROOT / MODELLEN[0]).read_text(errors="replace")
-    gevonden = re.findall(MODELLEN[1], tekst)
-    if not gevonden:
-        raise RuntimeError(f"geen modellen gevonden in {MODELLEN[0]}")
-    return gevonden  # [(id, repo, commit, bestand)]
-
-
-def model_soort(naam):
-    """Grootte en soort uit een naam: ('4b', False) of ('0.6b', True) voor een zoekmodel (embedding)."""
-    m = re.search(r"(\d+(?:\.\d+)?)[bB](?![a-zA-Z])", naam)
-    return (m.group(1) + "b" if m else ""), ("embed" in naam.lower())
-
-
-def familie(naam):
-    """'Qwen3-4B-GGUF' → (3.0, 'qwen'); 'Qwen3.5-4B' → (3.5, 'qwen'). Hoger = nieuwer."""
-    m = re.match(r"([A-Za-z]+)[-_]?(\d+(?:\.\d+)?)", naam.split("/")[-1].replace("Qwen_", ""))
-    return (float(m.group(2)), m.group(1).lower()) if m else (0.0, "")
-
-
-def nieuwere_modellen():
-    """Per model: nieuwere GGUF-modellen van dezelfde maker in dezelfde grootte (en soort) op Hugging Face."""
-    uit = []
-    tekst = (ROOT / MODELLEN[0]).read_text(errors="replace")
-    vervangen = set(re.findall(r'\.replaces\("(\w+)"', tekst))  # al opgevolgd door een nieuwer Model in de app
-    for mid, repo, commit, bestand in modellen():
-        if mid in vervangen:
-            uit.append((mid, repo, commit, None, "al opgevolgd door een nieuwer model in de app; blijft voor wie het nog gebruikt"))
-            continue
-        grootte, embed = model_soort(bestand)
-        nu_versie, merk = familie(bestand)
-        maker = "Qwen" if merk == "qwen" else repo.split("/")[0]
-        try:
-            lijst = http_json(f"https://huggingface.co/api/models?author={maker}&search=GGUF&sort=createdAt&direction=-1&limit=100")
-            if merk:  # ook de bekende omzetters naar GGUF (de maker zelf doet dat niet altijd)
-                for omzetter in ("bartowski", "unsloth"):
-                    lijst += http_json(f"https://huggingface.co/api/models?author={omzetter}&search={merk}&sort=createdAt&direction=-1&limit=100")
-            info = http_json(f"https://huggingface.co/api/models/{repo}")
-        except Exception as e:
-            uit.append((mid, repo, commit, None, f"Hugging Face niet bereikbaar ({e}); controleer met de hand"))
-            continue
-        beter = []
-        for x in lijst:
-            naam = x.get("id", "")
-            g, e = model_soort(naam)
-            v, f = familie(naam)
-            # Ongeveer even groot (bijv. 1.7B → 2B), dezelfde soort en maker, en een hogere versie
-            past = g and grootte and 0.66 <= float(g[:-1]) / float(grootte[:-1]) <= 1.5
-            if past and e == embed and f == merk and v > nu_versie and "gguf" in naam.lower() and naam not in beter:
-                beter.append(naam)
-        beter = [x for x in beter if "-mtp" not in x.lower()] + [x for x in beter if "-mtp" in x.lower()]  # MTP = extra koppen
-        opm = ""
-        if beter:
-            vast = vastzetten(beter[0], bestand)
-            opm = ("nieuwer: " + ", ".join(beter[:4]) + ". Overnemen = een nieuw Model met een eigen id in LocalAi.java "
-                   f"met .replaces(\"{mid}\", \"waarom beter\"), vaste commit en SHA-256 (nooit het bestand van \"{mid}\" zelf wijzigen)"
-                   + ("; een ander zoekmodel vraagt ook code in SmartSearch (LocalAi.EMBED, nieuwe index)" if embed else "")
-                   + ". Eerst zelf proberen (Nederlands, snelheid op een telefoon met 6-8 GB)"
-                   + (". Vastzetten: " + vast if vast else ""))
-        elif info.get("sha") and info["sha"] != commit:
-            opm = f"{repo} is bijgewerkt sinds de vaste versie (meestal alleen tekst); de app blijft de vaste versie gebruiken"
-        uit.append((mid, repo, commit, beter[0] if beter else None, opm))
-    return uit
-
-
-def vastzetten(repo, huidig_bestand):
-    """Gegevens om een kandidaat vast te zetten: commit, bestand (zelfde kwantisatie), grootte en SHA-256 (LFS)."""
-    try:
-        m = re.search(r"-([A-Z0-9]+(?:_[A-Z0-9]+)*)\.gguf$", huidig_bestand)
-        quant = m.group(1) if m else ""
-        sha = http_json(f"https://huggingface.co/api/models/{repo}")["sha"]
-        boom = http_json(f"https://huggingface.co/api/models/{repo}/tree/{sha}")
-        for f in boom:
-            pad = f.get("path", "")
-            if "/" not in pad and pad.endswith(f"-{quant}.gguf") and f.get("lfs"):
-                return f'`{repo}` commit `{sha}` bestand `{pad}` grootte {f["lfs"]["size"]} sha256 `{f["lfs"]["oid"]}`'
-        return f"(geen {quant}-bestand in {repo})"
-    except Exception as e:
-        return f"(gegevens niet op te halen: {e})"
 
 
 def versie_tuple(v):
@@ -451,7 +369,7 @@ def main():
 
     # AI-modellen: nieuwere versies in dezelfde grootte (de app downloadt nooit vanzelf iets nieuws; een agent of
     # Rene beslist of een nieuw model meekomt, met een melding in de app)
-    for mid, repo, commit, beter, opm in nieuwere_modellen():
+    for mid, repo, commit, beter, opm in ai_modellen.nieuwere(ai_modellen.laad(), http_json):
         # Niet bereikbaar: ook als iets om te doen melden (met de hand nakijken), niet stil "bij"
         item(f"AI-model {mid}", repo, commit[:12], beter or commit[:12], (), opm, verouderd=beter is not None or "niet bereikbaar" in opm)
 
@@ -499,8 +417,8 @@ if __name__ == "__main__":
         try:
             for naam, (pad, patroon) in ALLE.items():
                 print(f"{naam}: {lees(pad, patroon)}")
-            for mid, repo, commit, bestand in modellen():
-                print(f"AI-model {mid}: {repo}@{commit[:12]} {bestand} {model_soort(bestand)} {familie(bestand)}")
+            for m in ai_modellen.laad():
+                print(f"AI-model {m['sleutel']}: {m['repo']}@{m['commit'][:12]} {m['bestand']}")
             for sid, map_, grootte, sha in stemmen():
                 print(f"Voorleesstem {sid}: {map_} {grootte} bytes sha256 {sha[:12]}")
         except Exception as e:

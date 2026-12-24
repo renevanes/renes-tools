@@ -1,0 +1,1 @@
+De AI-modellen staan nu in één lijst, gedeeld met Eigen Cloud: er wordt elke week voor beide apps tegelijk naar nieuwere modellen gekeken. Je eigen modellen blijven gewoon werken.

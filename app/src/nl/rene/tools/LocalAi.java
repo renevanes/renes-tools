@@ -45,6 +45,9 @@ final class LocalAi {
         Model(String id, String label, String desc, String repo, String commit, String file, long size, String sha, int ctx, boolean embed) {
             this.id = id; this.label = label; this.desc = desc; this.repo = repo; this.commit = commit; this.file = file; this.size = size; this.sha = sha; this.ctx = ctx; this.embed = embed;
         }
+        /** Bestand, vaste commit, grootte en SHA-256 uit de gedeelde lijst van de kern (kern/ai-modellen.json). */
+        Model(String id, String label, String desc, String sleutel, int ctx, boolean embed) { this(id, label, desc, AiLijst.van(sleutel), ctx, embed); }
+        private Model(String id, String label, String desc, String[] m, int ctx, boolean embed) { this(id, label, desc, m[1], m[2], m[3], Long.parseLong(m[4]), m[5], ctx, embed); }
         /** Vaste versie (commit) op Hugging Face: een latere wijziging daar verandert niets aan wat we downloaden. */
         String url() { return "https://huggingface.co/" + repo + "/resolve/" + commit + "/" + file; }
         /** Een nieuwer model dat een ouder vervangt (met een app-update meegekomen): de app meldt het, maar
@@ -62,25 +65,20 @@ final class LocalAi {
     /** Aangeraden geheugen voor de grote modellen: 8 GB-telefoons melden ±7,4–7,7 GB. */
     static final long BIG_RAM = 7_500_000_000L;
 
-    // Controlegetallen van Hugging Face (LFS-oid = SHA-256 en de precieze grootte)
+    // Welk bestand erbij hoort (repository, commit, grootte, SHA-256) staat in kern/ai-modellen.json: één lijst voor alle apps.
     static final Model SMALL = new Model("klein", Taal.T("Klein en snel"), Taal.T("Qwen3 1.7B · werkt op de meeste telefoons"),
-            "bartowski/Qwen_Qwen3-1.7B-GGUF", "822702a8257cf1b05a27d73f775d8606cf2e33a4", "Qwen_Qwen3-1.7B-Q4_K_M.gguf", 1_282_439_584L,
-            "72c5c3cb38fa32d5256e2fe30d03e7a64c6c79e668ad84057e3bd66e250b24fb", 4096, false);
+            "qwen3-1.7b", 4096, false);
     static final Model LARGE = new Model("groot", Taal.T("Groter en slimmer"), Taal.T("Qwen3 4B · beter Nederlands, trager, 8 GB geheugen aangeraden"),
-            "Qwen/Qwen3-4B-GGUF", "a9a60d009fa7ff9606305047c2bf77ac25dbec49", "Qwen3-4B-Q4_K_M.gguf", 2_497_280_256L,
-            "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5", 3072, false).ram(BIG_RAM);
+            "qwen3-4b", 3072, false).ram(BIG_RAM);
     static final Model EMBED = new Model("zoek", Taal.T("Slim zoeken"), Taal.T("Qwen3-Embedding 0.6B · zoeken op betekenis"),
-            "Qwen/Qwen3-Embedding-0.6B-GGUF", "d20cf9c16f82914a21dbd9c645f56895fb1d7750", "Qwen3-Embedding-0.6B-Q8_0.gguf", 639_150_592L,
-            "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439", 1024, true);
+            "qwen3-embedding-0.6b", 1024, true);
     // Opvolgers (Qwen3.5: hybride lineaire aandacht, dus een veel kleiner KV-geheugen: 4096 tokens past ruim).
     // Rene kiest zelf of hij ze downloadt; de oude blijven werken tot hij ze verwijdert.
     static final Model SMALL35 = new Model("klein35", Taal.T("Klein en snel (Qwen3.5)"), Taal.T("Qwen3.5 2B · werkt op de meeste telefoons"),
-            "bartowski/Qwen_Qwen3.5-2B-GGUF", "7d26695454df6de5fbcce2e58681e62dae06ce43", "Qwen_Qwen3.5-2B-Q4_K_M.gguf", 1_396_198_496L,
-            "57a1085840f497d764a7fc5d346922dbde961efb54cc792ea81d694fd846a1d8", 4096, false)
+            "qwen3.5-2b", 4096, false)
             .replaces("klein", Taal.T("Nieuwer en beter in Nederlands, iets groter (1,4 GB)"));
     static final Model LARGE35 = new Model("groot35", Taal.T("Groter en slimmer (Qwen3.5)"), Taal.T("Qwen3.5 4B · beter Nederlands, trager, 8 GB geheugen aangeraden"),
-            "bartowski/Qwen_Qwen3.5-4B-GGUF", "4168f45a16a1290d65a4ec0fa312ae917a4c15d6", "Qwen_Qwen3.5-4B-Q4_K_M.gguf", 3_013_027_808L,
-            "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983", 4096, false).ram(BIG_RAM)
+            "qwen3.5-4b", 4096, false).ram(BIG_RAM)
             .replaces("groot", Taal.T("Nieuwer en slimmer, groter (3,0 GB)"));
     /** De AI-motor in de app (app/lib/arm64-v8a/README.txt; EngineVersionTest houdt die twee gelijk). */
     static final String ENGINE = "llama.cpp v1.2.0";

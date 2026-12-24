@@ -48,6 +48,7 @@ run() { local log=$B/step.log; "$@" > $log 2>&1; local c=$?; grep -v JAVA_TOOL_O
 python3 play/manifest.py $B/AndroidManifest.xml "$PAKKET" > $B/authorities.txt
 python3 play/config.py $B/gen/PlayFeatures.java
 python3 tools/modules-haken.py $B/gen/ModuleHaken.java
+python3 tools/ai-lijst.py $B/gen/AiLijst.java
 
 # 2. Java-bron (kopie) met de nieuwe providernamen
 cp -r app/src/. $B/src/

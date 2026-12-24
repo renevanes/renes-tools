@@ -5,6 +5,11 @@ public class LocalAiConfigTest {
     static int fails = 0;
     static void check(boolean ok, String what) { System.out.println((ok ? "✓ " : "✗ ") + what); if (!ok) fails++; }
 
+    static boolean aangeboden(String sha) {
+        for (LocalAi.Model m : LocalAi.MODELS) if (m.sha.equals(sha)) return true;
+        return false;
+    }
+
     public static void main(String[] a) {
         check("kort".equals(LocalAi.cfgValid("style", "kort")) && LocalAi.cfgValid("style", "lang") == null, "lengte: alleen bekende waarden");
         check(LocalAi.cfgValid("onbekend", "x") == null && LocalAi.cfgValid("power", "max") != null && LocalAi.cfgValid("idle", "15") != null, "onbekende instelling geweigerd");
@@ -35,6 +40,15 @@ public class LocalAiConfigTest {
         boolean uniq = true;
         for (LocalAi.Model m : LocalAi.MODELS) { uniq &= ids.add(m.id) && files.add(m.file); if (!m.replaces.isEmpty()) uniq &= LocalAi.model(m.replaces) != null && !LocalAi.model(m.replaces).embed; }
         check(uniq, "elk model een eigen id en bestand; vervangt een bestaand taalmodel");
+        // De gedeelde lijst (kern/ai-modellen.json) en de app zeggen hetzelfde over wie wie opvolgt
+        boolean gelijk = true;
+        for (LocalAi.Model m : LocalAi.MODELS) for (String[] x : AiLijst.ALLE) if (x[5].equals(m.sha)) {
+            String oud = m.replaces.isEmpty() ? "" : LocalAi.model(m.replaces).sha;
+            String eerder = x[6]; // een opvolger die Tools niet aanbiedt, wordt overgeslagen
+            while (!eerder.isEmpty() && !aangeboden(AiLijst.van(eerder)[5])) eerder = AiLijst.van(eerder)[6];
+            gelijk &= x[3].equals(m.file) && Long.parseLong(x[4]) == m.size && oud.equals(eerder.isEmpty() ? "" : AiLijst.van(eerder)[5]);
+        }
+        check(gelijk && LocalAi.SMALL.sha.startsWith("72c5c3cb") && LocalAi.SMALL.size == 1_282_439_584L && LocalAi.EMBED.sha.startsWith("06507c7b"), "opvolgers gelijk aan de gedeelde lijst van de kern");
         check(LocalAi.LARGE.big() && LocalAi.LARGE35.big() && !LocalAi.SMALL.big() && !LocalAi.SMALL35.big() && !LocalAi.EMBED.big(), "grote modellen: geheugen aangeraden");
         check(!LocalAi.orphan(LocalAi.SMALL35.file, LocalAi.MODELS) && !LocalAi.orphan(LocalAi.LARGE.file, LocalAi.MODELS), "oude en nieuwe modellen naast elkaar: geen oud bestand");
         // Resten van een vervangen model dat je niet hebt (en niet downloadt): ook op te ruimen; van een model in gebruik of bezig niet

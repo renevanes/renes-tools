@@ -198,6 +198,33 @@ for st in stukken:
     if st.replace('__APP__', 'Tools') not in tv:
         fout.append('kern/hulp/vensters.html wijkt af van web/src/vensters.html: ' + st[:60])
 
+# AI-modellen: de gedeelde lijst klopt, een fout valt op, en een nieuwer model wordt gevonden (zonder netwerk)
+sys.dont_write_bytecode = True
+sys.path.insert(0, 'kern/hulp')
+import ai_modellen
+try:
+    aim = ai_modellen.laad()
+except Exception as e:
+    aim = []
+    fout.append(f'kern/ai-modellen.json: {e}')
+if aim:
+    kapot = [dict(aim[0], commit='main'), dict(aim[0], sleutel='x'), dict(aim[0], sha256='0' * 64), {k: v for k, v in aim[0].items() if k != 'grootte'}]
+    if any(not ai_modellen.fouten(aim + [k]) for k in kapot) or not ai_modellen.fouten([dict(aim[0], vervangt='bestaat-niet')]):
+        fout.append('kern/hulp/ai_modellen.py: een fout in de lijst valt niet op')
+    twee = {'sleutel': 'm2', 'versie': 'Proef3 2B', 'soort': 'taal', 'repo': 'maker/Proef3-2B-GGUF', 'commit': 'a' * 40, 'bestand': 'Proef3-2B-Q4_K_M.gguf', 'grootte': 5, 'sha256': 'b' * 64}
+    hub = {'?author=maker': [{'id': 'maker/' + n} for n in ('Proef4-2B-GGUF', 'Proef4-9B-GGUF', 'Proef4-Embedding-2B-GGUF', 'Ander5-2B-GGUF', 'Proef2-2B-GGUF')],
+           '?author=': [], '/tree/': [{'path': 'Proef4-2B-Q4_K_M.gguf', 'lfs': {'size': 7, 'oid': 'c' * 64}}], '/': {'sha': 'd' * 40}}
+    haal = lambda url: list(v) if isinstance(v := next(w for k, w in hub.items() if k in url[len(ai_modellen.HF):]), list) else v
+    r = ai_modellen.nieuwere([twee], haal)[0]
+    if r[3] != 'maker/Proef4-2B-GGUF' or 'c' * 64 not in r[4] or 'Proef4-9B' in r[4] or 'Embedding' in r[4]:
+        fout.append(f'kern/hulp/ai_modellen.py: vindt het nieuwere model niet goed ({r})')
+    if ai_modellen.nieuwere([twee, dict(twee, sleutel='m3', bestand='Proef4-2B-Q4_K_M.gguf', vervangt='m2')], haal)[0][3] is not None:
+        fout.append('kern/hulp/ai_modellen.py: een model met een opvolger in de lijst telt nog als verouderd')
+    def weg(url):
+        raise OSError('proef')
+    if 'niet bereikbaar' not in ai_modellen.nieuwere([twee], weg)[0][4]:
+        fout.append('kern/hulp/ai_modellen.py: zonder verbinding lijkt alles bij')
+
 # Updatelijst: hetzelfde bericht als Updater.sigMessage2 (zelfde voorbeeld als UpdaterAdresTest), en echt ondertekend
 sys.dont_write_bytecode = True
 sys.path.insert(0, 'kern/hulp')
