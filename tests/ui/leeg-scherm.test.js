@@ -51,6 +51,9 @@ const VORM=/^dekking \d{1,3}%, infaden (hing|klaar), pagina (zichtbaar|verborgen
    else{await q.evaluate(()=>onWeergaveTerug(''));assert.equal(await dekking(),1,'opnieuw tekenen maakt het infaden af');}
    assert.match(await q.evaluate(standJs),/^dekking 100%/);
   }
+  // De pagina was alleen even druk (langer dan de wachttijd): er komt daarna gewoon beeld, dus niet blijven hangen
+  await q.evaluate(()=>{show('home');const t=Date.now();while(Date.now()-t<600);});await q.waitForTimeout(700);
+  assert.match(await q.evaluate(standJs),/infaden klaar/);
   // Helemaal geen beelden meer (requestAnimationFrame komt niet terug): dat staat in de stand voor het logboek
   await q.evaluate(()=>{window.requestAnimationFrame=()=>0;show('podcasts');});await q.waitForTimeout(700);
   assert.match(await q.evaluate(standJs),/^dekking 100%, infaden hing, pagina zichtbaar$/);

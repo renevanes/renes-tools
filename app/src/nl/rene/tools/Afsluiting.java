@@ -201,6 +201,7 @@ final class Afsluiting {
                 catch (RuntimeException e) { try { Thread.sleep(2000); } catch (InterruptedException i) { return; } }
                 synchronized (SLOT) { if (!t.equals(gegeven)) return; } // er staat al een nieuwere klaar
             }
+            synchronized (SLOT) { if (t.equals(gegeven)) gegeven = ""; } // niet gelukt: bij de volgende melding opnieuw
         });
     }
 

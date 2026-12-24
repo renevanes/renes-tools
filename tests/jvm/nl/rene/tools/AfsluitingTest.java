@@ -76,10 +76,14 @@ public class AfsluitingTest {
             check(bekend.contains(k) && begin && eind, k + ": meldt dat hij loopt en klaar is (Afsluiting.LOOPT)");
         }
         check(n >= 13, "voorgronddiensten gevonden: " + n);
-        for (String k : new String[]{"AllBackupJob", "PodcastDownloadJob", "WaBackupJob", "FacturenJob"}) {
+        for (String k : new String[]{"AllBackupJob", "PodcastDownloadJob", "WaBackupJob"}) {
             String s = new String(java.nio.file.Files.readAllBytes(BronCode.van(k).toPath()), java.nio.charset.StandardCharsets.UTF_8);
             check(bekend.contains(k) && s.contains("Afsluiting.loopt(\"" + k + "\", true)") && s.contains("Afsluiting.loopt(\"" + k + "\", false)"), k + ": idem");
         }
+        // Facturen: meer taken kunnen tegelijk lopen, dus pas klaar als er geen meer bezig is
+        String f = new String(java.nio.file.Files.readAllBytes(BronCode.van("FacturenJob").toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        check(bekend.contains("FacturenJob") && f.contains("Afsluiting.loopt(\"FacturenJob\", !ACTIEF.isEmpty())")
+            && f.contains("bezig(params, true)") && f.contains("bezig(params, false)"), "FacturenJob: meldt per taak");
     }
 
     public static void main(String[] a) throws Exception {

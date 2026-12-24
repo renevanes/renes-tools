@@ -16,7 +16,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Facturen ophalen op de achtergrond: één keer per dag kijken welke leveranciers aan de beurt zijn (elke dag, week of
@@ -37,13 +39,22 @@ public class FacturenJob extends JobService {
         GESTOPT.remove(params.getJobId());
         // Kijken wat er te doen is leest en ontsleutelt het dossier en wacht op Facturen.LOCK (dat ophalen of omzetten
         // lang vast kan houden): niet op de hoofdthread, anders hapert Tools of reageert hij niet meer (ANR).
-        new Thread(App.veilig(() -> { Afsluiting.loopt("FacturenJob", true); kies(ctx, params); }, () -> klaar(ctx, params, false)), "facturen-kies").start();
+        new Thread(App.veilig(() -> { bezig(params, true); kies(ctx, params); }, () -> klaar(ctx, params, false)), "facturen-kies").start();
         return true;
+    }
+
+    /** Voor het logboek: welke taken van Facturen bezig zijn (er kunnen er meer tegelijk lopen; klaar kan twee keer komen). */
+    private static final Set<Integer> ACTIEF = new HashSet<>();
+    private static void bezig(JobParameters params, boolean aan) {
+        synchronized (ACTIEF) {
+            if (aan) ACTIEF.add(params.getJobId()); else ACTIEF.remove(params.getJobId());
+            Afsluiting.loopt("FacturenJob", !ACTIEF.isEmpty());
+        }
     }
 
     /** De taak is klaar: afmelden en daarna (niet ervoor: dat stopt hem) opnieuw plannen, eventueel ook de volgende leverancier. */
     private void klaar(Context ctx, JobParameters params, boolean verder) {
-        Afsluiting.loopt("FacturenJob", false);
+        bezig(params, false);
         try { jobFinished(params, false); } catch (Throwable ignored) { }
         App.plannen(() -> { schedule(ctx); if (verder) nog(ctx); });
     }

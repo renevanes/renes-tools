@@ -40,16 +40,17 @@ function bars(){
  * telefoons na terugkomen of bij het openen), dan blijft het in het eerste beeld hangen. Daarom is het na SCHERM_KLAAR_MS
  * sowieso klaar, en ook als Android vraagt om opnieuw te tekenen (onWeergaveTerug). */
 const SCHERM_KLAAR_MS = 400;
-let schermKlaarT = 0, schermHing = false; // schermHing: de pagina was te zien, maar er kwam geen beeld (voor het logboek, LEEG_STAND_JS)
+let schermKlaarT = 0, schermNr = 0, schermHing = false; // schermHing: de pagina was te zien, maar er kwam geen beeld (voor het logboek, LEEG_STAND_JS)
 function schermKlaar(){
   document.querySelectorAll('.screen.on').forEach(s => { if (s.getAnimations) s.getAnimations().forEach(a => { if (a.animationName === 'scrin') a.cancel(); }); });
 }
 function schermKlaarStraks(){
   const zicht = () => document.visibilityState === 'visible', begin = zicht();
+  const nr = ++schermNr;
   let beeld = false;
   schermHing = false; clearTimeout(schermKlaarT);
-  requestAnimationFrame(() => requestAnimationFrame(() => { beeld = true; }));
-  schermKlaarT = setTimeout(() => { schermKlaar(); schermHing = !beeld && begin && zicht(); }, SCHERM_KLAAR_MS);
+  requestAnimationFrame(() => requestAnimationFrame(() => { beeld = true; if (nr === schermNr) schermHing = false; }));
+  schermKlaarT = setTimeout(() => { schermKlaar(); schermHing = !beeld && begin && zicht(); }, SCHERM_KLAAR_MS); // was de pagina alleen druk, dan komt het beeld iets later en gaat schermHing weer uit
 }
 
 function show(name){

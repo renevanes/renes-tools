@@ -50,8 +50,8 @@ public class WaBackupJob extends JobService {
                 st = new WaBackup.Status(); st.mode = "auto";
                 WaBackup.finish(st, "error", "Er ging iets mis");
             } finally {
-                WaBackup.busy = false;
                 Afsluiting.loopt("WaBackupJob", false);
+                WaBackup.busy = false;
             }
             if (stopped) return; // Android herstart de taak zelf (onStopJob gaf true)
             boolean userStopped = "cancelled".equals(st.result);
