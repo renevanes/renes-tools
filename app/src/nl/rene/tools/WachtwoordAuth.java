@@ -823,7 +823,7 @@ final class WachtwoordAuth {
                     if (!open()) return;
                     String set = "";
                     try { set = WachtwoordHerstelMap.set(a.kluis.herstel); } catch (Exception ignored) { }
-                    prefs().edit().putString(WachtwoordHerstelMap.UIT, set).apply(); // in het geheugen meteen; straks leest het daar
+                    prefs().edit().putString(WachtwoordHerstelMap.UIT, set).commit(); // zeker op schijf vóór de kluis zonder codes: anders blijft het bestand na een herstart staan
                     a.kluis.herstel = null;
                     a.opslaan();
                     App.log(app(), "WACHTWOORDEN", "herstelcodes: uitgezet");
