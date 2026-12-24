@@ -59,6 +59,15 @@ function kijk(){
   setTimeout(() => { if (laatste === q) laatste = ''; }, 4000);
   Scan.gevonden(q);
 }
+/* Na elke keer kijken een pauze die met de tijd van het lezen meegroeit: op een tragere telefoon duurt één keer lezen langer
+   dan 250 ms, en met een vaste klok stond de pagina dan nooit stil (knoppen traag, de telefoon warm). */
+function lus(){
+  if (!klok) return;
+  const t0 = performance.now();
+  try { kijk(); } catch (e) { }
+  if (!klok || !stroom) return;
+  klok = setTimeout(lus, Math.max(250, Math.round((performance.now() - t0) * 1.5)));
+}
 function camera(){
   meld(tr('Camera starten…', 'Starting the camera…'));
   const m = navigator.mediaDevices;
@@ -69,13 +78,13 @@ function camera(){
     meld(RICHT);
     const spoor = s.getVideoTracks()[0], kan = spoor && spoor.getCapabilities ? spoor.getCapabilities() : {};
     $('lamp').hidden = !kan.torch;
-    klok = setInterval(kijk, 250);
+    klok = setTimeout(lus, 250);
   }).catch(geenCamera);
 }
 function wachtFoto(){ $('kader').hidden = true; meld(tr('Kies een foto met de QR-code.', 'Choose a photo with the QR code.')); }
 function geenCamera(){ $('kader').hidden = true; meld(tr('De camera is niet beschikbaar. Kies hierboven een foto met de QR-code.', 'The camera is not available. Choose a photo with the QR code above.')); }
 function stop(){
-  clearInterval(klok); klok = 0;
+  clearTimeout(klok); klok = 0;
   if (stroom) stroom.getTracks().forEach(x => x.stop());
   stroom = null; $('v').srcObject = null; $('lamp').hidden = true; $('lamp').setAttribute('aria-pressed', 'false');
 }

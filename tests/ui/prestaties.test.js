@@ -8,9 +8,9 @@ const fs = require('fs'), os = require('os'), path = require('path'), { execFile
 // Grenzen (gemeten 19-11-2026, versie 1.229; zie het logboek "Prestaties en stabiliteit: logboek")
 const GRENS = {
   // web/index.html zonder testbrug, in twee delen (10-12-2026: samen 4,48 MB, de oude grens van 4,5 MB was bijna op):
-  codeBytes: 4000000,    // alles behalve het Engelse woordenboek (HTML, CSS, JS): 3,48 MB
+  codeBytes: 4500000,    // alles behalve het Engelse woordenboek (HTML, CSS, JS): 3,48 MB (24-12-2026: 3,97 MB; grens 4,0 → 4,5 MB, keuze van Rene)
   taalBytes: 1300000,    // het Engelse woordenboek (taal/en.json, als gegevens; alleen gelezen als de app Engels is): 1,0 MB
-  domStart: 10000,       // elementen na het starten: 7.782 (10-12-2026: 9.330)
+  domStart: 11000,       // elementen na het starten: 7.782 (10-12-2026: 9.330; 24-12-2026: 9.855, grens 10.000 → 11.000, keuze van Rene)
   brugStart: 100,        // brugaanroepen tot en met uiReady + 1,5 s: 51
   startMs: 5000,         // tot uiReady: ±300 ms op een ontwikkelmachine
   notesMs: 3000,         // Notities openen met 5000 notities: ±80 ms (was ±630 ms vóór de grens van 100 rijen; nu pagina's van 15)

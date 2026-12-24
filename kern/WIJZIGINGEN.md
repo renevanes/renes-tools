@@ -1,5 +1,9 @@
 # Wijzigingen van de kern
 
+## 2.9.1 (24-12-2026)
+- `LijstPagina.grootte` onthoudt de uitkomst zolang de bewaarde interface-instellingen niet veranderen: die (tot honderden
+  kB JSON) werden bij elke weergave van een lijst in Java opnieuw ontleed. Gedrag gelijk.
+
 ## 2.9.0 (23-12-2026)
 - Downloads gaan verder waar ze gebleven waren (keuze van Rene: één gedeelde downloader voor updates en AI-modellen).
   Nieuw: `Download.haal(url, deel, grootte, max, stap, stop)` (Range, een paar keer opnieuw bij een haperende verbinding,

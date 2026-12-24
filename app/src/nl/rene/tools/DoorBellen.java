@@ -542,9 +542,19 @@ final class DoorBellen {
     }
 
     private boolean inGesprekViaAndroid() {
+        // Zonder toestemming gooit isInCall bij elke tik een SecurityException (duur, met stacktrace): dan een halve
+        // minuut niet meer proberen (de toestemming kan intussen gegeven worden).
+        long t = SystemClock.elapsedRealtime();
+        if (t < geenRechtTot) return false;
         try {
+            if (c.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                geenRechtTot = t + GEEN_RECHT_MS;
+                return false;
+            }
             android.telecom.TelecomManager tm = (android.telecom.TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
             return tm != null && tm.isInCall();
-        } catch (Throwable t) { return false; } // geen toestemming: alleen de stand van het geluid
+        } catch (Throwable e) { geenRechtTot = t + GEEN_RECHT_MS; return false; } // alleen de stand van het geluid
     }
+    private long geenRechtTot;
+    static final long GEEN_RECHT_MS = 30_000;
 }
