@@ -875,9 +875,10 @@ body.has-plbar .vgbar{bottom:92px}body.tabs-on .vgbar{bottom:96px}body.tabs-on.h
 /* Een melding of Ongedaan maken staat op dezelfde plek: de balk schuift er even boven. */
 body:has(.toast.on,.undo.on) .vgbar{transform:translate(-50%,-72px)}
 body.tabs-on .fab{bottom:100px}
-/* Schermwissel: kort infaden (Material "fade through") */
+/* Schermwissel: kort infaden (Material "fade through"). Nooit vanaf 0: tekent de WebView na het eerste beeld niets meer,
+   dan bleef het hele scherm leeg terwijl de tekst er wel stond (schermKlaar in 02-kern.js breekt het infaden af). */
 .screen.on{animation:scrin .18s ease-out}
-@keyframes scrin{from{opacity:0}}
+@keyframes scrin{from{opacity:.4}}
 @media (prefers-reduced-motion: reduce){.screen.on{animation:none}.tabs .ti,.tile{transition:none}}
 a{color:var(--primary)}
 body.tab-root .hs{padding-left:16px}

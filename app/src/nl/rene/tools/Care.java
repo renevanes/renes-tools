@@ -117,6 +117,12 @@ public class Care extends JobService {
         return null;
     }
 
+    /** Wat Tools op de achtergrond beperkt, in vaste woorden voor het logboek (zelfde volgorde als batteryProblem). */
+    static String beperking(Context c) {
+        String b = batteryProblem(c);
+        return b == null ? "geen" : b.startsWith("Achtergrondgebruik") ? "achtergrond beperkt" : b.startsWith("Batterijoptimalisatie") ? "batterijoptimalisatie" : "zwaarst beperkte groep";
+    }
+
     // ---------- "sinds gisteravond" ----------
 
     /** Wat er gebeurde sinds het vorige "gezien" (hoogstens 18 uur terug): gemiste oproepen, backup, automatiseringen, Auto redial. */

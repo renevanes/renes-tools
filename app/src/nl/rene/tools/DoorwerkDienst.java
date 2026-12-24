@@ -42,12 +42,17 @@ public class DoorwerkDienst extends Service {
 
     /** Het laatste werk is klaar (of de dienst mocht niet). Alleen op de hoofddraad (Doorwerken post het). */
     static void klaar() {
+        meldStand();
         DoorwerkDienst d = actief;
         if (d != null && Doorwerken.bezig() == 0) d.stop();
     }
 
+    /** Het werk telt zolang het loopt, ook als de dienst al weg moest (tijd op, geweigerd). */
+    private static void meldStand() { Afsluiting.loopt("DoorwerkDienst", Doorwerken.bezig() > 0); }
+
     private void stop() {
         if (actief == this) actief = null;
+        meldStand();
         Doorwerken.handler().removeCallbacks(vangnet);
         try { stopForeground(STOP_FOREGROUND_REMOVE); } catch (Throwable ignored) { }
         stopSelfResult(laatste);
@@ -58,7 +63,7 @@ public class DoorwerkDienst extends Service {
     public void onTimeout(int startId, int fgsType) { stop(); }
 
     @Override
-    public void onDestroy() { if (actief == this) actief = null; Doorwerken.handler().removeCallbacks(vangnet); super.onDestroy(); }
+    public void onDestroy() { if (actief == this) actief = null; meldStand(); Doorwerken.handler().removeCallbacks(vangnet); super.onDestroy(); }
 
     private Notification melding() {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, Doorwerken.CHANNEL)) : new Notification.Builder(this);

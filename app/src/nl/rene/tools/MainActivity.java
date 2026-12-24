@@ -968,7 +968,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 try { w.postVisualStateCallback(seq, new Drawn(() -> nu[0] = true)); } catch (Throwable t) { return; }
                 h.postDelayed(() -> {
                     if (seq != beeldSeq || web != w || kwam[0] || nu[0] || !hasWindowFocus()) { if (seq == beeldSeq && web == w && (kwam[0] || nu[0])) afdeklaagWeg(); return; }
-                    App.log(this, "WEERGAVE", "geen beeld na terugkomen (pagina reageert wel): opnieuw tekenen" + (isSolo() ? " (losse app)" : ""));
+                    App.log(this, "WEERGAVE", "geen beeld na terugkomen (pagina reageert wel): opnieuw tekenen" + (isSolo() ? " (losse app)" : "") + ", scherm " + schermNu);
                     w.setVisibility(View.INVISIBLE);
                     h.post(() -> {
                         if (web != w) return;
@@ -1016,6 +1016,24 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             + "var v=document.querySelectorAll('video');for(var i=0;i<v.length;i++)if(v[i].offsetParent!==null)return false;"
             + "return (el.innerText||'').trim().length>20;}catch(e){return false}})()";
 
+    /**
+     * Hoe zichtbaar de pagina het open scherm zelf tekent (dekking, of het infaden bleef hangen, zichtbaar), voor de regel in het logboek: zo is
+     * te zien of een leeg scherm in de pagina zit of erbuiten. Alleen deze vaste vorm telt ({@link #leegStand}).
+     */
+    static final String LEEG_STAND_JS = "(function(){try{var p=document.getElementById('player');"
+            + "var el=(p&&p.classList.contains('on'))?p:document.querySelector('.screen.on');if(!el)return '';"
+            + "var d=1;for(var e=el;e&&e.nodeType===1;e=e.parentElement)d*=parseFloat(getComputedStyle(e).opacity);"
+            + "var h=typeof schermHing!=='undefined'&&schermHing;"
+            + "return 'dekking '+Math.round(d*100)+'%, infaden '+(h?'hing':'klaar')+', pagina '+(document.visibilityState==='visible'?'zichtbaar':'verborgen');"
+            + "}catch(e){return ''}})()";
+
+    /** Het antwoord van {@link #LEEG_STAND_JS} (JSON-tekst), alleen in de vaste vorm; iets anders = niets. */
+    static String leegStand(String v) {
+        if (v == null) return "";
+        String s = v.length() > 1 && v.startsWith("\"") && v.endsWith("\"") ? v.substring(1, v.length() - 1) : v;
+        return s.matches("dekking \\d{1,3}%, infaden (hing|klaar), pagina (zichtbaar|verborgen)") ? " (" + s + ")" : "";
+    }
+
     void leegKijkStraks() {
         if (Build.VERSION.SDK_INT < 26 || web == null) return;
         final int seq = ++leegSeq;
@@ -1042,7 +1060,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         BeeldControle.kijk(this, w, h, (soort, kleur) -> {
             if (seq != leegSeq || web != w || !leegMagKijken()) return;
             boolean leeg = soort != BeeldControle.INHOUD;
-            String los = (isSolo() ? " (losse app)" : "") + ", "
+            String los = (isSolo() ? " (losse app)" : "") + ", scherm " + schermNu + ", "
                     + (soort == BeeldControle.GEEN_BEELD ? "geen beeld" : "effen " + BeeldControle.kleurSoort(kleur, Thema.bg(this)));
             if (!leeg) {
                 los = isSolo() ? " (losse app)" : "";
@@ -1056,12 +1074,14 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 return;
             }
             final String wat = los;
+            final String[] stand = {""}; // eerst gevraagd, dus er is al antwoord als dat van LEEG_TEKST_JS komt
+            if (stap == 0) w.evaluateJavascript(LEEG_STAND_JS, v -> stand[0] = leegStand(v));
             w.evaluateJavascript(LEEG_TEKST_JS, v -> {
                 if (seq != leegSeq || web != w || !leegMagKijken()) return;
                 String los2 = wat;
                 if (!"true".equals(v)) return; // de pagina toont zelf (bijna) niets of een video: leeg kan dan kloppen
                 if (stap == 0) {
-                    App.log(this, "WEERGAVE", "leeg scherm terwijl de pagina inhoud heeft: opnieuw tekenen" + los2);
+                    App.log(this, "WEERGAVE", "leeg scherm terwijl de pagina inhoud heeft: opnieuw tekenen" + los2 + stand[0]);
                     w.setVisibility(View.INVISIBLE);
                     h.post(() -> {
                         if (web != w) return;
@@ -3935,6 +3955,9 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public void batterySettings() {
             a.h.post(() -> {
                 try {
+                    android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                    // Al uitgezonderd, maar nog beperkt (achtergrondgebruik van de telefoon zelf): dat staat bij de app-info
+                    if (pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName())) { a.openAppSettings(); return; }
                     a.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.getPackageName())));
                 } catch (Exception e) {
                     try { a.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception e2) { a.openAppSettings(); }

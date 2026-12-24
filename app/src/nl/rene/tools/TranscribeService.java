@@ -47,6 +47,9 @@ public class TranscribeService extends Service {
     }
 
     @Override
+    public void onDestroy() { Afsluiting.loopt(this, false); super.onDestroy(); }
+
+    @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         createChannel(this);
         Notification n = notif(Taal.t(this, "Gesprekken uitschrijven"), Taal.t(this, "Bezig…"), -1);

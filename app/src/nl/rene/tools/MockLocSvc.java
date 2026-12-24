@@ -167,6 +167,7 @@ public class MockLocSvc extends Service {
 
     @Override
     public void onDestroy() {
+        Afsluiting.loopt(this, false);
         running = false;
         h.removeCallbacks(push);
         removeProviders();

@@ -302,6 +302,7 @@ final class Player {
             if (PENDING[0] != null) return;
             PENDING[0] = () -> {
                 synchronized (PENDING) { PENDING[0] = null; }
+                try { Afsluiting.loopt("podcast", Afsluiting.speelt(PodcastService.status)); Afsluiting.loopt("radio", Afsluiting.speelt(RadioService.status)); } catch (Throwable ignored) { }
                 try { RadioWidget.refresh(app); } catch (Throwable ignored) { }
                 try { FloatPlayer.refresh(app); } catch (Throwable ignored) { }
                 try { CastService.refresh(); } catch (Throwable ignored) { }

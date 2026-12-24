@@ -66,6 +66,9 @@ public class ModelDownloadService extends Service {
     static void stop(String id) { STOP.add(id); QUEUED.remove(id); }
 
     @Override
+    public void onDestroy() { Afsluiting.loopt(this, false); super.onDestroy(); }
+
+    @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         createChannel(this);
         if (!Fg.start(this, NOTIF_ID, notif("Model downloaden", "Bezig…", -1), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, 29)) {

@@ -37,12 +37,13 @@ public class FacturenJob extends JobService {
         GESTOPT.remove(params.getJobId());
         // Kijken wat er te doen is leest en ontsleutelt het dossier en wacht op Facturen.LOCK (dat ophalen of omzetten
         // lang vast kan houden): niet op de hoofdthread, anders hapert Tools of reageert hij niet meer (ANR).
-        new Thread(App.veilig(() -> kies(ctx, params), () -> klaar(ctx, params, false)), "facturen-kies").start();
+        new Thread(App.veilig(() -> { Afsluiting.loopt("FacturenJob", true); kies(ctx, params); }, () -> klaar(ctx, params, false)), "facturen-kies").start();
         return true;
     }
 
     /** De taak is klaar: afmelden en daarna (niet ervoor: dat stopt hem) opnieuw plannen, eventueel ook de volgende leverancier. */
     private void klaar(Context ctx, JobParameters params, boolean verder) {
+        Afsluiting.loopt("FacturenJob", false);
         try { jobFinished(params, false); } catch (Throwable ignored) { }
         App.plannen(() -> { schedule(ctx); if (verder) nog(ctx); });
     }

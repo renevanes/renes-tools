@@ -125,6 +125,7 @@ public class CastService extends Service {
             Notification n = notif(Cast.now());
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(NOTIF_ID, Taal.n(this, n));
+            Afsluiting.loopt(this, true);
         } catch (Exception ignored) { }
     }
 
@@ -200,6 +201,7 @@ public class CastService extends Service {
 
     @Override
     public void onDestroy() {
+        Afsluiting.loopt(this, false);
         if (inst == this) inst = null;
         h.removeCallbacksAndMessages(null);
         try { session.release(); } catch (Exception ignored) { }

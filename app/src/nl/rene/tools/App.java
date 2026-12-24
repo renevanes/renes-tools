@@ -83,6 +83,7 @@ public class App extends Application {
             else { android.os.Process.killProcess(android.os.Process.myPid()); System.exit(10); }
         });
         if (unlocked(c)) { try { IdCopy.cleanStale(c); } catch (Throwable ignored) { } }
+        Afsluiting.begin(c); // vanaf nu weet Android wat Tools deed als het proces stopt
         registerActivityLifecycleCallbacks(new Visible(c));
         // Het opstartscherm van Android in de kleur van het thema van de app (ook 's avonds vanzelf donker): zie ThemaNacht
         if (unlocked(c)) new Thread(App.veilig(() -> { ThemaNacht.pas(c); Helderheid.pas(c); }), "thema-nacht").start();
@@ -122,8 +123,8 @@ public class App extends Application {
         private final Context c;
         private int started;
         Visible(Context c) { this.c = c; }
-        @Override public void onActivityStarted(android.app.Activity a) { if (++started == 1) FloatPlayer.setAppVisible(c, true); }
-        @Override public void onActivityStopped(android.app.Activity a) { if (started > 0 && --started == 0) FloatPlayer.setAppVisible(c, false); }
+        @Override public void onActivityStarted(android.app.Activity a) { if (++started == 1) { Afsluiting.inBeeld(true); FloatPlayer.setAppVisible(c, true); } }
+        @Override public void onActivityStopped(android.app.Activity a) { if (started > 0 && --started == 0) { Afsluiting.inBeeld(false); FloatPlayer.setAppVisible(c, false); } }
         @Override public void onActivityCreated(android.app.Activity a, android.os.Bundle b) { }
         @Override public void onActivityResumed(android.app.Activity a) { }
         @Override public void onActivityPaused(android.app.Activity a) { }

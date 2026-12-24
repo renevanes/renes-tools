@@ -31,6 +31,9 @@ public class WaBackupService extends Service {
     private volatile boolean mine = false; // draait deze service zelf een backup?
     private long lastNotif = 0;
 
+    @Override
+    public void onDestroy() { Afsluiting.loopt(this, false); super.onDestroy(); }
+
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override

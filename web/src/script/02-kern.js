@@ -36,6 +36,22 @@ function bars(){
   Android.setBars(top, bottom, !dark());
 }
 
+/* Het infaden van een schermwissel (scrin in stijl.css) loopt op de beelden van de WebView. Komen die niet (op sommige
+ * telefoons na terugkomen of bij het openen), dan blijft het in het eerste beeld hangen. Daarom is het na SCHERM_KLAAR_MS
+ * sowieso klaar, en ook als Android vraagt om opnieuw te tekenen (onWeergaveTerug). */
+const SCHERM_KLAAR_MS = 400;
+let schermKlaarT = 0, schermHing = false; // schermHing: de pagina was te zien, maar er kwam geen beeld (voor het logboek, LEEG_STAND_JS)
+function schermKlaar(){
+  document.querySelectorAll('.screen.on').forEach(s => { if (s.getAnimations) s.getAnimations().forEach(a => { if (a.animationName === 'scrin') a.cancel(); }); });
+}
+function schermKlaarStraks(){
+  const zicht = () => document.visibilityState === 'visible', begin = zicht();
+  let beeld = false;
+  schermHing = false; clearTimeout(schermKlaarT);
+  requestAnimationFrame(() => requestAnimationFrame(() => { beeld = true; }));
+  schermKlaarT = setTimeout(() => { schermKlaar(); schermHing = !beeld && begin && zicht(); }, SCHERM_KLAAR_MS);
+}
+
 function show(name){
   uiLater(document.getElementById('s-' + name)); // inhoud die pas bij het eerste openen in het scherm komt
   uiKaartTabsBegin(name, current); // een lang scherm met tabbladen: van buiten op het eerste
@@ -63,6 +79,7 @@ function show(name){
   }
   if (typeof plIsOpen !== 'undefined' && plIsOpen) plClose(); // naar een ander scherm: de speler verkleint
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
+  schermKlaarStraks();
   if (Android.schermNu) Android.schermNu(name); // alleen voor het logboek als de weergave vastloopt
   const current_prev = current;
   if (current_prev==='idcopy' && name!=='idcopy') idCopyLeave();

@@ -175,7 +175,12 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   zet `Afsluiting.meld` wat Android sinds de vorige keer bijhield (ApplicationExitInfo, Android 11+) in het logboek: niet
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
-  achtergrond samen in één regel. Tussen haken staat wat Android zelf noemt (`toelichting`: alleen losse woorden van letters). De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt staat in `statistiek`.
+  achtergrond geteld in één regel, hooguit eens per `SAMEN_MS` (6 uur; op sommige dagen gebeurt het tientallen keren). Tussen haken staat wat Android zelf noemt (`toelichting`: alleen losse woorden van letters, en de
+  vaste vorm "o-kill 40": de telefoon (OPPO, ColorOS) ruimde de app zelf op). Of Tools toen stil stond, zegt de stand die Tools steeds aan Android meegeeft
+  (`Stand`, `setProcessStateSummary`: in beeld of niet en sinds wanneer, en wat er liep: `Afsluiting.LOOPT`); het
+  belang van Android zegt dat niet, want door de meldingenlezer telt Tools altijd als voorgronddienst. Liep er
+  iets (behalve een VPN, die telt apart), of was Tools in beeld, dan een eigen regel. Nieuwe voorgronddienst = een regel in `LOOPT`, starten met `Fg.start` en
+  `Afsluiting.loopt(this, false)` in `onDestroy` (`AfsluitingTest` bewaakt dat); ook een lange taak meldt zich zo (`AllBackupJob`, `WaBackupJob`, `FacturenJob`). De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt en de telling staan in `statistiek`.
   **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
   MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel (met het scherm, `Android.schermNu`, en of de
   brug bezig was, met de plek in de code), en blijft dat zo terwijl het venster de
@@ -194,7 +199,12 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   scherm uit. Elke stap staat in het logboek (soort WEERGAVE, vaste woorden), met wat er te zien was: geen beeld, of effen
   zwart/wit/achtergrondkleur (`BeeldControle.kleurSoort`). PixelCopy ziet wat de app aan zijn venster gaf: blijft het
   scherm zwart zonder zo'n regel, dan zit het waarschijnlijk buiten de app (het systeem toonde het venster niet).
-  Tests: `BeeldControleTest`, `tests/ui/leeg-scherm.test.js`.
+  De regel noemt ook het scherm en de stand van de pagina (`LEEG_STAND_JS`/`leegStand`: dekking, of er na de schermwissel geen beeld kwam: "infaden hing", zichtbaar):
+  dekking 100% en "infaden klaar" = de pagina is in orde, dus het zit erbuiten (de WebView toont het niet). **Infaden** (24-12-2026): een
+  schermwissel begint nooit vanaf dekking 0 (`scrin` in `stijl.css`): tekent de WebView na het eerste beeld niets meer, dan
+  bleef het hele scherm leeg terwijl de tekst er stond. `schermKlaar` (`02-kern.js`) breekt het infaden na `SCHERM_KLAAR_MS`
+  af, en ook bij `onWeergaveTerug`. Een nieuwe animatie van een heel scherm houdt zich daaraan.
+  Tests: `BeeldControleTest`, `WeergaveTest`, `tests/ui/leeg-scherm.test.js`.
   **Diagnose** (`Diagnose.java`, scherm Foutrapport en statistieken → Diagnose; `DiagnoseTest`, `tests/ui/diagnose.test.js`) is
   de centrale plek voor wat wél inhoud bevat en nodig is om een probleem na te zoeken (bijv. de gelezen tekst van een
   rekening): een tool roept `Diagnose.leg(ctx, "tool", "Wat", tekst)` aan (interface: `Android.diagnoseLeg`). Alleen in

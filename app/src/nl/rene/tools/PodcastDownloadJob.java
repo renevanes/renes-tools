@@ -25,10 +25,12 @@ public class PodcastDownloadJob extends JobService {
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx) || !nodig(ctx)) return false;
         new Thread(() -> {
+            Afsluiting.loopt("PodcastDownloadJob", true);
             try {
                 Podcasts.refreshAll(ctx);
                 PodcastDownloads.autoQueue(ctx);
             } catch (Throwable t) { App.log(ctx, "PODCAST", "vanzelf downloaden: " + t); }
+            Afsluiting.loopt("PodcastDownloadJob", false);
             jobFinished(params, false);
         }, "podcast-auto-dl").start();
         return true;

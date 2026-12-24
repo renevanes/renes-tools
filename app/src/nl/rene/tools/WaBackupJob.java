@@ -39,6 +39,7 @@ public class WaBackupJob extends JobService {
         WaBackup.cancelMsg = null;
         new Thread(App.veilig(() -> {
             WaBackup.Status st;
+            Afsluiting.loopt("WaBackupJob", true);
             try {
                 st = WaBackup.backup(ctx, "auto", WaBackup.parseCats(cats), s -> WaBackup.saveStatus(ctx, s));
                 if (!stopped && ("ok".equals(st.result) || "partial".equals(st.result)) && WaChats.autoReadable(ctx))
@@ -50,6 +51,7 @@ public class WaBackupJob extends JobService {
                 WaBackup.finish(st, "error", "Er ging iets mis");
             } finally {
                 WaBackup.busy = false;
+                Afsluiting.loopt("WaBackupJob", false);
             }
             if (stopped) return; // Android herstart de taak zelf (onStopJob gaf true)
             boolean userStopped = "cancelled".equals(st.result);

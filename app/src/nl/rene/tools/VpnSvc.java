@@ -498,6 +498,7 @@ public class VpnSvc extends VpnService {
 
     @Override
     public void onDestroy() {
+        Afsluiting.loopt(this, false);
         synchronized (lock) { generation++; closeTunnel(); }
         if (netCb != null) { try { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netCb); } catch (Exception ignored) { } netCb = null; }
         h.removeCallbacksAndMessages(null);
