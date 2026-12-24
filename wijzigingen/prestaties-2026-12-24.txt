@@ -1,3 +1,4 @@
 Bestanden: een grote map (zoals Camera of WhatsApp-media) openen of de eigenschappen van een map bekijken laat de app niet meer vastzitten; je ziet Laden… tot de lijst er is.
 Authenticator: bewerken in de wachtwoordmanager start niet meer telkens kort de melding Bezig op de achtergrond, en zonder herstelcodes wordt niets meer bijgewerkt.
 Podcasts en radio: doorspelen als er gebeld wordt en de volumeknoppen doen minder werk per seconde (zuiniger met de accu).
+Automatiseringen: het bewerkscherm wordt pas gemaakt als je het opent, zodat de app iets lichter start.

@@ -55,6 +55,7 @@ const assert = (ok, what) => { if (!ok) throw new Error('mislukt: ' + what); con
     await pg.evaluate(() => { show('auto'); }); await pg.waitForTimeout(150);
     await pg.evaluate(() => { aeNew && aeNew(); }).catch(() => {});
     await pg.evaluate(() => { if (typeof aeEdit === 'function') aeEdit(null); }).catch(() => {});
+    await pg.evaluate(() => uiLaterScherm('autoed')); // de editor staat pas bij het eerste openen in het scherm
     const hasOpt = await pg.evaluate(() => !!document.querySelector('#ae-act option[value="vpn_on"]') && !!document.querySelector('#ae-act option[value="vpn_off"]'));
     assert(hasOpt, 'Automatiseren heeft VPN aan/uit');
     await pg.evaluate(() => { aeRule = { trig: 'manual', act: 'vpn_on', name: 'x' }; aeRender(); });

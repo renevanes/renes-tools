@@ -36,7 +36,7 @@
     <button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 tabindex="-1" id="ae-h">Automatisering</h1>
   </div>
-  <main>
+  <main><template class="ui-later">
     <div class="card">
       <div class="flabel"><label for="ae-name">Naam</label></div>
       <input class="aein" id="ae-name" placeholder="Bijv. Parkeren kantoor" oninput="aeRule.name=this.value" maxlength="40">
@@ -142,6 +142,6 @@
     <button class="big ghost" style="margin-top:10px" onclick="aeTest()">Opslaan en nu testen</button>
     <button class="big ghost" style="margin-top:10px;color:var(--bad)" id="ae-del" onclick="aeDelete()">Verwijderen</button>
     <p class="note" style="text-align:center;margin-top:12px">Testen voert de actie meteen uit, zonder te kijken naar Bluetooth, plek of tijd.</p>
-  </main>
+  </template></main>
 </section>
 

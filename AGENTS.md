@@ -474,7 +474,7 @@ Gedeelde onderdelen (werking in `kern/web/werking.css` met kleuren uit `kern/web
   (`s-faclev`, `flOpen`), een factuur (`s-facstuk`, `fsToon`) en een ontvanger (`s-facontv`, `foForm`) van Facturen, een bron
   van Toiletten (`s-wcbron`, `wcBronOpen`/`wcBronNieuw`) en een vraag van Check-in (`s-checkined`), Slaappraat-instellingen (`s-sleepset`) en
   Agenda → Synchroniseren (`s-agsync`; ook met `data-kaarttabs`: de template is dan het enige kind van die `<main>`),
-  Podcasts → Weergave (`s-podsetweergave`), Vergelijken (`s-pdfcmp`: `cmpLater` vult het scherm en maakt de zoom pas bij het eerste gebruik) en Klembord delen
+  Podcasts → Weergave (`s-podsetweergave`), Automatisering bewerken (`s-autoed`: de knoppen werken via één luisteraar op het scherm, dat er altijd is), Vergelijken (`s-pdfcmp`: `cmpLater` vult het scherm en maakt de zoom pas bij het eerste gebruik) en Klembord delen
   (`s-klembord`, `s-klembordset`; `kbRender`/`kbsRender` beginnen met `uiLaterScherm`). Code die
   zo'n scherm bijwerkt zonder dat het open is (de assistent zet een instelling), kijkt eerst of het element er is (`slsRender`, `agsRender`).
 - **Lege lijst**: `uiEmpty('mic', t('Nog geen opnames.'), t('Knoptekst'), 'actie()')`: pictogram, één regel en hooguit één (tonale) knop.
@@ -566,9 +566,9 @@ Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Ee
 **Prestaties: grenzen** (taak Prestaties en stabiliteit; logboek in het issue "Prestaties en stabiliteit: logboek").
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
 `web/index.html` zonder testbrug in twee delen: zonder het Engelse woordenboek hooguit 4,0 MB (10-12-2026: 3,48 MB; 23-12-2026: 4,01 MB,
-daarna 3,94 MB doordat `web-samenvoegen.py` regels die alleen `//`-commentaar zijn leeg meegeeft) en het
+daarna 3,94 MB doordat `web-samenvoegen.py` regels die alleen `//`-commentaar zijn leeg meegeeft) (24-12-2026: 3,97 MB) en het
 woordenboek (`taal/en.json`, gegevens die alleen in het Engels gelezen worden) hooguit 1,3 MB (1,0 MB); na het starten hooguit
-10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676; 22-12-2026: 10.021 met Speler indelen, daarna met `ui-later` bij Podcasts → Weergave ruim eronder) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
+10.000 elementen (7.783; 10-12-2026: 9.939, daarna met `ui-later` bij vijf formulieren 9.330; 17-12-2026: 9.961, met `ui-later` bij nog twee schermen 9.676; 22-12-2026: 10.021 met Speler indelen, daarna met `ui-later` bij Podcasts → Weergave ruim eronder; 24-12-2026: 9.990, met `ui-later` bij Automatisering bewerken 9.855) en 100 brugaanroepen (51). Lange lijsten tekenen niet alles tegelijk: Notities, Contacten,
 Meldingsgeschiedenis, Nieuws, SMS-backup en E-reader één pagina (`uiPagDeel`, gemeten met 5000 items in de testbrug). Een nieuwe lijst die duizenden items kan
 krijgen doet hetzelfde en komt in die test. Tijden alleen met een zeer ruime grens (start tot `uiReady` 5 s, Notities
 openen met 5000 notities 3 s; zo'n 10× de gemeten waarde, want de test draait naast veel andere) en nooit in de

@@ -247,16 +247,22 @@ function aeToggleBt(a, n){
   if (i >= 0) { r.bt.splice(i, 1); r.btNames.splice(i, 1); } else { r.bt.push(a); r.btNames.push(n); }
   aeRender();
 }
-document.querySelectorAll('#ae-trig button').forEach(b => b.addEventListener('click', () => { aeRule.trig = b.dataset.v; aeRender(); }));
-document.querySelectorAll('#ae-mode button').forEach(b => b.addEventListener('click', () => {
-  aeRule.mode = b.dataset.v;
-  if (aeRule.mode !== 'notify' && !aeRule.app) { const park = aeLoadApps().find(a => a.park); if (park) aeRule.app = { p: park.p, n: park.n }; }
-  aeRender();
-}));
+/* De editor staat pas bij het eerste openen in het scherm (ui-later, telgrens van prestaties.test.js): de knoppen werken
+   daarom via één luisteraar op het scherm zelf, dat er altijd is. */
+document.getElementById('s-autoed').addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#ae-trig button, #ae-mode button, #ae-radius button, #ae-days button');
+  if (!b || !aeRule) return;
+  const groep = b.parentElement && b.closest('#ae-trig, #ae-mode, #ae-radius, #ae-days').id;
+  if (groep === 'ae-trig') { aeRule.trig = b.dataset.v; aeRender(); }
+  else if (groep === 'ae-mode') {
+    aeRule.mode = b.dataset.v;
+    if (aeRule.mode !== 'notify' && !aeRule.app) { const park = aeLoadApps().find(a => a.park); if (park) aeRule.app = { p: park.p, n: park.n }; }
+    aeRender();
+  } else if (groep === 'ae-radius') { aePlace().r = +b.dataset.r; aeRender(); aeMapDraw(); }
+  else if (groep === 'ae-days') { aeRule.days = (aeRule.days || 0) ^ (1 << +b.dataset.d); aeRender(); }
+});
 /** De straal in de eenheid van Regio en taal (meter/kilometer of voet/mijl) */
 function aeStraal(r){ return r >= 1000 ? fmtDist(r, distUnit() === 'mi' ? 1 : 0) : fmtMeters(r); }
-document.querySelectorAll('#ae-radius button').forEach(b => b.addEventListener('click', () => { aePlace().r = +b.dataset.r; aeRender(); aeMapDraw(); }));
-document.querySelectorAll('#ae-days button').forEach(b => b.addEventListener('click', () => { aeRule.days = (aeRule.days || 0) ^ (1 << +b.dataset.d); aeRender(); }));
 
 function aeSetApp(p){
   const a = aeLoadApps().find(x => x.p === p);
