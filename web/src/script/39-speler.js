@@ -796,6 +796,7 @@ function plClose(){
 /* Terug in beeld (na het ontgrendelen; MainActivity.beeldKijk): de grote speler is een eigen laag en bleef op sommige
  * telefoons zwart tot een tik. Even een eigen laag voor de inhoud maken en weer weghalen laat hem opnieuw tekenen. */
 window.onWeergaveTerug = function(){
+  schermKlaar(); // een schermwissel die bleef hangen in het infaden: meteen helemaal zichtbaar
   if (!plIsOpen) return;
   const p = $('#player'); if (!p) return;
   p.classList.add('pl-her');

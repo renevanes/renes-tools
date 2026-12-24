@@ -109,6 +109,7 @@ public final class CallRecorderService extends Service {
             if (Build.VERSION.SDK_INT >= 30) startForeground(NOTIFICATION, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             else startForeground(NOTIFICATION, Taal.n(this, n));
             isFg = true;
+            Afsluiting.loopt(this, true);
             return true;
         } catch (Exception e) {
             // Android staat het nu niet toe (bijv. microfoon vanaf de achtergrond): dan is er ook niets meer verplicht,
@@ -221,6 +222,6 @@ public final class CallRecorderService extends Service {
             quit();
         }
     }
-    @Override public void onDestroy() { if (recorder != null) finish("Opnameservice gestopt."); busy = false; super.onDestroy(); }
+    @Override public void onDestroy() { Afsluiting.loopt(this, false); if (recorder != null) finish("Opnameservice gestopt."); busy = false; super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return null; }
 }

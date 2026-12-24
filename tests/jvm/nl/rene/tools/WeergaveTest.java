@@ -17,6 +17,9 @@ public class WeergaveTest {
     static String lees(File f) throws Exception { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); }
 
     public static void main(String[] a) throws Exception {
+        String stand = "dekking 0%, infaden hing, pagina zichtbaar";
+        check(MainActivity.leegStand("\"" + stand + "\"").equals(" (" + stand + ")"), "leeg scherm: de stand van de pagina in de logregel");
+        check(MainActivity.leegStand("\"dekking 0% van iemand\"").isEmpty() && MainActivity.leegStand("null").isEmpty() && MainActivity.leegStand(null).isEmpty(), "leeg scherm: iets anders van de pagina komt niet in het logboek");
         String kern = lees(BronCode.van("Weergave"));
         check(kern.contains("setAllowFileAccess(false)") && kern.contains("setAllowContentAccess(false)"),
                 "Weergave.eigenPagina: geen file:// of content://");

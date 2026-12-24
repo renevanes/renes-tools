@@ -18,6 +18,7 @@ final class Fg {
         try {
             if (type != 0 && Build.VERSION.SDK_INT >= minSdkForType) s.startForeground(id, Taal.n(s, n), type);
             else s.startForeground(id, Taal.n(s, n));
+            Afsluiting.loopt(s, true); // stopt het proces nu, dan is te zien wat er afgebroken werd (onDestroy meldt het af)
             return true;
         } catch (Exception e) {
             App.log(s, "APP", "voorgronddienst geweigerd: " + s.getClass().getSimpleName() + " (" + e.getClass().getSimpleName() + ")");

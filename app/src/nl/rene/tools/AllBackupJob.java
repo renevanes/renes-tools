@@ -44,6 +44,7 @@ public class AllBackupJob extends JobService {
         new Thread(App.veilig(() -> {
             JSONObject r = null;
             long wacht = 0;
+            Afsluiting.loopt("AllBackupJob", true);
             try {
                 r = AllBackup.run(ctx, true);
                 if (r.optBoolean("stopped")) return; // Android stopte de taak; die herhaalt hem later zelf
@@ -71,6 +72,7 @@ public class AllBackupJob extends JobService {
                 try { if (!gestopt && !nietGelukt(r)) BackupMap.nightly(ctx, tot); } catch (Throwable ignored) { }
             } finally {
                 opruimen = false;
+                Afsluiting.loopt("AllBackupJob", false);
                 // Eerst afmelden, dan pas de volgende plannen: plannen met hetzelfde id stopt een taak die nog loopt
                 // Mislukt (uitzondering): niet meteen opnieuw, maar over een uur
                 if (r == null || !r.optBoolean("stopped")) { jobFinished(params, false); schedule(ctx, r == null ? 60 * 60 * 1000L : wacht); }

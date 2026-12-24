@@ -282,6 +282,7 @@ public class RedialService extends Service {
 
     @Override
     public void onDestroy() {
+        Afsluiting.loopt(this, false);
         if (running) { running = false; phase = "done"; result = "stopped"; message = "Gestopt"; save(); }
         h.removeCallbacksAndMessages(null);
         unregisterCallState();

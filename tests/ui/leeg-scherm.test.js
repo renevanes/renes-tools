@@ -5,9 +5,13 @@ const assert=require('node:assert/strict');
 const path=require('path');
 const fs=require('fs');
 const src=fs.readFileSync(path.join(__dirname,'..','..','app','src','nl','rene','tools','MainActivity.java'),'utf8');
-const m=src.match(/LEEG_TEKST_JS = ((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+);/);
-assert.ok(m,'LEEG_TEKST_JS gevonden');
-const js=m[1].split(/"\s*\+\s*"/).join('').replace(/^"|"$/g,'').replace(/\\"/g,'"').replace(/\\\\/g,'\\');
+const uitJava=naam=>{
+ const m=src.match(new RegExp(naam+' = ((?:"(?:[^"\\\\]|\\\\.)*"\\s*\\+?\\s*)+);'));
+ assert.ok(m,naam+' gevonden');
+ return m[1].split(/"\s*\+\s*"/).join('').replace(/^"|"$/g,'').replace(/\\"/g,'"').replace(/\\\\/g,'\\');
+};
+const js=uitJava('LEEG_TEKST_JS'),standJs=uitJava('LEEG_STAND_JS');
+const VORM=/^dekking \d{1,3}%, infaden (hing|klaar), pagina (zichtbaar|verborgen)$/; // zoals leegStand in MainActivity
 (async()=>{
  const browser=await chromium.launch();const errors=[];
  for(const colorScheme of ['light','dark']){
@@ -32,6 +36,28 @@ const js=m[1].split(/"\s*\+\s*"/).join('').replace(/^"|"$/g,'').replace(/\\"/g,'
   await p.evaluate(()=>{const s=document.querySelector('.screen.on');s.dataset.oud=s.innerHTML;s.innerHTML='';});
   assert.equal(await tekst(),false,'scherm zonder tekst: niet ingrijpen');
   await p.close();
+  // De WebView tekent na het eerste beeld van een schermwissel niets meer (nagebootst: de klok van animaties staat stil):
+  // het scherm is dan nooit leeg, en na SCHERM_KLAAR_MS of als Android opnieuw laat tekenen helemaal zichtbaar.
+  const q=await browser.newPage({viewport:{width:390,height:844},colorScheme});q.on('pageerror',e=>errors.push(e.message));
+  await q.goto('file://'+path.join(__dirname,'ui','index.html'));await q.waitForTimeout(700);
+  assert.match(await q.evaluate(standJs),/^dekking 100%, infaden klaar, pagina zichtbaar$/,'gewoon opgestart: niets bleef hangen');
+  const cdp=await q.context().newCDPSession(q);await cdp.send('Animation.enable');await cdp.send('Animation.setPlaybackRate',{playbackRate:0});
+  const dekking=()=>q.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('.screen.on')).opacity));
+  for(const scherm of ['podcasts','notes']){
+   const begin=await q.evaluate(s=>{show(s);return new Promise(r=>requestAnimationFrame(()=>r(parseFloat(getComputedStyle(document.querySelector('.screen.on')).opacity))));},scherm);
+   assert.ok(begin>=.3&&begin<1,scherm+': het eerste beeld is te zien ('+begin+')');
+   const stand=await q.evaluate(standJs);assert.match(stand,VORM);
+   if(scherm==='podcasts'){await q.waitForTimeout(700);assert.match(await q.evaluate(standJs),/infaden klaar/,'er kwamen beelden: niet blijven hangen');assert.equal(await dekking(),1,'na een halve tel sowieso helemaal zichtbaar');}
+   else{await q.evaluate(()=>onWeergaveTerug(''));assert.equal(await dekking(),1,'opnieuw tekenen maakt het infaden af');}
+   assert.match(await q.evaluate(standJs),/^dekking 100%/);
+  }
+  // De pagina was alleen even druk (langer dan de wachttijd): er komt daarna gewoon beeld, dus niet blijven hangen
+  await q.evaluate(()=>{show('home');const t=Date.now();while(Date.now()-t<600);});await q.waitForTimeout(700);
+  assert.match(await q.evaluate(standJs),/infaden klaar/);
+  // Helemaal geen beelden meer (requestAnimationFrame komt niet terug): dat staat in de stand voor het logboek
+  await q.evaluate(()=>{window.requestAnimationFrame=()=>0;show('podcasts');});await q.waitForTimeout(700);
+  assert.match(await q.evaluate(standJs),/^dekking 100%, infaden hing, pagina zichtbaar$/);
+  await q.close();
  }
  await browser.close();
  console.log('errors',errors);

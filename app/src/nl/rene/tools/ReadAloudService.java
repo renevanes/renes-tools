@@ -71,6 +71,6 @@ public class ReadAloudService extends Service {
         else if("pause".equals(action)||"resume".equals(action))ReadAloud.pauseNotification(id,"pause".equals(action));
         return START_NOT_STICKY;
     }}
-    @Override public void onDestroy(){synchronized(ReadAloud.LOCK){String id=request;request="";if(!id.isEmpty())ReadAloud.stop(null,id);if(session!=null){try{session.setActive(false);session.release();}catch(Throwable ignored){ }session=null;}if(live.get()==this)live.clear();try{stopForeground(STOP_FOREGROUND_REMOVE);}catch(Throwable ignored){ }}super.onDestroy();}
+    @Override public void onDestroy(){Afsluiting.loopt(this,false);synchronized(ReadAloud.LOCK){String id=request;request="";if(!id.isEmpty())ReadAloud.stop(null,id);if(session!=null){try{session.setActive(false);session.release();}catch(Throwable ignored){ }session=null;}if(live.get()==this)live.clear();try{stopForeground(STOP_FOREGROUND_REMOVE);}catch(Throwable ignored){ }}super.onDestroy();}
     @Override public IBinder onBind(Intent intent){return null;}
 }

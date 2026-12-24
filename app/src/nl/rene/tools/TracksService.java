@@ -122,6 +122,7 @@ public class TracksService extends Service implements LocationListener {
                 startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
             else
                 startForeground(NOTIF_ID, Taal.n(this, n));
+            Afsluiting.loopt(this, true);
         } catch (Exception e) {
             running = false;
             Tracks.prefs(this).edit().putString("error", "Starten van de opname lukt niet").remove("trip").apply();
@@ -262,6 +263,7 @@ public class TracksService extends Service implements LocationListener {
 
     @Override
     public void onDestroy() {
+        Afsluiting.loopt(this, false);
         if (running) { running = false; try { lm.removeUpdates(this); } catch (Exception ignored) { } }
         h.removeCallbacksAndMessages(null);
         if (writer != null) { try { writer.close(); } catch (Exception ignored) { } }

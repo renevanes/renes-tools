@@ -10,7 +10,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
-import android.os.PowerManager;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
 
@@ -248,8 +247,7 @@ final class SelfTest {
     /** Oppo/ColorOS stopt achtergrondtaken agressief; zonder uitzondering kunnen nachtelijke backups wegvallen. */
     static JSONObject battery(Context c) {
         String name = "Batterijbeperking";
-        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
-        boolean free = pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+        boolean free = Care.batteryProblem(c) == null; // ook als de telefoon het achtergrondgebruik zelf beperkt
         return free ? item("battery", name, "ok", "De app mag op de achtergrond werken (nachtelijke backups, wekker).", null)
                 : item("battery", name, "warn", "Android kan de nachtelijke backup en het uitschrijven stoppen om stroom te besparen. Op een Oppo ook: Instellingen → Batterij → app → Achtergrondactiviteit toestaan.", "battery");
     }

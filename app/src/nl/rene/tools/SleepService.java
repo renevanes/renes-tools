@@ -552,6 +552,7 @@ public final class SleepService extends Service {
     }
 
     @Override public void onDestroy() {
+        Afsluiting.loopt(this, false);
         destroyed = true; stop = true; directStop = true; SleepTalk.stopNow();
         Transcribe.stopOwnedBy(direct);
         kickDirect();

@@ -6,6 +6,7 @@ const po = SOLO || Android.pendingOpen(); if (po) openTool(po); // losse app: me
 // Nieuwe installatie: eerst aanbieden om je gegevens terug te zetten; net teruggezet: het lijstje van wat opnieuw moet
 if (!SOLO && po !== 'herstel') { const hs = hsState(); if (hs.pending || hs.after) show('herstel'); }
 if (!SOLO && stJson(Android.lockState()).locked) showLock();
+schermKlaarStraks(); // ook het eerste scherm (zonder show) blijft nooit hangen in het infaden
 uiWachtAuto(); // vanaf nu krijgt elke regel die zegt dat de app bezig is vanzelf een laadanimatie
 // Pas nu mag de app zichtbaar worden (met app-slot staat het slotscherm er dan al; geen flits van het startscherm)
 setTimeout(() => { try { if (typeof Android.uiReady === 'function') Android.uiReady(); } catch(e){} }, 0); // (geen requestAnimationFrame: die loopt niet in een verborgen WebView)
