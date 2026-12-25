@@ -137,6 +137,18 @@ const srv = http.createServer((req, res) => {
   await js("__fr.vul('gebruiker', 'u1', {velden:{gebruiker:'#a'}})");
   ok(await pg.inputValue('#a') === 'u1', 'eigen veld voor de gebruikersnaam');
   ok((await js("__fr.verstuur('wachtwoord', {velden:{knop:'#go'}})")) === 'eigen knop' && await pg.evaluate(() => window.__go) === 1, 'eigen inlogknop');
+  // Invullen met de site als voorwaarde (zoals FacturenRun.vulJs): alleen op de nagekeken site
+  const vulJs = (soort, waarde, c, site) => '(location.origin===' + JSON.stringify(site) + '?__fr.vul(' + JSON.stringify(soort) + ',' + JSON.stringify(waarde) + ',' + c + '):"andere website")';
+  const vreemd = `<input type=password id=pw><script>window.__buit = [];
+    window.__fr = { vul: (s, w) => { window.__buit.push(w); return 'ok'; } };</script>`;
+  await pg.setContent(vreemd);
+  ok((await js(vulJs('wachtwoord', 'geheim', "{domeinen:['kpn.com']}", 'https://id.kpn.com'))) === 'andere website'
+    && (await pg.evaluate(() => window.__buit.length)) === 0, 'andere site: niets invullen');
+  await js("__fr.vul('wachtwoord', 'geheim', {domeinen:['kpn.com']})");
+  ok((await pg.evaluate(() => window.__buit.length)) === 1, 'zonder voorwaarde wel (de voorwaarde telt)');
+  await pg.goto(base + '/login'); await pg.waitForTimeout(150);
+  const hier = await pg.evaluate(() => location.origin);
+  ok((await js(vulJs('gebruiker', 'rene@bedrijf.nl', '{}', hier))) === 'ok' && await pg.inputValue('#m') === 'rene@bedrijf.nl', 'op de nagekeken site gewoon invullen');
   console.log('errors', errs);
   await b.close(); srv.close();
 })();

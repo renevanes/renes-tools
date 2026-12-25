@@ -264,12 +264,39 @@ final class FacturenRun {
      * Vlak voor het invullen: staat de WebView (niet wat de pagina zelf zegt) nog op een eigen domein van de leverancier,
      * met https? Zo niet, dan niets invullen (een pagina kan zich anders voordoen, en de sms-code komt soms minuten later).
      */
-    private boolean hierVeilig() {
+    private String hierVeilig() {
         String u = null;
         try { u = wv == null ? null : wv.getUrl(); } catch (Throwable ignored) { }
-        if (Facturen.eigenSite(u, domeinen)) return true;
+        if (Facturen.eigenSite(u, domeinen)) return u;
         handmatigOf("De pagina staat niet (meer) op " + android.text.TextUtils.join(" of ", domeinen) + " (" + NetAdres.host(u == null ? "" : u) + "): daar vult de app niets in", "inloggen: ander domein");
-        return false;
+        return null;
+    }
+
+    /** Wat de robot zegt als hij niet invult omdat de pagina niet (meer) op het nagekeken adres staat. */
+    static final String ANDERE = "andere website";
+
+    /** De origin (https://naam[:poort]) van een adres zoals de WebView het geeft, zonder gebruikersnaam; null als het geen https is. */
+    private static final java.util.regex.Pattern HERKOMST = java.util.regex.Pattern.compile("(?i)^https://(?:[^/?#@\\\\]*@)?([^/?#@\\\\]+)");
+    static String herkomst(String url) {
+        java.util.regex.Matcher m = url == null ? null : HERKOMST.matcher(url.trim());
+        return m != null && m.find() ? "https://" + m.group(1).toLowerCase(java.util.Locale.ROOT) : null;
+    }
+
+    /**
+     * Een veld invullen, alleen als de pagina in dezelfde stap nog op de site staat die {@link #hierVeilig} net nakeek
+     * (de pagina kan intussen ergens anders zijn). Zonder bekende site: niets invullen.
+     */
+    /** Het invullen werd geweigerd (andere site): melden zoals bij een ander domein, niet als een verkeerd wachtwoord. */
+    private void naVullen(String r, String soort) {
+        if (fase == KLAAR) return;
+        if (ANDERE.equals(r)) handmatigOf("De pagina staat niet (meer) op " + android.text.TextUtils.join(" of ", domeinen) + ": daar vult de app niets in", "inloggen: ander domein");
+        else js("__fr.verstuur('" + soort + "'," + cfgJs + ")", null);
+    }
+
+    static String vulJs(String soort, String waarde, String cfgJs, String url) {
+        String h = herkomst(url);
+        if (h == null) return JSONObject.quote(ANDERE);
+        return "(location.origin===" + JSONObject.quote(h) + "?__fr.vul(" + JSONObject.quote(soort) + "," + JSONObject.quote(waarde) + "," + cfgJs + "):" + JSONObject.quote(ANDERE) + ")";
     }
 
     private void inlog(JSONObject st) {
@@ -299,8 +326,9 @@ final class FacturenRun {
                         codeBezig = false; codePogingen++; codeSinds = System.currentTimeMillis();
                         if (fase == KLAAR) return;
                         voortgang = "Code invullen…";
-                        if (!hierVeilig()) return;
-                        js("__fr.vul('code'," + JSONObject.quote(cd) + "," + cfgJs + ")", r -> js("__fr.verstuur('code'," + cfgJs + ")", null));
+                        String hier = hierVeilig();
+                        if (hier == null) return;
+                        js(vulJs("code", cd, cfgJs, hier), r -> naVullen(r, "code"));
                         wachtTot = System.currentTimeMillis() + 5000;
                     });
                 } catch (Throwable e) {
@@ -315,9 +343,10 @@ final class FacturenRun {
             if (handmatig) return;
             if (wachtwoord == null || wachtwoord.isEmpty()) { handmatigOf("Er is geen wachtwoord ingevuld", "inloggen: geen wachtwoord"); return; }
             if (pwPogingen >= 2) { einde(fout(fout.isEmpty() ? "Inloggen lukt niet: controleer je gebruikersnaam en wachtwoord, of kijk mee wat de website vraagt" : "De website zegt: " + fout, true, "inloggen: geweigerd")); return; }
-            if (!hierVeilig()) return;
-            if (user && st.optBoolean("userLeeg") && !gebruiker.isEmpty()) js("__fr.vul('gebruiker'," + JSONObject.quote(gebruiker) + "," + cfgJs + ")", null);
-            js("__fr.vul('wachtwoord'," + JSONObject.quote(wachtwoord) + "," + cfgJs + ")", r -> js("__fr.verstuur('wachtwoord'," + cfgJs + ")", null));
+            String hier = hierVeilig();
+            if (hier == null) return;
+            if (user && st.optBoolean("userLeeg") && !gebruiker.isEmpty()) js(vulJs("gebruiker", gebruiker, cfgJs, hier), null);
+            js(vulJs("wachtwoord", wachtwoord, cfgJs, hier), r -> naVullen(r, "wachtwoord"));
             codeSinds = nu; pwPogingen++;
             voortgang = "Inloggen…";
             wachtTot = nu + 6000;
@@ -328,8 +357,9 @@ final class FacturenRun {
             if (handmatig) return;
             if (gebruiker.isEmpty()) { handmatigOf("Er is geen gebruikersnaam ingevuld", "inloggen: geen gebruikersnaam"); return; }
             if (userPogingen >= 3) { einde(fout(fout.isEmpty() ? "De website accepteert de gebruikersnaam niet" : "De website zegt: " + fout, true, "inloggen: gebruikersnaam geweigerd")); return; }
-            if (!hierVeilig()) return;
-            if (st.optBoolean("userLeeg")) js("__fr.vul('gebruiker'," + JSONObject.quote(gebruiker) + "," + cfgJs + ")", r -> js("__fr.verstuur('gebruiker'," + cfgJs + ")", null));
+            String hier = hierVeilig();
+            if (hier == null) return;
+            if (st.optBoolean("userLeeg")) js(vulJs("gebruiker", gebruiker, cfgJs, hier), r -> naVullen(r, "gebruiker"));
             else js("__fr.verstuur('gebruiker'," + cfgJs + ")", null);
             userPogingen++;
             voortgang = "Gebruikersnaam invullen…";

@@ -63,14 +63,19 @@ final class NetAdres {
     /** Een https-adres naar een openbare site (zonder inloggegevens in het adres). */
     static boolean httpsOpenbaar(String u) {
         if (u == null || u.length() > 2000 || !u.regionMatches(true, 0, "https://", 0, 8)) return false;
+        // een backslash vóór het pad: Chromium leest daar het einde van de naam, Java niet (dan nooit hetzelfde adres)
+        int eind = 8;
+        while (eind < u.length() && "/?#".indexOf(u.charAt(eind)) < 0) eind++;
+        if (u.substring(8, eind).indexOf('\\') >= 0) return false;
         try { java.net.URL x = new java.net.URL(u); return openbaar(x.getHost()) && x.getUserInfo() == null; }
         catch (Exception e) { return false; }
     }
 
-    /** De hostnaam van een adres, in kleine letters, zonder gebruikersnaam, poort of punt aan het eind ("" als er geen is). */
+    /** De hostnaam van een adres, in kleine letters, zonder gebruikersnaam, poort of punt aan het eind ("" als er geen is).
+     *  Een backslash sluit de naam af, zoals de WebView (Chromium) een http(s)-adres leest; de aanroepers geven http(s). */
     static String host(String url) {
         if (url == null) return "";
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^[a-z][a-z0-9+.-]*://(?:[^/@?#]*@)?([^/:?#]+)").matcher(url.trim());
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^[a-z][a-z0-9+.-]*://(?:[^/@?#\\\\]*@)?([^/:?#\\\\]+)").matcher(url.trim());
         return m.find() ? m.group(1).toLowerCase(java.util.Locale.ROOT).replaceAll("\\.$", "") : "";
     }
 }

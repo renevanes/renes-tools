@@ -144,6 +144,20 @@ public class FacturenTest {
         check(!Facturen.eigenSite("https://kpn.com.aanvaller.nl/login", "kpn.com") && !Facturen.eigenSite("https://nepkpn.com/", "kpn.com"), "lijkt op kpn.com maar is het niet");
         check(!Facturen.eigenSite("https://kpn.com@aanvaller.nl/", "kpn.com"), "gebruikersnaam-truc in het adres");
         check(NetAdres.host("https://user@ID.KPN.com:443/a").equals("id.kpn.com") && NetAdres.host("javascript:x").isEmpty(), "host lezen");
+        // Een backslash sluit de naam af, zoals in de WebView: de controle leest dezelfde site als de WebView laadt
+        check(NetAdres.host("https://andere.nl\\@id.kpn.com/").equals("andere.nl") && !Facturen.eigenSite("https://andere.nl\\@id.kpn.com/", "kpn.com")
+                && NetAdres.host("https://andere.nl\\.kpn.com/").equals("andere.nl"), "backslash in het adres: de naam ervoor telt");
+        check(!NetAdres.httpsOpenbaar("https://andere.nl\\.aireport.nl/") && !Nieuws.siteMag("*.aireport.nl aireport.nl", "https://andere.nl\\.www.aireport.nl/")
+                && NetAdres.httpsOpenbaar("https://www.aireport.nl/a\\b") && Nieuws.siteMag("aireport.nl", "https://www.aireport.nl/p/x"), "backslash vóór het pad: geen toegestane site");
+        // Invullen alleen op de site die Java net nakeek (in dezelfde stap, met location.origin)
+        String vj = FacturenRun.vulJs("wachtwoord", "ge'heim\"</script>", "{}", "https://id.kpn.com/login?x=1#a");
+        String vjs = vj.replace("\\/", "/"); // org.json mag / als \/ schrijven (in JavaScript dezelfde tekst)
+        check(vjs.startsWith("(location.origin===\"https://id.kpn.com\"?__fr.vul(\"wachtwoord\",") && vjs.endsWith(":\"andere website\")")
+                && vj.contains("<\\/script>") && !vj.contains("</"), "invullen met de site als voorwaarde: " + vj);
+        check(FacturenRun.herkomst("https://Rene@ID.KPN.com:8443/x").equals("https://id.kpn.com:8443") && FacturenRun.herkomst("http://id.kpn.com/") == null
+                && FacturenRun.vulJs("code", "1", "{}", null).equals("\"andere website\"") && FacturenRun.vulJs("code", "1", "{}", "about:blank").equals("\"andere website\""), "site van een adres");
+        String bronRun = new String(Files.readAllBytes(Paths.get("app/src/nl/rene/tools/FacturenRun.java")), StandardCharsets.UTF_8);
+        check(bronRun.split("__fr\\.vul\\(", -1).length == 2, "FacturenRun vult alleen via vulJs in");
         check(Facturen.uniekeNaam("KPN Zakelijk Factuur 2026-10.pdf") && Facturen.uniekeNaam("F-123-45.pdf") && !Facturen.uniekeNaam("KPN Zakelijk factuur.pdf") && !Facturen.uniekeNaam("KPN factuur 0123abcd.pdf"), "naam die één factuur aanwijst");
 
         // ---------- PDF herkennen ----------

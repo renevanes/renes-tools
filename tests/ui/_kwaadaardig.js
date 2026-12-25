@@ -6,6 +6,7 @@
 // zijn gegevens veranderen niet: alleen tests met dit init-script zien het.
 // De test faalt als er iets uitgevoerd wordt (window.__xss of een alert), als er een .xss-merk-element in de pagina staat,
 // als een attribuut een javascript:-adres heeft, of als tekst van buiten als code in een on…-handler staat.
+// Ook gevuld (anders leeg in de testbrug): Toiletten, WhatsApp-chats, Facturen-leveranciers, een e-boek en de documentlezer.
 // Bekende grenzen: gegevens uit store/localStorage (bijv. na terugzetten), de URL-hash en het klembord worden niet
 // kwaadaardig gemaakt; shadow DOM en iframes worden niet doorzocht (de app gebruikt ze niet). De app gebruikt geen
 // alert/confirm/prompt: komt dat er ooit, dan faalt de test bij een aangetikte rij (zo bedoeld).
@@ -205,6 +206,9 @@ async function kwaadSchermen(b, taal, deel = '1/1') {
       A._erTexts.kwboek = ['Tekst van het eerste hoofdstuk.', 'Tekst van het tweede hoofdstuk.'];
     } catch (e) { }
   });
+  // Documentlezer: in het Nederlands een mail (afzender, onderwerp, tekst) met het verslag als bijlage (aantikken opent het:
+  // links en beelden), in het Engels een document met opmaak (kleuren, groottes en achtergronden uit het bestand)
+  await pg.evaluate(t => { try { const A = Android; if (t === 'en') A._dlOpen('Nieuwsbrief.docx', false); else { A._dlOpen('Verslag.docx', false); A._dlOpen('Brief.eml', true); } } catch (e) { } }, taal);
   r.zelftest = await kwaadZelftest(pg);
   r.ids = await pg.evaluate(() => [...document.querySelectorAll('section.screen')].map(s => s.id.slice(2)));
   const kandidaten = id => pg.evaluate(([id, sel]) => {
