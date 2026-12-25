@@ -334,8 +334,10 @@ echo "== installeren"
 # shellcheck source=tests/telefoon/installeer.sh
 source "$(dirname "$ZELF")/installeer.sh"
 if ! installeer_apk -r -g "$APK" > "$UIT/install.txt" 2>&1; then
-  # -g (alle rechten) niet nodig voor deze test; zonder proberen als het oude Android het weigert
-  installeer_apk -r "$APK" >> "$UIT/install.txt" 2>&1 || { meld installeren "$(cat "$UIT/install.txt")"; exit 1; }
+  # -g (alle rechten) niet nodig voor deze test; zonder proberen als Android het weigert (bij een hang niet nog eens)
+  if ! grep -q 'Failure \[' "$UIT/install.txt" || ! installeer_apk -r "$APK" >> "$UIT/install.txt" 2>&1; then
+    meld installeren "$(cat "$UIT/install.txt")"; exit 1
+  fi
 fi
 adb logcat -c 2>/dev/null || true
 

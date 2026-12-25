@@ -214,7 +214,7 @@ function pakRender(){
   // Nu nakijken staat in het menu ⋯ (schermcheck 25-12-2026: Tools kijkt vanzelf; de grote knop duwde het verloop
   // naar beneden). Wachten blijft zichtbaar.
   const bezig = $('#pak-bezig');
-  if (pa.bezig) { bezig.hidden = false; uiWachtTekst(bezig, t('Bezig met nakijken…')); } else { bezig.hidden = true; bezig.textContent = ''; }
+  if (pa.bezig) { bezig.hidden = false; uiWachtTekst(bezig, t('Bezig met nakijken…')); } else { uiWachtTekst(bezig, ''); bezig.hidden = true; }
   // het verloop: nieuwste eerst; de woorden van de vervoerder zijn gegevens
   const ol = $('#pak-lijn'), lijst = (s && s.gebeurtenissen) || [];
   ol.innerHTML = '';

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 # Gedeeld door de telefoonscripts (`source tests/telefoon/installeer.sh`): een APK installeren met een eindtijd en
 # herkansingen. `adb install` bleef in de emulator soms hangen zonder fout, vooral op API 24 vlak na het opstarten
 # (20, 21 en 23-12-2026: de Play-taak hing 68 minuten in de eerste of tweede `adb install` tot de limiet van 70
@@ -10,9 +10,9 @@
 
 # Wacht tot de pakketbeheerder van Android antwoordt: sys.boot_completed staat soms al op 1 terwijl `pm` nog niet klaar is.
 pakketbeheer_klaar() {
-  local i
-  for i in $(seq 1 30); do
-    if timeout 20 adb shell pm path android 2>/dev/null | grep -q '^package:'; then return 0; fi
+  local _
+  for _ in $(seq 1 30); do
+    if timeout -k 5 20 adb shell pm path android 2>/dev/null | grep -q '^package:'; then return 0; fi
     sleep 2
   done
   echo 'pakketbeheer van Android antwoordt nog niet; toch proberen'
@@ -27,7 +27,7 @@ installeer_apk() {
     local extra=()
     [ "$poging" -ge 3 ] && extra=(--no-streaming)
     local code=0
-    uit=$(timeout "$eind" adb install "${opties[@]}" "${extra[@]}" "$apk" 2>&1) || code=$?
+    uit=$(timeout -k 15 "$eind" adb install "${opties[@]}" "${extra[@]}" "$apk" 2>&1) || code=$?
     echo "$uit"
     if grep -q '^Success' <<<"$uit"; then return 0; fi
     # Een echte weigering van Android (bijv. een optie die een oude versie niet kent) komt bij nog eens niet anders uit.
@@ -35,12 +35,12 @@ installeer_apk() {
     [ "$poging" -ge "$pogingen" ] && break
     echo "adb install hing of faalde (poging $poging van $pogingen): opnieuw"
     if [ "$poging" -ge 2 ]; then
-      timeout 20 adb kill-server || true
-      timeout 20 adb start-server || true
+      timeout -k 5 20 adb kill-server || true
+      timeout -k 5 20 adb start-server || true
     else
-      timeout 20 adb reconnect || true
+      timeout -k 5 20 adb reconnect || true
     fi
-    timeout 120 adb wait-for-device || true
+    timeout -k 5 120 adb wait-for-device || true
     pakketbeheer_klaar
   done
   echo "Installeren lukt niet (adb hing of faalde): $apk"

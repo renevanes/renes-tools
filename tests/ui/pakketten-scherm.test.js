@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
     const knop = pg.locator('#sheet .sheet-box button', { hasText: en ? 'Check now' : 'Nu nakijken' });
     ok(await knop.count() === 1, s + 'Nu nakijken staat in het menu ⋯');
     await pg.evaluate(() => { Android._pa.traag = 400; }); await knop.click(); await pg.waitForTimeout(80);
-    ok(await pg.evaluate(() => !$('#pak-bezig').hidden && $('#pak-bezig').classList.length >= 0 && /nakijken|Checking/.test($('#pak-bezig').textContent)), s + 'tijdens nakijken een zichtbare wachtregel');
+    ok(await pg.evaluate(() => !$('#pak-bezig').hidden && $('#pak-bezig').classList.contains('wacht') && /nakijken|Checking/.test($('#pak-bezig').textContent)), s + 'tijdens nakijken een zichtbare wachtregel');
     ok(await pg.evaluate(() => Android._pa.calls.some(c => c[0] === 'bijwerken' && c[1] === 'p1')), s + 'nakijken gaat naar Java voor dit pakket');
     await pg.waitForTimeout(600);
     ok(await pg.evaluate(() => $('#pak-bezig').hidden), s + 'daarna is de wachtregel weg');
