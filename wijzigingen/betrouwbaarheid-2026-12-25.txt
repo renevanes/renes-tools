@@ -1,1 +1,0 @@
-Pakketten: je pakketten staan nu meteen bovenaan; de uitleg over wat er naar de vervoerder gaat staat bij Pakket toevoegen, en Nu nakijken voor één pakket zit in het menu ⋯ (Tools kijkt ook vanzelf).

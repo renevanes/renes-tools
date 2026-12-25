@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.463",
-  "versionCode": 464,
+  "versionName": "1.464",
+  "versionCode": 465,
   "nativeLevel": 390,
   "web": "index.html",
-  "webSha256": "f74f6f8eeb228dad2b8d9100baf40a4e919eb2cdbda3667797adf4a6ac87a9ae",
+  "webSha256": "453b1b36d32a40cee76ea74f622b555798a485c847caec931edfc835f38a8d79",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "7ad8066b832221cf9b816526c2924d919a139eb6edfcc97c2e6bdea5b8bd0c14",
+  "apkSha256": "0b9926d0d593b7584465797ad62b45c2281785ec61b7972e984b1f23d071d71f",
   "apkBytes": 34755237,
   "changelog": [
+    {
+      "version": "1.464",
+      "date": "2026-12-25",
+      "changes": [
+        "Pakketten: je pakketten staan nu meteen bovenaan; de uitleg over wat er naar de vervoerder gaat staat bij Pakket toevoegen, en Nu nakijken voor één pakket zit in het menu ⋯ (Tools kijkt ook vanzelf)."
+      ]
+    },
     {
       "version": "1.463",
       "date": "2026-12-25",
@@ -168,15 +175,8 @@
       "changes": [
         "Spraakherkenning bijgewerkt naar whisper.cpp v1.9.6 en de lokale AI-motor naar llama.cpp v1.2.0 (nieuwe APK nodig)"
       ]
-    },
-    {
-      "version": "1.444",
-      "date": "2026-12-22",
-      "changes": [
-        "De podcastspeler kun je nu zelf indelen: open de speler en kies ⋯ → Speler indelen (of Podcasts → Instellingen → Speler indelen). Sleep knoppen naar links, rechts of een andere rij, haal ze weg of zet er nieuwe bij (Avondmodus, Vanaf het begin, Delen en meer), verplaats of verberg onderdelen zoals de hoes, en kies grotere knoppen of een voorbeeld zoals Met één hand."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-464-7ad8066b8322.apk",
-  "webSig2": "EYOjxInlFVg+MzyQZ6fwyre6oKKQgtDJlkBHC2d+/hH5jLzyen3oO0wgLBIM6yeLaENn5ZuxIVON+zAdERGlsBq8ivlTdSZKvU+gbE2eIsw7JyITceQJds6L70KrMxtR9A8YG9pYYWotlByV9yV+2eVeQw5ueNf4t5JiDB83ly1AfnZ7dnpgjRaQAUiJWy4ooZuwYjYHvDIgUng7vqRThZFLryEVxDRLc8Ra6SrZJgQZ2dRg6QrKY71ebC+h2Nku6ohT4lvCw+7t4b5bE+p92MO4Xld1Fg1yDNhojEUIzbnogi7CmKBKSfw8d0h0VxJTZYbpxepXFfnZhnTz8/qkWwoDwgYOsvZ3pUyT4KoScHRNeJMJ44qadLXDXkOjJ6y9YkmLLO1gSza/nQdQ8XWFCBuHUcNvZ7ENcXpD+MyPbNNUEh22oYcd9YEHdai5c/l5+xNuNjq41UW6Vcc8DQB8VtR2ZVDEhVCFi5jcQe8D4LTbjkyXdy/zu8ziIgp2A0fT"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-465-0b9926d0d593.apk",
+  "webSig2": "pQXLAgJfkh2VJDprIMWeoVH+XKXhWW4vSrbqD4xBqUcnXtCThqtS+W1kNQGG5N0U+CLhtwLZrzxrJJoVMxhZDLRIYc2hRYjjJk7DUirHwE6WdO12rO+3M23l6NcuElv3ligLF95ccPKfqofzjqPx4TouR/yn64JF++6VgRGd1+jwof9as8du1sm0fGte3C7Rs7vuy5hsgvM0AfA1pEO7r9FdvDlHkOJcFGp2GzcA1qqBZpCg01B98nXzgPQm6FFGt5TWpBhbo+enLNeNnVUFVx5PWpfVjsJst/1lf7oerVsbjLu46qSuDvX0sQqvAna3X5XI+Az5m7GvmtRpH9AjTpyqw1/HM68QTp7cFLcWHnGhBICuCqoGIRM3R3ILUXfN94VMGrUwRfpWjABAEeRH6hUtejvkkcjWs0Bqdcmpvym3Z8vowHipSnHv/9hThoN/e22UKVMtUTza1Js2AQTdLoIPaU7OsTDgEKo/e8+D9770sJlGMeBqgOPnnwXhww8a"
 }
