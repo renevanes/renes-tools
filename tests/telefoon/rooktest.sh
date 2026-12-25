@@ -225,7 +225,7 @@ delen_controle() {
 ALLE_SCHERMEN="gebruik apparaten herstel sleep ai agenda signalen veilig nieuws wc facturen pdf settings \
     ereader podcasts radio spotify vpn car recorder transcripts sms wa tracks history kluis masterdata bank backup \
     checkin betalen cpap loc music notes redial calls contacts auto player pakketten bestanden klembord foto doclezer selftest models \
-    veiligopenen veiligdns bezig agenda-sync bkmap wachtwoordkluis authenticator"
+    veiligopenen veiligdns bezig agenda-sync bkmap wachtwoordkluis authenticator klembord-ww klembord-link"
 DEEL=${ROOK_DEEL:-1/1}
 EERSTE=ja; LAATSTE=ja
 [ "${DEEL%/*}" = 1 ] || EERSTE=nee
@@ -330,11 +330,12 @@ stap() {
 adb shell input keyevent 82 >/dev/null 2>&1 || true   # scherm ontgrendelen
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 echo "== installeren"
-adb install -r -g "$APK" > "$UIT/install.txt" 2>&1 || true
-if ! grep -q Success "$UIT/install.txt"; then
+# Met een eindtijd en herkansingen: adb install bleef in de emulator soms hangen (tests/telefoon/installeer.sh)
+# shellcheck source=tests/telefoon/installeer.sh
+source "$(dirname "$ZELF")/installeer.sh"
+if ! installeer_apk -r -g "$APK" > "$UIT/install.txt" 2>&1; then
   # -g (alle rechten) niet nodig voor deze test; zonder proberen als het oude Android het weigert
-  adb install -r "$APK" >> "$UIT/install.txt" 2>&1 || true
-  grep -q Success "$UIT/install.txt" || { meld installeren "$(cat "$UIT/install.txt")"; exit 1; }
+  installeer_apk -r "$APK" >> "$UIT/install.txt" 2>&1 || { meld installeren "$(cat "$UIT/install.txt")"; exit 1; }
 fi
 adb logcat -c 2>/dev/null || true
 

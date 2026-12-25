@@ -3,9 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source VERSION
-adb install -r "Renes-Tools-v$VERSION_NAME.apk"
-adb install -r build-play/play-test.apk
-adb shell am force-stop nl.rene.tools.play
+# shellcheck source=tests/telefoon/installeer.sh
+source tests/telefoon/installeer.sh
+installeer_apk -r "Renes-Tools-v$VERSION_NAME.apk"
+installeer_apk -r build-play/play-test.apk
+timeout 30 adb shell am force-stop nl.rene.tools.play
 
 # Google APIs-emulators zijn userdebug: herstel oude voorkeuren vóór het starten,
 # zoals na toesteloverdracht. Geen toegang tot een gebruikersapparaat of echte gegevens.

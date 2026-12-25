@@ -125,8 +125,10 @@ const { chromium } = require('playwright');
     ok(/50/.test(await melding()), wie + 'zonder volumeschuif: een melding met het volume');
 
     // De radio houdt zijn vaste indeling
-    await pg.evaluate(() => { piPas({ src: 'radio' }); });
-    ok(zelfde(await pg.$$eval('.pl-ctl > button', x => x.map(e => e.id)), ['pl-back', 'pl-prev', 'pl-pp', 'pl-next', 'pl-fwd']) && await pg.evaluate(() => !!document.querySelector('#pl-opts #pl-golive') && !document.querySelector('#pl-extra').children.length), wie + 'radio: de vaste indeling');
+    // In één evaluate: de speler tekent zich elke seconde opnieuw (plRender met de podcast), en dat kon tussen piPas en
+    // het nakijken vallen (wankel op 22-12-2026, 3×).
+    const radio = await pg.evaluate(() => { piPas({ src: 'radio' }); return { ctl: [...document.querySelectorAll('.pl-ctl > button')].map(e => e.id), live: !!document.querySelector('#pl-opts #pl-golive'), extra: document.querySelector('#pl-extra').children.length }; });
+    ok(zelfde(radio.ctl, ['pl-back', 'pl-prev', 'pl-pp', 'pl-next', 'pl-fwd']) && radio.live && !radio.extra, wie + 'radio: de vaste indeling ' + JSON.stringify(radio));
     await pg.evaluate(() => plRender());
     ok(zelfde(await pg.$$eval('.pl-ctl > button', x => x.map(e => e.id)), ['pl-back', 'pl-pp', 'pl-fwd']), wie + 'daarna weer de eigen indeling');
     await ctx.close();

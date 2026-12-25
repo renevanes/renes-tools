@@ -6,7 +6,6 @@
   </div>
   <main>
     <p class="note" id="pa-oud" hidden>Installeer de nieuwste versie van Tools om Pakketten te gebruiken.</p>
-    <p class="hint">Tools vraagt de stand zelf op bij de vervoerder, met alleen de volgcode (en bij PostNL en GLS je postcode). Er zit geen dienst tussen.</p>
     <p class="note" id="pa-stand" role="status"></p>
     <button class="big" id="pa-toevoeg" type="button" onclick="paNieuw()">Pakket toevoegen</button>
     <div class="card" id="pa-nieuw" hidden>
@@ -29,6 +28,9 @@
       </div>
       <label class="f" for="pa-naam">Naam (mag leeg)</label>
       <input class="aein" id="pa-naam" maxlength="80" autocomplete="off" placeholder="Bijvoorbeeld: schoenen">
+      <!-- Wat de telefoon verlaat: zichtbaar op het moment dat je een pakket gaat volgen (schermcheck 25-12-2026: eerst stond dit
+           boven de lijst en duwde het de pakketten naar beneden) -->
+      <p class="hint" id="pa-priv">Tools vraagt de stand zelf op bij de vervoerder, met alleen de volgcode (en bij PostNL en GLS je postcode). Er zit geen dienst tussen.</p>
       <button class="big" id="pa-volg" type="button" onclick="paVolg()">Volgen</button>
       <button class="big ghost" type="button" onclick="paNieuwDicht()">Annuleren</button>
     </div>
@@ -47,7 +49,7 @@
 </section>
 <section class="screen" id="s-pakket">
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1" id="pak-h1" translate="no">Pakket</h1>
-    <button class="icon-btn" id="pak-menu" onclick="pakMenu()" aria-label="Meer: kopiëren, verplaatsen of verwijderen"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
+    <button class="icon-btn" id="pak-menu" onclick="pakMenu()" aria-label="Meer: nakijken, kopiëren, verplaatsen of verwijderen"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
   <main>
     <div class="card pa-stand">
@@ -55,9 +57,9 @@
       <p class="pa-eta" id="pak-eta" hidden></p>
       <small id="pak-meta"></small>
     </div>
+    <p class="note" id="pak-bezig" role="status" hidden></p>
     <p class="note" id="pak-fout" hidden></p>
     <button class="big" id="pak-web" type="button" onclick="pakWeb()">Bekijk bij de vervoerder</button>
-    <button class="big tonal" id="pak-nu" type="button" onclick="pakNu()">Nu nakijken</button>
     <h2>Verloop</h2>
     <ol class="card pa-lijn" id="pak-lijn"></ol>
     <h2>Gegevens</h2>

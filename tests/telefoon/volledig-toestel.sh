@@ -7,16 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck disable=SC1091
 source VERSION
-installeer() {
-  local apk=$1 poging
-  for poging in 1 2 3; do
-    if timeout 180 adb install -r "$apk"; then return 0; fi
-    [ "$poging" = 3 ] && { echo "Installeren lukt niet (adb hing of faalde): $apk"; exit 1; }
-    echo 'adb install hing of faalde; opnieuw'
-    timeout 20 adb reconnect || true
-    timeout 60 adb wait-for-device || true
-  done
-}
+# shellcheck source=tests/telefoon/installeer.sh
+source tests/telefoon/installeer.sh
+installeer() { installeer_apk -r "$1" || exit 1; }
 installeer "Renes-Tools-v$VERSION_NAME.apk"
 bash tests/telefoon/idcopy-test.sh nl.rene.tools
 bash tests/telefoon/masterdata-test.sh nl.rene.tools

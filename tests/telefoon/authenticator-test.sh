@@ -29,7 +29,9 @@ terug() {
   adb shell wm density reset || true
 }
 trap terug EXIT
-adb install -r "$B/test.apk"
+# shellcheck source=tests/telefoon/installeer.sh
+source tests/telefoon/installeer.sh
+installeer_apk -r "$B/test.apk"
 adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell locksettings set-pin 1234

@@ -53,12 +53,12 @@ const { chromium } = require('playwright');
     await pg.click('#pak-web'); await pg.waitForTimeout(30);
     ok(await pg.evaluate(() => window._open[0] === 'https://www.example.org/volg/JVGL09999999990000000001'), 'Bekijk bij de vervoerder opent het adres van Java');
     await pg.evaluate(() => { Android.openUrl = window._oo; });
-    await pg.click('#pak-nu'); await pg.waitForTimeout(120);
+    await pg.evaluate(() => pakNu()); await pg.waitForTimeout(120); // in het menu ⋯ (pakketten-scherm.test.js)
     ok(await pg.evaluate(() => Android._pa.calls.some(c => c[0] === 'bijwerken' && c[1] === 'p1')), 'Nu nakijken voor dit pakket');
     await pg.fill('#pak-naam', 'Nieuwe schoenen'); await pg.dispatchEvent('#pak-naam', 'change'); await pg.waitForTimeout(50);
-    ok((await pg.textContent('#pak-h1')) === 'Nieuwe schoenen' && await pg.evaluate(() => !pa.bezig && !$('#pak-nu').disabled), 'naam wijzigen (blijft niet op bezig staan)');
+    ok((await pg.textContent('#pak-h1')) === 'Nieuwe schoenen' && await pg.evaluate(() => !pa.bezig && $('#pak-bezig').hidden), 'naam wijzigen (blijft niet op bezig staan)');
     await pg.fill('#pak-pc', ''); await pg.dispatchEvent('#pak-pc', 'change'); await pg.waitForTimeout(80);
-    ok(await pg.evaluate(() => !pa.bezig && !$('#pak-nu').disabled), 'dezelfde postcode: niet bezig');
+    ok(await pg.evaluate(() => !pa.bezig && $('#pak-bezig').hidden), 'dezelfde postcode: niet bezig');
     await pg.fill('#pak-pc', 'abc'); await pg.dispatchEvent('#pak-pc', 'change'); await pg.waitForTimeout(50);
     ok(/geen postcode/.test(await pg.textContent('#toast')), 'een verkeerde postcode wordt geweigerd');
     await pg.evaluate(() => pakMenu()); await pg.waitForTimeout(80);

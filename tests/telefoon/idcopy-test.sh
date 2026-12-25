@@ -19,7 +19,9 @@ java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "
 "$BT/zipalign" -f 4 "$B/unsigned.apk" "$B/aligned.apk"
 "$BT/apksigner" sign --ks keys/release.p12 --ks-key-alias release --ks-pass file:keys/keystore.pass --out "$B/test.apk" "$B/aligned.apk"
 if [ "${ID_COPY_BUILD_ONLY:-0}" = 1 ]; then exit 0; fi
-adb install -r "$B/test.apk"
+# shellcheck source=tests/telefoon/installeer.sh
+source tests/telefoon/installeer.sh
+installeer_apk -r "$B/test.apk"
 adb shell am instrument -w "$PLAY_TARGET.idcopytest/nl.rene.tools.test.IdCopyDeviceTest" | tee "$B/result.txt"
 grep -q 'idcopy=ok' "$B/result.txt"
 echo 'ID-kopie: pixels, tekstlaag, EXIF, rotatie en bronwissen gecontroleerd'

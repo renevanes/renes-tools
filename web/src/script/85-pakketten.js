@@ -211,9 +211,10 @@ function pakRender(){
     + (!z.volgt && !paKlaar(z) && !z.postcodeNodig ? ' · ' + t('Tools kijkt niet meer vanzelf') : '')));
   const fout = $('#pak-fout'); fout.hidden = !z.fout; fout.textContent = z.fout ? t('Nakijken lukte niet: {reden}', { reden: z.fout }) : '';
   $('#pak-web').hidden = !/^https:\/\//.test(z.web || '');
-  const nu = $('#pak-nu');
-  nu.textContent = pa.bezig ? t('Bezig met nakijken…') : t('Nu nakijken');
-  nu.disabled = pa.bezig;
+  // Nu nakijken staat in het menu ⋯ (schermcheck 25-12-2026: Tools kijkt vanzelf; de grote knop duwde het verloop
+  // naar beneden). Wachten blijft zichtbaar.
+  const bezig = $('#pak-bezig');
+  if (pa.bezig) { bezig.hidden = false; uiWachtTekst(bezig, t('Bezig met nakijken…')); } else { bezig.hidden = true; bezig.textContent = ''; }
   // het verloop: nieuwste eerst; de woorden van de vervoerder zijn gegevens
   const ol = $('#pak-lijn'), lijst = (s && s.gebeurtenissen) || [];
   ol.innerHTML = '';
@@ -252,7 +253,9 @@ function pakBewaar(veld){
 }
 function pakMenu(){
   const z = paZending(pa.id); if (!z) return;
-  const acts = [[t('Volgcode kopiëren'), () => { if (Android.pakketKopieer(z.id)) toast(t('Gekopieerd')); }, 'copy']];
+  const acts = [];
+  acts.push([t('Nu nakijken'), () => pakNu(), 'refresh']);
+  acts.push([t('Volgcode kopiëren'), () => { if (Android.pakketKopieer(z.id)) toast(t('Gekopieerd')); }, 'copy']);
   if (z.archief) acts.push([t('Terug naar Onderweg'), () => pakArchief(false), 'repeat']);
   else if (!paKlaar(z)) acts.push([t('Naar Bezorgd'), () => pakArchief(true), 'check']);
   acts.push([t('Verwijderen'), () => pakWeg(), 'trash']);

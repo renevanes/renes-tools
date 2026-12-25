@@ -6,7 +6,8 @@ const { chromium } = require('playwright');
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
-    pg.on('pageerror', e => errs.push(e.message));
+    // Met de plek erbij: "Cannot set properties of null" kwam 14-12 en 22-12 één keer voor en was hier niet na te bootsen
+    pg.on('pageerror', e => errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).map(x => x.trim()).join(' < ')));
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
 
     // ---- Per podcast: via de schuifjes in de kop ----

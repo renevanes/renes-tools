@@ -556,7 +556,9 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   Play-controle loopt alleen een korte lijst toolschermen langs (`ROOK_SCHERMEN`); alle schermen doet de Telefoontest.
   De Telefoontest verdeelt de toolschermen per API-niveau over twee taken (`ROOK_DEEL=1/2` en `2/2`, aaneengesloten
   blokken; keuze van Rene, 18-12-2026): beide installeren en starten de app, deel 1 doet ook Home, PDF en Delen, deel 2
-  de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`.
+  de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`. Een APK installeren in een telefoonscript gaat altijd via `installeer_apk` (`tests/telefoon/installeer.sh`: wacht op
+  de pakketbeheerder, eindtijd per poging, herkansing met een nieuwe adb-server en zonder streamen); een kale `adb install` bleef op
+  API 24 soms hangen tot de taak na 70 minuten afbrak (20, 21 en 23-12-2026).
   De Play-controle heeft per API-niveau twee taken tegelijk: de Play-versie naast de volledige app (`playtest.sh`) en
   de toesteltests van beide apps (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`; 18-12-2026 uit de Play-taak gehaald, zodat beide ±5 min duren).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,
@@ -2549,7 +2551,10 @@ Wens van Rene (02-12-2026). Schermen `s-pakketten`, `s-pakket`, `s-pakketset` (`
 - **Opslag**: `pakketten/pakketten.json` gaat mee in "Alle appgegevens", niet in de Android-backup en niet in de leesbare
   Toolgegevens (postcode, onderwerpen van mails). Stand en verloop van de vervoerder zijn tekst van buiten (`textContent`,
   `translate="no"`); een adres alleen via `Android.openUrl` met het adres dat Java maakte.
-- Tests: `tests/ui/pakketten.test.js`; Java: `PakketTest`.
+- **Indeling** (schermcheck 25-12-2026): bovenaan de stand, Pakket toevoegen en de lijst; wat er naar de vervoerder gaat
+  (`#pa-priv`) staat zichtbaar in de kaart Pakket toevoegen, vóór Volgen. Op één pakket is Bekijk bij de vervoerder de enige
+  grote knop; Nu nakijken zit in het menu ⋯ (`pakMenu`), het wachten staat in `#pak-bezig` (`uiWachtTekst`).
+- Tests: `tests/ui/pakketten.test.js`, `tests/ui/pakketten-scherm.test.js`; Java: `PakketTest`.
 
 ## Veilig openen (een link nakijken en afgeschermd bekijken)
 Wens van Rene (04-12-2026). Scherm `s-veiligopenen` (`86-veilig-openen.js`, prefix `vo`; `VeiligOpenenBridge`), ook als
