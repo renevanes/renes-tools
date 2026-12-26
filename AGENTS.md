@@ -74,6 +74,8 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   een nieuwe wekker, ontvanger of luisteraar kijkt met `Modules.aan(c, "<id>")` (`ModulesTest`). Wat blijft lopen zonder
   taak (een dienst, een VPN) zet de haak van die toepassing zelf uit (`naWissel`, via `Herstel.opnieuwPlannen`):
   Beveiligingscheck uit = de Servercontrole uit (reden `toepassing`), VPN uit = een lopende tunnel van Tools stopt.
+  Opent Rene de losse app van een toepassing die uit staat en annuleert hij de vraag, dan zegt dat venster dat hij uit staat,
+  met Aanzetten (`tpLosUit`): nooit een leeg scherm of het startscherm.
   **Haken** (`ModuleHaak`, veld `haak` in het moduleblad): wekkers, opstarten na een herstart, een andere tijdzone,
   terugzetten en aan/uit gaan in de basis (`AlarmReceiver`, `Herstel`) via de haak van elke toepassing, niet meer met
   een rechtstreekse aanroep. Nieuwe wekker of taak die daar opnieuw gezet moet worden = in de haak van die toepassing

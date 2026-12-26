@@ -80,7 +80,16 @@ function tpOpenUit(n){
 /** Een scherm van een toepassing die uit staat: eerst vragen of hij aan mag. */
 function tpAanVraag(id, naDan){
   if (!TP_MOD[id]) return;
-  askConfirm(t('{naam} staat uit', { naam: tpNaam(id) }), t('Deze toepassing staat uit (Instellingen → Toepassingen). Wil je hem aanzetten?'), t('Aanzetten'), () => tpZet(id, true, naDan));
+  askConfirm(t('{naam} staat uit', { naam: tpNaam(id) }), t('Deze toepassing staat uit (Instellingen → Toepassingen). Wil je hem aanzetten?'), t('Aanzetten'), () => tpZet(id, true, naDan),
+    () => { if (naDan) tpLosUit(id, naDan); });
+}
+/** Losse app van een toepassing die uit staat, en Rene zet hem niet aan: er is geen startscherm om op terug te vallen, dus dat zeggen. */
+function tpLosUit(id, naDan){
+  if (typeof SOLO === 'undefined' || !SOLO || current !== 'home' || document.getElementById('tp-los')) return;
+  const el = document.createElement('main'); el.id = 'tp-los';
+  el.innerHTML = '<div class="empty">' + uiIcon('info') + '<p>' + esc(t('{naam} staat uit', { naam: tpNaam(id) })) + '</p><button class="big tonal" type="button">' + esc(t('Aanzetten')) + '</button></div>';
+  el.querySelector('button').addEventListener('click', () => { el.remove(); tpZet(id, true, naDan); });
+  document.body.appendChild(el);
 }
 /** Tegels, rijen en knoppen naar een toepassing die uit staat verbergen; de rest weer tonen. */
 function tpToepassen(){

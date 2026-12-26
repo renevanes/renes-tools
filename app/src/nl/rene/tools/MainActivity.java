@@ -557,8 +557,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
      */
     static final long START_VANGNET_MS = 15_000L;
     private void startVangnet(int ronde) {
-        if (uiReady || web == null || isFinishing() || ronde != webRonde) return; // een nieuwere keer laden heeft zijn eigen vangnet
-        App.log(this, "WEERGAVE", "pagina meldde zich niet na " + START_VANGNET_MS / 1000 + " s: afdeklaag weg" + (isSolo() ? " (losse app)" : ""));
+        if (uiReady || web == null || isFinishing() || isDestroyed() || ronde != webRonde) return; // een nieuwere keer laden heeft zijn eigen vangnet
+        if (cover != null && cover.getVisibility() == View.VISIBLE) App.log(this, "WEERGAVE", "pagina meldde zich niet na " + START_VANGNET_MS / 1000 + " s: afdeklaag weg" + (isSolo() ? " (losse app)" : ""));
         showUi();
     }
 
@@ -1026,10 +1026,14 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     /** Niet vaker het venster opnieuw opbouwen dan zo (geen lus als het telkens leeg blijft), per losse app en de app zelf. */
     static final long LEEG_HERBOUW_PAUZE_MS = 10 * 60_000L;
     private static final java.util.HashMap<String, Long> LEEG_HERBOUWD = new java.util.HashMap<>();
-    /** Toont de pagina zichtbare tekst (het open scherm of de grote speler), en geen video of camerabeeld? */
+    /**
+     * Toont de pagina zichtbare tekst (het open scherm of de grote speler), en geen video of camerabeeld? Een scherm dat niet
+     * getekend wordt (het startscherm in een losse app) telt niet: innerText geeft dan toch tekst.
+     */
     static final String LEEG_TEKST_JS = "(function(){try{var p=document.getElementById('player');"
             + "var el=(p&&p.classList.contains('on'))?p:document.querySelector('.screen.on');if(!el)return false;"
             + "var v=document.querySelectorAll('video');for(var i=0;i<v.length;i++)if(v[i].offsetParent!==null)return false;"
+            + "if(!el.getClientRects().length)return false;"
             + "return (el.innerText||'').trim().length>20;}catch(e){return false}})()";
 
     /**

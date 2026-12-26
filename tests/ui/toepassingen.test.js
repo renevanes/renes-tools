@@ -56,5 +56,15 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.isVisible('#tp-oud'),true);assert.equal(await p.isVisible('#tp-lijst'),false);
   await p.evaluate(()=>{Android.modulesZet=window._mz;tpRender();});assert.equal(await p.isVisible('#tp-oud'),false);
   await p.close();
+  // De losse app van een toepassing die uit staat: nooit het startscherm; niet aanzetten = zeggen dat hij uit staat, met Aanzetten
+  const q=await b.newPage({viewport:{width:390,height:844},colorScheme});q.on('pageerror',e=>errors.push(e.message));
+  await q.addInitScript(()=>{window.__testSolo='podcasts';let a;Object.defineProperty(window,'Android',{configurable:true,get:()=>a,set:v=>{a=v;a._modulesUit=['podcasts'];}});});
+  await q.goto('file://'+path.join(__dirname,'ui','index.html'));await q.waitForTimeout(300);
+  assert.match(await q.textContent('#modal'),/Podcasts staat uit/);await q.evaluate(()=>closeModal(null));
+  assert.equal(await q.isVisible('#s-home'),false,'geen startscherm');assert.equal(await q.isVisible('#tp-los'),true);
+  assert.match(await q.textContent('#tp-los'),/Podcasts staat uit/);
+  await q.screenshot({path:path.join(__dirname,'shots','losse-app-uit-'+colorScheme+'.png')});
+  await q.click('#tp-los button');assert.equal(await q.evaluate(()=>current),'podcasts');assert.equal(await q.locator('#tp-los').count(),0);assert.equal(await q.isVisible('#s-podcasts'),true);
+  await q.close();
 }
 await b.close();console.log('errors',JSON.stringify(errors));if(errors.length)process.exit(1);})().catch(e=>{console.error(e);process.exit(1);});
