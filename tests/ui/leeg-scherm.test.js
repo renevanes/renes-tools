@@ -32,6 +32,14 @@ const VORM=/^dekking \d{1,3}%, infaden (hing|klaar), pagina (zichtbaar|verborgen
   await p.evaluate(()=>{const v=document.createElement('video');v.id='t-vid';v.style.cssText='width:100px;height:100px;display:block';document.querySelector('.screen.on').appendChild(v);});
   assert.equal(await tekst(),false,'met een zichtbare video niet ingrijpen');
   await p.evaluate(()=>document.getElementById('t-vid').remove());
+  // Een losse app: het verborgen startscherm telt niet, het slotscherm en de melding dat een toepassing uit staat wel
+  await p.evaluate(()=>{show('home');document.documentElement.classList.add('los');});
+  assert.equal(await tekst(),false,'verborgen startscherm telt niet');
+  await p.evaluate(()=>{const e=document.createElement('main');e.id='tp-los';e.textContent='Podcasts staat uit. Aanzetten';document.body.appendChild(e);});
+  assert.equal(await tekst(),true,'melding telt');
+  await p.evaluate(()=>{document.getElementById('tp-los').remove();document.getElementById('toolslot').classList.add('on');});
+  assert.equal(await tekst(),true,'slotscherm telt');
+  await p.evaluate(()=>{document.getElementById('toolslot').classList.remove('on');document.documentElement.classList.remove('los');show('podcasts');});
   // Een open scherm zonder tekst: niet ingrijpen
   await p.evaluate(()=>{const s=document.querySelector('.screen.on');s.dataset.oud=s.innerHTML;s.innerHTML='';});
   assert.equal(await tekst(),false,'scherm zonder tekst: niet ingrijpen');

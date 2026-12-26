@@ -43,6 +43,7 @@ for(const colorScheme of ['light','dark']){
   assert.deepEqual(await p.evaluate(()=>[...Android._modulesUit]),[]);
   // Openen via een snelkoppeling of melding (openTool): eerst de vraag, daarna alsnog
   await p.evaluate(()=>{Android.modulesZet('notities',false);tpLees();show('home');openTool('note:abc');});
+  await p.evaluate(()=>closeModal(null));assert.equal(await p.locator('#tp-los').count(),0,'alleen in een losse app');await p.evaluate(()=>openTool('note:abc'));
   assert.equal(await p.evaluate(()=>current),'home');assert.match(await p.textContent('#modal'),/Notities staat uit/);
   await p.getByRole('button',{name:'Aanzetten',exact:true}).click();assert.equal(await p.evaluate(()=>current),'notes');
   // Een id dat geen toepassing (meer) is, zet de interface in Java weer aan
@@ -64,6 +65,11 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await q.isVisible('#s-home'),false,'geen startscherm');assert.equal(await q.isVisible('#tp-los'),true);
   assert.match(await q.textContent('#tp-los'),/Podcasts staat uit/);
   await q.screenshot({path:path.join(__dirname,'shots','losse-app-uit-'+colorScheme+'.png')});
+  
+  // Nog eens openen in hetzelfde venster (Openen met) en daar aanzetten: de melding blijft niet onder de tool staan
+  await q.evaluate(()=>openTool('podcasts'));await q.getByRole('dialog').getByRole('button',{name:'Aanzetten',exact:true}).click();
+  assert.equal(await q.evaluate(()=>current),'podcasts');assert.equal(await q.locator('#tp-los').count(),0,'melding weg');
+  await q.reload();await q.waitForTimeout(300);await q.evaluate(()=>closeModal(null));
   await q.click('#tp-los button');assert.equal(await q.evaluate(()=>current),'podcasts');assert.equal(await q.locator('#tp-los').count(),0);assert.equal(await q.isVisible('#s-podcasts'),true);
   await q.close();
 }

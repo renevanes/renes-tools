@@ -37,7 +37,7 @@ public class WeergaveTest {
         }
         // Leeg scherm (Tools, met BeeldControle uit de kern): de pagina moet echt tekst tonen voordat de app ingrijpt
         String js = MainActivity.LEEG_TEKST_JS;
-        check(js.contains("'player'") && js.contains(".screen.on") && js.contains("video"), "controle kijkt naar de speler, het open scherm en video");
+        check(js.contains("#toolslot.on") && js.contains("#player.on") && js.contains(".screen.on") && js.contains("video"), "controle kijkt naar het slotscherm, de speler, het open scherm en video");
         check(MainActivity.LEEG_HERBOUW_PAUZE_MS >= 5 * 60_000L, "venster hooguit eens per vijf minuten opnieuw opbouwen");
         // Losse app starten (Rene, 26-12-2026: even het overzicht van alle tools te zien): afgedekt tot de tool getekend is
         String ma = lees(BronCode.van("MainActivity"));

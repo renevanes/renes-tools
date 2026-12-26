@@ -54,6 +54,7 @@ function tpZet(id, aan, naDan){
     const ook = [...tpNodigVan(id)].filter(n => tpUit.has(n));
     tpZetNu([id].concat(ook), true);
     toast(ook.length ? t('{naam} staat aan, met {ook}', { naam: tpNaam(id), ook: ook.map(tpNaam).join(', ') }) : t('{naam} staat aan', { naam: tpNaam(id) }));
+    const los = document.getElementById('tp-los'); if (los) los.remove(); // de melding van tpLosUit
     if (naDan) naDan();
     return;
   }
@@ -88,7 +89,7 @@ function tpLosUit(id, naDan){
   if (typeof SOLO === 'undefined' || !SOLO || current !== 'home' || document.getElementById('tp-los')) return;
   const el = document.createElement('main'); el.id = 'tp-los';
   el.innerHTML = '<div class="empty">' + uiIcon('info') + '<p>' + esc(t('{naam} staat uit', { naam: tpNaam(id) })) + '</p><button class="big tonal" type="button">' + esc(t('Aanzetten')) + '</button></div>';
-  el.querySelector('button').addEventListener('click', () => { el.remove(); tpZet(id, true, naDan); });
+  el.querySelector('button').addEventListener('click', () => tpZet(id, true, naDan));
   document.body.appendChild(el);
 }
 /** Tegels, rijen en knoppen naar een toepassing die uit staat verbergen; de rest weer tonen. */
