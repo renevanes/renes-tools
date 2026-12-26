@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.464",
-  "versionCode": 465,
-  "nativeLevel": 390,
+  "versionName": "1.465",
+  "versionCode": 466,
+  "nativeLevel": 391,
   "web": "index.html",
-  "webSha256": "453b1b36d32a40cee76ea74f622b555798a485c847caec931edfc835f38a8d79",
+  "webSha256": "7124f7f280eb0e154d02b20f63814fbba073efb91318bd84367951aa20374ae9",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "0b9926d0d593b7584465797ad62b45c2281785ec61b7972e984b1f23d071d71f",
+  "apkSha256": "91d90655d1d9b76882ce1b6d59d007df334a3d0166fda356d9acb3312a33f67f",
   "apkBytes": 34755237,
   "changelog": [
+    {
+      "version": "1.465",
+      "date": "2026-12-26",
+      "changes": [
+        "Losse apps (zoals Podcasts en Radio) tonen bij het opstarten geen overzicht van andere tools meer: je ziet alleen het pictogram van de app, tot die app zelf klaar is"
+      ]
+    },
     {
       "version": "1.464",
       "date": "2026-12-25",
@@ -168,15 +175,8 @@
         "Radiogids: kies naast vandaag ook gisteren of een dag tot een week terug, en speel een uitzending van die dag af (BNR via de uitzendingen van BNR, NPO Radio 1 de hele uitzending).",
         "Radiogids in de speler: speelt er een zender, dan staat onderin de speler een ingeklapte kaart Gids (\"Nu: …\"); tik erop voor de gids van die zender, ook voor eerdere dagen."
       ]
-    },
-    {
-      "version": "1.445",
-      "date": "2026-12-22",
-      "changes": [
-        "Spraakherkenning bijgewerkt naar whisper.cpp v1.9.6 en de lokale AI-motor naar llama.cpp v1.2.0 (nieuwe APK nodig)"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-465-0b9926d0d593.apk",
-  "webSig2": "pQXLAgJfkh2VJDprIMWeoVH+XKXhWW4vSrbqD4xBqUcnXtCThqtS+W1kNQGG5N0U+CLhtwLZrzxrJJoVMxhZDLRIYc2hRYjjJk7DUirHwE6WdO12rO+3M23l6NcuElv3ligLF95ccPKfqofzjqPx4TouR/yn64JF++6VgRGd1+jwof9as8du1sm0fGte3C7Rs7vuy5hsgvM0AfA1pEO7r9FdvDlHkOJcFGp2GzcA1qqBZpCg01B98nXzgPQm6FFGt5TWpBhbo+enLNeNnVUFVx5PWpfVjsJst/1lf7oerVsbjLu46qSuDvX0sQqvAna3X5XI+Az5m7GvmtRpH9AjTpyqw1/HM68QTp7cFLcWHnGhBICuCqoGIRM3R3ILUXfN94VMGrUwRfpWjABAEeRH6hUtejvkkcjWs0Bqdcmpvym3Z8vowHipSnHv/9hThoN/e22UKVMtUTza1Js2AQTdLoIPaU7OsTDgEKo/e8+D9770sJlGMeBqgOPnnwXhww8a"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-466-91d90655d1d9.apk",
+  "webSig2": "kZk3juF/B/Xg0E/DlIH9csD82wTaTPfnXL0M0tgrh3I7HlpwEuJENdYfHlf8CG+KeJlG9k6FxSMEgxcVjxegxgbpM0Y6+sAOF3hnygovuyP6NEsKhtwHdt3jvRQLS7HvOqZWUgzDhdKeNndp8DXUZEL751jh5BF/TSYIQ7pUSRcKlG4UtEv8Gahd4kqIJsNlf5+TCQxlUwIeA2QGwgM0i48+7JP6SbdyxNFJ9ztwCHhWuVjfoO95tlEWxpowfpDHyEt08yIpWhu7X5rQgPTx7974lxyKCMAHjd/6IzZKbPEH9Ivg9WJUcu7RJXda123IUhUkzEhLdyknUUvvPHoakBvEQF9ICWC8UgCu7kNyUD2L/Y8lPaVyeYBCy9Rs3gnDIXc1zQO2DJb4+IuZo/lMtNnshPj03zPMHcYisQKnaQlcYYViKLqSu2ngfLewvkrLcCaxD1e4jYEEjg8RYqTMotY/ZZoyn7K0AFe3edrJEZxC8yjEDn3sg01MUtDCex3I"
 }

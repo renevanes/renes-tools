@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.465",
+    "date": "2026-12-26",
+    "changes": [
+      "Losse apps (zoals Podcasts en Radio) tonen bij het opstarten geen overzicht van andere tools meer: je ziet alleen het pictogram van de app, tot die app zelf klaar is"
+    ]
+  },
+  {
     "version": "1.464",
     "date": "2026-12-25",
     "changes": [
