@@ -1,0 +1,1 @@
+Losse apps (zoals Podcasts en Radio) tonen bij het opstarten geen overzicht van andere tools meer: je ziet alleen het pictogram van de app, tot die app zelf klaar is

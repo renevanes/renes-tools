@@ -102,7 +102,11 @@ Vastgelegd met Rene op 12-12-2026. Dit gaat voor elke agent en elk verzoek (ook 
   daar geen pictogram van Tools; meteen daarna staat het pictogram van de tool (`Solo.taskIcon`) op de afdeklaag
   (`coverKleur`, `soloIcoon`) tot de tool getekend is. Dat opstartscherm gaat bij een losse app zonder uitfaden weg
   (`setOnExitAnimationListener` → `remove()`), anders ligt het nog over het pictogram heen. De afdeklaag van een losse app gaat bij
-  het starten pas weg in `showUi` (niet al in `onStart`). Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
+  het starten pas weg in `showUi` (niet al in `onStart`), en pas als de WebView de tool echt getekend heeft (`coverOff(…, isSolo())`);
+  het pictogram blijft tot dat moment staan (`afdekWeg`). **Nooit het startscherm in een losse app** (Rene, 26-12-2026: hij zag even
+  het overzicht van alle tools): `los-vooraf.html` zet `html.los` vóór de schermen, zodat `#s-home` en de tabbalk ook tijdens het
+  laden verborgen zijn. Meldt de pagina zich niet, dan gaat de afdeklaag pas na `START_VANGNET_MS` (15 s) weg (`startVangnet`, ook
+  met het app-slot), met een regel WEERGAVE in het logboek. Alleen het hoofdscherm en de losse app (`StartTheme`/`SoloTheme`)
   hebben `start_bg`; de andere schermen houden `AppTheme`. Elk scherm vangt `uiMode` zelf op (configChanges, bewaakt door
   `tests/manifest/controle.py`): anders start het opnieuw als de nachtstand wisselt. De wekker is precies als dat mag
   (`setExact`), anders binnen tien minuten. Test: `NachtstandTest`, `ThemaKeuzeTest` (kern).

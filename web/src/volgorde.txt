@@ -26,6 +26,7 @@ radiogids.css
 speler-indeling.css
 body-begin.html
 kern:vooraf.html
+los-vooraf.html
 schermen/01-home.html
 schermen/02-auto-redial.html
 schermen/03-whatsapp-backup.html

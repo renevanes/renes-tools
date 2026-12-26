@@ -890,7 +890,8 @@ body.tab-root .hs{padding-left:16px}
 .pdfedititems{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pdfedititems [aria-pressed=true]{background:var(--tonal);outline:2px solid var(--primary)}
 /* Losse app: geen tabbalk, geen terugknop op het eerste scherm, geen speler van andere tools */
-body.solo .tabs{display:none!important}
+/* html.los staat er al vóór de eerste weergave (los-vooraf.html): het startscherm met alle tools is er dus nooit, ook niet tijdens het laden */
+html.los #s-home,html.los .tabs,body.solo #s-home,body.solo .tabs{display:none!important}
 body.solo-root .hdr .back,body.solo-root .hdr .nav-home{display:none}
 body.solo-root .hs{padding-left:16px}
 body.solo:not(.solo-player) .plbar{display:none!important}

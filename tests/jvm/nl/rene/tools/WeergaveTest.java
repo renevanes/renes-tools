@@ -39,6 +39,10 @@ public class WeergaveTest {
         String js = MainActivity.LEEG_TEKST_JS;
         check(js.contains("'player'") && js.contains(".screen.on") && js.contains("video"), "controle kijkt naar de speler, het open scherm en video");
         check(MainActivity.LEEG_HERBOUW_PAUZE_MS >= 5 * 60_000L, "venster hooguit eens per vijf minuten opnieuw opbouwen");
+        // Losse app starten (Rene, 26-12-2026: even het overzicht van alle tools te zien): afgedekt tot de tool getekend is
+        String ma = lees(BronCode.van("MainActivity"));
+        check(ma.contains("coverOff(!isSolo() && Lock.locked(this), isSolo());"), "losse app: de afdeklaag wacht tot de tool getekend is");
+        check(MainActivity.START_VANGNET_MS >= 10_000L && !ma.contains("showUi(); }, 4000)"), "een trage start haalt de afdeklaag niet te vroeg weg");
         check(brug >= 2, "vensters met de brug gevonden (" + brug + ")");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
         System.out.println("WeergaveTest: alles goed");

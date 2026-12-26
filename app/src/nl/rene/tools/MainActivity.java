@@ -297,17 +297,23 @@ public class MainActivity extends Activity implements Voortgang.Uit {
      * de laag weghalen. Zo is er nooit een flits van de inhoud. Vangnet: na 1,5 s in elk geval weg.
      */
     void coverOff(boolean lock) { coverOff(lock, false); }
-    /** wachten: geen app-slot, maar wel eerst laten tekenen (een tool met extra ontgrendelen ging net op slot). */
+    /** wachten: geen app-slot, maar wel eerst laten tekenen (een tool met extra ontgrendelen ging net op slot, of een losse app start). */
     void coverOff(boolean lock, boolean wachten) {
         if (cover == null || web == null || masterCover) return;
         final long seq = ++coverSeq;
-        Runnable off = () -> { if (seq == coverSeq && cover != null && !masterCover) cover.setVisibility(View.GONE); };
-        if (!lock && !wachten) { cover.setVisibility(View.GONE); return; }
+        Runnable off = () -> { if (seq == coverSeq && cover != null && !masterCover) afdekWeg(); };
+        if (!lock && !wachten) { afdekWeg(); return; }
         web.evaluateJavascript(lock ? "window.onLock&&window.onLock();true" : "true", v -> {
             if (web == null) return;
             try { web.postVisualStateCallback(seq, new Drawn(off)); } catch (Throwable t) { off.run(); }
         });
         h.postDelayed(off, 1500);
+    }
+
+    /** De laag weg. Het pictogram van een losse app blijft tot dit moment staan; daarna is het weer een gewone afdeklaag. */
+    private void afdekWeg() {
+        cover.setVisibility(View.GONE);
+        if (soloIcoon != null && uiReady) { soloIcoon = null; coverKleur(Thema.bg(this)); }
     }
 
     static final class Drawn extends WebView.VisualStateCallback {
@@ -458,8 +464,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         if (b == null && !fromHistory) RedialPlan.startMissed(this, getIntent());
         // Met app-slot: niets van de inhoud laten zien voordat het slotscherm er staat (anders flitst het startscherm).
         if (isSolo() || Lock.active(this)) { // losse app: afdekken tot zijn eigen tool getekend is
-            coverOn();
-            h.postDelayed(() -> { if (!uiReady) showUi(); }, 4000); // vangnet als de pagina het niet meldt
+            coverOn(); // vangnet als de pagina het niet meldt: startVangnet (loadUi)
         }
         opstart.stap("overig");
         loadUi();
@@ -516,9 +521,9 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     void showUi() {
         uiReady = true;
         if (laadRondje != null) laadRondje.setVisibility(View.GONE);
-        if (soloIcoon != null) { soloIcoon = null; coverKleur(Thema.bg(this)); } // daarna weer een gewone afdeklaag
         if (web == null) return;
-        coverOff(!isSolo() && Lock.locked(this));
+        // Losse app: pas weg als de WebView de tool echt getekend heeft; anders is even het beeld van daarvoor te zien
+        coverOff(!isSolo() && Lock.locked(this), isSolo());
         leegKijkStraks(); // na het opstarten: staat er echt iets op het scherm?
     }
 
@@ -543,6 +548,18 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         web.loadDataWithBaseURL(BASE_URL, html, "text/html", "utf-8", null);
         if (opstart != null) opstart.stap("laden");
         if (webGeladen > 0 && !isSolo()) h.postDelayed(() -> webNietGestart(ronde), WebStart.WACHT_MS);
+        h.postDelayed(() -> startVangnet(ronde), START_VANGNET_MS);
+    }
+
+    /**
+     * Meldt de pagina zich niet, dan gaat de afdeklaag na zoveel tijd toch weg. Ruim: een trage start (veel aan de hand op de
+     * telefoon) duurt soms langer dan een paar tellen, en wie dan te vroeg kijkt ziet een half geladen pagina.
+     */
+    static final long START_VANGNET_MS = 15_000L;
+    private void startVangnet(int ronde) {
+        if (uiReady || web == null || isFinishing() || ronde != webRonde) return; // een nieuwere keer laden heeft zijn eigen vangnet
+        App.log(this, "WEERGAVE", "pagina meldde zich niet na " + START_VANGNET_MS / 1000 + " s: afdeklaag weg" + (isSolo() ? " (losse app)" : ""));
+        showUi();
     }
 
     /** De gedownloade interface meldde zich niet: één keer opnieuw laden; lukt het weer niet, dan terug naar de vorige versie. */
@@ -553,7 +570,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         boolean terug = WebStart.nietGestart(getApplicationContext(), webGeladen);
         if (terug) Toast.makeText(this, Taal.tx(this, "De nieuwe versie startte niet. Tools gebruikt de vorige versie tot er een nieuwere is."), Toast.LENGTH_LONG).show();
         coverOn(); uiReady = false;
-        h.postDelayed(() -> { if (!uiReady) showUi(); }, 4000);
         loadUi();
         laadRondjeStraks();
     }
@@ -1384,7 +1400,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     /** De afdeklaag in de kleur van het thema; bij het opstarten van een losse app met diens pictogram in het midden. */
     private void coverKleur(int c) {
         if (cover == null) return;
-        if (soloIcoon != null && !uiReady) {
+        if (soloIcoon != null) {
             android.graphics.drawable.BitmapDrawable ic = new android.graphics.drawable.BitmapDrawable(getResources(), soloIcoon);
             ic.setGravity(android.view.Gravity.CENTER);
             cover.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
@@ -1926,7 +1942,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 a.web.evaluateJavascript("!!(window.prepareUiReload&&window.prepareUiReload())", ready -> {
                     if (!"true".equals(ready) || a.web == null) return;
                     a.coverOn(); a.uiReady = false; a.loadUi();
-                    a.h.postDelayed(() -> { if (!a.uiReady) a.showUi(); }, 4000); // vangnet als de pagina het niet meldt
                     a.laadRondjeStraks();
                 });
             });

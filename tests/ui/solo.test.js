@@ -37,6 +37,27 @@ const toolIds = register.soloTools(register.readTools());
     ok(!(await pg.evaluate(() => Android._solo)).includes('notes'), 'uitzetten zonder vragen');
     await pg.close();
 
+    // 1b. Tijdens het laden (Rene, 26-12-2026): het startscherm met alle tools is er nooit, ook niet vóór de code draait.
+    // De echte brug bestaat al vóór de pagina, de testbrug pas later: een kleine brug vooraf, weg zodra er gekeken is.
+    for (const tool of ['podcasts', 'radio', '']) {
+      pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+      pg.on('pageerror', e => errs.push(e.message));
+      await pg.addInitScript(tool => {
+        window.__testSolo = tool; window.Android = { soloTool: () => tool };
+        const kijk = () => { const h = document.querySelector('#s-home'), n = document.querySelector('#tabs');
+          return { home: !!h && getComputedStyle(h).display !== 'none', balk: !!n && getComputedStyle(n).display !== 'none', on: !!h && h.classList.contains('on') }; };
+        new MutationObserver((l, mo) => {
+          if (!window.__eerst && document.querySelector('#s-home h1')) window.__eerst = kijk();
+          if (document.querySelector('#tabs')) { window.__voorCode = kijk(); mo.disconnect(); delete window.Android; }
+        }).observe(document, { childList: true, subtree: true });
+      }, tool);
+      await pg.goto(url); await pg.waitForTimeout(300);
+      const r = await pg.evaluate(() => ({ eerst: window.__eerst, voor: window.__voorCode, cur: current, scherm: [...document.querySelectorAll('.screen.on')].map(e => e.id).join(), home: getComputedStyle(document.querySelector('#s-home')).display }));
+      if (tool) ok(r.eerst && r.eerst.on && !r.eerst.home && r.voor && !r.voor.home && !r.voor.balk && r.cur === tool && r.scherm === 's-' + tool && r.home === 'none', 'losse app ' + tool + ': tijdens het laden geen startscherm en geen tabbalk: ' + JSON.stringify(r));
+      else ok(r.eerst && r.eerst.home && r.voor.home && r.cur === 'home', 'gewone app: tijdens het laden gewoon het startscherm: ' + JSON.stringify(r));
+      await pg.close();
+    }
+
     // 2. Losse app "Oproepen": alleen die tool
     pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));

@@ -1,0 +1,5 @@
+<script>
+/* Losse app: al vóór de eerste weergave vaststellen, dus vóór de schermen hieronder. Anders tekent de WebView tijdens het
+ * laden alvast het startscherm met alle tools, tot 45-losse-apps.js en 29-start.js draaien (html.los in stijl.css). */
+try { if (typeof Android !== 'undefined' && typeof Android.soloTool === 'function' && Android.soloTool()) document.documentElement.classList.add('los'); } catch (e) { }
+</script>
