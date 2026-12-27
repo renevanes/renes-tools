@@ -41,6 +41,8 @@ public class PodcastZachtTest {
         check(PodcastZacht.harder(160, 160, 11, 160) && PodcastZacht.harder(640, 640, 11, 160) && PodcastZacht.harder(160, 160, 45, 640), "intussen harder: opnieuw zacht, ook op een andere schaal");
         check(!PodcastZacht.harder(11, 160, 11, 160) && !PodcastZacht.harder(5, 160, 11, 160) && !PodcastZacht.harder(12, 160, 45, 640) && !PodcastZacht.harder(44, 640, 11, 160), "gelijk, zachter of alleen afronding: blijft zo");
         check(!PodcastZacht.harder(160, 160, -1, 160) && !PodcastZacht.harder(160, 0, 5, 160) && !PodcastZacht.harder(160, 160, 5, 0), "onbekend: blijft zo");
+        check(PodcastZacht.magNu(true, "beurt", true, true, 11, 160) && PodcastZacht.magNu(true, "eigen", true, true, 11, 160) && PodcastZacht.magNu(true, "avond", true, true, 11, 160), "intussen harder: bij elke keuze weer zacht");
+        check(PodcastZacht.magNu(false, "beurt", true, true, 11, 160) && !PodcastZacht.magNu(false, "eigen", true, true, 11, 160) && !PodcastZacht.magNu(false, "avond", true, true, 11, 160), "niet klaargezet: de keuze van Rene beslist");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }

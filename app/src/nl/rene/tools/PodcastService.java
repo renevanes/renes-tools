@@ -891,6 +891,9 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         try { return PodcastOverslaan.podId(new JSONObject(pod == null ? "{}" : pod)); } catch (Exception e) { return ""; }
     }
 
+    /** Gepauzeerd door ander geluid of een oproep, en gaat hij straks vanzelf verder? Hoofdthread. */
+    static boolean wachtOpGeluid() { PodcastService s = inst; return s != null && s.resumeOnFocus && "paused".equals(status); }
+
     /** Begint hier een nieuwe luisterbeurt in de avond (PodcastZacht)? Dan eerst het volume zacht. */
     private boolean zachtBeginnen() {
         if ("playing".equals(status) || "connecting".equals(status)) return false; // er speelt al iets: geen nieuwe beurt

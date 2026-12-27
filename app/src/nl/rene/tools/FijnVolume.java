@@ -99,6 +99,14 @@ final class FijnVolume {
         } catch (Throwable e) { return new int[]{0, 0, 0}; }
     }
 
+    /** schuif(), maar eerst nakijken of Android intussen iets anders heeft staan (een gepauzeerde speler hoort dat soms pas
+     *  later: Kijker). Alleen op de hoofdthread. */
+    static int[] schuifVers(Context c) {
+        long nu = android.os.SystemClock.uptimeMillis();
+        for (FijnVolume f : levend()) try { if (f.bezig && (f.laatsteZet < 0 || nu - f.laatsteZet > 400)) f.volg(); } catch (Throwable ignored) { }
+        return schuif(c);
+    }
+
     /**
      * De schuif in de speler is verschoven (op de hoofdthread): n op een schaal van 0..schaal (zoals de schuif het zag;
      * is de schaal intussen anders, bijv. Fijner volume net uit, dan omrekenen: nooit ineens veel harder). klaar = losgelaten.

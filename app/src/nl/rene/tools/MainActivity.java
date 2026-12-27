@@ -1255,6 +1255,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     /** Dit specifieke venster (gewone app of losse app) is nu zichtbaar. */
     private volatile boolean zichtbaar;
     private boolean volAfgevangen;
+    private final Runnable volumeZelf = () -> PodcastZacht.zelfGezet(this);
 
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent e) {
@@ -1270,6 +1271,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             if (f != null) {
                 if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                     f.stapje(dir, e.getRepeatCount() > 0); // vasthouden: snelle stap
+                    PodcastZacht.zelfGezet(this);
                     js("onFijnVolume", f.niveau() + "," + f.hoogste());
                 }
                 return true;
@@ -1286,8 +1288,12 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 }
             }
             boolean r = super.dispatchKeyEvent(e);
-            if (!Cast.active() && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-                h.post(() -> { PodcastZacht.zelfGezet(this); if (!spelerOpen) return; int[] v = FijnVolume.schuif(this); if (v[1] > 0) js("onFijnVolume", v[0] + "," + v[1] + ",1"); });
+            if (!Cast.active()) { // Android voert de knop zelf uit, iets later: dan pas lezen wat Rene koos
+                PodcastZacht.knop();
+                h.removeCallbacks(volumeZelf); h.postDelayed(volumeZelf, PodcastZacht.KNOP_LEES_MS);
+            }
+            if (spelerOpen && !Cast.active() && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                h.post(() -> { int[] v = FijnVolume.schuif(this); if (v[1] > 0) js("onFijnVolume", v[0] + "," + v[1] + ",1"); });
             }
             return r;
         }

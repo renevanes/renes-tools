@@ -66,6 +66,12 @@ final class PodcastZacht {
         return !zelfdeUitgang || gezet < 0 || nu <= gezet; // eigen: harder dan Tools het liet = Rene koos zelf
     }
 
+    /** Als magOpnieuw, maar werd het volume na het klaarzetten buiten Tools om harder (intussenHarder), dan altijd: dezelfde
+     *  beurt, en geen keuze van Rene. Zuiver. */
+    static boolean magNu(boolean intussenHarder, String keuze, boolean zelfdeAvond, boolean zelfdeUitgang, int gezet, int nu) {
+        return intussenHarder || magOpnieuw(keuze, zelfdeAvond, zelfdeUitgang, gezet, nu);
+    }
+
     /** Geldt zacht beginnen op dit moment van de dag (minuten sinds middernacht)? Van 20:00 tot 07:00 loopt over de nacht. */
     static boolean nu(String wijze, int van, int tot, int minuutVanDag) {
         wijze = wijze(wijze);
@@ -156,17 +162,26 @@ final class PodcastZacht {
     /** Is het volume al gezet bij het klaarzetten, en sindsdien niet buiten Tools om harder geworden? */
     private static boolean nogVooraf(Context c, SharedPreferences p, long nu) {
         if (!alVooraf(p.getLong("zachtVooraf", 0), nu)) return false;
-        int[] s = FijnVolume.schuif(c);
+        long sinds = android.os.SystemClock.elapsedRealtime() - knopT;
+        if (knopT > 0 && sinds >= 0 && sinds < KNOP_MS) return true; // net nog zelf met de knoppen: Android voert die iets later uit
+        int[] s = FijnVolume.schuifVers(c);
         return !harder(s[0], s[1], p.getInt("zachtEigen", -1), p.getInt("zachtEigenSchaal", 0));
     }
 
-    /** Rene veranderde zelf het volume in Tools (knoppen of schuif): na het klaarzetten is dat het volume dat blijft. */
+    /** Een volumeknop die Android zelf uitvoert (in Tools, buiten FijnVolume om): zo lang kan het duren tot de nieuwe stand te lezen is. */
+    static final long KNOP_MS = 1500, KNOP_LEES_MS = 700;
+    private static long knopT; // elapsedRealtime van die laatste druk; hoofdthread
+    static void knop() { knopT = android.os.SystemClock.elapsedRealtime(); }
+
+    /** Rene veranderde zelf het volume in Tools (knoppen of schuif): na het klaarzetten is dat het volume dat blijft, ook
+     *  weer VOORAF_MS lang. Hoofdthread. */
     static void zelfGezet(Context c) {
         try {
             SharedPreferences p = Podcasts.prefs(c);
-            if (!alVooraf(p.getLong("zachtVooraf", 0), System.currentTimeMillis())) return;
-            int[] s = FijnVolume.schuif(c);
-            p.edit().putInt("zachtEigen", s[0]).putInt("zachtEigenSchaal", s[1]).apply();
+            long nu = System.currentTimeMillis();
+            if (!alVooraf(p.getLong("zachtVooraf", 0), nu)) return;
+            int[] s = FijnVolume.schuifVers(c);
+            p.edit().putLong("zachtVooraf", nu).putInt("zachtEigen", s[0]).putInt("zachtEigenSchaal", s[1]).apply();
         } catch (Throwable ignored) { }
     }
 
@@ -186,6 +201,8 @@ final class PodcastZacht {
         try {
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             if (am == null || am.isMusicActive() || FijnVolume.speler() != null || Cast.active()) return false;
+            // Tijdens een oproep, of gepauzeerd door ander geluid (gaat vanzelf verder): dat is geen nieuwe beurt
+            if (am.getMode() != AudioManager.MODE_NORMAL || PodcastService.wachtOpGeluid()) return false;
             String ps = PodcastService.status, rs = RadioService.status;
             if ("playing".equals(ps) || "connecting".equals(ps) || "playing".equals(rs) || "connecting".equals(rs)) return false;
             // Net al een keer klaargezet (een andere aflevering aangetikt): dezelfde beurt, het volume is nu van Rene
@@ -199,31 +216,36 @@ final class PodcastZacht {
             SharedPreferences p = Podcasts.prefs(c);
             long nu = System.currentTimeMillis();
             if (!nieuweBeurt(nu, p.getLong("speeldeTot", 0), pauze(p.getInt("zachtPauze", PAUZE)) * 60_000L)) return false;
-            if (!vooraf && nogVooraf(c, p, nu)) {
-                p.edit().remove("zachtVooraf").apply();
-                App.log(c, "PODCAST", "zacht beginnen: al bij klaarzetten"); return false;
-            }
             String w = wijze(p.getString("zacht", AVOND));
             int van = minuut(p.getInt("zachtVan", VAN), VAN), tot = minuut(p.getInt("zachtTot", TOT), TOT);
             java.util.TimeZone tz = Regio.zone(c);
+            String avond = Regio.dayKey(tz, avondMoment(w, van, tot, nu, Regio.minuteOfDay(tz, nu)));
+            boolean klaargezet = alVooraf(p.getLong("zachtVooraf", 0), nu);
+            if (!vooraf && klaargezet && nogVooraf(c, p, nu)) {
+                p.edit().remove("zachtVooraf").putString("zachtAvond", avond).apply();
+                App.log(c, "PODCAST", "zacht beginnen: al bij klaarzetten"); return false;
+            }
             boolean avm = Avondmodus.aan(c); // de avondmodus op afroep: elke beurt zacht, ook overdag of met Zacht beginnen uit
             if (!avm && !nu(w, van, tot, Regio.minuteOfDay(tz, nu))) return false;
             // Vanaf hier een regel in het logboek (vaste woorden): zo is na te gaan of het volume zacht ging en waarom niet
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-            if (am == null || am.isVolumeFixed()) { App.log(c, "PODCAST", "zacht beginnen: niet, volume vast"); return false; }
+            if (am == null || am.isVolumeFixed()) { niet(c, vooraf, "volume vast"); return false; }
             android.app.UiModeManager ui = (android.app.UiModeManager) c.getSystemService(Context.UI_MODE_SERVICE);
-            if (ui != null && ui.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_CAR) { App.log(c, "PODCAST", "zacht beginnen: niet, in de auto"); return false; }
+            if (ui != null && ui.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_CAR) { niet(c, vooraf, "in de auto"); return false; }
             boolean ls = opLuidspreker(am);
-            if (p.getBoolean("zachtLuidspreker", false) && !ls) { App.log(c, "PODCAST", "zacht beginnen: niet, geen luidspreker"); return false; }
-            int[] s = FijnVolume.schuif(c);
-            String avond = Regio.dayKey(tz, avondMoment(w, van, tot, nu, Regio.minuteOfDay(tz, nu)));
+            if (p.getBoolean("zachtLuidspreker", false) && !ls) { niet(c, vooraf, "geen luidspreker"); return false; }
+            int[] s = FijnVolume.schuifVers(c);
             boolean zelfde = avond.equals(p.getString("zachtAvond", "")), zelfdeUit = p.getBoolean("zachtLs", ls) == ls;
             int gezet = omrekenen(p.getInt("zachtGezet", -1), p.getInt("zachtSchaal", 0), s[1]);
-            if (!magOpnieuw(p.getString("zachtOpnieuw", BEURT), zelfde, zelfdeUit, gezet, s[0])) {
-                App.log(c, "PODCAST", "zacht beginnen: niet, eigen volume van deze avond"); return false;
+            String keuze = opnieuw(p.getString("zachtOpnieuw", BEURT));
+            // klaargezet en hier: intussen buiten Tools om harder geworden (anders nogVooraf)
+            if (!magNu(klaargezet, keuze, zelfde, zelfdeUit, gezet, s[0])) {
+                niet(c, vooraf, "eigen volume van deze avond"); return false;
             }
             int doel = doel(s[0], s[1], p.getInt("zachtPct", PCT));
-            SharedPreferences.Editor ed = p.edit().putString("zachtAvond", avond).putBoolean("zachtLs", ls).putInt("zachtGezet", doel < 0 ? s[0] : doel).putInt("zachtSchaal", s[1]);
+            SharedPreferences.Editor ed = p.edit();
+            if (!vooraf || !PER_AVOND.equals(keuze)) ed.putString("zachtAvond", avond); // alleen kijken verbruikt de ene keer van deze avond niet
+            ed.putBoolean("zachtLs", ls).putInt("zachtGezet", doel < 0 ? s[0] : doel).putInt("zachtSchaal", s[1]);
             if (vooraf) ed.putLong("zachtVooraf", nu).putInt("zachtEigen", doel < 0 ? s[0] : doel).putInt("zachtEigenSchaal", s[1]); else ed.remove("zachtVooraf");
             ed.apply();
             String bij = vooraf ? " (klaargezet)" : "";
@@ -233,6 +255,9 @@ final class PodcastZacht {
             return true;
         } catch (Throwable e) { App.log(c, "PODCAST", "zacht beginnen mislukt: " + e.getClass().getSimpleName()); return false; }
     }
+
+    /** Waarom niet, voor het logboek; bij klaarzetten of alleen de speler openen niet (anders bij elke keer openen een regel). */
+    private static void niet(Context c, boolean vooraf, String reden) { if (!vooraf) App.log(c, "PODCAST", "zacht beginnen: niet, " + reden); }
 
     /** Gaat het geluid nu naar de telefoon zelf (geen koptelefoon, Bluetooth of USB)? */
     private static boolean opLuidspreker(AudioManager am) {
