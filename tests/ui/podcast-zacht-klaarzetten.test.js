@@ -36,6 +36,28 @@ const { chromium } = require('playwright');
     await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => Android._pc.vooraf === 3 && +$('#pl-vol').value === 20), 'niets te doen: het volume blijft');
     await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
+    // De speler openen met een gepauzeerde aflevering (27-12-2026: het volume stond daar 's nachts nog op zijn hoogst)
+    const gepauzeerd = async status => pg.evaluate(s => { Android._pc.voorafT = 0; Android._pc.zachtVooraf = true; Android._pc.vooraf = 0; Android._tv = 45; plVb = null;
+      Android._src = 'podcast'; Android._pc.st = { status: s, ep: { key: 'zk9', title: 'Gepauzeerd', url: 'https://example.com/e.mp3', dur: 600 }, pod: { title: 'Test' }, pos: 60000, dur: 600000, speed: 1 }; pcPoll(true); }, status);
+    await gepauzeerd('paused');
+    await pg.evaluate(() => plOpen()); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => plIsOpen && !plVb && Android._pc.vooraf === 1 && +$('#pl-vol').value === 1), 'speler open met een gepauzeerde aflevering: meteen zacht, vóór ▶');
+    // De speler stond nog open toen de telefoon weer aanging
+    await gepauzeerd('paused');
+    await pg.evaluate(() => { onPauseApp(); onResumeApp(); }); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => Android._pc.vooraf === 1 && +$('#pl-vol').value === 1), 'terug in beeld met de speler open: meteen zacht');
+    // Dezelfde aflevering nog eens aantikken: er wordt niets nieuws klaargezet, wel zacht
+    await gepauzeerd('paused');
+    await pg.evaluate(() => plVoorbeeld(pcSt.ep, pcSt.pod)); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => !plVb && Android._pc.vooraf === 1 && +$('#pl-vol').value === 1), 'de gepauzeerde aflevering aantikken: ook zacht');
+    await pg.evaluate(() => plClose()); await pg.waitForTimeout(150);
+    // Speelt hij al, of is de speler dicht: het volume met rust laten
+    await gepauzeerd('paused');
+    await pg.evaluate(() => { onPauseApp(); onResumeApp(); }); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => Android._pc.vooraf === 0), 'speler dicht: niets doen');
+    await gepauzeerd('playing');
+    await pg.evaluate(() => plOpen()); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => plModel().playing && Android._pc.vooraf === 0 && Android._tv === 45), 'hij speelt al: het volume blijft');
     await pg.close();
   }
   await b.close();

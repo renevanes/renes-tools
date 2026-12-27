@@ -1278,6 +1278,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                     int[] v = FijnVolume.stapLos(this, dir, e.getRepeatCount() > 0);
                     volAfgevangen = v != null && v[1] > 0;
+                    if (volAfgevangen) PodcastZacht.zelfGezet(this);
                     if (volAfgevangen) { js("onFijnVolume", v[0] + "," + v[1]); return true; }
                 } else if (volAfgevangen) {
                     if (e.getAction() == android.view.KeyEvent.ACTION_UP) volAfgevangen = false;
@@ -1285,8 +1286,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 }
             }
             boolean r = super.dispatchKeyEvent(e);
-            if (spelerOpen && !Cast.active() && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-                h.post(() -> { int[] v = FijnVolume.schuif(this); if (v[1] > 0) js("onFijnVolume", v[0] + "," + v[1] + ",1"); });
+            if (!Cast.active() && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                h.post(() -> { PodcastZacht.zelfGezet(this); if (!spelerOpen) return; int[] v = FijnVolume.schuif(this); if (v[1] > 0) js("onFijnVolume", v[0] + "," + v[1] + ",1"); });
             }
             return r;
         }

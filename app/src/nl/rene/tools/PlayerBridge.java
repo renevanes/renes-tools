@@ -73,6 +73,7 @@ public class PlayerBridge extends PodcastBridge {
         a.h.post(() -> {
             try {
                 int[] v = FijnVolume.knopStap(ctx, dir);
+                PodcastZacht.zelfGezet(ctx);
                 if (v[1] > 0) a.js("onFijnVolume", v[0] + "," + v[1] + ",1");
             } catch (Throwable ignored) { }
         });
@@ -86,7 +87,7 @@ public class PlayerBridge extends PodcastBridge {
         a.h.post(() -> {
             int vn, vm; boolean vk;
             synchronized (VOL) { vn = volN; vm = volMax; vk = volKlaar; volKlaar = false; volBezig = false; }
-            try { FijnVolume.schuifNaar(ctx, vn, vm, vk); } catch (Throwable ignored) { }
+            try { FijnVolume.schuifNaar(ctx, vn, vm, vk); PodcastZacht.zelfGezet(ctx); } catch (Throwable ignored) { }
         });
     }
     private static final Object VOL = new Object();

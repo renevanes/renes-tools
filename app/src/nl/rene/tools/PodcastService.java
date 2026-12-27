@@ -344,7 +344,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                     if (!o.optBoolean("nav")) Podcasts.prefs(this).edit().remove("terugRij").apply(); // zelf gekozen of vanzelf verder: ⏮ begint opnieuw
                     if (nietsOverslaan) meldKort("terug");
                     boolean zacht = PodcastZacht.alVooraf(Podcasts.prefs(this).getLong("zachtVooraf", 0), System.currentTimeMillis()); // al zacht bij klaarzetten
-                    if (!nietsOverslaan && !o.optBoolean("doorVanzelf") && zachtBeginnen()) { zacht = true; meldKort("zacht"); } // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
+                    if (!o.optBoolean("doorVanzelf") && zachtBeginnen()) { zacht = true; if (!nietsOverslaan) meldKort("zacht"); } // vanzelf de volgende: dezelfde beurt (ook bij pauze 0)
                     // Het eigen volume van deze podcast, binnen de grens van de avond; na zacht beginnen alleen zachter
                     if (!nietsOverslaan && !PodcastVolume.zelfde(this, nieuwPod) && PodcastVolume.zet(this, nieuwPod, zacht)) meldKort("podvol");
                     wakker = start;

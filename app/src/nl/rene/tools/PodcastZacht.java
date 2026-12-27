@@ -145,14 +145,42 @@ final class PodcastZacht {
     static boolean alVooraf(long vooraf, long nu) { return vooraf > 0 && vooraf <= nu && nu - vooraf < VOORAF_MS; }
 
     /**
+     * Zuiver: staat het volume nu harder dan Rene of Tools het na het klaarzetten liet (gezet, op zijn eigen schaal)? Dan
+     * deed iets anders dat (een andere app, een ander apparaat). Naar boven afgerond, zodat omrekenen nooit "harder" geeft.
+     */
+    static boolean harder(int nu, int nuSchaal, int gezet, int schaal) {
+        if (nu < 0 || nuSchaal <= 0 || gezet < 0 || schaal <= 0) return false;
+        return nu > (int) (((long) gezet * nuSchaal + schaal - 1) / schaal);
+    }
+
+    /** Is het volume al gezet bij het klaarzetten, en sindsdien niet buiten Tools om harder geworden? */
+    private static boolean nogVooraf(Context c, SharedPreferences p, long nu) {
+        if (!alVooraf(p.getLong("zachtVooraf", 0), nu)) return false;
+        int[] s = FijnVolume.schuif(c);
+        return !harder(s[0], s[1], p.getInt("zachtEigen", -1), p.getInt("zachtEigenSchaal", 0));
+    }
+
+    /** Rene veranderde zelf het volume in Tools (knoppen of schuif): na het klaarzetten is dat het volume dat blijft. */
+    static void zelfGezet(Context c) {
+        try {
+            SharedPreferences p = Podcasts.prefs(c);
+            if (!alVooraf(p.getLong("zachtVooraf", 0), System.currentTimeMillis())) return;
+            int[] s = FijnVolume.schuif(c);
+            p.edit().putInt("zachtEigen", s[0]).putInt("zachtEigenSchaal", s[1]).apply();
+        } catch (Throwable ignored) { }
+    }
+
+    /**
      * Aan het begin van een luisterbeurt aanroepen (hoofdthread, vóór het starten). Geeft true als het volume zacht gezet is.
      */
     static boolean begin(Context c) { return begin(c, false); }
 
     /**
-     * Een aflevering is klaargezet in de speler (wens van Rene, 15-12-2026: het volume stond dan nog niet zacht): het begin
+     * Een aflevering is klaargezet in de speler (wens van Rene, 15-12-2026: het volume stond dan nog niet zacht), of de grote
+     * speler staat open met een gepauzeerde aflevering (27-12-2026: daar stond het volume nog op zijn hoogst): het begin
      * van de beurt al nu, zodat de schuif en het volume meteen kloppen. Niet als er iets speelt (ook een andere app). Wat
-     * Rene daarna zelf aan het volume doet blijft: Afspelen zet het binnen VOORAF_MS niet nog eens zacht. Hoofdthread.
+     * Rene daarna zelf aan het volume doet blijft: Afspelen zet het binnen VOORAF_MS niet nog eens zacht, behalve als het intussen buiten Tools
+     * om harder werd (nogVooraf). Hoofdthread.
      */
     static boolean vooraf(Context c) {
         try {
@@ -161,7 +189,7 @@ final class PodcastZacht {
             String ps = PodcastService.status, rs = RadioService.status;
             if ("playing".equals(ps) || "connecting".equals(ps) || "playing".equals(rs) || "connecting".equals(rs)) return false;
             // Net al een keer klaargezet (een andere aflevering aangetikt): dezelfde beurt, het volume is nu van Rene
-            if (alVooraf(Podcasts.prefs(c).getLong("zachtVooraf", 0), System.currentTimeMillis())) return false;
+            if (nogVooraf(c, Podcasts.prefs(c), System.currentTimeMillis())) return false;
             return begin(c, true);
         } catch (Throwable e) { return false; }
     }
@@ -171,7 +199,7 @@ final class PodcastZacht {
             SharedPreferences p = Podcasts.prefs(c);
             long nu = System.currentTimeMillis();
             if (!nieuweBeurt(nu, p.getLong("speeldeTot", 0), pauze(p.getInt("zachtPauze", PAUZE)) * 60_000L)) return false;
-            if (!vooraf && alVooraf(p.getLong("zachtVooraf", 0), nu)) {
+            if (!vooraf && nogVooraf(c, p, nu)) {
                 p.edit().remove("zachtVooraf").apply();
                 App.log(c, "PODCAST", "zacht beginnen: al bij klaarzetten"); return false;
             }
@@ -196,12 +224,12 @@ final class PodcastZacht {
             }
             int doel = doel(s[0], s[1], p.getInt("zachtPct", PCT));
             SharedPreferences.Editor ed = p.edit().putString("zachtAvond", avond).putBoolean("zachtLs", ls).putInt("zachtGezet", doel < 0 ? s[0] : doel).putInt("zachtSchaal", s[1]);
-            if (vooraf) ed.putLong("zachtVooraf", nu); else ed.remove("zachtVooraf");
+            if (vooraf) ed.putLong("zachtVooraf", nu).putInt("zachtEigen", doel < 0 ? s[0] : doel).putInt("zachtEigenSchaal", s[1]); else ed.remove("zachtVooraf");
             ed.apply();
             String bij = vooraf ? " (klaargezet)" : "";
             if (doel < 0) { App.log(c, "PODCAST", "zacht beginnen: al zacht genoeg" + bij); return false; }
             FijnVolume.schuifNaar(c, doel, s[1], false);
-            App.log(c, "PODCAST", "zacht beginnen: volume zacht" + bij);
+            App.log(c, "PODCAST", "zacht beginnen: volume zacht" + bij + ", van " + Math.round(s[0] * 100f / s[1]) + "% naar " + Math.round(doel * 100f / s[1]) + "%");
             return true;
         } catch (Throwable e) { App.log(c, "PODCAST", "zacht beginnen mislukt: " + e.getClass().getSimpleName()); return false; }
     }

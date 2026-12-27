@@ -529,12 +529,18 @@ function plVoorbeeld(ep, pod){
   }
   plVb = nu ? null : { ep: Object.assign({}, ep), pod: Object.assign({}, pod || {}), pos: ep.done ? 0 : Math.max(0, +ep.pos || 0), gekozen: false };
   plQueueSig = ''; plDescSig = null;
-  if (plIsOpen) { $('#pl-scroll').scrollTop = 0; plRender(); setTimeout(plFocus, 30); } // de rij die je aantikte is weg
+  if (plIsOpen) { $('#pl-scroll').scrollTop = 0; plRender(); setTimeout(plFocus, 30); plZachtVooraf(); } // de rij die je aantikte is weg
   else plOpen();
   const ab = $('#pl-about');
   if (ab && plVb && plIsOpen && !ab.open) { ab.open = true; plAboutDoorVb = true; } // de details en de beschrijving meteen te lezen
-  // Zacht beginnen en de avondmodus (wens van Rene, 15-12-2026): het volume al bij het klaarzetten zacht, niet pas bij ▶
-  if (plVb && !plCast.active && typeof Android.podZachtVooraf === 'function') Android.podZachtVooraf();
+}
+/* Zacht beginnen en de avondmodus: het volume al zacht zodra de grote speler een aflevering toont die nog niet speelt, niet
+   pas bij ▶. Bij het klaarzetten (wens van Rene, 15-12-2026) en ook als de speler opengaat of weer in beeld komt met een
+   gepauzeerde aflevering (27-12-2026: 's nachts stond het volume daar nog op zijn hoogst). Java beslist of het nodig is. */
+function plZachtVooraf(){
+  if (!plIsOpen || piAan || plCast.active || typeof Android.podZachtVooraf !== 'function') return;
+  const m = plModel();
+  if (m && m.src === 'podcast' && !m.playing) Android.podZachtVooraf();
 }
 /** Antwoord van podZachtVooraf: het volume is zacht gezet. De schuif meteen bijwerken. */
 window.onPodZachtVooraf = function(zacht){
@@ -776,6 +782,7 @@ function plOpen(){
   plRender();
   setTimeout(plFocus, 30);
   bars();
+  plZachtVooraf();
 }
 /** De focus op de titel, of (titel uit de speler gehaald) op ▶; tijdens het indelen op de kop daarvan. */
 function plFocus(){ const e = piAan ? $('#pi-kop') : $('.pl-meta').classList.contains('pi-weg') ? $('#pl-pp') : $('#pl-titleh'); if (e && plIsOpen) e.focus({ preventScroll: true }); }

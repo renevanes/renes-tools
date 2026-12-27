@@ -37,6 +37,10 @@ public class PodcastZachtTest {
         long t = 1_000_000_000L;
         check(PodcastZacht.alVooraf(t, t + 60_000) && PodcastZacht.alVooraf(t, t + PodcastZacht.VOORAF_MS - 1), "kort na klaarzetten: al gedaan");
         check(!PodcastZacht.alVooraf(t, t + PodcastZacht.VOORAF_MS) && !PodcastZacht.alVooraf(0, t) && !PodcastZacht.alVooraf(t + 5, t), "te lang geleden, nooit of klok terug: gewoon zacht beginnen");
+        // Na het klaarzetten buiten Tools om harder geworden (een andere app, 27-12-2026): bij Afspelen toch weer zacht
+        check(PodcastZacht.harder(160, 160, 11, 160) && PodcastZacht.harder(640, 640, 11, 160) && PodcastZacht.harder(160, 160, 45, 640), "intussen harder: opnieuw zacht, ook op een andere schaal");
+        check(!PodcastZacht.harder(11, 160, 11, 160) && !PodcastZacht.harder(5, 160, 11, 160) && !PodcastZacht.harder(12, 160, 45, 640) && !PodcastZacht.harder(44, 640, 11, 160), "gelijk, zachter of alleen afronding: blijft zo");
+        check(!PodcastZacht.harder(160, 160, -1, 160) && !PodcastZacht.harder(160, 0, 5, 160) && !PodcastZacht.harder(160, 160, 5, 0), "onbekend: blijft zo");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }
