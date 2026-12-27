@@ -278,6 +278,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
      */
     boolean losVenster() {
         if (!isSolo() || soloExtern) return false;
+        if (isFinishing()) return true; // al geopend (twee keer getikt)
         for (ModuleHaak m : ModuleHaak.alle()) {
             boolean open;
             try { open = m.losVenster(this, solo); }
