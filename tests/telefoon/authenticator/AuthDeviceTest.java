@@ -10,14 +10,17 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStreamReader;
 import java.lang.reflect.Field;
 import java.net.URLEncoder;
 import java.util.List;
@@ -68,7 +71,7 @@ public final class AuthDeviceTest extends Instrumentation {
         while (true) {
             op(() -> ja[0] = v.ja());
             if (ja[0]) return;
-            if (System.currentTimeMillis() > tot) throw new AssertionError("te lang: " + wat + "; op het scherm: " + (a == null ? "" : tekst()));
+            if (System.currentTimeMillis() > tot) throw new AssertionError("te lang: " + wat + "; op het scherm: " + (a == null ? "" : tekst()) + "; vooraan: " + vooraan() + pogingen);
             Thread.sleep(200);
         }
     }
@@ -78,6 +81,26 @@ public final class AuthDeviceTest extends Instrumentation {
             byte[] b = new byte[4096];
             while (in.read(b) > 0) { }
         }
+    }
+
+    /** Per poging om te ontgrendelen wat er vooraan stond (alleen in de fout). */
+    private final StringBuilder pogingen = new StringBuilder();
+
+    /** Welk venster vooraan staat (ook van Android zelf) en wat erop staat: anders is niet te zien waarop de test wacht. */
+    private String vooraan() {
+        StringBuilder s = new StringBuilder();
+        try (ParcelFileDescriptor p = getUiAutomation().executeShellCommand("dumpsys window displays");
+             BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(p.getFileDescriptor()), "UTF-8"))) {
+            for (String r; (r = in.readLine()) != null; ) if (r.contains("mCurrentFocus") || r.contains("mFocusedApp")) s.append(r.trim()).append(' ');
+        } catch (Throwable e) { s.append(e.getClass().getSimpleName()); }
+        try { knopen(getUiAutomation().getRootInActiveWindow(), s); } catch (Throwable e) { s.append(e.getClass().getSimpleName()); }
+        return s.toString();
+    }
+
+    private static void knopen(AccessibilityNodeInfo n, StringBuilder s) {
+        if (n == null || s.length() > 3000) return;
+        if (n.getText() != null) s.append('[').append(n.getText()).append(']');
+        for (int i = 0; i < n.getChildCount(); i++) knopen(n.getChild(i), s);
     }
 
     private static void teksten(View v, StringBuilder s) {
@@ -181,10 +204,12 @@ public final class AuthDeviceTest extends Instrumentation {
         for (int i = 0; i < 15 && a.kluis == null; i++) {
             Thread.sleep(3000);
             if (a.kluis != null) break;
+            pogingen.append("\npoging ").append(i + 1).append(": ").append(vooraan());
             shell("input text 1234");
             shell("input keyevent 66");
         }
         wacht("ontgrendelen", 20_000, () -> a.nogOpen());
+        pogingen.setLength(0);
         waitForIdleSync();
     }
 
