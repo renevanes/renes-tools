@@ -72,6 +72,10 @@ final class PodcastZacht {
         return intussenHarder || magOpnieuw(keuze, zelfdeAvond, zelfdeUitgang, gezet, nu);
     }
 
+    /** Telt dit als de keer van deze avond (eigen, avond)? Pas bij echt afspelen, niet bij klaarzetten of alleen de speler
+     *  openen, en niet na het einde van de avond (klaargezet om 06:55, afgespeeld om 07:05). Zuiver. */
+    static boolean noteerAvond(boolean vooraf, String keuze, boolean inAvond) { return inAvond && (!vooraf || BEURT.equals(opnieuw(keuze))); }
+
     /** Geldt zacht beginnen op dit moment van de dag (minuten sinds middernacht)? Van 20:00 tot 07:00 loopt over de nacht. */
     static boolean nu(String wijze, int van, int tot, int minuutVanDag) {
         wijze = wijze(wijze);
@@ -222,7 +226,9 @@ final class PodcastZacht {
             String avond = Regio.dayKey(tz, avondMoment(w, van, tot, nu, Regio.minuteOfDay(tz, nu)));
             boolean klaargezet = alVooraf(p.getLong("zachtVooraf", 0), nu);
             if (!vooraf && klaargezet && nogVooraf(c, p, nu)) {
-                p.edit().remove("zachtVooraf").putString("zachtAvond", avond).apply();
+                SharedPreferences.Editor ed = p.edit().remove("zachtVooraf");
+                if (noteerAvond(false, BEURT, nu(w, van, tot, Regio.minuteOfDay(tz, nu)))) ed.putString("zachtAvond", avond);
+                ed.apply();
                 App.log(c, "PODCAST", "zacht beginnen: al bij klaarzetten"); return false;
             }
             boolean avm = Avondmodus.aan(c); // de avondmodus op afroep: elke beurt zacht, ook overdag of met Zacht beginnen uit
@@ -244,7 +250,7 @@ final class PodcastZacht {
             }
             int doel = doel(s[0], s[1], p.getInt("zachtPct", PCT));
             SharedPreferences.Editor ed = p.edit();
-            if (!vooraf || !PER_AVOND.equals(keuze)) ed.putString("zachtAvond", avond); // alleen kijken verbruikt de ene keer van deze avond niet
+            if (noteerAvond(vooraf, keuze, true)) ed.putString("zachtAvond", avond); // alleen kijken verbruikt de ene keer van deze avond niet
             ed.putBoolean("zachtLs", ls).putInt("zachtGezet", doel < 0 ? s[0] : doel).putInt("zachtSchaal", s[1]);
             if (vooraf) ed.putLong("zachtVooraf", nu).putInt("zachtEigen", doel < 0 ? s[0] : doel).putInt("zachtEigenSchaal", s[1]); else ed.remove("zachtVooraf");
             ed.apply();
