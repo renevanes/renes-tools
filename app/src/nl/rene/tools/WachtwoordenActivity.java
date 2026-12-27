@@ -132,12 +132,7 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        if (b != null || Build.VERSION.SDK_INT < 26) {
-            // Opnieuw opgebouwd door Android (de app was gestopt): alles is weg. Een losse app begint dan opnieuw, met ontgrendelen.
-            if (b != null && getIntent().getBooleanExtra("los", false)) try { startActivity(new Intent(getIntent())); } catch (Exception ignored) { }
-            finish();
-            return;
-        }
+        if (b != null || Build.VERSION.SDK_INT < 26) { finish(); return; }
         en = getIntent().getBooleanExtra("en", false);
         authNu = getIntent().getBooleanExtra("auth", false);
         // Tot de kluis er staat: de kleur van het thema, en als losse app het pictogram van de tool (wens van Rene, 27-12-2026:
