@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.467",
+    "date": "2026-12-27",
+    "changes": [
+      "De losse apps Wachtwoordkluis en Authenticator openen meteen: je ziet geen ander scherm van Tools meer ervoor, eronder of na het sluiten"
+    ]
+  },
+  {
     "version": "1.466",
     "date": "2026-12-27",
     "changes": [
