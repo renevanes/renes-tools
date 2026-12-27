@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.465",
-  "versionCode": 466,
-  "nativeLevel": 391,
+  "versionName": "1.466",
+  "versionCode": 467,
+  "nativeLevel": 392,
   "web": "index.html",
-  "webSha256": "7124f7f280eb0e154d02b20f63814fbba073efb91318bd84367951aa20374ae9",
+  "webSha256": "00f0ebbdbfda51e4532feb4c7632836637f02e04a1f2fc3ffe7f801b3fe102bb",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "91d90655d1d9b76882ce1b6d59d007df334a3d0166fda356d9acb3312a33f67f",
+  "apkSha256": "e617ed82183da9493f7bfc79a0802e488e25355e0f3f3130acad282c55057c8e",
   "apkBytes": 34755237,
   "changelog": [
+    {
+      "version": "1.466",
+      "date": "2026-12-27",
+      "changes": [
+        "Podcasts: open je 's avonds of 's nachts de speler met een gepauzeerde aflevering, dan gaat het volume meteen naar je zachte stand, dus al vóór je op Afspelen drukt",
+        "Podcasts: zette een andere app het volume harder nadat je een aflevering klaarzette, dan begint hij 's avonds toch weer zacht"
+      ]
+    },
     {
       "version": "1.465",
       "date": "2026-12-26",
@@ -167,16 +175,8 @@
         "Wachtwoordkluis: veel meer instellingen (⋯ → Instellingen), verdeeld over eigen schermen. Kies zelf hoe de lijst sorteert, waarmee hij opent en hoeveel rijen je ziet, hoe een rij eruitziet (hoogte, tekstgrootte, pictogram, wat eronder staat, wat de knop en een tik doen) en wat je in een geopend item ziet",
         "Wachtwoordkluis: ook instelbaar of de kluis even openblijft als je naar een andere app gaat (standaard gaat hij meteen op slot), hoe een nieuw wachtwoord begint en wanneer een wachtwoord zwak of oud heet"
       ]
-    },
-    {
-      "version": "1.446",
-      "date": "2026-12-22",
-      "changes": [
-        "Radiogids: kies naast vandaag ook gisteren of een dag tot een week terug, en speel een uitzending van die dag af (BNR via de uitzendingen van BNR, NPO Radio 1 de hele uitzending).",
-        "Radiogids in de speler: speelt er een zender, dan staat onderin de speler een ingeklapte kaart Gids (\"Nu: …\"); tik erop voor de gids van die zender, ook voor eerdere dagen."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-466-91d90655d1d9.apk",
-  "webSig2": "kZk3juF/B/Xg0E/DlIH9csD82wTaTPfnXL0M0tgrh3I7HlpwEuJENdYfHlf8CG+KeJlG9k6FxSMEgxcVjxegxgbpM0Y6+sAOF3hnygovuyP6NEsKhtwHdt3jvRQLS7HvOqZWUgzDhdKeNndp8DXUZEL751jh5BF/TSYIQ7pUSRcKlG4UtEv8Gahd4kqIJsNlf5+TCQxlUwIeA2QGwgM0i48+7JP6SbdyxNFJ9ztwCHhWuVjfoO95tlEWxpowfpDHyEt08yIpWhu7X5rQgPTx7974lxyKCMAHjd/6IzZKbPEH9Ivg9WJUcu7RJXda123IUhUkzEhLdyknUUvvPHoakBvEQF9ICWC8UgCu7kNyUD2L/Y8lPaVyeYBCy9Rs3gnDIXc1zQO2DJb4+IuZo/lMtNnshPj03zPMHcYisQKnaQlcYYViKLqSu2ngfLewvkrLcCaxD1e4jYEEjg8RYqTMotY/ZZoyn7K0AFe3edrJEZxC8yjEDn3sg01MUtDCex3I"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-467-e617ed82183d.apk",
+  "webSig2": "dh49dy9VwzfvbTvvquuR5raxvrjVL/xUj08LDz6llyBqvt4LlagEI//kHvYFxZjjanL71etUSGYkufXZhezz7kFwod6IkIloRrmqMdSKy2twyWiM+Ctxhz04Q3wgzj4Hu+wypBSEo6S+NgKSuaPNu6sLX214RML8cy94aWbqDvSeG/tUNXHfto4S0cthRCxbpzYcUoQYjFlFMz78gqIC3kq1EOZBSh7+MCpuU5317N1mdlebrNS7eh7moAGSQAy2psQtp5MRb6WL3Y0YNjYGSiE4QJ2hbpFlYDQxEqhWKLscTdiEDN0d+lG+XYNThXfHk8B3FVF0GX8u5DI/cGY9ik/beoSX+JDmnaDWlvbPwHKQHIJEDSeseb/8/BB1MMA/tyDbW1tsQe+ncOxSLGOdw+kU/BX4tsfLzPls4HelW68ogd53EteFzvWaxX2isuWQva5EJlnIlXRWjJN8zXDFwB4FcNy7DgRRnBAErz+b8YW2cB5+UMy/0aTDUd/kPksf"
 }

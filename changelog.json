@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.466",
+    "date": "2026-12-27",
+    "changes": [
+      "Podcasts: open je 's avonds of 's nachts de speler met een gepauzeerde aflevering, dan gaat het volume meteen naar je zachte stand, dus al vóór je op Afspelen drukt",
+      "Podcasts: zette een andere app het volume harder nadat je een aflevering klaarzette, dan begint hij 's avonds toch weer zacht"
+    ]
+  },
+  {
     "version": "1.465",
     "date": "2026-12-26",
     "changes": [
