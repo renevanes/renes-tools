@@ -27,6 +27,7 @@ terug() {
   adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
   adb shell wm size reset || true
   adb shell wm density reset || true
+  adb shell svc power stayon false || true
 }
 trap terug EXIT
 # shellcheck source=tests/telefoon/installeer.sh
@@ -34,9 +35,14 @@ source tests/telefoon/installeer.sh
 installeer_apk -r "$B/test.apk"
 adb shell wm size 1080x2340
 adb shell wm density 420
+# Eerst het scherm aan en van het slot, dan pas de pincode: gaat het scherm na de vorige test uit, dan ligt met een pincode
+# het vergrendelscherm over de app en komt de getypte code daar terecht. De stand ervoor staat in het log.
+adb shell dumpsys power | grep -m1 mWakefulness= || true
+adb shell svc power stayon true || true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard || true
 adb shell locksettings set-pin 1234
 adb shell pm grant "$DOEL" android.permission.CAMERA || true
-adb shell input keyevent KEYCODE_WAKEUP
 adb logcat -c || true
 timeout 420 adb shell am instrument -w "$DOEL.authtest/nl.rene.tools.AuthDeviceTest" | tee "$B/result.txt" || true
 timeout 60 adb pull "/sdcard/Android/data/$DOEL/files/authenticator/." "$B/schermen/" >/dev/null 2>&1 || echo 'Schermen ophalen lukte niet'
