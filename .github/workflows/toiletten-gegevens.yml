@@ -46,8 +46,8 @@ jobs:
           set -euo pipefail
           url=https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
           # Ook opnieuw als de server even niet bereikbaar is (22-12-2026: "Could not connect", en de momentopname bleef oud)
-          curl -fsSL --retry 6 --retry-delay 60 --retry-all-errors -A "renes-tools-toiletten/1 (+https://github.com/$REPO)" -o nl.osm.pbf "$url"
-          curl -fsSL --retry 6 --retry-delay 60 --retry-all-errors -o nl.osm.pbf.md5 "$url.md5"
+          curl -fsSL --connect-timeout 30 --retry 6 --retry-delay 60 --retry-all-errors -A "renes-tools-toiletten/1 (+https://github.com/$REPO)" -o nl.osm.pbf "$url"
+          curl -fsSL --connect-timeout 30 --retry 6 --retry-delay 60 --retry-all-errors -o nl.osm.pbf.md5 "$url.md5"
           echo "$(cut -d' ' -f1 nl.osm.pbf.md5)  nl.osm.pbf" | md5sum -c -
 
       - name: Testplekken kloppen nog met de regels

@@ -27,7 +27,6 @@ terug() {
   adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
   adb shell wm size reset || true
   adb shell wm density reset || true
-  adb shell svc power stayon false || true
 }
 trap terug EXIT
 # shellcheck source=tests/telefoon/installeer.sh
@@ -37,10 +36,12 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 # Eerst het scherm aan en van het slot, dan pas de pincode: gaat het scherm na de vorige test uit, dan ligt met een pincode
 # het vergrendelscherm over de app en komt de getypte code daar terecht. De stand ervoor staat in het log.
+# Het scherm blijft daarna aan, ook voor de tests hierna.
 adb shell dumpsys power | grep -m1 mWakefulness= || true
 adb shell svc power stayon true || true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
+sleep 2
 adb shell locksettings set-pin 1234
 adb shell pm grant "$DOEL" android.permission.CAMERA || true
 adb logcat -c || true
