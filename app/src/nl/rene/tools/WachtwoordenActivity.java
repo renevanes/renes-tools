@@ -96,6 +96,8 @@ public final class WachtwoordenActivity extends Activity {
     private TextView bronM;
     private String bronSoort;
     private long kpVoor;
+    /** Duurt het openen van de kluis langer, dan zegt het venster waarop Rene wacht. */
+    private static final long LAAD_TEKST_MS = 700;
     boolean en;
     private boolean confirmed, busy, geteld, bewerken, gepauzeerd, vraagt, sluitNa;
     /** Even naar een andere app (instelling evenWegSec): tot wanneer terugkomen zonder ontgrendelen mag (elapsedRealtime; 0 = niet). */
@@ -133,6 +135,11 @@ public final class WachtwoordenActivity extends Activity {
         if (b != null || Build.VERSION.SDK_INT < 26) { finish(); return; }
         en = getIntent().getBooleanExtra("en", false);
         authNu = getIntent().getBooleanExtra("auth", false);
+        // Tot de kluis er staat: de kleur van het thema, en als losse app het pictogram van de tool (wens van Rene, 27-12-2026:
+        // nooit eerst een ander scherm)
+        palette();
+        getWindow().setBackgroundDrawable(Solo.achtergrond(this, bg, getIntent().getBooleanExtra("los", false) ? Solo.inRecent(this, getIntent()) : null));
+        balken();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Build.VERSION.SDK_INT >= 33) {
@@ -146,6 +153,25 @@ public final class WachtwoordenActivity extends Activity {
                         : tr("Ontgrendel je telefoon voor je wachtwoorden", "Unlock your phone for your passwords"));
         if (confirm == null) { Toast.makeText(this, tr("Stel eerst een schermvergrendeling in.", "Set up a screen lock first."), Toast.LENGTH_LONG).show(); finish(); return; }
         startActivityForResult(confirm, CONFIRM);
+    }
+
+    /**
+     * De losse app (vanuit SoloActivity, die daarna sluit). Staat dit venster nog verborgen in dezelfde taak (even naar een
+     * andere app, half bewerkt, een kiezer open), dan komt dat vanzelf terug; anders een nieuw venster in plaats van het oude.
+     */
+    static void openLos(Activity a, boolean auth) {
+        WachtwoordenActivity w = laatste == null ? null : laatste.get();
+        if (w != null && w.getTaskId() == a.getTaskId() && w.komtTerug()) return;
+        Intent van = a.getIntent();
+        a.startActivity(new Intent(a, WachtwoordenActivity.class).putExtra("en", nl.rene.kern.Taal.en(a)).putExtra("auth", auth).putExtra("los", true)
+                .putExtra("label", van.getStringExtra("label")).putExtra("color", van.getStringExtra("color")).putExtra("glyph", van.getStringExtra("glyph"))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+    }
+
+    /** Gaat dit verborgen venster gewoon verder als het weer in beeld komt (onRestart)? */
+    private boolean komtTerug() {
+        return confirmed && kluis != null && !isFinishing() && !isDestroyed()
+                && (inBron || gepauzeerd || WachtwoordInstellingen.opTijdTerug(evenTot, SystemClock.elapsedRealtime()));
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -468,6 +494,20 @@ public final class WachtwoordenActivity extends Activity {
 
     WachtwoordLijst.Stijl stijl() { return new WachtwoordLijst.Stijl(ink, muted, card, primary, onPrimary, en); }
 
+    /** De balken van Android in de kleur van het scherm. */
+    private void balken() {
+        boolean dark = Thema.dark(this);
+        getWindow().getDecorView(); // eerst het venster maken: anders gaf getInsetsController() op sommige telefoons een NullPointerException
+        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+            int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                     | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : mask, mask);
+        } else {
+            getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg);
+            getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+    }
+
     LinearLayout shell() {
         palette();
         verberg();
@@ -488,16 +528,7 @@ public final class WachtwoordenActivity extends Activity {
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
-        boolean dark = Thema.dark(this);
-        getWindow().getDecorView(); // eerst het venster maken: anders gaf getInsetsController() op sommige telefoons een NullPointerException
-        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
-            int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                     | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : mask, mask);
-        } else {
-            getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg);
-            getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        }
+        balken();
         setContentView(root);
         root.requestApplyInsets();
         inhoud = root;
@@ -659,10 +690,14 @@ public final class WachtwoordenActivity extends Activity {
     // ---------- laden en bewaren ----------
 
     private void laden() {
-        LinearLayout p = pagina();
-        label(p, tr("Wachtwoorden", "Passwords"), 28, ink);
-        label(p, tr("Je wachtwoorden worden geopend…", "Opening your passwords…"), 15, muted);
         terug = null;
+        // Meestal is de kluis er meteen: dan geen tussenscherm. Het volgende scherm haalt dit bericht weg (shell, TIK).
+        h.postAtTime(() -> {
+            if (kluis != null || isFinishing() || isDestroyed()) return;
+            LinearLayout p = pagina();
+            label(p, naam(), 28, ink);
+            label(p, authNu ? tr("Je codes worden geopend…", "Opening your codes…") : tr("Je wachtwoorden worden geopend…", "Opening your passwords…"), 15, muted);
+        }, TIK, SystemClock.uptimeMillis() + LAAD_TEKST_MS);
         final Context app = getApplicationContext();
         new Thread(App.veilig(() -> {
             WachtwoordKluis k;

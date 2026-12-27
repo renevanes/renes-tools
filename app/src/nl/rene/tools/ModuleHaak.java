@@ -58,6 +58,10 @@ abstract class ModuleHaak {
     /** Na het aan- of uitzetten van een toepassing: wat zonder taak blijft lopen aan- of uitzetten. */
     void naWissel(Context c) throws Exception { }
 
+    /** Een losse app ({@link Solo}) van een tool met een eigen venster in plaats van een scherm in de interface: dat venster
+     *  openen en true geven; de losse app zelf sluit dan meteen, zonder iets te laten zien. False = een gewone losse app. */
+    boolean losVenster(android.app.Activity a, String tool) { return false; }
+
     /** Loopt er iets wat niet tegelijk met terugzetten mag? Dan een korte omschrijving erbij ("een backup"). */
     void bezig(java.util.List<String> wat) { }
 

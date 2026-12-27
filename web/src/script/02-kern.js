@@ -211,7 +211,7 @@ function show(name){
 /** Wachtwoordkluis (wens van Rene, 14-12-2026): de tegel opent meteen de wachtwoordmanager (eigen venster, met de
  * schermvergrendeling); importeren en bronnen zitten daarin onder Importeren. Het scherm s-wachtwoordkluis blijft alleen als
  * terugval: een oudere app (geeft nog geen true terug; daar staan KeePass en Bitwarden nog niet in de manager) en de
- * losse app (daar ligt het onder de manager). De Authenticator (23-12-2026) is hetzelfde venster met alleen de codes. */
+ * losse app van een oudere app (nu opent de losse app de manager zelf, zonder interface: ModuleHaak.losVenster). De Authenticator (23-12-2026) is hetzelfde venster met alleen de codes. */
 function wkManager(auth){
   if (typeof (auth ? Android.authenticatorOpen : Android.wachtwoordenOpen) !== 'function') return false;
   const r = auth ? Android.authenticatorOpen(taalId() === 'en') : Android.wachtwoordenOpen(taalId() === 'en');

@@ -2667,7 +2667,12 @@ Wens van Rene (14-12-2026: "Verbeter de Bitwarden-synchronisatie en de KeePass-i
 niets terug naar Bitwarden). De tegel opent meteen de wachtwoordmanager (`WachtwoordenActivity`, zie hieronder; wens van
 Rene, 14-12-2026: geen tussenscherm). Daarin opent Importeren twee native vensters (FLAG_SECURE): `BitwardenTestActivity`
 en `KeePassActivity`. Niets ervan in de WebView. Het scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.html`) is alleen nog
-terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `02-kern.js`) en de losse app (ligt onder de manager).
+terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `02-kern.js`). **De losse apps Wachtwoordkluis en
+Authenticator** (wens van Rene, 27-12-2026: nooit eerst een ander scherm) laden de interface niet: `SoloActivity` opent meteen de
+manager (`ModuleHaak.losVenster` → `WachtwoordHaak` → `WachtwoordenActivity.openLos`) en sluit zichzelf, dus er ligt niets onder.
+De manager vraagt altijd zelf de schermvergrendeling (het slotscherm van Extra ontgrendelen is daar niet nodig), toont tot die tijd
+het pictogram van de tool, en zegt pas na `LAAD_TEKST_MS` dat hij bezig is met openen. Staat hij nog verborgen (even weg, half
+bewerkt, een kiezer open), dan komt dat venster terug (`komtTerug`). Staat de toepassing uit, dan de gewone losse app met de vraag.
 - **Bitwarden** (`BitwardenReplica`, `BitwardenLocal`, `BitwardenSyncJob` job 7317): persoonlijke API-sleutel
   (client_credentials), `GET /sync`, alle logins en notities (type 1 en 2, niet verwijderd of gearchiveerd; ook van
   organisaties, `org`) met alleen naam, notitie, itemsleutel, gebruikersnaam, wachtwoord, 2FA en websites, nog versleuteld

@@ -164,12 +164,20 @@ public final class AuthDeviceTest extends Instrumentation {
     }
 
     private void open(boolean en, boolean metAuth) throws Exception {
+        open(new Intent(c, WachtwoordenActivity.class).putExtra("en", en).putExtra("auth", metAuth).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), null);
+    }
+
+    /** Start het venster en ontgrendelt het met de pincode; {@code vooraf} = een afbeelding van vóór het ontgrendelen. */
+    private void open(Intent start, String vooraf) throws Exception {
         ActivityMonitor m = addMonitor(WachtwoordenActivity.class.getName(), null, false);
-        c.startActivity(new Intent(c, WachtwoordenActivity.class).putExtra("en", en).putExtra("auth", metAuth).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        c.startActivity(start);
         a = (WachtwoordenActivity) waitForMonitorWithTimeout(m, 30_000);
         removeMonitor(m);
         check(a != null, "het venster opent");
         auth = (WachtwoordAuth) veld(a, "auth");
+        boolean[] maat = {false};
+        op(() -> maat[0] = a.getWindow().getDecorView().getWidth() > 0); // oudere Android: de vraag om te ontgrendelen is een vol scherm
+        if (vooraf != null && maat[0]) beeld(vooraf);
         for (int i = 0; i < 15 && a.kluis == null; i++) {
             Thread.sleep(3000);
             if (a.kluis != null) break;
@@ -315,6 +323,30 @@ public final class AuthDeviceTest extends Instrumentation {
         op(() -> { a.kluis.items.clear(); a.kluis.herstel = null; a.opslaan(); });
         wacht("bewaard", 20_000, () -> !a.bewaart());
         op(() -> a.finish());
+        waitForIdleSync();
+        losseApp("wachtwoordkluis", "Wachtwoordkluis", "#12605F", "\uD83D\uDD11", false);
+        losseApp("authenticator", "Authenticator", "#3B5BA9", "\uD83D\uDD10", true);
+    }
+
+    /** De losse app opent meteen dit venster, zonder WebView van Tools ervoor of eronder; ook een tweede keer. */
+    private void losseApp(String tool, String naam, String kleur, String teken, boolean metAuth) throws Exception {
+        op(() -> Solo.set(c, tool, true));
+        for (int keer = 0; keer < 2; keer++) {
+            ActivityMonitor los = addMonitor(SoloActivity.class.getName(), null, false);
+            open(Solo.intent(c, tool, naam, kleur, teken), keer == 0 ? "20-los-" + tool : null);
+            SoloActivity s = (SoloActivity) waitForMonitorWithTimeout(los, 5000);
+            removeMonitor(los);
+            java.lang.reflect.Field web = MainActivity.class.getDeclaredField("web");
+            web.setAccessible(true);
+            check(s != null && web.get(s) == null, "de losse app laadt de interface niet: " + tool);
+            wacht("losse app zelf dicht", 10_000, s::isDestroyed);
+            check(a.isTaskRoot(), "alleen dit venster blijft over: " + tool);
+            check(a.authNu == metAuth, "het goede venster: " + tool);
+            wacht("lijst in beeld", 20_000, () -> veld(a, "inhoud") != null);
+            op(() -> a.finish());
+            waitForIdleSync();
+        }
+        op(() -> Solo.set(c, tool, false));
     }
 
     private static void velden(View v, List<EditText> l) {

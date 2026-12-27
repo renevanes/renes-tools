@@ -15,6 +15,12 @@ public class SoloTest {
         for (int i = 0; i < ids.length(); i++) check(Solo.known(ids.getString(i)), "tool kan los draaien: " + ids.getString(i));
         check(Solo.known("wc") && Solo.known("bank") && Solo.known("masterdata") && Solo.known("ereader") && Solo.known("backup") && Solo.known("auto") && Solo.known("player"), "ontbrekende tools zijn toegevoegd");
         check(!Solo.known(null) && !Solo.known("../home") && !Solo.known("settings"), "alleen echte tools mogen los starten");
+        // Een tool met een eigen venster (Wachtwoordkluis, Authenticator): dat opent vóór er iets van de interface gemaakt wordt
+        String main = new String(java.nio.file.Files.readAllBytes(BronCode.van("MainActivity").toPath()), StandardCharsets.UTF_8);
+        int eigen = main.indexOf("if (losVenster()) return;");
+        check(eigen > 0 && eigen < main.indexOf("htmlVooraf = new") && eigen < main.indexOf("web = new PrivWeb(this)"), "eigen venster zonder interface eronder");
+        String haak = new String(java.nio.file.Files.readAllBytes(BronCode.van("WachtwoordHaak").toPath()), StandardCharsets.UTF_8);
+        for (String t : new String[]{"wachtwoordkluis", "authenticator"}) check(Solo.known(t) && haak.contains("\"" + t + "\".equals(tool)"), "eigen venster: " + t);
         Bank.close();
         check(!Bank.session(-1), "nieuw venster erft geen banksessie");
         long first = Bank.open();

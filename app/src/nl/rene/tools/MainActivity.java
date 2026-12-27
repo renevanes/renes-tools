@@ -272,6 +272,25 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         return true;
     }
 
+    /**
+     * Losse app van een tool met een eigen venster (ModuleHaak.losVenster): dat venster openen en dit meteen sluiten. Zo is
+     * er nooit een scherm van Tools te zien, ook niet onder dat venster of nadat het dicht is (wens van Rene, 27-12-2026).
+     */
+    boolean losVenster() {
+        if (!isSolo() || soloExtern) return false;
+        for (ModuleHaak m : ModuleHaak.alle()) {
+            boolean open;
+            try { open = m.losVenster(this, solo); }
+            catch (Throwable e) { App.log(this, "START", "losse app met eigen venster: " + e.getClass().getSimpleName()); open = false; }
+            if (!open) continue;
+            coverOn();
+            finish();
+            overridePendingTransition(0, 0);
+            return true;
+        }
+        return false;
+    }
+
     /** Losse apps van deze tool sluiten (uitgezet in Instellingen). */
     static void closeSolo(String tool) {
         MainActivity[] list;
@@ -352,16 +371,11 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 return;
             }
             solo = t;
+            if (losVenster()) return; // de Wachtwoordkluis en de Authenticator: meteen hun eigen venster
             if (b == null && !andereLezer()) DocLezerBridge.naAfsluiten(this, t, getIntent().getStringExtra("open")); // Documentlezer: niets van een vorige keer
             if ("kluis".equals(t)) Kluis.close(this); // de kluis opnieuw laten openen met vingerafdruk, ook als hij in de app nog open stond
-            String label = getIntent().getStringExtra("label"), color = getIntent().getStringExtra("color"), glyph = getIntent().getStringExtra("glyph");
-            if (label == null || label.isEmpty() || label.length() > 40) label = "Tools";
-            if (glyph != null && glyph.length() > 4) glyph = null;
-            try { setTaskDescription(new android.app.ActivityManager.TaskDescription(label, Solo.taskIcon(color, glyph), Solo.color(color))); }
-            catch (Exception ignored) { }
             // Bij het opstarten het pictogram van deze tool (niet dat van Tools): op de afdeklaag tot de tool getekend is
-            try { soloIcoon = Solo.taskIcon(color, glyph, Math.round(112 * getResources().getDisplayMetrics().density)); }
-            catch (Throwable ignored) { }
+            soloIcoon = Solo.inRecent(this, getIntent());
             // Het opstartscherm van Android (zonder pictogram) meteen weg zodra er getekend is, zonder uitfaden:
             // anders ligt het nog over de afdeklaag met het pictogram van de tool en zie je alleen een leeg scherm
             if (Build.VERSION.SDK_INT >= 31) {
@@ -1411,12 +1425,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     /** De afdeklaag in de kleur van het thema; bij het opstarten van een losse app met diens pictogram in het midden. */
     private void coverKleur(int c) {
         if (cover == null) return;
-        if (soloIcoon != null) {
-            android.graphics.drawable.BitmapDrawable ic = new android.graphics.drawable.BitmapDrawable(getResources(), soloIcoon);
-            ic.setGravity(android.view.Gravity.CENTER);
-            cover.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                    new android.graphics.drawable.ColorDrawable(c), ic }));
-        } else cover.setBackgroundColor(c);
+        if (soloIcoon != null) cover.setBackground(Solo.achtergrond(this, c, soloIcoon));
+        else cover.setBackgroundColor(c);
     }
 
     void setBars(String top, String bottom, boolean lightBottom) {

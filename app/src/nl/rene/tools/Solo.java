@@ -2,6 +2,7 @@ package nl.rene.tools;
 
 import nl.rene.kern.Taal;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,6 +13,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Build;
 
@@ -100,6 +105,26 @@ final class Solo {
         } catch (Exception e) {
             return "Losse app maken lukt niet";
         }
+    }
+
+    /** Naam en pictogram van de tool uit de intent van een losse app: in "recente apps", en terug als pictogram voor het
+     *  opstarten (null = lukt niet). */
+    static Bitmap inRecent(Activity a, Intent i) {
+        String label = i.getStringExtra("label"), color = i.getStringExtra("color"), glyph = i.getStringExtra("glyph");
+        if (label == null || label.isEmpty() || label.length() > 40) label = "Tools";
+        if (glyph != null && glyph.length() > 4) glyph = null;
+        try { a.setTaskDescription(new android.app.ActivityManager.TaskDescription(label, taskIcon(color, glyph), color(color))); }
+        catch (Exception ignored) { }
+        try { return taskIcon(color, glyph, Math.round(112 * a.getResources().getDisplayMetrics().density)); }
+        catch (Throwable e) { return null; }
+    }
+
+    /** De achtergrond bij het opstarten van een losse app: effen, met het pictogram van de tool in het midden. */
+    static Drawable achtergrond(Context c, int kleur, Bitmap icoon) {
+        if (icoon == null) return new ColorDrawable(kleur);
+        BitmapDrawable ic = new BitmapDrawable(c.getResources(), icoon);
+        ic.setGravity(android.view.Gravity.CENTER);
+        return new LayerDrawable(new Drawable[]{ new ColorDrawable(kleur), ic });
     }
 
     /** Pictogram voor "recente apps": rond, in de kleur van de tool, met het symbool erin. */

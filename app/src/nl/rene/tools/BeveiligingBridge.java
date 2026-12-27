@@ -69,6 +69,7 @@ public class BeveiligingBridge extends CpapBridge {
                         : en ? "Passwords requires Android 8 or later." : "Wachtwoorden vereist Android 8 of nieuwer.", Toast.LENGTH_LONG).show();
                 return;
             }
+            if (a.losVenster()) return; // losse app (net aangezet bij Toepassingen): alleen dat venster blijft over
             a.startActivity(new Intent(a, WachtwoordenActivity.class).putExtra("en", en).putExtra("auth", auth));
         });
         return Build.VERSION.SDK_INT >= 26;

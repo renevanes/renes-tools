@@ -1,0 +1,1 @@
+De losse apps Wachtwoordkluis en Authenticator openen meteen: je ziet geen ander scherm van Tools meer ervoor, eronder of na het sluiten
