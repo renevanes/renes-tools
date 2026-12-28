@@ -113,6 +113,14 @@ public class KluisIndexTest {
         fout = null;
         try { KluisIndex.mapHernoem(docs, "Huis", new String(new char[56]).replace('\0', 'x')); } catch (IllegalArgumentException e) { fout = e.getMessage(); }
         check("Die naam is te lang voor de mappen die erin zitten".equals(fout) && "Huis".equals(docs.getJSONObject(0).optString("category")), "te lang: niets veranderd");
+        // Versies van twee kanten samen: elke één keer, op tijd, en alleen de nieuwste MAX_VERSIONS
+        JSONObject een = new JSONObject().put("versions", new JSONArray()), twee = new JSONObject().put("versions", new JSONArray());
+        for (int i = 1; i <= 15; i++) een.getJSONArray("versions").put(new JSONObject().put("blob", "versie" + (100 + i)).put("t", i));
+        for (int i = 12; i <= 26; i++) twee.getJSONArray("versions").put(new JSONObject().put("blob", "versie" + (100 + i)).put("t", i));
+        JSONArray samen = KluisIndex.versies(twee, een);
+        check(samen.length() == KluisIndex.MAX_VERSIONS, "hooguit het maximum: " + samen.length());
+        for (int i = 0; i < samen.length(); i++) check(samen.getJSONObject(i).getInt("t") == 26 - KluisIndex.MAX_VERSIONS + 1 + i, "op volgorde, zonder dubbele: " + samen);
+        check(KluisIndex.versies(null, new JSONObject()).length() == 0, "geen versies");
         System.out.println("Kluisindex: herkomst, koppeling, versies en schoonmaken kloppen");
     }
 }

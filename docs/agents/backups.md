@@ -64,5 +64,6 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    meegaat; terugzetten las dat als "kluis onleesbaar" en liet de kluis weg. Kijk bij `skipped` dus ook naar de reden
    (`AppBackup.kluisOnleesbaar`).
    Terugzetten van de kluis: vervangen; alleen houden als er in de backup geen (leesbare) documenten zitten; samenvoegen als een
-   deel ontbrak (`mergeKluis`: per document de nieuwste inhoud, met de oudere versies van beide kanten). Een bestand kan in de
+   deel ontbrak (`mergeKluis`: per document de nieuwste inhoud, met de oudere versies van beide
+   kanten; de nieuwste inhoud van de kant die verliest wordt geen versie, zie issue #102). Een bestand kan in de
    backup naar dezelfde inhoud in de kluis verwijzen; `copyAs` zet het dan leesbaar neer en het kluisdocument versleuteld.

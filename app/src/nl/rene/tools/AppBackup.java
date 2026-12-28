@@ -771,10 +771,11 @@ final class AppBackup {
             }
             boolean kluisGeen = x.kluisIndex == null; // geen documenten in de backup: die van deze telefoon nooit wissen
             s.kluisMode = kluisAll || kluisGeen ? KLUIS_KEEP : kluisSome ? KLUIS_MERGE : KLUIS_REPLACE;
-            missing(s, m);
             int hier = -1; // documenten op deze telefoon; -1 = niet te lezen
             try { hier = Kluis.list(c).length(); } catch (Exception ignored) { }
+            missing(s, m);
             if (kluisGeen && !kluisAll && hier != 0) s.missing.add(Taal.T("documenten in de kluis (die zaten niet in deze backup): je huidige kluis blijft"));
+            if (s.kluisMode == KLUIS_MERGE && hier > 0) s.missing.add(Taal.T("wat er in de kluis alleen op deze telefoon staat of daar nieuwer is, blijft"));
             if (s.kluisMode == KLUIS_MERGE && hier < 0) s.missing.add(Taal.T("documenten die alleen op deze telefoon staan: je huidige kluis is niet te lezen en wordt vervangen"));
             s.manifest = m;
             s.key = k;
@@ -827,7 +828,7 @@ final class AppBackup {
             if (k.startsWith("gebruik-foto/")) { photos++; continue; } // samen geteld, hieronder
             if (k.startsWith("groot:")) { groot++; continue; }
             if (kluisOnleesbaar(sk)) text = Taal.T("de kluis (niet te lezen bij het maken): je huidige kluis blijft");
-            else if (k.startsWith("kluis:")) text = Taal.T("een deel van de kluis (niet te lezen bij het maken): wat er alleen op deze telefoon staat of daar nieuwer is, blijft");
+            else if (k.startsWith("kluis:")) text = Taal.T("een deel van de kluis (niet te lezen bij het maken)");
             else if ("meldingen".equals(k)) text = "de meldingsgeschiedenis (" + sk[1].toLowerCase(java.util.Locale.ROOT) + "): de huidige blijft";
             else if ("sleep-geluid".equals(k)) text = Taal.T("het geluid van Slaappraat (Slaappraat met geluid stond uit)");
             else if ("spotify".equals(k)) text = Taal.T("de Spotify-koppeling (opnieuw koppelen)");
@@ -1109,7 +1110,7 @@ final class AppBackup {
             boolean hier = bin.isFile() && (b == null || d.optLong("t") > b.optLong("t"));
             if (!hier && b == null) continue;
             JSONObject wint = new JSONObject((hier ? d : b).toString());
-            wint.put("versions", KluisIndex.versies(b, d));
+            wint.put("versions", Kluis.versies(b, d));
             if (hier) {
                 if (stBin.exists() && !stBin.delete()) throw new Exception("Klaarzetten lukt niet");
                 HerstelLog.move(jf, bin, stBin);
@@ -1123,6 +1124,11 @@ final class AppBackup {
             if (schoon != null) docs.put(id, schoon);
         }
         Kluis.writeEncrypted(new File(stKl, "index.bin"), new JSONArray(docs.values()).toString().getBytes(StandardCharsets.UTF_8));
+        // Klaargezet, maar bij geen document meer (vervallen versies): anders blijft het voor altijd ongezien liggen
+        Set<String> nodig = new HashSet<>();
+        for (JSONObject d : docs.values()) for (String b : Kluis.blobs(d)) nodig.add(b + ".bin");
+        String[] er = stKl.list();
+        if (er != null) for (String n : er) if (n.endsWith(".bin") && !"index.bin".equals(n) && !nodig.contains(n)) new File(stKl, n).delete();
     }
 
     static JSONArray readKluisIndex(File f) throws Exception {

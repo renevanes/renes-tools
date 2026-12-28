@@ -365,6 +365,7 @@ final class Kluis {
     static JSONObject meta(JSONObject in) throws Exception { return KluisIndex.meta(in); }
     static JSONObject clean(JSONObject d, KluisIndex.Has has) throws Exception { return KluisIndex.clean(d, has); }
     static java.util.List<String> blobs(JSONObject d) { return KluisIndex.blobs(d); }
+    static JSONArray versies(JSONObject a, JSONObject b) throws Exception { return KluisIndex.versies(a, b); }
 
     private static JSONObject store(Context c,InputStream in,String name,String mime,String category) throws Exception { return store(c,in,name,mime,category,true); }
     /** moetOpen = alleen met de kluis open (alles wat Rene zelf doet); onwaar alleen voor facturen op de achtergrond (addFactuur). */

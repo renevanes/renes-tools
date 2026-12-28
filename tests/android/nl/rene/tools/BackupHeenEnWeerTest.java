@@ -164,7 +164,15 @@ public final class BackupHeenEnWeerTest extends BackupProef {
         Kluis.delete(c, weg);
         String alleenHier = document("alleenhier.txt", "hier");
         klaarzetten(u);
-        assertTrue(AppBackup.staged.missing.toString().contains("een deel van de kluis"));
+        String melding = AppBackup.staged.missing.toString();
+        assertTrue(melding, melding.contains("een deel van de kluis") && melding.contains("alleen op deze telefoon staat of daar nieuwer is, blijft"));
+        byte[] heel = lees(index);
+        schrijf(index, new byte[]{1});
+        klaarzetten(u);
+        melding = AppBackup.staged.missing.toString();
+        assertTrue(melding, melding.contains("niet te lezen en wordt vervangen") && !melding.contains(", blijft"));
+        schrijf(index, heel);
+        klaarzetten(u);
         assertEquals("", AppBackup.apply(c));
         assertEquals("eerst goed", tekst(kapot));
         assertEquals("nieuw", tekst(nieuwer));
