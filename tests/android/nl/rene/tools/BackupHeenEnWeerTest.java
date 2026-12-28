@@ -9,6 +9,8 @@ import android.net.Uri;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -106,6 +108,7 @@ public final class BackupHeenEnWeerTest extends BackupProef {
         vul();
         Secure.setPassword(c, WACHTWOORD);
         java.security.Key k = ProefSleutels.SLEUTELS.remove(Kluis.ALIAS);
+        assertTrue(k != null);
         JSONObject r = backup(c);
         assertTrue("de backup van de rest lukt gewoon", r.getJSONObject("app").getBoolean("ok"));
         assertFalse("en telt niet als helemaal gelukt", r.getJSONObject("kluis").getBoolean("ok"));
@@ -116,6 +119,72 @@ public final class BackupHeenEnWeerTest extends BackupProef {
         assertEquals("", AppBackup.apply(c));
         assertEquals("ander.txt", Kluis.list(c).getJSONObject(0).getString("name"));
         assertEquals(1, Kluis.list(c).length());
-        assertTrue(k != null);
+    }
+
+    /** Geen documenten in de backup: die van de telefoon blijven, en dat staat erbij. */
+    @Test public void backupZonderDocumentenWistDeKluisNiet() throws Exception {
+        Herstel.setState(c, Herstel.EXISTING);
+        appBestand("notes.json", "[]");
+        Secure.setPassword(c, WACHTWOORD);
+        Uri u = archief(backup(c));
+        nieuweTelefoon();
+        andereGegevens();
+        klaarzetten(u);
+        assertTrue(AppBackup.staged.missing.toString().contains("die zaten niet in deze backup"));
+        assertEquals("", AppBackup.apply(c));
+        assertEquals("ander.txt", Kluis.list(c).getJSONObject(0).getString("name"));
+        opgeruimd();
+    }
+
+    /**
+     * Eén document was bij het maken niet te lezen: samenvoegen met de kluis op de telefoon. Alleen hier of hier nieuwer
+     * blijft; wat hier weg is of ouder, komt uit de backup.
+     */
+    @Test public void deelsLeesbareKluisVoegtSamen() throws Exception {
+        vul();
+        Secure.setPassword(c, WACHTWOORD);
+        String kapot = document("kapot.txt", "eerst goed"), nieuwer = document("nieuwer.txt", "oud"), weg = document("weg.txt", "terug");
+        File bin = new File(Kluis.dir(c), kapot + ".bin");
+        byte[] goed = lees(bin);
+        schrijf(bin, new byte[]{1, 2, 3});
+        Uri u = archief(backup(c));
+        schrijf(bin, goed);
+        Kluis.addVersion(c, nieuwer, new ByteArrayInputStream("nieuw".getBytes(StandardCharsets.UTF_8)), "");
+        Kluis.delete(c, weg);
+        String alleenHier = document("alleenhier.txt", "hier");
+        klaarzetten(u);
+        assertTrue(AppBackup.staged.missing.toString().contains("een deel van de kluis"));
+        assertEquals("", AppBackup.apply(c));
+        assertEquals("eerst goed", tekst(kapot));
+        assertEquals("nieuw", tekst(nieuwer));
+        assertEquals("terug", tekst(weg));
+        assertEquals("hier", tekst(alleenHier));
+        assertEquals("elk document één keer", 6, Kluis.list(c).length());
+        for (int i = 0; i < 6; i++) for (String b : Kluis.blobs(Kluis.list(c).getJSONObject(i))) assertTrue(new File(Kluis.dir(c), b + ".bin").isFile());
+        opgeruimd();
+    }
+
+    /** Een gewoon bestand met precies dezelfde inhoud als een kluisdocument: het ene leesbaar, het andere versleuteld terug. */
+    @Test public void zelfdeInhoudInEnBuitenDeKluis() throws Exception {
+        vul();
+        appBestand("aaa/zelfde.pdf", ruis(2, 90_000));
+        appBestand("zzz/zelfde.pdf", ruis(3, 70_000));
+        Secure.setPassword(c, WACHTWOORD);
+        Map<String, String> voor = stand();
+        Uri u = archief(backup(c));
+        nieuweTelefoon();
+        klaarzetten(u);
+        assertEquals("", AppBackup.apply(c));
+        gelijk(vergelijkbaar(voor), vergelijkbaar(stand()));
+    }
+
+    private String document(String naam, String tekst) throws Exception {
+        return Kluis.addStream(c, new ByteArrayInputStream(tekst.getBytes(StandardCharsets.UTF_8)), naam, "text/plain", "Overig", null).getString("id");
+    }
+
+    private String tekst(String id) throws Exception {
+        ByteArrayOutputStream uit = new ByteArrayOutputStream();
+        Kluis.decrypt(new ByteArrayInputStream(lees(new File(Kluis.dir(c), id + ".bin"))), uit);
+        return new String(uit.toByteArray(), StandardCharsets.UTF_8);
     }
 }

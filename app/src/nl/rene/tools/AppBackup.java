@@ -689,7 +689,8 @@ final class AppBackup {
                         }
                         if (got.size != first.size || !got.sha.equals(first.sha)) throw new Exception("Beschadigd in de backup: " + AppData.cut(first.source));
                         File src = x.stagedFiles.get(first.target);
-                        for (int i = 1; i < l.size(); i++) copyAs(x, src, l.get(i));
+                        boolean dicht = AppData.target(first.target).startsWith("kluis:"); // die staat versleuteld klaar
+                        for (int i = 1; i < l.size(); i++) copyAs(x, src, dicht, l.get(i));
                     }
                 }
                 if (!want.isEmpty()) throw new Exception("Ontbreekt in de backup: " + AppData.cut(want.keySet().iterator().next()));
@@ -766,8 +767,10 @@ final class AppBackup {
                 if (kluisOnleesbaar(sk)) kluisAll = true;
                 if (sk[0].startsWith("kluis:")) kluisSome = true;
             }
-            s.kluisMode = kluisAll ? KLUIS_KEEP : kluisSome ? KLUIS_MERGE : KLUIS_REPLACE;
+            boolean kluisGeen = x.kluisIndex == null; // geen documenten in de backup: die van deze telefoon nooit wissen
+            s.kluisMode = kluisAll || kluisGeen ? KLUIS_KEEP : kluisSome ? KLUIS_MERGE : KLUIS_REPLACE;
             missing(s, m);
+            if (kluisGeen && !kluisAll && new File(Kluis.dir(c), "index.bin").isFile()) s.missing.add("documenten in de kluis (die zaten niet in deze backup): je huidige kluis blijft");
             s.manifest = m;
             s.key = k;
             if (pr != null) pr.at(total, total, 0);
@@ -819,7 +822,7 @@ final class AppBackup {
             if (k.startsWith("gebruik-foto/")) { photos++; continue; } // samen geteld, hieronder
             if (k.startsWith("groot:")) { groot++; continue; }
             if (kluisOnleesbaar(sk)) text = "de kluis (niet te lezen bij het maken): je huidige kluis blijft";
-            else if (k.startsWith("kluis:")) text = "een deel van de kluis (niet te lezen bij het maken): je huidige documenten blijven erbij";
+            else if (k.startsWith("kluis:")) text = "een deel van de kluis (niet te lezen bij het maken): wat er alleen op deze telefoon staat of daar nieuwer is, blijft";
             else if ("meldingen".equals(k)) text = "de meldingsgeschiedenis (" + sk[1].toLowerCase(java.util.Locale.ROOT) + "): de huidige blijft";
             else if ("sleep-geluid".equals(k)) text = "het geluid van Slaappraat (Slaappraat met geluid stond uit)";
             else if ("spotify".equals(k)) text = "de Spotify-koppeling (opnieuw koppelen)";
@@ -844,8 +847,11 @@ final class AppBackup {
         if (f != null && t != null && t.startsWith("f:")) f.setLastModified(mtime);
     }
 
-    /** Dezelfde inhoud nog een keer (twee bestanden in de app met precies dezelfde inhoud). */
-    static void copyAs(Ctx x, File src, AppData.Ref r) throws Exception {
+    /**
+     * Dezelfde inhoud nog een keer (twee bestanden in de app met precies dezelfde inhoud). dicht = src staat versleuteld
+     * klaar (een kluisdocument); een gewoon bestand met die inhoud is leesbaar, en andersom.
+     */
+    static void copyAs(Ctx x, File src, boolean dicht, AppData.Ref r) throws Exception {
         String t = AppData.target(r.target);
         if (src == null || t == null) return;
         File out;
@@ -857,8 +863,11 @@ final class AppBackup {
         else return;
         File dir = out.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Klaarzetten lukt niet");
-        try (InputStream in = new FileInputStream(src); OutputStream o = new FileOutputStream(out)) {
-            byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) { o.write(b, 0, n); x.count(n); }
+        boolean kluis = t.startsWith("kluis:");
+        try (InputStream in = new FileInputStream(src); OutputStream o = new java.io.BufferedOutputStream(new FileOutputStream(out), 1 << 16)) {
+            if (dicht && !kluis) { Kluis.decrypt(in, o); x.count(r.size); }
+            else if (!dicht && kluis) { Kluis.encrypt(in, o); x.count(r.size); }
+            else { byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) { o.write(b, 0, n); x.count(n); } }
         }
         x.stagedFiles.put(r.target, out);
     }
@@ -1075,25 +1084,29 @@ final class AppBackup {
         }
     }
 
-    /** Huidige kluisdocumenten die niet in de backup zitten, erbij (zelfde kluissleutel, dus gewoon verplaatsen). */
+    /** Huidige kluisdocumenten die niet in de backup zitten of nieuwer zijn, erbij (zelfde kluissleutel, dus gewoon verplaatsen). */
     static void mergeKluis(Context c, File jf, File kl, File stKl) throws Exception {
         JSONArray cur, back;
         try { cur = Kluis.list(c); } catch (Exception e) { return; } // huidige kluis niet te lezen: dan alleen wat terugkomt
         try { back = readKluisIndex(new File(stKl, "index.bin")); } catch (Exception e) { back = new JSONArray(); }
-        Set<String> ids = new HashSet<>();
-        for (int i = 0; i < back.length(); i++) ids.add(back.getJSONObject(i).optString("id"));
+        Map<String, JSONObject> ids = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < back.length(); i++) ids.put(back.getJSONObject(i).optString("id"), back.getJSONObject(i));
         for (int i = 0; i < cur.length(); i++) {
             JSONObject d = cur.getJSONObject(i);
             String id = d.optString("id");
-            if (!id.matches("[a-z0-9]{6,24}") || ids.contains(id)) continue;
+            if (!id.matches("[a-z0-9]{6,24}")) continue;
+            JSONObject b0 = ids.get(id);
+            if (b0 != null && d.optLong("t") <= b0.optLong("t")) continue; // die uit de backup is even nieuw of nieuwer
             File bin = new File(kl, id + ".bin");
             if (!bin.isFile()) continue;
+            // De klaargezette oudere versie weg (alleen klaargezet; de backup zelf blijft zoals hij is)
+            if (b0 != null) for (String b : Kluis.blobs(b0)) new File(stKl, b + ".bin").delete();
             for (String b : Kluis.blobs(d)) { File f = new File(kl, b + ".bin"); if (f.isFile()) HerstelLog.move(jf, f, new File(stKl, b + ".bin")); }
             JSONObject kept;
             try { kept = Kluis.clean(d, b -> new File(stKl, b + ".bin").isFile()); } catch (Exception e) { kept = null; }
-            if (kept != null) back.put(kept);
-            ids.add(id);
+            if (kept != null) ids.put(id, kept); else ids.remove(id);
         }
+        back = new JSONArray(ids.values());
         Kluis.writeEncrypted(new File(stKl, "index.bin"), back.toString().getBytes(StandardCharsets.UTF_8));
     }
 

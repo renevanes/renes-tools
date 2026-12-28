@@ -26,4 +26,13 @@ public final class MisLogTest extends Toestel {
         App.misLog(c, "PROEF", "proef", new java.io.IOException("write failed: ENOSPC (No space left on device)"));
         assertTrue(logboek().contains("proef lukt niet: geen ruimte"));
     }
+
+    /** Is ook het logboek niet te schrijven, dan komt de melding er later alsnog in. */
+    @Test public void logboekZelfVol() throws Exception {
+        assertTrue(App.file(c).mkdirs());
+        App.misLog(c, "PROEF", "later", new java.io.IOException("x"));
+        assertTrue(App.file(c).delete());
+        App.misLog(c, "PROEF", "later", new java.io.IOException("x"));
+        assertTrue(logboek().contains("later lukt niet: IOException"));
+    }
 }

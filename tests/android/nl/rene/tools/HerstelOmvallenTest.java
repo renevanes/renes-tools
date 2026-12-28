@@ -36,11 +36,37 @@ public final class HerstelOmvallenTest extends BackupProef {
         }
     }
 
-    @Test public void uitvallenOpElkMoment() throws Exception {
+    /** Zonder de willekeurige documentnummers: de documenten van andereGegevens() krijgen elke keer een ander. */
+    static Map<String, String> zonderNummers(Map<String, String> m) {
+        Map<String, String> r = new java.util.TreeMap<>();
+        for (Map.Entry<String, String> e : m.entrySet())
+            r.put(e.getKey().startsWith("kluis ") ? e.getKey().replaceAll(" [a-z0-9]+$", " ") + e.getValue() : e.getKey(), e.getValue());
+        return r;
+    }
+
+    @Test public void uitvallenBijVervangen() throws Exception {
         vul();
         Secure.setPassword(c, WACHTWOORD);
-        Map<String, String> uitBackup = vergelijkbaar(stand());
+        Map<String, String> uitBackup = stand();
+        uitvallenOpElkMoment(archief(backup(c)), zonderNummers(vergelijkbaar(uitBackup)));
+    }
+
+    /** Eén document niet te lezen bij het maken: de kluis van de telefoon en die uit de backup worden samengevoegd. */
+    @Test public void uitvallenBijSamenvoegen() throws Exception {
+        vul();
+        Secure.setPassword(c, WACHTWOORD);
+        String kapot = Kluis.addStream(c, new java.io.ByteArrayInputStream(new byte[10]), "kapot.txt", "text/plain", "Overig", null).getString("id");
+        schrijf(new File(Kluis.dir(c), kapot + ".bin"), new byte[]{1});
         Uri u = archief(backup(c));
+        nieuweTelefoon();
+        andereGegevens();
+        klaarzetten(u);
+        assertEquals("", AppBackup.apply(c));
+        assertEquals("paspoort, brief en het document van hier", 3, Kluis.list(c).length());
+        uitvallenOpElkMoment(u, zonderNummers(vergelijkbaar(stand())));
+    }
+
+    private void uitvallenOpElkMoment(Uri u, Map<String, String> daarna) throws Exception {
         int terug = 0, af = 0;
         for (int moment = 0; ; moment++) {
             assertTrue("er komt een eind aan", moment < 200);
@@ -60,11 +86,11 @@ public final class HerstelOmvallenTest extends BackupProef {
             Map<String, String> nu = stand();
             try {
                 if (voor.equals(nu)) terug++;
-                else { gelijk(uitBackup, vergelijkbaar(nu)); af++; assertTrue("sleutel mee", Secure.on(c) && !Secure.broken(c)); }
+                else { gelijk(daarna, zonderNummers(vergelijkbaar(nu))); af++; assertTrue("sleutel mee", Secure.on(c) && !Secure.broken(c)); }
                 opgeruimd();
             } catch (AssertionError e) { throw new AssertionError("omgevallen op moment " + moment + ": " + e.getMessage(), e); }
         }
         assertTrue("teruggedraaid: " + terug + ", afgemaakt: " + af, terug >= 6 && af >= 3);
-        gelijk(uitBackup, vergelijkbaar(stand()));
+        gelijk(daarna, zonderNummers(vergelijkbaar(stand())));
     }
 }
