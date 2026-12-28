@@ -227,6 +227,18 @@ def haken(mods, bronnen):
     return fout
 
 
+def los_getal(s):
+    """Een kiezer of toestemming met een los getal als code (het laatste argument), in plaats van een naam."""
+    for m in re.finditer(r'\b(?:startActivityForResult|requestPermissions)\(', s):
+        i, diep = m.end(), 1
+        while i < len(s) and diep:
+            diep += {'(': 1, ')': -1}.get(s[i], 0)
+            i += 1
+        if re.search(r',\s*\d+\s*$', s[m.end():i - 1]):
+            return True
+    return False
+
+
 def bruggen(mods, bronnen):
     """Elk brugdeel (veld "brug") is een klasse van die module die BrugDeel uitbreidt, elke uitbreiding staat in een blad, en een
     functienaam komt maar één keer voor (tools/modules-brug.py maakt er samen ModuleBrug van)."""
@@ -253,7 +265,7 @@ def bruggen(mods, bronnen):
                 if code in codes:
                     fout.append(f'code {code} staat bij {codes[code]} en bij {n}.{naam}: dan krijgt het verkeerde deel het antwoord')
                 codes[code] = f'{n}.{naam}'
-        if n in bronnen and re.search(r'\b(startActivityForResult|requestPermissions)\((?:[^;]|\n)*,\s*\d+\s*\)\s*;', zonder_commentaar_en_tekst(bronnen[n])):
+        if n in bronnen and los_getal(zonder_commentaar_en_tekst(bronnen[n])):
             fout.append(f'{n}: geef de code van een kiezer of toestemming een naam (REQ_…), dan is na te kijken of hij uniek is')
     if not fout:
         try:
@@ -380,6 +392,8 @@ def zelftest():
     rb = deel.replace('{ @', '{ static final int REQ_A = 7; @', 1)
     moet(any('code 7 staat bij' in f for f in bruggen(dub, {**bb, 'RadioBridge': rb, 'PlayerBridge': pb % 7})), 'twee delen met dezelfde code vallen niet op')
     moet(bruggen(dub, {**bb, 'RadioBridge': rb, 'PlayerBridge': pb % 8}) == [], 'verschillende codes falen')
+    moet(los_getal('a.h.post(() -> a.requestPermissions(new String[]{X}, 16));'), 'een los getal als code valt niet op')
+    moet(not los_getal('a.h.postDelayed(() -> a.requestPermissions(p, REQ_X), 500);'), 'een code met een naam faalt')
     print('✓ zelftest modulebladen')
 
 
