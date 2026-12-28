@@ -155,6 +155,21 @@ final class KluisIndex {
         return o;
     }
 
+    /** Oudere versies van hetzelfde document uit twee indexen samen: elke versie één keer, oudste eerst, hooguit MAX_VERSIONS. */
+    static JSONArray versies(JSONObject a, JSONObject b) throws Exception {
+        java.util.Map<String, JSONObject> m = new java.util.LinkedHashMap<>();
+        for (JSONObject d : new JSONObject[]{a, b}) {
+            JSONArray v = d == null ? null : d.optJSONArray("versions");
+            for (int i = 0; v != null && i < v.length(); i++) {
+                JSONObject x = v.optJSONObject(i);
+                if (x != null && !m.containsKey(x.optString("blob"))) m.put(x.optString("blob"), x);
+            }
+        }
+        java.util.List<JSONObject> l = new java.util.ArrayList<>(m.values());
+        java.util.Collections.sort(l, (x, y) -> Long.compare(x.optLong("t"), y.optLong("t")));
+        return new JSONArray(l.subList(Math.max(0, l.size() - MAX_VERSIONS), l.size()));
+    }
+
     /** Alle versleutelde bestanden van een document: eerst het document zelf, dan de versies. */
     static java.util.List<String> blobs(JSONObject d){
         java.util.List<String> out=new java.util.ArrayList<>();String id=d.optString("id");

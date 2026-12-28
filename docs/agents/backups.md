@@ -63,3 +63,6 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    krijgt daar een test. Valkuil die dit vond (28-12-2026): elke backup noemt de map `kluis` als overgeslagen omdat hij apart
    meegaat; terugzetten las dat als "kluis onleesbaar" en liet de kluis weg. Kijk bij `skipped` dus ook naar de reden
    (`AppBackup.kluisOnleesbaar`).
+   Terugzetten van de kluis: vervangen; alleen houden als er in de backup geen (leesbare) documenten zitten; samenvoegen als een
+   deel ontbrak (`mergeKluis`: per document de nieuwste inhoud, met de oudere versies van beide kanten). Een bestand kan in de
+   backup naar dezelfde inhoud in de kluis verwijzen; `copyAs` zet het dan leesbaar neer en het kluisdocument versleuteld.

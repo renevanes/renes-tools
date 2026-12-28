@@ -1,5 +1,7 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -770,7 +772,10 @@ final class AppBackup {
             boolean kluisGeen = x.kluisIndex == null; // geen documenten in de backup: die van deze telefoon nooit wissen
             s.kluisMode = kluisAll || kluisGeen ? KLUIS_KEEP : kluisSome ? KLUIS_MERGE : KLUIS_REPLACE;
             missing(s, m);
-            if (kluisGeen && !kluisAll && new File(Kluis.dir(c), "index.bin").isFile()) s.missing.add("documenten in de kluis (die zaten niet in deze backup): je huidige kluis blijft");
+            int hier = -1; // documenten op deze telefoon; -1 = niet te lezen
+            try { hier = Kluis.list(c).length(); } catch (Exception ignored) { }
+            if (kluisGeen && !kluisAll && hier != 0) s.missing.add(Taal.T("documenten in de kluis (die zaten niet in deze backup): je huidige kluis blijft"));
+            if (s.kluisMode == KLUIS_MERGE && hier < 0) s.missing.add(Taal.T("documenten die alleen op deze telefoon staan: je huidige kluis is niet te lezen en wordt vervangen"));
             s.manifest = m;
             s.key = k;
             if (pr != null) pr.at(total, total, 0);
@@ -821,17 +826,17 @@ final class AppBackup {
             String k = sk[0], text;
             if (k.startsWith("gebruik-foto/")) { photos++; continue; } // samen geteld, hieronder
             if (k.startsWith("groot:")) { groot++; continue; }
-            if (kluisOnleesbaar(sk)) text = "de kluis (niet te lezen bij het maken): je huidige kluis blijft";
-            else if (k.startsWith("kluis:")) text = "een deel van de kluis (niet te lezen bij het maken): wat er alleen op deze telefoon staat of daar nieuwer is, blijft";
+            if (kluisOnleesbaar(sk)) text = Taal.T("de kluis (niet te lezen bij het maken): je huidige kluis blijft");
+            else if (k.startsWith("kluis:")) text = Taal.T("een deel van de kluis (niet te lezen bij het maken): wat er alleen op deze telefoon staat of daar nieuwer is, blijft");
             else if ("meldingen".equals(k)) text = "de meldingsgeschiedenis (" + sk[1].toLowerCase(java.util.Locale.ROOT) + "): de huidige blijft";
-            else if ("sleep-geluid".equals(k)) text = "het geluid van Slaappraat (Slaappraat met geluid stond uit)";
-            else if ("spotify".equals(k)) text = "de Spotify-koppeling (opnieuw koppelen)";
-            else if ("bitwarden".equals(k)) text = "de Bitwarden-koppeling (niet te lezen bij het maken): de huidige blijft";
-            else if (k.startsWith("vpn:")) text = "de sleutel van een VPN-tunnel (opnieuw instellen)";
-            else if ("handtekening".equals(k)) text = "de bewaarde PDF-handtekening";
-            else if ("cpap".equals(k)) text = "het CPAP-logboek";
-            else if ("facturendossier".equals(k)) text = "het facturendossier (niet te lezen bij het maken)";
-            else if ("niet te lezen".equals(sk[1]) || "dubbele naam".equals(sk[1])) text = "losse bestanden die bij het maken niet te lezen waren";
+            else if ("sleep-geluid".equals(k)) text = Taal.T("het geluid van Slaappraat (Slaappraat met geluid stond uit)");
+            else if ("spotify".equals(k)) text = Taal.T("de Spotify-koppeling (opnieuw koppelen)");
+            else if ("bitwarden".equals(k)) text = Taal.T("de Bitwarden-koppeling (niet te lezen bij het maken): de huidige blijft");
+            else if (k.startsWith("vpn:")) text = Taal.T("de sleutel van een VPN-tunnel (opnieuw instellen)");
+            else if ("handtekening".equals(k)) text = Taal.T("de bewaarde PDF-handtekening");
+            else if ("cpap".equals(k)) text = Taal.T("het CPAP-logboek");
+            else if ("facturendossier".equals(k)) text = Taal.T("het facturendossier (niet te lezen bij het maken)");
+            else if ("niet te lezen".equals(sk[1]) || "dubbele naam".equals(sk[1])) text = Taal.T("losse bestanden die bij het maken niet te lezen waren");
             else continue; // modellen, zoekindex e.d.: bewust, staat in de uitleg
             if (seen.add(text)) s.missing.add(text);
         }
@@ -1084,30 +1089,40 @@ final class AppBackup {
         }
     }
 
-    /** Huidige kluisdocumenten die niet in de backup zitten of nieuwer zijn, erbij (zelfde kluissleutel, dus gewoon verplaatsen). */
+    /**
+     * De huidige kluis erbij (zelfde kluissleutel, dus gewoon verplaatsen). Staat een document op beide plekken, dan telt de
+     * nieuwste inhoud (t; hernoemen en eigenschappen veranderen t niet, dan die uit de backup), met de oudere versies van
+     * beide. Verwijderd wordt alleen iets wat klaargezet is: de backup en de huidige kluis blijven heel tot het logboek "files" heeft.
+     */
     static void mergeKluis(Context c, File jf, File kl, File stKl) throws Exception {
         JSONArray cur, back;
-        try { cur = Kluis.list(c); } catch (Exception e) { return; } // huidige kluis niet te lezen: dan alleen wat terugkomt
+        try { cur = Kluis.list(c); } catch (Exception e) { return; } // huidige kluis niet te lezen: dan alleen wat terugkomt (staat in missing)
         try { back = readKluisIndex(new File(stKl, "index.bin")); } catch (Exception e) { back = new JSONArray(); }
-        Map<String, JSONObject> ids = new java.util.LinkedHashMap<>();
-        for (int i = 0; i < back.length(); i++) ids.put(back.getJSONObject(i).optString("id"), back.getJSONObject(i));
+        Map<String, JSONObject> docs = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < back.length(); i++) docs.put(back.getJSONObject(i).optString("id"), back.getJSONObject(i));
         for (int i = 0; i < cur.length(); i++) {
             JSONObject d = cur.getJSONObject(i);
             String id = d.optString("id");
             if (!id.matches("[a-z0-9]{6,24}")) continue;
-            JSONObject b0 = ids.get(id);
-            if (b0 != null && d.optLong("t") <= b0.optLong("t")) continue; // die uit de backup is even nieuw of nieuwer
-            File bin = new File(kl, id + ".bin");
-            if (!bin.isFile()) continue;
-            // De klaargezette oudere versie weg (alleen klaargezet; de backup zelf blijft zoals hij is)
-            if (b0 != null) for (String b : Kluis.blobs(b0)) new File(stKl, b + ".bin").delete();
-            for (String b : Kluis.blobs(d)) { File f = new File(kl, b + ".bin"); if (f.isFile()) HerstelLog.move(jf, f, new File(stKl, b + ".bin")); }
-            JSONObject kept;
-            try { kept = Kluis.clean(d, b -> new File(stKl, b + ".bin").isFile()); } catch (Exception e) { kept = null; }
-            if (kept != null) ids.put(id, kept); else ids.remove(id);
+            JSONObject b = docs.get(id);
+            File bin = new File(kl, id + ".bin"), stBin = new File(stKl, id + ".bin");
+            boolean hier = bin.isFile() && (b == null || d.optLong("t") > b.optLong("t"));
+            if (!hier && b == null) continue;
+            JSONObject wint = new JSONObject((hier ? d : b).toString());
+            wint.put("versions", KluisIndex.versies(b, d));
+            if (hier) {
+                if (stBin.exists() && !stBin.delete()) throw new Exception("Klaarzetten lukt niet");
+                HerstelLog.move(jf, bin, stBin);
+            }
+            // Een versie heeft een eigen nummer en verandert nooit: staat hij al klaar, dan is het dezelfde
+            for (String v : Kluis.blobs(wint)) {
+                File van = new File(kl, v + ".bin"), naar = new File(stKl, v + ".bin");
+                if (!v.equals(id) && !naar.exists() && van.isFile()) HerstelLog.move(jf, van, naar);
+            }
+            JSONObject schoon = Kluis.clean(wint, x -> new File(stKl, x + ".bin").isFile());
+            if (schoon != null) docs.put(id, schoon);
         }
-        back = new JSONArray(ids.values());
-        Kluis.writeEncrypted(new File(stKl, "index.bin"), back.toString().getBytes(StandardCharsets.UTF_8));
+        Kluis.writeEncrypted(new File(stKl, "index.bin"), new JSONArray(docs.values()).toString().getBytes(StandardCharsets.UTF_8));
     }
 
     static JSONArray readKluisIndex(File f) throws Exception {

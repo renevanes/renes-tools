@@ -48,8 +48,7 @@ python3 tools/ai-lijst.py "$B/gen/AiLijst.java"
 rm -rf "$B/classes"; mkdir -p "$B/classes"
 # shellcheck disable=SC2046
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR:$BT/core-lambda-stubs.jar" \
-  -classpath "$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d "$B/classes" $(find app/src kern/java "$B/gen" -name '*.java') 2>&1 | grep -v "^Picked up" || true
-[ -f "$B/classes/nl/rene/tools/MainActivity.class" ] || { echo "✗ javac mislukt (zie boven)"; exit 1; }
+  -classpath "$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d "$B/classes" $(find app/src kern/java "$B/gen" -name '*.java') > "$B/cloudsessie/javac.log" 2>&1 || { grep -v "^Picked up" "$B/cloudsessie/javac.log"; echo "✗ javac mislukt (zie boven)"; exit 1; }
 anon=0
 # Alles in één keer (javap per klasse duurde minuten): per bestand een kop "Classfile …"
 ANONIEM=$(javap -v "$B"/classes/nl/rene/tools/*.class "$B"/classes/nl/rene/kern/*.class 2>/dev/null | awk '/^Classfile /{f=$2} /<no name>/{if (!(f in g)) {g[f]=1; print "ANON " f}}')

@@ -48,7 +48,7 @@ public final class HerstelOmvallenTest extends BackupProef {
         vul();
         Secure.setPassword(c, WACHTWOORD);
         Map<String, String> uitBackup = stand();
-        uitvallenOpElkMoment(archief(backup(c)), zonderNummers(vergelijkbaar(uitBackup)));
+        uitvallenOpElkMoment(archief(backup(c)), () -> { nieuweTelefoon(); andereGegevens(); }, zonderNummers(vergelijkbaar(uitBackup)));
     }
 
     /** Eén document niet te lezen bij het maken: de kluis van de telefoon en die uit de backup worden samengevoegd. */
@@ -58,20 +58,31 @@ public final class HerstelOmvallenTest extends BackupProef {
         String kapot = Kluis.addStream(c, new java.io.ByteArrayInputStream(new byte[10]), "kapot.txt", "text/plain", "Overig", null).getString("id");
         schrijf(new File(Kluis.dir(c), kapot + ".bin"), new byte[]{1});
         Uri u = archief(backup(c));
-        nieuweTelefoon();
-        andereGegevens();
+        Begin begin = () -> {
+            nieuweTelefoon();
+            klaarzetten(u);
+            assertEquals("", AppBackup.apply(c));
+            andereGegevens();
+            later();
+            String id = "";
+            for (int i = 0; i < Kluis.list(c).length(); i++) if (Kluis.list(c).getJSONObject(i).has("versions")) id = Kluis.list(c).getJSONObject(i).getString("id");
+            Kluis.addVersion(c, id, new java.io.ByteArrayInputStream(new byte[20]), "");
+        };
+        begin.run();
         klaarzetten(u);
         assertEquals("", AppBackup.apply(c));
         assertEquals("paspoort, brief en het document van hier", 3, Kluis.list(c).length());
-        uitvallenOpElkMoment(u, zonderNummers(vergelijkbaar(stand())));
+        uitvallenOpElkMoment(u, begin, zonderNummers(vergelijkbaar(stand())));
     }
 
-    private void uitvallenOpElkMoment(Uri u, Map<String, String> daarna) throws Exception {
+    /** De stand van de telefoon vlak voor het terugzetten. */
+    interface Begin { void run() throws Exception; }
+
+    private void uitvallenOpElkMoment(Uri u, Begin begin, Map<String, String> daarna) throws Exception {
         int terug = 0, af = 0;
         for (int moment = 0; ; moment++) {
             assertTrue("er komt een eind aan", moment < 200);
-            nieuweTelefoon();
-            andereGegevens();
+            begin.run();
             Map<String, String> voor = stand();
             klaarzetten(u);
             Omvallen.nog = moment;

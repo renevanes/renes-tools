@@ -19,7 +19,7 @@ UIT=build/android-test
 CP="$UIT/classes:build/classes:$LIB$T/voorlezen/sherpa.jar:$ANT:$KEEPASS_CP:$T/ap/android-36/android.jar"
 rm -rf "$UIT" && mkdir -p "$UIT/classes"
 if ! find tests/android -name '*.java' -print0 | xargs -0 javac -nowarn -encoding UTF-8 -source 8 -target 8 -Xlint:-options -cp "$CP" -d "$UIT/classes" > "$UIT/javac.log" 2>&1; then
-  cat "$UIT/javac.log"; echo "✗ tests compileren mislukt"; exit 1
+  grep -A2 "error:" "$UIT/javac.log" | head -40; echo "✗ tests compileren mislukt (alles: $UIT/javac.log)"; exit 1
 fi
 if [ $# -gt 0 ]; then tests=("$@")
 else mapfile -t tests < <(find tests/android -name '*Test.java' -printf '%f\n' | sed 's/\.java$//' | sort); fi

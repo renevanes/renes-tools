@@ -68,6 +68,12 @@ public abstract class Toestel {
         kiesMap();
     }
 
+    /** De klok gaat verder (in een test met instrumentedPackages staat die anders stil). */
+    static void later() throws Exception {
+        Thread.sleep(5);
+        android.os.SystemClock.setCurrentTimeMillis(java.time.Instant.now().toEpochMilli());
+    }
+
     /** Zoveel MB is er nog vrij op de telefoon. */
     void vrij(int mb) {
         int blokken = mb * 256; // van 4 kB

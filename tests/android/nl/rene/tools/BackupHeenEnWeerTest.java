@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.net.Uri;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
@@ -144,11 +145,21 @@ public final class BackupHeenEnWeerTest extends BackupProef {
         vul();
         Secure.setPassword(c, WACHTWOORD);
         String kapot = document("kapot.txt", "eerst goed"), nieuwer = document("nieuwer.txt", "oud"), weg = document("weg.txt", "terug");
+        String ouder = document("ouder.txt", "eerst");
+        File ouderBin = new File(Kluis.dir(c), ouder + ".bin"), index = new File(Kluis.dir(c), "index.bin");
+        byte[] ouderToen = lees(ouderBin);
+        JSONArray toen = Kluis.list(c);
+        later();
+        Kluis.addVersion(c, ouder, new ByteArrayInputStream("daarna".getBytes(StandardCharsets.UTF_8)), "");
         File bin = new File(Kluis.dir(c), kapot + ".bin");
         byte[] goed = lees(bin);
         schrijf(bin, new byte[]{1, 2, 3});
         Uri u = archief(backup(c));
+        // De telefoon loopt bij dit document achter op de backup
         schrijf(bin, goed);
+        schrijf(ouderBin, ouderToen);
+        Kluis.writeEncrypted(index, toen.toString().getBytes(StandardCharsets.UTF_8));
+        later();
         Kluis.addVersion(c, nieuwer, new ByteArrayInputStream("nieuw".getBytes(StandardCharsets.UTF_8)), "");
         Kluis.delete(c, weg);
         String alleenHier = document("alleenhier.txt", "hier");
@@ -158,10 +169,45 @@ public final class BackupHeenEnWeerTest extends BackupProef {
         assertEquals("eerst goed", tekst(kapot));
         assertEquals("nieuw", tekst(nieuwer));
         assertEquals("terug", tekst(weg));
+        assertEquals("daarna", tekst(ouder));
         assertEquals("hier", tekst(alleenHier));
-        assertEquals("elk document één keer", 6, Kluis.list(c).length());
-        for (int i = 0; i < 6; i++) for (String b : Kluis.blobs(Kluis.list(c).getJSONObject(i))) assertTrue(new File(Kluis.dir(c), b + ".bin").isFile());
+        assertEquals("elk document één keer", 7, Kluis.list(c).length());
+        kluisHeel(10);
         opgeruimd();
+    }
+
+    /**
+     * Van een document met een oudere versie ontbreekt één groot bestand in de backup. Op dezelfde telefoon blijven dan het
+     * document en zijn versie zoals ze waren, en de rest komt gewoon terug.
+     */
+    @Test public void ontbrekendKluisbestandOpDezelfdeTelefoon() throws Exception { ontbreekt(70_000); }
+
+    @Test public void ontbrekendeOudereVersieOpDezelfdeTelefoon() throws Exception { ontbreekt(90_000); }
+
+    private void ontbreekt(int grootte) throws Exception {
+        vul();
+        Secure.setPassword(c, WACHTWOORD);
+        Map<String, String> voor = stand();
+        Uri u = archief(backup(c));
+        int weg = 0;
+        for (File f : new File(backups, Secure.DIR + "/" + Blokken.DIR).listFiles((d, n) -> n.endsWith(".blok")))
+            if (f.length() >= grootte && f.length() < grootte + 1000 && f.delete()) weg++;
+        assertEquals(1, weg);
+        appBestand("notes.json", "veranderd");
+        klaarzetten(u);
+        assertEquals("", AppBackup.apply(c));
+        gelijk(vergelijkbaar(voor), vergelijkbaar(stand()));
+        kluisHeel(3);
+        opgeruimd();
+    }
+
+    /** Bij elk document en elke versie hoort precies één bestand, en er ligt niets los. */
+    private void kluisHeel(int bestanden) throws Exception {
+        java.util.Set<String> horen = new java.util.TreeSet<>(), er = new java.util.TreeSet<>();
+        for (int i = 0; i < Kluis.list(c).length(); i++) for (String b : Kluis.blobs(Kluis.list(c).getJSONObject(i))) horen.add(b + ".bin");
+        for (String n : Kluis.dir(c).list()) if (!"index.bin".equals(n)) er.add(n);
+        assertEquals(horen, er);
+        assertEquals(bestanden, er.size());
     }
 
     /** Een gewoon bestand met precies dezelfde inhoud als een kluisdocument: het ene leesbaar, het andere versleuteld terug. */
