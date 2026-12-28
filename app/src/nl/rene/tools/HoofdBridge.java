@@ -247,7 +247,7 @@ public class HoofdBridge extends BrugDeel {
         if (!SelfTest.busy.compareAndSet(false, true)) return "De zelftest loopt al";
         new Thread(() -> {
             try { a.js("onSelfTest", SelfTest.run(ctx).toString()); }
-            catch (Throwable e) { App.log(ctx, "ZELFTEST", String.valueOf(e)); a.js("onSelfTest", "[]"); }
+            catch (Throwable e) { App.log(ctx, "ZELFTEST", "mislukt: " + e.getClass().getSimpleName()); a.js("onSelfTest", "[]"); }
             finally { SelfTest.busy.set(false); }
         }, "selftest").start();
         return "";

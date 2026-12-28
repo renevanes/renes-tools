@@ -220,7 +220,7 @@ public class ModelDownloadService extends Service {
             if (!STOP.remove(id) && net[0] != null) LocalAi.ownFailed(this, id, net[0]); // wifi weg: wachten, Verder kan
         } catch (Throwable e) {
             RUN.remove(id);
-            App.log(this, "AI", "model downloaden: " + e + (e.getCause() != null ? " (" + e.getCause() + ")" : ""));
+            App.log(this, "AI", "model downloaden: " + e.getClass().getSimpleName() + (e.getCause() != null ? " (" + e.getCause().getClass().getSimpleName() + ")" : ""));
             LocalAi.ownFailed(this, id, why(e), !(e instanceof Download.Fataal) && !"Te weinig opslag".equals(why(e)));
         }
     }

@@ -471,7 +471,7 @@ final class Spotify {
                     else { progress = "In de backup-map zetten…"; writeFolder(c, now, fresh); folder = "ok"; }
                 }
             }
-            catch (Exception ex) { App.log(c, "SPOTIFY", "backup-map: " + android.util.Log.getStackTraceString(ex)); folder = DoelMap.folderMsg(c, ex); access = DoelMap.accessErr(ex); }
+            catch (Exception ex) { App.log(c, "SPOTIFY", "backup-map: " + ex.getClass().getSimpleName()); folder = DoelMap.folderMsg(c, ex); access = DoelMap.accessErr(ex); }
             // Onthouden: ook een automatische backup (zonder scherm) laat zo zien dat de backup-map niet lukte
             prefs(c).edit().putString("folderErr", "ok".equals(folder) || "encrypted".equals(folder) || folder.isEmpty() ? "" : folder).putBoolean("folderAccess", access).apply();
             return new JSONObject().put("own", own).put("followed", followed).put("tracks", tracks).put("changed", changed || !libLines.isEmpty())

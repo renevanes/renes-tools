@@ -116,7 +116,7 @@ public class TranscribeJob extends JobService {
             }
             prefs(ctx).edit().putBoolean("autoBlocked", false).apply();
         } catch (Throwable e) {
-            App.log(ctx, "TRANSCRIBE", "nachtelijk: " + e);
+            App.log(ctx, "TRANSCRIBE", "nachtelijk: " + e.getClass().getSimpleName()); // nooit de tekst: daarin kan het pad van een opname staan
         }
     }
 
@@ -150,7 +150,7 @@ public class TranscribeJob extends JobService {
                 .setBackoffCriteria(15 * 60 * 1000L, JobInfo.BACKOFF_POLICY_LINEAR);
         b.setRequiresBatteryNotLow(true);
         try { js.schedule(b.build()); prefs(c).edit().putLong("autoNext", cal.getTimeInMillis()).apply(); }
-        catch (Exception e) { App.log(c, "TRANSCRIBE", "plannen: " + e); }
+        catch (Exception e) { App.log(c, "TRANSCRIBE", "plannen: " + e.getClass().getSimpleName()); }
     }
 
     static void ensureScheduled(Context c) {

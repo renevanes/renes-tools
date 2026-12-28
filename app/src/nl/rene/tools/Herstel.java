@@ -59,7 +59,7 @@ final class Herstel {
     }
 
     static synchronized void setState(Context c, String s) {
-        try { TekstBestand.schrijf(stateFile(c), s, false); } catch (Exception e) { App.log(c, "HERSTEL", "toestand: " + e.getMessage()); }
+        try { TekstBestand.schrijf(stateFile(c), s, false); } catch (Exception e) { App.log(c, "HERSTEL", "toestand: " + e.getClass().getSimpleName()); }
     }
 
     /** Nieuwe installatie waarop nog niets is teruggezet (en niet overgeslagen): dan geen nachtelijke backup. */

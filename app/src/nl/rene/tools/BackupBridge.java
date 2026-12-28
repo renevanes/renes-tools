@@ -38,7 +38,7 @@ public class BackupBridge extends BrugDeel {
         new Thread(App.veilig(() -> {
             String r = "";
             try { Secure.setPassword(ctx, pw); AllBackupJob.ensureScheduled(ctx); } // (elke nacht: standaard aan met versleutelen)
-            catch (Exception e) { r = e.getMessage() != null ? e.getMessage() : Taal.t(ctx, "Instellen mislukt"); App.log(ctx, "SECURE", "wachtwoord: " + e); }
+            catch (Exception e) { r = e.getMessage() != null ? e.getMessage() : Taal.t(ctx, "Instellen mislukt"); App.log(ctx, "SECURE", "wachtwoord: " + e.getClass().getSimpleName()); }
             a.js("onSecure", JSONObject.quote(r));
         }, () -> a.js("onSecure", JSONObject.quote(Taal.t(ctx, "Instellen mislukt")))), "secure").start();
     }
@@ -157,7 +157,7 @@ public class BackupBridge extends BrugDeel {
                 int n = Secure.unpack(ctx);
                 r = Secure.ontbrak == 0 ? "ok:" + n : Taal.fill(Taal.t(ctx, "{n} bestanden uitgepakt naar Uitgepakt/; {m} grote bestanden ontbraken of waren beschadigd"), "n", n, "m", Secure.ontbrak);
             }
-            catch (Exception e) { r = e.getMessage() != null ? e.getMessage() : "Uitpakken mislukt"; App.log(ctx, "SECURE", "uitpakken: " + e); }
+            catch (Exception e) { r = e.getMessage() != null ? e.getMessage() : "Uitpakken mislukt"; App.log(ctx, "SECURE", "uitpakken: " + e.getClass().getSimpleName()); }
             finally { Secure.forget(); pendingArchive = null; }
             a.js("onArchiveUnpacked", JSONObject.quote(r));
         })), "archive-unpack").start();
