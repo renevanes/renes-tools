@@ -28,6 +28,12 @@
   Extra ontgrendelen aanzetten) of annuleren breekt het wel af; de tool verlaten niet. Play-versie:
   `DoorwerkDienst` staat (nog) niet in `play/basis.json` (daar alleen de wakelock; een dataSync-verklaring beslist Rene). Kluisdocumenten bij Vergelijken gaan weg zodra een lopende vergelijking klaar is
   (`PdfCompare.dropKluis(naLater)`). Test: `DoorwerkenTest`, `tests/ui/stamgegevens-document-fout.test.js`.
+- **Van welke draad is een veld** (spelers: `PodcastService`, `RadioService`, `FijnVolume`, `DoorBellen`, `FloatPlayer`): de
+  spelers zijn van de hoofdthread. De brug, de widget en werk op de achtergrond lezen alleen `static volatile` velden (of via
+  `inst` een `volatile` veld), sturen een opdracht met `send` en zetten een uitkomst terug met `h.post`, met een volgnummer
+  (`beginSeq`, `stukSeq`, `metaBeurt`) zodat een laat antwoord van de vorige zender of aflevering niet meer telt. Opdrachten
+  voor de Chromecast gaan op volgorde via `Cast.opdracht`, niet met een thread per druk. `SpelerDradenTest` bewaakt de
+  statische velden; `RadioTitelTest` (`run-android.sh`) de late titel.
 - **Taken plannen** (`…Job.schedule`, wekkers die bestanden lezen) vanuit een brugfunctie of na een taak: met
   `App.plannen(() -> …)` (één eigen draad, op volgorde), niet met `a.h.post` op de hoofdthread: plannen leest en
   ontleedt bestanden (Signalen, Pakketten, Facturen, Toiletten) en liet de interface anders haperen. Zo ook `AlarmReceiver`:

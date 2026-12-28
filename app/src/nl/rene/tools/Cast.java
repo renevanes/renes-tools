@@ -55,10 +55,10 @@ final class Cast {
     static final Map<String, Device> FOUND = new ConcurrentHashMap<>();
 
     /** Zoek ms milliseconden; daarna done (op een achtergrondthread) met wat er gevonden is. */
-    static volatile int scan;
+    static final java.util.concurrent.atomic.AtomicInteger scan = new java.util.concurrent.atomic.AtomicInteger();
 
     static void discover(Context c, int ms, Runnable done) {
-        scan++;
+        scan.incrementAndGet();
         final NsdManager nsd = (NsdManager) c.getApplicationContext().getSystemService(Context.NSD_SERVICE);
         if (nsd == null) { done.run(); return; }
         final Finder f = new Finder(nsd);
@@ -127,7 +127,7 @@ final class Cast {
                     d.model = attr(at, "md");
                     d.host = a.getHostAddress();
                     d.port = i.getPort() > 0 ? i.getPort() : 8009;
-                    d.seen = scan;
+                    d.seen = scan.get();
                     // Alleen apparaten die audio/video kunnen (ca = capabilities; bit 0 = video-uit, bit 2 = audio-uit)
                     FOUND.put(d.id, d);
                 }
@@ -149,7 +149,8 @@ final class Cast {
 
     static JSONArray devicesJson() {
         JSONArray a = new JSONArray();
-        for (Device d : FOUND.values()) if (d.seen == scan) a.put(d.json()); // alleen wat er nu (nog) is
+        int nu = scan.get();
+        for (Device d : FOUND.values()) if (d.seen == nu) a.put(d.json()); // alleen wat er nu (nog) is
         return a;
     }
 
@@ -202,7 +203,7 @@ final class Cast {
             if (Player.PODCAST.equals(it.src)) PodcastService.send(c, PodcastService.HANDOFF, null);
             else RadioService.send(c, RadioService.STOP, null);
             final Item fit = it;
-            new Thread(App.veilig(() -> load(fit)), "cast-load").start();
+            opdracht(() -> load(fit));
             return "";
         }
         Session s = new Session(c.getApplicationContext(), d, it);
@@ -427,7 +428,10 @@ final class Cast {
         }
 
         /** Iets nieuws afspelen in deze sessie. */
-        void load(Item it) throws Exception {
+        void load(Item it) throws Exception { synchronized (laden) { laad(it); } } // één tegelijk: een knop en het einde van een aflevering kunnen samenvallen
+        private final Object laden = new Object();
+
+        private void laad(Item it) throws Exception {
             saveProgress(true, item != null && !item.key.equals(it.key), true); // iets anders gekozen: de drempel telt
             afKey = null;
             if (mediaSession >= 0) stale.add(mediaSession);
@@ -535,6 +539,11 @@ final class Cast {
     }
 
     // ---------- bediening ----------
+
+    /** Opdrachten van de knoppen, op volgorde (over het netwerk, dus niet op de hoofdthread of de brug): met een losse
+     *  thread per druk kon een eerdere stand van het volume of een eerdere plek het van de laatste winnen. */
+    private static final java.util.concurrent.ExecutorService OPDRACHT = java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(App.veilig(r), "cast-cmd"));
+    static void opdracht(Runnable r) { OPDRACHT.execute(App.veilig(r)); }
 
     static Session session() { Session s = cur; return s != null && !s.closed ? s : null; }
 

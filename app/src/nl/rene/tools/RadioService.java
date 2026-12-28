@@ -67,11 +67,12 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     /** Eerder gehoorde titels op deze zender (nieuwste eerst). */
     static final java.util.LinkedList<String[]> recent = new java.util.LinkedList<>();
 
-    /** De lopende service (alleen op de hoofdthread gebruiken). */
-    static RadioService inst;
+    /** De lopende service. Alles hierin is van de hoofdthread; een andere thread mag alleen inst, ts en bel lezen
+     *  (stateJson, clipMax en saveClip vanaf de brug) en stuurt verder een opdracht met send. */
+    static volatile RadioService inst;
 
     private MediaPlayer player;
-    private Timeshift ts;            // buffer voor pauzeren en terugspoelen (null = direct afspelen)
+    private volatile Timeshift ts;   // buffer voor pauzeren en terugspoelen (null = direct afspelen)
     private long tsStart = 0;        // bufferpositie waar de huidige speler begon
     private long pausedPos = -1;     // bufferpositie bij pauze/onderbreking
     private long lastPos = -1;       // laatst bekende afspeelplek (elke seconde bijgewerkt)
@@ -88,13 +89,14 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     private int retries = 0, lastStartId = 0;
     private boolean pausedByFocus = false, foreground = false;
     private Thread metaThread;
+    private volatile int metaBeurt; // telt op bij een andere zender, pauze of stoppen: een ouder antwoord telt dan niet meer
     private volatile boolean alive = true;
 
     /**
      * Geheim per installatie. De service is bereikbaar voor Android Auto; een PLAY-opdracht met een
      * zelfgekozen stream wordt alleen uitgevoerd als hij van de app zelf komt.
      */
-    static String secret(Context c) {
+    static synchronized String secret(Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences("radio", Context.MODE_PRIVATE);
         String s = p.getString("secret", null);
         if (s == null) { s = java.util.UUID.randomUUID().toString(); p.edit().putString("secret", s).apply(); }
@@ -151,16 +153,19 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             DoelMap.DestDir dir = dest.dir("Radio", true);
             android.net.Uri u = DoelMap.create(dest, dir.uri, "aac".equals(t.ext()) ? "audio/aac" : "audio/mpeg", file);
             if (u == null) return "Bestand maken lukt niet";
-            long n;
-            try (java.io.OutputStream os = c.getContentResolver().openOutputStream(u, "w")) {
-                if (os == null) return "Bestand openen lukt niet";
-                n = t.copy(from, to, os);
+            boolean klaar = false;
+            try {
+                long n;
+                try (java.io.OutputStream os = c.getContentResolver().openOutputStream(u, "w")) {
+                    if (os == null) return "Bestand openen lukt niet";
+                    n = t.copy(from, to, os);
+                }
+                if (t.closed && n < to - from) return "De zender werd intussen gestopt; niets bewaard";
+                klaar = true;
+                return "";
+            } finally { // mislukt of halverwege gestopt: geen half bestand laten staan
+                if (!klaar) try { android.provider.DocumentsContract.deleteDocument(c.getContentResolver(), u); } catch (Exception ignored) { }
             }
-            if (t.closed && n < to - from) {
-                try { android.provider.DocumentsContract.deleteDocument(c.getContentResolver(), u); } catch (Exception ignored) { }
-                return "De zender werd intussen gestopt; niets bewaard";
-            }
-            return "";
         } catch (Exception e) { return "Bewaren lukt niet: " + (e.getMessage() == null ? "" : e.getMessage()); }
     }
 
@@ -461,7 +466,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     }
 
     /** Doorspelen bij bellen en naast andere apps (de keuzes staan in DoorBellen.Keuze); nooit bij de wekker. */
-    private DoorBellen bel;
+    private volatile DoorBellen bel;
 
     static final class BelDoel implements DoorBellen.Doel {
         private final RadioService s;
@@ -600,6 +605,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     private void start() {
         release();
         closeShift();
+        stopMeta();
         alive = true;
         session.setActive(true);
         error = null;
@@ -702,6 +708,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         status = "error";
         error = msg;
         belLos();
+        stopMeta();
         if (alarm) { playRing(); return; } // geen internet: dan de gewone wekkertoon
         update();
         detach();
@@ -753,6 +760,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             h.postDelayed(shiftExpire, pauseLimit());
         }
         release();
+        stopMeta();
         status = "interrupted";
         h.removeCallbacks(interruptExpire);
         h.postDelayed(interruptExpire, 45 * 60_000L);
@@ -766,6 +774,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     private void pause() {
         PodcastService.volumeVerslag(this); // wat de volumeknoppen deden (alleen aantallen en vaste letters)
         stopRing();
+        stopMeta();
         if (ts != null && !ts.dead) {
             // Met buffer: de radio loopt op de achtergrond door; verder gaan kan straks precies hier.
             if (shiftOn) pausedPos = curPos();
@@ -905,6 +914,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
                     .setState(PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build());
         } catch (Exception ignored) { }
         alive = false;
+        stopMeta();
         pausedByFocus = false;
         h.removeCallbacksAndMessages(null);
         closeShift();
@@ -922,29 +932,39 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         stopSelf(lastStartId); // een PLAY die intussen binnenkwam, houdt de service in leven
     }
 
-    /** Leest elke 20 seconden wat er nu speelt (als de zender dat meestuurt). */
-    private void startMeta() {
-        if (metaThread != null && metaThread.isAlive()) return;
+    /** Leest elke 20 seconden wat er nu speelt (als de zender dat meestuurt); de uitkomst gaat naar de hoofdthread. */
+    void startMeta() {
+        if (metaThread != null && metaThread.isAlive()) return; // nog dezelfde zender (stopMeta maakt hem los)
+        final int beurt = ++metaBeurt;
+        final String url;
+        try { url = new JSONObject(station).optString("url"); } catch (Exception e) { return; }
         metaThread = new Thread(App.veilig(() -> {
-            while (alive && ("playing".equals(status) || "connecting".equals(status))) {
-                String url;
-                try { url = new JSONObject(station).optString("url"); } catch (Exception e) { break; }
+            while (beurt == metaBeurt) {
                 JSONObject in = Radio.streamInfo(url);
-                if (!alive) break;
-                info = in.toString();
-                String t = in.optString("title");
-                if (!t.equals(title)) {
-                    title = t;
-                    if (!t.isEmpty()) synchronized (recent) {
-                        if (recent.isEmpty() || !recent.getFirst()[1].equals(t)) recent.addFirst(new String[]{String.valueOf(System.currentTimeMillis()), t});
-                        while (recent.size() > 20) recent.removeLast();
-                    }
-                    h.post(() -> { if (alive) update(); });
-                }
+                h.post(() -> metaBinnen(beurt, in));
                 try { Thread.sleep(20_000); } catch (InterruptedException e) { break; }
             }
         }), "radio-meta");
         metaThread.start();
+    }
+
+    /** Een andere zender, pauze of stoppen: niet meer lezen, en een antwoord dat nog onderweg is telt niet meer. */
+    void stopMeta() {
+        metaBeurt++;
+        if (metaThread != null) { metaThread.interrupt(); metaThread = null; }
+    }
+
+    private void metaBinnen(int beurt, JSONObject in) {
+        if (beurt != metaBeurt || !alive) return;
+        info = in.toString();
+        String t = in.optString("title");
+        if (t.equals(title)) return;
+        title = t;
+        if (!t.isEmpty()) synchronized (recent) {
+            if (recent.isEmpty() || !recent.getFirst()[1].equals(t)) recent.addFirst(new String[]{String.valueOf(System.currentTimeMillis()), t});
+            while (recent.size() > 20) recent.removeLast();
+        }
+        update();
     }
 
     private void update() {
@@ -1012,6 +1032,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         stopRing();
         releaseAlarmWl();
         alive = false;
+        stopMeta();
         if (inst == this) inst = null;
         h.removeCallbacksAndMessages(null);
         closeShift();

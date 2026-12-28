@@ -196,7 +196,7 @@ public class PodcastBridge extends AiBridge {
                 final JSONObject ep = e, pod = o.optJSONObject("pod");
                 final boolean fromStart = o.optBoolean("fromStart");
                 final long plek = o.has("plek") ? Math.max(0, o.optLong("plek")) : -1; // vooraf met de schuif gekozen
-                new Thread(App.veilig(() -> { Cast.Item it = Cast.fromEpisode(ctx, ep, pod, fromStart); if (plek >= 0) it.startMs = plek; Cast.load(it); }), "cast-load").start();
+                castBg(() -> { Cast.Item it = Cast.fromEpisode(ctx, ep, pod, fromStart); if (plek >= 0) it.startMs = plek; Cast.load(it); });
                 return "";
             }
             PodcastService.send(ctx, PodcastService.PLAY, o.toString());
@@ -209,7 +209,7 @@ public class PodcastBridge extends AiBridge {
     @JavascriptInterface public void podStop() { if (Cast.active()) castBg(Cast::stop); else PodcastService.send(ctx, PodcastService.STOP, null); }
 
     /** Chromecast-opdrachten gaan over het netwerk: niet op de brugthread laten wachten. */
-    static void castBg(Runnable r) { new Thread(App.veilig(r), "cast-cmd").start(); }
+    static void castBg(Runnable r) { Cast.opdracht(r); }
     @JavascriptInterface public void podSeek(long ms) { Player.podSeek(ctx, Math.max(0, ms)); } // ook als er niets speelt (dan bewaard)
     @JavascriptInterface public void podSkip(int sec) {
         if (Cast.active()) { castBg(() -> Cast.seekBy(Math.max(-600, Math.min(600, sec)))); return; }

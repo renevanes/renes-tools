@@ -1,0 +1,3 @@
+Radio: na het wisselen van zender verschijnt niet meer even de titel van de vorige zender
+Chromecast: snel achter elkaar op volume, spoelen of een andere aflevering drukken komt nu altijd in de goede volgorde aan
+Radio: lukt het bewaren van een stukje niet, dan blijft er geen half bestand meer in de backup-map staan

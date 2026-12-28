@@ -121,7 +121,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     // Stabiliteit (zie PodcastNa): sprongen samenvoegen, vastlopen herkennen en opnieuw verbinden
     private final PodcastNa.Seek sk = new PodcastNa.Seek();
     private final PodcastNa.Stall stall = new PodcastNa.Stall();
-    private int beginSeq;
+    private volatile int beginSeq; // ook gelezen op podcast-net
     private boolean local, endRetried;
     // Overslaan (PodcastOverslaan): alleen op de hoofdthread
     private java.util.List<PodcastOverslaan.Stuk> stukken = new java.util.ArrayList<>();
@@ -698,7 +698,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private FijnVolume fv;
 
     /** Doorspelen bij bellen en naast andere apps (de keuzes staan in DoorBellen.Keuze). */
-    private DoorBellen bel;
+    private volatile DoorBellen bel; // ook gelezen vanaf de brug (belVraag)
 
     static final class BelDoel implements DoorBellen.Doel {
         private final PodcastService s;
