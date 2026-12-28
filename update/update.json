@@ -1,15 +1,29 @@
 {
   "app": "Tools",
-  "versionName": "1.470",
-  "versionCode": 471,
-  "nativeLevel": 396,
+  "versionName": "1.472",
+  "versionCode": 473,
+  "nativeLevel": 398,
   "web": "index.html",
-  "webSha256": "dfbcba95e8321bd55e52cb822d740000de721c647aef297d61f5e646d6e250c2",
+  "webSha256": "d03e6be1bed61ad7ab724fb12ef5c9388d80128c189ed86fdf13a00a8879daca",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "ff3ebff5c64389d34c6032774cb5fa79a2bb7d022070cb364c8122c534d6a111",
-  "apkBytes": 25078780,
+  "apkSha256": "3803d5622f0c30a47c4baf518db2f6d4df125c3d90ae40c5e8e8336e7e2e2335",
+  "apkBytes": 25107452,
   "changelog": [
+    {
+      "version": "1.472",
+      "date": "2026-12-28",
+      "changes": [
+        "Onder de motorkap: gekozen bestanden, mappen en toestemmingen komen nu rechtstreeks bij de toepassing die erom vroeg; in de app verandert er niets"
+      ]
+    },
+    {
+      "version": "1.471",
+      "date": "2026-12-28",
+      "changes": [
+        "Onder de motorkap: de code tussen het scherm en de telefoon staat nu per toepassing apart, zodat verder bouwen eenvoudiger wordt; in de app verandert er niets"
+      ]
+    },
     {
       "version": "1.470",
       "date": "2026-12-28",
@@ -158,24 +172,8 @@
       "changes": [
         "Bestanden kan nu ruimte vrijmaken: zoek de grootste, dubbele en oude bestanden, kies wat weg mag en zie meteen hoeveel ruimte dat geeft. Van dubbele bestanden blijft er altijd één staan, en alles gaat eerst naar de prullenbak (als die aan staat)."
       ]
-    },
-    {
-      "version": "1.452",
-      "date": "2026-12-23",
-      "changes": [
-        "Nieuw: Authenticator. Al je eenmalige inlogcodes (2FA) bij elkaar: scan de QR-code van een website, kies een foto ervan of zet alles in één keer over uit Google Authenticator",
-        "Telefoon kwijt? Maak herstelcodes voor op papier: Tools houdt dan vanzelf een versleuteld herstelbestand bij in je backup-map, dat je op elke computer met één herstelcode opent",
-        "Wachtwoordkluis: bij elke login voeg je 2FA toe met de QR-code en bewaar je de herstelcodes van de website"
-      ]
-    },
-    {
-      "version": "1.451",
-      "date": "2026-12-23",
-      "changes": [
-        "Volumeknoppen: elke druk verandert het volume nu standaard met zo'n 1 dB, zodat je elke druk hoort. Op een telefoon met veel volumestappen waren de fijne stapjes te klein om te horen (Stap per druk → Hoorbaar)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-471-ff3ebff5c643.apk",
-  "webSig2": "Ny43PVknZtgacvpgDChXqE6ZR/G97q4QddVZuqoMBv4ufiB/GJdhedi7YD24x1qMN87VM1afgjfGApkSIp96jYoCdxhytoXxXRyWcY4PKWKJXbAipH5ajD2BpEUHmwg1NDAyBwv3l3DJgYF+pseexd8mvbYP+vK29OeJ7ONrYhmx9q24wyS9jRHTW5Ns0aWsmT0ND5oo/bTnYYNfeNLg97jjYN28XzV2RjF3aZZMzpQQM//CWPIixKWDLFGZ9McHElJAfbzsQ9SwhqCwO2rUbWt+wWZyg7ilAIvy/4wzYJfmfe1PjMGtyqQFlm0cvn6Iau/Dm9JPYSY1ibLu6vc4IslnRoseFHRXrzugKR/yX+fWbojW32v/Ug36wHd9BmhwlMNVL90ybC0AMLRuGlNw9jgXahPIy2hBcSTw3tLXrPdgC6n7SDdMBVBdnO/vu7HVcBMdyxtJwNEldFBSQ+Nmxa/xZ7w27WACE9fVSc3BkAg6IGvtWaynqQjyA+gffoCU"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-473-3803d5622f0c.apk",
+  "webSig2": "Sl8PQBfLQ0o6SLYGpLDCmDHMDPERQNjDMSaMsiqiLXsI1NTb2x0fwR9JAtuViKLWrhyDSwznqLW+SSB+XSp2uUjIqGvSxZlHvYFUXwjAm+7zLwKzR8kOk7cx3/KPFcFahsh1AdYzo77mjAdq5tQ10PhcLTIVgONxpqb5L/jdDoZi5OOssCgaHpg7kX6+5KjnikMcNG+zla2FrdYdla14UHc/ehIBDG3zrRy7fABASuK6uOsqSlXYh+dr+RbavLfK2Ocysl0E/ae70PwEamBzrSxkEwzDH4MFvyzOKUDYlCN1TcLIVCiGB3sMjg1ahEMyIyKtBtamQK8Cqqmg7eQdEblUVwM7wIo3s0px/E6Gc2BjWD56b3+63Dfop3ECsPxMm9djW1uFNdf7+we/cPAGRmpxuVYmsie2GC1w2Kw8nYcsBkVKcfbR16Iwu6navZpTh69q+8XaNw3kqnZIiGj5EH9bLcH7x10kTBrlgV8GfqLV+ihGEMJVi0QzR7RP3cQW"
 }

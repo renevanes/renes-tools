@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.472",
+    "date": "2026-12-28",
+    "changes": [
+      "Onder de motorkap: gekozen bestanden, mappen en toestemmingen komen nu rechtstreeks bij de toepassing die erom vroeg; in de app verandert er niets"
+    ]
+  },
+  {
+    "version": "1.471",
+    "date": "2026-12-28",
+    "changes": [
+      "Onder de motorkap: de code tussen het scherm en de telefoon staat nu per toepassing apart, zodat verder bouwen eenvoudiger wordt; in de app verandert er niets"
+    ]
+  },
+  {
     "version": "1.470",
     "date": "2026-12-28",
     "changes": [
