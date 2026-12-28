@@ -121,7 +121,9 @@ public class RadioTitelTest extends Toestel {
     @Test public void naEenPauzeKomtErGeenTitelMeerBij() throws Exception {
         speelt(oud);
         assertTrue(oud.gevraagd.await(10, TimeUnit.SECONDS));
-        s.handle(RadioService.STOP, null);
+        RadioService.status = "connecting"; // zonder echte speler zou pauzeren anders stoppen
+        s.handle(RadioService.PAUSE, null);
+        assertEquals("paused", RadioService.status);
         oud.mag.countDown();
         even(oud);
         assertEquals("", RadioService.title);

@@ -868,7 +868,7 @@ final class Podcasts {
             Player.Now now = Cast.now();
             if (now != null && now.playing && key.equals(now.key)) return null;
             queueRemove(c, key);
-            Cast.load(Cast.fromEpisode(c, ep, pod, false));
+            Cast.opdracht(() -> Cast.load(Cast.fromEpisode(c, ep, pod, false)));
             return null;
         }
         String cur = PodcastService.ep, st = PodcastService.status;

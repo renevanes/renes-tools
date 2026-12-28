@@ -149,7 +149,7 @@ final class Player {
     // ---------- knoppen (app, widget, zwevend venster) ----------
 
     static void playPause(Context c) {
-        if (Cast.active()) { Cast.playPause(); return; }
+        if (Cast.active()) { Cast.opdracht(Cast::playPause); return; }
         Now n = now(c);
         if (n == null) return;
         if (RADIO.equals(n.src)) {
@@ -162,7 +162,7 @@ final class Player {
     }
 
     static void stop(Context c) {
-        if (Cast.active()) { Cast.stop(); changed(c); return; }
+        if (Cast.active()) { Cast.opdracht(() -> { Cast.stop(); changed(c); }); return; }
         Now n = now(c);
         if (n == null) return;
         if (RADIO.equals(n.src)) RadioService.send(c, RadioService.STOP, null); else PodcastService.send(c, PodcastService.LOS, null);
@@ -170,7 +170,7 @@ final class Player {
 
     /** −/+ seconden: podcast zoals ingesteld (PodcastEigen.spoel, standaard 15 terug / 30 vooruit), radio 30 in de buffer. */
     static void skip(Context c, int dir) {
-        if (Cast.active()) { Cast.seekBy(dir < 0 ? -PodcastService.spoelT : PodcastService.spoelV); return; }
+        if (Cast.active()) { Cast.opdracht(() -> Cast.seekBy(dir < 0 ? -PodcastService.spoelT : PodcastService.spoelV)); return; }
         Now n = now(c);
         if (n == null) return;
         if (RADIO.equals(n.src)) { if (RadioService.inst != null) RadioService.send(c, dir < 0 ? RadioService.REW : RadioService.FWD, null); return; }
@@ -180,7 +180,7 @@ final class Player {
 
     /** Naar een plek in de podcast; als er niets speelt, wordt de plek bewaard voor straks. */
     static void podSeek(Context c, long ms) {
-        if (Cast.active()) { Cast.seek(ms); return; }
+        if (Cast.active()) { Cast.opdracht(() -> Cast.seek(ms)); return; }
         if (PodcastService.inst != null) { PodcastService.send(c, PodcastService.SEEK, String.valueOf(Math.max(0, ms))); return; }
         String cur = PodcastService.ep, last = Podcasts.prefs(c).getString("last", null);
         try {
@@ -253,7 +253,7 @@ final class Player {
     static synchronized String step(Context c, String src, int dir) {
         try {
             if (src == null || src.isEmpty()) { Now n = now(c); src = n == null ? src(c) : n.src; }
-            boolean cast = Cast.active();
+            boolean cast = Cast.active(); // hier meteen laden, niet via Cast.opdracht: de volgende druk rekent vanaf wat er dan speelt
             if (RADIO.equals(src)) {
                 JSONObject s = RadioService.neighbour(c, dir);
                 if (s == null) return "Zet zenders bij je favorieten (☆) om te wisselen";

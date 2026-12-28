@@ -548,7 +548,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             if ("paused".equals(status)) detach();
             return;
         }
-        status = "error"; closeShift(); update();
+        status = "error"; stopMeta(); closeShift(); update();
     }
 
     /** Het geluid terug na een gesprek: verder als we daarvoor onderbroken waren. */

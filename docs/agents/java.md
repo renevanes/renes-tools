@@ -32,7 +32,8 @@
   spelers zijn van de hoofdthread. De brug, de widget en werk op de achtergrond lezen alleen `static volatile` velden (of via
   `inst` een `volatile` veld), sturen een opdracht met `send` en zetten een uitkomst terug met `h.post`, met een volgnummer
   (`beginSeq`, `stukSeq`, `metaBeurt`) zodat een laat antwoord van de vorige zender of aflevering niet meer telt. Opdrachten
-  voor de Chromecast gaan op volgorde via `Cast.opdracht`, niet met een thread per druk. `SpelerDradenTest` bewaakt de
+  voor de Chromecast gaan op volgorde via `Cast.opdracht`, niet met een thread per druk (alleen `Player.step` laadt zelf, onder zijn eigen slot:
+  een volgende druk rekent vanaf wat er dan speelt). `SpelerDradenTest` bewaakt de
   statische velden; `RadioTitelTest` (`run-android.sh`) de late titel.
 - **Taken plannen** (`…Job.schedule`, wekkers die bestanden lezen) vanuit een brugfunctie of na een taak: met
   `App.plannen(() -> …)` (één eigen draad, op volgorde), niet met `a.h.post` op de hoofdthread: plannen leest en
