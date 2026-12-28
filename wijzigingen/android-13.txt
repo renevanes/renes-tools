@@ -1,1 +1,0 @@
-Tools werkt nu vanaf Android 13 en is ongeveer 10 MB kleiner: alles wat alleen nodig was voor oudere telefoons en oudere versies van de app is eruit

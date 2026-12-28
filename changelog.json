@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.469",
+    "date": "2026-12-28",
+    "changes": [
+      "Tools werkt nu vanaf Android 13 en is ongeveer 10 MB kleiner: alles wat alleen nodig was voor oudere telefoons en oudere versies van de app is eruit"
+    ]
+  },
+  {
     "version": "1.468",
     "date": "2026-12-28",
     "changes": [
