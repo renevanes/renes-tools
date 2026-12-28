@@ -52,7 +52,7 @@ public class FotoBridge extends BrugDeel {
         });
     }
 
-    /** Gekozen (vanuit MainActivity.onActivityResult); u == null = geannuleerd. Antwoord onFotoGekozen {sessie, w, h, image, naam}. */
+    /** Gekozen (vanuit resultaat); u == null = geannuleerd. Antwoord onFotoGekozen {sessie, w, h, image, naam}. */
     static void opGekozen(MainActivity a, Uri u) {
         if (u == null) { a.js("onFotoGekozen", "{\"cancelled\":true}"); return; }
         final Context ctx = a.getApplicationContext();

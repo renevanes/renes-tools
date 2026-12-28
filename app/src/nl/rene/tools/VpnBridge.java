@@ -176,7 +176,7 @@ public class VpnBridge extends BrugDeel {
     /** Klaar met scannen: de pagina mag de camera niet meer gebruiken. */
     @JavascriptInterface public void vpnCameraDone() { a.camAllowed = false; }
 
-    /** Bestand gekozen (vanuit MainActivity.onActivityResult). */
+    /** Bestand gekozen (vanuit resultaat). */
     static void onFile(MainActivity a, Uri u) {
         new Thread(Doorwerken.door("vpn-file", App.veilig(() -> {
             JSONObject r = new JSONObject();

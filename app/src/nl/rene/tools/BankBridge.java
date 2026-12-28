@@ -24,7 +24,7 @@ import java.util.List;
 /** Brugfuncties voor Bankzaken. Zie Bank voor de beveiliging. */
 public class BankBridge extends BrugDeel {
 
-    static final int REQ_BANK = 47;
+    static final int REQ_BANK = 47, REQ_LINK = 48;
     /** De gekozen afschriften na het inlezen verwijderen. */
     private volatile boolean wisNaLezen;
 
@@ -159,7 +159,7 @@ public class BankBridge extends BrugDeel {
         });
     }
 
-    /** Na het kiezen (vanuit MainActivity.onActivityResult): inlezen, samenvoegen, versleuteld opslaan. */
+    /** Na het kiezen (vanuit resultaat): inlezen, samenvoegen, versleuteld opslaan. */
     static void onPicked(MainActivity a, List<Uri> uris, boolean wis) {
         final android.content.Context ctx = a.getApplicationContext();
         new Thread(Doorwerken.door("bank-import", () -> {
@@ -234,7 +234,7 @@ public class BankBridge extends BrugDeel {
         Bank.touch();
         Bank.linking = true; // al vóór het openen: anders gaat Bankzaken op slot zodra dit scherm uit beeld gaat
         a.h.post(() -> {
-            try { a.startActivityForResult(new Intent(a, BankLinkActivity.class).putExtra("bank", b.optString("id")).putExtra("van", v), 48); }
+            try { a.startActivityForResult(new Intent(a, BankLinkActivity.class).putExtra("bank", b.optString("id")).putExtra("van", v), REQ_LINK); }
             catch (Throwable t) { Bank.linking = false; Toast.makeText(a, Taal.tx(a, "Openen lukt niet"), Toast.LENGTH_SHORT).show(); }
         });
         return "";

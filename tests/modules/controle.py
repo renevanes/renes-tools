@@ -246,13 +246,15 @@ def bruggen(mods, bronnen):
             if (n if los == n else f'{n}.{los}') not in genoemd:
                 fout.append(f'{n}: {los} breidt BrugDeel uit maar staat in geen moduleblad bij brug (dan ziet de interface hem niet)')
     # één antwoord hoort bij één deel: de codes van kiezers en toestemmingen (startActivityForResult, requestPermissions) zijn uniek
-    codes = {}
+    codes = {'90': 'kern Lock.REQ_CONFIRM'}  # MainActivity handelt die zelf af, vóór de delen
     for n in sorted({k.split('.')[0] for k in genoemd} | {'MainActivity', 'Rechten', 'MasterPhotos', 'MasterContacts'}):
         for regel in re.findall(r'\bstatic\s+final\s+int\s+([^;]+);', zonder_commentaar_en_tekst(bronnen.get(n, ''))):
             for naam, code in re.findall(r'\b(REQ_\w+|REQUEST|PERMISSION)\s*=\s*(\d+)', regel):
                 if code in codes:
                     fout.append(f'code {code} staat bij {codes[code]} en bij {n}.{naam}: dan krijgt het verkeerde deel het antwoord')
                 codes[code] = f'{n}.{naam}'
+        if n in bronnen and re.search(r'\b(startActivityForResult|requestPermissions)\((?:[^;]|\n)*,\s*\d+\s*\)\s*;', zonder_commentaar_en_tekst(bronnen[n])):
+            fout.append(f'{n}: geef de code van een kiezer of toestemming een naam (REQ_…), dan is na te kijken of hij uniek is')
     if not fout:
         try:
             namen = {}

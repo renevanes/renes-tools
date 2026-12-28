@@ -123,7 +123,7 @@ public class RadioBridge extends BrugDeel {
         return s;
     }
 
-    /** Nummer van de radio bewaren in Herkende muziek, zonder herkenning (kost geen AudD-tegoed). Geeft "" of "dubbel". */
+    /** Het laatste stuk uit de buffer van de radio bewaren in de backup-map; antwoord via onRadioClip. */
     @JavascriptInterface public void radioSaveClip(int seconds) {
         new Thread(App.veilig(() -> { String r = RadioService.saveClip(ctx, Math.max(30, Math.min(seconds, 3 * 3600))); a.js("onRadioClip", JSONObject.quote(r)); }), "radio-clip").start();
     }

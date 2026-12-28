@@ -25,7 +25,6 @@ public class BackupBridge extends BrugDeel {
     private volatile String importKind;
     private volatile Uri pendingArchive;
 
-
     @JavascriptInterface public String backupCheckLast() { return Care.prefs(ctx).getString("check", "{}"); }
     @JavascriptInterface public void backupCheckRun() {
         new Thread(App.veilig(() -> a.js("onBackupCheck", AllBackup.controle(ctx).toString())), "backup-check").start();

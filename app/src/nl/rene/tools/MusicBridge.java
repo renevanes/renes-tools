@@ -56,6 +56,7 @@ public class MusicBridge extends BrugDeel {
         try { Music.deleteHistory(ctx, Long.parseLong(t)); } catch (Exception ignored) { }
     }
 
+    /** Nummer van de radio bewaren in Herkende muziek, zonder herkenning (kost geen AudD-tegoed). Geeft "" of "dubbel". */
     @JavascriptInterface public String musicSaveFromRadio(String artist, String title, String station) {
         try {
             if (title == null || title.trim().isEmpty()) return "leeg";

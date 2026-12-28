@@ -103,7 +103,6 @@ public class InstellingenBridge extends BrugDeel {
     /** Welk scherm er open is, alleen voor de logregel als de weergave vastloopt (WeergaveBewaking). */
     @JavascriptInterface public void schermNu(String naam) { a.schermNu = naam != null && naam.matches("[a-z0-9-]{1,24}") ? naam : "onbekend"; }
 
-
     /** Interface-instellingen (localStorage) bewaren voor Alles back-uppen. */
     @JavascriptInterface public void webStoreSave(String json) {
         if (json == null || json.length() > 300_000) return;

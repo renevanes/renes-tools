@@ -162,7 +162,7 @@ public class DocLezerBridge extends BrugDeel {
         });
     }
 
-    /** Gekozen (vanuit MainActivity.onActivityResult of Bron); u == null = geannuleerd. */
+    /** Gekozen (vanuit resultaat of Bron); u == null = geannuleerd. */
     static void opGekozen(MainActivity a, Uri u) {
         if (u == null) { a.js("onDocLezer", "{\"cancelled\":true}"); return; }
         final Context c = a.getApplicationContext();

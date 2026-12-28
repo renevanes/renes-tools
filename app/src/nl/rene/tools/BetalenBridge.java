@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class BetalenBridge extends BrugDeel {
 
-    static final int REQ_CAM = 79, REQ_BESTAND = 80;
+    static final int REQ_CAM = 79, REQ_BESTAND = 80, REQ_LINK = 81;
     static final int MAX_FOTO = 16 * 1024 * 1024, MAX_BESTAND = 40 * 1024 * 1024, BLZ = 2;
     static final long MAX_LEZEN_MS = 90_000L;
     private static final AtomicBoolean BEZIG = new AtomicBoolean();
@@ -163,7 +163,7 @@ public class BetalenBridge extends BrugDeel {
         });
     }
 
-    /** Bestand gekozen (vanuit MainActivity.onActivityResult); u == null = geannuleerd. */
+    /** Bestand gekozen (vanuit resultaat); u == null = geannuleerd. */
     static void opBestand(MainActivity a, Uri u) {
         if (u == null) { a.js("onBetalenHerkend", "{\"error\":\"\"}"); return; }
         final android.content.Context ctx = a.getApplicationContext();
@@ -371,7 +371,7 @@ public class BetalenBridge extends BrugDeel {
             BetaalLinkActivity.LOPEND = true;
             final String bankId = bank.optString("id"), betId = b.optString("id");
             a.h.post(() -> {
-                try { a.startActivityForResult(new Intent(a, BetaalLinkActivity.class).putExtra("bank", bankId).putExtra("id", betId), 81); }
+                try { a.startActivityForResult(new Intent(a, BetaalLinkActivity.class).putExtra("bank", bankId).putExtra("id", betId), REQ_LINK); }
                 catch (Throwable t) { BetaalLinkActivity.LOPEND = false; Toast.makeText(a, Taal.tx(a, Taal.T("Openen lukt niet")), Toast.LENGTH_SHORT).show(); }
             });
             return "";

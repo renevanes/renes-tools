@@ -266,7 +266,9 @@ public class KluisBridge extends BrugDeel {
         try {
             JSONObject d = Kluis.find(ctx, Kluis.safeId(id)), l = d == null ? null : d.optJSONObject("link");
             Kluis.delete(ctx, id);
-            if (l != null) for (ModuleHaak h : ModuleHaak.alle()) h.kluisWeg(ctx, l.optString("kind"), id);
+            if (l != null) for (ModuleHaak h : ModuleHaak.alle())
+                try { h.kluisWeg(ctx, l.optString("kind"), id); }
+                catch (Throwable t) { App.log(ctx, "KLUIS", "na verwijderen: " + h.id + " " + t.getClass().getSimpleName()); }
             return "";
         } catch (Exception e) { return "Verwijderen lukt niet"; }
     }

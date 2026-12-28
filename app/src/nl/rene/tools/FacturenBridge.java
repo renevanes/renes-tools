@@ -622,7 +622,7 @@ public class FacturenBridge extends BrugDeel {
         });
     }
 
-    /** De gekozen bestanden in de werkmap (cache) zetten; elk krijgt een token. Vanuit MainActivity.onActivityResult. */
+    /** De gekozen bestanden in de werkmap (cache) zetten; elk krijgt een token. Vanuit resultaat. */
     static void bonGekozen(MainActivity a, java.util.List<android.net.Uri> uris) {
         if (uris == null || uris.isEmpty()) { a.js("onFacturenBonImport", "{\"error\":\"\"}"); return; }
         final android.content.Context ctx = a.getApplicationContext();

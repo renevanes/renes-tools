@@ -24,7 +24,6 @@ public class ToolPdfBridge extends BrugDeel {
     /** Opslaan als: welk gemaakt bestand op de gekozen plek wacht (ook in de voorkeuren, voor als Android de app intussen stopt). */
     private volatile String saveName;
 
-
     private void pick(String type, String[] mimes, boolean multi, int req) {
         a.h.post(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type);

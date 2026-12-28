@@ -123,7 +123,7 @@ public class IdKopieBridge extends BrugDeel {
         final boolean masterBound=a.masterIdBound;final String masterToken=a.masterSession.consumerToken();final boolean masterFg=a.masterForeground;
         if (!a.idScreen) return;
         final java.util.List<java.util.function.Consumer<String>> na = new java.util.ArrayList<>(); // wie de kopie wil gebruiken, bijv. een open reisverzoek
-        for (ModuleHaak h : ModuleHaak.alle()) { java.util.function.Consumer<String> v = h.idKopieKomt(); if (v != null) na.add(v); }
+        for (ModuleHaak h : ModuleHaak.alle()) try { java.util.function.Consumer<String> v = h.idKopieKomt(); if (v != null) na.add(v); } catch (Throwable ignored) { }
         new Thread(Doorwerken.door("id-copy-save", () -> {
             String result;
             try { File f; if(masterBound){masterVoor(masterFg);MasterExport.attempt(ctx,a.masterSession,masterToken,"idcopy");File staged=store.save(ctx,revision,plan,true);f=MasterExport.publish(ctx,a.masterSession,masterToken,"idcopy",staged,"ID-kopie afgeschermd");}else f=store.save(ctx,revision,plan); for (java.util.function.Consumer<String> v : na) v.accept(f.getName()); result = new JSONObject().put("revision", revision).put("name", f.getName()).toString(); }

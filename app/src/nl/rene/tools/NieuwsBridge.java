@@ -287,9 +287,10 @@ public class NieuwsBridge extends BrugDeel {
                     final String v = OpmlWerk.voorbeeld(soort, n), niets = OpmlWerk.antwoord(soort, true, 0, n[1], 0, null);
                     a.h.post(() -> {
                         MainActivity m = MainActivity.live != null ? MainActivity.live : a;
-                        NieuwsBridge d = n[0] > 0 ? m.deel(NieuwsBridge.class) : null; // het venster kan intussen opnieuw gemaakt zijn
-                        if (d != null) { d.opmlRegels = regels; m.js("onOpmlVoorbeeld", v); }
-                        else m.js("onOpml", niets); // niets nieuws: meteen de uitkomst
+                        if (n[0] <= 0) { m.js("onOpml", niets); return; } // niets nieuws: meteen de uitkomst
+                        NieuwsBridge d = m.deel(NieuwsBridge.class); // het venster kan intussen opnieuw gemaakt zijn
+                        if (d == null) return; // dat venster is nog niet klaar: daar staat ook geen vraag open
+                        d.opmlRegels = regels; m.js("onOpmlVoorbeeld", v);
                     });
                 } catch (Throwable e) { (MainActivity.live != null ? MainActivity.live : a).js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(c, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen"))))); }
             }), "opml").start();
