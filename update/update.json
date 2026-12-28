@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.468",
-  "versionCode": 469,
-  "nativeLevel": 394,
+  "versionName": "1.469",
+  "versionCode": 470,
+  "nativeLevel": 395,
   "web": "index.html",
-  "webSha256": "3dcd3dd2ec740ce342c6a733327515c5700e29a37bfb65e999afaede5642d026",
+  "webSha256": "9230bf268c87a77c748d5c6cf04e1bff3fb2eb3d3ba6cef57ca9451db73b313e",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "819eaf2dff04c3ae77ddfdd323ffe590afe355a77ec2b1d2c20b4807fd74b5eb",
-  "apkBytes": 34759333,
+  "apkSha256": "98828177ab3be49ecbd3fea759ff8f4d4febbb44c8f97b03624d337bd55df202",
+  "apkBytes": 25078780,
   "changelog": [
+    {
+      "version": "1.469",
+      "date": "2026-12-28",
+      "changes": [
+        "Tools werkt nu vanaf Android 13 en is ongeveer 10 MB kleiner: alles wat alleen nodig was voor oudere telefoons en oudere versies van de app is eruit"
+      ]
+    },
     {
       "version": "1.468",
       "date": "2026-12-28",
@@ -166,16 +173,8 @@
         "Assistent: met Connector kun je ook Internet aanzetten, per gesprek. Dan zoekt Tools je vraag op via Exa (zonder account) en maakt het taalmodel op je telefoon het antwoord, met de links eronder. Standaard uit; de eerste keer vraagt Tools het",
         "Een knop onderin aantikken terwijl je nog in een tekstveld stond, werkt nu meteen (de onderbalk schoof er soms net voor)"
       ]
-    },
-    {
-      "version": "1.449",
-      "date": "2026-12-22",
-      "changes": [
-        "Spraak naar tekst: twee nieuwe spraakmodellen om uit te kiezen (met de nieuwe APK), Parakeet (672 MB, snel en met weinig fouten) en Whisper Turbo (574 MB, weinig fouten maar traag); te downloaden bij Instellingen → Modellen of Gesprekken uitschrijven",
-        "Een onderbroken download van een spraakmodel gaat verder waar hij was (Verder bij Modellen); grote spraakmodellen volgen Alleen via wifi"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-469-819eaf2dff04.apk",
-  "webSig2": "fNM+Ed1HZB9VrPSv2XKiiTuxpps8cqjrwMlyO8nGoT/ThKDBobxcLXO1ykp/voXmqnv+I/FyWI7fBPJKt3GlZXEClFq8KOxVeJetjJvRiW5mrCESTi+ZTQ+3ptiRLmyQnEgXfshloVKk6suSlNo5UCq0n11xegiAHDH3U14Sjj6px0RggmI3WtH2aASNoJOmb154YpVPp272O1vdiIuHkvkPPtkrz07ziWS6hLqiRQPvSR3fgw9OeXiHVrb80EYUz3QP7BAjMhf+Lv6NmY4HF5WdmKjKGtct6s0UgpP01icv5njalrZrCmuD8IWciHyILXlTOkaqS8c6ptM2cI5mRb98kVCEKtAOeBZS2UcRt24Xc+ak4A9OJ/KPH/WWqwr+V1PaenaD6XYH0trRFFZJ7uvyMxXtpzxmUwn8MFB3ASe8E2KVQRUqO6lnxZR9IFg6UbQ7c5n8MoA8GsH9iqk2t8dEstHRT9MpTvI+01Wpwofy5TmtnZOHpBw22HVnToIO"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-470-98828177ab3b.apk",
+  "webSig2": "rf3Mjog4alyP0+xdOaAeTrqoq2B1bzuB3/P8LmZF+a9W1UN44MEjIZWGl84dtiUGFcrZz9jb4WNsYD7Nz3oA0ed/gnX4Q2TFOV25StPgqiHiOVm6M/3mLmjDJ3OVeQDruQnDG5sL1zb/3lgKxNxOdg4JPj6TYYwsc5Kwfl+zfN/PbL3ovK0V2urDKR1CcU0QTl+tQHMBbdTmqq/ZPEKyLT0JtqqsF72Umyd5PuMa4l3y75PZ5Z14EvT2sNAl5lHjiFcc0JZYZbFxREQEjyDrOO378G+UpZklZZOdx2L/HxPhHbuXf80BnN/6hGCFQOQiZDdxbNIzWtzQo55KXNitP8Cg3rNRlgNcmhKWZJ3NE/N75vgeR8FOOSOKZRB/8cBA7nky3xWSfMValAyNzMkHLrQs/XrL9hTRYvITv/QcHx0uDFgJcR/+nvkMedV+lzSPYWCKQjXF7QJ+/dAAjd1Rg0+TIL4+fvmX6a58TPO+oiqHs728huEqMfyktSwxwi3x"
 }
